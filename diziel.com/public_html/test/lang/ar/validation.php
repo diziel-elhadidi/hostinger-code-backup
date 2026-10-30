@@ -1,0 +1,300 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Validation Language Lines
+    |--------------------------------------------------------------------------
+    |
+    | The following language lines contain the default error messages used by
+    | the validator class. Some of these rules have multiple versions such
+    | as the size rules. Feel free to tweak each of these messages here.
+    |
+    */
+
+    'accepted' => 'يجب قبول حقل :attribute.',
+    'accepted_if' => 'يجب قبول حقل :attribute عندما يكون :other هو :value.',
+    'active_url' => 'يجب أن يكون حقل :attribute رابط URL صالح.',
+    'after' => 'يجب أن يكون حقل :attribute تاريخاً بعد :date.',
+    'after_or_equal' => 'يجب أن يكون حقل :attribute تاريخاً بعد أو يساوي :date.',
+    'alpha' => 'يجب أن يحتوي حقل :attribute على أحرف فقط.',
+    'alpha_dash' => 'يجب أن يحتوي حقل :attribute على أحرف وأرقام وشرطات وشرطات سفلية فقط.',
+    'alpha_num' => 'يجب أن يحتوي حقل :attribute على أحرف وأرقام فقط.',
+    'any_of' => 'حقل :attribute غير صالح.',
+    'array' => 'يجب أن يكون حقل :attribute مصفوفة.',
+    'ascii' => 'يجب أن يحتوي حقل :attribute على أحرف وأرقام ورموز أحادية البايت فقط.',
+    'before' => 'يجب أن يكون حقل :attribute تاريخاً قبل :date.',
+    'before_or_equal' => 'يجب أن يكون حقل :attribute تاريخاً قبل أو يساوي :date.',
+    'between' => [
+        'array' => 'يجب أن يحتوي حقل :attribute على ما بين :min و :max عنصر.',
+        'file' => 'يجب أن يكون حجم حقل :attribute ما بين :min و :max كيلوبايت.',
+        'numeric' => 'يجب أن تكون قيمة حقل :attribute ما بين :min و :max.',
+        'string' => 'يجب أن يكون طول حقل :attribute ما بين :min و :max حرفاً.',
+    ],
+    'boolean' => 'يجب أن يكون حقل :attribute صحيح أو خطأ.',
+    'can' => 'يحتوي حقل :attribute على قيمة غير مصرح بها.',
+    'confirmed' => 'تأكيد حقل :attribute لا يتطابق.',
+    'contains' => 'حقل :attribute يفتقد قيمة مطلوبة.',
+    'current_password' => 'كلمة المرور غير صحيحة.',
+    'date' => 'يجب أن يكون حقل :attribute تاريخاً صالحاً.',
+    'date_equals' => 'يجب أن يكون حقل :attribute تاريخاً يساوي :date.',
+    'date_format' => 'يجب أن يطابق حقل :attribute التنسيق :format.',
+    'decimal' => 'يجب أن يحتوي حقل :attribute على :decimal منازل عشرية.',
+    'declined' => 'يجب رفض حقل :attribute.',
+    'declined_if' => 'يجب رفض حقل :attribute عندما يكون :other هو :value.',
+    'different' => 'يجب أن يكون حقل :attribute و :other مختلفين.',
+    'digits' => 'يجب أن يحتوي حقل :attribute على :digits أرقام.',
+    'digits_between' => 'يجب أن يحتوي حقل :attribute على ما بين :min و :max رقم.',
+    'dimensions' => 'حقل :attribute يحتوي على أبعاد صورة غير صالحة.',
+    'distinct' => 'حقل :attribute يحتوي على قيمة مكررة.',
+    'doesnt_contain' => 'يجب ألا يحتوي حقل :attribute على أي مما يلي: :values.',
+    'doesnt_end_with' => 'يجب ألا ينتهي حقل :attribute بأي مما يلي: :values.',
+    'doesnt_start_with' => 'يجب ألا يبدأ حقل :attribute بأي مما يلي: :values.',
+    'email' => 'يجب أن يكون حقل :attribute عنوان بريد إلكتروني صالح.',
+    'ends_with' => 'يجب أن ينتهي حقل :attribute بأي مما يلي: :values.',
+    'enum' => 'القيمة المحددة لحقل :attribute غير صالحة.',
+    'exists' => 'القيمة المحددة لحقل :attribute غير صالحة.',
+    'extensions' => 'يجب أن يحتوي حقل :attribute على أحد الامتدادات التالية: :values.',
+    'file' => 'يجب أن يكون حقل :attribute ملفاً.',
+    'filled' => 'يجب أن يحتوي حقل :attribute على قيمة.',
+    'gt' => [
+        'array' => 'يجب أن يحتوي حقل :attribute على أكثر من :value عنصر.',
+        'file' => 'يجب أن يكون حجم حقل :attribute أكبر من :value كيلوبايت.',
+        'numeric' => 'يجب أن تكون قيمة حقل :attribute أكبر من :value.',
+        'string' => 'يجب أن يكون طول حقل :attribute أكبر من :value حرفاً.',
+    ],
+    'gte' => [
+        'array' => 'يجب أن يحتوي حقل :attribute على :value عنصر أو أكثر.',
+        'file' => 'يجب أن يكون حجم حقل :attribute أكبر من أو يساوي :value كيلوبايت.',
+        'numeric' => 'يجب أن تكون قيمة حقل :attribute أكبر من أو تساوي :value.',
+        'string' => 'يجب أن يكون طول حقل :attribute أكبر من أو يساوي :value حرفاً.',
+    ],
+    'hex_color' => 'يجب أن يكون حقل :attribute لوناً سداسياً صالحاً.',
+    'image' => 'يجب أن يكون حقل :attribute صورة.',
+    'in' => 'القيمة المحددة لحقل :attribute غير صالحة.',
+    'in_array' => 'يجب أن يوجد حقل :attribute في :other.',
+    'in_array_keys' => 'يجب أن يحتوي حقل :attribute على مفتاح واحد على الأقل مما يلي: :values.',
+    'integer' => 'يجب أن يكون حقل :attribute رقماً صحيحاً.',
+    'ip' => 'يجب أن يكون حقل :attribute عنوان IP صالح.',
+    'ipv4' => 'يجب أن يكون حقل :attribute عنوان IPv4 صالح.',
+    'ipv6' => 'يجب أن يكون حقل :attribute عنوان IPv6 صالح.',
+    'json' => 'يجب أن يكون حقل :attribute سلسلة JSON صالحة.',
+    'list' => 'يجب أن يكون حقل :attribute قائمة.',
+    'lowercase' => 'يجب أن يكون حقل :attribute بأحرف صغيرة.',
+    'lt' => [
+        'array' => 'يجب أن يحتوي حقل :attribute على أقل من :value عنصر.',
+        'file' => 'يجب أن يكون حجم حقل :attribute أقل من :value كيلوبايت.',
+        'numeric' => 'يجب أن تكون قيمة حقل :attribute أقل من :value.',
+        'string' => 'يجب أن يكون طول حقل :attribute أقل من :value حرفاً.',
+    ],
+    'lte' => [
+        'array' => 'يجب ألا يحتوي حقل :attribute على أكثر من :value عنصر.',
+        'file' => 'يجب أن يكون حجم حقل :attribute أقل من أو يساوي :value كيلوبايت.',
+        'numeric' => 'يجب أن تكون قيمة حقل :attribute أقل من أو تساوي :value.',
+        'string' => 'يجب أن يكون طول حقل :attribute أقل من أو يساوي :value حرفاً.',
+    ],
+    'mac_address' => 'يجب أن يكون حقل :attribute عنوان MAC صالح.',
+    'max' => [
+        'array' => 'يجب ألا يحتوي حقل :attribute على أكثر من :max عنصر.',
+        'file' => 'يجب ألا يكون حجم حقل :attribute أكبر من :max كيلوبايت.',
+        'numeric' => 'يجب ألا تكون قيمة حقل :attribute أكبر من :max.',
+        'string' => 'يجب ألا يتجاوز طول حقل :attribute :max حرفاً.',
+    ],
+    'max_digits' => 'يجب ألا يحتوي حقل :attribute على أكثر من :max رقم.',
+    'mimes' => 'يجب أن يكون حقل :attribute ملفاً من نوع: :values.',
+    'mimetypes' => 'يجب أن يكون حقل :attribute ملفاً من نوع: :values.',
+    'min' => [
+        'array' => 'يجب أن يحتوي حقل :attribute على :min عنصر على الأقل.',
+        'file' => 'يجب أن يكون حجم حقل :attribute :min كيلوبايت على الأقل.',
+        'numeric' => 'يجب أن تكون قيمة حقل :attribute :min على الأقل.',
+        'string' => 'يجب ألا يقل طول حقل :attribute عن :min حرفاً.',
+    ],
+    'min_digits' => 'يجب أن يحتوي حقل :attribute على :min رقم على الأقل.',
+    'missing' => 'يجب أن يكون حقل :attribute مفقوداً.',
+    'missing_if' => 'يجب أن يكون حقل :attribute مفقوداً عندما يكون :other هو :value.',
+    'missing_unless' => 'يجب أن يكون حقل :attribute مفقوداً ما لم يكن :other في :values.',
+    'missing_with' => 'يجب أن يكون حقل :attribute مفقوداً عندما يكون :values موجوداً.',
+    'missing_with_all' => 'يجب أن يكون حقل :attribute مفقوداً عندما تكون :values موجودة.',
+    'multiple_of' => 'يجب أن يكون حقل :attribute مضاعفاً لـ :value.',
+    'not_in' => 'القيمة المحددة لحقل :attribute غير صالحة.',
+    'not_regex' => 'تنسيق حقل :attribute غير صالح.',
+    'numeric' => 'يجب أن يكون حقل :attribute رقماً.',
+    'password' => [
+        'letters' => 'يجب أن يحتوي حقل :attribute على حرف واحد على الأقل.',
+        'mixed' => 'يجب أن يحتوي حقل :attribute على حرف كبير وصغير على الأقل.',
+        'numbers' => 'يجب أن يحتوي حقل :attribute على رقم واحد على الأقل.',
+        'symbols' => 'يجب أن يحتوي حقل :attribute على رمز واحد على الأقل.',
+        'uncompromised' => 'ظهرت :attribute المعطاة في تسريب بيانات. يرجى اختيار :attribute مختلف.',
+    ],
+    'present' => 'يجب أن يكون حقل :attribute موجوداً.',
+    'present_if' => 'يجب أن يكون حقل :attribute موجوداً عندما يكون :other هو :value.',
+    'present_unless' => 'يجب أن يكون حقل :attribute موجوداً ما لم يكن :other في :values.',
+    'present_with' => 'يجب أن يكون حقل :attribute موجوداً عندما يكون :values موجوداً.',
+    'present_with_all' => 'يجب أن يكون حقل :attribute موجوداً عندما تكون :values موجودة.',
+    'prohibited' => 'حقل :attribute محظور.',
+    'prohibited_if' => 'حقل :attribute محظور عندما يكون :other هو :value.',
+    'prohibited_if_accepted' => 'حقل :attribute محظور عندما يتم قبول :other.',
+    'prohibited_if_declined' => 'حقل :attribute محظور عندما يتم رفض :other.',
+    'prohibited_unless' => 'حقل :attribute محظور ما لم يكن :other في :values.',
+    'prohibits' => 'حقل :attribute يمنع وجود :other.',
+    'regex' => 'تنسيق حقل :attribute غير صالح.',
+    'required' => 'حقل :attribute مطلوب.',
+    'required_array_keys' => 'يجب أن يحتوي حقل :attribute على إدخالات لـ: :values.',
+    'required_if' => 'حقل :attribute مطلوب عندما يكون :other هو :value.',
+    'required_if_accepted' => 'حقل :attribute مطلوب عندما يتم قبول :other.',
+    'required_if_declined' => 'حقل :attribute مطلوب عندما يتم رفض :other.',
+    'required_unless' => 'حقل :attribute مطلوب ما لم يكن :other في :values.',
+    'required_with' => 'حقل :attribute مطلوب عندما يكون :values موجوداً.',
+    'required_with_all' => 'حقل :attribute مطلوب عندما تكون :values موجودة.',
+    'required_without' => 'حقل :attribute مطلوب عندما لا يكون :values موجوداً.',
+    'required_without_all' => 'حقل :attribute مطلوب عندما لا تكون أي من :values موجودة.',
+    'same' => 'يجب أن يطابق حقل :attribute :other.',
+    'size' => [
+        'array' => 'يجب أن يحتوي حقل :attribute على :size عنصر.',
+        'file' => 'يجب أن يكون حجم حقل :attribute :size كيلوبايت.',
+        'numeric' => 'يجب أن تكون قيمة حقل :attribute :size.',
+        'string' => 'يجب أن يكون طول حقل :attribute :size حرفاً.',
+    ],
+    'starts_with' => 'يجب أن يبدأ حقل :attribute بأي مما يلي: :values.',
+    'string' => 'يجب أن يكون حقل :attribute نصاً.',
+    'timezone' => 'يجب أن يكون حقل :attribute منطقة زمنية صالحة.',
+    'unique' => 'تم أخذ :attribute بالفعل.',
+    'uploaded' => 'فشل تحميل :attribute.',
+    'uppercase' => 'يجب أن يكون حقل :attribute بأحرف كبيرة.',
+    'url' => 'يجب أن يكون حقل :attribute رابط URL صالح.',
+    'ulid' => 'يجب أن يكون حقل :attribute ULID صالح.',
+    'uuid' => 'يجب أن يكون حقل :attribute UUID صالح.',
+
+    /*
+    |--------------------------------------------------------------------------
+    | Custom Validation Language Lines
+    |--------------------------------------------------------------------------
+    |
+    | Here you may specify custom validation messages for attributes using the
+    | convention "attribute.rule" to name the lines. This makes it quick to
+    | specify a specific custom language line for a given attribute rule.
+    |
+    */
+
+    'custom' => [
+        'attribute-name' => [
+            'rule-name' => 'custom-message',
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Custom Validation Attributes
+    |--------------------------------------------------------------------------
+    |
+    | The following language lines are used to swap our attribute placeholder
+    | with something more reader friendly such as "E-Mail Address" instead
+    | of "email". This simply helps us make our message more expressive.
+    |
+    */
+
+    'attributes' => [
+        'name' => 'الاسم',
+        'email' => 'البريد الإلكتروني',
+        'password' => 'كلمة المرور',
+        'password_confirmation' => 'تأكيد كلمة المرور',
+        'phone' => 'الهاتف',
+        'photo_url' => 'رابط الصورة',
+        'date_of_birth' => 'تاريخ الميلاد',
+        'gender' => 'الجنس',
+        'address' => 'العنوان',
+        'city' => 'المدينة',
+        'state' => 'الولاية',
+        'postal_code' => 'الرمز البريدي',
+        'country' => 'الدولة',
+        'emergency_contact_name' => 'اسم جهة الاتصال في حالات الطوارئ',
+        'emergency_contact_phone' => 'هاتف جهة الاتصال في حالات الطوارئ',
+        'license_number' => 'رقم الرخصة',
+        'license_class' => 'فئة الرخصة',
+        'license_type' => 'نوع الرخصة',
+        'license_issue_date' => 'تاريخ إصدار الرخصة',
+        'license_expiry_date' => 'تاريخ انتهاء الرخصة',
+        'license_issuing_state' => 'ولاية إصدار الرخصة',
+        'license_issuing_country' => 'دولة إصدار الرخصة',
+        'driver_id' => 'معرف السائق',
+        'make' => 'العلامة التجارية',
+        'model' => 'الطراز',
+        'year' => 'السنة',
+        'color' => 'اللون',
+        'license_plate' => 'رقم اللوحة',
+        'vin' => 'رقم الهيكل',
+        'vehicle_type' => 'نوع المركبة',
+        'vehicle_type_id' => 'نوع المركبة',
+        'fuel_type' => 'نوع الوقود',
+        'transmission' => 'نوع ناقل الحركة',
+        'doors' => 'عدد الأبواب',
+        'seats' => 'عدد المقاعد',
+        'is_primary' => 'المركبة الأساسية',
+        'status' => 'الحالة',
+        'verification_status' => 'حالة التحقق',
+        'document_number' => 'رقم المستند',
+        'issue_date' => 'تاريخ الإصدار',
+        'expiry_date' => 'تاريخ الانتهاء',
+        'issuing_authority' => 'جهة الإصدار',
+        'type' => 'النوع',
+        'category' => 'الفئة',
+        'file' => 'الملف',
+        'pickup_address' => 'عنوان نقطة الالتقاط',
+        'pickup_lat' => 'خط عرض نقطة الالتقاط',
+        'pickup_lng' => 'خط طول نقطة الالتقاط',
+        'destination_address' => 'عنوان الوجهة',
+        'destination_lat' => 'خط عرض الوجهة',
+        'title_ar' => 'العنوان بالعربية',
+        'title_en' => 'العنوان بالإنجليزية',
+        'description_ar' => 'الوصف بالعربية',
+        'description_en' => 'الوصف بالإنجليزية',
+        'link' => 'الرابط',
+        'image' => 'الصورة',
+        'image_url' => 'رابط الصورة',
+        'is_active' => 'الحالة النشطة',
+        'valid_from' => 'صالح من',
+        'valid_until' => 'صالح حتى',
+        'order' => 'الترتيب',
+        'remove_image' => 'إزالة الصورة',
+        'destination_lng' => 'خط طول الوجهة',
+        'base_price' => 'السعر الأساسي',
+        'scheduled_at' => 'التاريخ والوقت المحدد',
+        'description' => 'الوصف',
+        'notes' => 'ملاحظات',
+        'offered_price' => 'السعر المعروض',
+        'offer_id' => 'معرف العرض',
+        'cancellation_reason' => 'سبب الإلغاء',
+        'rated_driver_id' => 'السائق المراد تقييمه',
+    ],
+
+    // Custom validation messages for documents
+    'document_file_required' => 'ملف المستند مطلوب.',
+    'document_file_size_exceeded' => 'يجب ألا يتجاوز حجم الملف :max.',
+    'document_file_type_not_allowed' => 'نوع الملف غير مسموح. الأنواع المسموحة: JPEG, PNG, PDF, DOC, DOCX.',
+    'document_type_required' => 'نوع المستند مطلوب.',
+    'document_type_invalid' => 'نوع المستند المحدد غير صالح.',
+    'expiry_date_after_issue_date' => 'يجب أن يكون تاريخ الانتهاء بعد تاريخ الإصدار.',
+
+    // Custom validation messages for vehicles
+    'vehicle_driver_required' => 'معرف السائق مطلوب.',
+    'vehicle_driver_not_found' => 'السائق المحدد غير موجود.',
+    'vehicle_make_required' => 'ماركة المركبة مطلوبة.',
+    'vehicle_model_required' => 'طراز المركبة مطلوب.',
+    'vehicle_year_required' => 'سنة المركبة مطلوبة.',
+    'vehicle_license_plate_required' => 'رقم اللوحة مطلوب.',
+    'vehicle_license_plate_unique' => 'هذه اللوحة مسجلة بالفعل.',
+    'vehicle_head_trailer_license_plate_different' => 'يجب أن يكون رقم لوحة الرأس مختلفاً عن رقم لوحة المقطورة.',
+    'vehicle_vin_unique' => 'رقم الهيكل هذا مسجل بالفعل.',
+    'vehicle_vin_size' => 'يجب أن يكون رقم الهيكل 17 حرفاً بالضبط.',
+    'next_maintenance_due_after_last_maintenance' => 'يجب أن يكون تاريخ الصيانة القادمة بعد تاريخ آخر صيانة.',
+
+    // Custom validation messages for trips
+    'trip_pickup_address_required' => 'عنوان نقطة الالتقاط مطلوب.',
+    'trip_destination_address_required' => 'عنوان الوجهة مطلوب.',
+    'trip_vehicle_type_required' => 'نوع المركبة مطلوب.',
+    'trip_base_price_required' => 'السعر الأساسي مطلوب.',
+    'trip_scheduled_at_required' => 'التاريخ والوقت المحدد مطلوب.',
+    'trip_scheduled_at_after' => 'يجب أن يكون التاريخ والوقت المحدد في المستقبل.',
+
+];

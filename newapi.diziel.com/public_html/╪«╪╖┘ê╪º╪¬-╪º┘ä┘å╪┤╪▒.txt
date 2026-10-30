@@ -1,0 +1,56 @@
+═══════════════════════════════════════════════════════════════
+  ✅ تم إعداد البنية الأساسية للنشر على newapi.diziel.com
+═══════════════════════════════════════════════════════════════
+
+📁 الموقع: /home/u306458086/domains/newapi.diziel.com/public_html
+
+📋 الخطوات التالية:
+
+1️⃣  رفع الكود من GitHub:
+   ---------------------
+   cd /home/u306458086/domains/newapi.diziel.com/public_html
+   git clone https://github.com/nadermamdouh068/jeeteak-Backend.git temp
+   mv temp/* temp/.* . 2>/dev/null || true
+   rmdir temp 2>/dev/null || true
+
+2️⃣  تثبيت التبعيات:
+   ----------------
+   export PATH="/opt/alt/alt-nodejs20/root/usr/bin:$PATH"
+   npm install
+
+3️⃣  إعداد ملف .env:
+   ---------------
+   cp .env.example .env
+   nano .env
+   
+   ⚠️  تأكد من تحديث:
+   - DB_NAME: اسم قاعدة البيانات الصحيح
+   - JWT_SECRET: مفتاح JWT قوي
+   - أي متغيرات بيئة أخرى مطلوبة في مشروعك
+
+4️⃣  تشغيل التطبيق:
+   --------------
+   ./deploy.sh
+   
+   أو يدوياً:
+   export PATH="/opt/alt/alt-nodejs20/root/usr/bin:$PATH"
+   npm install -g pm2
+   pm2 start ecosystem.config.js
+   pm2 save
+   pm2 startup
+
+5️⃣  التحقق:
+   --------
+   pm2 status
+   curl https://newapi.diziel.com/health
+
+═══════════════════════════════════════════════════════════════
+📝 ملاحظات مهمة:
+
+1. تأكد من إضافة الساب دومين newapi.diziel.com في لوحة التحكم
+2. تأكد من تفعيل Node.js Selector واختيار Node.js 20
+3. البورت المستخدم: 3000 (يمكن تغييره في .env)
+4. السجلات موجودة في: ./logs/
+5. لإعادة التشغيل: pm2 restart jeeteak-api
+
+═══════════════════════════════════════════════════════════════

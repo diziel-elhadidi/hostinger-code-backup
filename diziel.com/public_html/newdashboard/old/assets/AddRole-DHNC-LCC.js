@@ -1,0 +1,1 @@
+import{j as e}from"./index-CUTeRRBK.js";import{G as t}from"./GenericFormPage-7jbliNoF.js";import"./PageHeader-BvxpFp6z.js";import"./ChevronRightIcon-DMGMrt0Y.js";const i=()=>e.jsx(t,{formType:"addRole",titleKey:"title",subtitleKey:"subtitle",translationNamespace:"pages/add_role",backRoute:"/roles"});export{i as default};

@@ -1,0 +1,1 @@
+import{j as e}from"./index-CUTeRRBK.js";import{G as t}from"./GenericFormPage-7jbliNoF.js";import"./PageHeader-BvxpFp6z.js";import"./ChevronRightIcon-DMGMrt0Y.js";const i=()=>e.jsx(t,{formType:"addUser",titleKey:"title",subtitleKey:"subtitle",translationNamespace:"pages/add_user",backRoute:"/users"});export{i as default};

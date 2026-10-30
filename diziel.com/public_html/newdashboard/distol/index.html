@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="emotion-insertion-point" content="" />
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="/images/logo_arabic-5.jpeg" />
+
+    <!-- Preconnect for better performance -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!-- CSS Style -->
+    <style>
+      body {
+        margin: 0;
+        background-color: #003366;
+        font-family: 'Cairo', sans-serif;
+      }
+      .loading_container {
+        display: grid;
+        justify-content: center;
+        align-items: center;
+        background-color: #fff;
+        width: 100vw;
+        height: 100vh;
+        gap: 24px;
+        align-content: center;
+      }
+
+      .loading_container svg:first-child {
+        width: auto;
+        height: 75px;
+        display: flex;
+      }
+
+      .loading_container .loader {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .loading_container .loader svg {
+        width: 50px;
+        height: 50px;
+        animation: spin 1s linear infinite;
+        stroke: #ffa500;
+        stroke-width: 2;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+    <!-- CSS Style -->
+
+    <!-- Cairo Font - Preload critical fonts first -->
+    <link
+      rel="preload"
+      href="/fonts/Cairo-Regular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin="anonymous"
+    />
+    <link
+      rel="preload"
+      href="/fonts/Cairo-SemiBold.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin="anonymous"
+    />
+    <link
+      rel="preload"
+      href="/fonts/Cairo-Medium.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin="anonymous"
+    />
+    <link
+      rel="preload"
+      href="/fonts/Cairo-Bold.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin="anonymous"
+    />
+    <!-- Cairo Font -->
+
+    <!-- CSS - Preload and async load -->
+    <link
+      rel="preload"
+      href="/assets/logo_arabic-5-FL6F8HpY.jpeg"
+      as="style"
+      onload="this.onload=null;this.rel='stylesheet'"
+    />
+    <noscript><link rel="stylesheet" href="/assets/logo_arabic-5-FL6F8HpY.jpeg" /></noscript>
+    <title>Diziel</title>
+    <script type="module" crossorigin src="/assets/index-DvIdDn53.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CqADpbs_.css">
+  </head>
+  <body>
+    <div id="root">
+      <div class="loading_container">
+        <!-- Diziel Icon -->
+        <div class="Diziel_logo">
+          <svg
+            width="900"
+            height="307"
+            viewBox="0 0 800 307"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            
+          </svg>
+        </div>
+
+        <!-- Loadgin icon -->
+        <div class="loader">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="34"
+            height="34"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#ffffff"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      ;(function () {
+        const savedLang = localStorage.getItem('Diziel_lang') || 'ar'
+        const html = document.documentElement
+        html.lang = savedLang
+        html.dir = savedLang === 'ar' ? 'rtl' : 'ltr'
+
+        // Defer until DOM ready (so .Diziel_logo exists)
+        window.addEventListener('DOMContentLoaded', () => {
+          const logo = document.querySelector('.Diziel_logo')
+          if (!logo) return
+
+          const arLogo = `
+            <svg
+              width="800"
+              height="307"
+              viewBox="0 0 800 307"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+                        </svg>
+          `
+
+          const enLogo = `
+            
+          `
+
+          logo.innerHTML = savedLang === 'ar' ? arLogo : enLogo
+        })
+      })()
+    </script>
+
+
+  </body>
+</html>

@@ -1,0 +1,1 @@
+import{j as s,d as e,L as a}from"./index-CUTeRRBK.js";const t=()=>s.jsx(e,{className:"flex justify-center items-center h-full",children:s.jsx(a,{className:"animate-spin text-primary"})});export{t as L};

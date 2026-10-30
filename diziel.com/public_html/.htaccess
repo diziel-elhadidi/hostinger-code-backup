@@ -1,0 +1,37 @@
+# Set correct MIME types for JavaScript modules
+<IfModule mod_mime.c>
+    AddType application/javascript js
+    AddType application/javascript mjs
+    AddType text/javascript js
+    AddType text/javascript mjs
+</IfModule>
+
+# Enable CORS for module scripts
+<IfModule mod_headers.c>
+    Header set Access-Control-Allow-Origin "*"
+    Header set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, PATCH, OPTIONS"
+    Header set Access-Control-Allow-Headers "Content-Type, Authorization"
+</IfModule>
+
+# For newdashboard subdomain - redirect everything to newdashboard folder
+RewriteEngine On
+
+# If accessing newdashboard.diziel.com, redirect root to newdashboard/
+RewriteCond %{HTTP_HOST} ^newdashboard\.diziel\.com$ [NC]
+RewriteCond %{REQUEST_URI} ^/$
+RewriteRule ^(.*)$ /newdashboard/ [R=301,L]
+
+# If accessing newdashboard.diziel.com and requesting /assets/, redirect to /newdashboard/assets/
+RewriteCond %{HTTP_HOST} ^newdashboard\.diziel\.com$ [NC]
+RewriteCond %{REQUEST_URI} ^/assets/
+RewriteRule ^assets/(.*)$ /newdashboard/assets/$1 [L]
+
+# If accessing newdashboard.diziel.com and requesting /fonts/, redirect to /newdashboard/fonts/
+RewriteCond %{HTTP_HOST} ^newdashboard\.diziel\.com$ [NC]
+RewriteCond %{REQUEST_URI} ^/fonts/
+RewriteRule ^fonts/(.*)$ /newdashboard/fonts/$1 [L]
+
+# If accessing newdashboard.diziel.com and requesting /images/, redirect to /newdashboard/images/
+RewriteCond %{HTTP_HOST} ^newdashboard\.diziel\.com$ [NC]
+RewriteCond %{REQUEST_URI} ^/images/
+RewriteRule ^images/(.*)$ /newdashboard/images/$1 [L]

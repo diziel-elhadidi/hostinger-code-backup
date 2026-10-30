@@ -1,0 +1,71 @@
+{
+  "name": "أحمد محمد علي",
+  "phone": "01234567890",
+  "password": "password123",
+  "password_confirmation": "password123",
+  "otp_code": "1234",
+  
+  "email": "ahmed@example.com",
+  "photo_url": "https://example.com/photo.jpg",
+  "date_of_birth": "1990-01-01",
+  "gender": "male",
+  "address": "123 شارع التحرير، القاهرة",
+  "city": "القاهرة",
+  "state": "القاهرة",
+  "postal_code": "12345",
+  "country": "مصر",
+  
+  "governorate_id": 1,
+  "driver_type": "محلي",
+  "national_id": "12345678901234",
+  
+  "emergency_contact_name": "محمد أحمد",
+  "emergency_contact_phone": "01234567891",
+  "license_number": "123456789",
+  "license_class": "B",
+  "license_type": "commercial",
+  "license_degree": "أولى",
+  "license_issue_date": "2020-01-01",
+  "license_expiry_date": "2025-01-01",
+  "license_issuing_state": "القاهرة",
+  "license_issuing_country": "EGY",
+  
+  "documents": [
+    {
+      "file": "FILE_OBJECT_1",
+      "type": "drivers_license",
+      "category": "license",
+      "document_number": "123456",
+      "issue_date": "2020-01-01",
+      "expiry_date": "2025-01-01",
+      "issuing_authority": "وزارة الداخلية",
+      "is_required": true,
+      "is_sensitive": false,
+      "metadata": {
+        "notes": "رخصة قيادة سارية"
+      }
+    },
+    {
+      "file": "FILE_OBJECT_2",
+      "type": "vehicle_registration",
+      "category": "vehicle",
+      "document_number": "VH-789",
+      "issue_date": "2021-01-01",
+      "expiry_date": "2026-01-01",
+      "issuing_authority": "إدارة المرور",
+      "is_required": true,
+      "is_sensitive": false
+    },
+    {
+      "file": "FILE_OBJECT_3",
+      "type": "insurance_certificate",
+      "category": "insurance",
+      "document_number": "INS-456",
+      "issue_date": "2023-01-01",
+      "expiry_date": "2024-01-01",
+      "issuing_authority": "شركة التأمين",
+      "is_required": true,
+      "is_sensitive": false
+    }
+  ]
+}
