@@ -1,0 +1,37 @@
+{
+  "head": {
+    "driver_id": 1,
+    "make": "Mercedes-Benz",
+    "model": "Actros",
+    "year": 2023,
+    "license_plate": "ABC-1234",
+    "vehicle_type_id": 1,
+    "engine_number": "ENG123456789",
+    "chassis_number": "CH123456789",
+    "number_of_axles": 3,
+    "max_load": 25000.00,
+    "length": 6.5,
+    "photos": {
+      "license_front": "https://example.com/photos/head-license-front.jpg",
+      "license_back": "https://example.com/photos/head-license-back.jpg"
+    }
+  },
+  "trailer": {
+    "driver_id": 1,
+    "make": "Schmitz",
+    "model": "Cargobull",
+    "year": 2023,
+    "license_plate": "XYZ-5678",
+    "vehicle_type_id": 2,
+    "chassis_number": "CH987654321",
+    "number_of_axles": 4,
+    "max_load": 30000.00,
+    "length": 13.6,
+    "photos": {
+      "license_front": "https://example.com/photos/trailer-license-front.jpg",
+      "license_back": "https://example.com/photos/trailer-license-back.jpg"
+    }
+  }
+}
+
+

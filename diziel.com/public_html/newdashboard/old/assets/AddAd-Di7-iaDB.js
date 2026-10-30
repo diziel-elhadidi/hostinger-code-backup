@@ -1,0 +1,1 @@
+import{j as t}from"./index-CUTeRRBK.js";import{G as e}from"./GenericFormPage-7jbliNoF.js";import"./PageHeader-BvxpFp6z.js";import"./ChevronRightIcon-DMGMrt0Y.js";const d=()=>t.jsx(e,{formType:"addAd",titleKey:"title",subtitleKey:"subtitle",translationNamespace:"pages/add_ad",backRoute:"/ads"});export{d as default};

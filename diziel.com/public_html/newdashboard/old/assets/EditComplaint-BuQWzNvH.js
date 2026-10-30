@@ -1,0 +1,1 @@
+import{j as t}from"./index-CUTeRRBK.js";import{G as e}from"./GenericFormPage-7jbliNoF.js";import"./PageHeader-BvxpFp6z.js";import"./ChevronRightIcon-DMGMrt0Y.js";const r=()=>t.jsx(e,{formType:"editComplaint",titleKey:"title",subtitleKey:"subtitle",translationNamespace:"pages/edit_complaint",backRoute:"/complaints"});export{r as default};

@@ -1,0 +1,55 @@
+    /**
+     * Create head and trailer together in a single transaction.
+     *
+     * @param  array<string, mixed>  $headData
+     * @param  array<string, mixed>  $trailerData
+     * @param  int|null  $createdBy
+     * @return array{head: Vehicle, trailer: Vehicle}
+     */
+    public function createHeadAndTrailer(array $headData, array $trailerData, ?int $createdBy = null): array
+    {
+        return DB::transaction(function () use ($headData, $trailerData, $createdBy) {
+            // Ensure head has part_type = head
+            $headData['part_type'] = \App\Enums\Vehicle\PartType::Head->value;
+            $headData['head_id'] = null; // Head cannot have head_id
+            
+            // Ensure trailer has part_type = trailer
+            $trailerData['part_type'] = \App\Enums\Vehicle\PartType::Trailer->value;
+            $trailerData['engine_number'] = null; // Trailer cannot have engine_number
+            
+            // Set created_by if provided
+            if ($createdBy) {
+                $headData['created_by'] = $createdBy;
+                $trailerData['created_by'] = $createdBy;
+            }
+
+            // Ensure both belong to same driver
+            $driverId = $headData['driver_id'] ?? $trailerData['driver_id'];
+            $headData['driver_id'] = $driverId;
+            $trailerData['driver_id'] = $driverId;
+
+            // If setting head as primary, unset other primary vehicles for the driver
+            if (isset($headData['is_primary']) && $headData['is_primary']) {
+                Vehicle::query()
+                    ->where('driver_id', $driverId)
+                    ->update(['is_primary' => false]);
+            }
+
+            // Create head vehicle first
+            $head = Vehicle::query()->create($headData);
+
+            // Set trailer's head_id to the created head
+            $trailerData['head_id'] = $head->id;
+
+            // Create trailer vehicle
+            $trailer = Vehicle::query()->create($trailerData);
+
+            // Clear driver vehicle types cache
+            $this->clearDriverVehicleTypesCache($driverId);
+
+            return [
+                'head' => $head->load(['driver.user', 'vehicleType', 'verifier', 'creator', 'updater', 'trailers']),
+                'trailer' => $trailer->load(['driver.user', 'vehicleType', 'verifier', 'creator', 'updater', 'head']),
+            ];
+        });
+    }

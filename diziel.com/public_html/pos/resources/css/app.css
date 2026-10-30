@@ -1,0 +1,2255 @@
+@import 'tailwindcss';
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (&:is(.dark *));
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../**/*.tsx';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: 'Geist Variable', sans-serif;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-primary-hover: var(--primary-hover);
+    --color-primary-light: var(--primary-light);
+    --color-primary-muted: var(--primary-muted);
+    --color-primary-bg: var(--primary-bg);
+    --color-primary-border: var(--primary-border);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    /* Short aliases (match design-token naming in app code) */
+    --color-bg: var(--background);
+    --color-text: var(--foreground);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    /* ── Page canvas — slightly off-white so cards can float above it ─── */
+    --background: oklch(0.974 0.003 264);
+    --foreground: oklch(0.125 0.015 264);
+
+    /* ── Card / popover surfaces — pure white for elevation over bg ────── */
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.125 0.015 264);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.125 0.015 264);
+
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+
+    /* ── Muted surfaces ─────────────────────────────────────────────────── */
+    --secondary: oklch(0.964 0.003 264);
+    --secondary-foreground: oklch(0.18 0.015 264);
+    --muted: oklch(0.964 0.003 264);
+    --muted-foreground: oklch(0.52 0.012 264);
+    --accent: oklch(0.964 0.003 264);
+    --accent-foreground: oklch(0.18 0.015 264);
+
+    --destructive: oklch(0.577 0.245 27.325);
+
+    /* ── Borders — subtle cool-tinted, barely visible ───────────────────── */
+    --border: oklch(0.912 0.006 264);
+    --input: oklch(0.97 0.003 264);
+    --ring: oklch(0.65 0 0);
+
+    /* ── Charts — tonal for light mode ──────────────────────────────────── */
+    --chart-1: oklch(0.82 0 0);
+    --chart-2: oklch(0.52 0 0);
+    --chart-3: oklch(0.41 0 0);
+    --chart-4: oklch(0.34 0 0);
+    --chart-5: oklch(0.26 0 0);
+
+    --radius: 0.625rem;
+
+    /* ── Sidebar — near-white, distinct from page canvas ────────────────── */
+    --sidebar: oklch(0.988 0.002 264);
+    --sidebar-foreground: oklch(0.18 0.015 264);
+    --sidebar-primary: oklch(0.205 0 0);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.964 0.003 264);
+    --sidebar-accent-foreground: oklch(0.18 0.015 264);
+    --sidebar-border: oklch(0.912 0.006 264);
+    --sidebar-ring: oklch(0.65 0 0);
+
+    --primary-hover: color-mix(in oklch, var(--primary) 88%, black);
+    --primary-light: color-mix(in oklch, var(--primary) 22%, white);
+    --primary-muted: color-mix(in oklch, var(--primary) 14%, white);
+    --primary-bg: color-mix(in oklch, var(--primary) 11%, white);
+    /* Lighter accent border — 14 % primary tint gives a barely-there line */
+    --primary-border: color-mix(in oklch, var(--primary) 14%, oklch(0.955 0.004 264));
+
+    /* ── Tactile shadow scale (cool-toned for light surfaces) ───────────── */
+    --shadow-xs: 0 1px 2px oklch(0.1 0.02 264 / 6%),
+                 0 0 0 1px oklch(0.1 0.02 264 / 3%);
+    --shadow-sm: 0 2px 8px oklch(0.1 0.02 264 / 7%),
+                 0 1px 2px oklch(0.1 0.02 264 / 5%),
+                 0 0 0 1px oklch(0.1 0.02 264 / 4%);
+    --shadow-md: 0 4px 16px oklch(0.1 0.02 264 / 8%),
+                 0 2px 4px oklch(0.1 0.02 264 / 5%),
+                 0 0 0 1px oklch(0.1 0.02 264 / 4%);
+    --shadow-lg: 0 8px 32px oklch(0.1 0.02 264 / 10%),
+                 0 4px 8px oklch(0.1 0.02 264 / 6%),
+                 0 0 0 1px oklch(0.1 0.02 264 / 4%);
+
+    /* ── Motion system ───────────────────────────────────────────────────── */
+    /* Spring-out easing: fast start, organic deceleration — Linear/Stripe feel */
+    --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+    --ease-in:     cubic-bezier(0.4, 0, 1, 1);
+    --dur-instant: 80ms;
+    --dur-fast:    130ms;
+    --dur-base:    200ms;
+    --dur-slow:    320ms;
+}
+
+.dark {
+    /* ── Backgrounds ─────────────────────────────────────────────────────── */
+    --background: oklch(0.088 0.026 264);           /* cinematic deep navy */
+    --foreground: oklch(0.93 0.008 264);
+
+    /* ── Card surfaces — layered elevation ──────────────────────────────── */
+    --card: oklch(0.126 0.029 264);                 /* +1 elevation above bg */
+    --card-foreground: oklch(0.93 0.008 264);
+    --popover: oklch(0.148 0.034 264);              /* +2 elevation, popovers */
+    --popover-foreground: oklch(0.93 0.008 264);
+
+    /* ── Primary (vendor overrides; fallback = near-white) ────────────────── */
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+
+    /* ── Secondary / muted surfaces ──────────────────────────────────────── */
+    --secondary: oklch(0.185 0.025 264);            /* blue-tinted dark */
+    --secondary-foreground: oklch(0.93 0.008 264);
+    --muted: oklch(0.185 0.025 264);
+    --muted-foreground: oklch(0.62 0.025 264);      /* blue-gray muted text */
+    --accent: oklch(0.185 0.025 264);
+    --accent-foreground: oklch(0.93 0.008 264);
+
+    --destructive: oklch(0.65 0.21 22);
+
+    /* ── Borders & inputs ─────────────────────────────────────────────────── */
+    --border: oklch(0.75 0.04 264 / 8%);            /* very subtle blue-tinted */
+    --input: oklch(0.18 0.022 264);                 /* distinct input field bg */
+    --ring: oklch(0.6 0.05 264);
+
+    /* ── Charts — vivid for cinematic dark look ──────────────────────────── */
+    --chart-1: oklch(0.65 0.22 264);               /* vivid blue */
+    --chart-2: oklch(0.72 0.18 210);               /* cyan-blue */
+    --chart-3: oklch(0.7 0.16 175);                /* teal */
+    --chart-4: oklch(0.72 0.17 145);               /* green */
+    --chart-5: oklch(0.68 0.2 295);                /* purple */
+
+    /* ── Sidebar — slightly darker for depth behind content ─────────────── */
+    --sidebar: oklch(0.104 0.027 264);
+    --sidebar-foreground: oklch(0.93 0.008 264);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.185 0.025 264);
+    --sidebar-accent-foreground: oklch(0.93 0.008 264);
+    --sidebar-border: oklch(0.75 0.04 264 / 8%);
+    --sidebar-ring: oklch(0.6 0.05 264);
+
+    /* ── Primary palette (navy-base mixes) ────────────────────────────────── */
+    --primary-hover: color-mix(in oklch, var(--primary) 82%, white);
+    --primary-light: color-mix(in oklch, var(--primary) 28%, oklch(0.16 0.028 264));
+    --primary-muted: color-mix(in oklch, var(--primary) 18%, oklch(0.14 0.026 264));
+    --primary-bg: color-mix(in oklch, var(--primary) 14%, oklch(0.14 0.026 264));
+    --primary-border: color-mix(in oklch, var(--primary) 20%, oklch(0.2 0.03 264));
+    /* Shadow scale — deep and cinematic for dark mode */
+    --shadow-xs: 0 1px 3px oklch(0 0 0 / 30%),
+                 0 0 0 1px oklch(1 0 0 / 4%);
+    --shadow-sm: 0 2px 8px oklch(0 0 0 / 40%),
+                 0 1px 2px oklch(0 0 0 / 25%),
+                 0 0 0 1px oklch(1 0 0 / 5%);
+    --shadow-md: 0 4px 16px oklch(0 0 0 / 50%),
+                 0 2px 4px oklch(0 0 0 / 30%),
+                 0 0 0 1px oklch(1 0 0 / 5%);
+    --shadow-lg: 0 8px 32px oklch(0 0 0 / 60%),
+                 0 4px 8px oklch(0 0 0 / 35%),
+                 0 0 0 1px oklch(1 0 0 / 6%);
+}
+
+/*
+ * Full-screen POS (PosLayout): classic zinc-style dark terminal.
+ * Keeps token-based Tailwind (bg-bg, border-primary-border, …) but overrides
+ * variables only under this shell — same behaviour as older /pos UI.
+ */
+.pos-classic.dark {
+    --background: oklch(0.09 0.01 264);
+    --foreground: oklch(0.97 0.004 264);
+    --card: oklch(0.12 0.012 264);
+    --card-foreground: var(--foreground);
+    --popover: oklch(0.13 0.012 264);
+    --popover-foreground: var(--foreground);
+    --muted: oklch(0.17 0.014 264);
+    --muted-foreground: oklch(0.62 0.02 264);
+    --accent: oklch(0.22 0.016 264);
+    --accent-foreground: var(--foreground);
+    --secondary: oklch(0.18 0.014 264);
+    --secondary-foreground: var(--foreground);
+    --border: oklch(1 0 0 / 8%);
+    --input: oklch(0.19 0.015 264);
+    --ring: oklch(0.58 0.03 264);
+    --primary: oklch(0.98 0.005 264);
+    --primary-foreground: oklch(0.11 0.02 264);
+    --sidebar: oklch(0.1 0.01 264);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: oklch(0.2 0.015 264);
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-border: oklch(1 0 0 / 8%);
+    --sidebar-ring: var(--ring);
+    --destructive: oklch(0.65 0.2 25);
+    --destructive-foreground: oklch(0.98 0 0);
+    --primary-hover: color-mix(in oklch, var(--primary) 82%, oklch(0.3 0 0));
+    --primary-light: color-mix(in oklch, var(--primary) 28%, oklch(0.32 0.02 264));
+    --primary-muted: color-mix(in oklch, var(--primary) 18%, oklch(0.28 0.02 264));
+    --primary-bg: color-mix(in oklch, var(--primary) 12%, oklch(0.22 0.02 264));
+    --primary-border: color-mix(in oklch, var(--primary) 16%, oklch(0.3 0.02 264));
+}
+
+/* ── Dashboard presets: navy #0f172a default + live preview mirror ───── */
+/* `.theme-live-preview` uses same tokens as `html` for modal mini-preview. */
+
+html[data-theme='navy']:not(.dark),
+.theme-live-preview[data-preset='navy'][data-scheme='light'] {
+    --primary: oklch(0.228 0.044 266);
+    --primary-foreground: oklch(0.99 0 0);
+    --ring: oklch(0.52 0.08 266);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+}
+
+html.dark[data-theme='navy'],
+.theme-live-preview[data-preset='navy'][data-scheme='dark'] {
+    --primary: oklch(0.72 0.075 266);
+    --primary-foreground: oklch(0.12 0.035 266);
+    --ring: oklch(0.58 0.09 266);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+}
+
+html[data-theme='blue']:not(.dark),
+.theme-live-preview[data-preset='blue'][data-scheme='light'] {
+    --primary: oklch(0.546 0.201 264.5);
+    --primary-foreground: oklch(0.99 0.02 264);
+    --ring: oklch(0.58 0.18 264.5);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+}
+
+html.dark[data-theme='blue'],
+.theme-live-preview[data-preset='blue'][data-scheme='dark'] {
+    --primary: oklch(0.7 0.15 264.5);
+    --primary-foreground: oklch(0.12 0.05 264);
+    --ring: oklch(0.55 0.12 264.5);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+}
+
+html[data-theme='green']:not(.dark),
+.theme-live-preview[data-preset='green'][data-scheme='light'] {
+    --primary: oklch(0.546 0.167 142.5);
+    --primary-foreground: oklch(0.99 0.01 142);
+    --ring: oklch(0.55 0.14 142.5);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+}
+
+html.dark[data-theme='green'],
+.theme-live-preview[data-preset='green'][data-scheme='dark'] {
+    --primary: oklch(0.72 0.13 145);
+    --primary-foreground: oklch(0.12 0.04 145);
+    --ring: oklch(0.52 0.1 145);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+}
+
+html[data-theme='orange']:not(.dark),
+.theme-live-preview[data-preset='orange'][data-scheme='light'] {
+    --primary: oklch(0.62 0.19 45);
+    --primary-foreground: oklch(0.99 0.01 45);
+    --ring: oklch(0.58 0.16 45);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+}
+
+html.dark[data-theme='orange'],
+.theme-live-preview[data-preset='orange'][data-scheme='dark'] {
+    --primary: oklch(0.74 0.15 55);
+    --primary-foreground: oklch(0.14 0.045 55);
+    --ring: oklch(0.58 0.11 55);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+}
+
+html[data-theme='purple']:not(.dark),
+.theme-live-preview[data-preset='purple'][data-scheme='light'] {
+    --primary: oklch(0.558 0.22 303);
+    --primary-foreground: oklch(0.99 0.02 303);
+    --ring: oklch(0.55 0.18 303);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+}
+
+html.dark[data-theme='purple'],
+.theme-live-preview[data-preset='purple'][data-scheme='dark'] {
+    --primary: oklch(0.72 0.17 303);
+    --primary-foreground: oklch(0.12 0.055 303);
+    --ring: oklch(0.54 0.14 303);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+}
+
+html[data-theme='red']:not(.dark),
+.theme-live-preview[data-preset='red'][data-scheme='light'] {
+    --primary: oklch(0.577 0.215 27);
+    --primary-foreground: oklch(0.99 0.01 27);
+    --ring: oklch(0.55 0.18 27);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+}
+
+html.dark[data-theme='red'],
+.theme-live-preview[data-preset='red'][data-scheme='dark'] {
+    --primary: oklch(0.7 0.15 27);
+    --primary-foreground: oklch(0.12 0.045 27);
+    --ring: oklch(0.54 0.12 27);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+}
+
+html[data-theme='black']:not(.dark),
+.theme-live-preview[data-preset='black'][data-scheme='light'] {
+    --primary: oklch(0.18 0 0);
+    --primary-foreground: oklch(0.99 0 0);
+    --ring: oklch(0.45 0 0);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+}
+
+html.dark[data-theme='black'],
+.theme-live-preview[data-preset='black'][data-scheme='dark'] {
+    --primary: oklch(0.58 0 0);
+    --primary-foreground: oklch(0.99 0 0);
+    --ring: oklch(0.5 0 0);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+}
+
+html[data-theme='white']:not(.dark),
+.theme-live-preview[data-preset='white'][data-scheme='light'] {
+    --primary: oklch(0.97 0.002 264);
+    --primary-foreground: oklch(0.22 0.03 264);
+    --ring: oklch(0.62 0.025 264);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+}
+
+html.dark[data-theme='white'],
+.theme-live-preview[data-preset='white'][data-scheme='dark'] {
+    --primary: oklch(0.88 0.015 264);
+    --primary-foreground: oklch(0.14 0.04 264);
+    --ring: oklch(0.58 0.04 264);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-ring: var(--ring);
+}
+
+/* Generated palette from --primary (hover / light / surfaces / border) */
+html[data-theme]:not(.dark),
+.theme-live-preview[data-scheme='light'] {
+    --primary-hover: color-mix(in oklch, var(--primary) 88%, black);
+    --primary-light: color-mix(in oklch, var(--primary) 22%, white);
+    --primary-muted: color-mix(in oklch, var(--primary) 14%, white);
+    --primary-bg: color-mix(in oklch, var(--primary) 11%, white);
+    /* 14 % primary tint — barely-there accent border on light */
+    --primary-border: color-mix(in oklch, var(--primary) 14%, oklch(0.955 0.004 264));
+}
+
+html.dark[data-theme],
+.theme-live-preview[data-scheme='dark'] {
+    --primary-hover: color-mix(in oklch, var(--primary) 82%, white);
+    --primary-light: color-mix(in oklch, var(--primary) 32%, oklch(0.16 0.028 264));
+    --primary-muted: color-mix(in oklch, var(--primary) 22%, oklch(0.14 0.026 264));
+    --primary-bg: color-mix(in oklch, var(--primary) 18%, oklch(0.14 0.026 264));
+    --primary-border: color-mix(in oklch, var(--primary) 22%, oklch(0.2 0.03 264));
+}
+
+html[data-theme='white']:not(.dark),
+.theme-live-preview[data-preset='white'][data-scheme='light'] {
+    --primary-hover: color-mix(in oklch, var(--primary) 68%, oklch(0.4 0.03 264));
+    --primary-light: color-mix(in oklch, var(--primary) 45%, oklch(0.94 0.01 264));
+    --primary-muted: color-mix(in oklch, var(--primary) 38%, oklch(0.94 0.01 264));
+    --primary-bg: color-mix(in oklch, var(--primary) 32%, oklch(0.96 0.005 264));
+    --primary-border: color-mix(in oklch, var(--primary) 38%, oklch(0.78 0.015 264));
+}
+
+html.dark[data-theme='white'],
+.theme-live-preview[data-preset='white'][data-scheme='dark'] {
+    --primary-hover: color-mix(in oklch, var(--primary) 78%, white);
+    --primary-light: color-mix(in oklch, var(--primary) 35%, oklch(0.22 0.02 264));
+    --primary-bg: color-mix(in oklch, var(--primary) 28%, oklch(0.22 0.02 264));
+    --primary-border: color-mix(in oklch, var(--primary) 32%, oklch(0.38 0.02 264));
+}
+
+html[data-theme='black']:not(.dark),
+.theme-live-preview[data-preset='black'][data-scheme='light'] {
+    --primary-hover: color-mix(in oklch, var(--primary) 78%, white);
+    --primary-light: color-mix(in oklch, var(--primary) 28%, white);
+    --primary-muted: color-mix(in oklch, var(--primary) 18%, white);
+    --primary-bg: color-mix(in oklch, var(--primary) 12%, white);
+    --primary-border: color-mix(in oklch, var(--primary) 38%, oklch(0.9 0 0));
+}
+
+html.dark[data-theme='black'],
+.theme-live-preview[data-preset='black'][data-scheme='dark'] {
+    --primary-hover: color-mix(in oklch, var(--primary) 88%, white);
+    --primary-light: color-mix(in oklch, var(--primary) 38%, oklch(0.16 0.02 264));
+    --primary-border: color-mix(in oklch, var(--primary) 38%, oklch(0.22 0.025 264));
+}
+
+/* Preview chrome: light/dark shell independent of document mode */
+.theme-live-preview[data-scheme='light'] {
+    --tp-sidebar: oklch(0.985 0 0);
+    --tp-sidebar-fg: oklch(0.145 0 0);
+    --tp-sidebar-border: oklch(0.94 0 0);
+    --tp-page: oklch(0.97 0.002 264);
+    --tp-card: oklch(1 0 0);
+    --tp-card-fg: oklch(0.145 0 0);
+    --tp-border: oklch(0.94 0 0);
+}
+
+.theme-live-preview[data-scheme='dark'] {
+    --tp-sidebar: oklch(0.115 0.028 264);
+    --tp-sidebar-fg: oklch(0.93 0.008 264);
+    --tp-sidebar-border: oklch(0.75 0.04 264 / 10%);
+    --tp-page: oklch(0.1 0.025 264);
+    --tp-card: oklch(0.135 0.03 264);
+    --tp-card-fg: oklch(0.93 0.008 264);
+    --tp-border: oklch(0.75 0.04 264 / 10%);
+}
+
+@layer base {
+  * {
+    @apply border-primary-border outline-primary;
+    scrollbar-width: thin;
+  }
+
+  /* ── Premium typography baseline ─────────────────────────────────────── */
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    font-weight: 600;
+  }
+
+  /* ── Surface elevation: bg-card ──────────────────────────────────────── */
+  /* Shadow carries depth; border-color becomes transparent automatically.  */
+  /* `transition` intentionally omitted — lets component hover-translate    */
+  /* utilities manage their own timing without being overridden.            */
+  div[class*='rounded-'][class*='bg-card'] {
+    border-color: transparent;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* No generic hover escalation on bg-card — too noisy for dense dashboards.
+   * Only .card-interactive elements get shadow-md on hover (explicit intent). */
+
+  html.dark div[class*='rounded-'][class*='bg-card'] {
+    border-color: transparent;
+    box-shadow: var(--shadow-sm), inset 0 1px 0 oklch(1 0 0 / 6%);
+  }
+
+  /* ── Surface elevation: bg-bg bordered sections ───────────────────────── */
+  /* Card/section containers that use bg-bg instead of bg-card get the same  */
+  /* treatment. Modal dialogs (shadow-2xl / shadow-xl) are excluded so they  */
+  /* keep their original dramatic shadow.                                     */
+  div[class*='rounded-'][class*='bg-bg'][class*='border-primary-border']:not([class*='shadow-2xl']):not([class*='shadow-xl']):not([class*='shadow-lg']) {
+    background: var(--card);
+    border-color: transparent;
+    box-shadow: var(--shadow-sm);
+  }
+
+  html.dark div[class*='rounded-'][class*='bg-bg'][class*='border-primary-border']:not([class*='shadow-2xl']):not([class*='shadow-xl']):not([class*='shadow-lg']) {
+    box-shadow: var(--shadow-sm), inset 0 1px 0 oklch(1 0 0 / 6%);
+  }
+
+
+  /* Firefox — thumb follows inherited --primary (theme + POS shells) */
+  html:not(.dark) * {
+    scrollbar-color: color-mix(in oklch, var(--primary) 30%, transparent) transparent;
+    }
+
+  html.dark * {
+    scrollbar-color: color-mix(in oklch, var(--primary) 52%, black) transparent;
+    }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+    }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+    }
+
+  html:not(.dark) *::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    background-color: color-mix(in oklch, var(--primary) 30%, transparent);
+    transition: background-color 0.2s ease;
+    }
+
+  html.dark *::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    background-color: color-mix(in oklch, var(--primary) 52%, black);
+    transition: background-color 0.2s ease;
+    }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--primary);
+    }
+
+  html:not(.dark) *::-webkit-scrollbar-thumb:active {
+    background-color: color-mix(in oklch, var(--primary) 80%, black);
+    }
+
+  html.dark *::-webkit-scrollbar-thumb:active {
+    background-color: color-mix(in oklch, var(--primary) 72%, black);
+    }
+
+  body {
+    @apply bg-bg text-text;
+    line-height: 1.5;
+  }
+
+  html {
+    @apply font-sans;
+    color-scheme: light dark;
+    transition: background-color 0.25s ease, color 0.2s ease;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  /* ── Global micro-interactions ──────────────────────────────────────────── */
+  /* Buttons and links: specific property list avoids layout-thrash from `all`.
+   * Easing: spring-out (--ease-out) — more responsive than browser `ease`. */
+  button,
+  [data-slot='button'],
+  [role='button']:not([role='menuitem']),
+  a[href],
+  summary {
+    transition:
+      color          var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      border-color   var(--dur-fast) var(--ease-out),
+      box-shadow     var(--dur-base) var(--ease-out),
+      opacity        var(--dur-fast) var(--ease-out),
+      transform      var(--dur-fast) var(--ease-out),
+      fill           var(--dur-fast) var(--ease-out);
+    }
+
+  /* Form fields: `all` is fine — they only transition color/border/shadow */
+  input:where(
+      :not([type='hidden']):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range'])
+    ),
+  textarea,
+  select {
+    transition:
+      border-color     var(--dur-fast) var(--ease-out),
+      box-shadow       var(--dur-base) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      color            var(--dur-fast) var(--ease-out);
+    }
+
+  /* Haptic pressed state — non-shadcn native controls only */
+  button:not([data-slot='button']):not(:disabled):active,
+  [role='button']:not([aria-disabled='true']):not([data-slot='button']):active {
+    transform: scale(0.96);
+    transition-duration: var(--dur-instant);
+    }
+
+  /* Bordered bg-bg sections (toolbars, filter bars) — faint shadow for depth */
+  div[class*='rounded-'][class*='border-primary-border'][class*='bg-bg'] {
+    box-shadow: var(--shadow-xs);
+    transition:
+      border-color var(--dur-fast) var(--ease-out),
+      box-shadow   var(--dur-base) var(--ease-out);
+  }
+
+  div[class*='rounded-'][class*='border-primary-border'][class*='bg-bg']:hover {
+    border-color: color-mix(in oklch, var(--primary) 22%, var(--border));
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* ── Premium table baseline ─────────────────────────────────────────────
+   * :where() keeps specificity low so Tailwind text-* utilities still win.
+   * These styles suppress the "spreadsheet grid" look: no vertical column
+   * lines, very faint horizontal row separators, subtle header treatment. */
+  :where(table) {
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  :where(thead th) {
+    font-size: 0.6875rem;        /* 11px */
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+    border-bottom: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
+    padding-block: 0.625rem;
+  }
+
+  :where(tbody td) {
+    border-bottom: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
+  }
+
+  :where(tbody tr:last-child td) {
+    border-bottom: none;
+  }
+
+  /* Data tables — :where() keeps specificity low so Tailwind text-start/text-end win (fixes RTL column alignment). */
+  html[dir='rtl'] :where(table) {
+    direction: rtl;
+  }
+
+  html[dir='rtl'] :where(table thead th, table tbody td) {
+    text-align: right;
+  }
+
+  /* Flip physical L/R utilities inside RTL tables */
+  html[dir='rtl'] :where(table) :is(th, td).text-left {
+    text-align: right;
+  }
+
+  html[dir='rtl'] :where(table) :is(th, td).text-right {
+    text-align: left;
+  }
+
+  tbody tr {
+    transition: background-color var(--dur-fast) var(--ease-out);
+    }
+
+  /* Default (non-clickable) rows: barely-there hover */
+  tbody tr:hover {
+    background-color: color-mix(in oklch, var(--primary-bg) 60%, transparent);
+    }
+
+  /* Clickable rows (add class="clickable" to <tr>): full primary-bg hover */
+  tbody tr.clickable { cursor: pointer; }
+  tbody tr.clickable:hover {
+    background-color: var(--primary-bg);
+    }
+
+  /* Selected row state */
+  tbody tr.selected,
+  tbody tr[aria-selected='true'] {
+    background-color: color-mix(in oklch, var(--primary) 8%, var(--background));
+    }
+  tbody tr.selected:hover,
+  tbody tr[aria-selected='true']:hover {
+    background-color: color-mix(in oklch, var(--primary) 12%, var(--background));
+    }
+
+  /* Sidebar navigation (aside shell) */
+  aside nav a[href] {
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color            var(--dur-fast) var(--ease-out),
+      border-color     var(--dur-fast) var(--ease-out),
+      box-shadow       var(--dur-base) var(--ease-out);
+    }
+
+  aside nav a[href]:hover:not([aria-current='page']) {
+    background-color: var(--muted);
+    }
+
+  aside nav a[href][aria-current='page'] {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+    }
+
+  aside nav a[href][aria-current='page']:hover {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+    }
+
+  /* ── Global form control base ─────────────────────────────────────────── */
+  /* Establishes sensible defaults for all raw inputs/selects/textareas.   */
+  /* Utility classes on individual elements override as needed.             */
+
+  input:where(
+    :not([type='button']):not([type='submit']):not([type='reset'])
+    :not([type='checkbox']):not([type='radio']):not([type='file'])
+    :not([type='hidden']):not([type='color']):not([type='range'])
+  ),
+  select {
+    height: 2.25rem;        /* h-9 — standard field height */
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.25;
+    border-radius: var(--radius-lg);
+    @apply border-primary-border bg-bg text-text;
+    transition:
+      border-color     var(--dur-fast) var(--ease-out),
+      box-shadow       var(--dur-base) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
+    outline: none;
+  }
+
+  textarea {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    border-radius: var(--radius-lg);
+    resize: vertical;
+    @apply border-primary-border bg-bg text-text;
+    transition:
+      border-color var(--dur-fast) var(--ease-out),
+      box-shadow   var(--dur-base) var(--ease-out);
+    outline: none;
+  }
+
+  input:where(
+    :not([type='button']):not([type='submit']):not([type='reset'])
+    :not([type='checkbox']):not([type='radio']):not([type='file'])
+    :not([type='hidden']):not([type='color']):not([type='range'])
+  ):focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 14%, transparent);
+  }
+
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    @apply bg-muted text-muted-foreground;
+  }
+
+  [readonly]:where(
+    :not([type='checkbox']):not([type='radio']):not([type='submit']):not([type='button'])
+  ) {
+    @apply bg-muted;
+    opacity: 0.75;
+    cursor: default;
+  }
+
+  ::placeholder {
+    @apply text-muted-foreground;
+    opacity: 0.6;
+  }
+
+  /* ── Dark mode enhancements ─────────────────────────────────────────────── */
+
+  /* Cinematic atmospheric glow — top-edge primary bloom + subtle base saturation */
+  html.dark body {
+    background-image:
+      radial-gradient(
+        ellipse 90% 45% at 50% -5%,
+        color-mix(in oklch, var(--primary) 10%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 40% 30% at 0% 100%,
+        color-mix(in oklch, var(--primary) 4%, transparent),
+        transparent 70%
+      );
+  }
+
+  /* Glow utilities — apply to containers, cards, etc. */
+  .dark .glow-primary {
+    box-shadow: 0 0 40px color-mix(in oklch, var(--primary) 16%, transparent);
+  }
+  .dark .glow-primary-sm {
+    box-shadow: 0 0 16px color-mix(in oklch, var(--primary) 12%, transparent);
+  }
+  .dark .glow-primary-inset {
+    box-shadow: inset 0 1px 0 color-mix(in oklch, var(--primary) 14%, transparent);
+  }
+
+  /* Dark mode: inset top-edge highlight for bordered bg-bg surfaces */
+  html.dark div[class*='rounded-'][class*='border-primary-border'][class*='bg-bg'] {
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 4%),
+                var(--shadow-xs);
+  }
+  html.dark div[class*='rounded-'][class*='border-primary-border'][class*='bg-bg']:hover {
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 6%),
+                var(--shadow-sm);
+  }
+
+  /* Sidebar active item glow */
+  html.dark aside nav a[href][aria-current='page'] {
+    box-shadow: 0 0 14px color-mix(in oklch, var(--primary) 28%, transparent);
+  }
+
+  /* Primary buttons: gradient + hover glow */
+  html.dark [data-slot='button'][data-variant='default'],
+  html.dark [data-slot='button']:not([data-variant]) {
+    background-image: linear-gradient(
+      160deg,
+      color-mix(in oklch, var(--primary) 96%, white) 0%,
+      color-mix(in oklch, var(--primary) 78%, oklch(0.08 0.02 264)) 100%
+    );
+  }
+  html.dark [data-slot='button'][data-variant='default']:hover,
+  html.dark [data-slot='button']:not([data-variant]):hover {
+    box-shadow: 0 0 18px color-mix(in oklch, var(--primary) 36%, transparent);
+  }
+
+  /* Enhanced input focus glow in dark mode */
+  html.dark input:where(
+    :not([type='button']):not([type='submit']):not([type='reset'])
+    :not([type='checkbox']):not([type='radio']):not([type='file'])
+    :not([type='hidden']):not([type='color']):not([type='range'])
+  ):focus-visible,
+  html.dark select:focus-visible,
+  html.dark textarea:focus-visible {
+    box-shadow:
+      0 0 0 3px color-mix(in oklch, var(--primary) 22%, transparent),
+      0 0 10px color-mix(in oklch, var(--primary) 14%, transparent);
+  }
+
+  /* Thinner scrollbars in dark mode */
+  html.dark *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  html.dark * {
+    scrollbar-color: color-mix(in oklch, var(--primary) 38%, oklch(0.14 0.026 264)) transparent;
+  }
+  html.dark *::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklch, var(--primary) 38%, oklch(0.14 0.026 264));
+  }
+  html.dark *::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in oklch, var(--primary) 55%, oklch(0.16 0.028 264));
+  }
+}
+
+/* ── Entry animation keyframes ───────────────────────────────────────────── */
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slide-in-end {
+  from { opacity: 0; transform: translateX(8px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@media print {
+  * {
+    scrollbar-width: auto;
+    }
+
+  *::-webkit-scrollbar {
+    display: none;
+    }
+}
+
+/* ── Design system component tokens ──────────────────────────────────────── */
+
+@layer components {
+
+  /* ─── Borderless elevated surface ─────────────────────────────────────── */
+  /* Replaces `border border-primary-border bg-card` — shadow handles depth. */
+  .surface {
+    background: var(--card);
+    border: none;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.2s ease;
+  }
+  .surface:hover { box-shadow: var(--shadow-md); }
+
+  .dark .surface {
+    box-shadow: var(--shadow-sm), inset 0 1px 0 oklch(1 0 0 / 6%);
+  }
+  .dark .surface:hover {
+    box-shadow: var(--shadow-md), inset 0 1px 0 oklch(1 0 0 / 9%);
+  }
+
+  /* ─── Inset / nested surface ───────────────────────────────────────────── */
+  .surface-inset {
+    background: var(--muted);
+    border: none;
+    box-shadow: inset 0 1px 3px oklch(0 0 0 / 5%),
+                inset 0 0 0 1px color-mix(in oklch, var(--border) 70%, transparent);
+  }
+
+  /* ─── Raised popover / modal surface ──────────────────────────────────── */
+  .surface-raised {
+    background: var(--popover);
+    border: none;
+    box-shadow: var(--shadow-lg);
+  }
+
+  /* ─── Overline section label ───────────────────────────────────────────── */
+  /* Pattern: 11px / semibold / uppercase / wide-tracking / muted-fg */
+  .label-overline {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+    user-select: none;
+    line-height: 1;
+  }
+
+  /* ─── Icon container ────────────────────────────────────────────────────── */
+  .icon-box {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: calc(var(--radius) * 1.2);
+    background: var(--primary-bg);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .icon-box-sm {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--radius);
+    background: var(--primary-bg);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* ─── Status pill / badge ───────────────────────────────────────────────── */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.175rem 0.625rem;
+    border-radius: 9999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.025em;
+    white-space: nowrap;
+  }
+
+  /* ─── Segment control (preset date pickers, tab switchers) ─────────────── */
+  .segment-control {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    background: var(--muted);
+    border-radius: calc(var(--radius) * 0.9);
+    padding: 0.25rem;
+    overflow-x: auto;
+  }
+  .segment-btn {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0.375rem 0.75rem;
+    border-radius: calc(var(--radius) * 0.7);
+    transition: all 0.15s ease;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    outline: none;
+    white-space: nowrap;
+  }
+  .segment-btn:hover { color: var(--foreground); }
+  .segment-btn.active,
+  .segment-btn[aria-selected='true'] {
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow: var(--shadow-xs);
+  }
+
+  /* ─── Page header wrapper ──────────────────────────────────────────────── */
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .page-title {
+    font-size: 1.375rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    color: var(--foreground);
+  }
+  .page-subtitle {
+    font-size: 0.6875rem;
+    color: var(--muted-foreground);
+    margin-top: 0.25rem;
+  }
+
+  /* ─── Empty state ──────────────────────────────────────────────────────── */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    padding: 3rem 1.5rem;
+    text-align: center;
+  }
+  .empty-state-icon {
+    opacity: 0.3;
+  }
+  .empty-state-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+  .empty-state-body {
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+    max-width: 22rem;
+    line-height: 1.6;
+  }
+
+  /* ─── Stat (KPI) value ─────────────────────────────────────────────────── */
+  .stat-value {
+    font-size: 1.625rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    color: var(--foreground);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ─── Filter / search toolbar row ─────────────────────────────────────── */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  /* ─── Skeleton shimmer ─────────────────────────────────────────────────── */
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      var(--muted) 0%,
+      color-mix(in oklch, var(--muted) 60%, var(--card)) 50%,
+      var(--muted) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.6s ease-in-out infinite;
+  }
+  @keyframes shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* ─── Table action row (between filter bar and table) ─────────────────── */
+  .table-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
+  }
+
+  /* ─── Card grid (responsive KPI / stat grid) ───────────────────────────── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(1, 1fr);
+    gap: 1rem;
+  }
+  @media (min-width: 640px)  { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 768px)  { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 1280px) { .kpi-grid { grid-template-columns: repeat(5, 1fr); } }
+
+  /* ─── Table container (replaces `bg-bg border border-primary-border rounded-xl`) */
+  .table-container {
+    background: var(--card);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+
+  /* ─── Button system ─────────────────────────────────────────────────────── */
+  /* Base: layout + typography + cursor. Add a variant class for color.       */
+  /* Active press-scale comes from the global button rule in @layer base.     */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    height: 2.25rem;         /* h-9 — standard field height */
+    padding-inline: 1rem;
+    border-radius: var(--radius-lg);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    border: none;
+    flex-shrink: 0;
+    user-select: none;
+    outline: none;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color            var(--dur-fast) var(--ease-out),
+      border-color     var(--dur-fast) var(--ease-out),
+      box-shadow       var(--dur-base) var(--ease-out),
+      opacity          var(--dur-fast) var(--ease-out);
+  }
+  .btn:disabled,
+  .btn[aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+  .btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  /* Sizes */
+  .btn-sm {
+    height: 1.875rem;
+    padding-inline: 0.75rem;
+    font-size: 0.8125rem;
+    border-radius: var(--radius-md);
+    gap: 0.3rem;
+  }
+  .btn-xs {
+    height: 1.5rem;
+    padding-inline: 0.5rem;
+    font-size: 0.75rem;
+    border-radius: var(--radius-sm);
+    gap: 0.25rem;
+  }
+  .btn-lg {
+    height: 2.75rem;
+    padding-inline: 1.375rem;
+    font-size: 0.9375rem;
+    border-radius: var(--radius-xl);
+  }
+  /* Square icon button */
+  .btn-icon { padding-inline: 0; aspect-ratio: 1; }
+
+  /* Color variants */
+  .btn-primary {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  .btn-primary:hover:not(:disabled):not([aria-disabled='true']) {
+    background: var(--primary-hover);
+  }
+  html.dark .btn-primary {
+    background-image: linear-gradient(
+      160deg,
+      color-mix(in oklch, var(--primary) 96%, white) 0%,
+      color-mix(in oklch, var(--primary) 78%, oklch(0.08 0.02 264)) 100%
+    );
+  }
+  html.dark .btn-primary:hover:not(:disabled) {
+    box-shadow: 0 0 18px color-mix(in oklch, var(--primary) 36%, transparent);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--foreground);
+    border: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--muted);
+    border-color: color-mix(in oklch, var(--border) 90%, transparent);
+  }
+
+  .btn-muted {
+    background: var(--muted);
+    color: var(--foreground);
+    border: none;
+  }
+  .btn-muted:hover:not(:disabled) {
+    background: color-mix(in oklch, var(--muted) 70%, var(--foreground) 8%);
+  }
+
+  .btn-destructive {
+    background: var(--destructive);
+    color: oklch(0.98 0 0);
+    border: none;
+  }
+  .btn-destructive:hover:not(:disabled) {
+    background: color-mix(in oklch, var(--destructive) 86%, black);
+  }
+
+  /* Legacy alias: .btn-outline → visual parity with .btn.btn-ghost */
+  .btn-outline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    height: 2.25rem;
+    padding-inline: 0.875rem;
+    border-radius: var(--radius-lg);
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--foreground);
+    background: transparent;
+    border: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
+    cursor: pointer;
+    white-space: nowrap;
+    outline: none;
+    transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+  }
+  .btn-outline:hover { background: var(--muted); }
+  .btn-outline:active { transform: scale(0.97); }
+  .btn-outline:disabled { opacity: 0.5; pointer-events: none; }
+
+  /* ─── Search field wrapper ───────────────────────────────────────────────── */
+  /* Usage: <div class="search-field"><SearchIcon /><input .../>[<ClearBtn />]  */
+  .search-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .search-field > svg:first-child,
+  .search-field > .search-icon {
+    position: absolute;
+    inset-inline-start: 0.75rem;
+    color: var(--muted-foreground);
+    pointer-events: none;
+    flex-shrink: 0;
+    opacity: 0.7;
+  }
+  .search-field > input {
+    padding-inline-start: 2.25rem !important;
+  }
+  .search-field > .search-clear {
+    position: absolute;
+    inset-inline-end: 0.375rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: var(--radius-sm);
+    color: var(--muted-foreground);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  }
+  .search-field > .search-clear:hover {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+
+  /* ─── Pagination control ────────────────────────────────────────────────── */
+  .pagination {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  .pagination-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    border-radius: calc(var(--radius) * 0.7);
+    color: var(--muted-foreground);
+    background: transparent;
+    border: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    cursor: pointer;
+  }
+  .pagination-btn:hover:not(:disabled) {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+  .pagination-btn:disabled { opacity: 0.35; pointer-events: none; }
+  .pagination-btn.active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  .pagination-info {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    padding-inline: 0.5rem;
+    white-space: nowrap;
+  }
+
+  /* ─── Tab navigation (underline style) ─────────────────────────────────── */
+  .tab-nav {
+    display: flex;
+    gap: 0.25rem;
+    border-bottom: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
+    overflow-x: auto;
+  }
+  .tab-item {
+    position: relative;
+    padding: 0.625rem 1rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.15s ease;
+    border-radius: calc(var(--radius) * 0.7) calc(var(--radius) * 0.7) 0 0;
+    outline: none;
+  }
+  .tab-item:hover { color: var(--foreground); }
+  .tab-item.active {
+    color: var(--foreground);
+  }
+  .tab-item.active::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0.5rem;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 9999px;
+    background: var(--primary);
+  }
+
+  /* ─── Page sub-header / toolbar row ────────────────────────────────────── */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    flex-wrap: wrap;
+    padding-block: 0.875rem;
+  }
+  .toolbar-start { display: flex; align-items: center; gap: 0.5rem; flex: 1 1 0%; min-width: 0; }
+  .toolbar-end   { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+
+  /* ─── Slide-over / drawer panel ────────────────────────────────────────── */
+  .drawer-panel {
+    background: var(--card);
+    border-inline-start: 1px solid color-mix(in oklch, var(--border) 50%, transparent);
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid color-mix(in oklch, var(--border) 50%, transparent);
+    position: sticky;
+    top: 0;
+    background: var(--card);
+    z-index: 10;
+  }
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.25rem;
+  }
+  .drawer-footer {
+    padding: 0.875rem 1.25rem;
+    border-top: 1px solid color-mix(in oklch, var(--border) 50%, transparent);
+    background: var(--card);
+    position: sticky;
+    bottom: 0;
+  }
+
+  /* ─── Notification / alert card ─────────────────────────────────────────── */
+  .notify-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.875rem;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid color-mix(in oklch, var(--border) 50%, transparent);
+    transition: background-color 0.15s ease;
+  }
+  .notify-card:hover { background: var(--primary-bg); }
+  .notify-card:last-child { border-bottom: none; }
+
+  /* ─── Form primitives — moved and consolidated below entry helpers ──────── */
+  /* .form-field / .form-section / .form-label / .form-hint / .form-error-text */
+  /* .form-section-title / .form-required / .form-group-header                  */
+  /* .modal-overlay / .modal-panel / .modal-header / .modal-body / .modal-footer */
+  /* See the "Form primitives" block at the end of @layer components.           */
+
+  /* Alias: .form-row → .form-field (same layout, legacy compat) */
+  .form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+
+  /* ─── Input validation states ───────────────────────────────────────────── */
+  /* Apply to <input>, <select>, or <textarea> to signal field validity.      */
+  .input-error {
+    border-color: var(--destructive) !important;
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--destructive) 12%, transparent) !important;
+  }
+  .input-error:focus-visible {
+    box-shadow:
+      0 0 0 3px color-mix(in oklch, var(--destructive) 18%, transparent),
+      0 0 8px color-mix(in oklch, var(--destructive) 10%, transparent) !important;
+  }
+  .input-success {
+    border-color: oklch(0.54 0.17 145) !important;
+    box-shadow: 0 0 0 3px oklch(0.54 0.17 145 / 12%) !important;
+  }
+  .dark .input-success {
+    border-color: oklch(0.65 0.17 145) !important;
+    box-shadow: 0 0 0 3px oklch(0.65 0.17 145 / 15%) !important;
+  }
+
+  /* ─── Badge / tag ───────────────────────────────────────────────────────── */
+  /* Inline pill for status, labels, counts. Pairs with modifier classes below. */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    line-height: 1.4;
+    user-select: none;
+  }
+  .badge-primary { background: var(--primary-bg);  color: var(--primary); }
+  .badge-muted   { background: var(--muted);        color: var(--muted-foreground); }
+  .badge-success { background: oklch(0.92 0.08 145 / 70%); color: oklch(0.32 0.18 145); }
+  .badge-warning { background: oklch(0.94 0.1 72 / 70%);   color: oklch(0.4 0.2 72); }
+  .badge-danger  { background: oklch(0.93 0.09 27 / 70%);   color: oklch(0.5 0.22 27); }
+  .dark .badge-success { background: oklch(0.22 0.07 145); color: oklch(0.72 0.18 145); }
+  .dark .badge-warning { background: oklch(0.22 0.07 72);  color: oklch(0.82 0.16 72); }
+  .dark .badge-danger  { background: oklch(0.2 0.07 27);   color: oklch(0.72 0.2 27); }
+
+  /* ─── Keyboard shortcut ─────────────────────────────────────────────────── */
+  .kbd {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.375rem;
+    border-radius: calc(var(--radius) * 0.5);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    background: var(--muted);
+    border: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
+    box-shadow: 0 1px 0 color-mix(in oklch, var(--border) 60%, transparent);
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+    user-select: none;
+  }
+
+  /* ─── Metric delta (trend indicator: +3.2% / -1.4%) ────────────────────── */
+  .stat-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15em;
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-delta-up   { color: oklch(0.48 0.18 145); }
+  .stat-delta-down { color: var(--destructive); }
+  .stat-delta-flat { color: var(--muted-foreground); }
+  .dark .stat-delta-up { color: oklch(0.72 0.18 145); }
+
+  /* ─── Status dot ────────────────────────────────────────────────────────── */
+  .dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .dot-active  { background: oklch(0.56 0.17 145); }
+  .dot-warning { background: oklch(0.7 0.18 72); }
+  .dot-danger  { background: var(--destructive); }
+  .dot-muted   { background: var(--muted-foreground); }
+  .dark .dot-active  { background: oklch(0.72 0.18 145); }
+  .dark .dot-warning { background: oklch(0.8 0.16 72); }
+
+  /* ─── User / entity avatar ───────────────────────────────────────────────── */
+  .avatar {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 9999px;
+    background: var(--primary-bg);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    user-select: none;
+    overflow: hidden;
+  }
+  .avatar-sm { width: 1.5rem;  height: 1.5rem;  font-size: 0.625rem; }
+  .avatar-lg { width: 2.75rem; height: 2.75rem; font-size: 1rem; }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* ─── Icon action button (row actions, toolbar icons) ───────────────────── */
+  /* Use instead of inline-styled icon buttons in table rows and toolbars.     */
+  .action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: calc(var(--radius) * 0.7);
+    color: var(--muted-foreground);
+    background: transparent;
+    border: none;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color            var(--dur-fast) var(--ease-out),
+      transform        var(--dur-instant) var(--ease-out);
+    cursor: pointer;
+    flex-shrink: 0;
+    outline: none;
+  }
+  .action-btn:hover  { background: var(--muted); color: var(--foreground); }
+  .action-btn:active { transform: scale(0.93); }
+  .action-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .action-btn.danger:hover {
+    background: color-mix(in oklch, var(--destructive) 10%, transparent);
+    color: var(--destructive);
+  }
+
+  /* ─── Interactive / clickable card ─────────────────────────────────────── */
+  /* Add ONLY to cards that navigate somewhere on click.                      */
+  /* Generic bg-card divs do NOT get hover shadow — only .card-interactive.  */
+  .card-interactive {
+    cursor: pointer;
+    transition:
+      transform   var(--dur-fast) var(--ease-out),
+      box-shadow  var(--dur-base) var(--ease-out);
+  }
+  .card-interactive:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+  }
+  .card-interactive:active {
+    transform: translateY(0);
+    box-shadow: var(--shadow-sm);
+    transition-duration: var(--dur-instant);
+  }
+  .dark .card-interactive:hover {
+    box-shadow: var(--shadow-md), inset 0 1px 0 oklch(1 0 0 / 9%);
+  }
+
+  /* ─── Alert / notice block ───────────────────────────────────────────────── */
+  .alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-lg);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+  .alert-info    { background: var(--primary-bg); color: var(--primary); }
+  .alert-success { background: oklch(0.92 0.07 145 / 60%); color: oklch(0.32 0.18 145); }
+  .alert-warning { background: oklch(0.95 0.09 72 / 60%);  color: oklch(0.4 0.18 72); }
+  .alert-danger  { background: color-mix(in oklch, var(--destructive) 10%, transparent); color: var(--destructive); }
+  .dark .alert-success { background: oklch(0.2 0.07 145); color: oklch(0.72 0.17 145); }
+  .dark .alert-warning { background: oklch(0.2 0.07 72);  color: oklch(0.8 0.15 72); }
+  .dark .alert-danger  { background: oklch(0.18 0.07 27); color: oklch(0.72 0.18 27); }
+
+  /* ─── Entry animation helpers ────────────────────────────────────────────── */
+  /* Apply to page sections, modals, lists. Use animation-delay for stagger.  */
+  .entry-slide-up { animation: slide-up  var(--dur-base) var(--ease-out) both; }
+  .entry-scale-in { animation: scale-in  var(--dur-fast) var(--ease-out) both; }
+  .entry-fade-in  { animation: fade-in   var(--dur-base) var(--ease-out) both; }
+  .entry-slide-end { animation: slide-in-end var(--dur-base) var(--ease-out) both; }
+
+  /* ─── Form primitives ────────────────────────────────────────────────────── */
+  /* Build forms from these — no ad-hoc spacing or validation classes needed.  */
+
+  /* Field wrapper: label + control + hint/error */
+  .form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+
+  /* Section wrapper: group of related fields */
+  .form-section {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem; /* 20px — breathable spacing between fields */
+  }
+
+  /* Overline section title (e.g. "Contact Info", "Preferences") */
+  .form-section-title {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+    padding-bottom: 0.625rem;
+    border-bottom: 1px solid color-mix(in oklch, var(--border) 50%, transparent);
+    margin-bottom: 0.25rem;
+  }
+
+  /* Field label */
+  .form-label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--foreground);
+    line-height: 1;
+  }
+  /* Required asterisk — add to label alongside .form-label */
+  .form-required {
+    color: var(--destructive);
+    margin-inline-start: 0.125rem;
+    font-weight: 400;
+  }
+
+  /* Subtle helper / description below a field */
+  .form-hint {
+    font-size: 0.6875rem;
+    color: var(--muted-foreground);
+    line-height: 1.4;
+  }
+
+  /* Validation error below a field */
+  .form-error-text {
+    font-size: 0.6875rem;
+    color: var(--destructive);
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    line-height: 1.4;
+  }
+
+  /* Group header — heavy separator, starts a form section visually */
+  .form-group-header {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--foreground);
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
+    margin-bottom: 0.25rem;
+  }
+
+  /* ─── Modal / dialog structure ───────────────────────────────────────────── */
+  /* Replaces repeated fixed-inset / backdrop / panel boilerplate.             */
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: oklch(0 0 0 / 0.5);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+
+  /* Default panel: max-w-md (28rem). Use .modal-panel-sm/lg/xl for other sizes. */
+  .modal-panel {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 28rem;
+    background: var(--background);
+    border: 1px solid color-mix(in oklch, var(--border) 55%, transparent);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-lg), 0 0 0 1px oklch(0 0 0 / 0.04);
+    animation: scale-in var(--dur-fast) var(--ease-out) both;
+    overflow: hidden;
+  }
+  .modal-panel-sm { max-width: 22rem; }
+  .modal-panel-lg { max-width: 36rem; }
+  .modal-panel-xl { max-width: 48rem; }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 1.5rem 1rem;
+    border-bottom: 1px solid color-mix(in oklch, var(--border) 50%, transparent);
+    flex-shrink: 0;
+  }
+
+  .modal-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--foreground);
+    line-height: 1.25;
+  }
+
+  .modal-subtitle {
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+    margin-top: 0.2rem;
+  }
+
+  .modal-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--radius-md);
+    color: var(--muted-foreground);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    outline: none;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color            var(--dur-fast) var(--ease-out);
+  }
+  .modal-close:hover { background: var(--muted); color: var(--foreground); }
+  .modal-close:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+  /* Scrollable form area */
+  .modal-body {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    overflow-y: auto;
+    max-height: calc(100dvh - 11rem);
+  }
+
+  /* Action bar at bottom of modal */
+  .modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 1rem 1.5rem;
+    border-top: 1px solid color-mix(in oklch, var(--border) 50%, transparent);
+    background: color-mix(in oklch, var(--muted) 40%, transparent);
+    flex-shrink: 0;
+  }
+}
+
+/* ── Reduced-motion accessibility ───────────────────────────────────────── */
+/* Makes all timing effectively instant. State changes (colors, shadows,    */
+/* focus rings) still happen — only the perceived animation is removed.     */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Shimmer: iteration-count: 1 would leave a weird half-state.
+   * Replace with static muted color instead. */
+  .shimmer {
+    animation: none;
+    background: var(--muted);
+  }
+
+  /* Entry helpers: no transform flash on instant duration */
+  .entry-slide-up,
+  .entry-scale-in,
+  .entry-fade-in,
+  .entry-slide-end {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── POS thermal receipt (screen + print) ───────────────────────────────── */
+
+.pos-print-only {
+  display: none;
+}
+
+.pos-receipt-standalone {
+  box-sizing: border-box;
+  min-height: 100vh;
+  margin: 0;
+  padding: 12px 8px 24px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  background: #d4d4d4;
+}
+
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 0;
+  }
+
+  /* Dedicated receipt tab: no visibility hack */
+  body.receipt-print-page {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  body.receipt-print-page,
+  body.receipt-print-page html {
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  body.receipt-print-page .pos-receipt-standalone {
+    display: block !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+  }
+
+  body.receipt-print-page .receipt-thermal {
+    position: fixed !important;
+    top: 0 !important;
+    left: 50% !important;
+    margin-left: -40mm !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
+@media print {
+  /* POS main page: hide chrome, print embedded receipt only */
+  body:not(.receipt-print-page) html,
+  body:not(.receipt-print-page) body {
+    width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  body:not(.receipt-print-page) * {
+    visibility: hidden !important;
+  }
+
+  body:not(.receipt-print-page) .pos-print-only,
+  body:not(.receipt-print-page) .pos-print-only * {
+    visibility: visible !important;
+  }
+
+  body:not(.receipt-print-page) .pos-no-print {
+    display: none !important;
+  }
+
+  body:not(.receipt-print-page) .pos-print-only {
+    display: block !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 50% !important;
+    margin-left: -40mm !important;
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin-right: 0 !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    padding: 0 !important;
+    z-index: 2147483645 !important;
+    transform: none !important;
+  }
+}
+
+.receipt-thermal {
+  box-sizing: border-box;
+  font-family: ui-monospace, 'Cascadia Code', 'Consolas', 'Segoe UI Mono', monospace;
+  font-size: 12px;
+  line-height: 1.22;
+  color: #000;
+  background: #fff;
+  width: 80mm;
+  max-width: 80mm;
+  margin: 0 auto;
+  overflow: hidden;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.receipt-thermal--standalone {
+  display: block;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+}
+
+.receipt-thermal--ltr {
+  direction: ltr;
+}
+
+.receipt-thermal--rtl {
+  direction: rtl;
+}
+
+.receipt-thermal-inner {
+  padding: 2mm 2.5mm 3mm;
+}
+
+.receipt-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt-strong {
+  font-weight: 700;
+}
+
+.receipt-rule {
+  border: 0;
+  border-top: 1px dashed #000;
+  margin: 5px 0;
+  opacity: 0.9;
+}
+
+.receipt-rule--light {
+  margin: 3px 0;
+  opacity: 0.75;
+  border-top-style: dashed;
+}
+
+.receipt-rule--heavy {
+  margin: 6px 0;
+  border-top-width: 2px;
+  border-top-style: solid;
+  opacity: 1;
+}
+
+/* Header */
+.receipt-rt-header {
+  text-align: center;
+}
+
+.receipt-rt-logo {
+  display: block;
+  max-height: 36px;
+  width: auto;
+  max-width: 56mm;
+  margin: 0 auto 4px;
+  object-fit: contain;
+  filter: grayscale(100%);
+}
+
+.receipt-rt-company {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.receipt-rt-branch,
+.receipt-rt-phone {
+  margin: 3px 0 0;
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.88;
+}
+
+/* Order meta */
+.receipt-rt-meta {
+  margin: 2px 0 0;
+}
+
+.receipt-rt-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  margin: 1px 0;
+  font-size: 10px;
+}
+
+.receipt-rt-meta-k {
+  flex-shrink: 0;
+  opacity: 0.82;
+  max-width: 42%;
+}
+
+.receipt-rt-meta-v {
+  text-align: end;
+  word-break: break-word;
+}
+
+.receipt-rt-payline {
+  margin-top: 4px;
+  font-size: 10px;
+}
+
+/* Items table */
+.receipt-rt-thead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22px 3.1rem 3.4rem;
+  gap: 2px 3px;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.88;
+}
+
+.receipt-rt-th {
+  min-width: 0;
+}
+
+.receipt-rt-th-item {
+  text-align: start;
+}
+
+.receipt-thermal--rtl .receipt-rt-th-item {
+  text-align: end;
+}
+
+.receipt-rt-th-qty {
+  text-align: center;
+}
+
+.receipt-rt-th-price,
+.receipt-rt-th-total {
+  text-align: end;
+}
+
+.receipt-rt-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.receipt-rt-item {
+  margin: 0;
+  padding: 3px 0;
+  border-bottom: 1px dashed rgba(0, 0, 0, 0.35);
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.receipt-rt-item:last-child {
+  border-bottom: 0;
+}
+
+.receipt-rt-itemrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22px 3.1rem 3.4rem;
+  gap: 2px 3px;
+  align-items: baseline;
+  font-size: 11px;
+}
+
+.receipt-rt-cell-name {
+  min-width: 0;
+  font-weight: 600;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.receipt-rt-cell-qty {
+  text-align: center;
+}
+
+.receipt-rt-cell-price,
+.receipt-rt-cell-total {
+  text-align: end;
+  font-weight: 600;
+}
+
+.receipt-rt-item-disc {
+  margin-top: 2px;
+  font-size: 9px;
+  opacity: 0.8;
+}
+
+/* Totals */
+.receipt-rt-totals {
+  margin-top: 2px;
+}
+
+.receipt-rt-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 2px 0;
+  font-size: 11px;
+}
+
+.receipt-rt-amt {
+  text-align: end;
+  font-weight: 600;
+}
+
+.receipt-rt-total-grand {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 2px solid #000;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.receipt-rt-total-grand .receipt-rt-amt {
+  font-weight: 800;
+}
+
+.receipt-note {
+  font-size: 9px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 4px 0 0;
+  opacity: 0.9;
+}
+
+/* Footer */
+.receipt-rt-footer {
+  margin-top: 4px;
+}
+
+.receipt-rt-thanks {
+  margin: 8px 0 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.receipt-rt-codes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.receipt-rt-barcode {
+  max-width: 72mm;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.receipt-rt-qr {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+}
+
+.receipt-rt-track {
+  margin: 2px 0 0;
+  padding: 3px 8px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border: 1px dashed currentColor;
+  border-radius: 4px;
+  max-width: 72mm;
+}
+
+.receipt-rt-site {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  word-break: break-all;
+}

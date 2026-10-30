@@ -1,0 +1,63 @@
+═══════════════════════════════════════════════════════
+  تعليمات نشر Jeeteak Backend على newapi.diziel.com
+═══════════════════════════════════════════════════════
+
+1. رفع الكود من GitHub:
+   --------------------
+   cd /home/u306458086/domains/newapi.diziel.com/public_html
+   git clone https://github.com/nadermamdouh068/jeeteak-Backend.git .
+   
+   أو إذا كان الريبو موجود بالفعل:
+   git pull origin main
+
+2. تثبيت التبعيات:
+   ----------------
+   export PATH="/opt/alt/alt-nodejs20/root/usr/bin:$PATH"
+   npm install
+
+3. إعداد ملف .env:
+   ---------------
+   cp .env.example .env
+   nano .env
+   
+   تأكد من تحديث:
+   - DB_NAME: اسم قاعدة البيانات
+   - JWT_SECRET: مفتاح JWT الخاص بك
+   - أي متغيرات بيئة أخرى مطلوبة
+
+4. تشغيل التطبيق:
+   --------------
+   طريقة 1: استخدام سكريبت النشر
+   ./deploy.sh
+   
+   طريقة 2: استخدام PM2 مباشرة
+   export PATH="/opt/alt/alt-nodejs20/root/usr/bin:$PATH"
+   pm2 start ecosystem.config.js
+   pm2 save
+   pm2 startup
+
+5. التحقق من التشغيل:
+   ------------------
+   pm2 status
+   pm2 logs jeeteak-api
+   
+   أو زيارة:
+   https://newapi.diziel.com/health
+
+6. إدارة التطبيق:
+   --------------
+   إعادة التشغيل: pm2 restart jeeteak-api
+   إيقاف: pm2 stop jeeteak-api
+   بدء: pm2 start jeeteak-api
+   عرض السجلات: pm2 logs jeeteak-api
+
+ملاحظات مهمة:
+------------
+- تأكد من أن الساب دومين newapi.diziel.com مضاف في لوحة التحكم
+- تأكد من تفعيل Node.js Selector في لوحة التحكم واختيار Node.js 20
+- البورت المستخدم هو 3000 (يمكن تغييره في .env)
+- ملف .htaccess يعيد توجيه الطلبات إلى Node.js
+
+═══════════════════════════════════════════════════════
+
+

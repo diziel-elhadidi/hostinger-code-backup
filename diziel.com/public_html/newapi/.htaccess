@@ -1,0 +1,16 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    
+    # Redirect all requests to public folder
+    # This allows accessing the site without /public in the URL
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# PHP settings to handle large headers
+<IfModule mod_php.c>
+    php_value max_input_vars 10000
+    php_value suhosin.get.max_vars 10000
+    php_value suhosin.post.max_vars 10000
+    php_value suhosin.request.max_vars 10000
+</IfModule>
