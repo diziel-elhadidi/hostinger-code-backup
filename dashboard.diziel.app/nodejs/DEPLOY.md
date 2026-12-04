@@ -1,0 +1,70 @@
+# نشر النظام على سيرفرك (خطوة بخطوة)
+
+المطلوب: سيرفر لينكس (Ubuntu 22.04 أو 24.04 مناسب) بـ 1 جيجا رام على الأقل، ودومين أو subdomain موجّه لعنوان السيرفر (سجل A) لو عايز HTTPS. الأوامر كلها تتنفذ على السيرفر.
+
+## 1) التجهيز
+```bash
+ssh root@عنوان-السيرفر
+apt update && apt install -y docker.io docker-compose-v2 ufw
+ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw --force enable
+```
+لا تفتح بورت 3000 للخارج. التطبيق يسمع على `127.0.0.1` فقط، والدخول يتم عبر HTTPS.
+
+## 2) رفع التطبيق
+من جهازك:
+```bash
+scp operations-system.zip root@عنوان-السيرفر:/opt/
+```
+على السيرفر:
+```bash
+cd /opt && apt install -y unzip && unzip operations-system.zip && cd operations-system
+```
+
+## 3) التشغيل
+```bash
+export ADMIN_PASSWORD='اختر-كلمة-مرور-قوية'   # اختياري، وإلا تتولد وتظهر في السجل
+docker compose up -d --build
+docker compose logs app | head
+```
+جرّب من السيرفر: `curl http://127.0.0.1:3000/api/health` لازم يرجع `{"ok":true}`.
+
+## 4) HTTPS على الدومين (Caddy، شهادة تلقائية)
+```bash
+apt install -y caddy
+cat > /etc/caddy/Caddyfile <<'EOF'
+ops.example.com {
+    reverse_proxy 127.0.0.1:3000
+    encode gzip
+}
+EOF
+systemctl reload caddy
+```
+غيّر `ops.example.com` لدومينك. بعدها افتح `https://ops.example.com` وادخل بـ `admin`.
+بدون دومين وللتجربة فقط: غيّر `COOKIE_SECURE` إلى `"0"` في `docker-compose.yml` وغيّر منفذ النشر إلى `"3000:3000"` وادخل بـ `http://عنوان-السيرفر:3000`. لا تستخدم هذا الوضع للتشغيل الحقيقي.
+
+## 5) بعد أول دخول
+1. غيّر كلمة مرور `admin` من (تغيير كلمة المرور).
+2. أضف المستخدمين من (المستخدمين) بالأدوار المناسبة، وكل موظف بحساب مستقل.
+3. من (الإعدادات) اضبط الضريبة وأيام تنبيه التراخيص وأيام اعتبار العميل خاملاً في الـ CRM.
+4. استورد البيانات القديمة بالترتيب: الموظفين، الأطراف، الشاحنات، السائقين، العروض، العمليات، الحسابات.
+
+## 6) النسخ الاحتياطي (مهم)
+التطبيق ينسخ قاعدة البيانات يومياً داخل `data/backups` (آخر 14). النسخ على نفس السيرفر لا تحميك من تلف القرص، فانسخها خارجه:
+```bash
+# على جهازك أو سيرفر آخر، يومياً بـ cron
+rsync -az root@عنوان-السيرفر:/opt/operations-system/data/backups/ ~/ops-backups/
+```
+الاسترجاع: `docker compose down`، انسخ ملف النسخة فوق `data/app.db` واحذف `app.db-wal` و`app.db-shm`، ثم `docker compose up -d`.
+
+## 7) التحديث لنسخة جديدة
+```bash
+cd /opt/operations-system && docker compose down
+# استبدل الملفات ما عدا مجلد data
+docker compose up -d --build
+```
+الجداول تتحدّث تلقائياً والبيانات لا تُمسح.
+
+## 8) مراقبة بسيطة
+- `docker compose logs -f app` لمتابعة السجل.
+- `curl https://ops.example.com/api/health` يمكن وضعه في أي خدمة مراقبة مجانية (مثل UptimeRobot).
+- أعد تشغيل التطبيق تلقائياً بعد إعادة تشغيل السيرفر: مفعّل عبر `restart: unless-stopped` في ملف compose.
