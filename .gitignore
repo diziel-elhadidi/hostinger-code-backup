@@ -1,0 +1,9 @@
+node_modules/
+tmp/
+data/
+*.apk
+*.wasm
+*.db
+*.log
+*.bak*
+*.map

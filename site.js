@@ -1,0 +1,114 @@
+'use strict';
+// الموقع العام: أرقام حقيقية من النظام + عدّاد بسيط لاستخدام الموقع (من غير كوكيز ولا خدمات برة).
+//   GET  /api/public/stats   (عام)  → عدد الرحلات اللي اتسلّمت والشاحنات والسائقين المعتمدين + أكتر الخطوط شغل (مجمّعة، من غير أي بيانات عملاء)
+//   POST /api/site-event     (عام)  → { e } يزوّد عدّاد اليوم للحدث ده (قائمة أحداث ثابتة، وحد أقصى لكل جهاز في الدقيقة)
+//   GET  /api/site-stats     (الإدارة والتنفيذي) → إجمالي كل حدث في آخر 30 يوم + كل يوم
+const D = require('./db');
+const DONE = ['تم التسليم', 'مقفلة مالياً'];
+const EVENTS = { visit: 'زيارة للصفحة الرئيسية', calc: 'حساب سعر', wa: 'ضغطة واتساب', play: 'ضغطة جوجل بلاي', signup: 'فتح إنشاء حساب', login: 'فتح الدخول', track: 'تتبع شحنة', intl: 'زيارة صفحة نقل دولي', book_intl: 'حجز نقل دولي' };
+const ROUTE_MIN = 3;   // الخط مايظهرش في الموقع غير لو اتنفذ عليه 3 رحلات على الأقل
+let cache = null, cacheAt = 0;
+function stats() {
+  if (cache && Date.now() - cacheAt < 10 * 60 * 1000) return cache;
+  const one = (sql, ...a) => { try { return D.db.prepare(sql).get(...a).c || 0; } catch { return 0; } };
+  const qs = DONE.map(() => '?').join(',');
+  let routes = [];
+  try { routes = D.db.prepare(`SELECT from_place a, to_place b, COUNT(*) c FROM operations WHERE status IN (${qs}) AND from_place IS NOT NULL AND to_place IS NOT NULL AND from_place<>'' AND to_place<>'' GROUP BY from_place, to_place HAVING c>=? ORDER BY c DESC LIMIT 30`).all(...DONE, ROUTE_MIN).map(r => ({ a: r.a, b: r.b, c: r.c })); } catch {}
+  cache = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs})`, ...DONE), trucks: one("SELECT COUNT(*) c FROM trucks WHERE approval='معتمد'"), drivers: one("SELECT COUNT(*) c FROM drivers WHERE approval='معتمد'"), routes };
+  cacheAt = Date.now(); return cache;
+}
+const day = () => new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);   // يوم القاهرة
+function bump(e) { if (EVENTS[e]) try { D.db.prepare('INSERT INTO site_events(day,ev,n) VALUES(?,?,1) ON CONFLICT(day,ev) DO UPDATE SET n=n+1').run(day(), e); } catch {} }
+const hits = new Map();   // ip → [وقت الدقيقة، العدد]
+function limited(ip) { const now = Math.floor(Date.now() / 60000); const h = hits.get(ip); if (!h || h[0] !== now) { hits.set(ip, [now, 1]); if (hits.size > 5000) hits.clear(); return false; } h[1]++; return h[1] > 30; }
+async function publicTrack(code) {
+  const clean = String(code || '').trim().toUpperCase();
+  if (!clean || !/^[A-Z0-9-]{3,32}$/.test(clean)) return null;
+  const K = require('./compute');
+  const TR = require('./track');
+  const c = K.computeAll();
+  let o = c.maps.ops.get(clean);
+  if (!o) {
+    for (const row of c.R.operations) {
+      if (String(row.code || '').toUpperCase() === clean) { o = row; break; }
+    }
+  }
+  if (!o) return null;
+  const st = String(o.status || '');
+  const started = ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً'].includes(st);
+  const loaded = ['تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً'].includes(st);
+  const onRoad = ['في الطريق', 'تم التسليم', 'مقفلة مالياً'].includes(st);
+  const delivered = ['تم التسليم', 'مقفلة مالياً'].includes(st);
+  const settled = st === 'مقفلة مالياً';
+  const active = TR.ACTIVE.includes(st);
+  const drv = c.maps.drv.get(o.driver);
+  const lv = TR.live(o.code, active);
+  const pathPts = TR.pathOf(o.code);
+  const L = TR.linkOf(o.code);
+  const aud = D.db.prepare('SELECT action, at FROM audit WHERE entity=? AND code=? ORDER BY id ASC').all('operations', o.code);
+  const atOf = (act) => (aud.find(x => x.action === act) || {}).at || null;
+  const stages = [
+    { key: 'new', label: 'طلب جديد', done: true, at: o.created_at || null },
+    { key: 'approved', label: 'تسعير واعتماد', done: true, at: o.start_date || o.created_at || null },
+    { key: 'assigned', label: 'إسناد لسائق', done: !!(o.driver && o.truck), at: atOf('assign_driver') || o.start_date || null },
+    { key: 'loaded', label: 'تحميل', done: loaded, at: atOf('driver_load') || (loaded ? o.start_date : null) },
+    { key: 'road', label: 'في الطريق', done: onRoad, at: (L && L.first_at) || atOf('driver_road') || null },
+    { key: 'delivered', label: 'تسليم', done: delivered, at: o.delivery_date || atOf('driver_deliver') || null },
+    { key: 'settled', label: 'تسوية وإثبات', done: settled || !!(o.pod && o.pod !== 'ناقص'), at: settled ? o.updated_at : null }
+  ];
+  const shortName = (n) => { const p = String(n || '').trim().split(/\s+/).filter(Boolean); return p.length > 1 ? `${p[0]} ${p[1][0]}.` : (p[0] || 'سائق معتمد'); };
+  return {
+    code: o.code,
+    from_place: o.from_place || '',
+    to_place: o.to_place || '',
+    cargo: o.cargo || '',
+    tons: o.tons ?? null,
+    status: st,
+    active,
+    started,
+    stages,
+    driver: o.driver ? {
+      name: shortName(o.driver_name || (drv && drv.name)),
+      plate: o.plate || '',
+      phone: started && drv && drv.phone ? drv.phone : null
+    } : null,
+    live: lv,
+    path: pathPts.slice(-60),
+    location_locked: active && !lv,
+    pod: { has_pod: !!(o.pod && o.pod !== 'ناقص'), status: o.pod || '', at: o.delivery_date || null },
+    updated_at: (lv && lv.ts ? new Date(lv.ts).toISOString() : null) || o.updated_at || o.created_at || D.now()
+  };
+}
+function publicAds() {
+  const S = D.getSettings();
+  const cfg = (S && S.ads) || {};
+  const globalOff = cfg.global_off === true;
+  const slots = cfg.slots || {};
+  return { enabled: !globalOff, slots };
+}
+async function publicRoute({ req, res, p, method, send, readBody, ip }) {
+  if (p[0] === 'public' && p[1] === 'stats' && method === 'GET') return send(res, 200, stats()), true;
+  if (p[0] === 'public' && p[1] === 'ads' && method === 'GET') return send(res, 200, publicAds()), true;
+  if (p[0] === 'public' && p[1] === 'track' && p[2] && method === 'GET') {
+    if (limited(ip)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
+    const data = await publicTrack(p[2]);
+    if (!data) return send(res, 404, { error: 'رقم غير صحيح' }), true;
+    return send(res, 200, data), true;
+  }
+  if (p[0] === 'site-event' && method === 'POST') {
+    const b = await readBody(req, 2000); const e = String((b && b.e) || '');
+    if (req.headers['x-requested-with'] === 'app' && !limited(ip)) bump(e);
+    return send(res, 200, { ok: true }), true;
+  }
+  return false;
+}
+async function route({ res, p, method, u, send, forbid }) {
+  if (p[0] !== 'site-stats' || method !== 'GET') return false;
+  if (!['admin', 'executive'].includes(u.role)) throw forbid();
+  const from = new Date(Date.now() + 2 * 3600e3 - 29 * 86400e3).toISOString().slice(0, 10);
+  const rows = D.db.prepare('SELECT day, ev, n FROM site_events WHERE day>=? ORDER BY day').all(from);
+  const totals = Object.fromEntries(Object.keys(EVENTS).map(k => [k, 0])); const days = {};
+  for (const r of rows) { totals[r.ev] = (totals[r.ev] || 0) + r.n; (days[r.day] = days[r.day] || {})[r.ev] = r.n; }
+  send(res, 200, { from, labels: EVENTS, totals, days: Object.entries(days).map(([d, v]) => Object.assign({ day: d }, v)), public: stats() }); return true;
+}
+module.exports = { publicRoute, route, stats, bump, EVENTS };
