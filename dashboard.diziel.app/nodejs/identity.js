@@ -1,0 +1,93 @@
+'use strict';
+// منع تكرار البيانات: الموبايلات واللوحات والأرقام القومية وأسماء الشركات تتسجل مرة واحدة بس.
+// قبل أي مقارنة كل الحروف المتشابهة بتتقري حرف واحد (ا أ إ آ ٱ / ى ي / ة ه / ؤ و / ئ ي)، والأرقام العربية زي الإنجليزية، والمسافات والشَّرط مالهاش أثر.
+// اللوحات بتتحفظ بشكل واحد ثابت: الحروف منفصلة بمسافة ثم الأرقام (مثال: ن ق ل 4521). الموبايلات المصرية بتتحفظ 01xxxxxxxxx.
+
+const AR_DIGITS = /[٠-٩۰-۹]/g;
+const digits = (s) => String(s ?? '').replace(AR_DIGITS, (d) => { const c = d.charCodeAt(0); return String(c >= 0x6F0 ? c - 0x6F0 : c - 0x660); });
+// شكل واحد للحرف: يُستخدم في المقارنة فقط (والعرض في اللوحات)
+function normText(s) {
+  return digits(s).normalize('NFKC').replace(/[ً-ٰٟـ]/g, '')   // تشكيل وتطويل
+    .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/[ڤ]/g, 'ف').replace(/[گ]/g, 'ك')
+    .toLowerCase().replace(/\s+/g, ' ').trim();
+}
+// رقم موبايل للمقارنة والحفظ: المصري يتحول 01xxxxxxxxx، وغيره أرقام فقط
+function phoneKey(v) {
+  let d = digits(v).replace(/[^\d]/g, ''); if (!d) return '';
+  if (d.startsWith('0020')) d = '0' + d.slice(4); else if (d.startsWith('20') && d.length === 12) d = '0' + d.slice(2); else if (d.length === 10 && d.startsWith('1')) d = '0' + d;
+  return d;
+}
+const plateKey = (v) => normText(v).replace(/[^0-9a-zء-ي]/g, '');
+const idKey = (v) => normText(v).replace(/[^0-9a-zء-ي]/g, '');
+const nameKey = (v) => normText(v).replace(/[.,،؛;:'"`()\-_/\\]+/g, ' ').replace(/^(شركه|مؤسسه)\s+/, '').replace(/\s+/g, ' ').trim();
+const emailKey = (v) => String(v ?? '').trim().toLowerCase();
+const KEY = { plate: plateKey, phone: phoneKey, id: idKey, name: nameKey, email: emailKey };
+
+// الشكل المحفوظ
+function canonPlate(v) {
+  const t = normText(v).replace(/[^0-9a-zء-ي]/g, ''); if (!t) return null;
+  const letters = [...t].filter(c => !/\d/.test(c)).map(c => /[a-z]/.test(c) ? c.toUpperCase() : c), nums = [...t].filter(c => /\d/.test(c)).join('');
+  return [letters.join(' '), nums].filter(Boolean).join(' ');
+}
+function canonPhone(v) { const raw = String(v ?? '').trim(); if (!raw) return null; const k = phoneKey(raw); return /^01[0125]\d{8}$/.test(k) ? k : (k || raw); }
+const canonId = (v) => { const t = digits(v).replace(/\s+/g, '').trim(); return t || null; };
+const CANON = { plate: canonPlate, phone: canonPhone, id: canonId, email: (v) => emailKey(v) || null };
+
+// القواعد: كل مجموعة حقول بتتقارن ببعضها في كل سجلات الكيان (والسجل نفسه).
+//   also: كيانات تانية بيتقارن بيها نفس الرقم (عميل محتمل لنفس رقم عميل موجود مثلاً)
+//   when: شرط على السجل عشان يدخل المقارنة
+const COMPANY = (r) => r.type !== 'مالك فرد';
+const RULES = {
+  trucks: [{ fields: ['head_plate'], kind: 'plate', what: 'لوحة القاطرة' }, { fields: ['chassis'], kind: 'id', what: 'رقم الشاسيه' }, { fields: ['motor'], kind: 'id', what: 'رقم الموتور' }, { fields: ['gps_no'], kind: 'id', what: 'رقم جهاز التتبع' }],
+  trailers: [{ fields: ['plate'], kind: 'plate', what: 'لوحة المقطورة' }, { fields: ['chassis'], kind: 'id', what: 'رقم شاسيه المقطورة' }],
+  parties: [{ fields: ['phone', 'phone2'], kind: 'phone', what: 'رقم التليفون', also: [['leads', ['phone'], (r) => !r.client]] }, { fields: ['national_id'], kind: 'id', what: 'الرقم القومي / السجل التجاري' }, { fields: ['name'], kind: 'name', what: 'الاسم', when: COMPANY }],
+  drivers: [{ fields: ['phone', 'phone2'], kind: 'phone', what: 'رقم التليفون' }, { fields: ['national_id'], kind: 'id', what: 'الرقم القومي' }, { fields: ['license_no'], kind: 'id', what: 'رقم رخصة القيادة' }],
+  employees: [{ fields: ['phone'], kind: 'phone', what: 'رقم التليفون' }],
+  leads: [{ fields: ['phone'], kind: 'phone', what: 'رقم التليفون', when: (r) => !r.client, also: [['parties', ['phone', 'phone2'], () => true]] }, { fields: ['email'], kind: 'email', what: 'الإيميل', when: (r) => !r.client }, { fields: ['name'], kind: 'name', what: 'الاسم', when: (r) => !r.client, also: [['parties', ['name'], COMPANY]] }],
+};
+const NOUN = { trailers: 'المقطورة', trucks: 'الشاحنة', parties: 'الطرف', drivers: 'السائق', employees: 'الموظف', leads: 'العميل المحتمل' };
+const labelOf = (e, r) => `${NOUN[e]} ${r.code}${r.name || r.head_plate || r.plate ? ' — ' + (r.name || r.head_plate || r.plate) : ''}`;
+
+// توحيد الشكل قبل الحفظ (للحقول اللي اتبعتت بس)
+function canonize(e, out) {
+  for (const rule of RULES[e] || []) { const fn = CANON[rule.kind]; if (!fn) continue; for (const k of rule.fields) if (k in out && out[k] != null && out[k] !== '') out[k] = fn(out[k]); }
+}
+// فحص التكرار: يتفحص بس الحقول اللي اتغيرت (عشان تكرار قديم ما يوقفش تعديل حاجة تانية في نفس السجل)
+function check(e, full, existing, comp, bad, opts = {}) {
+  for (const rule of RULES[e] || []) {
+    if (rule.when && !rule.when(full)) continue; const key = KEY[rule.kind]; const mine = [];
+    for (const k of rule.fields) { const v = full[k]; const kk = v == null || v === '' ? '' : key(v); if (!kk) continue;
+      if (existing && key(existing[k] ?? '') === kk) { mine.push([k, kk, false]); continue; } mine.push([k, kk, true]); }
+    // نفس الرقم مرتين في نفس السجل (تليفون وتليفون آخر مثلاً)
+    const seen = new Map(); for (const [k, kk] of mine) { if (seen.has(kk)) throw bad(`${rule.what} (${full[k]}) مكتوب مرتين في نفس السجل`); seen.set(kk, k); }
+    const fresh = mine.filter(x => x[2]); if (!fresh.length) continue;
+    const pools = [[e, rule.fields, rule.when], ...(rule.also || [])];
+    for (const [k, kk] of fresh) for (const [pe, pf, pw] of pools) for (const r of comp.R[pe] || []) {
+      if (pe === e && existing && r.code === existing.code) continue; if (opts.skip && opts.skip[pe] === r.code) continue; if (pw && !pw(r)) continue;
+      if (pf.some(f => r[f] != null && r[f] !== '' && key(r[f]) === kk)) {
+        const hint = pe === 'leads' && e === 'parties' ? ' حوّل العميل المحتمل لعميل من صفحته بدل ما تضيفه من جديد.' : pe === 'parties' && e === 'leads' ? ' ده عميل مسجّل بالفعل.' : '';
+        throw bad(`${rule.what} (${full[k]}) مسجّل بالفعل في ${labelOf(pe, r)}.${hint}`);
+      }
+    }
+  }
+}
+// تقرير البيانات المكررة الموجودة من قبل (للإدارة تراجعها وتصلحها)
+function duplicates(comp) {
+  const out = [];
+  for (const [e, rules] of Object.entries(RULES)) for (const rule of rules) {
+    const key = KEY[rule.kind]; const groups = new Map();
+    for (const r of comp.R[e] || []) { if (rule.when && !rule.when(r)) continue; const ks = new Set(rule.fields.map(f => r[f] == null || r[f] === '' ? '' : key(r[f])).filter(Boolean));
+      for (const kk of ks) (groups.get(kk) || groups.set(kk, []).get(kk)).push({ code: r.code, label: r.name || r.head_plate || r.plate || r.code, value: rule.fields.map(f => r[f]).filter(Boolean).join(' / ') }); }
+    for (const [, rows] of groups) if (rows.length > 1) out.push({ entity: e, what: rule.what, rows });
+  }
+  return out;
+}
+// تحويل البيانات القديمة لنفس الشكل (اللوحات والموبايلات). آمن للتكرار.
+function migrate(db) {
+  const n = { plates: 0, phones: 0 };
+  for (const [e, rules] of Object.entries(RULES)) for (const rule of rules) { const fn = CANON[rule.kind]; if (!fn || rule.kind === 'id') continue;
+    const cols = new Set(db.prepare(`PRAGMA table_info("${e}")`).all().map(c => c.name));
+    for (const k of rule.fields) { if (!cols.has(k)) continue; for (const r of db.prepare(`SELECT code, "${k}" v FROM "${e}" WHERE "${k}" IS NOT NULL AND "${k}" != ''`).all()) { const c = fn(r.v); if (c && c !== r.v) { db.prepare(`UPDATE "${e}" SET "${k}"=? WHERE code=?`).run(c, r.code); n[rule.kind === 'plate' ? 'plates' : 'phones']++; } } } }
+  return n;
+}
+module.exports = { normText, phoneKey, plateKey, canonPlate, canonPhone, canonize, check, duplicates, migrate, RULES };

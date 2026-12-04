@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0B2240">
+<title>متابعة الرحلة</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:#F3F8FA;color:#0B2240;font-size:17px;line-height:1.7}
+header{background:#0B2240;color:#fff;padding:12px 16px;font-weight:700}
+main{max-width:520px;margin:0 auto;padding:14px}
+.box{background:#fff;border:1px solid #DCE6EC;border-radius:14px;padding:16px;margin-bottom:12px}
+.route{font-size:21px;font-weight:700}
+.muted{color:#5A6B7B;font-size:14px}
+ol{list-style:none;margin:8px 0 0;padding:0}
+li{display:flex;align-items:center;gap:12px;padding:10px 0;color:#8a99a8;font-size:18px}
+li i{width:18px;height:18px;border-radius:50%;border:2px solid #c3cfd8;flex-shrink:0}
+li.done{color:#0B2240}li.done i{background:#1fa855;border-color:#1fa855}
+li.now{color:#0B2240;font-weight:700}li.now i{background:#fff;border-color:#1fa855;border-width:5px}
+.err{background:#fdecea;border:1px solid #f5c2bd;color:#8a1c14;border-radius:12px;padding:12px;font-size:15px}
+a.wa{display:block;text-align:center;background:#fff;color:#178a45;border:1px solid #1fa855;border-radius:12px;padding:12px;font-weight:700;text-decoration:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header id="co">متابعة الرحلة</header>
+<main>
+  <div class="box" id="loading">جاري التحميل…</div>
+  <div class="err" id="dead" hidden></div>
+  <div id="app" hidden>
+    <div class="box"><div class="route" id="route"></div><div class="muted" id="note"></div></div>
+    <div class="box"><ol id="steps"></ol></div>
+    <a class="wa" id="wa" hidden>تواصل مع الشركة على واتساب</a>
+  </div>
+</main>
+<script>
+(async function () {
+  var tok = location.pathname.split('/').pop(), $ = function (i) { return document.getElementById(i); };
+  try {
+    var r = await fetch('/api/share/' + encodeURIComponent(tok)); var d = await r.json(); $('loading').hidden = true;
+    if (!r.ok) { $('dead').textContent = d.error || 'الرابط غير صالح'; $('dead').hidden = false; return; }
+    $('co').textContent = d.company || 'متابعة الرحلة';
+    $('route').textContent = d.from_place + ' ← ' + d.to_place;
+    $('note').textContent = d.delivered ? 'تم التسليم' + (d.delivery_date ? ' بتاريخ ' + d.delivery_date : '') : 'الحالة الحالية: ' + d.status;
+    $('steps').innerHTML = '';
+    d.stages.forEach(function (s, i) { var li = document.createElement('li'); li.className = i < d.stage || d.delivered ? 'done' : i === d.stage ? 'now' : ''; var m = document.createElement('i'); li.appendChild(m); li.appendChild(document.createTextNode(s)); $('steps').appendChild(li); });
+    if (d.whatsapp) { var n = String(d.whatsapp).replace(/\D/g, ''); if (n) { $('wa').href = 'https://wa.me/' + n; $('wa').hidden = false; } }
+    $('app').hidden = false;
+  } catch (e) { $('loading').hidden = true; $('dead').textContent = 'تعذّر التحميل. جرّب تاني.'; $('dead').hidden = false; }
+})();
+</script>
+</body>
+</html>

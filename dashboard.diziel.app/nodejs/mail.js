@@ -1,0 +1,82 @@
+'use strict';
+// إرسال الإيميل من غير مكتبات خارجية: عميل SMTP صغير (TLS مباشر على 465، أو STARTTLS على 587) بتسجيل دخول AUTH LOGIN.
+// الإعدادات (السيرفر واليوزر والباسورد) في ملف داخل DATA_DIR بصلاحية 600، ومش بتتخزن في جدول الإعدادات عشان ما توصلش للمتصفح.
+const fs = require('node:fs'); const path = require('node:path'); const net = require('node:net'); const tls = require('node:tls'); const crypto = require('node:crypto');
+const D = require('./db');
+
+const FILE = path.join(D.DATA_DIR, 'smtp.json');
+const HOST_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i;
+const EMAIL_RE = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/;
+function config() { try { const c = JSON.parse(fs.readFileSync(FILE, 'utf8')); return c && c.host && c.user && c.pass ? c : null; } catch { return null; } }
+function save(c) { fs.mkdirSync(D.DATA_DIR, { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(c), { mode: 0o600 }); }
+function clear() { try { fs.unlinkSync(FILE); } catch {} }
+// اللي بيرجع للمتصفح: من غير الباسورد
+const publicCfg = () => { const c = config(); return c ? { configured: true, host: c.host, port: c.port, user: c.user, from_name: c.from_name || '', site_url: c.site_url || '' } : { configured: false }; };
+function validate(b, old) {
+  const host = String(b.host || '').trim().toLowerCase(), port = +b.port || 465, user = String(b.user || '').trim(), pass = b.pass ? String(b.pass) : (old && old.user === user ? old.pass : '');
+  if (!HOST_RE.test(host)) throw new Error('عنوان سيرفر الإيميل غير صحيح (مثال: smtp.hostinger.com)');
+  if (![465, 587].includes(port)) throw new Error('البورت لازم يكون 465 أو 587');
+  if (!EMAIL_RE.test(user)) throw new Error('اكتب الإيميل اللي هيتبعت منه');
+  if (!pass) throw new Error('اكتب باسورد الإيميل');
+  let site = String(b.site_url || '').trim().replace(/\/+$/, ''); if (site && !/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(site)) throw new Error('رابط النظام لازم يبدأ بـ https://');
+  return { host, port, user, pass, from_name: String(b.from_name || '').trim().slice(0, 60), site_url: site };
+}
+
+const b64 = (s) => Buffer.from(String(s), 'utf8').toString('base64');
+const hdr = (s) => /^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${b64(s)}?=`;
+const wrap = (s) => s.replace(/.{1,76}/g, '$&\r\n');
+function message(c, to, subject, text, html) {
+  const bd = 'b' + crypto.randomBytes(12).toString('hex'); const dom = c.user.split('@')[1];
+  return [`From: ${c.from_name ? hdr(c.from_name) + ' ' : ''}<${c.user}>`, `To: <${to}>`, `Subject: ${hdr(subject)}`, `Date: ${new Date().toUTCString()}`, `Message-ID: <${crypto.randomBytes(10).toString('hex')}@${dom}>`, 'MIME-Version: 1.0', `Content-Type: multipart/alternative; boundary="${bd}"`, '',
+    `--${bd}`, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrap(b64(text)),
+    `--${bd}`, 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrap(b64(html)), `--${bd}--`, ''].join('\r\n');
+}
+
+// جلسة SMTP واحدة: كل أمر بيستنى الرد بالكود المتوقع
+function session(c) {
+  return new Promise((resolve, reject) => {
+    let sock, buf = '', waiters = [], dead = null;
+    // الرد ممكن يبقى كذا سطر (250-...) وبيخلص بسطر فيه مسافة بعد الكود (250 ...)
+    const flush = () => { while (waiters.length) { const m = buf.match(/(?:^|\n)\d{3} [^\n]*\n/); if (!m) return; const end = m.index + m[0].length; const resp = buf.slice(0, end).trim(); buf = buf.slice(end); waiters.shift()(resp); } };
+    const onData = (d) => { buf += d.toString('utf8'); flush(); };
+    const read = () => new Promise((ok, no) => { if (dead) return no(dead); const t = setTimeout(() => no(new Error('سيرفر الإيميل ما ردّش')), 20000); waiters.push((r) => { clearTimeout(t); ok(r); }); flush(); });
+    const cmd = async (line, want) => { if (line != null) sock.write(line + '\r\n'); const r = await read(); if (!String(r).startsWith(String(want))) throw new Error('رد سيرفر الإيميل: ' + String(r).split('\n').pop().slice(0, 140)); return r; };
+    const attach = (s) => { sock = s; s.on('data', onData); s.on('error', (e) => { dead = e; for (const w of waiters.splice(0)) w('000 ' + e.message); }); s.setTimeout(30000, () => s.destroy(new Error('انتهى وقت الاتصال بسيرفر الإيميل'))); };
+    const opts = { host: c.host, port: c.port, servername: c.host };
+    const secure = c.port !== 587;   // 587 = STARTTLS، غيره TLS من الأول
+    const s0 = secure ? tls.connect(opts) : net.connect(opts);
+    s0.once(secure ? 'secureConnect' : 'connect', async () => {
+      try {
+        await cmd(null, 220); await cmd('EHLO diziel', 250);
+        if (!secure) { await cmd('STARTTLS', 220); sock.removeAllListeners('data'); const s1 = tls.connect({ socket: sock, servername: c.host }); await new Promise((ok, no) => { s1.once('secureConnect', ok); s1.once('error', no); }); buf = ''; attach(s1); await cmd('EHLO diziel', 250); }
+        await cmd('AUTH LOGIN', 334); await cmd(b64(c.user), 334); await cmd(b64(c.pass), 235);
+        resolve({ cmd, write: (x) => sock.write(x), end: () => { try { sock.write('QUIT\r\n'); sock.end(); } catch {} } });
+      } catch (e) { try { sock.destroy(); } catch {} reject(e); }
+    });
+    s0.once('error', (e) => reject(new Error('تعذّر الاتصال بسيرفر الإيميل: ' + e.message))); attach(s0);
+  });
+}
+// mails: [{ to, subject, text, html }] كلهم في اتصال واحد. بيرجع عدد اللي اتبعت + أول خطأ
+async function send(mails, cfg) {
+  const c = cfg || config(); if (!c) throw new Error('الإيميل مش متظبط'); const list = (mails || []).filter(m => EMAIL_RE.test(String(m.to || ''))); if (!list.length) return { sent: 0, err: null };
+  const s = await session(c); let sent = 0, err = null;
+  try {
+    for (const m of list) {
+      try { await s.cmd(`MAIL FROM:<${c.user}>`, 250); await s.cmd(`RCPT TO:<${m.to}>`, 25); await s.cmd('DATA', 354);
+        s.write(message(c, m.to, m.subject, m.text, m.html).replace(/\r\n\./g, '\r\n..') + '\r\n.\r\n'); await s.cmd(null, 250); sent++;
+      } catch (e) { err = err || e.message; try { await s.cmd('RSET', 250); } catch { break; } }
+    }
+  } finally { s.end(); }
+  return { sent, err };
+}
+// قالب بسيط عربي من اليمين للشمال
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+function render(title, lines, link, linkLabel) {
+  const text = [title, '', ...lines, '', link ? `${linkLabel || 'افتح النظام'}: ${link}` : ''].join('\n');
+  const html = `<!doctype html><html dir="rtl" lang="ar"><body style="margin:0;background:#F2F5F7;font-family:Tahoma,Arial,sans-serif;color:#0A2230"><div style="max-width:560px;margin:24px auto;background:#fff;border-radius:12px;padding:24px;border:1px solid #DAE2E6">`
+    + `<h2 style="margin:0 0 14px;font-size:18px">${esc(title)}</h2>${lines.map(l => `<p style="margin:6px 0;font-size:14px;line-height:1.7">${esc(l)}</p>`).join('')}`
+    + (link ? `<p style="margin:20px 0 0"><a href="${esc(link)}" style="background:#0A2230;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-size:14px;display:inline-block">${esc(linkLabel || 'افتح النظام')}</a></p>` : '')
+    + `<p style="margin:22px 0 0;font-size:12px;color:#566B76">رسالة تلقائية من نظام ديزل.</p></div></body></html>`;
+  return { text, html };
+}
+module.exports = { config, save, clear, publicCfg, validate, send, render, EMAIL_RE };
