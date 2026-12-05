@@ -1,0 +1,45 @@
+name: diziel_core
+description: Shared core for the Diziel apps (theme, Arabic UI, auth, codes, validation).
+publish_to: none
+version: 0.1.0
+resolution: workspace
+
+environment:
+  sdk: ^3.6.0
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_map: ^8.4.0
+  flutter_secure_storage: ^11.2.0
+  geolocator: ^14.1.2
+  google_sign_in: ^6.2.2
+  http: ^1.6.0
+  image_picker: ^1.2.4
+  latlong2: ^0.10.1
+  local_auth: ^3.0.2
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  fonts:
+    - family: DZReadex
+      fonts:
+        - asset: assets/fonts/ReadexPro.ttf
+    - family: DZReem
+      fonts:
+        - asset: assets/fonts/ReemKufi.ttf
+    - family: DZFrank
+      fonts:
+        - asset: assets/fonts/LibreFranklin.ttf
+  assets:
+    - assets/images/branding/
+    - assets/images/vehicles/
+    - assets/images/documents/

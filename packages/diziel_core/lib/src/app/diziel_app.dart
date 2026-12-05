@@ -1,0 +1,81 @@
+import '../legal/legal_screens.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+import '../auth/auth_controller.dart';
+import '../auth/auth_repository.dart';
+import '../auth/mock_auth_repository.dart';
+import '../auth/ui/login_screen.dart';
+import '../models/account.dart';
+import '../notifications/notifications.dart';
+import '../theme/app_theme.dart';
+import 'services.dart';
+
+/// Shared app shell: Arabic (Egypt), right-to-left, one theme, and an auth
+/// gate in front of the app's home.
+class DizielApp extends StatefulWidget {
+  const DizielApp({
+    super.key,
+    required this.title,
+    required this.surface,
+    required this.repository,
+    required this.services,
+    required this.home,
+  });
+
+  final String title;
+  final AppSurface surface;
+  final AuthRepository repository;
+  final DzServices services;
+
+  /// Built only when a user with a role in [surface] is signed in.
+  final WidgetBuilder home;
+
+  @override
+  State<DizielApp> createState() => _DizielAppState();
+}
+
+class _DizielAppState extends State<DizielApp> {
+  late final AuthController _auth = AuthController(repository: widget.repository, surface: widget.surface)
+    ..addListener(_seedNotifications);
+  final _notifications = NotificationCenter();
+
+  void _seedNotifications() {
+    // Sample notifications are for the offline demo only: a real account must
+    // never see a trip or a bill that is not its own.
+    if (_auth.isSignedIn && widget.repository is MockAuthRepository) _notifications.seedFor(_auth.activeRole);
+  }
+
+  @override
+  void dispose() {
+    _auth.dispose();
+    _notifications.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        title: widget.title,
+        debugShowCheckedModeBanner: false,
+        locale: const Locale('ar', 'EG'),
+        supportedLocales: const [Locale('ar', 'EG')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        theme: DzTheme.light(),
+        darkTheme: DzTheme.dark(),
+        // Dark is the base design for every app (owner decision, 4 Dec 2026).
+        themeMode: ThemeMode.dark,
+        builder: (context, child) => ServicesScope(
+          services: widget.services,
+          child: AuthScope(
+            controller: _auth,
+            child: NotificationsScope(center: _notifications, child: child!),
+          ),
+        ),
+        home: ListenableBuilder(
+          listenable: _auth,
+          builder: (context, _) => _auth.isSignedIn
+              ? LegalGate(child: widget.home(context))
+              : LoginScreen(appTitle: widget.title, allowSignUp: widget.surface != AppSurface.staff),
+        ),
+      );
+}
