@@ -72,12 +72,15 @@ class _ProviderHomeState extends State<ProviderHome> {
           selectedIcon: Icons.map,
           builder: (_) => role == AppRole.driver ? const DriverTripTab() : const TrackingMapView(),
         ),
-        ShellTab(
-          label: 'فلوسي',
-          icon: Icons.account_balance_wallet_outlined,
-          selectedIcon: Icons.account_balance_wallet,
-          builder: (_) => _MoneyTab(role: role),
-        ),
+        // Money tab only where the server serves real numbers: the owner's statement.
+        // Drivers (no money endpoint yet) and agents (their account is on the home tab) don't get it.
+        if (role != AppRole.driver && role != AppRole.agent)
+          ShellTab(
+            label: 'فلوسي',
+            icon: Icons.account_balance_wallet_outlined,
+            selectedIcon: Icons.account_balance_wallet,
+            builder: (_) => const _MoneyTab(),
+          ),
       ],
       drawerEntries: [
         DrawerEntry(label: 'حسابي', icon: Icons.person_outline, onTap: (c) => pushPage(c, 'حسابي', const AccountView())),
@@ -279,47 +282,6 @@ class _DriverPanelState extends State<_DriverPanel> {
     }
   }
 
-  Future<void> _sos(DriverHome? home) async {
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const ListTile(title: Text('طوارئ', style: TextStyle(fontWeight: FontWeight.w800, color: DzColors.danger))),
-          for (final s in ['عطل في العربية', 'حادث', 'تهديد أو سرقة', 'اتصال بالتشغيل'])
-            ListTile(leading: const Icon(Icons.warning_amber_rounded, color: DzColors.danger), title: Text(s), onTap: () => Navigator.pop(context, s)),
-          if ((home?.whatsapp ?? '').isNotEmpty)
-            ListTile(leading: const Icon(Icons.phone), title: const Text('رقم طوارئ الشركة'), subtitle: CodeText(home!.whatsapp)),
-        ]),
-      ),
-    );
-    if (choice == null || !mounted) return;
-    final last = _buffer.isEmpty ? null : _buffer.last;
-    String title;
-    String body;
-    try {
-      final r = await _driver.sos(choice, lat: last?.lat, lng: last?.lng);
-      final phone = r.phone.isNotEmpty ? r.phone : (home?.whatsapp ?? '');
-      title = 'البلاغ وصل للتشغيل';
-      body = 'كود البلاغ ${r.code}.${last == null ? ' الموقع ما اتبعتش، شغّل "جاهز للشغل".' : ' موقعك اتبعت.'}${phone.isEmpty ? '' : '\nلو الموضوع عاجل كلّمهم على: $phone'}';
-    } on AuthException catch (e) {
-      title = 'البلاغ ما وصلش';
-      body = '${e.messageAr}\nكلّم الشركة بالتليفون دلوقتي${(home?.whatsapp ?? '').isEmpty ? '.' : ' على: ${home!.whatsapp}'}';
-    } catch (_) {
-      title = 'البلاغ ما وصلش';
-      body = 'مفيش نت. كلّم الشركة بالتليفون دلوقتي${(home?.whatsapp ?? '').isEmpty ? '.' : ' على: ${home!.whatsapp}'}';
-    }
-    await _send();
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(body),
-        actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('تمام'))],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) => FutureBuilder<DriverHome>(
         future: _home,
@@ -337,9 +299,7 @@ class _DriverPanelState extends State<_DriverPanel> {
                   onTap: () => _toggle(home?.every ?? const Duration(seconds: 20)),
                 ),
                 QuickAction(label: 'تصوير إثبات', icon: Icons.photo_camera_outlined, onTap: () => _proof(trip)),
-                QuickAction(label: 'طوارئ SOS', icon: Icons.sos, color: DzColors.danger, onTap: () => _sos(home)),
                 QuickAction(label: 'المستندات', icon: Icons.folder_copy_outlined, onTap: () => pushPage(context, 'المستندات', const DocsScreen(driver: true))),
-                QuickAction(label: 'فلوسي', icon: Icons.account_balance_wallet_outlined, onTap: () => pushPage(context, 'فلوسي', const DriverMoneyScreen())),
               ]),
             ),
             if (home != null && home.isStale) ...[
@@ -516,35 +476,74 @@ class _OwnerPanel extends StatelessWidget {
 }
 
 
-class _MoneyTab extends StatelessWidget {
-  const _MoneyTab({required this.role});
-
-  final AppRole role;
+class _MoneyTab extends StatefulWidget {
+  const _MoneyTab();
 
   @override
-  Widget build(BuildContext context) {
-    if (role == AppRole.driver) {
-      return const ComingNext(
-        icon: Icons.lock_outline,
-        title: 'أجرك',
-        message: 'هتشوف هنا أجر كل رحلة والمصروفات والعهدة. حسابات الرحلة الكاملة بتظهر بس لو صاحب العربية اداك صلاحية المدفوعات.',
-      );
-    }
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: const [
-        StatsCard(title: 'مستحقاتك (تجريبي)', stats: [('49,300', 'ج.م مستحق'), ('28,400', 'ج.م اتصرف'), ('20,900', 'ج.م متبقي')]),
-        SizedBox(height: 16),
-        Card(
-          child: ListTile(
-            leading: Icon(Icons.account_balance_outlined),
-            title: Text('حساب استلام فلوسك'),
-            subtitle: Text('إنستاباي أو حساب بنكي أو محفظة. تغييره بيحتاج تأكيد منك بس.'),
-          ),
-        ),
-      ],
-    );
+  State<_MoneyTab> createState() => _MoneyTabState();
+}
+
+/// The owner's money, read from the server's account statement (`portal/statement`):
+/// due = invoiced, paid out = paid, remaining = balance. No numbers are kept in the app.
+class _MoneyTabState extends State<_MoneyTab> {
+  Future<PortalStatement>? _data;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _data ??= ServicesScope.of(context).portal.statement();
   }
+
+  void _reload() => setState(() => _data = ServicesScope.of(context).portal.statement());
+
+  static String _n(double v) {
+    final s = (v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(2));
+    final parts = s.split('.');
+    final whole = parts[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
+    return parts.length > 1 ? '$whole.${parts[1]}' : whole;
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<PortalStatement>(
+        future: _data,
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+          if (snap.hasError) {
+            return ListView(padding: const EdgeInsets.all(16), children: [
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.cloud_off),
+                  title: Text(snap.error is AuthException ? (snap.error as AuthException).messageAr : 'ما قدرناش نجيب حسابك. اتأكد من النت وجرّب تاني.'),
+                  trailing: TextButton(onPressed: _reload, child: const Text('جرّب تاني')),
+                ),
+              ),
+            ]);
+          }
+          final s = snap.data!;
+          return RefreshIndicator(
+            onRefresh: () async => _reload(),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                StatsCard(
+                  title: s.direction.isEmpty ? 'مستحقاتك' : s.direction,
+                  stats: [(_n(s.invoiced), 'ج.م مستحق'), (_n(s.paid), 'ج.م اتصرف'), (_n(s.balance), 'ج.م متبقي')],
+                ),
+                const SizedBox(height: 16),
+                if (s.lines.isEmpty)
+                  const Card(child: ListTile(leading: Icon(Icons.inbox_outlined), title: Text('مفيش رحلات متسجلة'))),
+                const Card(
+                  child: ListTile(
+                    leading: Icon(Icons.account_balance_outlined),
+                    title: Text('حساب استلام فلوسك'),
+                    subtitle: Text('إنستاباي أو حساب بنكي أو محفظة. تغييره بيحتاج تأكيد منك بس.'),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      );
 }
 
 /// The agent's day: his relationships and what he has brought in, all from diziel.app.

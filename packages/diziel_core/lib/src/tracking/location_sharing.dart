@@ -25,10 +25,10 @@ Future<bool> showLocationDisclosure(BuildContext context) async {
           const SizedBox(height: 12),
           Text('ديزل محتاج يعرف مكانك أثناء الشغل', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 16),
-          const _Point(Icons.local_shipping, 'بناخد موقعك وانت "جاهز للشغل" أو في رحلة شغالة بس، حتى لو التطبيق مقفول أو الشاشة مطفية.'),
+          const _Point(Icons.local_shipping, 'بنبعت موقعك وانت "جاهز للشغل" أو في رحلة شغالة، حتى لو التطبيق مقفول أو الشاشة مطفية. السيرفر بيحفظ الموقع أثناء الرحلة الشغالة بس.'),
           const _Point(Icons.visibility, 'بيشوفه العميل صاحب الشحنة، وصاحب العربية أو الوكيل، وفريق التشغيل، عشان يتابعوا الشحنة ويعرفوا ميعاد الوصول.'),
-          const _Point(Icons.near_me, 'بنستخدمه كمان عشان نوصلك عروض الشغل القريبة منك.'),
-          const _Point(Icons.stop_circle_outlined, 'المشاركة بتقف لوحدها بعد التسليم، وتقدر توقفها في أي وقت بزرار "وقّف".'),
+          const _Point(Icons.history, 'بنحتفظ بمسار الرحلة 90 يوم، وبعدها بيتمسح.'),
+          const _Point(Icons.stop_circle_outlined, 'بعد التسليم السيرفر بيتجاهل موقعك، لكن التطبيق بيفضل بيبعته لحد ما توقفه بنفسك بزرار "جاهز · وقّف". وقّفه أول ما تسلّم.'),
           const _Point(Icons.notifications_active_outlined, 'طول ما الموقع بيتشارك هيظهرلك إشعار ثابت.'),
           const SizedBox(height: 16),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('موافق، كمّل')),
@@ -83,7 +83,7 @@ class LocationSharer extends ChangeNotifier {
             intervalDuration: const Duration(seconds: 20),
             foregroundNotificationConfig: const ForegroundNotificationConfig(
               notificationTitle: 'ديزل بيشارك موقعك',
-              notificationText: 'أثناء "جاهز للشغل" أو الرحلة بس. افتح التطبيق عشان توقف.',
+              notificationText: 'بيشتغل لحد ما توقفه. افتح التطبيق وادوس "جاهز · وقّف".',
               enableWakeLock: true,
               setOngoing: true,
             ),
@@ -119,8 +119,8 @@ class LocationSharer extends ChangeNotifier {
 
 String sharingResultMessage(SharingResult r) => switch (r) {
       SharingResult.started => 'إنت جاهز للشغل، وموقعك بيتشارك',
-      SharingResult.declined => 'مش هنشارك موقعك. مش هتوصلك عروض قريبة منك.',
+      SharingResult.declined => 'مش هنشارك موقعك. التتبع على الخريطة مش هيشتغل لرحلتك.',
       SharingResult.servicesOff => 'شغّل الـ GPS من إعدادات الموبايل',
-      SharingResult.denied => 'محتاجين إذن الموقع عشان العروض والتتبع',
+      SharingResult.denied => 'محتاجين إذن الموقع عشان تتبع الرحلة',
       SharingResult.deniedForever => 'إذن الموقع مقفول. افتحه من إعدادات التطبيق.',
     };
