@@ -408,33 +408,33 @@ class HttpAgentService implements AgentService {
   Future<AgentFleet> fleet() async => AgentFleet(await api.get('agent/fleet') as Map);
 
   @override
-  Future<CarAccount> carAccount({required bool asAgent}) async => CarAccount(await api.get(asAgent ? 'agent/car-account' : 'portal/car-account') as Map);
+  Future<CarAccount> carAccount({required bool asAgent}) async => CarAccount(await api.get('driver/car-account') as Map);
 
   @override
   Future<List<CarEntry>> carEntries({required bool asAgent}) async {
-    final r = await api.get(asAgent ? 'agent/car-entries' : 'portal/car-entries') as Map;
+    final r = await api.get('driver/car-entries') as Map;
     return [for (final x in (r['entries'] as List? ?? const [])) if (x is Map) CarEntry(x)];
   }
 
   @override
   Future<void> addCarEntry({required bool asAgent, required String truck, required String kind, required String category, required double amount, String? date, String note = ''}) async {
-    await api.post(asAgent ? 'agent/car-entries' : 'portal/car-entries', {'truck': truck, 'kind': kind, 'category': category, 'amount': amount, if (date != null) 'date': date, if (note.isNotEmpty) 'note': note});
+    await api.post('driver/car-entries', {'truck': truck, 'kind': kind, 'category': category, 'amount': amount, if (date != null) 'date': date, if (note.isNotEmpty) 'note': note});
   }
 
   @override
   Future<void> voidCarEntry(int id, String reason, {required bool asAgent}) async {
-    await api.post(asAgent ? 'agent/car-entries/$id/void' : 'portal/car-entries/$id/void', {'reason': reason});
+    await api.post('driver/car-entries/$id/void', {'reason': reason});
   }
 
   @override
   Future<List<RepairPayment>> repairPayments({required bool asAgent}) async {
-    final r = await api.get(asAgent ? 'agent/repair-payments' : 'portal/repair-payments') as Map;
+    final r = await api.get('driver/repair-payments') as Map;
     return [for (final x in (r['payments'] as List? ?? const [])) if (x is Map) RepairPayment(x)];
   }
 
   @override
   Future<void> addRepairPayment({required bool asAgent, required String truck, required String date, required String workshop, required String description, required double amount, required String status}) async {
-    await api.post(asAgent ? 'agent/repair-payments' : 'portal/repair-payments', {
+    await api.post('driver/repair-payments', {
       'truck': truck,
       'date': date,
       'workshop': workshop,
