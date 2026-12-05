@@ -12,6 +12,8 @@ const READ = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data']
 const WRITE = ['admin', 'executive', 'operations', 'data'];
 const DEL = ['admin', 'executive'];
 const KINDS = ['تحميل', 'تنزيل', 'تحميل وتنزيل'];
+const SITE_TYPES = ['مقر رئيسي', 'فرع', 'موقع تحميل/تنزيل'];
+const OPEN_TASK = ['جديدة', 'قيد التنفيذ', 'بانتظار الاعتماد'], CLOSED_OPS = ['تم التسليم', 'مقفلة مالياً', 'ملغاة'];
 const DOC_KINDS = ['تصريح دخول', 'تفويض سيارة وسائق', 'متطلبات سلامة', 'أخرى'];
 const ACTIVE_OPS = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
 
@@ -81,12 +83,60 @@ function canSeeOpDocs(u, op) {
   return false;
 }
 
+
+// ===== شاشة المقر/الفروع: كل الأرقام من مفاتيح حقيقية (الشاحنة.base_place / المهمة.place_id / العملية.from_place_id,to_place_id / العهدة ← العملية) =====
+const sees = (u, e, row) => { const d = M.entities[e]; return !!d && d.read.includes(u.role) && EX.canSeeRow(e, row, u); };
+function hubData(u) {
+  const R = K.computeAll().R; const places = D.db.prepare('SELECT * FROM places ORDER BY CASE site_type WHEN \'مقر رئيسي\' THEN 0 WHEN \'فرع\' THEN 1 ELSE 2 END, code').all();
+  const can = (e) => !!M.entities[e] && M.entities[e].read.includes(u.role);
+  const trucks = can('trucks') ? R.trucks.filter(t => t.base_place) : [];
+  const tasks = can('tasks') ? R.tasks.filter(t => t.place_id && sees(u, 'tasks', t)) : [];
+  const ops = can('operations') ? R.operations.filter(o => o.from_place_id || o.to_place_id) : [];
+  const opBy = new Map(R.operations.map(o => [o.code, o]));
+  const cust = can('custody') ? R.custody.filter(c => sees(u, 'custody', c)) : [];
+  const out = places.map(pl => {
+    const c = pl.code;
+    const tk = trucks.filter(t => t.base_place === c), tsk = tasks.filter(t => t.place_id === c);
+    const st = ops.filter(o => o.from_place_id === c), en = ops.filter(o => o.to_place_id === c);
+    const cu = cust.filter(x => { const o = opBy.get(x.operation); return o && (o.from_place_id === c || o.to_place_id === c); });
+    const live = (x) => !CLOSED_OPS.includes(x.status);
+    return { place: pl, trucks: tk, tasks: tsk, starts: st, ends: en, custody: cu,
+      counts: { trucks: tk.length, trucks_busy: tk.filter(t => t.status === 'في عملية').length, tasks_open: tsk.filter(t => OPEN_TASK.includes(t.status)).length, tasks_all: tsk.length,
+        trips_start: st.length, trips_start_open: st.filter(live).length, trips_end: en.length, trips_end_open: en.filter(live).length, custody: cu.filter(x => x._on).length, custody_wait: cu.filter(x => x._wait).length } };
+  });
+  return { out, can: { trucks: can('trucks'), tasks: can('tasks'), operations: can('operations'), custody: can('custody') } };
+}
+const pick = (o, ks) => { const r = {}; for (const k of ks) r[k] = o[k] ?? null; return r; };
+function hubRoute(ctx, today) {
+  const { res, url, p, method, u, send, nf } = ctx;
+  const { out, can } = hubData(u); const q = (k) => String(url.searchParams.get(k) || '').trim();
+  if (!p[2]) {   // قائمة + عدّادات + فلتر (type / region / q)
+    let rows = out; const ty = q('type'), rg = q('region'), qq = q('q');
+    if (ty) rows = rows.filter(r => r.place.site_type === ty); if (rg) rows = rows.filter(r => r.place.region === rg);
+    if (qq) rows = rows.filter(r => (r.place.name + ' ' + r.place.code + ' ' + (r.place.addr_desc || '')).includes(qq));
+    const sum = (k) => rows.reduce((a, r) => a + r.counts[k], 0);
+    return send(res, 200, { site_types: SITE_TYPES, regions: [...new Set(out.map(r => r.place.region).filter(Boolean))].sort(), can,
+      totals: { places: rows.length, trucks: sum('trucks'), tasks_open: sum('tasks_open'), trips_start_open: sum('trips_start_open'), trips_end_open: sum('trips_end_open'), custody: sum('custody') },
+      rows: rows.map(r => ({ code: r.place.code, name: r.place.name, site_type: r.place.site_type || 'موقع تحميل/تنزيل', region: r.place.region || '', lat: r.place.lat, lng: r.place.lng, addr_desc: r.place.addr_desc, active: r.place.active, counts: r.counts })) }), true;
+  }
+  const r = out.find(x => x.place.code === p[2]); if (!r) throw nf('المكان غير موجود');
+  const opRow = (o) => Object.assign(pick(o, ['code', 'status', 'start_date', 'from_place', 'to_place', 'plate', 'driver_name', 'client_name']), { from_place_id: o.from_place_id, to_place_id: o.to_place_id });
+  const R = K.computeAll().R;
+  const free = { trucks: can.trucks ? R.trucks.filter(t => !t.base_place).map(t => ({ code: t.code, plate: t.head_plate })) : [], tasks: can.tasks ? R.tasks.filter(t => !t.place_id && OPEN_TASK.includes(t.status) && sees(u, 'tasks', t)).map(t => ({ code: t.code, title: t.title })) : [] };
+  return send(res, 200, { place: Object.assign({}, r.place, { docs_list: undefined }), can, counts: r.counts, free,
+    trucks: r.trucks.map(t => pick(t, ['code', 'head_plate', 'status', 'supplier_name', 'tons'])),
+    tasks: r.tasks.map(t => pick(t, ['code', 'title', 'status', 'priority', 'due', 'assignee_name', 'due_status'])),
+    starts: r.starts.map(opRow), ends: r.ends.map(opRow),
+    custody: r.custody.map(c => ({ code: c.code, operation: c.operation, state: c.state, amount: c.amount, cur: c.cur || null, date: c.date, plate: c.plate })) }), true;
+}
+
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] !== 'places') return false;
   if (!canRead(u)) throw forbid('الأماكن للتشغيل والإدارة');
   const today = new Date().toISOString().slice(0, 10);
 
+  if (method === 'GET' && p[1] === 'hub') return hubRoute(ctx, today);
   if (method === 'GET' && !p[1]) {
     const rows = D.db.prepare('SELECT * FROM places ORDER BY code').all().map(r => {
       const docs = docsOf(r.code, today);
@@ -120,11 +170,24 @@ async function route(ctx) {
     if (lat != null && lng != null) { const n = name.replace(/\s+/g, ' ').trim(); const same = D.db.prepare('SELECT code, name, lat, lng FROM places').all().find(p => String(p.name || '').replace(/\s+/g, ' ').trim() === n && Math.abs((+p.lat || 0) - lat) < 0.00005 && Math.abs((+p.lng || 0) - lng) < 0.00005);
       if (same) throw bad(`المكان ده مسجل بالفعل (${same.code}) بنفس الاسم والنقطة. عدّله بدل ما تضيفه تاني.`); }
     const kind = KINDS.includes(body.kind) ? body.kind : 'تحميل';
+    const st = SITE_TYPES.includes(body.site_type) ? body.site_type : 'موقع تحميل/تنزيل';
+    if (st === 'مقر رئيسي' && D.db.prepare("SELECT 1 FROM places WHERE site_type='مقر رئيسي' AND active=1").get()) throw bad('فيه مقر رئيسي مسجل بالفعل. عدّله أو حوّله لفرع الأول.');
+    if (st !== 'موقع تحميل/تنزيل' && (lat == null || lng == null)) throw bad('المقر والفرع لازم له إحداثيات عشان يظهر على الخريطة');
     const code = nextCode(); const now = D.now();
-    D.db.prepare('INSERT INTO places (code,name,kind,lat,lng,addr_desc,contact_name,contact_phone,work_hours,notes,active,created_at,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(code, name, kind, lat, lng, desc, String(body.contact_name || '').slice(0, 80), String(body.contact_phone || '').slice(0, 30), String(body.work_hours || '').slice(0, 120), String(body.notes || '').slice(0, 400), 1, now, u.username);
+    D.db.prepare('INSERT INTO places (code,name,kind,lat,lng,addr_desc,contact_name,contact_phone,work_hours,notes,active,site_type,region,created_at,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(code, name, kind, lat, lng, desc, String(body.contact_name || '').slice(0, 80), String(body.contact_phone || '').slice(0, 30), String(body.work_hours || '').slice(0, 120), String(body.notes || '').slice(0, 400), 1, st, String(body.region || '').trim().slice(0, 80), now, u.username);
     D.audit(u.username, 'place_create', 'places', code, { name });
     return send(res, 200, { ok: true, code }), true;
+  }
+  if (method === 'POST' && p[1] && p[2] === 'link') {   // ربط شاحنة (base_place) أو مهمة (place_id) بمكان، أو فكّه
+    const r = placeOf(p[1]); if (!r) throw nf('المكان غير موجود');
+    const e = String(body.entity || ''); if (!['trucks', 'tasks'].includes(e)) throw bad('الربط للشاحنات والمهام فقط');
+    if (!M.entities[e].update.includes(u.role) && !canWrite(u)) throw forbid('مالكش صلاحية الربط');
+    const col = e === 'trucks' ? 'base_place' : 'place_id'; const row = K.computeAll().R[e].find(x => x.code === String(body.code || '')); if (!row) throw nf('السجل غير موجود');
+    if (!EX.canSeeRow(e, row, u)) throw forbid('مالكش صلاحية على السجل ده');
+    if (e === 'tasks' && !(EX.isMgr(u) || row.created_by === u.username || (!!u.employee && row.assignee === u.employee))) throw forbid('ربط المهمة لمن كلّف بها أو المكلّف أو الإدارة');
+    const to = body.unlink ? null : r.code; D.tx(() => { D.db.prepare(`UPDATE "${e}" SET "${col}"=?, updated_at=?, updated_by=? WHERE code=?`).run(to, D.now(), u.username, row.code); D.audit(u.username, 'place_link', e, row.code, { place: to, was: row[col] || null }); }); D.bump();
+    return send(res, 200, { ok: true }), true;
   }
   if (method === 'POST' && p[1] === 'link-op') {   // ربط مكانين بشحنة (من شاشة الشحنة)
     if (!canWrite(u)) throw forbid('ربط الأماكن بالشحنة للتشغيل والإدارة');
@@ -156,8 +219,12 @@ async function route(ctx) {
     const desc = body.addr_desc === undefined ? r.addr_desc : String(body.addr_desc || '').trim().slice(0, 600);
     if (!name) throw bad('اسم المكان مطلوب');
     if (!desc) throw bad('وصف العنوان بالعربي إلزامي — الإمكان مايتحفظش من غير وصف');
-    D.db.prepare('UPDATE places SET name=?, kind=?, lat=?, lng=?, addr_desc=?, contact_name=?, contact_phone=?, work_hours=?, notes=?, active=?, updated_at=?, updated_by=? WHERE code=?')
-      .run(name, KINDS.includes(body.kind) ? body.kind : r.kind, body.lat === undefined ? r.lat : num(body.lat), body.lng === undefined ? r.lng : num(body.lng), desc,
+    const st2 = body.site_type === undefined ? (r.site_type || 'موقع تحميل/تنزيل') : (SITE_TYPES.includes(body.site_type) ? body.site_type : (r.site_type || 'موقع تحميل/تنزيل'));
+    if (st2 === 'مقر رئيسي' && D.db.prepare("SELECT 1 FROM places WHERE site_type='مقر رئيسي' AND active=1 AND code<>?").get(r.code)) throw bad('فيه مقر رئيسي تاني مسجل. حوّله لفرع الأول.');
+    const lat2 = body.lat === undefined ? r.lat : num(body.lat), lng2 = body.lng === undefined ? r.lng : num(body.lng);
+    if (st2 !== 'موقع تحميل/تنزيل' && (lat2 == null || lng2 == null)) throw bad('المقر والفرع لازم له إحداثيات عشان يظهر على الخريطة');
+    D.db.prepare('UPDATE places SET site_type=?, region=?, name=?, kind=?, lat=?, lng=?, addr_desc=?, contact_name=?, contact_phone=?, work_hours=?, notes=?, active=?, updated_at=?, updated_by=? WHERE code=?')
+      .run(st2, body.region === undefined ? (r.region || '') : String(body.region || '').trim().slice(0, 80), name, KINDS.includes(body.kind) ? body.kind : r.kind, lat2, lng2, desc,
         body.contact_name === undefined ? r.contact_name : String(body.contact_name || '').slice(0, 80), body.contact_phone === undefined ? r.contact_phone : String(body.contact_phone || '').slice(0, 30),
         body.work_hours === undefined ? r.work_hours : String(body.work_hours || '').slice(0, 120), body.notes === undefined ? r.notes : String(body.notes || '').slice(0, 400),
         body.active === undefined ? r.active : (body.active ? 1 : 0), D.now(), u.username, r.code);
@@ -185,4 +252,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { route, canSeeOpDocs, opWarnings, placeWarnings, docsOf, placeOf, DOC_KINDS, KINDS };
+module.exports = { route, canSeeOpDocs, opWarnings, placeWarnings, docsOf, placeOf, DOC_KINDS, KINDS, SITE_TYPES };
