@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../models/account.dart';
 import '../theme/app_theme.dart';
+import '../widgets/states.dart';
 
 enum NotificationKind {
   order('طلبات', Icons.receipt_long, DzColors.blue),
@@ -133,7 +134,7 @@ class NotificationsScreen extends StatelessWidget {
         ],
       ),
       body: items.isEmpty
-          ? const Center(child: Text('مفيش إشعارات لسه'))
+          ? const DzEmptyState(icon: Icons.notifications_none, title: 'مفيش إشعارات لسه', line: 'أول ما يحصل جديد على حسابك هيوصلك هنا.')
           : ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: items.length,

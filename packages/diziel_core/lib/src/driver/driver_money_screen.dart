@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../app/services.dart';
 import '../theme/app_theme.dart';
+import '../widgets/states.dart';
 import 'driver_service.dart';
 
 String _egp(double v) => '${v == v.roundToDouble() ? v.toInt() : v.toStringAsFixed(2)} ج.م';
@@ -66,7 +67,7 @@ class _DriverMoneyScreenState extends State<DriverMoneyScreen> {
                 ],
                 const SizedBox(height: 16),
                 if (m.trips.isEmpty)
-                  const Card(child: Padding(padding: EdgeInsets.all(24), child: Text('مفيش عهدة أو إكراميات مسجّلة لحد دلوقتي.', textAlign: TextAlign.center)))
+                  const Card(child: DzEmptyState(icon: Icons.account_balance_wallet_outlined, title: 'مفيش عهدة أو إكراميات مسجّلة لحد دلوقتي.', compact: true))
                 else
                   for (final t in m.trips)
                     Card(

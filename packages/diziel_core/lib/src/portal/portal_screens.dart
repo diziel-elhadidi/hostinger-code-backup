@@ -12,6 +12,7 @@ import '../search/search.dart';
 import '../search/search_filter_bar.dart';
 import '../validation/egypt.dart';
 import '../theme/app_theme.dart';
+import '../widgets/states.dart';
 import '../widgets/common.dart';
 import '../widgets/shell.dart';
 
@@ -484,7 +485,7 @@ class _SupplierQuotesScreenState extends State<SupplierQuotesScreen> {
     final shown = _q.apply(all, searchFields: (q) => [q.code, q.fromPlace, q.toPlace, q.cargo, q.state], groups: _groups, sorts: _sorts);
     return ListView(padding: const EdgeInsets.all(16), children: [
       SearchFilterBar<SupplierQuote>(query: _q, onChanged: () => setState(() {}), hint: 'دوّر بالمكان أو البضاعة', total: all.length, shown: shown.length, groups: _groups, sorts: _sorts),
-      if (all.isEmpty) const Card(child: ListTile(leading: Icon(Icons.inbox_outlined), title: Text('مفيش طلبات أسعار دلوقتي'), subtitle: Text('أول ما ديزل تبعتلك طلب هيوصلك إشعار.'))),
+      if (all.isEmpty) const Card(child: DzEmptyState(icon: Icons.inbox_outlined, title: 'مفيش طلبات أسعار دلوقتي', line: 'أول ما ديزل تبعتلك طلب هيوصلك إشعار.', compact: true)),
       for (final q in shown)
         Card(
           child: ListTile(
@@ -755,7 +756,7 @@ class _DocsScreenState extends State<DocsScreen> {
             onRefresh: _reload,
             child: ListView(padding: const EdgeInsets.all(16), children: [
               SearchFilterBar<SharedDoc>(query: _q, onChanged: () => setState(() {}), hint: 'دوّر برقم الرحلة أو اللوحة أو النوع', total: all.length, shown: shown.length, groups: groups, sorts: sorts),
-              if (all.isEmpty) const Card(child: ListTile(leading: Icon(Icons.folder_open), title: Text('مفيش مستندات لسه'), subtitle: Text('أول ما يترفع مستند يخصك هيظهر هنا.'))),
+              if (all.isEmpty) const Card(child: DzEmptyState(icon: Icons.folder_open, title: 'مفيش مستندات لسه', line: 'أول ما يترفع مستند يخصك هيظهر هنا.', compact: true)),
               for (final d in shown) ...[
                 if (_q.sortIndex == 1 && d.group != last) Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 4), child: Text(last = d.group, style: const TextStyle(fontWeight: FontWeight.w800))),
                 Card(

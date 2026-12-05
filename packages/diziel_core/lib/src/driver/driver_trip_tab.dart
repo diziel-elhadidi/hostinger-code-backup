@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app/services.dart';
 import '../theme/app_theme.dart';
+import '../widgets/states.dart';
 import 'driver_service.dart';
 
 /// The driver's "رحلتي" tab: his trip status, the path he has driven on a map,
@@ -68,12 +69,12 @@ class _DriverTripTabState extends State<DriverTripTab> {
           if (trip == null) {
             return RefreshIndicator(
               onRefresh: _reload,
-              child: ListView(padding: const EdgeInsets.all(24), children: const [
-                SizedBox(height: 80),
-                Icon(Icons.route_outlined, size: 48),
-                SizedBox(height: 12),
-                Text('مفيش رحلة دلوقتي', textAlign: TextAlign.center),
-                Text('أول ما الشركة توافق على رحلة ليك هتظهر هنا بمسارها وحالتها.', textAlign: TextAlign.center),
+              child: ListView(padding: const EdgeInsets.all(DzSpace.lg), children: const [
+                DzEmptyState(
+                  icon: Icons.route_outlined,
+                  title: 'مفيش رحلة دلوقتي',
+                  line: 'أول ما الشركة توافق على رحلة ليك هتظهر هنا بمسارها وحالتها.',
+                ),
               ]),
             );
           }

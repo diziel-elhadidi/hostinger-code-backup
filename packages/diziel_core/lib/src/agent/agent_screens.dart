@@ -7,6 +7,7 @@ import '../api/api_client.dart';
 import '../app/services.dart';
 import '../auth/auth_repository.dart';
 import '../theme/app_theme.dart';
+import '../widgets/states.dart';
 import '../widgets/common.dart';
 import '../validation/egypt.dart';
 
@@ -201,14 +202,13 @@ class _AgentQuotesScreenState extends State<AgentQuotesScreen> {
           future: _quotes,
           builder: (context, snap) {
             if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-            if (snap.hasError) return _ErrorRetry(error: snap.error, onRetry: _reload);
+            if (snap.hasError) return DzErrorRetry(message: _errText(snap.error), onRetry: _reload);
             final quotes = snap.data!;
             if (quotes.isEmpty) {
-              return const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('مفيش طلبات أسعار. التسعير بيظهر لوكيل عنده عربيات مسجّلة باسمه أو بيديرها لمالك.', textAlign: TextAlign.center),
-                ),
+              return const DzEmptyState(
+                icon: Icons.request_quote_outlined,
+                title: 'مفيش طلبات أسعار',
+                line: 'التسعير بيظهر لوكيل عنده عربيات مسجّلة باسمه أو بيديرها لمالك.',
               );
             }
             return RefreshIndicator(
@@ -290,7 +290,7 @@ class _AgentFleetScreenState extends State<AgentFleetScreen> {
           future: _fleet,
           builder: (context, snap) {
             if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-            if (snap.hasError) return _ErrorRetry(error: snap.error, onRetry: _reload);
+            if (snap.hasError) return DzErrorRetry(message: _errText(snap.error), onRetry: _reload);
             final f = snap.data!;
             return RefreshIndicator(
               onRefresh: () async => _reload(),
@@ -298,12 +298,12 @@ class _AgentFleetScreenState extends State<AgentFleetScreen> {
                 if (f.note.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(f.note)),
                 Text('عربياتي', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
-                if (f.own.isEmpty) const Card(child: ListTile(title: Text('مفيش عربيات باسمك'))) else for (final t in f.own) _truck(t),
+                if (f.own.isEmpty) const Card(child: DzEmptyState(icon: Icons.local_shipping_outlined, title: 'مفيش عربيات باسمك', compact: true)) else for (final t in f.own) _truck(t),
                 if (f.hasOwnFleet) FilledButton.icon(onPressed: _add, icon: const Icon(Icons.add), label: const Text('ضيف عربية باسمي')),
                 const SizedBox(height: 20),
                 Text('عربيات بديرها لملّاك', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
-                if (f.managed.isEmpty) const Card(child: ListTile(title: Text('مفيش عربيات بتديرها لحد الوقتي'))) else for (final t in f.managed) _truck(t),
+                if (f.managed.isEmpty) const Card(child: DzEmptyState(icon: Icons.local_shipping_outlined, title: 'مفيش عربيات بتديرها لحد الوقتي', compact: true)) else for (final t in f.managed) _truck(t),
               ]),
             );
           },
@@ -311,31 +311,13 @@ class _AgentFleetScreenState extends State<AgentFleetScreen> {
       );
 }
 
-class _ErrorRetry extends StatelessWidget {
-  const _ErrorRetry({required this.error, required this.onRetry});
-
-  final Object? error;
-  final VoidCallback onRetry;
-
-  /// The server does not have this route yet: say so plainly instead of showing a failure.
-  bool get _notAvailable => error is ApiException && ((error as ApiException).status == 404 || (error as ApiException).status == 501);
-
-  @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            if (_notAvailable)
-              const Text('مش متاح دلوقتي. الخدمة دي لسه بتتفعّل على السيرفر.', textAlign: TextAlign.center)
-            else ...[
-              Text(error is AuthException ? (error as AuthException).messageAr : 'ما قدرناش نحمّل البيانات.', textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              OutlinedButton(onPressed: onRetry, child: const Text('جرّب تاني')),
-            ],
-          ]),
-        ),
-      );
-}
+/// One message for a failed load: a route the server has not built yet reads as
+/// "not available", a signed-out session says so, anything else is a plain failure.
+String _errText(Object? e) => e is ApiException && (e.status == 404 || e.status == 501)
+    ? 'مش متاح دلوقتي. الخدمة دي لسه بتتفعّل على السيرفر.'
+    : e is AuthException
+        ? e.messageAr
+        : 'ما قدرناش نحمّل البيانات.';
 
 
 /// Trucks between an owner and his agents: assignments (owner gives, agent
@@ -463,7 +445,7 @@ class _AgentTrucksScreenState extends State<AgentTrucksScreen> {
           future: _data,
           builder: (context, snap) {
             if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-            if (snap.hasError) return _ErrorRetry(error: snap.error, onRetry: _reload);
+            if (snap.hasError) return DzErrorRetry(message: _errText(snap.error), onRetry: _reload);
             final (assigns, requests) = snap.data!;
             final theme = Theme.of(context);
             return RefreshIndicator(
@@ -471,7 +453,7 @@ class _AgentTrucksScreenState extends State<AgentTrucksScreen> {
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 96), children: [
                 Text(widget.asAgent ? 'عربيات اتعيّنت عليك' : 'عربيات عيّنت عليها وكيل', style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),
-                if (assigns.isEmpty) const Card(child: ListTile(title: Text('مفيش تعيينات'))),
+                if (assigns.isEmpty) const Card(child: DzEmptyState(icon: Icons.link_off, title: 'مفيش تعيينات', compact: true)),
                 for (final a in assigns)
                   Card(
                     child: Padding(
@@ -496,7 +478,7 @@ class _AgentTrucksScreenState extends State<AgentTrucksScreen> {
                 const SizedBox(height: 20),
                 Text(widget.asAgent ? 'عربيات اقترحتها' : 'عربيات اقترحها وكلاؤك', style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),
-                if (requests.isEmpty) const Card(child: ListTile(title: Text('مفيش اقتراحات'))),
+                if (requests.isEmpty) const Card(child: DzEmptyState(icon: Icons.inbox_outlined, title: 'مفيش اقتراحات', compact: true)),
                 for (final r in requests)
                   Card(
                     child: Padding(
@@ -680,9 +662,9 @@ class _AgentChangesScreenState extends State<AgentChangesScreen> {
           future: _data,
           builder: (context, snap) {
             if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-            if (snap.hasError) return _ErrorRetry(error: snap.error, onRetry: _reload);
+            if (snap.hasError) return DzErrorRetry(message: _errText(snap.error), onRetry: _reload);
             final list = snap.data!;
-            if (list.isEmpty) return const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('مفيش طلبات تغيير.', textAlign: TextAlign.center)));
+            if (list.isEmpty) return const DzEmptyState(icon: Icons.swap_horiz, title: 'مفيش طلبات تغيير', line: 'أول ما حد يطلب تغيير على عربية، الطلب هيظهر هنا.');
             return RefreshIndicator(
               onRefresh: () async => _reload(),
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 96), children: [
@@ -774,9 +756,9 @@ class _AgentPricesScreenState extends State<AgentPricesScreen> {
           future: _data,
           builder: (context, snap) {
             if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-            if (snap.hasError) return _ErrorRetry(error: snap.error, onRetry: _reload);
+            if (snap.hasError) return DzErrorRetry(message: _errText(snap.error), onRetry: _reload);
             final list = snap.data!;
-            if (list.isEmpty) return const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('مفيش رحلات على عربيات ليها وكيل.', textAlign: TextAlign.center)));
+            if (list.isEmpty) return const DzEmptyState(icon: Icons.route_outlined, title: 'مفيش رحلات على عربيات ليها وكيل', line: 'أول ما عربية تتحرك، الرحلة هتظهر هنا.');
             return RefreshIndicator(
               onRefresh: () async => _reload(),
               child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -932,7 +914,7 @@ class _CarAccountScreenState extends State<CarAccountScreen> {
             floatingActionButton: acc == null ? null : FloatingActionButton.extended(onPressed: _busy ? null : () => _add(acc), icon: const Icon(Icons.add), label: const Text('قيد جديد')),
             body: Builder(builder: (context) {
               if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-              if (snap.hasError) return _ErrorRetry(error: snap.error, onRetry: _reload);
+              if (snap.hasError) return DzErrorRetry(message: _errText(snap.error), onRetry: _reload);
               final (a, entries) = snap.data!;
               final theme = Theme.of(context);
               return RefreshIndicator(
@@ -952,7 +934,7 @@ class _CarAccountScreenState extends State<CarAccountScreen> {
                       ]),
                     ),
                   ),
-                  if (a.trucks.isEmpty) const Card(child: ListTile(title: Text('مفيش عربيات على حسابك لسه'))),
+                  if (a.trucks.isEmpty) const Card(child: DzEmptyState(icon: Icons.local_shipping_outlined, title: 'مفيش عربيات على حسابك لسه', compact: true)),
                   for (final t in a.trucks)
                     Card(
                       child: Padding(
@@ -974,7 +956,7 @@ class _CarAccountScreenState extends State<CarAccountScreen> {
                   const SizedBox(height: 12),
                   Text('القيود المسجّلة', style: theme.textTheme.titleMedium),
                   const SizedBox(height: 8),
-                  if (entries.isEmpty) const Card(child: ListTile(title: Text('مفيش قيود مسجّلة'))),
+                  if (entries.isEmpty) const Card(child: DzEmptyState(icon: Icons.receipt_long_outlined, title: 'مفيش قيود مسجّلة', compact: true)),
                   for (final e in entries)
                     Card(
                       child: ListTile(
@@ -1080,7 +1062,7 @@ class _RepairPaymentsScreenState extends State<RepairPaymentsScreen> {
                 : FloatingActionButton.extended(onPressed: _busy ? null : () => _add(acc), icon: const Icon(Icons.add), label: const Text('دفعة جديدة')),
             body: Builder(builder: (context) {
               if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-              if (snap.hasError) return _ErrorRetry(error: snap.error, onRetry: _reload);
+              if (snap.hasError) return DzErrorRetry(message: _errText(snap.error), onRetry: _reload);
               final (a, payments) = snap.data!;
               final theme = Theme.of(context);
               final total = payments.fold<double>(0, (s, p) => s + p.amount);
@@ -1110,7 +1092,7 @@ class _RepairPaymentsScreenState extends State<RepairPaymentsScreen> {
                   const SizedBox(height: 4),
                   Text('الدفعات', style: theme.textTheme.titleMedium),
                   const SizedBox(height: 8),
-                  if (payments.isEmpty) const Card(child: ListTile(title: Text('مفيش دفعات إصلاح مسجّلة'))),
+                  if (payments.isEmpty) const Card(child: DzEmptyState(icon: Icons.payments_outlined, title: 'مفيش دفعات إصلاح مسجّلة', compact: true)),
                   for (final p in payments)
                     Card(
                       child: Padding(

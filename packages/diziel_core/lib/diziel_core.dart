@@ -41,6 +41,7 @@ export 'src/vehicles/vehicle_gallery.dart';
 export 'src/widgets/account_view.dart';
 export 'src/widgets/ar_time.dart';
 export 'src/widgets/common.dart';
+export 'src/widgets/states.dart';
 export 'src/widgets/shell.dart';
 export 'src/agent/agent_client_panel.dart';
 export 'src/agent/agent_screens.dart';

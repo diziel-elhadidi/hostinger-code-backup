@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../app/services.dart';
 import '../theme/app_theme.dart';
+import '../widgets/states.dart';
 import '../widgets/common.dart';
 import 'egypt_map.dart';
 import 'tracking.dart';
@@ -81,9 +82,11 @@ class _TrackingMapViewState extends State<TrackingMapView> {
                 right: 12,
                 top: 12,
                 child: Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(14),
-                    child: Text('مفيش شحنات بتتحرك دلوقتي. أول ما عربية تبدأ رحلتك، هتظهر هنا ومكانها بيتحدّث لوحده.'),
+                  child: DzEmptyState(
+                    icon: Icons.local_shipping_outlined,
+                    title: 'مفيش شحنات بتتحرك دلوقتي',
+                    line: 'أول ما عربية تبدأ رحلتك، هتظهر هنا ومكانها بيتحدّث لوحده.',
+                    compact: true,
                   ),
                 ),
               ),

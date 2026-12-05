@@ -11,6 +11,7 @@ import '../api/portal_service.dart';
 import '../app/services.dart';
 import '../auth/auth_repository.dart';
 import '../theme/app_theme.dart';
+import '../widgets/states.dart';
 import '../widgets/common.dart';
 
 String _fmt(double v) => v == v.roundToDouble() ? '${v.toInt()}' : v.toStringAsFixed(2);
@@ -292,7 +293,7 @@ class _StatementScreenState extends State<StatementScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                if (s.lines.isEmpty) const Card(child: ListTile(title: Text('مفيش حركات لسه'))),
+                if (s.lines.isEmpty) const Card(child: DzEmptyState(icon: Icons.receipt_long_outlined, title: 'مفيش حركات لسه', compact: true)),
                 for (final l in s.lines)
                   Card(
                     child: ListTile(
