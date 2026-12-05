@@ -147,6 +147,7 @@ class ApiClient {
       if (res.statusCode == 401 && sid != null) await setSession(null);
       var msg = data is Map && data['error'] is String ? data['error'] as String : 'حصلت مشكلة (${res.statusCode})';
       if (res.statusCode == 404 && msg == 'غير موجود' && notOnServerYet(path)) msg = unavailableMessage;
+      if (res.statusCode == 403 && path.split('?').first.startsWith('driver/')) msg = driverNotLinkedMessage;
       throw ApiException(msg, res.statusCode, data is Map ? Map<String, dynamic>.from(data) : const {});
     }
     return data;
@@ -172,6 +173,10 @@ bool notOnServerYet(String path) {
 }
 
 const unavailableMessage = 'الخدمة دي لسه مش متاحة في ديزل حالياً. لو محتاجها كلّم فريق ديزل على الواتساب.';
+
+/// The live driver routes accept the driver role or a portal account linked to a
+/// driver record; anything else gets 403 from the server.
+const driverNotLinkedMessage = 'الحساب ده مش مربوط بعربية. كلّم الإدارة تربطه.';
 
 class ApiException extends AuthException {
   const ApiException(super.messageAr, this.status, this.body);

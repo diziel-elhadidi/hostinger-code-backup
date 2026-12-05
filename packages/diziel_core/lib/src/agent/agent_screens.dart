@@ -548,8 +548,8 @@ class AgentHubScreen extends StatelessWidget {
         _HubTile(icon: Icons.mail_outline, title: 'الدعوات والعلاقات', subtitle: asAgent ? 'ادعُ مالك أو ردّ على دعوة' : 'ادعُ وكيل أو ردّ على دعوة', onTap: () => open(AgentLinksScreen(asAgent: asAgent))),
         _HubTile(icon: Icons.assignment_ind_outlined, title: 'العربيات', subtitle: asAgent ? 'تعيينات الملّاك واقتراح عربية' : 'اقتراحات الوكلاء وتعيين وكيل', onTap: () => open(AgentTrucksScreen(asAgent: asAgent))),
         _HubTile(icon: Icons.swap_horiz, title: 'تغيير الوكيل', subtitle: asAgent ? 'طلبات تغييرك ورد عليها بسبب' : 'اطلب تغيير وكيل عربية بسبب', onTap: () => open(AgentChangesScreen(asAgent: asAgent))),
-        if (!asAgent) _HubTile(icon: Icons.account_balance_wallet_outlined, title: 'حساب العربية الخاص', subtitle: 'الدخل والمصروفات والربح لكل عربية، ديزل ما بتشوفوش', onTap: () => open(CarAccountScreen(asAgent: asAgent))),
-        if (!asAgent) _HubTile(icon: Icons.build_circle_outlined, title: 'دفعات الإصلاح', subtitle: 'كل دفعة صيانة على عربياتك وحالة سدادها', onTap: () => open(RepairPaymentsScreen(asAgent: asAgent))),
+        _HubTile(icon: Icons.account_balance_wallet_outlined, title: 'حساب العربية الخاص', subtitle: 'الدخل والمصروفات والربح لكل عربية، ديزل ما بتشوفوش', onTap: () => open(CarAccountScreen(asAgent: asAgent))),
+        _HubTile(icon: Icons.build_circle_outlined, title: 'دفعات الإصلاح', subtitle: 'كل دفعة صيانة على عربياتك وحالة سدادها', onTap: () => open(RepairPaymentsScreen(asAgent: asAgent))),
         _HubTile(icon: Icons.percent, title: 'نسبة الوكيل على الرحلات', subtitle: asAgent ? 'نسبتك وصافي المالك لكل رحلة' : 'وافق أو ارفض نسبة الوكيل', onTap: () => open(AgentPricesScreen(asAgent: asAgent))),
       ]),
     );
