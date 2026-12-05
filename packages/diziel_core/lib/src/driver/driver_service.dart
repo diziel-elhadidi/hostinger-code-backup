@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../api/api_client.dart';
 import '../auth/auth_repository.dart';
+import '../tracking/points_uploader.dart';
 
 /// Trip stages exactly as diziel.app names them. The server only accepts the
 /// next stage, so the app never skips one.
@@ -265,9 +266,10 @@ abstract class DriverService {
   /// Moves the current trip to [to] (must be the trip's `next`).
   Future<void> advance(String to);
 
-  /// Sends buffered points; returns false when there's no active trip any
-  /// more, so the app can stop sharing.
-  Future<bool> sendPoints(List<TrackPoint> points);
+  /// Sends buffered points. [trip] is the code of the trip being shared ('' when the app
+  /// knows of none). Returns [UploadOutcome.tripCompleted] or [UploadOutcome.noTrip] only
+  /// on the server's explicit `ended` answer; errors are thrown.
+  Future<UploadOutcome> sendPoints(List<TrackPoint> points, {String trip = ''});
 
   /// Uploads a delivery-proof photo or PDF; returns the trip's proof count.
   Future<int> uploadPod(String tripCode, String fileName, List<int> bytes);
@@ -317,9 +319,9 @@ class HttpDriverService implements DriverService {
   Future<void> advance(String to) => api.post('driver/status', {'to': to});
 
   @override
-  Future<bool> sendPoints(List<TrackPoint> points) async {
-    final r = await api.post('driver/points', {'points': [for (final p in points) p.toJson()]}) as Map;
-    return r['ended'] != true;
+  Future<UploadOutcome> sendPoints(List<TrackPoint> points, {String trip = ''}) async {
+    final r = await api.post('driver/points', {'points': [for (final p in points) p.toJson()], 'trip': trip}) as Map;
+    return uploadOutcomeFrom(r);
   }
 
   @override
@@ -386,9 +388,9 @@ class MockDriverService implements DriverService {
   }
 
   @override
-  Future<bool> sendPoints(List<TrackPoint> points) async {
+  Future<UploadOutcome> sendPoints(List<TrackPoint> points, {String trip = ''}) async {
     sent.addAll(points);
-    return true;
+    return UploadOutcome.accepted;
   }
 
   @override

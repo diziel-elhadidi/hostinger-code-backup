@@ -178,8 +178,15 @@ String _hm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toStr
 
 class _DriverPanelState extends State<_DriverPanel> {
   Future<DriverHome>? _home;
-  final _buffer = <TrackPoint>[];
+  late final _uploader = PointsUploader<TrackPoint>(
+    send: (batch) => _driver.sendPoints(batch, trip: _tripCode),
+    onCompleted: _onTripEnded,
+    onNoTrip: _onNoTrip,
+  );
   Timer? _flush;
+  String _tripCode = ''; // trip being shared; '' when the app knows of none
+  bool _waitingForTrip = false; // sharing is on, but the server said no trip is running yet
+  int _ticks = 0;
   bool _busy = false;
 
   DriverService get _driver => ServicesScope.of(context).driver;
@@ -187,7 +194,7 @@ class _DriverPanelState extends State<_DriverPanel> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _home ??= _driver.home();
+    _home ??= _watch(_driver.home());
   }
 
   @override
@@ -197,23 +204,50 @@ class _DriverPanelState extends State<_DriverPanel> {
   }
 
   Future<void> _reload() async {
-    final next = _driver.home();
+    final next = _watch(_driver.home());
     setState(() => _home = next);
     try {
       await next;
     } catch (_) {}
   }
 
-  Future<void> _send() async {
-    if (_buffer.isEmpty) return;
-    final batch = List.of(_buffer);
-    _buffer.clear();
+  /// Remembers the current trip code, and resumes uploading as soon as a trip exists.
+  Future<DriverHome> _watch(Future<DriverHome> f) {
+    f.then((h) {
+      _tripCode = h.current?.code ?? '';
+      if (_tripCode.isNotEmpty) _waitingForTrip = false;
+    }, onError: (_) {});
+    return f;
+  }
+
+  Future<void> _send() => _uploader.flush();
+
+  /// One timer round: upload, or (while waiting for a trip) check once a minute whether one started.
+  Future<void> _tick() async {
+    if (!_waitingForTrip) return _send();
+    if (_ticks++ % 3 != 0) return;
     try {
-      await _driver.sendPoints(batch);
-    } catch (_) {
-      // No signal: keep the newest points and try again next round.
-      _buffer.insertAll(0, batch.skip(batch.length > 40 ? batch.length - 40 : 0));
-    }
+      await _watch(_driver.home());
+    } catch (_) {} // no signal: keep waiting
+  }
+
+  /// The server said, explicitly, that the trip finished (delivered or cancelled). Only that
+  /// answer stops sharing: errors, timeouts and 5xx never reach here.
+  Future<void> _onTripEnded() async {
+    _waitingForTrip = false;
+    if (!widget.location.isSharing) return;
+    _flush?.cancel();
+    await widget.location.stop();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('الرحلة خلصت. وقفنا مشاركة موقعك.')));
+  }
+
+  /// The server said, explicitly, that no trip is running yet. Quietly stop uploading, keep
+  /// "جاهز" on, drop stale points, and resume when a trip starts (see [_tick]).
+  Future<void> _onNoTrip() async {
+    _waitingForTrip = true;
+    _ticks = 0;
+    _uploader.clear();
   }
 
   Future<void> _toggle(Duration every) async {
@@ -221,16 +255,19 @@ class _DriverPanelState extends State<_DriverPanel> {
     if (widget.location.isSharing) {
       await widget.location.stop();
       _flush?.cancel();
+      _waitingForTrip = false;
       await _send();
       messenger.showSnackBar(const SnackBar(content: Text('وقفت. موقعك مش بيتشارك دلوقتي')));
       return;
     }
     final result = await widget.location.start(context, onPosition: (p) {
-      _buffer.add(TrackPoint(lat: p.latitude, lng: p.longitude, accuracy: p.accuracy, speedMps: p.speed, at: p.timestamp));
+      if (_waitingForTrip) return;
+      _uploader.add(TrackPoint(lat: p.latitude, lng: p.longitude, accuracy: p.accuracy, speedMps: p.speed, at: p.timestamp));
     });
     if (result == SharingResult.started) {
       _flush?.cancel();
-      _flush = Timer.periodic(every, (_) => _send());
+      _waitingForTrip = false;
+      _flush = Timer.periodic(every, (_) => _tick());
     }
     messenger.showSnackBar(SnackBar(content: Text(sharingResultMessage(result))));
   }
@@ -251,6 +288,7 @@ class _DriverPanelState extends State<_DriverPanel> {
     if (yes != true || !mounted) return;
     setState(() => _busy = true);
     try {
+      _tripCode = trip.code; // so the server can tell "this trip finished" from "no trip yet"
       await _driver.advance(to);
       await _send();
       await _reload();

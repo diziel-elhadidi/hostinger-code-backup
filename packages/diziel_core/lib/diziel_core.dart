@@ -31,6 +31,7 @@ export 'src/models/account.dart';
 export 'src/notifications/notifications.dart';
 export 'src/theme/app_theme.dart';
 export 'src/tracking/location_sharing.dart';
+export 'src/tracking/points_uploader.dart';
 export 'src/tracking/tracking.dart';
 export 'src/tracking/tracking_map_screen.dart';
 export 'src/validation/egypt.dart';
