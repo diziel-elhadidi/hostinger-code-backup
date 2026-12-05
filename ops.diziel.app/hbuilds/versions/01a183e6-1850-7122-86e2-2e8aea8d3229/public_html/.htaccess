@@ -1,0 +1,9 @@
+PassengerAppRoot /home/u306458086/domains/ops.diziel.app/hbuilds/current/nodejs
+PassengerAppType node
+PassengerNodejs /opt/alt/alt-nodejs22/root/bin/node
+PassengerStartupFile hostinger.js
+PassengerBaseURI /
+PassengerRestartDir /home/u306458086/domains/ops.diziel.app/hbuilds/current/nodejs/tmp
+SetEnv NODE_OPTIONS "--require /home/u306458086/domains/ops.diziel.app/hbuilds/config/preload-timestamp.js"
+SetEnv LSNODE_CONSOLE_LOG console.log
+SetEnv TOKIO_WORKER_THREADS 2

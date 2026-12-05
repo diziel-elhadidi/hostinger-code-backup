@@ -1,0 +1,1 @@
+import{j as e}from"./index-CUTeRRBK.js";import{G as t}from"./GenericFormPage-7jbliNoF.js";import"./PageHeader-BvxpFp6z.js";import"./ChevronRightIcon-DMGMrt0Y.js";const a=()=>e.jsx(t,{formType:"editDriver",titleKey:"title",subtitleKey:"subtitle",translationNamespace:"pages/edit_driver",backRoute:"/drivers"});export{a as default};

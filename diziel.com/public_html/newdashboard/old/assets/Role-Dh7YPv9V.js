@@ -1,0 +1,1 @@
+import{S as t,j as s,d as r,T as e}from"./index-CUTeRRBK.js";const l=()=>{const{id:a}=t();return s.jsxs(r,{className:"grid justify-stretch items-start gap-6",children:[s.jsxs(e,{variant:"h4",className:"!font-[700]",children:["Role Details - ",a]}),s.jsx(e,{variant:"body1",className:"!text-gray-600",children:"Role detail page will be implemented here."})]})};export{l as default};

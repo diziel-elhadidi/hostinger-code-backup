@@ -1,0 +1,1 @@
+import{j as t}from"./index-DvIdDn53.js";import{G as i}from"./GenericFormPage-BI8cmfJe.js";import"./PageHeader-DNIEmejo.js";import"./ChevronRightIcon-Cc3OAa8j.js";const s=()=>t.jsx(i,{formType:"sendNotification",titleKey:"title",subtitleKey:"subtitle",translationNamespace:"pages/send_notification",backRoute:"/notifications"});export{s as default};

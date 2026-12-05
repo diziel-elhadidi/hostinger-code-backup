@@ -1,0 +1,1 @@
+import{j as o}from"./index-DvIdDn53.js";import{G as t}from"./GenericFormPage-BI8cmfJe.js";import"./PageHeader-DNIEmejo.js";import"./ChevronRightIcon-Cc3OAa8j.js";const s=()=>o.jsx(t,{formType:"addCoupon",titleKey:"title",subtitleKey:"subtitle",translationNamespace:"pages/add_coupon",backRoute:"/coupons"});export{s as default};

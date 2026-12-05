@@ -1,0 +1,1 @@
+import{j as e}from"./index-DvIdDn53.js";import{G as r}from"./GenericFormPage-BI8cmfJe.js";import"./PageHeader-DNIEmejo.js";import"./ChevronRightIcon-Cc3OAa8j.js";const s=()=>e.jsx(r,{formType:"addDriver",titleKey:"title",subtitleKey:"subtitle",translationNamespace:"pages/add_driver",backRoute:"/drivers"});export{s as default};

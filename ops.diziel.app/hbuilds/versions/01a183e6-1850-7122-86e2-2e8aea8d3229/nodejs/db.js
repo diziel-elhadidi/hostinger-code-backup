@@ -1,0 +1,273 @@
+'use strict';
+const fs = require('node:fs'); const path = require('node:path'); const crypto = require('node:crypto');
+const { DatabaseSync } = require('node:sqlite');
+const M = require('./meta');
+
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+fs.mkdirSync(DATA_DIR, { recursive: true });
+const db = new DatabaseSync(path.join(DATA_DIR, 'app.db'));
+db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
+
+const NUM = new Set(['number','money','pct','int','rating']);
+const stored = (e) => M.entities[e].fields.filter(f => !f.computed && f.k !== 'code');
+const colType = (f) => NUM.has(f.t) ? 'REAL' : 'TEXT';
+
+function migrate() {
+  const added = {};   // أعمدة أُضيفت الآن لجدول موجود من قبل (ترقية من إصدار أقدم)
+  for (const [e, def] of Object.entries(M.entities)) {
+    const cols = stored(e).map(f => `"${f.k}" ${colType(f)}`).join(',');
+    db.exec(`CREATE TABLE IF NOT EXISTS "${e}" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, ${cols}${cols ? ',' : ''} created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT)`);
+    const have = new Set(db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name));
+    for (const f of stored(e)) if (!have.has(f.k)) { db.exec(`ALTER TABLE "${e}" ADD COLUMN "${f.k}" ${colType(f)}`); if (have.size) (added[e] || (added[e] = new Set())).add(f.k); }
+  }
+  db.exec(`CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE NOT NULL, name TEXT, role TEXT NOT NULL, salt TEXT, hash TEXT, active INTEGER DEFAULT 1, employee TEXT, created_at TEXT);
+    CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT);
+    CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, user TEXT, action TEXT, entity TEXT, code TEXT, detail TEXT);
+    CREATE INDEX IF NOT EXISTS audit_ix ON audit(entity, code);
+    CREATE INDEX IF NOT EXISTS ledger_party ON ledger(party);
+    CREATE INDEX IF NOT EXISTS ops_truck ON operations(truck);
+    CREATE TABLE IF NOT EXISTS attachments (id INTEGER PRIMARY KEY AUTOINCREMENT, entity TEXT NOT NULL, ref_code TEXT NOT NULL, kind TEXT, name TEXT NOT NULL, mime TEXT, size INTEGER, stored TEXT NOT NULL, note TEXT, created_at TEXT, created_by TEXT);
+    CREATE INDEX IF NOT EXISTS att_ref ON attachments(entity, ref_code);
+    CREATE TABLE IF NOT EXISTS alert_seen (user_id INTEGER NOT NULL, key TEXT NOT NULL, seen_at TEXT, PRIMARY KEY (user_id, key));
+    CREATE TABLE IF NOT EXISTS signups (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, phone TEXT, contact TEXT, address TEXT, note TEXT, trucks_count INTEGER, status TEXT NOT NULL, created_at TEXT, decided_by TEXT, decided_at TEXT, reason TEXT, ref TEXT, ip TEXT);
+    CREATE INDEX IF NOT EXISTS signups_user ON signups(user_id);
+    CREATE TABLE IF NOT EXISTS agents (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, user_id INTEGER, name TEXT NOT NULL, phone TEXT, area TEXT, track TEXT, status TEXT NOT NULL, reg_fee REAL, trip_pct REAL, join_date TEXT, notes TEXT, created_at TEXT, created_by TEXT);
+    CREATE TABLE IF NOT EXISTS agent_payouts (id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT NOT NULL, amount REAL NOT NULL, date TEXT NOT NULL, note TEXT, by TEXT, by_name TEXT, at TEXT);
+    CREATE INDEX IF NOT EXISTS agent_payouts_a ON agent_payouts(agent);
+    CREATE TABLE IF NOT EXISTS signup_docs (id INTEGER PRIMARY KEY AUTOINCREMENT, signup_id INTEGER NOT NULL, title TEXT NOT NULL, status TEXT NOT NULL, note TEXT, stored TEXT, name TEXT, mime TEXT, size INTEGER, uploaded_at TEXT, decided_by TEXT, decided_at TEXT, requested_by TEXT, requested_at TEXT);
+    CREATE INDEX IF NOT EXISTS signup_docs_s ON signup_docs(signup_id);
+    CREATE TABLE IF NOT EXISTS signup_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, signup_id INTEGER NOT NULL, from_place TEXT NOT NULL, to_place TEXT NOT NULL, cargo TEXT, tons REAL, trucks_needed INTEGER, notes TEXT, created_at TEXT, offer TEXT);
+    CREATE INDEX IF NOT EXISTS signup_requests_s ON signup_requests(signup_id);
+    CREATE TABLE IF NOT EXISTS track_links (id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT UNIQUE NOT NULL, operation TEXT NOT NULL, created_at TEXT, created_by TEXT, revoked INTEGER DEFAULT 0, first_at TEXT, last_at TEXT);
+    CREATE INDEX IF NOT EXISTS track_links_op ON track_links(operation);
+    CREATE TABLE IF NOT EXISTS track_points (id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, acc REAL, speed REAL, ts INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS track_points_op ON track_points(operation, ts);
+    CREATE TABLE IF NOT EXISTS offer_prices (id INTEGER PRIMARY KEY AUTOINCREMENT, offer TEXT NOT NULL, price REAL NOT NULL, side TEXT NOT NULL, channel TEXT, reason TEXT, final INTEGER DEFAULT 0, by TEXT, by_name TEXT, at TEXT);
+    CREATE INDEX IF NOT EXISTS offer_prices_o ON offer_prices(offer);
+    CREATE TABLE IF NOT EXISTS supplier_quotes (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, offer TEXT NOT NULL, supplier TEXT NOT NULL, status TEXT NOT NULL, note_out TEXT, deadline TEXT, requested_by TEXT, requested_name TEXT, requested_at TEXT, reminders INTEGER DEFAULT 0, reminded_at TEXT, seen_at TEXT,
+      price REAL, basis TEXT, trucks INTEGER, available_date TEXT, note TEXT, replied_at TEXT, updated_at TEXT, replied_by TEXT, via TEXT, rounds INTEGER DEFAULT 0, history TEXT, decided_by TEXT, decided_at TEXT, decision_note TEXT);
+    CREATE INDEX IF NOT EXISTS supplier_quotes_o ON supplier_quotes(offer);
+    CREATE INDEX IF NOT EXISTS supplier_quotes_s ON supplier_quotes(supplier);
+    CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, title TEXT NOT NULL, body TEXT, url TEXT, tag TEXT, at TEXT NOT NULL, read_at TEXT);
+    CREATE INDEX IF NOT EXISTS notifications_u ON notifications(user_id, id);
+    CREATE TABLE IF NOT EXISTS push_subs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, endpoint TEXT UNIQUE NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, ua TEXT, created_at TEXT, last_ok TEXT, last_err TEXT, fails INTEGER DEFAULT 0);
+    CREATE INDEX IF NOT EXISTS push_subs_u ON push_subs(user_id);
+    CREATE TABLE IF NOT EXISTS push_keys (id INTEGER PRIMARY KEY, public TEXT NOT NULL, private TEXT NOT NULL, created_at TEXT);
+    CREATE TABLE IF NOT EXISTS price_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, side TEXT NOT NULL, kind TEXT NOT NULL, party TEXT, party_name TEXT, offer TEXT, ref TEXT, from_place TEXT, to_place TEXT, cargo TEXT, tons REAL, trucks INTEGER, price REAL NOT NULL, basis TEXT, per_truck REAL, per_ton REAL, via TEXT, by TEXT, final INTEGER DEFAULT 0);
+    CREATE INDEX IF NOT EXISTS price_log_side ON price_log(side, id);
+    CREATE TABLE IF NOT EXISTS site_events (day TEXT NOT NULL, ev TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day, ev));
+    CREATE TABLE IF NOT EXISTS activities (id INTEGER PRIMARY KEY AUTOINCREMENT, ref_e TEXT NOT NULL, ref_code TEXT NOT NULL, kind TEXT, note TEXT, remind_at TEXT, remind_to INTEGER, done INTEGER NOT NULL DEFAULT 0, done_at TEXT, done_by TEXT, notified_at TEXT, created_at TEXT, created_by_id INTEGER, created_by TEXT);
+    CREATE INDEX IF NOT EXISTS activities_ref ON activities(ref_e, ref_code);
+    CREATE TABLE IF NOT EXISTS comments (id INTEGER PRIMARY KEY AUTOINCREMENT, ref_e TEXT NOT NULL, ref_code TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT, created_by_id INTEGER, created_by TEXT);
+    CREATE INDEX IF NOT EXISTS comments_ref ON comments(ref_e, ref_code);
+    CREATE TABLE IF NOT EXISTS archived (ref_e TEXT NOT NULL, ref_code TEXT NOT NULL, at TEXT, by TEXT, PRIMARY KEY (ref_e, ref_code));
+    CREATE INDEX IF NOT EXISTS activities_due ON activities(notified_at, remind_at);
+    CREATE TRIGGER IF NOT EXISTS price_log_no_update BEFORE UPDATE ON price_log BEGIN SELECT RAISE(ABORT, 'price log is append-only'); END;
+    CREATE TRIGGER IF NOT EXISTS price_log_no_delete BEFORE DELETE ON price_log BEGIN SELECT RAISE(ABORT, 'price log is append-only'); END;`);
+  if (!db.prepare('PRAGMA table_info(signups)').all().some(r => r.name === 'agent')) db.exec('ALTER TABLE signups ADD COLUMN agent TEXT');   // كود وكيل ديزل اللي جاب المتقدّم (لو سجّل من رابط الوكيل)
+  if (!db.prepare('PRAGMA table_info(price_log)').all().some(r => r.name === 'currency')) db.exec('ALTER TABLE price_log ADD COLUMN currency TEXT');   // عملة السعر (الفاضي = جنيه)
+  // أعمدة أُضيفت لعروض الموردين: قبول العميل، سعر العميل والعمولة وقت القبول، مهلة انسحاب المورد، وإبلاغ العميل
+  const qcols = new Set(db.prepare('PRAGMA table_info(supplier_quotes)').all().map(r => r.name));
+  for (const [c, t] of [['client_price', 'REAL'], ['commission_pct', 'REAL'], ['take', 'INTEGER'], ['accepted_at', 'TEXT'], ['accepted_via', 'TEXT'], ['cancel_until', 'TEXT'], ['withdrawn_at', 'TEXT'], ['withdraw_note', 'TEXT'], ['client_notified_at', 'TEXT'], ['client_notified_by', 'TEXT'], ['target', 'REAL'], ['target_at', 'TEXT'], ['target_by', 'TEXT'], ['agreed', 'INTEGER DEFAULT 0']]) if (!qcols.has(c)) db.exec(`ALTER TABLE supplier_quotes ADD COLUMN ${c} ${t}`);
+  // أعمدة أُضيفت للمستخدمين في إصدارات لاحقة: التحقق بخطوتين، حسابات الأطراف والسائقين (party / perms / must_change)، والتسجيل الذاتي (phone / email / google_sub)، ومسؤول شؤون الموظفين (hr_officer)
+  const ucols = new Set(db.prepare('PRAGMA table_info(users)').all().map(r => r.name));
+  for (const [c, t] of [['totp_secret', 'TEXT'], ['totp_enabled', 'INTEGER DEFAULT 0'], ['totp_recovery', 'TEXT'], ['totp_last', 'INTEGER'], ['party', 'TEXT'], ['perms', 'TEXT'], ['must_change', 'INTEGER DEFAULT 0'], ['last_login', 'TEXT'], ['phone', 'TEXT'], ['email', 'TEXT'], ['google_sub', 'TEXT'], ['prefs', 'TEXT'], ['hr_officer', 'INTEGER DEFAULT 0']]) if (!ucols.has(c)) db.exec(`ALTER TABLE users ADD COLUMN ${c} ${t}`);
+  // ---- تحويل الحسابات القديمة (سعر إجمالي للرحلة + فواتير) إلى الطريقة المعتمدة. آمن للتكرار. ----
+  const oc = new Set(db.prepare('PRAGMA table_info(operations)').all().map(r => r.name));
+  const flag = (k) => !!db.prepare('SELECT 1 FROM settings WHERE k=?').get(k), setFlag = (k) => db.prepare('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)').run(k, '1');
+  if ((oc.has('client_price') || oc.has('supplier_price')) && !flag('legacy_accounts_done')) {
+    const net = db.prepare("SELECT SUM(l.net) n FROM ledger l WHERE l.operation=? AND l.type=? AND l.merged IS NULL AND l.party=?");
+    const rows = db.prepare(`SELECT o.code, o.tons, ${oc.has('client_price') ? 'o.client_price' : 'NULL'} cp, ${oc.has('supplier_price') ? 'o.supplier_price' : 'NULL'} sp, o.c_rate, o.s_rate, f.client, COALESCE(o.supplier_snap, t.supplier) supplier FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck WHERE o.c_rate IS NULL OR o.s_rate IS NULL`).all();
+    for (const r of rows) { const qty = r.tons > 0 ? r.tons : 1;
+      const cp = r.cp > 0 ? r.cp : null, sp = r.sp > 0 ? r.sp : null;   // السعر القديم صفر = غير مسجَّل
+      if (r.c_rate === null) { const v = cp ?? (r.client ? net.get(r.code, 'فاتورة عميل', r.client).n : null); if (v != null) db.prepare('UPDATE operations SET c_rate=? WHERE code=?').run(v / qty, r.code); }
+      if (r.s_rate === null) { const v = sp ?? (r.supplier ? net.get(r.code, 'فاتورة مورد', r.supplier).n : null); if (v != null) db.prepare('UPDATE operations SET s_rate=? WHERE code=?').run(v / qty, r.code); } }
+    for (const col of ['client_price', 'supplier_price']) if (oc.has(col)) db.exec(`UPDATE operations SET ${col}=NULL WHERE ${col} IS NOT NULL`);
+    // فواتير الرحلات القديمة أصبحت جزءاً من حساب النقلة نفسها، فلا تُحسب مرتين
+    db.exec(`UPDATE ledger SET merged='نعم' WHERE merged IS NULL AND operation IS NOT NULL AND (
+      (type='فاتورة عميل' AND party=(SELECT f.client FROM operations o JOIN offers f ON f.code=o.offer WHERE o.code=ledger.operation)) OR
+      (type='فاتورة مورد' AND party=(SELECT COALESCE(o.supplier_snap, t.supplier) FROM operations o LEFT JOIN trucks t ON t.code=o.truck WHERE o.code=ledger.operation)))`);
+    // نقلة قديمة فاتورتها كان عليها ضريبة: تفضل بالضريبة حتى لو العميل مقاول
+    db.exec(`UPDATE operations SET c_vat='نعم' WHERE c_vat IS NULL AND code IN (SELECT operation FROM ledger WHERE merged='نعم' AND type='فاتورة عميل' AND (vat_rate IS NULL OR vat_rate > 0))`);
+    setFlag('legacy_accounts_done');
+  }
+  // ---- تثبيت بيانات النقلات القديمة (آمن للتكرار): مورد وملاك الشاحنة، وتصنيف العميل ----
+  for (const [snap, col] of [['supplier_snap', 'supplier'], ['owner1_snap', 'owner1'], ['owner2_snap', 'owner2']]) db.exec(`UPDATE operations SET ${snap}=(SELECT ${col} FROM trucks WHERE trucks.code=operations.truck) WHERE ${snap} IS NULL`);
+  db.exec(`UPDATE operations SET c_class=(SELECT COALESCE(p.tax_class, CASE WHEN p.type='عميل باطن' THEN 'مقاول' ELSE 'شركة' END) FROM offers f JOIN parties p ON p.code=f.client WHERE f.code=operations.offer) WHERE c_class IS NULL`);
+  // عروض لها سعر من قبل تفعيل سجل التفاوض: سعرها الحالي يدخل السجل كأول سطر (آمن للتكرار)
+  db.exec(`INSERT INTO offer_prices(offer,price,side,reason,final,by,by_name,at) SELECT code, price, 'عرض ديزل', 'سعر مسجَّل قبل تفعيل سجل التفاوض', CASE WHEN status='تم الاتفاق' THEN 1 ELSE 0 END, created_by, created_by, COALESCE(updated_at, created_at) FROM offers WHERE price IS NOT NULL AND price > 0 AND code NOT IN (SELECT offer FROM offer_prices)`);
+  // ---- العهدة والعجز أصبحا سجلات مستقلة مربوطة بالنقلة: أرقام الخانات القديمة تتحول لسجلات بنفس القيم (الأرصدة لا تتغير). آمن للتكرار. ----
+  if (!flag('custody_register_done')) {
+    if (oc.has('c_custody') || oc.has('s_custody') || oc.has('c_short') || oc.has('s_short')) {
+      const col = (k) => oc.has(k) ? `COALESCE(${k},0)` : '0'; const ts = new Date().toISOString(); const pad3 = (n) => String(n).padStart(3, '0');
+      const rows = db.prepare(`SELECT code, start_date, created_by, ${col('c_custody')} cc, ${col('s_custody')} sc, ${col('c_short')} cs, ${col('s_short')} ss FROM operations ORDER BY id`).all().filter(r => r.cc > 0 || r.sc > 0 || r.cs > 0 || r.ss > 0);
+      let cu = db.prepare('SELECT COUNT(*) c FROM custody').get().c, sh = db.prepare('SELECT COUNT(*) c FROM shortages').get().c;
+      const insC = db.prepare('INSERT INTO custody(code,date,operation,side,amount,notes,created_at,updated_at,created_by,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?)');
+      const insS = db.prepare('INSERT INTO shortages(code,date,operation,details,c_amount,s_amount,status,requested_by,decided_by,decided_at,decision_note,created_at,updated_at,created_by,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+      db.exec('BEGIN');
+      try {
+        for (const r of rows) { const d = r.start_date || ts.slice(0, 10), by = r.created_by || 'system', note = 'مرحَّلة من خانة العهدة على النقلة';
+          const add = (side, amt) => insC.run(`CU-${pad3(++cu)}`, d, r.code, side, amt, note, ts, ts, by, 'system');
+          const both = Math.min(r.cc, r.sc); if (both > 0) add('العميل والمورد', both); if (r.cc - both > 0) add('العميل فقط', r.cc - both); if (r.sc - both > 0) add('المورد فقط', r.sc - both);
+          if (r.cs > 0 || r.ss > 0) insS.run(`SH-${pad3(++sh)}`, d, r.code, 'مرحَّل من خانة العجز على النقلة', r.cs > 0 ? r.cs : null, r.ss > 0 ? r.ss : null, 'معتمد', by, 'تحويل تلقائي', d, 'قيمة مسجلة قبل تفعيل إجراء العجز', ts, ts, by, 'system'); }
+        for (const k of ['c_custody', 's_custody', 'c_short', 's_short']) if (oc.has(k)) db.exec(`UPDATE operations SET ${k}=NULL WHERE ${k} IS NOT NULL`);
+        db.exec('COMMIT');
+      } catch (e) { db.exec('ROLLBACK'); throw e; }
+    }
+    setFlag('custody_register_done');
+  }
+  // اللوحات والموبايلات المحفوظة من قبل تتحول لنفس الشكل الثابت (الحروف المتشابهة حرف واحد). آمن للتكرار.
+  if (!flag('identity_canon_done')) { const n = require('./identity').migrate(db); if (n.plates || n.phones) console.log('identity canon:', JSON.stringify(n)); setFlag('identity_canon_done'); }
+  // المقطورة أصبحت سجل مستقل: كل لوحة مقطورة على شاحنة بتتحول لمقطورة مربوطة بيها، والرحلات بتاخد مقطورة القاطرة. آمن للتكرار.
+  // سجل أسعار السوق: أول مرة بيتملى من الأسعار المسجّلة قبل كده (سجل التفاوض مع العملاء + ردود الموردين)
+  if (!flag('price_log_backfill_done')) {
+    db.exec(`INSERT INTO price_log(at,side,kind,party,party_name,offer,ref,from_place,to_place,cargo,tons,trucks,price,basis,per_truck,per_ton,via,by,final)
+      SELECT COALESCE(p.at,''), 'عميل', p.side, f.client, (SELECT name FROM parties WHERE code=f.client), p.offer, NULL, f.from_place, f.to_place, f.cargo, CASE WHEN f.tons>0 THEN f.tons END, f.trucks_needed, p.price, 'للنقلة', p.price, CASE WHEN f.tons>0 THEN ROUND(p.price/f.tons,2) END, p.channel, p.by_name, p.final
+      FROM offer_prices p LEFT JOIN offers f ON f.code=p.offer WHERE p.price>0 ORDER BY p.id`);
+    const ins = db.prepare('INSERT INTO price_log(at,side,kind,party,party_name,offer,ref,from_place,to_place,cargo,tons,trucks,price,basis,per_truck,per_ton,via,by,final) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)');
+    for (const q of db.prepare('SELECT q.*, f.from_place fp, f.to_place tp, f.cargo cg, f.tons ft, (SELECT name FROM parties WHERE code=q.supplier) sn FROM supplier_quotes q LEFT JOIN offers f ON f.code=q.offer ORDER BY q.id').all()) { let hs = []; try { hs = JSON.parse(q.history || '[]') || []; } catch {} const t = q.ft > 0 ? q.ft : null;
+      for (const x of hs) { if (!(x.price > 0)) continue; const perTon = x.basis === 'للطن' ? x.price : (t ? Math.round(x.price / t * 100) / 100 : null), perTruck = x.basis === 'للطن' ? (t ? Math.round(x.price * t * 100) / 100 : null) : x.price; ins.run(x.at || q.requested_at || '', 'مورد', 'عرض مورد', q.supplier, q.sn, q.offer, q.code, q.fp, q.tp, q.cg, t, x.trucks ?? null, x.price, x.basis || 'للنقلة', perTruck, perTon, x.via || null, x.by || null); } }
+    setFlag('price_log_backfill_done');
+  }
+  if (!flag('trailers_done')) {
+    const tc = new Set(db.prepare('PRAGMA table_info(trucks)').all().map(r => r.name));
+    if (tc.has('trailer_plate')) { const ts = new Date().toISOString(); const ID = require('./identity'); let n = db.prepare('SELECT COUNT(*) c FROM trailers').get().c; const seen = new Map();
+      const TY = new Set(M.FIXED.trailer_types); db.exec('BEGIN');
+      try {
+        for (const t of db.prepare("SELECT code, type, trailer_plate, trailer_exp, supplier, approval, created_by FROM trucks WHERE trailer_plate IS NOT NULL AND trim(trailer_plate) != '' AND (trailer IS NULL OR trailer = '') ORDER BY id").all()) {
+          const key = ID.plateKey(t.trailer_plate); if (seen.has(key)) continue;   // نفس المقطورة على شاحنتين: تتربط بالأولى بس
+          const code = 'TL-' + String(++n).padStart(3, '0'); const ty = String(t.type || '').replace(/^تريلا\s*/, ''); 
+          db.prepare('INSERT INTO trailers(code,plate,type,status,supplier,license_exp,approval,approval_by,approval_at,source,created_at,updated_at,created_by,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(code, ID.canonPlate(t.trailer_plate), TY.has(ty) ? ty : 'أخرى', 'متاحة', t.supplier || null, t.trailer_exp || null, t.approval || 'معتمد', 'تحويل تلقائي', ts.slice(0, 10), 'تحويل تلقائي', ts, ts, t.created_by || 'system', 'system');
+          db.prepare('UPDATE trucks SET trailer=? WHERE code=?').run(code, t.code); seen.set(key, code); }
+        db.exec("UPDATE operations SET trailer_code=(SELECT trailer FROM trucks WHERE trucks.code=operations.truck) WHERE trailer_code IS NULL");
+        db.exec('COMMIT');
+      } catch (e) { db.exec('ROLLBACK'); throw e; } }
+    setFlag('trailers_done');
+  }
+  // عنوان الشركة وتليفونها (من صاحب الشركة، 8 أكتوبر 2026): بيتكتبوا مرة واحدة لو الخانات فاضية، وبعدها التعديل من الإعدادات
+  if (!flag('company_nap_done')) { const sv = (k) => { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); try { return r ? JSON.parse(r.v) : ''; } catch { return ''; } };
+    const put = db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v');
+    if (!String(sv('company_address') || '').trim()) put.run('company_address', JSON.stringify('66 شارع جامعة الدول العربية، المهندسين، الجيزة'));
+    if (!String(sv('company_phone') || '').trim()) put.run('company_phone', JSON.stringify('01000192313'));
+    setFlag('company_nap_done'); }
+  // الاسم الرسمي للشركة (8 أكتوبر 2026): الشبكة العنكبوتية للنقل البري (Spider Network). بيتغير بس لو لسه الاسم القديم الافتراضي
+  if (!flag('company_name_spider_done')) { const r = db.prepare("SELECT v FROM settings WHERE k='company_name'").get(); let cur = ''; try { cur = r ? JSON.parse(r.v) : ''; } catch {}
+    if (!cur || cur === 'الحديدي للنقل والتوريدات العمومية') db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run('company_name', JSON.stringify('الشبكة العنكبوتية للنقل البري'));
+    setFlag('company_name_spider_done'); }
+  // ضريبة القيمة المضافة بقت اختيارية لكل العملاء وبتأكيد الحسابات (11 أكتوبر 2026). النقلات الموجودة لعملاء (شركة / فرد) كانت ضريبتها تلقائية: بتتسجل عليها "مؤكدة" زي ما هي، فمفيش رصيد بيتغير بالترقية. مرة واحدة فقط
+  if (!flag('vat_confirm_done')) {
+    const oc = new Set(db.prepare('PRAGMA table_info(operations)').all().map(r => r.name)); const FLEX = ['مقاول', 'مكتب'];
+    if (oc.has('c_vat')) { const cls = oc.has('c_class') ? 'o.c_class' : 'NULL'; const up = db.prepare("UPDATE operations SET c_vat='نعم', c_vat_by='تحويل تلقائي' WHERE code=?"); const upB = (() => { try { return db.prepare("UPDATE rent_bills SET vat='نعم', vat_by='تحويل تلقائي' WHERE operation=? AND (vat IS NULL OR vat='')"); } catch { return null; } })(); db.exec('BEGIN');
+      try { for (const r of db.prepare(`SELECT o.code, o.c_vat, o.c_rate cr, ${cls} cc, p.tax_class tc, p.type pt FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties p ON p.code=f.client`).all()) { const tc = r.cc || r.tc || (r.pt === 'عميل باطن' ? 'مقاول' : r.pt ? 'شركة' : ''); const was = FLEX.includes(tc) ? r.c_vat === 'نعم' : true;
+          if (was && r.c_vat !== 'نعم' && r.cr != null) up.run(r.code); if (was && upB) upB.run(r.code); }
+        db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } }
+    setFlag('vat_confirm_done');
+  }
+  // تصحيح للتحويل اللي فوق: النقلة اللي لسه من غير سعر عميل ملهاش فاتورة، فضريبتها ترجع (لم تتأكد) والحسابات تأكدها بعد الفاتورة النهائية. من غير أثر على أي رصيد. مرة واحدة فقط
+  if (!flag('vat_noprice_done')) {
+    const oc = new Set(db.prepare('PRAGMA table_info(operations)').all().map(r => r.name));
+    if (oc.has('c_vat') && oc.has('c_vat_by') && oc.has('c_rate')) db.prepare("UPDATE operations SET c_vat=NULL, c_vat_by=NULL" + (oc.has('c_vat_at') ? ', c_vat_at=NULL' : '') + " WHERE c_vat_by='تحويل تلقائي' AND c_rate IS NULL").run();
+    setFlag('vat_noprice_done');
+  }
+  const ao = added.operations || new Set();
+  if (ao.has('c_vat_rate')) db.prepare('UPDATE operations SET c_vat_rate=? WHERE c_vat_rate IS NULL').run(+getSettings().vat_rate);   // النقلات الموجودة تحتفظ بنسبة الضريبة الحالية
+  // النقلات المسلَّمة قبل نظام التسوية تُعتبر معتمدة للصرف كما كانت (حتى لا تتغير أرصدة الموردين عند الترقية)
+  if (ao.has('settled')) db.exec(`UPDATE operations SET settled='نعم', settled_by='تحويل تلقائي', settled_at=COALESCE(delivery_date, start_date) WHERE status IN ('تم التسليم','مقفلة مالياً') AND (approval IS NULL OR approval='معتمد')`);
+  // الفواتير اليدوية القديمة بدون نسبة ضريبة تحتفظ بالنسبة الحالية (تغيير الإعدادات بعدين لا يعيد تسعيرها)
+  if ((added.ledger || new Set()).has('void')) db.prepare("UPDATE ledger SET vat_rate=? WHERE vat_rate IS NULL AND type IN ('فاتورة عميل','فاتورة مورد')").run(+getSettings().vat_rate);
+}
+// نسخة احتياطية كاملة قبل أي ترقية: لو إصدار البيانات المخزّن مختلف عن إصدار الكود، تتاخد نسخة من القاعدة قبل أي تغيير فيها (لا تُمسح تلقائياً)
+const SCHEMA_VER = '2026-10-28-squotes2';   // 28 أكتوبر: ربط عروض الأسعار بالعملاء المحتملين + تفاصيل الشحنة والعطلة (sales_quotes.lead و info). قبلها: 2026-10-28-squotes
+(function preUpgradeBackup() {
+  try {
+    if (!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='settings'").get()) return;   // قاعدة جديدة فاضية
+    const cur = db.prepare("SELECT v FROM settings WHERE k='schema_ver'").get(); if (cur && cur.v === JSON.stringify(SCHEMA_VER)) return;
+    const dir = path.join(DATA_DIR, 'backups'); fs.mkdirSync(dir, { recursive: true }); const file = path.join(dir, `before-upgrade-${SCHEMA_VER}-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}.db`);
+    db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`); console.log('pre-upgrade backup:', file);
+  } catch (e) { console.error('pre-upgrade backup failed:', e.message); }
+})();
+migrate();
+// حجوزات النقل الدولي اللي اتسجلت قبل خانة الوسم: تاخد وسم (نقل دولي)
+try { db.prepare("UPDATE leads SET tag='نقل دولي' WHERE source='الموقع' AND (tag IS NULL OR tag='') AND notes LIKE 'طلب نقل دولي من الموقع%'").run(); } catch {}
+// أسماء مراحل الفرص اتغيّرت لأسماء رسمية (28 أكتوبر): الفرص القديمة والقايمة المحفوظة في الإعدادات (لو اتعدّلت) بتاخد الأسماء الجديدة
+{ const ST = { 'جديد': 'جديدة', 'اجتماع / معاينة': 'اجتماع ومعاينة', 'عرض مرسل': 'تم إرسال العرض', 'تفاوض': 'قيد التفاوض', 'تم التحويل لعميل': 'تم الفوز', 'خسرناه': 'مفقودة' };
+  try { const up = db.prepare('UPDATE leads SET stage=? WHERE stage=?'); for (const [a, b] of Object.entries(ST)) up.run(b, a); } catch {}
+  try { const r = db.prepare("SELECT v FROM settings WHERE k='lists'").get(); const L = r && JSON.parse(r.v); if (L && Array.isArray(L.lead_stages)) { L.lead_stages = L.lead_stages.map(x => ST[x] || x); db.prepare("UPDATE settings SET v=? WHERE k='lists'").run(JSON.stringify(L)); } } catch {} }
+db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run('schema_ver', JSON.stringify(SCHEMA_VER));
+
+// ---------- settings ----------
+function getSettings() {
+  const out = Object.assign({}, M.DEFAULT_SETTINGS, { lists: JSON.parse(JSON.stringify(M.DEFAULT_LISTS)) });
+  for (const r of db.prepare('SELECT k,v FROM settings').all()) { try { out[r.k] = JSON.parse(r.v); } catch { out[r.k] = r.v; } }
+  // قوائم جديدة تُضاف في إصدار لاحق تظهر بقيمها الافتراضية حتى لو سبق حفظ القوائم
+  out.lists = Object.assign(JSON.parse(JSON.stringify(M.DEFAULT_LISTS)), out.lists || {});
+  return out;
+}
+function setSetting(k, v) { db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v)); bump(); }
+
+// ---------- version (cache invalidation) ----------
+let version = 1; const bump = () => { version++; };
+const getVersion = () => version;
+
+// ---------- passwords / users ----------
+function hashPw(pw, salt = crypto.randomBytes(16).toString('hex')) { return { salt, hash: crypto.scryptSync(pw, salt, 32).toString('hex') }; }
+function checkPw(pw, salt, hash) { const a = Buffer.from(crypto.scryptSync(pw, salt, 32).toString('hex')); const b = Buffer.from(hash); return a.length === b.length && crypto.timingSafeEqual(a, b); }
+function ensureAdmin() {
+  if (db.prepare('SELECT COUNT(*) c FROM users').get().c > 0) return null;
+  const pw = process.env.ADMIN_PASSWORD || crypto.randomBytes(6).toString('base64url');
+  const { salt, hash } = hashPw(pw);
+  db.prepare('INSERT INTO users(username,name,role,salt,hash,created_at) VALUES(?,?,?,?,?,?)').run('admin', 'مدير النظام', 'admin', salt, hash, new Date().toISOString());
+  return pw;
+}
+
+// ---------- generic helpers ----------
+const now = () => new Date().toISOString();
+function audit(user, action, entity, code, detail) {
+  db.prepare('INSERT INTO audit(at,user,action,entity,code,detail) VALUES(?,?,?,?,?,?)').run(now(), user || '-', action, entity, code || '', detail ? JSON.stringify(detail) : null);
+}
+function allRows(e) { return db.prepare(`SELECT * FROM "${e}" ORDER BY id`).all(); }
+function getRow(e, code) { return db.prepare(`SELECT * FROM "${e}" WHERE code=?`).get(code); }
+
+function pad(n, w = 3) { return String(n).padStart(w, '0'); }
+function nextCode(e, row) {
+  const def = M.entities[e];
+  let prefix, like;
+  if (e === 'parties') { prefix = M.PARTY_TYPES[row.type]; like = prefix + '-%'; }
+  else if (e === 'offers') { prefix = 'RQ-' + String(row.date || now()).slice(0, 4); like = prefix + '-%'; }
+  else if (e === 'operations') { prefix = 'OP-' + String(row.start_date || now()).slice(0, 4); like = prefix + '-%'; }
+  else if (e === 'ledger') { prefix = 'TX'; like = 'TX-%'; }
+  else if (def.prefix) { prefix = def.prefix; like = prefix + '-%'; }
+  else return null;
+  const r = db.prepare(`SELECT code FROM "${e}" WHERE code LIKE ? ORDER BY CAST(substr(code, length(?)+2) AS INTEGER) DESC LIMIT 1`).get(like, prefix);
+  const n = r ? parseInt(r.code.slice(prefix.length + 1), 10) + 1 : 1;
+  return `${prefix}-${pad(n, e === 'ledger' ? 5 : 3)}`;
+}
+function insert(e, obj, user) {
+  const fs_ = stored(e); const code = nextCode(e, obj);
+  const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
+  const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];
+  db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals);
+  bump(); audit(user, 'create', e, code, obj); return code;
+}
+function update(e, code, patch, user) {
+  const keys = Object.keys(patch); if (!keys.length) return;
+  const sets = keys.map(k => `"${k}"=?`).join(',') + ',updated_at=?,updated_by=?';
+  db.prepare(`UPDATE "${e}" SET ${sets} WHERE code=?`).run(...keys.map(k => patch[k] ?? null), now(), user, code);
+  bump(); audit(user, 'update', e, code, patch);
+}
+function remove(e, code, user) { db.prepare(`DELETE FROM "${e}" WHERE code=?`).run(code); bump(); audit(user, 'delete', e, code); }
+function tx(fn) { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (err) { db.exec('ROLLBACK'); bump(); throw err; } }
+
+function backup() {
+  try {
+    const dir = path.join(DATA_DIR, 'backups'); fs.mkdirSync(dir, { recursive: true });
+    const d = new Date(); const stamp = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace(/[-:T]/g, '');
+    const file = path.join(dir, `app-${stamp}.db`);
+    if (!fs.existsSync(file)) db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+    const old = fs.readdirSync(dir).filter(f => /^app-\d+\.db$/.test(f)).sort().slice(0, -(+process.env.BACKUP_KEEP || 14));
+    for (const f of old) fs.unlinkSync(path.join(dir, f));
+    return file;
+  } catch (e) { console.error('backup failed:', e.message); return null; }
+}
+module.exports = { backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR };

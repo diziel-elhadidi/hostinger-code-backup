@@ -1,0 +1,1 @@
+import{j as e}from"./index-DvIdDn53.js";import{G as t}from"./GenericFormPage-BI8cmfJe.js";import"./PageHeader-DNIEmejo.js";import"./ChevronRightIcon-Cc3OAa8j.js";const a=()=>e.jsx(t,{formType:"editUser",titleKey:"title",subtitleKey:"subtitle",translationNamespace:"pages/edit_user",backRoute:"/users"});export{a as default};

@@ -1,0 +1,18 @@
+Options -MultiViews
+RewriteEngine On
+
+# If the request is for a file that exists in dist, serve it
+RewriteCond %{DOCUMENT_ROOT}/dist%{REQUEST_URI} -f
+RewriteRule ^(.*)$ dist/$1 [L]
+
+# If the request is for a directory that exists in dist, serve it
+RewriteCond %{DOCUMENT_ROOT}/dist%{REQUEST_URI} -d
+RewriteRule ^(.*)$ dist/$1 [L]
+
+# For all other requests (including React Router routes), serve dist/index.html
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ dist/index.html [L]
+
+# Set directory index
+DirectoryIndex dist/index.html
