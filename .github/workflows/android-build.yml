@@ -151,6 +151,26 @@ jobs:
           echo "failed=$failed"
           exit $failed
 
+      - name: تأكيد توقيع الـAAB بمفتاح الرفع
+        if: always()
+        run: |
+          expected="${{ vars.DIZIEL_CERT_SHA256 }}"
+          found=0
+          for f in apps/*/build/app/outputs/bundle/release/*.aab; do
+            [ -f "$f" ] || continue
+            found=1
+            d=$(mktemp -d)
+            unzip -o -q "$f" 'META-INF/*.RSA' -d "$d" 2>/dev/null || true
+            unzip -o -q "$f" 'META-INF/*.EC' -d "$d" 2>/dev/null || true
+            sig=$(ls "$d"/META-INF/*.RSA "$d"/META-INF/*.EC 2>/dev/null | head -1)
+            if [ -z "$sig" ]; then echo "$f: مفيش توقيع جوه الـAAB"; exit 1; fi
+            fp=$(keytool -printcert -file "$sig" 2>/dev/null | sed -n 's/.*SHA256: //p' | head -1 | tr -d ' ')
+            echo "$f -> $fp"
+            [ -n "$expected" ] || { echo "المتغير DIZIEL_CERT_SHA256 مش متعرّف، فمش ممكن أتأكد إن التوقيع هو مفتاح الرفع."; exit 1; }
+            [ "$fp" = "$expected" ] || { echo "التوقيع مش مطابق لمفتاح الرفع المتوقع"; exit 1; }
+          done
+          [ "$found" = "1" ] || echo "مفيش AAB اتولّد، فمفيش توقيع أتأكد منه"
+
       - name: حذف مفتاح التوقيع من الجهاز
         if: always()
         run: rm -rf "$HOME/diziel-keys"
