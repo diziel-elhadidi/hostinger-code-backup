@@ -1,0 +1,90 @@
+{
+  "head": {
+    "driver_id": 1,
+    "make": "Mercedes-Benz",
+    "model": "Actros",
+    "year": 2023,
+    "color": "White",
+    "license_plate": "ABC-1234",
+    "vin": "WDB9066331F123456",
+    "chassis_number": "CH123456789",
+    "engine_number": "ENG123456789",
+    "vehicle_type_id": 1,
+    "part_type": "head",
+    "fuel_type": "Diesel",
+    "transmission": "automatic",
+    "number_of_axles": 3,
+    "max_load": 25000.00,
+    "length": 6.5,
+    "is_primary": true,
+    "status": "active",
+    "registration_number": "REG123456",
+    "registration_expiry": "2025-12-31",
+    "registration_state": "Riyadh",
+    "insurance_provider": "ABC Insurance",
+    "insurance_policy_number": "POL123456",
+    "insurance_expiry": "2025-12-31",
+    "inspection_date": "2024-01-15",
+    "inspection_expiry": "2025-01-15",
+    "inspection_certificate": "https://example.com/certificates/inspection.pdf",
+    "mileage": 50000,
+    "condition_rating": 4.5,
+    "last_maintenance_date": "2024-01-10",
+    "next_maintenance_due": "2024-04-10",
+    "photos": {
+      "license_front": "https://example.com/photos/head-license-front.jpg",
+      "license_back": "https://example.com/photos/head-license-back.jpg",
+      "four_sides": [
+        "https://example.com/photos/head-front.jpg",
+        "https://example.com/photos/head-back.jpg",
+        "https://example.com/photos/head-left.jpg",
+        "https://example.com/photos/head-right.jpg"
+      ]
+    },
+    "features": ["GPS", "Bluetooth", "Air Conditioning"],
+    "notes": "Head vehicle in excellent condition"
+  },
+  "trailer": {
+    "driver_id": 1,
+    "make": "Schmitz",
+    "model": "Cargobull",
+    "year": 2023,
+    "color": "White",
+    "license_plate": "XYZ-5678",
+    "chassis_number": "CH987654321",
+    "vehicle_type_id": 2,
+    "part_type": "trailer",
+    "number_of_axles": 4,
+    "max_load": 30000.00,
+    "length": 13.6,
+    "is_primary": false,
+    "status": "active",
+    "registration_number": "REG789012",
+    "registration_expiry": "2025-12-31",
+    "registration_state": "Riyadh",
+    "insurance_provider": "ABC Insurance",
+    "insurance_policy_number": "POL789012",
+    "insurance_expiry": "2025-12-31",
+    "inspection_date": "2024-01-15",
+    "inspection_expiry": "2025-01-15",
+    "inspection_certificate": "https://example.com/certificates/trailer-inspection.pdf",
+    "mileage": 50000,
+    "condition_rating": 4.5,
+    "last_maintenance_date": "2024-01-10",
+    "next_maintenance_due": "2024-04-10",
+    "photos": {
+      "license_front": "https://example.com/photos/trailer-license-front.jpg",
+      "license_back": "https://example.com/photos/trailer-license-back.jpg",
+      "four_sides": [
+        "https://example.com/photos/trailer-front.jpg",
+        "https://example.com/photos/trailer-back.jpg",
+        "https://example.com/photos/trailer-left.jpg",
+        "https://example.com/photos/trailer-right.jpg"
+      ]
+    },
+    "features": ["GPS Tracker", "Temperature Control"],
+    "notes": "Trailer vehicle in excellent condition"
+  }
+}
+
+

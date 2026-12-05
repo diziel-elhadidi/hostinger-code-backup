@@ -1,0 +1,1 @@
+import{j as s,d as e,L as a}from"./index-DvIdDn53.js";const t=()=>s.jsx(e,{className:"flex justify-center items-center h-full",children:s.jsx(a,{className:"animate-spin text-primary"})});export{t as L};

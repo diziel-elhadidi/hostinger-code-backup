@@ -1,0 +1,11 @@
+export { default as Layout } from './ThemeLayout';
+export { default as HomePage } from './ThemeHome';
+export { default as ProductsPage } from './ThemeProducts';
+export { default as ProductDetailPage } from './ThemeProductPage';
+export { default as CategoryPage } from '@/pages/storefront/StorefrontCategoryPage';
+export { default as AboutPage } from '@/pages/storefront/StorefrontAboutPage';
+export { default as ContactPage } from '@/pages/storefront/StorefrontContactPage';
+export { default as CartPage } from '@/pages/storefront/StorefrontCartPage';
+export { default as CheckoutPage } from '@/pages/storefront/StorefrontCheckoutPage';
+export { default as OrderSuccessPage } from '@/pages/storefront/StorefrontOrderSuccessPage';
+export { default as OrderTrackingPage } from '@/pages/storefront/StorefrontOrderTrackingPage';

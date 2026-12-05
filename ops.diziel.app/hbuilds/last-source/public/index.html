@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ديزل — نقل بري بتتبع مباشر</title>
+<meta name="description" content="نقل بري لكل محافظات مصر، بتتبع مباشر من لحظة التحميل لحد التسليم.">
+<meta name="theme-color" content="#0B2240">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!--manifest-->
+<link rel="icon" type="image/png" href="/icons/site-192.png">
+<link rel="apple-touch-icon" href="/icons/site-192.png">
+<link rel="preload" href="/fonts/IBMPlexSansArabic-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css?v=9294f5caae">
+<style>
+#splash{position:fixed;inset:0;z-index:9999;background:#0B2240;display:grid;place-items:center;transition:opacity .3s;animation:sp-auto .01s 9s forwards}
+#splash.out{opacity:0;pointer-events:none}
+#splash .sp{position:relative;width:96px;height:96px}
+#splash img{display:block;width:96px;height:96px;border-radius:24px;animation:sp-pulse 1.4s ease-in-out infinite}
+#splash .ring{position:absolute;inset:-14px;border-radius:50%;border:3px solid rgba(74,179,203,.18);border-top-color:#4AB3CB;animation:sp-spin 1s linear infinite}
+@keyframes sp-pulse{50%{transform:scale(.9)}}@keyframes sp-spin{to{transform:rotate(360deg)}}@keyframes sp-auto{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#splash img,#splash .ring{animation:none}}
+</style>
+</head>
+<body>
+<div id="splash" aria-hidden="true"><div class="sp"><img src="/icons/site-192.png" alt="" width="96" height="96"><i class="ring"></i></div></div>
+<div id="app"></div>
+<div id="toast"></div>
+<script src="/app.js?v=9294f5caae"></script>
+</body>
+</html>

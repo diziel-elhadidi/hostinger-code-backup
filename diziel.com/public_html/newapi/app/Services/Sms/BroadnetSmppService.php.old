@@ -1,0 +1,169 @@
+<?php
+
+namespace App\Services\Sms;
+
+use Illuminate\Support\Facades\Log;
+
+class BroadnetSmppService implements SmsServiceInterface
+{
+    private string $host;
+    private int $port;
+    private string $systemId;
+    private string $password;
+    private ?string $systemType;
+    private int $timeout;
+
+    public function __construct()
+    {
+        $this->host = config('sms.broadnet.smpp.host');
+        $this->port = config('sms.broadnet.smpp.port');
+        $this->systemId = config('sms.broadnet.system_id');
+        $this->password = config('sms.broadnet.password');
+        $this->systemType = config('sms.broadnet.smpp.system_type') ?: null;
+        $this->timeout = config('sms.broadnet.timeout', 30);
+    }
+
+    public function sendSms(string $phone, string $message): bool
+    {
+        $phone = $this->normalizePhoneNumber($phone);
+        $transport = null;
+        $smpp = null;
+
+        try {
+            // Include the SMPP library files
+            require_once base_path('vendor/php-smpp/php-smpp/sockettransport.class.php');
+            require_once base_path('vendor/php-smpp/php-smpp/smppclient.class.php');
+            require_once base_path('vendor/php-smpp/php-smpp/gsmencoder.class.php');
+
+            // Create transport
+            $transport = new \SocketTransport([$this->host], $this->port);
+            $transport->setRecvTimeout($this->timeout * 1000); // Convert to milliseconds
+
+            // Create SMPP client
+            $smpp = new \SmppClient($transport);
+
+            // Open connection with error handling
+            try {
+                $transport->open();
+            } catch (\Exception $e) {
+                Log::error('Failed to open SMPP connection - Connection Error', [
+                    'host' => $this->host,
+                    'port' => $this->port,
+                    'error' => $e->getMessage(),
+                    'error_type' => get_class($e),
+                    'file' => $e->getFile(),
+                    'line' => $e->getLine(),
+                    'suggestion' => 'Check if SMPP server is accessible, firewall rules, and network connectivity',
+                ]);
+                return false;
+            }
+
+            // Check if connection is open
+            if (!$transport->isOpen()) {
+                Log::error('Failed to open SMPP connection', [
+                    'host' => $this->host,
+                    'port' => $this->port,
+                ]);
+                return false;
+            }
+
+            // Bind as transmitter with error handling
+            try {
+                $smpp->bindTransmitter($this->systemId, $this->password);
+            } catch (\Exception $e) {
+                Log::error('Failed to bind SMPP transmitter', [
+                    'host' => $this->host,
+                    'port' => $this->port,
+                    'system_id' => $this->systemId,
+                    'error' => $e->getMessage(),
+                    'file' => $e->getFile(),
+                    'line' => $e->getLine(),
+                ]);
+                // Try to close connection if open
+                if ($transport && $transport->isOpen()) {
+                    try {
+                        $transport->close();
+                    } catch (\Exception $closeException) {
+                        // Ignore close errors
+                    }
+                }
+                return false;
+            }
+
+            // Create addresses
+            $from = new \SmppAddress($this->systemId, \SMPP::TON_ALPHANUMERIC, \SMPP::NPI_UNKNOWN);
+            $to = new \SmppAddress($phone, \SMPP::TON_INTERNATIONAL, \SMPP::NPI_E164);
+
+            // Send SMS
+            $result = $smpp->sendSMS($from, $to, $message);
+
+            // Close connection
+            if ($smpp) {
+                try {
+                    $smpp->close();
+                } catch (\Exception $e) {
+                    Log::warning('Error closing SMPP client', ['error' => $e->getMessage()]);
+                }
+            }
+            if ($transport && $transport->isOpen()) {
+                try {
+                    $transport->close();
+                } catch (\Exception $e) {
+                    Log::warning('Error closing SMPP transport', ['error' => $e->getMessage()]);
+                }
+            }
+
+            if ($result) {
+                Log::info('SMS sent successfully via Broadnet SMPP', [
+                    'phone' => $phone,
+                ]);
+                return true;
+            }
+
+            Log::warning('SMS send failed via Broadnet SMPP', [
+                'phone' => $phone,
+            ]);
+
+            return false;
+        } catch (\Exception $e) {
+            Log::error('SMS send exception via Broadnet SMPP', [
+                'phone' => $phone,
+                'host' => $this->host,
+                'port' => $this->port,
+                'error' => $e->getMessage(),
+                'error_type' => get_class($e),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            // Try to close connections if they exist
+            if ($smpp) {
+                try {
+                    $smpp->close();
+                } catch (\Exception $closeException) {
+                    // Ignore close errors
+                }
+            }
+            if ($transport && $transport->isOpen()) {
+                try {
+                    $transport->close();
+                } catch (\Exception $closeException) {
+                    // Ignore close errors
+                }
+            }
+
+            return false;
+        }
+    }
+
+    private function normalizePhoneNumber(string $phone): string
+    {
+        $phone = preg_replace('/[\s\-\(\)]/', '', $phone);
+        if (preg_match('/^0/', $phone)) {
+            $phone = '20'.substr($phone, 1);
+        }
+        $phone = ltrim($phone, '+');
+        return $phone;
+    }
+}

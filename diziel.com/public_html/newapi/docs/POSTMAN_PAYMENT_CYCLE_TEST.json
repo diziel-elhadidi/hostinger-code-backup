@@ -1,0 +1,585 @@
+{
+	"info": {
+		"_postman_id": "payment-cycle-test-2025",
+		"name": "Jeeteak Payment Cycle - Complete Flow",
+		"description": "Complete testing flow for trip lifecycle with payment processing",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Authentication",
+			"item": [
+				{
+					"name": "User Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    const jsonData = pm.response.json();",
+									"    if (jsonData.data && jsonData.data.token) {",
+									"        pm.environment.set('user_token', jsonData.data.token);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"user@example.com\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/login",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "login"]
+						}
+					}
+				},
+				{
+					"name": "Driver Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    const jsonData = pm.response.json();",
+									"    if (jsonData.data && jsonData.data.token) {",
+									"        pm.environment.set('driver_token', jsonData.data.token);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"driver@example.com\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/driver/login",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "driver", "login"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "2. Trip Creation",
+			"item": [
+				{
+					"name": "Create Trip",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    const jsonData = pm.response.json();",
+									"    if (jsonData.data && jsonData.data.id) {",
+									"        pm.environment.set('trip_id', jsonData.data.id);",
+									"        pm.environment.set('trip_base_price', jsonData.data.base_price);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"trip_title\": \"Airport Transfer\",\n    \"pickup_address\": \"123 Main St, City\",\n    \"pickup_lat\": 40.7128,\n    \"pickup_lng\": -74.0060,\n    \"pickup_date\": \"2025-01-20T10:00:00Z\",\n    \"destination_address\": \"456 Airport Rd, City\",\n    \"destination_lat\": 40.6413,\n    \"destination_lng\": -73.7781,\n    \"destination_date\": \"2025-01-20T11:00:00Z\",\n    \"vehicle_type_id\": 1,\n    \"base_price\": 50.00,\n    \"scheduled_at\": \"2025-01-20T10:00:00Z\",\n    \"description\": \"Need ride to airport\",\n    \"notes\": \"Have 2 large suitcases\",\n    \"weight\": \"50kg\",\n    \"material\": \"Luggage\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/trips",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "trips"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "3. Driver Offer",
+			"item": [
+				{
+					"name": "Get Available Trips",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{driver_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/trips/available",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "trips", "available"]
+						}
+					}
+				},
+				{
+					"name": "Create Offer",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    const jsonData = pm.response.json();",
+									"    if (jsonData.data && jsonData.data.id) {",
+									"        pm.environment.set('offer_id', jsonData.data.id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{driver_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"offered_price\": 45.00,\n    \"vehicle_id\": 1,\n    \"notes\": \"I can pick you up 10 minutes early\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/trips/{{trip_id}}/offers",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "trips", "{{trip_id}}", "offers"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "4. Accept Offer",
+			"item": [
+				{
+					"name": "Accept Offer",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    const jsonData = pm.response.json();",
+									"    if (jsonData.data && jsonData.data.primary_transaction) {",
+									"        pm.environment.set('transaction_id', jsonData.data.primary_transaction.id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"offer_id\": {{offer_id}}\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/trips/{{trip_id}}/accept-offer",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "trips", "{{trip_id}}", "accept-offer"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "5. Payment Initiation",
+			"item": [
+				{
+					"name": "Initiate Payment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    const jsonData = pm.response.json();",
+									"    if (jsonData.data && jsonData.data.form_url) {",
+									"        pm.environment.set('payment_form_url', jsonData.data.form_url);",
+									"        pm.environment.set('payment_transaction_id', jsonData.data.transaction.id);",
+									"        console.log('Payment Form URL:', jsonData.data.form_url);",
+									"        console.log('Please complete payment on gateway and wait for webhook');",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"trip_id\": {{trip_id}},\n    \"payment_method\": \"credit_card\",\n    \"payment_gateway\": \"qicard\",\n    \"locale\": \"en\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/payments/initiate",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "payments", "initiate"]
+						}
+					}
+				},
+				{
+					"name": "Check Payment Status",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/payments/{{payment_transaction_id}}/status",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "payments", "{{payment_transaction_id}}", "status"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "6. Payment Webhook (Simulate)",
+			"item": [
+				{
+					"name": "Simulate Webhook - Success",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"paymentId\": \"PAY_TEST_123\",\n    \"requestId\": \"{{transaction_number}}\",\n    \"status\": \"SUCCESS\",\n    \"amount\": {{trip_base_price}},\n    \"currency\": \"USD\",\n    \"message\": \"Payment completed successfully\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/payments/webhook/qicard",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "payments", "webhook", "qicard"]
+						}
+					}
+				},
+				{
+					"name": "Simulate Webhook - Failed",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"paymentId\": \"PAY_TEST_456\",\n    \"requestId\": \"{{transaction_number}}\",\n    \"status\": \"FAILED\",\n    \"amount\": {{trip_base_price}},\n    \"currency\": \"USD\",\n    \"error\": \"Payment failed - Insufficient funds\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/payments/webhook/qicard",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "payments", "webhook", "qicard"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "7. Start Trip (Must Have Payment)",
+			"item": [
+				{
+					"name": "Try Start Trip Without Payment (Should Fail)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/trips/{{trip_id}}/start",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "trips", "{{trip_id}}", "start"]
+						}
+					}
+				},
+				{
+					"name": "Start Trip After Payment (Should Succeed)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{driver_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/trips/{{trip_id}}/start",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "trips", "{{trip_id}}", "start"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "8. Complete Trip",
+			"item": [
+				{
+					"name": "Complete Trip",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{driver_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/trips/{{trip_id}}/complete",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "trips", "{{trip_id}}", "complete"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "9. Verify Trip Status",
+			"item": [
+				{
+					"name": "Get Trip Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/trips/{{trip_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "trips", "{{trip_id}}"]
+						}
+					}
+				},
+				{
+					"name": "Get Transaction Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{user_token}}",
+								"type": "text"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/transactions/{{transaction_id}}",
+							"host": ["{{base_url}}"],
+							"path": ["api", "v1", "transactions", "{{transaction_id}}"]
+						}
+					}
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000",
+			"type": "string"
+		},
+		{
+			"key": "user_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "driver_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "trip_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "offer_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "transaction_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "payment_form_url",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "payment_transaction_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "trip_base_price",
+			"value": "50.00",
+			"type": "string"
+		},
+		{
+			"key": "transaction_number",
+			"value": "",
+			"type": "string"
+		}
+	]
+}
+
+
+
+

@@ -1,0 +1,141 @@
+{
+  "info": {
+    "name": "Settings API - Jeeteak",
+    "description": "Settings endpoints for Jeeteak Backend",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Settings",
+      "item": [
+        {
+          "name": "Get Platform Fee Percentage",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laravel_session=YOUR_SESSION_COOKIE_HERE",
+                "description": "Replace with your actual session cookie"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/settings/platform-fee-percentage",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "admin", "settings", "platform-fee-percentage"]
+            },
+            "description": "Get the current platform commission percentage"
+          }
+        },
+        {
+          "name": "Update Platform Fee Percentage",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laravel_session=YOUR_SESSION_COOKIE_HERE",
+                "description": "Replace with your actual session cookie"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"platform_fee_percentage\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/settings/platform-fee-percentage",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "admin", "settings", "platform-fee-percentage"]
+            },
+            "description": "Update the platform commission percentage (0-100)"
+          }
+        },
+        {
+          "name": "Get All Settings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laravel_session=YOUR_SESSION_COOKIE_HERE",
+                "description": "Replace with your actual session cookie"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/settings",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "admin", "settings"]
+            },
+            "description": "Get all system settings"
+          }
+        },
+        {
+          "name": "Get Setting by Key",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "laravel_session=YOUR_SESSION_COOKIE_HERE",
+                "description": "Replace with your actual session cookie"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/settings/platform_fee_percentage",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "admin", "settings", "platform_fee_percentage"]
+            },
+            "description": "Get a specific setting by its key"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:4002",
+      "type": "string"
+    }
+  ]
+}
+
+
+

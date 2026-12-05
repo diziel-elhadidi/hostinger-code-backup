@@ -1,0 +1,1 @@
+import{j as e}from"./index-CUTeRRBK.js";import{G as t}from"./GenericFormPage-7jbliNoF.js";import"./PageHeader-BvxpFp6z.js";import"./ChevronRightIcon-DMGMrt0Y.js";const p=()=>e.jsx(t,{formType:"addVehicleType",titleKey:"title",subtitleKey:"subtitle",translationNamespace:"pages/add_vehicle_type",backRoute:"/vehicle-types"});export{p as default};

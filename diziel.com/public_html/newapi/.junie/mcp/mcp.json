@@ -1,0 +1,11 @@
+{
+    "mcpServers": {
+        "laravel-boost": {
+            "command": "C:\\xampp\\php\\php.exe",
+            "args": [
+                "E:\\project\\backend\\jeeteakBackend\\jeeteak-app\\artisan",
+                "boost:mcp"
+            ]
+        }
+    }
+}

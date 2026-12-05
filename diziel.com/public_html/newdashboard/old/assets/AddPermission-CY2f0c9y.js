@@ -1,0 +1,1 @@
+import{j as e}from"./index-CUTeRRBK.js";import{G as s}from"./GenericFormPage-7jbliNoF.js";import"./PageHeader-BvxpFp6z.js";import"./ChevronRightIcon-DMGMrt0Y.js";const m=()=>e.jsx(s,{formType:"addPermission",titleKey:"title",subtitleKey:"subtitle",translationNamespace:"pages/add_permission",backRoute:"/permissions"});export{m as default};

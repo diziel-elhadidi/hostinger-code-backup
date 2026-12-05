@@ -1,0 +1,1 @@
+import{z as s,u as p,j as t,E as r}from"./index-DvIdDn53.js";import{C as d}from"./CustomModal-CKiyoKbL.js";import"./LoadingSpinner-BDwoUaIx.js";const u=()=>{const o=s(e=>e.isOpenDeleteModal),l=s(e=>e.setDeleteModal),a=p(e=>e.deleteType);return t.jsx(d,{open:o,handleClose:()=>l(!1),children:t.jsx(r,{type:a})})};export{u as default};
