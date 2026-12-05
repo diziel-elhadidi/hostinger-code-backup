@@ -63,6 +63,12 @@ jobs:
           EOF
           chmod 600 "$HOME/diziel-keys/key.properties"
 
+      - name: منع بناء بنسخة تجريبية بالغلط
+        env:
+          API: ${{ vars.DIZIEL_API }}
+        run: |
+          [ -n "$API" ] || { echo "المتغير DIZIEL_API فاضي. من غيره التطبيق بيشتغل ببيانات تجريبية. اكتب عنوان السيرفر في Variables."; exit 1; }
+
       - name: ضبط قيم البناء من متغيرات المستودع
         run: |
           cat > config/diziel.env <<EOF
