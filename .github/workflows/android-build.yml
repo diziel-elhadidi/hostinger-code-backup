@@ -1,7 +1,7 @@
 name: android-build
 
 # بناء APK/AAB للتطبيقات التلاتة من GitHub Actions.
-# التشغيل: Actions ← android-build ← Run workflow ← اختار التطبيق (client|partner|staff) والهدف (apk|aab).
+# التشغيل: Actions ← android-build ← Run workflow ← اختار التطبيق (all|client|partner|staff) والهدف (apk|aab).
 
 on:
   workflow_dispatch:
@@ -9,9 +9,9 @@ on:
       app:
         description: التطبيق
         required: true
-        default: client
+        default: all
         type: choice
-        options: [client, partner, staff]
+        options: [all, client, partner, staff]
       target:
         description: الهدف
         required: true
@@ -22,7 +22,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -78,7 +78,13 @@ jobs:
           EOF
 
       - name: بناء
-        run: ./tool/build.sh ${{ inputs.app }} ${{ inputs.target }}
+        run: |
+          apps="${{ inputs.app }}"
+          [ "$apps" = "all" ] && apps="client partner staff"
+          for a in $apps; do
+            echo "== $a ${{ inputs.target }}"
+            ./tool/build.sh "$a" "${{ inputs.target }}"
+          done
 
       - name: حذف مفتاح التوقيع من الجهاز
         if: always()
