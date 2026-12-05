@@ -11,6 +11,7 @@ import '../notifications/notifications.dart';
 import '../theme/app_theme.dart';
 import 'services.dart';
 import 'splash.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Shared app shell: Arabic (Egypt), right-to-left, one theme, and an auth
 /// gate in front of the app's home.
@@ -63,8 +64,8 @@ class _DizielAppState extends State<DizielApp> {
         title: widget.title,
         debugShowCheckedModeBanner: false,
         locale: const Locale('ar', 'EG'),
-        supportedLocales: const [Locale('ar', 'EG')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        supportedLocales: DzStrings.supportedLocales,
+        localizationsDelegates: const [...GlobalMaterialLocalizations.delegates, DzStrings.delegate],
         theme: DzTheme.light(),
         darkTheme: DzTheme.dark(),
         // Dark is the base design for every app (owner decision, 4 Dec 2026).
