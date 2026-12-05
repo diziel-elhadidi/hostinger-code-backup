@@ -10,6 +10,7 @@ import '../models/account.dart';
 import '../notifications/notifications.dart';
 import '../theme/app_theme.dart';
 import 'services.dart';
+import 'splash.dart';
 
 /// Shared app shell: Arabic (Egypt), right-to-left, one theme, and an auth
 /// gate in front of the app's home.
@@ -71,11 +72,13 @@ class _DizielAppState extends State<DizielApp> {
             child: NotificationsScope(center: _notifications, child: child!),
           ),
         ),
-        home: ListenableBuilder(
-          listenable: _auth,
-          builder: (context, _) => _auth.isSignedIn
-              ? LegalGate(child: widget.home(context))
-              : LoginScreen(appTitle: widget.title, allowSignUp: widget.surface != AppSurface.staff),
+        home: DzSplashGate(
+          child: ListenableBuilder(
+            listenable: _auth,
+            builder: (context, _) => _auth.isSignedIn
+                ? LegalGate(child: widget.home(context))
+                : LoginScreen(appTitle: widget.title, allowSignUp: widget.surface != AppSurface.staff),
+          ),
         ),
       );
 }

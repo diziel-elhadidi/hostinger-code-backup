@@ -11,6 +11,7 @@ export 'src/driver/driver_service.dart';
 export 'src/driver/driver_money_screen.dart';
 export 'src/app/backend.dart';
 export 'src/app/diziel_app.dart';
+export 'src/app/splash.dart';
 export 'src/app/services.dart';
 export 'src/pricing/pricing.dart';
 export 'src/search/search.dart';

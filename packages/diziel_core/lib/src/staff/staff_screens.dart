@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../app/splash.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -96,7 +98,7 @@ class _StaffAppState extends State<StaffApp> {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: DzTheme.dark(),
       builder: (context, child) => s == null ? child! : StaffScope(api: api, session: s, signOut: _signOut, child: child!),
-      home: KeyedSubtree(key: ValueKey('${s?.username}|$_consent|$_loading'), child: _home()),
+      home: DzSplashGate(child: KeyedSubtree(key: ValueKey('${s?.username}|$_consent|$_loading'), child: _home())),
     );
   }
 }
