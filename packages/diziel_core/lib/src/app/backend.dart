@@ -1,6 +1,7 @@
 import '../api/api_client.dart';
 import '../api/http_auth_repository.dart';
 import '../api/http_order_repository.dart';
+import '../api/agent_service.dart';
 import '../api/http_services.dart';
 import '../driver/driver_service.dart';
 import '../api/portal_service.dart';
@@ -54,6 +55,7 @@ Backend makeBackend({String trackingPath = 'portal/home', String area = 'client'
       catalog: HttpCatalogService(api),
       driver: HttpDriverService(api),
       portal: HttpPortalService(api),
+      agent: HttpAgentService(api),
     ),
   );
 }

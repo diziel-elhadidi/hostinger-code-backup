@@ -3,6 +3,7 @@ import '../portal/portal_screens.dart';
 import 'package:flutter/material.dart';
 
 import '../api/agent_service.dart';
+import '../api/api_client.dart';
 import '../app/services.dart';
 import '../auth/auth_repository.dart';
 import '../theme/app_theme.dart';
@@ -316,14 +317,21 @@ class _ErrorRetry extends StatelessWidget {
   final Object? error;
   final VoidCallback onRetry;
 
+  /// The server does not have this route yet: say so plainly instead of showing a failure.
+  bool get _notAvailable => error is ApiException && ((error as ApiException).status == 404 || (error as ApiException).status == 501);
+
   @override
   Widget build(BuildContext context) => Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(error is AuthException ? (error as AuthException).messageAr : 'ما قدرناش نحمّل البيانات.', textAlign: TextAlign.center),
-            const SizedBox(height: 12),
-            OutlinedButton(onPressed: onRetry, child: const Text('جرّب تاني')),
+            if (_notAvailable)
+              const Text('مش متاح دلوقتي. الخدمة دي لسه بتتفعّل على السيرفر.', textAlign: TextAlign.center)
+            else ...[
+              Text(error is AuthException ? (error as AuthException).messageAr : 'ما قدرناش نحمّل البيانات.', textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              OutlinedButton(onPressed: onRetry, child: const Text('جرّب تاني')),
+            ],
           ]),
         ),
       );
