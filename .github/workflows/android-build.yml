@@ -61,8 +61,10 @@ jobs:
           restore-keys: |
             gradle-v2-${{ runner.os }}-
 
+      # الجوب ده كله «تسخين كاش» ومش مسموح يفشّل البناء.
       - name: تنزيل NDK مقدماً
         run: |
+          set +e
           SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
           SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
           echo "SDK=$SDK"
@@ -71,13 +73,17 @@ jobs:
           else
             echo "sdkmanager مش موجود في $SM"
           fi
-          ls "$SDK/ndk" || true
-          du -sh "$SDK/ndk"/* 2>/dev/null || true
+          ls "$SDK/ndk" 2>/dev/null
+          du -sh "$SDK/ndk"/* 2>/dev/null
+          exit 0
 
-      - name: تسخين جرادل والـwrapper
+      # gradlew مش متتبَّع في git، فبنستخدم جرادل اللي على الجهاز لو موجود.
+      - name: تسخين جرادل
         run: |
-          cd apps/client_app/android
-          ./gradlew --version
+          set +e
+          cd apps/client_app/android || exit 0
+          if [ -x ./gradlew ]; then ./gradlew --version; else gradle --version || true; fi
+          exit 0
 
   build:
     needs: warm
