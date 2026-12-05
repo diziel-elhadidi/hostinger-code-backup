@@ -3,6 +3,7 @@ ErrorDocument 404 /404.html
   RewriteEngine On
   RewriteBase /
   RewriteRule ^en/privacy/?$ /privacy/en/index.html [L]
+  RewriteRule ^en/account-deletion/?$ /account-deletion/en/index.html [L]
   # المسارات الفعلية (ملفات/مجلدات) تخدم زي ما هي
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
