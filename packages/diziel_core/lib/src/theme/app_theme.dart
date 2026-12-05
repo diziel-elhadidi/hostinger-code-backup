@@ -83,6 +83,34 @@ class DzRoleColors {
   static Color tint(Color c) => c.withValues(alpha: 0.16);
 }
 
+/// Spacing scale: every gap comes from these four steps.
+class DzSpace {
+  DzSpace._();
+
+  static const xs = 4.0;
+  static const sm = 8.0;
+  static const md = 16.0;
+  static const lg = 24.0;
+}
+
+/// Corner radii: three steps, the same on every surface.
+class DzRadius {
+  DzRadius._();
+
+  static const sm = 12.0;
+  static const md = 14.0;
+  static const lg = 22.0;
+}
+
+/// Type sizes for the inline cases the text theme does not cover.
+class DzFont {
+  DzFont._();
+
+  static const small = 12.0;
+  static const body = 16.0;
+  static const title = 20.0;
+}
+
 class DzTheme {
   DzTheme._();
 
