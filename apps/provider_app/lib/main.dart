@@ -44,7 +44,7 @@ class _ProviderHomeState extends State<ProviderHome> {
       key: ValueKey(role),
       title: 'ديزل',
       badge: role.labelAr,
-      badgeColor: DzRoleColors.forRoleName(role.name),
+      badgeColor: DzColors.accent,
       subtitle: auth.account!.name,
       actions: [
         if (auth.availableRoles.length > 1)

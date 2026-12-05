@@ -218,7 +218,7 @@ class StatsCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(title, style: const TextStyle(color: DzColors.amber, fontWeight: FontWeight.w800)),
+                  child: Text(title, style: const TextStyle(color: DzColors.accent, fontWeight: FontWeight.w800)),
                 ),
                 if (trailing != null)
                   Container(

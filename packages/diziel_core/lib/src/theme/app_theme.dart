@@ -34,6 +34,10 @@ class DzColors {
 
   /// Brand colour: primary actions, links, focus.
   static const blue = Color(0xFF4CB3CD);
+
+  /// Brand accent for ordinary headings and role badges (owner decision: #00C2CB).
+  /// Amber stays for warnings only.
+  static const accent = Color(0xFF00C2CB);
   static const brandLight = Color(0xFF7FD3E4);
 
   /// Text/icon colour on top of [blue].
