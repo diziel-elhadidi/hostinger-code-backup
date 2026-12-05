@@ -78,4 +78,9 @@ abstract class AuthRepository {
   Future<UserAccount> loginWithGoogle(String idToken, AppSurface surface);
 
   Future<void> logout();
+
+  /// Deletes the signed-in account on the server (Google Play requirement).
+  /// The app signs the user out after it. Throws [AuthException] when the
+  /// server refuses or the endpoint is not there yet.
+  Future<void> deleteAccount();
 }

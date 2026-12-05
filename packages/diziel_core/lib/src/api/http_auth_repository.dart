@@ -154,6 +154,11 @@ class HttpAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> deleteAccount() async {
+    await api.post('account/delete', {'confirm': 'DELETE'});
+  }
+
+  @override
   Future<void> logout() async {
     try {
       await api.post('logout');

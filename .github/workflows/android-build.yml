@@ -87,10 +87,14 @@ jobs:
           apps="${{ inputs.app }}"
           [ -z "$apps" ] && apps="all"
           [ "$apps" = "all" ] && apps="client partner staff"
+          mkdir -p "$RUNNER_TEMP/logs"
+          failed=0
           for a in $apps; do
             echo "== $a ${{ inputs.target }}"
-            ./tool/build.sh "$a" "${{ inputs.target }}"
+            ./tool/build.sh "$a" "${{ inputs.target }}" > "$RUNNER_TEMP/logs/$a.log" 2>&1 || failed=1
+            tail -5 "$RUNNER_TEMP/logs/$a.log" || true
           done
+          exit $failed
 
       - name: حذف مفتاح التوقيع من الجهاز
         if: always()
@@ -104,6 +108,10 @@ jobs:
           set -e
           tag="aab-${{ github.run_number }}"
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "$tag" --notes "AAB build" || true
+          for l in "$RUNNER_TEMP"/logs/*.log; do
+            [ -f "$l" ] || continue
+            gh release upload "$tag" "$l" --repo "$GITHUB_REPOSITORY" --clobber || true
+          done
           found=0
           for f in apps/*/build/app/outputs/bundle/release/*.aab; do
             [ -f "$f" ] || continue

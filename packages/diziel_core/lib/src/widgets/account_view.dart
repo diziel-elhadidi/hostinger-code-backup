@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../auth/auth_controller.dart';
+import '../auth/auth_repository.dart';
 import '../models/account.dart';
 import '../team/team.dart';
 import '../team/team_screen.dart';
+import '../theme/app_theme.dart';
 import 'common.dart';
 
 /// Account tab shared by all apps: name, phone, roles with their review
@@ -72,19 +73,7 @@ class AccountView extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 24),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.delete_outline),
-          title: const Text('حذف الحساب'),
-          subtitle: const Text('بيفتح صفحة طلب حذف الحساب والبيانات في المتصفح.'),
-          trailing: const Icon(Icons.open_in_new, size: 18),
-          onTap: () async {
-            final ok = await launchUrl(Uri.parse('https://diziel.app/account-deletion/'), mode: LaunchMode.externalApplication).catchError((_) => false);
-            if (!ok && context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('مقدرناش نفتح الصفحة. افتح diziel.app/account-deletion من المتصفح.')));
-            }
-          },
-        ),
+        const _DeleteAccountTile(),
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: auth.logout,
@@ -94,4 +83,75 @@ class AccountView extends StatelessWidget {
       ],
     );
   }
+}
+
+
+/// Deletes the account for real: confirmation, then the server call, then sign-out.
+/// If the server refuses or the endpoint is not there, nothing is promised to the user.
+class _DeleteAccountTile extends StatefulWidget {
+  const _DeleteAccountTile();
+
+  @override
+  State<_DeleteAccountTile> createState() => _DeleteAccountTileState();
+}
+
+class _DeleteAccountTileState extends State<_DeleteAccountTile> {
+  bool _busy = false;
+
+  Future<void> _confirm() async {
+    final auth = AuthScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    var understood = false;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialog) => AlertDialog(
+          title: const Text('حذف الحساب'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('ده بيمسح حسابك وبياناتك من ديزل نهائي ومش ممكن ترجع فيه. لو عندك عمليات أو مستحقات مفتوحة، كلّم ديزل الأول.'),
+            const SizedBox(height: 12),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: understood,
+              onChanged: (v) => setDialog(() => understood = v ?? false),
+              title: const Text('فاهم إن الحذف نهائي'),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: DzColors.dangerFill),
+              onPressed: understood ? () => Navigator.pop(context, true) : null,
+              child: const Text('احذف الحساب'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (yes != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await auth.repository.deleteAccount();
+      if (!mounted) return;
+      messenger.showSnackBar(const SnackBar(content: Text('اتحذف الحساب.')));
+      await auth.logout();
+    } on AuthException catch (e) {
+      if (mounted) messenger.showSnackBar(SnackBar(content: Text(e.messageAr.isEmpty ? 'تعذر تنفيذ الحذف، حاول تاني بعد شوية' : e.messageAr)));
+    } catch (_) {
+      if (mounted) messenger.showSnackBar(const SnackBar(content: Text('تعذر تنفيذ الحذف، حاول تاني بعد شوية')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.delete_outline, color: DzColors.danger),
+        title: const Text('حذف الحساب'),
+        subtitle: const Text('بيمسح حسابك وبياناتك من ديزل نهائي.'),
+        trailing: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.chevron_left),
+        onTap: _busy ? null : _confirm,
+      );
 }

@@ -245,6 +245,13 @@ class MockAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout() async {}
+
+  @override
+  Future<void> deleteAccount() async {
+    await Future<void>.delayed(_latency);
+    _accounts.clear();
+    _passwords.clear();
+  }
 }
 
 class _PendingOtp {
