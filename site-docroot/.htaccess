@@ -1,0 +1,25 @@
+ErrorDocument 404 /404.html
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+  RewriteRule ^en/privacy/?$ /privacy/en/index.html [L]
+  # المسارات الفعلية (ملفات/مجلدات) تخدم زي ما هي
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+  # أي مسار تاني (زي /ar/apps أو /en/apps) يروح للـSPA
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+# قاعدة المستخدم: ممنوع أي كاش على html/js/css بعد التحديث
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|css|js)$">
+    Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    Header set Pragma "no-cache"
+  </FilesMatch>
+</IfModule>
+
+# نسخة تجريبية (staging): ممنوع تظهر في نتائج البحث (main 2026-12-04)
+<IfModule mod_headers.c>
+  # disabled (was X-Robots-Tag noindex) by request
+</IfModule>
