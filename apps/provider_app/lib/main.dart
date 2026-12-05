@@ -280,8 +280,25 @@ class _DriverPanelState extends State<_DriverPanel> {
         title: Text(driverStageAction(to)),
         content: Text('هنبلّغ الشركة والعميل إن الرحلة بقت "$to".'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('لأ')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('أيوه، أكّد')),
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  style: TextButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+                  child: const Text('لأ'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+                  child: const Text('أيوه، أكّد'),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
