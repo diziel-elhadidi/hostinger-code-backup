@@ -4,6 +4,8 @@ name: android-build
 # التشغيل: Actions ← android-build ← Run workflow ← اختار التطبيق (all|client|partner|staff) والهدف (apk|aab).
 
 on:
+  push:
+    branches: [diziel-app]
   workflow_dispatch:
     inputs:
       app:
@@ -18,6 +20,9 @@ on:
         default: aab
         type: choice
         options: [aab, apk]
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -80,6 +85,7 @@ jobs:
       - name: بناء
         run: |
           apps="${{ inputs.app }}"
+          [ -z "$apps" ] && apps="all"
           [ "$apps" = "all" ] && apps="client partner staff"
           for a in $apps; do
             echo "== $a ${{ inputs.target }}"
@@ -89,6 +95,22 @@ jobs:
       - name: حذف مفتاح التوقيع من الجهاز
         if: always()
         run: rm -rf "$HOME/diziel-keys"
+
+      - name: نشر الـAAB كـrelease
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          tag="aab-${{ github.run_number }}"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "$tag" --notes "AAB build" || true
+          found=0
+          for f in apps/*/build/app/outputs/bundle/release/*.aab; do
+            [ -f "$f" ] || continue
+            found=1
+            gh release upload "$tag" "$f" --repo "$GITHUB_REPOSITORY" --clobber
+          done
+          [ "$found" = "1" ] || { echo "مفيش AAB اتبنى"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:
