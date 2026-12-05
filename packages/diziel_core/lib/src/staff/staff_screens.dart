@@ -7,6 +7,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import '../api/api_client.dart';
 import '../auth/auth_repository.dart';
 import '../theme/app_theme.dart';
+import '../widgets/states.dart';
+import '../widgets/shell.dart';
 import 'staff_api.dart';
 
 /// Diziel staff app: sales (مندوب), operations, accounts and admin, all on the
@@ -258,8 +260,6 @@ class StaffHomeScreen extends StatefulWidget {
 }
 
 class _StaffHomeScreenState extends State<StaffHomeScreen> {
-  int _tab = 0;
-
   List<String> _homeEntities(StaffSession s) {
     final want = s.isSales
         ? const ['leads', 'parties', 'interactions', 'offers']
@@ -283,19 +283,22 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
       _AllSections(entities: [for (final e in s.entities.values) e.key]),
       const _Account(),
     ];
-    return Scaffold(
-      appBar: AppBar(title: Text(const ['الرئيسية', 'مهامي', 'الأقسام', 'حسابي'][_tab])),
-      body: pages[_tab],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'الرئيسية'),
-          NavigationDestination(icon: Icon(Icons.task_alt_outlined), selectedIcon: Icon(Icons.task_alt), label: 'مهامي'),
-          NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view), label: 'الأقسام'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
-        ],
-      ),
+    return DzShell(
+      title: 'ديزل',
+      badge: s.roleName,
+      badgeColor: DzRoleColors.staff,
+      subtitle: s.name,
+      tabs: [
+        ShellTab(label: 'الرئيسية', icon: Icons.home_outlined, selectedIcon: Icons.home, builder: (_) => pages[0]),
+        ShellTab(label: 'مهامي', icon: Icons.task_alt_outlined, selectedIcon: Icons.task_alt, builder: (_) => pages[1]),
+        ShellTab(label: 'الأقسام', icon: Icons.grid_view_outlined, selectedIcon: Icons.grid_view, builder: (_) => pages[2]),
+        ShellTab(label: 'حسابي', icon: Icons.person_outline, selectedIcon: Icons.person, builder: (_) => pages[3]),
+      ],
+      drawerEntries: [
+        DrawerEntry(label: 'حسابي', icon: Icons.person_outline, onTap: (c) => pushPage(c, 'حسابي', const _Account())),
+        DrawerEntry(label: 'خروج', icon: Icons.logout, danger: true, onTap: (c) => scope.signOut()),
+      ],
+      drawerFooter: Text('ديزل للأعمال · ${s.roleName}', style: const TextStyle(fontSize: DzFont.small, color: DzColors.muted)),
     );
   }
 }
@@ -312,7 +315,7 @@ class _RoleHome extends StatelessWidget {
       Text(s.roleName, style: const TextStyle(color: DzColors.muted)),
       const SizedBox(height: 16),
       for (final k in entities) _EntityCard(entity: s.entities[k]!),
-      if (entities.isEmpty) const Card(child: ListTile(title: Text('مفيش أقسام متاحة لدورك'))),
+      if (entities.isEmpty) const Card(child: DzEmptyState(icon: Icons.folder_off_outlined, title: 'مفيش أقسام متاحة لدورك', compact: true)),
     ]);
   }
 }
@@ -444,7 +447,7 @@ class _MyTasksState extends State<_MyTasks> {
             if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
             if (snap.hasError) return ListView(children: [ListTile(leading: const Icon(Icons.cloud_off), title: Text(_err(snap.error!)))]);
             final rows = snap.data!;
-            if (rows.isEmpty) return ListView(children: const [ListTile(leading: Icon(Icons.inbox_outlined), title: Text('مفيش مهام عليك'))]);
+            if (rows.isEmpty) return ListView(children: const [DzEmptyState(icon: Icons.task_alt, title: 'مفيش مهام عليك', line: 'أول ما يتسندلك شغل هيظهر هنا.')]);
             return ListView(children: [
               for (final a in rows)
                 ListTile(
@@ -567,7 +570,7 @@ class _EntityListScreenState extends State<EntityListScreen> {
                 var rows = snap.data!;
                 if (_stage != null && bf != null) rows = [for (final r in rows) if ('${r[bf.key]}' == _stage) r];
                 if (_q.isNotEmpty) rows = [for (final r in rows) if (r.values.any((v) => '$v'.contains(_q))) r];
-                if (rows.isEmpty) return ListView(children: const [ListTile(leading: Icon(Icons.inbox_outlined), title: Text('مفيش نتايج'))]);
+                if (rows.isEmpty) return ListView(children: const [DzEmptyState(icon: Icons.search_off, title: 'مفيش نتايج', line: 'جرّب كلمة تانية أو شيل الفلتر.')]);
                 return ListView.separated(
                   itemCount: rows.length,
                   separatorBuilder: (_, __) => const Divider(height: 1),

@@ -40,7 +40,7 @@ class DzShell extends StatefulWidget {
     this.badgeColor,
     this.actions = const [],
     this.drawerFooter,
-  }) : assert(tabs.length == 3);
+  }) : assert(tabs.length == 3 || tabs.length == 4, 'three tabs, or four for the staff app');
 
   final String title;
   final String subtitle;
