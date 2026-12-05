@@ -1,0 +1,9 @@
+tmp/
+node_modules/
+*.bak
+*.bak-*
+*.log
+public/download/*.apk
+canvaskit/
+*.wasm
+release-files.json.bak*

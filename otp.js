@@ -1,0 +1,50 @@
+'use strict';
+// كود دخول بالإيميل لحسابات البوابة (عملاء وملاك): 6 أرقام صالحة 10 دقايق، استخدام واحد، 5 محاولات.
+// التحقق بخطوتين للموظفين إجباري بعد مهلة 7 أيام من أول دخول بعد التفعيل. (REQ-A46 مرحلة 1، تطبيق الموبايل مرحلة 2)
+const crypto = require('crypto'); const D = require('./db'); const K = require('./compute');
+D.db.exec('CREATE TABLE IF NOT EXISTS login_otp (user_id INTEGER PRIMARY KEY, hash TEXT NOT NULL, expires INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, sent_at INTEGER NOT NULL)');
+if (!D.db.prepare('PRAGMA table_info(users)').all().some(c => c.name === 'twofa_grace')) D.db.exec('ALTER TABLE users ADD COLUMN twofa_grace TEXT');
+const TTL = 10 * 60 * 1000, MAX_TRIES = 5, COOLDOWN = 30 * 1000, GRACE_DAYS = 7;
+const NON_STAFF = ['portal', 'driver', 'applicant', 'agent'];
+const staffRole = (role) => !NON_STAFF.includes(role);
+const hashOf = (u, code) => crypto.createHash('sha256').update(`${u.id}|${u.salt || ''}|${code}`).digest('hex');
+const mask = (e) => { const [a, b] = String(e).split('@'); return (a.length <= 2 ? a[0] : a.slice(0, 2)) + '***@' + b; };
+function issue(u) {   // يرجّع الكود، أو null لو لسه في فترة الانتظار بين الإرسالين
+  const row = D.db.prepare('SELECT sent_at FROM login_otp WHERE user_id=?').get(u.id); if (row && Date.now() - row.sent_at < COOLDOWN) return null;
+  const code = String(crypto.randomInt(100000, 1000000));
+  D.db.prepare('INSERT OR REPLACE INTO login_otp(user_id,hash,expires,attempts,sent_at) VALUES(?,?,?,?,?)').run(u.id, hashOf(u, code), Date.now() + TTL, 0, Date.now()); return code;
+}
+function verify(u, code) {
+  const row = D.db.prepare('SELECT * FROM login_otp WHERE user_id=?').get(u.id); const c = String(code || '').replace(/\D/g, '');
+  if (!row || Date.now() > row.expires || row.attempts >= MAX_TRIES) return false;
+  const a = Buffer.from(hashOf(u, c)), b = Buffer.from(row.hash);
+  if (c.length === 6 && a.length === b.length && crypto.timingSafeEqual(a, b)) { D.db.prepare('DELETE FROM login_otp WHERE user_id=?').run(u.id); return true; }
+  D.db.prepare('UPDATE login_otp SET attempts=attempts+1 WHERE user_id=?').run(u.id); return false;
+}
+const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+// مهلة الموظف: بتبدأ أول مرة يدخل (أو يفتح النظام) بعد التفعيل، وبتتحفظ
+const TWOFA_DEADLINE = () => String(D.getSettings().twofa_deadline || '2026-12-10');   // PH-14-F04 (قرار Main): مهلة ثابتة لكل الموظفين لحد التاريخ ده لما require_2fa يتفعّل
+const isOwnerId = (id) => { try { const r = D.db.prepare('SELECT username,role FROM users WHERE id=?').get(id); return !!r && require('./backupx').isOwner(r); } catch { return false; } };   // حساب المالك ما بيتقفلش
+function graceOf(id) {
+  const r = D.db.prepare('SELECT role,totp_enabled,twofa_grace FROM users WHERE id=?').get(id); if (!r || !staffRole(r.role) || r.totp_enabled) return null;
+  if (D.getSettings().require_2fa) return TWOFA_DEADLINE();
+  if (!r.twofa_grace) { const g = addDays(K.todayISO(), GRACE_DAYS); D.db.prepare('UPDATE users SET twofa_grace=? WHERE id=?').run(g, id); return g; } return r.twofa_grace;
+}
+const enforced = (id) => { const r = D.db.prepare('SELECT role,totp_enabled,review_account FROM users WHERE id=?').get(id); if (!r || !staffRole(r.role) || r.totp_enabled || r.review_account) return false; if (isOwnerId(id)) return false; if (D.getSettings().require_2fa) return K.todayISO() > TWOFA_DEADLINE(); const g = graceOf(id); return !!g && K.todayISO() > g; };
+const info = (id) => { const r = D.db.prepare('SELECT role,totp_enabled FROM users WHERE id=?').get(id); if (!r || !staffRole(r.role)) return null; return { enabled: !!r.totp_enabled, grace_until: r.totp_enabled ? null : graceOf(id), enforced: enforced(id) }; };
+
+// جهاز موثوق: بعد نجاح كود التطبيق ممكن المستخدم يختار "تذكر الجهاز 30 يوم". الكوكي dtd عشوائي والمخزّن هاش فقط،
+// وبيتبطل تلقائيًا لو اتغيرت كلمة المرور أو اتعاد ضبط التحقق (البصمة fp).
+D.db.exec('CREATE TABLE IF NOT EXISTS trusted_devices (hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, fp TEXT NOT NULL, expires INTEGER NOT NULL)');
+const TRUST_DAYS = 30, sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
+const fpOf = (u) => sha(`${u.hash || ''}|${u.totp_secret || ''}`);
+function trustIssue(u, secure) {
+  const tok = crypto.randomBytes(32).toString('hex'); D.db.prepare('DELETE FROM trusted_devices WHERE expires<?').run(Date.now());
+  D.db.prepare('INSERT INTO trusted_devices VALUES(?,?,?,?)').run(sha(tok), u.id, fpOf(u), Date.now() + TRUST_DAYS * 86400000);
+  return `dtd=${tok}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${TRUST_DAYS * 86400}${secure ? '; Secure' : ''}`;
+}
+function trustOk(u, tok) {
+  if (!tok) return false; const r = D.db.prepare('SELECT * FROM trusted_devices WHERE hash=?').get(sha(tok));
+  return !!r && r.user_id === u.id && r.expires > Date.now() && r.fp === fpOf(u);
+}
+module.exports = { trustIssue, trustOk, TRUST_DAYS, issue, verify, mask, staffRole, graceOf, enforced, info, TTL, GRACE_DAYS };

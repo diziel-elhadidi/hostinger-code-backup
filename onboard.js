@@ -1,0 +1,259 @@
+'use strict';
+// التسجيل الذاتي واعتماد الحسابات:
+//   أي شخص (عميل / مورد / سائق / موظف) ينشئ حسابه برقم الموبايل أو بحساب جوجل، ويدخل فوراً لكن بدور "متقدّم" لا يرى أي بيانات.
+//   الإدارة تطلب مستنداته، هو يرفعها، الإدارة تعتمدها، ثم تعتمد الحساب فيتحول لحساب فعلي (طرف / سائق / موظف).
+//   /api/signup , /api/google      عامة (إنشاء الحساب / الدخول بجوجل)
+//   /api/me/*                      للمتقدّم نفسه: بياناته ومستنداته
+//   /api/signups/*                 للإدارة: المراجعة وطلب المستندات والاعتماد
+const crypto = require('node:crypto');
+const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const EX = require('./extras'); const ID = require('./identity'); const AG = require('./agent');
+
+const ROLE = 'applicant';
+const KINDS = { client: 'عميل', supplier: 'مورد', driver: 'سائق', staff: 'موظف', agent: 'وكيل' };
+const DEFAULT_DOCS = { client: ['السجل التجاري', 'البطاقة الضريبية', 'بطاقة الرقم القومي للمسؤول'], supplier: ['بطاقة الرقم القومي', 'السجل التجاري أو البطاقة الضريبية'], driver: ['بطاقة الرقم القومي', 'رخصة القيادة'], staff: ['بطاقة الرقم القومي'], agent: ['بطاقة الرقم القومي', 'السجل التجاري', 'البطاقة الضريبية'] };
+for (const [tb, c, ty] of [['signup_docs', 'optional', 'INTEGER'], ['signups', 'client_class', 'TEXT']]) if (!D.db.prepare(`PRAGMA table_info(${tb})`).all().some(x => x.name === c)) D.db.exec(`ALTER TABLE ${tb} ADD COLUMN ${c} ${ty}`);
+// PH-19-F05: العميل الفرد: بطاقة الرقم القومي مطلوبة، والسجل التجاري والبطاقة الضريبية بيتعرضوا لكن اختياريين
+const INDIV_DOCS = [['بطاقة الرقم القومي', 0], ['السجل التجاري', 1], ['البطاقة الضريبية', 1]];
+const ST = { pending: 'بانتظار المراجعة', ok: 'معتمد', no: 'مرفوض' };
+const DOC = { need: 'مطلوب', up: 'مرفوع', ok: 'معتمد', no: 'مرفوض' };
+const DOC_EXT = ['.pdf', '.jpg', '.jpeg', '.png', '.webp'];
+const PORTAL_PERMS = JSON.stringify({ accounts: false, driver_phone: true, map: true });
+
+// رقم موبايل مصري بصيغة 01xxxxxxxxx، أو '' لو غير صالح
+function phoneNorm(v) { let d = String(v || '').replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[^\d]/g, ''); if (d.startsWith('0020')) d = '0' + d.slice(4); else if (d.startsWith('20') && d.length === 12) d = '0' + d.slice(2); else if (d.length === 10 && d.startsWith('1')) d = '0' + d; return /^01[0125]\d{8}$/.test(d) ? d : ''; }
+const clip = (v, n) => String(v ?? '').trim().slice(0, n);
+const kindOfUser = (u) => { try { return JSON.parse(u.perms || '{}').kind || ''; } catch { return ''; } };
+const signupOf = (userId) => D.db.prepare('SELECT * FROM signups WHERE user_id=? ORDER BY id DESC LIMIT 1').get(userId);
+const docsOf = (sid) => D.db.prepare('SELECT * FROM signup_docs WHERE signup_id=? ORDER BY id').all(sid);
+// طلبات نقل تجريبية يرسلها العميل قبل تفعيل حسابه: تتحول لطلبات فعلية (بانتظار الموافقة) عند التفعيل، ولا يُنفَّذ منها شيء قبله
+const reqsOf = (sid) => D.db.prepare('SELECT id,from_place,to_place,cargo,tons,trucks_needed,notes,created_at,offer FROM signup_requests WHERE signup_id=? ORDER BY id DESC').all(sid);
+const MAX_TRIAL = 5;
+const docView = (d) => ({ optional: !!d.optional, id: d.id, title: d.optional ? d.title + ' (اختياري)' : d.title, status: d.status, note: d.note || '', name: d.name || '', size: d.size || null, uploaded_at: d.uploaded_at || null, has_file: !!d.stored });
+const signupView = (s) => ({ client_class: s.client_class || '', marketing_ok: !!s.marketing_ok, id: s.id, kind: s.kind, kind_name: KINDS[s.kind], name: s.name, phone: s.phone || '', contact: s.contact || '', address: s.address || '', note: s.note || '', trucks_count: s.trucks_count ?? null, status: s.status, reason: s.reason || '', created_at: s.created_at, decided_by: s.decided_by || '', decided_at: s.decided_at || '', ref: s.ref || '', agent: s.agent || '', agent_name: s.agent ? ((AG.byCode(s.agent) || {}).name || '') : '' });
+
+// حد أقصى للمحاولات لكل عنوان (يمنع إغراق النظام بطلبات وهمية)
+const hits = new Map();
+function limited(key, max, ms) { return require('./rate').hit(key, ms) > max; }
+
+function createApplicant({ kind, name, phone, username, salt, hash, email, google_sub, contact, address, note, trucks_count, ip, agent, marketing, client_class }) {
+  return D.tx(() => {
+    const uid = Number(D.db.prepare('INSERT INTO users(username,name,role,salt,hash,perms,phone,email,google_sub,active,must_change,created_at) VALUES(?,?,?,?,?,?,?,?,?,1,0,?)').run(username, name, ROLE, salt || null, hash || null, JSON.stringify({ kind }), phone || null, email || null, google_sub || null, D.now()).lastInsertRowid);
+    const sid = Number(D.db.prepare('INSERT INTO signups(user_id,kind,name,phone,contact,address,note,trucks_count,status,created_at,ip,agent,client_class) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(uid, kind, name, phone || null, contact || null, address || null, note || null, trucks_count ?? null, ST.pending, D.now(), ip || null, agent || null, kind === 'client' && client_class === 'فرد' ? 'فرد' : null).lastInsertRowid);
+    const ins = D.db.prepare('INSERT INTO signup_docs(signup_id,title,status,requested_by,requested_at,optional) VALUES(?,?,?,?,?,?)'); if (kind === 'client' && client_class === 'فرد') { for (const [t, op] of INDIV_DOCS) ins.run(sid, t, DOC.need, 'النظام', D.now(), op); } else for (const t of DEFAULT_DOCS[kind]) ins.run(sid, t, DOC.need, 'النظام', D.now(), 0);
+    if (marketing) D.db.prepare('UPDATE signups SET marketing_ok=1, marketing_at=? WHERE id=?').run(D.now(), sid);
+    D.audit(username, 'signup', 'signups', String(sid), { kind, name, via: google_sub ? 'google' : 'phone', agent: agent || undefined }); return uid;
+  });
+}
+
+// ---------- الدخول بجوجل: التحقق من توكن الهوية (RS256) بمفاتيح جوجل المعلنة ----------
+let jwks = { at: 0, keys: [] };
+let fetchKeys = async () => { const r = await fetch('https://www.googleapis.com/oauth2/v3/certs', { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error('jwks ' + r.status); return (await r.json()).keys || []; };
+// خطاف اختبار محلي فقط: مفاتيح جوجل بديلة من ملف (مش مستخدم على الاستضافة — تغيير متغيرات البيئة ممنوع هناك)
+if (process.env.DIZIEL_GOOGLE_TEST_JWKS) { try { const keys = JSON.parse(require('fs').readFileSync(process.env.DIZIEL_GOOGLE_TEST_JWKS, 'utf8')); fetchKeys = async () => keys; } catch { /* يفضل الافتراضي */ } }
+async function googleVerify(credential, clientId) {
+  const parts = String(credential || '').split('.'); if (parts.length !== 3) return null;
+  let head, body; try { head = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')); body = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')); } catch { return null; }
+  if (head.alg !== 'RS256' || !head.kid) return null;
+  if (Date.now() - jwks.at > 6 * 3600000 || !jwks.keys.some(k => k.kid === head.kid)) { try { jwks = { at: Date.now(), keys: await fetchKeys() }; } catch { if (!jwks.keys.length) return null; } }
+  const jwk = jwks.keys.find(k => k.kid === head.kid); if (!jwk) return null;
+  let ok = false; try { ok = crypto.verify('RSA-SHA256', Buffer.from(parts[0] + '.' + parts[1]), crypto.createPublicKey({ key: jwk, format: 'jwk' }), Buffer.from(parts[2], 'base64url')); } catch { return null; }
+  const now = Date.now() / 1000;
+  if (!ok || body.aud !== clientId || !['accounts.google.com', 'https://accounts.google.com'].includes(body.iss) || !(body.exp > now - 30) || !body.sub || !body.email || body.email_verified === false) return null;
+  return { sub: String(body.sub), email: String(body.email).toLowerCase().slice(0, 120), name: clip(body.name || body.email, 80), hd: body.hd ? String(body.hd).toLowerCase() : '' };
+}
+
+// ---------- مسارات عامة: إنشاء حساب / دخول بجوجل ----------
+async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, ip, newSession, staffGoogle }) {
+  if (p[0] === 'signup' && method === 'POST') {
+    const busy = () => new HttpErr(429, 'محاولات كثيرة. حاول بعد ساعة أو تواصل معنا على الواتساب.'); if (limited('sa|' + ip, 40, 3600000)) throw busy();
+    const b = await readBody(req); if (b.website) return send(res, 200, { ok: true }), true;    // حقل مخفي يملؤه الروبوت فقط
+    const kind = String(b.kind || ''); if (!KINDS[kind]) throw bad('اختر نوع الحساب');
+    const name = clip(b.name, 120); if (name.length < 3) throw bad('اكتب الاسم كاملاً');
+    const phone = phoneNorm(b.phone); if (!phone) throw bad('رقم الموبايل غير صحيح. اكتبه 11 رقم، مثال: 01012345678');
+    if (String(b.password || '').length < 8) throw bad('كلمة المرور 8 أحرف على الأقل');
+    if (D.db.prepare('SELECT 1 FROM users WHERE username=? OR phone=?').get(phone, phone)) {
+      D.audit('-', 'signup_dup', 'signups', phone, { ip });
+      if (limited('su|' + ip, 8, 3600000)) throw busy();
+      return send(res, 200, { ok: true }), true;   // نفس الرد بالظبط، من غير كشف
+    }
+    if (D.db.prepare('SELECT COUNT(*) c FROM signups WHERE status=?').get(ST.pending).c > 500) throw new HttpErr(429, 'التسجيل متوقف مؤقتاً. تواصل معنا على الواتساب.');
+    if (limited('su|' + ip, 8, 3600000) || limited('su|all', 300, 3600000)) throw busy();      // حسابات جديدة فعلاً: 8 في الساعة لكل عنوان
+    let agent = null; if (b.agent && (kind === 'driver' || kind === 'supplier')) { const a = AG.activeAgent(String(b.agent).trim().toUpperCase()); if (!a) throw bad('كود الوكيل غير صحيح. اتأكد منه مع الوكيل أو سيبه فاضي.'); agent = a.code; }   // سجّل عن طريق وكيل ديزل
+    let contact = clip(b.contact, 80); if (kind === 'agent') { if (!clip(b.address, 200)) throw bad('اكتب المحافظة والمنطقة اللي هتشتغل فيها'); contact = AG.TRACKS.includes(b.contact) ? b.contact : null; }   // للوكيل: الخانة دي = مجال الوكالة
+    const h = D.hashPw(String(b.password)); const tc = Math.trunc(+b.trucks_count);
+    const uid = createApplicant({ kind, name, phone, username: phone, salt: h.salt, hash: h.hash, contact, address: clip(b.address, 200), note: clip(b.note, 500), trucks_count: Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null, ip, agent, marketing: b.marketing === true, client_class: clip(b.client_class, 10) });
+    return send(res, 200, { ok: true }, { 'Set-Cookie': newSession(uid) }), true;
+  }
+  if (p[0] === 'google' && method === 'POST') {
+    const clientId = D.getSettings().google_client_id; if (!clientId) throw bad('الدخول بجوجل غير مفعّل');
+    if (limited('g|' + ip, 40, 3600000)) throw new HttpErr(429, 'محاولات كثيرة، حاول لاحقاً');
+    const b = await readBody(req, 20000); const g = await googleVerify(b.credential, clientId); if (!g) throw new HttpErr(401, 'تعذر التحقق من حساب جوجل. حاول مرة أخرى.');
+    if (staffGoogle) { const r = await staffGoogle(g, b); if (r) return send(res, 200, { ok: true }, { 'Set-Cookie': r.cookies }), true; }   // موظف/مالك: إيميل الشركة المسجل على حسابه (قرار المالك 50808008 و50808429)
+    let u = D.db.prepare('SELECT * FROM users WHERE google_sub=?').get(g.sub);
+    if (u && !u.active) { const s = signupOf(u.id); throw new HttpErr(403, s && s.status === ST.no ? `تم رفض طلب التسجيل${s.reason ? ': ' + s.reason : ''}` : 'الحساب معطّل. تواصل مع الشركة.'); }
+    if (!u) {
+      const kind = String(b.kind || ''); if (!KINDS[kind]) return send(res, 404, { error: 'مفيش حساب مرتبط بحساب جوجل ده. اضغط "إنشاء حساب" أولاً.', need_signup: true }), true;
+      if (limited('su|' + ip, 8, 3600000)) throw new HttpErr(429, 'محاولات كثيرة. حاول بعد ساعة.');
+      if (D.db.prepare('SELECT 1 FROM users WHERE username=?').get(g.email)) throw bad('الإيميل ده له حساب بالفعل. سجّل الدخول باسم المستخدم وكلمة المرور.');
+      const uid = createApplicant({ kind, name: g.name, phone: null, username: g.email, email: g.email, google_sub: g.sub, ip }); u = { id: uid, username: g.email };
+    }
+    // p54h20 (ملاحظة المالك 51759943): نفس فحوصات الدخول العادي — حظر الجهاز، قيد الحساب الواحد للجهاز، وربط الجلسة بالجهاز
+    const DV = require('./devices');
+    const didOld = (String(req.headers.cookie || '').match(/(?:^|;\s*)did=([a-f0-9]{32})/) || [])[1], did = DV.validDid(didOld) ? didOld : DV.newDid();
+    const didCk = !DV.validDid(didOld) ? `did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${process.env.COOKIE_SECURE === '1' ? '; Secure' : ''}` : null;
+    const errCk = (e) => { if (didCk) e.ck = didCk; return e; };
+    if (DV.isBlocked(u.id, did)) { D.audit(u.username, 'login_blocked_device', 'users', u.username); throw errCk(new HttpErr(403, 'الجهاز ده محظور من حسابك. تواصل مع الإدارة.')); }
+    if (D.getSettings().device_single_account === true) { const oa = DV.otherAccount(u.id, did); if (oa) { D.audit(u.username, 'login_device_other_account', 'users', u.username, { other: oa }); throw errCk(new HttpErr(403, 'الجهاز ده مستخدم بحساب تاني حاليًا. سجّل خروج من الحساب التاني أو كلم مدير النظام.')); } }
+    // قرار المالك 51815482: كود إيميل بعد تحقق جوجل للعميل، زي الدخول العادي حرفيًا (قاعدة portal_login_otp) — مع ربط الجلسة بالجهاز وتأكيده مرة واحدة حسب القاعدة
+    const OTPm = require('./otp'), dtdTok = (String(req.headers.cookie || '').match(/(?:^|;\s*)dtd=([a-f0-9]{64})/) || [])[1]; let gOtpOk = false;   // p54h20 (51835528): الجهاز الموثوق يتخطى كود الإيميل
+    if (u.role === require('./portal').ROLE && D.getSettings().portal_login_otp !== false && process.env.DIZIEL_TEST_FAST_LOGIN !== '1' && !OTPm.trustOk(u, dtdTok)) {
+      const CH = require('./channels').active(), em = String(u.email || g.email || '').trim();
+      if (!CH.available(u)) D.audit(u.username, 'login_otp_skipped', 'users', u.username, { why: CH.why(u), via: 'google' });
+      else if (!b.otp) {
+        const code = OTPm.issue(u);
+        if (code) {
+          if (process.env.DIZIEL_OTP_ECHO_FILE) require('fs').appendFileSync(process.env.DIZIEL_OTP_ECHO_FILE, u.username + ' ' + code + '\n');
+          else { let okSend = false; try { okSend = await CH.send(u, code, 10); } catch {} if (!okSend) throw errCk(new HttpErr(503, 'تعذر إرسال كود الدخول للإيميل. حاول بعد شوية أو تواصل مع مدير النظام.')); }
+          D.audit(u.username, 'login_otp_sent', 'users', u.username, { channel: CH.id, via: 'google' });
+        }
+        return send(res, 401, { error: `بعتنا كود من 6 أرقام على إيميلك ${OTPm.mask(em)}. اكتبه هنا (صالح 10 دقايق).`, need_email_otp: true }, didCk ? { 'Set-Cookie': didCk } : {}), true;
+      } else if (!OTPm.verify(u, b.otp)) { D.audit(u.username, 'login_otp_fail', 'users', u.username, { via: 'google' }); return send(res, 401, { error: 'الكود غلط أو منتهي. ارجع وابدأ الدخول من جديد.', need_email_otp: true }, didCk ? { 'Set-Cookie': didCk } : {}), true; }
+      else gOtpOk = true;
+    }
+    D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username, { via: 'google' });
+    const sck = newSession(u.id); DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip);
+    const cks = [sck]; if (didCk) cks.push(didCk); if (gOtpOk && b.remember) cks.push(OTPm.trustIssue(u, process.env.COOKIE_SECURE === '1'));
+    return send(res, 200, { ok: true }, { 'Set-Cookie': cks }), true;
+  }
+  return false;
+}
+// رسالة أوضح عند محاولة دخول حساب مرفوض (بعد التأكد من كلمة المرور)
+function loginBlockReason(userRow) { const s = signupOf(userRow.id); return s && s.status === ST.no ? `تم رفض طلب التسجيل${s.reason ? ': ' + s.reason : ''}. للاستفسار تواصل مع الشركة.` : null; }
+
+// ---------- تحويل الطلب المعتمد إلى حساب فعلي ----------
+function convert(s, b, admin, bad) {
+  const c = K.computeAll(); const user = D.db.prepare('SELECT * FROM users WHERE id=?').get(s.user_id); if (!user) throw bad('حساب المتقدّم غير موجود');
+  const stamp = { approval: 'معتمد', approval_by: admin.name || admin.username, approval_at: K.todayISO(), source: 'تطبيق' }; let ref, attachTo = null;
+  if (s.kind === 'client' || s.kind === 'supplier') {
+    const allowed = s.kind === 'client' ? ['عميل مباشر', 'عميل باطن'] : ['مورد', 'مالك فرد', 'بروكر']; const type = allowed.includes(b.type) ? b.type : allowed[0];
+    let sales = null; if (s.kind === 'client' && b.sales_emp) { const e = c.maps.emp.get(String(b.sales_emp)); if (!e || e.role !== 'سيلز') throw bad('موظف السيلز غير صحيح'); sales = e.code; }
+    if (b.party) {   // ربط الحساب بطرف مسجّل من قبل (بدل ما يتكرر)
+      const p = c.maps.par.get(String(b.party)); if (!p) throw bad('الطرف المختار غير موجود'); if (!allowed.includes(p.type)) throw bad(`الطرف ${p.code} نوعه (${p.type}) ولا يناسب حساب ${KINDS[s.kind]}`);
+      ref = p.code; if (p.approval !== 'معتمد') D.update('parties', p.code, stamp, admin.username);
+    } else { const np = Object.assign({ name: s.name, type, phone: s.phone, contact: s.contact || null, address: s.address || null, reg_date: K.todayISO(), status: 'نشط', tax_class: s.kind === 'client' && s.client_class === 'فرد' ? 'فرد' : undefined, sales_emp: sales, notes: s.note || null }, stamp); ID.canonize('parties', np); ID.check('parties', np, null, c, (m) => bad(m + ' لو هو نفس الطرف اربطه بيه من خانة (ربط بطرف مسجّل).'));
+      ref = D.insert('parties', np, admin.username); }
+    D.db.prepare('UPDATE users SET role=?, party=?, perms=? WHERE id=?').run('portal', ref, PORTAL_PERMS, user.id); attachTo = ['parties', ref];
+    if (s.agent && s.kind === 'supplier') D.db.prepare('UPDATE parties SET agent=? WHERE code=? AND agent IS NULL').run(s.agent, ref);   // المورد اللي جابه وكيل بيتحسب له
+    if (s.kind === 'client') for (const r of reqsOf(s.id).reverse()) {   // الطلبات التجريبية تصبح طلبات فعلية، وكل طلب ينتظر موافقة الإدارة
+      const code = D.insert('offers', { date: K.todayISO(), client: ref, from_place: r.from_place, to_place: r.to_place, cargo: r.cargo, tons: r.tons, trucks_needed: r.trucks_needed || 1, status: 'جديد', notes: r.notes, approval: 'بانتظار الموافقة', source: 'تطبيق' }, user.username);
+      D.db.prepare('UPDATE signup_requests SET offer=? WHERE id=?').run(code, r.id);
+    }
+  } else if (s.kind === 'driver') {
+    if (b.driver) { const d = c.maps.drv.get(String(b.driver)); if (!d) throw bad('السائق المختار غير موجود'); if (D.db.prepare("SELECT 1 FROM users WHERE role='driver' AND party=?").get(d.code)) throw bad(`السائق ${d.code} له حساب تطبيق بالفعل`); ref = d.code; if (d.approval !== 'معتمد') D.update('drivers', d.code, stamp, admin.username); }
+    else {   // سائق جديد: سجل مستقل، مش تابع لمورد
+      const nd = Object.assign({ name: s.name, phone: s.phone, status: 'نشط', address: s.address || null, join_date: K.todayISO(), notes: s.note || null }, stamp); ID.canonize('drivers', nd); ID.check('drivers', nd, null, c, (m) => bad(m + ' لو هو نفس السائق اربطه بيه من خانة (ربط بسائق مسجّل).'));
+      ref = D.insert('drivers', nd, admin.username); }
+    D.db.prepare('UPDATE users SET role=?, party=?, perms=NULL WHERE id=?').run('driver', ref, user.id); attachTo = ['drivers', ref];
+    if (s.agent) D.db.prepare('UPDATE drivers SET agent=? WHERE code=? AND agent IS NULL').run(s.agent, ref);
+  } else if (s.kind === 'agent') {   // وكيل ديزل: سجل وكيل جديد بعمولته (من الإدارة أو الافتراضي)
+    if (!EX.isMgr(admin)) throw bad('تفعيل الوكلاء للإدارة'); ref = AG.createFromSignup(s, user, b, admin, bad); attachTo = ['agents', ref];
+  } else {
+    if (admin.role !== 'admin') throw bad('إنشاء حساب موظف لمدير النظام فقط (زي صفحة المستخدمين)'); const role = String(b.role || ''); if (!M.ROLES[role]) throw bad('اختر دور الموظف في النظام');
+    let emp = null; if (b.employee) { if (!c.maps.emp.get(String(b.employee))) throw bad('كود الموظف غير موجود'); emp = String(b.employee); }
+    D.db.prepare('UPDATE users SET role=?, employee=?, perms=NULL WHERE id=?').run(role, emp, user.id); ref = user.username; if (emp) attachTo = ['employees', emp];
+  }
+  // المستندات المعتمدة تنتقل لمرفقات السجل الجديد
+  if (attachTo) for (const d of docsOf(s.id)) if (d.stored) { D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run(attachTo[0], attachTo[1], 'أخرى', d.name, d.mime, d.size, d.stored, d.title, d.uploaded_at || D.now(), user.username); D.db.prepare('UPDATE signup_docs SET stored=NULL WHERE id=?').run(d.id); }
+  return ref;
+}
+
+async function route(ctx) {
+  const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
+
+  // ---- المتقدّم نفسه ----
+  if (p[0] === 'me') {
+    if (u.role !== ROLE) throw forbid(); const s = signupOf(u.id); if (!s) throw nf('طلب التسجيل غير موجود');
+    const S = D.getSettings();
+    if (p[1] === 'onboarding' && method === 'GET') return send(res, 200, { signup: signupView(s), docs: docsOf(s.id).map(docView), company: S.company_name, whatsapp: S.emergency_whatsapp || '', needs_phone: !s.phone, can_request: s.kind === 'client' && s.status === ST.pending, requests: s.kind === 'client' ? reqsOf(s.id) : [], max_requests: MAX_TRIAL }), true;
+    if (p[1] === 'onboarding' && method === 'PUT') {
+      if (s.status !== ST.pending) throw bad('لا يمكن التعديل بعد قرار الإدارة'); const b = await readBody(req); const set = {};
+      if ('name' in b) { const n = clip(b.name, 120); if (n.length < 3) throw bad('اكتب الاسم كاملاً'); set.name = n; }
+      if ('phone' in b) { const ph = phoneNorm(b.phone); if (!ph) throw bad('رقم الموبايل غير صحيح'); if (D.db.prepare('SELECT 1 FROM users WHERE (username=? OR phone=?) AND id<>?').get(ph, ph, u.id)) throw bad('الرقم ده مسجّل على حساب آخر'); set.phone = ph; }
+      for (const k of ['contact', 'address', 'note']) if (k in b) set[k] = clip(b[k], k === 'note' ? 500 : 200) || null;
+      if ('trucks_count' in b) { const tc = Math.trunc(+b.trucks_count); set.trucks_count = Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null; }
+      const keys = Object.keys(set); if (keys.length) { D.db.prepare(`UPDATE signups SET ${keys.map(k => `"${k}"=?`).join(',')} WHERE id=?`).run(...keys.map(k => set[k]), s.id); if (set.phone) D.db.prepare('UPDATE users SET phone=? WHERE id=?').run(set.phone, u.id); if (set.name) D.db.prepare('UPDATE users SET name=? WHERE id=?').run(set.name, u.id); }
+      return send(res, 200, { ok: true }), true;
+    }
+    if (p[1] === 'requests') {
+      if (s.kind !== 'client') throw forbid('طلبات النقل لحسابات العملاء'); if (s.status !== ST.pending) throw bad('لا يمكن إضافة طلبات بعد قرار الإدارة');
+      if (method === 'POST' && !p[2]) {
+        const b = await readBody(req); const from = clip(b.from_place, 120), to = clip(b.to_place, 120); if (!from || !to) throw bad('اكتب مكان التحميل ومكان التسليم'); if (!(Number(b.tons) > 0)) throw bad('اكتب حمولة الطلب بالطن — الوزن هو الأساس اللي بيتحدد عليه السعر.');
+        if (reqsOf(s.id).length >= MAX_TRIAL) throw bad(`تقدر تبعت ${MAX_TRIAL} طلبات بس قبل تفعيل الحساب. الباقي بعد التفعيل.`);
+        const tons = +b.tons, tr = Math.trunc(+b.trucks_needed);
+        D.db.prepare('INSERT INTO signup_requests(signup_id,from_place,to_place,cargo,tons,trucks_needed,notes,created_at) VALUES(?,?,?,?,?,?,?,?)').run(s.id, from, to, clip(b.cargo, 120) || null, Number.isFinite(tons) && tons > 0 && tons < 100000 ? tons : null, Number.isFinite(tr) && tr > 0 && tr < 1000 ? tr : 1, clip(b.notes, 500) || null, D.now());
+        D.audit(u.username, 'signup_request', 'signups', String(s.id), { from, to }); return send(res, 200, { ok: true }), true;
+      }
+      if (method === 'DELETE' && p[2]) { D.db.prepare('DELETE FROM signup_requests WHERE id=? AND signup_id=? AND offer IS NULL').run(+p[2], s.id); return send(res, 200, { ok: true }), true; }
+      throw nf();
+    }
+    if (p[1] === 'docs' && p[2]) {
+      const d = D.db.prepare('SELECT * FROM signup_docs WHERE id=? AND signup_id=?').get(+p[2], s.id); if (!d) throw nf('المستند غير موجود');
+      if (method === 'GET' && p[3] === 'file') { EX.sendStored(res, url, d.stored, d.name || 'file', nf); return true; }
+      if (method === 'POST' && !p[3]) {
+        if (s.status !== ST.pending) throw bad('لا يمكن الرفع بعد قرار الإدارة'); if (d.status === DOC.ok) throw bad('المستند ده اتعتمد خلاص');
+        if (limited('up|' + u.id, 40, 3600000)) throw bad('رفعت ملفات كتير. استنى شوية وجرّب تاني.');
+        const b = await readBody(req, 12e6); const f = EX.storeUpload(b.name, b.data, bad, DOC_EXT); EX.removeStored(d.stored);
+        D.db.prepare('UPDATE signup_docs SET stored=?, name=?, mime=?, size=?, uploaded_at=?, status=?, note=NULL, decided_by=NULL, decided_at=NULL WHERE id=?').run(f.stored, f.name, f.mime, f.size, D.now(), DOC.up, d.id);
+        D.audit(u.username, 'signup_doc_upload', 'signups', String(s.id), { doc: d.title }); return send(res, 200, { ok: true }), true;
+      }
+    }
+    throw nf();
+  }
+
+  // ---- الإدارة ----
+  if (p[0] === 'signups') {
+    if (!EX.isMgr(u)) throw forbid('مراجعة طلبات التسجيل للإدارة فقط');
+    if (method === 'GET' && !p[1]) { const st = url.searchParams.get('status'); const rows = st === 'all' ? D.db.prepare('SELECT * FROM signups ORDER BY id DESC LIMIT 300').all() : D.db.prepare('SELECT * FROM signups WHERE status=? ORDER BY id').all(ST.pending); return send(res, 200, rows.map(listRow)), true; }
+    const s = D.db.prepare('SELECT * FROM signups WHERE id=?').get(+p[1]); if (!s) throw nf('طلب التسجيل غير موجود');
+    if (method === 'GET' && !p[2]) {
+      const c = K.computeAll(); const user = D.db.prepare('SELECT username,email,google_sub,last_login FROM users WHERE id=?').get(s.user_id) || {};
+      const sameDriver = s.kind === 'driver' && s.phone ? c.R.drivers.filter(d => phoneNorm(d.phone) === s.phone).map(d => ({ code: d.code, name: d.name })) : [];
+      const sameParty = s.phone && s.kind !== 'driver' ? c.R.parties.filter(x => phoneNorm(x.phone) === s.phone).map(x => ({ code: x.code, name: x.name, type: x.type })) : [];
+      return send(res, 200, Object.assign(signupView(s), { username: user.username || '', email: user.email || '', via: user.google_sub ? 'جوجل' : 'الموبايل', docs: docsOf(s.id).map(docView), requests: reqsOf(s.id), same_driver: sameDriver, same_party: sameParty, roles: M.ROLES, agent_defaults: s.kind === 'agent' ? AG.defaults() : null })), true;
+    }
+    if (p[2] === 'docs') {
+      if (method === 'POST' && !p[3]) { if (s.status !== ST.pending) throw bad('تم البت في الطلب بالفعل'); const b = await readBody(req); const t = clip(b.title, 80); if (t.length < 2) throw bad('اكتب اسم المستند المطلوب'); if (docsOf(s.id).length >= 15) throw bad('الحد الأقصى 15 مستند');
+        D.db.prepare('INSERT INTO signup_docs(signup_id,title,status,note,requested_by,requested_at) VALUES(?,?,?,?,?,?)').run(s.id, t, DOC.need, clip(b.note, 200) || null, u.username, D.now()); D.audit(u.username, 'signup_doc_request', 'signups', String(s.id), { doc: t }); return send(res, 200, { ok: true }), true; }
+      const d = D.db.prepare('SELECT * FROM signup_docs WHERE id=? AND signup_id=?').get(+p[3], s.id); if (!d) throw nf('المستند غير موجود');
+      if (method === 'GET' && p[4] === 'file') { EX.sendStored(res, url, d.stored, d.name || 'file', nf); return true; }
+      if (s.status !== ST.pending) throw bad('تم البت في الطلب بالفعل');
+      if (method === 'DELETE' && !p[4]) { EX.removeStored(d.stored); D.db.prepare('DELETE FROM signup_docs WHERE id=?').run(d.id); return send(res, 200, { ok: true }), true; }
+      if (method === 'POST' && ['approve', 'reject'].includes(p[4])) {
+        if (!d.stored) throw bad('المستند لسه ما اترفعش'); const b = await readBody(req); const note = clip(b.note, 200);
+        if (p[4] === 'reject' && !note) throw bad('اكتب سبب الرفض عشان المتقدّم يعرف يصلّحه');
+        D.db.prepare('UPDATE signup_docs SET status=?, note=?, decided_by=?, decided_at=? WHERE id=?').run(p[4] === 'approve' ? DOC.ok : DOC.no, p[4] === 'approve' ? null : note, u.username, D.now(), d.id);
+        D.audit(u.username, 'signup_doc_' + p[4], 'signups', String(s.id), { doc: d.title, note: note || undefined }); return send(res, 200, { ok: true }), true;
+      }
+      throw nf();
+    }
+    if (method === 'POST' && p[2] === 'approve') {
+      if (s.status !== ST.pending) throw bad('تم البت في الطلب بالفعل'); const b = await readBody(req); const docs = docsOf(s.id);
+      if (!s.phone) throw bad('المتقدّم لسه ما كتبش رقم موبايله');
+      if (!docs.filter(d => !d.optional).length) throw bad('التفعيل مرفوض: مفيش أي مستند مطلوب من العميل. اطلب مستند واحد على الأقل (زي السجل التجاري)، وبعد ما يرفعه ويتعتمد فعّل الحساب.');
+      const left = docs.filter(d => d.status !== DOC.ok && !(d.optional && d.status === DOC.need)); if (left.length) throw bad(`التفعيل مرفوض: المستندات ناقصة أو لسه ما اتعتمدتش. ${left.map(d => `${d.title} (${d.status === DOC.need ? 'العميل لسه ما رفعهوش' : d.status === DOC.up ? 'مرفوع ومستني مراجعتك واعتمادك' : 'مرفوض، لازم العميل يرفع بديل'})`).join('، ')}. اعتمد/استلم المستندات دي وبعدها فعّل الحساب.`);
+      const ref = D.tx(() => { const r = convert(s, b, u, bad); D.db.prepare('UPDATE signups SET status=?, decided_by=?, decided_at=?, ref=? WHERE id=?').run(ST.ok, u.username, D.now(), r, s.id); D.bump(); D.audit(u.username, 'signup_approve', 'signups', String(s.id), { kind: s.kind, ref: r }); return r; });
+      return send(res, 200, { ok: true, ref }), true;
+    }
+    if (method === 'POST' && p[2] === 'reject') {
+      if (s.status !== ST.pending) throw bad('تم البت في الطلب بالفعل'); const b = await readBody(req); const note = clip(b.note, 300); if (!note) throw bad('اكتب سبب الرفض');
+      D.tx(() => { D.db.prepare('UPDATE signups SET status=?, decided_by=?, decided_at=?, reason=? WHERE id=?').run(ST.no, u.username, D.now(), note, s.id); D.db.prepare('UPDATE users SET active=0 WHERE id=?').run(s.user_id); D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(s.user_id); D.audit(u.username, 'signup_reject', 'signups', String(s.id), { note }); });
+      return send(res, 200, { ok: true }), true;
+    }
+    throw nf();
+  }
+  return false;
+}
+function listRow(s) { const docs = docsOf(s.id); return Object.assign(signupView(s), { docs_total: docs.length, docs_uploaded: docs.filter(d => d.stored).length, docs_approved: docs.filter(d => d.status === DOC.ok).length, docs_waiting: docs.filter(d => d.status === DOC.up).length }); }
+const pendingList = () => D.db.prepare('SELECT * FROM signups WHERE status=? ORDER BY id').all(ST.pending).map(listRow);
+
+module.exports = { DEFAULT_DOCS, route, publicRoute, loginBlockReason, phoneNorm, kindOfUser, signupOf, pendingList, ROLE, KINDS, ST, DOC, _setKeyFetcher: (f) => { fetchKeys = f; jwks = { at: 0, keys: [] }; } };

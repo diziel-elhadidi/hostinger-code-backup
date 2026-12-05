@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0B2240">
+<title>تتبع الرحلة</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:#F3F8FA;color:#0B2240;font-size:17px;line-height:1.7}
+header{background:#0B2240;color:#fff;padding:12px 16px;font-weight:700;display:flex;align-items:center;gap:12px}
+header img{height:30px;width:auto}
+header small{display:block;font-weight:400;color:#cdd5e6;font-size:13px}
+main{max-width:520px;margin:0 auto;padding:14px}
+.box{background:#fff;border:1px solid #DCE6EC;border-radius:14px;padding:16px;margin-bottom:12px}
+.trip b{display:block;font-size:20px;color:#0B2240}
+.trip span{color:#5A6B7B;font-size:14px}
+button,a.btn{display:block;width:100%;border:0;border-radius:12px;padding:16px;font:inherit;font-weight:700;font-size:19px;text-align:center;text-decoration:none;cursor:pointer}
+.go{background:#1fa855;color:#fff}.stop{background:#fff;color:#0B2240;border:1px solid #DCE6EC;font-size:15px;padding:10px}
+.wa{background:#fff;color:#178a45;border:1px solid #1fa855;font-size:15px;padding:10px;margin-top:8px}
+.nav{background:#fff;color:#0B2240;border:1px solid #DCE6EC;font-size:15px;padding:10px;margin-top:8px}
+.state{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px}
+.dot{width:16px;height:16px;border-radius:50%;background:#bbb;flex-shrink:0}
+.on .dot{background:#1fa855;animation:p 1.4s infinite}.warn .dot{background:#e0a100}.bad .dot{background:#b3261e}
+@keyframes p{0%{box-shadow:0 0 0 0 rgba(31,168,85,.6)}100%{box-shadow:0 0 0 14px rgba(31,168,85,0)}}
+.muted{color:#5A6B7B;font-size:14px}
+.err{background:#fdecea;border:1px solid #f5c2bd;color:#8a1c14;border-radius:12px;padding:12px;font-size:15px}
+.tip{background:#fff7e0;border:1px solid #f0d58a;border-radius:12px;padding:12px;font-size:15px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><img src="/img/logo-light-v2.png" alt="Diziel - ديزل" width="767" height="220"><div><span id="co">تتبع الرحلة</span><small>مشاركة موقع الشاحنة أثناء الرحلة</small></div></header>
+<main>
+  <div class="box" id="loading">جاري التحميل…</div>
+  <div class="err" id="dead" hidden></div>
+
+  <div id="app" hidden>
+    <div class="box trip"><span id="who"></span><b id="route"></b><span id="plate"></span></div>
+
+    <div class="box" id="ready">
+      <p style="margin-top:0">اضغط الزر عشان الشركة والعميل يتابعوا مكان الشاحنة <b>في الرحلة دي بس</b>. المشاركة بتقف لوحدها لما الرحلة تتسلّم.</p>
+      <button class="go" id="start">ابدأ مشاركة الموقع</button>
+      <p class="muted" style="margin-bottom:0">الموبايل هيسألك تسمح بالموقع، اختر "سماح".</p>
+    </div>
+
+    <div class="box" id="live" hidden>
+      <div class="state" id="state"><span class="dot"></span><span id="stxt">جاري تحديد موقعك…</span></div>
+      <p class="muted" id="last" style="margin:8px 0 12px">لم يُرسل موقع بعد</p>
+      <div class="tip">سيب الصفحة دي مفتوحة والشاشة شغالة طول الرحلة. لو قفلتها أو فتحت تطبيق تاني، المشاركة بتقف لحد ما ترجع لها.</div>
+      <button class="stop" id="pause" style="margin-top:12px">إيقاف المشاركة مؤقتاً</button>
+    </div>
+
+    <div class="err" id="perr" hidden></div>
+    <a class="btn nav" id="navi" target="_blank" rel="noopener" hidden>افتح الوجهة في خرائط جوجل</a>
+    <a class="btn wa" id="wa" target="_blank" rel="noopener" hidden>واتساب الشركة للطوارئ</a>
+  </div>
+
+  <div class="box" id="ended" hidden><b>الرحلة انتهت.</b><br>تم إيقاف مشاركة الموقع. شكراً لك، تقدر تقفل الصفحة.</div>
+</main>
+<script src="/drive.js?v=95edcfa2"></script>
+</body>
+</html>

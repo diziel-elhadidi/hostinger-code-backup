@@ -1,0 +1,86 @@
+'use strict';
+// صفحة السائق: يشارك موقعه أثناء الرحلة. تعمل والصفحة مفتوحة على الموبايل (المتصفح يوقف الموقع لو الصفحة اتقفلت).
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const token = location.pathname.split('/')[2] || '';
+  const wkey = new URLSearchParams(location.search).get('w') || '';
+  if (wkey) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+  const API = '/api/track/' + encodeURIComponent(token) + (wkey ? '?w=' + encodeURIComponent(wkey) : '');
+  const KEY = 'trk-on-' + token.slice(0, 12);
+  let every = 20, watchId = null, timer = null, wake = null, latest = null, queue = [], lastSent = 0, sharing = false, ended = false;
+
+  const show = (id, on) => { $(id).hidden = !on; };
+  const mem = { get: () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } }, set: (v) => { try { v ? localStorage.setItem(KEY, '1') : localStorage.removeItem(KEY); } catch {} } };
+  function waNum(v) { let d = String(v || '').replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[^\d]/g, ''); if (d.startsWith('00')) d = d.slice(2); if (/^01\d{9}$/.test(d)) d = '2' + d; return /^\d{10,15}$/.test(d) ? d : ''; }
+  function setState(cls, txt) { $('state').className = 'state ' + cls; $('stxt').textContent = txt; }
+  function dead(msg) { show('loading', false); show('app', false); $('dead').textContent = msg; show('dead', true); }
+  function finish() { ended = true; stop(true); show('app', false); show('ended', true); }
+
+  async function call(method, body) {
+    const r = await fetch(API, { method, headers: Object.assign({ 'Content-Type': 'application/json' }, wkey ? { 'X-Track-Key': wkey } : {}), body: body ? JSON.stringify(body) : undefined, cache: 'no-store', credentials: 'omit' });
+    let j = null; try { j = await r.json(); } catch {}
+    if (!r.ok) { const e = new Error((j && j.error) || 'تعذر الاتصال'); e.status = r.status; throw e; }
+    return j;
+  }
+
+  async function init() {
+    let info;
+    try { info = await call('GET'); } catch (e) { return dead(e.status === 404 || e.status === 429 ? e.message : 'مفيش اتصال بالإنترنت. افتح النت وحدّث الصفحة.'); }
+    show('loading', false);
+    $('co').textContent = info.company || 'تتبع الرحلة'; every = info.every || 20;
+    const t = info.trip; $('who').textContent = t.driver_name ? 'أهلاً ' + t.driver_name : ''; $('route').textContent = (t.from_place || '') + ' ← ' + (t.to_place || ''); $('plate').textContent = (t.plate ? 'الشاحنة ' + t.plate + ' • ' : '') + 'رحلة ' + t.code;
+    if (info.ended) { show('ended', true); mem.set(false); return; }
+    if (t.to_place) { $('navi').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(t.to_place); show('navi', true); }
+    const w = waNum(info.whatsapp); if (w) { $('wa').href = 'https://wa.me/' + w + '?text=' + encodeURIComponent('طوارئ - رحلة ' + t.code + ' (' + (t.plate || '') + '): '); show('wa', true); }
+    show('app', true);
+    if (!('geolocation' in navigator)) { perr('الموبايل ده مش بيدعم تحديد الموقع من المتصفح. جرّب تفتح الرابط من جوجل كروم.'); $('start').disabled = true; return; }
+    // لو السائق كان بدأ المشاركة قبل كده وسمح بالموقع، نكمّل من غير ما يضغط تاني
+    if (mem.get() && navigator.permissions && navigator.permissions.query) { try { const p = await navigator.permissions.query({ name: 'geolocation' }); if (p.state === 'granted') start(); } catch {} }
+  }
+  function perr(msg) { $('perr').textContent = msg || ''; show('perr', !!msg); }
+
+  function start() {
+    if (sharing || ended) return; sharing = true; mem.set(true); perr(''); show('ready', false); show('live', true); setState('warn', 'جاري تحديد موقعك…');
+    watchId = navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, maximumAge: 10000, timeout: 60000 });
+    timer = setInterval(flush, 5000); lock();
+  }
+  function stop(silent) {
+    sharing = false; if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } if (timer) { clearInterval(timer); timer = null; }
+    if (wake) { try { wake.release(); } catch {} wake = null; }
+    if (!silent) { mem.set(false); show('live', false); show('ready', true); $('start').textContent = 'كمّل مشاركة الموقع'; }
+  }
+  async function lock() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch {} }   // إبقاء الشاشة شغالة
+
+  function onPos(p) {
+    const c = p.coords; latest = { lat: c.latitude, lng: c.longitude, acc: c.accuracy, speed: c.speed, t: Date.now() };
+    perr(''); if (Date.now() - lastSent > every * 1000 * 3) setState('warn', 'تم تحديد الموقع، جاري الإرسال…');
+    flush();
+  }
+  function onErr(e) {
+    if (e.code === 1) { stop(true); show('live', false); show('ready', true); mem.set(false); perr('الموقع مش مسموح للصفحة. اضغط على علامة القفل جنب عنوان الصفحة ← الأذونات ← الموقع ← سماح، وبعدين اضغط الزر تاني.'); }
+    else if (e.code === 2) { setState('bad', 'الموقع (GPS) مقفول'); perr('شغّل الموقع (GPS) من إعدادات الموبايل، والمشاركة هتكمل لوحدها.'); }
+    else setState('warn', 'جاري البحث عن إشارة الموقع…');
+  }
+  let busy = false;
+  async function flush() {
+    if (!sharing || busy) return; const now = Date.now();
+    if (latest && now - (queue.length ? queue[queue.length - 1].t : lastSent) >= every * 1000 - 500) { queue.push(latest); latest = null; if (queue.length > 40) queue = queue.slice(-40); }
+    if (!queue.length) { if (lastSent && now - lastSent > every * 1000 * 4) setState('warn', 'مفيش إشارة موقع جديدة'); return; }
+    busy = true; const batch = queue.slice();
+    try {
+      const r = await call('POST', { points: batch }); queue = queue.slice(batch.length);
+      if (r.ended) return finish();
+      lastSent = Date.now(); every = r.every || every; setState('on', 'جاري مشاركة موقعك');
+      $('last').textContent = 'آخر إرسال: ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) + (batch[batch.length - 1].acc ? ' • الدقة ' + Math.round(batch[batch.length - 1].acc) + ' متر' : '');
+    } catch (e) {
+      if (e.status === 404) { stop(true); mem.set(false); return dead(e.message); }
+      setState('warn', 'النت ضعيف، هنبعت أول ما يرجع');      // النقاط محفوظة وتتبعت مع أول اتصال
+    } finally { busy = false; }
+  }
+
+  $('start').addEventListener('click', start);
+  $('pause').addEventListener('click', () => stop(false));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && sharing) { lock(); flush(); } });
+  window.addEventListener('online', flush);
+  init();
+})();
