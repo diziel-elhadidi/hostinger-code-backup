@@ -74,7 +74,7 @@ class _NoGeo extends GeoStamp {
 
 /// Spinners animate forever, so pump a fixed time instead of waiting to settle.
 Future<void> settle(WidgetTester tester) async {
-  for (var i = 0; i < 20; i++) {
+  for (var i = 0; i < 30; i++) {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
     await tester.pump(const Duration(milliseconds: 100));
   }

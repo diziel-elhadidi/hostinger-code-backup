@@ -21,8 +21,12 @@ void main() {
       ),
       home: (_) => const ProviderHome(),
     ));
-    await tester.enterText(find.byType(TextFormField).at(0), '01000000003');
-    await tester.enterText(find.byType(TextFormField).at(1), devSeedPasswordFor('+201000000003'));
+    // الشاشة بتظهر بعد السبلاش (٢.٢ ثانية)
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.enterText(find.byType(TextField).at(0), '01000000003');
+    await tester.enterText(find.byType(TextField).at(1), devSeedPasswordFor('+201000000003'));
     await tester.tap(find.text('دخول'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
