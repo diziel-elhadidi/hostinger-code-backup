@@ -82,16 +82,24 @@ jobs:
           GOOGLE_IOS_CLIENT_ID=${{ vars.GOOGLE_IOS_CLIENT_ID }}
           EOF
 
+      - name: تنزيل الحزم
+        run: |
+          for a in client partner staff; do
+            (cd "apps/${a}_app" && flutter pub get) || exit 1
+          done
+
       - name: بناء
         run: |
           apps="${{ inputs.app }}"
           [ -z "$apps" ] && apps="all"
           [ "$apps" = "all" ] && apps="client partner staff"
+          target="${{ inputs.target }}"
+          [ -z "$target" ] && target="aab"
           mkdir -p "$RUNNER_TEMP/logs"
           failed=0
           for a in $apps; do
-            echo "== $a ${{ inputs.target }}"
-            ./tool/build.sh "$a" "${{ inputs.target }}" > "$RUNNER_TEMP/logs/$a.log" 2>&1 || failed=1
+            echo "== $a $target"
+            ./tool/build.sh "$a" "$target" > "$RUNNER_TEMP/logs/$a.log" 2>&1 || failed=1
             tail -5 "$RUNNER_TEMP/logs/$a.log" || true
           done
           exit $failed
