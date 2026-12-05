@@ -83,23 +83,43 @@ jobs:
           EOF
 
       - name: بناء
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           apps="${{ inputs.app }}"
           [ -z "$apps" ] && apps="all"
           [ "$apps" = "all" ] && apps="client partner staff"
           target="${{ inputs.target }}"
           [ -z "$target" ] && target="aab"
-          mkdir -p "$RUNNER_TEMP/logs"
-          { echo "date: $(date -u)"; echo "target: $target"; echo "apps: $apps"; echo "flutter:"; flutter --version || true; echo "java:"; java -version 2>&1 || true; } > "$RUNNER_TEMP/logs/env.log"
+          mkdir -p "$RUNNER_TEMP/logs" "$RUNNER_TEMP/logrepo"
+          push_logs() {
+            cd "$RUNNER_TEMP/logrepo" || return 0
+            cp -r "$RUNNER_TEMP"/logs/* . 2>/dev/null || true
+            echo "run=$GITHUB_RUN_NUMBER sha=$GITHUB_SHA at=$(date -u)" > meta.txt
+            git add -A || true
+            git commit -q -m "logs run $GITHUB_RUN_NUMBER [skip ci]" || true
+            git push -f origin HEAD:build-logs >/dev/null 2>&1 || echo "push logs failed"
+            cd - >/dev/null || true
+          }
+          cd "$RUNNER_TEMP/logrepo"
+          git init -q
+          git config user.email "ci@diziel.app"
+          git config user.name "ci"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin build-logs && git reset --hard -q FETCH_HEAD || true
+          cd - >/dev/null
+          { echo "date: $(date -u)"; echo "target: $target"; echo "apps: $apps"; echo "flutter:"; flutter --version || true; echo "java:"; java -version 2>&1 || true; echo "disk:"; df -h / | tail -1 || true; } > "$RUNNER_TEMP/logs/env.log"
+          push_logs
           failed=0
           for a in $apps; do
             echo "== $a $target"
-            echo "--- pub get"
+            echo "--- pub get $(date -u)"
             (cd "apps/${a}_app" && flutter pub get) > "$RUNNER_TEMP/logs/$a-pub.log" 2>&1
             rc=$?
+            echo "rc=$rc $(date -u)" >> "$RUNNER_TEMP/logs/$a-pub.log"
             if [ $rc -ne 0 ]; then
-              echo "pub get failed for $a"
-              tail -20 "$RUNNER_TEMP/logs/$a-pub.log" || true
+              grep -inE "error|exception|failed" "$RUNNER_TEMP/logs/$a-pub.log" | head -200 > "$RUNNER_TEMP/logs/$a-errors.log" || true
+              push_logs
               failed=1
               continue
             fi
@@ -110,6 +130,7 @@ jobs:
             grep -inE "error|exception|failed|خطأ|فشل" "$RUNNER_TEMP/logs/$a.log" | head -200 > "$RUNNER_TEMP/logs/$a-errors.log" || true
             tail -8 "$RUNNER_TEMP/logs/$a.log" || true
             [ $rc -ne 0 ] && failed=1
+            push_logs
           done
           echo "failed=$failed"
           exit $failed
