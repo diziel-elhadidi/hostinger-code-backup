@@ -52,8 +52,8 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-            ${{ env.ANDROID_SDK_ROOT }}/ndk
-            ${{ env.ANDROID_SDK_ROOT }}/.temp
+            /usr/local/lib/android/sdk/ndk
+            /usr/local/lib/android/sdk/.temp
           key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/pubspec.lock') }}
           restore-keys: |
             gradle-${{ runner.os }}-
