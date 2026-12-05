@@ -347,7 +347,7 @@ class _CreateOrderScreenState extends State<CreateOrderScreen> {
                 Text(d.initialPriceEgp > 0 ? 'سعر استرشادي: ${_money(d.initialPriceEgp)} ج.م' : 'السعر هيوصلك بعد المراجعة',
                     style: const TextStyle(color: DzColors.paper, fontSize: 20, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 4),
-                const Text('فريق Diziel بيراجع طلبك ويبعتلك عروض العربيات بسعرها النهائي، وانت تختار.',
+                const Text('فريق ديزل بيراجع طلبك ويبعتلك عروض العربيات بسعرها النهائي، وانت تختار.',
                     style: TextStyle(color: DzColors.muted)),
               ],
             ),

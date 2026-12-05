@@ -14,7 +14,7 @@ import '../vehicles/vehicle_catalog.dart';
 import 'services.dart';
 
 /// Server the apps talk to, set at build time:
-/// `flutter build apk --dart-define=DIZIEL_API=https://diziel.app`.
+/// `flutter build apk --dart-define=DIZIEL_API=https://dashboard.diziel.app`.
 /// Empty means the in-memory mock (development only, never in release).
 const dizielApi = String.fromEnvironment('DIZIEL_API');
 

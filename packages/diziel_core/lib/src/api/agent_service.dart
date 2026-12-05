@@ -135,6 +135,36 @@ class CarEntry {
   bool get isExpense => kind == 'expense';
 }
 
+/// A repair payment recorded on one of the owner's / agent's own trucks.
+class RepairPayment {
+  RepairPayment(Map j)
+      : id = _i(j['id']),
+        truck = _s(j['truck']),
+        plate = _s(j['plate']),
+        date = _s(j['date']),
+        workshop = _s(j['workshop']),
+        description = _s(j['description']),
+        amount = _d(j['amount']),
+        status = _s(j['status']);
+
+  final int id;
+  final String truck;
+  final String plate;
+  final String date;
+  final String workshop;
+  final String description;
+  final double amount;
+
+  /// غير مدفوع / مدفوع جزئيًا / مدفوع
+  final String status;
+
+  bool get isPaid => status == 'مدفوع';
+  bool get isPartial => status == 'مدفوع جزئيًا';
+}
+
+/// What a repair payment can be.
+const repairPaymentStatuses = ['غير مدفوع', 'مدفوع جزئيًا', 'مدفوع'];
+
 /// A request to change the agent of a truck, with the reasons of each side and the decision of Diziel.
 class AgentChange {
   AgentChange(Map j)
@@ -336,6 +366,10 @@ abstract class AgentService implements QuoteReplier {
   /// [kind]: income or expense. [date] is an ISO date (today when null).
   Future<void> addCarEntry({required bool asAgent, required String truck, required String kind, required String category, required double amount, String? date, String note = ''});
   Future<void> voidCarEntry(int id, String reason, {required bool asAgent});
+
+  /// Repair payments on the owner's / agent's own trucks.
+  Future<List<RepairPayment>> repairPayments({required bool asAgent});
+  Future<void> addRepairPayment({required bool asAgent, required String truck, required String date, required String workshop, required String description, required double amount, required String status});
   Future<List<AgentChange>> changes({required bool asAgent});
 
   /// Owner asks to change the agent of [truck]. [toAgent] may be empty (drop the agent). A reason is required.
@@ -390,6 +424,24 @@ class HttpAgentService implements AgentService {
   @override
   Future<void> voidCarEntry(int id, String reason, {required bool asAgent}) async {
     await api.post(asAgent ? 'agent/car-entries/$id/void' : 'portal/car-entries/$id/void', {'reason': reason});
+  }
+
+  @override
+  Future<List<RepairPayment>> repairPayments({required bool asAgent}) async {
+    final r = await api.get(asAgent ? 'agent/repair-payments' : 'portal/repair-payments') as Map;
+    return [for (final x in (r['payments'] as List? ?? const [])) if (x is Map) RepairPayment(x)];
+  }
+
+  @override
+  Future<void> addRepairPayment({required bool asAgent, required String truck, required String date, required String workshop, required String description, required double amount, required String status}) async {
+    await api.post(asAgent ? 'agent/repair-payments' : 'portal/repair-payments', {
+      'truck': truck,
+      'date': date,
+      'workshop': workshop,
+      'description': description,
+      'amount': amount,
+      'status': status,
+    });
   }
 
   @override
@@ -550,6 +602,11 @@ class MockAgentService implements AgentService {
     {'operation': 'OP-2026-0118', 'route': 'الإسكندرية ← العاشر من رمضان', 'date': '2026-11-21', 'plate': 'ق ن د 3347', 'price': 18500, 'pct': 3, 'agent_amount': 555, 'owner_net': 17945, 'status': 'pending', 'status_label': 'بانتظار موافقة المالك', 'agent_name': 'وكيل تجريبي', 'owner_name': 'أحمد سعيد (مالك فرد)', 'can_decide': true},
     {'operation': 'OP-2026-0097', 'route': 'القاهرة ← المنيا', 'date': '2026-10-30', 'plate': 'م ر س 7702', 'price': 9800, 'pct': 3, 'agent_amount': 294, 'owner_net': 9506, 'status': 'rejected', 'status_label': 'مرفوضة', 'reason': 'النسبة عالية على رحلة قصيرة', 'agent_name': 'وكيل تجريبي', 'owner_name': 'شركة النيل للنقل الثقيل', 'can_decide': false},
   ];
+  final _repairs = <Map>[
+    {'id': 1, 'truck': 'TR-009', 'plate': 'ق ن د 3347', 'date': '2026-11-26', 'workshop': 'ورشة الحاج سيد — العاشر', 'description': 'تغيير طقم فرامل خلفي', 'amount': 8400, 'status': 'مدفوع'},
+    {'id': 2, 'truck': 'TR-014', 'plate': 'ع ط ب 5821', 'date': '2026-11-30', 'workshop': 'ورشة النور — بلبيس', 'description': 'عمرة صندوق تروس', 'amount': 19500, 'status': 'مدفوع جزئيًا'},
+    {'id': 3, 'truck': 'TR-009', 'plate': 'ق ن د 3347', 'date': '2026-12-03', 'workshop': 'ورشة الحاج سيد — العاشر', 'description': 'إصلاح تسريب زيت من الموتور', 'amount': 6200, 'status': 'غير مدفوع'},
+  ];
   final _entries = <Map>[
     {'id': 1, 'truck': 'TR-009', 'kind': 'expense', 'category': 'وقود', 'amount': 3200, 'date': '2026-11-22', 'note': 'تعبئة قبل رحلة أسيوط', 'mine': true, 'can_void': true},
     {'id': 2, 'truck': 'TR-009', 'kind': 'expense', 'category': 'صيانة', 'amount': 2400, 'date': '2026-11-18', 'note': 'تغيير زيت وفلاتر', 'mine': true, 'can_void': true},
@@ -672,6 +729,27 @@ class MockAgentService implements AgentService {
   Future<void> voidCarEntry(int id, String reason, {required bool asAgent}) async {
     await _wait();
     _entries.removeWhere((e) => e['id'] == id);
+  }
+
+  @override
+  Future<List<RepairPayment>> repairPayments({required bool asAgent}) async {
+    await _wait();
+    return [for (final r in _repairs) RepairPayment(r)];
+  }
+
+  @override
+  Future<void> addRepairPayment({required bool asAgent, required String truck, required String date, required String workshop, required String description, required double amount, required String status}) async {
+    await _wait();
+    _repairs.insert(0, {
+      'id': _repairs.length + 10,
+      'truck': truck,
+      'plate': truck == 'TR-009' ? 'ق ن د 3347' : 'ع ط ب 5821',
+      'date': date,
+      'workshop': workshop,
+      'description': description,
+      'amount': amount,
+      'status': status,
+    });
   }
 
   @override

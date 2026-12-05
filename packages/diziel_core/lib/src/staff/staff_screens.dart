@@ -91,7 +91,7 @@ class _StaffAppState extends State<StaffApp> {
     final s = _session;
     return MaterialApp(
       navigatorKey: _nav,
-      title: 'Diziel للأعمال',
+      title: 'ديزل للأعمال',
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar', 'EG'),
       supportedLocales: const [Locale('ar', 'EG')],
@@ -156,7 +156,7 @@ class _StaffLoginScreenState extends State<StaffLoginScreen> {
     return Scaffold(
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(24, 72, 24, 24), children: [
-          Text('Diziel', textAlign: TextAlign.center, style: t.headlineLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text('ديزل', textAlign: TextAlign.center, style: t.headlineLarge?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           Text('للأعمال: الموظفين والمناديب', textAlign: TextAlign.center, style: t.titleMedium),
           const SizedBox(height: 32),

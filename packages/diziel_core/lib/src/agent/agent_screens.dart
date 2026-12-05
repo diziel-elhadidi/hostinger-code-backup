@@ -541,6 +541,7 @@ class AgentHubScreen extends StatelessWidget {
         _HubTile(icon: Icons.assignment_ind_outlined, title: 'العربيات', subtitle: asAgent ? 'تعيينات الملّاك واقتراح عربية' : 'اقتراحات الوكلاء وتعيين وكيل', onTap: () => open(AgentTrucksScreen(asAgent: asAgent))),
         _HubTile(icon: Icons.swap_horiz, title: 'تغيير الوكيل', subtitle: asAgent ? 'طلبات تغييرك ورد عليها بسبب' : 'اطلب تغيير وكيل عربية بسبب', onTap: () => open(AgentChangesScreen(asAgent: asAgent))),
         _HubTile(icon: Icons.account_balance_wallet_outlined, title: 'حساب العربية الخاص', subtitle: 'الدخل والمصروفات والربح لكل عربية، ديزل ما بتشوفوش', onTap: () => open(CarAccountScreen(asAgent: asAgent))),
+        _HubTile(icon: Icons.build_circle_outlined, title: 'دفعات الإصلاح', subtitle: 'كل دفعة صيانة على عربياتك وحالة سدادها', onTap: () => open(RepairPaymentsScreen(asAgent: asAgent))),
         _HubTile(icon: Icons.percent, title: 'نسبة الوكيل على الرحلات', subtitle: asAgent ? 'نسبتك وصافي المالك لكل رحلة' : 'وافق أو ارفض نسبة الوكيل', onTap: () => open(AgentPricesScreen(asAgent: asAgent))),
       ]),
     );
@@ -980,5 +981,250 @@ class _CarAccountScreenState extends State<CarAccountScreen> {
             }),
           );
         },
+      );
+}
+
+
+Color _repairStatusColor(String status) => status == 'مدفوع'
+    ? DzColors.success
+    : status == 'مدفوع جزئيًا'
+        ? DzColors.warning
+        : DzColors.danger;
+
+/// Repair payments on the owner's / agent's own trucks: what was paid to which workshop, when, and whether it
+/// has been paid yet. The total at the top is the sum of everything recorded.
+class RepairPaymentsScreen extends StatefulWidget {
+  const RepairPaymentsScreen({super.key, required this.asAgent});
+
+  final bool asAgent;
+
+  @override
+  State<RepairPaymentsScreen> createState() => _RepairPaymentsScreenState();
+}
+
+class _RepairPaymentsScreenState extends State<RepairPaymentsScreen> {
+  Future<(CarAccount, List<RepairPayment>)>? _data;
+  bool _busy = false;
+
+  AgentService get _svc => ServicesScope.of(context).agent;
+
+  Future<(CarAccount, List<RepairPayment>)> _load() async =>
+      (await _svc.carAccount(asAgent: widget.asAgent), await _svc.repairPayments(asAgent: widget.asAgent));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _data ??= _load();
+  }
+
+  void _reload() {
+    setState(() {
+      _data = _load();
+    });
+  }
+
+  Future<void> _run(Future<void> Function() job, {String? done}) async {
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await job();
+      if (done != null) messenger.showSnackBar(SnackBar(content: Text(done)));
+      _reload();
+    } on AuthException catch (e) {
+      if (mounted) showError(context, e.messageAr);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _add(CarAccount acc) async {
+    if (acc.trucks.isEmpty) return showError(context, 'مفيش عربيات على حسابك.');
+    final draft = await showModalBottomSheet<RepairDraft>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => _RepairPaymentSheet(trucks: acc.trucks),
+    );
+    if (draft == null || !mounted) return;
+    await _run(
+      () => _svc.addRepairPayment(
+        asAgent: widget.asAgent,
+        truck: draft.truck,
+        date: draft.date,
+        workshop: draft.workshop,
+        description: draft.description,
+        amount: draft.amount,
+        status: draft.status,
+      ),
+      done: 'اتسجّلت الدفعة',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<(CarAccount, List<RepairPayment>)>(
+        future: _data,
+        builder: (context, snap) {
+          final acc = snap.data?.$1;
+          return Scaffold(
+            appBar: AppBar(title: const Text('دفعات الإصلاح')),
+            floatingActionButton: acc == null
+                ? null
+                : FloatingActionButton.extended(onPressed: _busy ? null : () => _add(acc), icon: const Icon(Icons.add), label: const Text('دفعة جديدة')),
+            body: Builder(builder: (context) {
+              if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+              if (snap.hasError) return _ErrorRetry(error: snap.error, onRetry: _reload);
+              final (a, payments) = snap.data!;
+              final theme = Theme.of(context);
+              final total = payments.fold<double>(0, (s, p) => s + p.amount);
+              final paid = payments.where((p) => p.isPaid).fold<double>(0, (s, p) => s + p.amount);
+              final due = total - paid;
+              return RefreshIndicator(
+                onRefresh: () async => _reload(),
+                child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 96), children: [
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('إجمالي دفعات الإصلاح', style: theme.textTheme.titleMedium),
+                        const SizedBox(height: 8),
+                        Row(children: [const Expanded(child: Text('الإجمالي')), Text('${_fmt(total)} ج.م', style: const TextStyle(fontWeight: FontWeight.w800))]),
+                        Row(children: [const Expanded(child: Text('اتدفع')), Text('${_fmt(paid)} ج.م', style: const TextStyle(color: DzColors.success))]),
+                        const Divider(height: 20),
+                        Row(children: [
+                          const Expanded(child: Text('لسه متبقي', style: TextStyle(fontWeight: FontWeight.w800))),
+                          Text('${_fmt(due)} ج.م', style: TextStyle(fontWeight: FontWeight.w800, color: due > 0 ? DzColors.danger : null)),
+                        ]),
+                        const SizedBox(height: 4),
+                        Text('${payments.length} دفعة مسجّلة على ${a.trucks.length} عربية', style: theme.textTheme.bodySmall),
+                      ]),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text('الدفعات', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  if (payments.isEmpty) const Card(child: ListTile(title: Text('مفيش دفعات إصلاح مسجّلة'))),
+                  for (final p in payments)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Row(children: [
+                            Expanded(child: Text(p.workshop.isEmpty ? 'ورشة غير مكتوبة' : p.workshop, style: theme.textTheme.titleMedium)),
+                            Text('${_fmt(p.amount)} ج.م', style: const TextStyle(fontWeight: FontWeight.w800)),
+                          ]),
+                          if (p.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(p.description)),
+                          const SizedBox(height: 6),
+                          Row(children: [
+                            Expanded(child: Text([p.date, p.plate.isEmpty ? p.truck : p.plate].where((x) => x.isNotEmpty).join(' · '), style: theme.textTheme.bodySmall)),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: _repairStatusColor(p.status).withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(p.status, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _repairStatusColor(p.status))),
+                            ),
+                          ]),
+                        ]),
+                      ),
+                    ),
+                ]),
+              );
+            }),
+          );
+        },
+      );
+}
+
+/// What the add sheet returns.
+typedef RepairDraft = ({String truck, String date, String workshop, String description, double amount, String status});
+
+/// The add-payment sheet. It owns its text controllers so they are disposed with the sheet, not while it closes.
+class _RepairPaymentSheet extends StatefulWidget {
+  const _RepairPaymentSheet({required this.trucks});
+
+  final List<CarTruckSummary> trucks;
+
+  @override
+  State<_RepairPaymentSheet> createState() => _RepairPaymentSheetState();
+}
+
+class _RepairPaymentSheetState extends State<_RepairPaymentSheet> {
+  final _workshop = TextEditingController();
+  final _description = TextEditingController();
+  final _amount = TextEditingController();
+  late String _truck = widget.trucks.first.truck;
+  String _status = repairPaymentStatuses.first;
+  DateTime _date = DateTime.now();
+  String? _error;
+
+  @override
+  void dispose() {
+    _workshop.dispose();
+    _description.dispose();
+    _amount.dispose();
+    super.dispose();
+  }
+
+  String get _iso => '${_date.year.toString().padLeft(4, '0')}-${_date.month.toString().padLeft(2, '0')}-${_date.day.toString().padLeft(2, '0')}';
+
+  void _submit() {
+    final workshop = _workshop.text.trim();
+    final description = _description.text.trim();
+    final amount = double.tryParse(normalizeDigits(_amount.text.trim()));
+    if (workshop.isEmpty || description.isEmpty || amount == null || amount <= 0) {
+      setState(() => _error = 'اكتب الورشة والوصف والمبلغ.');
+      return;
+    }
+    Navigator.pop(context, (truck: _truck, date: _iso, workshop: workshop, description: description, amount: amount, status: _status));
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('دفعة إصلاح جديدة', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              initialValue: _truck,
+              decoration: const InputDecoration(labelText: 'العربية'),
+              items: [for (final t in widget.trucks) DropdownMenuItem(value: t.truck, child: Text(t.plate.isEmpty ? t.truck : t.plate))],
+              onChanged: (v) => setState(() => _truck = v ?? _truck),
+            ),
+            const SizedBox(height: 8),
+            InkWell(
+              onTap: () async {
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: _date,
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime(2100),
+                );
+                if (picked != null) setState(() => _date = picked);
+              },
+              child: InputDecorator(
+                decoration: const InputDecoration(labelText: 'التاريخ', suffixIcon: Icon(Icons.event)),
+                child: Text(_iso),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(controller: _workshop, decoration: const InputDecoration(labelText: 'الورشة')),
+            const SizedBox(height: 8),
+            TextField(controller: _description, decoration: const InputDecoration(labelText: 'وصف الإصلاح')),
+            const SizedBox(height: 8),
+            TextField(controller: _amount, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'المبلغ (ج.م)')),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              initialValue: _status,
+              decoration: const InputDecoration(labelText: 'حالة الدفع'),
+              items: [for (final s in repairPaymentStatuses) DropdownMenuItem(value: s, child: Text(s))],
+              onChanged: (v) => setState(() => _status = v ?? _status),
+            ),
+            if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, style: const TextStyle(color: DzColors.danger))),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: _submit, child: const Text('سجّل الدفعة')),
+          ]),
+        ),
       );
 }
