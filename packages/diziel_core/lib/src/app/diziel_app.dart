@@ -22,6 +22,7 @@ class DizielApp extends StatefulWidget {
     required this.repository,
     required this.services,
     required this.home,
+    this.splashFlavor = DzSplashFlavor.client,
   });
 
   final String title;
@@ -31,6 +32,9 @@ class DizielApp extends StatefulWidget {
 
   /// Built only when a user with a role in [surface] is signed in.
   final WidgetBuilder home;
+
+  /// Same identity for every app, with the app's own accent.
+  final DzSplashFlavor splashFlavor;
 
   @override
   State<DizielApp> createState() => _DizielAppState();
@@ -73,6 +77,7 @@ class _DizielAppState extends State<DizielApp> {
           ),
         ),
         home: DzSplashGate(
+          flavor: widget.splashFlavor,
           child: ListenableBuilder(
             listenable: _auth,
             builder: (context, _) => _auth.isSignedIn

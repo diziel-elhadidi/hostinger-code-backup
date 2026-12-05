@@ -9,6 +9,7 @@ void main() {
   runApp(DizielApp(
     title: 'ديزل: شريك النقل',
     surface: AppSurface.provider,
+    splashFlavor: DzSplashFlavor.partner,
     repository: backend.auth,
     services: backend.services,
     home: (_) => const ServerNoticesPoller(child: ProviderHome()),
