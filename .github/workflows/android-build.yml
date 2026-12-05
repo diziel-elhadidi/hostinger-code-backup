@@ -29,9 +29,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  # تسخين الكاش في جوب قصير بيكمّل قبل البناء.
+  # لو الجوب الطويل اتقطع بالـtimeout، خطوة حفظ الكاش بتتخطى، فكل رن بيسحب NDK بارد من الأول.
+  warm:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -52,11 +54,61 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
+            ~/.pub-cache
             /usr/local/lib/android/sdk/ndk
             /usr/local/lib/android/sdk/.temp
-          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/pubspec.lock') }}
+          key: gradle-v2-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/pubspec.lock') }}
           restore-keys: |
-            gradle-${{ runner.os }}-
+            gradle-v2-${{ runner.os }}-
+
+      - name: تنزيل NDK مقدماً
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          echo "SDK=$SDK"
+          if [ -x "$SM" ]; then
+            yes | "$SM" --install "ndk;28.2.13676358" > /dev/null 2>&1 || echo "sdkmanager ما قدرش ينزّل NDK"
+          else
+            echo "sdkmanager مش موجود في $SM"
+          fi
+          ls "$SDK/ndk" || true
+          du -sh "$SDK/ndk"/* 2>/dev/null || true
+
+      - name: تسخين جرادل والـwrapper
+        run: |
+          cd apps/client_app/android
+          ./gradlew --version
+
+  build:
+    needs: warm
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.1"
+          cache: true
+
+      - name: كاش جرادل وNDK
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.pub-cache
+            /usr/local/lib/android/sdk/ndk
+            /usr/local/lib/android/sdk/.temp
+          key: gradle-v2-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/pubspec.lock') }}
+          restore-keys: |
+            gradle-v2-${{ runner.os }}-
 
       - name: تأكيد وجود الأسرار
         env:
