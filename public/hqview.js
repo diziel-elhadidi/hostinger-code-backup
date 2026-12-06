@@ -492,6 +492,33 @@
       if (!ds.length) k.appendChild(el('div', 'font-size:12px;color:' + MUT, 'مفيش قرارات.'));
     });
   }
+  function hqPost(url, body) {
+    return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var m = document.getElementById('grants-msg'); if (m) m.textContent = (j && (j.error || j.message)) || 'تعذّر'; return null; } return j; }); })
+      .catch(function (e) { console.error('grants post', e && e.message); return null; });
+  }
+  function grantsModal(d) {
+    overlay('صلاحيات المقر — بحد أقصى ' + (d.max || 2) + ' مستخدمين', function (k) {
+      k.appendChild(el('div', 'font-size:11.5px;color:' + MUT + ';margin-bottom:8px;line-height:1.7', 'المستخدم الإضافي بيشوف المهام المفتوحة بس — مفيش قرارات ولا نسب ولا آراء مستشارين. ولازم يكون مفعّل التحقق بخطوتين.'));
+      var list = d.grants || [];
+      if (!list.length) k.appendChild(el('div', 'font-size:12px;color:' + MUT + ';margin-bottom:8px', 'مفيش مستخدمين بصلاحية دلوقتي.'));
+      list.forEach(function (g) {
+        var row = el('div', 'display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid ' + LINE + ';border-radius:10px;margin:4px 0');
+        row.appendChild(el('div', 'flex:1;min-width:0;font-size:12.5px;font-weight:800;white-space:normal', String(g.username) + (g.expires_at ? (' • لحد ' + String(g.expires_at).slice(0, 10)) : ' • بدون تاريخ انتهاء')));
+        var b = el('div', 'font-size:11.5px;font-weight:800;color:#E2574C;cursor:pointer;border:1px solid #E2574C;border-radius:9px;padding:4px 10px', 'إلغاء');
+        b.onclick = function () { hqPost('/api/aihq/grants', { revoke: g.id }).then(function (r) { if (r) grantsModal(r); }); };
+        row.appendChild(b); k.appendChild(row);
+      });
+      var inp = document.createElement('input');
+      inp.setAttribute('placeholder', 'كود الموظف أو اسم المستخدم أو الإيميل');
+      inp.style.cssText = 'width:100%;margin-top:8px;padding:8px 10px;border:1px solid ' + LINE + ';border-radius:10px;background:var(--card,#fff);color:' + INK + ';font-family:inherit;font-size:12.5px';
+      k.appendChild(inp);
+      var add = el('div', 'margin-top:8px;text-align:center;padding:8px;border:1px solid ' + TEAL + ';color:' + TEAL + ';border-radius:10px;font-size:12.5px;font-weight:800;cursor:pointer', 'إضافة مستخدم');
+      add.onclick = function () { hqPost('/api/aihq/grants', { user: inp.value }).then(function (r) { if (r) grantsModal(r); }); };
+      k.appendChild(add);
+      k.appendChild(el('div', 'font-size:11.5px;color:#E2574C;margin-top:6px;white-space:normal;line-height:1.6', '')).id = 'grants-msg';
+    });
+  }
   function showDecision(x) {
     overlay('قرار — ' + String(x.text || '').slice(0, 50), function (k) {
       k.appendChild(el('div', 'font-size:12.5px;font-weight:800;line-height:1.7;white-space:normal', String(x.text || '')));
@@ -624,6 +651,13 @@
   cols.appendChild(decCol); cols.appendChild(deptCol);
   /* عمودين جنب بعض على كل عرض — كل عمود بيسكرول لوحده */
   mainCol.appendChild(cols);
+  fetch('/api/aihq/grants', { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    if (!d) return;
+    var bar = el('div', 'display:flex;justify-content:center;padding:8px 0 2px');
+    var a = el('div', 'font-size:12px;font-weight:800;color:' + TEAL + ';cursor:pointer;border:1px solid ' + LINE + ';border-radius:999px;padding:6px 16px;background:var(--card,#fff)', 'الصلاحيات');
+    a.onclick = function () { grantsModal(d); };
+    bar.appendChild(a); mainCol.appendChild(bar);
+  }).catch(function (e) { console.error('grants ui', e && e.message); });
   return outer;
   }
     // الشريط السفلي اتشال من /hq — المساعد ليه زرار عايم في الشل
