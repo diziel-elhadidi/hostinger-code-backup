@@ -101,13 +101,13 @@ function roleFor(u, c) {
 function evalStep(ev, u, c) {
   const p = u.party ? c.maps.par.get(u.party) : null;
   const ops = c.R.operations.filter(o => o.status !== 'ملغاة');
-  if (ev === 'phone_verified') return !!(u.phone || (p && p.phone));
+  if (ev === 'phone_verified') return !!u.phone_verified;   // 2026-12-06: التأكيد الفعلي للموبايل، مش مجرد وجود رقم
   if (ev === 'has_docs') return D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='parties' AND ref_code=?").get(u.party || '').c > 0;
-  if (ev === 'has_team_member') return D.db.prepare("SELECT COUNT(*) c FROM users WHERE role='portal' AND party=?").get(u.party || '').c > 1;
+  if (ev === 'has_team_member') return D.db.prepare("SELECT COUNT(*) c FROM users WHERE role='portal' AND UPPER(party)=UPPER(?) AND id<>? AND active=1 AND COALESCE(perms,'') NOT LIKE '%\"pending\":true%'").get(u.party || '', u.id).c > 0;   // 2026-12-06: موظف حقيقي مفعّل غير صاحب الحساب (كان بيعتبر الحساب نفسه موظف)
   if (ev === 'has_offer') return c.R.offers.some(f => f.client === u.party && f.status !== 'ملغي');
   if (ev === 'has_quoted_offer') return c.R.offers.some(f => f.client === u.party && ['مرسل للعميل', 'تفاوض', 'تم الاتفاق'].includes(f.status));
   if (ev === 'has_agreed_offer') return c.R.offers.some(f => f.client === u.party && f.status === 'تم الاتفاق');
-  if (ev === 'has_truck_ok') return ops.some(o => o.client === u.party && (!o.client_ok || o.client_ok === 'موافق'));
+  if (ev === 'has_truck_ok') return ops.some(o => o.client === u.party && o.client_ok === 'موافق');   // 2026-12-06: موافقة فعلية (كان الفاضي بيتحسب موافقة)
   if (ev === 'has_delivered_op') return ops.some(o => [o.client, o.supplier, o._o1, o._o2].includes(u.party) && ['تم التسليم', 'مقفلة مالياً'].includes(o.status));
   if (ev === 'has_settled_op') return ops.some(o => [o.client, o.supplier, o._o1, o._o2].includes(u.party) && (o.settled === 'نعم' || o.status === 'مقفلة مالياً'));
   if (ev === 'has_truck') return c.R.trucks.some(t => t.supplier === u.party || t.owner1 === u.party || t.owner2 === u.party);
@@ -138,11 +138,11 @@ function evalStep(ev, u, c) {
   if (ev === 'acc_has_ledger') return (c.R.ledger || []).length > 0;
   if (ev === 'acc_has_closed_op') return ops.some(o => o.status === 'مقفلة مالياً');
   if (ev === 'mgr_has_approved') return D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action LIKE 'approval_%' AND user=?").get(u.username).c > 0;
-  if (ev === 'mgr_has_reports') return D.db.prepare("SELECT COUNT(*) c FROM guide_events WHERE user_id=? AND event='step_viewed'").get(u.id).c > 0;
-  if (ev === 'mgr_has_ratings') return c.R.parties.length > 0;
+  if (ev === 'mgr_has_reports') return !!D.db.prepare("SELECT 1 FROM guide_events WHERE user_id=? AND event='step_viewed' AND step_id='e2' LIMIT 1").get(u.id) && ((c.R.ledger || []).length > 0 || ops.length > 0);   // 2026-12-06: فتح التقارير فعلاً + وجود بيانات
+  if (ev === 'mgr_has_ratings') return !!D.db.prepare("SELECT 1 FROM guide_events WHERE user_id=? AND event='step_viewed' AND step_id='e3' LIMIT 1").get(u.id) && ops.length > 0;   // 2026-12-06: اطّلع على التقييمات فعلاً (كان أي طرف موجود يخليها مكتملة)
   if (ev === 'adm_has_users') return D.db.prepare('SELECT COUNT(*) c FROM users').get().c > 1;
   if (ev === 'adm_has_pricing') return !!D.getSettings().pricing;
-  if (ev === 'adm_has_alerts') return true;
+  if (ev === 'adm_has_alerts') return !!D.db.prepare("SELECT 1 FROM guide_events WHERE user_id=? AND event='step_viewed' AND step_id='ad3' LIMIT 1").get(u.id) || D.db.prepare('SELECT COUNT(*) c FROM alert_seen WHERE user_id=?').get(u.id).c > 0;   // 2026-12-06: كانت true دايمًا
   if (ev === 'adm_has_audit') return D.db.prepare('SELECT COUNT(*) c FROM audit').get().c > 0;
   return false;
 }
