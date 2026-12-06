@@ -318,6 +318,7 @@
   var mainCol = el('div', 'flex:1 1 420px;min-width:280px;display:grid;gap:14px;order:1');
   var rail = el('div', 'flex:0 0 210px;max-width:210px;display:grid;gap:6px;order:2');
   outer.appendChild(mainCol); outer.appendChild(rail);
+  if (window.innerWidth < 1100) { outer.style.flexDirection = 'column'; mainCol.style.flex = '1 1 auto'; mainCol.style.width = '100%'; rail.style.flex = '1 1 auto'; rail.style.maxWidth = 'none'; rail.style.width = '100%'; }
   var box = mainCol;
   var decBox = el('div', 'display:grid;gap:8px');
   box.appendChild(decBox);
@@ -565,22 +566,12 @@
   var deptCol = el('div', 'flex:1 1 260px;min-width:220px;display:grid;gap:14px');
   decCol.appendChild(decBox); deptCol.appendChild(deptBox);
   cols.appendChild(decCol); cols.appendChild(deptCol);
-  if (window.innerWidth < 1100) { cols.style.flexDirection = 'column'; decCol.style.flex = '1 1 auto'; decCol.style.maxWidth = 'none'; deptCol.style.flex = '1 1 auto'; }
+  if (window.innerWidth < 1100) { cols.style.flexDirection = 'column'; cols.style.alignItems = 'stretch'; decCol.style.flex = '1 1 auto'; decCol.style.maxWidth = 'none'; decCol.style.width = '100%'; deptCol.style.flex = '1 1 auto'; deptCol.style.width = '100%'; }
   mainCol.appendChild(cols);
   return outer;
   }
-    var tabs = el('div', 'position:sticky;bottom:0;display:flex;justify-content:center;background:var(--card,#fff);border:1px solid ' + LINE + ';border-radius:16px 16px 0 0;padding:6px 6px;margin-top:14px');
-    var asstBtn = document.createElement('button');
-    asstBtn.type = 'button';
-    asstBtn.setAttribute('data-hq-assist', '1');
-    asstBtn.style.cssText = 'display:flex;align-items:center;gap:6px;background:none;border:0;font-family:inherit;font-size:12px;font-weight:800;color:' + TEAL + ';padding:8px 20px;cursor:pointer';
-    asstBtn.innerHTML = '<span style="font-size:14px">💬</span><span>المساعد</span>';
-    asstBtn.onclick = function () {
-      var t = document.querySelector('.asst-hbtn') || document.getElementById('asst-fab');
-      if (t) { t.click(); } else { console.error('زرار المساعد مش موجود في الشل'); }
-    };
-    tabs.appendChild(asstBtn);
-    wrap.appendChild(tabs);
+    // الشريط السفلي اتشال من /hq — المساعد ليه زرار عايم في الشل
+
   }
 
   window.pageHQ = pageHQ;
