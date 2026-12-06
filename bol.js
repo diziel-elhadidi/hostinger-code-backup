@@ -619,12 +619,14 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const st = {};
     try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch {}
     const gopts = { lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base_ready: st.bol_vat_base_ready === true };
-    send(res, 200, { bol_no: row.bol_no, version: row.version, status: row.status, reasons: gateReasons(row.snapshot, gopts), conditions: gateConditions(row.snapshot, gopts) });
+    let decs = []; try { decs = db.prepare('SELECT decision,reason,username,at,version FROM bol_decisions WHERE bol_no=? ORDER BY id DESC').all(row.bol_no); } catch (e) { decs = []; }
+    send(res, 200, { bol_no: row.bol_no, version: row.version, status: row.status, reasons: gateReasons(row.snapshot, gopts), conditions: gateConditions(row.snapshot, gopts), decisions: decs });
     return true;
   }
   if (method === 'GET' && p[1]) {
     const row = getByNo(decodeURIComponent(p[1]));
     if (!row) throw nf('بوليصة غير موجودة');
+    try { row.decisions = db.prepare('SELECT decision,reason,username,at,version FROM bol_decisions WHERE bol_no=? ORDER BY id DESC').all(row.bol_no); } catch (e) { row.decisions = []; }   // 2026-12-06: قرار العميل (موافقة/اعتراض) يظهر للشركة
     send(res, 200, row);
     return true;
   }

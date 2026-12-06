@@ -2524,3 +2524,29 @@ html[data-theme=dark] .asst-chk.ok{background:#12331F!important;border-color:#2C
 .dz-menu-sec>small{display:block;margin:0 0 8px;font-weight:700}
 .dz-menu-item{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:46px;margin:0 0 6px;text-align:start}
 .dz-menu-prefs{justify-content:flex-start;flex-wrap:wrap;gap:8px}
+
+/* 2026-12-06: قسم الدفع — 3 تابات داخلية */
+.dz-pay-tabs{margin:0 0 12px;gap:8px}
+.dz-pay-tabs .chip{min-height:38px;padding:6px 14px;font-size:13.5px}
+
+/* 2026-12-06 (3): درج الدليل — ممنوع 100vw (بيعمل overflow مع سكرول بار) وزر × مثبت جوه الدرج */
+.dz-gdrawer{width:min(380px,100%)!important;max-width:100%!important;box-sizing:border-box!important;overflow-x:hidden!important;inset-inline-start:0!important;inset-inline-end:auto!important}
+@media (max-width:430px){.dz-gdrawer{width:100%!important}}
+.dz-gdrawer .dz-gd-x{position:absolute!important;top:10px!important;inset-inline-end:12px!important;inset-inline-start:auto!important;margin:0!important;z-index:6!important}
+.dz-gd-h{padding-inline-end:64px!important;min-width:0!important}
+/* 2026-12-06: كود التحقق في تاب البوالص — سطر مستقل LTR من غير كسر ولا تداخل */
+.dz-bolcode{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;margin-top:4px;max-width:100%}
+.dz-bolcode b{unicode-bidi:isolate;direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums;flex:0 0 auto}
+
+/* 2026-12-06 (4): شاشة التتبع + طرق الدفع المسموحة للموظف */
+.dz-trackmap{height:58vh;min-height:300px;width:100%}
+.dz-track-go{white-space:nowrap}
+.pm-chks{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.pm-chks .pm-lbl{display:block;margin-bottom:4px}
+
+/* 2026-12-06 (5): مستند البوليصة للعميل — تحميل وإرسال وموافقة/اعتراض */
+.dz-boldoc{width:100%;height:70vh;min-height:420px;border:1px solid #d7dae2;border-radius:10px;background:#e8eaf0}
+.dz-boldec{margin:10px 0}
+
+/* 2026-12-06 (6): الدليل — صورة حقيقية بس، مفيش رسم بديل */
+.dz-gvis img{max-width:100%;height:auto;border-radius:10px;display:block;border:1px solid #e2e8f0}
