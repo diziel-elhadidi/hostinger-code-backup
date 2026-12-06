@@ -122,14 +122,137 @@ function payload() {
   };
 }
 
+/* قفل المقر: المالك (owner_accounts / DIZIEL_SUPERADMIN) + حساب الوكيل بس. أي حد تاني 403 + سطر في سجل التدقيق */
+const AGENT_ACCOUNTS = ['instinct'];
+function ownerSet() {
+  try {
+    const rows = D.db.prepare('SELECT username FROM owner_accounts').all().map((r) => String(r.username || '').toLowerCase());
+    const env = String(process.env.DIZIEL_SUPERADMIN || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+    return new Set(rows.concat(env, AGENT_ACCOUNTS));
+  } catch (e) { console.error('owner list', e && e.message); return new Set(AGENT_ACCOUNTS); }
+}
+function isOwnerUser(u) { return !!(u && u.role === 'admin' && ownerSet().has(String(u.username || '').toLowerCase())); }
+
+/* صلاحيات محدودة للمقر: حد أقصى 2 مستخدمين، المهام المفتوحة بس، وإلغاء فوري */
+function ensureGrants() {
+  try { D.db.exec("CREATE TABLE IF NOT EXISTS hq_grants(id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL, granted_by TEXT, granted_at TEXT, expires_at TEXT, revoked_at TEXT, revoked_by TEXT, note TEXT)"); }
+  catch (e) { console.error('hq_grants table', e && e.message); }
+}
+ensureGrants();
+const MAX_GRANTS = 2;
+function activeGrants() {
+  const now = new Date().toISOString();
+  try { return D.db.prepare('SELECT * FROM hq_grants WHERE revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?) ORDER BY id').all(now); }
+  catch (e) { console.error('grants read', e && e.message); return []; }
+}
+function grantOf(u) {
+  if (!u) return null;
+  const n = String(u.username || '').toLowerCase();
+  const g = activeGrants().filter((x) => String(x.username || '').toLowerCase() === n)[0] || null;
+  if (!g) return null;
+  try { const r = D.db.prepare('SELECT active,totp_enabled FROM users WHERE LOWER(username)=?').get(n); if (!r || !r.active || !r.totp_enabled) return null; } catch (e) { return null; }
+  return g;
+}
+function resolveGrantUser(input) {
+  const raw = String(input || '').trim();
+  if (!raw) return null;
+  const low = raw.toLowerCase();
+  let r = null;
+  try { r = D.db.prepare("SELECT id,username,name,role,employee,totp_enabled FROM users WHERE LOWER(username)=? OR LOWER(TRIM(COALESCE(email,'')))=?").get(low, low); } catch (e) { r = null; }
+  if (!r) { try { r = D.db.prepare("SELECT id,username,name,role,employee,totp_enabled FROM users WHERE UPPER(TRIM(COALESCE(employee,'')))=?").get(raw.toUpperCase()); } catch (e) { r = null; } }
+  return r || null;
+}
+function userDept(u) {
+  try {
+    const code = String((u && u.employee) || '').trim();
+    if (!code) return null;
+    const e = D.db.prepare('SELECT role FROM employees WHERE code=?').get(code);
+    const role = e ? String(e.role || '') : '';
+    const M = { 'سيلز': 'sales', 'محاسب': 'acc', 'أوبريشن': 'ops', 'إدارة': 'exec' };
+    return M[role] || null;
+  } catch (e) { return null; }
+}
+function openTasksFor(u) {
+  const dept = userDept(u);
+  try {
+    const rows = D.db.prepare("SELECT code,title,status,dept,assignee,created_at,due,pct FROM tasks WHERE status NOT IN ('منفذ','منفذة','مكتملة')").all();
+    const list = rows;   /* قرار المالك: المستخدم الإضافي يشوف كل المهام المفتوحة */
+    return { dept: dept, tasks: list };
+  } catch (e) { console.error('open tasks read', e && e.message); return { dept: dept, tasks: [] }; }
+}
+
 async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
+  {
+    const tokRoute = (p[1] === 'agents' && method === 'GET') || (p[1] === 'heartbeat' && method === 'POST');
+    if (!tokRoute) {
+      const own = isOwnerUser(u);
+      const g = own ? null : grantOf(u);
+      const allowGrant = !!(g && p[1] === 'hq' && method === 'GET');
+      if (!own && !allowGrant) {
+        try {
+          const ip = String((req.headers['x-forwarded-for'] || '') + '').split(',')[0].trim() || (req.socket && req.socket.remoteAddress) || '';
+          D.audit(u ? u.username : 'anon', 'aihq_forbidden', 'aihq', String(p.slice(1).join('/')), { method: method, role: u ? u.role : null, ip: ip, ua: String(req.headers['user-agent'] || '').slice(0, 120) });
+        } catch (e) { console.error('aihq audit failed', e && e.message); }
+        throw forbid('شاشة المقر للمالك بس');
+      }
+    }
+  }
+
   if (p[0] !== 'aihq') return false;
+  if (p[1] === 'decisions') {
+    if (!isOwnerUser(u)) throw forbid('شاشة المقر للمالك بس');
+    if (method === 'GET') {
+      let rows = [];
+      try { rows = D.db.prepare('SELECT id,title,text,dept,status,decided_by,decided_at,holder,created_at FROM decisions ORDER BY id DESC').all(); }
+      catch (e) { console.error('decisions read', e && e.message); rows = []; }
+      send(res, 200, { decisions: rows }); return true;
+    }
+    const b = await readBody(req);
+    const title = String((b && b.title) || '').trim();
+    const body = String((b && (b.body || b.text)) || '').trim();
+    const dept = String((b && b.dept) || '').trim();
+    const DEPTS = ['ops', 'sales', 'acc', 'maint', 'sec', 'it', 'mkt', 'exec'];
+    if (!title) throw bad('اكتب عنوان القرار');
+    if (!body) throw bad('اكتب نص القرار');
+    if (DEPTS.indexOf(dept) < 0) throw bad('اختار القسم');
+    const nowIso = new Date().toISOString();
+    const ins = D.db.prepare("INSERT INTO decisions(title,text,dept,status,source,created_at,holder) VALUES(?,?,?,'جديد','decisions.html',?,?)").run(title, body, dept, nowIso, String(u.name || u.username || ''));
+    try { D.audit(u.username, 'decision_create', 'decisions', String(ins.lastInsertRowid), { title: title, dept: dept }); } catch (e) { console.error('audit', e && e.message); }
+    const row = D.db.prepare('SELECT id,title,text,dept,status,decided_by,decided_at,holder,created_at FROM decisions WHERE id=?').get(ins.lastInsertRowid);
+    send(res, 200, { ok: true, decision: row }); return true;
+  }
+  if (p[1] === 'grants') {
+    if (!isOwnerUser(u)) throw forbid('شاشة المقر للمالك بس');
+    if (method === 'GET') { send(res, 200, { grants: activeGrants(), max: MAX_GRANTS }); return true; }
+    const b = await readBody(req);
+    const revId = (b && (b.revoke || b.id)) ? +(b.revoke || b.id) : 0;
+    if (revId) {
+      const row = D.db.prepare('SELECT * FROM hq_grants WHERE id=?').get(revId);
+      if (!row) throw bad('المنح مش موجود');
+      const nowIso = new Date().toISOString();
+      D.db.prepare('UPDATE hq_grants SET revoked_at=?, revoked_by=? WHERE id=?').run(nowIso, u.username, revId);
+      try { D.audit(u.username, 'hq_grant_revoke', 'users', String(row.username), { grant_id: revId, at: nowIso, granted_at: row.granted_at }); } catch (e) { console.error('audit', e && e.message); }
+      send(res, 200, { ok: true, grants: activeGrants(), max: MAX_GRANTS }); return true;
+    }
+    const tgt = resolveGrantUser(b && (b.user || b.username || b.email || b.code));
+    if (!tgt) throw bad('مفيش مستخدم بالكود أو الإيميل أو اسم المستخدم ده');
+    if (isOwnerUser(tgt)) throw bad('ده حساب المالك نفسه — مش محتاج منح');
+    if (!tgt.totp_enabled) throw bad('المستخدم ده مفعّلش التحقق بخطوتين — لازم يفعّله من حسابه الأول، وبعدها امنحه الصلاحية');
+    const act = activeGrants();
+    if (act.some((g) => String(g.username).toLowerCase() === String(tgt.username).toLowerCase())) throw bad('المستخدم ده عنده صلاحية بالفعل');
+    if (act.length >= MAX_GRANTS) throw bad('الحد الأقصى ' + MAX_GRANTS + ' مستخدمين — الغي واحدة الأول');
+    const days = +(b && b.days) || 0;
+    const exp = days > 0 ? new Date(Date.now() + days * 86400000).toISOString() : null;
+    const nowIso2 = new Date().toISOString();
+    D.db.prepare('INSERT INTO hq_grants(username,granted_by,granted_at,expires_at,note) VALUES(?,?,?,?,?)').run(String(tgt.username), u.username, nowIso2, exp, 'المهام المفتوحة فقط');
+    try { D.audit(u.username, 'hq_grant_add', 'users', String(tgt.username), { expires_at: exp, scope: 'open_tasks', at: nowIso2 }); } catch (e) { console.error('audit', e && e.message); }
+    send(res, 200, { ok: true, grants: activeGrants(), max: MAX_GRANTS }); return true;
+  }
   if (p[1] === 'agents' && method === 'GET') {
     // القراءة: توكن الوكيل أو جلسة موظف داخلي. المسار مستثنى من بوابة النسخة التجريبية فلازم حماية هنا
     const want = hbToken(), got = String(req.headers['x-aihq-token'] || '');
     const okTok = !!(want && got && got.length === want.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want)));
-    const staff = !!(u && ['portal', 'driver', 'applicant', 'agent'].indexOf(String(u.role)) < 0);
-    if (!okTok && !staff) throw forbid('توكن غير صحيح');
+    if (!okTok && !isOwnerUser(u)) throw forbid('شاشة المقر للمالك بس');
     send(res, 200, payload()); return true;
   }
   if (p[1] === 'assignment' && method === 'GET') {
@@ -149,6 +272,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     send(res, 200, sm); return true;
   }
   if (p[1] === 'hq' && method === 'GET') {
+    { const gRow = isOwnerUser(u) ? null : grantOf(u); if (gRow) { const ot = openTasksFor(u); send(res, 200, { granted: true, scope: 'open_tasks', me: { username: u.username, name: u.name, dept: ot.dept }, open_tasks: ot.tasks, granted_at: gRow.granted_at, expires_at: gRow.expires_at }); return true; } }
     // شاشة المقر: الوكلاء + ملف المهام (٢٦١ مهمة) — جلسة أدمن بس
     if (!u || u.role !== 'admin') throw forbid('للأدمن فقط');
     const pl = payload();
@@ -296,4 +420,4 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
   return false;
 }
 
-module.exports = { route, payload, ensureToken, hbToken };
+module.exports = { route, payload, ensureToken, hbToken, isOwnerUser };
