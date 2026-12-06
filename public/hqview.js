@@ -315,24 +315,24 @@
   function ms(s) { var t = Date.parse(String(s || '').replace(' ', 'T')); return isNaN(t) ? 0 : t; }
   function isDone(s) { return /^(منفذ|منفذة|مكتملة)$/.test(String(s || '')); }
   var outer = el('div', 'display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap');
+  outer.id = 'hq-root';
+  if (!document.getElementById('hq-css')) {
+    var hqCss = document.createElement('style'); hqCss.id = 'hq-css';
+    hqCss.textContent = 'body:has(#hq-root) #asst-fab{display:none!important}';
+    document.head.appendChild(hqCss);
+  }
   var mainCol = el('div', 'flex:1 1 420px;min-width:280px;display:grid;gap:14px;order:1');
   var rail = el('div', 'flex:0 0 210px;max-width:210px;display:grid;gap:6px;order:2');
   outer.appendChild(mainCol); outer.appendChild(rail);
-  if (window.innerWidth < 1100) { outer.style.flexDirection = 'column'; mainCol.style.flex = '1 1 auto'; mainCol.style.width = '100%'; rail.style.flex = '1 1 auto'; rail.style.maxWidth = 'none'; rail.style.width = '100%'; }
+  if (window.innerWidth < 1100) { mainCol.style.flex = '1 1 auto'; mainCol.style.minWidth = '0'; rail.style.flex = '0 0 84px'; rail.style.maxWidth = '84px'; rail.style.width = '84px'; }
   var box = mainCol;
   var decBox = el('div', 'display:grid;gap:8px');
   box.appendChild(decBox);
   var advBox = rail;
-  var projBox = el('div', 'display:grid;gap:8px');
-  mainCol.insertBefore(projBox, mainCol.firstChild);
+  var PROJ = null;   /* نسبة المشروع بتظهر جوه هيدر بلوك الأقسام مش كبلوك لوحده */
   fetch('/api/aihq/hq', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
     var p = d && d.project; if (!p) { console.error('project pct مش موجود في الرد'); return; }
-    var c = card();
-    c.appendChild(el('div', 'font-size:12px;color:' + MUT, 'نسبة إنجاز المشروع — من أول سطر كود'));
-    c.appendChild(el('div', 'font-size:34px;font-weight:900;color:' + TEAL + ';line-height:1.2', p.pct + '%'));
-    c.appendChild(el('div', 'font-size:12.5px;font-weight:800', 'مقفول ' + p.done + ' من ' + p.total + ' • مفتوح ' + p.open));
-    c.appendChild(el('div', 'font-size:11px;color:' + MUT, 'خطة التطوير ' + p.plan_done + ' من ' + p.plan_total + ' • المهام ' + p.tasks_done + ' من ' + p.tasks_total + (p.overlap ? (' • مستبعد للتكرار ' + p.overlap) : '')));
-    projBox.appendChild(c);
+    PROJ = p; render();
   }).catch(function (e) { console.error('project ui', e && e.message); });
   var SHORT = { 'ADV-01': 'تطوير الأعمال', 'FIN-01': 'المالي والتدقيق', 'LAW-01': 'قانوني دولي', 'LAW-02': 'قانوني مدني', 'SEC-01': 'أمن سيبراني', 'AUD-01': 'المدقق' };
   fetch('/api/aihq/hq', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
@@ -340,9 +340,10 @@
     rail.appendChild(el('div', 'font-weight:900;font-size:12.5px;color:' + MUT + ';margin-bottom:2px', 'المستشارين'));
     ad.forEach(function (x) {
       var has = !!x.last_warning;
-      var row = el('div', 'display:flex;align-items:center;gap:7px;padding:6px 8px;border:1px solid ' + LINE + ';border-radius:10px;cursor:pointer;background:var(--card,#fff)');
+      var narrow = window.innerWidth < 1100;
+      var row = el('div', 'display:flex;align-items:center;justify-content:center;gap:5px;padding:6px 4px;border:1px solid ' + LINE + ';border-radius:10px;cursor:pointer;background:var(--card,#fff)');
       row.appendChild(el('div', 'width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;background:var(--raised,#33373B);color:' + TEAL + ';flex:0 0 20px', String(x.code || '?').slice(0, 1)));
-      row.appendChild(el('div', 'flex:1;min-width:0;font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', SHORT[x.code] || String(x.name || '')));
+      if (!narrow) row.appendChild(el('div', 'flex:1;min-width:0;font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis', SHORT[x.code] || String(x.name || '')));
       row.appendChild(el('div', 'width:8px;height:8px;border-radius:50%;flex:0 0 8px;background:' + (has ? '#E2574C' : MUT)));
       row.onclick = function () {
         var ov = el('div', 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px');
@@ -530,6 +531,14 @@
     dHead.appendChild(el('div', 'font-weight:900;font-size:15px;margin-bottom:4px', 'الأقسام'));
     dHead.appendChild(el('div', 'font-size:11.5px;font-weight:800;color:' + TEAL, 'عدد الأقسام ' + dCount + ' • إجمالي المهام ' + allTotal + ' • خلصان ' + allDoneN + ' • لسه ' + (allTotal - allDoneN)));
     dHead.appendChild(el('div', 'font-size:10.5px;color:' + MUT + ';margin-top:2px', 'أرقام كل الأوقات من tasks — كل قسم ورقمه تحت'));
+    var pdet = PROJ ? ('مقفول ' + PROJ.done + ' من ' + PROJ.total + ' • مفتوح ' + PROJ.open + ' • خطة التطوير ' + PROJ.plan_done + ' من ' + PROJ.plan_total + ' • المهام ' + PROJ.tasks_done + ' من ' + PROJ.tasks_total + (PROJ.overlap ? (' • مستبعد للتكرار ' + PROJ.overlap) : '')) : 'بيتحمّل…';
+    var pl = el('div', 'margin-top:8px;padding-top:8px;border-top:1px solid ' + LINE + ';display:flex;align-items:baseline;gap:8px;flex-wrap:wrap');
+    pl.id = 'hq-projline';
+    pl.title = pdet;
+    pl.appendChild(el('div', 'font-size:11.5px;color:' + MUT, 'نسبة إنجاز المشروع'));
+    pl.appendChild(el('div', 'font-size:22px;font-weight:900;color:' + TEAL + ';line-height:1', PROJ ? (PROJ.pct + '%') : '—'));
+    pl.appendChild(el('div', 'font-size:10.5px;color:' + MUT + ';flex:1 1 100%;line-height:1.6', pdet));
+    dHead.appendChild(pl);
     dHead.style.cursor = 'pointer'; dHead.onclick = function () { showDepts(); };
     deptBox.appendChild(dHead);
     DEPTS.forEach(function (D) {
