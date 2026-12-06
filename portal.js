@@ -100,6 +100,7 @@ function home(u) {
   if (kind === 'supplier' && perms.quote) { out.quotes = require('./quotes').forSupplier(c, p.code, true); out.summary.quotes_open = out.quotes.filter(q => q.status === 'بانتظار الرد' && q.open).length; }
   if (kind === 'supplier' && perms.fleet) out.lists = { truck_types: S.lists.truck_types, brands: S.lists.brands, license_classes: S.lists.license_classes };
   if (kind === 'client') out.lists = { truck_types: (S.lists && S.lists.truck_types) || [] };   // 2026-12-06: أنواع النقل لنموذج طلب العميل
+  if (kind === 'client') { let up = {}; try { up = u.prefs ? JSON.parse(u.prefs) : {}; } catch (e) { up = {}; } out.pay_method = up.pay_method || null; }   // 2026-12-06: طريقة الدفع المحفوظة على الحساب
   if (kind === 'client') out.requests = c.R.offers.filter(f => f.client === p.code).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c));
   out.reports = D.db.prepare('SELECT code, date, type, status, operation, details, resolution FROM incidents WHERE party=? ORDER BY id DESC LIMIT 20').all(p.code).map(r => ({ code: r.code, date: r.date, type: r.type, status: r.status, shipment: r.operation || null, details: r.details || '', resolution: ['تم الحل', 'مغلق بدون حل'].includes(r.status) ? r.resolution || '' : '' }));
   if (kind === 'client' && (perms.accounts || perms.owner)) out.payments_sent = D.db.prepare('SELECT id, note, created_at FROM attachments WHERE entity=? AND ref_code=? AND kind=? ORDER BY id DESC LIMIT 20').all('parties', p.code, PAY_KIND).map(r => ({ id: r.id, note: r.note || '', at: r.created_at }));
@@ -259,6 +260,14 @@ async function route(ctx) {
       const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب غير موجود'); const { c, p: party, kind } = x; const b = await readBody(req, p[1] === 'payments' ? 12e6 : undefined); const pick = (keys) => Object.fromEntries(keys.filter(k => b[k] != null && b[k] !== '').map(k => [k, b[k]]));
       const waiting = (e, f) => c.R[e].filter(r => f(r) && r.approval === AP.PENDING).length;
       // ---- فريق المؤسسة: المفوَّض يضيف موظفيه ويحدد صلاحياتهم. الحساب الجديد يشتغل بعد موافقة الشركة. ----
+      if (p[1] === 'pay-method' && !p[2] && kind === 'client') {   // 2026-12-06: حفظ طريقة الدفع على حساب العميل
+        const S2 = D.getSettings(); const methods = (S2.lists && S2.lists.payment_methods) || [];
+        const mv = String(b.method || '').trim(); if (!methods.includes(mv)) throw bad('اختار طريقة دفع من القائمة المتاحة');
+        let up = {}; try { up = u.prefs ? JSON.parse(u.prefs) : {}; } catch (e) { up = {}; }
+        up.pay_method = mv; D.db.prepare('UPDATE users SET prefs=? WHERE id=?').run(JSON.stringify(up), u.id);
+        D.audit(u.username, 'pay_method_set', 'users', String(u.id), { method: mv });
+        return send(res, 200, { ok: true, current: mv }), true;
+      }
       if (p[1] === 'projects' && !p[2] && kind === 'client') {   // 2026-12-06: إنشاء مشروع (عقد مفتوح) للعميل
         if (!x.perms.owner) throw forbid('إضافة المشاريع للشخص المفوَّض فقط');
         const nm = String(b.name || '').trim(); if (!nm) throw bad('اكتب اسم المشروع');
@@ -298,7 +307,8 @@ async function route(ctx) {
           const dup = D.db.prepare("SELECT * FROM offers WHERE client=? AND status='جديد'").all(party.code).find((r) => same.every((k) => nz(r[k]) === nz(b[k])));
           if (dup) throw bad(`الطلب ده اتبعت قبل كده (${dup.code}) ولسه بيتراجع. استنى الرد عليه، أو غيّر في بياناته لو عايز طلب مختلف.`);
         }
-        const { out } = ctx.prepare('offers', Object.assign(pick(['from_place', 'to_place', 'cargo', 'truck_type', 'tons', 'trucks_needed', 'has_custody', 'custody_hint', 'need_waybill', 'notes']), { client: party.code, status: 'جديد' }), { role: 'sales', username: u.username, name: u.name }, null, { source: 'تطبيق' });
+        { const pmList = ((D.getSettings().lists || {}).payment_methods) || []; if (b.pay_method && !pmList.includes(String(b.pay_method))) delete b.pay_method; else if (!b.pay_method) { try { const up0 = u.prefs ? JSON.parse(u.prefs) : {}; if (up0 && pmList.includes(up0.pay_method)) b.pay_method = up0.pay_method; } catch (e) {} } }   // 2026-12-06: طريقة الدفع من الحساب/الطلب
+        const { out } = ctx.prepare('offers', Object.assign(pick(['from_place', 'to_place', 'cargo', 'truck_type', 'pay_method', 'tons', 'trucks_needed', 'has_custody', 'custody_hint', 'need_waybill', 'notes']), { client: party.code, status: 'جديد' }), { role: 'sales', username: u.username, name: u.name }, null, { source: 'تطبيق' });
         const code = D.tx(() => D.insert('offers', out, u.username)); const NT = require('./notify');
         NT.safe(() => NT.notify(NT.staff(M.MANAGERS), { title: 'طلب نقل جديد من عميل', body: `${party.name}: ${out.from_place} ← ${out.to_place}. محتاج مراجعتك وموافقتك.`, url: '/staff/#/approvals', tag: code }));
         return send(res, 200, { code }), true;
@@ -489,6 +499,19 @@ async function route(ctx) {
       const x = context(u); if (!x) throw nf(); if (x.kind !== 'client') throw nf();
       const rows = D.db.prepare("SELECT code, name, status, due, details, created_at, updated_at FROM projects WHERE UPPER(COALESCE(client,''))=UPPER(?) ORDER BY COALESCE(due,'') , id").all(x.p.code);
       return send(res, 200, { projects: rows.map(r => ({ code: r.code, name: r.name, status: r.status || 'نشط', due: r.due || null, details: r.details || '', updated_at: r.updated_at || r.created_at || null })), can_create: !!x.perms.owner }), true;
+    }
+    if (p[1] === 'bols' && !p[2]) {   // 2026-12-06: بوالص الشحن الخاصة بالعميل من بيانات BOL الحقيقية
+      const x = context(u); if (!x) throw nf(); if (x.kind !== 'client') throw nf();
+      const ST = { valid: 'صالحة', superseded: 'مستبدلة', canceled: 'ملغاة' };
+      // العميل على النقلة مش عمود في operations — بييجي من الطلب (operations.offer → offers.client)
+      const rows = D.db.prepare("SELECT b.bol_no,b.op_code,b.version,b.status,b.issued_at,b.verify_code,b.snapshot FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer WHERE UPPER(COALESCE(f.client,''))=UPPER(?) ORDER BY b.id DESC LIMIT 100").all(x.p.code);
+      return send(res, 200, { bols: rows.map(r => { let sn = {}; try { sn = JSON.parse(r.snapshot) || {}; } catch (e) { sn = {}; } const rt = sn.route || {}; const cg = sn.cargo || {}; const tr = sn.truck || {}; return { bol_no: r.bol_no, op_code: r.op_code, version: r.version, status: ST[r.status] || r.status, issued_at: r.issued_at, verify_code: r.verify_code || '', from_place: rt.from_place || '', to_place: rt.to_place || '', cargo: cg.desc || '', tons: cg.tons ?? null, plate: tr.plate || '' }; }) }), true;
+    }
+    if (p[1] === 'pay-method' && !p[2]) {   // 2026-12-06: طرق الدفع المتاحة + اختيار العميل المحفوظ
+      const x = context(u); if (!x) throw nf();
+      const S = D.getSettings(); const methods = (S.lists && S.lists.payment_methods) || [];
+      let up = {}; try { up = u.prefs ? JSON.parse(u.prefs) : {}; } catch (e) { up = {}; }
+      return send(res, 200, { methods, current: up.pay_method || null }), true;
     }
     if (p[1] === 'statement') { const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('الحسابات غير مفعّلة لهذا الحساب'); return send(res, 200, s), true; }
     throw nf();
