@@ -208,6 +208,7 @@ function classifyDept(txt) {
 })();
 
 async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
+  if (p[0] !== 'aihq') return false;   // إصلاح 2026-12-06: الخروج قبل بوابة المالك، وإلا كل طلب API لحساب غير مالك بيترفض
   {
     const tokRoute = (p[1] === 'agents' && method === 'GET') || (p[1] === 'heartbeat' && method === 'POST');
     if (!tokRoute) {
@@ -224,7 +225,6 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     }
   }
 
-  if (p[0] !== 'aihq') return false;
   if (p[1] === 'decisions' && p[2] && p[3] === 'opinions') {
     if (!u || u.role !== 'admin') throw forbid('تحليل القرارات للأدمن أو المستشار المسجّل بس');
     const id = parseInt(p[2], 10);
