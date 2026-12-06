@@ -25,7 +25,7 @@ var m=document.querySelector('meta[name=theme-color]');if(m){m.setAttribute('con
 <style>
 html[data-theme=dark] body{background:#1E2023}html[data-theme=light] body{background:#DDE2E7}
 html[data-theme=dark] #splash{background:#1E2023}
-#splash{position:fixed;inset:0;z-index:9999;background:#DDE2E7;display:grid;place-items:center;transition:opacity .3s;animation:sp-auto .01s 9s forwards}
+#splash{position:fixed;inset:0;z-index:9999;background:#DDE2E7;display:grid;place-items:center;transition:opacity .3s;animation:sp-auto .01s 1.5s forwards}
 #splash.out{opacity:0;pointer-events:none}
 #splash .sp{position:relative;width:96px;height:96px}
 #splash img{display:block;width:96px;height:96px;border-radius:24px;animation:sp-pulse 1.4s ease-in-out infinite}
@@ -40,5 +40,34 @@ html[data-theme=dark] #splash{background:#1E2023}
 <div id="toast"></div>
 <script src="/app.js?v=ae086f8f94bc4a53193df7bd6160cdec&b=id1"></script>
 <script src="/devplan-detail.js?v=9bad758dc8f8" defer></script><script src="/tour.js?v=87dd6a8802c94b49"></script><script src="/reviewsview.js?h=1"></script><script src="/reviewsview.js?h=1"></script><script src="/hqview.js?h=10"></script><script src="/aihq.js?v=78c6fe5fd40ef111beaa8933e3e10b1a"></script><script src="/requests.js?v=x"></script>
-<script src="/assistant-voice.js?v=a46677e6206e03d2" defer></script><script src="/mobfix.js?v=1" defer></script></body>
+<script src="/assistant-voice.js?v=a46677e6206e03d2" defer></script><script src="/mobfix.js?v=1" defer></script>
+<script>
+/* حارس الإقلاع: لو التطبيق ما اشتغلش، تظهر رسالة بالسبب الحقيقي بدل شاشة فاضية */
+(function () {
+  var errs = [];
+  window.addEventListener('error', function (e) { try { errs.push((e.message || 'خطأ') + (e.filename ? (' @ ' + String(e.filename).split('/').pop() + ':' + e.lineno) : '')); } catch (_) {} });
+  window.addEventListener('unhandledrejection', function (e) { try { var r = e && e.reason; errs.push('Promise: ' + ((r && (r.message || r)) || 'خطأ')); } catch (_) {} });
+  setTimeout(function () {
+    try {
+      var a = document.getElementById('app');
+      if (!a) return;
+      if (a.children.length || String(a.innerText || '').trim().length) return;
+      var d = document.createElement('div');
+      d.setAttribute('dir', 'rtl');
+      d.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#1E2023;color:#eef3f8;font-family:Tahoma,Arial;padding:22px;overflow:auto';
+      var h = document.createElement('div'); h.textContent = 'الصفحة ما فتحتش'; h.style.cssText = 'font-size:18px;font-weight:900;margin:0 0 10px';
+      var why = document.createElement('div'); why.style.cssText = 'font-size:14px;line-height:1.9;margin:0 0 12px';
+      var b = document.createElement('b'); b.style.color = '#ff8f86';
+      b.textContent = errs.length ? errs.join(' | ').slice(0, 400) : 'مفيش خطأ مسجل — يمكن ملفات التطبيق ما نزلتش';
+      why.textContent = 'السبب المسجل: '; why.appendChild(b);
+      var hint = document.createElement('div'); hint.textContent = 'خد صورة للشاشة دي وابعتها للمالك، وجرّب تحديث الصفحة مرة.'; hint.style.cssText = 'font-size:13px;color:#93a4b5;margin:0 0 14px';
+      var btn = document.createElement('button'); btn.textContent = 'جرّب تاني'; btn.onclick = function () { location.reload(); };
+      btn.style.cssText = 'background:#0e7c86;color:#fff;border:0;border-radius:999px;padding:11px 20px;font-size:14px;font-weight:900';
+      d.appendChild(h); d.appendChild(why); d.appendChild(hint); d.appendChild(btn);
+      document.body.appendChild(d);
+    } catch (_) {}
+  }, 6000);
+})();
+</script>
+</body>
 </html>
