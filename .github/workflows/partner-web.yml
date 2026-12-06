@@ -3,6 +3,9 @@ name: partner-web
 # بناء نسخة ويب لتطبيق الناقل (partner) — للتصوير والمعاينة فقط.
 # التشغيل: Actions ← partner-web ← Run workflow.
 on:
+  push:
+    paths:
+      - '.github/workflows/partner-web.yml'
   workflow_dispatch:
 
 permissions:
