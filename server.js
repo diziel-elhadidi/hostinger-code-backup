@@ -1536,6 +1536,10 @@ function serveStatic(req, res, url) {
   if (!full.startsWith(PUB) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
   const longLived = url.searchParams.has('v') && /\.(js|css)$/.test(f) ? 'public, max-age=31536000, immutable' : /^\/(vendor|fonts|icons)\//.test(f) ? 'public, max-age=604800' : null;   // ملف برقم نسخة: يتخزن في المتصفح سنة. خطوط وأيقونات ومكتبة الخريطة: أسبوع
   const hdrs = Object.assign(SEC(driver), webapp ? { 'Content-Security-Policy': webappCsp() } : {}, { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream' }, longLived ? { 'Cache-Control': longLived } : {}, f === '/sw.js' ? { 'Service-Worker-Allowed': '/' } : {}, path.extname(full) === '.apk' ? { 'Content-Disposition': `attachment; filename="${path.basename(full)}"`, 'Cache-Control': 'no-cache' } : {});
+  if (f === '/sw.js') {   // عامل الخدمة: بنقدّمه برقم بصمة البناء جواه عشان كل نشر يركّب SW جديد ويمسح كاش قديم (طلب محمد عبر Main)
+    const src = fs.readFileSync(full, 'utf8').replace('__BUILD__', assetV() || 'dev');
+    res.writeHead(200, Object.assign(hdrs, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' })); return res.end(src);
+  }
   const ae = String(req.headers['accept-encoding'] || ''), ext = path.extname(full);
   if (/^\.(js|css|html|json|svg|txt)$/.test(ext) && /\b(br|gzip)\b/.test(ae)) {   // ضغط الملفات الكبيرة (app.js حوالي 900KB): بيتضغط مرة واحدة ويتخزن في الذاكرة
     const enc = /\bbr\b/.test(ae) ? 'br' : 'gzip'; const st = fs.statSync(full); const key = enc + '|' + full + '|' + st.mtimeMs + '|' + st.size;

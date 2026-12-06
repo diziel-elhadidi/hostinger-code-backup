@@ -2486,3 +2486,19 @@ html[data-theme=dark] .asst-item.res b,html[data-theme=dark] .asst-b h4,html[dat
 html[data-theme=dark] .asst-chk{background:#173B4C!important;border-color:#2B5568!important;color:#ECEEF0!important}
 html[data-theme=dark] .asst-chk.warn{background:#3A2E12!important;border-color:#6B5416!important;color:#F6E7BE!important}
 html[data-theme=dark] .asst-chk.ok{background:#12331F!important;border-color:#2C5A3A!important;color:#D8F3E0!important}
+
+/* 2026-12-06: تطبيق العميل — تاب بار 7 عناصر (4 أقسام + الدليل + اللغة + الوضع) وشرائح أنواع النقل */
+.dz-tabs.dz-tabs7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:stretch;gap:0;padding:6px 2px calc(7px + env(safe-area-inset-bottom))}
+.dz-tabs.dz-tabs7 a,.dz-tabs.dz-tabs7 .dz-tabbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;padding:2px 0;border:0;background:none;color:inherit;font:inherit;font-size:10px;font-weight:600;line-height:1.2;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dz-tabs.dz-tabs7 a span,.dz-tabs.dz-tabs7 .dz-tabbtn span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.dz-tabs.dz-tabs7 a.on,.dz-tabs.dz-tabs7 .dz-tabbtn.on{color:var(--accent-ink)}
+.dz-tabs.dz-tabs7 svg{width:19px;height:19px}
+.dz-tabs.dz-tabs7 .dz-tabgl{font-size:12px;font-weight:800;line-height:19px}
+.dz-tabs.dz-tabs7 .n{position:static;margin:0;font-size:9.5px;padding:0 4px;line-height:1.4}
+.dz-h4{margin:14px 0 8px;font-size:14.5px}
+.dz-types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 6px}
+.dz-types .t{display:flex;flex-direction:column;gap:3px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surf);color:inherit;text-align:start;cursor:pointer;font:inherit}
+.dz-types .t b{font-size:14.5px}
+.dz-types .t small{color:var(--muted);font-size:11.5px;line-height:1.4}
+.dz-types .t:active{border-color:var(--accent)}
+@media (max-width:340px){.dz-types{grid-template-columns:1fr}}
