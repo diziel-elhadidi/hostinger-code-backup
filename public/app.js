@@ -381,7 +381,7 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
     catch (e) { const d = e.data || {}; if (d.need_email_otp || d.need_staff_email) { resendLeft = 30; tick(); cells.clear(); return; } err.textContent = tr(e.message); } };
   p.addEventListener('keydown', e => e.key === 'Enter' && go()); emIn.addEventListener('keydown', e => e.key === 'Enter' && go());
   fgUser.addEventListener('keydown', e => e.key === 'Enter' && go()); pw1.addEventListener('keydown', e => e.key === 'Enter' && go()); pw2.addEventListener('keydown', e => e.key === 'Enter' && go());
-  mount(entryWrap(h('div', { class: 'login' }, SITE ? null : h('img', { class: 'dz-login-logo', src: '/img/dz-logo-full-dark.png?v=20261206d', alt: 'Diziel', width: 210, height: 61 }), (() => { titleEl = h('h1', {}, SITE ? 'ادخل برقم موبايلك' : APPS[APP].t); return titleEl; })(), (() => { noteEl = h('p', { id: 'co-name' }, noteTxt); return noteEl; })(),
+  mount(entryWrap(h('div', { class: 'login' }, SITE ? null : h('img', { class: 'dz-login-logo', src: '/img/dz-mark.png?v=20261206f', alt: 'Diziel', width: 92, height: 71 }), (() => { titleEl = h('h1', {}, SITE ? 'ادخل برقم موبايلك' : APPS[APP].t); return titleEl; })(), (() => { noteEl = h('p', { id: 'co-name' }, noteTxt); return noteEl; })(),
     credPane, mailPane, codePane, fgReqPane, fgCodePane, fgNewPane, backRow, err, h('button', { class: 'btn purple', onclick: go }, 'متابعة'), fgLink,
     h('div', { id: 'google-login', style: 'margin:14px 0 0;text-align:center' }),
     SITE ? h('p', { class: 'muted', style: 'margin:10px 0 0;font-size:12px' }, 'الموظف يدخل من نفس الصفحة بنفس رقمه.') : null,
@@ -895,7 +895,7 @@ function appSetupOpen() {
   const m = dzMissing(); if (!m.ni && !m.np) { appSetupRefresh(); return; }
   const lbl = m.ni && m.np ? 'ثبّت التطبيق وفعّل الإشعارات' : m.ni ? 'ثبّت التطبيق على جهازك' : 'فعّل الإشعارات على هذا الجهاز';
   const go = async () => { try { if (m.ni) await dzInstallNow(); else { await pushEnable(); closeModal(); } } finally { appSetupRefresh(); } };
-  modal('تطبيق ديزل', h('div', { style: 'text-align:center' }, h('img', { class: 'app-ic', src: `/icons/${APP}-192.png?v=2026-11-04d`, alt: '' }), h('p', {}, 'لتصلك التنبيهات والتذكيرات فوراً، حتى والتطبيق مغلق.'), h('button', { type: 'button', class: 'btn gold', onclick: go }, lbl)), [], 440);
+  modal('تطبيق ديزل', h('div', { style: 'text-align:center' }, h('img', { class: 'app-ic', src: `/icons/${APP}-192.png?v=20261206f`, alt: '' }), h('p', {}, 'لتصلك التنبيهات والتذكيرات فوراً، حتى والتطبيق مغلق.'), h('button', { type: 'button', class: 'btn gold', onclick: go }, lbl)), [], 440);
 }
 window.addEventListener('appinstalled', () => setTimeout(appSetupRefresh, 400));
 try { if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'notifications' }).then((p) => { p.onchange = appSetupRefresh; }).catch(() => {}); } catch {}
@@ -5078,7 +5078,7 @@ function installButton() {
 async function doInstall() {
   if (installEvt) { const ev = installEvt; installEvt = null; ev.prompt(); try { const c = await ev.userChoice; if (c && c.outcome === 'accepted') { try { localStorage.setItem('dz_installed', '1'); } catch {} } } catch {} return; }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  modal('تثبيت ' + APPS[APP].t, h('div', { style: 'text-align:center' }, h('img', { class: 'app-ic', src: `/icons/${APP}-192.png?v=2026-11-04d`, alt: '' }), h('div', { style: 'text-align:start' }, ios ? olist(['افتح الصفحة دي من متصفح سفاري.', 'اضغط زر المشاركة أسفل الشاشة.', 'اختار "إضافة إلى الشاشة الرئيسية".']) : olist(['افتح الصفحة دي من جوجل كروم.', 'اضغط القائمة ⋮ أعلى الشاشة.', 'اختار "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية".']))), [], 440);
+  modal('تثبيت ' + APPS[APP].t, h('div', { style: 'text-align:center' }, h('img', { class: 'app-ic', src: `/icons/${APP}-192.png?v=20261206f`, alt: '' }), h('div', { style: 'text-align:start' }, ios ? olist(['افتح الصفحة دي من متصفح سفاري.', 'اضغط زر المشاركة أسفل الشاشة.', 'اختار "إضافة إلى الشاشة الرئيسية".']) : olist(['افتح الصفحة دي من جوجل كروم.', 'اضغط القائمة ⋮ أعلى الشاشة.', 'اختار "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية".']))), [], 440);
 }
 // زر الدخول بجوجل (يظهر فقط لو مدير النظام فعّله من الإعدادات)
 let gsiP = null, gsiInitialized = false, gsiCallback = null;
@@ -5134,7 +5134,7 @@ function showSignup(preset) { siteEvent('signup'); siteEntryState('#signup');
     try { await api('signup', { method: 'POST', body: { kind, name: v.name, phone: v.phone, password: v.password, contact: kind === 'agent' ? (v.contact || AG_TRACKS[0]) : v.contact, address: v.address, trucks_count: v.trucks_count, note: v.note, agent: kind === 'driver' || kind === 'supplier' ? v.agent : undefined, website: v.website, marketing: v.marketing === true, client_class: kind === 'client' ? v.client_class : undefined } }); AGENT_REF.set(''); S.tmpPw = null; await boot(); } catch (e) { err.textContent = tr(e.message); } };
   const draw = () => {
     const biz = kind === 'client' || kind === 'supplier';
-    mount(entryWrap(h('div', { class: 'login wide' }, SITE ? null : prefsBar('compact login-prefs'), h('img', { class: 'app-ic', src: SITE ? '/icons/site-192.png?v=2026-11-04d' : `/icons/${kind}-192.png?v=2026-11-04d`, alt: '' }), h('h1', {}, 'إنشاء حساب جديد'), h('p', {}, 'سجّل بياناتك، وبعدها ارفع مستنداتك. الإدارة هتراجعها وتفعّل حسابك.'),
+    mount(entryWrap(h('div', { class: 'login wide' }, SITE ? null : prefsBar('compact login-prefs'), h('img', { class: 'app-ic', src: SITE ? '/icons/site-192.png?v=20261206f' : `/icons/${kind}-192.png?v=20261206f`, alt: '' }), h('h1', {}, 'إنشاء حساب جديد'), h('p', {}, 'سجّل بياناتك، وبعدها ارفع مستنداتك. الإدارة هتراجعها وتفعّل حسابك.'),
       APP ? null : fld('نوع الحساب', h('select', { onchange: (e) => { kind = e.target.value; draw(); } }, Object.entries(KIND_NAMES).map(([k, l]) => h('option', { value: k, selected: k === kind }, l)))),
       fld(APPS[kind].name + ' *', inp('name', { autocomplete: 'name' })), fld('رقم الموبايل *', inp('phone', { type: 'tel', inputmode: 'tel', dir: 'ltr', placeholder: '01012345678', autocomplete: 'tel' }), 'هو اسم المستخدم اللي هتدخل بيه'),
       fld('كلمة المرور * (8 أحرف على الأقل)', inp('password', { type: 'password', autocomplete: 'new-password' })), fld('أعد كتابة كلمة المرور *', inp('password2', { type: 'password', autocomplete: 'new-password' })),
@@ -5375,7 +5375,7 @@ async function pageApprovals(main) {
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'الموافقات'), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => route() }, 'تحديث'), h('a', { class: 'btn ghost', href: '#/signups' }, 'سجل طلبات التسجيل')),
     h('p', { class: 'muted', style: 'margin-top:-6px' }, 'أي حساب جديد، وأي عميل أو مورد أو شاحنة أو سائق أو طلب أو عملية يضيفها غير الإدارة، بتستنى قرارك هنا. المعلّق لا يدخل في أي عملية.'),
     h('h3', { class: 'sec' }, `طلبات إنشاء الحسابات (${d.signups.length})`),
-    d.signups.length ? h('div', { class: 'sg-list' }, d.signups.map(s => h('button', { class: 'sg', onclick: () => signupReview(s.id) }, h('img', { src: `/icons/${s.kind}-192.png?v=2026-11-04d`, alt: '' }), h('div', {}, h('b', {}, s.name), h('small', {}, `${s.kind_name} • ${s.phone || 'بدون موبايل'} • ${fmtDate(s.created_at)}`),
+    d.signups.length ? h('div', { class: 'sg-list' }, d.signups.map(s => h('button', { class: 'sg', onclick: () => signupReview(s.id) }, h('img', { src: `/icons/${s.kind}-192.png?v=20261206f`, alt: '' }), h('div', {}, h('b', {}, s.name), h('small', {}, `${s.kind_name} • ${s.phone || 'بدون موبايل'} • ${fmtDate(s.created_at)}`),
       h('span', { class: 'badge', style: 'background:' + (s.docs_total && s.docs_approved === s.docs_total ? '#C6EFCE' : s.docs_waiting ? '#FFE699' : '#E3E6EE') }, s.docs_total ? (s.docs_approved === s.docs_total ? 'المستندات معتمدة — جاهز للتفعيل' : s.docs_waiting ? `${s.docs_waiting} مستند مستني مراجعتك` : `رفع ${s.docs_uploaded} من ${s.docs_total} مستند`) : 'لم تُطلب مستندات'))))) : h('div', { class: 'panel muted' }, 'لا توجد طلبات تسجيل جديدة.'),
     (d.team || []).length ? h('h3', { class: 'sec' }, `موظفو العملاء والموردين (${d.team.length})`) : null,
     (d.team || []).length ? h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, h('tr', {}, ['الحساب', 'اسم الموظف', 'المؤسسة', 'أضافه', 'التاريخ', ''].map(x => h('th', {}, x)))), h('tbody', {}, d.team.map(t => h('tr', { style: 'cursor:default' }, h('td', { dir: 'ltr' }, t.username), h('td', {}, h('b', {}, t.name)), h('td', {}, h('a', { href: '#/party/' + t.party }, `${t.party} — ${t.party_name}`)), h('td', { dir: 'ltr' }, t.by), h('td', {}, fmtDate(t.at)),
@@ -5448,7 +5448,7 @@ const LOGIN_FIRST = /^dashboard\./i.test(location.hostname);   // PH-15
 const SITE = !APP;   // الرابط الرئيسي (/) هو الموقع. /client /supplier /driver /staff هي التطبيقات.
 const brand = () => (S.meta && S.meta.settings.brand_name) || (S.pub && S.pub.brand_name) || 'ديزل';
 // الشعار: صورة لوجو ديزل في الموقع وتطبيقات الموبايل (نسخة فاتحة للخلفيات الغامقة)، والاسم مكتوب في تطبيق الموظفين أو لو البراند اتغيّر
-function brandLogo(href, onclick) { const dz = brand() === 'ديزل'; const kids = dz ? [h('img', { class: 'lg-d dz-mark', src: '/img/dz-mark.png?v=20261206b', alt: 'ديزل', width: 190, height: 146 }), h('span', { class: 'dz-name' }, 'ديزل')] : [h('b', {}, brand())]; return href || onclick ? h('a', { class: 'dz-logo', href: href || '/', onclick: onclick ? (e) => { e.preventDefault(); onclick(); } : null, 'aria-label': brand() }, kids) : h('span', { class: 'dz-logo' }, kids); }
+function brandLogo(href, onclick) { const dz = brand() === 'ديزل'; const kids = dz ? [h('img', { class: 'lg-d dz-mark', src: '/img/dz-mark.png?v=20261206f', alt: 'ديزل', width: 190, height: 146 }), h('span', { class: 'dz-name' }, 'ديزل')] : [h('b', {}, brand())]; return href || onclick ? h('a', { class: 'dz-logo', href: href || '/', onclick: onclick ? (e) => { e.preventDefault(); onclick(); } : null, 'aria-label': brand() }, kids) : h('span', { class: 'dz-logo' }, kids); }
 // lx = هوية ديزل (ألوان اللوجو والتطبيق) على كل الشاشات: الموقع وتطبيقات الموبايل ونظام التشغيل (ops)
 function hideSplash() { const s = document.getElementById('splash'); if (!s) return; s.classList.add('out'); setTimeout(() => s.remove(), 320); }
 // ===== كل حقل كلمة مرور في النظام: زر عين لإظهار/إخفاء، ومؤشر قوة على حقول «كلمة جديدة» (طلب المالك 50669057/50670117) =====

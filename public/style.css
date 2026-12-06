@@ -2461,3 +2461,8 @@ html:hover ::-webkit-scrollbar-thumb{background:var(--line2,#3A3E43)}
 .login [class*="gbtn"] svg,.login [class*="gbtn"] img{width:18px !important;height:18px !important}
 .login .dz-gbtn-face{background:transparent !important}
 .login .dz-gbtn,.login .dz-gbtn-face{border-color:#3A3E43 !important;color:#ECEEF0 !important}
+
+/* 2026-12-06: مارك الـ D بالطير في السايدبار (المارك الأصلي dz-mark.png على بلاطة فاتحة) */
+body.brand.lx .side .brand a.dz-logo,html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo,html[data-theme="light"] body.brand.lx .side .brand a.dz-logo{background-image:url(/img/dz-mark.png?v=20261206f)!important;background-repeat:no-repeat!important;background-position:center center!important;background-size:78px auto!important;background-color:#fff!important;width:104px!important;height:104px!important;border-radius:16px!important;box-shadow:0 4px 14px rgba(0,0,0,.18)!important;margin:0 auto!important;padding:0!important;border:0!important;display:block!important}
+body.brand.lx .side .brand a.dz-logo:hover{background-color:#fff!important}
+body.brand.lx .side .brand a.dz-logo::before,body.brand.lx .side .brand a.dz-logo::after{display:none!important;content:none!important}
