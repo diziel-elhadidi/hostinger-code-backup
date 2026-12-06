@@ -2426,3 +2426,38 @@ html:hover ::-webkit-scrollbar-thumb{background:var(--line2,#3A3E43)}
   .side-x{display:none!important}
   .shell.open .side{position:sticky!important;transform:none!important}
 }
+
+/* شاشة الدخول (السائق/الستاف): كارت بعرض الشاشة على الموبايل، حقول 16px، لوجو واضح، وفراغ أقل */
+@media (max-width:560px){
+  .dz-entry{padding:12px 10px 18px !important;align-items:center !important;min-height:100dvh}
+  .dz-entry .login{width:92% !important;max-width:420px !important;margin:0 auto !important;padding:22px 18px !important}
+  .dz-entry .login input,.dz-entry .login select,.dz-entry .login textarea{font-size:16px !important;padding:13px 14px !important;min-height:48px}
+  .dz-entry .login .btn{font-size:16px !important;padding:14px 16px !important;min-height:48px}
+  .dz-entry .login img.app-ic{width:84px !important;height:84px !important}
+  .dz-entry .login h1{font-size:26px !important}
+}
+@media (min-width:561px){
+  .dz-entry .login{max-width:420px !important;margin-left:auto !important;margin-right:auto !important}
+  .dz-entry{align-items:center !important}
+}
+
+/* نفس الضبط على كارت الدخول نفسه (الصفحة مش دايمًا جوه .dz-entry) */
+@media (max-width:560px){
+  .login{width:92% !important;max-width:420px !important;margin:8px auto !important;padding:22px 18px !important}
+  .login input,.login select,.login textarea{font-size:16px !important;padding:13px 14px !important;min-height:48px}
+  .login .btn{font-size:16px !important;padding:14px 16px !important;min-height:48px}
+  .login img.app-ic{width:84px !important;height:84px !important}
+  .login h1{font-size:26px !important}
+}
+
+/* مارك D لوحده على بلاطة داكنة في كارت الدخول */
+.dz-mark-tile{width:104px;height:104px;margin:0 auto 12px;border-radius:26px;background:#0E1330;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.dz-mark-tile .dz-mark{width:72px !important;height:auto !important;max-width:none !important;object-fit:contain !important;display:block}
+
+/* كارت الدخول: من غير سطر الطوارئ، وزر جوجل على ستايل الدارك */
+.login .sos{display:none !important}
+.login [class*="gbtn"]{background:#292C30 !important;border:1px solid #3A3E43 !important;color:#ECEEF0 !important;box-shadow:none !important}
+.login [class*="gbtn"]:hover{background:#31353A !important}
+.login [class*="gbtn"] svg,.login [class*="gbtn"] img{width:18px !important;height:18px !important}
+.login .dz-gbtn-face{background:transparent !important}
+.login .dz-gbtn,.login .dz-gbtn-face{border-color:#3A3E43 !important;color:#ECEEF0 !important}

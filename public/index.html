@@ -20,7 +20,7 @@ var m=document.querySelector('meta[name=theme-color]');if(m){m.setAttribute('con
 <link rel="apple-touch-icon" href="/icons/site-192.png?v=2026-11-04d">
 <link rel="preload" href="/fonts/Tajawal-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/Cairo-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=2026-12-02t&b=id1">
+<link rel="stylesheet" href="/style.css?v=20261206a-12-02t&b=id1">
 <link rel="stylesheet" href="/identity-tokens.css?v=2.2">
 <style>
 html[data-theme=dark] body{background:#1E2023}html[data-theme=light] body{background:#DDE2E7}
@@ -32,6 +32,13 @@ html[data-theme=dark] #splash{background:#1E2023}
 #splash .ring{position:absolute;inset:-14px;border-radius:50%;border:3px solid #CFE6EE;border-top-color:#2E8FA8;animation:sp-spin 1s linear infinite}
 @keyframes sp-pulse{50%{transform:scale(.9)}}@keyframes sp-spin{to{transform:rotate(360deg)}}@keyframes sp-auto{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){#splash img,#splash .ring{animation:none}}
+</style>
+<style>
+/* كارت الدخول: من غير سطر الطوارئ، وزر جوجل على ستايل الدارك */
+.login .sos{display:none !important}
+.login .dz-gbtn-face{background:#292C30 !important;border:1px solid #3A3E43 !important;color:#ECEEF0 !important;box-shadow:none !important}
+.login .dz-gbtn-face:hover{background:#31353A !important}
+.login .dz-gbtn-face svg,.login .dz-gbtn-face img{width:18px !important;height:18px !important}
 </style>
 </head>
 <body>
