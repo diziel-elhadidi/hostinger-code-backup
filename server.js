@@ -1604,7 +1604,7 @@ if (require.main === module) {
   server.listen(PORT, () => console.log(`Server on :${PORT}  data=${D.DATA_DIR}`));
   // p54b: تسخين الكاش: أول فتح للوحة بعد أي كتابة كان بيحسب كل حاجة من الصفر. نحسبها في الخلفية عند التشغيل وبعد أي تغيير، فأول طلب يلاقيها جاهزة
   { let warmV = 0; const warm = () => { try { const v = D.getVersion(); if (v !== warmV) { K.computeAll(); warmV = v; } } catch (e) { /* التسخين اختياري */ } }; setTimeout(zprewarm, 200); setTimeout(warm, 1500).unref(); let lastV = -1, still = 0; setInterval(() => { try { const v = D.getVersion(); if (v !== lastV) { lastV = v; still = 0; return; } if (++still === 1 && v !== warmV) warm(); } catch {} }, 3000).unref(); }   // التسخين بعد ما التشغيل يهدى، ومش كل 5 ثواني أثناء الكتابة
-  D.backup(); setInterval(() => D.backup(), 24 * 3600 * 1000).unref(); require('./devices'); require('./activity').start(); require('./actlog').start(); require('./automation').start(); require('./hr').start(); require('./nightly').start();   // تذكيرات النشاطات والأتمتة كل دقيقة
+  D.backup(); setInterval(() => D.backup(), 24 * 3600 * 1000).unref(); require('./devices'); require('./activity').start(); require('./actlog').start(); require('./automation').start(); require('./hr').start(); require('./nightly').start(); require('./aiclose').start();   // تذكيرات النشاطات والأتمتة كل دقيقة
   const stop = () => { server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000); }; process.on('SIGTERM', stop); process.on('SIGINT', stop);
 }
 module.exports = { server };

@@ -336,19 +336,15 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
   }
   if (p[1] === 'close' && p[2] === 'tick') {
     if (!u || u.role !== 'admin') throw forbid('للأدمن فقط');
-    const now = new Date().toISOString(), today = now.slice(0, 10);
-    let closed = 0, late = 0, report = null;
-    try {
-      const r1 = D.db.prepare("UPDATE tasks SET status='منفذ', done_at=COALESCE(done_at,?), updated_at=?, updated_by='الوكيل' WHERE status NOT IN ('منفذ','منفذة','مكتملة') AND proof_at IS NOT NULL AND TRIM(COALESCE(proof_at,'')) <> '' AND COALESCE(pct,0) >= 100").run(now, now);
-      closed = r1.changes || 0;
-      const r2 = D.db.prepare("UPDATE tasks SET late_at=? WHERE (late_at IS NULL OR late_at='') AND status NOT IN ('منفذ','منفذة','مكتملة') AND created_at IS NOT NULL AND (julianday('now') - julianday(created_at)) > 3").run(now);
-      late = r2.changes || 0;
-      const row = D.db.prepare("SELECT (SELECT COUNT(*) FROM tasks WHERE substr(COALESCE(done_at,''),1,10)=?) AS closed_today, (SELECT COUNT(*) FROM tasks WHERE substr(COALESCE(created_at,''),1,10)=?) AS opened_today, (SELECT COUNT(*) FROM tasks WHERE status NOT IN ('منفذ','منفذة','مكتملة')) AS open_total, (SELECT COUNT(*) FROM tasks WHERE late_at IS NOT NULL AND status NOT IN ('منفذ','منفذة','مكتملة')) AS late_total, (SELECT COUNT(*) FROM tasks) AS total").get(today, today);
-      const depts = D.db.prepare("SELECT dept, COUNT(*) AS total, SUM(CASE WHEN status IN ('منفذ','منفذة','مكتملة') THEN 1 ELSE 0 END) AS done FROM tasks WHERE dept IS NOT NULL AND TRIM(dept) <> '' GROUP BY dept").all();
-      report = { today: today, closed_now: closed, late_now: late, closed_today: row.closed_today, opened_today: row.opened_today, open_total: row.open_total, late_total: row.late_total, total: row.total, depts: depts };
-      console.log('daily-close tick', JSON.stringify({ closed: closed, late: late }));
-    } catch (e) { console.error('daily close failed', e && e.message); }
+    const report = require('./aiclose').closeTick();
+    console.log('daily-close tick', JSON.stringify({ closed: report.closed_now, late: report.late_now }));
     send(res, 200, { ok: true, report: report }); return true;
+  }
+  if (p[1] === 'close' && p[2] === 'report') {
+    if (!u || u.role !== 'admin') throw forbid('للأدمن فقط');
+    const b0 = req._b0 || await readBody(req); const dry = !!(b0 && b0.dry);
+    const r = await require('./aiclose').dailyRun('manual', { dry: dry });
+    send(res, 200, { ok: true, text: r.text, to: r.to, sent: r.sent, err: r.err, dry: r.dry, report: r.report }); return true;
   }
   if (p[1] === 'notifs' && (p[2] || '') === '' && method === 'GET') {
     if (!u) throw forbid('لازم تسجيل دخول');

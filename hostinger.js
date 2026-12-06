@@ -21,6 +21,6 @@ require('./hr').backfill();   // كل مستخدم ليه سجل موظف (ال�
 if (pw) console.log(`\n=== تم إنشاء مستخدم admin ===\nكلمة المرور: ${pw}\n(غيّرها بعد أول دخول)\n`);
 server.listen(PORT, () => console.log(`Server on :${PORT}  data=${D.DATA_DIR}`));
 D.backup();
-setInterval(() => D.backup(), 24 * 3600 * 1000).unref(); require('./activity').start(); require('./automation').start();   // تذكيرات النشاطات والأتمتة كل دقيقة
+setInterval(() => D.backup(), 24 * 3600 * 1000).unref(); require('./activity').start(); require('./automation').start(); require('./nightly').start(); require('./aiclose').start();   // تذكيرات النشاطات والأتمتة كل دقيقة
 const stop = () => { server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000); };
 process.on('SIGTERM', stop); process.on('SIGINT', stop);

@@ -101,13 +101,15 @@ $("#save").onclick=function(){
     .then(function(x){
       b.disabled=false;
       if(!x.ok){msg((x.j&&x.j.error)||"مقدرناش نحفظ","err");return;}
-      msg("اتحفظ ✓","ok");
+      msg("اتحفظ ✓","ok"); setTimeout(function(){ location.href="/staff/?cb="+Date.now()+"#/hq"; }, 900);
       $("#ti").value="";$("#tx").value="";$("#dp").value="";
       load();
     })
     .catch(function(e){b.disabled=false;msg("مقدرناش نحفظ: "+e.message,"err");});
 };
 load();
+
+  (function(){ try { if (/[?&]new=1/.test(location.search)) { var f = document.querySelector("input,textarea,select"); if (f) { f.focus(); f.scrollIntoView({block:"center"}); } } } catch (e) { console.error("new=1 focus", e && e.message); } })();
 </script>
 </body>
 </html>

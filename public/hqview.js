@@ -465,6 +465,10 @@
   }
   function showDecisions(ds, st) {
     overlay('حالة القرارات — إجمالي ' + (+st.total || ds.length) + ' • مفتوح ' + (+st.open_n || 0) + ' • مقفول ' + (+st.done_n || 0), function (k) {
+      var _bar = el('div', 'display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap');
+      var _b1 = el('a', 'flex:1;text-align:center;text-decoration:none;background:' + TEAL + ';color:#fff;border-radius:999px;padding:9px 12px;font-size:12.5px;font-weight:900', '+ قرار جديد'); _b1.href = '/decisions.html?new=1';
+      var _b2 = el('a', 'flex:1;text-align:center;text-decoration:none;border:1px solid ' + TEAL + ';color:' + TEAL + ';border-radius:999px;padding:9px 12px;font-size:12.5px;font-weight:900', 'فتح صفحة القرارات'); _b2.href = '/decisions.html';
+      _bar.appendChild(_b1); _bar.appendChild(_b2); k.appendChild(_bar);
       var groups = {};
       ds.forEach(function (x) { var dd = String(x.dept || '') || 'غير محال على قسم'; (groups[dd] = groups[dd] || []).push(x); });
       Object.keys(groups).sort().forEach(function (dd) {
