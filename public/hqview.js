@@ -453,8 +453,8 @@
   org.filter(function (e) { return String(e.role || '') !== 'advisor'; }).forEach(function (e) { var k = e.dept || ROLE2DEPT[e.role] || 'exec'; (byDept[k] = byDept[k] || []).push(e); });
 
   function overlay(title, build) {
-    var ov = el('div', 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2100;display:flex;align-items:flex-start;justify-content:center;padding:36px 16px');
-    var k = el('div', 'background:var(--card,#fff);border:1px solid ' + LINE + ';border-radius:16px;padding:14px;max-width:620px;width:100%;max-height:78vh;overflow:auto;text-align:start');
+    var ov = el('div', 'position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;background:' + BG + ';z-index:2200;display:flex;align-items:center;justify-content:center;padding:14px');
+    var k = el('div', 'background:var(--card,#fff);border:1px solid ' + LINE + ';border-radius:16px;padding:14px;max-width:620px;width:100%;max-height:88vh;overflow:auto;text-align:start');
     k.appendChild(el('div', 'font-weight:900;font-size:15px;margin-bottom:8px', title));
     build(k);
     var cl = el('div', 'margin-top:10px;text-align:center;padding:8px;border:1px solid ' + LINE + ';border-radius:10px;font-size:12px;font-weight:800;cursor:pointer', 'إغلاق');
