@@ -74,7 +74,7 @@ function timeline(code) {
 const REQ_STATE = { 'جديد': 'جاري التسعير', 'قيد التسعير': 'جاري التسعير', 'مرسل للعميل': 'تم إرسال عرض السعر', 'تفاوض': 'تم إرسال عرض السعر', 'تم الاتفاق': 'تم الاتفاق', 'مرفوض': 'مرفوض', 'ملغي': 'ملغي' };
 function requestView(f, perms, c) {
   const st = f.approval === AP.PENDING ? 'بانتظار موافقة الشركة' : f.approval === AP.NO ? 'مرفوض' : (REQ_STATE[f.status] || f.status);
-  const r = { code: f.code, date: f.date, from_place: f.from_place || '', to_place: f.to_place || '', cargo: f.cargo || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, state: st, note: f.approval === AP.NO ? (f.approval_note || '') : (['مرفوض', 'ملغي'].includes(f.status) ? f.reason || '' : ''), trips: f.ops_count || 0, currency: K.curOf(f.currency) };
+  const r = { code: f.code, date: f.date, from_place: f.from_place || '', to_place: f.to_place || '', cargo: f.cargo || '', truck_type: f.truck_type || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, state: st, note: f.approval === AP.NO ? (f.approval_note || '') : (['مرفوض', 'ملغي'].includes(f.status) ? f.reason || '' : ''), trips: f.ops_count || 0, currency: K.curOf(f.currency) };
   if (perms.accounts && ['مرسل للعميل', 'تفاوض', 'تم الاتفاق'].includes(f.status) && AP.isApproved(f)) r.price = f.price ?? null;
   if (f.det_terms) r.det = { terms: f.det_terms, rate: 'price' in r ? f.det_rate ?? null : null };
   if (f.calc_terms) r.calc = { terms: f.calc_terms, unit: K.calcUnit(f), unit_price: 'price' in r && K.calcBasis(f) ? f.unit_price ?? null : null };   // طريقة الحساب: البند للكل، وسعر الوحدة لمن يرى السعر   // بند العطلات: الشرط للكل، وسعر اليوم لمن يرى السعر
@@ -99,6 +99,7 @@ function home(u) {
   }
   if (kind === 'supplier' && perms.quote) { out.quotes = require('./quotes').forSupplier(c, p.code, true); out.summary.quotes_open = out.quotes.filter(q => q.status === 'بانتظار الرد' && q.open).length; }
   if (kind === 'supplier' && perms.fleet) out.lists = { truck_types: S.lists.truck_types, brands: S.lists.brands, license_classes: S.lists.license_classes };
+  if (kind === 'client') out.lists = { truck_types: (S.lists && S.lists.truck_types) || [] };   // 2026-12-06: أنواع النقل لنموذج طلب العميل
   if (kind === 'client') out.requests = c.R.offers.filter(f => f.client === p.code).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c));
   out.reports = D.db.prepare('SELECT code, date, type, status, operation, details, resolution FROM incidents WHERE party=? ORDER BY id DESC LIMIT 20').all(p.code).map(r => ({ code: r.code, date: r.date, type: r.type, status: r.status, shipment: r.operation || null, details: r.details || '', resolution: ['تم الحل', 'مغلق بدون حل'].includes(r.status) ? r.resolution || '' : '' }));
   if (kind === 'client' && (perms.accounts || perms.owner)) out.payments_sent = D.db.prepare('SELECT id, note, created_at FROM attachments WHERE entity=? AND ref_code=? AND kind=? ORDER BY id DESC LIMIT 20').all('parties', p.code, PAY_KIND).map(r => ({ id: r.id, note: r.note || '', at: r.created_at }));
@@ -258,6 +259,14 @@ async function route(ctx) {
       const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب غير موجود'); const { c, p: party, kind } = x; const b = await readBody(req, p[1] === 'payments' ? 12e6 : undefined); const pick = (keys) => Object.fromEntries(keys.filter(k => b[k] != null && b[k] !== '').map(k => [k, b[k]]));
       const waiting = (e, f) => c.R[e].filter(r => f(r) && r.approval === AP.PENDING).length;
       // ---- فريق المؤسسة: المفوَّض يضيف موظفيه ويحدد صلاحياتهم. الحساب الجديد يشتغل بعد موافقة الشركة. ----
+      if (p[1] === 'projects' && !p[2] && kind === 'client') {   // 2026-12-06: إنشاء مشروع (عقد مفتوح) للعميل
+        if (!x.perms.owner) throw forbid('إضافة المشاريع للشخص المفوَّض فقط');
+        const nm = String(b.name || '').trim(); if (!nm) throw bad('اكتب اسم المشروع');
+        const out = { name: nm, status: ['نشط', 'منتهي', 'متوقف'].includes(b.status) ? b.status : 'نشط', due: b.due || null, details: b.details || null, client: party.code };
+        const code = D.tx(() => D.insert('projects', out, u.username));
+        D.audit(u.username, 'project_create', 'projects', code, { name: nm, client: party.code });
+        return send(res, 200, { code }), true;
+      }
       if (p[1] === 'team') {
         if ((method === 'PUT') !== !!p[2]) throw nf();
         if (!x.perms.owner) throw forbid('إدارة موظفي المؤسسة للشخص المفوَّض فقط');
@@ -289,7 +298,7 @@ async function route(ctx) {
           const dup = D.db.prepare("SELECT * FROM offers WHERE client=? AND status='جديد'").all(party.code).find((r) => same.every((k) => nz(r[k]) === nz(b[k])));
           if (dup) throw bad(`الطلب ده اتبعت قبل كده (${dup.code}) ولسه بيتراجع. استنى الرد عليه، أو غيّر في بياناته لو عايز طلب مختلف.`);
         }
-        const { out } = ctx.prepare('offers', Object.assign(pick(['from_place', 'to_place', 'cargo', 'tons', 'trucks_needed', 'has_custody', 'custody_hint', 'need_waybill', 'notes']), { client: party.code, status: 'جديد' }), { role: 'sales', username: u.username, name: u.name }, null, { source: 'تطبيق' });
+        const { out } = ctx.prepare('offers', Object.assign(pick(['from_place', 'to_place', 'cargo', 'truck_type', 'tons', 'trucks_needed', 'has_custody', 'custody_hint', 'need_waybill', 'notes']), { client: party.code, status: 'جديد' }), { role: 'sales', username: u.username, name: u.name }, null, { source: 'تطبيق' });
         const code = D.tx(() => D.insert('offers', out, u.username)); const NT = require('./notify');
         NT.safe(() => NT.notify(NT.staff(M.MANAGERS), { title: 'طلب نقل جديد من عميل', body: `${party.name}: ${out.from_place} ← ${out.to_place}. محتاج مراجعتك وموافقتك.`, url: '/staff/#/approvals', tag: code }));
         return send(res, 200, { code }), true;
@@ -476,6 +485,11 @@ async function route(ctx) {
       const keys = permKeysFor(x.kind).filter(k => k !== 'owner' && (!['accounts', 'driver_phone', 'map'].includes(k) || x.perms[k]));
       const rows = D.db.prepare('SELECT * FROM users WHERE role=? AND party=? ORDER BY id').all(ROLE, x.p.code).filter(r => rawPerms(r).member === true);
       return send(res, 200, { members: rows.map(r => Object.assign(accRow(r), { rejected: rawPerms(r).rejected === true })), labels: Object.fromEntries(keys.map(k => [k, PERM_LABELS[k]])), max: MAX_TEAM }), true; }
+    if (p[1] === 'projects') {   // 2026-12-06: مشاريع العميل = عقود مفتوحة مربوطة بالعميل
+      const x = context(u); if (!x) throw nf(); if (x.kind !== 'client') throw nf();
+      const rows = D.db.prepare("SELECT code, name, status, due, details, created_at, updated_at FROM projects WHERE UPPER(COALESCE(client,''))=UPPER(?) ORDER BY COALESCE(due,'') , id").all(x.p.code);
+      return send(res, 200, { projects: rows.map(r => ({ code: r.code, name: r.name, status: r.status || 'نشط', due: r.due || null, details: r.details || '', updated_at: r.updated_at || r.created_at || null })), can_create: !!x.perms.owner }), true;
+    }
     if (p[1] === 'statement') { const s = statement(u, url ? url.searchParams.get('cur') : null); if (!s) throw forbid('الحسابات غير مفعّلة لهذا الحساب'); return send(res, 200, s), true; }
     throw nf();
   }

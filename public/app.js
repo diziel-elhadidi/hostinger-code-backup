@@ -4800,7 +4800,7 @@ function reqStatus7(x) {   // سبع حالات واضحة للعميل
 function portalHomeClient() {
   const hm = PORTAL.home, s = hm.summary, a = hm.account, R = (hm.requests || []).slice();
   const types = [['نقل ثقيل', 'شاحنات ومقطورات للحمولات الكبيرة'], ['جامبو', 'حمولات جامبو والأحجام الزائدة'], ['نقل دولي', 'شحن بري بين مصر والدول المجاورة'], ['عقود مفتوحة', 'عقد نقل دائم بأسعار متفق عليها']];
-  const pick = (t) => { PORTAL.reqType = t; location.hash = hm.perms.request ? '#/request' : '#/requests'; };
+  const pick = (t) => { if (t === 'عقود مفتوحة') { PORTAL.reqType = ''; location.hash = '#/projects'; return; } PORTAL.reqType = t; location.hash = hm.perms.request ? '#/request' : '#/projects'; };   // 2026-12-06: عقود مفتوحة = المشاريع
   const counts = {}; R.forEach(x => { const st = reqStatus7(x); counts[st] = (counts[st] || 0) + 1; });
   const chips = Object.keys(REQ7_BG).filter(k => counts[k]).map(k => h('span', { class: 'badge', style: 'background:' + REQ7_BG[k] }, `${k} (${counts[k]})`));
   const rows = R.sort((x, y) => String(y.date || '').localeCompare(String(x.date || '')));
@@ -4818,7 +4818,7 @@ function portalHomeClient() {
     chips.length ? h('div', { class: 'chips', style: 'margin:0 0 8px' }, chips) : null,
     h('div', { class: 'p-list' }, rows.length ? rows.map(x => { const st = reqStatus7(x); return h('a', { class: 'ship', href: '#/order/' + encodeURIComponent(x.code) },
       h('div', { class: 'ship-h' }, h('b', {}, tripTitle(x)), h('span', { class: 'badge', style: 'background:' + REQ7_BG[st] }, st)),
-      h('div', { class: 'muted' }, [x.code, fmtDate(x.date), x.cargo, x.tons ? x.tons + ' طن' : '', x.trucks_needed ? x.trucks_needed + ' شاحنة' : ''].filter(Boolean).join(' • '))); })
+      h('div', { class: 'muted' }, [x.code, fmtDate(x.date), x.truck_type, x.cargo, x.tons ? x.tons + ' طن' : '', x.trucks_needed ? x.trucks_needed + ' شاحنة' : ''].filter(Boolean).join(' • '))); })
       : h('div', { class: 'panel muted' }, hm.perms.request ? 'لسه مفيش طلبات. اختار نوع النقل من فوق وابعت أول طلب.' : 'لسه مفيش طلبات على حسابك.')));
 }
 function portalTrips() {   // إدارة الرحلات: الشحنات الجارية والمنتهية + الخريطة
@@ -4848,10 +4848,18 @@ function portalTeam() {
     h('div', { class: 'muted dz-hello' }, 'موظفين مؤسستك وصلاحيات كل واحد، والحسابات اللي بتستنى موافقتك.'),
     hm.perms.owner ? portalTeamBox() : h('div', { class: 'panel muted' }, 'إدارة الموظفين للشخص المفوَّض عن المؤسسة فقط.'));
 }
-function portalProjects() {
-  portalShell('projects', h('h1', { class: 'dz-h1' }, 'إدارة المشاريع'),
-    h('div', { class: 'muted dz-hello' }, 'مشاريع مؤسستك مع الشركة في مكان واحد.'),
-    h('div', { class: 'panel muted' }, 'مفيش مشاريع مرتبطة بحسابك دلوقتي.'));
+async function portalProjects() {   // 2026-12-06: المشاريع = العقود المفتوحة المربوطة بالعميل
+  const hm = PORTAL.home; let d = { projects: [], can_create: false };
+  try { d = await api('portal/projects'); } catch (e) { return portalShell('projects', h('h1', { class: 'dz-h1' }, 'إدارة المشاريع'), h('p', { class: 'err' }, e.message)); }
+  const newBtn = d.can_create ? h('button', { class: 'btn gold', onclick: () => portalForm('مشروع / عقد جديد', 'portal/projects', [['name', 'اسم المشروع أو العقد *'], ['status', 'الحالة', 'select', ['نشط', 'متوقف', 'منتهي']], ['due', 'تاريخ الانتهاء', 'date'], ['details', 'تفاصيل (اختياري)', 'textarea']], 'تم إنشاء المشروع', portalRoute, ['name']) }, icon(IC.plus, 18), h('span', {}, 'مشروع جديد')) : null;
+  const BG = { 'نشط': '#C6EFCE', 'متوقف': '#FFE699', 'منتهي': '#D9D9D9' };
+  portalShell('projects', h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'إدارة المشاريع'), h('span', { class: 'sp' }), newBtn),
+    h('div', { class: 'muted dz-hello' }, 'عقودك ومشاريعك المفتوحة مع الشركة في مكان واحد.'),
+    h('div', { class: 'p-list' }, d.projects.length ? d.projects.map(x => h('div', { class: 'ship', style: 'cursor:default' },
+      h('div', { class: 'ship-h' }, h('b', {}, x.name), h('span', { class: 'badge', style: 'background:' + (BG[x.status] || '#eee') }, x.status)),
+      h('div', { class: 'muted' }, [x.code, x.due ? 'ينتهي ' + fmtDate(x.due) : 'بدون تاريخ انتهاء'].filter(Boolean).join(' • ')),
+      x.details ? h('div', { class: 'muted', style: 'margin-top:6px;white-space:pre-wrap' }, String(x.details).slice(0, 400)) : null))
+      : h('div', { class: 'panel muted' }, hm.perms.owner ? 'مفيش مشاريع أو عقود مفتوحة على حسابك. اضغط «مشروع جديد».' : 'مفيش مشاريع أو عقود مفتوحة على حسابك.')));
 }
 const STAGES_12 = ['التسجيل', 'طلب العرض', 'التسعير والتفاوض', 'أمر الشغل', 'الإسناد وموافقة العميل', 'التحميل', 'في الطريق', 'التسليم', 'العجز والنزاع والعهدة', 'التسوية والسداد', 'القفل المالي والتقارير', 'الموقع والأمان'];
 function shipmentStage12Idx(s) {
@@ -4974,13 +4982,15 @@ async function portalAccount(cur) {
 const detParty = (d, cur) => !d || !d.terms ? null : h('div', { class: 'det-line' }, h('b', {}, 'العطلات'), h('span', {}, d.terms), d.rate != null && +d.rate > 0 ? h('span', {}, 'سعر اليوم: ', h('b', {}, pMoney(d.rate, cur))) : null);
 const pBadge = (v, good) => v ? h('span', { class: 'badge', style: 'background:' + (good.includes(v) ? '#C6EFCE' : /قريب/.test(v) ? '#FFE699' : /غير/.test(v) ? '#E3E6EE' : '#F8CBAD') }, v) : '';
 const apprBadge = (x) => x.approval && x.approval !== 'معتمد' ? h('span', { class: 'badge', style: 'background:' + (x.approval === 'مرفوض' ? '#F8CBAD' : '#FFE699'), title: String(x.approval_note || '').startsWith('DUAL|') ? 'بانتظار اعتماد المدير التنفيذي والأدمن' : x.approval_note || '' }, x.approval === 'مرفوض' ? 'مرفوض' + (x.approval_note ? ': ' + x.approval_note : '') : 'بانتظار موافقة الشركة') : h('span', { class: 'badge', style: 'background:#C6EFCE' }, 'معتمد');
-function portalForm(title, path, defs, done, after, req) {
+function portalForm(title, path, defs, done, after, req, pre) {
   const w = {}, err = h('div', { class: 'err' });
   const fields = defs.map(([k, l, t, opts]) => { const el = t === 'select' ? h('select', {}, h('option', { value: '' }, '—'), opts.map(o => h('option', { value: o }, o))) : t === 'textarea' ? h('textarea', { rows: 2 }) : h('input', Object.assign({ type: t || 'text' }, t === 'number' ? { step: 'any', inputmode: 'decimal' } : {}, t === 'tel' ? { dir: 'ltr', inputmode: 'tel' } : {})); w[k] = el; return h('div', { class: 'field' + (t === 'textarea' ? ' full' : '') }, h('label', {}, l), el); });
+  if (pre) for (const k of Object.keys(pre)) { if (w[k] && pre[k] != null && pre[k] !== '') w[k].value = pre[k]; }   // 2026-12-06: تعبئة مسبقة (نوع النقل من شرائح الرئيسية)
   modal(title, h('div', {}, h('div', { class: 'grid' }, fields), err, h('small', { class: 'muted' }, 'بعد الحفظ هيتراجع من الشركة، وهتلاقي حالته عندك.')),
     [h('button', { class: 'btn', onclick: async () => { const miss = (req || []).filter(k => !String(w[k].value).trim()).map(k => String(((defs.find(d => d[0] === k) || [])[1] || k)).replace(/\s*\*\s*$/, '')); if (miss.length) { err.textContent = 'لازم تكمل: ' + miss.join('، '); return; } try { const body = {}; for (const [k] of defs) if (w[k].value !== '') body[k] = w[k].value; await api(path, { method: 'POST', body }); closeModal(); toast(done); (after || portalRoute)(); } catch (e) { err.textContent = tr(e.message); } } }, 'إرسال للمراجعة')], 720);
 }
-const requestForm = () => portalForm('طلب نقل جديد', 'portal/requests', [['from_place', 'مكان التحميل *'], ['to_place', 'مكان التسليم *'], ['cargo', 'نوع البضاعة'], ['tons', 'الحمولة (طن) *', 'number'], ['trucks_needed', 'عدد الشاحنات', 'number'], ['notes', 'ملاحظات (ميعاد التحميل، تفاصيل…)', 'textarea']], 'تم إرسال الطلب، وهنرد عليك بعد المراجعة', null, ['from_place', 'to_place', 'tons']);
+const TRUCK_TYPES = () => { const t = PORTAL.home && PORTAL.home.lists && PORTAL.home.lists.truck_types; return (t && t.length) ? t : ['نقل ثقيل', 'جامبو', 'نقل دولي']; };
+const requestForm = () => portalForm('طلب نقل جديد', 'portal/requests', [['from_place', 'مكان التحميل *'], ['to_place', 'مكان التسليم *'], ['truck_type', 'نوع النقل *', 'select', TRUCK_TYPES()], ['cargo', 'نوع البضاعة'], ['tons', 'الحمولة (طن) *', 'number'], ['trucks_needed', 'عدد الشاحنات', 'number'], ['notes', 'ملاحظات (ميعاد التحميل، تفاصيل…)', 'textarea']], 'تم إرسال الطلب، وهنرد عليك بعد المراجعة', null, ['from_place', 'to_place', 'tons'], { truck_type: PORTAL.reqType || '' });
 // عروض الموردين على طلب العميل: السعر شامل عمولة ديزل، من غير اسم المورد. العميل يقبل أو يرفض.
 function clientOffers(x) {
   const m = x.market; const url = (o) => `portal/requests/${encodeURIComponent(x.code)}/offers/${encodeURIComponent(o.id)}`;
