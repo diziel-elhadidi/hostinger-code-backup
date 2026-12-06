@@ -132,6 +132,81 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     if (!okTok && !staff) throw forbid('توكن غير صحيح');
     send(res, 200, payload()); return true;
   }
+  if (p[1] === 'assignment' && method === 'GET') {
+    // إسناد المهام للوكلاء (٢٦١ مهمة) — الملف زي ما هو
+    if (!u || u.role !== 'admin') throw forbid('للأدمن فقط');
+    let as = null;
+    try { as = JSON.parse(fs.readFileSync(path.join(D.DATA_DIR, 'agent_assignment.json'), 'utf8')); } catch (e) { as = null; }
+    if (!as) throw bad('ملف إسناد المهام مش موجود');
+    send(res, 200, as); return true;
+  }
+  if (p[1] === 'standards' && method === 'GET') {
+    // خريطة المعايير (٢٤ وكيل × ٩ معايير × ٩٨ بند) — الملف زي ما هو، والنسب null تفضل null («غير مقاس»)
+    if (!u || u.role !== 'admin') throw forbid('للأدمن فقط');
+    let sm = null;
+    try { sm = JSON.parse(fs.readFileSync(path.join(D.DATA_DIR, 'standards_map.json'), 'utf8')); } catch (e) { sm = null; }
+    if (!sm) throw bad('ملف المعايير مش موجود');
+    send(res, 200, sm); return true;
+  }
+  if (p[1] === 'hq' && method === 'GET') {
+    // شاشة المقر: الوكلاء + ملف المهام (٢٦١ مهمة) — جلسة أدمن بس
+    if (!u || u.role !== 'admin') throw forbid('للأدمن فقط');
+    const pl = payload();
+    let tf = null;
+    try {
+      const raw = fs.readFileSync(path.join(D.DATA_DIR, 'aihq-tasks.json'), 'utf8');
+      tf = JSON.parse(raw);
+      if (tf && Array.isArray(tf.tasks)) {
+        tf.tasks = tf.tasks.map(t => Object.assign({}, t, { title: t.title_withheld ? '' : t.title }));
+        delete tf.withheld_titles;
+      }
+    } catch (e) { tf = null; }
+    let org = [];
+    try {
+      try { D.db.exec('ALTER TABLE employees ADD COLUMN manager_code TEXT'); } catch (e) {}
+      const emps = D.db.prepare('SELECT code,name,role,status,manager_code FROM employees').all();
+      const tks = D.db.prepare('SELECT assignee,status,pct,updated_at FROM tasks').all();
+      const by = {};
+      for (const t of tks) { const k = String(t.assignee || '').trim(); if (!k) continue; (by[k] = by[k] || []).push(t); }
+      org = emps.map((e) => {
+        const list = by[e.code] || [];
+        const done = list.filter((t) => /^(منفذ|مكتملة)$/.test(String(t.status || ''))).length;
+        const pct = list.length ? Math.round(list.reduce((a, t) => a + (+t.pct || 0), 0) / list.length) : 0;
+        const last = list.reduce((m, t) => Math.max(m, t.updated_at ? Date.parse(t.updated_at) : 0), 0);
+        const dc = {}; list.forEach((t) => { const k = t.dept || ''; if (k) dc[k] = (dc[k] || 0) + 1; }); const dept = Object.keys(dc).sort((a, b) => dc[b] - dc[a])[0] || '';
+        return { code: e.code, name: e.name, role: e.role || '', status: e.status || '', manager: e.manager_code || null, dept, tasks: list.length, done, open: list.length - done, pct, last_at: last ? new Date(last).toISOString() : null, ai: /\(AI\)/.test(String(e.name)) };
+      });
+    } catch (e) { org = []; }
+    let tbp = {};
+    try {
+      const rows = D.db.prepare('SELECT code,title,status,priority,due,project,assignee,pct,requested_by,updated_at FROM tasks').all();
+      for (const t of rows) { const k = String(t.assignee || '').trim(); if (!k) continue; (tbp[k] = tbp[k] || []).push({ code: t.code, title: t.title, status: t.status, priority: t.priority, due: t.due, project: t.project, pct: t.pct, by: t.requested_by || '', at: t.updated_at || '' }); }
+    } catch (e) { tbp = {}; }
+        let decs = [];
+    try { decs = D.db.prepare('SELECT id,text,decided_by,decided_at,source,dept,task_id,artifact_url,status FROM decisions ORDER BY id DESC LIMIT 40').all(); } catch (e) { console.error('decisions read failed', e && e.message); decs = []; }
+    let deptStats = [];
+    try { deptStats = D.db.prepare("SELECT dept, COUNT(*) AS total, SUM(CASE WHEN status IN ('منفذ','مكتملة') THEN 1 ELSE 0 END) AS done FROM tasks WHERE dept IS NOT NULL AND TRIM(dept) <> '' GROUP BY dept").all(); } catch (e) { console.error('dept stats failed', e && e.message); deptStats = []; }
+    let project = null;
+    try {
+      const pt = D.db.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='منفذ' THEN 1 ELSE 0 END) AS done FROM dev_plan").get() || { total: 0, done: 0 };
+      const tk = D.db.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status IN ('منفذ','منفذة','مكتملة') THEN 1 ELSE 0 END) AS done FROM tasks").get() || { total: 0, done: 0 };
+      const ov = D.db.prepare("SELECT COUNT(*) AS n FROM tasks t JOIN dev_plan p ON p.id = CAST(t.plan_item AS INTEGER) WHERE t.status IN ('منفذ','منفذة','مكتملة') AND p.status = 'منفذ'").get() || { n: 0 };
+      const ptot = +pt.total || 0, pdone = +pt.done || 0, ttot = +tk.total || 0, tdone = +tk.done || 0, ovl = +ov.n || 0;
+      const total = ptot + ttot - ovl, done = pdone + tdone - ovl;
+      project = { plan_total: ptot, plan_done: pdone, tasks_total: ttot, tasks_done: tdone, overlap: ovl, total: total, done: done, open: total - done, pct: total ? Math.round(done * 100 / total) : 0 };
+    } catch (e) { console.error('project pct failed', e && e.message); project = null; }
+    let advisors = [], warnings = [];
+    try {
+      const adv = D.db.prepare("SELECT code,name,role,status,notes FROM employees WHERE role = 'advisor' ORDER BY code").all();
+      let ws = [];
+      try { ws = D.db.prepare('SELECT id,advisor_code,kind,text,where_at,action,status,decision_id,created_at FROM advisor_warnings ORDER BY id DESC LIMIT 60').all(); } catch (e) { ws = []; }
+      advisors = adv.map((e) => { const mine = ws.filter((w) => String(w.advisor_code) === String(e.code)); return { code: e.code, name: e.name, brief: e.notes || '', status: e.status || '', warnings: mine.length, last_warning: mine[0] || null }; });
+      warnings = ws;
+    } catch (e) { console.error('advisors read failed', e && e.message); advisors = []; warnings = []; }
+    let allTasks = [];
+    try { allTasks = D.db.prepare('SELECT code,title,status,dept,assignee,created_at,done_at,updated_at,due,pct FROM tasks').all(); } catch (e) { console.error('all tasks read failed', e && e.message); allTasks = []; }
+    send(res, 200, Object.assign({}, pl, { tasks: tf, org, tasks_by_person: tbp, decisions: decs, dept_stats: deptStats, all_tasks: allTasks, advisors: advisors, warnings: warnings, project: project })); return true;
+  }
   if (p[1] === 'heartbeat' && method === 'POST') {
     const want = hbToken();
     if (!want) throw forbid('التوكن لسه ما اتولدش');

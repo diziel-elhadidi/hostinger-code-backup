@@ -6,6 +6,11 @@
 <title>ديزل — نقل بري بتتبع مباشر</title>
 <meta name="description" content="نقل بري لكل محافظات مصر، بتتبع مباشر من لحظة التحميل لحد التسليم.">
 <meta name="theme-color" content="#0E1330">
+<script id="dz-theme-boot">/* الثيم قبل أي CSS أو paint: مفيش وميض فاتح */
+(function(){var e='dark';try{var p=JSON.parse(localStorage.getItem('dz-prefs')||'{}')||{};var t=p.theme;if(t==='light'||t==='dark'){e=t;}else if(t==='system'){e=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}}catch(_){}
+document.documentElement.setAttribute('data-theme',e);
+var m=document.querySelector('meta[name=theme-color]');if(m){m.setAttribute('content',e==='dark'?'#1E2023':'#DDE2E7');}})();
+</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,13 +20,16 @@
 <link rel="apple-touch-icon" href="/icons/site-192.png?v=2026-11-04d">
 <link rel="preload" href="/fonts/Tajawal-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/Cairo-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=2026-12-02t">
+<link rel="stylesheet" href="/style.css?v=2026-12-02t&b=id1">
+<link rel="stylesheet" href="/identity-tokens.css?v=2.2">
 <style>
-#splash{position:fixed;inset:0;z-index:9999;background:#0E1330;display:grid;place-items:center;transition:opacity .3s;animation:sp-auto .01s 9s forwards}
+html[data-theme=dark] body{background:#1E2023}html[data-theme=light] body{background:#DDE2E7}
+html[data-theme=dark] #splash{background:#1E2023}
+#splash{position:fixed;inset:0;z-index:9999;background:#DDE2E7;display:grid;place-items:center;transition:opacity .3s;animation:sp-auto .01s 9s forwards}
 #splash.out{opacity:0;pointer-events:none}
 #splash .sp{position:relative;width:96px;height:96px}
 #splash img{display:block;width:96px;height:96px;border-radius:24px;animation:sp-pulse 1.4s ease-in-out infinite}
-#splash .ring{position:absolute;inset:-14px;border-radius:50%;border:3px solid rgba(91,75,245,.24);border-top-color:#5B4BF5;animation:sp-spin 1s linear infinite}
+#splash .ring{position:absolute;inset:-14px;border-radius:50%;border:3px solid #CFE6EE;border-top-color:#2E8FA8;animation:sp-spin 1s linear infinite}
 @keyframes sp-pulse{50%{transform:scale(.9)}}@keyframes sp-spin{to{transform:rotate(360deg)}}@keyframes sp-auto{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){#splash img,#splash .ring{animation:none}}
 </style>
@@ -30,7 +38,7 @@
 <div id="splash" aria-hidden="true"><div class="sp"><img src="/icons/site-192.png?v=2026-11-04d" alt="" width="96" height="96"><i class="ring"></i></div></div>
 <div id="app"></div>
 <div id="toast"></div>
-<script src="/app.js?v=ae086f8f94bc4a53193df7bd6160cdec"></script>
-<script src="/devplan-detail.js?v=9bad758dc8f8" defer></script><script src="/tour.js?v=87dd6a8802c94b49"></script><script src="/aihq.js?v=78c6fe5fd40ef111beaa8933e3e10b1a"></script><script src="/requests.js?v=x"></script>
+<script src="/app.js?v=ae086f8f94bc4a53193df7bd6160cdec&b=id1"></script>
+<script src="/devplan-detail.js?v=9bad758dc8f8" defer></script><script src="/tour.js?v=87dd6a8802c94b49"></script><script src="/reviewsview.js?h=1"></script><script src="/reviewsview.js?h=1"></script><script src="/hqview.js?h=10"></script><script src="/aihq.js?v=78c6fe5fd40ef111beaa8933e3e10b1a"></script><script src="/requests.js?v=x"></script>
 <script src="/assistant-voice.js?v=a46677e6206e03d2" defer></script><script src="/mobfix.js?v=1" defer></script></body>
 </html>

@@ -62,6 +62,7 @@ function newSession(userId, ckName) { const tok = crypto.randomBytes(32).toStrin
 const EXT_ROLES_CK = [OB.ROLE, PT.ROLE, DR.ROLE, AG.ROLE];
 const ckNameFor = (uid) => { const r = D.db.prepare('SELECT role FROM users WHERE id=?').get(uid); return r && EXT_ROLES_CK.includes(r.role) ? 'csid' : 'sid'; };
 require('./rate');
+require('./codes');   // تحميل مبكر: يجهّز جدول phone_verify وعمود users.phone_verified عند كل تشغيل
 function bump(key, winMs) { require('./rate').bump(key, winMs); }
 function failed(key, max) { return require('./rate').failed(key, max); }
 const fails = { delete: (k) => require('./rate').clear(k) };
@@ -81,7 +82,7 @@ function visibleRow(e, row, u) {
   out.id = row.id; if (row.is_test === 1) out.is_test = 1; if (def.rowScoped) out.created_by = row.created_by || null; return out;
 }
 // تفضيلات العرض لكل مستخدم (اللغة والثيم): عرض بس، ما بتغيّرش أي بيانات
-const PREFS = { lang: ['ar', 'en'], theme: ['light', 'dark', 'system'] };
+const PREFS = { lang: ['ar', 'en'], theme: ['light', 'dark', 'system'], font: ['sm', 'md', 'lg'], ffam: ['sys', 'naskh', 'sans'] };
 function prefsOf(u) { let p = {}; try { p = JSON.parse(u.prefs || '{}') || {}; } catch {} const o = {}; for (const [k, ok] of Object.entries(PREFS)) if (ok.includes(p[k])) o[k] = p[k]; return o; }
 // منطقة الحساب الصح: client/supplier/driver للخارجيين، والموظف والوكيل staff/agent. بنرفض بس لو الترويسة معروفة ومختلفة؛ الفاضي أو المجهول يعدّي
 const KNOWN_AREAS = ['client', 'supplier', 'driver', 'staff', 'agent'];
@@ -101,7 +102,7 @@ function metaFor(u) {
   if ([PT.ROLE, DR.ROLE, OB.ROLE, AG.ROLE].includes(u.role)) {   // حسابات خارجية: أقل قدر من البيانات
     const S0 = D.getSettings(); const base = { entities: {}, settings: { company_name: S0.company_name, emergency_whatsapp: S0.emergency_whatsapp || '' }, features: EX.FEATURES, map: mapCfg(S0) }; base.settings.brand_name = S0.brand_name || S0.company_name; const usr = { username: u.username, name: u.name, role: u.role, must_change: !!u.must_change, prefs: prefsOf(u) };
     if (u.role === PT.ROLE) { const pa = D.getRow('parties', u.party || ''); const kind = pa ? PT.kindOf(pa) : 'client'; return Object.assign(base, { portal: true, app: kind === 'client' ? 'client' : 'supplier', user: Object.assign(usr, { role_name: 'حساب طرف', party: u.party, kind }) }); }
-    if (u.role === DR.ROLE) return Object.assign(base, { driver: true, app: 'driver', user: Object.assign(usr, { role_name: 'سائق', driver: u.party }) });
+    if (u.role === DR.ROLE) return Object.assign(base, { driver: true, app: 'driver', user: Object.assign(usr, { role_name: 'سائق', driver: u.party, phone_verified: !!u.phone_verified, phone_masked: require('./codes').pvState(u).phone, pv_locked: require('./codes').pvLocked(u), pv_grace: require('./codes').pvGraceOf(u) }) });
     if (u.role === AG.ROLE) return Object.assign(base, { agent: true, app: 'agent', user: Object.assign(usr, { role_name: 'وكيل ديزل', agent: u.party }) });
     const kind = OB.kindOfUser(u); return Object.assign(base, { applicant: true, app: kind, user: Object.assign(usr, { role_name: 'حساب تحت المراجعة', kind }) });
   }
@@ -580,7 +581,8 @@ async function api(req, res, url) {
   if (await require('./leadform').route({ req, res, p, method, send, readBody, bad, forbid, ip })) return;
   if (await require('./public-api').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf: (m) => new HttpErr(404, m || 'غير موجود'), HttpErr, ip })) return;   // الـAPI الخارجي v1 (مفاتيح) + إدارة المفاتيح — قبل بوابة الجلسة: مصادقة بمفتاح مش بكوكي   // طلب عرض سعر من صفحة /quote (إيميلات الحملة)   // أسعار النقل الدولي من الشيت + الحجز من الموقع   // أرقام الموقع الحقيقية + عدّاد الاستخدام
   if (p[0] === 'version' && method === 'GET') { const vv = getUser(req); if (!vv) throw new HttpErr(401, 'سجّل الدخول'); return send(res, 200, { v: assetV() }); }   // رقم النسخة الحالية: العميل يقارنه دوريًا ويحدّث نفسه بعد أي نشر (51774417)
-  if (await require('./aihq').route({ req, res, p, method, send, readBody, bad, forbid, u: getUser(req) })) return;   // المقر التفاعلي: حالة الوكلاء الحقيقية
+  if (await require('./aihq').route({ req, res, p, method, send, readBody, bad, forbid, u: getUser(req) })) return;
+  if (await require('./reviews').route({ req, res, p, method, send, readBody, bad, forbid, u: getUser(req) })) return;   // المقر التفاعلي: حالة الوكلاء الحقيقية
   if (await require('./tour').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad })) return;   // الجولات التفاعلية
   if (p[0] === 'public' && method === 'GET') { const S = D.getSettings(); return send(res, 200, { company_name: S.company_name, brand_name: S.brand_name || S.company_name, emergency_whatsapp: S.emergency_whatsapp || '', company_address: S.company_address || '', company_phone: S.company_phone || '', company_hours: S.company_hours || '', google_client_id: S.google_client_id || '', truck_types: (S.lists && S.lists.truck_types) || [], signup_docs: OB.DEFAULT_DOCS }); }
   if (await TR.publicRoute({ req, res, p, method, send, readBody, ip })) return;   // صفحة السائق: الرابط نفسه هو المفتاح
@@ -597,7 +599,7 @@ async function api(req, res, url) {
     if (!rows.length) { if (em.endsWith('@' + dom)) throw new HttpErr(403, 'إيميل الشركة ده مش مسجل على أي حساب موظف. اطلب من مدير النظام يسجله على حسابك.'); return null; }   // مش موظف: يكمل مسار العملاء
     // قرار المالك 50878893: أي إيميل جوجل مؤكد مسموح لو مسجل صراحة على حساب موظف/مالك واحد (قائمة سماح لكل حساب). مفيش تقييد نطاق، ومفيش اشتراط hd
     if (rows.length > 1) { D.audit(em, 'google_staff_rejected', 'users', em, { why: 'duplicate_email' }); throw new HttpErr(403, 'الإيميل ده مسجل على أكتر من حساب. اتصل بمدير النظام.'); }
-    const u = rows[0]; if (u.google_sub && u.google_sub !== g.sub) { D.audit(u.username, 'google_staff_rejected', 'users', u.username, { why: 'sub_mismatch' }); throw new HttpErr(403, 'حساب جوجل ده مش هو المربوط بحسابك.'); }
+    const u = rows[0]; { const LP = require('./loginpolicy'); if (u.role === 'admin' && !LP.ok(em)) { D.audit(u.username, 'google_staff_rejected', 'users', u.username, { why: 'admin_email_not_allowlisted', email: em }); throw new HttpErr(403, 'الإيميل ده مش مسموح له يدخل بحساب مدير النظام. راجع سياسة أول دخول مع مدير النظام.'); } } if (u.google_sub && u.google_sub !== g.sub) { D.audit(u.username, 'google_staff_rejected', 'users', u.username, { why: 'sub_mismatch' }); throw new HttpErr(403, 'حساب جوجل ده مش هو المربوط بحسابك.'); }
     if (!u.active) throw new HttpErr(403, 'الحساب معطّل. تواصل مع الشركة.');
     const DV = require('./devices'), didOld = parseCookies(req.headers.cookie).did, did = DV.validDid(didOld) ? didOld : DV.newDid(); const didCk = !DV.validDid(didOld) ? `did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}` : null; const errCk = (e) => { if (didCk) e.ck = didCk; return e; }; if (DV.isBlocked(u.id, did)) { D.audit(u.username, 'login_blocked_device', 'users', u.username); throw errCk(new HttpErr(403, 'الجهاز ده محظور من حسابك. تواصل مع الإدارة.')); } { const og = DV.ownerGate(u, did, req.headers['user-agent'], ip); if (og) { D.audit(u.username, og.action, 'users', u.username); if (!og.ok) { if (og.notify) NT.safe(() => NT.notify([u.id], { title: 'جهاز جديد بيحاول يدخل حسابك', body: og.msg, url: '/staff/', tag: 'ownerdev-' + String(did).slice(0, 8) })); throw errCk(new HttpErr(403, og.msg)); } } }
     if (D.getSettings().device_single_account === true) { const oa = DV.otherAccount(u.id, did); if (oa) { D.audit(u.username, 'login_device_other_account', 'users', u.username, { other: oa }); throw errCk(new HttpErr(403, 'الجهاز ده مستخدم بحساب تاني حاليًا. سجّل خروج من الحساب التاني أو كلم مدير النظام.')); } }   // p54h20 (51764987)
@@ -741,14 +743,15 @@ async function api(req, res, url) {
     if (!own) throw nf('المرفق غير موجود');
     require('./extras').sendStored(res, url, a.stored, a.name || 'file', nf); return;
   }
-  if (u.role === PT.ROLE && !['password', 'portal', 'assist'].includes(p[0]) && !(p[0] === 'driver' && u.role === 'portal' && D.db.prepare('SELECT 1 FROM drivers WHERE user_id=?').get(u.id))) throw forbid();   // حساب الطرف لا يصل إلا لمسارات البوابة — ماعدا وضع السائق لمالك مربوط بسجل سائق (p54h41)
-  if (u.role === DR.ROLE && !['password', 'driver', 'assist'].includes(p[0])) throw forbid();   // p54h48: المساعد متاح لتطبيق السائق — حساب السائق لا يصل لغيره
+  if (u.role === PT.ROLE && !['password', 'portal', 'assist', 'doc-requests', 'doc-view'].includes(p[0]) && !(p[0] === 'driver' && u.role === 'portal' && D.db.prepare('SELECT 1 FROM drivers WHERE user_id=?').get(u.id))) throw forbid();   // حساب الطرف لا يصل إلا لمسارات البوابة — ماعدا وضع السائق لمالك مربوط بسجل سائق (p54h41)
+  if (u.role === DR.ROLE && !['password', 'driver', 'assist', 'doc-requests', 'doc-view'].includes(p[0])) throw forbid();   // p54h48: المساعد متاح لتطبيق السائق — حساب السائق لا يصل لغيره
   if (u.role === OB.ROLE && !['password', 'me', 'legal'].includes(p[0])) throw forbid();       // حساب تحت المراجعة: بياناته ومستنداته والنصوص القانونية فقط
   if (u.role === AG.ROLE && !['password', 'agent'].includes(p[0])) throw forbid();    // وكيل ديزل: صفحته بس
   if (u.role === PG.ROLE && PG.gate({ p, method, u, url, res, send, readBody, bad, forbid, nf })) return;   // شريك الشركة (قرار 50289457/50300692 + اعتماد 8:04 م): المالك يمنح الشاشات والأرقام الحساسة بند بند، المنحة 90 يوم
   const ctx = { req, res, url, p, method, u, send, readBody, bad, forbid, nf, prepare };
   if (await require("./requests").route(ctx)) return;   // سجل الطلبات والأوامر (staff)
   if (await require('./documents').route(ctx)) return;   // مستودع المستندات
+  if (await require('./docacl').route(ctx)) return;   // عارض المستندات المحمي: طلبات فتح الرخص + سجل الوصول
   if (await require('./docs').route(ctx)) return;   // مستندات كل طرف (العميل وصاحب العربية والسواق)
   if (await PLC.route(ctx)) return;   // h49: الأماكن ومستنداتها
   if (await require('./twofa').route(ctx)) return;   // التحقق بخطوتين: السياسة + شاشة الإدارة + الاسترداد
@@ -1085,7 +1088,8 @@ async function api(req, res, url) {
   if (p[0] === 'actlog' && method === 'GET') { if (u.role !== 'admin') throw forbid('سجل النشاط لمدير النظام فقط'); ITG('actlog'); return send(res, 200, require('./actlog').list(u, url.searchParams)); }   // سجل النشاط الموحد (قرار 50242112/50271174، تنفيذ p54h17)
 
   // ---- المرحلة 1: مرفقات / مهام / مصروفات / صفحة الطرف ----
-  if (await EX.route({ req, res, url, p, method, u, send, readBody, HttpErr, bad, forbid, nf, visibleRow, canSeeFin, dropMeta })) return;
+    if (await require('./finpermit').route({ req, res, p, method, u, send, readBody })) return;   // الصلاحيات المالية: منح/سحب (أدمن فقط) + القايمة
+if (await EX.route({ req, res, url, p, method, u, send, readBody, HttpErr, bad, forbid, nf, visibleRow, canSeeFin, dropMeta })) return;
   if (await CLM.route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, canSeeFin })) return;
   if (await require('./rating').route({ res, url, p, method, u, send, forbid, nf })) return;        // تقييم القوة والالتزام
   if (await require('./analysis').route({ res, p, method, u, send, forbid })) return;                  // تحليل الأسعار والأرباح
@@ -1465,11 +1469,11 @@ const SEC = (driver) => ({
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': driver ? 'no-referrer' : 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'geolocation=(self), camera=(), microphone=(), payment=()',
+  'Permissions-Policy': 'geolocation=(self), camera=(), microphone=(self), payment=()',
   'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
   'Cross-Origin-Resource-Policy': 'same-origin',
   'X-Permitted-Cross-Domain-Policies': 'none',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; img-src 'self' data: blob: " + tileCsp() + "; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src 'self' https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; img-src 'self' data: blob: " + tileCsp() + "; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
 });
 // نسخ الويب من التطبيقات (/app/client/ و /app/partner/): Flutter محتاج wasm، وخطوط جوجل للعربي، وبلاطات الخريطة بـ fetch
 let TILE_CSP_AT = 0, TILE_CSP_V = 'https://tile.openstreetmap.org https://*.tile.openstreetmap.org';
@@ -1492,7 +1496,7 @@ function serveStatic(req, res, url) {
   const pth = url.pathname; const seg = pth.split('/')[1];
   if (SEO.redirect(req, res, url)) return;   // الموقع العام على الدومين الأساسي (diziel.app) بعد ما يتوصّل
   if (SEO.handle(req, res, url, SEC)) return;   // صفحات الموقع العامة لمحركات البحث + robots.txt و sitemap.xml و llms.txt
-  const stampV = (html) => { const v = assetV(); return v ? String(html).replace(/(\/[A-Za-z0-9._-]+\.(?:js|css))\?v=[A-Za-z0-9._-]+/g, '$1?v=' + v) : html; };
+  const stampV = (html) => { const v = assetV(); return v ? String(html).replace(/(\/[A-Za-z0-9._-]+\.(?:js|css))\?(?:v|h)=[A-Za-z0-9._-]+/g, '$1?v=' + v) : html; };
   const SPA_META = {
     '/track': ['تتبع شحنتك مباشرة | Diziel - ديزل', 'تابع شحنتك برقم النقلة بدون تسجيل دخول: المراحل السبع، الخريطة المباشرة، وبيانات السائق وإثبات التسليم.'],
     '/calculator': ['حاسبة سعر النقل | Diziel - ديزل', 'احسب سعر النقل البري بين محافظات مصر بالأسعار المعلنة وشرائح المسافة والوزن قبل ما تتصل.'],

@@ -22,6 +22,11 @@ const rawPerms = (u) => { let p = {}; try { p = JSON.parse(u.perms || '{}') || {
 const permsOf = (u) => { const p = rawPerms(u); const member = p.member === true; const on = (k) => member ? p[k] === true : p[k] !== false;
   return { accounts: p.accounts === true, driver_phone: p.driver_phone !== false, map: p.map !== false, request: on('request'), approve_truck: on('approve_truck'), fleet: on('fleet'), quote: on('quote'), offers: on('offers'), owner: !member && p.owner !== false, member, pending: p.pending === true }; };
 const MAX_TEAM = 15;
+// خصوصية أرقام التواصل (قرار محمد 2026-12-05): الطرف التاني يشوف اسم مقنّع وزرار اتصال/واتساب — مش الرقم.
+// الرقم بيفضل في الداتا والسيرفر بس، ومبيتبعتش في أي JSON لطرف تاني.
+const maskName = (v) => String(v || '').trim().split(/\s+/).map(w => (w.match(/[\u0600-\u06FFA-Za-z]/) || [''])[0]).filter(Boolean).map(ch => ch + '.').join(' ');
+const contactOpen = (o) => !!o && ACTIVE.includes(o.status);   // الاتصال والواتساب بعد بداية الرحلة وبس
+const waHref = (phone, text) => { const d = String(phone || '').replace(/[^0-9]/g, ''); return d ? 'https://wa.me/' + d + (text ? '?text=' + encodeURIComponent(text) : '') : null; };
 const loginBlockReason = (userRow) => userRow.role === ROLE && rawPerms(userRow).pending === true ? 'الحساب لسه مستني موافقة الشركة. هيتفعّل أول ما يتراجع.' : null;
 const teamPending = () => D.db.prepare('SELECT * FROM users WHERE role=? AND active=0 ORDER BY id').all(ROLE).filter(r => rawPerms(r).pending === true).map(r => { const pa = D.getRow('parties', r.party || ''); return { id: r.id, username: r.username, name: r.name, party: r.party, party_name: pa ? pa.name : '', by: rawPerms(r).by || '', at: r.created_at }; });
 const extStatus = (s) => s === 'مقفلة مالياً' ? 'تم التسليم' : s;    // الإقفال المالي شأن داخلي
@@ -33,16 +38,16 @@ const lkDriverUsers = (code) => D.db.prepare("SELECT id FROM users WHERE active=
 const lkTrips = (c, r) => c.R.operations.filter(o => o.driver === r.driver && o.truck === r.truck).sort((a, b) => (b.start_date || '').localeCompare(a.start_date || '') || b.id - a.id);
 const lkView = (c, r) => { const t = c.maps.trk.get(r.truck) || {}, dr = c.maps.drv.get(r.driver) || {}; const tp = lkTrips(c, r); const uq = D.db.prepare("SELECT * FROM driver_unlinks WHERE link=? AND status IN ('pending','admin_pending') ORDER BY id DESC LIMIT 1").get(r.id);
   return { id: r.id, status: r.status, note: r.note || '', requested_at: r.requested_at || null, decided_at: r.decided_at || null, end_reason: r.end_reason || '',
-    driver: { code: r.driver, name: dr.name || '', phone: dr.phone || '', license_no: dr.license_no || '', license_exp: dr.license_exp || null, license_status: dr.license_status || '' },
+    driver: { code: r.driver, driver_code: dr.driver_code || r.driver, name: dr.display_handle || maskName(dr.name), phone_available: !!dr.phone, license_no: dr.license_no || '', license_exp: dr.license_exp || null, license_status: dr.license_status || '' },
     truck: { code: r.truck, head_plate: t.head_plate || '', type: t.type || '', tons: t.tons ?? null }, trips_count: tp.length, last_trip: tp.length ? { code: tp[0].code, date: tp[0].start_date || null, status: tp[0].status } : null, unlink: uq ? { id: uq.id, side: uq.by_side, reason: uq.reason, admin_needed: !!uq.admin_needed } : null }; };
 const mineOps = (c, code, kind) => c.R.operations.filter(o => AP.isApproved(o)).filter(o => kind === 'client' ? o.client === code : kind === 'supplier' ? o.supplier === code : kind === 'owner' ? (o._o1 === code || o._o2 === code) : o.broker === code)
   .sort((a, b) => (b.start_date || '').localeCompare(a.start_date || '') || b.id - a.id);
 
 function shipment(c, o, kind, perms) {
   const of_ = c.maps.off.get(o.offer) || {}; const d = c.maps.drv.get(o.driver); const st = extStatus(o.status);
-  const s = { offer: o.offer || null, trucks_needed: of_.trucks_needed ?? null, code: o.code, start_date: o.start_date, from_place: o.from_place || '', to_place: o.to_place || '', cargo: o.cargo || of_.cargo || '', tons: o.tons ?? of_.tons ?? null, plate: o.plate, status: st, stage: STAGES.indexOf(st), fin_closed: (o.status === 'مقفلة مالياً'), cancelled: o.status === 'ملغاة', delivery_date: o.delivery_date || null, on_time: o.on_time || null };
-  if (kind !== 'broker') s.driver_name = o.driver_name || '';
-  if (kind === 'client' && perms.driver_phone && ACTIVE.includes(o.status) && d) s.driver_phone = d.phone || '';
+  const s = { offer: o.offer || null, trucks_needed: of_.trucks_needed ?? null, code: o.code, start_date: o.start_date, from_place: o.from_place || '', to_place: o.to_place || '', cargo: o.cargo || of_.cargo || '', tons: o.tons ?? of_.tons ?? null, plate: o.plate, status: st, stage: STAGES.indexOf(st), cancelled: o.status === 'ملغاة', delivery_date: o.delivery_date || null, on_time: o.on_time || null };
+  s.driver_name = (d && d.display_handle) || maskName(o.driver_name); s.driver_code = (d && d.driver_code) || o.driver || '';   // كود + اسم مستعار في البوابة كلها (مرحلة أولى)
+  if (kind === 'client') s.driver_phone_available = !!(perms.driver_phone && contactOpen(o) && d && d.phone);   // الرقم نفسه مبيتبعتش — الواجهة بتفتح /api/portal/contact/wa/<code>
   if (kind === 'supplier' || kind === 'owner') s.truck = o.truck;
   if (canMap(kind, perms) && ACTIVE.includes(o.status)) { const lv = TR.live(o.code, true); if (lv) s.live = lv; }   // موقع الشاحنة والرحلة جارية فقط
   if (perms.accounts && kind === 'client') Object.assign(s, { currency: o.c_cur, price: o.client_price ?? null, invoiced: o.cinv, paid: o.camt, remaining: o.crem, pay_status: o.cst }, o._kx ? { commission: { currency: o.k_cur, invoiced: o.kinv, paid: o.kamt, remaining: o.krem } } : {});
@@ -89,8 +94,8 @@ function home(u) {
   if (kind === 'supplier' || kind === 'owner') {
     const invRows = D.db.prepare('SELECT di.*, d.name AS driver_name, d.phone AS driver_phone FROM driver_invites di LEFT JOIN drivers d ON d.code=di.driver WHERE di.party=? ORDER BY di.id DESC LIMIT 50').all(p.code);
     const linked = new Set([...(c.maps.supDrivers.get(p.code) || []), ...invRows.filter(i => i.status === 'مقبول').map(i => i.driver)]);
-    out.drivers = c.R.drivers.filter(d => linked.has(d.code)).map(d => ({ code: d.code, name: d.name, phone: d.phone || '', status: d.status, license_status: d.license_status, license_exp: d.license_exp || null, approval: d.approval, approval_note: d.approval_note || '' }));
-    out.invites = invRows.map(i => ({ id: i.id, driver: i.driver, driver_name: i.driver_name || i.driver, driver_phone: i.driver_phone || '', status: i.status, note: i.note || '', created_at: i.created_at, decided_at: i.decided_at || null }));
+    out.drivers = c.R.drivers.filter(d => linked.has(d.code)).map(d => ({ code: d.code, name: d.name, phone_available: !!d.phone, status: d.status, license_status: d.license_status, license_exp: d.license_exp || null, approval: d.approval, approval_note: d.approval_note || '' }));
+    out.invites = invRows.map(i => ({ id: i.id, driver: i.driver, driver_name: maskName(i.driver_name || i.driver), phone_available: !!i.driver_phone, status: i.status, note: i.note || '', created_at: i.created_at, decided_at: i.decided_at || null }));
   }
   if (kind === 'supplier' && perms.quote) { out.quotes = require('./quotes').forSupplier(c, p.code, true); out.summary.quotes_open = out.quotes.filter(q => q.status === 'بانتظار الرد' && q.open).length; }
   if (kind === 'supplier' && perms.fleet) out.lists = { truck_types: S.lists.truck_types, brands: S.lists.brands, license_classes: S.lists.license_classes };
@@ -123,6 +128,91 @@ const tempPassword = () => Array.from({ length: 10 }, () => PW_CHARS[crypto.rand
 const accRow = (r) => ({ id: r.id, username: r.username, name: r.name, active: !!r.active, perms: permsOf(r), must_change: !!r.must_change, last_login: r.last_login || null, created_at: r.created_at, member: rawPerms(r).member === true, pending: rawPerms(r).pending === true, by: rawPerms(r).by || '' });
 const newUsername = (party) => { const baseName = party.code.toLowerCase(); let username = baseName, n = 1; while (D.db.prepare('SELECT 1 FROM users WHERE username=?').get(username)) username = `${baseName}-${++n}`; return username; };
 
+// ---------- خريطة الطلب: عربيات الطلب الواحدة + مواقعها في رد واحد ----------
+// إحداثيات المدن الرئيسية (خط مستقيم). أي مكان متسجل في الأماكن بإحداثياته بياخد الأولوية عليه.
+const normPlace = (s) => String(s || '').split(/[—\-–(]/)[0].trim().replace(/^ال/, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ');
+// إحداثيات المدن الرئيسية (خط مستقيم). أي مكان متسجل في «الأماكن» بإحداثياته بياخد الأولوية على القاموس ده.
+const CITY_RAW = {
+  'القاهرة': [30.04442, 31.235712], 'الإسكندرية': [31.200092, 29.918739], 'أسيوط': [27.178312, 31.185926], 'أسوان': [24.088938, 32.899829],
+  'الجيزة': [30.013056, 31.208853], 'شبرا الخيمة': [30.128611, 31.242222], 'بنها': [30.466667, 31.183333], 'طنطا': [30.788457, 31.001862],
+  'المحلة الكبرى': [30.970633, 31.166667], 'كفر الشيخ': [31.111735, 30.939737], 'دمنهور': [31.034082, 30.468233], 'دمياط': [31.416479, 31.813327],
+  'المنصورة': [31.040948, 31.37847], 'الزقازيق': [30.58768, 31.502], 'بورسعيد': [31.265289, 32.301866], 'الإسماعيلية': [30.596492, 32.271455],
+  'السويس': [29.966834, 32.549807], 'العين السخنة': [29.6005, 32.3306], 'شبين الكوم': [30.554971, 31.009018], 'مدينة السادات': [30.366667, 30.533333],
+  'السادس من أكتوبر': [29.928542, 30.918805], 'العاشر من رمضان': [30.293714, 31.744227], 'برج العرب': [30.918805, 29.547502], 'الفيوم': [29.308376, 30.84285],
+  'بني سويف': [29.066132, 31.099428], 'المنيا': [28.109878, 30.750299], 'ملوي': [27.7314, 30.8416], 'أسيوط الجديدة': [27.1907, 31.2569],
+  'سوهاج': [26.559719, 31.694793], 'جرجا': [26.3372, 31.8916], 'طهطا': [26.7693, 31.4953], 'قنا': [26.155124, 32.716013],
+  'الأقصر': [25.687243, 32.639636], 'إدفو': [24.9776, 32.8747], 'كوم أمبو': [24.4764, 32.9465], 'الغردقة': [27.257896, 33.811607],
+  'سفاجا': [26.7457, 33.9365], 'مرسى علم': [25.0698, 34.9007], 'شرم الشيخ': [27.915817, 34.32995], 'مرسى مطروح': [31.354344, 27.237322],
+  'سيوة': [29.2032, 25.5195], 'الواحات البحرية': [28.3486, 28.8653], 'الخارجة': [25.4514, 30.5464], 'الداخلة': [25.5101, 28.9726],
+};
+const CITY_LL = (() => { const o = {}; for (const k in CITY_RAW) o[normPlace(k)] = CITY_RAW[k]; return o; })();
+function llOf(c, name) {
+  const nm = normPlace(name); if (!nm) return null;
+  for (const pl of ((c && c.R && c.R.places) || [])) {
+    const a = normPlace(pl.name), al = normPlace(pl.alias);
+    if (!a || (a !== nm && al !== nm)) continue;
+    const la = +(pl.lat != null ? pl.lat : pl.latitude), ln = +(pl.lng != null ? pl.lng : pl.longitude);
+    if (Number.isFinite(la) && Number.isFinite(ln) && la && ln) return [la, ln];
+  }
+  return CITY_LL[nm] || null;
+}
+const kmBetween = (a, b) => { if (!a || !b) return null; const R = 6371, r = (d) => d * Math.PI / 180; const dLat = r(b[0] - a[0]), dLng = r(b[1] - a[1]); const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+const bearBetween = (a, b) => { if (!a || !b) return null; const r = (d) => d * Math.PI / 180; const dLng = r(b[1] - a[1]); const y = Math.sin(dLng) * Math.cos(r(b[0])); const x = Math.cos(r(a[0])) * Math.sin(r(b[0])) - Math.sin(r(a[0])) * Math.cos(r(b[0])) * Math.cos(dLng); return Math.round((Math.atan2(y, x) * 180 / Math.PI + 360) % 360); };
+// ---------- حارس المواقع: مفيش عربية تظهر في البحر أو برّه حدود مصر ----------
+let GEO = null; try { GEO = require('./geo-guard'); } catch (e) { GEO = null; }
+const geoSeen = new Map();
+function geoAlert(code, plate, why, ll) {
+  try {
+    const k = code + '|' + why; const now = Date.now();
+    if (geoSeen.get(k) && now - geoSeen.get(k) < 10 * 60000) return;   // تنبيه واحد كل ١٠ دقايق لنفس الحالة
+    geoSeen.set(k, now);
+  } catch (e) {}
+  try { console.warn('[geo-guard] ' + code + ' | ' + (plate || '') + ' | ' + why + ' | ' + (+ll[0]).toFixed(5) + ',' + (+ll[1]).toFixed(5)); } catch (e) {}
+  try { if (typeof D.audit === 'function') D.audit('system', 'geo_pos_alert', 'operations', code, { why: why, lat: +ll[0], lng: +ll[1], plate: plate || null }); } catch (e) {}
+  try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staffExact(['ops_mgr', 'admin', 'executive']), { title: 'تنبيه موقع عربية', body: (plate || code) + ': ' + why, url: '/staff/#/operations/' + code, tag: 'geo-' + code })); } catch (e) {}
+}
+function lastRaw(opCode) {
+  try { return D.db.prepare('SELECT lat,lng,acc,speed,ts,unverified FROM track_points WHERE operation=? ORDER BY ts DESC, id DESC LIMIT 1').get(opCode) || null; } catch (e) { return null; }
+}
+function orderView(u, code) {
+  const x = context(u); if (!x) return null; const { c, p, kind, perms } = x;
+  if (kind !== 'client') return null;                       // خريطة الطلب للعميل صاحب الطلب بس
+  const f = (c.R.offers || []).find(r => r.code === code && r.client === p.code);
+  if (!f) return null;
+  const from_ll = llOf(c, f.from_place), to_ll = llOf(c, f.to_place);
+  const ops = mineOps(c, p.code, kind).filter(o => o.offer === code);
+  const trucks = ops.map(o => {
+    const s = shipment(c, o, kind, perms);
+    const t = { code: o.code, plate: o.plate || null, truck: o.truck || null, driver_name: o.driver_name || '', status: o.status, stage: s.stage, cancelled: !!s.cancelled, client_ok: s.client_ok || null, can_decide: !!s.can_decide, live: s.live || null };
+    if (t.live) {
+      let trail = [];
+      try { trail = D.db.prepare('SELECT lat,lng FROM track_points WHERE operation=? AND ts>=? ORDER BY ts, id').all(o.code, Date.now() - 10 * 60000).map(r => [r.lat, r.lng]); } catch (e) { trail = []; }
+      if (trail.length > 80) { const step = Math.ceil(trail.length / 80); trail = trail.filter((_, i) => i % step === 0); }
+      t.trail = trail;
+      if (GEO) {
+        const raw = lastRaw(o.code) || { lat: t.live.lat, lng: t.live.lng, acc: t.live.acc, speed: t.live.speed, ts: Date.parse(t.live.at) || Date.now(), unverified: t.live.unverified ? 1 : 0 };
+        const g = GEO.guard([+raw.lat, +raw.lng], from_ll, to_ll);
+        if (!g.ok) { geoAlert(o.code, t.plate, g.why, [raw.lat, raw.lng]); t.live = null; t.pos_flag = 'hidden'; t.pos_note = g.why; return t; }
+        if (g.corrected) {
+          const age = Math.max(0, Math.round((Date.now() - Number(raw.ts)) / 60000));
+          t.live = { lat: g.ll[0], lng: g.ll[1], acc: raw.acc, speed: raw.speed, at: new Date(Number(raw.ts)).toISOString(), age_min: age, unverified: !!raw.unverified, state: t.live.state, corrected: true };
+          t.pos_flag = 'corrected'; t.pos_note = g.why;
+          geoAlert(o.code, t.plate, g.why, [raw.lat, raw.lng]);
+        }
+        if (g.off_area) { t.pos_flag = 'off_area'; t.pos_note = g.why; geoAlert(o.code, t.plate, g.why, [raw.lat, raw.lng]); }   // برّه قائمة الدول المسموحة: تنبيه بس — الموقع بيفضل ظاهر
+        if (t.trail && t.trail.length) { const okTrail = t.trail.filter(q => GEO.isLand(+q[0], +q[1])); t.trail = okTrail.length > 1 ? okTrail : []; }
+      }
+      const ll = [t.live.lat, t.live.lng];
+      t.bearing = trail.length > 1 ? bearBetween(trail[trail.length - 2], trail[trail.length - 1]) : (from_ll ? bearBetween(from_ll, ll) : null);
+      const left = to_ll ? kmBetween(ll, to_ll) : null;
+      t.km_left = left == null ? null : Math.round(left);
+      const sp = t.live.speed && t.live.speed > 5 ? t.live.speed : 50;   // خط مستقيم: سرعة الشاحنة الحالية، وإلا 50 كم/س
+      t.eta_min = left == null ? null : Math.max(1, Math.round(left / sp * 60));
+    }
+    return t;
+  });
+  return { code: f.code, trucks_needed: f.trucks_needed != null ? f.trucks_needed : null, state: f.status || f.state || null, cargo: f.cargo || '', tons: f.tons != null ? f.tons : null, from_place: f.from_place || '', to_place: f.to_place || '', from_ll, to_ll, trucks };
+}
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
 
@@ -219,7 +309,7 @@ async function route(ctx) {
       if (p[1] === 'shipments' && p[2] && p[3] === 'truck' && kind === 'client') {   // العميل يوافق على السيارة والسائق المرشحين لرحلته أو يرفضهم بسبب
         if (!x.perms.approve_truck) throw forbid('حسابك مالوش صلاحية الموافقة على السيارات. كلّم الشخص المفوَّض في مؤسستك.');
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة'); if (!o.client_ok) throw bad('الرحلة دي مش محتاجة موافقتك على السيارة');
-        if (o.status !== 'جاري التنفيذ') throw bad('الرحلة بدأت بالفعل'); if (o.client_ok === 'موافق') throw bad('وافقت على السيارة دي بالفعل');
+        if (o.status !== 'جاري التنفيذ' || (() => { try { return require('./stages').has(o.code, 4); } catch (e) { return false; } })()) throw bad('الرحلة بدأت بالفعل'); if (o.client_ok === 'موافق') throw bad('وافقت على السيارة دي بالفعل');
         const ok = b.ok === true; const note = String(b.note || '').trim().slice(0, 300); if (!ok && !note) throw bad('اكتب سبب الرفض عشان نرشّح سيارة مناسبة');
         D.tx(() => { D.update('operations', o.code, { client_ok: ok ? 'موافق' : 'مرفوض', client_ok_at: D.now(), client_ok_note: ok ? null : note }, u.username); D.audit(u.username, ok ? 'client_truck_ok' : 'client_truck_reject', 'operations', o.code, { truck: o.truck, driver: o.driver, note: note || undefined }); });
         return send(res, 200, { ok: true }), true;
@@ -351,7 +441,7 @@ async function route(ctx) {
         const dr = gc.maps.drv.get(r.driver) || {}; const IMG = ['.jpg', '.jpeg', '.png', '.webp', '.pdf'];
         const files = D.db.prepare('SELECT id,kind,name,mime,size,created_at FROM attachments WHERE entity=? AND ref_code=? ORDER BY id DESC').all('drivers', r.driver).filter(a => IMG.includes(String(a.name || '').toLowerCase().slice(-4)) || IMG.includes(String(a.name || '').toLowerCase().slice(-5)));
         D.audit(u.username, 'driver_docs_view', 'drivers', r.driver, { link: r.id });
-        return send(res, 200, { link: lkView(gc, r), driver: { code: dr.code, name: dr.name || '', phone: dr.phone || '', license_no: dr.license_no || '', license_exp: dr.license_exp || null, license_status: dr.license_status || '', address: dr.address || '' }, files: files.map(a => ({ id: a.id, kind: a.kind, name: a.name, mime: a.mime })) }), true;
+        return send(res, 200, { link: lkView(gc, r), driver: { code: dr.code, name: maskName(dr.name), phone_available: !!dr.phone, license_no: dr.license_no || '', license_exp: dr.license_exp || null, license_status: dr.license_status || '', address: dr.address || '' }, files: files.map(a => ({ id: a.id, kind: a.kind, name: a.name, mime: a.mime })) }), true;
       }
       const mine = LK_MINE(gc, gp, gk); const rows = D.db.prepare("SELECT * FROM driver_links ORDER BY id DESC LIMIT 300").all().filter(r => mine(gc.maps.trk.get(r.truck)));
       const pick = (st) => rows.filter(r => st.includes(r.status)).map(r => lkView(gc, r));
@@ -368,7 +458,20 @@ async function route(ctx) {
       res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Content-Length': fs.statSync(full).size, 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(a.name)}`, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; img-src 'self'" });
       fs.createReadStream(full).pipe(res); return true;
     }
+    if (p[1] === 'contact' && p[2] === 'wa' && p[3]) {   // لينك واتساب للسواق: بيتولد في السيرفر بعد التحقق، والرقم مبيوصلش للواجهة
+      const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب غير موجود');
+      if (x.kind !== 'client') throw forbid('الواتساب مع السواق من بوابة العميل بس');
+      const o = mineOps(x.c, x.p.code, x.kind).find(r => r.code === p[3]); if (!o) throw nf('الرحلة غير موجودة');
+      if (!contactOpen(o)) throw forbid('التواصل يفتح بعد بداية الرحلة');
+      const dr = x.c.maps.drv.get(o.driver); const S = D.getSettings(); const dcode = (dr && dr.driver_code) || o.driver || '';
+      const cn0 = String(S.company_contact_number || S.company_phone || S.emergency_whatsapp || '').replace(/\D/g, ''); const cn = cn0.startsWith('0') ? '2' + cn0 : cn0;   // صيغة دولية لواتساب
+      const href = waHref(cn, 'استفسار عن الشحنة ' + o.code + (dcode ? ' — السواق ' + dcode : ''));
+      if (!href) throw nf('رقم الشركة مش مسجل في الإعدادات');
+      D.audit(u.username, 'contact_wa_open', 'operations', o.code, {});
+      res.writeHead(302, { Location: href, 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end();
+    }
     if (p[1] === 'shipment' && p[2]) { const s = oneShipment(u, p[2]); if (!s) throw nf('الرحلة غير موجودة'); return send(res, 200, s), true; }
+    if (p[1] === 'order' && p[2]) { const o = orderView(u, p[2]); if (!o) throw nf('الطلب غير موجود'); return send(res, 200, o), true; }
     if (p[1] === 'team') { const x = context(u); if (!x) throw nf(); if (!x.perms.owner) throw forbid('إدارة موظفي المؤسسة للشخص المفوَّض فقط');
       const keys = permKeysFor(x.kind).filter(k => k !== 'owner' && (!['accounts', 'driver_phone', 'map'].includes(k) || x.perms[k]));
       const rows = D.db.prepare('SELECT * FROM users WHERE role=? AND party=? ORDER BY id').all(ROLE, x.p.code).filter(r => rawPerms(r).member === true);

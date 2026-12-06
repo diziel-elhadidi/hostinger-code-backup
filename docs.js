@@ -12,6 +12,7 @@ const D = require('./db'); const K = require('./compute'); const AP = require('.
 const KIND = { license: 'ترخيص', dl: 'رخصة قيادة', id: 'بطاقة / سجل تجاري', waybill: 'بوليصة شحن', pod: 'إثبات تسليم (POD)', invoice: 'إيصال / فاتورة', photo: 'صورة', road: 'مصروفات طريق', other: 'أخرى' };
 const SHIPMENT_KINDS = [KIND.waybill, KIND.pod, KIND.photo, KIND.road];    // مستندات الشحنة اللي بتظهر لأطراف الرحلة (من غير فواتير الأسعار)
 const VEHICLE_KINDS = [KIND.license, KIND.photo];                          // العربية والمقطورة للعميل والسواق
+const SENSITIVE_DRIVER = ['شهادة تحليل مخدرات', 'فيش جنائي', 'تصريح دخول', 'تأشيرة'];   // مستندات السواق الحساسة: للسواق نفسه وللإدارة بس، مش لصاحب العربية ولا العميل
 const DRIVER_FOR_CLIENT = [KIND.dl];                                       // السواق للعميل: رخصة القيادة بس
 
 const rows = (entity, codes) => { const c = [...new Set(codes.filter(Boolean))]; if (!c.length) return []; return D.db.prepare(`SELECT id, entity, ref_code, kind, name, size, note, created_at FROM attachments WHERE entity=? AND ref_code IN (${c.map(() => '?').join(',')}) ORDER BY id DESC`).all(entity, ...c); };
@@ -45,7 +46,7 @@ function listFor(who) {
     const trailers = c.R.trailers.filter(t => t.supplier === who.code || t.owner === who.code || trucks.some(k => k.trailer === t.code));
     for (const t of trailers) push(`المقطورة ${t.plate || t.code}`, rows('trailers', [t.code]));
     const drv = new Set([...(c.maps.supDrivers.get(who.code) || []), ...trips.map(o => o.driver)]);
-    for (const code of drv) { const d = c.maps.drv.get(code); if (d) push(`السواق ${d.name || code}`, rows('drivers', [code])); }
+    for (const code of drv) { const d = c.maps.drv.get(code); if (d) push(`السواق ${d.name || code}`, rows('drivers', [code]), (a) => !SENSITIVE_DRIVER.includes(a.kind)); }
   }
   // رحلاتي
   for (const o of trips.slice(0, 60)) {
@@ -62,6 +63,14 @@ function listFor(who) {
 }
 
 function canSee(who, id) { return listFor(who).some(a => a.id === +id); }
+// مرحلة (ب): أسماء الرخص بتختفي عن أي حد مالوش طلب موافق عليه (الاسم لوحده بيفضح وجود الرخصة)
+const LIC_KINDS = require('./docacl').LICENSE_KINDS;
+function visibleDocs(who, u) {
+  const list = listFor(who);
+  if (!u || u.role === 'admin' || require('./itperms').isOwner(u)) return list;
+  const ok = new Set(D.db.prepare("SELECT attachment_id FROM document_access_requests WHERE requester_id=? AND status='approved' AND (expires_at IS NULL OR expires_at>datetime('now'))").all(u.id).map(r => r.attachment_id));
+  return list.filter(a => !LIC_KINDS.includes(String(a.kind || '')) || ok.has(a.id));
+}
 
 function partyWho(u) { const PT = require('./portal'); const c = K.computeAll(); const p = c.maps.par.get(u.party); return p ? { kind: PT.kindOf(p), code: p.code } : null; }
 function driverWho(u) { const c = K.computeAll(); const d = c.maps.drv.get(u.party); return d ? { kind: 'driver', code: d.code } : null; }
@@ -100,10 +109,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, nf, for
     return send(res, 200, { ok: true, id }), true;
   }
   if (method !== 'GET') throw nf();
-  if (!p[2]) return send(res, 200, { docs: listFor(who) }), true;
+  if (!p[2]) return send(res, 200, { docs: visibleDocs(who, u) }), true;
   if (p[3] === 'file') {
-    if (!canSee(who, p[2])) throw nf('المستند غير موجود');
+    if (!visibleDocs(who, u).some(a => a.id === +p[2])) throw nf('المستند غير موجود');
     const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[2]); if (!a) throw nf('المستند غير موجود');
+    // عارض المستندات المحمي (مرحلة أ): رخص السواقين والعربيات ممنوعة على غير صاحبها/الأدمن — 403 + سطر denied
+    if (require('./docacl').legacyGate({ u, a, ip: (req.socket && req.socket.remoteAddress) || null, forbid, send, res })) return true;
     EX.sendStored(res, url, a.stored, a.name || 'file', nf); return true;
   }
   throw nf();

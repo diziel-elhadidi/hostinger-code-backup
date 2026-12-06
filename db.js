@@ -64,6 +64,9 @@ function migrate() {
     CREATE INDEX IF NOT EXISTS track_links_op ON track_links(operation);
     CREATE TABLE IF NOT EXISTS track_points (id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, acc REAL, speed REAL, ts INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS track_points_op ON track_points(operation, ts);
+    CREATE INDEX IF NOT EXISTS track_points_ts ON track_points(ts);
+    CREATE INDEX IF NOT EXISTS ops_start_date ON operations(start_date);
+    CREATE INDEX IF NOT EXISTS ops_status ON operations(status);
     CREATE TABLE IF NOT EXISTS offer_prices (id INTEGER PRIMARY KEY AUTOINCREMENT, offer TEXT NOT NULL, price REAL NOT NULL, side TEXT NOT NULL, channel TEXT, reason TEXT, final INTEGER DEFAULT 0, by TEXT, by_name TEXT, at TEXT);
     CREATE INDEX IF NOT EXISTS offer_prices_o ON offer_prices(offer);
     CREATE TABLE IF NOT EXISTS supplier_quotes (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, offer TEXT NOT NULL, supplier TEXT NOT NULL, status TEXT NOT NULL, note_out TEXT, deadline TEXT, requested_by TEXT, requested_name TEXT, requested_at TEXT, reminders INTEGER DEFAULT 0, reminded_at TEXT, seen_at TEXT,
@@ -350,7 +353,7 @@ function backup() {
     const d = new Date(); const stamp = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace(/[-:T]/g, '');
     const file = path.join(dir, `app-${stamp}.db`);
     if (!fs.existsSync(file)) db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
-    const old = fs.readdirSync(dir).filter(f => /^app-\d+\.db$/.test(f)).sort().slice(0, -(+process.env.BACKUP_KEEP || 14));
+    const old = fs.readdirSync(dir).filter(f => /^app-\d+\.db$/.test(f)).sort().slice(0, -(+process.env.BACKUP_KEEP || 3));
     for (const f of old) fs.unlinkSync(path.join(dir, f));
     return file;
   } catch (e) { console.error('backup failed:', e.message); return null; }

@@ -1,10 +1,10 @@
 'use strict';
 // تعريف الكيانات والحقول والصلاحيات. كل شيء في الواجهة والـ API يتولد من هنا.
-const BASE_ROLES = { admin:'مدير النظام', executive:'مدير تنفيذي', sales:'سيلز', operations:'أوبريشن', accountant:'محاسب', data:'مسؤول بيانات الأسطول' };
+const BASE_ROLES = { admin:'مدير النظام', executive:'مدير تنفيذي', sales:'المبيعات', operations:'العمليات', accountant:'محاسب', data:'مسؤول بيانات الأسطول' };
 // مدير القسم: نفس صلاحيات موظف قسمه + يشوف شغل القسم كله + يعتمد شغل قسمه (scope.js)
 const LEAD = { sales_mgr:'sales', ops_mgr:'operations', acc_mgr:'accountant', fleet_mgr:'data' };
 const ROLES = Object.assign({}, BASE_ROLES, { sales_mgr:'مدير مبيعات', ops_mgr:'مدير تشغيل', acc_mgr:'مدير حسابات', fleet_mgr:'مدير الموردين والأسطول', partner_owner:'شريك الشركة' });
-const DEPTS = { sales:'المبيعات', operations:'التشغيل', accountant:'الحسابات', data:'الموردين والأسطول' };
+const DEPTS = { sales:'المبيعات', operations:'العمليات', accountant:'الحسابات', data:'الموردين والأسطول' };
 const ALL = Object.keys(BASE_ROLES);   // الأدوار الأساسية (دور مدير القسم بيتحوّل لدور قسمه وقت الدخول)
 const FINANCE = ['admin','executive','accountant'];          // يرون كل الماليات
 const MONEY = ['admin','accountant'];                        // سلطة الفلوس: التسعير على النقلة، الخصومات، القيود، التسوية (مدير النظام والحسابات فقط)
