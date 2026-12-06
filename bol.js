@@ -204,7 +204,7 @@ function buildSnapshot(trip, extra) {
         phone: trip.receiver_phone || null, delivery_date: trip.delivery_date || null,
       },
       broker: { name: 'شركة الشبكة العنكبوتية للنقل البري (ديزل)', tax_no: brTax, commercial_reg: brCr, emergency: '01000192313', ops_contact: trip.ops_emp_name || null },
-      operator: { code: trip.supplier || null, name: req(trip.supplier_name || (supplier && supplier.name), 'parties.operator.name'), tax_no: (supplier && supplier.tax_no) || null, transport_license: (supplier && supplier.transport_license) || null },
+      operator: { code: trip.supplier || null, name: req(trip.supplier_name || (supplier && supplier.name), 'parties.operator.name'), supplier_class: (supplier && supplier.supplier_class) || null, tax_no: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.tax_no) || null), transport_license: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.transport_license) || null) },
     },
     route: {
       from_place: req(trip.from_place, 'route.from_place'), to_place: req(trip.to_place, 'route.to_place'),
@@ -426,12 +426,13 @@ function printHtml(bol, copyKey, opts) {
   // ترقيم الأقسام ديناميكي: المستلم بلا قسم أجرة فالترقيم يفضل متسلسل
   let sn = 0; const N = () => ++sn;
   const secs = [];
+  const opCls = (P.operator && P.operator.supplier_class) || null;   // تصنيف المورد: عام / فرد / null
 
   secs.push(section(N(), 'الأطراف', `<table class="t">
     ${row2('الشاحن (العميل)', `<b>${esc(P.shipper && P.shipper.name)}</b><br>الرقم الضريبي: ${esc(P.shipper && P.shipper.tax || '—')}<br>المسؤول: ${esc(P.shipper && P.shipper.contact || '—')} · الهاتف: ${esc(P.shipper && P.shipper.phone || '—')}`,
       'المستلم', `<b>${esc(P.receiver && P.receiver.name)}</b><br>ميعاد التسليم: ${esc(P.receiver && P.receiver.due || '—')}<br>المسؤول: ${esc(P.receiver && P.receiver.contact || '—')} · الهاتف: ${esc(P.receiver && P.receiver.phone || '—')}`)}
     ${row2('الوسيط', `<b>${esc(P.broker && P.broker.name)}</b><br>سجل تجاري: ${esc(P.broker && P.broker.reg || '—')} · ترخيص: ${esc(P.broker && P.broker.license || '—')}<br>المسؤول: ${esc(P.broker && P.broker.contact || '—')} · الهاتف: ${esc(P.broker && P.broker.phone || '—')}`,
-      'الجهة المشغّلة (المسؤولة عن النقل)', `<b>${esc(P.operator && P.operator.name)}</b>`)}
+      'الجهة المشغّلة (المسؤولة عن النقل)', `<b>${esc(P.operator && P.operator.name)}</b>${opCls === 'فرد' ? '' : ((P.operator && P.operator.tax_no) ? `<br>الرقم الضريبي: ${esc(P.operator.tax_no)}` : '') + ((P.operator && P.operator.transport_license) ? `<br>رخصة النقل البري: ${esc(P.operator.transport_license)}` : '')}`)}
   </table>`));
 
   const tm = (t) => t || {};
@@ -596,6 +597,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     let row;
     try { row = issue({ opCode, woCode: trip.wo_code, snapshot: snap, isTest }, u.username); }
     catch (e) { if (e.message === 'BOL_EXISTS') return send(res, 409, { error: 'BOL_EXISTS', bol_no: e.bol && e.bol.bol_no }), true; throw e; }
+    try { require('./public-api').emit('bol.issued', { client: trip.client, supplier: trip.supplier }, { bol_no: row.bol_no, seal_no: row.seal_no, op_code: opCode, version: row.version, issued_at: row.issued_at }); } catch {}   // API v1: إشعار بوليصة جديدة للـwebhooks
     try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, reasons.length ? 'bol_issue_override' : 'bol_issue', 'bols', row.bol_no, JSON.stringify({ op_code: opCode, is_test: isTest, waived: reasons.length ? reasons : null, override_by: reasons.length ? u.username : null, override_reason: reasons.length ? why.slice(0, 300) : null, override_at: reasons.length ? now() : null }), 'ui'); } catch {}
     return send(res, 200, { bol_no: row.bol_no, version: row.version, is_test: isTest, waived: reasons }), true;
   }

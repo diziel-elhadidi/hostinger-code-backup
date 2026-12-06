@@ -136,11 +136,13 @@ function convert(s, b, admin, bad) {
   const stamp = { approval: 'معتمد', approval_by: admin.name || admin.username, approval_at: K.todayISO(), source: 'تطبيق' }; let ref, attachTo = null;
   if (s.kind === 'client' || s.kind === 'supplier') {
     const allowed = s.kind === 'client' ? ['عميل مباشر', 'عميل باطن'] : ['مورد', 'مالك فرد', 'بروكر']; const type = allowed.includes(b.type) ? b.type : allowed[0];
+    let sclass = null;   // م٢: تصنيف المورد (عام/فرد) — إجباري لما النوع «مورد»
+    if (s.kind === 'supplier') { const CLS = ['عام', 'فرد']; const v = b.supplier_class == null ? '' : String(b.supplier_class).trim(); if (v && !CLS.includes(v)) throw bad('تصنيف المورد غير صالح (عام أو فرد)'); sclass = v || null; }
     let sales = null; if (s.kind === 'client' && b.sales_emp) { const e = c.maps.emp.get(String(b.sales_emp)); if (!e || e.role !== 'سيلز') throw bad('موظف السيلز غير صحيح'); sales = e.code; }
     if (b.party) {   // ربط الحساب بطرف مسجّل من قبل (بدل ما يتكرر)
       const p = c.maps.par.get(String(b.party)); if (!p) throw bad('الطرف المختار غير موجود'); if (!allowed.includes(p.type)) throw bad(`الطرف ${p.code} نوعه (${p.type}) ولا يناسب حساب ${KINDS[s.kind]}`);
-      ref = p.code; if (p.approval !== 'معتمد') D.update('parties', p.code, stamp, admin.username);
-    } else { const np = Object.assign({ name: s.name, type, phone: s.phone, contact: s.contact || null, address: s.address || null, reg_date: K.todayISO(), status: 'نشط', tax_class: s.kind === 'client' && s.client_class === 'فرد' ? 'فرد' : undefined, sales_emp: sales, notes: s.note || null }, stamp); ID.canonize('parties', np); ID.check('parties', np, null, c, (m) => bad(m + ' لو هو نفس الطرف اربطه بيه من خانة (ربط بطرف مسجّل).'));
+      ref = p.code; if (p.type === 'مورد' && !p.supplier_class) { if (!sclass) throw bad('اختار تصنيف المورد (عام / فرد) قبل التفعيل — نوع الطرف «مورد»'); D.update('parties', p.code, { supplier_class: sclass }, admin.username); } if (p.approval !== 'معتمد') D.update('parties', p.code, stamp, admin.username);
+    } else { if (s.kind === 'supplier' && type === 'مورد' && !sclass) throw bad('اختار تصنيف المورد (عام / فرد) قبل التفعيل — نوع الطرف «مورد»'); const np = Object.assign({ name: s.name, type, supplier_class: s.kind === 'supplier' && type === 'مورد' ? sclass : undefined, phone: s.phone, contact: s.contact || null, address: s.address || null, reg_date: K.todayISO(), status: 'نشط', tax_class: s.kind === 'client' && s.client_class === 'فرد' ? 'فرد' : undefined, sales_emp: sales, notes: s.note || null }, stamp); ID.canonize('parties', np); ID.check('parties', np, null, c, (m) => bad(m + ' لو هو نفس الطرف اربطه بيه من خانة (ربط بطرف مسجّل).'));
       ref = D.insert('parties', np, admin.username); }
     D.db.prepare('UPDATE users SET role=?, party=?, perms=? WHERE id=?').run('portal', ref, PORTAL_PERMS, user.id); attachTo = ['parties', ref];
     if (s.agent && s.kind === 'supplier') D.db.prepare('UPDATE parties SET agent=? WHERE code=? AND agent IS NULL').run(s.agent, ref);   // المورد اللي جابه وكيل بيتحسب له

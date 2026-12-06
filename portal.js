@@ -40,7 +40,7 @@ const mineOps = (c, code, kind) => c.R.operations.filter(o => AP.isApproved(o)).
 
 function shipment(c, o, kind, perms) {
   const of_ = c.maps.off.get(o.offer) || {}; const d = c.maps.drv.get(o.driver); const st = extStatus(o.status);
-  const s = { code: o.code, start_date: o.start_date, from_place: o.from_place || '', to_place: o.to_place || '', cargo: o.cargo || of_.cargo || '', tons: o.tons ?? of_.tons ?? null, plate: o.plate, status: st, stage: STAGES.indexOf(st), cancelled: o.status === 'ملغاة', delivery_date: o.delivery_date || null, on_time: o.on_time || null };
+  const s = { offer: o.offer || null, trucks_needed: of_.trucks_needed ?? null, code: o.code, start_date: o.start_date, from_place: o.from_place || '', to_place: o.to_place || '', cargo: o.cargo || of_.cargo || '', tons: o.tons ?? of_.tons ?? null, plate: o.plate, status: st, stage: STAGES.indexOf(st), fin_closed: (o.status === 'مقفلة مالياً'), cancelled: o.status === 'ملغاة', delivery_date: o.delivery_date || null, on_time: o.on_time || null };
   if (kind !== 'broker') s.driver_name = o.driver_name || '';
   if (kind === 'client' && perms.driver_phone && ACTIVE.includes(o.status) && d) s.driver_phone = d.phone || '';
   if (kind === 'supplier' || kind === 'owner') s.truck = o.truck;

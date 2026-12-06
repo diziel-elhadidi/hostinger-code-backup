@@ -1,7 +1,7 @@
 // عامل الخدمة: يخلي التطبيق قابل للتثبيت، ويخزّن الأصول الثابتة (JS/CSS/خطوط/أيقونات) عشان يفتح بسرعة
 // وعلى شبكة ضعيفة، ويعرض صفحة "لا يوجد اتصال" بدل صفحة خطأ المتصفح.
 // الصفحة نفسها بتتراجع من السيرفر كل مرة (فأي نشر جديد يظهر فوراً)، ونداءات /api/ ما بتتحفظش أبداً.
-const CACHE = 'ops-shell-v6';
+const CACHE = 'ops-shell-v9';
 const OFFLINE = '/offline.html', GAME = '/boot-fail.js';   // اللعبة بتتخزن عشان تشتغل والنت مقطوع
 const SHELL = [OFFLINE, GAME];
 const STATIC_DIR = /^\/(?:icons|fonts)\//;                 // مجلدات أصول ثابتة
@@ -19,12 +19,12 @@ async function pageOrOffline(req) {
 }
 // أصل ثابت: من الكاش فوراً لو موجود، والتحديث بيحصل في الخلفية للطلب اللي بعده.
 // روابط الأصول متغيّرة مع كل نشر (?v=hash)، فالملف الجديد بياخد رابط جديد ومش بيتقدم من الكاش.
-async function assetFromCache(req) {
-  const c = await caches.open(CACHE);
-  const hit = await c.match(req);
-  const net = fetch(req).then((r) => { if (r && r.ok && r.type === 'basic') c.put(req, r.clone()).then(() => trim(c)).catch(() => {}); return r; });
-  if (hit) { net.catch(() => {}); return hit; }
-  return net;
+// أصل ثابت: الشبكة الأول (أسرع فتح)، والتخزين في الخلفية للاستخدام وقت انقطاع النت — إصلاح 2026-12-06
+function assetFromCache(req) {
+  return fetch(req).then((r) => {
+    if (r && r.ok && r.type === 'basic') { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(req, copy)).then(() => trim(c)).catch(() => {}); }
+    return r;
+  }).catch((e) => caches.open(CACHE).then((c) => c.match(req)).then((hit) => { if (hit) return hit; throw e; }));
 }
 async function trim(c) { try { const ks = await c.keys(); if (ks.length > MAX_ASSETS) await Promise.all(ks.slice(0, ks.length - MAX_ASSETS).map((k) => c.delete(k))); } catch {} }
 self.addEventListener('fetch', (e) => {

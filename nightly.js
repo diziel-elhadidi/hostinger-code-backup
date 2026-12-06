@@ -72,8 +72,21 @@ async function run(by) {   // بيشتغل مرة في اليوم (حسب تار
 const DUE_H = 24, RETRY_MIN = 30;
 const due = (r) => { if (!r || !r.enabled || !r.pw_enc) return false; const ls = r.last_success_at || (r.last_ok ? r.last_at : null); if (!ls) return true; return Date.now() - new Date(ls).getTime() > DUE_H * 36e5; };
 let alertDay = '';
+// الباك أب اليومي (backup-daily.sh): نسخة متسقة + ops-data + تقليم 7 أيام + سطر في ops-changelog. حارس يومي بملف مستقل.
+const SH_DAY = path.join(D.DATA_DIR, '.daily-backup-day'), SH_SCRIPT = path.join(D.DATA_DIR, 'backup-daily.sh');
+function shellBackup() {
+  try {
+    const c = cairo(); let last = ''; try { last = fs.readFileSync(SH_DAY, 'utf8').trim(); } catch {}
+    if (last === c.day) return;
+    if (!fs.existsSync(SH_SCRIPT)) return;
+    require('node:child_process').execFile('/bin/bash', [SH_SCRIPT], { timeout: 600000 }, (err) => {
+      try { if (!err) fs.writeFileSync(SH_DAY, c.day); else D.audit('النظام','daily_backup_fail','settings','backup-daily.sh',{err:String(err&&err.message||err).slice(0,160)}); } catch {}
+    });
+  } catch (e) { try { D.audit('النظام','daily_backup_fail','settings','backup-daily.sh',{err:String(e&&e.message||e).slice(0,160)}); } catch {} }
+}
 function tick(src) {
   try { D.db.prepare('UPDATE backup_auto SET last_tick_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
+  shellBackup();
   try { const a = alertState(), cd = cairo().day; if (a && alertDay !== cd) { alertDay = cd; D.audit('النظام', 'backup_alert', 'settings', 'nightly', { level: a.level, msg: a.msg }); } } catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); }
   const r = row(); if (!due(r)) return { skipped: true };
   if (r.last_attempt_at && Date.now() - new Date(r.last_attempt_at).getTime() < RETRY_MIN * 60000) return { throttled: true };

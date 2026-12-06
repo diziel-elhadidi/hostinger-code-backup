@@ -1813,3 +1813,147 @@ html[data-theme=dark] .ph-map .leaflet-tile-pane{filter:invert(1) hue-rotate(180
 }
 /* fix6-fab-compact */
 @media (max-width:899px){.asst-fab{padding:7px 13px;border-radius:20px;opacity:.93;box-shadow:0 4px 12px rgba(31,42,68,.22)}}
+
+/* ===== p84mob2 — بوابة الموظفين موبايل 2026-12-05: D15 تاتش 44px ===== */
+@media (max-width:520px){
+  .mbtn{width:44px;height:44px;min-width:44px;min-height:44px}
+  .ntf-bell{width:44px;height:44px;min-width:44px;min-height:44px}
+  .side-x{width:44px;height:44px;min-width:44px;min-height:44px}
+  .chip{min-height:44px;display:inline-flex;align-items:center;padding-top:0;padding-bottom:0}
+  .btn.ghost.sm{min-height:44px}
+  .side .sep,.side a,.sep{min-height:44px}
+  .sys-search{min-height:44px}
+}
+
+/* p84mob2b: نفس قواعد D15 بس بـ!important لأن index.html فيه <style> داخلي بعد الـlink */
+@media (max-width:520px){
+  .mbtn{width:44px!important;height:44px!important;min-width:44px!important}
+  .ntf-bell{width:44px!important;height:44px!important;min-width:44px!important}
+  .side-x{width:44px!important;height:44px!important;min-width:44px!important}
+  .chip{min-height:44px!important;display:inline-flex!important;align-items:center!important}
+  .btn.ghost.sm{min-height:44px!important}
+  .side .sep,.side a,.sep{min-height:44px!important}
+  .sys-search{min-height:44px!important}
+}
+
+/* p84mob3 — 2026-12-05: D15 الباقي + D22 تسعير (شكل بس) */
+@media (max-width:520px){
+  .head{align-items:center!important}
+  .btn.sm,.btn.gold.sm,.btn.sm.gold,.btn.sm.ab-push{min-height:44px!important;display:inline-flex!important;align-items:center!important}
+  .u-btn{min-height:44px!important}
+  .dz-al,.dz-al-bk{min-height:44px!important;display:inline-flex!important;align-items:center!important}
+  .asst-fab{min-height:44px!important;height:44px!important}
+  input.numin,input[type=number]{min-height:44px!important}
+  select{min-height:44px!important}
+  .ed-x{min-width:44px!important;min-height:44px!important}
+}
+
+@media (max-width:520px){.btn,.btn.ghost,.btn.gold{min-height:44px!important}}
+
+/* p84mob4 — D22 باقي: inputs عامة وزراير الحذف */
+@media (max-width:520px){
+  .main input:not([type=checkbox]):not([type=radio]),.panel input:not([type=checkbox]):not([type=radio]){min-height:44px!important}
+  button.pp-x{min-width:44px!important;min-height:44px!important}
+  .tbl button.btn,.tblin button.btn,.panel button.btn{min-height:44px!important}
+}
+
+/* p84mob5 — بوابة العميل موبايل 2026-12-05: D5 زر المساعد فوق البار + D14 تاتش */
+@media (max-width:520px){
+  .asst-fab{position:fixed!important;bottom:calc(92px + env(safe-area-inset-bottom))!important;left:12px!important;right:auto!important;height:44px!important;min-height:44px!important;z-index:60}
+  .dzt-x{width:44px!important;height:44px!important;min-width:44px!important}
+  .dzt-btn{min-height:44px!important;min-width:44px!important;display:inline-flex!important;align-items:center!important}
+  .dz-me{min-width:44px!important;min-height:44px!important}
+  .dz-tabs a,.dz-tab,.lx-dock a{min-height:44px!important}
+  .chips .chip,.chip{min-height:44px!important}
+}
+
+/* p84mob6 — 2026-12-05: هيدر بوابة العميل + D11 لابات /me */
+@media (max-width:520px){
+  .dz-top{gap:6px!important;padding-inline:10px!important}
+  .dz-guide-hb{display:none!important}
+  .dz-logo{overflow:visible!important;max-width:none!important;display:flex!important;align-items:center!important;gap:6px!important}
+  .dz-logo .lg-d{display:none!important}
+  .dz-logo .lg-l{width:74px!important;height:auto!important;max-height:32px!important;object-fit:contain!important}
+  .dz-main .info span{font-size:13px!important;color:rgb(70,88,106)!important}
+}
+
+/* p84mob7 — D19: مساحة تحت المحتوى عشان البار السفلي ما يغطيش آخر زرار (360/390) */
+@media (max-width:520px){
+  .dz-main{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
+}
+
+/* p84mob8 — تصحيح لوجو الهيدر: النسخة الداكنة (.lg-d) هي الصح على خلفية فاتحة */
+@media (max-width:520px){
+  .dz-logo .lg-l{display:none!important}
+  .dz-logo .lg-d{display:block!important;height:28px!important;width:auto!important;max-width:none!important;object-fit:contain!important}
+}
+
+/* p84mob9 — D4/D7: شريط طي على الموبايل */
+@media (max-width:520px){
+  .dz-fold{margin:8px 0 10px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc}
+  .dz-fold>summary{cursor:pointer;list-style:none;font-size:13.5px;font-weight:600;color:#0b2240;padding:11px 12px;line-height:1.5}
+  .dz-fold>summary::-webkit-details-marker{display:none}
+  .dz-fold>summary:before{content:'▾ ';font-size:12px}
+  .dz-fold:not([open])>summary:before{content:'▸ '}
+  .dz-fold[open]{padding-bottom:6px}
+  .side .mob-guide{display:flex;align-items:center;min-height:44px;padding:0 14px}
+}
+
+/* mobfix 2026-12-05 (D15 live): أهداف لمس 44px في الموبايل — ترويسة + تابات الداشبورد */
+@media (max-width:640px){
+  .prefs.in-nav .seg button{height:44px;min-width:40px}
+  .dz-ann .dz-ann-x{min-width:44px;min-height:44px}
+  .dtab{min-height:44px;padding:11px 16px}
+}
+
+/* mobfix 2026-12-05 (D1): /calculator — منع السكرول الأفقي (شبكة minmax + select مرن) */
+.dz-calc-wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.dz-calc-wrap>*{min-width:0}
+.dz-calc-wrap select,.dz-calc-wrap input{max-width:100%;box-sizing:border-box}
+@media (max-width:900px){
+  .dz-calc-wrap{grid-template-columns:minmax(0,1fr)}
+  /* D9/D26: آخر محتوى فوق البار السفلي بـ16px على الأقل (البار 89px) */
+  .lx-site:has(.lx-dock){padding-bottom:calc(107px + env(safe-area-inset-bottom))!important}
+}
+/* D9/D26: البار السفلي .lx-dock — كل تاب في سطر واحد و5 تابات مستوية */
+@media (max-width:430px){
+  .lx-dock{gap:0;padding:6px 2px calc(6px + env(safe-area-inset-bottom))}
+  .lx-dock>*{white-space:nowrap;font-size:11px;padding:6px 1px;gap:1px;min-width:0}
+}
+
+/* mobfix 2026-12-05 (D30/360): زر المساعد العايم يختفي على 380px وأقل، وأيقونة المساعد في هيدر تطبيق السائق */
+body .btn.asst-hbtn{display:none!important}
+@media (max-width:380px){
+  body:has(.asst-hbtn) #asst-fab,body:has(.asst-hbtn) .asst-fab{display:none!important}
+  body .btn.asst-hbtn{display:inline-flex!important;align-items:center;justify-content:center;min-width:32px;min-height:44px;padding:0 4px;font-size:17px;line-height:1;margin-inline-start:2px}
+  body:has(.asst-hbtn) .dz-top .dz-sub{display:none!important}
+  body:has(.asst-hbtn) .dz-top{gap:4px!important}
+  body:has(.asst-hbtn) .dz-top .lg-d{height:22px!important}
+  body:has(.asst-hbtn) .dz-top .btn.sm{padding:0 8px!important;font-size:13px!important}
+}
+
+/* mobfix 2026-12-05 (D30/360, تعميم): أيقونة المساعد في هيدر staff والعميل على 380px وأقل */
+@media (max-width:380px){
+  .mtop .asst-hbtn{background:transparent!important;border:1px solid rgba(255,255,255,.28)!important;color:#fff!important;min-width:40px;min-height:40px;padding:0 6px;border-radius:12px}
+}
+@media (max-width:380px){
+  body .dz-top:has(.asst-hbtn){gap:2px!important}
+  body .dz-top:has(.asst-hbtn) .ntf-bell{min-width:38px!important;width:38px!important}
+  body .dz-top:has(.asst-hbtn) .dz-guide-hbtn{padding:0 8px!important;min-width:36px!important}
+}
+
+/* mobfix 2026-12-05: أيقونة التثبيت والإشعارات في هيدر staff بدل الشريط العلوي */
+.app-setup-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 8px}
+.app-setup-n{position:absolute;top:2px;inset-inline-start:2px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#d92d20;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-sizing:border-box;pointer-events:none}
+.shell .mtop .app-setup-btn{background:transparent!important;border:1px solid rgba(255,255,255,.28)!important;color:#fff!important;border-radius:12px}
+@media (max-width:380px){.shell .mtop .app-setup-btn{min-width:40px;min-height:40px;padding:0 6px}}
+.app-ban{display:none!important}
+
+/* mobfix 2026-12-05: رسالة المساعد بالناقص + نقطة على زر المساعد */
+.asst-need{margin:0 0 12px;padding:12px 14px;border:1px solid #f0b429;background:rgba(240,180,41,.12);border-radius:14px;display:flex;flex-direction:column;gap:8px}
+.asst-need .an-h{display:flex;align-items:center;gap:4px}
+.asst-need .an-ic{margin-inline-end:4px}
+.asst-need ul{margin:0;padding-inline-start:20px;font-size:.92em;line-height:1.7}
+.asst-need .btn{align-self:flex-start}
+.asst-hbtn{position:relative}
+body.dz-need #asst-fab::after,body.dz-need .asst-hbtn::after{content:"";position:absolute;top:-3px;inset-inline-end:-3px;width:12px;height:12px;border-radius:50%;background:#d92d20;border:2px solid #fff;box-sizing:border-box}

@@ -7,3 +7,11 @@ public/download/*.apk
 canvaskit/
 *.wasm
 release-files.json.bak*
+.gemini-key
+.tts-cache/
+backups/
+data/
+*.rej
+public/app.js.broken-*
+public/app.js.snapshot-*
+public/app.js.pre-*

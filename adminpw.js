@@ -3,6 +3,7 @@
 // ليه صفحة HTML مش مودال في الواجهة: الفورم العادي بيتبعت من المتصفح نفسه، فأي أداة تعبئة (vault) تقدر تحقن كلمة السر
 // في خانة <input type="password"> وتضغط حفظ من غير ما تحتاج JavaScript أو خطوة إضافية.
 // الحماية: جلسة أدمن سارية + توقيع sha256 مربوط بجلسة الأدمن (اللي مش بيتقري من JavaScript) + ممنوع لمس حسابات المالك.
+// إضافة: إعادة إدخال كلمة مرور الأدمن نفسه (reauth) قبل أي تغيير + فحص الأصل (Origin) + حد لمحاولات كلمة المرور الغلط مع تدقيق كل محاولة.
 const crypto = require('node:crypto');
 const D = require('./db');
 
@@ -21,7 +22,7 @@ a{color:#93c5fd}table{width:100%;border-collapse:collapse;font-size:14px}th,td{t
 small{color:#9db0cc}`;
 const page = (title, inner) => `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)} — ديزل</title><style>${CSS}</style></head><body><div class="wrap"><h1>${esc(title)}</h1>${inner}</div></body></html>`;
 
-function parseCookies(h) { const o = {}; (h || '').split(';').forEach((p) => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }); return o; }
+function parseCookies(h) { const o = {}; (h || '').split(';').forEach((p) => { const i = p.indexOf('='); if (i <= 0) return; const k = p.slice(0, i).trim(); const raw = p.slice(i + 1).trim(); let v = raw; try { v = decodeURIComponent(raw); } catch { /* كوكي مش مُرمّز صح: نكمّل بالقيمة الخام بدل ما الطلب يقع بـ500 */ } o[k] = v; }); return o; }
 function who(req) {
   const ck = parseCookies(req.headers.cookie);
   for (const name of ['sid', 'csid']) {
@@ -32,8 +33,48 @@ function who(req) {
   return null;
 }
 const sigOf = (tok, uid) => crypto.createHash('sha256').update('pwreset|' + tok + '|' + uid).digest('hex');
-const isOwner = (t) => { try { return require('./backupx').ownerNames().includes(String(t.username).toLowerCase()); } catch { return false; } };
+const isOwner = (t) => { try { return require('./backupx').ownerNames().includes(String(t.username).toLowerCase()); } catch (e) { console.error('[adminpw] ownerNames() فشلت: ' + ((e && e.message) || e) + ' — نفشل مقفول: الحساب بيتعامل كأنه مالك ومش بيتغيّر'); return true; } };
 const LOCKED = ['admin', 'elhadidi'];
+
+// عنوان العميل (نفس منطق server.js): ورا الوكيل بناخد آخر عنوان في X-Forwarded-For
+function clientIp(req) {
+  const ra = String((req.socket && req.socket.remoteAddress) || '').replace(/^::ffff:/, '');
+  if (/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|f[cd])/.test(ra)) { const xf = String((req.headers && req.headers['x-forwarded-for']) || '').split(',').map((x) => x.trim()).filter(Boolean).pop(); if (xf && xf.length <= 45) return xf; }
+  return ra || '-';
+}
+
+// REAUTH: نفس منطق reauth في server.js (سطر 163): كلمة مرور الأدمن نفسه قبل أي تغيير
+function reauth(u, b) {
+  let row = null;
+  try { row = D.db.prepare('SELECT hash,salt FROM users WHERE id=?').get(u.id); } catch { row = null; }
+  const pw = String((b || {}).account_password || '');
+  if (!row || !row.hash || !pw) return false;
+  try { return !!D.checkPw(pw, row.salt, row.hash); } catch { return false; }
+}
+
+// حد محاولات كلمة المرور: 5 محاولات فاشلة في 10 دقايق على نفس الجلسة أو نفس العنوان = قفل مؤقت
+const FAIL_MAX = 5, FAIL_WINDOW = 10 * 60 * 1000;
+const fails = new Map();
+const failKey = (req, u) => 'pw|' + clientIp(req) + '|' + ((u && u.token) || '-');
+function isBlocked(k) { const r = fails.get(k); return !!r && r.n >= FAIL_MAX && Date.now() - r.t < FAIL_WINDOW; }
+function noteFail(k, u, req, target) {
+  const r = fails.get(k) || { n: 0, t: 0 };
+  if (Date.now() - r.t > FAIL_WINDOW) r.n = 0;
+  r.n++; r.t = Date.now(); fails.set(k, r);
+  if (fails.size > 2000) for (const [kk, v] of fails) if (Date.now() - v.t > FAIL_WINDOW) fails.delete(kk);
+  try { D.audit(u.username, 'password_reset_denied', 'users', target ? target.username : null, { via: 'admin-page', ip: clientIp(req), fails: r.n }); } catch { /* التدقيق مش بيعطّل */ }
+}
+
+// فحص الأصل: طبقة تانية جانب SameSite=Strict. الأصل لازم يطابق الهوست، ولو مفيش أصل نرجع للـReferer
+function sameOrigin(req) {
+  const host = String((req.headers && req.headers.host) || '').toLowerCase();
+  const ok = (v) => { try { const x = new URL(String(v)); return !host || x.host.toLowerCase() === host; } catch { return false; } };
+  const o = req.headers && req.headers.origin;
+  if (o) return ok(o);
+  const ref = req.headers && req.headers.referer;
+  if (ref) return ok(ref);
+  return true;
+}
 
 async function readForm(req) {
   let raw = ''; const MAX = 8192;
@@ -46,13 +87,15 @@ function formHtml(t, u, sig, errMsg) {
 ${errMsg ? `<div class="err">${esc(errMsg)}</div>` : ''}
 <form method="post" action="/admin/password" autocomplete="off">
 <input type="hidden" name="u" value="${esc(t.id)}"><input type="hidden" name="sig" value="${esc(sig)}">
+<label for="apw">كلمة مرورك الحالية (تأكيد الإجراء)</label>
+<input id="apw" type="password" name="account_password" autocomplete="current-password" required>
 <label for="pw1">كلمة المرور الجديدة</label>
 <input id="pw1" type="password" name="password" autocomplete="new-password" minlength="8" required>
 <label for="pw2">تأكيد كلمة المرور</label>
 <input id="pw2" type="password" name="password2" autocomplete="new-password" minlength="8" required>
 <button type="submit">حفظ كلمة المرور</button>
 </form>
-<p><small>8 أحرف على الأقل. كل جلسات الحساب ده هتتقفل بعد الحفظ، وهيتسجل الإجراء في سجل التدقيق.</small></p>`);
+<p><small>لازم تكتب كلمة مرورك الحالية الأول. كلمة السر الجديدة 8 أحرف على الأقل. كل جلسات الحساب ده هتتقفل بعد الحفظ، وهيتسجل الإجراء في سجل التدقيق.</small></p>`);
 }
 
 function listHtml(rows) {
@@ -79,12 +122,17 @@ async function route({ req, res, url }) {
   }
 
   if (req.method === 'POST') {
+    if (!sameOrigin(req)) { H(403, page('الطلب مرفوض', '<div class="err">الطلب جاي من أصل تاني. افتح الصفحة من الداشبورد وجرب تاني.</div>')); return true; }
     const b = await readForm(req);
+    const fk = failKey(req, u);
+    if (isBlocked(fk)) { H(429, page('محاولات كتير', '<div class="err">محاولات كتير في وقت قصير. استنى 10 دقايق وجرب تاني.</div>')); return true; }
     const id = Number(b.u || 0);
     const t = id ? D.db.prepare('SELECT id,username,name,role FROM users WHERE id=?').get(id) : null;
     if (!t) { H(404, page('مستخدم غير موجود', '<div class="err">مفيش مستخدم بالرقم ده.</div>')); return true; }
     if (isOwner(t) || LOCKED.includes(String(t.username).toLowerCase())) { H(403, page('ممنوع', `<div class="err">حساب <b>${esc(t.username)}</b> محمي.</div>`)); return true; }
     if (String(b.sig || '') !== sigOf(u.token, t.id)) { H(403, page('الرابط مش صالح', '<div class="err">افتح الصفحة من جديد من الداشبورد.</div>')); return true; }
+    // REAUTH قبل أي تغيير: كلمة مرور الأدمن نفسه
+    if (!reauth(u, b)) { noteFail(fk, u, req, t); H(400, formHtml(t, u, sigOf(u.token, t.id), 'كلمة مرورك الحالية مش صحيحة. اكتبها صح لتأكيد الإجراء.')); return true; }
     const p1 = String(b.password || ''), p2 = String(b.password2 || '');
     let why = null;
     if (p1.length < 8) why = 'كلمة المرور 8 أحرف على الأقل';
@@ -92,8 +140,10 @@ async function route({ req, res, url }) {
     else { try { const r = require('./password').weakReason(p1, { role: t.role }); if (typeof r === 'string' && r) why = r; } catch { /* سياسة اختيارية */ } }
     if (why) { H(400, formHtml(t, u, sigOf(u.token, t.id), why)); return true; }
     const h = D.hashPw(p1);
-    D.db.prepare('UPDATE users SET salt=?, hash=? WHERE id=?').run(h.salt, h.hash, t.id);
+    try { D.db.prepare('UPDATE users SET salt=?, hash=?, must_change=1 WHERE id=?').run(h.salt, h.hash, t.id); }
+    catch (e) { console.error('[adminpw] must_change مش متاح: ' + ((e && e.message) || e)); D.db.prepare('UPDATE users SET salt=?, hash=? WHERE id=?').run(h.salt, h.hash, t.id); }
     D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(t.id);
+    fails.delete(fk);
     try { D.audit(u.username, 'password_reset', 'users', t.username, { via: 'admin-page' }); } catch { /* التدقيق مش بيعطّل */ }
     try { D.bump(); } catch { /* */ }
     H(200, page('تم', `<div class="ok">اتغيرت كلمة سر <b>${esc(t.username)}</b>. كل جلساته القديمة اتقفلت.</div><p><a href="/admin/password">إعادة تعيين حساب تاني</a> · <a href="/#/users">رجوع للمستخدمين</a></p>`)); return true;

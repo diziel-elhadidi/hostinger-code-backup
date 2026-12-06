@@ -172,6 +172,8 @@
       }
       try { n.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); } catch (e) { try { n.scrollIntoView(); } catch (e2) {} }
       setTimeout(function () { var m = find(step) || n; renderCard(); paint(m); track('tour_step_viewed', step.id); }, 320);
+      // التمرير الناعم بياخد وقت أطول من الرسم، فالإطار بيتحسب تاني بعد ما الصفحة تستقر
+      [80, 200, 420, 760].forEach(function (ms) { setTimeout(repaint, ms); });
     })();
   }
 
@@ -218,7 +220,20 @@
       else if (e.key === 'ArrowRight') { e.preventDefault(); back(); }
     };
     document.addEventListener('keydown', S.key, true);
-    window.addEventListener('resize', function () { var s = S.steps[S.i]; if (s && S.ui) { var t = find(s); if (t) paint(t); } });
+    var _rp = 0;
+  function repaint() {
+    if (!S.ui) return;
+    var s = S.steps[S.i];
+    if (!s) return;
+    var t = find(s);
+    if (t) paint(t);
+  }
+  function onMove() {
+    if (_rp) return;
+    _rp = requestAnimationFrame(function () { _rp = 0; repaint(); });
+  }
+  window.addEventListener('resize', onMove);
+  window.addEventListener('scroll', onMove, true);
   }
 
   function close(tracked) {

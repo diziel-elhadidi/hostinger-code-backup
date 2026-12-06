@@ -12,6 +12,7 @@ const PARTY_TYPES = { 'عميل مباشر':'CD', 'عميل باطن':'CS', 'م�
 const FIXED = {
   roles: Object.values(ROLES),
   party_types: Object.keys(PARTY_TYPES),
+  supplier_classes: ['عام','فرد'],   // تقسيم الموردين (م٢): NULL = غير مصنّف
   party_status: ['نشط','غير نشط'],
   truck_status: ['متاحة','في عملية','في صيانة','خارج الخدمة'],
   driver_status: ['نشط','إجازة','موقوف','غير نشط'],
@@ -136,7 +137,11 @@ const entities = {
 
   parties: { title:'الأطراف (عملاء / موردين / بروكر / ملاك)', approvable:true, read:ALL, create:['admin','executive','data','sales'], update:['admin','executive','data','sales','accountant'], editDefault:['admin','executive','data','sales'], del:['admin'], defaultSort:'code',
     fields:[
-      F('code','الكود','text',{auto:true,w:90}), F('name','الاسم','text',{req:true,w:200}), F('type','النوع','select',{opts:'party_types',req:true,imm:true,filter:'select'}), F('det_profile_c','بروفايل عطلة خاص بالعميل','text',{noform:true,nosheet:true}),
+      F('code','الكود','text',{auto:true,w:90}), F('name','الاسم','text',{req:true,w:200}), F('type','النوع','select',{opts:'party_types',req:true,imm:true,filter:'select'}),
+      F('supplier_class','تصنيف المورد','select',{opts:'supplier_classes',filter:'select',dep:{k:'type',v:['مورد']},hint:'«عام» = شركة نقل مرخّصة (سجل تجاري + رخصة نقل بري). «فرد» = مالك عربية بصفته الشخصية (رقم قومي). إجباري عند إنشاء مورد جديد.'}),
+      F('transport_license','رخصة النقل البري','text',{group:'more',dep:{k:'supplier_class',v:['عام']}}),
+      F('commercial_reg','السجل التجاري','text',{group:'more',dep:{k:'supplier_class',v:['عام']}}),
+      F('det_profile_c','بروفايل عطلة خاص بالعميل','text',{noform:true,nosheet:true}),
       F('phone','التليفون','text'), F('phone2','تليفون آخر','text',{group:'more'}), F('address','العنوان / المنطقة','text',{group:'more'}), F('national_id','الرقم القومي / السجل التجاري','text',{group:'more'}), F('tax_no','رقم التسجيل الضريبي','text',{group:'more'}), F('contact','الشخص المسؤول','text',{group:'more'}),
       F('reg_date','تاريخ التسجيل','date',{group:'more'}), F('status','الحالة','select',{opts:'party_status',def:'نشط'}),
       F('sales_emp','موظف السيلز (اختياري)','ref',{ref:'employees',refRoles:['سيلز'],group:'credit'}), C('sales_name','اسم موظف السيلز','text',{group:'credit'}),

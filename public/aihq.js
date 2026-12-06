@@ -13,7 +13,7 @@
   'use strict';
   if (window.pageAIHQ) return;
 
-  var CONFIG_URL = '/aihq-agents.json';
+  var CONFIG_URL = '/api/aihq/agents';
   /* عشوائية ثابتة لما يتبعت ?seed= — بتخلي تسجيل الحركة متكرر بنفس الشكل */
   var _seed = (function () { var m = /[?&]seed=(\d+)/.exec(location.search); return m ? (+m[1] || 1) : (Date.now() % 100000); })();
   var CLIP = /[?&]clip=1/.test(location.search);
@@ -37,15 +37,54 @@
     '.hq-title{margin:0;font-size:20px;color:var(--ink);display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
     '.hq-title svg{color:var(--accent-ink);flex-shrink:0}',
     '.hq-sub{margin:3px 0 0;color:var(--mut);font-size:12.5px;line-height:1.7}',
+    '.hq-note{margin:4px 0 0;color:var(--mut);font-size:11.5px;line-height:1.6;opacity:.85}',,
     '.hq-kpis{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}',
     '.hq-kpi{display:inline-flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12.5px;color:var(--mut);box-shadow:var(--sh1);white-space:nowrap}',
     '.hq-kpi b{font-size:15px;font-weight:800;color:var(--ink)}',
     '.hq-dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex-shrink:0}',
     '.hq-kpi.w{color:var(--good)}.hq-kpi.t{color:var(--warn-fg)}.hq-kpi.s{color:var(--bad)}',
-    '.hq-body{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}',
+    '.hq-body{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start;position:relative}',
+    '.hq-rail{position:sticky;top:12px;display:flex;flex-direction:column;gap:0;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh1);overflow:hidden}',
+    '.hq-rail-h{display:flex;align-items:center;gap:7px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--mut)}',
+    '.hq-rail-h svg{color:var(--accent-ink);flex-shrink:0}',
+    '.hq-rail-h b{font-size:13px;color:var(--ink);font-weight:700}',
+    '.hq-rail-h span{margin-inline-start:auto;font-size:11.5px;color:var(--mut)}',
+    '.hq-tlist{display:flex;flex-direction:column;gap:12px;overflow:auto;max-height:min(58vh,540px);padding:12px;scrollbar-width:thin}',
+    '.hq-fchips{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}',
+    '.hq-fchip{height:26px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:12px;font-weight:600;color:var(--mut);cursor:pointer}',
+    '.hq-fchip.on{background:rgba(0,194,203,.10);border-color:rgba(0,194,203,.45);color:var(--accent-ink)}',
+    '.hq-rail-f{padding:10px 14px;border-top:1px solid var(--line);font-size:11px;color:var(--mut);line-height:1.7}',
+    '.hq-tcard{display:block;position:relative;width:100%;text-align:start;font:inherit;color:var(--ink);cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;transition:background .15s ease,border-color .15s ease}',
+    '.hq-tcard:hover{background:#F7FAFB;border-color:var(--line2)}',
+    '.hq-tcard:focus-visible{outline:2px solid ' + C.accent + ';outline-offset:2px}',
+    '.hq-tcard.on{background:rgba(0,194,203,.07);border-color:rgba(0,194,203,.45)}',
+    '.hq-tcard.on:before{content:"";position:absolute;inset-inline-start:4px;top:12px;bottom:12px;width:3px;border-radius:3px;background:' + C.accent + '}',
+    '.hq-tcard-top{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mut);margin-bottom:3px}',
+    '.hq-tcard-top .hq-st{margin-inline-start:auto;font-size:10px;padding:1px 7px}',
+    '.hq-tcard-t{display:flex;align-items:flex-start;gap:7px;font-size:15px;line-height:1.45;color:var(--ink);font-weight:700}',
+    '.hq-sdot{width:6px;height:6px;border-radius:50%;background:' + C.mut + '}',
+    '.hq-sdot.w{background:' + C.good + '}',
+    '.hq-sdot.t{background:' + C.warn + '}',
+    '.hq-sdot.s{background:' + C.bad + '}',
+    '.hq-tcard-who{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;color:var(--mut);min-width:0}',
+    '.hq-tmore{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}',
+    '.hq-tcard.on .hq-tmore{display:block}',
+    '.hq-tmore .hq-lbl{margin:0 0 5px}',
+    '.hq-tcard-b{margin-top:8px;font-size:11px;color:var(--mut);display:flex;gap:7px;align-items:center}',
+    '.hq-tbar{height:3px;border-radius:99px;background:#E9EFF1;flex:1;overflow:hidden;min-width:26px}',
+    '.hq-tbar i{display:block;height:100%;background:' + C.good + ';border-radius:99px}',
+    '.hq-tdet-h{font-size:11px;color:var(--mut);font-weight:700;margin:0 0 7px;display:flex;align-items:center;gap:5px}',
+    '.hq-tdet{background:var(--tint);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--sh1);max-height:min(40vh,360px);overflow:auto}',
+    '.hq-tdet-t{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--ink)}',
+    '.hq-line{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:visible}',
+    '.hq-line path.hq-halo{stroke:var(--bg);stroke-width:5;fill:none;stroke-linecap:round;stroke-linejoin:round}',
+    '.hq-ht{position:relative}',
+    '.hq-help-b{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--mut);font:inherit;font-size:12px;font-weight:700;line-height:1;cursor:pointer;display:inline-grid;place-items:center;flex:0 0 auto}',
+    '.hq-help-pop{position:absolute;top:34px;inset-inline-start:0;z-index:30;width:min(330px,86vw);background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh2);padding:12px;display:flex;flex-direction:column;gap:8px;font-size:12px}',
+    '.hq-bld.lit{box-shadow:0 30px 70px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px rgba(0,194,203,.45),0 0 40px rgba(0,194,203,.22)}',
 
     /* ===== المبنى ===== */
-    '.hq-bld{position:relative;border-radius:20px;overflow:hidden;background:' + C.deep + ';border:1px solid rgba(198,149,45,.28);box-shadow:0 30px 70px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06)}',
+    '.hq-bld{position:relative;border-radius:22px;overflow:hidden;background:' + C.deep + ';border:1px solid rgba(198,149,45,.28);box-shadow:0 30px 70px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06)}',
     /* الواجهة */
     '.hq-facade{position:relative;display:flex;align-items:center;gap:14px;padding:13px 18px 15px;background:linear-gradient(180deg,#143444,#0c2130 70%,#0a1b26);border-bottom:1px solid rgba(198,149,45,.35)}',
     '.hq-facade:before{content:"";position:absolute;inset-inline:0;top:0;height:2px;background:linear-gradient(90deg,transparent,' + C.gold + ',transparent);opacity:.7}',
@@ -150,15 +189,15 @@
     '@keyframes hqSway{0%,100%{transform:translateX(-5px)}50%{transform:translateX(5px)}}',
 
     /* ===== لوحة التفاصيل ===== */
-    '.hq-side{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--sh1);position:sticky;top:12px;min-height:240px}',
+    '.hq-rail{min-height:0}',
     '.hq-det-top{display:flex;align-items:center;gap:10px}',
     '.hq-det-id{min-width:0;flex:1}',
     '.hq-det-id h3{margin:0;font-size:15.5px;color:var(--ink);line-height:1.35}',
     '.hq-det-id p{margin:2px 0 0;font-size:11.5px;color:var(--mut)}',
-    '.hq-side .hq-st{background:var(--tint2);color:var(--mut);font-size:11px;padding:2px 9px}',
-    '.hq-side .hq-st.w{background:var(--good-bg);color:var(--good)}',
-    '.hq-side .hq-st.t{background:var(--warn-bg);color:var(--warn-fg)}',
-    '.hq-side .hq-st.s{background:var(--bad-bg);color:var(--bad)}',
+    '.hq-rail .hq-st{background:var(--tint2);color:var(--mut);font-size:11px;padding:2px 9px}',
+    '.hq-rail .hq-st.w{background:var(--good-bg);color:var(--good)}',
+    '.hq-rail .hq-st.t{background:var(--warn-bg);color:var(--warn-fg)}',
+    '.hq-rail .hq-st.s{background:var(--bad-bg);color:var(--bad)}',
     '.hq-sec{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}',
     '.hq-lbl{font-size:11px;color:var(--mut);margin:0 0 4px;font-weight:700}',
     '.hq-sec p{margin:0;font-size:13px;line-height:1.8;color:var(--txt)}',
@@ -178,13 +217,22 @@
     '.hq-err button{margin-top:8px}',
     '.hq-skel{height:170px;border-radius:16px;background:var(--tint2);opacity:.55}',
 
-    '@media (max-width:1100px){',
-    ' .hq-body{grid-template-columns:minmax(0,1fr)}',
-    ' .hq-side{position:fixed;inset:auto 0 0 0;max-height:84vh;overflow:auto;border-radius:18px 18px 0 0;transform:translateY(103%);transition:transform .22s ease;z-index:70;box-shadow:var(--sh3);padding:16px 16px 24px;border-bottom:0}',
-    ' .hq-side.open{transform:none}',
-    ' .hq-bd{display:block;position:fixed;inset:0;background:rgba(3,16,24,.5);opacity:0;pointer-events:none;transition:opacity .2s ease;z-index:69}',
-    ' .hq-bd.on{opacity:1;pointer-events:auto}',
-    ' .hq-close{display:inline-flex}',
+    '@media (min-width:1024px) and (max-width:1279px){',
+    ' .hq-body{grid-template-columns:260px minmax(0,1fr)}',
+    '}',
+    '@media (max-width:1023px){',
+    ' .hq-body{grid-template-columns:minmax(0,1fr);gap:10px}',
+    ' .hq-rail{position:static;order:-1}',
+    ' .hq-kpis{display:flex;flex-wrap:wrap;width:100%;margin-inline-start:0;order:2;margin-top:2px}', /* الموبايل: شريط الأعداد فوق قائمة المهام */
+    ' .hq-tlist{flex-direction:row;overflow-x:auto;overflow-y:hidden;max-height:none;padding:8px 12px;gap:8px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}',
+    ' .hq-tcard{flex:0 0 calc(100% - 28px);scroll-snap-align:start;padding:9px 11px}',
+    ' .hq-tcard-t{font-size:14px;line-height:1.35}',
+    ' .hq-tcard-t span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
+    ' .hq-tcard-b{margin-top:6px}',
+    ' .hq-tmore{display:none!important}',  /* الأكورديون على الموبايل مش في الشريط */
+    ' .hq-rail-f{display:none}',
+    ' .hq-tdet{max-height:none}',
+    ' .hq-line{display:none}',
     '}',
     /* موبايل: المكاتب عمود، والصالة ممر رأسي على الجنب */
     '@media (max-width:760px){',
@@ -205,7 +253,7 @@
     ' .hq-desk,.hq-desk:before,.hq-st .hq-dot,.hq-actor-b{animation:none!important}',
     ' .hq-actor{transition:none!important}',
     ' .hq-desk:before{opacity:.3}',
-    ' .hq-side,.hq-bd{transition:none}',
+    ' .hq-line{transition:none}',
     '}'
   ].join('\n');
 
@@ -387,6 +435,11 @@
     if (kids != null) appendAll(e, kids);
     return e;
   }
+  function svgNS(tag, attrs) {
+    var e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (var k in (attrs || {})) e.setAttribute(k, attrs[k]);
+    return e;
+  }
   function appendAll(e, kids) {
     var arr = Array.isArray(kids) ? kids.flat(Infinity) : [kids];
     for (var i = 0; i < arr.length; i++) {
@@ -400,14 +453,14 @@
 
   /* ------------------------------- حالات -------------------------------- */
   var ST = {
-    working: { label: 'شغال', cls: 'w', why: 'فيه شغل بيحصل منه دلوقتي — بيطلع من مكتبه ويساعد' },
+    working: { label: 'عنده شغل مفتوح', cls: 'w', why: 'فيه شغل بيحصل منه دلوقتي — بيطلع من مكتبه ويساعد' },
     waiting: { label: 'مستني', cls: 't', why: 'واقف على حاجة من حد أو من برّه' },
-    idle: { label: 'واقف', cls: 's', why: 'مفيش شغل منه من فترة — قاعد على مكتبه' }
+    idle: { label: 'لا يوجد نبض', cls: 's', why: 'مفيش شغل منه من فترة — قاعد على مكتبه' }
   };
   function stOf(k) { return ST[k] || ST.idle; }
-  function stPill(k) {
+  function stPill(k, lbl) {
     var s = stOf(k);
-    return el('span', 'hq-st ' + s.cls, [el('i', 'hq-dot'), s.label]);
+    return el('span', 'hq-st ' + s.cls, [el('i', 'hq-dot'), (lbl && String(lbl).trim()) || s.label]);
   }
   function reduceMotion() {
     try { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
@@ -465,7 +518,7 @@
   function loadConfig() {
     return fetch(CONFIG_URL + '?v=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) {
-        if (!r.ok) throw new Error(r.status === 404 ? 'ملف الإعداد مش موجود على السيرفر (aihq-agents.json).' : 'السيرفر رجّع ' + r.status + ' وإعداد الغرفة ماقراش.');
+        if (!r.ok) throw new Error('السيرفر رجّع ' + r.status + ' وبيانات الوكلاء ماقرتش.');
         return r.json();
       });
   }
@@ -486,15 +539,16 @@
 
     function deskEl(a, idx) {
       var st = stOf(a.status);
+      var lbl = (a.status_label && String(a.status_label).trim()) || st.label;
       var b = el('button', 'hq-desk st-' + (ST[a.status] ? a.status : 'idle'));
       b.type = 'button';
       b.style.animationDelay = (idx * 45) + 'ms';
-      b.setAttribute('title', a.name + ' — ' + st.label);
+      b.setAttribute('title', a.name + ' — ' + lbl);
       b.setAttribute('aria-pressed', 'false');
       b.dataset.id = a.id;
       b.append(
         deskArt(a),
-        el('div', 'hq-desk-top', [a.code ? el('span', 'hq-code', a.code) : null, stPill(a.status)]),
+        el('div', 'hq-desk-top', [a.code ? el('span', 'hq-code', a.code) : null, stPill(a.status, lbl)]),
         el('div', 'hq-desk-mid', [
           el('div', 'hq-tile', svgIcon(a.icon, 15)),
           el('div', '', [el('div', 'hq-nm', a.name), el('div', 'hq-rm', a.room || '')])
@@ -527,7 +581,7 @@
       el('div', 'hq-facade', [
         el('div', 'hq-mark', [el('b', '', TITLE), el('small', '', 'DIZIEL · ENGINE ROOM')]),
         el('div', 'hq-door', [el('span'), el('span'), el('b', '', 'المدخل')]),
-        el('div', 'hq-mark2', [n2(agents.length) + ' وكيل', el('br'), 'الدور الأرضي'])
+        el('div', 'hq-mark2', [n2(agents.filter(function (x) { return x.has_pulse; }).length) + ' وكيل + ' + n2(agents.filter(function (x) { return !x.has_pulse; }).length) + ' مكاتب تعريفية', el('br'), 'الدور الأرضي'])
       ]),
       hall,
       el('div', 'hq-plinth', [
@@ -589,7 +643,7 @@
       return [[A.ex, A.ey], [A.ex, geo.ay], [B.ex, geo.ay], [B.ex, B.ey]];
     }
 
-    function walk(act, pts, speed) {
+    function walk(act, pts, speed, aid) {
       if (!pts || pts.length < 2) return Promise.resolve();
       var dist = 0, seg = [];
       for (var i = 1; i < pts.length; i++) {
@@ -606,7 +660,7 @@
       }
       act.dataset.walking = '1';
       act.classList.add('is-walking');
-      if (desks[a.id]) desks[a.id].dataset.out = '1';
+      if (desks[aid]) desks[aid].dataset.out = '1';
       var anim = act.animate(frames, { duration: dur, easing: 'linear', fill: 'forwards' });
       return anim.finished.then(function () {
         act.style.transform = frames[frames.length - 1].transform;
@@ -641,14 +695,14 @@
       if (!act || a.status !== 'working') { plan(i); return; }
       var j = pickTarget(i), b = agents[j];
       var out = path(a.id, b.id);
-      walk(act, out, CLIP ? 120 : 92).then(function () {
+      walk(act, out, CLIP ? 120 : 92, a.id).then(function () {
         if (stopped) return;
         act.dataset.walking = '1';
         // يقف يشتغل جنب المكتب شوية
         timers['s' + i] = setTimeout(function () {
           if (stopped) return;
           var back = path(b.id, a.id).slice().reverse();
-          walk(act, back, CLIP ? 120 : 92).then(function () {
+          walk(act, back, CLIP ? 120 : 92, a.id).then(function () {
             if (stopped) return;
             seat(a, act, geo[a.id]);
             plan(i);
@@ -706,10 +760,9 @@
   }
   function srcNote(cfg) {
     return el('div', 'hq-src', [
-      'الحالة والآخر شغل بيتحدّثوا يدويًا من ملف الإعداد ',
-      el('code', '', 'aihq-agents.json'),
-      ' — دي النسخة الأولى. ',
-      cfg && cfg.updated_at ? ['آخر تحديث للإعداد: ' + absTime(cfg.updated_at) + '.'] : ''
+      'الحالة هنا مستنتجة (derived) من قائمة مهام كل وكيل وآخر نبضة، مش حالة مبلّغة من الوكيل نفسه. ',
+      cfg && cfg.updated_at ? ['آخر نبضة: ' + absTime(cfg.updated_at) + '. '] : '',
+      'الشاشة بتحدّث نفسها كل 30 ثانية.'
     ]);
   }
   function emptyPanel(cfg) {
@@ -737,6 +790,8 @@
         el('p', '', a.last || 'مفيش شغل مسجّل للوكيل ده لحد دلوقتي.'),
         a.last_at ? el('p', 'hq-ago', ago(a.last_at) + ' · ' + absTime(a.last_at)) : null
       ]),
+      sec('المهمة الحالية', [el('p', '', a.current_task || 'مفيش مهمة مسجّلة دلوقتي.'), a.last_heartbeat ? el('p', 'hq-ago', 'آخر نبضة: ' + ago(a.last_heartbeat) + ' · ' + absTime(a.last_heartbeat)) : null]),
+      sec('مهامه', (a.todos && a.todos.length) ? el('ul', 'hq-ul', a.todos.map(function (t) { return el('li', '', [el('b', '', t.title || ''), t.status ? el('span', 'hq-ago', ' — ' + t.status) : null]); })) : el('p', 'hq-ago', 'مفيش مهام مسجّلة للوكيل ده.')),
       sec('الحالة', [stPill(a.status), el('p', 'hq-ago', st.why)]),
       srcNote(cfg)
     ]);
@@ -746,6 +801,7 @@
   function pageAIHQ(main) {
     injectCSS();
     if (pageAIHQ._scene) { try { pageAIHQ._scene.stop(); } catch (e) { } pageAIHQ._scene = null; }
+    if (pageAIHQ._timer) { try { clearInterval(pageAIHQ._timer); } catch (e) { } pageAIHQ._timer = null; }
     if (!main) return;
     if (!canSee()) {
       main.replaceChildren(el('div', 'card', [
@@ -757,49 +813,211 @@
 
     var kpis = el('div', 'hq-kpis');
     var sceneHost = el('div', '', el('div', 'hq-skel'));
-    var side = el('aside', 'hq-side');
-    var bd = el('div', 'hq-bd');
+    var railN = el('span', '', '');
+    var tlist = el('div', 'hq-tlist');
+    var tdet = el('div', 'hq-tdet');
+    var fchips = el('div', 'hq-fchips');
+    var railFoot = el('div', 'hq-rail-f', 'الحالة بتتحسب من مهام كل وكيل وآخر نشاط ليه، مش مبلّغة من الوكيل. الشاشة بتحدّث كل ٣٠ ثانية.');
+    var rail = el('aside', 'hq-rail', [
+      el('div', 'hq-rail-h', [svgIcon('pulse', 14), el('b', '', 'المهام الحالية'), railN]),
+      fchips,
+      tlist,
+      railFoot
+    ]);
+    var helpPop = el('div', 'hq-help-pop');
+    helpPop.style.display = 'none';
+    var helpBtn = el('button', 'hq-help-b', '؟');
+    helpBtn.type = 'button';
+    helpBtn.setAttribute('aria-label', 'إيه معنى الحالات؟');
+    helpBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (helpPop.style.display !== 'none') { helpPop.style.display = 'none'; return; }
+      var c0 = countBy((cfg && cfg.agents) || []);
+      helpPop.replaceChildren(
+        el('div', 'hq-lbl', 'معنى الحالات'),
+        legRow('working', c0.working), legRow('waiting', c0.waiting), legRow('idle', c0.idle),
+        el('p', 'hq-ago', 'دوس على مهمة في القايمة، أو على مكتب في الصالة، تشوف تفاصيلها.')
+      );
+      helpPop.style.display = '';
+    });
+    document.addEventListener('click', function (e) {
+      if (helpPop.style.display !== 'none' && !helpPop.contains(e.target) && e.target !== helpBtn) helpPop.style.display = 'none';
+    });
+    var body = el('div', 'hq-body', [rail, el('section', '', [sceneHost])]);
+    var lineSvg = svgNS('svg', { class: 'hq-line', 'aria-hidden': 'true' });
+    var linePath = svgNS('path', { fill: 'none', stroke: C.accent, 'stroke-width': '1.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: '.8' });
+    var lineHalo = svgNS('path', { class: 'hq-halo', fill: 'none', stroke: 'var(--bg)', 'stroke-width': '5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    var lineDefs = svgNS('defs');
+    var lineClip = svgNS('clipPath', { id: 'hq-gutter' });
+    var lineClipRect = svgNS('rect', { x: '0', y: '0', width: '0', height: '0' });
+    lineClip.append(lineClipRect);
+    lineDefs.append(lineClip);
+    lineHalo.setAttribute('clip-path', 'url(#hq-gutter)');
+    var lineDotA = svgNS('circle', { r: '2.5', fill: C.accent });
+    var lineDotB = svgNS('circle', { r: '3', fill: C.deep, stroke: C.accent, 'stroke-width': '1.5' });
+    lineSvg.append(lineDefs, lineHalo, linePath, lineDotA, lineDotB);
+    body.append(lineSvg);
     var wrap = el('div', 'hq-wrap', [
       el('div', 'hq-head', [
         el('div', 'hq-ht', [
-          el('h2', 'hq-title', [svgIcon('building', 22), TITLE + ' — وكلاء ديزل']),
-          el('p', 'hq-sub', 'مبنى واحد وصالة فيها مكاتب الوكلاء. اللي شغال بيطلع من مكتبه ويروح يساعد، واللي مستني بيتحرك بالراحة، واللي واقف قاعد ثابت.')
+          el('h2', 'hq-title', [svgIcon('building', 22), TITLE + ' — وكلاء ديزل', helpBtn]),
+          el('p', 'hq-sub', 'مبنى واحد وصالة فيها مكاتب الوكلاء. اللي شغال بيطلع من مكتبه ويروح يساعد، واللي مستني بيتحرك بالراحة، واللي واقف قاعد ثابت.'),
+          el('p', 'hq-note', 'المكاتب دي تعريفية. الحالة بتتغير لما وكيل يبعت نبضة.'),
+          helpPop
         ]),
         kpis
       ]),
-      el('div', 'hq-body', [el('section', '', [sceneHost]), side]),
-      bd
+      body
     ]);
     main.replaceChildren(wrap);
-    side.append(el('div', 'hq-empty', [el('p', 'muted', 'بيحمّل الغرفة…')]));
+    // صفحة المقر: مفيش بانرات (إعلان / تثبيت التطبيق / توثيق / نسخ احتياطي) — مكانها مركز التنبيهات
+    try { document.querySelectorAll('.dz-ann,.dz-2fa-banner,.dz-al-bk,.app-ban').forEach(function (x) { x.remove(); }); } catch (e0) { }
+    tdet.append(el('div', 'hq-empty', [el('p', 'muted', 'بيحمّل الغرفة…')]));
+    if (pageAIHQ._onRz) window.removeEventListener('resize', pageAIHQ._onRz);
+    pageAIHQ._onRz = function () { redraw(); };
+    window.addEventListener('resize', pageAIHQ._onRz);
+    tlist.addEventListener('scroll', drawLine);
 
     var scene = null, cfg = null, sel = pageAIHQ._sel || null;
+    var filter = pageAIHQ._filter || 'all';
 
-    function openSheet() { side.classList.add('open'); bd.classList.add('on'); }
-    function closeSheet() { side.classList.remove('open'); bd.classList.remove('on'); }
-    bd.addEventListener('click', closeSheet);
+    function stKey(a) { return ST[a.status] ? a.status : 'idle'; }
+    function isDone(t) { return /^(completed|closed|done|منجز|مكتمل)$/i.test(String((t && t.status) || '')); }
+    function todoStats(a) {
+      var t = a.todos || [], done = 0;
+      t.forEach(function (x) { if (isDone(x)) done++; });
+      return { total: t.length, done: done };
+    }
+    function hasTask(a) { return !!(a && a.current_task && a.current_task !== 'مفيش heartbeat'); }
+    function taskAgents() {
+      var rank = { working: 0, waiting: 1, idle: 2 };
+      return ((cfg && cfg.agents) || []).filter(hasTask).slice().sort(function (x, y) {
+        var d = (rank[stKey(x)] || 2) - (rank[stKey(y)] || 2);
+        return d !== 0 ? d : String(x.code || '').localeCompare(String(y.code || ''));
+      });
+    }
+    /* الخط الرفيع: من المهمة المختارة في القائمة لمكتب الوكيل في الغرفة */
+    function drawLine() {
+      var card = tlist.querySelector('.hq-tcard.on');
+      var desk = sceneHost.querySelector('.hq-desk.on');
+      var bld = sceneHost.querySelector('.hq-bld');
+      if (!card || !desk || !bld) { lineSvg.style.display = 'none'; if (bld) bld.classList.remove('lit'); return; }
+      var bb = body.getBoundingClientRect(), cr = card.getBoundingClientRect(), dr = desk.getBoundingClientRect();
+      var w = Math.round(bb.width), hh = Math.round(bb.height);
+      lineSvg.style.display = '';
+      lineSvg.setAttribute('viewBox', '0 0 ' + w + ' ' + hh);
+      lineSvg.setAttribute('width', w); lineSvg.setAttribute('height', hh);
+      var x1 = cr.left - bb.left;
+      var y1 = cr.top - bb.top + 20;
+      var pr0 = bld.getBoundingClientRect();
+      var gx = (pr0.right - bb.left) + 8, rr = 7;
+      var x2 = dr.right - bb.left;
+      var y2 = dr.top - bb.top + dr.height / 2;
+      var dir = y2 > y1 ? 1 : -1;
+      var d = 'M' + x1.toFixed(1) + ',' + y1.toFixed(1)
+        + ' L' + (gx + rr).toFixed(1) + ',' + y1.toFixed(1)
+        + ' Q' + gx.toFixed(1) + ',' + y1.toFixed(1) + ' ' + gx.toFixed(1) + ',' + (y1 + rr * dir).toFixed(1)
+        + ' L' + gx.toFixed(1) + ',' + (y2 - rr * dir).toFixed(1)
+        + ' Q' + gx.toFixed(1) + ',' + y2.toFixed(1) + ' ' + (gx - rr).toFixed(1) + ',' + y2.toFixed(1)
+        + ' L' + x2.toFixed(1) + ',' + y2.toFixed(1);
+      lineHalo.setAttribute('d', d);
+      linePath.setAttribute('d', d);
+      var pr2 = bld.getBoundingClientRect();
+      var cut = Math.max(0, pr2.right - bb.left);
+      lineClipRect.setAttribute('x', cut.toFixed(1));
+      lineClipRect.setAttribute('width', Math.max(0, w - cut).toFixed(1));
+      lineClipRect.setAttribute('height', String(hh));
+      lineDotA.setAttribute('cx', x1.toFixed(1)); lineDotA.setAttribute('cy', y1.toFixed(1));
+      lineDotB.setAttribute('cx', x2.toFixed(1)); lineDotB.setAttribute('cy', y2.toFixed(1));
+      bld.classList.add('lit');
+    }
+    var dlz = 0;
+    function redraw() { clearTimeout(dlz); dlz = setTimeout(drawLine, 60); }
 
-    function closeBtn() {
-      var b = el('button', 'hq-close', '✕');
+    function taskMore(a, ts) {
+      return [
+        el('div', 'hq-lbl', 'المهام الفرعية'),
+        ts.total ? el('ul', 'hq-ul', (a.todos || []).map(function (t) {
+          return el('li', '', [el('b', '', t.title || ''), el('span', 'hq-ago', ' — ' + (isDone(t) ? 'خلصت' : 'مفتوحة'))]);
+        })) : el('p', 'hq-ago', 'مفيش مهام فرعية للوكيل ده.'),
+        a.last_heartbeat ? el('p', 'hq-ago', 'آخر نبضة: ' + ago(a.last_heartbeat) + ' · ' + absTime(a.last_heartbeat)) : null,
+        a.duty ? el('p', 'hq-ago', a.duty) : null
+      ];
+    }
+    function taskCard(a) {
+      var ts = todoStats(a), st = stOf(stKey(a));
+      var b = el('button', 'hq-tcard' + (sel === a.id ? ' on' : ''));
       b.type = 'button';
-      b.setAttribute('aria-label', 'قفل');
-      b.addEventListener('click', closeSheet);
+      b.dataset.id = a.id;
+      b.setAttribute('aria-pressed', sel === a.id ? 'true' : 'false');
+      var pct = ts.total ? Math.max(0, Math.min(100, Math.round(100 * ts.done / ts.total))) : 0;
+      var bar = el('span', 'hq-tbar');
+      if (ts.total) { var i2 = el('i'); i2.style.width = pct + '%'; bar.append(i2); }
+      b.append(
+        el('div', 'hq-tcard-t', [el('i', 'hq-sdot ' + st.cls), el('span', '', a.current_task || 'مهمة من غير عنوان')]),
+        el('div', 'hq-tcard-who', [a.code ? el('span', 'hq-code', a.code) : null, el('span', '', a.name || '')]),
+        el('div', 'hq-tcard-b', ts.total ? [bar, el('span', '', n2(ts.done) + ' من ' + n2(ts.total))] : el('span', '', 'مفيش مهام فرعية')),
+        el('div', 'hq-tmore', taskMore(a, ts))
+      );
+      b.addEventListener('click', function () { pick(a); });
       return b;
     }
 
-    function renderSide() {
-      var a = null;
-      (cfg.agents || []).forEach(function (x) { if (x.id === sel) a = x; });
-      side.replaceChildren();
-      appendAll(side, a ? [closeBtn(), detailPanel(a, cfg)] : emptyPanel(cfg));
+    function taskDetails(a) {
+      var ts = todoStats(a), st = stOf(stKey(a));
+      return el('div', '', [
+        el('div', 'hq-tdet-h', 'تفاصيل المهمة'),
+        el('div', 'hq-tcard-top', [el('span', 'hq-code', a.code || ''), el('span', '', a.name), stPill(stKey(a))]),
+        el('h3', 'hq-tdet-t', a.current_task || 'مفيش مهمة مسجّلة'),
+        el('p', 'hq-ago', a.last_heartbeat ? 'آخر نبضة: ' + ago(a.last_heartbeat) + ' · ' + absTime(a.last_heartbeat) : 'مفيش نبضة مسجّلة'),
+        sec('المهام الفرعية', ts.total ? el('ul', 'hq-ul', (a.todos || []).map(function (t) {
+          return el('li', '', [el('b', '', t.title || ''), el('span', 'hq-ago', ' — ' + (isDone(t) ? 'خلصت' : 'مفتوحة'))]);
+        })) : el('p', 'hq-ago', 'مفيش مهام فرعية للوكيل ده.')),
+        a.duty ? el('p', 'hq-ago', a.duty) : null,
+        el('p', 'hq-ago', st.why)
+      ]);
+    }
+
+    function renderRail() {
+      var all = taskAgents();
+      var list = all.filter(function (x) { return filter === 'all' || stKey(x) === filter; });
+      railN.textContent = n2(list.length) + ' مهمة';
+      var cnt = { all: all.length, working: 0, waiting: 0, idle: 0 };
+      all.forEach(function (x) { cnt[stKey(x)]++; });
+      fchips.replaceChildren();
+      [['all', 'الكل'], ['working', 'شغال'], ['waiting', 'مستني']].forEach(function (p2) {
+        var b = el('button', 'hq-fchip' + (filter === p2[0] ? ' on' : ''), p2[1] + ' ' + n2(cnt[p2[0]]));
+        b.type = 'button';
+        b.setAttribute('aria-pressed', filter === p2[0] ? 'true' : 'false');
+        b.addEventListener('click', function () { filter = p2[0]; pageAIHQ._filter = filter; renderRail(); });
+        fchips.append(b);
+      });
+      tlist.replaceChildren();
+      if (!list.length) {
+        tlist.append(el('div', 'hq-tcard', [el('div', 'hq-tcard-t', 'مفيش وكلاء شغالين دلوقتي'), el('div', 'hq-tcard-b', el('span', '', 'أول ما وكيل يبدأ شغل هيظهر هنا.'))]));
+      } else {
+        list.forEach(function (x) { tlist.append(taskCard(x)); });
+      }
+      requestAnimationFrame(drawLine);
     }
 
     function pick(a) {
       sel = a.id;
       pageAIHQ._sel = a.id;
       if (scene) scene.select(a.id);
-      renderSide();
-      if (window.matchMedia && window.matchMedia('(max-width:1100px)').matches) openSheet();
+      renderRail();
+      var c = tlist.querySelector('.hq-tcard.on');
+      if (c && c.scrollIntoView) { try { c.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { } }
+    }
+
+    function offline() {
+      kpis.replaceChildren();
+      if (scene) { try { scene.stop(); } catch (e2) { } scene = null; pageAIHQ._scene = null; }
+      var ob = el('div', 'hq-err', [el('div', '', 'غير متصل — مش قادر أوصل لبيانات الوكلاء دلوقتي. مش بعرض أرقام قديمة.'), el('button', { class: 'btn sm', type: 'button' }, 'حاول تاني')]);
+      ob.querySelector('button').addEventListener('click', function () { pageAIHQ(main); });
+      sceneHost.replaceChildren(ob);
+      tlist.replaceChildren();
+      tdet.replaceChildren();
     }
 
     function kpi(k, n) {
@@ -810,6 +1028,7 @@
     return loadConfig().then(function (data) {
       if (!document.body.contains(main)) return;
       cfg = data;
+      (cfg.agents || []).forEach(function (a) { if (a.status === 'stopped') a.status = 'idle'; });
       if (sel && !(cfg.agents || []).some(function (a) { return a.id === sel; })) sel = null;
       var counts = countBy(cfg.agents || []);
       kpis.replaceChildren(kpi('working', counts.working), kpi('waiting', counts.waiting), kpi('idle', counts.idle));
@@ -817,9 +1036,23 @@
       pageAIHQ._scene = scene;
       sceneHost.replaceChildren(scene.root);
       if (sel) scene.select(sel);
-      renderSide();
+      renderRail();
       scene.start();
+      redraw();
       try { ensureNav(); } catch (e) { }
+      pageAIHQ._timer = setInterval(function () {
+        if (!document.body.contains(main)) { clearInterval(pageAIHQ._timer); pageAIHQ._timer = null; return; }
+        loadConfig().then(function (d2) {
+          (d2.agents || []).forEach(function (a) { if (a.status === 'stopped') a.status = 'idle'; });
+          var sig = function (c) { return (c.agents || []).map(function (x) { return x.id + ':' + x.status; }).join('|'); };
+          var changed = sig(d2) !== sig(cfg);
+          cfg = d2;
+          var c2 = countBy(cfg.agents || []);
+          kpis.replaceChildren(kpi('working', c2.working), kpi('waiting', c2.waiting), kpi('idle', c2.idle));
+          if (changed && scene) { try { scene.stop(); } catch (e3) { } scene = buildScene(cfg, pick); pageAIHQ._scene = scene; sceneHost.replaceChildren(scene.root); if (sel) scene.select(sel); scene.start(); }
+          renderRail();
+        }).catch(offline);
+      }, 30000);
     }).catch(function (e) {
       if (!document.body.contains(main)) return;
       var box = el('div', 'hq-err', [
@@ -828,7 +1061,6 @@
       ]);
       box.querySelector('button').addEventListener('click', function () { pageAIHQ(main); });
       sceneHost.replaceChildren(box);
-      side.replaceChildren();
     });
   }
   pageAIHQ._sel = null;
@@ -862,7 +1094,16 @@
   var raf = 0;
   function ensureNavSoon() {
     if (raf) return;
-    raf = requestAnimationFrame(function () { raf = 0; try { ensureNav(); } catch (e) { } });
+    raf = requestAnimationFrame(function () {
+      raf = 0;
+      try { ensureNav(); } catch (e) { }
+      // صفحة المقر: مفيش بانرات (إعلان / تثبيت / توثيق / نسخ احتياطي)
+      try {
+        if ((location.hash || '').indexOf('#/aihq') === 0) {
+          document.querySelectorAll('.dz-ann,.dz-2fa-banner,.dz-al-bk,.app-ban').forEach(function (x) { x.remove(); });
+        }
+      } catch (e2) { }
+    });
   }
   try {
     new MutationObserver(ensureNavSoon).observe(document.body || document.documentElement, { childList: true, subtree: true });

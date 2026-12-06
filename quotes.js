@@ -18,7 +18,7 @@
 //   المورد من تطبيقه: POST /api/portal/quotes/<code>   (نفس حقول reply)
 const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const AP = require('./approve'); const PL = require('./pricelog'); const NT = require('./notify');
 
-const ST = { wait: 'بانتظار الرد', replied: 'تم الرد', declined: 'اعتذر', accepted: 'مقبول', lost: 'غير مختار', void: 'ملغى', withdrawn: 'انسحب المورد' };
+const ST = { wait: 'بانتظار الرد', replied: 'تم الرد', declined: 'اعتذر', accepted: 'مقبول', lost: 'غير مختار', void: 'ملغى', withdrawn: 'انسحب المورد', lapse: 'انتهى ميعاد التأكيد' };
 const OPEN = [ST.wait, ST.replied, ST.declined];                 // رد المورد لسه ممكن يتغير
 const PRICED = [ST.replied, ST.accepted, ST.lost];               // فيها سعر يدخل المقارنة
 const BASIS = ['للنقلة', 'للطن'];
@@ -53,7 +53,8 @@ const cancelMinutes = () => { const m = +D.getSettings().quote_cancel_minutes; r
 const sameCur = (f) => K.curOf(f && f.currency) === K.curOf(f && f.s_currency);   // عملة العميل = عملة المورد
 const clientPrice = (q, f) => { if (q.client_price != null && [ST.accepted, ST.withdrawn].includes(q.status)) return q.client_price; if (!sameCur(f)) return null; const v = perTruck(q, f); return v == null ? null : Math.ceil(r2(v * (1 + commOf(f)))); };
 const need = (f) => +f.trucks_needed > 0 ? +f.trucks_needed : 1;
-const taken = (rows) => rows.filter(q => q.status === ST.accepted).reduce((a, q) => a + (+q.take || +q.trucks || 1), 0);
+const isConfirmed = (q) => !!q && q.status === ST.accepted && (!!q.confirm_at || (!q.cancel_until && !!q.accepted_at));   // قرار المالك 2026-12-06: المقبول مش ملزم إلا بتأكيد المورد. الصفوف القديمة اللي اتقبلت نهائي قبل التغيير تفضل محسوبة
+const taken = (rows) => rows.filter(q => isConfirmed(q)).reduce((a, q) => a + (+q.take || +q.trucks || 1), 0);
 // ---- الإشعارات (داخل التطبيق + الموبايل). من غير أسعار في إشعارات الموظفين، عشان اللي يوصله الإشعار يشوف في الشاشة اللي مسموح له بس ----
 const routeTxt = (f) => `${(f && f.from_place) || '؟'} ← ${(f && f.to_place) || '؟'}`;
 const loadTxt = (f) => [f.cargo, +f.tons > 0 ? f.tons + ' طن' : '', need(f) > 1 ? need(f) + ' شاحنة' : ''].filter(Boolean).join(' • ');
@@ -165,16 +166,33 @@ function applyReply(q, b, c, by, via, bad, opt = {}) {   // opt.agreed: المو
 // قبول عرض (من العميل في تطبيقه أو من الشركة). بيثبّت سعر العميل والعمولة وقت القبول، وبيدّي المورد مهلة قصيرة ينسحب فيها.
 function doAccept(q, f, rows, by, via, note) {
   const now = D.now(); const left = Math.max(1, need(f) - taken(rows)); const take = Math.min(+q.trucks || 1, left); const cp = clientPrice(Object.assign({}, q, { client_price: null }), f); const mins = cancelMinutes();
-  set(q.code, { status: ST.accepted, decided_by: by, decided_at: now, decision_note: note || null, accepted_at: now, accepted_via: via, client_price: cp, commission_pct: commOf(f), take, cancel_until: mins > 0 ? new Date(Date.now() + mins * 60000).toISOString() : null, withdrawn_at: null, withdraw_note: null, client_notified_at: null, client_notified_by: null });
-  toSupplier(q.supplier, { title: 'عرضك اتقبل', body: `${routeTxt(f)} • ${take} شاحنة.${mins > 0 ? ` لو مش هتقدر تنفّذ الغِ خلال ${mins} دقيقة، وبعدها العرض ملزم.` : ' العرض ملزم.'}`, tag: q.code });
+  set(q.code, { status: ST.accepted, decided_by: by, decided_at: now, decision_note: note || null, accepted_at: now, accepted_via: via, client_price: cp, commission_pct: commOf(f), take, confirm_at: null, confirm_by: null, cancel_until: mins > 0 ? new Date(Date.now() + mins * 60000).toISOString() : null, withdrawn_at: null, withdraw_note: null, client_notified_at: null, client_notified_by: null });
+  toSupplier(q.supplier, { title: 'عرضك اتقبل مبدئيًا — أكّد التنفيذ', body: `${routeTxt(f)} • ${take} شاحنة.${mins > 0 ? ` أكّد التنفيذ خلال ${mins} دقيقة من تطبيقك. لو ما أكدتش، ينتهي ميعاد تأكيد العرض ومش ملزم لأي طرف.` : ' أكّد التنفيذ من تطبيقك.'}`, tag: q.code });
   return { client_price: cp, take, covered: taken(rows) + take >= need(f) };
 }
 // العدد المطلوب اكتمل: باقي العروض المفتوحة تتقفل (وبترجع تتفتح لو المورد المقبول انسحب)
+function confirmQuote(q, f, by) {   // قرار المالك 2026-12-06: التأكيد الصريح من المورد هو اللي يخلي العرض ملزم
+  if (!q || q.status !== ST.accepted) throw new Error('التأكيد للعرض المقبول بس');
+  if (q.confirm_at) return { ok: true, already: true };
+  const now = D.now(); set(q.code, { confirm_at: now, confirm_by: by || 'المورد' }); D.audit(by || 'المورد', 'quote_confirm', 'offers', q.offer, { quote: q.code, supplier: q.supplier });
+  try { if (f) toClient(f, { title: 'المورد أكّد عرضك', body: routeTxt(f) + ': العرض اتأكد وماشي.', tag: 'offer-' + f.code }); } catch (e) {}
+  return { ok: true, confirmed_at: now };
+}
+function lapseDue(by) {   // العروض المقبولة اللي عدّت مهلة التأكيد من غير تأكيد المورد: تنتهي، مش تلزم، ومفيش جزاء على المورد
+  const now = D.now(); const due = D.db.prepare("SELECT * FROM supplier_quotes WHERE status=? AND confirm_at IS NULL AND cancel_until IS NOT NULL AND cancel_until<=?").all(ST.accepted, now);
+  if (!due.length) return { lapsed: 0, offers: [] };
+  const offs = new Set();
+  for (const q of due) { set(q.code, { status: ST.lapse, decision_note: 'انتهى ميعاد التأكيد من غير تأكيد المورد', lapsed_at: now }); D.audit(by || 'النظام', 'quote_lapse', 'offers', q.offer, { quote: q.code, supplier: q.supplier }); offs.add(q.offer);
+    try { const f = D.getRow('offers', q.offer); if (f) toClient(f, { title: 'انتهى ميعاد التأكيد', body: routeTxt(f) + ': المورد ما أكّدش العرض في المهلة، فالعرض انتهى ومش ملزم. اختار عرض تاني.', tag: 'offer-' + f.code }); } catch (e) {}
+    try { toSupplier(q.supplier, { title: 'انتهى ميعاد تأكيد العرض', body: 'العرض اللي اتقبل مبدئيًا انتهى ميعاده من غير تأكيد. مفيش أي التزام عليك.', tag: q.code }); } catch (e) {} }
+  for (const code of offs) { try { const c = K.computeAll(); const f = c.maps.off.get(code); if (f) syncOffer(f, c, by || 'system', 'النظام', 'انتهاء ميعاد تأكيد المورد'); } catch (e) {} }
+  return { lapsed: due.length, offers: [...offs] };
+}
 function closeRest(offer, by) { const now = D.now(); let n = 0; const f = D.getRow('offers', offer); for (const x of byOffer(offer)) { if (x.status === ST.replied) { set(x.code, { status: ST.lost, decided_by: by, decided_at: now, decision_note: COVERED }); n++; toSupplier(x.supplier, { title: 'لم يتم اختيار عرضك', body: `${routeTxt(f)}: العدد المطلوب اكتمل من عروض تانية.`, tag: x.code }); } else if (x.status === ST.wait || x.status === ST.declined) { set(x.code, { status: ST.void, decided_by: by, decided_at: now, decision_note: COVERED }); n++; } } return n; }
 function reopenRest(offer) { for (const x of byOffer(offer)) { if (x.decision_note !== COVERED) continue; if (x.status === ST.lost) set(x.code, { status: ST.replied, decided_by: null, decided_at: null, decision_note: null }); else if (x.status === ST.void) set(x.code, { status: x.price != null ? ST.replied : ST.wait, decided_by: null, decided_at: null, decision_note: null }); } }
 // سعر الطلب بعد اختيار العميل = متوسط أسعار العروض المقبولة (موزون بعدد الشاحنات)، ويتسجل في سجل التفاوض
 function syncOffer(f, c, by, byName, reason) {
-  const acc = byOffer(f.code).filter(q => q.status === ST.accepted && q.accepted_via === 'العميل' && q.client_price != null); const hasOps = c.R.operations.some(o => o.offer === f.code && o.status !== 'ملغاة'); const patch = {};
+  const acc = byOffer(f.code).filter(q => isConfirmed(q) && q.accepted_via === 'العميل' && q.client_price != null); const hasOps = c.R.operations.some(o => o.offer === f.code && o.status !== 'ملغاة'); const patch = {};
   if (acc.length) { const n = acc.reduce((a, q) => a + (+q.take || 1), 0); const price = r2(acc.reduce((a, q) => a + q.client_price * (+q.take || 1), 0) / n); if (price !== f.price) { patch.price = price; D.db.prepare('INSERT INTO offer_prices(offer,price,side,channel,reason,final,by,by_name,at) VALUES(?,?,?,?,?,?,?,?,?)').run(f.code, price, 'عرض ديزل', 'تطبيق العميل', reason, 1, by, byName, D.now()); }
     if (taken(byOffer(f.code)) >= need(f) && f.status !== 'تم الاتفاق') patch.status = 'تم الاتفاق'; }
   else if (f.status === 'تم الاتفاق' && !hasOps && f.market === 'نعم') patch.status = 'قيد التسعير';
@@ -199,11 +217,12 @@ function forSupplier(c, code, markSeen) {
   if (markSeen && rows.some(q => !q.seen_at && q.status === ST.wait)) D.db.prepare('UPDATE supplier_quotes SET seen_at=? WHERE supplier=? AND seen_at IS NULL AND status=?').run(now, code, ST.wait);
   return rows.filter(q => q.status !== ST.void || q.replied_at).map(q => { const f = c.maps.off.get(q.offer) || {}; const open = OPEN.includes(q.status) && !OFFER_CLOSED.includes(f.status);
     return { code: q.code, currency: K.curOf(f.s_currency), state: S_STATE[q.status] || q.status, status: q.status, open, late: isLate(q, now), requested_at: q.requested_at, deadline: q.deadline || null, from_place: f.from_place || '', to_place: f.to_place || '', cargo: f.cargo || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, note_out: q.note_out || '', det: f.det_terms_s ? { terms: f.det_terms_s, rate: f.det_rate_s ?? null } : null, calc: f.calc_terms ? { terms: f.calc_terms } : null,
-      target: open && q.target > 0 ? q.target : null, agreed: !!q.agreed, price: q.price ?? null, basis: q.basis || null, trucks: q.trucks ?? null, take: q.status === ST.accepted ? q.take ?? null : null, available_date: q.available_date || null, note: q.note || '', replied_at: q.replied_at || null, accepted_at: q.accepted_at || null, cancel_until: q.status === ST.accepted ? q.cancel_until || null : null, can_withdraw: q.status === ST.accepted && !!q.cancel_until && q.cancel_until > now }; });
+      target: open && q.target > 0 ? q.target : null, agreed: !!q.agreed, price: q.price ?? null, basis: q.basis || null, trucks: q.trucks ?? null, take: q.status === ST.accepted ? q.take ?? null : null, available_date: q.available_date || null, note: q.note || '', replied_at: q.replied_at || null, accepted_at: q.accepted_at || null, cancel_until: q.status === ST.accepted ? q.cancel_until || null : null, confirm_at: q.confirm_at || null, confirmed: isConfirmed(q), can_confirm: q.status === ST.accepted && !q.confirm_at && !!q.cancel_until && q.cancel_until > now, can_withdraw: q.status === ST.accepted && !!q.cancel_until && q.cancel_until > now }; });
 }
 function portalReply(ctx, x, code, b) {
   const { u, bad, forbid, nf } = ctx; if (!x.perms.quote) throw forbid('حسابك مالوش صلاحية الرد على طلبات الأسعار. كلّم الشخص المفوَّض في مؤسستك.');
   const q = one(code); if (!q || q.supplier !== x.p.code) throw nf('طلب عرض السعر غير موجود');
+  if (b.confirm === true) return confirmQuote(q, x.c.maps.off.get(q.offer), u.username);   // تأكيد صريح من المورد: العرض يبقى ملزم
   if (b.cancel === true) return withdraw(q, x.c, u, String(b.note || '').trim().slice(0, 300), bad);
   if (b.accept === true) { if (!(q.target > 0)) throw bad('مفيش سعر معروض عليك في الطلب ده. ابعت سعرك.'); return applyReply(q, { price: q.target, basis: BASIS[0], trucks: b.trucks, available_date: b.available_date, note: b.note }, x.c, u.username, VIA[0], bad, { agreed: true }); }   // المورد قبل السعر المعروض
   return applyReply(q, b, x.c, u.username, VIA[0], bad);
@@ -225,7 +244,7 @@ function withdraw(q, c, u, note, bad) {
 function forClient(c, f, now) {
   if (f.market !== 'نعم' || !AP.isApproved(f)) return null; const rows = byOffer(f.code); const closed = OFFER_CLOSED.includes(f.status); const left = Math.max(0, need(f) - taken(rows));
   const offers = rows.filter(q => q.price != null && [ST.replied, ST.accepted].includes(q.status)).map(q => { const sp = c.maps.par.get(q.supplier) || {}; const price = clientPrice(q, f); const acc = q.status === ST.accepted; const n = acc ? (+q.take || 1) : Math.min(+q.trucks || 1, Math.max(1, left));
-    return { id: q.code, price, trucks: +q.trucks || 1, count: n, total: price != null ? r2(price * n) : null, available_date: q.available_date || null, trips: sp.ops_finished || 0, on_time: sp.commit_pct ?? null, accepted: acc, firm: acc && (!q.cancel_until || q.cancel_until <= now), firm_at: acc ? q.cancel_until || null : null, can_choose: !acc && !closed && left > 0 }; })
+    return { id: q.code, price, trucks: +q.trucks || 1, count: n, total: price != null ? r2(price * n) : null, available_date: q.available_date || null, trips: sp.ops_finished || 0, on_time: sp.commit_pct ?? null, accepted: acc, firm: acc && isConfirmed(q), confirmed: isConfirmed(q), lapsed: q.status === ST.lapse, firm_at: acc ? q.cancel_until || null : null, confirm_at: q.confirm_at || null, can_choose: !acc && !closed && left > 0 }; })
     .filter(o => o.price != null).sort((a, b) => (b.accepted - a.accepted) || (a.price - b.price));
   const gone = rows.filter(q => q.status === ST.withdrawn && q.accepted_via === 'العميل').map(q => ({ id: q.code, at: q.withdrawn_at, price: q.client_price ?? null }));
   return { currency: K.curOf(f.currency), offers, needed: need(f), chosen: taken(rows), left, withdrawn: left > 0 ? gone : [], waiting: rows.filter(q => q.status === ST.wait).length };
@@ -278,6 +297,7 @@ async function route(ctx) {
     if (p[1] === 'count') return send(res, 200, { count: count(u) }), true;
     if (p[1] === 'candidates') { if (!REQUESTERS.includes(u.role)) throw forbid('طلب عروض الأسعار للإدارة والتشغيل'); return send(res, 200, candidates(String(url.searchParams.get('offer') || ''), u, bad, nf)), true; }
     if (p[1]) throw nf();
+    try { lapseDue(); } catch (e) {}   // أي عرض عدّت مهلة تأكيده يتقفل قبل العرض
     const code = url.searchParams.get('offer');
     if (code) { const c = K.computeAll(); const f = c.maps.off.get(code); if (!f || !require('./scope').see('offers', f, u, c)) throw nf('الطلب غير موجود'); const rows = byOffer(code); const now = D.now();
       return send(res, 200, { offer: offerHead(f, u), can: can(u), closed: OFFER_CLOSED.includes(f.status), rows: rows.map(q => view(q, c, u, now)), summary: summary(rows, f, u, now), basis: BASIS, via: VIA.slice(1), cancel_minutes: cancelMinutes() }), true; }
@@ -315,6 +335,9 @@ async function route(ctx) {
   if (act === 'accept') { if (!canDecide(u)) throw forbid('قبول عرض المورد للإدارة ومدير التشغيل'); if (![ST.replied, ST.lost].includes(q.status) || q.price == null) throw bad('القبول لعرض فيه سعر ولسه ما اتقبلش'); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('الطلب اتقفل');
     let r; D.tx(() => { r = doAccept(q, f, byOffer(f.code), who(u), 'الشركة', note); D.audit(u.username, 'quote_accept', 'offers', q.offer, { quote: q.code, supplier: q.supplier, price: q.price, basis: q.basis, trucks: r.take }); });
     return send(res, 200, { ok: true, minutes: cancelMinutes() }), true; }
+  if (act === 'confirm') {   // تأكيد تنفيذ العرض: التشغيل/الإدارة بالنيابة، أو المورد من تطبيقه
+    if (q.status !== ST.accepted) throw bad('التأكيد للعرض المقبول اللي لسه في المهلة');
+    let r; D.tx(() => { r = confirmQuote(q, f, who(u)); }); return send(res, 200, r), true; }
   if (act === 'reopen') { if (!M.MANAGERS.includes(u.role)) throw forbid('التراجع عن القرار للإدارة فقط'); if (![ST.accepted, ST.lost].includes(q.status)) throw bad('التراجع لعرض مقبول أو غير مختار فقط'); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('الطلب اتقفل'); if (!note) throw bad('اكتب سبب التراجع');
     if (q.status === ST.accepted && c.R.operations.some(o => o.offer === q.offer && o.supplier === q.supplier && o.status !== 'ملغاة')) throw bad('اتفتحت نقلة على العرض ده. الغِ النقلة أولاً.');
     D.tx(() => { const wasAcc = q.status === ST.accepted; set(q.code, { status: ST.replied, decided_by: who(u), decided_at: now, decision_note: 'تراجع: ' + note, cancel_until: null, client_price: null, take: null }); if (wasAcc) { reopenRest(q.offer); syncOffer(f, c, u.username, who(u), 'تراجع الإدارة عن قبول العرض'); } D.audit(u.username, 'quote_reopen', 'offers', q.offer, { quote: q.code, supplier: q.supplier, reason: note }); }); return send(res, 200, { ok: true }), true; }
@@ -330,4 +353,5 @@ async function route(ctx) {
   throw nf();
 }
 const caps = (u) => READERS.includes(u.role) ? can(u) : null;
-module.exports = { caps, route, forSupplier, portalReply, forClient, clientDecide, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, ST, BASIS };
+try { for (const c of ['confirm_at', 'confirm_by', 'lapsed_at']) { if (!D.db.prepare('PRAGMA table_info(supplier_quotes)').all().some((x) => x.name === c)) D.db.exec('ALTER TABLE supplier_quotes ADD COLUMN ' + c + ' TEXT'); } } catch (e) { console.error('quote cols', e.message); }
+module.exports = { caps, route, lapseDue, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, ST, BASIS };

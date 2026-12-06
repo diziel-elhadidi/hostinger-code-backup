@@ -2,7 +2,7 @@
 // مسارات المرحلة 1: المرفقات، التنبيهات، إجراءات المهام والمصروفات، صفحة الطرف الكاملة، التحقق بخطوتين.
 // تُستدعى من server.js قبل المسارات العامة. route() ترجع true لو المسار اتعالج هنا.
 const fs = require('node:fs'); const path = require('node:path'); const crypto = require('node:crypto');
-const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const T = require('./totp');
+const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const T = require('./totp'); const NT = require('./notify');
 
 const FILES_DIR = path.join(D.DATA_DIR, 'files');
 const MAX_FILE = 8 * 1024 * 1024;
@@ -175,15 +175,15 @@ async function route(ctx) {
     const t = rowOf('tasks', p[1]); if (!t || !canSeeRow('tasks', t, u)) throw nf(); const b = await readBody(req); const note = String(b.note || '').trim().slice(0, 500);
     const mine = !!u.employee && t.assignee === u.employee, owner = t.created_by === u.username, mgr = isMgr(u); const who = u.name || u.username; const today = K.todayISO();
     const set = (patch) => { D.tx(() => D.update('tasks', t.code, patch, u.username)); return send(res, 200, { ok: true, status: patch.status }), true; };
-    if (p[2] === 'start') { if (!(mine || mgr)) throw forbid('بدء المهمة للمكلّف بها'); if (t.status !== 'جديدة') throw bad('المهمة ليست جديدة'); return set({ status: 'قيد التنفيذ' }); }
+    if (p[2] === 'start') { if (!(mine || mgr)) throw forbid('بدء المهمة للمكلّف بها'); if (t.status !== 'جديدة') throw bad('المهمة ليست جديدة'); NT.taskFlow(t.code, t, 'started', u); return set({ status: 'قيد التنفيذ' }); }
     if (p[2] === 'done') { if (!(mine || mgr)) throw forbid('إنهاء المهمة للمكلّف بها'); if (!['جديدة', 'قيد التنفيذ'].includes(t.status)) throw bad('المهمة ليست قيد التنفيذ');
-      return set({ status: t.needs_approval === 'نعم' ? 'بانتظار الاعتماد' : 'مكتملة', done_at: today, result: note || t.result || null }); }
+      if (t.needs_approval === 'نعم') NT.taskFlow(t.code, t, 'review', u); return set({ status: t.needs_approval === 'نعم' ? 'بانتظار الاعتماد' : 'مكتملة', done_at: today, result: note || t.result || null }); }
     if (p[2] === 'approve' || p[2] === 'reject') {
       if (t.status !== 'بانتظار الاعتماد') throw bad('المهمة ليست بانتظار الاعتماد'); if (!(mgr || (owner && !mine))) throw forbid('الاعتماد لمن كلّف بالمهمة أو للإدارة، وليس للمكلّف نفسه');
       if (p[2] === 'reject' && !note) throw bad('اكتب سبب الرفض');
-      return set({ status: p[2] === 'approve' ? 'مكتملة' : 'قيد التنفيذ', approved_by: who, approved_at: today, approval_note: (p[2] === 'approve' ? '' : 'مرفوض: ') + note || null });
+      NT.taskFlow(t.code, t, p[2] === 'approve' ? 'approved' : 'rejected', u); return set({ status: p[2] === 'approve' ? 'مكتملة' : 'قيد التنفيذ', approved_by: who, approved_at: today, approval_note: (p[2] === 'approve' ? '' : 'مرفوض: ') + note || null });
     }
-    if (p[2] === 'cancel') { if (!(owner || mgr)) throw forbid('الإلغاء لمن كلّف بالمهمة أو للإدارة'); if (['مكتملة', 'ملغاة'].includes(t.status)) throw bad('المهمة منتهية بالفعل'); return set({ status: 'ملغاة', approval_note: note || null }); }
+    if (p[2] === 'cancel') { if (!(owner || mgr)) throw forbid('الإلغاء لمن كلّف بالمهمة أو للإدارة'); if (['مكتملة', 'ملغاة'].includes(t.status)) throw bad('المهمة منتهية بالفعل'); NT.taskFlow(t.code, t, 'canceled', u); return set({ status: 'ملغاة', approval_note: note || null }); }
     throw nf();
   }
 
@@ -192,8 +192,9 @@ async function route(ctx) {
     if (!require('./scope').moneyBoss(u)) throw forbid('اعتماد المصروفات لمدير الحسابات ومدير النظام فقط'); const x = rowOf('expenses', p[1]); if (!x) throw nf(); if (x.status !== 'بانتظار الاعتماد') throw bad('تم البت في هذا المصروف بالفعل');
     if (x.created_by === u.username) throw forbid('لا تعتمد مصروفاً طلبته بنفسك — يعتمده مسؤول مالي تاني (مدير النظام أو مدير الحسابات).');   // فصل الصلاحيات في المصروفات (PH-10-F09): صاحب الطلب ما يعتمدش طلبه مهما كان دوره
     const b = await readBody(req); const note = String(b.note || '').trim().slice(0, 500); if (p[2] === 'reject' && !note) throw bad('اكتب سبب الرفض');
-    const PP = require('./payproof'); let pp = { patch: {} }; if (p[2] === 'approve') { pp = PP.proofOf('expenses', x, b.verified === true, u); if (pp.missing) return send(res, 400, { error: PP.MSG, need_proof: true }), true; }
+    const PP = require('./payproof'); let pp = { patch: {} }; if (p[2] === 'approve') { pp = PP.proofOf('expenses', x, b.verified === true, u); if (pp.missing) return send(res, 400, { error: pp.msg || PP.MSG, need_proof: true }), true; }
     D.tx(() => { D.update('expenses', x.code, Object.assign({ status: p[2] === 'approve' ? 'معتمد' : 'مرفوض', decided_by: u.name || u.username, decided_at: K.todayISO(), decision_note: note || null }, pp.patch), u.username); D.audit(u.username, p[2] === 'approve' ? 'expense_approve' : 'expense_reject', 'expenses', x.code, { amount: x.amount ?? null, category: x.category || null, payee: x.payee || null, note: note || null }); });
+    NT.expenseFlow(x.code, x, p[2] === 'approve' ? 'approved' : 'rejected', u);   // التوسعة: قرار المصروف للطالب
     return send(res, 200, { ok: true }), true;
   }
 
@@ -202,6 +203,7 @@ async function route(ctx) {
     if (!require('./scope').moneyBoss(u)) throw forbid('إلغاء المصروفات لمدير الحسابات ومدير النظام فقط'); const x = rowOf('expenses', p[1]); if (!x) throw nf(); if (x.status !== 'معتمد') throw bad('الإلغاء للمصروف المعتمد فقط');
     const b = await readBody(req); const note = String(b.note || b.reason || '').trim().slice(0, 300); if (!note) throw bad('اكتب سبب الإلغاء');
     D.tx(() => { D.update('expenses', x.code, { status: 'ملغى', decided_by: u.name || u.username, decided_at: K.todayISO(), decision_note: 'ملغى: ' + note }, u.username); D.audit(u.username, 'expense_void', 'expenses', x.code, { amount: x.amount ?? null, reason: note }); });
+    NT.expenseFlow(x.code, x, 'void', u);   // التوسعة: إلغاء المصروف للطالب
     return send(res, 200, { ok: true }), true;
   }
 
