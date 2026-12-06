@@ -2466,3 +2466,23 @@ html:hover ::-webkit-scrollbar-thumb{background:var(--line2,#3A3E43)}
 body.brand.lx .side .brand a.dz-logo,html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo,html[data-theme="light"] body.brand.lx .side .brand a.dz-logo{background-image:url(/img/dz-mark.png?v=20261206f)!important;background-repeat:no-repeat!important;background-position:center center!important;background-size:78px auto!important;background-color:#fff!important;width:104px!important;height:104px!important;border-radius:16px!important;box-shadow:0 4px 14px rgba(0,0,0,.18)!important;margin:0 auto!important;padding:0!important;border:0!important;display:block!important}
 body.brand.lx .side .brand a.dz-logo:hover{background-color:#fff!important}
 body.brand.lx .side .brand a.dz-logo::before,body.brand.lx .side .brand a.dz-logo::after{display:none!important;content:none!important}
+
+/* 2026-12-06: المساعد — يبقى جوّه حدود الشاشة (زرار الإغلاق ما يطلعش فوق) + تباين الرد في الثيم الغامق */
+@media (max-width:520px){
+  /* 2026-12-06: المساعد على الموبايل — من أول الشاشة، الرأس جوّه الحدود، والشرائح تلف بدل ما تتقص.
+     ممنوع هنا height بـ vh/dvh: الارتفاع بيتحسب في app.js على visualViewport (vh عندنا مكسور) */
+  .asst{top:0!important;bottom:auto!important;left:0!important;right:0!important;width:auto!important;max-width:none!important;max-height:none!important;border-radius:0!important}
+  .asst-h{position:sticky!important;top:0!important;z-index:6!important;padding-top:calc(8px + env(safe-area-inset-top))!important;flex-wrap:wrap!important}
+  .asst-b{min-height:0!important;overflow-x:hidden!important}
+  .asst-list{min-width:0!important}
+  .asst .chip,.asst-list .chip{white-space:normal!important;word-break:break-word!important;max-width:100%!important;height:auto!important;min-height:34px!important;line-height:1.45!important;text-align:start!important;align-items:center!important;justify-content:flex-start!important}
+  .asst-item,.asst-ok{white-space:normal!important;max-width:100%!important;min-width:0!important;overflow-wrap:anywhere!important}
+  .asst-fab{left:12px!important;right:auto!important;max-width:calc(100vw - 24px)!important}
+}
+html[data-theme=dark] .asst-ok{background:#12313F!important;border-color:#2B5568!important;color:#ECEEF0!important}
+html[data-theme=dark] .asst-item{background:#173B4C!important;border-color:#2B5568!important;color:#ECEEF0!important}
+html[data-theme=dark] .asst-item:hover{background:#1E4A5E!important;border-color:var(--accent)!important}
+html[data-theme=dark] .asst-item.res b,html[data-theme=dark] .asst-b h4,html[data-theme=dark] .asst-steps li{color:#ECEEF0!important}
+html[data-theme=dark] .asst-chk{background:#173B4C!important;border-color:#2B5568!important;color:#ECEEF0!important}
+html[data-theme=dark] .asst-chk.warn{background:#3A2E12!important;border-color:#6B5416!important;color:#F6E7BE!important}
+html[data-theme=dark] .asst-chk.ok{background:#12331F!important;border-color:#2C5A3A!important;color:#D8F3E0!important}

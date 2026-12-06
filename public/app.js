@@ -332,7 +332,7 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
   const resendBtn2 = h('button', { type: 'button', class: 'btn ghost sm', onclick: () => resend() }, 'ابعت الكود تاني');
   const resendLine2 = h('div', { class: 'otp-resend muted' });
   const pw1 = h('input', { type: 'password', autocomplete: 'new-password' }), pw2 = h('input', { type: 'password', autocomplete: 'new-password' });
-  pw1.dataset.dzEye = '1'; pw2.dataset.dzEye = '1';   // عين واحدة بس + شريط قوة واحد من pwEnhance (منع ازدواج أزرار العين/النسخ)
+  // 2026-12-06: العين والنسخ بقوا من dzPwTools بس (زرار إظهار واحد لكل حقل)
   const fgReqPane = h('div', { style: 'display:none' }, fgMsg, h('div', { class: 'field' }, h('label', {}, 'رقم الموبايل أو اسم المستخدم أو الإيميل'), fgUser));
   const fgCodePane = h('div', { style: 'display:none' }, otpMsg, cells2.el, resendLine2);
   const fgNewPane = h('div', { style: 'display:none' }, h('div', { class: 'field' }, h('label', {}, 'كلمة المرور الجديدة'), pw1), h('div', { class: 'field' }, h('label', {}, 'تأكيد كلمة المرور الجديدة'), pw2), h('small', { class: 'muted' }, 'للموظف 12 حرف أو رقم على الأقل، وللعميل 8 على الأقل.'));
@@ -4128,9 +4128,17 @@ function assistInit() {
   const big = !!(S.meta && S.meta.driver);   // p54h48: في تطبيق السائق الزر كبير وواضح بإيد واحدة
   document.body.append(h('button', { id: 'asst-fab', class: 'asst-fab' + (big ? ' big' : ''), title: 'المساعد', onclick: () => assistToggle() }, big ? 'اسأل المساعد' : 'المساعد'), panel);
 }
+function asstFit(p) {   // 2026-12-06: المساعد جوّه حدود الشاشة المرئية (كان بطلع فوق الشاشة على الموبايل)
+  try {
+    if (innerWidth > 520) { p.style.height = ''; p.style.top = ''; p.style.bottom = ''; return; }
+    const vv = window.visualViewport; const h = Math.round(vv ? vv.height : innerHeight), t = Math.round(vv ? vv.offsetTop : 0);
+    p.style.left = '0'; p.style.right = '0'; p.style.height = h + 'px'; p.style.top = t + 'px'; p.style.bottom = 'auto';
+  } catch (e) { }
+}
+if (window.visualViewport) { const onVV = () => { const p = $('#asst'); if (p && !p.hidden) asstFit(p); }; window.visualViewport.addEventListener('resize', onVV); window.visualViewport.addEventListener('scroll', onVV); }
 function assistToggle(open) {
   const p = $('#asst'); if (!p) return; const show = open === undefined ? p.hidden : open; p.hidden = !show; $('#asst-fab').hidden = show;
-  if (show) { const q = $('#asst-q'); if (!q.value) assistHome(); setTimeout(() => q.focus(), 30); }
+  if (show) { asstFit(p); const q = $('#asst-q'); if (!q.value) assistHome(); setTimeout(() => { q.focus(); asstFit(p); }, 30); }
 }
 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && S.meta && !S.meta.portal) { e.preventDefault(); globalSearch(); } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && $('#asst')) { e.preventDefault(); assistToggle(); } else if (e.key === 'Escape' && !modalEl && $('#asst') && !$('#asst').hidden) assistToggle(false); });
 function assistGo(link) { if (!link) return; if (window.innerWidth < 900) assistToggle(false); if (location.hash === link) route(); else location.hash = link; }
@@ -5455,9 +5463,7 @@ function hideSplash() { const s = document.getElementById('splash'); if (!s) ret
 function pwStrength(v) { let sc = 0; if (v.length >= 8) sc++; if (v.length >= 12) sc++; if (/[a-z\u0621-\u064a]/i.test(v) && /[0-9]/.test(v)) sc++; if (/[^A-Za-z0-9\u0621-\u064a]/.test(v)) sc++; if (/^(password|123456|qwerty|admin|diziel|12345678)/i.test(v) || /(.)\1{3,}/.test(v)) sc = Math.min(sc, 1); return v ? [Math.min(sc, 4), ['ضعيفة جدًا', 'ضعيفة', 'متوسطة', 'جيدة', 'قوية'][Math.min(sc, 4)], ['#c0392b', '#c0392b', '#e0a100', '#2a9d8f', '#1e7a6f'][Math.min(sc, 4)]] : [0, '', '#ccc']; }
 function pwEnhance(inp) {
   if (inp.closest('.login') && inp.autocomplete === 'current-password') return; /* شاشة الدخول: عين المتصفح بس ومفيش نسخ */ if (inp.dataset.dzPw) return; inp.dataset.dzPw = '1';
-  const eye = h('button', { type: 'button', class: 'btn ghost sm', title: 'إظهار / إخفاء كلمة المرور', 'aria-label': 'إظهار أو إخفاء كلمة المرور', style: 'margin-inline-start:4px;padding:2px 8px', onclick: () => { const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; eye.textContent = show ? '🙈' : '👁'; eye.setAttribute('aria-pressed', show ? 'true' : 'false'); } }, '👁');
-  inp.after(eye);
-  if ((inp.autocomplete === 'new-password') && !inp.dataset.nometer) { const bar = h('div', { style: 'height:6px;border-radius:3px;background:#d8e6ea;margin-top:4px;overflow:hidden' }, h('div', {})), tx = h('div', { class: 'muted', style: 'font-size:.85em' }); eye.after(bar, tx); const upd = () => { const [n, t, c] = pwStrength(inp.value); bar.firstChild.style.cssText = `height:100%;width:${n * 25}%;background:${c}`; tx.textContent = inp.value ? 'قوة كلمة المرور: ' + t : ''; }; inp.addEventListener('input', upd); }
+  if ((inp.autocomplete === 'new-password') && !inp.dataset.nometer) { const bar = h('div', { style: 'height:6px;border-radius:3px;background:#d8e6ea;margin-top:4px;overflow:hidden' }, h('div', {})), tx = h('div', { class: 'muted', style: 'font-size:.85em' }); ((inp.nextElementSibling && inp.nextElementSibling.classList && inp.nextElementSibling.classList.contains('dz-pwtools')) ? inp.nextElementSibling : inp).after(bar, tx); const upd = () => { const [n, t, c] = pwStrength(inp.value); bar.firstChild.style.cssText = `height:100%;width:${n * 25}%;background:${c}`; tx.textContent = inp.value ? 'قوة كلمة المرور: ' + t : ''; }; inp.addEventListener('input', upd); }
 }
 const pwScan = (root) => { (root.querySelectorAll ? root.querySelectorAll('input[type=password]') : []).forEach(pwEnhance); };
 new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches && n.matches('input[type=password]')) pwEnhance(n); else pwScan(n); } }).observe(document.documentElement, { childList: true, subtree: true });
