@@ -107,7 +107,7 @@ jobs:
       matrix:
         app: ${{ fromJSON(needs.plan.outputs.apps) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 40
     steps:
       # تفريغ مساحة قبل أي حاجة — القرص بيوصل ٩٠٪ وده بيوقّف جرادل في النص.
       - name: تفريغ مساحة على الجهاز
@@ -201,8 +201,8 @@ jobs:
           { echo "date: $(date -u)"; echo "app: ${{ matrix.app }}"; echo "target: $TARGET"; echo "flutter:"; flutter --version || true; echo "java:"; java -version 2>&1 || true; echo "disk:"; df -h / | tail -1 || true; } > "$RUNNER_TEMP/logs/${{ matrix.app }}-env.log"
           echo "--- build $(date -u)"
           set +e
-          ./tool/build.sh "${{ matrix.app }}" "$TARGET" > "$RUNNER_TEMP/logs/${{ matrix.app }}.log" 2>&1
-          rc=$?
+          ./tool/build.sh "${{ matrix.app }}" "$TARGET" 2>&1 | tee "$RUNNER_TEMP/logs/${{ matrix.app }}.log"
+          rc=${PIPESTATUS[0]}
           set -e
           echo "rc=$rc $(date -u)" >> "$RUNNER_TEMP/logs/${{ matrix.app }}.log"
           grep -inE "error|exception|failed|خطأ|فشل" "$RUNNER_TEMP/logs/${{ matrix.app }}.log" | head -200 > "$RUNNER_TEMP/logs/${{ matrix.app }}-errors.log" || true
