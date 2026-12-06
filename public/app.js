@@ -381,7 +381,7 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
     catch (e) { const d = e.data || {}; if (d.need_email_otp || d.need_staff_email) { resendLeft = 30; tick(); cells.clear(); return; } err.textContent = tr(e.message); } };
   p.addEventListener('keydown', e => e.key === 'Enter' && go()); emIn.addEventListener('keydown', e => e.key === 'Enter' && go());
   fgUser.addEventListener('keydown', e => e.key === 'Enter' && go()); pw1.addEventListener('keydown', e => e.key === 'Enter' && go()); pw2.addEventListener('keydown', e => e.key === 'Enter' && go());
-  mount(entryWrap(h('div', { class: 'login' }, SITE ? null : h('div', { class: 'dz-mark-tile' }, h('img', { class: 'dz-wordmark', src: '/img/dz-wordmark.png?v=20261206c', alt: 'Diziel', width: 190, height: 56 })), (() => { titleEl = h('h1', {}, SITE ? 'ادخل برقم موبايلك' : APPS[APP].t); return titleEl; })(), (() => { noteEl = h('p', { id: 'co-name' }, noteTxt); return noteEl; })(),
+  mount(entryWrap(h('div', { class: 'login' }, SITE ? null : h('img', { class: 'dz-login-logo', src: '/img/dz-logo-full-dark.png?v=20261206d', alt: 'Diziel', width: 210, height: 61 }), (() => { titleEl = h('h1', {}, SITE ? 'ادخل برقم موبايلك' : APPS[APP].t); return titleEl; })(), (() => { noteEl = h('p', { id: 'co-name' }, noteTxt); return noteEl; })(),
     credPane, mailPane, codePane, fgReqPane, fgCodePane, fgNewPane, backRow, err, h('button', { class: 'btn purple', onclick: go }, 'متابعة'), fgLink,
     h('div', { id: 'google-login', style: 'margin:14px 0 0;text-align:center' }),
     SITE ? h('p', { class: 'muted', style: 'margin:10px 0 0;font-size:12px' }, 'الموظف يدخل من نفس الصفحة بنفس رقمه.') : null,
