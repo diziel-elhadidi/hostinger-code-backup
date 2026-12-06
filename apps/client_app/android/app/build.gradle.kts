@@ -15,6 +15,10 @@ android {
     // AGP 9.3.1: مدقّقات lint دي بتقع بـNoSuchMethodError في JavaDocParser وبتفشّل بناء الـrelease.
     // مش شغّالين على مشروعنا، فبنعطّلهم بدل ما نعطّل lint كله.
     lint {
+        // lintVitalRelease بيقع بباج في الأداة نفسها (JavaDocParser)، فبنوقفه على الـrelease بس.
+        // الفحص الكامل بيتشغّل كخطوة منفصلة في الوركفلو (تقرير مش شرط).
+        checkReleaseBuilds = false
+        abortOnError = false
         disable.addAll(listOf("EasterEgg", "StopShip"))
     }
     namespace = "app.diziel.client_app"

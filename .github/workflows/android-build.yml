@@ -218,6 +218,14 @@ jobs:
           ls -la "$RUNNER_TEMP/out" || true
           exit $rc
 
+      - name: lint (تقرير بس، مش شرط)
+        if: always()
+        continue-on-error: true
+        run: |
+          d="apps/$( [ "${{ matrix.app }}" = partner ] && echo provider || echo ${{ matrix.app }} )_app/android"
+          (cd "$d" && ./gradlew :app:lintRelease --continue > "$RUNNER_TEMP/logs/${{ matrix.app }}-lint.log" 2>&1) || true
+          tail -20 "$RUNNER_TEMP/logs/${{ matrix.app }}-lint.log" || true
+
       - name: تأكيد توقيع الـAAB بمفتاح الرفع
         if: always()
         run: |
