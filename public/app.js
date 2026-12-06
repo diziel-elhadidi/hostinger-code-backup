@@ -6734,16 +6734,16 @@ function guideClose() {
 async function guideOpen(stepId, isAuto = false) {
   const g = await guideLoad(); if (!g || !g.steps.length) return;
   if (!isAuto) guideEvent('opened'); else guideEvent('opened', g.first_incomplete);
-  GUIDE.stepId = stepId || g.first_incomplete || g.steps[0].id;
+  GUIDE.stepId = stepId || g.first_incomplete || (g.done_count >= g.total ? g.steps[g.steps.length - 1].id : g.steps[0].id);   // 2026-12-06: كل الخطوات مكتملة → آخر خطوة، مش الأولى
   guideClose();
   const render = () => {
     const cur = g.steps.find(s => s.id === GUIDE.stepId) || g.steps[0];
     guideEvent('step_viewed', cur.id);
-    const nextStep = g.steps[g.steps.indexOf(cur) + 1];
+    const nextStep = g.steps.find(x => !x.done && x.ord > cur.ord) || null;   // 2026-12-06: «الجاية» متبقاش خطوة مكتملة
     const drawer = h('aside', { class: 'dz-gdrawer', role: 'dialog', 'aria-modal': 'true', 'aria-label': `دليل خطواتك — ${GUIDE_ROLE_NAME[g.role] || g.role}` },
       h('div', { class: 'dz-gd-h' },
         h('div', {}, h('h3', {}, `دليل خطواتك · ${GUIDE_ROLE_NAME[g.role] || g.role}`),
-          h('small', { class: 'muted' }, `خطوة ${cur.ord} من ${g.total} · ${g.pct}% مكتمل${nextStep ? ' · الجاية: ' + nextStep.title : ''}`)),
+          h('small', { class: 'muted' }, `خطوة ${cur.ord} من ${g.total} · ${g.pct}% مكتمل${nextStep ? ' · الجاية: ' + nextStep.title : (g.done_count >= g.total ? ' · خلّصت كل الخطوات' : '')}`)),
         h('button', { type: 'button', class: 'btn ghost sm dz-gd-x', 'aria-label': 'إغلاق الدليل', onclick: guideClose }, '×')),
       h('div', { class: 'dz-gd-bar' }, h('i', { style: `width:${g.pct}%` })),
       h('ol', { class: 'dz-gd-steps' }, g.steps.map(s => h('li', { class: (s.done ? 'done ' : '') + (s.id === cur.id ? 'now' : '') },

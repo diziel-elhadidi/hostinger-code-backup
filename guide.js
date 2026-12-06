@@ -103,13 +103,17 @@ function evalStep(ev, u, c) {
   const ops = c.R.operations.filter(o => o.status !== 'ملغاة');
   if (ev === 'phone_verified') return !!u.phone_verified;   // 2026-12-06: التأكيد الفعلي للموبايل، مش مجرد وجود رقم
   if (ev === 'has_docs') return D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='parties' AND ref_code=?").get(u.party || '').c > 0;
-  if (ev === 'has_team_member') return D.db.prepare("SELECT COUNT(*) c FROM users WHERE role='portal' AND UPPER(party)=UPPER(?) AND id<>? AND active=1 AND COALESCE(perms,'') NOT LIKE '%\"pending\":true%'").get(u.party || '', u.id).c > 0;   // 2026-12-06: موظف حقيقي مفعّل غير صاحب الحساب (كان بيعتبر الحساب نفسه موظف)
+  if (ev === 'has_team_member') return D.db.prepare("SELECT COUNT(*) c FROM users WHERE role='portal' AND UPPER(party)=UPPER(?) AND id<>? AND active=1 AND COALESCE(perms,'') LIKE '%\"member\":true%' AND COALESCE(perms,'') NOT LIKE '%\"pending\":true%'").get(u.party || '', u.id).c > 0;   // 2026-12-06: نفس تعريف /api/portal/team بالظبط (member=true وغير pending وغير صاحب الحساب)
   if (ev === 'has_offer') return c.R.offers.some(f => f.client === u.party && f.status !== 'ملغي');
   if (ev === 'has_quoted_offer') return c.R.offers.some(f => f.client === u.party && ['مرسل للعميل', 'تفاوض', 'تم الاتفاق'].includes(f.status));
   if (ev === 'has_agreed_offer') return c.R.offers.some(f => f.client === u.party && f.status === 'تم الاتفاق');
   if (ev === 'has_truck_ok') return ops.some(o => o.client === u.party && o.client_ok === 'موافق');   // 2026-12-06: موافقة فعلية (كان الفاضي بيتحسب موافقة)
   if (ev === 'has_delivered_op') return ops.some(o => [o.client, o.supplier, o._o1, o._o2].includes(u.party) && ['تم التسليم', 'مقفلة مالياً'].includes(o.status));
-  if (ev === 'has_settled_op') return ops.some(o => [o.client, o.supplier, o._o1, o._o2].includes(u.party) && (o.settled === 'نعم' || o.status === 'مقفلة مالياً'));
+  if (ev === 'has_settled_op') {   // 2026-12-06: لازم يقدر يشوف كشف الحساب فعلاً + فيه تسوية حقيقية
+    let pm = {}; try { pm = JSON.parse(u.perms || '{}') || {}; } catch (e) { pm = {}; }
+    if (pm.accounts !== true && pm.owner !== true) return false;
+    return ops.some(o => [o.client, o.supplier, o._o1, o._o2].includes(u.party) && (o.settled === 'نعم' || o.status === 'مقفلة مالياً'));
+  }
   if (ev === 'has_truck') return c.R.trucks.some(t => t.supplier === u.party || t.owner1 === u.party || t.owner2 === u.party);
   if (ev === 'has_quote_req') return D.db.prepare('SELECT COUNT(*) c FROM supplier_quotes WHERE supplier=?').get(u.party || '').c > 0;
   if (ev === 'has_quote_reply') return D.db.prepare('SELECT COUNT(*) c FROM supplier_quotes WHERE supplier=? AND price IS NOT NULL').get(u.party || '').c > 0;
@@ -157,7 +161,10 @@ function getGuide(u, reqRole) {
   let prefs = {}; try { prefs = u.prefs ? JSON.parse(u.prefs) : {}; } catch {}
   const skippedRole = prefs.guide_skipped_role === role;
   const dismissedForever = prefs.guide_dismissed === true;
-  const steps = rows.map(r => {
+  let pmUser = {}; try { pmUser = JSON.parse(u.prefs ? '{}' : '{}') || {}; } catch (e) { pmUser = {}; }
+  let uPerms = {}; try { uPerms = JSON.parse(u.perms || '{}') || {}; } catch (e) { uPerms = {}; }
+  const applicable = (ev) => { if (ev === 'has_settled_op') return uPerms.accounts === true || uPerms.owner === true; return true; };   // 2026-12-06: خطوة مش متاحة للحساب متتحسبش أصلًا
+  const steps = rows.filter(r => applicable(r.completion_event)).map(r => {
     const done = evalStep(r.completion_event, u, c);
     // PH-01-F02: طلب المستندات يتأجّل لحد أول رحلة للعميل، فلا يظهر كخطوة مطلوبة قبلها
     const deferred = !done && r.completion_event === 'has_docs' && !!u.party && !ops.some(o => [o.client, o.supplier, o._o1, o._o2].includes(u.party));
@@ -167,7 +174,7 @@ function getGuide(u, reqRole) {
   const doneCount = steps.filter(s => s.done).length;
   const total = steps.length;
   const pct = total ? Math.round((doneCount / total) * 100) : 0;
-  const firstIncomplete = steps.find(s => !s.done && !s.deferred) || steps.find(s => !s.done) || steps[0] || null;
+  const firstIncomplete = steps.find(s => !s.done && !s.deferred) || steps.find(s => !s.done) || null;   // 2026-12-06: null لما الكل مكتمل (كان بيرجّع أول خطوة غلط)
   const seenOpen = D.db.prepare("SELECT 1 FROM guide_events WHERE user_id=? AND role=? AND event='opened' LIMIT 1").get(u.id, role);
   return {
     role,
