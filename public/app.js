@@ -386,7 +386,7 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
     h('div', { id: 'google-login', style: 'margin:14px 0 0;text-align:center' }),
     SITE ? h('p', { class: 'muted', style: 'margin:10px 0 0;font-size:12px' }, 'الموظف يدخل من نفس الصفحة بنفس رقمه.') : null,
     h('div', { class: 'or' }, 'لسه معندكش حساب؟'),
-    h('button', { class: 'btn ghost', onclick: () => showSignup('client') }, SITE ? 'اطلب رحلة / إنشاء حساب' : 'إنشاء حساب جديد'), SITE ? null : installButton(), h('div', { id: 'sos', class: 'sos' }))), true);
+    h('button', { class: 'btn ghost', onclick: () => showSignup('client') }, SITE ? 'اطلب رحلة / إنشاء حساب' : 'إنشاء حساب جديد'), (SITE || APP === 'driver') ? null : installButton(), h('div', { id: 'sos', class: 'sos' }))), true);
   publicInfo().then(j => { const box = $('#sos'); if (box) { box.replaceChildren(); if (!SITE && typeof note !== 'string' && j.brand_name && $('#co-name')) $('#co-name').textContent = tr(j.brand_name); if (j.emergency_whatsapp) box.append(waButton(j.emergency_whatsapp, 'للطوارئ: تواصل معنا على واتساب', 'طوارئ - نظام العمليات: ')); } const googleBox = $('#google-login'); if (googleBox && j.google_client_id) { googleBox.append(h('div', { class: 'or', style: 'margin:0 0 8px' }, SITE ? 'أو تسجيل الدخول باستخدام جوجل' : 'أو الدخول بجوجل (للموظفين بإيميل مسجل على حسابهم)')); googleButton(googleBox, j.google_client_id, null, $('#google-login')?.closest('.login')?.querySelector('.err')); } });
 }
 // ---------- واتساب ----------
