@@ -12,6 +12,11 @@ plugins {
 }
 
 android {
+    // AGP 9.3.1: مدقّقات lint دي بتقع بـNoSuchMethodError في JavaDocParser وبتفشّل بناء الـrelease.
+    // مش شغّالين على مشروعنا، فبنعطّلهم بدل ما نعطّل lint كله.
+    lint {
+        disable.addAll(listOf("EasterEgg", "StopShip"))
+    }
     namespace = "app.diziel.provider_app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion

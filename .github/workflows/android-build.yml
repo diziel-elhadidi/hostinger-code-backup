@@ -58,8 +58,6 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
             ~/.pub-cache
-            /usr/local/lib/android/sdk/ndk
-            /usr/local/lib/android/sdk/.temp
           key: gradle-v2-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/pubspec.lock') }}
           restore-keys: |
             gradle-v2-${{ runner.os }}-
@@ -140,8 +138,6 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
             ~/.pub-cache
-            /usr/local/lib/android/sdk/ndk
-            /usr/local/lib/android/sdk/.temp
           key: gradle-v2-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/pubspec.lock') }}
           restore-keys: |
             gradle-v2-${{ runner.os }}-
@@ -185,6 +181,17 @@ jobs:
           GOOGLE_WEB_CLIENT_ID=${{ vars.GOOGLE_WEB_CLIENT_ID }}
           GOOGLE_IOS_CLIENT_ID=${{ vars.GOOGLE_IOS_CLIENT_ID }}
           EOF
+
+      - name: تنزيل NDK مقدماً
+        run: |
+          set +e
+          SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SM" ]; then
+            yes | "$SM" --install "ndk;28.2.13676358" > /dev/null 2>&1 || echo "sdkmanager ما قدرش ينزّل NDK"
+          fi
+          ls "$SDK/ndk" 2>/dev/null
+          exit 0
 
       - name: بناء ${{ matrix.app }}
         env:
