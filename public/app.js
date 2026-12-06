@@ -381,7 +381,7 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
     catch (e) { const d = e.data || {}; if (d.need_email_otp || d.need_staff_email) { resendLeft = 30; tick(); cells.clear(); return; } err.textContent = tr(e.message); } };
   p.addEventListener('keydown', e => e.key === 'Enter' && go()); emIn.addEventListener('keydown', e => e.key === 'Enter' && go());
   fgUser.addEventListener('keydown', e => e.key === 'Enter' && go()); pw1.addEventListener('keydown', e => e.key === 'Enter' && go()); pw2.addEventListener('keydown', e => e.key === 'Enter' && go());
-  mount(entryWrap(h('div', { class: 'login' }, SITE ? null : h('div', { class: 'dz-mark-tile' }, h('img', { class: 'dz-mark', src: '/img/dz-mark.png', alt: 'ديزل', width: 72, height: 56 })), (() => { titleEl = h('h1', {}, SITE ? 'ادخل برقم موبايلك' : APPS[APP].t); return titleEl; })(), (() => { noteEl = h('p', { id: 'co-name' }, noteTxt); return noteEl; })(),
+  mount(entryWrap(h('div', { class: 'login' }, SITE ? null : h('div', { class: 'dz-mark-tile' }, h('img', { class: 'dz-mark', src: '/img/dz-mark.png?v=20261206b', alt: 'ديزل', width: 72, height: 56 })), (() => { titleEl = h('h1', {}, SITE ? 'ادخل برقم موبايلك' : APPS[APP].t); return titleEl; })(), (() => { noteEl = h('p', { id: 'co-name' }, noteTxt); return noteEl; })(),
     credPane, mailPane, codePane, fgReqPane, fgCodePane, fgNewPane, backRow, err, h('button', { class: 'btn purple', onclick: go }, 'متابعة'), fgLink,
     h('div', { id: 'google-login', style: 'margin:14px 0 0;text-align:center' }),
     SITE ? h('p', { class: 'muted', style: 'margin:10px 0 0;font-size:12px' }, 'الموظف يدخل من نفس الصفحة بنفس رقمه.') : null,
@@ -5447,7 +5447,7 @@ const LOGIN_FIRST = /^dashboard\./i.test(location.hostname);   // PH-15
 const SITE = !APP;   // الرابط الرئيسي (/) هو الموقع. /client /supplier /driver /staff هي التطبيقات.
 const brand = () => (S.meta && S.meta.settings.brand_name) || (S.pub && S.pub.brand_name) || 'ديزل';
 // الشعار: صورة لوجو ديزل في الموقع وتطبيقات الموبايل (نسخة فاتحة للخلفيات الغامقة)، والاسم مكتوب في تطبيق الموظفين أو لو البراند اتغيّر
-function brandLogo(href, onclick) { const dz = brand() === 'ديزل'; const kids = dz ? [h('img', { class: 'lg-d dz-mark', src: '/img/dz-mark.png', alt: 'ديزل', width: 190, height: 146 }), h('span', { class: 'dz-name' }, 'ديزل')] : [h('b', {}, brand())]; return href || onclick ? h('a', { class: 'dz-logo', href: href || '/', onclick: onclick ? (e) => { e.preventDefault(); onclick(); } : null, 'aria-label': brand() }, kids) : h('span', { class: 'dz-logo' }, kids); }
+function brandLogo(href, onclick) { const dz = brand() === 'ديزل'; const kids = dz ? [h('img', { class: 'lg-d dz-mark', src: '/img/dz-mark.png?v=20261206b', alt: 'ديزل', width: 190, height: 146 }), h('span', { class: 'dz-name' }, 'ديزل')] : [h('b', {}, brand())]; return href || onclick ? h('a', { class: 'dz-logo', href: href || '/', onclick: onclick ? (e) => { e.preventDefault(); onclick(); } : null, 'aria-label': brand() }, kids) : h('span', { class: 'dz-logo' }, kids); }
 // lx = هوية ديزل (ألوان اللوجو والتطبيق) على كل الشاشات: الموقع وتطبيقات الموبايل ونظام التشغيل (ops)
 function hideSplash() { const s = document.getElementById('splash'); if (!s) return; s.classList.add('out'); setTimeout(() => s.remove(), 320); }
 // ===== كل حقل كلمة مرور في النظام: زر عين لإظهار/إخفاء، ومؤشر قوة على حقول «كلمة جديدة» (طلب المالك 50669057/50670117) =====
