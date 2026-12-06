@@ -1,0 +1,52 @@
+name: partner-web
+
+# بناء نسخة ويب لتطبيق الناقل (partner) — للتصوير والمعاينة فقط.
+# التشغيل: Actions ← partner-web ← Run workflow.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.1"
+          cache: true
+
+      - name: ضبط قيم البناء من متغيرات المستودع
+        run: |
+          cat > config/diziel.env <<EOF
+          DIZIEL_API=${{ vars.DIZIEL_API }}
+          GOOGLE_WEB_CLIENT_ID=${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          GOOGLE_IOS_CLIENT_ID=${{ vars.GOOGLE_IOS_CLIENT_ID }}
+          EOF
+
+      - name: تجهيز الحزم
+        run: |
+          cd apps/provider_app
+          flutter pub get
+
+      - name: بناء نسخة الويب
+        run: |
+          chmod +x tool/build.sh
+          ./tool/build.sh partner web
+
+      - name: تجهيز الأرشيف
+        run: |
+          cd apps/provider_app/build/web_after
+          zip -qr "$GITHUB_WORKSPACE/partner-web.zip" .
+          ls -la "$GITHUB_WORKSPACE/partner-web.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: partner-web
+          path: partner-web.zip
+          retention-days: 7
