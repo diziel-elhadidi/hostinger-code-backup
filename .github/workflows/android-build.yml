@@ -283,7 +283,7 @@ jobs:
           git config user.name "ci"
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git fetch -q --depth 1 origin build-logs && git reset --hard -q FETCH_HEAD || true
-          cp "$RUNNER_TEMP"/art/*.log . 2>/dev/null || true
+          find "$RUNNER_TEMP/art" -type f -name '*.log' -exec cp {} . \; 2>/dev/null || true
           echo "run=$GITHUB_RUN_NUMBER sha=$GITHUB_SHA at=$(date -u)" > meta.txt
           git add -A
           git commit -q -m "logs run $GITHUB_RUN_NUMBER [skip ci]" || true
@@ -298,9 +298,9 @@ jobs:
           set -e
           tag="aab-${{ github.run_number }}"
           shopt -s nullglob
-          aabs=("$RUNNER_TEMP"/art/*.aab)
-          apks=("$RUNNER_TEMP"/art/*.apk)
-          logs=("$RUNNER_TEMP"/art/*.log)
+          mapfile -t aabs < <(find "$RUNNER_TEMP/art" -type f -name '*.aab')
+          mapfile -t apks < <(find "$RUNNER_TEMP/art" -type f -name '*.apk')
+          mapfile -t logs < <(find "$RUNNER_TEMP/art" -type f -name '*.log')
           if [ ${#aabs[@]} -eq 0 ] && [ ${#apks[@]} -eq 0 ]; then
             echo "مفيش أي ملف بناء اتولّد في الرن ده — مش هنعمل إصدار فاضي."
             echo "اللوجات اترفعت على فرع build-logs."
