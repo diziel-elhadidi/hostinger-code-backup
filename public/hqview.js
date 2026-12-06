@@ -481,6 +481,8 @@
           var r = el('div', 'padding:5px 8px;border-bottom:1px solid ' + LINE);
           r.appendChild(el('div', 'font-size:11.5px;font-weight:700;white-space:normal', String(x.text || '')));
           r.appendChild(el('div', 'font-size:10px;color:' + MUT, String(x.status || '') + ' • ' + String(x.decided_by || '') + ' • ' + String(x.decided_at || '').slice(0, 10)));
+          if (x.needs_analysis) r.appendChild(el('div', 'font-size:10.5px;font-weight:900;color:#ffb74d', 'مستني تحليل المستشارين'));
+          if (x.to_ref || x.routing_reason) r.appendChild(el('div', 'font-size:10.5px;color:' + MUT, 'رايح لـ' + String(x.to_ref || '—') + (x.routing_reason ? (' — ' + String(x.routing_reason)) : '')));
           var ops = OPINIONS.filter(function (o) { return String(o.decision_id) === String(x.id); });
           var wrs = WARNINGS.filter(function (w) { return String(w.decision_id) === String(x.id); });
           if (ops.length || wrs.length) {

@@ -31,10 +31,18 @@
   .hd b{font-size:16px}
   .hd .sp{flex:1}
   .hd a{color:var(--teal);font-size:12.5px;font-weight:800;text-decoration:none}
+  .top{position:sticky;top:0;z-index:9;display:flex;align-items:center;gap:10px;background:var(--bg);padding:8px 0 10px;margin:-14px 0 4px;border-bottom:1px solid var(--line)}
+  .back{display:inline-flex;align-items:center;gap:7px;background:var(--teal);color:#fff;text-decoration:none;border-radius:999px;padding:10px 18px;font-size:13.5px;font-weight:900}
+  .back:active{opacity:.85}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div class="top">
+    <a class="back" id="backBtn" href="/staff/#/hq">&#8592; رجوع للمقر</a>
+    <span style="flex:1"></span>
+    <a class="back" style="background:transparent;border:1px solid var(--teal);color:var(--teal)" href="/staff/">الداشبورد</a>
+  </div>
   <h1>القرارات</h1>
   <div class="sub">اكتب القرار واختار قسمه — بيتحفظ في قاعدة البيانات وبيظهر في القايمة تحت وفي شاشة المقر.</div>
 
@@ -43,18 +51,7 @@
     <input id="ti" maxlength="160" placeholder="مثال: تعيين وكيل مبيعات للقاهرة">
     <label for="tx">نص القرار</label>
     <textarea id="tx" maxlength="4000" placeholder="اكتب نص القرار بالتفصيل"></textarea>
-    <label for="dp">القسم</label>
-    <select id="dp">
-      <option value="">— اختار القسم —</option>
-      <option value="it">التقنية</option>
-      <option value="ops">التشغيل</option>
-      <option value="sales">المبيعات</option>
-      <option value="mkt">التسويق</option>
-      <option value="acc">الحسابات</option>
-      <option value="sec">الأمن والتدقيق</option>
-      <option value="maint">الصيانة</option>
-      <option value="exec">الإدارة</option>
-    </select>
+    <div class="sub" style="margin:2px 0 0">القسم بيتحدد تلقائي من كلام القرار — مش محتاج تختاره.</div>
     <button id="save">حفظ</button>
     <div class="msg" id="msg"></div>
   </div>
@@ -76,6 +73,10 @@ function render(list){
     var el=document.createElement("div");el.className="row";
     el.innerHTML='<div class="t"><div class="ti">'+esc(d.title||d.text||"")+'</div>'
       +(d.title&&d.text?'<div class="bo">'+esc(d.text)+'</div>':'')
+      +(d.needs_analysis?'<div class="meta" style="color:#ffb74d;font-weight:900">مستني تحليل المستشارين</div>':'')
+      +(d.analysis?'<div class="meta" style="white-space:normal"><b>التحليل:</b> '+esc(d.analysis)+'</div>':'')
+      +((d.to_ref||d.routing_reason)?'<div class="meta" style="white-space:normal"><b>رايح لمين:</b> '+esc(d.to_ref||"—")+' — <b>والسبب:</b> '+esc(d.routing_reason||"—")+'</div>':'')
+      +((d.opinions&&d.opinions.length)?'<div class="meta" style="white-space:normal"><b>توجيه المستشارين:</b><br>'+d.opinions.map(function(o){return esc(o.advisor_code||"")+": "+esc(o.opinion||"—")+(o.warning?" • تحذير: "+esc(o.warning):"")+(o.recommendation?" • توصية: "+esc(o.recommendation):"");}).join("<br>")+"</div>":"")
       +'<div class="meta">'+esc(NAMES[d.dept]||d.dept||"—")+' • في إيد '+esc(d.holder||"—")+' • '+esc(String(d.created_at||"").slice(0,10))+'</div></div>'
       +'<span class="badge '+(open?"b-new":"b-done")+'">'+(open?"مفتوح":"مقفول")+'</span>';
     box.appendChild(el);
@@ -96,7 +97,7 @@ $("#save").onclick=function(){
   if(!body){msg("اكتب نص القرار","err");return;}
   if(!dept){msg("اختار القسم","err");return;}
   var b=$("#save");b.disabled=true;msg("بيتحفظ…","");
-  fetch("/api/aihq/decisions",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json",accept:"application/json"},body:JSON.stringify({title:title,body:body,dept:dept})})
+  fetch("/api/aihq/decisions",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json",accept:"application/json"},body:JSON.stringify({title:title,body:body})})
     .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});})
     .then(function(x){
       b.disabled=false;

@@ -181,6 +181,32 @@ function openTasksFor(u) {
   } catch (e) { console.error('open tasks read', e && e.message); return { dept: dept, tasks: [] }; }
 }
 
+
+/* تحديد القسم تلقائيًا من عنوان ونص القرار: أعلى عدد كلمات مفتاحية بيكسب، ولو مفيش وضوح يبقى «عام» */
+const DEPT_WORDS = [
+  ['it', ['موقع', 'تطبيق', 'صفحة', 'صفحه', 'سيرفر', 'كود', 'برمجة', 'شاشة', 'داشبورد', 'نظام', 'لينك', 'رابط', 'قاعدة بيانات', 'api', 'app', 'overlay', 'واجهة']],
+  ['ops', ['تشغيل', 'رحلة', 'شحنة', 'سائق', 'عربية', 'أسطول', 'مخزن', 'توصيل', 'مينا', 'جمرك', 'بوليصة']],
+  ['sales', ['عميل', 'مبيعات', 'عرض سعر', 'تسعير', 'بيع', 'اتفاقية', 'عقد', 'طلب']],
+  ['mkt', ['تسويق', 'إعلان', 'اعلان', 'فيسبوك', 'انستجرام', 'محتوى', 'حملة', 'سوشيال', 'براند', 'فيديو']],
+  ['acc', ['حسابات', 'فاتورة', 'ضريبة', 'راتب', 'مصروف', 'تحصيل', 'ميزانية', 'دفتر', 'قيد']],
+  ['sec', ['أمن', 'امن', 'تدقيق', 'صلاحيات', 'ثغرة', 'اختراق', 'خصوصية', 'تحقق', '2fa']],
+  ['maint', ['صيانة', 'ورشة', 'إصلاح', 'اصلاح', 'قطع غيار', 'زيوت', 'إطارات', 'اطارات']],
+  ['exec', ['توظيف', 'هيكل', 'استراتيجية', 'مجلس', 'شراكة', 'مرتب']]
+];
+function classifyDept(txt) {
+  const t = String(txt || '').toLowerCase();
+  let best = '', score = 0;
+  for (const pair of DEPT_WORDS) { const d = pair[0]; let n = 0; for (const w of pair[1]) { if (t.indexOf(String(w).toLowerCase()) >= 0) n++; } if (n > score) { score = n; best = d; } }
+  return score ? best : 'عام';
+}
+
+
+/* مسار تحليل القرارات: القرار الجديد بيتحفظ needs_analysis=1 لحد ما المستشارين يكتبوا تحليلهم */
+(function ensureDecisionAnalysis() {
+  for (const c of ['needs_analysis INTEGER DEFAULT 1', 'analysis TEXT', 'to_ref TEXT', 'routing_reason TEXT', 'analyzed_at TEXT']) { try { D.db.exec('ALTER TABLE decisions ADD COLUMN ' + c); } catch (e) { /* موجود */ } }
+  for (const c of ['recommendation TEXT']) { try { D.db.exec('ALTER TABLE decision_opinions ADD COLUMN ' + c); } catch (e) { /* موجود */ } }
+})();
+
 async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
   {
     const tokRoute = (p[1] === 'agents' && method === 'GET') || (p[1] === 'heartbeat' && method === 'POST');
@@ -199,22 +225,57 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
   }
 
   if (p[0] !== 'aihq') return false;
+  if (p[1] === 'decisions' && p[2] && p[3] === 'opinions') {
+    if (!u || u.role !== 'admin') throw forbid('تحليل القرارات للأدمن أو المستشار المسجّل بس');
+    const id = parseInt(p[2], 10);
+    if (!id) throw bad('رقم القرار غلط');
+    const b = req._b0 || await readBody(req);
+    const analysis = String((b && b.analysis) || '').trim();
+    const toRef = String((b && b.to_ref) || '').trim();
+    const reason = String((b && b.routing_reason) || '').trim();
+    const advs = Array.isArray(b && b.advisors) ? b.advisors : [];
+    if (!analysis && !advs.length) throw bad('مفيش تحليل ولا آراء — اكتب التحليل الأول');
+    const nowIso = new Date().toISOString();
+    const exists = D.db.prepare('SELECT id,title,text FROM decisions WHERE id=?').get(id);
+    if (!exists) throw bad('القرار مش موجود');
+    const insO = D.db.prepare('INSERT INTO decision_opinions(decision_id,advisor_code,opinion,warning,recommendation,created_at) VALUES(?,?,?,?,?,?)');
+    let wrote = 0;
+    for (const a of advs) {
+      const code = String((a && a.code) || '').trim(); if (!code) continue;
+      const op = String((a && a.opinion) || '').trim(), wn = String((a && a.warning) || '').trim(), rc = String((a && a.recommendation) || '').trim();
+      if (!op && !wn && !rc) continue;
+      insO.run(id, code, op, wn, rc, nowIso); wrote++;
+    }
+    D.db.prepare('UPDATE decisions SET needs_analysis=0, analysis=?, to_ref=?, routing_reason=?, analyzed_at=? WHERE id=?').run(analysis, toRef, reason, nowIso, id);
+    let notif = null;
+    if (toRef || reason) {
+      notif = 'القرار «' + String(exists.title || exists.text || '').slice(0, 60) + '» رايح لـ' + (toRef || '—') + (reason ? (' — والسبب: ' + reason) : '');
+      try { D.db.prepare("INSERT OR IGNORE INTO agent_notifications(agent_code,task_id,type,text,created_at) VALUES('owner',?,'decision_routed',?,?)").run('decision-' + id, notif, nowIso); } catch (e) { console.error('decision notif', e && e.message); }
+    }
+    try { D.audit(u.username, 'decision_analyzed', 'decisions', String(id), { opinions: wrote, to_ref: toRef }); } catch (e) { console.error('audit', e && e.message); }
+    const row = D.db.prepare('SELECT id,title,text,dept,status,analysis,to_ref,routing_reason,analyzed_at,needs_analysis FROM decisions WHERE id=?').get(id);
+    const ops = D.db.prepare('SELECT advisor_code,opinion,warning,recommendation,created_at FROM decision_opinions WHERE decision_id=? ORDER BY id').all(id);
+    send(res, 200, { ok: true, decision: row, opinions: ops, notification: notif }); return true;
+  }
   if (p[1] === 'decisions') {
     if (!isOwnerUser(u)) throw forbid('شاشة المقر للمالك بس');
     if (method === 'GET') {
       let rows = [];
-      try { rows = D.db.prepare('SELECT id,title,text,dept,status,decided_by,decided_at,holder,created_at FROM decisions ORDER BY id DESC').all(); }
+      let pending = false; try { pending = new URL(req.url, 'http://x').searchParams.get('pending') === '1'; } catch (e) { pending = false; }
+      try { rows = D.db.prepare('SELECT id,title,text,dept,status,decided_by,decided_at,holder,created_at,needs_analysis,analysis,to_ref,routing_reason,analyzed_at FROM decisions' + (pending ? ' WHERE COALESCE(needs_analysis,1)=1' : '') + ' ORDER BY id DESC').all(); }
       catch (e) { console.error('decisions read', e && e.message); rows = []; }
-      send(res, 200, { decisions: rows }); return true;
+      try { const all = D.db.prepare('SELECT decision_id,advisor_code,opinion,warning,recommendation,created_at FROM decision_opinions ORDER BY id').all();
+        rows = rows.map(function (r) { r.opinions = all.filter(function (o) { return String(o.decision_id) === String(r.id); }); return r; }); } catch (e) { console.error('opinions join', e && e.message); }
+      send(res, 200, { decisions: rows, pending: pending }); return true;
     }
     const b = await readBody(req);
     const title = String((b && b.title) || '').trim();
     const body = String((b && (b.body || b.text)) || '').trim();
-    const dept = String((b && b.dept) || '').trim();
+    const dept = classifyDept(title + ' ' + body);   // القسم بيتحدد تلقائيًا من الكلام
     const DEPTS = ['ops', 'sales', 'acc', 'maint', 'sec', 'it', 'mkt', 'exec'];
     if (!title) throw bad('اكتب عنوان القرار');
     if (!body) throw bad('اكتب نص القرار');
-    if (DEPTS.indexOf(dept) < 0) throw bad('اختار القسم');
+
     const nowIso = new Date().toISOString();
     const ins = D.db.prepare("INSERT INTO decisions(title,text,dept,status,source,created_at,holder) VALUES(?,?,?,'جديد','decisions.html',?,?)").run(title, body, dept, nowIso, String(u.name || u.username || ''));
     try { D.audit(u.username, 'decision_create', 'decisions', String(ins.lastInsertRowid), { title: title, dept: dept }); } catch (e) { console.error('audit', e && e.message); }
@@ -307,7 +368,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
       for (const t of rows) { const k = String(t.assignee || '').trim(); if (!k) continue; (tbp[k] = tbp[k] || []).push({ code: t.code, title: t.title, status: t.status, priority: t.priority, due: t.due, project: t.project, pct: t.pct, by: t.requested_by || '', at: t.updated_at || '' }); }
     } catch (e) { tbp = {}; }
         let decs = [];
-    try { decs = D.db.prepare('SELECT id,text,decided_by,decided_at,source,dept,task_id,artifact_url,status FROM decisions ORDER BY id DESC LIMIT 40').all(); } catch (e) { console.error('decisions read failed', e && e.message); decs = []; }
+    try { decs = D.db.prepare('SELECT id,text,decided_by,decided_at,source,dept,task_id,artifact_url,status,needs_analysis,to_ref,routing_reason FROM decisions ORDER BY id DESC LIMIT 40').all(); } catch (e) { console.error('decisions read failed', e && e.message); decs = []; }
     let deptStats = [];
     try { deptStats = D.db.prepare("SELECT dept, COUNT(*) AS total, SUM(CASE WHEN status IN ('منفذ','مكتملة') THEN 1 ELSE 0 END) AS done FROM tasks WHERE dept IS NOT NULL AND TRIM(dept) <> '' GROUP BY dept").all(); } catch (e) { console.error('dept stats failed', e && e.message); deptStats = []; }
     let decisionStats = null;
