@@ -131,7 +131,7 @@
     var live = el('span', 'display:inline-flex;align-items:center;gap:6px;background:' + TEAL_SOFT + ';color:' + TEAL + ';border-radius:99px;padding:5px 12px;font-size:12.5px;font-weight:700');
     live.innerHTML = 'مباشر <span style="width:7px;height:7px;border-radius:50%;background:' + TEAL + ';display:block"></span>';
     head.appendChild(live);
-    wrap.appendChild(head);
+    /* هيدر الصفحة (المقر + مباشر) اتشال من /hq — سايبين شريط التطبيق العلوي بس */
     (function () {
       function hideBanner() {
         try {
@@ -314,22 +314,35 @@
   var ALL = [];
   function ms(s) { var t = Date.parse(String(s || '').replace(' ', 'T')); return isNaN(t) ? 0 : t; }
   function isDone(s) { return /^(منفذ|منفذة|مكتملة)$/.test(String(s || '')); }
-  var outer = el('div', 'display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap');
+  var outer = el('div', 'display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;justify-content:center;width:100%');
   outer.id = 'hq-root';
   if (!document.getElementById('hq-css')) {
     var hqCss = document.createElement('style'); hqCss.id = 'hq-css';
-    hqCss.textContent = 'body:has(#hq-root) #asst-fab{display:none!important}';
+    hqCss.textContent = 'body:has(#hq-root) #asst-fab{display:none!important}'
+      + 'body:has(#hq-root){overflow:hidden!important}'
+      + 'html:has(#hq-root){overflow:hidden!important}'
+      + '#hq-root .hq-card div[style*="display:flex"]{flex-wrap:wrap!important}'
+      + '#hq-root .hq-card div{overflow-wrap:break-word}'
+      + '#hq-root .hq-card div[style*="font-size:10.5px"]{font-size:12px!important}'
+      + '#hq-root .hq-card div[style*="font-size:11px"]{font-size:12.5px!important}'
+      + '#hq-root .hq-card div[style*="font-size:11.5px"]{font-size:13.5px!important}'
+      + '#hq-root .hq-card div[style*="font-size:12.5px"]{font-size:14.5px!important}'
+      + '#hq-root .hq-card div[style*="font-size:13px"]{font-size:15px!important}'
+      + '#hq-root .hq-card div[style*="font-size:15px"]{font-size:18px!important}'
+      + '#hq-root .hq-card div[style*="font-size:19px"]{font-size:22px!important}'
+      + '#hq-root .hq-card div[style*="font-size:22px"]{font-size:32px!important}';
     document.head.appendChild(hqCss);
   }
-  var mainCol = el('div', 'flex:1 1 420px;min-width:280px;display:grid;gap:14px;order:1');
+  var mainCol = el('div', 'flex:1 1 420px;min-width:0;max-width:1500px;margin:0 auto;display:grid;gap:14px;order:1;width:100%');
   var rail = el('div', 'flex:0 0 210px;max-width:210px;display:grid;gap:6px;order:2');
-  outer.appendChild(mainCol); outer.appendChild(rail);
+  outer.appendChild(mainCol);   /* شريط المستشارين اتشال من /hq — آراؤهم جوه بلوك القرارات */
   if (window.innerWidth < 1100) { mainCol.style.flex = '1 1 auto'; mainCol.style.minWidth = '0'; rail.style.flex = '0 0 84px'; rail.style.maxWidth = '84px'; rail.style.width = '84px'; }
   var box = mainCol;
   var decBox = el('div', 'display:grid;gap:8px');
   box.appendChild(decBox);
   var advBox = rail;
   var PROJ = null;   /* نسبة المشروع بتظهر جوه هيدر بلوك الأقسام مش كبلوك لوحده */
+  var ADVS = [], WARNINGS = [], OPINIONS = [];
   fetch('/api/aihq/hq', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
     var p = d && d.project; if (!p) { console.error('project pct مش موجود في الرد'); return; }
     PROJ = p; render();
@@ -337,6 +350,7 @@
   var SHORT = { 'ADV-01': 'تطوير الأعمال', 'FIN-01': 'المالي والتدقيق', 'LAW-01': 'قانوني دولي', 'LAW-02': 'قانوني مدني', 'SEC-01': 'أمن سيبراني', 'AUD-01': 'المدقق' };
   fetch('/api/aihq/hq', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
     var ad = (d && d.advisors) || []; if (!ad.length) return;
+    if (!rail.parentNode) return;   /* الشريط مش معروض على /hq */
     rail.appendChild(el('div', 'font-weight:900;font-size:12.5px;color:' + MUT + ';margin-bottom:2px', 'المستشارين'));
     ad.forEach(function (x) {
       var has = !!x.last_warning;
@@ -426,18 +440,12 @@
   box.appendChild(deptBox);
   fetch('/api/aihq/hq', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
     var ds = (d && d.decisions) || []; if (!ds.length) return;
+    ADVS = (d && d.advisors) || []; WARNINGS = (d && d.warnings) || []; OPINIONS = (d && d.opinions) || [];
     var st = (d && d.decision_stats) || { total: ds.length, open_n: 0, done_n: 0 };
-    var c = card();
-    c.appendChild(el('div', 'font-weight:900;font-size:15px;margin-bottom:4px', 'حالة القرارات'));
-    c.appendChild(el('div', 'font-size:11.5px;font-weight:800;color:' + TEAL + ';margin-bottom:8px', 'إجمالي ' + (+st.total || 0) + ' • مفتوح ' + (+st.open_n || 0) + ' • مقفول ' + (+st.done_n || 0)));
-    c.style.cursor = 'pointer'; c.onclick = function () { showDecisions(ds, st); };
-    ds.slice(0, 20).forEach(function (x) {
-      var row = el('div', 'padding:8px 10px;border:1px solid ' + LINE + ';border-radius:10px;margin:4px 0');
-      row.appendChild(el('div', 'font-weight:800;font-size:12.5px', String(x.text || '')));
-      var meta = String(x.status || '') + ' • ' + String(x.decided_by || '') + ' • ' + String(x.decided_at || '').slice(0, 10) + (x.dept ? (' • ' + x.dept) : '');
-      row.appendChild(el('div', 'font-size:11px;color:' + MUT, meta));
-      c.appendChild(row);
-    });
+    var c = card('cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:280px;gap:10px');
+    c.appendChild(el('div', 'font-weight:900;font-size:40px;color:' + INK + ';line-height:1.2', 'القرارات'));
+    c.appendChild(el('div', 'font-size:15px;font-weight:800;color:' + TEAL, (+st.total || ds.length) + ' قرارات'));
+    c.onclick = function () { showDecisions(ds, st); };
     decBox.appendChild(c);
   }).catch(function (e) { console.error('decisions ui', e && e.message); });
 
@@ -469,10 +477,40 @@
           var r = el('div', 'padding:5px 8px;border-bottom:1px solid ' + LINE);
           r.appendChild(el('div', 'font-size:11.5px;font-weight:700;white-space:normal', String(x.text || '')));
           r.appendChild(el('div', 'font-size:10px;color:' + MUT, String(x.status || '') + ' • ' + String(x.decided_by || '') + ' • ' + String(x.decided_at || '').slice(0, 10)));
+          var ops = OPINIONS.filter(function (o) { return String(o.decision_id) === String(x.id); });
+          var wrs = WARNINGS.filter(function (w) { return String(w.decision_id) === String(x.id); });
+          if (ops.length || wrs.length) {
+            var oline = el('div', 'font-size:10.5px;color:' + MUT + ';margin-top:2px;line-height:1.6;white-space:normal', 'آراء المستشارين: ' + ops.map(function (o) { return String(o.advisor_code || '') + ': ' + String(o.opinion || ''); }).join(' | ') + (wrs.length ? (' • تحذيرات: ' + wrs.map(function (w) { return String(w.advisor_code || '') + ': ' + String(w.text || ''); }).join(' | ')) : ''));
+            r.appendChild(oline);
+          } else {
+            r.appendChild(el('div', 'font-size:10.5px;color:' + MUT + ';margin-top:2px', 'مفيش آراء مستشارين مسجلة — دوس على القرار تشوف المستشارين الستة'));
+          }
+          r.style.cursor = 'pointer'; r.onclick = function (ev) { ev.stopPropagation(); showDecision(x); };
           k.appendChild(r);
         });
       });
       if (!ds.length) k.appendChild(el('div', 'font-size:12px;color:' + MUT, 'مفيش قرارات.'));
+    });
+  }
+  function showDecision(x) {
+    overlay('قرار — ' + String(x.text || '').slice(0, 50), function (k) {
+      k.appendChild(el('div', 'font-size:12.5px;font-weight:800;line-height:1.7;white-space:normal', String(x.text || '')));
+      var meta = [String(x.status || ''), String(x.dept || ''), String(x.decided_by || ''), String(x.decided_at || '').slice(0, 10)].filter(function (v) { return v && v.trim(); }).join(' • ');
+      k.appendChild(el('div', 'font-size:11px;color:' + MUT + ';margin-top:4px', meta));
+      if (x.holder) k.appendChild(el('div', 'font-size:11.5px;font-weight:800;margin-top:6px', 'في إيد: ' + String(x.holder)));
+      if (x.waiting_on) k.appendChild(el('div', 'font-size:11.5px;font-weight:800;margin-top:2px', 'مستني: ' + String(x.waiting_on)));
+      k.appendChild(el('div', 'font-weight:900;font-size:12.5px;margin:12px 0 4px', 'آراء المستشارين'));
+      if (!ADVS.length) k.appendChild(el('div', 'font-size:11.5px;color:' + MUT, 'مفيش مستشارين مسجلين.'));
+      ADVS.forEach(function (a) {
+        var op = null, wr = null;
+        OPINIONS.forEach(function (o) { if (!op && String(o.decision_id) === String(x.id) && String(o.advisor_code) === String(a.code)) op = o; });
+        WARNINGS.forEach(function (w) { if (!wr && String(w.decision_id) === String(x.id) && String(w.advisor_code) === String(a.code)) wr = w; });
+        var box = el('div', 'padding:6px 8px;border:1px solid ' + LINE + ';border-radius:9px;margin:4px 0');
+        box.appendChild(el('div', 'font-size:11.5px;font-weight:800', (SHORT[a.code] || String(a.name || '')) + ' (' + String(a.code || '') + ')'));
+        box.appendChild(el('div', 'font-size:11px;line-height:1.6;white-space:normal;color:' + (op ? INK : MUT), op ? String(op.opinion || '') : 'مفيش رأي مسجل على القرار ده'));
+        if (wr) box.appendChild(el('div', 'font-size:11px;line-height:1.6;white-space:normal;color:#E2574C;margin-top:3px', 'تحذير: ' + String(wr.text || '')));
+        k.appendChild(box);
+      });
     });
   }
   function showDepts() {
@@ -480,6 +518,7 @@
     ALL.forEach(function (t) { var dd = String(t.dept || ''); if (!dd) return; counts[dd] = counts[dd] || { total: 0, done: 0 }; counts[dd].total++; if (isDone(t.status)) counts[dd].done++; });
     var ids = Object.keys(counts);
     overlay('الأقسام — ' + ids.length + ' قسم • إجمالي ' + ALL.length + ' مهمة', function (k) {
+      if (PROJ) k.appendChild(el('div', 'font-size:12px;font-weight:800;color:' + TEAL + ';margin-bottom:8px;line-height:1.7', 'نسبة إنجاز المشروع ' + PROJ.pct + '% — مقفول ' + PROJ.done + ' من ' + PROJ.total + ' • مفتوح ' + PROJ.open + ' • خطة التطوير ' + PROJ.plan_done + ' من ' + PROJ.plan_total + ' • المهام ' + PROJ.tasks_done + ' من ' + PROJ.tasks_total));
       ids.sort(function (a, b) { return counts[b].total - counts[a].total; }).forEach(function (id) {
         var cN = counts[id], pct2 = cN.total ? Math.round(cN.done * 100 / cN.total) : 0;
         var r = el('div', 'display:flex;align-items:center;gap:8px;padding:8px;border:1px solid ' + LINE + ';border-radius:10px;margin:4px 0;cursor:pointer');
@@ -548,9 +587,9 @@
       var dDone = dt.filter(function (t) { return isDone(t.status); }).length;
       var dPct = dt.length ? Math.round(dDone / dt.length * 100) : 0;
       var c2 = card('cursor:pointer'); c2.setAttribute('role', 'button'); c2.tabIndex = 0;
-      var head = el('div', 'display:flex;align-items:center;gap:8px;margin-bottom:4px');
-      head.appendChild(el('div', 'font-weight:900;font-size:15px;flex:1', D.name));
-      head.appendChild(el('div', 'font-weight:800;font-size:12.5px;color:' + TEAL, 'إجمالي ' + dt.length + ' • مقفول ' + dDone + ' • نسبة الإقفال ' + dPct + '% (' + dDone + ' من ' + dt.length + ')'));
+      var head = el('div', 'display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:4px');
+      head.appendChild(el('div', 'font-weight:900;font-size:15px;flex:1 1 100%', D.name));
+      head.appendChild(el('div', 'font-weight:800;font-size:12.5px;color:' + TEAL + ';flex:1 1 100%', 'إجمالي ' + dt.length + ' • مقفول ' + dDone + ' • نسبة الإقفال ' + dPct + '% (' + dDone + ' من ' + dt.length + ')'));
       c2.appendChild(head);
       c2.appendChild(el('div', 'font-size:11.5px;color:' + MUT + ';margin-bottom:8px', D.owner));
       var bar = el('div', 'height:6px;border-radius:3px;background:var(--line,#E4E8EB);overflow:hidden;margin-bottom:10px');
@@ -563,6 +602,14 @@
       c2.onmouseleave = function () { c2.style.borderColor = ''; };
       deptBox.appendChild(c2);
     });
+    /* الشاشة الرئيسية: كلمة «الأقسام» + العدد بس — التفاصيل كلها في الأوفِرلاي */
+    while (deptBox.children.length > 1) deptBox.removeChild(deptBox.lastChild);
+    dHead.innerHTML = '';
+    dHead.className = 'hq-card';
+    dHead.style.cssText = 'cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:280px;gap:10px;background:var(--card,#fff);border:1px solid ' + LINE + ';border-radius:16px;padding:20px';
+    dHead.appendChild(el('div', 'font-weight:900;font-size:40px;color:' + INK + ';line-height:1.2', 'الأقسام'));
+    dHead.appendChild(el('div', 'font-size:15px;font-weight:800;color:' + TEAL, dCount + ' أقسام'));
+    dHead.onclick = function () { showDepts(); };
   }
   render();
   fetch('/api/aihq/hq', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
@@ -570,12 +617,12 @@
     if (!ALL.length) console.error('all_tasks فاضي — الشاشة هتعرض أرقام صفر');
     render();
   }).catch(function (e) { console.error('all tasks ui', e && e.message); });
-  var cols = el('div', 'display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap');
-  var decCol = el('div', 'flex:0 1 300px;min-width:240px;display:grid;gap:8px');
-  var deptCol = el('div', 'flex:1 1 260px;min-width:220px;display:grid;gap:14px');
+  var cols = el('div', 'display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;align-items:start');
+  var decCol = el('div', 'flex:1 1 0;min-width:0;display:grid;gap:8px;align-content:start;max-height:calc(100vh - 150px);overflow:auto');
+  var deptCol = el('div', 'flex:1 1 0;min-width:0;display:grid;gap:14px;align-content:start;max-height:calc(100vh - 140px);overflow:auto');
   decCol.appendChild(decBox); deptCol.appendChild(deptBox);
   cols.appendChild(decCol); cols.appendChild(deptCol);
-  if (window.innerWidth < 1100) { cols.style.flexDirection = 'column'; cols.style.alignItems = 'stretch'; decCol.style.flex = '1 1 auto'; decCol.style.maxWidth = 'none'; decCol.style.width = '100%'; deptCol.style.flex = '1 1 auto'; deptCol.style.width = '100%'; }
+  /* عمودين جنب بعض على كل عرض — كل عمود بيسكرول لوحده */
   mainCol.appendChild(cols);
   return outer;
   }

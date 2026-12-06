@@ -197,17 +197,18 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
       const total = ptot + ttot - ovl, done = pdone + tdone - ovl;
       project = { plan_total: ptot, plan_done: pdone, tasks_total: ttot, tasks_done: tdone, overlap: ovl, total: total, done: done, open: total - done, pct: total ? Math.round(done * 100 / total) : 0 };
     } catch (e) { console.error('project pct failed', e && e.message); project = null; }
-    let advisors = [], warnings = [];
+    let advisors = [], warnings = [], opinions = [];
     try {
       const adv = D.db.prepare("SELECT code,name,role,status,notes FROM employees WHERE role = 'advisor' ORDER BY code").all();
       let ws = [];
       try { ws = D.db.prepare('SELECT id,advisor_code,kind,text,where_at,action,status,decision_id,created_at FROM advisor_warnings ORDER BY id DESC LIMIT 60').all(); } catch (e) { ws = []; }
+      try { opinions = D.db.prepare('SELECT id,decision_id,advisor_code,opinion,warning,created_at FROM decision_opinions ORDER BY id DESC LIMIT 200').all(); } catch (e) { opinions = []; }
       advisors = adv.map((e) => { const mine = ws.filter((w) => String(w.advisor_code) === String(e.code)); return { code: e.code, name: e.name, brief: e.notes || '', status: e.status || '', warnings: mine.length, last_warning: mine[0] || null }; });
       warnings = ws;
     } catch (e) { console.error('advisors read failed', e && e.message); advisors = []; warnings = []; }
     let allTasks = [];
     try { allTasks = D.db.prepare('SELECT code,title,status,dept,assignee,created_at,done_at,updated_at,due,pct FROM tasks').all(); } catch (e) { console.error('all tasks read failed', e && e.message); allTasks = []; }
-    send(res, 200, Object.assign({}, pl, { tasks: tf, org, tasks_by_person: tbp, decisions: decs, dept_stats: deptStats, all_tasks: allTasks, advisors: advisors, warnings: warnings, project: project, decision_stats: decisionStats })); return true;
+    send(res, 200, Object.assign({}, pl, { tasks: tf, org, tasks_by_person: tbp, decisions: decs, dept_stats: deptStats, all_tasks: allTasks, advisors: advisors, warnings: warnings, opinions: opinions, project: project, decision_stats: decisionStats })); return true;
   }
   if (p[1] === 'close' && p[2] === 'tick') {
     if (!u || u.role !== 'admin') throw forbid('للأدمن فقط');
