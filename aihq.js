@@ -186,6 +186,8 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     try { decs = D.db.prepare('SELECT id,text,decided_by,decided_at,source,dept,task_id,artifact_url,status FROM decisions ORDER BY id DESC LIMIT 40').all(); } catch (e) { console.error('decisions read failed', e && e.message); decs = []; }
     let deptStats = [];
     try { deptStats = D.db.prepare("SELECT dept, COUNT(*) AS total, SUM(CASE WHEN status IN ('منفذ','مكتملة') THEN 1 ELSE 0 END) AS done FROM tasks WHERE dept IS NOT NULL AND TRIM(dept) <> '' GROUP BY dept").all(); } catch (e) { console.error('dept stats failed', e && e.message); deptStats = []; }
+    let decisionStats = null;
+    try { decisionStats = D.db.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='جديد' THEN 1 ELSE 0 END) AS open_n, SUM(CASE WHEN status='منفذ' THEN 1 ELSE 0 END) AS done_n FROM decisions").get(); } catch (e) { console.error('decision stats failed', e && e.message); }
     let project = null;
     try {
       const pt = D.db.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='منفذ' THEN 1 ELSE 0 END) AS done FROM dev_plan").get() || { total: 0, done: 0 };
@@ -205,7 +207,56 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     } catch (e) { console.error('advisors read failed', e && e.message); advisors = []; warnings = []; }
     let allTasks = [];
     try { allTasks = D.db.prepare('SELECT code,title,status,dept,assignee,created_at,done_at,updated_at,due,pct FROM tasks').all(); } catch (e) { console.error('all tasks read failed', e && e.message); allTasks = []; }
-    send(res, 200, Object.assign({}, pl, { tasks: tf, org, tasks_by_person: tbp, decisions: decs, dept_stats: deptStats, all_tasks: allTasks, advisors: advisors, warnings: warnings, project: project })); return true;
+    send(res, 200, Object.assign({}, pl, { tasks: tf, org, tasks_by_person: tbp, decisions: decs, dept_stats: deptStats, all_tasks: allTasks, advisors: advisors, warnings: warnings, project: project, decision_stats: decisionStats })); return true;
+  }
+  if (p[1] === 'close' && p[2] === 'tick') {
+    if (!u || u.role !== 'admin') throw forbid('للأدمن فقط');
+    const now = new Date().toISOString(), today = now.slice(0, 10);
+    let closed = 0, late = 0, report = null;
+    try {
+      const r1 = D.db.prepare("UPDATE tasks SET status='منفذ', done_at=COALESCE(done_at,?), updated_at=?, updated_by='الوكيل' WHERE status NOT IN ('منفذ','منفذة','مكتملة') AND proof_at IS NOT NULL AND TRIM(COALESCE(proof_at,'')) <> '' AND COALESCE(pct,0) >= 100").run(now, now);
+      closed = r1.changes || 0;
+      const r2 = D.db.prepare("UPDATE tasks SET late_at=? WHERE (late_at IS NULL OR late_at='') AND status NOT IN ('منفذ','منفذة','مكتملة') AND created_at IS NOT NULL AND (julianday('now') - julianday(created_at)) > 3").run(now);
+      late = r2.changes || 0;
+      const row = D.db.prepare("SELECT (SELECT COUNT(*) FROM tasks WHERE substr(COALESCE(done_at,''),1,10)=?) AS closed_today, (SELECT COUNT(*) FROM tasks WHERE substr(COALESCE(created_at,''),1,10)=?) AS opened_today, (SELECT COUNT(*) FROM tasks WHERE status NOT IN ('منفذ','منفذة','مكتملة')) AS open_total, (SELECT COUNT(*) FROM tasks WHERE late_at IS NOT NULL AND status NOT IN ('منفذ','منفذة','مكتملة')) AS late_total, (SELECT COUNT(*) FROM tasks) AS total").get(today, today);
+      const depts = D.db.prepare("SELECT dept, COUNT(*) AS total, SUM(CASE WHEN status IN ('منفذ','منفذة','مكتملة') THEN 1 ELSE 0 END) AS done FROM tasks WHERE dept IS NOT NULL AND TRIM(dept) <> '' GROUP BY dept").all();
+      report = { today: today, closed_now: closed, late_now: late, closed_today: row.closed_today, opened_today: row.opened_today, open_total: row.open_total, late_total: row.late_total, total: row.total, depts: depts };
+      console.log('daily-close tick', JSON.stringify({ closed: closed, late: late }));
+    } catch (e) { console.error('daily close failed', e && e.message); }
+    send(res, 200, { ok: true, report: report }); return true;
+  }
+  if (p[1] === 'notifs' && (p[2] || '') === '' && method === 'GET') {
+    if (!u) throw forbid('لازم تسجيل دخول');
+    try { D.db.exec("CREATE TABLE IF NOT EXISTS agent_notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, agent_code TEXT, task_id TEXT, type TEXT, text TEXT, read_at TEXT, created_at TEXT)"); } catch (e) { console.error('notif table', e && e.message); }
+    try { D.db.exec("CREATE UNIQUE INDEX IF NOT EXISTS agent_notifs_uniq ON agent_notifications(agent_code, task_id, type)"); } catch (e) {}
+    try {
+      const now = new Date().toISOString();
+      const rows = D.db.prepare("SELECT code,title,status,assignee,due FROM tasks WHERE TRIM(COALESCE(assignee,'')) <> ''").all();
+      const ins = D.db.prepare("INSERT OR IGNORE INTO agent_notifications(agent_code,task_id,type,text,created_at) VALUES(?,?,?,?,?)");
+      for (const t of rows) {
+        if (/^(منفذ|منفذة|مكتملة)$/.test(String(t.status || ''))) continue;
+        ins.run(String(t.assignee).trim(), String(t.code), 'assign', 'مهمة مسندة لك: ' + String(t.title || t.code) + (t.due ? (' • الموعد ' + String(t.due)) : ''), now);
+      }
+      const today = now.slice(0, 10);
+      const ags = D.db.prepare("SELECT assignee, COUNT(*) AS n FROM tasks WHERE TRIM(COALESCE(assignee,'')) <> '' AND status NOT IN ('منفذ','منفذة','مكتملة') GROUP BY assignee").all();
+      for (const g of ags) ins.run(String(g.assignee), 'digest-' + today, 'digest', 'ملخص الصبح: عندك ' + (+g.n || 0) + ' مهمة مفتوحة', now);
+    } catch (e) { console.error('notif backfill failed', e && e.message); }
+    let list = [], unread = 0, per = [];
+    try {
+      list = D.db.prepare("SELECT id,agent_code,task_id,type,text,read_at,created_at FROM agent_notifications ORDER BY id DESC LIMIT 200").all();
+      unread = (D.db.prepare("SELECT COUNT(*) AS n FROM agent_notifications WHERE read_at IS NULL").get() || { n: 0 }).n;
+      per = D.db.prepare("SELECT agent_code, COUNT(*) AS total, SUM(CASE WHEN read_at IS NULL THEN 1 ELSE 0 END) AS unread FROM agent_notifications GROUP BY agent_code").all();
+    } catch (e) { console.error('notif read failed', e && e.message); }
+    send(res, 200, { notifications: list, unread: unread, per_agent: per }); return true;
+  }
+  if (p[1] === 'notifs' && p[2] === 'read' && method === 'POST') {
+    if (!u) throw forbid('لازم تسجيل دخول');
+    const b = req._b0 || await readBody(req); const now = new Date().toISOString();
+    try {
+      if (b && b.all) D.db.prepare('UPDATE agent_notifications SET read_at=? WHERE read_at IS NULL').run(now);
+      else if (b && b.id) D.db.prepare('UPDATE agent_notifications SET read_at=? WHERE id=?').run(now, +b.id);
+    } catch (e) { console.error('notif mark failed', e && e.message); }
+    send(res, 200, { ok: true }); return true;
   }
   if (p[1] === 'heartbeat' && method === 'POST') {
     const want = hbToken();
