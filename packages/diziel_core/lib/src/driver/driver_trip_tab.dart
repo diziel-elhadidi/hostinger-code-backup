@@ -16,7 +16,10 @@ import 'driver_service.dart';
 /// The server has no coordinates for the place names, so the destination is
 /// handed to the maps app as text instead of being drawn on our own map.
 class DriverTripTab extends StatefulWidget {
-  const DriverTripTab({super.key});
+  const DriverTripTab({super.key, this.onFaceCapture});
+
+  /// بيتفتح لما السواق يضغط «تصوير وش السواق». التطبيق هو اللي بيحدد الشاشة.
+  final VoidCallback? onFaceCapture;
 
   @override
   State<DriverTripTab> createState() => _DriverTripTabState();
@@ -78,18 +81,19 @@ class _DriverTripTabState extends State<DriverTripTab> {
               ]),
             );
           }
-          return _TripView(trip: trip, stale: home.isStale, onRefresh: _reload, onNavigate: _navigate);
+          return _TripView(trip: trip, stale: home.isStale, onRefresh: _reload, onNavigate: _navigate, onFaceCapture: widget.onFaceCapture);
         },
       );
 }
 
 class _TripView extends StatelessWidget {
-  const _TripView({required this.trip, required this.stale, required this.onRefresh, required this.onNavigate});
+  const _TripView({required this.trip, required this.stale, required this.onRefresh, required this.onNavigate, this.onFaceCapture});
 
   final DriverTrip trip;
   final bool stale;
   final Future<void> Function() onRefresh;
   final void Function(String place) onNavigate;
+  final VoidCallback? onFaceCapture;
 
   @override
   Widget build(BuildContext context) {
@@ -161,6 +165,14 @@ class _TripView extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(child: FilledButton.icon(onPressed: trip.toPlace.isEmpty ? null : () => onNavigate(trip.toPlace), icon: const Icon(Icons.navigation), label: const Text('للتسليم'))),
           ]),
+          if (onFaceCapture != null) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: onFaceCapture,
+              icon: const Icon(Icons.face_retouching_natural),
+              label: const Text('تصوير وش السواق'),
+            ),
+          ],
           const SizedBox(height: 16),
           Text('مراحل الرحلة', style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
@@ -183,3 +195,4 @@ class _TripView extends StatelessWidget {
     );
   }
 }
+
