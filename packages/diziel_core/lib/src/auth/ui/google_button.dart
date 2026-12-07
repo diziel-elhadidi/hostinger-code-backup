@@ -9,10 +9,13 @@ import '../google_signin.dart';
 /// Official Google sign-in button: white surface, the Google "G", dark grey
 /// label, hairline border. Google's own colours, our height and radius.
 class GoogleSignInButton extends StatelessWidget {
-  const GoogleSignInButton({super.key, required this.onPressed, this.busy = false});
+  const GoogleSignInButton({super.key, required this.onPressed, this.busy = false, this.label = 'تسجيل الدخول باستخدام Google'});
 
   final VoidCallback? onPressed;
   final bool busy;
+
+  /// زرار التسجيل بيقول «سجّل بحساب جوجل»، ونفس الشكل بالظبط.
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -38,9 +41,9 @@ class GoogleSignInButton extends StatelessWidget {
                 else
                   Image.asset('assets/images/branding/g-logo.png', package: 'diziel_core', height: 20, width: 20),
                 const SizedBox(width: 10),
-                const Flexible(
+                Flexible(
                   child: Text(
-                    'تسجيل الدخول باستخدام Google',
+                    label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: Color(0xFF1F1F1F), fontSize: 15, fontWeight: FontWeight.w500, fontFamily: 'DZReadex'),
@@ -154,3 +157,4 @@ class _GoogleSignInSectionState extends State<GoogleSignInSection> {
     );
   }
 }
+
