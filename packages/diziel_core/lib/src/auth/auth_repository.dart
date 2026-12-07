@@ -25,6 +25,15 @@ class NeedsLoginCodeException extends AuthException {
   final bool totp;
 }
 
+/// Where the server sent the 6-digit code, and how long before it can be
+/// asked for again.
+class EmailCodeSent {
+  const EmailCodeSent({required this.maskedEmail, this.cooldownSeconds = 30});
+
+  final String maskedEmail;
+  final int cooldownSeconds;
+}
+
 /// Contract with the backend auth API. Every rule here (attempt limits, OTP
 /// expiry, which app may sign in which role) is enforced by the server; the
 /// apps never decide access on their own (spec §42.1).
@@ -77,6 +86,27 @@ abstract class AuthRepository {
   /// account; the app never creates a session from the token alone.
   Future<UserAccount> loginWithGoogle(String idToken, AppSurface surface);
 
+  /// Sends a 6-digit code to [email] and says where it went. For a client the
+  /// code is the whole sign-in: no password, no authenticator app.
+  Future<EmailCodeSent> requestEmailLoginCode(String email);
+
+  /// Signs in with the code sent by [requestEmailLoginCode].
+  Future<UserAccount> loginWithEmailCode(String email, String code, AppSurface surface);
+
+  /// Creates a client account. The server sends a code to [email] and opens no
+  /// session until [verifySignupCode] passes.
+  Future<EmailCodeSent> signUpClient({
+    required String name,
+    required String phone,
+    required String password,
+    required String email,
+    required String clientClass,
+  });
+
+  Future<EmailCodeSent> resendSignupCode(String email);
+
+  Future<UserAccount> verifySignupCode({required String email, required String code, required AppSurface surface});
+
   Future<void> logout();
 
   /// Deletes the signed-in account on the server (Google Play requirement).
@@ -84,3 +114,4 @@ abstract class AuthRepository {
   /// server refuses or the endpoint is not there yet.
   Future<void> deleteAccount();
 }
+
