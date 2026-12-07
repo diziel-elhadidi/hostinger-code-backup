@@ -1,6 +1,6 @@
 name: partner-web
 
-# build face capture preview - previewQuery fix
+# build face capture preview - same-origin api
 
 # بناء نسخة ويب لتطبيق الناقل (partner) — للتصوير والمعاينة فقط.
 # التشغيل: Actions ← partner-web ← Run workflow.
@@ -29,7 +29,7 @@ jobs:
       - name: ضبط قيم البناء من متغيرات المستودع
         run: |
           cat > config/diziel.env <<EOF
-          DIZIEL_API=${{ vars.DIZIEL_API }}
+          DIZIEL_API=same-origin
           GOOGLE_WEB_CLIENT_ID=${{ vars.GOOGLE_WEB_CLIENT_ID }}
           GOOGLE_IOS_CLIENT_ID=${{ vars.GOOGLE_IOS_CLIENT_ID }}
           EOF
