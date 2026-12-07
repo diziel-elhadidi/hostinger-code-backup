@@ -50,9 +50,10 @@ class _InstallAppButtonState extends State<InstallAppButton> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     if (_ready) {
-      return FilledButton.tonalIcon(
+      // ثانوي عن قصد: الإجراء الأساسي في الشاشة واحد بس (ابعت الكود / دخول).
+      return OutlinedButton.icon(
         onPressed: _install,
-        icon: const Icon(Icons.install_mobile),
+        icon: const Icon(Icons.install_mobile, size: 18),
         label: const Text('ثبّت التطبيق'),
       );
     }
