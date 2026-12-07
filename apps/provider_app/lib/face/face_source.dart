@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 /// نتيجة فحص جودة الوش قبل ما نسمح بالتصوير.
-enum FaceGate { ok, noFace, multiple, far, near, dark, bright, covered, turned }
+enum FaceGate { ok, noFace, multiple, far, near, outOfFrame, dark, bright, covered, turned }
 
 /// قراءة واحدة: عدد الوشوش، مستطيل أول وش، زوايا الراس، وسطوع الصورة.
 class FaceSample {
@@ -53,6 +53,7 @@ class FaceQuality {
     this.minBrightness = 0.28,
     this.maxBrightness = 0.92,
     this.minEyesOpen = 0.35,
+    this.minInsideFraction = 0.80,
   });
 
   final double minFaceRatio;
@@ -64,13 +65,20 @@ class FaceQuality {
   final double maxBrightness;
   final double minEyesOpen;
 
-  FaceVerdict evaluate(FaceSample s) {
+  /// أقل نسبة من مساحة الوش لازم تكون جوه المنطقة الآمنة (٠.٨ = ٨٠٪).
+  final double minInsideFraction;
+
+  /// [inside] = نسبة مساحة الوش اللي جوه المنطقة الآمنة من الكادر.
+  FaceVerdict evaluate(FaceSample s, {double inside = 1}) {
     if (s.faceCount == 0) return const FaceVerdict(FaceGate.noFace, 'خلي وشك جوه الإطار');
     if (s.faceCount > 1) return const FaceVerdict(FaceGate.multiple, 'وش واحد بس');
     if (s.brightness < minBrightness) return const FaceVerdict(FaceGate.dark, 'نور أكتر');
     if (s.brightness > maxBrightness) return const FaceVerdict(FaceGate.bright, 'في نور قوي على وشك، غيّر مكانك');
     if (s.faceRatio < minFaceRatio) return const FaceVerdict(FaceGate.far, 'قرّب شوية');
     if (s.faceRatio > maxFaceRatio) return const FaceVerdict(FaceGate.near, 'ابعد شوية');
+    if (inside < minInsideFraction) {
+      return const FaceVerdict(FaceGate.outOfFrame, 'وشك طالع بره الكادر، رجّعه للنص');
+    }
     if (s.yaw.abs() > maxYaw || s.pitch.abs() > maxPitch || s.roll.abs() > maxRoll) {
       return const FaceVerdict(FaceGate.turned, 'بص للكاميرا وخلي وشك عدل');
     }
@@ -78,7 +86,7 @@ class FaceQuality {
     if (eyes != null && eyes < minEyesOpen) {
       return const FaceVerdict(FaceGate.covered, 'شيل الحاجة من على وشك وافتح عينك');
     }
-    return const FaceVerdict(FaceGate.ok, 'تمام، اضغط التصوير');
+    return const FaceVerdict(FaceGate.ok, 'تمام');
   }
 }
 
