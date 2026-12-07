@@ -596,10 +596,11 @@ abstract class PortalService implements QuoteReplier {
   /// [driver] picks the driver's list (/api/driver/docs) instead of the party's.
   Future<List<SharedDoc>> docs({bool driver = false});
   Future<List<int>> docBytes(int id, {bool driver = false});
-  Future<void> uploadTripDoc({required String trip, required String kind, double? amount, String note = '', required String fileName, required List<int> bytes});
+  /// بيرجّع بصمة sha256 اللي السيرفر حسبها للملف اللي وصل، أو null لو مش بيرجّعها.
+  Future<String?> uploadTripDoc({required String trip, required String kind, double? amount, String note = '', required String fileName, required List<int> bytes});
 
   Future<Onboarding> onboarding();
-  Future<void> uploadDoc(int docId, String fileName, List<int> bytes);
+  Future<String?> uploadDoc(int docId, String fileName, List<int> bytes);
 
   Future<List<ServerNotice>> notices();
   Future<void> markNoticesRead();
@@ -731,15 +732,19 @@ class HttpPortalService implements PortalService {
   Future<List<int>> docBytes(int id, {bool driver = false}) => api.getBytes('${driver ? 'driver' : 'portal'}/docs/$id/file');
 
   @override
-  Future<void> uploadTripDoc({required String trip, required String kind, double? amount, String note = '', required String fileName, required List<int> bytes}) =>
-      api.post('driver/docs', {'code': trip, 'kind': kind, if (amount != null) 'amount': amount, if (note.isNotEmpty) 'note': note, 'name': fileName, 'data': base64Encode(bytes)});
+  Future<String?> uploadTripDoc({required String trip, required String kind, double? amount, String note = '', required String fileName, required List<int> bytes}) async {
+    final r = await api.post('driver/docs', {'code': trip, 'kind': kind, if (amount != null) 'amount': amount, if (note.isNotEmpty) 'note': note, 'name': fileName, 'data': base64Encode(bytes)});
+    return r is Map ? r['sha256'] as String? : null;
+  }
 
   @override
   Future<Onboarding> onboarding() async => Onboarding(await api.get('me/onboarding') as Map);
 
   @override
-  Future<void> uploadDoc(int docId, String fileName, List<int> bytes) =>
-      api.post('me/docs/$docId', {'name': fileName, 'data': base64Encode(bytes)});
+  Future<String?> uploadDoc(int docId, String fileName, List<int> bytes) async {
+    final r = await api.post('me/docs/$docId', {'name': fileName, 'data': base64Encode(bytes)});
+    return r is Map ? r['sha256'] as String? : null;
+  }
 
   @override
   Future<List<ServerNotice>> notices() async =>
@@ -948,9 +953,10 @@ class MockPortalService implements PortalService {
   }
 
   @override
-  Future<void> uploadTripDoc({required String trip, required String kind, double? amount, String note = '', required String fileName, required List<int> bytes}) async {
+  Future<String?> uploadTripDoc({required String trip, required String kind, double? amount, String note = '', required String fileName, required List<int> bytes}) async {
     await _wait();
     _shared.insert(0, {'id': 100 + _shared.length, 'group': 'رحلة $trip', 'kind': kind, 'name': fileName, 'note': amount != null ? 'المبلغ ${amount.round()} ج.م' : note});
+    return null;
   }
 
   final _reports = <Map>[];
@@ -984,7 +990,7 @@ class MockPortalService implements PortalService {
   }
 
   @override
-  Future<void> uploadDoc(int docId, String fileName, List<int> bytes) async {
+  Future<String?> uploadDoc(int docId, String fileName, List<int> bytes) async {
     await _wait();
     for (final d in _docs) {
       if (d['id'] == docId) {
@@ -993,6 +999,7 @@ class MockPortalService implements PortalService {
         d['note'] = '';
       }
     }
+    return null;
   }
 
   @override
@@ -1001,3 +1008,4 @@ class MockPortalService implements PortalService {
   @override
   Future<void> markNoticesRead() async {}
 }
+
