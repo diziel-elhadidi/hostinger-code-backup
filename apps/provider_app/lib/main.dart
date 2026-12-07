@@ -345,7 +345,8 @@ class _DriverPanelState extends State<_DriverPanel> {
       messenger.showSnackBar(const SnackBar(content: Text('صوّر إيصال الاستلام الموقّع بعد ما تأكد التسليم')));
       return;
     }
-    final shot = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 70, maxWidth: 1800);
+    // إثبات التسليم مستند: من غير ضغط ولا تصغير، البايت الأصلي زي ما الكاميرا طلعته.
+    final shot = await ImagePicker().pickImage(source: ImageSource.camera);
     if (shot == null || !mounted) return;
     setState(() => _busy = true);
     try {
@@ -713,4 +714,5 @@ class FacePreviewApp extends StatelessWidget {
     );
   }
 }
+
 
