@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="ديزل شريك: لأصحاب العربيات والسواقين">
+
+  <!--
+    Uncomment the tag below to lay the app out underneath the parts of the
+    screen that the device obstructs, such as a display cutout, the rounded
+    corners of the screen, or a home indicator.
+
+    Without it, the browser keeps the app clear of them, and `SafeArea` and
+    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
+    screen, and it is up to the app to keep its own content out of the way,
+    which is what `SafeArea` is for.
+  -->
+  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="provider_app">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>ديزل شريك</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <!--
+    You can customize the "flutter_bootstrap.js" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+
+  <!-- كاشف الوش في المتصفح للمعاينة بس (MediaPipe، بيشتغل محليا ومن غير أي تكلفة).
+       بيتحمّل وقت الحاجة، مش مع تحميل التطبيق. -->
+  <script>
+    window.dzFaceAnalyze = async function (mode) {
+      const V = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+      const SRC = {
+        ok: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Old_man_face.jpg/960px-Old_man_face.jpg',
+        none: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Utah_Dunes_Landscape_-_West_Desert_District.jpg/960px-Utah_Dunes_Landscape_-_West_Desert_District.jpg',
+        two: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Old_man_face.jpg/960px-Old_man_face.jpg'
+      };
+      const url = SRC[mode] || SRC.ok;
+      const vision = await import(V + '/vision_bundle.mjs');
+      if (!window.__dzDet) {
+        const fileset = await vision.FilesetResolver.forVisionTasks(V + '/wasm');
+        window.__dzDet = await vision.FaceDetector.createFromOptions(fileset, {
+          baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite' },
+          runningMode: 'IMAGE',
+          minDetectionConfidence: 0.4
+        });
+      }
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.src = url;
+      await img.decode();
+      // كادر طولي زي كاميرا الموبايل (720×1080) عشان المعاينة تشبه الشاشة الحقيقية
+      const w = 720, h = 1080;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#20282e';
+      ctx.fillRect(0, 0, w, h);
+      const fit = Math.min(w / img.naturalWidth, h / img.naturalHeight) * 0.92;
+      const dw = img.naturalWidth * fit, dh = img.naturalHeight * fit;
+      const draw = (scale) => {
+        const sw = dw * scale, sh = dh * scale;
+        ctx.drawImage(img, (w - sw) / 2, (h - sh) / 2, sw, sh);
+      };
+      if (mode === 'near') {
+        draw(2.2); // وش قريب جدًا: أكبر من الكادر
+      } else if (mode === 'far') {
+        draw(0.58); // وش بعيد: صغير في النص
+      } else if (mode === 'two') {
+        // نفس الوش مرتين جنب بعض، كل واحد فوق ٢٨٪ من العرض
+        const s = 0.95;
+        const sw = dw * s, sh = dh * s;
+        const cx = 0.542; // مركز الوش جوه الصورة الأصلية
+        ctx.drawImage(img, w * 0.22 - sw * cx, (h - sh) / 2, sw, sh);
+        ctx.drawImage(img, w * 0.78 - sw * cx, (h - sh) / 2, sw, sh);
+      } else {
+        draw(1.0); // مسافة معقولة
+      }
+      if (mode === 'dark') {
+        const d = ctx.getImageData(0, 0, w, h);
+        for (let i = 0; i < d.data.length; i += 4) {
+          d.data[i] *= 0.12; d.data[i + 1] *= 0.12; d.data[i + 2] *= 0.12;
+        }
+        ctx.putImageData(d, 0, 0);
+      }
+      const res = window.__dzDet.detect(c);
+      const dets = (res && res.detections) || [];
+      const box = dets.length ? dets[0].boundingBox : null;
+      // السطوع بيتقاس على الوش نفسه لو اتلقط، وإلا على الكادر كله
+      const bx = box ? Math.max(0, Math.round(box.originX)) : 0;
+      const by = box ? Math.max(0, Math.round(box.originY)) : 0;
+      const bw = box ? Math.max(1, Math.min(w - bx, Math.round(box.width))) : w;
+      const bh = box ? Math.max(1, Math.min(h - by, Math.round(box.height))) : h;
+      const px = ctx.getImageData(bx, by, bw, bh).data;
+      let sum = 0;
+      for (let i = 0; i < px.length; i += 4) sum += (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
+      const brightness = sum / (px.length / 4) / 255;
+      return JSON.stringify({
+        w: w, h: h, count: dets.length, brightness: brightness,
+        box: box ? { x: box.originX, y: box.originY, w: box.width, h: box.height } : null,
+        image: c.toDataURL('image/jpeg', 0.85)
+      });
+    };
+  </script>
+  <script>
+    // تثبيت التطبيق: كروم بيبعت الحدث ده لما يبقى جاهز، وبنخزنه لحد ما
+    // المستخدم يدوس «ثبّت التطبيق».
+    window.__dzInstallEvent = null;
+    window.dzInstallReady = function () {
+      return window.__dzInstallEvent !== null;
+    };
+    window.dzInstallPrompt = function () {
+      var e = window.__dzInstallEvent;
+      if (!e) return false;
+      e.prompt();
+      window.__dzInstallEvent = null;
+      return true;
+    };
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__dzInstallEvent = e;
+    });
+    window.addEventListener('appinstalled', function () {
+      window.__dzInstallEvent = null;
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
+
+
