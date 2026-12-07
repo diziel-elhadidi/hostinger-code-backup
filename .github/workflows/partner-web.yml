@@ -1,6 +1,6 @@
 name: partner-web
 
-# build 14 - install button secondary
+# build 15 - password label for website login
 
 # بناء نسخة ويب لتطبيق الناقل (partner) — للتصوير والمعاينة فقط.
 # التشغيل: Actions ← partner-web ← Run workflow.
