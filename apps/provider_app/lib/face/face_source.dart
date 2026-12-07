@@ -45,7 +45,7 @@ class FaceVerdict {
 /// حدود الجودة. كلها في مكان واحد عشان تتظبط من غير ما نلمس الشاشة.
 class FaceQuality {
   const FaceQuality({
-    this.minFaceRatio = 0.20,
+    this.minFaceRatio = 0.28,
     this.maxFaceRatio = 0.75,
     this.maxYaw = 18,
     this.maxPitch = 16,
