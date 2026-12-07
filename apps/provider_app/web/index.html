@@ -82,7 +82,19 @@
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
       const ctx = c.getContext('2d');
-      ctx.drawImage(img, 0, 0);
+      if (mode === 'near') {
+        // قص مركزي: الوش أكبر بكتير (محاكاة إن السواق قريب جدًا من الكاميرا)
+        const cw = w * 0.46, ch = h * 0.46;
+        ctx.drawImage(img, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, w, h);
+      } else if (mode === 'far') {
+        // الصورة كلها صغيرة في النص (محاكاة إن السواق بعيد)
+        ctx.fillStyle = '#20282e';
+        ctx.fillRect(0, 0, w, h);
+        const sc = 0.40;
+        ctx.drawImage(img, (w - w * sc) / 2, (h - h * sc) / 2, w * sc, h * sc);
+      } else {
+        ctx.drawImage(img, 0, 0);
+      }
       if (mode === 'dark') {
         const d = ctx.getImageData(0, 0, w, h);
         for (let i = 0; i < d.data.length; i += 4) {
