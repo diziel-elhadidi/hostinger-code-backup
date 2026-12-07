@@ -1,6 +1,6 @@
 name: partner-web
 
-# build face capture preview - same-origin api
+# build face capture preview - face box fix
 
 # بناء نسخة ويب لتطبيق الناقل (partner) — للتصوير والمعاينة فقط.
 # التشغيل: Actions ← partner-web ← Run workflow.
