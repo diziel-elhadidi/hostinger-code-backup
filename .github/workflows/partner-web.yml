@@ -1,6 +1,6 @@
 name: partner-web
 
-# build 12 - email code login, google signup, install button
+# build 13 - delivery proof upload without compression
 
 # بناء نسخة ويب لتطبيق الناقل (partner) — للتصوير والمعاينة فقط.
 # التشغيل: Actions ← partner-web ← Run workflow.
