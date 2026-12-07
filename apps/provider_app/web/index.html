@@ -78,28 +78,31 @@
       img.crossOrigin = 'anonymous';
       img.src = url;
       await img.decode();
-      const w = img.naturalWidth, h = img.naturalHeight;
+      // كادر طولي زي كاميرا الموبايل (720×1080) عشان المعاينة تشبه الشاشة الحقيقية
+      const w = 720, h = 1080;
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
       const ctx = c.getContext('2d');
+      ctx.fillStyle = '#20282e';
+      ctx.fillRect(0, 0, w, h);
+      const fit = Math.min(w / img.naturalWidth, h / img.naturalHeight) * 0.92;
+      const dw = img.naturalWidth * fit, dh = img.naturalHeight * fit;
+      const draw = (scale) => {
+        const sw = dw * scale, sh = dh * scale;
+        ctx.drawImage(img, (w - sw) / 2, (h - sh) / 2, sw, sh);
+      };
       if (mode === 'near') {
-        // قص مركزي: الوش أكبر بكتير (محاكاة إن السواق قريب جدًا من الكاميرا)
-        const cw = w * 0.46, ch = h * 0.46;
-        ctx.drawImage(img, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, w, h);
-      } else if (mode === 'two') {
-        // نفس الصورة مرتين جنب بعض: وشين مؤكدين للاختبار
-        ctx.fillStyle = '#20282e';
-        ctx.fillRect(0, 0, w, h);
-        ctx.drawImage(img, 0, 0, w * 0.5, h);
-        ctx.drawImage(img, w * 0.5, 0, w * 0.5, h);
+        draw(2.2); // وش قريب جدًا: أكبر من الكادر
       } else if (mode === 'far') {
-        // الصورة كلها صغيرة في النص (محاكاة إن السواق بعيد)
-        ctx.fillStyle = '#20282e';
-        ctx.fillRect(0, 0, w, h);
-        const sc = 0.40;
-        ctx.drawImage(img, (w - w * sc) / 2, (h - h * sc) / 2, w * sc, h * sc);
+        draw(0.45); // وش بعيد: صغير في النص
+      } else if (mode === 'two') {
+        // نص الصورة الشمال ونصها اليمين جنب بعض: وشين
+        const half = img.naturalWidth / 2;
+        const sw = w * 0.46, sh = h * 0.9;
+        ctx.drawImage(img, 0, 0, half, img.naturalHeight, w * 0.02, (h - sh) / 2, sw, sh);
+        ctx.drawImage(img, half, 0, half, img.naturalHeight, w * 0.52, (h - sh) / 2, sw, sh);
       } else {
-        ctx.drawImage(img, 0, 0);
+        draw(1.0); // مسافة معقولة
       }
       if (mode === 'dark') {
         const d = ctx.getImageData(0, 0, w, h);
