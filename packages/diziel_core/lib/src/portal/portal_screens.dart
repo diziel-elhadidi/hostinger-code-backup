@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 import 'dart:async';
 
+import 'package:crypto/crypto.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -436,7 +438,8 @@ Future<void> showPaymentProof(BuildContext context, PortalHome home) async {
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () async {
-              final f = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 75, maxWidth: 2000);
+              // من غير imageQuality ولا maxWidth: البايت الأصلي زي ما اتاخد.
+              final f = await ImagePicker().pickImage(source: ImageSource.gallery);
               if (f != null) setSheet(() => file = f);
             },
             icon: Icon(file == null ? Icons.image_outlined : Icons.check_circle, color: file == null ? null : DzColors.success),
@@ -828,11 +831,18 @@ Future<void> showTripDocUpload(BuildContext context, String trip) async {
     ),
   );
   if (src == null || !context.mounted) return;
-  final shot = await ImagePicker().pickImage(source: src, imageQuality: 70, maxWidth: 1800);
+  final shot = await ImagePicker().pickImage(source: src);
   if (shot == null || !context.mounted) return;
   final name = shot.name.contains('.') ? shot.name : '${shot.name}.jpg';
   final a = double.tryParse(normalizeDigits(amount.text));
-  await _run(context, () async => portal.uploadTripDoc(trip: trip, kind: kind, amount: kind == 'مصروفات طريق' ? a : null, note: note.text.trim(), fileName: name, bytes: await shot.readAsBytes()), done: 'اترفع، والعميل وصاحب العربية هيشوفوه');
+  final bytes = await shot.readAsBytes();
+  await _run(context, () async {
+    final mine = sha256.convert(bytes).toString();
+    final server = await portal.uploadTripDoc(trip: trip, kind: kind, amount: kind == 'مصروفات طريق' ? a : null, note: note.text.trim(), fileName: name, bytes: bytes);
+    if (server != null && server != mine) {
+      debugPrint('تحذير: بصمة "$name" مش مطابقة. الجهاز: $mine — السيرفر: $server');
+    }
+  }, done: 'اترفع، والعميل وصاحب العربية هيشوفوه');
 }
 
 // ---------------------------------------------------------------- تحت المراجعة
@@ -862,21 +872,50 @@ class _OnboardingDocsViewState extends State<OnboardingDocsView> {
 
   Future<void> _upload(OnboardingDoc d) async {
     final portal = ServicesScope.of(context).portal;
-    final src = await showModalBottomSheet<ImageSource>(
+    final choice = await showModalBottomSheet<String>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(leading: const Icon(Icons.photo_camera_outlined), title: const Text('صوّر بالكاميرا'), onTap: () => Navigator.pop(context, ImageSource.camera)),
-          ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('اختار من الصور'), onTap: () => Navigator.pop(context, ImageSource.gallery)),
+          ListTile(leading: const Icon(Icons.photo_camera_outlined), title: const Text('صوّر بالكاميرا'), onTap: () => Navigator.pop(context, 'camera')),
+          ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('اختار من الصور'), onTap: () => Navigator.pop(context, 'gallery')),
+          ListTile(leading: const Icon(Icons.attach_file), title: const Text('اختار ملف (PDF أو Word)'), onTap: () => Navigator.pop(context, 'file')),
         ]),
       ),
     );
-    if (src == null) return;
-    final shot = await ImagePicker().pickImage(source: src, imageQuality: 75, maxWidth: 2000);
-    if (shot == null || !mounted) return;
+    if (choice == null || !mounted) return;
+    List<int>? bytes;
+    late String name;
+    if (choice == 'file') {
+      final picked = await FilePicker.platform.pickFiles(
+        withData: true,
+        type: FileType.custom,
+        allowedExtensions: const ['pdf', 'docx', 'jpg', 'jpeg', 'png'],
+      );
+      if (picked == null || picked.files.isEmpty) return;
+      final f = picked.files.first;
+      if (f.bytes == null) return;
+      bytes = f.bytes;
+      name = f.name;
+    } else {
+      // من غير imageQuality ولا maxWidth: المستند بيترفع بالبايت الأصلي.
+      final shot = await ImagePicker().pickImage(
+        source: choice == 'camera' ? ImageSource.camera : ImageSource.gallery,
+      );
+      if (shot == null) return;
+      bytes = await shot.readAsBytes();
+      name = shot.name.contains('.') ? shot.name : '${shot.name}.jpg';
+    }
+    if (!mounted || bytes == null) return;
     setState(() => _busy = d.id);
-    final name = shot.name.contains('.') ? shot.name : '${shot.name}.jpg';
-    await _run(context, () async => portal.uploadDoc(d.id, name, await shot.readAsBytes()), done: 'اترفع "${d.title}"، وفريق ديزل هيراجعه');
+    final body = bytes;
+    final fileName = name;
+    await _run(context, () async {
+      final mine = sha256.convert(body).toString();
+      final server = await portal.uploadDoc(d.id, fileName, body);
+      if (server != null && server != mine) {
+        debugPrint('تحذير: بصمة "$fileName" مش مطابقة. الجهاز: $mine — السيرفر: $server');
+      }
+    }, done: 'اترفع "${d.title}"، وفريق ديزل هيراجعه');
     if (mounted) {
       setState(() => _busy = null);
       _reload();
@@ -1012,3 +1051,4 @@ Future<void> showAddTruckSheet(BuildContext context, {required List<String> type
   if (head.text.trim().isEmpty || type == null) return showError(context, 'اكتب اللوحة واختار النوع');
   await _run(context, () => add(headPlate: head.text.trim(), type: type!, trailerPlate: trailer.text.trim(), tons: double.tryParse(normalizeDigits(tons.text)), headExp: exp.text.trim().isEmpty ? null : normalizeDigits(exp.text.trim())), done: 'العربية اتبعتت لفريق ديزل يراجعها');
 }
+
