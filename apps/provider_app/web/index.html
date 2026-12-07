@@ -94,7 +94,7 @@
       if (mode === 'near') {
         draw(2.2); // وش قريب جدًا: أكبر من الكادر
       } else if (mode === 'far') {
-        draw(0.45); // وش بعيد: صغير في النص
+        draw(0.58); // وش بعيد: صغير في النص
       } else if (mode === 'two') {
         // نص الصورة الشمال ونصها اليمين جنب بعض: وشين
         const half = img.naturalWidth / 2;
@@ -113,11 +113,16 @@
       }
       const res = window.__dzDet.detect(c);
       const dets = (res && res.detections) || [];
-      const px = ctx.getImageData(0, 0, w, h).data;
+      const box = dets.length ? dets[0].boundingBox : null;
+      // السطوع بيتقاس على الوش نفسه لو اتلقط، وإلا على الكادر كله
+      const bx = box ? Math.max(0, Math.round(box.originX)) : 0;
+      const by = box ? Math.max(0, Math.round(box.originY)) : 0;
+      const bw = box ? Math.max(1, Math.min(w - bx, Math.round(box.width))) : w;
+      const bh = box ? Math.max(1, Math.min(h - by, Math.round(box.height))) : h;
+      const px = ctx.getImageData(bx, by, bw, bh).data;
       let sum = 0;
       for (let i = 0; i < px.length; i += 4) sum += (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
       const brightness = sum / (px.length / 4) / 255;
-      const box = dets.length ? dets[0].boundingBox : null;
       return JSON.stringify({
         w: w, h: h, count: dets.length, brightness: brightness,
         box: box ? { x: box.originX, y: box.originY, w: box.width, h: box.height } : null,
