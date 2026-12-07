@@ -7,7 +7,7 @@ name: client-web
 on:
   push:
     paths:
-      - '.github/workflows/partner-web.yml'
+      - '.github/workflows/client-web.yml'
   workflow_dispatch:
 
 permissions:
@@ -69,5 +69,6 @@ jobs:
           git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" client-web-dist
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
 
 
