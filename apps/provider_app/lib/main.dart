@@ -5,11 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'face/face_camera.dart';
+import 'preview_mode.dart' if (dart.library.js_interop) 'preview_mode_web.dart' as preview;
 import 'face/face_capture_screen.dart';
 
 void main() {
   // معاينة شاشة وش السواق بصور اختبار: /?face=ok|none|two|dark
-  final faceMode = Uri.base.queryParameters['face'];
+  final faceMode = preview.previewQuery()['face'];
   if (faceMode != null) {
     runApp(FacePreviewApp(mode: faceMode));
     return;
@@ -696,7 +697,7 @@ class FacePreviewApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final auto = Uri.base.queryParameters['auto'] == '1';
+    final auto = preview.previewQuery()['auto'] == '1';
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: DzTheme.dark(),
