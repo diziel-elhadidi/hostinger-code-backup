@@ -252,6 +252,32 @@ class MockAuthRepository implements AuthRepository {
     _accounts.clear();
     _passwords.clear();
   }
+
+  // شاشات الإيميل مالهاش دعوة بالوضع التجريبي: دي بتحتاج السيرفر.
+  @override
+  Future<EmailCodeSent> requestEmailLoginCode(String email) async =>
+      throw const AuthException('الدخول بكود الإيميل محتاج سيرفر');
+
+  @override
+  Future<UserAccount> loginWithEmailCode(String email, String code, AppSurface surface) async =>
+      throw const AuthException('الدخول بكود الإيميل محتاج سيرفر');
+
+  @override
+  Future<EmailCodeSent> signUpClient({
+    required String name,
+    required String phone,
+    required String password,
+    required String email,
+    required String clientClass,
+  }) async =>
+      throw const AuthException('التسجيل محتاج سيرفر');
+
+  @override
+  Future<EmailCodeSent> resendSignupCode(String email) async => throw const AuthException('التسجيل محتاج سيرفر');
+
+  @override
+  Future<UserAccount> verifySignupCode({required String email, required String code, required AppSurface surface}) async =>
+      throw const AuthException('التسجيل محتاج سيرفر');
 }
 
 class _PendingOtp {
@@ -266,3 +292,4 @@ class _Ticket {
   final String phone;
   final OtpPurpose purpose;
 }
+
