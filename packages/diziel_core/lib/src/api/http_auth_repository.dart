@@ -166,6 +166,68 @@ class HttpAuthRepository implements AuthRepository {
     await api.setSession(null);
   }
 
+  @override
+  Future<EmailCodeSent> requestEmailLoginCode(String email) async {
+    final body = await api.post('login/email', {'email': email.trim()});
+    return _codeSent(body, email);
+  }
+
+  @override
+  Future<UserAccount> loginWithEmailCode(String email, String code, AppSurface surface) async {
+    try {
+      await api.post('login/email/verify', {'email': email.trim(), 'code': normalizeDigits(code.trim())});
+    } on ApiException catch (e) {
+      if (e.body['need2fa'] == true || e.body['need_email_otp'] == true) {
+        throw NeedsLoginCodeException(e.messageAr, totp: e.body['need2fa'] == true);
+      }
+      rethrow;
+    }
+    return _me(surface);
+  }
+
+  @override
+  Future<EmailCodeSent> signUpClient({
+    required String name,
+    required String phone,
+    required String password,
+    required String email,
+    required String clientClass,
+  }) async {
+    await api.setArea('client');
+    final body = await api.post('signup', {
+      'kind': 'client',
+      'name': name.trim(),
+      'phone': normalizeEgyptMobile(phone) ?? normalizeDigits(phone.trim()),
+      'password': password,
+      'email': email.trim(),
+      'client_class': clientClass,
+    });
+    return _codeSent(body, email);
+  }
+
+  @override
+  Future<EmailCodeSent> resendSignupCode(String email) async {
+    final body = await api.post('signup/resend', {'email': email.trim()});
+    return _codeSent(body, email);
+  }
+
+  @override
+  Future<UserAccount> verifySignupCode({required String email, required String code, required AppSurface surface}) async {
+    await api.post('signup/verify', {'email': email.trim(), 'code': normalizeDigits(code.trim())});
+    return _me(surface);
+  }
+
+  /// The server answers with the masked address and the resend cooldown.
+  EmailCodeSent _codeSent(dynamic body, String email) {
+    final map = body is Map ? Map<String, dynamic>.from(body) : const <String, dynamic>{};
+    final masked = map['email'];
+    final cooldown = map['cooldown'];
+    return EmailCodeSent(
+      maskedEmail: masked is String && masked.isNotEmpty ? masked : email,
+      cooldownSeconds: cooldown is num ? cooldown.toInt() : 30,
+    );
+  }
+
   // Not offered by the server today.
   @override
   Future<void> validateReferralCode(String code) async {}
@@ -182,3 +244,4 @@ class HttpAuthRepository implements AuthRepository {
   Future<void> resetPassword({required String ticket, required String newPassword}) async =>
       throw const AuthException('استرجاع كلمة السر من خلال فريق ديزل على الواتساب');
 }
+
