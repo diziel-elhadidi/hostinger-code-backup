@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:diziel_core/diziel_core.dart';
@@ -40,6 +41,8 @@ class _DriverFaceCaptureScreenState extends State<DriverFaceCaptureScreen> {
   bool _capturing = false;
   bool _starting = true;
   String? _error;
+  FaceSample? _sample;
+  Size _previewSize = Size.zero;
 
   @override
   void initState() {
@@ -64,14 +67,62 @@ class _DriverFaceCaptureScreenState extends State<DriverFaceCaptureScreen> {
 
   void _onSample(FaceSample s) {
     if (!mounted || _capturing) return;
-    final v = widget.quality.evaluate(s);
-    setState(() => _verdict = v);
+    final inside = _insideFraction(s);
+    final v = widget.quality.evaluate(s, inside: inside);
+    setState(() {
+      _sample = s;
+      _verdict = v;
+    });
     if (!widget.autoCapture) return;
     if (v.canCapture) {
       _hold ??= Timer.periodic(const Duration(milliseconds: 100), _tick);
     } else {
       _resetHold();
     }
+  }
+
+  /// نسبة مساحة الوش اللي جوه المنطقة الآمنة من الكادر.
+  /// الوش بيتحول من إحداثيات الصورة لإحداثيات الشاشة بنفس تحويل BoxFit.cover.
+  double _insideFraction(FaceSample s) {
+    final face = s.face;
+    if (face == null || _previewSize.isEmpty || s.frame.isEmpty) return 1;
+    final mapped = _mapRect(face, s.frame, _previewSize);
+    final safe = Rect.fromLTWH(
+      _previewSize.width * 0.03,
+      _previewSize.height * 0.03,
+      _previewSize.width * 0.94,
+      _previewSize.height * 0.94,
+    );
+    final hit = mapped.intersect(safe);
+    if (hit.isEmpty) return 0;
+    return (hit.width * hit.height) / (mapped.width * mapped.height);
+  }
+
+  static Rect _mapRect(Rect r, Size img, Size view) {
+    final scale = math.max(view.width / img.width, view.height / img.height);
+    final dx = (view.width - img.width * scale) / 2;
+    final dy = (view.height - img.height * scale) / 2;
+    return Rect.fromLTWH(r.left * scale + dx, r.top * scale + dy, r.width * scale, r.height * scale);
+  }
+
+  /// الإطار بيتولد من مستطيل الوش نفسه (من الجبهة للدقن)، مش شكل ثابت.
+  Rect? _guideRect(Size view) {
+    final s = _sample;
+    final face = s?.face;
+    if (s == null || face == null || view.isEmpty || s.frame.isEmpty) return null;
+    final mapped = _mapRect(face, s.frame, view);
+    final g = Rect.fromLTRB(
+      mapped.left - mapped.width * 0.10,
+      mapped.top - mapped.height * 0.16,
+      mapped.right + mapped.width * 0.10,
+      mapped.bottom + mapped.height * 0.10,
+    );
+    return Rect.fromLTRB(
+      g.left.clamp(0.0, view.width),
+      g.top.clamp(0.0, view.height),
+      g.right.clamp(0.0, view.width),
+      g.bottom.clamp(0.0, view.height),
+    );
   }
 
   void _resetHold() {
@@ -134,10 +185,17 @@ class _DriverFaceCaptureScreenState extends State<DriverFaceCaptureScreen> {
     return Scaffold(
       backgroundColor: DzColors.bg,
       body: SafeArea(
-        child: Stack(
+        child: LayoutBuilder(builder: (context, constraints) {
+          _previewSize = Size(constraints.maxWidth, constraints.maxHeight);
+          final guide = _guideRect(_previewSize);
+          return Stack(
           children: [
             Positioned.fill(child: widget.source.buildPreview(context)),
-            Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: FaceOvalPainter(ring: ring)))),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(painter: FaceGuidePainter(ring: ring, guide: guide)),
+              ),
+            ),
             Positioned(
               top: 8,
               left: 8,
@@ -211,7 +269,8 @@ class _DriverFaceCaptureScreenState extends State<DriverFaceCaptureScreen> {
               ),
             ),
           ],
-        ),
+          );
+        }),
       ),
     );
   }
@@ -306,32 +365,42 @@ class _RoundIconButton extends StatelessWidget {
   }
 }
 
-/// إطار بيضاوي وتعتيم بره الإطار، ولونه بيتغير مع حالة الفحص.
-class FaceOvalPainter extends CustomPainter {
-  const FaceOvalPainter({required this.ring});
+/// إطار بيتولد من مستطيل الوش اللي الكاشف رجّعه، وتعتيم بره الإطار.
+/// لو مفيش وش متلقط، بيرسم إطار إرشادي ثابت خفيف في النص.
+class FaceGuidePainter extends CustomPainter {
+  const FaceGuidePainter({required this.ring, this.guide});
 
   final Color ring;
+  final Rect? guide;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height * 0.42);
-    final oval = Rect.fromCenter(center: center, width: size.width * 0.72, height: size.height * 0.46);
+    final g = guide;
+    final target = g ??
+        Rect.fromCenter(
+          center: Offset(size.width / 2, size.height * 0.44),
+          width: size.width * 0.62,
+          height: size.height * 0.70,
+        );
+    final radius = Radius.circular(math.min(target.width, target.height) * 0.22);
+    final rrect = RRect.fromRectAndRadius(target, radius);
     final path = Path()
       ..addRect(Offset.zero & size)
-      ..addOval(oval)
+      ..addRRect(rrect)
       ..fillType = PathFillType.evenOdd;
     canvas.drawPath(path, Paint()..color = Colors.black.withValues(alpha: 0.55));
-    canvas.drawOval(
-      oval,
+    canvas.drawRRect(
+      rrect,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..color = ring,
+        ..strokeWidth = g == null ? 2 : 3
+        ..color = g == null ? Colors.white.withValues(alpha: 0.45) : ring,
     );
   }
 
   @override
-  bool shouldRepaint(covariant FaceOvalPainter oldDelegate) => oldDelegate.ring != ring;
+  bool shouldRepaint(covariant FaceGuidePainter oldDelegate) =>
+      oldDelegate.ring != ring || oldDelegate.guide != guide;
 }
 
 /// شاشة تأكيد الصورة بعد الالتقاط.
