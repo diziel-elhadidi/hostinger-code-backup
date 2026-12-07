@@ -86,6 +86,12 @@
         // قص مركزي: الوش أكبر بكتير (محاكاة إن السواق قريب جدًا من الكاميرا)
         const cw = w * 0.46, ch = h * 0.46;
         ctx.drawImage(img, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, w, h);
+      } else if (mode === 'two') {
+        // نفس الصورة مرتين جنب بعض: وشين مؤكدين للاختبار
+        ctx.fillStyle = '#20282e';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w * 0.5, h);
+        ctx.drawImage(img, w * 0.5, 0, w * 0.5, h);
       } else if (mode === 'far') {
         // الصورة كلها صغيرة في النص (محاكاة إن السواق بعيد)
         ctx.fillStyle = '#20282e';
