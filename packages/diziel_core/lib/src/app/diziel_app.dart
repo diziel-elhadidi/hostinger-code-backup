@@ -53,6 +53,12 @@ class _DizielAppState extends State<DizielApp> {
   final _notifications = NotificationCenter();
   final _themeMode = ThemeModeController();
 
+  @override
+  void initState() {
+    super.initState();
+    _themeMode.load();
+  }
+
   void _seedNotifications() {
     // Sample notifications are for the offline demo only: a real account must
     // never see a trip or a bill that is not its own.
