@@ -13,6 +13,8 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  crypto: ^3.0.8
+  file_picker: ^13.5.0
   firebase_core: any
   firebase_messaging: any
   flutter_map: ^8.4.0
@@ -47,4 +49,3 @@ flutter:
     - assets/images/branding/
     - assets/images/vehicles/
     - assets/images/documents/
-
