@@ -1,5 +1,7 @@
 name: partner-web
 
+# build face capture preview
+
 # بناء نسخة ويب لتطبيق الناقل (partner) — للتصوير والمعاينة فقط.
 # التشغيل: Actions ← partner-web ← Run workflow.
 on:
@@ -67,3 +69,4 @@ jobs:
           git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" partner-web-dist
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
