@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../theme/theme_mode_controller.dart';
 import '../../ui/install_app.dart';
 import '../auth_controller.dart';
 import '../auth_repository.dart';
@@ -118,6 +119,10 @@ class _EmailCodeLoginScreenState extends State<EmailCodeLoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: const ThemeModeButton(),
+                  ),
                   Text('ديزل', textAlign: TextAlign.center, style: theme.textTheme.displaySmall),
                   const SizedBox(height: 4),
                   Text(widget.appTitle, textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
