@@ -6,6 +6,8 @@ void main() {
   runApp(DizielApp(
     title: 'ديزل: اطلب نقل',
     surface: AppSurface.client,
+    // العميل بيدخل بكود الإيميل أو جوجل، مش بكلمة سر.
+    emailCodeLogin: true,
     repository: backend.auth,
     services: backend.services,
     home: (_) => const ServerNoticesPoller(child: ClientHome()),
@@ -300,3 +302,4 @@ class _OrdersTabState extends State<_OrdersTab> {
     );
   }
 }
+
