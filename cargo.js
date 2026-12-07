@@ -102,8 +102,8 @@ async function route(ctx) {
     const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 20) || ('T' + Date.now().toString().slice(-6));
     const ar = String(body.name_ar || '').trim().slice(0, 80); if (!ar) throw bad('الاسم بالعربي مطلوب');
     const ex = D.db.prepare('SELECT * FROM trailer_types WHERE code=?').get(code);
-    if (ex) D.db.prepare('UPDATE trailer_types SET name_ar=?, name_en=?, active=?, sort=? WHERE code=?').run(ar, String(body.name_en || '').slice(0, 80), body.active === false ? 0 : 1, +body.sort || ex.sort || 0, code);
-    else D.db.prepare('INSERT INTO trailer_types (code,name_ar,name_en,active,sort) VALUES (?,?,?,?,?)').run(code, ar, String(body.name_en || '').slice(0, 80), body.active === false ? 0 : 1, +body.sort || 0);
+    if (ex) D.db.prepare('UPDATE trailer_types SET name_ar=?, name_en=?, descr=?, active=?, sort=? WHERE code=?').run(ar, String(body.name_en || '').slice(0, 80), String(body.descr || '').slice(0, 200), body.active === false ? 0 : 1, +body.sort || ex.sort || 0, code);
+    else D.db.prepare('INSERT INTO trailer_types (code,name_ar,name_en,descr,active,sort) VALUES (?,?,?,?,?,?)').run(code, ar, String(body.name_en || '').slice(0, 80), String(body.descr || '').slice(0, 200), body.active === false ? 0 : 1, +body.sort || 0);
     D.audit(u.username, 'trailer_type_save', 'trailer_types', code, { ar });
     return send(res, 200, { ok: true, code }), true;
   }

@@ -4,6 +4,27 @@
 //   /api/driver-accounts                   للإدارة والأوبريشن: إنشاء حساب للسائق أو تعطيله أو إصدار كلمة مرور جديدة
 const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const EX = require('./extras'); const TR = require('./track'); const OB = require('./onboard'); const AP = require('./approve'); const PT = require('./portal');
 
+// ===== حساب السائق الموسّع (main 2026-12-05): دفعات الإصلاح وحساب العربية =====
+// عربيات السائق: المربوطة بيه برابط فعّال + اللي ساقها في رحلات معتمدة
+function myTrucks(c, d) {
+  const set = new Set();
+  for (const r of D.db.prepare("SELECT truck FROM driver_links WHERE driver=? AND status='active'").all(d.code)) set.add(String(r.truck));
+  for (const o of c.R.operations) if (o.driver === d.code && AP.isApproved(o) && o.status !== 'ملغاة') set.add(String(o.truck));
+  return set;
+}
+const REPAIR_STATUS = ['غير مدفوع', 'مدفوع جزئيًا', 'مدفوع']; const REPAIR_PAID = 'مدفوع';
+const EXP_CATS = ['وقود', 'صيانة', 'إطارات', 'قطع غيار', 'رسوم طريق', 'تأمين وتراخيص', 'مرتب سائق', 'غسيل وتشحيم', 'غرامات', 'أخرى'];
+const INC_CATS = ['إيراد خارجي', 'أخرى'];
+const cats = (kind) => { const S = D.getSettings() || {}; const l = kind === 'expense' ? S.car_expense_categories : S.car_income_categories; return Array.isArray(l) && l.length ? l : kind === 'expense' ? EXP_CATS : INC_CATS; };
+// الجداول الجديدة بتتعمل مرة واحدة عند التشغيل (مافيش عمود جديد على drivers أو trucks)
+try {
+  D.db.exec(`CREATE TABLE IF NOT EXISTS repair_payments (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, driver_code TEXT, truck_code TEXT, date TEXT, workshop TEXT, description TEXT, amount REAL, paid_amount REAL DEFAULT 0, status TEXT, created_at TEXT);
+    CREATE INDEX IF NOT EXISTS repair_payments_drv ON repair_payments(driver_code, truck_code);
+    CREATE TABLE IF NOT EXISTS car_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT NOT NULL, kind TEXT NOT NULL, category TEXT, amount REAL, date TEXT, note TEXT, by_kind TEXT, by_code TEXT, created_at TEXT, void INTEGER DEFAULT 0, void_reason TEXT, void_by TEXT, void_at TEXT);
+    CREATE INDEX IF NOT EXISTS car_entries_truck ON car_entries(truck, date);`);
+  { const have = new Set(D.db.prepare('PRAGMA table_info(repair_payments)').all().map(r => r.name)); if (!have.has('paid_amount')) D.db.exec('ALTER TABLE repair_payments ADD COLUMN paid_amount REAL DEFAULT 0'); }
+} catch (e) { console.error('driver: table create failed', e && e.message); }
+
 const ROLE = 'driver';
 // p54h41: المالك يقدر يبقى سائق بنفس حساب البوابة — الربط من drivers.user_id مش من الدور
 const myDriver = (u) => { if (!u) return null; if (u.role === ROLE) return u.party; if (u.role !== 'portal') return null;   // وضع السائق لحسابات البوابة بس — ربط حساب موظف بسجل سائق مرفوض في الكود مش في المراجعة
@@ -33,6 +54,9 @@ const tripView = (c, o) => { const of_ = c.maps.off.get(o.offer) || {}; const st
     has_custody: o.has_custody || 'لا', custody_required: custReq(o), custody_confirmed: custOk(o), custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (o.need_waybill === 'نعم' ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null,
     det: K.detView(o, 'supplier', false, true), calc: K.calcView(o) }; };
 function context(u) { const c = K.computeAll(); const d = c.maps.drv.get(myDriver(u)); if (!d) return null; const ops = c.R.operations.filter(o => o.driver === d.code && AP.isApproved(o)).sort((a, b) => (b.start_date || '').localeCompare(a.start_date || '') || b.id - a.id); return { c, d, ops, cur: (ops.find(o => TR.ACTIVE.includes(o.status) && (!o.client_ok || o.client_ok === 'موافق')) || ops.find(o => TR.ACTIVE.includes(o.status)) || null) }; }   // PH-19: رحلة مستنية موافقة العميل ما تقفلش باقي رحلات السائق (كانت أحدث رحلة هي اللي بتتحدد وبتمنع الباقي)
+// سبب انتهاء رفع النقاط لما مفيش رحلة جارية. لو التطبيق بعت trip (حتى فاضي) فهو المرجع: completed لو الرحلة دي خلصت أو اتلغت، غير كده no_trip. لو ما بعتش (نسخة قديمة) نعتبرها completed لو للسائق تسليم النهارده.
+const DONE_ST = ['تم التسليم', 'مقفلة مالياً', 'ملغاة'];
+const endReason = (ops, trip, today, sent) => { if (sent) { const t = trip ? ops.find(o => o.code === String(trip)) : null; return t && DONE_ST.includes(t.status) ? 'completed' : 'no_trip'; } return ops.some(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && o.delivery_date === today) ? 'completed' : 'no_trip'; };
 const accRow = (r) => ({ id: r.id, username: r.username, active: !!r.active, must_change: !!r.must_change, last_login: r.last_login || null, created_at: r.created_at });
 
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
@@ -48,7 +72,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     }
     if (p[1] === 'points' && method === 'POST') {
       if (TR.tooMany('drv|' + u.id, 40)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
-      if (!cur) return send(res, 200, { ok: true, ended: true, saved: 0 }), true;
+      if (!cur) { const nb = await readBody(req, 20000).catch(() => ({})); return send(res, 200, { ok: true, ended: true, reason: endReason(ops, nb && nb.trip, c.today, !!nb && Object.prototype.hasOwnProperty.call(nb, 'trip')), saved: 0 }), true; }   // reason: completed = رحلة السائق خلصت، no_trip = مفيش رحلة شغالة (التطبيق يفضل جاهز)
       const b = await readBody(req, 20000); return send(res, 200, { ok: true, saved: TR.savePoints(cur.code, b.points), every: TR.SEND_EVERY }), true;
     }
     if (p[1] === 'status' && method === 'POST') {
@@ -212,6 +236,81 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         D.audit(u.username, 'driver_link_withdraw', 'drivers', d.code, { id: r.id, truck: r.truck });
         const ids = lkPartyUsers(r.party); const NT = require('./notify');
         if (ids.length) NT.safe(() => NT.notify(ids, { title: 'سائق سحب طلب الربط', body: `${d.name} سحب طلبه على الشاحنة ${r.truck}.`, url: '/client/#/drivers', tag: 'drvlink-' + r.id }));
+        return send(res, 200, { ok: true }), true;
+      }
+    }
+    // ===== دفعات الإصلاح وحساب العربية (main 2026-12-05) =====
+    if (p[1] === 'repair-payments') {
+      const mine = myTrucks(c, d);
+      if (method === 'GET' && !p[2]) {
+        const plate = (t) => (c.maps.trk.get(String(t)) || {}).head_plate || '';
+        const payments = D.db.prepare('SELECT * FROM repair_payments WHERE driver_code=? ORDER BY date DESC, id DESC LIMIT 500').all(d.code)
+          .filter(r => mine.has(String(r.truck_code)))
+          .map(r => { const amt = K.round2(r.amount); const pv = +r.paid_amount || 0; return { id: r.id, truck: r.truck_code, plate: plate(r.truck_code), date: r.date, workshop: r.workshop || '', description: r.description || '', amount: amt, paid_amount: r.status === REPAIR_PAID && !pv ? amt : K.round2(pv), status: r.status }; });
+        const amount = K.round2(payments.reduce((a, x2) => a + (+x2.amount || 0), 0));
+        const paid = K.round2(payments.reduce((a, x2) => a + (+x2.paid_amount || 0), 0));
+        return send(res, 200, { payments, total: { amount, paid, due: K.round2(amount - paid) }, statuses: REPAIR_STATUS }), true;
+      }
+      if (method === 'POST' && !p[2]) {
+        if (TR.tooMany('drvrep|' + u.id, 30)) return send(res, 429, { error: 'محاولات كتير. استنى دقيقة وجرّب تاني.' }), true;
+        const b = await readBody(req);
+        const truck = String(b.truck || '').trim(); if (!truck) throw bad('اختار العربية'); if (!mine.has(truck)) throw forbid('العربية دي مش على حسابك');
+        const date = String(b.date || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw bad('التاريخ لازم يكون بصيغة YYYY-MM-DD');
+        const workshop = String(b.workshop || '').trim().slice(0, 80); if (!workshop) throw bad('اكتب اسم الورشة');
+        const description = String(b.description || '').trim().slice(0, 200) || null;
+        const amount = +b.amount; if (!(amount > 0 && amount < 1e9)) throw bad('المبلغ لازم يكون أكبر من صفر');
+        const status = REPAIR_STATUS.includes(String(b.status || '')) ? String(b.status) : null; if (!status) throw bad('الحالة لازم تكون: غير مدفوع أو مدفوع جزئيًا أو مدفوع');
+        const paidIn = b.paid_amount === undefined || b.paid_amount === null || b.paid_amount === '' ? (status === REPAIR_PAID ? amount : 0) : +b.paid_amount;
+        if (!(paidIn >= 0 && paidIn <= amount)) throw bad('المدفوع لازم يكون بين صفر وقيمة الفاتورة');
+        const id = Number(D.db.prepare('INSERT INTO repair_payments(user_id,driver_code,truck_code,date,workshop,description,amount,paid_amount,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)').run(u.id, d.code, truck, date, workshop, description, K.round2(amount), K.round2(paidIn), status, D.now()).lastInsertRowid);
+        D.audit(u.username, 'repair_payment_add', 'trucks', truck, { id, amount: K.round2(amount), status });
+        return send(res, 201, { id }), true;
+      }
+    }
+    if (p[1] === 'car-account' && method === 'GET') {
+      const mine = myTrucks(c, d);
+      const entries = D.db.prepare('SELECT * FROM car_entries WHERE void=0').all().filter(e => mine.has(String(e.truck)));
+      const trucks = c.R.trucks.filter(t => mine.has(String(t.code))).map(t => {
+        const es = entries.filter(e => String(e.truck) === String(t.code));
+        const manual = K.round2(es.filter(e => e.kind === 'income').reduce((a, e) => a + (+e.amount || 0), 0));
+        const by_category = {}; for (const e of es.filter(e => e.kind === 'expense')) { const k2 = e.category || 'أخرى'; by_category[k2] = K.round2((by_category[k2] || 0) + (+e.amount || 0)); }
+        const exp = K.round2(Object.values(by_category).reduce((a, b) => a + b, 0));
+        const trips = ops.filter(o => String(o.truck) === String(t.code) && o.status !== 'ملغاة').length;
+        const income = manual;
+        return { truck: t.code, plate: t.head_plate || '', type: t.type || '', income: { from_diziel: 0, diziel_trips: trips, external: 0, manual, total: income }, expenses: { total: exp, by_category }, profit: K.round2(income - exp), profit_per_trip: trips ? K.round2((income - exp) / trips) : null };
+      });
+      const total = trucks.reduce((a, t) => ({ income: K.round2(a.income + t.income.total), expenses: K.round2(a.expenses + t.expenses.total), profit: K.round2(a.profit + t.profit) }), { income: 0, expenses: 0, profit: 0 });
+      return send(res, 200, { trucks, total, categories: { expense: cats('expense'), income: cats('income') }, note: 'حسابك الخاص على العربية. دخل ديزل بيظهر صفر لحد ما يبقى ليك سعر مقطوع لكل رحلة.' }), true;
+    }
+    if (p[1] === 'car-entries') {
+      const mine = myTrucks(c, d);
+      if (method === 'GET' && !p[2]) {
+        const entries = D.db.prepare('SELECT * FROM car_entries WHERE void=0 ORDER BY date DESC, id DESC LIMIT 500').all()
+          .filter(e => mine.has(String(e.truck)))
+          .map(e => ({ id: e.id, truck: e.truck, kind: e.kind, category: e.category || '', amount: K.round2(e.amount), date: e.date, note: e.note || '', can_void: e.by_kind === 'driver' && String(e.by_code) === String(d.code) }));
+        return send(res, 200, { entries, categories: { expense: cats('expense'), income: cats('income') } }), true;
+      }
+      if (method === 'POST' && !p[2]) {
+        if (TR.tooMany('drvent|' + u.id, 60)) return send(res, 429, { error: 'محاولات كتير. استنى دقيقة وجرّب تاني.' }), true;
+        const b = await readBody(req);
+        const truck = String(b.truck || '').trim(); if (!truck) throw bad('اختار العربية'); if (!mine.has(truck)) throw forbid('العربية دي مش على حسابك');
+        const kind = b.kind === 'income' ? 'income' : b.kind === 'expense' ? 'expense' : null; if (!kind) throw bad('اختار إيراد أو مصروف');
+        const category = String(b.category || '').trim().slice(0, 40); if (!cats(kind).includes(category)) throw bad('اختار البند من القايمة');
+        const amount = +b.amount; if (!(amount > 0 && amount < 1e9)) throw bad('المبلغ لازم يكون أكبر من صفر');
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date || '')) ? String(b.date) : K.todayISO();
+        const note = String(b.note || '').trim().slice(0, 200) || null;
+        const id = Number(D.db.prepare('INSERT INTO car_entries(truck,kind,category,amount,date,note,by_kind,by_code,created_at,void) VALUES(?,?,?,?,?,?,?,?,?,0)').run(truck, kind, category, K.round2(amount), date, note, 'driver', d.code, D.now()).lastInsertRowid);
+        D.audit(u.username, 'car_entry_add', 'trucks', truck, { id, kind, category, amount: K.round2(amount) });
+        return send(res, 201, { id }), true;
+      }
+      if (method === 'POST' && p[2] && p[3] === 'void') {
+        const e = D.db.prepare('SELECT * FROM car_entries WHERE id=?').get(+p[2]);
+        if (!e || !mine.has(String(e.truck))) throw nf('القيد غير موجود');
+        if (e.void) throw bad('القيد ملغي بالفعل');
+        if (!(e.by_kind === 'driver' && String(e.by_code) === String(d.code))) throw forbid('تقدر تلغي القيود اللي سجلتها بنفسك بس');
+        const b = await readBody(req); const reason = String(b.reason || '').trim().slice(0, 200); if (reason.length < 3) throw bad('اكتب سبب الإلغاء');
+        D.db.prepare('UPDATE car_entries SET void=1, void_reason=?, void_by=?, void_at=? WHERE id=? AND void=0').run(reason, 'driver:' + d.code, D.now(), e.id);
+        D.audit(u.username, 'car_entry_void', 'trucks', e.truck, { id: e.id, reason });
         return send(res, 200, { ok: true }), true;
       }
     }

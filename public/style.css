@@ -388,7 +388,7 @@ body.brand .main{padding:22px 26px 60px}body.brand .head{margin-bottom:16px;gap:
 body:has(.shell) #asst-fab{display:none}body.brand .asst{border-radius:16px;box-shadow:var(--sh3)}
 @media (max-width:1024px){.sys-top{display:none}body:has(.shell) #asst-fab:not([hidden]){display:block}body.brand .side{width:min(290px,86vw)}body.brand .side .user{display:block;color:#C9D3E8}body.brand .main{padding:14px 12px 80px}body.brand .head h2{font-size:21px}
   body.brand .shell .mtop{background:var(--navy);padding:10px 12px}body.brand .cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}}
-@media (max-width:600px){body.brand .overlay:not(.dlg){padding:0}body.brand .overlay:not(.dlg) .modal{border-radius:0;max-height:100dvh;height:100dvh;width:100%!important}body.brand .modal>h3{padding:13px 16px}body.brand .modal-b{padding:14px 16px}body.brand .modal>.actions{padding:10px 16px}}
+@media (max-width:600px){body.brand .overlay:not(.dlg){padding:0}body.brand .overlay:not(.dlg) .modal{border-radius:0;max-height:calc(100dvh / var(--fs-zoom,1));height:calc(100dvh / var(--fs-zoom,1));width:100%!important}   /* 2026-12-06: الزووم بيخلي 100dvh أكبر من الشاشة بـ6% فكل النوافذ كانت بتتقص */body.brand .modal>h3{padding:13px 16px}body.brand .modal-b{padding:14px 16px}body.brand .modal>.actions{padding:10px 16px}}
 /* اللوحات بألوان الهوية */
 body.brand .vtab.on{color:var(--ink);border-bottom-color:var(--accent)}body.brand .kcol{background:#ECE9E1}body.brand .kcol.over{border-color:var(--accent);background:var(--accent-soft)}body.brand .kcard:hover,body.brand .kcard:focus-visible{border-color:var(--navy)}
 body.brand .pj{border-color:var(--line)}body.brand .pj:hover{border-color:var(--line2)}body.brand .pj.on{border-color:var(--navy);box-shadow:var(--sh2)}body.brand .pj.new{color:var(--ink)}body.brand .pjbar-p span{background:var(--good)}
@@ -489,12 +489,13 @@ body.brand .modal.dlg-box.wide.mt-box{width:min(680px,100%)}
    ==================================================================================== */
 :root{--accent:#00C2CB;--ink:#0A2230;--surf:#fff}
 body.brand{
-  --navy:#0A2230;--navy2:#123A52;--panel-txt:#C9D8DE;
-  --accent:#00C2CB;--accent2:#4CB3CD;--accent-ink:#00727A;--accent-soft:#DDF5F6;--on-accent:#0A2230;--silver:#96AFB8;--gold:#C6952D;
-  --primary:#0A2230;--primary-hover:#123A52;--on-primary:#fff;
-  --bg:#F2F5F7;--surf:#fff;--card:#fff;--tint:#F6F9FA;--tint2:#E8EEF1;--line:#DAE2E6;--line2:#C4D1D7;
-  --ink:#0A2230;--txt:#0A2230;--mut:#566B76;
-  --good:#16794A;--good-bg:#E1F4EA;--bad:#B3261E;--bad-bg:#FBE4E1;--warn-fg:#8A5A00;--warn-bg:#FBF0CF;--info-fg:#1E5A9A;--info-bg:#E2EEF9;
+  /* الهوية: كل القيم من identity-tokens.css (مستخرج من identity.css) — ممنوع لون مكتوب هنا */
+  --navy:var(--brand);--navy2:var(--brand-dark);--panel-txt:var(--text-2);
+  --accent:var(--brand);--accent2:var(--brand-line);--accent-ink:var(--brand-dark);--accent-soft:var(--brand-soft);--on-accent:#fff;--silver:var(--muted);--gold:var(--brand-dark);
+  --primary:var(--brand);--primary-hover:var(--brand-dark);--on-primary:#fff;
+  --surf:var(--card);--tint:var(--brand-tint);--tint2:var(--line-2);--line2:var(--line);
+  --ink:var(--text);--txt:var(--text);--mut:var(--muted);
+  --good:#16794A;--good-bg:#E1F4EA;--bad:var(--bad-text);--warn-fg:var(--warn-text);--info-fg:var(--brand-dark);--info-bg:var(--brand-soft);
   --sh1:0 1px 2px rgba(10,34,48,.06);--sh2:0 10px 28px rgba(10,34,48,.10);--sh3:0 28px 70px rgba(6,24,34,.30);
   color-scheme:light}
 html[data-theme=dark] body.brand{
@@ -1771,3 +1772,860 @@ body.brand .shell.open .side .side-burger{display:none}
 body.brand .shell.open .side .side-x{display:grid}
 body.brand .shell.open .mshade{display:block!important}
 }
+
+/* المقر والفروع */
+.ph-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
+.ph-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.ph-stat b{font-size:26px;color:var(--accent-ink,var(--txt))}.ph-stat span{color:var(--mut);font-size:13px}.ph-stat.hot b{color:var(--warn-fg)}
+.ph-filter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 12px}
+.ph-filter select,.ph-filter input{width:auto;flex:0 1 200px;background:var(--card);border:1px solid var(--line2);border-radius:8px;padding:7px 10px;color:var(--txt)}
+.ph-chip{background:var(--card);border:1px solid var(--line2);color:var(--txt);border-radius:999px;padding:6px 14px}.ph-chip.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.ph-grid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:14px;align-items:start}
+@media(max-width:900px){.ph-grid{grid-template-columns:1fr}}
+.ph-list{display:flex;flex-direction:column;gap:8px;max-height:760px;overflow:auto}
+.ph-card{text-align:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--txt);display:flex;flex-direction:column;gap:5px}
+.ph-card.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.ph-card.off{opacity:.55}
+.ph-ct{display:flex;align-items:center;gap:8px}.ph-ct i,.ph-title i{width:12px;height:12px;border-radius:50%;flex:none}.ph-ct small{margin-inline-start:auto;color:var(--mut)}
+.ph-cs{color:var(--mut);font-size:12.5px}.ph-mini{display:flex;gap:12px;font-size:13px;flex-wrap:wrap}
+.ph-right{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ph-map{height:340px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+html[data-theme=dark] .ph-map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.7)}
+.ph-pin span{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:2px solid #06202B;color:#06202B;font-weight:800;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.ph-pin span.sel{outline:3px solid #fff;transform:scale(1.15)}
+.ph-detail{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.ph-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ph-title h3{margin:0}
+.ph-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 8px;border-bottom:1px solid var(--line)}
+.ph-tab{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);padding:8px 10px;display:flex;gap:6px;align-items:center}
+.ph-tab.on{color:var(--txt);border-bottom-color:var(--accent);font-weight:700}.ph-tab b{background:var(--tint2);color:var(--txt);border-radius:999px;padding:1px 8px;font-size:12px}
+.ph-link{display:flex;gap:8px;margin:6px 0}.ph-link select{flex:1;background:var(--card);border:1px solid var(--line2);border-radius:8px;padding:6px 8px;color:var(--txt)}
+.ph-detail .pad{padding:14px 4px}
+.ph-mini b{color:var(--accent-ink,var(--txt))}
+
+/* ---- إصلاحات مراجعة الموبايل 2026-12-05 ---- */
+.asst-fab{transition:transform .22s ease,opacity .22s ease}
+.asst-fab.fab-hide{transform:translateY(140%);opacity:0;pointer-events:none}
+@media (max-width:899px){
+  .ntf-bell{margin-inline-end:8px}
+  .ntf-n{top:-2px;inset-inline-end:-2px}
+  .dtabs{scrollbar-width:thin;padding-bottom:4px}
+  .dtabs::-webkit-scrollbar{display:block;height:5px}
+  .dtabs::-webkit-scrollbar-thumb{background:#c3cfdd;border-radius:6px}
+  .main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+}
+/* fix6-fab-compact */
+@media (max-width:899px){.asst-fab{padding:7px 13px;border-radius:20px;opacity:.93;box-shadow:0 4px 12px rgba(31,42,68,.22)}}
+
+/* ===== p84mob2 — بوابة الموظفين موبايل 2026-12-05: D15 تاتش 44px ===== */
+@media (max-width:520px){
+  .mbtn{width:44px;height:44px;min-width:44px;min-height:44px}
+  .ntf-bell{width:44px;height:44px;min-width:44px;min-height:44px}
+  .side-x{width:44px;height:44px;min-width:44px;min-height:44px}
+  .chip{min-height:44px;display:inline-flex;align-items:center;padding-top:0;padding-bottom:0}
+  .btn.ghost.sm{min-height:44px}
+  .side .sep,.side a,.sep{min-height:44px}
+  .sys-search{min-height:44px}
+}
+
+/* p84mob2b: نفس قواعد D15 بس بـ!important لأن index.html فيه <style> داخلي بعد الـlink */
+@media (max-width:520px){
+  .mbtn{width:44px!important;height:44px!important;min-width:44px!important}
+  .ntf-bell{width:44px!important;height:44px!important;min-width:44px!important}
+  .side-x{width:44px!important;height:44px!important;min-width:44px!important}
+  .chip{min-height:44px!important;display:inline-flex!important;align-items:center!important}
+  .btn.ghost.sm{min-height:44px!important}
+  .side .sep,.side a,.sep{min-height:44px!important}
+  .sys-search{min-height:44px!important}
+}
+
+/* p84mob3 — 2026-12-05: D15 الباقي + D22 تسعير (شكل بس) */
+@media (max-width:520px){
+  .head{align-items:center!important}
+  .btn.sm,.btn.gold.sm,.btn.sm.gold,.btn.sm.ab-push{min-height:44px!important;display:inline-flex!important;align-items:center!important}
+  .u-btn{min-height:44px!important}
+  .dz-al,.dz-al-bk{min-height:44px!important;display:inline-flex!important;align-items:center!important}
+  .asst-fab{min-height:44px!important;height:44px!important}
+  input.numin,input[type=number]{min-height:44px!important}
+  select{min-height:44px!important}
+  .ed-x{min-width:44px!important;min-height:44px!important}
+}
+
+@media (max-width:520px){.btn,.btn.ghost,.btn.gold{min-height:44px!important}}
+
+/* p84mob4 — D22 باقي: inputs عامة وزراير الحذف */
+@media (max-width:520px){
+  .main input:not([type=checkbox]):not([type=radio]),.panel input:not([type=checkbox]):not([type=radio]){min-height:44px!important}
+  button.pp-x{min-width:44px!important;min-height:44px!important}
+  .tbl button.btn,.tblin button.btn,.panel button.btn{min-height:44px!important}
+}
+
+/* p84mob5 — بوابة العميل موبايل 2026-12-05: D5 زر المساعد فوق البار + D14 تاتش */
+@media (max-width:520px){
+  .asst-fab{position:fixed!important;bottom:calc(92px + env(safe-area-inset-bottom))!important;left:12px!important;right:auto!important;height:44px!important;min-height:44px!important;z-index:60}
+  .dzt-x{width:44px!important;height:44px!important;min-width:44px!important}
+  .dzt-btn{min-height:44px!important;min-width:44px!important;display:inline-flex!important;align-items:center!important}
+  .dz-me{min-width:44px!important;min-height:44px!important}
+  .dz-tabs a,.dz-tab,.lx-dock a{min-height:44px!important}
+  .chips .chip,.chip{min-height:44px!important}
+}
+
+/* p84mob6 — 2026-12-05: هيدر بوابة العميل + D11 لابات /me */
+@media (max-width:520px){
+  .dz-top{gap:6px!important;padding-inline:10px!important}
+  .dz-guide-hb{display:none!important}
+  .dz-logo{overflow:visible!important;max-width:none!important;display:flex!important;align-items:center!important;gap:6px!important}
+  .dz-logo .lg-d{display:none!important}
+  .dz-logo .lg-l{width:74px!important;height:auto!important;max-height:32px!important;object-fit:contain!important}
+  .dz-main .info span{font-size:13px!important;color:rgb(70,88,106)!important}
+}
+
+/* p84mob7 — D19: مساحة تحت المحتوى عشان البار السفلي ما يغطيش آخر زرار (360/390) */
+@media (max-width:520px){
+  .dz-main{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
+}
+
+/* p84mob8 — تصحيح لوجو الهيدر: النسخة الداكنة (.lg-d) هي الصح على خلفية فاتحة */
+@media (max-width:520px){
+  .dz-logo .lg-l{display:none!important}
+  .dz-logo .lg-d{display:block!important;height:28px!important;width:auto!important;max-width:none!important;object-fit:contain!important}
+}
+
+/* p84mob9 — D4/D7: شريط طي على الموبايل */
+@media (max-width:520px){
+  .dz-fold{margin:8px 0 10px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc}
+  .dz-fold>summary{cursor:pointer;list-style:none;font-size:13.5px;font-weight:600;color:#0b2240;padding:11px 12px;line-height:1.5}
+  .dz-fold>summary::-webkit-details-marker{display:none}
+  .dz-fold>summary:before{content:'▾ ';font-size:12px}
+  .dz-fold:not([open])>summary:before{content:'▸ '}
+  .dz-fold[open]{padding-bottom:6px}
+  .side .mob-guide{display:flex;align-items:center;min-height:44px;padding:0 14px}
+}
+
+/* mobfix 2026-12-05 (D15 live): أهداف لمس 44px في الموبايل — ترويسة + تابات الداشبورد */
+@media (max-width:640px){
+  .prefs.in-nav .seg button{height:44px;min-width:40px}
+  .dz-ann .dz-ann-x{min-width:44px;min-height:44px}
+  .dtab{min-height:44px;padding:11px 16px}
+}
+
+/* mobfix 2026-12-05 (D1): /calculator — منع السكرول الأفقي (شبكة minmax + select مرن) */
+.dz-calc-wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.dz-calc-wrap>*{min-width:0}
+.dz-calc-wrap select,.dz-calc-wrap input{max-width:100%;box-sizing:border-box}
+@media (max-width:900px){
+  .dz-calc-wrap{grid-template-columns:minmax(0,1fr)}
+  /* D9/D26: آخر محتوى فوق البار السفلي بـ16px على الأقل (البار 89px) */
+  .lx-site:has(.lx-dock){padding-bottom:calc(107px + env(safe-area-inset-bottom))!important}
+}
+/* D9/D26: البار السفلي .lx-dock — كل تاب في سطر واحد و5 تابات مستوية */
+@media (max-width:430px){
+  .lx-dock{gap:0;padding:6px 2px calc(6px + env(safe-area-inset-bottom))}
+  .lx-dock>*{white-space:nowrap;font-size:11px;padding:6px 1px;gap:1px;min-width:0}
+}
+
+/* mobfix 2026-12-05 (D30/360): زر المساعد العايم يختفي على 380px وأقل، وأيقونة المساعد في هيدر تطبيق السائق */
+body .btn.asst-hbtn{display:none!important}
+@media (max-width:380px){
+  body:has(.asst-hbtn) #asst-fab,body:has(.asst-hbtn) .asst-fab{display:none!important}
+  body .btn.asst-hbtn{display:inline-flex!important;align-items:center;justify-content:center;min-width:32px;min-height:44px;padding:0 4px;font-size:17px;line-height:1;margin-inline-start:2px}
+  body:has(.asst-hbtn) .dz-top .dz-sub{display:none!important}
+  body:has(.asst-hbtn) .dz-top{gap:4px!important}
+  body:has(.asst-hbtn) .dz-top .lg-d{height:22px!important}
+  body:has(.asst-hbtn) .dz-top .btn.sm{padding:0 8px!important;font-size:13px!important}
+}
+
+/* mobfix 2026-12-05 (D30/360, تعميم): أيقونة المساعد في هيدر staff والعميل على 380px وأقل */
+@media (max-width:380px){
+  .mtop .asst-hbtn{background:transparent!important;border:1px solid rgba(255,255,255,.28)!important;color:#fff!important;min-width:40px;min-height:40px;padding:0 6px;border-radius:12px}
+}
+@media (max-width:380px){
+  body .dz-top:has(.asst-hbtn){gap:2px!important}
+  body .dz-top:has(.asst-hbtn) .ntf-bell{min-width:38px!important;width:38px!important}
+  body .dz-top:has(.asst-hbtn) .dz-guide-hbtn{padding:0 8px!important;min-width:36px!important}
+}
+
+/* mobfix 2026-12-05: أيقونة التثبيت والإشعارات في هيدر staff بدل الشريط العلوي */
+.app-setup-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 8px}
+.app-setup-n{position:absolute;top:2px;inset-inline-start:2px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#d92d20;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;box-sizing:border-box;pointer-events:none}
+.shell .mtop .app-setup-btn{background:transparent!important;border:1px solid rgba(255,255,255,.28)!important;color:#fff!important;border-radius:12px}
+@media (max-width:380px){.shell .mtop .app-setup-btn{min-width:40px;min-height:40px;padding:0 6px}}
+.app-ban{display:none!important}
+
+/* mobfix 2026-12-05: رسالة المساعد بالناقص + نقطة على زر المساعد */
+.asst-need{margin:0 0 12px;padding:12px 14px;border:1px solid #f0b429;background:rgba(240,180,41,.12);border-radius:14px;display:flex;flex-direction:column;gap:8px}
+.asst-need .an-h{display:flex;align-items:center;gap:4px}
+.asst-need .an-ic{margin-inline-end:4px}
+.asst-need ul{margin:0;padding-inline-start:20px;font-size:.92em;line-height:1.7}
+.asst-need .btn{align-self:flex-start}
+.asst-hbtn{position:relative}
+body.dz-need #asst-fab::after,body.dz-need .asst-hbtn::after{content:"";position:absolute;top:-3px;inset-inline-end:-3px;width:12px;height:12px;border-radius:50%;background:#d92d20;border:2px solid #fff;box-sizing:border-box}
+/* ===== هوية ديزل على لوحة الاستاف — كل الألوان من identity-tokens.css (مستخرج من identity.css) ===== */
+/* 1) التوكنات: بتغلب بلوكات الثيم القديمة (brand / brand.lx / :has) */
+body.brand,body.brand.lx{
+  --navy:var(--id-brand)!important;--navy2:var(--id-brand-dark)!important;--deep:var(--id-brand-dark)!important;
+  --panel-txt:var(--id-text-2)!important;--slate:var(--id-text-2)!important;
+  --accent:var(--id-brand)!important;--accent2:var(--id-brand)!important;--accent-ink:var(--id-brand-dark)!important;
+  --accent-soft:var(--id-brand-soft)!important;--on-accent:#fff!important;--amber:var(--id-brand)!important;
+  --gold:var(--id-brand-dark)!important;--silver:var(--id-muted)!important;
+  --primary:var(--id-brand)!important;--primary-hover:var(--id-brand-dark)!important;--on-primary:#fff!important;
+  --bg:var(--id-bg)!important;--surf:var(--id-card)!important;--card:var(--id-card)!important;
+  --tint:var(--id-brand-tint)!important;--tint2:var(--id-line-2)!important;
+  --line:var(--id-line)!important;--line2:var(--id-line)!important;
+  --ink:var(--id-text)!important;--txt:var(--id-text)!important;--mut:var(--id-muted)!important;
+  --brand:var(--id-brand)!important;--brand-soft:var(--id-brand-soft)!important;--brand-tint:var(--id-brand-tint)!important;
+  --brand-line:var(--id-brand-line)!important;--brand-dark:var(--id-brand-dark)!important;
+  --text:var(--id-text)!important;--text-2:var(--id-text-2)!important;--muted:var(--id-muted)!important;
+  --warn-bg:var(--id-warn-bg)!important;--warn-line:var(--id-warn-line)!important;--warn-text:var(--id-warn-text)!important;
+  --bad-bg:var(--id-bad-bg)!important;--bad-text:var(--id-bad-text)!important;--bad:var(--id-bad-text)!important;
+  --radius:var(--id-radius)!important;--radius-sm:var(--id-radius-sm)!important;
+  color-scheme:light!important}
+/* 2) الهيدر: أبيض بخط تيل تحته */
+body.brand.lx .shell .mtop,body.brand.lx .mtop{background:var(--id-card);color:var(--id-text);border-bottom:2px solid var(--id-brand);box-shadow:none}
+body.brand.lx .mtop b{color:var(--id-brand);font-weight:800}
+body.brand.lx .mbtn,body.brand.lx .mtop .ntf-bell{color:var(--id-brand);background:transparent;border-color:var(--id-brand-line)}
+body.brand.lx .mtop .asst-hbtn,body.brand.lx .mtop .app-setup-btn{background:transparent!important;border:1px solid var(--id-brand-line)!important;color:var(--id-brand)!important}
+body.brand.lx .sys-top{background:var(--id-card);border-bottom:1px solid var(--id-line)}
+/* 3) القائمة الجانبية: بيضا والعنصر النشط تيل */
+body.brand.lx .side{background:var(--id-card);color:var(--id-text-2);border-inline-end:1px solid var(--id-line);box-shadow:none}
+body.brand.lx .side .brand{color:var(--id-brand);border-bottom:1px solid var(--id-line)}
+body.brand.lx .side .brand small{color:var(--id-muted)}
+body.brand.lx .side a{color:var(--id-text-2)}
+body.brand.lx .side a:hover{background:var(--id-brand-tint);color:var(--id-brand-dark)}
+body.brand.lx .side a.on{background:var(--id-brand-tint);color:var(--id-brand-dark);border-right-color:var(--id-brand);font-weight:700}
+body.brand.lx .side .sep{color:var(--id-muted)}
+body.brand.lx .side .user{color:var(--id-text-2);border-top:1px solid var(--id-line)}
+body.brand.lx .side .pill{background:var(--id-brand);color:#fff}
+/* 4) الأزرار */
+body.brand.lx .btn{background:var(--id-brand);color:#fff;border-radius:var(--id-radius-sm)}
+body.brand.lx .btn:hover{background:var(--id-brand-dark)}
+body.brand.lx .btn.ghost{background:var(--id-card);color:var(--id-brand);border:1px solid var(--id-brand-line)}
+body.brand.lx .btn.ghost:hover{background:var(--id-brand-tint);color:var(--id-brand-dark);border-color:var(--id-brand)}
+body.brand.lx .btn.danger{background:var(--id-bad-text);color:#fff}
+body.brand.lx .btn.wa,body.brand.lx .btn.go,body.brand.lx .btn.gold{background:var(--id-brand);color:#fff}
+body.brand.lx .btn.wa:hover,body.brand.lx .btn.go:hover,body.brand.lx .btn.gold:hover{background:var(--id-brand-dark)}
+/* 5) الجداول والكروت والفلاتر */
+body.brand.lx thead th{background:var(--id-brand-soft);color:var(--id-brand-dark)}
+body.brand.lx .card,body.brand.lx .panel,body.brand.lx .login{background:var(--id-card);border-color:var(--id-line);border-radius:var(--id-radius);box-shadow:none}
+body.brand.lx .chip.on{background:var(--id-brand);border-color:var(--id-brand);color:#fff}
+body.brand.lx .tbl,body.brand.lx .tbl th,body.brand.lx .tbl td{border-color:var(--id-line)}
+/* 6) الحقول */
+body.brand.lx input,body.brand.lx select,body.brand.lx textarea{background:var(--id-card);border:1px solid var(--id-line);border-radius:var(--id-radius-sm);color:var(--id-text)}
+body.brand.lx input:focus,body.brand.lx select:focus,body.brand.lx textarea:focus{outline:2px solid var(--id-brand);outline-offset:-1px}
+/* 7) عناصر متفرقة */
+body.brand.lx #toast div{background:var(--id-brand-dark);color:#fff}
+body.brand.lx .pin b{background:var(--id-brand-dark);color:#fff}
+body.brand.lx .asst-h{background:var(--id-card);color:var(--id-text);border-bottom:2px solid var(--id-brand)}
+body.brand.lx .asst-h small{color:var(--id-muted)}
+body.brand.lx .dz-top{background:var(--id-card);border-bottom:2px solid var(--id-brand)}
+body.brand.lx .dz-me u{background:var(--id-brand);color:#fff}
+body.brand.lx .dz-rail,body.brand.lx .dz-tabs{background:var(--id-card);color:var(--id-text-2)}
+body.brand.lx .dz-rail a.on,body.brand.lx .dz-tabs a.on{background:var(--id-brand-tint);color:var(--id-brand-dark);border-inline-start-color:var(--id-brand)}
+body.brand.lx .dz-rail .n,body.brand.lx .dz-tabs .n{background:var(--id-brand);color:#fff}
+
+/* ===== هوية ديزل: القائمة الجانبية (نصوص ولوجو) ===== */
+body.brand.lx .side .dz-logo img.lg-l{display:none!important}
+body.brand.lx .side .dz-logo img.lg-d{display:block!important;width:100%;max-width:210px;height:auto}
+body.brand.lx .side .brand .dz-logo{color:var(--id-brand)!important}
+body.brand.lx .side a{color:var(--id-text-2)!important}
+body.brand.lx .side a:hover{color:var(--id-brand-dark)!important;background:var(--id-brand-tint)!important}
+body.brand.lx .side a.on{color:var(--id-brand-dark)!important;background:var(--id-brand-tint)!important;font-weight:700!important}
+body.brand.lx .side .sep,body.brand.lx .side .grp.acc>.sep{color:var(--id-muted)!important}
+body.brand.lx .side .grp.acc>.sep:hover,body.brand.lx .side .grp.acc.open>.sep{color:var(--id-brand-dark)!important;background:var(--id-brand-tint)!important}
+body.brand.lx .side .user{color:var(--id-text-2)!important;border-top:1px solid var(--id-line)!important}
+body.brand.lx .side .nav-search{background:var(--id-card)!important;border:1px solid var(--id-line)!important;color:var(--id-muted)!important}
+body.brand.lx .side .nav-search:hover{border-color:var(--id-brand)!important;color:var(--id-brand-dark)!important}
+body.brand.lx .side .nav-search kbd{background:var(--id-brand-soft)!important;border-color:var(--id-brand-line)!important;color:var(--id-brand-dark)!important}
+body.brand.lx .side .pill{background:var(--id-brand)!important;color:#fff!important}
+body.brand.lx .side-burger,body.brand.lx .side-x{color:var(--id-brand)!important;background:var(--id-brand-soft)!important;border-color:var(--id-brand-line)!important}
+
+/* ===== هوية ديزل: شريط التحديث + الفلاتر ===== */
+body.brand.lx .dz-upd-bar{background:var(--id-card)!important;color:var(--id-text)!important;border-top:2px solid var(--id-brand)!important;box-shadow:0 -6px 20px rgba(43,58,66,.12)!important}
+body.brand.lx .dz-upd-bar .btn.gold{background:var(--id-brand)!important;color:#fff!important}
+body.brand.lx .chip{background:var(--id-card);color:var(--id-text-2);border:1px solid var(--id-line)}
+body.brand.lx .chip.on{background:var(--id-brand);color:#fff;border-color:var(--id-brand)}
+body.brand.lx .chip.grp{border-style:dashed;background:var(--id-card);color:var(--id-text-2)}
+body.brand.lx .chip.grp.on{background:var(--id-brand-soft);color:var(--id-brand-dark);border-color:var(--id-brand)}
+body.brand.lx .kadd{background:var(--id-brand)!important;color:#fff!important;border-color:var(--id-brand)!important}
+body.brand.lx .kadd:hover{background:var(--id-brand-dark)!important}
+
+/* p20261206-logo-d */
+.dz-logo .dz-mark{height:26px!important;width:auto!important;max-width:none!important;object-fit:contain!important;display:block!important}
+.dz-logo .dz-name{font-weight:700!important;font-size:18px!important;color:var(--id-brand,#2E8FA8)!important;margin-inline-start:8px!important;letter-spacing:0!important;white-space:nowrap}
+.dz-logo .lg-l,.dz-logo small{display:none!important}
+body.brand.lx .side .dz-logo img.lg-d{display:block!important;width:auto!important;max-width:none!important;height:26px!important}
+@media(max-width:700px){.dz-logo .dz-mark{height:24px!important}.dz-logo .dz-name{font-size:16px!important}}
+
+/* p20261206-darkfix */
+.dz-ann{background:var(--id-brand-tint,#F4FAFC)!important;color:var(--id-brand-dark,#1F6B7E)!important;border-bottom:1px solid var(--id-brand-line,#CFE6EE)!important}
+.dz-ann,.dz-ann *{color:var(--id-brand-dark,#1F6B7E)!important}
+.dz-hero{background:#FFFFFF!important;background-image:none!important;border:1px solid var(--id-line,#E3E9ED)!important;box-shadow:0 1px 2px rgba(43,58,66,.06)!important}
+.dz-hero,.dz-hero *{color:var(--id-text,#2B3A42)!important}
+.dz-hero .muted,.dz-hero small{color:var(--id-muted,#6B7C85)!important}
+.dz-hero .btn{color:#FFFFFF!important;background:var(--id-brand,#2E8FA8)!important;border-color:var(--id-brand,#2E8FA8)!important}
+.dz-hero .btn.ghost{color:var(--id-brand,#2E8FA8)!important;background:#FFFFFF!important;border-color:var(--id-brand-line,#CFE6EE)!important}
+
+/* p20261206-toplogo */
+.mtop .dz-logo{gap:0!important;flex:0 0 auto!important}
+.mtop .dz-logo .dz-mark{height:22px!important;width:auto!important;max-width:none!important}
+.mtop .dz-logo .dz-name{font-size:15px!important;margin-inline-start:6px!important;line-height:1!important}
+.mtop .mtop-t{font-size:13px!important;font-weight:600!important;color:var(--id-muted,#6B7C85)!important;margin-inline-start:2px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38vw}
+.sys-top .dz-logo .dz-mark{height:24px!important;width:auto!important;max-width:none!important}
+.sys-top .dz-logo .dz-name{font-size:16px!important;margin-inline-start:6px!important}
+.side .brand .dz-logo .dz-mark{height:24px!important;width:auto!important;max-width:none!important}
+.side .brand .dz-logo .dz-name{font-size:16px!important}
+@media(max-width:430px){.mtop .mtop-t{display:none!important}.mtop .dz-logo .dz-name{font-size:14px!important}}
+
+/* p20261206-logo28 */
+.dz-logo .dz-mark{height:var(--logo-h,28px)!important;width:auto!important;max-width:none!important;object-fit:contain!important}
+.mtop .dz-logo .dz-mark,.sys-top .dz-logo .dz-mark,.side .brand .dz-logo .dz-mark{height:var(--logo-h,28px)!important;width:auto!important}
+
+/* p20261206-mtopfix */
+.mtop{flex-wrap:nowrap!important;overflow:hidden!important}
+.mtop .dz-logo{flex:0 0 auto!important;order:-1}
+.mtop .dz-logo .dz-name{display:inline-block!important;font-size:15px!important}
+@media(max-width:430px){.mtop .hr-clock{display:none!important}}
+
+/* p20261206-logoflex */
+.mtop .dz-logo,.sys-top .dz-logo,.side .brand .dz-logo{display:flex!important;flex-direction:row!important;align-items:center!important;flex-wrap:nowrap!important;gap:6px!important;height:auto!important}
+.mtop .dz-logo .dz-name,.sys-top .dz-logo .dz-name,.side .brand .dz-logo .dz-name{display:inline-block!important;line-height:1!important;white-space:nowrap!important}
+.mtop .dz-logo .dz-mark,.sys-top .dz-logo .dz-mark,.side .brand .dz-logo .dz-mark{flex:0 0 auto!important}
+
+/* p20261206-showclock */
+.mtop .hr-clock{display:inline-flex!important;flex:0 0 auto!important}
+@media(max-width:430px){.mtop .dz-logo .dz-name{display:inline-block!important}}
+
+/* p20261206-bigside */
+.mtop .dz-logo,.sys-top .dz-logo{display:none!important}
+.side .brand{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:6px!important;padding:8px 2px 10px!important}
+.side .brand .dz-logo{display:flex!important;flex-direction:row!important;align-items:center!important;gap:10px!important}
+.side .brand .dz-logo .dz-mark{height:56px!important;width:auto!important;max-width:none!important}
+.side .brand .dz-logo .dz-name{font-size:24px!important;font-weight:800!important;margin:0!important}
+.side .brand small{font-size:11px!important;opacity:.75}
+
+/* p20261206-bigside2 */
+body.brand.lx .side .brand .dz-logo img.dz-mark{height:56px!important;width:auto!important;max-width:none!important;max-height:56px!important}
+body.brand.lx .side .brand .dz-logo .dz-name{display:inline-block!important;font-size:24px!important;font-weight:800!important;color:var(--id-brand)!important}
+body.brand.lx .side .brand{padding:14px 4px 12px!important}
+
+/* p20261206-mtopbar */
+.mtop{flex-wrap:nowrap!important;overflow:hidden!important}
+.mtop .prefs{display:flex!important;flex:0 0 auto!important;gap:6px!important}
+@media(max-width:700px){.mtop .mtop-t{display:none!important}.mtop .asst-hbtn{display:none!important}.mtop .prefs .btn,.mtop .prefs button{padding:0 8px!important;min-width:0!important}}
+
+/* p20261206-logo88 */
+body.brand.lx .side .brand{align-items:center!important;text-align:center!important;padding:20px 4px 16px!important;gap:10px!important}
+body.brand.lx .side .brand .dz-logo{flex-direction:column!important;align-items:center!important;gap:10px!important;justify-content:center!important;width:100%!important}
+body.brand.lx .side .brand .dz-logo img.dz-mark{height:88px!important;width:auto!important;max-width:none!important;max-height:88px!important}
+body.brand.lx .side .brand .dz-logo .dz-name{font-size:30px!important;font-weight:800!important;line-height:1.1!important}
+body.brand.lx .side .brand small{margin-top:2px!important}
+body.brand.lx .shell:not(.open) .side .brand .dz-logo img.dz-mark{height:44px!important}
+body.brand.lx .shell:not(.open) .side .brand .dz-logo .dz-name{font-size:16px!important}
+
+/* p20261206-mtopfit */
+@media(max-width:430px){
+.mtop{gap:5px!important;padding-inline:8px!important}
+.mtop .prefs{gap:4px!important}
+.mtop .prefs button,.mtop .prefs .btn{padding:0 6px!important;font-size:12px!important;min-height:36px!important;height:36px!important}
+.mtop .hr-clock{padding:0 8px!important;font-size:12px!important;min-height:36px!important;height:36px!important;white-space:nowrap!important}
+.mtop .app-setup-btn,.mtop .ntf-bell,.mtop .mbtn{min-height:36px!important;height:36px!important;width:36px!important;padding:0!important}
+}
+
+/* p20261206-logounit */
+body.brand.lx .side .brand .dz-logo{flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;gap:14px!important}
+body.brand.lx .side .brand .dz-logo img.dz-mark{height:72px!important;width:auto!important;max-width:none!important}
+body.brand.lx .side .brand .dz-logo .dz-name{font-size:36px!important;font-weight:800!important;line-height:1!important;white-space:nowrap!important}
+body.brand.lx .shell:not(.open) .side .brand .dz-logo{flex-direction:column!important;gap:4px!important}
+body.brand.lx .shell:not(.open) .side .brand .dz-logo img.dz-mark{height:34px!important}
+body.brand.lx .shell:not(.open) .side .brand .dz-logo .dz-name{font-size:12px!important}
+
+/* p20261206-scrim */
+@media(min-width:901px){.mshade{display:none!important;opacity:0!important;pointer-events:none!important}}
+
+/* الهوية: مقاس الخط ونوعه + شريط علوي بالبحث واسم المستخدم بس */
+html[data-ffam="naskh"] body, html[data-ffam="naskh"] body *{font-family:"Noto Naskh Arabic","Traditional Arabic",Tahoma,serif!important}
+html[data-ffam="sans"] body, html[data-ffam="sans"] body *{font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif!important}
+.mtop-user{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
+.mtop .mtop-search{flex:1 1 auto;min-width:0;max-width:520px;margin:0 8px}
+.fsp-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}
+.fsp-row>span:first-child{min-width:110px;font-weight:600}
+.fsp-row .prefs{display:inline-flex;gap:6px}
+/* === القائمة الجانبية على الديسكتوب: مفتوحة افتراضيًا واللوجو الكامل (المارك + ديزل) أول حاجة فوق === */
+@media (min-width:1025px){
+  body.brand .shell .side{width:252px!important;min-width:252px!important;padding:0 0 12px!important;align-items:stretch!important;overflow-y:auto!important;overflow-x:hidden!important}
+  body.brand .shell .side .brand{padding:16px 16px 12px!important;text-align:center!important;width:auto!important;border-bottom:1px solid rgba(255,255,255,.1)!important}
+  body.brand .shell .side .brand .dz-logo{justify-content:center!important;padding:2px 0!important;gap:6px!important}
+  body.brand .shell .side .brand .dz-logo img.dz-mark{max-width:104px!important;width:104px!important;height:auto!important;margin:0 auto!important}
+  body.brand .shell .side .brand .dz-logo .dz-name{display:block!important;font-family:"Kufi","Plex Arabic",sans-serif;font-weight:800;font-size:26px;line-height:1.1;color:#1F6B7E;letter-spacing:0}
+  body.brand .shell .side .brand small{display:block!important;margin-top:6px!important;font-size:11.5px!important;color:#8C9BBB!important}
+  body.brand .shell .side .grp{padding:4px 10px!important;border-top:0!important;margin-top:0!important;width:auto!important}
+  body.brand .shell .side .grp>.sep{display:flex!important}
+  body.brand .shell .side a,body.brand .shell .side button{justify-content:flex-start!important;padding:9px 10px!important;width:auto!important;margin:2px 0!important}
+  body.brand .shell .side a .lb{display:inline!important}
+  body.brand .shell .side .pill{display:inline-block!important;margin-inline-start:auto!important}
+  body.brand .shell .side .sosnav{padding:12px 16px 0!important;text-align:initial!important}
+  body.brand .shell .side .sosnav .btn{font-size:14px!important;padding:10px 14px!important;width:auto!important}
+  body.brand .shell .side .sosnav .btn::before{content:none!important}
+  body.brand .shell .side .side-burger{display:none!important}
+}
+/* === زر المساعد العايم على الديسكتوب: ظاهر دايمًا في الركن (شمال تحت في RTL) === */
+@media (min-width:1025px){
+  body:has(.shell) #asst-fab:not([hidden]){display:inline-flex!important;align-items:center;justify-content:center;position:fixed!important;left:20px!important;bottom:24px!important;z-index:60!important;min-height:48px;padding:12px 20px;border-radius:999px;font-size:15px;font-weight:700;background:var(--accent);color:var(--on-accent);box-shadow:0 8px 22px rgba(2,6,23,.28)}
+  body:has(.shell) #asst-fab:not([hidden]):hover{filter:brightness(1.08)}
+  body:has(.shell) #asst-fab:not([hidden]):focus-visible{outline:3px solid #8FD3E4;outline-offset:2px}
+}
+
+/* ===== الوضع الغامق الافتراضي (باليتة identity v2.3) ===== */
+html[data-theme="dark"]{--bg:#1E2023;--card:#292C30;--surf:#33373B;--line:#3A3E43;--line2:#454A50;--txt:#ECEEF0;--ink:#ECEEF0;--mut:#9AA1A8;--panel-txt:#C7CCD1;--navy:#292C30;--navy2:#33373B;--accent:#2E8FA8;--accent2:#3AA7C2;--accent-ink:#8FD3E4;--accent-soft:#243A42;--on-accent:#FFFFFF;--primary:#2E8FA8;--primary-hover:#1F6B7E;--on-primary:#FFFFFF;--brand:#2E8FA8;--brand-soft:#243A42;--brand-tint:#262A2E;--brand-line:#3A3E43;--brand-dark:#1F6B7E;--text:#ECEEF0;--text-2:#C7CCD1;--muted:#9AA1A8;--good:#5BD69A;--good-bg:#22322A;--bad:#FF8F84;--bad-bg:#3A2523;--warn-fg:#E8C27A;--warn-bg:#332C1D;--info-fg:#8FD3E4;--info-bg:#243A42;color-scheme:dark;background:#1E2023}
+html[data-theme="dark"] body.brand{--bg:#1E2023;--card:#292C30;--surf:#33373B;--tint:#2E3236;--tint2:#33373B;--line:#3A3E43;--line2:#454A50;--ink:#ECEEF0;--txt:#ECEEF0;--mut:#9AA1A8;--panel-txt:#C7CCD1;--navy:#292C30;--navy2:#33373B;--accent:#2E8FA8;--accent2:#3AA7C2;--accent-ink:#8FD3E4;--accent-soft:#243A42;--primary:#2E8FA8;--primary-hover:#1F6B7E;--on-primary:#FFFFFF;--brand:#2E8FA8;--brand-soft:#243A42;--brand-tint:#262A2E;--brand-line:#3A3E43;--brand-dark:#1F6B7E;--text:#ECEEF0;--text-2:#C7CCD1;--muted:#9AA1A8;--good:#5BD69A;--good-bg:#22322A;--bad:#FF8F84;--bad-bg:#3A2523;--warn-fg:#E8C27A;--warn-bg:#332C1D;--info-fg:#8FD3E4;--info-bg:#243A42;color-scheme:dark}
+html[data-theme="dark"] body{background:#1E2023;color:#ECEEF0}
+html[data-theme="dark"] .card,html[data-theme="dark"] .panel,html[data-theme="dark"] .login,html[data-theme="dark"] .modal,html[data-theme="dark"] .dlg-box,html[data-theme="dark"] .tbl,html[data-theme="dark"] .tblin,html[data-theme="dark"] .box,html[data-theme="dark"] .stat,html[data-theme="dark"] .kpi,html[data-theme="dark"] .ntf-box,html[data-theme="dark"] .asst-box,html[data-theme="dark"] .asst-panel,html[data-theme="dark"] .sheet,html[data-theme="dark"] .menu-pop,html[data-theme="dark"] .umenu>div{background:#292C30;color:#ECEEF0;border-color:#3A3E43}
+html[data-theme="dark"] .side,html[data-theme="dark"] .mtop,html[data-theme="dark"] .sys-top,html[data-theme="dark"] .dz-top,html[data-theme="dark"] .dz-rail,html[data-theme="dark"] .dz-tabs,html[data-theme="dark"] .umenu summary{background:#292C30;color:#ECEEF0;border-color:#3A3E43}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:#33373B;color:#ECEEF0;border-color:#454A50}
+html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder{color:#9AA1A8}
+html[data-theme="dark"] input[readonly],html[data-theme="dark"] input:disabled,html[data-theme="dark"] select:disabled{background:#2A2E32;color:#9AA1A8}
+html[data-theme="dark"] table{background:transparent;color:#ECEEF0}
+html[data-theme="dark"] th{background:#33373B;color:#C7CCD1;border-color:#3A3E43}
+html[data-theme="dark"] td{border-color:#3A3E43;color:#ECEEF0}
+html[data-theme="dark"] tr:nth-child(even) td{background:#2C3034}
+html[data-theme="dark"] tr:hover td{background:#33373B}
+html[data-theme="dark"] .muted,html[data-theme="dark"] small{color:#9AA1A8}
+html[data-theme="dark"] .btn.ghost{color:#ECEEF0;border-color:#454A50}
+html[data-theme="dark"] .seg{background:#33373B;border-color:#454A50}
+html[data-theme="dark"] .seg button{color:#C7CCD1}
+html[data-theme="dark"] .seg button.on{background:#2E8FA8;color:#fff}
+html[data-theme="dark"] .badge{color:#1E2023}
+html[data-theme="dark"] .err{background:#3A2523;color:#FFB4AB;border-color:#5A2E29}
+html[data-theme="dark"] .ann-bar,html[data-theme="dark"] .app-ban{background:#33373B;color:#ECEEF0;border-color:#3A3E43}
+html[data-theme="dark"] .mshade{background:rgba(0,0,0,.55)}
+html[data-theme="dark"] a{color:#8FD3E4}
+html[data-theme="dark"] .doc{background:#fff!important;color:#111!important}
+
+/* الوضع الغامق: توكنز الهوية (identity-tokens) */
+html[data-theme="dark"] body.brand.lx{--bg:#1E2023;--card:#292C30;--brand:#2E8FA8;--brand-soft:#243A42;--brand-tint:#262A2E;--brand-line:#3A3E43;--brand-dark:#1F6B7E;--text:#ECEEF0;--text-2:#C7CCD1;--muted:#9AA1A8;--line:#3A3E43;--line-2:#454A50;--warn-bg:#332C1D;--warn-line:#5A4A26;--warn-text:#E8C27A;--bad-bg:#3A2523;--bad-text:#FFB4AB;--good-bg:#22322A;--good-text:#5BD69A;--id-bg:#1E2023;--id-card:#292C30;--id-brand:#2E8FA8;--id-brand-soft:#243A42;--id-brand-tint:#262A2E;--id-brand-line:#3A3E43;--id-brand-dark:#1F6B7E;--id-text:#ECEEF0;--id-text-2:#C7CCD1;--id-muted:#9AA1A8;--id-line:#3A3E43;--id-line-2:#454A50;--id-warn-bg:#332C1D;--id-warn-line:#5A4A26;--id-warn-text:#E8C27A;--id-bad-bg:#3A2523;--id-bad-text:#FFB4AB;--id-good-bg:#22322A;--id-good-text:#5BD69A}
+
+/* إصلاحات الوضع الغامق: هيرو + أزرار + بحث + أرقام */
+html[data-theme="dark"] .dz-hero{background:#292C30!important;color:#ECEEF0!important;border-color:#3A3E43!important}
+html[data-theme="dark"] .dz-hero *,html[data-theme="dark"] .dz-hero h1,html[data-theme="dark"] .dz-hero h2{color:#ECEEF0!important}
+html[data-theme="dark"] .dz-hero .muted,html[data-theme="dark"] .dz-hero small{color:#9AA1A8!important}
+html[data-theme="dark"] .btn.ghost,html[data-theme="dark"] .btn.ghost.sm{color:#ECEEF0!important;background:transparent!important;border-color:#454A50!important}
+html[data-theme="dark"] .sys-search,html[data-theme="dark"] .mtop-search{background:#33373B!important;color:#C7CCD1!important;border-color:#454A50!important}
+html[data-theme="dark"] .sys-search *,html[data-theme="dark"] .mtop-search *{color:#C7CCD1!important}
+html[data-theme="dark"] .sys-search kbd{color:#9AA1A8!important;border-color:#454A50!important}
+html[data-theme="dark"] .dz .card .n,html[data-theme="dark"] .card .n,html[data-theme="dark"] .kpi .n{color:#8FD3E4!important}
+html[data-theme="dark"] .card h3,html[data-theme="dark"] .panel h3,html[data-theme="dark"] .card h4{color:#ECEEF0!important}
+html[data-theme="dark"] .dz-me,html[data-theme="dark"] .umenu summary{color:#ECEEF0!important}
+html[data-theme="dark"] .dtab-wrap,html[data-theme="dark"] .dtab-p{background:#292C30!important;border-color:#3A3E43!important}
+html[data-theme="dark"] .asst-fab{background:#2E8FA8!important}
+html[data-theme="dark"] .dsec .card{background:#292C30!important;border-color:#3A3E43!important;color:#ECEEF0!important}
+/* === بند تحديد الأزرار: مختار / عادي / hover / focus — على الفاتح والغامق === */
+/* المختار: تيل ممتلئ ونص أبيض */
+.seg button.on,.chip.on,.tabs button.on,.mt-s.on,.st-chips button.on,.dtab.on,.dtab[aria-selected="true"]{background:#2E8FA8!important;color:#FFFFFF!important;border-color:#2E8FA8!important;font-weight:700!important;box-shadow:none!important}
+/* العادي: شفاف بحدود */
+.seg button:not(.on),.chip:not(.on),.tabs button:not(.on),.mt-s:not(.on),.st-chips button:not(.on){background:transparent!important;color:#2B3A42!important;border:1px solid #C3CDD3!important;box-shadow:none!important}
+/* hover: تعبئة خفيفة + حدود تيل */
+.seg button:not(.on):hover,.chip:not(.on):hover,.tabs button:not(.on):hover,.mt-s:not(.on):hover,.st-chips button:not(.on):hover{background:rgba(46,143,168,.12)!important;border-color:#2E8FA8!important;color:#1F6B7E!important}
+.seg button.on:hover,.chip.on:hover,.dtab.on:hover{background:#1F6B7E!important;border-color:#1F6B7E!important}
+/* focus: حلقة باينة */
+.seg button:focus-visible,.chip:focus-visible,.tabs button:focus-visible,.mt-s:focus-visible,.st-chips button:focus-visible,.dtab:focus-visible,.btn:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #2E8FA8!important;outline-offset:2px!important}
+.btn.ghost{background:transparent;border:1px solid #C3CDD3;color:#1F6B7E}
+.btn.ghost:hover{background:rgba(46,143,168,.1);border-color:#2E8FA8;color:#1F6B7E}
+.btn:not(.ghost):not(.gold):not(.danger):hover{filter:brightness(.94)}
+/* الوضع الغامق */
+html[data-theme="dark"] .seg button:not(.on),html[data-theme="dark"] .chip:not(.on),html[data-theme="dark"] .tabs button:not(.on),html[data-theme="dark"] .mt-s:not(.on),html[data-theme="dark"] .st-chips button:not(.on){color:#C7CCD1!important;border-color:#454A50!important}
+html[data-theme="dark"] .seg button:not(.on):hover,html[data-theme="dark"] .chip:not(.on):hover,html[data-theme="dark"] .tabs button:not(.on):hover,html[data-theme="dark"] .mt-s:not(.on):hover{background:rgba(143,211,228,.14)!important;border-color:#8FD3E4!important;color:#8FD3E4!important}
+html[data-theme="dark"] .seg button:focus-visible,html[data-theme="dark"] .chip:focus-visible,html[data-theme="dark"] .tabs button:focus-visible,html[data-theme="dark"] .mt-s:focus-visible,html[data-theme="dark"] .dtab:focus-visible,html[data-theme="dark"] .btn:focus-visible,html[data-theme="dark"] button:focus-visible,html[data-theme="dark"] a:focus-visible{outline-color:#8FD3E4!important}
+html[data-theme="dark"] .btn.ghost{background:transparent;border-color:#454A50;color:#8FD3E4}
+html[data-theme="dark"] .btn.ghost:hover{background:rgba(143,211,228,.12);border-color:#8FD3E4;color:#8FD3E4}
+/* اللوجو في القائمة: المارك + «ديزل» بحجم كامل — إلغاء قواعد الريل المطوي القديمة (.shell:not(.open)) */
+body.brand.lx .shell:not(.open) .side .brand .dz-logo img.dz-mark,
+body.brand .shell:not(.open) .side .brand .dz-logo img.dz-mark,
+body.brand.lx .side .brand .dz-logo img.dz-mark{
+  height:80px!important;max-height:80px!important;width:auto!important;max-width:none!important;margin:0 auto!important;object-fit:contain!important;display:block!important}
+body.brand.lx .shell:not(.open) .side .brand .dz-logo .dz-name,
+body.brand .shell:not(.open) .side .brand .dz-logo .dz-name,
+body.brand.lx .side .brand .dz-logo .dz-name{
+  font-size:26px!important;line-height:1.2!important;font-weight:800!important;display:block!important;color:#1F6B7E!important;margin-top:4px!important}
+/* === اللوجو الكامل كصورة واحدة (المارك + «ديزل») على كارت شفاف === */
+body.brand.lx .side .brand a.dz-logo{background-image:url(/img/dz-lockup-light.png);background-repeat:no-repeat;background-position:center top;background-size:116px auto;background-color:transparent!important;width:116px;height:122px;margin:0 auto!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;display:block!important}
+body.brand.lx .side .brand a.dz-logo:hover{background-color:transparent!important}
+body.brand.lx .side .brand a.dz-logo img,body.brand.lx .side .brand a.dz-logo .dz-name{display:none!important}
+html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo{background-image:url(/img/dz-lockup-dark.png)}
+html[data-theme="dark"] body.brand.lx .side .brand{border-bottom-color:rgba(255,255,255,.08)!important}
+/* اللوجو صورة واحدة: إخفاء المارك القديم والنص (كانوا لسه ظاهرين فوق الصورة) */
+body.brand.lx .shell:not(.open) .side .brand .dz-logo img,
+body.brand.lx .shell:not(.open) .side .brand .dz-logo .dz-name,
+body.brand.lx .side .brand .dz-logo img,
+body.brand.lx .side .brand .dz-logo .dz-name{display:none!important}
+body.brand.lx .side .brand a.dz-logo{width:116px!important;max-width:116px!important}
+/* إصلاح: إخفاء المارك القديم نهائيًا وتثبيت ارتفاع صورة اللوجو الواحدة */
+body.brand.lx .shell:not(.open) .side .brand .dz-logo img.dz-mark,
+body.brand.lx .shell:not(.open) .side .brand .dz-logo img,
+body.brand.lx .side .brand .dz-logo img.dz-mark,
+body.brand.lx .side .brand .dz-logo img{display:none!important}
+body.brand.lx .shell:not(.open) .side .brand a.dz-logo,
+body.brand.lx .side .brand a.dz-logo{height:122px!important;min-height:122px!important;width:116px!important;max-width:116px!important}
+/* === اللوجو الكامل (اللاتيني: المارك + DizieL + الشاحنة) صورة واحدة في السايدبار — كارت شفاف === */
+body.brand.lx .shell:not(.open) .side .brand a.dz-logo,
+body.brand.lx .side .brand a.dz-logo{
+  background-image:url(/img/dz-logo-full-light.png)!important;
+  background-repeat:no-repeat!important;background-position:center center!important;background-size:contain!important;
+  background-color:transparent!important;
+  width:212px!important;max-width:212px!important;height:62px!important;min-height:62px!important;
+  margin:0 auto!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;display:block!important}
+html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo{background-image:url(/img/dz-logo-full-dark.png)!important}
+/* الغامق: نفس تخصيص القاعدة اللي كسبانة (فيها .shell:not(.open)) عشان نسخة الغامق تكسب */
+html[data-theme="dark"] body.brand.lx .shell:not(.open) .side .brand a.dz-logo,
+html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo{background-image:url(/img/dz-logo-full-dark.png)!important}
+/* === اللوجو بألوانه الأصلية: بلاطة فاتحة في الغامق، شفاف في الفاتح === */
+body.brand.lx .shell:not(.open) .side .brand a.dz-logo,
+body.brand.lx .side .brand a.dz-logo{
+  background-image:url(/img/dz-logo-full-orig.png)!important;
+  background-repeat:no-repeat!important;background-position:center center!important;background-size:contain!important;
+  background-color:transparent!important;border:0!important;box-shadow:none!important;
+  width:196px!important;max-width:196px!important;height:72px!important;min-height:72px!important;
+  padding:0!important;box-sizing:border-box!important;border-radius:12px!important;margin:0 auto!important;display:block!important}
+html[data-theme="dark"] body.brand.lx .shell:not(.open) .side .brand a.dz-logo,
+html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo{
+  background-image:url(/img/dz-logo-full-orig.png)!important;
+  background-color:#F5F7F9!important;background-origin:content-box!important;background-clip:padding-box!important;
+  padding:10px!important;height:76px!important;min-height:76px!important;border-radius:12px!important;
+  box-shadow:0 2px 8px rgba(0,0,0,.18)!important}
+
+/* === المساعد: عرض 380px على الديسكتوب + تنبيه الناقص بزرار إغلاق في آخر البانل === */
+@media (min-width:521px){.asst{width:min(380px,calc(100vw - 24px))!important}}
+.asst-need{position:relative}
+.asst-need .an-x{position:absolute;top:6px;inset-inline-end:6px;width:28px;height:28px;min-height:28px;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;opacity:.65;font-size:14px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.asst-need .an-x:hover{opacity:1;background:rgba(0,0,0,.06)}
+.asst-need .an-h{padding-inline-end:26px}
+/* === بند تحديد الأزرار — مرحلة 1 (القواعد العامة + الرئيسية) === */
+/* 1) مساحة لمس 44px لكل زرار في الرئيسية من غير ما يتغيّر شكله */
+#main .btn,#main .dq,#main .dtab,#main .dq-btn,#main .chip{min-height:44px!important}
+#main .dq,#main .dq-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;box-sizing:border-box}
+/* 2) الأساسي الوحيد في الشاشة: أول إجراء سريع (عرض سعر جديد) */
+#main .dz-qa .dq:first-child{background:var(--accent)!important;border:1px solid var(--accent)!important;color:#fff!important;font-weight:700!important}
+#main .dz-qa .dq:first-child:hover{background:var(--brand-dark,#1F6B7E)!important;border-color:var(--brand-dark,#1F6B7E)!important;color:#fff!important}
+/* 3) الباقي ثانوي (outline) */
+#main .dz-qa .dq:not(:first-child),#main .dq-btn{background:transparent!important;border:1px solid var(--line2)!important;color:var(--ink)!important}
+#main .dz-qa .dq:not(:first-child):hover,#main .dq-btn:hover{border-color:var(--accent)!important;background:rgba(46,143,168,.10)!important;color:var(--accent-ink,#1F6B7E)!important}
+#main .btn:not(.gold):not(.danger){background:transparent!important;border:1px solid var(--line2)!important;color:var(--ink)!important}
+#main .btn:not(.gold):not(.danger):hover{border-color:var(--accent)!important;background:rgba(46,143,168,.10)!important;color:var(--accent-ink,#1F6B7E)!important}
+/* 4) الحالات: focus بالكيبورد / active / disabled / loading */
+#main .btn:focus-visible,#main .dq:focus-visible,#main .dtab:focus-visible,#main .dq-btn:focus-visible{outline:3px solid var(--accent)!important;outline-offset:2px!important}
+html[data-theme="dark"] #main .btn:focus-visible,html[data-theme="dark"] #main .dq:focus-visible,html[data-theme="dark"] #main .dtab:focus-visible,html[data-theme="dark"] #main .dq-btn:focus-visible{outline-color:#8FD3E4!important}
+#main .btn:active,#main .dq:active,#main .dq-btn:active{transform:translateY(1px)}
+#main .btn[disabled],#main .btn:disabled,#main .dq[aria-disabled="true"]{opacity:.55!important;cursor:not-allowed!important;pointer-events:none}
+#main .btn[aria-busy="true"],#main .btn.is-loading{position:relative;color:transparent!important}
+#main .btn[aria-busy="true"]::after,#main .btn.is-loading::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;animation:dzspin .7s linear infinite}
+@keyframes dzspin{to{transform:rotate(360deg)}}
+/* الأساسي واحد بس: زرار التنبيه الذهبي يبقى outline بنص ذهبي مش مليان */
+#main .btn.gold{background:transparent!important;border:1px solid var(--gold,#C9A227)!important;color:var(--gold,#C9A227)!important;font-weight:700!important}
+#main .btn.gold:hover{background:rgba(201,162,39,.12)!important;border-color:var(--gold,#C9A227)!important;color:var(--gold,#C9A227)!important}
+/* p86mob1 — زر المساعد على 412: ينزل على حرف الشاشة جوه المساحة المحجوزة، ما يقعدش فوق «تحديث» */
+@media (max-width:520px){
+  body:has(.shell) #asst-fab,body:has(.shell) .asst-fab{bottom:calc(12px + env(safe-area-inset-bottom))!important;left:12px!important;right:auto!important;z-index:45}
+  body:has(.shell) .main{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
+}
+/* p86mob2 — هيدر 412: اسم الحساب يبان كامل؛ خانة البحث تبقى أيقونة بس */
+@media (max-width:520px){
+  .mtop .mtop-search{flex:0 0 auto!important;min-width:44px!important;max-width:44px!important;padding:0!important;justify-content:center!important}
+  .mtop .mtop-search span,.mtop .mtop-search kbd{display:none!important}
+  .mtop .mtop-user{max-width:none!important;overflow:visible!important;text-overflow:clip!important;font-size:12px!important;white-space:nowrap!important}
+}
+
+/* p86side — السايدبار: زرار طوي/فتح ثابت في الهيدر + رايل أيقونات 64px */
+.dz-side-btn{display:none;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0!important;border-radius:10px!important}
+@media (min-width:1025px){.dz-side-btn{display:inline-flex}}
+@media (min-width:1025px){
+  body.dz-rail .shell .side{width:64px!important;min-width:64px!important;padding:8px 0!important;align-items:center!important;overflow-x:hidden!important;overflow-y:auto!important;position:sticky!important;top:0!important;height:100vh!important;box-shadow:none!important;transform:none!important;transition:width .16s ease}
+  body.dz-rail .shell .side .brand{padding:6px 0 10px!important;text-align:center!important;width:100%!important}
+  body.dz-rail .shell .side .brand small,body.dz-rail .shell .side .brand b,body.dz-rail .shell .side .brand i{display:none!important}
+  body.dz-rail .shell .side .dz-logo,body.dz-rail .shell .side .brand a.dz-logo{background:transparent!important;box-shadow:none!important;padding:4px 0!important;justify-content:center!important;border-radius:0!important}
+  body.dz-rail .shell .side .brand img,body.dz-rail .shell .side .dz-logo img{max-width:44px!important;height:auto!important;margin:0 auto!important}
+  body.dz-rail .shell .side .grp{padding:4px 0!important;border-top:1px solid rgba(255,255,255,.08);margin-top:4px!important;width:100%!important}
+  body.dz-rail .shell .side .grp>.sep{display:none!important}
+  body.dz-rail .shell .side .grp.acc>.grp-b{display:block!important;padding-bottom:2px!important}
+  body.dz-rail .shell .side a{justify-content:center!important;padding:11px 0!important;width:48px!important;margin:2px auto!important;border-radius:10px!important}
+  body.dz-rail .shell .side a .lb,body.dz-rail .shell .side a .pill{display:none!important}
+  body.dz-rail .shell .side .sosnav{padding:10px 0 0!important;text-align:center!important;width:100%!important}
+  body.dz-rail .shell .side .sosnav .btn{font-size:0!important;padding:10px 0!important;width:48px!important;margin:0 auto!important}
+  body.dz-rail .shell .side .sosnav .btn::before{content:'\260E';font-size:18px}
+  body.dz-rail .shell .side .side-burger{display:grid!important;place-items:center!important;width:44px!important;height:44px!important;margin:6px auto!important;background:none!important;border:0!important;color:#D8E1F3!important;font-size:19px!important;cursor:pointer!important;border-radius:10px!important}
+  body.dz-rail .shell .side .side-burger:hover{background:rgba(255,255,255,.1)!important}
+  body.dz-rail .shell .side .side-x{display:none!important}
+}
+/* p86side2 — لوجو الرايل: مربع المارك بس، مش اللوجو العريض مقطوع */
+@media (min-width:1025px){
+  body.dz-rail .shell .side .brand{padding:10px 0 10px!important;overflow:hidden!important;width:100%!important}
+  body.dz-rail .shell .side .brand a.dz-logo{display:block!important;width:46px!important;height:46px!important;margin:0 auto!important;padding:0!important;border:0!important;border-radius:13px!important;box-shadow:none!important;text-indent:-9999px!important;overflow:hidden!important;background:#F5F7F9 url(/icons/site-192.png) center/38px 38px no-repeat!important}
+  body.dz-rail .shell .side .brand a.dz-logo img,body.dz-rail .shell .side .brand a.dz-logo small,body.dz-rail .shell .side .brand a.dz-logo b{display:none!important}
+}
+/* p86side3 — لوجو الرايل بأولوية أعلى من قواعد اللوجو القديمة */
+@media (min-width:1025px){
+  html[data-theme] body.dz-rail .shell .side .brand a.dz-logo{
+    display:block!important;width:46px!important;max-width:46px!important;min-width:46px!important;
+    height:46px!important;min-height:46px!important;max-height:46px!important;
+    margin:0 auto!important;padding:0!important;border:0!important;border-radius:13px!important;
+    box-shadow:none!important;text-indent:-9999px!important;overflow:hidden!important;
+    background-color:#F5F7F9!important;background-image:url(/icons/site-192.png)!important;
+    background-repeat:no-repeat!important;background-position:center!important;background-size:38px 38px!important;
+  }
+  html[data-theme] body.dz-rail .shell .side .brand a.dz-logo::before,html[data-theme] body.dz-rail .shell .side .brand a.dz-logo::after{display:none!important;content:none!important}
+}
+
+/* p86hq1 — شاشة المقر: تاخد العرض كله وكروت في شبكة متجاوبة */
+@media (min-width:1025px){
+  #main .hq-wrap{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(340px,1fr))!important;gap:14px!important;align-items:start!important}
+  #main .hq-wrap>*{grid-column:1/-1!important;min-width:0!important}
+  #main .hq-wrap>.hq-card{grid-column:auto!important}
+}
+/* p87logo — الوضع الغامق: نسخة اللوجو المرسومة للخلفية الغامقة، بدون بلاطة فاتحة */
+html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo,
+html[data-theme="dark"] body.brand.lx .shell:not(.open) .side .brand a.dz-logo{
+  background-image:url(/img/dz-logo-full-dark.png)!important;
+  background-color:transparent!important;
+  background-origin:border-box!important;background-clip:border-box!important;
+  background-repeat:no-repeat!important;background-position:center center!important;background-size:contain!important;
+  padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  width:196px!important;max-width:196px!important;height:72px!important;min-height:72px!important;margin:0 auto!important;display:block!important}
+/* p87logo2 — البلاطة ترجع في الغامق بس بدرجة غامقة (--raised) */
+html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo,
+html[data-theme="dark"] body.brand.lx .shell:not(.open) .side .brand a.dz-logo{
+  background-color:var(--raised,#33373B)!important;
+  background-origin:content-box!important;background-clip:padding-box!important;
+  padding:10px!important;border-radius:12px!important;
+  box-shadow:0 2px 8px rgba(0,0,0,.25)!important;
+  width:196px!important;max-width:196px!important;height:76px!important;min-height:76px!important}
+/* الرايل المطوي في الغامق: بلاطة غامقة + مارك نسخة الغامق */
+html[data-theme="dark"] body.dz-rail.dz-rail .shell .side .brand a.dz-logo{
+  background-color:var(--raised,#33373B)!important;
+  background-image:url(/img/dz-mark-d2.png)!important;
+  background-size:30px 30px!important;background-position:center center!important;background-repeat:no-repeat!important;
+  background-origin:border-box!important;background-clip:border-box!important;
+  width:46px!important;max-width:46px!important;min-width:46px!important;
+  height:46px!important;min-height:46px!important;padding:0!important;border-radius:13px!important;margin:0 auto!important;box-shadow:none!important}
+
+/* p87hq — مارك ديزل الحقيقي بدل حرف D في هيدر المقر */
+#main .hq-mark{display:inline-block;width:34px;height:34px;flex:0 0 auto;background:url(/img/dz-mark-d2-light.png) center center/contain no-repeat}
+html[data-theme="dark"] #main .hq-mark{background-image:url(/img/dz-mark-d2.png)}
+/* p88scroll — سكرول بار رفيع موحّد، يبان عند الهوفر */
+*{scrollbar-width:thin;scrollbar-color:transparent transparent}
+html:hover *{scrollbar-color:var(--line2,#3A3E43) transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:transparent;border-radius:8px}
+html:hover ::-webkit-scrollbar-thumb{background:var(--line2,#3A3E43)}
+::-webkit-scrollbar-thumb:hover{background:var(--raised,#33373B)}
+::-webkit-scrollbar-corner{background:transparent}
+/* p88side900 — 900px وفوق: السايدبار جوه التخطيط (رايل أو مفتوح)؛ أقل من 900: دراور */
+@media (min-width:1100px){
+  .shell{flex-direction:row!important}
+  .shell .mtop{display:none!important}
+  .shell .sys-top{display:flex!important}
+  .side{position:sticky!important;top:0!important;bottom:auto!important;right:auto!important;height:100vh!important;transform:none!important;box-shadow:none!important;z-index:auto!important;width:252px!important;min-width:252px!important}
+  body.dz-rail .side{width:68px!important;min-width:68px!important}
+  .mshade{display:none!important}
+  .side-x{display:none!important}
+  .shell.open .side{position:sticky!important;transform:none!important}
+}
+
+/* شاشة الدخول (السائق/الستاف): كارت بعرض الشاشة على الموبايل، حقول 16px، لوجو واضح، وفراغ أقل */
+@media (max-width:560px){
+  .dz-entry{padding:12px 10px 18px !important;align-items:center !important;min-height:100dvh}
+  .dz-entry .login{width:92% !important;max-width:420px !important;margin:0 auto !important;padding:22px 18px !important}
+  .dz-entry .login input,.dz-entry .login select,.dz-entry .login textarea{font-size:16px !important;padding:13px 14px !important;min-height:48px}
+  .dz-entry .login .btn{font-size:16px !important;padding:14px 16px !important;min-height:48px}
+  .dz-entry .login img.app-ic{width:84px !important;height:84px !important}
+  .dz-entry .login h1{font-size:26px !important}
+}
+@media (min-width:561px){
+  .dz-entry .login{max-width:420px !important;margin-left:auto !important;margin-right:auto !important}
+  .dz-entry{align-items:center !important}
+}
+
+/* نفس الضبط على كارت الدخول نفسه (الصفحة مش دايمًا جوه .dz-entry) */
+@media (max-width:560px){
+  .login{width:92% !important;max-width:420px !important;margin:8px auto !important;padding:22px 18px !important}
+  .login input,.login select,.login textarea{font-size:16px !important;padding:13px 14px !important;min-height:48px}
+  .login .btn{font-size:16px !important;padding:14px 16px !important;min-height:48px}
+  .login img.app-ic{width:84px !important;height:84px !important}
+  .login h1{font-size:26px !important}
+}
+
+/* مارك D لوحده على بلاطة داكنة في كارت الدخول */
+.dz-mark-tile{width:104px;height:104px;margin:0 auto 12px;border-radius:26px;background:#0E1330;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.dz-mark-tile .dz-mark{width:72px !important;height:auto !important;max-width:none !important;object-fit:contain !important;display:block}
+
+/* كارت الدخول: من غير سطر الطوارئ، وزر جوجل على ستايل الدارك */
+.login .sos{display:none !important}
+.login [class*="gbtn"]{background:#292C30 !important;border:1px solid #3A3E43 !important;color:#ECEEF0 !important;box-shadow:none !important}
+.login [class*="gbtn"]:hover{background:#31353A !important}
+.login [class*="gbtn"] svg,.login [class*="gbtn"] img{width:18px !important;height:18px !important}
+.login .dz-gbtn-face{background:transparent !important}
+.login .dz-gbtn,.login .dz-gbtn-face{border-color:#3A3E43 !important;color:#ECEEF0 !important}
+
+/* 2026-12-06: مارك الـ D بالطير في السايدبار (المارك الأصلي dz-mark.png على بلاطة فاتحة) */
+body.brand.lx .side .brand a.dz-logo,html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo,html[data-theme="light"] body.brand.lx .side .brand a.dz-logo{background-image:url(/img/dz-mark.png?v=20261206f)!important;background-repeat:no-repeat!important;background-position:center center!important;background-size:78px auto!important;background-color:#fff!important;width:104px!important;height:104px!important;border-radius:16px!important;box-shadow:0 4px 14px rgba(0,0,0,.18)!important;margin:0 auto!important;padding:0!important;border:0!important;display:block!important}
+body.brand.lx .side .brand a.dz-logo:hover{background-color:#fff!important}
+body.brand.lx .side .brand a.dz-logo::before,body.brand.lx .side .brand a.dz-logo::after{display:none!important;content:none!important}
+
+/* 2026-12-06: المساعد — يبقى جوّه حدود الشاشة (زرار الإغلاق ما يطلعش فوق) + تباين الرد في الثيم الغامق */
+@media (max-width:520px){
+  /* 2026-12-06: المساعد على الموبايل — من أول الشاشة، الرأس جوّه الحدود، والشرائح تلف بدل ما تتقص.
+     ممنوع هنا height بـ vh/dvh: الارتفاع بيتحسب في app.js على visualViewport (vh عندنا مكسور) */
+  .asst{top:0!important;bottom:auto!important;left:0!important;right:0!important;width:auto!important;max-width:none!important;max-height:none!important;border-radius:0!important}
+  .asst-h{position:sticky!important;top:0!important;z-index:6!important;padding-top:calc(8px + env(safe-area-inset-top))!important;flex-wrap:wrap!important}
+  .asst-b{min-height:0!important;overflow-x:hidden!important}
+  .asst-list{min-width:0!important}
+  .asst .chip,.asst-list .chip{white-space:normal!important;word-break:break-word!important;max-width:100%!important;height:auto!important;min-height:34px!important;line-height:1.45!important;text-align:start!important;align-items:center!important;justify-content:flex-start!important}
+  .asst-item,.asst-ok{white-space:normal!important;max-width:100%!important;min-width:0!important;overflow-wrap:anywhere!important}
+  .asst-fab{left:12px!important;right:auto!important;max-width:calc(100vw - 24px)!important}
+}
+html[data-theme=dark] .asst-ok{background:#12313F!important;border-color:#2B5568!important;color:#ECEEF0!important}
+html[data-theme=dark] .asst-item{background:#173B4C!important;border-color:#2B5568!important;color:#ECEEF0!important}
+html[data-theme=dark] .asst-item:hover{background:#1E4A5E!important;border-color:var(--accent)!important}
+html[data-theme=dark] .asst-item.res b,html[data-theme=dark] .asst-b h4,html[data-theme=dark] .asst-steps li{color:#ECEEF0!important}
+html[data-theme=dark] .asst-chk{background:#173B4C!important;border-color:#2B5568!important;color:#ECEEF0!important}
+html[data-theme=dark] .asst-chk.warn{background:#3A2E12!important;border-color:#6B5416!important;color:#F6E7BE!important}
+html[data-theme=dark] .asst-chk.ok{background:#12331F!important;border-color:#2C5A3A!important;color:#D8F3E0!important}
+
+/* 2026-12-06: تطبيق العميل — تاب بار 7 عناصر (4 أقسام + الدليل + اللغة + الوضع) وشرائح أنواع النقل */
+.dz-tabs.dz-tabs7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:stretch;gap:0;padding:6px 2px calc(7px + env(safe-area-inset-bottom))}
+.dz-tabs.dz-tabs7 a,.dz-tabs.dz-tabs7 .dz-tabbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;padding:2px 0;border:0;background:none;color:inherit;font:inherit;font-size:10px;font-weight:600;line-height:1.2;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dz-tabs.dz-tabs7 a span,.dz-tabs.dz-tabs7 .dz-tabbtn span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.dz-tabs.dz-tabs7 a.on,.dz-tabs.dz-tabs7 .dz-tabbtn.on{color:var(--accent-ink)}
+.dz-tabs.dz-tabs7 svg{width:19px;height:19px}
+.dz-tabs.dz-tabs7 .dz-tabgl{font-size:12px;font-weight:800;line-height:19px}
+.dz-tabs.dz-tabs7 .n{position:static;margin:0;font-size:9.5px;padding:0 4px;line-height:1.4}
+.dz-h4{margin:14px 0 8px;font-size:14.5px}
+.dz-types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 6px}
+.dz-types .t{display:flex;flex-direction:column;gap:3px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surf);color:inherit;text-align:start;cursor:pointer;font:inherit}
+.dz-types .t b{font-size:14.5px}
+.dz-types .t small{color:var(--muted);font-size:11.5px;line-height:1.4}
+.dz-types .t:active{border-color:var(--accent)}
+@media (max-width:340px){.dz-types{grid-template-columns:1fr}}
+
+/* 2026-12-06: درج الدليل — زر × جوّه حدود الشاشة والعنوان يلف مش يزق الزر برّه */
+.dz-gdrawer{box-sizing:border-box;max-width:100vw;padding-inline:max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-left))}
+.dz-gd-h>div{min-width:0;flex:1 1 auto}
+.dz-gd-h h3,.dz-gd-h small{overflow-wrap:anywhere;min-width:0}
+.dz-gd-x{flex:0 0 auto;margin-inline-start:8px}
+@media (max-width:430px){.dz-gdrawer{width:100vw;padding:12px max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left))}}
+
+/* 2026-12-06 (2): زر × في درج الدليل — مثبت في ركن الدرج نفسه فمستحيل يطلع برّه الشاشة */
+.dz-gdrawer{box-sizing:border-box;max-width:100vw}
+.dz-gdrawer .dz-gd-x{position:absolute;top:10px;inset-inline-end:max(12px,env(safe-area-inset-left));z-index:5;flex:none;min-width:44px;min-height:44px}
+.dz-gd-h{padding-inline-end:56px;min-width:0}
+.dz-gd-h>div{min-width:0;flex:1 1 auto}
+.dz-gd-h h3,.dz-gd-h small{overflow-wrap:anywhere}
+
+/* 2026-12-06: هامبرجر تطبيق العميل (الدليل/اللغة/الوضع/الموظفين/طريقة الدفع) + التاب السفلي 4 خلايا */
+.dz-ham{flex:0 0 auto;padding:6px 8px;min-width:40px;min-height:40px}
+.dz-tabs.dz-tabs4 a{flex:1 1 0;min-width:0}
+.dz-menu-sec{margin:0 0 14px}
+.dz-menu-sec>small{display:block;margin:0 0 8px;font-weight:700}
+.dz-menu-item{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:46px;margin:0 0 6px;text-align:start}
+.dz-menu-prefs{justify-content:flex-start;flex-wrap:wrap;gap:8px}
+
+/* 2026-12-06: قسم الدفع — 3 تابات داخلية */
+.dz-pay-tabs{margin:0 0 12px;gap:8px}
+.dz-pay-tabs .chip{min-height:38px;padding:6px 14px;font-size:13.5px}
+
+/* 2026-12-06 (3): درج الدليل — ممنوع 100vw (بيعمل overflow مع سكرول بار) وزر × مثبت جوه الدرج */
+.dz-gdrawer{width:min(380px,100%)!important;max-width:100%!important;box-sizing:border-box!important;overflow-x:hidden!important;inset-inline-start:0!important;inset-inline-end:auto!important}
+@media (max-width:430px){.dz-gdrawer{width:100%!important}}
+.dz-gdrawer .dz-gd-x{position:absolute!important;top:10px!important;inset-inline-end:12px!important;inset-inline-start:auto!important;margin:0!important;z-index:6!important}
+.dz-gd-h{padding-inline-end:64px!important;min-width:0!important}
+/* 2026-12-06: كود التحقق في تاب البوالص — سطر مستقل LTR من غير كسر ولا تداخل */
+.dz-bolcode{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;margin-top:4px;max-width:100%}
+.dz-bolcode b{unicode-bidi:isolate;direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums;flex:0 0 auto}
+
+/* 2026-12-06 (4): شاشة التتبع + طرق الدفع المسموحة للموظف */
+.dz-trackmap{height:58vh;min-height:300px;width:100%}
+.dz-track-go{white-space:nowrap}
+.pm-chks{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.pm-chks .pm-lbl{display:block;margin-bottom:4px}
+
+/* 2026-12-06 (5): مستند البوليصة للعميل — تحميل وإرسال وموافقة/اعتراض */
+.dz-boldoc{width:100%;height:70vh;min-height:420px;border:1px solid #d7dae2;border-radius:10px;background:#e8eaf0}
+.dz-boldec{margin:10px 0}
+
+/* 2026-12-06 (6): الدليل — صورة حقيقية بس، مفيش رسم بديل */
+.dz-gvis img{max-width:100%;height:auto;border-radius:10px;display:block;border:1px solid #e2e8f0}
+
+/* 2026-12-06 (7): معاينة البوليصة — تصغير تلقائي لعرض الشاشة بدل القص */
+.dz-boldoc-wrap{width:100%;overflow:hidden;position:relative;border:1px solid #d7dae2;border-radius:10px;background:#e8eaf0}
+.dz-boldoc-wrap .dz-boldoc{border:0;display:block}
+
+/* 2026-12-06 (8): الرئيسية — اللوجو مع اسم المؤسسة، الملخص السريع، وشريط التحديث فوق التاب بار */
+.dz-brandline{display:flex;align-items:center;gap:8px;min-width:0}
+.dz-org{font-weight:700;font-size:13.5px;color:inherit;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38vw}
+.dz-quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
+.dz-quick .q{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center}
+.dz-quick .q b{display:block;font-size:18px}
+.dz-quick .q small{color:#6b7280;font-size:11.5px}
+.dz-quick .dz-newreq{grid-column:1/-1;min-height:44px}
+body:has(.dz-upd-bar) .dz-tabs{bottom:calc(64px + env(safe-area-inset-bottom))!important}
+body:has(.dz-upd-bar) .dz-upd-bar{bottom:calc(14px + env(safe-area-inset-bottom))}
+
+/* 2026-12-06 (جرد المرحلة 1): نافذة الطلب ما تعدّيش الشاشة: سكرول داخلي والأزرار ثابتة تحت */
+/* 2026-12-06 (جرد 412×915): مقاس الخط بيزوّم الصفحة (html zoom = FS_ZOOM: 0.96/1.06/1.16)، فالـdvh لازم يتقسم على الزووم عشان النافذة تقف عند حافة الشاشة بالظبط */
+.overlay:has(.dz-req-modal){padding:0;align-items:stretch;overflow:hidden}
+.dz-req-modal{height:calc(100vh / var(--fs-zoom,1));height:calc(100dvh / var(--fs-zoom,1));max-height:calc(100vh / var(--fs-zoom,1));max-height:calc(100dvh / var(--fs-zoom,1));display:flex;flex-direction:column;overflow:hidden}
+.dz-req-modal>h3{flex:none;margin:0 0 8px}
+.dz-req-modal>.modal-b{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.dz-req-modal>.actions{flex:none;background:var(--surf);padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin:0;border-top:1px solid var(--line,#e5e7eb)}
+/* 2026-12-06: الأوفرلاي بتاع الطلب بياخد الشاشة كلها على الموبايل والديسكتوب (كان padding 5vh على الديسكتوب فالأزرار بتتقص) */
+body.brand .overlay:not(.dlg):has(.dz-req-modal){padding:0;align-items:stretch}
+body:has(.dz-req-modal) .dz-upd-bar{display:none!important}
+body:has(.dz-req-modal) .asst-fab{display:none!important}
+
+/* dz-req-badge-sticky — 2026-12-06 (تليجرام 67587256): شريط رقم الطلب والحالة ثابت فوق في نافذة الطلب في كل الخطوات */
+.dz-req-modal .modal-b .dz-req-badge{position:sticky;top:-2px;z-index:6;background:#fff;border:1px solid #dfe3e8;border-radius:10px;padding:9px 12px;margin:0 0 10px;font-weight:700;font-size:14px;line-height:1.5;box-shadow:0 3px 8px rgba(15,23,42,.08)}
+@media (max-width:560px){.dz-req-modal .modal-b .dz-req-badge{font-size:13px;padding:8px 10px}}
+
+/* dz-upd-bar-above-tabs — 2026-12-06: شريط التحديث ينزاح فوق شريط التنقل السفلي، وله زر إخفاء، والقايمة بتاخد مساحة له */
+@media (max-width:899px){.dz-upd-bar{bottom:calc(74px + env(safe-area-inset-bottom))}}
+body:has(.dz-upd-bar){padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+.dz-upd-bar .dz-upd-x{flex:none;background:transparent;border:0;color:#fff;opacity:.7;font-size:20px;line-height:1;padding:2px 8px;cursor:pointer}
+.dz-upd-bar .dz-upd-x:hover{opacity:1}
+
+/* dz-upd-bar-over-tabs-v2 — 2026-12-06: الشريط ينزاح فوق شريط التنقل بدل ما يركبه، والنافبار يفضل في مكانه */
+body:has(.dz-tabs):has(.dz-upd-bar) .dz-upd-bar{bottom:calc(74px + env(safe-area-inset-bottom))}
+body:has(.dz-upd-bar) .dz-tabs{bottom:0 !important}
+
+/* dz-upd-x-abs — 2026-12-06: زر إخفاء شريط التحديث في الركن، مش بيتزحلق مع الالتفاف */
+.dz-upd-bar{position:fixed}
+.dz-upd-bar .dz-upd-x{position:absolute;top:6px;inset-inline-start:10px;flex:none;background:transparent;border:0;color:#fff;opacity:.7;font-size:18px;line-height:1;padding:4px 8px;cursor:pointer}
+.dz-upd-bar{padding-inline-start:42px}
+
+
+/* 2026-12-06 (طلب محمد — الخطوة 1 و2): نافذة الطلب تاخد طول المحتوى في الخطوات القصيرة، ومحتواها له مساحة سفلية كاملة قبل الفوتر */
+.overlay:has(.dz-req-modal){align-items:flex-end !important}
+.dz-req-modal{height:auto !important;max-height:calc(100dvh / var(--fs-zoom,1)) !important}
+.dz-req-modal>.modal-b{padding-bottom:calc(28px + env(safe-area-inset-bottom)) !important}
+
+
+/* 2026-12-06: شرائح نوع البضاعة مضغوطة عشان الـ12 نوع يبانوا كلهم في الخطوة 1 على 412 */
+.dz-cargo-chips{display:flex;flex-wrap:wrap;gap:6px}
+.dz-cargo-chips .btn{min-height:0;padding:6px 9px;font-size:12.5px;line-height:1.25;border-radius:9px}
+.dz-cargo-chips .btn.sm{min-height:0}
+
+
+/* 2026-12-06: شرائح نوع البضاعة — نسخة حاسمة (قواعد اللمس العامة كانت بتفرض 44 بكسل ارتفاع) */
+.dz-cargo-chips .btn,.dz-cargo-chips .btn.sm{min-height:0 !important;height:auto !important;padding:5px 9px !important;font-size:12.5px !important;line-height:1.2 !important;border-radius:9px !important}
+.dz-cargo-chips{gap:5px !important}
+
+/* 2026-12-06 (تليجرام 67758968 + 67762222): صفحة الحساب في تطبيق العميل — الهيدر فيه اللوجو والاسم والصورة */
+.dz-acc-head{padding:14px 14px 12px}
+.dz-acc-row{display:flex;align-items:center;gap:12px}
+.dz-acc-logo{flex:0 0 auto;display:flex;align-items:center}
+.dz-acc-logo img{height:30px;width:auto;display:block}
+.dz-acc-name{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dz-acc-name b{font-size:16px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dz-acc-name small{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dz-acc-av{padding:0;border:0;background:none;cursor:pointer;line-height:0;flex:0 0 auto}
+.dz-acc-tabs{display:flex;gap:6px;margin:10px 0}
+.dz-acc-tab{flex:1 1 0;min-height:38px;border-radius:10px;border:1px solid #0002;background:#fff;font:inherit;font-size:13.5px;cursor:pointer}
+.dz-acc-tab.on{background:#0e6f7a;color:#fff;border-color:#0e6f7a}
+.dz-sec-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #0001}
+.dz-sec-row b{font-size:14px}
+.dz-sec-row .muted{font-size:12px}

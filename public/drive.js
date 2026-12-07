@@ -3,7 +3,9 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const token = location.pathname.split('/')[2] || '';
-  const API = '/api/track/' + encodeURIComponent(token);
+  const wkey = new URLSearchParams(location.search).get('w') || '';
+  if (wkey) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+  const API = '/api/track/' + encodeURIComponent(token) + (wkey ? '?w=' + encodeURIComponent(wkey) : '');
   const KEY = 'trk-on-' + token.slice(0, 12);
   let every = 20, watchId = null, timer = null, wake = null, latest = null, queue = [], lastSent = 0, sharing = false, ended = false;
 
@@ -15,7 +17,7 @@
   function finish() { ended = true; stop(true); show('app', false); show('ended', true); }
 
   async function call(method, body) {
-    const r = await fetch(API, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', credentials: 'omit' });
+    const r = await fetch(API, { method, headers: Object.assign({ 'Content-Type': 'application/json' }, wkey ? { 'X-Track-Key': wkey } : {}), body: body ? JSON.stringify(body) : undefined, cache: 'no-store', credentials: 'omit' });
     let j = null; try { j = await r.json(); } catch {}
     if (!r.ok) { const e = new Error((j && j.error) || 'تعذر الاتصال'); e.status = r.status; throw e; }
     return j;

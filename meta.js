@@ -1,10 +1,10 @@
 'use strict';
 // تعريف الكيانات والحقول والصلاحيات. كل شيء في الواجهة والـ API يتولد من هنا.
-const BASE_ROLES = { admin:'مدير النظام', executive:'مدير تنفيذي', sales:'سيلز', operations:'أوبريشن', accountant:'محاسب', data:'مسؤول بيانات الأسطول' };
+const BASE_ROLES = { admin:'مدير النظام', executive:'مدير تنفيذي', sales:'المبيعات', operations:'العمليات', accountant:'محاسب', data:'مسؤول بيانات الأسطول' };
 // مدير القسم: نفس صلاحيات موظف قسمه + يشوف شغل القسم كله + يعتمد شغل قسمه (scope.js)
 const LEAD = { sales_mgr:'sales', ops_mgr:'operations', acc_mgr:'accountant', fleet_mgr:'data' };
 const ROLES = Object.assign({}, BASE_ROLES, { sales_mgr:'مدير مبيعات', ops_mgr:'مدير تشغيل', acc_mgr:'مدير حسابات', fleet_mgr:'مدير الموردين والأسطول', partner_owner:'شريك الشركة' });
-const DEPTS = { sales:'المبيعات', operations:'التشغيل', accountant:'الحسابات', data:'الموردين والأسطول' };
+const DEPTS = { sales:'المبيعات', operations:'العمليات', accountant:'الحسابات', data:'الموردين والأسطول' };
 const ALL = Object.keys(BASE_ROLES);   // الأدوار الأساسية (دور مدير القسم بيتحوّل لدور قسمه وقت الدخول)
 const FINANCE = ['admin','executive','accountant'];          // يرون كل الماليات
 const MONEY = ['admin','accountant'];                        // سلطة الفلوس: التسعير على النقلة، الخصومات، القيود، التسوية (مدير النظام والحسابات فقط)
@@ -12,16 +12,17 @@ const PARTY_TYPES = { 'عميل مباشر':'CD', 'عميل باطن':'CS', 'م�
 const FIXED = {
   roles: Object.values(ROLES),
   party_types: Object.keys(PARTY_TYPES),
+  supplier_classes: ['عام','فرد'],   // تقسيم الموردين (م٢): NULL = غير مصنّف
   party_status: ['نشط','غير نشط'],
   truck_status: ['متاحة','في عملية','في صيانة','خارج الخدمة'],
   driver_status: ['نشط','إجازة','موقوف','غير نشط'],
   employee_roles: ['سيلز','أوبريشن','مدير تنفيذي','محاسب','مسؤول بيانات','إدارة'],
-  offer_status: ['جديد','قيد التسعير','مرسل للعميل','تفاوض','تم الاتفاق','مرفوض','ملغي'],
+  offer_status: ['مسودة','جديد','قيد التسعير','مرسل للعميل','تفاوض','تم الاتفاق','مرفوض','ملغي'],
   op_status: ['جاري التنفيذ','تم التحميل','في الطريق','تم التسليم','مقفلة مالياً','ملغاة'],
   yes_no: ['نعم','لا'],
   ledger_types: ['فاتورة عميل','تحصيل من عميل','فاتورة مورد','سداد لمورد','خصم ضريبي من عميل','خصم ضريبي على مورد'],
   tax_kinds: ['قيمة مضافة','خصم وتحصيل (موردين)','تسوية خصم العملاء'],
-  req_status: ['قيد المراجعة','موافق عليه','مرفوض'],
+  req_status: ['مسودة','قيد المراجعة','موافق عليه','مرفوض'],
   lead_stages: ['جديدة','تم التواصل','اجتماع ومعاينة','تم إرسال العرض','قيد التفاوض','تم الفوز','مفقودة'],
   contact_types: ['مكالمة','واتساب','زيارة','اجتماع','بريد إلكتروني','أخرى'],
   contact_topics: ['مبيعات','تحصيل','تشغيل','شكوى','متابعة عامة'],
@@ -30,6 +31,7 @@ const FIXED = {
   tax_classes: ['شركة','فرد','مقاول','مكتب'],
   task_priority: ['منخفضة','متوسطة','عالية','عاجلة'],
   task_kinds: ['مخرج','وظيفة دور'],
+  task_scopes: ['شغل','فريق AI'],
   task_status: ['جديدة','قيد التنفيذ','بانتظار الاعتماد','مكتملة','ملغاة'],
   project_status: ['نشط','متوقف','منتهي'],
   expense_status: ['بانتظار الاعتماد','معتمد','مرفوض','ملغى'],
@@ -136,7 +138,11 @@ const entities = {
 
   parties: { title:'الأطراف (عملاء / موردين / بروكر / ملاك)', approvable:true, read:ALL, create:['admin','executive','data','sales'], update:['admin','executive','data','sales','accountant'], editDefault:['admin','executive','data','sales'], del:['admin'], defaultSort:'code',
     fields:[
-      F('code','الكود','text',{auto:true,w:90}), F('name','الاسم','text',{req:true,w:200}), F('type','النوع','select',{opts:'party_types',req:true,imm:true,filter:'select'}), F('det_profile_c','بروفايل عطلة خاص بالعميل','text',{noform:true,nosheet:true}),
+      F('code','الكود','text',{auto:true,w:90}), F('name','الاسم','text',{req:true,w:200}), F('type','النوع','select',{opts:'party_types',req:true,imm:true,filter:'select'}),
+      F('supplier_class','تصنيف المورد','select',{opts:'supplier_classes',filter:'select',dep:{k:'type',v:['مورد']},hint:'«عام» = شركة نقل مرخّصة (سجل تجاري + رخصة نقل بري). «فرد» = مالك عربية بصفته الشخصية (رقم قومي). إجباري عند إنشاء مورد جديد.'}),
+      F('transport_license','رخصة النقل البري','text',{group:'more',dep:{k:'supplier_class',v:['عام']}}),
+      F('commercial_reg','السجل التجاري','text',{group:'more',dep:{k:'supplier_class',v:['عام']}}),
+      F('det_profile_c','بروفايل عطلة خاص بالعميل','text',{noform:true,nosheet:true}),
       F('phone','التليفون','text'), F('phone2','تليفون آخر','text',{group:'more'}), F('address','العنوان / المنطقة','text',{group:'more'}), F('national_id','الرقم القومي / السجل التجاري','text',{group:'more'}), F('tax_no','رقم التسجيل الضريبي','text',{group:'more'}), F('contact','الشخص المسؤول','text',{group:'more'}),
       F('reg_date','تاريخ التسجيل','date',{group:'more'}), F('status','الحالة','select',{opts:'party_status',def:'نشط'}),
       F('sales_emp','موظف السيلز (اختياري)','ref',{ref:'employees',refRoles:['سيلز'],group:'credit'}), C('sales_name','اسم موظف السيلز','text',{group:'credit'}),
@@ -197,7 +203,7 @@ const entities = {
       F('owner1','المالك (اختياري)','ref',{ref:'parties',refTypes:['مالك فرد'],group:'own',hint:'كل مركبة لها مورد ومالك. لو المالك هو المورد نفسه سيبها فاضية. المورد هو المسؤول عن إجمالي حساب الشاحنة، والنظام لا يسجّل نسب ملكية.'}), C('owner1_name','اسم المالك 1','text',{group:'own'}),
       F('owner2','مالك ثانٍ (اختياري)','ref',{ref:'parties',refTypes:['مالك فرد'],group:'own'}), C('owner2_name','اسم المالك 2','text',{group:'own'}),
       F('supplier','المورد','ref',{ref:'parties',refTypes:['مورد','مالك فرد'],req:true,group:'own',lockAfterCreate:true,hint:'لا يتغير بعد الإنشاء إلا بطلب موافقة من الإدارة'}), C('supplier_name','اسم المورد','text',{group:'own'}),
-      F('ops_emp','موظف الأوبريشن','ref',{ref:'employees',refRoles:['أوبريشن'],group:'own'}), C('ops_name','اسم موظف الأوبريشن','text',{group:'own'}),
+      F('base_place','المقر / الفرع (من الأماكن)','text',{noform:true,hidden:true,nosheet:true}), F('ops_emp','موظف الأوبريشن','ref',{ref:'employees',refRoles:['أوبريشن'],group:'own'}), C('ops_name','اسم موظف الأوبريشن','text',{group:'own'}),
       C('own_check','فحص المورد والمالك','text',Object.assign({group:'own'},badge({'سليم':G.ok}),{badBad:true})),
       F('license_unit','جهة الترخيص (وحدة المرور)','text',{group:'lic'}), F('head_exp','انتهاء ترخيص الرأس','date',{group:'lic'}), C('trailer_exp','انتهاء ترخيص المقطورة','date',{group:'lic'}), F('insurance_exp','انتهاء التأمين','date',{group:'lic'}),
       C('nearest_exp','أقرب تاريخ انتهاء','date',{group:'lic'}), C('days_left','الأيام المتبقية','int',{group:'lic'}),
@@ -219,7 +225,7 @@ const entities = {
   offers: { title:'الطلبات والعروض (قبل التشغيل)', prefix:null, approvable:true, read:['admin','executive','sales','operations'], create:['admin','executive','sales'], editDefault:['admin','executive','sales'], update:['admin','executive','sales'], del:['admin'], defaultSort:'-date',
     fields:[
       F('code','كود العرض','text',{auto:true,w:130}), F('date','تاريخ العرض','date',{req:true,def:'today'}), F('client','العميل','ref',{ref:'parties',refTypes:['عميل مباشر','عميل باطن'],hint:'اختر العميل، أو سيبه فاضي واختار العميل المحتمل لو العرض لفرصة لسه ما اتحولتش لعميل.'}), F('lead','العميل المحتمل (فرصة)','ref',{ref:'leads',lockAfterCreate:true,not:['operations'],hint:'عرض لفرصة من الـ CRM: الفرصة بتروح (تم إرسال العرض)، والتحويل لعميل بزر (تحويل إلى عميل) في كارتها وقت ما تحب. العرض بيتنقل للعميل الجديد تلقائي.'}), C('client_name','اسم العميل','text'), C('client_type','نوع العميل','text',{filter:'select'}), C('client_appr','اعتماد العميل','text',{filter:'select',hint:'العميل الجديد بيتعتمد بعد الموافقة على عرض السعر وقبل التشغيل، بعد ما بياناته الكاملة تتسجل.'}),
-      C('sales_name','موظف السيلز','text',{filter:'select'}), F('from_place','من','text'), F('to_place','إلى','text'), F('truck_type','نوع العربية','text',{hint:'بييجي من عرض السعر لما يتحوّل للعمليات، أو بيتكتب بإيدك.'}), F('sales_quote','عرض السعر','text',{noform:true,nosheet:true}), F('cargo','نوع البضاعة','text'), F('tons','الحمولة المطلوبة (طن)','number'),
+      C('sales_name','موظف السيلز','text',{filter:'select'}), F('from_place','من','text'), F('to_place','إلى','text'), F('truck_type','نوع العربية','text',{hint:'بييجي من عرض السعر لما يتحوّل للعمليات، أو بيتكتب بإيدك.'}), F('pickup_mode','ميعاد التحميل','text'), F('pickup_at','وقت التحميل المحدد','text'), F('max_load','أقصى حمولة لكل شاحنة (طن)','number'), F('project','المشروع','text'), F('from_lat','خط عرض التحميل','number'), F('from_lng','خط طول التحميل','number'), F('to_lat','خط عرض التسليم','number'), F('to_lng','خط طول التسليم','number'), F('truck_desc','وصف العربية (فرش/براد/…)','text'), F('cargo_codes','أنواع البضاعة (أكواد)','text'), F('cargo_safety','متطلبات أمان البضاعة','text'), F('safety_tools','أدوات الأمان المطلوبة','text'), F('permit_req','تصريح العربية مطلوب؟','text'), F('permit_type','نوع التصريح','text'), F('permit_no','رقم التصريح','text'), F('permit_exp','صلاحية التصريح','text'), F('permit_cargo_auth','تفويض الحمولة (تصريح)','text'), F('trip_days','مدة الرحلة المتوقعة (أيام)','number'), F('pricing_state','رد العميل على السعر','text'), F('counter_price','السعر اللي اقترحه العميل','money'), F('price_hint','السعر الاسترشادي المعروض','money'), F('country','الدولة (النقل الدولي)','text'), F('customs_port','المنفذ الجمركي (النقل الدولي)','text'), F('sales_quote','عرض السعر','text',{noform:true,nosheet:true}), F('cargo','نوع البضاعة','text'), F('tons','الحمولة المطلوبة (طن)','number'),
       F('trucks_needed','عدد الشاحنات المطلوبة','int',{def:1}),
       F('calc','طريقة الحساب','select',{opts:CALCS,filter:'select',hint:'بالوزن أو بالعدد أو إيجار يومي أو شهري أو مبلغ مقطوع للنقلة. بتتحدد قبل التحميل، والكمية الفعلية بتتسجل وتتعتمد بعد التحميل.'}), F('qty_plan','الكمية المتفق عليها للشاحنة (طن / عدد / أيام / شهور)','number',{hint:'الكمية المتوقعة قبل التحميل للشاحنة الواحدة. في الحساب بالوزن هي نفس الحمولة المطلوبة.'}), F('unit_price','سعر الوحدة للعميل (للطن / للعدد / لليوم / للشهر)','money',{fin:true,hint:'سعر العميل للشاحنة = سعر الوحدة × الكمية المتفق عليها. الفاتورة النهائية على الكمية الفعلية المعتمدة بعد التحميل.'}), C('calc_terms','بند طريقة الحساب','text'), F('bill_cycle','فوترة الإيجار','select',{opts:BILL_CYCLES,hint:'للإيجار اليومي والشهري فقط. (فاتورة كل شهر): كل شهر بيتفوتر لوحده للعميل والمورد من صفحة النقلة. الإيجار الشهري بيتفوتر كل شهر لو سيبتها فاضية.'}),
       F('price','سعر العميل للشاحنة','money',{fin:true}), F('price_reason','سبب تعديل السعر','text',{fin:true,nosheet:true,hint:'مطلوب مع كل تغيير في السعر. كل سعر بيتسجل في سجل التفاوض ولا يُمسح.'}), F('price_channel','وسيلة التواصل مع العميل','select',{opts:'contact_types',fin:true,nosheet:true}), C('total','إجمالي العرض','money',{fin:true}), C('price_rounds','جولات التفاوض','int',{fin:true}),
@@ -321,10 +327,10 @@ const entities = {
 
   tasks: { title:'المهام', prefix:'TK', read:ALL, create:ALL, update:ALL, del:['admin'], defaultSort:'-id', rowScoped:true,
     fields:[
-      F('code','رقم المهمة','text',{auto:true,w:90}), F('title','المهمة','text',{req:true,w:240}), F('project','المشروع','ref',{ref:'projects'}), C('project_name','اسم المشروع','text',{filter:'select'}), F('assignee','المكلّف','ref',{ref:'employees',req:true}), C('assignee_name','اسم المكلّف','text',{filter:'select'}),
+      F('code','رقم المهمة','text',{auto:true,w:90}), C('source','المصدر','text',{w:80}), F('title','المهمة','text',{req:true,w:240}), F('project','المشروع','ref',{ref:'projects'}), C('project_name','اسم المشروع','text',{filter:'select'}), F('assignee','المكلّف','ref',{ref:'employees',req:true}), C('assignee_name','اسم المكلّف','text',{filter:'select'}), C('dept_name','القسم','text',{filter:'select'}),
       F('due','الموعد','date'), C('next_reminder','التذكير القادم','text',{w:130}), C('due_status','حالة الموعد','text',Object.assign({filter:'select'},badge({'متأخرة':G.bad,'اليوم':G.warn,'قادمة':G.ok,'بدون موعد':'#EDEDED'}))),
-      F('priority','الأولوية','select',{opts:'task_priority',def:'متوسطة',filter:'select'}), F('status','الحالة','select',{opts:'task_status',filter:'select',noform:true}), F('kind','نوع المهمة','select',{opts:'task_kinds',def:'مخرج',filter:'select'}), F('plan_label','بند الخطة','text',{w:230}), F('plan_item','أرقام البنود','text',{w:110,filter:'select'}), F('link_state','حالة الربط','text',{filter:'select'}),
-      F('needs_approval','تحتاج اعتماد بعد الإنهاء؟','select',{opts:'yes_no',def:'لا'}), F('related','كود مرتبط (عميل / شاحنة / عملية)','text'),
+      F('priority','الأولوية','select',{opts:'task_priority',def:'متوسطة',filter:'select'}), F('status','الحالة','select',{opts:'task_status',filter:'select',noform:true}), F('kind','نوع المهمة','select',{opts:'task_kinds',def:'مخرج',filter:'select'}), F('plan_label','بند الخطة','text',{w:230}), F('plan_item','أرقام البنود','text',{w:110,filter:'select'}), F('link_state','حالة الربط','text',{filter:'select'}), F('scope','النطاق','select',{opts:'task_scopes',noform:true,filter:'select'}),
+      F('needs_approval','تحتاج اعتماد بعد الإنهاء؟','select',{opts:'yes_no',def:'لا'}), F('related','كود مرتبط (عميل / شاحنة / عملية)','text'), F('operation','الرحلة / العملية','ref',{ref:'operations'}), F('party','العميل / المورد','ref',{ref:'parties'}), F('place_id','المكان (من الأماكن)','text',{noform:true,hidden:true,nosheet:true}), F('dept','كود القسم','text',{hidden:true,nosheet:true}),
       F('details','التفاصيل','textarea'), F('result','ما تم تنفيذه','textarea',{noform:true}),
       F('requested_by','كلّف بها','text',{noform:true}), F('done_at','تاريخ الإنهاء','text',{noform:true}), F('approved_by','اعتمدها / رفضها','text',{noform:true}), F('approved_at','تاريخ القرار','text',{noform:true}), F('approval_note','ملاحظة الاعتماد','text',{noform:true}) ],
     badge_status:{ 'جديدة':G.grey,'قيد التنفيذ':G.info,'بانتظار الاعتماد':G.warn,'مكتملة':G.ok,'ملغاة':'#BFBFBF' } },

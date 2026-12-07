@@ -33,7 +33,7 @@ const signupView = (s) => ({ client_class: s.client_class || '', marketing_ok: !
 
 // حد أقصى للمحاولات لكل عنوان (يمنع إغراق النظام بطلبات وهمية)
 const hits = new Map();
-function limited(key, max, ms) { const now = Date.now(); let r = hits.get(key); if (!r || now - r.t > ms) { r = { n: 0, t: now }; hits.set(key, r); } r.n++; if (hits.size > 5000) for (const [k, v] of hits) if (now - v.t > 3600000) hits.delete(k); return r.n > max; }
+function limited(key, max, ms) { return require('./rate').hit(key, ms) > max; }
 
 function createApplicant({ kind, name, phone, username, salt, hash, email, google_sub, contact, address, note, trucks_count, ip, agent, marketing, client_class }) {
   return D.tx(() => {
@@ -71,7 +71,11 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     const name = clip(b.name, 120); if (name.length < 3) throw bad('اكتب الاسم كاملاً');
     const phone = phoneNorm(b.phone); if (!phone) throw bad('رقم الموبايل غير صحيح. اكتبه 11 رقم، مثال: 01012345678');
     if (String(b.password || '').length < 8) throw bad('كلمة المرور 8 أحرف على الأقل');
-    if (D.db.prepare('SELECT 1 FROM users WHERE username=? OR phone=?').get(phone, phone)) throw bad('الرقم ده له حساب بالفعل. سجّل الدخول، ولو نسيت كلمة المرور تواصل معنا.');
+    if (D.db.prepare('SELECT 1 FROM users WHERE username=? OR phone=?').get(phone, phone)) {
+      D.audit('-', 'signup_dup', 'signups', phone, { ip });
+      if (limited('su|' + ip, 8, 3600000)) throw busy();
+      return send(res, 200, { ok: true }), true;   // نفس الرد بالظبط، من غير كشف
+    }
     if (D.db.prepare('SELECT COUNT(*) c FROM signups WHERE status=?').get(ST.pending).c > 500) throw new HttpErr(429, 'التسجيل متوقف مؤقتاً. تواصل معنا على الواتساب.');
     if (limited('su|' + ip, 8, 3600000) || limited('su|all', 300, 3600000)) throw busy();      // حسابات جديدة فعلاً: 8 في الساعة لكل عنوان
     let agent = null; if (b.agent && (kind === 'driver' || kind === 'supplier')) { const a = AG.activeAgent(String(b.agent).trim().toUpperCase()); if (!a) throw bad('كود الوكيل غير صحيح. اتأكد منه مع الوكيل أو سيبه فاضي.'); agent = a.code; }   // سجّل عن طريق وكيل ديزل
@@ -132,11 +136,13 @@ function convert(s, b, admin, bad) {
   const stamp = { approval: 'معتمد', approval_by: admin.name || admin.username, approval_at: K.todayISO(), source: 'تطبيق' }; let ref, attachTo = null;
   if (s.kind === 'client' || s.kind === 'supplier') {
     const allowed = s.kind === 'client' ? ['عميل مباشر', 'عميل باطن'] : ['مورد', 'مالك فرد', 'بروكر']; const type = allowed.includes(b.type) ? b.type : allowed[0];
+    let sclass = null;   // م٢: تصنيف المورد (عام/فرد) — إجباري لما النوع «مورد»
+    if (s.kind === 'supplier') { const CLS = ['عام', 'فرد']; const v = b.supplier_class == null ? '' : String(b.supplier_class).trim(); if (v && !CLS.includes(v)) throw bad('تصنيف المورد غير صالح (عام أو فرد)'); sclass = v || null; }
     let sales = null; if (s.kind === 'client' && b.sales_emp) { const e = c.maps.emp.get(String(b.sales_emp)); if (!e || e.role !== 'سيلز') throw bad('موظف السيلز غير صحيح'); sales = e.code; }
     if (b.party) {   // ربط الحساب بطرف مسجّل من قبل (بدل ما يتكرر)
       const p = c.maps.par.get(String(b.party)); if (!p) throw bad('الطرف المختار غير موجود'); if (!allowed.includes(p.type)) throw bad(`الطرف ${p.code} نوعه (${p.type}) ولا يناسب حساب ${KINDS[s.kind]}`);
-      ref = p.code; if (p.approval !== 'معتمد') D.update('parties', p.code, stamp, admin.username);
-    } else { const np = Object.assign({ name: s.name, type, phone: s.phone, contact: s.contact || null, address: s.address || null, reg_date: K.todayISO(), status: 'نشط', tax_class: s.kind === 'client' && s.client_class === 'فرد' ? 'فرد' : undefined, sales_emp: sales, notes: s.note || null }, stamp); ID.canonize('parties', np); ID.check('parties', np, null, c, (m) => bad(m + ' لو هو نفس الطرف اربطه بيه من خانة (ربط بطرف مسجّل).'));
+      ref = p.code; if (p.type === 'مورد' && !p.supplier_class) { if (!sclass) throw bad('اختار تصنيف المورد (عام / فرد) قبل التفعيل — نوع الطرف «مورد»'); D.update('parties', p.code, { supplier_class: sclass }, admin.username); } if (p.approval !== 'معتمد') D.update('parties', p.code, stamp, admin.username);
+    } else { if (s.kind === 'supplier' && type === 'مورد' && !sclass) throw bad('اختار تصنيف المورد (عام / فرد) قبل التفعيل — نوع الطرف «مورد»'); const np = Object.assign({ name: s.name, type, supplier_class: s.kind === 'supplier' && type === 'مورد' ? sclass : undefined, phone: s.phone, contact: s.contact || null, address: s.address || null, reg_date: K.todayISO(), status: 'نشط', tax_class: s.kind === 'client' && s.client_class === 'فرد' ? 'فرد' : undefined, sales_emp: sales, notes: s.note || null }, stamp); ID.canonize('parties', np); ID.check('parties', np, null, c, (m) => bad(m + ' لو هو نفس الطرف اربطه بيه من خانة (ربط بطرف مسجّل).'));
       ref = D.insert('parties', np, admin.username); }
     D.db.prepare('UPDATE users SET role=?, party=?, perms=? WHERE id=?').run('portal', ref, PORTAL_PERMS, user.id); attachTo = ['parties', ref];
     if (s.agent && s.kind === 'supplier') D.db.prepare('UPDATE parties SET agent=? WHERE code=? AND agent IS NULL').run(s.agent, ref);   // المورد اللي جابه وكيل بيتحسب له
@@ -183,7 +189,7 @@ async function route(ctx) {
     if (p[1] === 'requests') {
       if (s.kind !== 'client') throw forbid('طلبات النقل لحسابات العملاء'); if (s.status !== ST.pending) throw bad('لا يمكن إضافة طلبات بعد قرار الإدارة');
       if (method === 'POST' && !p[2]) {
-        const b = await readBody(req); const from = clip(b.from_place, 120), to = clip(b.to_place, 120); if (!from || !to) throw bad('اكتب مكان التحميل ومكان التسليم');
+        const b = await readBody(req); const from = clip(b.from_place, 120), to = clip(b.to_place, 120); if (!from || !to) throw bad('اكتب مكان التحميل ومكان التسليم'); if (!(Number(b.tons) > 0)) throw bad('اكتب حمولة الطلب بالطن — الوزن هو الأساس اللي بيتحدد عليه السعر.');
         if (reqsOf(s.id).length >= MAX_TRIAL) throw bad(`تقدر تبعت ${MAX_TRIAL} طلبات بس قبل تفعيل الحساب. الباقي بعد التفعيل.`);
         const tons = +b.tons, tr = Math.trunc(+b.trucks_needed);
         D.db.prepare('INSERT INTO signup_requests(signup_id,from_place,to_place,cargo,tons,trucks_needed,notes,created_at) VALUES(?,?,?,?,?,?,?,?)').run(s.id, from, to, clip(b.cargo, 120) || null, Number.isFinite(tons) && tons > 0 && tons < 100000 ? tons : null, Number.isFinite(tr) && tr > 0 && tr < 1000 ? tr : 1, clip(b.notes, 500) || null, D.now());

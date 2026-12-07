@@ -2,6 +2,7 @@
 // لوحة الدليل التفاعلي: خطوات كل مستخدم بالترتيب، مربوطة بالأفعال الحقيقية في النظام (مش بالقراءة).
 const D = require('./db');
 const K = require('./compute');
+function tourIdFor(role, id) { try { const T = require('./tour'); return T.has(role, id) ? role + '.' + id : null; } catch (e) { return null; } }
 
 const STEPS = {
   client: [
@@ -23,13 +24,13 @@ const STEPS = {
     ['co7', 'راجع الفواتير وكشف الحساب', 'تأكد من الفواتير الضريبية والدفعات وكشف الحساب.', '/client/#/account', 'has_settled_op'],
   ],
   supplier: [
-    ['s1', 'سجّل الشاحنة والمقطورة والمستندات', 'أضف بيانات شاحنتك وتراخيصها لتظهر في طلبات النقل.', '/supplier/#/fleet', 'has_truck'],
+    ['s1', 'سجّل الشاحنة والمقطورة والمستندات', 'أضف بيانات شاحنتك وتراخيصها لتظهر في طلبات النقل.', '/supplier/#/trucks', 'has_truck'],
     ['s2', 'استلم الطلبات المتاحة', 'تابع طلبات عروض الأسعار المطابقة لنوع شاحنتك وتقييمك.', '/supplier/#/quotes', 'has_quote_req'],
     ['s3', 'قدّم عرض سعر', 'أرسل سعرك المناسب للنقلة وتابع حالة القبول.', '/supplier/#/quotes', 'has_quote_reply'],
     ['s4', 'استلم الإسناد', 'راجع تفاصيل الرحلة المسندة لشاحنتك.', '/supplier/#/home', 'has_op'],
-    ['s5', 'ادعُ أو اربط سائق', 'السائق يسجّل نفسه بنفسه، وأنت ترسل له دعوة ربط بالكود أو الموبايل.', '/supplier/#/fleet', 'has_driver_invite'],
+    ['s5', 'ادعُ أو اربط سائق', 'السائق يسجّل نفسه بنفسه، وأنت ترسل له دعوة ربط بالكود أو الموبايل.', '/supplier/#/drivers', 'has_driver_invite'],
     ['s6', 'تابع الرحلة', 'راقب مسار الشاحنة وتأكيدات السائق للعهدة والأوزان.', '/supplier/#/home', 'has_delivered_op'],
-    ['s7', 'سلّم مستندات التسليم', 'تأكد من رفع بوليصة الشحن وإثبات التسليم (POD) في سجل الرحلة.', '/supplier/#/docs', 'has_pod'],
+    ['s7', 'تابع التسليم', 'تأكد من رفع بوليصة الشحن وإثبات التسليم (POD) في سجل الرحلة.', '/supplier/#/home', 'has_pod'],
     ['s8', 'استلم التسوية', 'تابع اعتماد التسوية ومستحقاتك في كشف الحساب.', '/supplier/#/account', 'has_settled_op'],
   ],
   driver: [
@@ -100,15 +101,19 @@ function roleFor(u, c) {
 function evalStep(ev, u, c) {
   const p = u.party ? c.maps.par.get(u.party) : null;
   const ops = c.R.operations.filter(o => o.status !== 'ملغاة');
-  if (ev === 'phone_verified') return !!(u.phone || (p && p.phone));
+  if (ev === 'phone_verified') return !!u.phone_verified;   // 2026-12-06: التأكيد الفعلي للموبايل، مش مجرد وجود رقم
   if (ev === 'has_docs') return D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='parties' AND ref_code=?").get(u.party || '').c > 0;
-  if (ev === 'has_team_member') return D.db.prepare("SELECT COUNT(*) c FROM users WHERE role='portal' AND party=?").get(u.party || '').c > 1;
+  if (ev === 'has_team_member') return D.db.prepare("SELECT COUNT(*) c FROM users WHERE role='portal' AND UPPER(party)=UPPER(?) AND id<>? AND COALESCE(perms,'') LIKE '%\"member\":true%' AND (active=1 OR COALESCE(perms,'') LIKE '%\"pending\":true%')").get(u.party || '', u.id).c > 0;   // 2026-12-06 (قرار محمد): العضو المنتظر للاعتماد بيتحسب — لأنه لسه active=0 لحد الموافقة   // 2026-12-06: نفس تعريف /api/portal/team بالظبط (member=true وغير pending وغير صاحب الحساب)
   if (ev === 'has_offer') return c.R.offers.some(f => f.client === u.party && f.status !== 'ملغي');
   if (ev === 'has_quoted_offer') return c.R.offers.some(f => f.client === u.party && ['مرسل للعميل', 'تفاوض', 'تم الاتفاق'].includes(f.status));
   if (ev === 'has_agreed_offer') return c.R.offers.some(f => f.client === u.party && f.status === 'تم الاتفاق');
-  if (ev === 'has_truck_ok') return ops.some(o => o.client === u.party && (!o.client_ok || o.client_ok === 'موافق'));
+  if (ev === 'has_truck_ok') return ops.some(o => o.client === u.party && o.client_ok === 'موافق');   // 2026-12-06: موافقة فعلية (كان الفاضي بيتحسب موافقة)
   if (ev === 'has_delivered_op') return ops.some(o => [o.client, o.supplier, o._o1, o._o2].includes(u.party) && ['تم التسليم', 'مقفلة مالياً'].includes(o.status));
-  if (ev === 'has_settled_op') return ops.some(o => [o.client, o.supplier, o._o1, o._o2].includes(u.party) && (o.settled === 'نعم' || o.status === 'مقفلة مالياً'));
+  if (ev === 'has_settled_op') {   // 2026-12-06: لازم يقدر يشوف كشف الحساب فعلاً + فيه تسوية حقيقية
+    let pm = {}; try { pm = JSON.parse(u.perms || '{}') || {}; } catch (e) { pm = {}; }
+    if (pm.accounts !== true) return false;   // 2026-12-06: كشف الحساب محتاج صلاحية accounts بالتحديد
+    return ops.some(o => [o.client, o.supplier, o._o1, o._o2].includes(u.party) && (o.settled === 'نعم' || o.status === 'مقفلة مالياً'));
+  }
   if (ev === 'has_truck') return c.R.trucks.some(t => t.supplier === u.party || t.owner1 === u.party || t.owner2 === u.party);
   if (ev === 'has_quote_req') return D.db.prepare('SELECT COUNT(*) c FROM supplier_quotes WHERE supplier=?').get(u.party || '').c > 0;
   if (ev === 'has_quote_reply') return D.db.prepare('SELECT COUNT(*) c FROM supplier_quotes WHERE supplier=? AND price IS NOT NULL').get(u.party || '').c > 0;
@@ -137,11 +142,11 @@ function evalStep(ev, u, c) {
   if (ev === 'acc_has_ledger') return (c.R.ledger || []).length > 0;
   if (ev === 'acc_has_closed_op') return ops.some(o => o.status === 'مقفلة مالياً');
   if (ev === 'mgr_has_approved') return D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action LIKE 'approval_%' AND user=?").get(u.username).c > 0;
-  if (ev === 'mgr_has_reports') return D.db.prepare("SELECT COUNT(*) c FROM guide_events WHERE user_id=? AND event='step_viewed'").get(u.id).c > 0;
-  if (ev === 'mgr_has_ratings') return c.R.parties.length > 0;
+  if (ev === 'mgr_has_reports') return !!D.db.prepare("SELECT 1 FROM guide_events WHERE user_id=? AND event='step_viewed' AND step_id='e2' LIMIT 1").get(u.id) && ((c.R.ledger || []).length > 0 || ops.length > 0);   // 2026-12-06: فتح التقارير فعلاً + وجود بيانات
+  if (ev === 'mgr_has_ratings') return !!D.db.prepare("SELECT 1 FROM guide_events WHERE user_id=? AND event='step_viewed' AND step_id='e3' LIMIT 1").get(u.id) && ops.length > 0;   // 2026-12-06: اطّلع على التقييمات فعلاً (كان أي طرف موجود يخليها مكتملة)
   if (ev === 'adm_has_users') return D.db.prepare('SELECT COUNT(*) c FROM users').get().c > 1;
   if (ev === 'adm_has_pricing') return !!D.getSettings().pricing;
-  if (ev === 'adm_has_alerts') return true;
+  if (ev === 'adm_has_alerts') return !!D.db.prepare("SELECT 1 FROM guide_events WHERE user_id=? AND event='step_viewed' AND step_id='ad3' LIMIT 1").get(u.id) || D.db.prepare('SELECT COUNT(*) c FROM alert_seen WHERE user_id=?').get(u.id).c > 0;   // 2026-12-06: كانت true دايمًا
   if (ev === 'adm_has_audit') return D.db.prepare('SELECT COUNT(*) c FROM audit').get().c > 0;
   return false;
 }
@@ -156,17 +161,20 @@ function getGuide(u, reqRole) {
   let prefs = {}; try { prefs = u.prefs ? JSON.parse(u.prefs) : {}; } catch {}
   const skippedRole = prefs.guide_skipped_role === role;
   const dismissedForever = prefs.guide_dismissed === true;
-  const steps = rows.map(r => {
+  let pmUser = {}; try { pmUser = JSON.parse(u.prefs ? '{}' : '{}') || {}; } catch (e) { pmUser = {}; }
+  let uPerms = {}; try { uPerms = JSON.parse(u.perms || '{}') || {}; } catch (e) { uPerms = {}; }
+  const applicable = (ev) => { if (ev === 'has_settled_op') return uPerms.accounts === true; return true; };   // 2026-12-06: خطوة مش متاحة للحساب متتحسبش أصلًا
+  const steps = rows.filter(r => applicable(r.completion_event)).map(r => {
     const done = evalStep(r.completion_event, u, c);
     // PH-01-F02: طلب المستندات يتأجّل لحد أول رحلة للعميل، فلا يظهر كخطوة مطلوبة قبلها
     const deferred = !done && r.completion_event === 'has_docs' && !!u.party && !ops.some(o => [o.client, o.supplier, o._o1, o._o2].includes(u.party));
     const st = done ? 'done' : deferred ? 'deferred' : (states.get(r.id) === 'skipped' ? 'skipped' : 'not_started');
-    return { id: r.id, ord: r.ord, title: r.title, body: deferred ? 'هنطلب المستندات منك وقت أول رحلة. مش مطلوبة دلوقتي.' : r.body, media_id: r.media_id, action_url: r.action_url, done, status: st, deferred };
+    return { id: r.id, ord: r.ord, title: r.title, body: deferred ? 'هنطلب المستندات منك وقت أول رحلة. مش مطلوبة دلوقتي.' : r.body, media_id: r.media_id, action_url: r.action_url, tour_id: tourIdFor(role, r.id), done, status: st, deferred };
   });
   const doneCount = steps.filter(s => s.done).length;
   const total = steps.length;
   const pct = total ? Math.round((doneCount / total) * 100) : 0;
-  const firstIncomplete = steps.find(s => !s.done && !s.deferred) || steps.find(s => !s.done) || steps[0] || null;
+  const firstIncomplete = steps.find(s => !s.done && !s.deferred) || steps.find(s => !s.done) || null;   // 2026-12-06: null لما الكل مكتمل (كان بيرجّع أول خطوة غلط)
   const seenOpen = D.db.prepare("SELECT 1 FROM guide_events WHERE user_id=? AND role=? AND event='opened' LIMIT 1").get(u.id, role);
   return {
     role,

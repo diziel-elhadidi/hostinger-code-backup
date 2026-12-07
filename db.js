@@ -18,7 +18,12 @@ function migrate() {
   const hasTbl = (t) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);   // القاعدة الجديدة الفاضية: الجداول بتتعمل تحت
   // h49: مكان التحميل/التنزيل على العملية — عمودان جديدان فقط (SQLite مش بيدعم IF NOT EXISTS في ADD COLUMN)
   if (hasTbl('operations')) { const have = new Set(db.prepare('PRAGMA table_info("operations")').all().map(r => r.name));
+  // p82: وصف اختياري لنوع المقطورة (عمود جديد فقط)
+  if (hasTbl('trailer_types')) { const ht = new Set(db.prepare('PRAGMA table_info("trailer_types")').all().map(r => r.name)); if (!ht.has('descr')) db.exec('ALTER TABLE "trailer_types" ADD COLUMN "descr" TEXT'); }
     for (const c of ['from_place_id', 'to_place_id']) if (!have.has(c)) db.exec(`ALTER TABLE "operations" ADD COLUMN "${c}" TEXT`); }
+  // p-hq: نوع المكان (مقر رئيسي / فرع / موقع) والمنطقة — أعمدة جديدة على جدول الأماكن (آمن للتكرار)
+  if (hasTbl('places')) { const hp = new Set(db.prepare('PRAGMA table_info("places")').all().map(r => r.name));
+    for (const c of ['site_type', 'region']) if (!hp.has(c)) db.exec(`ALTER TABLE "places" ADD COLUMN "${c}" TEXT`); }
   for (const [e, def] of Object.entries(M.entities)) {
     const cols = stored(e).map(f => `"${f.k}" ${colType(f)}`).join(',');
     db.exec(`CREATE TABLE IF NOT EXISTS "${e}" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, ${cols}${cols ? ',' : ''} created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT)`);
@@ -36,13 +41,13 @@ function migrate() {
     CREATE INDEX IF NOT EXISTS ops_truck ON operations(truck);
     CREATE TABLE IF NOT EXISTS attachments (id INTEGER PRIMARY KEY AUTOINCREMENT, entity TEXT NOT NULL, ref_code TEXT NOT NULL, kind TEXT, name TEXT NOT NULL, mime TEXT, size INTEGER, stored TEXT NOT NULL, note TEXT, created_at TEXT, created_by TEXT);
     CREATE INDEX IF NOT EXISTS att_ref ON attachments(entity, ref_code);
-    CREATE TABLE IF NOT EXISTS places (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, name TEXT NOT NULL, kind TEXT, lat REAL, lng REAL, addr_desc TEXT, contact_name TEXT, contact_phone TEXT, work_hours TEXT, notes TEXT, active INTEGER DEFAULT 1, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT);
+    CREATE TABLE IF NOT EXISTS places (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, name TEXT NOT NULL, kind TEXT, lat REAL, lng REAL, addr_desc TEXT, contact_name TEXT, contact_phone TEXT, work_hours TEXT, notes TEXT, active INTEGER DEFAULT 1, site_type TEXT, region TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT);
     CREATE TABLE IF NOT EXISTS place_docs (id INTEGER PRIMARY KEY AUTOINCREMENT, place TEXT NOT NULL, kind TEXT, number TEXT, issuer TEXT, issued_at TEXT, expires_at TEXT, name TEXT NOT NULL, mime TEXT, size INTEGER, stored TEXT NOT NULL, note TEXT, created_at TEXT, created_by TEXT);
     CREATE INDEX IF NOT EXISTS place_docs_p ON place_docs(place);
     CREATE TABLE IF NOT EXISTS chain_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, kind TEXT NOT NULL, truck TEXT, trailer TEXT, driver TEXT, agent TEXT, from_value TEXT, to_value TEXT, reason TEXT, decided_by TEXT, decision_role TEXT, note TEXT, created_at TEXT);
     CREATE INDEX IF NOT EXISTS chain_log_truck ON chain_log(truck);
     CREATE TABLE IF NOT EXISTS cargo_types (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, name_ar TEXT NOT NULL, name_en TEXT, descr TEXT, active INTEGER DEFAULT 1, sort INTEGER DEFAULT 0, created_at TEXT, updated_at TEXT);
-    CREATE TABLE IF NOT EXISTS trailer_types (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, name_ar TEXT NOT NULL, name_en TEXT, active INTEGER DEFAULT 1, sort INTEGER DEFAULT 0, created_at TEXT, updated_at TEXT);
+    CREATE TABLE IF NOT EXISTS trailer_types (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, name_ar TEXT NOT NULL, name_en TEXT, descr TEXT, active INTEGER DEFAULT 1, sort INTEGER DEFAULT 0, created_at TEXT, updated_at TEXT);
     CREATE TABLE IF NOT EXISTS cargo_trailers (cargo TEXT NOT NULL, trailer TEXT NOT NULL, PRIMARY KEY (cargo, trailer));
     CREATE TABLE IF NOT EXISTS rec_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, asked_by TEXT, client TEXT, cargo TEXT, tons REAL, from_place TEXT, to_place TEXT, trucks_count INTEGER, no_result_reason TEXT, chosen TEXT, no_choice_reason TEXT, decided_at TEXT, note TEXT);
     CREATE TABLE IF NOT EXISTS alert_seen (user_id INTEGER NOT NULL, key TEXT NOT NULL, seen_at TEXT, PRIMARY KEY (user_id, key));
@@ -59,6 +64,9 @@ function migrate() {
     CREATE INDEX IF NOT EXISTS track_links_op ON track_links(operation);
     CREATE TABLE IF NOT EXISTS track_points (id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, acc REAL, speed REAL, ts INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS track_points_op ON track_points(operation, ts);
+    CREATE INDEX IF NOT EXISTS track_points_ts ON track_points(ts);
+    CREATE INDEX IF NOT EXISTS ops_start_date ON operations(start_date);
+    CREATE INDEX IF NOT EXISTS ops_status ON operations(status);
     CREATE TABLE IF NOT EXISTS offer_prices (id INTEGER PRIMARY KEY AUTOINCREMENT, offer TEXT NOT NULL, price REAL NOT NULL, side TEXT NOT NULL, channel TEXT, reason TEXT, final INTEGER DEFAULT 0, by TEXT, by_name TEXT, at TEXT);
     CREATE INDEX IF NOT EXISTS offer_prices_o ON offer_prices(offer);
     CREATE TABLE IF NOT EXISTS supplier_quotes (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, offer TEXT NOT NULL, supplier TEXT NOT NULL, status TEXT NOT NULL, note_out TEXT, deadline TEXT, requested_by TEXT, requested_name TEXT, requested_at TEXT, reminders INTEGER DEFAULT 0, reminded_at TEXT, seen_at TEXT,
@@ -67,6 +75,7 @@ function migrate() {
     CREATE INDEX IF NOT EXISTS supplier_quotes_s ON supplier_quotes(supplier);
     CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, title TEXT NOT NULL, body TEXT, url TEXT, tag TEXT, at TEXT NOT NULL, read_at TEXT);
     CREATE INDEX IF NOT EXISTS notifications_u ON notifications(user_id, id);
+    CREATE INDEX IF NOT EXISTS notifications_unread ON notifications(user_id, read_at);
     CREATE TABLE IF NOT EXISTS push_subs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, endpoint TEXT UNIQUE NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, ua TEXT, created_at TEXT, last_ok TEXT, last_err TEXT, fails INTEGER DEFAULT 0);
     CREATE INDEX IF NOT EXISTS push_subs_u ON push_subs(user_id);
     CREATE TABLE IF NOT EXISTS push_keys (id INTEGER PRIMARY KEY, public TEXT NOT NULL, private TEXT NOT NULL, created_at TEXT);
@@ -101,6 +110,7 @@ function migrate() {
   // p54h38 (بند 8): ربط حساب المالك بسجل سائق — عمود nullable من غير default، ALTER واحد محمي بفحص، والـindex جزئي على القيم المش NULL بس
   if (!db.prepare('PRAGMA table_info(drivers)').all().some(r => r.name === 'user_id')) db.exec('ALTER TABLE drivers ADD COLUMN user_id INTEGER');
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS drivers_user_uq ON drivers(user_id) WHERE user_id IS NOT NULL');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ops_code_uq ON operations(code)');   // منع تكرار أكواد النقلات — طلب Mohamed 2026-12-05
   if (!db.prepare('PRAGMA table_info(signups)').all().some(r => r.name === 'marketing_ok')) db.exec('ALTER TABLE signups ADD COLUMN marketing_ok INTEGER DEFAULT 0; ALTER TABLE signups ADD COLUMN marketing_at TEXT');   // PH-01-F03: موافقة تسويقية اختيارية، مش مفعّلة افتراضيًا
   if (!db.prepare('PRAGMA table_info(signups)').all().some(r => r.name === 'agent')) db.exec('ALTER TABLE signups ADD COLUMN agent TEXT');   // كود وكيل ديزل اللي جاب المتقدّم (لو سجّل من رابط الوكيل)
   if (!db.prepare('PRAGMA table_info(price_log)').all().some(r => r.name === 'currency')) db.exec('ALTER TABLE price_log ADD COLUMN currency TEXT');   // عملة السعر (الفاضي = جنيه)
@@ -111,7 +121,7 @@ function migrate() {
   for (const [c, t] of [['client_price', 'REAL'], ['commission_pct', 'REAL'], ['take', 'INTEGER'], ['accepted_at', 'TEXT'], ['accepted_via', 'TEXT'], ['cancel_until', 'TEXT'], ['withdrawn_at', 'TEXT'], ['withdraw_note', 'TEXT'], ['client_notified_at', 'TEXT'], ['client_notified_by', 'TEXT'], ['target', 'REAL'], ['target_at', 'TEXT'], ['target_by', 'TEXT'], ['agreed', 'INTEGER DEFAULT 0']]) if (!qcols.has(c)) db.exec(`ALTER TABLE supplier_quotes ADD COLUMN ${c} ${t}`);
   // أعمدة أُضيفت للمستخدمين في إصدارات لاحقة: التحقق بخطوتين، حسابات الأطراف والسائقين (party / perms / must_change)، والتسجيل الذاتي (phone / email / google_sub)، ومسؤول شؤون الموظفين (hr_officer)
   const ucols = new Set(db.prepare('PRAGMA table_info(users)').all().map(r => r.name));
-  for (const [c, t] of [['totp_secret', 'TEXT'], ['totp_enabled', 'INTEGER DEFAULT 0'], ['totp_recovery', 'TEXT'], ['totp_last', 'INTEGER'], ['party', 'TEXT'], ['perms', 'TEXT'], ['must_change', 'INTEGER DEFAULT 0'], ['last_login', 'TEXT'], ['phone', 'TEXT'], ['email', 'TEXT'], ['google_sub', 'TEXT'], ['prefs', 'TEXT'], ['hr_officer', 'INTEGER DEFAULT 0']]) if (!ucols.has(c)) db.exec(`ALTER TABLE users ADD COLUMN ${c} ${t}`);
+  for (const [c, t] of [['totp_secret', 'TEXT'], ['totp_enabled', 'INTEGER DEFAULT 0'], ['totp_recovery', 'TEXT'], ['totp_last', 'INTEGER'], ['party', 'TEXT'], ['perms', 'TEXT'], ['must_change', 'INTEGER DEFAULT 0'], ['last_login', 'TEXT'], ['phone', 'TEXT'], ['email', 'TEXT'], ['google_sub', 'TEXT'], ['prefs', 'TEXT'], ['hr_officer', 'INTEGER DEFAULT 0'], ['review_account', 'INTEGER DEFAULT 0']]) if (!ucols.has(c)) db.exec(`ALTER TABLE users ADD COLUMN ${c} ${t}`);
   // ---- تحويل الحسابات القديمة (سعر إجمالي للرحلة + فواتير) إلى الطريقة المعتمدة. آمن للتكرار. ----
   const oc = new Set(db.prepare('PRAGMA table_info(operations)').all().map(r => r.name));
   const flag = (k) => !!db.prepare('SELECT 1 FROM settings WHERE k=?').get(k), setFlag = (k) => db.prepare('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)').run(k, '1');
@@ -254,6 +264,7 @@ function setSetting(k, v) { db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON
 
 // ---------- version (cache invalidation) ----------
 let version = 1; const bump = () => { version++; };
+let inTx = false;   // هل إحنا جوه tx()؟ insert مايفتحش معاملة متداخلة
 const getVersion = () => version;
 
 // ---------- passwords / users ----------
@@ -297,31 +308,48 @@ function nextCode(e, row) {
   const def = M.entities[e];
   let prefix, like;
   if (e === 'parties') { prefix = M.PARTY_TYPES[row.type]; like = prefix + '-%'; }
-  else if (e === 'offers') { prefix = 'RQ-' + String(row.date || now()).slice(0, 4); like = prefix + '-%'; }
+  else if (e === 'offers') { prefix = 'ORD-' + String(row.date || now()).slice(0, 4); like = prefix + '-%'; }   // 2026-12-06 (تليجرام 67592861): سلسلة أرقام مستقلة للطلبات
   else if (e === 'operations') { prefix = 'OP-' + String(row.start_date || now()).slice(0, 4); like = prefix + '-%'; }
   else if (e === 'ledger') { prefix = 'TX'; like = 'TX-%'; }
   else if (def.prefix) { prefix = def.prefix; like = prefix + '-%'; }
   else return null;
   const r = db.prepare(`SELECT code FROM "${e}" WHERE code LIKE ? ORDER BY CAST(substr(code, length(?)+2) AS INTEGER) DESC LIMIT 1`).get(like, prefix);
   const n = r ? parseInt(r.code.slice(prefix.length + 1), 10) + 1 : 1;
-  return `${prefix}-${pad(n, e === 'ledger' ? 5 : 3)}`;
+  return `${prefix}-${pad(n, e === 'ledger' ? 5 : e === 'offers' ? 6 : 3)}`;   // 2026-12-06: الطلبات 6 أرقام
 }
 function insert(e, obj, user) {
-  const fs_ = stored(e); const code = nextCode(e, obj);
-  const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
-  const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];
-  if (TEST_ENTITIES.includes(e)) { cols.push('is_test'); vals.push(obj.is_test != null ? (obj.is_test ? 1 : 0) : (isTestEnv() ? 1 : 0)); }   // أي سجل جديد من بيئة test بيتوسم تلقائياً
-  db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals);
-  bump(); audit(user, 'create', e, code, obj); return code;
+  if (e === 'tasks' && obj.status === 'منفذ') obj = Object.assign({}, obj, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
+  const fs_ = stored(e);
+  for (let attempt = 0; ; attempt++) {
+    if (!inTx) db.exec('BEGIN IMMEDIATE');   // قفل الكتابة قبل قراءة آخر كود — منع تكرار السيريال تحت طلبين متزامنين
+    try {
+      const code = nextCode(e, obj);
+      const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
+      const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];
+      if (TEST_ENTITIES.includes(e)) { cols.push('is_test'); vals.push(obj.is_test != null ? (obj.is_test ? 1 : 0) : (isTestEnv() ? 1 : 0)); }   // أي سجل جديد من بيئة test بيتوسم تلقائياً
+      db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals);
+      bump(); audit(user, 'create', e, code, obj);
+      if (!inTx) db.exec('COMMIT');
+      // موافقة محمد (71568714): كل طلب جديد = مهمة لمسؤول العمليات، مربوطة برقم الطلب (كل مسارات الإنشاء بتعدي من هنا)
+      if (e === 'offers' && String(obj.status || 'جديد') === 'جديد') { try { require('./notify').offerTask('new', code, Object.assign({}, obj, { code }), { username: user }); } catch (err) { console.error('offerTask:', err && err.message); } }
+      return code;
+    } catch (err) {
+      if (!inTx) { try { db.exec('ROLLBACK'); } catch (e2) {} }
+      const msg = String((err && err.message) || err);
+      if (attempt === 0 && (/UNIQUE constraint failed/i.test(msg) || /database is locked|SQLITE_BUSY/i.test(msg))) continue;   // محاولة واحدة إضافية بس
+      throw err;
+    }
+  }
 }
 function update(e, code, patch, user) {
+  if (e === 'tasks' && patch.status === 'منفذ') patch = Object.assign({}, patch, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
   const keys = Object.keys(patch); if (!keys.length) return;
   const sets = keys.map(k => `"${k}"=?`).join(',') + ',updated_at=?,updated_by=?';
   db.prepare(`UPDATE "${e}" SET ${sets} WHERE code=?`).run(...keys.map(k => patch[k] ?? null), now(), user, code);
   bump(); audit(user, 'update', e, code, patch);
 }
 function remove(e, code, user) { db.prepare(`DELETE FROM "${e}" WHERE code=?`).run(code); bump(); audit(user, 'delete', e, code); }
-function tx(fn) { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (err) { db.exec('ROLLBACK'); bump(); throw err; } }
+function tx(fn) { inTx = true; db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (err) { db.exec('ROLLBACK'); bump(); throw err; } finally { inTx = false; } }
 
 function backup() {
   try {
@@ -329,7 +357,7 @@ function backup() {
     const d = new Date(); const stamp = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace(/[-:T]/g, '');
     const file = path.join(dir, `app-${stamp}.db`);
     if (!fs.existsSync(file)) db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
-    const old = fs.readdirSync(dir).filter(f => /^app-\d+\.db$/.test(f)).sort().slice(0, -(+process.env.BACKUP_KEEP || 14));
+    const old = fs.readdirSync(dir).filter(f => /^app-\d+\.db$/.test(f)).sort().slice(0, -(+process.env.BACKUP_KEEP || 3));
     for (const f of old) fs.unlinkSync(path.join(dir, f));
     return file;
   } catch (e) { console.error('backup failed:', e.message); return null; }

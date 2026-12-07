@@ -1,0 +1,224 @@
+'use strict';
+// docacl.js — عارض المستندات المحمي (مرحلة أ): طلبات فتح الرخص + قاعدة الحجب على المسار القديم.
+// المواصفة: /downloads/protected-doc-viewer-spec-43e1da52.md
+//   POST /api/doc-requests {operation_id, attachment_id, reason}
+//   GET  /api/doc-requests?mine=1  |  ?status=pending
+//   POST /api/doc-requests/:id/approve {hours} | /reject {note} | /revoke
+//   GET  /api/doc-view/:request_id
+//   GET  /api/document-access-log  (admin)
+// العلامة المائية مرحلة (ب): مفيش صورة رخصة بترجع من غير علامة، فالرد 501 لحد ما تتعمل.
+const D = require('./db');
+const NT = require('./notify');
+
+const LICENSE_KINDS = ['رخصة قيادة', 'رخصة عربية', 'رخصة مقطورة'];
+const CAP_HOURS = 72, DEF_HOURS = 24;
+const isLic = (a) => !!a && LICENSE_KINDS.includes(String(a.kind || ''));
+const isAdmin = (u) => u.role === 'admin' || require('./itperms').isOwner(u);
+const canDecide = (u) => isAdmin(u) || ['operations', 'ops_mgr'].includes(u.role);
+
+function logRow(o) {
+  try {
+    D.db.prepare('INSERT INTO document_access_log(request_id,user_id,role,attachment_id,owner_ref,action,platform,ip) VALUES(?,?,?,?,?,?,?,?)')
+      .run(o.request_id == null ? null : o.request_id, o.user_id, String(o.role || ''), o.attachment_id == null ? null : o.attachment_id, o.owner_ref || null, o.action, o.platform || null, o.ip || null);
+  } catch (e) { try { console.error('docacl log fail: ' + e.message); } catch {} }
+}
+
+// صاحب الرخصة: السواق المرتبط بالمستند، أو السواق المسند للعربية/المقطورة حاليًا
+function ownerOf(a) {
+  const ent = String(a.entity || ''), ref = String(a.ref_code || '');
+  if (ent === 'drivers') return { kind: 'driver', driver: ref, ref };
+  if (ent === 'trucks' || ent === 'trailers') {
+    const col = ent === 'trucks' ? 'truck' : 'trailer_code';
+    const op = D.db.prepare(`SELECT * FROM operations WHERE ${col}=? ORDER BY id DESC LIMIT 1`).get(ref);
+    return { kind: ent, driver: op ? String(op.driver || '') : '', ref };
+  }
+  return { kind: ent, driver: '', ref };
+}
+function driverCodeOf(u) {
+  if (u.role === 'driver') return String(u.party || '');
+  if (u.role === 'portal') { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : ''; }
+  return '';
+}
+function onTripDoc(op, a) {
+  const ent = String(a.entity || ''), ref = String(a.ref_code || '');
+  if (ent === 'drivers') return String(op.driver || '') === ref;
+  if (ent === 'trucks') return String(op.truck || '') === ref;
+  if (ent === 'trailers') return String(op.trailer_code || op.trailer || '') === ref;
+  return false;
+}
+function onTripUser(u, op) {
+  if (['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr'].includes(u.role)) return true;
+  if (u.role === 'driver') return String(op.driver || '') === driverCodeOf(u);
+  if (u.role === 'portal') {
+    const pc = String(u.party || ''); if (!pc) return false;
+    // العميل/المورد/الملاك على النقلة محسوبين من العرض (operations مفيهاش عمود client)
+    const K = require('./compute'); const o = K.computeAll().maps.ops.get(String(op.code || ''));
+    if (!o) return false;
+    return [o.client, o.supplier, o._o1, o._o2].map(x => String(x || '')).includes(pc);
+  }
+  return false;
+}
+
+// بوابة المسار القديم /api/docs/:id/file. بترجع true لو ردّت هي، أو بتعدي (undefined) لو المستند مش رخصة.
+function legacyGate({ u, a, ip, forbid, send, res }) {
+  if (!isLic(a)) return;
+  const ow = ownerOf(a);
+  const mine = !!ow.driver && ow.driver === driverCodeOf(u);
+  if (isAdmin(u) || mine) {
+    send(res, 501, { error: 'العارض المحمي لسه مش متفعّل. الرخصة مش هتتفتح من غير العلامة — استنى مرحلة العارض.', locked: true });
+    return true;
+  }
+  logRow({ user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: ow.ref, action: 'denied', platform: String(u.role || ''), ip: ip || null });
+  throw forbid('الرخصة دي محتاجة طلب موافقة. اطلبها من شاشة الرحلات وهيتبعت للإدارة.');
+}
+
+const ROLE_AR = { admin: 'مدير النظام', executive: 'مدير تنفيذي', operations: 'عمليات', ops_mgr: 'مدير عمليات', accountant: 'محاسب', acc_mgr: 'مدير حسابات', fleet_mgr: 'مدير أسطول', sales: 'مبيعات', sales_mgr: 'مدير مبيعات', portal: 'عميل', driver: 'سائق', agent: 'وكيل', data: 'بيانات', partner_owner: 'شريك' };
+
+// ختم الرخصة وتقديمها: النص = المستخدم • الدور • الوقت (القاهرة) • رقم الطلب
+function sendMarked({ res, u, a, requestId, send, reply }) {
+  const fs = require('node:fs'), px = require('node:path'), os = require('node:os'), cp = require('node:child_process');
+  const who = D.db.prepare('SELECT username, name, role FROM users WHERE id=?').get(u.id) || { username: 'user' + u.id, name: '', role: u.role };
+  const iso = new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 16).replace('T', ' ');
+  const cairo = iso.slice(0, 10).replace(/-/g, '.') + ' الساعة ' + iso.slice(11, 16);
+  const nm = String(who.name || who.username || ('user' + u.id)).trim();
+  const ro = String(ROLE_AR[who.role] || who.role || '');
+  const dupRole = !!ro && nm.split(/[\s،,.·\-—–]+/).includes(ro);
+  const text = nm + (dupRole ? '' : '، ' + ro) + '، ' + cairo + ' القاهرة، طلب رقم ' + requestId;
+  const src = px.join(D.DATA_DIR, 'files', String(a.stored || ''));
+  const tmpOut = px.join(D.DATA_DIR, 'files', 'marked-' + requestId + '-' + Date.now() + '.png');   // مش os.tmpdir: Passenger بيدّي TMPDIR مش قابل للكتابة
+  const script = px.join(__dirname, 'docmark.py');
+  let ok = false;
+  try {
+    cp.execFileSync(process.env.DIZIEL_PYTHON || '/usr/bin/python3', [script, src, tmpOut, text, '0.35'], { timeout: 20000, stdio: 'pipe', env: Object.assign({}, process.env, { PYTHONPATH: require('node:path').join(__dirname, 'pylibs') }) });
+    ok = fs.existsSync(tmpOut) && fs.statSync(tmpOut).size > 1024;
+  } catch (e) { try { console.error('docmark fail: ' + String(e.message).slice(0, 120) + ' | ' + String((e.stderr || '')).slice(0, 300)); } catch {} }
+  if (!ok) { logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'corrupt' }); return reply(500, { error: 'تعذر ختم المستند. بلّغ الإدارة.' }); }
+  logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: String(a.ref_code || ''), action: 'viewed' });
+  const buf = fs.readFileSync(tmpOut); try { fs.unlinkSync(tmpOut); } catch {}
+  res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': buf.length, 'Cache-Control': 'no-store, no-cache, must-revalidate, private', 'Pragma': 'no-cache', 'Content-Disposition': 'inline; filename="license-marked.png"', 'X-Content-Type-Options': 'nosniff' });
+  res.end(buf);
+  return true;
+}
+
+function adminIds() { return D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('admin','operations','ops_mgr')").all().map(x => x.id); }
+
+async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }) {
+  const ip = (req.socket && req.socket.remoteAddress) || null;
+  const rawUrl = String(req.url || '');
+  const qp = (k) => { const m = new RegExp('[?&]' + k + '=([^&]*)').exec(rawUrl); return m ? decodeURIComponent(m[1]) : ''; };
+  const reply = (st, body, h) => { send(res, st, body, h); return true; };   // send() بترجع undefined — لازم return true عشان الموزّع ميكنسلش ويكمّل لـ404
+
+  if (p[0] === 'doc-requests') {
+    if (method === 'POST' && !p[1]) {
+      const b = await readBody(req);
+      const opId = +b.operation_id, attId = +b.attachment_id, reason = String(b.reason || '').trim();
+      if (!reason) throw bad('اكتب سبب طلب الرخصة');
+      if (reason.length > 500) throw bad('السبب طويل أوي (٥٠٠ حرف كحد أقصى)');
+      const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(attId);
+      if (!a || !isLic(a)) {
+        NT.safe(() => NT.notify(adminIds(), { title: 'طلب على رخصة غير مرفوعة', body: `مستند ${attId} على النقلة ${opId} — مفيش رخصة مرفوعة.`, tag: 'docnone-' + attId + '-' + opId }));
+        throw nf('الرخصة غير مرفوعة على النظام — الإدارة اتبلغت');
+      }
+      const op = D.db.prepare('SELECT * FROM operations WHERE id=?').get(opId);
+      if (!op) throw nf('النقلة غير موجودة');
+      if (!onTripUser(u, op)) { logRow({ user_id: u.id, role: u.role, attachment_id: attId, owner_ref: String(a.ref_code || ''), action: 'denied', ip }); throw forbid('النقلة دي مش بتاعتك'); }
+      if (!onTripDoc(op, a)) throw bad('المستند ده مش تابع للنقلة دي');
+      if (D.db.prepare("SELECT id FROM document_access_requests WHERE requester_id=? AND attachment_id=? AND status IN ('pending','approved')").get(u.id, attId)) return reply(409, { error: 'فيه طلب مفتوح على الرخصة دي بالفعل' });
+      const ow = ownerOf(a);
+      const id = Number(D.db.prepare('INSERT INTO document_access_requests(operation_id,attachment_id,doc_kind,requester_id,requester_role,reason) VALUES(?,?,?,?,?,?)').run(opId, attId, String(a.kind || ''), u.id, String(u.role || ''), reason).lastInsertRowid);
+      logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: attId, owner_ref: ow.ref, action: 'requested', ip });
+      NT.safe(() => NT.notify(adminIds(), { title: 'طلب فتح رخصة', body: `${u.name || u.username} طلب يفتح (${a.kind}) على النقلة ${op.code}.`, tag: 'docreq-' + id }));
+      return reply(200, { ok: true, id });
+    }
+    if (method === 'GET') {
+      if (qp('mine') === '1') {
+        const rows = D.db.prepare('SELECT id,operation_id,attachment_id,doc_kind,status,reason,created_at,decided_at,decision_note,expires_at FROM document_access_requests WHERE requester_id=? ORDER BY id DESC LIMIT 100').all(u.id);
+        return reply(200, { requests: rows });
+      }
+      if (!canDecide(u)) throw forbid('قايمة الطلبات للإدارة');
+      const st = qp('status') || 'pending';
+      if (!['pending', 'approved', 'rejected', 'revoked', 'expired'].includes(st)) throw bad('حالة غير صحيحة');
+      const rows = D.db.prepare(`SELECT r.*, a.kind AS att_kind, a.name AS att_name, a.ref_code, a.entity, o.code AS op_code, us.username AS requester_username, us.name AS requester_name
+        FROM document_access_requests r LEFT JOIN attachments a ON a.id=r.attachment_id LEFT JOIN operations o ON o.id=r.operation_id LEFT JOIN users us ON us.id=r.requester_id
+        WHERE r.status=? ORDER BY r.id DESC LIMIT 200`).all(st);
+      return reply(200, { requests: rows });
+    }
+    if (method === 'POST' && p[1] && p[2]) {
+      const id = +p[1], act = String(p[2]);
+      const r = D.db.prepare('SELECT * FROM document_access_requests WHERE id=?').get(id);
+      if (!r) throw nf('الطلب غير موجود');
+      if (!canDecide(u)) throw forbid('القرار ده للإدارة');
+      if (r.requester_id === u.id) throw forbid('مينفعش تقرر في طلبك انت');
+      const b = await readBody(req);
+      if (act === 'approve') {
+        if (r.status !== 'pending') throw bad('الطلب مش معلق');
+        const hours = Math.min(CAP_HOURS, Math.max(1, Math.round(+(b.hours || DEF_HOURS))));
+        const exp = D.db.prepare("SELECT datetime('now', ?) e").get('+' + hours + ' hours').e;
+        D.db.prepare("UPDATE document_access_requests SET status='approved', decided_by=?, decided_at=datetime('now'), decision_note=?, expires_at=? WHERE id=?").run(u.id, b.note ? String(b.note).slice(0, 300) : null, exp, id);
+        logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'approved', ip });
+        const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(r.attachment_id);
+        const ow = a ? ownerOf(a) : { driver: '' };
+        const ids = new Set([r.requester_id]);
+        if (ow.driver) for (const x of D.db.prepare("SELECT id FROM users WHERE party=? AND role IN ('driver','portal')").all(ow.driver)) ids.add(x.id);
+        NT.safe(() => NT.notify([...ids], { title: 'تمت الموافقة على فتح رخصة', body: `الطلب #${id} اتوافق عليه لمدة ${hours} ساعة.`, tag: 'docapp-' + id }));
+        return reply(200, { ok: true, id, status: 'approved', expires_at: exp, hours });
+      }
+      if (act === 'reject') {
+        if (r.status !== 'pending') throw bad('الطلب مش معلق');
+        D.db.prepare("UPDATE document_access_requests SET status='rejected', decided_by=?, decided_at=datetime('now'), decision_note=? WHERE id=?").run(u.id, b.note ? String(b.note).slice(0, 300) : null, id);
+        logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'rejected', ip });
+        NT.safe(() => NT.notify([r.requester_id], { title: 'طلب الرخصة اترفض', body: `الطلب #${id} اترفض${b.note ? ': ' + String(b.note).slice(0, 120) : ''}.`, tag: 'docrej-' + id }));
+        return reply(200, { ok: true, id, status: 'rejected' });
+      }
+      if (act === 'revoke') {
+        if (!['approved', 'pending'].includes(r.status)) throw bad('الطلب مش مفتوح');
+        D.db.prepare("UPDATE document_access_requests SET status='revoked', revoked_by=?, revoked_at=datetime('now') WHERE id=?").run(u.id, id);
+        logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'revoked', ip });
+        NT.safe(() => NT.notify([r.requester_id], { title: 'تم سحب إذن فتح الرخصة', body: `الطلب #${id} اتسحب.`, tag: 'docrev-' + id }));
+        return reply(200, { ok: true, id, status: 'revoked' });
+      }
+      throw nf();
+    }
+    throw nf();
+  }
+
+  if (p[0] === 'doc-view' && p[1] && method === 'GET') {
+    const id = +p[1];
+    const r = D.db.prepare('SELECT * FROM document_access_requests WHERE id=?').get(id);
+    if (!r) throw nf('الطلب غير موجود');
+    if (r.requester_id !== u.id && !isAdmin(u)) throw forbid('الطلب ده مش بتاعك');
+    const nowE = D.db.prepare("SELECT datetime('now') n").get().n;
+    if (r.status !== 'approved') {
+      logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'denied', ip });
+      throw forbid(r.status === 'pending' ? 'الطلب لسه معلق — استنى الموافقة' : 'الإذن مش ساري');
+    }
+    if (!r.expires_at || String(r.expires_at) <= String(nowE)) {
+      D.db.prepare("UPDATE document_access_requests SET status='expired' WHERE id=?").run(id);
+      logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'expired', ip });
+      throw forbid('مدة الإذن خلصت — اطلب من جديد');
+    }
+    const op = D.db.prepare('SELECT status FROM operations WHERE id=?').get(r.operation_id);
+    if (op && op.status === 'ملغاة') { logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'denied', ip }); throw forbid('النقلة ملغية'); }
+    const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(r.attachment_id);
+    if (!a) { logRow({ request_id: id, user_id: u.id, role: u.role, action: 'corrupt', ip }); return reply(422, { error: 'المستند مش موجود — أعد الرفع' }); }
+    const fs = require('node:fs'), px = require('node:path');
+    let sz = 0; try { sz = fs.statSync(px.join(D.DATA_DIR, 'files', String(a.stored || ''))).size; } catch { sz = 0; }
+    if (!sz || sz < 1024) { logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: a.id, action: 'corrupt', ip }); return reply(422, { error: 'الملف تالف، أعد الرفع' }); }
+    return sendMarked({ res, u, a, requestId: id, send, reply });
+  }
+
+  if (p[0] === 'document-access-log' && method === 'GET') {
+    if (u.role !== 'admin') throw forbid('السجل للأدمن');
+    const where = [], vals = [];
+    if (qp('user')) { where.push('user_id=?'); vals.push(+qp('user')); }
+    if (qp('attachment')) { where.push('attachment_id=?'); vals.push(+qp('attachment')); }
+    if (qp('from')) { where.push('ts>=?'); vals.push(qp('from')); }
+    if (qp('to')) { where.push('ts<=?'); vals.push(qp('to')); }
+    const rows = D.db.prepare(`SELECT * FROM document_access_log ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY id DESC LIMIT 500`).all(...vals);
+    return reply(200, { rows });
+  }
+
+  return false;
+}
+
+module.exports = { route, legacyGate, LICENSE_KINDS, isLic, ownerOf, logRow, driverCodeOf };

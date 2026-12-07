@@ -1,0 +1,116 @@
+/* هوية ديزل — تقسيط العملاء · معتمدة من محمد ٦ ديسمبر ٢٠٢٦ · عرض 412px
+   أي شاشة جديدة تستخدم الملف ده زي ما هو. ممنوع أسود أو كحلي أو ثيم غامق. */
+
+:root{
+  --bg:#DDE2E7;          /* خلفية الصفحة */
+  --card:#FFFFFF;        /* الكروت */
+  --brand:#2E8FA8;       /* اللون الأساسي: أزرار وعناصر نشطة */
+  --brand-soft:#E6F2F6;  /* خلفية شارات وأرقام الخطوات */
+  --brand-tint:#F4FAFC;  /* خلفية العنصر المختار */
+  --brand-line:#CFE6EE;  /* حدود خفيفة بالتيل */
+  --brand-dark:#1F6B7E;  /* تيل غامق للنصوص الصغيرة */
+  --text:#2B3A42;        /* النص الأساسي — رمادي مائل للتيل، مش أسود */
+  --text-2:#3E5A66;      /* نص ثانوي */
+  --muted:#6B7C85;       /* نص خفيف */
+  --line:#E3E9ED;        /* حدود الكروت */
+  --line-2:#EEF1F3;      /* فواصل داخلية */
+  --warn-bg:#FFF8E6; --warn-line:#F3D9A4; --warn-text:#6B4B06;
+  --bad-bg:#FEF3F2; --bad-text:#B42318;
+  --radius:14px; --radius-sm:12px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans Arabic','Segoe UI',sans-serif;background:var(--bg);color:var(--text);
+     direction:rtl;width:412px;margin:0 auto;min-height:100vh;font-size:15px;line-height:1.6}
+.wrap{padding:0 16px 28px}
+
+/* الهيدر: أبيض بخط تيل تحته — ممنوع خلفية غامقة */
+.top{background:#fff;color:var(--text);padding:14px 16px;display:flex;align-items:center;gap:10px;
+     position:sticky;top:0;border-bottom:2px solid var(--brand)}
+.logo{font-weight:800;font-size:19px;letter-spacing:.3px;color:var(--brand)}
+.top .sub{font-size:12px;color:var(--muted)}
+
+/* شريط الخطوات: الرقم في دايرة، من غير نقطة */
+.steps{display:flex;gap:6px;margin:14px 0 10px;font-size:11px;color:var(--muted)}
+.steps div{flex:1;text-align:center;padding:6px 0;border-radius:8px;background:#fff;border:1px solid var(--line);
+           display:flex;align-items:center;justify-content:center;gap:5px}
+.steps b{display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center;border-radius:50%;
+         background:var(--brand-soft);color:var(--brand);font-size:10px;font-weight:800}
+.steps .on{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:700}
+.steps .on b{background:#fff;color:var(--brand)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.card h3{font-size:14px;margin-bottom:10px;color:var(--text)}
+.row{display:flex;justify-content:space-between;padding:6px 0;font-size:14px;border-bottom:1px dashed var(--line-2)}
+.row:last-child{border:0}
+.muted{color:var(--muted);font-size:12.5px}
+
+/* اختيار (راديو) */
+.opt{border:1.5px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;background:#fff;
+     display:flex;gap:10px;align-items:flex-start}
+.opt.sel{border-color:var(--brand);background:var(--brand-tint);box-shadow:0 0 0 3px rgba(46,143,168,.12)}
+.dot{width:18px;height:18px;border-radius:50%;border:2px solid #C3CDD3;flex:0 0 18px;margin-top:3px}
+.opt.sel .dot{border-color:var(--brand);background:radial-gradient(circle,var(--brand) 0 5px,#fff 6px)}
+.opt .t{font-weight:700;font-size:15px}
+.opt .d{font-size:12.5px;color:var(--muted);margin-top:2px}
+
+/* كارت مدة التقسيط */
+.tenor{border:1.5px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;background:#fff}
+.tenor.sel{border-color:var(--brand);background:var(--brand-tint);box-shadow:0 0 0 3px rgba(46,143,168,.12)}
+.tenor .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.tenor .m{font-weight:800;font-size:15px}
+.pill{background:var(--brand-soft);color:var(--brand);font-size:11px;padding:3px 9px;border-radius:99px;font-weight:700}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:6px}
+.k{font-size:11px;color:var(--muted)}
+.v{font-size:14px;font-weight:700}
+
+/* تنبيهات وإفصاح */
+.note{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:var(--radius-sm);
+      padding:10px 12px;font-size:12px;color:var(--warn-text);margin-bottom:12px}
+.discl{background:var(--brand-tint);border:1px solid var(--brand-line);border-radius:var(--radius-sm);
+       padding:12px;font-size:12px;color:var(--text-2);margin-bottom:12px}
+
+/* أزرار */
+.btn{display:block;width:100%;background:var(--brand);color:#fff;border:0;border-radius:var(--radius-sm);
+     padding:14px;font-size:15px;font-weight:800;font-family:inherit}
+.btn.ghost{background:#fff;color:var(--brand);border:1.5px solid var(--brand);margin-top:8px;font-weight:700}
+.link{display:block;text-align:center;color:var(--brand);font-size:13px;margin-top:12px;text-decoration:underline}
+
+/* العقد */
+.contract{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.contract h4{font-size:13px;margin:10px 0 4px;color:var(--brand-dark)}
+.contract p{font-size:12px;color:var(--text-2);margin-bottom:6px}
+.sign{border:2px dashed #C3CDD3;border-radius:var(--radius-sm);height:110px;display:flex;align-items:center;
+      justify-content:center;color:#8A99A2;font-size:13px;background:#FBFCFD}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--text-2);margin:10px 0}
+.box{width:16px;height:16px;border:2px solid var(--brand);border-radius:4px;flex:0 0 16px;margin-top:3px}
+
+/* مستندات وشارات */
+.doc{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line-2);font-size:13px}
+.tag{font-size:11px;padding:2px 8px;border-radius:99px;font-weight:700}
+.tag.miss{background:var(--bad-bg);color:var(--bad-text)}
+.tag.ok{background:var(--brand-soft);color:var(--brand-dark)}
+
+/* شارة العرض التجريبي */
+.badge{position:fixed;top:0;left:0;background:#B54708;color:#fff;font-size:10px;padding:4px 8px;
+       border-bottom-right-radius:8px;z-index:9}
+
+/* ===== v2 — 06 Dec 2026: tokens for header, search, chips, sheet, form,
+   table, states, FAB, tab bar. Added on top of the approved v1; no v1 value changed. ===== */
+:root{
+  --on-brand:#FFFFFF;        /* نص/أيقونة فوق التيل */
+  --scrim:rgba(43,58,66,.42);/* طبقة التعتيم تحت الشيت والـ modal */
+  --row-alt:#F4FAFC;         /* سطر بالتناوب في الجداول */
+  --focus:#2E8FA8;           /* حلقة الفوكس على الحقول */
+  --brand-disabled:#9CC3CE;  /* الزرار وهو معطّل أو بيحفظ */
+  --good-bg:#EEF8F3;         /* حالة نجاح: وصلت / خلص */
+  --good-line:#CBE8D8;
+  --good-text:#1E7A56;
+
+  /* v2.1 — استثناءين مقصودين بقرار محمد (6 ديسمبر 2026) */
+  --pin-client:#E39A4F;      /* پين نقطة التسليم على الخريطة */
+  --role-staff:#8E9BFF;      /* لون دور موظف الاستاف */
+
+  /* v2.2 — حجم اللوجو: رقم واحد للويب والتطبيقات الأربعة */
+  --logo-h:28px;             /* ارتفاع علامة الـD في الهيدر */
+}

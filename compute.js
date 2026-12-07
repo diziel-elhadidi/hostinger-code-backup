@@ -1,6 +1,8 @@
 'use strict';
 const M = require('./meta'); const D = require('./db'); const CG = require('./cargo');
 
+// أقسام المقر: الأكواد اللي بتتحفظ في tasks.dept بتيجي من aihq.js — هنا بنترجمها للاسم العربي للعرض
+const DEPT_NAMES = { ops: 'التشغيل', sales: 'المبيعات', acc: 'الحسابات', maint: 'الصيانة', sec: 'الأمن والتدقيق', it: 'التقنية', mkt: 'التسويق', exec: 'الإدارة', 'عام': 'عام' };
 const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const dayDiff = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86400000);
 const addDays = (iso, n) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10);
@@ -250,7 +252,9 @@ function computeAll() {
     if (periodic) { o._rent_due = o._due && o.status !== 'مقفلة مالياً' && !o._rent_wait && !!o._rent_next && o._rent_next.due; o.rent_status = !o._due ? '' : o._rent_wait ? M.RENT_WAIT : o._rent_due ? M.RENT_DUE : o._bills.length ? M.RENT_OK : M.RENT_NONE; }
     o.settle_status = !o._due ? ST.none : periodic ? ST.rent : o._settled ? ST.ok : !o._fin ? ST.wait : !hasS ? ST.price : !o._pod ? ST.pod : o._qty_need ? ST.qty : ST.ready;
     const lg = ledByOp.get(o.code) || []; const paid = (types, f) => round2(sum(lg.filter(x => types.includes(x.type) && f(x)), x => x.total));
-    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (S.insurance_approval && S.insurance_approval.ok ? N(o.ins_price) : 0)) : 0;   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) o._clinked = paid(M.PAY_C, x => x.party === o.client && x.cur === cc); o.camt = o._clinked;
+    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (S.insurance_approval && S.insurance_approval.ok ? N(o.ins_price) : 0)) : 0;   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
+    // FIX(camt-live): o.camt كان داخل تعليق فمكانش بيتحسب
+    o._clinked = paid(M.PAY_C, x => x.party === o.client && x.cur === cc); o.camt = o._clinked;
     o.kinv = o._due && kx ? round2(o.commission_amt + o.k_vat_amt) : (kx ? 0 : null); o._klinked = kx ? paid(M.PAY_C, x => x.party === o.client && x.cur === kc) : 0; o.kamt = kx ? o._klinked : null;
     o.sinv = o._due && hasS ? round2(o.supplier_price - o._sded) : 0; o._slinked = paid(M.PAY_S, x => x.party === o.supplier && x.cur === sc); o.samt = o._slinked;
     o.s_payable = o._spay ? o.sinv : 0;                                                          // المستحق للصرف فعلاً (بعد اعتماد التسوية)
@@ -410,7 +414,9 @@ function computeAll() {
   for (const t of R.tasks) {
     const pj = prj.get(t.project); t.project_name = pj ? pj.name : '';
     const a = emp.get(t.assignee); t.assignee_name = a ? a.name : (t.assignee ? 'كود غير موجود' : '');
-    t.due_status = ['مكتملة', 'ملغاة'].includes(t.status) ? '' : blank(t.due) ? 'بدون موعد' : t.due < today ? 'متأخرة' : t.due === today ? 'اليوم' : 'قادمة';
+    t.dept_name = DEPT_NAMES[t.dept] || (t.dept ? String(t.dept) : '');
+    t.due_status = ['مكتملة', 'منفذ', 'ملغاة'].includes(t.status) ? '' : blank(t.due) ? 'بدون موعد' : t.due < today ? 'متأخرة' : t.due === today ? 'اليوم' : 'قادمة';
+    if (t.operation || t.party) t.link_state = 'مربوط';   // الربط بالشغل: رحلة أو طرف
   }
   // ---- change requests / moves ----
   for (const r of R.supplier_change_requests) { const t = trk.get(r.truck); r.plate = t ? t.head_plate : ''; const o_ = par.get(r.old_supplier); r.old_name = o_ ? o_.name : ''; const n = par.get(r.new_supplier); r.new_name = n ? n.name : ''; }

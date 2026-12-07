@@ -49,7 +49,7 @@ const pricesOn = (c) => !!(c.enabled && c.public_on);
 const bad = (m) => Object.assign(new Error(m), { status: 400 });
 function q(c, from, to, tons) { try { return PR.quote(c, { from, to, tons }, bad); } catch { return null; } }
 const routeUrl = (a, b) => `/routes/${SLUG[a]}-to-${SLUG[b]}`;
-const ASSET_V = () => { try { return (fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8').match(/app\.js\?v=([a-f0-9]+)/) || [])[1] || ''; } catch { return ''; } };
+const ASSET_V = () => { try { const c = require('node:crypto'); return c.createHash('sha1').update(fs.readFileSync(path.join(__dirname, 'public', 'seo.css'))).update(fs.readFileSync(path.join(__dirname, 'public', 'index.html'))).digest('hex').slice(0, 10); } catch { return ''; } };
 function places() { return PR.PLACES.map(p => p[0]).filter(n => SLUG[n]); }
 function waLink() { const S0 = D.getSettings(); const w = String(S0.emergency_whatsapp || S0.company_phone || '').replace(/\D/g, ''); if (!w) return ''; const intl = w.startsWith('0') ? '2' + w : w; return 'https://wa.me/' + intl; }
 
@@ -151,7 +151,7 @@ function homeSsr(base) {
 <h1>${esc(brandT())} للنقل البري والنقل الثقيل في مصر</h1>
 <p>${esc(b)} (${esc(legal())}) وسيط شحن بري للبضائع في مصر: بيوصّل صاحب البضاعة بمقدّم خدمة النقل. ${on ? 'السعر الاسترشادي بيطلع من الحاسبة في ثواني من غير تسجيل، و' : ''}الشاحنة بتظهر على الخريطة من موبايل السائق لحد التسليم. كل عميل ومورد وسائق بيرفع مستنداته وبتتراجع قبل أول رحلة.</p>
 <h2>إزاي بنشتغل</h2><ol><li>اطلب: من فين لفين، ونوع الحمولة ووزنها.</li><li>نأكّد: بنراجع الطلب ونبعتلك السعر والشاحنة المقترحة.</li><li>نحمّل: شاحنة وسائق متراجعين، وإنت بتوافق عليهم.</li><li>تتابع: الشاحنة على الخريطة لحد التسليم ورفع إثبات التسليم.</li></ol>
-${on ? `<h2>أسعار النقل بالشرائح</h2><p>${esc(tiersText(c))}. الوزن الأساسي ${c.base_tons} طن. <a href="/prices">تفاصيل الأسعار</a></p>` : ''}
+${`<div class="sx-cta"><div><b>عايز تعرف سعر شحنتك؟</b><span>اطلب عرض سعر وهنرد عليك بسعر مكتوب قبل ما تتحرك.</span></div><div class="sx-cta-b"><a class="sx-btn" href="${esc(base)}/ar/quote">اطلب عرض سعر</a>${waLink() ? `<a class="sx-btn line" href="${esc(waLink())}" rel="nofollow">كلّمنا واتساب</a>` : ''}</div></div>`}
 <h2>خطوط نقل مطلوبة</h2><ul>${rows}</ul><p><a href="/heavy-transport-egypt">النقل الثقيل في مصر</a> • <a href="/road-freight-egypt">النقل البري للبضائع</a> • <a href="/cargo">أنواع الحمولات</a> • <a href="/routes">كل خطوط النقل</a> • <a href="/cities">المحافظات والمدن</a> • <a href="/trucks">أنواع الشاحنات</a></p>
 </div>`;
   const faqBlock = `<section class="sx-faq" id="ssr-faq"><h2>أسئلة شائعة</h2>${faq.map(([qq, a]) => `<details><summary>${esc(qq)}</summary><p>${esc(a)}</p></details>`).join('')}<p class="sx-more"><a href="/faq">كل الأسئلة</a> • <a href="/prices">أسعار النقل</a> • <a href="/routes">خطوط النقل</a> • <a href="/trucks">أنواع الشاحنات</a></p></section>`;

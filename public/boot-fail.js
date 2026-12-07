@@ -48,3 +48,48 @@ window.addEventListener('error',function(e){var t=e.target;if(!t||(t.tagName!=='
   function auto() { var b = document.getElementById('dz-offline-game'); if (b) mount(b); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto); else auto();
 })();
+
+/* PH-01-F05 (2026-12-05): حارس الشاشة الفاضية — لو #app فضل فاضي 8 ثواني بعد تحميل الصفحة نعرض رسالة عربية وزرار إعادة محاولة بدل شاشة سودة/فاضية. بيشتغل على كل المسارات، وبيشيل الرسالة لو الصفحة رجعت اشتغلت. */
+(function () {
+  var shown = false, box = null;
+  function appEmpty() {
+    var a = document.getElementById('app');
+    if (!a) return false;
+    return a.children.length === 0 && (a.textContent || '').replace(/\s+/g, '') === '';
+  }
+  function killSplash() { var s = document.getElementById('splash'); if (s) { s.style.animation = 'none'; s.style.display = 'none'; } }
+  function probe() {
+    if (shown || !appEmpty()) return;
+    shown = true;
+    killSplash();
+    box = document.createElement('div');
+    box.id = 'dz-bootfail';
+    box.setAttribute('role', 'alert');
+    box.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:100000;background:#0E1330;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;font-family:Tahoma,Arial,sans-serif;direction:rtl';
+    var h = document.createElement('div');
+    h.style.cssText = 'font-size:19px;font-weight:700;line-height:1.7';
+    h.textContent = 'الصفحة مش راضية تفتح';
+    var p = document.createElement('div');
+    p.style.cssText = 'font-size:15px;line-height:1.9;opacity:.85;max-width:330px;margin:12px 0 20px';
+    p.textContent = 'حصلت مشكلة والصفحة ما اكتملتش. اضغط الزرار وحاول تاني — بياناتك محفوظة ومفيش حاجة اتلغي.';
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'إعادة المحاولة';
+    b.style.cssText = 'font:inherit;font-size:16px;font-weight:700;padding:13px 34px;border:0;border-radius:12px;background:#5B4BF5;color:#fff;cursor:pointer';
+    b.onclick = function () { location.reload(); };
+    box.appendChild(h); box.appendChild(p); box.appendChild(b);
+    document.body.appendChild(box);
+    try { b.focus(); } catch (e) {}
+  }
+  function unshow() {
+    if (!shown) return;
+    if (appEmpty()) return;
+    if (box && box.parentNode) box.parentNode.removeChild(box);
+    box = null; shown = false;
+  }
+  window.dzBootFailCheck = probe;
+  if (document.readyState === 'complete') setTimeout(probe, 8000);
+  else window.addEventListener('load', function () { setTimeout(probe, 8000); });
+  setTimeout(probe, 12000);
+  setInterval(unshow, 1500);
+})();

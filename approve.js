@@ -80,8 +80,13 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (e === 'operations' && String(r.approval_note || '').startsWith('DUAL|')) { try { require('./notify').opDual(r, partial ? 'partial' : p[3] === 'approve' ? 'done' : 'rejected', u, patch.approval_note); } catch {} }
     if (e === 'operations' && p[3] === 'approve') { try { require('./track').ensureLink(r.code, u.username); } catch {} }
     // اللي بعت الطلب من تطبيقه (عميل أو مورد) يوصله قرار الشركة
-    if (r.source === 'تطبيق' && ['offers', 'trucks', 'drivers'].includes(e)) { const NT = require('./notify'); const ok = p[3] === 'approve'; const pc = e === 'offers' ? r.client : r.supplier; const what = e === 'offers' ? `طلب النقل ${r.from_place || ''} ← ${r.to_place || ''}` : e === 'trucks' ? `الشاحنة ${r.head_plate || ''}` : `السائق ${r.name || ''}`;
+    if (['offers', 'trucks', 'drivers'].includes(e) && (r.source === 'تطبيق' || e !== 'offers')) { const NT = require('./notify'); const ok = p[3] === 'approve';   // التوسعة: قرار الشاحنة/السائق يوصل للمورد مهما كان مصدر التسجيل const pc = e === 'offers' ? r.client : r.supplier; const what = e === 'offers' ? `طلب النقل ${r.from_place || ''} ← ${r.to_place || ''}` : e === 'trucks' ? `الشاحنة ${r.head_plate || ''}` : `السائق ${r.name || ''}`;
       NT.safe(() => NT.notify(NT.party(pc), { title: ok ? 'الشركة وافقت' : 'الشركة رفضت', body: ok ? `${what}: تمت الموافقة.` : `${what}: ${patch.approval_note}`, url: e === 'offers' ? '/client/#/requests' : '/supplier/#/' + e, tag: r.code })); }
+    // قرار Main 01:12: قرار الاعتماد/الرفض يوصل لصاحب السجل (غير الحالتين اللي فوق)
+    if (!(e === 'operations' && String(r.approval_note || '').startsWith('DUAL|')) && !(r.source === 'تطبيق' && ['offers', 'trucks', 'drivers'].includes(e))) {
+      try { const NT = require('./notify'); const cr = D.db.prepare('SELECT id FROM users WHERE username=? AND active=1').get(r.created_by); const okd = p[3] === 'approve';
+        if (cr && (!u || cr.id !== u.id)) NT.safe(() => NT.notify([cr.id], { title: okd ? 'سجلك اتعتمد' : 'سجلك اترفض', body: ((NAMES[e] || e) + ' ' + r.code + (okd ? '' : ': ' + String(patch.approval_note || ''))).slice(0, 220), url: '/staff/#/' + e, tag: 'apr-' + e + '-' + r.code, kind: okd ? 'approval_ok' : 'approval_no', ref_type: e, ref_code: r.code })); } catch {}
+    }
     return send(res, 200, { ok: true }), true;
   }
   throw nf();

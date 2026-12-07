@@ -8,6 +8,22 @@
 //   POST /api/notify/subscribe  { endpoint, keys:{ p256dh, auth } }     POST /api/notify/unsubscribe { endpoint }
 //   POST /api/notify/test       إشعار تجربة لنفس المستخدم
 const crypto = require('node:crypto'); const D = require('./db');
+const FCM = require('./fcm');
+// تفضيلات الإشعارات لكل نوع حدث (تليجرام 67758968): المستخدم يقدر يقفل نوع كامل؛ الافتراضي مفعّل.
+const EVENTS = [
+  { key: 'offers', label: 'عروض الأسعار والتفاوض', note: 'عرض جديد، تأكيد المورد، اعتذار المورد، انتهاء ميعاد التأكيد' },
+  { key: 'trip', label: 'تحديثات الرحلات والعطلات', note: 'تغيير حالة الرحلة والعطلات اللي محتاجة موافقتك' },
+  { key: 'billing', label: 'الفواتير والمستحقات', note: 'فاتورة إيجار جديدة أو مستند تحصيل' },
+  { key: 'account', label: 'أمان الحساب', note: 'تنبيهات الدخول وكلمة السر' }
+];
+function prefTable() { D.db.prepare('CREATE TABLE IF NOT EXISTS notif_prefs (user_id INTEGER NOT NULL, type TEXT NOT NULL, on_ INTEGER NOT NULL DEFAULT 1, updated_at TEXT, PRIMARY KEY(user_id,type))').run(); }
+function prefsOf(uid) { try { prefTable(); const m = {}; for (const r of D.db.prepare('SELECT type,on_ FROM notif_prefs WHERE user_id=?').all(uid)) m[r.type] = !!r.on_; return m; } catch (e) { return {}; } }
+function setPref(uid, type, on) { prefTable(); D.db.prepare('INSERT INTO notif_prefs(user_id,type,on_,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id,type) DO UPDATE SET on_=excluded.on_, updated_at=excluded.updated_at').run(uid, String(type).slice(0,20), on ? 1 : 0, D.now()); }
+function allowed(uid, type) { if (!type) return true; try { const r = D.db.prepare('SELECT on_ FROM notif_prefs WHERE user_id=? AND type=?').get(uid, type); return r ? !!r.on_ : true; } catch (e) { return true; } }   // مفيش تفضيل = مفعّل
+   // إشعارات التطبيقات؛ بيسكت لو مفيش إعدادات
+// قرار Main 01:12 (65789480): أعمدة نوع الإشعار والمرجع + فهرس على غير المقروء (إضافة آمنة، مفيش ترحيل)
+try { D.db.exec('CREATE INDEX IF NOT EXISTS notifications_u_read ON notifications(user_id, read_at)'); } catch {}
+for (const _c of ['kind TEXT', 'ref_type TEXT', 'ref_code TEXT']) { try { D.db.exec('ALTER TABLE notifications ADD COLUMN ' + _c); } catch {} }
 const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|web\.push\.apple\.com|push\.apple\.com|notify\.windows\.com)$/i;   // السيرفر لا يبعت إلا لخدمات الإشعارات المعروفة
 const TEST_HOST = process.env.PUSH_ALLOW_HOST || '';             // للاختبار المحلي فقط
 const CONTACT = process.env.PUSH_CONTACT || 'https://diziel.app';
@@ -44,25 +60,34 @@ async function push(sub, data) {
 
 // يسجّل الإشعار لكل مستخدم ويبعته لأجهزته. الإرسال للأجهزة في الخلفية: أي عطل فيه ما يأثرش على العملية نفسها.
 function notify(userIds, n) {
-  const ids = [...new Set((userIds || []).map(Number).filter(Boolean))]; if (!ids.length) return 0; const now = D.now();
+  let ids = [...new Set((userIds || []).map(Number).filter(Boolean))];
+  if (n && n.type) { const tp = String(n.type).slice(0, 20); ids = ids.filter(id => allowed(id, tp)); }   // تفضيلات الإشعارات: نوع مقفول = مفيش تسجيل ولا push
+  if (!ids.length) return 0; const now = D.now();
   const title = String(n.title || '').slice(0, 90), body = String(n.body || '').slice(0, 220), url = String(n.url || '/').slice(0, 200), tag = n.tag ? String(n.tag).slice(0, 60) : null;
-  const ins = D.db.prepare('INSERT INTO notifications(user_id,title,body,url,tag,at) VALUES(?,?,?,?,?,?)'); for (const id of ids) ins.run(id, title, body, url, tag, now);
+  const kind = n.kind ? String(n.kind).slice(0, 30) : null, rt = n.ref_type ? String(n.ref_type).slice(0, 30) : null, rc = n.ref_code ? String(n.ref_code).slice(0, 40) : null;
+  const ins = D.db.prepare('INSERT INTO notifications(user_id,title,body,url,tag,at,kind,ref_type,ref_code) VALUES(?,?,?,?,?,?,?,?,?)'); for (const id of ids) ins.run(id, title, body, url, tag, now, kind, rt, rc);
   const subs = D.db.prepare(`SELECT * FROM push_subs WHERE user_id IN (${ids.map(() => '?').join(',')})`).all(...ids);
   if (subs.length) setImmediate(() => { for (const s of subs) push(s, { title, body, url, tag }).catch(() => {}); });
+  try { FCM.push(ids, { title, body, url, tag }); } catch (e) { console.error('fcm push:', e && e.message); }
   if (Math.random() < 0.05) try { D.db.prepare("DELETE FROM notifications WHERE at < ?").run(new Date(Date.now() - 90 * 864e5).toISOString()); } catch {}   // الإشعارات الأقدم من 90 يوم
   return ids.length;
 }
 // المستلمون
-const staffExact = (roles) => roles.length ? D.db.prepare(`SELECT id FROM users WHERE active=1 AND role IN (${roles.map(() => '?').join(',')})`).all(...roles).map(r => r.id) : [];
+const staffExact = (roles) => roles.length ? D.db.prepare(`SELECT id FROM users WHERE active=1 AND COALESCE(review_account,0)=0 AND role IN (${roles.map(() => '?').join(',')})`).all(...roles).map(r => r.id) : [];   // قرار Main (نقطة ٥): حسابات المراجعة ما تستقبلش إشعارات داخلية
 const staff = (roles) => staffExact(require('./scope').rolesWithLeads(roles));   // دور القسم بيشمل مدير القسم
 function party(code, perm) { if (!code) return []; const PT = require('./portal'); return D.db.prepare("SELECT * FROM users WHERE role='portal' AND active=1 AND party=?").all(code).filter(r => !perm || PT.permsOf(r)[perm]).map(r => r.id); }
 const safe = (fn) => { try { return fn(); } catch (e) { console.error('notify:', e && e.message); return 0; } };   // الإشعار ما يوقّعش العملية اللي طلبته
 
 const unread = (u) => D.db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=? AND read_at IS NULL').get(u.id).c;
 async function route(ctx) {
-  const { req, res, p, method, u, send, readBody, bad, nf } = ctx; if (p[0] !== 'notify') return false;
-  if (method === 'GET') { if (p[1] === 'count') return send(res, 200, { unread: unread(u) }), true; if (p[1]) throw nf();
-    return send(res, 200, { unread: unread(u), items: D.db.prepare('SELECT id,title,body,url,at,read_at FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 40').all(u.id), push_key: keys().public, devices: D.db.prepare('SELECT COUNT(*) c FROM push_subs WHERE user_id=?').get(u.id).c }), true; }
+  const { req, res, p, method, u, send, readBody, bad, nf } = ctx; if (p[0] !== 'notify' && p[0] !== 'notifications') return false;   // /api/notifications alias لنفس الهاندلر (قرار Main)
+  if (method === 'GET') { if (p[1] === 'count') return send(res, 200, { unread: unread(u) }), true;
+    // المرحلة ١: قايمة صفحة الإشعارات — فلتر غير المقروء + ترقيم بسيط بـ before (id)
+    if (p[1] === 'list') { const q = new URL(req.url, 'http://x').searchParams; const lim = Math.min(200, Math.max(1, parseInt(q.get('limit'), 10) || 100)); const before = parseInt(q.get('before'), 10) || 0; const un = q.get('unread') === '1';
+      const rows = D.db.prepare(`SELECT id,title,body,url,at,read_at,kind,ref_type,ref_code FROM notifications WHERE user_id=?${un ? ' AND read_at IS NULL' : ''}${before ? ' AND id<?' : ''} ORDER BY id DESC LIMIT ${lim + 1}`).all(...[u.id].concat(before ? [before] : []));
+      const more = rows.length > lim; if (more) rows.pop(); return send(res, 200, { unread: unread(u), items: rows, more }), true; }
+    if (p[1]) throw nf();
+    return send(res, 200, { unread: unread(u), items: D.db.prepare('SELECT id,title,body,url,at,read_at,kind,ref_type,ref_code FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 40').all(u.id), push_key: keys().public, devices: D.db.prepare('SELECT COUNT(*) c FROM push_subs WHERE user_id=?').get(u.id).c, fcm: FCM.enabled, fcm_devices: FCM.count(u.id) }), true; }
   if (method !== 'POST') throw nf(); const b = await readBody(req);
   if (p[1] === 'read') { const now = D.now(); if (b.all) D.db.prepare('UPDATE notifications SET read_at=? WHERE user_id=? AND read_at IS NULL').run(now, u.id); else D.db.prepare('UPDATE notifications SET read_at=? WHERE user_id=? AND id=? AND read_at IS NULL').run(now, u.id, +b.id || 0); return send(res, 200, { ok: true, unread: unread(u) }), true; }
   if (p[1] === 'subscribe') { const ep = String(b.endpoint || ''); const k = b.keys || {}; if (ep.length > 1000 || !endpointOk(ep)) throw bad('عنوان الإشعارات غير مدعوم'); if (unb(k.p256dh).length !== 65 || unb(k.auth).length < 16 || unb(k.auth).length > 32) throw bad('بيانات الاشتراك غير صحيحة');
@@ -70,14 +95,39 @@ async function route(ctx) {
     if (D.db.prepare('SELECT COUNT(*) c FROM push_subs WHERE user_id=?').get(u.id).c > 12) D.db.prepare('DELETE FROM push_subs WHERE id IN (SELECT id FROM push_subs WHERE user_id=? ORDER BY id LIMIT 1)').run(u.id);
     return send(res, 200, { ok: true }), true; }
   if (p[1] === 'unsubscribe') { D.db.prepare('DELETE FROM push_subs WHERE endpoint=? AND user_id=?').run(String(b.endpoint || ''), u.id); return send(res, 200, { ok: true }), true; }
+  if (p[1] === 'token') { const t = String(b.token || '').trim(); if (b.remove) { FCM.remove(u.id, t); return send(res, 200, { ok: true, fcm_devices: FCM.count(u.id) }), true; } if (!FCM.valid(t)) throw bad('توكن الإشعارات غير صالح'); FCM.save(u.id, t, b.platform, req.headers['user-agent']); return send(res, 200, { ok: true, fcm: FCM.enabled, fcm_devices: FCM.count(u.id) }), true; }
   if (p[1] === 'test') { notify([u.id], { title: 'إشعار تجربة', body: 'الإشعارات شغالة على الجهاز ده.', url: String(b.url || '/').slice(0, 100), tag: 'test' }); return send(res, 200, { ok: true }), true; }
   throw nf();
 }
 // PH-03-F09 / PH-04-F02 / PH-12-F01: مراحل الرحلة للعميل والمورد والإدارة، ومستخدم جديد، وشاحنة مضافة
-const STAGE_MSG = { 'تم التحميل': ['بدأت الرحلة', 'اتحمّلت الشاحنة وبدأت الرحلة'], 'في الطريق': ['الرحلة في الطريق', 'الشاحنة اتحركت وهي في الطريق'], 'تم التسليم': ['انتهت الرحلة', 'اتسلّمت الشحنة'] };
+const STAGE_MSG = { 'جاري التنفيذ': ['الرحلة بدأت التنفيذ', 'النقلة دخلت التنفيذ'], 'تم التحميل': ['بدأت الرحلة', 'اتحمّلت الشاحنة وبدأت الرحلة'], 'في الطريق': ['الرحلة في الطريق', 'الشاحنة اتحركت وهي في الطريق'], 'تم التسليم': ['انتهت الرحلة', 'اتسلّمت الشحنة'], 'ملغاة': ['الرحلة اتلغت', 'النقلة اتلغت'], 'مقفلة مالياً': ['الرحلة اتقفلت مالياً', 'خلصت حسابات الرحلة'] };
+const STAGE_STAFF_ONLY = ['مقفلة مالياً'];   // الإقفال المالي شأن داخلي — الطرف ما يتبعتلهوش
 function tripStage(code, to, actor) { return safe(() => { const m = STAGE_MSG[to]; if (!m) return 0; const K = require('./compute'); const o = K.computeAll().maps.ops.get(code); if (!o) return 0;
-  const ids = new Set([...staffExact(['ops_mgr', 'admin']), ...party(o.client), ...party(o.supplier)]); if (actor && actor.id) ids.delete(actor.id);
+  const ids = new Set(staffExact(['ops_mgr', 'admin']));
+  if (!STAGE_STAFF_ONLY.includes(to)) { for (const id of party(o.client)) ids.add(id); for (const id of party(o.supplier)) ids.add(id); }   // المرحلة ١: كل حالات الشحنة، والطرف المعني بس
+  if (actor && actor.id) ids.delete(actor.id); if (!ids.size) return 0;
   return notify([...ids], { title: m[0], body: `الرحلة ${code} (${o.from_place || ''} ← ${o.to_place || ''}): ${m[1]}.`, url: '/', tag: 'stage-' + code + '-' + to }); }); }
+const PAY_TYPES = ['تحصيل من عميل', 'سداد لمورد'];
+function payment(code, row, actor) { return safe(() => {
+  if (!row || !PAY_TYPES.includes(String(row.type || ''))) return 0;
+  if (String(row.review || '') === 'بانتظار الاعتماد') return 0;   // المعلّق بيتبعت للمالية بس، والطرف يتبعتله بعد الاعتماد
+  if (row.void === 'نعم') return 0;
+  const isIn = String(row.type) === 'تحصيل من عميل';
+  const ids = new Set(staffExact(['acc_mgr', 'admin']));
+  for (const id of party(row.party, 'accounts')) ids.add(id);
+  if (actor && actor.id) ids.delete(actor.id); if (!ids.size) return 0;
+  return notify([...ids], { title: isIn ? 'اتسجلت دفعة على حسابك' : 'اتسجل سداد لموردك', body: `دفعة ${isIn ? 'تحصيل' : 'سداد'} جديدة على القيد ${code}. افتح كشف حسابك للتفاصيل.`, url: isIn ? '/client/#/account' : '/supplier/#/account', tag: 'pay-' + code }); }); }
+// المرحلة ١: تعيين مهمة لمستخدم — بيتبعت للمكلّف بس (مش للمكلِّف، ومش لكل الإدارة)
+function taskAssigned(code, row, actor) { return safe(() => {
+  if (!row || !row.assignee) return 0;
+  const ids = D.db.prepare('SELECT id FROM users WHERE employee=? AND active=1').all(row.assignee).map(r => r.id).filter(id => !actor || id !== actor.id);
+  const t = String(row.title || '').slice(0, 80);
+  if (ids.length) return notify(ids, { title: 'اتكلّفت بمهمة جديدة', body: `${t} — مهمة ${code}. افتح المهام وشوف التفاصيل والموعد.`, url: '/staff/#/tasks/' + encodeURIComponent(code), tag: 'task-' + code });
+  // موافقة محمد (71568714): المكلّف مالوش حساب دخول؟ الإشعار يروح للمدير/المالك بدل ما يضيع
+  const emp = D.db.prepare('SELECT name FROM employees WHERE code=?').get(row.assignee);
+  const mgr = [...new Set(staffExact(['admin', 'executive', 'ops_mgr']))].filter(id => !actor || id !== actor.id);
+  if (!mgr.length) return 0;
+  return notify(mgr, { title: 'مهمة مسندة لموظف مالوش حساب دخول', body: `${t} — مهمة ${code} مسندة لـ ${emp ? emp.name : row.assignee} (${row.assignee}) ومالوش حساب دخول، فالإشعار جالك أنت. تابعها أو حوّلها لحساب ليه دخول.`, url: '/staff/#/tasks/' + encodeURIComponent(code), kind: 'task_no_login', ref_type: 'task', ref_code: code, tag: 'task-mgr-' + code }); }); }
 function newUser(row, actor) { return safe(() => { const ids = staffExact(['admin']).filter(id => !actor || id !== actor.id); return notify(ids, { title: 'مستخدم جديد', body: `اتضاف مستخدم (${row.username}) بدور ${row.role}.`, url: '/staff/#/users', tag: 'newuser-' + row.username }); }); }
 function newTruck(code, plate, actor) { return safe(() => { const ids = staffExact(['admin', 'executive', 'fleet_mgr']).filter(id => !actor || id !== actor.id); return notify(ids, { title: 'شاحنة جديدة', body: `اتضافت الشاحنة ${code}${plate ? ' (' + plate + ')' : ''}.`, url: '/staff/#/trucks/' + encodeURIComponent(code), tag: 'newtruck-' + code }); }); }
 function opDual(row, ev, actor, note) { return safe(() => {
@@ -87,4 +137,107 @@ function opDual(row, ev, actor, note) { return safe(() => {
   if (ev === 'partial') { const ids = staffExact(left.map(x => x === 'admin' ? 'admin' : 'executive')); return notify(ids, { title: 'نقلة بانتظار اعتمادك', body: `${code}: اتعتمدت من ${actor.name || actor.username}. فاضل اعتمادك.`, url: '/staff/#/approvals', tag: 'opdual-' + code }); }
   if (creator) return notify([creator.id], { title: ev === 'done' ? 'النقلة اتعتمدت' : 'النقلة اترفضت', body: `${code}: ${ev === 'done' ? 'اكتمل اعتماد المدير التنفيذي والأدمن.' : 'رفضها ' + (actor.name || actor.username) + '.'}`, url: '/staff/#/operations', tag: 'opdual-' + code });
 }); }
-module.exports = { opDual, tripStage, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys };
+// ---- توسعة الأحداث المعتمدة (موافقة محمد): مساعدات ----
+const byUsername = (name) => { if (!name) return null; const r = D.db.prepare('SELECT id FROM users WHERE username=?').get(name); return r ? r.id : null; };   // created_by / requested_by بيتخزنوا username
+const byEmployee = (code) => code ? D.db.prepare('SELECT id FROM users WHERE employee=? AND active=1').all(code).map(r => r.id) : [];
+const drop = (ids, actor) => { const set = new Set(ids.filter(Boolean)); if (actor && actor.id) set.delete(actor.id); return [...set]; };
+// إلغاء قيد: لمنشئ القيد + المالية
+function paymentVoid(code, row, actor) { return safe(() => {
+  const ids = drop([byUsername(row && row.created_by), ...staffExact(['acc_mgr', 'admin'])], actor); if (!ids.length) return 0;
+  return notify(ids, { title: 'قيد اتلغى', body: `القيد ${code}${row && row.type ? ' (' + row.type + ')' : ''} اتلغى. راجع سجل الحسابات.`, url: '/staff/#/ledger', tag: 'ledvoid-' + code }); }); }
+// تسوية المورد اتقفلت: للمورد + المالية
+function settled(code, o, actor) { return safe(() => {
+  const ids = drop([...party(o && o.supplier), ...staffExact(['acc_mgr', 'admin'])], actor); if (!ids.length) return 0;
+  return notify(ids, { title: 'تسوية نقلة اتقفلت', body: `النقلة ${code}: اتقفلت تسويتها. راجع كشف حسابك للتفاصيل.`, url: '/supplier/#/account', tag: 'settle-' + code }); }); }
+// بلاغ عجز جديد: لأصحاب القرار (المالية + الإدارة)
+function shortAsk(code, row, actor) { return safe(() => {
+  const ids = drop(staffExact(['acc_mgr', 'admin', 'executive']), actor); if (!ids.length) return 0;
+  return notify(ids, { title: 'بلاغ عجز جديد محتاج قرار', body: `بلاغ عجز ${code} على النقلة ${row && row.operation || ''}. راجعه وخذ قرارك.`, url: '/staff/#/shortages/' + encodeURIComponent(code), tag: 'short-' + code }); }); }
+// قرار العجز: اعتماد/رفض/إلغاء — للمسجّل، والطرف اللي عليه الخصم (بدون مبلغ)
+function shortFlow(code, row, ev, actor) { return safe(() => {
+  if (!row) return 0; const K = require('./compute'); const o = K.computeAll().maps.ops.get(row.operation);
+  const ids = [byUsername(row.requested_by || row.created_by)];
+  const parties = [];
+  if (o && ev !== 'rejected') { if (Number(row.c_amount) > 0) parties.push(...party(o.client)); if (Number(row.s_amount) > 0) parties.push(...party(o.supplier)); }
+  const all = drop(ids.concat(ev === 'rejected' ? [] : parties), actor); if (!all.length) return 0;
+  const t = ev === 'approved' ? 'اتخذ قرار عجز على نقلة' : ev === 'void' ? 'قرار العجز اتلغى' : 'بلاغ العجز اترفض';
+  const b = ev === 'approved' ? `النقلة ${row.operation || ''}: اتسجّل خصم عجز على الحساب. راجع كشف الحساب للتفاصيل.` : `بلاغ العجز ${code} على النقلة ${row.operation || ''}: ${ev === 'void' ? 'اتلغى القرار واتشال الخصم.' : 'اترفض.'}`;
+  return notify(all, { title: t, body: b, url: o ? '/staff/#/shortages/' + encodeURIComponent(code) : '/staff/#/shortages', tag: 'short-' + code + '-' + ev }); }); }
+// بلاغ/حادث جديد من موظف: للإدارة + التشغيل + مسؤول المتابعة. الجسيم عنوانه عاجل، والمالي يضيف الحسابات
+function incident(code, row, actor) { return safe(() => {
+  if (!row) return 0; const grim = String(row.severity || '') === 'جسيم';
+  const roles = ['admin', 'executive', 'ops_mgr']; if (grim && String(row.type || '') === 'نزاع مالي') roles.push('acc_mgr');
+  const ids = drop([...staffExact(roles), ...byEmployee(row.owner)], actor); if (!ids.length) return 0;
+  return notify(ids, { title: grim ? 'بلاغ جسيم محتاج تدخل فوري' : 'بلاغ جديد: ' + String(row.type || 'واقعة'), body: `${code}${row.title ? ': ' + String(row.title).slice(0, 90) : ''}${row.operation ? ' • النقلة ' + row.operation : ''}.`, url: '/staff/#/incidents/' + encodeURIComponent(code), tag: 'inc-' + code }); }); }
+// بلاغ اتقفل: للمسجّل + مسؤول المتابعة
+function incidentClosed(code, row, actor) { return safe(() => {
+  if (!row) return 0; const ids = drop([byUsername(row.reported_by || row.created_by), ...byEmployee(row.owner)], actor); if (!ids.length) return 0;
+  return notify(ids, { title: 'البلاغ اتقفل', body: `البلاغ ${code}${row.title ? ' (' + String(row.title).slice(0, 60) + ')' : ''}: ${String(row.status || '')}.`, url: '/staff/#/incidents/' + encodeURIComponent(code), tag: 'incclose-' + code }); }); }
+// سائق جديد اتسجل: للإدارة + مدير الأسطول
+function newDriver(code, row, actor) { return safe(() => {
+  const ids = drop(staffExact(['admin', 'executive', 'fleet_mgr']), actor); if (!ids.length) return 0;
+  return notify(ids, { title: 'سائق جديد', body: `اتسجل السائق ${row && row.name || code}.`, url: '/staff/#/drivers/' + encodeURIComponent(code), tag: 'newdrv-' + code }); }); }
+// حركة مهمة: بدء / بانتظار اعتماد / اعتماد / رفض / إلغاء
+function taskFlow(code, row, ev, actor) { return safe(() => {
+  if (!row) return 0; let ids = [];
+  if (ev === 'started') ids = [byUsername(row.created_by || row.requested_by)];
+  else if (ev === 'review') ids = [byUsername(row.created_by || row.requested_by), ...staffExact(['admin', 'executive'])];
+  else ids = byEmployee(row.assignee);   // approved / rejected / canceled للمكلّف
+  ids = drop(ids, actor); if (!ids.length) return 0;
+  const T = { started: ['المهمة بدأت التنفيذ', `${code}: المكلّف بدأ التنفيذ.`], review: ['مهمة بانتظار اعتمادك', `${code}: ${String(row.title || '').slice(0, 60)} — المكلّف خلّصها وبانتظار الاعتماد.`], approved: ['مهمتك اتعتمدت', `${code}: ${String(row.title || '').slice(0, 60)} — اتعتمدت.`], rejected: ['مهمتك اترجعت', `${code}: ${String(row.title || '').slice(0, 60)} — اترفضت ورجعت للتنفيذ.`], canceled: ['مهمة اتلغت', `${code}: ${String(row.title || '').slice(0, 60)} — اتلغت.`] }[ev]; if (!T) return 0;
+  return notify(ids, { title: T[0], body: T[1], url: '/staff/#/tasks/' + encodeURIComponent(code), tag: 'task-' + code + '-' + ev }); }); }
+// مصروف جديد بانتظار اعتماد: للمالية
+function expenseAsk(code, row, actor) { return safe(() => {
+  const ids = drop(staffExact(['acc_mgr', 'admin']), actor); if (!ids.length) return 0;
+  return notify(ids, { title: 'طلب مصروف جديد', body: `مصروف ${code}${row && row.category ? ' (' + row.category + ')' : ''} بانتظار الاعتماد.`, url: '/staff/#/expenses/' + encodeURIComponent(code), tag: 'exp-' + code }); }); }
+// قرار مصروف: للطالب
+function expenseFlow(code, row, ev, actor) { return safe(() => {
+  const ids = drop([byUsername(row && (row.requested_by || row.created_by))], actor); if (!ids.length) return 0;
+  const t = ev === 'approved' ? 'مصروفك اتعتمد' : ev === 'void' ? 'مصروف اتلغى' : 'مصروفك اترفض';
+  return notify(ids, { title: t, body: `المصروف ${code}: ${ev === 'approved' ? 'اتعتمد.' : ev === 'void' ? 'اتلغى.' : 'اترفض. راجع الملاحظة.'}`, url: '/staff/#/expenses/' + encodeURIComponent(code), tag: 'exp-' + code + '-' + ev }); }); }
+// قرار عهدة: للمسجّل
+function custodyFlow(code, row, ev, actor) { return safe(() => {
+  const ids = drop([byUsername(row && row.created_by)], actor); if (!ids.length) return 0;
+  const t = ev === 'approved' ? 'العهدة اتعتمدت' : ev === 'void' ? 'العهدة اتلغت' : 'العهدة اترفضت';
+  return notify(ids, { title: t, body: `العهدة ${code} على النقلة ${row && row.operation || ''}: ${t}.`, url: '/staff/#/custody/' + encodeURIComponent(code), tag: 'cust-' + code + '-' + ev }); }); }
+// قرار فاتورة إيجار: للمسجّل
+function rentFlow(code, row, ev, actor) { return safe(() => {
+  const ids = drop([byUsername(row && row.created_by)], actor); if (!ids.length) return 0;
+  const t = ev === 'approved' ? 'فاتورة الإيجار اتعتمدت' : 'فاتورة الإيجار اترفضت';
+  return notify(ids, { title: t, body: `فاتورة الإيجار ${code} على النقلة ${row && row.operation || ''}: ${t}.`, url: '/staff/#/rent_bills/' + encodeURIComponent(code), tag: 'rent-' + code + '-' + ev }); }); }
+// ===== مهام من الشغل الحقيقي (موافقة محمد 71568714) =====
+// طلب جديد ← مهمة لمسؤول العمليات، وعرض سعر مبعوت ← مهمة متابعة. كل مهمة مربوطة برقم الطلب/العرض في عمود related.
+const OPS_ROLE = 'أوبريشن';
+function opsEmployee() {
+  // الأولوية لصاحب حساب دخول بدور مدير العمليات (البشري)، وبعده أي حساب عمليات، وبعدهم أول موظف أوبريشن
+  const byRole = (roles) => { try { const ph = roles.map(() => '?').join(','); const r = D.db.prepare(`SELECT employee FROM users WHERE active=1 AND employee IS NOT NULL AND COALESCE(employee,'')<>'' AND COALESCE(review_account,0)=0 AND role IN (${ph}) ORDER BY id LIMIT 1`).get(...roles); return r ? r.employee : null; } catch (e) { return null; } };
+  const u1 = byRole(['ops_mgr']); if (u1) return u1;
+  const u2 = byRole(['operations']); if (u2) return u2;
+  const r = D.db.prepare("SELECT code FROM employees WHERE role=? AND COALESCE(status,'') IN ('','نشط','فعال') ORDER BY code LIMIT 1").get(OPS_ROLE);
+  if (r) return r.code;
+  const r2 = D.db.prepare("SELECT code FROM employees WHERE role=? ORDER BY code LIMIT 1").get(OPS_ROLE);
+  return r2 ? r2.code : null;
+}
+function offerTask(ev, code, row, actor) { return safe(() => {
+  if (!code || !row) return 0;
+  const mark = ev === 'sent' ? 'متابعة عرض سعر' : 'طلب جديد';
+  const dup = D.db.prepare('SELECT code FROM tasks WHERE related=? AND title LIKE ? LIMIT 1').get(code, mark + '%');
+  if (dup) return 0;                                   // مفيش تكرار لنفس الطلب/العرض
+  const cli = String(row.client || row.lead || '');
+  const trip = [row.from_place, row.to_place].filter(Boolean).join(' ← ');
+  let assignee = null, title = '', priority = 'متوسطة', details = '';
+  if (ev === 'sent') {
+    const u2 = row.created_by ? D.db.prepare('SELECT employee FROM users WHERE username=? AND active=1').get(row.created_by) : null;
+    assignee = (u2 && u2.employee) || opsEmployee(); priority = 'عالية';
+    title = `${mark} ${code}${cli ? ' — ' + cli : ''}`;
+    details = `عرض السعر ${code} اتبعت للعميل${row.date ? ' بتاريخ ' + row.date : ''}${trip ? ' (' + trip + ')' : ''}. المطلوب: متابعة العميل لحد الرد (اتفاق أو رفض) وتحديث حالة العرض.`;
+  } else {
+    assignee = opsEmployee();
+    title = `${mark} ${code}${cli ? ' — ' + cli : ''}${trip ? ': ' + trip : ''}`;
+    details = `طلب جديد اتسجل في النظام${row.date ? ' بتاريخ ' + row.date : ''}${cli ? ' للعميل ' + cli : ''}${trip ? ' من ' + row.from_place + ' إلى ' + row.to_place : ''}. المطلوب: مراجعة الطلب وتجهيز التنفيذ/التسعير.`;
+  }
+  if (!assignee) return 0;
+  const tk = D.insert('tasks', { title: title.slice(0, 200), assignee, status: 'جديدة', priority, kind: 'مخرج', scope: 'شغل', related: code, party: cli || null, link_state: 'مرتبط تلقائي', details: details.slice(0, 600), requested_by: (actor && actor.username) || 'system', needs_approval: 'لا' }, 'system');
+  taskAssigned(tk, { title: title.slice(0, 200), assignee }, null);
+  return tk; }); }
+module.exports = { offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM };

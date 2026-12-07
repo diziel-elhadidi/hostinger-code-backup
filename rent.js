@@ -82,7 +82,7 @@ async function route(ctx) {
 }
 // إشعار العميل والمورد بفاتورة الفترة (من غير مبالغ: كل طرف يشوف مبلغه في تطبيقه)
 function announce(o, x) { const NT = require('./notify'); const body = `فاتورة إيجار عن الفترة ${x.from_date} ← ${x.to_date} على الرحلة ${o.code} (${x.qty} ${K.calcUnit(o)}).`;
-  NT.safe(() => NT.notify(NT.party(o.client), { title: 'فاتورة إيجار جديدة', body, url: '/client/#/shipment/' + o.code, tag: 'rent-' + x.code })); NT.safe(() => NT.notify(NT.party(o.supplier), { title: 'مستحق إيجار جديد', body, url: '/supplier/#/shipment/' + o.code, tag: 'rent-' + x.code })); }
+  NT.safe(() => NT.notify(NT.party(o.client), { type: 'billing', title: 'فاتورة إيجار جديدة', body, url: '/client/#/shipment/' + o.code, tag: 'rent-' + x.code })); NT.safe(() => NT.notify(NT.party(o.supplier), { title: 'مستحق إيجار جديد', body, url: '/supplier/#/shipment/' + o.code, tag: 'rent-' + x.code })); }
 // فواتير النقلة لتطبيق العميل أو المورد: الفترات المعتمدة، والمبلغ لمن يرى الحسابات
 function partyView(o, side, money) { if (!o || !o._periodic) return null; return { unit: K.calcUnit(o), billed: o.rent_billed || 0, until: o.rent_until || null, bills: o._bills.map(b => ({ code: b.code, date: b.date, from: b.from_date, to: b.to_date, qty: b.qty, amount: money ? (side === 'client' ? b.c_inv : b.s_total) : null })) }; }
 module.exports = { rules, route, announce, partyView, RECORD };

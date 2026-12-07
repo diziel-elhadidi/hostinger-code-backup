@@ -1,0 +1,697 @@
+'use strict';
+// سياسة الصور (قرار محمد 6/12): الضغط بيحصل في المتصفح (أقصى 1600 بكسل و~300 كيلو) والأصل مش بيتبعت للسيرفر.
+// الـEXIF اللي بيتحفظ: التاريخ والكاميرا والتوجيه والأبعاد بس — الموقع (GPS) مش بيتحفظ ولا بيتبعت، والسيرفر بيستقبل
+// النسخة المضغوطة الجديدة اللي بتتبني من غير GPS. متضيفش حقن GPS في أي مسار هنا.
+// مستودع مستندات ديزل (طلب المالك 66003189 + 66007684): كل ورق/صورة/فيديو في مكان واحد، مصنّف أوتوماتيك،
+// بصلاحية لكل قسم، وبحث بالاسم والوسوم والقسم والنوع والتاريخ، وسجل وصول لكل مستند، وواجهة للوكلاء بتوكن.
+//
+// مبادئ الأمان:
+//  - الملفات بتتخزن في DATA_DIR/docstore (برة public_html تماماً) وباسم عشوائي، ومفيش أي مسار بيرجّعها كملف ثابت.
+//  - كل قراءة/تحميل بيمر على فحص صلاحية القسم + سجل وصول. مفيش ملف بيتحمّل من غير جلسة أو توكن.
+//  - فحص توقيع الملف (magic bytes) لكل الأنواع، وحد حجم واضح برسالة عربية.
+//  - التوكنات بتتخزن hash بس، والمقارنة timing-safe، والتوكن نفسه بيظهر مرة واحدة وقت الإنشاء.
+//
+// المسارات:
+//   GET    /api/documents                 قائمة/بحث (q, section, type, from, to, sort, limit, offset)
+//   POST   /api/documents/upload          رفع (body خام + هيدر x-doc-name)
+//   GET    /api/documents/sections        الأقسام وصلاحياتها
+//   POST   /api/documents/sections        تعديل صلاحيات قسم (أدمن)
+//   GET    /api/documents/tokens          توكنات الوكلاء (أدمن)
+//   POST   /api/documents/tokens          إنشاء توكن (أدمن) — يظهر مرة واحدة
+//   DELETE /api/documents/tokens/:id      إلغاء توكن (أدمن)
+//   GET    /api/documents/access          سجل الوصول (أدمن، أو صاحب المستند)
+//   GET    /api/documents/:id             تفاصيل مستند
+//   GET    /api/documents/:id/file        الملف (inline للصور والفيديو، ?dl=1 للتنزيل، بيدعم Range)
+//   PATCH  /api/documents/:id             تعديل القسم/الوصف/الوسوم/الاسم
+//   DELETE /api/documents/:id             حذف (بيتحوّل لسجل + الملف بيتشال)
+//   واجهة الوكلاء (توكن، مش جلسة): /api/docs-api/ping | search | list | doc/:key | doc/:key/file
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const zlib = require('node:zlib');
+const { PassThrough } = require('node:stream');
+const D = require('./db');
+
+const DIR = path.join(D.DATA_DIR, 'docstore');
+const TMP = path.join(DIR, 'tmp');
+fs.mkdirSync(DIR, { recursive: true });
+fs.mkdirSync(TMP, { recursive: true });
+
+const MB = 1024 * 1024;
+const LIMIT_NORMAL = 25 * MB;   // صور / PDF / Word / Excel / نص / أرشيف
+const LIMIT_VIDEO = 250 * MB;   // فيديو
+const MAX_IMG_SIDE = 1600;          // أقصى ضلع للصورة بعد الضغط (قرار محمد 6/12: صور 1600 بكسل / ~300 كيلو)
+const MAX_IMG_BYTES = 400 * 1024;   // سقف أمان للصورة بعد الضغط (الواجهة بتضغط لحد ~300 كيلو)
+const SHIPMENT_SECTIONS = ['waybill', 'pod', 'shipment_photos', 'truck_driver'];
+const MEDIA_KINDS = ['image', 'video'];
+const MONEY_SECTIONS = ['invoices'];   // أي حاجة فيها فلوس (إيصال/فاتورة/تحويل/محضر تحصيل) تتخزن على السيرفر
+const ERR_MEDIA_POLICY = 'الصور والفيديوهات بتتخزن على السيرفر بس لو متعلقة بنقلة (بوليصة / إثبات تسليم / صور شحنة / أوراق العربية والسائق) أو مستند فيه فلوس (إيصال / فاتورة / تحويل / محضر تحصيل). اكتب رقم البوليصة أو حطها في قسم الفواتير، أو سيب الملف على تليفونك.';
+const ERR_IMG_BIG = `الصور بتتضغط قبل التخزين: أقصى ${MAX_IMG_SIDE} بكسل وأقصى ${Math.round(MAX_IMG_BYTES / 1024)} كيلو للصورة. ارفعها من شاشة المستندات وهي هتتضغط أوتوماتيك.`;
+const MAX_TAGS = 20;
+const MAX_DESC = 2000;
+
+// ---------- الأنواع ----------
+const TYPES = {
+  '.pdf': 'application/pdf',
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif',
+  '.heic': 'image/heic',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.xls': 'application/vnd.ms-excel',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.ppt': 'application/vnd.ms-powerpoint',
+  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  '.txt': 'text/plain; charset=utf-8', '.csv': 'text/csv; charset=utf-8', '.md': 'text/markdown; charset=utf-8',
+  '.json': 'application/json; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.html': 'text/html; charset=utf-8',
+  '.zip': 'application/zip',
+  '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mkv': 'video/x-matroska', '.avi': 'video/x-msvideo',
+  '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg',
+};
+const VIDEO_EXT = ['.mp4', '.m4v', '.mov', '.webm', '.mkv', '.avi'];
+const IMAGE_EXT = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.heic'];
+const TEXT_EXT = ['.txt', '.csv', '.md', '.json', '.xml', '.html'];
+const KIND_OF = { '.pdf': 'pdf', '.doc': 'word', '.docx': 'word', '.xls': 'excel', '.xlsx': 'excel', '.ppt': 'slides', '.pptx': 'slides', '.zip': 'archive' };
+const KIND_LABEL = { image: 'صورة', video: 'فيديو', audio: 'صوت', pdf: 'PDF', word: 'Word', excel: 'Excel', slides: 'عرض تقديمي', archive: 'أرشيف', text: 'نص', other: 'ملف' };
+
+const kindOf = (ext) => VIDEO_EXT.includes(ext) ? 'video' : IMAGE_EXT.includes(ext) ? 'image' : (KIND_OF[ext] || (['.mp3', '.wav', '.m4a', '.ogg'].includes(ext) ? 'audio' : TEXT_EXT.includes(ext) ? 'text' : 'other'));
+const isVideo = (ext) => VIDEO_EXT.includes(ext);
+const limitFor = (ext) => isVideo(ext) ? LIMIT_VIDEO : LIMIT_NORMAL;
+const mbTxt = (n) => (n / MB).toFixed(n % MB ? 1 : 0);
+
+// توقيع بداية الملف لازم يطابق الامتداد (يمنع ملف متنكر بامتداد تاني)
+function magicOk(ext, head) {
+  const h = head;
+  const ascii = (a, b) => h.subarray(a, b).toString('latin1');
+  const hex = (a, b) => h.subarray(a, b).toString('hex');
+  if (ext === '.pdf') return ascii(0, 5) === '%PDF-';
+  if (ext === '.png') return hex(0, 4) === '89504e47';
+  if (ext === '.jpg' || ext === '.jpeg') return h[0] === 0xff && h[1] === 0xd8 && h[2] === 0xff;
+  if (ext === '.gif') return ascii(0, 4) === 'GIF8';
+  if (ext === '.webp') return ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP';
+  if (ext === '.heic') return ascii(4, 8) === 'ftyp' && /^(heic|heix|hevc|mif1|msf1)$/.test(ascii(8, 12));
+  if (ext === '.docx' || ext === '.xlsx' || ext === '.pptx' || ext === '.zip') return hex(0, 4) === '504b0304';
+  if (ext === '.doc' || ext === '.xls' || ext === '.ppt') return hex(0, 4) === 'd0cf11e0';
+  if (ext === '.mp4' || ext === '.m4v' || ext === '.mov') return ascii(4, 8) === 'ftyp';
+  if (ext === '.webm' || ext === '.mkv') return hex(0, 4) === '1a45dfa3';
+  if (ext === '.avi') return ascii(0, 4) === 'RIFF' && ascii(8, 11) === 'AVI';
+  if (ext === '.wav') return ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WAVE';
+  if (ext === '.mp3') return ascii(0, 3) === 'ID3' || (h[0] === 0xff && (h[1] & 0xe0) === 0xe0);
+  if (ext === '.ogg' || ext === '.m4a') return ascii(0, 4) === 'OggS' || ascii(4, 8) === 'ftyp';
+  // نص: ممنوع أي بايت صفر في أول 4 كيلو
+  return !h.subarray(0, 4096).includes(0);
+}
+
+// أبعاد الصورة من الهيدر (JPEG/PNG/WebP) — من غير أي مكتبة
+function imgSize(buf) {
+  try {
+    if (buf.length > 24 && buf.readUInt32BE(0) === 0x89504e47) return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+    if (buf[0] === 0xff && buf[1] === 0xd8) {
+      let i = 2;
+      while (i + 9 < buf.length) {
+        if (buf[i] !== 0xff) { i++; continue; }
+        const m = buf[i + 1]; i += 2;
+        if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) continue;
+        const len = buf.readUInt16BE(i);
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: buf.readUInt16BE(i + 3), w: buf.readUInt16BE(i + 5) };
+        i += len;
+      }
+    }
+    if (buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP') {
+      const t = buf.toString('latin1', 12, 16);
+      if (t === 'VP8X') return { w: 1 + buf.readUIntLE(24, 3), h: 1 + buf.readUIntLE(27, 3) };
+      if (t === 'VP8 ') return { w: buf.readUInt16LE(26) & 0x3fff, h: buf.readUInt16LE(28) & 0x3fff };
+      if (t === 'VP8L') { const b = buf.readUInt32LE(21); return { w: (b & 0x3fff) + 1, h: ((b >> 14) & 0x3fff) + 1 }; }
+    }
+  } catch { /* مش صورة مقروءة */ }
+  return null;
+}
+
+// ---------- التصنيف الأوتوماتيك ----------
+// توحيد الحروف العربية عشان البحث بالكلمات يشتغل مع كل صيغ الكتابة
+function norm(s) {
+  return String(s || '')
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/[^\p{L}\p{N}\s._-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+    // «ال» التعريف بتتشال من أول الكلمة عشان «السجل التجاري» تساوي «سجل تجاري» في البحث
+    .split(' ').map((w) => (w.length > 3 && w.startsWith('ال') ? w.slice(2) : w)).join(' ');
+}
+const KW = {
+  official: ['سجل تجاري', 'بطاقه ضريبيه', 'بطاقه ضريبية', 'ترخيص', 'رخصه', 'تاسيس', 'عقد التاسيس', 'كود ضريبي', 'رقم ضريبي', 'شهاده', 'فيش', 'تصريح', 'صحيفه الحاله الجنائيه', 'utra', 'gafi', 'commercial register', 'tax card', 'tax id', 'incorporation', 'articles of association', 'license', 'licence', 'certificate'],
+  contracts: ['عقد', 'اتفاقيه', 'اتفاق', 'contract', 'agreement', 'nda', 'ايجار', 'تمليك', 'lease', 'mou', 'بروتوكول'],
+  insurance: ['تامين', 'وثيقه تامين', 'بوليصه تامين', 'ضد الغير', 'تغطيه', 'insurance', 'policy', 'coverage'],
+  invoices: ['فاتوره', 'ايصال', 'ايصال دفع', 'سداد', 'تحصيل', 'محضر تحصيل', 'تحويل', 'حواله', 'دفعه', 'مطالبه', 'invoice', 'receipt', 'bill', 'vat', 'payment', 'transfer', 'قيمه مضافه', 'خصم وتحصيل'],
+  waybill: ['بوليصة', 'بوليصه', 'بوالص', 'بوليصه شحن', 'waybill', 'bill of lading', 'bol', 'شحنه رقم', 'نقله رقم'],
+  pod: ['اثبات تسليم', 'إثبات التسليم', 'تسليم', 'استلام', 'توقيع العميل', 'proof of delivery', 'pod', 'delivery note'],
+  shipment_photos: ['صور الشحنه', 'صور شحنه', 'صوره شحنه', 'شحنه', 'تحميل', 'تفريغ', 'shipment photo'],
+  truck_driver: ['اوراق العربيه', 'أوراق العربية', 'رخصه عربيه', 'رخصه القياده', 'رخصة القيادة', 'دفتر العربيه', 'السائق', 'driver', 'vehicle papers', 'truck papers'],
+  media: ['صوره', 'صور', 'photo', 'image', 'pic', 'screenshot', 'لقطه'],
+  videos: ['فيديو', 'مقطع', 'video', 'clip', 'reel'],
+};
+const SECTION_ORDER = ['waybill', 'pod', 'shipment_photos', 'truck_driver', 'official', 'contracts', 'insurance', 'invoices', 'other'];
+// [key, title, أدوار المشاهدة, أدوار الرفع/التعديل, الترتيب] — قرار محمد 6/12: الورق الرسمي والعقود الرفع فيها للأدمن والأوبريشن بس،
+// والباقي كل قسم يرفع في قسمه. الحذف أدمن بس في كل الأقسام (سيرفر-سايد).
+const DEFAULT_SECTIONS = [
+  ['official', 'الورق الرسمي', 'admin,executive,accountant,operations', 'admin,operations', 1],
+  ['contracts', 'العقود', 'admin,executive,sales,accountant,operations', 'admin,operations', 2],
+  ['invoices', 'الفواتير', 'admin,executive,accountant,sales', 'admin,executive,accountant,sales', 3],
+  ['insurance', 'التأمينات', 'admin,executive,operations,accountant', 'admin,executive,operations,accountant', 4],
+  ['waybill', 'البوالص', 'admin,executive,operations,data', 'admin,executive,operations,data', 5],
+  ['pod', 'إثبات التسليم', 'admin,executive,operations,data', 'admin,executive,operations,data', 6],
+  ['shipment_photos', 'صور الشحنة', 'admin,executive,operations,data', 'admin,executive,operations,data', 7],
+  ['truck_driver', 'أوراق العربية والسائق', 'admin,executive,operations,data', 'admin,executive,operations,data', 8],
+  ['other', 'مستندات أخرى', 'admin,executive', 'admin,executive', 9],
+];
+
+// نص من ملفات النص (كامل) ومن PDF (أفضل جهد: نفك ضغط الـ streams ونلم اللي بين الأقواس)
+function textOf(ext, buf) {
+  try {
+    if (TEXT_EXT.includes(ext)) return buf.subarray(0, 64 * 1024).toString('utf8');
+    if (ext !== '.pdf') return '';
+    const s = buf.toString('latin1');
+    let out = '';
+    const re = /stream\r?\n?([\s\S]{20,200000}?)\r?\n?endstream/g;
+    let m, n = 0;
+    while ((m = re.exec(s)) && n < 40) {
+      n++;
+      let chunk = null;
+      try { chunk = zlib.inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1'); } catch { chunk = null; }
+      if (!chunk) continue;
+      out += ' ' + (chunk.match(/\((?:\\.|[^()\\]){1,200}\)/g) || []).map((t) => t.slice(1, -1)).join(' ');
+      if (out.length > 64 * 1024) break;
+    }
+    return out;
+  } catch { return ''; }
+}
+
+// يرجّع { section, confidence, reason, by }
+function classify({ name, ext, buffer }) {
+  const kind = kindOf(ext);
+  if (kind === 'image' || kind === 'video') {
+    const n0 = norm(name);
+    for (const section of SHIPMENT_SECTIONS) {
+      for (const kw of (KW[section] || [])) if (n0.includes(norm(kw))) return { section, confidence: 80, reason: 'اسم الملف بيقول: ' + kw, by: 'name' };
+    }
+    for (const kw of (KW.invoices || [])) if (n0.includes(norm(kw))) return { section: 'invoices', confidence: 75, reason: 'مستند فيه فلوس: ' + kw, by: 'name' };
+    return { section: 'shipment_photos', confidence: 40, reason: 'ميديا — تتخزن على السيرفر بس لو متعلقة بنقلة أو فيها فلوس', by: 'ext' };
+  }
+  const nameN = norm(name);
+  const textN = norm(textOf(ext, buffer || Buffer.alloc(0)));
+  let best = { section: 'other', score: 0, reason: 'مفيش كلمات دالة', by: 'none' };
+  for (const section of SECTION_ORDER) {
+    if (section === 'other') continue;
+    let score = 0, reason = '';
+    for (const kw of KW[section]) {
+      const k = norm(kw);
+      if (!k) continue;
+      if (nameN.includes(k)) { score += 3; if (!reason) reason = 'الاسم فيه «' + kw + '»'; }
+      else if (textN && textN.includes(k)) { score += 1; if (!reason) reason = 'المحتوى فيه «' + kw + '»'; }
+    }
+    if (score > best.score) best = { section, score, reason, by: nameN.includes(norm(KW[section][0])) ? 'name' : 'text' };
+  }
+  if (!best.score) return { section: 'other', confidence: 30, reason: 'مفيش كلمات دالة — راجعه واختار القسم', by: 'none' };
+  const confidence = Math.min(95, 55 + best.score * 10);
+  return { section: best.section, confidence, reason: best.reason, by: best.by };
+}
+
+// ---------- قاعدة البيانات ----------
+D.db.exec(`CREATE TABLE IF NOT EXISTS documents (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT UNIQUE,
+  name TEXT NOT NULL,
+  mime TEXT,
+  ext TEXT,
+  kind TEXT,
+  size INTEGER NOT NULL DEFAULT 0,
+  stored TEXT NOT NULL,
+  sha256 TEXT,
+  section TEXT NOT NULL DEFAULT 'other',
+  section_by TEXT,
+  shipment_ref TEXT,
+  classify_note TEXT,
+  description TEXT,
+  tags TEXT,
+  visible_roles TEXT,
+  uploaded_by TEXT,
+  uploaded_by_name TEXT,
+  uploaded_at TEXT NOT NULL,
+  updated_at TEXT,
+  deleted_at TEXT
+);
+CREATE INDEX IF NOT EXISTS documents_section ON documents(section, id);
+CREATE INDEX IF NOT EXISTS documents_at ON documents(uploaded_at);
+CREATE INDEX IF NOT EXISTS documents_hash ON documents(sha256);
+CREATE TABLE IF NOT EXISTS document_sections (
+  key TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  roles TEXT NOT NULL,
+  upload_roles TEXT NOT NULL DEFAULT '',
+  sort INTEGER NOT NULL DEFAULT 99
+);
+CREATE TABLE IF NOT EXISTS document_access (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  doc_id INTEGER,
+  action TEXT NOT NULL,
+  actor TEXT,
+  actor_name TEXT,
+  actor_kind TEXT NOT NULL DEFAULT 'user',
+  ip TEXT,
+  detail TEXT,
+  at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS document_access_doc ON document_access(doc_id, id);
+CREATE INDEX IF NOT EXISTS document_access_at ON document_access(at);
+CREATE TABLE IF NOT EXISTS docstore_tokens (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  prefix TEXT NOT NULL,
+  hash TEXT NOT NULL UNIQUE,
+  sections TEXT NOT NULL DEFAULT 'all',
+  created_by TEXT,
+  created_at TEXT NOT NULL,
+  last_used_at TEXT,
+  last_ip TEXT,
+  uses INTEGER NOT NULL DEFAULT 0,
+  revoked_at TEXT
+);`);
+
+{
+  const ins = D.db.prepare('INSERT OR IGNORE INTO document_sections(key,title,roles,upload_roles,sort) VALUES(?,?,?,?,?)');
+  for (const s of DEFAULT_SECTIONS) ins.run(s[0], s[1], s[2], s[3], s[4]);
+  // ترقية قواعد قديمة (لو الجداول كانت موجودة قبل قرار الصلاحيات/النقلة)
+  const cols = (t) => { try { return D.db.prepare('PRAGMA table_info(' + t + ')').all().map((c) => c.name); } catch { return []; } };
+  if (!cols('documents').includes('shipment_ref')) D.db.exec('ALTER TABLE documents ADD COLUMN shipment_ref TEXT');
+  if (!cols('document_sections').includes('upload_roles')) {
+    D.db.exec("ALTER TABLE document_sections ADD COLUMN upload_roles TEXT NOT NULL DEFAULT ''");
+    D.db.exec("UPDATE document_sections SET upload_roles=roles WHERE upload_roles=''");
+    D.db.prepare("UPDATE document_sections SET upload_roles='admin,operations' WHERE key IN ('official','contracts')").run();
+  }
+}
+
+const now = () => new Date().toISOString();
+const sections = () => D.db.prepare('SELECT * FROM document_sections ORDER BY sort, key').all();
+const sectionOf = (key) => sections().find((s) => s.key === key) || null;
+const rolesOf = (key) => { const s = sectionOf(key); return s ? String(s.roles || '').split(',').map((x) => x.trim()).filter(Boolean) : []; };
+// الأدمن دايمًا شايف كل حاجة، وباقي الأدوار حسب صلاحية القسم
+const canSection = (u, key) => !!u && (u.role === 'admin' || rolesOf(key).includes(u.role));
+// الرفع والتعديل: أدوار الرفع بتاعة القسم (مش أدوار المشاهدة) — قرار محمد 6/12
+const uploadRolesOf = (key) => { const s = sectionOf(key); return s ? String(s.upload_roles || '').split(',').map((x) => x.trim()).filter(Boolean) : []; };
+const canUploadSec = (u, key) => !!u && (u.role === 'admin' || uploadRolesOf(key).includes(u.role));
+const canDeleteDoc = (u) => !!u && u.role === 'admin';   // الحذف أدمن بس في كل الأقسام
+const visibleSections = (u) => sections().filter((s) => canSection(u, s.key)).map((s) => s.key);
+
+const normIp = (ip) => String(ip || '').replace(/^::ffff:/, '').replace(/^::1$/, '127.0.0.1');
+function logAccess({ docId, action, u, ip, detail, kind }) {
+  try {
+    D.db.prepare('INSERT INTO document_access(doc_id,action,actor,actor_name,actor_kind,ip,detail,at) VALUES(?,?,?,?,?,?,?,?)')
+      .run(docId || null, action, (u && (u.username || u.actor)) || null, (u && (u.name || u.actor_name)) || null, kind || 'user', normIp(ip) || null, detail ? String(detail).slice(0, 400) : null, now());
+  } catch { /* السجل ما يعطّلش العملية */ }
+}
+
+const tagsOf = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);
+const cleanTags = (v) => {
+  const list = Array.isArray(v) ? v : String(v || '').split(',');
+  return [...new Set(list.map((x) => String(x).trim().replace(/[,#]/g, ' ').slice(0, 30)).filter(Boolean))].slice(0, MAX_TAGS);
+};
+const row = (r) => r && Object.assign({}, r, {
+  tags: tagsOf(r.tags),
+  kind_label: KIND_LABEL[r.kind] || 'ملف',
+  is_image: r.kind === 'image',
+  is_video: r.kind === 'video',
+  is_pdf: r.kind === 'pdf',
+  section_title: (sectionOf(r.section) || {}).title || r.section,
+  roles: String(r.visible_roles || '').split(',').filter(Boolean),
+});
+const getDoc = (id) => D.db.prepare('SELECT * FROM documents WHERE id=? AND deleted_at IS NULL').get(+id);
+
+// ---------- الرفع ----------
+function errTooBig(ext) {
+  return { tooBig: true, error: `حجم الملف أكبر من الحد المسموح (${mbTxt(limitFor(ext))} ميجا ${isVideo(ext) ? 'للفيديو' : 'للملفات'}). قلّل الحجم أو اضغط الفيديو وجرّب تاني.` };
+}
+function receiveToFile(req, limit) {
+  return new Promise((resolve, reject) => {
+    const tmp = path.join(TMP, crypto.randomBytes(12).toString('hex') + '.part');
+    const out = fs.createWriteStream(tmp, { mode: 0o600 });
+    const pt = new PassThrough();
+    let n = 0, failed = false;
+    const fail = (err) => {
+      if (failed) return; failed = true;
+      try { pt.unpipe(out); } catch {}
+      try { out.destroy(); } catch {}
+      try { fs.unlinkSync(tmp); } catch {}
+      reject(err);
+    };
+    req.on('data', (c) => { n += c.length; if (n > limit) { fail(Object.assign(new Error('too big'), { tooBig: true })); try { req.destroy(); } catch {} } });
+    req.on('error', fail);
+    out.on('error', fail);
+    pt.on('error', fail);
+    out.on('finish', () => { if (!failed) resolve({ tmp, size: n }); });
+    req.pipe(pt).pipe(out);
+  });
+}
+
+async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
+  const rawName = String(req.headers['x-doc-name'] || '').trim();
+  let name = '';
+  try { name = decodeURIComponent(rawName); } catch { name = rawName; }
+  name = path.basename(String(name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')).trim().slice(0, 180);
+  if (!name) return send(res, 400, { error: 'مفيش اسم ملف. ابعته في الهيدر x-doc-name.' }), true;
+  const dec = (v) => { try { return decodeURIComponent(String(v || '')); } catch { return String(v || ''); } };
+  const ext = path.extname(name).toLowerCase();
+  if (!TYPES[ext]) return send(res, 400, { error: `نوع الملف (${ext || 'بدون امتداد'}) غير مسموح. المسموح: PDF، صور، Word، Excel، PowerPoint، فيديو، صوت، نص، ZIP.` }), true;
+  const limit = limitFor(ext);
+  const cl = +req.headers['content-length'] || 0;
+  if (cl && cl > limit) return send(res, 413, errTooBig(ext)), true;
+  let got;
+  try { got = await receiveToFile(req, limit); } catch (e) { if (e && e.tooBig) return send(res, 413, errTooBig(ext)), true; throw e; }
+  const cleanup = () => { try { fs.unlinkSync(got.tmp); } catch {} };
+  if (!got.size) { cleanup(); return send(res, 400, { error: 'الملف فاضي.' }), true; }
+  // فحص التوقيع
+  const fd = fs.openSync(got.tmp, 'r'); const head = Buffer.alloc(4096); const hn = fs.readSync(fd, head, 0, 4096, 0); fs.closeSync(fd);
+  if (!magicOk(ext, head.subarray(0, hn))) { cleanup(); return send(res, 400, { error: 'محتوى الملف لا يطابق امتداده. اتأكد إن الملف سليم وإن الامتداد صح.' }), true; }
+  // التصنيف: بالنوع أولاً، وبعدين الاسم/المحتوى. المستخدم يقدر يفرض قسماً من الأول.
+  const full = fs.readFileSync(got.tmp);
+  const cls = classify({ name, ext, buffer: full });
+  const sec = forcedSection && sectionOf(forcedSection) ? forcedSection : cls.section;
+  if (forcedSection && !sectionOf(forcedSection)) { cleanup(); return send(res, 400, { error: 'القسم غير معروف.' }), true; }
+  if (!canSection(u, sec)) { cleanup(); return send(res, 403, { error: 'مش مسموح لك ترفع في القسم ده.' }), true; }
+  if (!canUploadSec(u, sec)) { cleanup(); return send(res, 403, { error: 'الرفع في القسم ده للأدمن والأوبريشن بس.', code: 'upload_forbidden' }), true; }
+  const upKind = kindOf(ext);
+  const shipment = dec(req.headers['x-doc-shipment']).trim().slice(0, 60) || null;
+  // الميديا تتخزن على السيرفر بس لو: فيه رقم بوليصة/رحلة، أو القسم متعلق بنقلة/فلوس واتحدد بكلمة دالة أو اختاره المستخدم
+  const mediaSecOk = (SHIPMENT_SECTIONS.includes(sec) || MONEY_SECTIONS.includes(sec)) && (cls.by === 'name' || !!forcedSection);
+  if (MEDIA_KINDS.includes(upKind) && !shipment && !mediaSecOk) {
+    cleanup(); return send(res, 422, { error: ERR_MEDIA_POLICY, code: 'media_needs_shipment' }), true;
+  }
+  if (upKind === 'image') {   // الصور بتتضغط في الواجهة قبل الرفع، والسيرفر بيرفض اللي يعدّي الحد
+    const dim = imgSize(full);
+    if (dim && Math.max(dim.w, dim.h) > MAX_IMG_SIDE) { cleanup(); return send(res, 413, { error: ERR_IMG_BIG, code: 'image_too_big', width: dim.w, height: dim.h }), true; }
+    if (got.size > MAX_IMG_BYTES) { cleanup(); return send(res, 413, { error: ERR_IMG_BIG, code: 'image_too_big', size: got.size }), true; }
+  }
+  const sha = crypto.createHash('sha256').update(full).digest('hex');
+  const stored = crypto.randomBytes(16).toString('hex') + ext;
+  const dest = path.join(DIR, stored);
+  try { fs.renameSync(got.tmp, dest); } catch (e) { cleanup(); throw e; }
+  try { fs.chmodSync(dest, 0o600); } catch {}
+  // نفس الملف بالظبط؟ نرجّع الموجود بدل التكرار
+  const dup = D.db.prepare('SELECT * FROM documents WHERE sha256=? AND deleted_at IS NULL').get(sha);
+  if (dup) { try { fs.unlinkSync(dest); } catch {} return send(res, 200, { ok: true, duplicate: true, doc: row(dup) }), true; }
+  const desc = dec(req.headers['x-doc-desc']).trim().slice(0, MAX_DESC) || null;
+  const tags = cleanTags(dec(req.headers['x-doc-tags']));
+  const info = D.db.prepare(`INSERT INTO documents(code,name,mime,ext,kind,size,stored,sha256,section,section_by,shipment_ref,classify_note,description,tags,visible_roles,uploaded_by,uploaded_by_name,uploaded_at,updated_at)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(null, name, TYPES[ext], ext, kindOf(ext), got.size, stored, sha, sec, forcedSection ? 'user' : 'auto', shipment,
+    (forcedSection ? 'اختاره المستخدم' : cls.reason), desc, tags.join(','), rolesOf(sec).join(','), u.username, u.name || u.username, now(), now());
+  const id = Number(info.lastInsertRowid);
+  const code = 'DOC-' + String(id).padStart(5, '0');
+  D.db.prepare('UPDATE documents SET code=? WHERE id=?').run(code, id);
+  logAccess({ docId: id, action: 'upload', u, ip, kind: agent ? 'agent' : 'user', detail: `${name} (${sec})` });
+  try { D.audit(u.username || u.actor, 'doc_upload', 'documents', code, { name, section: sec, size: got.size, auto: !forcedSection, via: agent ? 'agent' : 'ui' }); } catch {}
+  const out = row(getDoc(id));
+  return send(res, 200, { ok: true, doc: out, classified: { section: cls.section, reason: cls.reason, confidence: cls.confidence }, forced: !!forcedSection, shipment_ref: shipment }), true;
+}
+
+// ---------- التحميل ----------
+function sendFile(req, res, doc, url, inline) {
+  const full = path.join(DIR, path.basename(String(doc.stored || '')));
+  if (!doc.stored || !fs.existsSync(full)) { res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end(JSON.stringify({ error: 'الملف مش موجود على الخادم' })); }
+  const st = fs.statSync(full);
+  const type = TYPES[doc.ext] || 'application/octet-stream';
+  const disp = inline ? 'inline' : 'attachment';
+  const headers = {
+    'Content-Type': type,
+    'Content-Disposition': `${disp}; filename*=UTF-8''${encodeURIComponent(doc.name || 'file')}`,
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'private, no-store',
+    'Accept-Ranges': 'bytes',
+    'Content-Security-Policy': "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; object-src 'self'",
+  };
+  // Range: ضروري لتشغيل الفيديو من المتصفح (سحب/تقديم)
+  const range = String(req.headers.range || '');
+  const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+  if (m && (m[1] || m[2])) {
+    let start = m[1] ? +m[1] : null;
+    let end = m[2] ? +m[2] : null;
+    if (start === null) { start = Math.max(0, st.size - end); end = st.size - 1; }
+    else if (end === null || end >= st.size) end = st.size - 1;
+    if (start > end || start >= st.size) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); return res.end(); }
+    res.writeHead(206, Object.assign(headers, { 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Content-Length': end - start + 1 }));
+    return fs.createReadStream(full, { start, end }).pipe(res);
+  }
+  res.writeHead(200, Object.assign(headers, { 'Content-Length': st.size }));
+  fs.createReadStream(full).pipe(res);
+}
+
+// ---------- البحث والقائمة ----------
+function query(u, params) {
+  const q = String(params.get('q') || '').trim().slice(0, 120);
+  const section = String(params.get('section') || '').trim();
+  const shipment = String(params.get('shipment') || '').trim().slice(0, 60);
+  const type = String(params.get('type') || '').trim();
+  const from = String(params.get('from') || '').trim();
+  const to = String(params.get('to') || '').trim();
+  const sort = String(params.get('sort') || 'new').trim();
+  const limit = Math.min(200, Math.max(1, +params.get('limit') || 60));
+  const offset = Math.max(0, +params.get('offset') || 0);
+  const vis = visibleSections(u);
+  if (!vis.length) return { rows: [], total: 0, sections: [], hidden: true };
+  const where = ['d.deleted_at IS NULL', `d.section IN (${vis.map(() => '?').join(',')})`];
+  const args = [...vis];
+  if (section) { if (!vis.includes(section)) return { rows: [], total: 0, sections: [], forbidden: true }; where.push('d.section=?'); args.push(section); }
+  if (q) {
+    const like = '%' + q.replace(/[%_]/g, '') + '%';
+    where.push('(d.name LIKE ? OR d.description LIKE ? OR d.tags LIKE ? OR d.code LIKE ? OR d.section LIKE ? OR d.shipment_ref LIKE ?)');
+    args.push(like, like, like, like, like, like);
+  }
+  if (shipment) { where.push('d.shipment_ref LIKE ?'); args.push('%' + shipment.replace(/[%_]/g, '') + '%'); }
+  if (type) {
+    const kinds = { image: ['image'], video: ['video'], pdf: ['pdf'], word: ['word'], excel: ['excel'], audio: ['audio'], text: ['text'], archive: ['archive'], slides: ['slides'] }[type];
+    if (kinds) { where.push(`d.kind IN (${kinds.map(() => '?').join(',')})`); args.push(...kinds); }
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(from)) { where.push('d.uploaded_at >= ?'); args.push(from + 'T00:00:00.000Z'); }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(to)) { where.push('d.uploaded_at <= ?'); args.push(to + 'T23:59:59.999Z'); }
+  const order = sort === 'old' ? 'd.uploaded_at ASC, d.id ASC' : sort === 'name' ? 'd.name COLLATE NOCASE ASC' : sort === 'size' ? 'd.size DESC' : 'd.uploaded_at DESC, d.id DESC';
+  const w = where.join(' AND ');
+  const total = D.db.prepare(`SELECT COUNT(*) n FROM documents d WHERE ${w}`).get(...args).n;
+  const rows = D.db.prepare(`SELECT d.* FROM documents d WHERE ${w} ORDER BY ${order} LIMIT ? OFFSET ?`).all(...args, limit, offset).map(row);
+  const counts = Object.fromEntries(D.db.prepare(`SELECT section, COUNT(*) n FROM documents WHERE deleted_at IS NULL GROUP BY section`).all().map((r) => [r.section, r.n]));
+  const secs = sections().filter((s) => vis.includes(s.key)).map((s) => ({ key: s.key, title: s.title, count: counts[s.key] || 0, roles: String(s.roles || '').split(',').filter(Boolean), upload_roles: uploadRolesOf(s.key), can_upload: canUploadSec(u, s.key) }));
+  const totalSize = D.db.prepare(`SELECT COALESCE(SUM(size),0) n FROM documents d WHERE ${w}`).get(...args).n;
+  return { rows, total, sections: secs, total_size: totalSize, limit, offset };
+}
+
+// ---------- التوكنات ----------
+const hashTok = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
+const tokenList = () => D.db.prepare('SELECT id,name,prefix,sections,created_by,created_at,last_used_at,last_ip,uses,revoked_at FROM docstore_tokens ORDER BY id DESC').all();
+function tokenFind(raw) {
+  const h = hashTok(raw);
+  const rows = D.db.prepare('SELECT * FROM docstore_tokens WHERE revoked_at IS NULL').all();
+  const hb = Buffer.from(h, 'hex');
+  for (const r of rows) {
+    const rb = Buffer.from(String(r.hash), 'hex');
+    if (rb.length === hb.length && crypto.timingSafeEqual(rb, hb)) return r;
+  }
+  return null;
+}
+function tokenScope(t) {
+  const list = String(t.sections || 'all').split(',').map((x) => x.trim()).filter(Boolean);
+  return list.includes('all') ? visibleSections({ role: 'admin' }) : list;
+}
+
+// ---------- المسارات ----------
+async function route(ctx) {
+  const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
+  if (p[0] !== 'documents') return false;
+  const ip = (req.headers['x-forwarded-for'] || '').split(',').pop().trim() || req.socket.remoteAddress || null;
+  const isAdmin = u.role === 'admin';
+  if (!visibleSections(u).length && !isAdmin) throw forbid('مالكش صلاحية على أي قسم في المستودع. كلّم مدير النظام.');
+
+  // الأقسام
+  if (p[1] === 'sections') {
+    if (method === 'GET') return send(res, 200, { sections: sections().map((s) => ({ key: s.key, title: s.title, roles: String(s.roles || '').split(',').filter(Boolean), upload_roles: uploadRolesOf(s.key), can: canSection(u, s.key), can_upload: canUploadSec(u, s.key), sort: s.sort })), roles: require('./meta').BASE_ROLES }), true;
+    if (method === 'POST') {
+      if (!isAdmin) throw forbid('تعديل صلاحيات الأقسام لمدير النظام فقط');
+      const b = await readBody(req); const key = String(b.key || '');
+      if (!sectionOf(key)) throw bad('القسم غير موجود');
+      const roles = (Array.isArray(b.roles) ? b.roles : []).map(String).filter((r) => r in require('./meta').BASE_ROLES);
+      if (!roles.includes('admin')) roles.push('admin');
+      const title = String(b.title || sectionOf(key).title).trim().slice(0, 60) || sectionOf(key).title;
+      let up = null;
+      if (b.upload_roles !== undefined) {
+        up = (Array.isArray(b.upload_roles) ? b.upload_roles : []).map(String).filter((r) => r in require('./meta').BASE_ROLES);
+        if (!up.includes('admin')) up.push('admin');
+      }
+      D.db.prepare('UPDATE document_sections SET roles=?, title=? WHERE key=?').run(roles.join(','), title, key);
+      if (up) D.db.prepare('UPDATE document_sections SET upload_roles=? WHERE key=?').run(up.join(','), key);
+      D.db.prepare('UPDATE documents SET visible_roles=? WHERE section=? AND deleted_at IS NULL').run(roles.join(','), key);
+      try { D.audit(u.username, 'doc_section_roles', 'documents', key, { roles, upload_roles: up }); } catch {}
+      return send(res, 200, { ok: true, key, roles, upload_roles: up || uploadRolesOf(key), title }), true;
+    }
+    throw nf();
+  }
+
+  // التوكنات (أدمن)
+  if (p[1] === 'tokens') {
+    if (!isAdmin) throw forbid('توكنات الوكلاء لمدير النظام فقط');
+    if (method === 'GET') return send(res, 200, { tokens: tokenList() }), true;
+    if (method === 'POST') {
+      const b = await readBody(req); const name = String(b.name || '').trim().slice(0, 80);
+      if (name.length < 2) throw bad('اكتب اسم التوكن (مثلاً: وكيل المستندات)');
+      const raw = 'dz_doc_' + crypto.randomBytes(24).toString('hex');
+      const secs = Array.isArray(b.sections) && b.sections.length ? b.sections.filter((s) => sectionOf(s)).join(',') : 'all';
+      D.db.prepare('INSERT INTO docstore_tokens(name,prefix,hash,sections,created_by,created_at) VALUES(?,?,?,?,?,?)').run(name, raw.slice(0, 14), hashTok(raw), secs, u.username, now());
+      try { D.audit(u.username, 'doc_token_create', 'documents', name, { sections: secs }); } catch {}
+      return send(res, 200, { ok: true, token: raw, name, sections: secs, note: 'التوكن ده بيظهر مرة واحدة بس. احفظه في الخزنة.' }), true;
+    }
+    if (method === 'DELETE' && p[2]) {
+      const t = D.db.prepare('SELECT * FROM docstore_tokens WHERE id=?').get(+p[2]); if (!t) throw nf();
+      D.db.prepare('UPDATE docstore_tokens SET revoked_at=? WHERE id=?').run(now(), t.id);
+      try { D.audit(u.username, 'doc_token_revoke', 'documents', t.name, {}); } catch {}
+      return send(res, 200, { ok: true }), true;
+    }
+    throw nf();
+  }
+
+  // سجل الوصول
+  if (p[1] === 'access') {
+    const docId = +url.searchParams.get('doc_id') || 0;
+    if (docId) {
+      const d = getDoc(docId); if (!d) throw nf();
+      if (!isAdmin && d.uploaded_by !== u.username) throw forbid('سجل الوصول لمدير النظام أو للي رفع المستند');
+      const rows = D.db.prepare('SELECT id,doc_id,action,actor,actor_name,actor_kind,ip,detail,at FROM document_access WHERE doc_id=? ORDER BY id DESC LIMIT 200').all(docId);
+      return send(res, 200, { rows }), true;
+    }
+    if (!isAdmin) throw forbid('سجل الوصول الكامل لمدير النظام فقط');
+    const rows = D.db.prepare('SELECT a.id,a.doc_id,d.name,a.action,a.actor,a.actor_name,a.actor_kind,a.ip,a.detail,a.at FROM document_access a LEFT JOIN documents d ON d.id=a.doc_id ORDER BY a.id DESC LIMIT 300').all();
+    return send(res, 200, { rows }), true;
+  }
+
+  // الرفع
+  if (p[1] === 'upload' && method === 'POST') {
+    const forced = String(req.headers['x-doc-section'] || '').trim();
+    return doUpload({ req, res, u, send, ip, forcedSection: forced });
+  }
+
+  // القائمة والبحث
+  if (!p[1] && method === 'GET') {
+    const out = query(u, url.searchParams);
+    logAccess({ docId: null, action: 'search', u, ip, detail: JSON.stringify({ q: url.searchParams.get('q') || '', section: url.searchParams.get('section') || '', type: url.searchParams.get('type') || '' }) });
+    return send(res, 200, Object.assign(out, { can_upload: visibleSections(u).length > 0, can_manage: isAdmin, limits: { normal: LIMIT_NORMAL, video: LIMIT_VIDEO } })), true;
+  }
+
+  // مستند واحد
+  if (p[1] && /^\d+$/.test(p[1])) {
+    const d = getDoc(p[1]); if (!d) throw nf('المستند غير موجود');
+    if (!canSection(u, d.section)) throw forbid('مش مسموح لك تشوف المستند ده');
+    if (p[2] === 'file') {
+      logAccess({ docId: d.id, action: url.searchParams.get('dl') === '1' ? 'download' : 'preview', u, ip });
+      const inline = url.searchParams.get('dl') !== '1' && ['image', 'video', 'pdf', 'audio', 'text'].includes(d.kind);
+      return sendFile(req, res, d, url, inline), true;
+    }
+    if (method === 'GET') {
+      logAccess({ docId: d.id, action: 'view', u, ip });
+      const acc = isAdmin || d.uploaded_by === u.username ? D.db.prepare('SELECT COUNT(*) n FROM document_access WHERE doc_id=?').get(d.id).n : null;
+      return send(res, 200, Object.assign(row(d), { access_count: acc })), true;
+    }
+    if (method === 'PATCH') {
+      const b = await readBody(req);
+      if (!canSection(u, d.section)) throw forbid('مش مسموح لك تعدّل المستند ده');
+      if (!canUploadSec(u, d.section)) throw forbid('التعديل في القسم ده للأدمن والأوبريشن بس.', 403);
+      const patch = {};
+      if (b.section !== undefined) {
+        if (!sectionOf(String(b.section))) throw bad('القسم غير معروف');
+        if (!canSection(u, String(b.section))) throw forbid('مش مسموح لك تحوّل المستند للقسم ده');
+        if (!canUploadSec(u, String(b.section))) throw forbid('الرفع في القسم ده للأدمن والأوبريشن بس.');
+        patch.section = String(b.section); patch.section_by = 'user'; patch.visible_roles = rolesOf(patch.section).join(',');
+      }
+      if (b.name !== undefined) { const n = path.basename(String(b.name).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')).trim().slice(0, 180); if (!n) throw bad('اسم المستند فاضي'); patch.name = n; }
+      if (b.description !== undefined) patch.description = String(b.description || '').slice(0, MAX_DESC) || null;
+      if (b.tags !== undefined) patch.tags = cleanTags(b.tags).join(',');
+      if (b.shipment_ref !== undefined) patch.shipment_ref = String(b.shipment_ref || '').trim().slice(0, 60) || null;
+      {
+        const k = d.kind, sec = patch.section || d.section, ref = patch.shipment_ref !== undefined ? patch.shipment_ref : d.shipment_ref;
+        if (MEDIA_KINDS.includes(k) && !ref && !SHIPMENT_SECTIONS.includes(sec) && !MONEY_SECTIONS.includes(sec)) throw bad(ERR_MEDIA_POLICY);
+      }
+      if (!Object.keys(patch).length) throw bad('مفيش حاجة للتعديل');
+      patch.updated_at = now();
+      const keys = Object.keys(patch);
+      D.db.prepare(`UPDATE documents SET ${keys.map((k) => k + '=?').join(',')} WHERE id=?`).run(...keys.map((k) => patch[k]), d.id);
+      try { D.audit(u.username, 'doc_update', 'documents', d.code, patch); } catch {}
+      logAccess({ docId: d.id, action: 'update', u, ip, detail: keys.join(',') });
+      return send(res, 200, { ok: true, doc: row(getDoc(d.id)) }), true;
+    }
+    if (method === 'DELETE') {
+      if (!canDeleteDoc(u)) throw forbid('الحذف لمدير النظام بس.');   // قرار محمد 6/12
+      D.db.prepare('UPDATE documents SET deleted_at=?, updated_at=? WHERE id=?').run(now(), now(), d.id);
+      try { fs.unlinkSync(path.join(DIR, path.basename(String(d.stored)))); } catch {}
+      try { D.audit(u.username, 'doc_delete', 'documents', d.code, { name: d.name }); } catch {}
+      logAccess({ docId: d.id, action: 'delete', u, ip });
+      return send(res, 200, { ok: true }), true;
+    }
+    throw nf();
+  }
+  throw nf();
+}
+
+// ---------- واجهة الوكلاء (توكن) ----------
+const RL = new Map();   // حد طلبات بسيط لكل توكن
+function rateOk(t) {
+  const k = t.id; const nowMs = Date.now();
+  const cur = RL.get(k) || { n: 0, t: nowMs };
+  if (nowMs - cur.t > 60000) { cur.n = 0; cur.t = nowMs; }
+  cur.n++; RL.set(k, cur);
+  if (RL.size > 500) RL.clear();
+  return cur.n <= 240;
+}
+async function agentRoute(ctx) {
+  const { req, res, url, p, method, send } = ctx;
+  if (p[0] !== 'docs-api') return false;
+  const ip = (req.headers['x-forwarded-for'] || '').split(',').pop().trim() || req.socket.remoteAddress || null;
+  const auth = String(req.headers.authorization || '');
+  const raw = (auth.replace(/^Bearer\s+/i, '') || String(req.headers['x-doc-token'] || '')).trim();
+  if (!raw) return send(res, 401, { error: 'محتاج توكن. ابعت Authorization: Bearer <token> أو X-Doc-Token.' }), true;
+  const tok = tokenFind(raw);
+  if (!tok) { logAccess({ docId: null, action: 'auth_fail', u: { actor: 'token:' + raw.slice(0, 8) }, ip, kind: 'agent' }); return send(res, 401, { error: 'التوكن غير صحيح أو ملغي.' }), true; }
+  if (!rateOk(tok)) return send(res, 429, { error: 'طلبات كتير. استنى دقيقة.' }), true;
+  const scope = tokenScope(tok);
+  const actor = { username: 'token:' + tok.name, name: tok.name, actor: tok.name };
+  D.db.prepare('UPDATE docstore_tokens SET last_used_at=?, last_ip=?, uses=uses+1 WHERE id=?').run(now(), ip, tok.id);
+
+  if (p[1] === 'ping' && method === 'GET') return send(res, 200, { ok: true, name: tok.name, sections: scope, actions: ['search', 'list', 'doc', 'file'] }), true;
+
+  if ((p[1] === 'search' || p[1] === 'list') && method === 'GET') {
+    const sp = new URLSearchParams(url.searchParams);
+    const out = query({ role: 'admin' }, sp);
+    out.rows = out.rows.filter((r) => scope.includes(r.section));
+    out.total = out.rows.length;
+    out.sections = out.sections.filter((s) => scope.includes(s.key));
+    logAccess({ docId: null, action: 'agent_' + p[1], u: actor, ip, kind: 'agent', detail: JSON.stringify({ q: sp.get('q') || '', section: sp.get('section') || '', type: sp.get('type') || '', n: out.rows.length }) });
+    return send(res, 200, Object.assign(out, { token: tok.name })), true;
+  }
+
+  if (p[1] === 'doc' && p[2]) {
+    const key = decodeURIComponent(p[2]);
+    let d = null;
+    if (/^\d+$/.test(key)) d = getDoc(key);
+    if (!d) d = D.db.prepare('SELECT * FROM documents WHERE code=? AND deleted_at IS NULL').get(key);
+    if (!d) {
+      const cands = D.db.prepare('SELECT * FROM documents WHERE deleted_at IS NULL AND name LIKE ? ORDER BY id DESC LIMIT 10').all('%' + key.replace(/[%_]/g, '') + '%').filter((r) => scope.includes(r.section));
+      if (cands.length === 1) d = cands[0];
+      else if (cands.length > 1) return send(res, 300, { error: 'أكتر من مستند بنفس الاسم. اختار بالـ id.', candidates: cands.map((r) => ({ id: r.id, code: r.code, name: r.name, section: r.section, uploaded_at: r.uploaded_at })) }), true;
+    }
+    if (!d) return send(res, 404, { error: 'المستند غير موجود.' }), true;
+    if (!scope.includes(d.section)) return send(res, 403, { error: 'التوكن ده مالوش صلاحية على قسم «' + ((sectionOf(d.section) || {}).title || d.section) + '».' }), true;
+    if (p[3] === 'file') {
+      logAccess({ docId: d.id, action: 'agent_download', u: actor, ip, kind: 'agent', detail: d.name });
+      return sendFile(req, res, d, url, url.searchParams.get('dl') !== '1'), true;
+    }
+    if (method === 'GET') {
+      logAccess({ docId: d.id, action: 'agent_view', u: actor, ip, kind: 'agent' });
+      return send(res, 200, Object.assign(row(d), { download_url: `/api/docs-api/doc/${d.id}/file` })), true;
+    }
+  }
+  return send(res, 404, { error: 'مسار غير معروف. المسارات: ping, search, list, doc/:id, doc/:id/file' }), true;
+}
+
+module.exports = { route, agentRoute, classify, canSection, canUploadSec, canDeleteDoc, uploadRolesOf, visibleSections, sections, DIR, LIMIT_NORMAL, LIMIT_VIDEO, MAX_IMG_SIDE, MAX_IMG_BYTES, KIND_LABEL };

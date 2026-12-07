@@ -151,8 +151,8 @@ const BOL_COND = [
   'route.distance_km',
   'cargo.declared_value (جديد)',
   'cargo.requirements (جديد)',
-  'agent.transport_license (رخصة نقل الوكيل)',
-  'agent.transport_license_exp (رخصة الوكيل سارية وقت الإصدار)',
+  'truck.license_unit (رخصة العربية)',
+  'truck.head_exp (رخصة العربية سارية وقت الإصدار)',
   'parties.broker.tax_no/commercial_reg (بيانات الوسيط)',
   'truck.driver.phone',
 ];
@@ -204,7 +204,7 @@ function buildSnapshot(trip, extra) {
         phone: trip.receiver_phone || null, delivery_date: trip.delivery_date || null,
       },
       broker: { name: 'شركة الشبكة العنكبوتية للنقل البري (ديزل)', tax_no: brTax, commercial_reg: brCr, emergency: '01000192313', ops_contact: trip.ops_emp_name || null },
-      operator: { code: trip.supplier || null, name: req(trip.supplier_name || (supplier && supplier.name), 'parties.operator.name'), tax_no: (supplier && supplier.tax_no) || null, transport_license: (supplier && supplier.transport_license) || null },
+      operator: { code: trip.supplier || null, name: req(trip.supplier_name || (supplier && supplier.name), 'parties.operator.name'), supplier_class: (supplier && supplier.supplier_class) || null, tax_no: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.tax_no) || null), transport_license: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.transport_license) || null) },
     },
     route: {
       from_place: req(trip.from_place, 'route.from_place'), to_place: req(trip.to_place, 'route.to_place'),
@@ -247,11 +247,9 @@ function buildSnapshot(trip, extra) {
   if (trip.distance_km == null) missing.push('route.distance_km');
   if (trip.declared_value == null) missing.push('cargo.declared_value (جديد)');
   if (!trip.cargo_requirements) missing.push('cargo.requirements (جديد)');
-  // p79 (قرار محمد 2026-12-04): الشرط على الوكيل مش على العربية — الشاحنة اللي عليها وكيل لازم رخصته سارية وقت الإصدار، واللي من غير وكيل الشرط مش منطبق
-  if (agent) {
-    if (!agent.license_no) missing.push('agent.transport_license (رخصة نقل الوكيل)');
-    if (!agent.license_exp || String(agent.license_exp).slice(0, 10) < now().slice(0, 10)) missing.push('agent.transport_license_exp (رخصة الوكيل سارية وقت الإصدار)');
-  }
+  // p80 (قرار محمد 60555079): الشرط الإلزامي على رخصة العربية نفسها. رخصة الوكيل اختيارية — بتتسجل في جدول agents كبيانات بس ومش بتضيف سبب قفل.
+  if (!(truck && truck.license_unit)) missing.push('truck.license_unit (رخصة العربية)');
+  if (!(truck && truck.head_exp) || String(truck.head_exp).slice(0, 10) < now().slice(0, 10)) missing.push('truck.head_exp (رخصة العربية سارية وقت الإصدار)');
   // p79: شرط 16 يتضاف بس لو بيانات الوسيط ناقصة فعلاً (قبل كده كانت null ثابتة فمستحيل يتقفل)
   if (!brTax || !brCr) missing.push('parties.broker.tax_no/commercial_reg (بيانات الوسيط)');
   if (!(driver && driver.phone)) missing.push('truck.driver.phone');
@@ -428,12 +426,13 @@ function printHtml(bol, copyKey, opts) {
   // ترقيم الأقسام ديناميكي: المستلم بلا قسم أجرة فالترقيم يفضل متسلسل
   let sn = 0; const N = () => ++sn;
   const secs = [];
+  const opCls = (P.operator && P.operator.supplier_class) || null;   // تصنيف المورد: عام / فرد / null
 
   secs.push(section(N(), 'الأطراف', `<table class="t">
     ${row2('الشاحن (العميل)', `<b>${esc(P.shipper && P.shipper.name)}</b><br>الرقم الضريبي: ${esc(P.shipper && P.shipper.tax || '—')}<br>المسؤول: ${esc(P.shipper && P.shipper.contact || '—')} · الهاتف: ${esc(P.shipper && P.shipper.phone || '—')}`,
       'المستلم', `<b>${esc(P.receiver && P.receiver.name)}</b><br>ميعاد التسليم: ${esc(P.receiver && P.receiver.due || '—')}<br>المسؤول: ${esc(P.receiver && P.receiver.contact || '—')} · الهاتف: ${esc(P.receiver && P.receiver.phone || '—')}`)}
     ${row2('الوسيط', `<b>${esc(P.broker && P.broker.name)}</b><br>سجل تجاري: ${esc(P.broker && P.broker.reg || '—')} · ترخيص: ${esc(P.broker && P.broker.license || '—')}<br>المسؤول: ${esc(P.broker && P.broker.contact || '—')} · الهاتف: ${esc(P.broker && P.broker.phone || '—')}`,
-      'الجهة المشغّلة (المسؤولة عن النقل)', `<b>${esc(P.operator && P.operator.name)}</b>`)}
+      'الجهة المشغّلة (المسؤولة عن النقل)', `<b>${esc(P.operator && P.operator.name)}</b>${opCls === 'فرد' ? '' : ((P.operator && P.operator.tax_no) ? `<br>الرقم الضريبي: ${esc(P.operator.tax_no)}` : '') + ((P.operator && P.operator.transport_license) ? `<br>رخصة النقل البري: ${esc(P.operator.transport_license)}` : '')}`)}
   </table>`));
 
   const tm = (t) => t || {};
@@ -598,6 +597,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     let row;
     try { row = issue({ opCode, woCode: trip.wo_code, snapshot: snap, isTest }, u.username); }
     catch (e) { if (e.message === 'BOL_EXISTS') return send(res, 409, { error: 'BOL_EXISTS', bol_no: e.bol && e.bol.bol_no }), true; throw e; }
+    try { require('./public-api').emit('bol.issued', { client: trip.client, supplier: trip.supplier }, { bol_no: row.bol_no, seal_no: row.seal_no, op_code: opCode, version: row.version, issued_at: row.issued_at }); } catch {}   // API v1: إشعار بوليصة جديدة للـwebhooks
     try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, reasons.length ? 'bol_issue_override' : 'bol_issue', 'bols', row.bol_no, JSON.stringify({ op_code: opCode, is_test: isTest, waived: reasons.length ? reasons : null, override_by: reasons.length ? u.username : null, override_reason: reasons.length ? why.slice(0, 300) : null, override_at: reasons.length ? now() : null }), 'ui'); } catch {}
     return send(res, 200, { bol_no: row.bol_no, version: row.version, is_test: isTest, waived: reasons }), true;
   }
@@ -619,12 +619,14 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const st = {};
     try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch {}
     const gopts = { lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base_ready: st.bol_vat_base_ready === true };
-    send(res, 200, { bol_no: row.bol_no, version: row.version, status: row.status, reasons: gateReasons(row.snapshot, gopts), conditions: gateConditions(row.snapshot, gopts) });
+    let decs = []; try { decs = db.prepare('SELECT decision,reason,username,at,version FROM bol_decisions WHERE bol_no=? ORDER BY id DESC').all(row.bol_no); } catch (e) { decs = []; }
+    send(res, 200, { bol_no: row.bol_no, version: row.version, status: row.status, reasons: gateReasons(row.snapshot, gopts), conditions: gateConditions(row.snapshot, gopts), decisions: decs });
     return true;
   }
   if (method === 'GET' && p[1]) {
     const row = getByNo(decodeURIComponent(p[1]));
     if (!row) throw nf('بوليصة غير موجودة');
+    try { row.decisions = db.prepare('SELECT decision,reason,username,at,version FROM bol_decisions WHERE bol_no=? ORDER BY id DESC').all(row.bol_no); } catch (e) { row.decisions = []; }   // 2026-12-06: قرار العميل (موافقة/اعتراض) يظهر للشركة
     send(res, 200, row);
     return true;
   }

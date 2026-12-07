@@ -12,6 +12,7 @@ const D = require('./db'); const K = require('./compute'); const AP = require('.
 const KIND = { license: 'ترخيص', dl: 'رخصة قيادة', id: 'بطاقة / سجل تجاري', waybill: 'بوليصة شحن', pod: 'إثبات تسليم (POD)', invoice: 'إيصال / فاتورة', photo: 'صورة', road: 'مصروفات طريق', other: 'أخرى' };
 const SHIPMENT_KINDS = [KIND.waybill, KIND.pod, KIND.photo, KIND.road];    // مستندات الشحنة اللي بتظهر لأطراف الرحلة (من غير فواتير الأسعار)
 const VEHICLE_KINDS = [KIND.license, KIND.photo];                          // العربية والمقطورة للعميل والسواق
+const SENSITIVE_DRIVER = ['شهادة تحليل مخدرات', 'فيش جنائي', 'تصريح دخول', 'تأشيرة'];   // مستندات السواق الحساسة: للسواق نفسه وللإدارة بس، مش لصاحب العربية ولا العميل
 const DRIVER_FOR_CLIENT = [KIND.dl];                                       // السواق للعميل: رخصة القيادة بس
 
 const rows = (entity, codes) => { const c = [...new Set(codes.filter(Boolean))]; if (!c.length) return []; return D.db.prepare(`SELECT id, entity, ref_code, kind, name, size, note, created_at FROM attachments WHERE entity=? AND ref_code IN (${c.map(() => '?').join(',')}) ORDER BY id DESC`).all(entity, ...c); };
@@ -45,7 +46,7 @@ function listFor(who) {
     const trailers = c.R.trailers.filter(t => t.supplier === who.code || t.owner === who.code || trucks.some(k => k.trailer === t.code));
     for (const t of trailers) push(`المقطورة ${t.plate || t.code}`, rows('trailers', [t.code]));
     const drv = new Set([...(c.maps.supDrivers.get(who.code) || []), ...trips.map(o => o.driver)]);
-    for (const code of drv) { const d = c.maps.drv.get(code); if (d) push(`السواق ${d.name || code}`, rows('drivers', [code])); }
+    for (const code of drv) { const d = c.maps.drv.get(code); if (d) push(`السواق ${d.name || code}`, rows('drivers', [code]), (a) => !SENSITIVE_DRIVER.includes(a.kind)); }
   }
   // رحلاتي
   for (const o of trips.slice(0, 60)) {
@@ -62,6 +63,14 @@ function listFor(who) {
 }
 
 function canSee(who, id) { return listFor(who).some(a => a.id === +id); }
+// مرحلة (ب): أسماء الرخص بتختفي عن أي حد مالوش طلب موافق عليه (الاسم لوحده بيفضح وجود الرخصة)
+const LIC_KINDS = require('./docacl').LICENSE_KINDS;
+function visibleDocs(who, u) {
+  const list = listFor(who);
+  if (!u || u.role === 'admin' || require('./itperms').isOwner(u)) return list;
+  const ok = new Set(D.db.prepare("SELECT attachment_id FROM document_access_requests WHERE requester_id=? AND status='approved' AND (expires_at IS NULL OR expires_at>datetime('now'))").all(u.id).map(r => r.attachment_id));
+  return list.filter(a => !LIC_KINDS.includes(String(a.kind || '')) || ok.has(a.id));
+}
 
 function partyWho(u) { const PT = require('./portal'); const c = K.computeAll(); const p = c.maps.par.get(u.party); return p ? { kind: PT.kindOf(p), code: p.code } : null; }
 function driverWho(u) { const c = K.computeAll(); const d = c.maps.drv.get(u.party); return d ? { kind: 'driver', code: d.code } : null; }
@@ -93,16 +102,36 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, nf, for
             if (ag) ids.add(ag.user_id);
           }
         }
-        NT.notify([...ids], { title: 'مستند جديد على الرحلة', body: `السائق رفع (${kind}) على الرحلة ${o.code}.`, tag: 'doc-' + o.code + '-' + id });
+        for (const sid of NT.staffExact(['admin', 'executive', 'ops_mgr'])) ids.add(sid);   // قرار Main 01:12: مراجعة المستندات تروح للإدارة كمان
+        NT.notify([...ids], { title: 'مستند جديد على الرحلة', body: `السائق رفع (${kind}) على الرحلة ${o.code}.`, tag: 'doc-' + o.code + '-' + id, kind: 'driver_doc', ref_type: 'operations', ref_code: o.code });
       });
     }
     return send(res, 200, { ok: true, id }), true;
   }
+  if (method === 'POST' && isPortal && !p[2]) {   // 2026-12-06: الطرف يرفع مستند على ملفه هو (بيظهر في «مستنداتي»)
+    const TR = require('./track'); if (TR.tooMany('pdoc|' + u.id, 20)) throw bad('محاولات كتير، استنى دقيقة وجرب تاني');
+    const b = await readBody(req, 9e6);
+    const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
+    const note = String(b.note || '').trim().slice(0, 200) || 'مرفوع من تطبيق العميل';
+    const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('parties', who.code, KIND.other, f.name, f.mime, f.size, f.stored, note, D.now(), u.username).lastInsertRowid);
+    D.audit(u.username, 'portal_doc_upload', 'parties', who.code, { id, name: f.name });
+    return send(res, 200, { ok: true, id }), true;
+  }
+  if (method === 'POST' && isPortal && p[2] && p[3] === 'delete') {   // حذف مستند رفعه الطرف بنفسه
+    const a = D.db.prepare("SELECT id,name,created_by FROM attachments WHERE id=? AND entity='parties' AND ref_code=?").get(+p[2], who.code);
+    if (!a) throw nf('المستند غير موجود');
+    if (String(a.created_by || '') !== String(u.username)) throw forbid('تقدر تحذف المستندات اللي انت رفعتها بس.');
+    D.db.prepare('DELETE FROM attachments WHERE id=?').run(a.id);
+    D.audit(u.username, 'portal_doc_delete', 'parties', who.code, { id: a.id, name: a.name });
+    return send(res, 200, { ok: true }), true;
+  }
   if (method !== 'GET') throw nf();
-  if (!p[2]) return send(res, 200, { docs: listFor(who) }), true;
+  if (!p[2]) { const mine = new Set(D.db.prepare("SELECT id FROM attachments WHERE entity='parties' AND ref_code=? AND created_by=?").all(who.code, u.username).map(r => r.id)); return send(res, 200, { docs: visibleDocs(who, u).map(d => Object.assign({}, d, { mine: mine.has(d.id) })) }), true; }
   if (p[3] === 'file') {
-    if (!canSee(who, p[2])) throw nf('المستند غير موجود');
+    if (!visibleDocs(who, u).some(a => a.id === +p[2])) throw nf('المستند غير موجود');
     const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[2]); if (!a) throw nf('المستند غير موجود');
+    // عارض المستندات المحمي (مرحلة أ): رخص السواقين والعربيات ممنوعة على غير صاحبها/الأدمن — 403 + سطر denied
+    if (require('./docacl').legacyGate({ u, a, ip: (req.socket && req.socket.remoteAddress) || null, forbid, send, res })) return true;
     EX.sendStored(res, url, a.stored, a.name || 'file', nf); return true;
   }
   throw nf();
