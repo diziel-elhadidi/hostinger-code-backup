@@ -10,6 +10,7 @@ import '../auth/ui/login_screen.dart';
 import '../models/account.dart';
 import '../notifications/notifications.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_mode_controller.dart';
 import 'services.dart';
 import 'splash.dart';
 import '../../l10n/app_localizations.dart';
@@ -50,6 +51,7 @@ class _DizielAppState extends State<DizielApp> {
   late final AuthController _auth = AuthController(repository: widget.repository, surface: widget.surface)
     ..addListener(_seedNotifications);
   final _notifications = NotificationCenter();
+  final _themeMode = ThemeModeController();
 
   void _seedNotifications() {
     // Sample notifications are for the offline demo only: a real account must
@@ -61,11 +63,14 @@ class _DizielAppState extends State<DizielApp> {
   void dispose() {
     _auth.dispose();
     _notifications.dispose();
+    _themeMode.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => ValueListenableBuilder<ThemeMode>(
+        valueListenable: _themeMode,
+        builder: (context, mode, _) => MaterialApp(
         title: widget.title,
         debugShowCheckedModeBanner: false,
         locale: const Locale('ar', 'EG'),
@@ -73,13 +78,16 @@ class _DizielAppState extends State<DizielApp> {
         localizationsDelegates: const [...GlobalMaterialLocalizations.delegates, DzStrings.delegate],
         theme: DzTheme.light(),
         darkTheme: DzTheme.dark(),
-        // Dark is the base design for every app (owner decision, 4 Dec 2026).
-        themeMode: ThemeMode.dark,
+        // الافتراضي يتبع الجهاز؛ المستخدم يقدر يبدّل من زرار وضع العرض.
+        themeMode: mode,
         builder: (context, child) => ServicesScope(
           services: widget.services,
-          child: AuthScope(
-            controller: _auth,
-            child: NotificationsScope(center: _notifications, child: child!),
+          child: ThemeModeScope(
+            controller: _themeMode,
+            child: AuthScope(
+              controller: _auth,
+              child: NotificationsScope(center: _notifications, child: child!),
+            ),
           ),
         ),
         home: DzSplashGate(
@@ -93,6 +101,7 @@ class _DizielAppState extends State<DizielApp> {
                     : LoginScreen(appTitle: widget.title, allowSignUp: widget.surface != AppSurface.staff),
           ),
         ),
+      ),
       );
 }
 
