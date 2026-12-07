@@ -19,6 +19,7 @@ void main() {
   runApp(DizielApp(
     title: 'ديزل: شريك النقل',
     surface: AppSurface.provider,
+    emailCodeLogin: true,
     splashFlavor: DzSplashFlavor.partner,
     repository: backend.auth,
     services: backend.services,
@@ -344,8 +345,7 @@ class _DriverPanelState extends State<_DriverPanel> {
       messenger.showSnackBar(const SnackBar(content: Text('صوّر إيصال الاستلام الموقّع بعد ما تأكد التسليم')));
       return;
     }
-    // إثبات التسليم مستند: من غير ضغط ولا تصغير، البايت الأصلي زي ما الكاميرا طلعته.
-    final shot = await ImagePicker().pickImage(source: ImageSource.camera);
+    final shot = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 70, maxWidth: 1800);
     if (shot == null || !mounted) return;
     setState(() => _busy = true);
     try {
