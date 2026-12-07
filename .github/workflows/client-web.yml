@@ -1,6 +1,6 @@
 name: client-web
 
-# build 1 - client web
+# build 3 - theme switch
 
 # بناء نسخة ويب لتطبيق العميل (client) — للنشر على /app/client/.
 # التشغيل: Actions ← client-web ← Run workflow.
