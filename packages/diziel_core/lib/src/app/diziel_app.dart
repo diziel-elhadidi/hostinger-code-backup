@@ -10,6 +10,7 @@ import '../auth/ui/login_screen.dart';
 import '../models/account.dart';
 import '../notifications/notifications.dart';
 import '../theme/app_theme.dart';
+import '../push/push_service.dart';
 import '../theme/theme_mode_controller.dart';
 import 'services.dart';
 import 'splash.dart';
@@ -52,6 +53,7 @@ class _DizielAppState extends State<DizielApp> {
     ..addListener(_seedNotifications);
   final _notifications = NotificationCenter();
   final _themeMode = ThemeModeController();
+  final _push = PushService();
 
   @override
   void initState() {
@@ -63,6 +65,8 @@ class _DizielAppState extends State<DizielApp> {
     // Sample notifications are for the offline demo only: a real account must
     // never see a trip or a bill that is not its own.
     if (_auth.isSignedIn && widget.repository is MockAuthRepository) _notifications.seedFor(_auth.activeRole);
+    // تسجيل توكن الإشعارات مرة واحدة بعد الدخول (اختياري وبيتخطى بهدوء لو الإعدادات مش موجودة).
+    if (_auth.isSignedIn) _push.start();
   }
 
   @override
