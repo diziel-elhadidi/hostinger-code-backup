@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// وضع العرض: فاتح، غامق، أو حسب الجهاز (وده الافتراضي).
-/// التفضيل محفوظ في الذاكرة بس دلوقتي؛ لو عايزينه يفضل بعد قفل التطبيق
-/// محتاجين حزمة تخزين (shared_preferences).
+/// الاختيار محفوظ على الجهاز، فبيفضل زي ما المستخدم سيبه بعد قفل التطبيق.
 class ThemeModeController extends ValueNotifier<ThemeMode> {
   ThemeModeController([ThemeMode initial = ThemeMode.system]) : super(initial);
+
+  static const _key = 'dz_theme_mode';
 
   String get labelAr => switch (value) {
         ThemeMode.light => 'فاتح',
@@ -18,12 +20,38 @@ class ThemeModeController extends ValueNotifier<ThemeMode> {
         ThemeMode.system => Icons.brightness_auto_outlined,
       };
 
+  /// بيقرأ الاختيار المحفوظ مرة واحدة عند فتح التطبيق.
+  Future<void> load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_key);
+      if (saved == null) return;
+      final mode = switch (saved) {
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.system,
+      };
+      if (mode != value) value = mode;
+    } catch (_) {
+      // مفيش تخزين على الجهاز — بنكمل بالافتراضي.
+    }
+  }
+
+  Future<void> setMode(ThemeMode mode) async {
+    value = mode;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_key, mode.name);
+    } catch (_) {}
+  }
+
   void cycle() {
-    value = switch (value) {
+    final next = switch (value) {
       ThemeMode.system => ThemeMode.light,
       ThemeMode.light => ThemeMode.dark,
       ThemeMode.dark => ThemeMode.system,
     };
+    setMode(next);
   }
 }
 
