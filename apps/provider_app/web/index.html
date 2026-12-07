@@ -62,7 +62,7 @@
       const SRC = {
         ok: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Old_man_face.jpg/960px-Old_man_face.jpg',
         none: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Utah_Dunes_Landscape_-_West_Desert_District.jpg/960px-Utah_Dunes_Landscape_-_West_Desert_District.jpg',
-        two: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/Studio_portrait_of_two_Sac_and_Fox_men.jpg/960px-Studio_portrait_of_two_Sac_and_Fox_men.jpg'
+        two: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Old_man_face.jpg/960px-Old_man_face.jpg'
       };
       const url = SRC[mode] || SRC.ok;
       const vision = await import(V + '/vision_bundle.mjs');
@@ -96,11 +96,12 @@
       } else if (mode === 'far') {
         draw(0.58); // وش بعيد: صغير في النص
       } else if (mode === 'two') {
-        // نص الصورة الشمال ونصها اليمين جنب بعض: وشين
-        const half = img.naturalWidth / 2;
-        const sw = w * 0.46, sh = h * 0.9;
-        ctx.drawImage(img, 0, 0, half, img.naturalHeight, w * 0.02, (h - sh) / 2, sw, sh);
-        ctx.drawImage(img, half, 0, half, img.naturalHeight, w * 0.52, (h - sh) / 2, sw, sh);
+        // نفس الوش مرتين جنب بعض، كل واحد فوق ٢٨٪ من العرض
+        const s = 0.95;
+        const sw = dw * s, sh = dh * s;
+        const cx = 0.542; // مركز الوش جوه الصورة الأصلية
+        ctx.drawImage(img, w * 0.22 - sw * cx, (h - sh) / 2, sw, sh);
+        ctx.drawImage(img, w * 0.78 - sw * cx, (h - sh) / 2, sw, sh);
       } else {
         draw(1.0); // مسافة معقولة
       }
