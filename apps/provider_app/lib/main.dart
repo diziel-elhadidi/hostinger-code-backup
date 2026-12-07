@@ -4,7 +4,16 @@ import 'package:diziel_core/diziel_core.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'face/face_camera.dart';
+import 'face/face_capture_screen.dart';
+
 void main() {
+  // معاينة شاشة وش السواق بصور اختبار: /?face=ok|none|two|dark
+  final faceMode = Uri.base.queryParameters['face'];
+  if (faceMode != null) {
+    runApp(FacePreviewApp(mode: faceMode));
+    return;
+  }
   final backend = makeBackend(area: 'supplier');
   runApp(DizielApp(
     title: 'ديزل: شريك النقل',
@@ -70,7 +79,18 @@ class _ProviderHomeState extends State<ProviderHome> {
           label: role == AppRole.driver ? 'رحلتي' : 'الخريطة',
           icon: Icons.map_outlined,
           selectedIcon: Icons.map,
-          builder: (_) => role == AppRole.driver ? const DriverTripTab() : const TrackingMapView(),
+          builder: (tabContext) => role == AppRole.driver
+              ? DriverTripTab(
+                  onFaceCapture: () => Navigator.of(tabContext).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => DriverFaceCaptureScreen(
+                        source: createFaceCamera(),
+                        subtitle: auth.account!.name,
+                      ),
+                    ),
+                  ),
+                )
+              : const TrackingMapView(),
         ),
         // Money tab only where the server serves real numbers: the owner's statement.
         // Drivers (no money endpoint yet) and agents (their account is on the home tab) don't get it.
@@ -664,4 +684,30 @@ class _AgentPanelState extends State<_AgentPanel> {
           ]);
         },
       );
+}
+
+
+
+/// معاينة شاشة تصوير الوش بصور اختبار (ويب فقط، للمراجعة).
+class FacePreviewApp extends StatelessWidget {
+  const FacePreviewApp({super.key, required this.mode});
+
+  final String mode;
+
+  @override
+  Widget build(BuildContext context) {
+    final auto = Uri.base.queryParameters['auto'] == '1';
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: DzTheme.dark(),
+      home: Directionality(
+        textDirection: TextDirection.rtl,
+        child: DriverFaceCaptureScreen(
+          source: createFaceCamera(mode: mode),
+          autoCapture: auto,
+          subtitle: 'معاينة بصور اختبار',
+        ),
+      ),
+    );
+  }
 }
