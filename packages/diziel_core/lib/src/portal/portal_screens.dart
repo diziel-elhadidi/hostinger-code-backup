@@ -886,15 +886,13 @@ class _OnboardingDocsViewState extends State<OnboardingDocsView> {
     List<int>? bytes;
     late String name;
     if (choice == 'file') {
-      final picked = await FilePicker.platform.pickFiles(
-        withData: true,
+      final files = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: const ['pdf', 'docx', 'jpg', 'jpeg', 'png'],
       );
-      if (picked == null || picked.files.isEmpty) return;
-      final f = picked.files.first;
-      if (f.bytes == null) return;
-      bytes = f.bytes;
+      if (files.isEmpty) return;
+      final f = files.first;
+      bytes = await f.readAsBytes();
       name = f.name;
     } else {
       // من غير imageQuality ولا maxWidth: المستند بيترفع بالبايت الأصلي.
