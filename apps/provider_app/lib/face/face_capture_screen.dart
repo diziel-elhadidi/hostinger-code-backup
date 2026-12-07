@@ -52,10 +52,11 @@ class _DriverFaceCaptureScreenState extends State<DriverFaceCaptureScreen> {
 
   Future<void> _boot() async {
     try {
+      // الاشتراك قبل التشغيل: أول قراءة بتطلع جوه start()، ولو اتشتركنا بعدها بتضيع.
+      _sub = widget.source.samples.listen(_onSample);
       await widget.source.start();
       if (!mounted) return;
       setState(() => _starting = false);
-      _sub = widget.source.samples.listen(_onSample);
     } catch (_) {
       if (!mounted) return;
       setState(() {
