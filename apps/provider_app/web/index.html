@@ -131,7 +131,30 @@
       });
     };
   </script>
+  <script>
+    // تثبيت التطبيق: كروم بيبعت الحدث ده لما يبقى جاهز، وبنخزنه لحد ما
+    // المستخدم يدوس «ثبّت التطبيق».
+    window.__dzInstallEvent = null;
+    window.dzInstallReady = function () {
+      return window.__dzInstallEvent !== null;
+    };
+    window.dzInstallPrompt = function () {
+      var e = window.__dzInstallEvent;
+      if (!e) return false;
+      e.prompt();
+      window.__dzInstallEvent = null;
+      return true;
+    };
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__dzInstallEvent = e;
+    });
+    window.addEventListener('appinstalled', function () {
+      window.__dzInstallEvent = null;
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
+
 
