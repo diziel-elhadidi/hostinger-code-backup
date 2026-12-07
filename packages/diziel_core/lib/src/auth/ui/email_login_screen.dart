@@ -430,7 +430,10 @@ class _EmailSignupScreenState extends State<EmailSignupScreen> {
             TextFormField(
               controller: _password,
               obscureText: true,
-              decoration: const InputDecoration(labelText: 'كلمة السر (٨ حروف أو أكتر)'),
+              decoration: const InputDecoration(
+                labelText: 'كلمة السر (للدخول من موقع ديزل)',
+                helperText: '٨ حروف أو أكتر — بتستخدمها لو دخلت من الموقع',
+              ),
               validator: (v) => (v ?? '').length < 8 ? '٨ حروف على الأقل' : null,
             ),
             const SizedBox(height: 20),
