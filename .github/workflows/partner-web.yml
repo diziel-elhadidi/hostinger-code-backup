@@ -1,6 +1,6 @@
 name: partner-web
 
-# build face capture preview - brightness on face
+# build 10 - documents raw bytes + two-face harness
 
 # بناء نسخة ويب لتطبيق الناقل (partner) — للتصوير والمعاينة فقط.
 # التشغيل: Actions ← partner-web ← Run workflow.
