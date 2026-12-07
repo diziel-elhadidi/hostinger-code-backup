@@ -1,6 +1,6 @@
 name: partner-web
 
-# build 11 - file_picker v13 api fix
+# build 12 - email code login, google signup, install button
 
 # بناء نسخة ويب لتطبيق الناقل (partner) — للتصوير والمعاينة فقط.
 # التشغيل: Actions ← partner-web ← Run workflow.
@@ -69,4 +69,5 @@ jobs:
           git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" partner-web-dist
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
 
