@@ -1,6 +1,6 @@
 name: partner-web
 
-# build 13 - delivery proof upload without compression
+# build 14 - install button secondary
 
 # بناء نسخة ويب لتطبيق الناقل (partner) — للتصوير والمعاينة فقط.
 # التشغيل: Actions ← partner-web ← Run workflow.
