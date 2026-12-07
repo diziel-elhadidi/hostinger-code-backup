@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/auth_repository.dart';
 import '../auth/mock_auth_repository.dart';
+import '../auth/ui/email_login_screen.dart';
 import '../auth/ui/login_screen.dart';
 import '../models/account.dart';
 import '../notifications/notifications.dart';
@@ -24,6 +25,7 @@ class DizielApp extends StatefulWidget {
     required this.services,
     required this.home,
     this.splashFlavor = DzSplashFlavor.client,
+    this.emailCodeLogin = false,
   });
 
   final String title;
@@ -36,6 +38,9 @@ class DizielApp extends StatefulWidget {
 
   /// Same identity for every app, with the app's own accent.
   final DzSplashFlavor splashFlavor;
+
+  /// Client apps sign in with an e-mailed code, not a password + authenticator.
+  final bool emailCodeLogin;
 
   @override
   State<DizielApp> createState() => _DizielAppState();
@@ -83,8 +88,11 @@ class _DizielAppState extends State<DizielApp> {
             listenable: _auth,
             builder: (context, _) => _auth.isSignedIn
                 ? LegalGate(child: widget.home(context))
-                : LoginScreen(appTitle: widget.title, allowSignUp: widget.surface != AppSurface.staff),
+                : widget.emailCodeLogin
+                    ? EmailCodeLoginScreen(appTitle: widget.title, allowSignUp: widget.surface != AppSurface.staff)
+                    : LoginScreen(appTitle: widget.title, allowSignUp: widget.surface != AppSurface.staff),
           ),
         ),
       );
 }
+
