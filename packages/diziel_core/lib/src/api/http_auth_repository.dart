@@ -2,12 +2,16 @@ import '../auth/auth_repository.dart';
 import '../models/account.dart';
 import '../validation/egypt.dart';
 import 'api_client.dart';
+import '../push/push_service.dart';
 
 /// Sign-in and sign-up against diziel.app, with the same accounts as the
 /// website (portal, driver, applicant). There is no SMS code: a new account
 /// lands on "under review" and the admin approves it from the approvals page.
 class HttpAuthRepository implements AuthRepository {
-  HttpAuthRepository(this.api);
+  HttpAuthRepository(this.api) {
+    // تسجيل توكن الإشعارات بيمشي على نفس عميل الـAPI.
+    PushTokens.attach(api);
+  }
 
   final ApiClient api;
 
