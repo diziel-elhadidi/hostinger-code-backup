@@ -1,6 +1,6 @@
 name: client-web
 
-# build 4 - logo, splash, saved theme
+# build 5 - push wiring, pubspec fix
 
 # بناء نسخة ويب لتطبيق العميل (client) — للنشر على /app/client/.
 # التشغيل: Actions ← client-web ← Run workflow.
