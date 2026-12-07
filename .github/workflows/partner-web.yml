@@ -1,6 +1,6 @@
 name: partner-web
 
-# build 10 - documents raw bytes + two-face harness
+# build 11 - file_picker v13 api fix
 
 # بناء نسخة ويب لتطبيق الناقل (partner) — للتصوير والمعاينة فقط.
 # التشغيل: Actions ← partner-web ← Run workflow.
