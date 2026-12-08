@@ -6,9 +6,9 @@ name: android-build
 # كل تطبيق بيتبني في جوب لوحده (بالتوازي) عشان تطبيق بطيء ما ياكلش وقت التانيين،
 # وبعدهم جوب واحد بينشر: اللوجات على فرع build-logs والـ.aab على الإصدار.
 
+# 2026-12-08: اتشال التشغيل التلقائي على push (كل push على diziel-app كان بيبني 3 تطبيقات وينشر Release بمفتاح التوقيع).
+# بقى يدوي بس من Actions ← android-build ← Run workflow.
 on:
-  push:
-    branches: [diziel-app]
   workflow_dispatch:
     inputs:
       app:

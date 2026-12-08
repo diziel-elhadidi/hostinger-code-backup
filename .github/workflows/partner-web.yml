@@ -4,10 +4,9 @@ name: partner-web
 
 # بناء نسخة ويب لتطبيق الناقل (partner) — للتصوير والمعاينة فقط.
 # التشغيل: Actions ← partner-web ← Run workflow.
+# 2026-12-08: اتشال التشغيل التلقائي (أي تعديل على الملف ده كان بيبني وينشر على partner-web-dist بالقوة).
+# بقى يدوي بس من Actions ← partner-web ← Run workflow.
 on:
-  push:
-    paths:
-      - '.github/workflows/partner-web.yml'
   workflow_dispatch:
 
 permissions:
