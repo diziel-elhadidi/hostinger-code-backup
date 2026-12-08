@@ -4,10 +4,9 @@ name: client-web
 
 # بناء نسخة ويب لتطبيق العميل (client) — للنشر على /app/client/.
 # التشغيل: Actions ← client-web ← Run workflow.
+# 2026-12-08: اتشال التشغيل التلقائي (أي تعديل على الملف ده كان بيبني وينشر على client-web-dist بالقوة).
+# بقى يدوي بس من Actions ← client-web ← Run workflow.
 on:
-  push:
-    paths:
-      - '.github/workflows/client-web.yml'
   workflow_dispatch:
 
 permissions:

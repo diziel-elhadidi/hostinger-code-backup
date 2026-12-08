@@ -2,10 +2,9 @@ name: staff-web
 
 # بناء نسخة ويب لتطبيق الموظفين (staff) للتصوير والمعاينة فقط.
 # التشغيل: Actions ← staff-web ← Run workflow.
+# 2026-12-08: اتشال التشغيل التلقائي (أي تعديل على الملف ده كان بيبني وينشر على staff-web-dist بالقوة).
+# بقى يدوي بس من Actions ← staff-web ← Run workflow.
 on:
-  push:
-    paths:
-      - '.github/workflows/staff-web.yml'
   workflow_dispatch:
 
 permissions:
