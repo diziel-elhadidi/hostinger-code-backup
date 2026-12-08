@@ -15,9 +15,18 @@ DzServices _services(MockAgentService agent) {
   );
 }
 
+/// Fixtures for these tests: the mock service starts empty (nothing invented
+/// ships in the app), so each test records the payments it needs.
+Future<void> _seedRepairs(MockAgentService agent) async {
+  await agent.addRepairPayment(asAgent: true, truck: 'TR-009', date: '2026-11-26', workshop: 'ورشة الحاج سيد — العاشر', description: 'تغيير طقم فرامل خلفي', amount: 8400, status: 'مدفوع');
+  await agent.addRepairPayment(asAgent: true, truck: 'TR-014', date: '2026-11-30', workshop: 'ورشة النور — بلبيس', description: 'عمرة صندوق تروس', amount: 19500, status: 'مدفوع جزئيًا');
+  await agent.addRepairPayment(asAgent: true, truck: 'TR-009', date: '2026-12-03', workshop: 'ورشة الحاج سيد — العاشر', description: 'إصلاح تسريب زيت من الموتور', amount: 6200, status: 'غير مدفوع');
+}
+
 void main() {
   testWidgets('repair payments screen shows the total and the recorded payments', (tester) async {
     final agent = MockAgentService(latency: Duration.zero);
+    await _seedRepairs(agent);
     await tester.pumpWidget(MaterialApp(
       home: Directionality(
         textDirection: TextDirection.rtl,
@@ -40,6 +49,7 @@ void main() {
 
   testWidgets('adding a repair payment records it and moves the total', (tester) async {
     final agent = MockAgentService(latency: Duration.zero);
+    await _seedRepairs(agent);
     await tester.pumpWidget(MaterialApp(
       home: Directionality(
         textDirection: TextDirection.rtl,
@@ -74,6 +84,7 @@ void main() {
 
   testWidgets('a payment without a workshop or an amount is refused', (tester) async {
     final agent = MockAgentService(latency: Duration.zero);
+    await _seedRepairs(agent);
     await tester.pumpWidget(MaterialApp(
       home: Directionality(
         textDirection: TextDirection.rtl,
