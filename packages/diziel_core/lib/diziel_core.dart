@@ -7,6 +7,7 @@ export 'src/api/http_order_repository.dart';
 export 'src/api/http_services.dart';
 export 'src/api/portal_service.dart';
 export 'src/portal/portal_screens.dart';
+export 'src/portal/truck_detail_screen.dart';
 export 'src/driver/driver_service.dart';
 export 'src/driver/driver_money_screen.dart';
 export 'src/app/backend.dart';

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../api/portal_service.dart';
+import 'truck_detail_screen.dart';
 import '../app/services.dart';
 import '../auth/auth_repository.dart';
 import '../notifications/notifications.dart';
@@ -628,6 +629,13 @@ class _FleetScreenState extends State<FleetScreen> {
                     leading: Icon(Icons.local_shipping_outlined, color: _tone(t.approval)),
                     title: Text(t.headPlate + (t.trailerPlate.isNotEmpty ? ' + ${t.trailerPlate}' : '')),
                     subtitle: Text([t.type, t.approval, 'الرخص: ${t.licenseStatus}', if (t.daysLeft != null) 'باقي ${t.daysLeft} يوم', if (t.approvalNote.isNotEmpty) t.approvalNote].where((x) => x.isNotEmpty).join(' · ')),
+                    trailing: const Icon(Icons.chevron_left),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => Scaffold(
+                        appBar: AppBar(title: Text(t.headPlate.isEmpty ? t.code : t.headPlate)),
+                        body: TruckDetailScreen(truck: t, home: h),
+                      ),
+                    )),
                   ),
                 ),
             ]),

@@ -6,6 +6,7 @@ import '../biometric.dart';
 import '../../widgets/common.dart';
 import '../auth_controller.dart';
 import '../auth_repository.dart';
+import 'code_boxes.dart';
 import 'google_button.dart';
 import 'register_screen.dart';
 import 'reset_password_screen.dart';
@@ -133,7 +134,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<String?> _askCode(String message, bool totp) {
-    final ctrl = TextEditingController();
+    final key = GlobalKey<CodeBoxesState>();
     return showDialog<String>(
       context: context,
       barrierDismissible: false,
@@ -142,25 +143,19 @@ class _LoginScreenState extends State<LoginScreen> {
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(message),
           const SizedBox(height: 12),
-          TextField(
-            controller: ctrl,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            textDirection: TextDirection.ltr,
-            textAlign: TextAlign.center,
-            maxLength: 6,
-            autofillHints: const [AutofillHints.oneTimeCode],
-            decoration: const InputDecoration(labelText: 'الكود (6 أرقام)', counterText: ''),
-            onSubmitted: (v) => Navigator.pop(context, v.trim()),
+          CodeBoxes(
+            key: key,
+            onCompleted: (v) => Navigator.pop(context, v),
           ),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(context, ctrl.text.trim()), child: const Text('دخول')),
+          FilledButton(onPressed: () => Navigator.pop(context, key.currentState?.value), child: const Text('دخول')),
         ],
       ),
     );
   }
+
 
   /// First sign-in with the password ops gave out: pick a new one, then
   /// sign in with it without retyping anything.

@@ -27,8 +27,22 @@ env_value() {
   sed -n "s/^[[:space:]]*${key}=//p" "$ENV_FILE" | tail -1 | sed 's/[[:space:]]*$//'
 }
 
-DEFINES=()
-for key in DIZIEL_API GOOGLE_WEB_CLIENT_ID GOOGLE_IOS_CLIENT_ID; do
+# عنوان الـ API: ممنوع بناء نسخة من غير سيرفر (بتطلع بيانات وهمية)،
+# وممنوع نسخة اختبار تروح على الإنتاج.
+PROD_API='https://dashboard.diziel.app'
+API_VALUE="$(env_value DIZIEL_API)"
+if [ -n "${DIZIEL_API_OVERRIDE:-}" ]; then
+  if [ "${DIZIEL_API_OVERRIDE}" = "$PROD_API" ]; then
+    echo "مرفوض: DIZIEL_API_OVERRIDE بيشاور على الإنتاج. نسخة الاختبار ما تروحش للإنتاج." >&2; exit 2
+  fi
+  API_VALUE="${DIZIEL_API_OVERRIDE}"
+fi
+if [ -z "$API_VALUE" ]; then
+  echo "مرفوض: DIZIEL_API فاضي — التطبيق هيتعمل من غير سيرفر. حدده في config/diziel.env أو استخدم DIZIEL_API_OVERRIDE=same-origin." >&2; exit 2
+fi
+
+DEFINES=("--dart-define=DIZIEL_API=${API_VALUE}")
+for key in GOOGLE_WEB_CLIENT_ID GOOGLE_IOS_CLIENT_ID; do
   value="$(env_value "$key")"
   if [ -n "$value" ]; then DEFINES+=("--dart-define=${key}=${value}"); fi
 done
@@ -39,7 +53,7 @@ if [ -z "$FLUTTER" ] && [ -x "$HOME/flutter/bin/flutter" ]; then FLUTTER="$HOME/
 if [ -z "$FLUTTER" ]; then echo "flutter مش موجود في PATH" >&2; exit 2; fi
 
 case "$TARGET" in
-  web) CMD=("$FLUTTER" build web --profile --no-pub --no-wasm-dry-run "${DEFINES[@]}" --output build/web_after) ;;
+  web) CMD=("$FLUTTER" build web --profile --no-pub --no-wasm-dry-run --no-web-resources-cdn --base-href "/app/$APP/" "${DEFINES[@]}" --output build/web_after) ;;
   apk) CMD=("$FLUTTER" build apk --release "${DEFINES[@]}") ;;
   aab) CMD=("$FLUTTER" build appbundle --release "${DEFINES[@]}") ;;
   ios) CMD=("$FLUTTER" build ios --release --no-codesign "${DEFINES[@]}") ;;

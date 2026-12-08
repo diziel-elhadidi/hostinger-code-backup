@@ -10,7 +10,7 @@ import '../api/agent_service.dart';
 
 /// Backend services shared by every screen of an app.
 class DzServices {
-  DzServices({required this.team, required this.orders, required this.tracking, required this.catalog, required this.driver, required this.portal, AgentService? agent}) : agent = agent ?? MockAgentService();
+  DzServices({required this.team, required this.orders, required this.tracking, required this.catalog, required this.driver, required this.portal, AgentService? agent}) : agent = agent ?? const UnavailableAgentService();
 
   final TeamRepository team;
   final OrderRepository orders;

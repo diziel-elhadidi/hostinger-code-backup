@@ -320,12 +320,18 @@ class AgentFleet {
       : hasOwnFleet = j['own_party'] != null && '${j['own_party']}'.isNotEmpty,
         own = [for (final x in (j['own'] as List? ?? const [])) if (x is Map) AgentTruck(x)],
         managed = [for (final x in (j['managed'] as List? ?? const [])) if (x is Map) AgentTruck(x)],
+        ownCount = j['own_count'] is num ? (j['own_count'] as num).toInt() : (j['own'] as List? ?? const []).length,
+        managedCount = j['managed_count'] is num ? (j['managed_count'] as num).toInt() : (j['managed'] as List? ?? const []).length,
         note = _s(j['note']);
 
   /// Management enabled a private fleet (a supplier party) for this agent.
   final bool hasOwnFleet;
   final List<AgentTruck> own;
   final List<AgentTruck> managed;
+
+  /// Counts come from the server so the screen never counts rows itself.
+  final int ownCount;
+  final int managedCount;
   final String note;
 }
 
@@ -360,15 +366,16 @@ abstract class AgentService implements QuoteReplier {
   /// Owner answers an agent's proposal. [action]: accept (the truck is registered in his name) or reject.
   Future<void> decideTruckRequest(int id, String action, {String reason = ''});
 
-  Future<CarAccount> carAccount({required bool asAgent});
-  Future<List<CarEntry>> carEntries({required bool asAgent});
+  /// [truck] limits the answer to one truck (the server filters, the app never does).
+  Future<CarAccount> carAccount({required bool asAgent, String? truck});
+  Future<List<CarEntry>> carEntries({required bool asAgent, String? truck});
 
   /// [kind]: income or expense. [date] is an ISO date (today when null).
   Future<void> addCarEntry({required bool asAgent, required String truck, required String kind, required String category, required double amount, String? date, String note = ''});
   Future<void> voidCarEntry(int id, String reason, {required bool asAgent});
 
-  /// Repair payments on the owner's / agent's own trucks.
-  Future<List<RepairPayment>> repairPayments({required bool asAgent});
+  /// Repair payments on the owner's / agent's own trucks. [truck] limits it to one truck.
+  Future<List<RepairPayment>> repairPayments({required bool asAgent, String? truck});
   Future<void> addRepairPayment({required bool asAgent, required String truck, required String date, required String workshop, required String description, required double amount, required String status});
   Future<List<AgentChange>> changes({required bool asAgent});
 
@@ -395,6 +402,13 @@ class HttpAgentService implements AgentService {
 
   final ApiClient api;
 
+  /// One truck's path on the agent's or the owner's routes, with the optional truck filter.
+  static String _carPath(bool asAgent, String leaf, String? truck) {
+    final base = '${asAgent ? 'agent' : 'portal'}/$leaf';
+    final code = (truck ?? '').trim();
+    return code.isEmpty ? base : '$base?truck=${Uri.encodeQueryComponent(code)}';
+  }
+
   @override
   Future<AgentHome> home() async => AgentHome(await api.get('agent/home') as Map);
 
@@ -408,33 +422,35 @@ class HttpAgentService implements AgentService {
   Future<AgentFleet> fleet() async => AgentFleet(await api.get('agent/fleet') as Map);
 
   @override
-  Future<CarAccount> carAccount({required bool asAgent}) async => CarAccount(await api.get('driver/car-account') as Map);
+  Future<CarAccount> carAccount({required bool asAgent, String? truck}) async =>
+      CarAccount(await api.get(_carPath(asAgent, 'car-account', truck)) as Map);
 
   @override
-  Future<List<CarEntry>> carEntries({required bool asAgent}) async {
-    final r = await api.get('driver/car-entries') as Map;
+  Future<List<CarEntry>> carEntries({required bool asAgent, String? truck}) async {
+    final r = await api.get(_carPath(asAgent, 'car-entries', truck)) as Map;
     return [for (final x in (r['entries'] as List? ?? const [])) if (x is Map) CarEntry(x)];
   }
 
   @override
   Future<void> addCarEntry({required bool asAgent, required String truck, required String kind, required String category, required double amount, String? date, String note = ''}) async {
-    await api.post('driver/car-entries', {'truck': truck, 'kind': kind, 'category': category, 'amount': amount, if (date != null) 'date': date, if (note.isNotEmpty) 'note': note});
+    await api.post(asAgent ? 'agent/car-entries' : 'portal/car-entries', {'truck': truck, 'kind': kind, 'category': category, 'amount': amount, if (date != null) 'date': date, if (note.isNotEmpty) 'note': note});
   }
 
   @override
   Future<void> voidCarEntry(int id, String reason, {required bool asAgent}) async {
-    await api.post('driver/car-entries/$id/void', {'reason': reason});
+    final path = asAgent ? 'agent/car-entries' : 'portal/car-entries';
+    await api.post('$path/$id/void', {'reason': reason});
   }
 
   @override
-  Future<List<RepairPayment>> repairPayments({required bool asAgent}) async {
-    final r = await api.get('driver/repair-payments') as Map;
+  Future<List<RepairPayment>> repairPayments({required bool asAgent, String? truck}) async {
+    final r = await api.get(_carPath(asAgent, 'repair-payments', truck)) as Map;
     return [for (final x in (r['payments'] as List? ?? const [])) if (x is Map) RepairPayment(x)];
   }
 
   @override
   Future<void> addRepairPayment({required bool asAgent, required String truck, required String date, required String workshop, required String description, required double amount, required String status}) async {
-    await api.post('driver/repair-payments', {
+    await api.post(asAgent ? 'agent/repair-payments' : 'portal/repair-payments', {
       'truck': truck,
       'date': date,
       'workshop': workshop,
@@ -571,60 +587,42 @@ class HttpAgentService implements AgentService {
 }
 
 /// Development build without a server. The names, plates and amounts are made up, only to see the screens with realistic data.
+/// Stands in when the app was built without an agent service: every call fails
+/// with a visible message instead of inventing an agent, a fleet or a car
+/// account. Nothing here is data.
+class UnavailableAgentService implements AgentService {
+  const UnavailableAgentService();
+
+  static const message =
+      'التطبيق ده مش موصّل بسيرفر، فمفيش بيانات حقيقية تتعرض. ده عطل في نسخة التطبيق — كلّم الدعم.';
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw const ApiException(message, 503, {});
+}
+
 class MockAgentService implements AgentService {
-  MockAgentService({this.latency = const Duration(milliseconds: 200)});
+  MockAgentService({this.latency = const Duration(milliseconds: 200)})
+      : assert(!const bool.fromEnvironment('dart.vm.product'),
+            'MockAgentService is for tests and local development only: it must never be built into a release app');
 
   final Duration latency;
   Future<void> _wait() => Future<void>.delayed(latency);
 
-  final _links = <Map>[
-    {'id': 1, 'status': 'pending', 'status_label': 'مستنية رد', 'other_name': 'حسن إبراهيم محمد', 'other_code': 'SP-0041', 'initiated_by': 'owner', 'mine': false, 'can_decide': true, 'can_end': false, 'note': 'عندي 3 تريلات عايزك تشغّلهم'},
-    {'id': 2, 'status': 'active', 'status_label': 'شغّالة', 'other_name': 'شركة النيل للنقل الثقيل', 'other_code': 'SP-0012', 'initiated_by': 'agent', 'mine': true, 'can_decide': false, 'can_end': true},
-    {'id': 3, 'status': 'active', 'status_label': 'شغّالة', 'other_name': 'أحمد سعيد (مالك فرد)', 'other_code': 'SP-0027', 'initiated_by': 'owner', 'mine': false, 'can_decide': false, 'can_end': true},
-    {'id': 4, 'status': 'pending', 'status_label': 'مستنية رد', 'other_name': 'محمود عبد الله', 'other_code': 'SP-0050', 'initiated_by': 'agent', 'mine': true, 'can_decide': false, 'can_end': false},
-    {'id': 5, 'status': 'ended', 'status_label': 'منتهية', 'other_name': 'علي رمضان', 'other_code': 'SP-0008', 'initiated_by': 'owner', 'mine': false, 'can_decide': false, 'can_end': false},
-  ];
-  final _assigns = <Map>[
-    {'id': 1, 'truck': 'TR-014', 'plate': 'ع ط ب 5821', 'type': 'تريلا فرش', 'status': 'pending', 'status_label': 'مستني تأكيدك', 'other_name': 'شركة النيل للنقل الثقيل', 'can_decide': true},
-    {'id': 2, 'truck': 'TR-009', 'plate': 'ق ن د 3347', 'type': 'تريلا ستارة', 'status': 'active', 'status_label': 'مفعّل', 'other_name': 'أحمد سعيد (مالك فرد)', 'can_decide': false},
-    {'id': 3, 'truck': 'TR-018', 'plate': 'م ر س 7702', 'type': 'قلاب', 'status': 'active', 'status_label': 'مفعّل', 'other_name': 'شركة النيل للنقل الثقيل', 'can_decide': false},
-  ];
-  final _requests = <Map>[
-    {'id': 1, 'status': 'pending', 'plate': 'س م ر 9910', 'type': 'تريلا ستارة', 'other_name': 'أحمد سعيد (مالك فرد)', 'can_cancel': true, 'can_decide': false},
-    {'id': 2, 'status': 'rejected', 'plate': 'ك ل م 1212', 'type': 'قلاب', 'other_name': 'شركة النيل للنقل الثقيل', 'reason': 'العربية اتباعت', 'can_cancel': false, 'can_decide': false},
-    {'id': 3, 'status': 'accepted', 'plate': 'ع ط ب 5821', 'type': 'تريلا فرش', 'other_name': 'شركة النيل للنقل الثقيل', 'can_cancel': false, 'can_decide': false},
-  ];
-  final _changes = <Map>[
-    {'id': 1, 'truck': 'TR-009', 'plate': 'ق ن د 3347', 'from_name': 'وكيل تجريبي', 'to_name': 'محمود الشناوي', 'owner_name': 'أحمد سعيد (مالك فرد)', 'status': 'pending_agent', 'status_label': 'بانتظار رد الوكيل', 'reason': 'تأخر الرد على طلبات الأسعار أكتر من مرة الشهر ده', 'can_agent_decide': true, 'can_cancel': true},
-  ];
-  final _margins = <Map>[
-    {'operation': 'OP-2026-0112', 'route': 'العين السخنة ← أسيوط', 'date': '2026-11-14', 'plate': 'ق ن د 3347', 'price': 24000, 'pct': 3, 'agent_amount': 720, 'owner_net': 23280, 'status': 'accepted', 'status_label': 'موافق', 'agent_name': 'وكيل تجريبي', 'owner_name': 'أحمد سعيد (مالك فرد)', 'can_decide': false},
-    {'operation': 'OP-2026-0118', 'route': 'الإسكندرية ← العاشر من رمضان', 'date': '2026-11-21', 'plate': 'ق ن د 3347', 'price': 18500, 'pct': 3, 'agent_amount': 555, 'owner_net': 17945, 'status': 'pending', 'status_label': 'بانتظار موافقة المالك', 'agent_name': 'وكيل تجريبي', 'owner_name': 'أحمد سعيد (مالك فرد)', 'can_decide': true},
-    {'operation': 'OP-2026-0097', 'route': 'القاهرة ← المنيا', 'date': '2026-10-30', 'plate': 'م ر س 7702', 'price': 9800, 'pct': 3, 'agent_amount': 294, 'owner_net': 9506, 'status': 'rejected', 'status_label': 'مرفوضة', 'reason': 'النسبة عالية على رحلة قصيرة', 'agent_name': 'وكيل تجريبي', 'owner_name': 'شركة النيل للنقل الثقيل', 'can_decide': false},
-  ];
-  final _repairs = <Map>[
-    {'id': 1, 'truck': 'TR-009', 'plate': 'ق ن د 3347', 'date': '2026-11-26', 'workshop': 'ورشة الحاج سيد — العاشر', 'description': 'تغيير طقم فرامل خلفي', 'amount': 8400, 'status': 'مدفوع'},
-    {'id': 2, 'truck': 'TR-014', 'plate': 'ع ط ب 5821', 'date': '2026-11-30', 'workshop': 'ورشة النور — بلبيس', 'description': 'عمرة صندوق تروس', 'amount': 19500, 'status': 'مدفوع جزئيًا'},
-    {'id': 3, 'truck': 'TR-009', 'plate': 'ق ن د 3347', 'date': '2026-12-03', 'workshop': 'ورشة الحاج سيد — العاشر', 'description': 'إصلاح تسريب زيت من الموتور', 'amount': 6200, 'status': 'غير مدفوع'},
-  ];
-  final _entries = <Map>[
-    {'id': 1, 'truck': 'TR-009', 'kind': 'expense', 'category': 'وقود', 'amount': 3200, 'date': '2026-11-22', 'note': 'تعبئة قبل رحلة أسيوط', 'mine': true, 'can_void': true},
-    {'id': 2, 'truck': 'TR-009', 'kind': 'expense', 'category': 'صيانة', 'amount': 2400, 'date': '2026-11-18', 'note': 'تغيير زيت وفلاتر', 'mine': true, 'can_void': true},
-    {'id': 3, 'truck': 'TR-014', 'kind': 'expense', 'category': 'رسوم طريق', 'amount': 800, 'date': '2026-11-20', 'note': '', 'mine': true, 'can_void': true},
-    {'id': 4, 'truck': 'TR-009', 'kind': 'income', 'category': 'إيراد خارجي', 'amount': 1500, 'date': '2026-11-10', 'note': 'نقلة خاصة', 'mine': true, 'can_void': true},
-    {'id': 5, 'truck': 'TR-014', 'kind': 'expense', 'category': 'إطارات', 'amount': 4000, 'date': '2026-11-05', 'note': 'كفرين خلفي', 'mine': true, 'can_void': true},
-  ];
-  final _quotes = <Map>[
-    {'code': 'QT-2026-0031', 'state': 'مطلوب ردّك', 'open': true, 'from_place': 'القاهرة', 'to_place': 'أسيوط', 'cargo': 'أسمنت', 'tons': 28, 'trucks_needed': 2, 'target': 21000, 'deadline': '2026-11-29', 'party_name': 'شركة النيل للنقل الثقيل', 'on_behalf': true},
-    {'code': 'QT-2026-0029', 'state': 'اتبعت', 'open': true, 'from_place': 'الإسكندرية', 'to_place': 'سوهاج', 'cargo': 'حديد تسليح', 'tons': 25, 'trucks_needed': 1, 'price': 26500, 'basis': 'للنقلة', 'trucks': 1, 'party_name': 'وكيل تجريبي', 'on_behalf': false},
-  ];
+  final _links = <Map>[];
+  final _assigns = <Map>[];
+  final _requests = <Map>[];
+  final _changes = <Map>[];
+  final _margins = <Map>[];
+  final _repairs = <Map>[];
+  final _entries = <Map>[];
+  final _quotes = <Map>[];
 
   @override
   Future<AgentHome> home() async {
     await _wait();
     return AgentHome({
-      'agent': {'name': 'وكيل تجريبي', 'code': 'AG-0007'},
-      'sum': {'recruits': 6, 'activated': 4, 'trips': 17, 'month_trips': 3, 'earned': 8400, 'paid': 5000, 'balance': 3400},
+      'agent': {'name': '', 'code': ''},
+      'sum': {'recruits': 0, 'activated': 0, 'trips': 0, 'month_trips': 0, 'earned': 0, 'paid': 0, 'balance': 0},
     });
   }
 
@@ -649,28 +647,17 @@ class MockAgentService implements AgentService {
   @override
   Future<AgentFleet> fleet() async {
     await _wait();
-    return AgentFleet({
-      'own_party': 'SP-A7',
-      'own': [
-        {'code': 'TR-009', 'plate': 'ق ن د 3347', 'type': 'تريلا ستارة', 'approval': 'معتمد', 'license_status': 'سارية'},
-        {'code': 'TR-021', 'plate': 'ح ب ج 4410', 'type': 'تريلا فرش', 'approval': 'بانتظار الموافقة', 'license_status': 'سارية'},
-      ],
-      'managed': [
-        {'code': 'TR-014', 'plate': 'ع ط ب 5821', 'type': 'تريلا فرش', 'approval': 'معتمد', 'license_status': 'ينتهي قريباً', 'owner_name': 'شركة النيل للنقل الثقيل'},
-        {'code': 'TR-018', 'plate': 'م ر س 7702', 'type': 'قلاب', 'approval': 'معتمد', 'license_status': 'سارية', 'owner_name': 'شركة النيل للنقل الثقيل'},
-      ],
-      'note': 'عربياتك الخاصة بتتسجّل على حسابك كمورد، والباقي بتديره لملّاك.',
-    });
+    return AgentFleet({'own_party': '', 'own': const [], 'managed': const [], 'note': ''});
   }
 
   @override
   Future<String> addOwnTruck({required String headPlate, required String type, String trailerPlate = '', double? tons, String? headExp, String? trailerExp}) async {
     await _wait();
-    return 'TR-MOCK';
+    return '';
   }
 
   @override
-  Future<CarAccount> carAccount({required bool asAgent}) async {
+  Future<CarAccount> carAccount({required bool asAgent, String? truck}) async {
     await _wait();
     double sum(String t, String kind) => [for (final e in _entries) if (e['truck'] == t && e['kind'] == kind) (e['amount'] as num).toDouble()].fold(0, (a, b) => a + b);
     Map<String, double> byCat(String t) {
@@ -681,30 +668,25 @@ class MockAgentService implements AgentService {
       return m;
     }
 
-    Map<String, Object?> truck(String code, String plate, String type, double dz, int trips, double ext) {
-      final manual = sum(code, 'income');
+    Map<String, Object?> truck(String code) {
+      final income = sum(code, 'income');
       final exp = sum(code, 'expense');
-      final income = dz + ext + manual;
       return {
-        'truck': code, 'plate': plate, 'type': type,
-        'income': {'from_diziel': dz, 'diziel_trips': trips, 'external': ext, 'manual': manual, 'total': income},
+        'truck': code, 'plate': code, 'type': '',
+        'income': {'from_diziel': 0.0, 'diziel_trips': 0, 'external': 0.0, 'manual': income, 'total': income},
         'expenses': {'total': exp, 'by_category': byCat(code)},
         'profit': income - exp,
-        'profit_per_trip': trips == 0 ? null : (income - exp) / trips,
+        'profit_per_trip': null,
       };
     }
 
-    final a = truck('TR-009', 'ق ن د 3347', 'تريلا ستارة', 41200, 3, 6000);
-    final b = truck('TR-014', 'ع ط ب 5821', 'تريلا فرش', 22800, 2, 0);
-    double tot(String k) => ((a[k] as Map?) ?? const {}).isEmpty ? 0 : 0;
-    final income = (a['income'] as Map)['total'] as double;
-    final incomeB = (b['income'] as Map)['total'] as double;
-    final exp = (a['expenses'] as Map)['total'] as double;
-    final expB = (b['expenses'] as Map)['total'] as double;
-    tot('x');
+    final codes = <String>{for (final e in _entries) '${e['truck'] ?? ''}'}..remove('');
+    final trucks = <Map<String, Object?>>[for (final c in codes) truck(c)];
+    final income = codes.fold<double>(0, (a, c) => a + sum(c, 'income'));
+    final expense = codes.fold<double>(0, (a, c) => a + sum(c, 'expense'));
     return CarAccount({
-      'trucks': [a, b],
-      'total': {'income': income + incomeB, 'expenses': exp + expB, 'profit': income + incomeB - exp - expB},
+      'trucks': trucks,
+      'total': {'income': income, 'expenses': expense, 'profit': income - expense},
       'categories': {
         'expense': ['وقود', 'صيانة', 'إطارات', 'قطع غيار', 'رسوم طريق', 'تأمين وتراخيص', 'مرتب سائق', 'غسيل وتشحيم', 'غرامات', 'أخرى'],
         'income': ['إيراد خارجي', 'أخرى'],
@@ -714,15 +696,15 @@ class MockAgentService implements AgentService {
   }
 
   @override
-  Future<List<CarEntry>> carEntries({required bool asAgent}) async {
+  Future<List<CarEntry>> carEntries({required bool asAgent, String? truck}) async {
     await _wait();
-    return [for (final e in _entries) CarEntry(e)];
+    return [for (final e in _entries) if (truck == null || e['truck'] == truck) CarEntry(e)];
   }
 
   @override
   Future<void> addCarEntry({required bool asAgent, required String truck, required String kind, required String category, required double amount, String? date, String note = ''}) async {
     await _wait();
-    _entries.insert(0, {'id': _entries.length + 10, 'truck': truck, 'kind': kind, 'category': category, 'amount': amount, 'date': date ?? '2026-11-28', 'note': note, 'mine': true, 'can_void': true});
+    _entries.insert(0, {'id': _entries.length + 10, 'truck': truck, 'kind': kind, 'category': category, 'amount': amount, 'date': date ?? '', 'note': note, 'mine': true, 'can_void': true});
   }
 
   @override
@@ -732,7 +714,7 @@ class MockAgentService implements AgentService {
   }
 
   @override
-  Future<List<RepairPayment>> repairPayments({required bool asAgent}) async {
+  Future<List<RepairPayment>> repairPayments({required bool asAgent, String? truck}) async {
     await _wait();
     return [for (final r in _repairs) RepairPayment(r)];
   }
@@ -743,7 +725,7 @@ class MockAgentService implements AgentService {
     _repairs.insert(0, {
       'id': _repairs.length + 10,
       'truck': truck,
-      'plate': truck == 'TR-009' ? 'ق ن د 3347' : 'ع ط ب 5821',
+      'plate': truck,
       'date': date,
       'workshop': workshop,
       'description': description,
@@ -761,7 +743,7 @@ class MockAgentService implements AgentService {
   @override
   Future<void> requestChange(String truck, {String toAgent = '', required String reason}) async {
     await _wait();
-    _changes.insert(0, {'id': _changes.length + 1, 'truck': truck, 'plate': truck, 'from_name': 'وكيل تجريبي', 'to_name': '', 'owner_name': '', 'status': 'pending_agent', 'status_label': 'بانتظار رد الوكيل', 'reason': reason, 'can_agent_decide': false, 'can_cancel': true});
+    _changes.insert(0, {'id': _changes.length + 1, 'truck': truck, 'plate': truck, 'from_name': '', 'to_name': '', 'owner_name': '', 'status': 'pending_agent', 'status_label': 'بانتظار رد الوكيل', 'reason': reason, 'can_agent_decide': false, 'can_cancel': true});
   }
 
   @override
@@ -803,7 +785,7 @@ class MockAgentService implements AgentService {
   @override
   Future<List<TruckAssignment>> assignments({required bool asAgent}) async {
     await _wait();
-    return [for (final a in _assigns) TruckAssignment(asAgent ? a : {...a, 'can_decide': false, 'other_name': 'وكيل تجريبي'})];
+    return [for (final a in _assigns) TruckAssignment(asAgent ? a : {...a, 'can_decide': false, 'other_name': ''})];
   }
 
   @override
@@ -823,7 +805,7 @@ class MockAgentService implements AgentService {
   @override
   Future<List<TruckRequest>> truckRequests({required bool asAgent}) async {
     await _wait();
-    return [for (final r in _requests) TruckRequest(asAgent ? r : {...r, 'can_cancel': false, 'can_decide': r['status'] == 'pending', 'other_name': 'وكيل تجريبي'})];
+    return [for (final r in _requests) TruckRequest(asAgent ? r : {...r, 'can_cancel': false, 'can_decide': r['status'] == 'pending', 'other_name': ''})];
   }
 
   @override

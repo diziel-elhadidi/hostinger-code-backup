@@ -41,6 +41,9 @@ Backend makeBackend({String trackingPath = 'portal/home', String area = 'client'
         catalog: StaticCatalogService([for (final v in vehicleCatalog) v.nameAr]),
         driver: MockDriverService(),
         portal: MockPortalService(),
+        // Development only: tool/build.sh refuses to build without an API base,
+        // so this branch cannot end up in a built app.
+        agent: MockAgentService(),
       ),
     );
   }
