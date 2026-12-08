@@ -8,7 +8,35 @@
 const fs = require('node:fs'); const path = require('node:path');
 const D = require('./db'); const EX = require('./extras'); const K = require('./compute'); const M = require('./meta');
 
-const READ = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'];
+
+// p88: لزق لينك مكان من خرائط جوجل ← إحداثيات + اسم + عنوان (من السيرفر، عشان الـredirect والـCORS)
+const HTTPS = require('node:https');
+const OKHOST = (h) => /^(www\.|maps\.)?google\.[a-z.]{2,6}$/.test(h) || h === 'maps.app.goo.gl' || h === 'goo.gl' || h === 'g.co';
+const dec = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
+function coordsOf(raw) {
+  const s = dec(dec(String(raw || ''))); const ok = (a, b) => isFinite(a) && isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180 && (a !== 0 || b !== 0);
+  const pats = [/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/, /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/, /[?&](?:q|query|ll|destination|center|daddr)=(-?\d{1,2}\.\d+)[,+ ]+(-?\d{1,3}\.\d+)/, /\/(?:search|place|dir)\/(-?\d{1,2}\.\d+),\+?(-?\d{1,3}\.\d+)/, /^\s*(-?\d{1,2}\.\d+)\s*[,،\s]\s*(-?\d{1,3}\.\d+)\s*$/];
+  for (const re of pats) { const m = s.match(re); if (m && ok(+m[1], +m[2])) return { lat: +m[1], lng: +m[2] }; }
+  return null; }
+function nameOf(raw) { const m = dec(dec(String(raw || ''))).match(/\/place\/([^/@?]+)/); if (!m) return null; const t = m[1].split('&')[0].replace(/\+/g, ' ').replace(/[\u202a-\u202e]/g, '').trim(); if (!t || /^-?\d+\.\d+,/.test(t)) return null;
+  const i = t.search(/[,،]/); const cl = (x) => String(x).replace(/&.*$/, '').replace(/^[\s,،]+/, '').replace(/[\s,،]+$/, '').trim(); return i > 0 ? { name: cl(t.slice(0, i)), addr: cl(t.slice(i + 1)) } : { name: cl(t), addr: '' }; }
+const hop = (u) => new Promise((resolve, reject) => { const x = new URL(u); if (x.protocol !== 'https:' || !OKHOST(x.hostname)) return reject(new Error('host'));
+  const rq = HTTPS.request(x, { method: 'GET', headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) Safari/605.1.15', 'Accept-Language': 'ar' }, timeout: 8000 }, (r) => { r.resume(); resolve({ status: r.statusCode, loc: r.headers.location ? new URL(r.headers.location, u).toString() : null }); });
+  rq.on('timeout', () => rq.destroy(new Error('timeout'))); rq.on('error', reject); rq.end(); });
+async function resolveOne(url) { let s0 = String(url || '').trim(); const mU = s0.match(/https?:\/\/[^\s]+/i); let u = mU ? mU[0].replace(/[)\]}>"'\u060c\u061b,.]+$/, '') : s0.split(/\s+/).pop(); if (!/^https?:\/\//i.test(u)) { const c = coordsOf(u); return c ? { final: u } : null; } u = u.replace(/^http:/i, 'https:');
+  for (let i = 0; i < 6; i++) { const c = coordsOf(u); if (c && nameOf(u)) return { final: u }; let r; try { r = await hop(u); } catch { return c ? { final: u } : (i ? { final: u } : null); } if (r.status >= 300 && r.status < 400 && r.loc) { u = r.loc; continue; } break; }
+  return { final: u }; }
+async function resolveLink(url) { const s0 = String(url || '').trim(); const mU = s0.match(/https?:\/\/[^\s]+/i); const base = mU ? mU[0].replace(/[)\]}>"'\u060c\u061b,.]+$/, '') : s0.split(/\s+/).pop(); const r = await resolveOne(base); if (!r) return null;
+  const rest = mU ? s0.slice(mU.index + mU[0].length).trim() : ''; if (coordsOf(r.final) || !rest || /https?:\/\//i.test(rest) || !/\/place\//.test(r.final)) return r;
+  const w = rest.split(/\s+/).slice(0, 6); const j = await resolveOne(base + '%20' + w.join('%20')); return j && nameOf(j.final) ? j : r; }
+const nomi = (q) => new Promise((resolve) => { const rq = HTTPS.get('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=eg&accept-language=ar&q=' + encodeURIComponent(q), { headers: { 'User-Agent': 'Diziel-Ops/1.0 (ops@diziel.app)' }, timeout: 8000 }, (r) => { let b = ''; r.on('data', (c) => { b += c; if (b.length > 50000) r.destroy(); }); r.on('end', () => { try { const j = JSON.parse(b)[0]; resolve(j ? { lat: +j.lat, lng: +j.lon } : null); } catch { resolve(null); } }); });
+  rq.on('timeout', () => rq.destroy()); rq.on('error', () => resolve(null)); });
+async function parseLink(raw) { const r = await resolveLink(raw); if (!r) return null; const c = coordsOf(r.final), n = nameOf(r.final);
+  if (c) return Object.assign({ approx: false, name: n ? n.name : '', addr: n ? n.addr : '' }, c);
+  if (n) { const tries = [n.addr, n.addr.replace(/^\d+\s+/, ''), n.addr.split(/[,،]/).slice(0, 2).join(' ')].filter(Boolean); for (const q of tries) { const g = await nomi(q); if (g) return Object.assign({ approx: true, name: n.name, addr: n.addr }, g); } return { nocoords: true, name: n.name, addr: n.addr }; }
+  return null; }
+
+const READ = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'];   // 7 ديسمبر: المحاسب شغال على الأماكن، لكن المقر والفروع مقفول عليه تحت
 const WRITE = ['admin', 'executive', 'operations', 'data'];
 const DEL = ['admin', 'executive'];
 const KINDS = ['تحميل', 'تنزيل', 'تحميل وتنزيل'];
@@ -133,7 +161,7 @@ function hubRoute(ctx, today) {
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] !== 'places') return false;
-  if (!canRead(u)) throw forbid('الأماكن للتشغيل والإدارة');
+  if (!canRead(u)) throw forbid('الأماكن للتشغيل والإدارة'); if (u.role === 'accountant' && String(p[1] || '') === 'hub') throw forbid('المقر والفروع مش من شغل الحسابات');   // 7 ديسمبر
   const today = new Date().toISOString().slice(0, 10);
 
   if (method === 'GET' && p[1] === 'hub') return hubRoute(ctx, today);
@@ -158,6 +186,12 @@ async function route(ctx) {
   }
 
   const body = method === 'POST' ? await readBody(req, 12e6) : {};
+  if (method === 'POST' && p[1] === 'parse-link') {
+    if (!canWrite(u)) throw forbid('إضافة الأماكن للتشغيل والإدارة'); if (require('./track').tooMany('plink|' + u.id, 12)) throw bad('محاولات كتير. استنى دقيقة وجرّب تاني.');
+    const r = await parseLink(String(body.url || '').slice(0, 800)); if (!r) throw bad('اللينك ده مش مقروء، الصق لينك المكان من خرائط جوجل');
+    if (r.nocoords) return send(res, 200, { ok: true, nocoords: true, name: r.name || '', addr: r.addr || '' }), true;
+    return send(res, 200, { ok: true, lat: +r.lat.toFixed(6), lng: +r.lng.toFixed(6), name: r.name || '', addr: r.addr || '', approx: !!r.approx }), true;
+  }
   if (method === 'POST' && !p[1]) {   // إضافة مكان
     if (!canWrite(u)) throw forbid('إضافة الأماكن للتشغيل والإدارة');
     const name = String(body.name || '').trim().slice(0, 120), desc = String(body.addr_desc || '').trim().slice(0, 600);

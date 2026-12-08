@@ -4,7 +4,7 @@
 //   فاتورة العميل   : أول ما النقلة تبقى تحت التشغيل ومتسعّرة        من ح/ العميل          إلى ح/ إيراد مؤجل + الضريبة
 //   اعتراف الإيراد  : لحظة تسجيل التسليم مع إثبات تسليم مرفوع         من ح/ الإيراد المؤجل   إلى ح/ إيرادات النقل
 //   فاتورة المورد   : تحت التسوية لحد اعتماد التسوية من الحسابات     من ح/ تكلفة النقل     إلى ح/ موردين تحت التسوية ← ثم ح/ المورد
-//   عهدة السائق     : السائق استلم من العميل (عربون)                 من ح/ المورد          إلى ح/ العميل
+//   عهدة السائق     : السائق استلم من العميل (عهدة)                 من ح/ المورد          إلى ح/ العميل
 //   GET /api/journal?from=&to=&party=&q=&limit=
 const M = require('./meta'); const K = require('./compute'); const D = require('./db');
 const { N, round2, blank } = K;
@@ -59,7 +59,7 @@ function build(opts) {
   }
   // ---- فواتير أوامر الشغل: الشاحنات اللي لسه ما اتنفذتش. الفاتورة على العميل، والإيراد مؤجل (خصم) لحد ما النقلة تتنفذ وتاخد مكانها بفاتورتها الفعلية ----
   for (const f of R.offers) if (f.wo_inv) add(f.date, f.code, KIND.cinv, `فاتورة أمر الشغل ${f.code}: ${f.wo_left} شاحنة لسه ما اتنفذتش`, [[cl(f.client), f.wo_inv, 0], [g(ACC.wo), 0, f.wo_inv]], { cur: f.currency, offer: f.code, route: route(f) });
-  // ---- العُهد السارية: عربون للعميل، وعهدة تحت الحساب على المورد لحين التسوية ----
+  // ---- العُهد السارية: دفعة مقدمة للعميل، وعهدة تحت الحساب على المورد لحين التسوية ----
   for (const x of R.custody) {
     if (!x._on) continue; const o = ops.get(x.operation); if (!o || !o._due) continue; const a = N(x.amount);
     const cAcc = blank(o.c_rate) ? g(ACC.wait) : cl(o.client); const sAcc = blank(o.s_rate) ? g(ACC.wait) : o._spay ? sp(o.supplier) : hold(o.supplier);
@@ -106,7 +106,7 @@ function list(url, opts) {
 
 async function route({ res, url, p, method, u, send, forbid }) {
   if (p[0] !== 'journal') return false;
-  if (!M.FINANCE.includes(u.role)) throw forbid('دفتر اليومية للإدارة والحسابات فقط');
+  if (!M.FINANCE.includes(u.role) && u.role !== 'reviewer') throw forbid('دفتر اليومية للإدارة والحسابات فقط');
   if (method === 'GET' && !p[1]) return send(res, 200, list(url, { showTest: u.role === 'admin' && url.searchParams.get('show_test') === '1' })), true;
   return false;
 }

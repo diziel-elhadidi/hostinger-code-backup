@@ -102,7 +102,7 @@ h1{font-size:20px;margin:6px 0 2px}.sub{color:#9db0cc;font-size:13px;margin-bott
 .filters{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 6px}
 .chip{display:inline-block;padding:6px 11px;border-radius:999px;background:#16213a;border:1px solid #26365a;color:#c6d4e8;font-size:13px;text-decoration:none}
 .chip.on{background:#2563eb;border-color:#2563eb;color:#fff}
-.lbl{font-size:12px;color:#7d90ad;margin:10px 0 4px}
+.lbl{font-size:12px;color:#7d90ad;margin:10px 0 4px}.frow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:9px 0 0}.frow .lbl{margin:0}.frow .filters{margin:0}
 h2{font-size:15px;margin:20px 0 8px;color:#93c5fd;display:flex;align-items:center;gap:8px}
 h2 span{background:#1e293b;color:#9db0cc;font-size:12px;padding:2px 8px;border-radius:999px;font-weight:400}
 .card{background:#16213a;border:1px solid #26365a;border-radius:12px;padding:11px 13px;margin-bottom:9px}
@@ -143,8 +143,8 @@ function render(u, q, embed) {
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>مهام المشروع — ديزل</title><style>${CSS}</style></head><body><div class="wrap">
 ${embed ? '<style>html,body{background:#F4F7FB}.wrap{padding:10px 8px 24px;max-width:100%}.bar{background:#fff;border-color:#E2E8F0}.big{color:#0A2230}.big small{color:#5b6b82}.track{background:#E7EDF6}.lbl{color:#7b8aa1}h2{color:#1D4ED8}h2 span{background:#EEF2F8;color:#5b6b82}.card{background:#fff;border-color:#E2E8F0;box-shadow:0 1px 2px rgba(16,24,40,.05)}.card .t{color:#0A2230}.note{color:#5b6b82}.date{color:#8794a8}.who{color:#33415c}.chip{background:#fff;border-color:#DCE3EE;color:#33415c}.chip.on{background:#2563eb;border-color:#2563eb;color:#fff}.empty{color:#5b6b82}</style>' : '<h1>مهام المشروع</h1><div class="sub">كل اللي اتبني واللي فاضل، على النظام نفسه</div>'}
 <div class="bar"><div class="big">خلص ${done} <small>من ${all.length}</small></div><div class="track"><i style="width:${pct}%"></i></div></div>
-<div class="lbl">الحالة</div><div class="filters">${chip(qs('status', ''), 'الكل', !st)}${STATUSES.map((s) => chip(qs('status', s), s, st === s)).join('')}</div>
-<div class="lbl">مين واقف عليه</div><div class="filters">${chip(qs('who', ''), 'الكل', !ow)}${OWNERS.map((s) => chip(qs('who', s), s, ow === s)).join('')}</div>
+<div class="frow"><span class="lbl">الحالة</span><div class="filters">${chip(qs('status', ''), 'الكل', !st)}${STATUSES.map((s) => chip(qs('status', s), s, st === s)).join('')}</div></div>
+<div class="frow"><span class="lbl">مين واقف عليه</span><div class="filters">${chip(qs('who', ''), 'الكل', !ow)}${OWNERS.map((s) => chip(qs('who', s), s, ow === s)).join('')}</div></div>
 ${groups.map(([a, rows]) => `<h2>${esc(a)} <span>${rows.length}</span></h2>${rows.map(card).join('')}`).join('')}
 ${other.length ? `<h2>غير مصنّف <span>${other.length}</span></h2>${other.map(card).join('')}` : ''}
 ${list.length ? '' : '<div class="empty">مفيش مهام مطابقة للفلتر ده.</div>'}

@@ -88,7 +88,7 @@
   }
 
   function paintCenter() {
-    if (!S.ui) return;
+    if (!S.ui || !S.ui.card) return;
     var vw = window.innerWidth, vh = window.innerHeight, bars = S.ui.bars;
     bars[0].style.cssText = 'position:fixed;left:0;top:0;width:' + vw + 'px;height:' + vh + 'px;z-index:' + Z + ';background:rgba(11,34,64,.74);';
     bars[1].style.cssText = 'display:none;'; bars[2].style.cssText = 'display:none;'; bars[3].style.cssText = 'display:none;';
@@ -99,7 +99,7 @@
   }
 
   function paint(target) {
-    if (!S.ui) return;
+    if (!S.ui || !S.ui.card) return;
     var r = target.getBoundingClientRect(), pad = 6;
     var x = Math.max(0, r.left - pad), y = Math.max(0, r.top - pad);
     var w = Math.min(window.innerWidth, r.width + pad * 2), h = Math.min(window.innerHeight, r.height + pad * 2);
@@ -208,6 +208,21 @@
     toastIt('خلصت الجولة. تقدر تعيدها أي وقت من «دليل الخطوات».');
   }
 
+  // 2026-12-05: repaint/onMove لازم يكونوا في سكوب الـIIFE — show() بتنادي repaint
+  // في مؤقتات التمرير الناعم، وقبل كده كانوا متعرّفين جوه buildUi فبيرمي ReferenceError.
+  var _rp = 0;
+  function repaint() {
+    if (!S.ui) return;
+    var s = S.steps[S.i];
+    if (!s) return;
+    var t = find(s);
+    if (t) paint(t);
+  }
+  function onMove() {
+    if (_rp) return;
+    _rp = requestAnimationFrame(function () { _rp = 0; repaint(); });
+  }
+
   function buildUi() {
     injectStyle();
     if (S.ui) return;
@@ -220,18 +235,6 @@
       else if (e.key === 'ArrowRight') { e.preventDefault(); back(); }
     };
     document.addEventListener('keydown', S.key, true);
-    var _rp = 0;
-  function repaint() {
-    if (!S.ui) return;
-    var s = S.steps[S.i];
-    if (!s) return;
-    var t = find(s);
-    if (t) paint(t);
-  }
-  function onMove() {
-    if (_rp) return;
-    _rp = requestAnimationFrame(function () { _rp = 0; repaint(); });
-  }
   window.addEventListener('resize', onMove);
   window.addEventListener('scroll', onMove, true);
   }
@@ -266,6 +269,7 @@
   }
 
   function maybeAuto() {
+    if (location.pathname.indexOf("/client") === 0 || document.querySelector(".dz-top, .dz-ham")) return;   // 2026-12-07 (قرار محمد): مفيش جولة تعريفية تفتح لوحدها في تطبيق العميل
     if (S.ui || S.busy || S.autoTried) return;
     S.autoTried = true;
     api('/api/tour/next').then(function (r) {

@@ -1,8 +1,6 @@
 'use strict';
 const M = require('./meta'); const D = require('./db'); const CG = require('./cargo');
 
-// أقسام المقر: الأكواد اللي بتتحفظ في tasks.dept بتيجي من aihq.js — هنا بنترجمها للاسم العربي للعرض
-const DEPT_NAMES = { ops: 'التشغيل', sales: 'المبيعات', acc: 'الحسابات', maint: 'الصيانة', sec: 'الأمن والتدقيق', it: 'التقنية', mkt: 'التسويق', exec: 'الإدارة', 'عام': 'عام' };
 const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const dayDiff = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86400000);
 const addDays = (iso, n) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10);
@@ -239,7 +237,7 @@ function computeAll() {
       const nx = rentNext(o, o._rent_all, today); o._rent_next = nx; o._rent_wait = o._rent_all.filter(b => b._wait).length; o.rent_until = o._rent_all.filter(b => !b._void && !b._no).reduce((m, b) => b.to_date && b.to_date > (m || '') ? b.to_date : m, null);
     }
     o._cded = round2(N(o.c_custody) + N(o.c_office) + N(o.c_short)); o._sded = round2(N(o.s_custody) + N(o.s_office) + N(o.s_short));
-    o.weight_diff = !blank(o.load_weight) && !blank(o.unload_weight) ? round2(N(o.load_weight) - N(o.unload_weight)) : null;
+    o.weight_diff = !blank(o.load_weight) && !blank(o.unload_weight) && isFinite(N(o.load_weight)) && isFinite(N(o.unload_weight)) ? round2(N(o.load_weight) - N(o.unload_weight)) : null;   // قيمة مش رقم (تاريخ/نص) = مش متسجل، مفيش عجز
     o.ins_margin = (!blank(o.ins_price) || !blank(o.ins_cost)) ? round2(N(o.ins_price) - N(o.ins_cost)) : null;   // تأمين البضاعة: بنشتريه من شركة التأمين وبنبيعه للعميل، والفرق ربح الخدمة
     o.margin = hasC && hasS && cc === sc ? round2(o.client_price - o.supplier_price - N(o.other_costs)) : null;   // عملتين مختلفتين: مفيش ربحية من غير سعر صرف
     o.margin_pct = o.margin === null || o.supplier_price === 0 ? null : o.margin / o.supplier_price;
@@ -414,7 +412,6 @@ function computeAll() {
   for (const t of R.tasks) {
     const pj = prj.get(t.project); t.project_name = pj ? pj.name : '';
     const a = emp.get(t.assignee); t.assignee_name = a ? a.name : (t.assignee ? 'كود غير موجود' : '');
-    t.dept_name = DEPT_NAMES[t.dept] || (t.dept ? String(t.dept) : '');
     t.due_status = ['مكتملة', 'منفذ', 'ملغاة'].includes(t.status) ? '' : blank(t.due) ? 'بدون موعد' : t.due < today ? 'متأخرة' : t.due === today ? 'اليوم' : 'قادمة';
     if (t.operation || t.party) t.link_state = 'مربوط';   // الربط بالشغل: رحلة أو طرف
   }

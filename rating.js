@@ -67,7 +67,7 @@ function fill(c, h) {
 // ما يراه المستخدم: عامل السداد وسببه للماليات والمبيعات فقط
 const viewOf = (x, fin) => x._power ? { score: x._power.score, label: x._power.label, factors: x._power.factors.filter(f => !f.fin || fin).map(f => ({ l: f.l, w: f.w, v: f.v, why: f.why })) } : null;
 async function route({ res, url, p, method, u, send, forbid, nf }) {
-  if (p[0] !== 'rating' || method !== 'GET') return false; const K = require('./compute'); const SC = require('./scope'); const c = K.computeAll(); const kind = String(url.searchParams.get('kind') || ''); const code = String(url.searchParams.get('code') || '');
+  if (p[0] !== 'rating' || method !== 'GET') return false; if (u.role === 'accountant') throw forbid('تقييم الأطراف مش من شغل الحسابات'); const K = require('./compute'); const SC = require('./scope'); const c = K.computeAll(); const kind = String(url.searchParams.get('kind') || ''); const code = String(url.searchParams.get('code') || '');
   const fin = M.FINANCE.includes(u.role) || u.role === 'sales'; const E = M.entities; const can = (e) => E[e].read.includes(u.role);
   const KINDS = { clients: ['parties', (x) => x.type.startsWith('عميل')], suppliers: ['parties', (x) => x.type === 'مورد'], drivers: ['drivers', () => true] }; const def = KINDS[kind]; if (!def) throw nf();
   if (!can(def[0]) || (def[0] === 'parties' && !SC.partySides(u).includes(kind))) throw forbid('التقييم ده مش من شغل قسمك');

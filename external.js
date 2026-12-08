@@ -15,8 +15,8 @@ function nextCode() { const y = new Date().getFullYear(); const r = D.db.prepare
 const linkOf = (code) => D.db.prepare('SELECT * FROM track_links WHERE operation=? AND revoked=0 ORDER BY id DESC LIMIT 1').get(code);
 function view(r, admin) {
   const L = r.status === 'approved' ? linkOf(r.code) : null;
-  const v = { id: r.id, code: r.code, status: r.status, status_label: ST[r.status], truck: r.truck, plate: r.plate || '', driver_name: r.driver_name || '', driver_phone: r.driver_phone || '', from_place: r.from_place, to_place: r.to_place, cargo: r.cargo || '', cargo_type: r.cargo_type || '', trip_scope: r.trip_scope, tons: r.tons, price: r.price, currency: r.currency || 'جنيه', start_date: r.start_date, ack_at: r.ack_at, reject_reason: r.reject_reason || '', created_at: r.created_at, done_at: r.done_at || null, notes: r.notes || '',
-    tracking: L ? { token: L.token, path: '/t/' + L.token + (L.wtoken ? '?w=' + L.wtoken : '') } : null, can_complete: r.status === 'approved', can_cancel: r.status === 'pending' };
+  const v = { id: r.id, code: r.code, status: r.status, status_label: ST[r.status], truck: r.truck, plate: r.plate || '', driver_name: r.driver_name || '', driver_code: r.driver || '',   // رقم السواق مبيتبعتش بره from_place: r.from_place, to_place: r.to_place, cargo: r.cargo || '', cargo_type: r.cargo_type || '', trip_scope: r.trip_scope, tons: r.tons, price: r.price, currency: r.currency || 'جنيه', start_date: r.start_date, ack_at: r.ack_at, reject_reason: r.reject_reason || '', created_at: r.created_at, done_at: r.done_at || null, notes: r.notes || '',
+    tracking: L ? { token: L.token, path: '/t/' + L.token } : null, can_complete: r.status === 'approved', can_cancel: r.status === 'pending' };
   if (admin) { const who = r.kind === 'agent' ? D.db.prepare('SELECT name FROM agents WHERE code=?').get(r.by_party) : D.getRow('parties', r.by_party); Object.assign(v, { kind: r.kind, by_party: r.by_party, by_name: who ? who.name : '', ack_text: r.ack_text || '', approved_by: r.approved_by || '', approved_at: r.approved_at || null }); }
   return v;
 }

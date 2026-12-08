@@ -466,8 +466,8 @@
   function showDecisions(ds, st) {
     overlay('حالة القرارات — إجمالي ' + (+st.total || ds.length) + ' • مفتوح ' + (+st.open_n || 0) + ' • مقفول ' + (+st.done_n || 0), function (k) {
       var _bar = el('div', 'display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap');
-      var _b1 = el('a', 'flex:1;text-align:center;text-decoration:none;background:' + TEAL + ';color:#fff;border-radius:999px;padding:9px 12px;font-size:12.5px;font-weight:900', '+ قرار جديد'); _b1.href = '/decisions.html?new=1';
-      var _b2 = el('a', 'flex:1;text-align:center;text-decoration:none;border:1px solid ' + TEAL + ';color:' + TEAL + ';border-radius:999px;padding:9px 12px;font-size:12.5px;font-weight:900', 'فتح صفحة القرارات'); _b2.href = '/decisions.html';
+      var _b1 = el('a', 'flex:1;text-align:center;text-decoration:none;background:' + TEAL + ';color:#fff;border-radius:999px;padding:9px 12px;font-size:12.5px;font-weight:900', '+ قرار جديد'); _b1.href = '#/decisions';
+      var _b2 = el('a', 'flex:1;text-align:center;text-decoration:none;border:1px solid ' + TEAL + ';color:' + TEAL + ';border-radius:999px;padding:9px 12px;font-size:12.5px;font-weight:900', 'فتح صفحة القرارات'); _b2.href = '#/decisions';
       _bar.appendChild(_b1); _bar.appendChild(_b2); k.appendChild(_bar);
       var groups = {};
       ds.forEach(function (x) { var dd = String(x.dept || '') || 'غير محال على قسم'; (groups[dd] = groups[dd] || []).push(x); });
@@ -546,36 +546,13 @@
       });
     });
   }
-  /* ===== الأقسام: كل قسم بيفتح لوحة تفاصيله — مهامه وموظفيه وأرقامه + إنشاء مهمة من جوه القسم ===== */
-  var ORG = [];   /* موظفين الشركة من نفس رد /api/aihq/hq — كل واحد ومعاه قسمه المحسوب من مهامه */
-  function loadTasks(cb) {
-    fetch('/api/aihq/hq', { cache: 'no-store', credentials: 'same-origin', headers: { accept: 'application/json' } })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        ALL = (d && d.all_tasks) || []; ORG = (d && d.org) || [];
-        if (!ALL.length) console.error('all_tasks فاضي — الشاشة هتعرض أرقام صفر');
-        if (cb) cb();
-      }).catch(function (e) { console.error('tasks reload', e && e.message); if (cb) cb(); });
-  }
-  function empOf(code) { for (var i = 0; i < ORG.length; i++) { if (String(ORG[i].code) === String(code)) return ORG[i]; } return null; }
-  function empName(code) { var e = empOf(code); return e ? String(e.name || code) : String(code || ''); }
-  function deptEmps(id) { return ORG.filter(function (e) { return String(e.dept || '') === id; }); }
-  function deptStats(id) {
-    var dt = ALL.filter(function (t) { return String(t.dept || '') === id; });
-    var done = dt.filter(function (t) { return isDone(t.status); });
-    var open = dt.filter(function (t) { return !isDone(t.status); });
-    var late = open.filter(function (t) { var a = ms(t.created_at); return a && (Date.now() - a) > 3 * 86400000; });
-    var last = dt.reduce(function (m, t) { var v = Math.max(ms(t.updated_at), ms(t.done_at), ms(t.created_at)); return v > m ? v : m; }, 0);
-    var sts = {}; dt.forEach(function (t) { var st = String(t.status || 'بدون حالة'); sts[st] = (sts[st] || 0) + 1; });
-    return { dt: dt, done: done, open: open, late: late, last: last, sts: sts };
-  }
-  function deptOwner(id) { var o = ''; DEPTS.forEach(function (x) { if (x.id === id) o = x.owner || ''; }); return o; }
-  function deptName(id) { return NAMES[id] || id; }
-
   function showDepts() {
+    var counts = {};
+    ALL.forEach(function (t) { var dd = String(t.dept || ''); if (!dd) return; counts[dd] = counts[dd] || { total: 0, done: 0 }; counts[dd].total++; if (isDone(t.status)) counts[dd].done++; });
+    var ids = Object.keys(counts);
     var ov = el('div', 'position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;background:' + BG + ';z-index:2200;display:flex;align-items:center;justify-content:center;padding:14px');
-    var k = el('div', 'background:var(--card,#fff);border:1px solid ' + LINE + ';border-radius:16px;padding:14px;max-width:800px;width:100%;max-height:88vh;overflow:auto;text-align:start');
-    var ttl = el('div', 'font-weight:900;font-size:15px;margin-bottom:8px', 'الأقسام');
+    var k = el('div', 'background:var(--card,#fff);border:1px solid ' + LINE + ';border-radius:16px;padding:14px;max-width:620px;width:100%;max-height:88vh;overflow:auto;text-align:start');
+    var ttl = el('div', 'font-weight:900;font-size:15px;margin-bottom:8px', 'الأقسام — ' + ids.length + ' قسم • إجمالي ' + ALL.length + ' مهمة');
     var pane = el('div', '');
     k.appendChild(ttl); k.appendChild(pane);
     var cl = el('div', 'margin-top:10px;text-align:center;padding:8px;border:1px solid ' + LINE + ';border-radius:10px;font-size:12px;font-weight:800;cursor:pointer', 'إغلاق');
@@ -583,10 +560,15 @@
     ov.onclick = function (ev) { if (ev.target === ov) ov.remove(); };
     k.appendChild(cl); ov.appendChild(k); document.body.appendChild(ov);
 
-    function allIds() {
-      var out = DEPTS.map(function (d) { return d.id; });
-      ALL.forEach(function (t) { var d = String(t.dept || ''); if (d && out.indexOf(d) < 0) out.push(d); });
-      return out;
+    /* كل الأرقام من ALL = all_tasks اللي بتغذي الأوفرلاي نفسه — مفيش حساب في الواجهة من مصدر تاني */
+    function deptStats(id) {
+      var dt = ALL.filter(function (t) { return String(t.dept || '') === id; });
+      var done = dt.filter(function (t) { return isDone(t.status); });
+      var open = dt.filter(function (t) { return !isDone(t.status); });
+      var late = open.filter(function (t) { var a = ms(t.created_at); return a && (Date.now() - a) > 3 * 86400000; });
+      var last = dt.reduce(function (m, t) { var v = Math.max(ms(t.last_update), ms(t.done_at), ms(t.created_at)); return v > m ? v : m; }, 0);
+      var sts = {}; dt.forEach(function (t) { var s = String(t.status || 'بدون حالة'); sts[s] = (sts[s] || 0) + 1; });
+      return { dt: dt, done: done, open: open, late: late, last: last, sts: sts };
     }
     function backRow() {
       var b = el('div', 'display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid ' + LINE + ';border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;color:' + TEAL + ';margin-bottom:8px', '→ رجوع للأقسام');
@@ -595,46 +577,35 @@
       b.onkeydown = function (ev) { if (ev.key === 'Enter') list(); };
       return b;
     }
-    function cardBox() { return el('div', 'padding:10px 12px;border:1px solid ' + LINE + ';border-radius:12px;margin-bottom:8px'); }
-    function secTitle(txt, sub) { var b = el('div', 'font-size:12.5px;font-weight:900;margin-bottom:6px', txt); if (sub) b.appendChild(el('span', 'font-weight:600;color:' + MUT + ';font-size:11px;margin-inline-start:6px', sub)); return b; }
-
-    /* ---------- القايمة ---------- */
     function list() {
-      var ids = allIds();
-      var withTasks = ids.filter(function (id) { return ALL.some(function (t) { return String(t.dept || '') === id; }); }).length;
-      ttl.textContent = 'الأقسام — ' + withTasks + ' قسم فيها مهام • إجمالي ' + ALL.length + ' مهمة';
+      ttl.textContent = 'الأقسام — ' + ids.length + ' قسم • إجمالي ' + ALL.length + ' مهمة';
       pane.innerHTML = '';
       if (PROJ) pane.appendChild(el('div', 'font-size:12px;font-weight:800;color:' + TEAL + ';margin-bottom:8px;line-height:1.7', 'نسبة إنجاز المشروع ' + PROJ.pct + '% — مقفول ' + PROJ.done + ' من ' + PROJ.total + ' • مفتوح ' + PROJ.open + ' • خطة التطوير ' + PROJ.plan_done + ' من ' + PROJ.plan_total + ' • المهام ' + PROJ.tasks_done + ' من ' + PROJ.tasks_total));
-      ids.map(function (id) { var S2 = deptStats(id); return { id: id, n: S2.dt.length, done: S2.done.length }; })
-        .sort(function (a, b) { return b.n - a.n; })
-        .forEach(function (x) {
-          var pct2 = x.n ? Math.round(x.done * 100 / x.n) : 0;
-          var r = el('div', 'display:flex;align-items:center;gap:8px;padding:8px;border:1px solid ' + LINE + ';border-radius:10px;margin:4px 0;cursor:pointer');
-          r.setAttribute('role', 'button'); r.tabIndex = 0;
-          r.appendChild(el('div', 'flex:1;font-size:12.5px;font-weight:800', deptName(x.id)));
-          r.appendChild(el('div', 'font-size:11px;color:' + MUT, x.n ? ('إجمالي ' + x.n + ' • خلصان ' + x.done + ' • لسه ' + (x.n - x.done)) : 'مفيش مهام لسه'));
-          r.appendChild(el('div', 'font-size:11.5px;font-weight:900;color:' + TEAL, pct2 + '%'));
-          r.appendChild(el('div', 'font-size:13px;color:' + MUT + ';padding-inline-start:2px', '‹'));
-          r.title = 'افتح تفاصيل القسم';
-          r.onclick = function () { detail(x.id); };
-          r.onkeydown = function (ev) { if (ev.key === 'Enter') detail(x.id); };
-          pane.appendChild(r);
-        });
-      if (!ids.length) pane.appendChild(el('div', 'font-size:12px;color:' + MUT, 'مفيش أقسام معرّفة.'));
+      ids.sort(function (a, b) { return counts[b].total - counts[a].total; }).forEach(function (id) {
+        var cN = counts[id], pct2 = cN.total ? Math.round(cN.done * 100 / cN.total) : 0;
+        var r = el('div', 'display:flex;align-items:center;gap:8px;padding:8px;border:1px solid ' + LINE + ';border-radius:10px;margin:4px 0;cursor:pointer');
+        r.setAttribute('role', 'button'); r.tabIndex = 0;
+        r.appendChild(el('div', 'flex:1;font-size:12.5px;font-weight:800', NAMES[id] || id));
+        r.appendChild(el('div', 'font-size:11px;color:' + MUT, 'إجمالي ' + cN.total + ' • خلصان ' + cN.done + ' • لسه ' + (cN.total - cN.done)));
+        r.appendChild(el('div', 'font-size:11.5px;font-weight:900;color:' + TEAL, pct2 + '%'));
+        r.appendChild(el('div', 'font-size:13px;color:' + MUT + ';padding-inline-start:2px', '‹'));
+        r.title = 'افتح تفاصيل القسم';
+        r.onclick = function () { detail(id); };
+        r.onkeydown = function (ev) { if (ev.key === 'Enter') detail(id); };
+        pane.appendChild(r);
+      });
+      if (!ids.length) pane.appendChild(el('div', 'font-size:12px;color:' + MUT, 'مفيش أقسام ليها مهام.'));
     }
-
-    /* ---------- تفاصيل القسم ---------- */
     function detail(id) {
-      var S2 = deptStats(id);
+      var S2 = deptStats(id), D = null;
+      DEPTS.forEach(function (x) { if (x.id === id) D = x; });
       var pct2 = S2.dt.length ? Math.round(S2.done.length * 100 / S2.dt.length) : 0;
-      var owner = deptOwner(id);
-      ttl.textContent = 'قسم ' + deptName(id) + ' — ' + S2.dt.length + ' مهمة';
+      ttl.textContent = 'قسم ' + (NAMES[id] || id) + ' — ' + S2.dt.length + ' مهمة';
       pane.innerHTML = '';
       pane.appendChild(backRow());
-
-      var head = cardBox();
-      head.appendChild(el('div', 'font-size:17px;font-weight:900;color:' + INK, deptName(id)));
-      if (owner) head.appendChild(el('div', 'font-size:11.5px;color:' + MUT + ';margin-top:2px', 'مسؤول القسم: ' + owner));
+      var head = el('div', 'padding:10px 12px;border:1px solid ' + LINE + ';border-radius:12px;margin-bottom:8px');
+      head.appendChild(el('div', 'font-size:17px;font-weight:900;color:' + INK, NAMES[id] || id));
+      if (D && D.owner) head.appendChild(el('div', 'font-size:11.5px;color:' + MUT + ';margin-top:2px', 'مسؤول القسم: ' + D.owner));
       head.appendChild(el('div', 'font-size:12.5px;font-weight:800;color:' + TEAL + ';margin-top:6px', 'نسبة التنفيذ ' + pct2 + '% (' + S2.done.length + ' من ' + S2.dt.length + ')'));
       var bar = el('div', 'height:8px;border-radius:4px;background:var(--line,#E4E8EB);overflow:hidden;margin:6px 0 8px');
       bar.appendChild(el('div', 'height:100%;width:' + pct2 + '%;background:' + TEAL));
@@ -648,24 +619,19 @@
       });
       head.appendChild(nums);
       head.appendChild(el('div', 'font-size:11.5px;color:' + MUT + ';margin-top:8px', 'آخر حركة على مهام القسم: ' + (S2.last ? arDate(new Date(S2.last).toISOString()) : 'مفيش حركة مسجلة')));
-      var nw = el('div', 'margin-top:8px;text-align:center;padding:8px;border:1px solid ' + TEAL + ';border-radius:10px;font-size:12.5px;font-weight:900;cursor:pointer;color:' + TEAL, '+ مهمة جديدة في القسم ده');
-      nw.setAttribute('role', 'button'); nw.tabIndex = 0;
-      nw.onclick = function () { newTask(id); };
-      nw.onkeydown = function (ev) { if (ev.key === 'Enter') newTask(id); };
-      head.appendChild(nw);
       pane.appendChild(head);
 
       var stsKeys = Object.keys(S2.sts).sort(function (a, b) { return S2.sts[b] - S2.sts[a]; });
       if (stsKeys.length) {
-        var sb = cardBox();
-        sb.appendChild(secTitle('توزيع الحالات'));
+        var sb = el('div', 'padding:8px 10px;border:1px solid ' + LINE + ';border-radius:12px;margin-bottom:8px');
+        sb.appendChild(el('div', 'font-size:12px;font-weight:900;margin-bottom:4px', 'توزيع الحالات'));
         var mx = stsKeys.reduce(function (m, k2) { return Math.max(m, S2.sts[k2]); }, 1);
-        stsKeys.forEach(function (st) {
-          var n2 = S2.sts[st], w2 = Math.max(6, Math.round(n2 * 100 / mx));
+        stsKeys.forEach(function (s) {
+          var n2 = S2.sts[s], w2 = Math.max(6, Math.round(n2 * 100 / mx));
           var rr = el('div', 'display:flex;align-items:center;gap:8px;font-size:11.5px;padding:3px 0');
-          rr.appendChild(el('div', 'flex:0 0 46%;color:' + (isDone(st) ? '#2FA36B' : INK), st));
+          rr.appendChild(el('div', 'flex:0 0 46%;color:' + (isDone(s) ? '#2FA36B' : INK), s));
           var tb2 = el('div', 'flex:1;height:7px;border-radius:4px;background:var(--line,#E4E8EB);overflow:hidden');
-          tb2.appendChild(el('div', 'height:100%;width:' + w2 + '%;background:' + (isDone(st) ? '#2FA36B' : TEAL)));
+          tb2.appendChild(el('div', 'height:100%;width:' + w2 + '%;background:' + (isDone(s) ? '#2FA36B' : TEAL)));
           rr.appendChild(tb2);
           rr.appendChild(el('div', 'font-weight:900;flex:0 0 34px;text-align:end', String(n2)));
           sb.appendChild(rr);
@@ -673,174 +639,36 @@
         pane.appendChild(sb);
       }
 
-      var tbox = cardBox();
-      var onlyOpen = { v: true };
-      var headRow = el('div', 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px');
-      headRow.appendChild(el('div', 'flex:1;font-size:12.5px;font-weight:900', 'مهام القسم'));
-      var tg = el('div', 'display:flex;gap:6px');
-      function drawTasks() {
-        tg.innerHTML = '';
-        [['open', 'المفتوحة (' + S2.open.length + ')', true], ['all', 'الكل (' + S2.dt.length + ')', false]].forEach(function (x) {
-          var on = onlyOpen.v === x[2];
-          var b = el('div', 'padding:4px 10px;border:1px solid ' + (on ? TEAL : LINE) + ';border-radius:999px;font-size:11px;font-weight:800;cursor:pointer;color:' + (on ? '#fff' : MUT) + ';background:' + (on ? TEAL : 'transparent'), x[1]);
-          b.onclick = function () { onlyOpen.v = x[2]; drawTasks(); };
-          tg.appendChild(b);
-        });
-        var rest = tbox.querySelectorAll('.hq-task-row'); for (var i = 0; i < rest.length; i++) rest[i].remove();
-        var rows = (onlyOpen.v ? S2.open : S2.dt).slice().sort(function (a, b) {
-          var x = ms(a.updated_at) || ms(a.created_at), y = ms(b.updated_at) || ms(b.created_at); return y - x;
-        });
-        if (!rows.length) { var emp = el('div', 'font-size:11.5px;color:' + MUT + ';padding:6px 0', 'مفيش مهام في القسم ده لسه — اضغط «مهمة جديدة في القسم ده» فوق.'); emp.className = 'hq-task-row'; tbox.appendChild(emp); return; }
-        rows.slice(0, 25).forEach(function (t) {
-          var a = ms(t.created_at), days = a ? Math.floor((Date.now() - a) / 86400000) : null;
-          var r = el('div', 'padding:6px 0;border-bottom:1px solid ' + LINE); r.className = 'hq-task-row';
-          var top = el('div', 'display:flex;align-items:baseline;gap:6px;flex-wrap:wrap');
-          var link = el('div', 'font-size:12px;font-weight:700;white-space:normal;color:' + INK + ';cursor:pointer;text-decoration:underline', String(t.title || t.code || ''));
-          link.onclick = function () { location.href = '#/tasks/' + encodeURIComponent(String(t.code || '')); };
-          top.appendChild(link);
-          top.appendChild(el('span', 'font-size:10px;color:' + MUT + ';direction:ltr', String(t.code || '')));
-          r.appendChild(top);
-          r.appendChild(el('div', 'font-size:10.5px;color:' + MUT + ';margin-top:1px', [String(t.status || ''), empName(t.assignee), (t.due ? 'الموعد ' + String(t.due).slice(0, 10) : ''), (days == null ? '' : 'عمرها ' + days + ' يوم'), (t.updated_at ? 'آخر تحديث ' + arDate(t.updated_at) : '')].filter(Boolean).join(' • ')));
-          tbox.appendChild(r);
-        });
-        if (rows.length > 25) { var more = el('div', 'font-size:10.5px;color:' + MUT + ';margin-top:4px', 'وباقي ' + (rows.length - 25) + ' مهمة — افتح صفحة الأقسام الكاملة.'); more.className = 'hq-task-row'; tbox.appendChild(more); }
-      }
-      headRow.appendChild(tg);
-      tbox.appendChild(headRow);
-      pane.appendChild(tbox);
-      drawTasks();
-
-      var emps = deptEmps(id);
-      var ebox = cardBox();
-      ebox.appendChild(secTitle('موظفي القسم', emps.length ? (emps.length + ' موظف') : ''));
-      if (!emps.length) ebox.appendChild(el('div', 'font-size:11.5px;color:' + MUT, 'مفيش موظف مرتبط بالقسم ده لسه. أول مهمة تتسند لموظف هتحطه هنا تلقائي.'));
-      emps.forEach(function (e) {
-        var r = el('div', 'display:flex;align-items:center;gap:8px;font-size:11.5px;padding:4px 0;border-bottom:1px solid ' + LINE);
-        r.appendChild(el('div', 'flex:1;font-weight:700', String(e.name || e.code)));
-        r.appendChild(el('div', 'color:' + MUT, String(e.role || '')));
-        r.appendChild(el('div', 'font-weight:800', 'مفتوح ' + (+e.open || 0) + ' • خلص ' + (+e.done || 0)));
-        r.appendChild(el('div', 'font-weight:900;color:' + TEAL, (+e.pct || 0) + '%'));
-        ebox.appendChild(r);
-      });
-      pane.appendChild(ebox);
-
       var crit = el('div', 'padding:8px 10px;border:1px solid ' + LINE + ';border-radius:12px;margin-bottom:8px;background:' + TEAL_SOFT);
       crit.appendChild(el('div', 'font-size:12px;font-weight:900;margin-bottom:4px', 'معايير القسم'));
       ['المكتمل = مهمة حالتها «منفذ» أو «منفذة» أو «مكتملة».',
        'المتأخر = مهمة مفتوحة مضى على إنشائها أكتر من ٣ أيام.',
        'نسبة التنفيذ = المكتمل ÷ إجمالي مهام القسم.',
        'تقدّم المهمة نفسها ٤ مراحل × ٢٥٪: طلب · خطة · خطوات · تحديث تاني.',
-       'القسم بيتحدد على المهمة نفسها (كود القسم) — والموظف بيظهر في القسم اللي أغلب مهامه فيه.',
        'كل الأرقام من جدول المهام (كل الأوقات) — نفس مصدر أوفرلاي الأقسام.'
       ].forEach(function (x) { crit.appendChild(el('div', 'font-size:11px;line-height:1.7;color:' + MUT, '• ' + x)); });
       pane.appendChild(crit);
 
-      var pg = el('div', 'font-size:11px;color:' + TEAL + ';font-weight:800;cursor:pointer;text-align:center;padding:6px;border:1px solid ' + LINE + ';border-radius:10px', 'فتح صفحة الأقسام الكاملة');
-      pg.onclick = function () { location.href = '/depts.html?dept=' + encodeURIComponent(id); };
+      var open = S2.open.slice().sort(function (a, b) { var x = ms(a.created_at), y = ms(b.created_at); return (x || 1e15) - (y || 1e15); });
+      var box2 = el('div', 'padding:8px 10px;border:1px solid ' + LINE + ';border-radius:12px');
+      box2.appendChild(el('div', 'font-size:12px;font-weight:900;margin-bottom:4px', 'المهام المفتوحة (' + S2.open.length + ')'));
+      if (!open.length) box2.appendChild(el('div', 'font-size:11.5px;color:' + MUT, 'مفيش مهام مفتوحة في القسم ده.'));
+      open.slice(0, 15).forEach(function (t) {
+        var a = ms(t.created_at), days = a ? Math.floor((Date.now() - a) / 86400000) : null;
+        var r = el('div', 'padding:5px 0;border-bottom:1px solid ' + LINE);
+        r.appendChild(el('div', 'font-size:11.5px;font-weight:700;white-space:normal;color:' + INK, String(t.title || t.code || '')));
+        r.appendChild(el('div', 'font-size:10.5px;color:' + MUT + ';margin-top:1px', [String(t.status || ''), (days == null ? '' : 'عمرها ' + days + ' يوم'), (t.last_update ? 'آخر تحديث ' + arDate(t.last_update) : '')].filter(Boolean).join(' • ')));
+        box2.appendChild(r);
+      });
+      if (open.length > 15) box2.appendChild(el('div', 'font-size:10.5px;color:' + MUT + ';margin-top:4px', 'وباقي ' + (open.length - 15) + ' مهمة مفتوحة.'));
+      pane.appendChild(box2);
+      var pg = el('div', 'font-size:11px;color:' + TEAL + ';font-weight:800;cursor:pointer;text-align:center;margin-top:8px;padding:6px;border:1px solid ' + LINE + ';border-radius:10px', 'فتح صفحة الأقسام الكاملة');
+      pg.onclick = function () { location.href = '#/depts?dept=' + encodeURIComponent(id); };
       pane.appendChild(pg);
       k.scrollTop = 0;
     }
-
-    /* ---------- مهمة جديدة من جوه القسم ---------- */
-    function newTask(id) {
-      ttl.textContent = 'مهمة جديدة — قسم ' + deptName(id);
-      pane.innerHTML = '';
-      pane.appendChild(backRow());
-      var form = cardBox();
-      form.appendChild(el('div', 'font-size:13px;font-weight:900;margin-bottom:6px', 'مهمة جديدة في قسم ' + deptName(id)));
-      form.appendChild(el('div', 'font-size:11px;color:' + MUT + ';margin-bottom:8px', 'المهمة بتتحفظ بنفس جدول المهام وبكود القسم، فبتظهر هنا وفي شاشة المهام.'));
-
-      var fTitle = el('input', 'width:100%;background:var(--card,#fff);border:1px solid ' + LINE + ';border-radius:9px;padding:8px 10px;color:' + INK + ';font:inherit;margin-bottom:8px');
-      fTitle.placeholder = 'عنوان المهمة (إلزامي)'; fTitle.maxLength = 240;
-      form.appendChild(el('div', 'font-size:11.5px;font-weight:800;margin-bottom:3px', 'المهمة'));
-      form.appendChild(fTitle);
-
-      var cands = ORG.filter(function (e) { return String(e.status || '') !== 'موقوف' && String(e.role || '') !== 'advisor'; });
-      var inDept = cands.filter(function (e) { return String(e.dept || '') === id; });
-      var others = cands.filter(function (e) { return String(e.dept || '') !== id; });
-      others.sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'ar'); });
-      var fAsg = el('select', 'width:100%;background:var(--card,#fff);border:1px solid ' + LINE + ';border-radius:9px;padding:8px 10px;color:' + INK + ';font:inherit;margin-bottom:8px');
-      if (inDept.length) {
-        var g1 = el('optgroup', ''); g1.label = 'موظفي القسم';
-        inDept.forEach(function (e) { var o = el('option', '', String(e.name || e.code) + ' — ' + String(e.role || '')); o.value = String(e.code); g1.appendChild(o); });
-        fAsg.appendChild(g1);
-      }
-      var g2 = el('optgroup', ''); g2.label = inDept.length ? 'موظفين من أقسام تانية' : 'كل الموظفين';
-      others.forEach(function (e) { var o = el('option', '', String(e.name || e.code) + ' — ' + String(e.role || '') + (e.dept ? ' (' + deptName(e.dept) + ')' : '')); o.value = String(e.code); g2.appendChild(o); });
-      fAsg.appendChild(g2);
-      if (!cands.length) { var o0 = el('option', '', 'مفيش موظفين مسجلين في النظام'); o0.value = ''; fAsg.appendChild(o0); }
-      form.appendChild(el('div', 'font-size:11.5px;font-weight:800;margin-bottom:3px', 'المكلّف'));
-      form.appendChild(fAsg);
-
-      var row = el('div', 'display:flex;gap:8px;margin-bottom:8px');
-      var w1 = el('div', 'flex:1'); w1.appendChild(el('div', 'font-size:11.5px;font-weight:800;margin-bottom:3px', 'الموعد'));
-      var fDue = el('input', 'width:100%;background:var(--card,#fff);border:1px solid ' + LINE + ';border-radius:9px;padding:8px 10px;color:' + INK + ';font:inherit');
-      fDue.type = 'date'; w1.appendChild(fDue);
-      var w2 = el('div', 'flex:1'); w2.appendChild(el('div', 'font-size:11.5px;font-weight:800;margin-bottom:3px', 'الأولوية'));
-      var fPr = el('select', 'width:100%;background:var(--card,#fff);border:1px solid ' + LINE + ';border-radius:9px;padding:8px 10px;color:' + INK + ';font:inherit');
-      ['منخفضة', 'متوسطة', 'عالية', 'عاجلة'].forEach(function (v, i) { var o = el('option', '', v); o.value = v; if (i === 1) o.selected = true; fPr.appendChild(o); });
-      w2.appendChild(fPr);
-      row.appendChild(w1); row.appendChild(w2);
-      form.appendChild(row);
-
-      /* نوع المهمة: «مخرج» في النظام لازم يكون له بند في الخطة، و«وظيفة دور» للمهام المتكررة */
-      var kWrap = el('div', 'margin-bottom:8px');
-      kWrap.appendChild(el('div', 'font-size:11.5px;font-weight:800;margin-bottom:3px', 'نوع المهمة'));
-      var fKind = el('select', 'width:100%;background:var(--card,#fff);border:1px solid ' + LINE + ';border-radius:9px;padding:8px 10px;color:' + INK + ';font:inherit');
-      [['وظيفة دور', 'وظيفة دور (شغل متكرر)'], ['مخرج', 'مخرج (له بند في الخطة)']].forEach(function (x) { var o = el('option', '', x[1]); o.value = x[0]; fKind.appendChild(o); });
-      kWrap.appendChild(fKind);
-      form.appendChild(kWrap);
-
-      var pWrap = el('div', 'margin-bottom:8px;display:none');
-      pWrap.appendChild(el('div', 'font-size:11.5px;font-weight:800;margin-bottom:3px', 'رقم بند الخطة'));
-      var fPlan = el('input', 'width:100%;background:var(--card,#fff);border:1px solid ' + LINE + ';border-radius:9px;padding:8px 10px;color:' + INK + ';font:inherit');
-      fPlan.placeholder = 'مثال: 46'; fPlan.maxLength = 11;
-      pWrap.appendChild(fPlan);
-      form.appendChild(pWrap);
-      fKind.onchange = function () { pWrap.style.display = fKind.value === 'مخرج' ? '' : 'none'; };
-
-      form.appendChild(el('div', 'font-size:11.5px;font-weight:800;margin-bottom:3px', 'التفاصيل (اختياري)'));
-      var fDet = el('textarea', 'width:100%;background:var(--card,#fff);border:1px solid ' + LINE + ';border-radius:9px;padding:8px 10px;color:' + INK + ';font:inherit;min-height:70px');
-      fDet.rows = 3; form.appendChild(fDet);
-
-      var msg = el('div', 'font-size:11.5px;margin-top:6px;min-height:16px');
-      form.appendChild(msg);
-      var acts = el('div', 'display:flex;gap:8px;margin-top:8px');
-      var save = el('div', 'flex:1;text-align:center;padding:9px;border-radius:10px;background:' + TEAL + ';color:#fff;font-size:12.5px;font-weight:900;cursor:pointer', 'حفظ المهمة');
-      var cancel = el('div', 'flex:0 0 100px;text-align:center;padding:9px;border-radius:10px;border:1px solid ' + LINE + ';font-size:12.5px;font-weight:800;cursor:pointer;color:' + MUT, 'إلغاء');
-      cancel.onclick = function () { detail(id); };
-      save.onclick = function () {
-        var title = String(fTitle.value || '').trim();
-        if (!title) { msg.style.color = '#E2574C'; msg.textContent = 'اكتب عنوان المهمة الأول.'; fTitle.focus(); return; }
-        if (!fAsg.value) { msg.style.color = '#E2574C'; msg.textContent = 'لازم تختار الموظف المكلّف.'; return; }
-        if (fKind.value === 'مخرج' && !String(fPlan.value || '').trim()) { msg.style.color = '#E2574C'; msg.textContent = 'المخرج لازم يكون له بند في الخطة — اكتب رقم البند أو حوّلها «وظيفة دور».'; fPlan.focus(); return; }
-        save.style.opacity = '.6'; msg.style.color = MUT; msg.textContent = 'بيتحفظ…';
-        fetch('/api/tasks', {
-          method: 'POST', credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': 'staff' },
-          body: JSON.stringify({ title: title, assignee: fAsg.value, dept: id, due: fDue.value || '', priority: fPr.value, kind: fKind.value, plan_item: (fKind.value === 'مخرج' ? String(fPlan.value || '').trim() : ''), needs_approval: 'لا', details: String(fDet.value || '') })
-        }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-          .then(function (x) {
-            if (!x.ok) throw new Error((x.j && x.j.error) || 'مش قادر أحفظ المهمة.');
-            var code = (x.j && x.j.code) || '';
-            loadTasks(function () {
-              detail(id);
-              var n = pane.querySelector('div[style*="font-size:17px"]');
-              if (n && code) n.insertAdjacentHTML('afterend', '<div style="font-size:11.5px;color:#2FA36B;font-weight:800;margin-top:2px">اتسجلت المهمة ' + code + ' في القسم ده</div>');
-            });
-          })
-          .catch(function (e) { save.style.opacity = '1'; msg.style.color = '#E2574C'; msg.textContent = (e && e.message) || 'فشل الحفظ.'; });
-      };
-      acts.appendChild(save); acts.appendChild(cancel);
-      form.appendChild(acts);
-      pane.appendChild(form);
-      k.scrollTop = 0;
-      setTimeout(function () { fTitle.focus(); }, 60);
-    }
-
     list();
   }
-
   function render() {
     var per = PERIODS.filter(function (p) { return p[0] === st.period; })[0] || PERIODS[1];
     var from = Date.now() - per[2] * 86400000;
@@ -905,7 +733,7 @@
       var bar = el('div', 'height:6px;border-radius:3px;background:var(--line,#E4E8EB);overflow:hidden;margin-bottom:10px');
       bar.appendChild(el('div', 'height:100%;width:' + dPct + '%;background:' + TEAL)); c2.appendChild(bar);
       c2.appendChild(el('div', 'font-size:11.5px;color:' + MUT, dt.length ? ('مفتوح ' + (dt.length - dDone) + ' • متأخر ' + dt.filter(function (t) { var a2 = ms(t.created_at); return !isDone(t.status) && a2 && (Date.now() - a2) > 3 * 86400000; }).length) : 'مفيش مهام في الفترة دي'));
-      function go() { location.href = '/depts.html?dept=' + encodeURIComponent(D.id); }
+      function go() { location.href = '#/depts?dept=' + encodeURIComponent(D.id); }
       c2.onclick = go;
       c2.onkeydown = function (ev) { if (ev.key === 'Enter') { go(); } };
       c2.onmouseenter = function () { c2.style.borderColor = TEAL; };
@@ -922,7 +750,11 @@
     dHead.onclick = function () { showDepts(); };
   }
   render();
-  loadTasks(render);
+  fetch('/api/aihq/hq', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+    ALL = (d && d.all_tasks) || [];
+    if (!ALL.length) console.error('all_tasks فاضي — الشاشة هتعرض أرقام صفر');
+    render();
+  }).catch(function (e) { console.error('all tasks ui', e && e.message); });
   var cols = el('div', 'display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;align-items:start');
   var decCol = el('div', 'flex:1 1 0;min-width:0;display:grid;gap:8px;align-content:start;max-height:calc(100vh - 150px);overflow:auto');
   var deptCol = el('div', 'flex:1 1 0;min-width:0;display:grid;gap:14px;align-content:start;max-height:calc(100vh - 140px);overflow:auto');

@@ -18,9 +18,9 @@ function migrate() {
   const hasTbl = (t) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);   // القاعدة الجديدة الفاضية: الجداول بتتعمل تحت
   // h49: مكان التحميل/التنزيل على العملية — عمودان جديدان فقط (SQLite مش بيدعم IF NOT EXISTS في ADD COLUMN)
   if (hasTbl('operations')) { const have = new Set(db.prepare('PRAGMA table_info("operations")').all().map(r => r.name));
+    for (const c of ['from_place_id', 'to_place_id']) if (!have.has(c)) db.exec(`ALTER TABLE "operations" ADD COLUMN "${c}" TEXT`); }
   // p82: وصف اختياري لنوع المقطورة (عمود جديد فقط)
   if (hasTbl('trailer_types')) { const ht = new Set(db.prepare('PRAGMA table_info("trailer_types")').all().map(r => r.name)); if (!ht.has('descr')) db.exec('ALTER TABLE "trailer_types" ADD COLUMN "descr" TEXT'); }
-    for (const c of ['from_place_id', 'to_place_id']) if (!have.has(c)) db.exec(`ALTER TABLE "operations" ADD COLUMN "${c}" TEXT`); }
   // p-hq: نوع المكان (مقر رئيسي / فرع / موقع) والمنطقة — أعمدة جديدة على جدول الأماكن (آمن للتكرار)
   if (hasTbl('places')) { const hp = new Set(db.prepare('PRAGMA table_info("places")').all().map(r => r.name));
     for (const c of ['site_type', 'region']) if (!hp.has(c)) db.exec(`ALTER TABLE "places" ADD COLUMN "${c}" TEXT`); }
@@ -110,8 +110,9 @@ function migrate() {
   // p54h38 (بند 8): ربط حساب المالك بسجل سائق — عمود nullable من غير default، ALTER واحد محمي بفحص، والـindex جزئي على القيم المش NULL بس
   if (!db.prepare('PRAGMA table_info(drivers)').all().some(r => r.name === 'user_id')) db.exec('ALTER TABLE drivers ADD COLUMN user_id INTEGER');
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS drivers_user_uq ON drivers(user_id) WHERE user_id IS NOT NULL');
-  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ops_code_uq ON operations(code)');   // منع تكرار أكواد النقلات — طلب Mohamed 2026-12-05
   if (!db.prepare('PRAGMA table_info(signups)').all().some(r => r.name === 'marketing_ok')) db.exec('ALTER TABLE signups ADD COLUMN marketing_ok INTEGER DEFAULT 0; ALTER TABLE signups ADD COLUMN marketing_at TEXT');   // PH-01-F03: موافقة تسويقية اختيارية، مش مفعّلة افتراضيًا
+  // p83: تتبع المصدر على التسجيلات (أعمدة جديدة فقط)
+  { const hs = new Set(db.prepare('PRAGMA table_info(signups)').all().map(r => r.name)); for (const c of ['src_channel', 'referrer', 'utm', 'heard_from']) if (!hs.has(c)) db.exec(`ALTER TABLE signups ADD COLUMN ${c} TEXT`); }
   if (!db.prepare('PRAGMA table_info(signups)').all().some(r => r.name === 'agent')) db.exec('ALTER TABLE signups ADD COLUMN agent TEXT');   // كود وكيل ديزل اللي جاب المتقدّم (لو سجّل من رابط الوكيل)
   if (!db.prepare('PRAGMA table_info(price_log)').all().some(r => r.name === 'currency')) db.exec('ALTER TABLE price_log ADD COLUMN currency TEXT');   // عملة السعر (الفاضي = جنيه)
   // بروفايل العطلة على الأماكن (3 ديسمبر 2026): عمود جديد بس لو مش موجود، من غير تعديل أي عمود قديم
@@ -121,7 +122,7 @@ function migrate() {
   for (const [c, t] of [['client_price', 'REAL'], ['commission_pct', 'REAL'], ['take', 'INTEGER'], ['accepted_at', 'TEXT'], ['accepted_via', 'TEXT'], ['cancel_until', 'TEXT'], ['withdrawn_at', 'TEXT'], ['withdraw_note', 'TEXT'], ['client_notified_at', 'TEXT'], ['client_notified_by', 'TEXT'], ['target', 'REAL'], ['target_at', 'TEXT'], ['target_by', 'TEXT'], ['agreed', 'INTEGER DEFAULT 0']]) if (!qcols.has(c)) db.exec(`ALTER TABLE supplier_quotes ADD COLUMN ${c} ${t}`);
   // أعمدة أُضيفت للمستخدمين في إصدارات لاحقة: التحقق بخطوتين، حسابات الأطراف والسائقين (party / perms / must_change)، والتسجيل الذاتي (phone / email / google_sub)، ومسؤول شؤون الموظفين (hr_officer)
   const ucols = new Set(db.prepare('PRAGMA table_info(users)').all().map(r => r.name));
-  for (const [c, t] of [['totp_secret', 'TEXT'], ['totp_enabled', 'INTEGER DEFAULT 0'], ['totp_recovery', 'TEXT'], ['totp_last', 'INTEGER'], ['party', 'TEXT'], ['perms', 'TEXT'], ['must_change', 'INTEGER DEFAULT 0'], ['last_login', 'TEXT'], ['phone', 'TEXT'], ['email', 'TEXT'], ['google_sub', 'TEXT'], ['prefs', 'TEXT'], ['hr_officer', 'INTEGER DEFAULT 0'], ['review_account', 'INTEGER DEFAULT 0']]) if (!ucols.has(c)) db.exec(`ALTER TABLE users ADD COLUMN ${c} ${t}`);
+  for (const [c, t] of [['totp_secret', 'TEXT'], ['totp_enabled', 'INTEGER DEFAULT 0'], ['totp_recovery', 'TEXT'], ['totp_last', 'INTEGER'], ['party', 'TEXT'], ['perms', 'TEXT'], ['must_change', 'INTEGER DEFAULT 0'], ['last_login', 'TEXT'], ['phone', 'TEXT'], ['email', 'TEXT'], ['google_sub', 'TEXT'], ['prefs', 'TEXT'], ['hr_officer', 'INTEGER DEFAULT 0']]) if (!ucols.has(c)) db.exec(`ALTER TABLE users ADD COLUMN ${c} ${t}`);
   // ---- تحويل الحسابات القديمة (سعر إجمالي للرحلة + فواتير) إلى الطريقة المعتمدة. آمن للتكرار. ----
   const oc = new Set(db.prepare('PRAGMA table_info(operations)').all().map(r => r.name));
   const flag = (k) => !!db.prepare('SELECT 1 FROM settings WHERE k=?').get(k), setFlag = (k) => db.prepare('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)').run(k, '1');
@@ -264,7 +265,6 @@ function setSetting(k, v) { db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON
 
 // ---------- version (cache invalidation) ----------
 let version = 1; const bump = () => { version++; };
-let inTx = false;   // هل إحنا جوه tx()؟ insert مايفتحش معاملة متداخلة
 const getVersion = () => version;
 
 // ---------- passwords / users ----------
@@ -319,27 +319,14 @@ function nextCode(e, row) {
 }
 function insert(e, obj, user) {
   if (e === 'tasks' && obj.status === 'منفذ') obj = Object.assign({}, obj, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
-  const fs_ = stored(e);
-  for (let attempt = 0; ; attempt++) {
-    if (!inTx) db.exec('BEGIN IMMEDIATE');   // قفل الكتابة قبل قراءة آخر كود — منع تكرار السيريال تحت طلبين متزامنين
-    try {
-      const code = nextCode(e, obj);
-      const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
-      const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];
-      if (TEST_ENTITIES.includes(e)) { cols.push('is_test'); vals.push(obj.is_test != null ? (obj.is_test ? 1 : 0) : (isTestEnv() ? 1 : 0)); }   // أي سجل جديد من بيئة test بيتوسم تلقائياً
-      db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals);
-      bump(); audit(user, 'create', e, code, obj);
-      if (!inTx) db.exec('COMMIT');
-      // موافقة محمد (71568714): كل طلب جديد = مهمة لمسؤول العمليات، مربوطة برقم الطلب (كل مسارات الإنشاء بتعدي من هنا)
-      if (e === 'offers' && String(obj.status || 'جديد') === 'جديد') { try { require('./notify').offerTask('new', code, Object.assign({}, obj, { code }), { username: user }); } catch (err) { console.error('offerTask:', err && err.message); } }
-      return code;
-    } catch (err) {
-      if (!inTx) { try { db.exec('ROLLBACK'); } catch (e2) {} }
-      const msg = String((err && err.message) || err);
-      if (attempt === 0 && (/UNIQUE constraint failed/i.test(msg) || /database is locked|SQLITE_BUSY/i.test(msg))) continue;   // محاولة واحدة إضافية بس
-      throw err;
-    }
-  }
+  const fs_ = stored(e); const code = nextCode(e, obj);
+  const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
+  const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];
+  if (TEST_ENTITIES.includes(e)) { cols.push('is_test'); vals.push(obj.is_test != null ? (obj.is_test ? 1 : 0) : (isTestEnv() ? 1 : 0)); }   // أي سجل جديد من بيئة test بيتوسم تلقائياً
+  db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals);
+  // موافقة محمد (71568714): كل طلب جديد = مهمة لمسؤول العمليات، مربوطة برقم الطلب (كل مسارات الإنشاء بتعدي من هنا)
+  if (e === 'offers' && String(obj.status || 'جديد') === 'جديد') { try { require('./notify').offerTask('new', code, Object.assign({}, obj, { code }), { username: user }); } catch (err) { console.error('offerTask:', err && err.message); } }
+  bump(); audit(user, 'create', e, code, obj); return code;
 }
 function update(e, code, patch, user) {
   if (e === 'tasks' && patch.status === 'منفذ') patch = Object.assign({}, patch, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
@@ -349,7 +336,7 @@ function update(e, code, patch, user) {
   bump(); audit(user, 'update', e, code, patch);
 }
 function remove(e, code, user) { db.prepare(`DELETE FROM "${e}" WHERE code=?`).run(code); bump(); audit(user, 'delete', e, code); }
-function tx(fn) { inTx = true; db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (err) { db.exec('ROLLBACK'); bump(); throw err; } finally { inTx = false; } }
+function tx(fn) { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (err) { db.exec('ROLLBACK'); bump(); throw err; } }
 
 function backup() {
   try {

@@ -329,4 +329,4 @@ async function route(ctx) {
   if (p[1] === 'guide' && p[2]) { const g = guide(x, p[2]); if (!g) throw nf('الدليل غير متاح'); return send(res, 200, g), true; }
   throw nf();
 }
-module.exports = { route, norm, search, ask, menu, answer, guide };
+module.exports = { route, norm, search, ask, menu, answer, guide, ctxOf };

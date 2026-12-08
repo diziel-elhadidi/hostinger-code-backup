@@ -220,8 +220,8 @@ function quote(cfg, input, bad) {
 function publicOptions(cfg) {
   if (!cfg.enabled || !cfg.public_on) return { enabled: false };
   return { enabled: true, places: placeNames(cfg), asks: (cfg.factors || []).filter(f => f.ask && f.options.length > 1).map(f => ({ id: f.id, name: f.name, options: f.options.map(o => o.label), modes: f.options.map(o => o.mode === 'm3' ? { mode: 'm3', cap: o.cap, density: o.density } : o.mode === 'ask' ? { mode: 'ask' } : null) })), base_tons: cfg.base_tons, min_km: cfg.min_km, note: cfg.note || '',
-    tariff: cfg.show_tariff ? { tiers: cfg.tiers, weight_tiers: cfg.weight_tiers, base_tons: cfg.base_tons, fuel_on: !!(cfg.fuel && cfg.fuel.on) } : null };
+    tariff: null };
 }
-function publicQuote(cfg, q) { if (q.on_request) return q; const o = { from: q.from, to: q.to, km: q.km, km_charged: q.km_charged, km_exact: q.km_exact, km_auto: q.km_auto, tons: q.tons, tons_charged: q.tons_charged, price: q.price, per_ton: q.per_ton, note: q.note }; if (q.low !== undefined) { o.low = q.low; o.high = q.high; } if (cfg.show_tariff) { o.slabs = q.slabs; o.lines = q.lines; } return o; }
+function publicQuote(cfg, q) { if (q.on_request) return q; const o = { from: q.from, to: q.to, km: q.km, km_charged: q.km_charged, km_exact: q.km_exact, km_auto: q.km_auto, tons: q.tons, tons_charged: q.tons_charged, price: q.price, per_ton: q.per_ton, note: q.note }; if (q.low !== undefined) { o.low = q.low; o.high = q.high; } return o; }   // 2026-12-05 (قرار محمد 64443656/64524741): العامة تشوف سعر واحد بس، من غير شرائح ولا تفاصيل
 
 module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, PLACES, ROUND_STEPS };

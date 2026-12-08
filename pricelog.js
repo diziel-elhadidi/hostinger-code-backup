@@ -8,7 +8,7 @@ const M = require('./meta'); const D = require('./db'); const curOf = (v) => v |
 const SUP = 'مورد', CLI = 'عميل';
 const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
 const norm = (s) => String(s || '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ');
-const sides = (u) => [...(M.FINANCE.includes(u.role) || u.role === 'operations' ? [SUP] : []), ...(M.FINANCE.includes(u.role) || u.role === 'sales' ? [CLI] : [])];
+const sides = (u) => [...(['admin', 'executive'].includes(u.role) || u.role === 'operations' ? [SUP] : []), ...(['admin', 'executive'].includes(u.role) || u.role === 'sales' ? [CLI] : [])];   // 7 ديسمبر: المحاسب اتشال من سجل أسعار السوق
 
 // f: سطر الطلب (كود أو صف). x: { party, price, basis, trucks, via, by, ref, final }
 function add(side, kind, f, x) {

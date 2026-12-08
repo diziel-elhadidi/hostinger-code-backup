@@ -1,0 +1,21 @@
+# PWA: لا كاش على service worker والـmanifest (2026-12-05، طلب main)
+# قاعدة المستخدم: ممنوع أي كاش بعد التحديث — الـsw والمانيفست لازم يتجابوا من السيرفر كل مرة
+<IfModule mod_headers.c>
+  <FilesMatch "^(sw\.js|service-worker\.js)$">
+    Header always set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    Header unset Expires
+    Header unset ETag
+  </FilesMatch>
+  <FilesMatch "\.(json|webmanifest)$">
+    Header always set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    Header unset Expires
+  </FilesMatch>
+</IfModule>
+
+# قاعدة المستخدم (2026-12-05): ممنوع كاش على أصول الواجهة — النسخة القديمة متعيشش في كاش المتصفح أو الـCDN
+<IfModule mod_headers.c>
+  <FilesMatch "^(app|tour)\.js$">
+    Header always set Cache-Control "no-cache, must-revalidate, max-age=0"
+    Header unset Expires
+  </FilesMatch>
+</IfModule>

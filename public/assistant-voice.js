@@ -34,9 +34,6 @@
       '@keyframes dzvp{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.55)}50%{box-shadow:0 0 0 9px rgba(229,72,77,0)}}',
       '.dzv-state{flex:1;min-width:0;font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.dzv-state.err{color:#C4322B;white-space:normal}',
-      '.dzv-state.hint{color:var(--mut);white-space:normal;display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
-      '.dzv-retry{border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:14px;height:28px;padding:0 10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;flex:0 0 auto}',
-      '.dzv-retry:hover{border-color:var(--accent)}',
       '.dzv-turn{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--tint,#F6F9FA)}',
       '.dzv-q{font-size:13px;color:var(--mut);margin-bottom:4px}',
       '.dzv-a{line-height:1.85;white-space:pre-wrap}',
@@ -51,21 +48,6 @@
   }
 
   function state(msg, isErr) { var s = document.getElementById('dzv-state'); if (!s) return; s.textContent = msg || ''; s.className = 'dzv-state' + (isErr ? ' err' : ''); }
-  function micDenied() {
-    var s = document.getElementById('dzv-state'); if (!s) return;
-    s.className = 'dzv-state hint';
-    s.textContent = 'الميكروفون مش متاح دلوقتي. اسمح للموقع بالميكروفون من إعدادات المتصفح، أو ارفع ملف صوتي.';
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'dzv-retry'; b.textContent = 'جرّب تاني';
-    b.addEventListener('click', function () { s.textContent = ''; s.className = 'dzv-state'; startRec(); });
-    s.appendChild(b);
-  }
-  function watchPanel() {
-    var p = document.getElementById('asst'); if (!p || p.__dzvWatch) return; p.__dzvWatch = 1;
-    new MutationObserver(function () {
-      if (!p.hidden && !V.rec) { var s = document.getElementById('dzv-state'); if (s) { s.textContent = ''; s.className = 'dzv-state'; } }
-    }).observe(p, { attributes: true, attributeFilter: ['hidden'] });
-  }
   function panelBody() { return document.getElementById('asst-b'); }
   function panelOpen() { var p = document.getElementById('asst'); return !!p && !p.hidden; }
   function openPanel() { if (!panelOpen() && typeof window.assistToggle === 'function') window.assistToggle(true); }
@@ -96,7 +78,6 @@
       file.addEventListener('change', function () { var f = file.files && file.files[0]; file.value = ''; if (f) sendAudio(f); });
     }
     ensureSay();
-    watchPanel();
     return true;
   }
 
@@ -112,7 +93,7 @@
     openPanel();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { state('المتصفح ده مش بيسجل صوت. ارفع ملف صوتي بدل التسجيل.', true); return; }
     try { V.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-    catch (e) { micDenied(); return; }
+    catch (e) { state('مش قادر أوصل للميكروفون. لازم تسمح للموقع بالميكروفون، أو ارفع ملف صوتي.', true); return; }
     var mime = pickMime(); V.chunks = [];
     try { V.rec = new MediaRecorder(V.stream, mime ? { mimeType: mime } : undefined); }
     catch (e) { V.rec = new MediaRecorder(V.stream); }

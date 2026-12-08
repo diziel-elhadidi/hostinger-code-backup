@@ -127,7 +127,7 @@ async function route(ctx) {
     const b = await readBody(req); const reason = String(b.reason || b.note || '').trim().slice(0, 300); if (!reason) throw bad('اكتب سبب الإلغاء');
     opOpen(c.maps.ops.get(x.operation), x.side !== 'العميل فقط', bad);
     D.tx(() => { D.update('custody', x.code, { void: 'نعم', void_reason: reason, void_by: who(u), void_at: K.todayISO() }, u.username); D.audit(u.username, 'void', 'custody', x.code, { reason, operation: x.operation, side: x.side, amount: x.amount }); });
-    require('./notify').custodyFlow(x.code, x, 'void', u);   // التوسعة: إلغاء العهدة — للمسجّل
+    require('./notify').custodyFlow(x.code, x, 'void', u);   // مركز الإشعارات: إلغاء العهدة للمسجّل (الاعتماد/الرفض ليهم tell موجود)
     return send(res, 200, { ok: true }), true;
   }
   // عهدة سجّلها الأوبريشن: الحسابات أو مدير النظام يعتمدوها (تدخل حساب النقلة) أو يرفضوها بسبب
@@ -145,20 +145,20 @@ async function route(ctx) {
   }
   if (p[0] === 'shortages' && p[1] && ['approve', 'reject', 'void'].includes(p[2]) && method === 'POST') {
     if (!(p[2] === 'void' ? SC.moneyBoss(u) : SC.acctApprove(u))) throw forbid(p[2] === 'void' ? 'إلغاء قرار العجز لمدير الحسابات ومدير النظام فقط' : 'قرار العجز للمحاسب ومدير الحسابات ومدير النظام فقط'); const c = K.computeAll(); const x = c.R.shortages.find(r => r.code === p[1]); if (!x) throw nf();
-    const b = await readBody(req); const note = String(b.note || b.reason || '').trim().slice(0, 300); const o = c.maps.ops.get(x.operation); const NT = require('./notify');
+    const b = await readBody(req); const note = String(b.note || b.reason || '').trim().slice(0, 300); const o = c.maps.ops.get(x.operation);
     if (p[2] !== 'void' && x.status === 'بانتظار القرار' && (process.env.DIZIEL_TEST_FAST_LOGIN !== '1' || process.env.DIZIEL_TEST_STEPUP === '1')) { const rw = D.db.prepare('SELECT hash,salt FROM users WHERE id=?').get(u.id); if (!rw || !rw.hash || !D.checkPw(String(b.account_password || ''), rw.salt, rw.hash)) { const e = bad(b.account_password ? 'كلمة المرور غير صحيحة. الإجراء ده حساس ومحتاج كلمة مرور حسابك.' : 'الإجراء ده حساس: اكتب كلمة مرور حسابك للتأكيد.'); e.extra = { need_stepup: true }; throw e; } }   // p54h36: قرار العجز بكلمة المرور
     if (p[2] === 'approve' && u.role !== 'admin' && !note) throw bad('اكتب سبب قرار العجز');
     if (p[2] === 'void') {
       if (x.status !== 'معتمد') throw bad('الإلغاء للعجز المعتمد فقط'); if (!note) throw bad('اكتب سبب الإلغاء'); opOpen(o, +x.s_amount > 0, bad);
       D.tx(() => { D.update('shortages', x.code, { status: 'ملغى', decided_by: who(u), decided_at: K.todayISO(), decision_note: 'ملغى: ' + note }, u.username); D.audit(u.username, 'shortage_void', 'shortages', x.code, { operation: x.operation, c_amount: x.c_amount, s_amount: x.s_amount, reason: note }); });
-      NT.shortFlow(x.code, x, 'void', u);   // التوسعة: قرار العجز اتلغى
+      require('./notify').shortFlow(x.code, x, 'void', u);   // مركز الإشعارات: إلغاء قرار العجز
       return send(res, 200, { ok: true }), true;
     }
     if (x.status !== 'بانتظار القرار') throw bad('تم البت في هذا البلاغ بالفعل');
     if (String(x.created_by || '') === u.username) throw forbid('لا تقرر في بلاغ سجّلته بنفسك. محاسب تاني أو مدير النظام يقرر.');   // p57: مفيش استثناء لمدير النظام
     if (p[2] === 'reject') { if (!note) throw bad('اكتب سبب الرفض');
       D.tx(() => { D.update('shortages', x.code, { status: 'مرفوض', decided_by: who(u), decided_at: K.todayISO(), decision_note: note }, u.username); D.audit(u.username, 'shortage_reject', 'shortages', x.code, { operation: x.operation, note }); });
-      NT.shortFlow(x.code, x, 'rejected', u);   // التوسعة: بلاغ العجز اترفض
+      require('./notify').shortFlow(x.code, x, 'rejected', u);   // مركز الإشعارات: رفض بلاغ العجز للمسجّل
       return send(res, 200, { ok: true }), true; }
     const ca = money(b.c_amount), sa = money(b.s_amount); if (Number.isNaN(ca) || Number.isNaN(sa) || ca < 0 || sa < 0) throw bad('اكتب المبالغ أرقام صحيحة');
     if (!(ca > 0) && !(sa > 0)) throw bad('اكتب مبلغ الخصم للعميل أو على المورد (أو ارفض البلاغ لو مفيش خصم)');
@@ -166,7 +166,7 @@ async function route(ctx) {
     if (ca > 0 && o.client_price != null && ca > o.client_price) throw bad(`خصم العميل (${ca}) أكبر من إجمالي النقلة للعميل (${o.client_price})`);
     if (sa > 0 && o.supplier_price != null && sa > o.supplier_price) throw bad(`الخصم على المورد (${sa}) أكبر من إجمالي النقلة للمورد (${o.supplier_price})`);
     D.tx(() => { D.update('shortages', x.code, { status: 'معتمد', c_amount: ca > 0 ? ca : null, s_amount: sa > 0 ? sa : null, decided_by: who(u), decided_at: K.todayISO(), decision_note: note || null }, u.username); D.audit(u.username, 'shortage_approve', 'shortages', x.code, { operation: x.operation, c_amount: ca, s_amount: sa }); });
-    NT.shortFlow(x.code, Object.assign({}, x, { c_amount: ca > 0 ? ca : null, s_amount: sa > 0 ? sa : null }), 'approved', u);   // التوسعة: قرار العجز — للمسجّل والطرف اللي عليه الخصم (بدون مبلغ)
+    require('./notify').shortFlow(x.code, Object.assign({}, x, { c_amount: ca, s_amount: sa }), 'approved', u);   // مركز الإشعارات: قرار العجز للمسجّل والأطراف (من غير مبلغ)
     return send(res, 200, { ok: true }), true;
   }
   return false;

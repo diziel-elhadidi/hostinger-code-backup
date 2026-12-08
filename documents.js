@@ -22,6 +22,12 @@
 //   GET    /api/documents/access          سجل الوصول (أدمن، أو صاحب المستند)
 //   GET    /api/documents/:id             تفاصيل مستند
 //   GET    /api/documents/:id/file        الملف (inline للصور والفيديو، ?dl=1 للتنزيل، بيدعم Range)
+//   GET    /api/documents/tags            الوسوم المستخدمة وعددها (لفلتر الوسم)
+//   POST   /api/documents/:id/favorite    نجمة المفضلة (لكل مستخدم) — DELETE بيشيلها
+//   GET    /api/documents/:id/presets     المقاسات الجاهزة المتاحة + اللي اتجهز فعلاً
+//   POST   /api/documents/:id/preset      تخزين نسخة بمقاس جاهز (الأصل ما بيتغيرش)
+//   POST   /api/documents/:id/preview     معاينة مضغوطة للعرض بس (الأصل البايتات محفوظ زي ما اترفع)
+//   GET    /api/documents/:id/file?original=1   تنزيل الأصل بالبايت زي ما اترفع
 //   PATCH  /api/documents/:id             تعديل القسم/الوصف/الوسوم/الاسم
 //   DELETE /api/documents/:id             حذف (بيتحوّل لسجل + الملف بيتشال)
 //   واجهة الوكلاء (توكن، مش جلسة): /api/docs-api/ping | search | list | doc/:key | doc/:key/file
@@ -43,12 +49,25 @@ const LIMIT_VIDEO = 250 * MB;   // فيديو
 const MAX_IMG_SIDE = 1600;          // أقصى ضلع للصورة بعد الضغط (قرار محمد 6/12: صور 1600 بكسل / ~300 كيلو)
 const MAX_IMG_BYTES = 400 * 1024;   // سقف أمان للصورة بعد الضغط (الواجهة بتضغط لحد ~300 كيلو)
 const SHIPMENT_SECTIONS = ['waybill', 'pod', 'shipment_photos', 'truck_driver'];
+const MEDIA_SECTION = 'media';   // أصول الميديا والتسويق (لوجو/هوية/صور صفحة الهبوط) — مش مرتبطة بنقلة
 const MEDIA_KINDS = ['image', 'video'];
 const MONEY_SECTIONS = ['invoices'];   // أي حاجة فيها فلوس (إيصال/فاتورة/تحويل/محضر تحصيل) تتخزن على السيرفر
-const ERR_MEDIA_POLICY = 'الصور والفيديوهات بتتخزن على السيرفر بس لو متعلقة بنقلة (بوليصة / إثبات تسليم / صور شحنة / أوراق العربية والسائق) أو مستند فيه فلوس (إيصال / فاتورة / تحويل / محضر تحصيل). اكتب رقم البوليصة أو حطها في قسم الفواتير، أو سيب الملف على تليفونك.';
+const MEDIA_OK_SECTIONS = SHIPMENT_SECTIONS.concat(MONEY_SECTIONS, [MEDIA_SECTION]);   // الأقسام اللي الميديا تتخزن فيها من غير رقم نقلة
+const ERR_MEDIA_POLICY = 'الصور والفيديوهات بتتخزن على السيرفر بس لو متعلقة بنقلة (بوليصة / إثبات تسليم / صور شحنة / أوراق العربية والسائق) أو مستند فيه فلوس (إيصال / فاتورة / تحويل / محضر تحصيل) أو أصل ميديا (لوجو/هوية/صور صفحة الهبوط). اكتب رقم البوليصة، أو حطها في قسم الميديا أو الفواتير، أو سيب الملف على تليفونك.';
 const ERR_IMG_BIG = `الصور بتتضغط قبل التخزين: أقصى ${MAX_IMG_SIDE} بكسل وأقصى ${Math.round(MAX_IMG_BYTES / 1024)} كيلو للصورة. ارفعها من شاشة المستندات وهي هتتضغط أوتوماتيك.`;
 const MAX_TAGS = 20;
 const MAX_DESC = 2000;
+// ---------- المقاسات الجاهزة لصفحة الهبوط (طلب المالك 7/12) ----------
+// كل مقاس بيتولد في المتصفح (canvas) وبيتخزن كنسخة مشتقة جنب الأصل في docstore.
+// الأصل نفسه ما بيتلمسش ولا بيتستبدل — النسخة ليها صف لوحدها في document_variants.
+const PRESETS = {
+  cover: { key: 'cover', title: 'غلاف الصفحة', w: 1600, h: 900, mime: 'image/jpeg', ext: '.jpg', fit: 'cover', note: '16:9 — هيرو صفحة الهبوط' },
+  card: { key: 'card', title: 'بطاقة الخدمة', w: 800, h: 600, mime: 'image/jpeg', ext: '.jpg', fit: 'cover', note: '4:3 — كارت الخدمة' },
+  icon: { key: 'icon', title: 'أيقونة', w: 512, h: 512, mime: 'image/png', ext: '.png', fit: 'contain', note: '512×512 — بخلفية شفافة' },
+  social: { key: 'social', title: 'مربعة للسوشيال', w: 1080, h: 1080, mime: 'image/jpeg', ext: '.jpg', fit: 'cover', note: '1:1 — بوست سوشيال' },
+};
+const PRESET_KEYS = Object.keys(PRESETS);
+const VARIANT_MAX_BYTES = 4 * MB;   // سقف نسخة المقاس الجاهز
 
 // ---------- الأنواع ----------
 const TYPES = {
@@ -59,18 +78,20 @@ const TYPES = {
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   '.xls': 'application/vnd.ms-excel',
   '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.xlsm': 'application/vnd.ms-excel.sheet.macroEnabled.12',
   '.ppt': 'application/vnd.ms-powerpoint',
   '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   '.txt': 'text/plain; charset=utf-8', '.csv': 'text/csv; charset=utf-8', '.md': 'text/markdown; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.html': 'text/html; charset=utf-8',
   '.zip': 'application/zip',
+  '.svg': 'image/svg+xml',
   '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mkv': 'video/x-matroska', '.avi': 'video/x-msvideo',
   '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg',
 };
 const VIDEO_EXT = ['.mp4', '.m4v', '.mov', '.webm', '.mkv', '.avi'];
-const IMAGE_EXT = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.heic'];
+const IMAGE_EXT = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.heic', '.svg'];   // SVG للوجوهات والهوية
 const TEXT_EXT = ['.txt', '.csv', '.md', '.json', '.xml', '.html'];
-const KIND_OF = { '.pdf': 'pdf', '.doc': 'word', '.docx': 'word', '.xls': 'excel', '.xlsx': 'excel', '.ppt': 'slides', '.pptx': 'slides', '.zip': 'archive' };
+const KIND_OF = { '.pdf': 'pdf', '.doc': 'word', '.docx': 'word', '.xls': 'excel', '.xlsx': 'excel', '.xlsm': 'excel', '.ppt': 'slides', '.pptx': 'slides', '.zip': 'archive' };
 const KIND_LABEL = { image: 'صورة', video: 'فيديو', audio: 'صوت', pdf: 'PDF', word: 'Word', excel: 'Excel', slides: 'عرض تقديمي', archive: 'أرشيف', text: 'نص', other: 'ملف' };
 
 const kindOf = (ext) => VIDEO_EXT.includes(ext) ? 'video' : IMAGE_EXT.includes(ext) ? 'image' : (KIND_OF[ext] || (['.mp3', '.wav', '.m4a', '.ogg'].includes(ext) ? 'audio' : TEXT_EXT.includes(ext) ? 'text' : 'other'));
@@ -88,8 +109,9 @@ function magicOk(ext, head) {
   if (ext === '.jpg' || ext === '.jpeg') return h[0] === 0xff && h[1] === 0xd8 && h[2] === 0xff;
   if (ext === '.gif') return ascii(0, 4) === 'GIF8';
   if (ext === '.webp') return ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP';
+  if (ext === '.svg') { const head = ascii(0, 400).trim(); return head.startsWith('<') && /<svg[\s>]/i.test(ascii(0, 4096)); }
   if (ext === '.heic') return ascii(4, 8) === 'ftyp' && /^(heic|heix|hevc|mif1|msf1)$/.test(ascii(8, 12));
-  if (ext === '.docx' || ext === '.xlsx' || ext === '.pptx' || ext === '.zip') return hex(0, 4) === '504b0304';
+  if (ext === '.docx' || ext === '.xlsx' || ext === '.xlsm' || ext === '.pptx' || ext === '.zip') return hex(0, 4) === '504b0304';
   if (ext === '.doc' || ext === '.xls' || ext === '.ppt') return hex(0, 4) === 'd0cf11e0';
   if (ext === '.mp4' || ext === '.m4v' || ext === '.mov') return ascii(4, 8) === 'ftyp';
   if (ext === '.webm' || ext === '.mkv') return hex(0, 4) === '1a45dfa3';
@@ -148,6 +170,7 @@ const KW = {
   shipment_photos: ['صور الشحنه', 'صور شحنه', 'صوره شحنه', 'شحنه', 'تحميل', 'تفريغ', 'shipment photo'],
   truck_driver: ['اوراق العربيه', 'أوراق العربية', 'رخصه عربيه', 'رخصه القياده', 'رخصة القيادة', 'دفتر العربيه', 'السائق', 'driver', 'vehicle papers', 'truck papers'],
   media: ['صوره', 'صور', 'photo', 'image', 'pic', 'screenshot', 'لقطه'],
+  brand: ['لوجو', 'شعار', 'هويه', 'براند', 'logo', 'brand', 'identity', 'icon', 'ايقونه', 'banner', 'بانر', 'cover', 'غلاف'],
   videos: ['فيديو', 'مقطع', 'video', 'clip', 'reel'],
 };
 const SECTION_ORDER = ['waybill', 'pod', 'shipment_photos', 'truck_driver', 'official', 'contracts', 'insurance', 'invoices', 'other'];
@@ -162,7 +185,9 @@ const DEFAULT_SECTIONS = [
   ['pod', 'إثبات التسليم', 'admin,executive,operations,data', 'admin,executive,operations,data', 6],
   ['shipment_photos', 'صور الشحنة', 'admin,executive,operations,data', 'admin,executive,operations,data', 7],
   ['truck_driver', 'أوراق العربية والسائق', 'admin,executive,operations,data', 'admin,executive,operations,data', 8],
-  ['other', 'مستندات أخرى', 'admin,executive', 'admin,executive', 9],
+  ['media', 'الميديا', 'admin,executive,sales,operations', 'admin,executive,sales', 9],
+  ['sheets', 'شيتات', 'admin,executive,sales,accountant,operations', 'admin,executive,sales,accountant', 10],
+  ['other', 'مستندات أخرى', 'admin,executive', 'admin,executive', 11],
 ];
 
 // نص من ملفات النص (كامل) ومن PDF (أفضل جهد: نفك ضغط الـ streams ونلم اللي بين الأقواس)
@@ -195,6 +220,8 @@ function classify({ name, ext, buffer }) {
       for (const kw of (KW[section] || [])) if (n0.includes(norm(kw))) return { section, confidence: 80, reason: 'اسم الملف بيقول: ' + kw, by: 'name' };
     }
     for (const kw of (KW.invoices || [])) if (n0.includes(norm(kw))) return { section: 'invoices', confidence: 75, reason: 'مستند فيه فلوس: ' + kw, by: 'name' };
+    // أصول الميديا بالكلمات الدالة بس (لوجو/هوية/بانر) — «صورة» لوحدها مش دليل إنها أصل تسويقي
+    for (const kw of KW.brand) if (n0.includes(norm(kw))) return { section: MEDIA_SECTION, confidence: 70, reason: 'أصل ميديا: ' + kw, by: 'name' };
     return { section: 'shipment_photos', confidence: 40, reason: 'ميديا — تتخزن على السيرفر بس لو متعلقة بنقلة أو فيها فلوس', by: 'ext' };
   }
   const nameN = norm(name);
@@ -227,6 +254,12 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS documents (
   size INTEGER NOT NULL DEFAULT 0,
   stored TEXT NOT NULL,
   sha256 TEXT,
+  orig_stored TEXT,
+  orig_sha256 TEXT,
+  orig_size INTEGER,
+  orig_mime TEXT,
+  orig_ext TEXT,
+  orig_name TEXT,
   section TEXT NOT NULL DEFAULT 'other',
   section_by TEXT,
   shipment_ref TEXT,
@@ -275,6 +308,27 @@ CREATE TABLE IF NOT EXISTS docstore_tokens (
   last_ip TEXT,
   uses INTEGER NOT NULL DEFAULT 0,
   revoked_at TEXT
+);
+CREATE TABLE IF NOT EXISTS document_favorites (
+  doc_id INTEGER NOT NULL,
+  username TEXT NOT NULL,
+  at TEXT NOT NULL,
+  PRIMARY KEY (doc_id, username)
+);
+CREATE INDEX IF NOT EXISTS document_favorites_user ON document_favorites(username, doc_id);
+CREATE TABLE IF NOT EXISTS document_variants (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  doc_id INTEGER NOT NULL,
+  preset TEXT NOT NULL,
+  stored TEXT NOT NULL,
+  mime TEXT,
+  ext TEXT,
+  w INTEGER,
+  h INTEGER,
+  size INTEGER,
+  created_by TEXT,
+  created_at TEXT,
+  UNIQUE(doc_id, preset)
 );`);
 
 {
@@ -283,6 +337,12 @@ CREATE TABLE IF NOT EXISTS docstore_tokens (
   // ترقية قواعد قديمة (لو الجداول كانت موجودة قبل قرار الصلاحيات/النقلة)
   const cols = (t) => { try { return D.db.prepare('PRAGMA table_info(' + t + ')').all().map((c) => c.name); } catch { return []; } };
   if (!cols('documents').includes('shipment_ref')) D.db.exec('ALTER TABLE documents ADD COLUMN shipment_ref TEXT');
+  // الأصل بالبايت (قرار محمد 7/12): كل ملف جديد بيتخزن زي ما اترفع، والمعاينة المضغوطة نسخة إضافية.
+  // الصفوف القديمة orig_stored = NULL معناها إن stored هو نفسه الأصل.
+  for (const [c, t] of [['orig_stored', 'TEXT'], ['orig_sha256', 'TEXT'], ['orig_size', 'INTEGER'], ['orig_mime', 'TEXT'], ['orig_ext', 'TEXT'], ['orig_name', 'TEXT']]) {
+    if (!cols('documents').includes(c)) D.db.exec('ALTER TABLE documents ADD COLUMN ' + c + ' ' + t);
+  }
+  D.db.exec(`CREATE TABLE IF NOT EXISTS doc_text(doc_id INTEGER PRIMARY KEY, body TEXT, chars INTEGER, updated_at TEXT)`);
   if (!cols('document_sections').includes('upload_roles')) {
     D.db.exec("ALTER TABLE document_sections ADD COLUMN upload_roles TEXT NOT NULL DEFAULT ''");
     D.db.exec("UPDATE document_sections SET upload_roles=roles WHERE upload_roles=''");
@@ -319,6 +379,10 @@ const row = (r) => r && Object.assign({}, r, {
   tags: tagsOf(r.tags),
   kind_label: KIND_LABEL[r.kind] || 'ملف',
   is_image: r.kind === 'image',
+  is_vector: String(r.ext || '') === '.svg',
+  has_original: !!r.orig_stored,
+  orig_size: r.orig_size != null ? r.orig_size : r.size,
+  preview_separate: !!r.orig_stored && r.orig_stored !== r.stored,   // المعاينة نسخة غير الأصل
   is_video: r.kind === 'video',
   is_pdf: r.kind === 'pdf',
   section_title: (sectionOf(r.section) || {}).title || r.section,
@@ -381,15 +445,13 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
   const upKind = kindOf(ext);
   const shipment = dec(req.headers['x-doc-shipment']).trim().slice(0, 60) || null;
   // الميديا تتخزن على السيرفر بس لو: فيه رقم بوليصة/رحلة، أو القسم متعلق بنقلة/فلوس واتحدد بكلمة دالة أو اختاره المستخدم
-  const mediaSecOk = (SHIPMENT_SECTIONS.includes(sec) || MONEY_SECTIONS.includes(sec)) && (cls.by === 'name' || !!forcedSection);
+  const mediaSecOk = MEDIA_OK_SECTIONS.includes(sec) && (cls.by === 'name' || !!forcedSection);
   if (MEDIA_KINDS.includes(upKind) && !shipment && !mediaSecOk) {
     cleanup(); return send(res, 422, { error: ERR_MEDIA_POLICY, code: 'media_needs_shipment' }), true;
   }
-  if (upKind === 'image') {   // الصور بتتضغط في الواجهة قبل الرفع، والسيرفر بيرفض اللي يعدّي الحد
-    const dim = imgSize(full);
-    if (dim && Math.max(dim.w, dim.h) > MAX_IMG_SIDE) { cleanup(); return send(res, 413, { error: ERR_IMG_BIG, code: 'image_too_big', width: dim.w, height: dim.h }), true; }
-    if (got.size > MAX_IMG_BYTES) { cleanup(); return send(res, 413, { error: ERR_IMG_BIG, code: 'image_too_big', size: got.size }), true; }
-  }
+  // قرار محمد 7/12: مفيش ضغط ولا تحويل صيغة عند الرفع. اللي بيوصل بيتخزن بالبايت زي ما هو،
+  // والمعاينة المضغوطة بتيجي بعد كده كنسخة إضافية (POST /:id/preview) — الأصل ما بيتغيّرش.
+  const dim = upKind === 'image' ? imgSize(full) : null;
   const sha = crypto.createHash('sha256').update(full).digest('hex');
   const stored = crypto.randomBytes(16).toString('hex') + ext;
   const dest = path.join(DIR, stored);
@@ -400,8 +462,9 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
   if (dup) { try { fs.unlinkSync(dest); } catch {} return send(res, 200, { ok: true, duplicate: true, doc: row(dup) }), true; }
   const desc = dec(req.headers['x-doc-desc']).trim().slice(0, MAX_DESC) || null;
   const tags = cleanTags(dec(req.headers['x-doc-tags']));
-  const info = D.db.prepare(`INSERT INTO documents(code,name,mime,ext,kind,size,stored,sha256,section,section_by,shipment_ref,classify_note,description,tags,visible_roles,uploaded_by,uploaded_by_name,uploaded_at,updated_at)
-    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(null, name, TYPES[ext], ext, kindOf(ext), got.size, stored, sha, sec, forcedSection ? 'user' : 'auto', shipment,
+  const info = D.db.prepare(`INSERT INTO documents(code,name,mime,ext,kind,size,stored,sha256,orig_stored,orig_sha256,orig_size,orig_mime,orig_ext,orig_name,section,section_by,shipment_ref,classify_note,description,tags,visible_roles,uploaded_by,uploaded_by_name,uploaded_at,updated_at)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(null, name, TYPES[ext], ext, kindOf(ext), got.size, stored, sha,
+    stored, sha, got.size, TYPES[ext], ext, name, sec, forcedSection ? 'user' : 'auto', shipment,
     (forcedSection ? 'اختاره المستخدم' : cls.reason), desc, tags.join(','), rolesOf(sec).join(','), u.username, u.name || u.username, now(), now());
   const id = Number(info.lastInsertRowid);
   const code = 'DOC-' + String(id).padStart(5, '0');
@@ -409,7 +472,9 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
   logAccess({ docId: id, action: 'upload', u, ip, kind: agent ? 'agent' : 'user', detail: `${name} (${sec})` });
   try { D.audit(u.username || u.actor, 'doc_upload', 'documents', code, { name, section: sec, size: got.size, auto: !forcedSection, via: agent ? 'agent' : 'ui' }); } catch {}
   const out = row(getDoc(id));
-  return send(res, 200, { ok: true, doc: out, classified: { section: cls.section, reason: cls.reason, confidence: cls.confidence }, forced: !!forcedSection, shipment_ref: shipment }), true;
+  return send(res, 200, { ok: true, doc: out, classified: { section: cls.section, reason: cls.reason, confidence: cls.confidence }, forced: !!forcedSection, shipment_ref: shipment,
+    original: { stored: true, size: got.size, sha256: sha, mime: TYPES[ext] },
+    preview_hint: upKind === 'image' && ((dim && Math.max(dim.w, dim.h) > MAX_IMG_SIDE) || got.size > MAX_IMG_BYTES) ? { wanted: true, max_side: MAX_IMG_SIDE, max_bytes: MAX_IMG_BYTES } : { wanted: false } }), true;
 }
 
 // ---------- التحميل ----------
@@ -452,6 +517,8 @@ function query(u, params) {
   const from = String(params.get('from') || '').trim();
   const to = String(params.get('to') || '').trim();
   const sort = String(params.get('sort') || 'new').trim();
+  const fav = String(params.get('fav') || '') === '1';           // المفضلة بس
+  const tag = String(params.get('tag') || '').trim().slice(0, 40); // وسم واحد بالظبط
   const limit = Math.min(200, Math.max(1, +params.get('limit') || 60));
   const offset = Math.max(0, +params.get('offset') || 0);
   const vis = visibleSections(u);
@@ -459,10 +526,12 @@ function query(u, params) {
   const where = ['d.deleted_at IS NULL', `d.section IN (${vis.map(() => '?').join(',')})`];
   const args = [...vis];
   if (section) { if (!vis.includes(section)) return { rows: [], total: 0, sections: [], forbidden: true }; where.push('d.section=?'); args.push(section); }
+  if (fav) { where.push('d.id IN (SELECT doc_id FROM document_favorites WHERE username=?)'); args.push(u.username || ''); }
+  if (tag) { where.push("(',' || lower(d.tags) || ',') LIKE ?"); args.push('%,' + tag.toLowerCase() + ',%'); }
   if (q) {
     const like = '%' + q.replace(/[%_]/g, '') + '%';
-    where.push('(d.name LIKE ? OR d.description LIKE ? OR d.tags LIKE ? OR d.code LIKE ? OR d.section LIKE ? OR d.shipment_ref LIKE ?)');
-    args.push(like, like, like, like, like, like);
+    where.push('(d.name LIKE ? OR d.description LIKE ? OR d.tags LIKE ? OR d.code LIKE ? OR d.section LIKE ? OR d.shipment_ref LIKE ? OR d.id IN (SELECT doc_id FROM doc_text WHERE body LIKE ?))');
+    args.push(like, like, like, like, like, like, like);
   }
   if (shipment) { where.push('d.shipment_ref LIKE ?'); args.push('%' + shipment.replace(/[%_]/g, '') + '%'); }
   if (type) {
@@ -475,10 +544,36 @@ function query(u, params) {
   const w = where.join(' AND ');
   const total = D.db.prepare(`SELECT COUNT(*) n FROM documents d WHERE ${w}`).get(...args).n;
   const rows = D.db.prepare(`SELECT d.* FROM documents d WHERE ${w} ORDER BY ${order} LIMIT ? OFFSET ?`).all(...args, limit, offset).map(row);
+  // المفضلة والنسخ الجاهزة للصفوف المعروضة (استعلامين بس مهما كان عدد الصفوف)
+  const favSet = new Set(D.db.prepare('SELECT doc_id FROM document_favorites WHERE username=?').all(u.username || '').map((x) => x.doc_id));
+  for (const r of rows) r.favorite = favSet.has(r.id);
+  const ids = rows.map((r) => r.id);
+  if (q && ids.length) {
+    const tmap = new Map(D.db.prepare(`SELECT doc_id, body FROM doc_text WHERE doc_id IN (${ids.map(() => '?').join(',')})`).all(...ids).map((t) => [t.doc_id, t.body]));
+    const needle = q.toLowerCase();
+    for (const r of rows) {
+      const b = tmap.get(r.id); if (!b) continue;
+      const i = b.toLowerCase().indexOf(needle); if (i < 0) continue;
+      r.snippet = (i > 40 ? '…' : '') + b.slice(Math.max(0, i - 40), i + 90).replace(/\s+/g, ' ').trim() + '…';
+    }
+  }
+  if (ids.length) {
+    const vs = D.db.prepare(`SELECT doc_id,preset,w,h,size FROM document_variants WHERE doc_id IN (${ids.map(() => '?').join(',')})`).all(...ids);
+    const byDoc = new Map();
+    for (const v of vs) { if (!byDoc.has(v.doc_id)) byDoc.set(v.doc_id, []); byDoc.get(v.doc_id).push({ preset: v.preset, w: v.w, h: v.h, size: v.size }); }
+    for (const r of rows) r.variants = byDoc.get(r.id) || [];
+  }
   const counts = Object.fromEntries(D.db.prepare(`SELECT section, COUNT(*) n FROM documents WHERE deleted_at IS NULL GROUP BY section`).all().map((r) => [r.section, r.n]));
   const secs = sections().filter((s) => vis.includes(s.key)).map((s) => ({ key: s.key, title: s.title, count: counts[s.key] || 0, roles: String(s.roles || '').split(',').filter(Boolean), upload_roles: uploadRolesOf(s.key), can_upload: canUploadSec(u, s.key) }));
   const totalSize = D.db.prepare(`SELECT COALESCE(SUM(size),0) n FROM documents d WHERE ${w}`).get(...args).n;
-  return { rows, total, sections: secs, total_size: totalSize, limit, offset };
+  // عدد المفضلة عند المستخدم الحالي (جوّه الأقسام المسموحة له)
+  const favorites = D.db.prepare(`SELECT COUNT(*) n FROM documents d WHERE d.deleted_at IS NULL AND d.section IN (${vis.map(() => '?').join(',')}) AND d.id IN (SELECT doc_id FROM document_favorites WHERE username=?)`).get(...vis, u.username || '').n;
+  // الوسوم المتاحة للفلتر (من كل اللي المستخدم شايفه، مش من نتيجة الفلتر)
+  const tagRows = D.db.prepare(`SELECT tags FROM documents WHERE deleted_at IS NULL AND section IN (${vis.map(() => '?').join(',')}) AND tags IS NOT NULL AND tags<>''`).all(...vis);
+  const tagMap = new Map();
+  for (const tr of tagRows) for (const t of tagsOf(tr.tags)) tagMap.set(t, (tagMap.get(t) || 0) + 1);
+  const tags = [...tagMap.entries()].map(([t, n]) => ({ tag: t, count: n })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, 'ar')).slice(0, 80);
+  return { rows, total, sections: secs, total_size: totalSize, favorites, tags, limit, offset };
 }
 
 // ---------- التوكنات ----------
@@ -580,11 +675,112 @@ async function route(ctx) {
     return send(res, 200, Object.assign(out, { can_upload: visibleSections(u).length > 0, can_manage: isAdmin, limits: { normal: LIMIT_NORMAL, video: LIMIT_VIDEO } })), true;
   }
 
+  // الوسوم (لفلتر الوسم)
+  if (p[1] === 'tags' && method === 'GET') {
+    const vis = visibleSections(u);
+    if (!vis.length) return send(res, 200, { tags: [] }), true;
+    const rows = D.db.prepare(`SELECT tags FROM documents WHERE deleted_at IS NULL AND section IN (${vis.map(() => '?').join(',')}) AND tags IS NOT NULL AND tags<>''`).all(...vis);
+    const m = new Map();
+    for (const r of rows) for (const t of tagsOf(r.tags)) m.set(t, (m.get(t) || 0) + 1);
+    const tags = [...m.entries()].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, 'ar')).slice(0, 80);
+    return send(res, 200, { tags }), true;
+  }
+
   // مستند واحد
   if (p[1] && /^\d+$/.test(p[1])) {
     const d = getDoc(p[1]); if (!d) throw nf('المستند غير موجود');
     if (!canSection(u, d.section)) throw forbid('مش مسموح لك تشوف المستند ده');
+    // ---------- المفضلة (نجمة لكل مستخدم، مش بتغيّر المستند) ----------
+    if (p[2] === 'favorite' && (method === 'POST' || method === 'DELETE')) {
+      const on = method === 'POST';
+      if (on) D.db.prepare('INSERT OR IGNORE INTO document_favorites(doc_id,username,at) VALUES(?,?,?)').run(d.id, u.username || '', now());
+      else D.db.prepare('DELETE FROM document_favorites WHERE doc_id=? AND username=?').run(d.id, u.username || '');
+      logAccess({ docId: d.id, action: on ? 'favorite' : 'unfavorite', u, ip });
+      return send(res, 200, { ok: true, favorite: on }), true;
+    }
+
+    // ---------- المقاسات الجاهزة ----------
+    if (p[2] === 'presets' && method === 'GET') {
+      const variants = D.db.prepare('SELECT preset,stored,mime,w,h,size,created_by,created_at FROM document_variants WHERE doc_id=? ORDER BY id').all(d.id)
+        .map((v) => ({ preset: v.preset, w: v.w, h: v.h, size: v.size, mime: v.mime, created_by: v.created_by, created_at: v.created_at, url: `/api/documents/${d.id}/file?preset=${v.preset}` }));
+      return send(res, 200, { presets: PRESET_KEYS.map((k) => PRESETS[k]), variants, original: { name: d.name, size: d.size, is_image: d.kind === 'image' } }), true;
+    }
+    if (p[2] === 'preset' && method === 'POST') {
+      if (d.kind !== 'image') return send(res, 400, { error: 'المقاسات الجاهزة للصور بس.' }), true;
+      if (String(d.ext || '') === '.svg') return send(res, 400, { error: 'الأصل SVG (متجه) وبيتحفظ زي ما هو. لو محتاج مقاس جاهز، ارفع نسخة PNG من اللوجو وجهّز منها المقاسات.' }), true;
+      const key = String(req.headers['x-preset'] || '').trim();
+      const spec = PRESETS[key];
+      if (!spec) return send(res, 400, { error: 'مقاس غير معروف. المتاح: ' + PRESET_KEYS.join(', ') }), true;
+      let got;
+      try { got = await receiveToFile(req, VARIANT_MAX_BYTES); }
+      catch (e) { if (e && e.tooBig) return send(res, 413, { error: `نسخة المقاس أكبر من ${Math.round(VARIANT_MAX_BYTES / MB)} ميجا.` }), true; throw e; }
+      const cleanupV = () => { try { fs.unlinkSync(got.tmp); } catch {} };
+      if (!got.size) { cleanupV(); return send(res, 400, { error: 'نسخة المقاس فاضية.' }), true; }
+      const vfd = fs.openSync(got.tmp, 'r'); const vhead = Buffer.alloc(4096); const vhn = fs.readSync(vfd, vhead, 0, 4096, 0); fs.closeSync(vfd);
+      // النسخة لازم تكون صورة حقيقية (JPEG أو PNG) — وبتتخزن بنوعها الحقيقي مش بالامتداد اللي في الهيدر
+      const vIsJpg = magicOk('.jpg', vhead.subarray(0, vhn)), vIsPng = magicOk('.png', vhead.subarray(0, vhn));
+      if (!vIsJpg && !vIsPng) { cleanupV(); return send(res, 400, { error: 'نسخة المقاس لازم تكون صورة JPEG أو PNG.' }), true; }
+      const vExt = vIsJpg ? '.jpg' : '.png';
+      const vMime = vIsJpg ? 'image/jpeg' : 'image/png';
+      const dim = imgSize(fs.readFileSync(got.tmp));
+      if (!dim) { cleanupV(); return send(res, 400, { error: 'مش قادر أقرا أبعاد النسخة. جرّب توليدها تاني من الشاشة.' }), true; }
+      if (dim.w !== spec.w || dim.h !== spec.h) { cleanupV(); return send(res, 400, { error: `مقاس «${spec.title}» لازم يكون ${spec.w}×${spec.h} بالظبط (وصل ${dim.w}×${dim.h}).` }), true; }
+      const vstored = 'v-' + crypto.randomBytes(16).toString('hex') + vExt;
+      try { fs.renameSync(got.tmp, path.join(DIR, vstored)); } catch (e) { cleanupV(); throw e; }
+      try { fs.chmodSync(path.join(DIR, vstored), 0o600); } catch {}
+      const old = D.db.prepare('SELECT * FROM document_variants WHERE doc_id=? AND preset=?').get(d.id, key);
+      D.db.prepare(`INSERT INTO document_variants(doc_id,preset,stored,mime,ext,w,h,size,created_by,created_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?)
+        ON CONFLICT(doc_id,preset) DO UPDATE SET stored=excluded.stored,mime=excluded.mime,ext=excluded.ext,w=excluded.w,h=excluded.h,size=excluded.size,created_by=excluded.created_by,created_at=excluded.created_at`)
+        .run(d.id, key, vstored, vMime, vExt, spec.w, spec.h, got.size, u.username || '', now());
+      if (old && old.stored && old.stored !== vstored) { try { fs.unlinkSync(path.join(DIR, path.basename(old.stored))); } catch {} }
+      try { D.audit(u.username, 'doc_preset', 'documents', d.code, { preset: key, w: spec.w, h: spec.h, size: got.size }); } catch {}
+      logAccess({ docId: d.id, action: 'preset', u, ip, detail: `${key} ${spec.w}x${spec.h}` });
+      return send(res, 200, { ok: true, preset: key, w: spec.w, h: spec.h, size: got.size, url: `/api/documents/${d.id}/file?preset=${key}`, replaced: !!old }), true;
+    }
+
+    // ---------- معاينة مضغوطة (نسخة عرض) — الأصل ما بيتغيرش ----------
+    if (p[2] === 'preview' && method === 'POST') {
+      if (d.kind !== 'image') return send(res, 400, { error: 'المعاينة المضغوطة للصور بس.' }), true;
+      if (String(d.ext || '') === '.svg') return send(res, 400, { error: 'الأصل SVG وبيتحفظ زي ما هو — مفيش معاينة مضغوطة ليه.' }), true;
+      let got;
+      try { got = await receiveToFile(req, VARIANT_MAX_BYTES); }
+      catch (e) { if (e && e.tooBig) return send(res, 413, { error: `حجم المعاينة أكبر من ${Math.round(VARIANT_MAX_BYTES / MB)} ميجا.` }), true; throw e; }
+      const cleanP = () => { try { fs.unlinkSync(got.tmp); } catch {} };
+      if (!got.size) { cleanP(); return send(res, 400, { error: 'المعاينة فاضية.' }), true; }
+      const pfd = fs.openSync(got.tmp, 'r'); const phead = Buffer.alloc(4096); const phn = fs.readSync(pfd, phead, 0, 4096, 0); fs.closeSync(pfd);
+      const pIsJpg = magicOk('.jpg', phead.subarray(0, phn)), pIsPng = magicOk('.png', phead.subarray(0, phn));
+      if (!pIsJpg && !pIsPng) { cleanP(); return send(res, 400, { error: 'المعاينة لازم تكون صورة JPEG أو PNG.' }), true; }
+      const pDim = imgSize(fs.readFileSync(got.tmp));
+      if (pDim && Math.max(pDim.w, pDim.h) > MAX_IMG_SIDE) { cleanP(); return send(res, 413, { error: `المعاينة أكبر من ${MAX_IMG_SIDE} بكسل.` }), true; }
+      if (got.size > MAX_IMG_BYTES) { cleanP(); return send(res, 413, { error: `المعاينة أكبر من ${Math.round(MAX_IMG_BYTES / 1024)} كيلو.` }), true; }
+      const pExt = pIsJpg ? '.jpg' : '.png';
+      const pStored = 'p-' + crypto.randomBytes(16).toString('hex') + pExt;
+      try { fs.renameSync(got.tmp, path.join(DIR, pStored)); } catch (e) { cleanP(); throw e; }
+      try { fs.chmodSync(path.join(DIR, pStored), 0o600); } catch {}
+      const oldStored = d.stored;
+      D.db.prepare('UPDATE documents SET stored=?, mime=?, ext=?, size=?, updated_at=? WHERE id=?')
+        .run(pStored, pIsJpg ? 'image/jpeg' : 'image/png', pExt, got.size, now(), d.id);
+      // بنشيل ملف العرض القديم بس لو مكانش هو نفسه الأصل
+      if (oldStored && oldStored !== d.orig_stored) { try { fs.unlinkSync(path.join(DIR, path.basename(String(oldStored)))); } catch {} }
+      logAccess({ docId: d.id, action: 'preview_make', u, ip, detail: `${pDim ? pDim.w + 'x' + pDim.h : ''} ${got.size}` });
+      return send(res, 200, { ok: true, preview: { size: got.size, w: pDim && pDim.w, h: pDim && pDim.h, mime: pIsJpg ? 'image/jpeg' : 'image/png' }, original: { size: d.orig_size != null ? d.orig_size : d.size, sha256: d.orig_sha256 || d.sha256 } }), true;
+    }
+
     if (p[2] === 'file') {
+      if (String(url.searchParams.get('original') || '') === '1') {
+        const oStored = d.orig_stored || d.stored;
+        const oExt = d.orig_ext || d.ext;
+        logAccess({ docId: d.id, action: 'download_original', u, ip });
+        return sendFile(req, res, { stored: oStored, ext: oExt, name: d.orig_name || d.name }, url, false), true;
+      }
+      const pv = String(url.searchParams.get('preset') || '').trim();
+      if (pv) {
+        const v = D.db.prepare('SELECT * FROM document_variants WHERE doc_id=? AND preset=?').get(d.id, pv);
+        if (!v) return send(res, 404, { error: 'مفيش نسخة بالمقاس ده لسه. ولّدها من شاشة المستند.' }), true;
+        logAccess({ docId: d.id, action: 'preset_view', u, ip, detail: pv });
+        return sendFile(req, res, { stored: v.stored, ext: v.ext, name: String(d.name || 'image').replace(/\.[^.]+$/, '') + '-' + pv + v.ext }, url, true), true;
+      }
       logAccess({ docId: d.id, action: url.searchParams.get('dl') === '1' ? 'download' : 'preview', u, ip });
       const inline = url.searchParams.get('dl') !== '1' && ['image', 'video', 'pdf', 'audio', 'text'].includes(d.kind);
       return sendFile(req, res, d, url, inline), true;
@@ -592,7 +788,12 @@ async function route(ctx) {
     if (method === 'GET') {
       logAccess({ docId: d.id, action: 'view', u, ip });
       const acc = isAdmin || d.uploaded_by === u.username ? D.db.prepare('SELECT COUNT(*) n FROM document_access WHERE doc_id=?').get(d.id).n : null;
-      return send(res, 200, Object.assign(row(d), { access_count: acc })), true;
+      const full = row(d);
+      full.original = { stored: !!(d.orig_stored), size: d.orig_size != null ? d.orig_size : d.size, sha256: d.orig_sha256 || d.sha256, mime: d.orig_mime || d.mime, name: d.orig_name || d.name };
+      full.favorite = !!D.db.prepare('SELECT 1 FROM document_favorites WHERE doc_id=? AND username=?').get(d.id, u.username || '');
+      full.variants = D.db.prepare('SELECT preset,w,h,size,created_at FROM document_variants WHERE doc_id=? ORDER BY id').all(d.id)
+        .map((v) => ({ preset: v.preset, w: v.w, h: v.h, size: v.size, created_at: v.created_at, url: `/api/documents/${d.id}/file?preset=${v.preset}` }));
+      return send(res, 200, Object.assign(full, { access_count: acc })), true;
     }
     if (method === 'PATCH') {
       const b = await readBody(req);
@@ -611,7 +812,7 @@ async function route(ctx) {
       if (b.shipment_ref !== undefined) patch.shipment_ref = String(b.shipment_ref || '').trim().slice(0, 60) || null;
       {
         const k = d.kind, sec = patch.section || d.section, ref = patch.shipment_ref !== undefined ? patch.shipment_ref : d.shipment_ref;
-        if (MEDIA_KINDS.includes(k) && !ref && !SHIPMENT_SECTIONS.includes(sec) && !MONEY_SECTIONS.includes(sec)) throw bad(ERR_MEDIA_POLICY);
+        if (MEDIA_KINDS.includes(k) && !ref && !MEDIA_OK_SECTIONS.includes(sec)) throw bad(ERR_MEDIA_POLICY);
       }
       if (!Object.keys(patch).length) throw bad('مفيش حاجة للتعديل');
       patch.updated_at = now();
@@ -625,6 +826,10 @@ async function route(ctx) {
       if (!canDeleteDoc(u)) throw forbid('الحذف لمدير النظام بس.');   // قرار محمد 6/12
       D.db.prepare('UPDATE documents SET deleted_at=?, updated_at=? WHERE id=?').run(now(), now(), d.id);
       try { fs.unlinkSync(path.join(DIR, path.basename(String(d.stored)))); } catch {}
+      if (d.orig_stored && d.orig_stored !== d.stored) { try { fs.unlinkSync(path.join(DIR, path.basename(String(d.orig_stored)))); } catch {} }
+      for (const v of D.db.prepare('SELECT stored FROM document_variants WHERE doc_id=?').all(d.id)) { try { fs.unlinkSync(path.join(DIR, path.basename(String(v.stored)))); } catch {} }
+      D.db.prepare('DELETE FROM document_variants WHERE doc_id=?').run(d.id);
+      D.db.prepare('DELETE FROM document_favorites WHERE doc_id=?').run(d.id);
       try { D.audit(u.username, 'doc_delete', 'documents', d.code, { name: d.name }); } catch {}
       logAccess({ docId: d.id, action: 'delete', u, ip });
       return send(res, 200, { ok: true }), true;
@@ -694,4 +899,4 @@ async function agentRoute(ctx) {
   return send(res, 404, { error: 'مسار غير معروف. المسارات: ping, search, list, doc/:id, doc/:id/file' }), true;
 }
 
-module.exports = { route, agentRoute, classify, canSection, canUploadSec, canDeleteDoc, uploadRolesOf, visibleSections, sections, DIR, LIMIT_NORMAL, LIMIT_VIDEO, MAX_IMG_SIDE, MAX_IMG_BYTES, KIND_LABEL };
+module.exports = { route, agentRoute, classify, canSection, canUploadSec, canDeleteDoc, uploadRolesOf, visibleSections, sections, DIR, LIMIT_NORMAL, LIMIT_VIDEO, MAX_IMG_SIDE, MAX_IMG_BYTES, KIND_LABEL, PRESETS, PRESET_KEYS };

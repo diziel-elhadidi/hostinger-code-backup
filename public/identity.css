@@ -11,7 +11,7 @@
   --brand-dark:#1F6B7E;  /* تيل غامق للنصوص الصغيرة */
   --text:#2B3A42;        /* النص الأساسي — رمادي مائل للتيل، مش أسود */
   --text-2:#3E5A66;      /* نص ثانوي */
-  --muted:#6B7C85;       /* نص خفيف */
+  --muted:#566771;       /* نص خفيف — 5.88:1 على الأبيض، 4.51:1 على #DDE2E7 */
   --line:#E3E9ED;        /* حدود الكروت */
   --line-2:#EEF1F3;      /* فواصل داخلية */
   --warn-bg:#FFF8E6; --warn-line:#F3D9A4; --warn-text:#6B4B06;
@@ -94,23 +94,3 @@ body{font-family:'Noto Sans Arabic','Segoe UI',sans-serif;background:var(--bg);c
 /* شارة العرض التجريبي */
 .badge{position:fixed;top:0;left:0;background:#B54708;color:#fff;font-size:10px;padding:4px 8px;
        border-bottom-right-radius:8px;z-index:9}
-
-/* ===== v2 — 06 Dec 2026: tokens for header, search, chips, sheet, form,
-   table, states, FAB, tab bar. Added on top of the approved v1; no v1 value changed. ===== */
-:root{
-  --on-brand:#FFFFFF;        /* نص/أيقونة فوق التيل */
-  --scrim:rgba(43,58,66,.42);/* طبقة التعتيم تحت الشيت والـ modal */
-  --row-alt:#F4FAFC;         /* سطر بالتناوب في الجداول */
-  --focus:#2E8FA8;           /* حلقة الفوكس على الحقول */
-  --brand-disabled:#9CC3CE;  /* الزرار وهو معطّل أو بيحفظ */
-  --good-bg:#EEF8F3;         /* حالة نجاح: وصلت / خلص */
-  --good-line:#CBE8D8;
-  --good-text:#1E7A56;
-
-  /* v2.1 — استثناءين مقصودين بقرار محمد (6 ديسمبر 2026) */
-  --pin-client:#E39A4F;      /* پين نقطة التسليم على الخريطة */
-  --role-staff:#8E9BFF;      /* لون دور موظف الاستاف */
-
-  /* v2.2 — حجم اللوجو: رقم واحد للويب والتطبيقات الأربعة */
-  --logo-h:28px;             /* ارتفاع علامة الـD في الهيدر */
-}

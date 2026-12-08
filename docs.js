@@ -102,8 +102,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, nf, for
             if (ag) ids.add(ag.user_id);
           }
         }
-        for (const sid of NT.staffExact(['admin', 'executive', 'ops_mgr'])) ids.add(sid);   // قرار Main 01:12: مراجعة المستندات تروح للإدارة كمان
-        NT.notify([...ids], { title: 'مستند جديد على الرحلة', body: `السائق رفع (${kind}) على الرحلة ${o.code}.`, tag: 'doc-' + o.code + '-' + id, kind: 'driver_doc', ref_type: 'operations', ref_code: o.code });
+        NT.notify([...ids], { title: 'مستند جديد على الرحلة', body: `السائق رفع (${kind}) على الرحلة ${o.code}.`, tag: 'doc-' + o.code + '-' + id });
       });
     }
     return send(res, 200, { ok: true, id }), true;

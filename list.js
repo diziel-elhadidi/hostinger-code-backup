@@ -100,21 +100,56 @@ const SUB = {
 };
 const LABEL = { trucks: 'الشاحنات', trailers: 'المقطورات', drivers: 'السائقين', parties: 'العملاء والموردين', operations: 'العمليات', offers: 'الطلبات والعروض', ledger: 'الحسابات' };
 
+// ---- h55+: مساعدات البحث (تطبيع الأرقام العربية، مطابقة جزئية، ترتيب) ----
+const DZ_AR2EN = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9', '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4', '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9' };
+function dzNorm(s) { return String(s == null ? '' : s).replace(/[٠-٩۰-۹]/g, (d) => DZ_AR2EN[d] || d).replace(/[\u200e\u200f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+function dzLike(q) { return '%' + dzNorm(q).replace(/[\\%_]/g, (c) => '\\' + c) + '%'; }
+function dzHas(v, q) { const n = dzNorm(q); return n.length >= 2 && dzNorm(v).includes(n); }
+function dzRank(code, q) { const n = dzNorm(q), c = dzNorm(code); if (c === n) return 0; if (c.startsWith(n)) return 1; if (c.includes(n)) return 2; return 3; }
+function dzCanSee(u, M, entity, roles) { const def = M && M.entities ? M.entities[entity] : null; if (def && Array.isArray(def.read) && def.read.length) return def.read.includes(u.role); return (roles || []).includes(u.role); }
+
 function search(u, q, comp, M) {
   const qq = String(q || '').trim();
   if (qq.length < 2) return { q: qq, groups: [] };
-  const groups = [];
+  const groups = []; const SCs = require('./scope');   // فحص الصف نفسه فوق صلاحية الشاشة (طلب محمد 65776260)
   for (const e of Object.keys(LABEL)) {
     const def = M.entities[e]; if (!def || !(def.read || []).includes(u.role)) continue;   // نفس صلاحيات الشاشة
-    const rows = (comp.R[e] || []).filter(r => !r._arch && !r._deleted);
-    const hits = rows.filter(r => (def.fields || []).some(f => matchField({ t: 'text' }, r[f.k], qq))).slice(0, 8);
+    const rows = (comp.R[e] || []).filter(r => !r._arch && !r._deleted && SCs.see(e, r, u, comp));   // البحث ما يرجّعش سجل مش من حق المستخدم
+    const hits = rows.filter(r => (def.fields || []).some(f => matchField({ t: 'text' }, r[f.k], qq) || dzHas(r[f.k], qq)))
+      .sort((a, b) => dzRank(a && a.code, qq) - dzRank(b && b.code, qq)).slice(0, 8);
     if (hits.length) groups.push({ entity: e, label: LABEL[e], rows: hits.map(r => ({ code: r.code, title: TITLE[e](r), sub: SUB[e](r), link: LINK[e](r) })) });
+  }
+  // ---- h55+: مجموعات إضافية في البحث (عملاء محتملين، مستندات، مهام، بوالص، قرارات) ----
+  const dzExtra = [
+    { entity: 'leads', label: 'العملاء المحتملون', roles: ['admin', 'executive', 'sales', 'data', 'operations'],
+      sql: "SELECT code, name, contact, phone, email, stage, address FROM leads WHERE lower(COALESCE(code,'')) LIKE ?1 OR lower(COALESCE(name,'')) LIKE ?1 OR lower(COALESCE(contact,'')) LIKE ?1 OR lower(COALESCE(phone,'')) LIKE ?1 LIMIT 5",
+      row: (r) => ({ code: r.code, title: r.name || r.code, sub: [r.code, r.contact, r.phone, r.stage, r.address].filter(Boolean).join(' • '), link: '#/leads/' + encodeURIComponent(r.code) }) },
+    { entity: 'documents', label: 'المستندات', roles: ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'],
+      sql: "SELECT code, name, tags, section, shipment_ref FROM documents WHERE COALESCE(deleted_at,'') = '' AND (lower(COALESCE(code,'')) LIKE ?1 OR lower(COALESCE(name,'')) LIKE ?1 OR lower(COALESCE(tags,'')) LIKE ?1) LIMIT 5",
+      row: (r) => ({ code: r.code, title: r.name || r.code, sub: [r.code, r.section, r.tags, r.shipment_ref].filter(Boolean).join(' • '), link: '#/documents' }) },
+    { entity: 'tasks', label: 'المهام', roles: ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'],
+      sql: "SELECT code, title, status, assignee, project FROM tasks WHERE lower(COALESCE(code,'')) LIKE ?1 OR lower(COALESCE(title,'')) LIKE ?1 LIMIT 5",
+      row: (r) => ({ code: r.code, title: r.title || r.code, sub: [r.code, r.status, r.assignee, r.project].filter(Boolean).join(' • '), link: '#/tasks/' + encodeURIComponent(r.code) }) },
+    { entity: 'bols', label: 'البوالص', roles: ['admin', 'executive', 'operations', 'accountant', 'data'],
+      sql: "SELECT bol_no, op_code, status, issued_at FROM bols WHERE lower(COALESCE(bol_no,'')) LIKE ?1 OR lower(COALESCE(op_code,'')) LIKE ?1 LIMIT 5",
+      row: (r) => ({ code: r.bol_no, title: 'بوليصة ' + r.bol_no, sub: [r.op_code, r.status, r.issued_at].filter(Boolean).join(' • '), link: r.op_code ? '#/operations/' + encodeURIComponent(r.op_code) : '#/waybills' }) },
+    { entity: 'sys_decisions', label: 'القرارات', roles: ['admin', 'executive', 'data'],
+      sql: "SELECT code, title, status, area, msg_no FROM sys_decisions WHERE lower(COALESCE(code,'')) LIKE ?1 OR lower(COALESCE(title,'')) LIKE ?1 LIMIT 5",
+      row: (r) => ({ code: r.code, title: r.title || r.code, sub: [r.code, r.area, r.status, r.msg_no].filter(Boolean).join(' • '), link: '#/sysdec' }) },
+  ];
+  const dzQ = dzLike(qq);
+  for (const g of dzExtra) {
+    try {
+      if (!dzCanSee(u, M, g.entity, g.roles)) continue;
+      const found = D.db.prepare(g.sql).all(dzQ);
+      if (found.length) groups.push({ entity: g.entity, label: g.label, rows: found.map(g.row) });
+    } catch { }
   }
   // الأماكن: جدول مستقل (مش من comp.R)
   try {
     if (['admin', 'executive', 'sales', 'operations', 'accountant', 'data'].includes(u.role)) {
       const pl = D.db.prepare('SELECT code, name, kind, addr_desc FROM places').all()
-        .filter(p => norm(p.name).includes(norm(qq)) || norm(p.addr_desc).includes(norm(qq)) || norm(p.code).includes(norm(qq)))
+        .filter(p => dzNorm(p.name).includes(dzNorm(qq)) || dzNorm(p.addr_desc).includes(dzNorm(qq)) || dzNorm(p.code).includes(dzNorm(qq)))
         .slice(0, 8);
       if (pl.length) groups.push({ entity: 'places', label: 'الأماكن', rows: pl.map(p => ({ code: p.code, title: p.name, sub: [p.code, p.kind, p.addr_desc].filter(Boolean).join(' • '), link: '#/places/' + encodeURIComponent(p.code) })) });
     }

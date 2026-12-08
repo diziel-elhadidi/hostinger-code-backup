@@ -43,9 +43,9 @@ const PAYMENT_OPTIONS = Object.freeze({
 
 // The three collection milestones Diziel already uses on every BOL.
 const MILESTONES = Object.freeze({
-  deposit: 'عربون',
-  half: 'خمسين',
-  balance: 'باقي',
+  deposit: 'الدفعة الأولى',
+  half: 'الدفعة الثانية (50%)',
+  balance: 'السداد النهائي',
 });
 
 function fail(code, message) {
@@ -385,7 +385,7 @@ function settlementEta(paidAt, { businessDays = 5 } = {}) {
 
 // ---------------------------------------------------------------------------
 // المستحق لكل مرحلة، من إجمالي البوليصة والمدفوع عليها.
-// ديزيل بتحصّل ٢٠٪ عربون، وبعد التحميل ٥٠٪، والباقي قبل التنزيل.
+// ديزيل بتحصّل ٢٠٪ دفعة مقدمة، وبعد التحميل ٥٠٪، والباقي قبل التنزيل.
 // يعني النسب التراكمية: ٢٠٪ ثم ٧٠٪ ثم ١٠٠٪. النسب قابلة للتعديل من هنا لو الاتفاق اتغير.
 // ---------------------------------------------------------------------------
 const MILESTONE_CUMULATIVE_PCT = Object.freeze({ deposit: 0.2, half: 0.7, balance: 1 });
@@ -397,6 +397,21 @@ function milestoneDue({ total, paidTotal = 0, milestone, cumulativePct = MILESTO
   if (pct == null) return null;
   const due = round2(pct * sum - Number(paidTotal || 0));
   return due > 0 ? due : 0;
+}
+
+
+// 2026-12-07: توزيع مبلغ دفعة على المراحل بالترتيب (الأولى الأول). cum = اللي اتدفع قبل كده. partial = المبلغ وقف جوه مرحلة قبل ما تتسدد.
+function allocate({ total, paidBefore = 0, amount, cumulativePct = MILESTONE_CUMULATIVE_PCT } = {}) {
+  const T = Number(total); let rem = round2(amount); let cum = round2(paidBefore); const out = [];
+  if (!(T > 0) || !(rem > 0)) return out;
+  for (const k of ['deposit', 'half', 'balance']) {
+    const need = Math.max(0, round2(cumulativePct[k] * T - cum)); if (need <= 0) continue;
+    const take = Math.min(rem, need); if (take <= 0) break;
+    out.push({ k, label: MILESTONES[k], amount: round2(take), need, partial: take < need - 0.009 });
+    cum = round2(cum + take); rem = round2(rem - take); if (rem <= 0) break;
+  }
+  if (rem > 0.009) out.push({ k: 'over', label: 'زيادة عن المتبقي', amount: rem, need: 0, partial: false });
+  return out;
 }
 
 module.exports = {
@@ -412,6 +427,7 @@ module.exports = {
   paymentOptionsFor,
   MILESTONE_CUMULATIVE_PCT,
   milestoneDue,
+  allocate,
   canRequestWithdrawal,
   settlementEta,
   nextTransferDay,

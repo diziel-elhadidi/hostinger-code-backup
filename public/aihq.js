@@ -89,9 +89,9 @@
     '.hq-facade{position:relative;display:flex;align-items:center;gap:14px;padding:13px 18px 15px;background:linear-gradient(180deg,#143444,#0c2130 70%,#0a1b26);border-bottom:1px solid rgba(198,149,45,.35)}',
     '.hq-facade:before{content:"";position:absolute;inset-inline:0;top:0;height:2px;background:linear-gradient(90deg,transparent,' + C.gold + ',transparent);opacity:.7}',
     '.hq-facade:after{content:"";position:absolute;inset-inline:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(198,149,45,.9),transparent)}',
-    '.hq-sign{display:flex;flex-direction:column;line-height:1.25;min-width:0}',
-    '.hq-sign b{font-family:Kufi,"Plex Arabic",sans-serif;font-size:15px;color:' + C.ink + ';letter-spacing:.01em}',
-    '.hq-sign small{font-size:10.5px;color:' + C.mut + ';letter-spacing:.14em}',
+    '.hq-mark{display:flex;flex-direction:column;line-height:1.25;min-width:0}',
+    '.hq-mark b{font-family:Kufi,"Plex Arabic",sans-serif;font-size:15px;color:' + C.ink + ';letter-spacing:.01em}',
+    '.hq-mark small{font-size:10.5px;color:' + C.mut + ';letter-spacing:.14em}',
     '.hq-mark2{margin-inline-start:auto;font-size:11px;color:' + C.mut + ';text-align:end;line-height:1.6}',
     /* المدخل */
     '.hq-door{position:relative;flex:0 0 auto;width:150px;height:44px;border-radius:8px 8px 0 0;border:1px solid rgba(198,149,45,.55);border-bottom:0;background:linear-gradient(180deg,rgba(0,194,203,.10),rgba(255,255,255,.04));display:flex;align-items:center;justify-content:center;overflow:hidden}',
@@ -115,7 +115,6 @@
     '.hq-plinth .hq-end{margin-inline-start:auto;letter-spacing:.1em;opacity:.8}',
     '.hq-stage2{position:relative}',
     '.hq-row{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}',
-    '@media (max-width:760px){.hq-row{grid-template-columns:repeat(2,1fr);gap:10px}.hq-hall{min-height:0}.hq-sign b{font-size:14px}}',
     '.hq-hall{min-height:432px;display:flex;flex-direction:column;justify-content:space-around}',
     '.hq-aisle{position:relative;display:flex;align-items:center;justify-content:center;margin:12px 0;height:104px;border-radius:12px;background:linear-gradient(90deg,rgba(255,255,255,.02),rgba(255,255,255,.05),rgba(255,255,255,.02));border-block:1px solid rgba(255,255,255,.055);overflow:hidden}',
     '.hq-aisle:before{content:"";position:absolute;inset-inline:11%;inset-block:22px;border-radius:6px;background:linear-gradient(180deg,#3c0f1a,#561826 55%,#300b14);border:1px solid rgba(198,149,45,.32);box-shadow:inset 0 0 34px rgba(0,0,0,.45),0 6px 18px rgba(0,0,0,.3)}',
@@ -454,10 +453,9 @@
 
   /* ------------------------------- حالات -------------------------------- */
   var ST = {
-    working: { label: 'شغال', plural: 'شغالين', cls: 'w', why: 'فيه شغل بيحصل منه دلوقتي — بيطلع من مكتبه ويساعد' },
-    waiting: { label: 'مستني', plural: 'مستني', cls: 't', why: 'واقف على حاجة من حد أو من برّه' },
-    idle: { label: 'واقف', plural: 'واقفين', cls: 's', why: 'مفيش شغل منه من فترة — قاعد على مكتبه' },
-    nostate: { label: 'لا يوجد نبض', plural: 'من غير نبض', cls: 's', why: 'مفيش نبضة ولا حالة في ملف الغرف' }
+    working: { label: 'عنده شغل مفتوح', cls: 'w', why: 'فيه شغل بيحصل منه دلوقتي — بيطلع من مكتبه ويساعد' },
+    waiting: { label: 'مستني', cls: 't', why: 'واقف على حاجة من حد أو من برّه' },
+    idle: { label: 'لا يوجد نبض', cls: 's', why: 'مفيش شغل منه من فترة — قاعد على مكتبه' }
   };
   function stOf(k) { return ST[k] || ST.idle; }
   function stPill(k, lbl) {
@@ -503,9 +501,11 @@
   function me() {
     try { return (typeof S !== 'undefined' && S && S.meta && S.meta.user) || null; } catch (e) { return null; }
   }
-  /* غرفة المحرك مفتوحة لأي موظف مسجّل دخول (قرار محمد — ٥ ديسمبر) */
+  /* غرفة المحرك: المالك والإدارة التنفيذية بس (طلب محمد — ٧ ديسمبر؛ supersedes قرار ٥ ديسمبر اللي كان فاتحها لأي موظف) */
   function canSee() {
-    return !!me();
+    var u = me(); if (!u) return false;
+    if (u.is_owner) return true;
+    return ['admin', 'executive'].indexOf(String(u.role)) >= 0;
   }
 
   /* ------------------------------ ستايل مرة واحدة ------------------------------ */
@@ -551,7 +551,6 @@
       b.append(
         deskArt(a),
         el('div', 'hq-desk-top', [a.code ? el('span', 'hq-code', a.code) : null, stPill(a.status, lbl)]),
-        (function () { if (!(a.from_file && a.last_at)) return null; var u = el('div', 'hq-upd', 'آخر تحديث: ' + String(a.last_at).slice(0, 10)); u.style.cssText = 'font-size:10px;opacity:.75;margin-top:2px;direction:rtl'; return u; })(),
         el('div', 'hq-desk-mid', [
           el('div', 'hq-tile', svgIcon(a.icon, 15)),
           el('div', '', [el('div', 'hq-nm', a.name), el('div', 'hq-rm', a.room || '')])
@@ -582,7 +581,7 @@
 
     var root = el('div', 'hq-bld', [
       el('div', 'hq-facade', [
-        el('div', 'hq-sign', [el('b', '', TITLE), el('small', '', 'DIZIEL · ENGINE ROOM')]),
+        el('div', 'hq-mark', [el('b', '', TITLE), el('small', '', 'DIZIEL · ENGINE ROOM')]),
         el('div', 'hq-door', [el('span'), el('span'), el('b', '', 'المدخل')]),
         el('div', 'hq-mark2', [n2(agents.filter(function (x) { return x.has_pulse; }).length) + ' وكيل + ' + n2(agents.filter(function (x) { return !x.has_pulse; }).length) + ' مكاتب تعريفية', el('br'), 'الدور الأرضي'])
       ]),
@@ -757,7 +756,7 @@
   function legRow(k, n) {
     var s = stOf(k);
     return el('div', 'hq-leg-row', [
-      el('span', 'hq-st ' + s.cls, [el('i', 'hq-dot'), (s.plural || s.label)]),
+      el('span', 'hq-st ' + s.cls, [el('i', 'hq-dot'), s.label]),
       el('span', '', [el('b', '', n2(n) + ' ' + (n === 1 ? 'وكيل' : 'وكلاء')), ' — ' + s.why])
     ]);
   }
@@ -774,7 +773,7 @@
       el('div', 'hq-tile lg', svgIcon('building', 24)),
       el('h3', '', 'دوس على أي مكتب'),
       el('p', '', 'كل مكتب في الصالة دي لوكيل من وكلاء ديزل. اللي شغال بيطلع من مكتبه ويمشي في الصالة لحد مكتب تاني ويساعد، اللي مستني بيتحرك بالراحة حوالين مكتبه، واللي واقف قاعد ثابت.'),
-      el('div', 'hq-leg', [legRow('working', counts.working), legRow('waiting', counts.waiting), legRow('idle', counts.idle)].concat(((counts.no_pulse || 0) - (counts.from_file || 0)) > 0 ? [legRow('nostate', (counts.no_pulse || 0) - (counts.from_file || 0))] : [])),
+      el('div', 'hq-leg', [legRow('working', counts.working), legRow('waiting', counts.waiting), legRow('idle', counts.idle)]),
       srcNote(cfg)
     ]);
   }
@@ -1025,7 +1024,7 @@
 
     function kpi(k, n) {
       var s = stOf(k);
-      return el('span', 'hq-kpi ' + s.cls, [el('i', 'hq-dot'), el('b', '', n2(n)), (s.plural || s.label)]);
+      return el('span', 'hq-kpi ' + s.cls, [el('i', 'hq-dot'), el('b', '', n2(n)), s.label]);
     }
 
     return loadConfig().then(function (data) {
@@ -1034,7 +1033,7 @@
       (cfg.agents || []).forEach(function (a) { if (a.status === 'stopped') a.status = 'idle'; });
       if (sel && !(cfg.agents || []).some(function (a) { return a.id === sel; })) sel = null;
       var counts = countBy(cfg.agents || []);
-      kpis.replaceChildren(kpi('working', counts.working), kpi('waiting', counts.waiting), kpi('idle', counts.idle)); var _ns = (counts.no_pulse || 0) - (counts.from_file || 0); if (_ns > 0) kpis.append(kpi('nostate', _ns));
+      kpis.replaceChildren(kpi('working', counts.working), kpi('waiting', counts.waiting), kpi('idle', counts.idle));
       scene = buildScene(cfg, pick);
       pageAIHQ._scene = scene;
       sceneHost.replaceChildren(scene.root);

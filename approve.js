@@ -13,6 +13,21 @@ const isApproved = (row) => !row || !row.approval || row.approval === OK;     //
 const DUALW = (row) => { const m = String(row && row.approval_note || ''); if (!m.startsWith('DUAL|')) return null; const done = m.slice(5).split(',').filter(Boolean); return { done, left: ['exec', 'admin'].filter(x => !done.includes(x)) }; };
 const DLAB = { exec: 'المدير التنفيذي', admin: 'الأدمن' };
 const NAMES = { parties: 'طرف', trucks: 'شاحنة', drivers: 'سائق', offers: 'طلب / عرض', operations: 'عملية' };
+// ===== استبعاد البيانات التجريبية (قرار main 2026-12-07): مفيش حذف — بتتخبى من القوايم والعدادات وبتظهر في فلتر «تجريبي» بزرار رجوع
+D.db.exec("CREATE TABLE IF NOT EXISTS demo_hidden (entity TEXT NOT NULL, code TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 1, by TEXT, at TEXT, PRIMARY KEY(entity,code))");
+const TESTRE = /تجرب|اختبار|test|demo/i;
+const looksTest = function () { const xs = Array.prototype.slice.call(arguments); return xs.some(function (x) { return TESTRE.test(String(x == null ? '' : x)); }); };
+const restoredKeys = () => { try { return new Set(D.db.prepare("SELECT entity||'|'||code k FROM demo_hidden WHERE hidden=0").all().map(r => r.k)); } catch (e) { return new Set(); } };
+function splitTest(list, name, keyOf, txtOf, restored) {
+  const keep = [], test = [];
+  for (const r of list) { const k = String(keyOf(r)); if (looksTest(txtOf(r)) && !restored.has(name + '|' + k)) test.push(Object.assign({}, r, { _list: name, _key: k })); else keep.push(r); }
+  return { keep: keep, test: test };
+}
+function setDemoHidden(list, key, hidden, by) {
+  const k = String(key || ''); if (['records', 'signups', 'team'].indexOf(list) < 0 || !k) throw new Error('طلب غير صحيح');
+  D.db.prepare("INSERT INTO demo_hidden(entity,code,hidden,by,at) VALUES(?,?,?,?,?) ON CONFLICT(entity,code) DO UPDATE SET hidden=excluded.hidden, by=excluded.by, at=excluded.at").run(list, k, hidden ? 1 : 0, by || '', new Date().toISOString());
+  return { ok: true };
+}
 
 // تُستدعى عند إنشاء أي سجل يحتاج موافقة
 function stampNew(e, out, u, source) {
@@ -41,16 +56,27 @@ function pending(u) {
   const c = K.computeAll(); const records = []; const topMgr = EX.isMgr(u);
   for (const e of ENTS) for (const r of c.R[e]) if (r.approval === PENDING && SC.canApprove(u, e, r)) { const blk = pendingRefs(e, r, c); records.push(Object.assign({ entity: e, kind: NAMES[e], code: r.code, by: r.created_by || '', at: r.created_at || '', source: r.source || 'موظف', waiting: DUALW(r) ? 'بانتظار اعتماد ' + DUALW(r).left.map(x => DLAB[x]).join(' و') : null, blocked: blk.length ? 'اعتمد أولاً: ' + blk.join('، ') : null, is_client: e === 'parties' && r.type.startsWith('عميل') }, describe(e, r))); }
   records.sort((a, b) => (a.at || '').localeCompare(b.at || ''));
-  if (!topMgr) return { records, signups: [], team: [], duplicates: [] };   // مدير القسم: سجلات قسمه فقط. طلبات التسجيل وحسابات الأطراف للإدارة العليا
-  return { records, signups: OB.pendingList(), team: require('./portal').teamPending(), duplicates: require('./identity').duplicates(c) };   // duplicates: بيانات متكررة اتسجلت قبل منع التكرار، للمراجعة   // team: حسابات موظفين أضافها مفوَّض عميل أو مورد
+  const restored = restoredKeys();
+  const R = splitTest(records, 'records', r => r.entity + ':' + r.code, r => [r.label, r.sub, r.by].join(' '), restored);
+  const S = topMgr ? splitTest(OB.pendingList(), 'signups', s => s.id, s => [s.name, s.phone, s.username].join(' '), restored) : { keep: [], test: [] };
+  const T = topMgr ? splitTest(require('./portal').teamPending(), 'team', t => t.id, t => [t.name, t.username, t.party_name].join(' '), restored) : { keep: [], test: [] };
+  const test = R.test.concat(S.test, T.test);   // البيانات التجريبية: مستبعدة من القوايم والعدادات، ومتاحة في فلتر «تجريبي»
+  if (!topMgr) return { records: R.keep, signups: [], team: [], duplicates: [], test };   // مدير القسم: سجلات قسمه فقط. طلبات التسجيل وحسابات الأطراف للإدارة العليا
+  return { records: R.keep, signups: S.keep, team: T.keep, duplicates: require('./identity').duplicates(c).filter(g => !g.rows.every(r => looksTest(r.label, r.value))), test };   // مجموعات التكرار التجريبية بتتشال من العرض (مفيش حذف)   // duplicates: بيانات متكررة اتسجلت قبل منع التكرار، للمراجعة   // team: حسابات موظفين أضافها مفوَّض عميل أو مورد
 }
-const count = (u) => { if (!EX.isMgr(u)) return pending(u).records.length; let n = D.db.prepare('SELECT COUNT(*) c FROM signups WHERE status=?').get(OB.ST.pending).c + require('./portal').teamPending().length; for (const e of ENTS) n += D.db.prepare(`SELECT COUNT(*) c FROM "${e}" WHERE approval=?`).get(PENDING).c; return n; };
+const count = (u) => { const p = pending(u); return p.records.length + p.signups.length + (p.team || []).length; };   // العداد من غير البيانات التجريبية
 
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
   if (p[0] !== 'approvals') return false;
   if (!SC.approves(u)) throw forbid('الموافقات للإدارة ومديري الأقسام');
   if (method === 'GET' && p[1] === 'count') return send(res, 200, { count: count(u) }), true;
   if (method === 'GET' && !p[1]) return send(res, 200, pending(u)), true;
+  if (method === 'POST' && p[1] === 'demo') {   // استبعاد/إرجاع بيانات تجريبية (مفيش حذف)
+    if (!EX.isMgr(u)) throw forbid('الاستبعاد للإدارة العليا');
+    const b = await readBody(req); const r = setDemoHidden(String(b.list || ''), String(b.key || ''), !!b.hidden, u.username);
+    D.audit(u.username, b.hidden ? 'demo_hide' : 'demo_restore', 'approvals', String(b.list || '') + ':' + String(b.key || ''), null);
+    return send(res, 200, r), true;
+  }
   if (method === 'POST' && ENTS.includes(p[1]) && p[2] && ['approve', 'reject'].includes(p[3])) {
     const e = p[1]; const c = K.computeAll(); const r = c.R[e].find(x => x.code === p[2]); if (!r) throw nf('السجل غير موجود'); if (!SC.canApprove(u, e, r)) throw forbid('اعتماد السجل ده مش من صلاحية قسمك'); if (r.approval === OK) throw bad('السجل معتمد بالفعل');
     const b = await readBody(req); const patch = { approval_by: u.name || u.username, approval_at: K.todayISO() };
@@ -91,4 +117,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   }
   throw nf();
 }
-module.exports = { DUALW, route, stampNew, refBlocked, isApproved, count, ENTS, PENDING, OK, NO };
+module.exports = { pending, DUALW, route, stampNew, refBlocked, isApproved, count, ENTS, PENDING, OK, NO };

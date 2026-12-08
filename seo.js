@@ -45,11 +45,11 @@ const brand = () => { const S = D.getSettings(); return String(S.brand_name || '
 const brandT = () => (brand() === 'ديزل' ? 'Diziel - ديزل' : brand());   // الاسم في العناوين: "ديزل" لوحدها كلمة زحمة في البحث
 const legal = () => String(D.getSettings().company_name || '').trim();
 const cfg = () => PR.get();
-const pricesOn = (c) => !!(c.enabled && c.public_on);
+const pricesOn = (c) => false; // قرار محمد: لا أسعار ولا شرائح عامة
 const bad = (m) => Object.assign(new Error(m), { status: 400 });
 function q(c, from, to, tons) { try { return PR.quote(c, { from, to, tons }, bad); } catch { return null; } }
 const routeUrl = (a, b) => `/routes/${SLUG[a]}-to-${SLUG[b]}`;
-const ASSET_V = () => { try { const c = require('node:crypto'); return c.createHash('sha1').update(fs.readFileSync(path.join(__dirname, 'public', 'seo.css'))).update(fs.readFileSync(path.join(__dirname, 'public', 'index.html'))).digest('hex').slice(0, 10); } catch { return ''; } };
+const ASSET_V = () => { try { const c = require('node:crypto'); const fs2 = fs; return c.createHash('sha1').update(fs2.readFileSync(path.join(__dirname, 'public', 'seo.css'))).update(fs2.readFileSync(path.join(__dirname, 'public', 'index.html'))).digest('hex').slice(0, 10); } catch { return ''; } };
 function places() { return PR.PLACES.map(p => p[0]).filter(n => SLUG[n]); }
 function waLink() { const S0 = D.getSettings(); const w = String(S0.emergency_whatsapp || S0.company_phone || '').replace(/\D/g, ''); if (!w) return ''; const intl = w.startsWith('0') ? '2' + w : w; return 'https://wa.me/' + intl; }
 
@@ -90,7 +90,7 @@ ${['/wa-track.js', ...scripts].map(x => `<script src="${esc(x)}?v=${v}" defer></
 <nav class="sx-nav" aria-label="روابط الموقع"><a href="/heavy-transport-egypt">النقل الثقيل</a><a href="/cargo">الحمولات</a><a href="/prices">أسعار النقل</a><a href="/routes">خطوط النقل</a><a href="/trucks">أنواع الشاحنات</a><a href="/faq">أسئلة شائعة</a></nav>
 <a class="sx-btn" href="/#calc">احسب السعر</a></header>
 ${band}<main class="sx-main">${rest}</main>
-<footer class="sx-foot"><div class="sx-foot-in"><div class="sx-fc">${b === 'ديزل' ? '<img src="/img/logo-light-v2.png" alt="Diziel - ديزل" width="767" height="220" class="sx-flogo">' : `<b>${esc(b)}</b>`}<p>نقل بري للبضائع بين كل محافظات مصر، بسعر واضح وتتبع مباشر للشاحنة لحد التسليم.</p><div class="sx-nap">${legal() ? `<span>${esc(legal())}</span>` : ''}${napHtml()}</div></div>
+<footer class="sx-foot"><div class="sx-foot-in"><div class="sx-fc">${b === 'ديزل' ? '<img src="/img/logo-light-v2.png" alt="Diziel - ديزل" width="767" height="220" class="sx-flogo">' : `<b>${esc(b)}</b>`}<p>نقل بري للبضائع بين محافظات مصر، مع تتبع مباشر لشحنتك.</p><div class="sx-nap">${legal() ? `<span>${esc(legal())}</span>` : ''}${napHtml()}</div></div>
 <nav class="sx-fc" aria-label="خدماتنا"><h4>خدماتنا</h4><a href="/heavy-transport-egypt">النقل الثقيل في مصر</a><a href="/international">النقل الدولي (السعودية، ليبيا، السودان)</a><a href="/road-freight-egypt">النقل البري للبضائع</a><a href="/heavy-loads">الحمولات الثقيلة</a><a href="/cargo">أنواع الحمولات</a><a href="/trucks">أنواع الشاحنات</a></nav>
 <nav class="sx-fc" aria-label="روابط مهمة"><h4>روابط مهمة</h4><a href="/prices">أسعار النقل</a><a href="/routes">خطوط النقل</a><a href="/cities">المحافظات والمدن</a><a href="/faq">أسئلة شائعة</a><a href="/become-agent">اصبح وكيل ديزل</a></nav>
 <div class="sx-fc"><h4>تطبيقات الموبايل</h4><p>حمّل تطبيقات ديزل على موبايلك أو افتحها من المتصفح: للعملاء وأصحاب الشاحنات.</p>${b === 'ديزل' ? `<a class="sx-play" href="/#about">${IC.app}<span><small>أندرويد • آيفون • ويب</small><b>حمّل التطبيقات على جهازك</b></span></a>` : ''}${waLink() ? `<a href="${esc(waLink())}" rel="nofollow">واتساب الشركة</a>` : ''}</div></div>
@@ -111,7 +111,7 @@ const ALWAYS = { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tu
 const open247 = () => /24/.test(hours());
 function orgLd(base) {
   const S = D.getSettings(); const o = { '@context': 'https://schema.org', '@type': 'Organization', '@id': base + '/#org', name: brandT(), alternateName: [legal(), 'Spider Network'].filter(Boolean), url: base + '/', logo: base + '/icons/site-512.png',
-    description: 'وسيط شحن بري للبضائع في مصر: سعر استرشادي معلن، وتتبع مباشر للشاحنة لحد التسليم.', areaServed: { '@type': 'Country', name: 'مصر' }, knowsLanguage: ['ar', 'en'] };
+    description: 'وسيط شحن بري للبضائع في مصر: سعر استرشادي من الحاسبة، وتتبع مباشر للشاحنة لحد التسليم.', areaServed: { '@type': 'Country', name: 'مصر' }, knowsLanguage: ['ar', 'en'] };
   const tel = intlPhone(S.company_phone || S.emergency_whatsapp); if (tel) { o.telephone = tel; o.contactPoint = { '@type': 'ContactPoint', telephone: tel, contactType: 'customer service', areaServed: 'EG', availableLanguage: ['ar'] }; if (open247()) o.contactPoint.hoursAvailable = ALWAYS; }
   const ad = addr(); if (ad) { o['@type'] = ['Organization', 'LocalBusiness']; o.address = ad; }
   if (open247()) o.openingHoursSpecification = ALWAYS;
@@ -160,9 +160,9 @@ ${`<div class="sx-cta"><div><b>عايز تعرف سعر شحنتك؟</b><span>ا
   return { html: html + faqBlock, ld: [orgLd(base), site, service, faqLd(faq)] };
 }
 function homeHtml(base, raw) {
-  const s = homeSsr(base); const desc = `${brand()}: نقل بري للبضائع بين كل محافظات مصر بسعر استرشادي معلن من الحاسبة، وتتبع مباشر للشاحنة على الخريطة لحد التسليم. تريلات ستارة وجوانب وفرش وقلاب ومبردة وحاويات.`;
+  const s = homeSsr(base); const desc = `${brand()}: نقل بري للبضائع بين كل محافظات مصر بسعر استرشادي من الحاسبة، وتتبع مباشر للشاحنة على الخريطة لحد التسليم. تريلات ستارة وجوانب وفرش وقلاب ومبردة وحاويات.`;
   const head = `<link rel="canonical" href="${esc(base)}/">\n<meta property="og:type" content="website"><meta property="og:locale" content="ar_EG"><meta property="og:site_name" content="${esc(brandT())}"><meta property="og:title" content="${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(base)}/"><meta property="og:image" content="${esc(base)}/icons/site-512.png">\n` + s.ld.map(x => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n');
-  return raw.replace(/<title>[^<]*<\/title>/, `<title>${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر بسعر واضح وتتبع مباشر</title>`)
+  return raw.replace(/<title>[^<]*<\/title>/, `<title>${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر وتتبع مباشر</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(desc)}">`).replace('<!--manifest-->', '<!--manifest-->\n' + head)
     .replace('<div id="app"></div>', `<div id="app">${s.html}</div>`);
 }
@@ -369,7 +369,7 @@ function roadPage(base) {
 <p><a href="/routes">كل خطوط النقل</a> • <a href="/cities">المحافظات والمدن</a></p>
 <h2>حسب نوع الحمولة</h2><ul class="sx-grid">${CARGO.map(g => `<li><a href="/cargo/${g.s}">${esc(g.n)}</a></li>`).join('')}</ul>
 ${cta()}${faqHtml(faq)}`;
-  return page(base, { title: `النقل البري للبضائع بين محافظات مصر — خطوط وأسعار | ${brandT()}`, desc: `نقل بري للبضائع بين كل محافظات مصر مع ${brandT()}: سعر استرشادي معلن، شاحنات متراجعة، وتتبع مباشر لحد التسليم.`, canon: '/road-freight-egypt', body, ld: [faqLd(faq)], crumbs: [['النقل البري للبضائع', '/road-freight-egypt']] });
+  return page(base, { title: `النقل البري للبضائع بين محافظات مصر — خطوط وأسعار | ${brandT()}`, desc: `نقل بري للبضائع بين كل محافظات مصر مع ${brandT()}: سعر استرشادي من الحاسبة، شاحنات متراجعة، وتتبع مباشر لحد التسليم.`, canon: '/road-freight-egypt', body, ld: [faqLd(faq)], crumbs: [['النقل البري للبضائع', '/road-freight-egypt']] });
 }
 function heavyLoadsPage(base) {
   const c = cfg(); const on = pricesOn(c); const tons = [c.base_tons, 40, 50, 60, 80, 100].filter((t, i, a) => t >= c.base_tons && a.indexOf(t) === i); const pairs = [['القاهرة', 'الإسكندرية'], ['العين السخنة', 'أسيوط']];
@@ -431,7 +431,7 @@ function urls() { return ['/', '/track', '/calculator', '/apps', '/terms', '/pri
 function sitemap(base) { const day = new Date().toISOString().slice(0, 10); return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls().map(u => `<url><loc>${esc(base + u)}</loc><lastmod>${day}</lastmod></url>`).join('\n')}\n</urlset>\n`; }
 function llms(base) {
   const c = cfg(); const on = pricesOn(c);
-  return `# ${brand()} (${legal()})\n\n> وسيط شحن بري للبضائع في مصر: بيوصّل صاحب البضاعة بمقدّم خدمة النقل. سعر استرشادي معلن بالشرائح (قبل الضريبة)، وتتبع مباشر للشاحنة من موبايل السائق لحد التسليم. Diziel is an Egyptian road freight broker that connects shippers with transport providers, with published per-km pricing tiers (before VAT) and live truck tracking.\n\n` + (hours() ? `- مواعيد العمل: ${hours()}${open247() ? ' (Open 24 hours, 7 days a week)' : ''}\n\n` : '') +
+  return `# ${brand()} (${legal()})\n\n> وسيط شحن بري للبضائع في مصر: بيوصّل صاحب البضاعة بمقدّم خدمة النقل. السعر بعد مراجعة تفاصيل الشحنة، وتتبع مباشر للشاحنة من موبايل السائق لحد التسليم. Diziel is an Egyptian road freight broker that connects shippers with transport providers, with quotes confirmed per shipment and live truck tracking.\n\n` + (hours() ? `- مواعيد العمل: ${hours()}${open247() ? ' (Open 24 hours, 7 days a week)' : ''}\n\n` : '') +
     (on ? `## طريقة التسعير\n- ${tiersText(c)}.\n- الوزن الأساسي ${c.base_tons} طن، والأقل منه بيتحاسب كرحلة كاملة. أقل مسافة محاسبة ${n0(c.min_km)} كم.\n- الأسعار استرشادية وغير ملزمة.\n\n` : '') +
     `## صفحات مهمة\n- [النقل البري الدولي من مصر](${base}/international)\n- [النقل الثقيل في مصر](${base}/heavy-transport-egypt)\n- [النقل البري للبضائع](${base}/road-freight-egypt)\n- [أنواع الحمولات](${base}/cargo)\n- [الحمولات الثقيلة 40-60 طن](${base}/heavy-loads)\n- [أسعار النقل وطريقة الحساب](${base}/prices)\n- [خطوط النقل بين المحافظات](${base}/routes)\n- [المحافظات والمدن](${base}/cities)\n- [أنواع الشاحنات](${base}/trucks)\n- [أسئلة شائعة](${base}/faq)\n- [حاسبة السعر](${base}/#calc)\n`;
 }

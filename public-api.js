@@ -172,6 +172,10 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       D.audit(u.username, 'apikey_revoke', 'api_keys', p[2], {});
       return send(res, 200, { ok: true }), true;
     }
+    if (method === 'GET' && p[1] === 'hooks') {
+      const hooks = D.db.prepare('SELECT id,key_id,url,events,active,created_at,last_at,last_status,last_error,fails FROM api_hooks ORDER BY id DESC').all().map(h => Object.assign({}, h, { events: JSON.parse(h.events || '[]') }));
+      return send(res, 200, { hooks }), true;
+    }
     if (method === 'POST' && p[1] === 'hooks' && p[2] && p[2] !== 'toggle') {
       const b = await readBody(req);
       const krow = D.db.prepare('SELECT * FROM api_keys WHERE id=?').get(+p[2]); if (!krow) throw nf('المفتاح غير موجود');

@@ -47,7 +47,7 @@ const FEATURES = { alerts: process.env.FEATURE_ALERTS === '1', twofa: process.en
 function waNumber(v) { const raw = String(v || '').trim(); if (!raw) return ''; let d = raw.replace(/[^\d]/g, ''); if (!d) return null; if (d.startsWith('00')) d = d.slice(2); if (/^01\d{9}$/.test(d)) d = '2' + d; return /^\d{10,15}$/.test(d) ? d : null; }
 
 const isMgr = (u) => M.MANAGERS.includes(u.role);
-const isFin = (u) => M.FINANCE.includes(u.role);
+const isFin = (u) => M.FINANCE.includes(u.role) || u.role === 'reviewer';   // reviewer: قراءة فقط
 // من يرى السجل؟ (المهام: المكلّف ومن كلّف والإدارة. المصروفات: صاحب الطلب والمالية.)
 function canSeeRow(e, row, u) {
   if (!require('./scope').seeRow(e, row, u)) return false;   // فصل الأقسام + الموظف يشوف شغله بس
@@ -70,6 +70,13 @@ function rules(e, out, full, existing, u, bad, forbid) {
     { const kd = out.kind !== undefined ? out.kind : (existing ? existing.kind : 'مخرج');
       const pi = out.plan_item !== undefined ? out.plan_item : (existing ? existing.plan_item : '');
       if (kd === 'مخرج' && !String(pi || '').trim() && (!existing || (out.kind === 'مخرج' && String(existing.kind || '') !== 'مخرج'))) throw bad('المخرج لازم يكون له بند في الخطة. اربطه ببند، أو اختار «وظيفة دور» لو دي وظيفة متكررة.'); }
+    // p57b: مفيش اعتماد من غير إثبات — أي انتقال لـ«بانتظار الاعتماد» لازم معاه دليل
+    { const st = out.status !== undefined ? out.status : (existing ? existing.status : 'جديدة');
+      const pf = String((out.proof_url !== undefined ? out.proof_url : (existing ? existing.proof_url : '')) || '').trim();
+      const entering = st === 'بانتظار الاعتماد' && (!existing || String(existing.status || '') !== 'بانتظار الاعتماد');
+      if (entering && !pf) throw bad('مفيش اعتماد من غير إثبات: ارفق الإثبات (رابط لقطة أو ملف أو رقم مرجع) في خانة «الإثبات» الأول، وبعدها ابعت المهمة للاعتماد.');
+      if (entering && pf.length < 4) throw bad('الإثبات قصير أوي — اكتب رابط أو مرجع واضح (٤ حروف على الأقل).');
+      if (entering) out.proof_at = out.proof_at || new Date().toISOString(); }
   }
   if (e === 'expenses') {
     if (!(+full.amount > 0)) throw bad('المبلغ لازم يكون أكبر من صفر');
@@ -177,11 +184,14 @@ async function route(ctx) {
     const set = (patch) => { D.tx(() => D.update('tasks', t.code, patch, u.username)); return send(res, 200, { ok: true, status: patch.status }), true; };
     if (p[2] === 'start') { if (!(mine || mgr)) throw forbid('بدء المهمة للمكلّف بها'); if (t.status !== 'جديدة') throw bad('المهمة ليست جديدة'); NT.taskFlow(t.code, t, 'started', u); return set({ status: 'قيد التنفيذ' }); }
     if (p[2] === 'done') { if (!(mine || mgr)) throw forbid('إنهاء المهمة للمكلّف بها'); if (!['جديدة', 'قيد التنفيذ'].includes(t.status)) throw bad('المهمة ليست قيد التنفيذ');
-      if (t.needs_approval === 'نعم') NT.taskFlow(t.code, t, 'review', u); return set({ status: t.needs_approval === 'نعم' ? 'بانتظار الاعتماد' : 'مكتملة', done_at: today, result: note || t.result || null }); }
+      if (t.needs_approval === 'نعم' && !String(t.proof_url || '').trim()) throw bad('مفيش اعتماد من غير إثبات: ارفق الإثبات (رابط لقطة أو ملف أو مرجع) في المهمة الأول، وبعدها ابعت للاعتماد.');
+      if (t.needs_approval === 'نعم') NT.taskFlow(t.code, t, 'review', u); return set(t.needs_approval === 'نعم' ? { status: 'بانتظار الاعتماد', done_at: today, result: note || t.result || null, proof_at: t.proof_at || new Date().toISOString() } : { status: 'مكتملة', done_at: today, result: note || t.result || null }); }
     if (p[2] === 'approve' || p[2] === 'reject') {
       if (t.status !== 'بانتظار الاعتماد') throw bad('المهمة ليست بانتظار الاعتماد'); if (!(mgr || (owner && !mine))) throw forbid('الاعتماد لمن كلّف بالمهمة أو للإدارة، وليس للمكلّف نفسه');
       if (p[2] === 'reject' && !note) throw bad('اكتب سبب الرفض');
-      NT.taskFlow(t.code, t, p[2] === 'approve' ? 'approved' : 'rejected', u); return set({ status: p[2] === 'approve' ? 'مكتملة' : 'قيد التنفيذ', approved_by: who, approved_at: today, approval_note: (p[2] === 'approve' ? '' : 'مرفوض: ') + note || null });
+      if (p[2] === 'approve' && !String(t.proof_url || '').trim()) throw bad('المهمة من غير إثبات — مينفعش تتعمد. اطلب من المكلّف يرفق الإثبات الأول.');
+      D.audit(u.username, p[2] === 'approve' ? 'task_approve' : 'task_reject', 'tasks', t.code, { assignee: t.assignee || null, proof: String(t.proof_url || '').slice(0, 200) || null, note: note || null });
+      NT.taskFlow(t.code, t, p[2] === 'approve' ? 'approved' : 'rejected', u); return set(p[2] === 'approve' ? { status: 'مكتملة', approved_by: who, approved_at: today, approval_note: null } : { status: 'قيد التنفيذ', approved_by: who, approved_at: today, approval_note: 'مرفوض: ' + note, reject_reason: note });
     }
     if (p[2] === 'cancel') { if (!(owner || mgr)) throw forbid('الإلغاء لمن كلّف بالمهمة أو للإدارة'); if (['مكتملة', 'ملغاة'].includes(t.status)) throw bad('المهمة منتهية بالفعل'); NT.taskFlow(t.code, t, 'canceled', u); return set({ status: 'ملغاة', approval_note: note || null }); }
     throw nf();

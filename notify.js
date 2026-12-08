@@ -117,6 +117,32 @@ function payment(code, row, actor) { return safe(() => {
   for (const id of party(row.party, 'accounts')) ids.add(id);
   if (actor && actor.id) ids.delete(actor.id); if (!ids.size) return 0;
   return notify([...ids], { title: isIn ? 'اتسجلت دفعة على حسابك' : 'اتسجل سداد لموردك', body: `دفعة ${isIn ? 'تحصيل' : 'سداد'} جديدة على القيد ${code}. افتح كشف حسابك للتفاصيل.`, url: isIn ? '/client/#/account' : '/supplier/#/account', tag: 'pay-' + code }); }); }
+// قرار محمد (10:16): إشعار واحد مجمّع في اليوم بدل صف لكل مهمة لكل أدمن — للمالك ومدير التشغيل بس
+function noLoginTasks() {   // المهام المفتوحة المسندة لكود موظف مالوش حساب دخول (نفس اللي الفلتر بيعرضه)
+  try {
+    return D.db.prepare(`SELECT t.code, t.title, t.status, t.assignee FROM tasks t
+      WHERE COALESCE(t.assignee, '') <> '' AND t.status NOT IN ('مكتملة', 'ملغاة')
+        AND NOT EXISTS (SELECT 1 FROM users x WHERE x.employee = t.assignee AND x.active = 1)
+      ORDER BY t.code`).all();
+  } catch (e) { return []; }
+}
+function noLoginDaily(ids, justCode) {
+  const list = noLoginTasks(); if (!list.length) return 0;
+  const day = String(D.now() || new Date().toISOString()).slice(0, 10);
+  const tag = 'task-no-login-' + day;   // مفتاح التجميع: مستخدم + يوم
+  const n = list.length, codes = list.map((x) => x.code);
+  const plural = (n >= 3 && n <= 10);   // ٣-١٠: مهام، وغير كده: مهمة
+  const title = n + (plural ? ' مهام مسندة' : ' مهمة مسندة') + ' لأكواد موظفين من غير حساب دخول';
+  const body = codes.slice(0, 8).join('، ') + (codes.length > 8 ? '…' : '') + (justCode ? ' — آخرها ' + justCode + '.' : '.') + ' اضغط تشوف القايمة كلها وتتصرف.';
+  const url = '/staff/#/tasks?nologin=1';
+  let sent = 0;
+  for (const id of ids) {
+    const ex = D.db.prepare('SELECT id FROM notifications WHERE user_id=? AND tag=? ORDER BY id DESC LIMIT 1').get(id, tag);
+    if (ex) { D.db.prepare('UPDATE notifications SET title=?, body=?, url=?, at=?, read_at=NULL, kind=?, ref_type=?, ref_code=? WHERE id=?').run(title, body.slice(0, 220), url, D.now(), 'task_no_login', 'tasks', 'no-login', ex.id); sent++; }
+    else sent += notify([id], { title, body, url, tag, kind: 'task_no_login', ref_type: 'tasks', ref_code: 'no-login' });
+  }
+  return sent;
+}
 // المرحلة ١: تعيين مهمة لمستخدم — بيتبعت للمكلّف بس (مش للمكلِّف، ومش لكل الإدارة)
 function taskAssigned(code, row, actor) { return safe(() => {
   if (!row || !row.assignee) return 0;
@@ -125,9 +151,11 @@ function taskAssigned(code, row, actor) { return safe(() => {
   if (ids.length) return notify(ids, { title: 'اتكلّفت بمهمة جديدة', body: `${t} — مهمة ${code}. افتح المهام وشوف التفاصيل والموعد.`, url: '/staff/#/tasks/' + encodeURIComponent(code), tag: 'task-' + code });
   // موافقة محمد (71568714): المكلّف مالوش حساب دخول؟ الإشعار يروح للمدير/المالك بدل ما يضيع
   const emp = D.db.prepare('SELECT name FROM employees WHERE code=?').get(row.assignee);
-  const mgr = [...new Set(staffExact(['admin', 'executive', 'ops_mgr']))].filter(id => !actor || id !== actor.id);
+  const own = D.db.prepare("SELECT id FROM users WHERE active=1 AND COALESCE(review_account,0)=0 AND (role='owner' OR username='elhadidi')").all().map((r) => r.id);   // المالك بس + مدير التشغيل (قرار محمد 10:16)
+  const mgr = [...new Set(staffExact(['ops_mgr']).concat(own))].filter(id => !actor || id !== actor.id);
   if (!mgr.length) return 0;
-  return notify(mgr, { title: 'مهمة مسندة لموظف مالوش حساب دخول', body: `${t} — مهمة ${code} مسندة لـ ${emp ? emp.name : row.assignee} (${row.assignee}) ومالوش حساب دخول، فالإشعار جالك أنت. تابعها أو حوّلها لحساب ليه دخول.`, url: '/staff/#/tasks/' + encodeURIComponent(code), kind: 'task_no_login', ref_type: 'task', ref_code: code, tag: 'task-mgr-' + code }); }); }
+  void emp;
+  return noLoginDaily(mgr, code); }); }
 function newUser(row, actor) { return safe(() => { const ids = staffExact(['admin']).filter(id => !actor || id !== actor.id); return notify(ids, { title: 'مستخدم جديد', body: `اتضاف مستخدم (${row.username}) بدور ${row.role}.`, url: '/staff/#/users', tag: 'newuser-' + row.username }); }); }
 function newTruck(code, plate, actor) { return safe(() => { const ids = staffExact(['admin', 'executive', 'fleet_mgr']).filter(id => !actor || id !== actor.id); return notify(ids, { title: 'شاحنة جديدة', body: `اتضافت الشاحنة ${code}${plate ? ' (' + plate + ')' : ''}.`, url: '/staff/#/trucks/' + encodeURIComponent(code), tag: 'newtruck-' + code }); }); }
 function opDual(row, ev, actor, note) { return safe(() => {
@@ -240,4 +268,4 @@ function offerTask(ev, code, row, actor) { return safe(() => {
   const tk = D.insert('tasks', { title: title.slice(0, 200), assignee, status: 'جديدة', priority, kind: 'مخرج', scope: 'شغل', related: code, party: cli || null, link_state: 'مرتبط تلقائي', details: details.slice(0, 600), requested_by: (actor && actor.username) || 'system', needs_approval: 'لا' }, 'system');
   taskAssigned(tk, { title: title.slice(0, 200), assignee }, null);
   return tk; }); }
-module.exports = { offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM };
+module.exports = { noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM };

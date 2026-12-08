@@ -309,7 +309,7 @@
       html += '<tr><td dir="ltr" style="text-align:right">' + esc(u.username) + (u.is_owner ? ' <span class="tf-badge tf-rev">مالك</span>' : '') + '</td>'
         + '<td>' + esc(u.name) + '</td><td>' + esc(u.role_name) + '</td>'
         + '<td><span class="tf-badge ' + (u.class === 'mandatory' ? 'tf-off' : 'tf-opt') + '">' + esc(u.class_name) + '</span></td>'
-        + '<td><span class="tf-badge ' + st[1] + '">' + st[0] + '</span></td>'
+        + '<td><span class="tf-badge ' + st[1] + '">' + st[0] + '</span>' + (!u.enabled && u.grace_until ? '<div class="tf-muted" style="font-size:12px">لحد ' + esc(u.grace_until) + '</div>' : '') + '</td>'
         + '<td class="tf-muted">' + esc(u.last_used_at ? new Date(u.last_used_at).toLocaleDateString('ar-EG') : '—') + '</td>'
         + '<td>' + (u.enabled ? (u.recovery_left + '/8') : '—') + '</td><td class="acts" data-id="' + u.id + '"></td></tr>';
     });
@@ -327,6 +327,16 @@
           ask({ title: 'إيقاف التحقق لـ ' + u.username, desc: 'هيتقفل التحقق على الحساب ويترجع للمهلة تاني. السبب إجباري وبيتسجل.', password: true, reason: true, ok: 'إيقاف', danger: true })
             .then(function (v) { if (!v) return; post('twofa-admin/' + u.id + '/disable', v).then(function () { toast('اتوقف'); loadAdmin(); }); });
         }, 'danger'));
+      }
+      if (!u.enabled && !u.is_owner && !u.review) {
+        cell.appendChild(btnSm('+٧ أيام', function () {
+          ask({ title: 'تمديد مهلة ' + u.username, desc: 'المهلة هتتمدد ٧ أيام' + (u.grace_until ? ' من ' + esc(u.grace_until) : ' من النهارده') + '.', password: true, ok: 'مدّد' })
+            .then(function (v) { if (!v) return; post('twofa-admin/' + u.id + '/grace', v).then(function (r) { toast('المهلة بقت لحد ' + (r.grace_until || '')); loadAdmin(); }).catch(function (e) { toast(e.message, true); }); });
+        }));
+        cell.appendChild(btnSm('تفعيل التحقق', function () {
+          ask({ title: 'تفعيل التحقق لـ ' + u.username, desc: 'السر هيظهر مرة واحدة هنا — انسخه للخزنة على طول. السبب اختياري.', password: true, reason: true, ok: 'فعّل' })
+            .then(function (v) { if (!v) return; post('twofa-admin/' + u.id + '/enroll', v).then(function (r) { showEnroll(r); loadAdmin(); }).catch(function (e) { toast(e.message, true); }); });
+        }, 'ghost'));
       }
       cell.appendChild(btnSm('إعادة ضبط', function () {
         ask({ title: 'إعادة ضبط تحقق ' + u.username, desc: 'للمستخدم اللي فقد الموبايل والأكواد: بيتشال التحقق ويبدأ من الأول بكلمة المرور. السبب إجباري.', password: true, reason: true, ok: 'إعادة ضبط', danger: true })
@@ -363,6 +373,25 @@
   function showAdminCodes(codes, username) {
     var card = codesBox(codes, 'أكواد طوارئ ' + username + ' — سلّمها للمستخدم مرة واحدة');
     $('#viewAdmin').prepend(card);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function showEnroll(r) {
+    var wrap = el('div', { class: 'tf-card' });
+    wrap.appendChild(el('h2', {}, 'مفتاح التحقق لـ ' + (r.username || '') + ' — يظهر مرة واحدة'));
+    wrap.appendChild(el('div', { class: 'tf-warn', html: 'ضيف المفتاح ده في تطبيق الأكواد (أو خزّنه في الخزنة) <b>قبل</b> ما تقفل الشاشة. لو ضاع، لازم إعادة ضبط.' }));
+    var box = el('div', { class: 'tf-codes' });
+    box.appendChild(el('code', {}, esc(r.secret || '')));
+    wrap.appendChild(box);
+    var row = el('div', { class: 'tf-row' });
+    var bCopy = el('button', { class: 'btn ghost sm' }, 'نسخ المفتاح');
+    bCopy.onclick = function () { navigator.clipboard.writeText(r.secret || '').then(function () { toast('اتنسخ'); }, function () { toast('النسخ مش متاح', false); }); };
+    var bUri = el('button', { class: 'btn ghost sm' }, 'نسخ رابط الإضافة');
+    bUri.onclick = function () { navigator.clipboard.writeText(r.uri || '').then(function () { toast('اتنسخ'); }, function () { toast('النسخ مش متاح', false); }); };
+    row.appendChild(bCopy); row.appendChild(bUri);
+    wrap.appendChild(row);
+    $('#viewAdmin').prepend(codesBox(r.recovery || [], 'أكواد طوارئ ' + (r.username || '') + ' — سلّمها للمستخدم مرة واحدة'));
+    $('#viewAdmin').prepend(wrap);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
