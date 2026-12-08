@@ -6,78 +6,35 @@
 <title>ديزل — نقل بري بتتبع مباشر</title>
 <meta name="description" content="نقل بري لكل محافظات مصر، بتتبع مباشر من لحظة التحميل لحد التسليم.">
 <meta name="theme-color" content="#0E1330">
-<script id="dz-theme-boot">/* الثيم قبل أي CSS أو paint: مفيش وميض فاتح */
-(function(){var e='dark';try{var p=JSON.parse(localStorage.getItem('dz-prefs')||'{}')||{};var t=p.theme;if(t==='light'||t==='dark'){e=t;}else if(t==='system'){e=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}}catch(_){}
-document.documentElement.setAttribute('data-theme',e);
-var m=document.querySelector('meta[name=theme-color]');if(m){m.setAttribute('content',e==='dark'?'#1E2023':'#DDE2E7');}})();
-</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="/manifest.webmanifest?v=20261206f">
-<script src="/boot-fail.js?v=5ec3976f"></script>
-<link rel="icon" href="/favicon.ico?v=20261206f" sizes="any">
-<link rel="apple-touch-icon" href="/icons/site-192.png?v=20261206f">
+<!--manifest-->
+<script src="/boot-fail.js"></script>
+<link rel="icon" href="/favicon.ico?v=2026-12-07" sizes="any">
+<link rel="apple-touch-icon" href="/icons/site-192.png?v=2026-12-07">
 <link rel="preload" href="/fonts/Tajawal-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/Cairo-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=8073984d-12-02t&b=id1">
-<link rel="stylesheet" href="/identity-tokens.css?v=2.2">
+<script>(function(){try{var p=JSON.parse(localStorage.getItem('dz-prefs')||'{}').theme;var m=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;var t=(p==='light'||p==='dark')?p:(p==='system'?(m?'dark':'light'):'dark');document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+<link rel="stylesheet" href="/style.css?v=3f6ca88b&b=1">
+<link rel="stylesheet" href="/identity-tokens.css?v=3f6ca88b">
+<link rel="stylesheet" href="/roomview.css?v=1">
+<link rel="stylesheet" href="/tech-table.css?v=3f6ca88b">
+<link rel="stylesheet" href="/print.css?v=3f6ca88b">
 <style>
-html[data-theme=dark] body{background:#1E2023}html[data-theme=light] body{background:#DDE2E7}
-html[data-theme=dark] #splash{background:#1E2023}
-#splash{position:fixed;inset:0;z-index:9999;background:#DDE2E7;display:grid;place-items:center;transition:opacity .3s;animation:sp-auto .01s 1.5s forwards}
+#splash{position:fixed;inset:0;z-index:9999;background:#0E1330;display:grid;place-items:center;transition:opacity .3s;animation:sp-auto .01s 9s forwards}
 #splash.out{opacity:0;pointer-events:none}
 #splash .sp{position:relative;width:96px;height:96px}
 #splash img{display:block;width:96px;height:96px;border-radius:24px;animation:sp-pulse 1.4s ease-in-out infinite}
-#splash .ring{position:absolute;inset:-14px;border-radius:50%;border:3px solid #CFE6EE;border-top-color:#2E8FA8;animation:sp-spin 1s linear infinite}
+#splash .ring{position:absolute;inset:-14px;border-radius:50%;border:3px solid rgba(91,75,245,.24);border-top-color:#5B4BF5;animation:sp-spin 1s linear infinite}
 @keyframes sp-pulse{50%{transform:scale(.9)}}@keyframes sp-spin{to{transform:rotate(360deg)}}@keyframes sp-auto{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){#splash img,#splash .ring{animation:none}}
 </style>
-<style>
-/* كارت الدخول: من غير سطر الطوارئ، وزر جوجل على ستايل الدارك */
-.login .sos{display:none !important}
-.login .err:empty,.login .msg:empty,.login .alert:empty{display:none !important}
-.login .dz-login-logo{width:92px !important;max-width:100% !important;height:auto !important;display:block;margin:0 auto 14px}
-.login .dz-gbtn-face{background:#292C30 !important;border:1px solid #3A3E43 !important;color:#ECEEF0 !important;box-shadow:none !important}
-.login .dz-gbtn-face:hover{background:#31353A !important}
-.login .dz-gbtn-face svg,.login .dz-gbtn-face img{width:18px !important;height:18px !important}
-</style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div class="sp"><img src="/icons/site-192.png?v=20261206f" alt="" width="96" height="96"><i class="ring"></i></div></div>
+<div id="splash" aria-hidden="true"><div class="sp"><img src="/icons/site-192.png?v=2026-12-07" alt="" width="96" height="96"><i class="ring"></i></div></div>
 <div id="app"></div>
 <div id="toast"></div>
-<script src="/app.js?v=7308941dc8fcd11b87de49fb40317878&b=id1" onerror="this.onerror=null;var s=document.createElement('script');s.src=this.src.replace(/\/app\.[a-f0-9]{6,40}\.js/,'/app.js');document.head.appendChild(s)"></script>
-<script src="/declog.js?v=750e3ece"></script><script src="/driverdocs.js?v=46496735"></script>
-<script src="/devplan-detail.js?v=9bad758dc8f8" defer></script><script src="/tour.js?v=87dd6a8802c94b49"></script><script src="/reviewsview.js?h=1"></script><script src="/hqview.js?h=11"></script><script src="/aihq.js?v=78c6fe5fd40ef111beaa8933e3e10b1a"></script><script src="/requests.js?v=x"></script>
-<script src="/assistant-voice.js?v=a46677e6206e03d2" defer></script><script src="/mobfix.js?v=1" defer></script>
-<script>
-/* حارس الإقلاع: لو التطبيق ما اشتغلش، تظهر رسالة بالسبب الحقيقي بدل شاشة فاضية */
-(function () {
-  var errs = [];
-  window.addEventListener('error', function (e) { try { errs.push((e.message || 'خطأ') + (e.filename ? (' @ ' + String(e.filename).split('/').pop() + ':' + e.lineno) : '')); } catch (_) {} });
-  window.addEventListener('unhandledrejection', function (e) { try { var r = e && e.reason; errs.push('Promise: ' + ((r && (r.message || r)) || 'خطأ')); } catch (_) {} });
-  setTimeout(function () {
-    try {
-      var a = document.getElementById('app');
-      if (!a) return;
-      if (a.children.length || String(a.innerText || '').trim().length) return;
-      var d = document.createElement('div');
-      d.setAttribute('dir', 'rtl');
-      d.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#1E2023;color:#eef3f8;font-family:Tahoma,Arial;padding:22px;overflow:auto';
-      var h = document.createElement('div'); h.textContent = 'الصفحة ما فتحتش'; h.style.cssText = 'font-size:18px;font-weight:900;margin:0 0 10px';
-      var why = document.createElement('div'); why.style.cssText = 'font-size:14px;line-height:1.9;margin:0 0 12px';
-      var b = document.createElement('b'); b.style.color = '#ff8f86';
-      b.textContent = errs.length ? errs.join(' | ').slice(0, 400) : 'مفيش خطأ مسجل — يمكن ملفات التطبيق ما نزلتش';
-      why.textContent = 'السبب المسجل: '; why.appendChild(b);
-      var hint = document.createElement('div'); hint.textContent = 'خد صورة للشاشة دي وابعتها للمالك، وجرّب تحديث الصفحة مرة.'; hint.style.cssText = 'font-size:13px;color:#93a4b5;margin:0 0 14px';
-      var btn = document.createElement('button'); btn.textContent = 'جرّب تاني'; btn.onclick = function () { location.reload(); };
-      btn.style.cssText = 'background:#0e7c86;color:#fff;border:0;border-radius:999px;padding:11px 20px;font-size:14px;font-weight:900';
-      d.appendChild(h); d.appendChild(why); d.appendChild(hint); d.appendChild(btn);
-      document.body.appendChild(d);
-    } catch (_) {}
-  }, 6000);
-})();
-</script>
-<script src="/nlog.js?v=2"></script></body>
+<script src="/app.js?v=26024c9837f454658671&b=3" onerror="this.onerror=null;var s=document.createElement('script');s.src=this.src.replace(/\/app\.[a-f0-9]{6,40}\.js/,'/app.js');document.head.appendChild(s)"></script><script src="/devplan-detail.js?v=9bad758dc8f8" defer></script><script src="/tour.js?v=2333e6e277cd7867"></script><script src="/hqview.js?v=3"></script><script src="/aihq.js?v=78c6fe5fd40ef111beaa8933e3e10b1a"></script><script src="/driverdocs.js?v=0"></script><script src="/declog.js?v=750e3ece"></script><script src="/liccalc.js?v=1"></script><script src="/nlog.js?v=2"></script><script src="/requests.js?v=74798762205cb9684c22c1a0a7c7d0f4"></script><script src="/ownerroom.js?v=1"></script><script src="/agentroom.js?v=1"></script><script src="/clientroom.js?v=1"></script><script src="/social.js?v=x"></script><script src="/deficitview.js?v=093ea27ab3"></script><script src="/assistant-voice.js?v=1" defer></script>
+<script src="/mobfix.js?v=1" defer></script><script>/* 2026-12-08: تنضيف مرة واحدة لأي Service Worker قديم عالق — بعدها الصفحة بتسجل نسخة اليوم */(function(){try{var K='dz-sw-purge-2026-12-08';if(localStorage.getItem(K))return;localStorage.setItem(K,'1');if(!('serviceWorker' in navigator))return;navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}).then(function(){return caches.keys()}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).catch(function(){})}catch(e){}})();</script><script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){})})}</script><script src="/prayer.js?pv=4" defer></script><script src="/theme.js?v=3f6ca88b" defer></script></body>
 </html>
