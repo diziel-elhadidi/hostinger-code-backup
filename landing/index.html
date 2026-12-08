@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-TKDJQDXMNY"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-TKDJQDXMNY");</script>
+
+<meta charset="utf-8">
+<base href="/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ديزل | معًا نحو نقل أذكى</title>
+<link rel="canonical" href="https://diziel.com/">
+<link rel="stylesheet" href="/entry.css?v=fe0383d13fd05e70a3d0fe7a02af1a76">
+<style id="dz-mobile-head">
+/* هيدر الموبايل: صف للوجو + أزرار الدخول، وسطر للتنقل بيسحب أفقي مع أدوات صغيرة */
+@media (max-width:600px){
+  .dz-head .dz-head-in{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-block:8px}
+  .dz-head .dz-tools{display:contents}
+  .dz-head .dz-seg{display:none}
+  .dz-head .dz-brand{order:1;flex:0 0 auto;min-width:0}
+  .dz-head .dz-brand img{height:24px}
+  .dz-head .dz-auth{order:2;flex:0 0 auto;min-height:34px;padding:0 10px;font-size:12px;border-radius:9px;white-space:nowrap}
+  .dz-head .dz-login{margin-inline-start:auto}
+  .dz-head .dz-signup{order:3}
+  .dz-head .dz-nav{order:4;flex:1 1 calc(100% - 175px);min-width:0;margin-inline:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;scroll-snap-type:x proximity;padding-inline:2px}
+  .dz-head .dz-nav::-webkit-scrollbar{display:none}
+  html[dir=rtl] .dz-head .dz-nav{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 38px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 38px),transparent)}
+  html[dir=ltr] .dz-head .dz-nav{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 38px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 38px),transparent)}
+  .dz-head .dz-nav a{scroll-snap-align:start;white-space:nowrap}
+  .dz-head .dz-cyc{order:5;flex:0 0 auto;width:34px;height:34px;min-height:34px;padding:0}
+  .dz-head .dz-lang{order:6;flex:0 0 auto;min-height:34px;padding:0 6px;font-size:11px}
+  .dz-head .dz-wa{order:7;flex:0 0 auto;width:34px;height:34px;min-width:34px;min-height:34px;padding:0}
+}
+@media (max-width:360px){
+  .dz-head .dz-auth{font-size:11px;padding:0 8px}
+}
+</style>
+<script>/* pathnameToHash: الروابط المباشرة زي /ar/apps تتحول لمسار الهاش اللي الراوتر بيفهمه */
+(function(){var p=location.pathname;if(p&&p!=="/"&&!location.hash){location.replace("/#"+p.replace(/\/+$/,""))}})();</script>
+  
+</head>
+<body>
+<div id="root"></div>
+<script src="/entry.js?v=62f970333e8044fb0c0ee5f2fa683f73"></script>
+<script src="/weather-strip.js" defer></script>
+
+<!-- لينكات تحميل APK: بتتحط جوه كارت "تنزيل مباشر" في صفحة التطبيقات (main 2026-12-04) -->
+<div id="dz-apk-links" style="display:none;gap:10px;flex-wrap:wrap;margin-top:12px">
+  <a class="dz-btn dz-btn-p" href="https://diziel.com/download/diziel-client.apk" download data-ar="نزّل تطبيق العميل" data-en="Download client app">نزّل تطبيق العميل</a>
+  <a class="dz-btn dz-btn-g" href="https://diziel.com/download/diziel-partner.apk" download data-ar="نزّل تطبيق السائق" data-en="Download driver app">نزّل تطبيق السائق</a>
+</div>
+<script>/* يحط اللينكين جوه كارت الـAPK في قسم "تنزيل مباشر" وبيظهر بس في صفحة التطبيقات */
+(function(){
+  var box=document.getElementById('dz-apk-links'); if(!box) return;
+  function place(){
+    var h=(location.hash||'');
+    var onApps=/\/apps(\/|\?|$)/.test(h);
+    var card=null;
+    if(onApps){
+      var cs=document.querySelectorAll('.dz-getapp .dz-card');
+      for(var i=0;i<cs.length;i++){var t=cs[i].querySelector('h3'); if(t&&/APK|Direct download/i.test(t.textContent)){card=cs[i];break;}}
+    }
+    if(!card){ box.style.display='none'; return; }
+    var en=(document.documentElement.lang||'').toLowerCase().indexOf('en')===0;
+    var as=box.querySelectorAll('a[data-ar]');
+    for(var k=0;k<as.length;k++){ as[k].textContent = en? as[k].getAttribute('data-en') : as[k].getAttribute('data-ar'); }
+    var off=card.querySelector('.dz-off'); if(off) off.style.display='none';
+    if(box.parentNode!==card) card.appendChild(box);
+    box.style.display='flex';
+  }
+  var t; function kick(){ clearTimeout(t); t=setTimeout(place,120); }
+  window.addEventListener('hashchange',kick);
+  if(window.MutationObserver){ new MutationObserver(kick).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['lang']}); }
+  kick();
+})();
+</script>
+<link rel="stylesheet" href="/site-search.css?v=f245b530">
+<script defer src="/site-search.js?v=ee60ff96"></script>
+</body>
+</html>

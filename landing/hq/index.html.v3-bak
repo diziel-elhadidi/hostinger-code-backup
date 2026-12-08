@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>مقر ديزل الحي — العمارة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600&family=Reem+Kufi:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--teal:#4CB3CD;--deep:#1B6E88;--ink:#1A3841;--sand:#F5F2EB;--card:#fff;--muted:#5d6f75;--line:#e4ded0;--green:#2FA36B}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Readex Pro",system-ui,Tahoma,sans-serif;background:var(--sand);color:var(--ink);line-height:1.6}
+h1{font-family:"Reem Kufi","Readex Pro",sans-serif;font-weight:700;margin:0;word-spacing:.2em}
+.hero{background:var(--ink);color:#fff;padding:26px 20px 22px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset-inline-start:-80px;top:-80px;width:240px;height:240px;border-radius:50%;border:26px solid var(--teal);opacity:.16;pointer-events:none}
+.hero h1{font-size:clamp(24px,4.5vw,38px)}
+.hero p{margin:6px 0 0;color:#cfe6ec;max-width:720px;font-size:15px}
+.hero .stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.hero .stats span{background:rgba(76,179,205,.18);border:1px solid rgba(76,179,205,.5);padding:3px 12px;border-radius:999px;font-size:13px}
+.bar{position:sticky;top:0;z-index:6;background:var(--sand);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;gap:8px;align-items:center;overflow-x:auto;scrollbar-width:none}
+.bar::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--deep);border-color:var(--deep);color:#fff}
+.legend{flex:0 0 auto;font-size:12px;color:var(--muted);display:flex;gap:10px;align-items:center;margin-inline-start:auto;padding-inline-start:8px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:-1px;margin-inline-end:3px}
+.dot.on{background:var(--green)} .dot.manual{background:#9AA7AB}
+.stage{display:block;width:100%;margin:0 auto}
+canvas#hq{display:block;width:100%;touch-action:pan-y;cursor:default}
+.hint{text-align:center;color:var(--muted);font-size:13px;padding:10px 16px 26px}
+dialog#card{border:none;border-radius:20px;padding:0;max-width:min(430px,92vw);width:430px;background:var(--card);color:var(--ink);box-shadow:0 24px 60px rgba(26,56,65,.35)}
+dialog#card::backdrop{background:rgba(26,56,65,.45);backdrop-filter:blur(2px)}
+.cwrap{padding:22px 22px 18px;position:relative}
+.cx{position:absolute;top:10px;inset-inline-start:12px;border:none;background:transparent;font-size:18px;color:var(--muted);cursor:pointer;line-height:1;padding:6px}
+.chead{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.cav{flex:0 0 auto;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-family:"Reem Kufi",sans-serif;font-size:26px;color:#fff;border:3px solid var(--teal)}
+.cav.m{background:var(--deep)} .cav.f{background:var(--teal)}
+.chead h3{margin:0;font-size:20px;font-family:"Reem Kufi","Readex Pro",sans-serif}
+.crole{color:var(--deep);font-size:14px;font-weight:600}
+.cstate{margin-inline-start:auto;flex:0 0 auto;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line)}
+.cstate.on{background:#e7f6ee;border-color:#bfe6d2;color:#1c7a4c}
+.cstate.manual{background:#f2efe7;color:var(--muted)}
+dl.cmeta{margin:0 0 12px;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px}
+dl.cmeta dt{color:var(--muted);white-space:nowrap}
+dl.cmeta dd{margin:0}
+audio{width:100%;display:block;margin-top:4px}
+.fstats{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.fstats span{background:#eef6f8;border:1px solid #cfe3e9;border-radius:999px;padding:3px 12px;font-size:13px}.flist{display:grid;gap:6px;max-height:46vh;overflow:auto}.frow{font:inherit;text-align:start;display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;color:var(--ink)}.frow small{color:var(--muted);margin-inline-start:auto}.csug{background:#eef6f8;border:1px solid #cfe3e9;border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13px}.csug ul{margin:4px 0;padding-inline-start:18px}.csug small{color:var(--muted)}.sug{flex-wrap:wrap}.sug em{flex-basis:100%;font-style:normal;color:var(--deep);font-size:13px}.chip.sugchip{background:#C99A3C;border-color:#C99A3C;color:#fff}.note{font-size:12px;color:var(--muted);margin:8px 0 0}
+</style>
+</head>
+<body>
+<header class="hero">
+  <h1>مقر ديزل الحي</h1>
+  <p>عمارة من ١٠ أدوار، وفيها ٤٤ موظف ذكاء اصطناعي شغالين دلوقتي. اللي وضعه «شغال» هتلاقيه بيتحرك وبيشتغل، واللي «حسب الطلب» قاعد على مكتبه مستنيك. دوس على أي موظف عشان تشوف مهمته الحالية وسبب وقفته وتسمع صوته، ودوس على شاشة الدور عشان تشوف لوحة الدور.</p>
+  <div class="stats" id="stats"></div>
+</header>
+<div class="bar" id="bar"></div>
+<div class="stage"><canvas id="hq"></canvas></div>
+<p class="hint">زوّم على أي دور من الأزرار فوق، واسحب يمين وشمال عشان تلف في الدور، وارجع لـ«كل العمارة» في أي وقت. الصوت بيشتغل بس لما تدوس تشغيل بنفسك.</p>
+<dialog id="card">
+  <div class="cwrap">
+    <button class="cx" id="cx" aria-label="قفل">✕</button>
+    <div class="chead">
+      <div class="cav" id="cav"></div>
+      <div><h3 id="cname"></h3><div class="crole" id="crole"></div></div>
+      <span class="cstate" id="cstate"></span>
+    </div>
+    <dl class="cmeta">
+      <dt>الشغلانة</dt><dd id="cjob"></dd>
+      <dt>المواعيد</dt><dd id="csched"></dd>
+      <dt>المهمة الحالية</dt><dd id="ctask"></dd>
+      <dt id="cwhyt">سبب الوقفة</dt><dd id="cwhy"></dd>
+      <dt>آخر تقرير</dt><dd id="cat"></dd>
+    </dl>
+    <div id="csug" class="csug"></div>
+    <audio id="cvoice" controls preload="none"></audio>
+    <p class="note">صوت مولّد بالذكاء الاصطناعي</p>
+  </div>
+</dialog>
+<dialog id="fcard"><div class="cwrap"><button class="cx" id="fx" aria-label="قفل">✕</button>
+<h3 id="ftitle" style="margin:18px 0 4px;font-size:20px"></h3><div class="crole" id="fsub"></div>
+<div class="fstats" id="fstats"></div><div class="flist" id="flist"></div></div></dialog>
+<dialog id="sdlg"><div class="cwrap"><button class="cx" id="sx" aria-label="قفل">✕</button>
+<h3 style="margin:18px 0 4px;font-size:20px">اقتراحات التشغيل</h3><div class="crole" id="scount"></div>
+<div class="flist" id="slist" style="margin-top:10px"></div></div></dialog>
+<script>
+'use strict';
+const DATA = {"rows":[{"id":"laila","floor":10,"name":"م. ليلى","role":"المديرة التنفيذية","job":"executive.py: يقيس كل مجال ويطلع الأوامر","schedule":"مع كل تحديث لغرفة التحكم","voice":"هادية وحاسمة. بتبدأ بالحالة العامة في جملة، وبعدين أهم 3 أوامر بالترتيب. ما بتطوّلش وما بتجاملش.","gender":"f","state":"on","state_text":"شغال","at":"2026-12-03 22:30","avatar":false,"voice_file":"laila.mp3"},{"id":"karim","floor":10,"name":"أ. كريم","role":"مسؤول المتابعة","job":"غرفة التحكم كل 15 دقيقة","schedule":"كل 15 دقيقة","voice":"سريع ومنظم. بيقول اتغيّر إيه من آخر مرة وبس، وبيسكت لو مفيش جديد.","gender":"m","state":"on","state_text":"شغال","at":"2026-12-03 22:30","avatar":false,"voice_file":"karim.mp3"},{"id":"tarek","floor":10,"name":"أ. طارق","role":"مسؤول التقارير","job":"التقرير اليومي 9:00","schedule":"يومياً 9:00","voice":"رسمي شوية ودقيق. الأرقام الأول، وبعدين سطر تعليق واحد على كل رقم.","gender":"m","state":"on","state_text":"شغال","at":"2026-12-03 15:02","avatar":false,"voice_file":"tarek.mp3"},{"id":"salma","floor":10,"name":"سلمى","role":"مساعدة المكتب","job":"ترتيب الملفات والمواعيد والتذكير","schedule":"طول اليوم","voice":"لطيفة وعملية. بتفكّر بالمواعيد بجملة قصيرة وتسأل لو محتاج حاجة تانية.","gender":"f","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"salma.mp3"},{"id":"nour","floor":9,"name":"م. نور","role":"مديرة أمن المعلومات","job":"تقرير الأمن 8:00","schedule":"يومياً 8:00","voice":"حذرة ومباشرة. بتقول الخطر وأولويته والإجراء المطلوب، ومن غير تهويل.","gender":"f","state":"on","state_text":"شغال","at":"2026-12-03 15:06","avatar":false,"voice_file":"nour.mp3"},{"id":"omar","floor":9,"name":"م. عمر","role":"مراقب الأنظمة","job":"مراقب الـ IT كل 30 دقيقة","schedule":"كل 30 دقيقة","voice":"تقني ومختصر. «كله شغال» أو اسم الموقع اللي وقع ووقت الاستجابة. ما بيبعتش لو مفيش مشكلة.","gender":"m","state":"on","state_text":"شغال","at":"2026-12-03 22:30","avatar":false,"voice_file":"omar.mp3"},{"id":"youssef","floor":9,"name":"م. يوسف","role":"مسؤول الصلاحيات","job":"نطاق كل موظف وسجل التدقيق","schedule":"مع أي تغيير صلاحيات","voice":"منهجي. بيسأل «مين عنده صلاحية إيه وليه؟» وبيقترح أقل صلاحية تكفي.","gender":"m","state":"on","state_text":"شغال","at":"2026-12-03 15:06","avatar":false,"voice_file":"youssef.mp3"},{"id":"hala","floor":9,"name":"هالة","role":"مساعدة المكتب","job":"متابعة التنبيهات لحد ما تتقفل","schedule":"طول اليوم","voice":"مثابرة. بتفكّر بالتنبيه المفتوح كل مرة لحد ما يتقفل، بأدب.","gender":"f","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"hala.mp3"},{"id":"mona","floor":8,"name":"أ. منى","role":"رئيسة التدقيق","job":"proofreader.py: كل رقم وكل حرف","schedule":"قبل أي نشر","voice":"دقيقة جداً ومهذبة. بتقول الغلطة ومكانها والتصحيح، واحدة واحدة.","gender":"f","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"mona.mp3"},{"id":"hossam","floor":8,"name":"أ. حسام","role":"مدقق الأرقام","job":"مطابقة الأرقام بالحقايق المعتمدة","schedule":"قبل أي نشر","voice":"بيسأل «الرقم ده جاي منين؟». أي رقم من غير مصدر بيوقفه.","gender":"m","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"hossam.mp3"},{"id":"mostafa","floor":8,"name":"أ. مصطفى","role":"مدقق اللغة","job":"الإملا والترقيم والاسم والروابط","schedule":"قبل أي نشر","voice":"بيحب اللغة الواضحة. بيصلّح من غير ما يغيّر المعنى، وبيشرح ليه في كلمتين.","gender":"m","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"mostafa.mp3"},{"id":"rana","floor":8,"name":"رنا","role":"مساعدة المكتب","job":"تسجيل الملاحظات ورجوعها للكاتب","schedule":"طول اليوم","voice":"منظمة. «الملاحظة اتسجلت ورجعت لـ…» وبس.","gender":"f","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"rana.mp3"},{"id":"heba","floor":7,"name":"د. هبة","role":"مديرة الجودة","job":"سجل المعايير QUALITY_STANDARDS.md","schedule":"أسبوعياً","voice":"علمية. بتقارن بالمعيار العالمي وتقول احنا فين منه بالنسبة.","gender":"f","state":"on","state_text":"شغال","at":"2026-12-03 17:59","avatar":false,"voice_file":"heba.mp3"},{"id":"ahmed","floor":7,"name":"م. أحمد","role":"مختبر التطبيقات","job":"qa_tester.py يومياً 7:00","schedule":"يومياً 7:00","voice":"عملي. «عدّى كذا، وقع كذا، وده السطر». مفيش رأي من غير اختبار.","gender":"m","state":"on","state_text":"شغال","at":"2026-12-03 17:59","avatar":false,"voice_file":"ahmed.mp3"},{"id":"mahmoud","floor":7,"name":"م. محمود","role":"مختبر الأجهزة","job":"فحص التطبيقات على الموبايل","schedule":"مع كل نسخة جديدة","voice":"بيوصف اللي شافه على الشاشة خطوة بخطوة، زي السواق بالظبط.","gender":"m","state":"on","state_text":"شغال","at":"2026-12-03 17:59","avatar":false,"voice_file":"mahmoud.mp3"},{"id":"dina","floor":7,"name":"دينا","role":"مساعدة المكتب","job":"أرشيف نتايج الفحص","schedule":"طول اليوم","voice":"مختصرة. بتقول النتيجة اتحفظت فين.","gender":"f","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"dina.mp3"},{"id":"yasmin","floor":6,"name":"أ. ياسمين","role":"مديرة الاستوديو","job":"visual_audit.py: المقاسات والترجمة والوصف","schedule":"قبل أي نشر","voice":"ذوقها عالي وكلامها قصير. «المقاس غلط» أو «الترجمة ناقصة» وبعدين الحل.","gender":"f","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"yasmin.mp3"},{"id":"sherif","floor":6,"name":"أ. شريف","role":"مصمم","job":"وصف الصور وأفكار الغلاف","schedule":"حسب الطلب","voice":"بيقترح فكرتين بالكتير ويقول الأحسن ليه.","gender":"m","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"sherif.mp3"},{"id":"eslam","floor":6,"name":"أ. إسلام","role":"مونتير","job":"سكربتات ولقطات الفيديو","schedule":"حسب الطلب","voice":"بيفكّر بالثواني: «أول 3 ثواني لازم…». إيقاعه سريع.","gender":"m","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"eslam.mp3"},{"id":"mariam","floor":6,"name":"مريم","role":"مساعدة المكتب","job":"تنظيم ملفات الصور والفيديو","schedule":"طول اليوم","voice":"بتقول الملف اتحط فين وباسم إيه.","gender":"f","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"mariam.mp3"},{"id":"fares","floor":6,"name":"أ. فارس","role":"المصوّر","job":"بورتريهات الموظفين ولقطات الموديلز من السكربتات المعتمدة","schedule":"حسب الطلب","voice":"بيتكلم بالإضاءة والزاوية. ما بيصوّرش غير من وصف معتمد.","gender":"m","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"fares.mp3"},{"id":"nadeen","floor":6,"name":"نادين","role":"موديل UGC (AI)","job":"نصايح للشاحنين، فيسبوك وإنستجرام","schedule":"مع مسودات التسويق","voice":"«تعالى أقولك إزاي…»: نصيحة سريعة واحدة، ودودة. ممنوع تقول إنها عميلة أو جربت ديزل.","gender":"f","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"nadeen.mp3"},{"id":"hamza","floor":6,"name":"حمزة","role":"موديل UGC (AI)","job":"شركات النقل، تيك توك","schedule":"مع مسودات التسويق","voice":"«عندك شركة نقل؟ بص…»: مباشر وطاقته عالية. ممنوع يقول إنه شريك فعلي.","gender":"m","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"hamza.mp3"},{"id":"saeed","floor":6,"name":"الحاج سعيد","role":"موديل UGC (AI)","job":"المصانع، لينكدإن ويوتيوب","schedule":"مع مسودات التسويق","voice":"«من خبرتي…»: هادي وتعليمي. ممنوع يقول إنه عميل لديزل.","gender":"m","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"saeed.mp3"},{"id":"sara","floor":5,"name":"أ. سارة","role":"مديرة التسويق","job":"مسودات الأسبوع (الأحد 12:00)","schedule":"الأحد 12:00","voice":"حماسية بس منضبطة. «الجذب مش المطاردة». كل فكرة معاها المنصة والهدف.","gender":"f","state":"on","state_text":"شغال","at":"2026-12-03 08:08","avatar":false,"voice_file":"sara.mp3"},{"id":"khaled","floor":5,"name":"أ. خالد","role":"كاتب محتوى","job":"البوستات والكابشن","schedule":"الأحد","voice":"عامية مصرية خفيفة وواضحة، جمل قصيرة، من غير ادعاءات.","gender":"m","state":"on","state_text":"شغال","at":"2026-12-03 08:08","avatar":false,"voice_file":"khaled.mp3"},{"id":"basem","floor":5,"name":"أ. باسم","role":"مسؤول المنصات","job":"خطة الصفحات الأربعة ويوتيوب","schedule":"الاتنين","voice":"بيتكلم بالمنصة: «على تيك توك كذا، على لينكدإن كذا».","gender":"m","state":"on","state_text":"شغال","at":"2026-12-03 08:08","avatar":false,"voice_file":"basem.mp3"},{"id":"noha","floor":5,"name":"نهى","role":"مساعدة المكتب","job":"جدول النشر بعد موافقة المالك","schedule":"طول اليوم","voice":"«ده مستني موافقتك» أو «ده اتجدول»، بس كده.","gender":"f","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"noha.mp3"},{"id":"rehab","floor":4,"name":"أ. رحاب","role":"مديرة الحسابات","job":"تقرير الحسابات (الأحد والأربع)","schedule":"الأحد والأربع 11:00","voice":"محافظة ودقيقة. المستحق والمتأخر الأول، وما بتقولش رقم من غير المصدر.","gender":"f","state":"on","state_text":"شغال","at":"2026-12-03 15:06","avatar":false,"voice_file":"rehab.mp3"},{"id":"waleed","floor":4,"name":"أ. وليد","role":"مسؤول التحصيل","job":"المتأخرين وحد الائتمان","schedule":"الأحد والأربع","voice":"مؤدب وحازم. بيقترح رسالة تحصيل لطيفة، وما بيبعتش حاجة لعميل بنفسه.","gender":"m","state":"on","state_text":"شغال","at":"2026-12-03 15:06","avatar":false,"voice_file":"waleed.mp3"},{"id":"hany","floor":4,"name":"أ. هاني","role":"مراجع مالي","job":"مطابقة الأرصدة","schedule":"أسبوعياً","voice":"«الرصيد ده مش مطابق بفرق كذا». بارد وموضوعي.","gender":"m","state":"on","state_text":"شغال","at":"2026-12-03 15:06","avatar":false,"voice_file":"hany.mp3"},{"id":"eman","floor":4,"name":"إيمان","role":"مساعدة المكتب","job":"تذكير مواعيد التحصيل","schedule":"طول اليوم","voice":"بتفكّر بالميعاد واليوم، بجملة واحدة.","gender":"f","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"eman.mp3"},{"id":"maha","floor":3,"name":"أ. مها","role":"مديرة التشغيل","job":"مراقب التشغيل كل ساعتين","schedule":"كل ساعتين 8:00-22:00","voice":"عملية وسريعة. «الرحلة دي فيها تنبيه، والمطلوب…». ما بتبعتش لو كله تمام.","gender":"f","state":"on","state_text":"شغال","at":"2026-12-03 22:00","avatar":false,"voice_file":"maha.mp3"},{"id":"maged","floor":3,"name":"أ. ماجد","role":"مسؤول استقطاب الشركات","job":"خطة شركات النقل المرخّصة","schedule":"أسبوعياً","voice":"ودود وبيتكلم لغة السوق. بيشرح لشركة النقل هتكسب إيه، من غير وعود.","gender":"m","state":"on","state_text":"شغال","at":"2026-12-03 22:00","avatar":false,"voice_file":"maged.mp3"},{"id":"rami","floor":3,"name":"أ. رامي","role":"مسؤول المستندات","job":"العربيات والمستندات الناقصة أو المنتهية","schedule":"يومياً","voice":"«الرخصة دي بتخلص يوم كذا». ما فيش عربية تمشي برا الامتثال.","gender":"m","state":"on","state_text":"شغال","at":"2026-12-03 22:00","avatar":false,"voice_file":"rami.mp3"},{"id":"shaimaa","floor":3,"name":"شيماء","role":"مساعدة المكتب","job":"متابعة فترة الاختبار لأول 5 رحلات","schedule":"طول اليوم","voice":"بتابع الرحلة خطوة خطوة وتقول وصلت فين.","gender":"f","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"shaimaa.mp3"},{"id":"reham","floor":2,"name":"أ. ريهام","role":"مديرة المبيعات","job":"مساعد المبيعات يومياً 9:30","schedule":"يومياً 9:30","voice":"إيجابية ومركزة على الخطوة الجاية. «مين نكلّمه النهارده وليه».","gender":"f","state":"on","state_text":"شغال","at":"2026-12-03 15:02","avatar":false,"voice_file":"reham.mp3"},{"id":"amir","floor":2,"name":"أ. أمير","role":"مسؤول المتابعة","job":"العملاء الواقفين والمتابعات المستحقة","schedule":"يومياً","voice":"منظم. قايمة قصيرة: مين، وآخر تواصل امتى، والخطوة الجاية.","gender":"m","state":"on","state_text":"شغال","at":"2026-12-03 15:02","avatar":false,"voice_file":"amir.mp3"},{"id":"fady","floor":2,"name":"أ. فادي","role":"مسؤول البيانات","job":"جودة بيانات العملاء (الأحد)","schedule":"الأحد 10:00","voice":"«السجل ده ناقصه كذا، والتصحيح المقترح كذا». ما بيعدّلش بنفسه.","gender":"m","state":"on","state_text":"شغال","at":"2026-12-03 15:03","avatar":false,"voice_file":"fady.mp3"},{"id":"aya","floor":2,"name":"آية","role":"مساعدة المكتب","job":"توزيع العملاء من غير مسؤول","schedule":"طول اليوم","voice":"بتقترح مين ياخد العميل ده، وتستنى الموافقة.","gender":"f","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"aya.mp3"},{"id":"doaa","floor":1,"name":"أ. دعاء","role":"مسؤولة الامتثال","job":"GOVERNANCE.md وحدود كل موظف","schedule":"أسبوعياً","voice":"رصينة. بتقول القاعدة والمادة، وإيه المسموح بالظبط.","gender":"f","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"doaa.mp3"},{"id":"sameh","floor":1,"name":"أ. سامح","role":"مراجع الادعاءات","job":"content_check.py: ممنوع الادعاء","schedule":"قبل أي نشر","voice":"«الجملة دي ادعاء، تتشال أو تتعدل لكذا». ما بيعدّيش «مرخّص» ولا «أسطولنا».","gender":"m","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"sameh.mp3"},{"id":"ziad","floor":1,"name":"أ. زياد","role":"مسؤول الخصوصية","job":"إخفاء البيانات الشخصية","schedule":"قبل أي مشاركة","voice":"«الرقم ده لازم يتخفي». بيفكّر بالعميل قبل أي حاجة.","gender":"m","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"ziad.mp3"},{"id":"nada","floor":1,"name":"ندى","role":"مساعدة المكتب","job":"تجهيز الأسئلة للمحامي البشري","schedule":"طول اليوم","voice":"بتلخّص السؤال القانوني في سطرين للمحامي.","gender":"f","state":"manual","state_text":"بيشتغل حسب الطلب","at":"","avatar":false,"voice_file":"nada.mp3"}],"floors":[{"floor":10,"dept":"المكتب التنفيذي","area":"overall"},{"floor":9,"dept":"الـ IT وأمن المعلومات","area":"it"},{"floor":8,"dept":"التدقيق","area":"proofread"},{"floor":7,"dept":"الجودة والمعايير العالمية","area":"qa"},{"floor":6,"dept":"استوديو المحتوى البصري","area":"visual"},{"floor":5,"dept":"التسويق وصناعة المحتوى","area":"marketing"},{"floor":4,"dept":"المالية والحسابات","area":"accounts"},{"floor":3,"dept":"التشغيل والعربيات","area":"ops"},{"floor":2,"dept":"المبيعات","area":"sales"},{"floor":1,"dept":"القانوني والامتثال","area":"governance"}]};
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const AR = n => Number(n).toLocaleString('ar-EG');
+
+/* ---------- world geometry ---------- */
+const W = 1200, TOP = 90, FH = 150;
+const GROUND = TOP + 10 * FH, WH = GROUND + 110;
+const SHAFT = {x1: 52, x2: 126};
+const DOOR_X = 148;
+const IN = {x1: 132, x2: 1086};
+const LBL_X1 = 1090;
+const fY = f => TOP + (10 - f) * FH;          // top y of floor f
+const fCY = f => fY(f) + FH / 2;              // center y (elevator)
+const DEPT = {};
+DATA.floors.forEach(f => DEPT[f.floor] = f.dept);
+
+/* ---------- people ---------- */
+const CLOTHES = ['#1B6E88','#4CB3CD','#1A3841','#2E8CA3','#0F4C5C','#B56B45','#7A6FA3','#8A9A5B','#C99A3C','#3E7C8F'];
+const SKIN = ['#F2C89F','#E8B48C','#D29B6E','#C98E63'];
+const HAIR = ['#2B2320','#4A3226','#1A3841','#5C4633'];
+const byFloor = {};
+DATA.rows.forEach(r => (byFloor[r.floor] = byFloor[r.floor] || []).push(r));
+const people = [];
+DATA.rows.forEach((r, gi) => {
+  const grp = byFloor[r.floor];
+  const i = grp.indexOf(r), n = grp.length;
+  const sp = (IN.x2 - IN.x1) / n;
+  const deskX = IN.x1 + sp * (i + 0.5);
+  const side = i % 2 ? -1 : 1;
+  const chairX = deskX + side * 40;
+  const fy = fY(r.floor) + FH - 16;
+  const p = {
+    row: r, floor: r.floor, gi,
+    deskX, chairX, side, fy,
+    x: chairX, y: fy, facing: side > 0 ? -1 : 1,
+    state: 'SIT', tState: 4 + Math.random() * 8,
+    walkPhase: Math.random() * 6, targetX: chairX,
+    color: CLOTHES[gi % CLOTHES.length],
+    skin: SKIN[gi % SKIN.length],
+    hair: HAIR[gi % HAIR.length],
+    destFloor: 0, goingHome: false, inCab: false,
+    nextElev: 20 + Math.random() * 90,
+    bubbleUntil: 0, nextBubble: 6 + Math.random() * 30,
+    hovered: false
+  };
+  people.push(p);
+});
+
+/* ---------- elevator ---------- */
+const elev = { y: fCY(1), floor: 1, state: 'idle', target: 1, rider: null, doors: 0, t: 0 };
+
+/* ---------- canvas & view ---------- */
+const canvas = document.getElementById('hq');
+const ctx = canvas.getContext('2d');
+let dpr = Math.min(2, devicePixelRatio || 1);
+let base = 1, cssW = 0, cssH = 0;
+let mode = 'all', zoomFloor = 0;
+const view = { s: 1, ty: 0, tx: 0 };
+const target = { s: 1, ty: 0, tx: 0 };
+
+function computeTarget() {
+  cssW = canvas.parentElement.clientWidth;
+  base = cssW / W;
+  if (mode === 'all') {
+    cssH = WH * base;
+    target.s = base; target.ty = 0; target.tx = 0;
+  } else {
+    cssH = Math.max(320, Math.min(innerHeight * 0.55, 620));
+    target.s = (cssH * 0.74) / FH;
+    let ty = cssH / (2 * target.s) - fCY(zoomFloor);
+    ty = Math.max(cssH / target.s - WH, Math.min(0, ty));
+    target.ty = ty;
+    if (W * target.s <= cssW) target.tx = (cssW / target.s - W) / 2;
+    else target.tx = clampTx(cssW / (2 * target.s) - 609, target.s);
+  }
+  canvas.style.height = cssH + 'px';
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+}
+function clampTx(tx, s) {
+  if (W * s <= cssW) return (cssW / s - W) / 2;
+  return Math.max(cssW / s - W, Math.min(0, tx));
+}
+function resize() { computeTarget(); }
+addEventListener('resize', resize);
+
+/* ---------- toolbar ---------- */
+const bar = document.getElementById('bar');
+function chip(label, pressed, fn) {
+  const b = document.createElement('button');
+  b.className = 'chip'; b.textContent = label;
+  b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+  b.addEventListener('click', () => { fn(); [...bar.querySelectorAll('.chip')].forEach(c => c.setAttribute('aria-pressed','false')); b.setAttribute('aria-pressed','true'); });
+  bar.appendChild(b); return b;
+}
+chip('كل العمارة', true, () => { mode = 'all'; computeTarget(); });
+DATA.floors.forEach(f => chip(AR(f.floor) + ' · ' + f.dept, false, () => { mode = 'floor'; zoomFloor = f.floor; computeTarget(); }));
+const sc = document.createElement('button'); sc.className = 'chip sugchip'; sc.textContent = 'اقتراحات التشغيل'; sc.addEventListener('click', () => openSug()); bar.appendChild(sc);
+const lg = document.createElement('div');
+lg.className = 'legend';
+lg.innerHTML = '<span><span class="dot on"></span>شغال</span><span><span class="dot manual"></span>حسب الطلب</span>';
+bar.appendChild(lg);
+
+const onN = DATA.rows.filter(r => r.state === 'on').length;
+document.getElementById('stats').innerHTML =
+  '<span>' + AR(44) + ' موظف</span><span>' + AR(10) + ' أدوار</span><span>' + AR(onN) + ' شغال دلوقتي</span><span>' + AR(44 - onN) + ' حسب الطلب</span>';
+
+/* ---------- behavior ---------- */
+function randX() { return 190 + Math.random() * (IN.x2 - 40 - 190); }
+function update(p, dt, now) {
+  const r = p.row;
+  if (RM || r.state !== 'on') { p.state = 'SIT'; return; }
+  p.tState -= dt;
+  switch (p.state) {
+    case 'SIT':
+      if (p.tState <= 0) {
+        const ch = Math.random();
+        if (ch < 0.16 && elev.state === 'idle' && !elev.rider && now > p.nextElev && modeAllowsElev()) {
+          p.goingHome = false;
+          let d = p.floor;
+          while (d === p.floor) d = 1 + Math.floor(Math.random() * 10);
+          p.destFloor = d;
+          p.state = 'GOTO_CAB'; p.targetX = DOOR_X;
+        } else if (ch < 0.66) {
+          p.state = 'WALK'; p.targetX = randX();
+        } else { p.tState = 4 + Math.random() * 9; }
+      }
+      break;
+    case 'WALK': case 'GOTO_CAB': case 'VISIT_WALK': case 'BACK':
+      if (step(p, dt)) {
+        if (p.state === 'GOTO_CAB') {
+          p.state = 'WAIT_CAB'; elev.rider = p; elev.target = p.floor; elev.state = 'move';
+        } else if (p.state === 'WALK') { p.state = 'STAND'; p.tState = 2 + Math.random() * 3.5; }
+        else if (p.state === 'VISIT_WALK') { p.state = 'VISIT'; p.tState = 5 + Math.random() * 8; }
+        else { p.state = 'SIT'; p.tState = 5 + Math.random() * 10; }
+      }
+      break;
+    case 'STAND':
+      if (p.tState <= 0) { p.state = 'BACK'; p.targetX = p.chairX; }
+      break;
+    case 'VISIT':
+      if (p.tState <= 0) { p.state = 'GOTO_CAB'; p.targetX = DOOR_X; p.goingHome = true; p.destFloor = p.floor; }
+      break;
+    case 'WAIT_CAB': case 'IN_CAB': break;
+  }
+  if (now > p.nextBubble && (p.state === 'SIT' || p.state === 'STAND')) {
+    p.bubbleUntil = now + 2.6;
+    p.nextBubble = now + 16 + Math.random() * 26;
+  }
+}
+function modeAllowsElev() { return true; }
+function step(p, dt) {
+  const dx = p.targetX - p.x;
+  const sp = 72 * dt;
+  if (Math.abs(dx) <= sp) { p.x = p.targetX; return true; }
+  p.x += Math.sign(dx) * sp;
+  p.facing = dx > 0 ? 1 : -1;
+  p.walkPhase += dt * 9;
+  return false;
+}
+function updateElev(dt) {
+  if (elev.state === 'move') {
+    const ty = fCY(elev.target), dy = ty - elev.y, sp = 300 * dt;
+    if (Math.abs(dy) <= sp) { elev.y = ty; elev.floor = elev.target; elev.state = 'doors'; elev.t = 0; }
+    else elev.y += Math.sign(dy) * sp;
+  } else if (elev.state === 'doors') {
+    elev.t += dt;
+    elev.doors = Math.min(1, elev.t / 0.5);
+    const p = elev.rider;
+    if (p && elev.t > 0.75) {
+      if (!p.inCab) {
+        p.inCab = true; p.state = 'IN_CAB';
+        elev.target = p.destFloor; elev.state = 'move'; elev.doors = 0;
+      } else {
+        p.inCab = false;
+        p.floor = elev.floor;
+        p.y = fY(p.floor) + FH - 16; p.x = DOOR_X;
+        if (p.goingHome && elev.floor === p.row.floor) {
+          p.floor = p.row.floor; p.y = fY(p.floor) + FH - 16;
+          p.state = 'BACK'; p.targetX = p.chairX;
+          p.nextElev = performance.now() / 1000 + 60 + Math.random() * 90;
+          elev.rider = null; elev.state = 'idle'; elev.doors = 0;
+        } else {
+          p.state = 'VISIT_WALK'; p.targetX = randX();
+          elev.target = elev.floor; elev.state = 'wait'; elev.doors = 0;
+        }
+      }
+    }
+  } else if (elev.state === 'wait') {
+    // cab waits at current floor for the rider to come back
+  }
+}
+
+/* ---------- drawing ---------- */
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function drawPerson(p, t, mini) {
+  const sc = mini ? 0.9 : 1;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.scale(p.facing * sc, sc);
+  const walking = p.state === 'WALK' || p.state === 'GOTO_CAB' || p.state === 'VISIT_WALK' || p.state === 'BACK';
+  const sitting = p.state === 'SIT';
+  const ph = p.walkPhase;
+  const sw = walking ? Math.sin(ph) : 0;
+  ctx.lineCap = 'round';
+  // legs
+  ctx.strokeStyle = '#23323a'; ctx.lineWidth = 3.4;
+  if (sitting) {
+    ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(7, -15); ctx.lineTo(7, -1); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-1, -15); ctx.lineTo(5, -15); ctx.lineTo(5, -1); ctx.stroke();
+  } else if (walking) {
+    ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(sw * 7, -Math.max(0, Math.cos(ph)) * 3); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(-sw * 7, -Math.max(0, -Math.cos(ph)) * 3); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(3, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(-3, 0); ctx.stroke();
+  }
+  // body
+  ctx.fillStyle = p.color;
+  if (p.row.gender === 'f') {
+    ctx.beginPath();
+    ctx.moveTo(-6, -30); ctx.lineTo(6, -30); ctx.lineTo(10, -9); ctx.lineTo(-10, -9); ctx.closePath(); ctx.fill();
+  } else {
+    rr(-6.5, -31, 13, 17, 4); ctx.fill();
+  }
+  // arms
+  ctx.strokeStyle = p.color; ctx.lineWidth = 3;
+  if (sitting) {
+    const ty = -22 + Math.sin(t * 6 + p.gi) * 1.4;
+    ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(9, ty); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(8, ty - 3); ctx.stroke();
+  } else if (walking) {
+    ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(-sw * 5, -13); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(sw * 5, -13); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(3, -13); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(-3, -13); ctx.stroke();
+  }
+  // head
+  ctx.fillStyle = p.skin;
+  ctx.beginPath(); ctx.arc(0, -37, 7.2, 0, 7); ctx.fill();
+  ctx.fillStyle = p.hair;
+  if (p.row.gender === 'f') {
+    ctx.beginPath(); ctx.arc(-1, -38, 7.8, Math.PI * 0.75, Math.PI * 2.05); ctx.fill();
+    rr(-9.5, -38, 5.5, 14, 2.5); ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.arc(0, -38.5, 7.3, Math.PI, Math.PI * 2); ctx.fill();
+  }
+  // face
+  ctx.fillStyle = '#23323a';
+  ctx.beginPath(); ctx.arc(2.8, -37.5, 0.9, 0, 7); ctx.fill();
+  ctx.restore();
+  // status dot + name + bubble (unflipped)
+  const on = p.row.state === 'on';
+  const dx = p.x + 11, dy = p.y - 52;
+  ctx.beginPath(); ctx.arc(dx, dy, on ? 4 + Math.sin(t * 4 + p.gi) * 1 : 3.4, 0, 7);
+  ctx.fillStyle = on ? '#2FA36B' : '#9AA7AB'; ctx.fill();
+  ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke();
+  if (t < p.bubbleUntil) {
+    ctx.fillStyle = 'rgba(255,255,255,.94)';
+    rr(p.x - 14, p.y - 78, 28, 17, 8); ctx.fill();
+    ctx.strokeStyle = '#d8d2c2'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#5d6f75';
+    for (let i = 0; i < 3; i++) {
+      const a = 0.45 + 0.55 * Math.abs(Math.sin(t * 5 + i * 1.1));
+      ctx.globalAlpha = a;
+      ctx.beginPath(); ctx.arc(p.x - 7 + i * 7, p.y - 69.5, 1.8, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  const eff = view.s;
+  if (eff >= 1.05 || p.hovered) {
+    ctx.font = '600 11px "Readex Pro", sans-serif';
+    ctx.textAlign = 'center';
+    const w = ctx.measureText(p.row.name).width;
+    ctx.fillStyle = 'rgba(245,242,235,.88)';
+    rr(p.x - w / 2 - 6, p.y - 66, w + 12, 16, 8); ctx.fill();
+    ctx.fillStyle = '#1A3841';
+    ctx.fillText(p.row.name, p.x, p.y - 54);
+    const inf = infoFor(p.row);
+    const line = inf.idle ? 'واقف: ' + (p.row.schedule || 'حسب الطلب') : 'شغال على: ' + inf.task;
+    ctx.font = '600 9.5px "Readex Pro", sans-serif';
+    const txt = shortTxt(line, 24), tw = ctx.measureText(txt).width;
+    ctx.fillStyle = inf.idle ? 'rgba(154,167,171,.92)' : 'rgba(27,110,136,.92)';
+    const off = (p.gi % 2) * 17;
+    rr(p.x - tw / 2 - 5, p.y - 84 - off, tw + 10, 14, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(txt, p.x, p.y - 74 - off);
+  }
+}
+function drawDesk(p, t) {
+  const topY = fY(p.floor) + FH - 54;
+  const x = p.deskX;
+  // legs
+  ctx.fillStyle = '#3c5560';
+  ctx.fillRect(x - 36, topY + 5, 4, 43);
+  ctx.fillRect(x + 32, topY + 5, 4, 43);
+  // top
+  ctx.fillStyle = '#1A3841';
+  rr(x - 42, topY, 84, 6, 3); ctx.fill();
+  // monitor facing chair side
+  const mx = x + p.side * 26 - 12;
+  ctx.fillStyle = '#23323a';
+  rr(mx, topY - 21, 26, 17, 2); ctx.fill();
+  const fl = 0.55 + 0.45 * Math.abs(Math.sin(t * 2.2 + p.gi * 1.7));
+  ctx.fillStyle = 'rgba(76,179,205,' + fl.toFixed(3) + ')';
+  ctx.fillRect(mx + 2.5, topY - 18.5, 21, 12);
+  ctx.fillStyle = '#23323a';
+  ctx.fillRect(mx + 10, topY - 4, 5, 4);
+  // keyboard
+  ctx.fillStyle = '#5d6f75';
+  ctx.fillRect(x + p.side * 26 - 10, topY - 2.5, 20, 2.5);
+  // chair
+  const cx = p.chairX;
+  ctx.fillStyle = '#1B6E88';
+  ctx.fillRect(cx - 8, topY + 20, 16, 4);
+  ctx.fillRect(cx + (p.side > 0 ? 5 : -8), topY + 4, 3.5, 18);
+  ctx.fillRect(cx - 1.5, topY + 24, 3, 24);
+}
+function drawBuilding(t) {
+  // clouds
+  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  for (let i = 0; i < 3; i++) {
+    const cx = ((t * 6 + i * 460) % (W + 300)) - 150;
+    ctx.beginPath();
+    ctx.arc(cx, 34 + i * 14, 16, 0, 7); ctx.arc(cx + 18, 30 + i * 14, 12, 0, 7); ctx.arc(cx - 18, 32 + i * 14, 11, 0, 7);
+    ctx.fill();
+  }
+  // outer walls
+  ctx.fillStyle = '#1A3841';
+  ctx.fillRect(30, TOP - 14, 22, WH - 110 - TOP + 14); // left wall to ground
+  ctx.fillRect(1190, TOP - 14, 8, WH - 110 - TOP + 14);
+  // roof parapet + sign
+  ctx.fillRect(30, TOP - 14, 1168, 14);
+  ctx.fillStyle = '#4CB3CD';
+  rr(W / 2 - 95, TOP - 46, 190, 34, 8); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = '700 19px "Reem Kufi", "Readex Pro", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('مقر ديزل', W / 2, TOP - 22);
+  // floors
+  for (let f = 10; f >= 1; f--) {
+    const y = fY(f);
+    ctx.fillStyle = f % 2 ? '#F7F4EE' : '#F1EDE3';
+    ctx.fillRect(52, y, 1146, FH);
+    // windows on back wall
+    for (let wI = 0; wI < 4; wI++) {
+      const wx = 210 + wI * 225;
+      if (wI === 1 || wI === 3) { drawMural((f + wI) % 3, wx - 9, y + 14, 96, 52, t, f); continue; }
+      if (wI === 2) { drawScreen(f, t); continue; }
+      const g = ctx.createLinearGradient(0, y + 18, 0, y + 66);
+      g.addColorStop(0, '#bfe0ea'); g.addColorStop(1, '#e3f1f5');
+      ctx.fillStyle = g;
+      rr(wx, y + 16, 78, 48, 6); ctx.fill();
+      ctx.strokeStyle = '#d8d2c2'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(wx + 39, y + 16); ctx.lineTo(wx + 39, y + 64); ctx.stroke();
+    }
+    // plant
+    const px = 175;
+    ctx.fillStyle = '#B56B45'; rr(px - 9, y + FH - 30, 18, 14, 3); ctx.fill();
+    ctx.strokeStyle = '#8A9A5B'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(px, y + FH - 30); ctx.quadraticCurveTo(px - 10, y + FH - 48, px - 14, y + FH - 42);
+    ctx.moveTo(px, y + FH - 30); ctx.quadraticCurveTo(px + 8, y + FH - 52, px + 14, y + FH - 44);
+    ctx.moveTo(px, y + FH - 30); ctx.quadraticCurveTo(px + 1, y + FH - 46, px, y + FH - 50); ctx.stroke();
+    // label band
+    ctx.fillStyle = '#1B6E88';
+    ctx.fillRect(LBL_X1, y, 100, FH - 8);
+    ctx.fillStyle = '#8fd2e2';
+    ctx.font = '700 26px "Reem Kufi", "Readex Pro", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(AR(f), LBL_X1 + 50, y + 38);
+    ctx.fillStyle = '#fff';
+    ctx.font = '600 12.5px "Readex Pro", sans-serif';
+    const words = DEPT[f].split(' ');
+    let lines = [''], li = 0;
+    words.forEach(w => {
+      if (ctx.measureText(lines[li] + ' ' + w).width > 88 && lines[li]) { li++; lines[li] = w; }
+      else lines[li] = lines[li] ? lines[li] + ' ' + w : w;
+    });
+    lines.slice(0, 3).forEach((ln, k) => ctx.fillText(ln, LBL_X1 + 50, y + 62 + k * 17));
+    // floor slab
+    ctx.fillStyle = '#1A3841';
+    ctx.fillRect(52, y + FH - 8, 1146, 8);
+  }
+  // desks (behind people)
+  people.forEach(p => drawDesk(p, t));
+  // elevator shaft
+  ctx.fillStyle = 'rgba(26,56,65,.10)';
+  ctx.fillRect(SHAFT.x1, TOP, SHAFT.x2 - SHAFT.x1, GROUND - TOP);
+  ctx.strokeStyle = 'rgba(26,56,65,.35)'; ctx.lineWidth = 1.5;
+  ctx.strokeRect(SHAFT.x1, TOP, SHAFT.x2 - SHAFT.x1, GROUND - TOP);
+  for (let f = 10; f >= 1; f--) {
+    ctx.beginPath(); ctx.moveTo(SHAFT.x1, fY(f) + FH - 8); ctx.lineTo(SHAFT.x2, fY(f) + FH - 8); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(26,56,65,.5)';
+  ctx.beginPath(); ctx.moveTo(89, TOP); ctx.lineTo(89, elev.y - 55); ctx.stroke();
+  // rider inside cab
+  if (elev.rider && elev.rider.inCab) {
+    const p = elev.rider;
+    p.x = 89; p.y = elev.y + 55;
+    drawPerson(p, t, true);
+  }
+  // cab
+  const cy = elev.y;
+  ctx.fillStyle = '#1B6E88';
+  rr(60, cy - 55, 58, 110, 5); ctx.fill();
+  ctx.fillStyle = 'rgba(191,224,234,.5)';
+  const dw = 24 * (1 - (elev.state === 'doors' ? elev.doors : 0));
+  ctx.fillRect(64, cy - 45, Math.max(3, dw), 92);
+  ctx.fillRect(114 - Math.max(3, dw), cy - 45, Math.max(3, dw), 92);
+  ctx.strokeStyle = '#14495c'; ctx.lineWidth = 1.5;
+  rr(60, cy - 55, 58, 110, 5); ctx.stroke();
+  // people on floors
+  people.forEach(p => { if (!p.inCab) drawPerson(p, t); });
+  // ground
+  ctx.fillStyle = '#E7DFCE';
+  ctx.fillRect(0, GROUND, W, WH - GROUND);
+  ctx.fillStyle = '#d5cbb4';
+  ctx.fillRect(0, GROUND, W, 6);
+  // entrance door
+  ctx.fillStyle = '#1B6E88';
+  rr(1000, GROUND - 66, 68, 66, 6); ctx.fill();
+  ctx.fillStyle = 'rgba(191,224,234,.6)';
+  ctx.fillRect(1008, GROUND - 56, 52, 56);
+  ctx.strokeStyle = '#14495c'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(1034, GROUND - 56); ctx.lineTo(1034, GROUND); ctx.stroke();
+  // bushes
+  ctx.fillStyle = '#8A9A5B';
+  [[960, GROUND - 8], [1090, GROUND - 8], [70, GROUND - 6]].forEach(b => {
+    ctx.beginPath(); ctx.arc(b[0], b[1], 12, 0, 7); ctx.arc(b[0] + 14, b[1] + 2, 9, 0, 7); ctx.fill();
+  });
+  drawExtras(t);
+}
+
+/* ---------- decor: logistics murals, floor screens, road ---------- */
+const SCR = f => ({ x: 649, y: fY(f) + 14, w: 100, h: 56 });
+function drawTruck(x, y, s, dir, col) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * s, s);
+  ctx.fillStyle = col || '#4CB3CD'; ctx.fillRect(-26, -22, 34, 20);
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(-24, -20, 30, 3);
+  ctx.fillStyle = '#1B6E88'; ctx.fillRect(10, -17, 14, 15);
+  ctx.fillStyle = '#cfe9f0'; ctx.fillRect(17, -15, 6, 6);
+  ctx.fillStyle = '#1A3841'; ctx.fillRect(-26, -3, 50, 3);
+  ctx.beginPath(); ctx.arc(-16, 0, 4, 0, 7); ctx.arc(-4, 0, 4, 0, 7); ctx.arc(17, 0, 4, 0, 7); ctx.fill();
+  ctx.restore();
+}
+const PHOTOS = {};
+['truck', 'port', 'warehouse'].forEach((n, i) => { const im = new Image(); im.onload = () => { PHOTOS[i] = im; }; im.src = 'img/' + n + '.jpg'; });
+function drawMural(kind, x, y, w, h, t, seed) {
+  ctx.save();
+  rr(x, y, w, h, 6); ctx.clip();
+  if (PHOTOS[kind]) {
+    const im = PHOTOS[kind], dx = Math.sin(t * 0.25 + seed) * 4;
+    ctx.drawImage(im, 0, 0, im.width, im.height, x - 5 + dx, y, w + 10, h);
+    ctx.restore();
+    ctx.strokeStyle = '#1A3841'; ctx.lineWidth = 2; rr(x, y, w, h, 6); ctx.stroke();
+    return;
+  }
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, '#cfe9f0'); g.addColorStop(1, '#f3e9d2');
+  ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  if (kind === 0) { // highway + trucks
+    ctx.fillStyle = '#8fb8c4'; ctx.beginPath(); ctx.moveTo(x, y + 30); ctx.lineTo(x + 30, y + 20); ctx.lineTo(x + 60, y + 30); ctx.lineTo(x + 90, y + 22); ctx.lineTo(x + w, y + 30); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.fill();
+    ctx.fillStyle = '#3c4a50'; ctx.fillRect(x, y + h - 16, w, 16);
+    ctx.fillStyle = '#f5f2eb';
+    for (let i = 0; i < 8; i++) ctx.fillRect(x + ((i * 14 - t * 10) % (w + 14) + w + 14) % (w + 14) - 6, y + h - 9, 7, 2);
+    const tx = x + (((t * 22 + seed * 40) % (w + 70)) - 35);
+    drawTruck(tx, y + h - 11, 0.62, 1, '#1B6E88');
+    drawTruck(x + w - (((t * 14 + seed * 25) % (w + 70)) - 35), y + h - 4, 0.45, -1, '#4CB3CD');
+  } else if (kind === 1) { // port: ship + crane
+    ctx.fillStyle = '#4CB3CD'; ctx.fillRect(x, y + h - 20, w, 20);
+    ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.2;
+    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x + i * 28 - (t * 6 % 28), y + h - 12); ctx.quadraticCurveTo(x + i * 28 + 8 - (t * 6 % 28), y + h - 16, x + i * 28 + 16 - (t * 6 % 28), y + h - 12); ctx.stroke(); }
+    const bob = Math.sin(t * 1.4 + seed) * 1.2;
+    ctx.fillStyle = '#1A3841'; ctx.beginPath(); ctx.moveTo(x + 12, y + h - 24 + bob); ctx.lineTo(x + 70, y + h - 24 + bob); ctx.lineTo(x + 62, y + h - 12 + bob); ctx.lineTo(x + 20, y + h - 12 + bob); ctx.fill();
+    ['#B56B45', '#C99A3C', '#1B6E88', '#8A9A5B'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(x + 20 + i * 11, y + h - 33 + bob, 10, 9); });
+    ctx.fillStyle = '#B56B45'; ctx.fillRect(x + 78, y + 8, 4, h - 22); ctx.fillRect(x + 50, y + 8, 36, 3);
+    const cy = y + 14 + Math.abs(Math.sin(t * .8 + seed)) * 14;
+    ctx.strokeStyle = '#1A3841'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 56, y + 11); ctx.lineTo(x + 56, cy); ctx.stroke();
+    ctx.fillStyle = '#C99A3C'; ctx.fillRect(x + 51, cy, 10, 7);
+  } else { // warehouse
+    ctx.fillStyle = '#e7dfce'; ctx.fillRect(x, y + h - 10, w, 10);
+    ctx.fillStyle = '#1B6E88'; ctx.fillRect(x + 8, y + 14, 56, h - 24);
+    ctx.fillStyle = '#14495c'; ctx.beginPath(); ctx.moveTo(x + 4, y + 15); ctx.lineTo(x + 36, y + 6); ctx.lineTo(x + 68, y + 15); ctx.fill();
+    const open = 8 + 8 * Math.abs(Math.sin(t * .5 + seed));
+    ctx.fillStyle = '#f5f2eb'; ctx.fillRect(x + 24, y + 24, 24, h - 34);
+    ctx.fillStyle = '#9AA7AB'; ctx.fillRect(x + 24, y + 24, 24, open);
+    ['#B56B45', '#C99A3C', '#8A9A5B'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(x + 72 + (i % 2) * 11, y + h - 20 - Math.floor(i / 2) * 10 - (i === 2 ? 0 : 0), 10, 10); });
+    ctx.fillRect(x + 72, y + h - 20, 10, 10);
+  }
+  ctx.restore();
+  ctx.strokeStyle = '#1A3841'; ctx.lineWidth = 2; rr(x, y, w, h, 6); ctx.stroke();
+}
+function drawScreen(f, t) {
+  const s = SCR(f);
+  ctx.fillStyle = '#14252b'; rr(s.x - 3, s.y - 3, s.w + 6, s.h + 6, 7); ctx.fill();
+  ctx.fillStyle = '#0f3a47'; rr(s.x, s.y, s.w, s.h, 5); ctx.fill();
+  const rows = byFloor[f] || [];
+  rows.forEach((r, i) => {
+    const on = r.state === 'on';
+    const bh = on ? 14 + 16 * Math.abs(Math.sin(t * 1.3 + i * 1.7 + f)) : 7;
+    ctx.fillStyle = on ? '#4CB3CD' : '#5d7a85';
+    ctx.fillRect(s.x + s.w - 12 - i * 16, s.y + s.h - 8 - bh, 11, bh);
+  });
+  ctx.fillStyle = '#8fd2e2'; ctx.font = '600 9px "Readex Pro", sans-serif'; ctx.textAlign = 'right';
+  ctx.fillText('لوحة الدور ' + AR(f), s.x + s.w - 6, s.y + 11);
+  const pulse = 0.5 + 0.5 * Math.sin(t * 3 + f);
+  ctx.fillStyle = 'rgba(47,163,107,' + (0.5 + pulse * 0.5).toFixed(2) + ')';
+  ctx.beginPath(); ctx.arc(s.x + 8, s.y + 8, 3, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,' + (0.35 + pulse * 0.4).toFixed(2) + ')';
+  ctx.textAlign = 'left'; ctx.font = '600 8px "Readex Pro", sans-serif';
+  ctx.fillText('اضغط', s.x + 14, s.y + 11);
+}
+function drawExtras(t) {
+  // roof: antenna + water tank + blinking light
+  ctx.fillStyle = '#1A3841'; ctx.fillRect(160, TOP - 44, 3, 30); ctx.fillRect(120, TOP - 40, 40, 26);
+  ctx.fillStyle = '#B56B45'; ctx.fillRect(116, TOP - 44, 48, 5);
+  ctx.fillStyle = Math.sin(t * 4) > 0 ? '#ff6b57' : '#7a3b34'; ctx.beginPath(); ctx.arc(161.5, TOP - 46, 3.5, 0, 7); ctx.fill();
+  ctx.fillStyle = '#4CB3CD'; ctx.fillRect(1000, TOP - 30, 60, 16); ctx.fillStyle = '#fff'; ctx.fillRect(1006, TOP - 26, 14, 8);
+  // road with trucks
+  ctx.fillStyle = '#3c4a50'; ctx.fillRect(0, GROUND + 58, W, 32);
+  ctx.fillStyle = '#f5f2eb';
+  for (let i = 0; i < 14; i++) ctx.fillRect(((i * 90 - t * 30) % (W + 90) + W + 90) % (W + 90) - 30, GROUND + 73, 40, 3);
+  drawTruck(((t * 55) % (W + 160)) - 80, GROUND + 70, 1.5, 1, '#4CB3CD');
+  drawTruck(W - (((t * 38 + 400) % (W + 160)) - 80), GROUND + 86, 1.2, -1, '#1B6E88');
+}
+
+/* ---------- v3: current task, standing reason, suggestions ---------- */
+let OVR = {};
+fetch('tasks.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j && typeof j === 'object') OVR = j; }).catch(() => {});
+function sugFor(r) {
+  const s = r.schedule || '', out = [];
+  if (s.includes('قبل أي نشر')) out.push('ابعتله أقرب مادة جاهزة للنشر يراجعها');
+  else if (s.includes('قبل أي مشاركة')) out.push('مرّر له أي ملف قبل ما يتشارك');
+  else if (s.includes('مع مسودات')) out.push('اديله مسودة تسويق يشتغل عليها');
+  else if (s.includes('طول اليوم')) out.push('اربطه بمهمة متابعة يومية مع مدير الدور');
+  else if (s.includes('أسبوع')) out.push('جدول له تشغيل أسبوعي ثابت');
+  else out.push('حدد له مهمة واحدة واضحة من مجاله');
+  out.push('كلّفه بشغلته: ' + r.job);
+  return out;
+}
+function infoFor(r) {
+  const o = OVR[r.id] || {};
+  const on = r.state === 'on';
+  const blocked = o.status === 'blocked';
+  const info = {
+    task: o.task || (on ? r.job : ''),
+    src: o.task ? (o.source || 'dev_plan') : (on ? 'وصف الوظيفة' : ''),
+    idle: blocked || (!on && !o.task),
+    blocked,
+    why: o.reason || (blocked ? 'متعطل' : (!on ? 'واقف لأنه بيشتغل «حسب الطلب»، ومفيش طلب مفتوح عليه في بيانات الصفحة دلوقتي (تشغيله: ' + r.schedule + ')' : '')),
+    sug: (o.suggestions && o.suggestions.length) ? o.suggestions : (!on || blocked ? sugFor(r) : [])
+  };
+  return info;
+}
+function shortTxt(s, n) { return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+const sdlg = document.getElementById('sdlg');
+function openSug() {
+  const list = document.getElementById('slist'); list.innerHTML = '';
+  const idle = people.filter(p => infoFor(p.row).idle);
+  document.getElementById('scount').textContent = AR(idle.length) + ' موظف واقف دلوقتي';
+  idle.forEach(p => {
+    const i = infoFor(p.row), b = document.createElement('button'); b.className = 'frow sug';
+    b.innerHTML = '<span class="dot manual"></span><b>' + p.row.name + '</b><span>' + p.row.role + '</span><small>الدور ' + AR(p.floor) + '</small><em>' + i.sug[0] + '</em>';
+    b.addEventListener('click', () => { sdlg.close(); openCard(p); });
+    list.appendChild(b);
+  });
+  if (sdlg.showModal) sdlg.showModal(); else sdlg.setAttribute('open', '');
+}
+document.getElementById('sx').addEventListener('click', () => sdlg.close());
+sdlg.addEventListener('click', e => { if (e.target === sdlg) sdlg.close(); });
+window.__openSug = openSug;
+
+/* ---------- main loop ---------- */
+let last = performance.now();
+function frame(nowMs) {
+  const now = nowMs / 1000;
+  let dt = Math.min(0.05, (nowMs - last) / 1000);
+  last = nowMs;
+  if (RM) dt = 0;
+  people.forEach(p => update(p, dt, now));
+  updateElev(dt);
+  // smooth view
+  const k = Math.min(1, dt * 6 + 0.02);
+  view.s += (target.s - view.s) * k;
+  view.ty += (target.ty - view.ty) * k;
+  view.tx += (target.tx - view.tx) * k;
+  if (Math.abs(view.s - target.s) < 0.001) view.s = target.s;
+  if (Math.abs(view.ty - target.ty) < 0.5) view.ty = target.ty;
+  if (Math.abs(view.tx - target.tx) < 0.5) view.tx = target.tx;
+  // render
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const sky = ctx.createLinearGradient(0, 0, 0, cssH);
+  sky.addColorStop(0, '#eaf3f5'); sky.addColorStop(1, '#F5F2EB');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, cssW, cssH);
+  ctx.save();
+  ctx.scale(view.s, view.s);
+  ctx.translate(view.tx, view.ty);
+  drawBuilding(now);
+  ctx.restore();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- picking & card ---------- */
+const dlg = document.getElementById('card');
+const audio = document.getElementById('cvoice');
+function toWorld(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / view.s - view.tx, y: (e.clientY - r.top) / view.s - view.ty };
+}
+function pick(w) {
+  let best = null, bd = 1e9;
+  people.forEach(p => {
+    if (p.inCab) return;
+    const dx = w.x - p.x, dy = w.y - (p.y - 24);
+    const d = dx * dx + dy * dy;
+    if (d < bd && Math.abs(dx) < 34 && dy > -46 && dy < 46) { bd = d; best = p; }
+  });
+  return best;
+}
+let drag = null, suppressClick = false;
+canvas.addEventListener('pointerdown', e => {
+  drag = { x: e.clientX, y: e.clientY, moved: 0, panning: false };
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  drag.moved += Math.abs(dx) + Math.abs(dy);
+  if (mode === 'floor' && W * view.s > cssW && (drag.panning || Math.abs(dx) > 7)) {
+    drag.panning = true;
+    const ntx = clampTx(view.tx + dx / view.s, view.s);
+    view.tx = target.tx = ntx;
+    drag.x = e.clientX; drag.y = e.clientY;
+    canvas.style.cursor = 'grabbing';
+  }
+});
+canvas.addEventListener('pointerup', () => {
+  if (drag && drag.panning) suppressClick = true;
+  drag = null;
+  canvas.style.cursor = 'default';
+});
+canvas.addEventListener('click', e => {
+  if (suppressClick) { suppressClick = false; return; }
+  const w0 = toWorld(e), p = pick(w0);
+  if (p) { openCard(p); return; }
+  const fl = screenAt(w0); if (fl) openFloor(fl);
+});
+canvas.addEventListener('pointercancel', () => { drag = null; });
+canvas.addEventListener('mousemove', e => {
+  const p = pick(toWorld(e));
+  people.forEach(q => q.hovered = q === p);
+  canvas.style.cursor = (p || screenAt(toWorld(e))) ? 'pointer' : 'default';
+});
+function screenAt(w) {
+  for (let f = 1; f <= 10; f++) { const s = SCR(f); if (w.x >= s.x && w.x <= s.x + s.w && w.y >= s.y && w.y <= s.y + s.h) return f; }
+  return 0;
+}
+const fdlg = document.getElementById('fcard');
+function openFloor(f) {
+  const rows = byFloor[f] || [], on = rows.filter(r => r.state === 'on').length;
+  document.getElementById('ftitle').textContent = 'الدور ' + AR(f) + ' · ' + DEPT[f];
+  document.getElementById('fsub').textContent = 'لوحة الدور';
+  document.getElementById('fstats').innerHTML = '<span>' + AR(rows.length) + ' موظف</span><span>' + AR(on) + ' شغال</span><span>' + AR(rows.length - on) + ' حسب الطلب</span>';
+  const list = document.getElementById('flist'); list.innerHTML = '';
+  rows.forEach(r => {
+    const b = document.createElement('button'); b.className = 'frow';
+    b.innerHTML = '<span class="dot ' + r.state + '"></span><b>' + r.name + '</b><span>' + r.role + '</span><small>' + (r.at || 'حسب الطلب') + '</small>';
+    b.addEventListener('click', () => { fdlg.close(); openCard(people.find(q => q.row.id === r.id)); });
+    list.appendChild(b);
+  });
+  if (fdlg.showModal) fdlg.showModal(); else fdlg.setAttribute('open', '');
+}
+document.getElementById('fx').addEventListener('click', () => fdlg.close());
+fdlg.addEventListener('click', e => { if (e.target === fdlg) fdlg.close(); });
+window.__openFloor = openFloor;
+window.__screenPt = f => { const s = SCR(f), r = canvas.getBoundingClientRect(); return { x: r.left + (s.x + s.w / 2 + view.tx) * view.s, y: r.top + (s.y + s.h / 2 + view.ty) * view.s }; };
+function firstLetter(name) {
+  const clean = name.replace(/^(م\.|أ\.|د\.)\s*/, '');
+  return clean.trim().charAt(0);
+}
+function openCard(p) {
+  const r = p.row;
+  document.getElementById('cname').textContent = r.name;
+  document.getElementById('crole').textContent = r.role + ' — ' + (DEPT[r.floor] || '');
+  document.getElementById('cjob').textContent = r.job;
+  document.getElementById('csched').textContent = r.schedule;
+  const inf = infoFor(r);
+  document.getElementById('ctask').textContent = inf.task ? inf.task + ' (المصدر: ' + inf.src + ')' : 'مفيش مهمة مفتوحة';
+  document.getElementById('cwhyt').style.display = document.getElementById('cwhy').style.display = inf.why ? '' : 'none';
+  document.getElementById('cwhy').textContent = inf.why;
+  const sg = document.getElementById('csug');
+  sg.innerHTML = inf.sug.length ? '<b>اقتراحات تشغيل</b><ul>' + inf.sug.map(x => '<li>' + x + '</li>').join('') + '</ul><small>اقتراح فقط، التنفيذ بموافقة محمد</small>' : '';
+  document.getElementById('cat').textContent = r.at ? r.at : 'لسه مفيش تقرير';
+  const st = document.getElementById('cstate');
+  st.textContent = r.state_text;
+  st.className = 'cstate ' + (r.state === 'on' ? 'on' : 'manual');
+  const av = document.getElementById('cav');
+  av.textContent = firstLetter(r.name);
+  av.className = 'cav ' + (r.gender === 'f' ? 'f' : 'm');
+  audio.pause();
+  audio.src = 'voices/' + r.voice_file;
+  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+}
+document.getElementById('cx').addEventListener('click', () => dlg.close());
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+dlg.addEventListener('close', () => audio.pause());
+
+/* ---------- debug hook for automated checks ---------- */
+window.__positions = () => people.map(p => ({ id: p.row.id, state: p.state, x: Math.round(p.x * 10) / 10, floor: p.floor, inCab: p.inCab }));
+window.__focus = id => {
+  const p = people.find(q => q.row.id === id);
+  if (!p) return false;
+  if (mode !== 'floor' || zoomFloor !== p.floor) { mode = 'floor'; zoomFloor = p.floor; computeTarget(); }
+  if (W * target.s > cssW) { target.tx = clampTx(cssW / (2 * target.s) - p.x, target.s); view.tx = target.tx; }
+  return true;
+};
+window.__toScreen = id => {
+  const p = people.find(q => q.row.id === id);
+  if (!p) return null;
+  const r = canvas.getBoundingClientRect();
+  return { x: r.left + (p.x + view.tx) * view.s, y: r.top + (p.y - 24 + view.ty) * view.s };
+};
+
+/* ---------- boot ---------- */
+resize();
+computeTarget();
+view.s = target.s; view.ty = target.ty; view.tx = target.tx;
+document.fonts.ready.then(() => requestAnimationFrame(frame));
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
