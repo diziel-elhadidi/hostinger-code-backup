@@ -15,7 +15,14 @@ function issue(u) {   // يرجّع الكود، أو null لو لسه في فت
   D.db.prepare('INSERT OR REPLACE INTO login_otp(user_id,hash,expires,attempts,sent_at) VALUES(?,?,?,?,?)').run(u.id, hashOf(u, code), Date.now() + TTL, 0, Date.now()); return code;
 }
 function verify(u, code) {
-  const row = D.db.prepare('SELECT * FROM login_otp WHERE user_id=?').get(u.id); const c = String(code || '').replace(/\D/g, '');
+  const c = String(code || '').replace(/\D/g, '');
+  // حساب مراجعة (Google Play): كود ثابت واحد من الإعدادات بدل كود الإيميل — 2026-12-09
+  // لازم يتشال بعد ما جوجل تخلص مراجعة التطبيقات — راجع ~/review-accounts-20261209/README.md
+  if (u && u.review_account && c.length === 6) {
+    const want = String((D.getSettings() || {}).twofa_review_code || '');
+    if (want && crypto.createHash('sha256').update('dz2fa|' + c).digest('hex') === want) { try { D.db.prepare('DELETE FROM login_otp WHERE user_id=?').run(u.id); } catch (e) { } return true; }
+  }
+  const row = D.db.prepare('SELECT * FROM login_otp WHERE user_id=?').get(u.id);
   if (!row || Date.now() > row.expires || row.attempts >= MAX_TRIES) return false;
   const a = Buffer.from(hashOf(u, c)), b = Buffer.from(row.hash);
   if (c.length === 6 && a.length === b.length && crypto.timingSafeEqual(a, b)) { D.db.prepare('DELETE FROM login_otp WHERE user_id=?').run(u.id); return true; }
@@ -27,11 +34,11 @@ const TWOFA_DEADLINE = () => String(D.getSettings().twofa_deadline || '2026-12-1
 const isOwnerId = (id) => { try { const r = D.db.prepare('SELECT username,role FROM users WHERE id=?').get(id); return !!r && require('./backupx').isOwner(r); } catch { return false; } };   // حساب المالك ما بيتقفلش
 function graceOf(id) {
   const r = D.db.prepare('SELECT role,totp_enabled,twofa_grace FROM users WHERE id=?').get(id); if (!r || !staffRole(r.role) || r.totp_enabled) return null;
-  if (D.getSettings().require_2fa) return (r.twofa_grace && r.twofa_grace > TWOFA_DEADLINE()) ? r.twofa_grace : TWOFA_DEADLINE();   // قرار Main 01:16 (65803417): المهلة الشخصية تكسب لو أبعد من التاريخ العام
+  if (D.getSettings().require_2fa) return TWOFA_DEADLINE();
   if (!r.twofa_grace) { const g = addDays(K.todayISO(), GRACE_DAYS); D.db.prepare('UPDATE users SET twofa_grace=? WHERE id=?').run(g, id); return g; } return r.twofa_grace;
 }
-const enforced = (id) => { const r = D.db.prepare('SELECT role,totp_enabled,review_account FROM users WHERE id=?').get(id); if (!r || !staffRole(r.role) || r.totp_enabled || r.review_account) return false; if (isOwnerId(id)) return false; if (D.getSettings().require_2fa) { const g0 = graceOf(id); return !!g0 && K.todayISO() > g0; } const g = graceOf(id); return !!g && K.todayISO() > g; };
-const info = (id) => { const r = D.db.prepare('SELECT role,totp_enabled FROM users WHERE id=?').get(id); if (!r || !staffRole(r.role)) return null; return { enabled: !!r.totp_enabled, grace_until: r.totp_enabled ? null : graceOf(id), enforced: enforced(id) }; };
+const enforced = (id) => { const r = D.db.prepare('SELECT role,totp_enabled FROM users WHERE id=?').get(id); if (!r || !staffRole(r.role) || r.totp_enabled) return false; if (isOwnerId(id)) return false; if (D.getSettings().require_2fa) return K.todayISO() > TWOFA_DEADLINE(); const g = graceOf(id); return !!g && K.todayISO() > g; };
+const info = (id) => { const r = D.db.prepare('SELECT role,totp_enabled FROM users WHERE id=?').get(id); if (!r) return null; const mand = staffRole(r.role); return { enabled: !!r.totp_enabled, class: mand ? 'mandatory' : 'optional', required: mand, grace_until: (mand && !r.totp_enabled) ? graceOf(id) : null, enforced: enforced(id) }; };
 
 // جهاز موثوق: بعد نجاح كود التطبيق ممكن المستخدم يختار "تذكر الجهاز 30 يوم". الكوكي dtd عشوائي والمخزّن هاش فقط،
 // وبيتبطل تلقائيًا لو اتغيرت كلمة المرور أو اتعاد ضبط التحقق (البصمة fp).
@@ -47,9 +54,4 @@ function trustOk(u, tok) {
   if (!tok) return false; const r = D.db.prepare('SELECT * FROM trusted_devices WHERE hash=?').get(sha(tok));
   return !!r && r.user_id === u.id && r.expires > Date.now() && r.fp === fpOf(u);
 }
-// [2FA] سياسة الإجبار (مين إجباري/اختياري/معفي + حسابات المراجعة) بقت في twofa.js
-// قرار المالك 66020851 وتصحيحه 66022046: إجباري على الموظفين والإدارة، اختياري للسواقين ومؤدي الخدمات.
-const __TF = require('./twofa');
-module.exports = { trustIssue, trustOk, TRUST_DAYS, issue, verify, mask, TTL, GRACE_DAYS,
-  staffRole: (role) => __TF.classOf(role) === 'mandatory', graceOf: (id) => __TF.graceOf(id),
-  enforced: (id) => __TF.enforced(id), info: (id) => __TF.info(id) };
+module.exports = { trustIssue, trustOk, TRUST_DAYS, issue, verify, mask, staffRole, graceOf, enforced, info, TTL, GRACE_DAYS };
