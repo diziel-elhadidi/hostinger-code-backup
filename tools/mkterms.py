@@ -12,7 +12,7 @@ SRC = {'ar': '/downloads/terms-1.0-web-final-8fa40fd8.json',
 OUT = {'ar': '/downloads/terms.html',
        'en': '/downloads/terms-en.html'}
 
-CSS = """:root{--bg:#F1EEE6;--ink:#0B0F13;--mut:#4A525C;--line:#DCD6C9;--acc:#48AFC7;--card:#FFFFFF}
+CSS = """:root{--bg:#0B0F13;--ink:#F1EEE6;--mut:#A9B0BA;--line:#27303A;--acc:#48AFC7;--card:#141A21;--raised:#1A222B}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.9 __FONT__}
 .wrap{max-width:820px;margin:0 auto;padding:28px 18px 64px}
@@ -21,9 +21,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.9 __FONT__}
 .brand b{font-size:18px}
 .switch{margin-inline-start:auto;font-size:13.5px}
 .switch a{color:var(--acc);text-decoration:none;border:1px solid var(--acc);border-radius:999px;padding:4px 12px;white-space:nowrap}
-.switch a:hover{background:var(--acc);color:#fff}
+.switch a:hover{background:var(--acc);color:#04222B}
 .meta{color:var(--mut);font-size:13.5px;margin:0 0 14px}
-.note{background:var(--card);border:1px solid var(--line);border-inline-start:4px solid var(--acc);border-radius:10px;padding:12px 14px;margin:0 0 22px;color:var(--ink);font-size:14.5px;line-height:1.75}
+.note{background:var(--raised);border:1px solid var(--line);border-inline-start:4px solid var(--acc);border-radius:10px;padding:12px 14px;margin:0 0 22px;color:var(--ink);font-size:14.5px;line-height:1.75}
 section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 14px}
 h2{font-size:17.5px;margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:baseline}
 h2 .n{color:var(--acc);font-weight:700;font-size:14px}
@@ -89,6 +89,11 @@ def build(lang, src, out, base):
     def esc(x):
         return html.escape(clean(x), quote=False)
 
+    # الإصدار والتاريخ في <bdi> عشان الاتجاه في العربي ميقلبش ترتيب التاريخ
+    META = (esc(t['meta'].format(ver='\x01', vdate='\x02'))
+            .replace('\x01', '<bdi>%s</bdi>' % esc(d.get('version', '')))
+            .replace('\x02', '<bdi>%s</bdi>' % esc(d.get('version_date', ''))))
+
     parts = []
     for s in sections:
         sid = str(s.get('id', '')).strip()
@@ -119,7 +124,7 @@ def build(lang, src, out, base):
             .replace('__LINK__', t['olink'])
             .replace('__OLANG__', t['olang'])
             .replace('__OLABEL__', t['olabel'])
-            .replace('__META__', html.escape(t['meta'].format(ver=d.get('version', ''), vdate=d.get('version_date', '')), quote=False))
+            .replace('__META__', META)
             .replace('__NOTE__', esc(d.get('precedence_note')))
             .replace('__BODY__', '\n'.join(parts)))
     open(out, 'w', encoding='utf-8').write(page)
