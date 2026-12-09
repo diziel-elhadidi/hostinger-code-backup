@@ -4,6 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 import '../auth/auth_repository.dart';
+import 'web_client_stub.dart' if (dart.library.js_interop) 'web_client_web.dart' as web;
 
 /// Talks to the diziel.app server (the same backend as the website and the
 /// staff system). Auth is the server's own session cookie `sid`, kept in
@@ -13,7 +14,7 @@ class ApiClient {
   ApiClient({required this.baseUrl, String area = 'client', http.Client? client, FlutterSecureStorage? storage})
       : _defaultArea = area,
         _area = area,
-        _http = client ?? http.Client(),
+        _http = client ?? web.makeHttpClient(),
         _storage = storage ?? const FlutterSecureStorage();
 
   /// e.g. `https://diziel.app`, or `http://localhost:3000` for a local server
@@ -54,7 +55,7 @@ class ApiClient {
   Map<String, String> _headers(String? sid) => {
         'X-Requested-With': 'app',
         'X-App-Area': area,
-        if (sid != null) 'Cookie': _cookie(sid),
+        if (sid != null && !web.isWeb) 'Cookie': _cookie(sid),
       };
 
   /// Small on-device copy of the last good answer (for a weak connection). Wiped on sign-out.
@@ -101,6 +102,7 @@ class ApiClient {
   Future<dynamic> get(String path) => _send('GET', path);
   Future<dynamic> post(String path, [Map<String, dynamic>? body, Map<String, String>? headers]) => _send('POST', path, body, headers);
   Future<dynamic> put(String path, [Map<String, dynamic>? body, Map<String, String>? headers]) => _send('PUT', path, body, headers);
+  Future<dynamic> delete(String path) => _send('DELETE', path);
 
   /// Raw file (images, PDFs) with the same session and error handling.
   Future<List<int>> getBytes(String path) async {

@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
 
-import '../app/splash.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../api/api_client.dart';
+import '../app/splash.dart';
 import '../auth/auth_repository.dart';
 import '../theme/app_theme.dart';
+import '../validation/egypt.dart';
 import '../widgets/states.dart';
 import '../widgets/shell.dart';
 import 'staff_api.dart';
+import 'staff_attachments.dart';
+import 'staff_approvals.dart';
+import 'staff_home.dart';
+import 'staff_inbox.dart';
+import 'staff_tasks.dart';
 
 /// Diziel staff app: sales (مندوب), operations, accounts and admin, all on the
 /// server's own roles and permissions (`/api/meta`). Screens are built from the
@@ -56,11 +63,11 @@ class _StaffAppState extends State<StaffApp> {
   Future<void> _restore() async {
     final consent = await api.geo.consent();
     StaffSession? s;
-    if (await api.api.session != null) {
-      try {
-        s = await api.me();
-      } catch (_) {}
-    }
+    // Try even without a stored cookie: in the browser the session lives in the
+    // browser's own cookie jar, not in the app's storage.
+    try {
+      s = await api.me();
+    } catch (_) {}
     if (mounted) {
       setState(() {
         _session = s;
@@ -250,135 +257,6 @@ class GeoConsentScreen extends StatelessWidget {
       );
 }
 
-/// Home by role. Sales: my leads and clients and my tasks. Operations: requests
-/// and operations. Accounts: accounts. Admin: everything the server lists.
-class StaffHomeScreen extends StatefulWidget {
-  const StaffHomeScreen({super.key});
-
-  @override
-  State<StaffHomeScreen> createState() => _StaffHomeScreenState();
-}
-
-class _StaffHomeScreenState extends State<StaffHomeScreen> {
-  List<String> _homeEntities(StaffSession s) {
-    final want = s.isSales
-        ? const ['leads', 'parties', 'interactions', 'offers']
-        : s.isOps
-            ? const ['offers', 'operations', 'trucks', 'drivers']
-            : s.isAccounts
-                ? const ['ledger', 'parties', 'expenses', 'operations']
-                : const ['leads', 'offers', 'operations', 'parties', 'ledger'];
-    return [for (final k in want) if (s.entities.containsKey(k)) k];
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final scope = StaffScope.of(context);
-    final s = scope.session;
-    final pages = [
-      _RoleHome(entities: _homeEntities(s)),
-      const _MyTasks(),
-      // Every section the server gives this account: the system flag only marks
-      // internal tables, and filtering on it emptied the tab for some accounts.
-      _AllSections(entities: [for (final e in s.entities.values) e.key]),
-      const _Account(),
-    ];
-    return DzShell(
-      title: 'ديزل',
-      badge: s.roleName,
-      badgeColor: DzRoleColors.staff,
-      subtitle: s.name,
-      tabs: [
-        ShellTab(label: 'الرئيسية', icon: Icons.home_outlined, selectedIcon: Icons.home, builder: (_) => pages[0]),
-        ShellTab(label: 'مهامي', icon: Icons.task_alt_outlined, selectedIcon: Icons.task_alt, builder: (_) => pages[1]),
-        ShellTab(label: 'الأقسام', icon: Icons.grid_view_outlined, selectedIcon: Icons.grid_view, builder: (_) => pages[2]),
-        ShellTab(label: 'حسابي', icon: Icons.person_outline, selectedIcon: Icons.person, builder: (_) => pages[3]),
-      ],
-      drawerEntries: [
-        DrawerEntry(label: 'حسابي', icon: Icons.person_outline, onTap: (c) => pushPage(c, 'حسابي', const _Account())),
-        DrawerEntry(label: 'خروج', icon: Icons.logout, danger: true, onTap: (c) => scope.signOut()),
-      ],
-      drawerFooter: Text('ديزل للأعمال · ${s.roleName}', style: const TextStyle(fontSize: DzFont.small, color: DzColors.muted)),
-    );
-  }
-}
-
-class _RoleHome extends StatelessWidget {
-  const _RoleHome({required this.entities});
-  final List<String> entities;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = StaffScope.of(context).session;
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      Text('أهلاً ${s.name}', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-      Text(s.roleName, style: const TextStyle(color: DzColors.muted)),
-      const SizedBox(height: 16),
-      for (final k in entities) _EntityCard(entity: s.entities[k]!),
-      if (entities.isEmpty) const Card(child: DzEmptyState(icon: Icons.folder_off_outlined, title: 'مفيش أقسام متاحة لدورك', compact: true)),
-    ]);
-  }
-}
-
-/// A section card with a per-stage count, opening the list.
-class _EntityCard extends StatefulWidget {
-  const _EntityCard({required this.entity});
-  final StaffEntity entity;
-
-  @override
-  State<_EntityCard> createState() => _EntityCardState();
-}
-
-class _EntityCardState extends State<_EntityCard> {
-  Future<List<Map<String, dynamic>>>? _rows;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _rows ??= StaffScope.of(context).api.list(widget.entity.key);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final e = widget.entity;
-    final bf = e.badgeField;
-    return Card(
-      child: InkWell(
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EntityListScreen(entity: e))),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: FutureBuilder<List<Map<String, dynamic>>>(
-            future: _rows,
-            builder: (context, snap) {
-              final rows = snap.data;
-              final counts = <String, int>{};
-              if (rows != null && bf != null) {
-                for (final r in rows) {
-                  final v = '${r[bf.key] ?? ''}';
-                  if (v.isNotEmpty) counts[v] = (counts[v] ?? 0) + 1;
-                }
-              }
-              return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Expanded(child: Text(e.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-                  Text(snap.hasError ? '—' : (rows == null ? '…' : '${rows.length}'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20)),
-                ]),
-                if (counts.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (final c in counts.entries) _Badge(text: '${c.key} ${c.value}', color: _hex(e.badges[c.key])),
-                  ]),
-                ],
-                if (snap.hasError) Text(_err(snap.error!), style: const TextStyle(color: DzColors.danger)),
-              ]);
-            },
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 Color _hex(String? s) {
   if (s == null || !s.startsWith('#') || s.length != 7) return DzColors.surface;
   return Color(int.parse('FF${s.substring(1)}', radix: 16));
@@ -422,43 +300,70 @@ class _AllSections extends StatelessWidget {
   }
 }
 
-class _MyTasks extends StatefulWidget {
-  const _MyTasks();
+/// Home by role: the dashboard first (numbers, what waits for a decision,
+/// reminders), then the sections this role works in.
+class StaffHomeScreen extends StatefulWidget {
+  const StaffHomeScreen({super.key});
 
   @override
-  State<_MyTasks> createState() => _MyTasksState();
+  State<StaffHomeScreen> createState() => _StaffHomeScreenState();
 }
 
-class _MyTasksState extends State<_MyTasks> {
-  Future<List<Map<String, dynamic>>>? _tasks;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _tasks ??= StaffScope.of(context).api.myTasks();
+class _StaffHomeScreenState extends State<StaffHomeScreen> {
+  /// The sections a role opens first. Admin gets everything the server lists.
+  List<String> _homeEntities(StaffSession s) {
+    final want = s.isSales
+        ? const ['leads', 'parties', 'interactions', 'offers']
+        : s.isOps
+            ? const ['offers', 'operations', 'trucks', 'drivers']
+            : s.isAccounts
+                ? const ['ledger', 'parties', 'expenses', 'operations']
+                : const ['leads', 'offers', 'operations', 'parties', 'ledger'];
+    return [for (final k in want) if (s.entities.containsKey(k)) k];
   }
 
   @override
-  Widget build(BuildContext context) => RefreshIndicator(
-        onRefresh: () async => setState(() => _tasks = StaffScope.of(context).api.myTasks()),
-        child: FutureBuilder<List<Map<String, dynamic>>>(
-          future: _tasks,
-          builder: (context, snap) {
-            if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-            if (snap.hasError) return ListView(children: [ListTile(leading: const Icon(Icons.cloud_off), title: Text(_err(snap.error!)))]);
-            final rows = snap.data!;
-            if (rows.isEmpty) return ListView(children: const [DzEmptyState(icon: Icons.task_alt, title: 'مفيش مهام عليك', line: 'أول ما يتسندلك شغل هيظهر هنا.')]);
-            return ListView(children: [
-              for (final a in rows)
-                ListTile(
-                  leading: Icon(a['done'] == true || a['done'] == 1 ? Icons.check_circle : Icons.radio_button_unchecked),
-                  title: Text('${a['title'] ?? a['subject'] ?? a['type'] ?? 'مهمة'}'),
-                  subtitle: Text([a['due_at'], a['ref'] ?? a['lead'] ?? a['party']].where((x) => x != null && '$x'.isNotEmpty).join(' · ')),
-                ),
-            ]);
-          },
+  Widget build(BuildContext context) {
+    final scope = StaffScope.of(context);
+    final s = scope.session;
+    final pages = [
+      StaffDashboardScreen(roleEntities: _homeEntities(s)),
+      const MyTasksScreen(),
+      // Every section the server gives this account: the system flag only marks
+      // internal tables, and filtering on it emptied the tab for some accounts.
+      _AllSections(entities: [for (final e in s.entities.values) e.key]),
+      const _Account(),
+    ];
+    return DzShell(
+      title: 'ديزل',
+      badge: s.roleName,
+      badgeColor: DzRoleColors.staff,
+      subtitle: s.name,
+      actions: const [StaffBell()],
+      tabs: [
+        ShellTab(label: 'الرئيسية', icon: Icons.home_outlined, selectedIcon: Icons.home, builder: (_) => pages[0]),
+        ShellTab(label: 'مهامي', icon: Icons.task_alt_outlined, selectedIcon: Icons.task_alt, builder: (_) => pages[1]),
+        ShellTab(label: 'الأقسام', icon: Icons.grid_view_outlined, selectedIcon: Icons.grid_view, builder: (_) => pages[2]),
+        ShellTab(label: 'حسابي', icon: Icons.person_outline, selectedIcon: Icons.person, builder: (_) => pages[3]),
+      ],
+      drawerEntries: [
+        DrawerEntry(
+          label: 'الإشعارات',
+          icon: Icons.notifications_none,
+          onTap: (c) => Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => const StaffInboxScreen())),
         ),
-      );
+        if (s.canApprove)
+          DrawerEntry(
+            label: 'الموافقات',
+            icon: Icons.verified_outlined,
+            onTap: (c) => Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => const StaffApprovalsScreen())),
+          ),
+        DrawerEntry(label: 'حسابي', icon: Icons.person_outline, onTap: (c) => pushPage(c, 'حسابي', const _Account())),
+        DrawerEntry(label: 'خروج', icon: Icons.logout, danger: true, onTap: (c) => scope.signOut()),
+      ],
+      drawerFooter: Text('ديزل للأعمال · ${s.roleName}', style: const TextStyle(fontSize: DzFont.small, color: DzColors.muted)),
+    );
+  }
 }
 
 class _Account extends StatelessWidget {
@@ -614,6 +519,16 @@ class EntityDetailScreen extends StatelessWidget {
   final StaffEntity entity;
   final Map<String, dynamic> row;
 
+  /// The first phone field with a value: the number to call or message.
+  String? get _phone {
+    for (final f in entity.fields) {
+      if (!f.key.contains('phone') && f.key != 'mobile') continue;
+      final v = '${row[f.key] ?? ''}'.trim();
+      if (v.length >= 8) return v;
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final e = entity;
@@ -624,6 +539,7 @@ class EntityDetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(e.rowTitle(row))),
       body: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
+        if (_phone != null) _ContactBar(phone: _phone!),
         for (final f in main) _FieldTile(field: f, value: row[f.key]),
         if (more.isNotEmpty)
           ExpansionTile(title: Text(e.groups.values.firstOrNull ?? 'بيانات إضافية'), children: [for (final f in more) _FieldTile(field: f, value: row[f.key])]),
@@ -638,6 +554,8 @@ class EntityDetailScreen extends StatelessWidget {
               )),
             ),
           ),
+        if (row['code'] != null && StaffScope.of(context).session.attachEntities.contains(e.key))
+          StaffAttachmentsSection(entity: e.key, code: '${row['code']}', canEdit: e.canUpdate || e.canCreate),
       ]),
       floatingActionButton: e.canUpdate && row['code'] != null
           ? FloatingActionButton.extended(
@@ -822,3 +740,42 @@ class _EntityFormScreenState extends State<EntityFormScreen> {
 /// Shortcut used by tests and the app entry point.
 /// `same-origin` = the web build served from the same site as `/api`.
 StaffApi staffApiFor(String baseUrl) => StaffApi(ApiClient(baseUrl: baseUrl == 'same-origin' ? Uri.base.origin : baseUrl, area: 'staff'));
+
+/// Call or WhatsApp the number on a row (a client, a supplier, a driver) without
+/// leaving the app to copy it.
+class _ContactBar extends StatelessWidget {
+  const _ContactBar({required this.phone});
+  final String phone;
+
+  Future<void> _open(BuildContext context, Uri uri) async {
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ما قدرناش نفتحها. الرقم: $phone')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final wa = normalizeEgyptMobile(phone);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Row(children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: () => _open(context, Uri(scheme: 'tel', path: phone)),
+            icon: const Icon(Icons.call_outlined, size: 18),
+            label: const Text('اتصال'),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: wa == null ? null : () => _open(context, Uri.parse('https://wa.me/${wa.substring(1)}')),
+            icon: const Icon(Icons.chat_bubble_outline, size: 18),
+            label: const Text('واتساب'),
+          ),
+        ),
+      ]),
+    );
+  }
+}
