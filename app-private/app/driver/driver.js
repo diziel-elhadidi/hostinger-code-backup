@@ -1479,6 +1479,58 @@
   }
 
   /* ---------------- account ---------------- */
+  /* ---------------- إشعارات الموبايل + التثبيت ---------------- */
+  var pushOk = function () { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; };
+  var b64u8 = function (s) { var p = s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4); return Uint8Array.from(atob(p), function (c) { return c.charCodeAt(0); }); };
+  var swReg = null;
+  function swInit() {
+    if (!('serviceWorker' in navigator)) return Promise.resolve(null);
+    return navigator.serviceWorker.register('/app/driver/sw.js', { scope: '/app/driver/' }).then(function (r) { swReg = r; return navigator.serviceWorker.ready; }).catch(function () { return null; });
+  }
+  function pushSubGet() { return swInit().then(function (reg) { return reg ? reg.pushManager.getSubscription() : null; }).catch(function () { return null; }); }
+  function pushSyncNow() { if (!pushOk() || Notification.permission !== 'granted') return; pushSubGet().then(function (sub) { if (sub) api('/notify/subscribe', { method: 'POST', body: sub.toJSON() }).catch(function () { }); }); }
+  function pushEnableNow() {
+    if (!pushOk()) { toast('الجهاز أو المتصفح ده مش بيدعم إشعارات الموبايل', true); return Promise.resolve(false); }
+    return Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') { toast('الإشعارات مقفولة. افتحها من إعدادات المتصفح للموقع ده وجرّب تاني.', true); return false; }
+      return swInit().then(function (reg) {
+        if (!reg) throw new Error('عامل الخدمة مش شغال');
+        return api('/notify').then(function (n) {
+          return reg.pushManager.getSubscription().then(function (sub) { return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u8(n.push_key) }); });
+        }).then(function (sub) { return api('/notify/subscribe', { method: 'POST', body: sub.toJSON() }); }).then(function () { toast('إشعارات الموبايل اتفعّلت على الجهاز ده'); return true; });
+      });
+    }).catch(function (e) { toast('تعذر تفعيل الإشعارات: ' + (e.message || e), true); return false; });
+  }
+  function pushDisableNow() {
+    return pushSubGet().then(function (sub) { if (!sub) return; return api('/notify/unsubscribe', { method: 'POST', body: { endpoint: sub.endpoint } }).then(function () { return sub.unsubscribe(); }).then(function () { toast('اتوقفت إشعارات الموبايل على الجهاز ده'); }); }).catch(function (e) { toast(e.message || 'تعذر الإيقاف', true); });
+  }
+  var installEv = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEv = e; var c = document.getElementById('inst-card'); if (c) c.classList.remove('hidden'); });
+  window.addEventListener('appinstalled', function () { installEv = null; var c = document.getElementById('inst-card'); if (c) c.classList.add('hidden'); });
+  function deviceCard() {
+    var c = el('div', 'card'); c.id = 'dev-card';
+    c.appendChild(el('div', 'card-t', 'الإشعارات والتثبيت'));
+    var row = el('div', 'row'); var st = el('div', 'r-main'); row.appendChild(st);
+    var btn = el('button', 'btn btn-sm btn-ghost', '…'); btn.type = 'button'; row.appendChild(btn); c.appendChild(row);
+    function paint() {
+      if (!pushOk()) { st.innerHTML = '<div class="r-t">إشعارات الموبايل</div><div class="r-s">الجهاز ده مش بيدعمها. على الآيفون ثبّت التطبيق على الشاشة الرئيسية الأول.</div>'; btn.classList.add('hidden'); return; }
+      if (Notification.permission === 'denied') { st.innerHTML = '<div class="r-t">إشعارات الموبايل</div><div class="r-s">مقفولة من إعدادات المتصفح للموقع ده</div>'; btn.classList.add('hidden'); return; }
+      pushSubGet().then(function (sub) {
+        var on = !!sub && Notification.permission === 'granted';
+        st.innerHTML = '<div class="r-t">إشعارات الموبايل</div><div class="r-s">' + (on ? 'شغالة على الجهاز ده' : 'واقفة. فعّلها عشان توصلك الرحلات والتنبيهات والتطبيق مقفول') + '</div>';
+        btn.textContent = on ? 'إيقاف' : 'تفعيل'; btn.className = 'btn btn-sm ' + (on ? 'btn-ghost' : 'btn-primary');
+        btn.onclick = function () { btn.disabled = true; (on ? pushDisableNow() : pushEnableNow()).then(function () { btn.disabled = false; paint(); }); };
+      });
+    }
+    paint();
+    var ic = el('div', 'row' + (installEv ? '' : ' hidden')); ic.id = 'inst-card';
+    ic.innerHTML = '<div class="r-main"><div class="r-t">ثبّت التطبيق</div><div class="r-s">أيقونة على الشاشة الرئيسية وفتح بملء الشاشة</div></div>';
+    var ib = el('button', 'btn btn-sm btn-primary', 'تثبيت'); ib.type = 'button';
+    ib.onclick = function () { if (!installEv) return; installEv.prompt(); installEv.userChoice.finally(function () { installEv = null; ic.classList.add('hidden'); }); };
+    ic.appendChild(ib); c.appendChild(ic);
+    return c;
+  }
+
   function renderAccount() {
     var p = $('#pane-account'); p.innerHTML = '';
     var h = S.home || {}, d = h.driver || {};
@@ -1519,6 +1571,8 @@
       };
       row.appendChild(b); body.appendChild(row);
     }).catch(function (e) { body.textContent = e.message; });
+
+    p.appendChild(deviceCard());
 
     var onb = el('div', 'card');
     onb.appendChild(el('div', 'card-t', 'كروت البداية'));
@@ -1591,6 +1645,8 @@
   var vc = document.getElementById('vw-close'); if (vc) vc.addEventListener('click', closeDoc);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDoc(); });
   boot();
+  swInit().then(function () { pushSyncNow(); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { var m = e.data || {}; if (m.type === 'notify') { try { refreshChatBadge(); } catch (x) { } } else if (m.type === 'open' && m.url) { var h = String(m.url).split('#')[1]; if (h) location.hash = '#' + h; } });
   setTimeout(function () { ensureDocs().then(function () { if (S.tab === 'trip' && S.home) renderTrip(); }); }, 400);
   setTimeout(function () { refreshChatBadge(); }, 700);
   if (/^#chat/.test(location.hash)) setTimeout(function () {
