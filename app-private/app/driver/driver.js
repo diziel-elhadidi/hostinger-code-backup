@@ -1237,6 +1237,7 @@
         var pd = el('button', 'btn btn-ghost btn-block', 'إثبات التسليم (' + (cur.pod || 0) + ')'); pd.type = 'button';
         pd.onclick = function () { sheetClose(); sheetPod(cur); }; b.appendChild(pd);
       }
+      if (cur.status === 'تم التسليم') b.appendChild(rtBox(cur.code, true));   /* تقييم رحلة سابقة من الهيستوري */
     });
   }
 
