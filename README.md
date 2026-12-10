@@ -37,6 +37,8 @@ flutter test packages/diziel_core
 
 1. **نزّل** كل الأجزاء + `PARTS.sha256` في مجلد واحد، وتأكد: `sha256sum -c PARTS.sha256`.
 2. **استرجع:** `./restore-diziel.sh --archive <المجلد> --target ~/domains/test.diziel.app --enc --pass-file <ملف الباسورد>` — السكربت بيجمع الأجزاء، يفك التشفير، يتحقق من البصمات، ويركّب في الهدف. للفحص بس: `--check`.
+> **مهم:** خلي مجلد الأرشيف فيه أرشيف واحد بس. لو فيه أكتر من أرشيف في نفس المجلد، `restore-diziel.sh` بيجمع الأجزاء بالغلط — اعمل مجلد لكل أرشيف.
+
 3. **المفتاح:** كلمة السر الليلية مشفّرة في قاعدة التشغيل نفسها (`backup_auto.pw_enc`، AES-256-GCM)، مفتاحها `~/ops-data/keys/bk.key`، وتُستخرج بـ`node /tmp/getpw.js` في ملف مؤقت. **ممنوع** تحط الباسورد على سطر الأوامر — استخدم `--pass-file` أو `RESTORE_PASS`.
 
 الأرقام المتوقعة بعد التركيب (مرجع سريع): users=171 · operations=581 · ledger=447 · parties=60 · trucks=573 · drivers=557.
