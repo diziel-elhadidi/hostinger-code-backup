@@ -58,7 +58,22 @@ module.exports = { invite, act, listFor, isLinked, ST };
 // ---------- تعيين وكيل لكل عربية (خطوة B1) ----------
 // المالك يعيّن لكل عربية وكيل واحد من وكلائه المفعّلين، والوكيل يأكّد. تغيير الوكيل بعد التأكيد بمسار طلب التغيير (خطوة C).
 const TA = { pending: 'بانتظار تأكيد الوكيل', active: 'مفعّل', rejected: 'مرفوض', ended: 'منتهي' };
-const truckOwns = (t, party) => t && (t.supplier === party || t.owner1 === party || t.owner2 === party);
+const partyPhoneKey = (code) => { const p = D.getRow('parties', code); return p && p.phone ? ID.phoneKey(p.phone) : ''; };
+const truckOwns = (t, party) => t && (t.supplier === party || t.owner1 === party || t.owner2 === party || (t.owner_phone && partyPhoneKey(party) && ID.phoneKey(t.owner_phone) === partyPhoneKey(party)));
+function resolveOwnerParty({ agentCode, phone, name, user, bad }) {
+  const k = ID.phoneKey(phone); if (!k) throw bad('اكتب رقم موبايل المالك صح');
+  const mine = ownParty(agentCode);
+  const rows = D.db.prepare('SELECT * FROM parties').all().filter(p => SUP_TYPES.includes(p.type) && p.phone && ID.phoneKey(p.phone) === k);
+  const hit = rows.find(p => p.code === mine || p.agent === agentCode || isLinked(agentCode, p.code));
+  if (hit) return { code: hit.code, name: hit.name || name || phone };
+  const code = D.insert('parties', { type: 'مالك فرد', name: name || `مالك ${phone}`, phone, status: 'نشط', approval: 'بانتظار الاعتماد', agent: agentCode, source: 'تطبيق', notes: `مالك سجّله الوكيل ${agentCode}` }, user || 'system');
+  return { code, name: name || `مالك ${phone}` };
+}
+function checkOwnerOverwrite(truck, phone, bad) {
+  const t = D.getRow('trucks', truck) || {}; const cur = t.supplier || t.owner1 || ''; const curKey = cur ? partyPhoneKey(cur) : ''; const newKey = phone ? ID.phoneKey(phone) : '';
+  if (curKey && newKey && curKey !== newKey) throw bad('العربية دي مسجّلة على مالك تاني، مينفعش نغيّر المالك من هنا.');
+  return true;
+}
 function assignAgent({ partyCode, truck, agentCode, bad, nf }) {
   const t = D.getRow('trucks', truck); if (!truckOwns(t, partyCode)) throw nf('العربية غير موجودة');
   if (t.approval && t.approval !== 'معتمد') throw bad('العربية لسه مش معتمدة من الإدارة.');
@@ -91,7 +106,7 @@ const ownTrucks = (agentCode) => { const p = ownParty(agentCode); if (!p) return
 const quoteParties = (agentCode) => { if (!fleetOf(agentCode).length) return []; const own = ownParty(agentCode); const managed = D.db.prepare("SELECT DISTINCT party FROM truck_agents WHERE agent=? AND status='active'").all(agentCode).map(r => r.party).filter(p => isLinked(agentCode, p)); return [...new Set([...(own ? [own] : []), ...managed])]; };
 const fleetOf = (agentCode) => [...new Set([...ownTrucks(agentCode), ...agentTrucks(agentCode)])];
 const agentTrucks = (agentCode) => D.db.prepare("SELECT truck FROM truck_agents WHERE agent=? AND status='active'").all(agentCode).map(r => r.truck);
-Object.assign(module.exports, { assignAgent, decideAssign, truckAgentsFor, agentTrucks, ownParty, ownTrucks, fleetOf, quoteParties });
+Object.assign(module.exports, { assignAgent, decideAssign, truckAgentsFor, agentTrucks, ownParty, ownTrucks, fleetOf, quoteParties, resolveOwnerParty, checkOwnerOverwrite, partyPhoneKey });
 
 // ---------- سعر الوكيل ونسبته (خطوة B2) ----------
 // نسبة الوكيل ثابتة: افتراضية من الإعدادات (0 لحد ما تتحدد)، ولها سقف، وبتتغيّر على الرحلة الواحدة بقرار الإدارة بس.

@@ -1,4 +1,6 @@
 'use strict';
+// 2026-12-09: الرقم القومي المؤقت يعدّي الاعتماد على تيست بس (مربوط بالبيئة، مش بالكود)
+const nidOk = (row) => { const NG = require('./nidguard'); return /^\d{14}$/.test(String((row || {}).national_id || '').trim()) && !(NG.isPh(row) && !NG.allowsPlaceholder()); };
 // موافقات الإدارة على السجلات: أي عميل / مورد / شاحنة / سائق / طلب (عرض) / عملية يضيفه غير الإدارة يبقى "بانتظار الموافقة".
 // السجل المعلّق لا يُستخدم في أي طلب أو عملية أو حركة حساب، والعملية المعلّقة لا تتحرك من مكانها، حتى توافق الإدارة.
 // استثناء: العميل الجديد. عرضه يتعتمد ويتحول لأمر شغل وهو معلّق، واعتماده شرط قبل فتح التشغيل (بياناته الكاملة بتتطلب عند التشغيل).
@@ -93,8 +95,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
         const map = D.getSettings().vehicle_required_docs || {}; const need = map[r.type] || map['*'] || ['ترخيص'];
         const have = new Set(D.db.prepare("SELECT DISTINCT kind FROM attachments WHERE entity='trucks' AND ref_code=?").all(r.code).map(x => x.kind)); const miss = need.filter(k => !have.has(k));
         if (miss.length) throw bad('ارفع مستندات الشاحنة المطلوبة قبل الاعتماد: ' + miss.join('، ') + (r.type ? ` (نوع المركبة: ${r.type})` : ''));
+        if (String(r.poa_state || '') === 'مستني توكيل') throw bad('العربية مستنية توكيل: الاسم في الرخصة مش مطابق لاسم المالك المسجل، ومفيش توكيل مرفوع. ارفع التوكيل الأول.');
       }
-      if (e === 'drivers') { const miss = [!/^\d{14}$/.test(String(r.national_id || '').trim()) && 'الرقم القومي (14 رقم)', !String(r.license_no || '').trim() && 'رقم رخصة القيادة', !r.license_exp && 'انتهاء رخصة القيادة'].filter(Boolean); if (miss.length) throw bad('بيانات السائق ناقصة قبل الاعتماد: ' + miss.join('، ')); }   // PH-06-F04: التسجيل مفتوح، والاعتماد يشترط الرخصة والبطاقة
+      if (e === 'drivers') { const miss = [!nidOk(r) && 'الرقم القومي (14 رقم)', !String(r.license_no || '').trim() && 'رقم رخصة القيادة', !r.license_exp && 'انتهاء رخصة القيادة'].filter(Boolean); if (miss.length) throw bad('بيانات السائق ناقصة قبل الاعتماد: ' + miss.join('، ')); }   // PH-06-F04: التسجيل مفتوح، والاعتماد يشترط الرخصة والبطاقة
       if (e === 'parties' && b.sales_emp) { const em = c.maps.emp.get(String(b.sales_emp)); if (!em || em.role !== 'سيلز') throw bad('موظف السيلز غير صحيح'); patch.sales_emp = em.code; }
       if (e === 'trucks' && b.ops_emp) { const em = c.maps.emp.get(String(b.ops_emp)); if (!em || em.role !== 'أوبريشن') throw bad('موظف الأوبريشن غير صحيح'); patch.ops_emp = em.code; }
     } else {

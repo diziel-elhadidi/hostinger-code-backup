@@ -1,0 +1,125 @@
+'use strict';
+// فحص صحة حقيقي بدل { ok: true } الثابت: قاعدة البيانات + القرص + الذاكرة + خدمة الملفات + عمر آخر باك أب + عدد العمليات.
+// كل بند بيرجع حالته لوحده ok / warn / down. النتيجة الكلية: ok أو degraded أو down (down = 503).
+// التفاصيل الحساسة (مسارات، رسائل أخطاء، أرقام داخلية) بتظهر للأدمن بس عبر /api/health?full=1 مع جلسة أدمن.
+const fs = require('node:fs');
+const path = require('node:path');
+
+const CACHE_MS = 15000;   // الإندبوينت عام: النتيجة بتتمسك 15 ثانية عشان حد ما يغرقش السيرفر بنداءات
+const TH = {
+  disk_warn_pct: 20, disk_down_pct: 10,
+  mem_warn_pct: 15, mem_down_pct: 8,
+  backup_ok_days: 2, backup_warn_days: 7,
+  procs_max: 3, db_warn_ms: 800
+};
+const PUBLIC_KEYS = ['status', 'free_pct', 'free_gb', 'total_gb', 'sys_avail_pct', 'rss_mb', 'heap_pct', 'ms', 'age_days', 'count', 'db_mb', 'index_bytes', 'ops'];
+
+function lvl(ok, warn) { return ok ? 'ok' : (warn ? 'warn' : 'down'); }
+const r1 = (x) => Math.round(x * 10) / 10;
+
+function diskCheck(dir) {
+  try {
+    const s = fs.statfsSync(dir);
+    const total = s.blocks * s.bsize, free = s.bavail * s.bsize;
+    const pct = total > 0 ? (free / total) * 100 : 0;
+    return { status: lvl(pct >= TH.disk_warn_pct, pct >= TH.disk_down_pct), free_pct: r1(pct), free_gb: r1(free / 1e9), total_gb: r1(total / 1e9), path: dir };
+  } catch (e) { return { status: 'down', error: 'statfs: ' + ((e && e.message) || e), path: dir }; }
+}
+
+function memCheck() {
+  const mu = process.memoryUsage();
+  let total = null, avail = null;
+  try {
+    const mi = fs.readFileSync('/proc/meminfo', 'utf8');
+    const num = (k) => { const m = mi.match(new RegExp('^' + k + ':\\s+(\\d+)', 'm')); return m ? Number(m[1]) * 1024 : null; };
+    total = num('MemTotal'); avail = num('MemAvailable');
+  } catch (e) { /* مفيش /proc: نعتمد على ذاكرة العملية بس */ }
+  const pct = (total && avail != null) ? (avail / total) * 100 : null;
+  const heapPct = mu.heapTotal > 0 ? (mu.heapUsed / mu.heapTotal) * 100 : 0;
+  return { status: pct == null ? 'ok' : lvl(pct >= TH.mem_warn_pct, pct >= TH.mem_down_pct), sys_avail_pct: pct == null ? null : r1(pct), rss_mb: Math.round(mu.rss / 1048576), heap_used_mb: Math.round(mu.heapUsed / 1048576), heap_pct: Math.round(heapPct) };
+}
+
+function dbCheck(D) {
+  const t0 = Date.now();
+  const file = path.join(D.DATA_DIR, 'app.db');
+  try {
+    const one = D.db.prepare('SELECT 1 AS x').get();
+    const ms = Date.now() - t0;
+    let ops = null, bytes = null;
+    try { const r = D.db.prepare('SELECT COUNT(*) AS n FROM operations').get(); ops = r ? r.n : null; } catch (e) { /* جدول مش موجود مش معناه القاعدة واقعة */ }
+    try { bytes = fs.statSync(file).size; } catch (e) {}
+    return { status: (one && one.x === 1) ? lvl(ms <= TH.db_warn_ms, true) : 'down', ms, ops, db_mb: bytes == null ? null : r1(bytes / 1048576), path: file };
+  } catch (e) { return { status: 'down', ms: Date.now() - t0, error: 'db: ' + ((e && e.message) || e), path: file }; }
+}
+
+function filesCheck(PUB) {
+  const idx = path.join(PUB, 'index.html');
+  try {
+    const s = fs.statSync(idx);
+    const fd = fs.openSync(idx, 'r');
+    let n = 0;
+    try { const b = Buffer.alloc(64); n = fs.readSync(fd, b, 0, 64, 0); } finally { fs.closeSync(fd); }
+    const ok = s.size > 0 && n > 0;
+    return { status: lvl(ok, true), index_bytes: s.size, head_bytes: n, path: idx };
+  } catch (e) { return { status: 'down', error: 'files: ' + ((e && e.message) || e), path: idx }; }
+}
+
+function backupCheck(D) {
+  let last = null, source = null;
+  try {
+    const r = D.db.prepare('SELECT ts FROM backup_log WHERE ok=1 ORDER BY id DESC LIMIT 1').get();
+    if (r && r.ts) { last = r.ts; source = 'backup_log'; }
+  } catch (e) {}
+  try {
+    const N = require('./nightly').info();
+    if (N && N.last_ok && N.last_at && (!last || Date.parse(N.last_at) > Date.parse(last))) { last = N.last_at; source = 'nightly'; }
+  } catch (e) {}
+  if (!last) return { status: 'warn', age_days: null, source: null, note: 'مفيش نسخة احتياطية ناجحة مسجلة' };
+  const days = Math.floor((Date.now() - Date.parse(last)) / 86400000);
+  return { status: lvl(days <= TH.backup_ok_days, days <= TH.backup_warn_days), age_days: days, last, source };
+}
+
+function procsCheck(appDir) {
+  let n = 0;
+  try {
+    for (const d of fs.readdirSync('/proc')) {
+      if (!/^\d+$/.test(d)) continue;
+      try { const c = fs.readFileSync('/proc/' + d + '/cmdline', 'utf8'); if (/^lsnode:/.test(c) && c.indexOf(appDir) >= 0) n++; } catch (e) { /* عملية مش متاحة */ }
+    }
+  } catch (e) { return { status: 'warn', count: null, error: 'proc: ' + ((e && e.message) || e), dir: appDir }; }
+  return { status: n === 0 ? 'warn' : (n <= TH.procs_max ? 'ok' : 'warn'), count: n, dir: appDir, note: n === 0 ? 'مفيش عملية lsnode مطابقة للمسار ده' : '' };
+}
+
+function collect(ctx) {
+  const checks = {};
+  const run = (k, fn) => { try { checks[k] = fn(); } catch (e) { checks[k] = { status: 'down', error: k + ': ' + ((e && e.message) || e) }; } };
+  run('db', () => dbCheck(ctx.D));
+  run('disk', () => diskCheck(ctx.D.DATA_DIR));
+  run('memory', () => memCheck());
+  run('files', () => filesCheck(ctx.PUB));
+  run('backup', () => backupCheck(ctx.D));
+  run('procs', () => procsCheck(ctx.appDir));
+  return { at: Date.now(), checks };
+}
+
+let cache = { at: 0, data: null };
+
+function serve(ctx) {
+  const m = String((ctx.req && ctx.req.method) || 'GET').toUpperCase();
+  if (m !== 'GET' && m !== 'HEAD') { ctx.send(ctx.res, 405, { error: 'GET فقط' }); return true; }
+  const now = Date.now();
+  if (!cache.data || now - cache.at > CACHE_MS) cache = { at: now, data: collect(ctx) };
+  const d = cache.data, st = Object.values(d.checks).map((c) => c.status);
+  const status = st.indexOf('down') >= 0 ? 'down' : (st.indexOf('warn') >= 0 ? 'degraded' : 'ok');
+  const full = !!(ctx.url && ctx.url.searchParams.get('full') === '1' && ctx.adminOf && ctx.adminOf());
+  const out = { ok: status !== 'down', status, ts: new Date(d.at).toISOString(), checks: {} };
+  for (const [k, v] of Object.entries(d.checks)) {
+    if (full) { out.checks[k] = v; continue; }
+    const slim = {}; for (const kk of PUBLIC_KEYS) if (kk in v) slim[kk] = v[kk];
+    out.checks[k] = slim;
+  }
+  ctx.send(ctx.res, status === 'down' ? 503 : 200, out, { 'Cache-Control': 'no-store' });
+  return true;
+}
+
+module.exports = { serve, collect, TH, CACHE_MS, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck } };

@@ -34,6 +34,7 @@ function opsSet(u, c) {
 }
 const RULES = {
   parties(p, u, c) {
+    if (u.role === 'fin_mgr') return true;   // 2026-12-07: المدير المالي بيشوف كل الأطراف (عملاء وموردين)
     if (u.role === 'accountant') return true;                                             // الفواتير وكشوف الحساب للعملاء والموردين
     if (u.role === 'sales') return isClient(p) && (u.lead || (!!emp(u) && p.sales_emp === emp(u)) || mine(p, u));
     if (u.role === 'data') return !isClient(p);
@@ -42,11 +43,13 @@ const RULES = {
   },
   leads(l, u) { return u.role === 'sales' && (u.lead || (!!emp(u) && l.sales_emp === emp(u)) || mine(l, u)); },
   offers(f, u, c) {
+    if (u.role === 'fin_mgr') return true;   // 2026-12-07: المدير المالي بيشوف الطلبات بأسعارها
     if (u.role === 'operations') return true;                                             // أوامر الشغل وطلبات عروض الموردين (من غير أسعار العميل)
     if (u.role === 'sales') return mine(f, u) || (f.client ? see('parties', c.maps.par.get(f.client), u, c) : !!f.lead && see('leads', c.maps.lead.get(f.lead), u, c));
     return false;
   },
   operations(o, u, c) {
+    if (u.role === 'fin_mgr') return true;   // 2026-12-07: كشوف الحساب محتاجة النقلات
     if (u.role === 'accountant') return true;
     if (u.role === 'sales') return see('parties', c.maps.par.get(o.client), u, c);
     if (u.role === 'operations') return u.lead || (!!emp(u) && o.ops_emp === emp(u)) || !o.ops_emp || mine(o, u);   // PH-07-F15: النقلات من غير موظف أوبريشن بتظهر لقائمة الأوبريشن بوسم «غير مسندة»
@@ -61,16 +64,43 @@ const RULES = {
     return false;
   },
   shortages(x, u, c) { return mine(x, u) || see('operations', c.maps.ops.get(x.operation), u, c); },
-  incidents(x, u, c) { return mine(x, u) || (x.operation ? see('operations', c.maps.ops.get(x.operation), u, c) : x.party ? see('parties', c.maps.par.get(x.party), u, c) : u.role === 'accountant'); },
+  // incidents-visible-all (قرار محمد 2026-12-10 عبر Main): النزاع حادث لازم يتشاف من كل دور عنده صلاحية قراءة النزاعات، مش يتخبى عن اللي اتبلّغ بيه. حقول الفلوس بتفضل مقنّنة بـfin
+  incidents(x, u, c) { return mine(x, u) || ((M.entities.incidents.read || []).includes(u.role)); },
   custody(x, u) { return M.FINANCE.includes(u.role) || mine(x, u); },
   rent_bills(x, u, c) { return M.FINANCE.includes(u.role) || mine(x, u) || see('operations', c.maps.ops.get(x.operation), u, c); },   // فواتير الإيجار: الحسابات كلها، والتشغيل فواتير نقلاته
   ledger(x, u) { return M.FINANCE.includes(u.role); },
   supplier_change_requests(x, u) { return u.role === 'data'; },
   driver_moves(x, u) { return u.role === 'data'; },
 };
+// D38: حسابات البوابة (مورد / عميل / سواق / وكيل) مش «حساب نظام» — كل واحد يشوف اللي ملكه هو بس.
+// قبل كده sys() كانت بترجّع true لأي دور خارج الستاف، فكل فحص ملكية (see/seeRow/seeCode) كان بيتعدّى.
+const EXT_ROLES = ['portal', 'driver', 'agent'];
+const isExt = (u) => !!u && u.id != null && EXT_ROLES.includes(u.role);
+const ownParty = (u) => String((u && u.party) || '');
+const opOf = (c, code) => (c && c.maps && c.maps.ops ? c.maps.ops.get(code) : (c && c.R ? (c.R.operations || []).find(o => o.code === code) : null));
+const opMine = (o, p) => !!o && !!p && [o.client, o.supplier, o.broker, o.driver].includes(p);
+const EXTRULES = {   // ملكية الطرف لحسابات البوابة — الافتراضي رفض
+  parties(x, u) { return String(x.code) === ownParty(u); },
+  leads() { return false; },
+  offers(x, u) { return [x.client, x.supplier].includes(ownParty(u)); },
+  operations(x, u) { return opMine(x, ownParty(u)); },
+  trucks(x, u) { return [x.supplier, x.owner1, x.owner2].includes(ownParty(u)); },
+  trailers(x, u) { return [x.supplier, x.owner].includes(ownParty(u)); },
+  drivers(x, u) { return [String(x.code), x.supplier].includes(ownParty(u)); },
+  custody(x, u) { return x.party === ownParty(u); },
+  rent_bills(x, u, c) { return x.party === ownParty(u) || opMine(opOf(c, x.operation), ownParty(u)); },
+  ledger(x, u) { return x.party === ownParty(u); },
+  shortages(x, u, c) { return opMine(opOf(c, x.operation), ownParty(u)); },
+  incidents(x, u, c) { return x.party === ownParty(u) || opMine(opOf(c, x.operation), ownParty(u)); },
+  interactions(x, u) { return x.party === ownParty(u); },
+  supplier_change_requests(x, u) { return [x.supplier, x.party].includes(ownParty(u)); },
+  driver_moves(x, u) { return x.driver === ownParty(u); },
+};
 // هل المستخدم يرى السجل ده؟ (فوق صلاحية قراءة الكيان نفسه)
 function see(e, row, u, c) {
-  if (!row) return false; if (sys(u) || top(u)) return true; const f = RULES[e]; if (!f) return true;
+  if (!row) return false; if (top(u)) return true;
+  if (isExt(u)) { const g = EXTRULES[e]; return g ? !!g(row, u, c || K.computeAll()) : false; }   // D38: حساب بوابة → ملكية الطرف، ومفيش استثناء
+  if (sys(u)) return true; const f = RULES[e]; if (!f) return true;
   return !!f(row, u, c || K.computeAll());
 }
 // نفس الفحص لكن بالكود (السجل الخام من قاعدة البيانات ما فيهوش الحقول المحسوبة زي عميل النقلة وموظف الأوبريشن)
@@ -93,9 +123,9 @@ const approves = (u) => top(u) ? { all: true } : !u.lead ? null : u.role === 'sa
 const acctApprove = (u) => u.role === 'admin' || u.role === 'accountant';
 const moneyBoss = (u) => u.role === 'admin' || (u.role === 'accountant' && !!u.lead);
 // أي جانب من الأطراف يراه الدور: العملاء / الموردين والملاك
-const partySides = (u) => top(u) || u.role === 'accountant' ? ['clients', 'suppliers'] : u.role === 'sales' ? ['clients'] : ['operations', 'data'].includes(u.role) ? ['suppliers'] : [];
+const partySides = (u) => top(u) || u.role === 'accountant' || u.role === 'fin_mgr' ? ['clients', 'suppliers'] : u.role === 'sales' ? ['clients'] : ['operations', 'data'].includes(u.role) ? ['suppliers'] : [];
 // نوع الطرف المسموح للدور بإنشائه أو تعديله
-function partyTypeOk(u, type) { if (sys(u) || top(u) || u.role === 'accountant') return true; const cl = String(type || '').startsWith('عميل'); return u.role === 'sales' ? cl : u.role === 'data' ? !cl : false; }
+function partyTypeOk(u, type) { if (sys(u) || top(u) || u.role === 'accountant' || u.role === 'fin_mgr') return true; const cl = String(type || '').startsWith('عميل'); return u.role === 'sales' ? cl : u.role === 'data' ? !cl : false; }
 // نسخة من البيانات فيها ما يراه المستخدم فقط (للوحة التحكم)
 function scopedR(u, c) { c = c || K.computeAll(); const out = {}; for (const e of Object.keys(c.R)) { const def = M.entities[e]; out[e] = def && !def.read.includes(u.role) ? [] : top(u) ? c.R[e] : c.R[e].filter(r => see(e, r, u, c)); } return out; }
 

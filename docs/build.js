@@ -95,6 +95,39 @@ function changelog() {
     out.push('');
   }
 
+  // خط زمني من ملفات النسخ على السيرفر (كل تعديل بيسيب .bak-<اسم>)
+  try {
+    const baks = [];
+    const walk = (dir, depth) => {
+      if (depth > 2) return;
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const fp = path.join(dir, e.name);
+        if (e.isDirectory()) { if (!/^(node_modules|\.git|tmp|backups|data|ops-data|pylibs|tools|fonts|test)$/.test(e.name)) walk(fp, depth + 1); continue; }
+        if (!/\.bak-/.test(e.name)) continue;
+        const st = (() => { try { return fs.statSync(fp); } catch { return null; } })();
+        if (!st || st.mtime < new Date('2026-12-01T00:00:00Z')) continue;
+        const tag = e.name.replace(/^.*?\.bak-/, '');
+        baks.push({ tag, file: path.relative(ROOT, fp).replace(/\.bak-.*$/, ''), at: st.mtime });
+      }
+    };
+    walk(ROOT, 0);
+    const byTag = new Map();
+    for (const b of baks) { if (!byTag.has(b.tag)) byTag.set(b.tag, { at: b.at, files: new Set() }); const t = byTag.get(b.tag); if (b.at < t.at) t.at = b.at; t.files.add(b.file); }
+    const list = [...byTag.entries()].sort((a, b) => b[1].at - a[1].at);
+    if (list.length) {
+      out.push('## خط زمني لكل تعديل على السيرفر (من ملفات النسخ)');
+      out.push('');
+      out.push('كل تعديل بيسيب نسخة `.bak-<اسم العملية>` جانب الملف الأصلي. الجدول ده بيتولّد من ملفات النسخ نفسها: توقيت أول نسخة + الملفات اللي اتلمست، فالتعديل اللي محدش كتبه في السجل بيظهر هنا برضه.');
+      out.push('');
+      out.push('| التوقيت (UTC) | اسم العملية | الملفات اللي اتلمست |');
+      out.push('|---|---|---|');
+      for (const [tag, v] of list) out.push('| ' + v.at.toISOString().slice(0, 16).replace('T', ' ') + ' | `' + cell(tag) + '` | ' + cell([...v.files].join(', ')) + ' |');
+      out.push('');
+      out.push('**' + list.length + ' عملية** من 2026-12-01 لحد دلوقتي.');
+      out.push('');
+    }
+  } catch (e) { out.push('_تعذّر قراءة ملفات النسخ: ' + cell(e.message) + '_'); out.push(''); }
+
   out.push('## البنود بالتاريخ');
   out.push('');
   out.push('كل صف: الوقت · إيه اللي اتغير · ليه · مين طلبه · الإثبات/النتيجة. الأحدث فوق.');
@@ -161,6 +194,39 @@ const MODULE_TITLES = {
   taskcheck: 'فحص المهام', 'warehouse': 'المخزن', 'reviews-in': 'المراجعات',
 };
 
+// ---------- استنتاج الصلاحية من جسم المسار نفسه ----------
+const ROLE_AR = { admin: 'أدمن', executive: 'تنفيذي', operations: 'عمليات', sales: 'مبيعات', accounting: 'حسابات',
+  hr: 'موارد بشرية', it: 'IT', portal: 'الطرف', driver: 'السائق', partner: 'شريك', agent: 'وكيل', applicant: 'متقدم',
+  readonly: 'قراءة بس', ops_mgr: 'مدير عمليات', acc_mgr: 'مدير حسابات', fleet_mgr: 'مدير أسطول', sales_mgr: 'مدير مبيعات' };
+function permOf(lines, i) {
+  const seg = [];
+  for (let k = i; k < Math.min(lines.length, i + 20); k++) {
+    if (k > i && /p\[\d\]/.test(lines[k])) break;   // أي سطر بيتكلم عن مسار تاني: نقف هنا (ما نخلطش صلاحيات مسار بمسار)
+    seg.push(lines[k]);
+  }
+  const src = seg.join('\n');
+  const ev = [];
+  const need = new Set(), any = new Set();
+  let m;
+  const reNe = /u\.role\s*!==\s*'([a-z_]+)'/g;
+  while ((m = reNe.exec(src))) { need.add(m[1]); ev.push(m[0]); }
+  const reEq = /u\.role\s*===\s*'([a-z_]+)'/g;
+  while ((m = reEq.exec(src))) { any.add(m[1]); ev.push(m[0]); }
+  const reArr = /\[((?:\s*'[a-z_]+'\s*,?)+)\]\s*\.\s*(?:includes|indexOf)\(\s*u\.role\s*\)/g;
+  while ((m = reArr.exec(src))) { (m[1].match(/'[a-z_]+'/g) || []).forEach((x) => any.add(x.replace(/'/g, ''))); ev.push(m[0].slice(0, 60)); }
+  const extra = [];
+  if (/isOwner\(u\)|ownerShield\(/.test(src)) { extra.push('المالك بس'); ev.push('isOwner'); }
+  if (/reauth\(u/.test(src)) { extra.push('بيعيد كلمة المرور'); ev.push('reauth'); }
+  if (/\.can\(u,|docacl|itperms|partnergrants/.test(src)) { extra.push('حسب صلاحيات القسم'); ev.push('can(u,…)'); }
+  const nm = (r) => ROLE_AR[r] || r;
+  const parts = [];
+  if (need.size) parts.push('لازم: ' + [...need].map(nm).join(' + '));
+  if (any.size) parts.push([...any].map(nm).join(' / '));
+  if (extra.length) parts.push(extra.join(' · '));
+  const uniq = [...new Set(ev)].slice(0, 2).map((x) => String(x).replace(/\s+/g, ' ').trim());
+  return { perm: parts.join(' · ') || 'أي مستخدم داخل (مفيش شرط دور في الكود هنا)', ev: uniq.join(' · ') };
+}
+
 function routes() {
   const skip = /^(patch_|fix-|seed-|test-|backfill|demo-build|decrypt|sc-m1|salesquotes-seed|docacl-migrate|backup-daily)/;
   const files = fs.readdirSync(ROOT).filter((f) => f.endsWith('.js') && !/\.bak/.test(f) && !skip.test(f));
@@ -171,10 +237,11 @@ function routes() {
     const lines = src.split('\n');
     const mods = [];
     for (const l of lines) {
-      const re = /p\[0\]\s*!?==?\s*'([a-z0-9\-_]+)'/g;
+      const re = /p\[0\]\s*!?={1,2}=?\s*'([a-z0-9\-_]+)'/g;
       let m;
       while ((m = re.exec(l))) if (!mods.includes(m[1])) mods.push(m[1]);
     }
+    let lastMod = null;
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i];
       const pairs = [];
@@ -184,25 +251,22 @@ function routes() {
       if (!pairs.length) continue;
       const idx = new Map(pairs);
       let segs;
-      if (idx.has(0)) { segs = [idx.get(0)]; }
+      if (idx.has(0)) { segs = [idx.get(0)]; lastMod = segs[0]; }
+      else if (lastMod) { segs = [lastMod]; }           // فرع جوه المسار اللي فوقه (p[1]/p[2])
       else if (mods.length === 1) { segs = [mods[0]]; }
       else continue;                                   // ملف فيه أكتر من موديول ومفيش p[0] في الشرط: مش مسار واضح
       let k = 1;
       while (idx.has(k)) { segs.push(idx.get(k)); k++; }
       const methods = (l.match(/method\s*===\s*'(GET|POST|PUT|PATCH|DELETE)'/g) || []).map((x) => x.split("'")[1]);
       const neg = (l.match(/method\s*!==\s*'(GET|POST|PUT|PATCH|DELETE)'/g) || []).map((x) => x.split("'")[1]);
-      const perm = [];
-      if (/\['admin',\s*'executive'\]/.test(l) || /'admin',\s*'executive'/.test(l)) perm.push('مدير/تنفيذي');
-      if (/u\.role\s*===\s*'admin'/.test(l)) perm.push('مدير النظام');
-      if (/isOwner\(/.test(l)) perm.push('المالك');
-      if (/forbid\(/.test(l)) perm.push('ممنوع لغير المصرح');
-      if (/u\.role\s*===\s*'(ops_mgr|acc_mgr|fleet_mgr|sales_mgr)'/.test(l)) perm.push('مدير قسم');
+      const pm = permOf(lines, i);
       const cm = l.match(/\/\/\s*(.{4,150})/);
       out.push({
         module: segs[0],
         path: '/api/' + segs.join('/'),
         methods: methods.length ? methods : (neg.length ? 'أي طريقة ما عدا ' + neg.join(',') : 'أي طريقة'),
-        perm: perm.join(' + '),
+        perm: pm.perm,
+        pev: pm.ev,
         note: cm ? cm[1].trim() : '',
         where: fn + ':' + (i + 1),
       });
@@ -299,9 +363,9 @@ function apiDoc() {
     const list = byMod.get(mod);
     o.push('### ' + (MODULE_TITLES[mod] || mod) + ' — `/api/' + mod + '` (' + list.length + ')');
     o.push('');
-    o.push('| المسار | الطريقة | الصلاحية | ملاحظة من الكود | الملف:السطر |');
-    o.push('|---|---|---|---|---|');
-    for (const r of list) o.push('| `' + cell(r.path) + '` | ' + cell(r.methods) + ' | ' + cell(r.perm || '—') + ' | ' + cell(r.note || '—') + ' | `' + r.where + '` |');
+    o.push('| المسار | الطريقة | مين له حق (من الشرط في الكود) | دليل الشرط | ملاحظة من الكود | الملف:السطر |');
+    o.push('|---|---|---|---|---|---|');
+    for (const r of list) o.push('| `' + cell(r.path) + '` | ' + cell(r.methods) + ' | ' + cell(r.perm || '—') + ' | ' + cell(r.pev ? '`' + r.pev + '`' : '—') + ' | ' + cell(r.note || '—') + ' | `' + r.where + '` |');
     o.push('');
   }
   return o.join('\n');

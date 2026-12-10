@@ -44,6 +44,8 @@ function recommend(req) {
   if (req.to && !to) return { error: 'مكان التنزيل مش مسجل في الأماكن' };
   const tons = num(req.tons);
   const okTrailers = new Set((CG.mapOf()[cargoCode] || []));
+  const okTrucks = CG.trucksOf(cargoCode);   // المركبات المطابقة للنوع: لو متسجلة بتضيّق الاختيار، ولو فاضية نرجع لسلوك المقطورات القديم بالحرف
+  const byVehicles = okTrucks.length > 0;
   const trName = {}; for (const t of D.db.prepare('SELECT code, name_ar FROM trailer_types').all()) trName[t.code] = t.name_ar;
   const busy = new Set(D.db.prepare("SELECT truck FROM operations WHERE status IN ('جاري التنفيذ','تم التحميل','في الطريق')").all().map(r => r.truck));
   const trucks = c.R.trucks || [];
@@ -52,7 +54,7 @@ function recommend(req) {
     if (String(t.approval || '') === 'مرفوض') continue;
     const trl = t.trailer ? (c.maps.trl.get(t.trailer) || null) : null;
     const trTypeCode = bodyCode(t.body_type) || bodyCode(t.type) || (trl ? bodyCode(trl.type) : '');   // النوع القياسي المختار من شاشة الشاحنة الأول، وبعدها نوع الشاحنة الحر، وبعدها نوع المقطورة
-    const typeOk = !!trTypeCode && okTrailers.has(trTypeCode);
+    const typeOk = byVehicles ? okTrucks.includes(String(t.type || '').trim()) : (!!trTypeCode && okTrailers.has(trTypeCode));
     const cap = num(t.tons);
     const capOk = tons == null ? true : (cap != null && cap >= tons);
     const isBusy = busy.has(t.code);
@@ -87,7 +89,7 @@ function recommend(req) {
   let none = '';
   if (!out.length) {
     const bits = [];
-    if (why.noType) bits.push(`مفيش مقطورة ${[...okTrailers].map(x => trName[x] || x).join(' أو ')} في الأسطول (${why.noType} شاحنة من نوع تاني)`);
+    if (why.noType) bits.push(byVehicles ? `مفيش شاحنة من نوع ${okTrucks.join(' أو ')} في الأسطول (${why.noType} شاحنة من نوع تاني)` : `مفيش مقطورة ${[...okTrailers].map(x => trName[x] || x).join(' أو ')} في الأسطول (${why.noType} شاحنة من نوع تاني)`);
     if (why.small) bits.push(`${why.small} شاحنة سعتها أقل من ${tons} طن`);
     if (why.busy) bits.push(`${why.busy} شاحنة مشغولة على رحلة`);
     if (why.noDriver) bits.push(`${why.noDriver} شاحنة مستبعدة لعدم وجود سائق`);

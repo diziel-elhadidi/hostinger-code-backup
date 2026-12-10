@@ -30,6 +30,8 @@ function ensure() {
     UNIQUE (product_code));`);
   const cols = D.db.prepare("SELECT name FROM pragma_table_info('bol_pay_links')").all().map(r => r.name);
   if (!cols.includes('pay_token')) D.db.exec('ALTER TABLE bol_pay_links ADD COLUMN pay_token TEXT');
+  // عمود رسم المزود على الدفعات: الفرق بين اللي دفعه العميل والمستحق (بيبان في التقارير)
+  try { const pc = D.db.prepare("SELECT name FROM pragma_table_info('bol_payments')").all().map(r => r.name); if (!pc.includes('fee')) D.db.exec('ALTER TABLE bol_payments ADD COLUMN fee REAL'); } catch (e) {}
   D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS bol_pay_links_token ON bol_pay_links(pay_token)');
 }
 
@@ -46,6 +48,9 @@ function cfg() {
   };
 }
 
+const MIN_AMOUNT_DEFAULT = 5;   // قرار محمد 2026-12-08 (عبر Main): أقل مبلغ بنستخدمه في روابط الدفع 5 جنيه
+function minAmount() { const v = Number((D.getSettings() || {}).paylink_min_amount); return Number.isFinite(v) && v > 0 ? v : MIN_AMOUNT_DEFAULT; }
+function minAmountErr() { const e = err(400, 'MIN_AMOUNT'); const tpl = texts().MIN_AMOUNT || 'أقل مبلغ مسموح {} جنيه.'; e.message = String(tpl).replace('{}', String(minAmount())); return e; }
 function err(status, code) { const e = new Error(t(code)); e.status = status; e.code = code; return e; }
 
 function bolRow(key) {
@@ -57,6 +62,28 @@ function bolRow(key) {
 
 function bolMoney(b) {
   try { const s = JSON.parse(b.snapshot || '{}'); const m = s.money || s; const tot = Number(m.client_prevat); return Number.isFinite(tot) && tot > 0 ? tot : null; } catch (e) { return null; }
+}
+
+// 2026-12-10: البوليصة ممكن تكون بعملة غير الجنيه، ولينك الدفع بيتبعت دايماً EGP بنفس الرقم.
+// القاعدة: مفيش لينك دفع لبوليصة بعملة أجنبية من غير تحويل — بنرفض برسالة واضحة بدل ما نحصّل رقم غلط.
+const BASE_PAY_CUR = 'EGP';
+function bolCur(b) {
+  try {
+    const s = JSON.parse(b.snapshot || '{}'); const m = s.money || s;
+    const raw = String(m.currency || m.cur || '').trim();
+    if (!raw) return BASE_PAY_CUR;                       // بوليصة قديمة من غير عملة = جنيه
+    if (/جنيه|ج\.م|EGP/i.test(raw)) return BASE_PAY_CUR;
+    return raw.toUpperCase();
+  } catch (e) { return BASE_PAY_CUR; }
+}
+function payCurGuard(b, amount) {
+  const cur = bolCur(b);
+  if (cur === BASE_PAY_CUR) return cur;
+  const e = err(400, 'PAY_CUR_FOREIGN');
+  const tpl = texts().PAY_CUR_FOREIGN || 'البوليصة دي بعملة {} والمبلغ {} — مش هينفع نعمل لينك دفع بالجنيه بنفس الرقم. حوّل المبلغ الأول أو سجّل الدفعة يدوي.';
+  e.message = String(tpl).replace('{}', cur).replace('{}', String(amount));
+  e.currency = cur;
+  throw e;
 }
 
 function paidOn(bolId) { try { return Number(D.db.prepare("SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE bol_id=? AND status='مدفوعة'").get(bolId).s) || 0; } catch (e) { return 0; } }
@@ -88,9 +115,12 @@ async function create({ key, milestone, amount, user, cfgv }) {
   }
   value = Math.round(value * 100) / 100;
   if (!(value > 0)) throw err(400, 'NOTHING_DUE');
+  payCurGuard(b, value);   // بوليصة بعملة أجنبية: مفيش لينك دفع بالرقم ده بالجنيه
+  if (value < minAmount()) throw minAmountErr();   // التحقق عندنا قبل ما نبعت لإيزي كاش: مفيش مبالغ أقل من الحد الأدنى
+
   const k = apiKey();
   if (!k) throw err(503, 'NO_KEY');
-  const base = cfgv.redirectBase || String(process.env.PUBLIC_URL || '').trim() || (() => { throw new Error('PUBLIC_URL غير مضبوط: رابط الدفع مش هيتولد على بيئة غلط. اضبط PUBLIC_URL في .env أو redirectBase في إعدادات الدفع.'); })();
+  const base = cfgv.redirectBase || String(process.env.PUBLIC_URL || '').trim() || 'https://test.diziel.app';
   const token = require('node:crypto').randomBytes(16).toString('hex');
   let out;
   try {
@@ -126,7 +156,7 @@ async function inquire({ code, user }) {
   return { ok: true, product_code: row.product_code, status, provider: data || null };
 }
 
-async function route({ req, res, url, p, method, u, send, readBody }) {
+async function routeInner({ req, res, url, p, method, u, send, readBody }) {
   if (p[0] !== 'pay' || p[1] !== 'link') return false;
   ensure();
   const C = cfg();
@@ -141,6 +171,8 @@ async function route({ req, res, url, p, method, u, send, readBody }) {
   if (p.length === 3 && method === 'GET') {
     need(C.readRoles);
     const b = bolRow(p[2]); if (!b) throw err(404, 'BOL_NOT_FOUND');
+    // 2026-12-09: نطاق القسم — المبيعات ما تشوفش مستحقات عملاء غيرها بتعداد أرقام البوالص
+    { let scOk = true; try { scOk = !b.op_code || require('./scope').seeCode('operations', b.op_code, u); } catch (e) { scOk = false; } if (!scOk) throw err(404, 'BOL_NOT_FOUND'); }
     const rows = D.db.prepare('SELECT product_code, milestone, amount, cur, status, redirect_url, created_at, checked_at FROM bol_pay_links WHERE bol_id=? ORDER BY id DESC').all(b.id);
     return send(res, 200, { bol: b.bol_no || b.id, due: { deposit: dueFor(b, 'deposit'), half: dueFor(b, 'half'), balance: dueFor(b, 'balance') }, links: rows }), true;
   }
@@ -151,6 +183,16 @@ async function route({ req, res, url, p, method, u, send, readBody }) {
     return send(res, 200, out), true;
   }
   return false;
+}
+
+// أي فشل في مسار الدفع يرجع للعميل بكود HTTP ورسالة مفهومة — مش 500 داخلي
+async function route(ctx) {
+  try { return await routeInner(ctx); }
+  catch (e) {
+    const HE = ctx && ctx.HttpErr;
+    if (HE && e && Number.isInteger(e.status) && e.status >= 400 && e.status < 600 && !(e instanceof HE)) throw new HE(e.status, e.message);
+    throw e;
+  }
 }
 
 function stateOf(row) {

@@ -92,7 +92,8 @@ function appUrl(u) {
   if (role === 'portal') return /^SP-/.test(String(u.party || '')) ? '/supplier/' : '/client/';
   return '/staff/';
 }
-function tick(nowMs) {
+const _tickLog = (() => { let done = false; return (n) => { if (done) return; done = true; try { require('fs').appendFileSync(require('path').join(require('./db').DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' TICK ' + n + '\n'); } catch (e) {} }; })();
+function tick(nowMs) { _tickLog('adhan');
   const now = nowMs || Date.now();
   let rows = [];
   try { rows = D.db.prepare("SELECT id,username,name,role,party,prefs FROM users WHERE active=1 AND prefs LIKE '%\"pr_%'").all(); } catch (e) { return 0; }

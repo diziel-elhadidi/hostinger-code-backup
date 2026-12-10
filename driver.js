@@ -1,4 +1,5 @@
 'use strict';
+const { clientIp } = require('./netip');
 // تطبيق السائق: السائق يدخل بحسابه (رقم موبايله) فيرى رحلته الحالية، يشارك موقعه، ويحدّث مراحل الرحلة.
 //   /api/driver/home | points | status     للسائق نفسه (role = driver). السائق يُؤخذ من الجلسة دائماً.
 //   /api/driver-accounts                   للإدارة والأوبريشن: إنشاء حساب للسائق أو تعطيله أو إصدار كلمة مرور جديدة
@@ -9,6 +10,8 @@ const ROLE = 'driver';
 const myDriver = (u) => { if (!u) return null; if (u.role === ROLE) return u.party; if (u.role !== 'portal') return null;   // وضع السائق لحسابات البوابة بس — ربط حساب موظف بسجل سائق مرفوض في الكود مش في المراجعة
   const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : null; };
 // مستندات اختيارية للسواقين (قرار محمد 5 ديسمبر 2026): بتتطلب من كل السواقين، لكن مفيش حاجة بتتقفل لو ناقصة
+// D36: أعمدة وقت/موقع الوصول لنقطة التحميل (الوصول اختياري، ومش بيمنع أي خطوة)
+for (const [c, t] of [['load_arrived_at','TEXT'], ['load_arrived_lat','REAL'], ['load_arrived_lng','REAL'], ['load_done_at','TEXT']]) { try { D.db.exec('ALTER TABLE operations ADD COLUMN ' + c + ' ' + t); } catch (e) {} }
 const OPT_DOCS = ['شهادة تحليل مخدرات', 'فيش جنائي', 'تصريح دخول', 'تأشيرة'];
 const DOC_KINDS = ['رخصة قيادة', 'بطاقة / سجل تجاري', 'صورة', ...OPT_DOCS];
 for (const [c, ty] of [['expiry', 'TEXT'], ['review', 'TEXT'], ['review_by', 'TEXT'], ['review_at', 'TEXT'], ['review_note', 'TEXT']]) if (!D.db.prepare('PRAGMA table_info(attachments)').all().some(x => x.name === c)) D.db.exec(`ALTER TABLE attachments ADD COLUMN ${c} ${ty}`);
@@ -20,12 +23,24 @@ const docOut = (r, ad) => ({ id: r.id, kind: r.kind, name: r.name, created_at: r
 const drvDocs = (code) => D.db.prepare("SELECT id,kind,name,mime,size,created_at,created_by,expiry,review,review_by,review_at,review_note FROM attachments WHERE entity='drivers' AND ref_code=? ORDER BY id DESC").all(String(code || ''));
 const optItems = (code) => { const ad = alertDays(); const all = drvDocs(code); return OPT_DOCS.map(k => { const r = all.find(x => x.kind === k); return { kind: k, optional: true, doc: r ? docOut(r, ad) : null }; }); };
 const STAGES = ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم'];
+// 2026-12-10 (D37): قوايم بلاغ السواق — الافتراضي هنا، والإعدادات بتغلب. drvinc-type-geo-photo
+const DRIVER_INCIDENT_TYPES = ['حادث', 'عطل', 'تلف بضاعة', 'تأخير', 'أخرى'];
+const DRIVER_INCIDENT_SEVERITY = ['بسيط', 'متوسط', 'جسيم'];
+const INCIDENT_TYPE_ALIAS = { 'عطل أو حادث': 'عطل' };   // 2026-12-10 (D37): زرار بوابة السواق القديمة في public/app.js لسه بيبعت النوع الحر ده — بنحوّله لنوع من القايمة (alias)
+// 2026-12-10 (D37): لو الأعمدة المنظمة lat/lng موجودة في جدول incidents بنكتب فيها الموقع كأرقام (بتتضاف من meta.js)
+const INC_HAS_GEO = (() => { try { const h = new Set(D.db.prepare('PRAGMA table_info("incidents")').all().map(r => r.name)); return h.has('lat') && h.has('lng'); } catch (e) { return false; } })();
+function incidentLists() {
+  const LS = (D.getSettings().lists || {});
+  const pick = (v, fb) => (Array.isArray(v) && v.length ? v : fb).map((t) => String(t == null ? '' : t).trim()).filter(Boolean);
+  // 2026-12-10 (D37-fix): القايمة بقت من الإعدادات فعلًا — driver_incident_types لو موجودة (قايمة مخصصة للسواق)، وإلا incident_types نفس قايمة شاشة النزاعات والحوادث، وإلا القايمة الافتراضية
+  return { incident_types: pick(LS.driver_incident_types || LS.incident_types, DRIVER_INCIDENT_TYPES), severity: pick(LS.incident_severity || LS.incident_severities, DRIVER_INCIDENT_SEVERITY) };
+}
 // PH-19 (بطاقتا 2 و7، قرار Main): «في الطريق» مش بيتفتح للسائق لو للرحلة عهدة وما أكدش استلامها. التأكيد = custody-confirm بمرحلة «قبل التحرك» أو «بعد التحميل».
 const CUST_OK_STAGES = ['قبل التحرك', 'بعد التحميل'];
 const custReq = (o) => o.has_custody === 'نعم' || !!D.db.prepare("SELECT 1 FROM custody WHERE operation=? AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'')<>'مرفوض' LIMIT 1").get(o.code);
 const custOk = (o) => { let l = []; try { l = o.custody_confirms ? JSON.parse(o.custody_confirms) : []; } catch {} return Array.isArray(l) && l.some(x => x && CUST_OK_STAGES.includes(x.stage)); };
 const canManage = (u) => EX.isMgr(u) || u.role === 'operations';
-const podOk = (o) => K.FIN_OP.has(o.status) && !o._settled;   // إثبات التسليم يُرفع بعد التسليم وقبل قفل حساب الرحلة
+const podOk = (o) => ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم'].includes(o.status) && !o._settled;   // 2026-12-09 (D33): إثبات التسليم يُرفع قبل تأكيد التسليم كمان، وبعد التسليم لحد قفل الحساب
 // ---- ربط السائق بالشاحنة (p54h38): السائق يطلب، صاحب الشاحنة أو مدير الأسطول يوافق ----
 const LK_OPEN = "('pending','active')";
 const lkCurrent = (code) => D.db.prepare(`SELECT * FROM driver_links WHERE driver=? AND status IN ${LK_OPEN} ORDER BY CASE status WHEN 'active' THEN 0 ELSE 1 END, id DESC LIMIT 1`).get(code);
@@ -38,7 +53,7 @@ const lkEnd = (link, by, reason) => D.db.prepare("UPDATE driver_links SET status
 const lkPartyUsers = (code) => D.db.prepare("SELECT id FROM users WHERE active=1 AND party=? AND role IN ('client','supplier')").all(String(code || '')).map(r => r.id);
 const tripView = (c, o) => { const of_ = c.maps.off.get(o.offer) || {}; const st = o.status === 'مقفلة مالياً' ? 'تم التسليم' : o.status; const i = STAGES.indexOf(st);
   let cc = []; try { cc = o.custody_confirms ? JSON.parse(o.custody_confirms) : []; } catch {}
-  return { code: o.code, start_date: o.start_date, from_place: o.from_place || '', to_place: o.to_place || '', cargo: of_.cargo || '', tons: o.tons ?? of_.tons ?? null, plate: o.plate || '', status: st, stage: i, cancelled: o.status === 'ملغاة', next: i >= 0 && i < STAGES.length - 1 ? STAGES[i + 1] : null, delivery_date: o.delivery_date || null, pod: o._pod || 0, can_pod: podOk(o), waiting_client: !!(o.client_ok && o.client_ok !== 'موافق'),
+  return { code: o.code, start_date: o.start_date, from_place: o.from_place || '', to_place: o.to_place || '', cargo: of_.cargo || '', tons: o.tons ?? of_.tons ?? null, plate: o.plate || '', status: st, stage: i, cancelled: o.status === 'ملغاة', next: i >= 0 && i < STAGES.length - 1 ? STAGES[i + 1] : null, delivery_date: o.delivery_date || null, pod: o._pod || 0, can_pod: podOk(o), load_photos: o._load_photos || 0, load_arrived_at: o.load_arrived_at || null, load_done_at: o.load_done_at || null, can_load_photo: ['جاري التنفيذ', 'تم التحميل'].includes(o.status), waiting_client: !!(o.client_ok && o.client_ok !== 'موافق'),
     has_custody: (o.has_custody === 'نعم' || +o.c_custody > 0 || +o.s_custody > 0) ? 'نعم' : 'لا', custody_required: custReq(o), custody_confirmed: custOk(o), custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (o.need_waybill === 'نعم' ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null,
     det: K.detView(o, 'supplier', false, true), calc: K.calcView(o) }; };
 function context(u) { const c = K.computeAll(); const d = c.maps.drv.get(myDriver(u)); if (!d) return null; const ops = c.R.operations.filter(o => o.driver === d.code && AP.isApproved(o)).sort((a, b) => (b.start_date || '').localeCompare(a.start_date || '') || b.id - a.id); return { c, d, ops, cur: (ops.find(o => TR.ACTIVE.includes(o.status) && (!o.client_ok || o.client_ok === 'موافق')) || ops.find(o => TR.ACTIVE.includes(o.status)) || null) }; }   // PH-19: رحلة مستنية موافقة العميل ما تقفلش باقي رحلات السائق (كانت أحدث رحلة هي اللي بتتحدد وبتمنع الباقي)
@@ -50,6 +65,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (!myDriver(u)) throw forbid('هذه الصفحة لحسابات السائقين فقط'); const x = context(u); if (!x) throw nf('السائق المرتبط بالحساب غير موجود'); const { c, d, ops, cur } = x;
     if (p[1] === 'ops' && p[2] && p[3] === 'accept' && method === 'POST') {   // قبول/رفض السواق للرحلة (قرار محمد 2026-12-07)
       let ba = {}; try { ba = (await readBody(req, 4000)) || {}; } catch (e) { ba = {}; }
+      if (!('ok' in ba)) throw bad('طلب غير مكتمل: لازم تحدد قبول الرحلة أو رفضها بسبب');   // 2026-12-09 (D31): رسالة واضحة بدل «اكتب سبب الرفض» لما البادي ييجي ناقص
       try { const ra = OA.decideDriver(u, d.code, String(p[2]).trim(), ba.ok === true, ba.note); return send(res, 200, ra), true; }
       catch (e) { if (e.status === 403) throw forbid(e.message); if (e.status === 404) throw nf(e.message); throw bad(e.message); }
     }
@@ -63,11 +79,41 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const details = 'استغاثة من تطبيق السائق' + (cur ? ' — رحلة ' + cur.code : ' — مفيش رحلة جارية')
         + (reason ? '. السبب: ' + reason : '.')
         + (geo ? ' الموقع: https://maps.google.com/?q=' + place : ' الموقع ما اتبعتش (مشاركة الموقع مقفولة عند السواق).');
-      const code = require('./report').create({ type: 'SOS استغاثة سائق', name: d.name || d.code, phone: d.phone || '', operation: cur ? cur.code : '', place, details, ip: req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress), ua: req.headers['user-agent'] });
+      const code = require('./report').create({ type: 'SOS استغاثة سائق', name: d.name || d.code, phone: d.phone || '', operation: cur ? cur.code : '', place, details, ip: clientIp(req), ua: req.headers['user-agent'] });
       D.audit(u.username, 'driver_sos', 'drivers', d.code, { report: code, trip: cur ? cur.code : null, reason: reason || null, geo });
       const N = require('./notify'); const to = N.staff(['admin', 'operations']);
       if (to.length) N.safe(() => N.notify(to, { title: '🚨 استغاثة سائق', body: (d.name || d.code) + (cur ? ' · ' + cur.code : ' · بدون رحلة') + ' · كود ' + code, url: '/staff/reports', tag: 'sos-' + code }));
       return send(res, 200, { ok: true, code, whatsapp: String(D.getSettings().emergency_whatsapp || '').replace(/\D/g, '') }), true;
+    }
+    if (p[1] === 'incident' && method === 'POST') {   // 2026-12-10 (D37): بلاغ منظم — نوع إجباري من القايمة + موقع GPS + صورة اختيارية + ربط الرحلة والعربية
+      if (TR.tooMany('drvinc|' + u.id, 10)) return send(res, 429, { error: 'محاولات كتيرة، استنى دقيقة وجرّب تاني' }), true;
+      const b = await readBody(req, 14e6);
+      const IL = incidentLists();
+      const typeRaw = String(b.type == null ? '' : b.type).replace(/\s+/g, ' ').trim().slice(0, 80);
+      const typeAlias = INCIDENT_TYPE_ALIAS[typeRaw] || null;   // alias: النوع الحر القديم بيتحوّل لنوع من القايمة قبل التحقق
+      const type = typeAlias || typeRaw;
+      if (!type) throw bad('اختار نوع البلاغ من القايمة');
+      if (IL.incident_types.indexOf(type) < 0) throw bad('نوع البلاغ مش من القايمة. المسموح: ' + IL.incident_types.join(' · '));
+      const details = String(b.details || b.note || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+      if (details.length < 5) throw bad('اكتب وصف المشكلة (5 أحرف على الأقل)');
+      const sev = IL.severity.indexOf(String(b.severity || '')) >= 0 ? String(b.severity) : (IL.severity.indexOf('متوسط') >= 0 ? 'متوسط' : IL.severity[0]);
+      const opCode = cur ? cur.code : (ops.some((o) => o.code === String(b.code || '').trim()) ? String(b.code).trim() : null);
+      const opRow = opCode ? ops.find((o) => o.code === opCode) : null;
+      const lk = lkCurrent(d.code);
+      const truck = String((opRow && opRow.truck) || (lk && lk.truck) || '').trim() || null;
+      const la = Number(b.lat), ln = Number(b.lng);
+      const geo = Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180 && !(la === 0 && ln === 0);
+      const place = geo ? 'https://maps.google.com/?q=' + la.toFixed(5) + ',' + ln.toFixed(5) : '';
+      let photo = null;
+      if (b.photo && b.photo.data) photo = EX.storeUpload((b.photo && b.photo.name) || 'incident.jpg', b.photo.data, bad, ['.jpg', '.jpeg', '.png', '.webp']);
+      const head = 'بلاغ سواق: ' + type + (truck ? ' · عربية ' + truck : '') + (opCode ? ' · رحلة ' + opCode : ' · بدون رحلة');
+      const full = details + '\n\n📍 موقع البلاغ: ' + (geo ? place + ' (±' + Math.round(Number(b.acc) || 0) + ' متر)' : 'مش متاح — مشاركة الموقع مقفولة عند السواق')
+        + '\n🚚 العربية: ' + (truck || '—') + ' · 🧭 الرحلة: ' + (opCode || '—') + (photo ? ' · 📷 صورة مرفقة' : '');
+      const code = D.insert('incidents', { date: K.todayISO(), type: type, severity: sev, status: 'مفتوح', title: head.slice(0, 120), operation: opCode, details: full.slice(0, 2000), reported_by: (d.name || '') + ' (سواق)', owner: null, ...(INC_HAS_GEO ? { lat: (Number.isFinite(+b.lat) && Math.abs(+b.lat) <= 90 && +b.lat !== 0 ? +b.lat : null), lng: (Number.isFinite(+b.lng) && Math.abs(+b.lng) <= 180 && +b.lng !== 0 ? +b.lng : null) } : {}) }, u.username);
+      if (photo) D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('incidents', code, 'صورة', photo.name, photo.mime, photo.size, photo.stored, 'صورة من السواق مع البلاغ', D.now(), u.username);
+      D.audit(u.username, 'driver_incident', 'incidents', code, { type: type, severity: sev, operation: opCode, truck: truck, geo: geo, photo: !!photo, alias_from: typeAlias ? typeRaw : undefined });
+      try { const N = require('./notify'); const to = N.staff(['admin', 'operations']); if (to.length) N.safe(() => N.notify(to, { title: 'بلاغ سواق: ' + type, body: (d.name || '') + (opCode ? ' · ' + opCode : '') + (truck ? ' · ' + truck : '') + ' · ' + details.slice(0, 100) + (geo ? ' · ' + place : ''), url: '/staff/#/incidents', tag: 'drvinc-' + code })); } catch (e) {}
+      return send(res, 200, { ok: true, code: code, type: type, severity: sev, truck: truck, operation: opCode, geo: geo, place: place, photo: !!photo }), true;
     }
     if (p[1] === 'money' && method === 'GET') {   // «فلوسي»: العهدة والإكرامية من بنود الرحلات الحقيقية — مفيش أرقام ثابتة ولا «تجريبي»
       const r2 = (n) => Math.round((+n || 0) * 100) / 100;
@@ -87,21 +133,52 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const month = c.today.slice(0, 7);
       const invites = D.db.prepare('SELECT di.*, p.name AS party_name, a.name AS agent_name FROM driver_invites di LEFT JOIN parties p ON p.code=di.party LEFT JOIN agents a ON a.code=di.agent WHERE di.driver=? ORDER BY di.id DESC LIMIT 20').all(d.code);
       const lk = lkCurrent(d.code);
-      return send(res, 200, { driver: { code: d.code, name: d.name }, link: lk ? lkCard(c, lk) : null, link_history: D.db.prepare("SELECT * FROM driver_links WHERE driver=? AND status IN ('ended','withdrawn') ORDER BY id DESC LIMIT 10").all(d.code).map(r => lkCard(c, r)), company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', every: TR.SEND_EVERY,
+      return send(res, 200, { driver: { code: d.code, name: d.name, driver_code: d.driver_code || d.code, username: d.display_handle || '' }, link: lk ? lkCard(c, lk) : null, link_history: D.db.prepare("SELECT * FROM driver_links WHERE driver=? AND status IN ('ended','withdrawn') ORDER BY id DESC LIMIT 10").all(d.code).map(r => lkCard(c, r)), company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', every: TR.SEND_EVERY,
         current: cur ? Object.assign(tripView(c, cur), { live: TR.live(cur.code, true), accept: OA.view(cur, 'driver', d.code) }) : null, history: ops.filter(o => o !== cur).slice(0, 30).map(o => Object.assign(tripView(c, o), { accept: OA.view(o, 'driver', d.code) })),
-        invites, stats: { total: ops.filter(o => o.status !== 'ملغاة').length, month: ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && (o.delivery_date || '').startsWith(month)).length } }), true;
+        lists: incidentLists(), invites, stats: { total: ops.filter(o => o.status !== 'ملغاة').length, month: ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && (o.delivery_date || '').startsWith(month)).length } }), true;
     }
     if (p[1] === 'points' && method === 'POST') {
       if (TR.tooMany('drv|' + u.id, 40)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
       if (!cur) return send(res, 200, { ok: true, ended: true, saved: 0 }), true;
       const b = await readBody(req, 20000); return send(res, 200, { ok: true, saved: TR.savePoints(cur.code, b.points), every: TR.SEND_EVERY }), true;
     }
+    if (p[1] === 'arrive-load' && method === 'POST') {   // D36: «وصلت نقطة التحميل» — اختياري، مش بيمنع تحميل ولا تحرك
+      if (TR.tooMany('drvarr|' + u.id, 20)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
+      const b = await readBody(req, 2000); const o = ops.find(x2 => x2.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
+      if (!['جاري التنفيذ', 'تم التحميل'].includes(o.status)) throw bad('تسجيل الوصول متاح على النقلة الجارية بس');
+      if (o.load_arrived_at) return send(res, 200, { ok: true, already: true, load_arrived_at: o.load_arrived_at }), true;
+      const la = Number(b.lat), ln = Number(b.lng), geo = Number.isFinite(la) && Number.isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180 && !(la === 0 && ln === 0);
+      const at = new Date().toISOString();
+      D.tx(() => D.update('operations', o.code, { load_arrived_at: at, load_arrived_lat: geo ? la : null, load_arrived_lng: geo ? ln : null }, u.username));
+      D.audit(u.username, 'load_arrive', 'operations', o.code, { geo: !!geo }); D.bump(); return send(res, 200, { ok: true, load_arrived_at: at, geo: !!geo }), true;
+    }
+    if (p[1] === 'load-photo' && method === 'POST') {   // D36: صور التحميل (زي POD بس عند التحميل)
+      if (TR.tooMany('drvlp|' + u.id, 10)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
+      const b = await readBody(req, 12e6); const o = ops.find(x2 => x2.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
+      if (!['جاري التنفيذ', 'تم التحميل'].includes(o.status)) throw bad('صور التحميل بتترفع قبل التحرك بس');
+      const n = o._load_photos != null ? +o._load_photos : 0;
+      if (n >= 6) throw bad('تم رفع الحد الأقصى من صور التحميل لهذه الرحلة');
+      const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.pdf']);
+      D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, K.LOAD_KIND, f.name, f.mime, f.size, f.stored, 'صور التحميل — من تطبيق السائق', D.now(), u.username);
+      D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind: K.LOAD_KIND, size: f.size }); D.bump(); return send(res, 200, { ok: true, load_photos: n + 1 }), true;
+    }
     if (p[1] === 'status' && method === 'POST') {
       if (!cur) throw bad('لا توجد رحلة جارية'); const b = await readBody(req); const i = STAGES.indexOf(cur.status); const to = STAGES[i + 1];
       if (!to || b.to !== to) throw bad('تغيّرت حالة الرحلة من مكان آخر. حدّث الصفحة.');
       if (cur.client_ok && cur.client_ok !== 'موافق') throw bad(cur.client_ok === 'مرفوض' ? 'العميل رفض الشاحنة. انتظر تعليمات الشركة.' : 'الرحلة في انتظار موافقة العميل على الشاحنة.');
       if (to === 'في الطريق' && custReq(cur) && !custOk(cur)) { const e = bad('أكّد استلام العهدة الأول، وبعدها تقدر تتحرك. اضغط «أكدت استلام العهدة» في نفس الشاشة.'); e.extra = { need_custody_confirm: true, code: cur.code, stage: 'قبل التحرك' }; throw e; }
+      if (to === 'في الطريق') {   // D36: مفيش «في الطريق» من غير صورة تحميل واحدة على الأقل
+        const lp = cur._load_photos != null ? +cur._load_photos : 0;
+        if (!(lp > 0)) throw bad('ارفع صورة التحميل الأول (زرار «صور التحميل») وبعدها اتحرك. مفيش تحميل من غير إثبات.');
+      }
+      if (to === 'تم التسليم') {   // 2026-12-09 (D33): نفس شروط الموظف — مفيش تسليم من غير وزن تفريغ ولا إثبات تسليم
+        const uw = cur.unload_weight;
+        if (uw == null || String(uw).trim() === '' || !(+uw > 0)) throw bad('سجّل وزن التفريغ الأول (زرار «سجّل الوزن») وبعدها أكّد التسليم. التسليم من غير وزن مرفوض.');
+        const podN = cur._pod != null ? +cur._pod : 0;
+        if (!(podN > 0)) throw bad('ارفع صورة إثبات التسليم (إيصال العميل الموقّع) الأول، وبعدها أكّد التسليم.');
+      }
       const patch = { status: to }; if (to === 'تم التسليم' && !cur.delivery_date) patch.delivery_date = K.todayISO();
+      if (to === 'تم التحميل' && !cur.load_done_at) patch.load_done_at = new Date().toISOString();   // D36: وقت التحميل دايمًا بيتسجل، ووقت الوصول بيفضل فاضي لو الزرار مداسش
       D.tx(() => D.update('operations', cur.code, patch, u.username)); try { require('./stages').rec(cur.code, { 'تم التحميل': 7, 'في الطريق': 9, 'تم التسليم': 12 }[to], { user: u.username, role: u.role }); } catch (e) { console.error('stage rec', e.message); } require('./notify').tripStage(cur.code, to, u); return send(res, 200, { ok: true, status: to }), true;
     }
     if (p[1] === 'profile-docs' && method === 'GET') return send(res, 200, { docs: drvDocs(d.code).map(r => Object.assign(r, { state: expState(r.expiry, alertDays()) })), kinds: DOC_KINDS, optional_kinds: OPT_DOCS, items: optItems(d.code) }), true;
@@ -119,7 +196,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (p[1] === 'pod' && method === 'POST') {   // السائق يرفع صورة إثبات التسليم (إيصال الاستلام الموقّع)
       if (TR.tooMany('drvpod|' + u.id, 10)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
       const b = await readBody(req, 12e6); const o = ops.find(x2 => x2.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
-      if (!podOk(o)) throw bad(o._settled ? 'حساب الرحلة اتقفل ومش محتاج مستندات تانية' : 'ارفع إثبات التسليم بعد تأكيد التسليم');
+      if (!podOk(o)) throw bad(o._settled ? 'حساب الرحلة اتقفل ومش محتاج مستندات تانية' : 'مفيش رحلة مفتوحة على الحساب — الإثبات بيرفع على رحلة جارية');
       if (o._pod >= 6) throw bad('تم رفع الحد الأقصى من الصور لهذه الرحلة');
       const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.pdf']);
       D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, K.POD_KIND, f.name, f.mime, f.size, f.stored, 'من تطبيق السائق', D.now(), u.username);
@@ -138,7 +215,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (p[1] === 'waybill' && method === 'POST') {
       const b = await readBody(req); const o = ops.find(x2 => x2.code === String(b.code || '')) || cur; if (!o) throw nf('الرحلة غير موجودة');
       const st = ['مع السائق', 'تم تسليمها للعميل'].includes(b.status) ? b.status : null; if (!st) throw bad('حالة البوليصة غير صحيحة');
-      D.tx(() => { D.update('operations', o.code, { waybill_status: st }, u.username); D.audit(u.username, 'driver_waybill', 'operations', o.code, { status: st }); });
+      D.tx(() => { D.update('operations', o.code, { paper_waybill_status: st }, u.username); D.audit(u.username, 'driver_waybill', 'operations', o.code, { status: st }); });
       if (st === 'تم تسليمها للعميل') {
         const NT = require('./notify');
         NT.safe(() => {
@@ -301,6 +378,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (D.db.prepare('SELECT 1 FROM users WHERE username=?').get(phone)) throw bad(`الرقم ${phone} مسجّل على حساب آخر`);
       const pw = PT.tempPassword(); const h = D.hashPw(pw);
       const id = D.db.prepare('INSERT INTO users(username,name,role,salt,hash,party,phone,must_change,active,created_at) VALUES(?,?,?,?,?,?,?,1,1,?)').run(phone, d.name, ROLE, h.salt, h.hash, d.code, phone, D.now()).lastInsertRowid;
+      try { require('./persons').onAccountCreated({ username: phone, entity: 'driver', entity_code: d.code }); } catch (e) {}   // persons-link-hook: المسؤول = اللي فتح الحساب
       D.audit(u.username, 'driver_account_create', 'drivers', d.code, { username: phone }); return send(res, 200, { id: Number(id), username: phone, password: pw }), true;      // كلمة المرور المؤقتة تظهر مرة واحدة فقط
     }
     if (method === 'PUT' && p[1]) {

@@ -89,7 +89,7 @@ const BUILD = {
 const AP_ = () => require('./approve');
 const EVENTS = {
   assigned: { items: () => K.computeAll().R.operations.filter(o => o.driver && K.ACTIVE.has(o.status) && AP_().isApproved(o)), ref: (o) => `${o.code}:${o.driver}`,
-    msgs: (o) => D.db.prepare(`SELECT ${USER_COLS} FROM users WHERE active=1 AND role='driver' AND party=?`).all(o.driver).map(u => ({ user: u, title: `رحلة جديدة ليك: ${o.code}`, lines: [`تحميل: ${o.from_place || '—'}${o.start_date ? ' — ' + o.start_date : ''}`, `تفريغ: ${o.to_place || '—'}`], url: '/staff/' })) },
+    msgs: (o) => D.db.prepare(`SELECT ${USER_COLS} FROM users WHERE active=1 AND role='driver' AND party=?`).all(o.driver).map(u => ({ user: u, title: `رحلة جديدة ليك: ${o.code}`, lines: [`تحميل: ${o.from_place || '—'}${o.start_date ? ' — ' + o.start_date : ''}`, `تفريغ: ${o.to_place || '—'}`], url: '/driver/' })) },
   delivered: { items: () => K.computeAll().R.operations.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && o._pod > 0), ref: (o) => o.code,
     msgs: (o) => NT.party(o.client).map(userById).filter(Boolean).map(u => ({ user: u, title: `شحنتك ${o.code} اتسلمت`, lines: [`${o.from_place || ''} ← ${o.to_place || ''}`, `تاريخ التسليم: ${o.delivery_date || '—'}`, 'إثبات التسليم موجود في البوابة'], url: '/client/#/shipment/' + encodeURIComponent(o.code) })) },
 };
@@ -119,7 +119,8 @@ function slotOf(c, now) {
   return { key: ymd(d) + ' ' + (c.time || ''), at: d };
 }
 let busy = false;
-async function tick() {
+const _tickLog = (() => { let done = false; return (n) => { if (done) return; done = true; try { require('fs').appendFileSync(require('path').join(require('./db').DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' TICK ' + n + '\n'); } catch (e) {} }; })();
+async function tick() { _tickLog('automation');
   if (busy) return; busy = true; const now = new Date();
   try {
     for (const k of Object.keys(RULES)) {

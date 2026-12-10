@@ -71,7 +71,8 @@ function render() {
   const p = all.find(x => x.n === CUR) || all[0];
   const head = '<div class="card"><div><strong>' + esc(p.name) + '</strong>' +
     (p.n ? '' : ' <span class="pill">محتاج قرار من محمد</span>') + '</div>' +
-    (p.exit ? '<div class="exit">شرط الخروج: ' + esc(p.exit) + '</div>' : '') +
+    (p.exit_text ? '<div class="exit">شرط الخروج: ' + esc(p.exit_text) + (p.exit_met ? ' <span class="ok">✓ متحقق</span>' : ' <span class="err">لسه متحققش</span>') + '</div>' : '') +
+    (p.exit_checks && p.exit_checks.length ? '<div class="stats" style="margin:-2px 0 6px">' + p.exit_checks.map(c => '<span>' + esc(c.label) + ': <strong class="' + (c.met ? 'ok' : 'err') + '">' + fmt(c.value) + '</strong> / ' + fmt(c.target) + '</span>').join('') + '</div>' : '') +
     '<div class="stats"><span>البنود: <strong>' + fmt(p.total) + '</strong></span>' +
     '<span class="ok">خلص: <strong>' + fmt(p.done) + '</strong></span>' +
     '<span>النسبة: <strong>' + p.pct + '%</strong></span></div>' +

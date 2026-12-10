@@ -58,6 +58,7 @@ async function route(ctx) {
       bills: o._rent_all.filter(b => SC.see('rent_bills', b, u, c)).map(b => view(b, u, visibleRow)), next: open && o._rent_next ? o._rent_next : null, can: { record: open && RECORD.includes(u.role), approve: SC.moneyBoss(u) } }), true;
   }
   if (p[0] === 'rent_bills' && p[1] && ['approve', 'reject', 'void'].includes(p[2]) && method === 'POST') {
+    try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١ مالي)
     if (!SC.moneyBoss(u)) throw forbid('اعتماد فواتير الإيجار وإلغاؤها لمدير الحسابات ومدير النظام فقط');
     const c = K.computeAll(); const x = (c.R.rent_bills || []).find(r => r.code === p[1]); if (!x) throw nf(); const o = c.maps.ops.get(x.operation); const b = await readBody(req); const note = String(b.reason || b.note || '').trim().slice(0, 300);
     const tell = (title, body) => { const row = D.db.prepare('SELECT id FROM users WHERE username=? AND active=1').get(x.created_by || ''); if (row && row.id !== u.id) NT.safe(() => NT.notify([row.id], { title, body, url: '/staff/#/rent_bills/' + x.code, tag: x.code })); };

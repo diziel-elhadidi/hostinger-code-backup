@@ -9,6 +9,10 @@
 
   function mk(tag, cls, css) { var e = document.createElement(tag); if (cls) e.className = cls; if (css) e.style.cssText = css; return e; }
   // نفس منطقة التطبيق اللي app.js بيبعتها: السيرفر بيفرّق بين جلسة العميل (csid) وجلسة الموظف (sid) بنفس المتصفح
+  function whoami() { try { var u = document.querySelector('[data-user]'); return (u && u.getAttribute('data-user')) || ''; } catch (e) { return ''; } }
+  function doneKey() { return 'dzt.closed.' + appArea() + '.' + (whoami() || 'anon'); }
+  function isDone() { try { return localStorage.getItem(doneKey()) === '1'; } catch (e) { return false; } }
+  function markDone() { try { localStorage.setItem(doneKey(), '1'); } catch (e) {} }
   function appArea() { var seg = String(location.pathname || '').split('/')[1] || ''; return ['client', 'supplier', 'driver', 'staff', 'agent'].indexOf(seg) >= 0 ? seg : ''; }
   function api(path, body) {
     var o = { credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': appArea() } };
@@ -240,7 +244,7 @@
   }
 
   function close(tracked) {
-    if (tracked) track('tour_closed', (S.steps[S.i] || {}).id);
+    if (tracked) { track('tour_closed', (S.steps[S.i] || {}).id); S.closed = true; markDone(); }   // 2026-12-08: قفل الجولة بيفضل مقفول لنفس المستخدم، مفيش رجوع مع كل تغيير مسار
     if (S.key) { document.removeEventListener('keydown', S.key, true); S.key = null; }
     if (S.ui) {
       S.ui.bars.forEach(function (b) { if (b.parentNode) b.parentNode.removeChild(b); });
@@ -269,12 +273,13 @@
   }
 
   function maybeAuto() {
+    if (S.closed || isDone()) return;
     if (location.pathname.indexOf("/client") === 0 || document.querySelector(".dz-top, .dz-ham")) return;   // 2026-12-07 (قرار محمد): مفيش جولة تعريفية تفتح لوحدها في تطبيق العميل
     if (S.ui || S.busy || S.autoTried) return;
     S.autoTried = true;
     api('/api/tour/next').then(function (r) {
       // لو النداء فشل (جلسة لسه ما جهزتش) نرجّع العلم ونجرّب تاني بدل ما نقفل التشغيل التلقائي خالص
-      if (!r) { S.autoTried = false; setTimeout(maybeAuto, 1500); return; }
+      if (!r) { if (S.closed || isDone()) return; S.autoTried = false; setTimeout(maybeAuto, 1500); return; }
       if (!r.tour || !r.auto_start) return;
       // نستنى لحد ما عنصر الخطوة الأولى يبقى موجود فعلاً في الشاشة قبل ما نفتح الجولة
       api('/api/tour?tour=' + encodeURIComponent(r.tour.id)).then(function (p) {

@@ -78,7 +78,7 @@ module.exports = function createPayments(D) {
     if (f.from) { w.push('paid_at >= ?'); p.push(String(f.from)); }
     if (f.to) { w.push('paid_at <= ?'); p.push(String(f.to)); }
     if (f.status) { w.push('status=?'); p.push(String(f.status)); }
-    const sql = 'SELECT id,bol_id,operation,amount,cur,paid_at,ref,status,payer,in_channel_id,out_channel_id,note,created_by,created_at FROM bol_payments'
+    const sql = 'SELECT id,bol_id,operation,amount,fee,cur,paid_at,ref,status,payer,in_channel_id,out_channel_id,note,created_by,created_at FROM bol_payments'
       + (w.length ? ' WHERE ' + w.join(' AND ') : '') + ' ORDER BY paid_at DESC, id DESC LIMIT ?';
     return D.db.prepare(sql).all(...p, Math.min(Number(f.limit) || 200, 1000));
   }

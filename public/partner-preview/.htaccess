@@ -1,0 +1,21 @@
+# Flutter web apps: serve wasm with the right MIME type (Hostinger static server)
+AddType application/wasm .wasm
+AddType application/json .json
+<IfModule mod_headers.c>
+  <FilesMatch "(index\.html|flutter_bootstrap\.js|flutter_service_worker\.js|version\.json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+# سياسة الكاش (قاعدة المستخدم 56534482): أي تحديث يظهر فورًا
+<IfModule mod_expires.c>
+  ExpiresActive Off
+</IfModule>
+<IfModule mod_headers.c>
+  Header always set Cache-Control "no-cache, must-revalidate, max-age=0"
+  Header unset Expires
+  Header unset Pragma
+  <FilesMatch "\.(html|js|css|json)$">
+    Header always set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+  </FilesMatch>
+</IfModule>

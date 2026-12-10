@@ -245,13 +245,15 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (from.length < 2 || to.length < 2) throw bad('اكتب نقطة التحميل ووجهة التسليم.');
       const tons = b.tons == null || b.tons === '' ? null : +b.tons; if (tons !== null && !(tons > 0 && tons < 1000)) throw bad('الحمولة بالطن: رقم صحيح.');
       const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.start_date || '')) ? b.start_date : D.now().slice(0, 10);
-      // أمر شغل (عرض) بحالة «جديد» + نقلة مرتبطة «جاري التنفيذ» — نفس مسار التحويل الداخلي
+      {   // credit-gate (2026-12-10): مفتاح العميل بيمر على نفس بوابة الحد الائتماني، ومن غير استثناء
+        try { const CG = require('./credit-gate'); const ev = CG.evaluate(k.party, 0); if (ev && ev.over) { D.audit('api:' + k.name, 'credit_block', 'parties', k.party, { open: ev.open, limit: ev.limit, endpoint: endpoint }); throw new HttpErr(402, 'الحد الائتماني: ' + ev.msg); } } catch (e) { if (e instanceof HttpErr) throw e; }
+      }
+      // 2026-12-10 (قرار محمد): مفتاح العميل بيعمل **طلب عرض بحالة «جديد»** بس — مفيش نقلة ومفيش «جاري التنفيذ».
+      // التسعير وتحويل الطلب لنقلة بيتم من الأوبريشن جوه النظام، والبوابة بتشوف القيمة بعد التسعير.
       const offerCode = D.insert('offers', { date, client: k.party, from_place: from, to_place: to, cargo: clip(b.cargo, 120) || null, tons, status: 'جديد', notes: clip(b.notes, 300) || null, source: 'api' }, 'api:' + k.name);
-      const opCode = D.insert('operations', { offer: offerCode, start_date: date, delivery_date: /^\d{4}-\d{2}-\d{2}$/.test(String(b.delivery_date || '')) ? b.delivery_date : null, cargo: clip(b.cargo, 120) || null, tons, status: 'جاري التنفيذ', notes: clip(b.notes, 300) || null, source: 'api' }, 'api:' + k.name);
-      const resp = { code: opCode, offer: offerCode, status: 'جاري التنفيذ' };
+      const resp = { code: offerCode, offer: offerCode, status: 'جديد' };
       D.db.prepare('INSERT INTO api_idem(key_id,idem_key,endpoint,response,at) VALUES(?,?,?,?,?)').run(k.id, idem, endpoint, JSON.stringify(resp), D.now());
-      const row = D.db.prepare(`${OP_SEL} WHERE o.code=?`).get(opCode);
-      emit('shipment.created', { client: k.party }, row ? pick(row, OP_LIST) : resp);
+      emit('shipment.created', { client: k.party }, resp);   // 2026-12-10: بقى طلب عرض — مفيش نقلة تتقرأ
       return done(200, resp), true;
     }
 
@@ -310,7 +312,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const k = kauth('read:payments');
       const types = k.side === 'supplier' ? SUPPLIER_TX : CLIENT_TX;
       const sp = url.searchParams; const limit = Math.min(MAX_PAGE, Math.max(1, +sp.get('limit') || 50)); const cursor = +sp.get('cursor') || 0;
-      const rows = D.db.prepare(`SELECT * FROM ledger WHERE party=? AND type IN (${types.map(() => '?').join(',')}) AND id>? ORDER BY id LIMIT ?`).all(k.party, ...types, cursor, limit + 1);
+      const rows = D.db.prepare(`SELECT * FROM ledger WHERE party=? AND type IN (${types.map(() => '?').join(',')}) AND COALESCE(is_test,0)=0 AND id>? ORDER BY id LIMIT ?`).all(k.party, ...types, cursor, limit + 1);
       const page = rows.slice(0, limit);
       return done(200, { payments: page.map(r => pick(r, LEDGER_OUT)), next_cursor: rows.length > limit ? page[page.length - 1].id : null }), true;
     }

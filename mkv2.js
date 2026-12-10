@@ -1,4 +1,3 @@
-// تحذير: السكربت ده بيحدد DATA_DIR على قاعدة التيست (test.diziel.app/ops-data) بالإيد. متشغّلوش على الرئيسي إلا وأنت قاصد، وعدّل المسار الأول.
 process.env.DATA_DIR = process.env.HOME + '/domains/test.diziel.app/ops-data';
 const fs = require('node:fs');
 const path = require('node:path');

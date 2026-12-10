@@ -7,7 +7,12 @@
 //   POST /api/shortages/<code>/approve       { c_amount, s_amount, note }
 //   POST /api/shortages/<code>/reject|void   { note }
 //   GET  /api/match?offer=<code>             ترشيح الشاحنات المناسبة للطلب مرتبة بالأفضلية
-const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const EX = require('./extras'); const AP = require('./approve'); const PR = require('./pricing'); const SC = require('./scope');
+const M = require('./meta');
+// بوابة الدخول السريع للاختبار — نفس شرط server.js/db.js بالظبط: فلاج + مش برود + مضيف تيست (2026-12-09)
+const FASTLOGIN = () => process.env.DIZIEL_TEST_FAST_LOGIN === '1'
+  && String(process.env.NODE_ENV || '').toLowerCase() !== 'production'
+  && /test\.diziel\.app/i.test(String(process.env.LSNODE_ROOT || '') + ' ' + String(process.env.DATA_DIR || ''));
+ const D = require('./db'); const K = require('./compute'); const EX = require('./extras'); const AP = require('./approve'); const PR = require('./pricing'); const SC = require('./scope');
 
 const CLOSED = ['تم الحل', 'مغلق بدون حل'];
 const ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
@@ -123,6 +128,7 @@ async function route(ctx) {
     const r = match(String(url.searchParams.get('offer') || ''), u, canSeeFin, url.searchParams.get('all') === '1'); if (!r) throw nf('الطلب غير موجود'); return send(res, 200, r), true;
   }
   if (p[0] === 'custody' && p[1] && p[2] === 'void' && method === 'POST') {
+    try { require('./finpermit').check(u, 'custody'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١+٤ مالي)
     if (!SC.moneyBoss(u)) throw forbid('إلغاء العهدة لمدير الحسابات ومدير النظام فقط'); const c = K.computeAll(); const x = c.R.custody.find(r => r.code === p[1]); if (!x) throw nf(); if (x._void) throw bad('العهدة ملغاة بالفعل'); if (x._wait) throw bad('العهدة لسه بانتظار الاعتماد: ارفضها بدل الإلغاء'); if (x._no) throw bad('العهدة مرفوضة ولا تدخل الحساب');
     const b = await readBody(req); const reason = String(b.reason || b.note || '').trim().slice(0, 300); if (!reason) throw bad('اكتب سبب الإلغاء');
     opOpen(c.maps.ops.get(x.operation), x.side !== 'العميل فقط', bad);
@@ -132,9 +138,10 @@ async function route(ctx) {
   }
   // عهدة سجّلها الأوبريشن: الحسابات أو مدير النظام يعتمدوها (تدخل حساب النقلة) أو يرفضوها بسبب
   if (p[0] === 'custody' && p[1] && ['approve', 'reject'].includes(p[2]) && method === 'POST') {
+    try { require('./finpermit').check(u, 'custody'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١+٤ مالي)
     if (!SC.acctApprove(u)) throw forbid('اعتماد العهدة للمحاسب ومدير الحسابات ومدير النظام فقط'); const c = K.computeAll(); const x = c.R.custody.find(r => r.code === p[1]); if (!x) throw nf(); if (!x._wait) throw bad('العهدة مش بانتظار الاعتماد');
     if (String(x.created_by || '') === u.username) throw forbid('العهدة اللي سجّلتها بنفسك لازم يعتمدها شخص تاني (فصل الصلاحيات).');
-    const b = await readBody(req); if (p[2] === 'approve' && (process.env.DIZIEL_TEST_FAST_LOGIN !== '1' || process.env.DIZIEL_TEST_STEPUP === '1')) { const rw = D.db.prepare('SELECT hash,salt FROM users WHERE id=?').get(u.id); if (!rw || !rw.hash || !D.checkPw(String(b.account_password || ''), rw.salt, rw.hash)) { const e = bad(b.account_password ? 'كلمة المرور غير صحيحة. الإجراء ده حساس ومحتاج كلمة مرور حسابك.' : 'الإجراء ده حساس: اكتب كلمة مرور حسابك للتأكيد.'); e.extra = { need_stepup: true }; throw e; } } /* p54h35: F05 على اعتماد العهدة */ const note = String(b.reason || b.note || '').trim().slice(0, 300); const o = c.maps.ops.get(x.operation); const NT = require('./notify');
+    const b = await readBody(req); if (p[2] === 'approve' && (!FASTLOGIN() || process.env.DIZIEL_TEST_STEPUP === '1')) { const rw = D.db.prepare('SELECT hash,salt FROM users WHERE id=?').get(u.id); if (!rw || !rw.hash || !D.checkPw(String(b.account_password || ''), rw.salt, rw.hash)) { const e = bad(b.account_password ? 'كلمة المرور غير صحيحة. الإجراء ده حساس ومحتاج كلمة مرور حسابك.' : 'الإجراء ده حساس: اكتب كلمة مرور حسابك للتأكيد.'); e.extra = { need_stepup: true }; throw e; } } /* p54h35: F05 على اعتماد العهدة */ const note = String(b.reason || b.note || '').trim().slice(0, 300); const o = c.maps.ops.get(x.operation); const NT = require('./notify');
     const tell = (title, body) => { const row = D.db.prepare('SELECT id FROM users WHERE username=? AND active=1').get(x.created_by || ''); if (row) NT.safe(() => NT.notify([row.id], { title, body, url: '/staff/#/custody/' + x.code, tag: x.code })); };
     if (p[2] === 'reject') { if (!note) throw bad('اكتب سبب الرفض');
       D.tx(() => { D.update('custody', x.code, { review: K.CU_NO, review_by: who(u), review_at: K.todayISO(), review_note: note }, u.username); D.audit(u.username, 'custody_reject', 'custody', x.code, { operation: x.operation, amount: x.amount, reason: note }); });
@@ -144,9 +151,10 @@ async function route(ctx) {
     tell('الحسابات اعتمدت العهدة', `${x.code} على النقلة ${x.operation}: دخلت حساب العميل والمورد.`); return send(res, 200, { ok: true }), true;
   }
   if (p[0] === 'shortages' && p[1] && ['approve', 'reject', 'void'].includes(p[2]) && method === 'POST') {
+    try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ٤ مالي): قرار العجز محتاج منحة مالية + تحقق بخطوتين
     if (!(p[2] === 'void' ? SC.moneyBoss(u) : SC.acctApprove(u))) throw forbid(p[2] === 'void' ? 'إلغاء قرار العجز لمدير الحسابات ومدير النظام فقط' : 'قرار العجز للمحاسب ومدير الحسابات ومدير النظام فقط'); const c = K.computeAll(); const x = c.R.shortages.find(r => r.code === p[1]); if (!x) throw nf();
     const b = await readBody(req); const note = String(b.note || b.reason || '').trim().slice(0, 300); const o = c.maps.ops.get(x.operation);
-    if (p[2] !== 'void' && x.status === 'بانتظار القرار' && (process.env.DIZIEL_TEST_FAST_LOGIN !== '1' || process.env.DIZIEL_TEST_STEPUP === '1')) { const rw = D.db.prepare('SELECT hash,salt FROM users WHERE id=?').get(u.id); if (!rw || !rw.hash || !D.checkPw(String(b.account_password || ''), rw.salt, rw.hash)) { const e = bad(b.account_password ? 'كلمة المرور غير صحيحة. الإجراء ده حساس ومحتاج كلمة مرور حسابك.' : 'الإجراء ده حساس: اكتب كلمة مرور حسابك للتأكيد.'); e.extra = { need_stepup: true }; throw e; } }   // p54h36: قرار العجز بكلمة المرور
+    if (p[2] !== 'void' && x.status === 'بانتظار القرار' && (!FASTLOGIN() || process.env.DIZIEL_TEST_STEPUP === '1')) { const rw = D.db.prepare('SELECT hash,salt FROM users WHERE id=?').get(u.id); if (!rw || !rw.hash || !D.checkPw(String(b.account_password || ''), rw.salt, rw.hash)) { const e = bad(b.account_password ? 'كلمة المرور غير صحيحة. الإجراء ده حساس ومحتاج كلمة مرور حسابك.' : 'الإجراء ده حساس: اكتب كلمة مرور حسابك للتأكيد.'); e.extra = { need_stepup: true }; throw e; } }   // p54h36: قرار العجز بكلمة المرور
     if (p[2] === 'approve' && u.role !== 'admin' && !note) throw bad('اكتب سبب قرار العجز');
     if (p[2] === 'void') {
       if (x.status !== 'معتمد') throw bad('الإلغاء للعجز المعتمد فقط'); if (!note) throw bad('اكتب سبب الإلغاء'); opOpen(o, +x.s_amount > 0, bad);

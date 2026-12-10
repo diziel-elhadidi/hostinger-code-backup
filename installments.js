@@ -144,22 +144,40 @@ function ensure() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS installment_schedule (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     plan TEXT NOT NULL, seq INTEGER NOT NULL, due_date TEXT NOT NULL,
-    amount REAL NOT NULL, paid_at TEXT, paid_amount REAL,
+    amount REAL NOT NULL, paid_at TEXT, paid_amount REAL, paid_by TEXT,
     late_fee REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'مستحق',
     UNIQUE (plan, seq));
     CREATE INDEX IF NOT EXISTS installment_schedule_plan ON installment_schedule(plan, seq);
     CREATE INDEX IF NOT EXISTS installment_schedule_due ON installment_schedule(due_date, status);`);
+  try { if (!D.db.prepare("SELECT name FROM pragma_table_info('installment_schedule')").all().some(r => r.name === 'paid_by')) D.db.exec('ALTER TABLE installment_schedule ADD COLUMN paid_by TEXT'); } catch (e) { }   // 2026-12-09: مين سدّد القسط
+  // 2026-12-10: جدول الخطط مش مسجّل في meta.js (D.insert بيرمي 500) — بينشأ هنا لو مش موجود
+  D.db.exec(`CREATE TABLE IF NOT EXISTS installment_plans (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE,
+    customer TEXT, customer_name TEXT, offer TEXT, provider TEXT, method TEXT,
+    tenor_months REAL, fee_pct REAL, calc_method TEXT, late_fee_pct REAL, late_fee_grace REAL,
+    cash_amount REAL, deposit_amount REAL, deposit_at TEXT, deposit_by TEXT,
+    financed_amount REAL, financed_total REAL, monthly_amount REAL, due_day REAL, first_due TEXT,
+    operation TEXT, invoice_no TEXT, status TEXT,
+    activated_by TEXT, activated_at TEXT, cancel_reason TEXT, cancelled_by TEXT, cancelled_at TEXT,
+    created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT)`);
   ready = true;
 }
 
-const scheduleOf = (plan) => D.db.prepare('SELECT seq, due_date, amount, status, paid_at, paid_amount, late_fee FROM installment_schedule WHERE plan=? ORDER BY seq').all(plan);
+const scheduleOf = (plan) => D.db.prepare('SELECT seq, due_date, amount, status, paid_at, paid_amount, paid_by, late_fee FROM installment_schedule WHERE plan=? ORDER BY seq').all(plan);
 const planRow = (code) => D.db.prepare('SELECT * FROM installment_plans WHERE code=?').get(code);
+// 2026-12-10: توليد كود الخطة محليًا (nextCode في db.js مش متصدّر)
+function nextPlanCode() {
+  const r = D.db.prepare("SELECT code FROM installment_plans WHERE code LIKE 'IP-%' ORDER BY CAST(substr(code,4) AS INTEGER) DESC LIMIT 1").get();
+  const n = r ? parseInt(String(r.code).slice(3), 10) + 1 : 1;
+  return 'IP-' + String(n).padStart(3, '0');
+}
 
 // ---------------- الراوتر ----------------
 
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
   if (p[0] !== 'installments') return false;
   ensure();
+  if (!u) throw forbid('سجّل الدخول');   // 2026-12-10: الموديول بيتركّب قبل بوابة الجلسة — لازم يرفض الزائر
   if (['activate','cancel','pay'].includes(String(p[3] || ''))) require('./finpermit').check(u, 'installments');   // سلّم التوثيق المالي
   const C = cfg();
   const S = D.getSettings() || {};
@@ -186,6 +204,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   // POST /api/installments/plans — إنشاء خطة draft (المقدم لسه مش متسجل)
   if (p[1] === 'plans' && p.length === 2 && method === 'POST') {
     if (!C.enabled) throw forbid(t('installments.disabled'));
+    // 2026-12-10: إنشاء المسودة للمالية أو فريق التشغيل بس — مش أي مستخدم مسجّل
+    if (!(M.FINANCE.includes(u.role) || M.entities.operations.update.includes(u.role))) throw forbid('إنشاء خطة تقسيط للمالية أو فريق التشغيل');
     const b = await readBody(req);
     const customer = String(b.customer || '').trim();
     if (!customer) throw bad(t('installments.customer_required'));
@@ -194,21 +214,23 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (!offer) throw bad(t('installments.offer_not_found'));
     const cash = num(b.cash);
     const q = quote({ cash, feePct: offer.fee_pct, months: offer.tenor_months, method: offer.calc_method || 'gross_up' });
-    const code = D.insert('installment_plans', {
-      customer, customer_name: b.customer_name || null,
-      offer: offer.code, provider: offer.provider, method: offer.method,
-      tenor_months: offer.tenor_months, fee_pct: offer.fee_pct, calc_method: offer.calc_method,
-      late_fee_pct: offer.late_fee_pct ?? C.lateFeePct, late_fee_grace: offer.late_fee_grace ?? C.lateFeeGrace,
-      cash_amount: q.cash, financed_total: q.total, monthly_amount: q.monthly,
-      operation: b.operation || null, invoice_no: b.invoice_no || null,
-      status: 'مسودة',
-    }, u.username);
+    // 2026-12-10: إدراج مباشر — الجدول مش في meta.js فـ D.insert بيرمي TypeError 500
+    const code = nextPlanCode();
+    D.db.prepare(`INSERT INTO installment_plans (code, customer, customer_name, offer, provider, method, tenor_months, fee_pct, calc_method, late_fee_pct, late_fee_grace, cash_amount, financed_total, monthly_amount, operation, invoice_no, status, created_at, updated_at, created_by, updated_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+      code, customer, b.customer_name || null, offer.code, offer.provider || null, offer.method || null,
+      offer.tenor_months ?? null, offer.fee_pct ?? null, offer.calc_method || null,
+      offer.late_fee_pct ?? C.lateFeePct, offer.late_fee_grace ?? C.lateFeeGrace,
+      q.cash, q.total, q.monthly, b.operation || null, b.invoice_no || null, 'مسودة',
+      D.now(), D.now(), u.username, u.username);
+    D.bump();
+    D.audit(u.username, 'create', 'installment_plans', code, { customer, offer: offer.code, cash: q.cash, total: q.total, monthly: q.monthly });
     return send(res, 200, { code, quote: q }), true;
   }
 
   // GET /api/installments/plans/:code — الخطة وجدولها وتعويض التأخير المستحق
   if (p[1] === 'plans' && p[2] && p.length === 3 && method === 'GET') {
     const plan = planRow(p[2]); if (!plan) throw nf();
+    if (!require('./scope').seeCode('parties', plan.customer, u)) throw nf();   // 2026-12-10: الخطة تخص عميل مش من نطاقه
     const rows = scheduleOf(plan.code).map(s => {
       const fee = s.status === 'مسدد' ? (s.late_fee || 0) : lateFee({ amount: s.amount, dueDate: s.due_date, paidDate: todayISO(), pctMonthly: plan.late_fee_pct, graceDays: plan.late_fee_grace });
       return Object.assign({}, s, { accrued: fee });
@@ -221,6 +243,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (!C.enabled) throw forbid(t('installments.disabled'));
     if (!can(C.activateRoles)) throw forbid(t('installments.activate_admin_or_accountant'));
     const plan = planRow(p[2]); if (!plan) throw nf();
+    if (!require('./scope').seeCode('parties', plan.customer, u)) throw nf();   // 2026-12-10: الخطة تخص عميل بره نطاقه
     if (plan.status !== 'مسودة') throw bad(t('installments.plan_not_draft'));
     const b = await readBody(req);
     const deposit = num(b.deposit);
@@ -248,6 +271,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   if (p[1] === 'plans' && p[3] === 'cancel' && method === 'POST') {
     if (!can(C.cancelRoles)) throw forbid(t('installments.cancel_owner_only'));
     const plan = planRow(p[2]); if (!plan) throw nf();
+    if (!require('./scope').seeCode('parties', plan.customer, u)) throw nf();   // 2026-12-10: الخطة تخص عميل بره نطاقه
     if (plan.status === 'ملغاة') throw bad(t('installments.plan_already_canceled'));
     const b = await readBody(req);
     const reason = String(b.reason || '').trim();
@@ -260,6 +284,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   if (p[1] === 'plans' && p[3] === 'pay' && method === 'POST') {
     if (!can(M.FINANCE)) throw forbid(t('installments.payment_by_accounts'));
     const plan = planRow(p[2]); if (!plan) throw nf();
+    if (!require('./scope').seeCode('parties', plan.customer, u)) throw nf();   // 2026-12-10: الخطة تخص عميل بره نطاقه
+    if (plan.status !== 'نشطة') throw bad('الخطة ' + plan.code + ' حالتها (' + plan.status + ') ومينفعش يتسدد عليها قسط.');   // 2026-12-09: مفيش سداد على خطة ملغاة أو مسودة
     const b = await readBody(req);
     const seq = num(b.seq);
     const s = D.db.prepare('SELECT * FROM installment_schedule WHERE plan=? AND seq=?').get(plan.code, seq);
@@ -267,8 +293,9 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (s.status === 'مسدد') throw bad(t('installments.installment_already_paid'));
     const paidOn = String(b.date || todayISO()).slice(0, 10);
     const fee = lateFee({ amount: s.amount, dueDate: s.due_date, paidDate: paidOn, pctMonthly: plan.late_fee_pct, graceDays: plan.late_fee_grace });
-    D.db.prepare("UPDATE installment_schedule SET status='مسدد', paid_at=?, paid_amount=?, late_fee=? WHERE plan=? AND seq=?").run(paidOn, s.amount, fee, plan.code, seq);
-    return send(res, 200, { seq, paid_on: paidOn, late_fee: fee }), true;
+    D.db.prepare("UPDATE installment_schedule SET status='مسدد', paid_at=?, paid_amount=?, paid_by=?, late_fee=? WHERE plan=? AND seq=?").run(paidOn, s.amount, u.username, fee, plan.code, seq);
+    D.audit(u.username, 'installment_paid', 'installment_schedule', plan.code + '#' + seq, { amount: s.amount, late_fee: fee, paid_on: paidOn, plan_status: plan.status });   // 2026-12-09: سطر تدقيق لكل سداد
+    return send(res, 200, { seq, paid_on: paidOn, late_fee: fee, paid_by: u.username }), true;
   }
 
   return false;

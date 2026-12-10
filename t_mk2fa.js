@@ -1,6 +1,6 @@
-process.env.DATA_DIR = process.env.HOME + "/domains/dashboard.diziel.app/ops-data";
+process.env.DATA_DIR = process.env.HOME + "/domains/test.diziel.app/ops-data";
 const D = require("./db"), T = require("./totp"), crypto = require("node:crypto");
-const B = "https://dashboard.diziel.app";
+const B = "https://test.diziel.app";
 (async () => {
   const uname = "tmp.shot.staff";
   for (const o of D.db.prepare("SELECT id FROM users WHERE username=?").all(uname)) { try { D.db.prepare("DELETE FROM sessions WHERE user_id=?").run(o.id); } catch {} D.db.prepare("DELETE FROM users WHERE id=?").run(o.id); }

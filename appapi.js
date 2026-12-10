@@ -1,0 +1,265 @@
+'use strict';
+// واجهات التطبيقات: ربط الوكيل بالمالك، تعيين الوكيل على العربية، طلبات تغيير الوكيل،
+// نسبة الوكيل على الرحلة، وحساب العربية الخاص (قيود ومصروفات).
+// المنطق كله كان مكتوب في links.js و caracct.js من غير أي مسار HTTP — الملف ده بيوصّلهم بالـ API
+// بنفس أسماء الحقول اللي تطبيقات Flutter بتقراها (agent_service.dart / driver_service.dart).
+//   GET  /api/agent/links | POST /api/agent/links/:id/:action (accept|reject|end)
+//   POST /api/agent/invites
+//   GET  /api/agent/trucks | POST /api/agent/trucks/:id/:action (accept|reject)
+//   GET  /api/agent/truck-requests | POST /api/agent/truck-requests | POST /api/agent/truck-requests/:id/cancel
+//   GET  /api/agent/changes | POST /api/agent/changes/:id/:action (approve|reject)
+//   GET  /api/agent/prices | GET /api/agent/fleet | GET /api/agent/quotes | POST /api/agent/own-trucks
+//   GET  /api/portal/agent-links | POST /api/portal/agent-links/:id/:action
+//   POST /api/portal/agent-invites
+//   GET  /api/portal/truck-agents | POST /api/portal/trucks/:truck/agent | POST /api/portal/truck-agents/:id/cancel   (سحب تعيين لسه منتظر)
+//   GET  /api/portal/truck-requests | POST /api/portal/truck-requests/:id/:action
+//   GET  /api/portal/agent-changes | POST /api/portal/agent-changes/:id/cancel | POST /api/portal/trucks/:truck/agent-change
+//   GET  /api/portal/agent-prices | POST /api/portal/shipments/:op/agent-price/:action
+//   GET  /api/portal/car-account | /api/portal/car-entries (+ POST, /:id/void)
+//   GET  /api/driver/car-account | /api/driver/car-entries (+ POST, /:id/void)   للوكيل والمالك حسب دور الحساب
+const D = require('./db'); const K = require('./compute'); const L = require('./links'); const CA = require('./caracct');
+const SUP_TYPES = ['مورد', 'مالك فرد'];
+
+let ready = false;
+function ensureTables() {   // الجداول دي كانت موجودة على برود بس، ومساراتها ما اتوصلتش قبل كده
+  if (ready) return; ready = true;
+  D.db.exec(`
+CREATE TABLE IF NOT EXISTS agent_owner_links (id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT, party TEXT, initiated_by TEXT, status TEXT, note TEXT, created_at TEXT, decided_at TEXT, decided_by TEXT);
+CREATE TABLE IF NOT EXISTS truck_agents (id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT, agent TEXT, party TEXT, status TEXT, created_at TEXT, decided_at TEXT);
+CREATE TABLE IF NOT EXISTS agent_truck_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT, party TEXT, data TEXT, status TEXT, truck TEXT, reason TEXT, created_at TEXT, decided_at TEXT);
+CREATE TABLE IF NOT EXISTS agent_changes (id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT, party TEXT, from_agent TEXT, to_agent TEXT, reason TEXT, status TEXT, created_at TEXT, agent_reason TEXT, agent_at TEXT, admin_reason TEXT, decided_at TEXT, decided_by TEXT);
+CREATE TABLE IF NOT EXISTS op_agent (id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT UNIQUE, agent TEXT, party TEXT, pct REAL, status TEXT, reason TEXT, created_at TEXT, decided_at TEXT, set_by TEXT);
+CREATE TABLE IF NOT EXISTS car_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT, kind TEXT, category TEXT, amount REAL, date TEXT, note TEXT, by_kind TEXT, by_code TEXT, created_at TEXT, void INTEGER DEFAULT 0, void_reason TEXT, void_by TEXT, void_at TEXT);
+CREATE INDEX IF NOT EXISTS idx_aol_agent ON agent_owner_links(agent, status);
+CREATE INDEX IF NOT EXISTS idx_aol_party ON agent_owner_links(party, status);
+CREATE INDEX IF NOT EXISTS idx_ta_truck ON truck_agents(truck, status);
+CREATE INDEX IF NOT EXISTS idx_ta_agent ON truck_agents(agent, status);
+CREATE INDEX IF NOT EXISTS idx_ta_party ON truck_agents(party, status);
+CREATE INDEX IF NOT EXISTS idx_car_truck ON car_entries(truck, void);
+CREATE TABLE IF NOT EXISTS external_trips (id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT, kind TEXT, by_party TEXT, start_date TEXT, price REAL, status TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS repair_payments (id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT, date TEXT, workshop TEXT, description TEXT, amount REAL, status TEXT, by_kind TEXT, by_code TEXT, created_at TEXT, void INTEGER DEFAULT 0);
+CREATE INDEX IF NOT EXISTS idx_rep_truck ON repair_payments(truck, void);
+`);
+  const cols = D.db.prepare('PRAGMA table_info(agents)').all().map(r => r.name);
+  if (!cols.includes('own_party')) D.db.exec('ALTER TABLE agents ADD COLUMN own_party TEXT');   // طرف المورد الخاص بالوكيل (عربياته باسمه)
+}
+
+const partyRow = (code) => (code ? D.getRow('parties', code) : null);
+const agentRow = (code) => D.db.prepare('SELECT * FROM agents WHERE code=?').get(String(code || ''));
+const myAgent = (u) => { if (u.role !== 'agent') return null; const a = agentRow(u.party); return a && a.status === 'نشط' ? a : null; };
+const myOwner = (u) => { if (u.role !== 'portal') return null; const p = partyRow(u.party); return p && SUP_TYPES.includes(p.type) ? p : null; };
+// عربية باسم الوكيل نفسه (قرار محمد 7 ديسمبر 2026، بيلغي قرار D4 من 28 نوفمبر): كل وكيل ليه طرف مورد خاص بيه، بيتعمل أول مرة يحتاجه
+function ensureOwnParty(a, user) {
+  const cur = L.ownParty(a.code); if (cur && partyRow(cur)) return cur;
+  const code = D.insert('parties', { type: 'مالك فرد', name: `${a.name} (أسطول خاص)`, phone: a.phone || '', status: 'نشط', source: 'تطبيق', notes: `طرف المورد الخاص بالوكيل ${a.code}: عربياته المسجّلة باسمه` }, user || 'system');
+  D.db.prepare('UPDATE agents SET own_party=? WHERE code=?').run(code, a.code);
+  return code;
+}
+function carSide(u) { if (u.role === 'agent') return { side: 'agent', code: u.party }; if (u.role === 'portal') return { side: 'owner', code: u.party }; return null; }
+
+// ---------- أسطول الوكيل: عربياته الخاصة (طرف المورد بتاعه) + اللي بيديرها لملّاك ----------
+function fleetView(a) {
+  let ownCode = L.ownParty(a.code); if (!ownCode) { try { ownCode = ensureOwnParty(a, 'system'); } catch (e) { console.error('ownParty:', e.message); } }   // الطرف بيتعمل أول ما الأسطول يتفتح، عشان زر «تسجيل عربية» يظهر
+  const c = K.computeAll();
+  const one = (code, ownerName) => { const t = c.maps.trk.get(code) || D.getRow('trucks', code) || {};
+    const v = { code: t.code || code, plate: t.head_plate || '', type: t.type || '', status: t.status || '', approval: t.approval || 'معتمد', license_status: t.license_status || 'غير مسجل', days_left: t.days_left == null ? null : t.days_left };
+    if (ownerName !== undefined) v.owner_name = ownerName; return v; };
+  const managed = D.db.prepare("SELECT truck, party FROM truck_agents WHERE agent=? AND status='active' ORDER BY id DESC").all(a.code);
+  const seen = new Set(managed.map(r => r.truck));
+  const extra = D.db.prepare("SELECT * FROM trucks WHERE agent=? AND owner_phone IS NOT NULL AND owner_phone<>''").all(a.code).filter(t => !seen.has(t.code));
+  const ownRows = L.ownTrucks(a.code).map(x => one(x));
+  const managedRows = [...managed.map(r => one(r.truck, (partyRow(r.party) || {}).name || '')), ...extra.map(t => one(t.code, t.owner_name || ''))];
+  return { own_party: ownCode, own: ownRows, managed: managedRows, own_count: ownRows.length, managed_count: managedRows.length, note: 'عربياتك الخاصة بتتسجّل على حسابك كمورد، والباقي بتديره لملّاك.' };
+}
+
+// ---------- طلبات الأسعار على طرف الوكيل الخاص وعلى عربيات الملّاك اللي بيديرها ----------
+function quotesView(a) {
+  const c = K.computeAll(); const Q = require('./quotes'); const own = L.ownParty(a.code); const out = [];
+  for (const code of L.quoteParties(a.code)) {
+    let rows = []; try { rows = Q.forSupplier(c, code, true) || []; } catch (e) { console.error('agent quotes', code, e.message); }
+    const pa = partyRow(code) || {};
+    for (const q of rows) out.push(Object.assign({}, q, { party_name: pa.name || '', on_behalf: code !== own }));
+  }
+  return out.sort((x, y) => String(y.requested_at || '').localeCompare(String(x.requested_at || ''))).slice(0, 200);
+}
+
+// ---------- الوكيل ----------
+const AGENT_CLAIM = ['links', 'invites', 'trucks', 'truck-requests', 'changes', 'prices', 'fleet', 'quotes', 'own-trucks', 'car-account', 'car-entries'];
+async function agentRoutes(ctx) {
+  const { req, res, url, p, method, u, send, readBody, bad, forbid, nf, prepare } = ctx;
+  const a = myAgent(u); if (!a) throw forbid('هذه الصفحة لحسابات الوكلاء فقط');
+  const b = async (limit) => { try { return (await readBody(req, limit || 20000)) || {}; } catch (e) { return {}; } };
+  const p1 = p[1];
+  if (p1 === 'links') {
+    if (method === 'GET' && !p[2]) return send(res, 200, { links: L.listFor('agent', a.code) }), true;
+    if (method === 'POST' && p[2] && p[3]) return send(res, 200, L.act({ side: 'agent', code: a.code, id: p[2], action: p[3], bad, nf })), true;
+  }
+  if (p1 === 'invites' && method === 'POST') { const x = await b(); return send(res, 200, L.invite({ side: 'agent', agentCode: a.code, target: x.phone || x.target, note: x.note, bad })), true; }
+  if (p1 === 'trucks') {
+    if (method === 'GET' && !p[2]) return send(res, 200, { trucks: L.truckAgentsFor('agent', a.code) }), true;
+    if (method === 'POST' && p[2] && p[3]) return send(res, 200, L.decideAssign({ agentCode: a.code, id: p[2], action: p[3], bad, nf })), true;
+  }
+  if (p1 === 'truck-requests') {
+    if (method === 'GET' && !p[2]) return send(res, 200, { requests: L.truckRequestsFor('agent', a.code) }), true;
+    if (method === 'POST' && !p[2]) { const x = await b(); return send(res, 200, L.truckRequestCreate({ agentCode: a.code, body: x, bad, nf })), true; }
+    if (method === 'POST' && p[2] && p[3] === 'cancel') return send(res, 200, L.truckRequestCancel({ agentCode: a.code, id: p[2], bad, nf })), true;
+  }
+  if (p1 === 'changes') {
+    if (method === 'GET' && !p[2]) return send(res, 200, { changes: L.changesFor('agent', a.code) }), true;
+    if (method === 'POST' && p[2] && p[3]) { const x = await b(); return send(res, 200, L.agentReply({ agentCode: a.code, id: p[2], action: p[3], reason: x.reason, bad, nf })), true; }
+  }
+  if (p1 === 'prices' && method === 'GET') return send(res, 200, { prices: L.marginsFor('agent', a.code) }), true;
+  if (p1 === 'fleet' && method === 'GET') return send(res, 200, fleetView(a)), true;
+  if (p1 === 'quotes' && method === 'GET') return send(res, 200, { quotes: quotesView(a) }), true;
+  if (p1 === 'own-trucks' && method === 'POST') {   // عربية باسم الوكيل نفسه: بتتسجّل على طرف المورد بتاعه وتستنى اعتماد الإدارة زي أي عربية
+    const own = ensureOwnParty(a, u.username);   // الوكيل بيسجّل عربية باسمه: طرف المورد بتاعه بيتعمل تلقائي أول مرة
+    const x = await b(); const hp = String(x.head_plate || '').trim(); if (hp.length < 3) throw bad('اكتب لوحة العربية'); const ty = String(x.type || '').trim(); if (!ty) throw bad('اختر نوع العربية');
+    const actor = { role: 'data', username: u.username, name: u.name };
+    // نوع الجسم القياسي مطلوب في سجل العربية، وشاشة الوكيل ما بتسألش عليه: بنستنبطه من نوع العربية بقايمة أنواع المقطورات القياسية
+    const bodyType = (() => {
+      const list = require('./cargo').stdBodyNames() || []; const raw = String(x.body_type || '').trim(); if (raw && list.includes(raw)) return raw;
+      const MAP = { 'ستارة': 'ستائر', 'ستائر': 'ستائر', 'حاويات': 'حاوية', 'حاوية': 'حاوية', 'جوانب': 'مفتوحة', 'صندوق': 'مفتوحة', 'فرش': 'مسطحة', 'سطحة': 'مسطحة', 'لوبد': 'مسطحة منخفضة', 'سيارات': 'ناقلة سيارات', 'قلاب': 'قلاب', 'مبردة': 'مبردة', 'صهريج': 'صهريج' };
+      const bare = ty.replace(/^تريلا\s*/, '').replace(/\(.*\)/, '').trim();
+      if (list.includes(bare)) return bare;
+      for (const k of Object.keys(MAP)) if (bare.includes(k) && list.includes(MAP[k])) return MAP[k];
+      return list.includes('مفتوحة') ? 'مفتوحة' : (list[0] || '');
+    })();
+    const op = String(x.owner_phone || '').trim(); let supplier = own, ownerName = '';
+    { const dup = D.db.prepare('SELECT code,agent FROM trucks WHERE head_plate=?').get(hp);   // 2026-12-08: مفيش ربط صامت — عربية موجودة ما بتتنقلش من هنا
+      if (dup) { if (op) L.checkOwnerOverwrite(dup.code, op, bad); if (dup.agent && String(dup.agent) !== String(a.code)) throw bad('العربية دي مربوطة بوكيل تاني. النقل بين الوكلاء بيمشي من «طلب تغيير وكيل» بسبب مكتوب، مش من التسجيل.'); throw bad('العربية دي مسجلة بالفعل على حسابك بنفس اللوحة (' + dup.code + ').'); } }
+    if (op) { const r = L.resolveOwnerParty({ agentCode: a.code, phone: op, name: String(x.owner_name || '').trim(), user: u.username, bad }); supplier = r.code; ownerName = r.name; }
+    const data = { head_plate: hp, type: ty, supplier, body_type: bodyType, agent: a.code }; if (op) { data.owner_phone = require('./identity').phoneKey(op); data.owner_name = ownerName; } for (const k of ['brand', 'model', 'year', 'tons', 'head_exp', 'insurance_exp', 'notes']) if (x[k] !== undefined && String(x[k]).trim() !== '') data[k] = x[k];
+    const { out } = prepare('trucks', data, actor, null, { source: 'تطبيق' });
+    const code = D.insert('trucks', out, u.username);
+    if (op) D.db.prepare('UPDATE trucks SET owner_phone=?, owner_name=? WHERE code=?').run(require('./identity').phoneKey(op), ownerName, code);   // الوكيل بيتحدد مرة واحدة وقت الإنشاء، مش هنا
+    D.bump();   // D21: كتابة SQL مباشرة لازم تبطل كاش compute
+    return send(res, 200, { code }), true;
+  }
+  if (p1 === 'car-account' || p1 === 'car-entries') return carRoutes(ctx);
+  return false;
+}
+
+// ---------- سحب تعيين لسه منتظر تأكيد الوكيل (المالك صاحب العربية بس) ----------
+// العربية اللي ليها وكيل مفعّل ما بتتسحبش من هنا: إزالة وكيل مفعّل بتمشي بطلب تغيير وكيل بسبب.
+function withdrawAssign({ partyCode, id, bad, nf }) {
+  const r = D.db.prepare('SELECT * FROM truck_agents WHERE id=? AND party=?').get(+id, partyCode);
+  if (!r) throw nf('التعيين غير موجود');
+  if (r.status === 'active') throw bad('العربية دي معيّنة لوكيل ومفعّلة. سحب التعيين للطلبات اللي لسه منتظرة تأكيد بس — لإزالة وكيل مفعّل استخدم طلب تغيير الوكيل بسبب.');
+  if (r.status !== 'pending') throw bad('التعيين ده مش منتظر تأكيد. اتعمل عليه إجراء قبل كده.');
+  require('./states').assertMove('truck_agents', r.status, 'ended', 'owner', bad);
+  if (!D.db.prepare("UPDATE truck_agents SET status='ended', decided_at=? WHERE id=? AND status='pending'").run(D.now(), r.id).changes) throw bad('التعيين ده مش منتظر تأكيد. اتعمل عليه إجراء قبل كده.');
+  D.audit(partyCode, 'truck_agent_withdraw', 'trucks', r.truck, { agent: r.agent, assignment: r.id });
+  const plate = (D.getRow('trucks', r.truck) || {}).head_plate || r.truck;
+  const NT = require('./notify'); NT.safe(() => { const ids = D.db.prepare("SELECT id FROM users WHERE role='agent' AND active=1 AND party=?").all(r.agent).map(x => x.id); if (ids.length) NT.notify(ids, { title: 'المالك سحب طلب إدارة عربية', body: `المالك سحب طلب إدارة العربية ${plate}. مفيش حاجة مطلوبة منك.`, url: '/', tag: 'ta-' + r.id }); });
+  return { ok: true, id: r.id, status: 'ended' };
+}
+
+// ---------- المالك (حساب البوابة) ----------
+const PORTAL_CLAIM = ['agent-links', 'agent-invites', 'truck-agents', 'truck-requests', 'agent-changes', 'agent-prices', 'car-account', 'car-entries'];
+function portalClaims(p) {
+  if (p[0] !== 'portal') return false;
+  if (PORTAL_CLAIM.includes(p[1])) return true;
+  if (p[1] === 'trucks' && p[2] && (p[3] === 'agent' || p[3] === 'agent-change')) return true;
+  if (p[1] === 'shipments' && p[2] && p[3] === 'agent-price') return true;
+  return false;
+}
+async function portalRoutes(ctx) {
+  const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
+  const o = myOwner(u); if (!o) throw forbid('الشاشة دي لحسابات الموردين والملّاك بس');
+  const b = async (limit) => { try { return (await readBody(req, limit || 20000)) || {}; } catch (e) { return {}; } };
+  const p1 = p[1];
+  if (p1 === 'agent-links') {
+    if (method === 'GET' && !p[2]) return send(res, 200, { links: L.listFor('owner', o.code) }), true;
+    if (method === 'POST' && p[2] && p[3]) return send(res, 200, L.act({ side: 'owner', code: o.code, id: p[2], action: p[3], bad, nf })), true;
+  }
+  if (p1 === 'agent-invites' && method === 'POST') { const x = await b(); return send(res, 200, L.invite({ side: 'owner', partyCode: o.code, target: x.agent || x.target, note: x.note, bad })), true; }
+  if (p1 === 'truck-agents' && method === 'GET') return send(res, 200, { assignments: L.truckAgentsFor('owner', o.code) }), true;
+  if (p1 === 'truck-agents' && method === 'POST' && p[2] && p[3] === 'cancel') return send(res, 200, withdrawAssign({ partyCode: o.code, id: p[2], bad, nf })), true;
+  if (p1 === 'trucks' && method === 'POST' && p[2] && p[3] === 'agent') { const x = await b(); return send(res, 200, L.assignAgent({ partyCode: o.code, truck: p[2], agentCode: x.agent, bad, nf })), true; }
+  if (p1 === 'trucks' && method === 'POST' && p[2] && p[3] === 'agent-change') { const x = await b(); return send(res, 200, L.requestChange({ partyCode: o.code, truck: p[2], toAgent: x.to_agent, reason: x.reason, bad, nf })), true; }
+  if (p1 === 'truck-requests') {
+    if (method === 'GET' && !p[2]) return send(res, 200, { requests: L.truckRequestsFor('owner', o.code) }), true;
+    if (method === 'POST' && p[2] && p[3]) { const x = await b(); return send(res, 200, L.truckRequestDecide({ partyCode: o.code, id: p[2], action: p[3], reason: x.reason, bad, nf, create: (d) => { const actor = { role: 'data', username: u.username, name: u.name }; const { out } = ctx.prepare('trucks', Object.assign({}, d, { supplier: o.code }), actor, null, { source: 'تطبيق' }); return D.insert('trucks', out, u.username); } })), true; }
+  }
+  if (p1 === 'agent-changes') {
+    if (method === 'GET' && !p[2]) return send(res, 200, { changes: L.changesFor('owner', o.code) }), true;
+    if (method === 'POST' && p[2] && p[3] === 'cancel') return send(res, 200, L.ownerCancel({ partyCode: o.code, id: p[2], bad, nf })), true;
+  }
+  if (p1 === 'agent-prices' && method === 'GET') return send(res, 200, { prices: L.marginsFor('owner', o.code) }), true;
+  if (p1 === 'shipments' && method === 'POST' && p[2] && p[3] === 'agent-price' && p[4]) { const x = await b(); return send(res, 200, L.ownerDecide({ partyCode: o.code, op: p[2], action: p[4], reason: x.reason, bad, nf })), true; }
+  if (p1 === 'car-account' || p1 === 'car-entries') return carRoutes(ctx);
+  return false;
+}
+
+// ---------- حساب العربية (مالك / وكيل) ----------
+async function carRoutes(ctx) {
+  const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
+  const s = carSide(u); if (!s) throw forbid('حساب العربية للمالك والوكيل بس');
+  if (s.side === 'owner' && !myOwner(u)) throw forbid('حساب العربية للمالك والوكيل بس');
+  const q = url.searchParams; const from = q.get('from') || null, to = q.get('to') || null, truck = q.get('truck') || null;
+  if (p[1] === 'car-account' && method === 'GET') return send(res, 200, CA.summary({ side: s.side, code: s.code, truck, from, to })), true;
+  if (p[1] === 'car-entries') {
+    if (method === 'GET' && !p[2]) return send(res, 200, { entries: CA.list({ side: s.side, code: s.code, truck, from, to }) || [] }), true;
+    if (method === 'POST' && !p[2]) { const b = await readBody(req); return send(res, 200, CA.add({ side: s.side, code: s.code, body: b, bad, nf })), true; }
+    if (method === 'POST' && p[2] && p[3] === 'void') { const b = await readBody(req); return send(res, 200, CA.voidEntry({ side: s.side, code: s.code, id: p[2], reason: b.reason, bad, nf })), true; }
+  }
+  throw nf();
+}
+
+// ---------- دفعات الإصلاح (سجل صيانة لكل عربية على حساب المالك أو الوكيل) ----------
+const REP_STATUS = ['غير مدفوع', 'مدفوع جزئيًا', 'مدفوع'];
+const r2v = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
+async function repairRoutes(ctx) {
+  const { req, res, url, p, method, u, send, readBody, bad, nf, forbid } = ctx;
+  const s = carSide(u); if (!s || (s.side === 'owner' && !myOwner(u))) throw forbid('دفعات الإصلاح للمالك والوكيل بس');
+  const c = K.computeAll();
+  const plateOf = (code) => { const t = c.maps.trk.get(code) || D.getRow('trucks', code) || {}; return t.head_plate || ''; };
+  const mine = new Set(CA.trucksOf(s.side, s.code).map(t => t.code));
+  const truck = url.searchParams.get('truck') || null;
+  const view = (r) => ({ id: r.id, truck: r.truck, plate: plateOf(r.truck), date: r.date, workshop: r.workshop, description: r.description || '', amount: r.amount, status: r.status });
+  if (method === 'GET') {
+    const rows = D.db.prepare('SELECT * FROM repair_payments WHERE void=0 ORDER BY date DESC, id DESC LIMIT 800').all().filter(r => mine.has(r.truck) && (!truck || r.truck === truck));
+    return send(res, 200, { payments: rows.map(view), statuses: REP_STATUS, note: 'دفعات الصيانة اللي سجلتها على عربياتك. ديزل ما بتشوفهاش.' }), true;
+  }
+  if (method === 'POST' && !p[2]) {
+    const b = await readBody(req, 20000);
+    const t = String(b.truck || '').trim(); if (!mine.has(t)) throw nf('العربية دي مش على حسابك');
+    const workshop = String(b.workshop || '').trim().slice(0, 120); if (workshop.length < 2) throw bad('اكتب اسم الورشة');
+    const description = String(b.description || '').trim().slice(0, 300);
+    const amount = +b.amount; if (!(amount > 0 && amount < 1e9)) throw bad('المبلغ لازم يكون أكبر من صفر');
+    const status = REP_STATUS.includes(String(b.status || '')) ? String(b.status) : 'غير مدفوع';
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date || '')) ? String(b.date) : K.todayISO();
+    const last = D.db.prepare('SELECT COUNT(*) n FROM repair_payments WHERE by_code=? AND created_at>?').get(s.code, new Date(Date.now() - 3600000).toISOString()).n;
+    if (last > 300) throw bad('دفعات كتير في ساعة. استنى شوية.');
+    const id = Number(D.db.prepare('INSERT INTO repair_payments(truck,date,workshop,description,amount,status,by_kind,by_code,created_at) VALUES(?,?,?,?,?,?,?,?,?)').run(t, date, workshop, description || null, r2v(amount), status, s.side, s.code, D.now()).lastInsertRowid);
+    D.audit(s.code, 'repair_payment', 'trucks', t, { id, amount: r2v(amount), status });
+    return send(res, 200, { id, payment: view(D.db.prepare('SELECT * FROM repair_payments WHERE id=?').get(id)) }), true;
+  }
+  throw nf();
+}
+
+// ---------- الإدارة: قرار طلب تغيير الوكيل (links.adminDecide) ----------
+function adminChangeRoutes(ctx) {
+  const { res, p, method, u, send, readBody, bad, forbid, nf } = ctx;
+  const isStaff = require('./password').isStaffRole(u.role); if (!isStaff) throw forbid('الشاشة دي للموظفين بس');
+  const at = (p[0] === 'staff' ? 2 : 1);   // staff/agent-changes/:id/:action أو agent-changes/:id/:action
+  if (method === 'GET' && !p[at]) return send(res, 200, { changes: L.changesFor('admin') }), true;
+  if (method === 'POST' && p[at] && p[at + 1]) {
+    const why = (async () => { try { return (await readBody(ctx.req, 20000)) || {}; } catch (e) { return {}; } })();
+    return why.then((x) => { send(res, 200, L.adminDecide({ by: u.username, id: p[at], action: p[at + 1], reason: x.reason, bad, nf })); return true; });
+  }
+  throw nf();
+}
+
+async function route(ctx) {
+  const { p, u } = ctx; if (!u) return false;
+  ensureTables();
+  if (p[0] === 'agent' && u.role === 'agent' && AGENT_CLAIM.includes(p[1])) return agentRoutes(ctx);
+  if (portalClaims(p) && u.role === 'portal') return portalRoutes(ctx);
+  if (p[0] === 'driver' && (p[1] === 'car-account' || p[1] === 'car-entries')) return carRoutes(ctx);
+  if ((p[0] === 'driver' || p[0] === 'agent' || p[0] === 'portal') && p[1] === 'repair-payments') return repairRoutes(ctx);
+  if (p[0] === 'agent-changes' || (p[0] === 'staff' && p[1] === 'agent-changes')) return adminChangeRoutes(ctx);
+  return false;
+}
+
+module.exports = { route, ensureTables, fleetView, quotesView };

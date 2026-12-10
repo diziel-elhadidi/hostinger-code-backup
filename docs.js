@@ -75,7 +75,11 @@ function visibleDocs(who, u) {
 function partyWho(u) { const PT = require('./portal'); const c = K.computeAll(); const p = c.maps.par.get(u.party); return p ? { kind: PT.kindOf(p), code: p.code } : null; }
 function driverWho(u) { const c = K.computeAll(); const d = c.maps.drv.get(u.party); return d ? { kind: 'driver', code: d.code } : null; }
 
-async function route({ req, res, url, p, method, u, send, readBody, bad, nf, forbid }) {
+async function route(ctx) {
+  const { req, res, url, p, method, u, send, readBody, bad, nf, forbid } = ctx;
+  // مسارات تطبيقات الوكيل/المالك/السواق (منطق links.js و caracct.js): بتتنادى من هنا لأن portal.js بيمسك p[0] قبل أي موديول تاني
+  // وقرار Main 2026-12-07 إن portal.js و server.js كتابة وكيل النشر بس.
+  if (await require('./appapi').route(ctx)) return true;
   const isPortal = p[0] === 'portal' && p[1] === 'docs', isDriver = p[0] === 'driver' && p[1] === 'docs';
   if (!isPortal && !isDriver) return false;
   const who = isPortal ? (u.role === 'portal' ? partyWho(u) : null) : (u.role === 'driver' ? driverWho(u) : null);

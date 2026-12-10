@@ -20,7 +20,7 @@ var ADV = {};
         h('td', { dir: 'ltr' }, t.code), h('td', {}, (t.by_name || t.by_party) + (t.kind === 'agent' ? ' (وكيل)' : ' (مالك)')), h('td', {}, t.plate + ' • ' + t.driver_name), h('td', {}, t.from_place + ' ← ' + t.to_place + (t.trip_scope !== 'داخلي' ? ' • ' + t.trip_scope : '')), h('td', {}, t.tons ?? '—'), h('td', {}, money(t.price)), h('td', {}, badge(t.status, t.status_label), t.reject_reason ? h('div', { class: 'muted' }, t.reject_reason) : null),
         h('td', {}, t.status === 'pending' && canDecide() ? [h('button', { class: 'btn sm', onclick: () => act(t.id, 'approve') }, 'اعتماد'), ' ', h('button', { class: 'btn danger sm', onclick: () => reasonDlg('رفض الرحلة الخارجية', (r) => act(t.id, 'reject', r)) }, 'رفض')] : null))), 'مفيش رحلات خارجية'),
       h('h4', { class: 'set-h' }, 'مراقبة السوق (من الرحلات الخارجية المعتمدة)'),
-      tbl(['الخط', 'النوع', 'عدد الرحلات', 'متوسط السعر', 'متوسط السعر للطن'], mk.routes.map(r => h('tr', {}, h('td', {}, r.from_place + ' ← ' + r.to_place), h('td', {}, r.trip_scope), h('td', {}, r.trips), h('td', {}, money(r.avg_price)), h('td', {}, money(r.avg_per_ton)))), 'لسه مفيش رحلات معتمدة بسعر'));
+      tbl(['الخط', 'النوع', 'عدد الرحلات', 'متوسط السعر', 'متوسط السعر للطن (استرشادي)'], mk.routes.map(r => h('tr', {}, h('td', {}, r.from_place + ' ← ' + r.to_place), h('td', {}, r.trip_scope), h('td', {}, r.trips), h('td', {}, money(r.avg_price)), h('td', {}, money(r.avg_per_ton)))), 'لسه مفيش رحلات معتمدة بسعر'));
   };
 
   // ---------- تغيير الوكلاء ----------

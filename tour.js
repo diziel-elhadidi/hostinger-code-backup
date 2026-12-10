@@ -444,7 +444,9 @@ async function route({ req, res, url, p, method, u, send, readBody, bad }) {
     if (!ALLOWED.includes(b.event)) throw bad('حدث الجولة غير صحيح');
     const t = resolve(b.tour, role);
     if (!t) throw bad('الجولة دي مش موجودة');
-    const stepId = b.step ? String(b.step).slice(0, 60) : null;
+    const closing = ['tour_closed', 'tour_skipped', 'tour_completed'].includes(b.event);
+    // قفل الجولة من غير خطوة لازم يتسجل بالجولة نفسها، وإلا closedBefore مش هيلاقيه والجولة ترجع على جهاز تاني
+    const stepId = b.step ? String(b.step).slice(0, 60) : (closing ? t.id + '#' : null);
     D.db.prepare('INSERT INTO guide_events(user_id,event,step_id,role,ts) VALUES(?,?,?,?,?)').run(u.id, b.event, stepId, t.role, D.now());
     if (b.event === 'tour_step_done' && stepId) {
       D.db.prepare('INSERT INTO user_guide_state(user_id,role,step_id,status,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(user_id,role,step_id) DO UPDATE SET status=excluded.status, updated_at=excluded.updated_at').run(u.id, t.role, stepId, 'done', D.now());

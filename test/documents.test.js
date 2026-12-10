@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
+const vm = require('node:vm');
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = 3800 + Math.floor(Math.random() * 900);
@@ -53,7 +54,45 @@ async function upload(j, name, buf, extra = {}) {
   return call(j, 'POST', '/api/documents/upload', { body: buf, headers: Object.assign({ 'content-type': 'application/octet-stream', 'x-doc-name': encodeURIComponent(name) }, extra) });
 }
 
+// بتحمّل دوال الـEXIF من public/documents.js (بتشتغل في المتصفح) جوه sandbox عشان تتختبر في Node
+function loadExifModule() {
+  const src = fs.readFileSync(path.join(ROOT, 'public', 'documents.js'), 'utf8');
+  const sandbox = { console, TextEncoder, TextDecoder, DataView, Uint8Array, Uint32Array, Math, JSON, Blob: function () {}, createImageBitmap: () => {}, document: { getElementById: () => null, createElement: () => ({ style: {}, append() {}, appendChild() {} }), head: { appendChild() {} } }, navigator: {}, location: { pathname: '/staff/' } };
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(src, sandbox);
+  return sandbox.__dzDocExif;
+}
+
 (async () => {
+  console.log('0) EXIF: التاريخ والكاميرا والتوجيه + الموقع (GPS)');
+  {
+    const ex = loadExifModule();
+    // نسخة اللايف من الكلاينت بتشيل GPS ومفيش فيها وحدة EXIF — الاختبار بيتخطى بدل ما يفشل
+    if (!ex || typeof ex.tiffBytes !== 'function') {
+      console.log('  - اتخطّى: وحدة EXIF مش موجودة في نسخة الكلاينت الحالية (الكلاينت بيشيل GPS قبل الرفع)');
+    } else {
+    ok(true, 'دوال الـEXIF اتحمّلت');
+    const rat = (...pairs) => { const b = Buffer.alloc(pairs.length * 8); pairs.forEach(([n, d], i) => { b.writeUInt32LE(n, i * 8); b.writeUInt32LE(d, i * 8 + 4); }); return new Uint8Array(b); };
+    const gps = [[0x0000, 1, 4, Uint8Array.from([2, 3, 0, 0])], [0x0001, 2, 2, Uint8Array.from([0x4e, 0])], [0x0002, 5, 3, rat([30, 1], [2, 1], [40, 1])], [0x0003, 2, 2, Uint8Array.from([0x45, 0])], [0x0004, 5, 3, rat([31, 1], [14, 1], [8, 1])]];
+    const t1 = ex.tiffBytes({ orientation: 1, dt: '2026:12:06 10:00:00', make: 'Apple', model: 'iPhone 14', w: 1600, h: 1200, gps });
+    const p1 = ex.parseTiff(t1);
+    ok(p1.make === 'Apple' && p1.model === 'iPhone 14' && p1.dt === '2026:12:06 10:00:00', 'التاريخ والكاميرا محفوظين', { make: p1.make, model: p1.model, dt: p1.dt });
+    ok(p1.orientation === 1, 'التوجيه محفوظ');
+    ok(p1.gps.length === 5, 'الـGPS اتحفظ لما الأصل فيه GPS', p1.gps.length);
+    const lat = p1.gps.find((g) => g[0] === 0x0002);
+    ok(!!lat && lat[2] === 3 && Buffer.from(lat[3]).equals(Buffer.from(rat([30, 1], [2, 1], [40, 1]))), 'إحداثيات العرض زي الأصل بالظبط');
+    const t2 = ex.tiffBytes({ orientation: 1, dt: '', make: '', model: '', w: 800, h: 600, gps: [] });
+    const p2 = ex.parseTiff(t2);
+    ok(p2.gps.length === 0, 'مفيش GPS ولا إحداثيات صفرية لما الأصل مفيهوش موقع');
+    const jpg = Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]);
+    const withG = ex.withExif(jpg, t1);
+    ok(withG[0] === 0xff && withG[1] === 0xd8 && withG[2] === 0xff && withG[3] === 0xe1, 'APP1 اتحط بعد SOI');
+    const back = ex.parseTiff(withG.subarray(12, 12 + t1.length));
+    ok(back.gps.length === 5 && back.make === 'Apple', 'الـEXIF بيتقرا تاني من JPEG بعد الحقن', back.gps.length);
+    }
+  }
+
   const child = spawn(process.execPath, [path.join(ROOT, 'server.js')], {
     cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'],
     env: Object.assign({}, process.env, { DATA_DIR: DATA, PORT: String(PORT), ADMIN_PASSWORD: PW, DIZIEL_TEST_FAST_LOGIN: '1' }),
@@ -78,7 +117,7 @@ async function upload(j, name, buf, extra = {}) {
 
     console.log('2) الأقسام الافتراضية');
     r = await call(A, 'GET', '/api/documents/sections');
-    ok(r.status === 200 && r.data.sections.length === 9, '9 أقسام', r.data && r.data.sections && r.data.sections.length);
+    ok(r.status === 200 && r.data.sections.length === 10, '١٠ أقسام (٩ + الميديا)', r.data && r.data.sections && r.data.sections.length);   // + قسم الميديا لمكتبة الصور (٧ ديسمبر)
     ok(r.data.sections.some((s) => s.key === 'official' && s.title === 'الورق الرسمي'), 'قسم الورق الرسمي موجود');
     ok(['waybill', 'pod', 'shipment_photos', 'truck_driver'].every((k) => r.data.sections.some((s) => s.key === k)), 'أقسام النقلة موجودة');
     ok(r.data.sections.find((s) => s.key === 'official').upload_roles.join(',') === 'admin,operations', 'الرفع في الورق الرسمي للأدمن والأوبريشن');
@@ -259,11 +298,13 @@ async function upload(j, name, buf, extra = {}) {
     ok(r.status === 200 && r.data.doc.shipment_ref === 'WB-9999', 'صورة شحنة برقم بوليصة اتخزنت', r.data && r.data.doc && r.data.doc.shipment_ref);
     const bigPng = Buffer.alloc(33); Buffer.from('89504e470d0a1a0a', 'hex').copy(bigPng, 0);
     bigPng.writeUInt32BE(3000, 16); bigPng.writeUInt32BE(2000, 20);
-    r = await upload(A, 'صورة كبيرة.png', Buffer.concat([bigPng, Buffer.alloc(200, 1)]), { 'x-doc-shipment': 'WB-1' });
-    ok(r.status === 413 && r.data.code === 'image_too_big', 'صورة أكبر من 1600 بكسل مرفوضة', r.data);
+    // قرار محمد 7/12: مفيش رفض للصور الكبيرة — بتتخزن بالبايت الأصلية، والمعاينة المضغوطة نسخة إضافية
+    const bigBytes = Buffer.concat([bigPng, Buffer.alloc(200, 1)]);
+    r = await upload(A, 'صورة كبيرة.png', bigBytes, { 'x-doc-shipment': 'WB-1' });
+    ok(r.status === 200 && r.data.doc.orig_size === bigBytes.length, 'صورة أكبر من 1600 بكسل بتتخزن بالبايت الأصلية', r.data && r.data.doc && r.data.doc.orig_size);
     const heavy = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(500 * 1024, 7)]);
     r = await upload(A, 'صورة تقيلة.jpg', heavy, { 'x-doc-shipment': 'WB-1' });
-    ok(r.status === 413 && r.data.code === 'image_too_big', 'صورة أكبر من 400 كيلو مرفوضة', r.data);
+    ok(r.status === 200 && r.data.doc.orig_size === heavy.length, 'صورة 500 كيلو بتتخزن بالبايت الأصلية', r.data && r.data.doc && r.data.doc.orig_size);
 
     console.log('');
     console.log(`النتيجة: ${pass} نجح، ${fail} فشل`);

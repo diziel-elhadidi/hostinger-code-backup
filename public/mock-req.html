@@ -1,0 +1,133 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>موك أب — صفحة الطلب المضغوطة</title>
+<style>
+  :root{
+    --ink:#0b2240; --muted:#5b6b7b; --line:#dfe7ee; --bg:#f3f8fa; --card:#fff;
+    --brand:#0f7f92; --brand2:#0b5f6e; --dark:#0C2632; --gold:#c9a227;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;font-size:14px}
+  .wrap{max-width:390px;margin:0 auto;background:var(--card);min-height:100vh;display:flex;flex-direction:column}
+  .top{background:linear-gradient(180deg,#0f7f92,#0b5f6e);color:#fff;padding:12px 14px 10px;position:relative}
+  .top h1{font-size:15px;margin:0;font-weight:700}
+  .steps{display:flex;gap:6px;margin-top:8px}
+  .steps div{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.35)}
+  .steps div.on{background:#fff}
+  .body{padding:10px 12px 96px;flex:1}
+  .sec{border:1px solid var(--line);border-radius:14px;margin-bottom:9px;overflow:hidden;background:#fff}
+  .sec>button{width:100%;display:flex;align-items:center;gap:8px;background:#fff;border:0;padding:11px 12px;font:inherit;color:inherit;text-align:start;cursor:pointer}
+  .sec>button .n{width:22px;height:22px;border-radius:50%;background:#e8f1f4;color:var(--brand2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:0 0 22px}
+  .sec>button .t{font-weight:700;font-size:14px}
+  .sec>button .sum{color:var(--muted);font-size:12px;margin-inline-start:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52%}
+  .sec>button .ar{color:var(--brand);font-size:12px;transition:transform .15s}
+  .sec.open>button .ar{transform:rotate(180deg)}
+  .sec .in{display:none;padding:0 12px 12px}
+  .sec.open .in{display:block}
+  .f{margin-bottom:9px}
+  .f>label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+  .f>label .q{display:inline-flex;width:14px;height:14px;border-radius:50%;background:#e8f1f4;color:var(--brand2);font-size:10px;align-items:center;justify-content:center;margin-inline-start:4px}
+  .row{display:flex;gap:6px;align-items:center}
+  .inp{flex:1;border:1px solid var(--line);border-radius:11px;padding:9px 11px;font:inherit;color:var(--ink);background:#fff;min-width:0}
+  .ico{width:34px;height:34px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:15px;display:flex;align-items:center;justify-content:center;flex:0 0 34px;cursor:pointer}
+  .ico.hot{background:#e8f1f4;border-color:#bcd9df}
+  .two{display:flex;gap:8px}
+  .two>*{flex:1;min-width:0}
+  .calc{background:#f6fafb;border:1px dashed #cfe0e5;border-radius:12px;padding:9px 11px;display:flex;justify-content:space-between;margin-bottom:8px}
+  .calc b{font-size:14px}
+  .rule{font-size:11.5px;line-height:1.6;color:#5b6b7b;background:rgba(11,34,64,.05);border-radius:8px;padding:7px 9px;margin-bottom:9px}
+  .foot{position:fixed;bottom:0;left:0;right:0;max-width:390px;margin:0 auto;background:linear-gradient(0deg,#fff 70%,rgba(255,255,255,0));padding:10px 12px 12px;display:flex;gap:8px}
+  .foot .btn{flex:1;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:700;color:#fff;background:var(--brand)}
+  .foot .ghost{flex:0 0 88px;background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .hint{font-size:11px;color:var(--muted);margin-top:3px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>طلب نقل جديد — بيانات الطلب</h1>
+    <div class="steps"><div class="on"></div><div></div></div>
+  </div>
+  <div class="body" id="body">
+
+    <div class="sec open" data-k="1">
+      <button><span class="n">١</span><span class="t">الميعاد</span><span class="sum">حجز الآن · ٠٩:٠٠ ص</span><span class="ar">▾</span></button>
+      <div class="in">
+        <div class="f"><label>الميعاد *</label>
+          <div class="two"><input class="inp" value="حجز الآن"><input class="inp" value="حجز مسبق" style="opacity:.55"></div></div>
+        <div class="f"><label>تاريخ ووقت التحميل <span class="q" title="بيظهر لما تختار حجز مسبق">؟</span></label>
+          <div class="two"><input class="inp" value="٢٥/١٢/٢٠٢٦"><input class="inp" value="٠٩:٠٠ ص"></div></div>
+      </div>
+    </div>
+
+    <div class="sec" data-k="2">
+      <button><span class="n">٢</span><span class="t">المكان</span><span class="sum">أكتوبر ← القاهرة · ٨٥ كم</span><span class="ar">▾</span></button>
+      <div class="in">
+        <div class="f">
+          <label>مكان التحميل <span class="q" title="اكتب اسم المكان أو حدد النقطة على الخريطة">؟</span></label>
+          <div class="row">
+            <input class="inp" value="مخزن أكتوبر">
+            <button class="ico hot" title="حدد النقطة على الخريطة">📍</button>
+            <button class="ico" title="اختار من أماكني">📌</button>
+            <button class="ico" title="احفظ المكان">💾</button>
+          </div>
+          <div class="hint">✓ مخزن أكتوبر — المنطقة الصناعية</div>
+        </div>
+        <div class="f">
+          <label>مكان التفريغ</label>
+          <div class="row">
+            <input class="inp" value="مخزن القاهرة">
+            <button class="ico" title="حدد النقطة على الخريطة">📍</button>
+            <button class="ico" title="اختار من أماكني">📌</button>
+            <button class="ico" title="احفظ المكان">💾</button>
+          </div>
+          <div class="hint">✓ مخزن القاهرة — القاهرة</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec" data-k="3">
+      <button><span class="n">٣</span><span class="t">الشاحنة والبضاعة</span><span class="sum">ترلة · ١٣.٦ م · ٢٠ طن</span><span class="ar">▾</span></button>
+      <div class="in">
+        <div class="f"><label>نوع النقل *</label><input class="inp" value="محلي"></div>
+        <div class="f"><label>نوع الشاحنة *</label><input class="inp" value="ترلة"></div>
+        <div class="f"><label>طول الشاحنة</label><input class="inp" value="١٣.٦ متر" style="opacity:.7"></div>
+        <div class="f"><label>وصف الشاحنة *</label><input class="inp" value="تريلا ستارة"></div>
+        <div class="f"><label>نوع البضاعة *</label><input class="inp" value="بضائع عامة"></div>
+        <div class="f"><label>وزن الشحنة التقريبي</label><input class="inp" value="٢٠"></div>
+        <div class="f"><label>وحدة الحساب *</label><input class="inp" value="شحنة"></div>
+        <div class="f"><label>سعر الوحدة *</label><input class="inp" value="١٥٠٠"></div>
+      </div>
+    </div>
+
+    <div class="sec" data-k="4">
+      <button><span class="n">٤</span><span class="t">الحساب والدفع</span><span class="sum">عهدة ٥٠٠٠ · الباقي ٣٥٥٠</span><span class="ar">▾</span></button>
+      <div class="in">
+        <div class="calc"><span>إجمالي الطلب</span><b>٨٥٥٠ ج.م</b></div>
+        <div class="f"><label>طريقة الدفع <span class="q" title="٤ طرق متاحة لحسابك">؟</span></label><input class="inp" value="نقدي"></div>
+        <div class="f"><label>قيمة عهدة عند التحميل (ج.م) <span class="q" title="اللي هيتدفع وقت التحميل">؟</span></label><input class="inp" value="٥٠٠٠"></div>
+        <div class="two">
+          <div class="f"><label>إجمالي عند التحميل</label><div class="calc" style="margin:0"><b>٥٠٠٠ ج.م</b></div></div>
+          <div class="f"><label>الباقي عند التفريغ</label><div class="calc" style="margin:0"><b>٣٥٥٠ ج.م</b></div></div>
+        </div>
+        <div class="f"><label>التصفية عند التفريغ (ج.م)</label><input class="inp" placeholder="المبلغ اللي اتدفع فعلاً"></div>
+        <div class="rule">قاعدة النقل المحلي: التصفية قبل تفريغ الشحنة، وبعد تسليم ما يفيد أن البضاعة سليمة.</div>
+      </div>
+    </div>
+
+  <div class="foot"><button class="btn ghost">رجوع</button><button class="btn">التالي</button></div>
+</div>
+<script>
+  document.querySelectorAll('.sec>button').forEach(function(b){
+    b.onclick = function(){
+      var sec = b.parentElement, open = sec.classList.contains('open');
+      document.querySelectorAll('.sec').forEach(function(s){ s.classList.remove('open'); });
+      if (!open) sec.classList.add('open');
+    };
+  });
+</script>
+</body>
+</html>

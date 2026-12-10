@@ -44,7 +44,7 @@ const FREQS = ['monthly', 'quarterly', 'once'];
 const BUCKET_AR = { fixed: 'مصروف ثابت', operating: 'تشغيلي', other: 'أخرى' };
 const KIND_AR = { income: 'إيراد', obligation: 'التزام' };
 const FREQ_AR = { monthly: 'شهري', quarterly: 'ربع سنوي', once: 'مرة واحدة' };
-const DEFAULTS = { scenario: 'realistic', collect_pct: 90, baseline: true, include_test: false, months: 12, window: 6 };
+const DEFAULTS = { scenario: 'realistic', collect_pct: 90, baseline: true, include_test: false, months: 12, window: 6, min_cash: 0 };
 const SETTINGS_KEY = 'cash_proj';
 
 // ---------- أدوات تواريخ (شهور) ----------
@@ -76,6 +76,8 @@ const DDL = `CREATE TABLE IF NOT EXISTS cash_plan_items (
 function ensure(db) {
   db.exec(DDL);
   db.exec('CREATE INDEX IF NOT EXISTS cash_plan_items_month ON cash_plan_items(start_month)');
+  db.exec("CREATE TABLE IF NOT EXISTS cash_plan_scenarios (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, params TEXT, created_at TEXT, created_by TEXT)");
+  db.exec("CREATE TABLE IF NOT EXISTS cash_plan_snapshots (id INTEGER PRIMARY KEY AUTOINCREMENT, month TEXT, payload TEXT, created_at TEXT, created_by TEXT)");
 }
 
 // ---------- الإعدادات ----------
@@ -86,6 +88,7 @@ function settingsOf(D) {
   o.collect_pct = clamp(+o.collect_pct || 0, 0, 100) || DEFAULTS.collect_pct;
   o.months = clamp(+o.months || 0, 1, 24) || DEFAULTS.months;
   o.window = clamp(+o.window || 0, 1, 24) || DEFAULTS.window;
+  o.min_cash = clamp(+o.min_cash || 0, 0, 1e12);
   o.baseline = o.baseline !== false;
   o.include_test = o.include_test === true;
   return o;
@@ -219,6 +222,37 @@ function expandItems(items, horizon) {
   return out;
 }
 
+
+// ---------- الإيراد والالتزام المتوقع من التشغيل نفسه (نقلات مفتوحة لسه ملهاش بوليصة) ----------
+const OPS_OPEN_STATUS = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
+function opsProjection(D, K, st) {
+  const income = new Map(), cost = new Map();
+  const detail = []; const notes = []; let skippedFx = 0;
+  let rows = [];
+  try {
+    const inc = (st && st.include_test) ? '' : 'AND COALESCE(o.is_test,0)=0';
+    rows = D.db.prepare("SELECT o.code,o.start_date,o.delivery_date,o.c_rate,o.s_rate,o.status,o.c_cur,o.s_cur FROM operations o "
+      + "LEFT JOIN bols b ON b.op_code=o.code WHERE b.id IS NULL AND COALESCE(o.is_archived,0)=0 "
+      + "AND o.status IN ('" + OPS_OPEN_STATUS.join("','") + "') " + inc).all();
+  } catch (e) {
+    return { income: income, cost: cost, rows: [], count: 0, note: 'تعذر قراءة النقلات المفتوحة: ' + e.message };
+  }
+  const todayM = K.todayISO().slice(0, 7);
+  for (const r of rows) {
+    let m = monthOf(r.delivery_date) || '';
+    if (!m) { const sd = monthOf(r.start_date); m = sd ? addM(sd, 1) : todayM; }
+    if (m < todayM) m = todayM;
+    const rev = +r.c_rate || 0, cst = +r.s_rate || 0;
+    const revOk = (r.c_cur || BASE) === BASE, cstOk = (r.s_cur || BASE) === BASE;
+    if (!revOk || !cstOk) { skippedFx++; continue; }
+    if (rev) income.set(m, K.round2((income.get(m) || 0) + rev));
+    if (cst) cost.set(m, K.round2((cost.get(m) || 0) + cst));
+    detail.push({ code: r.code, month: m, status: r.status, revenue: rev, cost: cst });
+  }
+  if (skippedFx) notes.push('فيه ' + skippedFx + ' نقلة مفتوحة بعملة غير الجنيه — مش داخلة في التوقعات.');
+  return { income: income, cost: cost, rows: detail, count: detail.length, note: notes.join(' ') };
+}
+
 // ---------- الحساب الأساسي ----------
 // deps: { K: compute, D: db module, cashbook: (cur, from, to) => { closing } }
 function computePlan(deps, opts) {
@@ -277,6 +311,8 @@ function computePlan(deps, opts) {
   // ٤) البنود اليدوية
   const items = listItems(D);
   const manual = expandItems(items, horizon);
+  const ops = opsProjection(D, K, st);
+  if (ops.note) notes.push(ops.note);
   const offCur = items.filter((i) => i.active && (i.cur || BASE) !== BASE);
   if (offCur.length) notes.push(`فيه ${offCur.length} بند بعملة غير الجنيه مش داخلين في الخطة.`);
 
@@ -285,23 +321,27 @@ function computePlan(deps, opts) {
   for (const m of horizon) {
     const r = recv.get(m) || 0, p = pay.get(m) || 0;
     const mn = manual.get(m) || { income: 0, obligations: 0, fixed: 0, lines: [] };
+    const opsInc = ops.income.get(m) || 0, opsCost = ops.cost.get(m) || 0;
     const collect = K.round2(r * pct / 100);
     const baselineM = bl.monthly || 0;
-    const revenue = K.round2(collect + mn.income);
-    const obligations = K.round2(p + mn.obligations + baselineM);
+    const revenue = K.round2(collect + mn.income + opsInc);
+    const obligations = K.round2(p + mn.obligations + baselineM + opsCost);
     const net = K.round2(revenue - obligations);
     bal = K.round2(bal + net);
     const income_lines = [];
     if (r) income_lines.push({ label: `تحصيل مستحقات عملاء (${pct}% من ${fmt(r)})`, amount: collect });
+    if (opsInc) income_lines.push({ label: 'من التشغيل: نقلات مفتوحة (سعر العميل)', amount: opsInc });
     for (const l of mn.lines) if (l.kind === 'income') income_lines.push({ label: l.label, amount: l.amount });
     const oblig_lines = [];
     if (p) oblig_lines.push({ label: 'سداد مستحقات موردين', amount: p });
+    if (opsCost) oblig_lines.push({ label: 'من التشغيل: نقلات مفتوحة (سعر المورد)', amount: opsCost });
     if (baselineM) oblig_lines.push({ label: `مصروفات متكررة (متوسط ${bl.months_div || bl.window} شهر)`, amount: baselineM });
     for (const l of mn.lines) if (l.kind === 'obligation') oblig_lines.push({ label: l.label + (l.bucket === 'fixed' ? ' · ثابت' : ''), amount: l.amount });
     rows.push({
       month: m, label: monthLabel(m),
       receivables: r, collect_pct: pct, collect,
       payables: p, baseline: baselineM, manual_income: mn.income, manual_obligations: mn.obligations, manual_fixed: mn.fixed,
+      ops_income: opsInc, ops_cost: opsCost,
       fixed: K.round2(mn.fixed + baselineM),
       revenue, obligations, net, balance: bal,
       income_lines, obligation_lines: oblig_lines,
@@ -319,7 +359,7 @@ function computePlan(deps, opts) {
       closing: rows.length ? rows[rows.length - 1].balance : opening,
       min_balance: minRow.balance, min_month: minRow.month,
     },
-    auto: acc, baseline_detail: bl, items,
+    auto: acc, baseline_detail: bl, items, ops_open: ops.count, ops_rows: ops.rows,
     settings: st, notes,
   };
 }
@@ -341,6 +381,145 @@ const MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'ما
 function monthLabel(m) { const [y, mm] = String(m).split('-').map(Number); return `${MONTHS_AR[mm - 1]} ${y}`; }
 
 // ---------- الراوتر ----------
+// ---------- سيناريوهات محفوظة · تنبيه عجز الكاش · مقارنة متوقع/فعلي (2026-12-09) ----------
+const r2 = (n) => Math.round((+n || 0) * 100) / 100;
+function nowStamp() { return new Date().toISOString().slice(0, 19).replace('T', ' '); }
+function rowsOf(plan) { return (plan && (plan.rows || plan.months)) || []; }
+function balOf(r) { return r.balance != null ? r.balance : (r.close != null ? r.close : 0); }
+function alertOf(plan, minCash) {
+  const mc = +minCash || (plan && +plan.min_cash) || 0;
+  const below = rowsOf(plan).filter(r => balOf(r) < mc).map(r => ({ month: r.month, label: r.label || monthLabel(r.month), balance: balOf(r) }));
+  return { min_cash: mc, below: below, first: below[0] || null, count: below.length };
+}
+function scenariosList(D) {
+  ensure(D.db);
+  return D.db.prepare('SELECT id,name,params,created_at,created_by FROM cash_plan_scenarios ORDER BY id DESC').all().map(r => {
+    let pp = {}; try { pp = JSON.parse(r.params || '{}'); } catch (e) { pp = {}; }
+    return { id: r.id, name: r.name, params: pp, created_at: r.created_at, created_by: r.created_by };
+  });
+}
+function scenarioSave(D, body, user) {
+  ensure(D.db);
+  const name = String((body && body.name) || '').trim().slice(0, 80);
+  if (!name) throw new Error('اكتب اسم للسيناريو');
+  const cur = settingsOf(D);
+  const params = {
+    scenario: (body && body.scenario) || cur.scenario,
+    collect_pct: (body && body.collect_pct != null && body.collect_pct !== '') ? clamp(+body.collect_pct, 0, 100) : cur.collect_pct,
+    baseline: (body && body.baseline != null) ? !!body.baseline : cur.baseline,
+    include_test: cur.include_test, months: cur.months, window: cur.window, min_cash: cur.min_cash
+  };
+  D.db.prepare('INSERT INTO cash_plan_scenarios(name,params,created_at,created_by) VALUES(?,?,?,?)').run(name, JSON.stringify(params), nowStamp(), user || '');
+  const id = D.db.prepare('SELECT id FROM cash_plan_scenarios ORDER BY id DESC LIMIT 1').get().id;
+  if (D.audit) D.audit(user, 'cash_plan_scenario_save', 'cash_plan', String(id), { name: name });
+  return { id: id, name: name, params: params };
+}
+function scenarioDelete(D, id, user) {
+  ensure(D.db);
+  const row = D.db.prepare('SELECT id,name FROM cash_plan_scenarios WHERE id=?').get(+id);
+  if (!row) throw new Error('السيناريو مش موجود');
+  D.db.prepare('DELETE FROM cash_plan_scenarios WHERE id=?').run(+id);
+  if (D.audit) D.audit(user, 'cash_plan_scenario_delete', 'cash_plan', String(id), { name: row.name });
+  return { deleted: 1, id: +id };
+}
+function optsOf(params) {
+  return { months: params.months, scenario: params.scenario, pct: params.collect_pct, baseline: params.baseline !== false, include_test: !!params.include_test };
+}
+function planFor(D, K, params) { return computePlan({ K: K, D: D, cashbook: require('./statements').cashbook }, optsOf(params || {})); }
+function totalsOf(plan) {
+  const rows = rowsOf(plan);
+  let revenue = 0, obligations = 0, net = 0, minb = null, end = 0;
+  rows.forEach(r => { revenue += (+r.revenue || 0); obligations += (+r.obligations || 0); net += (+r.net || 0); const b = balOf(r); if (minb === null || b < minb) minb = b; end = b; });
+  return { revenue: r2(revenue), obligations: r2(obligations), net: r2(net), min_balance: minb === null ? null : r2(minb), end_balance: r2(end) };
+}
+function comparePlans(D, K, aId, bId) {
+  const all = scenariosList(D);
+  const pick = (id) => all.find(x => String(x.id) === String(id)) || null;
+  const A = aId ? pick(aId) : null, B = bId ? pick(bId) : null;
+  if (aId && !A) throw new Error('السيناريو الأول مش موجود');
+  if (bId && !B) throw new Error('السيناريو التاني مش موجود');
+  const pa = A ? planFor(D, K, A.params) : planCached({ K: K, D: D }, {});
+  const pb = B ? planFor(D, K, B.params) : planCached({ K: K, D: D }, {});
+  const ra = rowsOf(pa), rb = rowsOf(pb), seen = {}, ms = [];
+  ra.concat(rb).forEach(r => { if (!seen[r.month]) { seen[r.month] = 1; ms.push(r.month); } });
+  ms.sort();
+  const series = ms.map(m => {
+    const x = ra.find(r => r.month === m), y = rb.find(r => r.month === m);
+    return { month: m, label: monthLabel(m), a_net: x ? r2(x.net) : null, b_net: y ? r2(y.net) : null, a_balance: x ? r2(balOf(x)) : null, b_balance: y ? r2(balOf(y)) : null };
+  });
+  const ta = totalsOf(pa), tb = totalsOf(pb);
+  return {
+    a: { id: A ? A.id : null, name: A ? A.name : 'الحالي', params: A ? A.params : settingsOf(D), totals: ta },
+    b: { id: B ? B.id : null, name: B ? B.name : 'الحالي', params: B ? B.params : settingsOf(D), totals: tb },
+    series: series,
+    diff: { net: r2((ta.net || 0) - (tb.net || 0)), min_balance: r2((ta.min_balance || 0) - (tb.min_balance || 0)) }
+  };
+}
+function snapshotSave(D, user, plan) {
+  ensure(D.db);
+  const payload = {
+    months: rowsOf(plan).map(r => ({ month: r.month, revenue: r2(r.revenue), obligations: r2(r.obligations), net: r2(r.net), balance: r2(balOf(r)) })),
+    scenario: plan.scenario, collect_pct: plan.collect_pct, min_cash: plan.min_cash
+  };
+  const first = (payload.months[0] || {}).month || '';
+  D.db.prepare('INSERT INTO cash_plan_snapshots(month,payload,created_at,created_by) VALUES(?,?,?,?)').run(first, JSON.stringify(payload), nowStamp(), user || '');
+  const id = D.db.prepare('SELECT id FROM cash_plan_snapshots ORDER BY id DESC LIMIT 1').get().id;
+  if (D.audit) D.audit(user, 'cash_plan_snapshot', 'cash_plan', String(id), { months: payload.months.length });
+  return { id: id, at: nowStamp(), months: payload.months.length };
+}
+function actualVsForecast(D, K) {
+  ensure(D.db);
+  const snap = D.db.prepare('SELECT * FROM cash_plan_snapshots ORDER BY id DESC LIMIT 1').get();
+  if (!snap) return { snapshot: null, rows: [], note: 'مفيش صورة محفوظة للتوقعات لسه — احفظ صورة أول الشهر، والمقارنة بتظهر بعد ما الشهر يعدي.' };
+  let payload = {}; try { payload = JSON.parse(snap.payload || '{}'); } catch (e) { payload = {}; }
+  const todayM = K.todayISO().slice(0, 7);
+  const out = [];
+  (payload.months || []).forEach(m => {
+    if (m.month >= todayM) return;
+    let actual = null;
+    try {
+      const from = m.month + '-01', next = addM(m.month, 1) + '-01';
+      const cbFrom = require('./statements').cashbook(BASE, null, from);
+      const cbTo = require('./statements').cashbook(BASE, null, next);
+      if (cbFrom && cbTo) actual = r2((+cbTo.closing || 0) - (+cbFrom.closing || 0));
+    } catch (e) { actual = null; }
+    out.push({ month: m.month, label: monthLabel(m.month), forecast_net: r2(m.net), actual_net: actual, diff: actual == null ? null : r2(actual - m.net) });
+  });
+  return {
+    snapshot: { id: snap.id, at: snap.created_at, scenario: payload.scenario, collect_pct: payload.collect_pct },
+    rows: out,
+    note: out.length ? '' : 'كل شهور الصورة لسه مجتش — المقارنة بتظهر بعد ما الشهر يعدي.'
+  };
+}
+async function extraRoute(x) {
+  const { req, res, p, method, u, send, readBody, bad, forbid, D, K, canWrite, canDelete } = x;
+  const user = (u && u.username) || '';
+  if (p[1] === 'scenarios' && method === 'GET') {
+    return send(res, 200, { rows: scenariosList(D), can: { write: canWrite, delete: canDelete } }), true;
+  }
+  if (p[1] === 'scenarios' && p[2] === 'delete' && method === 'POST') {
+    if (!canDelete) throw forbid('حذف السيناريو للأدمن بس');
+    const b = await readBody(req);
+    try { return send(res, 200, scenarioDelete(D, b && b.id, user)), true; } catch (e) { throw bad(e.message); }
+  }
+  if (p[1] === 'scenarios' && method === 'POST') {
+    if (!canWrite) throw forbid('حفظ السيناريو للمحاسب والأدمن بس');
+    const b = await readBody(req);
+    try { return send(res, 200, scenarioSave(D, b, user)), true; } catch (e) { throw bad(e.message); }
+  }
+  if (p[1] === 'compare' && method === 'GET') {
+    const q = new URL(req.url, 'http://x').searchParams;
+    try { return send(res, 200, comparePlans(D, K, q.get('a'), q.get('b'))), true; } catch (e) { throw bad(e.message); }
+  }
+  if (p[1] === 'snapshot' && method === 'POST') {
+    if (!canWrite) throw forbid('حفظ صورة التوقعات للمحاسب والأدمن بس');
+    return send(res, 200, snapshotSave(D, user, planCached({ K: K, D: D }, {}))), true;
+  }
+  if (p[1] === 'actual' && method === 'GET') {
+    return send(res, 200, actualVsForecast(D, K)), true;
+  }
+  return false;
+}
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid }) {
   if (!p || p[0] !== 'cashproj') return false;
   if (!READ.includes(u.role)) throw forbid('شاشة التوقعات النقدية للحسابات والإدارة فقط');
@@ -354,6 +533,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid 
       months: q.get('months'), scenario: q.get('scenario'), pct: q.get('pct'), baseline: q.get('baseline') !== '0',
     });
     plan.can = { write: canWrite, delete: canDelete };
+    plan.min_cash = settingsOf(D).min_cash;
+    plan.alert = alertOf(plan);
     return send(res, 200, plan), true;
   }
   if (method === 'GET' && p[1] === 'items') return send(res, 200, { rows: listItems(D), can: { write: canWrite, delete: canDelete } }), true;
@@ -378,9 +559,11 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid 
     if (b && b.collect_pct != null && b.collect_pct !== '') { const v = +b.collect_pct; if (!(v >= 0 && v <= 100)) throw bad('نسبة التحصيل من 0 لـ100'); next.collect_pct = v; }
     if (b && b.baseline != null) next.baseline = !!b.baseline;
     if (b && b.include_test != null) next.include_test = !!b.include_test;
+    if (b && b.min_cash != null && b.min_cash !== '') { const mv = +b.min_cash; if (!(mv >= 0)) throw bad('حد أمان الكاش لازم يكون صفر أو أكبر'); next.min_cash = mv; }
     D.setSetting(SETTINGS_KEY, next); D.audit(u.username, 'cash_plan_settings', 'cash_plan', '', next);
     return send(res, 200, { settings: settingsOf(D) }), true;
   }
+  if (await extraRoute({ req, res, p, method, u, send, readBody, bad, forbid, D: D, K: K, canWrite: canWrite, canDelete: canDelete })) return true;
   throw bad('مسار غير معروف');
 }
 
@@ -409,8 +592,8 @@ function report(depsIn) {
   for (const r of plan.rows) {
     if (Math.abs((r.revenue - r.obligations) - r.net) > 0.011) bad.push('صافي غلط في ' + r.month);
     if (Math.abs(r.fixed - (r.baseline + r.manual_fixed)) > 0.011) bad.push('عمود المصروفات الثابتة غلط في ' + r.month);
-    if (Math.abs(r.revenue - (r.collect + r.manual_income)) > 0.011) bad.push('الإيراد مش مجموع مصادره في ' + r.month);
-    if (Math.abs(r.obligations - (r.payables + r.manual_obligations + r.baseline)) > 0.011) bad.push('الالتزامات مش مجموع مصادرها في ' + r.month);
+    if (Math.abs(r.revenue - (r.collect + r.manual_income + (r.ops_income || 0))) > 0.011) bad.push('الإيراد مش مجموع مصادره في ' + r.month);
+    if (Math.abs(r.obligations - (r.payables + r.manual_obligations + r.baseline + (r.ops_cost || 0))) > 0.011) bad.push('الالتزامات مش مجموع مصادرها في ' + r.month);
   }
   let run = plan.opening_cash;
   for (const r of plan.rows) { run = Math.round((run + r.net) * 100) / 100; if (Math.abs(run - r.balance) > 0.011) bad.push('الرصيد التراكمي مقطوع في ' + r.month); }
@@ -438,4 +621,4 @@ if (require.main === module) {
   console.log('الاستخدام: node cashproj.js --check');
 }
 
-module.exports = { route, ensure, computePlan, planCached, settingsOf, listItems, saveItem, deleteItem, baseline, expandItems, openLines, report, READ, WRITE, ADMIN, SETTINGS_KEY, DDL, monthLabel };
+module.exports = { route, ensure, computePlan, planCached, settingsOf, listItems, saveItem, deleteItem, baseline, expandItems, openLines, report, READ, WRITE, ADMIN, SETTINGS_KEY, DDL, monthLabel, alertOf, scenariosList, scenarioSave, scenarioDelete, comparePlans, snapshotSave, actualVsForecast };

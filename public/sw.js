@@ -1,7 +1,7 @@
 // عامل الخدمة: يخلي التطبيق قابل للتثبيت، ويخزّن الأصول الثابتة (JS/CSS/خطوط/أيقونات) عشان يفتح بسرعة
 // وعلى شبكة ضعيفة، ويعرض صفحة "لا يوجد اتصال" بدل صفحة خطأ المتصفح.
 // الصفحة نفسها بتتراجع من السيرفر كل مرة (فأي نشر جديد يظهر فوراً)، ونداءات /api/ ما بتتحفظش أبداً.
-const CACHE = 'ops-shell-9f3a1c7d22';   // __BUILD__ بيستبدله السيرفر برقم بصمة البناء عند التقديم → كاش جديد مع كل نشر
+const CACHE = 'ops-shell-824177';   // __BUILD__ بيستبدله السيرفر برقم بصمة البناء عند التقديم → كاش جديد مع كل نشر
 const OFFLINE = '/offline.html', GAME = '/boot-fail.js';   // اللعبة بتتخزن عشان تشتغل والنت مقطوع
 const SHELL = [OFFLINE, GAME];
 const STATIC_DIR = /^\/(?:icons|fonts)\//;                 // مجلدات أصول ثابتة
@@ -51,5 +51,3 @@ self.addEventListener('notificationclick', (e) => {
   e.notification.close(); const url = (e.notification.data && e.notification.data.url) || '/'; const base = url.split('#')[0];
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => { const c = cs.find((x) => new URL(x.url).pathname === base); if (c) { c.postMessage({ type: 'open', url }); return c.focus(); } return self.clients.openWindow(url); }));
 });
-
-// build 2026-12-07T11:32:11Z

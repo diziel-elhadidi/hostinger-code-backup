@@ -143,15 +143,97 @@ function commonFaq(c) {
 }
 
 // ---- الصفحة الرئيسية: محتوى جاهز جوه index.html (التطبيق بيستبدله أول ما يشتغل) ----
+const HOME_COPY = {
+ "h1": "ديزل... منصتك لإدارة النقل البري الثقيل من أول نقطة للتحميل لحد التسليم",
+ "sub": "بتربطك بموردين نقل معتمدين وأصحاب عربيات ووكلاء في مكان واحد، ومعاك خطوة بخطوة في متابعة الرحلة والمستندات والحسابات من البداية للنهاية.",
+ "problem": "إدارة شحنات النقل البري بتتوزع عادة على مكالمات متفرقة ورسايل واتساب وورق وملفات إكسل منفصلة، وده بيخلي متابعة كل رحلة ومستنداتها وحساباتها مجهود يومي محتاج وقت وتركيز، خصوصًا لما يبقى فيه أكتر من مورد وأكتر من عربية في نفس الوقت.",
+ "solution": "ديزل منصة واحدة بتجمع صاحب البضاعة مع موردين النقل المعتمدين وأصحاب العربيات والوكلاء، وبتدي مساحة لإدارة الرحلة من الطلب لحد التسليم، مع متابعة للمستندات والحسابات الخاصة بكل عملية في مكان واحد.",
+ "who": "المنصة موجهة لأصحاب البضاعة اللي محتاجين ينقلوا شحناتهم براحة، وكمان لموردين النقل وأصحاب العربيات والوكلاء اللي بيدوروا على عمل وتنسيق أوضح لرحلاتهم.",
+ "features": [
+  [
+   "شبكة موردين معتمدين",
+   "وصول لمجموعة من موردين النقل وأصحاب العربيات والوكلاء المعتمدين على المنصة، بدل ما تدور وتتأكد من كل جهة لوحدها."
+  ],
+  [
+   "إدارة الرحلات في مكان واحد",
+   "متابعة كل رحلة من لحظة الطلب لحد التسليم من خلال المنصة، من غير ما تتوه بين وسايل تواصل مختلفة."
+  ],
+  [
+   "تنظيم المستندات",
+   "مستندات كل رحلة (زي الأوراق المرتبطة بالشحنة والتسليم) متجمعة ومرتبطة بالعملية نفسها، سهل ترجع لها وقت ما تحتاج."
+  ],
+  [
+   "متابعة الحسابات",
+   "حسابات كل عملية نقل مربوطة بالرحلة، وده بيسهّل عليك متابعة الالتزامات المالية الخاصة بكل طرف."
+  ],
+  [
+   "ربط أطراف العملية",
+   "صاحب البضاعة والمورد وصاحب العربية والوكيل، كل واحد بيشتغل من خلال نفس المنصة على نفس العملية."
+  ],
+  [
+   "مرونة التعامل مع أكتر من طرف",
+   "المنصة مبنية عشان تستوعب تعاملك مع أكتر من مورد وأكتر من عربية في نفس الوقت من غير تعارض في المتابعة."
+  ]
+ ],
+ "steps": [
+  "سجّل طلب النقل: تدخل بيانات الشحنة والرحلة المطلوبة على المنصة.",
+  "اختار المورد أو العربية المناسبة: تشوف الموردين وأصحاب العربيات والوكلاء المتاحين على المنصة وتختار المناسب للرحلة.",
+  "تابع الرحلة أول بأول: تتابع حالة الرحلة من خلال المنصة لحد ما توصل وتتسلّم.",
+  "راجع المستندات والحسابات: بعد التسليم، تراجع مستندات الرحلة وحساباتها من نفس المكان."
+ ],
+ "faq": [
+  [
+   "ديزل منصة إيه بالظبط؟",
+   "منصة بتربط صاحب البضاعة بموردين نقل معتمدين وأصحاب عربيات ووكلاء، ومعاها إدارة للرحلات والمستندات والحسابات."
+  ],
+  [
+   "مين يقدر يستخدم المنصة؟",
+   "أصحاب البضاعة اللي محتاجين ينقلوا شحناتهم، وكمان موردين النقل وأصحاب العربيات والوكلاء."
+  ],
+  [
+   "إزاي بتتابع الرحلة بعد التسجيل؟",
+   "من خلال المنصة نفسها، هتقدر تتابع حالة الرحلة من التسجيل لحد التسليم."
+  ],
+  [
+   "المستندات بتتسجل فين؟",
+   "كل رحلة ليها مستنداتها الخاصة متجمعة ومرتبطة بيها جوه المنصة."
+  ],
+  [
+   "فيه متابعة للحسابات الخاصة بكل رحلة؟",
+   "أيوه، حسابات كل عملية نقل مربوطة بالرحلة الخاصة بيها على المنصة."
+  ],
+  [
+   "لو عندي أكتر من شحنة في نفس الوقت؟",
+   "المنصة مصممة عشان تستوعب متابعة أكتر من رحلة ومورد وعربية في نفس الوقت."
+  ]
+ ],
+ "buttons": [
+  "سجّل طلب نقل الآن",
+  "اطلب عرض نقل",
+  "انضم كمورد نقل",
+  "انضم كصاحب عربية",
+  "تواصل معانا",
+  "اعرف أكتر عن ديزل",
+  "ابدأ رحلتك الأولى",
+  "تابع رحلتك"
+ ]
+};
+
+function homeCopyHtml() {
+  const C = HOME_COPY;
+  const feats = C.features.map(([t, x]) => `<li><b>${esc(t)}:</b> ${esc(x)}</li>`).join('');
+  const steps = C.steps.map(x => { const i = x.indexOf(':'); return i > 0 ? `<li><b>${esc(x.slice(0, i))}:</b>${esc(x.slice(i + 1))}</li>` : `<li>${esc(x)}</li>`; }).join('');
+  return `<h2>المشكلة / الحل / لمين</h2><p><b>المشكلة:</b> ${esc(C.problem)}</p><p><b>الحل:</b> ${esc(C.solution)}</p><p><b>لمين:</b> ${esc(C.who)}</p><h2>المميزات</h2><ul>${feats}</ul><h2>إزاي بتشتغل</h2><ol>${steps}</ol>`;
+}
 function homeSsr(base) {
-  const c = cfg(); const b = brand(); const on = pricesOn(c); const faq = commonFaq(c);
+  const c = cfg(); const b = brand(); const on = pricesOn(c); const faq = HOME_COPY.faq;
   const popular = []; for (const a of HUBS.slice(0, 3)) for (const z of ['أسيوط', 'المنيا', 'أسوان', 'القاهرة', 'الإسكندرية']) if (a !== z) popular.push([a, z]);
   const rows = popular.slice(0, 10).map(([a, z]) => { const x = on ? q(c, a, z, c.base_tons) : null; const d = PR.distance(c, a, z); return `<li><a href="${routeUrl(a, z)}">نقل بضائع من ${esc(a)} إلى ${esc(z)}</a>${d ? ` — حوالي ${n0(d.km)} كم` : ''}${x ? ` — ${priceStr(x)} للتريلا` : ''}</li>`; }).join('');
   const html = `<div class="sx-ssr" id="ssr-root">
-<h1>${esc(brandT())} للنقل البري والنقل الثقيل في مصر</h1>
-<p>${esc(b)} (${esc(legal())}) وسيط شحن بري للبضائع في مصر: بيوصّل صاحب البضاعة بمقدّم خدمة النقل. ${on ? 'السعر الاسترشادي بيطلع من الحاسبة في ثواني من غير تسجيل، و' : ''}الشاحنة بتظهر على الخريطة من موبايل السائق لحد التسليم. كل عميل ومورد وسائق بيرفع مستنداته وبتتراجع قبل أول رحلة.</p>
-<h2>إزاي بنشتغل</h2><ol><li>اطلب: من فين لفين، ونوع الحمولة ووزنها.</li><li>نأكّد: بنراجع الطلب ونبعتلك السعر والشاحنة المقترحة.</li><li>نحمّل: شاحنة وسائق متراجعين، وإنت بتوافق عليهم.</li><li>تتابع: الشاحنة على الخريطة لحد التسليم ورفع إثبات التسليم.</li></ol>
-${`<div class="sx-cta"><div><b>عايز تعرف سعر شحنتك؟</b><span>اطلب عرض سعر وهنرد عليك بسعر مكتوب قبل ما تتحرك.</span></div><div class="sx-cta-b"><a class="sx-btn" href="${esc(base)}/ar/quote">اطلب عرض سعر</a>${waLink() ? `<a class="sx-btn line" href="${esc(waLink())}" rel="nofollow">كلّمنا واتساب</a>` : ''}</div></div>`}
+<h1>${esc(HOME_COPY.h1)}</h1>
+<p>${esc(HOME_COPY.sub)}</p>
+${homeCopyHtml()}
+${`<div class="sx-cta"><div><b>عايز تعرف سعر شحنتك؟</b><span>اطلب عرض سعر وهنرد عليك بسعر مكتوب قبل ما تتحرك.</span></div><div class="sx-cta-b"><a class="sx-btn" href="https://diziel.com/ar/quote">سجّل طلب نقل الآن</a>${waLink() ? `<a class="sx-btn line" href="${esc(waLink())}" rel="nofollow">تواصل معانا</a>` : ''}</div></div>`}
 <h2>خطوط نقل مطلوبة</h2><ul>${rows}</ul><p><a href="/heavy-transport-egypt">النقل الثقيل في مصر</a> • <a href="/road-freight-egypt">النقل البري للبضائع</a> • <a href="/cargo">أنواع الحمولات</a> • <a href="/routes">كل خطوط النقل</a> • <a href="/cities">المحافظات والمدن</a> • <a href="/trucks">أنواع الشاحنات</a></p>
 </div>`;
   const faqBlock = `<section class="sx-faq" id="ssr-faq"><h2>أسئلة شائعة</h2>${faq.map(([qq, a]) => `<details><summary>${esc(qq)}</summary><p>${esc(a)}</p></details>`).join('')}<p class="sx-more"><a href="/faq">كل الأسئلة</a> • <a href="/prices">أسعار النقل</a> • <a href="/routes">خطوط النقل</a> • <a href="/trucks">أنواع الشاحنات</a></p></section>`;
@@ -203,7 +285,7 @@ function routePage(base, a, z) {
   const body = `<h1>نقل بضائع من ${esc(a)} إلى ${esc(z)}</h1>
 <p class="sx-lead">نقل بري من ${esc(a)} إلى ${esc(z)} على مسافة حوالي <b>${n0(d.km)} كم</b>${approx}.${main ? ` السعر الاسترشادي لتريلا ${c.base_tons} طن: <b>${priceStr(main)}</b>.` : ''} الشاحنة بتظهر على الخريطة من موبايل السائق لحد التسليم.</p>
 ${ABOUT[a] || ABOUT[z] ? `<ul class="sx-facts">${ABOUT[a] ? `<li><b>${esc(a)}:</b> ${esc(ABOUT[a])}</li>` : ''}${ABOUT[z] ? `<li><b>${esc(z)}:</b> ${esc(ABOUT[z])}</li>` : ''}</ul>` : ''}
-${qs.length ? `<h2>السعر الاسترشادي حسب الوزن</h2><div class="sx-tw"><table><thead><tr><th scope="col">الوزن</th><th scope="col">السعر الاسترشادي</th><th scope="col">للطن</th></tr></thead><tbody>${qs.map(([t, x]) => `<tr><td>${t} طن</td><td>${priceStr(x)}</td><td>${n0(x.per_ton)} جنيه</td></tr>`).join('')}</tbody></table></div><p class="sx-note">الوزن الأقل من ${c.base_tons} طن بيتحاسب كرحلة كاملة. ${esc(c.note || '')}</p>` : ''}
+${qs.length ? `<h2>السعر الاسترشادي حسب الوزن (حاسبة الطن)</h2><div class="sx-tw"><table><thead><tr><th scope="col">الوزن</th><th scope="col">السعر الاسترشادي</th><th scope="col">للطن</th></tr></thead><tbody>${qs.map(([t, x]) => `<tr><td>${t} طن</td><td>${priceStr(x)}</td><td>${n0(x.per_ton)} جنيه</td></tr>`).join('')}</tbody></table></div><p class="sx-note">الوزن الأقل من ${c.base_tons} طن بيتحاسب كرحلة كاملة. الجدول ده للطن — السيراميك بيتسعّر بالبالتة من قايمة العميل. ${esc(c.note || '')}</p>` : ''}
 ${ex.length ? `<h2>السعر ده جاي منين؟</h2><div class="sx-tw"><table><caption>شرائح المسافة على الخط ده</caption><thead><tr><th scope="col">الجزء من المسافة</th><th scope="col">كم</th><th scope="col">جنيه للطن لكل كيلو</th><th scope="col">جنيه للطن</th></tr></thead><tbody>${ex.map(s => `<tr><td>${n0(s.from)} – ${n0(s.to)} كم</td><td>${n0(s.km)}</td><td>${s.rate}</td><td>${s.amount.toLocaleString('en-US')}</td></tr>`).join('')}</tbody></table></div><p>مجموع الشرائح = سعر الطن، وبيتضرب في ${c.base_tons} طن. <a href="/prices">طريقة حساب الأسعار</a></p>` : ''}
 <h2>الشاحنات المناسبة</h2><p>${TRUCKS.slice(0, 6).map(t => `<a href="/trucks/${t.s}">${esc(t.n)}</a>`).join(' • ')} — اختار النوع حسب البضاعة. <a href="/trucks">دليل أنواع الشاحنات</a></p>
 ${cta(`اطلب نقلة من ${a} إلى ${z}`)}
@@ -279,10 +361,11 @@ function agentPage(base) {
 <h2>ليه تبقى وكيل ${esc(b)}؟</h2><ul class="sx-cards">${gains.map(([t, x]) => `<li><h3>${esc(t)}</h3><p>${esc(x)}</p></li>`).join('')}</ul>
 <h2>شغل رسمي وواضح</h2><ul class="sx-facts"><li>عقد بينك وبين ${esc(b)} بيحدد طبيعة العلاقة، حدود المسؤولية، آلية الدفع، وإمتى العمولة تستحق.</li><li>حسابات واضحة: كل نقلة وعمولتها والمدفوع لك قدامك في حسابك.</li><li>تدريب ونماذج متابعة ومؤشرات أداء، عشان كل وكيل يشتغل بنفس الجودة.</li><li>بنبدأ بتجربة في منطقة أو اتنين، وبعدها التوسع على أساس الأرقام الفعلية.</li></ul>
 <h2>خطوات الانضمام</h2><ol class="ag-steps">${steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
-<section class="ag-join" id="join"><h2>سجّل طلب الوكالة</h2><p class="sx-note">بعد التسجيل هتدخل حسابك علطول وترفع المستندات. الإدارة هتراجعها وتفعّل حسابك كوكيل.</p>
+<section class="ag-join" id="join"><h2>سجّل طلب الوكالة</h2><p class="sx-note">بعد التسجيل هنبعتلك كود تأكيد على الإيميل، وبعد ما تأكده هتدخل حسابك على طول وترفع المستندات. الإدارة هتراجعها وتفعّل حسابك كوكيل.</p>
 <form id="ag-form" novalidate>
 <label>الاسم الرباعي *<input name="name" autocomplete="name" required minlength="3" maxlength="120"></label>
 <label>رقم الموبايل * <small>(هو اسم المستخدم)</small><input name="phone" type="tel" inputmode="tel" dir="ltr" placeholder="01012345678" autocomplete="tel" required></label>
+<label>الإيميل * <small>(هيوصلك عليه كود تأكيد الحساب)</small><input name="email" type="email" dir="ltr" inputmode="email" autocomplete="email" required maxlength="120" placeholder="name@gmail.com"></label>
 <label>المحافظة والمنطقة اللي هتشتغل فيها *<input name="address" required maxlength="200" placeholder="مثال: المنيا — مركز ملوي"></label>
 <label>مجال الوكالة<select name="contact">${AG.TRACKS.map(opt).join('')}</select></label>
 <label>عدد السائقين والملاك اللي تقدر تسجّلهم تقريباً<input name="trucks_count" type="number" inputmode="numeric" min="1"></label>
@@ -291,6 +374,12 @@ function agentPage(base) {
 <label>أعد كتابة كلمة المرور *<input name="password2" type="password" autocomplete="new-password" required></label>
 <div class="hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
 <p class="ag-err full" id="ag-err" role="alert"></p>
+<div class="full" id="ag-otp" hidden>
+  <p class="sx-note" id="ag-otp-note">بعتنالك كود تأكيد على الإيميل. اكتبه هنا لتفعيل الحساب.</p>
+  <label>كود التأكيد (6 أرقام)<input id="ag-otp-code" type="text" inputmode="numeric" dir="ltr" maxlength="6" autocomplete="one-time-code" placeholder="123456"></label>
+  <div class="ag-go"><button class="sx-btn" type="button" id="ag-otp-go">أكّد الحساب</button><button class="sx-btn ghost" type="button" id="ag-otp-again">ابعته تاني</button></div>
+  <p class="ag-err" id="ag-otp-msg" role="alert"></p>
+</div>
 <div class="full ag-go"><button class="sx-btn" type="submit">سجّل كوكيل</button><span class="sx-note">عندك حساب؟ <a href="/agent/">ادخل حساب الوكيل</a></span></div>
 </form></section>
 ${faqHtml(faq)}`;

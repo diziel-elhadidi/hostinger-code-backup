@@ -37,7 +37,7 @@ const done = (o) => AP.isApproved(o) && K.FIN_OP.has(o.status) && (+o._pod > 0);
 function stats(c, a) {
   const drivers = c.R.drivers.filter(x => x.agent === a.code), parties = c.R.parties.filter(x => x.agent === a.code && SUP_TYPES.includes(x.type));
   const dset = new Set(drivers.map(x => x.code)), pset = new Set(parties.map(x => x.code)); const pct = +a.trip_pct || 0, fee = +a.reg_fee || 0;
-  const ops = c.R.operations.filter(o => done(o) && (dset.has(o.driver) || pset.has(o.supplier))).sort((x, y) => (y.delivery_date || y.start_date || '').localeCompare(x.delivery_date || x.start_date || '') || y.id - x.id);
+  const ops = c.R.operations.filter(o => !K.TEST_FLAG(o) && done(o) && (dset.has(o.driver) || pset.has(o.supplier))).sort((x, y) => (y.delivery_date || y.start_date || '').localeCompare(x.delivery_date || x.start_date || '') || y.id - x.id);
   const trips = ops.map(o => { const egp = o.s_cur === M.BASE_CUR && o.supplier_price != null; const value = egp ? r2(o.supplier_price) : null;
     return { code: o.code, date: o.delivery_date || o.start_date || '', from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', driver: o.driver, driver_name: o.driver_name || '', supplier: o.supplier, supplier_name: o.supplier_name || '', by: dset.has(o.driver) ? 'driver' : 'supplier', value, commission: value == null ? null : r2(value * pct / 100), note: egp ? '' : o.supplier_price == null ? 'لسه من غير سعر' : 'بعملة غير الجنيه' }; });
   const worked = new Set(); for (const o of ops) { if (dset.has(o.driver)) worked.add('d|' + o.driver); if (pset.has(o.supplier)) worked.add('p|' + o.supplier); }
@@ -68,6 +68,21 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const invites = D.db.prepare('SELECT di.*, d.name AS driver_name, d.phone AS driver_phone FROM driver_invites di LEFT JOIN drivers d ON d.code=di.driver WHERE di.agent=? ORDER BY di.id DESC LIMIT 30').all(a.code);
       return send(res, 200, { agent: agentView(a), company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', sum: x.sum, recruits: x.recruits, trips: x.trips.slice(0, 200), payouts: x.payouts.map(y => ({ amount: y.amount, date: y.date, note: y.note || '' })), signups: pendingSignups(a.code), invites }), true;
     }
+    if (p[1] === 'search' && method === 'GET') {   // بحث على السيرفر في سائقين وملاك وعربيات وطلبات الوكيل — بنفس مطبّع البحث الموحّد
+      const L = require('./list'); const q = String((url.searchParams && url.searchParams.get('q')) || '').trim().slice(0, 60);
+      const out = { q, drivers: [], parties: [], trucks: [], signups: [] };
+      if (L.dzFlat(q).length >= 2) {
+        const f = L.dzFlatLike(q);
+        out.drivers = D.db.prepare(`SELECT code, name, phone FROM drivers WHERE agent=? AND (${L.SQ('code')} LIKE ? OR ${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY code LIMIT 50`).all(a.code, f, f, f);
+        out.parties = D.db.prepare(`SELECT code, name, type, phone FROM parties WHERE agent=? AND (${L.SQ('code')} LIKE ? OR ${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY code LIMIT 50`).all(a.code, f, f, f);
+        out.trucks = D.db.prepare(`SELECT ta.truck, ta.status, t.head_plate, t.type FROM truck_agents ta LEFT JOIN trucks t ON t.code=ta.truck WHERE ta.agent=? AND ta.status='active' AND (${L.SQ('ta.truck')} LIKE ? OR ${L.SQ('t.head_plate')} LIKE ? OR ${L.SQ('t.type')} LIKE ?) ORDER BY ta.truck LIMIT 50`).all(a.code, f, f, f);
+        out.signups = D.db.prepare(`SELECT id, kind, name, phone, status FROM signups WHERE agent=? AND (${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY id DESC LIMIT 50`).all(a.code, f, f);
+      }
+      return send(res, 200, out), true;
+    }
+    if (p[1] === 'company-docs' && method === 'GET') {
+      return send(res, 200, { docs: D.db.prepare('SELECT id,title,number,extra,expiry,state,sort FROM company_docs ORDER BY sort, id').all() });
+    }
     if (p[1] === 'drivers' && p[2] === 'invite' && method === 'POST') {
       const b = await readBody(req); const q = String(b.target || b.driver || b.phone || '').trim(); if (!q) throw bad('اكتب كود السائق أو رقم موبايله');
       const c = K.computeAll(); const OB = require('./onboard'); const ph = OB.phoneNorm(q);
@@ -82,11 +97,60 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (du.length) require('./notify').safe(() => require('./notify').notify(du, { title: 'دعوة ربط من وكيل', body: `${a.name} بعت لك دعوة ربط مع وكالته.`, url: '/driver/', tag: 'dinv-' + id }));
       return send(res, 200, { ok: true, id, driver: { code: d.code, name: d.name } }), true;
     }
+    // ---- قسم «سائقين»: قائمة سائقين الوكيل، إضافة، إيقاف/تشغيل، ومستنداتهم ----
+    if (p[1] === 'drivers' && !p[2] && method === 'GET') {
+      const rows = D.db.prepare(`SELECT d.code, d.name, d.phone, d.license_no, d.license_exp, d.status, d.approval, d.agent,
+        (SELECT COUNT(*) FROM attachments a WHERE a.entity='drivers' AND a.ref_code=d.code) AS docs
+        FROM drivers d WHERE d.agent=? ORDER BY d.id DESC LIMIT 200`).all(a.code);
+      return send(res, 200, { drivers: rows }), true;
+    }
+    if (p[1] === 'drivers' && !p[2] && method === 'POST') {
+      const b = await readBody(req);
+      const name = String(b.name || '').trim().slice(0, 80), phone = String(b.phone || '').replace(/[^\d+]/g, '');
+      if (name.length < 3) throw bad('اكتب اسم السائق');
+      if (!/^0?1\d{9}$/.test(phone)) throw bad('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01');
+      const ph = phone.startsWith('0') ? phone : '0' + phone;
+      const c = K.computeAll();
+      if (c.R.drivers.some(x => String(x.phone || '').replace(/\D/g, '').slice(-10) === ph.slice(-10))) throw bad('فيه سائق مسجّل بنفس الموبايل');
+      const nd = { name, phone: ph, license_no: String(b.license_no || '').trim().slice(0, 40) || null, license_exp: /^\d{4}-\d{2}-\d{2}$/.test(b.license_exp || '') ? b.license_exp : null,
+        national_id: String(b.national_id || '').trim().slice(0, 20) || null, status: 'نشط', approval: 'بانتظار الاعتماد', source: 'وكيل', agent: a.code, join_date: K.todayISO() };
+      let code = null;
+      D.tx(() => { code = D.insert('drivers', nd, u.username); D.audit(u.username, 'agent_driver_create', 'drivers', code, { agent: a.code }); });
+      return send(res, 200, { ok: true, code }), true;
+    }
+    if (p[1] === 'drivers' && p[2] && p[3] === 'status' && method === 'POST') {
+      const code = String(p[2]); const b = await readBody(req);
+      const d = D.db.prepare('SELECT code, name, status, agent FROM drivers WHERE code=?').get(code);
+      if (!d) throw nf('السائق غير موجود'); if (d.agent !== a.code) throw forbid('السائق ده مش على وكالتك');
+      const on = !!b.active; const st = on ? 'نشط' : 'غير نشط';
+      if (d.status === st) return send(res, 200, { ok: true, status: st }), true;
+      D.tx(() => { D.db.prepare('UPDATE drivers SET status=?, updated_at=?, updated_by=? WHERE code=?').run(st, D.now(), u.username, code);
+        D.audit(u.username, on ? 'agent_driver_activate' : 'agent_driver_suspend', 'drivers', code, { agent: a.code, status: st }); });
+      return send(res, 200, { ok: true, status: st }), true;
+    }
+    if (p[1] === 'drivers' && p[2] && p[3] === 'docs') {
+      const code = String(p[2]);
+      const d = D.db.prepare('SELECT code, agent FROM drivers WHERE code=?').get(code);
+      if (!d || d.agent !== a.code) throw nf('السائق مش على وكالتك');
+      if (method === 'GET') {
+        const rows = D.db.prepare("SELECT id, kind, name, size, note, created_at FROM attachments WHERE entity='drivers' AND ref_code=? ORDER BY id DESC LIMIT 100").all(code);
+        return send(res, 200, { docs: rows }), true;
+      }
+      if (method === 'POST') {
+        const b = await readBody(req, 9e6);
+        const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
+        const kind = String(b.kind || 'مستند سائق').slice(0, 40);
+        const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)')
+          .run('drivers', code, kind, f.name, f.mime, f.size, f.stored, String(b.note || '').slice(0, 200) || null, D.now(), u.username).lastInsertRowid);
+        D.audit(u.username, 'agent_driver_doc', 'drivers', code, { id, kind });
+        return send(res, 200, { ok: true, id }), true;
+      }
+    }
     if (p[1] === 'docs') {
       const c = K.computeAll(); const docsMod = require('./docs');
       const drivers = c.R.drivers.filter(x => x.agent === a.code), parties = c.R.parties.filter(x => x.agent === a.code && SUP_TYPES.includes(x.type));
       const dset = new Set(drivers.map(x => x.code)), pset = new Set(parties.map(x => x.code));
-      const myOps = c.R.operations.filter(o => AP.isApproved(o) && o.status !== 'ملغاة' && (dset.has(o.driver) || pset.has(o.supplier))).map(o => o.code);
+      const myOps = c.R.operations.filter(o => !K.TEST_FLAG(o) && AP.isApproved(o) && o.status !== 'ملغاة' && (dset.has(o.driver) || pset.has(o.supplier))).map(o => o.code);
       if (method === 'GET' && !p[2]) {
         if (!myOps.length) return send(res, 200, { docs: [] }), true;
         const rows = D.db.prepare(`SELECT id, entity, ref_code, kind, name, size, note, created_at FROM attachments WHERE entity='operations' AND ref_code IN (${myOps.map(() => '?').join(',')}) ORDER BY id DESC LIMIT 200`).all(...myOps).filter(x => docsMod.SHIPMENT_KINDS.includes(x.kind));
@@ -117,9 +181,11 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   }
   const a = byCode(p[1]); if (!a) throw nf('الوكيل غير موجود');
   if (method === 'GET' && !p[2]) {
-    if (!moneySee(u)) return send(res, 200, { agent: agentLite(a), can_edit: false, can_pay: false }), true;
+    // قرار محمد (2026-12-08 01:02): الشركة تشوف كل عربية تابعة لأي وكيل وحالتها — عرض للقراءة بس، مفيش تغيير من هنا
+    const trucksOf = () => D.db.prepare("SELECT ta.truck, ta.party, ta.status, ta.created_at, ta.decided_at, t.head_plate, t.type, t.status AS truck_status, t.approval, p.name AS party_name FROM truck_agents ta LEFT JOIN trucks t ON t.code=ta.truck LEFT JOIN parties p ON p.code=ta.party WHERE ta.agent=? AND ta.id=(SELECT MAX(x.id) FROM truck_agents x WHERE x.truck=ta.truck AND x.agent=ta.agent) ORDER BY ta.id DESC").all(a.code);
+    if (!moneySee(u)) return send(res, 200, { agent: agentLite(a), can_edit: false, can_pay: false, trucks: trucksOf() }), true;
     const c = K.computeAll(); const x = stats(c, a); const usr = D.db.prepare('SELECT username,active,last_login FROM users WHERE id=?').get(a.user_id) || {};
-    return send(res, 200, Object.assign(agentView(a), { username: usr.username || '', last_login: usr.last_login || null, sum: x.sum, recruits: x.recruits, trips: x.trips, payouts: x.payouts, signups: pendingSignups(a.code), can_pay: canPay(u), can_edit: EX.isMgr(u) })), true;
+    return send(res, 200, Object.assign(agentView(a), { username: usr.username || '', last_login: usr.last_login || null, sum: x.sum, recruits: x.recruits, trips: x.trips, payouts: x.payouts, signups: pendingSignups(a.code), trucks: trucksOf(), can_pay: canPay(u), can_edit: EX.isMgr(u) })), true;
   }
   if (method === 'PUT' && !p[2]) {
     if (!EX.isMgr(u)) throw forbid('تعديل بيانات الوكيل للإدارة'); const b = await readBody(req); const set = {};
@@ -139,9 +205,15 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     const ent = b.entity === 'drivers' ? 'drivers' : b.entity === 'parties' ? 'parties' : null; if (!ent) throw bad('اختر سائق أو مورد'); const row = D.getRow(ent, String(b.code || '')); if (!row) throw nf('السجل غير موجود');
     if (ent === 'parties' && !SUP_TYPES.includes(row.type)) throw bad('الوكيل بيتربط بالموردين وملاك السيارات بس');
     if (method === 'POST') { if (row.agent && row.agent !== a.code) throw bad(`${row.code} مربوط بالوكيل ${row.agent}. فك الربط الأول.`); D.db.prepare(`UPDATE "${ent}" SET agent=? WHERE code=?`).run(a.code, row.code); }
-    else if (method === 'DELETE') { if (row.agent !== a.code) throw bad('السجل مش مربوط بالوكيل ده'); D.db.prepare(`UPDATE "${ent}" SET agent=NULL WHERE code=?`).run(row.code); }
+    let reason = null;
+    if (method === 'DELETE') {   // الفصل لازم سبب مكتوب + يتسجل مين عمله وامتى (زي إيقاف التحقق بخطوتين)
+      if (row.agent !== a.code) throw bad('السجل مش مربوط بالوكيل ده');
+      reason = clip(b.reason || '', 300).trim();
+      if (reason.length < 4) throw bad('اكتب سبب فك الربط — بيتسجل في سجل التدقيق باسمك ووقت الفك');
+      D.db.prepare(`UPDATE "${ent}" SET agent=NULL WHERE code=?`).run(row.code);
+    }
     else throw nf();
-    D.bump(); D.audit(u.username, method === 'POST' ? 'agent_link' : 'agent_unlink', ent, row.code, { agent: a.code }); return send(res, 200, { ok: true }), true;
+    D.bump(); D.audit(u.username, method === 'POST' ? 'agent_link' : 'agent_unlink', ent, row.code, { agent: a.code, reason, by: u.username, by_name: u.name || u.username, at: D.now() }); return send(res, 200, { ok: true, reason }), true;
   }
   if (p[2] === 'payouts') {   // المدفوع للوكيل من عمولته
     if (!canPay(u)) throw forbid('تسجيل المدفوع للوكيل للإدارة والحسابات');

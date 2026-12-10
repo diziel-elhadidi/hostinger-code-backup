@@ -141,17 +141,32 @@ async function createPayLink(input) {
   if (data && typeof data === 'object') link = data.redirectUrl || data.RedirectUrl || data.url || null;
   if (!link && typeof data === 'string') link = data;
   if (!link) {
-    const m = /https:\/\/www\.easykash\.net\/DirectPayV1\/[A-Za-z0-9_-]+/.exec(text);
+    const m = /https?:\/\/(?:www\.)?easykash\.net\/+DirectPayV1\/+[A-Za-z0-9_-]+/i.exec(text);
     if (m) link = m[0];
   }
   if (!link) throw fail('NO_LINK', 'الرد مفيهوش لينك دفع: ' + text.slice(0, 300));
 
-  const productCode = String(link).replace(HOSTED_PREFIX, '').replace(/\/+$/, '');
+  const productCode = productCodeOf(link);
   return { redirectUrl: link, productCode, request: req.body };
 }
 
 // Order is fixed by EasyKash's docs: ProductCode, Amount, ProductType, PaymentMethod, status,
 // easykashRef, customerReference — concatenated with no separators, values exactly as received.
+// كود المنتج عند إيزي كاش = آخر جزء في لينك الدفع، مهما كان شكل الدومين:
+// https://www.easykash.net/DirectPayV1/BFE5045 و https://easykash.net//DirectPayV1/BFE5045
+// وأي شكل تاني (بروتوكول/شرطة زيادة/من غير www) لازم يطلعوا نفس الكود BFE5045
+function productCodeOf(link) {
+  const s = String(link == null ? '' : link);
+  const m = /\/DirectPayV1\/+([A-Za-z0-9_-]+)/i.exec(s);
+  if (m) return m[1];
+  const tail = s.replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop() || '';
+  return /^[A-Za-z0-9_-]+$/.test(tail) ? tail : '';
+}
+
+// سماحية فرق بسيط بين المدفوع والمستحق: بيتسجل كرسم مزود مش كخطأ
+const FEE_TOLERANCE_PCT = 0.02, FEE_TOLERANCE_MIN = 2;
+function feeTolerance(expected) { const e = Number(expected); if (!Number.isFinite(e) || e <= 0) return 0; return Math.max(Math.round(e * FEE_TOLERANCE_PCT * 100) / 100, FEE_TOLERANCE_MIN); }
+
 function callbackBaseString(payload, overrides) {
   const p = payload || {};
   const pick = (key) => {
@@ -230,14 +245,22 @@ function applyCallback({ payload, secret, expectedAmount, channelId = null, stor
 
   // mismatchPolicy 'reject' stops the write (default). 'flag' writes the row but leaves it
   // "معلقة" for a human, so a real payment is never lost and never auto-marked as settled.
-  let flag = null;
+  // فرق صغير (لغاية 2% أو 2 جنيه، الأكبر فيهم) بيتقبل كرسم مزود: البوليصة بتتسجل بالمستحق
+  // والفرق بيتسجل في عمود fee منفصل عشان يبان في التقارير.
+  let flag = null, base = amount, fee = 0, shortfall = 0;
   if (expectedAmount == null) {
-    if (mismatchPolicy === 'flag') flag = 'المبلغ المستحق مش معروف';
-  } else if (Math.abs(amount - Number(expectedAmount)) > 0.009) {
-    if (mismatchPolicy !== 'flag') {
+    // 2026-12-09: مفيش مستحق معروف = مفيش دليل إن الدفعة دي سداد كامل — تتسجل معلقة دايمًا مهما كانت السياسة
+    flag = 'المبلغ المستحق مش معروف';
+  } else {
+    const exp = Math.round(Number(expectedAmount) * 100) / 100;
+    const diff = Math.round((amount - exp) * 100) / 100;
+    const tol = feeTolerance(exp);
+    if (Math.abs(diff) <= 0.009) { base = exp; }
+    else if (diff > 0 && diff <= tol) { base = exp; fee = diff; }
+    else if (diff < 0 && -diff <= tol) { base = amount; shortfall = Math.round(-diff * 100) / 100; }
+    else if (mismatchPolicy !== 'flag') {
       throw fail('AMOUNT_MISMATCH', `المبلغ في الـ callback ${amount} مش مطابق للمستحق ${expectedAmount}`);
-    }
-    flag = `مبلغ مختلف عن المستحق (${expectedAmount})`;
+    } else { flag = `مبلغ مختلف عن المستحق (${expectedAmount})`; }
   }
 
   const easykashRef = String(payload.easykashRef || '');
@@ -249,7 +272,8 @@ function applyCallback({ payload, secret, expectedAmount, channelId = null, stor
   const row = {
     bol_id: ref.bolId,
     operation: ref.milestone,
-    amount,
+    amount: base,
+    fee,
     cur: 'EGP',
     paid_at: now().toISOString(),
     ref: easykashRef,
@@ -257,11 +281,13 @@ function applyCallback({ payload, secret, expectedAmount, channelId = null, stor
     payer: payload.BuyerName || null,
     in_channel_id: channelId,
     out_channel_id: null,
-    note: ['EasyKash', payload.PaymentMethod, payload.ProductCode, flag].filter(Boolean).join(' · '),
+    note: ['EasyKash', payload.PaymentMethod, payload.ProductCode, flag,
+      fee > 0 ? 'رسم مزود ' + fee.toFixed(2) : null,
+      shortfall > 0 ? 'أقل من المستحق بـ ' + shortfall.toFixed(2) : null].filter(Boolean).join(' · '),
     created_by: 'easykash',
   };
   store.insert(row);
-  return { applied: true, duplicate: false, easykashRef, flagged: Boolean(flag), row };
+  return { applied: true, duplicate: false, easykashRef, flagged: Boolean(flag), fee, shortfall, row };
 }
 
 async function inquire({ apiKey, customerReference, fetchImpl }) {
@@ -385,7 +411,7 @@ function settlementEta(paidAt, { businessDays = 5 } = {}) {
 
 // ---------------------------------------------------------------------------
 // المستحق لكل مرحلة، من إجمالي البوليصة والمدفوع عليها.
-// ديزيل بتحصّل ٢٠٪ دفعة مقدمة، وبعد التحميل ٥٠٪، والباقي قبل التنزيل.
+// ديزل بتحصّل ٢٠٪ دفعة مقدمة، وبعد التحميل ٥٠٪، والباقي قبل التنزيل.
 // يعني النسب التراكمية: ٢٠٪ ثم ٧٠٪ ثم ١٠٠٪. النسب قابلة للتعديل من هنا لو الاتفاق اتغير.
 // ---------------------------------------------------------------------------
 const MILESTONE_CUMULATIVE_PCT = Object.freeze({ deposit: 0.2, half: 0.7, balance: 1 });
@@ -439,6 +465,10 @@ module.exports = {
   parseRef,
   buildPayRequest,
   createPayLink,
+  productCodeOf,
+  feeTolerance,
+  FEE_TOLERANCE_PCT,
+  FEE_TOLERANCE_MIN,
   callbackBaseString,
   amountVariants,
   verifyCallback,

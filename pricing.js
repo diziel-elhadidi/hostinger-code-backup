@@ -12,7 +12,7 @@ const PLACES = [['القاهرة', 30.04, 31.24], ['الجيزة', 30.01, 31.21]
   ['طنطا', 30.79, 31.0], ['الزقازيق', 30.59, 31.5], ['بنها', 30.46, 31.18], ['شبين الكوم', 30.55, 31.01], ['دمنهور', 31.04, 30.47], ['كفر الشيخ', 31.11, 30.94], ['الفيوم', 29.31, 30.84], ['بني سويف', 29.07, 31.1], ['المنيا', 28.1, 30.75],
   ['أسيوط', 27.18, 31.18], ['سوهاج', 26.56, 31.69], ['قنا', 26.16, 32.72], ['الأقصر', 25.69, 32.64], ['أسوان', 24.09, 32.9], ['الغردقة', 27.26, 33.81], ['سفاجا', 26.73, 33.94], ['مرسى مطروح', 31.35, 27.24], ['الخارجة', 25.44, 30.55],
   ['العريش', 31.13, 33.8], ['العين السخنة', 29.6, 32.32], ['العاشر من رمضان', 30.3, 31.74], ['السادس من أكتوبر', 29.94, 30.92], ['مدينة السادات', 30.36, 30.53], ['برج العرب', 30.85, 29.6], ['العاصمة الإدارية', 30.02, 31.76],
-  ['العبور', 30.23, 31.48], ['بدر', 30.14, 31.72], ['العلمين', 30.83, 28.95], ['كوم أمبو', 24.47, 32.95], ['إدفو', 24.98, 32.87], ['نجع حمادي', 26.05, 32.24], ['توشكى', 22.78, 31.48], ['شرق العوينات', 22.58, 28.72], ['أبو سمبل', 22.34, 31.63],
+  ['العبور', 30.23, 31.48], ['بدر', 30.14, 31.72], ['العلمين', 30.83, 28.95], ['كوم أمبو', 24.47, 32.95], ['إدفو', 24.98, 32.87], ['نجع حمادي', 26.05, 32.24], ['توشكى', 22.7885, 31.4387], ['شرق العوينات', 22.5732, 28.5232], ['أبو سمبل', 22.34, 31.63],
   // مدن ومناطق صناعية إضافية
   ['حلوان', 29.85, 31.33], ['15 مايو', 29.85, 31.38], ['القاهرة الجديدة', 30.03, 31.47], ['الشروق', 30.13, 31.62], ['الشيخ زايد', 30.04, 30.98], ['شبرا الخيمة', 30.13, 31.24], ['قليوب', 30.18, 31.21], ['الخانكة', 30.22, 31.37],
   ['العياط', 29.62, 31.26], ['المحلة الكبرى', 30.97, 31.17], ['كفر الزيات', 30.82, 30.82], ['زفتى', 30.71, 31.24], ['منوف', 30.47, 30.93], ['قويسنا', 30.56, 31.15], ['ميت غمر', 30.72, 31.26], ['السنبلاوين', 30.88, 31.46],
@@ -80,14 +80,25 @@ const ALIASES = { 'السادس من أكتوبر': ['6 أكتوبر', 'أكتو
   'بنها': ['القليوبية'], 'الخارجة': ['الوادي الجديد'], 'الغردقة': ['البحر الأحمر'], 'العريش': ['شمال سيناء'], 'الطور': ['جنوب سيناء', 'طور سيناء'], 'كفر الشيخ': ['كفرالشيخ'], 'مدينة السادات': ['السادات'],
   'القاهرة الجديدة': ['التجمع', 'التجمع الخامس'], 'المحلة الكبرى': ['المحلة'], 'شبرا الخيمة': ['شبرا'], 'الصالحية الجديدة': ['الصالحية'], 'العبور': ['مدينة العبور'], 'بدر': ['مدينة بدر'], 'الجيزة': ['جيزة'], 'القنطرة': ['القنطرة غرب', 'القنطرة شرق'], 'الواحات البحرية': ['الباويطي'], 'بلطيم': ['البرلس'], 'النوبارية': ['النوبارية الجديدة'], 'الدخيلة': ['ميناء الدخيلة'], 'أبو قير': ['ميناء أبو قير'], 'المطرية دقهلية': ['المطرية الدقهلية'], 'مدينة بدر البحيرة': ['بدر البحيرة'], 'سانت كاترين': ['سانت كاترين'], 'الكيلو 21': ['الكيلو ٢١'], 'القناطر الخيرية': ['القناطر'], 'ميناء دمياط': ['ميناء دمياط'], 'أبو رواش': ['ابو رواش الصناعية'], 'القاهرة': ['مصر', 'قاهرة'] };
 const ROUND_STEPS = [0, 1, 5, 10, 25, 50, 100];
+const { FUEL_REF, FUEL_REF_DATE, FUEL_REF_NOTE, FUEL_PRICE_DATE } = require('./fuel-ref');   // رقم واحد في مكان واحد: fuel-ref.js
+// أرضية الوزن (جدول 380): بترجّع أقل سعر مسموح للوزن ده. صفر = مفيش أرضية.
+function floorFor(cfg, tons) {
+  const wf = (cfg && cfg.weight_floor) || null; if (!wf || !wf.on) return 0;
+  const t = +tons || 0, t1 = +wf.t1_tons || 30, t2 = +wf.t2_tons || 50;
+  if (t <= t1) return +wf.t1_egp || 0;
+  if (t <= t2) return +wf.t2_egp || 0;
+  const step = Math.max(1, +wf.step_tons || 5), egp = +wf.step_egp || 0;
+  return (+wf.t2_egp || 0) + Math.ceil((t - t2) / step) * egp;
+}
 
 function defaults() {
   const types = (D.getSettings().lists.truck_types || []).slice(0, 30);
   return {
     enabled: true, public_on: true, show_tariff: true, base_tons: 30, min_km: 50,
-    tiers: [{ upto: 50, rate: 3.5 }, { upto: 100, rate: 3 }, { upto: 200, rate: 2 }, { upto: 300, rate: 1.5 }, { upto: 450, rate: 1 }, { upto: 750, rate: 0.5 }, { upto: 1100, rate: 0.5 }, { upto: 1700, rate: 0.5 }],
+    tiers: [{ upto: 100, rate: 3 }, { upto: 200, rate: 2 }, { upto: 500, rate: 1 }, { upto: null, rate: 0.75 }],   // جدول 380 (قرار محمد 2026-12-10): ٣ حتى ١٠٠ · ٢ حتى ٢٠٠ · ١ حتى ٥٠٠ · ٠٫٧٥ بعد كده
     weight_tiers: [{ upto: null, pct: 0.0075 }],
-    fuel: { on: false, base: 0, current: 0, share: 0.35 },
+    weight_floor: { on: true, t1_tons: 30, t1_egp: 5000, t2_tons: 50, t2_egp: 6250, step_tons: 5, step_egp: 250 },   // جدول 380: ٣٠ طن = ٥٬٠٠٠ · ٥٠ طن = ٦٬٢٥٠ · +٢٥٠ لكل ٥ طن فوق الـ٥٠
+    fuel: { on: true, price: 22.5, base: 0, current: 0, share: 0.35 },
     factors: [
       { id: 'truck', name: 'نوع السيارة', ask: true, options: (types.length ? types : ['تريلا']).map(t => ({ label: t, mult: 1, add: 0 })) },
       { id: 'road', name: 'حالة الطريق', ask: false, options: [{ label: 'طريق عادي', mult: 1, add: 0 }] },
@@ -95,10 +106,49 @@ function defaults() {
       { id: 'kind', name: 'نوع النقل', ask: false, options: [{ label: 'نقل عادي', mult: 1, add: 0 }] },
       { id: 'insurance', name: 'التأمين', ask: false, options: [{ label: 'بدون تأمين', mult: 1, add: 0 }] }],
     min_price: 0, round_to: 50, spread: 0, road_factor: 1.25, routes: [], places: [],
+    // ---- 2026-12-07: مدخلات المحور والحد المسموح والتكلفة والهامش (كلها إعدادات، مش أرقام في الكود) ----
+    policy: { increase_pct: 0, max_weight_tons: 0, over_limit_pct: 0, over_limit_egp: 0, block_over: false },
+    truck_cap: {},   // 2026-12-10 (محمد): الحمل المسموح لكل نوع عربية (طن) — إعداد مستقل عن «الحد الأدنى للفوترة». فاضي = نرجع لـ truck_type_min_tons
+    axles: { on: true, options: [
+      { n: 2, label: '٢ محور', max_tons: 0, mult: 1, add: 0 },
+      { n: 3, label: '٣ محاور', max_tons: 0, mult: 1, add: 0 },
+      { n: 4, label: '٤ محاور', max_tons: 0, mult: 1, add: 0 },
+      { n: 5, label: '٥ محاور', max_tons: 0, mult: 1, add: 0 }] },
+    cost: { on: false, driver_in: true, per_km: [{ upto: null, rate: 0 }], per_trip: 0, per_ton: 0, truck_mult: {} },
+    margin: { min_pct: 0, target_pct: 0 },
+    fx: {},
+    calib: null,   // 2026-12-07: نتيجة آخر معايرة (بتتحفظ في الإعدادات وبتظهر في تاب المعايرة)
+    sample: null,   // 2026-12-10: عيّنة الكشوف — أرقامها null لحد ما تتحقق (التحذير بيترسم منها)
+    // ---- 2026-12-07 (قواعد محمد): العطلة/الغرامة (demurrage) — كل رقم في الجدول ده بيتعدّل من الشاشة ----
+    demurrage: { on: true, rules: [
+      { id: 'local', label: 'محلي / فرش', match: 'محلي', truck: '', free_load_h: 6, free_unload_h: 6, free_days: 0, amount: 500, currency: 'EGP', unit: 'once', unsure: 'unit', note: '٦ ساعات تحميل + ٦ ساعات تفريغ مجانًا' },
+      { id: 'local_reefer', label: 'محلي / براد', match: 'محلي', truck: 'براد', free_load_h: 6, free_unload_h: 6, free_days: 0, amount: 3000, currency: 'EGP', unit: 'once', unsure: 'unit', note: 'زي الفرش بس ٣٠٠٠ ج' },
+      { id: 'gulf', label: 'الخليج (دولي)', match: 'السعودية، الإمارات، الكويت، قطر، البحرين، عمان', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 0, amount: 100, currency: 'USD', unit: 'once', unsure: 'unit', note: 'بعد المدة المتفق عليها' },
+      { id: 'sudan', label: 'السودان', match: 'السودان', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 15, amount: 1500, currency: 'EGP', unit: 'once', unsure: 'currency', note: 'بعد ١٥ يوم من التحميل' },
+      { id: 'libya', label: 'ليبيا', match: 'ليبيا', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 8, amount: 1500, currency: 'EGP', unit: 'once', unsure: 'currency', note: 'بعد ٨ أيام من التحميل' },
+      { id: 'rafah', label: 'رفح', match: 'رفح', truck: '', free_load_h: 0, free_unload_h: 0, free_days: 3, amount: 2000, currency: 'EGP', unit: 'once', unsure: 'currency', note: 'بعد ٣ أيام من التحميل', origin: 'العريش', origin_free_days: 2 }],
+      note: 'العدّ من وقت التحميل الفعلي لحد وقت التفريغ الفعلي. اللي عليه «لسه مش متأكد» مستني رد محمد (بالساعة ولا باليوم، وعملة الـ١٥٠٠).' },
     note: 'السعر استرشادي وغير ملزم. السعر النهائي بعد مراجعة فريق ديزل لتفاصيل الشحنة.',
   };
 }
-const get = () => { const s = D.getSettings().pricing; return s && typeof s === 'object' && Array.isArray(s.tiers) ? s : defaults(); };
+const get = () => {
+  const s = D.getSettings().pricing; if (!(s && typeof s === 'object' && Array.isArray(s.tiers))) return defaults();
+  const d = defaults(); const out = Object.assign({}, d, s);
+  // 2026-12-10: المرجع وتاريخه من fuel-ref.js — مكان واحد، وبيتبعت للواجهة بدل ما تتكتب في app.js
+  out.fuel = Object.assign({}, out.fuel || {}, { ref: FUEL_REF, ref_date: FUEL_REF_DATE, price_date: FUEL_PRICE_DATE, ref_note: FUEL_REF_NOTE });
+  // 2026-12-07: إعدادات قديمة (قبل المحاور/التكلفة/الهامش/العملات) بتكمّل من الافتراضي، عشان الشاشة والحاسبة متقعش
+  for (const k of ['policy', 'axles', 'cost', 'margin', 'fx']) { if (!s[k] || typeof s[k] !== 'object') out[k] = d[k]; }
+  if (!out.axles.options || !out.axles.options.length) out.axles = d.axles;
+  if (!out.cost.per_km || !out.cost.per_km.length) out.cost = d.cost;
+  if (typeof out.margin.min_pct !== 'number' || typeof out.margin.target_pct !== 'number') out.margin = d.margin;
+  if (typeof out.policy.max_weight_tons !== 'number') out.policy = d.policy;
+  if (!out.truck_cap || typeof out.truck_cap !== 'object' || Array.isArray(out.truck_cap)) out.truck_cap = {};
+  // 2026-12-10: الحمل المسموح الفعلي بعد الـfallback — الشاشة بتعرض الرقم الحقيقي مش خانة فاضية
+  { const _tf = (out.factors || []).find(f => f.id === 'truck'); const eff = {};
+    for (const o of ((_tf || {}).options || [])) { const n = capacityOf(out, o.label); if (n > 0) eff[String(o.label)] = n; }
+    out.truck_cap_eff = eff; }
+  return out;
+};
 
 // ---------- تنقية وحفظ الإعدادات ----------
 function clean(b, bad) {
@@ -106,6 +156,7 @@ function clean(b, bad) {
   const txt = (v, l, max) => { const s = String(v ?? '').trim(); if (!s) throw bad(`${l}: مطلوب`); if (s.length > max) throw bad(`${l}: أطول من ${max} حرف`); return s; };
   if (!b || typeof b !== 'object') throw bad('بيانات التسعير غير صحيحة');
   const out = { enabled: !!b.enabled, public_on: !!b.public_on, show_tariff: !!b.show_tariff };
+  out.multi_truck_mode = (b.multi_truck_mode === 'full' || b.multi_truck_mode === 'max') ? b.multi_truck_mode : 'tons';
   out.base_tons = num(b.base_tons, 'الوزن الأساسي', 1, 200); out.min_km = num(b.min_km, 'أقل مسافة محاسبة', 0, 500);
   if (!Array.isArray(b.tiers) || !b.tiers.length || b.tiers.length > 20) throw bad('شرائح المسافة: من شريحة واحدة إلى 20 شريحة');
   let prev = 0; out.tiers = b.tiers.map((t, i) => { const last = i === b.tiers.length - 1; const open = last && (t.upto === null || t.upto === '' || t.upto === undefined);
@@ -115,14 +166,19 @@ function clean(b, bad) {
   prev = out.base_tons; out.weight_tiers = wt.map((t, i) => { const last = i === wt.length - 1; const open = last && (t.upto === null || t.upto === '' || t.upto === undefined);
     const upto = open ? null : num(t.upto, `شريحة الوزن ${i + 1} (حتى طن)`, 1, 1000); if (upto !== null && upto <= prev) throw bad(`شريحة الوزن ${i + 1}: نهايتها لازم تكون أكبر من ${prev} طن`); if (upto !== null) prev = upto;
     return { upto, pct: num(t.pct, `شريحة الوزن ${i + 1} (الزيادة لكل طن)`, 0, 0.2) }; });
-  const f = b.fuel || {}; out.fuel = { on: !!f.on, base: num(f.base ?? 0, 'سعر السولار المرجعي', 0, 1000), current: num(f.current ?? 0, 'سعر السولار الحالي', 0, 1000), share: num(f.share ?? 0, 'نسبة السولار من التكلفة', 0, 1) };
-  if (out.fuel.on && !(out.fuel.base > 0 && out.fuel.current > 0)) throw bad('تعديل السولار: اكتب السعر المرجعي والسعر الحالي (أكبر من صفر) أو أوقف التعديل');
+  const f = b.fuel || {}; out.fuel = { on: !!f.on, price: num(f.price ?? FUEL_REF, 'سعر الوقود (جنيه/لتر)', 0, 1000), ref: FUEL_REF, ref_date: FUEL_REF_DATE };
+  // 2026-12-10: مصدر السعر وتاريخه كانوا بيضيعوا مع أي حفظ من الشاشة — بنحافظ عليهم
+  { const fu0 = (() => { try { return (D.getSettings().pricing || {}).fuel || {}; } catch (e) { return {}; } })(); const src = (f.source != null ? String(f.source) : String(fu0.source || '')).trim().slice(0, 120); if (src) out.fuel.source = src;
+    const up = (f.updated_at != null ? String(f.updated_at) : String(fu0.updated_at || '')).trim().slice(0, 40); if (up) out.fuel.updated_at = up; }   // حقل إدخال واحد — المعامل محسوب
+  if (out.fuel.on && !(out.fuel.price > 0)) throw bad('سعر الوقود: اكتب السعر (أكبر من صفر) أو أوقف التعديل');
   const fs = Array.isArray(b.factors) ? b.factors : []; if (fs.length > 12) throw bad('العوامل: 12 عامل بحد أقصى'); const ids = new Set();
   out.factors = fs.map((x, i) => { const name = txt(x.name, `اسم العامل ${i + 1}`, 40); let id = /^[a-z0-9_]{1,24}$/.test(String(x.id || '')) ? String(x.id) : 'f' + Math.random().toString(36).slice(2, 9); while (ids.has(id)) id += 'x'; ids.add(id);
     const ops = Array.isArray(x.options) ? x.options : []; if (!ops.length || ops.length > 30) throw bad(`العامل (${name}): من اختيار واحد إلى 30 اختيار`);
-    return { id, name, ask: !!x.ask, options: ops.map((o, j) => { const label = txt(o.label, `العامل (${name}) الاختيار ${j + 1}`, 40); const r = { label, mult: num(o.mult ?? 1, `العامل (${name}): المعامل`, 0.1, 10), add: num(o.add ?? 0, `العامل (${name}): الإضافة`, -1e6, 1e6) };
+    return { id, name, ask: !!x.ask, options: ops.map((o, j) => { const label = txt(o.label, `العامل (${name}) الاختيار ${j + 1}`, 40); const r = { label, off: !!o.off, mult: num(o.mult ?? 1, `العامل (${name}): المعامل`, 0.1, 10), add: num(o.add ?? 0, `العامل (${name}): الإضافة`, -1e6, 1e6) };
       if (o.mode === 'm3') Object.assign(r, { mode: 'm3', first: num(o.first ?? 15, `${label}: سعر المتر للكيلو الأول`, 0, 1e5), per_km: num(o.per_km ?? 4, `${label}: سعر المتر لكل كيلو بعده`, 0, 1e4), density: num(o.density ?? 1.4, `${label}: الطن في المتر`, 0.1, 5), cap: num(o.cap ?? 20, `${label}: سعة العربية (متر)`, 1, 500) });
+      else if (o.mode === 'km') Object.assign(r, { mode: 'km', per_km: num(o.per_km ?? 6, `${label}: سعر الكيلومتر`, 0, 1e4), min: num(o.min ?? 0, `${label}: أقل سعر للنقلة`, 0, 1e7) });   // 2026-12-10: تسعير بالكيلومتر (الجامبو) — مش بالطن
       else if (o.mode === 'ask') r.mode = 'ask'; return r; }) }; });
+  { const wf = b.weight_floor || {}; out.weight_floor = { on: wf.on === undefined ? true : !!wf.on, t1_tons: num(wf.t1_tons ?? 30, 'أرضية الوزن: الوزن الأول (طن)', 1, 200), t1_egp: num(wf.t1_egp ?? 0, 'أرضية الوزن: مبلغ الوزن الأول', 0, 1e7), t2_tons: num(wf.t2_tons ?? 50, 'أرضية الوزن: الوزن التاني (طن)', 1, 200), t2_egp: num(wf.t2_egp ?? 0, 'أرضية الوزن: مبلغ الوزن التاني', 0, 1e7), step_tons: num(wf.step_tons ?? 5, 'أرضية الوزن: كل كام طن', 1, 50), step_egp: num(wf.step_egp ?? 0, 'أرضية الوزن: الزيادة لكل خطوة', 0, 1e6) }; if (!(out.weight_floor.t2_tons > out.weight_floor.t1_tons)) throw bad('أرضية الوزن: الوزن التاني لازم يكون أكبر من الأول'); }
   out.min_price = num(b.min_price ?? 0, 'أقل سعر', 0, 1e7); out.round_to = num(b.round_to ?? 0, 'التقريب', 0, 100); if (!ROUND_STEPS.includes(out.round_to)) throw bad('التقريب: اختر من القائمة');
   out.spread = num(b.spread ?? 0, 'هامش النطاق', 0, 0.5); out.road_factor = num(b.road_factor ?? 1.25, 'معامل الطريق', 1, 2);
   const rs = Array.isArray(b.routes) ? b.routes : []; if (rs.length > 500) throw bad('المسافات المسجلة: 500 مسار بحد أقصى');
@@ -130,6 +186,85 @@ function clean(b, bad) {
   const ps = Array.isArray(b.places) ? b.places : []; if (ps.length > 300) throw bad('الأماكن الإضافية: 300 مكان بحد أقصى');
   out.places = ps.map((p, i) => { const name = txt(p.name, `المكان الإضافي ${i + 1} (الاسم)`, 40); return { name, lat: num(p.lat, `المكان (${name}): خط العرض`, 15, 35), lng: num(p.lng, `المكان (${name}): خط الطول`, 20, 40),
     aliases: (Array.isArray(p.aliases) ? p.aliases : String(p.aliases || '').split(/[،,]/)).map(x => String(x).trim()).filter(Boolean).slice(0, 10).map(x => x.slice(0, 40)) }; });
+  // ---- 2026-12-07: المحور / السياسة / التكلفة / الهامش / العملات ----
+  // القاعدة: أي خانة مش جاية في الطلب بتاخد قيمتها الحالية (مش الافتراضي)، عشان شاشة التسعير القديمة متمسحهاش
+  const cur0 = get(); const frac = (v, l, max) => { const n = num(v, l, 0, max); return n; };
+  const pol = b.policy || {};
+  out.policy = {
+    increase_pct: 'increase_pct' in pol ? frac(pol.increase_pct ?? 0, 'نسبة الزيادة العامة', 1) : ((cur0.policy || {}).increase_pct || 0),
+    max_weight_tons: 'max_weight_tons' in pol ? num(pol.max_weight_tons ?? 0, 'الحد المسموح للوزن (طن)', 0, 200) : ((cur0.policy || {}).max_weight_tons || 0),
+    over_limit_pct: 'over_limit_pct' in pol ? frac(pol.over_limit_pct ?? 0, 'نسبة الزيادة لكل طن فوق الحد', 1) : ((cur0.policy || {}).over_limit_pct || 0),
+    over_limit_egp: 'over_limit_egp' in pol ? num(pol.over_limit_egp ?? 0, 'جنيه لكل طن فوق الحد', 0, 1e5) : ((cur0.policy || {}).over_limit_egp || 0),
+    block_over: 'block_over' in pol ? !!pol.block_over : !!(cur0.policy || {}).block_over };
+  // 2026-12-10 (محمد): الحمل المسموح لكل نوع عربية — أي نوع مش جاي في الطلب بيفضل زي ما هو، والفاضي/الصفر = نرجع للحد الأدنى للفوترة
+  { const tcIn = b.truck_cap;
+    if (tcIn && typeof tcIn === 'object' && !Array.isArray(tcIn)) {
+      const map = {}; let cnt = 0;
+      for (const key of Object.keys(tcIn)) { if (cnt >= 60) break; const t = String(key || '').trim().slice(0, 40); if (!t) continue;
+        const raw = tcIn[key]; const v = (raw === '' || raw == null) ? 0 : num(raw, `الحمل المسموح (${t})`, 0, 200);
+        if (v > 0) { map[t] = Math.round(v * 100) / 100; cnt++; } }
+      out.truck_cap = map;
+    } else out.truck_cap = (cur0.truck_cap && typeof cur0.truck_cap === 'object' && !Array.isArray(cur0.truck_cap)) ? cur0.truck_cap : {}; }
+  // 2026-12-10: clean() كان بيرمي sales_layer (طبقة البيع: العمولة/الإدارية/الستاكينج/الحالات) — أي حفظ من شاشة التسعير
+  // كان بيرجّعها للافتراضي بتاع db.js:251 عند أول ريستارت. بنحافظ على الموجود، وأي تعديل جاي بيتراكب فوقه.
+  { const slCur = (cur0.sales_layer && typeof cur0.sales_layer === 'object' && !Array.isArray(cur0.sales_layer)) ? cur0.sales_layer : {};
+    const slIn = (b.sales_layer && typeof b.sales_layer === 'object' && !Array.isArray(b.sales_layer)) ? b.sales_layer : {};
+    const sl = Object.assign({}, slCur, slIn); if (Object.keys(sl).length) out.sales_layer = sl; }
+  const axIn = b.axles || null;
+  if (axIn) {
+    const ops = Array.isArray(axIn.options) ? axIn.options : [];
+    if (!ops.length || ops.length > 12) throw bad('المحاور: من محور واحد لـ 12');
+    const seenN = new Set();
+    out.axles = { on: !!axIn.on, options: ops.map((o, i) => { const n = Math.trunc(num(o.n, `المحور ${i + 1}: عدد المحاور`, 1, 12)); if (seenN.has(n)) throw bad(`المحاور: الرقم ${n} مكرر`); seenN.add(n);
+      return { n, label: txt(o.label ?? `${n} محور`, `المحور ${i + 1}: الاسم`, 40), max_tons: num(o.max_tons ?? 0, `المحور ${i + 1}: الحد المسموح (طن)`, 0, 200), mult: num(o.mult ?? 1, `المحور ${i + 1}: معامل السعر`, 0.1, 10), add: num(o.add ?? 0, `المحور ${i + 1}: إضافة ثابتة`, -1e6, 1e6) }; }) };
+  } else out.axles = (cur0.axles && Array.isArray(cur0.axles.options) && cur0.axles.options.length) ? cur0.axles : defaults().axles;
+  const cIn = b.cost || null;
+  if (cIn) {
+    const pk = Array.isArray(cIn.per_km) ? cIn.per_km : [{ upto: null, rate: 0 }];
+    if (!pk.length || pk.length > 12) throw bad('تكلفة الكيلومترات: من شريحة واحدة لـ 12');
+    let pv = 0;
+    const perKm = pk.map((t, i) => { const last = i === pk.length - 1; const open = last && (t.upto === null || t.upto === '' || t.upto === undefined);
+      const upto = open ? null : num(t.upto, `تكلفة الشريحة ${i + 1} (حتى كم)`, 1, 10000); if (upto !== null && upto <= pv) throw bad(`تكلفة الشريحة ${i + 1}: نهايتها لازم تكون أكبر من ${pv} كم`); if (upto !== null) pv = upto;
+      return { upto, rate: num(t.rate ?? 0, `تكلفة الشريحة ${i + 1} (جنيه/كم)`, 0, 1000) }; });
+    const tm = {}; const src = (cIn.truck_mult && typeof cIn.truck_mult === 'object') ? cIn.truck_mult : {};
+    for (const [k, v] of Object.entries(src)) { const name = String(k).slice(0, 40); const m = num(v, `معامل تكلفة (${name})`, 0.1, 10); if (m !== 1) tm[name] = m; }
+    out.cost = { on: !!cIn.on, driver_in: cIn.driver_in === undefined ? true : !!cIn.driver_in, per_km: perKm,
+      per_trip: num(cIn.per_trip ?? 0, 'تكلفة ثابتة لكل رحلة', 0, 1e7), per_ton: num(cIn.per_ton ?? 0, 'تكلفة لكل طن', 0, 1e6), truck_mult: tm };
+  } else out.cost = (cur0.cost && Array.isArray(cur0.cost.per_km)) ? cur0.cost : defaults().cost;
+  const mIn = b.margin || null;
+  out.margin = mIn ? { min_pct: frac(mIn.min_pct ?? 0, 'الحد الأدنى للهامش', 1), target_pct: frac(mIn.target_pct ?? 0, 'الهامش المستهدف', 1) } : ((cur0.margin && typeof cur0.margin === 'object') ? cur0.margin : defaults().margin);
+  const fxIn = b.fx || null;
+  if (fxIn) { const fx = {}; for (const [k, v] of Object.entries(fxIn)) { const c = String(k).toUpperCase().slice(0, 4); if (!/^[A-Z]{3,4}$/.test(c)) throw bad('كود العملة لازم 3 حروف (مثال USD)'); fx[c] = num(v, `سعر صرف ${c}`, 0.000001, 1e6); } out.fx = fx; }
+  else out.fx = (cur0.fx && typeof cur0.fx === 'object') ? cur0.fx : {};
+  // ---- العطلة (demurrage): كل الأرقام من الطلب، وأي حقل مش جاي بياخد قيمته الحالية ----
+  { const dmIn = b.demurrage; const curDm = (cur0.demurrage && Array.isArray(cur0.demurrage.rules)) ? cur0.demurrage : defaults().demurrage;
+    if (dmIn && typeof dmIn === 'object' && Array.isArray(dmIn.rules)) {
+      if (dmIn.rules.length > 20) throw bad('جدول العطلة: 20 بند بحد أقصى');
+      const seen = new Set();
+      const rules = dmIn.rules.map((r, i) => {
+        const id = /^[a-z0-9_]{1,24}$/.test(String(r.id || '')) ? String(r.id) : 'r' + (i + 1);
+        if (seen.has(id)) throw bad(`العطلة: البند ${id} مكرر`); seen.add(id);
+        const unit = ['once', 'hour', 'day'].includes(r.unit) ? r.unit : 'once';
+        const cur3 = String(r.currency || 'EGP').trim().toUpperCase().slice(0, 4);
+        return { id, label: txt(r.label, `العطلة (البند ${i + 1}): الاسم`, 40), match: String(r.match || '').trim().slice(0, 200),
+          truck: String(r.truck || '').trim().slice(0, 40),
+          free_load_h: num(r.free_load_h ?? 0, `العطلة (${r.label}): سماح التحميل بالساعات`, 0, 240),
+          free_unload_h: num(r.free_unload_h ?? 0, `العطلة (${r.label}): سماح التفريغ بالساعات`, 0, 240),
+          free_days: num(r.free_days ?? 0, `العطلة (${r.label}): سماح بالأيام`, 0, 120),
+          amount: num(r.amount ?? 0, `العطلة (${r.label}): المبلغ`, 0, 1e7), currency: /^[A-Z]{3,4}$/.test(cur3) ? cur3 : 'EGP', unit,
+          unsure: ['unit', 'currency', ''].includes(String(r.unsure || '')) ? String(r.unsure || '') : '',
+          note: String(r.note || '').trim().slice(0, 120),
+          origin: String(r.origin || '').trim().slice(0, 40), origin_free_days: num(r.origin_free_days ?? 0, `العطلة (${r.label}): سماح لو التحميل من ${r.origin || 'مكان تاني'}`, 0, 120) };
+      });
+      out.demurrage = { on: dmIn.on === undefined ? true : !!dmIn.on, rules, note: String(dmIn.note || '').trim().slice(0, 300) };
+    } else out.demurrage = curDm;
+  }
+  // المعايرة: بتتحفظ جوه نفس الإعدادات، وبترجع زي ما هي لو الطلب مش جايبها (شاشة التسعير القديمة مش بتمسحها)
+  { const c = b.calib; if (c && typeof c === 'object' && Array.isArray(c.lines)) { const js = JSON.stringify(c); if (js.length > 150000) throw bad('نتيجة المعايرة أكبر من المسموح — قسم الرحلات على خطوط أقل'); out.calib = c; }
+    else out.calib = (cur0.calib && Array.isArray(cur0.calib.lines)) ? cur0.calib : null; }
+  { const sm = b.sample || null; const nz = (v) => (v == null || v === '' || !Number.isFinite(+v)) ? null : +v;
+    if (sm && typeof sm === 'object') out.sample = { have: nz(sm.have), total: nz(sm.total), missing: nz(sm.missing), source: sm.source == null ? null : String(sm.source).slice(0, 200), set_at: sm.set_at ? String(sm.set_at).slice(0, 40) : null };
+    else out.sample = (cur0.sample && typeof cur0.sample === 'object') ? cur0.sample : null; }
   out.note = String(b.note ?? '').trim().slice(0, 300);
   return out;
 }
@@ -152,13 +287,17 @@ function allPlaces(cfg) {
 function placeNames(cfg) { return allPlaces(cfg).map(p => p.name); }
 // يلاقي المكان حتى لو مكتوب بشكل مختلف: همزات، ة/ه، "ال"، رقم بدل كلمة، أول الاسم أو جزء منه، أو غلطة إملائية بسيطة
 function resolve(cfg, text) {
-  const all = allPlaces(cfg); const a = norm(text), l = loose(text); if (!a || !l) return { place: null, suggest: [] };
-  const hit = all.find(p => p.keys.some(k => norm(k) === a)) || all.find(p => p.keys.some(k => loose(k) === l)); if (hit) return { place: hit };
-  if (l.length >= 3) { const start = all.filter(p => p.keys.some(k => loose(k).startsWith(l))); if (start.length === 1) return { place: start[0] };
-    const part = start.length ? start : all.filter(p => p.keys.some(k => loose(k).includes(l))); if (part.length === 1) return { place: part[0] }; if (part.length > 1) return { place: null, suggest: part.slice(0, 5).map(p => p.name) }; }
-  const scored = all.map(p => ({ p, d: Math.min(...p.keys.map(k => { const lk = loose(k); return Math.min(lev(lk, l), ...lk.split(' ').filter(w => w.length >= 3).map(w => lev(w, l) + 1)); })) })).sort((x, y) => x.d - y.d);
-  const max = l.length <= 4 ? 1 : 2; if (scored[0] && scored[0].d <= max && !(scored[1] && scored[1].d === scored[0].d)) return { place: scored[0].p };
-  return { place: null, suggest: scored.filter(x => x.d <= max + 1).slice(0, 5).map(x => x.p.name) };
+  // 2026-12-10 (قرار Main): ممنوع المطابقة التقريبية الصامتة. الاسم لازم يطابق بالظبط (أو اسم بديل مسجّل صريح)
+  // أو يبدأ بـ… بشكل وحيد. أي حاجة تانية = فشل بصوت عالي (unmatched) ومش بتتسعر على مدينة تانية.
+  const all = allPlaces(cfg); const a = norm(text), l = loose(text); if (!a || !l) return { place: null, suggest: [], unmatched: true };
+  let hit = all.find(p => p.keys.some(k => norm(k) === a));
+  if (hit) return { place: hit, match: norm(hit.name) === a ? 'exact' : 'alias' };
+  hit = all.find(p => p.keys.some(k => loose(k) === l));
+  if (hit) return { place: hit, match: norm(hit.name) === a ? 'exact' : 'alias' };
+  if (l.length >= 4) { const st = all.filter(p => p.keys.some(k => loose(k).startsWith(l)));
+    if (st.length === 1) return { place: st[0], match: 'prefix' };
+    if (st.length > 1) return { place: null, suggest: st.slice(0, 5).map(p => p.name), unmatched: true, reason: 'أكتر من مكان بنفس البداية' }; }
+  return { place: null, suggest: [], unmatched: true, reason: 'مفيش مكان بالاسم ده' };
 }
 function distance(cfg, from, to) {
   const ra = resolve(cfg, from), rb = resolve(cfg, to); if (!ra.place || !rb.place) return null; const pa = ra.place, pb = rb.place;
@@ -175,6 +314,115 @@ function placeError(cfg, from, to) {
   return 'المسافة بين المكانين دول مش متسجلة. اكتب المسافة بالكيلومتر.';
 }
 
+// ---------- التكلفة (العربية والسواق) ----------
+// أجر السائق جوه حساب العربية (قرار محمد)، فمفيش بند منفصل للسواق في المعادلة.
+function costOf(cfg, o) {
+  const c = cfg.cost || {}; if (!c.on) return { on: false, total: 0, lines: [], driver_in: c.driver_in !== false };
+  const km = Math.max(0, +o.km || 0), tons = Math.max(0, +o.tons || 0); const lines = [];
+  let prev = 0, perKm = 0;
+  for (let i = 0; i < (c.per_km || []).length; i++) { const t = c.per_km[i]; const last = i === c.per_km.length - 1;
+    const end = (t.upto === null || t.upto === undefined || (last && km > t.upto)) ? Infinity : t.upto;
+    const seg = Math.max(0, Math.min(km, end) - prev); if (seg > 0) perKm += seg * (+t.rate || 0); prev = (t.upto === null || t.upto === undefined) ? prev : Math.max(prev, t.upto); }
+  perKm = r2(perKm); let total = perKm;
+  lines.push({ label: 'تكلفة الكيلومترات', detail: `${km} كم`, value: perKm });
+  if (+c.per_trip) { total += +c.per_trip; lines.push({ label: 'تكلفة ثابتة للرحلة (تحميل/تنزيل/إشراف)', detail: '', value: r2(total) }); }
+  if (+c.per_ton && tons) { total += +c.per_ton * tons; lines.push({ label: `تكلفة الوزن (${r2(tons)} طن × ${c.per_ton})`, detail: '', value: r2(total) }); }
+  const tm = (c.truck_mult || {})[o.truck]; if (tm && tm !== 1) { total *= tm; lines.push({ label: `معامل نوع العربية: ${o.truck}`, detail: `× ${tm}`, value: r2(total) }); }
+  return { on: true, total: r2(total), lines, driver_in: c.driver_in !== false };
+}
+
+// ---------- العطلة (demurrage) ----------
+// قاعدة محمد 2026-12-07: لكل بند مدة سماح (ساعات تحميل + ساعات تفريغ + أيام)، وبعدها مبلغ ثابت أو لكل ساعة/يوم.
+// العدّ من وقت التحميل الفعلي لحد وقت التفريغ الفعلي (ولو لسه ما فرّغش، بنحسب لحد دلوقتي ونعلّمها «مبدئي»).
+const dtParse = (v) => { if (v == null || v === '') return null; const t = typeof v === 'number' ? v : Date.parse(String(v)); return Number.isFinite(t) ? t : null; };
+function dtRuleFor(cfg, o) {
+  const dm = cfg.demurrage || {}; const rules = Array.isArray(dm.rules) ? dm.rules : [];
+  if (o && o.rule_id) { const hit = rules.find(r => r.id === o.rule_id); if (hit) return hit; }
+  const truck = loose(o && o.truck);
+  const hay = [o && o.country, o && o.to, o && o.place].filter(Boolean).map(x => loose(x)).join(' ');
+  const isLocal = (r) => { const t = String(r.match || '').split(/[،,\/]/).map(x => loose(x)).filter(Boolean); return t.includes('محلي') || t.includes('local'); };
+  // ١) بند فيه نوع عربية (زي محلي/براد) وبيطابق النوع ٢) بند بيطابق الدولة/المكان ٣) بند «محلي» اللي نوعه فاضي أو مطابق
+  const SYN = { 'براد': ['براد', 'مبرده', 'مبردة', 'ريفير'], 'فرش': ['فرش', 'سطحة', 'سطوح'] };
+  const truckWords = (t) => { const w = loose(t).split(' ').filter(Boolean); const out = new Set(w); for (const [k, v] of Object.entries(SYN)) if (w.includes(loose(k))) for (const x of v) out.add(loose(x)); return [...out]; };
+  const truckHit = rules.find(r => { if (!r.truck || !truck) return false;
+    const hit = truckWords(r.truck).some(w => w && truck.includes(w)) || loose(r.truck).split(' ').filter(Boolean).some(w => (SYN[w] || [w]).some(x => truck.includes(loose(x))));
+    if (!hit) return false;
+    return isLocal(r) || !String(r.match || '').trim() || String(r.match).split(/[،,\/]/).map(x => loose(x)).some(t => t && hay.includes(t)); });
+  if (truckHit) return truckHit;
+  let best = null;
+  for (const r of rules) { if (isLocal(r)) continue; const toks = String(r.match || '').split(/[،,\/]/).map(x => loose(x)).filter(Boolean); if (toks.some(t => t && hay.includes(t))) { best = r; break; } }
+  if (best) return best;
+  const locals = rules.filter(isLocal);
+  return locals.find(r => !r.truck) || locals[0] || rules[0] || null;
+}
+function demurrageOf(cfg, o) {
+  o = o || {}; const dm = cfg.demurrage || {}; if (!dm.on) return { on: false };
+  // استثناء مكتوب على الطلب بيطغى على الافتراضي (نص حر + رقم)
+  const exAmt = (o.exception_amount === '' || o.exception_amount == null) ? null : +o.exception_amount;
+  const exTxt = String(o.exception_text || '').trim();
+  if (exAmt != null && Number.isFinite(exAmt) && exAmt >= 0) {
+    const exCur = String(o.exception_currency || 'EGP').toUpperCase().slice(0, 4);
+    const loadAt0 = dtParse(o.load_at), unloadAt0 = dtParse(o.unload_at);
+    const hours0 = loadAt0 ? r2(((unloadAt0 || Date.now()) - loadAt0) / 3600000) : null;
+    return { on: true, rule_id: 'exception', label: 'استثناء على الطلب', currency: exCur, unit: 'once', amount_rate: exAmt,
+      amount: exAmt, hours: hours0, days: hours0 == null ? null : r2(hours0 / 24), over_hours: null, free_hours: null, free_days: null,
+      exception: exTxt || null, provisional: !unloadAt0, basis: unloadAt0 ? 'وقت التفريغ الفعلي' : 'لحد دلوقتي (لسه ما فرّغش)', missing: [] };
+  }
+  const r = dtRuleFor(cfg, o); if (!r) return { on: true, rule: null, missing: ['مفيش بند عطلة متطابق في الإعدادات'] };
+  const loadAt = dtParse(o.load_at), unloadAt = dtParse(o.unload_at);
+  const fromOrigin = !!(r.origin && o.from && loose(o.from) === loose(r.origin));
+  const freeDays = fromOrigin ? +r.origin_free_days || 0 : +r.free_days || 0;
+  const freeH = (+r.free_load_h || 0) + (+r.free_unload_h || 0) + freeDays * 24;
+  const base = { on: true, rule_id: r.id, label: r.label, currency: r.currency, unit: r.unit, amount_rate: +r.amount || 0, free_hours: r2(freeH), free_days: freeDays, from_origin: fromOrigin ? r.origin : null, missing: [] };
+  if (!loadAt) return Object.assign(base, { missing: ['وقت التحميل الفعلي'], amount: null, hours: null, over_hours: null, provisional: true });
+  const endAt = unloadAt || Date.now(); const hours = r2((endAt - loadAt) / 3600000); const over = r2(hours - freeH);
+  const units = over > 0 ? (r.unit === 'hour' ? Math.ceil(over - 1e-9) : r.unit === 'day' ? Math.ceil(over / 24 - 1e-9) : 1) : 0;
+  return Object.assign(base, { hours, days: r2(hours / 24), over_hours: over > 0 ? over : 0, units, amount: r2(units * (+r.amount || 0)), provisional: !unloadAt, basis: unloadAt ? 'وقت التفريغ الفعلي' : 'لحد دلوقتي (لسه ما فرّغش)' });
+}
+// سطر نصي واضح يتحط في عرض السعر وصفحة الطلب قبل الموافقة
+function demurrageTerms(cfg, o) {
+  const dm = cfg.demurrage || {}; if (!dm.on) return '';
+  o = o || {};
+  const exAmt = (o.exception_amount === '' || o.exception_amount == null) ? null : +o.exception_amount;
+  if (exAmt != null && Number.isFinite(exAmt)) { const t = String(o.exception_text || '').trim();
+    return `العطلة (استثناء متفق عليه على الطلب): ${t ? t + ' — ' : ''}${exAmt} ${String(o.exception_currency || 'EGP').toUpperCase()}`; }
+  const r = dtRuleFor(cfg, o); if (!r) return '';
+  const parts = []; const hw = (n) => n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : `${n} ساعات`; const dw = (n) => n === 1 ? 'يوم' : n === 2 ? 'يومين' : `${n} أيام`;
+  if (+r.free_load_h) parts.push(hw(+r.free_load_h) + ' تحميل');
+  if (+r.free_unload_h) parts.push(hw(+r.free_unload_h) + ' تفريغ');
+  if (+r.free_days) parts.push(dw(+r.free_days) + ' من التحميل');
+  const free = parts.length ? parts.join(' + ') + ' مجانًا' : 'من أول يوم';
+  const unitTxt = r.unit === 'hour' ? 'لكل ساعة' : r.unit === 'day' ? 'لكل يوم' : 'مرة واحدة';
+  let txt = `العطلة (${r.label}): ${free}، وبعدها ${r.amount} ${r.currency} ${unitTxt}`;
+  if (r.origin && +r.origin_free_days) txt += ` (ولو التحميل من ${r.origin}: ${dw(+r.origin_free_days)} بس)`;
+  if (r.unsure === 'unit') txt += ' — وحدة الحساب (ساعة/يوم) لسه بتتأكد';
+  if (r.unsure === 'currency') txt += ' — عملة المبلغ لسه بتتأكد';
+  return txt;
+}
+
+// سطر الشروط الافتراضية للعطلة (بيتطبع في عرض السعر والبوليصة) — مبني من نفس جدول الإعدادات
+function demurrageDefaultsText(cfg) {
+  const dm = cfg.demurrage || {}; if (!dm.on) return '';
+  const rules = Array.isArray(dm.rules) ? dm.rules : []; if (!rules.length) return '';
+  const hw = (n) => n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : `${n} ساعات`; const dw = (n) => n === 1 ? 'يوم' : n === 2 ? 'يومين' : `${n} أيام`;
+  const freeOf = (r) => { const p = []; if (+r.free_load_h) p.push(hw(+r.free_load_h) + ' تحميل'); if (+r.free_unload_h) p.push(hw(+r.free_unload_h) + ' تفريغ'); if (+r.free_days) p.push(dw(+r.free_days) + ' من التحميل'); return p.length ? ' بعد ' + p.join(' + ') : ''; };
+  const unitTxt = (r) => r.unit === 'hour' ? ' لكل ساعة' : r.unit === 'day' ? ' لكل يوم' : '';
+  const parts = rules.map(r => `${r.label}: ${r.amount} ${r.currency}${unitTxt(r)}${freeOf(r)}` + (r.origin && +r.origin_free_days ? ` (${dw(+r.origin_free_days)} لو التحميل من ${r.origin})` : ''));
+  return 'العطلة (غرامة التأخير): ' + parts.join(' · ') + '. أي استثناء يُكتب على الطلب ويطغى على الافتراضي.';
+}
+
+// حمولة العربية: من إعدادات «الحد الأدنى للفوترة» لكل نوع، وإلا الوزن الأساسي للجدول
+function capKey(s) { return String(s || '').trim().toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' '); }
+function capacityOf(cfg, label) {
+  const k = capKey(label);
+  const pick = (map) => { for (const key of Object.keys(map || {})) if (k && capKey(key) === k) { const n = +map[key]; if (Number.isFinite(n) && n > 0) return n; } return 0; };
+  // 2026-12-10 (محمد): الترتيب — الحمل المسموح من إعداد التسعير، وإلا الحد الأدنى للفوترة، وإلا الوزن الأساسي للجدول
+  const fromCfg = pick((cfg || {}).truck_cap); if (fromCfg > 0) return fromCfg;
+  let map = {}; try { const v = D.getSettings().truck_type_min_tons; if (v && typeof v === 'object') map = v; } catch (e) {}
+  const fromMin = pick(map); if (fromMin > 0) return fromMin;
+  const b = +((cfg || {}).base_tons); return b > 0 ? b : 30;
+}
+
 // ---------- الحساب ----------
 const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
 function quote(cfg, input, bad) {
@@ -185,43 +433,123 @@ function quote(cfg, input, bad) {
   else { const d = distance(cfg, input.from, input.to); if (!d) throw bad(String(input.from || '').trim() && String(input.to || '').trim() ? placeError(cfg, input.from, input.to) : 'اكتب المسافة بالكيلومتر، أو اختر مكان التحميل ومكان التسليم من القائمة'); if (!(d.km > 0)) throw bad('مكان التحميل ومكان التسليم لازم يكونوا مختلفين'); kmIn = d.km; exact = d.exact; auto = true; from = d.from; to = d.to; }
   const km = Math.max(kmIn, cfg.min_km || 0); const lines = [];
   // الاختيارات (نوع الشاحنة...): بعضها ليه طريقة حساب خاصة (القلاب بالمتر المكعب) أو سعره بعد المعاينة
-  const choices = input.choices && typeof input.choices === 'object' ? input.choices : {}; const picked = {}; let special = null;
-  for (const f of cfg.factors || []) { let ix = 0; if (f.ask && choices[f.id] !== undefined) { ix = Math.trunc(+choices[f.id]); if (!(ix >= 0 && ix < f.options.length)) throw bad(`${f.name}: اختيار غير صحيح`); } picked[f.id] = ix; const o = f.options[ix]; if (o.mode && !special) special = o; }
+  const choices = input.choices && typeof input.choices === 'object' ? input.choices : {};
+  // 2026-12-10: نقدر نبعت نوع العربية بالاسم (من شاشة النقلة) بدل رقم الاختيار — نفس النتيجة، والواجهة متبعتش أرقام
+  if (input.truck_type && choices.truck === undefined) { const _tf0 = (cfg.factors || []).find(f => f.id === 'truck'); const _nm0 = (x) => String(x || '').trim();
+    const _ix0 = _tf0 ? (_tf0.options || []).findIndex(o => _nm0(o.label) === _nm0(input.truck_type)) : -1; if (_ix0 >= 0) choices.truck = _ix0; }
+  const picked = {}; let special = null;
+  for (const f of cfg.factors || []) { let ix = 0; if (f.ask && choices[f.id] !== undefined) { ix = Math.trunc(+choices[f.id]); if (!(ix >= 0 && ix < f.options.length)) throw bad(`${f.name}: اختيار غير صحيح`); } picked[f.id] = ix; const o = f.options[ix]; if (o && o.off) throw bad(`${f.name}: «${o.label}» مش متاح دلوقتي — اختار نوع تاني`); if (o.mode && !special) special = o; }
+  const _tkf = (cfg.factors || []).find(f => f.id === 'truck') || {}; const _tLabel = _tkf.options ? String((_tkf.options[picked.truck] || {}).label || '') : '';
+  const cap = capacityOf(cfg, _tLabel); const trucks = cap > 0 ? Math.max(1, Math.ceil(tons / cap)) : 1;
+  // 2026-12-10 (Main): الحمولة المرخصة للعربية نفسها (لو النقلة متعينة على عربية) هي المرجع الأول للتنبيه — أدق من أي جدول
+  let _licTons = 0, _licCode = '';
+  if (input.truck) { try { const _tr = D.getRow('trucks', String(input.truck)); if (_tr && +_tr.tons > 0) { _licTons = +_tr.tons; _licCode = String(_tr.code || input.truck); } } catch (e) {} }   // 2026-12-09: حمولة أكبر من العربية = أكتر من عربية
   if (special && special.mode === 'ask') return { from, to, km: kmIn, km_charged: km, km_exact: exact, km_auto: auto, tons, on_request: true, label: special.label, picked, note: 'السعر بيتحدد بعد معاينة الحمولة والطريق. ابعتلنا التفاصيل على واتساب وهنرد عليك بسرعة.' };
   let prev = 0, perTon = 0, price, base; const slabs = [];
   if (special && special.mode === 'm3') { const m3 = r2(tons / special.density); if (m3 > special.cap) throw bad(`الحمولة (${m3} متر مكعب تقريباً) أكبر من سعة ${special.label} (${special.cap} متر = حوالي ${r2(special.cap * special.density)} طن). اختار عربية أكبر أو قسّمها على أكتر من نقلة.`);
     const perM3 = r2(special.first + special.per_km * Math.max(0, km - 1)); base = r2(perM3 * m3); price = base;
     lines.push({ label: 'سعر المتر المكعب', detail: `${special.first} أول كيلو + ${special.per_km} × ${r2(Math.max(0, km - 1))} كم`, value: perM3 }); lines.push({ label: `عدد الأمتار (${tons} طن ÷ ${special.density})`, detail: `${perM3} × ${m3} متر`, value: base });
+  } else if (special && special.mode === 'km') {   // 2026-12-10: الجامبو بالكيلومتر — السعر = كم × سعر الكيلومتر، وبأقل سعر للنقلة
+    const raw = r2(km * special.per_km); price = r2(Math.max(+special.min || 0, raw)); base = raw;
+    lines.push({ label: 'سعر الكيلومتر', detail: `${special.per_km} × ${km} كم`, value: raw });
+    if (price > raw) lines.push({ label: 'أقل سعر للنقلة', detail: `${special.min}`, value: price });
+    if (trucks > 1) { price = r2(price * trucks); lines.push({ label: `الحمولة أكبر من سعة ${_tLabel || special.label} (${r2(cap)} طن)`, detail: `${trucks} عربية`, value: price }); }
   } else {
   // شرائح المسافة التصاعدية
   cfg.tiers.forEach((t, i) => { const last = i === cfg.tiers.length - 1; const end = t.upto === null || (last && km > t.upto) ? Infinity : t.upto; const seg = Math.max(0, Math.min(km, end) - prev);
     if (seg > 0) { const amt = seg * t.rate; perTon += amt; slabs.push({ from: prev, to: Math.min(km, end), km: seg, rate: t.rate, amount: r2(amt) }); } prev = t.upto === null ? prev : Math.max(prev, t.upto); });
-  perTon = r2(perTon); base = r2(perTon * cfg.base_tons);
+  perTon = r2(perTon); base = r2(perTon * cap);
   // معامل الوزن
-  let wf = 1; const extra = Math.max(0, tons - cfg.base_tons);
-  if (extra > 0) { let p = cfg.base_tons; cfg.weight_tiers.forEach((t, i) => { const last = i === cfg.weight_tiers.length - 1; const end = t.upto === null || (last && tons > t.upto) ? Infinity : t.upto; const seg = Math.max(0, Math.min(tons, end) - p); if (seg > 0) wf += seg * t.pct; p = t.upto === null ? p : Math.max(p, t.upto); }); }
+  let wf = 1; const extra = Math.max(0, tons - cap);
+  if (extra > 0) { let p = cap; cfg.weight_tiers.forEach((t, i) => { const last = i === cfg.weight_tiers.length - 1; const end = t.upto === null || (last && tons > t.upto) ? Infinity : t.upto; const seg = Math.max(0, Math.min(tons, end) - p); if (seg > 0) wf += seg * t.pct; p = t.upto === null ? p : Math.max(p, t.upto); }); }
   price = base * wf;
-  lines.push({ label: 'سعر الطن من شرائح المسافة', detail: `${km} كم`, value: perTon }); lines.push({ label: `السعر عند الوزن الأساسي (${cfg.base_tons} طن)`, detail: `${perTon} × ${cfg.base_tons}`, value: base });
+  const _mtmRaw = (() => { try { const k = D.getSettings().pricing_multi_truck_mode; if (k) return String(k); } catch (e) {} return String(cfg.multi_truck_mode || ''); })();
+  const _mtm = _mtmRaw === 'full' || _mtmRaw === 'max' ? _mtmRaw : 'tons';
+  if (trucks > 1) { const _byTons = r2(perTon * tons), _byTrucks = r2(base * trucks); price = _mtm === 'full' ? _byTrucks : _mtm === 'max' ? Math.max(_byTons, _byTrucks) : _byTons; lines.push({ label: `الوزن ${r2(tons)} طن أكبر من حمولة ${_tLabel || 'العربية'} (${r2(cap)} طن)`, detail: `${trucks} عربية — السعر بالطن × ${r2(tons)}`, value: r2(price) }); }   // 2026-12-09: فوق الحمولة بيتحاسب بالطن (ما يعادل عدد العربيات) بدل سعر عربية واحدة
+  lines.push({ label: 'سعر الطن من شرائح المسافة', detail: `${km} كم`, value: perTon }); lines.push({ label: `السعر عند الوزن الأساسي (${r2(cap)} طن)`, detail: `${perTon} × ${r2(cap)}`, value: base });
   if (wf !== 1) lines.push({ label: `زيادة الوزن (${r2(extra)} طن فوق الأساسي)`, detail: `× ${+wf.toFixed(4)}`, value: r2(price) });
   }
   // السولار
-  const fu = cfg.fuel || {}; if (fu.on && fu.base > 0 && fu.current > 0) { const ff = 1 + fu.share * (fu.current / fu.base - 1); price *= ff; lines.push({ label: 'تعديل السولار', detail: `× ${+ff.toFixed(4)} (السولار ${fu.current} بدل ${fu.base})`, value: r2(price) }); }
+  const fu = cfg.fuel || {}; const ff = (fu.on && +fu.price > 0) ? (+fu.price / FUEL_REF) : 1;   // المعامل = السعر الحالي ÷ FUEL_REF — محسوب من fuel-ref.js، مش حقل يدوي
+  if (ff !== 1) { price *= ff; lines.push({ label: `زيادة الوقود ${+((ff - 1) * 100).toFixed(2)}%`, detail: `الوقود ${+fu.price} بدل ${FUEL_REF} — المعامل × ${+ff.toFixed(4)}`, value: r2(price) }); }
   // باقي العوامل
   let adds = 0;
   for (const f of cfg.factors || []) { const o = f.options[picked[f.id]]; if (o === special) continue; if (o.mult !== 1) { price *= o.mult; lines.push({ label: `${f.name}: ${o.label}`, detail: `× ${o.mult}`, value: r2(price) }); } if (o.add) { adds += o.add; lines.push({ label: `${f.name}: ${o.label}`, detail: `${o.add > 0 ? '+' : '−'} ${Math.abs(o.add)} جنيه`, value: r2(price + adds) }); } }
-  price += adds; if (cfg.min_price > 0 && price < cfg.min_price) { price = cfg.min_price; lines.push({ label: 'أقل سعر للرحلة', detail: '', value: r2(price) }); }
+  price += adds;
+  if (!(special && special.mode === 'km')) { const _flU = floorFor(cfg, cap); const _fl = _flU * trucks; if (_fl > 0 && price < _fl) { price = _fl; lines.push({ label: 'أرضية الوزن (حد أدنى)', detail: `${r2(tons)} طن`, value: r2(price) }); } }   // 2026-12-10: أرضية الوزن للطن — الجامبو بالكيلومتر مش داخل فيها   // جدول 380: الأرضية حد أدنى — مش بتتضاف
+  if (cfg.min_price > 0 && price < cfg.min_price) { price = cfg.min_price; lines.push({ label: 'أقل سعر للرحلة', detail: '', value: r2(price) }); }
+  // ---- المحور / الحد المسموح / نسبة الزيادة (كلها من الإعدادات) ----
+  const policy = cfg.policy || {}; let axleN = null, axleRow = null;
+  if (input.axles !== undefined && input.axles !== null && input.axles !== '') {
+    axleN = Math.trunc(+input.axles);
+    if (!(axleN >= 1 && axleN <= 12)) throw bad('عدد المحاور: اكتب رقم من 1 لـ 12');
+    axleRow = ((cfg.axles || {}).options || []).find(o => +o.n === axleN) || null;
+    if ((cfg.axles || {}).on && !axleRow) throw bad(`عدد المحاور (${axleN}) مش متعرّف في الإعدادات. اختار من القائمة أو ضيفه في شاشة الإعدادات.`);
+    if (axleRow) {
+      if (+axleRow.mult !== 1) { price *= +axleRow.mult; lines.push({ label: `المحور: ${axleRow.label}`, detail: `× ${axleRow.mult}`, value: r2(price) }); }
+      if (+axleRow.add) { price += +axleRow.add; lines.push({ label: `المحور: ${axleRow.label}`, detail: `${+axleRow.add > 0 ? '+' : '−'} ${Math.abs(+axleRow.add)} جنيه`, value: r2(price) }); }
+    }
+  }
+  const maxTons = (axleRow && +axleRow.max_tons > 0) ? +axleRow.max_tons : (+policy.max_weight_tons > 0 ? +policy.max_weight_tons : 0);
+  if (maxTons > 0 && tons > maxTons) {
+    const over = r2(tons - maxTons), why = axleRow ? ` لـ${axleRow.label}` : '';
+    if (policy.block_over) throw bad(`الوزن ${r2(tons)} طن أكبر من الحد المسموح ${maxTons} طن${why}. قلّل الحمولة أو غيّر العربية.`);
+    if (+policy.over_limit_pct > 0) { const f = 1 + over * +policy.over_limit_pct; price *= f; lines.push({ label: `زيادة فوق الحد المسموح (${over} طن)`, detail: `× ${+f.toFixed(4)}`, value: r2(price) }); }
+    if (+policy.over_limit_egp > 0) { const amt = over * +policy.over_limit_egp; price += amt; lines.push({ label: `رسم الأوزان فوق الحد (${over} طن × ${policy.over_limit_egp})`, detail: `+ ${r2(amt)} جنيه`, value: r2(price) }); }
+  }
+  if (+policy.increase_pct > 0) { const f = 1 + +policy.increase_pct; price *= f; lines.push({ label: 'نسبة الزيادة العامة', detail: `× ${+f.toFixed(4)}`, value: r2(price) }); }
   const step = cfg.round_to || 0; const rnd = (v) => step > 0 ? Math.round(v / step) * step : r2(v); const total = rnd(Math.max(0, price));
-  const sp = cfg.spread || 0; const out = { from, to, km: kmIn, km_charged: km, km_exact: exact, km_auto: auto, tons, tons_charged: special ? tons : Math.max(tons, cfg.base_tons), price: total, per_ton: r2(total / tons), exact_price: r2(price), picked, note: cfg.note || '' };
+  const sp = cfg.spread || 0; const out = { from, to, km: kmIn, km_charged: km, km_exact: exact, km_auto: auto, tons, tons_charged: special ? tons : Math.max(tons, cap), price: total, per_ton: r2(total / tons), exact_price: r2(price), picked, trucks, truck_capacity: r2(cap), note: cfg.note || '' };
+  // 2026-12-10 (محمد): تنبيه — مش منع — الحمل المسموح بيتحدد بعدد المحاور الأول (قانوني)، وإلا سعة نوع العربية
+  { // الترتيب (قرار Main): الحمولة المرخصة للعربية ← الحد بعدد المحاور ← سعة نوع العربية
+    const _ref = _licTons > 0 ? { tons: _licTons, label: ('العربية ' + (_licCode || input.truck)), basis: 'license', why: 'الحمولة المرخصة' }
+              : (maxTons > 0 ? { tons: maxTons, label: (axleRow ? axleRow.label : `${axleN} محور`), basis: 'axles', why: 'الحد المسموح' }
+              : (cap > 0 ? { tons: cap, label: (_tLabel || 'العربية'), basis: 'truck', why: 'الحمل المسموح' } : null));
+    if (_ref && tons > _ref.tons) { const _need = Math.max(1, Math.ceil(tons / _ref.tons));
+      out.over_capacity = { tons: r2(tons), cap: r2(_ref.tons), trucks, need: _need, label: _ref.label, basis: _ref.basis };
+      out.warn = `الحمل المعلن ${r2(tons)} طن أعلى من ${_ref.why} لـ${_ref.label} (${r2(_ref.tons)} طن) — محتاج ${_need} عربيات، أو العربية هتتحمّل فوق المسموح.`; } }
   if (sp > 0) { out.low = rnd(total * (1 - sp)); out.high = rnd(total * (1 + sp)); }
+  // ---- التكلفة والهامش (بالجنيه والنسبة) ----
+  const truckLabel = ((((cfg.factors || []).find(f => f.id === 'truck') || {}).options) || [])[picked.truck] ? (cfg.factors.find(f => f.id === 'truck').options[picked.truck].label) : '';
+  const cost = costOf(cfg, { km, tons, truck: truckLabel });
+  const mg = (cfg.margin || {}); const minPct = +mg.min_pct || 0;
+  out.truck = truckLabel; out.axles = axleN; out.axle_label = axleRow ? axleRow.label : ''; out.max_tons = maxTons || 0;
+  out.cost = cost;
+  if (cost.on) { const egp = r2(total - cost.total); const pct = total > 0 ? +(egp / total).toFixed(4) : 0;
+    out.margin = { egp, pct, min_pct: minPct, flag: pct < minPct ? 'red' : 'ok' }; }
+  else out.margin = { egp: null, pct: null, min_pct: minPct, flag: 'unknown' };
+  // ---- العملة: الشحن الدولي بعملة كل دولة (سعر الصرف من الإعدادات أو من الطلب) ----
+  const cur = String(input.currency || '').trim().toUpperCase().slice(0, 4);
+  if (cur && cur !== 'EGP') {
+    const rate = +input.fx_rate > 0 ? +input.fx_rate : +((cfg.fx || {})[cur] || 0);
+    if (!(rate > 0)) throw bad(`مفيش سعر صرف للعملة ${cur}. اكتبه في الإعدادات أو في الخانة.`);
+    out.currency = cur; out.fx_rate = rate; out.price_fx = r2(total / rate); out.per_ton_fx = r2(total / rate / tons); if (out.margin && out.margin.egp != null) out.margin.egp_fx = r2(out.margin.egp / rate);
+  } else { out.currency = 'EGP'; out.fx_rate = 1; out.price_fx = total; out.per_ton_fx = r2(total / tons); }
+  // ---- العطلة (demurrage): من وقت التحميل والتفريغ الفعليين لو موجودين ----
+  try {
+    const dmIn = { from: from || input.from, to: to || input.to, country: input.country || input.to_country, place: input.place, truck: truckLabel,
+      load_at: input.load_at || input.loaded_at, unload_at: input.unload_at || input.unloaded_at, rule_id: input.demurrage_rule };
+    out.demurrage_terms = demurrageTerms(cfg, dmIn);
+    const dm = demurrageOf(cfg, dmIn); if (dm && dm.on) out.demurrage = dm;
+  } catch (e) { out.demurrage_terms = ''; }
   out.slabs = slabs; out.lines = lines; return out;
 }
 
 // ما يراه الزائر قبل الدخول
 function publicOptions(cfg) {
   if (!cfg.enabled || !cfg.public_on) return { enabled: false };
-  return { enabled: true, places: placeNames(cfg), asks: (cfg.factors || []).filter(f => f.ask && f.options.length > 1).map(f => ({ id: f.id, name: f.name, options: f.options.map(o => o.label), modes: f.options.map(o => o.mode === 'm3' ? { mode: 'm3', cap: o.cap, density: o.density } : o.mode === 'ask' ? { mode: 'ask' } : null) })), base_tons: cfg.base_tons, min_km: cfg.min_km, note: cfg.note || '',
+  return { enabled: true, places: placeNames(cfg), asks: (cfg.factors || []).filter(f => f.ask && f.options.length > 1).map(f => ({ id: f.id, name: f.name, options: f.options.map(o => o.label), off: f.options.map(o => !!o.off), modes: f.options.map(o => o.mode === 'm3' ? { mode: 'm3', cap: o.cap, density: o.density } : o.mode === 'ask' ? { mode: 'ask' } : null) })), base_tons: cfg.base_tons, min_km: cfg.min_km, note: cfg.note || '',
+    axles: (cfg.axles && cfg.axles.on ? (cfg.axles.options || []).filter(o => +o.max_tons > 0).map(o => +o.n) : []),
     tariff: null };
 }
-function publicQuote(cfg, q) { if (q.on_request) return q; const o = { from: q.from, to: q.to, km: q.km, km_charged: q.km_charged, km_exact: q.km_exact, km_auto: q.km_auto, tons: q.tons, tons_charged: q.tons_charged, price: q.price, per_ton: q.per_ton, note: q.note }; if (q.low !== undefined) { o.low = q.low; o.high = q.high; } return o; }   // 2026-12-05 (قرار محمد 64443656/64524741): العامة تشوف سعر واحد بس، من غير شرائح ولا تفاصيل
+function publicQuote(cfg, q) { if (q.on_request) return q; const o = { from: q.from, to: q.to, km: q.km, km_charged: q.km_charged, km_exact: q.km_exact, km_auto: q.km_auto, tons: q.tons, tons_charged: q.tons_charged, trucks: q.trucks || 1, truck_capacity: q.truck_capacity || null, price: q.price, per_ton: q.per_ton, note: q.note }; if (q.low !== undefined) { o.low = q.low; o.high = q.high; } if (q.demurrage_terms) o.demurrage_terms = q.demurrage_terms; if (q.demurrage && q.demurrage.on && q.demurrage.amount != null) o.demurrage = { label: q.demurrage.label, hours: q.demurrage.hours, free_hours: q.demurrage.free_hours, amount: q.demurrage.amount, currency: q.demurrage.currency, provisional: !!q.demurrage.provisional }; return o; }   // 2026-12-05 (قرار محمد 64443656/64524741): العامة تشوف سعر واحد بس، من غير شرائح ولا تفاصيل
 
-module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, PLACES, ROUND_STEPS };
+
+// 2026-12-10: نفس المصدر (places-extra.js) — مدن جديدة + أسماء بديلة، من غير أي إعادة تسمية للأصل
+try { const PX = require('./places-extra');
+  for (const p of PX.PLACES_EXTRA) { if (!(p.lat > 0 && p.lng > 0)) continue; if (!PLACES.some(x => x[0] === p.ar)) PLACES.push([p.ar, +p.lat, +p.lng]); }
+  for (const canon in PX.ALIASES_EXTRA) { const list = ALIASES[canon] || (ALIASES[canon] = []); for (const a of PX.ALIASES_EXTRA[canon]) if (!list.includes(a)) list.push(a); }
+} catch (e) { /* مايوقفش التحميل */ }
+
+
+module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, capacityOf, demurrageOf, demurrageTerms, demurrageDefaultsText, dtRuleFor, PLACES, ROUND_STEPS };

@@ -99,12 +99,10 @@ async function route({ res, p, method, url, send, bad }) {
   if (p[1] === 'search') {
     if (q.length < 2) return send(res, 200, []), true;
     const loc = localSearch(q); if (loc.length) return send(res, 200, loc), true;
-    const bl = +url.searchParams.get('lat'), bn = +url.searchParams.get('lon');   // 2026-12-07: انحياز لمكان الخريطة الحالي
-    const vb = (bl && bn) ? '&viewbox=' + (bn - 0.6).toFixed(4) + ',' + (bl + 0.6).toFixed(4) + ',' + (bn + 0.6).toFixed(4) + ',' + (bl - 0.6).toFixed(4) : '&viewbox=29.6000,31.9000,32.9000,29.6000';
-    const ck = 's|' + norm(q).toLowerCase() + '|' + ((bl && bn) ? bl.toFixed(2) + ',' + bn.toFixed(2) : 'eg');
+    const ck = 's|' + norm(q).toLowerCase();
     const hit = cacheGet(ck); if (hit) return send(res, 200, hit), true;
     try {
-      const out = await get('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=eg&accept-language=ar&q=' + encodeURIComponent(q) + vb);
+      const out = await get('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=eg&accept-language=ar&q=' + encodeURIComponent(q));
       const slim = (Array.isArray(out) ? out : []).map(x => ({ lat: x.lat, lon: x.lon, display_name: x.display_name }));
       if (slim.length) cachePut(ck, slim);
       return send(res, 200, slim), true;
@@ -132,4 +130,8 @@ async function route({ res, p, method, url, send, bad }) {
   }
   return false;
 }
+
+// 2026-12-10: مدن مؤكدة المصدر — نفس الملف بيقرأه pricing.js (مصدر واحد، مفيش كتابة مرتين)
+try { const PX = require('./places-extra'); for (const p of PX.PLACES_EXTRA) { if (!(p.lat > 0 && p.lng > 0)) continue; if (!SEED.some(s => s[0] === p.ar)) SEED.push([p.ar, p.en || '', p.kind || 'قرية', +p.lat, +p.lng, p.gov || '']); } } catch (e) { /* مايوقفش التحميل */ }
+
 module.exports = { route, ensure, roadKm };

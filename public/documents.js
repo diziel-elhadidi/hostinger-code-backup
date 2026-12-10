@@ -195,6 +195,11 @@
 .dz-doc-fav.on svg{fill:currentColor}
 .dz-doc-tagbtn{cursor:pointer;border:1px solid transparent}
 .dz-doc-tagbtn:hover{border-color:var(--gold,#c8a24a)}
+.dz-doc-split{display:grid;grid-template-columns:minmax(300px,1.1fr) minmax(280px,.9fr);gap:14px;align-items:start}
+.dz-doc-split>.dz-doc-side{position:sticky;top:8px}
+.dz-doc-badge{font-size:11px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.dz-doc-hint{font-size:11px;flex-basis:100%;color:#8a5b00}
+@media(max-width:760px){.dz-doc-split{grid-template-columns:1fr}.dz-doc-split>.dz-doc-side{position:static}}
 .dz-doc-panel{margin-top:12px;border-top:1px solid var(--line,#eee);padding-top:10px}
 .dz-doc-panel h3{font-size:14px;margin:0 0 2px}
 .dz-doc-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:8px 0 4px}
@@ -267,7 +272,7 @@
     const meta = S.meta || {};
     const me = meta.user || {};
     const isAdmin = me.role === 'admin';
-    const st = { tab: 'docs', q: '', section: '', type: '', from: '', to: '', sort: 'new', fav: false, tag: '', data: null, loading: false };
+    const st = { tab: 'docs', q: '', section: '', type: '', from: '', to: '', sort: 'new', fav: false, tag: '', review: '', data: null, loading: false };   // doc-review-ui
 
     main.textContent = '';
     const tabs = el('div', { class: 'dz-doc-tabs' });
@@ -309,7 +314,11 @@
       // نجمة الفلتر: المفضلة بس (المفضلة لكل مستخدم، مش بتغيّر المستند)
       const favBtn = el('button', { class: 'dz-doc-chip' + (st.fav ? ' on' : ''), title: 'المفضلة بس', onclick: () => { st.fav = !st.fav; favBtn.classList.toggle('on', st.fav); load(); } },
         ico('star', 15), el('span', { style: 'margin-inline-start:4px' }, 'المفضلة بس'));
-      bar.append(q, ty, dateF('من', from), dateF('إلى', to), sort, favBtn);
+      // doc-review-ui: فلتر حالة المراجعة
+      const REVIEWS = ['', 'بانتظار المراجعة', 'معتمد', 'مرفوض'];
+      const rv = el('select', { 'aria-label': 'حالة المراجعة', onchange: () => { st.review = rv.value; load(); } },
+        REVIEWS.map((v) => el('option', { value: v, selected: st.review === v }, v || 'كل حالات المراجعة')));
+      bar.append(q, ty, dateF('من', from), dateF('إلى', to), sort, rv, favBtn);
     }
 
     function drawChips() {
@@ -348,6 +357,7 @@
         p.set('sort', st.sort);
         if (st.fav) p.set('fav', '1');
         if (st.tag) p.set('tag', st.tag);
+        if (st.review) p.set('review', st.review);   // doc-review-ui
         p.set('limit', '120');
         const d = await api('documents?' + p.toString());
         st.data = d;
@@ -374,9 +384,10 @@
         th,
         el('div', { class: 'dz-doc-b' },
           el('div', { class: 'dz-doc-n', 'data-noi18n': '1' }, r.name),
-          r.snippet ? el('div', { class: 'dz-doc-m', 'data-noi18n': '1', style: 'color:#0b6fa4' }, r.snippet) : null,
           el('div', { class: 'dz-doc-m' }, `${r.kind_label} • ${fmtSize(r.size)} • ${fmtDate(r.uploaded_at)}`),
           el('div', { class: 'dz-doc-m', 'data-noi18n': '1' }, r.uploaded_by_name || r.uploaded_by || ''),
+          el('div', { class: 'dz-doc-m', style: 'font-weight:600;color:' + (r.review === 'معتمد' ? '#1a7f37' : r.review === 'مرفوض' ? '#b42318' : '#8a5b00') },
+            'المراجعة: ' + (r.review || 'بانتظار المراجعة') + (r.review_by ? ' — ' + r.review_by : '')),
           tags.length ? el('div', {}, tags) : null));
       // نجمة المفضلة على الكارت (بتوقف الفتح، مش بتفتح المستند)
       const favBtn = el('button', { class: 'dz-doc-fav' + (r.favorite ? ' on' : ''), 'data-noi18n': '1', title: r.favorite ? 'شيلها من المفضلة' : 'ضيفها للمفضلة',
@@ -392,6 +403,22 @@
           } catch (err) { toast(err.message || String(err), true); }
         } }, ico('star', 15));
       cardEl.append(favBtn);
+      // doc-review-ui: اعتماد/رفض (الإدارة ومدير القسم)
+      const canReview = !!(window.S && S.meta && S.meta.user && (['admin', 'executive'].includes(S.meta.user.role) || S.meta.user.lead));
+      if (canReview) {
+        const send = async (decision, note) => {
+          try {
+            await api('documents/' + r.id + '/review', { method: 'POST', body: { decision, note: note || '' } });
+            r.review = decision; r.review_by = (S.meta.user.name || S.meta.user.username || '');
+            toast(decision === 'معتمد' ? 'اتعتمد المستند' : decision === 'مرفوض' ? 'اترفض المستند' : 'رجع بانتظار المراجعة');
+            load();
+          } catch (err) { toast(err.message || String(err), true); }
+        };
+        const row = el('div', { class: 'dz-doc-m', style: 'display:flex;gap:6px;flex-wrap:wrap' },
+          el('button', { class: 'btn sm', onclick: (e) => { stop(e); send('معتمد', ''); } }, 'اعتماد'),
+          el('button', { class: 'btn sm ghost', onclick: (e) => { stop(e); const n = prompt('سبب الرفض؟'); if (n && n.trim().length >= 5) send('مرفوض', n.trim()); } }, 'رفض'));
+        cardEl.append(row);
+      }
       return cardEl;
     }
 
@@ -410,7 +437,7 @@
         body.append(el('div', { class: 'dz-doc-empty' }, msg));
         return;
       }
-      const filtering = !!(st.q || st.type || st.from || st.to || st.section);
+      const filtering = !!(st.q || st.type || st.from || st.to || st.section || st.review);
       if (filtering) {
         const g = el('div', { class: 'dz-doc-grid' });
         d.rows.forEach((r) => g.append(card(r)));
@@ -427,6 +454,81 @@
     }
 
     // ---------- تفاصيل ومعاينة ----------
+    // ---------- البيانات المقترحة (قراءة آلية) — اقتراحات بس، والحفظ بموافقة صريحة ----------
+    const FIELD_LABELS = { name: 'الاسم', national_id: 'الرقم القومي', tax_id: 'الرقم الضريبي', commercial_register: 'رقم السجل التجاري', license_no: 'رقم الرخصة', issue_date: 'تاريخ الإصدار', expiry_date: 'تاريخ الانتهاء', issuer: 'الجهة المصدرة', amount: 'المبلغ' };
+    const confWord = (c) => (c >= 85 ? 'ثقة عالية' : c >= 65 ? 'ثقة متوسطة' : 'ثقة ضعيفة');
+    // كل حقل رقمي جاي من قراءة آلية بياخد علامة «يحتاج تأكيدك» والموظف هو اللي يعلّم عليه قبل الحفظ
+    const badgeOf = (f) => (f.state === 'confirmed'
+      ? { t: 'مؤكد', c: '#1a7f37', b: '#e6f4ea' }
+      : (f.needs_manual ? { t: 'يحتاج تأكيدك', c: '#8a5b00', b: '#fff4d6' } : { t: 'مقترح', c: '#4a5568', b: '#eef2f7' }));
+    async function renderFields(host, full, canEdit) {
+      host.textContent = '';
+      let s = null;
+      try { s = await api('documents/' + full.id + '/suggestions'); } catch { return; }
+      if (s && s.reading) {
+        host.append(el('div', { class: 'muted', style: 'font-size:13px;margin:8px 0' }, 'بنقرا الصفحات… الملفات الممسوحة بتاخد شوية وقت. الصفحة بتتحدّث لوحدها.'));
+        setTimeout(() => { if (host.isConnected) renderFields(host, full, canEdit); }, 4000);
+        return;
+      }
+      host.append(el('div', { style: 'display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 0 4px' },
+        el('b', {}, 'البيانات المقترحة'),
+        el('span', { class: 'muted', style: 'font-size:12px' }, 'القراءة الآلية بتقترح بس — مفيش حقل بيتحفظ غير لما توافق')));
+      const items = s.fields || [];
+      const rows = new Map();
+      const list = el('div', {});
+      if (!items.length) {
+        list.append(el('div', { class: 'muted', style: 'font-size:13px' }, s.status === 'none' ? 'لسه ما اتقراش. اضغط «اقرأ المستند».' : 'مفيش حقول واضحة في النص. اكتبها بإيدك من «تعديل البيانات».'));
+      }
+      for (const f of items) {
+        const manual = !!f.needs_manual;
+        const fromOcr = manual || f.source === 'ocr';
+        // قاعدة محمد (٨/١٢): مفيش حقل متعلّم تلقائيًا — لا نص ولا رقم.
+        // الخانة بتفضل فاضية واللي اتقرا بيبقى تلميح رمادي جنبها، والموظف هو اللي
+        // بيعلّم على الحقل بنفسه بعد ما يراجعه في الصورة. التأكيد دايمًا بشرط.
+        const inp = el('input', { type: 'text', value: '', placeholder: manual ? 'اكتب الرقم من الصورة' : (fromOcr ? 'اكتب اللي في الورقة' : ''), style: 'flex:1;min-width:170px' });
+        const chk = el('input', { type: 'checkbox' });
+        chk.checked = false;                         // مفيش حقل متعلّم لوحده — الموظف يعلّم بنفسه
+        const b = badgeOf(f);
+        rows.set(f.key, { inp, chk, manual });
+        list.append(el('div', { style: 'display:flex;align-items:center;gap:8px;margin:4px 0;flex-wrap:wrap' },
+          chk,
+          el('span', { style: 'min-width:130px;font-size:13px' }, f.label || FIELD_LABELS[f.key] || f.key),
+          inp,
+          el('span', { class: 'dz-doc-badge', style: `color:${b.c};background:${b.b}` }, b.t),
+          el('span', { class: 'muted', style: 'font-size:11px' }, confWord(f.confidence || 0)),
+          fromOcr && f.value ? el('span', { class: 'dz-doc-hint' }, 'اللي اتقرا: ' + f.value + ' — ده تلميح مش قيمة. راجعه في الصورة واكتب الصح.') : null,
+          fromOcr && f.value ? el('button', { class: 'btn ghost', style: 'font-size:11px;padding:2px 8px', onclick: () => { inp.value = String(f.value); inp.focus(); } }, 'انقل اللي اتقرا للخانة') : null,
+          f.evidence ? el('span', { class: 'muted', 'data-noi18n': '1', style: 'font-size:11px;flex-basis:100%' }, 'من الورقة: ' + f.evidence) : null));
+      }
+      host.append(list);
+      const approved = s.approved || [];
+      if (approved.length) {
+        host.append(el('div', { style: 'margin-top:8px' },
+          el('div', { class: 'muted', style: 'font-size:12px' }, 'محفوظ بالفعل:'),
+          el('div', { 'data-noi18n': '1', style: 'font-size:13px' }, approved.map((f) => (FIELD_LABELS[f.key] || f.key) + ': ' + f.value).join(' • '))));
+      }
+      if (s.notes && s.notes.length) host.append(el('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, s.notes.join(' • ')));
+      if (!canEdit) return;
+      const btns = [el('button', { class: 'btn ghost', onclick: async () => {
+        try {
+          const r = await api('documents/' + full.id + '/suggest', { method: 'POST' });
+          if (r && r.reading) toast('بنقرا الصفحات… الاستمارة هتتحدّث لوحدها');
+          else if (r && r.needs_ocr) toast(r.message || 'الملف ده محتاج قراءة صور ولسه مش مفعّلة', true);
+          renderFields(host, full, canEdit);
+        } catch (e) { toast(e.message || String(e), true); }
+      } }, 'اقرأ المستند')];
+      if (items.length) btns.push(el('button', { class: 'btn', onclick: async () => {
+        const chosen = [...rows.entries()].filter(([, v]) => v.chk.checked && String(v.inp.value).trim()).map(([k, v]) => ({ key: k, value: String(v.inp.value).trim(), checked: true }));
+        if (!chosen.length) return toast('اختار حقل واحد على الأقل', true);
+        try {
+          await api('documents/' + full.id + '/fields', { method: 'POST', body: { approved: true, fields: chosen } });
+          toast('اتحفظت الحقول اللي وافقت عليها');
+          renderFields(host, full, canEdit);
+        } catch (e) { toast(e.message || String(e), true); }
+      } }, 'احفظ اللي وافقت عليه'));
+      host.append(el('div', { style: 'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap' }, btns));
+    }
+
     async function openDoc(r) {
       let full = r;
       try { full = await api('documents/' + r.id); } catch (e) { /* نكمل بالبيانات المتاحة */ }
@@ -434,13 +536,23 @@
       const preview = el('div', { style: 'max-height:62vh;overflow:auto' });
       if (full.is_image) preview.append(el('img', { class: 'dz-doc-prev', src: `/api/documents/${full.id}/file`, alt: full.name }));
       else if (full.is_video) preview.append(el('video', { src: `/api/documents/${full.id}/file`, controls: true, preload: 'metadata' }));
-      else if (full.is_pdf) preview.append(el('iframe', { src: `/api/documents/${full.id}/file`, title: full.name }));
+      else if (full.is_pdf) {
+        // المعاينة صورة الصفحة نفسها (بتترندر بـgs على السيرفر) — الموظف لازم يقارن الأرقام
+        // بالورقة، وأيقونة الـPDF ما تفيدش. الـPDF الكامل بيفضل لينك منفصل تحتها.
+        preview.append(el('img', { class: 'dz-doc-prev', src: `/api/documents/${full.id}/page?p=1`, alt: full.name }));
+        preview.append(el('div', { style: 'text-align:center;padding:6px' },
+          el('a', { class: 'btn ghost', href: `/api/documents/${full.id}/file`, target: '_blank', rel: 'noopener' }, 'افتح الـPDF كامل')));
+      }
       else if (full.kind === 'text') {
         fetch(`/api/documents/${full.id}/file`, { credentials: 'same-origin' }).then((x) => x.text()).then((t) => {
           preview.append(el('pre', { style: 'max-height:50vh;overflow:auto;white-space:pre-wrap;font-size:13px' }, t.slice(0, 20000)));
         }).catch(() => {});
       } else preview.append(el('div', { style: 'text-align:center;padding:18px;display:flex;justify-content:center' }, ico(full.kind, 64)));
-      box.append(preview);
+      // الحقول المقترحة جانب الصورة/الملف — الموظف بيقارن الرقم بالورقة وهو بيكتبه
+      const fieldsBox = el('div', { class: 'dz-doc-fields' });
+      box.append(el('div', { class: 'dz-doc-split' },
+        el('div', {}, fieldsBox),
+        el('div', { class: 'dz-doc-side' }, preview)));
       if (full.is_image) box.append(presetsPanel(full));
       box.append(el('div', { class: 'dz-doc-kv' },
         el('b', {}, 'الكود'), el('span', {}, full.code || ''),
@@ -460,6 +572,7 @@
 
       const secMeta = ((st.data && st.data.sections) || []).find((s) => s.key === full.section) || {};
       const canEdit = isAdmin || secMeta.can_upload === true;
+      renderFields(fieldsBox, full, canEdit);
       const favAct = el('button', { class: 'btn ghost', onclick: async () => {
         try {
           const res = await api('documents/' + full.id + '/favorite', { method: full.favorite ? 'DELETE' : 'POST' });

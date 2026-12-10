@@ -13,6 +13,7 @@ function limited(key, max, ms) { const now = Date.now(); let r = hits.get(key); 
 const norm = (v) => String(v || '').trim().toLowerCase().slice(0, 120);
 const okMail = (e) => ML.EMAIL_RE.test(String(e || ''));
 const digits = (v) => String(v || '').replace(/\D/g, '').slice(0, 8);
+const nonceOf = (req) => (String((req && req.headers && req.headers.cookie) || '').match(/(?:^|;\s*)dzo=([^;]+)/) || [])[1];   // 2026-12-09: الـnonce لازم يرجع مع الكود
 
 // عمود تأكيد الإيميل (مرة واحدة)
 try {
@@ -23,13 +24,23 @@ try {
 } catch (e) { }
 
 async function deliver(u, code, subject) {
-  const echo = process.env.DIZIEL_OTP_ECHO_FILE;
-  if (echo) { try { fs.appendFileSync(echo, `${u.username} ${u.email || ''} ${code}\n`); return 'echo'; } catch (e) { } }
-  const CH = require('./channels').active(); if (!CH.available(u)) return null;
-  const m = ML.render(subject, [`كود التحقق: ${code}`, 'الكود صالح 10 دقايق ويُستخدم مرة واحدة.', 'لو ما طلبتش الكود تجاهل الرسالة.']);
-  try { const r = await ML.send([{ to: String(u.email).trim(), subject, text: m.text, html: m.html }]); return r && r.sent ? 'mail' : null; } catch (e) { return null; }
+  // على التيست: الكود بيتكتب في ملف السجل (عشان الاختبار الآلي) وكمان بيتبعت إيميل حقيقي — ملف السجل ما بيمنعش الإرسال
+  const echo = process.env.DIZIEL_OTP_ECHO_FILE; let logged = false;
+  if (echo) { try { fs.appendFileSync(echo, `${u.username} ${u.email || ''} ${code}\n`); logged = true; } catch (e) { } }
+  let mailed = false;
+  try {
+    const em = String(u.email || '').trim();
+    if (ML.config() && ML.EMAIL_RE.test(em)) {
+      const m = ML.render(subject, [`كود التحقق: ${code}`, 'الكود صالح 10 دقايق ويُستخدم مرة واحدة.', 'لو ما طلبتش الكود تجاهل الرسالة.']);
+      const r = await ML.send([{ to: em, subject, text: m.text, html: m.html }]); mailed = !!(r && r.sent);
+    }
+  } catch (e) { mailed = false; }
+  if (mailed) return 'mail';
+  if (logged) return 'echo';
+  return null;
 }
-async function issueAndDeliver(u, subject) { const code = OTP.issue(u); if (!code) return 'cooldown'; const via = await deliver(u, code, subject); return via || 'failed'; }
+// 2026-12-09: issue() بيرجّع {code,cookie}. الكائن كله كان بيتحط في القالب فيطلع [object Object]، والكوكي (nonce) كان بيضيع فالتحقق مستحيل ينجح
+async function issueAndDeliver(u, subject) { const oc = OTP.issue(u); if (!oc) return { via: 'cooldown', cookie: null }; const via = await deliver(u, oc.code, subject); return { via: via || 'failed', cookie: oc.cookie || null }; }
 const userByEmail = (email) => okMail(email) ? D.db.prepare('SELECT * FROM users WHERE lower(email)=?').get(norm(email)) : null;
 const userByPhone = (phone) => { const p = String(phone || '').replace(/[^\d]/g, ''); return p ? D.db.prepare('SELECT * FROM users WHERE username=? OR phone=?').get(p, p) : null; };
 const maskEmail = (e) => OTP.mask(e);
@@ -43,7 +54,7 @@ async function route({ req, res, p, method, send, readBody, bad, HttpErr, ip, ne
     if (!u) throw bad('مفيش حساب بالبيانات دي. ابدأ التسجيل من الأول.');
     if (!u.active) throw new HttpErr(403, 'الحساب معطّل. تواصل مع الشركة.');
     if (u.role !== require('./onboard').ROLE) throw bad('الحساب ده متأكد بالفعل — سجّل الدخول بكود الإيميل.');
-    if (!OTP.verify(u, digits(b.code))) { D.audit(u.username, 'signup_otp_fail', 'users', u.username); return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.', need_email_otp: true }), true; }
+    if (!OTP.verify(u, digits(b.code), nonceOf(req))) { D.audit(u.username, 'signup_otp_fail', 'users', u.username); return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.', need_email_otp: true }), true; }
     D.db.prepare('UPDATE users SET email_verified=1, last_login=? WHERE id=?').run(D.now(), u.id);
     D.audit(u.username, 'signup_email_verified', 'users', u.username);
     return send(res, 200, { ok: true }, { 'Set-Cookie': newSession(u.id) }), true;
@@ -53,11 +64,11 @@ async function route({ req, res, p, method, send, readBody, bad, HttpErr, ip, ne
     if (limited('sr|' + ip, 20, 3600000)) throw new HttpErr(429, 'محاولات كثيرة. حاول بعد شوية.');
     const b = await readBody(req); const u = userByPhone(b.phone) || userByEmail(b.email);
     if (!u || !u.active || u.role !== require('./onboard').ROLE) throw bad('مفيش تسجيل مستني تأكيد بالبيانات دي.');
-    const via = await issueAndDeliver(u, 'كود تأكيد الحساب — ديزل');
+    const rr = await issueAndDeliver(u, 'كود تأكيد الحساب — ديزل'); const via = rr.via;
     if (via === 'cooldown') return send(res, 200, { ok: true, need_email_otp: true, email: maskEmail(u.email), cooldown: true }), true;
     if (via === 'failed') throw new HttpErr(503, 'تعذر إرسال الكود. حاول بعد شوية.');
     D.audit(u.username, 'signup_otp_resend', 'users', u.username, { via });
-    return send(res, 200, { ok: true, need_email_otp: true, email: maskEmail(u.email) }), true;
+    return send(res, 200, { ok: true, need_email_otp: true, email: maskEmail(u.email) }, rr.cookie ? { 'Set-Cookie': rr.cookie } : undefined), true;
   }
   // ---------- طلب كود دخول على الإيميل ----------
   if (p[0] === 'login' && p[1] === 'email' && !p[2] && method === 'POST') {
@@ -66,16 +77,17 @@ async function route({ req, res, p, method, send, readBody, bad, HttpErr, ip, ne
     if (!okMail(email)) throw bad('اكتب إيميل صحيح، مثال: name@gmail.com');
     const u = userByEmail(email);
     let cooldown = false;
-    if (u && u.active) { const via = await issueAndDeliver(u, 'كود الدخول — ديزل'); cooldown = via === 'cooldown'; if (via !== 'cooldown') D.audit(u.username, 'login_email_otp_sent', 'users', u.username, { via }); }
+    let otpCookie = null;
+    if (u && u.active) { const rr = await issueAndDeliver(u, 'كود الدخول — ديزل'); const via = rr.via; otpCookie = rr.cookie; cooldown = via === 'cooldown'; if (via !== 'cooldown') D.audit(u.username, 'login_email_otp_sent', 'users', u.username, { via }); }
     // رد عام في الحالتين: مفيش تسريب لوجود الإيميل من عدمه
-    return send(res, 200, { ok: true, need_email_otp: true, email: maskEmail(email), cooldown }), true;
+    return send(res, 200, { ok: true, need_email_otp: true, email: maskEmail(email), cooldown }, otpCookie ? { 'Set-Cookie': otpCookie } : undefined), true;
   }
   // ---------- تأكيد كود الدخول ----------
   if (p[0] === 'login' && p[1] === 'email' && p[2] === 'verify' && method === 'POST') {
     if (limited('lv|' + ip, 60, 3600000)) throw new HttpErr(429, 'محاولات كثيرة، حاول بعد شوية');
     const b = await readBody(req); const u = userByEmail(b.email);
     if (!u || !u.active) return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.', need_email_otp: true }), true;
-    if (!OTP.verify(u, digits(b.code))) { D.audit(u.username, 'login_email_otp_fail', 'users', u.username); return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.', need_email_otp: true }), true; }
+    if (!OTP.verify(u, digits(b.code), nonceOf(req))) { D.audit(u.username, 'login_email_otp_fail', 'users', u.username); return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.', need_email_otp: true }), true; }
     if (EX.FEATURES.twofa && u.totp_enabled) {
       if (!b.code2fa) return send(res, 401, { error: 'أدخل كود تطبيق الأكواد كمان', need2fa: true }), true;
       if (!EX.check2fa(u, String(b.code2fa))) { D.audit(u.username, 'login_2fa_fail', 'users', u.username); return send(res, 401, { error: 'كود تطبيق الأكواد غير صحيح', need2fa: true }), true; }

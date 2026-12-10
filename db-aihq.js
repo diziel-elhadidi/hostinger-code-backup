@@ -1,7 +1,7 @@
 const fs=require('fs'), crypto=require('crypto');
 const D=require('./db');
 const TS=new Date().toISOString().replace(/[-:T]/g,'').slice(0,12);
-const dir=require('path').join(__dirname,'..','ops-data');   // ops-data بتاع نفس الدومين (برود)، مش التيست
+const dir='/home/u203575446/domains/test.diziel.app/ops-data';
 const bak=dir+'/app.db.bak-aihq-'+TS;
 D.db.exec("VACUUM INTO '"+bak+"'");
 const sha=crypto.createHash('sha256').update(fs.readFileSync(bak)).digest('hex');

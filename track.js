@@ -131,6 +131,16 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   }
   throw nf();
 }
+function ensureWatch(opCode, byUser = 'system') {   // 2026-12-08: توكن مشاركة للقراءة فقط (بيتقفل لما الشحنة تخلص)
+  const L = ensureLink(opCode, byUser);
+  if (!L) return null;
+  if (L.wtoken) return L;
+  const wt = crypto.randomBytes(24).toString('base64url');
+  D.db.prepare('UPDATE track_links SET wtoken=? WHERE id=?').run(wt, L.id);
+  return linkOf(opCode);
+}
+const watchOf = (wt) => D.db.prepare('SELECT * FROM track_links WHERE wtoken=?').get(String(wt || ''));
+
 function ensureLink(opCode, byUser = 'system') {
   let L = linkOf(opCode);
   if (!L) {
@@ -141,4 +151,4 @@ function ensureLink(opCode, byUser = 'system') {
   }
   return L;
 }
-module.exports = { route, publicRoute, live, pathOf, savePoints, tooMany, ensureLink, linkOf, ACTIVE, LIVE_MIN, SEND_EVERY, TOKEN_RE };
+module.exports = { route, publicRoute, live, pathOf, savePoints, tooMany, ensureLink, ensureWatch, watchOf, linkOf, ACTIVE, LIVE_MIN, SEND_EVERY, TOKEN_RE };

@@ -1,4 +1,5 @@
 'use strict';
+const { clientIp } = require('./netip');
 // سياسة الصور (قرار محمد 6/12): الضغط بيحصل في المتصفح (أقصى 1600 بكسل و~300 كيلو) والأصل مش بيتبعت للسيرفر.
 // الـEXIF اللي بيتحفظ: التاريخ والكاميرا والتوجيه والأبعاد بس — الموقع (GPS) مش بيتحفظ ولا بيتبعت، والسيرفر بيستقبل
 // النسخة المضغوطة الجديدة اللي بتتبني من غير GPS. متضيفش حقن GPS في أي مسار هنا.
@@ -37,6 +38,9 @@ const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 const { PassThrough } = require('node:stream');
 const D = require('./db');
+const EX = require('./docextract');   // محرك اقتراح الحقول (نص → حقول، من غير أي كتابة)
+const OCR = require('./dococr');       // قراءة الصور (Tesseract CLI أو tesseract.js)
+const DR = require('./docrender');     // رندر صفحات الـPDF لصور — نفس مسار gs اللي القراءة بتستخدمه
 
 const DIR = path.join(D.DATA_DIR, 'docstore');
 const TMP = path.join(DIR, 'tmp');
@@ -78,7 +82,6 @@ const TYPES = {
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   '.xls': 'application/vnd.ms-excel',
   '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  '.xlsm': 'application/vnd.ms-excel.sheet.macroEnabled.12',
   '.ppt': 'application/vnd.ms-powerpoint',
   '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   '.txt': 'text/plain; charset=utf-8', '.csv': 'text/csv; charset=utf-8', '.md': 'text/markdown; charset=utf-8',
@@ -91,7 +94,7 @@ const TYPES = {
 const VIDEO_EXT = ['.mp4', '.m4v', '.mov', '.webm', '.mkv', '.avi'];
 const IMAGE_EXT = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.heic', '.svg'];   // SVG للوجوهات والهوية
 const TEXT_EXT = ['.txt', '.csv', '.md', '.json', '.xml', '.html'];
-const KIND_OF = { '.pdf': 'pdf', '.doc': 'word', '.docx': 'word', '.xls': 'excel', '.xlsx': 'excel', '.xlsm': 'excel', '.ppt': 'slides', '.pptx': 'slides', '.zip': 'archive' };
+const KIND_OF = { '.pdf': 'pdf', '.doc': 'word', '.docx': 'word', '.xls': 'excel', '.xlsx': 'excel', '.ppt': 'slides', '.pptx': 'slides', '.zip': 'archive' };
 const KIND_LABEL = { image: 'صورة', video: 'فيديو', audio: 'صوت', pdf: 'PDF', word: 'Word', excel: 'Excel', slides: 'عرض تقديمي', archive: 'أرشيف', text: 'نص', other: 'ملف' };
 
 const kindOf = (ext) => VIDEO_EXT.includes(ext) ? 'video' : IMAGE_EXT.includes(ext) ? 'image' : (KIND_OF[ext] || (['.mp3', '.wav', '.m4a', '.ogg'].includes(ext) ? 'audio' : TEXT_EXT.includes(ext) ? 'text' : 'other'));
@@ -111,7 +114,7 @@ function magicOk(ext, head) {
   if (ext === '.webp') return ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP';
   if (ext === '.svg') { const head = ascii(0, 400).trim(); return head.startsWith('<') && /<svg[\s>]/i.test(ascii(0, 4096)); }
   if (ext === '.heic') return ascii(4, 8) === 'ftyp' && /^(heic|heix|hevc|mif1|msf1)$/.test(ascii(8, 12));
-  if (ext === '.docx' || ext === '.xlsx' || ext === '.xlsm' || ext === '.pptx' || ext === '.zip') return hex(0, 4) === '504b0304';
+  if (ext === '.docx' || ext === '.xlsx' || ext === '.pptx' || ext === '.zip') return hex(0, 4) === '504b0304';
   if (ext === '.doc' || ext === '.xls' || ext === '.ppt') return hex(0, 4) === 'd0cf11e0';
   if (ext === '.mp4' || ext === '.m4v' || ext === '.mov') return ascii(4, 8) === 'ftyp';
   if (ext === '.webm' || ext === '.mkv') return hex(0, 4) === '1a45dfa3';
@@ -186,8 +189,7 @@ const DEFAULT_SECTIONS = [
   ['shipment_photos', 'صور الشحنة', 'admin,executive,operations,data', 'admin,executive,operations,data', 7],
   ['truck_driver', 'أوراق العربية والسائق', 'admin,executive,operations,data', 'admin,executive,operations,data', 8],
   ['media', 'الميديا', 'admin,executive,sales,operations', 'admin,executive,sales', 9],
-  ['sheets', 'شيتات', 'admin,executive,sales,accountant,operations', 'admin,executive,sales,accountant', 10],
-  ['other', 'مستندات أخرى', 'admin,executive', 'admin,executive', 11],
+  ['other', 'مستندات أخرى', 'admin,executive', 'admin,executive', 10],
 ];
 
 // نص من ملفات النص (كامل) ومن PDF (أفضل جهد: نفك ضغط الـ streams ونلم اللي بين الأقواس)
@@ -329,7 +331,35 @@ CREATE TABLE IF NOT EXISTS document_variants (
   created_by TEXT,
   created_at TEXT,
   UNIQUE(doc_id, preset)
-);`);
+);
+CREATE TABLE IF NOT EXISTS document_fields (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  doc_id INTEGER NOT NULL,
+  key TEXT NOT NULL,
+  value TEXT,
+  confidence INTEGER,
+  source TEXT NOT NULL DEFAULT 'approved',
+  evidence TEXT,
+  approved_by TEXT,
+  approved_by_name TEXT,
+  approved_at TEXT NOT NULL,
+  UNIQUE(doc_id, key)
+);
+CREATE TABLE IF NOT EXISTS document_suggestions (
+  doc_id INTEGER PRIMARY KEY,
+  status TEXT NOT NULL DEFAULT 'pending',
+  engine TEXT,
+  doc_type TEXT,
+  text_len INTEGER NOT NULL DEFAULT 0,
+  fields TEXT,
+  notes TEXT,
+  created_at TEXT NOT NULL,
+  ocr_engine TEXT,
+  ocr_conf REAL,
+  reviewed_by TEXT,
+  reviewed_at TEXT
+);
+`);
 
 {
   const ins = D.db.prepare('INSERT OR IGNORE INTO document_sections(key,title,roles,upload_roles,sort) VALUES(?,?,?,?,?)');
@@ -342,12 +372,12 @@ CREATE TABLE IF NOT EXISTS document_variants (
   for (const [c, t] of [['orig_stored', 'TEXT'], ['orig_sha256', 'TEXT'], ['orig_size', 'INTEGER'], ['orig_mime', 'TEXT'], ['orig_ext', 'TEXT'], ['orig_name', 'TEXT']]) {
     if (!cols('documents').includes(c)) D.db.exec('ALTER TABLE documents ADD COLUMN ' + c + ' ' + t);
   }
-  D.db.exec(`CREATE TABLE IF NOT EXISTS doc_text(doc_id INTEGER PRIMARY KEY, body TEXT, chars INTEGER, updated_at TEXT)`);
   if (!cols('document_sections').includes('upload_roles')) {
     D.db.exec("ALTER TABLE document_sections ADD COLUMN upload_roles TEXT NOT NULL DEFAULT ''");
     D.db.exec("UPDATE document_sections SET upload_roles=roles WHERE upload_roles=''");
     D.db.prepare("UPDATE document_sections SET upload_roles='admin,operations' WHERE key IN ('official','contracts')").run();
   }
+  if (!cols('document_fields').includes('ocr_conf')) D.db.exec('ALTER TABLE document_fields ADD COLUMN ocr_conf REAL');
 }
 
 const now = () => new Date().toISOString();
@@ -386,9 +416,103 @@ const row = (r) => r && Object.assign({}, r, {
   is_video: r.kind === 'video',
   is_pdf: r.kind === 'pdf',
   section_title: (sectionOf(r.section) || {}).title || r.section,
+  review: r.review || DEF_REVIEW, review_by: r.review_by || null, review_at: r.review_at || null, review_note: r.review_note || null,
   roles: String(r.visible_roles || '').split(',').filter(Boolean),
 });
 const getDoc = (id) => D.db.prepare('SELECT * FROM documents WHERE id=? AND deleted_at IS NULL').get(+id);
+
+// ---------- اقتراح الحقول (قراءة آلية — اقتراحات بس، مفيش كتابة على السجل) ----------
+const FIELD_KEYS = new Set(EX.FIELDS.map((f) => f.key));
+const labelOf = (k) => ((EX.FIELDS.find((f) => f.key === k) || {}).label || k);
+const fieldsOf = (id) => D.db.prepare('SELECT key,value,confidence,source,evidence,approved_by_name,approved_at,ocr_conf FROM document_fields WHERE doc_id=? ORDER BY id').all(+id).map((f) => Object.assign({}, f, { state: 'confirmed' }));
+function suggestionOf(id) {
+  const r = D.db.prepare('SELECT * FROM document_suggestions WHERE doc_id=?').get(+id);
+  if (!r) return { status: 'none', fields: [], notes: [], engine: null, created_at: null };
+  let fields = [], notes = [];
+  try { fields = JSON.parse(r.fields || '[]'); } catch { fields = []; }
+  try { notes = JSON.parse(r.notes || '[]'); } catch { notes = []; }
+  let docType = null;
+  try { docType = r.doc_type ? JSON.parse(r.doc_type) : null; } catch { docType = null; }
+  return { status: r.status, engine: r.engine, doc_type: docType, text_len: r.text_len, fields, notes, created_at: r.created_at, reviewed_at: r.reviewed_at, ocr_engine: r.ocr_engine || null, ocr_conf: r.ocr_conf != null ? r.ocr_conf : null };
+}
+function docText(d) {
+  try {
+    const full = fs.readFileSync(path.join(DIR, path.basename(String(d.stored || ''))));
+    return textOf(d.ext, full) || '';
+  } catch { return ''; }
+}
+// بينفّذ القراءة ويخزّن الاقتراح كـ pending — مايلمسش document_fields خالص
+// كل حقل بيرجع بـsource (ocr|text) وstate (suggested)، والأرقام اللي جاية من قراءة آلية
+// بتتحط عليها needs_manual: مفيش رقم مقروء آليًا بيتحفظ غير لما الموظف يأكده.
+const NUMERIC_KEYS = new Set(['national_id', 'tax_id', 'commercial_register', 'license_no', 'waybill', 'amount', 'issue_date', 'expiry_date']);
+
+async function runSuggest(d) {
+  let text = docText(d);
+  let ocr = null;
+  const st = OCR.status();
+  if (!text && (d.kind === 'image' || d.kind === 'pdf')) {
+    const full = path.join(DIR, path.basename(String(d.stored || '')));
+    const o = await OCR.read(full, d.kind === 'pdf' ? { maxPages: OCR.PDF_MAX_PAGES } : undefined);
+    if (o && o.ok && String(o.text || '').trim()) {
+      text = o.text;
+      ocr = { engine: o.engine, conf: o.meanConf != null ? o.meanConf : null, ms: o.ms || null, psm: o.psm || null, pages: o.pages || null, rotated: o.rotated || (o.page_detail && o.page_detail[0] ? o.page_detail[0].rotated : 0) || 0 };
+    } else if (o && !o.ok) {
+      return { ok: false, needs_ocr: true, engine: null, fields: [], notes: [], text_len: 0, message: 'القراءة على الملف ما نجحتش: ' + (o.reason || 'سبب غير معروف') };
+    }
+  }
+  const ocrKinds = ['image', 'pdf', 'video', 'other', 'slides', 'archive', 'excel', 'word'];
+  if (!String(text || '').trim() && ocrKinds.includes(d.kind)) {
+    return {
+      ok: false, needs_ocr: true, engine: null, fields: [], notes: [], text_len: 0,
+      message: st.ok
+        ? 'ما طلعش نص من الملف. جرّب صورة أوضح أو صفحة أوضح.'
+        : ('قراءة الصور لسه مش متفعّلة على السيرفر. ' + (st.reason || '')),
+    };
+  }
+  const r = EX.extract(text, { section: d.section, name: d.name });
+  const notes = (r.notes || []).slice();
+  if (ocr) {
+    notes.push('القراءة الآلية: ' + ocr.engine + (ocr.conf != null ? ' — ثقة ' + ocr.conf + '٪' : '') + (ocr.pages ? ' — ' + ocr.pages + ' صفحة' : '') + (ocr.rotated ? ' — الصفحة كانت مايلة ' + ocr.rotated + '° واتعدّلت' : ''));
+    notes.push('الأرقام اللي جاية من القراءة الآلية محتاجة تأكيد من الصورة قبل الحفظ.');
+  }
+  const fields = (r.fields || []).map((f) => {
+    const o = Object.assign({}, f, { source: ocr ? 'ocr' : 'text', state: 'suggested' });
+    if (ocr && NUMERIC_KEYS.has(f.key)) { o.needs_manual = true; o.hint = 'رقم مقروء آليًا — راجعه في الصورة وأكده'; }
+    if (String(f.value || '').length > 60 || (f.confidence || 0) < 65) o.needs_review = true;
+    return o;
+  });
+  const out = {
+    ok: r.ok, engine: ocr ? ocr.engine : r.engine, fields, notes,
+    doc_type: r.doc_type, text_len: r.text_len, ocr,
+    message: r.ok ? null : 'مفيش حقول واضحة في النص. تقدر تكتبها بإيدك من «تعديل البيانات».',
+  };
+  D.db.prepare(`INSERT INTO document_suggestions(doc_id,status,engine,doc_type,text_len,fields,notes,created_at,ocr_engine,ocr_conf)
+    VALUES(?,?,?,?,?,?,?,?,?,?)
+    ON CONFLICT(doc_id) DO UPDATE SET status='pending',engine=excluded.engine,doc_type=excluded.doc_type,
+      text_len=excluded.text_len,fields=excluded.fields,notes=excluded.notes,created_at=excluded.created_at,reviewed_by=NULL,reviewed_at=NULL,
+      ocr_engine=excluded.ocr_engine,ocr_conf=excluded.ocr_conf`)
+    .run(d.id, 'pending', out.engine, r.doc_type ? JSON.stringify(r.doc_type) : null, r.text_len, JSON.stringify(fields), JSON.stringify(notes), now(), ocr ? ocr.engine : null, ocr && ocr.conf != null ? ocr.conf : null);
+  return out;
+}
+
+// ---------- قراءة في الخلفية ----------
+// الصفحة الممسوحة بتاخد من ١٠ لـ٤٠ ثانية (تحويل + تدوير + قراءة)، فالـPDF بيتقرا في الخلفية
+// والواجهة بتسأل «لسه بتقرا؟» بدل ما الـrequest يعلّق.
+const JOBS = new Map();
+const JOB_TIMEOUT_MS = 10 * 60 * 1000;
+function jobReading(id) {
+  const t = JOBS.get(+id);
+  if (!t) return false;
+  if (Date.now() - t > JOB_TIMEOUT_MS) { JOBS.delete(+id); return false; }
+  return true;
+}
+function startSuggestJob(d) {
+  JOBS.set(+d.id, Date.now());
+  runSuggest(d).catch(() => {}).finally(() => JOBS.delete(+d.id));
+}
+// الملف بطيء لو PDF من غير طبقة نص (سكانر) — ده اللي بيتقرا بالصور
+const isSlowRead = (d) => d.kind === 'pdf' && !String(docText(d) || '').trim();
+
 
 // ---------- الرفع ----------
 function errTooBig(ext) {
@@ -470,11 +594,22 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
   const code = 'DOC-' + String(id).padStart(5, '0');
   D.db.prepare('UPDATE documents SET code=? WHERE id=?').run(code, id);
   logAccess({ docId: id, action: 'upload', u, ip, kind: agent ? 'agent' : 'user', detail: `${name} (${sec})` });
+  // اقتراح حقول أوتوماتيك بعد الرفع — اقتراحات بس، document_fields مابتتلمسش هنا
+  let suggested = null;
+  try {
+    const doc0 = getDoc(id);
+    if (isSlowRead(doc0)) {
+      suggested = { status: 'needs_read', count: 0, ocr: null, message: 'الملف PDF من غير طبقة نص — اضغط «اقرأ المستند» لقراءته بالصور.' };
+    } else {
+      const s = await runSuggest(doc0);
+      suggested = { status: s.needs_ocr ? 'needs_ocr' : (s.ok ? 'pending' : 'empty'), count: (s.fields || []).length, ocr: s.ocr || null };
+    }
+  } catch { suggested = null; }
   try { D.audit(u.username || u.actor, 'doc_upload', 'documents', code, { name, section: sec, size: got.size, auto: !forcedSection, via: agent ? 'agent' : 'ui' }); } catch {}
   const out = row(getDoc(id));
   return send(res, 200, { ok: true, doc: out, classified: { section: cls.section, reason: cls.reason, confidence: cls.confidence }, forced: !!forcedSection, shipment_ref: shipment,
     original: { stored: true, size: got.size, sha256: sha, mime: TYPES[ext] },
-    preview_hint: upKind === 'image' && ((dim && Math.max(dim.w, dim.h) > MAX_IMG_SIDE) || got.size > MAX_IMG_BYTES) ? { wanted: true, max_side: MAX_IMG_SIDE, max_bytes: MAX_IMG_BYTES } : { wanted: false } }), true;
+    preview_hint: upKind === 'image' && ((dim && Math.max(dim.w, dim.h) > MAX_IMG_SIDE) || got.size > MAX_IMG_BYTES) ? { wanted: true, max_side: MAX_IMG_SIDE, max_bytes: MAX_IMG_BYTES } : { wanted: false }, suggested }), true;
 }
 
 // ---------- التحميل ----------
@@ -508,6 +643,16 @@ function sendFile(req, res, doc, url, inline) {
   fs.createReadStream(full).pipe(res);
 }
 
+// ---------- حالة مراجعة المستند (doc-review, قرار محمد 2026-12-10 عبر Main) ----------
+const DEF_REVIEW = 'بانتظار المراجعة';
+const REVIEW_STATES = ['بانتظار المراجعة', 'معتمد', 'مرفوض'];
+try {
+  const have = new Set(D.db.prepare('PRAGMA table_info(documents)').all().map((c) => c.name));
+  for (const [c, t] of [['review', 'TEXT'], ['review_by', 'TEXT'], ['review_at', 'TEXT'], ['review_note', 'TEXT']]) {
+    if (!have.has(c)) D.db.exec('ALTER TABLE documents ADD COLUMN ' + c + ' ' + t);
+  }
+} catch (e) {}
+
 // ---------- البحث والقائمة ----------
 function query(u, params) {
   const q = String(params.get('q') || '').trim().slice(0, 120);
@@ -519,6 +664,7 @@ function query(u, params) {
   const sort = String(params.get('sort') || 'new').trim();
   const fav = String(params.get('fav') || '') === '1';           // المفضلة بس
   const tag = String(params.get('tag') || '').trim().slice(0, 40); // وسم واحد بالظبط
+  const review = String(params.get('review') || '').trim();   // doc-review: فلتر حالة المراجعة
   const limit = Math.min(200, Math.max(1, +params.get('limit') || 60));
   const offset = Math.max(0, +params.get('offset') || 0);
   const vis = visibleSections(u);
@@ -526,12 +672,13 @@ function query(u, params) {
   const where = ['d.deleted_at IS NULL', `d.section IN (${vis.map(() => '?').join(',')})`];
   const args = [...vis];
   if (section) { if (!vis.includes(section)) return { rows: [], total: 0, sections: [], forbidden: true }; where.push('d.section=?'); args.push(section); }
+  if (review && REVIEW_STATES.includes(review)) { where.push('COALESCE(d.review,?) = ?'); args.push(DEF_REVIEW, review); }
   if (fav) { where.push('d.id IN (SELECT doc_id FROM document_favorites WHERE username=?)'); args.push(u.username || ''); }
   if (tag) { where.push("(',' || lower(d.tags) || ',') LIKE ?"); args.push('%,' + tag.toLowerCase() + ',%'); }
   if (q) {
     const like = '%' + q.replace(/[%_]/g, '') + '%';
-    where.push('(d.name LIKE ? OR d.description LIKE ? OR d.tags LIKE ? OR d.code LIKE ? OR d.section LIKE ? OR d.shipment_ref LIKE ? OR d.id IN (SELECT doc_id FROM doc_text WHERE body LIKE ?))');
-    args.push(like, like, like, like, like, like, like);
+    where.push('(d.name LIKE ? OR d.description LIKE ? OR d.tags LIKE ? OR d.code LIKE ? OR d.section LIKE ? OR d.shipment_ref LIKE ?)');
+    args.push(like, like, like, like, like, like);
   }
   if (shipment) { where.push('d.shipment_ref LIKE ?'); args.push('%' + shipment.replace(/[%_]/g, '') + '%'); }
   if (type) {
@@ -548,15 +695,6 @@ function query(u, params) {
   const favSet = new Set(D.db.prepare('SELECT doc_id FROM document_favorites WHERE username=?').all(u.username || '').map((x) => x.doc_id));
   for (const r of rows) r.favorite = favSet.has(r.id);
   const ids = rows.map((r) => r.id);
-  if (q && ids.length) {
-    const tmap = new Map(D.db.prepare(`SELECT doc_id, body FROM doc_text WHERE doc_id IN (${ids.map(() => '?').join(',')})`).all(...ids).map((t) => [t.doc_id, t.body]));
-    const needle = q.toLowerCase();
-    for (const r of rows) {
-      const b = tmap.get(r.id); if (!b) continue;
-      const i = b.toLowerCase().indexOf(needle); if (i < 0) continue;
-      r.snippet = (i > 40 ? '…' : '') + b.slice(Math.max(0, i - 40), i + 90).replace(/\s+/g, ' ').trim() + '…';
-    }
-  }
   if (ids.length) {
     const vs = D.db.prepare(`SELECT doc_id,preset,w,h,size FROM document_variants WHERE doc_id IN (${ids.map(() => '?').join(',')})`).all(...ids);
     const byDoc = new Map();
@@ -598,7 +736,7 @@ function tokenScope(t) {
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] !== 'documents') return false;
-  const ip = (req.headers['x-forwarded-for'] || '').split(',').pop().trim() || req.socket.remoteAddress || null;
+  const ip = clientIp(req);
   const isAdmin = u.role === 'admin';
   if (!visibleSections(u).length && !isAdmin) throw forbid('مالكش صلاحية على أي قسم في المستودع. كلّم مدير النظام.');
 
@@ -648,6 +786,12 @@ async function route(ctx) {
     throw nf();
   }
 
+  // حالة محرك قراءة الصور (أدمن) — عشان اللي بينشر يعرف هل Tesseract متسطّب ولا لأ
+  if (p[1] === 'ocr' && p[2] === 'status') {
+    if (!isAdmin) throw forbid('حالة محرك القراءة لمدير النظام فقط');
+    return send(res, 200, OCR.status()), true;
+  }
+
   // سجل الوصول
   if (p[1] === 'access') {
     const docId = +url.searchParams.get('doc_id') || 0;
@@ -669,6 +813,23 @@ async function route(ctx) {
   }
 
   // القائمة والبحث
+  // doc-review: اعتماد/رفض مستند (مين راجعه وامتى وليه)
+  if (p[1] && p[2] === 'review' && method === 'POST') {
+    const doc = getDoc(+p[1]); if (!doc) throw nf('المستند غير موجود');
+    if (!canSection(u, doc.section)) throw forbid('مالكش صلاحية على قسم المستند ده');
+    const boss = ['admin', 'executive'].includes(u.role) || !!u.lead;
+    if (!boss) throw forbid('اعتماد المستندات للإدارة ومدير القسم');
+    const b = await readBody(req); const dec = String(b.decision || '').trim();
+    if (!REVIEW_STATES.includes(dec)) throw bad('الحالة لازم تكون: ' + REVIEW_STATES.join(' / '));
+    const note = String(b.note || '').trim().slice(0, 300);
+    if (dec === 'مرفوض' && note.length < 5) throw bad('اكتب سبب الرفض (٥ أحرف على الأقل)');
+    D.db.prepare('UPDATE documents SET review=?, review_by=?, review_at=?, review_note=?, updated_at=? WHERE id=?')
+      .run(dec, u.username, D.now(), note || null, D.now(), doc.id);
+    try { D.audit(u.username, 'doc_review', 'documents', String(doc.id), { decision: dec, note }); } catch (err) {}
+    D.bump();
+    return send(res, 200, { ok: true, review: dec, review_by: u.username, review_at: D.now(), review_note: note || null }), true;
+  }
+
   if (!p[1] && method === 'GET') {
     const out = query(u, url.searchParams);
     logAccess({ docId: null, action: 'search', u, ip, detail: JSON.stringify({ q: url.searchParams.get('q') || '', section: url.searchParams.get('section') || '', type: url.searchParams.get('type') || '' }) });
@@ -767,6 +928,34 @@ async function route(ctx) {
       return send(res, 200, { ok: true, preview: { size: got.size, w: pDim && pDim.w, h: pDim && pDim.h, mime: pIsJpg ? 'image/jpeg' : 'image/png' }, original: { size: d.orig_size != null ? d.orig_size : d.size, sha256: d.orig_sha256 || d.sha256 } }), true;
     }
 
+    // صفحة الـPDF كصورة — اللوحة بتعرض الصفحة نفسها بدل iframe فاضي (طلب محمد ٨/١٢)
+    if (p[2] === 'page') {
+      if (d.kind !== 'pdf') return send(res, 400, { error: 'معاينة الصفحة للملفات الممسوحة (PDF) بس.' }), true;
+      const pg = Math.max(1, Math.min(20, +url.searchParams.get('p') || 1));
+      const cached = path.join(DIR, 'pg-' + d.id + '-' + pg + '.png');
+      let pbuf = null;
+      if (fs.existsSync(cached)) { try { pbuf = fs.readFileSync(cached); } catch { pbuf = null; } }
+      if (!pbuf) {
+        const psrc = path.join(DIR, path.basename(String(d.orig_stored || d.stored)));
+        const pr = DR.renderPdf(psrc, { dpi: 170, maxPages: pg });
+        if (!pr.ok || !pr.pages.length) {
+          return send(res, 503, { error: 'مش قادر أطلع صورة الصفحة دلوقتي: ' + (pr.reason || 'مفيش محرك رندر') }), true;
+        }
+        const phit = pr.pages.find((x) => x.page === pg);
+        if (!phit) {
+          DR.cleanup(pr.pages.map((x) => x.path));
+          return send(res, 404, { error: `المستند فيه ${pr.pages.length} صفحة — مفيش صفحة ${pg}.`, pages: pr.pages.length }), true;
+        }
+        try { pbuf = fs.readFileSync(phit.path); } catch { pbuf = null; }
+        DR.cleanup(pr.pages.map((x) => x.path));
+        if (!pbuf) return send(res, 503, { error: 'الرندر طلع من غير ملف صورة.' }), true;
+        try { fs.writeFileSync(cached, pbuf); fs.chmodSync(cached, 0o600); } catch {}
+      }
+      logAccess({ docId: d.id, action: 'page_view', u, ip, detail: 'p' + pg });
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': pbuf.length, 'Cache-Control': 'private, max-age=600' });
+      return res.end(pbuf), true;
+    }
+
     if (p[2] === 'file') {
       if (String(url.searchParams.get('original') || '') === '1') {
         const oStored = d.orig_stored || d.stored;
@@ -785,6 +974,73 @@ async function route(ctx) {
       const inline = url.searchParams.get('dl') !== '1' && ['image', 'video', 'pdf', 'audio', 'text'].includes(d.kind);
       return sendFile(req, res, d, url, inline), true;
     }
+    // اقتراح الحقول (قراءة آلية) والموافقة عليها — مفيش حقل بيتحفظ غير بـ approved:true
+    if (p[2] === 'suggestions' || p[2] === 'suggest' || p[2] === 'fields') {
+      if (p[2] === 'suggestions' && method === 'GET') {
+        return send(res, 200, Object.assign({ doc_id: d.id, code: d.code }, suggestionOf(d.id), { reading: jobReading(d.id), approved: fieldsOf(d.id) })), true;
+      }
+      if (p[2] === 'suggest' && method === 'POST') {
+        if (isSlowRead(d)) {
+          if (!jobReading(d.id)) startSuggestJob(d);
+          logAccess({ docId: d.id, action: 'suggest', u, ip, detail: 'reading (background)' });
+          return send(res, 202, { doc_id: d.id, status: 'reading', reading: true, message: 'القراءة شغالة على الصفحات… الاقتراح هيظهر لوحده.' }), true;
+        }
+        const r = await runSuggest(d);
+        logAccess({ docId: d.id, action: 'suggest', u, ip, detail: r.needs_ocr ? 'needs_ocr' : (r.fields || []).length + ' حقل' });
+        if (!r.needs_ocr) { try { D.audit(u.username, 'doc_suggest', 'documents', d.code, { fields: (r.fields || []).length, engine: r.engine }); } catch {} }
+        return send(res, 200, Object.assign({ doc_id: d.id }, r)), true;
+      }
+      if (p[2] === 'fields') {
+        if (method === 'GET') return send(res, 200, { doc_id: d.id, fields: fieldsOf(d.id) }), true;
+        if (!canUploadSec(u, d.section)) throw forbid('الموافقة على بيانات المستند في القسم ده للأدمن والأوبريشن بس.');
+        if (method === 'DELETE' && p[3]) {
+          const k = String(p[3]);
+          D.db.prepare('DELETE FROM document_fields WHERE doc_id=? AND key=?').run(d.id, k);
+          try { D.audit(u.username, 'doc_field_delete', 'documents', d.code, { key: k }); } catch {}
+          logAccess({ docId: d.id, action: 'field_delete', u, ip, detail: k });
+          return send(res, 200, { ok: true, fields: fieldsOf(d.id) }), true;
+        }
+        if (method === 'POST') {
+          const b = await readBody(req);
+          if (b.approved !== true) throw bad('مفيش حقل بيتحفظ من غير موافقتك. راجع الحقول وبعدين ابعت approved:true.');
+          const list = Array.isArray(b.fields) ? b.fields : [];
+          if (!list.length) throw bad('مفيش حقول موافق عليها.');
+          const sug = suggestionOf(d.id);
+          const sugByKey = new Map((sug.fields || []).map((f) => [f.key, f]));
+          const clean = [];
+          for (const it of list) {
+            const key = String((it && it.key) || '');
+            if (!FIELD_KEYS.has(key)) throw bad('حقل غير معروف: ' + key);
+            const value = String((it && it.value) !== undefined ? it.value : '').trim().slice(0, 300);
+            if (!value) continue;
+            const vv = EX.verifyField(key, value);
+            if (!vv.ok) throw bad(`«${labelOf(key)}» مش متحقق: ${vv.reason || 'قيمة غير مقبولة'}. صحّحه أو امسحه قبل الحفظ.`);
+            const s = sugByKey.get(key) || {};
+            // رقم جاي من قراءة آلية: لازم الموظف يأكده صراحةً (checked:true) قبل الحفظ
+            if ((s.needs_manual || s.source === 'ocr') && it.checked !== true) {
+              throw bad(`«${labelOf(key)}» اتقرأ آليًا ومحتاج تأكيدك من الصورة قبل الحفظ. راجعه في الصورة وبعدين علّم عليه.`);
+            }
+            // السجل بيفرّق بين «اللي اتقرا آليًا» و«اللي الموظف كتبه أو صحّحه»
+            const src = s.source === 'ocr'
+              ? ((s.value != null && String(s.value).trim() !== value) ? 'manual' : 'ocr')
+              : (s.source || 'manual');
+            clean.push({ key, value, conf: s.confidence != null ? s.confidence : null, ev: s.evidence || null, src, ocrConf: s.confidence != null && s.source === 'ocr' ? s.confidence : null });
+          }
+          if (!clean.length) throw bad('مفيش حقول بقيمة.');
+          const up = D.db.prepare(`INSERT INTO document_fields(doc_id,key,value,confidence,source,evidence,approved_by,approved_by_name,approved_at,ocr_conf)
+            VALUES(?,?,?,?,?,?,?,?,?,?)
+            ON CONFLICT(doc_id,key) DO UPDATE SET value=excluded.value,confidence=excluded.confidence,source=excluded.source,
+              evidence=excluded.evidence,approved_by=excluded.approved_by,approved_by_name=excluded.approved_by_name,approved_at=excluded.approved_at,ocr_conf=excluded.ocr_conf`);
+          const at = now();
+          for (const c of clean) up.run(d.id, c.key, c.value, c.conf, c.src, c.ev, u.username, u.name || u.username, at, c.ocrConf);
+          D.db.prepare("UPDATE document_suggestions SET status='approved',reviewed_by=?,reviewed_at=? WHERE doc_id=?").run(u.username, at, d.id);
+          try { D.audit(u.username, 'doc_fields_approve', 'documents', d.code, { keys: clean.map((c) => c.key) }); } catch {}
+          logAccess({ docId: d.id, action: 'fields_approve', u, ip, detail: clean.map((c) => c.key).join(',') });
+          return send(res, 200, { ok: true, fields: fieldsOf(d.id) }), true;
+        }
+        throw nf();
+      }
+    }
     if (method === 'GET') {
       logAccess({ docId: d.id, action: 'view', u, ip });
       const acc = isAdmin || d.uploaded_by === u.username ? D.db.prepare('SELECT COUNT(*) n FROM document_access WHERE doc_id=?').get(d.id).n : null;
@@ -793,7 +1049,7 @@ async function route(ctx) {
       full.favorite = !!D.db.prepare('SELECT 1 FROM document_favorites WHERE doc_id=? AND username=?').get(d.id, u.username || '');
       full.variants = D.db.prepare('SELECT preset,w,h,size,created_at FROM document_variants WHERE doc_id=? ORDER BY id').all(d.id)
         .map((v) => ({ preset: v.preset, w: v.w, h: v.h, size: v.size, created_at: v.created_at, url: `/api/documents/${d.id}/file?preset=${v.preset}` }));
-      return send(res, 200, Object.assign(full, { access_count: acc })), true;
+      return send(res, 200, Object.assign(full, { access_count: acc, fields: fieldsOf(d.id), suggestion: suggestionOf(d.id) })), true;
     }
     if (method === 'PATCH') {
       const b = await readBody(req);
@@ -852,7 +1108,7 @@ function rateOk(t) {
 async function agentRoute(ctx) {
   const { req, res, url, p, method, send } = ctx;
   if (p[0] !== 'docs-api') return false;
-  const ip = (req.headers['x-forwarded-for'] || '').split(',').pop().trim() || req.socket.remoteAddress || null;
+  const ip = clientIp(req);
   const auth = String(req.headers.authorization || '');
   const raw = (auth.replace(/^Bearer\s+/i, '') || String(req.headers['x-doc-token'] || '')).trim();
   if (!raw) return send(res, 401, { error: 'محتاج توكن. ابعت Authorization: Bearer <token> أو X-Doc-Token.' }), true;
@@ -899,4 +1155,4 @@ async function agentRoute(ctx) {
   return send(res, 404, { error: 'مسار غير معروف. المسارات: ping, search, list, doc/:id, doc/:id/file' }), true;
 }
 
-module.exports = { route, agentRoute, classify, canSection, canUploadSec, canDeleteDoc, uploadRolesOf, visibleSections, sections, DIR, LIMIT_NORMAL, LIMIT_VIDEO, MAX_IMG_SIDE, MAX_IMG_BYTES, KIND_LABEL, PRESETS, PRESET_KEYS };
+module.exports = { route, agentRoute, classify, canSection, canUploadSec, canDeleteDoc, uploadRolesOf, visibleSections, sections, DIR, LIMIT_NORMAL, LIMIT_VIDEO, MAX_IMG_SIDE, MAX_IMG_BYTES, KIND_LABEL, PRESETS, PRESET_KEYS, fieldsOf, suggestionOf, runSuggest, extract: EX.extract, FIELD_KEYS, ocrStatus: OCR.status };
