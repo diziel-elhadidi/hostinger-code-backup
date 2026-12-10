@@ -177,7 +177,18 @@ fi
 # يقرأ قاعدة بيانات تانية غير اللي استرجعناها.
 HT="$TARGET_ABS/public_html/.htaccess"
 if [ -f "$HT" ]; then
-  grep -q "PassengerAppRoot $TARGET_ABS/hbuilds/current/nodejs" "$HT" \
+  APP_ROOT="$TARGET_ABS/hbuilds/current/nodejs"
+  [ -d "$APP_ROOT" ] || APP_ROOT="$TARGET_ABS/nodejs"
+  [ -d "$APP_ROOT" ] || die "مجلد التطبيق مش موجود في الهدف (لا hbuilds/current/nodejs ولا nodejs)"
+  if grep -q "^[[:space:]]*PassengerAppRoot" "$HT"; then
+    sed -i -E "s#^[[:space:]]*PassengerAppRoot.*#PassengerAppRoot $APP_ROOT#" "$HT"
+  else
+    sed -i "1i PassengerAppRoot $APP_ROOT" "$HT"
+  fi
+  if grep -q "^[[:space:]]*PassengerRestartDir" "$HT"; then
+    sed -i -E "s#^[[:space:]]*PassengerRestartDir.*#PassengerRestartDir $APP_ROOT/tmp#" "$HT"
+  fi
+  grep -q "^PassengerAppRoot $APP_ROOT$" "$HT" \
     || die "تصحيح مسار PassengerAppRoot في .htaccess فشل"
   if grep -q '^[[:space:]]*SetEnv DATA_DIR' "$HT"; then
     sed -i -E "s#^[[:space:]]*SetEnv DATA_DIR.*#SetEnv DATA_DIR $TARGET_ABS/ops-data#" "$HT"
