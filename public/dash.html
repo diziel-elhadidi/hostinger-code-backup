@@ -11,7 +11,9 @@ header{background:linear-gradient(160deg,#0b2240,#123b63);color:#fff;padding:18p
 header h1{margin:0 0 4px;font-size:20px}
 header .sub{opacity:.85;font-size:12.5px}
 .kpis{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.kpi{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:11px;padding:7px 11px;font-size:12px}
+.kpi{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:11px;padding:7px 11px;font-size:12px;color:#fff;font:inherit;cursor:pointer;text-align:right}
+.kpi:hover{background:rgba(255,255,255,.22)}
+.kpi.on{background:#fff;color:var(--navy);border-color:#fff}
 .kpi b{font-size:18px;display:block;line-height:1.15}
 .kpi.warn{background:rgba(185,28,28,.35);border-color:rgba(255,255,255,.25)}
 main{padding:12px;max-width:1200px;margin:0 auto 40px}
@@ -131,15 +133,23 @@ dialog::backdrop{background:rgba(11,34,64,.45)}
   function std(it){ return it.standard_name ? '<span class="std" title="'+esc(it.standard_version||'')+'">'+esc(it.standard_name)+'</span>' : '<span class="std" title="كود غير معرّف في جدول المعايير: '+esc(it.standard_code||'فاضي')+'">—</span>'; }
   function ev(it){ return it.has_link ? '<a class="ev" href="'+esc(it.evidence_url)+'" target="_blank" rel="noopener">الدليل</a>' : '<span class="nolink">مفيش لينك</span>'; }
 
+  var STATE = { f: '' };
+  function kpiBtn(f, n, label, cls){
+    return '<button class="kpi'+(cls?' '+cls:'')+(STATE.f===f?' on':'')+'" data-f="'+f+'"><b>'+n+'</b>'+label+'</button>';
+  }
   function renderKpis(t){
     $('#kpis').innerHTML =
-      '<div class="kpi"><b>'+t.items+'</b>إجمالي البنود</div>'+
-      '<div class="kpi"><b>'+t.with_link+'</b>منشور بدليل</div>'+
-      '<div class="kpi"><b>'+t.no_link+'</b>من غير لينك</div>'+
-      '<div class="kpi"><b>'+t.done+'</b>خلص</div>'+
-      '<div class="kpi'+(t.done_without_review?' warn':'')+'"><b>'+t.done_without_review+'</b>خلص بدون مراجعة</div>'+
-      '<div class="kpi"><b>'+t.flagged_external+'</b>معلَّم خارجي ★</div>';
+      kpiBtn('', t.items, 'إجمالي البنود') +
+      kpiBtn('link1', t.with_link, 'منشور بدليل') +
+      kpiBtn('link0', t.no_link, 'من غير لينك') +
+      kpiBtn('done', t.done, 'خلص') +
+      kpiBtn('norev', t.done_without_review, 'خلص بدون مراجعة', 'warn') +
+      kpiBtn('ext', t.flagged_external, 'معلَّم خارجي ★');
+    [].forEach.call(document.querySelectorAll('#kpis .kpi'), function(b){
+      b.onclick = function(){ var f=b.getAttribute('data-f'); STATE.f = (STATE.f===f? '' : f); load(); var el=$('#body'); if(el && el.scrollIntoView) el.scrollIntoView({behavior:'smooth',block:'start'}); };
+    });
   }
+  function ownLabel(o){ return o==='كلود' ? 'وحدة التنفيذ' : o; }
 
   function rowHtml(it, ext){
     var edit = (!ext && CANWRITE) ? ' <button class="edit" data-code="'+esc(it.code)+'">تعديل</button>' : '';
@@ -147,12 +157,12 @@ dialog::backdrop{background:rgba(11,34,64,.45)}
     if(ext){
       return '<tr><td class="c">'+esc(it.code)+star(it)+'</td><td>'+esc(it.title)+legacy+'</td>'+
              '<td><span class="st '+stClass(it.status)+'">'+esc(it.status)+'</span></td>'+
-             '<td class="own h-o">'+esc(it.owner)+'</td><td class="rv">'+reviewer(it)+'</td>'+
+             '<td class="own h-o">'+esc(ownLabel(it.owner))+'</td><td class="rv">'+reviewer(it)+'</td>'+
              '<td class="h-s">'+std(it)+'</td><td>'+ev(it)+edit+'</td></tr>';
     }
     return '<tr><td class="c">'+esc(it.code)+star(it)+'</td><td>'+esc(it.title)+legacy+'</td>'+
            '<td><span class="st '+stClass(it.status)+'">'+esc(it.status)+'</span></td>'+
-           '<td class="own h-o">'+esc(it.owner)+'</td><td class="rv">'+reviewer(it)+'</td>'+
+           '<td class="own h-o">'+esc(ownLabel(it.owner))+'</td><td class="rv">'+reviewer(it)+'</td>'+
            '<td class="h-s">'+std(it)+'</td><td>'+ev(it)+edit+'</td></tr>';
   }
 
@@ -202,7 +212,7 @@ dialog::backdrop{background:rgba(11,34,64,.45)}
       CUR = r.item;
       $('#dlg-h').textContent = r.item.code + ' — ' + r.item.title.slice(0,80);
       $('#e-status').value = r.item.status;
-      $('#e-owner').innerHTML = (OWNERS.length?OWNERS:[]).map(function(o){ return '<option>'+esc(o)+'</option>'; }).join('');
+      $('#e-owner').innerHTML = (OWNERS.length?OWNERS:[]).map(function(o){ return '<option value="'+esc(o)+'">'+esc(ownLabel(o))+'</option>'; }).join('');
       $('#e-owner').value = r.item.owner;
       $('#e-ev').value = r.item.evidence_url || '';
       $('#e-by').value = r.item.reviewed_by || '';
@@ -229,6 +239,11 @@ dialog::backdrop{background:rgba(11,34,64,.45)}
     var q=$('#q').value.trim(); if(q) p.set('q',q);
     var s=$('#f-section').value; if(s) p.set('section',s);
     var t=$('#f-status').value; if(t) p.set('status',t);
+    if(STATE.f==='link1') p.set('link','1');
+    if(STATE.f==='link0') p.set('link','0');
+    if(STATE.f==='ext') p.set('ext','1');
+    if(STATE.f==='done') p.set('status','خلص');
+    if(STATE.f==='norev') p.set('norev','1');
     p.set('limit','1000');
     Promise.all([api('summary'), api('items?'+p.toString())]).then(function(a){
       var sum=a[0], data=a[1];

@@ -69,6 +69,7 @@ function clientIp(req) {
 function newSession(userId, ckName) { const tok = crypto.randomBytes(32).toString('hex'); D.db.prepare('INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)').run(tok, userId, Date.now() + SESSION_DAYS * 86400000); D.db.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now()); return `${ckName || 'sid'}=${tok}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${SESSION_DAYS * 86400}${SECURE ? '; Secure' : ''}`; }
 // عيب 51797458: حسابات العملاء/الموردين/السائقين/الوكلاء بقت في كوكي csid منفصلة عن sid بتاع الموظفين، عشان فتح حساب عميل على نفس المتصفح ما يمسحش جلسة المالك/الموظف
 const EXT_ROLES_CK = [OB.ROLE, PT.ROLE, DR.ROLE, AG.ROLE];
+const STAFF_ROLES = Object.keys(M.ROLES).filter((r) => !EXT_ROLES_CK.includes(r));   // 2026-12-11: قايمة بيضا من M.ROLES — أي دور جديد محتاج قرار واعي، مش بيدخل لوحده
 const ckNameFor = (uid) => { const r = D.db.prepare('SELECT role FROM users WHERE id=?').get(uid); return r && EXT_ROLES_CK.includes(r.role) ? 'csid' : 'sid'; };
 const fails = new Map();
 const rateMap = new Map();   // مفتاح → { n, t } نافذة دقيقة
@@ -2272,7 +2273,7 @@ function serveStatic(req, res, url) {
   const cleanPth = pth.replace(/\/+$/, '') || '/';
   if (req.method === 'GET' && (cleanPth === '/dashboard' || cleanPth === '/dashboard/external')) {   // 2026-12-11: شاشتين الداشبورد ورا بوابة الجلسة (حسابات الستاف بس)
     const du = getUser(req); const fp = path.join(PUB, 'dash.html');
-    if (!du || EXT_ROLES_CK.includes(du.role)) {
+    if (!du || du.must_change || !STAFF_ROLES.includes(du.role)) {   // قايمة بيضا: أي دور مش ستاف = 401، وحساب بكلمة مؤقتة = 401
       res.writeHead(401, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }));
       return res.end('<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>محتاج تسجيل دخول</title><body style="font-family:system-ui;padding:40px;text-align:center"><h1>محتاج تسجيل دخول</h1><p>الشاشة دي لحسابات الموظفين بس. <a href="/">ادخل من هنا</a>.</p>');
     }
@@ -2309,7 +2310,7 @@ function serveStatic(req, res, url) {
   let f = appVFile ? '/app.js' : driver ? '/track.html' : pth === '/' ? '/index.html' : pth === '/quote' ? '/quote.html' : pth === '/privacy' ? '/privacy.html' : pth === '/en/privacy' ? '/en/privacy.html' : pth === '/en/privacy/' ? '/en/privacy.html' : pth === '/report' ? '/report.html' : pth === '/weigh' || pth === '/weigh/' ? '/weigh/index.html' : pth === '/fuel' || pth === '/fuel/' ? '/fuel/index.html' : pth === '/staff/reports' ? '/staff-reports.html' : pth === '/persons' ? '/persons.html' : webapp && pth.endsWith('/') ? pth + 'index.html' : pth; const full = path.normalize(path.join(PUB, f));
   // 2026-12-11: منع تحميل أي نسخة احتياطية/لوج حتى لو موجودة على الديسك — الفحص قبل أي قراءة، وبعد فك الترميز
   { let dec = String(f); try { dec = decodeURIComponent(dec); } catch (e) {}
-    if (/(\.(pre-[^.\/]*|bak|bak-.*|orig|old|save|swp|sql|log)$|-(bak|old|backup)([-.\/].*)?$|\.v3-.*$|(^|[-.\/])backup([-.\/]|$))/i.test(dec)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not found'); } }
+    if (/(\.(pre-[^.\/]*|bak|bak-.*|orig|old|save|swp|sql|log)$|\.(bak|old|backup)[-.]|-(bak|old|backup)([-.\/].*)?$|\.v3-.*$|(^|[-.\/])backup([-.\/]|$)|(after|before)-(dash|deploy|patch)|\.(after|before)-[a-z]+-20\d{6})/i.test(dec)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not found'); } }
   if (!full.startsWith(PUB) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
   if (f === '/sw.js') {   // اسم كاش عامل الخدمة يتغيّر مع كل نشر: يمنع تقديم أصول قديمة (بلوك أبيض في الدارك مود)
     const swSrc = fs.readFileSync(full, 'utf8').replace(/ops-shell-[a-z0-9]+/, 'ops-shell-' + (assetV() || 'dev'));

@@ -4,6 +4,7 @@
 // والفاعل = المستخدم صاحب الجلسة (مش أي قيمة جاية من الفورم).
 
 const D = require('./db');
+const M = require('./meta');
 
 const WRITE_ROLES = ['admin', 'executive', 'operations', 'data'];   // مين يعدّل بند
 const REVIEW_ROLES = ['admin', 'executive', 'reviewer'];            // مين يسجل مراجعة
@@ -12,7 +13,7 @@ const STATUS = ['شغال', 'مفتوح', 'موقوف على طرف خارجي',
 const OWNERS = ['المالك', 'وكيل التطبيق', 'وكيل النشر والتشغيل', 'غرفة العمليات', 'وكيل التوثيق والمعايير', 'وكيل القانون والعقود', 'وكيل الأمن والجهات الخارجية'];
 const FIELDS = ['status', 'owner', 'evidence_url', 'reviewed_by', 'reviewed_at', 'review_evidence'];
 
-const isStaff = (u) => !!u && !EXTERNAL_ROLES.includes(u.role);
+const isStaff = (u) => !!u && !u.must_change && STAFF_ROLES.includes(u.role);   // قايمة بيضا + منع كلمة المرور المؤقتة
 const canWrite = (u) => isStaff(u) && WRITE_ROLES.includes(u.role);
 const canReview = (u) => isStaff(u) && REVIEW_ROLES.includes(u.role);
 const clean = (s, max) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max || 200);
