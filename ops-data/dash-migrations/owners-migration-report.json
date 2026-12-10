@@ -1,0 +1,27 @@
+{
+ "done": true,
+ "snapshot": "/home/u203575446/backups/appdb-owners-20261211/app.db.before-owners",
+ "total": 594,
+ "distribution": {
+  "المالك": 183,
+  "كلود": 160,
+  "وكيل النشر والتشغيل": 80,
+  "وكيل التطبيق": 37,
+  "وكيل التوثيق والمعايير": 35,
+  "وكيل القانون والعقود": 35,
+  "غرفة العمليات": 32,
+  "وكيل الأمن والجهات الخارجية": 32
+ },
+ "matches_expected": true,
+ "events": {
+  "owner": 215,
+  "executor": 33,
+  "total": 248
+ },
+ "status_changed_rows": 0,
+ "legacy_no_review": 98,
+ "executor_filled": 33,
+ "integrity": {
+  "integrity_check": "ok"
+ }
+}

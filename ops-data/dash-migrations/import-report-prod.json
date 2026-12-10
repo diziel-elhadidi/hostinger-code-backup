@@ -1,0 +1,251 @@
+{
+  "db": "/home/u203575446/ops-data/app.db",
+  "files": {
+    "reg": {
+      "file": "diziel-register-594-2026-12-11-2b0d8152.json",
+      "md5": "2c849531539eb9a08341fdf3b1dff85a",
+      "rows": 594,
+      "sha256_of_cells": "7a1161fb4b28364f78855e726613ed2be29c8d294fc14f19a91079b7a61cc070"
+    },
+    "std": {
+      "file": "diziel-standards-lookup-2026-12-11-8be22984.json",
+      "md5": "3cca0a9c4fc8196e25a9d399a1046f1e",
+      "rows": 6
+    },
+    "gap": {
+      "file": "diziel-gaps-12-2026-12-11-a72e080d.json",
+      "md5": "5f53420cec992e92b546105b881783af",
+      "rows": 12
+    }
+  },
+  "counts": {
+    "items": 594,
+    "standards": 6,
+    "gaps": 12,
+    "events": 594
+  },
+  "by_status": [
+    {
+      "status": "مفتوح",
+      "c": 224
+    },
+    {
+      "status": "شغال",
+      "c": 145
+    },
+    {
+      "status": "موقوف على قرار محمد",
+      "c": 126
+    },
+    {
+      "status": "خلص",
+      "c": 98
+    },
+    {
+      "status": "موقوف على طرف خارجي",
+      "c": 1
+    }
+  ],
+  "by_owner": [
+    {
+      "owner": "المالك",
+      "c": 201
+    },
+    {
+      "owner": "وكيل النشر والتشغيل",
+      "c": 184
+    },
+    {
+      "owner": "وكيل التطبيق",
+      "c": 116
+    },
+    {
+      "owner": "وكيل التوثيق والمعايير",
+      "c": 37
+    },
+    {
+      "owner": "غرفة العمليات",
+      "c": 28
+    },
+    {
+      "owner": "وكيل القانون والعقود",
+      "c": 26
+    },
+    {
+      "owner": "وكيل الأمن والجهات الخارجية",
+      "c": 2
+    }
+  ],
+  "external": 26,
+  "has_link": 562,
+  "no_link": 32,
+  "dash_glyph_link": 24,
+  "legacy_no_review": 98,
+  "standard_usage": [
+    {
+      "standard_code": "q",
+      "c": 353
+    },
+    {
+      "standard_code": "p",
+      "c": 188
+    },
+    {
+      "standard_code": "n",
+      "c": 25
+    },
+    {
+      "standard_code": "d",
+      "c": 13
+    },
+    {
+      "standard_code": "ق",
+      "c": 7
+    },
+    {
+      "standard_code": "t",
+      "c": 5
+    },
+    {
+      "standard_code": "i",
+      "c": 3
+    }
+  ],
+  "undefined_standard_items": [
+    {
+      "code": "GAP-001"
+    },
+    {
+      "code": "GAP-002"
+    },
+    {
+      "code": "GAP-003"
+    },
+    {
+      "code": "GAP-004"
+    },
+    {
+      "code": "GAP-008"
+    },
+    {
+      "code": "GAP-010"
+    },
+    {
+      "code": "GAP-012"
+    }
+  ],
+  "undefined_standard_count": 7,
+  "blank_standard": 0,
+  "empty_evidence": 1,
+  "gaps_codes": [
+    {
+      "code": "GAP-001"
+    },
+    {
+      "code": "GAP-002"
+    },
+    {
+      "code": "GAP-003"
+    },
+    {
+      "code": "GAP-004"
+    },
+    {
+      "code": "GAP-005"
+    },
+    {
+      "code": "GAP-006"
+    },
+    {
+      "code": "GAP-007"
+    },
+    {
+      "code": "GAP-008"
+    },
+    {
+      "code": "GAP-009"
+    },
+    {
+      "code": "GAP-010"
+    },
+    {
+      "code": "GAP-011"
+    },
+    {
+      "code": "GAP-012"
+    }
+  ],
+  "standards": [
+    {
+      "code": "q",
+      "name": "ISO 9001:2026",
+      "version": "2026",
+      "url": "https://www.iso.org/standard/9001"
+    },
+    {
+      "code": "i",
+      "name": "ISO 27001:2022",
+      "version": "2022",
+      "url": "https://www.iso.org/standard/27001"
+    },
+    {
+      "code": "p",
+      "name": "ISO 21500:2021",
+      "version": "2021",
+      "url": "https://www.iso.org/standard/75704.html"
+    },
+    {
+      "code": "t",
+      "name": "قانون الإجراءات الضريبية 206/2020",
+      "version": "مادة 38",
+      "url": ""
+    },
+    {
+      "code": "d",
+      "name": "قانون حماية البيانات 151/2020",
+      "version": "2020",
+      "url": ""
+    },
+    {
+      "code": "n",
+      "name": "بدون معيار حاكم",
+      "version": "—",
+      "url": ""
+    }
+  ],
+  "items_per_standard": [
+    {
+      "code": "q",
+      "name": "ISO 9001:2026",
+      "n": 353
+    },
+    {
+      "code": "i",
+      "name": "ISO 27001:2022",
+      "n": 3
+    },
+    {
+      "code": "p",
+      "name": "ISO 21500:2021",
+      "n": 188
+    },
+    {
+      "code": "t",
+      "name": "قانون الإجراءات الضريبية 206/2020",
+      "n": 5
+    },
+    {
+      "code": "d",
+      "name": "قانون حماية البيانات 151/2020",
+      "n": 13
+    },
+    {
+      "code": "n",
+      "name": "بدون معيار حاكم",
+      "n": 25
+    }
+  ],
+  "integrity": {
+    "integrity_check": "ok"
+  }
+}
