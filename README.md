@@ -30,3 +30,13 @@ flutter run
 ```bash
 flutter test packages/diziel_core
 ```
+
+## الاسترجاع من الأرشيف الخارجي — ٣ خطوات
+
+الأرشيف المشفّر لبيانات التشغيل الحقيقية بيتحفظ على درايف `diziel.eg@gmail.com`، في المجلد `1a4eV0a0yHNT_oMHZ3VHQZ3Lp5S_ikoU5`، باسم `diziel-ops-full-<YYYYMMDD-HHMM>.tar.gz.enc.part-00..NN` ومعاه `README-…txt` و`PARTS.sha256` و`SHA256SUMS.txt`. جواه: كود `ops.diziel.app` كامل + `ops-data/app.db` (لقطة متسقة) + `public_html/.htaccess`.
+
+1. **نزّل** كل الأجزاء + `PARTS.sha256` في مجلد واحد، وتأكد: `sha256sum -c PARTS.sha256`.
+2. **استرجع:** `./restore-diziel.sh --archive <المجلد> --target ~/domains/test.diziel.app --enc --pass-file <ملف الباسورد>` — السكربت بيجمع الأجزاء، يفك التشفير، يتحقق من البصمات، ويركّب في الهدف. للفحص بس: `--check`.
+3. **المفتاح:** كلمة السر الليلية مشفّرة في قاعدة التشغيل نفسها (`backup_auto.pw_enc`، AES-256-GCM)، مفتاحها `~/ops-data/keys/bk.key`، وتُستخرج بـ`node /tmp/getpw.js` في ملف مؤقت. **ممنوع** تحط الباسورد على سطر الأوامر — استخدم `--pass-file` أو `RESTORE_PASS`.
+
+الأرقام المتوقعة بعد التركيب (مرجع سريع): users=171 · operations=581 · ledger=447 · parties=60 · trucks=573 · drivers=557.
