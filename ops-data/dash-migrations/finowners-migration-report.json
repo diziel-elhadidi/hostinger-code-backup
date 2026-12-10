@@ -1,0 +1,27 @@
+{
+ "done": true,
+ "snapshot": "/home/u203575446/backups/appdb-finowners-20261211/app.db.before-finowners",
+ "financial": 130,
+ "moves": 130,
+ "distribution": {
+  "المالك": 143,
+  "وكيل الحسابات والتحصيل": 130,
+  "كلود": 120,
+  "وكيل النشر والتشغيل": 54,
+  "وكيل التوثيق والمعايير": 31,
+  "وكيل التطبيق": 30,
+  "غرفة العمليات": 29,
+  "وكيل الأمن والجهات الخارجية": 29,
+  "وكيل القانون والعقود": 28
+ },
+ "matches_expected": true,
+ "events_financial": 130,
+ "events_total": 1317,
+ "status_changed": 0,
+ "financial_without_executor": 0,
+ "executor_filled_total": 158,
+ "legacy": 98,
+ "integrity": {
+  "integrity_check": "ok"
+ }
+}
