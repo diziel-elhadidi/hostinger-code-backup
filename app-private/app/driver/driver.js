@@ -320,6 +320,100 @@
     }, function () { send(null); }, { timeout: 8000, maximumAge: 60000 });
   }
 
+  /* twoway-rating: تقييم في الاتجاهين — نجوم + ملاحظات + إرسال */
+  function starsHtml(n) { var o = ''; for (var i = 1; i <= 5; i++) o += '<span style="color:' + (i <= (n || 0) ? '#f5b301' : '#666') + '">★</span>'; return o; }
+
+  function rtBox(code, bare) {
+    var box = el('div', bare ? '' : 'card');
+    box.innerHTML = '<div class="card-t">قيّم العميل</div><div class="xs muted">بيحمّل…</div>';
+    function draw(d) {
+      if (!d) { box.innerHTML = ''; return; }
+      var h = '<div class="card-t">قيّم العميل' + (d.ratee ? ' — ' + esc(d.ratee.name) : '') + '</div>';
+      if (d.can_rate) {
+        var mine = d.mine ? d.mine.stars : 0;
+        h += '<div dir="ltr" style="text-align:center;margin:6px 0">' + [1, 2, 3, 4, 5].map(function (i) {
+          return '<button type="button" class="rt-star" data-i="' + i + '" style="background:none;border:0;font-size:26px;cursor:pointer;color:' + (i <= mine ? '#f5b301' : '#666') + '">★</button>';
+        }).join('') + '</div>';
+        h += '<div class="xs muted" style="text-align:center">' + (d.mine ? 'تقييمك الحالي ' + d.mine.stars + ' من 5 — تقدر تعدّل خلال 48 ساعة' : 'اختار النجوم') + '</div>';
+        if (d.tags && d.tags.length) h += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">' + d.tags.map(function (t) {
+          return '<button type="button" class="btn btn-sm btn-ghost rt-tag" data-t="' + esc(t) + '">' + esc(t) + '</button>';
+        }).join('') + '</div>';
+        h += '<textarea class="inp" id="rt-note" rows="2" maxlength="300" placeholder="ملاحظة (اختياري)" style="width:100%;margin-top:6px"></textarea>';
+        h += '<button type="button" class="btn btn-primary btn-block btn-sm" id="rt-send" style="margin-top:8px">' + (d.mine ? 'تعديل التقييم' : 'إرسال التقييم') + '</button>';
+      }
+      if (d.mine && !d.can_rate) h += '<div class="note">تقييمك: ' + starsHtml(d.mine.stars) + ' ' + esc((d.mine.tags || []).join(' • ')) + '</div>';
+      if (d.theirs) h += '<div class="note">تقييم العميل ليك: ' + starsHtml(d.theirs.stars) + (d.theirs.note ? ' — ' + esc(d.theirs.note) : '') + '</div>';
+      else if (d.theirs_pending) h += '<div class="xs muted">الطرف التاني قيّم — تقييمه هيبان بعد ما تقيّم أنت أو تنتهي المدة.</div>';
+      if (!d.can_rate && !d.mine && d.closed) h += '<div class="xs muted">مدة التقييم على الرحلة دي خلصت.</div>';
+      box.innerHTML = h;
+      var stars = d.mine ? d.mine.stars : 0;
+      var picked = {};
+      ((d.mine && d.mine.tags) || []).forEach(function (t) { picked[t] = 1; });
+      var btns = box.querySelectorAll('.rt-star');
+      Array.prototype.forEach.call(btns, function (b) {
+        b.onclick = function () {
+          stars = +b.getAttribute('data-i');
+          Array.prototype.forEach.call(btns, function (x) { x.style.color = (+x.getAttribute('data-i') <= stars) ? '#f5b301' : '#666'; });
+        };
+      });
+      Array.prototype.forEach.call(box.querySelectorAll('.rt-tag'), function (b) {
+        if (picked[b.getAttribute('data-t')]) b.className = 'btn btn-sm btn-primary rt-tag';
+        b.onclick = function () {
+          var t = b.getAttribute('data-t');
+          if (picked[t]) delete picked[t];
+          else if (Object.keys(picked).length >= 3) return toast('3 ملاحظات بالكتير');
+          else picked[t] = 1;
+          b.className = 'btn btn-sm ' + (picked[t] ? 'btn-primary' : 'btn-ghost') + ' rt-tag';
+        };
+      });
+      var noteEl = box.querySelector('#rt-note');
+      if (noteEl && d.mine && d.mine.note) noteEl.value = d.mine.note;
+      var sb = box.querySelector('#rt-send');
+      if (sb) sb.onclick = function () {
+        if (!stars) return toast('اختار النجوم الأول');
+        sb.disabled = true;
+        api('/twoway/rate', { method: 'POST', body: { code: code, stars: stars, tags: Object.keys(picked), note: noteEl ? noteEl.value.trim() : '' } })
+          .then(function (r) {
+            toast(r && r.case_code ? 'اتسجّل تقييمك، والتشغيل هيراجع الحالة' : 'اتسجّل تقييمك — شكراً');
+            return api('/twoway/trip?code=' + encodeURIComponent(code));
+          }).then(draw).catch(function (e) { sb.disabled = false; toast(e.message || 'حصل خطأ', true); });
+      };
+    }
+    api('/twoway/trip?code=' + encodeURIComponent(code)).then(draw).catch(function () { box.innerHTML = ''; });
+    return box;
+  }
+
+  function rtPendingCard() {
+    var w = el('div', '');
+    api('/twoway/pending').then(function (j) {
+      var rows = (j && j.rows) || [];
+      if (!rows.length) return;
+      var c = el('div', 'card');
+      c.appendChild(el('div', 'card-t', rows.length === 1 ? 'عندك رحلة مستنية تقييمك' : 'عندك ' + rows.length + ' رحلات مستنية تقييمك'));
+      rows.slice(0, 3).forEach(function (r) {
+        c.appendChild(el('div', 'xs muted', esc(r.code) + (r.ratee ? ' • ' + esc(r.ratee) : '') + ' • لحد ' + dstr(r.deadline)));
+        c.appendChild(rtBox(r.code, true));
+      });
+      w.appendChild(c);
+    }).catch(function () {});
+    return w;
+  }
+
+  function rtSummaryCard(code) {
+    var w = el('div', 'card');
+    w.innerHTML = '<div class="card-t">تقييمي في الرحلات</div><div class="xs muted">بيحمّل…</div>';
+    api('/twoway/summary?kind=drivers&code=' + encodeURIComponent(code)).then(function (d) {
+      if (!d || !d.n) { w.innerHTML = '<div class="card-t">تقييمي في الرحلات</div><div class="xs muted">لسه مفيش تقييمات على رحلاتك.</div>'; return; }
+      var h = '<div class="card-t">تقييمي في الرحلات</div><div class="row r-main"><div class="r-t">' + starsHtml(Math.round(d.avg)) + ' <b>' + d.avg + '</b> / 5</div><div class="r-s">' + d.n + ' تقييم' + (d.label ? ' • ' + esc(d.label) : '') + (d.cases ? ' • ' + d.cases + ' سالب اتحوّل لحالة' : '') + '</div></div>';
+      h += '<div class="list xs">' + [5, 4, 3, 2, 1].map(function (s2) { return '<div class="row r-s"><span>' + s2 + '★</span><span>' + (d.dist[s2] || 0) + '</span></div>'; }).join('') + '</div>';
+      if (d.recent && d.recent.length) h += '<div class="list xs">' + d.recent.map(function (r) {
+        return '<div class="row r-s"><span>' + starsHtml(r.stars) + '</span><span class="muted">' + esc(r.by || '') + '</span></div>' + (r.note ? '<div class="xs muted">' + esc(r.note) + '</div>' : '');
+      }).join('') + '</div>';
+      w.innerHTML = h;
+    }).catch(function (e) { w.innerHTML = '<div class="card-t">تقييمي في الرحلات</div><div class="xs muted">' + esc(e.message || 'مش متاح دلوقتي') + '</div>'; });
+    return w;
+  }
+
   function nextAction(cur) {
     if (!cur) return null;
     if (cur.cancelled) return { kind: 'none', why: 'الرحلة ملغاة.' };
@@ -373,6 +467,7 @@
       if (expB) p.appendChild(expB);
       p.appendChild(tripCard(cur));
       p.appendChild(tripExtras(cur));   /* D36: وقت الوصول + التعتيق + خرائط جوجل */
+      if (cur.status === 'تم التسليم') p.appendChild(rtBox(cur.code));
 
       // ملاحظة رحلة بدأت قبل قاعدة صورة التحميل (قراءة بس، مفيش تجاوز)
       if (cur.stage > 1 && !(cur.load_photos > 0) && cur.can_load_photo === false) {
@@ -396,6 +491,8 @@
       sos.type = 'button'; sos.onclick = function () { sheetSos(cur); };
       p.appendChild(sos);
     }
+
+    p.appendChild(rtPendingCard());
 
     // السجل
     if (h.history && h.history.length) {
@@ -1394,6 +1491,7 @@
     rows.appendChild(kv('إجمالي الرحلات', (h.stats && h.stats.total) || 0));
     rows.appendChild(kv('رحلات الشهر', (h.stats && h.stats.month) || 0));
     card.appendChild(rows); p.appendChild(card);
+    if (d.code) p.appendChild(rtSummaryCard(d.code));
 
     if (h.whatsapp) {
       var wa = el('div', 'card');
