@@ -275,6 +275,51 @@
   }
 
   // الزرار الكبير: كل حالة بتفتح إجراء واحد بالظبط، ومفيش خطوة من غير شرطها
+  /* D36: نقطة التحميل — وقت الوصول + خرائط جوجل + أيام الانتظار والتعتيق */
+  function tripExtras(cur) {
+    var w = el('div', '');
+    var canArrive = ['جاري التنفيذ', 'تم التحميل'].indexOf(cur.status) >= 0;
+    var arrived = cur.load_arrived_at ? String(cur.load_arrived_at).slice(0, 16).replace('T', ' ') : '';
+    var c1 = el('div', 'card');
+    var h1 = '<div class="row r-main"><div class="r-t">نقطة التحميل</div></div>';
+    if (arrived) h1 += '<div class="note">وقت الوصول: ' + esc(arrived) + '</div>';
+    else if (canArrive) h1 += '<button type="button" class="btn btn-ghost btn-block btn-sm" id="btn-arrive">وصلت نقطة التحميل</button>';
+    else h1 += '<div class="xs muted">وقت الوصول بيتسجل على النقلة الجارية.</div>';
+    if (cur.from_place) h1 += '<a class="btn btn-ghost btn-block btn-sm" style="margin-top:8px" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(cur.from_place) + '">افتح نقطة التحميل في خرائط جوجل</a>';
+    if (cur.to_place) h1 += '<a class="btn btn-ghost btn-block btn-sm" style="margin-top:8px" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(cur.to_place) + '">افتح الوجهة في خرائط جوجل</a>';
+    c1.innerHTML = h1;
+    w.appendChild(c1);
+
+    var det = cur.det || null;
+    var c2 = el('div', 'card');
+    var h2 = '<div class="row r-main"><div class="r-t">الانتظار والتعتيق</div>' + (det && det.status ? '<span class="pill ' + (det.status === 'معتمدة' ? 'acc' : 'warn') + '">' + esc(det.status) + '</span>' : '') + '</div>';
+    if (det && (det.load_days != null || det.unload_days != null)) {
+      h2 += '<div class="list xs"><div class="row r-s"><span>التحميل</span><span>' + (det.load_days || 0) + ' يوم</span></div><div class="row r-s"><span>التعتيق</span><span>' + (det.unload_days || 0) + ' يوم</span></div>' + (det.days != null ? '<div class="row r-s"><span>المحتسب بعد السماح</span><span>' + det.days + ' يوم</span></div>' : '') + '</div>';
+    } else {
+      h2 += '<div class="xs muted">لو السيارة اتعطلت في التحميل أو التعتيق بلّغ الشركة عشان تتسجل.</div>';
+    }
+    c2.innerHTML = h2;
+    w.appendChild(c2);
+
+    var ab = w.querySelector('#btn-arrive');
+    if (ab) ab.onclick = function () { arriveLoad(cur, ab); };
+    return w;
+  }
+
+  function arriveLoad(cur, btn) {
+    btn.disabled = true;
+    function send(g) {
+      api('/driver/arrive-load', { method: 'POST', body: Object.assign({ code: cur.code }, g || {}) }).then(function () {
+        toast('تم تسجيل وصولك' + (g ? ' مع الموقع' : ''));
+        return boot();
+      }).catch(function (e) { btn.disabled = false; toast(e.message || 'حصل خطأ', true); });
+    }
+    if (!navigator.geolocation) return send(null);
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      send({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+    }, function () { send(null); }, { timeout: 8000, maximumAge: 60000 });
+  }
+
   function nextAction(cur) {
     if (!cur) return null;
     if (cur.cancelled) return { kind: 'none', why: 'الرحلة ملغاة.' };
@@ -327,6 +372,7 @@
       var expB = expiryBanner();
       if (expB) p.appendChild(expB);
       p.appendChild(tripCard(cur));
+      p.appendChild(tripExtras(cur));   /* D36: وقت الوصول + التعتيق + خرائط جوجل */
 
       // ملاحظة رحلة بدأت قبل قاعدة صورة التحميل (قراءة بس، مفيش تجاوز)
       if (cur.stage > 1 && !(cur.load_photos > 0) && cur.can_load_photo === false) {
