@@ -277,7 +277,25 @@ function getSettings() {
   out.lists = Object.assign(JSON.parse(JSON.stringify(M.DEFAULT_LISTS)), out.lists || {});
   return out;
 }
-function setSetting(k, v) { db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v)); bump(); }
+// 2026-12-10: كل كتابة إعداد بتتسجل في audit — اسم المفتاح + القيمة القديمة + الجديدة + الحساب.
+// المفاتيح الحساسة (سر/باسورد/توكن/مفتاح) بتتسجل «محجوب» بالأطوال بس، مش القيمة.
+const SECRET_SETTING_RE = /(secret|pass|passwd|token|api_?key|hmac|private|credential|otp|totp|card)/i;
+function settingSnap(v) { if (v == null) return null; const s = typeof v === 'string' ? v : JSON.stringify(v); return s.length > 300 ? s.slice(0, 300) + '…(' + s.length + ')' : v; }
+function setSetting(k, v, user) {
+  let st = {}; try { st = reqCtx.getStore() || {}; } catch (e) { st = {}; }
+  let oldRaw = null; try { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); oldRaw = r ? r.v : null; } catch (e) { oldRaw = null; }
+  const nv = JSON.stringify(v);
+  db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, nv);
+  bump();
+  try {
+    const parse = (s) => { if (s == null) return null; try { return JSON.parse(s); } catch (e) { return s; } };
+    const who = user || st.user || (st.ip ? 'api' : 'system');
+    const detail = SECRET_SETTING_RE.test(String(k))
+      ? { redacted: true, old_len: oldRaw == null ? 0 : String(oldRaw).length, new_len: nv.length }
+      : { old: settingSnap(parse(oldRaw)), new: settingSnap(parse(nv)) };
+    audit(who, 'setting_update', 'settings', k, detail);
+  } catch (e) { /* السجل مايوقفش الحفظ */ }
+}
 
 // ---------- version (cache invalidation) ----------
 let version = 1; const bump = () => { version++; };
@@ -339,7 +357,7 @@ function nextCode(e, row) {
 }
 function insert(e, obj, user) {
   if (e === 'tasks' && obj.status === 'منفذ') obj = Object.assign({}, obj, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
-  const SYS = ['code', 'created_at', 'updated_at', 'created_by', 'updated_by', 'is_test'];   // db-syscols: أعمدة النظام بتتكتب مرة واحدة من الدالة — كانت بتتكرر في INSERT فتسجّل created_at فاضي
+  const SYS = ['code', 'created_at', 'updated_at', 'created_by', 'updated_by', 'is_test'];   // db-syscols: أعمدة النظام بتتكتب مرة واحدة من الدالة
   const fs_ = stored(e).filter(f => !SYS.includes(f.k)); const code = nextCode(e, obj);
   const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
   const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];
@@ -351,7 +369,7 @@ function insert(e, obj, user) {
 }
 function update(e, code, patch, user) {
   if (e === 'tasks' && patch.status === 'منفذ') patch = Object.assign({}, patch, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
-  patch = Object.assign({}, patch); for (const _k of ['code', 'created_at', 'created_by', 'updated_at', 'updated_by']) delete patch[_k];   // db-syscols: أعمدة النظام مش بتتكتب من التعديل
+  patch = Object.assign({}, patch); for (const _k of ['code', 'created_at', 'created_by', 'updated_at', 'updated_by']) delete patch[_k];   // db-syscols: أعمدة النظام مش بتتكتب من التعديل   // «منفذ» مرادف لـ«مكتملة»
   const keys = Object.keys(patch); if (!keys.length) return;
   const sets = keys.map(k => `"${k}"=?`).join(',') + ',updated_at=?,updated_by=?';
   db.prepare(`UPDATE "${e}" SET ${sets} WHERE code=?`).run(...keys.map(k => patch[k] ?? null), now(), user, code);
@@ -372,35 +390,4 @@ function backup() {
   } catch (e) { console.error('backup failed:', e.message); return null; }
 }
 ensureTestColumns();   // أعمدة وسم الاختبار على الكيانات الرئيسية
-
-// ---------- PW_AUDIT (test only, off by default): يراقب أي تغيير في هاش الباسورد ----------
-// بيتفعّل بس لو PW_AUDIT=1 في بيئة العملية. من غير المتغير ده الملف بيتصرف زي ما هو بالحرف.
-if (process.env.PW_AUDIT === '1') {
-  try {
-    db.exec("CREATE TABLE IF NOT EXISTS pw_audit(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, pid INTEGER, ip TEXT, user_id INTEGER, username TEXT, old_prefix TEXT, new_prefix TEXT, salt_changed INTEGER, src TEXT)");
-    db.exec("CREATE TRIGGER IF NOT EXISTS users_pw_audit AFTER UPDATE OF hash ON users FOR EACH ROW WHEN OLD.hash IS NOT NEW.hash BEGIN "
-      + "INSERT INTO pw_audit(at,pid,ip,user_id,username,old_prefix,new_prefix,salt_changed,src) VALUES "
-      + "(strftime('%Y-%m-%dT%H:%M:%fZ','now'),NULL,NULL,NEW.id,NEW.username,substr(OLD.hash,1,8),substr(NEW.hash,1,8),"
-      + "CASE WHEN OLD.salt IS NOT NEW.salt THEN 1 ELSE 0 END,'trigger'); END");
-    const _prep = db.prepare.bind(db);
-    const _hit = new Map();
-    const _ctx = () => { try { const s = reqCtx.getStore() || {}; return String(s.ip || ''); } catch (e) { return ''; } };
-    const _log = (uid, src) => { try { _prep("INSERT INTO pw_audit(at,pid,ip,user_id,src) VALUES(?,?,?,?,?)").run(new Date().toISOString(), process.pid, _ctx(), uid == null ? null : (Number(uid) || null), String(src).slice(0, 400)); } catch (e) {} };
-    db.prepare = function (sql) {
-      let m = _hit.get(sql);
-      if (m === undefined) { const t = String(sql); m = /^\s*UPDATE\s+users\b/i.test(t) && /\bhash\b|\bsalt\b/i.test(t); _hit.set(sql, m); }
-      const st = _prep(sql);
-      if (!m) return st;
-      const run0 = st.run.bind(st);
-      st.run = function (...a) {
-        let src = 'prepare';
-        try { src = 'prepare: ' + String((new Error()).stack || '').split('\n').slice(2, 4).map(x => x.trim().replace(/^at\s+/, '')).join(' <- '); } catch (e) {}
-        _log(a && a.length ? a[a.length - 1] : null, src);
-        return run0(...a);
-      };
-      return st;
-    };
-  } catch (e) { console.error('pw_audit setup failed:', e && e.message); }
-}
-
 module.exports = { backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow };
