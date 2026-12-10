@@ -9,9 +9,17 @@ const M = require('./meta');
 const WRITE_ROLES = ['admin', 'executive', 'operations', 'data'];   // مين يعدّل بند
 const REVIEW_ROLES = ['admin', 'executive', 'reviewer'];            // مين يسجل مراجعة
 const EXTERNAL_ROLES = ['portal', 'driver', 'agent', 'applicant'];  // حسابات برّه: ممنوعة
+const STAFF_ROLES = Object.keys(M.ROLES).filter((r) => !EXTERNAL_ROLES.includes(r));   // قايمة بيضا من M.ROLES مش مكتوبة بإيد
+if (STAFF_ROLES.length < 10) throw new Error('STAFF_ROLES اتبنت غلط: ' + STAFF_ROLES.length);
 const STATUS = ['شغال', 'مفتوح', 'موقوف على طرف خارجي', 'موقوف على قرار محمد', 'خلص'];
-const OWNERS = ['المالك', 'وكيل التطبيق', 'وكيل النشر والتشغيل', 'غرفة العمليات', 'وكيل التوثيق والمعايير', 'وكيل القانون والعقود', 'وكيل الأمن والجهات الخارجية'];
-const FIELDS = ['status', 'owner', 'evidence_url', 'reviewed_by', 'reviewed_at', 'review_evidence'];
+let OWNERS_CACHE = null, OWNERS_AT = 0;
+function owners() {   // المسؤولين بيتولدوا من الجدول نفسه، مش قايمة مكتوبة بإيد
+  if (OWNERS_CACHE && Date.now() - OWNERS_AT < 60000) return OWNERS_CACHE;
+  OWNERS_CACHE = D.db.prepare("SELECT DISTINCT owner FROM dash_items WHERE owner IS NOT NULL AND owner<>'' ORDER BY owner").all().map((r) => r.owner);
+  OWNERS_AT = Date.now();
+  return OWNERS_CACHE;
+}
+const FIELDS = ['status', 'owner', 'evidence_url', 'reviewed_at', 'review_evidence'];   // reviewed_by مش مدخل: بيتسجل من الجلسة
 
 const isStaff = (u) => !!u && !u.must_change && STAFF_ROLES.includes(u.role);   // قايمة بيضا + منع كلمة المرور المؤقتة
 const canWrite = (u) => isStaff(u) && WRITE_ROLES.includes(u.role);
@@ -65,7 +73,7 @@ function listItems(qs) {
   if (qs.get('link') === '1') w.push('i.has_link=1');
   if (qs.get('link') === '0') w.push('i.has_link=0');
   if (qs.get('ext') === '1') w.push('i.is_external=1');
-  const q = clean(qs.get('q'), 80); if (q) { w.push('(i.title LIKE ? OR i.code LIKE ?)'); a.push('%' + q + '%', '%' + q + '%'); }
+  const q = clean(qs.get('q'), 80); if (q) { const e = q.replace(/[\\%_]/g, (m) => '\\' + m); w.push("(i.title LIKE ? ESCAPE '\\' OR i.code LIKE ? ESCAPE '\\')"); a.push('%' + e + '%', '%' + e + '%'); }
   const where = w.length ? ' WHERE ' + w.join(' AND ') : '';
   const limit = Math.min(1000, Math.max(1, parseInt(qs.get('limit') || '600', 10) || 600));
   const offset = Math.max(0, parseInt(qs.get('offset') || '0', 10) || 0);
@@ -90,17 +98,22 @@ function validate(body, u, cur, H) {
   if (!keys.length) throw new H(400, 'مفيش أي تغيير في الطلب');
   const out = {};
   if ('status' in body) { const v = clean(body.status, 40); if (!STATUS.includes(v)) throw new H(400, 'حالة غير معروفة'); out.status = v; }
-  if ('owner' in body) { const v = clean(body.owner, 60); if (!OWNERS.includes(v)) throw new H(400, 'مسؤول غير معروف'); out.owner = v; }
+  if ('owner' in body) { const v = clean(body.owner, 60); if (!owners().includes(v)) throw new H(400, 'مسؤول غير معروف'); out.owner = v; }
   if ('evidence_url' in body) { const v = clean(body.evidence_url, 500); if (!urlOk(v)) throw new H(400, 'لينك الدليل لازم يبدأ بـhttp(s) وبدون مسافات، أو سيب الخانة فاضية'); out.evidence_url = v; }
-  const revKeys = ['reviewed_by', 'reviewed_at', 'review_evidence'];
+  const revKeys = ['reviewed_at', 'review_evidence'];
   if (revKeys.some((k) => k in body)) {
     if (!canReview(u)) throw new H(403, 'تسجيل المراجعة لدور المراجعة أو الإدارة بس');
-    const by = clean(body.reviewed_by, 80), at = clean(body.reviewed_at, 40), ev = clean(body.review_evidence, 500);
-    if (!by || !at || !ev) throw new H(400, 'المراجعة لازم تلاتة مع بعض: مين راجع + إمتى + دليل المراجعة');
+    const at = clean(body.reviewed_at, 40), ev = clean(body.review_evidence, 500);
+    if (!at || !ev) throw new H(400, 'المراجعة لازم: تاريخ المراجعة + دليل المراجعة');
     if (!isoOk(at)) throw new H(400, 'تاريخ المراجعة لازم يكون YYYY-MM-DD أو ISO');
-    if (by === String(u.username || '')) throw new H(400, 'اللي يراجع لازم يكون غير اللي نفّذ التغيير');
+    const by = clean(u && u.username, 80);   // مين راجع = صاحب الجلسة، مفيش كتابة اسم من الفورم
+    if (!by) throw new H(401, 'المراجعة محتاجة جلسة مستخدم');
+    const last = D.db.prepare('SELECT actor FROM dash_events WHERE item_code=? ORDER BY id DESC LIMIT 1').get(cur.code);   // آخر واحد لمس البند (أي نوع حركة)
+    if (last && last.actor === by) throw new H(400, 'اللي يراجع لازم يكون غير آخر واحد عدّل البند');
     out.reviewed_by = by; out.reviewed_at = at; out.review_evidence = ev;
+    out.legacy_no_review = 0;   // أول مراجعة = الإعفاء القديم بيتشال نهائيًا
   }
+  if (out.status && out.status !== cur.status && cur.legacy_no_review) out.legacy_no_review = 0;
   const nextStatus = out.status || cur.status;
   const hasReview = (out.reviewed_by || cur.reviewed_by) && (out.reviewed_at || cur.reviewed_at) && (out.review_evidence || cur.review_evidence);
   if (nextStatus === 'خلص' && !hasReview && !cur.legacy_no_review) {
@@ -154,4 +167,4 @@ async function route(ctx) {
   throw new H(404, 'مسار غير موجود');
 }
 
-module.exports = { route, summary, isStaff, canWrite, canReview, STATUS, OWNERS };
+module.exports = { route, summary, isStaff, canWrite, canReview, STATUS, OWNERS: owners, owners, STAFF_ROLES };

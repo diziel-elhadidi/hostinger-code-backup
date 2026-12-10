@@ -105,7 +105,7 @@ dialog::backdrop{background:rgba(11,34,64,.45)}
       <label>المسؤول<select id="e-owner"></select></label>
       <label>لينك الدليل<input id="e-ev" dir="ltr" placeholder="https://…"></label>
       <div class="hint">التحويل لـ«خلص» محتاج مراجعة كاملة (مين راجع + التاريخ + دليل المراجعة) — القاعدة مفعّلة في قاعدة البيانات نفسها.</div>
-      <label>مين راجع<input id="e-by" placeholder="اسم المراجع"></label>
+      <label>مين راجع<input id="e-by" readonly title="بيتسجل من جلسة المستخدم نفسه"></label>
       <label>تاريخ المراجعة<input id="e-at" dir="ltr" placeholder="2026-12-11"></label>
       <label>دليل المراجعة<textarea id="e-rev" placeholder="لينك أو مرجع المراجعة"></textarea></label>
     </div>
@@ -215,7 +215,7 @@ dialog::backdrop{background:rgba(11,34,64,.45)}
       $('#e-owner').innerHTML = (OWNERS.length?OWNERS:[]).map(function(o){ return '<option value="'+esc(o)+'">'+esc(ownLabel(o))+'</option>'; }).join('');
       $('#e-owner').value = r.item.owner;
       $('#e-ev').value = r.item.evidence_url || '';
-      $('#e-by').value = r.item.reviewed_by || '';
+      $('#e-by').value = r.item.reviewed_by || 'بيتسجل من الجلسة';
       $('#e-at').value = (r.item.reviewed_at||'').slice(0,10);
       $('#e-rev').value = r.item.review_evidence || '';
       $('#dlg').showModal();
@@ -226,8 +226,8 @@ dialog::backdrop{background:rgba(11,34,64,.45)}
     if(ev.submitter && ev.submitter.value==='cancel'){ return; }
     ev.preventDefault();
     var body = { status: $('#e-status').value, owner: $('#e-owner').value, evidence_url: $('#e-ev').value.trim() };
-    var by=$('#e-by').value.trim(), at=$('#e-at').value.trim(), rv=$('#e-rev').value.trim();
-    if(by||at||rv){ body.reviewed_by=by; body.reviewed_at=at; body.review_evidence=rv; }
+    var at=$('#e-at').value.trim(), rv=$('#e-rev').value.trim();
+    if(at||rv){ body.reviewed_at=at; body.review_evidence=rv; }   // مين راجع بيتسجل من الجلسة
     api('item/'+encodeURIComponent(CUR.code), { method:'POST', body: JSON.stringify(body) })
       .then(function(r){ $('#dlg').close(); toast('اتحفظ: ' + r.item.code + ' — ' + r.item.status); load(); })
       .catch(function(e){ toast(e.message,true); });
