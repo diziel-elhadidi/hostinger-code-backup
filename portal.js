@@ -43,8 +43,7 @@ const partyKindOf = (code) => { const k = String(code || ''); if (!k) return nul
   let v = null; try { const r = D.getRow('parties', k); v = r ? kindOf(r) : null; } catch (e) { v = null; }
   if (_pkCache.size > 500) _pkCache.clear(); _pkCache.set(k, v); return v; };
 const permsOf = (u) => { const p = rawPerms(u); const member = p.member === true; const on = (k) => member ? p[k] === true : p[k] !== false;
-  const _supAcc = p.accounts === true;   // 2026-12-10 (قرار محمد 89270949): مقفول افتراضيًا لكل حد — كشف الحساب وسعر الطلب وكشف المورد محتاجين منحة صريحة، وإضافة العربية كذلك
-  return { accounts: _supAcc, driver_phone: p.driver_phone !== false, map: p.map !== false, request: on('request'), approve_truck: on('approve_truck'), fleet: p.fleet === true, quote: p.quote === true, offers: on('offers'), owner: !member && p.owner !== false, trusted: p.trusted === true || p.trusted === 1 || p.trusted === '1' || p.trusted === 'نعم', member, fuel_wallet: p.fuel_wallet === true, pending: p.pending === true }; };
+  return { accounts: p.accounts === true, driver_phone: p.driver_phone !== false, map: p.map !== false, request: on('request'), approve_truck: on('approve_truck'), fleet: on('fleet'), quote: on('quote'), offers: on('offers'), owner: !member && p.owner !== false, trusted: p.trusted === true || p.trusted === 1 || p.trusted === '1' || p.trusted === 'نعم', member, pending: p.pending === true }; };
 const MAX_TEAM = 15;
 // 2026-12-06 (قرار محمد — تليجرام 67072280): قرار العميل على البوليصة (موافقة/اعتراض) في جدول حقيقي + أثر في audit
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS bol_decisions (id INTEGER PRIMARY KEY AUTOINCREMENT, bol_no TEXT NOT NULL, version INTEGER NOT NULL, decision TEXT NOT NULL, reason TEXT, user_id INTEGER, username TEXT, party TEXT, at TEXT NOT NULL, UNIQUE(bol_no, version))").run(); } catch (e) {}
@@ -230,7 +229,7 @@ function requestView(f, perms, c, owner) {
   const st = f.status === 'مسودة' ? 'مسودة' : f.approval === AP.PENDING ? 'بانتظار موافقة الشركة' : f.approval === AP.NO ? 'مرفوض' : (REQ_STATE[f.status] || f.status);   // 2026-12-06: المسودة حالتها مسودة مش بانتظار الموافقة
   const r = { code: f.code, date: f.date, from_place: f.from_place || '', to_place: f.to_place || '', cargo: f.cargo || '', truck_type: f.truck_type || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, pickup_mode: f.pickup_mode || 'حجز الآن', pickup_at: f.pickup_at || null, max_load: f.max_load ?? null, project: f.project || null, calc: f.calc || null, country: f.country || null, customs_port: f.customs_port || null, from_lat: f.from_lat ?? null, from_lng: f.from_lng ?? null, to_lat: f.to_lat ?? null, to_lng: f.to_lng ?? null, from_desc: f.from_desc || null, to_desc: f.to_desc || null, distance_km: f.distance_km ?? null, distance_kind: f.distance_kind || null, truck_desc: f.truck_desc || null, cargo_codes: f.cargo_codes || null, trip_days: f.trip_days ?? null, det_on: f.det_on || null, pricing_state: f.pricing_state || null, counter_price: f.counter_price ?? null, price_hint: f.price_hint ?? null, safety_tools: f.safety_tools || null, permit: f.permit_req ? { req: f.permit_req, type: f.permit_type || null, no: f.permit_no || null, exp: f.permit_exp || null, cargo_auth: f.permit_cargo_auth || null } : null, state: st, note: f.approval === AP.NO ? (f.approval_note || '') : (['مرفوض', 'ملغي'].includes(f.status) ? f.reason || '' : ''), trips: f.ops_count || 0, currency: K.curOf(f.currency) };
   // price-own (2026-12-10): سعر الطلب يظهر لصاحب الطلب نفسه — الصلاحية accounts بتمنع فلوس غيره، مش فلوسه
-  if ((perms.accounts || (owner && String(f.client || '').toUpperCase() === String(owner).toUpperCase())) && ['مرسل للعميل', 'تفاوض', 'تم الاتفاق'].includes(f.status) && AP.isApproved(f)) r.price = f.price ?? null;
+  if (perms.accounts && ['مرسل للعميل', 'تفاوض', 'تم الاتفاق'].includes(f.status) && AP.isApproved(f)) r.price = f.price ?? null;
   { const _pm = String(f.pay_method || '').trim(), _pt = String(f.pay_terms || '').trim(), _apRaw = (f.advance_pct == null || f.advance_pct === '') ? null : Number(f.advance_pct);
     if (_pm || _pt || _apRaw != null) r.pay = { method: _pm || null, terms: _pt || null, advance_pct: Number.isFinite(_apRaw) ? _apRaw : null }; }   // PH-PAYLINE: طريقة السداد في تفاصيل الطلب
   if (f.det_terms) r.det = { terms: f.det_terms, rate: 'price' in r ? f.det_rate ?? null : null };
@@ -322,7 +321,7 @@ function oneShipment(u, code) {
   return Object.assign(s, { timeline: timeline(o.code), stages: STAGES });
 }
 function statement(u, cur) {
-  const x = context(u); if (!x) return null; const s = K.statement(x.p.code, cur);   // stmt-own: الطرف بيشوف كشفه هو بس — مش محتاج صلاحية accounts (قرار محمد)
+  const x = context(u); if (!x || !x.perms.accounts) return null; const s = K.statement(x.p.code, cur);
   return { currency: s.currency, currencies: s.currencies, direction: x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة', totals: { invoiced: s.party.invoiced, paid: s.party.paid, balance: s.party.balance, overdue: s.party.overdue, pending: s.party.pending ?? null },
     insurance: s.insurance ? { total: s.insurance.total, approved: s.insurance.approved } : null, extra_label: s.extra_label, lines: s.lines.map(l => { const { code, ref_no, notes, doc_no, ...y } = l; return y; }) };   // الملاحظات ورقم المستند بيانات داخلية لا تظهر للطرف
 }
@@ -976,7 +975,7 @@ async function route(ctx) {
         {   // request_ins_required: التأمين إجباري قبل التسعير (قرار محمد 9:40). مؤمن = القيمة المعلنة إجبارية
           const it = String(b.ins_type || ''); if (it !== 'insured' && it !== 'uninsured') throw bad('حدد التأمين (ins_type): insured (مؤمن) أو uninsured (غير مؤمن).');
           b.ins_type = it; const cvv = Number(String(b.cargo_value == null ? '' : b.cargo_value).replace(/[,\s]/g, ''));
-          if (it === 'insured' && !(cvv > 0)) throw bad('اكتب القيمة المعلنة للبضاعة للتأمين.'); b.cargo_value = cvv > 0 ? Math.round(cvv * 100) / 100 : null;
+          if (it === 'insured') { if (!(cvv > 0)) throw bad('اكتب القيمة المعلنة للبضاعة للتأمين.'); b.cargo_value = Math.round(cvv * 100) / 100; } else delete b.cargo_value;
         }
         {   // ميعاد الدفع إجباري قبل التسعير (محمد 10:00)
           const pt = String(b.pay_terms || ''); if (!['advance', 'on_delivery', 'credit'].includes(pt)) throw bad('حدد ميعاد الدفع (pay_terms): advance (مقدم) أو on_delivery (عند التسليم) أو credit (آجل).');
@@ -1267,7 +1266,7 @@ async function route(ctx) {
         if (dk === 'التوكيل' && String(tk.poa_state || '') === 'مستني توكيل') { D.db.prepare("UPDATE trucks SET poa_state='توكيل مرفوع', approval_note=NULL, updated_at=? WHERE code=?").run(D.now(), tk.code); D.audit(u.username, 'truck_poa_uploaded', 'trucks', tk.code, {}); }
         D.bump(); return send(res, 200, { ok: true, id: id3 }), true;
       }
-      if (p[1] === 'trucks' && !p[2] && (kind === 'supplier' || kind === 'owner')) {       // المورد يضيف شاحنة (مواصفة محمد 2026-12-08)
+      if (p[1] === 'trucks' && !p[2] && kind === 'supplier') {       // المورد يضيف شاحنة (مواصفة محمد 2026-12-08)
         if (waiting('trucks', r => r.supplier === party.code) >= 50) throw bad('عندك شاحنات كتير لسه بتتراجع. استنى اعتمادها أولاً.');
         const actor = { role: 'data', username: u.username, name: u.name };
         const g = (k) => String(b[k] == null ? '' : b[k]).trim();
@@ -1288,8 +1287,7 @@ async function route(ctx) {
         if (Array.isArray(b.work_areas) && b.work_areas.length) bodyIn.work_areas = JSON.stringify(b.work_areas.map(x => String(x).trim()).filter(Boolean).slice(0, 40));
         if (b.safety && typeof b.safety === 'object') bodyIn.safety = JSON.stringify(b.safety);
         if (poa === 'مستني توكيل') bodyIn.approval_note = note;
-        const ownSet = kind === 'owner' ? { supplier: party.code, owner1: party.code } : { supplier: party.code };   // المالك بيسجّل عربيته بنفسه: الطرف هو المورد والمالك
-        const { out } = ctx.prepare('trucks', Object.assign(bodyIn, ownSet), actor, null, { source: 'تطبيق' });
+        const { out } = ctx.prepare('trucks', Object.assign(bodyIn, { supplier: party.code }), actor, null, { source: 'تطبيق' });
         let tl = null;
         if (hasTr) { const ID = require('./identity'); const k = ID.plateKey(tp); const ex = c.R.trailers.find(r => ID.plateKey(r.plate) === k);
           if (ex && ex.supplier !== party.code) throw bad(`المقطورة ${tp} مسجّلة لمورد تاني`);

@@ -44,7 +44,7 @@ if (!D.db.prepare('PRAGMA table_info(dev_plan)').all().some(c => c.name === 'pla
 if (!D.db.prepare('SELECT 1 FROM dev_plans WHERE id=1').get()) { D.db.prepare("INSERT INTO dev_plans(id,name,kind,dept,note,created_by,created_at) VALUES(1,'خطة تطوير النظام','system',NULL,'تطوير النظام نفسه: الرفعات والباتشات والتطبيق','النظام',?)").run(new Date().toISOString());
   [[1, 'الرفعة الأولى'], [2, 'باقي بنود النظام الداخلي'], [3, 'التطبيق (الموبايل)']].forEach(([n, nm]) => D.db.prepare('INSERT OR IGNORE INTO dev_plan_phases(plan_id,no,name) VALUES(1,?,?)').run(n, nm)); }
 const KINDS = ['شخص', 'ذكاء اصطناعي', '—'];
-const list = () => { const pc = proofCounts(); const t0 = new Date().toISOString().slice(0, 10); return D.db.prepare('SELECT * FROM dev_plan ORDER BY id').all().map(DD.withPct).map(r => { const pr = pc[r.id] || { n: 0, ok: 0 }, done = /^(منفذ|تم الرفع|تم من الوكيل|معتمد)$/.test(r.status || ''); let pe = r.pct_eff; if (!r.pct_set && done) pe = pr.n === 0 ? 50 : (pr.ok >= pr.n ? 100 : 80); return Object.assign(r, { proofs: pr.n || 0, proofs_ok: pr.ok || 0, pct_eff: pe, proof_based: !r.pct_set && done, _late: !!(r.due && r.due < t0 && !done), _nodate: !r.due }); }); };   // p57: النسبة من الإثبات مش من الحالة
+const list = () => { const pc = proofCounts(); const t0 = new Date().toISOString().slice(0, 10); return D.db.prepare('SELECT * FROM dev_plan ORDER BY id').all().map(DD.withPct).map(r => { const pr = pc[r.id] || { n: 0, ok: 0 }, done = /^(منفذ|تم الرفع)$/.test(r.status || ''); let pe = r.pct_eff; if (!r.pct_set && done) pe = pr.n === 0 ? 50 : (pr.ok >= pr.n ? 100 : 80); return Object.assign(r, { proofs: pr.n || 0, proofs_ok: pr.ok || 0, pct_eff: pe, proof_based: !r.pct_set && done, _late: !!(r.due && r.due < t0 && !done), _nodate: !r.due }); }); };   // p57: النسبة من الإثبات مش من الحالة
 function save(b, by, bad) {
   const title = String(b.title || '').trim().slice(0, 200), status = String(b.status || '').trim().slice(0, 40), owner = String(b.owner || '').trim().slice(0, 80), kind = KINDS.includes(b.owner_kind) ? b.owner_kind : '—', note = String(b.note || '').slice(0, 600), ref = String(b.ref || '').slice(0, 60);
   if (!title) throw bad('اكتب اسم البند'); if (!status) throw bad('اكتب الحالة'); if (!owner) throw bad('اكتب مين الشغال عليه');
@@ -68,7 +68,7 @@ D.db.exec("CREATE TABLE IF NOT EXISTS dev_plan_proof (id INTEGER PRIMARY KEY AUT
 D.db.exec('CREATE INDEX IF NOT EXISTS dev_plan_proof_plan ON dev_plan_proof(plan_id)');
 const REVIEW = ['بانتظار المراجعة', 'تمت المراجعة', 'مرفوض: محتاج إثبات أفضل'];
 const proofsOf = (pid) => D.db.prepare('SELECT id,plan_id,kind,title,url,name,mime,size,review_status,review_by,review_at,review_note,by,at FROM dev_plan_proof WHERE plan_id=? ORDER BY id DESC').all(+pid);
-const proofCounts = () => Object.fromEntries(D.db.prepare("SELECT plan_id, COUNT(*) n, SUM(review_status='تمت المراجعة') ok FROM dev_plan_proof WHERE kind<>'note' GROUP BY plan_id").all().map(r => [r.plan_id, { n: r.n, ok: r.ok || 0 }]));
+const proofCounts = () => Object.fromEntries(D.db.prepare("SELECT plan_id, COUNT(*) n, SUM(review_status='تمت المراجعة') ok FROM dev_plan_proof GROUP BY plan_id").all().map(r => [r.plan_id, { n: r.n, ok: r.ok || 0 }]));
 const proofRow = (id) => D.db.prepare('SELECT * FROM dev_plan_proof WHERE id=?').get(+id);
 const planExists = (id) => !!D.db.prepare('SELECT 1 FROM dev_plan WHERE id=?').get(+id);
 function addProof(planId, b, by, bad) {
@@ -193,7 +193,7 @@ function plans(allowed) {
   return D.db.prepare('SELECT * FROM dev_plans ORDER BY (name=\'خطة التسويق\') DESC, id').all().filter(p => !allowed || allowed(p)).map(p => {
     const its = items.filter(r => r.plan_id === p.id), itsP = its.filter(r => r.due), docs = p.dept ? D.db.prepare('SELECT status,pct,pct_set FROM dev_docs WHERE role=?').all(p.dept).map(DD.withPct) : [];
     const phases = [...new Set([...ph.filter(x => x.plan_id === p.id).map(x => x.no), ...its.map(r => r.phase)])].sort().map(no => { const rs = its.filter(r => r.phase === no); return { no, name: no === 0 ? 'بدون مرحلة' : (ph.find(x => x.plan_id === p.id && x.no === no) || {}).name || 'المرحلة ' + no, n: rs.length, pct: (rs.filter(r => r.due).length ? avgPct(rs.filter(r => r.due)) : avgPct(rs)), status_counts: countBy(rs) }; });
-    return Object.assign({}, p, { n: its.length, pct: (itsP.length || docs.length ? avgPct(itsP.concat(docs)) : avgPct(its.concat(docs))), pct_status: avgPct(its.concat(docs)), pct_due: itsP.length ? avgPct(itsP) : null, n_due: itsP.length, proof_done: its.filter(r => /^(منفذ|تم الرفع|تم من الوكيل|معتمد)$/.test(r.status || '') && (r.proofs || 0) > 0).length, late: its.filter(r => r._late).length, nodate: its.filter(r => !r.due).length, owner: p.owner || '', status_counts: countBy(its), phases, docs: { n: docs.length, pct: avgPct(docs), status_counts: countBy(docs) } });
+    return Object.assign({}, p, { n: its.length, pct: (itsP.length || docs.length ? avgPct(itsP.concat(docs)) : avgPct(its.concat(docs))), pct_status: avgPct(its.concat(docs)), pct_due: itsP.length ? avgPct(itsP) : null, n_due: itsP.length, proof_done: its.filter(r => /^(منفذ|تم الرفع)$/.test(r.status || '') && (r.proofs || 0) > 0).length, late: its.filter(r => r._late).length, nodate: its.filter(r => !r.due).length, owner: p.owner || '', status_counts: countBy(its), phases, docs: { n: docs.length, pct: avgPct(docs), status_counts: countBy(docs) } });
   });
 }
 const planOf = (id) => D.db.prepare('SELECT * FROM dev_plans WHERE id=?').get(+id);
@@ -254,7 +254,7 @@ function opsRoom() {
   const realClients = cnt("SELECT COUNT(*) n FROM parties p WHERE (p.is_test IS NULL OR p.is_test=0) AND p.type LIKE '%عميل%' AND EXISTS (SELECT 1 FROM offers o WHERE o.client=p.code)");   // عميل حقيقي = غير موسوم تجريبي + عنده طلب/عرض واحد على الأقل
   const realTrips = cnt("SELECT COUNT(*) n FROM operations WHERE is_test=0");
   const noDue = items.filter(r => !r.due).length;
-  const noProof = items.filter(r => /^(منفذ|تم الرفع|تم من الوكيل|معتمد)$/.test(r.status || '') && !r.proofs).length;
+  const noProof = items.filter(r => /^(منفذ|تم الرفع)$/.test(r.status || '') && !r.proofs).length;
   const find = (re) => { const it = items.find(r => re.test(String(r.title || ''))); return it ? { id: it.id, code: 'PL-' + String(it.id).padStart(4, '0'), title: it.title } : null; };
   const strip = [
     { key: 'bol', label: realBols + ' بوليصة حقيقية', gate: 'جاهز تقنيًا', n: realBols, item: find(/بوليصة|بوليص/), url: '#/devplan' },

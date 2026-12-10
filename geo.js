@@ -130,7 +130,6 @@ async function route({ res, p, method, url, send, bad }) {
   }
   return false;
 }
-
 // 2026-12-10: مدن مؤكدة المصدر — نفس الملف بيقرأه pricing.js (مصدر واحد، مفيش كتابة مرتين)
 try { const PX = require('./places-extra'); for (const p of PX.PLACES_EXTRA) { if (!(p.lat > 0 && p.lng > 0)) continue; if (!SEED.some(s => s[0] === p.ar)) SEED.push([p.ar, p.en || '', p.kind || 'قرية', +p.lat, +p.lng, p.gov || '']); } } catch (e) { /* مايوقفش التحميل */ }
 

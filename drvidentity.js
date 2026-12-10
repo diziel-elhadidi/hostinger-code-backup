@@ -9,8 +9,7 @@
 //     عمود drivers.driver_code بيعكسه، وفيه trigger بيضمن إن أي سواق جديد بياخده في نفس اللحظة
 //     حتى لو السجل اتكتب بـSQL مباشر أو استيراد (كل مسارات الإنشاء بتعدي على نفس الجدول).
 //   • اسم المستخدم = drivers.display_handle بصيغة «كابتن <الاسم الأول> · <الكود>»:
-//     فريد بحكم الكود، مش بيكشف الاسم الرباعي، وبيتبع الاسم: لو الاسم اتغيّر، الهاندل بيتحدّث لوحده
-//     (trigger على UPDATE OF name) من غير أي تدخل يدوي. الكود نفسه هو اللي ثابت.
+//     فريد بحكم الكود، مش بيكشف الاسم الرباعي، وثابت بعد أول توليد.
 //   • الموجودين: backfill عند تحميل الموديول + أمر يدوي (node drvidentity.js).
 //
 // الدخول للسواق بيفضل برقم الموبايل زي ما هو — اسم المستخدم ده اسم عرض للعميل مش اسم دخول،
@@ -38,14 +37,6 @@ BEGIN
   UPDATE drivers SET
     driver_code = NEW.code,
     display_handle = '${CAP} ' || (CASE WHEN TRIM(COALESCE(NEW.name,''))='' THEN '${FALLBACK_FIRST}' ELSE substr(TRIM(NEW.name),1,instr(TRIM(NEW.name)||' ',' ')-1) END) || ' · ' || NEW.code
-  WHERE id = NEW.id;
-END`;
-// اسم السواق بيتغيّر: الهاندل بيتبعه تلقائي (باگ ٩ ديسمبر: الهاندل كان بيتولّد على INSERT بس)
-const TRG_AU = `CREATE TRIGGER IF NOT EXISTS trg_drivers_name_au AFTER UPDATE OF name ON drivers
-WHEN TRIM(COALESCE(NEW.name,'')) <> TRIM(COALESCE(OLD.name,''))
-BEGIN
-  UPDATE drivers SET
-    display_handle = '${CAP} ' || (CASE WHEN TRIM(COALESCE(NEW.name,''))='' THEN '${FALLBACK_FIRST}' ELSE substr(TRIM(NEW.name),1,instr(TRIM(NEW.name)||' ',' ')-1) END) || ' · ' || COALESCE(NULLIF(TRIM(NEW.driver_code),''), NEW.code)
   WHERE id = NEW.id;
 END`;
 const TRG_REQ = `CREATE TRIGGER IF NOT EXISTS trg_drivers_code_req BEFORE UPDATE OF driver_code ON drivers
@@ -80,7 +71,15 @@ function ensure() {
       done.push('trigger:trg_drivers_code_ai');
     }
   } catch (e) { console.error('drvidentity trigger:', e && e.message); }
-  for (const [n, sql] of [['trg_drivers_name_au', TRG_AU], ['trg_drivers_code_req', TRG_REQ], ['trg_drivers_code_immutable', TRG_IMM]]) {
+const TRG_AU = `CREATE TRIGGER IF NOT EXISTS trg_drivers_name_au AFTER UPDATE OF name ON drivers
+WHEN TRIM(COALESCE(NEW.name,'')) <> TRIM(COALESCE(OLD.name,''))
+BEGIN
+  UPDATE drivers SET
+    display_handle = '${CAP} ' || (CASE WHEN TRIM(COALESCE(NEW.name,''))='' THEN '${FALLBACK_FIRST}' ELSE substr(TRIM(NEW.name),1,instr(TRIM(NEW.name)||' ',' ')-1) END) || ' · ' || COALESCE(NULLIF(TRIM(NEW.driver_code),''), NEW.code)
+  WHERE id = NEW.id;
+END`;
+
+  for (const [n, sql] of [['trg_drivers_code_req', TRG_REQ], ['trg_drivers_code_immutable', TRG_IMM], ['trg_drivers_name_au', TRG_AU]]) {
     try { const cur = D.db.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=?").get(n); if (!cur) { D.db.prepare(sql).run(); done.push('trigger:' + n); } } catch (e) { console.error('drvidentity ' + n + ':', e && e.message); }
   }
 
@@ -128,24 +127,6 @@ function backfill() {
   return out;
 }
 
-// مطابقة الهاندل مع الاسم الحالي لكل السواقين (بتصلّح أي هاندل قديم اتعمل قبل الـtrigger الجديد).
-// مش بتشتغل لوحدها عند التحميل — بتتنفذ في سكربت التطبيق أو بأمر يدوي، عشان مفيش كتابة مفاجئة.
-function resync() {
-  if (!ensure()) return [];
-  let rows = [];
-  try { rows = D.db.prepare("SELECT code,name,driver_code,display_handle FROM drivers WHERE COALESCE(display_handle,'')<>'' ORDER BY id").all(); } catch (e) { return []; }
-  const out = [];
-  for (const r of rows) {
-    const want = handleFor(r.name, r.driver_code || r.code);
-    if (want === r.display_handle) continue;
-    try {
-      D.db.prepare('UPDATE drivers SET display_handle=?, updated_at=? WHERE code=?').run(want, D.now(), r.code);
-      out.push({ code: r.code, from: r.display_handle, to: want });
-    } catch (e) { console.error('drvidentity resync ' + r.code + ':', e && e.message); }
-  }
-  return out;
-}
-
 // عند تحميل الموديول: تجهيز الأعمدة والـtrigger + توليد الناقص للموجودين (idempotent)
 try {
   setImmediate(() => {
@@ -156,12 +137,11 @@ try {
   });
 } catch (e) {}
 
-module.exports = { ensure, firstWord, handleFor, assign, stampNew, backfill, resync, created: () => _log.slice() };
+module.exports = { ensure, firstWord, handleFor, assign, stampNew, backfill, created: () => _log.slice() };
 
 // تشغيل يدوي: node drvidentity.js
 if (require.main === module) {
   ensure();
   const done = backfill();
-  const fixed = resync();
-  console.log(JSON.stringify({ created: _log, filled: done.length, resynced: fixed.length, sample: done.slice(0, 5).concat(fixed.slice(0, 5)) }, null, 1));
+  console.log(JSON.stringify({ created: _log, filled: done.length, sample: done.slice(0, 10) }, null, 1));
 }

@@ -42,9 +42,7 @@ function sendStored(res, url, stored, name, nf) {
 function removeStored(stored) { try { if (stored) fs.unlinkSync(path.join(FILES_DIR, path.basename(stored))); } catch {} }
 
 // مميزات مبنية ومؤجَّلة التشغيل (تُفعَّل لاحقاً بمتغير بيئة بعد بناء واجهتها)
-const IS_TEST_ENV = () => String(process.env.NODE_ENV || '').toLowerCase() !== 'production'
-  && /test\.diziel\.app/i.test(String(process.env.LSNODE_ROOT || '') + ' ' + String(process.env.DATA_DIR || ''));   // 2026-12-09: بيئة الاختبار بس
-const FEATURES = { alerts: process.env.FEATURE_ALERTS === '1', twofa: process.env.FEATURE_2FA !== '0' || !IS_TEST_ENV() };   // مفعّل افتراضيًا (الموظفين إجباري بعد مهلة 7 أيام)
+const FEATURES = { alerts: process.env.FEATURE_ALERTS === '1', twofa: process.env.FEATURE_2FA !== '0' };   // مفعّل افتراضيًا (الموظفين إجباري بعد مهلة 7 أيام)
 
 // رقم واتساب بصيغة دولية بدون + (الأرقام المصرية المحلية 01xxxxxxxxx تتحول إلى 201xxxxxxxxx). يرجع '' لو فارغ و null لو غير صالح.
 function waNumber(v) { const raw = String(v || '').trim(); if (!raw) return ''; let d = raw.replace(/[^\d]/g, ''); if (!d) return null; if (d.startsWith('00')) d = d.slice(2); if (/^01\d{9}$/.test(d)) d = '2' + d; return /^\d{10,15}$/.test(d) ? d : null; }
@@ -115,7 +113,6 @@ function rules(e, out, full, existing, u, bad, forbid) {
 
 function removeAttachmentsFor(e, code) {
   for (const a of D.db.prepare('SELECT id, stored FROM attachments WHERE entity=? AND ref_code=?').all(e, code)) { try { fs.unlinkSync(path.join(FILES_DIR, a.stored)); } catch {} D.db.prepare('DELETE FROM attachments WHERE id=?').run(a.id); }
-  D.bump();   // D21: كتابة SQL مباشرة لازم تبطل كاش compute
 }
 
 // ---------- التحقق بخطوتين ----------
@@ -224,15 +221,10 @@ async function route(ctx) {
       if (!name || !TYPES[ext]) throw bad('نوع الملف غير مسموح. المسموح: PDF، صور (JPG / PNG / WEBP / GIF)، Word، Excel، نص');
       const buf = Buffer.from(String(b.data || '').replace(/^data:[^,]*,/, ''), 'base64'); if (!buf.length) throw bad('الملف فارغ'); if (buf.length > MAX_FILE) throw bad('حجم الملف أكبر من 8 ميجا');
       if (!MAGIC[ext](buf)) throw bad('محتوى الملف لا يطابق امتداده');
-      const kind = M.FIXED.attach_kinds.includes(b.kind) ? b.kind : 'أخرى';
-      // D28: تصريح الموقع — اختياري في العموم، وإجباري عند تأكيد بيانات الشحنة (رفع إثبات التسليم POD) لما المفتاح يتفعّل
-      const geoLat = (b.lat != null && b.lat !== '' && Number.isFinite(+b.lat)) ? +b.lat : null; const geoLng = (b.lng != null && b.lng !== '' && Number.isFinite(+b.lng)) ? +b.lng : null;
-      let gpsReq = false; try { gpsReq = D.getSettings().gps_required_on_pod === true; } catch (e) { }
-      if (gpsReq && String(b.entity || '') === 'operations' && kind === K.POD_KIND && (geoLat == null || geoLng == null)) throw bad('لازم تسجل موقعك قبل تأكيد استلام الشحنة (POD). فعّل الموقع في التطبيق وحاول تاني.');
-      const stored = crypto.randomBytes(16).toString('hex') + ext;
+      const kind = M.FIXED.attach_kinds.includes(b.kind) ? b.kind : 'أخرى'; const stored = crypto.randomBytes(16).toString('hex') + ext;
       fs.mkdirSync(FILES_DIR, { recursive: true }); fs.writeFileSync(path.join(FILES_DIR, stored), buf, { mode: 0o600 });
       const id = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run(b.entity, row.code, kind, name, TYPES[ext], buf.length, stored, String(b.note || '').slice(0, 300) || null, D.now(), u.username).lastInsertRowid;
-      D.audit(u.username, 'attach', b.entity, row.code, { name, kind, size: buf.length, lat: geoLat, lng: geoLng }); D.bump(); return send(res, 200, { id: Number(id) }), true;
+      D.audit(u.username, 'attach', b.entity, row.code, { name, kind, size: buf.length }); D.bump(); return send(res, 200, { id: Number(id) }), true;
     }
     if (method === 'DELETE' && p[1]) {
       const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[1]); if (!a) throw nf(); const { row } = access(a.entity, a.ref_code); if (!seeAtt(a)) throw nf();
@@ -251,9 +243,8 @@ async function route(ctx) {
     const set = (patch) => { D.tx(() => D.update('tasks', t.code, patch, u.username)); return send(res, 200, { ok: true, status: patch.status }), true; };
     if (p[2] === 'start') { if (!(mine || mgr)) throw forbid('بدء المهمة للمكلّف بها'); if (t.status !== 'جديدة') throw bad('المهمة ليست جديدة'); NT.taskFlow(t.code, t, 'started', u); return set({ status: 'قيد التنفيذ' }); }
     if (p[2] === 'done') { if (!(mine || mgr)) throw forbid('إنهاء المهمة للمكلّف بها'); if (!['جديدة', 'قيد التنفيذ'].includes(t.status)) throw bad('المهمة ليست قيد التنفيذ');
-      const pf = String(b.proof_url || '').trim().slice(0, 500) || String(t.proof_url || '').trim();
-      if (!pf) throw bad('مفيش إقفال من غير إثبات: ارفق الإثبات (رابط لقطة أو ملف أو مرجع) في المهمة الأول، وبعدها أقفلها.');
-      if (t.needs_approval === 'نعم') NT.taskFlow(t.code, t, 'review', u); return set(t.needs_approval === 'نعم' ? { status: 'بانتظار الاعتماد', done_at: today, result: note || t.result || null, proof_url: pf, proof_at: t.proof_at || new Date().toISOString() } : { status: 'مكتملة', done_at: today, result: note || t.result || null, proof_url: pf, proof_at: t.proof_at || new Date().toISOString() }); }
+      if (t.needs_approval === 'نعم' && !String(t.proof_url || '').trim()) throw bad('مفيش اعتماد من غير إثبات: ارفق الإثبات (رابط لقطة أو ملف أو مرجع) في المهمة الأول، وبعدها ابعت للاعتماد.');
+      if (t.needs_approval === 'نعم') NT.taskFlow(t.code, t, 'review', u); return set(t.needs_approval === 'نعم' ? { status: 'بانتظار الاعتماد', done_at: today, result: note || t.result || null, proof_at: t.proof_at || new Date().toISOString() } : { status: 'مكتملة', done_at: today, result: note || t.result || null }); }
     if (p[2] === 'approve' || p[2] === 'reject') {
       if (t.status !== 'بانتظار الاعتماد') throw bad('المهمة ليست بانتظار الاعتماد'); if (!(mgr || (owner && !mine))) throw forbid('الاعتماد لمن كلّف بالمهمة أو للإدارة، وليس للمكلّف نفسه');
       if (p[2] === 'reject' && !note) throw bad('اكتب سبب الرفض');
@@ -296,7 +287,7 @@ async function route(ctx) {
     if (method === 'GET') return send(res, 200, { username: row.username, enabled: !!row.totp_enabled, required, enforced: OTP.enforced(u.id), grace_until: OTP.graceOf(u.id), last_used: row.totp_last || null, last_used_at: row.totp_last ? new Date(Number(row.totp_last) * 30000).toISOString() : null, deadline: OTP.TWOFA_DEADLINE ? OTP.TWOFA_DEADLINE() : null, recovery_left: (() => { try { return JSON.parse(row.totp_recovery || '[]').length; } catch { return 0; } })() }), true;
     const b = await readBody(req);
     if (method === 'POST' && p[1] === 'setup') {
-      if (row.totp_enabled) throw bad('التحقق بخطوتين مفعّل بالفعل'); if (!D.checkPw(String(b.password || ''), row.salt, row.hash)) throw bad('اكتب كلمة المرور الحالية قبل إعداد مفتاح جديد.'); const secret = T.newSecret();
+      if (row.totp_enabled) throw bad('التحقق بخطوتين مفعّل بالفعل'); const secret = T.newSecret();
       D.db.prepare('UPDATE users SET totp_secret=?, totp_enabled=0, totp_last=NULL WHERE id=?').run(secret, u.id);
       return send(res, 200, { secret, uri: T.uri(secret, row.username, D.getSettings().company_name || 'Operations') }), true;
     }
@@ -313,9 +304,9 @@ async function route(ctx) {
       return send(res, 200, { ok: true, recovery: rc.codes }), true;
     }
     if (method === 'POST' && p[1] === 'disable') {
-      if (!row.totp_enabled) throw bad('غير مفعّل'); if (required && b.acknowledge_risk !== true) throw bad('التحقق بخطوتين إلزامي على حسابك. لو مصمم توقفه، لازم تأكد إنك قريت التحذير وفهمت المخاطرة.');
+      if (!row.totp_enabled) throw bad('غير مفعّل'); if (required) throw bad('التحقق بخطوتين إلزامي لكل المستخدمين ولا يمكن إيقافه');
       if (!D.checkPw(String(b.password || ''), row.salt, row.hash)) throw bad('كلمة المرور غير صحيحة'); if (!check2fa(row, b.code)) throw bad('كود التحقق غير صحيح');
-      D.db.prepare('UPDATE users SET totp_enabled=0, totp_secret=NULL, totp_recovery=NULL, totp_last=NULL WHERE id=?').run(u.id); D.audit(u.username, '2fa_disable', 'users', u.username, required ? { waived_required: true, acknowledged_risk: true } : undefined); if (dropMeta) dropMeta(u.id); return send(res, 200, { ok: true }), true;
+      D.db.prepare('UPDATE users SET totp_enabled=0, totp_secret=NULL, totp_recovery=NULL, totp_last=NULL WHERE id=?').run(u.id); D.audit(u.username, '2fa_disable', 'users', u.username); if (dropMeta) dropMeta(u.id); return send(res, 200, { ok: true }), true;
     }
     throw nf();
   }

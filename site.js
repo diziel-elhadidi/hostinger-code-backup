@@ -21,7 +21,7 @@ const day = () => new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10); 
 function bump(e) { if (EVENTS[e]) try { D.db.prepare('INSERT INTO site_events(day,ev,n) VALUES(?,?,1) ON CONFLICT(day,ev) DO UPDATE SET n=n+1').run(day(), e); } catch {} }
 const hits = new Map();   // ip → [وقت الدقيقة، العدد]
 function limited(ip) { const now = Math.floor(Date.now() / 60000); const h = hits.get(ip); if (!h || h[0] !== now) { hits.set(ip, [now, 1]); if (hits.size > 5000) hits.clear(); return false; } h[1]++; return h[1] > 30; }
-async function publicTrack(code, opts) {
+async function publicTrack(code) {
   const clean = String(code || '').trim().toUpperCase();
   if (!clean || !/^[A-Z0-9-]{3,32}$/.test(clean)) return null;
   const K = require('./compute');
@@ -65,7 +65,7 @@ async function publicTrack(code, opts) {
   else if (/ملغ/.test(st)) qrLock = { locked: true, reason: 'cancelled', at: null };
   else if (ageDays > QR_LOCK_DAYS) qrLock = { locked: true, reason: 'expired', at: null };
   const shortName = (n) => { const p = String(n || '').trim().split(/\s+/).filter(Boolean); return p.length > 1 ? `${p[0]} ${p[1][0]}.` : (p[0] || 'سائق معتمد'); };
-  const out = {
+  return {
     code: o.code,
     from_place: o.from_place || '',
     to_place: o.to_place || '',
@@ -83,8 +83,6 @@ async function publicTrack(code, opts) {
     pod: { has_pod: !!(o.pod && o.pod !== 'ناقص'), status: o.pod || '', at: o.delivery_date || null },
     updated_at: (lv && lv.ts ? new Date(lv.ts).toISOString() : null) || o.updated_at || o.created_at || D.now()
   };
-  if (opts && opts.safe) { delete out.live; delete out.path; delete out.driver; }   // 2026-12-09: النقطة العامة بالكود من غير موقع ولا سواق — الموقع الحقيقي في /w/<wtoken> بس
-  return out;
 }
 function publicAds() {
   const S = D.getSettings();
@@ -105,12 +103,7 @@ async function publicRoute({ req, res, p, method, send, readBody, ip }) {
   }
   if (p[0] === 'public' && p[1] === 'track' && p[2] && method === 'GET') {
     if (limited(ip)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
-    const x = String(p[2]);
-    // 2026-12-09: توكن مشاركة → البيانات الكاملة (زي /w/)؛ توكن مش معروف → 404؛ وإلا كود نقلة → المراحل بس من غير موقع
-    const TRt = require('./track'); const tk = TRt.watchOf(x);
-    if (tk) { const full = await publicWatch(x); return full ? (send(res, 200, full), true) : (send(res, 404, { error: 'الرابط ده انتهى أو الشحنة خلصت.' }), true); }
-    if (!/^[A-Z]{2,4}-\d{4}-\d{1,6}$/i.test(x) && x.length >= 20) return send(res, 404, { error: 'الرابط ده انتهى أو الشحنة خلصت.' }), true;
-    const data = await publicTrack(x, { safe: true });
+    const data = await publicTrack(p[2]);
     if (!data) return send(res, 404, { error: 'رقم غير صحيح' }), true;
     return send(res, 200, data), true;
   }

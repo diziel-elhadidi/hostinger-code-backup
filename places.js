@@ -47,8 +47,6 @@ const ACTIVE_OPS = ['جاري التنفيذ', 'تم التحميل', 'في ال
 
 const canRead = (u) => READ.includes(u.role);
 const canWrite = (u) => WRITE.includes(u.role);
-// map-pick (قرار محمد): السيلز يقدروا **يسجّلوا** مكان جديد (وبلصق لينك خرائط)، مش يعدّلوا/يحذفوا أماكن غيرهم
-const canAddPlace = (u) => canWrite(u) || u.role === 'sales';
 
 function nextCode() {
   const rows = D.db.prepare("SELECT code FROM places").all();
@@ -189,13 +187,13 @@ async function route(ctx) {
 
   const body = method === 'POST' ? await readBody(req, 12e6) : {};
   if (method === 'POST' && p[1] === 'parse-link') {
-    if (!canAddPlace(u)) throw forbid('إضافة الأماكن للتشغيل والإدارة'); if (require('./track').tooMany('plink|' + u.id, 12)) throw bad('محاولات كتير. استنى دقيقة وجرّب تاني.');
+    if (!canWrite(u)) throw forbid('إضافة الأماكن للتشغيل والإدارة'); if (require('./track').tooMany('plink|' + u.id, 12)) throw bad('محاولات كتير. استنى دقيقة وجرّب تاني.');
     const r = await parseLink(String(body.url || '').slice(0, 800)); if (!r) throw bad('اللينك ده مش مقروء، الصق لينك المكان من خرائط جوجل');
     if (r.nocoords) return send(res, 200, { ok: true, nocoords: true, name: r.name || '', addr: r.addr || '' }), true;
     return send(res, 200, { ok: true, lat: +r.lat.toFixed(6), lng: +r.lng.toFixed(6), name: r.name || '', addr: r.addr || '', approx: !!r.approx }), true;
   }
   if (method === 'POST' && !p[1]) {   // إضافة مكان
-    if (!canAddPlace(u)) throw forbid('إضافة الأماكن للتشغيل والإدارة');
+    if (!canWrite(u)) throw forbid('إضافة الأماكن للتشغيل والإدارة');
     const name = String(body.name || '').trim().slice(0, 120), desc = String(body.addr_desc || '').trim().slice(0, 600);
     if (!name) throw bad('اسم المكان مطلوب');
     if (!desc) throw bad('وصف العنوان بالعربي إلزامي — الإحداثيات لوحدها مش كفاية. اكتب علامة واضحة توصل المكان.');

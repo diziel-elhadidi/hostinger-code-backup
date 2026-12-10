@@ -40,11 +40,7 @@ function fill(c, h) {
       const fs = offersBy.get(p.code) || []; const won = fs.filter(f => f.status === 'تم الاتفاق').length, lost = fs.filter(f => ['مرفوض', 'ملغي'].includes(f.status)).length;
       if (won + lost >= 2) fac.push({ k: 'convert', l: 'تحويل العروض لشغل', w: 15, v: pct(won, won + lost), why: `اتفق على ${won} عرض من ${won + lost}` });
       if (mine.length) { const since = p.last_op ? dayDiff(today, p.last_op) : null; fac.push({ k: 'activity', l: 'الاستمرارية', w: 10, v: since === null ? 10 : since <= 30 ? 100 : since <= 60 ? 70 : since <= 90 ? 40 : 10, why: since === null ? 'لا توجد نقلات' : `آخر نقلة منذ ${since} يوم` }); }
-      if (mine.length) { const n = prob.client.get(p.code) || 0; fac.push({ k: 'problems', l: 'المشاكل', w: 10, v: probV(n), why: probWhy(n) }); }      try {   // twoway-rating-v1: تقييم السواقين للعميل بيدخل في الجدارة الائتمانية (٣ تقييمات على الأقل في آخر ٦ شهور)
-        const ts = require('./twoway').starsOf('client', p.code);
-        if (ts && ts.n >= 3) fac.push({ k: 'stars', l: 'تقييم السواقين', w: 10, v: ts.v, why: `${ts.n} تقييم من السواقين، المتوسط ${ts.avg} من 5` });
-      } catch (e) {}
-
+      if (mine.length) { const n = prob.client.get(p.code) || 0; fac.push({ k: 'problems', l: 'المشاكل', w: 10, v: probV(n), why: probWhy(n) }); }
       const done = mine.filter(o => o._fin); if (done.length >= 2) { const det = done.filter(o => (o._det_on && N(o.det_days) > 0) || o._det_hours_hit).length; fac.push({ k: 'detention', l: 'تعطيل السيارات', w: 10, v: Math.round(100 * (1 - det / done.length)), why: det ? `عطّل السيارة في ${det} نقلة من ${done.length}` : 'لا توجد عطلات على نقلاته' }); }
     } else if (p.type === 'مورد') {
       const mine = (bySupplier.get(p.code) || []).filter(o => o._due); const ot = onTime(mine);
@@ -61,11 +57,7 @@ function fill(c, h) {
   for (const d of R.drivers) {
     const mine = (byDriver.get(d.code) || []).filter(o => o._due); const fac = []; if (!mine.length) { set(d, { score: null, label: '', factors: [] }); continue; }
     const ot = onTime(mine); if (ot.n) fac.push({ k: 'ontime', l: 'الالتزام بالميعاد', w: 35, v: pct(ot.ok, ot.n), why: `${ot.ok} من ${ot.n} نقلة في الميعاد` });
-    const n = prob.driver.get(d.code) || 0; fac.push({ k: 'problems', l: 'المشاكل', w: 25, v: probV(n), why: probWhy(n) });    try {   // twoway-rating-v1: تقييم العملاء للسواق بيدخل في تقييم القوة والالتزام (٣ تقييمات على الأقل في آخر ٦ شهور)
-      const ts = require('./twoway').starsOf('driver', d.code);
-      if (ts && ts.n >= 3) fac.push({ k: 'cstars', l: 'تقييم العملاء', w: 15, v: ts.v, why: `${ts.n} تقييم من العملاء، المتوسط ${ts.avg} من 5` });
-    } catch (e) {}
-
+    const n = prob.driver.get(d.code) || 0; fac.push({ k: 'problems', l: 'المشاكل', w: 25, v: probV(n), why: probWhy(n) });
     const done = mine.filter(o => o._fin).length; fac.push({ k: 'experience', l: 'الخبرة معانا', w: 15, v: steps(done, [[30, 100], [15, 85], [6, 70], [2, 50], [1, 35]]), why: `${done} نقلة مسلّمة` });
     const pd = podOf(mine); if (pd.n) fac.push({ k: 'pod', l: 'إثبات التسليم', w: 15, v: pct(pd.ok, pd.n), why: `إثبات التسليم مرفوع على ${pd.ok} نقلة من ${pd.n}` });
     fac.push({ k: 'license', l: 'رخصة القيادة', w: 10, v: d.license_status === 'سارية' ? 100 : d.license_status === 'تنتهي قريباً' ? 60 : d.license_status === 'منتهية' ? 0 : 40, why: 'الرخصة: ' + (d.license_status || 'غير مسجل') });

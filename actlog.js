@@ -4,8 +4,7 @@
 // الـIP بيتسجل مع كل حدث (عمود audit.ip من p54h17): الكامل للمالك فقط وكل اطلاع منه بيتسجل، ومقنّع لباقي الأدمنز.
 const D = require('./db');
 const RET_DAYS = 180;
-const _tickLog = (() => { let done = false; return (n) => { if (done) return; done = true; try { require('fs').appendFileSync(require('path').join(require('./db').DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' TICK ' + n + '\n'); } catch (e) {} }; })();
-function prune() { _tickLog('actlog');
+function prune() {
   const cut = new Date(Date.now() - RET_DAYS * 86400000).toISOString();
   const n = D.db.prepare('DELETE FROM audit WHERE at<?').run(cut).changes;
   if (n) D.db.prepare('INSERT INTO audit(at,user,action,entity,code,detail) VALUES(?,?,?,?,?,?)').run(new Date().toISOString(), 'النظام', 'actlog_prune', 'security', '', JSON.stringify({ deleted: n, retention_days: RET_DAYS }));

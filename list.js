@@ -95,43 +95,14 @@ const hasParams = (sp) => {
 // h57: عميل/مورد على السيرفر — الإجمالي بيتحسب على الجدول كله مش على اللي اتجاب في الصفحة
 const PARTY_SIDE = { clients: (t) => String(t || '').startsWith('عميل'), suppliers: (t) => !String(t || '').startsWith('عميل') };
 
-// h59: شيل عقد الشجرة المتقدمة اللي بتشاور على حقل مش ظاهر للدور (visibleRow شاله من الصف).
-// العقدة بتتشال، باقي الشجرة بيفضل شغال، والمفتاح بيرجع في dropped عشان تتبلّغ للشاشة.
-function pruneFlt(node, present, dropped) {
-  if (!node || typeof node !== 'object') return null;
-  const kids = Array.isArray(node.c) ? node.c : (Array.isArray(node.conds) ? node.conds : null);
-  if (kids) {
-    const kept = kids.map((k) => pruneFlt(k, present, dropped)).filter(Boolean);
-    if (!kept.length) return null;
-    return { op: String(node.op || 'and'), c: kept };
-  }
-  const k = String(node.k || '').trim();
-  if (k && !present.has(k)) { dropped.push(k); return null; }
-  return node;
-}
-
 function applyList(rows, def, sp) {
   const fields = def.fields || []; const byKey = {}; for (const f of fields) byKey[f.k] = f;
   const arch = String(sp.get('arch') || '') === '1';   // h56: المؤرشف بس
   const archCount = rows.filter(r => r._arch).length; rows = rows.filter(r => !!r._arch === arch);
   const side = PARTY_SIDE[String(sp.get('pside') || '')]; if (side) rows = rows.filter(r => side(r.type));   // h57: عميل/مورد قبل أي عدّ أو صفحة
-  // h59: شرط على حقل مش ظاهر للدور (visibleRow شاله من الصف) كان بيرجّع صفر صفوف في صمت.
-  // دلوقتي: الشرط بيتجاهل، الصفوف ترجع كاملة، والسبب بيرجع للشاشة في ignored_filters. نفس القاعدة على الشجرة المتقدمة.
-  const ignored = [];
-  const presentKeys = rows.length ? new Set(Object.keys(rows[0])) : null;
-  const noteIgnored = (k) => { const lbl = (byKey[k] && byKey[k].l) || k; ignored.push({ field: k, label: lbl, msg: (byKey[k] ? 'الشرط على «' + lbl + '» مش متاح لدورك' : 'الحقل «' + k + '» مش موجود') + ' — الشرط اتجاهل والنتائج كاملة' }); };
-  const filters0 = []; for (const [k, v] of sp.entries()) if (k.startsWith('f.') && String(v) !== '') filters0.push([k.slice(2), v]);
-  let filters = filters0;
-  if (filters0.length && presentKeys) filters = filters0.filter(([k]) => { if (presentKeys.has(k)) return true; noteIgnored(k); return false; });
+  const filters = []; for (const [k, v] of sp.entries()) if (k.startsWith('f.') && String(v) !== '') filters.push([k.slice(2), v]);
   const q = String(sp.get('q') || '').trim();
-  const tree = (() => {
-    const rawFlt = sp.get('flt'); if (!rawFlt) return null;
-    let o = null; try { o = JSON.parse(String(rawFlt)); } catch (e) { return null; }
-    if (!presentKeys) return fltNode(o, byKey);
-    const dropped = []; const pruned = pruneFlt(o, presentKeys, dropped);
-    for (const k of dropped) noteIgnored(k);
-    return pruned ? fltNode(pruned, byKey) : null;
-  })();
+  const tree = parseFlt(sp.get('flt'), byKey);
   let out = rows;
   if (filters.length) out = out.filter(r => filters.every(([k, e]) => matchField(byKey[k], r[k], e)));
   if (tree) out = out.filter(tree);
@@ -156,7 +127,7 @@ function applyList(rows, def, sp) {
     const m = {}; for (const r of out) { const v = r[f.k]; if (v == null || v === '') continue; m[v] = (m[v] || 0) + 1; }
     if (Object.keys(m).length <= 60) facets[f.k] = m;   // قيم الفلاتر المنسدلة
   }
-  return { rows: out.slice(page * per, page * per + per), total, page, per, filters: filters.length, ignored_filters: ignored, tree: !!tree, q, facets, archived: archCount };
+  return { rows: out.slice(page * per, page * per + per), total, page, per, filters: filters.length, tree: !!tree, q, facets, archived: archCount };
 }
 
 // ---------- البحث الشامل ----------

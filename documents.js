@@ -416,7 +416,6 @@ const row = (r) => r && Object.assign({}, r, {
   is_video: r.kind === 'video',
   is_pdf: r.kind === 'pdf',
   section_title: (sectionOf(r.section) || {}).title || r.section,
-  review: r.review || DEF_REVIEW, review_by: r.review_by || null, review_at: r.review_at || null, review_note: r.review_note || null,
   roles: String(r.visible_roles || '').split(',').filter(Boolean),
 });
 const getDoc = (id) => D.db.prepare('SELECT * FROM documents WHERE id=? AND deleted_at IS NULL').get(+id);
@@ -643,16 +642,6 @@ function sendFile(req, res, doc, url, inline) {
   fs.createReadStream(full).pipe(res);
 }
 
-// ---------- حالة مراجعة المستند (doc-review, قرار محمد 2026-12-10 عبر Main) ----------
-const DEF_REVIEW = 'بانتظار المراجعة';
-const REVIEW_STATES = ['بانتظار المراجعة', 'معتمد', 'مرفوض'];
-try {
-  const have = new Set(D.db.prepare('PRAGMA table_info(documents)').all().map((c) => c.name));
-  for (const [c, t] of [['review', 'TEXT'], ['review_by', 'TEXT'], ['review_at', 'TEXT'], ['review_note', 'TEXT']]) {
-    if (!have.has(c)) D.db.exec('ALTER TABLE documents ADD COLUMN ' + c + ' ' + t);
-  }
-} catch (e) {}
-
 // ---------- البحث والقائمة ----------
 function query(u, params) {
   const q = String(params.get('q') || '').trim().slice(0, 120);
@@ -664,7 +653,6 @@ function query(u, params) {
   const sort = String(params.get('sort') || 'new').trim();
   const fav = String(params.get('fav') || '') === '1';           // المفضلة بس
   const tag = String(params.get('tag') || '').trim().slice(0, 40); // وسم واحد بالظبط
-  const review = String(params.get('review') || '').trim();   // doc-review: فلتر حالة المراجعة
   const limit = Math.min(200, Math.max(1, +params.get('limit') || 60));
   const offset = Math.max(0, +params.get('offset') || 0);
   const vis = visibleSections(u);
@@ -672,7 +660,6 @@ function query(u, params) {
   const where = ['d.deleted_at IS NULL', `d.section IN (${vis.map(() => '?').join(',')})`];
   const args = [...vis];
   if (section) { if (!vis.includes(section)) return { rows: [], total: 0, sections: [], forbidden: true }; where.push('d.section=?'); args.push(section); }
-  if (review && REVIEW_STATES.includes(review)) { where.push('COALESCE(d.review,?) = ?'); args.push(DEF_REVIEW, review); }
   if (fav) { where.push('d.id IN (SELECT doc_id FROM document_favorites WHERE username=?)'); args.push(u.username || ''); }
   if (tag) { where.push("(',' || lower(d.tags) || ',') LIKE ?"); args.push('%,' + tag.toLowerCase() + ',%'); }
   if (q) {
@@ -813,23 +800,6 @@ async function route(ctx) {
   }
 
   // القائمة والبحث
-  // doc-review: اعتماد/رفض مستند (مين راجعه وامتى وليه)
-  if (p[1] && p[2] === 'review' && method === 'POST') {
-    const doc = getDoc(+p[1]); if (!doc) throw nf('المستند غير موجود');
-    if (!canSection(u, doc.section)) throw forbid('مالكش صلاحية على قسم المستند ده');
-    const boss = ['admin', 'executive'].includes(u.role) || !!u.lead;
-    if (!boss) throw forbid('اعتماد المستندات للإدارة ومدير القسم');
-    const b = await readBody(req); const dec = String(b.decision || '').trim();
-    if (!REVIEW_STATES.includes(dec)) throw bad('الحالة لازم تكون: ' + REVIEW_STATES.join(' / '));
-    const note = String(b.note || '').trim().slice(0, 300);
-    if (dec === 'مرفوض' && note.length < 5) throw bad('اكتب سبب الرفض (٥ أحرف على الأقل)');
-    D.db.prepare('UPDATE documents SET review=?, review_by=?, review_at=?, review_note=?, updated_at=? WHERE id=?')
-      .run(dec, u.username, D.now(), note || null, D.now(), doc.id);
-    try { D.audit(u.username, 'doc_review', 'documents', String(doc.id), { decision: dec, note }); } catch (err) {}
-    D.bump();
-    return send(res, 200, { ok: true, review: dec, review_by: u.username, review_at: D.now(), review_note: note || null }), true;
-  }
-
   if (!p[1] && method === 'GET') {
     const out = query(u, url.searchParams);
     logAccess({ docId: null, action: 'search', u, ip, detail: JSON.stringify({ q: url.searchParams.get('q') || '', section: url.searchParams.get('section') || '', type: url.searchParams.get('type') || '' }) });

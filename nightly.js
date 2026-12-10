@@ -72,8 +72,7 @@ async function run(by) {   // بيشتغل مرة في اليوم (حسب تار
 const DUE_H = 24, RETRY_MIN = 30;
 const due = (r) => { if (!r || !r.enabled || !r.pw_enc) return false; const ls = r.last_success_at || (r.last_ok ? r.last_at : null); if (!ls) return true; return Date.now() - new Date(ls).getTime() > DUE_H * 36e5; };
 let alertDay = '';
-const _tickLog = (() => { let done = false; return (n) => { if (done) return; done = true; try { require('fs').appendFileSync(require('path').join(require('./db').DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' TICK ' + n + '\n'); } catch (e) {} }; })();
-function tick(src) { _tickLog('nightly');
+function tick(src) {
   try { D.db.prepare('UPDATE backup_auto SET last_tick_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
   try { const a = alertState(), cd = cairo().day; if (a && alertDay !== cd) { alertDay = cd; D.audit('النظام', 'backup_alert', 'settings', 'nightly', { level: a.level, msg: a.msg }); } } catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); }
   const r = row(); if (!due(r)) return { skipped: true };

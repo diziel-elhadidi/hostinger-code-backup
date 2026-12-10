@@ -64,8 +64,7 @@ const RULES = {
     return false;
   },
   shortages(x, u, c) { return mine(x, u) || see('operations', c.maps.ops.get(x.operation), u, c); },
-  // incidents-visible-all (قرار محمد 2026-12-10 عبر Main): النزاع حادث لازم يتشاف من كل دور عنده صلاحية قراءة النزاعات، مش يتخبى عن اللي اتبلّغ بيه. حقول الفلوس بتفضل مقنّنة بـfin
-  incidents(x, u, c) { return mine(x, u) || ((M.entities.incidents.read || []).includes(u.role)); },
+  incidents(x, u, c) { return mine(x, u) || (x.operation ? see('operations', c.maps.ops.get(x.operation), u, c) : x.party ? see('parties', c.maps.par.get(x.party), u, c) : u.role === 'accountant'); },
   custody(x, u) { return M.FINANCE.includes(u.role) || mine(x, u); },
   rent_bills(x, u, c) { return M.FINANCE.includes(u.role) || mine(x, u) || see('operations', c.maps.ops.get(x.operation), u, c); },   // فواتير الإيجار: الحسابات كلها، والتشغيل فواتير نقلاته
   ledger(x, u) { return M.FINANCE.includes(u.role); },

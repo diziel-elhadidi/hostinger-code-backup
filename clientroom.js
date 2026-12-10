@@ -88,7 +88,7 @@ function tripRows(x, money, bols) {
 
 function paymentRows(code, money) {
   if (!money) return [];
-  return safe("SELECT code,date,type,net,currency,method,ref_no,operation,review FROM ledger WHERE party=? AND COALESCE(void,'')='' AND COALESCE(is_test,0)=0 ORDER BY date DESC, id DESC LIMIT 200", code)
+  return safe("SELECT code,date,type,net,currency,method,ref_no,operation,review FROM ledger WHERE party=? AND COALESCE(void,'')='' ORDER BY date DESC, id DESC LIMIT 200", code)
     .map((r) => ({ code: r.code, date: r.date || '', type: r.type || '', net: r.net == null ? null : r2(r.net), currency: r.currency || '', method: r.method || '', ref_no: r.ref_no || '', operation: r.operation || '', review: r.review || '' }));
 }
 

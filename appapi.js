@@ -132,7 +132,6 @@ async function agentRoutes(ctx) {
     const { out } = prepare('trucks', data, actor, null, { source: 'تطبيق' });
     const code = D.insert('trucks', out, u.username);
     if (op) D.db.prepare('UPDATE trucks SET owner_phone=?, owner_name=? WHERE code=?').run(require('./identity').phoneKey(op), ownerName, code);   // الوكيل بيتحدد مرة واحدة وقت الإنشاء، مش هنا
-    D.bump();   // D21: كتابة SQL مباشرة لازم تبطل كاش compute
     return send(res, 200, { code }), true;
   }
   if (p1 === 'car-account' || p1 === 'car-entries') return carRoutes(ctx);

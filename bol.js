@@ -153,13 +153,6 @@ const BOL_SUPER = ['admin'];   // p79: تجاوز قفل الطباعة للسو
 // bol-issue-flow (قرار محمد ١٠ ديسمبر): الإصدار خطوة في مسار العملية — التشغيل يصدر، والحصر كان بيمنع ٣٨٧ رحلة من القفل
 const BOL_ISSUE_ROLES = ['admin', 'executive', 'operations', 'ops_mgr'];
 const BOL_TERMS_ROLES = ['admin', 'executive'];   // إقرار نموذج الشروط مرة واحدة — للمالك/الإدارة
-// قرار محمد ١٠ ديسمبر: قفل «القيمة المعلنة» جاهز في الكود ومطفي لحد ما الخانة تبقى ظاهرة دايمًا على عرض السعر.
-// التفعيل بمفتاح settings.bol_declared_value_gate = "on" (أي حاجة تانية أو غياب المفتاح = مطفي).
-function declaredValueGateOn() {
-  try { const r = db.prepare("SELECT v FROM settings WHERE k='bol_declared_value_gate'").get(); if (!r) return false;
-    let v = r.v; try { v = JSON.parse(v); } catch (e) {}
-    return v === 'on' || v === true || v === 1; } catch (e) { return false; }
-}
 function termsReview() { try { const r = db.prepare("SELECT v FROM settings WHERE k='bol_terms_review'").get(); if (!r) return { approved: false }; const v = JSON.parse(r.v); return (v && typeof v === 'object') ? v : { approved: false }; } catch (e) { return { approved: false }; } }
 const BOL_COND = [
   'money.C (سعر الجهة المشغلة)',
@@ -268,8 +261,7 @@ function buildSnapshot(trip, extra) {
     },
     cargo: {
       desc: req(trip.cargo, 'cargo.desc'), qty: trip.qty != null ? trip.qty : null, tons: trip.tons != null ? trip.tons : null,
-      // قرار محمد ١٠ ديسمبر: البند بيحيل للقيمة المعلنة — والحقل موجود على عرض السعر (offers.cargo_value) ومبيظهرش غير مع التأمين.
-      declared_value: trip.declared_value != null ? trip.declared_value : (trip.cargo_value != null && trip.cargo_value !== '' ? trip.cargo_value : null),
+      declared_value: trip.declared_value != null ? trip.declared_value : null,
       insurance: (trip.ins_company) ? { company: trip.ins_company, price: trip.ins_price != null ? trip.ins_price : null } : null,
       requirements: trip.cargo_requirements || null,
     },
@@ -307,6 +299,8 @@ function buildSnapshot(trip, extra) {
   // 2026-12-09 (F1): cargo_requirements مش موجود في meta/db — اتشال من الناقص
   // قرار محمد ١٠ ديسمبر ٢٠٢٦: رخصة العربية وانتهاؤها خرجوا من شروط القفل — صفر من ٥٧٣ عربية على برود عندها license_unit،
   // وحقل فاضي على الأسطول مش سبب يمنع شحنة تتحرك. لو موجودين بيطبعوا في «بيانات العربية»، ولو فاضيين السطر ما يطبعش خالص.
+  // قرار Main ١٠ ديسمبر ٢٠٢٦: head_exp يفضل شرط قفل — ٥٤٠ من ٥٤٠ عربية على برود عندها التاريخ، وصفر منتهي النهاردة
+  if (!(truck && truck.head_exp) || String(truck.head_exp).slice(0, 10) < now().slice(0, 10)) missing.push('truck.head_exp (رخصة العربية سارية وقت الإصدار)');
   // p79: شرط 16 يتضاف بس لو بيانات الوسيط ناقصة فعلاً (قبل كده كانت null ثابتة فمستحيل يتقفل)
   if (!brTax || !brCr) missing.push('parties.broker.tax_no/commercial_reg (بيانات الوسيط)');
   if (!(driver && driver.phone)) missing.push('truck.driver.phone');
@@ -413,19 +407,19 @@ const COPIES = {
 const TERMS = {
   'AGR-C-v3': [
     ['الأدوار', 'شركة الشبكة العنكبوتية للنقل البري («ديزل») وسيط شحن بين العميل والجهة المشغّلة، ومش ناقل. الجهة المشغّلة هي اللي بتنفّذ النقل.'],
-    ['المسؤولية والتأمين', 'الجهة المشغّلة مسؤولة عن البضاعة من الاستلام للتسليم حسب الاتفاق، وبحد أقصى القيمة المعلنة في البوليصة. التأمين اختيار العميل، ولو موجود بيتكتب رقم الوثيقة. ومسؤولية ديزل نفسها، في أي حالة، محدودة بأجرة الوساطة في تلك النقلة.'],
+    ['المسؤولية والتأمين', 'الجهة المشغّلة مسؤولة عن البضاعة من الاستلام للتسليم حسب الاتفاق، وبحد أقصى القيمة المعلنة في البوليصة. التأمين اختيار العميل، ولو موجود بيتكتب رقم الوثيقة.'],
     ['التحميل والتفريغ والانتظار', 'الوقت المسموح وسعر الانتظار بيتاخدوا من عرض السعر بتاع النقلة. الأوقات بتتسجل من تطبيق السائق بالوقت والموقع. الزيادة فوق ١٠٪ من الوقت المسموح بترجع لمراجعة الأوبريشن قبل الفاتورة.'],
-    ['التأخير', 'جزاء التأخير عن ميعاد التسليم ٠.٥٪ من النولون عن كل يوم، وبحد أقصى ١٠٪ من النولون. الجزاء بيتحمله الجهة المشغّلة ويتخصم من مستحقها.'],
+    ['التأخير', 'جزاء التأخير عن ميعاد التسليم ٠.٥٪ من النولون عن كل يوم، وبحد أقصى ١٠٪ من النولون.'],
     ['العجز والتلف', 'أي عجز أو تلف بيتثبت في البوليصة وقت الاستلام بالكمية والسبب والصور، وبتراجع قيمتها على حساب الجهة المشغّلة.'],
-    ['السداد', 'العميل بيدفع لديزل بالتحويل البنكي على بنك مصر، حساب رقم EG910002079007900001000005137 (IBAN) باسم محمد اسماعيل محمود اسماعيل، خلال ٧ أيام من تسليم الفاتورة من ديزل بالبريدية.'],
+    ['السداد', 'العميل بيدفع لديزل بالتحويل البنكي على بنك مصر حساب ٢٢٠٠٣٣٤٤ خلال ٧ أيام من تسليم الفاتورة من ديزل بالبريدية.'],
     ['مدة الاتفاق', 'سنة من تاريخ الموافقة، وتتجدد تلقائي، وأي طرف يقدر ينهيه بإخطار قبلها بـ ٣٠ يوم.'],
     ['التعديل والتحقق', 'أي تعديل بعد التوقيع بيطلع إصدار جديد من البوليصة، والإصدار القديم بيفضل في السجل. للتأكد إن البوليصة أصلية: امسح الـ QR أو افتح diziel.app/verify واكتب الرقم. لو اتعدلت بعد الطباعة، الصفحة هتقول إن النسخة قديمة.'],
   ],
   'AGR-S-v2': [
     ['الأدوار', 'شركة الشبكة العنكبوتية للنقل البري («ديزل») وسيط شحن بين العميل والجهة المشغّلة، ومش ناقل. الجهة المشغّلة هي اللي بتنفّذ النقل.'],
-    ['المسؤولية والتأمين', 'الجهة المشغّلة مسؤولة عن البضاعة من الاستلام للتسليم حسب الاتفاق، وبحد أقصى القيمة المعلنة في البوليصة. التأمين اختيار العميل، ولو موجود بيتكتب رقم الوثيقة. ومسؤولية ديزل نفسها، في أي حالة، محدودة بأجرة الوساطة في تلك النقلة.'],
+    ['المسؤولية والتأمين', 'الجهة المشغّلة مسؤولة عن البضاعة من الاستلام للتسليم حسب الاتفاق، وبحد أقصى القيمة المعلنة في البوليصة. التأمين اختيار العميل، ولو موجود بيتكتب رقم الوثيقة.'],
     ['التحميل والتفريغ والانتظار', 'الوقت المسموح وسعر الانتظار بيتاخدوا من عرض السعر بتاع النقلة. الأوقات بتتسجل من تطبيق السائق بالوقت والموقع. الزيادة فوق ١٠٪ من الوقت المسموح بترجع لمراجعة الأوبريشن قبل الفاتورة.'],
-    ['التأخير', 'جزاء التأخير عن ميعاد التسليم ٠.٥٪ من النولون عن كل يوم، وبحد أقصى ١٠٪ من النولون. الجزاء بيتحمله الجهة المشغّلة ويتخصم من مستحقها.'],
+    ['التأخير', 'جزاء التأخير عن ميعاد التسليم ٠.٥٪ من النولون عن كل يوم، وبحد أقصى ١٠٪ من النولون.'],
     ['العجز والتلف', 'أي عجز أو تلف بيتثبت في البوليصة وقت الاستلام بالكمية والسبب والصور، وبتراجع قيمتها على حساب الجهة المشغّلة.'],
     ['السداد', 'ديزل بتصرف مستحق الجهة المشغّلة بعد استلام إثبات التسليم والتوقيع. العهدة والحجز وخصم المكتب بيتخصموا في كشف الحساب.'],
     ['مدة الاتفاق', 'سنة من تاريخ الموافقة، وتتجدد تلقائي، وأي طرف يقدر ينهيه بإخطار قبلها بـ ٣٠ يوم.'],
@@ -433,29 +427,7 @@ const TERMS = {
   ],
 };
 
-// النص المطبوع الفعلي للشروط = كتالوج الاتفاق + بند العطلة (من التسعير) + بند التصفية.
-// نفس الدالة بتُستخدم في الطباعة وفي حساب البصمة — عشان البصمة تكون للنص اللي بيتطبع بالحرف.
-const SETTLE_TERM = ['١. مفيش تصفية غير بثلاثة: البوليصة اتسلّمت، والبضاعة سليمة، والعميل وافق على الصرف.',
-  '٢. الصرف بيتم على الحسابات اللي معتمدها مالك السيارة لإدارة الحسابات، مش على أي حساب تاني.',
-  '٣. المسؤول عن التصفية: مالك السيارة.',
-  '٤. أوراق التفريغ: بنسأل العميل قبل التنفيذ — محتاج أوراق من التفريغ؟ لو أيوه، بنبلّغ مدير الشاحنة، وتكلفة إرسال الورق عليه، وبنبعتله العنوان اللي يبعت عليه.'
-].join('\n');
-function termsFor(agr) {
-  const terms = (TERMS[agr] || []).slice();
-  try { const PRc = require('./pricing'); const dt = PRc.demurrageDefaultsText(PRc.get()); if (dt && !terms.some((t) => /^العطلة/.test(String(t[0] || '')))) terms.push(['العطلة (غرامة التأخير)', dt]); } catch (e) {}
-  if (!terms.some((t) => /^التصفية/.test(String(t[0] || '')))) terms.push(['التصفية (النقل المحلي)', SETTLE_TERM]);
-  return terms;
-}
-// بصمة SHA-256 للنص المطبوع للاتفاقين — الاعتماد بيتخزن معاها، وأي تغيير في النص يخلي الاعتماد قديم
-function termsHash() {
-  const crypto = require('node:crypto');
-  const payload = Object.keys(TERMS).sort().map((k) => k + '\n' + termsFor(k).map((t) => String(t[0]) + '\u0001' + String(t[1])).join('\u0002')).join('\u0003');
-  return crypto.createHash('sha256').update(payload, 'utf8').digest('hex');
-}
-
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-// 2026-12-10: الأكواد اللاتينية الطويلة (IBAN) جوّه نص عربي — عزل اتجاه + كسر سطر آمن عشان تطلع كاملة في الطباعة
-const ltrWrap = (s) => String(s).replace(/(EG\d{27})/g, '<span dir="ltr" style="unicode-bidi:isolate;display:inline-block;word-break:break-all">$1</span>');
 const num = (v) => (v == null || v === '') ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const dtm = (s) => esc(s || '—');
 const fmtDt = (s) => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : String(s || '—'); };
@@ -494,10 +466,6 @@ function vatBaseCheck(snap, opCode) {
 function gateReasons(snap, opts) {
   const r = [];
   if (opts && opts.lawyer_draft !== false) r.push('مراجعة المحامي للبنود (المالك)');
-  // قرار محمد ١٠ ديسمبر: الاعتماد مربوط ببصمة النص — لو النص اتغيّر بعد الاعتماد، الطباعة تتقفل لحد اعتماد جديد
-  try { const _t = termsReview(); if (_t.approved && _t.text_hash !== termsHash()) r.push('نموذج الشروط اتغيّر بعد الاعتماد — محتاج اعتماد جديد (المالك)'); } catch (e) {}
-  // مطفي افتراضيًا — بيتفعّل لما الحقل يبقى ظاهر ومحفوظ على كل عرض سعر
-  try { if (declaredValueGateOn() && !(opts && opts.reprint) && (!snap || !snap.cargo || snap.cargo.declared_value == null)) r.push('البوليصة محتاجة القيمة المعلنة للبضاعة — اكتبها في عرض السعر الأول (السيلز)'); } catch (e) {}
   if (!opts || !opts.broker_reg_ready) r.push('تسجيل السجل التجاري والرقم الضريبي في الإعدادات (مدير النظام)');
   const vb = (opts && opts.vat_base) || null;
   const vatOk = !!(vb === true || (vb && vb.ok));
@@ -514,7 +482,6 @@ function gateConditions(snap, opts) {
   const vbc = (opts && opts.vat_base) || null;
   const vatOk2 = !!(vbc === true || (vbc && vbc.ok));
   out.push({ key: 'vat_base', label: 'وعاء الضريبة على العمولة (قاعدة المحاسب: ١٤٪ على الإجمالي أو على العمولة)', ok: vatOk2, owner: 'المحاسب', why: (vbc && vbc.why) || null, detail: (vbc && typeof vbc === 'object') ? { rate: vbc.rate, vat: vbc.vat, on_total: vbc.on_total, on_commission: vbc.on_commission, base: vbc.base || null } : null });
-  if (declaredValueGateOn() && !(opts && opts.reprint)) out.push({ key: 'declared_value', label: 'البوليصة محتاجة القيمة المعلنة للبضاعة — اكتبها في عرض السعر الأول (السيلز)', ok: !!(snap && snap.cargo && snap.cargo.declared_value != null), owner: 'السيلز' });
   for (const c of (snap && snap.conditions) || []) out.push(c);
   return out;
 }
@@ -557,7 +524,15 @@ function printHtml(bol, copyKey, opts) {
   const verifyUrl = baseUrl + '/verify/' + encodeURIComponent(bol.verify_code || '');
   const trackUrl = baseUrl + '/b/' + encodeURIComponent(bol.verify_code || '');
   const qrInline = qrSvg(trackUrl, { scale: 4, border: 2 });
-  const terms = termsFor(C.agr);   // كتالوج الاتفاق + العطلة (من التسعير) + التصفية — دالة واحدة مع البصمة
+  const terms = (TERMS[C.agr] || []).slice();   // نسخة — عشان الإضافة تحت ما تعدّلش الكتالوج نفسه
+  // 2026-12-07 (قواعد محمد): بند العطلة الافتراضي من جدول التسعير بيتطبع مع شروط البوليصة
+  try { const PRc = require('./pricing'); const dt = PRc.demurrageDefaultsText(PRc.get()); if (dt && !terms.some(t => /^العطلة/.test(String(t[0] || '')))) terms.push(['العطلة (غرامة التأخير)', dt]); } catch (e) {}
+  // 2026-12-07 (طلب محمد): قاعدة التسوية المحلية تتطبع على البوليصة
+  if (!terms.some((t) => /^التصفية/.test(String(t[0] || '')))) terms.push(['التصفية (النقل المحلي)', ['١. مفيش تصفية غير بثلاثة: البوليصة اتسلّمت، والبضاعة سليمة، والعميل وافق على الصرف.',
+'٢. الصرف بيتم على الحسابات اللي معتمدها مالك السيارة لإدارة الحسابات، مش على أي حساب تاني.',
+'٣. المسؤول عن التصفية: مالك السيارة.',
+'٤. أوراق التفريغ: بنسأل العميل قبل التنفيذ — محتاج أوراق من التفريغ؟ لو أيوه، بنبلّغ مدير الشاحنة، وتكلفة إرسال الورق عليه، وبنبعتله العنوان اللي يبعت عليه.'
+  ].join('\n')]);
   const valid = bol.status === 'valid';
   const reasons = opts.gate ? gateReasons(s, opts) : [];
 
@@ -687,7 +662,7 @@ function printHtml(bol, copyKey, opts) {
     ${secs.slice(splitIdx).join('')}
     <div class="sec"><div class="sec-h">الشروط وبنود الاتفاق</div>
       <div class="agree">الاتفاق: <b dir="ltr">${esc(C.agr)}</b> (${copyKey === 'carrier' ? 'الجهة المشغّلة' : 'العميل'}) · وافق عليه: ${esc(opts.agr_by || '—')} · الوقت: ${dtm(opts.agr_at)} · الطريقة: ${esc(opts.agr_method || 'كود على الإيميل')}</div>
-      <div class="terms">${terms.map((t, i) => `<div class="term"><b>${i + 1}. ${esc(t[0])}</b><p>${ltrWrap(esc(t[1]))}</p></div>`).join('')}</div>
+      <div class="terms">${terms.map((t, i) => `<div class="term"><b>${i + 1}. ${esc(t[0])}</b><p>${esc(t[1])}</p></div>`).join('')}</div>
     </div>
     <div class="sec"><div class="sec-h">بيانات الوسيط</div><table class="t">${row2('الاسم', 'شركة الشبكة العنكبوتية للنقل البري', 'العلامة التجارية', 'ديزل Diziel')}</table></div>
     <div class="lawyer">نص مبدئي مبني على قرارات المالك (3 ديسمبر)، لازم المحامي يراجعه قبل الاستخدام، والبوليصة ما تتطبعش لعميل قبل مراجعته</div>
@@ -917,10 +892,10 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
   if (p[1] === 'gate-status' && method === 'GET') { if (!u || !BOL_READ.includes(u.role)) throw forbid('حالة بوابة البوليصة للتشغيل والإدارة بس'); send(res, 200, gateStatus()); return true; }   // bol-gate-mode: عدّاد البوابة
   if (p[1] === 'terms-review' && (method === 'GET' || method === 'POST')) {   // bol-issue-flow: إقرار نموذج الشروط مرة واحدة
     const cur = termsReview();
-    if (method === 'GET') { send(res, 200, { approved: !!cur.approved, by: cur.by || null, at: cur.at || null, note: cur.note || null, text_hash: cur.text_hash || null, text_hash_now: termsHash(), stale: !!cur.approved && cur.text_hash !== termsHash(), can_approve: !!(u && BOL_TERMS_ROLES.includes(u.role)) }); return true; }
+    if (method === 'GET') { send(res, 200, { approved: !!cur.approved, by: cur.by || null, at: cur.at || null, note: cur.note || null, can_approve: !!(u && BOL_TERMS_ROLES.includes(u.role)) }); return true; }
     if (!u || !BOL_TERMS_ROLES.includes(u.role)) throw forbid('اعتماد نموذج الشروط للإدارة بس');
     const b = await readBody(req); const approved = b && b.approved !== false;
-    const rec = { approved: approved, by: u.username, at: now(), note: String((b && b.note) || '').slice(0, 300), text_hash: termsHash(), terms: { client: 'AGR-C-v3', supplier: 'AGR-S-v2' } };
+    const rec = { approved: approved, by: u.username, at: now(), note: String((b && b.note) || '').slice(0, 300) };
     db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run('bol_terms_review', JSON.stringify(rec));
     try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, approved ? 'bol_terms_approved' : 'bol_terms_unapproved', 'settings', 'bol_terms_review', JSON.stringify(rec), null); } catch (e) {}
     try { require('./db').bump(); } catch (e) {}
@@ -934,7 +909,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const st = {};
     try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch {}
     const _gopts = { lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(row.snapshot, row.op_code) };
-    const _gr = gateReasons(row.snapshot, Object.assign({}, _gopts, { reprint: true }));   // قرار محمد ١٠ ديسمبر: بوابة القيمة المعلنة على الإصدار الجديد بس — إعادة طباعة بوليصة موجودة متتقفلش
+    const _gr = gateReasons(row.snapshot, _gopts);
     const _isPrev = /[?&]preview=1/.test(String((req && req.url) || ''));   // المعاينة داخل الكونسول بتفضل 200 HTML
     if (_gr.length && gateMode() === 'block' && !_isPrev) {   // bol-print-409 (بند ٦١): الطباعة المقفولة ترجع 409 بكود خطأ مش 200
       try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), (u && u.username) || 'anon', 'bol_print_blocked', 'bols', row.bol_no, JSON.stringify({ reasons: _gr, gate: 'block' }), null); } catch (e) {}
@@ -943,7 +918,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     }
     const sigs = (row.signatures || []).filter(x => x.version === row.version).map(x => ({ role: x.role, name: x.signer_name, at: x.signed_at, method: x.method === 'driver_app' ? 'من التطبيق' : 'كود على الإيميل' }));
     const host = String((req && req.headers && req.headers.host) || 'diziel.app').replace(/[^\w.:-]/g, '');
-    const html = printHtml(Object.assign({}, row, { signatures: sigs }), copy, { gate: true, lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(row.snapshot, row.op_code), fontPath: '/fonts', baseUrl: 'https://' + host, live: liveExtras(row.op_code, row.snapshot, row.id, sigs), reprint: true });
+    const html = printHtml(Object.assign({}, row, { signatures: sigs }), copy, { gate: true, lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(row.snapshot, row.op_code), fontPath: '/fonts', baseUrl: 'https://' + host, live: liveExtras(row.op_code, row.snapshot, row.id, sigs) });
     // قرار محمد ١٠ ديسمبر: وضع warn ما يرجّعش ٢٠٠ ساكت وهو مخبّي البوليصة. الرد بيقول إن الطباعة مقفولة، والحالة ٤٠٩.
     const _closed = _gr.length > 0 && !_isPrev;
     const _h = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' };
@@ -960,8 +935,8 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch {}
     const gopts = { lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(row.snapshot, row.op_code) };
     let decs = []; try { decs = db.prepare('SELECT decision,reason,username,at,version FROM bol_decisions WHERE bol_no=? ORDER BY id DESC').all(row.bol_no); } catch (e) { decs = []; }
-    const gReasons = gateReasons(row.snapshot, Object.assign({}, gopts, { reprint: true }));
-    send(res, 200, { bol_no: row.bol_no, version: row.version, status: row.status, reasons: gReasons, printable: gReasons.length === 0, conditions: gateConditions(row.snapshot, Object.assign({}, gopts, { reprint: true })), decisions: decs });
+    const gReasons = gateReasons(row.snapshot, gopts);
+    send(res, 200, { bol_no: row.bol_no, version: row.version, status: row.status, reasons: gReasons, printable: gReasons.length === 0, conditions: gateConditions(row.snapshot, gopts), decisions: decs });
     return true;
   }
   if (method === 'GET' && p[1]) {

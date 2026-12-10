@@ -42,10 +42,9 @@ const TERMS = [
 const DEF_TERMS = [0, 1, 4, 5, 6, 9];
 const LETTER = ' أن نتقدم لسيادتكم بعرض أسعارنا لخدمات نقل منتجاتكم، وفق جدول الأسعار المرفق. هدفنا أن نكون شريك النقل الذي تعتمدون عليه في كل رحلة: التزام بالموعد، وأمان للبضاعة، ووضوح في التعامل.';
 // أنواع عربيات مستخدمة في عروض المبيعات زيادة على قايمة أنواع الشاحنات في الإعدادات
-const EXTRA_TRUCKS = ['جامبو 4 م', 'جامبو 6 م'];
+const EXTRA_TRUCKS = ['دبابة', 'جامبو 4 م', 'جامبو 6 م'];
 
 const norm = (s) => String(s || '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ');
-const retiredTruck = (v) => norm(v) === 'دبابه';
 const who = (u) => u.name || u.username;
 const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
 const cleanTxt = (v, max) => String(v ?? '').trim().slice(0, max);
@@ -99,18 +98,18 @@ function lists() {
   const uniq = (a) => { const seen = new Set(); return a.filter(x => { const k = norm(x); if (!x || seen.has(k)) return false; seen.add(k); return true; }); };
   const used = (col) => D.db.prepare(`SELECT DISTINCT ${col} v FROM price_log WHERE side=? AND kind IN (?,?) AND ${col} IS NOT NULL`).all(PL.CLI, KIND, KIND_OK).map(r => r.v);
   const places = uniq([...PR.PLACES.map(p => p[0]), ...extra('place'), ...used('from_place'), ...used('to_place')]).sort((a, b) => a.localeCompare(b, 'ar'));
-  const trucks = uniq([...(D.getSettings().lists.truck_types || []).filter(t => t !== 'أخرى'), ...EXTRA_TRUCKS, ...extra('truck'), ...used('truck')]).filter(t => !retiredTruck(t));
+  const trucks = uniq([...(D.getSettings().lists.truck_types || []).filter(t => t !== 'أخرى'), ...EXTRA_TRUCKS, ...extra('truck'), ...used('truck')]);
   return { places, trucks };
 }
 
 // ---------- أسعار الخط ----------
-function lookup(u, from, to, truck, currency, basis, client, dry, margin, size, qty, shipTons) {
+function lookup(u, from, to, truck, currency, basis, client, dry, margin, size) {
   const nf = norm(from), nt = norm(to), nk = norm(truck), cur = curOf(currency), bs = BASES.includes(basis) ? basis : BASES[0];
-  if (!nf || !nt || retiredTruck(truck)) return { same: [], other: [], calc: null, supplier: null };
+  if (!nf || !nt) return { same: [], other: [], calc: null, supplier: null };
   const rows = D.db.prepare('SELECT * FROM price_log WHERE side=? ORDER BY at DESC, id DESC').all(PL.CLI).filter(r => norm(r.from_place) === nf && norm(r.to_place) === nt);
   const ok = new Set(rows.filter(r => r.kind === KIND_OK).map(r => [r.ref, norm(r.truck), r.price].join('|')));
   const SC = require('./scope'); const seeAll = isLead(u) || u.id == null;
-  const out = rows.filter(r => r.kind !== KIND_OK && !retiredTruck(r.truck)).map(r => ({ at: r.at, basis: r.basis === 'للطن' ? 'للطن' : (r.basis === 'للبالتة' ? 'للبالتة' : 'للنقلة'), price: r.basis === 'للطن' && bs === 'للطن' ? r.price : r.per_truck != null ? r.per_truck : r.price, truck: r.truck || null, ref: r.ref || r.offer || null, kind: r.kind, final: !!r.final || ok.has([r.ref, norm(r.truck), r.price].join('|')),
+  const out = rows.filter(r => r.kind !== KIND_OK).map(r => ({ at: r.at, basis: r.basis === 'للطن' ? 'للطن' : (r.basis === 'للبالتة' ? 'للبالتة' : 'للنقلة'), price: r.basis === 'للطن' && bs === 'للطن' ? r.price : r.per_truck != null ? r.per_truck : r.price, truck: r.truck || null, ref: r.ref || r.offer || null, kind: r.kind, final: !!r.final || ok.has([r.ref, norm(r.truck), r.price].join('|')),
     party_name: !r.party || seeAll || SC.seeCode('parties', r.party, u) ? (r.party_name || r.party || '') : 'عميل آخر', currency: r.currency || M.BASE_CUR }));
   // المقترح: نفس العربية ونفس العملة. الباقي (عربيات تانية أو عملات تانية) بيظهر في كل الأسعار
   const hit = (r) => nk && norm(r.truck) === nk && r.currency === cur && r.basis === bs;   // نفس العربية والعملة وطريقة الحساب (للنقلة / للطن)
@@ -120,8 +119,8 @@ function lookup(u, from, to, truck, currency, basis, client, dry, margin, size, 
   let calc = null;
   if (cur === M.BASE_CUR && bs === 'للنقلة') try { const cfg = PR.get(); if (cfg.enabled !== false) { const q = PR.quote(cfg, { from, to, tons: cfg.base_tons }, (m) => new Error(m)); if (q && q.price > 0) calc = { price: q.price, km: q.km }; } } catch {}
   let floor = null;   // قاع قائمة الأسعار للخط ده (لو موجود)
-  try { const Q = PLL.quotePrice({ to_place: to, origin: from, price: null, client_id: client || null, currency: cur, dry: dry === '1' || dry === 'true', intl_margin_usd: +margin > 0 ? +margin : null, size: size || null, basis: bs, qty: +qty > 0 ? +qty : null, shipment_tons: +shipTons > 0 ? +shipTons : null });
-    if (!Q.skipped && Q.matched && !Q.ambiguous) floor = { qty: Q.qty != null ? Q.qty : null, qty_source: Q.qty_source || null, unit_price: Q.unit_price != null ? Q.unit_price : null, list: Q.list, type: Q.type, unit: Q.unit, currency: Q.currency, origin: Q.origin, client_type: Q.client_type || null, floor_price: Q.floor_price, quoted_price: Q.quoted_price, code: Q.code || 'OK', official: Q.official != null ? Q.official : null, dry: Q.dry === true, truck_deduction: Q.truck_deduction || 0, margin_usd: Q.margin_usd != null ? Q.margin_usd : null, margin_local: Q.margin_local != null ? Q.margin_local : null, reason: Q.reason || null, sizes: Q.sizes || null };
+  try { const Q = PLL.quotePrice({ to_place: to, origin: from, price: null, client_id: client || null, currency: cur, dry: dry === '1' || dry === 'true', intl_margin_usd: +margin > 0 ? +margin : null, size: size || null, basis: bs });
+    if (!Q.skipped && Q.matched && !Q.ambiguous) floor = { list: Q.list, type: Q.type, unit: Q.unit, currency: Q.currency, origin: Q.origin, client_type: Q.client_type || null, floor_price: Q.floor_price, quoted_price: Q.quoted_price, code: Q.code || 'OK', official: Q.official != null ? Q.official : null, dry: Q.dry === true, truck_deduction: Q.truck_deduction || 0, margin_usd: Q.margin_usd != null ? Q.margin_usd : null, margin_local: Q.margin_local != null ? Q.margin_local : null, reason: Q.reason || null, sizes: Q.sizes || null };
     else if (!Q.skipped && Q.matched) floor = { list: Q.list || null, code: Q.code, lists: Q.lists || null, origins: Q.origins || null, sizes: Q.sizes || null, reason: Q.reason || null };
   } catch (e) { floor = null; }
   return { same, other, calc, supplier, floor };
@@ -198,13 +197,12 @@ function gateCheck(q) {
       }
     } catch (e) { warnings.push({ line: n, code: 'NET_ERROR', reason: String((e && e.message) || e) }); }
     let Q;
-    try { Q = PLL.quotePrice({ to_place: l.to, origin: l.from, price: l.price, client_id: q.client, currency: cur, dry: l.dry, intl_margin_usd: l.intl_margin_usd, size: l.size || null, basis: bs, qty: (l.qty != null && +l.qty > 0) ? +l.qty : null, shipment_tons: (q.info && +q.info.tons > 0) ? +q.info.tons : null }); }
+    try { Q = PLL.quotePrice({ to_place: l.to, origin: l.from, price: l.price, client_id: q.client, currency: cur, dry: l.dry, intl_margin_usd: l.intl_margin_usd, size: l.size || null, basis: bs }); }
     catch (e) { warnings.push({ line: n, code: 'GATE_ERROR', reason: String((e && e.message) || e) }); return; }
     if (Q.skipped) { warnings.push({ line: n, code: 'GATE_OFF', reason: 'طبقة البيع مقفولة' }); return; }
-    if (Q.code === 'NO_QTY') { warnings.push({ line: n, code: 'NO_QTY', list: Q.list || null, unit: Q.unit || null, reason: Q.reason || '' }); return; }
     if (!Q.matched) { warnings.push({ line: n, code: 'NO_FLOOR', reason: 'مفيش قائمة أسعار بتغطي الخط ده — مفيش قاع للمقارنة' }); return; }
     if (Q.code === 'BASIS_MISMATCH') {   // قاعدة الوحدة: القايمة بوحدة والسطر بوحدة تانية — ممنوع أي مقارنة أو رقم
-      warnings.push({ line: n, code: 'BASIS_MISMATCH', list: Q.list, unit: Q.unit, list_basis: Q.list_basis || null, basis: Q.basis || bs, price: l.price,
+      blocks.push({ line: n, code: 'BASIS_MISMATCH', list: Q.list, unit: Q.unit, list_basis: Q.list_basis || null, basis: Q.basis || bs, price: l.price,
         message: Q.reason || ('القايمة ' + Q.list + ' ' + (Q.list_basis || '') + ' والسطر ' + bs + ' — مفيش مقارنة بين وحدتين مختلفتين') }); return;
     }
     if (Q.code === 'NEEDS_LIST' || Q.code === 'NEEDS_ORIGIN' || Q.code === 'NO_TYPE') {
@@ -216,7 +214,7 @@ function gateCheck(q) {
         message: Q.reason || 'حدّد المقاس الأول' }); return;
     }
     const want = UNIT_BASIS[Q.unit] || null;
-    if (want && want !== bs) { warnings.push({ line: n, code: 'BASIS_MISMATCH', list: Q.list, unit: Q.unit, basis: bs, price: l.price, message: 'القائمة ' + Q.list + ' ' + want + ' والعرض ' + bs + ' — اختار قائمة/وحدة مطابقة، أو ابعت العرض لمراجعة يدوية' }); return; }
+    if (want && want !== bs) { blocks.push({ line: n, code: 'BASIS_MISMATCH', list: Q.list, unit: Q.unit, basis: bs, price: l.price, message: 'القائمة ' + Q.list + ' ' + want + ' والعرض ' + bs + ' — اختار قائمة/وحدة مطابقة، أو ابعت العرض لمراجعة يدوية' }); return; }
     if (cur !== curOf(Q.currency)) { warnings.push({ line: n, code: 'CURRENCY_MISMATCH', list: Q.list, currency: curOf(Q.currency), reason: 'القائمة ' + Q.list + ' بـ' + curOf(Q.currency) + ' والخط بـ' + cur + ' — مفيش مقارنة' }); return; }
     const A = PLL.assertPriceAllowed(l.price, Q);
     if (!A.ok) {
@@ -260,14 +258,13 @@ async function route(ctx) {
       const all = D.db.prepare('SELECT * FROM sales_quotes ORDER BY id DESC').all().filter(r => (!fc || r.client === fc) && (!fl || r.lead === fl) && canSee(u, r));
       return send(res, 200, { rows: all.filter(r => !!r.archived_at === arch).map(summary), archived: all.filter(r => r.archived_at).length, can_write: WRITE.includes(u.role), can_archive: canArchive(u) }), true; }
     if (p[1] === 'meta') return send(res, 200, Object.assign(lists(), { currencies: D.getSettings().lists.currencies || [M.BASE_CUR], base_cur: M.BASE_CUR, channels: M.FIXED.contact_types || [], bases: BASES, terms: TERMS, def_terms: DEF_TERMS, letter: LETTER, brands: Object.fromEntries(Object.keys(BRANDS).map(k => [k, brandInfo(k)])), statuses: ST, sees_cost: M.FINANCE.includes(u.role), can_write: WRITE.includes(u.role) })), true;
-    if (p[1] === 'lookup') { const q = url.searchParams; return send(res, 200, lookup(u, q.get('from'), q.get('to'), q.get('truck'), q.get('currency'), q.get('basis'), q.get('client'), q.get('dry'), q.get('margin'), q.get('size'), q.get('qty'), q.get('ship_tons'))), true; }
+    if (p[1] === 'lookup') { const q = url.searchParams; return send(res, 200, lookup(u, q.get('from'), q.get('to'), q.get('truck'), q.get('currency'), q.get('basis'), q.get('client'), q.get('dry'), q.get('margin'), q.get('size'))), true; }
     const r = parse(one(p[1])); r.can_edit = canEdit(u, r); r.can_reopen = u.role === 'admin' && r.status !== ST.draft && r.status !== ST.conv; r.can_convert = r.status === ST.won && canConvert(u); r.can_archive = canArchive(u) && r.status !== ST.draft; r.offers = offersOf(r); r.archived = !!r.archived_at; r.brand_info = brandInfo(r.brand); return send(res, 200, r), true;
   }
   if (method !== 'POST') throw nf();
   W(); const b = await readBody(req).catch(() => ({})) || {};
   if (p[1] === 'places') {
     const kind = b.kind === 'truck' ? 'truck' : 'place'; const name = cleanTxt(b.name, kind === 'truck' ? 60 : 80); if (!name) throw bad('الاسم مطلوب');
-    if (kind === 'truck' && retiredTruck(name)) throw bad('نوع السيارة ده مش متاح للاختيار');
     const cur = lists()[kind === 'truck' ? 'trucks' : 'places']; const hit = cur.find(x => norm(x) === norm(name)); if (hit) return send(res, 200, { name: hit, existed: true }), true;
     D.db.prepare('INSERT OR IGNORE INTO sales_places(kind,name,created_at,created_by) VALUES(?,?,?,?)').run(kind, name, D.now(), u.username); D.audit(u.username, 'add', 'sales_places', name, { kind }); D.bump();
     return send(res, 200, { name }), true;

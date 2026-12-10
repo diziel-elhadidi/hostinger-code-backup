@@ -289,7 +289,7 @@ async function route(ctx) {
       D.setSetting('twofa_optional_roles', after.optional);
       D.setSetting('twofa_enforce_mode', after.mode);
       D.setSetting('twofa_grace_days', after.grace_days);
-      if (after.deadline) D.setSetting('twofa_deadline', after.deadline);   // 2026-12-09: مفيش كتابة لتاريخ فاضي/غير صالح
+      D.setSetting('twofa_deadline', after.deadline);
       D.audit(u.username, 'twofa_policy_update', 'settings', 'twofa', {
         mandatory: after.mandatory, optional: after.optional, mode: after.mode, grace_days: after.grace_days, deadline: after.deadline,
         was: { mandatory: before.mandatory, optional: before.optional, mode: before.mode, grace_days: before.grace_days, deadline: before.deadline },

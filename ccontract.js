@@ -3,7 +3,7 @@
 // 2026-12-07: توسيع العقد — كمية + مدة + شروط + طريقة سداد + أساس السعر + صلاحية العرض + رقم عقد متسلسل.
 const D = require('./db');
 const READ_ROLES = ['admin', 'executive', 'sales_mgr', 'sales'];   // 7 ديسمبر: العمليات اتشالت من تسعير عقود العملاء
-const PRICE_ROLES = ['admin', 'executive'];   // 2026-12-10 (قرار Main): الشروط التجارية مع المبيعات/الإدارة، والأوبريشن مش بيسعّر عقود
+const PRICE_ROLES = ['admin', 'executive', 'ops_mgr', 'operations'];
 const CUR = ['EGP', 'SAR', 'USD', 'AED'];
 const BASIS = ['trip', 'ton', 'month', 'total'];
 const BASIS_AR = { trip: 'للنقلة', ton: 'للطن', month: 'للشهر', total: 'إجمالي العقد' };

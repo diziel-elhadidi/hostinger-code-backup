@@ -17,8 +17,7 @@ function list(e, code) {
   return D.db.prepare('SELECT a.*, u.name AS to_name FROM activities a LEFT JOIN users u ON u.id=a.remind_to WHERE a.ref_e=? AND a.ref_code=? ORDER BY a.id DESC LIMIT 200').all(e, code);
 }
 // كل دقيقة: التذكيرات اللي جه ميعادها وما اتبعتتش
-const _tickLog = (() => { let done = false; return (n) => { if (done) return; done = true; try { require('fs').appendFileSync(require('path').join(require('./db').DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' TICK ' + n + '\n'); } catch (e) {} }; })();
-function tick() { _tickLog('activity');
+function tick() {
   let due = []; try { due = D.db.prepare("SELECT * FROM activities WHERE remind_at IS NOT NULL AND remind_at<=? AND notified_at IS NULL AND done=0 AND remind_to IS NOT NULL LIMIT 200").all(new Date().toISOString()); } catch { return; }
   if (!due.length) return; const N = require('./notify');
   for (const a of due) {

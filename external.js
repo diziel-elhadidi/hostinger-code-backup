@@ -68,7 +68,7 @@ const listFor = (kind, byCode) => D.db.prepare('SELECT * FROM external_trips WHE
 function market() {
   const rows = D.db.prepare("SELECT from_place, to_place, trip_scope, tons, price FROM external_trips WHERE status IN ('approved','done') AND price IS NOT NULL").all(); const g = new Map();
   for (const r of rows) { const k = r.from_place + '|' + r.to_place + '|' + r.trip_scope; const x = g.get(k) || { from_place: r.from_place, to_place: r.to_place, trip_scope: r.trip_scope, n: 0, sum: 0, tn: 0, ts: 0 }; x.n++; x.sum += r.price; if (r.tons > 0) { x.tn++; x.ts += r.price / r.tons; } g.set(k, x); }
-  return [...g.values()].map(x => ({ from_place: x.from_place, to_place: x.to_place, trip_scope: x.trip_scope, trips: x.n, avg_price: r2(x.sum / x.n), avg_per_ton: x.tn ? r2(x.ts / x.tn) : null, avg_per_ton_note: 'استرشادي' })).sort((a, b) => b.trips - a.trips);
+  return [...g.values()].map(x => ({ from_place: x.from_place, to_place: x.to_place, trip_scope: x.trip_scope, trips: x.n, avg_price: r2(x.sum / x.n), avg_per_ton: x.tn ? r2(x.ts / x.tn) : null })).sort((a, b) => b.trips - a.trips);
 }
 // شكل مناسب لصفحة التتبع العامة (track.js)
 function asTrack(code) {

@@ -6,7 +6,7 @@ D.db.exec('CREATE TABLE IF NOT EXISTS dev_docs (id INTEGER PRIMARY KEY AUTOINCRE
 if (!D.db.prepare('PRAGMA table_info(dev_docs)').all().some(c => c.name === 'role')) D.db.exec("ALTER TABLE dev_docs ADD COLUMN role TEXT NOT NULL DEFAULT 'all'");
 if (!D.db.prepare('PRAGMA table_info(dev_docs)').all().some(c => c.name === 'pct')) D.db.exec('ALTER TABLE dev_docs ADD COLUMN pct INTEGER NOT NULL DEFAULT 0');
 if (!D.db.prepare('PRAGMA table_info(dev_docs)').all().some(c => c.name === 'pct_set')) D.db.exec('ALTER TABLE dev_docs ADD COLUMN pct_set INTEGER NOT NULL DEFAULT 0');   // نسبة التنفيذ % لكل بند (49899682)
-const ROLES = { all: 'كل الأدوار', admin: 'مدير النظام', executive: 'مدير تنفيذي', sales: 'سيلز', marketing: 'تسويق', operations: 'أوبريشن', accountant: 'محاسب', finance: 'مالي', data: 'مسؤول بيانات الأسطول', hr: 'شؤون الموظفين (HR): الموظفين الجدد والتعيين', it: 'IT' };   // p57: ٨ أقسام بقرار المالك (التسويق وIT اتضافوا)   // صفحة مستندات لكل دور مهم
+const ROLES = { all: 'كل الأدوار', admin: 'مدير النظام', executive: 'مدير تنفيذي', sales: 'سيلز', marketing: 'تسويق', operations: 'أوبريشن', accountant: 'محاسب', data: 'مسؤول بيانات الأسطول', hr: 'شؤون الموظفين (HR): الموظفين الجدد والتعيين', it: 'IT' };   // p57: ٨ أقسام بقرار المالك (التسويق وIT اتضافوا)   // صفحة مستندات لكل دور مهم
 const KINDS = ['مواصفات', 'قرارات', 'باتش', 'دليل تشغيل', 'تقرير اختبار', 'خطة وخارطة طريق', 'مصفوفة صلاحيات'];
 // الحالات مفتوحة (طلب المالك 49897711): أي نص، والقائمة دي مجرد اقتراحات
 const STATUSES = ['جديد', 'قيد المراجعة', 'معتمد', 'قيد التنفيذ', 'تحت الرفع', 'تم الرفع', 'منفذ', 'مؤجل', 'ملغي'];
@@ -14,14 +14,12 @@ const STATUSES = ['جديد', 'قيد المراجعة', 'معتمد', 'قيد �
 // والفرعي له صلاحيات محددة (إضافة / تعديل / حذف / تسجيل قرارات). المدير والتنفيذي فوق الكل ويعيّنوا مسؤولي الأقسام.
 D.db.exec('CREATE TABLE IF NOT EXISTS dept_staff (dept TEXT NOT NULL, username TEXT NOT NULL, level TEXT NOT NULL, p_add INTEGER NOT NULL DEFAULT 0, p_edit INTEGER NOT NULL DEFAULT 0, p_del INTEGER NOT NULL DEFAULT 0, p_dec INTEGER NOT NULL DEFAULT 0, set_by TEXT, set_at TEXT, PRIMARY KEY(dept, username))');
 const isMgr = (u) => ['admin', 'executive'].includes(u.role);
-// بند ٧ (قرار محمد عبر Main 2026-12-10): كل دور يشوف بنود قسمه — مديري الأقسام بيربطوا بقسمهم
-const ROLE_DEPT = { fin_mgr: 'finance', acc_mgr: 'accountant' };
 const staffRow = (u, dept) => D.db.prepare('SELECT * FROM dept_staff WHERE dept=? AND username=?').get(dept, u.username);
 // الإجراءات: read, add, edit, del, dec (قرارات), manage (تعيين فرعيين)
 function can(u, dept, act) {
   if (isMgr(u)) return true; if (!ROLES[dept] || dept === 'all') return act === 'read' && dept === 'all';
   const s = staffRow(u, dept);
-  if (act === 'read') return !!s || u.role === dept || ROLE_DEPT[u.role] === dept || (dept === 'hr' && !!u.hr_officer);
+  if (act === 'read') return !!s || u.role === dept || (dept === 'hr' && !!u.hr_officer);
   if (!s) return false; if (s.level === 'owner') return true;
   return act === 'add' ? !!s.p_add : act === 'edit' ? !!s.p_edit : act === 'del' ? !!s.p_del : act === 'dec' ? !!s.p_dec : false;
 }

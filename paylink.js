@@ -64,28 +64,6 @@ function bolMoney(b) {
   try { const s = JSON.parse(b.snapshot || '{}'); const m = s.money || s; const tot = Number(m.client_prevat); return Number.isFinite(tot) && tot > 0 ? tot : null; } catch (e) { return null; }
 }
 
-// 2026-12-10: البوليصة ممكن تكون بعملة غير الجنيه، ولينك الدفع بيتبعت دايماً EGP بنفس الرقم.
-// القاعدة: مفيش لينك دفع لبوليصة بعملة أجنبية من غير تحويل — بنرفض برسالة واضحة بدل ما نحصّل رقم غلط.
-const BASE_PAY_CUR = 'EGP';
-function bolCur(b) {
-  try {
-    const s = JSON.parse(b.snapshot || '{}'); const m = s.money || s;
-    const raw = String(m.currency || m.cur || '').trim();
-    if (!raw) return BASE_PAY_CUR;                       // بوليصة قديمة من غير عملة = جنيه
-    if (/جنيه|ج\.م|EGP/i.test(raw)) return BASE_PAY_CUR;
-    return raw.toUpperCase();
-  } catch (e) { return BASE_PAY_CUR; }
-}
-function payCurGuard(b, amount) {
-  const cur = bolCur(b);
-  if (cur === BASE_PAY_CUR) return cur;
-  const e = err(400, 'PAY_CUR_FOREIGN');
-  const tpl = texts().PAY_CUR_FOREIGN || 'البوليصة دي بعملة {} والمبلغ {} — مش هينفع نعمل لينك دفع بالجنيه بنفس الرقم. حوّل المبلغ الأول أو سجّل الدفعة يدوي.';
-  e.message = String(tpl).replace('{}', cur).replace('{}', String(amount));
-  e.currency = cur;
-  throw e;
-}
-
 function paidOn(bolId) { try { return Number(D.db.prepare("SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE bol_id=? AND status='مدفوعة'").get(bolId).s) || 0; } catch (e) { return 0; } }
 
 function dueFor(b, milestone) {
@@ -115,7 +93,6 @@ async function create({ key, milestone, amount, user, cfgv }) {
   }
   value = Math.round(value * 100) / 100;
   if (!(value > 0)) throw err(400, 'NOTHING_DUE');
-  payCurGuard(b, value);   // بوليصة بعملة أجنبية: مفيش لينك دفع بالرقم ده بالجنيه
   if (value < minAmount()) throw minAmountErr();   // التحقق عندنا قبل ما نبعت لإيزي كاش: مفيش مبالغ أقل من الحد الأدنى
 
   const k = apiKey();
@@ -171,8 +148,6 @@ async function routeInner({ req, res, url, p, method, u, send, readBody }) {
   if (p.length === 3 && method === 'GET') {
     need(C.readRoles);
     const b = bolRow(p[2]); if (!b) throw err(404, 'BOL_NOT_FOUND');
-    // 2026-12-09: نطاق القسم — المبيعات ما تشوفش مستحقات عملاء غيرها بتعداد أرقام البوالص
-    { let scOk = true; try { scOk = !b.op_code || require('./scope').seeCode('operations', b.op_code, u); } catch (e) { scOk = false; } if (!scOk) throw err(404, 'BOL_NOT_FOUND'); }
     const rows = D.db.prepare('SELECT product_code, milestone, amount, cur, status, redirect_url, created_at, checked_at FROM bol_pay_links WHERE bol_id=? ORDER BY id DESC').all(b.id);
     return send(res, 200, { bol: b.bol_no || b.id, due: { deposit: dueFor(b, 'deposit'), half: dueFor(b, 'half'), balance: dueFor(b, 'balance') }, links: rows }), true;
   }

@@ -64,8 +64,7 @@ function cairoISO(day, hhmm) {
   const off = (t) => Date.parse(cairoStr(t).replace(' ', 'T') + 'Z') - t; return new Date(wall - off(wall - off(wall))).toISOString();
 }
 // الانصراف التلقائي: كل حضور مفتوح عدّى عليه 9 مساءً يوم الحضور بيتقفل على 9 مساءً (ولو الحضور نفسه بعد 9 بيتقفل آخر اليوم)
-const _tickLog = (() => { let done = false; return (n) => { if (done) return; done = true; try { require('fs').appendFileSync(require('path').join(require('./db').DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' TICK ' + n + '\n'); } catch (e) {} }; })();
-function autoClose() { _tickLog('hr');
+function autoClose() {
   const now = Date.now(); let n = 0;
   for (const r of db.prepare('SELECT id, emp, in_at FROM hr_attendance WHERE out_at IS NULL').all()) {
     const day = cairoDay(r.in_at); let cut = cairoISO(day, AUTO_OUT); if (cut <= r.in_at) cut = cairoISO(day, '23:59');

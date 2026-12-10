@@ -42,10 +42,9 @@ ensure();
 const nowISO = () => new Date().toISOString();
 const enrolled = () => getRaw(K.enabled) === '1';
 function enrollWindowOpen() {
-  // النافذة بتحترم الوقت في الحالتين — حتى قبل أول تسجيل. البوابة المش متسجّلة
-  // ما تفضلش مفتوحة لأي أدمن داخل: التسجيل الأول محتاج نافذة من السيرفر كمان.
+  if (!enrolled()) return true;                       // أول تسجيل
   const u = getRaw(K.enrollUntil);
-  return !!u && Date.now() < Date.parse(u);
+  return !!u && Date.now() < Date.parse(u);           // نافذة من السيرفر
 }
 function secretPlain() {
   const enc = getRaw(K.secret);

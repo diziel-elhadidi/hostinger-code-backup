@@ -56,7 +56,8 @@ async function publicRoute({ req, res, p, method, send, readBody, HttpErr, ip })
 // حالة النسخ كما يراها مدير النظام (والتنبيه لو النسخ وقف)
 function status() { const s = state(); const hours = s.last_ack ? Math.round((Date.now() - Date.parse(s.last_ack)) / 3600000) : null; return { configured: !!getKey(false), last_pull: s.last_pull || null, last_ack: s.last_ack || null, last_name: s.ack_name || s.last_name || null, bytes: s.last_bytes || null, gz: s.last_gz || null, files: s.ack_files ?? null, missing: s.ack_missing ?? null, folder: s.ack_folder || null, hours, late: hours != null && hours > 50, local_files: fileList().length }; }
 
-function script(base, key) { return SCRIPT.replace('__BASE__', base).replace('__KEY__', key); }
+function keepDays() { try { var v = +require('./db').getSettings().backup_keep_days; return v > 0 ? Math.round(v) : 30; } catch (e) { return 30; } }   // 2026-12-07: مدة الاحتفاظ بنسخ قاعدة البيانات (افتراضي 30 يوم)
+function script(base, key) { return SCRIPT.replace('__BASE__', base).replace('__KEY__', key).replace('__KEEP__', String(keepDays())); }
 async function route({ req, res, p, method, u, send, forbid, url }) {
   if (!['backup-key', 'backup-script', 'backup-status'].includes(p[0])) return false;
   if (u.role !== 'admin') throw forbid('النسخ الاحتياطي لمدير النظام فقط');
@@ -76,7 +77,9 @@ const SCRIPT = `/**
 var BASE_URL = '__BASE__';
 var KEY = '__KEY__';
 var FOLDER_NAME = 'نسخ احتياطية - ديزل';
-var KEEP_DAYS = 30;        // عدد نسخ قاعدة البيانات اللي بتفضل (الأقدم بيتنقل لسلة المهملات)
+// سياسة الاحتفاظ (قرار محمد 2026-12-07): بنحتفظ بـ 30 نسخة يومية من قاعدة البيانات، والأقدم بيتنقل لسلة المهملات.
+// القيمة بتتحكم من إعداد النظام backup_keep_days (الافتراضي 30)، وبتتطبع هنا وقت توليد السكريبت.
+var KEEP_DAYS = __KEEP__;
 var MAX_FILES_PER_RUN = 60; // أقصى عدد مرفقات جديدة في المرة الواحدة
 
 function setup() {
