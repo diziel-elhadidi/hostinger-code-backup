@@ -13,7 +13,9 @@ function stats() {
   const one = (sql, ...a) => { try { return D.db.prepare(sql).get(...a).c || 0; } catch { return 0; } };
   const qs = DONE.map(() => '?').join(',');
   let routes = [];
+  // TEST-FILTER: قرار محمد ١١ ديسمبر ٢٠٢٦ — عدادات الموقع العام بتعرض كل النقلات (والتيست منها)
   try { routes = D.db.prepare(`SELECT from_place a, to_place b, COUNT(*) c FROM operations WHERE status IN (${qs}) AND from_place IS NOT NULL AND to_place IS NOT NULL AND from_place<>'' AND to_place<>'' GROUP BY from_place, to_place HAVING c>=? ORDER BY c DESC LIMIT 30`).all(...DONE, ROUTE_MIN).map(r => ({ a: r.a, b: r.b, c: r.c })); } catch {}
+  // TEST-FILTER: قرار محمد ١١ ديسمبر ٢٠٢٦ — عدادات الموقع العام بتعرض كل النقلات (والتيست منها)
   cache = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs})`, ...DONE), trucks: one("SELECT COUNT(*) c FROM trucks WHERE approval='معتمد'"), drivers: one("SELECT COUNT(*) c FROM drivers WHERE approval='معتمد'"), routes };
   cacheAt = Date.now(); return cache;
 }

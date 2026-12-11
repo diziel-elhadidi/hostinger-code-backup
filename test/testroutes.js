@@ -354,6 +354,11 @@ async function success() {
       console.log('  فحص ' + url + ' ' + x.status + ' ' + x.body.length);
       ok('شاشة موظف من غير تيست: ' + url, x.status === 200 && !hit, x.status + ' ' + (hit ? hit[0] : x.body.slice(0, 80)));
     }
+    // قرار محمد: حساب العرض يشوف صفوف التيست، بس رصيد العميل الحقيقي رقم واحد — حتى لـadmin والعرض مفتوح
+    D.db.prepare("DELETE FROM demo_pref WHERE username='admin'").run(); D.bump();
+    const num = async (url) => { const z = await send('GET', url, 'admin'); return +((z.j.party || z.j.row || z.j.totals || z.j).balance); };
+    ok('رصيد العميل لـadmin والعرض مفتوح', (await num('/api/statement/RPT-01')) === bal && (await num('/api/parties/RPT-01')) === bal);
+    D.db.prepare("INSERT OR REPLACE INTO demo_pref (username, on_) VALUES ('admin', 0)").run(); D.bump();
     ok('الكشف بيجمع: آخر رصيد = مجموع السطور = رصيد الطرف', lines.length > 0 && Math.abs(lines[lines.length - 1].balance - sum) < 0.01 && Math.abs((r.j.totals || {}).balance - sum) < 0.01, JSON.stringify({ n: lines.length, sum, t: r.j.totals })); }
   // ---- حسابي ----
   await good('بياناتي', 'GET', '/api/portal/me', C);
