@@ -331,6 +331,15 @@ const row = (sql, ...a) => D.db.prepare(sql).get(...a);
 
 async function success() {
   const C = 'client1', S = 'sup1', O = 'owner1';
+  // ---- كشف الحساب: رحلة التيست (على العميل الحقيقي) ما تدخلش في السطور ولا الإجماليات ----
+  D.db.exec("UPDATE operations SET c_rate=1000 WHERE code='ROP-01'");
+  D.db.exec("UPDATE operations SET c_rate=777000 WHERE code='TST-OP-04'"); D.bump();
+  for (const [who, url] of [[C, '/api/portal/statement'], ['admin', '/api/statement/RPT-01'], [C, '/api/portal/home'], [C, '/api/portal/collections'], [C, '/api/portal/credit-limit'], [C, '/api/portal/instalments']]) {
+    const r = await send('GET', url, who);
+    ok('أرقام من غير تيست: ' + who + ' ' + url, r.status === 200 && !/TST-|777[0-9]{3}|778000/.test(r.body), r.status + ' ' + (r.body.match(/.{60}(TST-|777[0-9]{3}|778000).{20}/) || [''])[0]);
+  }
+  { const r = await send('GET', '/api/portal/statement', C); const lines = r.j.lines || []; const sum = lines.reduce((s, l) => s + (+l.invoice || 0) - (+l.payment || 0), 0);
+    ok('الكشف بيجمع: آخر رصيد = مجموع السطور = رصيد الطرف', lines.length > 0 && Math.abs(lines[lines.length - 1].balance - sum) < 0.01 && Math.abs((r.j.totals || {}).balance - sum) < 0.01, JSON.stringify({ n: lines.length, sum, t: r.j.totals })); }
   // ---- حسابي ----
   await good('بياناتي', 'GET', '/api/portal/me', C);
   await good('تعديل بياناتي', 'PUT', '/api/portal/me', C, { name: 'عميل معدل' }, () => row("SELECT name FROM users WHERE username='client1'").name === 'عميل معدل');
