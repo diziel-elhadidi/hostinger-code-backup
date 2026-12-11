@@ -94,6 +94,8 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     if (noPw && D.db.prepare('SELECT 1 FROM signups WHERE kind=? AND phone=? AND status=?').get('supplier', phone, ST.pending)) throw bad('فيه طلب انضمام بنفس الرقم مستني المراجعة بالفعل. هنتواصل معاك.');
     if (D.db.prepare('SELECT COUNT(*) c FROM signups WHERE status=?').get(ST.pending).c > 500) throw new HttpErr(429, 'التسجيل متوقف مؤقتاً. تواصل معنا على الواتساب.');
     if (limited('su|' + ip, 8, 3600000) || limited('su|all', 300, 3600000)) throw busy();      // حسابات جديدة فعلاً: 8 في الساعة لكل عنوان
+    let REF = null; const refIn = String(b.ref || '').trim(); if (refIn) {   // كود الإحالة: اختياري، ولو اتكتب لازم يكون صح
+      const rc = require('./codes').refCheck({ code: refIn, kind, phone }); if (!rc.ok) throw bad('كود الإحالة: ' + rc.why); REF = rc.row; }
     let agent = null; if (b.agent && (kind === 'driver' || kind === 'supplier')) { const a = AG.activeAgent(String(b.agent).trim().toUpperCase()); if (!a) throw bad('كود الوكيل غير صحيح. اتأكد منه مع الوكيل أو سيبه فاضي.'); agent = a.code; }   // سجّل عن طريق وكيل ديزل
     const scls = clip(b.supplier_class, 10); if (kind === 'supplier' && scls !== 'عام' && scls !== 'فرد') throw bad('اختر نوع المورد: عام أو فرد');    // قرار ٤ ديسمبر: نوع المورد إلزامي من السيرفر مش من الفورم بس
     let contact = clip(b.contact, 80); if (kind === 'agent') { if (!clip(b.address, 200)) throw bad('اكتب المحافظة والمنطقة اللي هتشتغل فيها'); contact = AG.TRACKS.includes(b.contact) ? b.contact : null; }   // للوكيل: الخانة دي = مجال الوكالة
@@ -112,6 +114,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     const h = D.hashPw(String(b.password));
     const uid = createApplicant({ kind, name, phone, username: phone, salt: h.salt, hash: h.hash, contact, address: clip(b.address, 200), note: clip(b.note, 500), trucks_count: Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null, ip, agent, marketing: b.marketing === true, client_class: clip(b.client_class, 10), supplier_class: kind === 'supplier' ? scls : null });
     trackSignup(uid, b, req);
+    if (REF) { try { require('./codes').refConsume(REF, { referredUser: uid, signupKind: kind, ip }); } catch (e) { D.audit(phone, 'referral_attach_fail', 'signups', String(uid), { why: String(e.message).slice(0, 120) }); } }
     if (INV) { try { require('./invites').markSignup(INV.code, { sid: (signupOf(uid) || {}).id, uid, phone }); } catch (e) {} }
     D.db.prepare('UPDATE users SET email=? WHERE id=?').run(email, uid);
     const urow = D.db.prepare('SELECT * FROM users WHERE id=?').get(uid);
@@ -266,7 +269,8 @@ async function route(ctx) {
 
   // ---- الإدارة ----
   if (p[0] === 'signups') {
-    if (!EX.isMgr(u)) throw forbid('مراجعة طلبات التسجيل للإدارة فقط');
+    const selfDocs = String(u.role) === ROLE && method === 'POST' && p[2] === 'docs' && p[3] && !p[4];   // 2026-12-11: المتقدّم يرفع مستنداته هو بس
+    if (!EX.isMgr(u) && !selfDocs) throw forbid('مراجعة طلبات التسجيل للإدارة فقط');
     if (method === 'GET' && !p[1]) { const st = url.searchParams.get('status'); const rows = st === 'all' ? D.db.prepare('SELECT * FROM signups ORDER BY id DESC LIMIT 300').all() : D.db.prepare('SELECT * FROM signups WHERE status=? ORDER BY id').all(ST.pending); return send(res, 200, rows.map(listRow)), true; }
     const s = D.db.prepare('SELECT * FROM signups WHERE id=?').get(+p[1]); if (!s) throw nf('طلب التسجيل غير موجود');
     if (method === 'GET' && !p[2]) {
@@ -279,6 +283,14 @@ async function route(ctx) {
       if (method === 'POST' && !p[3]) { if (s.status !== ST.pending) throw bad('تم البت في الطلب بالفعل'); const b = await readBody(req); const t = clip(b.title, 80); if (t.length < 2) throw bad('اكتب اسم المستند المطلوب'); if (docsOf(s.id).length >= 15) throw bad('الحد الأقصى 15 مستند');
         D.db.prepare('INSERT INTO signup_docs(signup_id,title,status,note,requested_by,requested_at) VALUES(?,?,?,?,?,?)').run(s.id, t, DOC.need, clip(b.note, 200) || null, u.username, D.now()); D.audit(u.username, 'signup_doc_request', 'signups', String(s.id), { doc: t }); return send(res, 200, { ok: true }), true; }
       const d = D.db.prepare('SELECT * FROM signup_docs WHERE id=? AND signup_id=?').get(+p[3], s.id); if (!d) throw nf('المستند غير موجود');
+      if (method === 'POST' && !p[4]) {   // 2026-12-11: رفع المستند — صاحبه (المتقدّم) أو الإدارة
+        if (!EX.isMgr(u) && Number(s.user_id) !== Number(u.id)) throw forbid('مش مسموح ترفع المستند ده');
+        if (s.status !== ST.pending) throw bad('لا يمكن الرفع بعد قرار الإدارة'); if (d.status === DOC.ok) throw bad('المستند ده اتعتمد خلاص');
+        if (limited('up|' + u.id, 40, 3600000)) throw bad('رفعت ملفات كتير. استنى شوية وجرّب تاني.');
+        const b = await readBody(req, 12e6); const f = EX.storeUpload(b.name, b.data, bad, DOC_EXT); EX.removeStored(d.stored);
+        D.db.prepare('UPDATE signup_docs SET stored=?, name=?, mime=?, size=?, uploaded_at=?, status=?, note=NULL, decided_by=NULL, decided_at=NULL WHERE id=?').run(f.stored, f.name, f.mime, f.size, D.now(), DOC.up, d.id);
+        D.audit(u.username, 'signup_doc_upload', 'signups', String(s.id), { doc: d.title }); return send(res, 200, { ok: true }), true;
+      }
       if (method === 'GET' && p[4] === 'file') { EX.sendStored(res, url, d.stored, d.name || 'file', nf); return true; }
       if (s.status !== ST.pending) throw bad('تم البت في الطلب بالفعل');
       if (method === 'DELETE' && !p[4]) { EX.removeStored(d.stored); D.db.prepare('DELETE FROM signup_docs WHERE id=?').run(d.id); return send(res, 200, { ok: true }), true; }

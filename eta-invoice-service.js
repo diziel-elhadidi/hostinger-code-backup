@@ -51,7 +51,7 @@ function resolveConfig(raw = {}) {
   const cfg = {
     mode,
     clientId: raw.ETA_CLIENT_ID || '',
-    clientSecret: raw.ETA_CLIENT_SECRET || '', // مشفّر في الإعدادات، وبيتفك هنا
+    clientSecret: (function () { try { return require('./secrets').get('ETA_CLIENT_SECRET', { actor: 'system', why: 'eta client secret' }) || ''; } catch (e) { return raw.ETA_CLIENT_SECRET || ''; } })(), // من الخزنة (secrets.js)
     tokenUrl: raw.ETA_TOKEN_URL || DEFAULTS.tokenUrl[mode],
     apiBase: raw.ETA_API_BASE || DEFAULTS.apiBase[mode],
     scope: raw.ETA_SCOPE || DEFAULTS.scope,

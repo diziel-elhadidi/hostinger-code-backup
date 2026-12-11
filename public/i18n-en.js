@@ -2159,7 +2159,6 @@ window.I18N_EN={
 "دفعات العميل": "Client payments",
 "دفعات المورد": "Supplier payments",
 "دفعات مقدمة من عملاء (لهم عندنا)": "Client advance payments (we owe them)",
-"أرصدة عملاء مؤرشفين (مش في الإجمالي)": "Archived clients' balances (not in totals)",
 "دفعة": "Payment",
 "دفعة (مدفوع)": "Payment (paid)",
 "دفعنا": "we paid",

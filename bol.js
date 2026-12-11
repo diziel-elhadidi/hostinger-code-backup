@@ -4,11 +4,11 @@
 // التخزين: نفس قاعدة app.db (WAL) بجداول مستقلة bols / bol_versions / bol_signatures / bol_counters.
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { DatabaseSync } = require('node:sqlite');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-const db = new DatabaseSync(path.join(DATA_DIR, 'app.db'));
-db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
+// 2026-12-11: نفس اتصال db.js بدل اتصال قاعدة خاص — الاتصال الخاص كان بيتخطى طبقة فلتر بيانات الاختبار
+// (gateStatus كان بيرجّع ٥٧٤ عربية تجريبية والفلتر شغال). الـPRAGMA بيتظبط مرة واحدة في db.js.
+const db = require('./db').db;
 
 // 2026-12-07 (قرار المالك): حقول المستلم على النقلة — اسم / تليفون / الصفة (مسؤول). البوليصة بتطبعها في «تسليم البضاعة».
 function migrateReceiverCols() {
@@ -984,9 +984,9 @@ function gateStatus() {   // عدّاد البوابة: الأرقام اللي 
   return {
     mode: gateMode(),
     terms_approved: !!tr.approved, terms_by: tr.by || null, terms_at: tr.at || null,
-    trips_total: one("SELECT count(*) n FROM operations WHERE status<>'ملغاة'"),
-    trips_missing_distance: one("SELECT count(*) n FROM operations WHERE status<>'ملغاة' AND ifnull(distance_km,'')=''"),
-    trips_missing_truck_license: one("SELECT count(*) n FROM operations WHERE status<>'ملغاة' AND ifnull(truck,'')<>'' AND truck IN (SELECT code FROM trucks WHERE ifnull(license_unit,'')='')"),
+    trips_total: one("SELECT count(*) n FROM operations WHERE status<>'ملغاة' AND CAST(ifnull(is_test,'0') AS INTEGER)=0"),
+    trips_missing_distance: one("SELECT count(*) n FROM operations WHERE status<>'ملغاة' AND CAST(ifnull(is_test,'0') AS INTEGER)=0 AND ifnull(distance_km,'')=''"),
+    trips_missing_truck_license: one("SELECT count(*) n FROM operations WHERE status<>'ملغاة' AND CAST(ifnull(is_test,'0') AS INTEGER)=0 AND ifnull(truck,'')<>'' AND truck IN (SELECT code FROM trucks WHERE ifnull(license_unit,'')='')"),
     trucks_total: one('SELECT count(*) n FROM trucks'),
     trucks_missing_license: one("SELECT count(*) n FROM trucks WHERE ifnull(license_unit,'')=''"),
   };

@@ -47,6 +47,19 @@ const EXEMPT_ROLES = ['applicant'];
 const DEFAULT_MANDATORY = STAFF_ROLES.filter((r) => !PARTY_ROLES.includes(r) && !EXEMPT_ROLES.includes(r));
 const DEFAULT_OPTIONAL = PARTY_ROLES.slice();
 const CLASS_AR = { mandatory: 'إجباري', optional: 'اختياري', exempt: 'معفي' };
+
+// ---------- ٢ب) إجباري فورًا لحسابات الكتابة على الفلوس أو المستخدمين (قرار محمد عبر Main 2026-12-11) ----------
+// التعريف بالكود مش بالاسم: الدور اللي عنده create/update/delete على أي كيان مالي، أو بيقدر يدير المستخدمين.
+// دول بيكسروا أي وضع إجبار أو مهلة: ٢FA إجباري من أول دخول، لأن حسابهم بيحرّك فلوس أو بيفتح حسابات.
+const MONEY_ENTITIES = ['ledger', 'custody', 'tax_payments', 'rent_bills', 'expenses', 'shortages'];
+const sensitiveWrite = (role) => {
+  const r = String(role || '');
+  if (r === 'admin') return true;                       // إدارة المستخدمين والصلاحيات
+  for (const k of MONEY_ENTITIES) { const e = M.entities[k]; if (!e) continue;
+    for (const f of ['create', 'update', 'delete']) if ((e[f] || []).includes(r)) return true; }
+  return false;
+};
+const SENSITIVE_ROLES = () => ALL_ROLES.filter(sensitiveWrite);
 const ALL_ROLES = [...new Set([...STAFF_ROLES, ...PARTY_ROLES, ...EXEMPT_ROLES])];
 
 const asList = (v, fallback) => {
@@ -91,7 +104,7 @@ function policy() {
     review_code_at: S.twofa_review_code_at || null,
   };
 }
-const classIn = (role, P) => (P.mandatory.includes(role) ? 'mandatory' : P.optional.includes(role) ? 'optional' : 'exempt');
+const classIn = (role, P) => ((sensitiveWrite(role) || P.mandatory.includes(role)) ? 'mandatory' : P.optional.includes(role) ? 'optional' : 'exempt');   // حسابات الفلوس/المستخدمين إجبارية حتى لو الإعداد حاول يعفيها
 const classOf = (role) => classIn(role, policy());
 
 const todayISO = () => (typeof K.todayISO === 'function' ? K.todayISO() : new Date().toISOString().slice(0, 10));
@@ -118,6 +131,7 @@ function enforcedRow(row, P = policy()) {
   if (classIn(row.role, P) !== 'mandatory') return false; // السواقين ومؤدي الخدمات: اختياري
   if (row.totp_enabled) return false;
   if (isOwnerName(row.username)) return false;            // حساب المالك ما بيتقفلش
+  if (sensitiveWrite(row.role)) return true;   // فلوس أو مستخدمين: إجباري فورًا مهما كان الوضع أو المهلة
   if (row.twofa_grace && row.twofa_grace_by && todayISO() <= row.twofa_grace) return false;   // منحة يدوية من المالك (شاشة الإدارة) بتكسب أي وضع إجبار
   if (P.mode === 'now') return true;
   const g = row.twofa_grace || graceUntil(row, P);
@@ -130,6 +144,7 @@ function enforced(id) {
 function graceOf(id) {
   const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(id);
   if (!row || classIn(row.role, policy()) !== 'mandatory' || row.totp_enabled || row.review_account) return null;
+  if (sensitiveWrite(row.role)) return null;   // فلوس/مستخدمين: مفيش مهلة، الفرض فوري
   return graceUntil(row, policy());
 }
 // متوافق مع الشكل القديم اللي extras.js و server.js بيستخدموه
@@ -289,7 +304,7 @@ async function route(ctx) {
       D.setSetting('twofa_optional_roles', after.optional);
       D.setSetting('twofa_enforce_mode', after.mode);
       D.setSetting('twofa_grace_days', after.grace_days);
-      D.setSetting('twofa_deadline', after.deadline);
+      if (after.deadline) D.setSetting('twofa_deadline', after.deadline);   // 2026-12-09: مفيش كتابة لتاريخ فاضي/غير صالح (حماية من مسح التاريخ = إيقاف الفرض)
       D.audit(u.username, 'twofa_policy_update', 'settings', 'twofa', {
         mandatory: after.mandatory, optional: after.optional, mode: after.mode, grace_days: after.grace_days, deadline: after.deadline,
         was: { mandatory: before.mandatory, optional: before.optional, mode: before.mode, grace_days: before.grace_days, deadline: before.deadline },
@@ -383,7 +398,7 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = {
+module.exports = { sensitiveWrite, SENSITIVE_ROLES, MONEY_ENTITIES,
   route, policy, classOf, enforced, enforcedRow, graceOf, info, graceUntil,
   reviewGate, reviewCodeOk, isAdmin, userView, overview, summary, DEFAULT_MANDATORY, DEFAULT_OPTIONAL, STAFF_ROLES, PARTY_ROLES, EXEMPT_ROLES,
 };

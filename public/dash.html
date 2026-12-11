@@ -11,9 +11,7 @@ header{background:linear-gradient(160deg,#0b2240,#123b63);color:#fff;padding:18p
 header h1{margin:0 0 4px;font-size:20px}
 header .sub{opacity:.85;font-size:12.5px}
 .kpis{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.kpi{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:11px;padding:7px 11px;font-size:12px;color:#fff;font:inherit;cursor:pointer;text-align:right}
-.kpi:hover{background:rgba(255,255,255,.22)}
-.kpi.on{background:#fff;color:var(--navy);border-color:#fff}
+.kpi{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:11px;padding:7px 11px;font-size:12px}
 .kpi b{font-size:18px;display:block;line-height:1.15}
 .kpi.warn{background:rgba(185,28,28,.35);border-color:rgba(255,255,255,.25)}
 main{padding:12px;max-width:1200px;margin:0 auto 40px}
@@ -41,6 +39,7 @@ td.c{white-space:nowrap;font-family:ui-monospace,Menlo,monospace;font-size:11px;
 .st{font-size:11px;border-radius:7px;padding:1px 7px;white-space:nowrap;display:inline-block}
 .st.خلص{background:#ecfdf5;color:#047857}.st.شغال{background:#eff6ff;color:#1d4ed8}
 .st.مفتوح{background:#fefce8;color:#a16207}.st.ext{background:#fff7ed;color:#c2410c}
+.st.معتمد{background:#eef2ff;color:#4338ca;font-weight:600}
 .own{font-size:11px;color:#334155;white-space:nowrap}
 .rev-none{color:var(--red);font-size:11px;font-weight:600;white-space:nowrap}
 .rev-ok{color:#047857;font-size:11px}
@@ -105,7 +104,7 @@ dialog::backdrop{background:rgba(11,34,64,.45)}
       <label>المسؤول<select id="e-owner"></select></label>
       <label>لينك الدليل<input id="e-ev" dir="ltr" placeholder="https://…"></label>
       <div class="hint">التحويل لـ«خلص» محتاج مراجعة كاملة (مين راجع + التاريخ + دليل المراجعة) — القاعدة مفعّلة في قاعدة البيانات نفسها.</div>
-      <label>مين راجع<input id="e-by" readonly title="بيتسجل من جلسة المستخدم نفسه"></label>
+      <label>مين راجع<input id="e-by" placeholder="اسم المراجع"></label>
       <label>تاريخ المراجعة<input id="e-at" dir="ltr" placeholder="2026-12-11"></label>
       <label>دليل المراجعة<textarea id="e-rev" placeholder="لينك أو مرجع المراجعة"></textarea></label>
     </div>
@@ -113,154 +112,5 @@ dialog::backdrop{background:rgba(11,34,64,.45)}
   </form>
 </dialog>
 <div id="toast"></div>
-<script>
-(function(){
-  var EXT = /\/external\/?$/.test(location.pathname);
-  var STATUS = [], OWNERS = [], ITEMS = [], CANWRITE = false;
-  var $ = function(s){ return document.querySelector(s); };
-  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
-  function toast(m,err){ var t=$('#toast'); t.textContent=m; t.className=err?'err':''; t.style.display='block'; clearTimeout(t._t); t._t=setTimeout(function(){t.style.display='none';},4000); }
-  function api(path,opt){ return fetch('/api/dashboard/'+path, Object.assign({credentials:'same-origin',headers:{'Content-Type':'application/json'}},opt||{})).then(function(r){
-    if(r.status===401){ location.href='/'; throw new Error('محتاج تسجيل دخول'); }
-    return r.json().then(function(j){ if(!r.ok) throw new Error((j&&j.error)||('خطأ '+r.status)); return j; });
-  }); }
-  function stClass(s){ return s==='خلص'?'خلص':s==='شغال'?'شغال':s==='مفتوح'?'مفتوح':'ext'; }
-  function star(it){ return it.is_external? '<span class="star" title="معلَّم للعرض الخارجي">★</span>' : ''; }
-  function reviewer(it){
-    if(it.reviewed_by) return '<span class="rev-ok" title="'+esc(it.reviewed_at||'')+'">'+esc(it.reviewed_by)+'</span>';
-    return '<span class="rev-none">بدون مراجعة</span>';
-  }
-  function std(it){ return it.standard_name ? '<span class="std" title="'+esc(it.standard_version||'')+'">'+esc(it.standard_name)+'</span>' : '<span class="std" title="كود غير معرّف في جدول المعايير: '+esc(it.standard_code||'فاضي')+'">—</span>'; }
-  function ev(it){ return it.has_link ? '<a class="ev" href="'+esc(it.evidence_url)+'" target="_blank" rel="noopener">الدليل</a>' : '<span class="nolink">مفيش لينك</span>'; }
-
-  var STATE = { f: '' };
-  function kpiBtn(f, n, label, cls){
-    return '<button class="kpi'+(cls?' '+cls:'')+(STATE.f===f?' on':'')+'" data-f="'+f+'"><b>'+n+'</b>'+label+'</button>';
-  }
-  function renderKpis(t){
-    $('#kpis').innerHTML =
-      kpiBtn('', t.items, 'إجمالي البنود') +
-      kpiBtn('link1', t.with_link, 'منشور بدليل') +
-      kpiBtn('link0', t.no_link, 'من غير لينك') +
-      kpiBtn('done', t.done, 'خلص') +
-      kpiBtn('norev', t.done_without_review, 'خلص بدون مراجعة', 'warn') +
-      kpiBtn('ext', t.flagged_external, 'معلَّم خارجي ★');
-    [].forEach.call(document.querySelectorAll('#kpis .kpi'), function(b){
-      b.onclick = function(){ var f=b.getAttribute('data-f'); STATE.f = (STATE.f===f? '' : f); load(); var el=$('#body'); if(el && el.scrollIntoView) el.scrollIntoView({behavior:'smooth',block:'start'}); };
-    });
-  }
-  function ownLabel(o){ return o==='كلود' ? 'وحدة التنفيذ' : o; }
-
-  function rowHtml(it, ext){
-    var edit = (!ext && CANWRITE) ? ' <button class="edit" data-code="'+esc(it.code)+'">تعديل</button>' : '';
-    var legacy = it.legacy_no_review && it.status==='خلص' ? '<span class="legacy">مراجعة قديمة غير مسجلة</span>' : '';
-    if(ext){
-      return '<tr><td class="c">'+esc(it.code)+star(it)+'</td><td>'+esc(it.title)+legacy+'</td>'+
-             '<td><span class="st '+stClass(it.status)+'">'+esc(it.status)+'</span></td>'+
-             '<td class="own h-o">'+esc(ownLabel(it.owner))+'</td><td class="rv">'+reviewer(it)+'</td>'+
-             '<td class="h-s">'+std(it)+'</td><td>'+ev(it)+edit+'</td></tr>';
-    }
-    return '<tr><td class="c">'+esc(it.code)+star(it)+'</td><td>'+esc(it.title)+legacy+'</td>'+
-           '<td><span class="st '+stClass(it.status)+'">'+esc(it.status)+'</span></td>'+
-           '<td class="own h-o">'+esc(ownLabel(it.owner))+'</td><td class="rv">'+reviewer(it)+'</td>'+
-           '<td class="h-s">'+std(it)+'</td><td>'+ev(it)+edit+'</td></tr>';
-  }
-
-  function render(sum, data){
-    var rows = data.rows || [];
-    var bySec = {};
-    rows.forEach(function(it){ (bySec[it.section] = bySec[it.section] || []).push(it); });
-    var html = '';
-    if(EXT){
-      var order = (sum.by_section||[]).map(function(s){return s.section;});
-      order.forEach(function(sec){
-        var list = (bySec[sec]||[]).filter(function(it){ return it.has_link; });
-        if(!list.length) return;
-        var cnt = {}, tot = 0;
-        list.forEach(function(it){ cnt[it.status]=(cnt[it.status]||0)+1; tot++; });
-        var chips = Object.keys(cnt).map(function(k){ return '<span class="chip s-'+stClass(k)+'">'+esc(k)+' '+cnt[k]+'</span>'; }).join('');
-        html += '<section><h2><span class="n">'+tot+'</span>'+esc(sec)+'</h2><div class="chips">'+chips+'</div>'+
-          '<table><thead><tr><th>#</th><th>البند</th><th>الحالة</th><th class="h-o">المنفذ</th><th class="h-o">المراجع</th><th class="h-s">المعيار</th><th>الدليل</th></tr></thead><tbody>'+
-          list.map(function(it){ return rowHtml(it,true); }).join('')+'</tbody></table></section>';
-      });
-      $('#ttl').textContent = 'البنود المنشورة بدليل — ' + rows.filter(function(i){return i.has_link;}).length;
-      $('#sub').textContent = 'كل بند عنده لينك دليل شغال، مقسّم بالأقسام. الـ★ = معلَّم للعرض الخارجي. الحالة الحقيقية مش «تم التنفيذ».';
-    } else {
-      html = '<section><h2><span class="n">'+rows.length+'</span>البنود</h2>'+
-        '<table><thead><tr><th>#</th><th>البند</th><th>الحالة</th><th class="h-o">المسؤول</th><th class="h-o">المراجع</th><th class="h-s">المعيار</th><th>الدليل</th></tr></thead><tbody>'+
-        rows.map(function(it){ return rowHtml(it,false); }).join('')+'</tbody></table></section>';
-      $('#ttl').textContent = 'سجل البنود — ' + rows.length;
-      $('#sub').textContent = 'الشاشة الداخلية: كل البنود بحالاتها ومراجعاتها.';
-    }
-    $('#body').innerHTML = html || '<div class="empty">مفيش نتائج</div>';
-    [].forEach.call(document.querySelectorAll('button.edit'), function(b){
-      b.onclick = function(){ openEdit(b.getAttribute('data-code')); };
-    });
-  }
-
-  function fillFilters(sum){
-    var sec = $('#f-section'), st = $('#f-status');
-    (sum.by_section||[]).forEach(function(s){ var o=document.createElement('option'); o.value=s.section; o.textContent=s.section+' ('+s.total+')'; sec.appendChild(o); });
-    (sum.by_status||[]).forEach(function(s){ var o=document.createElement('option'); o.value=s.status; o.textContent=s.status+' ('+s.c+')'; st.appendChild(o); });
-    STATUS = (sum.by_status||[]).map(function(s){return s.status;});
-    var eS=$('#e-status'); STATUS.forEach(function(s){ var o=document.createElement('option'); o.value=s; o.textContent=s; eS.appendChild(o); });
-  }
-
-  var CUR = null;
-  function openEdit(code){
-    api('item/'+encodeURIComponent(code)).then(function(r){
-      CUR = r.item;
-      $('#dlg-h').textContent = r.item.code + ' — ' + r.item.title.slice(0,80);
-      $('#e-status').value = r.item.status;
-      $('#e-owner').innerHTML = (OWNERS.length?OWNERS:[]).map(function(o){ return '<option value="'+esc(o)+'">'+esc(ownLabel(o))+'</option>'; }).join('');
-      $('#e-owner').value = r.item.owner;
-      $('#e-ev').value = r.item.evidence_url || '';
-      $('#e-by').value = r.item.reviewed_by || 'بيتسجل من الجلسة';
-      $('#e-at').value = (r.item.reviewed_at||'').slice(0,10);
-      $('#e-rev').value = r.item.review_evidence || '';
-      $('#dlg').showModal();
-    }).catch(function(e){ toast(e.message,true); });
-  }
-
-  $('#frm').addEventListener('submit', function(ev){
-    if(ev.submitter && ev.submitter.value==='cancel'){ return; }
-    ev.preventDefault();
-    var body = { status: $('#e-status').value, owner: $('#e-owner').value, evidence_url: $('#e-ev').value.trim() };
-    var at=$('#e-at').value.trim(), rv=$('#e-rev').value.trim();
-    if(at||rv){ body.reviewed_at=at; body.review_evidence=rv; }   // مين راجع بيتسجل من الجلسة
-    api('item/'+encodeURIComponent(CUR.code), { method:'POST', body: JSON.stringify(body) })
-      .then(function(r){ $('#dlg').close(); toast('اتحفظ: ' + r.item.code + ' — ' + r.item.status); load(); })
-      .catch(function(e){ toast(e.message,true); });
-  });
-
-  var timer=null;
-  function load(){
-    var p = new URLSearchParams();
-    var q=$('#q').value.trim(); if(q) p.set('q',q);
-    var s=$('#f-section').value; if(s) p.set('section',s);
-    var t=$('#f-status').value; if(t) p.set('status',t);
-    if(STATE.f==='link1') p.set('link','1');
-    if(STATE.f==='link0') p.set('link','0');
-    if(STATE.f==='ext') p.set('ext','1');
-    if(STATE.f==='done') p.set('status','خلص');
-    if(STATE.f==='norev') p.set('norev','1');
-    p.set('limit','1000');
-    Promise.all([api('summary'), api('items?'+p.toString())]).then(function(a){
-      var sum=a[0], data=a[1];
-      OWNERS = (sum.by_owner||[]).map(function(o){return o.owner;});
-      if(!$('#f-section').dataset.done){ fillFilters(sum); $('#f-section').dataset.done='1'; }
-      renderKpis(sum.totals); render(sum,data);
-    }).catch(function(e){ $('#body').innerHTML='<div class="empty">'+esc(e.message)+'</div>'; });
-  }
-  $('#q').addEventListener('input', function(){ clearTimeout(timer); timer=setTimeout(load,300); });
-  $('#f-section').addEventListener('change', load);
-  $('#f-status').addEventListener('change', load);
-  if(EXT){ $('#v-ext').classList.add('on'); } else { $('#v-int').classList.add('on'); }
-  api('summary').then(function(sum){
-    // صلاحية التعديل: من غير ما نكشف الأدوار، بنجرب POST فاضي؟ لأ — بنعتمد على العلم من الـsummary
-    CANWRITE = !!sum.can_write;
-  }).catch(function(){});
-  load();
-})();
-</script>
+<script src="/dash-app.js?v=20261211002433"></script>
 </body></html>

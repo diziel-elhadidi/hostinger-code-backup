@@ -9,8 +9,8 @@
 // الواجهة (issue / verify / consume) متقصودة تكون واحدة، عشان لما نركّب SMS OTP نبدّل التنفيذ من غير ما نغيّر المنادين.
 const crypto = require('node:crypto'); const D = require('./db');
 
-const KINDS = { driver: 'DRV', supplier: 'SUP', agent: 'AGT' };   // الموظفين مالهمش تسجيل ذاتي نهائياً: بيتعملوا من مدير النظام بس   // نوع التسجيل ← بادئة الكود
-const KIND_NAMES = { driver: 'سائق', supplier: 'مورد / مالك', agent: 'وكيل' };
+const KINDS = { driver: 'DRV', supplier: 'SUP', agent: 'AGT', client: 'CLI', owner: 'OWN' };   // الموظفين مالهمش تسجيل ذاتي نهائياً: بيتعملوا من مدير النظام بس   // نوع التسجيل ← بادئة الكود
+const KIND_NAMES = { driver: 'سائق', supplier: 'مورد / مالك', agent: 'وكيل', client: 'عميل', owner: 'مالك عربية' };
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // من غير أحرف متشابهة (O/0 وI/1)
 const DEFAULT_TTL = 60, DEFAULT_REQUIRED = ['driver', 'supplier', 'agent'];
 const ST = { issued: 'صادر', used: 'مستخدم', revoked: 'ملغي' };   // "منتهي" بيتحسب من تاريخ الانتهاء
@@ -176,4 +176,126 @@ function pvLocked(u) {
   return pvToday() > r.pv_grace;         // المهلة خلصت
 }
 
-module.exports = { KINDS, KIND_NAMES, required, requiredKinds, ttlMin, issue, verify, consume, list, revoke, renew, view, whatsappText, pretty, norm, GENERIC, row, PV, pvState, pvRequest, pvGenerate, pvSent, pvConfirm, pvQueue, pvMask, pvWhatsapp, pvLocked, pvGraceOf, PV_ACTIVATION };
+// ===== كود الإحالة الشخصي (قرار محمد عبر Main 2026-12-11): كود ثابت لكل حساب، متعدد الاستخدام، بلا انتهاء =====
+// السبب: كود الموظف لمرة واحدة ولرقم واحد. الإحالة المستدامة محتاجة كود يفضل مع صاحبه.
+// نفس الجدول (referral_codes) عشان مصدر واحد للحقيقة: multi=1 كود شخصي، multi=0 كود موظف لمرة واحدة.
+// الجدول نفسه: قاعدة جديدة (أو نسخة تيست فاضية) ماكانتش بتعمله، فكل مسارات الأكواد كانت بتفشل
+try {
+  D.db.exec("CREATE TABLE IF NOT EXISTS referral_codes(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, kind TEXT NOT NULL, phone TEXT, agent TEXT, status TEXT NOT NULL DEFAULT 'issued', issued_by TEXT, issued_at TEXT, expires_at TEXT, note TEXT, used_at TEXT, used_phone TEXT)");
+  D.db.exec("CREATE TABLE IF NOT EXISTS code_seq(kind TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)");
+  D.db.exec("CREATE TABLE IF NOT EXISTS referrals(id INTEGER PRIMARY KEY AUTOINCREMENT, referrer_user INTEGER, code TEXT NOT NULL, code_kind TEXT, referred_user INTEGER NOT NULL UNIQUE, referred_kind TEXT, signup_kind TEXT, at TEXT, ip TEXT)");
+  D.db.exec("CREATE TABLE IF NOT EXISTS referral_rewards(id INTEGER PRIMARY KEY AUTOINCREMENT, trip_code TEXT NOT NULL UNIQUE, referrer_user INTEGER NOT NULL, referred_user INTEGER NOT NULL, code TEXT, amount REAL NOT NULL, status TEXT NOT NULL DEFAULT 'مستحق', at TEXT, reviewed_by TEXT, reviewed_at TEXT, review_note TEXT, paid_at TEXT, paid_by TEXT, note TEXT)");
+} catch (e) { /* قاعدة مقفولة */ }
+try {
+  const cols = new Set(D.db.prepare('PRAGMA table_info(referral_codes)').all().map((c) => c.name));
+  if (!cols.has('owner_user')) D.db.exec('ALTER TABLE referral_codes ADD COLUMN owner_user INTEGER');
+  if (!cols.has('multi')) D.db.exec('ALTER TABLE referral_codes ADD COLUMN multi INTEGER NOT NULL DEFAULT 0');
+  if (!cols.has('uses')) D.db.exec('ALTER TABLE referral_codes ADD COLUMN uses INTEGER NOT NULL DEFAULT 0');
+  D.db.exec('CREATE INDEX IF NOT EXISTS rc_owner ON referral_codes(owner_user)');
+} catch (e) { /* قاعدة مقفولة */ }
+const FAR = '2099-12-31T00:00:00.000Z';   // الكود الشخصي مالوش انتهاء
+const PTYPE_KIND = { 'مورد': 'supplier', 'مالك فرد': 'owner', 'مالك': 'owner', 'وكيل': 'agent', 'عميل': 'client' };
+function kindOfUser(u) {
+  if (!u) return null;
+  if (u.role === 'driver') return 'driver';
+  if (u.role === 'agent') return 'agent';
+  if (u.role !== 'portal') return null;
+  try { const t = (D.db.prepare('SELECT type FROM parties WHERE code=?').get(u.party || '') || {}).type || ''; return PTYPE_KIND[String(t).trim()] || 'client'; } catch (e) { return 'client'; }
+}
+function linkOf(r) {
+  const s = D.getSettings() || {};
+  const base = String(s.public_url || s.site_url || s.base_url || '').trim().replace(/\/+$/, '');
+  return (base || '') + '/?ref=' + encodeURIComponent(pretty(r.code)) + '#/signup';   // شاشة التسجيل بتتفتح بالهاش (#/signup) في تطبيق ops
+}
+function personal(u) {
+  const kind = kindOfUser(u);
+  if (!kind) return { ok: false, available: false, reason: 'حسابك مش من أنواع الحسابات اللي ليها كود إحالة' };
+  let r = D.db.prepare("SELECT * FROM referral_codes WHERE owner_user=? AND status='issued' ORDER BY id DESC LIMIT 1").get(u.id);
+  if (!r) {
+    const phone = String((u.phone || '') + '').replace(/\D/g, '') || String(u.username || '');
+    r = D.tx(() => {
+      for (let i = 0; i < 6; i++) {
+        D.db.prepare('INSERT INTO code_seq(kind,n) VALUES(?,1) ON CONFLICT(kind) DO UPDATE SET n=n+1').run(kind);
+        const n = D.db.prepare('SELECT n FROM code_seq WHERE kind=?').get(kind).n; const code = KINDS[kind] + String(n).padStart(4, '0') + rand();
+        try {
+          const q = D.db.prepare('INSERT INTO referral_codes(code,kind,phone,agent,status,issued_by,issued_at,expires_at,note,owner_user,multi,uses) VALUES(?,?,?,?,?,?,?,?,?,?,1,0)').run(code, kind, phone, null, 'issued', 'self', D.now(), FAR, 'كود شخصي', u.id);
+          D.audit(u.username, 'referral_personal', 'referral_codes', pretty(code), { kind }); return row(Number(q.lastInsertRowid));
+        } catch (e) { if (!/UNIQUE/i.test(String(e.message))) throw e; }
+      }
+      throw new Error('تعذر توليد كود، حاول تاني');
+    });
+  }
+  return { ok: true, available: true, kind, kind_name: KIND_NAMES[kind], code: pretty(r.code), link: linkOf(r), uses: r.uses || 0, since: r.issued_at };
+}
+
+// ---- استهلاك الكود في التسجيل (الرن التاني: ج) ----
+// الكود اختياري لكل الأنواع (قرار محمد عبر Main 2026-12-11). لو اتكتب، لازم يكون صح — وإلا بنقول للمستخدم ليه بدل ما نعديه بصمت.
+function refCheck({ code, kind, phone }) {
+  const c = norm(code); if (!c) return { ok: false, why: 'اكتب كود الإحالة أو سيب الخانة فاضية' };
+  const r = D.db.prepare('SELECT * FROM referral_codes WHERE code=?').get(c);
+  if (!r || r.status !== 'issued' || expired(r)) return { ok: false, why: 'كود الإحالة غير صحيح أو منتهي.' };
+  if (r.kind !== kind) return { ok: false, why: 'الكود ده لنوع حساب تاني (' + (KIND_NAMES[r.kind] || r.kind) + ').' };
+  if (!r.multi && r.phone !== phone) return { ok: false, why: 'الكود ده مخصص لرقم موبايل تاني.' };
+  return { ok: true, row: r };
+}
+function refConsume(row, { referredUser, signupKind, ip }) {
+  if (!row || !referredUser) return null;
+  return D.tx(() => {
+    if (row.multi) D.db.prepare('UPDATE referral_codes SET uses=uses+1 WHERE id=?').run(row.id);
+    else D.db.prepare("UPDATE referral_codes SET status='used', used_at=?, used_phone=? WHERE id=? AND status='issued'").run(D.now(), row.phone || null, row.id);
+    D.db.prepare('INSERT OR IGNORE INTO referrals(referrer_user,code,code_kind,referred_user,referred_kind,signup_kind,at,ip) VALUES(?,?,?,?,?,?,?,?)').run(row.owner_user || null, pretty(row.code), row.kind, referredUser, row.multi ? 'personal' : 'staff', signupKind || row.kind, D.now(), String(ip || '').slice(0, 45));
+    D.audit('signup', 'referral_attach', 'users', String(referredUser), { code: pretty(row.code), referrer: row.owner_user || null });
+    return { referrer_user: row.owner_user || null, code: pretty(row.code) };
+  });
+}
+
+// ---- المكافأة (الرن التاني: د) ----
+// قرار محمد عبر Main 2026-12-11: ٥٠ جنيه لكل رحلة **مقفولة ماليًا**، للعميل المُحال بس.
+// السواق والمالك اللي اتجابوا بكود: مفيش مكافأة دلوقتي — ده قرار، مش نسيان.
+// مكافأة واحدة لكل نقلة مهما كان عدد المُحيلين المرتبطين بيها: UNIQUE على trip_code لوحده.
+function onTripClosed(tripCode, op) {
+  if (!tripCode) return null;
+  let client = String((op && op.client) || '').trim();
+  if (!client && op && op.offer) client = String((D.db.prepare('SELECT client FROM offers WHERE code=?').get(String(op.offer)) || {}).client || '').trim();   // العميل على العرض مش على النقلة
+  if (!client) return null;
+  const partyUser = D.db.prepare("SELECT id FROM users WHERE party=? AND active=1 ORDER BY id LIMIT 1").get(client);
+  if (!partyUser) return null;                                  // العميل مش صاحب حساب (طرف مسجّل من الشركة)
+  const rel = D.db.prepare('SELECT * FROM referrals WHERE referred_user=?').get(partyUser.id);
+  if (!rel || !rel.referrer_user) return null;                  // مش مُحال، أو كود موظف مالوش مُحيل
+  const amt = num(D.getSettings().referral_reward_amount, 50);
+  const ins = D.db.prepare('INSERT OR IGNORE INTO referral_rewards(trip_code, referrer_user, referred_user, code, amount, status, at) VALUES(?,?,?,?,?,?,?)')
+    .run(String(tripCode), rel.referrer_user, partyUser.id, rel.code || '', amt, 'مستحق', D.now());
+  if (ins.changes) D.audit('system', 'referral_reward', 'referral_rewards', String(tripCode), { referrer: rel.referrer_user, referred: partyUser.id, amount: amt });
+  return ins.changes ? Number(ins.lastInsertRowid) : null;      // null = النقلة دي ليها مكافأة بالفعل
+}
+function rewards() {
+  const rows = D.db.prepare('SELECT r.*, (SELECT name FROM users WHERE id=r.referrer_user) ref_name, (SELECT name FROM users WHERE id=r.referred_user) referred_name, (SELECT username FROM users WHERE id=r.referrer_user) ref_user FROM referral_rewards r ORDER BY r.id DESC LIMIT 500').all();
+  const tot = { count: rows.length, due: 0, approved: 0, paid: 0, canceled: 0, amount_due: 0, amount_paid: 0 };
+  for (const r of rows) {
+    if (r.status === 'مستحق') { tot.due++; tot.amount_due += +r.amount || 0; }
+    else if (r.status === 'معتمد') tot.approved++;
+    else if (r.status === 'مصروف') { tot.paid++; tot.amount_paid += +r.amount || 0; }
+    else if (r.status === 'ملغي') tot.canceled++;
+  }
+  return { rows, totals: tot, amount: num(D.getSettings().referral_reward_amount, 50) };
+}
+function reviewReward(id, { action, note, by }) {
+  const r = D.db.prepare('SELECT * FROM referral_rewards WHERE id=?').get(+id);
+  if (!r) throw new Error('المكافأة مش موجودة');
+  const at = D.now();
+  if (action === 'approve') {
+    if (r.status !== 'مستحق') throw new Error('المكافأة دي مش في حالة «مستحق»');
+    D.db.prepare("UPDATE referral_rewards SET status='معتمد', reviewed_by=?, reviewed_at=?, review_note=? WHERE id=?").run(by, at, String(note || '').slice(0, 300), r.id);
+  } else if (action === 'cancel') {
+    if (r.status === 'مصروف') throw new Error('مش هينفع تلغي مكافأة اتصرفت');
+    if (!String(note || '').trim()) throw new Error('اكتب سبب الإلغاء');
+    D.db.prepare("UPDATE referral_rewards SET status='ملغي', reviewed_by=?, reviewed_at=?, review_note=? WHERE id=?").run(by, at, String(note).slice(0, 300), r.id);
+  } else if (action === 'pay') {
+    if (r.status !== 'معتمد') throw new Error('لازم تعتمد المكافأة الأول');
+    D.db.prepare("UPDATE referral_rewards SET status='مصروف', paid_at=?, paid_by=?, note=? WHERE id=?").run(at, by, String(note || '').slice(0, 300), r.id);
+  } else throw new Error('إجراء غير معروف');
+  D.audit(by, 'referral_reward_' + action, 'referral_rewards', r.trip_code, { id: r.id, note: String(note || '').slice(0, 200) });
+  return D.db.prepare('SELECT * FROM referral_rewards WHERE id=?').get(r.id);
+}
+
+module.exports = { KINDS, KIND_NAMES, required, requiredKinds, ttlMin, issue, verify, consume, list, revoke, renew, view, whatsappText, pretty, norm, GENERIC, row, personal, linkOf, kindOfUser, FAR, refCheck, refConsume, onTripClosed, rewards, reviewReward, PV, pvState, pvRequest, pvGenerate, pvSent, pvConfirm, pvQueue, pvMask, pvWhatsapp, pvLocked, pvGraceOf, PV_ACTIVATION };

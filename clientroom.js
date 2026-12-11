@@ -44,7 +44,8 @@ function staffFromReq(req) {
     const ck = {}; String((req && req.headers && req.headers.cookie) || '').split(';').forEach((x) => { const i = x.indexOf('='); if (i > 0) ck[x.slice(0, i).trim()] = decodeURIComponent(x.slice(i + 1).trim()); });
     const t = ck.sid; if (!t) return null;
     const r = D.db.prepare('SELECT u.id,u.username,u.role,u.active,s.expires FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?').get(t);
-    if (!r || !r.active || r.expires < Date.now()) return null;
+    if (!r || !r.active) return null;
+    { const exp = typeof r.expires === 'number' ? r.expires : Date.parse(r.expires); if (!(exp > Date.now())) return null; }   /* 2026-12-11: نفس عيب sessUser */
     return r;
   } catch (e) { return null; }
 }

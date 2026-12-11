@@ -358,11 +358,6 @@ body.brand .modal{padding:0;border-radius:18px;box-shadow:var(--sh3);display:fle
 body.brand .modal>h3{margin:0;padding:16px 22px;border-bottom:1px solid var(--line);font-size:18px;line-height:1.5;flex-shrink:0}
 body.brand .modal-b{padding:18px 22px;overflow:auto;flex:1;min-height:0}
 body.brand .modal>.actions{margin:0;padding:12px 22px;border-top:1px solid var(--line);background:var(--tint);flex-shrink:0}
-/* 2026-12-09 (D32): المحتوى الطويل جوه نافذة البراند كان بيتغطى بشريط الإجراءات اللاصق، فالنقر على أزرار آخر الصفحة يروح للشريط. النافذة بقت بتسكرول والشريط لاصق فوقه. */
-/* مقصورة على تطبيق السواق (.portal) — مش على نوافذ الموظفين */
-body.brand:has(.portal) .modal{overflow:auto}
-body.brand:has(.portal) .modal>.actions{position:sticky;bottom:0;z-index:2}
-body.brand:has(.portal) .modal>.modal-b{overflow:visible;flex:0 0 auto}
 .overlay.dlg{z-index:60;align-items:center}
 body.brand .modal.dlg-box{width:min(460px,100%);padding:22px;gap:10px}.dlg-msg{margin:0;font-weight:600;line-height:1.8;color:var(--ink);display:block}
 body.brand .modal.dlg-box>.actions{padding:0;border:0;background:none;margin-top:6px}
@@ -502,13 +497,8 @@ body.brand{
   --ink:var(--text);--txt:var(--text);--mut:var(--muted);--good: var(--id-good);--good-bg: var(--id-good-bg);--bad:var(--bad-text);--warn-fg:var(--warn-text);--info-fg:var(--brand-dark);--info-bg:var(--brand-soft);
   --sh1:0 1px 2px rgba(10,34,48,.06);--sh2:0 10px 28px rgba(10,34,48,.10);--sh3:0 28px 70px rgba(6,24,34,.30);
   color-scheme:light}
-html[data-theme=dark] body.brand{
-  --navy:#061822;--navy2:#0D2A39;--panel-txt:#A9C0C9;--accent: var(--id-cyan);--accent2: var(--id-teal-2);--accent-ink:#5ADFE5;--accent-soft:#0E3A46;--on-accent:#06202B;--primary: var(--id-cyan);--primary-hover:#29D3DB;--on-primary:#06202B;
-  --bg:#0A2230;--surf:#0F2C3C;--card:#0F2C3C;--tint:#12313F;--tint2:#173B4C;--line:#1F4556;--line2:#2B5568;
-  --ink:#E9F3F6;--txt:#E9F3F6;--mut:#96AFB8;--good: var(--id-good);--good-bg:var(--id-good-bg);--bad: var(--id-red-solid);--bad-bg:#45201D;--warn-fg:#F2C467;--warn-bg:#3A2F14;--info-fg:#8FBEFF;--info-bg:#15304F;
-  --sh1:0 1px 2px rgba(0,0,0,.35);--sh2:0 10px 28px rgba(0,0,0,.45);--sh3:0 28px 70px rgba(0,0,0,.6);
-  color-scheme:dark}
-html[data-theme=dark]{background:#0A2230}
+
+
 body.brand{background:var(--bg);color:var(--txt)}
 /* الأزرار: أساسي، مميز (سماوي)، ثانوي، خطر — نفس الشكل في الموقع وكل التطبيقات */
 body.brand .btn{background:var(--primary);color:var(--on-primary)}
@@ -519,7 +509,7 @@ body.brand .btn.ghost{background:transparent;color:var(--ink);border:1px solid v
 body.brand .btn.ghost:hover{background:var(--tint);border-color:var(--accent)}
 body.brand .btn.line{background:transparent;color:inherit}
 body.brand .btn.danger{background:var(--bad);color:var(--id-on-brand)}
-html[data-theme=dark] body.brand .btn.danger{color:#2A0D0B}
+
 body.brand .btn.wa{background:var(--id-good-solid);color:var(--id-on-brand)}
 /* نص فوق السماوي = كحلي دايماً */
 body.brand .side .pill,.dz-rail .n,.dz-tabs .n,.dz a.card.go,body.brand .chip.grp.on,.asst-fab,.step.now i,.dz .step.now i,.pin.sel b{color:var(--on-accent)}
@@ -532,10 +522,10 @@ body.brand .bars .b,.tf-bar b{background:var(--accent2)}
 .st-asph{background:#06141C}
 /* المستند المطبوع يفضل أبيض وأسود في الوضعين */
 .doc{background:#fff!important;color:#111!important}.doc-prev{background:#E6ECEF}
-html[data-theme=dark] .doc-prev{background:#071C27}
+
 /* الشارات بألوانها الفاتحة: نص غامق دايماً عشان يتقري في الوضع الغامق */
 .badge,.pa .badge{color:#0A2230}
-html[data-theme=dark] .badge:not([style]){background:var(--tint2);color:var(--txt)}
+
 
 /* زرار اللغة والثيم */
 .prefs{display:flex;gap:6px;align-items:center;flex-shrink:0}
@@ -553,7 +543,7 @@ body.brand button{color:inherit}
 .asst-chk.ok{background:var(--good-bg);border-color:color-mix(in srgb,var(--good) 35%,transparent);color:var(--txt)}
 .badge{background:var(--tint2);color:var(--txt)}
 .badge[style],.info div span.badge[style],.pa .badge[style]{color:#0A2230}
-html[data-theme=dark] .badge[style]{filter:saturate(.85) brightness(.95)}
+
 /* الخلفيات الفاتحة القديمة بقت من الـ Tokens (بتتغيّر مع الثيم) */
 body.brand input[readonly],body.brand input:disabled,body.brand select:disabled,body.brand textarea:disabled{background:var(--tint2);color:var(--mut)}
 body.brand thead tr.f th,body.brand .mini th,body.brand table.brk tr.sum td{background:var(--tint2);color:var(--txt)}
@@ -609,8 +599,8 @@ body.brand .btn.gold:hover,body.brand .dz a.card.go:hover{background:#2CD0D8}
 .evl li div{display:flex;flex-direction:column;gap:1px}.evl li b{font-weight:600}
 .evl .ev-deliver i,.evl .ev-ok i,.evl .ev-settle i,.evl .ev-pod i{background:var(--id-good-bg);border-color:var(--id-good-bg);color:var(--id-good)}
 .evl .ev-bad i,.evl .ev-cancel i,.evl .ev-short i,.evl .ev-incident i{background:#fde3dc;border-color:#f0b4a4;color:#9c2f16}
-html[data-theme=dark] .evl .ev-deliver i,html[data-theme=dark] .evl .ev-ok i,html[data-theme=dark] .evl .ev-settle i,html[data-theme=dark] .evl .ev-pod i{background:var(--id-good-bg);border-color:var(--id-good);color:var(--id-good)}
-html[data-theme=dark] .evl .ev-bad i,html[data-theme=dark] .evl .ev-cancel i,html[data-theme=dark] .evl .ev-short i,html[data-theme=dark] .evl .ev-incident i{background:#45201a;border-color:#7d3a2c;color:#f6b8a6}
+
+
 .trip-trk p{margin:0 0 10px}.trip-trk .btn{margin-top:10px}
 @media (max-width:520px){.trip-steps span{font-size:11px}.optabs button{padding:8px 9px;font-size:13px}}
 .info .badge{white-space:normal;max-width:100%}
@@ -810,11 +800,8 @@ body .btn.hr-clock{white-space:nowrap;background:var(--id-good-strong);color:var
 body.brand.lx{--navy: var(--id-navy);--navy2: var(--id-navy-2);--deep:#071833;--panel-txt: var(--id-slate-light);--slate:#385860;--accent: var(--id-teal-2);--accent2: var(--id-teal-2);--accent-ink:#16708A;--accent-soft: var(--id-info-bg);--on-accent: var(--id-navy);--amber: var(--id-teal-2);--amber-hover:#6CC4D8;--on-amber: var(--id-navy);--gold: var(--id-teal-2);--blue: var(--id-link);   /* --amber = لون الزرار المهم = سماوي اللوجو */
   --primary:#0B2240;--primary-hover: var(--id-navy-2);--on-primary: var(--id-on-brand);--bg: var(--id-brand-tint);--surf: var(--id-on-brand);--card: var(--id-on-brand);--tint: var(--id-brand-tint);--tint2: var(--id-info-bg);--line:#DCE6EC;--line2:#C3D3DB;--ink: var(--id-navy);--txt: var(--id-navy);--mut:#5A6B7B;
   --sh2:0 12px 30px rgba(11,34,64,.10);--sh3:0 30px 70px rgba(7,24,51,.28)}
-html[data-theme=dark] body.brand.lx{
-  --navy:#081A33;--navy2:#0F2A4A;--deep:#050F20;--panel-txt:#A9BCCB;--accent: var(--id-teal-2);--accent2: var(--id-teal-2);--accent-ink: var(--id-blue-2);--accent-soft:#0F3348;--on-accent:#06142A;--primary: var(--id-teal-2);--primary-hover:#6CC4D8;--on-primary:#06142A;
-  --bg:#071A30;--surf:#0F2A44;--card:#0F2A44;--tint:#13314F;--tint2:#183A5C;--line:#1F4262;--line2:#2A5275;
-  --ink:#EAF2F7;--txt:#EAF2F7;--mut:#A9BCCB}
-html[data-theme=dark]:has(body.lx){background:#071A30}
+
+
 /* الأزرار: الكهرماني للأهم (زي زرار "طلب جديد" في التطبيق)، الكحلي أساسي */
 body.lx .btn.gold{background:var(--amber);color:var(--on-amber)}
 body.lx .btn.gold:hover{background:var(--amber-hover)}
@@ -825,8 +812,8 @@ body.lx .dz-tabs{background:var(--navy)}
 .dz-logo img{display:none}
 body.lx .dz-logo:has(img)>:not(img){display:none}
 body.lx .dz-logo img.lg-l{display:block;height:38px;width:auto}
-html[data-theme=dark] body.lx .dz-logo img.lg-l,body.lx .lx-foot .dz-logo img.lg-l{display:none}
-html[data-theme=dark] body.lx .dz-logo img.lg-d,body.lx .lx-foot .dz-logo img.lg-d{display:block;height:38px;width:auto}
+body.lx .lx-foot .dz-logo img.lg-l {display:none}
+body.lx .lx-foot .dz-logo img.lg-d {display:block;height:38px;width:auto}
 
 /* ---------- الهيدر ---------- */
 .lx-head{display:contents}
@@ -966,7 +953,7 @@ html[data-theme=dark] body.lx .dz-logo img.lg-d,body.lx .lx-foot .dz-logo img.lg
 .site.sb.lx-site .lx-cta .btn{background:var(--navy);color:var(--id-on-brand);min-height:48px;padding:0 22px;display:inline-flex;align-items:center}
 .site.sb.lx-site .lx-cta .btn.wa-ic{background:#25D366;color:var(--id-on-brand);gap:8px;text-decoration:none}.site.sb.lx-site .lx-cta .btn.wa-ic:hover{background:#1EBE5A}.btn.wa-ic{display:inline-flex;align-items:center;gap:8px;background:#25D366;color:var(--id-on-brand);text-decoration:none}
 .site.sb.lx-site .lx-cta .btn.line{background:transparent;color:var(--id-on-brand);border:1.5px solid rgba(255,255,255,.6)}
-html[data-theme=dark] .site.sb.lx-site .lx-cta .btn{background:#0B2240;color:var(--id-on-brand)}
+
 
 /* ---------- الفوتر ---------- */
 .dz-foot.lx-foot{display:block;padding:0;margin-top:72px;background:radial-gradient(rgba(255,255,255,.05) 1.2px,transparent 1.4px) 0 0/20px 20px,var(--deep);color:var(--id-slate-light)}
@@ -1026,8 +1013,8 @@ body.lx .side .brand a.dz-logo{display:flex;align-items:flex-start;justify-conte
 body.lx .side .brand a.dz-logo:hover{background:#fff}
 /* الشعار في كارت السايدبار: صورة اللوجو بس (النص الأبيض جوه الكارت الأبيض كان بيزق اللوجو لتحت) */
 body.lx .side .brand a.dz-logo>:not(img){display:none!important}
-html[data-theme=dark] body.lx .side .dz-logo img.lg-l,body.lx .side .dz-logo img.lg-l{display:block;width:100%;max-width:210px;height:auto}
-body.lx .side .dz-logo img.lg-d,html[data-theme=dark] body.lx .side .dz-logo img.lg-d{display:none}
+body.lx .side .dz-logo img.lg-l {display:block;width:100%;max-width:210px;height:auto}
+body.lx .side .dz-logo img.lg-d {display:none}
 body.lx .side{background:var(--navy)}
 body.lx .side a.on::before{background:var(--accent)}
 body.lx .mtop{background:var(--navy)}
@@ -1062,7 +1049,7 @@ body.lx .mtop{background:var(--navy)}
 .lx-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:calc(100% - 24px);max-width:1080px;margin:18px auto 0;box-sizing:border-box}
 .lx-stats div{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column}
 .lx-stats b{font:800 26px "Kufi","Plex Arabic",sans-serif;color:#0E5E96;font-variant-numeric:tabular-nums}
-html[data-theme=dark] .lx-stats b{color:var(--id-brand-ink)}
+
 .lx-stats span{color:var(--mut);font-size:14px}
 @media (min-width:900px){.lx-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .lx-trip{border-radius:24px;background:linear-gradient(160deg,#12305A,#0B2240);color:var(--id-on-brand);padding:22px;border:3px solid var(--id-teal-2);display:grid;gap:14px}
@@ -1115,7 +1102,7 @@ html[data-theme=dark] .lx-stats b{color:var(--id-brand-ink)}
 .lx-tabs{display:flex;gap:6px}
 .lx-tab{display:inline-flex;align-items:center;gap:6px;font:600 14px "Plex Arabic",sans-serif;border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:6px 14px;min-height:40px;cursor:pointer}
 .lx-tab[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:var(--id-on-brand)}.lx-tab[aria-selected="true"] svg{color:var(--accent)}
-html[data-theme=dark] .lx-tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+
 .lx-pane{padding:12px 4px 4px}
 .lx-qc{display:grid;gap:10px;grid-template-columns:1fr 1fr}
 .lx-qc label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mut);min-width:0}
@@ -1234,7 +1221,7 @@ body.brand .modal.rec>.actions:empty{display:none}
 .dr{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);text-decoration:none;color:inherit}
 .dr b{grid-row:1/3;align-self:center;padding:4px 10px;border-radius:8px;background:#E3EEF2;font-size:13px}.dr span{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dr small{color:var(--mut)}
 .dr.late{border-color:#F5B7B1;background:#FDF2F1}.dr.late small{color:#C0392B;font-weight:600}
-html[data-theme=dark] .dn{background:rgba(230,126,34,.12);border-color:rgba(230,126,34,.35)}html[data-theme=dark] .dr b{background:rgba(74,179,203,.18)}html[data-theme=dark] .dr.late{background:rgba(192,57,43,.12)}
+
 @media (max-width:760px){.dz-two{grid-template-columns:1fr}.dz-hero{padding:18px}.dz-hi h2{font-size:22px}.dq{flex:1 1 calc(50% - 8px);justify-content:center;padding:10px}.dk b{font-size:21px}.money .dk b{font-size:23px}.dk-row,.dk-row.money{grid-template-columns:repeat(2,1fr)}.dk{padding:12px}}
 /* كروت الأقسام تحت الملخص: أصغر ومتراصة */
 body.brand .dsec .cards,body.brand .dtab-p .cards{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-bottom:8px}
@@ -1247,7 +1234,7 @@ body.brand .dsec a.card:hover,body.brand .dtab-p a.card:hover{border-color:var(-
 .dtabs{display:flex;gap:4px;padding:6px;border-bottom:1px solid var(--line);background:var(--tint,#F3F8FA);overflow-x:auto;scrollbar-width:none}.dtabs::-webkit-scrollbar{display:none}
 .dtab{flex:0 0 auto;border:0;background:transparent;padding:9px 16px;border-radius:10px;font:inherit;font-weight:600;font-size:14px;color:var(--mut);cursor:pointer;white-space:nowrap}
 .dtab:hover{color:var(--ink);background:rgba(74,179,203,.1)}.dtab.on{background:var(--surf,#fff);color:#0E5E96;box-shadow:0 1px 4px rgba(11,34,64,.12)}
-html[data-theme=dark] .dtab.on{color:var(--id-brand-ink);background:rgba(255,255,255,.08)}
+
 .dtab-p{padding:14px}.dtab-p>.crm{margin:0}
 /* زرار فلتر شغّال (المتأخر بس، الأرشيف) */
 .btn.ghost.on,body.brand .btn.ghost.on{background:var(--tint,#EEF1F8);border-color:var(--accent);font-weight:700}
@@ -1581,13 +1568,9 @@ body.brand.lx:has(.login,.dz.site){
   --ink:#1A3841;--txt:#1A3841;--mut:#486E79;
   --sh2:0 1px 2px rgba(10,66,82,.06),0 14px 34px -18px rgba(10,66,82,.25);--sh3:0 1px 2px rgba(10,66,82,.06),0 28px 60px -24px rgba(10,66,82,.35);
   font-family:DZFrank,DZReadex,system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.7}
-html[data-theme=dark] body.brand.lx:has(.login,.dz.site){
-  --navy:#152329;--navy2:#24363D;--deep:#0F1A1F;--panel-txt:#CBD9DE;--slate:#93AAB2;--accent: var(--id-teal-2);--accent2: var(--id-teal-2);--accent-ink: var(--id-blue-2);--accent-soft:#2A3E46;--on-accent:#04222B;--amber: var(--id-teal-2);--amber-hover: var(--id-blue-2);--on-amber:#04222B;--gold: var(--id-teal-2);--blue: var(--id-blue-2);--primary: var(--id-teal-2);--primary-hover: var(--id-blue-2);--on-primary:#04222B;
-  --bg:#1B2A31;--surf:#24363D;--card:#24363D;--tint:#2A3E46;--tint2:#33474F;--line:#33474F;--line2:#466069;
-  --ink:#CBD9DE;--txt:#CBD9DE;--mut:#93AAB2;
-  --sh2:0 0 0 1px rgba(255,255,255,.04),0 20px 44px -22px rgba(0,0,0,.75);--sh3:0 0 0 1px rgba(255,255,255,.04),0 30px 60px -24px rgba(0,0,0,.8)}
-html[data-theme=dark]:has(.login,.dz.site){background:#1B2A31}
-html:not([data-theme=dark]):has(.login,.dz.site){background:#EAF5F8}
+
+
+
 body.brand.lx:has(.login,.dz.site) :is(h1,h2,h3,.login h1,.dz-logo b){font-family:DZReadex,DZFrank,system-ui,sans-serif;font-weight:700}
 body.brand.lx:has(.login,.dz.site) .site.sb.lx-site :is(section h2,.lx-hero .st-say h1){font-family:DZReadex,DZFrank,system-ui,sans-serif;font-weight:700}
 body.brand.lx:has(.login,.dz.site) .lx-steps :is(b,strong,.n,.num){font-family:DZReem,DZReadex,sans-serif}
@@ -1595,14 +1578,14 @@ body.brand.lx:has(.login,.dz.site) input,body.brand.lx:has(.login,.dz.site) sele
 body.brand.lx:has(.login,.dz.site) input:focus,body.brand.lx:has(.login,.dz.site) select:focus,body.brand.lx:has(.login,.dz.site) textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
 body.brand.lx:has(.login,.dz.site) .btn{background:var(--accent);color:var(--on-accent);border-radius:12px;font-weight:600}
 body.brand.lx:has(.login,.dz.site) .btn:hover{background:var(--accent2);color:var(--id-on-brand)}
-html[data-theme=dark] body.brand.lx:has(.login,.dz.site) .btn:hover{background:var(--amber-hover);color:var(--on-accent)}
+
 body.brand.lx:has(.login,.dz.site) .btn.ghost,body.brand.lx:has(.login,.dz.site) .btn.line{background:transparent;color:var(--ink);border:1.5px solid var(--line2)}
 body.brand.lx:has(.login,.dz.site) .btn.ghost:hover,body.brand.lx:has(.login,.dz.site) .btn.line:hover{background:var(--tint2);color:var(--ink)}
 body.brand.lx:has(.login,.dz.site) .login{background:var(--surf);border:1px solid var(--line);box-shadow:var(--sh2)}
 body.brand.lx:has(.login,.dz.site) .site.sb.lx-site .st-hero.lx-hero{background:radial-gradient(rgba(255,255,255,.07) 1.2px,transparent 1.4px) 0 0/20px 20px,radial-gradient(60% 70% at 85% 10%,rgba(76,179,205,.30),transparent 70%),var(--navy)}
 body.brand.lx:has(.login,.dz.site) .site.sb.lx-site .sb-apps-in{background:radial-gradient(rgba(255,255,255,.06) 1.2px,transparent 1.4px) 0 0/20px 20px,radial-gradient(60% 80% at 100% 0%,rgba(76,179,205,.24),transparent 70%),var(--navy)}
 body.brand.lx:has(.login,.dz.site) .site.sb.lx-site .st-contact.lx-cta{background:linear-gradient(110deg,#1B6E88,var(--id-teal-2));color:var(--id-on-brand)}
-html[data-theme=dark] body.brand.lx:has(.login,.dz.site) .site.sb.lx-site .lx-cta .btn{background:#152329;color:#CBD9DE}
+
 body.brand.lx:has(.login,.dz.site) .site.sb.lx-site .lx-hero .st-say h1 em{color:#7FD3E4}
 body.brand.lx:has(.login,.dz.site) :is(.lx-strip,.lx-dock>*,.lx-steps p,.lx-shots small,.dz-foot,.dz-foot .dz-nap){color:var(--panel-txt)}
 body.brand.lx:has(.login,.dz.site) .site.sb.lx-site .lx-dock>*{color:var(--panel-txt)}
@@ -1776,7 +1759,7 @@ body.brand .shell.open .mshade{display:block!important}
 .ph-cs{color:var(--mut);font-size:12.5px}.ph-mini{display:flex;gap:12px;font-size:13px;flex-wrap:wrap}
 .ph-right{display:flex;flex-direction:column;gap:12px;min-width:0}
 .ph-map{height:340px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
-html[data-theme=dark] .ph-map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.7)}
+
 .ph-pin span{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:2px solid #06202B;color:#06202B;font-weight:800;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
 .ph-pin span.sel{outline:3px solid #fff;transform:scale(1.15)}
 .ph-detail{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
@@ -2160,49 +2143,46 @@ html[data-ffam="sans"] body, html[data-ffam="sans"] body *{font-family:"Cairo","
   body:has(.shell) #asst-fab:not([hidden]):focus-visible{outline:3px solid #8FD3E4;outline-offset:2px}
 }
 
-/* ===== الوضع الغامق الافتراضي (باليتة identity v2.3) ===== */
-html[data-theme="dark"]{--bg: var(--id-navy);--card: var(--id-navy-2);--surf:#33373B;--line: var(--id-brand-line);--line2: var(--id-line-2);--txt: var(--id-text);--ink: var(--id-text);--mut: var(--id-muted);--panel-txt: var(--id-text-2);--navy: var(--id-navy-2);--navy2:#33373B;--accent: var(--id-brand);--accent2: var(--id-brand-2);--accent-ink: var(--id-brand-ink);--accent-soft: var(--id-brand-soft);--on-accent: var(--id-on-brand);--primary: var(--id-brand);--primary-hover: var(--id-brand-dark);--on-primary: var(--id-on-brand);--brand: var(--id-brand);--brand-soft: var(--id-brand-soft);--brand-tint: var(--id-brand-tint);--brand-line: var(--id-brand-line);--brand-dark: var(--id-brand-dark);--text: var(--id-text);--text-2: var(--id-text-2);--muted: var(--id-muted);--good: var(--id-good);--good-bg: var(--id-good-bg);--bad: var(--id-red-solid);--bad-bg: var(--id-bad-bg);--warn-fg: var(--id-warn-text);--warn-bg: var(--id-warn-bg);--info-fg: var(--id-brand-ink);--info-bg: var(--id-brand-soft);color-scheme:dark;background:var(--id-bg)}
-html[data-theme="dark"] body.brand{--bg: var(--id-navy);--card: var(--id-navy-2);--surf:#33373B;--tint:#2E3236;--tint2:#33373B;--line: var(--id-brand-line);--line2: var(--id-line-2);--ink: var(--id-text);--txt: var(--id-text);--mut: var(--id-muted);--panel-txt: var(--id-text-2);--navy: var(--id-navy-2);--navy2:#33373B;--accent: var(--id-brand);--accent2: var(--id-brand-2);--accent-ink: var(--id-brand-ink);--accent-soft: var(--id-brand-soft);--primary: var(--id-brand);--primary-hover: var(--id-brand-dark);--on-primary: var(--id-on-brand);--brand: var(--id-brand);--brand-soft: var(--id-brand-soft);--brand-tint: var(--id-brand-tint);--brand-line: var(--id-brand-line);--brand-dark: var(--id-brand-dark);--text: var(--id-text);--text-2: var(--id-text-2);--muted: var(--id-muted);--good: var(--id-good);--good-bg: var(--id-good-bg);--bad: var(--id-red-solid);--bad-bg: var(--id-bad-bg);--warn-fg: var(--id-warn-text);--warn-bg: var(--id-warn-bg);--info-fg: var(--id-brand-ink);--info-bg: var(--id-brand-soft);color-scheme:dark}
-html[data-theme="dark"] body{background:var(--id-bg);color:var(--id-text)}
-html[data-theme="dark"] .card,html[data-theme="dark"] .panel,html[data-theme="dark"] .login,html[data-theme="dark"] .modal,html[data-theme="dark"] .dlg-box,html[data-theme="dark"] .tbl,html[data-theme="dark"] .tblin,html[data-theme="dark"] .box,html[data-theme="dark"] .stat,html[data-theme="dark"] .kpi,html[data-theme="dark"] .ntf-box,html[data-theme="dark"] .asst-box,html[data-theme="dark"] .asst-panel,html[data-theme="dark"] .sheet,html[data-theme="dark"] .menu-pop,html[data-theme="dark"] .umenu>div{background:var(--id-card);color:var(--id-text);border-color:var(--id-line)}
-html[data-theme="dark"] .side,html[data-theme="dark"] .mtop,html[data-theme="dark"] .sys-top,html[data-theme="dark"] .dz-top,html[data-theme="dark"] .dz-rail,html[data-theme="dark"] .dz-tabs,html[data-theme="dark"] .umenu summary{background:var(--id-card);color:var(--id-text);border-color:var(--id-line)}
-html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:var(--id-brand-line);color:var(--id-text);border-color:var(--id-line-2)}
-html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder{color:var(--id-muted)}
-html[data-theme="dark"] input[readonly],html[data-theme="dark"] input:disabled,html[data-theme="dark"] select:disabled{background:var(--id-card);color:var(--id-muted)}
-html[data-theme="dark"] table{background:transparent;color:var(--id-text)}
-html[data-theme="dark"] th{background:var(--id-brand-line);color:var(--id-text-2);border-color:var(--id-line)}
-html[data-theme="dark"] td{border-color:var(--id-line);color:var(--id-text)}
-html[data-theme="dark"] tr:nth-child(even) td{background:var(--id-card)}
-html[data-theme="dark"] tr:hover td{background:var(--id-brand-line)}
-html[data-theme="dark"] .muted,html[data-theme="dark"] small{color:var(--id-muted)}
-html[data-theme="dark"] .btn.ghost{color:var(--id-text);border-color:var(--id-line-2)}
-html[data-theme="dark"] .seg{background:var(--id-brand-line);border-color:var(--id-line-2)}
-html[data-theme="dark"] .seg button{color:var(--id-text-2)}
-html[data-theme="dark"] .seg button.on{background:var(--id-brand);color:var(--id-on-brand)}
-html[data-theme="dark"] .badge{color:#1E2023}
-html[data-theme="dark"] .err{background:var(--id-bad-bg);color:var(--id-bad-text);border-color:#5A2E29}
-html[data-theme="dark"] .ann-bar,html[data-theme="dark"] .app-ban{background:var(--id-brand-line);color:var(--id-text);border-color:var(--id-line)}
-html[data-theme="dark"] .mshade{background:rgba(0,0,0,.55)}
-html[data-theme="dark"] a{color:var(--id-brand-ink)}
-html[data-theme="dark"] .doc{background:#fff!important;color:#111!important}
 
-/* الوضع الغامق: توكنز الهوية (identity-tokens) */
-html[data-theme="dark"] body.brand.lx{--bg: var(--id-navy);--card: var(--id-navy-2);--brand: var(--id-brand);--brand-soft: var(--id-brand-soft);--brand-tint: var(--id-brand-tint);--brand-line: var(--id-brand-line);--brand-dark: var(--id-brand-dark);--text: var(--id-text);--text-2: var(--id-text-2);--muted: var(--id-muted);--line: var(--id-brand-line);--line-2: var(--id-line-2);--warn-bg: var(--id-warn-bg);--warn-line: var(--id-warn-line);--warn-text: var(--id-warn-text);--bad-bg: var(--id-bad-bg);--bad-text: var(--id-bad-text);--good-bg: var(--id-good-bg);--good-text: var(--id-good);}
 
-/* إصلاحات الوضع الغامق: هيرو + أزرار + بحث + أرقام */
-html[data-theme="dark"] .dz-hero{background:var(--id-card)!important;color:var(--id-text)!important;border-color:var(--id-line)!important}
-html[data-theme="dark"] .dz-hero *,html[data-theme="dark"] .dz-hero h1,html[data-theme="dark"] .dz-hero h2{color:var(--id-text)!important}
-html[data-theme="dark"] .dz-hero .muted,html[data-theme="dark"] .dz-hero small{color:var(--id-muted)!important}
-html[data-theme="dark"] .btn.ghost,html[data-theme="dark"] .btn.ghost.sm{color:var(--id-text)!important;background:transparent!important;border-color:var(--id-line-2)!important}
-html[data-theme="dark"] .sys-search,html[data-theme="dark"] .mtop-search{background:var(--id-brand-line)!important;color:var(--id-text-2)!important;border-color:var(--id-line-2)!important}
-html[data-theme="dark"] .sys-search *,html[data-theme="dark"] .mtop-search *{color:var(--id-text-2)!important}
-html[data-theme="dark"] .sys-search kbd{color:var(--id-muted)!important;border-color:var(--id-line-2)!important}
-html[data-theme="dark"] .dz .card .n,html[data-theme="dark"] .card .n,html[data-theme="dark"] .kpi .n{color:var(--id-brand-ink)!important}
-html[data-theme="dark"] .card h3,html[data-theme="dark"] .panel h3,html[data-theme="dark"] .card h4{color:var(--id-text)!important}
-html[data-theme="dark"] .dz-me,html[data-theme="dark"] .umenu summary{color:var(--id-text)!important}
-html[data-theme="dark"] .dtab-wrap,html[data-theme="dark"] .dtab-p{background:var(--id-card)!important;border-color:var(--id-line)!important}
-html[data-theme="dark"] .asst-fab{background:var(--id-brand)!important}
-html[data-theme="dark"] .dsec .card{background:var(--id-card)!important;border-color:var(--id-line)!important;color:var(--id-text)!important}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 /* === بند تحديد الأزرار: مختار / عادي / hover / focus — على الفاتح والغامق === */
 /* المختار: تيل ممتلئ ونص أبيض */
 .seg button.on,.chip.on,.tabs button.on,.mt-s.on,.st-chips button.on,.dtab.on,.dtab[aria-selected="true"]{background:var(--id-brand)!important;color:var(--id-on-brand)!important;border-color:var(--id-brand)!important;font-weight:700!important;box-shadow:none!important}
@@ -2216,12 +2196,11 @@ html[data-theme="dark"] .dsec .card{background:var(--id-card)!important;border-c
 .btn.ghost{background:transparent;border:1px solid #C3CDD3;color:var(--id-brand-dark)}
 .btn.ghost:hover{background:rgba(46,143,168,.1);border-color:var(--id-brand);color:var(--id-brand-dark)}
 .btn:not(.ghost):not(.gold):not(.danger):hover{filter:brightness(.94)}
-/* الوضع الغامق */
-html[data-theme="dark"] .seg button:not(.on),html[data-theme="dark"] .chip:not(.on),html[data-theme="dark"] .tabs button:not(.on),html[data-theme="dark"] .mt-s:not(.on),html[data-theme="dark"] .st-chips button:not(.on){color:var(--id-text-2)!important;border-color:var(--id-line-2)!important}
-html[data-theme="dark"] .seg button:not(.on):hover,html[data-theme="dark"] .chip:not(.on):hover,html[data-theme="dark"] .tabs button:not(.on):hover,html[data-theme="dark"] .mt-s:not(.on):hover{background:rgba(143,211,228,.14)!important;border-color:var(--id-blue-2)!important;color:var(--id-brand-ink)!important}
-html[data-theme="dark"] .seg button:focus-visible,html[data-theme="dark"] .chip:focus-visible,html[data-theme="dark"] .tabs button:focus-visible,html[data-theme="dark"] .mt-s:focus-visible,html[data-theme="dark"] .dtab:focus-visible,html[data-theme="dark"] .btn:focus-visible,html[data-theme="dark"] button:focus-visible,html[data-theme="dark"] a:focus-visible{outline-color:var(--id-blue-2)!important}
-html[data-theme="dark"] .btn.ghost{background:transparent;border-color:var(--id-line-2);color:var(--id-brand-ink)}
-html[data-theme="dark"] .btn.ghost:hover{background:rgba(143,211,228,.12);border-color:var(--id-blue-2);color:var(--id-brand-ink)}
+
+
+
+
+
 /* اللوجو في القائمة: المارك + «ديزل» بحجم كامل — إلغاء قواعد الريل المطوي القديمة (.shell:not(.open)) */
 body.brand.lx .shell:not(.open) .side .brand .dz-logo img.dz-mark,
 body.brand .shell:not(.open) .side .brand .dz-logo img.dz-mark,
@@ -2235,8 +2214,8 @@ body.brand.lx .side .brand .dz-logo .dz-name{
 body.brand.lx .side .brand a.dz-logo{background-image:url(/img/logo.png);background-repeat:no-repeat;background-position:center top;background-size:116px auto;background-color:transparent!important;width:116px;height:122px;margin:0 auto!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;display:block!important}
 body.brand.lx .side .brand a.dz-logo:hover{background-color:transparent!important}
 body.brand.lx .side .brand a.dz-logo img,body.brand.lx .side .brand a.dz-logo .dz-name{display:none!important}
-html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo{background-image:url(/img/logo-light.png)}
-html[data-theme="dark"] body.brand.lx .side .brand{border-bottom-color:rgba(255,255,255,.08)!important}
+
+
 /* اللوجو صورة واحدة: إخفاء المارك القديم والنص (كانوا لسه ظاهرين فوق الصورة) */
 body.brand.lx .shell:not(.open) .side .brand .dz-logo img,
 body.brand.lx .shell:not(.open) .side .brand .dz-logo .dz-name,
@@ -2250,7 +2229,7 @@ body.brand.lx .side .brand .dz-logo img.dz-mark,
 body.brand.lx .side .brand .dz-logo img{display:none!important}
 body.brand.lx .shell:not(.open) .side .brand a.dz-logo,
 body.brand.lx .side .brand a.dz-logo{height:122px!important;min-height:122px!important;width:116px!important;max-width:116px!important}
-/* === اللوجو الكامل (اللاتيني: المارك + Diziel + الشاحنة) صورة واحدة في السايدبار — كارت شفاف === */
+/* === اللوجو الكامل (اللاتيني: المارك + DizieL + الشاحنة) صورة واحدة في السايدبار — كارت شفاف === */
 body.brand.lx .shell:not(.open) .side .brand a.dz-logo,
 body.brand.lx .side .brand a.dz-logo{
   background-image:url(/img/logo.png)!important;
@@ -2258,10 +2237,8 @@ body.brand.lx .side .brand a.dz-logo{
   background-color:transparent!important;
   width:212px!important;max-width:212px!important;height:62px!important;min-height:62px!important;
   margin:0 auto!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;display:block!important}
-html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo{background-image:url(/img/logo-light.png)!important}
-/* الغامق: نفس تخصيص القاعدة اللي كسبانة (فيها .shell:not(.open)) عشان نسخة الغامق تكسب */
-html[data-theme="dark"] body.brand.lx .shell:not(.open) .side .brand a.dz-logo,
-html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo{background-image:url(/img/logo-light.png)!important}
+
+
 /* === اللوجو بألوانه الأصلية: بلاطة فاتحة في الغامق، شفاف في الفاتح === */
 body.brand.lx .shell:not(.open) .side .brand a.dz-logo,
 body.brand.lx .side .brand a.dz-logo{
@@ -2270,12 +2247,7 @@ body.brand.lx .side .brand a.dz-logo{
   background-color:transparent!important;border:0!important;box-shadow:none!important;
   width:196px!important;max-width:196px!important;height:72px!important;min-height:72px!important;
   padding:0!important;box-sizing:border-box!important;border-radius:12px!important;margin:0 auto!important;display:block!important}
-html[data-theme="dark"] body.brand.lx .shell:not(.open) .side .brand a.dz-logo,
-html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo{
-  background-image:url(/img/logo.png)!important;
-  background-color:#F5F7F9!important;background-origin:content-box!important;background-clip:padding-box!important;
-  padding:10px!important;height:76px!important;min-height:76px!important;border-radius:12px!important;
-  box-shadow:0 2px 8px rgba(0,0,0,.18)!important}
+
 
 /* === المساعد: عرض 380px على الديسكتوب + تنبيه الناقص بزرار إغلاق في آخر البانل === */
 @media (min-width:521px){.asst{width:min(380px,calc(100vw - 24px))!important}}
@@ -2297,7 +2269,7 @@ html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo{
 #main .btn:not(.gold):not(.danger):hover{border-color:var(--accent)!important;background:rgba(46,143,168,.10)!important;color:var(--accent-ink,var(--id-brand-dark))!important}
 /* 4) الحالات: focus بالكيبورد / active / disabled / loading */
 #main .btn:focus-visible,#main .dq:focus-visible,#main .dtab:focus-visible,#main .dq-btn:focus-visible{outline:3px solid var(--accent)!important;outline-offset:2px!important}
-html[data-theme="dark"] #main .btn:focus-visible,html[data-theme="dark"] #main .dq:focus-visible,html[data-theme="dark"] #main .dtab:focus-visible,html[data-theme="dark"] #main .dq-btn:focus-visible{outline-color:var(--id-blue-2)!important}
+
 #main .btn:active,#main .dq:active,#main .dq-btn:active{transform:translateY(1px)}
 #main .btn[disabled],#main .btn:disabled,#main .dq[aria-disabled="true"]{opacity:.55!important;cursor:not-allowed!important;pointer-events:none}
 #main .btn[aria-busy="true"],#main .btn.is-loading{position:relative;color:transparent!important}
@@ -2363,33 +2335,13 @@ html[data-theme="dark"] #main .btn:focus-visible,html[data-theme="dark"] #main .
   #main .hq-wrap>*{grid-column:1/-1!important;min-width:0!important}
   #main .hq-wrap>.hq-card{grid-column:auto!important}
 }
-/* p87logo — الوضع الغامق: نسخة اللوجو المرسومة للخلفية الغامقة، بدون بلاطة فاتحة */
-html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo,
-html[data-theme="dark"] body.brand.lx .shell:not(.open) .side .brand a.dz-logo{
-  background-image:url(/img/logo-light.png)!important;
-  background-color:transparent!important;
-  background-origin:border-box!important;background-clip:border-box!important;
-  background-repeat:no-repeat!important;background-position:center center!important;background-size:contain!important;
-  padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;
-  width:196px!important;max-width:196px!important;height:72px!important;min-height:72px!important;margin:0 auto!important;display:block!important}
-/* p87logo2 — البلاطة ترجع في الغامق بس بدرجة غامقة (--raised) */
-html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo,
-html[data-theme="dark"] body.brand.lx .shell:not(.open) .side .brand a.dz-logo{background-color:var(--raised,var(--id-brand-line))!important;
-  background-origin:content-box!important;background-clip:padding-box!important;
-  padding:10px!important;border-radius:12px!important;
-  box-shadow:0 2px 8px rgba(0,0,0,.25)!important;
-  width:196px!important;max-width:196px!important;height:76px!important;min-height:76px!important}
-/* الرايل المطوي في الغامق: بلاطة غامقة + مارك نسخة الغامق */
-html[data-theme="dark"] body.dz-rail.dz-rail .shell .side .brand a.dz-logo{background-color:var(--raised,var(--id-brand-line))!important;
-  background-image:url(/img/dz-mark-light.png)!important;
-  background-size:30px 30px!important;background-position:center center!important;background-repeat:no-repeat!important;
-  background-origin:border-box!important;background-clip:border-box!important;
-  width:46px!important;max-width:46px!important;min-width:46px!important;
-  height:46px!important;min-height:46px!important;padding:0!important;border-radius:13px!important;margin:0 auto!important;box-shadow:none!important}
+
+
+
 
 /* p87hq — مارك ديزل الحقيقي بدل حرف D في هيدر المقر */
 #main .hq-mark{display:inline-block;width:34px;height:34px;flex:0 0 auto;background:url(/img/dz-mark.png) center center/contain no-repeat}
-html[data-theme="dark"] #main .hq-mark{background-image:url(/img/dz-mark-light.png)}
+
 /* p88scroll — سكرول بار رفيع موحّد، يبان عند الهوفر */
 *{scrollbar-width:thin;scrollbar-color:transparent transparent}
 html:hover *{scrollbar-color:var(--line2,#3A3E43) transparent}
@@ -2447,7 +2399,7 @@ html:hover ::-webkit-scrollbar-thumb{background:var(--line2,#3A3E43)}
 .login .dz-gbtn,.login .dz-gbtn-face{border-color:#3A3E43 !important;color:#ECEEF0 !important}
 
 /* 2026-12-06: مارك الـ D بالطير في السايدبار (المارك الأصلي dz-mark.png على بلاطة فاتحة) */
-body.brand.lx .side .brand a.dz-logo,html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo,html[data-theme="light"] body.brand.lx .side .brand a.dz-logo{background-image:url(/img/dz-mark.png?v=20261206f)!important;background-repeat:no-repeat!important;background-position:center center!important;background-size:78px auto!important;background-color:#fff!important;width:104px!important;height:104px!important;border-radius:16px!important;box-shadow:0 4px 14px rgba(0,0,0,.18)!important;margin:0 auto!important;padding:0!important;border:0!important;display:block!important}
+body.brand.lx .side .brand a.dz-logo, html[data-theme="light"] body.brand.lx .side .brand a.dz-logo {background-image:url(/img/dz-mark.png?v=20261206f)!important;background-repeat:no-repeat!important;background-position:center center!important;background-size:78px auto!important;background-color:#fff!important;width:104px!important;height:104px!important;border-radius:16px!important;box-shadow:0 4px 14px rgba(0,0,0,.18)!important;margin:0 auto!important;padding:0!important;border:0!important;display:block!important}
 body.brand.lx .side .brand a.dz-logo:hover{background-color:#fff!important}
 body.brand.lx .side .brand a.dz-logo::before,body.brand.lx .side .brand a.dz-logo::after{display:none!important;content:none!important}
 
@@ -2463,13 +2415,13 @@ body.brand.lx .side .brand a.dz-logo::before,body.brand.lx .side .brand a.dz-log
   .asst-item,.asst-ok{white-space:normal!important;max-width:100%!important;min-width:0!important;overflow-wrap:anywhere!important}
   .asst-fab{left:12px!important;right:auto!important;max-width:calc(100vw - 24px)!important}
 }
-html[data-theme=dark] .asst-ok{background:#12313F!important;border-color:#2B5568!important;color:var(--id-text)!important}
-html[data-theme=dark] .asst-item{background:#173B4C!important;border-color:#2B5568!important;color:var(--id-text)!important}
-html[data-theme=dark] .asst-item:hover{background:#1E4A5E!important;border-color:var(--accent)!important}
-html[data-theme=dark] .asst-item.res b,html[data-theme=dark] .asst-b h4,html[data-theme=dark] .asst-steps li{color:var(--id-text)!important}
-html[data-theme=dark] .asst-chk{background:#173B4C!important;border-color:#2B5568!important;color:var(--id-text)!important}
-html[data-theme=dark] .asst-chk.warn{background:#3A2E12!important;border-color:#6B5416!important;color:#F6E7BE!important}
-html[data-theme=dark] .asst-chk.ok{background:var(--id-good-bg)!important;border-color:var(--id-good)!important;color:var(--id-good)!important}
+
+
+
+
+
+
+
 
 /* 2026-12-06: تطبيق العميل — تاب بار 7 عناصر (4 أقسام + الدليل + اللغة + الوضع) وشرائح أنواع النقل */
 .dz-tabs.dz-tabs7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:stretch;gap:0;padding:6px 2px calc(7px + env(safe-area-inset-bottom))}
@@ -2684,9 +2636,9 @@ body:has(.dz-upd-bar) .dz-tabs{bottom:0 !important}
 .spk-item{width:100%;text-align:start;background:var(--surf,#fff);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:14px;color:inherit}
 .spk-item.on{border-color:var(--accent);background:var(--accent);color:var(--id-on-brand);font-weight:700}
 .spk-empty{padding:12px;color:var(--mut);font-size:13px}
-html[data-theme="dark"] .spk-sheet{background:var(--id-card);color:var(--id-text);border-color:var(--id-line)}
-html[data-theme="dark"] .spk-item{background:var(--id-brand-tint);border-color:var(--id-line);color:var(--id-text)}
-html[data-theme="dark"] .spk-btn{background:var(--id-brand-tint);border-color:var(--id-line);color:var(--id-text)}
+
+
+
 
 .tpk .spk{margin-bottom:8px}
 .tpk .spk:last-child{margin-bottom:0}
@@ -2696,8 +2648,7 @@ html[data-theme="dark"] .spk-btn{background:var(--id-brand-tint);border-color:va
 .pl-row .spk-item{flex:1;text-align:right;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
 .pl-lbl{color:#0FA3B1;font-size:11px}
 .pl-del{flex:0 0 40px;border:1px solid #E3C4C4;background:#FDF3F3;color:#B42318;border-radius:10px;font-size:18px;line-height:1;cursor:pointer}
-html[data-theme="dark"] input[type=checkbox],html[data-theme="dark"] input[type=radio]{color-scheme:dark}   /* darkchecks */
-html[data-theme="dark"] .pl-del{background:var(--id-bad-bg);border-color:#7D3A2C;color:#F6B8A6}   /* placesbook5 */
+      /* placesbook5 */
 .spk-h{font-weight:700;padding:2px 4px 8px}
 
 /* 2026-12-07: خطوات فورم الطلب مرقمة وقابلة للرجوع، وخطوة مراجعة قبل الإرسال */
@@ -2716,20 +2667,14 @@ html[data-theme="dark"] .pl-del{background:var(--id-bad-bg);border-color:#7D3A2C
 
 .dz-pricebox{border:1px solid var(--line2,#dfe3e8);background:var(--tint,#fafbfc);color:var(--txt,inherit)}
 .dz-req-modal .modal-b .dz-req-badge{background:var(--surf,#fff);color:var(--txt,#0f172a);border-color:var(--line2,#dfe3e8)}
-html[data-theme="dark"] .err:empty,.dz-req-modal .err:empty{display:none}
+.dz-req-modal .err:empty {display:none}
 
 /* a11y sidebar light */
 /* a11y (h60): تباين نصوص السايدبار في الوضع الفاتح — لازم 4.5:1 على الخلفية البيضاء */
 /* السطر اللي تحت اللوجو (الشبكة العنكبوتية للنقل البري): كان #8C9BBB = 2.79 */
 body.brand.lx .shell .side .brand small{color:#4E6280!important}   /* 6.21 */
 /* عناوين الأقسام (.sep / .lb): كانت #6B7C85 = 4.33 */
-body.brand.lx .side .sep,body.brand.lx .side .sep .lb{color:#566771!important}   /* 5.88 */
-
-/* a11y (h61): الباتش الأول (h60) كان بيغيّر ألوان السايدبار في الوضع الغامق كمان
-   لأن الوضعين بيشيلوا نفس الكلاس body.brand.lx. الأسطر دي بترجّع الوضع الغامق زي ما كان. */
-html[data-theme="dark"] body.brand.lx .shell .side .brand small{color:#8C9BBB!important}   /* 5.02 على #292C30 */
-html[data-theme="dark"] body.brand.lx .side .sep,
-html[data-theme="dark"] body.brand.lx .side .sep .lb{color:var(--id-muted)!important}   /* 5.37 على #292C30 */
+body.brand.lx .side .sep,body.brand.lx .side .sep .lb{color:#566771!important}         /* 5.37 على #292C30 */
 
 /* جرس الإشعارات مايتضغطش ولا يتزحلق بره الهيدر لو اسم المستخدم طويل (1280px وما فوق) */
 .sys-top .ntf-bell,.mtop .ntf-bell{flex:0 0 auto!important}
@@ -2742,12 +2687,9 @@ html[data-theme="dark"] body.brand.lx .side .sep .lb{color:var(--id-muted)!impor
 #main .seg[aria-label="نوع المهام"] > .btn:not(.ghost):hover{background:#17505E !important;border-color:#17505E !important}
 #main .seg[aria-label="نوع المهام"] > .btn.on small,
 #main .seg[aria-label="نوع المهام"] > .btn:not(.ghost) small{color:var(--id-on-brand) !important;opacity:.92}
-html[data-theme="dark"] #main .seg[aria-label="نوع المهام"] > .btn.on,
-html[data-theme="dark"] #main .seg[aria-label="نوع المهام"] > .btn:not(.ghost){background:var(--id-blue-2) !important;color:#06252B !important;border:1px solid var(--id-blue-2) !important;box-shadow:0 2px 10px rgba(143,211,228,.22) !important}
-html[data-theme="dark"] #main .seg[aria-label="نوع المهام"] > .btn.on:hover,
-html[data-theme="dark"] #main .seg[aria-label="نوع المهام"] > .btn:not(.ghost):hover{background:#B4E3EF !important;border-color:#B4E3EF !important}
-html[data-theme="dark"] #main .seg[aria-label="نوع المهام"] > .btn.on small,
-html[data-theme="dark"] #main .seg[aria-label="نوع المهام"] > .btn:not(.ghost) small{color:#06252B !important;opacity:.9}
+
+
+
 
 /* 2026-12-07 (72865942): «ابدأ من هنا» بالثيم الغامق — القواعد القديمة كانت بألوان فاتحة (خلفية بيضا) ومتغيرات الثيم مش معرّفة على :root */
 .dz-gstart{background:#102329 !important;border:1px solid #2b5561 !important;border-radius:14px}
@@ -2945,66 +2887,44 @@ body:has(.dz-tabs) .asst-fab,body:has(.dz-tabs) #asst-fab{bottom:calc(88px + env
 [data-agsec].btn{ padding:5px 12px; font-size:13px; white-space:nowrap }
 
 
-/* ===== إصلاحات الوضع الغامق: خلفيات فاتحة محروقة (2026-12-08) ===== */
-html[data-theme="dark"] thead tr.f th{background:color-mix(in srgb, #EEF1F8 16%, var(--id-bg))}
-html[data-theme="dark"] tbody tr:hover{background:color-mix(in srgb, #F6F8FD 16%, var(--id-bg))}
-html[data-theme="dark"] tfoot td{background:color-mix(in srgb, #FFF7E0 16%, var(--id-bg))}
-html[data-theme="dark"] .info{background:color-mix(in srgb, #F6F8FD 16%, var(--id-bg))}
-html[data-theme="dark"] .pa.off{background:color-mix(in srgb, #F4F5F8 16%, var(--id-bg))}
-html[data-theme="dark"] .btn.install:hover{background:color-mix(in srgb, #FFF7E0 16%, var(--id-bg))}
-html[data-theme="dark"] .tbl.stmt tfoot td.sk{background:color-mix(in srgb, #FFF7E0 16%, var(--id-bg))}
-html[data-theme="dark"] .tbl.stmt tr.heldrow td.sk{background:color-mix(in srgb, #FAFBFD 16%, var(--id-bg))}
-html[data-theme="dark"] .badge.held{background:color-mix(in srgb, #E4E9FB 16%, var(--id-bg))}
-html[data-theme="dark"] .tbl.stmt tfoot td{background:color-mix(in srgb, #FFF7E0 16%, var(--id-bg))}
-html[data-theme="dark"] table.brk tr.sum td{background:color-mix(in srgb, #F6F8FD 16%, var(--id-bg))}
-html[data-theme="dark"] .kcol{background:color-mix(in srgb, #EEF0F6 16%, var(--id-bg))}
-html[data-theme="dark"] .kcol.over{background:color-mix(in srgb, #E7E5FB 16%, var(--id-bg))}
-html[data-theme="dark"] body.brand .kcol{background:color-mix(in srgb, #ECE9E1 16%, var(--id-bg))}
-html[data-theme="dark"] .bol-dh{background:color-mix(in srgb, #EEEEEE 16%, var(--id-bg))}
-html[data-theme="dark"] .sb-ph-stats div{background:color-mix(in srgb, #F2F5F7 16%, var(--id-bg))}
-html[data-theme="dark"] .lx-tip-bar{background:color-mix(in srgb, #E3EEF2 16%, var(--id-bg))}
-html[data-theme="dark"] .rec-lost:hover{background:color-mix(in srgb, #FDF2E3 16%, var(--id-bg))}
-html[data-theme="dark"] .dn:hover{background:color-mix(in srgb, #FDEBD6 16%, var(--id-bg))}
-html[data-theme="dark"] .dz-acard,.dz-rcard{background:var(--id-card)}
-html[data-theme="dark"] .dz-stages12{background:color-mix(in srgb, #F8FAFC 16%, var(--id-bg))}
-html[data-theme="dark"] .dz-s12-list li{background:var(--id-card)}
-html[data-theme="dark"] .dz-gd-steps button{background:var(--id-card)}
-html[data-theme="dark"] .dz-gs-3 li{background:color-mix(in srgb, #F8FAFC 16%, var(--id-bg))}
-html[data-theme="dark"] .dz-nav{background:var(--id-card)}
-html[data-theme="dark"] .mp-block{background:color-mix(in srgb, #FFF8E1 16%, var(--id-bg))}
-html[data-theme="dark"] .dz-req-modal .modal-b .dz-req-badge{background:var(--id-card)}
-html[data-theme="dark"] .pend-banner{background:color-mix(in srgb, #FFF8E6 16%, var(--id-bg))}
-html[data-theme="dark"] .dz-acc{background:var(--id-card)}
-html[data-theme="dark"] body.brand .btn.dz-menu-item:hover,.dz-menu-item:hover{background:color-mix(in srgb, #DAE8EE 16%, var(--id-bg))}
 
-/* twoway-rating-v1 — تقييم في الاتجاهين */
-.dz-rating{margin:10px 0;padding:12px 14px;border:1px solid #E3E6EE;border-radius:14px;background:#FBFCFE}
-.dz-rating .dz-rt-head{display:flex;align-items:baseline;gap:6px;margin-bottom:8px;font-size:15px}
-.dz-rating .dz-rt-pick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-.dz-rating textarea{width:100%;margin:8px 0;border:1px solid #D8DEE9;border-radius:10px;padding:8px 10px;font:inherit;resize:vertical}
-.dz-rating .dz-acts{margin-top:4px}
-.dz-rating .dz-rt-mine,.dz-rating .dz-rt-theirs{margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.dz-stars{display:inline-flex;gap:4px;direction:ltr;line-height:1}
-.dz-stars i{font-style:normal;color:#D6DAE3;font-size:22px}
-.dz-stars i.on{color:#C8861A}
-.dz-rating button.rt-star{background:none;border:0;padding:0 2px;font-size:30px;line-height:1;color:#D6DAE3;cursor:pointer}
-.dz-rating button.rt-star.on{color:#C8861A}
-.dz-rt-pending h4{margin:0 0 6px}
-.dz-rt-prow{border-top:1px dashed #E3E6EE;padding-top:8px;margin-top:8px}
-.dz-rate-sum{margin-top:6px}
-.dz-rs-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.dz-rs-bars{margin-top:8px;display:grid;gap:4px;max-width:320px}
-.dz-rs-bars>div{display:flex;align-items:center;gap:8px;font-size:12.5px}
-.dz-rs-bars .bg{flex:1;height:7px;background:#EDF0F5;border-radius:6px;overflow:hidden}
-.dz-rs-bars .b{display:block;height:100%;background:#C8861A;border-radius:6px}
-.dz-rs-list{margin-top:10px;display:grid;gap:8px}
-.dz-rs-i{border-top:1px dashed #E3E6EE;padding-top:6px}
-.dz-rate-line{align-items:flex-start;flex-direction:column;gap:4px}
 
-/* PH-DARKACC: عنوان الأكورديون كان بخلفية بيضا ثابتة ونص فاتح في الوضع الغامق — بقى ياخد من توكنات الهوية */
-.dz-acc-h{background:var(--id-card,#fff)!important;color:var(--id-text,#111)!important}
-/* PH-DARKACC end */
 
-/* PH-WEIGHFAB: لما شريط التحديث يظهر، «تذكرة الميزان» تطلع فوقه وتبقى تحته في الطبقات */
-body:has(.dz-upd-bar) #weigh-entry{bottom:calc(14px + 76px + 12px + env(safe-area-inset-bottom))!important;z-index:89!important}
-/* PH-WEIGHFAB end */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.dz-rcard {background:var(--id-card)}
+
+
+
+
+
+
+
+
+
+.dz-menu-item:hover {background:color-mix(in srgb, #DAE8EE 16%, var(--id-bg))}
+
+/* DEV-055: النافذة المنبثقة لازم تكون معتمة — background:var(--surf) بيطلع شفاف في سياق body.brand (النتيجة: نص الصفحة بيبان من ورا الدايلوج) */
+body.brand .modal{background:var(--id-on-brand,#fff)}
+
+/* DEV-055: identity-tokens.css مفيهوش أي selector (بيبدأ بـ { من غير :root) فالمتصفح بيرمي الملف كله (0 rules) →
+   --id-* مش موجودة، و--surf:var(--id-on-brand) و --line2 اللي في بلوك body.brand (سطر 322) بيطلعوا فاضيين.
+   النتيجة كانت: خلفيات شفافة وحدود صفر لكل input/select/textarea. الفولباك ده بيمنع الاعتماد على ملف التوكنز الميت. */
+/* DEV-055: الطبقة body.brand.lx (سطر 1981) بتدي عناصر الفورم var(--id-card)/var(--id-line)/var(--id-text)
+   والتوكنز دي مش موجودة (identity-tokens.css مفيهوش selector) فالحدود والخلفية بيتلغوا. فولباك بقيم حرفية،
+   بنفس التخصيص الأعلى، وعناصر الفورم بس — من غير أي تغيير في أي حاجة تانية. */
+body.brand.lx input:not([readonly]):not(:disabled),body.brand.lx select:not(:disabled),body.brand.lx textarea:not([readonly]):not(:disabled){background:#fff;border:1px solid #D2CCBD;border-radius:10px;color:#101E3A}

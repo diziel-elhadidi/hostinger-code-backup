@@ -209,7 +209,7 @@ function timeline(code) {
   const out = [];
   for (const r of D.db.prepare("SELECT at, action, detail FROM audit WHERE entity='operations' AND code=? ORDER BY id").all(code)) {
     let d = {}; try { d = JSON.parse(r.detail || '{}') || {}; } catch {}
-    if (r.action === 'create') out.push({ status: extStatus(d.status || 'جاري التنفيذ'), at: r.at }); else if (r.action === 'update' && d.status) out.push({ status: extStatus(d.status), at: r.at });
+    if (r.action === 'create') out.push({ status: extStatus(d.status || 'جاري التنفيذ'), at: r.at }); else if (require('./db').AUDIT_UPDATE_ACTS.has(r.action) && d.status) out.push({ status: extStatus(d.status), at: r.at });
   }
   return out.filter((x, i) => i === 0 || x.status !== out[i - 1].status);
 }
@@ -887,7 +887,9 @@ async function route(ctx) {
       if (p[1] === 'requests' && p[2] === 'draft' && !p[3] && kind === 'client') {   // 2026-12-06 (تليجرام 67459358): مسودة برقم من أول الفلو
         if (!x.perms.request) throw forbid('حسابك مالوش صلاحية طلب نقل. كلّم الشخص المفوَّض في مؤسستك.');
         if (waiting('offers', r => r.client === party.code && r.status === 'مسودة') >= 5) throw bad('عندك مسودات كتير مفتوحة. كمّل واحدة منها الأول.');
-        const dr = ctx.prepare('offers', { client: party.code, status: 'مسودة', from_place: '', to_place: '', source: 'تطبيق' }, { role: 'sales', username: u.username, name: u.name }, null, { source: 'تطبيق' });
+        // DEV-001 (PH-03-F01): المسودة كانت بترجع 400 «نسبة السماح… مطلوب» لأن الحقل إجباري عند الإنشاء والفورم مش بيبعته،
+        // فالتطبيق كان بيقف عند أول خطوة من غير ما العميل يشوف سبب. نفس الافتراضي المستخدم في مسار الإنشاء الكامل (0.003).
+        const dr = ctx.prepare('offers', { client: party.code, status: 'مسودة', from_place: '', to_place: '', source: 'تطبيق', weigh_tol: 0.003 }, { role: 'sales', username: u.username, name: u.name }, null, { source: 'تطبيق' });
         const dcode = D.tx(() => D.insert('offers', dr.out, u.username));
         return send(res, 200, { code: dcode, status: 'مسودة' }), true;
       }
@@ -1055,8 +1057,10 @@ async function route(ctx) {
         if (!patch.price_reason && (patch.tons != null || patch.unit_price != null)) patch.price_reason = 'تعديل العميل للطلب قبل الموافقة';   // سجل التفاوض: سبب التعديل من العميل نفسه
         if (patch.from_place != null && patch.to_place != null && String(patch.from_place).trim() === String(patch.to_place).trim()) throw bad('نقطة التحميل ونقطة التسليم لازم يكونوا مختلفين.');
         if (patch.tons != null && !(Number(patch.tons) > 0)) throw bad('الوزن لازم يكون أكبر من صفر.');
-        if (patch.ins_type != null && !['insured', 'uninsured'].includes(String(patch.ins_type))) delete patch.ins_type;
-        if (patch.pay_terms != null && !['advance', 'on_delivery', 'credit'].includes(String(patch.pay_terms))) delete patch.pay_terms;
+        // DEV-001 (PH-03-F01): كانت بتتشال بصمت — العميل يبعت نوع تأمين أو شروط سداد غلط، السيرفر يرد 200، والقيمة تختفي
+        // من غير أي رسالة. دلوقتي بترفض برسالة بتقول المقبول إيه.
+        if (patch.ins_type != null && !['insured', 'uninsured'].includes(String(patch.ins_type))) throw bad('نوع التأمين: القيم المقبولة insured (مؤمن) أو uninsured (غير مؤمن) — القيمة المرسلة: ' + String(patch.ins_type).slice(0, 30));
+        if (patch.pay_terms != null && !['advance', 'on_delivery', 'credit'].includes(String(patch.pay_terms))) throw bad('شروط السداد: القيم المقبولة advance (مقدم) أو on_delivery (عند التسليم) أو credit (آجل) — القيمة المرسلة: ' + String(patch.pay_terms).slice(0, 30));
         const actor = { role: 'sales', username: u.username, name: u.name };
         const { out } = ctx.prepare('offers', patch, actor, cur, { source: 'تطبيق' });
         const keys = Object.keys(out).filter(k => String(out[k] == null ? '' : out[k]) !== String(cur[k] == null ? '' : cur[k]));

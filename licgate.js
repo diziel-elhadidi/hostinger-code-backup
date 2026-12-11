@@ -231,7 +231,20 @@ function tick() {
 }
 function start() { setTimeout(tick, 25000).unref(); setInterval(tick, 60 * 1000).unref(); }
 
-module.exports = { check, assert, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
+// ---- حالة المستندات (DEV-009/010): مسودة «ناقص مستندات» مش منع حفظ ----
+// القرار (محمد عبر Main 2026-12-11): السجل بيتحفظ عشان محدش يفقد اللي كتبه، بس بيتعلّم «ناقص مستندات»،
+// والحسابات القديمة الناقصة مبتتقفلش. المنع الفعلي عند فتح النقلة (زي ما هو).
+const DOC_RULES = {
+  drivers: [['license_no', 'رقم الرخصة'], ['license_exp', 'تاريخ انتهاء الرخصة']],
+  trucks: [['head_exp', 'ترخيص العربية'], ['insurance_exp', 'تأمين العربية']],
+};
+function docsState(e, row) {
+  const rules = DOC_RULES[e];
+  if (!rules) return null;
+  const missing = rules.filter(([k]) => !String((row || {})[k] == null ? '' : row[k]).trim()).map(([, label]) => label);
+  return { docs_state: missing.length ? 'ناقص مستندات' : 'مكتمل', docs_missing: missing };
+}
+module.exports = { docsState, check, assert, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
 
 // ===== بوابة الناقل المورد (بند ٢ — وكيل تاني، نفس اسم الملف): الطرف المورد اللي تصنيفه «عام» لازم رخصة نقل بري سارية =====
 // نفس منطق النسخة التانية بالحرف: تاريخ فاضي = مش مقفول (بيظهر في تقرير النواقص)، تاريخ عدّى = مقفول.

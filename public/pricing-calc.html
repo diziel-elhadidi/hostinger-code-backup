@@ -135,7 +135,6 @@ async function calc() {
         <div><div class="l">الهامش</div><div class="big ${marginCls}">${marginTxt}</div><div class="mut ${marginCls}">${m.pct == null ? '' : pctf(m.pct)} · الحد الأدنى ${pctf(m.min_pct)}</div></div>
       </div>
       <div style="margin-top:8px">${flag}</div>
-      ${q.warn ? '<div class="warn" style="margin-top:8px;font-size:13px;line-height:1.7">⚠ ' + esc(q.warn) + '</div>' : ''}
       ${q.currency && q.currency !== 'EGP' ? '<div class="mut">بالعملة: ' + money(q.price_fx) + ' ' + esc(q.currency) + ' (سعر الصرف ' + money(q.fx_rate) + ')</div>' : ''}
       <div class="sec"><h3>تفصيل السعر</h3><table><thead><tr><th>البند</th><th>التفصيل</th><th>القيمة</th></tr></thead><tbody>
       ${(q.lines || []).map(l => '<tr><td>' + esc(l.label) + '</td><td class="mut">' + esc(l.detail || '') + '</td><td>' + money(l.value) + '</td></tr>').join('')}
@@ -149,7 +148,7 @@ async function calc() {
 // ---------------- الإعدادات ----------------
 function renderCfg() {
   if (!CAN) { main('<div class="card err">تعديل السياسة للإدارة فقط (مدير النظام أو التنفيذي).</div>'); return; }
-  const p = CFG.policy || {}, ax = (CFG.axles || { options: [] }), c = CFG.cost || {}, mg = CFG.margin || {}, fx = CFG.fx || {}, caps = CFG.truck_cap || {}, capsEff = CFG.truck_cap_eff || {};
+  const p = CFG.policy || {}, ax = (CFG.axles || { options: [] }), c = CFG.cost || {}, mg = CFG.margin || {}, fx = CFG.fx || {};
   const trucks = truckOpts().map(o => o.label);
   main(`
   <div class="card"><h3>سياسة السعر</h3>
@@ -161,12 +160,6 @@ function renderCfg() {
       <div class="f"><label>لو فوق الحد</label><select id="c-block"><option value="1"${p.block_over ? ' selected' : ''}>نمنع التسعير</option><option value="0"${p.block_over ? '' : ' selected'}>نحسب ونزوّد</option></select></div>
     </div>
     <div class="mut" style="margin-top:8px">الشرائح وسعر الطن والوزن الأساسي في شاشة «التسعير» القديمة (منيو النظام) — هنا بس اللي اتضاف جديد.</div>
-  </div>
-  <div class="card"><h3>الحمل المسموح لكل نوع عربية (طن)</h3>
-    <div class="mut" style="margin-bottom:8px">ده الحمل اللي بيتحسب عليه عدد العربيات وسعر الطن. لو مسحت الرقم بيرجع للحد الأدنى للفوترة (الرقم الباهت).</div>
-    <div class="row">
-    ${trucks.map(t => `<div class="f"><label>${esc(t)}</label><input data-tc="${esc(t)}" value="${caps[t] != null ? caps[t] : ''}" placeholder="${capsEff[t] != null ? capsEff[t] : ''}" inputmode="decimal" style="width:100px"></div>`).join('')}
-    </div>
   </div>
   <div class="card"><h3>المحاور</h3>
     <div class="row"><div class="f"><label>المحاور داخل الحساب</label><select id="a-on"><option value="1"${ax.on ? ' selected' : ''}>مفعّلة</option><option value="0"${ax.on ? '' : ' selected'}>مقفولة</option></select></div></div>
@@ -216,8 +209,6 @@ async function saveCfg() {
   const fx = {}; [...document.querySelectorAll('[data-fx]')].forEach(el => { const r = +el.value; if (r > 0) fx[el.dataset.fx] = r; });
   const nn = v('fx-new').toUpperCase(); if (/^[A-Z]{3,4}$/.test(nn) && !fx[nn]) fx[nn] = 1;
   out.fx = fx;
-  const tc = {}; [...document.querySelectorAll('[data-tc]')].forEach(el => { const n = +String(el.value).trim(); if (n > 0) tc[el.dataset.tc] = n; });
-  out.truck_cap = tc;
   const msg = document.getElementById('c-msg'); msg.textContent = 'بيحفظ…'; msg.className = 'mut';
   try { await api('/api/pricing', { method: 'PUT', body: JSON.stringify(out) }); CFG = out; msg.textContent = 'اتحفظ ✓'; msg.className = 'grn'; }
   catch (e) { msg.textContent = e.message; msg.className = 'err'; }
@@ -428,7 +419,7 @@ function calHtml(d) {
       ${d.method ? '<div class="mut" style="margin-top:10px">' + esc(d.method) + '</div>' : ''}
       <div class="row" style="margin-top:12px"><button id="cal-save">${CAN ? 'احفظ نتيجة المعايرة في الإعدادات' : 'الحفظ للإدارة فقط'}</button><span class="mut" id="cal-save-msg"></span></div>
     </div>
-    <div class="card"><h3>خطوط الوحدة متطابقة (${L.length}) <span class="badge">عيّنة</span></h3>
+    <div class="card"><h3>خطوط الوحدة متطابقة (${L.length})</h3>
       <table><thead><tr><th>الخط</th><th>رحلات</th><th>الوحدة</th><th>الإيراد</th><th>التكلفة</th><th>الهامش</th><th>النسبة</th></tr></thead><tbody>
       ${L.map(l => `<tr><td>${esc(l.line)}</td><td>${money(l.trips)}</td><td class="mut">${esc(l.unit || '')}</td><td>${money(l.sell)}</td><td>${money(l.cost)}</td>
         <td class="${l.margin < 0 ? 'red' : (l.margin === 0 ? '' : 'grn')}">${money(l.margin)}</td>
@@ -451,15 +442,9 @@ function calImportCard() {
     <div class="row" style="margin-top:10px"><button id="cal-go">اعاير الملف</button><span class="mut" id="cal-msg"></span></div>
   </div>`;
 }
-function calSampleBanner() {
-  const s = CFG.sample || {}; const known = s.have != null && s.total != null;
-  const det = known ? `<div class="mut" style="margin-top:6px">العيّنة: ${esc(String(s.have))} من ${esc(String(s.total))}${s.missing != null ? ' — ناقص ' + esc(String(s.missing)) : ''}${s.source ? ' (' + esc(s.source) + ')' : ''}</div>` : '';
-  return `<div class="card" style="border-color:#C9A227"><strong class="warn">عيّنة — مش شغل الشركة كله</strong>
-    <div style="margin-top:6px">الأرقام في الشاشة دي مبنية على عيّنة من كشوفنا، مش على شغل الشركة كله. فيه رحلات لسه على جهاز بعيد ومش داخلة. أي رقم هنا مينفعش يتقال عنه شغل الشركة كله.</div>${det}</div>`;
-}
 async function renderCal() {
   const stored = CFG.calib || null;
-  main(calSampleBanner() + calImportCard() + '<div id="cal-res">' + (stored ? calHtml(stored) : '<div class="card mut">مفيش معايرة محفوظة لسه. استورد ملف الرحلات فوق، أو شغّل pricing-calibrate.js على السيرفر.</div>') + '</div>');
+  main(calImportCard() + '<div id="cal-res">' + (stored ? calHtml(stored) : '<div class="card mut">مفيش معايرة محفوظة لسه. استورد ملف الرحلات فوق، أو شغّل pricing-calibrate.js على السيرفر.</div>') + '</div>');
   const msg = document.getElementById('cal-msg');
   document.getElementById('cal-file').onchange = async () => { const f = document.getElementById('cal-file').files[0]; if (!f) return;
     try { const t = await f.text(); document.getElementById('cal-txt').value = t.slice(0, 500000); msg.textContent = 'الملف اتحمّل — دوس «اعاير الملف»'; msg.className = 'mut'; } catch (e) { msg.textContent = e.message; msg.className = 'err'; } };

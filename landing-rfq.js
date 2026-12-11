@@ -33,6 +33,33 @@ function aiDailyCap(n) {
   return AIDAY.n > n;
 }
 
+// ---------- حماية طلبات عرض السعر: العدّاد في القاعدة مش في الذاكرة (قرار Main 2026-12-11) ----------
+// سقف يومي إجمالي + سقف يومي لكل IP + منع نفس الموبايل 24 ساعة (برد نجاح مزيّف عشان البوت ما ياخدش إشارة).
+const RFQ_DAY_CAP = +(process.env.LANDING_RFQ_DAILY || 100);
+const RFQ_IP_DAY_CAP = +(process.env.LANDING_RFQ_IP_DAILY || 20);
+D.db.exec('CREATE TABLE IF NOT EXISTS rate_rfq_log (id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, ip TEXT, phone TEXT, ref TEXT, created_at INTEGER NOT NULL)');
+D.db.exec('CREATE INDEX IF NOT EXISTS rate_rfq_day ON rate_rfq_log(day)');
+D.db.exec('CREATE INDEX IF NOT EXISTS rate_rfq_phone ON rate_rfq_log(phone, created_at)');
+{ // أعمدة المكرر: كل طلب بيظهر، والمرجع للأصلي محفوظ (قرار Main 2026-12-11: مفيش طلب يتشال بصمت)
+  const rl = new Set(D.db.prepare('PRAGMA table_info(rate_rfq_log)').all().map((r) => r.name));
+  if (!rl.has('lead_code')) D.db.exec('ALTER TABLE rate_rfq_log ADD COLUMN lead_code TEXT');
+  const lc = new Set(D.db.prepare('PRAGMA table_info(leads)').all().map((r) => r.name));
+  if (!lc.has('is_dup')) D.db.exec('ALTER TABLE leads ADD COLUMN is_dup INTEGER DEFAULT 0');
+  if (!lc.has('dup_of')) D.db.exec('ALTER TABLE leads ADD COLUMN dup_of TEXT'); }
+const cairoDay = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } };
+function rfqCount(day, ip) {
+  try { return ip ? D.db.prepare('SELECT count(*) c FROM rate_rfq_log WHERE day=? AND ip=?').get(day, ip).c : D.db.prepare('SELECT count(*) c FROM rate_rfq_log WHERE day=?').get(day).c; } catch (e) { return 0; }
+}
+function rfqPhoneRecent(phone) {
+  try { return !!D.db.prepare('SELECT 1 FROM rate_rfq_log WHERE phone=? AND created_at>? LIMIT 1').get(phone, Date.now() - 86400000); } catch (e) { return false; }
+}
+function rfqLast(phone) {
+  try { return D.db.prepare('SELECT ref, lead_code, created_at FROM rate_rfq_log WHERE phone=? AND created_at>? ORDER BY id DESC LIMIT 1').get(phone, Date.now() - 86400000); } catch (e) { return null; }
+}
+function rfqLog(day, ip, phone, ref, leadCode) {
+  try { D.db.prepare('INSERT INTO rate_rfq_log(day,ip,phone,ref,created_at,lead_code) VALUES(?,?,?,?,?,?)').run(day, String(ip || '').slice(0, 45), phone || null, ref, Date.now(), leadCode || null); } catch (e) { /* التسجيل ما يعطّلش الطلب */ }
+}
+
 const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const digits = (s) => String(s || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d+]/g, '');
 const waNumber = () => { const p = digits(D.getSettings().company_phone || '01000192313').replace(/^\+?20?/, '').replace(/^0+/, ''); return '20' + p; };
@@ -65,7 +92,19 @@ async function submitRfq(ctx) {
   if (phone.replace(/\D/g, '').length < 8) throw bad('اكتب رقم موبايل صحيح');
   const f = (k, n) => clean(b[k]).slice(0, n);
   const from = f('from', 80), to = f('to', 80), cargo = f('cargo', 160), truck = f('truck', 60), trucks = f('trucks', 10), date = f('date', 40), note = f('note', 600);
+  const service = f('service', 60), weight = f('weight', 20), dist = f('distance', 12);   // الخدمة والوزن والمسافة اللي الفورم بيبعتها (2026-12-11)
+  // 1) نفس الموبايل خلال 24 ساعة: الطلب بيتسجل عادي وميتعلّم «مكرر» بمرجع للأصلي، وبس الإشعار بيتوقف
+  //    (قرار Main 2026-12-11: ممنوع طلب يتشال بصمت — عميل ضايع بيسأل ليه محدش رد)
+  const day = cairoDay();
+  const prev = rfqPhoneRecent(phone) ? rfqLast(phone) : null;
+  // 2) السقف اليومي (إجمالي + لكل IP): بنقوله بصراحة يروح واتساب بدل ما نضيّع طلب حقيقي
+  const dayTotal = rfqCount(day), ipTotal = rfqCount(day, ip);
+  if (dayTotal >= RFQ_DAY_CAP || ipTotal >= RFQ_IP_DAY_CAP) {
+    try { D.audit('landing-widget', 'landing_rfq_capped', 'leads', null, { day: day, total: dayTotal, ip_total: ipTotal, ip: String(ip || '').slice(0, 45) }); } catch (e) { }
+    throw bad('الطلبات كتير دلوقتي. جرّب بعد شوية أو كلّمنا على واتساب.');
+  }
   const ref = pubRef();
+  const dupOf = prev ? (prev.lead_code || prev.ref || '') : '';
   const body = [
     '📥 طلب عرض سعر من الموقع',
     'الاسم: ' + name,
@@ -73,20 +112,33 @@ async function submitRfq(ctx) {
     from ? 'من: ' + from : '',
     to ? 'إلى: ' + to : '',
     cargo ? 'البضاعة: ' + cargo : '',
+    service ? 'الخدمة: ' + service : '',
+    weight ? 'الوزن التقريبي: ' + weight : '',
+    dist ? 'المسافة التقريبية: ' + dist + ' كم' : '',
     truck ? 'نوع العربية: ' + truck : '',
     trucks ? 'عدد العربيات: ' + trucks : '',
     date ? 'الميعاد: ' + date : '',
     note ? 'ملاحظات: ' + note : '',
-    'مرجع الطلب: ' + ref
+    'مرجع الطلب: ' + ref,
+    dupOf ? '🔁 مكرر — نفس الموبايل خلال ٢٤ ساعة (الأصلي: ' + dupOf + ')' : ''
   ].filter(Boolean).join('\n');
   const stage = 'جديدة';
   const src = 'الموقع';
   const own = ownerEmployee();
   const nTrucks = /^\d{1,3}$/.test(trucks) ? +trucks : null;
-  const code = D.insert('leads', { name: name, contact: name, phone: phone, stage: stage, source: src, sales_emp: own, expected_trucks: nTrucks, notes: body }, 'طلب عرض سعر — الموقع');
+  const row = { name: dupOf ? '🔁 ' + name : name, contact: name, phone: phone, stage: stage, source: src, sales_emp: own, expected_trucks: nTrucks, notes: body };
+  if (dupOf) row.tag = 'مكرر — نفس الموبايل خلال ٢٤ ساعة';
+  const code = D.insert('leads', row, 'طلب عرض سعر — الموقع');
+  // is_dup/dup_of مش من حقول النموذج، فبيتكتبوا مباشرة بعد الإدخال (D.insert بيسقط أي حقل مش معرّف)
+  if (dupOf) { try { D.db.prepare('UPDATE leads SET is_dup=1, dup_of=? WHERE code=?').run(dupOf, code); } catch (e) { /* التسجيل ما يعطّلش الطلب */ } }
+  rfqLog(day, ip, phone, ref, code);
   try { D.audit('landing-widget', 'landing_rfq', 'leads', code, { ref: ref, from: from, to: to, cargo: cargo, truck: truck, owner: own, ip: String(ip || '').slice(0, 45) }); } catch (e) { /* التدقيق ما يعطّلش */ }
   try { require('./site').bump('quote_site'); } catch (e) { /* عدّاد الموقع اختياري */ }
-  notifyStaff(code, name, phone, [from, to].filter(Boolean).join(' ← '));
+  if (dupOf) {
+    try { D.audit('landing-widget', 'landing_rfq_dup', 'leads', code, { ref: ref, dup_of: dupOf, phone: phone, ip: String(ip || '').slice(0, 45) }); } catch (e) { }
+  } else {
+    notifyStaff(code, name, phone, [from, to].filter(Boolean).join(' ← '));
+  }
   return send(res, 200, { ok: true, ref: ref }), true;
 }
 
@@ -177,8 +229,8 @@ const VIS = 'زائر الموقع', BOT = 'المساعد الآلي', REPLY = 
 const DEPT_OF = { 'سيلز': 'المبيعات', 'أوبريشن': 'التشغيل', 'محاسب': 'الحسابات', 'مسؤول بيانات': 'الموردين والأسطول', 'مدير تنفيذي': 'الإدارة', 'إدارة': 'الإدارة' };
 
 function visSecret() {
-  const S = D.getSettings(); let s = S.visitor_secret;
-  if (!s) { s = crypto.randomBytes(24).toString('hex'); try { D.setSetting('visitor_secret', s); } catch (e) { /* أول مرة */ } }
+  const SEC = require('./secrets'); let s = SEC.get('visitor_secret', { actor: 'system', why: 'visitor token key' });
+  if (!s) { s = crypto.randomBytes(24).toString('hex'); try { SEC.set('visitor_secret', s, { actor: 'system', why: 'first use' }); } catch (e) { /* أول مرة */ } }
   return String(s);
 }
 function sign(code) {

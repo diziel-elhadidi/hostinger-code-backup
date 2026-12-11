@@ -10,11 +10,20 @@ const ROUTE_MIN = 3;   // الخط مايظهرش في الموقع غير لو 
 let cache = null, cacheAt = 0;
 function stats() {
   if (cache && Date.now() - cacheAt < 10 * 60 * 1000) return cache;
-  const one = (sql, ...a) => { try { return D.db.prepare(sql).get(...a).c || 0; } catch { return 0; } };
+  const one = (sql, ...a) => { try { return D.db.prepare(sql).get(...a).c || 0; } catch (e) { console.error('site.stats: ' + e.message); return 0; } };   // 2026-12-11: الفشل بيتسجل، مش مستخبي — استعلام فاشل = رقم غلط على الموقع
   const qs = DONE.map(() => '?').join(',');
   let routes = [];
-  try { routes = D.db.prepare(`SELECT from_place a, to_place b, COUNT(*) c FROM operations WHERE status IN (${qs}) AND from_place IS NOT NULL AND to_place IS NOT NULL AND from_place<>'' AND to_place<>'' GROUP BY from_place, to_place HAVING c>=? ORDER BY c DESC LIMIT 30`).all(...DONE, ROUTE_MIN).map(r => ({ a: r.a, b: r.b, c: r.c })); } catch {}
-  cache = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs})`, ...DONE), trucks: one("SELECT COUNT(*) c FROM trucks WHERE approval='معتمد'"), drivers: one("SELECT COUNT(*) c FROM drivers WHERE approval='معتمد'"), routes };
+  // 2026-12-11: أسماء الخطوط من جدول places عبر from_place_id/to_place_id — operations مالهاش أعمدة from_place/to_place،
+  // فالاستعلام القديم كان بيفشل جوه catch فاضي والخطوط تفضل فاضية على الموقع. الفشل دلوقتي بيتسجل.
+  try {
+    routes = D.db.prepare(`SELECT pf.name a, pt.name b, COUNT(*) c FROM operations o
+      JOIN places pf ON pf.code = o.from_place_id
+      JOIN places pt ON pt.code = o.to_place_id
+      WHERE o.status IN (${qs}) AND CAST(ifnull(o.is_test,'0') AS INTEGER)=0
+        AND ifnull(pf.name,'')<>'' AND ifnull(pt.name,'')<>''
+      GROUP BY pf.name, pt.name HAVING c>=? ORDER BY c DESC LIMIT 30`).all(...DONE, ROUTE_MIN).map(r => ({ a: r.a, b: r.b, c: r.c }));
+  } catch (e) { console.error('site.stats routes: ' + e.message); }
+  cache = { delivered: one(`SELECT COUNT(*) c FROM operations o WHERE o.status IN (${qs}) AND CAST(ifnull(o.is_test,'0') AS INTEGER)=0`, ...DONE), trucks: one("SELECT COUNT(*) c FROM trucks WHERE approval='معتمد'"), drivers: one("SELECT COUNT(*) c FROM drivers WHERE approval='معتمد'"), routes };
   cacheAt = Date.now(); return cache;
 }
 const day = () => new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);   // يوم القاهرة

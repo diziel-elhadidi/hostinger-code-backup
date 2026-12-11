@@ -380,7 +380,7 @@ function agentPage(base) {
   <div class="ag-go"><button class="sx-btn" type="button" id="ag-otp-go">أكّد الحساب</button><button class="sx-btn ghost" type="button" id="ag-otp-again">ابعته تاني</button></div>
   <p class="ag-err" id="ag-otp-msg" role="alert"></p>
 </div>
-<div class="full ag-go"><button class="sx-btn" type="submit">سجّل كوكيل</button><span class="sx-note">عندك حساب؟ <a href="/agent/">ادخل حساب الوكيل</a></span></div>
+<div class="full ag-go"><button class="sx-btn" type="submit">سجّل كوكيل</button></div>
 </form></section>
 ${faqHtml(faq)}`;
   return page(base, { title: `أصبح وكيل ${b} — اكسب من تسجيل السائقين ومن كل نقلة | ${brandT()}`, desc: `اشتغل وكيل رسمي لـ${b} في منطقتك: ${fee} جنيه لكل سائق أو مالك يتسجّل ويشتغل، و${pct}% من قيمة نقلاتهم. سجّل طلبك أونلاين.`, canon: '/become-agent', body, ld: [faqLd(faq)], crumbs: [['اصبح وكيل ' + b, '/become-agent']], scripts: ['/agent-join.js'] });
