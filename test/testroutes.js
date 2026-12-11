@@ -72,8 +72,12 @@ function fixture() {
   ins('signups', { user_id: 1, kind: 'client', name: 'طلب حقيقي', status: 'جديد', is_test: 0 });
 
   // مستخدمين
-  for (const [n, role, party] of [['admin','admin'],['exec','executive'],['sales1','sales'],['ops1','operations'],['acc1','accountant'],['data1','data'],['client1','portal','RPT-01'],['owner1','portal','RPT-02'],['drv1','driver','RDRV-01']]) user(n, role, party);
+  for (const [n, role, party] of [['admin','admin'],['exec','executive'],['sales1','sales'],['ops1','operations'],['acc1','accountant'],['data1','data'],['client1','portal','RPT-01'],['owner1','portal','RPT-02'],['sup1','portal','RPT-03'],['drv1','driver','RDRV-01']]) user(n, role, party);
   ins('parties', { code: 'RPT-02', name: 'مالك حقيقي', type: 'مالك فرد', status: 'نشط', is_test: 0 });
+  ins('parties', { code: 'RPT-03', name: 'مورد حقيقي', type: 'مورد', status: 'نشط', is_test: 0 });
+  ins('trucks', { code: 'RTRK-04', type: 'تريلا', supplier: 'RPT-02', owner1: 'RPT-02', status: 'نشط', approval: 'معتمد', is_test: 0 });
+  ins('trucks', { code: 'RTRK-03', type: 'تريلا', supplier: 'RPT-03', head_plate: 'س ص ع 321', status: 'نشط', approval: 'معتمد', is_test: 0 });
+  D.db.prepare("UPDATE users SET perms=? WHERE username='client1'").run(JSON.stringify({ accounts: true }));
   D.db.exec("UPDATE users SET phone='01000000001' WHERE role IN ('portal','driver')");
   if (cols('users').has('phone_verified')) D.db.exec("UPDATE users SET phone_verified=1");
 }
@@ -307,15 +311,99 @@ async function one(method, tpl) {
   ok(method + ' ' + tpl, !bad.length, bad.slice(0, 3).join(' | '));
 }
 
+// ---------- حالات النجاح ببيانات حقيقية ----------
+const TRAILER = 'فرش (سطحة)';
+async function send(method, p, who, body) {
+  skew += 61000;
+  const go = () => fetch(BASE + p, { method, headers: { 'x-requested-with': 'app', 'content-type': 'application/json', cookie: jar[who] }, body: method === 'GET' ? undefined : JSON.stringify(body || {}) });
+  let r = await go(); if (r.status === 401) { await login(who); r = await go(); }
+  const text = await r.text(); let j = {}; try { j = JSON.parse(text); } catch (e) {}
+  return { status: r.status, body: text, j };
+}
+// الشرط: 200، ومفيش تسريب تيست، ولو فيه check لازم الأثر يبان
+async function good(name, method, p, who, body, check) {
+  const r = await send(method, p, who, body);
+  const leak = r.body.match(LEAK); let done = true; try { if (check && r.status === 200) done = !!check(r.j); } catch (e) { done = false; }
+  ok('نجاح ' + name, r.status === 200 && !leak && done, who + ' ' + r.status + ' ' + (leak ? 'تسريب ' + leak[0] : r.body.slice(0, 140)));
+  return r.j || {};
+}
+const row = (sql, ...a) => D.db.prepare(sql).get(...a);
+
+async function success() {
+  const C = 'client1', S = 'sup1', O = 'owner1';
+  // ---- حسابي ----
+  await good('بياناتي', 'GET', '/api/portal/me', C);
+  await good('تعديل بياناتي', 'PUT', '/api/portal/me', C, { name: 'عميل معدل' }, () => row("SELECT name FROM users WHERE username='client1'").name === 'عميل معدل');
+  await good('طريقة الدفع', 'GET', '/api/portal/pay-method', C);
+  await good('روابط السوشيال', 'POST', '/api/portal/social', C, { facebook: 'https://example.invalid/x' }, () => /example/.test(row("SELECT social FROM parties WHERE code='RPT-01'").social));
+  const np = await good('قراءة تفضيلات الإشعارات', 'GET', '/api/portal/notif-prefs', C);
+  await good('تفضيلات الإشعارات', 'POST', '/api/portal/notif-prefs', C, { key: (np.events || [{}])[0].key, on: false });
+  // ---- الدفتر: أماكن وعناوين وأنواع بضاعة وطرق دفع ----
+  await good('نوع بضاعة جديد', 'POST', '/api/portal/cargo-types', C, { name: 'نوع اختبار' }, () => !!row("SELECT 1 x FROM client_cargo_types WHERE party_code='RPT-01' AND name='نوع اختبار'"));
+  await good('حذف نوع البضاعة', 'POST', '/api/portal/cargo-types/delete', C, { name: 'نوع اختبار' }, () => !row("SELECT 1 x FROM client_cargo_types WHERE party_code='RPT-01' AND name='نوع اختبار'"));
+  for (const fam of ['places', 'book', 'addresses', 'pay-methods']) {
+    const table = fam === 'pay-methods' ? 'client_pay_methods' : 'client_places';
+    const add = fam === 'pay-methods' ? { kind: 'تحويل بنكي', label: 'حساب' } : { name: 'مكان ' + fam, label: 'مكان ' + fam, addr: 'القاهرة', line: 'القاهرة شارع ' + fam, lat: 30.05, lng: 31.23 };
+    await good(fam + ' إضافة', 'POST', '/api/portal/' + fam, C, add);
+    const last = row('SELECT id FROM ' + table + " WHERE party_code='RPT-01' ORDER BY id DESC LIMIT 1");
+    const id = last ? last.id : 0;
+    await good(fam + ' تعديل', 'POST', '/api/portal/' + fam + '/' + id + '/update', C, Object.assign({}, add, { label: 'معدل', name: 'معدل' }));
+    await good(fam + ' حذف', 'POST', '/api/portal/' + fam + '/' + id + '/delete', C, {}, () => !row('SELECT 1 x FROM ' + table + ' WHERE id=?', id));
+  }
+  await good('مشروع جديد', 'POST', '/api/portal/projects', C, { name: 'مشروع اختبار' }, j => !!j.code);
+  // ---- فريق المؤسسة ----
+  const t = await good('موظف جديد', 'POST', '/api/portal/team', C, { name: 'موظف اختبار' }, j => j.id > 0 && j.pending === true);
+  await good('تعديل الموظف', 'PUT', '/api/portal/team/' + t.id, C, { name: 'موظف معدل' }, () => row('SELECT name FROM users WHERE id=?', t.id).name === 'موظف معدل');
+  await good('قايمة الفريق', 'GET', '/api/portal/team', C);
+  // ---- البوالص ----
+  await good('بوالصي', 'GET', '/api/portal/bols', C);
+  await good('بوليصة واحدة', 'GET', '/api/portal/bols/RBOL-01', C);
+  await good('موافقة على البوليصة', 'POST', '/api/portal/bols/RBOL-01/decision', C, { ok: true }, () => row("SELECT decision FROM bol_decisions WHERE bol_no='RBOL-01'").decision === 'approved');
+  // ---- طلب نقل ----
+  const order = { from_place: 'القاهرة', to_place: 'الإسكندرية', from_lat: 30.05, from_lng: 31.23, to_lat: 31.2, to_lng: 29.9, tons: 20, truck_type: 'تريلا', cargo: 'بضاعة', calc: 'بالوزن (طن)', weigh_tol: 0.003, pickup_mode: 'asap', unload_papers: 'نعم', ins_type: 'uninsured', pay_terms: 'advance', advance_pct: 30, unit: 'طن' };
+  await good('مسودة طلب', 'POST', '/api/portal/requests/draft', C, {}, j => !!j.code);
+  const req = await good('طلب نقل جديد', 'POST', '/api/portal/requests', C, order, j => !!j.code);
+  await good('عرض الطلب', 'GET', '/api/portal/order/' + req.code, C);
+  await good('تعديل الطلب', 'PUT', '/api/portal/requests/' + req.code, C, { note: 'ملاحظة' });
+  const req2 = await good('طلب للإلغاء', 'POST', '/api/portal/requests', C, Object.assign({}, order, { to_place: 'أسيوط', to_lat: 27.18, to_lng: 31.18, tons: 25 }), j => !!j.code);
+  const keep = skew; skew = -61000;   // مهلة الإلغاء الذاتي بتتحسب من وقت الإنشاء الحقيقي — بنرجّع الساعة لوقتها للطلب ده
+  await good('إلغاء الطلب', 'POST', '/api/portal/requests/' + req2.code + '/cancel', C, { reason: 'تجربة الإلغاء' });
+  skew = keep;
+  await good('بلاغ', 'POST', '/api/portal/reports', C, { type: 'مشكلة', details: 'تفاصيل بلاغ اختبار' });
+  await good('إيصال دفع', 'POST', '/api/portal/payments', C, { amount: 100, method: 'تحويل بنكي', reason: 'دفعة مقدمة للاختبار', name: 'r.png', data: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' });
+  for (const g of ['home', 'statement', 'collections', 'credit', 'credit-limit', 'dues', 'instalments', 'contracts', 'export', 'sessions', 'social-checks', 'addresses', 'pay-methods', 'book', 'places', 'cargo-types', 'projects'])
+    await good('قراءة ' + g, 'GET', '/api/portal/' + g, C);
+  // ---- المورد: شاحنات ----
+  await good('سقف مصروف العربية', 'POST', '/api/portal/trucks/RTRK-04/expense-cap', O, { cap: 500 });
+  await good('مصروف على العربية', 'POST', '/api/portal/trucks/RTRK-03/expenses', S, { date: new Date().toISOString().slice(0, 10), category: 'صيانة', amount: 100, details: 'زيت' });
+  await good('ربط مقطورة', 'POST', '/api/portal/trucks/RTRK-03/trailer', S, { action: 'link', plate: 'ق ط ر 123', type: TRAILER });
+  await good('كشف الوقود', 'GET', '/api/portal/fuel/statement', O);
+  await good('رئيسية المالك', 'GET', '/api/portal/home', O);
+  // ---- السواق ----
+  await good('رئيسية السواق', 'GET', '/api/driver/home', 'drv1', null, j => j.driver.code === 'RDRV-01');
+  await good('فلوس السواق', 'GET', '/api/driver/money', 'drv1');
+  await good('مستنداتي', 'GET', '/api/driver/profile-docs', 'drv1');
+  await good('دعوات الربط', 'GET', '/api/driver/invites', 'drv1');
+  await good('الربط الحالي', 'GET', '/api/driver/link', 'drv1');
+  await good('العربيات المتاحة', 'GET', '/api/driver/link/trucks', 'drv1');
+  await good('استغاثة', 'POST', '/api/driver/sos', 'drv1', { note: 'اختبار', lat: 30.05, lng: 31.23 });
+  await good('طلب ربط بعربية', 'POST', '/api/driver/link', 'drv1', { truck: 'RTRK-03' }, () => !!row("SELECT 1 x FROM driver_links WHERE driver='RDRV-01' AND truck='RTRK-03' AND status='pending'"));
+  const lk = row("SELECT id FROM driver_links WHERE driver='RDRV-01' ORDER BY id DESC LIMIT 1") || { id: 0 };
+  await good('المورد يوافق على الربط', 'POST', '/api/portal/links/' + lk.id + '/approve', S, {}, () => row('SELECT status FROM driver_links WHERE id=?', lk.id).status === 'active');
+  await good('السواق يطلب فك الربط', 'POST', '/api/driver/link/' + lk.id + '/unlink', 'drv1', { reason: 'تجربة فك الربط' });
+  await good('السواق يلغي طلب الفك', 'DELETE', '/api/driver/link/' + lk.id + '/unlink', 'drv1');
+}
+
 (async () => {
   fixture();
   const { server } = require('../server'); server.listen(process.env.PORT);
   await new Promise(r => setTimeout(r, 3200));
-  for (const w of [...STAFF, 'client1', 'owner1', 'drv1']) await login(w);
+  for (const w of [...STAFF, 'client1', 'owner1', 'sup1', 'drv1']) await login(w);
   D.db.exec("UPDATE users SET totp_enabled=1 WHERE role NOT IN ('portal','driver','applicant','agent')");
   // المسارات اللي بتقفل الجلسة في الآخر
   const last = (r) => /account\/delete|logout|sessions/.test(r[1]) ? 1 : 0;
   for (const [m, p] of [...ROUTES].sort((a, b) => last(a) - last(b))) await one(m, p);
+  await success();
   console.log('\nPASS: ' + T.pass + '   FAIL: ' + T.fail.length);
   T.fail.forEach(f => console.log('  ✗ ' + f));
   process.exit(T.fail.length ? 1 : 0);
