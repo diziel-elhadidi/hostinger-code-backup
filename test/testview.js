@@ -40,6 +40,9 @@ function ins(t, o) {
 function user(name, role, party) { const h = D.hashPw('pw-' + name); ins('users', { username: name, name, role, salt: h.salt, hash: h.hash, active: 1, must_change: 0, email: name + '@gmail.com', party: party || null }); return name; }
 
 function fixture() {
+  // قرار محمد ١١ ديسمبر: حسابا admin و elhadidi بيشوفوا التيست افتراضيًا. الاختبار بيقفل العرض لـadmin عشان يفحص الإخفاء.
+  D.db.exec('CREATE TABLE IF NOT EXISTS demo_pref (username TEXT PRIMARY KEY, on_ INTEGER NOT NULL DEFAULT 0, at TEXT)');
+  D.db.prepare("INSERT OR REPLACE INTO demo_pref (username, on_) VALUES ('admin', 0)").run();
   try { require('../stages'); } catch (e) { console.error('stages load', e.message); }   // بيعمل جدول op_stage_events اللي computeAll بيقرا منه
   // جداول مش موجودة في سكيما الكود لكن موجودة على برود (مقاسة ١١ ديسمبر): places.is_test و fx_rates
   try { D.db.exec('ALTER TABLE places ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
@@ -151,6 +154,12 @@ const ROUTES = [
   '/api/portal/summary', '/api/portal/trips', '/api/bol/list', '/api/bol/gate', '/api/pod-audit', '/api/price-gap'
 ];
 async function routes() {
+  { // الافتراضي من غير اختيار محفوظ: admin بيشوف التيست (قرار محمد) — وبعدها بنقفله تاني
+    D.db.prepare("DELETE FROM demo_pref WHERE username='admin'").run();
+    const on = await get('/api/operations', 'admin'); ok('demo:admin الافتراضي بيشوف التيست', on.body.includes('TST-OP-01'), 'status ' + on.status);
+    const other = await get('/api/operations', 'ops1'); ok('demo:باقي الحسابات لأ', !other.body.includes('TST-OP-01'), 'status ' + other.status);
+    D.db.prepare("INSERT OR REPLACE INTO demo_pref (username, on_) VALUES ('admin', 0)").run();
+  }
   // أوامر الشغل: القايمة والمفرد بنفس الحكم — عمليات مرفوض · محاسب مقبول · أدمن مقبول
   for (const [who, want] of [['ops1', 403], ['acc1', 200], ['admin', 200]]) {
     const list = await get('/api/workorders', who), one = await get('/api/workorders/ROF-01', who);
