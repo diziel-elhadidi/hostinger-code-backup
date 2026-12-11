@@ -145,7 +145,7 @@ async function serve(p, method, u, req, res, ctx) {
   }
   if (p[0] === 'pod-audit' && method === 'GET') {   // قايمة واحدة لمحمد: النقلات المقفولة من غير أي إثبات تسليم
     if (!(M.FINANCE.includes(u.role) || require('./itperms').isOwner(u))) throw forbid('تقرير إثبات التسليم للمالية والإدارة');
-    const rows = D.db.prepare("SELECT o.code,o.start_date,o.status,o.supplier_snap FROM operations o WHERE o.status='مقفلة مالياً' AND NOT EXISTS (SELECT 1 FROM attachments a WHERE a.entity='operations' AND a.ref_code=o.code AND a.kind LIKE 'إثبات تسليم%') ORDER BY o.start_date").all();
+    const rows = D.db.prepare("SELECT o.code,o.start_date,o.status,o.supplier_snap FROM operations o WHERE o.status='مقفلة مالياً'" + D.noTest('operations', 'o') + " AND NOT EXISTS (SELECT 1 FROM attachments a WHERE a.entity='operations' AND a.ref_code=o.code AND a.kind LIKE 'إثبات تسليم%') ORDER BY o.start_date").all();
     return send(res, 200, { cutoff: cutoff(), count: rows.length, rows }), true;
   }
   if (p[0] === 'operations' && p[1] && p[2] === 'pod-code' && method === 'POST') {   // توليد كود ٤ أرقام للتسليم — التشغيل/المحاسبة بس، والسواق ما بيشوفهوش

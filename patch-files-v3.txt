@@ -1,0 +1,73 @@
+# قايمة كاملة لملفات باتش فلتر بيانات التيست (v3)
+# 70 ملف: 68 معدّل + 2 جديد. القايمة القديمة (v2) كانت ناقصة ملفين الاختبار.
+#
+.gitignore             إضافة سطرين فقط على الملف الموجود: secrets.js و .gemini-key
+acquire.js             2 استعلام اتفلتر بـnoTest
+agent.js               8 استعلام اتفلتر بـnoTest
+agentroom.js           2 استعلام اتفلتر بـnoTest
+appapi.js              2 استعلام اتفلتر بـnoTest
+assist.js              5 استعلام اتفلتر بـnoTest
+automation.js          التنبيهات: scopedR بدل null (كانت بتسرّب التيست لمدير النظام)
+backfill-source.js     سبب على مستوى الملف (TEST-FILTER-ALL)
+bol.js                 17 استعلام على bols/offers/operations + عدّادات البوابة
+caproom.js             3 استعلام اتفلتر بـnoTest
+cashproj.js            2 استعلام اتفلتر بـnoTest
+chain.js               1 استعلام اتفلتر بـnoTest
+chat.js                3 استعلام اتفلتر بـnoTest، 7 سبب TEST-FILTER
+clientroom.js          4 استعلام اتفلتر بـnoTest
+compute.js             TEST_FLAG بقت تقرا الأرقام النصية + aging/fueladmin
+contactlog.js          1 استعلام اتفلتر بـnoTest، 1 سبب TEST-FILTER
+credit-gate.js         1 سبب TEST-FILTER
+credits.js             1 استعلام اتفلتر بـnoTest
+db.js                  القلب: TEST_TABLES + hasTestCol + noTest (env-aware) + isTestEnv متكاشة
+decismap.js            سبب على مستوى الملف (TEST-FILTER-ALL)
+devplan.js             سبب على مستوى الملف (TEST-FILTER-ALL)
+docacl.js              3 استعلام اتفلتر بـnoTest، 1 سبب TEST-FILTER
+driver.js              1 استعلام اتفلتر بـnoTest، 1 سبب TEST-FILTER
+drvidentity.js         2 استعلام اتفلتر بـnoTest
+dueswatch.js           1 استعلام اتفلتر بـnoTest
+faceapprove.js         2 استعلام اتفلتر بـnoTest
+fuel.js                1 استعلام اتفلتر بـnoTest
+fueladmin.js           كان بيقرا c.R.trucks على طول
+genhtml.js             سبب على مستوى الملف (TEST-FILTER-ALL)
+growth.js              10 استعلام اتفلتر بـnoTest
+health.js              1 سطر كود مساعد
+installments.js        1 سبب TEST-FILTER
+legal.js               1 سبب TEST-FILTER
+licgate.js             8 استعلام اتفلتر بـnoTest
+links.js               4 استعلام اتفلتر بـnoTest
+list.js                2 استعلام اتفلتر بـnoTest
+metrics.js             سبب على مستوى الملف (TEST-FILTER-ALL)
+mkv2.js                سبب على مستوى الملف (TEST-FILTER-ALL)
+notify.js              1 سبب TEST-FILTER
+offer-cost.js          1 سبب TEST-FILTER
+offers-accept.js       1 سبب TEST-FILTER
+onboard.js             6 استعلام اتفلتر بـnoTest
+opsaccept.js           1 استعلام اتفلتر بـnoTest، 1 سبب TEST-FILTER
+paylink.js             2 سبب TEST-FILTER
+payproof.js            1 سبب TEST-FILTER
+periodlock.js          4 استعلام اتفلتر بـnoTest
+places.js              الأماكن مش من M.entities فكانت بتعدي من غير فلتر — 5 استعلامات
+plan4.js               1 استعلام اتفلتر بـnoTest
+podpolicy.js           1 استعلام اتفلتر بـnoTest
+portal.js              استثناء الطرف الموسوم تيست اتقفل بـisTestEnv في 3 مواضع
+pricelayer.js          1 سبب TEST-FILTER
+public-api.js          8 استعلام اتفلتر بـnoTest، 1 سبب TEST-FILTER
+purge-drafts.js        سبب على مستوى الملف (TEST-FILTER-ALL)
+quotes.js              1 استعلام اتفلتر بـnoTest
+recommend.js           3 استعلام اتفلتر بـnoTest، 3 سبب TEST-FILTER
+retention.js           2 استعلام اتفلتر بـnoTest
+salesquotes.js         1 استعلام اتفلتر بـnoTest
+sc-m1.js               2 استعلام اتفلتر بـnoTest
+scope.js               القاعدة: testAllowed + الفلتر في see/seeRow/scopedR قبل استثناءات top
+server.js              show_test على مستوى الطلب + 6 استعلامات + scopedR بدل null في الداشبورد/aging
+site.js                2 استعلام اتفلتر بـnoTest
+srcreport.js           1 استعلام اتفلتر بـnoTest
+stages.js              3 استعلام اتفلتر بـnoTest، 1 سبب TEST-FILTER
+tasksync.js            1 استعلام اتفلتر بـnoTest، 1 سبب TEST-FILTER
+telegrambot.js         2 استعلام اتفلتر بـnoTest، 2 سبب TEST-FILTER
+test-data-order.js     سبب على مستوى الملف (TEST-FILTER-ALL)
+twoway.js              2 استعلام اتفلتر بـnoTest، 1 سبب TEST-FILTER
+weighmatch.js          3 استعلام اتفلتر بـnoTest، 6 سبب TEST-FILTER
+test/testview.js       جديد — اختبار الفلتر: وحدة + كاش + مسارات (331 تأكيد، صفر فشل)
+test/testguard.js      جديد — حارس آلي: يمنع أي استعلام جديد على جدول فيه is_test من غير قرار

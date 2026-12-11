@@ -52,7 +52,7 @@ function stats(c, a) {
     sum: { recruits: recruits.length, drivers: drivers.length, suppliers: parties.length, activated, trips: trips.length, value: r2(trips.reduce((t, x) => t + (x.value || 0), 0)), reg_earned: regEarned, trip_earned: tripEarned, earned, paid, balance: r2(earned - paid),
       month_trips: trips.filter(x => x.date.startsWith(month)).length, month_commission: r2(trips.filter(x => x.date.startsWith(month)).reduce((t, x) => t + (x.commission || 0), 0)) } };
 }
-const pendingSignups = (code) => D.db.prepare('SELECT id,kind,name,status,created_at FROM signups WHERE agent=? ORDER BY id DESC LIMIT 100').all(code).map(s => ({ id: s.id, kind: s.kind === 'driver' ? 'سائق' : 'مورد / مالك', name: s.name, status: s.status, created_at: s.created_at }));
+const pendingSignups = (code) => D.db.prepare('SELECT id,kind,name,status,created_at FROM signups WHERE 1=1' + D.noTest('signups') + ' AND agent=? ORDER BY id DESC LIMIT 100').all(code).map(s => ({ id: s.id, kind: s.kind === 'driver' ? 'سائق' : 'مورد / مالك', name: s.name, status: s.status, created_at: s.created_at }));
 const agentView = (a) => ({ code: a.code, name: a.name, phone: a.phone || '', area: a.area || '', track: a.track || '', status: a.status, reg_fee: +a.reg_fee || 0, trip_pct: +a.trip_pct || 0, join_date: a.join_date || '', notes: a.notes || '', license_no: a.license_no || '', license_issue: a.license_issue || '', license_exp: a.license_exp || '' });
 const canSee = (u) => EX.isMgr(u) || M.FINANCE.includes(u.role) || u.role === 'data';
 const moneySee = (u) => u.role === 'admin' || u.role === 'executive';   // p54h38: الأرصدة والعمولات والموبايل للأدمن والتنفيذي بس
@@ -73,10 +73,10 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const out = { q, drivers: [], parties: [], trucks: [], signups: [] };
       if (L.dzFlat(q).length >= 2) {
         const f = L.dzFlatLike(q);
-        out.drivers = D.db.prepare(`SELECT code, name, phone FROM drivers WHERE agent=? AND (${L.SQ('code')} LIKE ? OR ${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY code LIMIT 50`).all(a.code, f, f, f);
-        out.parties = D.db.prepare(`SELECT code, name, type, phone FROM parties WHERE agent=? AND (${L.SQ('code')} LIKE ? OR ${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY code LIMIT 50`).all(a.code, f, f, f);
+        out.drivers = D.db.prepare(`SELECT code, name, phone FROM drivers WHERE 1=1${D.noTest('drivers')} AND agent=? AND (${L.SQ('code')} LIKE ? OR ${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY code LIMIT 50`).all(a.code, f, f, f);
+        out.parties = D.db.prepare(`SELECT code, name, type, phone FROM parties WHERE 1=1${D.noTest('parties')} AND agent=? AND (${L.SQ('code')} LIKE ? OR ${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY code LIMIT 50`).all(a.code, f, f, f);
         out.trucks = D.db.prepare(`SELECT ta.truck, ta.status, t.head_plate, t.type FROM truck_agents ta LEFT JOIN trucks t ON t.code=ta.truck WHERE ta.agent=? AND ta.status='active' AND (${L.SQ('ta.truck')} LIKE ? OR ${L.SQ('t.head_plate')} LIKE ? OR ${L.SQ('t.type')} LIKE ?) ORDER BY ta.truck LIMIT 50`).all(a.code, f, f, f);
-        out.signups = D.db.prepare(`SELECT id, kind, name, phone, status FROM signups WHERE agent=? AND (${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY id DESC LIMIT 50`).all(a.code, f, f);
+        out.signups = D.db.prepare(`SELECT id, kind, name, phone, status FROM signups WHERE 1=1${D.noTest('signups')} AND agent=? AND (${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY id DESC LIMIT 50`).all(a.code, f, f);
       }
       return send(res, 200, out), true;
     }
@@ -101,7 +101,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (p[1] === 'drivers' && !p[2] && method === 'GET') {
       const rows = D.db.prepare(`SELECT d.code, d.name, d.phone, d.license_no, d.license_exp, d.status, d.approval, d.agent,
         (SELECT COUNT(*) FROM attachments a WHERE a.entity='drivers' AND a.ref_code=d.code) AS docs
-        FROM drivers d WHERE d.agent=? ORDER BY d.id DESC LIMIT 200`).all(a.code);
+        FROM drivers d WHERE 1=1' + D.noTest('drivers','d') + ' AND d.agent=? ORDER BY d.id DESC LIMIT 200`).all(a.code);
       return send(res, 200, { drivers: rows }), true;
     }
     if (p[1] === 'drivers' && !p[2] && method === 'POST') {
@@ -120,7 +120,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     }
     if (p[1] === 'drivers' && p[2] && p[3] === 'status' && method === 'POST') {
       const code = String(p[2]); const b = await readBody(req);
-      const d = D.db.prepare('SELECT code, name, status, agent FROM drivers WHERE code=?').get(code);
+      const d = D.db.prepare('SELECT code, name, status, agent FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND code=?').get(code);
       if (!d) throw nf('السائق غير موجود'); if (d.agent !== a.code) throw forbid('السائق ده مش على وكالتك');
       const on = !!b.active; const st = on ? 'نشط' : 'غير نشط';
       if (d.status === st) return send(res, 200, { ok: true, status: st }), true;
@@ -130,7 +130,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     }
     if (p[1] === 'drivers' && p[2] && p[3] === 'docs') {
       const code = String(p[2]);
-      const d = D.db.prepare('SELECT code, agent FROM drivers WHERE code=?').get(code);
+      const d = D.db.prepare('SELECT code, agent FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND code=?').get(code);
       if (!d || d.agent !== a.code) throw nf('السائق مش على وكالتك');
       if (method === 'GET') {
         const rows = D.db.prepare("SELECT id, kind, name, size, note, created_at FROM attachments WHERE entity='drivers' AND ref_code=? ORDER BY id DESC LIMIT 100").all(code);
@@ -175,7 +175,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   }
   if (method === 'GET' && !p[1]) {
     const c = K.computeAll(); const rows = D.db.prepare('SELECT * FROM agents ORDER BY id DESC').all();
-    const pend = new Map(D.db.prepare("SELECT agent, COUNT(*) n FROM signups WHERE agent IS NOT NULL AND status='بانتظار المراجعة' GROUP BY agent").all().map(r => [r.agent, r.n]));
+    const pend = new Map(D.db.prepare("SELECT agent, COUNT(*) n FROM signups WHERE 1=1" + D.noTest('signups') + " AND agent IS NOT NULL AND status='بانتظار المراجعة' GROUP BY agent").all().map(r => [r.agent, r.n]));
     if (!moneySee(u)) return send(res, 200, rows.map(agentLite)), true;
     return send(res, 200, rows.map(a => Object.assign(agentView(a), stats(c, a).sum, { pending_signups: pend.get(a.code) || 0 }))), true;
   }

@@ -18,7 +18,7 @@ function companyOwned(t) { return !String(t.owner1 || '').trim() && !String(t.ow
 function monthNow() { return new Date().toISOString().slice(0, 7); }
 function usedFor(code, m) {
   try {
-    const r = D.db.prepare("SELECT COALESCE(SUM(amount),0) AS c FROM expenses WHERE truck=? AND status IN ('بانتظار الاعتماد','معتمد') AND substr(date,1,7)=?").get(code, m);
+    const r = D.db.prepare("SELECT COALESCE(SUM(amount),0) AS c FROM expenses WHERE 1=1" + D.noTest('expenses') + " AND truck=? AND status IN ('بانتظار الاعتماد','معتمد') AND substr(date,1,7)=?").get(code, m);
     return Math.round((Number(r && r.c) || 0) * 100) / 100;
   } catch (e) { return 0; }
 }
@@ -33,7 +33,7 @@ async function route(ctx) {
 
   if (p[1] === 'trucks' && method === 'GET' && !p[2]) {
     let rows = [];
-    try { rows = D.db.prepare('SELECT code,head_plate,owner1,owner2,expense_cap FROM trucks ORDER BY code').all(); } catch (e) { rows = []; }
+    try { rows = D.db.prepare('SELECT code,head_plate,owner1,owner2,expense_cap FROM trucks WHERE 1=1' + D.noTest('trucks') + ' ORDER BY code').all(); } catch (e) { rows = []; }
     const out = rows.filter(companyOwned).map((t) => {
       const used = usedFor(t.code, m);
       const cap = (t.expense_cap === null || t.expense_cap === undefined) ? null : Number(t.expense_cap);
@@ -44,7 +44,7 @@ async function route(ctx) {
 
   if (p[1] === 'trucks' && p[2] && method === 'POST') {
     const code = String(p[2]).toUpperCase();
-    const t = D.db.prepare('SELECT * FROM trucks WHERE code=?').get(code);
+    const t = D.db.prepare('SELECT * FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND code=?').get(code);
     if (!t) throw nf('العربية غير موجودة');
     if (!companyOwned(t)) throw forbid('العربية دي مملوكة لصاحب عربية خارجي — هو بس اللي يحدد سقفها من بوابته.');
     const b = (await readBody(ctx.req)) || {};

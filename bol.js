@@ -80,7 +80,7 @@ const newVerifyCode = () => {
 // إصدار بوليصة لنقلة. snapshot يتبنى في الراوت من بيانات النقلة الحية + الحقول الجديدة.
 function issue({ opCode, woCode, snapshot, isTest, issueMode, stallStage, stallReason }, username) {
   if (!opCode || !snapshot) throw new Error('MISSING_FIELDS');
-  const dup = db.prepare("SELECT id, bol_no, version FROM bols WHERE op_code=? AND status='valid'").get(opCode);
+  const dup = db.prepare("SELECT id, bol_no, version FROM bols WHERE 1=1" + D.noTest('bols') + " AND op_code=? AND status='valid'").get(opCode);
   if (dup) { const e = new Error('BOL_EXISTS'); e.bol = dup; throw e; }
   const bolNo = nextNo('bol'); const sealNo = nextNo('seal'); const vc = newVerifyCode();
   const _c = bolCols();
@@ -96,7 +96,7 @@ function issue({ opCode, woCode, snapshot, isTest, issueMode, stallStage, stallR
 }
 
 function get(id) {
-  const b = db.prepare('SELECT * FROM bols WHERE id=?').get(id);
+  const b = db.prepare('SELECT * FROM bols WHERE id=?').get(id);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   if (!b) return null;
   b.snapshot = JSON.parse(b.snapshot);
   b.versions = db.prepare('SELECT version,change_note,changed_by,changed_at FROM bol_versions WHERE bol_id=? ORDER BY version').all(id);
@@ -104,12 +104,12 @@ function get(id) {
   return b;
 }
 
-const getByNo = (bolNo) => { const r = db.prepare('SELECT id FROM bols WHERE bol_no=?').get(bolNo); return r ? get(r.id) : null; };
-const listByOp = (opCode) => db.prepare('SELECT id,bol_no,version,status,issued_at FROM bols WHERE op_code=? ORDER BY id DESC').all(opCode);
+const getByNo = (bolNo) => { const r = db.prepare('SELECT id FROM bols WHERE bol_no=?').get(bolNo); return r ? get(r.id) : null; };   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+const listByOp = (opCode) => db.prepare('SELECT id,bol_no,version,status,issued_at FROM bols WHERE 1=1' + D.noTest('bols') + ' AND op_code=? ORDER BY id DESC').all(opCode);
 
 // إصدار جديد بعد تعديل: القديم superseded والجديد valid بنفس رقم البوليصة؟ لا — قرار النموذج: الإصدار الجديد رقم v جديد على نفس البوليصة.
 function bumpVersion(id, { snapshot, changeNote }, username) {
-  const b = db.prepare('SELECT * FROM bols WHERE id=?').get(id);
+  const b = db.prepare('SELECT * FROM bols WHERE id=?').get(id);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   if (!b) return null;
   if (b.status === 'canceled') throw new Error('BOL_CANCELED');
   const v = b.version + 1;
@@ -120,7 +120,7 @@ function bumpVersion(id, { snapshot, changeNote }, username) {
 }
 
 function sign(id, { role, signerName, method }, username) {
-  const b = db.prepare('SELECT * FROM bols WHERE id=?').get(id);
+  const b = db.prepare('SELECT * FROM bols WHERE id=?').get(id);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   if (!b) return null;
   if (!['shipper', 'driver', 'receiver'].includes(role)) throw new Error('BAD_ROLE');
   db.prepare(`INSERT INTO bol_signatures(bol_id,version,role,signer_name,method,signed_at) VALUES(?,?,?,?,?,?)
@@ -131,7 +131,7 @@ function sign(id, { role, signerName, method }, username) {
 
 // تحقق عام (بدون تسجيل): الكود يقول صالحة/قديمة/غير موجودة. صفحة diziel.app/verify تستهلكه.
 function verify(code) {
-  const b = db.prepare('SELECT id,bol_no,version,status,issued_at FROM bols WHERE verify_code=?').get(String(code || '').trim().toUpperCase());
+  const b = db.prepare('SELECT id,bol_no,version,status,issued_at FROM bols WHERE verify_code=?').get(String(code || '').trim().toUpperCase());   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   if (!b) return { found: false };
   return { found: true, bol_no: b.bol_no, version: b.version, latest: b.status === 'valid', status: b.status, issued_at: b.issued_at };
 }
@@ -139,7 +139,7 @@ function verify(code) {
 
 // تحقق عام بأضيق بيانات ممكنة (للنشر على المسار العام): كود التحقق + رقم النسخة + هل هي الأحدث. مفيش أي بيانات تانية.
 function verifyPublic(code) {
-  const b = db.prepare('SELECT verify_code,version,status FROM bols WHERE verify_code=?').get(String(code || '').trim().toUpperCase());
+  const b = db.prepare('SELECT verify_code,version,status FROM bols WHERE verify_code=?').get(String(code || '').trim().toUpperCase());   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   if (!b) return null;
   return { verify_code: b.verify_code, version: b.version, latest: b.status === 'valid' };
 }
@@ -176,7 +176,7 @@ function buildSnapshot(trip, extra) {
   // من غير الدمج ده البوليصة بتطلع فاضية (اسم الشاحن والمسار والصنف) وكل شروط الطباعة بتفضل مفتوحة.
   let _distFromOffer = false;   // المسافة جاية من عرض السعر مش من النقلة — عشان تتطبع بتسميتها
   try {
-    const OF = trip && trip.offer ? (db.prepare('SELECT * FROM offers WHERE code=?').get(trip.offer) || null) : null;
+    const OF = trip && trip.offer ? (db.prepare('SELECT * FROM offers WHERE code=?').get(trip.offer) || null) : null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     if (OF) { const own = {}; for (const k of Object.keys(trip)) if (trip[k] != null && trip[k] !== '') own[k] = trip[k]; trip = Object.assign({}, OF, own);
       if (own.distance_km == null && trip.distance_km != null && String(trip.distance_km).trim() !== '') _distFromOffer = true; }
   } catch (e) {}
@@ -222,7 +222,7 @@ function buildSnapshot(trip, extra) {
   const margin = (clientPreVat == null || suppTotal == null) ? null : r2m(clientPreVat - suppTotal);
 
   const profOf = (raw) => { if (!raw) return null; try { return JSON.parse(raw); } catch (e) { return null; } };
-  const placeProf = (pid) => { if (!pid) return null; try { const r = db.prepare('SELECT det_profile FROM places WHERE code=? OR id=?').get(String(pid), +pid || -1); return profOf(r && r.det_profile); } catch (e) { return null; } };
+  const placeProf = (pid) => { if (!pid) return null; try { const r = db.prepare('SELECT det_profile FROM places WHERE code=? OR id=?').get(String(pid), +pid || -1); return profOf(r && r.det_profile); } catch (e) { return null; } };   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   const profL = placeProf(trip.from_place_id), profU = placeProf(trip.to_place_id);   // بروفايل عطلة كل مكان (places.det_profile) — العملة والبنود بتيجي منه
   const profC = profOf(client && client.det_profile_c);   // بروفايل العميل: بيحدد المبلغ بس، مش العملة
   const profTerms = [...new Set([profL, profU].filter(Boolean).map(p => p.terms).filter(t => t && String(t).trim()))];
@@ -250,7 +250,7 @@ function buildSnapshot(trip, extra) {
         // حلقة تالتة: مسافة عرض السعر المرتبط بالنقلة (برود مخزّنها في offers.distance_km — ٥٤٥ عرض مليان)
         try {
           if (trip.offer) {
-            const o = db.prepare('SELECT distance_km, distance_kind FROM offers WHERE code=?').get(String(trip.offer));
+            const o = db.prepare('SELECT distance_km, distance_kind FROM offers WHERE code=?').get(String(trip.offer));   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
             if (o && o.distance_km != null && +o.distance_km > 0) return { distance_km: +o.distance_km, distance_source: 'offer' };
           }
         } catch (e) {}
@@ -450,7 +450,7 @@ function vatBaseCheck(snap, opCode) {
   const total = (m.client_prevat != null && m.client_prevat !== '') ? +m.client_prevat : null;
   let comm = 0;
   try { const o = require('./compute').computeAll().maps.ops.get(opCode); comm = o ? (+o.commission_amt || 0) : 0; } catch (e) { comm = 0; }
-  if (!comm) { try { const r = db.prepare('SELECT commission FROM operations WHERE code=?').get(opCode); comm = r ? (+r.commission || 0) : 0; } catch (e) {} }
+  if (!comm) { try { const r = db.prepare('SELECT commission FROM operations WHERE code=?').get(opCode); comm = r ? (+r.commission || 0) : 0; } catch (e) {} }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   const onTotal = total == null ? null : r2(total * 0.14);
   const onComm = comm > 0 ? r2(comm * 0.14) : null;
   const out = { key: 'vat_base', rate: rate, vat: vat, on_total: onTotal, on_commission: onComm, commission: comm };
@@ -755,8 +755,8 @@ function liveExtras(opCode, snapRaw, bolId, sigs) {
   const M = snap.money || {};
   const op = String(opCode || '');
   const r2 = (x) => Math.round(x * 100) / 100;
-  const sumL = (type) => { try { return +(db.prepare("SELECT COALESCE(SUM(net),0) s FROM ledger WHERE operation=? AND type=? AND COALESCE(void,0)=0").get(op, type).s || 0); } catch (e) { return 0; } };
-  const rowsL = (type) => { try { return db.prepare("SELECT date,method,ref_no,net,currency FROM ledger WHERE operation=? AND type=? AND COALESCE(void,0)=0 ORDER BY date").all(op, type); } catch (e) { return []; } };
+  const sumL = (type) => { try { return +(db.prepare("SELECT COALESCE(SUM(net),0) s FROM ledger WHERE 1=1" + D.noTest('ledger') + " AND operation=? AND type=? AND COALESCE(void,0)=0").get(op, type).s || 0); } catch (e) { return 0; } };
+  const rowsL = (type) => { try { return db.prepare("SELECT date,method,ref_no,net,currency FROM ledger WHERE 1=1" + D.noTest('ledger') + " AND operation=? AND type=? AND COALESCE(void,0)=0 ORDER BY date").all(op, type); } catch (e) { return []; } };
   const cPaid = sumL('تحصيل من عميل'), sPaid = sumL('سداد لمورد');
   const cReq = M.client_total != null ? +M.client_total : null, sReq = M.supplier_total != null ? +M.supplier_total : null;
   const live = {
@@ -769,7 +769,7 @@ function liveExtras(opCode, snapRaw, bolId, sigs) {
     delivery: null,
   };
   try {
-    const o0 = db.prepare('SELECT status,delivery_date,unload_weight FROM operations WHERE code=?').get(op);
+    const o0 = db.prepare('SELECT status,delivery_date,unload_weight FROM operations WHERE code=?').get(op);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     if (o0) live.delivery = { status: (o0.delivery_date ? 'تم التسليم' : (o0.status || null)), date: o0.delivery_date || null, weight: o0.unload_weight != null ? o0.unload_weight : null };
   } catch (e) {}
   try {
@@ -781,7 +781,7 @@ function liveExtras(opCode, snapRaw, bolId, sigs) {
   for (const g of (sigs || [])) { const k = g.role === 'receiver' ? 'receiver' : g.role === 'driver' ? 'driver' : null; if (k && !live.confirms[k]) live.confirms[k] = { name: g.name, at: g.at, how: g.method }; }
   try {
     if (!live.confirms.driver) { const ev = db.prepare("SELECT event_at,by_user FROM op_stage_events WHERE op=? AND by_role='driver' AND COALESCE(void,0)=0 ORDER BY event_at DESC LIMIT 1").get(op); if (ev && ev.by_user) live.confirms.driver = { name: ev.by_user, at: ev.event_at, how: 'من تطبيق السائق' }; }
-    const o = db.prepare('SELECT settled,settled_by,settled_at FROM operations WHERE code=?').get(op);
+    const o = db.prepare('SELECT settled,settled_by,settled_at FROM operations WHERE code=?').get(op);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     if (!live.confirms.ops && o) {
       if (o.settled === 'نعم' && o.settled_by) live.confirms.ops = { name: o.settled_by, at: o.settled_at, how: 'القفل المالي' };
       else { const ev = db.prepare("SELECT event_at,by_user FROM op_stage_events WHERE op=? AND by_role NOT IN ('driver','system') AND COALESCE(void,0)=0 ORDER BY event_at DESC LIMIT 1").get(op); if (ev && ev.by_user) live.confirms.ops = { name: ev.by_user, at: ev.event_at, how: 'تحديث مرحلة' }; }
@@ -793,7 +793,7 @@ function liveExtras(opCode, snapRaw, bolId, sigs) {
 // صفحة تتبع الشحنة العامة (اللي بيفتحها الـQR): مسار + مراحل + صلاحية النسخة. من غير أي بيانات مالية أو بيانات تواصل.
 function trackPage(code) {
   const c = String(code || '').trim().toUpperCase();
-  let row = null; try { row = c ? db.prepare('SELECT * FROM bols WHERE verify_code=?').get(c) : null; } catch (e) { row = null; }
+  let row = null; try { row = c ? db.prepare('SELECT * FROM bols WHERE verify_code=?').get(c) : null; } catch (e) { row = null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   const shell = (title, body) => `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><meta name="robots" content="noindex"><style>
   @font-face{font-family:Cairo;src:url('/fonts/Cairo-400-arabic.woff2') format('woff2');font-weight:400}
   @font-face{font-family:Cairo;src:url('/fonts/Cairo-700-arabic.woff2') format('woff2');font-weight:700}
@@ -856,7 +856,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
   if (method === 'GET' && p[1] && p[1] !== 'list' && (!u || !BOL_READ.includes(u.role))) throw forbid('البوليصة للتشغيل والحسابات والإدارة بس');
   if (method === 'GET' && p[1] === 'list') {   // قايمة البوالص (لشاشة العمليات) — بترجّع الصفوف الأساسية بس
     if (!u || !['admin', 'executive', 'operations', 'ops_mgr'].includes(u.role)) throw forbid('قايمة البوالص للتشغيل والإدارة بس');   // GAP-03
-    send(res, 200, db.prepare('SELECT bol_no,op_code,version,status,is_test,issued_by,issued_at FROM bols ORDER BY id DESC').all());
+    send(res, 200, db.prepare('SELECT bol_no,op_code,version,status,is_test,issued_by,issued_at FROM bols WHERE 1=1' + require('./db').noTest('bols') + ' ORDER BY id DESC').all());
     return true;
   }
   if (method === 'POST' && p[1] === 'issue') {   // الإصدار من الشاشة — مدير النظام أو المدير التنفيذي بس، وبوابة الطباعة مفعّلة على النقلات الحقيقية
@@ -864,7 +864,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const b = await readBody(req);
     const opCode = String((b && b.op_code) || '').trim();
     if (!opCode) throw new HttpErr(400, 'op_code مطلوب');
-    const trip = db.prepare('SELECT * FROM operations WHERE code=?').get(opCode);
+    const trip = db.prepare('SELECT * FROM operations WHERE code=?').get(opCode);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     if (!trip) throw nf('النقلة غير موجودة');
     const prev = listByOp(opCode);
     if (prev.length) return send(res, 409, { error: 'BOL_EXISTS', bol_no: prev[0].bol_no }), true;
@@ -959,7 +959,7 @@ function bolCols() { try { return new Set(db.prepare("SELECT name FROM pragma_ta
 function expireBols() {   // البوليصة المنتهية تتحول مسودة — مش بتختفي ومش بتفضل سارية
   const c = bolCols(); if (!c.has('valid_until')) return 0;
   let rows = [];
-  try { rows = db.prepare("SELECT id,bol_no,valid_until FROM bols WHERE status='valid' AND ifnull(valid_until,'')<>'' AND date(valid_until) < date('now')").all(); } catch (e) { return 0; }
+  try { rows = db.prepare("SELECT id,bol_no,valid_until FROM bols WHERE 1=1" + D.noTest('bols') + " AND status='valid' AND ifnull(valid_until,'')<>'' AND date(valid_until) < date('now')").all(); } catch (e) { return 0; }
   let n = 0;
   for (const b of rows) {
     try {
@@ -984,9 +984,9 @@ function gateStatus() {   // عدّاد البوابة: الأرقام اللي 
   return {
     mode: gateMode(),
     terms_approved: !!tr.approved, terms_by: tr.by || null, terms_at: tr.at || null,
-    trips_total: one("SELECT count(*) n FROM operations WHERE status<>'ملغاة'"),
-    trips_missing_distance: one("SELECT count(*) n FROM operations WHERE status<>'ملغاة' AND ifnull(distance_km,'')=''"),
-    trips_missing_truck_license: one("SELECT count(*) n FROM operations WHERE status<>'ملغاة' AND ifnull(truck,'')<>'' AND truck IN (SELECT code FROM trucks WHERE ifnull(license_unit,'')='')"),
+    trips_total: one("SELECT count(*) n FROM operations WHERE status<>'ملغاة'" + require('./db').noTest('operations')),
+    trips_missing_distance: one("SELECT count(*) n FROM operations WHERE status<>'ملغاة' AND ifnull(distance_km,'')=''" + require('./db').noTest('operations')),
+    trips_missing_truck_license: one("SELECT count(*) n FROM operations WHERE status<>'ملغاة' AND ifnull(truck,'')<>'' AND truck IN (SELECT code FROM trucks WHERE ifnull(license_unit,'')='')" + require('./db').noTest('operations')),
     trucks_total: one('SELECT count(*) n FROM trucks'),
     trucks_missing_license: one("SELECT count(*) n FROM trucks WHERE ifnull(license_unit,'')=''"),
   };
@@ -997,10 +997,10 @@ function gateStatus() {   // عدّاد البوابة: الأرقام اللي 
 function autoIssue(opCode, opts) {
   opts = opts || {};
   try {
-    const trip = db.prepare('SELECT * FROM operations WHERE code=?').get(String(opCode || ''));
+    const trip = db.prepare('SELECT * FROM operations WHERE code=?').get(String(opCode || ''));   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     if (!trip) return { issued: false, why: 'NO_OP' };
     if (String(trip.status || '') === 'ملغاة') return { issued: false, why: 'CANCELED' };
-    const dup = db.prepare("SELECT bol_no FROM bols WHERE op_code=? AND status='valid'").get(trip.code);
+    const dup = db.prepare("SELECT bol_no FROM bols WHERE 1=1" + D.noTest('bols') + " AND op_code=? AND status='valid'").get(trip.code);
     if (dup) return { issued: false, why: 'EXISTS', bol_no: dup.bol_no };
     const st = {};
     try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch (e) {}

@@ -37,7 +37,7 @@ function rows() {
       "f.code AS offer_code, f.client, f.pay_due_date, f.credit_days AS offer_credit_days, f.credit_kind, " +
       "p.credit_days AS party_credit_days, p.name AS client_name " +
       "FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer " +
-      "LEFT JOIN parties p ON p.code=f.client WHERE b.status='valid' ORDER BY b.id DESC LIMIT 2000"
+      "LEFT JOIN parties p ON p.code=f.client WHERE b.status='valid'" + D.noTest('bols', 'b') + " ORDER BY b.id DESC LIMIT 2000"
     ).all();
   } catch (e) { return []; }
   const out = [];

@@ -68,7 +68,7 @@ function scopeFor(code) {
 
 function bolMap() {
   const m = new Map();
-  for (const b of safe("SELECT bol_no,op_code,verify_code,version,status,issued_at,lawyer_draft FROM bols WHERE status='valid' ORDER BY id DESC")) if (!m.has(b.op_code)) m.set(b.op_code, b);
+  for (const b of safe("SELECT bol_no,op_code,verify_code,version,status,issued_at,lawyer_draft FROM bols WHERE 1=1" + D.noTest('bols') + " AND status='valid' ORDER BY id DESC")) if (!m.has(b.op_code)) m.set(b.op_code, b);
   return m;
 }
 
@@ -89,12 +89,12 @@ function tripRows(x, money, bols) {
 
 function paymentRows(code, money) {
   if (!money) return [];
-  return safe("SELECT code,date,type,net,currency,method,ref_no,operation,review FROM ledger WHERE party=? AND COALESCE(void,'')='' ORDER BY date DESC, id DESC LIMIT 200", code)
+  return safe("SELECT code,date,type,net,currency,method,ref_no,operation,review FROM ledger WHERE 1=1" + D.noTest('ledger') + " AND party=? AND COALESCE(void,'')='' ORDER BY date DESC, id DESC LIMIT 200", code)
     .map((r) => ({ code: r.code, date: r.date || '', type: r.type || '', net: r.net == null ? null : r2(r.net), currency: r.currency || '', method: r.method || '', ref_no: r.ref_no || '', operation: r.operation || '', review: r.review || '' }));
 }
 
 function archivedBols(code) {   // بوالص نقلات مؤرشفة — بتتعرض موسومة إنها أرشيف
-  return safe("SELECT b.bol_no, b.op_code, b.issued_at, b.verify_code, b.version FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer WHERE UPPER(f.client)=UPPER(?) AND b.status='valid' AND COALESCE(o.is_archived,0)=1 ORDER BY b.issued_at DESC LIMIT 20", code)
+  return safe("SELECT b.bol_no, b.op_code, b.issued_at, b.verify_code, b.version FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer WHERE 1=1" + D.noTest('bols','b') + " AND UPPER(f.client)=UPPER(?) AND b.status='valid' AND COALESCE(o.is_archived,0)=1 ORDER BY b.issued_at DESC LIMIT 20", code)
     .map((r) => ({ no: r.bol_no, op: r.op_code, at: r.issued_at, verify: r.verify_code, version: r.version }));
 }
 
@@ -128,7 +128,7 @@ async function route(ctx) {
     const b = safe('SELECT bol_no,op_code,version,status,issued_at,lawyer_draft,snapshot FROM bols WHERE bol_no=? ORDER BY version DESC LIMIT 1', no)[0];
     if (!b) throw nf('البوليصة مش موجودة على حسابك');
     // ملكية البوليصة: النقلة بتاعة العميل ده (سواء النقلة حية أو في الأرشيف)
-    const own = safe('SELECT f.client, o.is_archived FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?', b.op_code)[0];
+    const own = safe('SELECT f.client, o.is_archived FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?' + D.noTest('operations', 'o'), b.op_code)[0];
     if (!own || String(own.client || '').toUpperCase() !== String(x.p.code || '').toUpperCase()) throw nf('البوليصة مش موجودة على حسابك');
     const isArch = !!(own && +own.is_archived === 1);
     let s = {}; try { s = JSON.parse(b.snapshot || '{}') || {}; } catch (e) { s = {}; }

@@ -46,7 +46,7 @@ function dbCheck(D) {
     const one = D.db.prepare('SELECT 1 AS x').get();
     const ms = Date.now() - t0;
     let ops = null, bytes = null;
-    try { const r = D.db.prepare('SELECT COUNT(*) AS n FROM operations').get(); ops = r ? r.n : null; } catch (e) { /* جدول مش موجود مش معناه القاعدة واقعة */ }
+    try { const r = D.db.prepare('SELECT COUNT(*) AS n FROM operations WHERE 1=1' + require('./db').noTest('operations')).get(); ops = r ? r.n : null; } catch (e) { /* جدول مش موجود مش معناه القاعدة واقعة */ }
     try { bytes = fs.statSync(file).size; } catch (e) {}
     return { status: (one && one.x === 1) ? lvl(ms <= TH.db_warn_ms, true) : 'down', ms, ops, db_mb: bytes == null ? null : r1(bytes / 1048576), path: file };
   } catch (e) { return { status: 'down', ms: Date.now() - t0, error: 'db: ' + ((e && e.message) || e), path: file }; }

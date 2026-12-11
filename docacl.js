@@ -29,14 +29,14 @@ function ownerOf(a) {
   if (ent === 'drivers') return { kind: 'driver', driver: ref, ref };
   if (ent === 'trucks' || ent === 'trailers') {
     const col = ent === 'trucks' ? 'truck' : 'trailer_code';
-    const op = D.db.prepare(`SELECT * FROM operations WHERE ${col}=? ORDER BY id DESC LIMIT 1`).get(ref);
+    const op = D.db.prepare(`SELECT * FROM operations WHERE ${col}=?${D.noTest('operations')} ORDER BY id DESC LIMIT 1`).get(ref);
     return { kind: ent, driver: op ? String(op.driver || '') : '', ref };
   }
   return { kind: ent, driver: '', ref };
 }
 function driverCodeOf(u) {
   if (u.role === 'driver') return String(u.party || '');
-  if (u.role === 'portal') { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : ''; }
+  if (u.role === 'portal') { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   return '';
 }
 function onTripDoc(op, a) {
@@ -119,7 +119,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
         NT.safe(() => NT.notify(adminIds(), { title: 'طلب على رخصة غير مرفوعة', body: `مستند ${attId} على النقلة ${opId} — مفيش رخصة مرفوعة.`, tag: 'docnone-' + attId + '-' + opId }));
         throw nf('الرخصة غير مرفوعة على النظام — الإدارة اتبلغت');
       }
-      const op = D.db.prepare('SELECT * FROM operations WHERE id=?').get(opId);
+      const op = D.db.prepare('SELECT * FROM operations WHERE id=?' + D.noTest('operations')).get(opId);
       if (!op) throw nf('النقلة غير موجودة');
       if (!onTripUser(u, op)) { logRow({ user_id: u.id, role: u.role, attachment_id: attId, owner_ref: String(a.ref_code || ''), action: 'denied', ip }); throw forbid('النقلة دي مش بتاعتك'); }
       if (!onTripDoc(op, a)) throw bad('المستند ده مش تابع للنقلة دي');
@@ -197,7 +197,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
       logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'expired', ip });
       throw forbid('مدة الإذن خلصت — اطلب من جديد');
     }
-    const op = D.db.prepare('SELECT status FROM operations WHERE id=?').get(r.operation_id);
+    const op = D.db.prepare('SELECT status FROM operations WHERE id=?' + D.noTest('operations')).get(r.operation_id);
     if (op && op.status === 'ملغاة') { logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'denied', ip }); throw forbid('النقلة ملغية'); }
     const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(r.attachment_id);
     if (!a) { logRow({ request_id: id, user_id: u.id, role: u.role, action: 'corrupt', ip }); return reply(422, { error: 'المستند مش موجود — أعد الرفع' }); }

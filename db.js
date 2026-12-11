@@ -1,4 +1,5 @@
 'use strict';
+// TEST-FILTER-ALL: كل استعلامات الملف في migrate()/backfill: ترحيل وتعبئة بتشتغل على كل الصفوف بقصد، مش قراءة لمستخدم.
 const fs = require('node:fs'); const path = require('node:path'); const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const M = require('./meta');
@@ -341,9 +342,21 @@ let _ALOG = null;
 function alog(o) { try { if (!_ALOG) _ALOG = require('./actionlog'); _ALOG.log(o); } catch (e) { } }
 // ---- وسم بيانات الاختبار (PH-02-F04): عمود is_test على الكيانات الرئيسية، ووسم تلقائي لأي سجل جديد من بيئة test ----
 const TEST_ENTITIES = ['parties', 'drivers', 'trucks', 'offers', 'operations', 'ledger', 'expenses', 'custody', 'rent_bills', 'campaigns', 'content_items', 'signups', 'interactions'];
-function isTestEnv() { let n = ''; try { n = String((getSettings() || {}).env_name || '').trim().toLowerCase(); } catch {} if (n) return n === 'test'; return /(^|[\/.-])test([\/.-]|$)/i.test(String(DATA_DIR)); }
+// TEST-VIEW: النتيجة متكاشة بمفتاح إصدار القاعدة — getSettings بيقرا من القاعدة، و see() بتتنادى لكل صف
+let _envCache = { v: -1, val: false };
+function isTestEnv() { const v = getVersion(); if (_envCache.v === v) return _envCache.val; let n = ''; try { n = String((getSettings() || {}).env_name || '').trim().toLowerCase(); } catch {} let val; if (n) val = n === 'test'; else val = /(^|[\/.-])test([\/.-]|$)/i.test(String(DATA_DIR)); _envCache = { v, val }; return val; }
 function ensureTestColumns() { for (const e of TEST_ENTITIES) { try { const cols = new Set(db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name)); if (!cols.has('is_test')) db.exec(`ALTER TABLE "${e}" ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0`); } catch {} } }
 function isTestRow(e, code) { if (!TEST_ENTITIES.includes(e) || !code) return false; try { const r = db.prepare(`SELECT is_test FROM "${e}" WHERE code=?`).get(code); return !!(r && r.is_test); } catch { return false; } }
+// ---- TEST-VIEW (قرار محمد ١١ ديسمبر ٢٠٢٦): صف is_test=1 مش بيانات حقيقية ----
+// الجداول دي فيها عمود is_test فعلًا على برود (مقاسة ١١ ديسمبر ٠٧:٣٦Z). bols و places مش في TEST_ENTITIES
+// (اللي بتستخدم في وسم السجلات الجديدة) لكن عندهم العمود، فداخلين هنا. fx_rates مش هنا بقصد:
+// is_test هناك باراميتر صريح في الاستعلام نفسه (fxcenter.js:43/51) مش وسم بيانات، وكل صفوفه حقيقية.
+const TEST_TABLES = ['operations', 'trucks', 'bols', 'ledger', 'offers', 'drivers', 'parties', 'signups', 'custody', 'places', 'campaigns', 'content_items', 'expenses', 'interactions', 'rent_bills'];
+const _hasTest = new Map();
+function hasTestCol(t) { const k = String(t); if (_hasTest.has(k)) return _hasTest.get(k); let r = false; try { r = db.prepare(`PRAGMA table_info("${k}")`).all().some(c => c.name === 'is_test'); } catch (e) { return false; } _hasTest.set(k, r); return r; }   // الجدول لسه مش موجود؟ مش بنكاش عشان ما يتقفلش غلط
+// D.noTest('operations','o') → " AND COALESCE(o.is_test,0)=0 ". الجدول من غير العمود = سلسلة فاضية (مفيش شرط ميت)
+// TEST-VIEW: على بيئة التيست بيرجّع سلسلة فاضية (كل حاجة زي ما هي، زي scope.testAllowed)، وعلى برود بيفلتر
+function noTest(table, alias) { if (isTestEnv()) return ''; const a = alias || table; return hasTestCol(table) ? ` AND CAST(COALESCE(${a}.is_test,0) AS REAL)=0 ` : ''; }   // CAST: العمود على operations نص ('1'/'1.0') وعلى bols عدد — المقارنة بـ0 لوحدها بتسيب '1.0' يعدي
 function allRows(e) { return db.prepare(`SELECT * FROM "${e}" ORDER BY id`).all(); }
 function getRow(e, code) { return db.prepare(`SELECT * FROM "${e}" WHERE code=?`).get(code); }
 
@@ -436,4 +449,4 @@ if (process.env.PW_AUDIT === '1') {
   } catch (e) { console.error('pw_audit setup failed:', e && e.message); }
 }
 
-module.exports = { backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow };
+module.exports = { backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, TEST_TABLES, hasTestCol, noTest, isTestEnv, ensureTestColumns, isTestRow };

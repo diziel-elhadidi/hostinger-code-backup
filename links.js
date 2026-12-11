@@ -9,12 +9,12 @@ const MAX_PENDING = 20;
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const GENERIC = 'مفيش حساب معتمد بالبيانات دي. اطلب منه يسجّل على ديزل الأول، أو راجع الرقم.';
 
-const partyByPhone = (phone) => { const k = ID.phoneKey(phone); if (!k) return null; return D.db.prepare('SELECT * FROM parties').all().find(x => SUP_TYPES.includes(x.type) && x.phone && ID.phoneKey(x.phone) === k && (!x.approval || x.approval === 'معتمد') && x.status !== 'غير نشط') || null; };
+const partyByPhone = (phone) => { const k = ID.phoneKey(phone); if (!k) return null; return D.db.prepare('SELECT * FROM parties WHERE 1=1' + D.noTest('parties')).all().find(x => SUP_TYPES.includes(x.type) && x.phone && ID.phoneKey(x.phone) === k && (!x.approval || x.approval === 'معتمد') && x.status !== 'غير نشط') || null; };
 const agentByKey = (v) => { const t = clip(v, 40); if (!t) return null; const up = t.toUpperCase(); const k = ID.phoneKey(t);
   return D.db.prepare('SELECT * FROM agents').all().find(a => a.status === 'نشط' && (a.code === up || (k && a.phone && ID.phoneKey(a.phone) === k))) || null; };
 
 const rowView = (r, side) => {   // side: 'agent' | 'owner' (مين بيشوف). كل طرف يشوف اسم التاني بس.
-  const ag = D.db.prepare('SELECT code,name FROM agents WHERE code=?').get(r.agent); const pa = D.db.prepare('SELECT code,name FROM parties WHERE code=?').get(r.party);
+  const ag = D.db.prepare('SELECT code,name FROM agents WHERE 1=1' + D.noTest('parties') + ' AND code=?').get(r.agent); const pa = D.db.prepare('SELECT code,name FROM parties WHERE code=?').get(r.party);
   const other = side === 'agent' ? pa : ag;
   return { id: r.id, status: r.status, status_label: ST[r.status] || r.status, other_name: other ? other.name : '', other_code: other ? other.code : '', initiated_by: r.initiated_by, mine: r.initiated_by === side, note: r.note || '', created_at: r.created_at, decided_at: r.decided_at || null, can_decide: r.status === 'pending' && r.initiated_by !== side, can_end: r.status === 'active' };
 };
@@ -63,7 +63,7 @@ const truckOwns = (t, party) => t && (t.supplier === party || t.owner1 === party
 function resolveOwnerParty({ agentCode, phone, name, user, bad }) {
   const k = ID.phoneKey(phone); if (!k) throw bad('اكتب رقم موبايل المالك صح');
   const mine = ownParty(agentCode);
-  const rows = D.db.prepare('SELECT * FROM parties').all().filter(p => SUP_TYPES.includes(p.type) && p.phone && ID.phoneKey(p.phone) === k);
+  const rows = D.db.prepare('SELECT * FROM parties WHERE 1=1' + D.noTest('parties')).all().filter(p => SUP_TYPES.includes(p.type) && p.phone && ID.phoneKey(p.phone) === k);
   const hit = rows.find(p => p.code === mine || p.agent === agentCode || isLinked(agentCode, p.code));
   if (hit) return { code: hit.code, name: hit.name || name || phone };
   const code = D.insert('parties', { type: 'مالك فرد', name: name || `مالك ${phone}`, phone, status: 'نشط', approval: 'بانتظار الاعتماد', agent: agentCode, source: 'تطبيق', notes: `مالك سجّله الوكيل ${agentCode}` }, user || 'system');
@@ -101,7 +101,7 @@ const truckAgentsFor = (side, code) => trucksView(D.db.prepare(`SELECT * FROM tr
 // عربيات وكيل (المفعّلة بس) — للتتبع والتسعير في الخطوات الجاية
 // عربيات الوكيل الخاصة (باسمه) = العربيات اللي على طرف المورد المربوط بيه (agents.own_party). غير العربيات اللي بيديرها لملّاك تانيين (truck_agents).
 const ownParty = (agentCode) => { const a = D.db.prepare('SELECT own_party FROM agents WHERE code=?').get(agentCode); return a && a.own_party ? a.own_party : null; };
-const ownTrucks = (agentCode) => { const p = ownParty(agentCode); if (!p) return []; return D.db.prepare('SELECT code FROM trucks WHERE supplier=? OR owner1=? OR owner2=?').all(p, p, p).map(r => r.code); };
+const ownTrucks = (agentCode) => { const p = ownParty(agentCode); if (!p) return []; return D.db.prepare('SELECT code FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND supplier=? OR owner1=? OR owner2=?').all(p, p, p).map(r => r.code); };
 // الوكيل راجل السوق: لو عنده عربيات مسجّلة (خاصة أو بيديرها) يقدر يسعّر. بيشوف طلبات الأسعار على طرفه الخاص وعلى ملّاك عرباتهم تحت إدارته.
 const quoteParties = (agentCode) => { if (!fleetOf(agentCode).length) return []; const own = ownParty(agentCode); const managed = D.db.prepare("SELECT DISTINCT party FROM truck_agents WHERE agent=? AND status='active'").all(agentCode).map(r => r.party).filter(p => isLinked(agentCode, p)); return [...new Set([...(own ? [own] : []), ...managed])]; };
 const fleetOf = (agentCode) => [...new Set([...ownTrucks(agentCode), ...agentTrucks(agentCode)])];

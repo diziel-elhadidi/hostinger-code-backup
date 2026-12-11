@@ -75,7 +75,7 @@ try { setImmediate(() => { try { ensure(); } catch (e) { console.error('weighmat
 function opRow(code) {
   const key = String(code || '').trim().toUpperCase();
   try { const c = K.computeAll(); const o = c.maps.ops.get(key); if (o) return hydrate(o); } catch (e) {}
-  const raw = D.db.prepare('SELECT * FROM operations WHERE code=?').get(key);
+  const raw = D.db.prepare('SELECT * FROM operations WHERE code=?' + D.noTest('operations')).get(key);
   if (raw) hydrate(raw);
   return raw;
 }
@@ -83,9 +83,9 @@ function opRow(code) {
 function hydrate(o) {
   try {
     if (!o.client) { const f = offerRow(o.offer); if (f) { o.client = f.client || ''; o.cargo = o.cargo || f.cargo || ''; o.from_place = o.from_place || f.from_place || ''; o.to_place = o.to_place || f.to_place || ''; } }
-    if (o.client && !o.client_name) { const p = D.db.prepare('SELECT name FROM parties WHERE code=?').get(String(o.client)); o.client_name = (p && p.name) || ''; }
-    if (o.driver && !o.driver_name) { const d = D.db.prepare('SELECT name FROM drivers WHERE code=?').get(String(o.driver)); o.driver_name = (d && d.name) || ''; }
-    if (o.truck && !o.plate) { const t = D.db.prepare('SELECT head_plate FROM trucks WHERE code=?').get(String(o.truck)); o.plate = (t && t.head_plate) || ''; }
+    if (o.client && !o.client_name) { const p = D.db.prepare('SELECT name FROM parties WHERE code=?').get(String(o.client)); o.client_name = (p && p.name) || ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+    if (o.driver && !o.driver_name) { const d = D.db.prepare('SELECT name FROM drivers WHERE code=?').get(String(o.driver)); o.driver_name = (d && d.name) || ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+    if (o.truck && !o.plate) { const t = D.db.prepare('SELECT head_plate FROM trucks WHERE code=?').get(String(o.truck)); o.plate = (t && t.head_plate) || ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   } catch (e) {}
   return o;
 }
@@ -94,16 +94,16 @@ const partsOf = (code, side) => { try { return D.db.prepare('SELECT * FROM weigh
 const sumNet = (code, side) => r2(partsOf(code, side).reduce((a, x) => a + Number(x.net || 0), 0));
 const sumUnits = (code, side) => { const p = partsOf(code, side).filter(x => x.units != null && String(x.units) !== ''); return p.length ? p.reduce((a, x) => a + Number(x.units || 0), 0) : null; };
 const verifyRow = (code) => { try { return D.db.prepare('SELECT * FROM weigh_verify WHERE operation=? ORDER BY id DESC LIMIT 1').get(String(code)) || null; } catch (e) { return null; } };
-const offerRow = (code) => (code ? D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(code)) : null);
+const offerRow = (code) => (code ? D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(code)) : null);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
 const driverCodeOf = (u) => {   // نفس قاعدة driver.js: حساب السواق طرفه = كود السواق، وحساب البوابة بيتربط عن طريق drivers.user_id
   if (!u) return null;
   if (u.role === 'driver') return String(u.party || '') || null;
   if (u.role !== 'portal') return null;
-  try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : null; } catch (e) { return null; }
+  try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : null; } catch (e) { return null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
 };
 const isOwner = (u) => { try { return require('./itperms').isOwner(u); } catch (e) { return false; } };
 const isDriverOf = (u, o) => !!u && u.role === 'driver' && String(driverCodeOf(u) || '') === String(o.driver || '');
-const isClientOf = (u, o) => { if (!u || u.role !== PT.ROLE) return false; const p = D.db.prepare('SELECT * FROM parties WHERE code=?').get(String(u.party || '')); return !!p && PT.kindOf(p) === 'client' && !!u.party && clientOf(o) === String(u.party); };
+const isClientOf = (u, o) => { if (!u || u.role !== PT.ROLE) return false; const p = D.db.prepare('SELECT * FROM parties WHERE code=?').get(String(u.party || '')); return !!p && PT.kindOf(p) === 'client' && !!u.party && clientOf(o) === String(u.party); };   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
 const isStaff = (u) => !!u && ((M.entities.operations.read || []).includes(u.role) || isOwner(u));
 // نفس قاعدة التطبيق في اعتماد مراجعة الكميات (server.js: qtyBoss = SC.canApprove || SC.moneyBoss) + الإدارة العليا والمالك
 const canOpsDecide = (u, o) => { if (!u) return false; try { if (isOwner(u) || SC.top(u) || SC.moneyBoss(u)) return true; return !!o && !!SC.canApprove(u, 'operations', o); } catch (e) { return false; } };
@@ -478,7 +478,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (u.role !== PT.ROLE) throw forbid('تعديل نسبة السماح من حساب العميل');
     const of_ = offerRow(b.offer); if (!of_) throw nf('الطلب غير موجود');
     if (String(of_.client || '') !== String(u.party || '')) throw forbid('الطلب ده مش بتاعك');
-    const ops = D.db.prepare('SELECT code,status FROM operations WHERE offer=?').all(of_.code);
+    const ops = D.db.prepare('SELECT code,status FROM operations WHERE offer=?' + D.noTest('operations')).all(of_.code);
     if (ops.length) throw forbid('النقلة بدأت خلاص — نسبة السماح بقت من حق التشغيل أو الإدارة بسبب مسجل');
     const v = nn(b.value); if (v == null || !(v > 0) || v > TOL_MAX) throw bad('نسبة السماح لازم تكون أكبر من صفر وأقل من ' + (TOL_MAX * 100) + '٪');
     D.tx(() => { D.db.prepare('UPDATE offers SET weigh_tol=? WHERE code=?').run(v, of_.code); D.audit(me, 'weigh_tolerance', 'offers', of_.code, { value: v, pct: pctOf(v) }); });
@@ -493,7 +493,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
 // (قرار Main: الفرق خارج السماح ما بيتقفلش تلقائي — مستني موافقة التشغيل بسبب).
 function autoLock(nowMs) {
   ensure();
-  const rows = D.db.prepare("SELECT * FROM operations WHERE weigh_state=? AND weigh_requested_at IS NOT NULL").all(W.WAIT_CLIENT);
+  const rows = D.db.prepare("SELECT * FROM operations WHERE weigh_state=? AND weigh_requested_at IS NOT NULL" + D.noTest('operations')).all(W.WAIT_CLIENT);
   const done = [];
   for (const o of rows) {
     const at = Date.parse(o.weigh_requested_at); if (!Number.isFinite(at)) continue;

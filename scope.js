@@ -11,7 +11,7 @@
 //   الحسابات والأسطول مفيهمش تكليف بالاسم، فالموظف يشوف شغل قسمه، والاعتماد لمدير القسم.
 //   بين الأقسام يعدّي الحد الأدنى اللازم بس: التشغيل يشوف اسم العميل والخط والبضاعة على أمر الشغل (من غير أسعار)،
 //   والمبيعات تشوف حالة نقلات عملائها (من غير بيانات المورد)، والحسابات تشوف النقلات والأطراف عشان الفواتير.
-const M = require('./meta'); const K = require('./compute'); const ROLES = require('./roles');
+const M = require('./meta'); const K = require('./compute'); const ROLES = require('./roles'); const D = require('./db');
 const LEAD = M.LEAD;                                   // دور مدير القسم → دور موظف قسمه
 const TOP = M.MANAGERS;                                // مدير النظام والمدير التنفيذي
 const STAFF = new Set(M.ALL);
@@ -97,8 +97,21 @@ const EXTRULES = {   // ملكية الطرف لحسابات البوابة — 
   driver_moves(x, u) { return x.driver === ownParty(u); },
 };
 // هل المستخدم يرى السجل ده؟ (فوق صلاحية قراءة الكيان نفسه)
+// TEST-VIEW (قرار محمد ١١ ديسمبر ٢٠٢٦): أي مستخدم حقيقي مايشوفش صف is_test=1.
+// مكانها هنا مش في computeAll لأن computeAll متكاشة بمفتاح إصدار القاعدة، ففلتر جوّاها بيتسرب بين المستخدمين.
+// الترتيب مقصود: قبل أي استثناء، لأن مدير النظام ونائبه بيعدّوا من غير فحص صلاحيات.
+// من غير مستخدم (وظايف ونظام) بيفضل شايف كل حاجة — الحماية لطلبات المستخدمين، والحارس الآلي بيثبت مفيش مسار بيسرّب.
+function testAllowed(u) {
+  if (!u || u.id == null) return true;
+  if (D.isTestEnv()) return true;                     // بيئة التيست: كل حاجة زي ما هي
+  const st = (D.reqCtx.getStore && D.reqCtx.getStore()) || {};
+  if (st.show_test !== true) return false;            // ?show_test=1 بس
+  return ROLES.view(u).role === 'admin';              // ومدير النظام لوحده
+}
 function see(e, row, u, c) {
-  if (!row) return false; u = ROLES.view(u); if (ROLES.isUnknown(u)) return false; if (ROLES.isReviewer(u)) return true; if (top(u)) return true;
+  if (!row) return false;
+  if (!testAllowed(u) && K.TEST_FLAG(row)) return false;
+  u = ROLES.view(u); if (ROLES.isUnknown(u)) return false; if (ROLES.isReviewer(u)) return true; if (top(u)) return true;
   if (isExt(u)) { const g = EXTRULES[e]; return g ? !!g(row, u, c || K.computeAll()) : false; }   // D38: حساب بوابة → ملكية الطرف، ومفيش استثناء
   if (sys(u)) return true; const f = RULES[e]; if (!f) return true;
   return !!f(row, u, c || K.computeAll());
@@ -106,7 +119,8 @@ function see(e, row, u, c) {
 // نفس الفحص لكن بالكود (السجل الخام من قاعدة البيانات ما فيهوش الحقول المحسوبة زي عميل النقلة وموظف الأوبريشن)
 const MAPK = { employees: 'emp', parties: 'par', trucks: 'trk', trailers: 'trl', drivers: 'drv', offers: 'off', operations: 'ops', leads: 'lead' };
 function rowOf(e, code, c) { c = c || K.computeAll(); const m = MAPK[e] && c.maps[MAPK[e]]; return m ? m.get(code) : (c.R[e] || []).find(r => r.code === code); }
-function seeRow(e, row, u) { if (!row) return false; u = ROLES.view(u); if (ROLES.isUnknown(u)) return false; if (ROLES.isReviewer(u)) return true; if (isExt(u)) { const c0 = K.computeAll(); return see(e, rowOf(e, row.code, c0) || row, u, c0); } if (sys(u) || top(u) || !RULES[e]) return true; const c = K.computeAll(); return see(e, rowOf(e, row.code, c) || row, u, c); }
+function seeRow(e, row, u) { if (!row) return false; if (!testAllowed(u) && K.TEST_FLAG(row)) return false;   // TEST-VIEW: seeRow ليها استثناءاتها الخاصة (sys/top) فالقاعدة لازم تتكرر هنا
+  u = ROLES.view(u); if (ROLES.isUnknown(u)) return false; if (ROLES.isReviewer(u)) return true; if (isExt(u)) { const c0 = K.computeAll(); return see(e, rowOf(e, row.code, c0) || row, u, c0); } if (sys(u) || top(u) || !RULES[e]) return true; const c = K.computeAll(); return see(e, rowOf(e, row.code, c) || row, u, c); }
 const seeCode = (e, code, u) => { const c = K.computeAll(); return see(e, rowOf(e, code, c), u, c); };
 
 // ---------- اعتماد شغل القسم: مدير القسم يعتمد قسمه، والإدارة العليا تعتمد الكل ----------
@@ -127,6 +141,16 @@ const partySides = (_u) => { const u = ROLES.view(_u); if (ROLES.isUnknown(u)) r
 // نوع الطرف المسموح للدور بإنشائه أو تعديله
 function partyTypeOk(_u, type) { const u = ROLES.view(_u); if (ROLES.isUnknown(u) || isExt(u) || ROLES.isReviewer(u)) return false; if (sys(u) || top(u) || u.role === 'accountant' || u.role === 'fin_mgr') return true; const cl = String(type || '').startsWith('عميل'); return u.role === 'sales' ? cl : u.role === 'data' ? !cl : false; }
 // نسخة من البيانات فيها ما يراه المستخدم فقط (للوحة التحكم)
-function scopedR(u, c) { c = c || K.computeAll(); const out = {}; for (const e of Object.keys(c.R)) { const def = M.entities[e]; out[e] = ROLES.isUnknown(u) ? [] : def && !def.read.includes(u.role) && !ROLES.isReviewer(u) ? [] : top(u) ? c.R[e] : c.R[e].filter(r => see(e, r, u, c)); } return out; }
+// نسخة من البيانات فيها ما يراه المستخدم فقط (للوحة التحكم). TEST-VIEW: حتى top(u) بيتفلتر من التيست
+function scopedR(u, c) {
+  c = c || K.computeAll(); const out = {};
+  for (const e of Object.keys(c.R)) {
+    const def = M.entities[e];
+    if (ROLES.isUnknown(u)) { out[e] = []; continue; }
+    if (def && !def.read.includes(u.role) && !ROLES.isReviewer(u)) { out[e] = []; continue; }
+    out[e] = c.R[e].filter(r => (testAllowed(u) || !K.TEST_FLAG(r)) && (top(u) ? true : see(e, r, u, c)));
+  }
+  return out;
+}
 
 module.exports = { norm, see, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, LEAD };

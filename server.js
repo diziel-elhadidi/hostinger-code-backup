@@ -608,7 +608,7 @@ function prepare(e, input, u, existing, opts = {}) {
   require('./tax').rules(e, out, full, existing, u, bad, forbid, comp);
   // ---- موافقة الإدارة ----
   if (!existing) AP.stampNew(e, out, u, opts.source);
-  if (!existing && (e === 'offers' || e === 'operations') && !out.channel) { let ch = null; if (e === 'operations' && full.offer) { const of = D.db.prepare('SELECT channel FROM offers WHERE code=?').get(full.offer); ch = of && of.channel; } out.channel = ch || (out.source === 'تطبيق' ? 'الموقع' : 'موظف'); }   // p83: قناة الطلب
+  if (!existing && (e === 'offers' || e === 'operations') && !out.channel) { let ch = null; if (e === 'operations' && full.offer) { const of = D.db.prepare('SELECT channel FROM offers WHERE code=?').get(full.offer); ch = of && of.channel; } out.channel = ch || (out.source === 'تطبيق' ? 'الموقع' : 'موظف'); }   // p83: قناة الطلب   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   if (e === 'offers') {
     // العميل الجديد مش شرط لاعتماد العرض: اعتماده بعد الموافقة على عرض السعر وقبل التشغيل (بياناته الكاملة بتتطلب عند التشغيل مش التسعير)
     const apv = 'approval' in out ? out.approval : (existing ? existing.approval : null);
@@ -650,13 +650,13 @@ function demoPrefFor(u) {
 }
 function demoDataFor() {
   const DM = require('./demo');
-  return { counts: DM.count(), empty_db: D.db.prepare('SELECT COUNT(*) n FROM operations').get().n === 0 };
+  return { counts: DM.count(), empty_db: D.db.prepare('SELECT COUNT(*) n FROM operations WHERE 1=1' + D.noTest('operations')).get().n === 0 };
 }
 // لوحة التحكم بعد حذف ما لا يراه دور المستخدم (تستخدمها الصفحة والمساعد)
 function dashboardFor(u, url) {
   // كل قسم يشوف أرقام شغله فقط
   const showTest = u.role === 'admin' && !!(url && url.searchParams.get('show_test') === '1');   // بيانات الاختبار مستثناة افتراضياً، ومدير النظام بس يقدر يعرضها
-  const sp = url && url.searchParams; const d = K.dashboard(SC.top(u) ? null : SC.scopedR(u), { showTest, period: sp ? { range: sp.get('range'), from: sp.get('from'), to: sp.get('to') } : null }); if (!SC.top(u)) delete d.employees; if (!EX.isFin(u)) delete d.expenses; if (!canSeeFin(u) && d.period) for (const k of ['revenue_recognized', 'revenue_deferred', 'costs', 'net_profit']) delete d.period[k]; else if (!EX.isFin(u) && d.period) for (const k of ['costs', 'net_profit']) delete d.period[k]; if (!canSeeFin(u)) { delete d.finance; delete d.top_balances; delete d.payment_methods; if (d.crm) delete d.crm.pipeline_value; }
+  const sp = url && url.searchParams; const d = K.dashboard(SC.scopedR(u), { showTest, period: sp ? { range: sp.get('range'), from: sp.get('from'), to: sp.get('to') } : null }); if (!SC.top(u)) delete d.employees; if (!EX.isFin(u)) delete d.expenses; if (!canSeeFin(u) && d.period) for (const k of ['revenue_recognized', 'revenue_deferred', 'costs', 'net_profit']) delete d.period[k]; else if (!EX.isFin(u) && d.period) for (const k of ['costs', 'net_profit']) delete d.period[k]; if (!canSeeFin(u)) { delete d.finance; delete d.top_balances; delete d.payment_methods; if (d.crm) delete d.crm.pipeline_value; }
   if (u.role === 'sales' && d.finance) { const fx = (d.finance.fx || []).map(x => ({ cur: x.cur, sales: x.sales, receivable: x.receivable })).filter(x => x.sales || x.receivable); d.finance = Object.fromEntries(['sales', 'invoiced_clients', 'receivable', 'overdue_clients', 'client_credits', 'over_credit', 'warn_credit'].filter(k => k in d.finance).map(k => [k, d.finance[k]])); d.finance.fx = fx; }   // السيلز: جانب العميل فقط، بالجنيه وبكل عملة
   const rl = M.entities.leads.read.includes(u.role), ri = M.entities.interactions.read.includes(u.role);
   if (!ri && !rl) delete d.crm; else if (!rl) { d.crm = { idle_clients: d.crm.idle_clients, followups: d.crm.followups.filter(x => x.kind === 'عميل'), overdue: d.crm.followups.filter(x => x.kind === 'عميل' && x.status === 'متأخرة').length, today: d.crm.followups.filter(x => x.kind === 'عميل' && x.status === 'اليوم').length }; }
@@ -672,7 +672,7 @@ const BOL_AUTO_STATUS = ['تم التحميل', 'في الطريق', 'تم ال�
 const BOL_AUTO_BACKFILL_STATUS = ['تم التسليم', 'مقفلة مالياً'];
 function bolAutoTry(code, u, trigger, source) {
   try {
-    const row = D.db.prepare('SELECT code,status FROM operations WHERE code=?').get(String(code || '')); if (!row) return null;
+    const row = D.db.prepare('SELECT code,status FROM operations WHERE code=?' + D.noTest('operations')).get(String(code || '')); if (!row) return null;
     if (!BOL_AUTO_STATUS.includes(String(row.status || ''))) return null;
     if (!EXT_BOL || !EXT_BOL.autoIssue) return null;
     return EXT_BOL.autoIssue(row.code, { trigger: trigger || 'op', source: source || 'auto', username: (u && u.username) || 'النظام (تلقائي)' });
@@ -682,7 +682,7 @@ function bolAutoSweep(source) {
   try {
     const list = source === 'auto-backfill' ? BOL_AUTO_BACKFILL_STATUS : BOL_AUTO_STATUS;
     const ph = list.map(() => '?').join(',');
-    const rows = D.db.prepare(`SELECT code FROM operations WHERE status IN (${ph}) AND code NOT IN (SELECT op_code FROM bols WHERE status='valid')`).all(...list);
+    const rows = D.db.prepare(`SELECT code FROM operations WHERE status IN (${ph})${D.noTest('operations')} AND code NOT IN (SELECT op_code FROM bols WHERE status='valid')`).all(...list);
     const out = [];
     for (const r of rows) { const res = bolAutoTry(r.code, null, source === 'auto-backfill' ? 'backfill' : 'sweep', source); if (res && res.issued) out.push(r.code); }
     return out;
@@ -697,7 +697,7 @@ function bolAutoSweepAsync(source, done) {   // نفس مسحة bolAutoSweep ب�
   try {
     const list = source === 'auto-backfill' ? BOL_AUTO_BACKFILL_STATUS : BOL_AUTO_STATUS;
     const ph = list.map(() => '?').join(',');
-    rows = D.db.prepare(`SELECT code FROM operations WHERE status IN (${ph}) AND code NOT IN (SELECT op_code FROM bols WHERE status='valid')`).all(...list);
+    rows = D.db.prepare(`SELECT code FROM operations WHERE status IN (${ph})${D.noTest('operations')} AND code NOT IN (SELECT op_code FROM bols WHERE status='valid')`).all(...list);
   } catch (e) { fin([]); return; }
   const out = [], per = [], t0 = Date.now();
   let i = 0;
@@ -775,7 +775,7 @@ async function api(req, res, url) {
     } catch (e) { D.audit('easykash', 'payment_callback_error', 'bol_payments', refStr || null, { code: e && e.code || 'ERR', ip }); return send(res, 200, { ok: false, code: (e && e.code) || 'ERR' }), true; }
     if (r && r.applied) {   // callback_alloc: توزيع بالترتيب + تعليم الجزئي. الزيادة عن المتبقي = رصيد دائن للعميل (من غير خصم تلقائي)
           try {
-            const bl = parsed ? D.db.prepare('SELECT id,bol_no,snapshot FROM bols WHERE id=?').get(parsed.bolId) : null; let sn = {}; try { sn = JSON.parse((bl && bl.snapshot) || '{}'); } catch (e) { sn = {}; }
+            const bl = parsed ? D.db.prepare('SELECT id,bol_no,snapshot FROM bols WHERE id=?').get(parsed.bolId) : null; let sn = {}; try { sn = JSON.parse((bl && bl.snapshot) || '{}'); } catch (e) { sn = {}; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
             const tot = Number((sn.money || sn).client_prevat);
             if (bl && tot > 0) {
               const paidBefore = Number(D.db.prepare("SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE bol_id=? AND status='مدفوعة' AND ref<>?").get(bl.id, String(body.easykashRef)).s) || 0;
@@ -889,7 +889,7 @@ async function api(req, res, url) {
     const u = getUser(req); if (!u) throw forbid('سجّل الدخول'); if (!EX.isMgr(u)) throw forbid('التقرير ده للإدارة فقط');
     const qs = new URL(req.url, 'http://x').searchParams; const from = String(qs.get('from') || '').slice(0, 10), to = String(qs.get('to') || '').slice(0, 10);
     const cfgP = PR.get();
-    const rows0 = D.db.prepare("SELECT o.code op, o.start_date d, o.agreed_price ap, o.agreed_reason ar, o.agreed_note an, o.tons t, f.from_place fp, f.to_place tp, f.tons ft FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE ifnull(o.agreed_price,0) > 0").all();
+    const rows0 = D.db.prepare("SELECT o.code op, o.start_date d, o.agreed_price ap, o.agreed_reason ar, o.agreed_note an, o.tons t, f.from_place fp, f.to_place tp, f.tons ft FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE 1=1" + D.noTest('operations', 'o') + " AND ifnull(o.agreed_price,0) > 0").all();
     const out = [];
     for (const r of rows0) {
       if (from && String(r.d || '') < from) continue; if (to && String(r.d || '') > to) continue;
@@ -1040,7 +1040,7 @@ async function api(req, res, url) {
     // p54h28: الدخول برقم الموبايل لحسابات البوابة (اسمها cd-004 مثلًا): لو مفيش username بالرقم، دوّر على users.phone ثم parties.phone (للحساب اللي رقمه فاضي). الرد دايمًا عام، والتكرار بيتكشف بعد صحة كلمة المرور بس
     let dupPhone = false;
     if (!u && OB.phoneNorm(raw)) {
-      const pw9 = String(b.password || ''), pn9 = OB.phoneNorm(raw), pm9 = {}; for (const r9 of D.db.prepare('SELECT code, phone FROM parties').all()) pm9[String(r9.code || '').toLowerCase()] = OB.phoneNorm(r9.phone);
+      const pw9 = String(b.password || ''), pn9 = OB.phoneNorm(raw), pm9 = {}; for (const r9 of D.db.prepare('SELECT code, phone FROM parties WHERE 1=1' + D.noTest('parties')).all()) pm9[String(r9.code || '').toLowerCase()] = OB.phoneNorm(r9.phone);
       const cand = D.db.prepare("SELECT * FROM users WHERE phone IS NOT NULL AND phone<>'' OR party IS NOT NULL AND party<>''").all().filter((x) => { const up = OB.phoneNorm(x.phone); return up ? up === pn9 : (x.role === PT.ROLE && pm9[String(x.party || '').toLowerCase()] === pn9); }).filter((x) => x.hash && D.checkPw(pw9, x.salt, x.hash));
       if (cand.length === 1) u = cand[0]; else if (cand.length > 1) dupPhone = true;
     }
@@ -1137,13 +1137,13 @@ async function api(req, res, url) {
   // p54h43: صاحب سجل السائق (مالك سايق من البوابة أو السائق نفسه) يفتح مرفقات سجله هو فقط — قبل بوابة الأدوار
   if (method === 'GET' && p[0] === 'attachments' && p[2] === 'file' && (u.role === PT.ROLE || u.role === DR.ROLE)) {
     const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[1]);
-    const own = !!a && a.entity === 'drivers' && ((u.role === PT.ROLE && !!D.db.prepare('SELECT 1 FROM drivers WHERE code=? AND user_id=?').get(String(a.ref_code || ''), u.id)) || (u.role === DR.ROLE && String(u.party || '') === String(a.ref_code || '')));
+    const own = !!a && a.entity === 'drivers' && ((u.role === PT.ROLE && !!D.db.prepare('SELECT 1 FROM drivers WHERE code=? AND user_id=?').get(String(a.ref_code || ''), u.id)) || (u.role === DR.ROLE && String(u.party || '') === String(a.ref_code || '')));   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     if (!own) throw nf('المرفق غير موجود');
     require('./extras').sendStored(res, url, a.stored, a.name || 'file', nf); return;
   }
   const CAR_SELF = (q) => q[0] === 'driver' && ['car-account', 'car-entries', 'repair-payments'].includes(q[1]);   // 2026-12-07: تطبيق الموبايل بينادي driver/* للوكيل وللمالك كمان
   const carOwner = u.role === PT.ROLE && CAR_SELF(p) && (() => { const pa = D.getRow('parties', u.party || ''); return !!pa && ['owner', 'supplier'].includes(PT.kindOf(pa)); })();   // مالك فرد: حسابه على عربيته هو، والعميل والمورد ما بيدخلوش من هنا
-  if (u.role === PT.ROLE && !['password', 'portal', 'twoway', 'assist', 'doc-requests', 'doc-view', '2fa', 'deficit', 'prayer', 'legal'].includes(p[0]) && !(p[0] === 'driver' && u.role === 'portal' && D.db.prepare('SELECT 1 FROM drivers WHERE user_id=?').get(u.id)) && !carOwner) throw forbid();   // حساب الطرف لا يصل إلا لمسارات البوابة — ماعدا وضع السائق لمالك مربوط بسجل سائق (p54h41)
+  if (u.role === PT.ROLE && !['password', 'portal', 'twoway', 'assist', 'doc-requests', 'doc-view', '2fa', 'deficit', 'prayer', 'legal'].includes(p[0]) && !(p[0] === 'driver' && u.role === 'portal' && D.db.prepare('SELECT 1 FROM drivers WHERE user_id=?').get(u.id)) && !carOwner) throw forbid();   // حساب الطرف لا يصل إلا لمسارات البوابة — ماعدا وضع السائق لمالك مربوط بسجل سائق (p54h41)   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   if (u.role === DR.ROLE && !['password', 'driver', 'twoway', 'assist', 'doc-requests', 'doc-view', 'phone-verify', 'prayer'].includes(p[0])) throw forbid();   // p54h48: المساعد متاح لتطبيق السائق — حساب السائق لا يصل لغيره
   if (u.role === OB.ROLE && !['password', 'me', 'legal', '2fa'].includes(p[0])) throw forbid('حسابك لسه بانتظار مراجعة الشركة. هيتفعّل أول ما يتراجع.');       // حساب تحت المراجعة: بياناته ومستنداته والنصوص القانونية فقط
   if (u.role === AG.ROLE && !['password', 'agent'].includes(p[0]) && !CAR_SELF(p)) throw forbid();    // وكيل ديزل: صفحته بس
@@ -1238,7 +1238,7 @@ async function api(req, res, url) {
     if (mgr) put('incidents', cnt('incidents', x => !['تم الحل', 'مغلق بدون حل'].includes(x.status)));
     return send(res, 200, out);
   }
-  if (p[0] === 'aging' && method === 'GET') { if (!M.FINANCE.includes(u.role) && u.role !== 'sales' && u.role !== 'reviewer') throw forbid(); return send(res, 200, K.aging(SC.top(u) ? null : SC.scopedR(u))); }   // PH-10-F06: أعمار المديونيات لكل عميل
+  if (p[0] === 'aging' && method === 'GET') { if (!M.FINANCE.includes(u.role) && u.role !== 'sales' && u.role !== 'reviewer') throw forbid(); return send(res, 200, K.aging(SC.scopedR(u))); }   // PH-10-F06   // TEST-VIEW: scopedR دايمًا — null كان بيرجّع R كامل بصفوف التيست: أعمار المديونيات لكل عميل
   if (p[0] === 'statement' && p[1]) { if (!M.FINANCE.includes(u.role) && u.role !== 'sales' && u.role !== 'reviewer') throw forbid(); if (!SC.seeCode('parties', p[1], u)) throw nf('الطرف غير موجود'); const s = K.statement(p[1], url.searchParams.get('cur')); if (!s) throw nf('الطرف غير موجود'); return send(res, 200, s); }
   if (p[0] === 'decisions') {   // القرارات المتخذة لكل قسم
     const DC = require('./decisions'); const dept = String(url.searchParams.get('dept') || '');
@@ -1697,7 +1697,7 @@ async function api(req, res, url) {
     if ('quote_valid_days' in b) { const v = Math.trunc(numIn(b.quote_valid_days)); if (!(v >= 1 && v <= 365)) throw bad('صلاحية العرض: من 1 إلى 365 يوم'); D.setSetting('quote_valid_days', v); }
     if ('device_single_account' in b) D.setSetting('device_single_account', b.device_single_account === true || b.device_single_account === 1 || b.device_single_account === '1');   // p54h20 (51764987): تقييد الجهاز بحساب واحد — مقفول أثناء التجربة، يتفعل بعدها
     if ('drvgate_enabled' in b) { if (u.role !== 'admin') throw forbid('مفتاح بوابة السواق لمدير النظام فقط'); const v = b.drvgate_enabled === true || b.drvgate_enabled === 1 || b.drvgate_enabled === '1'; D.setSetting('drvgate_enabled', v); D.audit(u.username, 'drvgate_switch', 'settings', 'drvgate_enabled', { on: v }); }   // 2026-12-08 (قرار محمد): بوابة السواق بتتفعل وتتقفل من الإعدادات من غير نشر — مقفولة افتراضيًا
-    if ('drvgate_drivers' in b) { if (u.role !== 'admin') throw forbid('قايمة سواقين البوابة لمدير النظام فقط'); const raw = Array.isArray(b.drvgate_drivers) ? b.drvgate_drivers : String(b.drvgate_drivers || '').split(/[\s,،]+/); const codes = [...new Set(raw.map(x => String(x || '').trim()).filter(Boolean))].slice(0, 500); for (const cd of codes) if (!D.db.prepare('SELECT 1 FROM drivers WHERE code=?').get(cd)) throw bad('كود سواق غير موجود: ' + cd); D.setSetting('drvgate_drivers', codes); D.audit(u.username, 'drvgate_drivers', 'settings', 'drvgate_drivers', { codes }); }   // فاضية = البوابة على الكل
+    if ('drvgate_drivers' in b) { if (u.role !== 'admin') throw forbid('قايمة سواقين البوابة لمدير النظام فقط'); const raw = Array.isArray(b.drvgate_drivers) ? b.drvgate_drivers : String(b.drvgate_drivers || '').split(/[\s,،]+/); const codes = [...new Set(raw.map(x => String(x || '').trim()).filter(Boolean))].slice(0, 500); for (const cd of codes) if (!D.db.prepare('SELECT 1 FROM drivers WHERE code=?').get(cd)) throw bad('كود سواق غير موجود: ' + cd); D.setSetting('drvgate_drivers', codes); D.audit(u.username, 'drvgate_drivers', 'settings', 'drvgate_drivers', { codes }); }   // فاضية = البوابة على الكل   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     if ('leave_days_default' in b) { const v = numIn(b.leave_days_default); if (!(v >= 0 && v <= 60)) throw bad('رصيد الإجازات السنوية العام: من 0 إلى 60 يوم'); D.setSetting('leave_days_default', v); }
     if ('company_name' in b) D.setSetting('company_name', String(b.company_name).slice(0, 120));
     for (const k of ['company_address', 'company_phone', 'company_tax_id', 'company_cr', 'company_hours']) if (k in b) D.setSetting(k, String(b[k] || '').trim().slice(0, 200));
@@ -1791,7 +1791,7 @@ async function api(req, res, url) {
     const q = String(url.searchParams.get('q') || '').trim().toLowerCase();
     const st = String(url.searchParams.get('status') || '').trim();
     const from = String(url.searchParams.get('from') || '').slice(0, 10), to = String(url.searchParams.get('to') || '').slice(0, 10);
-    let rows = D.db.prepare("SELECT o.code,o.offer,o.start_date,o.status,o.driver,o.truck,o.tons,o.c_cur,o.c_rate,o.s_cur,o.s_rate,o.delivery_date,f.client,f.from_place,f.to_place,f.cargo FROM operations o LEFT JOIN offers f ON f.code=o.offer ORDER BY o.id DESC").all().filter(r => allowed.has(r.code));
+    let rows = D.db.prepare("SELECT o.code,o.offer,o.start_date,o.status,o.driver,o.truck,o.tons,o.c_cur,o.c_rate,o.s_cur,o.s_rate,o.delivery_date,f.client,f.from_place,f.to_place,f.cargo FROM operations o LEFT JOIN offers f ON f.code=o.offer ORDER BY o.id DESC").all().filter(r => allowed.has(r.code));   // TEST-FILTER: الصفوف بتتقاطع مع allowed المبني من computeAll — الفلتر بيحصل هناك
     if (st) rows = rows.filter(r => String(r.status || '') === st);
     if (from) rows = rows.filter(r => String(r.start_date || '').slice(0, 10) >= from);
     if (to) rows = rows.filter(r => String(r.start_date || '').slice(0, 10) <= to);
@@ -1834,7 +1834,7 @@ async function api(req, res, url) {
   //   POST /api/parties/<code>/det-profile   { profile: {...} | null }
   if (await require('./contactlog').route({ req, res, p, method, u, send, readBody, bad, forbid })) return;   // أزرار واتساب/اتصال للموظفين + تسجيل الضغطات (64621500)
   if (p[0] === 'parties' && p[1] && p[2] === 'det-profile' && method === 'POST') {
-    if (!['admin', 'executive'].includes(u.role)) throw forbid('بروفايل العطلة للإدارة بس'); const pty = D.db.prepare('SELECT code, det_profile_c FROM parties WHERE code=?').get(p[1]); if (!pty) throw nf('الطرف غير موجود');
+    if (!['admin', 'executive'].includes(u.role)) throw forbid('بروفايل العطلة للإدارة بس'); const pty = D.db.prepare('SELECT code, det_profile_c FROM parties WHERE code=?').get(p[1]); if (!pty) throw nf('الطرف غير موجود');   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     const b = await readBody(req); const pr = b.profile == null ? null : b.profile; if (pr) { const err = M.detProfileError(pr, lists().currencies); if (err) throw bad('بروفايل العطلة: ' + err); }
     const v = pr ? JSON.stringify(M.detProfileClean(pr)) : null; D.tx(() => { D.update('parties', pty.code, { det_profile_c: v }, u.username); D.audit(u.username, 'det_profile_client', 'parties', pty.code, { from: pty.det_profile_c ? JSON.parse(pty.det_profile_c) : null, to: v ? JSON.parse(v) : null }); });
     return send(res, 200, { ok: true, profile: v ? JSON.parse(v) : null });
@@ -1941,7 +1941,7 @@ async function api(req, res, url) {
       if (o.settle_status !== K.ST.ready) throw bad(`لا يمكن اعتماد التسوية الآن: ${o.settle_status}. المطلوب: تسليم الرحلة + نولون المورد + رفع إثبات التسليم${K.calcBasis(o) ? ' + اعتماد الكمية الفعلية بعد التحميل' : ''}.`);
       {   // 2026-12-07 (قرار محمد): التسوية ممنوعة إلا بثلاثة — البوليصة اتسلّمت، البضاعة سليمة، وموافقة العميل مسجّلة بمين وامتى. والصر�� لحساب معتمد لمالك السيارة بس.
         const S3 = D.getSettings();
-        const bl = D.db.prepare("SELECT bol_no,status FROM bols WHERE op_code=?").get(o.code);
+        const bl = D.db.prepare("SELECT bol_no,status FROM bols WHERE 1=1" + D.noTest('bols') + " AND op_code=?").get(o.code);
         if (!bl || bl.status !== 'valid') throw bad('مفيش بوليصة صادرة وسارية على النقلة — التسوية ممنوعة قبل إصدار البوليصة. اصدرها من شاشة العمليات (زرار «إصدار البوليصة») أو من شاشة «بوالص الشحن المكتملة»، والإصدار لمدير النظام أو المدير التنفيذي.');
         if (!o._pod) throw bad('إثبات تسليم البوليصة مش مرفوع — التسوية ممنوعة.');
         if (o._qty_need) throw bad('البضاعة لسه مش متأكد إنها سليمة: اعتماد الكمية الفعلية ناقص.');
@@ -2031,7 +2031,7 @@ async function api(req, res, url) {
     if (!M.entities.operations.read.includes(u.role)) throw forbid();
     const c = K.computeAll();
     const allowed = new Set(c.R.operations.filter(o => EX.canSeeRow('operations', o, u)).map(o => o.code));
-    const rows = D.db.prepare("SELECT o.code, o.status, COALESCE(f.from_place,'') AS from_place, COALESCE(f.to_place,'') AS to_place, COALESCE(f.cargo,'') AS cargo, o.tons, o.driver, o.truck FROM operations o LEFT JOIN offers f ON f.code = o.offer WHERE o.start_date = ? ORDER BY o.id DESC").all(K.todayISO()).filter(r => allowed.has(r.code));
+    const rows = D.db.prepare("SELECT o.code, o.status, COALESCE(f.from_place,'') AS from_place, COALESCE(f.to_place,'') AS to_place, COALESCE(f.cargo,'') AS cargo, o.tons, o.driver, o.truck FROM operations o LEFT JOIN offers f ON f.code = o.offer WHERE o.start_date = ? ORDER BY o.id DESC").all(K.todayISO()).filter(r => allowed.has(r.code));   // TEST-FILTER: الصفوف بتتقاطع مع allowed المبني من computeAll — الفلتر بيحصل هناك
     return send(res, 200, rows);
   }
   const e = p[0]; const def = M.entities[e]; if (!def || def.custom) throw nf('مسار غير موجود'); if (!def.read.includes(u.role)) throw forbid(method === 'GET' ? 'الشاشة دي مش من صلاحيتك' : 'غير مسموح لك بهذه العملية');   // 2026-12-07 (إجابة محمد): رسالة صلاحية واضحة بدل ما تبان كأنها صفحة ناقصة
@@ -2193,7 +2193,7 @@ async function api(req, res, url) {
     if (e === 'expenses' && ex.status === 'معتمد') throw bad('المصروف المعتمد لا يُحذف. استخدم (إلغاء المصروف) مع كتابة السبب.');
     if (e === 'offers' && D.db.prepare('SELECT COUNT(*) c FROM supplier_quotes WHERE offer=?').get(p[1]).c) throw bad('لا يمكن حذف طلب عليه عروض أسعار موردين. غيّر حالته إلى (ملغي) بدلاً من الحذف.');
     if (e === 'parties' && D.db.prepare('SELECT COUNT(*) c FROM supplier_quotes WHERE supplier=?').get(p[1]).c) throw bad('لا يمكن الحذف: المورد عليه عروض أسعار مسجّلة. غيّر الحالة إلى غير نشط بدلاً من الحذف.');
-    if (e === 'parties') { const n = D.db.prepare('SELECT COUNT(*) c FROM operations WHERE supplier_snap=? OR owner1_snap=? OR owner2_snap=?').get(p[1], p[1], p[1]).c; if (n) throw bad(`لا يمكن الحذف: الطرف مورد أو مالك في ${n} عملية. غيّر الحالة إلى غير نشط بدلاً من الحذف.`); }
+    if (e === 'parties') { const n = D.db.prepare('SELECT COUNT(*) c FROM operations WHERE supplier_snap=? OR owner1_snap=? OR owner2_snap=?' + D.noTest('operations')).get(p[1], p[1], p[1]).c; if (n) throw bad(`لا يمكن الحذف: الطرف مورد أو مالك في ${n} عملية. غيّر الحالة إلى غير نشط بدلاً من الحذف.`); }
     if (e === 'parties') { const ua = D.db.prepare("SELECT username FROM users WHERE party=? AND COALESCE(active,1)=1").all(p[1]).map((r) => r.username); if (ua.length) throw bad(`لا يمكن الحذف: الطرف عليه حساب دخول (${ua.join('، ')}). عطّل الحساب أو اربطه بطرف تاني الأول، أو غيّر حالة الطرف إلى غير نشط بدل الحذف.`); }   // 2026-12-10: حساب بوابة مربوط بطرف مش بيوقف الحذف قبل كده
     for (const [oe, od] of Object.entries(M.entities)) for (const f of od.fields) if (f.ref === e && !f.computed) { const n = D.db.prepare(`SELECT COUNT(*) c FROM "${oe}" WHERE "${f.k}"=?`).get(p[1]).c; if (n) throw bad(`لا يمكن الحذف: مرتبط بـ ${n} سجل في (${od.title}). غيّر الحالة إلى غير نشط بدلاً من الحذف.`); }
     D.tx(() => { D.remove(e, p[1], u.username); if (e === 'offers') D.db.prepare('DELETE FROM offer_prices WHERE offer=?').run(p[1]); }); EX.removeAttachmentsFor(e, p[1]); return send(res, 200, { ok: true });
@@ -2356,7 +2356,7 @@ function syncLeadOffers(code, stage, u, reason) {
   const to = LEAD_OFFER[stage]; if (!to) return { moved: [], warn: [] };
   const OS = lists().offer_status || ['جديد', 'ناقص بيانات', 'قيد التسعير', 'مرسل للعميل', 'تفاوض', 'تم الاتفاق', 'مرفوض', 'ملغي']; const closed = ['تم الاتفاق', 'مرفوض', 'ملغي'];
   const res = { moved: [], warn: [] };
-  for (const of_ of D.db.prepare('SELECT * FROM offers WHERE lead=?').all(code)) {
+  for (const of_ of D.db.prepare('SELECT * FROM offers WHERE 1=1' + D.noTest('offers') + ' AND lead=?').all(code)) {
     if (closed.includes(of_.status) || (to !== 'مرفوض' && OS.indexOf(of_.status) >= OS.indexOf(to))) continue;
     try {
       const body = { status: to }; if (to === 'مرفوض') body.reason = String(reason || of_.reason || 'العميل المحتمل اتقفل (مفقودة)').slice(0, 200);
@@ -2464,7 +2464,8 @@ async function handle(req, res) {
   if (url.pathname === '/site-preview-v1' || url.pathname.startsWith('/site-preview-v1/')) { servePreview(req, res, url, 'site-preview-v1'); return; }   // نفس المعاينة على مسار جديد غير متكاش
   if (url.pathname === '/guide' || url.pathname.startsWith('/guide/')) { servePreview(req, res, url, 'guide'); return; }
   if (url.pathname === '/preview' || url.pathname.startsWith('/preview/')) { servePreview(req, res, url, 'preview'); return; }   // معاينة صفحة الهبوط: مجلد ثابت public/preview (طلب Main 2026-12-08)   // الدليل التفاعلي (test)
-  try { if (url.pathname.startsWith('/api/')) await D.reqCtx.run({ ip: clientIp(req) }, () => api(req, res, url)); else if (!(await MCP.route({ req, res, url, dispatch: handle, ip: clientIp(req) }))) serveStatic(req, res, url); }
+  // TEST-VIEW (قرار محمد ١١ ديسمبر ٢٠٢٦): مدير النظام بس يقدر يطلب بيانات التيست بـ?show_test=1 — بتتقرا في scope.testAllowed
+  try { if (url.pathname.startsWith('/api/')) await D.reqCtx.run({ ip: clientIp(req), show_test: url.searchParams.get('show_test') === '1' }, () => api(req, res, url)); else if (!(await MCP.route({ req, res, url, dispatch: handle, ip: clientIp(req) }))) serveStatic(req, res, url); }
   catch (err) {
     if (err && err.report) return send(res, 200, err.report);
     if (err instanceof HttpErr) return send(res, err.status, Object.assign({ error: err.message }, err.extra || {}), Object.assign(err.ck ? { 'Set-Cookie': err.ck } : {}, err.status === 429 ? { 'Retry-After': '60' } : {}));   // PH-14-F08: Retry-After مع كل 429   // err.ck: كوكي جهاز الدخول المبكر (p54h19)

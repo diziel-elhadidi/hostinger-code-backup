@@ -62,8 +62,8 @@ function months() { try { return D.db.prepare('SELECT month, locked_by, locked_a
 
 function pendingIn(month) {
   const out = { ledger: 0, expenses: 0 };
-  try { out.ledger = D.db.prepare("SELECT COUNT(*) c FROM ledger WHERE substr(date,1,7)=? AND review='بانتظار الاعتماد' AND COALESCE(void,'')<>'نعم'").get(month).c; } catch (e) {}
-  try { out.expenses = D.db.prepare("SELECT COUNT(*) c FROM expenses WHERE substr(date,1,7)=? AND status='بانتظار الاعتماد'").get(month).c; } catch (e) {}
+  try { out.ledger = D.db.prepare("SELECT COUNT(*) c FROM ledger WHERE 1=1" + D.noTest('ledger') + " AND substr(date,1,7)=? AND review='بانتظار الاعتماد' AND COALESCE(void,'')<>'نعم'").get(month).c; } catch (e) {}
+  try { out.expenses = D.db.prepare("SELECT COUNT(*) c FROM expenses WHERE 1=1" + D.noTest('expenses') + " AND substr(date,1,7)=? AND status='بانتظار الاعتماد'").get(month).c; } catch (e) {}
   return out;
 }
 
@@ -92,7 +92,7 @@ function correct(u, b) {
   const month = String((b && b.month) || '').trim(), party = String((b && b.party) || '').trim();
   const type = String((b && b.type) || '').trim(), amt = Number((b && b.amount) || 0), note = String((b && b.note) || '').trim();
   if (!/^\d{4}-\d{2}$/.test(month)) throwU('اختار الشهر اللي بتصححه');
-  const p = D.db.prepare('SELECT code,name FROM parties WHERE code=?').get(party);
+  const p = D.db.prepare('SELECT code,name FROM parties WHERE 1=1' + D.noTest('parties') + ' AND code=?').get(party);
   if (!p) throwU('كود الطرف مش موجود');
   if (!['تحصيل من عميل', 'سداد لمورد', 'فاتورة عميل', 'فاتورة مورد'].includes(type)) throwU('نوع التصحيح لازم يكون تحصيل من عميل أو سداد لمورد أو فاتورة عميل أو فاتورة مورد');
   if (!(amt > 0)) throwU('اكتب مبلغ أكبر من صفر');
@@ -101,7 +101,7 @@ function correct(u, b) {
   if (isLocked(today)) throwU('الشهر الحالي نفسه مقفول — افتحه الأول قبل ما تسجل تصحيح');
   let code = null;
   for (let i = 0; i < 6 && !code; i++) {
-    const n = D.db.prepare("SELECT COALESCE(MAX(CAST(substr(code,4) AS INTEGER)),0)+1 c FROM ledger WHERE code LIKE 'TX-%'").get().c;
+    const n = D.db.prepare("SELECT COALESCE(MAX(CAST(substr(code,4) AS INTEGER)),0)+1 c FROM ledger WHERE 1=1" + D.noTest('ledger') + " AND code LIKE 'TX-%'").get().c;
     const cand = 'TX-' + String(n).padStart(5, '0');
     try {
       D.db.prepare('INSERT INTO ledger(code,date,type,party,net,currency,notes,review,corrects_month,correction_note,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')

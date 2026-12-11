@@ -29,7 +29,7 @@ function collect(db) {
 
   // 1) رحلات لسه مفتوحة
   try {
-    const rows = db.prepare("SELECT code,status,start_date,driver,truck,offer FROM operations WHERE status IN (" + OPEN_OPS.map(() => '?').join(',') + ") AND (is_test IS NULL OR is_test = 0)").all(...OPEN_OPS);
+    const rows = db.prepare("SELECT code,status,start_date,driver,truck,offer FROM operations WHERE 1=1" + D.noTest('operations') + " AND status IN (" + OPEN_OPS.map(() => '?').join(',') + ") AND (is_test IS NULL OR is_test = 0)").all(...OPEN_OPS);
     for (const r of rows) add('op:' + r.code, {
       title: 'متابعة الرحلة ' + r.code + ' — ' + r.status,
       assignee: ROLE_OPS, due: r.start_date || null,
@@ -130,7 +130,7 @@ function run(D, force) {
   for (const [key, cur] of have) {
     if (!want.has(key) && cur.status !== 'مكتملة' && cur.status !== 'ملغاة') {
       let demo = false;
-      if (String(key).startsWith('op:')) { try { const r = db.prepare('SELECT is_test FROM operations WHERE code=?').get(String(key).slice(3)); demo = !!(r && r.is_test === 1); } catch (e) {} }
+      if (String(key).startsWith('op:')) { try { const r = db.prepare('SELECT is_test FROM operations WHERE code=?').get(String(key).slice(3)); demo = !!(r && r.is_test === 1); } catch (e) {} }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
       db.prepare('UPDATE tasks SET status=?,done_at=?,updated_at=?,updated_by=?,result=? WHERE id=?')
         .run(demo ? 'ملغاة' : 'مكتملة', now, now, AUTO_BY, demo ? 'ملغاة — بيانات تجريبية: مصدرها رحلة عليها is_test' : 'اتقفلت لوحدها: المصدر اتقفل في النظام', cur.id);
       closed++;

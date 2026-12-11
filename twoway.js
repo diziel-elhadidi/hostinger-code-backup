@@ -65,7 +65,7 @@ function tripOf(code) {
   const c = String(code || '').trim();
   if (!c) return null;
   return D.db.prepare(`SELECT o.code, o.status, o.driver, o.delivery_date, o.start_date, o.client_ok, f.client AS client, f.code AS offer
-    FROM operations o LEFT JOIN offers f ON f.code = o.offer WHERE o.code = ?`).get(c) || null;
+    FROM operations o LEFT JOIN offers f ON f.code = o.offer WHERE o.code = ?${D.noTest('operations', 'o')}`).get(c) || null;
 }
 const driverRow = (code) => { try { return D.db.prepare('SELECT code,name,driver_code,display_handle FROM drivers WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } };
 const partyRow = (code) => { try { return D.db.prepare('SELECT code,name,type FROM parties WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } };
@@ -78,7 +78,7 @@ function sideOf(u) {
   if (!u) return null;
   if (u.role === 'driver') { const d = driverRow(u.party); return d ? { side: 'driver', code: String(u.party) } : null; }
   if (u.role === 'portal') {
-    let d = null; try { d = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); } catch (e) { d = null; }
+    let d = null; try { d = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); } catch (e) { d = null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     if (d) return { side: 'driver', code: String(d.code) };
     const p = partyRow(u.party);
     if (p && String(p.type || '').startsWith('عميل')) return { side: 'client', code: String(p.code) };
@@ -251,7 +251,7 @@ function summary(kind, code) {
 function pending(u) {
   ready();
   const me = sideOf(u); if (!me) return [];
-  const SQL = "SELECT o.code, o.driver AS other, o.delivery_date, o.start_date, o.status, f.client AS client FROM operations o JOIN offers f ON f.code=o.offer WHERE o.status IN ('تم التسليم','مقفلة مالياً') AND ";
+  const SQL = "SELECT o.code, o.driver AS other, o.delivery_date, o.start_date, o.status, f.client AS client FROM operations o JOIN offers f ON f.code=o.offer WHERE o.status IN ('تم التسليم','مقفلة مالياً')" + D.noTest('operations', 'o') + " AND ";
   const rows = me.side === 'client'
     ? D.db.prepare(SQL + "f.client=? ORDER BY o.id DESC LIMIT 60").all(me.code)
     : D.db.prepare(SQL + "o.driver=? ORDER BY o.id DESC LIMIT 60").all(me.code);

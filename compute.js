@@ -168,15 +168,15 @@ function computeAll() {
   for (const x of R.shortages) { if (x.status !== 'معتمد') continue; addTo(shC, x.operation, x.c_amount); addTo(shS, x.operation, x.s_amount); }
   // ---- operations ----
   let payOwners = new Set(); try { payOwners = new Set(D.db.prepare("SELECT DISTINCT owner_code FROM owner_pay_accounts WHERE active=1 AND approved_at IS NOT NULL").all().map(r => r.owner_code)); } catch (e) {}
-  let validBols = new Set(); try { validBols = new Set(D.db.prepare("SELECT op_code FROM bols WHERE status='valid'").all().map(r => r.op_code)); } catch (e) {}
+  let validBols = new Set(); try { validBols = new Set(D.db.prepare("SELECT op_code FROM bols WHERE 1=1" + D.noTest('bols') + " AND status='valid'").all().map(r => r.op_code)); } catch (e) {}
   const pods = new Map(D.db.prepare("SELECT ref_code, COUNT(*) c FROM attachments WHERE entity='operations' AND kind=? GROUP BY ref_code").all(POD_KIND).map(r => [r.ref_code, r.c]));
   const loadPhotos = new Map(D.db.prepare("SELECT ref_code, COUNT(*) c FROM attachments WHERE entity='operations' AND kind=? GROUP BY ref_code").all(LOAD_KIND).map(r => [r.ref_code, r.c]));
   // D26: أول وقت بداية فعلية مسجل على النقلة — أساس رسوم الإلغاء (لو مفيش، بنستخدم الحالة)
   const movedAt = new Map(D.db.prepare("SELECT op, MIN(event_at) t FROM op_stage_events WHERE COALESCE(void,0)=0 GROUP BY op").all().map(r => [r.op, r.t]));
   // D25: نوع العربية لكل نقلة — للمعادلة (المسافة × الوقت × نوع العربية × المعامل)
-  const ttOf = new Map(D.db.prepare("SELECT o.code c, COALESCE(f.truck_type, t.type, '') tt FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck").all().map(r => [r.c, r.tt]));   // إثباتات التسليم المرفوعة لكل نقلة
+  const ttOf = new Map(D.db.prepare("SELECT o.code c, COALESCE(f.truck_type, t.type, '') tt FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck WHERE 1=1" + D.noTest('operations', 'o')).all().map(r => [r.c, r.tt]));   // إثباتات التسليم المرفوعة لكل نقلة
   const rentBy = new Map(); for (const b of R.rent_bills || []) { b._void = b.void === 'نعم'; b._wait = !b._void && b.review === M.RB_WAIT; b._no = !b._void && b.review === M.RB_NO; b._on = !b._void && !b._wait && !b._no; b.state = b._void ? M.RB_VOID : b._wait ? M.RB_WAIT : b._no ? M.RB_NO : M.RB_OK; (rentBy.get(b.operation) || rentBy.set(b.operation, []).get(b.operation)).push(b); }
-  try { PLACE_PROF = new Map(D.db.prepare('SELECT code, det_profile FROM places WHERE det_profile IS NOT NULL').all().map(r => [r.code, parseProf(r.det_profile)]).filter(r => r[1])); } catch { PLACE_PROF = new Map(); }
+  try { PLACE_PROF = new Map(D.db.prepare('SELECT code, det_profile FROM places WHERE 1=1' + D.noTest('places') + ' AND det_profile IS NOT NULL').all().map(r => [r.code, parseProf(r.det_profile)]).filter(r => r[1])); } catch { PLACE_PROF = new Map(); }
   const opsByOffer = new Map(); const activeByTruck = new Map();   // فهارس بتتبني مرة واحدة: كل حسبة بعدها بتاخد من الفهرس بدل ما تلف على كل النقلات
   for (const o of R.operations) { (opsByOffer.get(o.offer) || opsByOffer.set(o.offer, []).get(o.offer)).push(o); if (ACTIVE.has(o.status)) activeByTruck.set(o.truck, (activeByTruck.get(o.truck) || 0) + 1); }
   for (const o of R.operations) {
@@ -537,7 +537,9 @@ function statement(code, curArg) {
     is_client: isCl, extra_label: isCl ? 'عمولة' : 'إكرامية', direction: isCl ? 'الرصيد على العميل للشركة' : 'الرصيد على الشركة لهذا الطرف', lines };
 }
 
-const TEST_FLAG = (r) => !!(r && (r.is_test === 1 || r.is_test === true));
+// TEST-VIEW: العمود على operations معرّف 'text' في meta.js فالقيمة بترجع نص ('1' أو '1.0') مش رقم —
+// المقارنة بـNumber هي اللي بتغطي الحالتين. قبل كده (=== 1) الفلتر كان بيعدّي صفوف التيست من غير ما يبان.
+const TEST_FLAG = (r) => !!(r && (r.is_test === 1 || r.is_test === true || Number(r.is_test) === 1));
 function dropTest(R) { const o = {}; for (const k of Object.keys(R)) o[k] = Array.isArray(R[k]) ? R[k].filter(r => !TEST_FLAG(r)) : R[k]; return o; }
 function dashboard(Rv, opts) {
   // Rv: نسخة فيها ما يراه المستخدم فقط (فصل الأقسام)

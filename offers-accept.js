@@ -36,7 +36,7 @@ async function route(ctx) {
   try { body = (await readBody(req)) || {}; } catch (e) { body = {}; }
   const action = String(body.action || '');
   if (!['claim', 'accept', 'reject'].includes(action)) { deny('offers_accept_denied', 'action', { action: action }); throw bad('action لازم تكون claim أو accept أو reject'); }
-  const row = D.db.prepare('SELECT code,status,ops_owner FROM offers WHERE code=?').get(code);
+  const row = D.db.prepare('SELECT code,status,ops_owner FROM offers WHERE code=?').get(code);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   if (!row) { deny('offers_accept_denied', 'notfound'); throw nf('الطلب مش موجود'); }
   if (!OPEN_STATUSES.includes(String(row.status || ''))) { deny('offers_accept_denied', 'status', { status: row.status }); throw bad('الطلب مش في حالة مفتوحة (' + row.status + ')'); }
   const at = D.now();

@@ -16,6 +16,7 @@ function rec(op, stage, o) { o = o || {}; const t = D.now(); const at = o.event_
   D.db.prepare('INSERT INTO op_stage_events(op,stage,event_at,recorded_at,by_user,by_role,reason,approx,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?)').run(op, stage, at, t, o.user || null, o.role || null, o.reason || null, o.approx ? 1 : 0, o.lat ?? null, o.lng ?? null);
   D.audit(o.user || 'system', 'stage_event', 'operations', op, { stage, name: NAMES[stage], event_at: at, reason: o.reason || undefined }); }
 // تعبئة تقريبية من audit للنقلات القديمة (وقت التسجيل مش الفعلي، معلّمة approx)
+// TEST-FILTER: تعبئة تقريبية للنقلات القديمة من سجل التدقيق — وظيفة تشغيل بتشتغل على كل الصفوف بقصد
 function backfill() { let n = 0; const ops = D.db.prepare('SELECT code, offer FROM operations').all();
   for (const o of ops) { if (D.db.prepare('SELECT 1 FROM op_stage_events WHERE op=? LIMIT 1').get(o.code)) continue;
     const t = {}; const q = D.db.prepare("SELECT at FROM audit WHERE entity='offers' AND action='create' AND code=? ORDER BY id LIMIT 1").get(o.offer || ''); if (q) t[1] = q.at;
@@ -30,7 +31,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (p[0] === 'driver' && p[1] === 'stage' && method === 'POST') {
     const dc = driverOf(u); if (!dc) throw forbid('هذه الصفحة لحسابات السائقين فقط');
     const b = await readBody(req, 4000); const st = +b.stage; if (!DRIVER_STAGES.includes(st)) throw bad('مرحلة غير صالحة');
-    const o = D.db.prepare("SELECT code,status,client_ok,delivery_date FROM operations WHERE driver=? AND status IN ('جاري التنفيذ','تم التحميل','في الطريق') ORDER BY start_date DESC, rowid DESC LIMIT 1").get(dc); if (!o) throw bad('لا توجد رحلة جارية');
+    const o = D.db.prepare("SELECT code,status,client_ok,delivery_date FROM operations WHERE driver=?" + D.noTest('operations') + " AND status IN ('جاري التنفيذ','تم التحميل','في الطريق') ORDER BY start_date DESC, rowid DESC LIMIT 1").get(dc); if (!o) throw bad('لا توجد رحلة جارية');
     if (o.client_ok && o.client_ok !== 'موافق') throw bad('الرحلة في انتظار موافقة العميل على الشاحنة.');
     const need = { 6: 'جاري التنفيذ', 7: 'جاري التنفيذ', 9: 'تم التحميل', 11: 'في الطريق', 12: 'في الطريق' }[st];
     if (need && o.status !== need) throw bad('الرحلة اتحدّثت من مكان تاني. حدّث الصفحة.');
@@ -45,12 +46,12 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     }); D.bump();
     if (to) { try { require('./notify').tripStage(o.code, to, u); } catch (e) {} }
     return send(res, 200, { ok: true, status: to || o.status, stages: view(o.code) }), true; }
-  if (p[0] === 'op-stages' && p[1] && method === 'GET') { const code = decodeURIComponent(p[1]); const o = D.db.prepare('SELECT code, driver FROM operations WHERE code=?').get(code); if (!o) throw nf('الرحلة غير موجودة');
+  if (p[0] === 'op-stages' && p[1] && method === 'GET') { const code = decodeURIComponent(p[1]); const o = D.db.prepare('SELECT code, driver FROM operations WHERE code=?' + D.noTest('operations')).get(code); if (!o) throw nf('الرحلة غير موجودة');
     if (!(u && (OFFICE.includes(u.role) || u.role === 'accountant' || (driverOf(u) && driverOf(u) === o.driver)))) throw forbid('غير مسموح');
     return send(res, 200, { code, names: NAMES, stages: view(code) }), true; }
   if (p[0] === 'op-stages' && p[1] === undefined && method === 'POST') {   // الأوبريشن/الأدمن: معاينة (2) أو تسجيل/تصحيح بأثر رجعي بسبب مكتوب
     if (!(u && OFFICE.includes(u.role))) throw forbid('غير مسموح: لا تملك صلاحية تعديل هذه المرحلة.'); const b = await readBody(req, 4000); const st = +b.stage; if (![2, 4, 5, 6, 10, 11].includes(st)) throw bad('مرحلة غير صالحة');
-    const o = D.db.prepare('SELECT code,status FROM operations WHERE code=?').get(String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
+    const o = D.db.prepare('SELECT code,status FROM operations WHERE code=?' + D.noTest('operations')).get(String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
     const back = !!b.event_at; const why = String(b.reason || '').trim(); if (back && why.length < 3) throw bad('اكتب سبب التسجيل بأثر رجعي.');
     const at = b.event_at ? goodTime(b.event_at, true) : new Date().toISOString(); if (!at) throw bad('وقت الحدث غير صالح.');
     if (st > 2 && !has(o.code, PREV[st])) throw bad(`لازم «${NAMES[PREV[st]]}» تتسجل الأول.`); if (has(o.code, st)) throw bad('المرحلة دي متسجلة بالفعل.');

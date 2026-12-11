@@ -4,7 +4,7 @@
 const D = require('./db');
 const ROLES = ['admin', 'executive', 'operations'];
 const one = (sql, ...a) => { try { return D.db.prepare(sql).get(...a) || null; } catch { return null; } };
-const party = (code) => code ? one('SELECT code,name,type,phone,phone2 FROM parties WHERE code=?', code) : null;
+const party = (code) => code ? one('SELECT code,name,type,phone,phone2 FROM parties WHERE code=?', code) : null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
 const KIND = { 'عميل مباشر': 'عميل', 'عميل باطن': 'عميل', 'مورد': 'مورد', 'بروكر': 'بروكر', 'مالك فرد': 'صاحب عربية' };
 const mk = (ent, kind, r) => r ? { entity: ent, code: r.code, kind, name: r.name || r.code, phone: String(r.phone || r.phone2 || '').trim() } : null;
 function targets(entity, code) {
@@ -12,7 +12,7 @@ function targets(entity, code) {
   if (entity === 'drivers') { const r = one('SELECT code,name,phone,phone2 FROM drivers WHERE code=?', code); return r ? [mk('drivers', 'سائق', r)] : null; }
   if (entity === 'agents') { const r = one('SELECT code,name,phone FROM agents WHERE code=?', code); return r ? [mk('agents', 'وكيل', r)] : null; }
   if (entity === 'operations') {
-    const o = one('SELECT code,offer,driver,broker,supplier_snap,owner1_snap,owner2_snap FROM operations WHERE code=?', code); if (!o) return null;
+    const o = one('SELECT code,offer,driver,broker,supplier_snap,owner1_snap,owner2_snap FROM operations WHERE code=?' + D.noTest('operations'), code); if (!o) return null;
     const of = o.offer ? one('SELECT client FROM offers WHERE code=?', o.offer) : null; const out = [];
     if (of && of.client) out.push(mk('parties', 'عميل', party(of.client)));
     const dr = o.driver ? one('SELECT code,name,phone,phone2 FROM drivers WHERE code=?', o.driver) : null; out.push(mk('drivers', 'سائق', dr));

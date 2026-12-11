@@ -8,7 +8,7 @@ const M = require('./meta'); const D = require('./db'); const K = require('./com
 const ROLE = 'driver';
 // p54h41: المالك يقدر يبقى سائق بنفس حساب البوابة — الربط من drivers.user_id مش من الدور
 const myDriver = (u) => { if (!u) return null; if (u.role === ROLE) return u.party; if (u.role !== 'portal') return null;   // وضع السائق لحسابات البوابة بس — ربط حساب موظف بسجل سائق مرفوض في الكود مش في المراجعة
-  const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : null; };
+  const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : null; };   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
 // مستندات اختيارية للسواقين (قرار محمد 5 ديسمبر 2026): بتتطلب من كل السواقين، لكن مفيش حاجة بتتقفل لو ناقصة
 const OPT_DOCS = ['شهادة تحليل مخدرات', 'فيش جنائي', 'تصريح دخول', 'تأشيرة'];
 const DOC_KINDS = ['رخصة قيادة', 'بطاقة / سجل تجاري', 'صورة', ...OPT_DOCS];
@@ -23,7 +23,7 @@ const optItems = (code) => { const ad = alertDays(); const all = drvDocs(code); 
 const STAGES = ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم'];
 // PH-19 (بطاقتا 2 و7، قرار Main): «في الطريق» مش بيتفتح للسائق لو للرحلة عهدة وما أكدش استلامها. التأكيد = custody-confirm بمرحلة «قبل التحرك» أو «بعد التحميل».
 const CUST_OK_STAGES = ['قبل التحرك', 'بعد التحميل'];
-const custReq = (o) => o.has_custody === 'نعم' || !!D.db.prepare("SELECT 1 FROM custody WHERE operation=? AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'')<>'مرفوض' LIMIT 1").get(o.code);
+const custReq = (o) => o.has_custody === 'نعم' || !!D.db.prepare("SELECT 1 FROM custody WHERE 1=1" + D.noTest('custody') + " AND operation=? AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'')<>'مرفوض' LIMIT 1").get(o.code);
 const custOk = (o) => { let l = []; try { l = o.custody_confirms ? JSON.parse(o.custody_confirms) : []; } catch {} return Array.isArray(l) && l.some(x => x && CUST_OK_STAGES.includes(x.stage)); };
 const canManage = (u) => EX.isMgr(u) || u.role === 'operations';
 const podOk = (o) => K.FIN_OP.has(o.status) && !o._settled;   // إثبات التسليم يُرفع بعد التسليم وقبل قفل حساب الرحلة

@@ -49,7 +49,7 @@ const canRead = (u) => READ.includes(u.role);
 const canWrite = (u) => WRITE.includes(u.role);
 
 function nextCode() {
-  const rows = D.db.prepare("SELECT code FROM places").all();
+  const rows = D.db.prepare("SELECT code FROM places WHERE 1=1" + D.noTest('places')).all();
   let n = 0; for (const r of rows) { const m = /^PL-(\d+)$/.exec(String(r.code || '')); if (m) n = Math.max(n, +m[1]); }
   return 'PL-' + String(n + 1).padStart(3, '0');
 }
@@ -68,7 +68,7 @@ function docsOf(code, today) {
     .map(d => Object.assign(d, expiryOf(d, t)));
 }
 // مكان واحد مع مستنداته
-function placeOf(code) { return D.db.prepare('SELECT * FROM places WHERE code=?').get(String(code || '')) || null; }
+function placeOf(code) { return D.db.prepare('SELECT * FROM places WHERE 1=1' + D.noTest('places') + ' AND code=?').get(String(code || '')) || null; }
 
 // تحذيرات مكان: مستند منتهي أو نوع مستند مطلوب ناقص
 function placeWarnings(code, today) {
@@ -90,7 +90,7 @@ function opWarnings(op, today) {
   if (op.truck && !op.trailer_code && !op.trailer) out.push({ kind: 'no_trailer', text: `الشاحنة ${truck ? truck.head_plate || truck.code : op.truck} من غير مقطورة` });
   if (!op.driver) out.push({ kind: 'no_driver', text: 'الشحنة من غير سائق' });
   if (op.driver) {
-    const d = D.db.prepare('SELECT code, name, license_exp FROM drivers WHERE code=?').get(String(op.driver));
+    const d = D.db.prepare('SELECT code, name, license_exp FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND code=?').get(String(op.driver));
     if (d && d.license_exp && dayOf(d.license_exp) < (today || new Date().toISOString().slice(0, 10))) out.push({ kind: 'driver_license', text: `رخصة السائق ${d.name || d.code} منتهية (${dayOf(d.license_exp)})` });
     if (d && !d.license_exp) out.push({ kind: 'driver_license_none', text: `السائق ${d.name || d.code} من غير تاريخ انتهاء رخصة` });
   }
@@ -115,7 +115,7 @@ function canSeeOpDocs(u, op) {
 // ===== شاشة المقر/الفروع: كل الأرقام من مفاتيح حقيقية (الشاحنة.base_place / المهمة.place_id / العملية.from_place_id,to_place_id / العهدة ← العملية) =====
 const sees = (u, e, row) => { const d = M.entities[e]; return !!d && d.read.includes(u.role) && EX.canSeeRow(e, row, u); };
 function hubData(u) {
-  const R = K.computeAll().R; const places = D.db.prepare('SELECT * FROM places ORDER BY CASE site_type WHEN \'مقر رئيسي\' THEN 0 WHEN \'فرع\' THEN 1 ELSE 2 END, code').all();
+  const R = K.computeAll().R; const places = D.db.prepare('SELECT * FROM places WHERE 1=1' + D.noTest('places') + ' ORDER BY CASE site_type WHEN \'مقر رئيسي\' THEN 0 WHEN \'فرع\' THEN 1 ELSE 2 END, code').all();   // TEST-FILTER: نفس السبب
   const can = (e) => !!M.entities[e] && M.entities[e].read.includes(u.role);
   const trucks = can('trucks') ? R.trucks.filter(t => t.base_place) : [];
   const tasks = can('tasks') ? R.tasks.filter(t => t.place_id && sees(u, 'tasks', t)) : [];
@@ -166,7 +166,7 @@ async function route(ctx) {
 
   if (method === 'GET' && p[1] === 'hub') return hubRoute(ctx, today);
   if (method === 'GET' && !p[1]) {
-    const rows = D.db.prepare('SELECT * FROM places ORDER BY code').all().map(r => {
+    const rows = D.db.prepare('SELECT * FROM places WHERE 1=1' + D.noTest('places') + ' ORDER BY code').all().map(r => {   // TEST-FILTER: الأماكن مش من M.entities فمش بتمر على scope.see
       const docs = docsOf(r.code, today);
       return Object.assign({}, r, { docs: docs.length, expired: docs.filter(d => d.state === 'منتهي').length, soon: docs.filter(d => d.state === 'ينتهي قريباً').length, docs_list: docs });
     });
@@ -201,11 +201,11 @@ async function route(ctx) {
     if (lat != null && (lat < -90 || lat > 90)) throw bad('خط العرض غلط');
     if (lng != null && (lng < -180 || lng > 180)) throw bad('خط الطول غلط');
     // p54h49: نفس الاسم + نفس النقطة = مكان مكرر — نمنعه ونقول للمستخدم يعدّل الموجود
-    if (lat != null && lng != null) { const n = name.replace(/\s+/g, ' ').trim(); const same = D.db.prepare('SELECT code, name, lat, lng FROM places').all().find(p => String(p.name || '').replace(/\s+/g, ' ').trim() === n && Math.abs((+p.lat || 0) - lat) < 0.00005 && Math.abs((+p.lng || 0) - lng) < 0.00005);
+    if (lat != null && lng != null) { const n = name.replace(/\s+/g, ' ').trim(); const same = D.db.prepare('SELECT code, name, lat, lng FROM places WHERE 1=1' + D.noTest('places')).all().find(p => String(p.name || '').replace(/\s+/g, ' ').trim() === n && Math.abs((+p.lat || 0) - lat) < 0.00005 && Math.abs((+p.lng || 0) - lng) < 0.00005);
       if (same) throw bad(`المكان ده مسجل بالفعل (${same.code}) بنفس الاسم والنقطة. عدّله بدل ما تضيفه تاني.`); }
     const kind = KINDS.includes(body.kind) ? body.kind : 'تحميل';
     const st = SITE_TYPES.includes(body.site_type) ? body.site_type : 'موقع تحميل/تنزيل';
-    if (st === 'مقر رئيسي' && D.db.prepare("SELECT 1 FROM places WHERE site_type='مقر رئيسي' AND active=1").get()) throw bad('فيه مقر رئيسي مسجل بالفعل. عدّله أو حوّله لفرع الأول.');
+    if (st === 'مقر رئيسي' && D.db.prepare("SELECT 1 FROM places WHERE 1=1" + D.noTest('places') + " AND site_type='مقر رئيسي' AND active=1").get()) throw bad('فيه مقر رئيسي مسجل بالفعل. عدّله أو حوّله لفرع الأول.');
     if (st !== 'موقع تحميل/تنزيل' && (lat == null || lng == null)) throw bad('المقر والفرع لازم له إحداثيات عشان يظهر على الخريطة');
     const code = nextCode(); const now = D.now();
     D.db.prepare('INSERT INTO places (code,name,kind,lat,lng,addr_desc,contact_name,contact_phone,work_hours,notes,active,site_type,region,created_at,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
@@ -242,7 +242,7 @@ async function route(ctx) {
   if (method === 'POST' && p[1] && p[2] === 'det-profile') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid('بروفايل العطلة للإدارة بس'); const r = placeOf(p[1]); if (!r) throw nf('المكان غير موجود');
     const pr = body.profile == null ? null : body.profile; if (pr) { const err = M.detProfileError(pr, (D.getSettings().lists || {}).currencies || []); if (err) throw bad('بروفايل العطلة: ' + err); }
-    const old = D.db.prepare('SELECT det_profile FROM places WHERE code=?').get(r.code).det_profile; const v = pr ? JSON.stringify(M.detProfileClean(pr)) : null;
+    const old = D.db.prepare('SELECT det_profile FROM places WHERE 1=1' + D.noTest('places') + ' AND code=?').get(r.code).det_profile; const v = pr ? JSON.stringify(M.detProfileClean(pr)) : null;
     D.db.prepare('UPDATE places SET det_profile=?, updated_at=?, updated_by=? WHERE code=?').run(v, D.now(), u.username, r.code); D.audit(u.username, 'det_profile_place', 'places', r.code, { from: old ? JSON.parse(old) : null, to: v ? JSON.parse(v) : null }); D.bump();
     return send(res, 200, { ok: true, profile: v ? JSON.parse(v) : null }), true;
   }
@@ -254,7 +254,7 @@ async function route(ctx) {
     if (!name) throw bad('اسم المكان مطلوب');
     if (!desc) throw bad('وصف العنوان بالعربي إلزامي — الإمكان مايتحفظش من غير وصف');
     const st2 = body.site_type === undefined ? (r.site_type || 'موقع تحميل/تنزيل') : (SITE_TYPES.includes(body.site_type) ? body.site_type : (r.site_type || 'موقع تحميل/تنزيل'));
-    if (st2 === 'مقر رئيسي' && D.db.prepare("SELECT 1 FROM places WHERE site_type='مقر رئيسي' AND active=1 AND code<>?").get(r.code)) throw bad('فيه مقر رئيسي تاني مسجل. حوّله لفرع الأول.');
+    if (st2 === 'مقر رئيسي' && D.db.prepare("SELECT 1 FROM places WHERE 1=1" + D.noTest('places') + " AND site_type='مقر رئيسي' AND active=1 AND code<>?").get(r.code)) throw bad('فيه مقر رئيسي تاني مسجل. حوّله لفرع الأول.');
     const lat2 = body.lat === undefined ? r.lat : num(body.lat), lng2 = body.lng === undefined ? r.lng : num(body.lng);
     if (st2 !== 'موقع تحميل/تنزيل' && (lat2 == null || lng2 == null)) throw bad('المقر والفرع لازم له إحداثيات عشان يظهر على الخريطة');
     D.db.prepare('UPDATE places SET site_type=?, region=?, name=?, kind=?, lat=?, lng=?, addr_desc=?, contact_name=?, contact_phone=?, work_hours=?, notes=?, active=?, updated_at=?, updated_by=? WHERE code=?')

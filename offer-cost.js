@@ -39,7 +39,7 @@ function laneAvg(f, tons, cur) {
 }
 
 function estimate(code) {
-  const f = D.db.prepare('SELECT code,price,unit_price,unit,tons,trucks_needed,currency,s_currency,from_place,to_place FROM offers WHERE code=?').get(code);
+  const f = D.db.prepare('SELECT code,price,unit_price,unit,tons,trucks_needed,currency,s_currency,from_place,to_place FROM offers WHERE code=?').get(code);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   if (!f) return { ok: false, why: 'offer_not_found' };
   const price = pricePerTruck(f);
   const cur = f.s_currency || f.currency || null;

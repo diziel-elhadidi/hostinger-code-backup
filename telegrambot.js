@@ -36,10 +36,10 @@ function normPhone(s) {
   if (!d.startsWith('0') && d.length === 10) d = '0' + d;
   return d;
 }
-const findByChatId = (chatId) => D.db.prepare('SELECT * FROM parties WHERE telegram_chat_id=?').get(String(chatId));
+const findByChatId = (chatId) => D.db.prepare('SELECT * FROM parties WHERE 1=1' + D.noTest('parties') + ' AND telegram_chat_id=?').get(String(chatId));
 function findSuppliersByPhone(phone) {
   const n = normPhone(phone); if (n.length < 10) return [];
-  return D.db.prepare("SELECT * FROM parties WHERE type='مورد'").all().filter((p) => normPhone(p.phone) === n || normPhone(p.phone2) === n);
+  return D.db.prepare("SELECT * FROM parties WHERE 1=1" + D.noTest('parties') + " AND type='مورد'").all().filter((p) => normPhone(p.phone) === n || normPhone(p.phone2) === n);
 }
 function linkChat(partyCode, chatId) { D.db.prepare('UPDATE parties SET telegram_chat_id=? WHERE code=?').run(String(chatId), partyCode); D.bump(); }
 const offerTag = (text) => { const m = String(text || '').match(/SQ-\d{3,}/i); return m ? m[0].toUpperCase() : null; };
@@ -112,7 +112,7 @@ async function lkVerify(chatId, code, row) {
     fail('wrong_code', { attempts: (row.attempts || 0) + 1 });
     return { ok: false, msg: 'الكود مش صح. اتأكد منه وجرّب تاني.' };
   }
-  const party = D.db.prepare('SELECT * FROM parties WHERE code=?').get(row.party_code);
+  const party = D.db.prepare('SELECT * FROM parties WHERE code=?').get(row.party_code);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   const matches = findSuppliersByPhone(row.phone);
   const taken = findByChatId(chatId);
   if (!party || matches.length !== 1 || matches[0].code !== party.code || (taken && taken.code !== party.code)) {
@@ -143,7 +143,7 @@ async function handleMessage(msg) {
         return;
       }
       if (/كود\s*(جديد|تاني)/.test(text)) {
-        const pr = D.db.prepare('SELECT * FROM parties WHERE code=?').get(pend.party_code);
+        const pr = D.db.prepare('SELECT * FROM parties WHERE code=?').get(pend.party_code);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
         if (pr) { const g = await lkGen(chatId, pend.phone, pr); await sendMsg(chatId, g.ok ? 'بعتنالك كود جديد على رقمك من فريق التشغيل. اكتبه هنا خلال ١٠ دقايق.' : lkWhy(g)); }
         return;
       }

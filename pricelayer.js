@@ -113,7 +113,7 @@ function clientTypeOf(q) {
   const id = q && (q.client_id != null ? q.client_id : q.client);
   if (id != null && String(id).trim() !== '') {
     try {
-      const c = D.db.prepare('SELECT name, type FROM parties WHERE id=?').get(id);
+      const c = D.db.prepare('SELECT name, type FROM parties WHERE id=?').get(id);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
       if (c) {
         const t = String(c.type || '');
         return { type: t.indexOf('باطن') >= 0 ? 'عميل باطن' : 'عميل مباشر', registered: true, client_id: id, client_name: c.name };

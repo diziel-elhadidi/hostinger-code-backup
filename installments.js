@@ -209,7 +209,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     const b = await readBody(req);
     const customer = String(b.customer || '').trim();
     if (!customer) throw bad(t('installments.customer_required'));
-    if (!D.db.prepare("SELECT 1 FROM parties WHERE code=?").get(customer)) throw bad(t('installments.customer_not_found'));
+    if (!D.db.prepare("SELECT 1 FROM parties WHERE code=?").get(customer)) throw bad(t('installments.customer_not_found'));   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     const offer = D.db.prepare('SELECT * FROM installment_offers WHERE code=?').get(String(b.offer || ''));
     if (!offer) throw bad(t('installments.offer_not_found'));
     const cash = num(b.cash);

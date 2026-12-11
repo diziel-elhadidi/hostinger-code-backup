@@ -19,7 +19,7 @@ async function route(ctx) {
   if (!SEE.includes(u.role)) throw forbid('شاشة اعتماد صور الوجه للإدارة والأسطول');
   if (method === 'GET' && !p[1]) {
     const st = String(url.searchParams.get('st') || '');
-    const rows = D.db.prepare('SELECT code,name,phone,status,license_exp,national_id,face_ref_doc,face_ref_approved,face_ref_note FROM drivers WHERE COALESCE(is_archived,0)=0 ORDER BY name').all()
+    const rows = D.db.prepare('SELECT code,name,phone,status,license_exp,national_id,face_ref_doc,face_ref_approved,face_ref_note FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND COALESCE(is_archived,0)=0 ORDER BY name').all()
       .map((r) => Object.assign({}, r, { state: stateOf(r) }));
     const counts = { all: rows.length, none: rows.filter((r) => r.state === 'none').length, pending: rows.filter((r) => r.state === 'pending').length, approved: rows.filter((r) => r.state === 'approved').length };
     const out = st && counts[st] != null ? rows.filter((r) => r.state === st) : rows;
@@ -27,7 +27,7 @@ async function route(ctx) {
   }
   if (method === 'POST' && p[1] && p[2]) {
     const code = decodeURIComponent(p[1]); const act = String(p[2]);
-    const d = D.db.prepare('SELECT * FROM drivers WHERE code=?').get(code);
+    const d = D.db.prepare('SELECT * FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND code=?').get(code);
     if (!d) throw nf('السواق مش موجود');
     if (act === 'doc') {
       if (!ADD.includes(u.role)) throw forbid('تسجيل صورة الوجه للإدارة والأسطول');

@@ -19,8 +19,8 @@ async function route(ctx) {
   if (method !== 'GET') return false;
   const from = String(url.searchParams.get('from') || '').slice(0, 10), to = String(url.searchParams.get('to') || '').slice(0, 10);
   const win = (r) => (!from || String(r.acquired_at || '') >= from) && (!to || String(r.acquired_at || '') <= to);
-  const drv = D.db.prepare('SELECT code,name,status,is_archived,acquired_by,acquired_source,acquired_at,acquired_by_user FROM drivers').all().filter(win).map((r) => Object.assign({ kind: 'سواق' }, r));
-  const par = D.db.prepare('SELECT code,name,type,is_archived,acquired_by,acquired_source,acquired_at,acquired_by_user FROM parties').all().filter(win).map((r) => Object.assign({ kind: r.type || 'طرف' }, r));
+  const drv = D.db.prepare('SELECT code,name,status,is_archived,acquired_by,acquired_source,acquired_at,acquired_by_user FROM drivers WHERE 1=1' + D.noTest('drivers')).all().filter(win).map((r) => Object.assign({ kind: 'سواق' }, r));
+  const par = D.db.prepare('SELECT code,name,type,is_archived,acquired_by,acquired_source,acquired_at,acquired_by_user FROM parties WHERE 1=1' + D.noTest('parties')).all().filter(win).map((r) => Object.assign({ kind: r.type || 'طرف' }, r));
   const all = drv.concat(par);
   const by = new Map();
   for (const r of all) {

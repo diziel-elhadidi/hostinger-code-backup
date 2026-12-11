@@ -7,7 +7,7 @@ module.exports = function (D) {
     D.db.exec("CREATE INDEX IF NOT EXISTS client_credits_party ON client_credits(party_code)");
   }
   function partyOfBol(bolId) {
-    const r = D.db.prepare('SELECT UPPER(COALESCE(f.client,\'\')) c FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer WHERE b.id=?').get(bolId);
+    const r = D.db.prepare('SELECT UPPER(COALESCE(f.client,\'\')) c FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer WHERE 1=1' + D.noTest('bols','b') + ' AND b.id=?').get(bolId);
     return r && r.c ? r.c : null;
   }
   function add({ party, amount, bolId, bolNo, ref }) {   // idempotent بالـref

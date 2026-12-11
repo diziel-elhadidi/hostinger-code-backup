@@ -77,14 +77,14 @@ function scrub(raw) {
 function driverCodeOf(u) {
   if (!u) return '';
   if (u.role === 'driver') return String(u.party || '');
-  try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : ''; } catch (e) { return ''; }
+  try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : ''; } catch (e) { return ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
 }
 function whoami(u) {
   if (!u) return null;
   const dc = driverCodeOf(u);
   if (dc) return { role: 'driver', code: dc, id: u.id, username: u.username };
   if (u.role === PT.ROLE) {
-    let p = null; try { p = D.db.prepare('SELECT * FROM parties WHERE code=?').get(String(u.party || '')); } catch (e) { p = null; }
+    let p = null; try { p = D.db.prepare('SELECT * FROM parties WHERE code=?').get(String(u.party || '')); } catch (e) { p = null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     if (!p) return null;
     let kind = 'client'; try { kind = PT.kindOf(p); } catch (e) { kind = 'client'; }
     return { role: kind === 'client' ? 'client' : kind, code: String(p.code), id: u.id, username: u.username };
@@ -105,7 +105,7 @@ function access(u, code, c) {
   if (who.role === 'ops') {   // 2026-12-08: الأوبريشن على النقلات المكلّف عليها بس (التكليف على الشاحنة)
     const emp = String(u.employee || '');
     const lead = !!(u.lead || u.role_full === 'ops_mgr');
-    let tOps = ''; try { const t = D.db.prepare('SELECT ops_emp FROM trucks WHERE code=?').get(String(o.truck || '')); tOps = t && t.ops_emp ? String(t.ops_emp) : ''; } catch (e) {}
+    let tOps = ''; try { const t = D.db.prepare('SELECT ops_emp FROM trucks WHERE code=?').get(String(o.truck || '')); tOps = t && t.ops_emp ? String(t.ops_emp) : ''; } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     const creator = String(o.created_by || '') === String(u.username || '');
     if (lead || creator || !tOps || (emp && tOps === emp)) return { who, o, label: LABEL.ops };
     return null;   // مش مكلّف على النقلة دي
@@ -130,11 +130,11 @@ function participants(o) {   // 2026-12-08: أطراف النقلة بس — م�
   if (dcode) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role='driver' AND party=?").all(dcode)) ids.push({ id: r.id, role: 'driver' });
   const ccode = String(o.client || '');
   if (ccode) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role='portal' AND party=?").all(ccode)) ids.push({ id: r.id, role: 'client' });
-  let tOps = ''; try { const t = D.db.prepare('SELECT ops_emp FROM trucks WHERE code=?').get(String(o.truck || '')); tOps = t && t.ops_emp ? String(t.ops_emp) : ''; } catch (e) {}
+  let tOps = ''; try { const t = D.db.prepare('SELECT ops_emp FROM trucks WHERE code=?').get(String(o.truck || '')); tOps = t && t.ops_emp ? String(t.ops_emp) : ''; } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   // 2026-12-08 (قرار محمد): لو الشاحنة مش متكلف عليها حد، كل موظفي الأوبريشن النشطين أطراف — نفس منطق access()
   if (tOps) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('operations','ops_mgr') AND employee=?").all(tOps)) ids.push({ id: r.id, role: 'ops' });
   else for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('operations','ops_mgr')").all()) ids.push({ id: r.id, role: 'ops' });
-  let sEmp = ''; try { const cp = D.db.prepare('SELECT sales_emp FROM parties WHERE code=?').get(String(o.client || '')); sEmp = cp && cp.sales_emp ? String(cp.sales_emp) : ''; } catch (e) {}
+  let sEmp = ''; try { const cp = D.db.prepare('SELECT sales_emp FROM parties WHERE code=?').get(String(o.client || '')); sEmp = cp && cp.sales_emp ? String(cp.sales_emp) : ''; } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   // نفس المنطق للمبيعات: لو العميل مش عليه مندوب، كل مندوبي المبيعات النشطين أطراف
   if (sEmp) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('sales','sales_mgr') AND employee=?").all(sEmp)) ids.push({ id: r.id, role: 'sales' });
   else if (String(o.client || '')) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('sales','sales_mgr')").all()) ids.push({ id: r.id, role: 'sales' });
@@ -244,14 +244,14 @@ function grpOpen(g) {
   try {
     const s = String(g.op || '');
     if (s.indexOf('TRIP:') === 0) {
-      const r = D.db.prepare('SELECT status FROM operations WHERE code=?').get(s.slice(5));
+      const r = D.db.prepare('SELECT status FROM operations WHERE code=?' + D.noTest('operations')).get(s.slice(5));
       return !!(r && ACTIVE.indexOf(String(r.status)) >= 0);
     }
     if (s.indexOf('PROJ:') === 0) {
-      const q = D.db.prepare('SELECT COUNT(*) n FROM operations o JOIN offers f ON f.code=o.offer WHERE f.project=? AND o.status IN (' + ACTIVE.map(() => '?').join(',') + ')').get(s.slice(5), ...ACTIVE);
+      const q = D.db.prepare('SELECT COUNT(*) n FROM operations o JOIN offers f ON f.code=o.offer WHERE f.project=? AND o.status IN (' + ACTIVE.map(() => '?').join(',') + ')' + D.noTest('operations', 'o')).get(s.slice(5), ...ACTIVE);
       return !!(q && q.n > 0);
     }
-    const r2 = D.db.prepare('SELECT status FROM operations WHERE code=?').get(s);
+    const r2 = D.db.prepare('SELECT status FROM operations WHERE code=?' + D.noTest('operations')).get(s);
     return !!(r2 && ACTIVE.indexOf(String(r2.status)) >= 0);
   } catch (e) { return true; }
 }
@@ -299,14 +299,14 @@ const CHANNELS = [
 ];
 function projectOf(o) {
   try {
-    const r = D.db.prepare('SELECT f.project FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(String(o.code));
+    const r = D.db.prepare('SELECT f.project FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(String(o.code));   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     return r && r.project ? String(r.project) : '';
   } catch (e) { return ''; }
 }
 function scopeOf(o) { const p = projectOf(o); return p ? ('PROJ:' + p) : ('TRIP:' + String(o.code)); }
 function agentPartyOf(o) {
   try {
-    const r = D.db.prepare('SELECT agent FROM parties WHERE code=?').get(String(o.client || ''));
+    const r = D.db.prepare('SELECT agent FROM parties WHERE code=?').get(String(o.client || ''));   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     return r && r.agent ? String(r.agent) : '';
   } catch (e) { return ''; }
 }

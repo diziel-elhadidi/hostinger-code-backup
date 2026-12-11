@@ -177,7 +177,7 @@ function addFill(ctx, u, party, kind, c, b) {
   const cap = Number(t.expense_cap) || 0;
   let capNote = null;
   if (cap > 0) {
-    const used = D.db.prepare("SELECT COALESCE(SUM(amount),0) AS c FROM expenses WHERE truck=? AND status IN ('بانتظار الاعتماد','معتمد') AND substr(date,1,7)=?").get(t.code, date.slice(0, 7));
+    const used = D.db.prepare("SELECT COALESCE(SUM(amount),0) AS c FROM expenses WHERE 1=1" + D.noTest('expenses') + " AND truck=? AND status IN ('بانتظار الاعتماد','معتمد') AND substr(date,1,7)=?").get(t.code, date.slice(0, 7));
     const left = money(cap - (Number(used && used.c) || 0));
     if (total > left + 0.005) capNote = 'تجاوز سقف العربية (السقف ' + cap + ' ج، المتبقي ' + left + ' ج)';
   }

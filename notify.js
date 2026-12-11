@@ -114,7 +114,7 @@ function tripStage(code, to, actor) { return safe(() => { const m = STAGE_MSG[to
 function driverUsers(code) {
   const ids = new Set(); const c = String(code || '').trim(); if (!c) return [];
   try { for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role='driver' AND party=?").all(c)) ids.add(r.id); } catch (e) {}
-  try { const d = D.db.prepare('SELECT user_id FROM drivers WHERE code=?').get(c); if (d && d.user_id) { const u2 = D.db.prepare('SELECT id FROM users WHERE id=? AND active=1').get(d.user_id); if (u2) ids.add(u2.id); } } catch (e) {}
+  try { const d = D.db.prepare('SELECT user_id FROM drivers WHERE code=?').get(c); if (d && d.user_id) { const u2 = D.db.prepare('SELECT id FROM users WHERE id=? AND active=1').get(d.user_id); if (u2) ids.add(u2.id); } } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   return [...ids];
 }
 function driverAssigned(code, o, actor) { return safe(() => {

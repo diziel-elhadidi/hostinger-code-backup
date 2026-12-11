@@ -44,7 +44,7 @@ const err = (status, msg) => Object.assign(new Error(msg), { status });
 
 function truckOf(code) {
   if (!code) return null;
-  try { return D.db.prepare('SELECT code,owner1,owner2,supplier FROM trucks WHERE code=?').get(String(code)) || null; } catch (e) { return null; }
+  try { return D.db.prepare('SELECT code,owner1,owner2,supplier FROM trucks WHERE code=?').get(String(code)) || null; } catch (e) { return null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
 }
 function sidesOf(t) {
   if (!t) return [];
@@ -68,7 +68,7 @@ function stateOf(o) {
 
 function get(opCode) {
   ensure();
-  const o = D.db.prepare('SELECT * FROM operations WHERE code=?').get(String(opCode || ''));
+  const o = D.db.prepare('SELECT * FROM operations WHERE code=?' + D.noTest('operations')).get(String(opCode || ''));
   if (!o) throw err(404, 'الرحلة غير موجودة');
   return o;
 }

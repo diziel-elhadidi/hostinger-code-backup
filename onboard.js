@@ -23,7 +23,7 @@ const PORTAL_PERMS = JSON.stringify({ accounts: false, driver_phone: true, map: 
 function phoneNorm(v) { let d = String(v || '').replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[^\d]/g, ''); if (d.startsWith('0020')) d = '0' + d.slice(4); else if (d.startsWith('20') && d.length === 12) d = '0' + d.slice(2); else if (d.length === 10 && d.startsWith('1')) d = '0' + d; return /^01[0125]\d{8}$/.test(d) ? d : ''; }
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const kindOfUser = (u) => { try { return JSON.parse(u.perms || '{}').kind || ''; } catch { return ''; } };
-const signupOf = (userId) => D.db.prepare('SELECT * FROM signups WHERE user_id=? ORDER BY id DESC LIMIT 1').get(userId);
+const signupOf = (userId) => D.db.prepare('SELECT * FROM signups WHERE 1=1' + D.noTest('signups') + ' AND user_id=? ORDER BY id DESC LIMIT 1').get(userId);
 const docsOf = (sid) => D.db.prepare('SELECT * FROM signup_docs WHERE signup_id=? ORDER BY id').all(sid);
 // طلبات نقل تجريبية يرسلها العميل قبل تفعيل حسابه: تتحول لطلبات فعلية (بانتظار الموافقة) عند التفعيل، ولا يُنفَّذ منها شيء قبله
 const reqsOf = (sid) => D.db.prepare('SELECT id,from_place,to_place,cargo,tons,trucks_needed,notes,created_at,offer,status FROM signup_requests WHERE signup_id=? ORDER BY id DESC').all(sid);
@@ -91,8 +91,8 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     const noPw = kind === 'supplier' && !b.password;   // قرار ٤ ديسمبر: طلب انضمام من غير باسورد، ومفيش حساب لحد ما الإدارة توافق
     if (!noPw && String(b.password || '').length < 8) throw bad('كلمة المرور 8 أحرف على الأقل');
     if (D.db.prepare('SELECT 1 FROM users WHERE username=? OR phone=?').get(phone, phone)) throw bad('الرقم ده له حساب بالفعل. سجّل الدخول، ولو نسيت كلمة المرور تواصل معنا.');
-    if (noPw && D.db.prepare('SELECT 1 FROM signups WHERE kind=? AND phone=? AND status=?').get('supplier', phone, ST.pending)) throw bad('فيه طلب انضمام بنفس الرقم مستني المراجعة بالفعل. هنتواصل معاك.');
-    if (D.db.prepare('SELECT COUNT(*) c FROM signups WHERE status=?').get(ST.pending).c > 500) throw new HttpErr(429, 'التسجيل متوقف مؤقتاً. تواصل معنا على الواتساب.');
+    if (noPw && D.db.prepare('SELECT 1 FROM signups WHERE 1=1' + D.noTest('signups') + ' AND kind=? AND phone=? AND status=?').get('supplier', phone, ST.pending)) throw bad('فيه طلب انضمام بنفس الرقم مستني المراجعة بالفعل. هنتواصل معاك.');
+    if (D.db.prepare('SELECT COUNT(*) c FROM signups WHERE 1=1' + D.noTest('signups') + ' AND status=?').get(ST.pending).c > 500) throw new HttpErr(429, 'التسجيل متوقف مؤقتاً. تواصل معنا على الواتساب.');
     if (limited('su|' + ip, 8, 3600000) || limited('su|all', 300, 3600000)) throw busy();      // حسابات جديدة فعلاً: 8 في الساعة لكل عنوان
     let agent = null; if (b.agent && (kind === 'driver' || kind === 'supplier')) { const a = AG.activeAgent(String(b.agent).trim().toUpperCase()); if (!a) throw bad('كود الوكيل غير صحيح. اتأكد منه مع الوكيل أو سيبه فاضي.'); agent = a.code; }   // سجّل عن طريق وكيل ديزل
     const scls = clip(b.supplier_class, 10); if (kind === 'supplier' && scls !== 'عام' && scls !== 'فرد') throw bad('اختر نوع المورد: عام أو فرد');    // قرار ٤ ديسمبر: نوع المورد إلزامي من السيرفر مش من الفورم بس
@@ -267,8 +267,8 @@ async function route(ctx) {
   // ---- الإدارة ----
   if (p[0] === 'signups') {
     if (!EX.isMgr(u)) throw forbid('مراجعة طلبات التسجيل للإدارة فقط');
-    if (method === 'GET' && !p[1]) { const st = url.searchParams.get('status'); const rows = st === 'all' ? D.db.prepare('SELECT * FROM signups ORDER BY id DESC LIMIT 300').all() : D.db.prepare('SELECT * FROM signups WHERE status=? ORDER BY id').all(ST.pending); return send(res, 200, rows.map(listRow)), true; }
-    const s = D.db.prepare('SELECT * FROM signups WHERE id=?').get(+p[1]); if (!s) throw nf('طلب التسجيل غير موجود');
+    if (method === 'GET' && !p[1]) { const st = url.searchParams.get('status'); const rows = st === 'all' ? D.db.prepare('SELECT * FROM signups ORDER BY id DESC LIMIT 300').all() : D.db.prepare('SELECT * FROM signups WHERE 1=1' + D.noTest('signups') + ' AND status=? ORDER BY id').all(ST.pending); return send(res, 200, rows.map(listRow)), true; }
+    const s = D.db.prepare('SELECT * FROM signups WHERE 1=1' + D.noTest('signups') + ' AND id=?').get(+p[1]); if (!s) throw nf('طلب التسجيل غير موجود');
     if (method === 'GET' && !p[2]) {
       const c = K.computeAll(); const user = D.db.prepare('SELECT username,email,google_sub,last_login FROM users WHERE id=?').get(s.user_id) || {};
       const sameDriver = s.kind === 'driver' && s.phone ? c.R.drivers.filter(d => phoneNorm(d.phone) === s.phone).map(d => ({ code: d.code, name: d.name })) : [];
@@ -308,6 +308,6 @@ async function route(ctx) {
   return false;
 }
 function listRow(s) { const docs = docsOf(s.id); return Object.assign(signupView(s), { docs_total: docs.length, docs_uploaded: docs.filter(d => d.stored).length, docs_approved: docs.filter(d => d.status === DOC.ok).length, docs_waiting: docs.filter(d => d.status === DOC.up).length }); }
-const pendingList = () => D.db.prepare('SELECT * FROM signups WHERE status=? ORDER BY id').all(ST.pending).map(listRow);
+const pendingList = () => D.db.prepare('SELECT * FROM signups WHERE 1=1' + D.noTest('signups') + ' AND status=? ORDER BY id').all(ST.pending).map(listRow);
 
 module.exports = { DEFAULT_DOCS, route, publicRoute, loginBlockReason, phoneNorm, kindOfUser, signupOf, pendingList, ROLE, KINDS, ST, DOC, _setKeyFetcher: (f) => { fetchKeys = f; jwks = { at: 0, keys: [] }; } };

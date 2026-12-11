@@ -72,7 +72,7 @@ function corrDue() {
 }
 // (٤) طلبات غير مكتملة أو مرفوضة أقدم من ٩٠ يوم
 function signupsDue() {
-  return db.prepare("SELECT id,status,created_at FROM signups WHERE status IN ('بانتظار المراجعة','مرفوض') AND created_at < ?").all(CUT.d90);
+  return db.prepare("SELECT id,status,created_at FROM signups WHERE 1=1" + D.noTest('signups') + " AND status IN ('بانتظار المراجعة','مرفوض') AND created_at < ?").all(CUT.d90);
 }
 
 function dry() {
@@ -116,7 +116,7 @@ function run() {
   for (const r of s) {
     const docs = db.prepare('SELECT id FROM signup_docs WHERE signup_id=?').all(r.id);
     db.prepare('DELETE FROM signup_docs WHERE signup_id=?').run(r.id);
-    db.prepare('DELETE FROM signups WHERE id=?').run(r.id);
+    db.prepare('DELETE FROM signups WHERE 1=1' + D.noTest('signups') + ' AND id=?').run(r.id);
   }
   if (s.length) audit('retention_signup_purge', { rule: 'incomplete_signups_90d', deleted: s.length, ids: s.slice(0, 30).map(x => x.id) });
 

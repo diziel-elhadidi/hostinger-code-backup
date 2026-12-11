@@ -8,7 +8,7 @@ const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
 const r2 = (v) => Math.round(v * 100) / 100;
 
 function check(offerCode) {
-  const f = D.db.prepare('SELECT code,client,price,tons,trucks_needed,currency FROM offers WHERE code=?').get(offerCode);
+  const f = D.db.prepare('SELECT code,client,price,tons,trucks_needed,currency FROM offers WHERE code=?').get(offerCode);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   if (!f) return { ok: false, why: 'offer_not_found' };
   let R;
   try { const c = K.computeAll(); R = c.R || c; } catch (e) { return { ok: false, why: 'compute_failed', msg: e.message }; }

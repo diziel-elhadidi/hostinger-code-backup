@@ -33,8 +33,8 @@ function daysLeft(exp, today) {   // null = مش مسجّل أو صيغة غلط
   return Math.round((a - b) / 86400000);
 }
 
-const driverOf = (code) => { try { return D.db.prepare('SELECT code,name,license_no,license_exp,status,created_at,user_id FROM drivers WHERE code=?').get(String(code)) || null; } catch { return null; } };
-const truckOf = (code) => { try { return D.db.prepare('SELECT code,head_plate,head_exp,insurance_exp,status FROM trucks WHERE code=?').get(String(code)) || null; } catch { return null; } };
+const driverOf = (code) => { try { return D.db.prepare('SELECT code,name,license_no,license_exp,status,created_at,user_id FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND code=?').get(String(code)) || null; } catch { return null; } };
+const truckOf = (code) => { try { return D.db.prepare('SELECT code,head_plate,head_exp,insurance_exp,status FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND code=?').get(String(code)) || null; } catch { return null; } };
 const driverName = (d) => String((d && d.name) || '').trim();
 
 // فحص ناقل واحد: بيرجع مشكلة أو null
@@ -71,7 +71,7 @@ function allowSet() {
 function tripLastMap() {
   const m = new Map();
   let rows = [];
-  try { rows = D.db.prepare("SELECT driver,start_date,delivery_date,created_at FROM operations WHERE COALESCE(driver,'')<>''").all(); } catch { return m; }
+  try { rows = D.db.prepare("SELECT driver,start_date,delivery_date,created_at FROM operations WHERE COALESCE(driver,'')<>''" + D.noTest('operations')).all(); } catch { return m; }
   for (const r of rows) {
     const d = isoDate(r.delivery_date) || isoDate(r.start_date) || isoDate(r.created_at);
     if (!isDay(d)) continue;
@@ -118,7 +118,7 @@ function check(o) {
   }
   if (tcode) { if (manual.has(tcode)) waived.push({ kind: 'truck', code: tcode, why: 'manual', reason: 'في قايمة السماح اليدوية' }); else for (const i of truckIssues(tcode, today)) issues.push(i); }
   if (tcode) {   // 2026-12-10 (بند ٢): رخصة النقل البري للناقل — شرط واحد هنا مش في server.js
-    try { const _tr = D.db.prepare('SELECT supplier FROM trucks WHERE code=?').get(tcode); const _sp = _tr && _tr.supplier ? D.db.prepare('SELECT * FROM parties WHERE code=?').get(_tr.supplier) : null; const _cg = carrier(_sp); if (!_cg.ok) issues.push({ kind: 'carrier', code: (_sp && _sp.code) || '', msg: _cg.why }); } catch (e) {}
+    try { const _tr = D.db.prepare('SELECT supplier FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND code=?').get(tcode); const _sp = _tr && _tr.supplier ? D.db.prepare('SELECT * FROM parties WHERE code=?').get(_tr.supplier) : null; const _cg = carrier(_sp); if (!_cg.ok) issues.push({ kind: 'carrier', code: (_sp && _sp.code) || '', msg: _cg.why }); } catch (e) {}
   }
   return { ok: issues.length === 0, issues, today, driver: dcode || null, truck: tcode || null, waived, allow_count: auto.size + manual.size };
 }
@@ -136,7 +136,7 @@ function report(today) {
   const day = today || cairoToday(), manual = allowSet(), lastMap = tripLastMap(), auto = autoSet(day, lastMap);
   const allow = [], grace = [], blocked = [];
   let rows = [];
-  try { rows = D.db.prepare('SELECT code,name,license_exp,created_at FROM drivers WHERE COALESCE(is_archived,0)=0 ORDER BY code').all(); } catch { rows = []; }
+  try { rows = D.db.prepare('SELECT code,name,license_exp,created_at FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND COALESCE(is_archived,0)=0 ORDER BY code').all(); } catch { rows = []; }
   for (const d of rows) {
     const lic = driverIssue(d.code, day), g = graceOf(d.code, day);
     const base = { code: d.code, name: driverName(d), license_exp: isoDate(d.license_exp) || null, last_trip: lastMap.get(d.code) || null, grace_end: g ? g.end : null };
@@ -167,8 +167,8 @@ function scan(today) {   // كل الكيانات اللي محتاجة إشعا
     if (dl < 0) out.push({ kind, code, field, days: dl, exp: isoDate(exp), level: 'bad', msg: `${label} منتهي من ${-dl} يوم (${isoDate(exp)}) — النقلات مقفولة` });
     else if (ALERT_DAYS.includes(dl)) out.push({ kind, code, field, days: dl, exp: isoDate(exp), level: 'warn', msg: `${label} باقي ${dl} يوم (${isoDate(exp)})` });
   };
-  try { for (const d of D.db.prepare('SELECT code,name,license_exp FROM drivers WHERE COALESCE(is_archived,0)=0').all()) push('driver', d.code, 'license_exp', `رخصة الناقل ${d.code}${d.name ? ' (' + d.name + ')' : ''}`, d.license_exp); } catch {}
-  try { for (const t of D.db.prepare('SELECT code,head_plate,head_exp,insurance_exp FROM trucks WHERE COALESCE(is_archived,0)=0').all()) {
+  try { for (const d of D.db.prepare('SELECT code,name,license_exp FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND COALESCE(is_archived,0)=0').all()) push('driver', d.code, 'license_exp', `رخصة الناقل ${d.code}${d.name ? ' (' + d.name + ')' : ''}`, d.license_exp); } catch {}
+  try { for (const t of D.db.prepare('SELECT code,head_plate,head_exp,insurance_exp FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND COALESCE(is_archived,0)=0').all()) {
     const p = t.head_plate ? ` (${t.head_plate})` : '';
     push('truck', t.code, 'head_exp', `ترخيص العربية ${t.code}${p}`, t.head_exp);
     push('truck', t.code, 'insurance_exp', `تأمين العربية ${t.code}${p}`, t.insurance_exp);
@@ -179,7 +179,7 @@ function scan(today) {   // كل الكيانات اللي محتاجة إشعا
 function graceScan(today) {
   const day = today || cairoToday(), out = [];
   let rows = [];
-  try { rows = D.db.prepare('SELECT code,name,license_exp,created_at,user_id FROM drivers WHERE COALESCE(is_archived,0)=0').all(); } catch { return out; }
+  try { rows = D.db.prepare('SELECT code,name,license_exp,created_at,user_id FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND COALESCE(is_archived,0)=0').all(); } catch { return out; }
   for (const d of rows) {
     if (daysLeft(d.license_exp, day) !== null) continue;              // عنده رخصة مسجلة — المهلة مش شغالة عليه
     const g = graceOf(d.code, day); if (!g) continue;

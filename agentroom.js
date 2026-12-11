@@ -38,7 +38,7 @@ function queues() {
   const truck = new Map(); for (const r of safe("SELECT truck,agent FROM truck_agents WHERE status='active' ORDER BY id DESC")) if (!truck.has(String(r.truck))) truck.set(String(r.truck), r.agent);
   return {
     op, truck,
-    signups: by(safe("SELECT agent,id,kind,name,created_at FROM signups WHERE agent IS NOT NULL AND status='بانتظار المراجعة' ORDER BY id DESC")),
+    signups: by(safe("SELECT agent,id,kind,name,created_at FROM signups WHERE 1=1" + D.noTest('signups') + " AND agent IS NOT NULL AND status='بانتظار المراجعة' ORDER BY id DESC")),
     links: by(safe("SELECT agent,id,party,created_at FROM agent_owner_links WHERE status='pending' ORDER BY id DESC")),
     opag: by(safe("SELECT agent,operation,pct,created_at FROM op_agent WHERE status='pending' ORDER BY id DESC")),
     treq: by(safe("SELECT agent,id,truck,created_at FROM agent_truck_requests WHERE status='pending' ORDER BY id DESC")),
@@ -121,7 +121,7 @@ async function route(ctx) {
 
   const sum = (k) => r2(rows.reduce((t, r) => t + (r.earn ? +r.earn[k] || 0 : 0), 0));
   let pendingAgentSignups = 0;
-  try { pendingAgentSignups = D.db.prepare("SELECT COUNT(*) c FROM signups WHERE kind='agent' AND status='بانتظار المراجعة'").get().c; } catch (e) { pendingAgentSignups = 0; }
+  try { pendingAgentSignups = D.db.prepare("SELECT COUNT(*) c FROM signups WHERE 1=1" + D.noTest('signups') + " AND kind='agent' AND status='بانتظار المراجعة'").get().c; } catch (e) { pendingAgentSignups = 0; }
   const totals = {
     agents: rows.length,
     pending_agent_signups: pendingAgentSignups,

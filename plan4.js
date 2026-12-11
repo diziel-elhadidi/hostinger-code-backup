@@ -76,7 +76,7 @@ function highDefectsOpen() {
 // رحلات/يوم فعليًا: متوسط عدد النقلات غير الملغاة اللي بدأت في آخر ٣٠ يوم.
 function ridesPerDay() {
   try {
-    const n = D.db.prepare("SELECT COUNT(*) n FROM operations WHERE status <> 'ملغاة' AND start_date >= date('now','-30 day')").get().n;
+    const n = D.db.prepare("SELECT COUNT(*) n FROM operations WHERE status <> 'ملغاة' AND start_date >= date('now','-30 day')" + D.noTest('operations')).get().n;
     return Math.round((Number(n) || 0) / 30 * 10) / 10;
   } catch (e) { return null; }
 }

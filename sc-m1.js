@@ -19,6 +19,6 @@ console.log(JSON.stringify({
   db: dbPath, backup: bak, backup_sha256: sha, backup_bytes: fs.statSync(bak).size,
   cols_before: colsBefore.length, cols_after: colsAfter.length, added: add, lost_columns: lost,
   tables: tables.length, row_diffs: diffRows,
-  suppliers: D.db.prepare("SELECT COUNT(*) c FROM parties WHERE type='مورد'").get().c,
-  null_class: D.db.prepare("SELECT COUNT(*) c FROM parties WHERE supplier_class IS NULL").get().c
+  suppliers: D.db.prepare("SELECT COUNT(*) c FROM parties WHERE 1=1" + D.noTest('parties') + " AND type='مورد'").get().c,
+  null_class: D.db.prepare("SELECT COUNT(*) c FROM parties WHERE 1=1" + D.noTest('parties') + " AND supplier_class IS NULL").get().c
 }, null, 1));

@@ -13,7 +13,7 @@ function view() {
   const c = K.computeAll(); const today = c.today || K.todayISO(); const month = today.slice(0, 7);
   const W = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get() || { balance: 0, total_topup: 0, total_spend: 0, price: 13.5 };
   const partyName = (code) => { try { const r = D.db.prepare('SELECT name FROM parties WHERE code=?').get(code); return r ? r.name : code; } catch (e) { return code; } };
-  const trucks = (c.R.trucks || []).filter(t => !t.is_archived).map(t => {
+  const trucks = (c.R.trucks || []).filter(t => !t.is_archived && !K.TEST_FLAG(t)).map(t => {   // TEST-FILTER: الشاشة دي بتقرا c.R على طول مش scopedR، وشاحنة تيست مالهاش وقود حقيقي
     const card = D.db.prepare('SELECT * FROM fuel_cards WHERE truck=?').get(t.code) || null;
     const lim = D.db.prepare('SELECT * FROM fuel_limits WHERE truck=?').get(t.code) || null;
     const m = D.db.prepare('SELECT COALESCE(SUM(liters),0) AS liters, COALESCE(SUM(total),0) AS egp, COUNT(*) AS n, MIN(odometer) AS min_odo, MAX(odometer) AS max_odo FROM fuel_fills WHERE truck=? AND substr(date,1,7)=?').get(t.code, month) || {};

@@ -75,7 +75,7 @@ function seedOne(q) {
   for (const l of q.lines) logLine(l, { party: p ? p.code : null, party_name: q.client_name, ref: q.no, at, by: 'من جوجل درايف', kind: KIND, final: 0 });
 }
 function findParty(...names) {
-  const all = D.db.prepare("SELECT code, name FROM parties WHERE type LIKE 'عميل%'").all();
+  const all = D.db.prepare("SELECT code, name FROM parties WHERE 1=1" + D.noTest('parties') + " AND type LIKE 'عميل%'").all();
   for (const n of names.filter(Boolean)) { const k = norm(n).replace(/^شركه /, ''); const hit = all.find(r => { const v = norm(r.name).replace(/^شركه /, ''); return v === k || (k.length > 4 && (v.includes(k) || k.includes(v))); }); if (hit) return hit; }
   return null;
 }

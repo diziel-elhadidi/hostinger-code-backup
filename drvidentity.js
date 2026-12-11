@@ -95,7 +95,7 @@ function assign(code) {
   const c = String(code == null ? '' : code).trim();
   if (!c) return null;
   let r = null;
-  try { r = D.db.prepare('SELECT code,name,driver_code,display_handle FROM drivers WHERE code=?').get(c); } catch (e) { return null; }
+  try { r = D.db.prepare('SELECT code,name,driver_code,display_handle FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND code=?').get(c); } catch (e) { return null; }
   if (!r) return null;
   const patch = {};
   if (!r.driver_code) patch.driver_code = r.code;
@@ -120,7 +120,7 @@ function backfill() {
   if (!ensure()) return [];
   let rows = [];
   try {
-    rows = D.db.prepare("SELECT code FROM drivers WHERE COALESCE(driver_code,'')='' OR COALESCE(display_handle,'')='' ORDER BY id").all();
+    rows = D.db.prepare("SELECT code FROM drivers WHERE 1=1" + D.noTest('drivers') + " AND COALESCE(driver_code,'')='' OR COALESCE(display_handle,'')='' ORDER BY id").all();
   } catch (e) { return []; }
   const out = [];
   for (const r of rows) { const p = assign(r.code); if (p) out.push(p); }

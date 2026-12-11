@@ -76,10 +76,10 @@ const Q = [
       const L = x.rows('trucks').filter(t => !busy.has(t.code) && (!last.get(t.code) || last.get(t.code) < yest));
       return { columns: ['الشاحنة', 'اللوحة', 'آخر شحنة', 'المورد'], rows: L.map(t => row([t.code, t.head_plate, last.get(t.code) ? dmy(last.get(t.code)) : 'مفيش شحنة', t.supplier_name], linkOf('trucks', t.code))), empty: 'مفيش شاحنات واقفة أكتر من يوم', more: '#/trucks', note: `العدد ${L.length}` }; } },
   { id: 'places_count', g: 'الأماكن', q: 'كام مكان مسجل؟', kw: ['كام مكان', 'الاماكن', 'عدد الاماكن'], need: (x) => ['admin', 'executive', 'operations', 'data', 'accountant'].includes(x.u.role),   // p54h49
-    run: (x) => { let L = []; try { L = D.db.prepare('SELECT code, name, kind, active FROM places ORDER BY code').all(); } catch { L = []; }
+    run: (x) => { let L = []; try { L = D.db.prepare('SELECT code, name, kind, active FROM places WHERE 1=1' + D.noTest('places') + ' ORDER BY code').all(); } catch { L = []; }
       return { columns: ['الكود', 'الاسم', 'النوع'], rows: L.map(p => row([p.code, p.name, p.kind || ''])), empty: 'مفيش أماكن مسجلة لسه', more: '#/places', note: `عدد الأماكن المسجلة ${L.length}` }; } },
   { id: 'places_docs_expired', g: 'الأماكن', q: 'فيه مستندات أماكن منتهية؟', kw: ['مستندات اماكن', 'تصاريح منتهيه', 'منتهي في المكان'], need: (x) => ['admin', 'executive', 'operations', 'data', 'accountant'].includes(x.u.role),   // p54h49
-    run: (x) => { const t = new Date().toISOString().slice(0, 10); let L = []; try { L = D.db.prepare('SELECT * FROM places').all(); } catch {}
+    run: (x) => { const t = new Date().toISOString().slice(0, 10); let L = []; try { L = D.db.prepare('SELECT * FROM places WHERE 1=1' + D.noTest('places')).all(); } catch {}
       const bad = []; for (const p of L) for (const d of PLC.docsOf(p.code, t)) if (d.state === 'منتهي' || d.state === 'ينتهي قريباً') bad.push([p, d]);
       return { columns: ['المكان', 'المستند', 'ينتهي', 'الحالة'], rows: bad.map(([p, d]) => row([p.name || p.code, (d.kind || '') + (d.number ? ' ' + d.number : ''), dmy(d.expires_at), d.state])), empty: 'مفيش مستندات أماكن منتهية أو قربت تنتهي', more: '#/places', note: bad.length ? `عدد المستندات ${bad.length}` : 'كله سليم' }; } },
   { id: 'drivers_free', g: 'السائقين', q: 'كام سائق من غير شحنة؟', kw: ['سواقين من غير شحنه', 'سائق بدون شحنه', 'فاضيين'], need: (x) => x.can('drivers'),
@@ -238,8 +238,8 @@ const HOWTO = ['ازاي', 'ازاى', 'كيف', 'اعمل', 'اسجل', 'اضي
 
 // ---------- p54h48: أسئلة تطبيق السائق وبوابة العملاء/الموردين (نفس المحرك، وبيانات صاحب الحساب بس) ----------
 const drvOf = (u) => { try { return D.db.prepare('SELECT * FROM drivers WHERE code=?').get(String(u.party || '')) || null; } catch { return null; } };
-const myOps = (code) => { try { return D.db.prepare('SELECT * FROM operations WHERE driver=? ORDER BY id DESC LIMIT 100').all(String(code || '')); } catch { return []; } };
-const partyOps = (code) => { try { return D.db.prepare('SELECT * FROM operations WHERE client=? OR supplier=? ORDER BY id DESC LIMIT 100').all(String(code || ''), String(code || '')); } catch { return []; } };
+const myOps = (code) => { try { return D.db.prepare('SELECT * FROM operations WHERE driver=?' + D.noTest('operations') + ' ORDER BY id DESC LIMIT 100').all(String(code || '')); } catch { return []; } };
+const partyOps = (code) => { try { return D.db.prepare('SELECT * FROM operations WHERE client=? OR supplier=?' + D.noTest('operations') + ' ORDER BY id DESC LIMIT 100').all(String(code || ''), String(code || '')); } catch { return []; } };
 const QD = [
   { id: 'd_ops_today', g: 'شغلي النهاردة', q: 'كام شحنة ليا النهاردة؟', kw: ['كام شحنه ليا', 'شحناتي النهارده', 'شغلي النهارده', 'رحلاتي'], need: (x) => x.u.role === 'driver',
     run: (x) => { const d = drvOf(x.u); if (!d) return { columns: [], rows: [], empty: 'مفيش سجل سائق مربوط بحسابك — كلّم الإدارة تربطه.' };
@@ -257,7 +257,7 @@ const QD = [
       return { columns: ['النقلة', 'الحالة', 'الخطوة اللي بعدها'], rows: [row([o.code, o.status, step])], empty: '' }; } },
   { id: 'd_client', g: 'شغلي النهاردة', q: 'رقم العميل إيه؟', kw: ['رقم العميل', 'تليفون العميل', 'كلم مين', 'نمره العميل'], need: (x) => x.u.role === 'driver',
     run: (x) => { const d = drvOf(x.u); const o = d ? myOps(d.code).find(o => ACTIVE.includes(o.status)) : null; if (!o) return { columns: [], rows: [], empty: 'مفيش رحلة جارية عشان أطلع منها بيانات العميل' };
-      let p = null; try { p = D.db.prepare('SELECT name, phone, phone2 FROM parties WHERE code=?').get(String(o.client || '')); } catch {}
+      let p = null; try { p = D.db.prepare('SELECT name, phone, phone2 FROM parties WHERE 1=1' + D.noTest('parties') + ' AND code=?').get(String(o.client || '')); } catch {}
       return p ? { columns: ['العميل', 'الموبايل', 'موبايل تاني'], rows: [row([p.name, p.phone, p.phone2 || ''])], empty: '' }
                : { columns: [], rows: [], empty: 'مفيش بيانات تليفون مسجلة للعميل ده — كلّم الأوبريشن' }; } },
   { id: 'd_place_docs', g: 'شغلي النهاردة', q: 'إيه التصاريح المطلوبة لمكان التحميل بتاعي؟', kw: ['التصاريح', 'تصاريح المكان', 'مستندات المكان', 'مكان التحميل'], need: (x) => x.u.role === 'driver',   // p54h49

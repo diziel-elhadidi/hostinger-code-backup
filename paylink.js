@@ -56,8 +56,8 @@ function err(status, code) { const e = new Error(t(code)); e.status = status; e.
 function bolRow(key) {
   const k = String(key == null ? '' : key).trim();
   if (!k) return null;
-  if (/^\d+$/.test(k)) return D.db.prepare('SELECT * FROM bols WHERE id=?').get(Number(k)) || null;
-  return D.db.prepare('SELECT * FROM bols WHERE bol_no=?').get(k) || null;
+  if (/^\d+$/.test(k)) return D.db.prepare('SELECT * FROM bols WHERE id=?').get(Number(k)) || null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+  return D.db.prepare('SELECT * FROM bols WHERE bol_no=?').get(k) || null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
 }
 
 function bolMoney(b) {
