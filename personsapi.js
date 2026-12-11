@@ -25,7 +25,9 @@ async function route(ctx) {
   if (method === 'POST' && !p[1]) {
     if (!canWrite) throw forbid();
     const b = await readBody(req);
-    const row = P.create(b, u.username);
+    let row;
+    try { row = P.create(b, u.username); }
+    catch (e) { if (e && e.status === 400) throw bad(e.message); throw e; }   // أخطاء التحقق ترجع 400 برسالتها مش 500
     return send(res, 200, { ok: true, person: { code: row.code, name: row.name, kind: row.kind } }), true;
   }
   if (method === 'POST' && p[1] && p[2] === 'link') {
