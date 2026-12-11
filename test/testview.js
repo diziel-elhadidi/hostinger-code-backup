@@ -151,6 +151,12 @@ const ROUTES = [
   '/api/portal/summary', '/api/portal/trips', '/api/bol/list', '/api/bol/gate', '/api/pod-audit', '/api/price-gap'
 ];
 async function routes() {
+  // أوامر الشغل: القايمة والمفرد بنفس الحكم — عمليات مرفوض · محاسب مقبول · أدمن مقبول
+  for (const [who, want] of [['ops1', 403], ['acc1', 200], ['admin', 200]]) {
+    const list = await get('/api/workorders', who), one = await get('/api/workorders/ROF-01', who);
+    ok('workorders:' + who + ' القايمة والمفرد ' + want, list.status === want && one.status === want, 'list ' + list.status + ' one ' + one.status);
+    if (want === 200) ok('workorders:' + who + ' الأمر الحقيقي في القايمة', list.body.includes('ROF-01'), list.body.slice(0, 120));
+  }
   { // أمر شغل تيست بالكود: مدير النظام من غير show_test ما يشوفوش
     const r = await get('/api/workorders/TST-OF-01', 'admin');
     ok('routes:أمر شغل تيست بالكود مخفي', r.status === 404, 'status ' + r.status);
