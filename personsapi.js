@@ -25,7 +25,8 @@ async function route(ctx) {
   if (method === 'POST' && !p[1]) {
     if (!canWrite) throw forbid();
     const b = await readBody(req);
-    const row = P.create(b, u.username);
+    // 2026-12-11: create() بيرمي Error عادي بـstatus=400 — من غير التحويل ده السيرفر بيرد 500 «خطأ داخلي» على جسم ناقص
+    let row; try { row = P.create(b, u.username); } catch (e) { if (e && e.status && Number(e.status) < 500) throw bad(e.message); throw e; }
     return send(res, 200, { ok: true, person: { code: row.code, name: row.name, kind: row.kind } }), true;
   }
   if (method === 'POST' && p[1] && p[2] === 'link') {

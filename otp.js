@@ -34,12 +34,17 @@ const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDa
 // مهلة الموظف: بتبدأ أول مرة يدخل (أو يفتح النظام) بعد التفعيل، وبتتحفظ
 const TWOFA_DEADLINE = () => String(D.getSettings().twofa_deadline || '2027-01-15');   // 2026-12-07: الافتراضي بقى 15 يناير 2027 (إجابة محمد)   // PH-14-F04 (قرار Main): مهلة ثابتة لكل الموظفين لحد التاريخ ده لما require_2fa يتفعّل
 const isOwnerId = (id) => { try { const r = D.db.prepare('SELECT username,role FROM users WHERE id=?').get(id); return !!r && require('./backupx').isOwner(r); } catch { return false; } };   // حساب المالك ما بيتقفلش
+
+// 2026-12-11: إيقاف مؤقت للتحقق بخطوتين — settings.twofa_paused='1' (بأمر محمد) — الإرجاع بمسح المفتاح
+const __paused2fa = () => { try { return String((D.getSettings() || {}).twofa_paused || '') === '1'; } catch (e) { return false; } };
 function graceOf(id) {
+  if (__paused2fa()) return null;
   const r = D.db.prepare('SELECT role,totp_enabled,twofa_grace FROM users WHERE id=?').get(id); if (!r || !staffRole(r.role) || r.totp_enabled) return null;
   if (D.getSettings().require_2fa) return TWOFA_DEADLINE();
   if (!r.twofa_grace) { const g = addDays(K.todayISO(), GRACE_DAYS); D.db.prepare('UPDATE users SET twofa_grace=? WHERE id=?').run(g, id); return g; } return r.twofa_grace;
 }
-const enforced = (id) => { const r = D.db.prepare('SELECT role,totp_enabled FROM users WHERE id=?').get(id); if (!r || !staffRole(r.role) || r.totp_enabled) return false; if (isOwnerId(id)) return false; if (D.getSettings().require_2fa) return K.todayISO() > TWOFA_DEADLINE(); const g = graceOf(id); return !!g && K.todayISO() > g; };
+const enforced = (id) => {
+  if (__paused2fa()) return false; const r = D.db.prepare('SELECT role,totp_enabled FROM users WHERE id=?').get(id); if (!r || !staffRole(r.role) || r.totp_enabled) return false; if (isOwnerId(id)) return false; if (D.getSettings().require_2fa) return K.todayISO() > TWOFA_DEADLINE(); const g = graceOf(id); return !!g && K.todayISO() > g; };
 const info = (id) => { const r = D.db.prepare('SELECT role,totp_enabled FROM users WHERE id=?').get(id); if (!r) return null; const mand = staffRole(r.role); return { enabled: !!r.totp_enabled, class: mand ? 'mandatory' : 'optional', required: mand, grace_until: (mand && !r.totp_enabled) ? graceOf(id) : null, enforced: enforced(id) }; };
 
 // جهاز موثوق: بعد نجاح كود التطبيق ممكن المستخدم يختار "تذكر الجهاز 30 يوم". الكوكي dtd عشوائي والمخزّن هاش فقط،

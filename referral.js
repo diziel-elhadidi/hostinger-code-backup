@@ -23,6 +23,7 @@ function isTestAccount(u) {
     if (!u) return false;
     if (isTestPhone(u.phone) || isTestPhone(u.username)) return true;
     if (u.party && typeof D.isTestRow === 'function' && (D.isTestRow('parties', u.party) || D.isTestRow('drivers', u.party))) return true;
+    // TEST-FILTER: بيقرا is_test بقصد — ده اللي بيحدد إن الحساب تجريبي، مش فلتر على قايمة
     const s = D.db.prepare('SELECT is_test FROM signups WHERE user_id=? ORDER BY id DESC LIMIT 1').get(u.id);
     if (s && s.is_test) return true;
   } catch (e) { }
@@ -71,6 +72,7 @@ function ensureRewards() {
 function kindOf(u) {
   const role = String((u && u.role) || '');
   if (role === 'driver') return 'driver';
+  // TEST-FILTER: قراءة صف طرف واحد بالكود لتصنيف نوعه — مش قايمة ولا عدّاد
   if (role === 'agent') return 'agent';
   if (u && u.party) { try { const p = D.db.prepare('SELECT type FROM parties WHERE code=?').get(String(u.party)); if (p && String(p.type) === 'مورد') return 'supplier'; } catch (e) { } }
   return 'client';

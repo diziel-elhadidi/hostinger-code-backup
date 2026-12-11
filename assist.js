@@ -239,7 +239,7 @@ const HOWTO = ['ازاي', 'ازاى', 'كيف', 'اعمل', 'اسجل', 'اضي
 // ---------- p54h48: أسئلة تطبيق السائق وبوابة العملاء/الموردين (نفس المحرك، وبيانات صاحب الحساب بس) ----------
 const drvOf = (u) => { try { return D.db.prepare('SELECT * FROM drivers WHERE code=?').get(String(u.party || '')) || null; } catch { return null; } };
 const myOps = (code) => { try { return D.db.prepare('SELECT * FROM operations WHERE driver=?' + D.noTest('operations') + ' ORDER BY id DESC LIMIT 100').all(String(code || '')); } catch { return []; } };
-const partyOps = (code) => { try { return D.db.prepare('SELECT * FROM operations WHERE client=? OR supplier=?' + D.noTest('operations') + ' ORDER BY id DESC LIMIT 100').all(String(code || ''), String(code || '')); } catch { return []; } };
+const partyOps = (code) => { try { return D.db.prepare('SELECT * FROM operations WHERE (client=? OR supplier=?)' + D.noTest('operations') + ' ORDER BY id DESC LIMIT 100').all(String(code || ''), String(code || '')); } catch { return []; } };
 const QD = [
   { id: 'd_ops_today', g: 'شغلي النهاردة', q: 'كام شحنة ليا النهاردة؟', kw: ['كام شحنه ليا', 'شحناتي النهارده', 'شغلي النهارده', 'رحلاتي'], need: (x) => x.u.role === 'driver',
     run: (x) => { const d = drvOf(x.u); if (!d) return { columns: [], rows: [], empty: 'مفيش سجل سائق مربوط بحسابك — كلّم الإدارة تربطه.' };

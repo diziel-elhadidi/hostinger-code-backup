@@ -1966,3 +1966,35 @@ TypeError: Cannot read properties of undefined (reading 'map')
 (Use `node --trace-warnings ...` to show where the warning was created)
 (node:2683236) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
+(node:3371559) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3383076) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Error: اسم الشخص مطلوب
+    at Object.create (/home/u203575446/domains/ops.diziel.app/nodejs/persons.js:23:26)
+    at Object.route (/home/u203575446/domains/ops.diziel.app/nodejs/personsapi.js:28:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async api (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:1201:7)
+    at async Server.handle (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2520:47) {
+  status: 400
+}
+Error: الرقم القومي إجباري للشخص الطبيعي
+    at Object.create (/home/u203575446/domains/ops.diziel.app/nodejs/persons.js:25:27)
+    at Object.route (/home/u203575446/domains/ops.diziel.app/nodejs/personsapi.js:28:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async api (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:1201:7)
+    at async Server.handle (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2520:47) {
+  status: 400
+}
+(node:3411742) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3517895) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:83497) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:284689) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:313534) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:388542) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)

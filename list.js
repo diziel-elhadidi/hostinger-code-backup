@@ -195,7 +195,7 @@ function search(u, q, comp, M) {
       sql: "SELECT code, title, status, assignee, project FROM tasks WHERE lower(COALESCE(code,'')) LIKE ?1 OR lower(COALESCE(title,'')) LIKE ?1 LIMIT 5",
       row: (r) => ({ code: r.code, title: r.title || r.code, sub: [r.code, r.status, r.assignee, r.project].filter(Boolean).join(' • '), link: '#/tasks/' + encodeURIComponent(r.code) }) },
     { entity: 'bols', label: 'البوالص', roles: ['admin', 'executive', 'operations', 'accountant', 'data'],
-      sql: "SELECT bol_no, op_code, status, issued_at FROM bols WHERE 1=1" + D.noTest('bols') + " AND lower(COALESCE(bol_no,'')) LIKE ?1 OR lower(COALESCE(op_code,'')) LIKE ?1 LIMIT 5",
+      sql: "SELECT bol_no, op_code, status, issued_at FROM bols WHERE 1=1" + D.noTest('bols') + " AND (lower(COALESCE(bol_no,'')) LIKE ?1 OR lower(COALESCE(op_code,'')) LIKE ?1) LIMIT 5",
       row: (r) => ({ code: r.bol_no, title: 'بوليصة ' + r.bol_no, sub: [r.op_code, r.status, r.issued_at].filter(Boolean).join(' • '), link: r.op_code ? '#/operations/' + encodeURIComponent(r.op_code) : '#/waybills' }) },
     { entity: 'sys_decisions', label: 'القرارات', roles: ['admin', 'executive', 'data'],
       sql: "SELECT code, title, status, area, msg_no FROM sys_decisions WHERE lower(COALESCE(code,'')) LIKE ?1 OR lower(COALESCE(title,'')) LIKE ?1 LIMIT 5",

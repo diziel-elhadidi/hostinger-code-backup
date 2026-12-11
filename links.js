@@ -101,7 +101,7 @@ const truckAgentsFor = (side, code) => trucksView(D.db.prepare(`SELECT * FROM tr
 // عربيات وكيل (المفعّلة بس) — للتتبع والتسعير في الخطوات الجاية
 // عربيات الوكيل الخاصة (باسمه) = العربيات اللي على طرف المورد المربوط بيه (agents.own_party). غير العربيات اللي بيديرها لملّاك تانيين (truck_agents).
 const ownParty = (agentCode) => { const a = D.db.prepare('SELECT own_party FROM agents WHERE code=?').get(agentCode); return a && a.own_party ? a.own_party : null; };
-const ownTrucks = (agentCode) => { const p = ownParty(agentCode); if (!p) return []; return D.db.prepare('SELECT code FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND supplier=? OR owner1=? OR owner2=?').all(p, p, p).map(r => r.code); };
+const ownTrucks = (agentCode) => { const p = ownParty(agentCode); if (!p) return []; return D.db.prepare('SELECT code FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND (supplier=? OR owner1=? OR owner2=?)').all(p, p, p).map(r => r.code); };
 // الوكيل راجل السوق: لو عنده عربيات مسجّلة (خاصة أو بيديرها) يقدر يسعّر. بيشوف طلبات الأسعار على طرفه الخاص وعلى ملّاك عرباتهم تحت إدارته.
 const quoteParties = (agentCode) => { if (!fleetOf(agentCode).length) return []; const own = ownParty(agentCode); const managed = D.db.prepare("SELECT DISTINCT party FROM truck_agents WHERE agent=? AND status='active'").all(agentCode).map(r => r.party).filter(p => isLinked(agentCode, p)); return [...new Set([...(own ? [own] : []), ...managed])]; };
 const fleetOf = (agentCode) => [...new Set([...ownTrucks(agentCode), ...agentTrucks(agentCode)])];

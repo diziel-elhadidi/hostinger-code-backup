@@ -643,9 +643,12 @@ function secAlertsFor(u) {
   const staff = D.db.prepare("SELECT username,name,role,email,totp_enabled FROM users WHERE active=1 AND role NOT IN ('portal','driver','applicant','agent')").all();
   return { mail_configured: !!ML.config(), breakglass: process.env.DIZIEL_BREAKGLASS === '1', no_email: staff.filter(x => !ML.EMAIL_RE.test(String(x.email || '').trim()) && !x.totp_enabled).map(x => ({ username: x.username, name: x.name, role: x.role })), admins_without_totp: staff.filter(x => x.role === 'admin' && !x.totp_enabled).map(x => x.username), backup_age_days: require('./backupx').status().download_age_days };
 }
+const DEFAULT_DEMO_VIEW = ['elhadidi', 'admin'];   // قرار محمد ١١ ديسمبر ٢٠٢٦: الحسابين دول يشوفوا كل الأرقام من غير ما يدوسوا بانر
 function demoPrefFor(u) {
   D.db.exec('CREATE TABLE IF NOT EXISTS demo_pref (username TEXT PRIMARY KEY, on_ INTEGER NOT NULL DEFAULT 0, at TEXT)');
-  const r = D.db.prepare('SELECT on_ FROM demo_pref WHERE username=?').get(String(u.username).toLowerCase());
+  const _un = String(u.username || '').toLowerCase();
+  const r = D.db.prepare('SELECT on_ FROM demo_pref WHERE username=?').get(_un);
+  if (!r && DEFAULT_DEMO_VIEW.includes(_un)) return { on: true, default_on: true };   // مفيش اختيار محفوظ → مفتوح افتراضي للحسابين
   return { on: !!(r && r.on_) };
 }
 function demoDataFor() {
@@ -655,7 +658,7 @@ function demoDataFor() {
 // لوحة التحكم بعد حذف ما لا يراه دور المستخدم (تستخدمها الصفحة والمساعد)
 function dashboardFor(u, url) {
   // كل قسم يشوف أرقام شغله فقط
-  const showTest = u.role === 'admin' && !!(url && url.searchParams.get('show_test') === '1');   // بيانات الاختبار مستثناة افتراضياً، ومدير النظام بس يقدر يعرضها
+  const _sq = url && url.searchParams.get('show_test'); const showTest = u.role === 'admin' && (_sq === '1' || (_sq == null && demoPrefFor(u).on));   // بيانات الاختبار مستثناة افتراضياً، ومدير النظام بس يقدر يعرضها
   const sp = url && url.searchParams; const d = K.dashboard(SC.scopedR(u), { showTest, period: sp ? { range: sp.get('range'), from: sp.get('from'), to: sp.get('to') } : null }); if (!SC.top(u)) delete d.employees; if (!EX.isFin(u)) delete d.expenses; if (!canSeeFin(u) && d.period) for (const k of ['revenue_recognized', 'revenue_deferred', 'costs', 'net_profit']) delete d.period[k]; else if (!EX.isFin(u) && d.period) for (const k of ['costs', 'net_profit']) delete d.period[k]; if (!canSeeFin(u)) { delete d.finance; delete d.top_balances; delete d.payment_methods; if (d.crm) delete d.crm.pipeline_value; }
   if (u.role === 'sales' && d.finance) { const fx = (d.finance.fx || []).map(x => ({ cur: x.cur, sales: x.sales, receivable: x.receivable })).filter(x => x.sales || x.receivable); d.finance = Object.fromEntries(['sales', 'invoiced_clients', 'receivable', 'overdue_clients', 'client_credits', 'over_credit', 'warn_credit'].filter(k => k in d.finance).map(k => [k, d.finance[k]])); d.finance.fx = fx; }   // السيلز: جانب العميل فقط، بالجنيه وبكل عملة
   const rl = M.entities.leads.read.includes(u.role), ri = M.entities.interactions.read.includes(u.role);
@@ -797,6 +800,7 @@ async function api(req, res, url) {
     let rows = []; try { rows = D.db.prepare("SELECT id,label,name,addr,city,lat,lng,COALESCE(is_default,0) is_default,COALESCE(pinned,0) pinned,COALESCE(uses,0) uses FROM client_places WHERE party_code=? ORDER BY COALESCE(is_default,0) DESC, COALESCE(pinned,0) DESC, COALESCE(uses,0) DESC, id DESC LIMIT 50").all(pt.code); } catch (e) { rows = []; }
     return send(res, 200, { party: pt.code, places: rows });
   }
+  if (await require('./sso').route({ req, res, p, method, send, getUser })) return;   // 2026-12-11: بوابة الدخول الموحد (توكن 60 ثانية، مرة واحدة)
   if (await require('./geo').route({ res, p, method, url, send, bad })) return;   // 2026-12-07: بروكسي البحث الجغرافي (CSP 'self' + cache ٢٤ ساعة + مدن محلية)
   if (p[0] === 'pay' && p[1] === 'easykash' && p[2] === 'callback') {   // EasyKash callback (2026-12-07 إعادة كتابة): توقيع HMAC-SHA512 على الحقول السبعة بترتيب EasyKash، وربط الدفعة بالبوليصة من customerReference، ومفيش أي كتابة لو التوقيع غلط
     if (method !== 'POST') return send(res, 405, { error: 'POST فقط' }), true;
@@ -2330,7 +2334,7 @@ function serveStatic(req, res, url) {
   };
   const cleanPth = pth.replace(/\/+$/, '') || '/';
   if (req.method === 'GET' && (cleanPth === '/dashboard' || cleanPth === '/dashboard/external' || cleanPth === '/dashboard/decisions')) {   // 2026-12-11: شاشتين الداشبورد ورا بوابة الجلسة (حسابات الستاف بس)
-    const du = getUser(req); const fp = path.join(PUB, cleanPth === '/dashboard/decisions' ? 'dash-decisions.html' : 'dash.html');
+    const du = getUser(req); const fp = path.join(__dirname, 'private', cleanPth === '/dashboard/decisions' ? 'dash-decisions.html' : 'dash.html');
     if (!du || EXT_ROLES_CK.includes(du.role)) {
       res.writeHead(401, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }));
       return res.end('<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><title>محتاج تسجيل دخول</title><body style="font-family:system-ui;padding:40px;text-align:center">سجّل الدخول الأول.</body></html>');
@@ -2371,6 +2375,21 @@ function serveStatic(req, res, url) {
   // 2026-12-11: منع تحميل أي نسخة احتياطية/لوج حتى لو موجودة على الديسك — الفحص قبل أي قراءة، وبعد فك الترميز
   { let dec = String(f); try { dec = decodeURIComponent(dec); } catch (e) {}
     if (/(\.(pre-[^.\/]*|bak|bak-.*|orig|old|save|swp|sql|log)$|-(bak|old|backup)([-.\/].*)?$|\.v3-.*$|(^|[-.\/])backup([-.\/]|$))/i.test(dec)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not found'); } }
+  // 2026-12-11 (خط الإغلاق DEC-154/EX-000002): صفحات الستاف اتنقلت لـprivate/ وبتتقدم بعد فحص الجلسة بس
+  { const PRIV_PAGES = { '/dash.html': 1, '/control.html': 1, '/hq.html': 1, '/staff-reports.html': 1, '/pricing-calc.html': 1, '/mock-req.html': 1, '/assistant.html': 1, '/chat.html': 1, '/dash-decisions.html': 1, '/room.html': 1 };
+    const bn = String(f);
+    if (PRIV_PAGES[bn]) {
+      const pu = getUser(req); const EXT_ROLES_P = ['portal', 'driver', 'applicant', 'agent']; const anyUser = bn === '/chat.html';
+      if (!pu || (!anyUser && EXT_ROLES_P.includes(String(pu.role)))) {
+        const msg = pu ? 'الصفحة دي لحسابات الستاف بس.' : 'سجّل الدخول الأول.';
+        res.writeHead(pu ? 403 : 401, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }));
+        return res.end('<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><title>محتاج تسجيل دخول</title><body style="font-family:system-ui;padding:40px;text-align:center">' + msg + '</body></html>');
+      }
+      const pf = path.join(__dirname, 'private', bn.slice(1));
+      if (!fs.existsSync(pf)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not found'); }
+      res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }));
+      return res.end(fs.readFileSync(pf, 'utf8'));
+    } }
   if (!full.startsWith(PUB) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
   if (f === '/sw.js') {   // اسم كاش عامل الخدمة يتغيّر مع كل نشر: يمنع تقديم أصول قديمة (بلوك أبيض في الدارك مود)
     const swSrc = fs.readFileSync(full, 'utf8').replace(/ops-shell-[a-z0-9]+/, 'ops-shell-' + (assetV() || 'dev'));
@@ -2516,7 +2535,7 @@ async function handle(req, res) {
   if (url.pathname === '/guide' || url.pathname.startsWith('/guide/')) { servePreview(req, res, url, 'guide'); return; }
   if (url.pathname === '/preview' || url.pathname.startsWith('/preview/')) { servePreview(req, res, url, 'preview'); return; }   // معاينة صفحة الهبوط: مجلد ثابت public/preview (طلب Main 2026-12-08)   // الدليل التفاعلي (test)
   // TEST-VIEW (قرار محمد ١١ ديسمبر ٢٠٢٦): مدير النظام بس يقدر يطلب بيانات التيست بـ?show_test=1 — بتتقرا في scope.testAllowed
-  try { if (url.pathname.startsWith('/api/')) await D.reqCtx.run({ ip: clientIp(req), show_test: url.searchParams.get('show_test') === '1' }, () => api(req, res, url)); else if (!(await MCP.route({ req, res, url, dispatch: handle, ip: clientIp(req) }))) serveStatic(req, res, url); }
+  try { if (url.pathname.startsWith('/api/')) { let _st = url.searchParams.get('show_test'); if (_st == null) { try { const _u0 = getUser(req); if (_u0 && _u0.role === 'admin') _st = demoPrefFor(_u0).on ? '1' : '0'; } catch (e0) { } } await D.reqCtx.run({ ip: clientIp(req), show_test: _st === '1' }, () => api(req, res, url)); } else if (!(await MCP.route({ req, res, url, dispatch: handle, ip: clientIp(req) }))) serveStatic(req, res, url); }
   catch (err) {
     if (err && err.report) return send(res, 200, err.report);
     if (err instanceof HttpErr) return send(res, err.status, Object.assign({ error: err.message }, err.extra || {}), Object.assign(err.ck ? { 'Set-Cookie': err.ck } : {}, err.status === 429 ? { 'Retry-After': '60' } : {}));   // PH-14-F08: Retry-After مع كل 429   // err.ck: كوكي جهاز الدخول المبكر (p54h19)

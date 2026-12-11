@@ -101,6 +101,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
         if (_liss.length) throw bad('مينفعش اعتماد العربية: ' + _liss.map((x) => x.msg).join(' · '));
         // DEV-260: ولا عربية ناقصة أي خطوة من بياناتها الأساسية (٤ من ٤)
         const _def = (require('./incomplete').DEFS || []).find((d) => d.key === 'trucks');
+        // TEST-FILTER: قراءة صف واحد بالكود لفحص خطوات البيانات الأساسية قبل الاعتماد — مش قايمة ولا عدّاد
         if (_def) { const _row = D.db.prepare('SELECT * FROM trucks WHERE code=?').get(r.code) || {};
           const _miss = _def.steps.filter((x) => !x[1](_row)).map((x) => x[0]);
           if (_miss.length >= 1) throw bad('مينفعش اعتماد العربية: ناقصة ' + _miss.length + ' من ' + _def.steps.length + ' بيانات أساسية (' + _miss.join('، ') + '). كمّلها الأول، والحفظ كمسودة مسموح.'); }

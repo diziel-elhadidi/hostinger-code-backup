@@ -44,7 +44,9 @@ function removeStored(stored) { try { if (stored) fs.unlinkSync(path.join(FILES_
 // مميزات مبنية ومؤجَّلة التشغيل (تُفعَّل لاحقاً بمتغير بيئة بعد بناء واجهتها)
 const IS_TEST_ENV = () => String(process.env.NODE_ENV || '').toLowerCase() !== 'production'
   && /test\.diziel\.app/i.test(String(process.env.LSNODE_ROOT || '') + ' ' + String(process.env.DATA_DIR || ''));   // 2026-12-09: بيئة الاختبار بس
-const FEATURES = { alerts: process.env.FEATURE_ALERTS === '1', twofa: process.env.FEATURE_2FA !== '0' || !IS_TEST_ENV() };   // مفعّل افتراضيًا (الموظفين إجباري بعد مهلة 7 أيام)
+// 2026-12-11: مفتاح إيقاف مؤقت واحد (settings.twofa_paused='1') — بأمر محمد عبر الأب؛ الإرجاع بمسح المفتاح
+function paused2fa() { try { return String((require('./db').getSettings() || {}).twofa_paused || '') === '1'; } catch (err) { return false; } }
+const FEATURES = { alerts: process.env.FEATURE_ALERTS === '1', get twofa() { return process.env.FEATURE_2FA !== '0' || !IS_TEST_ENV()  && !paused2fa(); } };   // مفعّل افتراضيًا (الموظفين إجباري بعد مهلة 7 أيام)
 
 // رقم واتساب بصيغة دولية بدون + (الأرقام المصرية المحلية 01xxxxxxxxx تتحول إلى 201xxxxxxxxx). يرجع '' لو فارغ و null لو غير صالح.
 function waNumber(v) { const raw = String(v || '').trim(); if (!raw) return ''; let d = raw.replace(/[^\d]/g, ''); if (!d) return null; if (d.startsWith('00')) d = d.slice(2); if (/^01\d{9}$/.test(d)) d = '2' + d; return /^\d{10,15}$/.test(d) ? d : null; }

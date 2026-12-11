@@ -120,7 +120,7 @@ function backfill() {
   if (!ensure()) return [];
   let rows = [];
   try {
-    rows = D.db.prepare("SELECT code FROM drivers WHERE 1=1" + D.noTest('drivers') + " AND COALESCE(driver_code,'')='' OR COALESCE(display_handle,'')='' ORDER BY id").all();
+    rows = D.db.prepare("SELECT code FROM drivers WHERE 1=1" + D.noTest('drivers') + " AND (COALESCE(driver_code,'')='' OR COALESCE(display_handle,'')='') ORDER BY id").all();
   } catch (e) { return []; }
   const out = [];
   for (const r of rows) { const p = assign(r.code); if (p) out.push(p); }
