@@ -336,9 +336,21 @@ async function success() {
   D.db.exec("UPDATE operations SET c_rate=777000 WHERE code='TST-OP-04'"); D.bump();
   for (const [who, url] of [[C, '/api/portal/statement'], ['admin', '/api/statement/RPT-01'], [C, '/api/portal/home'], [C, '/api/portal/collections'], [C, '/api/portal/credit-limit'], [C, '/api/portal/instalments']]) {
     const r = await send('GET', url, who);
-    ok('أرقام من غير تيست: ' + who + ' ' + url, r.status === 200 && !/TST-|777[0-9]{3}|778000/.test(r.body), r.status + ' ' + (r.body.match(/.{60}(TST-|777[0-9]{3}|778000).{20}/) || [''])[0]);
+    ok('أرقام من غير تيست: ' + who + ' ' + url, r.status === 200 && !/TST-|77[78][0-9]{3}/.test(r.body), r.status + ' ' + (r.body.match(/.{60}(TST-|77[78][0-9]{3}).{20}/) || [''])[0]);
   }
   { const r = await send('GET', '/api/portal/statement', C); const lines = r.j.lines || []; const sum = lines.reduce((s, l) => s + (+l.invoice || 0) - (+l.payment || 0), 0);
+    // ---- شاشات الموظفين ----
+    const bal = (r.j.totals || {}).balance;
+    const pl = await send('GET', '/api/parties/RPT-01', 'admin');
+    const prow = pl.j.row || pl.j.record || pl.j;
+    ok('شاشة الطرف عند الموظف = رصيد البوابة', pl.status === 200 && Math.abs(+prow.balance - bal) < 0.01, pl.status + ' ' + prow.balance + ' / ' + bal);
+    for (const url of ['/api/parties', '/api/aging', '/api/deficit', '/api/deficit?tab=collection', '/api/deficit/collection', '/api/dashboard']) {
+      const x = await send('GET', url, 'admin');
+      if (x.status === 404) continue;
+      const hit = x.body.match(/.{50}(TST-OP|77[78][0-9]{3}).{20}/);
+      console.log('  فحص ' + url + ' ' + x.status + ' ' + x.body.length);
+      ok('شاشة موظف من غير تيست: ' + url, x.status === 200 && !hit, x.status + ' ' + (hit ? hit[0] : x.body.slice(0, 80)));
+    }
     ok('الكشف بيجمع: آخر رصيد = مجموع السطور = رصيد الطرف', lines.length > 0 && Math.abs(lines[lines.length - 1].balance - sum) < 0.01 && Math.abs((r.j.totals || {}).balance - sum) < 0.01, JSON.stringify({ n: lines.length, sum, t: r.j.totals })); }
   // ---- حسابي ----
   await good('بياناتي', 'GET', '/api/portal/me', C);

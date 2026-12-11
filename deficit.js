@@ -46,11 +46,13 @@ function notifyRoles(roles, msg) {
 }
 
 // ---------- ١) عجز التحصيل ----------
+// TEST-VIEW: صف التيست مخفي حتى عن مدير النظام (SC.top بيعدّي SC.see)
+const hidden = (u, r) => !require('./scope').testAllowed(u) && K.TEST_FLAG(r);
 function collection(u, party) {
   const c = K.computeAll(); const today = c.today; const BASE = K.BASE; const only = party ? party.code : null;
   const rows = []; const t = { total: 0, overdue: 0, b0: 0, b30: 0, b60: 0, b90: 0, clients: 0, over: 0 };
   for (const p of c.R.parties) {
-    if (!String(p.type || '').startsWith('عميل')) continue;
+    if (!String(p.type || '').startsWith('عميل') || hidden(u, p)) continue;
     if (only && p.code !== only) continue;
     if (!only && !SC.top(u) && !SC.see('parties', p, u, c)) continue;
     const bal = K.N(p.balance), od = K.N(p.overdue);
@@ -96,7 +98,7 @@ function cargo(u, party) {
   for (const x of c.R.shortages) if (x.operation) repByOp.set(x.operation, x);
   const rows = [];
   for (const o of c.R.operations) {
-    if (o.status === 'ملغاة') continue;
+    if (o.status === 'ملغاة' || hidden(u, o)) continue;
     if (!(K.N(o.weight_diff) > 0)) continue;
     if (!mineOp(o)) continue;
     if (!only && !SC.top(u) && !SC.see('operations', o, u, c)) continue;
@@ -110,6 +112,7 @@ function cargo(u, party) {
   }
   for (const x of c.R.shortages) {
     const o = c.maps.ops.get(x.operation);
+    if (hidden(u, x) || (o && hidden(u, o))) continue;
     if (only && !(o && mineOp(o))) continue;
     if (!only && !SC.top(u) && o && !SC.see('operations', o, u, c)) continue;
     const amt = K.round2(K.N(x.c_amount) + K.N(x.s_amount)) || K.N(x.claim) || null;

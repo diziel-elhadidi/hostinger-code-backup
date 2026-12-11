@@ -240,7 +240,7 @@ function requestView(f, perms, c, owner) {
   Object.assign(r, cancelInfo(f, c));   // بند ٥: هل الطلب لسه في فترة السماح؟
   return r;
 }
-function context(u) { const c = K.computeAll({ real: !require('./scope').testAllowed(u) }); const p = c.maps.par.get(u.party); if (!p) return null; return { c, p, kind: kindOf(p), perms: permsOf(u) }; }
+function context(u) { const c = K.computeAll(); const p = c.maps.par.get(u.party); if (!p) return null; return { c, p, kind: kindOf(p), perms: permsOf(u) }; }
 
 function home(u) {
   const x = context(u); if (!x) return null; const { c, p, kind, perms } = x; const S = c.S; const ops = mineOps(c, p.code, kind); const month = c.today.slice(0, 7);
@@ -321,7 +321,7 @@ function oneShipment(u, code) {
   return Object.assign(s, { timeline: timeline(o.code), stages: STAGES });
 }
 function statement(u, cur) {
-  const x = context(u); if (!x || !x.perms.accounts) return null; const s = K.statement(x.p.code, cur, { real: !require('./scope').testAllowed(u) });
+  const x = context(u); if (!x || !x.perms.accounts) return null; const s = K.statement(x.p.code, cur);
   return { currency: s.currency, currencies: s.currencies, direction: x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة', totals: { invoiced: s.party.invoiced, paid: s.party.paid, balance: s.party.balance, overdue: s.party.overdue, pending: s.party.pending ?? null },
     insurance: s.insurance ? { total: s.insurance.total, approved: s.insurance.approved } : null, extra_label: s.extra_label, lines: s.lines.map(l => { const { code, ref_no, notes, doc_no, ...y } = l; return y; }) };   // الملاحظات ورقم المستند بيانات داخلية لا تظهر للطرف
 }
