@@ -361,7 +361,12 @@ async function success() {
   await good('موافقة على البوليصة', 'POST', '/api/portal/bols/RBOL-01/decision', C, { ok: true }, () => row("SELECT decision FROM bol_decisions WHERE bol_no='RBOL-01'").decision === 'approved');
   // ---- طلب نقل ----
   const order = { from_place: 'القاهرة', to_place: 'الإسكندرية', from_lat: 30.05, from_lng: 31.23, to_lat: 31.2, to_lng: 29.9, tons: 20, truck_type: 'تريلا', cargo: 'بضاعة', calc: 'بالوزن (طن)', weigh_tol: 0.003, pickup_mode: 'asap', unload_papers: 'نعم', ins_type: 'uninsured', pay_terms: 'advance', advance_pct: 30, unit: 'طن' };
-  await good('مسودة طلب', 'POST', '/api/portal/requests/draft', C, {}, j => !!j.code);
+  const dr = await good('مسودة طلب', 'POST', '/api/portal/requests/draft', C, {}, j => !!j.code);
+  // الإعفاء للمسودة بس: الإرسال لسه بيطلب الإجباري
+  const noUnit = Object.assign({}, order, { code: dr.code, to_place: 'طنطا', to_lat: 30.79, to_lng: 31.0, tons: 15 }); delete noUnit.unit;
+  const rej = await send('POST', '/api/portal/requests', C, noUnit);
+  ok('إرسال المسودة من غير وحدة مرفوض', rej.status === 400 && rej.body.includes('مطلوب') && row('SELECT status FROM offers WHERE code=?', dr.code).status === 'مسودة', rej.status + ' ' + rej.body.slice(0, 120));
+  await good('إرسال المسودة كاملة', 'POST', '/api/portal/requests', C, Object.assign(noUnit, { unit: 'طن' }), j => j.code === dr.code && row('SELECT status FROM offers WHERE code=?', dr.code).status !== 'مسودة');
   const req = await good('طلب نقل جديد', 'POST', '/api/portal/requests', C, order, j => !!j.code);
   await good('عرض الطلب', 'GET', '/api/portal/order/' + req.code, C);
   await good('تعديل الطلب', 'PUT', '/api/portal/requests/' + req.code, C, { note: 'ملاحظة' });
