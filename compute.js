@@ -20,6 +20,8 @@ const LOAD_KIND = 'صور التحميل';   // D36: صور التحميل — �
 const ST = { bol: 'ناقص البوليصة', owner: 'ناقص حساب مالك معتمد', client: 'ناقص موافقة العميل', none: '', wait: 'غير مستحق بعد', price: 'ناقص نولون المورد', pod: 'ناقص إثبات التسليم', qty: 'ناقص اعتماد الكمية', ready: 'جاهز للتسوية', ok: 'معتمد للصرف', rent: 'فواتير إيجار دورية' };   // مراحل استحقاق المورد
 
 let cache = null, cacheV = -1, cacheDay = '';
+// TEST-VIEW: حساب تاني من غير صفوف is_test (للأرصدة والكشوف اللي بيشوفها مستخدم حقيقي) — بكاش لوحده
+let realCache = null, realV = -1, realDay = '';
 const CU_WAIT = 'بانتظار الاعتماد', CU_NO = 'مرفوضة';
 // ---- العطلات: أيام تعطيل السيارة في التحميل أو التعتيق بعد أيام السماح ----
 const dayTxt = (n) => { n = +n || 0; return n === 0 ? 'بدون سماح' : n === 1 ? 'يوم' : n === 2 ? 'يومين' : n === 0.5 ? 'نصف يوم' : `${n} أيام`; };
@@ -100,11 +102,14 @@ const PENDING_RULES = [
 function pendingItems(o) { return PENDING_RULES.filter(r => o && r.when(o)).map(r => ({ key: r.key, label: r.label, who: r.who })); }
 const pendingMsg = (o) => { const p = pendingItems(o); return p.length ? 'مينفعش إصدار الفاتورة قبل ما كل البنود المعلّقة على النقلة تتحسم: ' + p.map(x => x.label + ' (مستني ' + x.who + ')').join('، ') + '.' : null; };
 
-function computeAll() {
+function computeAll(opts) {
+  const real = !!(opts && opts.real);
   const v = D.getVersion(), day = todayISO();
-  if (cache && cacheV === v && cacheDay === day) return cache;
+  if (!real && cache && cacheV === v && cacheDay === day) return cache;
+  if (real && realCache && realV === v && realDay === day) return realCache;
   const S = D.getSettings(); const today = day;
   const R = {}; for (const e of Object.keys(M.entities)) R[e] = D.allRows(e);
+  if (real) for (const e of Object.keys(R)) R[e] = R[e].filter((r) => !TEST_FLAG(r));   // قبل أي تجميع، عشان السطور والإجماليات يطلعوا من نفس الصفوف
   const by = (arr) => new Map(arr.map(r => [r.code, r]));
   const emp = by(R.employees), par = by(R.parties), trk = by(R.trucks), drv = by(R.drivers), off = by(R.offers), ops = by(R.operations);
   // 2026-12-08: المؤرشف يفضل في الخرايط (عشان أسماء السواقين تفضل بترّد جوه النقلات) وبيتشال من قوايم الكيانات
@@ -490,14 +495,15 @@ function computeAll() {
   // أرصدتهم بتظهر سطر منفصل في اللوحة (قرار محمد عبر Main 14:06) ومش بتدخل في إجماليات المستحقات.
   R.archived_parties = R.parties.filter(p => p.is_archived);
   R.parties = R.parties.filter(p => !p.is_archived);
-  cache = { S, today, R, maps: { emp, par, trk, trl, drv, off, ops, lead: leadMap, supDrivers }, ledByParty };
-  try { require('./rating').fill(cache, { dayDiff, N }); } catch (e) { console.error('rating:', e.message); }
-  cacheV = v; cacheDay = day; return cache;
+  const out = { S, today, R, maps: { emp, par, trk, trl, drv, off, ops, lead: leadMap, supDrivers }, ledByParty };
+  try { require('./rating').fill(out, { dayDiff, N }); } catch (e) { console.error('rating:', e.message); }
+  if (real) { realCache = out; realV = v; realDay = day; } else { cache = out; cacheV = v; cacheDay = day; }
+  return out;
 }
 
 // كشف الحساب بشكل الشيت المعتمد: سطر لكل نقلة بتفاصيلها، وسطر لكل دفعة، والرصيد = المطلوب سداده − الدفعات
-function statement(code, curArg) {
-  const c = computeAll(); const p = c.maps.par.get(code); if (!p) return null; const isCl = p.type.startsWith('عميل');
+function statement(code, curArg, opts) {
+  const c = computeAll(opts); const p = c.maps.par.get(code); if (!p) return null; const isCl = p.type.startsWith('عميل');
   const cur = curArg && p._cur.has(curArg) ? curArg : BASE; const fig = p._cur.get(cur); const tcur = (o) => isCl ? o.c_cur : o.s_cur;   // كشف لكل عملة لوحدها
   const line = (o, pending) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return null; const val = isCl ? o.cinv : o.sinv;
     return { kind: 'trip', code: o.code, date: o.start_date, type: 'نقلة', operation: o.code, driver: o.driver_name, cargo: o.cargo, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate, trailer: o.trailer, company_permit: o.company_permit || '', contractor_permit: o.contractor_permit || '',

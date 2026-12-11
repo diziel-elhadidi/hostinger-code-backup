@@ -141,7 +141,7 @@ function partyOverview(pcode, u, visibleRow, canSeeFin) {
     trucks: vis('trucks', R.trucks.filter(t => t.supplier === code || t.owner1 === code || t.owner2 === code)), drivers: vis('drivers', R.drivers.filter(d => (c.maps.supDrivers.get(code) || new Set()).has(d.code))),
     interactions: can('interactions') ? vis('interactions', R.interactions.filter(i => i.party === code).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id)).slice(0, 30) : null,
     tasks: vis('tasks', R.tasks.filter(t => t.related === code)).slice(0, 30),
-    statement: (M.FINANCE.includes(u.role) || u.role === 'sales') ? K.statement(code).lines.slice(-12) : null,
+    statement: (M.FINANCE.includes(u.role) || u.role === 'sales') ? K.statement(code, undefined, { real: !require('./scope').testAllowed(u) }).lines.slice(-12) : null,
     attachments: D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='parties' AND ref_code=?").get(code).c };
 }
 
