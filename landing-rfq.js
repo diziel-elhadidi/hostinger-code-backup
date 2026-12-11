@@ -132,7 +132,7 @@ async function submitRfq(ctx) {
   // is_dup/dup_of مش من حقول النموذج، فبيتكتبوا مباشرة بعد الإدخال (D.insert بيسقط أي حقل مش معرّف)
   if (dupOf) { try { D.db.prepare('UPDATE leads SET is_dup=1, dup_of=? WHERE code=?').run(dupOf, code); } catch (e) { /* التسجيل ما يعطّلش الطلب */ } }
   rfqLog(day, ip, phone, ref, code);
-  try { D.audit('landing-widget', 'landing_rfq', 'leads', code, { ref: ref, from: from, to: to, cargo: cargo, truck: truck, owner: own, ip: String(ip || '').slice(0, 45) }); } catch (e) { /* التدقيق ما يعطّلش */ }
+  try { D.audit('landing-widget', 'landing_rfq', 'leads', code, { ref: ref, from: from, to: to, cargo: cargo, truck: truck, service: service, weight: weight, distance: dist, owner: own, ip: String(ip || '').slice(0, 45) }); } catch (e) { /* التدقيق ما يعطّلش */ }
   try { require('./site').bump('quote_site'); } catch (e) { /* عدّاد الموقع اختياري */ }
   if (dupOf) {
     try { D.audit('landing-widget', 'landing_rfq_dup', 'leads', code, { ref: ref, dup_of: dupOf, phone: phone, ip: String(ip || '').slice(0, 45) }); } catch (e) { }
@@ -150,7 +150,7 @@ function geminiKey() {
   const env = String(process.env.GEMINI_API_KEY || '').trim(); if (env) return env;
   try { return String(fs.readFileSync(process.env.GEMINI_KEY_FILE || path.join(__dirname, '.gemini-key'), 'utf8')).trim().split(/\s+/)[0] || ''; } catch (e) { return ''; }
 }
-const HANDOFF_FORM = 'السعر بيتحدد بعد مراجعة الشحنة والمسافة ونوع العربية. املأ طلب عرض السعر فوق وفريقنا يرد عليك بالعرض خلال ٢٤ ساعة.';
+const HANDOFF_FORM = 'السعر بيتحدد بعد مراجعة الشحنة والمسافة ونوع العربية. املأ طلب عرض السعر فوق وفريقنا يرد عليك بالعرض خلال ٢٤ ساعة. السعر استرشادي — السعر النهائي بعد تأكيد كتابي.';
 const HANDOFF_WA = 'مش لاقي الإجابة دي عندي. فريقنا على واتساب يرد عليك.';
 const MONEY = /(جنيه|ج\.م|ج\.م\.|EGP|ريال|دولار|USD|SAR|AED|\$|€|﷼)/i;
 

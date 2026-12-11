@@ -1,5 +1,6 @@
 'use strict';
 const M = require('./meta'); const D = require('./db'); const CG = require('./cargo');
+require('./stages');   // 2026-12-11: يضمن إن جدول op_stage_events موجود قبل أي computeAll — الأتمتة كانت بتقراه قبل ما stages يتحمّل
 
 const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const dayDiff = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86400000);
@@ -14,8 +15,7 @@ const mul = (a, b) => { const x = N(a), y = N(b); if (!Number.isFinite(x) || !Nu
 const FIN_OP = new Set(['تم التسليم', 'مقفلة مالياً']);
 const ACTIVE = new Set(['جاري التنفيذ', 'تم التحميل', 'في الطريق']);
 const FLEX_CLASSES = ['مقاول', 'مكتب'];   // تصنيفات العميل اللي ضريبتها اختيارية وعمولتها منفصلة عن النولون
-const VAT_EXEMPT_CLASSES = ['فرد'];   // DEV-057: العميل الفرد مفيش ضريبة على فاتورته
-const classOf = (p) => p ? (p.tax_class || (p.type === 'عميل باطن' ? 'مقاول' : '')) : '';   // الفاضي = «مش متصنّف» (مفيش افتراضي «شركة» بعد DEV-057)   // تصنيف العميل الحالي (الفارغ: الباطن مقاول، والمباشر شركة)
+const classOf = (p) => p ? (p.tax_class || (p.type === 'عميل باطن' ? 'مقاول' : 'شركة')) : '';   // تصنيف العميل الحالي (الفارغ: الباطن مقاول، والمباشر شركة)
 const POD_KIND = 'إثبات تسليم (POD)';
 const LOAD_KIND = 'صور التحميل';   // D36: صور التحميل — إثبات مرحلة التحميل
 const ST = { bol: 'ناقص البوليصة', owner: 'ناقص حساب مالك معتمد', client: 'ناقص موافقة العميل', none: '', wait: 'غير مستحق بعد', price: 'ناقص نولون المورد', pod: 'ناقص إثبات التسليم', qty: 'ناقص اعتماد الكمية', ready: 'جاهز للتسوية', ok: 'معتمد للصرف', rent: 'فواتير إيجار دورية' };   // مراحل استحقاق المورد
@@ -237,9 +237,7 @@ function computeAll() {
     o.supplier_price = hasS ? round2(mul(qtyS, o.s_rate) + N(o.s_overnight) + N(o.s_det) + N(o.s_road) + N(o.s_tip)) : null;
     // تصنيف العميل ونسبة الضريبة بيتثبتوا على النقلة وقت إنشائها: تغيير تصنيف العميل أو نسبة الضريبة بعدين لا يغيّر حساب النقلات القديمة
     const tc = o.c_class || classOf(cl); o.c_class = tc; const vr = blank(o.c_vat_rate) ? N(S.vat_rate) : N(o.c_vat_rate); o.c_vat_rate = hasC || !blank(o.c_vat_rate) ? vr : null;
-    const tcNow = classOf(cl) || tc || ''; o.c_class_now = tcNow;   // DEV-057: تصنيف العميل الحالي (بوابة الضريبة)، مش المتثبت على النقلة
-    o._vat = hasC && o.c_vat === 'نعم' && !VAT_EXEMPT_CLASSES.includes(tcNow);   // DEV-057: الفرد إعفاء — التأكيد بيتسجل والمبلغ صفر
-    o.vat_class_note = !tcNow ? 'العميل مش متصنّف (شركة / فرد / مقاول / مكتب) — الضريبة مقفولة لحد ما يتصنّف' : (VAT_EXEMPT_CLASSES.includes(tcNow) ? 'العميل فرد — مفيش ضريبة على فاتورته' : null);     // الأسعار قبل الضريبة لكل العملاء: الضريبة تدخل الحساب بعد ما الحسابات تأكدها على الفاتورة فقط، وبتتحسب على إجمالي الفاتورة
+    o._vat = hasC && o.c_vat === 'نعم';     // الأسعار قبل الضريبة لكل العملاء: الضريبة تدخل الحساب بعد ما الحسابات تأكدها على الفاتورة فقط، وبتتحسب على إجمالي الفاتورة
     o.c_vat_amt = o._vat ? mul(o.client_price, vr) : (hasC ? 0 : null); o.k_vat_amt = kx && o._vat ? mul(o.commission_amt, vr) : 0;
     if (periodic) {   // كل فاتورة بسعرها (المثبّت وقت الاعتماد، وقبله سعر النقلة الحالي). إجماليات النقلة = مجموع الفواتير المعتمدة + الإضافات
       const pct = kx ? 0 : N(o.commission_pct); let cN = 0, cC = 0, cV = 0, sT = 0, q = 0; const u = calcUnit(o);
@@ -256,7 +254,11 @@ function computeAll() {
     o._cded = round2(N(o.c_custody) + N(o.c_office) + N(o.c_short)); o._sded = round2(N(o.s_custody) + N(o.s_office) + N(o.s_short));
     o.weight_diff = !blank(o.load_weight) && !blank(o.unload_weight) && isFinite(N(o.load_weight)) && isFinite(N(o.unload_weight)) ? round2(N(o.load_weight) - N(o.unload_weight)) : null;   // قيمة مش رقم (تاريخ/نص) = مش متسجل، مفيش عجز
     // مطابقة كمية التحميل مع التفريغ (قرار محمد ٩ ديسمبر ٢٠٢٦): الحالة دي بتمنع قفل النقلة وإصدار الفاتورة لحد ما التأكيد والموافقة يتحسموا
-    o.weigh_state = o.weigh_state || ''; o._weigh_wait = (!!o.weigh_verify_open || (o.weigh_on != null ? !!o.weigh_on : S.weigh_gate === true)) && !(o.weigh_skip && String(o.weigh_skip) !== '0') && (!!o.weigh_verify_open || ['بانتظار تأكيد العميل', 'مرفوضة من العميل', 'بانتظار موافقة التشغيل', 'مرفوضة من التشغيل'].indexOf(o.weigh_state) >= 0);   // البوابة خلف إعداد weigh_gate — مقفولة افتراضياً، لكن طلب التحقق من العميل (weigh_verify_open) بيفتحها للنقلة دي لوحدها (W1 — 2026-12-09)
+    // الوزنين متسجلين والفرق خارج السماح ومحدش طلب تأكيد: برضه معلّقة (وإلا القفل والفاتورة بيعدّوا)
+    const wTol = N(o.weigh_tol) > 0 ? N(o.weigh_tol) : N(of_ && of_.weigh_tol) > 0 ? N(of_.weigh_tol) : 0.003;
+    const wOff = (a, b) => !blank(a) && !blank(b) && Math.abs(N(a) - N(b)) > N(a) * wTol + 1e-9;
+    const weighOut = (o.weigh_basis !== 'وحدات' && wOff(o.load_weight, o.unload_weight)) || (o.weigh_basis !== 'وزن' && wOff(o.load_units, o.unload_units));
+    o.weigh_state = o.weigh_state || ''; o._weigh_wait = (!!o.weigh_verify_open || (o.weigh_on != null ? !!o.weigh_on : S.weigh_gate === true)) && !(o.weigh_skip && String(o.weigh_skip) !== '0') && (!!o.weigh_verify_open || ['بانتظار تأكيد العميل', 'مرفوضة من العميل', 'بانتظار موافقة التشغيل', 'مرفوضة من التشغيل'].indexOf(o.weigh_state) >= 0 || (o.weigh_state === '' && weighOut));   // البوابة خلف إعداد weigh_gate — مقفولة افتراضياً، لكن طلب التحقق من العميل (weigh_verify_open) بيفتحها للنقلة دي لوحدها (W1 — 2026-12-09)
     o.ins_margin = (!blank(o.ins_price) || !blank(o.ins_cost)) ? round2(N(o.ins_price) - N(o.ins_cost)) : null;   // تأمين البضاعة: بنشتريه من شركة التأمين وبنبيعه للعميل، والفرق ربح الخدمة
     o.margin = hasC && hasS && cc === sc ? round2(o.client_price - o.supplier_price - N(o.other_costs)) : null;   // عملتين مختلفتين: مفيش ربحية من غير سعر صرف
     o.margin_pct = o.margin === null || o.supplier_price === 0 ? null : o.margin / o.supplier_price;
@@ -335,8 +337,7 @@ function computeAll() {
   for (const p of R.parties) {
     const lg = ledByParty.get(p.code) || []; const se = emp.get(p.sales_emp); const isCl = p.type.startsWith('عميل');
     p.sales_name = se ? se.name : ''; p.approval = p.approval || 'معتمد';   // السجلات القديمة قبل نظام الموافقات معتمدة
-    // DEV-057: كان هنا افتراضي مخفي بيكتب «شركة» على أي عميل من غير تصنيف في الذاكرة (من غير ما يتخزن)، فكل حسبة كانت بتشوف «شركة».
-    // اتشال: العميل من غير تصنيف بيفضل «مش متصنّف» لحد ما حد يصنّفه.
+    if (isCl && !p.tax_class) p.tax_class = p.type === 'عميل باطن' ? 'مقاول' : 'شركة';
     // المستحق = القيم النهائية لنقلات الطرف + أي مستحقات يدوية غير مرتبطة بنقلة. المدفوع = الدفعات.
     const mineT = ((isCl ? dueByClient : dueBySupplier).get(p.code) || []).slice().sort((a, b) => (a.start_date || '').localeCompare(b.start_date || '') || a.id - b.id);
     const trips = isCl ? mineT : mineT.filter(o => o._spay); p._trips = trips; const amt = (o) => isCl ? o.cinv : o.sinv;

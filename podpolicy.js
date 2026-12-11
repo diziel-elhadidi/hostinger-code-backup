@@ -10,7 +10,8 @@ const CUTOFF_DEFAULT = '2026-12-10';   // الافتراضي لو الإعداد
 function cutoff() { try { const s = (D.getSettings && D.getSettings()) || {}; const v = String(s.pod_cutoff || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : CUTOFF_DEFAULT; } catch (e) { return CUTOFF_DEFAULT; } }   // تاريخ القطع من settings.pod_cutoff
 const ALT_SIGN = 'إثبات تسليم — توقيع عميل (بديل)';
 const ALT_CODE = 'إثبات تسليم — كود عميل (بديل)';
-const ALT_KINDS = [ALT_SIGN, ALT_CODE];
+const ALT_PORTAL = 'إثبات تسليم — تأكيد العميل من البوابة';   // قرار محمد 2026-12-11: تأكيد العميل من بوابته إثبات مقبول زي الإذن الموقّع
+const ALT_KINDS = [ALT_SIGN, ALT_CODE, ALT_PORTAL];
 const POD_LABEL = 'إثبات تسليم مرفوع';
 
 function ensure() {
@@ -26,7 +27,7 @@ function inScope(o) {
 
 function altRows(code) {
   try {
-    return D.db.prepare("SELECT kind,name,created_at,created_by FROM attachments WHERE entity='operations' AND ref_code=? AND kind IN (?,?) ORDER BY id").all(String(code), ALT_KINDS[0], ALT_KINDS[1]);
+    return D.db.prepare("SELECT kind,name,created_at,created_by FROM attachments WHERE entity='operations' AND ref_code=? AND kind IN (" + ALT_KINDS.map(() => '?').join(',') + ") ORDER BY id").all(String(code), ...ALT_KINDS);   // 2026-12-11: العدد بقى من ALT_KINDS نفسها — كان مثبّت على نوعين فالنوع التالت ماكانش بيتقرا
   } catch (e) { return []; }
 }
 function alts(code) { return altRows(code).length; }
@@ -128,6 +129,23 @@ function verifyCode(u, code, payload) {
 }
 
 
+// تأكيد العميل لاستلام الشحنة من بوابته — إثبات مقبول، مش أقل من الإذن الموقّع (قرار محمد 2026-12-11)
+function clientConfirm(u, code, source) {
+  ensure();
+  const o = K.computeAll().maps.ops.get(String(code));
+  if (!o) throw new Error('النقلة غير موجودة');
+  if (!['تم التسليم', 'في الطريق'].includes(String(o.status))) throw new Error('تأكيد الاستلام بيتفتح بعد ما الشحنة تتحرك.');
+  const dup = D.db.prepare("SELECT id,created_at FROM attachments WHERE entity='operations' AND ref_code=? AND kind=?").get(String(code), ALT_PORTAL);
+  if (dup) return { ok: true, already: true, at: dup.created_at, kind: ALT_PORTAL };
+  const at = D.now();
+  const who = (u && (u.name || u.username)) || 'بوابة العميل';
+  const note = 'تأكيد العميل على استلام الشحنة من بوابته — ' + String(source || '').slice(0, 160);
+  D.db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES('operations',?,?,?,?,?,?,?,?,?)")
+    .run(String(code), ALT_PORTAL, 'تأكيد عميل (بوابة)', 'text/plain', note.length, '', note, at, who);
+  D.audit(who, 'pod_client_confirm', 'operations', String(code), { source: String(source || '').slice(0, 160), at: at, status: o.status || null, kind: ALT_PORTAL });
+  return { ok: true, already: false, at: at, kind: ALT_PORTAL };
+}
+
 // كل مسارات إثبات التسليم هنا — server.js مالوش فيه غير سطر واحد (قاعدة التعديل المشترك)
 async function serve(p, method, u, req, res, ctx) {
   const { send, forbid, bad, nf, readBody, M, K } = ctx;
@@ -177,4 +195,4 @@ function guardClose(ex, bad) {
   }
 }
 
-module.exports = { serve, guardClose, CUTOFF: CUTOFF_DEFAULT, cutoff, issueCode, verifyCode, ALT_KINDS, ALT_SIGN, ALT_CODE, ensure, inScope, alts, altRows, hasProof, label, exception, grant, addAlt };
+module.exports = { serve, guardClose, CUTOFF: CUTOFF_DEFAULT, cutoff, issueCode, verifyCode, ALT_KINDS, ALT_SIGN, ALT_CODE, ALT_PORTAL, ensure, inScope, alts, altRows, hasProof, label, exception, grant, addAlt, clientConfirm };

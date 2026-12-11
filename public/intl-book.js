@@ -37,7 +37,7 @@
           card.replaceChildren(el('div', { class: 'ib-done' }, el('b', {}, 'وصلنا طلبك ✓'), el('p', {}, `رقم الطلب ${j.code}. فريقنا هيكلمك قريب على ${body.phone} لتأكيد الحجز والمستندات.`)));
         } catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = 'ابعت طلب الحجز'; } });
       const card = el('div', { class: 'ib-card' }, el('div', { class: 'ib-price' }, el('small', {}, `${r.from} ← ${r.to} · ${r.country}${r.truck ? ' · ' + r.truck : ''}`), el('b', {}, money(r.price), ' ', el('span', {}, r.currency)), r.note ? el('small', {}, r.note) : null),
-        el('div', { class: 'ib-acts' }, el('button', { class: 'sx-btn', type: 'button', onclick: () => { form.hidden = false; form.querySelector('input').focus(); } }, 'احجز النقلة دي')), form);
+        el('div', { class: 'sx-note', style: 'margin-top:6px;font-size:12px' }, 'السعر استرشادي — السعر النهائي بعد تأكيد كتابي.'), el('div', { class: 'ib-acts' }, el('button', { class: 'sx-btn', type: 'button', onclick: () => { form.hidden = false; form.querySelector('input').focus(); } }, 'احجز النقلة دي')), form);
       return card;
     };
     for (const s of [country, from, to, truck]) s.addEventListener('change', refresh);

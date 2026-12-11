@@ -77,9 +77,8 @@ function collect(db) {
   // 5) سجلات مستنية موافقة (نفس منطق شاشة الموافقات، بصف الأدمن الحقيقي عشان الصلاحيات)
   try {
     const AP = require('./approve');
-    const adm = db.prepare("SELECT * FROM users WHERE role='admin' AND active=1 ORDER BY id LIMIT 1").get();
-    if (adm) {
-      const p = AP.pending(adm);
+    {   // 2026-12-11 (قرار Main): الأتمتة مبقتش تستعير حساب admin البشري. عرض النظام الكامل من approve.pendingAll()
+      const p = AP.pendingAll();
       for (const r of (p.records || [])) {
         add('appr:' + r.entity + ':' + r.code, {
           title: '[' + r.code + '] موافقة ' + (r.kind || r.entity) + ': ' + (r.label || ''),

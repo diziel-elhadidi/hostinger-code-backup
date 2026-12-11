@@ -287,7 +287,7 @@ if (require.main === module) {
   const assert = require('node:assert');
   const seller = {
     trn: '10201020102',
-    name: 'الشبكة العنكبوتية للنقل البري',
+    name: 'الشبكة العنكبوتية للنقل البري، وتعمل باسم ديزل',
     branchId: '0',
     activityCode: '4923',
     address: { governate: 'القاهرة', regionCity: 'المعادي', street: 'شارع ١', buildingNumber: '١' },

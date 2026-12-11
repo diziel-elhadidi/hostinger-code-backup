@@ -19,6 +19,15 @@ const fs = require('node:fs'); const path = require('node:path'); const { spawnS
 const MAX_LEN = 1000;
 const ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
 const LABEL = { driver: 'السائق', client: 'العميل', ops: 'الأوبريشن', sales: 'المبيعات', agent: 'الوكيل' };
+function notifyChat(ids, op, n) {   // قرار Main 2026-12-10: السواق بياخد راوت تطبيقه مش /chat.html
+  return NT.safe(() => { const drv = [], rest = [];
+    for (const id of ids) { let r2 = null; try { r2 = D.db.prepare('SELECT role FROM users WHERE id=?').get(id); } catch (e) {}
+      if (r2 && r2.role === 'driver') drv.push(id); else rest.push(id); }
+    const restUrl = (n && n.url) ? n.url : '/chat.html?op=' + encodeURIComponent(op); let sent = 0;
+    if (drv.length) sent += NT.notify(drv, Object.assign({}, n, { url: '/driver/' }));
+    if (rest.length) sent += NT.notify(rest, Object.assign({}, n, { url: restUrl }));
+    return sent; });
+}
 // أزرار الرد السريع (قرار Main 2026-12-08): نص بس — مش بتغيّر حالة الرحلة ولا بتسجل استلام. التسليم بإيد الأوبريشن.
 const QUICK = { driver: ['وصلت', 'مستني', 'تأخير'], client: ['استلمت الشحنة', 'فيه مشكلة'] };
 
@@ -128,8 +137,8 @@ function participants(o) {   // 2026-12-08: أطراف النقلة بس — م�
   const ids = [];
   const dcode = String(o.driver || '');
   if (dcode) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role='driver' AND party=?").all(dcode)) ids.push({ id: r.id, role: 'driver' });
-  const ccode = String(o.client || '');
-  if (ccode) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role='portal' AND party=?").all(ccode)) ids.push({ id: r.id, role: 'client' });
+  const ccode = String(o.client || '');   // chat-client-approved-only: عميل المنصة بيظهر في الدردشة بس لو طلبه بقى نقلة معتمدة
+  if (ccode && AP.isApproved(o)) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role='portal' AND party=?").all(ccode)) ids.push({ id: r.id, role: 'client' });
   let tOps = ''; try { const t = D.db.prepare('SELECT ops_emp FROM trucks WHERE code=?').get(String(o.truck || '')); tOps = t && t.ops_emp ? String(t.ops_emp) : ''; } catch (e) {}
   // 2026-12-08 (قرار محمد): لو الشاحنة مش متكلف عليها حد، كل موظفي الأوبريشن النشطين أطراف — نفس منطق access()
   if (tOps) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('operations','ops_mgr') AND employee=?").all(tOps)) ids.push({ id: r.id, role: 'ops' });
@@ -183,7 +192,7 @@ function imgOf(ids) {
   const out = {};
   if (!ids.length) return out;
   const q = D.db.prepare(`SELECT * FROM trip_chat_files WHERE chat_id IN (${ids.map(() => '?').join(',')})`).all(...ids);
-  for (const f of q) out[f.chat_id] = { id: f.id, url: '/api/chat/file/' + f.id, orig_url: '/api/chat/file/' + f.id + '?orig=1', mime: f.mime || '', size: f.size || 0 };
+  for (const f of q) out[f.chat_id] = { id: f.id, url: '/api/chat/file/' + f.id, orig_url: '/api/chat/file/' + f.id + '?orig=1', mime: f.mime || '', size: f.size || 0, dur: f.dur || null };
   return out;
 }
 function msgs(code, since, o) {
@@ -191,9 +200,9 @@ function msgs(code, since, o) {
   const rows = since
     ? D.db.prepare('SELECT * FROM trip_chat WHERE op=? AND group_id=0 AND id>? ORDER BY id').all(String(code), +since || 0)
     : D.db.prepare('SELECT * FROM trip_chat WHERE op=? AND group_id=0 ORDER BY id').all(String(code));
-  const imgs = imgOf(rows.filter((r) => r.kind === 'img').map((r) => r.id));
+  const imgs = imgOf(rows.filter((r) => r.kind === 'img' || r.kind === 'audio').map((r) => r.id));
   const seen = o ? seenOf(code, o) : {};
-  return rows.map((r) => ({ id: r.id, role: r.role, who: r.role === 'driver' ? LABEL.driver : r.role === 'client' ? LABEL.client : LABEL.ops, body: r.body, at: r.created_at, quick: !!r.quick, redacted: !!r.redacted, kind: r.kind || 'msg', img: imgs[r.id] || null, readers: seen[r.id] || [] }));
+  return rows.map((r) => ({ id: r.id, role: r.role, who: r.role === 'driver' ? LABEL.driver : r.role === 'client' ? LABEL.client : LABEL.ops, body: r.body, at: r.created_at, quick: !!r.quick, redacted: !!r.redacted, kind: r.kind || 'msg', img: r.kind === 'img' ? (imgs[r.id] || null) : null, audio: r.kind === 'audio' ? (imgs[r.id] || null) : null, loc: (r.kind === 'loc' && r.lat != null) ? { lat: r.lat, lng: r.lng, label: r.label || '' } : null, readers: seen[r.id] || [] }));
 }
 function unreadOf(code, uid) {
   ensure();
@@ -273,9 +282,9 @@ function gMsgs(g, since) {
   const rows = since
     ? D.db.prepare('SELECT * FROM trip_chat WHERE group_id=? AND id>? ORDER BY id').all(g.id, +since || 0)
     : D.db.prepare('SELECT * FROM trip_chat WHERE group_id=? ORDER BY id').all(g.id);
-  const imgs = imgOf(rows.filter((r) => r.kind === 'img').map((r) => r.id));
+  const imgs = imgOf(rows.filter((r) => r.kind === 'img' || r.kind === 'audio').map((r) => r.id));
   const seen = gSeen(g);
-  return rows.map((r) => ({ id: r.id, role: r.role, who: LABEL[r.role] || r.role, body: r.body, at: r.created_at, quick: !!r.quick, redacted: !!r.redacted, kind: r.kind || 'msg', img: imgs[r.id] || null, readers: seen[r.id] || [] }));
+  return rows.map((r) => ({ id: r.id, role: r.role, who: LABEL[r.role] || r.role, body: r.body, at: r.created_at, quick: !!r.quick, redacted: !!r.redacted, kind: r.kind || 'msg', img: r.kind === 'img' ? (imgs[r.id] || null) : null, audio: r.kind === 'audio' ? (imgs[r.id] || null) : null, loc: (r.kind === 'loc' && r.lat != null) ? { lat: r.lat, lng: r.lng, label: r.label || '' } : null, readers: seen[r.id] || [] }));
 }
 function gMarkRead(g, uid, last) {
   const m = D.db.prepare('SELECT COALESCE(MAX(id),0) mx FROM trip_chat WHERE group_id=?').get(g.id);
@@ -375,17 +384,22 @@ async function route(ctx) {
       list = c.R.operations.filter((o) => ACTIVE.includes(o.status) || has.has(o.code));
       if (who.role === 'staff') list = list.filter((o) => granted(o.code, u.id));
       list = list.filter((o) => AP.isApproved(o));
+      if (who.role === 'ops') list = list.filter((o) => !!access(u, o.code, c));   // chat-ops-own-trips: الأوبريشن يشوف نقلاته بس (نفس منطق access) — كان بيسرد كل النقلات ويقصّها على 80
     } else if (who.role === 'driver') {
       list = c.R.operations.filter((o) => o.driver === who.code && AP.isApproved(o));
     } else if (who.role === 'client') {
       list = c.R.operations.filter((o) => o.client === who.code && AP.isApproved(o));
     } else list = [];
-    const out = list.slice(0, 80).map((o) => {
+    const _per = Math.min(200, Math.max(1, parseInt(url.searchParams.get('per') || '80', 10) || 80));
+    const _page = Math.max(1, parseInt(url.searchParams.get('page') || '1', 10) || 1);
+    const _total = list.length, _pages = Math.max(1, Math.ceil(_total / _per));
+    list = list.slice((_page - 1) * _per, _page * _per);   // chat-trips-paging: باجينيشن بدل قص على 80
+    const out = list.map((o) => {
       const last = D.db.prepare('SELECT id,role,body,kind,created_at FROM trip_chat WHERE op=? AND group_id=0 ORDER BY id DESC LIMIT 1').get(o.code);
       const ur = unreadOf(o.code, u.id);
       return Object.assign(opCard(o), { last: last ? { body: last.kind === 'img' ? '📷 صورة' : last.body, at: last.created_at, role: last.role } : null, unread: ur.unread, msgs: D.db.prepare('SELECT COUNT(*) n FROM trip_chat WHERE op=? AND group_id=0').get(o.code).n });
     }).sort((a, b) => String((b.last && b.last.at) || '').localeCompare(String((a.last && a.last.at) || '')) || String(b.start_date || '').localeCompare(String(a.start_date || '')));
-    return send(res, 200, { me: { role: who.role, label: LABEL[who.role] || '' }, trips: out }), true;
+    return send(res, 200, { me: { role: who.role, label: LABEL[who.role] || '' }, trips: out, total: _total, page: _page, pages: _pages, per: _per }), true;
   }
 
   // GET /api/chat/unread
@@ -420,7 +434,7 @@ async function route(ctx) {
   if (p[2] === 'evidence' && method === 'GET') {
     if (who.role !== 'ops' && who.role !== 'staff') throw forbid('نسخة الدليل للأوبريشن بس');
     const rows = D.db.prepare('SELECT * FROM trip_chat WHERE op=? AND group_id=0 ORDER BY id').all(o.code);
-    const imgs = imgOf(rows.filter((r) => r.kind === 'img').map((r) => r.id));
+    const imgs = imgOf(rows.filter((r) => r.kind === 'img' || r.kind === 'audio').map((r) => r.id));
     const seen = seenOf(o.code, o);
     let chans = [];
     try {
@@ -428,7 +442,7 @@ async function route(ctx) {
       const keys = [String(o.code), scopeOf(o)];
       chans = D.db.prepare(`SELECT * FROM trip_chat_groups WHERE op IN (${keys.map(() => '?').join(',')}) ORDER BY id`).all(...keys).map((g) => ({ id: g.id, name: g.name, kind: g.kind, scope: g.op, members: grpMembers(g.id).map((m) => LABEL[m.role] || m.role), messages: gMsgs(g, 0) }));
     } catch (e) { chans = []; }
-    return send(res, 200, { op: opCard(o), parties: partyLabels(o), count: rows.length, channels: chans, messages: rows.map((r) => ({ id: r.id, role: r.role, username: r.username, body: r.body, at: r.created_at, quick: !!r.quick, redacted: !!r.redacted, kind: r.kind || 'msg', img: imgs[r.id] || null, readers: seen[r.id] || [] })) }), true;
+    return send(res, 200, { op: opCard(o), parties: partyLabels(o), count: rows.length, channels: chans, messages: rows.map((r) => ({ id: r.id, role: r.role, username: r.username, body: r.body, at: r.created_at, quick: !!r.quick, redacted: !!r.redacted, kind: r.kind || 'msg', img: r.kind === 'img' ? (imgs[r.id] || null) : null, audio: r.kind === 'audio' ? (imgs[r.id] || null) : null, loc: (r.kind === 'loc' && r.lat != null) ? { lat: r.lat, lng: r.lng, label: r.label || '' } : null, readers: seen[r.id] || [] })) }), true;
   }
 
   // POST /api/chat/<op>/read
@@ -488,7 +502,7 @@ async function route(ctx) {
     }
     if (method === 'POST' && !p[4]) {
       if (!open) throw bad('الجروب اتقفل — النقلة خلصت، مفيش رسايل جديدة');
-      let b = {}; try { b = (await readBody(req, 4000)) || {}; } catch (e) { throw bad('الطلب غير صالح'); }
+      let b = {}; try { b = (await readBody(req, 4000)) || {}; } catch (e) { throw bad('الرسالة طويلة — الحد ' + MAX_LEN + ' حرف'); }
       const sc = scrub(b.body);
       if (!sc.body) throw bad('الرسالة فاضية');
       if (sc.body.length > MAX_LEN) throw bad('الرسالة أطول من ' + MAX_LEN + ' حرف');
@@ -497,7 +511,7 @@ async function route(ctx) {
       const id = Number(ins.lastInsertRowid);
       gMarkRead(g, u.id, id);
       const others = grpMembers(g.id).filter((m) => m.user_id !== u.id).map((m) => m.user_id);
-      if (others.length) NT.safe(() => NT.notify(others, { title: g.name + ' — ' + o.code, body: (LABEL[myRole || who.role] || '') + ': ' + sc.body.slice(0, 80), url: '/chat.html?op=' + encodeURIComponent(o.code) + '&g=' + g.id, tag: 'tripchatg-' + g.id }));
+      if (others.length) notifyChat(others, o.code, { title: g.name + ' — ' + o.code, body: (LABEL[myRole || who.role] || '') + ': ' + sc.body.slice(0, 80), url: '/chat.html?op=' + encodeURIComponent(o.code) + '&g=' + g.id, tag: 'tripchatg-' + g.id });
       try { D.audit(u.username, 'chat_group_send', 'operations', o.code, { gid: g.id, id, redacted: !!sc.redacted }); } catch (e) {}
       return send(res, 200, { ok: true, id, at, redacted: !!sc.redacted, body: sc.body }), true;
     }
@@ -514,6 +528,50 @@ async function route(ctx) {
     const ur = unreadOf(o.code, u.id);
     if (!since) markRead(o.code, u.id, ur.last_id);
     return send(res, 200, { op: opCard(o), me: { role: who.role, label: LABEL[who.role] || '' }, parties: partyLabels(o), messages: msgs(o.code, since, o), unread: since ? ur.unread : 0, rules: { max_len: MAX_LEN, no_edit: true, no_delete: true, no_phones: true, no_links: true, quick: QUICK[who.role] || [] } }), true;
+  }
+
+  // POST /api/chat/<op>/audio  { name, data(base64), dur } — تسجيل صوتي (webm/opus أو mp4)
+  if (p[2] === 'audio' && method === 'POST') {
+    let b = {}; try { b = (await readBody(req, 8e6)) || {}; } catch (e) { throw bad('التسجيل كبير — الحد 5 ميجا'); }
+    const dur = Math.round(Number(b.dur) || 0);
+    if (!dur || dur < 1) throw bad('مدة التسجيل مش معروفة');
+    if (dur > 120) throw bad('التسجيل أطول من دقيقتين');
+    const buf = Buffer.from(String(b.data || '').replace(/^data:[^,]*,/, ''), 'base64');
+    if (!buf.length) throw bad('التسجيل فاضي');
+    if (buf.length > 5 * 1024 * 1024) throw bad('التسجيل أكبر من 5 ميجا');
+    let ext = null, mime = '';
+    if (buf.slice(0, 4).toString('hex') === '1a45dfa3') { ext = '.webm'; mime = 'audio/webm'; }
+    else if (buf.slice(4, 8).toString('ascii') === 'ftyp') { ext = '.m4a'; mime = 'audio/mp4'; }
+    if (!ext) throw bad('صيغة التسجيل غير مدعومة');
+    const stored = require('node:crypto').randomBytes(16).toString('hex') + ext;
+    fs.mkdirSync(EX.FILES_DIR, { recursive: true });
+    fs.writeFileSync(path.join(EX.FILES_DIR, stored), buf, { mode: 0o600 });
+    const at = D.now();
+    const ins = D.db.prepare("INSERT INTO trip_chat(op,user_id,username,role,body,redacted,quick,kind,created_at) VALUES(?,?,?,?,?,0,0,'audio',?)").run(o.code, u.id, String(u.username || ''), who.role, 'تسجيل صوتي', at);
+    const id = Number(ins.lastInsertRowid);
+    const ins2 = D.db.prepare('INSERT INTO trip_chat_files(chat_id,op,stored,thumb,mime,size,created_at,dur) VALUES(?,?,?,?,?,?,?,?)').run(id, o.code, stored, null, mime, buf.length, at, dur);
+    const fid = Number(ins2.lastInsertRowid);
+    try { D.audit(u.username, 'chat_audio', 'operations', o.code, { id, size: buf.length, dur, mime }); } catch (e) {}
+    markRead(o.code, u.id, id);
+    const ids = participants(o).filter((x) => x.id !== u.id).map((x) => x.id);
+    if (ids.length) notifyChat(ids, o.code, { title: 'تسجيل صوتي — رحلة ' + o.code, body: (LABEL[who.role] || '') + ': تسجيل صوتي', url: '/chat.html?op=' + encodeURIComponent(o.code), tag: 'tripchat-' + o.code });
+    return send(res, 200, { ok: true, id, at, kind: 'audio', audio: { id: fid, url: '/api/chat/file/' + fid, mime, size: buf.length, dur } }), true;
+  }
+
+  // POST /api/chat/<op>/loc  { lat, lng, label } — موقع (الإحداثيات في أعمدة مخصصة، بره فلتر الأرقام)
+  if (p[2] === 'loc' && method === 'POST') {
+    let b = {}; try { b = (await readBody(req, 2000)) || {}; } catch (e) { throw bad('الطلب غير صالح'); }
+    const lat = Number(b.lat), lng = Number(b.lng);
+    if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw bad('إحداثيات غير صالحة');
+    const lbl = String(scrub(String(b.label || '')).body || '').trim().slice(0, 120);
+    const at = D.now();
+    const ins = D.db.prepare("INSERT INTO trip_chat(op,user_id,username,role,body,redacted,quick,kind,created_at,lat,lng,label) VALUES(?,?,?,?,?,0,0,'loc',?,?,?,?)").run(o.code, u.id, String(u.username || ''), who.role, lbl || 'موقع', at, lat, lng, lbl);
+    const id = Number(ins.lastInsertRowid);
+    try { D.audit(u.username, 'chat_loc', 'operations', o.code, { id }); } catch (e) {}
+    markRead(o.code, u.id, id);
+    const ids = participants(o).filter((x) => x.id !== u.id).map((x) => x.id);
+    if (ids.length) notifyChat(ids, o.code, { title: 'موقع في محادثة رحلة ' + o.code, body: (LABEL[who.role] || '') + ': شارك موقعه', url: '/chat.html?op=' + encodeURIComponent(o.code), tag: 'tripchat-' + o.code });
+    return send(res, 200, { ok: true, id, at, kind: 'loc', loc: { lat, lng, label: lbl } }), true;
   }
 
   // POST /api/chat/<op>/img  { name, data(base64) } — صورة كدليل (الأصل محفوظ + نسخة مضغوطة للعرض)
@@ -544,13 +602,13 @@ async function route(ctx) {
     try { D.audit(u.username, 'chat_img', 'operations', o.code, { id, size: up.size, mime: up.mime, thumb: !!thumb, ocr, ocrHits }); } catch (e) {}
     markRead(o.code, u.id, id);
     const ids = participants(o).filter((x) => x.id !== u.id).map((x) => x.id);
-    if (ids.length) NT.safe(() => NT.notify(ids, { title: 'صورة في محادثة رحلة ' + o.code, body: (LABEL[who.role] || '') + ': صورة جديدة', url: '/chat.html?op=' + encodeURIComponent(o.code), tag: 'tripchat-' + o.code }));
+    if (ids.length) notifyChat(ids, o.code, { title: 'صورة في محادثة رحلة ' + o.code, body: (LABEL[who.role] || '') + ': صورة جديدة', url: '/chat.html?op=' + encodeURIComponent(o.code), tag: 'tripchat-' + o.code });
     return send(res, 200, { ok: true, id, at, kind: 'img', img: { id: fid, url: '/api/chat/file/' + fid, orig_url: '/api/chat/file/' + fid + '?orig=1', mime: up.mime, size: up.size }, compressed: !!thumb, ocr, ocr_redacted: ocrRedacted }), true;
   }
 
   // POST /api/chat/<op>
   if (!p[2] && method === 'POST') {
-    let b = {}; try { b = (await readBody(req, 8000)) || {}; } catch (e) { throw bad('الطلب غير صالح'); }
+    let b = {}; try { b = (await readBody(req, 8000)) || {}; } catch (e) { throw bad('الرسالة طويلة — الحد ' + MAX_LEN + ' حرف'); }
     const raw = String(b.body || '');
     if (!raw.trim()) throw bad('اكتب رسالة الأول');
     if (raw.length > MAX_LEN) throw bad('الرسالة طويلة — الحد ' + MAX_LEN + ' حرف');
@@ -565,7 +623,7 @@ async function route(ctx) {
     const ids = participants(o).filter((x) => x.id !== u.id).map((x) => x.id);
     if (ids.length) {
       const preview = sc.body.length > 90 ? sc.body.slice(0, 90) + '…' : sc.body;
-      NT.safe(() => NT.notify(ids, { title: 'رسالة جديدة — رحلة ' + o.code, body: (LABEL[who.role] || '') + ': ' + preview, url: '/chat.html?op=' + encodeURIComponent(o.code), tag: 'tripchat-' + o.code }));
+      notifyChat(ids, o.code, { title: 'رسالة جديدة — رحلة ' + o.code, body: (LABEL[who.role] || '') + ': ' + preview, url: '/chat.html?op=' + encodeURIComponent(o.code), tag: 'tripchat-' + o.code });
     }
     return send(res, 200, { ok: true, id, at, body: sc.body, redacted: sc.redacted, warn: sc.redacted ? 'الأرقام والروابط بتتحجب في المحادثة — الرسالة اتحفظت من غيرها.' : null }), true;
   }

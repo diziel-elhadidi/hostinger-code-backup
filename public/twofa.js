@@ -114,6 +114,9 @@
       var b2 = el('button', { class: 'btn ghost' }, 'تجديد أكواد الطوارئ');
       b2.onclick = regenSelf;
       acts.appendChild(b2);
+      var b4 = el('button', { class: 'btn' }, 'أكواد الاسترجاع (١٠)');
+      b4.onclick = genRecovery;
+      acts.appendChild(b4);
       if (S.me.can_self_disable) {
         var b3 = el('button', { class: 'btn danger' }, 'إيقاف التحقق');
         b3.onclick = disableSelf;
@@ -135,7 +138,7 @@
       var box = el('div', { class: 'box' });
       // رابط مختصر للتطبيق: اسم الشركة العربي بيطوّل الـURI لدرجة إن الـQR يحتاج إصدار أكبر، فبنستخدم اسم قصير.
       var uri = r.uri;
-      try { uri = 'otpauth://totp/' + encodeURIComponent('Diziel') + ':' + encodeURIComponent((S.me && S.me.username) || '') + '?secret=' + r.secret + '&issuer=' + encodeURIComponent('Diziel') + '&algorithm=SHA1&digits=6&period=30'; } catch (e) {}
+      try { uri = 'otpauth://totp/' + encodeURIComponent('Diziel') + ':' + encodeURIComponent((S.me && S.me.username) || '') + '?secret=' + r.secret + '&issuer=' + encodeURIComponent('Diziel'); } catch (e) {}
       try { box.innerHTML = window.DZQR ? DZQR.svg(uri, { size: 210, quiet: 3 }) : ''; }
       catch (e) { box.innerHTML = '<div style="padding:10px;font-size:12px;color:#8E241B;max-width:210px">تعذّر رسم الـQR — استخدم المفتاح اليدوي اللي جانبها.</div>'; }
       qr.appendChild(box);
@@ -166,6 +169,22 @@
       card.appendChild(row); card.appendChild(err);
       S.setup = card; renderMe(); inp.focus();
     }).catch(function (e) { toast(e.message, true); });
+  }
+
+  // أكواد الاسترجاع الجديدة (١٠) — توليد بكود التطبيق الحالي، وتنزيل الملف (قرار محمد عبر Main 2026-12-11)
+  function genRecovery() {
+    ask({ title: 'توليد أكواد الاسترجاع', desc: 'اكتب كود التطبيق الحالي. هيتولّد ١٠ أكواد لمرة واحدة، وأي أكواد قديمة غير مستخدمة هتبطل.', code: true }, async function (v) {
+      try {
+        var r = await fetch('/api/recovery/generate', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' }, credentials: 'same-origin', body: JSON.stringify({ code: String((v && v.code) || '').trim() }) });
+        if (!r.ok) { var j = {}; try { j = await r.json(); } catch (e) {} toast((j && j.error) || 'تعذر التوليد', true); return; }
+        var txt = await r.text();
+        var codes = txt.split(/\r?\n/).filter(function (x) { return /^[A-Z2-9]{5}-[A-Z2-9]{5}$/.test(x.trim()); });
+        if (!codes.length) { toast('الملف رجع فاضي — جرّب تاني', true); return; }
+        var box = codesBox(codes, 'أكواد الاسترجاع — تظهر مرة واحدة بس');
+        var host = $('#viewMe'); if (host) host.insertBefore(box, host.firstChild);
+        toast('اتولّدت ' + codes.length + ' أكواد — نزّل الملف');
+      } catch (e) { toast('تعذر الاتصال بالسيرفر', true); }
+    });
   }
 
   function showCodesOnce(codes, title) {

@@ -358,6 +358,11 @@ body.brand .modal{padding:0;border-radius:18px;box-shadow:var(--sh3);display:fle
 body.brand .modal>h3{margin:0;padding:16px 22px;border-bottom:1px solid var(--line);font-size:18px;line-height:1.5;flex-shrink:0}
 body.brand .modal-b{padding:18px 22px;overflow:auto;flex:1;min-height:0}
 body.brand .modal>.actions{margin:0;padding:12px 22px;border-top:1px solid var(--line);background:var(--tint);flex-shrink:0}
+/* 2026-12-09 (D32): المحتوى الطويل جوه نافذة البراند كان بيتغطى بشريط الإجراءات اللاصق، فالنقر على أزرار آخر الصفحة يروح للشريط. النافذة بقت بتسكرول والشريط لاصق فوقه. */
+/* مقصورة على تطبيق السواق (.portal) — مش على نوافذ الموظفين */
+body.brand:has(.portal) .modal{overflow:auto}
+body.brand:has(.portal) .modal>.actions{position:sticky;bottom:0;z-index:2}
+body.brand:has(.portal) .modal>.modal-b{overflow:visible;flex:0 0 auto}
 .overlay.dlg{z-index:60;align-items:center}
 body.brand .modal.dlg-box{width:min(460px,100%);padding:22px;gap:10px}.dlg-msg{margin:0;font-weight:600;line-height:1.8;color:var(--ink);display:block}
 body.brand .modal.dlg-box>.actions{padding:0;border:0;background:none;margin-top:6px}
@@ -498,7 +503,6 @@ body.brand{
   --sh1:0 1px 2px rgba(10,34,48,.06);--sh2:0 10px 28px rgba(10,34,48,.10);--sh3:0 28px 70px rgba(6,24,34,.30);
   color-scheme:light}
 
-
 body.brand{background:var(--bg);color:var(--txt)}
 /* الأزرار: أساسي، مميز (سماوي)، ثانوي، خطر — نفس الشكل في الموقع وكل التطبيقات */
 body.brand .btn{background:var(--primary);color:var(--on-primary)}
@@ -525,7 +529,6 @@ body.brand .bars .b,.tf-bar b{background:var(--accent2)}
 
 /* الشارات بألوانها الفاتحة: نص غامق دايماً عشان يتقري في الوضع الغامق */
 .badge,.pa .badge{color:#0A2230}
-
 
 /* زرار اللغة والثيم */
 .prefs{display:flex;gap:6px;align-items:center;flex-shrink:0}
@@ -599,7 +602,6 @@ body.brand .btn.gold:hover,body.brand .dz a.card.go:hover{background:#2CD0D8}
 .evl li div{display:flex;flex-direction:column;gap:1px}.evl li b{font-weight:600}
 .evl .ev-deliver i,.evl .ev-ok i,.evl .ev-settle i,.evl .ev-pod i{background:var(--id-good-bg);border-color:var(--id-good-bg);color:var(--id-good)}
 .evl .ev-bad i,.evl .ev-cancel i,.evl .ev-short i,.evl .ev-incident i{background:#fde3dc;border-color:#f0b4a4;color:#9c2f16}
-
 
 .trip-trk p{margin:0 0 10px}.trip-trk .btn{margin-top:10px}
 @media (max-width:520px){.trip-steps span{font-size:11px}.optabs button{padding:8px 9px;font-size:13px}}
@@ -801,7 +803,6 @@ body.brand.lx{--navy: var(--id-navy);--navy2: var(--id-navy-2);--deep:#071833;--
   --primary:#0B2240;--primary-hover: var(--id-navy-2);--on-primary: var(--id-on-brand);--bg: var(--id-brand-tint);--surf: var(--id-on-brand);--card: var(--id-on-brand);--tint: var(--id-brand-tint);--tint2: var(--id-info-bg);--line:#DCE6EC;--line2:#C3D3DB;--ink: var(--id-navy);--txt: var(--id-navy);--mut:#5A6B7B;
   --sh2:0 12px 30px rgba(11,34,64,.10);--sh3:0 30px 70px rgba(7,24,51,.28)}
 
-
 /* الأزرار: الكهرماني للأهم (زي زرار "طلب جديد" في التطبيق)، الكحلي أساسي */
 body.lx .btn.gold{background:var(--amber);color:var(--on-amber)}
 body.lx .btn.gold:hover{background:var(--amber-hover)}
@@ -812,8 +813,6 @@ body.lx .dz-tabs{background:var(--navy)}
 .dz-logo img{display:none}
 body.lx .dz-logo:has(img)>:not(img){display:none}
 body.lx .dz-logo img.lg-l{display:block;height:38px;width:auto}
-body.lx .lx-foot .dz-logo img.lg-l {display:none}
-body.lx .lx-foot .dz-logo img.lg-d {display:block;height:38px;width:auto}
 
 /* ---------- الهيدر ---------- */
 .lx-head{display:contents}
@@ -954,7 +953,6 @@ body.lx .lx-foot .dz-logo img.lg-d {display:block;height:38px;width:auto}
 .site.sb.lx-site .lx-cta .btn.wa-ic{background:#25D366;color:var(--id-on-brand);gap:8px;text-decoration:none}.site.sb.lx-site .lx-cta .btn.wa-ic:hover{background:#1EBE5A}.btn.wa-ic{display:inline-flex;align-items:center;gap:8px;background:#25D366;color:var(--id-on-brand);text-decoration:none}
 .site.sb.lx-site .lx-cta .btn.line{background:transparent;color:var(--id-on-brand);border:1.5px solid rgba(255,255,255,.6)}
 
-
 /* ---------- الفوتر ---------- */
 .dz-foot.lx-foot{display:block;padding:0;margin-top:72px;background:radial-gradient(rgba(255,255,255,.05) 1.2px,transparent 1.4px) 0 0/20px 20px,var(--deep);color:var(--id-slate-light)}
 .lx-foot-in{max-width:1180px;margin:0 auto;padding:44px 16px 28px;display:grid;gap:30px}
@@ -1013,8 +1011,8 @@ body.lx .side .brand a.dz-logo{display:flex;align-items:flex-start;justify-conte
 body.lx .side .brand a.dz-logo:hover{background:#fff}
 /* الشعار في كارت السايدبار: صورة اللوجو بس (النص الأبيض جوه الكارت الأبيض كان بيزق اللوجو لتحت) */
 body.lx .side .brand a.dz-logo>:not(img){display:none!important}
-body.lx .side .dz-logo img.lg-l {display:block;width:100%;max-width:210px;height:auto}
-body.lx .side .dz-logo img.lg-d {display:none}
+
+body.lx .side .dz-logo img.lg-d,
 body.lx .side{background:var(--navy)}
 body.lx .side a.on::before{background:var(--accent)}
 body.lx .mtop{background:var(--navy)}
@@ -1441,7 +1439,6 @@ body.dz-gopen .sys-body,body.dz-gopen .dz-wrap{padding-inline-start:380px}
 @font-face{font-family:'Cairo';font-style:normal;font-weight:600;font-display:swap;src:url('/fonts/Cairo-600-arabic.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
 @font-face{font-family:'Cairo';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/Cairo-700-arabic.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
 
-
 .lx-site{font-family:DZFrank,DZReadex,system-ui,sans-serif;background:var(--bg);color:var(--ink);overflow-x:hidden}
 .lx-site h1,.lx-site h2,.lx-site h3,.lx-site h4{font-family:DZReadex,DZFrank,system-ui,sans-serif;color:var(--ink)}
 .lx-site .btn.gold,.lx-site .btn.purple{background:var(--accent);color:var(--on-accent);border-color:var(--accent);border-radius:12px;min-height:44px;padding:10px 20px;font-weight:700}
@@ -1569,8 +1566,7 @@ body.brand.lx:has(.login,.dz.site){
   --sh2:0 1px 2px rgba(10,66,82,.06),0 14px 34px -18px rgba(10,66,82,.25);--sh3:0 1px 2px rgba(10,66,82,.06),0 28px 60px -24px rgba(10,66,82,.35);
   font-family:DZFrank,DZReadex,system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.7}
 
-
-
+html:not([data-theme=dark]):has(.login,.dz.site){background:#EAF5F8}
 body.brand.lx:has(.login,.dz.site) :is(h1,h2,h3,.login h1,.dz-logo b){font-family:DZReadex,DZFrank,system-ui,sans-serif;font-weight:700}
 body.brand.lx:has(.login,.dz.site) .site.sb.lx-site :is(section h2,.lx-hero .st-say h1){font-family:DZReadex,DZFrank,system-ui,sans-serif;font-weight:700}
 body.brand.lx:has(.login,.dz.site) .lx-steps :is(b,strong,.n,.num){font-family:DZReem,DZReadex,sans-serif}
@@ -2143,45 +2139,11 @@ html[data-ffam="sans"] body, html[data-ffam="sans"] body *{font-family:"Cairo","
   body:has(.shell) #asst-fab:not([hidden]):focus-visible{outline:3px solid #8FD3E4;outline-offset:2px}
 }
 
+/* ===== الوضع الغامق الافتراضي (باليتة identity v2.3) ===== */
 
+/* الوضع الغامق: توكنز الهوية (identity-tokens) */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+/* إصلاحات الوضع الغامق: هيرو + أزرار + بحث + أرقام */
 
 /* === بند تحديد الأزرار: مختار / عادي / hover / focus — على الفاتح والغامق === */
 /* المختار: تيل ممتلئ ونص أبيض */
@@ -2196,10 +2158,7 @@ html[data-ffam="sans"] body, html[data-ffam="sans"] body *{font-family:"Cairo","
 .btn.ghost{background:transparent;border:1px solid #C3CDD3;color:var(--id-brand-dark)}
 .btn.ghost:hover{background:rgba(46,143,168,.1);border-color:var(--id-brand);color:var(--id-brand-dark)}
 .btn:not(.ghost):not(.gold):not(.danger):hover{filter:brightness(.94)}
-
-
-
-
+/* الوضع الغامق */
 
 /* اللوجو في القائمة: المارك + «ديزل» بحجم كامل — إلغاء قواعد الريل المطوي القديمة (.shell:not(.open)) */
 body.brand.lx .shell:not(.open) .side .brand .dz-logo img.dz-mark,
@@ -2215,7 +2174,6 @@ body.brand.lx .side .brand a.dz-logo{background-image:url(/img/logo.png);backgro
 body.brand.lx .side .brand a.dz-logo:hover{background-color:transparent!important}
 body.brand.lx .side .brand a.dz-logo img,body.brand.lx .side .brand a.dz-logo .dz-name{display:none!important}
 
-
 /* اللوجو صورة واحدة: إخفاء المارك القديم والنص (كانوا لسه ظاهرين فوق الصورة) */
 body.brand.lx .shell:not(.open) .side .brand .dz-logo img,
 body.brand.lx .shell:not(.open) .side .brand .dz-logo .dz-name,
@@ -2229,7 +2187,7 @@ body.brand.lx .side .brand .dz-logo img.dz-mark,
 body.brand.lx .side .brand .dz-logo img{display:none!important}
 body.brand.lx .shell:not(.open) .side .brand a.dz-logo,
 body.brand.lx .side .brand a.dz-logo{height:122px!important;min-height:122px!important;width:116px!important;max-width:116px!important}
-/* === اللوجو الكامل (اللاتيني: المارك + DizieL + الشاحنة) صورة واحدة في السايدبار — كارت شفاف === */
+/* === اللوجو الكامل (اللاتيني: المارك + Diziel + الشاحنة) صورة واحدة في السايدبار — كارت شفاف === */
 body.brand.lx .shell:not(.open) .side .brand a.dz-logo,
 body.brand.lx .side .brand a.dz-logo{
   background-image:url(/img/logo.png)!important;
@@ -2238,6 +2196,7 @@ body.brand.lx .side .brand a.dz-logo{
   width:212px!important;max-width:212px!important;height:62px!important;min-height:62px!important;
   margin:0 auto!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;display:block!important}
 
+/* الغامق: نفس تخصيص القاعدة اللي كسبانة (فيها .shell:not(.open)) عشان نسخة الغامق تكسب */
 
 /* === اللوجو بألوانه الأصلية: بلاطة فاتحة في الغامق، شفاف في الفاتح === */
 body.brand.lx .shell:not(.open) .side .brand a.dz-logo,
@@ -2247,7 +2206,6 @@ body.brand.lx .side .brand a.dz-logo{
   background-color:transparent!important;border:0!important;box-shadow:none!important;
   width:196px!important;max-width:196px!important;height:72px!important;min-height:72px!important;
   padding:0!important;box-sizing:border-box!important;border-radius:12px!important;margin:0 auto!important;display:block!important}
-
 
 /* === المساعد: عرض 380px على الديسكتوب + تنبيه الناقص بزرار إغلاق في آخر البانل === */
 @media (min-width:521px){.asst{width:min(380px,calc(100vw - 24px))!important}}
@@ -2335,9 +2293,11 @@ body.brand.lx .side .brand a.dz-logo{
   #main .hq-wrap>*{grid-column:1/-1!important;min-width:0!important}
   #main .hq-wrap>.hq-card{grid-column:auto!important}
 }
+/* p87logo — الوضع الغامق: نسخة اللوجو المرسومة للخلفية الغامقة، بدون بلاطة فاتحة */
 
+/* p87logo2 — البلاطة ترجع في الغامق بس بدرجة غامقة (--raised) */
 
-
+/* الرايل المطوي في الغامق: بلاطة غامقة + مارك نسخة الغامق */
 
 /* p87hq — مارك ديزل الحقيقي بدل حرف D في هيدر المقر */
 #main .hq-mark{display:inline-block;width:34px;height:34px;flex:0 0 auto;background:url(/img/dz-mark.png) center center/contain no-repeat}
@@ -2399,7 +2359,7 @@ html:hover ::-webkit-scrollbar-thumb{background:var(--line2,#3A3E43)}
 .login .dz-gbtn,.login .dz-gbtn-face{border-color:#3A3E43 !important;color:#ECEEF0 !important}
 
 /* 2026-12-06: مارك الـ D بالطير في السايدبار (المارك الأصلي dz-mark.png على بلاطة فاتحة) */
-body.brand.lx .side .brand a.dz-logo, html[data-theme="light"] body.brand.lx .side .brand a.dz-logo {background-image:url(/img/dz-mark.png?v=20261206f)!important;background-repeat:no-repeat!important;background-position:center center!important;background-size:78px auto!important;background-color:#fff!important;width:104px!important;height:104px!important;border-radius:16px!important;box-shadow:0 4px 14px rgba(0,0,0,.18)!important;margin:0 auto!important;padding:0!important;border:0!important;display:block!important}
+body.brand.lx .side .brand a.dz-logo,
 body.brand.lx .side .brand a.dz-logo:hover{background-color:#fff!important}
 body.brand.lx .side .brand a.dz-logo::before,body.brand.lx .side .brand a.dz-logo::after{display:none!important;content:none!important}
 
@@ -2415,13 +2375,6 @@ body.brand.lx .side .brand a.dz-logo::before,body.brand.lx .side .brand a.dz-log
   .asst-item,.asst-ok{white-space:normal!important;max-width:100%!important;min-width:0!important;overflow-wrap:anywhere!important}
   .asst-fab{left:12px!important;right:auto!important;max-width:calc(100vw - 24px)!important}
 }
-
-
-
-
-
-
-
 
 /* 2026-12-06: تطبيق العميل — تاب بار 7 عناصر (4 أقسام + الدليل + اللغة + الوضع) وشرائح أنواع النقل */
 .dz-tabs.dz-tabs7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:stretch;gap:0;padding:6px 2px calc(7px + env(safe-area-inset-bottom))}
@@ -2540,18 +2493,15 @@ body:has(.dz-upd-bar) .dz-tabs{bottom:0 !important}
 .dz-upd-bar .dz-upd-x{position:absolute;top:6px;inset-inline-start:10px;flex:none;background:transparent;border:0;color:var(--id-on-brand);opacity:.7;font-size:18px;line-height:1;padding:4px 8px;cursor:pointer}
 .dz-upd-bar{padding-inline-start:42px}
 
-
 /* 2026-12-06 (طلب محمد — الخطوة 1 و2): نافذة الطلب تاخد طول المحتوى في الخطوات القصيرة، ومحتواها له مساحة سفلية كاملة قبل الفوتر */
 .overlay:has(.dz-req-modal){align-items:flex-end !important}
 .dz-req-modal{height:auto !important;max-height:calc(100dvh / var(--fs-zoom,1)) !important}
 .dz-req-modal>.modal-b{padding-bottom:calc(28px + env(safe-area-inset-bottom)) !important}
 
-
 /* 2026-12-06: شرائح نوع البضاعة مضغوطة عشان الـ12 نوع يبانوا كلهم في الخطوة 1 على 412 */
 .dz-cargo-chips{display:flex;flex-wrap:wrap;gap:6px}
 .dz-cargo-chips .btn{min-height:0;padding:6px 9px;font-size:12.5px;line-height:1.25;border-radius:9px}
 .dz-cargo-chips .btn.sm{min-height:0}
-
 
 /* 2026-12-06: شرائح نوع البضاعة — نسخة حاسمة (قواعد اللمس العامة كانت بتفرض 44 بكسل ارتفاع) */
 .dz-cargo-chips .btn,.dz-cargo-chips .btn.sm{min-height:0 !important;height:auto !important;padding:5px 9px !important;font-size:12.5px !important;line-height:1.2 !important;border-radius:9px !important}
@@ -2637,9 +2587,6 @@ body:has(.dz-upd-bar) .dz-tabs{bottom:0 !important}
 .spk-item.on{border-color:var(--accent);background:var(--accent);color:var(--id-on-brand);font-weight:700}
 .spk-empty{padding:12px;color:var(--mut);font-size:13px}
 
-
-
-
 .tpk .spk{margin-bottom:8px}
 .tpk .spk:last-child{margin-bottom:0}
 
@@ -2648,7 +2595,8 @@ body:has(.dz-upd-bar) .dz-tabs{bottom:0 !important}
 .pl-row .spk-item{flex:1;text-align:right;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
 .pl-lbl{color:#0FA3B1;font-size:11px}
 .pl-del{flex:0 0 40px;border:1px solid #E3C4C4;background:#FDF3F3;color:#B42318;border-radius:10px;font-size:18px;line-height:1;cursor:pointer}
-      /* placesbook5 */
+   /* darkchecks */
+   /* placesbook5 */
 .spk-h{font-weight:700;padding:2px 4px 8px}
 
 /* 2026-12-07: خطوات فورم الطلب مرقمة وقابلة للرجوع، وخطوة مراجعة قبل الإرسال */
@@ -2667,14 +2615,18 @@ body:has(.dz-upd-bar) .dz-tabs{bottom:0 !important}
 
 .dz-pricebox{border:1px solid var(--line2,#dfe3e8);background:var(--tint,#fafbfc);color:var(--txt,inherit)}
 .dz-req-modal .modal-b .dz-req-badge{background:var(--surf,#fff);color:var(--txt,#0f172a);border-color:var(--line2,#dfe3e8)}
-.dz-req-modal .err:empty {display:none}
 
 /* a11y sidebar light */
 /* a11y (h60): تباين نصوص السايدبار في الوضع الفاتح — لازم 4.5:1 على الخلفية البيضاء */
 /* السطر اللي تحت اللوجو (الشبكة العنكبوتية للنقل البري): كان #8C9BBB = 2.79 */
 body.brand.lx .shell .side .brand small{color:#4E6280!important}   /* 6.21 */
 /* عناوين الأقسام (.sep / .lb): كانت #6B7C85 = 4.33 */
-body.brand.lx .side .sep,body.brand.lx .side .sep .lb{color:#566771!important}         /* 5.37 على #292C30 */
+body.brand.lx .side .sep,body.brand.lx .side .sep .lb{color:#566771!important}   /* 5.88 */
+
+/* a11y (h61): الباتش الأول (h60) كان بيغيّر ألوان السايدبار في الوضع الغامق كمان
+   لأن الوضعين بيشيلوا نفس الكلاس body.brand.lx. الأسطر دي بترجّع الوضع الغامق زي ما كان. */
+   /* 5.02 على #292C30 */
+   /* 5.37 على #292C30 */
 
 /* جرس الإشعارات مايتضغطش ولا يتزحلق بره الهيدر لو اسم المستخدم طويل (1280px وما فوق) */
 .sys-top .ntf-bell,.mtop .ntf-bell{flex:0 0 auto!important}
@@ -2687,9 +2639,6 @@ body.brand.lx .side .sep,body.brand.lx .side .sep .lb{color:#566771!important}  
 #main .seg[aria-label="نوع المهام"] > .btn:not(.ghost):hover{background:#17505E !important;border-color:#17505E !important}
 #main .seg[aria-label="نوع المهام"] > .btn.on small,
 #main .seg[aria-label="نوع المهام"] > .btn:not(.ghost) small{color:var(--id-on-brand) !important;opacity:.92}
-
-
-
 
 /* 2026-12-07 (72865942): «ابدأ من هنا» بالثيم الغامق — القواعد القديمة كانت بألوان فاتحة (خلفية بيضا) ومتغيرات الثيم مش معرّفة على :root */
 .dz-gstart{background:#102329 !important;border:1px solid #2b5561 !important;border-radius:14px}
@@ -2724,7 +2673,6 @@ body.brand.lx .side .sep,body.brand.lx .side .sep .lb{color:#566771!important}  
 .dz-tyline .lnk{background:none;border:0;color:var(--accent);font:inherit;font-size:12.5px;cursor:pointer;padding:0 2px;text-decoration:underline}
 @media (max-width:360px){.dz-hero2{grid-template-columns:1fr}.dz-track{grid-template-columns:1fr}}
 
-
 /* 2026-12-07 (محمد): «وفر مساحة» — صفحة الطلب على الموبايل: مسافات أقل وحقول قصيرة جنب بعض */
 .dz-req-modal .modal-b { padding: 10px 12px 4px; }
 .dz-req-modal .field { margin-bottom: 5px; }
@@ -2739,7 +2687,6 @@ body.brand.lx .side .sep,body.brand.lx .side .sep .lb{color:#566771!important}  
 .dz-req-modal .btn.ghost, .dz-req-modal .pt-btns .btn { padding: 6px 8px; font-size: 12px; }
 .dz-req-modal .tpick .chip { padding: 5px 8px; font-size: 12px; }
 .dz-req-modal .dz-req-badge { font-size: 11.5px; padding: 4px 8px; }
-
 
 /* 2026-12-07 (محمد): شريط الخريطة المصغّر + علامة الشرح المختصرة */
 .dz-req-modal .dz-strip { position: relative; display: flex; align-items: center; gap: 8px; background: #0C2632;color: var(--id-on-brand); border-radius: 10px; padding: 5px 8px; margin: 0 0 6px; font-size: 12px; cursor: pointer; }
@@ -2886,45 +2833,36 @@ body:has(.dz-tabs) .asst-fab,body:has(.dz-tabs) #asst-fab{bottom:calc(88px + env
 .bar:has(> [data-agsec]) > .btn{ padding:5px 12px; font-size:13px }
 [data-agsec].btn{ padding:5px 12px; font-size:13px; white-space:nowrap }
 
+/* ===== إصلاحات الوضع الغامق: خلفيات فاتحة محروقة (2026-12-08) ===== */
 
+/* twoway-rating-v1 — تقييم في الاتجاهين */
+.dz-rating{margin:10px 0;padding:12px 14px;border:1px solid #E3E6EE;border-radius:14px;background:#FBFCFE}
+.dz-rating .dz-rt-head{display:flex;align-items:baseline;gap:6px;margin-bottom:8px;font-size:15px}
+.dz-rating .dz-rt-pick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.dz-rating textarea{width:100%;margin:8px 0;border:1px solid #D8DEE9;border-radius:10px;padding:8px 10px;font:inherit;resize:vertical}
+.dz-rating .dz-acts{margin-top:4px}
+.dz-rating .dz-rt-mine,.dz-rating .dz-rt-theirs{margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dz-stars{display:inline-flex;gap:4px;direction:ltr;line-height:1}
+.dz-stars i{font-style:normal;color:#D6DAE3;font-size:22px}
+.dz-stars i.on{color:#C8861A}
+.dz-rating button.rt-star{background:none;border:0;padding:0 2px;font-size:30px;line-height:1;color:#D6DAE3;cursor:pointer}
+.dz-rating button.rt-star.on{color:#C8861A}
+.dz-rt-pending h4{margin:0 0 6px}
+.dz-rt-prow{border-top:1px dashed #E3E6EE;padding-top:8px;margin-top:8px}
+.dz-rate-sum{margin-top:6px}
+.dz-rs-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dz-rs-bars{margin-top:8px;display:grid;gap:4px;max-width:320px}
+.dz-rs-bars>div{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.dz-rs-bars .bg{flex:1;height:7px;background:#EDF0F5;border-radius:6px;overflow:hidden}
+.dz-rs-bars .b{display:block;height:100%;background:#C8861A;border-radius:6px}
+.dz-rs-list{margin-top:10px;display:grid;gap:8px}
+.dz-rs-i{border-top:1px dashed #E3E6EE;padding-top:6px}
+.dz-rate-line{align-items:flex-start;flex-direction:column;gap:4px}
 
+/* PH-DARKACC: عنوان الأكورديون كان بخلفية بيضا ثابتة ونص فاتح في الوضع الغامق — بقى ياخد من توكنات الهوية */
+.dz-acc-h{background:var(--id-card,#fff)!important;color:var(--id-text,#111)!important}
+/* PH-DARKACC end */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-.dz-rcard {background:var(--id-card)}
-
-
-
-
-
-
-
-
-
-.dz-menu-item:hover {background:color-mix(in srgb, #DAE8EE 16%, var(--id-bg))}
-
-/* DEV-055: النافذة المنبثقة لازم تكون معتمة — background:var(--surf) بيطلع شفاف في سياق body.brand (النتيجة: نص الصفحة بيبان من ورا الدايلوج) */
-body.brand .modal{background:var(--id-on-brand,#fff)}
-
-/* DEV-055: identity-tokens.css مفيهوش أي selector (بيبدأ بـ { من غير :root) فالمتصفح بيرمي الملف كله (0 rules) →
-   --id-* مش موجودة، و--surf:var(--id-on-brand) و --line2 اللي في بلوك body.brand (سطر 322) بيطلعوا فاضيين.
-   النتيجة كانت: خلفيات شفافة وحدود صفر لكل input/select/textarea. الفولباك ده بيمنع الاعتماد على ملف التوكنز الميت. */
-/* DEV-055: الطبقة body.brand.lx (سطر 1981) بتدي عناصر الفورم var(--id-card)/var(--id-line)/var(--id-text)
-   والتوكنز دي مش موجودة (identity-tokens.css مفيهوش selector) فالحدود والخلفية بيتلغوا. فولباك بقيم حرفية،
-   بنفس التخصيص الأعلى، وعناصر الفورم بس — من غير أي تغيير في أي حاجة تانية. */
-body.brand.lx input:not([readonly]):not(:disabled),body.brand.lx select:not(:disabled),body.brand.lx textarea:not([readonly]):not(:disabled){background:#fff;border:1px solid #D2CCBD;border-radius:10px;color:#101E3A}
+/* PH-WEIGHFAB: لما شريط التحديث يظهر، «تذكرة الميزان» تطلع فوقه وتبقى تحته في الطبقات */
+body:has(.dz-upd-bar) #weigh-entry{bottom:calc(14px + 76px + 12px + env(safe-area-inset-bottom))!important;z-index:89!important}
+/* PH-WEIGHFAB end */

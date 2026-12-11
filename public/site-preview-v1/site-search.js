@@ -1,7 +1,7 @@
 /* Diziel site search — overlay + live results over /search-index.json */
 (function () {
   if (window.dzSearch) return;
-  var IDX = null, IDX_URL = '/search-index.json?v=b9264bcf', loading = null, cur = 0, rows = [];
+  var IDX = null, IDX_URL = '/search-index.json?v=b21365bc', loading = null, cur = 0, rows = [];
 
   function norm(s) {
     return (s || '')

@@ -60,7 +60,7 @@ body.sx{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.85 "Cairo
    هوية ديزل (نفس ثيم الموقع lx): كحلي #0B2240 + سماوي اللوجو #4AB3CB + أزرق الشعلة #0E5E96
    ==================================================================================== */
 :root{--navy:#0B2240;--deep:#071833;--accent:#4AB3CB;--accent-ink:#16708A;--amber:#4AB3CB;--blue:#0E5E96;--bg:#F3F8FA;--surf:#FFFFFF;--ink:#0B2240;--mut:#5A6B7B;--line:#DCE6EC;--soft:#E4F4F8;--gold:#4AB3CB}
-@media (prefers-color-scheme:dark){:root{--bg:#071A30;--surf:#0F2A44;--ink:#EAF2F7;--mut:#A9BCCB;--line:#1F4262;--accent-ink:#7FD0E2;--soft:#0F3348}}
+
 @font-face{font-family:"Kufi";src:url(/fonts/NotoKufiArabic-var.woff) format("woff");font-weight:100 900;font-display:swap}
 .sx h1,.sx h2{font-family:"Kufi","Plex Arabic",sans-serif;font-weight:800}
 .sx-btn{background:var(--amber);border-color:var(--amber);color:var(--navy)!important;font-weight:700}
@@ -73,7 +73,7 @@ body.sx{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.85 "Cairo
 /* الهيدر */
 .sx-top{position:sticky;top:0;z-index:20;background:var(--surf);color:var(--ink);border-bottom:1px solid var(--line);padding:10px clamp(16px,4vw,48px);gap:10px 20px}
 .sx-logo img{display:block;height:36px;width:auto}.sx-logo .lg-d{display:none}
-@media (prefers-color-scheme:dark){.sx-logo .lg-l{display:none}.sx-logo .lg-d{display:block}}
+
 .sx-nav a{color:var(--ink)!important;font-weight:600}.sx-nav a:hover{color:var(--accent-ink)!important}
 .sx-wa{width:42px;height:42px;border-radius:50%;background:#25D366;color:#fff!important;display:inline-grid;place-items:center;flex-shrink:0;margin-inline-start:auto}
 .sx-wa+.sx-btn{margin-inline-start:0}

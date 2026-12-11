@@ -168,14 +168,14 @@ function create(u, partyCode, b, bad, forbid, nf) {
     picked = pick(channel, amount);
     if (!picked) { const e = new Error('مفيش رقم تحصيل متاح لـ' + channel + ' دلوقتي (الحدود اليومية أو الشهرية اتستخدمت). كلّم الحسابات.'); e.status = 400; throw e; }
     const r = D.db.prepare(`INSERT INTO client_transfers(operation,party,amount,cur,channel,ref_no,transfer_ref,status,note,receipt_name,receipt_mime,receipt_size,receipt_stored,pay_number_id,pay_number,created_by,created_at)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(info.operation, partyCode, amount, 'EGP', channel, refNo, ref, PENDING, note || null, file.name, file.mime, file.size, file.stored, picked.id, picked.address || picked.account_no || '', u.username, now);
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(info.operation, partyCode, amount, 'EGP', channel, refNo, ref, PENDING, note || null, file.name, file.mime, file.size, file.stored, picked.id, picked.address || picked.account_no || picked.iban || '', u.username, now);
     id = Number(r.lastInsertRowid);
     const uu = usedOf(picked);
     D.db.prepare('UPDATE pay_transfer_accounts SET used_today=?,used_today_date=?,used_month=?,used_month_key=? WHERE id=?').run(uu.today + amount, dayKey(), uu.month + amount, monthKey(), picked.id);
-    D.audit(u.username, 'client_transfer', 'client_transfers', String(id), { operation: info.operation, amount, channel, ref: refNo, transfer_ref: ref, number: picked.address || picked.account_no || '' });
+    D.audit(u.username, 'client_transfer', 'client_transfers', String(id), { operation: info.operation, amount, channel, ref: refNo, transfer_ref: ref, number_tail: String(picked.address || picked.account_no || picked.iban || '').slice(-4) });
   });
   D.bump();
-  return { id, operation: info.operation, amount, channel, transfer_ref: ref, status: PENDING, due: info.due, match: Math.abs(amount - info.due) <= EPS, pay_number: picked ? (picked.address || picked.account_no || '') : '' };
+  return { id, operation: info.operation, amount, channel, transfer_ref: ref, status: PENDING, due: info.due, match: Math.abs(amount - info.due) <= EPS, pay_number: picked ? (picked.address || picked.account_no || picked.iban || '') : '' };
 }
 
 function mine(partyCode) {
@@ -222,7 +222,7 @@ function confirm(u, id, b, bad, nf, forbid) {
       date: today, type: 'تحصيل من عميل', party: r.party, operation: r.operation,
       net: r.amount, currency: r.cur, method: r.channel, ref_no: r.transfer_ref,
       pay_proof: 'مرجع', pay_by: u.name || u.username, pay_at: today,
-      notes: ('تحويل ' + r.channel + ' — مرجع التحويل ' + r.transfer_ref + ' · رقم العملية ' + r.ref_no + (r.note ? ' · ' + r.note : '')).slice(0, 400),
+      notes: (r.channel + ' — مرجع التحويل ' + r.transfer_ref + ' · رقم العملية ' + r.ref_no + (r.note ? ' · ' + r.note : '')).slice(0, 400),
     }, u.username);
     D.db.prepare('UPDATE client_transfers SET status=?,decided_by=?,decided_at=?,decision_note=?,ledger_code=? WHERE id=?').run(PAID, u.username, now, b.note ? String(b.note).slice(0, 300) : null, ledgerCode, r.id);
     D.audit(u.username, 'client_transfer_confirm', 'client_transfers', String(r.id), { operation: r.operation, amount: r.amount, ledger: ledgerCode, transfer_ref: r.transfer_ref });
@@ -292,7 +292,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         operation: info.operation, due: info.due, cur: info.cur, cst: info.cst,
         ref: nextRef(info.operation),
         channel: ch || null,
-        pay_number: pv ? (pv.address || pv.account_no || '') : '',
+        pay_number: pv ? (pv.address || pv.account_no || pv.iban || '') : '',
         no_number: !!(on && CHANNELS.includes(ch) && !pv),
         accounts: on && CHANNELS.includes(ch) ? accounts(false).filter((a) => a.channel === ch).map((a) => ({ id: a.id, channel: a.channel, holder: a.holder, bank: a.bank, account_no: a.account_no, iban: a.iban, address: a.address, note: a.note })) : [],
         state: stateOf(info.operation),

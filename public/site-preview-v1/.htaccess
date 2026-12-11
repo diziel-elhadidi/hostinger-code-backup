@@ -1,20 +1,7 @@
-# توحيد الدومين 2026-12-09 (خطوة ٢): new.diziel.app → diziel.com مع الحفاظ على المسار
+# توحيد الدومين 2026-12-09: www.diziel.com → diziel.com (مع الحفاظ على المسار)
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  RewriteCond %{HTTP_HOST} ^new\.diziel\.app$ [NC]
-  # قاعدة main 2026-12-09: التحويل لصفحات HTML بس (مش /api ولا أصول ولا ملفات)
-  RewriteCond %{REQUEST_URI} !^/api/ [NC]
-  RewriteCond %{REQUEST_URI} !\.[a-zA-Z0-9]{1,6}$
-  RewriteRule ^ https://diziel.com%{REQUEST_URI} [R=301,L]
-</IfModule>
-
-# توحيد الدومين 2026-12-09: diziel.app و www.diziel.app → diziel.com (new.diziel.app ما يتأثرش)
-<IfModule mod_rewrite.c>
-  RewriteEngine On
-  RewriteCond %{HTTP_HOST} ^(www\.)?diziel\.app$ [NC]
-  # قاعدة main 2026-12-09: التحويل لصفحات HTML بس (مش /api ولا أصول ولا ملفات)
-  RewriteCond %{REQUEST_URI} !^/api/ [NC]
-  RewriteCond %{REQUEST_URI} !\.[a-zA-Z0-9]{1,6}$
+  RewriteCond %{HTTP_HOST} ^www\.diziel\.com$ [NC]
   RewriteRule ^ https://diziel.com%{REQUEST_URI} [R=301,L]
 </IfModule>
 
@@ -22,8 +9,24 @@ ErrorDocument 404 /404.html
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+  # 11 (2026-12-09): /ar/terms/ نسخة مكررة من /terms/ (نفس الصفحة عربي) → 301
+  RewriteRule ^ar/terms/?$ https://diziel.com/terms/ [R=301,L]
+  # 02: ملفات مش موجودة (sw/manifest) → 404 صريح بدل شل HTML بـ200
+  RewriteRule ^(sw\.js|manifest\.webmanifest|service-worker\.js)$ - [R=404,L]
+  # 11: صفحات إنجليزية مالهاش محتوى → 404 صريح بدل شل 200
+  RewriteRule ^en/(faq|prices)/?$ - [R=404,L]
   RewriteRule ^en/privacy/?$ /privacy/en/index.html [L]
   RewriteRule ^en/account-deletion/?$ /account-deletion/en/index.html [L]
+
+# 2026-12-11: منع تسريب ملفات بيانات/نسخ/أسرار — 404 صريح بدل 200 بصفحة الرئيسية
+# الاستثناءات المسموحة (بيستخدمها البحث في الموقع): places.json و search-index.json
+<IfModule mod_rewrite.c>
+  RewriteRule ^(places|search-index)\.json$ - [L]
+  RewriteRule (^|/)\.(env|git) - [R=404,L]
+  RewriteCond %{REQUEST_URI} !^/(places|search-index)\.json$ [NC]
+  RewriteRule \.(json|db|db-wal|db-shm|sqlite|sqlite3|sql|bak|env|zip|gz|tgz|tar|enc|log|pem|key|crt|ini|yml|yaml)$ - [R=404,L]
+</IfModule>
+
   # المسارات الفعلية (ملفات/مجلدات) تخدم زي ما هي
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
@@ -37,6 +40,14 @@ RewriteCond %{DOCUMENT_ROOT}/prerender/$1.html -f
 RewriteRule ^(.*?)/?$ /prerender/$1.html [L]
 # --- end prerendered marketing routes ---
   RewriteRule ^ index.html [L]
+</IfModule>
+
+# 02 (2026-12-09): هيدرات أمان زي الداشبورد
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Frame-Options "DENY"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
 
 # قاعدة المستخدم: ممنوع أي كاش على html/js/css بعد التحديث
@@ -65,3 +76,8 @@ RewriteRule ^(.*?)/?$ /prerender/$1.html [L]
     Header set Pragma "no-cache"
   </FilesMatch>
 </IfModule>
+
+# 2026-12-11 (خط الإغلاق): منع تقديم نسخ .bak والأرشيفات والملفات الحساسة من الويب
+<FilesMatch "(^\.|\.(bak|old|orig|save|swp|sql|sqlite|db|log|env|zip|tar|gz|tgz|rar|7z)([-.].*)?$)">
+  Require all denied
+</FilesMatch>

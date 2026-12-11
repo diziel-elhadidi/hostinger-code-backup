@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خريطة ديزل (تجريبية - نسخة الأداء)</title>
+<link rel="preload" href="fonts/PlexMap-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/PlexMap-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="leaflet.css">
+<style>
+@font-face{font-family:"Plex Arabic";src:url(fonts/PlexMap-Regular.woff2) format("woff2");font-weight:300 500;font-display:swap}
+@font-face{font-family:"Plex Arabic";src:url(fonts/PlexMap-SemiBold.woff2) format("woff2");font-weight:600 800;font-display:swap}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;font-family:"Plex Arabic",Tahoma,sans-serif;background:#EFD9A2}
+#bar{position:absolute;z-index:1000;top:10px;right:10px;display:flex;gap:6px;direction:rtl}
+#bar button{font:600 14px "Plex Arabic",sans-serif;background:#fff;color:#0B2240;border:1px solid #B9CAD6;border-radius:10px;padding:8px 12px;box-shadow:0 1px 4px rgba(11,34,64,.2);cursor:pointer}
+#bar button.on{background:#0B2240;color:#fff;border-color:#0B2240}
+#map{position:absolute;inset:0;touch-action:none;-webkit-tap-highlight-color:transparent}
+#hint{position:absolute;z-index:1000;bottom:26px;left:50%;transform:translateX(-50%);background:rgba(11,34,64,.88);color:#fff;font:500 13px "Plex Arabic",sans-serif;padding:6px 12px;border-radius:10px;direction:rtl;max-width:80%;text-align:center;transition:opacity .4s}
+#hint.off{opacity:0;pointer-events:none}
+#bar button#loc{background:#0B2240;color:#F3E2B4;border-color:#0B2240}
+#st{position:absolute;z-index:1000;bottom:26px;right:10px;background:rgba(255,255,255,.9);color:#0B2240;font:500 12px "Plex Arabic",sans-serif;padding:3px 8px;border-radius:8px;direction:ltr}
+</style>
+</head>
+<body>
+<div id="bar">
+  <button id="loc" type="button">📍 موقعي</button>
+  <button data-z="6" data-lat="27" data-lng="30.8">مصر z6</button>
+  <button data-z="12" data-lat="30.0444" data-lng="31.2357">القاهرة z12</button>
+  <button data-z="16" data-lat="30.0444" data-lng="31.2357">وسط البلد z16</button>
+</div>
+<div id="map" dir="ltr"></div>
+<div id="st"></div>
+<div id="hint">قرّب لتظهر الشوارع (من زوم 12)، أو اضغط «موقعي»</div>
+<script src="leaflet.js" defer></script>
+<script src="protomaps-leaflet.js" defer></script>
+<script src="diziel-style-gold.js" defer></script>
+<script>
+window.addEventListener("DOMContentLoaded",function(){(function () {
+  var q = new URLSearchParams(location.search);
+  var map = L.map('map', { attributionControl: true, maxZoom: 18, zoomSnap: 1 })
+    .setView([+q.get('lat') || 30.0444, +q.get('lng') || 31.2357], +q.get('z') || 11);
+  var st = document.getElementById('st');
+  function upd() { st.textContent = 'z' + map.getZoom(); document.querySelectorAll('#bar button').forEach(function (b) { b.classList.toggle('on', +b.dataset.z === map.getZoom()); }); }
+  map.on('zoomend', upd); upd();
+  document.querySelectorAll('#bar button').forEach(function (b) {
+    b.onclick = function () { map.setView([+b.dataset.lat, +b.dataset.lng], +b.dataset.z, { animate: false }); };
+  });
+
+  // hint: streets exist in the tiles only from z12; hide it once the user is zoomed in or after 8 s
+  var hint = document.getElementById('hint');
+  function hintUpd() { hint.classList.toggle('off', map.getZoom() >= 12); }
+  map.on('zoomend', hintUpd); hintUpd();
+  setTimeout(function () { hint.classList.add('off'); }, 8000);
+  // my location: asks permission only when the button is pressed
+  var locLayer = null, locBtn = document.getElementById('loc');
+  locBtn.onclick = function () {
+    if (!navigator.geolocation) { hint.textContent = 'المتصفح لا يدعم تحديد الموقع'; hint.classList.remove('off'); return; }
+    locBtn.textContent = '… جاري التحديد';
+    map.locate({ setView: false, enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  };
+  map.on('locationfound', function (e) {
+    locBtn.textContent = '📍 موقعي';
+    if (locLayer) map.removeLayer(locLayer);
+    locLayer = L.layerGroup([
+      L.circle(e.latlng, { radius: e.accuracy, color: '#0E5E96', weight: 1, fillColor: '#4AB3CB', fillOpacity: 0.15 }),
+      L.circleMarker(e.latlng, { radius: 7, color: '#fff', weight: 2, fillColor: '#0E5E96', fillOpacity: 1 })
+    ]).addTo(map);
+    map.setView(e.latlng, Math.max(14, Math.min(16, map.getBoundsZoom(e.bounds, false))), { animate: false });
+    hint.textContent = 'دقة التحديد حوالي ' + Math.round(e.accuracy) + ' متر'; hint.classList.remove('off');
+    setTimeout(function () { hint.classList.add('off'); }, 4000);
+  });
+  map.on('locationerror', function (e) {
+    locBtn.textContent = '📍 موقعي';
+    hint.textContent = e.code === 1 ? 'لم يتم السماح بالوصول للموقع. فعّله من إعدادات المتصفح' : 'تعذر تحديد الموقع، حاول تاني';
+    hint.classList.remove('off');
+  });
+  var TILES = q.get('tiles') || 'egypt.pmtiles';   // swap to arab pmtiles when ready: ?tiles=/map/arab-YYYYMMDD.pmtiles
+  var layer = protomapsL.leafletLayer({
+    url: TILES, maxDataZoom: 14,
+    backgroundColor: DizielStyle.colors.land,
+    paintRules: DizielStyle.paintRules, labelRules: DizielStyle.labelRules,
+    attribution: '© OpenStreetMap contributors — Diziel'
+  });
+  layer.addTo(map);                       // draw immediately, do not wait for fonts
+  map.attributionControl.setPrefix(false);
+  DizielStyle.addWaterLabels(map);
+  // fonts load in parallel; the 2 subset weights (Regular covers 300-500, SemiBold 600-800), then redraw labels once
+  var redraw = function () { try { layer.rerenderTiles(); } catch (e) {} };
+  Promise.all([600, 400].map(function (w) { return document.fonts.load(w + ' 14px "Plex Arabic"', 'Aa أبج'); }))
+    .then(redraw).catch(function () {});
+})();});
+</script>
+</body>
+</html>

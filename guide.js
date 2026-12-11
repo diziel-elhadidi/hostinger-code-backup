@@ -155,7 +155,7 @@ function getGuide(u, reqRole) {
   seedSteps();
   const c = K.computeAll();
   const ops = c.R.operations.filter(o => o.status !== 'ملغاة');
-  const role = STEPS[reqRole] ? reqRole : roleFor(u, c);
+  const role = roleFor(u, c);   // 2026-12-11 (قرار Main): الدور من الجلسة، مش من الكويري
   const rows = D.db.prepare('SELECT * FROM guide_steps WHERE role=? ORDER BY ord').all(role);
   const states = new Map(D.db.prepare('SELECT step_id, status FROM user_guide_state WHERE user_id=? AND role=?').all(u.id, role).map(r => [r.step_id, r.status]));
   let prefs = {}; try { prefs = u.prefs ? JSON.parse(u.prefs) : {}; } catch {}

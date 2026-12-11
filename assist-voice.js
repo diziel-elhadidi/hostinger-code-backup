@@ -32,6 +32,25 @@ const RATE = new Map();   // u.id → [timestamps]  (حاجز انفجار لح�
 const MAX_Q = +(process.env.ASSIST_MAX_Q || 500);
 const VOICE_DAILY = +(process.env.ASSIST_VOICE_DAILY || 60);
 const SPEAK_DAILY = +(process.env.ASSIST_SPEAK_DAILY || 200);
+
+// DEV-121 (قرار Main 2026-12-11): فلتر نص خفيف على كلام المساعد — يمنع أي URL ويقصّ الطول.
+// مش فلتر محتوى ومش فلتر معنى: الرد لازم يفضل مفيد زي ما هو.
+const SAY_MAX = +(process.env.ASSIST_SAY_MAX || 600);
+const TLD = 'com|net|org|io|app|eg|sa|ae|dev|co|info|me|ly|link|site|xyz|online|store';
+function cleanSay(t) {
+  let s = String(t == null ? '' : t);
+  s = s.replace(/\b(?:https?|ftp):\/\/[^\s<>"'«»]+/gi, ' ');          // http:// https:// ftp://
+  s = s.replace(/\bmailto:[^\s<>"']+/gi, ' ');                          // mailto:
+  s = s.replace(/\bwww\.[^\s<>"'«»]+/gi, ' ');                          // www.
+  s = s.replace(new RegExp('\\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.(?:' + TLD + ')\\b(?:\\/[^\\s<>"\'«»]*)?', 'gi'), ' ');   // دومين عريان
+  s = s.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  if (s.length > SAY_MAX) {
+    const cut = s.slice(0, SAY_MAX), sp = cut.lastIndexOf(' ');
+    s = (sp > SAY_MAX * 0.6 ? cut.slice(0, sp) : cut).trim() + '…';
+  }
+  return s;
+}
+const SAY_EMPTY = 'معلش، مفيش رد واضح على السؤال ده. جرّب تسأل بطريقة تانية.';
 try {
   D.db.exec("CREATE TABLE IF NOT EXISTS assist_use_log (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, kind TEXT, day TEXT, created_at INTEGER)");
   D.db.exec("CREATE INDEX IF NOT EXISTS assist_use_day ON assist_use_log(day, kind, user_id)");
@@ -238,7 +257,8 @@ async function answerFor(u, ctx, q) {
     const s = list.find(x => x.path === link) || list.find(x => x.path !== '#/' && link.startsWith(x.path + '/'));
     if (s) linkLabel = s.title; else link = '';   // مسار مش في الجرد = بنشيله
   }
-  return { answer: ans.slice(0, 1200), link, linkLabel, hits: h };
+  const said = cleanSay(ans);   // فلتر خفيف: شيل أي URL + سقف طول
+  return { answer: (said || SAY_EMPTY), link, linkLabel, hits: h };
 }
 
 async function tts(text, model) {
@@ -285,7 +305,8 @@ async function route(ctx) {
     if (overDaily(u, 'speak', SPEAK_DAILY)) return send(res, 429, { error: 'وصلت للحد اليومي للنطق (' + SPEAK_DAILY + ').' }), true;
     logUse(u, 'speak');
     let b; try { b = await ctx.readBody(req, 4000); } catch (e) { return send(res, 400, { error: 'النص مش مقروء' }), true; }
-    const text = String((b && b.text) || '').replace(/\s+/g, ' ').trim().slice(0, 900);
+    if (b && b.text != null && typeof b.text !== 'string') return send(res, 400, { error: 'النص لازم يكون نص' }), true;   // TEXT_NOT_STRING
+    const text = cleanSay(String((b && b.text) || '').replace(/\s+/g, ' ').trim().slice(0, 900));
     if (text.length < 2) return send(res, 400, { error: 'مفيش نص يتقري' }), true;
     const key = crypto.createHash('sha1').update(VOICE + '|' + text).digest('hex');
     let wav = cacheGet(key), fromCache = !!wav;
@@ -300,4 +321,4 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { route, answerFor, MAX_Q, VOICE_DAILY, SPEAK_DAILY, dayCount, logUse, overDaily };
+module.exports = { route, answerFor, MAX_Q, VOICE_DAILY, SPEAK_DAILY, SAY_MAX, cleanSay, dayCount, logUse, overDaily };

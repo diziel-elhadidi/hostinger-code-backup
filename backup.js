@@ -9,7 +9,21 @@
 const fs = require('node:fs'); const path = require('node:path'); const crypto = require('node:crypto'); const zlib = require('node:zlib'); const { DatabaseSync } = require('node:sqlite');
 const D = require('./db');
 
-const KEY_FILE = path.join(D.DATA_DIR, 'backup-sync.key'); const STATE_FILE = path.join(D.DATA_DIR, 'backup-sync.json'); const FILES_DIR = path.join(D.DATA_DIR, 'files'); const TMP_DIR = path.join(D.DATA_DIR, 'backups');
+const KEY_FILE = path.join(D.DATA_DIR, 'backup-sync.key');
+// 2026-12-11: تشفير النسخة على السيرفر قبل ما تطلع — مفتاح مستقل عن مفتاح السحب، ومايتطبعش في أي رسالة
+const ENC_KEY_FILE = path.join(D.DATA_DIR, 'backup-enc.key');
+function getEncKey(create) {
+  try { const b = Buffer.from(fs.readFileSync(ENC_KEY_FILE, 'utf8').trim(), 'base64'); if (b.length === 32) return b; } catch {}
+  if (!create) return null;
+  const b = crypto.randomBytes(32); fs.mkdirSync(D.DATA_DIR, { recursive: true }); fs.writeFileSync(ENC_KEY_FILE, b.toString('base64') + '\n', { mode: 0o600 }); return b;
+}
+// DZENC1 | iv(12) | tag(16) | ciphertext — AES-256-GCM، فلو بايت واحد اتغيّر الفك بيرفض
+function encryptGz(gz) {
+  const key = getEncKey(true); const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const body = Buffer.concat([c.update(gz), c.final()]);
+  return Buffer.concat([Buffer.from('DZENC1'), iv, c.getAuthTag(), body]);
+} const STATE_FILE = path.join(D.DATA_DIR, 'backup-sync.json'); const FILES_DIR = path.join(D.DATA_DIR, 'files'); const TMP_DIR = path.join(D.DATA_DIR, 'backups');
 function getKey(create) {
   try { const k = fs.readFileSync(KEY_FILE, 'utf8').trim(); if (k.length >= 40) return k; } catch {}
   if (!create) return null;
@@ -44,8 +58,8 @@ async function publicRoute({ req, res, p, method, send, readBody, HttpErr, ip })
   if (throttled()) throw new HttpErr(429, 'محاولات كثيرة');
   if (!keyOk(req.headers['x-backup-key'])) { noteFail(); throw new HttpErr(401, 'مفتاح النسخ الاحتياطي غير صحيح'); }
   if (method === 'GET' && !p[1]) {
-    const s = snapshot(); const name = `diziel-${stamp()}.db.gz`; saveState({ last_pull: new Date().toISOString(), last_bytes: s.bytes, last_gz: s.gz.length, last_name: name, last_ip: ip || '' }); D.audit('drive-backup', 'backup_export', 'settings', name, { bytes: s.bytes });
-    res.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Length': s.gz.length, 'Content-Disposition': `attachment; filename="${name}"`, 'X-Backup-Name': name, 'X-Backup-Sha256': s.sha, 'X-Backup-Bytes': String(s.bytes), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(s.gz); return true;
+    const s = snapshot(); const enc = encryptGz(s.gz); const name = `diziel-${stamp()}.db.gz.enc`; saveState({ last_pull: new Date().toISOString(), last_bytes: s.bytes, last_gz: enc.length, last_name: name, last_ip: ip || '' }); D.audit('drive-backup', 'backup_export', 'settings', name, { bytes: s.bytes });
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': enc.length, 'Content-Disposition': `attachment; filename="${name}"`, 'X-Backup-Name': name, 'X-Backup-Sha256': s.sha, 'X-Backup-Enc': 'aes-256-gcm', 'X-Backup-Bytes': String(s.bytes), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(enc); return true;
   }
   if (method === 'GET' && p[1] === 'files' && !p[2]) return send(res, 200, { files: fileList() }), true;
   if (method === 'GET' && p[1] === 'file' && p[2]) { const n = path.basename(String(p[2])); if (!/^[a-f0-9]{32}\.[a-z0-9]{1,8}$/.test(n)) throw new HttpErr(404, 'غير موجود'); const full = path.join(FILES_DIR, n); if (!fs.existsSync(full)) throw new HttpErr(404, 'غير موجود');
@@ -54,7 +68,13 @@ async function publicRoute({ req, res, p, method, send, readBody, HttpErr, ip })
   throw new HttpErr(404, 'غير موجود');
 }
 // حالة النسخ كما يراها مدير النظام (والتنبيه لو النسخ وقف)
-function status() { const s = state(); const hours = s.last_ack ? Math.round((Date.now() - Date.parse(s.last_ack)) / 3600000) : null; return { configured: !!getKey(false), last_pull: s.last_pull || null, last_ack: s.last_ack || null, last_name: s.ack_name || s.last_name || null, bytes: s.last_bytes || null, gz: s.last_gz || null, files: s.ack_files ?? null, missing: s.ack_missing ?? null, folder: s.ack_folder || null, hours, late: hours != null && hours > 50, local_files: fileList().length }; }
+function status() {
+  const s = state();
+  const hours = s.last_ack ? Math.round((Date.now() - Date.parse(s.last_ack)) / 3600000) : null;
+  const pullHours = s.last_pull ? Math.round((Date.now() - Date.parse(s.last_pull)) / 3600000) : null;
+  const stage = !getKey(false) ? 'no_key' : !s.last_pull ? 'no_pull' : !s.last_ack ? 'pulled_no_ack' : hours > 50 ? 'ack_stale' : 'ok';
+  return { configured: !!getKey(false), enc: !!getEncKey(false), stage, last_pull: s.last_pull || null, pull_hours: pullHours, last_ack: s.last_ack || null, last_name: s.ack_name || s.last_name || null, bytes: s.last_bytes || null, gz: s.last_gz || null, files: s.ack_files ?? null, missing: s.ack_missing ?? null, folder: s.ack_folder || null, hours, late: (pullHours != null && pullHours > 26) || (hours != null && hours > 50), local_files: fileList().length };
+}
 
 function keepDays() { try { var v = +require('./db').getSettings().backup_keep_days; return v > 0 ? Math.round(v) : 30; } catch (e) { return 30; } }   // 2026-12-07: مدة الاحتفاظ بنسخ قاعدة البيانات (افتراضي 30 يوم)
 function script(base, key) { return SCRIPT.replace('__BASE__', base).replace('__KEY__', key).replace('__KEEP__', String(keepDays())); }
@@ -97,7 +117,7 @@ function get_(path) {
 function backupNow() {
   var started = Date.now(); var root = folder_(null, FOLDER_NAME); var dbDir = folder_(root, 'قاعدة البيانات'); var fDir = folder_(root, 'المرفقات');
   // 1) قاعدة البيانات
-  var r = get_('/api/backup-export'); var h = r.getHeaders(); var name = h['X-Backup-Name'] || h['x-backup-name'] || ('diziel-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.db.gz');
+  var r = get_('/api/backup-export'); var h = r.getHeaders(); var name = h['X-Backup-Name'] || h['x-backup-name'] || ('diziel-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.db.gz.enc');
   dbDir.createFile(r.getBlob().setName(name));
   // 2) المرفقات الجديدة فقط
   var have = {}; var it = fDir.getFiles(); while (it.hasNext()) { have[it.next().getName()] = true; }
@@ -108,7 +128,7 @@ function backupNow() {
     fDir.createFile(get_('/api/backup-export/file/' + encodeURIComponent(list[i].name)).getBlob().setName(list[i].name)); added++;
   }
   // 3) النسخ القديمة
-  var all = []; it = dbDir.getFiles(); while (it.hasNext()) { var f = it.next(); if (/^diziel-.*\\.db\\.gz$/.test(f.getName())) all.push(f); }
+  var all = []; it = dbDir.getFiles(); while (it.hasNext()) { var f = it.next(); if (/^diziel-.*\\.db\\.gz(\\.enc)?$/.test(f.getName())) all.push(f); }
   all.sort(function (a, b) { return b.getDateCreated() - a.getDateCreated(); });
   for (var j = KEEP_DAYS; j < all.length; j++) all[j].setTrashed(true);
   // 4) تأكيد للنظام

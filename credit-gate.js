@@ -8,7 +8,7 @@ const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
 const r2 = (v) => Math.round(v * 100) / 100;
 
 function check(offerCode) {
-  const f = D.db.prepare('SELECT code,client,price,tons,trucks_needed,currency FROM offers WHERE code=?').get(offerCode);
+  const f = D.db.prepare('SELECT * FROM offers WHERE code=?').get(offerCode);
   if (!f) return { ok: false, why: 'offer_not_found' };
   let R;
   try { const c = K.computeAll(); R = c.R || c; } catch (e) { return { ok: false, why: 'compute_failed', msg: e.message }; }
@@ -22,7 +22,8 @@ function check(offerCode) {
   if (perTruck == null) perTruck = N(f.price);
   const order = r2(perTruck * trucks);
   const after = r2(open + order);
-  const over = limit > 0 && after > limit;
+  const onCredit = String(f.pay_terms || '') === 'credit' || (!f.pay_terms && N(p.credit_days) > 0);
+  const over = limit > 0 ? after > limit : onCredit && after > 0;
   return {
     ok: true, client: f.client, client_name: p.name || f.client, limit, open, order, after, over,
     ratio: limit > 0 ? Math.round(after / limit * 100) / 100 : null,
@@ -47,7 +48,7 @@ function tripValue(op, offerRow) {
   return r2(Math.max(0, v - wq));   // العرض المقبول محسوب أصلاً في open_wo_value — منحسبش قيمته مرتين
 }
 // تقييم عام: بيرجّع الأرقام والرسالة، ومش بيرمي
-function evaluate(clientCode, value) {
+function evaluate(clientCode, value, opts) {
   let R;
   try { const c = K.computeAll(); R = c.R || c; } catch (e) { return null; }
   const p = (R.parties || []).find((x) => x.code === clientCode);
@@ -56,8 +57,11 @@ function evaluate(clientCode, value) {
   const open = r2(N(p.balance) + N(p.open_wo_value));
   const order = r2(N(value));
   const after = r2(open + order);
-  const over = limit > 0 && after > limit;
-  const msg = 'العميل ' + (p.name || clientCode) + ' بعده الالتزام ده هيبقى عليه ' + after.toLocaleString('en-US') + ' على حد ائتمان ' + limit.toLocaleString('en-US') + ' (×' + (limit > 0 ? Math.round(after / limit * 100) / 100 : '-') + ') — المفتوح دلوقتي ' + open.toLocaleString('en-US') + ' والالتزام الجديد ' + order.toLocaleString('en-US') + '.';
+  // الحد صفر = مفيش آجل: بيترفض اللي على الحساب بس (آجل، أو عميل ليه أيام سماح ومحددش ميعاد دفع)
+  const pt = String((opts && opts.payTerms) || '');
+  const onCredit = !!opts && (pt === 'credit' || (!pt && N(p.credit_days) > 0));
+  const over = limit > 0 ? after > limit : onCredit && after > 0;
+  const msg = limit <= 0 ? 'العميل ' + (p.name || clientCode) + ' حده الائتماني صفر: الآجل مش متاح. حدد الدفع مقدم أو عند التسليم، أو اعمل له تقييم ائتماني.' : 'العميل ' + (p.name || clientCode) + ' بعده الالتزام ده هيبقى عليه ' + after.toLocaleString('en-US') + ' على حد ائتمان ' + limit.toLocaleString('en-US') + ' (×' + (limit > 0 ? Math.round(after / limit * 100) / 100 : '-') + ') — المفتوح دلوقتي ' + open.toLocaleString('en-US') + ' والالتزام الجديد ' + order.toLocaleString('en-US') + '.';
   return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over, msg, status: p.credit_status || null };
 }
 

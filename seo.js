@@ -233,7 +233,7 @@ function homeSsr(base) {
 <h1>${esc(HOME_COPY.h1)}</h1>
 <p>${esc(HOME_COPY.sub)}</p>
 ${homeCopyHtml()}
-${`<div class="sx-cta"><div><b>عايز تعرف سعر شحنتك؟</b><span>اطلب عرض سعر وهنرد عليك بسعر مكتوب قبل ما تتحرك.</span></div><div class="sx-cta-b"><a class="sx-btn" href="${esc(base)}/ar/quote">سجّل طلب نقل الآن</a>${waLink() ? `<a class="sx-btn line" href="${esc(waLink())}" rel="nofollow">تواصل معانا</a>` : ''}</div></div>`}
+${`<div class="sx-cta"><div><b>عايز تعرف سعر شحنتك؟</b><span>اطلب عرض سعر وهنرد عليك بسعر مكتوب قبل ما تتحرك.</span></div><div class="sx-cta-b"><a class="sx-btn" href="https://diziel.com/ar/quote">سجّل طلب نقل الآن</a>${waLink() ? `<a class="sx-btn line" href="${esc(waLink())}" rel="nofollow">تواصل معانا</a>` : ''}</div></div>`}
 <h2>خطوط نقل مطلوبة</h2><ul>${rows}</ul><p><a href="/heavy-transport-egypt">النقل الثقيل في مصر</a> • <a href="/road-freight-egypt">النقل البري للبضائع</a> • <a href="/cargo">أنواع الحمولات</a> • <a href="/routes">كل خطوط النقل</a> • <a href="/cities">المحافظات والمدن</a> • <a href="/trucks">أنواع الشاحنات</a></p>
 </div>`;
   const faqBlock = `<section class="sx-faq" id="ssr-faq"><h2>أسئلة شائعة</h2>${faq.map(([qq, a]) => `<details><summary>${esc(qq)}</summary><p>${esc(a)}</p></details>`).join('')}<p class="sx-more"><a href="/faq">كل الأسئلة</a> • <a href="/prices">أسعار النقل</a> • <a href="/routes">خطوط النقل</a> • <a href="/trucks">أنواع الشاحنات</a></p></section>`;
@@ -285,7 +285,7 @@ function routePage(base, a, z) {
   const body = `<h1>نقل بضائع من ${esc(a)} إلى ${esc(z)}</h1>
 <p class="sx-lead">نقل بري من ${esc(a)} إلى ${esc(z)} على مسافة حوالي <b>${n0(d.km)} كم</b>${approx}.${main ? ` السعر الاسترشادي لتريلا ${c.base_tons} طن: <b>${priceStr(main)}</b>.` : ''} الشاحنة بتظهر على الخريطة من موبايل السائق لحد التسليم.</p>
 ${ABOUT[a] || ABOUT[z] ? `<ul class="sx-facts">${ABOUT[a] ? `<li><b>${esc(a)}:</b> ${esc(ABOUT[a])}</li>` : ''}${ABOUT[z] ? `<li><b>${esc(z)}:</b> ${esc(ABOUT[z])}</li>` : ''}</ul>` : ''}
-${qs.length ? `<h2>السعر الاسترشادي حسب الوزن</h2><div class="sx-tw"><table><thead><tr><th scope="col">الوزن</th><th scope="col">السعر الاسترشادي</th><th scope="col">للطن</th></tr></thead><tbody>${qs.map(([t, x]) => `<tr><td>${t} طن</td><td>${priceStr(x)}</td><td>${n0(x.per_ton)} جنيه</td></tr>`).join('')}</tbody></table></div><p class="sx-note">الوزن الأقل من ${c.base_tons} طن بيتحاسب كرحلة كاملة. ${esc(c.note || '')}</p>` : ''}
+${qs.length ? `<h2>السعر الاسترشادي حسب الوزن (حاسبة الطن)</h2><div class="sx-tw"><table><thead><tr><th scope="col">الوزن</th><th scope="col">السعر الاسترشادي</th><th scope="col">للطن</th></tr></thead><tbody>${qs.map(([t, x]) => `<tr><td>${t} طن</td><td>${priceStr(x)}</td><td>${n0(x.per_ton)} جنيه</td></tr>`).join('')}</tbody></table></div><p class="sx-note">الوزن الأقل من ${c.base_tons} طن بيتحاسب كرحلة كاملة. الجدول ده للطن — السيراميك بيتسعّر بالبالتة من قايمة العميل. ${esc(c.note || '')}</p>` : ''}
 ${ex.length ? `<h2>السعر ده جاي منين؟</h2><div class="sx-tw"><table><caption>شرائح المسافة على الخط ده</caption><thead><tr><th scope="col">الجزء من المسافة</th><th scope="col">كم</th><th scope="col">جنيه للطن لكل كيلو</th><th scope="col">جنيه للطن</th></tr></thead><tbody>${ex.map(s => `<tr><td>${n0(s.from)} – ${n0(s.to)} كم</td><td>${n0(s.km)}</td><td>${s.rate}</td><td>${s.amount.toLocaleString('en-US')}</td></tr>`).join('')}</tbody></table></div><p>مجموع الشرائح = سعر الطن، وبيتضرب في ${c.base_tons} طن. <a href="/prices">طريقة حساب الأسعار</a></p>` : ''}
 <h2>الشاحنات المناسبة</h2><p>${TRUCKS.slice(0, 6).map(t => `<a href="/trucks/${t.s}">${esc(t.n)}</a>`).join(' • ')} — اختار النوع حسب البضاعة. <a href="/trucks">دليل أنواع الشاحنات</a></p>
 ${cta(`اطلب نقلة من ${a} إلى ${z}`)}
@@ -380,7 +380,7 @@ function agentPage(base) {
   <div class="ag-go"><button class="sx-btn" type="button" id="ag-otp-go">أكّد الحساب</button><button class="sx-btn ghost" type="button" id="ag-otp-again">ابعته تاني</button></div>
   <p class="ag-err" id="ag-otp-msg" role="alert"></p>
 </div>
-<div class="full ag-go"><button class="sx-btn" type="submit">سجّل كوكيل</button></div>
+<div class="full ag-go"><button class="sx-btn" type="submit">سجّل كوكيل</button><span class="sx-note">عندك حساب؟ <a href="/agent/">ادخل حساب الوكيل</a></span></div>
 </form></section>
 ${faqHtml(faq)}`;
   return page(base, { title: `أصبح وكيل ${b} — اكسب من تسجيل السائقين ومن كل نقلة | ${brandT()}`, desc: `اشتغل وكيل رسمي لـ${b} في منطقتك: ${fee} جنيه لكل سائق أو مالك يتسجّل ويشتغل، و${pct}% من قيمة نقلاتهم. سجّل طلبك أونلاين.`, canon: '/become-agent', body, ld: [faqLd(faq)], crumbs: [['اصبح وكيل ' + b, '/become-agent']], scripts: ['/agent-join.js'] });

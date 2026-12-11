@@ -3,7 +3,7 @@
 // 2026-12-07: توسيع العقد — كمية + مدة + شروط + طريقة سداد + أساس السعر + صلاحية العرض + رقم عقد متسلسل.
 const D = require('./db');
 const READ_ROLES = ['admin', 'executive', 'sales_mgr', 'sales'];   // 7 ديسمبر: العمليات اتشالت من تسعير عقود العملاء
-const PRICE_ROLES = ['admin', 'executive', 'ops_mgr', 'operations'];
+const PRICE_ROLES = ['admin', 'executive'];   // 2026-12-10 (قرار Main): الشروط التجارية مع المبيعات/الإدارة، والأوبريشن مش بيسعّر عقود
 const CUR = ['EGP', 'SAR', 'USD', 'AED'];
 const BASIS = ['trip', 'ton', 'month', 'total'];
 const BASIS_AR = { trip: 'للنقلة', ton: 'للطن', month: 'للشهر', total: 'إجمالي العقد' };
@@ -40,6 +40,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
 
   if (method === 'POST' && p[1] && p[2] === 'price') {
     if (!PRICE_ROLES.includes(String(u.role))) throw forbid('تسعير العقود للعمليات والإدارة بس');
+    try { require('./finpermit').check(u, 'payments'); } catch (e2) { if (e2 && e2.status) throw forbid(e2.message || 'FIN_DENIED'); throw e2; }   // 2026-12-11 (قرار Main): تسعير العقد بيمشي على طبقة التصاريح
     const c = D.db.prepare('SELECT * FROM client_contracts WHERE id=?').get(+p[1]);
     if (!c) throw nf('العقد غير موجود');
     if (c.status === 'مرفوض') throw bad('العقد مرفوض — مش هيتسعّر.');

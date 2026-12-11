@@ -8,7 +8,7 @@
 // القوائم النهائية (PL-01 كليوباترا · PL-09 ICON): سعر نهائي × سولار بس، ممنوع أي هامش. PL-08 معلّق.
 const D = require('./db');
 
-const FUEL_REF = 20.5;                    // السعر اللي القوائم اتبنت عليه (pricing.js:83)
+const { FUEL_REF, FUEL_REF_DATE, FUEL_REF_NOTE } = require('./fuel-ref');   // رقم واحد في مكان واحد: fuel-ref.js
 const FINAL_LISTS = ['PL-01', 'PL-09'];   // PL-08 لسه معلّق (تكلفة ولا نهائي)
 // قاعدة الوحدة (قرار 2026-12-10): ممنوع مقارنة سعر بوحدة تانية. القايمة بالبالتة والسطر للنقلة = مفيش مقارنة، ومفيش رقم بيطلع.
 const UNIT_BASIS = { trip: 'للنقلة', ton: 'للطن', pallet: 'للبالتة' };
@@ -285,7 +285,7 @@ function applyIntl(sheetPrice, opts) {
 }
 
 // ---- البوابة: أي سعر بيتحسب أو بيتكتب لازم يعدي من هنا ----
-function quotePrice(q) {
+function quotePriceUnit(q) {
   const L = layer();
   if (!L.enabled) return { ok: true, skipped: true, quoted_price: q.price == null ? null : +q.price, floor_price: null };
   const r = resolve(q);
@@ -293,7 +293,7 @@ function quotePrice(q) {
   // قاعدة الوحدة: لو طالب السعر قال الوحدة بتاعته، ولازم تكون نفس وحدة القائمة. غير كده مفيش مقارنة ولا رقم.
   if (q && q.basis) {
     const want = UNIT_BASIS[r.unit] || null;
-    if (want && want !== String(q.basis)) {
+    if (r.unit && String(r.unit) !== String(q.basis)) {
       return { ok: false, code: 'BASIS_MISMATCH', matched: true, list: r.list || null, list_name: r.list_name || null,
         unit: r.unit, list_basis: want, basis: String(q.basis), floor_price: null, quoted_price: null, price: null,
         reason: 'قائمة ' + (r.list || '') + ' ' + want + ' والسطر ' + q.basis + ' — مفيش مقارنة بين وحدتين مختلفتين' };
@@ -457,4 +457,30 @@ function supplierCost(q) {
   return null;
 }
 
+
+// 2026-12-10: الكمية في السطر — القاع للوحدة × الكمية. الكمية من السطر أولًا، وبعدها حمولة الشحنة (للطن بس).
+function quotePrice(q) {
+  const r = quotePriceUnit(q);
+  if (!r || r.skipped) return r;
+  const unit = r.unit || null;
+  const lineQty = q && q.qty != null && +q.qty > 0 ? +q.qty : null;
+  const shipTons = q && q.shipment_tons != null && +q.shipment_tons > 0 ? +q.shipment_tons : null;
+  const qty = lineQty || (unit === 'ton' ? shipTons : null);
+  const qtySource = lineQty ? 'line' : (qty ? 'shipment' : null);
+  if (!unit || unit === 'trip') return Object.assign({}, r, { qty: null, qty_source: null });
+  if (r.floor_price == null) return Object.assign({}, r, { qty: qty, qty_source: qtySource });
+  if (!qty) return Object.assign({}, r, { ok: true, code: 'NO_QTY', qty: null, qty_source: null, floor_price: null,
+    reason: 'الكمية مش مكتوبة — مفيش قاع للمقارنة (' + (UNIT_BASIS[unit] || unit) + ')' });
+  const out = Object.assign({}, r);
+  out.unit_floor = r.floor_price; out.unit_price = r.quoted_price; out.qty = qty; out.qty_source = qtySource;
+  out.floor_price = rnd(r.floor_price * qty, layer().round);
+  if (r.quoted_price != null) out.quoted_price = rnd(r.quoted_price * qty, layer().round);
+  const given = q.price == null ? out.quoted_price : +q.price;
+  out.price = given;
+  const ok = given != null && given >= out.floor_price - 1e-9;
+  out.ok = ok;
+  if (!ok) { out.code = r.type === 'final' ? 'BELOW_FINAL' : 'BELOW_FLOOR';
+    out.reason = 'السعر ' + given + ' أقل من القاع ' + out.floor_price + ' (' + qty + ' ' + (UNIT_BASIS[unit] || unit) + ' من قائمة ' + (r.list || '') + ')'; }
+  return out;
+}
 module.exports = { FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf  , INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed };

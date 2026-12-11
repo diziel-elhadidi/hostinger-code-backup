@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خريطة ديزل (تجريبية)</title>
+<link rel="stylesheet" href="leaflet.css">
+<style>
+@font-face{font-family:"Plex Arabic";src:url(/fonts/IBMPlexSansArabic-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Plex Arabic";src:url(/fonts/IBMPlexSansArabic-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Plex Arabic";src:url(/fonts/IBMPlexSansArabic-SemiBold.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Plex Arabic";src:url(/fonts/IBMPlexSansArabic-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+html,body{margin:0;height:100%;font-family:"Plex Arabic",Tahoma,sans-serif;background:#F6F8FD}
+#bar{position:absolute;z-index:1000;top:10px;right:10px;display:flex;gap:6px;direction:rtl}
+#bar button{font:600 14px "Plex Arabic",sans-serif;background:#fff;color:#0B2240;border:1px solid #B9CAD6;border-radius:10px;padding:8px 12px;box-shadow:0 1px 4px rgba(11,34,64,.2);cursor:pointer}
+#bar button.on{background:#0B2240;color:#fff;border-color:#0B2240}
+#map{position:absolute;inset:0}
+#st{position:absolute;z-index:1000;bottom:26px;right:10px;background:rgba(255,255,255,.9);color:#0B2240;font:500 12px "Plex Arabic",sans-serif;padding:3px 8px;border-radius:8px;direction:ltr}
+</style>
+</head>
+<body>
+<div id="bar">
+  <button data-z="6" data-lat="27" data-lng="30.8">مصر z6</button>
+  <button data-z="12" data-lat="30.0444" data-lng="31.2357">القاهرة z12</button>
+  <button data-z="16" data-lat="30.0444" data-lng="31.2357">وسط البلد z16</button>
+</div>
+<div id="map" dir="ltr"></div>
+<div id="st"></div>
+<script src="leaflet.js"></script>
+<script src="protomaps-leaflet.js"></script>
+<script src="diziel-style.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var map = L.map('map', { attributionControl: true, maxZoom: 18, zoomSnap: 1 })
+    .setView([+q.get('lat') || 27, +q.get('lng') || 30.8], +q.get('z') || 6);
+  var st = document.getElementById('st');
+  function upd() { st.textContent = 'z' + map.getZoom(); document.querySelectorAll('#bar button').forEach(function (b) { b.classList.toggle('on', +b.dataset.z === map.getZoom()); }); }
+  map.on('zoomend', upd); upd();
+  document.querySelectorAll('#bar button').forEach(function (b) {
+    b.onclick = function () { map.setView([+b.dataset.lat, +b.dataset.lng], +b.dataset.z, { animate: false }); };
+  });
+  // انتظر الخط قبل الرسم، وإلا الأسماء تترسم بخط بديل
+  Promise.all([400, 500, 600, 700].map(function (w) { return document.fonts.load(w + ' 14px "Plex Arabic"', 'Aa أبج'); }))
+    .catch(function () {})
+    .then(function () {
+      protomapsL.leafletLayer({
+        url: './egypt.pmtiles', maxDataZoom: 14,
+        backgroundColor: DizielStyle.colors.land,
+        paintRules: DizielStyle.paintRules, labelRules: DizielStyle.labelRules,
+        attribution: '© OpenStreetMap contributors — Diziel'
+      }).addTo(map);
+      map.attributionControl.setPrefix(false);
+      DizielStyle.addWaterLabels(map);
+    });
+})();
+</script>
+</body>
+</html>

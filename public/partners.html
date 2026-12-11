@@ -51,7 +51,8 @@ textarea{min-height:76px;resize:vertical}
 .btn[disabled]{opacity:.6;cursor:default}
 .err{color:#B3261E;font-size:14px;min-height:20px;margin-top:10px}
 .ok{background:var(--id-good-bg);border:1px solid var(--id-good);color:var(--id-good);border-radius:var(--id-radius-sm);padding:16px;font-size:15px}
-.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.hp{position:absolute;left:auto;right:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;clip-path:inset(50%)}
+html,body{max-width:100%;overflow-x:hidden}
 .otp{display:none}
 .otp.on{display:block}
 .roles{max-width:760px;margin:34px auto 0;padding:0 16px}
@@ -145,6 +146,10 @@ textarea{min-height:76px;resize:vertical}
         <div class="field full">
           <button class="btn" type="submit" id="send">إرسال طلب التسجيل</button>
         </div>
+        <p class="sub" id="docs-note" style="margin:10px 0 0;line-height:1.7">
+          التسجيل مجاني ومفتوح. المستندات (البطاقة، الرخصة، ملكية أو عقد العربية) بنطلبها قبل أول نقلة، مش قبل التسجيل.<br>
+          <span dir="ltr" style="display:block;margin-top:6px">Registration is free. Documents (ID, licence, truck ownership or lease) are required before your first trip, not before you register.</span>
+        </p>
       </div>
       <div class="err" id="err" role="alert"></div>
     </form>
@@ -227,8 +232,8 @@ textarea{min-height:76px;resize:vertical}
 
   function done() {
     var card = $('signup');
-    card.innerHTML = '<div class="ok"><b>تم استلام طلبك.</b><br>' +
-      'طلبك اتسجل وبانتظار مراجعة الإدارة. بعد الموافقة بيتعمل حسابك، وهتوصلك طريقة الدخول (بكود على إيميلك) وترفع مستنداتك من حساب المورد.</div>' +
+    card.innerHTML = '<div class="ok"><b>وصلنا طلبك وهيتراجع.</b><br>' +
+      'الحساب بيتفتح بعد المراجعة، والمستندات هتتطلب قبل أول نقلة.</div>' +
       '<p class="sub" style="margin-top:14px">تقدر تقفل الصفحة دلوقتي.</p>';
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
   }

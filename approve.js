@@ -1,4 +1,6 @@
 'use strict';
+// 2026-12-09: الرقم القومي المؤقت يعدّي الاعتماد على تيست بس (مربوط بالبيئة، مش بالكود)
+const nidOk = (row) => { const NG = require('./nidguard'); return /^\d{14}$/.test(String((row || {}).national_id || '').trim()) && !(NG.isPh(row) && !NG.allowsPlaceholder()); };
 // موافقات الإدارة على السجلات: أي عميل / مورد / شاحنة / سائق / طلب (عرض) / عملية يضيفه غير الإدارة يبقى "بانتظار الموافقة".
 // السجل المعلّق لا يُستخدم في أي طلب أو عملية أو حركة حساب، والعملية المعلّقة لا تتحرك من مكانها، حتى توافق الإدارة.
 // استثناء: العميل الجديد. عرضه يتعتمد ويتحول لأمر شغل وهو معلّق، واعتماده شرط قبل فتح التشغيل (بياناته الكاملة بتتطلب عند التشغيل).
@@ -64,6 +66,10 @@ function pending(u) {
   if (!topMgr) return { records: R.keep, signups: [], team: [], duplicates: [], test };   // مدير القسم: سجلات قسمه فقط. طلبات التسجيل وحسابات الأطراف للإدارة العليا
   return { records: R.keep, signups: S.keep, team: T.keep, duplicates: require('./identity').duplicates(c).filter(g => !g.rows.every(r => looksTest(r.label, r.value))), test };   // مجموعات التكرار التجريبية بتتشال من العرض (مفيش حذف)   // duplicates: بيانات متكررة اتسجلت قبل منع التكرار، للمراجعة   // team: حسابات موظفين أضافها مفوَّض عميل أو مورد
 }
+// عرض النظام الكامل للاعتمادات — للأتمتة فقط، من غير أي حساب بشري بصلاحيات إدارة.
+// الهوية هنا وهمية (id=-1) ومش بتسجّل دخول، ومفيش حساب في users ليه دور admin.
+const SYSTEM_VIEW = { id: -1, username: 'system-automation', name: 'أتمتة النظام', role: 'admin', lead: false };
+const pendingAll = () => pending(SYSTEM_VIEW);
 const count = (u) => { const p = pending(u); return p.records.length + p.signups.length + (p.team || []).length; };   // العداد من غير البيانات التجريبية
 
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
@@ -103,7 +109,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
           const _miss = _def.steps.filter((x) => !x[1](_row)).map((x) => x[0]);
           if (_miss.length >= 1) throw bad('مينفعش اعتماد العربية: ناقصة ' + _miss.length + ' من ' + _def.steps.length + ' بيانات أساسية (' + _miss.join('، ') + '). كمّلها الأول، والحفظ كمسودة مسموح.'); }
       }
-      if (e === 'drivers') { const miss = [!/^\d{14}$/.test(String(r.national_id || '').trim()) && 'الرقم القومي (14 رقم)', !String(r.license_no || '').trim() && 'رقم رخصة القيادة', !r.license_exp && 'انتهاء رخصة القيادة'].filter(Boolean); if (miss.length) throw bad('بيانات السائق ناقصة قبل الاعتماد: ' + miss.join('، ')); }   // PH-06-F04: التسجيل مفتوح، والاعتماد يشترط الرخصة والبطاقة
+      if (e === 'drivers') { const miss = [!nidOk(r) && 'الرقم القومي (14 رقم)', !String(r.license_no || '').trim() && 'رقم رخصة القيادة', !r.license_exp && 'انتهاء رخصة القيادة'].filter(Boolean); if (miss.length) throw bad('بيانات السائق ناقصة قبل الاعتماد: ' + miss.join('، ')); }   // PH-06-F04: التسجيل مفتوح، والاعتماد يشترط الرخصة والبطاقة
       if (e === 'parties' && b.sales_emp) { const em = c.maps.emp.get(String(b.sales_emp)); if (!em || em.role !== 'سيلز') throw bad('موظف السيلز غير صحيح'); patch.sales_emp = em.code; }
       if (e === 'trucks' && b.ops_emp) { const em = c.maps.emp.get(String(b.ops_emp)); if (!em || em.role !== 'أوبريشن') throw bad('موظف الأوبريشن غير صحيح'); patch.ops_emp = em.code; }
     } else {
@@ -126,4 +132,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   }
   throw nf();
 }
-module.exports = { pending, DUALW, route, stampNew, refBlocked, isApproved, count, ENTS, PENDING, OK, NO };
+module.exports = { pendingAll, SYSTEM_VIEW, pending, DUALW, route, stampNew, refBlocked, isApproved, count, ENTS, PENDING, OK, NO };

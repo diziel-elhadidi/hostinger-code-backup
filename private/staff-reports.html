@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>بلاغات عامة — ديزل</title>
+<style>
+@font-face{font-family:Alexandria;src:url('/app/staff/alex-400-arabic.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Alexandria;src:url('/app/staff/alex-500-arabic.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Alexandria;src:url('/app/staff/alex-700-arabic.woff2') format('woff2');font-weight:700;font-display:swap}
+:root{--bg:#0B0F13;--s1:#0F1419;--s2:#161C23;--s3:#141A21;--acc:#48AFC7;--acc-ink:#04222B;--ink:#F1EEE6;--line:#27303A;--muted:#A9B0BA}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Alexandria,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.6}
+header{position:sticky;top:0;z-index:20;min-height:64px;display:flex;justify-content:space-between;align-items:center;
+  padding:10px 14px;background:rgba(11,15,19,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header b{font-size:15px;font-weight:700;color:var(--ink)}
+header a{color:var(--muted);font-size:12.5px;text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:6px 12px}
+header a:active{background:var(--s3);color:var(--ink)}
+main{max-width:1000px;margin:0 auto;padding:16px 14px 50px}
+h1{font-size:17px;font-weight:700;margin:6px 0 14px;color:var(--ink)}
+.card{background:var(--s2);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row b{font-size:14px;font-weight:700;color:var(--ink)}
+.tag{font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--s3);color:var(--muted);border:1px solid var(--line)}
+.t-jadid{background:rgba(72,175,199,.14);color:var(--acc);border-color:rgba(72,175,199,.35)}
+.t-ok{background:rgba(72,175,199,.14);color:var(--acc);border-color:rgba(72,175,199,.35)}
+.t-no{background:rgba(224,108,94,.12);color:#E06C5E;border-color:rgba(224,108,94,.35)}
+.meta{font-size:12.5px;color:var(--muted)}
+.det{white-space:pre-wrap;margin:10px 0;font-size:13px;color:var(--ink);background:var(--s3);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.imgs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.imgs a{display:block;width:110px;height:110px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--s3)}
+.imgs img{width:100%;height:100%;object-fit:cover}
+textarea{width:100%;padding:10px 12px;background:var(--s2);border:1px solid var(--line);border-radius:12px;color:var(--ink);font-family:inherit;font-size:13px;margin:8px 0}
+textarea::placeholder{color:var(--muted)}
+button{padding:10px 16px;border:0;border-radius:12px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.b-ok{background:var(--acc);color:var(--acc-ink)}
+.b-no{background:transparent;color:#E06C5E;border:1px solid rgba(224,108,94,.45)}
+.empty{color:var(--muted);text-align:center;padding:30px;font-size:13px}
+</style>
+</head>
+<body>
+<header><b>بلاغات عامة</b><a href="/staff/">رجوع للوحة</a></header>
+<main><h1>صندوق مراجعة البلاغات</h1><div id="list" class="empty">بيتحمّل…</div></main>
+<script src="/staff-reports.js"></script>
+</body>
+</html>

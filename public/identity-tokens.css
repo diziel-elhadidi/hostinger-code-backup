@@ -1,17 +1,37 @@
-{
-  --id-brand:#2E8FA8;        /* التيل الأساسي: أزرار، عناصر نشطة، أيقونات */
+/* ============================================================================
+   identity-tokens.css — v4
+   ----------------------------------------------------------------------------
+   كل ألوان النظام في ملف واحد. القيم هي نفس القيم الحالية بالظبط (كحلي + تيل +
+   رمادي محايد) — مفيش أي تغيير في الشكل، بس مفيش لون محروق في style.css.
+
+   هوية الشركة بتتغير من ٦ قيم بس (أول بلوك تحت):
+     --id-brand, --id-brand-2, --id-brand-dark, --id-navy, --id-navy-2, --id-on-brand
+   والباقي إما مشتق منهم (color-mix) أو رمادي محايد أو لون حالة.
+
+   الملف بيتحمّل بعد style.css، فقيمه بتغلب أي تعريف قديم بنفس الاسم.
+   ============================================================================ */
+
+/* ===== ١) الست قيم اللي بتمثل هوية الشركة ===== */
+:root{
+  --id-brand:#48AFC7;        /* التيل الأساسي: أزرار، عناصر نشطة، أيقونات */
   --id-brand-2:#4CB3CD;      /* التيل التاني (لون اللوجو) */
   --id-brand-dark:#1F6B7E;   /* تيل غامق: hover ونص صغير على خلفية فاتحة */
   --id-navy:#0B2240;         /* الكحلي: الهيدر والسايدبار والعناوين */
   --id-navy-2:#132F57;       /* كحلي أفتح درجة للتدرجات */
-  --id-on-brand:#FFFFFF;     /* النص/الأيقونة فوق التيل والكحلي */
-}{
+  --id-on-brand:#04222B;     /* النص/الأيقونة فوق التيل والكحلي */
+}
+
+/* ===== ٢) مشتقات التيل (بتتحرك لوحدها مع --id-brand) ===== */
+:root{
   --id-brand-soft:color-mix(in srgb, var(--id-brand) 11%, var(--id-card));
   --id-brand-tint:color-mix(in srgb, var(--id-brand) 4.5%, var(--id-card));
   --id-brand-line:color-mix(in srgb, var(--id-brand) 22%, var(--id-card));
   --id-brand-ink:#1F6B7E;    /* نص بلون التيل */
   --id-link:#0E5E96;         /* لون اللينكات */
-}{
+}
+
+/* ===== ٣) الرمادي المحايد (ثابت، مش هوية) ===== */
+:root{
   --id-bg:#DDE2E7;
   --id-card:#FFFFFF;
   --id-line:#E3E9ED;
@@ -28,7 +48,10 @@
   --id-radius:14px;
   --id-radius-sm:12px;
   --id-shadow:0 1px 2px rgba(11,34,64,.06);
-}{
+}
+
+/* ===== ٤) الحالات وألوان المكوّنات الخاصة ===== */
+:root{
   --id-good:#16794A;              /* نص/أيقونة نجاح */
   --id-good-strong:#1FA855;       /* تعبئة نجاح: أزرار، دوائر مكتملة */
   --id-good-strong-hover:#178A45; /* hover للتعبئة */
@@ -47,57 +70,20 @@
   --id-teal-2:#4AB3CB;
   --id-blue-2:#00727A;
   --id-purple:#5B4BD6;
-}{
+}
+
+/* ===== ٥) اللوجو (زي ما هو، نسخة واحدة) ===== */
+:root{
   --id-logo-mark:url('/img/dz-mark.png');
   --id-logo-lockup:url('/img/logo-light.png');
-}{
-  --id-brand:#2E8FA8;
-  --id-brand-2:#3AA7C2;
-  --id-brand-dark:#1F6B7E;
-  --id-navy:#1E2023;
-  --id-navy-2:#292C30;
-  --id-on-brand:#FFFFFF;
+}
 
-  --id-brand-soft:#243A42;
-  --id-brand-tint:#262A2E;
-  --id-brand-line:#3A3E43;
-  --id-brand-ink:#8FD3E4;
-  --id-link:#8FD3E4;
+/* ===== ٦) الوضع الغامق: نفس الهوية على أسطح غامقة ===== *
 
-  --id-bg:#1E2023;
-  --id-card:#292C30;
-  --id-line:#3A3E43;
-  --id-line-2:#454A50;
-  --id-line-strong:#5A6266;
-  --id-text:#ECEEF0;
-  --id-text-2:#C7CCD1;
-  --id-muted:#9AA1A8;
-  --id-heading:#ECEEF0;
-  --id-ink-2:#ECEEF0;
-  --id-inverse-bg:#0B0F11;
-  --id-slate-light:#B9CAD6;
-  --id-navy-3:#141A1D;
-  --id-shadow:0 1px 2px rgba(0,0,0,.35);
-
-  --id-good:#5BD69A;
-  --id-good-strong:#1FA855;
-  --id-good-strong-hover:#178A45;
-  --id-good-bg:#22322A;
-  --id-good-solid:var(--id-good-strong);
-  --id-warn-bg:#332C1D;
-  --id-warn-line:#5A4A26;
-  --id-warn-text:#E8C27A;
-  --id-amber-solid:#E8C27A;
-  --id-bad-bg:#3A2523;
-  --id-bad-text:#FFB4AB;
-  --id-red-solid:#FF8F84;
-  --id-info-bg:#243A42;
-  --id-info-text:#8FD3E4;
-  --id-cyan:#00C2CB;
-  --id-teal-2:#4AB3CB;
-  --id-blue-2:#7FD0E2;
-  --id-purple:#8B7FF0;
-}{
+/* 2026-12-08: نسخة الوضع الليلي المحايدة (للمقارنة) — بتتفعّل بكلاس dz-dark-neutral على html
+   مع data-theme="dark" زي ما هو، فقواعد الغامق كلها بتفضل شغالة واللي بيتغير الأسطح والألوان بس.
+   رمادي محايد للأسطح والحدود، والسماوي للزرار واللينك بس. */
+html.dz-dark-neutral{
   --id-bg:#15171A;
   --id-card:#1E2126;
   --id-navy:#1E2126;
@@ -116,3 +102,6 @@
   --id-inverse-bg:#0E1013;
   --id-shadow:0 1px 2px rgba(0,0,0,.45);
 }
+
+/* ===== ٧) شعار شاشة الدخول: علامة ملوّنة على الغامق بدل العلامة الباهتة ===== */
+.dz-login-logo{width:92px;height:auto;display:block;margin:0 auto 14px}

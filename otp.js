@@ -11,7 +11,7 @@ const TTL = 10 * 60 * 1000, MAX_TRIES = 5, COOLDOWN = 30 * 1000, GRACE_DAYS = 7;
 const NON_STAFF = ['portal', 'driver', 'applicant', 'agent'];
 const staffRole = (role) => !NON_STAFF.includes(role);
 const hashOf = (u, code, salt) => crypto.createHash('sha256').update(`${salt || ''}|${u.id}|${u.salt || ''}|${code}`).digest('hex');
-const SECURE_CK = () => process.env.COOKIE_SECURE === '1';
+const SECURE_CK = () => process.env.COOKIE_SECURE !== '0';   // Secure افتراضيًا، زي كوكي الجلسة في server.js (2026-12-09)
 const mask = (e) => { const [a, b] = String(e).split('@'); return (a.length <= 2 ? a[0] : a.slice(0, 2)) + '***@' + b; };
 function issue(u) {   // يرجّع { code, cookie } أو null لو لسه في فترة الانتظار بين الإرسالين
   const row = D.db.prepare('SELECT sent_at FROM login_otp WHERE user_id=?').get(u.id); if (row && Date.now() - row.sent_at < COOLDOWN) return null;

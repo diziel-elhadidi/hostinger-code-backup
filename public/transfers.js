@@ -10,6 +10,7 @@
   const tm = (s) => String(s || '').slice(0, 16).replace('T', ' ');
   const badge = (txt, color) => H('span', { style: 'display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:' + color + '22;color:' + color + ';border:1px solid ' + color + '55' }, txt);
   const CH = ['تحويل بنكي', 'إنستاباي', 'فودافون كاش'];
+  const tail = (s) => (s ? '…' + String(s).slice(-4) : '—');   // الرقم الكامل مبيتعرضش في شاشات الموظفين
 
   window.DZ_TRANSFERS = async function (main) {
     main.textContent = '';
@@ -45,7 +46,7 @@
           H('td', {}, r.party_name || r.party),
           H('td', {}, money(r.amount)),
           H('td', {}, r.channel),
-          H('td', { dir: 'ltr' }, r.pay_number || '—'),
+          H('td', { dir: 'ltr' }, tail(r.pay_number)),
           H('td', { dir: 'ltr' }, r.ref_no),
           H('td', { dir: 'ltr' }, r.transfer_ref),
           H('td', {}, money(r.due)),
@@ -94,7 +95,7 @@
         H('p', { class: 'muted' }, 'كل رقم/حساب له حد يومي وشهري. عند إنشاء التحويل النظام بياخد أول رقم عنده مساحة للمبلغ ويسجله على التحويل، والعدادات بتتحدث في نفس المعاملة. لو مفيش رقم عنده مساحة العميل بيشوف رسالة واضحة بدل ما يتحول لرقم عشوائي.'),
         list.length ? H('table', { class: 'tbl' }, H('thead', {}, H('tr', {}, ['النوع', 'الصاحب', 'البنك', 'الرقم/العنوان', 'حد يومي', 'مستخدم اليوم', 'حد شهري', 'مستخدم الشهر', 'الحالة', ''].map((x) => H('th', {}, x)))),
           H('tbody', {}, list.map((a) => H('tr', {},
-            H('td', {}, a.channel), H('td', {}, a.holder || '—'), H('td', {}, a.bank || '—'), H('td', { dir: 'ltr' }, a.address || a.account_no || '—'),
+            H('td', {}, a.channel), H('td', {}, a.holder || '—'), H('td', {}, a.bank || '—'), H('td', { dir: 'ltr' }, tail(a.address || a.account_no)),
             H('td', {}, a.daily_limit == null ? '—' : money(a.daily_limit)), H('td', {}, money(a.used_today_now || 0)),
             H('td', {}, a.monthly_limit == null ? '—' : money(a.monthly_limit)), H('td', {}, money(a.used_month_now || 0)),
             H('td', {}, a.active ? badge('مفعّل', '#2a9d8f') : badge('موقوف', '#b3261e')),

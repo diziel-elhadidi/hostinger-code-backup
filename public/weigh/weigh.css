@@ -62,21 +62,6 @@ textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%) translateY(140%);background:#0b2240;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;max-width:92vw;transition:transform .22s ease;z-index:50;box-shadow:0 8px 24px rgba(11,34,64,.25)}
 .toast.show{transform:translateX(-50%) translateY(0)}
 .toast.err{background:var(--bad)}
-@media (prefers-color-scheme:dark){
-  :root{--ink:#e8eef5;--ink2:#a3b1bf;--line:#25323f;--bg:#0d141b;--card:#141d26}
-  .bar{background:#0d5b64}
-  .row{background:#16202a}.row:active{background:#1b2733}
-  .tab{background:#16202a}
-  .sideform{background:#16202a}
-  .num,.file,textarea{background:#0f1720;color:var(--ink)}
-  .badge{background:#1d2731}
-  .badge.ok{background:#10291d;border-color:#1e4a35}
-  .badge.wait{background:#2a2314;border-color:#4a3c1e}
-  .badge.bad{background:#2a1715;border-color:#4d2a25}
-  .badge.auto{background:#1e1a2e;border-color:#372f52}
-  .nophoto{background:#121a23}
-  .card.err{background:#241514;border-color:#4d2a25;color:#f0b7ae}
-}
 
 /* بطاقة «رحلتك الحالية» للسواق — مدخل مدمج لتسجيل الوزن */
 .hero{display:block;width:100%;text-align:right;border:0;border-radius:14px;padding:14px 16px;margin:0 0 12px;cursor:pointer;

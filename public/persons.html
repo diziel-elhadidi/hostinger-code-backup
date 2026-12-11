@@ -10,7 +10,7 @@
     --bg:#eef3f6; --card:#fff; --tx:#2b3a42; --mut:#6d8791; --bd:#d7e3e8;
     --pri:#4CB3CD; --pri-ink:#0d3b45; --err:#b3423c;
   }
-  html[data-theme="dark"]{
+  html[data-theme="light"]{
     --bg:#0e1a20; --card:#152630; --tx:#e4eef2; --mut:#8fa9b3; --bd:#22404c;
     --pri:#4CB3CD; --pri-ink:#04222a; --err:#e08b86;
   }
@@ -19,7 +19,7 @@
   .wrap{max-width:840px;margin:0 auto}
   header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
   h1{font-size:20px;margin:0;color:var(--slate);font-weight:700}
-  html[data-theme="dark"] h1{color:var(--brand)}
+  html[data-theme="light"] h1{color:var(--brand)}
   .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-bottom:16px}
   label{display:block;font-size:13px;color:var(--mut);margin:0 0 6px}
   .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
@@ -33,9 +33,9 @@
   table{width:100%;border-collapse:collapse;font-size:14px}
   th,td{text-align:right;padding:8px;border-bottom:1px solid var(--bd)}
   th{color:var(--slate);font-weight:600;font-size:13px}
-  html[data-theme="dark"] th{color:var(--brand)}
+  html[data-theme="light"] th{color:var(--brand)}
   .toggle{background:transparent;color:var(--slate);border:1px solid var(--bd);padding:6px 12px;border-radius:10px;font-size:13px;font-weight:500}
-  html[data-theme="dark"] .toggle{color:var(--tx)}
+  html[data-theme="light"] .toggle{color:var(--tx)}
   @media(max-width:560px){.row{grid-template-columns:1fr}}
 </style>
 </head>

@@ -272,7 +272,7 @@
     const meta = S.meta || {};
     const me = meta.user || {};
     const isAdmin = me.role === 'admin';
-    const st = { tab: 'docs', q: '', section: '', type: '', from: '', to: '', sort: 'new', fav: false, tag: '', data: null, loading: false };
+    const st = { tab: 'docs', q: '', section: '', type: '', from: '', to: '', sort: 'new', fav: false, tag: '', review: '', data: null, loading: false };   // doc-review-ui
 
     main.textContent = '';
     const tabs = el('div', { class: 'dz-doc-tabs' });
@@ -314,7 +314,11 @@
       // نجمة الفلتر: المفضلة بس (المفضلة لكل مستخدم، مش بتغيّر المستند)
       const favBtn = el('button', { class: 'dz-doc-chip' + (st.fav ? ' on' : ''), title: 'المفضلة بس', onclick: () => { st.fav = !st.fav; favBtn.classList.toggle('on', st.fav); load(); } },
         ico('star', 15), el('span', { style: 'margin-inline-start:4px' }, 'المفضلة بس'));
-      bar.append(q, ty, dateF('من', from), dateF('إلى', to), sort, favBtn);
+      // doc-review-ui: فلتر حالة المراجعة
+      const REVIEWS = ['', 'بانتظار المراجعة', 'معتمد', 'مرفوض'];
+      const rv = el('select', { 'aria-label': 'حالة المراجعة', onchange: () => { st.review = rv.value; load(); } },
+        REVIEWS.map((v) => el('option', { value: v, selected: st.review === v }, v || 'كل حالات المراجعة')));
+      bar.append(q, ty, dateF('من', from), dateF('إلى', to), sort, rv, favBtn);
     }
 
     function drawChips() {
@@ -353,6 +357,7 @@
         p.set('sort', st.sort);
         if (st.fav) p.set('fav', '1');
         if (st.tag) p.set('tag', st.tag);
+        if (st.review) p.set('review', st.review);   // doc-review-ui
         p.set('limit', '120');
         const d = await api('documents?' + p.toString());
         st.data = d;
@@ -381,6 +386,8 @@
           el('div', { class: 'dz-doc-n', 'data-noi18n': '1' }, r.name),
           el('div', { class: 'dz-doc-m' }, `${r.kind_label} • ${fmtSize(r.size)} • ${fmtDate(r.uploaded_at)}`),
           el('div', { class: 'dz-doc-m', 'data-noi18n': '1' }, r.uploaded_by_name || r.uploaded_by || ''),
+          el('div', { class: 'dz-doc-m', style: 'font-weight:600;color:' + (r.review === 'معتمد' ? '#1a7f37' : r.review === 'مرفوض' ? '#b42318' : '#8a5b00') },
+            'المراجعة: ' + (r.review || 'بانتظار المراجعة') + (r.review_by ? ' — ' + r.review_by : '')),
           tags.length ? el('div', {}, tags) : null));
       // نجمة المفضلة على الكارت (بتوقف الفتح، مش بتفتح المستند)
       const favBtn = el('button', { class: 'dz-doc-fav' + (r.favorite ? ' on' : ''), 'data-noi18n': '1', title: r.favorite ? 'شيلها من المفضلة' : 'ضيفها للمفضلة',
@@ -396,6 +403,22 @@
           } catch (err) { toast(err.message || String(err), true); }
         } }, ico('star', 15));
       cardEl.append(favBtn);
+      // doc-review-ui: اعتماد/رفض (الإدارة ومدير القسم)
+      const canReview = !!(window.S && S.meta && S.meta.user && (['admin', 'executive'].includes(S.meta.user.role) || S.meta.user.lead));
+      if (canReview) {
+        const send = async (decision, note) => {
+          try {
+            await api('documents/' + r.id + '/review', { method: 'POST', body: { decision, note: note || '' } });
+            r.review = decision; r.review_by = (S.meta.user.name || S.meta.user.username || '');
+            toast(decision === 'معتمد' ? 'اتعتمد المستند' : decision === 'مرفوض' ? 'اترفض المستند' : 'رجع بانتظار المراجعة');
+            load();
+          } catch (err) { toast(err.message || String(err), true); }
+        };
+        const row = el('div', { class: 'dz-doc-m', style: 'display:flex;gap:6px;flex-wrap:wrap' },
+          el('button', { class: 'btn sm', onclick: (e) => { stop(e); send('معتمد', ''); } }, 'اعتماد'),
+          el('button', { class: 'btn sm ghost', onclick: (e) => { stop(e); const n = prompt('سبب الرفض؟'); if (n && n.trim().length >= 5) send('مرفوض', n.trim()); } }, 'رفض'));
+        cardEl.append(row);
+      }
       return cardEl;
     }
 
@@ -414,7 +437,7 @@
         body.append(el('div', { class: 'dz-doc-empty' }, msg));
         return;
       }
-      const filtering = !!(st.q || st.type || st.from || st.to || st.section);
+      const filtering = !!(st.q || st.type || st.from || st.to || st.section || st.review);
       if (filtering) {
         const g = el('div', { class: 'dz-doc-grid' });
         d.rows.forEach((r) => g.append(card(r)));

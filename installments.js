@@ -178,7 +178,9 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   if (p[0] !== 'installments') return false;
   ensure();
   if (!u) throw forbid('سجّل الدخول');   // 2026-12-10: الموديول بيتركّب قبل بوابة الجلسة — لازم يرفض الزائر
-  if (['activate','cancel','pay'].includes(String(p[3] || ''))) require('./finpermit').check(u, 'installments');   // سلّم التوثيق المالي
+  // 2026-12-11: كل مسار بيلمس مبلغ أو تاريخ سداد بيعدّي على نفس طبقة التصاريح — إنشاء المسودة كمان، مش activate/cancel/pay بس
+  const _finMoney = ['activate','cancel','pay'].includes(String(p[3] || '')) || (p[1] === 'plans' && p.length === 2 && method === 'POST');
+  if (_finMoney) { try { require('./finpermit').check(u, 'installments'); } catch (e) { if (e && e.status) throw forbid(e.message || 'تصاريح المالية'); throw e; } }   // 2026-12-11: err() بتاعة finpermit مش HttpErr — كانت بترجع 500 بدل 403
   const C = cfg();
   const S = D.getSettings() || {};
   const can = (roles) => roles.includes(u.role);
@@ -205,7 +207,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   if (p[1] === 'plans' && p.length === 2 && method === 'POST') {
     if (!C.enabled) throw forbid(t('installments.disabled'));
     // 2026-12-10: إنشاء المسودة للمالية أو فريق التشغيل بس — مش أي مستخدم مسجّل
-    if (!(M.FINANCE.includes(u.role) || M.entities.operations.update.includes(u.role))) throw forbid('إنشاء خطة تقسيط للمالية أو فريق التشغيل');
+    // الحارس بقى طبقة التصاريح فوق (finpermit.check) — قايمة واحدة، مفيش قايمة دور تانية هنا
     const b = await readBody(req);
     const customer = String(b.customer || '').trim();
     if (!customer) throw bad(t('installments.customer_required'));

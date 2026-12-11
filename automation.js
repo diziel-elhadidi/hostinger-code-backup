@@ -82,14 +82,21 @@ const BUILD = {
   overdue: (u) => [fromAlerts(u, 'المستحقات', null, (it) => `${it.length} تنبيه مستحقات متأخرة`, '/staff/#/ledger')],
   tasks: (u) => [fromAlerts(u, 'المهام', a => a.level === 'bad', (it) => `عندك ${it.length} مهمة متأخرة`, '/staff/#/tasks')],
   backup(u) { const s = require('./backup').status(); if (!s.configured) return [];
-    const h = s.last_ack ? Math.round((Date.now() - Date.parse(s.last_ack)) / 3600e3) : null; if (h != null && h < BACKUP_HOURS) return [];
-    return [{ user: u, title: 'تنبيه: الباك أب على جوجل درايف واقف', lines: [h == null ? 'لسه ما اتحفظتش ولا نسخة على درايف' : `آخر نسخة اتحفظت من ${h} ساعة`, 'اتأكد إن سكريبت جوجل درايف شغال'], url: '/staff/#/settings' }]; },
+    const h = s.last_ack ? Math.round((Date.now() - Date.parse(s.last_ack)) / 3600e3) : null;
+    const ph = s.last_pull ? Math.round((Date.now() - Date.parse(s.last_pull)) / 3600e3) : null;
+    if (h != null && h < BACKUP_HOURS) return [];
+    const lines = ph == null
+      ? ['مفيش سحب خالص من النظام — السكريبت اللي على درايف مش شغال أو المفتاح اتغيّر']
+      : [`فيه سحب من ${ph} ساعة (${s.last_name || '—'}) بس مفيش تأكيد إنه اتحفظ على درايف` + (h == null ? '' : ` — آخر تأكيد من ${h} ساعة`),
+         'النسخة اللي اتسحبت مش مضمون إنها متخزنة: راجع خطوة الـack في السكريبت'];
+    if (ph != null && ph > BACKUP_HOURS) lines.push(`وآخر سحب نفسه قديم (${ph} ساعة)`);
+    return [{ user: u, title: 'تنبيه: الباك أب على جوجل درايف واقف', lines, url: '/staff/#/settings' }]; },
 };
 // الأحداث: كل حدث ليه مرجع (ref) بيتسجّل أول ما يتبعت
 const AP_ = () => require('./approve');
 const EVENTS = {
   assigned: { items: () => K.computeAll().R.operations.filter(o => o.driver && K.ACTIVE.has(o.status) && AP_().isApproved(o)), ref: (o) => `${o.code}:${o.driver}`,
-    msgs: (o) => D.db.prepare(`SELECT ${USER_COLS} FROM users WHERE active=1 AND role='driver' AND party=?`).all(o.driver).map(u => ({ user: u, title: `رحلة جديدة ليك: ${o.code}`, lines: [`تحميل: ${o.from_place || '—'}${o.start_date ? ' — ' + o.start_date : ''}`, `تفريغ: ${o.to_place || '—'}`], url: '/staff/' })) },
+    msgs: (o) => D.db.prepare(`SELECT ${USER_COLS} FROM users WHERE active=1 AND role='driver' AND party=?`).all(o.driver).map(u => ({ user: u, title: `رحلة جديدة ليك: ${o.code}`, lines: [`تحميل: ${o.from_place || '—'}${o.start_date ? ' — ' + o.start_date : ''}`, `تفريغ: ${o.to_place || '—'}`], url: '/driver/' })) },
   delivered: { items: () => K.computeAll().R.operations.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && o._pod > 0), ref: (o) => o.code,
     msgs: (o) => NT.party(o.client).map(userById).filter(Boolean).map(u => ({ user: u, title: `شحنتك ${o.code} اتسلمت`, lines: [`${o.from_place || ''} ← ${o.to_place || ''}`, `تاريخ التسليم: ${o.delivery_date || '—'}`, 'إثبات التسليم موجود في البوابة'], url: '/client/#/shipment/' + encodeURIComponent(o.code) })) },
 };
@@ -119,7 +126,8 @@ function slotOf(c, now) {
   return { key: ymd(d) + ' ' + (c.time || ''), at: d };
 }
 let busy = false;
-async function tick() {
+const _tickLog = (() => { let done = false; return (n) => { if (done) return; done = true; try { require('fs').appendFileSync(require('path').join(require('./db').DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' TICK ' + n + '\n'); } catch (e) {} }; })();
+async function tick() { _tickLog('automation');
   if (busy) return; busy = true; const now = new Date();
   try {
     for (const k of Object.keys(RULES)) {

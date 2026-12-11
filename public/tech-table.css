@@ -52,9 +52,13 @@ table.tbl,
   border: 1px solid var(--dz-tbl-hair);
   border-collapse: separate;
   border-spacing: 0;
-  width: 100%;
+  /* العرض على قد المحتوى: الجدول يتزحلق أفقيًا بدل ما يضغط الأعمدة ويقص آخر عمود */
+  width: max-content;
+  min-width: 100%;
   background: transparent;
 }
+/* جداول الكشوف بتفضل على عرض الصفحة (تصميمها مبني على الاحتواء) */
+.tbl.stmt > table{ width: 100%; min-width: 0; }
 
 /* ===== ٣) الرأس الثابت: خلفية خفيفة + شبكة + خط براند تحته ===== */
 .tbl thead th,
@@ -170,7 +174,55 @@ table.tbl,
   font-weight: 700;
 }
 
+/* ===== ٧) شارات الحالة الموحدة ===== */
+/* الوضع الليلي — احتياطي للشارات اللي لسه ما اتكلستفاتش */
 
+/* ألوان الحالة: كل حالة بلونها في اللايت والدارك، من توكنز الحالة نفسها.
+   الكلاسات دي بتتحط من tech-table.js على كل شارة جوه الجدول. */
+.tbl .badge.dz-st-good, .tf-tbl .badge.dz-st-good{
+  background: var(--id-good-bg) !important;
+  color: var(--id-good) !important;
+  border-color: color-mix(in srgb, var(--id-good) 34%, var(--id-good-bg)) !important;
+}
+.tbl .badge.dz-st-warn, .tf-tbl .badge.dz-st-warn{
+  background: var(--id-warn-bg) !important;
+  color: var(--id-warn-text) !important;
+  border-color: var(--id-warn-line) !important;
+}
+.tbl .badge.dz-st-bad, .tf-tbl .badge.dz-st-bad{
+  background: var(--id-bad-bg) !important;
+  color: var(--id-bad-text) !important;
+  border-color: color-mix(in srgb, var(--id-bad-text) 34%, var(--id-bad-bg)) !important;
+}
+.tbl .badge.dz-st-info, .tf-tbl .badge.dz-st-info{
+  background: var(--id-info-bg) !important;
+  color: var(--id-info-text) !important;
+  border-color: color-mix(in srgb, var(--id-info-text) 34%, var(--id-info-bg)) !important;
+}
+.tbl .badge.dz-st-neutral, .tf-tbl .badge.dz-st-neutral{
+  background: var(--id-line-2) !important;
+  color: var(--id-text-2) !important;
+  border-color: var(--id-line) !important;
+}
+body.brand .tbl .badge, body.brand .tf-tbl .badge,
+
+/* ===== ٩) وضع الكروت على الموبايل: رقم الصف جنب كود السجل ===== */
+.tbl.mob-cards tbody td:first-child{ padding-inline-start: 0 !important; }
+.tbl.mob-cards tbody td:first-child::before{
+  content: counter(dzrow);
+  position: static;
+  transform: none;
+  inset-inline-start: auto;
+  top: auto;
+  display: inline-block;
+  margin-inline-end: 8px;
+  font-family: var(--dz-tbl-mono);
+  font-size: 11px;
+  color: var(--id-muted);
+  opacity: 1;
+}
+.tbl.mob-cards tbody td:first-child::after{ display: none; }   /* مفيش سكة على الكارت */
+.tbl.mob-cards tbody td:last-child::after{ display: none; }
 
 /* ===== ٨) نهايات آمنة ===== */
 .tbl *{ box-shadow: none !important; }            /* صفر ظل جوه أي جدول */
@@ -185,3 +237,43 @@ table.tbl,
   .tbl thead th, .tf-tbl thead th{ padding: 8px; font-size: 11px; }
   .tbl tbody td, .tf-tbl tbody td{ padding: 7px 8px; }
 }
+
+/* ===== ١٠) كروت الموبايل (mcards): رقم الصف + ألوان الحالة ===== */
+.mcards{ counter-reset: dzrow; }
+.mcards .mcard{ counter-increment: dzrow; }
+.mcards .mcard .mc-h b::before{
+  content: counter(dzrow);
+  display: inline-block;
+  margin-inline-end: 8px;
+  font-family: var(--dz-tbl-mono);
+  font-size: 11px;
+  color: var(--id-muted);
+  opacity: .9;
+}
+.mcards .badge.dz-st-good{ background: var(--id-good-bg) !important; color: var(--id-good-text) !important; }
+.mcards .badge.dz-st-warn{ background: var(--id-warn-bg) !important; color: var(--id-warn-text) !important; }
+.mcards .badge.dz-st-bad{ background: var(--id-bad-bg) !important; color: var(--id-bad-text) !important; }
+.mcards .badge.dz-st-info{ background: var(--id-info-bg) !important; color: var(--id-info-text) !important; }
+.mcards .badge.dz-st-neutral{ background: var(--id-line-2) !important; color: var(--id-text-2) !important; }
+
+/* ===== ١١) أعمدة مثبتة: كود السجل + عمود الحالة على طرف الجدول ===== */
+.tbl th.dz-pin-code, .tbl td.dz-pin-code,
+.tbl th.dz-pin-status, .tbl td.dz-pin-status{
+  position: sticky !important;
+  background: var(--id-card) !important;
+  z-index: 5 !important;
+}
+.tbl tbody tr:nth-child(even) > .dz-pin-code,
+.tbl tbody tr:nth-child(even) > .dz-pin-status{ background: var(--dz-tbl-zebra) !important; }
+.tbl th.dz-pin-code, .tbl th.dz-pin-status{ background: var(--dz-tbl-head-bg) !important; }
+.tbl th.dz-pin-code, .tbl td.dz-pin-code{ inset-inline-start: 0 !important; }
+.tbl th.dz-pin-status, .tbl td.dz-pin-status{
+  inset-inline-start: var(--dz-pin-code-w, 140px) !important;
+  min-width: 120px;
+  white-space: nowrap;
+  border-inline-end: 1px solid var(--id-line-strong);
+}
+.tbl thead tr:first-child th.dz-pin-code,
+.tbl thead tr:first-child th.dz-pin-status{ top: 0 !important; z-index: 9 !important; }
+.tbl thead tr:not(:first-child) th.dz-pin-code,
+.tbl thead tr:not(:first-child) th.dz-pin-status{ top: auto !important; z-index: 4 !important; }

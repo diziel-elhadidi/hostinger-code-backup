@@ -64,7 +64,8 @@ function cairoISO(day, hhmm) {
   const off = (t) => Date.parse(cairoStr(t).replace(' ', 'T') + 'Z') - t; return new Date(wall - off(wall - off(wall))).toISOString();
 }
 // الانصراف التلقائي: كل حضور مفتوح عدّى عليه 9 مساءً يوم الحضور بيتقفل على 9 مساءً (ولو الحضور نفسه بعد 9 بيتقفل آخر اليوم)
-function autoClose() {
+const _tickLog = (() => { let done = false; return (n) => { if (done) return; done = true; try { require('fs').appendFileSync(require('path').join(require('./db').DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' TICK ' + n + '\n'); } catch (e) {} }; })();
+function autoClose() { _tickLog('hr');
   const now = Date.now(); let n = 0;
   for (const r of db.prepare('SELECT id, emp, in_at FROM hr_attendance WHERE out_at IS NULL').all()) {
     const day = cairoDay(r.in_at); let cut = cairoISO(day, AUTO_OUT); if (cut <= r.in_at) cut = cairoISO(day, '23:59');
@@ -224,7 +225,9 @@ async function route(ctx) {
   }
   // ---- الراتب الأساسي وطريقة العمولة ----
   if (p[1] === 'pay' && p[2] && method === 'PUT') {
-    if (!paySet(u)) throw forbid('تعديل الراتب للإدارة ومدير الحسابات'); const e = need(empRow(p[2])); const cur = payOf(e.code); const v = Object.assign({}, cur);
+    if (!paySet(u)) throw forbid('تعديل الراتب للإدارة ومدير الحسابات');
+    try { require('./finpermit').check(u, 'payments'); } catch (e2) { if (e2 && e2.status) throw forbid(e2.message || 'FIN_DENIED'); throw e2; }   // 2026-12-11 (قرار Main): تعديل الراتب بيمشي على طبقة التصاريح
+    const e = need(empRow(p[2])); const cur = payOf(e.code); const v = Object.assign({}, cur);
     if ('salary' in body) { const x = num(body.salary); if (!(x >= 0)) throw bad('الراتب الأساسي: اكتب رقم (صفر أو أكتر)'); v.salary = x; }
     if ('comm_basis' in body) { if (!COMM.includes(body.comm_basis)) throw bad('طريقة العمولة غير صحيحة'); v.comm_basis = body.comm_basis; }
     if ('comm_pct' in body) { const x = num(body.comm_pct || 0); if (!(x >= 0 && x <= 1)) throw bad('نسبة العمولة بين 0 و 100%'); v.comm_pct = x; }

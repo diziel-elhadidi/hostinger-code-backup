@@ -132,6 +132,7 @@ async function agentRoutes(ctx) {
     const { out } = prepare('trucks', data, actor, null, { source: 'تطبيق' });
     const code = D.insert('trucks', out, u.username);
     if (op) D.db.prepare('UPDATE trucks SET owner_phone=?, owner_name=? WHERE code=?').run(require('./identity').phoneKey(op), ownerName, code);   // الوكيل بيتحدد مرة واحدة وقت الإنشاء، مش هنا
+    D.bump();   // D21: كتابة SQL مباشرة لازم تبطل كاش compute
     return send(res, 200, { code }), true;
   }
   if (p1 === 'car-account' || p1 === 'car-entries') return carRoutes(ctx);
@@ -250,9 +251,28 @@ function adminChangeRoutes(ctx) {
   throw nf();
 }
 
+// ---------- شاشة الإحالة في تطبيق العميل ----------
+// GET /api/portal/referral — كود الحساب نفسه، لينك المشاركة، اللي جابهم ونشاطهم، ومكافآته.
+// المكان هنا (مش portal.js) لأن portal.js و server.js كتابة وكيل النشر بس (قرار Main 2026-12-07)،
+// وdocs.js بينادي الموديول ده قبل PT.route فالمسار بيوصل قبل بوابة البوابة.
+function clientReferral(ctx) {
+  const { req, res, p, method, u, send, nf } = ctx;
+  if (p[0] !== 'portal' || p[1] !== 'referral') return false;
+  if (method !== 'GET' || p[2]) throw nf();
+  if (u.role !== 'portal') throw Object.assign(new Error('شاشة الإحالة لحسابات العملاء'), { status: 403 });
+  const h = (req && req.headers) || {};
+  const host = String(h['x-forwarded-host'] || h.host || '').split(',')[0].trim();
+  const proto = String(h['x-forwarded-proto'] || 'https').split(',')[0].trim() || 'https';
+  const RF = require('./referral');
+  const view = RF.myView(u.id, host ? proto + '://' + host : 'https://test.diziel.app');
+  if (!view) throw nf('الحساب غير موجود');
+  return send(res, 200, view), true;
+}
+
 async function route(ctx) {
   const { p, u } = ctx; if (!u) return false;
   ensureTables();
+  if (p[0] === 'portal' && p[1] === 'referral') return clientReferral(ctx);
   if (p[0] === 'agent' && u.role === 'agent' && AGENT_CLAIM.includes(p[1])) return agentRoutes(ctx);
   if (portalClaims(p) && u.role === 'portal') return portalRoutes(ctx);
   if (p[0] === 'driver' && (p[1] === 'car-account' || p[1] === 'car-entries')) return carRoutes(ctx);

@@ -249,7 +249,8 @@ function applyCallback({ payload, secret, expectedAmount, channelId = null, stor
   // والفرق بيتسجل في عمود fee منفصل عشان يبان في التقارير.
   let flag = null, base = amount, fee = 0, shortfall = 0;
   if (expectedAmount == null) {
-    if (mismatchPolicy === 'flag') flag = 'المبلغ المستحق مش معروف';
+    // 2026-12-09: مفيش مستحق معروف = مفيش دليل إن الدفعة دي سداد كامل — تتسجل معلقة دايمًا مهما كانت السياسة
+    flag = 'المبلغ المستحق مش معروف';
   } else {
     const exp = Math.round(Number(expectedAmount) * 100) / 100;
     const diff = Math.round((amount - exp) * 100) / 100;

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="light">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -15,10 +15,12 @@
 <link rel="apple-touch-icon" href="/icons/site-192.png?v=2026-12-07">
 <link rel="preload" href="/fonts/Tajawal-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/Cairo-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
-<script>(function(){document.documentElement.setAttribute('data-theme','light');})();</script>
+<script>(function(){try{var p=JSON.parse(localStorage.getItem('dz-prefs')||'{}').theme;var m=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;var t=(p==='light'||p==='dark')?p:(p==='system'?(m?'dark':'light'):'dark');document.documentElement.setAttribute('data-theme','light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
 <link rel="stylesheet" href="/style.css?v=3f6ca88b&b=1">
 <link rel="stylesheet" href="/identity-tokens.css?v=3f6ca88b">
-<link rel="stylesheet" href="/tech-table.css?v=3f6ca88b">
+<link rel="stylesheet" href="/roomview.css?v=1">
+<link rel="stylesheet" href="/tech-table.css?v=c064d3ed">
+<script src="/tech-table.js?v=87dcf984" defer></script>
 <style>
 #splash{position:fixed;inset:0;z-index:9999;background:#0E1330;display:grid;place-items:center;transition:opacity .3s;animation:sp-auto .01s 9s forwards}
 #splash.out{opacity:0;pointer-events:none}
@@ -33,6 +35,6 @@
 <div id="splash" aria-hidden="true"><div class="sp"><img src="/icons/site-192.png?v=2026-12-07" alt="" width="96" height="96"><i class="ring"></i></div></div>
 <div id="app"></div>
 <div id="toast"></div>
-<script src="/agentroom.js?v=2"></script><script src="/app.js?v=d1906cf679b6718a755e&b=3" onerror="this.onerror=null;var s=document.createElement('script');s.src=this.src.replace(/\/app\.[a-f0-9]{6,40}\.js/,'/app.js?v=d1906cf679b6718a755e');document.head.appendChild(s)"></script><script src="/devplan-detail.js?v=9bad758dc8f8" defer></script><script src="/tour.js?v=2333e6e277cd7867"></script><script src="/hqview.js?v=3"></script><script src="/aihq.js?v=78c6fe5fd40ef111beaa8933e3e10b1a"></script><script src="/driverdocs.js?v=0"></script><script src="/docpreview.js?v=4" defer></script><script src="/declog.js?v=750e3ece"></script><script src="/liccalc.js?v=1"></script><script src="/nlog.js?v=2"></script><script src="/requests.js?v=74798762205cb9684c22c1a0a7c7d0f4"></script><script src="/ownerroom.js?v=1"></script><script src="/deficitview.js?v=093ea27ab3"></script><script src="/assistant-voice.js?v=1" defer></script>
-<script src="/mobfix.js?v=1" defer></script><script>/* 2026-12-08: تنضيف مرة واحدة لأي Service Worker قديم عالق — بعدها الصفحة بتسجل نسخة اليوم */(function(){try{var K='dz-sw-purge-2026-12-08';if(localStorage.getItem(K))return;localStorage.setItem(K,'1');if(!('serviceWorker' in navigator))return;navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}).then(function(){return caches.keys()}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).catch(function(){})}catch(e){}})();</script><script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){})})}</script><script src="/prayer.js?pv=4" defer></script></body>
+<script src="/secretsview.js?v=1"></script><script src="/agentroom.js?v=2"></script><script src="/clientroom.js?v=2"></script><script src="/app.js?v=48722ea9b3cec5dea669f228191c2ba8&b=3" onerror="this.onerror=null;var s=document.createElement('script');s.src=this.src.replace(/\/app\.[a-f0-9]{6,40}\.js/,'/app.js');document.head.appendChild(s)"></script><script src="/opsqueue.js?v=1"></script><script src="/devplan-detail.js?v=9bad758dc8f8" defer></script><script src="/tour.js?v=2333e6e277cd7867"></script><script src="/hqview.js?v=3"></script><script src="/aihq.js?v=78c6fe5fd40ef111beaa8933e3e10b1a"></script><script src="/driverdocs.js?v=0"></script><script src="/docpreview.js?v=4" defer></script><script src="/declog.js?v=750e3ece"></script><script src="/liccalc.js?v=1"></script><script src="/nlog.js?v=2"></script><script src="/requests.js?v=74798762205cb9684c22c1a0a7c7d0f4"></script><script src="/ownerroom.js?v=1"></script><script src="/social.js?v=x"></script><script src="/deficitview.js?v=093ea27ab3"></script><script src="/assistant-voice.js?v=1" defer></script>
+<script src="/mobfix.js?v=1" defer></script><script>/* 2026-12-08: تنضيف مرة واحدة لأي Service Worker قديم عالق — بعدها الصفحة بتسجل نسخة اليوم */(function(){try{var K='dz-sw-purge-2026-12-08';if(localStorage.getItem(K))return;localStorage.setItem(K,'1');if(!('serviceWorker' in navigator))return;navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}).then(function(){return caches.keys()}).then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).catch(function(){})}catch(e){}})();</script><script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){})})}</script><script src="/prayer.js?pv=4" defer></script><script src="/reqquote.js?v=3353d8ba"></script><link rel="stylesheet" href="/landing-widget.css?v=hq1"><script src="/landing-widget.js?v=hq1" defer></script><script src="/demobanner.js?v=1" defer></script></body>
 </html>

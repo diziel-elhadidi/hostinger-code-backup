@@ -1,0 +1,15 @@
+{
+  "__cashproj__": {
+    "existed": false
+  },
+  "__created__": [
+    "cashproj.js",
+    "test/cashproj.test.js"
+  ],
+  "server.js": {
+    "bytes": 297695
+  },
+  "public/app.js": {
+    "bytes": 1489722
+  }
+}

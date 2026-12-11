@@ -6,6 +6,10 @@ const money = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const num = (v) => { const n = Number(String(v == null ? '' : v).replace(/[^\d.\-]/g, '')); return Number.isFinite(n) ? n : NaN; };
 
 function isStaff(u) { return !!u && !['portal', 'driver', 'agent', 'applicant'].includes(String(u.role || '')); }
+// 2026-12-11 (قرار Main): الفلوس مش isStaff. شحن المحفظة واعتماده بقايمة أدوار مالية بالاسم.
+const MONEY_ROLES = ['admin', 'executive', 'accountant', 'acc_mgr', 'fin_mgr'];
+function canFuelMoney(u) { return !!u && MONEY_ROLES.includes(String(u.role || '')); }
+function moneyOnly(u) { if (!canFuelMoney(u)) throw Object.assign(new Error('شحن محفظة الوقود واعتماده للمحاسبة والإدارة بس'), { status: 403 }); }
 function ensure() { try { require('./fuel').ensureTables(); } catch (e) {} }
 
 function view() {
@@ -42,6 +46,7 @@ function view() {
 }
 
 function addTopup(u, b) {
+  moneyOnly(u);
   ensure();
   const amount = num(b.amount);
   if (!(amount > 0) || amount > 1e7) throw Object.assign(new Error('اكتب مبلغ شحن صحيح'), { status: 400 });
@@ -59,6 +64,7 @@ function addTopup(u, b) {
 }
 
 function decideTopup(u, code, ok, b) {
+  moneyOnly(u);
   ensure();
   const t = D.db.prepare('SELECT * FROM fuel_topups WHERE code=?').get(String(code).toUpperCase());
   if (!t) throw Object.assign(new Error('الشحن مش موجود'), { status: 404 });
@@ -85,4 +91,4 @@ function seenAlert(u, id) {
   return { ok: true };
 }
 
-module.exports = { isStaff, view, addTopup, decideTopup, seenAlert };
+module.exports = { isStaff, canFuelMoney, view, addTopup, decideTopup, seenAlert };

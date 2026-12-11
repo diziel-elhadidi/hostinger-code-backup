@@ -4,6 +4,7 @@
 // قاعدة المكافأة (قرارك 28 نوفمبر): **بعد ما المُحال يخلّص أول رحلة مقفولة** مش قبل. وقيم الأربع مبادئ: احترام، ثقة، ربح، التزام.
 // النشر على السوشيال يدوي دلوقتي (تقويم وقائمة تحقق وتسجيل الرابط بعد النشر). واجهات ميتا الرسمية بعدين بمفاتيح الأدمن بس.
 const D = require('./db'); const M = require('./meta'); const K = require('./compute'); const S = require('./states');
+const RF = require('./referral');   // 2026-12-11: الإحالة والمكافأة — الكود على الحساب نفسه، والمكافأة بتتسجل من المؤقّت
 
 const CHANNELS = ['فيسبوك', 'إنستجرام', 'تيك توك', 'يوتيوب', 'لينكدإن', 'واتساب', 'الموقع'];
 const AUDIENCES = ['عميل', 'سائق', 'مالك', 'وكيل', 'الكل'];
@@ -37,19 +38,8 @@ function campaignStats(code) {
   return { signups: s.n || 0, approved: s.ok || 0, content: c.n, views: c.v, clicks: c.k, leads: c.l };
 }
 // ---------- المكافآت ----------
-// المُحال = حساب سجّل وفي طلبه referrer (رقم موبايل حساب موجود). أول رحلة مقفولة له (كطرف أو سائق) بتخلّي المكافأة "مستحقة".
-function sweepRewards() {
-  const S0 = D.getSettings(); if (S0.rewards_enabled === false) return 0; const val = Number.isFinite(+S0.reward_referral_value) && +S0.reward_referral_value >= 0 ? +S0.reward_referral_value : 0;
-  const c = K.computeAll(); let added = 0;
-  const rows = D.db.prepare("SELECT s.id, s.user_id, s.kind, s.referrer, u.party, u.username FROM signups s JOIN users u ON u.id=s.user_id WHERE s.referrer IS NOT NULL AND s.status='approved' AND u.party IS NOT NULL").all();
-  for (const r of rows) {
-    const refUser = D.db.prepare('SELECT id, username, role, party FROM users WHERE phone=? OR username=?').get(r.referrer, r.referrer); if (!refUser || refUser.id === r.user_id) continue;
-    const isDriver = r.kind === 'driver'; const closed = c.R.operations.filter(o => o.status === 'مقفلة مالياً' && (isDriver ? o.driver === r.party : r.kind === 'client' ? o.client === r.party : (o.supplier === r.party || o._o1 === r.party || o._o2 === r.party))).sort((a, b) => (a.delivery_date || a.start_date || '').localeCompare(b.delivery_date || b.start_date || ''));
-    if (!closed.length) continue; const o = closed[0];
-    const ins = D.db.prepare("INSERT OR IGNORE INTO rewards(referrer_user,referrer_name,referred_kind,referred_code,trip,amount,status,created_at) VALUES(?,?,?,?,?,?,?,?)").run(refUser.id, refUser.username, r.kind, r.party, o.code, val, 'eligible', D.now()); if (ins.changes) { added++; D.audit('system', 'reward_eligible', 'rewards', r.party, { trip: o.code, referrer: refUser.username }); }
-  }
-  return added;
-}
+// المُحال = حساب سجّل بكود حساب تاني. كل رحلة مقفولة له بتسجّل مكافأة مستحقة (مش أول رحلة بس) — صف واحد لكل نقلة.
+function sweepRewards() { return RF.sweep().added; }   // 2026-12-11: المنطق بقى في referral.js (المُحال معروف من الحساب نفسه، مش من signups.referrer)
 const rewardView = (r) => ({ id: r.id, referrer: r.referrer_name, referred_kind: r.referred_kind, referred: r.referred_code, trip: r.trip, amount: r.amount, status: r.status, status_label: { eligible: 'مستحقة', paid: 'اتصرفت', void: 'ملغية' }[r.status], note: r.note || '', created_at: r.created_at, decided_at: r.decided_at || null });
 // ---------- اقتراح كابشن من قوالب (من غير AI ومن غير تكلفة) ----------
 // القوالب بالصوت المصري وبدون أي ادعاء: ما فيهاش أرقام ولا أسطول ولا تقييمات. الموظف بيراجع ويعدّل قبل النشر.
@@ -96,7 +86,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   if (p[0] !== 'growth') return false; const ok = (x) => (send(res, 200, x), true);
   if (!mayEdit(u) && !mayRewards(u)) throw forbid('مركز النمو للإدارة والمبيعات والحسابات');
   const sub = p[1];
-  if (sub === 'meta' && method === 'GET') return ok({ channels: CHANNELS, audiences: AUDIENCES, kinds: KINDS, states: STATES, social: socialLinks(), ai: aiStatus(), rewards: { enabled: D.getSettings().rewards_enabled !== false, value: +D.getSettings().reward_referral_value || 0 } });
+  if (sub === 'meta' && method === 'GET') return ok({ channels: CHANNELS, audiences: AUDIENCES, kinds: KINDS, states: STATES, social: socialLinks(), ai: aiStatus(), rewards: { enabled: D.getSettings().rewards_enabled !== false, value: +D.getSettings().reward_referral_value || 0 }, referral: { my_code: RF.myCode(u.id), removal: RF.removalItem() } });
   // ----- المحتوى -----
   if (sub === 'content') {
     if (!mayEdit(u)) throw forbid(); const id = +p[2];
@@ -126,11 +116,16 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   // ----- المكافآت -----
   if (sub === 'rewards') {
     if (!mayRewards(u)) throw forbid('المكافآت للإدارة والحسابات');
-    if (method === 'GET') { sweepRewards(); const rows = D.db.prepare('SELECT * FROM rewards ORDER BY id DESC LIMIT 300').all(); return ok({ rewards: rows.map(rewardView), totals: { eligible: r2(rows.filter(r => r.status === 'eligible').reduce((a, r) => a + r.amount, 0)), paid: r2(rows.filter(r => r.status === 'paid').reduce((a, r) => a + r.amount, 0)), count: rows.length }, rule: 'المكافأة بعد أول رحلة مقفولة للمُحال فقط. القيمة من الإعدادات (0 لحد بعد الدخل).' }); }
+    if (method === 'GET') { const rows = D.db.prepare('SELECT * FROM rewards ORDER BY id DESC LIMIT 300').all(); return ok({ rewards: rows.map(rewardView), totals: { eligible: r2(rows.filter(r => r.status === 'eligible').reduce((a, r) => a + r.amount, 0)), paid: r2(rows.filter(r => r.status === 'paid').reduce((a, r) => a + r.amount, 0)), count: rows.length }, rule: 'المكافأة بتتسجل على كل رحلة مقفولة للمُحال (مش أول رحلة بس)، ومكافأة واحدة على النقلة مهما كان عدد المُحيلين. القيمة من الإعدادات.', write: 'قراءة بس — التسجيل بيحصل في المؤقّت الدوري (كل ٣٠ دقيقة) مش وقت فتح الصفحة.' }); }
     if (method === 'POST' && p[2] && p[3]) { if (!M.MANAGERS.includes(u.role)) throw forbid('صرف المكافآت للإدارة'); const b = await readBody(req); const r = D.db.prepare('SELECT * FROM rewards WHERE id=?').get(+p[2]); if (!r) throw nf('المكافأة غير موجودة'); if (r.status !== 'eligible') throw bad('المكافأة اتقرّر فيها قبل كده.'); const note = clip(b.note, 200);
       if (p[3] === 'pay') { if (!(r.amount > 0)) throw bad('قيمة المكافأة صفر. حدد القيمة من الإعدادات الأول.'); } else if (p[3] !== 'void') throw nf(); if (note.length < 3) throw bad('اكتب ملاحظة القرار');
       D.db.prepare('UPDATE rewards SET status=?, note=?, decided_at=?, decided_by=? WHERE id=? AND status=?').run(p[3] === 'pay' ? 'paid' : 'void', note, D.now(), u.username, r.id, 'eligible'); D.audit(u.username, 'reward_' + p[3], 'rewards', String(r.id), { amount: r.amount }); return ok({ ok: true }); }
     throw nf();
+  }
+  // ----- تقرير المستقطبين: جاب كام، ومين فيهم نشط فعلًا، ومين خلّص أول رحلة -----
+  if (sub === 'referrers' && method === 'GET') {
+    if (!mayRewards(u) && !mayEdit(u)) throw forbid('تقرير المستقطبين للإدارة والمبيعات والحسابات');
+    return ok(RF.report());
   }
   if (sub === 'draft' && method === 'POST') { if (!mayEdit(u)) throw forbid(); const b = await readBody(req); if (!CHANNELS.includes(b.channel)) throw bad('اختر القناة'); return ok({ drafts: draft(b), note: 'مسودات من قوالب. راجعها وعدّلها قبل النشر. ما فيهاش أرقام ولا ادعاءات.' }); }
   if (sub === 'social' && method === 'GET') return ok({ social: socialLinks() });

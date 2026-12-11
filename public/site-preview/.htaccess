@@ -25,6 +25,15 @@ ErrorDocument 404 /404.html
   RewriteRule ^en/privacy/?$ /privacy/en/index.html [L]
   RewriteRule ^en/account-deletion/?$ /account-deletion/en/index.html [L]
   # المسارات الفعلية (ملفات/مجلدات) تخدم زي ما هي
+
+# 2026-12-11: منع تسريب ملفات بيانات/نسخ/أسرار — 404 صريح
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(places|search-index)\.json$ - [L]
+  RewriteRule (^|/)\.(env|git) - [R=404,L]
+  RewriteRule \.(json|db|db-wal|db-shm|sqlite|sqlite3|sql|bak|env|zip|gz|tgz|tar|enc|log|pem|key|crt|ini|yml|yaml)$ - [R=404,L]
+</IfModule>
+
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
@@ -65,3 +74,8 @@ RewriteRule ^(.*?)/?$ /prerender/$1.html [L]
     Header set Pragma "no-cache"
   </FilesMatch>
 </IfModule>
+
+# 2026-12-11 (خط الإغلاق): منع تقديم نسخ .bak والأرشيفات والملفات الحساسة من الويب
+<FilesMatch "(^\.|\.(bak|old|orig|save|swp|sql|sqlite|db|log|env|zip|tar|gz|tgz|rar|7z)([-.].*)?$)">
+  Require all denied
+</FilesMatch>

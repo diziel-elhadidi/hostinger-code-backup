@@ -423,4 +423,16 @@ function unitGuard(full, of0, q, bad) {
   if (near(full.s_rate, qp) || near(full.s_rate, qp * qty)) throw bad(`نولون المورد (${full.s_rate}) ده سعر النقلة/العرض مش سعر الوحدة، والكمية ${K.round2(qty)}. اكتب سعر الوحدة.`);
 }
 
-module.exports = { caps, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS };
+// حارس OP-2026-902 (إجمالي اتكتب في خانة سعر الوحدة): الإجمالي = سعر الوحدة × الكمية المتفق عليها،
+// ولازم يطابق سعر الشاحنة في العرض (± ١٪ أو ١٠٠، الأكبر). أكبر من ١٠ أضعاف = مراجعة.
+function priceGuard(full, of0, S, bad) {
+  if (!of0 || M.RENT_CALCS.includes(full.calc || of0.calc)) return;
+  const ref = +of0.price || 0, rate = +full.c_rate || 0;
+  if (!(ref > 0) || !(rate > 0) || K.curOf(full.c_cur || of0.currency) !== K.curOf(of0.currency)) return;
+  const qty = !full.calc ? (K.N(full.qty_plan) > 0 ? K.N(full.qty_plan) : 1) : K.calcBasis(full) ? (+M.billableQty(full, S) || 1) : 1;
+  const total = K.round2(rate * qty), shown = `سعر الوحدة ${rate} × الكمية ${K.round2(qty)} = ${total}، وسعر الشاحنة في العرض ${ref}`;
+  if (rate > ref * 10 || total > ref * 10) throw bad('رقم أكبر من عشر أضعاف العرض، محتاج مراجعة: ' + shown + '.');
+  if (Math.abs(total - ref) > Math.max(ref * 0.01, 100)) throw bad('الإجمالي مش مطابق للعرض: ' + shown + '. لو ده الإجمالي اكتب سعر الوحدة بداله.');
+}
+
+module.exports = { priceGuard, caps, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS };

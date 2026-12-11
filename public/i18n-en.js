@@ -2159,6 +2159,7 @@ window.I18N_EN={
 "دفعات العميل": "Client payments",
 "دفعات المورد": "Supplier payments",
 "دفعات مقدمة من عملاء (لهم عندنا)": "Client advance payments (we owe them)",
+"أرصدة عملاء مؤرشفين (مش في الإجمالي)": "Archived clients' balances (not in totals)",
 "دفعة": "Payment",
 "دفعة (مدفوع)": "Payment (paid)",
 "دفعنا": "we paid",
@@ -5069,7 +5070,7 @@ window.I18N_EN={
 "سطر فوق الجدول (اختياري)":"Line above the table (optional)",
 "ملاحظة تحت الجدول":"Note under the table",
 "وصف الغلاف":"Cover description",
-"نص الخطاب (بعد «يسعدنا في الشبكة العنكبوتية للنقل الثقيل (SNT)»)":"Letter text (after «We are pleased at SNT»)",
+"نص الخطاب (بعد «يسعدنا في الشبكة العنكبوتية للنقل البري (SNT)»)":"Letter text (after «We are pleased at SNT»)",
 "4. الشروط والأحكام":"4. Terms and conditions",
 " · هامش {}%":" · margin {}%",
 "عمله {}":"Created by {}",
@@ -6033,5 +6034,14 @@ window.I18N_EN={
 "اتضافت للمفضلة":"Added to favorites",
 "اتشالت من المفضلة":"Removed from favorites",
 "شيلها من المفضلة":"Remove from favorites",
-"ضيفها للمفضلة":"Add to favorites"
+"ضيفها للمفضلة":"Add to favorites",
+"مفيش نقلات حقيقية":"No real trips",
+"مفيش عروض حقيقية":"No real offers",
+"مفيش عملاء حقيقيين":"No real clients",
+"مفيش بوليصات حقيقية":"No real BOLs",
+"مفيش سجلات حقيقية":"No real records",
+"مفيش سجلات لعرضها":"No records to show",
+"مفيش نتائج مطابقة للفلتر":"No results match the filter",
+"جرّب تشيل الفلتر أو البحث.":"Try clearing the filter or search.",
+"الشاشة بتخفي أي سجل موسوم «تجريبي».":"This screen hides any record marked as demo."
 };

@@ -48,12 +48,14 @@ const isReview = (row) => !!(row && (row.review_account || /^review\./i.test(Str
 function roleAllowed(row, cap) {
   const S = D.getSettings() || {};
   const key = 'fin_roles_' + cap;
-  const def = cap === 'paylink' ? ['admin', 'executive', 'accountant', 'ops_mgr']
-    : cap === 'installments' ? ['admin', 'accountant', 'ops_mgr']
-      : cap === 'custody' ? ['admin', 'executive', 'accountant', 'ops_mgr']
-        : ['admin', 'executive', 'accountant'];
+  const def = cap === 'paylink' ? ['admin', 'executive', 'accountant', 'fin_mgr']
+    : cap === 'installments' ? ['admin', 'executive', 'accountant', 'fin_mgr']
+      : cap === 'custody' ? ['admin', 'executive', 'accountant', 'fin_mgr']
+        : ['admin', 'executive', 'accountant', 'fin_mgr'];
   const list = Array.isArray(S[key]) ? S[key] : def;
-  return list.includes(String(row.role || ''));
+  // 2026-12-10: الدور المطبَّع مش الخام — acc_mgr بيتحوّل accountant+lead، وops_mgr بيتحوّل operations+lead
+  let nr = row; try { nr = require('./scope').norm(Object.assign({}, row)); } catch (e) { nr = row; }
+  return list.includes(String(nr.role || '')) || list.includes(String(nr.role_full || ''));
 }
 
 function permitRow(username, cap) {
@@ -109,13 +111,15 @@ function revoke({ actor, username, capability, reason }) {
   return { ok: true, username: String(username), capability: cap, revoked: true };
 }
 
-async function route({ req, res, p, method, u, send, readBody }) {
+async function routeInner({ req, res, p, method, u, send, readBody }) {
   if (p[0] !== 'fin-permits') return false;
   ensure();
-  if (!u) throw err(401, 'FIN_ACCOUNT');
+  if (!u) return send(res, 401, { error: t('FIN_ACCOUNT') }), true;   // 2026-12-10: كان throw err() وبيرجع 500 للزائر لأن المعالج بيمشي على HttpErr بس
   if (p.length === 1 && method === 'GET') {
+    { const SC = require('./scope'), MF = require('./meta').FINANCE;   // 2026-12-10: قايمة التصاريح خريطة نفوذ — للمالية والإدارة بس
+      if (!(SC.moneyBoss(u) || MF.includes(u.role))) return send(res, 403, { error: 'تصاريح المالية للحسابات والإدارة فقط' }), true; }
     const rows = D.db.prepare('SELECT username,capability,granted_by,granted_at,reason,revoked_by,revoked_at,revoke_reason,active FROM fin_permits ORDER BY username,capability').all();
-    return send(res, 200, { permits: rows, capabilities: Object.keys(CAPS).concat([ALL]) }), true;
+    return send(res, 200, { permits: rows }), true;
   }
   if (p.length === 2 && p[1] === 'grant' && method === 'POST') {
     const b = await readBody(req);
@@ -126,6 +130,18 @@ async function route({ req, res, p, method, u, send, readBody }) {
     return send(res, 200, revoke({ actor: u, username: b.username, capability: b.capability, reason: b.reason })), true;
   }
   return false;
+}
+
+// 2026-12-09: أي خطأ هنا كان بيرجع 500 «خطأ داخلي» بدل 401/403، والطلب المجهول كان بيوصل للموديول قبل بوابة الدخول
+async function route(ctx) {
+  if (!ctx || !ctx.p || ctx.p[0] !== 'fin-permits') return false;
+  if (!ctx.u) return false;   // مش مسجّل: نسيبه لبوابة الدخول العامة ترد 401
+  try { return await routeInner(ctx); }
+  catch (e) {
+    const st = (e && Number.isInteger(e.status) && e.status >= 400 && e.status < 600) ? e.status : 500;
+    try { ctx.send(ctx.res, st, { error: String((e && e.message) || 'FIN_ERROR'), code: (e && e.code) || null }); } catch (x) { }
+    return true;
+  }
 }
 
 module.exports = { check, grant, revoke, grantedBy, ensure, route, t, texts, TEXTS_FILE, CAPS, ALL };

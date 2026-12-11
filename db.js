@@ -5,6 +5,8 @@ const M = require('./meta');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 fs.mkdirSync(DATA_DIR, { recursive: true });
+// حارس الفصل بين تيست وبرود: يشوف مكان الكود + مكان البيانات + ختم القاعدة قبل أي شغل. أي خلط = منع التشغيل.
+require('./envguard').assertBoot(DATA_DIR, __dirname);
 const db = new DatabaseSync(path.join(DATA_DIR, 'app.db'));
 db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
 
@@ -154,10 +156,9 @@ function migrate() {
   }
   // ---- تثبيت بيانات النقلات القديمة (آمن للتكرار): مورد وملاك الشاحنة، وتصنيف العميل ----
   for (const [snap, col] of [['supplier_snap', 'supplier'], ['owner1_snap', 'owner1'], ['owner2_snap', 'owner2']]) db.exec(`UPDATE operations SET ${snap}=(SELECT ${col} FROM trucks WHERE trucks.code=operations.truck) WHERE ${snap} IS NULL`);
-  db.exec(`UPDATE operations SET c_class=(SELECT COALESCE(p.tax_class, CASE WHEN p.type='عميل باطن' THEN 'مقاول' ELSE NULL END) FROM offers f JOIN parties p ON p.code=f.client WHERE f.code=operations.offer) WHERE c_class IS NULL`);   // DEV-057: مفيش افتراضي «شركة»
+  db.exec(`UPDATE operations SET c_class=(SELECT COALESCE(p.tax_class, CASE WHEN p.type='عميل باطن' THEN 'مقاول' ELSE 'شركة' END) FROM offers f JOIN parties p ON p.code=f.client WHERE f.code=operations.offer) WHERE c_class IS NULL`);
   // PH-19-F19: العميل القديم من غير نوع بيتعبّى بنفس القيمة اللي كانت بتتحسب تلقائيًا (باطن = مقاول، غير كده = شركة): السلوك ما بيتغيّرش (آمن للتكرار)
-  // DEV-057: شيلنا الافتراضي «شركة». الأطراف القديمة اللي اتكتب عليها الافتراضي بترجع «غير مصنّف» مرة واحدة، وتأكيد الضريبة عليها بيتوقف لحد ما حد يصنّفها.
-  if (!flag('tax_class_unset_done')) { db.exec(`UPDATE parties SET tax_class=NULL WHERE type LIKE 'عميل%' AND tax_class='شركة'`); setFlag('tax_class_unset_done'); }
+  db.exec(`UPDATE parties SET tax_class=CASE WHEN type='عميل باطن' THEN 'مقاول' ELSE 'شركة' END WHERE type LIKE 'عميل%' AND (tax_class IS NULL OR tax_class='')`);
   // عروض لها سعر من قبل تفعيل سجل التفاوض: سعرها الحالي يدخل السجل كأول سطر (آمن للتكرار)
   db.exec(`INSERT INTO offer_prices(offer,price,side,reason,final,by,by_name,at) SELECT code, price, 'عرض ديزل', 'سعر مسجَّل قبل تفعيل سجل التفاوض', CASE WHEN status='تم الاتفاق' THEN 1 ELSE 0 END, created_by, created_by, COALESCE(updated_at, created_at) FROM offers WHERE price IS NOT NULL AND price > 0 AND code NOT IN (SELECT offer FROM offer_prices)`);
   // ---- العهدة والعجز أصبحا سجلات مستقلة مربوطة بالنقلة: أرقام الخانات القديمة تتحول لسجلات بنفس القيم (الأرصدة لا تتغير). آمن للتكرار. ----
@@ -226,14 +227,10 @@ function migrate() {
   // ضريبة القيمة المضافة بقت اختيارية لكل العملاء وبتأكيد الحسابات (11 أكتوبر 2026). النقلات الموجودة لعملاء (شركة / فرد) كانت ضريبتها تلقائية: بتتسجل عليها "مؤكدة" زي ما هي، فمفيش رصيد بيتغير بالترقية. مرة واحدة فقط
   if (!flag('vat_confirm_done')) {
     const oc = new Set(db.prepare('PRAGMA table_info(operations)').all().map(r => r.name)); const FLEX = ['مقاول', 'مكتب'];
-    // DEV-057: كان هنا تحويل تلقائي بيأكد الضريبة على كل النقلات اللي تصنيفها مش (مقاول/مكتب) — قنبلة موقوتة على أي قاعدة فيها بيانات.
-    // اتشال التحويل نهائيًا. بقى بيسجّل بس إحصائية في التدقيق بعدد اللي كان هيتأكد، والضريبة تفضل «لم تتأكد» لحد ما الحسابات تأكدها بنفسها.
-    if (oc.has('c_vat')) { const cls = oc.has('c_class') ? 'o.c_class' : 'NULL';
-      try { const rows = db.prepare(`SELECT o.code, o.c_vat, o.c_rate cr, ${cls} cc, p.tax_class tc, p.type pt FROM operations o LEFT JOIN offers f ON f.code=o.offer JOIN parties p ON p.code=f.client`).all();
-        const would = rows.filter(r => { const tc = r.cc || r.tc || (r.pt === 'عميل باطن' ? 'مقاول' : ''); const was = FLEX.includes(tc) ? r.c_vat === 'نعم' : true; return was && r.c_vat !== 'نعم' && r.cr != null; });
-        try { db.prepare('INSERT INTO audit(at,user,action,entity,code,detail) VALUES(?,?,?,?,?,?)').run(new Date().toISOString(), 'system', 'vat_autoconfirm_disabled', 'operations', '', JSON.stringify({ would_confirm: would.length })); } catch (e2) { try { console.log('vat_autoconfirm_disabled audit failed: ' + String(e2.message).slice(0, 120)); } catch (e3) {} }
-      } catch (e) {}
-    }
+    if (oc.has('c_vat')) { const cls = oc.has('c_class') ? 'o.c_class' : 'NULL'; const up = db.prepare("UPDATE operations SET c_vat='نعم', c_vat_by='تحويل تلقائي' WHERE code=?"); const upB = (() => { try { return db.prepare("UPDATE rent_bills SET vat='نعم', vat_by='تحويل تلقائي' WHERE operation=? AND (vat IS NULL OR vat='')"); } catch { return null; } })(); db.exec('BEGIN');
+      try { for (const r of db.prepare(`SELECT o.code, o.c_vat, o.c_rate cr, ${cls} cc, p.tax_class tc, p.type pt FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties p ON p.code=f.client`).all()) { const tc = r.cc || r.tc || (r.pt === 'عميل باطن' ? 'مقاول' : r.pt ? 'شركة' : ''); const was = FLEX.includes(tc) ? r.c_vat === 'نعم' : true;
+          if (was && r.c_vat !== 'نعم' && r.cr != null) up.run(r.code); if (was && upB) upB.run(r.code); }
+        db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } }
     setFlag('vat_confirm_done');
   }
   // تصحيح للتحويل اللي فوق: النقلة اللي لسه من غير سعر عميل ملهاش فاتورة، فضريبتها ترجع (لم تتأكد) والحسابات تأكدها بعد الفاتورة النهائية. من غير أثر على أي رصيد. مرة واحدة فقط
@@ -387,7 +384,7 @@ function update(e, code, patch, user) {
   const keys = Object.keys(patch); if (!keys.length) return;
   const sets = keys.map(k => `"${k}"=?`).join(',') + ',updated_at=?,updated_by=?';
   db.prepare(`UPDATE "${e}" SET ${sets} WHERE code=?`).run(...keys.map(k => patch[k] ?? null), now(), user, code);
-  const _act = (e === 'operations' && patch && patch.status === 'ملغاة') ? 'op_cancel' : 'update';   // DEV-302: إلغاء النقلة ليه اسم حركة واضح (سطر واحد، نفس المحتوى)
+  const _act = (e === 'operations' && patch && patch.status === 'ملغاة') ? 'op_cancel' : 'update';   // DEV-302: إلغاء النقلة ليه اسم حركة واضح
   bump(); audit(user, _act, e, code, patch); alog({ action: _act, entity: e, entity_id: code, after: patch });
 }
 function remove(e, code, user) { db.prepare(`DELETE FROM "${e}" WHERE code=?`).run(code); bump(); audit(user, 'delete', e, code); alog({ action: 'delete', entity: e, entity_id: code }); }
@@ -461,7 +458,7 @@ const TEST_FILTER_TABLES = ['operations', 'places', 'trucks', 'drivers', 'offers
 const TEST_FILTER_SQL = "CAST(ifnull(is_test,'0') AS INTEGER)=0";
 const _showTestCtx = new AsyncLocalStorage();
 const withTest = (fn, ...a) => _showTestCtx.run(true, fn, ...a);
-const showTest = () => _showTestCtx.getStore() === true;
+const showTest = () => _showTestCtx.getStore() === true || (() => { try { return (reqCtx.getStore() || {}).demo === true; } catch (e) { return false; } })();
 let _tfOn = null;
 let _tfBusy = false;
 function testFilterOn() {
@@ -549,8 +546,9 @@ db.prepare = function (sql) {
 };
 const testFilterStats = () => Object.assign({}, _tfStats, { on: testFilterOn(), cache: _filterCache.size, columns: TEST_FILTER_TABLES.map((t) => t + '=' + (tableHasIsTest(t) ? 'yes' : 'no')).join(' ') });
 
-module.exports = { backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
+const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);   // DEV-302: حركات التدقيق اللي بتغيّر حالة النقلة
+module.exports = { AUDIT_UPDATE_ACTS, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
 
-// DEV-302: أسماء الحركات اللي معناها «تعديل على السجل» — أي قارئ للتدقيق يستخدم الثابت ده بدل ما يكتب 'update' بإيده
-const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);
-module.exports.AUDIT_UPDATE_ACTS = AUDIT_UPDATE_ACTS;
+// فلتر صفوف التيست المولّد من جدول العلامات (2026-12-11) — أي جدول فيه علامة بيتفلتر لوحده
+require('./marksfilter')(module.exports);
+require('./demomode')(module.exports);
