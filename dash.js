@@ -9,18 +9,21 @@ const EVD = require('./evdomain');   // نطاقات المصادر الرسمي
 const WRITE_ROLES = ['admin', 'executive', 'operations', 'data'];   // مين يعدّل بند
 const REVIEW_ROLES = ['admin', 'executive', 'reviewer'];            // مين يسجل مراجعة
 const EXTERNAL_ROLES = ['portal', 'driver', 'agent', 'applicant'];  // حسابات برّه: ممنوعة
-const PENDING = 'بانتظار موافقة المالك';   // CH-105: حالة أي بند جديد داخل من الشاشة
-const STATUS = ['شغال', 'مفتوح', 'موقوف على طرف خارجي', 'موقوف على قرار محمد', 'معتمد', 'خلص', PENDING];
+const STATUS = ['شغال', 'مفتوح', 'موقوف على طرف خارجي', 'موقوف على قرار محمد', 'معتمد', 'خلص'];
 const OWNERS = ['المالك', 'كلود', 'وكيل الحسابات والتحصيل', 'وكيل التطبيق', 'وكيل النشر والتشغيل', 'غرفة العمليات', 'وكيل التوثيق والمعايير', 'وكيل القانون والعقود', 'وكيل الأمن والجهات الخارجية'];
 // 2026-12-11 (قرار محمد 94211208): الإثبات خمسة أنواع — والخامس «بحث» لازمه لينك للمصدر الرسمي نفسه
 const EVIDENCE_TYPES = ['لينك', 'صورة', 'فيديو', 'توقيع', 'بحث'];
 const EVID_KIND = { 'صورة': 'إثبات — صورة', 'فيديو': 'إثبات — فيديو', 'توقيع': 'توقيع مستشار' };
-const FIELDS = ['status', 'owner', 'evidence_url', 'evidence_type', 'sign_consultant', 'sign_at', 'reviewed_by', 'reviewed_at', 'review_evidence'];
+const FIELDS = ['status', 'owner', 'evidence_url', 'evidence_type', 'sign_consultant', 'sign_at', 'reviewed_by', 'reviewed_at', 'review_evidence', 'owner_approval'];
+// CH-105: موافقة المالك في عمود مستقل (قيد status ما اتلمسش). 0 مش مطلوبة · 1 مستني · 2 تمت
+const AWAITING = 'awaiting_owner_approval';
 
 const isStaff = (u) => !!u && !EXTERNAL_ROLES.includes(u.role);
 const isOwner = (u) => { try { return require('./itperms').isOwner(u); } catch (e) { return false; } };
 const canWrite = (u) => isStaff(u) && WRITE_ROLES.includes(u.role);
 const canReview = (u) => isStaff(u) && REVIEW_ROLES.includes(u.role);
+// CH-105: المكان الوحيد اللي بيقرر مين يوافق. المنفّذ يقدر يطلب الموافقة وما يقدرش يمنحها.
+const canApprove = (u, item) => isStaff(u) && isOwner(u);
 const clean = (s, max) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max || 200);
 const urlOk = (v) => !v || (v.length <= 500 && /^https?:\/\/[^\s]+$/i.test(v));
 const linkOk = (v) => { const t = String(v == null ? '' : v).trim(); return !!t && urlOk(t); };
@@ -36,6 +39,25 @@ function ensureEvidenceCols() {
   }
 }
 try { ensureEvidenceCols(); } catch (e) { console.error('dash: evidence cols:', e && e.message); }
+
+// CH-105: أعمدة الموافقة (ADD COLUMN بس) + إضافتها لتريجر التعديل مع الحفاظ على نصه الحالي
+const APPROVAL_COLS = [['owner_approval', 'INTEGER NOT NULL DEFAULT 0'], ['owner_approved_by', 'TEXT'], ['owner_approved_at', 'TEXT']];
+function ensureApproval() {
+  const cols = new Set(D.db.prepare('PRAGMA table_info("dash_items")').all().map((r) => r.name));
+  if (!cols.size) return;
+  for (const [c, t] of APPROVAL_COLS) { if (!cols.has(c)) D.db.exec('ALTER TABLE dash_items ADD COLUMN ' + c + ' ' + t); }
+  const trg = D.db.prepare("SELECT sql FROM sqlite_master WHERE type='trigger' AND name='dash_items_ev_upd'").get();
+  if (!trg) { console.error('dash: مفيش تريجر dash_items_ev_upd — الموافقة مش هتتسجل في dash_events'); return; }
+  if (trg.sql.includes('owner_approval')) return;
+  const add = APPROVAL_COLS.map(([c]) => `  INSERT INTO dash_events (at, item_code, kind, field, from_value, to_value, actor, note)
+  SELECT strftime('%Y-%m-%dT%H:%M:%SZ','now'), NEW.code, '${c}', '${c}', OLD.${c}, NEW.${c},
+         (SELECT actor FROM dash_ctx WHERE id=1), NULL
+  WHERE NEW.${c} IS NOT OLD.${c};
+`).join('');
+  const sql = trg.sql.replace(/\bEND\s*;?\s*$/i, () => add + 'END');
+  if (sql === trg.sql) { console.error('dash: تريجر dash_items_ev_upd مش بالشكل المتوقع، ما اتغيرش'); return; }
+  tx(() => { D.db.exec('DROP TRIGGER dash_items_ev_upd'); D.db.exec(sql); });
+}
 
 function evidenceRows(code) {
   try { return D.db.prepare("SELECT id,kind,name,mime,size,note,created_at,created_by FROM attachments WHERE entity='dash_items' AND ref_code=? ORDER BY id DESC").all(String(code || '')); }
@@ -60,20 +82,25 @@ function gateClose(code, row, H) {
     if (!String(row.sign_at || '').trim()) miss.push('تاريخ التوقيع');
   }
   if (!String(row.owner || '').trim()) miss.push('منفّذ (مسؤول البند)');
+  if (+row.owner_approval === 1) miss.push('موافقة المالك');
   if (!String(row.reviewed_by || '').trim()) miss.push('reviewed_by (مين راجع)');
   if (miss.length) throw new H(400, 'مينفعش البند يبقى «' + String(row.status || '') + '» قبل: ' + miss.join(' + '));
 }
 
 const tx = (fn) => { D.db.exec('BEGIN IMMEDIATE'); try { const r = fn(); D.db.exec('COMMIT'); return r; } catch (e) { try { D.db.exec('ROLLBACK'); } catch (e2) { } throw e; } };
 
+try { ensureApproval(); } catch (e) { console.error('dash: owner approval:', e && e.message); }
+
 const SELECT_ITEM = `SELECT i.code,i.title,i.section,i.status,i.owner,i.evidence_url,i.has_link,i.standard_code,
   COALESCE(s.name,'') standard_name, COALESCE(s.version,'') standard_version, i.is_external,i.last_update,i.due_date,i.needed,
-  i.reviewed_by,i.reviewed_at,i.review_evidence,i.legacy_no_review,i.updated_at,i.created_at
+  i.reviewed_by,i.reviewed_at,i.review_evidence,i.legacy_no_review,i.updated_at,i.created_at,i.owner_approval,i.owner_approved_by,i.owner_approved_at
   FROM dash_items i LEFT JOIN dash_standards s ON s.code=i.standard_code`;
 
 function summary() {
   const one = (sql) => D.db.prepare(sql).get();
-  const byStatus = D.db.prepare('SELECT status, count(*) c FROM dash_items GROUP BY status ORDER BY c DESC').all();
+  // CH-105: المستني موافقة بيتعد لوحده، مش ضمن حالته
+  const byStatus = D.db.prepare('SELECT status, count(*) c FROM dash_items WHERE owner_approval<>1 GROUP BY status ORDER BY c DESC').all();
+  byStatus.push({ status: AWAITING, c: one('SELECT count(*) c FROM dash_items WHERE owner_approval=1').c });
   const byOwner = D.db.prepare('SELECT owner, count(*) c FROM dash_items GROUP BY owner ORDER BY c DESC').all();
   const sections = D.db.prepare('SELECT section, count(*) total, SUM(has_link) with_link FROM dash_items GROUP BY section ORDER BY total DESC').all();
   const secStatus = D.db.prepare('SELECT section, status, count(*) c FROM dash_items GROUP BY section, status').all();
@@ -104,7 +131,9 @@ function summary() {
 function listItems(qs) {
   const w = [], a = [];
   const section = clean(qs.get('section'), 60); if (section) { w.push('i.section=?'); a.push(section); }
-  const status = clean(qs.get('status'), 40); if (status) { w.push('i.status=?'); a.push(status); }
+  const status = clean(qs.get('status'), 40);
+  if (status === AWAITING) w.push('i.owner_approval=1');
+  else if (status) { w.push('i.status=? AND i.owner_approval<>1'); a.push(status); }
   const owner = clean(qs.get('owner'), 60); if (owner) { w.push('i.owner=?'); a.push(owner); }
   if (qs.get('link') === '1') w.push('i.has_link=1');
   if (qs.get('link') === '0') w.push('i.has_link=0');
@@ -152,10 +181,15 @@ function validate(body, u, cur, H) {
     if (by === String(u.username || '')) throw new H(400, 'اللي يراجع لازم يكون غير اللي نفّذ التغيير');
     out.reviewed_by = by; out.reviewed_at = at; out.review_evidence = ev;
   }
+  if ('owner_approval' in body) {
+    const v = Number(body.owner_approval), now = Number(cur.owner_approval) || 0;
+    if (v === 1 && now === 0) out.owner_approval = 1;   // طلب موافقة
+    else if (v === 2 && now === 1) {
+      if (!canApprove(u, cur)) throw new H(403, 'منح الموافقة مش من صلاحيتك: تقدر تطلبها بس');
+      out.owner_approval = 2; out.owner_approved_by = String(u.username || '').slice(0, 80); out.owner_approved_at = nowIso();
+    } else throw new H(400, 'owner_approval: 1 لطلب الموافقة (على بند مش مطلوب له) أو 2 للموافقة (على بند مستني)');
+  }
   const nextStatus = out.status || cur.status;
-  // CH-105: «بانتظار موافقة المالك» حالة دخول بس، والخروج منها بحساب المالك بس
-  if (nextStatus === PENDING && cur.status !== PENDING) throw new H(400, '«' + PENDING + '» للبنود الجديدة بس');
-  if (cur.status === PENDING && nextStatus !== PENDING && !isOwner(u)) throw new H(403, 'البند «' + PENDING + '»: تغيير حالته بحساب المالك بس');
   const hasReview = (out.reviewed_by || cur.reviewed_by) && (out.reviewed_at || cur.reviewed_at) && (out.review_evidence || cur.review_evidence);
   if (nextStatus === 'خلص' && !hasReview && !cur.legacy_no_review) {
     throw new H(400, 'مش ممكن تتحول «خلص» من غير مراجعة: اكتب مين راجع + التاريخ + دليل المراجعة');
@@ -168,10 +202,14 @@ function validate(body, u, cur, H) {
   return out;
 }
 
-// CH-105: قيد CHECK على status في القاعدة لازم يسمح بالحالة الجديدة (ترحيل migrate-pending-status.js)
-const pendingAllowed = () => String((D.db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='dash_items'").get() || {}).sql || '').includes("'" + PENDING + "'");
+// القيم المسموحة للمسؤول بتختلف من قاعدة للتانية (قيد CHECK)، فبنعرض الموجود في القيد بس
+function allowedOwners() {
+  const sql = String((D.db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='dash_items'").get() || {}).sql || '');
+  const m = /owner\s+IN\s*\(([^)]*)\)/i.exec(sql);
+  return m ? OWNERS.filter((o) => m[1].includes("'" + o + "'")) : OWNERS;
+}
 
-// CH-105: إنشاء بند من الشاشة. المالك والعنوان إجباريين، والحالة دايمًا «بانتظار موافقة المالك».
+// CH-105: إنشاء بند من الشاشة. المالك والعنوان إجباريين، والبند بيدخل مستني موافقة المالك.
 function createItem(body, u, H) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new H(400, 'الطلب لازم يكون كائن JSON');
   const extra = Object.keys(body).filter((k) => !['code', 'title', 'owner', 'section'].includes(k));
@@ -182,21 +220,20 @@ function createItem(body, u, H) {
   if (!title) miss.push('عنوان البند');
   if (!owner) miss.push('المالك (مسؤول البند)');
   if (miss.length) throw new H(400, 'ناقص: ' + miss.join(' + '));
-  if (!OWNERS.includes(owner)) throw new H(400, 'مسؤول غير معروف');
+  if (!allowedOwners().includes(owner)) throw new H(400, 'مسؤول غير مسموح في القاعدة دي: ' + owner);
   if (code && !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(code)) throw new H(400, 'كود البند حروف إنجليزي وأرقام وشرطة بس، أو سيبه فاضي');
-  if (!pendingAllowed()) throw new H(409, 'قاعدة البيانات لسه متحدثتش لإنشاء البنود: لازم ترحيل ops-data/dash-migrations/migrate-pending-status.js');
   const actor = String(u.username || u.name || 'unknown').slice(0, 80);
   tx(() => {
-    if (!code) {   // رقم تلقائي، ومش بيعيد استخدام رقم بند اتمسح (السجل في dash_events)
+    if (!code) {   // رقم تلقائي، ومش بيعيد استخدام رقم بند اتمسح
       const m = D.db.prepare("SELECT MAX(CAST(substr(c,5) AS INTEGER)) n FROM (SELECT code c FROM dash_items UNION ALL SELECT item_code FROM dash_events) WHERE c LIKE 'NEW-%'").get().n || 0;
       code = 'NEW-' + String(m + 1).padStart(3, '0');
     }
     if (D.db.prepare('SELECT 1 FROM dash_items WHERE code=?').get(code)) throw new H(400, 'كود البند مستخدم قبل كده: ' + code);
     D.db.prepare('UPDATE dash_ctx SET actor=? WHERE id=1').run(actor);
     const at = nowIso();
-    D.db.prepare('INSERT INTO dash_items (code,title,section,status,owner,created_at,updated_at) VALUES (?,?,?,?,?,?,?)').run(code, title, section, PENDING, owner, at, at);   // حدث «create» بيتكتب من التريجر
+    D.db.prepare("INSERT INTO dash_items (code,title,section,status,owner,owner_approval,created_at,updated_at) VALUES (?,?,?,'مفتوح',?,1,?,?)").run(code, title, section, owner, at, at);
   });
-  try { require('./actionlog').log({ action: 'create', surface: 'dashboard', entity: 'dash_items', entity_id: code, item_code: code, username: actor, role: u.role, after: { title, owner, section, status: PENDING }, detail: 'dashboard create' }); } catch (e) { }
+  try { require('./actionlog').log({ action: 'create', surface: 'dashboard', entity: 'dash_items', entity_id: code, item_code: code, username: actor, role: u.role, after: { title, owner, section, owner_approval: 1 }, detail: 'dashboard create' }); } catch (e) { }
   return itemWithEvents(code);
 }
 
@@ -217,7 +254,7 @@ async function route(ctx) {
       } catch (e) { throw new H(400, String((e && e.message) || 'نطاق غير صالح')); }
     }
   }
-  if (method === 'GET' && p[1] === 'summary') { send(res, 200, Object.assign(summary(), { can_write: canWrite(u), can_review: canReview(u), statuses: STATUS, owners: OWNERS })); return true; }
+  if (method === 'GET' && p[1] === 'summary') { send(res, 200, Object.assign(summary(), { can_write: canWrite(u), can_review: canReview(u), can_approve: canApprove(u), statuses: STATUS, owners: allowedOwners() })); return true; }
   if (method === 'GET' && p[1] === 'items') { send(res, 200, listItems(url.searchParams)); return true; }
   if (method === 'POST' && p[1] === 'items' && !p[2]) {   // CH-105
     if (!canWrite(u)) throw new H(403, 'إنشاء البنود لدور التشغيل أو الإدارة');
@@ -297,4 +334,4 @@ async function route(ctx) {
   throw new H(404, 'مسار غير موجود');
 }
 
-module.exports = { route, summary, isStaff, canWrite, canReview, STATUS, OWNERS, EVIDENCE_TYPES, EVID_KIND, gateClose, evidenceRows, ensureEvidenceCols };
+module.exports = { route, summary, isStaff, canWrite, canReview, canApprove, STATUS, OWNERS, EVIDENCE_TYPES, EVID_KIND, gateClose, evidenceRows, ensureEvidenceCols };
