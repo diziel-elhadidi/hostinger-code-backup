@@ -29,6 +29,19 @@ function canonPlate(v) {
   const letters = [...t].filter(c => !/\d/.test(c)).map(c => /[a-z]/.test(c) ? c.toUpperCase() : c), nums = [...t].filter(c => /\d/.test(c)).join('');
   return [letters.join(' '), nums].filter(Boolean).join(' ');
 }
+// شكل اللوحة (2026-12-11): بيحلّل اللوحة لـ(حروف / أرقام / رموز تانية) وبيقول لو محتاجة مراجعة بشرية.
+// الشكل المعتمد في الملف ده عربي (ن ق ل 4521)، وcanonPlate بيسيب الحروف اللاتينية زي ما هي.
+// فالمعنى اللي بيتحسب من غير اختراع حدود: لوحة فيها حروف لاتينية، أو ناقصة حروف، أو ناقصة أرقام = محتاجة مراجعة.
+// مفيش حدود عددية (عدد الحروف أو الأرقام) — دي سياسة مش موجودة في الكود ولا في أي مستند.
+function plateShape(v) {
+  const t = normText(v); const chars = [...t].filter(c => c !== ' ');
+  const isD = (c) => /[0-9]/.test(c), isL = (c) => /[a-z\u0621-\u064a]/.test(c);
+  const latin = chars.filter(c => /[a-z]/.test(c));
+  const letters = chars.filter(isL).map(c => /[a-z]/.test(c) ? c.toUpperCase() : c).join(' ');
+  const nums = chars.filter(isD).join('');
+  const other = chars.filter(c => !isD(c) && !isL(c));
+  return { needs_review: !(letters && nums) || latin.length > 0, letters, digits: nums, other: other.join(' ') };
+}
 function canonPhone(v) { const raw = String(v ?? '').trim(); if (!raw) return null; const k = phoneKey(raw); return /^01[0125]\d{8}$/.test(k) ? k : (k || raw); }
 const canonId = (v) => { const t = digits(v).replace(/\s+/g, '').trim(); return t || null; };
 const CANON = { plate: canonPlate, phone: canonPhone, id: canonId, email: (v) => emailKey(v) || null };
@@ -90,4 +103,4 @@ function migrate(db) {
     for (const k of rule.fields) { if (!cols.has(k)) continue; for (const r of db.prepare(`SELECT code, "${k}" v FROM "${e}" WHERE "${k}" IS NOT NULL AND "${k}" != ''`).all()) { const c = fn(r.v); if (c && c !== r.v) { db.prepare(`UPDATE "${e}" SET "${k}"=? WHERE code=?`).run(c, r.code); n[rule.kind === 'plate' ? 'plates' : 'phones']++; } } } }
   return n;
 }
-module.exports = { normText, phoneKey, plateKey, canonPlate, canonPhone, canonize, check, duplicates, migrate, RULES };
+module.exports = { normText, phoneKey, plateKey, canonPlate, plateShape, canonPhone, canonize, check, duplicates, migrate, RULES };

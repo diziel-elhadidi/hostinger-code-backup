@@ -102,6 +102,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (!to || b.to !== to) throw bad('تغيّرت حالة الرحلة من مكان آخر. حدّث الصفحة.');
       if (cur.client_ok && cur.client_ok !== 'موافق') throw bad(cur.client_ok === 'مرفوض' ? 'العميل رفض الشاحنة. انتظر تعليمات الشركة.' : 'الرحلة في انتظار موافقة العميل على الشاحنة.');
       if (to === 'في الطريق' && custReq(cur) && !custOk(cur)) { const e = bad('أكّد استلام العهدة الأول، وبعدها تقدر تتحرك. اضغط «أكدت استلام العهدة» في نفس الشاشة.'); e.extra = { need_custody_confirm: true, code: cur.code, stage: 'قبل التحرك' }; throw e; }
+      // PH-07-F11 (2026-12-11): السائق ما يقفلش التسليم من غير إثبات — نفس شرط قفل الحساب (صورة POD أو توقيع العميل أو كود ٤ أرقام)
+      if (to === 'تم التسليم' && !require('./podpolicy').hasProof(cur)) throw bad('مش هينفع تأكيد التسليم من غير إثبات: صوّر ورقة التسليم الموقّعة، أو خد توقيع العميل على الشاشة، أو كود العميل ٤ أرقام — الأول وبعدها اضغط «تم التسليم».');
       const patch = { status: to }; if (to === 'تم التسليم' && !cur.delivery_date) patch.delivery_date = K.todayISO();
       D.tx(() => D.update('operations', cur.code, patch, u.username)); try { require('./stages').rec(cur.code, { 'تم التحميل': 7, 'في الطريق': 9, 'تم التسليم': 12 }[to], { user: u.username, role: u.role }); } catch (e) { console.error('stage rec', e.message); } require('./notify').tripStage(cur.code, to, u); return send(res, 200, { ok: true, status: to }), true;
     }
@@ -314,4 +316,6 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   }
   return false;
 }
-module.exports = { route, ROLE, canManage };
+// 2026-12-11: ملكية الرحلة للسواق — بتستخدمها سياسة إثبات التسليم (podpolicy.serve) قبل ما السواق يسجّل إثبات
+const ownsOp = (u, o) => { const dc = myDriver(u); return !!dc && !!o && String(o.driver || '') === String(dc); };
+module.exports = { route, ROLE, canManage, ownsOp };

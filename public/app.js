@@ -240,6 +240,16 @@ function prefsBar(cls) {
     );   /* DEV-258: زرار الفاتح/الداكن اتشال — مظهر واحد فاتح */
 }
 function toast(msg, err) { const t = h('div', { class: err ? 'e' : '' }, msg); $('#toast').append(t); setTimeout(() => t.remove(), err ? 6000 : 3000); }
+// DEV-238: رفض الحفظ ما يسكتش — توست بالسبب فورًا + الشاشة تروح لمكان أول حقل مذكور في الرسالة (وإلا لمكان الرسالة نفسها)
+function saveError(errEl, msg, inputs, fields) {
+  try {
+    const t = String(msg || ''); let target = null;
+    for (const f of (fields || [])) { const w = inputs && inputs[f.k]; if (!w || !f.l) continue; if (t.indexOf(String(f.l)) >= 0 && w.closest) { target = w.closest('.field'); break; } }
+    if (!target) target = errEl;
+    if (target && target.scrollIntoView) target.scrollIntoView({ block: 'center' });   // مؤجل: مش مثبت إنه بيلزق في الشاشة — التوست هو اللي بيغطي الحالة
+    if (target && target.classList) { target.classList.add('bad'); setTimeout(() => { try { target.classList.remove('bad'); } catch (e) {} }, 2600); }
+  } catch (e) {}
+}
 const fail = (e) => { if (e && e.rate) return; toast(e.message || String(e), true); };   // p54h44: الحجب المؤقت بيظهر في صندوق واحد من apiRaw (rateAuto) مهما كانت الشاشة
 // p54h44: صندوق الحجب المؤقت يظهر تلقائيًا مع أي 429، مرة واحدة كل 8 ثواني، مهما كان المكان اللي بيعرض الخطأ
 let RATE_AT = 0;
@@ -1772,12 +1782,15 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
         const shownTxt = 'مؤقت — قيد الاستكمال (' + mask(row.national_id) + ')';
         try { w.value = shownTxt; w._get = () => (String(w.value).trim() === shownTxt ? row.national_id : String(w.value).trim()); } catch (e) {}
       }
+      // DEV-302: حالة النقلة — الحالات اللي محتاجة اعتماد كامل مقفولة على الشاشة كمان، والسبب مكتوب جنبها
+      let opLock = null;
+      if (key === 'operations' && f.k === 'status' && !creating && w.tagName === 'SELECT') { const lk = opApprovalLock(row); if (lk) { for (const o of w.options) { if (!o.value || o.value === row.status || o.value === 'ملغاة') continue; o.disabled = true; } opLock = h('small', { class: 'muted op-lock', role: 'note' }, 'مفيش تنفيذ قبل اكتمال الاعتماد — ' + lk.text + '. المتاح دلوقتي: تسييب الحالة زي ما هي، أو إلغاء الرحلة.'); } }
       inputs[f.k] = w; const wide = f.t === 'textarea';
       let sug = null; if (key === 'offers' && f.k === 'price' && canEdit && !ro && (S.meta.user.price_log || []).includes('عميل')) {   // PH-13-F03: سعر مقترح من سجل الأسعار (اقتراح فقط)
         sug = h('small', { class: 'muted price-sug' }); const upd = async () => { const fr = (inputs.from_place && inputs.from_place.value || '').trim(), to = (inputs.to_place && inputs.to_place.value || '').trim(); sug.textContent = ''; if (!fr || !to) return;
           try { const r = await api(`price-log/suggest?from=${encodeURIComponent(fr)}&to=${encodeURIComponent(to)}&cur=${encodeURIComponent((row && row.currency) || '')}`); if (!r.n) return; sug.append(`سعر مقترح من السجل: متوسط ${money2(r.avg)} للشاحنة على ${r.n} سعر (من ${money2(r.min)} إلى ${money2(r.max)}). اقتراح فقط. `, h('a', { href: '#', onclick: (e) => { e.preventDefault(); w.value = r.avg; } }, 'استخدمه')); } catch { /* الاقتراح اختياري */ } };
         setTimeout(() => { upd(); for (const k of ['from_place', 'to_place']) if (inputs[k] && inputs[k].addEventListener) inputs[k].addEventListener('change', upd); }, 0); }
-      return h('div', { class: 'field' + (wide ? ' full' : '') }, h('label', {}, f.l, f.req ? ' *' : ''), w, sug, f.hint && !creating ? h('small', { class: 'muted' }, f.hint) : null);
+      return h('div', { class: 'field' + (wide ? ' full' : '') }, h('label', {}, f.l, f.req ? ' *' : ''), w, opLock, sug, f.hint && !creating ? h('small', { class: 'muted' }, f.hint) : null);
     });
     // بند المستقطب: خانة الاسم تقترح من قائمة الموظفين والأسماء المستخدمة قبل كده، وتنبّه لو الاسم قريب من اسم موجود بكتابة مختلفة
     if (inputs.acquired_by && !inputs.acquired_by.disabled && inputs.acquired_by.tagName === 'INPUT') {
@@ -1855,7 +1868,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
           if (rest) { try { await api(`operations/${row.code}`, { method: 'PUT', body }); } catch (e) { err.textContent = tr(e.message); return; } }
           closeModal(); invalidate(); if (rest) toast('اتحفظت باقي التعديلات — تغيير الشاحنة محتاج تأكيد');
           truckChangeDialog(row, wantTruck); return; }
-        const reopened9 = !!body._reopened; delete body._reopened; const res = await api(`${key}/${row.code}`, { method: 'PUT', body }); if (key === 'leads') offerNote(res); if (res && res.client) { toast('اتحوّل لعميل: ' + res.client); closeModal(); invalidate(); location.hash = '#/clients/' + res.client; return; } toast(reopened9 ? 'تم إعادة فتح الرحلة، المرحلة دلوقتي: تم التسليم' : 'تم التعديل'); } closeModal(); invalidate(); route(); } catch (e) { err.textContent = tr(e.message); } };
+        const reopened9 = !!body._reopened; delete body._reopened; const res = await api(`${key}/${row.code}`, { method: 'PUT', body }); if (key === 'leads') offerNote(res); if (res && res.client) { toast('اتحوّل لعميل: ' + res.client); closeModal(); invalidate(); location.hash = '#/clients/' + res.client; return; } toast(reopened9 ? 'تم إعادة فتح الرحلة، المرحلة دلوقتي: تم التسليم' : 'تم التعديل'); } closeModal(); invalidate(); route(); } catch (e) { const m = tr(e.message || String(e)); err.textContent = m; toast(m, true); saveError(err, m, inputs, formFields); } };
     const comp = creating ? [] : fields.filter(f => (f.computed || f.auto || f.noform) && !(key === 'leads' && f.k === 'issues') && !(f.noform && (row[f.k] == null || row[f.k] === '')));
     if (key === 'leads') { const i = comp.findIndex(f => f.k === 'sales_name'); if (i >= 0) comp.splice(i, 1); }   // المسؤول عن المتابعة بيظهر في خانته آخر الفورم، مش في الملخص
     const opTabs = !creating && key === 'operations' ? tripTabs(ent, row, formFields, widgets, comp) : null;
@@ -6113,6 +6126,16 @@ const BOARD_CFG = {
   projects: { title: 'كانبان المشاريع', st: 'status', name: (o) => o.name || o.title, sub: (o) => o.client_name || '', date: '', fk: '', fl: '', search: ['code', 'name', 'title'], cols: [['name', 'المشروع'], ['client_name', 'العميل']] },
 };
 const BOARD_HASH = (k) => k === 'operations' ? '#/opsboard' : '#/board/' + k;
+// DEV-302 على الشاشة: نفس شرط السيرفر — مفيش تنفيذ قبل اكتمال الاعتماد (زرار اللوحة + اختيار الحالة في الرحلة)
+const DUAL_LAB = { exec: 'المدير التنفيذي', admin: 'الأدمن' };
+function opApprovalLock(row) {   // null = مفيش قفل
+  if (!row) return null;
+  if (row.approval === 'مرفوض') return { text: 'مرفوضة من الإدارة' };
+  const m = String(row.approval_note || '');
+  if (m.startsWith('DUAL|')) { const done = m.slice(5).split(',').filter(Boolean); const left = ['exec', 'admin'].filter(x => !done.includes(x)); if (!left.length) return null; return { text: 'مستنية اعتماد ' + left.map(x => DUAL_LAB[x] || x).join(' و ') }; }
+  if (row.approval && row.approval !== 'معتمد') return { text: 'مستنية اعتماد الإدارة' };
+  return null;
+}
 async function bolIssueBar() {   // شريط البوالص فوق شاشة العمليات: إصدار بوليصة لرحلة من غير بوليصة، ولينك لكل بوليصة موجودة
   try {
     const role = (S.meta && S.meta.user && S.meta.user.role) || '';
@@ -6162,6 +6185,8 @@ async function pageBoard(main, key) {
   const val = (o, k) => k === 'route' ? `${o.from_place || '—'} ← ${o.to_place || '—'}` : (o[k] == null || o[k] === '' ? '—' : o[k]);
   async function move(o, to, extra) {
     if (!to || to === o[cfg.st]) return;
+    const lk = key === 'operations' && to !== 'ملغاة' ? opApprovalLock(o) : null;   // DEV-302: الزرار مقفول على الشاشة كمان، والسيرفر ظهره
+    if (lk) { toast('مش هتتحرك قبل اكتمال الاعتماد — ' + lk.text, true); draw(); return; }
     try { await api(`${key}/${encodeURIComponent(o.code)}`, { method: 'PUT', body: Object.assign({ [cfg.st]: to }, extra || {}) }); toast(`تم نقل ${o.code} إلى: ${to}`); rows = await api(key); draw(); }
     catch (e) {   // السيرفر هو المرجع في قواعد الانتقال والصلاحيات؛ لو طلب سبب مكتوب نسأل عنه ونعيد المحاولة
       const m = /\((deliver_override|fin_close_override|cancel_reason|price_override)\)/.exec(e.message || '');
@@ -6171,10 +6196,12 @@ async function pageBoard(main, key) {
   const base = (o) => (!ui.fk || o[cfg.fk] === ui.fk) && (!cfg.date || ((!ui.from || (o[cfg.date] || '') >= ui.from) && (!ui.to || (o[cfg.date] || '') <= ui.to)));
   function filtered() { const q = ui.q.trim(); return rows.filter(o => base(o) && (!ui.st || o[cfg.st] === ui.st) && (!q || cfg.search.some(k => String(o[k] || '').includes(q)))); }
   function card(o) {
+    const lk = key === 'operations' ? opApprovalLock(o) : null;
     return h('div', { class: 'opb-card', draggable: can ? 'true' : null, 'data-st': o[cfg.st], ondragstart: (e) => { e.dataTransfer.setData('text/plain', o.code); e.dataTransfer.effectAllowed = 'move'; } },
       h('a', { href: url(o), class: 'opb-code' }, o.code), h('div', {}, cfg.name(o) || '—'), h('small', {}, cfg.sub(o) || ''), cfg.date ? h('small', {}, o[cfg.date] || '') : null,
       bolOf(o) ? h('a', { href: '#/bol/' + encodeURIComponent(bolOf(o)), style: 'font-size:.78em;display:inline-block;margin:2px 0;font-weight:700' }, 'بوليصة ' + bolOf(o)) : null,
-      can ? h('select', { class: 'opb-mv', title: 'نقل إلى حالة', onchange: (e) => { const v = e.target.value; e.target.value = ''; move(o, v); } }, h('option', { value: '' }, 'نقل إلى…'), ...STS.filter(s => s !== o[cfg.st]).map(s => h('option', { value: s }, s))) : null);
+      lk ? h('small', { class: 'opb-lock', style: 'display:block;margin:2px 0;font-weight:700;color:#8A5A00' }, '⏳ ' + lk.text + ' — مش هتتحرك') : null,
+      can ? h('select', { class: 'opb-mv', title: lk ? 'مش هتتحرك قبل اكتمال الاعتماد — ' + lk.text : 'نقل إلى حالة', onchange: (e) => { const v = e.target.value; e.target.value = ''; move(o, v); } }, h('option', { value: '' }, lk ? 'مقفول — ' + lk.text : 'نقل إلى…'), ...STS.filter(s => s !== o[cfg.st]).map(s => h('option', { value: s, disabled: lk && s !== 'ملغاة' ? 'disabled' : null }, s))) : null);
   }
   function draw() {
     const list = filtered(), fks = cfg.fk ? [...new Set(rows.map(o => o[cfg.fk]).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'ar')) : [];
