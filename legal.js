@@ -1,0 +1,63 @@
+'use strict';
+// الشروط والخصوصية والإقرارات (خطوة 7): نصوص بنسخ (مسودة ← منشور)، وسجل قبول بنسخة النص ووقته وعنوان الجهاز.
+// مفيش نص قانوني مكتوب هنا: النصوص كلها بتتكتب من النظام وبيراجعها المحامي، والنظام بيبقى سهل التعديل لما يطلب تعديل (نسخة جديدة، والقديمة بتفضل محفوظة).
+// الأنواع: شروط الاستخدام، سياسة الخصوصية، موافقة السائق على مشاركة بياناته، إقرار الرحلات الخارجية. الجمهور: الكل أو عميل أو مورد/مالك أو سائق أو وكيل أو موظف.
+const D = require('./db'); const M = require('./meta');
+
+const KINDS = { terms: 'شروط الاستخدام', privacy: 'سياسة الخصوصية', driver_consent: 'موافقة السائق على مشاركة بياناته', external_ack: 'إقرار الرحلات الخارجية' };
+const AUD = { all: 'الكل', client: 'العملاء', supplier: 'الموردين والملاك', driver: 'السائقين', agent: 'الوكلاء', staff: 'الموظفين' };
+const clip = (v, n) => String(v ?? '').trim().slice(0, n);
+const ST = { draft: 'مسودة', published: 'منشور', superseded: 'نسخة قديمة' };
+
+function audienceOfUser(u) {
+  if (u.role === 'driver') return 'driver'; if (u.role === 'agent') return 'agent';
+  if (u.role === 'portal') { const p = u.party ? D.getRow('parties', u.party) : null; return p && String(p.type).startsWith('عميل') ? 'client' : 'supplier'; }
+  if (u.role === 'applicant') { const s = D.db.prepare('SELECT kind FROM signups WHERE user_id=? ORDER BY id DESC').get(u.id); return s ? ({ client: 'client', supplier: 'supplier', driver: 'driver', agent: 'agent' }[s.kind] || 'all') : 'all'; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+  return 'staff';
+}
+const audienceOfKind = (kind) => ({ client: 'client', supplier: 'supplier', driver: 'driver', agent: 'agent' }[kind] || 'all');
+// أحدث نسخة منشورة لكل (نوع، جمهور) تنطبق على جمهور معين (الجمهور الخاص قبل "الكل")
+function publishedFor(audience) {
+  const out = []; for (const kind of Object.keys(KINDS)) { const pick = (au) => D.db.prepare("SELECT * FROM legal_docs WHERE status='published' AND kind=? AND audience=? ORDER BY version DESC").get(kind, au); const d = (audience !== 'all' && pick(audience)) || pick('all'); if (d) out.push(d); }
+  return out;
+}
+const requiredFor = (audience) => publishedFor(audience).filter(d => d.required);
+const brief = (d) => ({ id: d.id, kind: d.kind, kind_label: KINDS[d.kind], audience: d.audience, audience_label: AUD[d.audience], version: d.version, title: d.title, required: !!d.required, published_at: d.published_at });
+const full = (d) => Object.assign(brief(d), { body: d.body, status: d.status, status_label: ST[d.status], note: d.note || '', created_by: d.created_by, created_at: d.created_at, published_by: d.published_by || '' });
+
+function record(user, docs, ip, via) {
+  const ins = D.db.prepare('INSERT INTO legal_accept(user_id,username,doc_id,kind,version,at,ip,via) VALUES(?,?,?,?,?,?,?,?)');
+  for (const d of docs) if (!D.db.prepare('SELECT 1 FROM legal_accept WHERE user_id=? AND doc_id=?').get(user.id, d.id)) ins.run(user.id, user.username, d.id, d.kind, d.version, D.now(), ip || null, via || 'app');
+}
+const pendingFor = (user) => requiredFor(audienceOfUser(user)).filter(d => !D.db.prepare('SELECT 1 FROM legal_accept WHERE user_id=? AND doc_id=?').get(user.id, d.id));
+
+// ---------- عام (من غير دخول): النص المنشور الحالي لنوع وجمهور ----------
+async function publicRoute({ res, p, method, url, send }) {
+  if (p[0] !== 'legal' || method !== 'GET' || !p[1] || !KINDS[p[1]]) return false;
+  const aud = AUD[url && url.searchParams.get('audience')] ? url.searchParams.get('audience') : 'all'; const d = publishedFor(aud).find(x => x.kind === p[1]);
+  if (!d) return send(res, 404, { error: 'النص ده لسه ما اتنشرش.' }), true;
+  return send(res, 200, { kind: d.kind, title: d.title, version: d.version, body: d.body, published_at: d.published_at }), true;
+}
+// ---------- بعد الدخول ----------
+async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, ip }) {
+  if (p[0] !== 'legal') return false; const ok = (x) => (send(res, 200, x), true); const mgr = M.MANAGERS.includes(u.role);
+  if (method === 'GET' && p[1] === 'status') { const aud = audienceOfUser(u); return ok({ audience: aud, pending: pendingFor(u).map(brief), accepted: D.db.prepare('SELECT kind, version, at FROM legal_accept WHERE user_id=? ORDER BY id DESC').all(u.id) }); }
+  if (method === 'POST' && p[1] === 'accept') { const b = await readBody(req); const need = pendingFor(u); const ids = b.all === true ? need.map(d => d.id) : [+b.doc_id]; const docs = need.filter(d => ids.includes(d.id)); if (!docs.length) throw bad('مفيش نص مطلوب منك دلوقتي.'); record(u, docs, ip, 'app'); D.audit(u.username, 'legal_accept', 'legal', docs.map(d => d.kind + 'v' + d.version).join(','), {}); return ok({ ok: true, accepted: docs.length }); }
+  if (!mgr) throw forbid('النصوص القانونية للإدارة');
+  if (method === 'GET' && !p[1]) return ok({ kinds: KINDS, audiences: AUD, docs: D.db.prepare('SELECT * FROM legal_docs ORDER BY kind, audience, version DESC').all().map(full), enforce: !!D.getSettings().legal_enforce });
+  if (method === 'GET' && p[1] === 'accepts') { const q = url && url.searchParams.get('kind'); const rows = D.db.prepare('SELECT username, kind, version, at, via, ip FROM legal_accept ' + (q && KINDS[q] ? 'WHERE kind=? ' : '') + 'ORDER BY id DESC LIMIT 500').all(...(q && KINDS[q] ? [q] : [])); return ok({ accepts: rows }); }
+  const b = method === 'GET' ? {} : await readBody(req);
+  if (method === 'POST' && !p[1]) {   // مسودة جديدة (نسخة تالية)
+    if (!KINDS[b.kind]) throw bad('اختر نوع النص'); const aud = AUD[b.audience] ? b.audience : 'all'; const title = clip(b.title, 120) || KINDS[b.kind]; const body = clip(b.body, 60000); if (body.length < 20) throw bad('النص قصير جداً');
+    const v = (D.db.prepare('SELECT MAX(version) m FROM legal_docs WHERE kind=? AND audience=?').get(b.kind, aud).m || 0) + 1;
+    const id = Number(D.db.prepare('INSERT INTO legal_docs(kind,audience,version,title,body,status,required,note,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)').run(b.kind, aud, v, title, body, 'draft', b.required === false ? 0 : 1, clip(b.note, 300) || null, u.username, D.now()).lastInsertRowid);
+    D.audit(u.username, 'legal_draft', 'legal', b.kind + 'v' + v, { audience: aud }); return ok({ id, version: v });
+  }
+  const id = +p[1]; const d = D.db.prepare('SELECT * FROM legal_docs WHERE id=?').get(id); if (!d) throw nf('النص غير موجود');
+  if (method === 'PUT' && !p[2]) { if (d.status !== 'draft') throw bad('النسخة المنشورة ما بتتعدّلش. اعمل نسخة جديدة.'); const body = 'body' in b ? clip(b.body, 60000) : d.body; if (body.length < 20) throw bad('النص قصير جداً'); D.db.prepare('UPDATE legal_docs SET title=?, body=?, required=?, note=? WHERE id=?').run('title' in b ? clip(b.title, 120) || d.title : d.title, body, 'required' in b ? (b.required ? 1 : 0) : d.required, 'note' in b ? clip(b.note, 300) || null : d.note, id); D.audit(u.username, 'legal_edit', 'legal', d.kind + 'v' + d.version, {}); return ok({ ok: true }); }
+  if (method === 'POST' && p[2] === 'publish') { if (d.status !== 'draft') throw bad('النسخة دي منشورة أو قديمة بالفعل.');
+    D.tx(() => { D.db.prepare("UPDATE legal_docs SET status='superseded' WHERE kind=? AND audience=? AND status='published'").run(d.kind, d.audience); D.db.prepare("UPDATE legal_docs SET status='published', published_by=?, published_at=? WHERE id=?").run(u.username, D.now(), id); });
+    D.audit(u.username, 'legal_publish', 'legal', d.kind + 'v' + d.version, { audience: d.audience }); return ok({ ok: true }); }
+  throw nf();
+}
+module.exports = { publicRoute, route, publishedFor, requiredFor, pendingFor, record, audienceOfUser, audienceOfKind, KINDS, AUD };

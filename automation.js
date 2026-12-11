@@ -1,0 +1,188 @@
+'use strict';
+// الأتمتة: رسايل بتتبعت لوحدها في ميعادها أو أول ما حاجة تحصل، من غير ما حد يفتح النظام.
+// القواعد ثابتة في الكود (RULES) والإدارة بتشغّلها أو توقفها وتغيّر الميعاد والمستلمين والقناة (إشعار الموبايل / الإيميل).
+// كل دقيقة: القواعد المجدولة اللي جه ميعادها بتشتغل مرة واحدة (ولو السيرفر كان نايم وقت الميعاد بتلحق خلال 6 ساعات)،
+// وقواعد الأحداث بتدوّر على الجديد وتسجّل اللي اتبعت في auto_sent عشان ما يتكررش.
+//   GET  /api/automation               القواعد + السجل + إعدادات الإيميل (من غير الباسورد)
+//   PUT  /api/automation/<key>         { on, time, day, roles, channels }
+//   POST /api/automation/<key>/test    تشغيل تجربة: الرسالة توصل للي داس بس
+//   PUT  /api/automation-mail          إعدادات الإيميل (مدير النظام)    DELETE: مسحها    POST /api/automation-mail/test: إيميل تجربة
+const D = require('./db'); const M = require('./meta'); const K = require('./compute'); const SC = require('./scope'); const NT = require('./notify'); const ML = require('./mail');
+
+const STAFF = Object.keys(M.ROLES);
+const MANAGE = ['admin', 'executive'];
+const DAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+// kind: daily | weekly | event | watch
+const RULES = {
+  morning: { title: 'ملخص الصبح للإدارة', kind: 'daily', time: '08:00', roles: ['admin', 'executive', 'ops_mgr'], channels: ['push', 'email'], on: 1, desc: 'أرقام امبارح والنهارده والتنبيهات المفتوحة في رسالة واحدة' },
+  followups: { title: 'متابعات النهارده للسيلز', kind: 'daily', time: '09:00', roles: ['sales', 'sales_mgr'], channels: ['push'], on: 1, desc: 'كل مندوب يوصله متابعاته المتأخرة واللي ميعادها النهارده' },
+  assigned: { title: 'رحلة اتسندت ← السواق', kind: 'event', to: 'السواق المسند (تطبيق السواق)', channels: ['push'], on: 1, desc: 'أول ما الرحلة تتعتمد وتتسند لسواق' },
+  delivered: { title: 'الرحلة اتسلمت ← العميل', kind: 'event', to: 'حسابات العميل على البوابة', channels: ['push', 'email'], on: 1, desc: 'لما الرحلة تتسلم ويترفع إثبات التسليم' },
+  licenses: { title: 'تراخيص قربت تخلص', kind: 'weekly', day: 0, time: '10:00', roles: ['operations', 'ops_mgr', 'data', 'fleet_mgr'], channels: ['push', 'email'], on: 1, desc: 'تراخيص الشاحنات ورخص السواقين المنتهية أو اللي قربت' },
+  overdue: { title: 'مستحقات متأخرة', kind: 'weekly', day: 0, time: '10:00', roles: ['acc_mgr', 'accountant'], channels: ['email'], on: 0, desc: 'العملاء اللي عليهم فلوس متأخرة أو عدّوا حد الائتمان' },
+  backup: { title: 'الباك أب ما اتعملش', kind: 'watch', roles: ['admin'], channels: ['push', 'email'], on: 1, desc: 'لو مفيش نسخة احتياطية اتحفظت على جوجل درايف من 26 ساعة' },
+  tasks: { title: 'مهام متأخرة ← صاحبها', kind: 'daily', time: '16:00', roles: STAFF, channels: ['push'], on: 0, desc: 'كل موظف يوصله المهام المتأخرة المكلّف بيها' },
+};
+const CATCHUP = 6 * 3600e3, BACKUP_HOURS = 26;
+
+// ---------- الحالة ----------
+const rowOf = (k) => D.db.prepare('SELECT * FROM auto_rules WHERE key=?').get(k);
+function cfgOf(k) {
+  const def = RULES[k], r = rowOf(k); let c = {}; try { c = r ? JSON.parse(r.cfg || '{}') : {}; } catch {}
+  return { key: k, title: def.title, kind: def.kind, desc: def.desc, to: def.to || null, on: c.on ?? def.on, time: c.time || def.time || null, day: c.day ?? def.day ?? null, roles: c.roles || def.roles || null, channels: c.channels || def.channels, last_slot: r ? r.last_slot : null, last_run: r ? r.last_run : null, last_ok: r ? r.last_ok : null, last_msg: r ? r.last_msg : null, base: !!c.base };
+}
+function saveCfg(k, patch) { const cur = cfgOf(k); const c = { on: cur.on, time: cur.time, day: cur.day, roles: cur.roles, channels: cur.channels, base: cur.base }; Object.assign(c, patch);
+  D.db.prepare('INSERT INTO auto_rules(key,cfg) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET cfg=excluded.cfg').run(k, JSON.stringify(c)); }
+function mark(k, ok, msg, slot) { D.db.prepare('INSERT INTO auto_rules(key,cfg) VALUES(?,?) ON CONFLICT(key) DO NOTHING').run(k, '{}');
+  D.db.prepare('UPDATE auto_rules SET last_run=?, last_ok=?, last_msg=?' + (slot ? ', last_slot=?' : '') + ' WHERE key=?').run(...[D.now(), ok ? 1 : 0, String(msg || '').slice(0, 300)], ...(slot ? [slot] : []), k); }
+const skip = (k, slot) => { mark(k, true, '', slot); D.db.prepare('UPDATE auto_rules SET last_run=NULL, last_ok=NULL, last_msg=NULL WHERE key=? AND last_slot=?').run(k, slot); };   // ميعاد اتعدّى من غير تشغيل
+function log(k, ok, sent, detail, test) {
+  D.db.prepare('INSERT INTO auto_log(at,rule,ok,sent,detail,test) VALUES(?,?,?,?,?,?)').run(D.now(), k, ok ? 1 : 0, sent || 0, String(detail || '').slice(0, 300), test ? 1 : 0);
+  if (Math.random() < 0.05) try { D.db.prepare('DELETE FROM auto_log WHERE at < ?').run(new Date(Date.now() - 90 * 864e5).toISOString()); } catch {}
+}
+
+// ---------- المستلمين والإرسال ----------
+const USER_COLS = 'id,username,name,role,employee,active,party,perms,hr_officer,email';
+function usersOfRoles(roles) { const rs = (roles || []).filter(r => STAFF.includes(r)); if (!rs.length) return [];
+  return D.db.prepare(`SELECT ${USER_COLS} FROM users WHERE active=1 AND role IN (${rs.map(() => '?').join(',')})`).all(...rs).map(r => SC.norm(r)); }
+const userById = (id) => { const r = D.db.prepare(`SELECT ${USER_COLS} FROM users WHERE id=?`).get(id); return r ? SC.norm(r) : null; };
+const siteUrl = () => ((ML.config() || {}).site_url || process.env.PUBLIC_URL || 'https://ops.diziel.app').replace(/\/+$/, '');
+// msgs: [{ user, title, lines, url }] → إشعار + إيميل حسب قنوات القاعدة
+async function deliver(k, channels, msgs) {
+  let push = 0, mails = [];
+  for (const m of msgs) {
+    if (channels.includes('push')) push += NT.safe(() => NT.notify([m.user.id], { title: m.title, body: m.lines.join(' · '), url: m.url, tag: 'auto-' + k }));
+    if (channels.includes('email') && m.user.email && ML.EMAIL_RE.test(m.user.email)) { const r = ML.render(m.title, m.lines, m.url ? siteUrl() + m.url : null); mails.push({ to: m.user.email, subject: m.title, text: r.text, html: r.html }); }
+  }
+  let sent = 0, err = null; if (mails.length) { if (!ML.config()) err = 'الإيميل مش متظبط'; else try { ({ sent, err } = await ML.send(mails)); } catch (e) { err = e.message; } }
+  return { push, mail: sent, mailWanted: mails.length, err };
+}
+
+// ---------- محتوى الرسايل ----------
+const ymd = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const fmt = (n) => Math.round(+n || 0).toLocaleString('en-US');
+const alertsOf = (u) => K.alerts(u, SC.scopedR(u)).items;
+const top3 = (items) => items.slice(0, 3).map(a => `${a.title}${a.detail ? ' — ' + a.detail : ''}`);
+function fromAlerts(u, kind, filter, head, url) {
+  const items = alertsOf(u).filter(a => a.kind === kind && (!filter || filter(a))); if (!items.length) return null;
+  return { user: u, title: head(items), lines: [...top3(items), ...(items.length > 3 ? [`و${items.length - 3} كمان`] : [])], url };
+}
+const BUILD = {
+  morning(u) {
+    const c = K.computeAll(); const R = SC.top(u) ? c.R : SC.scopedR(u, c); const now = new Date(), t = ymd(now), y = ymd(new Date(now.getTime() - 864e5));
+    const AP = require('./approve'); const ops = (R.operations || []).filter(o => o.status !== 'ملغاة' && AP.isApproved(o));
+    const lines = [`رحلات امبارح: ${ops.filter(o => o.start_date === y).length} بدأت · ${ops.filter(o => o.delivery_date === y).length} اتسلمت`, `رحلات النهارده: ${ops.filter(o => o.start_date === t).length} · شغالة دلوقتي: ${ops.filter(o => K.ACTIVE.has(o.status)).length}`];
+    if (M.FINANCE.includes(u.role)) { const col = (R.ledger || []).filter(l => l.type === 'تحصيل من عميل' && l.date === y && (l.cur || K.BASE) === K.BASE).reduce((s, l) => s + (+l.payment || 0), 0); lines.push(`تحصيل امبارح: ${fmt(col)} ج`); }
+    const by = {}; for (const a of alertsOf(u)) if (a.level !== 'info') by[a.kind] = (by[a.kind] || 0) + 1;
+    const al = Object.entries(by).map(([kd, n]) => `${kd} ${n}`); lines.push(al.length ? `تنبيهات مفتوحة: ${al.join(' · ')}` : 'مفيش تنبيهات مفتوحة');
+    return [{ user: u, title: `صباح الخير — ملخص ${DAYS[now.getDay()]} ${t}`, lines, url: '/staff/#/dashboard' }];
+  },
+  followups: (u) => [fromAlerts(u, 'متابعات العملاء', a => a.level !== 'info', (it) => { const late = it.filter(a => a.level === 'bad').length; return `عندك ${it.length} متابعة النهارده${late ? ` (${late} متأخرة)` : ''}`; }, '/staff/#/leads')],
+  licenses: (u) => [fromAlerts(u, 'التراخيص', null, (it) => `${it.length} ترخيص منتهي أو قرّب يخلص`, '/staff/#/trucks')],
+  overdue: (u) => [fromAlerts(u, 'المستحقات', null, (it) => `${it.length} تنبيه مستحقات متأخرة`, '/staff/#/ledger')],
+  tasks: (u) => [fromAlerts(u, 'المهام', a => a.level === 'bad', (it) => `عندك ${it.length} مهمة متأخرة`, '/staff/#/tasks')],
+  backup(u) { const s = require('./backup').status(); if (!s.configured) return [];
+    const h = s.last_ack ? Math.round((Date.now() - Date.parse(s.last_ack)) / 3600e3) : null; if (h != null && h < BACKUP_HOURS) return [];
+    return [{ user: u, title: 'تنبيه: الباك أب على جوجل درايف واقف', lines: [h == null ? 'لسه ما اتحفظتش ولا نسخة على درايف' : `آخر نسخة اتحفظت من ${h} ساعة`, 'اتأكد إن سكريبت جوجل درايف شغال'], url: '/staff/#/settings' }]; },
+};
+// الأحداث: كل حدث ليه مرجع (ref) بيتسجّل أول ما يتبعت
+const AP_ = () => require('./approve');
+const EVENTS = {
+  assigned: { items: () => K.computeAll().R.operations.filter(o => o.driver && K.ACTIVE.has(o.status) && AP_().isApproved(o)), ref: (o) => `${o.code}:${o.driver}`,
+    msgs: (o) => D.db.prepare(`SELECT ${USER_COLS} FROM users WHERE active=1 AND role='driver' AND party=?`).all(o.driver).map(u => ({ user: u, title: `رحلة جديدة ليك: ${o.code}`, lines: [`تحميل: ${o.from_place || '—'}${o.start_date ? ' — ' + o.start_date : ''}`, `تفريغ: ${o.to_place || '—'}`], url: '/staff/' })) },
+  delivered: { items: () => K.computeAll().R.operations.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && o._pod > 0), ref: (o) => o.code,
+    msgs: (o) => NT.party(o.client).map(userById).filter(Boolean).map(u => ({ user: u, title: `شحنتك ${o.code} اتسلمت`, lines: [`${o.from_place || ''} ← ${o.to_place || ''}`, `تاريخ التسليم: ${o.delivery_date || '—'}`, 'إثبات التسليم موجود في البوابة'], url: '/client/#/shipment/' + encodeURIComponent(o.code) })) },
+};
+function baseline(k) { const E = EVENTS[k]; if (!E) return; const ins = D.db.prepare('INSERT OR IGNORE INTO auto_sent(rule,ref,at) VALUES(?,?,?)'); const now = D.now(); D.tx(() => { for (const it of E.items()) ins.run(k, E.ref(it), now); }); saveCfg(k, { base: true }); }
+
+// تشغيل قاعدة: لكل مستخدم من الأدوار المختارة (أو للي بيجرب بس)
+async function runScheduled(k, onlyUser) {
+  const c = cfgOf(k); const users = onlyUser ? [onlyUser] : usersOfRoles(c.roles); const msgs = [];
+  for (const u of users) { try { for (const m of BUILD[k](u) || []) if (m) msgs.push(m); } catch (e) { console.error('automation', k, e && e.message); } }
+  if (!msgs.length) return { ok: true, sent: 0, msg: onlyUser ? 'مفيش حاجة تتبعت ليك دلوقتي (مفيش بيانات تخصك في القاعدة دي)' : 'مفيش حاجة تتبعت' };
+  const r = await deliver(k, c.channels, msgs); return summary(r, msgs.length);
+}
+function summary(r, n) { const parts = []; if (r.push) parts.push(`${r.push} إشعار`); if (r.mailWanted) parts.push(`${r.mail} من ${r.mailWanted} إيميل`); const sent = r.push + r.mail;
+  return { ok: !r.err, sent, msg: (parts.join(' · ') || `${n} رسالة`) + (r.err ? ` — خطأ الإيميل: ${r.err}` : '') }; }
+async function runEvent(k) {
+  const E = EVENTS[k], c = cfgOf(k); if (!c.base) return baseline(k);
+  const has = D.db.prepare('SELECT 1 FROM auto_sent WHERE rule=? AND ref=?'); const ins = D.db.prepare('INSERT OR IGNORE INTO auto_sent(rule,ref,at) VALUES(?,?,?)');
+  const fresh = E.items().filter(it => !has.get(k, E.ref(it))).slice(0, 50); if (!fresh.length) return;
+  for (const it of fresh) { ins.run(k, E.ref(it), D.now()); const msgs = E.msgs(it); if (!msgs.length) { log(k, true, 0, `${it.code}: مفيش حساب يستلم`); continue; }
+    const s = summary(await deliver(k, c.channels, msgs), msgs.length); log(k, s.ok, s.sent, `${it.code} — ${s.msg}`); mark(k, s.ok, `${it.code} — ${s.msg}`); }
+}
+// ميعاد القاعدة المجدولة الأخير (لو عدّى) كـ { key, at }
+function slotOf(c, now) {
+  const [hh, mm] = String(c.time || '08:00').split(':').map(Number); const d = new Date(now); d.setHours(hh || 0, mm || 0, 0, 0);
+  if (c.kind === 'weekly') { const back = (d.getDay() - (+c.day || 0) + 7) % 7; d.setDate(d.getDate() - back); if (d > now) d.setDate(d.getDate() - 7); }
+  else if (d > now) d.setDate(d.getDate() - 1);
+  return { key: ymd(d) + ' ' + (c.time || ''), at: d };
+}
+let busy = false;
+async function tick() {
+  if (busy) return; busy = true; const now = new Date();
+  try {
+    for (const k of Object.keys(RULES)) {
+      let c; try { c = cfgOf(k); } catch { continue; } if (!c.on) continue;
+      try {
+        if (c.kind === 'event') await runEvent(k);
+        else if (c.kind === 'watch') { const slot = ymd(now) + ' ' + String(now.getHours()).padStart(2, '0'); if (c.last_slot === slot) continue;   // كل ساعة مرة
+          const last = D.db.prepare('SELECT at FROM auto_log WHERE rule=? AND sent>0 AND test=0 ORDER BY id DESC LIMIT 1').get(k); mark(k, true, 'اتشيك', slot);
+          if (last && Date.now() - Date.parse(last.at) < 24 * 3600e3) continue;   // التنبيه مرة في اليوم بالكتير
+          const r = await runScheduled(k); if (r.sent) { log(k, r.ok, r.sent, r.msg); mark(k, r.ok, r.msg, slot); } }
+        else { const s = slotOf(c, now); if (c.last_slot === s.key || now - s.at > CATCHUP) continue;
+          if (!c.last_slot && now - s.at > 10 * 60e3) { skip(k, s.key); continue; }   // قاعدة لسه متفعلة: ما تبعتش ميعاد فات
+          mark(k, true, 'شغالة…', s.key); const r = await runScheduled(k); log(k, r.ok, r.sent, r.msg); mark(k, r.ok, r.msg, s.key); }
+      } catch (e) { console.error('automation', k, e); log(k, false, 0, e.message); mark(k, false, e.message); }
+    }
+  } finally { busy = false; }
+}
+let timer = null; function start() { if (timer) return; timer = setInterval(() => tick().catch(() => {}), 60 * 1000); timer.unref && timer.unref(); setTimeout(() => tick().catch(() => {}), 8000).unref?.(); }
+
+// ---------- API ----------
+function view() {
+  const day0 = new Date(); day0.setHours(0, 0, 0, 0); const rules = Object.keys(RULES).map(cfgOf).map(c => { delete c.base; return c; });
+  return { rules, days: DAYS, roles: Object.fromEntries(STAFF.map(r => [r, M.ROLES[r]])), mail: ML.publicCfg(), backup: (() => { try { return require('./backup').status(); } catch { return null; } })(),
+    log: D.db.prepare('SELECT * FROM auto_log ORDER BY id DESC LIMIT 60').all(), today: D.db.prepare('SELECT COALESCE(SUM(sent),0) n FROM auto_log WHERE at>=? AND test=0').get(day0.toISOString()).n,
+    fails: D.db.prepare("SELECT COUNT(*) n FROM auto_log WHERE ok=0 AND at>=?").get(new Date(Date.now() - 7 * 864e5).toISOString()).n };
+}
+async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
+  if (p[0] !== 'automation' && p[0] !== 'automation-mail') return false;
+  if (!MANAGE.includes(u.role)) throw forbid('الأتمتة للإدارة بس');
+  if (p[0] === 'automation-mail') {
+    if (!require('./itperms').isOwner(u)) throw forbid('إعدادات الإيميل للمالك فقط');
+    if (method === 'DELETE') { ML.clear(); D.audit(u.username, 'mail_clear', 'settings', 'smtp'); return send(res, 200, { ok: true, mail: ML.publicCfg() }), true; }
+    const b = await readBody(req);
+    if (method === 'PUT') { let c; try { c = ML.validate(b, ML.config()); } catch (e) { throw bad(e.message); } ML.save(c); D.audit(u.username, 'mail_set', 'settings', 'smtp', { host: c.host, user: c.user }); return send(res, 200, { ok: true, mail: ML.publicCfg() }), true; }
+    if (method === 'POST' && p[1] === 'test') { const to = String(b.to || u.email || '').trim(); if (!ML.EMAIL_RE.test(to)) throw bad('اكتب إيميل تبعتله التجربة');
+      const r = ML.render('إيميل تجربة من نظام ديزل', ['لو الرسالة دي وصلتك، يبقى إعدادات الإيميل في الأتمتة شغالة.'], siteUrl() + '/staff/#/automation');
+      try { const x = await ML.send([{ to, subject: 'إيميل تجربة من نظام ديزل', text: r.text, html: r.html }]); if (!x.sent) throw new Error(x.err || 'ما اتبعتش'); } catch (e) { throw bad(e.message); }
+      return send(res, 200, { ok: true }), true; }
+    throw nf();
+  }
+  if (method === 'GET' && !p[1]) return send(res, 200, view()), true;
+  const k = p[1]; if (!RULES[k]) throw nf(); const def = RULES[k];
+  if (method === 'PUT' && !p[2]) {
+    const b = await readBody(req); const patch = {};
+    if ('on' in b) patch.on = b.on ? 1 : 0;
+    if ('time' in b && def.time) { if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(b.time))) throw bad('الساعة غير صحيحة'); patch.time = String(b.time); }
+    if ('day' in b && def.kind === 'weekly') { const d = +b.day; if (!(d >= 0 && d <= 6)) throw bad('اليوم غير صحيح'); patch.day = d; }
+    if ('roles' in b && def.roles) { const rs = (Array.isArray(b.roles) ? b.roles : []).filter(r => STAFF.includes(r)); if (!rs.length) throw bad('اختار دور واحد على الأقل يستلم'); patch.roles = [...new Set(rs)]; }
+    if ('channels' in b) { const ch = (Array.isArray(b.channels) ? b.channels : []).filter(x => ['push', 'email'].includes(x)); if (!ch.length) throw bad('اختار قناة واحدة على الأقل'); patch.channels = [...new Set(ch)]; }
+    const was = cfgOf(k).on; saveCfg(k, patch); if (def.kind === 'event' && patch.on && !was) baseline(k);   // حدث اتشغّل: اللي حصل قبل كده ما يتبعتش
+    if (patch.time || 'day' in patch) D.db.prepare('UPDATE auto_rules SET last_slot=NULL WHERE key=?').run(k);
+    D.audit(u.username, 'automation_set', 'settings', k, patch); return send(res, 200, { ok: true, rule: cfgOf(k) }), true;
+  }
+  if (method === 'POST' && p[2] === 'test') {
+    const me = userById(u.id); let r;
+    if (def.kind === 'event') { const E = EVENTS[k]; const it = E.items().slice(-1)[0]; if (!it) return send(res, 200, { ok: true, sent: 0, msg: 'مفيش رحلة مناسبة نجرّب عليها دلوقتي' }), true;
+      const msgs = E.msgs(it).slice(0, 1).map(m => Object.assign(m, { user: me, title: '[تجربة] ' + m.title })); if (!msgs.length) msgs.push(Object.assign({ user: me, title: '[تجربة] ' + def.title, lines: [`${it.code}: مفيش حساب مربوط يستلم الرسالة دي`], url: '/staff/' }));
+      r = summary(await deliver(k, cfgOf(k).channels, msgs), 1); }
+    else if (k === 'backup') { const s = require('./backup').status(); const msgs = [{ user: me, title: '[تجربة] تنبيه الباك أب', lines: [s.configured ? (s.last_ack ? `آخر نسخة على درايف: ${s.last_ack.slice(0, 16).replace('T', ' ')}` : 'لسه مفيش نسخة على درايف') : 'الباك أب على درايف مش متظبط لسه'], url: '/staff/#/settings' }]; r = summary(await deliver(k, cfgOf(k).channels, msgs), 1); }
+    else { const msgs = []; for (const m of BUILD[k](me) || []) if (m) msgs.push(Object.assign(m, { title: '[تجربة] ' + m.title }));
+      r = msgs.length ? summary(await deliver(k, cfgOf(k).channels, msgs), msgs.length) : { ok: true, sent: 0, msg: 'مفيش بيانات تخصك في القاعدة دي دلوقتي، فمفيش رسالة اتبعتت' }; }
+    log(k, r.ok, r.sent, '[تجربة] ' + r.msg, true); return send(res, 200, r), true;
+  }
+  throw nf();
+}
+module.exports = { route, start, tick, RULES, slotOf, baseline };

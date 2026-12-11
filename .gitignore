@@ -1,0 +1,18 @@
+# runtime data / database (never commit)
+data/
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+node_modules/
+# deploy build output
+*.zip
+# تطبيقات أندرويد بتترفع على السيرفر مباشرة (كبيرة)
+public/download/*.apk
+public/app/
+!public/app/.htaccess
+
+# TEST-VIEW: أسرار محلية مش بتتدفع أبدًا
+secrets.js
+.gemini-key

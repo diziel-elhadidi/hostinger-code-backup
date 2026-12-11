@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ديزل — نقل بري بتتبع مباشر</title>
+<meta name="description" content="نقل بري لكل محافظات مصر، بتتبع مباشر من لحظة التحميل لحد التسليم.">
+<meta name="theme-color" content="#0E1330">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!--manifest-->
+<script src="/boot-fail.js"></script>
+<link rel="icon" href="/favicon.ico?v=2026-12-07" sizes="any">
+<link rel="apple-touch-icon" href="/icons/site-192.png?v=2026-12-07">
+<link rel="preload" href="/fonts/Tajawal-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Cairo-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<script src="/theme-init.js?v=1"></script>
+<link rel="stylesheet" href="/style.css?v=3f6ca88b&b=1">
+<link rel="stylesheet" href="/identity-tokens.css?v=3f6ca88b">
+<link rel="stylesheet" href="/tech-table.css?v=3f6ca88b">
+<style>
+#splash{position:fixed;inset:0;z-index:9999;background:#0E1330;display:grid;place-items:center;transition:opacity .3s;animation:sp-auto .01s 9s forwards}
+#splash.out{opacity:0;pointer-events:none}
+#splash .sp{position:relative;width:96px;height:96px}
+#splash img{display:block;width:96px;height:96px;border-radius:24px;animation:sp-pulse 1.4s ease-in-out infinite}
+#splash .ring{position:absolute;inset:-14px;border-radius:50%;border:3px solid rgba(91,75,245,.24);border-top-color:#5B4BF5;animation:sp-spin 1s linear infinite}
+@keyframes sp-pulse{50%{transform:scale(.9)}}@keyframes sp-spin{to{transform:rotate(360deg)}}@keyframes sp-auto{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#splash img,#splash .ring{animation:none}}
+</style>
+<script src="/sw-boot.js?v=1"></script>
+</head>
+<body>
+<div id="splash" aria-hidden="true"><div class="sp"><img src="/icons/site-192.png?v=2026-12-07" alt="" width="96" height="96"><i class="ring"></i></div></div>
+<div id="app"></div>
+<div id="toast"></div>
+<script src="/agentroom.js?v=2"></script><script src="/app.js?v=d1906cf679b6718a755e&b=3" onerror="this.onerror=null;var s=document.createElement('script');s.src=this.src.replace(/\/app\.[a-f0-9]{6,40}\.js/,'/app.js?v=d1906cf679b6718a755e');document.head.appendChild(s)"></script><script src="/devplan-detail.js?v=9bad758dc8f8" defer></script><script src="/tour.js?v=2333e6e277cd7867"></script><script src="/hqview.js?v=3"></script><script src="/aihq.js?v=78c6fe5fd40ef111beaa8933e3e10b1a"></script><script src="/driverdocs.js?v=0"></script><script src="/docpreview.js?v=4" defer></script><script src="/declog.js?v=750e3ece"></script><script src="/liccalc.js?v=1"></script><script src="/nlog.js?v=2"></script><script src="/requests.js?v=74798762205cb9684c22c1a0a7c7d0f4"></script><script src="/ownerroom.js?v=1"></script><script src="/deficitview.js?v=093ea27ab3"></script><script src="/assistant-voice.js?v=1" defer></script>
+<script src="/mobfix.js?v=1" defer></script><script src="/prayer.js?pv=4" defer></script></body>
+</html>

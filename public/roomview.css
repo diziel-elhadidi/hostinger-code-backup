@@ -1,0 +1,157 @@
+/* ============================================================================
+   roomview.css — غرفة الوكلاء + شاشة العميل (2026-12-08)
+   ----------------------------------------------------------------------------
+   كل الألوان من توكنز الهوية (identity-tokens.css) — مفيش أي لون مكتوب هنا.
+   الكروت بالعرض: .dzr-rail (سناب + سهمين + سحب + كيبورد + تقليل الحركة).
+   ملاحظة: .dz-rail في style.css هو سايدبار التنقل، فالكروت هنا ليها كلاس مستقل.
+   ============================================================================ */
+
+.mono { font-family: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", "Liberation Mono", monospace; font-variant-numeric: tabular-nums; }
+
+/* ===== رأس الشاشة ===== */
+.rv-head { margin: 0 0 12px; }
+.rv-head .dz-h1 { margin: 0 0 4px; }
+.rv-sub { margin: 0; font-size: 12.5px; line-height: 1.7; }
+.rv-h2 { font-size: 15px; margin: 18px 0 8px; color: var(--id-heading); }
+.rv-h3 { font-size: 13px; margin: 14px 0 6px; color: var(--id-text-2); font-weight: 700; }
+.rv-hint { margin: 10px 0 0; font-size: 12.5px; }
+
+/* ===== مؤشرات ===== */
+.rv-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 0 0 6px; }
+.rv-kpi { background: var(--id-card); border: 1px solid var(--id-line); border-radius: var(--id-radius-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.rv-kpi b { font-size: 19px; color: var(--id-heading); font-variant-numeric: tabular-nums; }
+.rv-kpi span { font-size: 11.5px; color: var(--id-muted); line-height: 1.5; }
+
+/* ===== الكروت اللي بتتسحب بالعرض ===== */
+.dzr-wrap { position: relative; display: flex; align-items: stretch; gap: 6px; margin: 6px 0 10px; }
+.dzr-track {
+  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
+  padding: 2px 2px 10px; flex: 1 1 auto; min-width: 0; scrollbar-width: thin;
+  overscroll-behavior-x: contain; cursor: grab;
+}
+.dzr-track.drag { cursor: grabbing; scroll-snap-type: none; }
+.dzr-track:focus-visible { outline: 2px solid var(--id-brand); outline-offset: 3px; }
+.dzr-card {
+  flex: 0 0 min(76vw, 248px); scroll-snap-align: start;
+  background: var(--id-card); border: 1px solid var(--id-line); border-radius: var(--id-radius-sm);
+  padding: 11px 13px; display: flex; flex-direction: column; gap: 6px;
+  transition: transform .16s ease, border-color .16s ease; user-select: none;
+}
+.dzr-card:hover { border-color: var(--id-brand-line); }
+.dzr-card.on { border-color: var(--id-brand); transform: scale(1.04); }
+.dzr-card .dzr-top { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.dzr-card .dzr-top b { font-size: 14px; color: var(--id-heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dzr-card .dzr-code { font-size: 11px; color: var(--id-muted); }
+.dzr-card .dzr-nums { display: flex; gap: 12px; margin-top: 2px; }
+.dzr-card .dzr-nums div { display: flex; flex-direction: column; }
+.dzr-card .dzr-nums b { font-size: 14px; color: var(--id-text); font-variant-numeric: tabular-nums; }
+.dzr-card .dzr-nums span { font-size: 10.5px; color: var(--id-muted); }
+.dzr-arrow {
+  align-self: center; flex: 0 0 30px; height: 30px; border-radius: 50%;
+  border: 1px solid var(--id-line); background: var(--id-card); color: var(--id-text-2);
+  font-size: 17px; line-height: 1; cursor: pointer;
+}
+.dzr-arrow:hover { border-color: var(--id-brand); color: var(--id-brand-ink); }
+@media (max-width: 760px) { .dzr-arrow { display: none; } .dzr-card { flex-basis: min(84vw, 260px); } }
+@media (prefers-reduced-motion: reduce) {
+  .dzr-track { scroll-behavior: auto; }
+  .dzr-card { transition: none; }
+  .dzr-card.on { transform: none; }
+}
+
+/* ===== فلاتر ===== */
+.rv-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; }
+
+/* ===== تفاصيل وكيل ===== */
+.rv-detail { margin-top: 14px; background: var(--id-card); border: 1px solid var(--id-line); border-radius: var(--id-radius-sm); padding: 12px 14px; }
+.rv-detail-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rv-detail-head h2 { margin: 0; font-size: 17px; color: var(--id-heading); }
+.rv-detail-head .sp { flex: 1; }
+.rv-detail .rv-kpis { margin-top: 10px; }
+
+/* ===== مستندات العميل ===== */
+.rv-docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.rv-doc { display: flex; flex-direction: column; gap: 3px; background: var(--id-card); border: 1px solid var(--id-line); border-radius: var(--id-radius-sm); padding: 9px 11px; text-decoration: none; color: var(--id-text); }
+.rv-doc:hover { border-color: var(--id-brand); }
+.rv-doc b { font-size: 13px; font-weight: 600; }
+.rv-doc span { font-size: 11px; }
+
+/* ===== البوليصة في نافذة ===== */
+.rv-bol-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.rv-bol-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.rv-bol-grid h4 { margin: 0 0 6px; font-size: 12.5px; color: var(--id-text-2); border-bottom: 1px solid var(--id-line); padding-bottom: 4px; }
+.rv-brow { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; font-size: 12.5px; border-bottom: 1px dotted var(--id-line-2); }
+.rv-brow span { color: var(--id-muted); }
+.rv-brow b { font-weight: 600; color: var(--id-text); text-align: end; }
+
+/* ===== جدول ولا كروت: واحد بس بيظهر ===== */
+.rv-only-mob { display: none; }
+@media (max-width: 760px) {
+  .rv-only-desk { display: none; }
+  .rv-only-mob { display: block; }
+  .rv-kpis { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+  .rv-detail { padding: 10px; }
+}
+
+/* ============================================================================
+   النسخة 2 (توجيه محمد 2026-12-09): مهمة واحدة + كروت ناعمة + خط زمني حي
+   الشبكة على الداشبورد، والشريط الأفقي تحت 760px بس. مفيش جداول هنا.
+   ============================================================================ */
+
+.rv-live { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--id-muted); margin: 0 0 10px; }
+.rv-live .rv-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--id-good); box-shadow: 0 0 0 0 var(--id-good-bg); animation: rv-pulse 2.4s ease-out infinite; }
+@keyframes rv-pulse { 0% { box-shadow: 0 0 0 0 var(--id-good-bg); } 70% { box-shadow: 0 0 0 6px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+.rv-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--id-line); margin: 4px 0 14px; }
+.rv-tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; font: inherit; font-size: 13px; color: var(--id-text-2); cursor: pointer; }
+.rv-tab:hover { color: var(--id-heading); }
+.rv-tab.on { color: var(--id-brand); border-bottom-color: var(--id-brand); font-weight: 700; }
+
+.rv-view { display: block; }
+.rv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 0 0 16px; }
+
+.rv-card {
+  background: var(--id-card); border: 1px solid var(--id-line); border-radius: var(--id-radius);
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04); transition: border-color .16s ease, transform .16s ease;
+}
+.rv-card:hover { border-color: var(--id-brand-line); transform: translateY(-1px); }
+.rv-card.on { border-color: var(--id-brand); }
+.rv-card.late { border-inline-start: 3px solid var(--id-bad); }
+.rv-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rv-card-top b { font-size: 14px; color: var(--id-heading); }
+.rv-card-sub { font-size: 12px; color: var(--id-muted); line-height: 1.6; }
+.rv-card-nums { display: flex; gap: 18px; flex-wrap: wrap; }
+.rv-card-nums div { display: flex; flex-direction: column; gap: 1px; }
+.rv-card-nums b { font-size: 17px; color: var(--id-heading); font-variant-numeric: tabular-nums; }
+.rv-card-nums span { font-size: 11px; color: var(--id-muted); }
+.rv-card-foot { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--id-muted); }
+
+/* الخط الزمني */
+.rv-tl { list-style: none; margin: 0 0 18px; padding: 0 0 0 14px; position: relative; }
+.rv-tl:before { content: ""; position: absolute; inset-inline-start: 3px; top: 6px; bottom: 6px; width: 1px; background: var(--id-line); }
+.rv-tl-i { position: relative; padding: 6px 0 12px; }
+.rv-tl-dot { position: absolute; inset-inline-start: -14px; top: 12px; width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--id-line); }
+.rv-tl-b { display: flex; flex-direction: column; gap: 2px; }
+.rv-tl-h { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--id-heading); }
+.rv-tl-h .mono { font-size: 11px; color: var(--id-muted); }
+.rv-tl-when { margin-inline-start: auto; font-size: 11px; color: var(--id-muted); }
+.rv-tl-t { font-size: 12.5px; color: var(--id-text-2); line-height: 1.6; }
+.rv-tl-i.is-new { animation: rv-in .5s ease both; }
+@keyframes rv-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* قوايم التفاصيل (بدل جداول) */
+.rv-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.rv-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; font-size: 12.5px; background: var(--id-card); border: 1px solid var(--id-line); border-radius: var(--id-radius-sm); flex-wrap: wrap; }
+.rv-panel { background: var(--id-card); border: 1px solid var(--id-line); border-radius: var(--id-radius); padding: 14px 16px; margin: 14px 0 0; }
+.rv-panel-h { display: flex; align-items: center; gap: 10px; justify-content: space-between; margin-bottom: 8px; }
+
+/* الموبايل: الشريط الأفقي بس، ومن غير أسهم */
+@media (max-width: 760px) {
+  .rv-railmob { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; margin-inline: -2px; overscroll-behavior-x: contain; }
+  .rv-railmob > .rv-card { flex: 0 0 min(78vw, 260px); scroll-snap-align: start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-card, .rv-tl-i.is-new, .rv-live .rv-dot { animation: none !important; transition: none !important; }
+}
