@@ -2971,3 +2971,14 @@ html[data-theme="dark"] .dz-req-modal .modal-b .dz-req-badge{background:var(--id
 html[data-theme="dark"] .pend-banner{background:color-mix(in srgb, #FFF8E6 16%, var(--id-bg))}
 html[data-theme="dark"] .dz-acc{background:var(--id-card)}
 html[data-theme="dark"] body.brand .btn.dz-menu-item:hover,.dz-menu-item:hover{background:color-mix(in srgb, #DAE8EE 16%, var(--id-bg))}
+
+/* 2026-12-11 (مهمة ٦): على الموبايل كل زرار ٤٤×٤٤ على الأقل */
+@media (max-width:520px){
+  button,.btn,.btn.sm,input[type=button],input[type=submit],[role=button]{min-height:44px!important;min-width:44px!important}
+  a.btn{display:inline-flex;align-items:center;justify-content:center}
+  /* قواعد أدق فوق كانت بتضيّق أزرار الهيدر وتبويبات الحساب */
+  body .dz-top:has(.asst-hbtn) .ntf-bell,body .mtop .ntf-bell,body .mtop .mbtn,body .mtop .app-setup-btn{min-width:44px!important;width:44px!important;min-height:44px!important;height:44px!important}
+  body .btn.asst-hbtn,body .mtop .asst-hbtn,body .dz-top .btn.asst-hbtn{min-width:44px!important}
+  body .dz-acc-tab{min-height:44px}
+  body .dz-top .btn.dz-login-btn,.site.sb.lx-site .dz-top .dz-login-btn{min-height:44px!important}
+}
