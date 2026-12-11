@@ -20,8 +20,6 @@ const LOAD_KIND = 'صور التحميل';   // D36: صور التحميل — �
 const ST = { bol: 'ناقص البوليصة', owner: 'ناقص حساب مالك معتمد', client: 'ناقص موافقة العميل', none: '', wait: 'غير مستحق بعد', price: 'ناقص نولون المورد', pod: 'ناقص إثبات التسليم', qty: 'ناقص اعتماد الكمية', ready: 'جاهز للتسوية', ok: 'معتمد للصرف', rent: 'فواتير إيجار دورية' };   // مراحل استحقاق المورد
 
 let cache = null, cacheV = -1, cacheDay = '';
-// TEST-VIEW: حساب تاني من غير صفوف is_test (للأرصدة والكشوف اللي بيشوفها مستخدم حقيقي) — بكاش لوحده
-let realCache = null, realV = -1, realDay = '';
 const CU_WAIT = 'بانتظار الاعتماد', CU_NO = 'مرفوضة';
 // ---- العطلات: أيام تعطيل السيارة في التحميل أو التعتيق بعد أيام السماح ----
 const dayTxt = (n) => { n = +n || 0; return n === 0 ? 'بدون سماح' : n === 1 ? 'يوم' : n === 2 ? 'يومين' : n === 0.5 ? 'نصف يوم' : `${n} أيام`; };
@@ -102,14 +100,11 @@ const PENDING_RULES = [
 function pendingItems(o) { return PENDING_RULES.filter(r => o && r.when(o)).map(r => ({ key: r.key, label: r.label, who: r.who })); }
 const pendingMsg = (o) => { const p = pendingItems(o); return p.length ? 'مينفعش إصدار الفاتورة قبل ما كل البنود المعلّقة على النقلة تتحسم: ' + p.map(x => x.label + ' (مستني ' + x.who + ')').join('، ') + '.' : null; };
 
-function computeAll(opts) {
-  const real = !!(opts && opts.real);
+function computeAll() {
   const v = D.getVersion(), day = todayISO();
-  if (!real && cache && cacheV === v && cacheDay === day) return cache;
-  if (real && realCache && realV === v && realDay === day) return realCache;
+  if (cache && cacheV === v && cacheDay === day) return cache;
   const S = D.getSettings(); const today = day;
   const R = {}; for (const e of Object.keys(M.entities)) R[e] = D.allRows(e);
-  if (real) for (const e of Object.keys(R)) R[e] = R[e].filter((r) => !TEST_FLAG(r));   // قبل أي تجميع، عشان السطور والإجماليات يطلعوا من نفس الصفوف
   const by = (arr) => new Map(arr.map(r => [r.code, r]));
   const emp = by(R.employees), par = by(R.parties), trk = by(R.trucks), drv = by(R.drivers), off = by(R.offers), ops = by(R.operations);
   // 2026-12-08: المؤرشف يفضل في الخرايط (عشان أسماء السواقين تفضل بترّد جوه النقلات) وبيتشال من قوايم الكيانات
@@ -132,8 +127,12 @@ function computeAll(opts) {
       : pay && !wht && blank(r.method) ? 'اختر طريقة الدفع' : r.operation && !ops.has(r.operation) ? 'كود العملية غير موجود' : 'سليم';
     if (r.merged) r.check = 'سليم'; if (r._void) r.check = r._hold ? r.review : 'ملغى';
   }
+  // TEST-VIEW (قرار محمد ١١ ديسمبر ٢٠٢٦): صف is_test ما يدخلش في أرصدة طرف حقيقي ولا نقلة حقيقية — في البوابة والشاشات والتقارير سوا.
+  // الطرف التجريبي نفسه وبيئة التيست بيتحسبوا زي ما هم.
+  const testEnv = D.isTestEnv();
+  const counts = (row, owner) => testEnv || !TEST_FLAG(row) || TEST_FLAG(owner);
   const ledByParty = new Map(), ledByOp = new Map();
-  for (const r of R.ledger) { if (r._void) continue; (ledByParty.get(r.party) || ledByParty.set(r.party, []).get(r.party)).push(r); if (r.operation) (ledByOp.get(r.operation) || ledByOp.set(r.operation, []).get(r.operation)).push(r); }
+  for (const r of R.ledger) { if (r._void) continue; if (counts(r, par.get(r.party))) (ledByParty.get(r.party) || ledByParty.set(r.party, []).get(r.party)).push(r); if (r.operation && counts(r, ops.get(r.operation))) (ledByOp.get(r.operation) || ledByOp.set(r.operation, []).get(r.operation)).push(r); }
 
   // ---- المقطورات وربطها بالقاطرات ----
   const trl = by(R.trailers); const trlTruck = new Map(); for (const t of R.trucks) if (t.trailer && !trlTruck.has(t.trailer)) trlTruck.set(t.trailer, t);
@@ -332,8 +331,8 @@ function computeAll(opts) {
   // ---- parties ----
   // فهرس نقلات كل طرف (بنفس ترتيب النقلات الأصلي): المستحقة للعميل، المستحقة للمورد، والمسلّمة لأي طرف له علاقة بالنقلة
   const dueByClient = new Map(), dueBySupplier = new Map(), finByParty = new Map(); const pushTo = (m, k, o) => { if (k) (m.get(k) || m.set(k, []).get(k)).push(o); };
-  for (const o of R.operations) { if (o._due) { pushTo(dueByClient, o.client, o); pushTo(dueBySupplier, o.supplier, o); } if (o._fin) for (const k of new Set([o.client, o.supplier, o._o1, o._o2, o.broker])) pushTo(finByParty, k, o); }
-  const woByClient = new Map(); for (const f of R.offers) if (f.wo_inv) pushTo(woByClient, f.client, f);   // فواتير أوامر الشغل (الشاحنات اللي لسه ما اتنفذتش)
+  for (const o of R.operations) { if (o._due) { if (counts(o, par.get(o.client))) pushTo(dueByClient, o.client, o); if (counts(o, par.get(o.supplier))) pushTo(dueBySupplier, o.supplier, o); } if (o._fin) for (const k of new Set([o.client, o.supplier, o._o1, o._o2, o.broker])) if (counts(o, par.get(k))) pushTo(finByParty, k, o); }
+  const woByClient = new Map(); for (const f of R.offers) if (f.wo_inv && counts(f, par.get(f.client))) pushTo(woByClient, f.client, f);   // فواتير أوامر الشغل (الشاحنات اللي لسه ما اتنفذتش)
   for (const p of R.parties) {
     const lg = ledByParty.get(p.code) || []; const se = emp.get(p.sales_emp); const isCl = p.type.startsWith('عميل');
     p.sales_name = se ? se.name : ''; p.approval = p.approval || 'معتمد';   // السجلات القديمة قبل نظام الموافقات معتمدة
@@ -495,15 +494,14 @@ function computeAll(opts) {
   // أرصدتهم بتظهر سطر منفصل في اللوحة (قرار محمد عبر Main 14:06) ومش بتدخل في إجماليات المستحقات.
   R.archived_parties = R.parties.filter(p => p.is_archived);
   R.parties = R.parties.filter(p => !p.is_archived);
-  const out = { S, today, R, maps: { emp, par, trk, trl, drv, off, ops, lead: leadMap, supDrivers }, ledByParty };
-  try { require('./rating').fill(out, { dayDiff, N }); } catch (e) { console.error('rating:', e.message); }
-  if (real) { realCache = out; realV = v; realDay = day; } else { cache = out; cacheV = v; cacheDay = day; }
-  return out;
+  cache = { S, today, R, maps: { emp, par, trk, trl, drv, off, ops, lead: leadMap, supDrivers }, ledByParty };
+  try { require('./rating').fill(cache, { dayDiff, N }); } catch (e) { console.error('rating:', e.message); }
+  cacheV = v; cacheDay = day; return cache;
 }
 
 // كشف الحساب بشكل الشيت المعتمد: سطر لكل نقلة بتفاصيلها، وسطر لكل دفعة، والرصيد = المطلوب سداده − الدفعات
-function statement(code, curArg, opts) {
-  const c = computeAll(opts); const p = c.maps.par.get(code); if (!p) return null; const isCl = p.type.startsWith('عميل');
+function statement(code, curArg) {
+  const c = computeAll(); const p = c.maps.par.get(code); if (!p) return null; const isCl = p.type.startsWith('عميل');
   const cur = curArg && p._cur.has(curArg) ? curArg : BASE; const fig = p._cur.get(cur); const tcur = (o) => isCl ? o.c_cur : o.s_cur;   // كشف لكل عملة لوحدها
   const line = (o, pending) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return null; const val = isCl ? o.cinv : o.sinv;
     return { kind: 'trip', code: o.code, date: o.start_date, type: 'نقلة', operation: o.code, driver: o.driver_name, cargo: o.cargo, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate, trailer: o.trailer, company_permit: o.company_permit || '', contractor_permit: o.contractor_permit || '',
