@@ -255,13 +255,13 @@ function migrate() {
 }
 // نسخة احتياطية كاملة قبل أي ترقية: لو إصدار البيانات المخزّن مختلف عن إصدار الكود، تتاخد نسخة من القاعدة قبل أي تغيير فيها (لا تُمسح تلقائياً)
 const SCHEMA_VER = '2026-12-11-ch105-owner-approval';   // 11 ديسمبر: موافقة المالك على بنود السجل (dash-triggers.sql). قبلها: 2026-12-07-advisor-chat-bots — 4 نوفمبر: خانة الإيميل للعميل المحتمل (leads.email). قبلها: 2026-11-04-automation — 4 نوفمبر: جداول الأتمتة (auto_rules و auto_log و auto_sent). قبلها: 2026-10-28-squotes2 — 28 أكتوبر: ربط عروض الأسعار بالعملاء المحتملين + تفاصيل الشحنة والعطلة (sales_quotes.lead و info). قبلها: 2026-10-28-squotes
-let upgradeBackup = false;
+let upgradeBackup = '';   // مسار نسخة ما قبل الترقية
 (function preUpgradeBackup() {
   try {
     if (!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='settings'").get()) return;   // قاعدة جديدة فاضية
     const cur = db.prepare("SELECT v FROM settings WHERE k='schema_ver'").get(); if (cur && cur.v === JSON.stringify(SCHEMA_VER)) return;
     const dir = path.join(DATA_DIR, 'backups'); fs.mkdirSync(dir, { recursive: true }); const file = path.join(dir, `before-upgrade-${SCHEMA_VER}-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}.db`);
-    db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`); upgradeBackup = true; console.log('pre-upgrade backup:', file);
+    db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`); upgradeBackup = file; console.log('pre-upgrade backup:', file);
   } catch (e) { console.error('pre-upgrade backup failed:', e.message); }
 })();
 migrate();
@@ -276,19 +276,26 @@ try { db.prepare("UPDATE leads SET tag='نقل دولي' WHERE source='المو�
 function applyDashTriggers() {
   const cols = db.prepare('PRAGMA table_info(dash_items)').all().map(r => r.name);
   if (!cols.length || cols.includes('owner_approval')) return true;   // مفيش سجل بنود، أو اتطبق قبل كده
+  const num = () => db.prepare('SELECT (SELECT count(*) FROM dash_items) i, (SELECT count(*) FROM dash_events) e, (SELECT count(*) FROM dash_items WHERE legacy_no_review=1) l').get();
+  const trig = () => db.prepare("SELECT count(*) c FROM sqlite_master WHERE type='trigger' AND tbl_name='dash_items'").get().c;
+  let before = null, t = 0;
+  const line = () => before ? `items=${before.i} events=${before.e} legacy=${before.l} triggers=${t}->${trig()} backup=${upgradeBackup}` : 'ما بدأش';
   try {
+    before = num(); t = trig();
     if (!upgradeBackup) throw new Error('مفيش نسخة احتياطية قبل الترقية');
     const sql = fs.readFileSync(path.join(__dirname, 'dash-triggers.sql'), 'utf8');
-    const count = () => JSON.stringify(db.prepare('SELECT (SELECT count(*) FROM dash_items) i, (SELECT count(*) FROM dash_events) e, (SELECT count(*) FROM dash_items WHERE legacy_no_review=1) l').get());
-    const trig = () => db.prepare("SELECT count(*) c FROM sqlite_master WHERE type='trigger' AND tbl_name='dash_items'").get().c;
     db.exec('BEGIN IMMEDIATE');
-    const before = count(), t = trig();
     db.exec(sql);
-    if (count() !== before || trig() !== t + 2) throw new Error('الأعداد اتغيرت: قبل ' + before + ' بعد ' + count() + ' · تريجرات ' + t + ' ← ' + trig());
+    const after = num();
+    if (JSON.stringify(after) !== JSON.stringify(before) || trig() !== t + 2) throw new Error('الأعداد اتغيرت: بعد ' + JSON.stringify(after) + ' · تريجرات ' + trig());
     db.exec('COMMIT');
-    console.log('CH-105 owner approval applied:', before);
+    console.log(`CH-105 OK [${SCHEMA_VER}] owner approval applied: ${line()}`);
     return true;
-  } catch (e) { try { db.exec('ROLLBACK'); } catch (e2) {} console.error('CH-105 owner approval NOT applied:', e.message); return false; }
+  } catch (e) {
+    try { db.exec('ROLLBACK'); } catch (e2) {}
+    console.error(`CH-105 FAILED [${SCHEMA_VER}] owner approval NOT applied (rolled back): ${e.message} | ${line()}`);
+    return false;
+  }
 }
 if (applyDashTriggers()) db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run('schema_ver', JSON.stringify(SCHEMA_VER));
 

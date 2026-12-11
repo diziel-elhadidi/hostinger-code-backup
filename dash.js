@@ -54,7 +54,7 @@ function summary() {
       flagged_external: one('SELECT count(*) c FROM dash_items WHERE is_external=1').c,
       legacy_no_review: one('SELECT count(*) c FROM dash_items WHERE legacy_no_review=1').c,
       done: one("SELECT count(*) c FROM dash_items WHERE status='خلص'").c,
-      done_without_review: one("SELECT count(*) c FROM dash_items WHERE status='خلص' AND (reviewed_by IS NULL OR reviewed_at IS NULL OR review_evidence IS NULL)").c,
+      done_without_review: one("SELECT count(*) c FROM dash_items WHERE status='خلص' AND (ifnull(reviewed_by,'')='' OR ifnull(reviewed_at,'')='' OR ifnull(review_evidence,'')='')").c,
       gaps: one('SELECT count(*) c FROM dash_gaps').c,
       events: one('SELECT count(*) c FROM dash_events').c
     },
