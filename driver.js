@@ -42,7 +42,9 @@ const tripView = (c, o) => { const of_ = c.maps.off.get(o.offer) || {}; const st
   return { code: o.code, start_date: o.start_date, from_place: o.from_place || '', to_place: o.to_place || '', cargo: of_.cargo || '', tons: o.tons ?? of_.tons ?? null, plate: o.plate || '', status: st, stage: i, cancelled: o.status === 'ملغاة', next: i >= 0 && i < STAGES.length - 1 ? STAGES[i + 1] : null, delivery_date: o.delivery_date || null, pod: o._pod || 0, can_pod: podOk(o), waiting_client: !!(o.client_ok && o.client_ok !== 'موافق'),
     has_custody: (o.has_custody === 'نعم' || +o.c_custody > 0 || +o.s_custody > 0) ? 'نعم' : 'لا', custody_required: custReq(o), custody_confirmed: custOk(o), custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (o.need_waybill === 'نعم' ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null,
     det: K.detView(o, 'supplier', false, true), calc: K.calcView(o) }; };
-function context(u) { const c = K.computeAll(); const d = c.maps.drv.get(myDriver(u)); if (!d) return null; const ops = c.R.operations.filter(o => o.driver === d.code && AP.isApproved(o)).sort((a, b) => (b.start_date || '').localeCompare(a.start_date || '') || b.id - a.id); return { c, d, ops, cur: (ops.find(o => TR.ACTIVE.includes(o.status) && (!o.client_ok || o.client_ok === 'موافق')) || ops.find(o => TR.ACTIVE.includes(o.status)) || null) }; }   // PH-19: رحلة مستنية موافقة العميل ما تقفلش باقي رحلات السائق (كانت أحدث رحلة هي اللي بتتحدد وبتمنع الباقي)
+// TEST-VIEW: السواق الحقيقي مايشوفش صف is_test
+const seeReal = (u, r) => require('./scope').testAllowed(u) || !K.TEST_FLAG(r);
+function context(u) { const c = K.computeAll(); const d = c.maps.drv.get(myDriver(u)); if (!d) return null; const ops = c.R.operations.filter(o => o.driver === d.code && AP.isApproved(o) && seeReal(u, o)).sort((a, b) => (b.start_date || '').localeCompare(a.start_date || '') || b.id - a.id); return { c, d, ops, cur: (ops.find(o => TR.ACTIVE.includes(o.status) && (!o.client_ok || o.client_ok === 'موافق')) || ops.find(o => TR.ACTIVE.includes(o.status)) || null) }; }   // PH-19: رحلة مستنية موافقة العميل ما تقفلش باقي رحلات السائق (كانت أحدث رحلة هي اللي بتتحدد وبتمنع الباقي)
 const accRow = (r) => ({ id: r.id, username: r.username, active: !!r.active, must_change: !!r.must_change, last_login: r.last_login || null, created_at: r.created_at });
 
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
@@ -198,7 +200,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (method === 'GET' && p[2] === 'trucks') {   // الشاحنات المتاحة: اللوحة والنوع والحمولة والمنطقة بس
         const q = String(url.searchParams.get('q') || '').trim().toUpperCase().replace(/\s+/g, '');
         const busy = new Set(D.db.prepare("SELECT truck FROM driver_links WHERE status='active'").all().map(r => r.truck));
-        const list = c.R.trucks.filter(t => AP.isApproved(t) && !busy.has(t.code)).filter(t => !q || String(t.head_plate || '').toUpperCase().replace(/\s+/g, '').includes(q) || t.code.toUpperCase() === q).slice(0, 30)
+        const list = c.R.trucks.filter(t => seeReal(u, t) && AP.isApproved(t) && !busy.has(t.code)).filter(t => !q || String(t.head_plate || '').toUpperCase().replace(/\s+/g, '').includes(q) || t.code.toUpperCase() === q).slice(0, 30)
           .map(t => { const pt = c.maps.par.get(t.supplier || t.owner1 || '') || {}; return { code: t.code, head_plate: t.head_plate || '', type: t.type || '', tons: t.tons ?? null, region: pt.address || '' }; });
         return send(res, 200, { trucks: list }), true;
       }
@@ -208,7 +210,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         if (D.db.prepare(`SELECT 1 FROM driver_links WHERE driver=? AND status IN ${LK_OPEN}`).get(d.code)) throw bad('عندك طلب أو رابط شغال بالفعل. اسحب طلبك الأول لو عايز تغيّر الشاحنة.');
         const b = await readBody(req); const q = String(b.truck || b.plate || '').trim(); if (!q) throw bad('اكتب لوحة الشاحنة');
         const key = q.toUpperCase().replace(/\s+/g, '');
-        const t = c.R.trucks.find(x => x.code.toUpperCase() === key || String(x.head_plate || '').toUpperCase().replace(/\s+/g, '') === key);
+        const t = c.R.trucks.find(x => seeReal(u, x) && x.code.toUpperCase() === key || String(x.head_plate || '').toUpperCase().replace(/\s+/g, '') === key);
         if (!t) throw nf('الشاحنة مش موجودة. راجع اللوحة أو كلم صاحب الشاحنة.');
         if (!AP.isApproved(t)) throw bad('الشاحنة لسه بانتظار اعتماد الإدارة');
         if (D.db.prepare("SELECT 1 FROM driver_links WHERE truck=? AND status='active'").get(t.code)) throw bad('الشاحنة دي مربوطة بسائق تاني دلوقتي');
