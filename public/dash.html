@@ -143,5 +143,5 @@ html[data-theme=dark] .dlg-b input,html[data-theme=dark] .dlg-b select,html[data
 </dialog>
 <div id="toast"></div>
 <script>(function(){function cur(){try{return (JSON.parse(localStorage.getItem("dz-prefs")||"{}")||{}).theme||"dark"}catch(e){return "dark"}}function eff(t){return (t==="auto"||t==="system")?((window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"):t}function apply(t){document.documentElement.setAttribute("data-theme",eff(t));var b=document.querySelectorAll("#theme-sw button");for(var i=0;i<b.length;i++)b[i].classList.toggle("on",b[i].dataset.t===t)}var sw=document.getElementById("theme-sw");if(sw)sw.addEventListener("click",function(e){var t=e.target&&e.target.dataset&&e.target.dataset.t;if(!t)return;try{var p=JSON.parse(localStorage.getItem("dz-prefs")||"{}")||{};p.theme=t;localStorage.setItem("dz-prefs",JSON.stringify(p))}catch(x){}apply(t)});apply(cur());if(window.matchMedia)matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){var c=cur();if(c==="auto"||c==="system")apply(c)});})();</script>
-<script src="/dash-app.js?v=20261211104600"></script>
+<script src="/dash-app.js?v=20261211230500"></script>
 </body></html>

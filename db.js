@@ -255,14 +255,23 @@ function migrate() {
   { const st = getSettings(); const pr = st.pricing || {}; if (!pr.sales_layer) { pr.sales_layer = { enabled: false, profit_pct: 0.07, admin_pct: 0.03, list_markup: 0.10, fuel_on: true, round: 'nearest' }; db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('pricing',?)").run(JSON.stringify(pr)); } }
 }
 // نسخة احتياطية كاملة قبل أي ترقية: لو إصدار البيانات المخزّن مختلف عن إصدار الكود، تتاخد نسخة من القاعدة قبل أي تغيير فيها (لا تُمسح تلقائياً)
-const SCHEMA_VER = '2026-12-07-advisor-chat-bots';   // 4 نوفمبر: خانة الإيميل للعميل المحتمل (leads.email). قبلها: 2026-11-04-automation — 4 نوفمبر: جداول الأتمتة (auto_rules و auto_log و auto_sent). قبلها: 2026-10-28-squotes2 — 28 أكتوبر: ربط عروض الأسعار بالعملاء المحتملين + تفاصيل الشحنة والعطلة (sales_quotes.lead و info). قبلها: 2026-10-28-squotes
+const SCHEMA_VER = '2026-12-11-ch105-owner-approval';   // 11 ديسمبر: موافقة المالك على بنود السجل (dash-triggers.sql). قبلها: 2026-12-07-advisor-chat-bots — 4 نوفمبر: خانة الإيميل للعميل المحتمل (leads.email). قبلها: 2026-11-04-automation — 4 نوفمبر: جداول الأتمتة (auto_rules و auto_log و auto_sent). قبلها: 2026-10-28-squotes2 — 28 أكتوبر: ربط عروض الأسعار بالعملاء المحتملين + تفاصيل الشحنة والعطلة (sales_quotes.lead و info). قبلها: 2026-10-28-squotes
+let upgradeBackup = '';   // مسار نسخة ما قبل الترقية
 (function preUpgradeBackup() {
   try {
     if (!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='settings'").get()) return;   // قاعدة جديدة فاضية
     const cur = db.prepare("SELECT v FROM settings WHERE k='schema_ver'").get(); if (cur && cur.v === JSON.stringify(SCHEMA_VER)) return;
     const dir = path.join(DATA_DIR, 'backups'); fs.mkdirSync(dir, { recursive: true }); const file = path.join(dir, `before-upgrade-${SCHEMA_VER}-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}.db`);
-    db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`); console.log('pre-upgrade backup:', file);
+    const existed = fs.existsSync(file);
+    try { db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`); } catch (e) { if (!existed) fs.rmSync(file, { force: true }); throw e; }   // نسخة ناقصة ما تتسابش
     try { fs.chmodSync(file, 0o600); } catch (e) {}   // 2026-12-11: نسخة قاعدة مش للعامة
+    upgradeBackup = file; console.log('pre-upgrade backup:', file);
+    // سقف نسختين لنفس رقم الترقية: أول نسخة (قبل أي محاولة) وآخر نسخة. نسخ الترقيات التانية و app-* ما بتتلمسش
+    try {
+      const mine = fs.readdirSync(dir).filter(f => f.startsWith(`before-upgrade-${SCHEMA_VER}-`) && f.endsWith('.db')).map(f => path.join(dir, f))
+        .filter(f => f !== file).sort((a, b) => fs.statSync(a).mtimeMs - fs.statSync(b).mtimeMs);
+      for (const f of mine.slice(1)) fs.unlinkSync(f);
+    } catch (e) { console.error('pre-upgrade backup prune failed:', e.message); }
   } catch (e) { console.error('pre-upgrade backup failed:', e.message); }
 })();
 migrate();
@@ -274,7 +283,38 @@ try { db.prepare("UPDATE leads SET tag='نقل دولي' WHERE source='المو�
 { const ST = { 'جديد': 'جديدة', 'اجتماع / معاينة': 'اجتماع ومعاينة', 'عرض مرسل': 'تم إرسال العرض', 'تفاوض': 'قيد التفاوض', 'تم التحويل لعميل': 'تم الفوز', 'خسرناه': 'مفقودة' };
   try { const up = db.prepare('UPDATE leads SET stage=? WHERE stage=?'); for (const [a, b] of Object.entries(ST)) up.run(b, a); } catch {}
   try { const r = db.prepare("SELECT v FROM settings WHERE k='lists'").get(); const L = r && JSON.parse(r.v); if (L && Array.isArray(L.lead_stages)) { L.lead_stages = L.lead_stages.map(x => ST[x] || x); db.prepare("UPDATE settings SET v=? WHERE k='lists'").run(JSON.stringify(L)); } } catch {} }
-db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run('schema_ver', JSON.stringify(SCHEMA_VER));
+// CH-105: قفل موافقة المالك على سجل البنود. المنطق كله في dash-triggers.sql وده مكان تنفيذه الوحيد.
+// نسخة احتياطية، ومعاملة واحدة، وعدّ قبل وبعد: أي فرق = ROLLBACK، و schema_ver ما يتكتبش فيتعاد في الإقلاع الجاي.
+function applyDashTriggers() {
+  const cols = db.prepare('PRAGMA table_info(dash_items)').all().map(r => r.name);
+  if (!cols.length || cols.includes('owner_approval')) return true;   // مفيش سجل بنود، أو اتطبق قبل كده
+  const num = () => db.prepare('SELECT (SELECT count(*) FROM dash_items) i, (SELECT count(*) FROM dash_events) e, (SELECT count(*) FROM dash_items WHERE legacy_no_review=1) l').get();
+  const trig = () => db.prepare("SELECT count(*) c FROM sqlite_master WHERE type='trigger' AND tbl_name='dash_items'").get().c;
+  let before = null, t = 0;
+  const line = () => before ? `items=${before.i} events=${before.e} legacy=${before.l} triggers=${t}->${trig()} backup=${upgradeBackup}` : 'ما بدأش';
+  try {
+    before = num(); t = trig();
+    if (!upgradeBackup && before.i + before.e > 0) throw new Error('مفيش نسخة احتياطية قبل الترقية');
+    const sql = fs.readFileSync(path.join(__dirname, 'dash-triggers.sql'), 'utf8');
+    // العدد المتوقع: تريجرات الملف + أي تريجر تاني موجود على الجدول (برود: 4 ← 6، وقاعدة جديدة من غير تريجرات: 0 ← 6)
+    const mine = [...sql.matchAll(/^CREATE TRIGGER\s+(?:IF NOT EXISTS\s+)?(\w+)/gm)].map(m => m[1]);
+    const others = db.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='dash_items'").all().filter(r => !mine.includes(r.name)).length;
+    db.exec('BEGIN IMMEDIATE');
+    db.exec(sql);
+    // تثبيت جديد (سجل فاضي): التريجر بياخد الفاعل من dash_ctx، ومن غير صفه أي تعديل بند بيقع. القاعدة اللي فيها داتا ما بتتلمسش
+    if (before.i + before.e === 0) db.exec("INSERT OR IGNORE INTO dash_ctx (id, actor) VALUES (1, 'system')");
+    const after = num();
+    if (JSON.stringify(after) !== JSON.stringify(before) || trig() !== others + mine.length) throw new Error('الأعداد اتغيرت: بعد ' + JSON.stringify(after) + ' · تريجرات ' + trig());
+    db.exec('COMMIT');
+    console.log(`CH-105 OK [${SCHEMA_VER}] owner approval applied: ${line()}`);
+    return true;
+  } catch (e) {
+    try { db.exec('ROLLBACK'); } catch (e2) {}
+    console.error(`CH-105 FAILED [${SCHEMA_VER}] owner approval NOT applied (rolled back): ${e.message} | ${line()}`);
+    return false;
+  }
+}
+if (applyDashTriggers()) db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run('schema_ver', JSON.stringify(SCHEMA_VER));
 
 // ---------- settings ----------
 function getSettings() {
