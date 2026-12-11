@@ -8,9 +8,11 @@ const { N, round2, blank } = K;
 const sum = (a, f) => round2(a.reduce((s, x) => s + N(f(x)), 0));
 
 function summary(code, u) {
-  const c = K.computeAll(); const f = c.maps.off.get(code); if (!f) return null; const cur = f.currency;
-  const ops = c.R.operations.filter(o => o.offer === code); const due = ops.filter(o => o._due); const codes = new Set(ops.map(o => o.code));
-  const led = c.R.ledger.filter(r => !r._void && (codes.has(r.operation) || (!r.operation && r.offer === code)));
+  // TEST-VIEW: فحص التيست قبل أي استثناء (مدير النظام كمان)، على الأمر ونقلاته وقيوده
+  const real = (r) => SC.testAllowed(u) || !K.TEST_FLAG(r);
+  const c = K.computeAll(); const f = c.maps.off.get(code); if (!f || !real(f)) return null; const cur = f.currency;
+  const ops = c.R.operations.filter(o => o.offer === code && real(o)); const due = ops.filter(o => o._due); const codes = new Set(ops.map(o => o.code));
+  const led = c.R.ledger.filter(r => !r._void && real(r) && (codes.has(r.operation) || (!r.operation && r.offer === code)));
   const need = N(f.trucks_needed) > 0 ? N(f.trucks_needed) : 1; const price = N(f.price) > 0 ? N(f.price) : null;
   // ---- العميل ----
   const ct = due.filter(o => !blank(o.c_rate) && o.c_cur === cur);

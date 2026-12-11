@@ -151,6 +151,10 @@ const ROUTES = [
   '/api/portal/summary', '/api/portal/trips', '/api/bol/list', '/api/bol/gate', '/api/pod-audit', '/api/price-gap'
 ];
 async function routes() {
+  { // أمر شغل تيست بالكود: مدير النظام من غير show_test ما يشوفوش
+    const r = await get('/api/workorders/TST-OF-01', 'admin');
+    ok('routes:أمر شغل تيست بالكود مخفي', r.status === 404, 'status ' + r.status);
+  }
   const roles = ['sales1', 'ops1', 'acc1', 'data1', 'exec', 'admin', 'portal1', 'drv1'];
   for (const p of ROUTES) {
     for (const who of roles) {
