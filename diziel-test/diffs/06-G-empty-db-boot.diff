@@ -1,0 +1,14 @@
+diff --git a/db.js b/db.js
+index 74c01d7..a3ec71f 100644
+--- a/db.js
++++ b/db.js
+@@ -27,7 +27,8 @@ function migrate() {
+   for (const [e, def] of Object.entries(M.entities)) {
+     // 2026-12-08: قاعدة جديدة فاضية كانت بتفشل بـ duplicate column name (credit_limit/credit_days مكررين في parties)
+     const _seen = new Set(); const _fields = stored(e).filter(f => { if (_seen.has(f.k)) return false; _seen.add(f.k); return true; });
+-    const cols = _fields.map(f => `"${f.k}" ${colType(f)}`).join(',');
++    // أعمدة النظام مكتوبة تحت في CREATE: لو الكيان معرّفها كحقول، القاعدة الفاضية كانت بتقع بـ duplicate column name
++    const cols = _fields.filter(f => !['created_at', 'updated_at', 'created_by', 'updated_by'].includes(f.k)).map(f => `"${f.k}" ${colType(f)}`).join(',');
+     db.exec(`CREATE TABLE IF NOT EXISTS "${e}" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, ${cols}${cols ? ',' : ''} created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT)`);
+     const have = new Set(db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name));
+     for (const f of _fields) if (!have.has(f.k)) { db.exec(`ALTER TABLE "${e}" ADD COLUMN "${f.k}" ${colType(f)}`); have.add(f.k); if (have.size) (added[e] || (added[e] = new Set())).add(f.k); }

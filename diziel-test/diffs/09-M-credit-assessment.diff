@@ -1,0 +1,230 @@
+diff --git a/credit-gate.js b/credit-gate.js
+index bde9b1c..f6418b5 100644
+--- a/credit-gate.js
++++ b/credit-gate.js
+@@ -8,7 +8,7 @@ const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
+ const r2 = (v) => Math.round(v * 100) / 100;
+ 
+ function check(offerCode) {
+-  const f = D.db.prepare('SELECT code,client,price,tons,trucks_needed,currency FROM offers WHERE code=?').get(offerCode);
++  const f = D.db.prepare('SELECT * FROM offers WHERE code=?').get(offerCode);
+   if (!f) return { ok: false, why: 'offer_not_found' };
+   let R;
+   try { const c = K.computeAll(); R = c.R || c; } catch (e) { return { ok: false, why: 'compute_failed', msg: e.message }; }
+@@ -22,7 +22,8 @@ function check(offerCode) {
+   if (perTruck == null) perTruck = N(f.price);
+   const order = r2(perTruck * trucks);
+   const after = r2(open + order);
+-  const over = limit > 0 && after > limit;
++  const onCredit = String(f.pay_terms || '') === 'credit' || (!f.pay_terms && N(p.credit_days) > 0);
++  const over = limit > 0 ? after > limit : onCredit && after > 0;
+   return {
+     ok: true, client: f.client, client_name: p.name || f.client, limit, open, order, after, over,
+     ratio: limit > 0 ? Math.round(after / limit * 100) / 100 : null,
+@@ -47,7 +48,7 @@ function tripValue(op, offerRow) {
+   return r2(Math.max(0, v - wq));   // العرض المقبول محسوب أصلاً في open_wo_value — منحسبش قيمته مرتين
+ }
+ // تقييم عام: بيرجّع الأرقام والرسالة، ومش بيرمي
+-function evaluate(clientCode, value) {
++function evaluate(clientCode, value, opts) {
+   let R;
+   try { const c = K.computeAll(); R = c.R || c; } catch (e) { return null; }
+   const p = (R.parties || []).find((x) => x.code === clientCode);
+@@ -56,8 +57,11 @@ function evaluate(clientCode, value) {
+   const open = r2(N(p.balance) + N(p.open_wo_value));
+   const order = r2(N(value));
+   const after = r2(open + order);
+-  const over = limit > 0 && after > limit;
+-  const msg = 'العميل ' + (p.name || clientCode) + ' بعده الالتزام ده هيبقى عليه ' + after.toLocaleString('en-US') + ' على حد ائتمان ' + limit.toLocaleString('en-US') + ' (×' + (limit > 0 ? Math.round(after / limit * 100) / 100 : '-') + ') — المفتوح دلوقتي ' + open.toLocaleString('en-US') + ' والالتزام الجديد ' + order.toLocaleString('en-US') + '.';
++  // الحد صفر = مفيش آجل: بيترفض اللي على الحساب بس (آجل، أو عميل ليه أيام سماح ومحددش ميعاد دفع)
++  const pt = String((opts && opts.payTerms) || '');
++  const onCredit = !!opts && (pt === 'credit' || (!pt && N(p.credit_days) > 0));
++  const over = limit > 0 ? after > limit : onCredit && after > 0;
++  const msg = limit <= 0 ? 'العميل ' + (p.name || clientCode) + ' حده الائتماني صفر: الآجل مش متاح. حدد الدفع مقدم أو عند التسليم، أو اعمل له تقييم ائتماني.' : 'العميل ' + (p.name || clientCode) + ' بعده الالتزام ده هيبقى عليه ' + after.toLocaleString('en-US') + ' على حد ائتمان ' + limit.toLocaleString('en-US') + ' (×' + (limit > 0 ? Math.round(after / limit * 100) / 100 : '-') + ') — المفتوح دلوقتي ' + open.toLocaleString('en-US') + ' والالتزام الجديد ' + order.toLocaleString('en-US') + '.';
+   return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over, msg, status: p.credit_status || null };
+ }
+ 
+diff --git a/creditscore.js b/creditscore.js
+new file mode 100644
+index 0000000..6b16bea
+--- /dev/null
++++ b/creditscore.js
+@@ -0,0 +1,104 @@
++'use strict';
++// creditscore.js — التقييم الائتماني للعميل (بند ٢٤).
++// القاعدة: أي عميل حده صفر (يعني مفيش آجل). رفع الحد بتقييم: بنود من النظام + أسئلة، وبيعتمده المدير.
++// الإطار: الخمسة C في الائتمان (السلوك، القدرة، رأس المال/الكيان، الضمان، الظروف)، وحدّا ٣٠ و٩٠ يوم تأخير زي IFRS 9،
++// واستعلام I-Score المصري. الأوزان والمعاملات تحت اختيارنا الداخلي — مفيش معيار رسمي بيحدد أرقام الحد.
++const D = require('./db');
++const K = require('./compute');
++const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
++
++const QUESTIONS = [
++  { k: 'years', l: 'سنين نشاط العميل', opts: [['5+', '٥ سنين أو أكتر', 5], ['2-5', 'من سنتين لخمسة', 3], ['<2', 'أقل من سنتين', 1]] },
++  { k: 'guarantee', l: 'الضمان المقدم', opts: [['bank', 'خطاب ضمان بنكي', 15], ['cheques', 'شيكات', 10], ['none', 'من غير ضمان', 0]] },
++  { k: 'iscore', l: 'استعلام I-Score', opts: [['good', 'جيد', 10], ['fair', 'متوسط', 5], ['bad', 'ضعيف أو فيه تعثر', 0], ['none', 'ما اتعملش', 0]] },
++  { k: 'financials', l: 'قدّم قوائم مالية أو كشف حساب بنكي', opts: [['yes', 'أيوه', 5], ['no', 'لأ', 0]] },
++];
++const GRADES = [{ g: 'أ', min: 80, factor: 1.5 }, { g: 'ب', min: 65, factor: 1 }, { g: 'ج', min: 50, factor: 0.5 }, { g: 'د', min: 0, factor: 0 }];
++const MONTHS = 6;
++
++// البنود اللي النظام عارفها لوحده
++function facts(code) {
++  const c = K.computeAll(); const p = c.R.parties.find((x) => x.code === code);
++  if (!p || !String(p.type || '').startsWith('عميل')) return null;
++  const today = c.today; const since = new Date(new Date(today + 'T00:00:00Z').getTime() - 183 * 864e5).toISOString().slice(0, 10);
++  const row = (K.aging(c.R).rows || []).find((r) => r.code === code);
++  const st = K.statement(code, K.BASE);
++  const collected = ((st && st.lines) || []).filter((l) => String(l.date || '') >= since && String(l.date || '') <= today).reduce((s, l) => s + N(l.payment), 0);
++  const trips = c.R.operations.filter((o) => String(o.client || '') === code && !K.TEST_FLAG(o) && ['تم التسليم', 'مقفلة مالياً'].includes(o.status)).length;
++  const overdue = N(p.overdue);
++  const lateBand = overdue <= 0 ? 'none' : row && row.b90 > 0 ? '90+' : row && (row.b30 > 0 || row.b60 > 0) ? '30+' : '<30';
++  const months = p.reg_date ? Math.max(0, Math.floor((new Date(today) - new Date(p.reg_date)) / (30.44 * 864e5))) : 0;
++  return { p, today, trips, overdue, lateBand, months, monthly: Math.round(collected / MONTHS), identity: !!String(p.national_id || p.commercial_reg || '').trim(), taxNo: !!String(p.tax_no || '').trim() };
++}
++
++function score(f, answers) {
++  const items = []; const add = (l, got, max, why) => items.push({ l, got, max, why });
++  const cls = String(f.p.tax_class || '');
++  add('الرقم القومي أو السجل التجاري', f.identity ? 5 : 0, 5, f.identity ? 'متسجل' : 'مش متسجل');
++  add('رقم التسجيل الضريبي', f.taxNo ? 5 : 0, 5, f.taxNo ? 'متسجل' : 'مش متسجل');
++  add('شكل الكيان', cls === 'شركة' ? 5 : cls ? 3 : 0, 5, cls || 'مش محدد');
++  add('مدة التعامل', f.months >= 24 ? 10 : f.months >= 12 ? 7 : f.months >= 6 ? 4 : 0, 10, f.months + ' شهر');
++  add('النقلات المنفذة', f.trips >= 50 ? 15 : f.trips >= 20 ? 11 : f.trips >= 5 ? 7 : f.trips >= 1 ? 3 : 0, 15, f.trips + ' نقلة');
++  add('انتظام السداد', f.lateBand === 'none' ? 25 : f.lateBand === '<30' ? 12 : 0, 25, f.lateBand === 'none' ? 'مفيش متأخرات' : 'متأخرات ' + f.overdue.toLocaleString('en-US') + ' (' + f.lateBand + ' يوم)');
++  const missing = [];
++  for (const q of QUESTIONS) {
++    const o = q.opts.find((x) => x[0] === (answers || {})[q.k]);
++    if (!o) missing.push(q.l);
++    add(q.l, o ? o[2] : 0, Math.max(...q.opts.map((x) => x[2])), o ? o[1] : 'لسه ما اتجاوبش');
++  }
++  const total = items.reduce((s, i) => s + i.got, 0);
++  const grade = GRADES.find((g) => total >= g.min);
++  const stops = [];
++  if (!f.identity) stops.push('مفيش رقم قومي أو سجل تجاري');
++  if (!f.trips) stops.push('عميل جديد: مفيش ولا نقلة منفذة');
++  if (!f.monthly) stops.push('مفيش تحصيل في آخر ٦ شهور');
++  if (f.lateBand === '90+') stops.push('متأخرات أكتر من ٩٠ يوم');
++  if ((answers || {}).iscore === 'bad') stops.push('استعلام I-Score ضعيف');
++  let limit = stops.length || missing.length ? 0 : Math.floor((grade.factor * f.monthly) / 1000) * 1000;
++  const notes = [];
++  if (f.lateBand === '30+' && limit > N(f.p.credit_limit)) { limit = N(f.p.credit_limit); notes.push('متأخرات أكتر من ٣٠ يوم: مفيش رفع للحد'); }
++  return { total, grade: grade.g, factor: grade.factor, suggested: limit, items, stops, missing, notes, monthly: f.monthly };
++}
++
++const saved = (code) => ((D.getSettings().credit_assess || {})[code]) || null;
++function view(code) {
++  const f = facts(code); if (!f) return null;
++  const s = saved(code); const answers = (s && s.answers) || {};
++  return { client: code, name: f.p.name, current_limit: N(f.p.credit_limit), answers, saved_at: s ? s.at : null, saved_by: s ? s.by : null, questions: QUESTIONS.map((q) => ({ k: q.k, l: q.l, opts: q.opts.map((o) => [o[0], o[1]]) })), result: score(f, answers) };
++}
++
++async function route({ req, res, url, p, method, u, send, readBody, bad, forbid }) {
++  if (p[0] !== 'credit-score') return false;
++  if (!['admin', 'executive', 'fin_mgr', 'accountant'].includes(u.role)) throw forbid('التقييم الائتماني للإدارة والحسابات');
++  const body = method === 'POST' ? ((await readBody(req, 5000)) || {}) : {};
++  const code = String(body.client || url.searchParams.get('client') || '');
++  if (!view(code)) throw bad('العميل غير موجود');
++  if (method === 'GET') return send(res, 200, view(code)), true;
++  if (method !== 'POST') return false;
++  if (p[1] === 'apply') {
++    if (u.role !== 'admin' && u.role !== 'fin_mgr') throw forbid('اعتماد حد الائتمان لمدير النظام أو المدير المالي فقط');
++    const v = view(code); const r = v.result;
++    if (!v.saved_at) throw bad('جاوب على الأسئلة واحفظ التقييم الأول');
++    const limit = body.limit == null || body.limit === '' ? r.suggested : Number(body.limit);
++    if (!Number.isFinite(limit) || limit < 0) throw bad('الحد لازم يكون رقم صفر أو أكبر');
++    const why = String(body.reason || '').trim();
++    if (limit > r.suggested && why.length < 5) throw bad('الحد أعلى من المقترح (' + r.suggested.toLocaleString('en-US') + '). اكتب سبب الاستثناء.');
++    D.tx(() => {
++      D.update('parties', code, { credit_limit: limit, trusted: limit > 0 ? 'نعم' : 'لا' }, u.username);
++      D.audit(u.username, 'credit_change', 'parties', code, { field: 'credit_limit', from: v.current_limit, to: limit, suggested: r.suggested, score: r.total, grade: r.grade, reason: why.slice(0, 200) || undefined, at: D.now() });
++    });
++    return send(res, 200, view(code)), true;
++  }
++  const answers = {};
++  for (const q of QUESTIONS) {
++    const a = (body.answers || {})[q.k];
++    if (a == null || a === '') continue;
++    if (!q.opts.some((o) => o[0] === a)) throw bad('إجابة غير معروفة: ' + q.l);
++    answers[q.k] = a;
++  }
++  D.setSetting('credit_assess', Object.assign({}, D.getSettings().credit_assess || {}, { [code]: { answers, at: D.now(), by: u.username } }));
++  D.audit(u.username, 'credit_assess', 'parties', code, answers);
++  return send(res, 200, view(code)), true;
++}
++
++module.exports = { QUESTIONS, GRADES, facts, score, route };
+diff --git a/portal.js b/portal.js
+index 618936f..a335574 100644
+--- a/portal.js
++++ b/portal.js
+@@ -985,6 +985,7 @@ async function route(ctx) {
+           if (pt === 'credit') {   // 2026-12-08 (بند ١٥ مالي): الآجل لازم عميل معتمد (parties.trusted) قبل ما الطلب يتقبل
+             { const tv = party.trusted; const okTrust = (tv === 1 || tv === true || tv === '1' || tv === 'نعم' || tv === 'معتمد');
+               if (!okTrust) throw bad('الآجل مش متاح لحسابك لسه: لازم الشركة تعتمد العميل للآجل أولاً. اختار مقدم أو عند التسليم.'); }
++            if (!(Number(party.credit_limit) > 0)) throw bad('حسابك لسه مالوش حد ائتماني. اختار مقدم أو عند التسليم، أو كلّم الشركة تقيّم حسابك.');
+             const cd = Math.trunc(+b.credit_days); if (!(cd >= 1 && cd <= 365)) throw bad('اكتب عدد أيام الآجل (من 1 لـ365).'); b.credit_days = cd; } else delete b.credit_days;
+         }
+         if (b.note != null && !String(b.notes || '').trim()) b.notes = String(b.note).trim().slice(0, 500);
+diff --git a/public/app.js b/public/app.js
+index 0c461f1..7b44db4 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -5677,6 +5677,27 @@ async function pageCashbook(main) {
+ }
+ 
+ // ---------- صفحة الطرف الكاملة ----------
++async function creditScoreModal(code) {
++  try {
++    const v = await api('credit-score?client=' + encodeURIComponent(code));
++    const r = v.result; const n = (x) => Number(x || 0).toLocaleString('en-US'); const canApply = ['admin', 'fin_mgr'].includes(S.meta.user.role);
++    const sel = {}; const err = h('div', { class: 'muted', style: 'color:#b3261e' });
++    const fields = v.questions.map((q) => { sel[q.k] = h('select', {}, h('option', { value: '' }, '— اختار —'), q.opts.map(([val, l]) => h('option', { value: val }, l))); sel[q.k].value = v.answers[q.k] || ''; return h('div', { class: 'field' }, h('label', {}, q.l), sel[q.k]); });
++    const limit = h('input', { type: 'number', min: '0', value: String(r.suggested) }); const reason = h('input', { type: 'text', placeholder: 'لو الحد أعلى من المقترح' });
++    const send = async (path, body) => { try { await api(path, { method: 'POST', body }); closeModal(); await creditScoreModal(code); } catch (e) { err.textContent = e.message; } };
++    modal('التقييم الائتماني — ' + v.name, h('div', {},
++      h('p', {}, `الحد الحالي: ${n(v.current_limit)} ج.م • الدرجة: ${r.total} من 100 (${r.grade}) • متوسط التحصيل الشهري: ${n(r.monthly)} • الحد المقترح: ${n(r.suggested)} ج.م`),
++      r.stops.length ? h('div', { class: 'asst-chk warn' }, 'الحد المقترح صفر عشان: ' + r.stops.join('، ')) : null,
++      r.missing.length ? h('div', { class: 'asst-chk warn' }, 'ناقص إجابة: ' + r.missing.join('، ')) : null,
++      r.notes.length ? h('div', { class: 'asst-chk warn' }, r.notes.join('، ')) : null,
++      h('div', { class: 'tblin' }, h('table', { class: 'mini' }, h('tbody', {}, r.items.map((i) => h('tr', {}, h('td', {}, i.l), h('td', {}, i.why), h('td', { class: 'num' }, `${i.got} / ${i.max}`)))))),
++      h('div', { class: 'grid' }, fields),
++      canApply && v.saved_at ? h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'الحد اللي هيتعتمد (ج.م)'), limit), h('div', { class: 'field' }, h('label', {}, 'سبب الاستثناء'), reason)) : null,
++      err),
++    [h('button', { class: 'btn', onclick: () => send('credit-score', { client: code, answers: Object.fromEntries(Object.entries(sel).map(([k, el]) => [k, el.value])) }) }, 'حفظ الإجابات وإعادة الحساب'),
++      canApply && v.saved_at ? h('button', { class: 'btn ghost', onclick: () => send('credit-score/apply', { client: code, limit: limit.value, reason: reason.value }) }, 'اعتماد الحد') : null], 720);
++  } catch (e) { toast(e.message); }
++}
+ async function pageParty(main, code) {
+   if (!code) { location.hash = '#/clients'; return; }
+   const d = await api('party360/' + encodeURIComponent(code)); const p = d.party;
+@@ -5692,7 +5713,7 @@ async function pageParty(main, code) {
+   main.replaceChildren(
+     h('div', { class: 'head' }, h('h2', {}, `${p.code} — ${p.name}`), st('parties', 'type', p.type), p.status ? h('span', { class: 'badge', style: 'background:' + (p.status === 'نشط' ? '#C6EFCE' : '#D9D9D9') }, p.status) : null, p.tier ? h('span', { class: 'badge', style: 'background:#BDD7EE' }, 'تصنيف ' + p.tier) : null, h('span', { class: 'sp' }),
+       E.parties.can.update ? h('a', { class: 'btn', href: '#/' + partyNav(p.type) + '/' + p.code }, 'تعديل البيانات') : null,
+-      d.statement ? h('a', { class: 'btn ghost', href: '#/statement/' + p.code }, 'كشف الحساب') : null, waButton(p.phone, 'واتساب', waText), h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة / PDF')),
++      d.statement ? h('a', { class: 'btn ghost', href: '#/statement/' + p.code }, 'كشف الحساب') : null, d.is_client && ['admin', 'executive', 'fin_mgr', 'accountant'].includes(me.role) ? h('button', { class: 'btn ghost', onclick: () => creditScoreModal(p.code) }, 'التقييم الائتماني') : null, waButton(p.phone, 'واتساب', waText), h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة / PDF')),
+     h('p', { class: 'muted' }, [p.phone ? 'تليفون: ' + p.phone : '', p.contact ? ' • المسؤول: ' + p.contact : '', p.address ? ' • ' + p.address : '', p.sales_name ? ' • موظف السيلز: ' + p.sales_name : '', p.reg_date ? ' • مسجّل منذ ' + fmtDate(p.reg_date) : ''].join('') || 'لا توجد بيانات تواصل'),
+     h('div', { class: 'cards' },
+       has('balance') ? [card(d.is_client ? 'الرصيد المستحق عليه' : 'الرصيد المستحق له', f(p.balance), p.balance > 0 && d.is_client), card('المتأخر عن الاستحقاق', f(p.overdue), p.overdue > 0), p.fx_balance ? card('أرصدة بعملات أخرى', p.fx_balance, true) : null] : null,
+diff --git a/server.js b/server.js
+index c9d42e2..82ead12 100644
+--- a/server.js
++++ b/server.js
+@@ -204,7 +204,7 @@ function creditGate(u, out, b, bad, opts) {   // credit-gate (2026-12-10): بو
+   if (!client) return;
+   const CG = require('./credit-gate');
+   let ev = null;
+-  try { ev = CG.evaluate(client, ofRow ? CG.tripValue(out, ofRow) : CG.orderValue(out)); } catch (e) { ev = null; try { D.audit(u && u.username || 'system', 'credit_gate_error', 'parties', client, { msg: String(e && e.message || e).slice(0, 200) }); } catch (e2) {} }
++  try { ev = CG.evaluate(client, ofRow ? CG.tripValue(out, ofRow) : CG.orderValue(out), { payTerms: out.pay_terms || (ofRow && ofRow.pay_terms) }); } catch (e) { ev = null; try { D.audit(u && u.username || 'system', 'credit_gate_error', 'parties', client, { msg: String(e && e.message || e).slice(0, 200) }); } catch (e2) {} }
+   if (!ev || !ev.over) return;
+   const _gm = CG.mode();
+   if (_gm === 'off') return;
+@@ -1733,6 +1733,7 @@ async function api(req, res, url) {
+   if (await HR.route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // شؤون الموظفين: الراتب والمؤثرات والترحيل والحضور والإجازات
+   if (await require('./journal').route({ res, url, p, method, u, send, forbid })) return;
+   if (await require('./statements').route({ res, url, p, method, u, send, forbid })) return;   // القوائم المالية
++  if (await require('./creditscore').route({ req, res, url, p, method, u, send, readBody, bad, forbid })) return;   // التقييم الائتماني (بند ٢٤)
+   if (await require('./cashproj').route({ req, res, url, p, method, u, send, readBody, bad, forbid })) return;   // التوقعات النقدية (cash projection): ١٢ شهر — إيرادات/التزامات/صافي/رصيد تراكمي
+   if (await require('./tax').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
+   if (await require('./backup').route({ req, res, url, p, method, u, send, forbid })) return;

@@ -1,0 +1,264 @@
+diff --git a/cashproj.js b/cashproj.js
+index b085f44..64ad71d 100644
+--- a/cashproj.js
++++ b/cashproj.js
+@@ -44,7 +44,9 @@ const FREQS = ['monthly', 'quarterly', 'once'];
+ const BUCKET_AR = { fixed: 'مصروف ثابت', operating: 'تشغيلي', other: 'أخرى' };
+ const KIND_AR = { income: 'إيراد', obligation: 'التزام' };
+ const FREQ_AR = { monthly: 'شهري', quarterly: 'ربع سنوي', once: 'مرة واحدة' };
+-const DEFAULTS = { scenario: 'realistic', collect_pct: 90, baseline: true, include_test: false, months: 12, window: 6, min_cash: 0 };
++const DEFAULTS = { scenario: 'realistic', collect_pct: 90, baseline: true, include_test: false, months: 12, window: 6, min_cash: 0, cons_delay: 1, cons_extra_pct: 10 };
++// متحفظ: الإيراد يتأخر cons_delay شهر والالتزامات تزيد cons_extra_pct٪. أساسي (realistic): التحصيل بنسبته. متفائل: ١٠٠٪.
++const SCENARIOS = ['conservative', 'realistic', 'optimistic'];
+ const SETTINGS_KEY = 'cash_proj';
+ 
+ // ---------- أدوات تواريخ (شهور) ----------
+@@ -84,7 +86,9 @@ function ensure(db) {
+ function settingsOf(D) {
+   let s = null; try { s = (D.getSettings() || {})[SETTINGS_KEY]; } catch { s = null; }
+   const o = Object.assign({}, DEFAULTS, (s && typeof s === 'object') ? s : {});
+-  if (!['realistic', 'optimistic'].includes(o.scenario)) o.scenario = DEFAULTS.scenario;
++  if (!SCENARIOS.includes(o.scenario)) o.scenario = DEFAULTS.scenario;
++  o.cons_delay = clamp(Math.trunc(+o.cons_delay || 0), 0, 6);
++  o.cons_extra_pct = clamp(+o.cons_extra_pct || 0, 0, 100);
+   o.collect_pct = clamp(+o.collect_pct || 0, 0, 100) || DEFAULTS.collect_pct;
+   o.months = clamp(+o.months || 0, 1, 24) || DEFAULTS.months;
+   o.window = clamp(+o.window || 0, 1, 24) || DEFAULTS.window;
+@@ -253,6 +257,13 @@ function opsProjection(D, K, st) {
+   return { income: income, cost: cost, rows: detail, count: detail.length, note: notes.join(' ') };
+ }
+ 
++// رصيد النقدية (خزينة وبنك) لحد تاريخ. closing بتاع cashbook بيشمل حركات بعد التاريخ، فبناخد رصيد آخر سطر جوه المدى.
++function cashAt(deps, date) {
++  const cb = deps.cashbook ? deps.cashbook(BASE, null, date) : require('./statements').cashbook(BASE, null, date);
++  const rows = cb && Array.isArray(cb.rows) ? cb.rows : null;
++  return deps.K.round2(deps.K.N(rows ? (rows.length ? rows[rows.length - 1].balance : 0) : (cb && cb.closing)));
++}
++
+ // ---------- الحساب الأساسي ----------
+ // deps: { K: compute, D: db module, cashbook: (cur, from, to) => { closing } }
+ function computePlan(deps, opts) {
+@@ -260,7 +271,10 @@ function computePlan(deps, opts) {
+   ensure(D.db);
+   const st = settingsOf(D);
+   const months = clamp(+o.months || st.months, 1, 24);
+-  const scenario = ['realistic', 'optimistic'].includes(o.scenario) ? o.scenario : st.scenario;
++  const scenario = SCENARIOS.includes(o.scenario) ? o.scenario : st.scenario;
++  const cons = scenario === 'conservative';
++  const delay = cons ? clamp(Math.trunc(+(o.cons_delay != null ? o.cons_delay : st.cons_delay) || 0), 0, 6) : 0;
++  const extra = cons ? clamp(+(o.cons_extra_pct != null ? o.cons_extra_pct : st.cons_extra_pct) || 0, 0, 100) : 0;
+   const pct = scenario === 'optimistic' ? 100 : clamp(o.pct != null && o.pct !== '' ? +o.pct : st.collect_pct, 0, 100);
+   const today = K.todayISO(); const todayM = today.slice(0, 7);
+   const horizon = []; for (let i = 0; i < months; i++) horizon.push(addM(todayM, i));
+@@ -269,9 +283,11 @@ function computePlan(deps, opts) {
+ 
+   // ١) الرصيد الافتتاحي: نقدية الخزينة الحالية
+   let opening = 0, opening_src = 'خزينة';
++  let moved = 0; const lock = st.opening_lock && st.opening_lock.month === todayM ? st.opening_lock : null;
+   try {
+-    const cb = deps.cashbook ? deps.cashbook(BASE, null, today) : require('./statements').cashbook(BASE, null, today);
+-    opening = K.round2(K.N(cb && cb.closing));
++    opening = cashAt(deps, today);
++    // الافتتاحي المثبّت أول الخطة: اللي اتحرك بعد التثبيت بيظهر في الشهر الحالي عشان الرصيد يفضل مطابق للخزينة
++    if (lock) { moved = K.round2(opening - lock.amount); opening = K.round2(+lock.amount || 0); opening_src = 'مثبّت أول الخطة'; }
+   } catch (e) { notes.push('تعذر حساب رصيد الخزينة الافتتاحي: ' + e.message + ' — الخطة اتحسبت برصيد افتتاحي صفر.'); opening_src = 'صفر'; }
+ 
+   // ٢) المستحقات: عملاء (لينا) وموردين (علينا)
+@@ -318,29 +334,39 @@ function computePlan(deps, opts) {
+ 
+   // ٥) تجميع الشهور
+   const rows = []; let bal = opening;
+-  for (const m of horizon) {
+-    const r = recv.get(m) || 0, p = pay.get(m) || 0;
+-    const mn = manual.get(m) || { income: 0, obligations: 0, fixed: 0, lines: [] };
+-    const opsInc = ops.income.get(m) || 0, opsCost = ops.cost.get(m) || 0;
++  const NONE = { income: 0, obligations: 0, fixed: 0, lines: [] };
++  if (cons) notes.push(`سيناريو متحفظ: الإيرادات متأخرة ${delay} شهر، والالتزامات زايدة ${extra}%.`);
++  for (const [i, m] of horizon.entries()) {
++    const src = i >= delay ? horizon[i - delay] : null;   // شهر الإيراد الأصلي
++    const r = (src && recv.get(src)) || 0, p = pay.get(m) || 0;
++    const mn = manual.get(m) || NONE;
++    const mnIn = src ? (manual.get(src) || NONE) : NONE;
++    const opsInc = (src && ops.income.get(src)) || 0, opsCost = ops.cost.get(m) || 0;
++    const movedIn = i === 0 && moved > 0 ? moved : 0, movedOut = i === 0 && moved < 0 ? -moved : 0;
+     const collect = K.round2(r * pct / 100);
+     const baselineM = bl.monthly || 0;
+-    const revenue = K.round2(collect + mn.income + opsInc);
+-    const obligations = K.round2(p + mn.obligations + baselineM + opsCost);
++    const revenue = K.round2(collect + mnIn.income + opsInc + movedIn);
++    const planned = K.round2(p + mn.obligations + baselineM + opsCost);
++    const stress = K.round2(planned * extra / 100);
++    const obligations = K.round2(planned + stress + movedOut);
+     const net = K.round2(revenue - obligations);
+     bal = K.round2(bal + net);
+     const income_lines = [];
+     if (r) income_lines.push({ label: `تحصيل مستحقات عملاء (${pct}% من ${fmt(r)})`, amount: collect });
+     if (opsInc) income_lines.push({ label: 'من التشغيل: نقلات مفتوحة (سعر العميل)', amount: opsInc });
+-    for (const l of mn.lines) if (l.kind === 'income') income_lines.push({ label: l.label, amount: l.amount });
++    for (const l of mnIn.lines) if (l.kind === 'income') income_lines.push({ label: l.label, amount: l.amount });
++    if (movedIn) income_lines.push({ label: 'اتحصّل فعلًا من وقت تثبيت الافتتاحي', amount: movedIn });
+     const oblig_lines = [];
+     if (p) oblig_lines.push({ label: 'سداد مستحقات موردين', amount: p });
+     if (opsCost) oblig_lines.push({ label: 'من التشغيل: نقلات مفتوحة (سعر المورد)', amount: opsCost });
+     if (baselineM) oblig_lines.push({ label: `مصروفات متكررة (متوسط ${bl.months_div || bl.window} شهر)`, amount: baselineM });
+     for (const l of mn.lines) if (l.kind === 'obligation') oblig_lines.push({ label: l.label + (l.bucket === 'fixed' ? ' · ثابت' : ''), amount: l.amount });
++    if (stress) oblig_lines.push({ label: `زيادة احتياطية (${extra}%)`, amount: stress });
++    if (movedOut) oblig_lines.push({ label: 'اتصرف فعلًا من وقت تثبيت الافتتاحي', amount: movedOut });
+     rows.push({
+       month: m, label: monthLabel(m),
+       receivables: r, collect_pct: pct, collect,
+-      payables: p, baseline: baselineM, manual_income: mn.income, manual_obligations: mn.obligations, manual_fixed: mn.fixed,
++      payables: p, baseline: baselineM, manual_income: mnIn.income, stress, moved_in: movedIn, moved_out: movedOut, manual_obligations: mn.obligations, manual_fixed: mn.fixed,
+       ops_income: opsInc, ops_cost: opsCost,
+       fixed: K.round2(mn.fixed + baselineM),
+       revenue, obligations, net, balance: bal,
+@@ -351,7 +377,7 @@ function computePlan(deps, opts) {
+   const minRow = rows.reduce((a, r) => (r.balance < a.balance ? r : a), rows[0] || { balance: opening, month: todayM });
+   return {
+     today, currency: BASE, months, scenario, collect_pct: pct,
+-    opening_cash: opening, opening_src,
++    opening_cash: opening, opening_src, opening_lock: lock, cons_delay: delay, cons_extra_pct: extra,
+     rows,
+     totals: {
+       revenue: total((r) => r.revenue), obligations: total((r) => r.obligations), net: total((r) => r.net),
+@@ -404,7 +430,8 @@ function scenarioSave(D, body, user) {
+   if (!name) throw new Error('اكتب اسم للسيناريو');
+   const cur = settingsOf(D);
+   const params = {
+-    scenario: (body && body.scenario) || cur.scenario,
++    scenario: body && SCENARIOS.includes(body.scenario) ? body.scenario : cur.scenario,
++    cons_delay: cur.cons_delay, cons_extra_pct: cur.cons_extra_pct,
+     collect_pct: (body && body.collect_pct != null && body.collect_pct !== '') ? clamp(+body.collect_pct, 0, 100) : cur.collect_pct,
+     baseline: (body && body.baseline != null) ? !!body.baseline : cur.baseline,
+     include_test: cur.include_test, months: cur.months, window: cur.window, min_cash: cur.min_cash
+@@ -423,7 +450,7 @@ function scenarioDelete(D, id, user) {
+   return { deleted: 1, id: +id };
+ }
+ function optsOf(params) {
+-  return { months: params.months, scenario: params.scenario, pct: params.collect_pct, baseline: params.baseline !== false, include_test: !!params.include_test };
++  return { months: params.months, scenario: params.scenario, pct: params.collect_pct, baseline: params.baseline !== false, include_test: !!params.include_test, cons_delay: params.cons_delay, cons_extra_pct: params.cons_extra_pct };
+ }
+ function planFor(D, K, params) { return computePlan({ K: K, D: D, cashbook: require('./statements').cashbook }, optsOf(params || {})); }
+ function totalsOf(plan) {
+@@ -478,10 +505,8 @@ function actualVsForecast(D, K) {
+     if (m.month >= todayM) return;
+     let actual = null;
+     try {
+-      const from = m.month + '-01', next = addM(m.month, 1) + '-01';
+-      const cbFrom = require('./statements').cashbook(BASE, null, from);
+-      const cbTo = require('./statements').cashbook(BASE, null, next);
+-      if (cbFrom && cbTo) actual = r2((+cbTo.closing || 0) - (+cbFrom.closing || 0));
++      const cb = require('./statements').cashbook(BASE, m.month + '-01', m.month + '-31');
++      actual = r2((cb.rows || []).reduce((s, x) => s + (+x.in || 0) - (+x.out || 0), 0));
+     } catch (e) { actual = null; }
+     out.push({ month: m.month, label: monthLabel(m.month), forecast_net: r2(m.net), actual_net: actual, diff: actual == null ? null : r2(actual - m.net) });
+   });
+@@ -555,7 +580,11 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid
+     if (!canWrite) throw forbid('إعدادات الخطة للمحاسب والأدمن بس');
+     const b = await readBody(req); const cur = settingsOf(D);
+     const next = Object.assign({}, cur);
+-    if (b && b.scenario != null) { if (!['realistic', 'optimistic'].includes(b.scenario)) throw bad('السيناريو لازم يكون واقعي أو متفائل'); next.scenario = b.scenario; }
++    if (b && b.scenario != null) { if (!SCENARIOS.includes(b.scenario)) throw bad('السيناريو لازم يكون متحفظ أو أساسي أو متفائل'); next.scenario = b.scenario; }
++    if (b && b.cons_delay != null && b.cons_delay !== '') { const v = +b.cons_delay; if (!(Number.isInteger(v) && v >= 0 && v <= 6)) throw bad('تأخير الإيراد من 0 لـ6 شهور'); next.cons_delay = v; }
++    if (b && b.cons_extra_pct != null && b.cons_extra_pct !== '') { const v = +b.cons_extra_pct; if (!(v >= 0 && v <= 100)) throw bad('زيادة الالتزامات من 0 لـ100'); next.cons_extra_pct = v; }
++    if (b && b.lock_opening === true) { const day = K.todayISO(); next.opening_lock = { month: day.slice(0, 7), amount: cashAt({ K }, day), at: day, by: u.username }; }
++    if (b && b.lock_opening === false) delete next.opening_lock;
+     if (b && b.collect_pct != null && b.collect_pct !== '') { const v = +b.collect_pct; if (!(v >= 0 && v <= 100)) throw bad('نسبة التحصيل من 0 لـ100'); next.collect_pct = v; }
+     if (b && b.baseline != null) next.baseline = !!b.baseline;
+     if (b && b.include_test != null) next.include_test = !!b.include_test;
+@@ -592,8 +621,8 @@ function report(depsIn) {
+   for (const r of plan.rows) {
+     if (Math.abs((r.revenue - r.obligations) - r.net) > 0.011) bad.push('صافي غلط في ' + r.month);
+     if (Math.abs(r.fixed - (r.baseline + r.manual_fixed)) > 0.011) bad.push('عمود المصروفات الثابتة غلط في ' + r.month);
+-    if (Math.abs(r.revenue - (r.collect + r.manual_income + (r.ops_income || 0))) > 0.011) bad.push('الإيراد مش مجموع مصادره في ' + r.month);
+-    if (Math.abs(r.obligations - (r.payables + r.manual_obligations + r.baseline + (r.ops_cost || 0))) > 0.011) bad.push('الالتزامات مش مجموع مصادرها في ' + r.month);
++    if (Math.abs(r.revenue - (r.collect + r.manual_income + (r.ops_income || 0) + r.moved_in)) > 0.011) bad.push('الإيراد مش مجموع مصادره في ' + r.month);
++    if (Math.abs(r.obligations - (r.payables + r.manual_obligations + r.baseline + (r.ops_cost || 0) + r.stress + r.moved_out)) > 0.011) bad.push('الالتزامات مش مجموع مصادرها في ' + r.month);
+   }
+   let run = plan.opening_cash;
+   for (const r of plan.rows) { run = Math.round((run + r.net) * 100) / 100; if (Math.abs(run - r.balance) > 0.011) bad.push('الرصيد التراكمي مقطوع في ' + r.month); }
+diff --git a/public/app.js b/public/app.js
+index 0c461f1..41e13bd 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -5436,12 +5436,13 @@ function cashProjForm(it, done) {
+ 
+ 
+ // ---------- سيناريوهات محفوظة · متوقع مقابل فعلي (2026-12-09) ----------
++const CP_SCN_AR = { conservative: 'متحفظ', realistic: 'أساسي', optimistic: 'متفائل' };
+ function cpScnModal(name, params, totals) {
+   const p = params || {};
+   return h('div', {},
+     h('p', { class: 'muted' }, 'الاسم: ' + name),
+     h('table', { class: 'mini' }, h('tbody', {},
+-      h('tr', { style: 'cursor:default' }, h('td', {}, 'السيناريو'), h('td', {}, p.scenario === 'optimistic' ? 'متفائل' : 'واقعي')),
++      h('tr', { style: 'cursor:default' }, h('td', {}, 'السيناريو'), h('td', {}, CP_SCN_AR[p.scenario] || p.scenario)),
+       h('tr', { style: 'cursor:default' }, h('td', {}, 'نسبة التحصيل'), h('td', { dir: 'ltr' }, (p.collect_pct != null ? p.collect_pct : '—') + '%')))),
+     totals ? h('div', { style: 'margin-top:8px' }, 'إيرادات: ' + fmtNum(totals.revenue || 0, 2) + ' · التزامات: ' + fmtNum(totals.obligations || 0, 2) + ' · صافي: ' + fmtNum(totals.net || 0, 2) + ' · أقل رصيد: ' + fmtNum(totals.min_balance || 0, 2)) : null);
+ }
+@@ -5453,7 +5454,7 @@ function cpSaveScnModal(d, reload) {
+     catch (e) { er.textContent = tr(e.message); }
+   };
+   modal('حفظ السيناريو الحالي', h('div', { class: 'form' },
+-    h('p', { class: 'muted' }, 'هيتحفظ بالإعدادات اللي على الشاشة دلوقتي: ' + (d.scenario === 'optimistic' ? 'متفائل' : 'واقعي') + ' · تحصيل ' + d.collect_pct + '%'),
++    h('p', { class: 'muted' }, 'هيتحفظ بالإعدادات اللي على الشاشة دلوقتي: ' + CP_SCN_AR[d.scenario] + ' · تحصيل ' + d.collect_pct + '%'),
+     h('label', {}, 'اسم السيناريو'), nm, er), [h('button', { class: 'btn', onclick: go }, 'حفظ')], 480);
+ }
+ async function cpCompare(id, money, n) {
+@@ -5480,14 +5481,14 @@ function cpScnPanel(d, scn, money, n, reload) {
+     ? h('table', { class: 'tbl cp-tbl' }, h('thead', {}, h('tr', {}, ['الاسم', 'السيناريو', 'التحصيل', 'التاريخ', ''].map((x) => h('th', {}, x)))),
+         h('tbody', {}, rows.map((x) => h('tr', { style: 'cursor:default' },
+           h('td', {}, x.name),
+-          h('td', {}, (x.params || {}).scenario === 'optimistic' ? 'متفائل' : 'واقعي'),
++          h('td', {}, CP_SCN_AR[(x.params || {}).scenario] || ''),
+           h('td', { dir: 'ltr' }, ((x.params || {}).collect_pct != null ? x.params.collect_pct : '—') + '%'),
+           h('td', { dir: 'ltr', class: 'muted' }, x.created_at || ''),
+           h('td', {}, h('button', { class: 'btn ghost sm', onclick: () => cpCompare(x.id, money, n) }, 'قارن بالخطة الحالية'),
+             (scn.can && scn.can.delete) ? h('button', { class: 'btn ghost sm', onclick: async () => { if (!confirm('حذف السيناريو؟')) return; try { await api('cashproj/scenarios/delete', { method: 'POST', body: { id: x.id } }); toast('اتحذف'); reload(); } catch (e) { toast(tr(e.message), true); } } }, 'حذف') : null)))))
+-    : h('p', { class: 'muted' }, 'مفيش سيناريوهات محفوظة. احفظ واحد عشان تقارن الواقعي بالمتفائل أو نسب تحصيل مختلفة.');
++    : h('p', { class: 'muted' }, 'مفيش سيناريوهات محفوظة. احفظ واحد عشان تقارن المتحفظ بالأساسي أو المتفائل.');
+   return h('div', { class: 'panel' }, h('div', { class: 'bar', style: 'margin-bottom:6px' }, h('h4', { style: 'margin:0' }, 'سيناريوهات محفوظة (' + rows.length + ')'), save),
+-    h('p', { class: 'muted' }, 'السيناريو المحفوظ بياخد إعدادات اللحظة (واقعي/متفائل + نسبة التحصيل) ويقدر يتقارن بالخطة الحالية.'), body);
++    h('p', { class: 'muted' }, 'السيناريو المحفوظ بياخد إعدادات اللحظة (نوع السيناريو + نسبة التحصيل) ويقدر يتقارن بالخطة الحالية.'), body);
+ }
+ function cpActPanel(d, act, money, n, reload) {
+   const snap = act.snapshot;
+@@ -5501,7 +5502,7 @@ function cpActPanel(d, act, money, n, reload) {
+       h('td', { class: 'num', style: x.diff == null ? null : (x.diff < 0 ? 'color:#B00020;font-weight:700' : 'color:#1E7B34;font-weight:700') }, x.diff == null ? '—' : n(x.diff))))))
+     : h('p', { class: 'muted' }, act.note || 'مفيش شهور عدّت من وقت الصورة.');
+   return h('div', { class: 'panel' }, h('div', { class: 'bar', style: 'margin-bottom:6px' }, h('h4', { style: 'margin:0' }, 'متوقع مقابل فعلي'), saveBtn),
+-    h('p', { class: 'muted' }, snap ? ('الصورة: ' + (snap.at || '') + ' · سيناريو ' + (snap.scenario === 'optimistic' ? 'متفائل' : 'واقعي') + ' · تحصيل ' + snap.collect_pct + '% — الفعلي من حركة الخزينة في كل شهر.') : 'المقارنة بتشتغل لما تحفظ صورة للتوقعات قبل بداية الشهر، وبعدها بنقارنها بحركة الخزينة الفعلية.'),
++    h('p', { class: 'muted' }, snap ? ('الصورة: ' + (snap.at || '') + ' · سيناريو ' + (CP_SCN_AR[snap.scenario] || '') + ' · تحصيل ' + snap.collect_pct + '% — الفعلي من حركة الخزينة في كل شهر.') : 'المقارنة بتشتغل لما تحفظ صورة للتوقعات قبل بداية الشهر، وبعدها بنقارنها بحركة الخزينة الفعلية.'),
+     tbl);
+ }
+ 
+@@ -5521,6 +5522,16 @@ async function pageCashProj(main) {
+   const pct = h('input', { type: 'number', min: '0', max: '100', step: '1', value: d.collect_pct, dir: 'ltr', style: 'width:74px', disabled: d.can.write ? null : '' });
+   const savePct = h('button', { class: 'btn ghost sm', onclick: async () => { try { await api('cashproj/settings', { method: 'POST', body: { collect_pct: pct.value, scenario: d.scenario } }); toast('نسبة التحصيل اتظبطت'); reload(); } catch (e) { toast(tr(e.message), true); } } }, 'حفظ النسبة');
+ 
++  const setCp = (body, msg) => api('cashproj/settings', { method: 'POST', body }).then(() => { toast(msg); reload(); }).catch((e) => toast(tr(e.message), true));
++  const num = (v, max) => h('input', { type: 'number', min: '0', max: String(max), step: '1', value: v, dir: 'ltr', style: 'width:66px', disabled: d.can.write ? null : '' });
++  const delayIn = num(d.settings.cons_delay, 6), extraIn = num(d.settings.cons_extra_pct, 100);
++  const consBar = d.scenario === 'conservative' ? h('div', { class: 'bar', style: 'margin:6px 0' }, h('span', { class: 'muted' }, 'تأخير الإيراد (شهور)'), delayIn,
++    h('span', { class: 'muted' }, 'زيادة الالتزامات %'), extraIn, d.can.write ? h('button', { class: 'btn ghost sm', onclick: () => setCp({ cons_delay: delayIn.value, cons_extra_pct: extraIn.value }, 'إعدادات المتحفظ اتحفظت') }, 'حفظ') : null) : null;
++  const lock = d.opening_lock;
++  const lockBar = h('div', { class: 'bar', style: 'margin:6px 0' },
++    h('span', { class: 'muted' }, lock ? ('الرصيد الافتتاحي مثبّت من ' + lock.at + ' (خزينة وبنك).') : 'الرصيد الافتتاحي = نقدية النهارده (خزينة وبنك)، ولسه مش مثبّت.'),
++    d.can.write ? h('button', { class: 'btn ghost sm', onclick: () => setCp({ lock_opening: !lock }, lock ? 'التثبيت اتلغى' : 'الافتتاحي اتثبّت') }, lock ? 'ألغي التثبيت' : 'ثبّت الافتتاحي') : null);
++
+   const cols = [['month', 'الشهر'], ['revenue', 'إيرادات متوقعة'], ['obligations', 'التزامات'], ['fixed', 'منها مصروفات ثابتة'], ['net', 'الصافي'], ['balance', 'الرصيد التراكمي']];
+   const detail = (r) => modal('تفاصيل ' + r.label, h('div', {},
+     h('p', { class: 'muted' }, 'كل رقم هنا مجموع بنوده. المصروفات الثابتة (إيجار/مرتبات/اشتراكات/تأمينات) مكتوبة لوحدها.'),
+@@ -5600,9 +5611,10 @@ async function pageCashProj(main) {
+       d.can.write ? h('button', { class: 'btn', onclick: () => cashProjForm(null, () => route()) }, '+ بند جديد') : null)),
+     h('p', { class: 'muted', style: 'margin-top:-4px' },
+       `خطة ${d.months} شهر من ${fmtDate(d.today)} — كل شهر: إيرادات متوقعة · التزامات · الصافي · الرصيد التراكمي. الإيرادات من مستحقات العملاء على تواريخ استحقاقها (زي شاشة أعمار المديونيات) + البنود اليدوية، والالتزامات من مستحقات الموردين + المصروفات الثابتة والمتكررة. العملة: ${d.currency}.`),
+-    h('div', { class: 'bar', style: 'margin:6px 0' }, h('span', { class: 'muted' }, 'السيناريو:'), segBtn('realistic', 'واقعي'), segBtn('optimistic', 'متفائل'),
++    h('div', { class: 'bar', style: 'margin:6px 0' }, h('span', { class: 'muted' }, 'السيناريو:'), segBtn('conservative', 'متحفظ'), segBtn('realistic', 'أساسي'), segBtn('optimistic', 'متفائل'),
+       h('span', { class: 'muted' }, 'نسبة التحصيل المتوقعة %'), pct, d.can.write ? savePct : null),
+-    h('div', { class: 'cards' }, card('الرصيد الافتتاحي (الخزينة)', d.opening_cash), card('إيرادات متوقعة', d.totals.revenue), card('التزامات', d.totals.obligations),
++    consBar, lockBar,
++    h('div', { class: 'cards' }, card('الرصيد الافتتاحي (خزينة وبنك)', d.opening_cash), card('إيرادات متوقعة', d.totals.revenue), card('التزامات', d.totals.obligations),
+       card('صافي الخطة', d.totals.net), card('رصيد آخر شهر', d.totals.closing), card('أقل رصيد', d.totals.min_balance)),
+     cpAlert, notes, tbl, emptyNote, cpExtraBox,
+     h('div', { class: 'cols' }, fixedBox, h('div', { class: 'panel' }, h('h4', {}, 'من فين الأرقام؟'),

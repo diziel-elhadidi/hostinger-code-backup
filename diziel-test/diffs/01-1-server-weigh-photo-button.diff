@@ -1,0 +1,17 @@
+diff --git a/public/weigh/weigh.js b/public/weigh/weigh.js
+index 5981c93..14c9423 100644
+--- a/public/weigh/weigh.js
++++ b/public/weigh/weigh.js
+@@ -260,7 +260,11 @@
+     const calc = () => { const a = Number(g.value), b2 = Number(tr.value); net.textContent = (g.value !== '' && tr.value !== '' && a > b2) ? n2(a - b2) + ' طن' : (netOnly.value !== '' ? n2(Number(netOnly.value)) + ' طن (متسجل)' : '—'); };
+     g.addEventListener('input', calc); tr.addEventListener('input', calc); netOnly.addEventListener('input', calc);
+     const send = h('button', { class: 'btn sm', id: 'b-' + side }, 'أضف ' + title);
+-    return h('div', { class: 'sideform' }, h('div', { class: 'sidetitle' }, title), g, tr, netOnly, unitsEl, h('div', { class: 'wline' }, 'الصافي: ', net), file, send);
++    // زرار اختيار الصورة بالعربي: زرار المتصفح نفسه بيطلع بلغة الجهاز
++    const picked = h('span', {}, 'مفيش صورة مختارة');
++    file.style.display = 'none'; file.addEventListener('change', () => { picked.textContent = file.files[0] ? file.files[0].name : 'مفيش صورة مختارة'; });
++    const pick = h('div', { class: 'file' }, h('button', { class: 'btn sm', type: 'button', onclick: () => file.click() }, 'صوّر أو اختار صورة'), ' ', picked, file);
++    return h('div', { class: 'sideform' }, h('div', { class: 'sidetitle' }, title), g, tr, netOnly, unitsEl, h('div', { class: 'wline' }, 'الصافي: ', net), pick, send);
+   }
+ 
+   function history(t) {

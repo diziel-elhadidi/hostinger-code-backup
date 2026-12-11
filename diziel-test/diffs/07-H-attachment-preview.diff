@@ -1,0 +1,12 @@
+diff --git a/public/app.js b/public/app.js
+index 0c461f1..b99f084 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -3661,6 +3661,7 @@ function attachBox(entity, code, defKind) {
+   const canAdd = ent && (ent.can.create || ent.can.update);
+   const refresh = async () => { try { const rows = await api(`attachments?entity=${entity}&code=${encodeURIComponent(code)}`);
+     listEl.replaceChildren(...(rows.length ? rows.map(a => h('div', { class: 'att-i' }, h('span', { class: 'badge' }, a.kind || 'أخرى'), h('a', { href: `/api/attachments/${a.id}/file`, target: '_blank', rel: 'noopener' }, a.name), h('small', { class: 'muted' }, ` ${fmtSize(a.size)} • ${a.created_by} • ${fmtDate(a.created_at)}${a.note ? ' • ' + a.note : ''}`), h('span', { class: 'sp' }),
++      /^image\//.test(a.mime || '') ? h('button', { class: 'btn ghost sm', onclick: () => modal(a.name, h('img', { src: `/api/attachments/${a.id}/file`, alt: a.name, style: 'display:block;max-width:100%;max-height:70vh;margin:auto' }), [], 900) }, 'معاينة') : null,
+       h('a', { class: 'btn ghost sm', href: `/api/attachments/${a.id}/file?dl=1` }, 'تنزيل'), a.can_delete ? h('button', { class: 'btn danger sm', onclick: async () => { if (!await askConfirm(`حذف المرفق "${a.name}"؟`)) return; try { await api('attachments/' + a.id, { method: 'DELETE' }); toast('تم حذف المرفق'); refresh(); } catch (e) { fail(e); } } }, 'حذف') : null)) : [h('div', { class: 'muted' }, 'لا توجد مرفقات')])); } catch (e) { listEl.replaceChildren(h('div', { class: 'err' }, e.message)); } };
+   const kind = h('select', {}, [h('option', { value: '', selected: !defKind }, '— اختر نوع المرفق —')].concat(S.meta.attach.kinds.map(k => h('option', { value: k, selected: k === defKind }, k)))), file = h('input', { type: 'file', accept: '.pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.txt,.csv' }), note = h('input', { placeholder: 'ملاحظة (اختياري)' }), msg = h('small', { class: 'muted' });
+   const up = h('button', { class: 'btn sm', onclick: async () => { const f = file.files[0]; if (!kind.value) { msg.textContent = tr('اختر نوع المرفق الأول'); try { kind.focus(); } catch (e) {} return; } if (!f) { msg.textContent = tr('اختر ملفاً أولاً'); return; } if (f.size > 8 * 1024 * 1024) { msg.textContent = tr('حجم الملف أكبر من 8 ميجا'); return; }

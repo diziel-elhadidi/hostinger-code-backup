@@ -1,0 +1,31 @@
+diff --git a/driver.js b/driver.js
+index 36b4ccc..ed583e8 100644
+--- a/driver.js
++++ b/driver.js
+@@ -198,9 +198,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
+       const b = await readBody(req, 12e6); const o = ops.find(x2 => x2.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
+       if (!podOk(o)) throw bad(o._settled ? 'حساب الرحلة اتقفل ومش محتاج مستندات تانية' : 'مفيش رحلة مفتوحة على الحساب — الإثبات بيرفع على رحلة جارية');
+       if (o._pod >= 6) throw bad('تم رفع الحد الأقصى من الصور لهذه الرحلة');
++      // D28: موقع السائق وقت رفع الإثبات — إجباري بس لما المفتاح gps_required_on_pod يتفعّل
++      const num = (v, max) => (v != null && v !== '' && Number.isFinite(+v) && Math.abs(+v) <= max) ? +v : null; const lat = num(b.lat, 90), lng = num(b.lng, 180);
++      if (D.getSettings().gps_required_on_pod === true && (lat == null || lng == null)) throw bad('لازم تسجل موقعك قبل رفع إثبات التسليم. اسمح للتطبيق بالموقع وشغّله وحاول تاني.');
+       const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.pdf']);
+       D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, K.POD_KIND, f.name, f.mime, f.size, f.stored, 'من تطبيق السائق', D.now(), u.username);
+-      D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind: K.POD_KIND, size: f.size }); D.bump(); return send(res, 200, { ok: true, pod: o._pod + 1 }), true;
++      D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind: K.POD_KIND, size: f.size, lat, lng }); D.bump(); return send(res, 200, { ok: true, pod: o._pod + 1 }), true;
+     }
+     if (p[1] === 'custody-confirm' && method === 'POST') {
+       const b = await readBody(req); const o = ops.find(x2 => x2.code === String(b.code || '')) || cur; if (!o) throw nf('الرحلة غير موجودة');
+diff --git a/public/app.js b/public/app.js
+index 0c461f1..e237fb1 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -9192,7 +9192,7 @@ window.addEventListener('online', () => { if (DRV.sharing) drvFlush(); });
+ function podButton(x) {
+   const inp = h('input', { type: 'file', accept: 'image/*,.pdf', hidden: true }), msg = h('small', { class: 'muted' });
+   inp.onchange = async () => { const f = inp.files[0]; if (!f) return; if (f.size > 20 * 1024 * 1024) { msg.textContent = tr('الملف كبير جداً'); return; } msg.textContent = tr('جاري الرفع…');
+-    try { const up = await fileToUpload(f); await api('driver/pod', { method: 'POST', body: { code: x.code, name: up.name, data: up.data } }); toast('تم رفع إثبات التسليم'); driverApp(); } catch (e) { msg.textContent = tr(e.message); } finally { inp.value = ''; } };
++    try { const up = await fileToUpload(f); const at = await new Promise((done) => { if (!navigator.geolocation) return done({}); navigator.geolocation.getCurrentPosition((g) => done({ lat: g.coords.latitude, lng: g.coords.longitude }), () => done({}), { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }); }); await api('driver/pod', { method: 'POST', body: Object.assign({ code: x.code, name: up.name, data: up.data }, at) }); toast('تم رفع إثبات التسليم'); driverApp(); } catch (e) { msg.textContent = tr(e.message); } finally { inp.value = ''; } };
+   return h('div', { class: 'drv-pod' }, h('button', { class: 'btn ' + (x.pod ? 'ghost sm' : 'gold'), onclick: () => inp.click() }, x.pod ? 'إضافة صورة تانية' : 'ارفع صورة إثبات التسليم'), inp, x.pod ? null : h('small', { class: 'muted' }, 'صوّر إيصال الاستلام الموقّع من العميل. من غيره مستحق الرحلة مش بيتصرف.'), msg);
+ }
+ // D36: صور التحميل + تسجيل الوصول لنقطة التحميل (الوصول اختياري ومش بيمنع أي خطوة)

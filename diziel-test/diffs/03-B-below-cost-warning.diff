@@ -1,0 +1,20 @@
+diff --git a/offers-accept.js b/offers-accept.js
+index f0cc88a..ecfdb3a 100644
+--- a/offers-accept.js
++++ b/offers-accept.js
+@@ -96,13 +96,12 @@ async function route(ctx) {
+   if (String(row.ops_owner || '') !== me && !(action === 'accept' && canOverride(u))) { deny('offers_accept_denied', 'not_owner', { action: action, owner: row.ops_owner || null }); throw forbid('الطلب مش ماسكه — خده لنفسك الأول'); }
+ 
+   if (action === 'accept') {
+-    // 2026-12-10: حاجز البيع بأقل من التكلفة — القبول تحت التكلفة محتاج سبب مكتوب وبيتسجل في التدقيق
++    // البيع بأقل من التكلفة: تحذير وسبب إجباري مش منع (قرار محمد ١٠ ديسمبر). حد الائتمان تحت لسه محتاج تجاوز.
+     let g = null; try { g = require('./offer-cost').estimate(code); } catch (e) {}
+     const asked = canOverride(u) ? pendingRequest(code) : null;   // المعتمِد من غير سبب = سبب الطلب المكتوب
+     const whyBelow = String(body.reason || '').trim() || (asked ? asked.reason : '');
+     const isBelow = !!(g && g.ok && g.below);
+-    const needsOverride = () => { throw forbid('القبول تحت التكلفة أو فوق حد الائتمان لمدير النظام والمدير التنفيذي بس. مدير التشغيل أو المدير المالي يكتب طلب تجاوز، والاعتماد من فوقهم.'); };
+-    if (isBelow && !canOverride(u)) { deny('offers_accept_below_cost', 'no_override', { price: g.price, cost: g.cost, src: g.src }); needsOverride(); }
++    const needsOverride = () => { throw forbid('القبول فوق حد الائتمان لمدير النظام والمدير التنفيذي بس. مدير التشغيل أو المدير المالي يكتب طلب تجاوز، والاعتماد من فوقهم.'); };
+     if (isBelow && whyBelow.length < 5) {
+       deny('offers_accept_below_cost', 'below_cost', { price: g.price, cost: g.cost, src: g.src });
+       throw bad('السعر (' + g.price + ') أقل من التكلفة المتوقعة (' + g.cost + ' — ' + g.src + '). لو لازم تقبله اكتب سبب القبول تحت التكلفة (٥ حروف على الأقل).');
