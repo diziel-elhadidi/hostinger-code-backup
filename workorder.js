@@ -50,17 +50,20 @@ function pnl(c, f, due, led, price) {
     lines: same.map(o => ({ code: o.code, plate: o.plate || '', status: o.status, revenue: N(o.client_price), cost: round2(N(o.supplier_price) + N(o.other_costs) + agentOf(o)), profit: round2(N(o.client_price) - N(o.supplier_price) - N(o.other_costs) - agentOf(o)) })) };
 }
 
+// صلاحية واحدة للقايمة وللأمر المفرد: الحسابات (M.FINANCE) والمبيعات. الحسابات بيشوفوا كل الأوامر، والمبيعات أوامرهم بس.
+const mayUse = (u) => M.FINANCE.includes(u.role) || u.role === 'sales';
+const maySee = (code, u) => M.FINANCE.includes(u.role) || SC.top(u) || SC.seeCode('offers', code, u);
+
 async function route({ res, p, method, u, send, forbid, nf }) {
-  if (p[0] === 'workorders' && !p[1] && method === 'GET') {   // 2026-12-11: قايمة أوامر الشغل — المسار المجرد كان 404
-    const E0 = M.entities; if (!E0.offers.read.includes(u.role)) throw forbid('قايمة أوامر الشغل للإدارة والحسابات والمبيعات');
+  if (p[0] !== 'workorders' || method !== 'GET') return false;
+  if (!mayUse(u)) throw forbid('حساب أمر الشغل للإدارة والحسابات والمبيعات');
+  if (!p[1]) {   // 2026-12-11: قايمة أوامر الشغل — المسار المجرد كان 404
     const comp = require('./compute').computeAll();
-    const rows = (comp.R.offers || []).filter(o => o.status === 'تم الاتفاق' && (SC.top(u) || SC.seeCode('offers', o.code, u))).map(o => { try { return summary(o.code, u); } catch (e) { return null; } }).filter(Boolean);
+    const rows = (comp.R.offers || []).filter(o => o.status === 'تم الاتفاق' && maySee(o.code, u)).map(o => { try { return summary(o.code, u); } catch (e) { return null; } }).filter(Boolean);
     return send(res, 200, { rows }), true;
   }
-  if (p[0] !== 'workorders' || !p[1] || method !== 'GET') return false;
-  const E = M.entities; if (!E.offers.read.includes(u.role) || !(M.FINANCE.includes(u.role) || u.role === 'sales')) throw forbid('حساب أمر الشغل للإدارة والحسابات والمبيعات');
   const r = summary(decodeURIComponent(p[1]), u); if (!r) throw nf('أمر الشغل غير موجود');
-  if (!SC.top(u) && !SC.seeCode('offers', r.code, u)) throw forbid();
+  if (!maySee(r.code, u)) throw forbid();
   return send(res, 200, r), true;
 }
 module.exports = { route, summary };
