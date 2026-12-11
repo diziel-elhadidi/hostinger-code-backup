@@ -90,6 +90,7 @@ dialog::backdrop{background:rgba(11,34,64,.45)}
   <div class="bar">
     <a class="btn" id="v-int" href="/dashboard/">الداخلية — 594</a>
     <a class="btn" id="v-ext" href="/dashboard/external">الخارجية — 562</a>
+    <button type="button" id="b-new" hidden>+ بند جديد</button>
     <input type="search" id="q" placeholder="ابحث في البند أو الرقم…">
     <select id="f-section"><option value="">كل الأقسام</option></select>
     <select id="f-status"><option value="">كل الحالات</option></select>
@@ -100,6 +101,7 @@ dialog::backdrop{background:rgba(11,34,64,.45)}
   <form method="dialog" id="frm">
     <div class="dlg-h" id="dlg-h">تعديل بند</div>
     <div class="dlg-b">
+      <div class="hint" id="e-created"></div>
       <label>الحالة<select id="e-status"></select></label>
       <label>المسؤول<select id="e-owner"></select></label>
       <label>لينك الدليل<input id="e-ev" dir="ltr" placeholder="https://…"></label>
@@ -111,6 +113,18 @@ dialog::backdrop{background:rgba(11,34,64,.45)}
     <div class="dlg-f"><button class="pri" value="save" id="b-save">حفظ</button><button value="cancel">إلغاء</button></div>
   </form>
 </dialog>
+<dialog id="dlg-new">
+  <form method="dialog" id="frm-new">
+    <div class="dlg-h">بند جديد — بيدخل «بانتظار موافقة المالك»</div>
+    <div class="dlg-b">
+      <label>عنوان البند<textarea id="n-title" maxlength="500"></textarea></label>
+      <label>المالك<select id="n-owner"></select></label>
+      <label>القسم<input id="n-section" list="n-sections" maxlength="60"><datalist id="n-sections"></datalist></label>
+      <label>الكود (اختياري)<input id="n-code" dir="ltr" maxlength="40" placeholder="NEW-001"></label>
+    </div>
+    <div class="dlg-f"><button class="pri" value="save">إنشاء</button><button value="cancel">إلغاء</button></div>
+  </form>
+</dialog>
 <div id="toast"></div>
-<script src="/dash-app.js?v=20261211002433"></script>
+<script src="/dash-app.js?v=20261211105"></script>
 </body></html>

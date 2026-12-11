@@ -1,6 +1,6 @@
 (function(){
   var EXT = /\/external\/?$/.test(location.pathname);
-  var STATUS = [], OWNERS = [], ITEMS = [], CANWRITE = false;
+  var STATUS = [], OWNERS = [], ITEMS = [], CANWRITE = false, PENDING = 'بانتظار موافقة المالك';
   var $ = function(s){ return document.querySelector(s); };
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   function toast(m,err){ var t=$('#toast'); t.textContent=m; t.className=err?'err':''; t.style.display='block'; clearTimeout(t._t); t._t=setTimeout(function(){t.style.display='none';},4000); }
@@ -78,8 +78,6 @@
     var sec = $('#f-section'), st = $('#f-status');
     (sum.by_section||[]).forEach(function(s){ var o=document.createElement('option'); o.value=s.section; o.textContent=s.section+' ('+s.total+')'; sec.appendChild(o); });
     (sum.by_status||[]).forEach(function(s){ var o=document.createElement('option'); o.value=s.status; o.textContent=s.status+' ('+s.c+')'; st.appendChild(o); });
-    STATUS = (sum.by_status||[]).map(function(s){return s.status;});
-    var eS=$('#e-status'); STATUS.forEach(function(s){ var o=document.createElement('option'); o.value=s; o.textContent=s; eS.appendChild(o); });
   }
 
   var CUR = null;
@@ -87,7 +85,10 @@
     api('item/'+encodeURIComponent(code)).then(function(r){
       CUR = r.item;
       $('#dlg-h').textContent = r.item.code + ' — ' + r.item.title.slice(0,80);
+      // الحالات من السيرفر: «بانتظار موافقة المالك» بتظهر للبند اللي لسه فيها بس
+      $('#e-status').innerHTML = STATUS.filter(function(s){ return s!==PENDING || r.item.status===PENDING; }).map(function(s){ return '<option>'+esc(s)+'</option>'; }).join('');
       $('#e-status').value = r.item.status;
+      $('#e-created').textContent = 'اتنشأ: ' + (r.item.created_at||'').slice(0,10);
       $('#e-owner').innerHTML = (OWNERS.length?OWNERS:[]).map(function(o){ return '<option>'+esc(o)+'</option>'; }).join('');
       $('#e-owner').value = r.item.owner;
       $('#e-ev').value = r.item.evidence_url || '';
@@ -109,6 +110,22 @@
       .catch(function(e){ toast(e.message,true); });
   });
 
+  // CH-105: بند جديد
+  $('#b-new').addEventListener('click', function(){
+    $('#frm-new').reset();
+    $('#n-owner').innerHTML = '<option value="">— اختار المالك —</option>' + OWNERS.map(function(o){ return '<option>'+esc(o)+'</option>'; }).join('');
+    $('#n-sections').innerHTML = [].map.call(document.querySelectorAll('#f-section option'), function(o){ return o.value ? '<option>'+esc(o.value)+'</option>' : ''; }).join('');
+    $('#dlg-new').showModal();
+  });
+  $('#frm-new').addEventListener('submit', function(ev){
+    if(ev.submitter && ev.submitter.value==='cancel'){ return; }
+    ev.preventDefault();
+    var body = { title: $('#n-title').value.trim(), owner: $('#n-owner').value, section: $('#n-section').value.trim(), code: $('#n-code').value.trim() };
+    api('items', { method:'POST', body: JSON.stringify(body) })
+      .then(function(r){ $('#dlg-new').close(); toast('اتنشأ: ' + r.item.code + ' — ' + r.item.status); load(); })
+      .catch(function(e){ toast(e.message,true); });
+  });
+
   var timer=null;
   function load(){
     var p = new URLSearchParams();
@@ -118,7 +135,8 @@
     p.set('limit','1000');
     Promise.all([api('summary'), api('items?'+p.toString())]).then(function(a){
       var sum=a[0], data=a[1];
-      OWNERS = (sum.by_owner||[]).map(function(o){return o.owner;});
+      OWNERS = sum.owners || [];
+      STATUS = sum.statuses || [];
       if(!$('#f-section').dataset.done){ fillFilters(sum); $('#f-section').dataset.done='1'; }
       renderKpis(sum.totals); render(sum,data);
     }).catch(function(e){ $('#body').innerHTML='<div class="empty">'+esc(e.message)+'</div>'; });
@@ -130,6 +148,7 @@
   api('summary').then(function(sum){
     // صلاحية التعديل: من غير ما نكشف الأدوار، بنجرب POST فاضي؟ لأ — بنعتمد على العلم من الـsummary
     CANWRITE = !!sum.can_write;
+    $('#b-new').hidden = EXT || !CANWRITE;
   }).catch(function(){});
   load();
 })();

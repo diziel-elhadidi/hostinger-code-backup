@@ -9,7 +9,8 @@ const EVD = require('./evdomain');   // نطاقات المصادر الرسمي
 const WRITE_ROLES = ['admin', 'executive', 'operations', 'data'];   // مين يعدّل بند
 const REVIEW_ROLES = ['admin', 'executive', 'reviewer'];            // مين يسجل مراجعة
 const EXTERNAL_ROLES = ['portal', 'driver', 'agent', 'applicant'];  // حسابات برّه: ممنوعة
-const STATUS = ['شغال', 'مفتوح', 'موقوف على طرف خارجي', 'موقوف على قرار محمد', 'معتمد', 'خلص'];
+const PENDING = 'بانتظار موافقة المالك';   // CH-105: حالة أي بند جديد داخل من الشاشة
+const STATUS = ['شغال', 'مفتوح', 'موقوف على طرف خارجي', 'موقوف على قرار محمد', 'معتمد', 'خلص', PENDING];
 const OWNERS = ['المالك', 'كلود', 'وكيل الحسابات والتحصيل', 'وكيل التطبيق', 'وكيل النشر والتشغيل', 'غرفة العمليات', 'وكيل التوثيق والمعايير', 'وكيل القانون والعقود', 'وكيل الأمن والجهات الخارجية'];
 // 2026-12-11 (قرار محمد 94211208): الإثبات خمسة أنواع — والخامس «بحث» لازمه لينك للمصدر الرسمي نفسه
 const EVIDENCE_TYPES = ['لينك', 'صورة', 'فيديو', 'توقيع', 'بحث'];
@@ -67,7 +68,7 @@ const tx = (fn) => { D.db.exec('BEGIN IMMEDIATE'); try { const r = fn(); D.db.ex
 
 const SELECT_ITEM = `SELECT i.code,i.title,i.section,i.status,i.owner,i.evidence_url,i.has_link,i.standard_code,
   COALESCE(s.name,'') standard_name, COALESCE(s.version,'') standard_version, i.is_external,i.last_update,i.due_date,i.needed,
-  i.reviewed_by,i.reviewed_at,i.review_evidence,i.legacy_no_review,i.updated_at
+  i.reviewed_by,i.reviewed_at,i.review_evidence,i.legacy_no_review,i.updated_at,i.created_at
   FROM dash_items i LEFT JOIN dash_standards s ON s.code=i.standard_code`;
 
 function summary() {
@@ -152,6 +153,9 @@ function validate(body, u, cur, H) {
     out.reviewed_by = by; out.reviewed_at = at; out.review_evidence = ev;
   }
   const nextStatus = out.status || cur.status;
+  // CH-105: «بانتظار موافقة المالك» حالة دخول بس، والخروج منها بحساب المالك بس
+  if (nextStatus === PENDING && cur.status !== PENDING) throw new H(400, '«' + PENDING + '» للبنود الجديدة بس');
+  if (cur.status === PENDING && nextStatus !== PENDING && !isOwner(u)) throw new H(403, 'البند «' + PENDING + '»: تغيير حالته بحساب المالك بس');
   const hasReview = (out.reviewed_by || cur.reviewed_by) && (out.reviewed_at || cur.reviewed_at) && (out.review_evidence || cur.review_evidence);
   if (nextStatus === 'خلص' && !hasReview && !cur.legacy_no_review) {
     throw new H(400, 'مش ممكن تتحول «خلص» من غير مراجعة: اكتب مين راجع + التاريخ + دليل المراجعة');
@@ -162,6 +166,38 @@ function validate(body, u, cur, H) {
   if (String(merged.evidence_type || '') === 'لينك' && !linkOk(merged.evidence_url)) throw new H(400, 'إثبات «لينك» لازم يكون معاه لينك صحيح (http/https)');
   if (['خلص', 'معتمد'].includes(String(merged.status || ''))) gateClose(String(cur.code || ''), merged, H);
   return out;
+}
+
+// CH-105: قيد CHECK على status في القاعدة لازم يسمح بالحالة الجديدة (ترحيل migrate-pending-status.js)
+const pendingAllowed = () => String((D.db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='dash_items'").get() || {}).sql || '').includes("'" + PENDING + "'");
+
+// CH-105: إنشاء بند من الشاشة. المالك والعنوان إجباريين، والحالة دايمًا «بانتظار موافقة المالك».
+function createItem(body, u, H) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new H(400, 'الطلب لازم يكون كائن JSON');
+  const extra = Object.keys(body).filter((k) => !['code', 'title', 'owner', 'section'].includes(k));
+  if (extra.length) throw new H(400, 'حقول غير مسموحة: ' + extra.join(', '));
+  const title = clean(body.title, 500), owner = clean(body.owner, 60), section = clean(body.section, 60);
+  let code = clean(body.code, 40);
+  const miss = [];
+  if (!title) miss.push('عنوان البند');
+  if (!owner) miss.push('المالك (مسؤول البند)');
+  if (miss.length) throw new H(400, 'ناقص: ' + miss.join(' + '));
+  if (!OWNERS.includes(owner)) throw new H(400, 'مسؤول غير معروف');
+  if (code && !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(code)) throw new H(400, 'كود البند حروف إنجليزي وأرقام وشرطة بس، أو سيبه فاضي');
+  if (!pendingAllowed()) throw new H(409, 'قاعدة البيانات لسه متحدثتش لإنشاء البنود: لازم ترحيل ops-data/dash-migrations/migrate-pending-status.js');
+  const actor = String(u.username || u.name || 'unknown').slice(0, 80);
+  tx(() => {
+    if (!code) {   // رقم تلقائي، ومش بيعيد استخدام رقم بند اتمسح (السجل في dash_events)
+      const m = D.db.prepare("SELECT MAX(CAST(substr(c,5) AS INTEGER)) n FROM (SELECT code c FROM dash_items UNION ALL SELECT item_code FROM dash_events) WHERE c LIKE 'NEW-%'").get().n || 0;
+      code = 'NEW-' + String(m + 1).padStart(3, '0');
+    }
+    if (D.db.prepare('SELECT 1 FROM dash_items WHERE code=?').get(code)) throw new H(400, 'كود البند مستخدم قبل كده: ' + code);
+    D.db.prepare('UPDATE dash_ctx SET actor=? WHERE id=1').run(actor);
+    const at = nowIso();
+    D.db.prepare('INSERT INTO dash_items (code,title,section,status,owner,created_at,updated_at) VALUES (?,?,?,?,?,?,?)').run(code, title, section, PENDING, owner, at, at);   // حدث «create» بيتكتب من التريجر
+  });
+  try { require('./actionlog').log({ action: 'create', surface: 'dashboard', entity: 'dash_items', entity_id: code, item_code: code, username: actor, role: u.role, after: { title, owner, section, status: PENDING }, detail: 'dashboard create' }); } catch (e) { }
+  return itemWithEvents(code);
 }
 
 async function route(ctx) {
@@ -181,8 +217,12 @@ async function route(ctx) {
       } catch (e) { throw new H(400, String((e && e.message) || 'نطاق غير صالح')); }
     }
   }
-  if (method === 'GET' && p[1] === 'summary') { send(res, 200, Object.assign(summary(), { can_write: canWrite(u), can_review: canReview(u) })); return true; }
+  if (method === 'GET' && p[1] === 'summary') { send(res, 200, Object.assign(summary(), { can_write: canWrite(u), can_review: canReview(u), statuses: STATUS, owners: OWNERS })); return true; }
   if (method === 'GET' && p[1] === 'items') { send(res, 200, listItems(url.searchParams)); return true; }
+  if (method === 'POST' && p[1] === 'items' && !p[2]) {   // CH-105
+    if (!canWrite(u)) throw new H(403, 'إنشاء البنود لدور التشغيل أو الإدارة');
+    send(res, 200, createItem(await readBody(req, 64 * 1024), u, H)); return true;
+  }
   if (method === 'GET' && p[1] === 'standards') { send(res, 200, { rows: D.db.prepare('SELECT code,name,version,url,note FROM dash_standards ORDER BY sort').all() }); return true; }
   if (method === 'GET' && p[1] === 'gaps') { send(res, 200, { rows: D.db.prepare('SELECT code,gap,prover,evidence,note FROM dash_gaps ORDER BY code').all() }); return true; }
   if (method === 'GET' && p[1] === 'events') {
