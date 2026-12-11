@@ -69,6 +69,11 @@ function fixture() {
   sIns('incidents', { code: 'IN-9001', party: PARTY, details: TOK, status: 'مغلق' });
   sIns('track_points', { operation: 'OP-9001', lat: 30, lng: 31, ts: Date.now() });
   sIns('drivers', { code: DRV, name: 'سواق ' + TOK, phone: '0177' + TOK, national_id: '28' + TOK, status: 'نشط' });
+  // الشات: مرفق على رسالته (صف + ملف)، ورسالة من مستخدم تاني لازم تفضل
+  const mineId = db.prepare('SELECT id FROM trip_chat WHERE user_id=?').get(uid).id;
+  fs.writeFileSync(path.join(DIR, 'files', 'chat-1.jpg'), 'صورة');
+  sIns('trip_chat_files', { chat_id: mineId, op: 'OP-9001', stored: 'chat-1.jpg', mime: 'image/jpeg', size: 4, created_at: new Date().toISOString() });
+  sIns('trip_chat', { user_id: 999999, username: 'other', op: 'OP-9001', role: 'driver', body: 'رسالة غيره', created_at: new Date().toISOString(), text: 'x' });
   // حساب تيست مستقل لازم يتمسح برضه
   ins('parties', { code: 'CD-9002', name: 'تيست ' + TOK2, type: 'عميل مباشر', status: 'نشط', phone: '0155' + TOK2, is_test: 1 });
   const uid2 = ins('users', { username: 'u9002', name: 'تيست ' + TOK2, role: 'portal', active: 1, party: 'CD-9002', is_test: 1 });
@@ -193,6 +198,20 @@ const tot = (k) => [r, rd].reduce((a, x) => a + sum(x[k] || {}), 0);
 console.log('\nالإجمالي في الاختبار: صفوف اتمسحت=' + tot('deleted') + ' · صفوف اتعمّت=' + tot('anonymized')
   + ' · خلايا نص اتعمّت=' + [r, rd].reduce((a, x) => a + (x.scrubbed || 0), 0)
   + ' · ملفات=' + [r, rd].reduce((a, x) => a + (x.files || 0), 0));
+// 6) الشات: الحماية رجعت، ورسائل غيره زي ما هي، وملف المرفق اتمسح
+ok('رسالة المستخدم التاني فضلت', db.prepare("SELECT COUNT(*) n FROM trip_chat WHERE user_id=999999").get().n === 1);
+ok('ملف مرفق الشات اتمسح', !fs.existsSync(path.join(DIR, 'files', 'chat-1.jpg')) && db.prepare("SELECT COUNT(*) n FROM trip_chat_files WHERE stored='chat-1.jpg'").get().n === 0);
+for (const [name, sql] of [['تعديل', 'UPDATE trip_chat SET redacted=1 WHERE user_id=999999'], ['حذف', 'DELETE FROM trip_chat WHERE user_id=999999']]) {
+  let refused = false; try { db.exec(sql); } catch (e) { refused = /immutable/.test(e.message); }
+  ok('منع ' + name + ' رسائل الشات لسه شغال بعد الحذف', refused);
+}
+// 7) موظف ليه سطور في سجل الأسعار (append-only): الحذف لازم ينجح
+const uid3 = ins('users', { username: 'u9003', name: 'موظف أسعار', role: 'sales', active: 1 });
+sIns('price_log', { at: new Date().toISOString(), side: 'sale', kind: 'quote', by: 'u9003', price: 100, final: 0 });
+let e7 = null; try { const r3 = deleteAccount('employee', 'u9003', { by: 'self' }); if (!r3.ok) e7 = JSON.stringify(r3); } catch (e) { e7 = e.message; }
+ok('حذف حساب موظف ليه سطور أسعار', !e7, e7);
+ok('مستخدم الموظف اتقفل', +db.prepare('SELECT active FROM users WHERE id=?').get(uid3).active === 0);
+
 console.log('\nPASS: ' + T.pass + '   FAIL: ' + T.fail.length);
 if (T.fail.length) { T.fail.forEach(f => console.log('  ✗ ' + f)); process.exit(1); }
 console.log('كل الاختبارات نجحت');

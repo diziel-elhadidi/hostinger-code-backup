@@ -56,6 +56,32 @@ function scrubText(t, col, pii) {
   return n;
 }
 
+// ---------- جداول محمية بتريجر «ممنوع التعديل/الحذف» ----------
+// بنشيل التريجرات ونرجعها بنفس تعريفها جوه نفس المعاملة: أي خطأ = ROLLBACK ويرجعوا زي ما كانوا.
+function unguarded(tables, fn) {
+  const trg = db.prepare(`SELECT name, sql FROM sqlite_master WHERE type='trigger' AND tbl_name IN (${tables.map(() => '?').join(',')}) AND sql LIKE '%RAISE%'`).all(...tables);
+  for (const t of trg) db.exec(`DROP TRIGGER "${t.name}"`);
+  const out = fn();
+  for (const t of trg) db.exec(t.sql);
+  return out;
+}
+
+// رسائل الشات بتاعته هو ومرفقاتها. رسائل غيره ما بتتلمسش. من غير try: لو الحذف فشل، الحساب كله ما يتحذفش.
+function deleteChat(ids, res, files) {
+  if (!ids.length || !hasTable('trip_chat')) return;
+  const mine = `SELECT id FROM trip_chat WHERE user_id IN (${ids.map(() => '?').join(',')})`;
+  if (!db.prepare(mine + ' LIMIT 1').get(...ids)) return;
+  unguarded(['trip_chat', 'trip_chat_files'], () => {
+    if (hasTable('trip_chat_files')) {
+      for (const r of db.prepare(`SELECT * FROM trip_chat_files WHERE chat_id IN (${mine})`).all(...ids)) files.push(r.stored, r.thumb);
+      const n = db.prepare(`DELETE FROM trip_chat_files WHERE chat_id IN (${mine})`).run(...ids).changes;
+      if (n) res.deleted.trip_chat_files = n;
+    }
+    if (hasTable('trip_chat_seen')) db.prepare(`DELETE FROM trip_chat_seen WHERE chat_id IN (${mine})`).run(...ids);
+    res.deleted.trip_chat = db.prepare(`DELETE FROM trip_chat WHERE user_id IN (${ids.map(() => '?').join(',')})`).run(...ids).changes;
+  });
+}
+
 // ---------- 1) هوية الحساب ----------
 function context(kind, code) {
   const c = { kind, code: String(code || ''), ids: [], usernames: [], party: null, driver: null, agent: null, employee: null, signupIds: [], pii: new Set(), names: [], phones: [], emails: [] };
@@ -141,7 +167,9 @@ function deleteAccount(kind, code, opts) {
 
   const pii = [...c.pii].filter(s => s.length >= 4 || /^[0-9+\- ]{6,}$/.test(s));   // أسماء من ٣ حروف بتلخبط نصوص تانية — بنسيبها للتعمية بالأعمدة
 
+  const chatFiles = [];
   D.tx(() => {
+    deleteChat(c.ids, res, chatFiles);   // قبل plan(): delRows بيبلع رفض التريجر في صمت
     // (أ) صفوف بتتمسح بالكامل
     const D1 = plan(c);
     for (const [t, col, vals] of D1) { const n = delRows(t, col, vals); if (n) res.deleted[t] = (res.deleted[t] || 0) + n; }
@@ -189,12 +217,14 @@ function deleteAccount(kind, code, opts) {
       ['rec_requests', 'client', c.party, { nulls: ['note', 'no_result_reason', 'no_choice_reason'], set: {} }],
     ];
     for (const [t, keyCol, key, o] of A) { if (!key) continue; const n = anon(t, keyCol, key, o); if (n) res.anonymized[t] = n; }
-    // نسخ الاسم/اليوزر في جداول تانية
+    // نسخ الاسم/اليوزر في جداول تانية. price_log «append-only» بتريجر: من غير unguarded حذف حساب موظف بيقع كله
+    unguarded(['price_log'], () => {
     for (const u of c.usernames) {
       const B = [['bol_decisions', 'username'], ['document_access', 'actor_name'], ['op_stage_events', 'by_user'], ['price_log', 'by'], ['supplier_quotes', 'requested_name'], ['document_fields', 'approved_by_name'], ['projects', 'created_by_name'], ['offer_prices', 'by_name'], ['trip_ratings', 'username'], ['driver_unlinks', 'by_user'], ['activities', 'created_by'], ['driver_moves', 'by'], ['supplier_change_requests', 'requested_by']];
       for (const [t, col] of B) { if (!hasTable(t) || !has(t, col)) continue; const n = db.prepare(`UPDATE "${t}" SET "${col}"=? WHERE "${col}"=?`).run('[محذوف]', u).changes; if (n) res.anonymized[t] = (res.anonymized[t] || 0) + n; }
     }
     if (c.party) { for (const [t, col] of [['price_log', 'party_name'], ['document_access', 'detail']]) { if (hasTable(t) && has(t, col)) { const n = db.prepare(`UPDATE "${t}" SET "${col}"=replace("${col}",?, '[محذوف]') WHERE "${col}" LIKE ?`).run(name, '%' + name + '%').changes; if (n) res.anonymized[t] = (res.anonymized[t] || 0) + n; } } }
+    });
 
     // (ج) تعمية النص الحر في جداول الاحتفاظ (المستند الصادر نفسه مش بيتلمس)
     const S = [['operations', 'notes'], ['operations', 'agreed_note'], ['operations', 'approval_note'], ['operations', 'qty_review_note'], ['ledger', 'notes'], ['ledger', 'review_note'], ['expenses', 'details'], ['expenses', 'decision_note'], ['custody', 'notes'], ['custody', 'review_note'], ['rent_bills', 'notes'], ['bols', 'snapshot'], ['client_contracts', 'notes'], ['client_contracts', 'company'], ['supplier_quotes', 'note'], ['supplier_quotes', 'note_out'], ['supplier_quotes', 'decision_note'], ['shortages', 'details'], ['tax_payments', 'notes'], ['audit', 'detail']];
@@ -213,6 +243,9 @@ function deleteAccount(kind, code, opts) {
 
     try { D.audit(opts.by || 'self', 'account_delete', kind, c.code, { deleted: res.deleted, anonymized: res.anonymized, files: res.files, users: res.users, scrubbed: res.scrubbed, blocked_forced: !!opts.force }); } catch (e) {}
   });
+
+  // الملفات بعد ما المعاملة تنجح بس: لو رجعت، الصفوف والملفات يفضلوا مع بعض
+  for (const f of chatFiles) if (f) { try { fs.unlinkSync(path.join(D.DATA_DIR, 'files', f)); res.files++; } catch (e) {} }
 
   res.left = {
     financial: ['operations', 'bols', 'ledger', 'custody', 'expenses', 'rent_bills', 'tax_payments', 'client_contracts'].filter(t => hasTable(t)).map(t => ({ table: t, rows: (() => { try { return db.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n; } catch (e) { return 0; } })() })),
