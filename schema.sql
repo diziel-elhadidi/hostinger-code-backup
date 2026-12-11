@@ -1721,3 +1721,37 @@ END;
 CREATE TRIGGER trg_owner_no_deactivate BEFORE UPDATE OF active ON users WHEN NEW.active=0 AND OLD.active<>0 AND EXISTS (SELECT 1 FROM owner_accounts WHERE LOWER(username)=LOWER(OLD.username)) BEGIN SELECT RAISE(ABORT,'حساب المالك لا يُعطَّل من قاعدة البيانات'); END;
 
 CREATE TRIGGER trg_owner_no_delete BEFORE DELETE ON users WHEN EXISTS (SELECT 1 FROM owner_accounts WHERE LOWER(username)=LOWER(OLD.username)) BEGIN SELECT RAISE(ABORT,'حساب المالك لا يُحذف من قاعدة البيانات'); END;
+CREATE TABLE assist_use_log (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, kind TEXT, day TEXT, created_at INTEGER);
+CREATE INDEX assist_use_day ON assist_use_log(day, kind, user_id);
+CREATE TABLE recovery_locks (user_id INTEGER PRIMARY KEY, fails INTEGER NOT NULL DEFAULT 0, lock_until INTEGER, last_at TEXT);
+CREATE TABLE user_recovery_codes (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, hash TEXT NOT NULL, salt TEXT NOT NULL, batch TEXT NOT NULL, created_at TEXT NOT NULL, used_at TEXT, used_ip TEXT);
+CREATE INDEX urc_user ON user_recovery_codes(user_id, used_at);
+CREATE TABLE action_log (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    at          TEXT NOT NULL,
+    user_id     INTEGER,
+    username    TEXT,
+    role        TEXT,
+    ip          TEXT,
+    surface     TEXT NOT NULL,
+    action      TEXT NOT NULL,
+    entity      TEXT,
+    entity_id   TEXT,
+    item_code   TEXT,
+    output_ref  TEXT,
+    before_json TEXT,
+    after_json  TEXT,
+    detail      TEXT,
+    request_id  TEXT,
+    ok          INTEGER NOT NULL DEFAULT 1,
+    err         TEXT
+  );
+CREATE INDEX action_log_at ON action_log(at DESC);
+CREATE INDEX action_log_user ON action_log(username, at DESC);
+CREATE INDEX action_log_item ON action_log(item_code, at DESC);
+CREATE INDEX action_log_entity ON action_log(entity, entity_id, at DESC);
+CREATE TRIGGER action_log_no_upd BEFORE UPDATE ON action_log BEGIN SELECT RAISE(ABORT,'action_log is append-only'); END;
+CREATE TRIGGER action_log_no_del BEFORE DELETE ON action_log BEGIN SELECT RAISE(ABORT,'action_log is append-only'); END;
+CREATE TABLE rate_rfq_log (id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, ip TEXT, phone TEXT, ref TEXT, created_at INTEGER NOT NULL, lead_code TEXT);
+CREATE INDEX rate_rfq_day ON rate_rfq_log(day);
+CREATE INDEX rate_rfq_phone ON rate_rfq_log(phone, created_at);
