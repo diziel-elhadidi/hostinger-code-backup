@@ -642,7 +642,7 @@ async function route(ctx) {
         return send(res, 200, { ok: true, current: mv }), true;
       }
       if (p[1] === 'bols' && p[2] && p[3] === 'decision' && kind === 'client') {   // 2026-12-06 (قرار محمد — تليجرام 67072280): العميل يوافق على البوليصة أو يقدّم اعتراض بسبب مكتوب
-        const row = bolOwned(x, p[2]);
+        let row; try { row = bolOwned(x, p[2]); } catch (e) { if (e.status === 404) throw nf(e.message); if (e.status === 403) throw forbid(e.message); throw e; }
         if (row.status !== 'valid') throw bad('البوليصة دي ' + (row.status === 'canceled' ? 'ملغاة' : 'نسخة قديمة مستبدلة') + '، مش متاح الموافقة أو الاعتراض عليها.');
         const ok = b.ok === true; const why = String(b.reason || '').trim();
         if (!ok && why.length < 10) throw bad('اكتب سبب الاعتراض (10 حروف على الأقل)');
