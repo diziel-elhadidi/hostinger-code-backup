@@ -1,0 +1,143 @@
+'use strict';
+// مستندات كل طرف (طلب المالك 27 نوفمبر 2026): كل واحد يشوف مستنداته، ومستندات الأطراف المعنية بشغله.
+//   العميل:        على رحلاته: رخصة قيادة السواق، ترخيص وصور العربية والمقطورة، بوليصة الشحن وإثبات التسليم وصور الشحنة ومصروفات الطريق.
+//                  (بطاقة الرقم القومي للسواق ما بتظهرش للعميل: بيانات شخصية)
+//   صاحب العربية: كل مستندات عربياته ومقطوراته وسواقينه، ومستندات الشحنة على رحلاته.
+//   السواق:        مستنداته هو، وترخيص وصور العربية والمقطورة على رحلاته، ومستندات الشحنة على رحلاته.
+//   الكل:          مستندات ملفه هو (الطرف).   الإدارة: كل حاجة من نظام الموظفين زي ما هي.
+//   GET /api/portal/docs  و  GET /api/driver/docs          القائمة متجمّعة
+//   GET /api/portal/docs/:id/file  و  /api/driver/docs/:id/file   الملف نفسه بعد التحقق من الصلاحية
+const D = require('./db'); const K = require('./compute'); const AP = require('./approve'); const EX = require('./extras');
+
+const KIND = { license: 'ترخيص', dl: 'رخصة قيادة', id: 'بطاقة / سجل تجاري', waybill: 'بوليصة شحن', pod: 'إثبات تسليم (POD)', invoice: 'إيصال / فاتورة', photo: 'صورة', road: 'مصروفات طريق', other: 'أخرى' };
+const SHIPMENT_KINDS = [KIND.waybill, KIND.pod, KIND.photo, KIND.road];    // مستندات الشحنة اللي بتظهر لأطراف الرحلة (من غير فواتير الأسعار)
+const VEHICLE_KINDS = [KIND.license, KIND.photo];                          // العربية والمقطورة للعميل والسواق
+const SENSITIVE_DRIVER = ['شهادة تحليل مخدرات', 'فيش جنائي', 'تصريح دخول', 'تأشيرة'];   // مستندات السواق الحساسة: للسواق نفسه وللإدارة بس، مش لصاحب العربية ولا العميل
+const DRIVER_FOR_CLIENT = [KIND.dl];                                       // السواق للعميل: رخصة القيادة بس
+
+const rows = (entity, codes) => { const c = [...new Set(codes.filter(Boolean))]; if (!c.length) return []; return D.db.prepare(`SELECT id, entity, ref_code, kind, name, size, note, created_at FROM attachments WHERE entity=? AND ref_code IN (${c.map(() => '?').join(',')}) ORDER BY id DESC`).all(entity, ...c); };
+const only = (list, kinds) => kinds ? list.filter(a => kinds.includes(a.kind)) : list;
+// مستند الطرف (signup) اللي اتنقل كـ"أخرى" وعنوانه في الملاحظة: نعرف نوعه من العنوان
+const looksLike = (a, words) => words.some(w => String(a.note || '').includes(w) || String(a.name || '').includes(w));
+const isDriverLicense = (a) => a.kind === KIND.dl || (a.kind === KIND.other && looksLike(a, ['رخصة قيادة', 'رخصة القيادة']));
+const isVehicleLicense = (a) => a.kind === KIND.license || (a.kind === KIND.other && looksLike(a, ['رخصة', 'ترخيص', 'كارت التشغيل']));
+
+function tripsOf(c, who) {   // الرحلات المعتمدة اللي الطرف ده جزء منها
+  const ops = c.R.operations.filter(o => AP.isApproved(o) && o.status !== 'ملغاة');
+  if (who.kind === 'client') return ops.filter(o => o.client === who.code);
+  if (who.kind === 'supplier') return ops.filter(o => o.supplier === who.code);
+  if (who.kind === 'owner') return ops.filter(o => o._o1 === who.code || o._o2 === who.code);
+  if (who.kind === 'driver') return ops.filter(o => o.driver === who.code);
+  return [];
+}
+
+// القائمة كلها: [{ id, group, kind, name, note, at, size }] مع اسم المجموعة اللي هتظهر في التطبيق
+function listFor(who) {
+  const c = K.computeAll(); const out = []; const seen = new Set();
+  const push = (group, list, filter) => { for (const a of list) { if (filter && !filter(a)) continue; if (seen.has(a.id)) continue; seen.add(a.id); out.push({ id: a.id, group, kind: a.kind || KIND.other, name: a.name, note: a.note || '', at: a.created_at, size: a.size || null }); } };
+  const trips = tripsOf(c, who);
+  // ملفي أنا
+  if (who.kind === 'driver') push('مستنداتي', rows('drivers', [who.code]));
+  else push('مستنداتي', rows('parties', [who.code]).filter(a => a.kind !== 'إيصال تحويل من العميل' || who.kind === 'client'));
+  // أسطولي (صاحب العربية)
+  if (who.kind === 'supplier' || who.kind === 'owner') {
+    const trucks = c.R.trucks.filter(t => who.kind === 'supplier' ? t.supplier === who.code : (t.owner1 === who.code || t.owner2 === who.code));
+    for (const t of trucks) push(`العربية ${t.head_plate || t.code}`, rows('trucks', [t.code]));
+    const trailers = c.R.trailers.filter(t => t.supplier === who.code || t.owner === who.code || trucks.some(k => k.trailer === t.code));
+    for (const t of trailers) push(`المقطورة ${t.plate || t.code}`, rows('trailers', [t.code]));
+    const drv = new Set([...(c.maps.supDrivers.get(who.code) || []), ...trips.map(o => o.driver)]);
+    for (const code of drv) { const d = c.maps.drv.get(code); if (d) push(`السواق ${d.name || code}`, rows('drivers', [code]), (a) => !SENSITIVE_DRIVER.includes(a.kind)); }
+  }
+  // رحلاتي
+  for (const o of trips.slice(0, 60)) {
+    const label = `رحلة ${o.code} • ${o.from_place || ''} ← ${o.to_place || ''}`;
+    push(label, only(rows('operations', [o.code]), SHIPMENT_KINDS));
+    if (who.kind === 'supplier' || who.kind === 'owner') { push(label, rows('trucks', [o.truck])); push(label, rows('trailers', [o.trailer_code || o.trailer])); }   // عربية الرحلة حتى لو مسجّلة على حد تاني
+    if (who.kind === 'client' || who.kind === 'driver') {
+      push(label, rows('trucks', [o.truck]), (a) => a.kind === KIND.photo || isVehicleLicense(a));
+      push(label, rows('trailers', [o.trailer_code || o.trailer]), (a) => a.kind === KIND.photo || isVehicleLicense(a));
+    }
+    if (who.kind === 'client' && o.driver) push(label, rows('drivers', [o.driver]), isDriverLicense);
+  }
+  return out;
+}
+
+function canSee(who, id) { return listFor(who).some(a => a.id === +id); }
+// مرحلة (ب): أسماء الرخص بتختفي عن أي حد مالوش طلب موافق عليه (الاسم لوحده بيفضح وجود الرخصة)
+const LIC_KINDS = require('./docacl').LICENSE_KINDS;
+function visibleDocs(who, u) {
+  const list = listFor(who);
+  if (!u || u.role === 'admin' || require('./itperms').isOwner(u)) return list;
+  const ok = new Set(D.db.prepare("SELECT attachment_id FROM document_access_requests WHERE requester_id=? AND status='approved' AND (expires_at IS NULL OR expires_at>datetime('now'))").all(u.id).map(r => r.attachment_id));
+  return list.filter(a => !LIC_KINDS.includes(String(a.kind || '')) || ok.has(a.id));
+}
+
+function partyWho(u) { const PT = require('./portal'); const c = K.computeAll(); const p = c.maps.par.get(u.party); return p ? { kind: PT.kindOf(p), code: p.code } : null; }
+function driverWho(u) { const c = K.computeAll(); const d = c.maps.drv.get(u.party); return d ? { kind: 'driver', code: d.code } : null; }
+
+async function route(ctx) {
+  const { req, res, url, p, method, u, send, readBody, bad, nf, forbid } = ctx;
+  // مسارات تطبيقات الوكيل/المالك/السواق (منطق links.js و caracct.js): بتتنادى من هنا لأن portal.js بيمسك p[0] قبل أي موديول تاني
+  // وقرار Main 2026-12-07 إن portal.js و server.js كتابة وكيل النشر بس.
+  if (await require('./appapi').route(ctx)) return true;
+  const isPortal = p[0] === 'portal' && p[1] === 'docs', isDriver = p[0] === 'driver' && p[1] === 'docs';
+  if (!isPortal && !isDriver) return false;
+  const who = isPortal ? (u.role === 'portal' ? partyWho(u) : null) : (u.role === 'driver' ? driverWho(u) : null);
+  if (!who) throw forbid('المستندات لحسابات الأطراف والسواقين');
+  // السواق يرفع من رحلته: صور الشحنة، والبوليصة، وإيصالات مصروفات الطريق
+  if (method === 'POST' && isDriver && !p[2]) {
+    const TR = require('./track'); if (TR.tooMany('drvdoc|' + u.id, 20)) throw bad('محاولات كتير، استنى دقيقة');
+    const b = await readBody(req, 12e6); const kinds = [KIND.road, KIND.photo, KIND.waybill, KIND.pod]; const kind = kinds.includes(b.kind) ? b.kind : null; if (!kind) throw bad('اختار نوع المستند');
+    const o = tripsOf(K.computeAll(), who).find(x => x.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
+    if (o._settled) throw bad('حساب الرحلة اتقفل');
+    const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']); const note = String(b.note || '').trim().slice(0, 200);
+    const amount = kind === KIND.road ? Number(b.amount) : null; const text = [kind === KIND.road && amount > 0 ? `المبلغ ${amount} ج.م` : '', note].filter(Boolean).join(' • ') || 'من تطبيق السائق';
+    const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, kind, f.name, f.mime, f.size, f.stored, text, D.now(), u.username).lastInsertRowid);
+    D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind, note: text }); D.bump();
+    if ([KIND.waybill, KIND.pod, KIND.photo].includes(kind)) {
+      const NT = require('./notify');
+      NT.safe(() => {
+        const c2 = K.computeAll(); const o2 = c2.maps.ops.get(o.code); const dr = o2 ? c2.maps.drv.get(o2.driver) : null;
+        const ids = new Set();
+        if (o2) {
+          for (const pc of [o2.client, o2.supplier, o2._o1, o2._o2].filter(Boolean)) for (const usr of D.db.prepare("SELECT id FROM users WHERE role='portal' AND active=1 AND party=?").all(pc)) ids.add(usr.id);
+          for (const agCode of [dr && dr.agent, o2.supplier && c2.maps.par.get(o2.supplier)?.agent].filter(Boolean)) {
+            const ag = D.db.prepare('SELECT user_id FROM agents WHERE code=? AND user_id IS NOT NULL').get(agCode);
+            if (ag) ids.add(ag.user_id);
+          }
+        }
+        NT.notify([...ids], { title: 'مستند جديد على الرحلة', body: `السائق رفع (${kind}) على الرحلة ${o.code}.`, tag: 'doc-' + o.code + '-' + id });
+      });
+    }
+    return send(res, 200, { ok: true, id }), true;
+  }
+  if (method === 'POST' && isPortal && !p[2]) {   // 2026-12-06: الطرف يرفع مستند على ملفه هو (بيظهر في «مستنداتي»)
+    const TR = require('./track'); if (TR.tooMany('pdoc|' + u.id, 20)) throw bad('محاولات كتير، استنى دقيقة وجرب تاني');
+    const b = await readBody(req, 9e6);
+    const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
+    const note = String(b.note || '').trim().slice(0, 200) || 'مرفوع من تطبيق العميل';
+    const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('parties', who.code, KIND.other, f.name, f.mime, f.size, f.stored, note, D.now(), u.username).lastInsertRowid);
+    D.audit(u.username, 'portal_doc_upload', 'parties', who.code, { id, name: f.name });
+    return send(res, 200, { ok: true, id }), true;
+  }
+  if (method === 'POST' && isPortal && p[2] && p[3] === 'delete') {   // حذف مستند رفعه الطرف بنفسه
+    const a = D.db.prepare("SELECT id,name,created_by FROM attachments WHERE id=? AND entity='parties' AND ref_code=?").get(+p[2], who.code);
+    if (!a) throw nf('المستند غير موجود');
+    if (String(a.created_by || '') !== String(u.username)) throw forbid('تقدر تحذف المستندات اللي انت رفعتها بس.');
+    D.db.prepare('DELETE FROM attachments WHERE id=?').run(a.id);
+    D.audit(u.username, 'portal_doc_delete', 'parties', who.code, { id: a.id, name: a.name });
+    return send(res, 200, { ok: true }), true;
+  }
+  if (method !== 'GET') throw nf();
+  if (!p[2]) { const mine = new Set(D.db.prepare("SELECT id FROM attachments WHERE entity='parties' AND ref_code=? AND created_by=?").all(who.code, u.username).map(r => r.id)); return send(res, 200, { docs: visibleDocs(who, u).map(d => Object.assign({}, d, { mine: mine.has(d.id) })) }), true; }
+  if (p[3] === 'file') {
+    if (!visibleDocs(who, u).some(a => a.id === +p[2])) throw nf('المستند غير موجود');
+    const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[2]); if (!a) throw nf('المستند غير موجود');
+    // عارض المستندات المحمي (مرحلة أ): رخص السواقين والعربيات ممنوعة على غير صاحبها/الأدمن — 403 + سطر denied
+    if (require('./docacl').legacyGate({ u, a, ip: (req.socket && req.socket.remoteAddress) || null, forbid, send, res })) return true;
+    EX.sendStored(res, url, a.stored, a.name || 'file', nf); return true;
+  }
+  throw nf();
+}
+
+module.exports = { route, listFor, KIND, SHIPMENT_KINDS, VEHICLE_KINDS, DRIVER_FOR_CLIENT };

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>وقود الأسطول — ديزل</title>
+<style>
+:root{--ink:#0b2240;--mut:#64748b;--line:#e2e8f0;--gold:#c89b3c;--bg:#f6f8fb;--ok:#0f7b46;--bad:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,Tahoma,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:12px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+header b{font-size:18px}
+header .sp{flex:1}
+header a{color:var(--mut);text-decoration:none;font-size:13px}
+main{max-width:1180px;margin:0 auto;padding:16px}
+.cards{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;flex:1;min-width:150px}
+.card .k{color:var(--mut);font-size:12.5px}
+.card .v{font-size:21px;font-weight:700;margin-top:2px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.panel h3{margin:0 0 10px;font-size:16px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer;font:inherit;font-size:13.5px}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--mut);font-weight:600;font-size:12.5px}
+tbody tr:hover{background:#fafcff}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;background:#eef2f7;font-size:12px}
+.badge.over{background:#fde8e6;color:var(--bad)}
+.badge.pend{background:#fff4d6;color:#8a5a00}
+.badge.ok{background:#e4f5eb;color:var(--ok)}
+.alert{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fffdf7}
+.alert .t{font-weight:700;font-size:14px}
+.alert .r{color:var(--mut);font-size:13px}
+.alert .sp{flex:1}
+.btn{border:0;border-radius:10px;padding:7px 14px;cursor:pointer;font:inherit;font-size:13.5px;background:var(--ink);color:#fff}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.gold{background:var(--gold);color:#fff}
+.btn.sm{padding:5px 10px;font-size:12.5px}
+input,select{border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;width:100%;background:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label{display:block;font-size:12.5px;color:var(--mut);margin-bottom:4px}
+.err{color:var(--bad);font-size:13px;margin:6px 0}
+.muted{color:var(--mut);font-size:13px}
+.empty{color:var(--mut);font-size:13.5px;padding:8px 0}
+.scroll{overflow:auto}
+footer{color:var(--mut);font-size:12.5px;text-align:center;padding:18px}
+</style>
+</head>
+<body>
+<header>
+  <b>وقود الأسطول</b>
+  <span class="badge" id="env">—</span>
+  <span class="sp"></span>
+  <a href="/staff/">رجوع للإدارة</a>
+</header>
+<main>
+  <div id="msg" class="err"></div>
+  <div class="cards" id="cards"></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="body"></div>
+</main>
+<footer>محفظة بترو اب — المرحلة اليدوية. الشحن بيتحسب في الرصيد بعد اعتماد الإدارة.</footer>
+<script>
+const $ = (s) => document.querySelector(s);
+const fmt = (n) => (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const h = (tag, props, ...kids) => { const e = document.createElement(tag); if (props) for (const k in props) { if (k === 'class') e.className = props[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), props[k]); else if (props[k] != null) e.setAttribute(k, props[k]); } for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(String(c))); return e; };
+let DATA = null, TAB = 'alerts';
+async function api(path, o = {}) {
+  const r = await fetch('/api/' + path, { method: o.method || 'GET', credentials: 'same-origin', headers: Object.assign({ 'x-requested-with': 'app' }, o.body ? { 'content-type': 'application/json' } : {}), body: o.body ? JSON.stringify(o.body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ('فشل الطلب (' + r.status + ')'));
+  return j;
+}
+async function load() {
+  $('#msg').textContent = '';
+  try { DATA = await api('fueladmin'); }
+  catch (e) { $('#msg').textContent = e.message; return; }
+  $('#env').textContent = DATA.month;
+  const w = DATA.wallet;
+  $('#cards').replaceChildren(
+    h('div', { class: 'card' }, h('div', { class: 'k' }, 'رصيد المحفظة المسجل'), h('div', { class: 'v' }, fmt(w.balance) + ' ج')),
+    h('div', { class: 'card' }, h('div', { class: 'k' }, 'مصروف ٧ أيام'), h('div', { class: 'v' }, fmt(w.spend_7d) + ' ج')),
+    h('div', { class: 'card' }, h('div', { class: 'k' }, 'مصروف الشهر (كل العربيات)'), h('div', { class: 'v' }, fmt(DATA.totals.month_egp) + ' ج')),
+    h('div', { class: 'card' }, h('div', { class: 'k' }, 'لتر الشهر'), h('div', { class: 'v' }, fmt(DATA.totals.month_liters) + ' لتر')),
+    h('div', { class: 'card' }, h('div', { class: 'k' }, 'تنبيهات مفتوحة'), h('div', { class: 'v', style: DATA.totals.alerts ? 'color:#b42318' : '' }, String(DATA.totals.alerts))),
+    h('div', { class: 'card' }, h('div', { class: 'k' }, 'شحن بانتظار الاعتماد'), h('div', { class: 'v', style: DATA.totals.pending_topups ? 'color:#8a5a00' : '' }, String(DATA.totals.pending_topups)))
+  );
+  const TABS = [['alerts', 'التنبيهات (' + DATA.totals.alerts + ')'], ['trucks', 'العربيات (' + DATA.truck_count + ')'], ['topups', 'الشحن'], ['new', 'تسجيل شحن']];
+  $('#tabs').replaceChildren(...TABS.map(([k, l]) => h('button', { class: TAB === k ? 'on' : '', onclick: () => { TAB = k; render(); } }, l)));
+  render();
+}
+function render() {
+  const b = $('#body'); b.replaceChildren();
+  if (TAB === 'alerts') {
+    const A = DATA.alerts || [];
+    const p = h('div', { class: 'panel' }, h('h3', {}, 'التنبيهات المفتوحة'));
+    if (!A.length) p.append(h('div', { class: 'empty' }, 'مفيش تنبيهات مفتوحة.'));
+    A.forEach(a => p.append(h('div', { class: 'alert' },
+      h('div', {}, h('div', { class: 't' }, a.type + (a.truck ? ' — ' + a.truck : '')), h('div', { class: 'r' }, a.reason)),
+      h('span', { class: 'sp' }),
+      h('button', { class: 'btn ghost sm', onclick: async () => { try { await api('fueladmin/alerts/' + a.id + '/seen', { method: 'POST', body: {} }); await load(); } catch (e) { $('#msg').textContent = e.message; } } }, 'اتحل'))));
+    b.append(p);
+  }
+  if (TAB === 'trucks') {
+    const rows = (DATA.trucks || []).slice().sort((x, y) => y.month_egp - x.month_egp);
+    b.append(h('div', { class: 'panel' }, h('h3', {}, 'كل عربيات الأسطول'),
+      h('div', { class: 'scroll' }, h('table', {},
+        h('thead', {}, h('tr', {}, ['العربية', 'المالك', 'الحالة', 'الشريحة', 'مصروف الشهر', 'لتر', 'الحد', 'المتاح', 'لتر/١٠٠كم', 'آخر عداد', 'تنبيهات'].map(t => h('th', {}, t)))),
+        h('tbody', {}, rows.map(t => h('tr', {},
+          h('td', {}, t.plate + (t.type ? ' — ' + t.type : '')),
+          h('td', {}, t.owner || '—'),
+          h('td', {}, h('span', { class: 'badge' }, t.approval || '—')),
+          h('td', {}, t.card && t.card.serial ? (t.card.serial + ' · ' + (t.card.status || '')) : '—'),
+          h('td', {}, fmt(t.month_egp) + ' ج'),
+          h('td', {}, fmt(t.month_liters)),
+          h('td', {}, t.limit == null ? '—' : fmt(t.limit) + ' ج'),
+          h('td', {}, t.limit == null ? '—' : (t.over > 0 ? h('span', { class: 'badge over' }, 'تجاوز بـ ' + fmt(t.over) + ' ج') : h('span', { class: 'badge ok' }, fmt(t.left) + ' ج'))),
+          h('td', {}, t.l_per_100 == null ? '—' : t.l_per_100),
+          h('td', {}, t.odometer == null ? '—' : fmt(t.odometer)),
+          h('td', {}, t.alerts ? h('span', { class: 'badge over' }, String(t.alerts)) : '—'))))))));
+  }
+  if (TAB === 'topups') {
+    const T = DATA.topups || [];
+    const p = h('div', { class: 'panel' }, h('h3', {}, 'شحن المحفظة'));
+    if (!T.length) p.append(h('div', { class: 'empty' }, 'مفيش شحن مسجل.'));
+    else p.append(h('div', { class: 'scroll' }, h('table', {},
+      h('thead', {}, h('tr', {}, ['الكود', 'التاريخ', 'المبلغ', 'الطريقة', 'المرجع', 'الحالة', 'سجّله', 'إجراء'].map(t => h('th', {}, t)))),
+      h('tbody', {}, T.map(t => h('tr', {},
+        h('td', {}, t.code), h('td', {}, t.date), h('td', {}, fmt(t.amount) + ' ج'), h('td', {}, t.method), h('td', {}, t.ref || '—'),
+        h('td', {}, h('span', { class: 'badge ' + (t.state === 'معتمد' ? 'ok' : t.state === 'مرفوض' ? 'over' : 'pend') }, t.state)),
+        h('td', {}, t.created_by || '—'),
+        h('td', {}, t.state === 'بانتظار الاعتماد'
+          ? h('span', {}, h('button', { class: 'btn sm gold', onclick: () => decide(t.code, true) }, 'اعتمد'),
+            ' ', h('button', { class: 'btn ghost sm', onclick: () => decide(t.code, false) }, 'ارفض'))
+          : '—')))))));
+    b.append(p);
+  }
+  if (TAB === 'new') {
+    const amt = h('input', { type: 'number', step: 'any', placeholder: '20000' });
+    const dt = h('input', { type: 'date', value: new Date().toISOString().slice(0, 10) });
+    const mt = h('select', {}, ['تحويل بنكي', 'نقدي', 'شيك'].map(x => h('option', { value: x }, x)));
+    const rf = h('input', { placeholder: 'مرجع التحويل' });
+    const nt = h('input', { placeholder: 'ملاحظة' });
+    const ok = h('input', { type: 'checkbox', style: 'width:auto' });
+    const err = h('div', { class: 'err' });
+    b.append(h('div', { class: 'panel' }, h('h3', {}, 'تسجيل شحن للمحفظة'),
+      h('div', { class: 'grid' },
+        h('div', {}, h('label', {}, 'المبلغ (ج.م)'), amt),
+        h('div', {}, h('label', {}, 'التاريخ'), dt),
+        h('div', {}, h('label', {}, 'طريقة الشحن'), mt),
+        h('div', {}, h('label', {}, 'مرجع التحويل'), rf)),
+      h('div', { style: 'margin:10px 0' }, h('label', { style: 'display:flex;gap:8px;align-items:center;color:var(--ink)' }, ok, 'اتأكدت من بيانات الحساب البنكي بالتليفون على الرقم الرسمي 01222244141')),
+      h('div', {}, h('label', {}, 'ملاحظة'), nt),
+      err,
+      h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn gold', onclick: async () => {
+        err.textContent = '';
+        if (!(+amt.value > 0)) { err.textContent = 'اكتب مبلغ الشحن'; return; }
+        if (!ok.checked) { err.textContent = 'مفيش شحن بيتسجل قبل تأكيد بيانات الحساب البنكي بالتليفون.'; return; }
+        try { await api('fueladmin/topups', { method: 'POST', body: { amount: amt.value, date: dt.value, method: mt.value, ref: rf.value, note: nt.value, bank_confirmed: true } }); await load(); TAB = 'topups'; render(); }
+        catch (e) { err.textContent = e.message; }
+      } }, 'سجّل الشحن'))));
+  }
+}
+async function decide(code, ok) {
+  try { await api('fueladmin/topups/' + encodeURIComponent(code) + '/' + (ok ? 'approve' : 'reject'), { method: 'POST', body: {} }); await load(); }
+  catch (e) { $('#msg').textContent = e.message; }
+}
+load();
+</script>
+</body>
+</html>

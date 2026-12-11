@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>انضم كمورد — ديزل</title>
+<meta name="description" content="سجّل كمورد نقل في ديزل: شحنات حقيقية، تحصيل منظم، ومتابعة أونلاين لكل رحلة.">
+<meta name="theme-color" content="#0B2240">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/icons/site-192.png">
+<link rel="preload" href="/fonts/Tajawal-700-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Cairo-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/identity-tokens.css">
+<style>
+@font-face{font-family:Tajawal;src:url(/fonts/Tajawal-700-arabic.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Cairo;src:url(/fonts/Cairo-400-arabic.woff2) format('woff2');font-weight:400;font-display:swap}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Cairo,system-ui,sans-serif;background:var(--id-bg);color:var(--id-text);line-height:1.7}
+a{color:var(--id-link)}
+.top{background:var(--id-navy);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px}
+.top img{width:34px;height:34px;border-radius:9px;background:#fff}
+.top b{font-family:Tajawal,sans-serif;font-size:19px}
+.top .sp{flex:1}
+.top a{color:#cfe3ec;text-decoration:none;font-size:14px}
+.hero{background:linear-gradient(160deg,var(--id-navy),var(--id-navy-2));color:#fff;padding:34px 18px 46px;text-align:center}
+.hero h1{font-family:Tajawal,sans-serif;font-size:30px;margin:0 0 10px}
+.hero p{margin:0 auto;max-width:620px;color:#cfe3ec;font-size:16px}
+.cta{display:inline-block;margin:20px auto 0;background:var(--id-brand);color:var(--id-on-brand);font-family:Tajawal,sans-serif;font-weight:700;font-size:18px;padding:14px 44px;border-radius:var(--id-radius-sm);text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.cta:hover{background:var(--id-brand-dark)}
+.hero ul{list-style:none;padding:0;margin:18px auto 0;max-width:640px;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.hero li{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:var(--id-radius-sm);padding:10px 12px;font-size:14px}
+.wrap{max-width:760px;margin:-28px auto 0;padding:0 16px}
+.card{background:var(--id-card);border:1px solid var(--id-line);border-radius:var(--id-radius);box-shadow:var(--id-shadow);padding:20px;scroll-margin-top:16px}
+.card h2{font-family:Tajawal,sans-serif;font-size:22px;color:var(--id-heading);margin:0 0 4px}
+.card .sub{color:var(--id-muted);font-size:14px;margin:0 0 16px}
+.grid{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:6px}
+.field.full{grid-column:1/-1}
+label{font-size:14px;color:var(--id-text-2);font-weight:700}
+input,select,textarea{font:inherit;padding:11px 12px;border:1px solid var(--id-line);border-radius:var(--id-radius-sm);background:#fff;color:var(--id-text)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--id-brand-line);border-color:var(--id-brand)}
+textarea{min-height:76px;resize:vertical}
+.hint{font-size:12px;color:var(--id-muted)}
+.radios{display:flex;gap:10px;flex-wrap:wrap}
+.radios label{display:flex;align-items:center;gap:8px;border:1px solid var(--id-line);border-radius:var(--id-radius-sm);padding:10px 14px;font-weight:400;cursor:pointer;background:#fff}
+.radios input{width:auto}
+.btn{font:inherit;font-weight:700;background:var(--id-brand);color:var(--id-on-brand);border:0;border-radius:var(--id-radius-sm);padding:13px 22px;cursor:pointer;width:100%}
+.btn:hover{background:var(--id-brand-dark)}
+.btn[disabled]{opacity:.6;cursor:default}
+.err{color:#B3261E;font-size:14px;min-height:20px;margin-top:10px}
+.ok{background:var(--id-good-bg);border:1px solid var(--id-good);color:var(--id-good);border-radius:var(--id-radius-sm);padding:16px;font-size:15px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.otp{display:none}
+.otp.on{display:block}
+.roles{max-width:760px;margin:34px auto 0;padding:0 16px}
+.roles h2{font-family:Tajawal,sans-serif;font-size:22px;color:var(--id-heading);text-align:center;margin:0 0 14px}
+.roles .r{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+@media(max-width:640px){.roles .r{grid-template-columns:1fr}}
+.roles article{background:var(--id-card);border:1px solid var(--id-line);border-radius:var(--id-radius);padding:16px}
+.roles h3{font-family:Tajawal,sans-serif;font-size:17px;margin:0 0 6px;color:var(--id-heading)}
+.roles p{margin:0;font-size:14px;color:var(--id-text-2)}
+.endcta{text-align:center;margin:26px auto 0;padding:0 16px}
+.endcta .cta{margin:0}
+.foot{text-align:center;color:var(--id-muted);font-size:13px;padding:26px 16px 34px}
+</style>
+</head>
+<body>
+<div class="top">
+  <img src="/icons/site-192.png" alt="ديزل">
+  <b>ديزل</b>
+  <span class="sp"></span>
+  <a href="/">الموقع الرئيسي</a>
+</div>
+
+<header class="hero">
+  <h1>انضم كمورد نقل في ديزل</h1>
+  <p>سجّل عربياتك، استلم شحنات حقيقية من عملاء الشركة، وتابع كل رحلة وتحصيلها من حسابك.</p>
+  <a class="cta" href="#signup">سجل الآن</a>
+  <ul>
+    <li>شحنات من عملاء مسجلين</li>
+    <li>تحصيل موثق لكل رحلة</li>
+    <li>متابعة أونلاين من الموبايل</li>
+  </ul>
+</header>
+
+<main class="wrap">
+  <section class="card" id="signup">
+    <h2>تسجيل مورد جديد</h2>
+    <p class="sub">اكتب بياناتك الحقيقية. الإدارة بتراجع الطلب، وبعد الموافقة بيتعمل حسابك وتدخل بكود على إيميلك وترفع مستنداتك.</p>
+    <form id="f" novalidate>
+      <div class="grid">
+        <div class="field full">
+          <label for="name">اسم المورد / الشركة *</label>
+          <input id="name" name="name" autocomplete="organization" placeholder="مثال: مؤسسة النيل للنقل">
+        </div>
+        <div class="field full">
+          <label>نوع المورد *</label>
+          <div class="radios">
+            <label><input type="radio" name="supplier_class" value="عام" id="cls_general"> مورد عام</label>
+            <label><input type="radio" name="supplier_class" value="فرد" id="cls_person"> مورد فرد</label>
+          </div>
+          <small class="hint">عام = شركة أو مؤسسة، فرد = صاحب عربية / شخص طبيعي</small>
+        </div>
+        <div class="field">
+          <label for="phone">رقم الموبايل *</label>
+          <input id="phone" name="phone" type="tel" inputmode="numeric" dir="ltr" autocomplete="tel" placeholder="01012345678">
+          <small class="hint">11 رقم ويبدأ بـ 01 — هو اسم المستخدم اللي هتدخل بيه</small>
+        </div>
+        <div class="field">
+          <label for="email">الإيميل *</label>
+          <input id="email" name="email" type="email" dir="ltr" autocomplete="email" placeholder="name@gmail.com">
+          <small class="hint">كود التأكيد بيتبعت عليه</small>
+        </div>
+        <div class="field">
+          <label for="contact">الشخص المسؤول</label>
+          <input id="contact" name="contact" autocomplete="name" placeholder="اسم اللي بنكلمه">
+        </div>
+        <div class="field">
+          <label for="address">العنوان / المنطقة</label>
+          <input id="address" name="address" placeholder="مثال: الإسكندرية — العامرية">
+        </div>
+        <div class="field">
+          <label for="trucks_count">عدد الشاحنات عندك</label>
+          <input id="trucks_count" name="trucks_count" type="number" inputmode="numeric" min="1" step="1">
+        </div>
+        <div class="field">
+          <label for="agent">كود الوكيل (لو سجّلت عن طريقه)</label>
+          <input id="agent" name="agent" dir="ltr" placeholder="اختياري">
+        </div>
+        <div class="field full">
+          <label for="note">ملاحظات</label>
+          <textarea id="note" name="note" placeholder="أنواع العربيات، خطوطك المعتادة، أي تفاصيل تفيدنا"></textarea>
+        </div>
+        <div class="field full">
+          <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400">
+            <input type="checkbox" id="marketing" style="width:auto;margin-top:4px">
+            <span>موافق إن ديزل تبعتلي عروض وشحنات على الإيميل والموبايل.</span>
+          </label>
+        </div>
+        <div class="hp"><label>موقعك<input name="website" tabindex="-1" autocomplete="off"></label></div>
+        <input type="hidden" name="lang" value="ar">
+        <input type="hidden" name="source" value="site-partners">
+        <div class="field full">
+          <button class="btn" type="submit" id="send">إرسال طلب التسجيل</button>
+        </div>
+      </div>
+      <div class="err" id="err" role="alert"></div>
+    </form>
+  </section>
+</main>
+
+<section class="roles">
+  <h2>أدوار المنصة</h2>
+  <div class="r">
+    <article><h3>مورد / صاحب عربية</h3><p>تسجّل عربياتك وتستلم شحنات من عملاء ديزل، وكل رحلة وتحصيلها متابعين في حسابك.</p></article>
+    <article><h3>سائق</h3><p>تربط عربيتك بصاحبها أو بالمورد، وتشوف رحلتك خطوة بخطوة من تطبيق السائق.</p></article>
+    <article><h3>وكيل</h3><p>تسجّل عملاء وموردين في منطقتك، وتتابع عمولتك وطلباتك من حساب الوكيل.</p></article>
+    <article><h3>عميل</h3><p>تطلب نقل، تاخد عرض سعر، وتتابع الشحنة على الخريطة لحد التسليم.</p></article>
+  </div>
+</section>
+
+<div class="endcta"><a class="cta" href="#signup">سجل الآن</a></div>
+
+<div class="foot">لو حصلت مشكلة في التسجيل، راسلنا من صفحة «تواصل معنا» على الموقع الرئيسي.</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var val = function (id) { return ($(id) && $(id).value || '').trim(); };
+  var pending = null;
+  var PHONE = /^01[0125]\d{8}$/;
+
+  function post(path, body) {
+    return fetch('/api/' + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' },
+      credentials: 'same-origin',
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) throw new Error(j.error || 'تعذر إكمال الطلب');
+        return j;
+      });
+    });
+  }
+
+  function supplierClass() {
+    var el = document.querySelector('input[name="supplier_class"]:checked');
+    return el ? el.value : '';
+  }
+
+  $('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = $('err'); err.textContent = '';
+    if (val('name').length < 3) { err.textContent = 'اكتب اسم المورد كاملاً'; return; }
+    if (!supplierClass()) { err.textContent = 'اختر نوع المورد: عام أو فرد'; return; }
+    var phone = val('phone').replace(/\D/g, '');
+    if (!PHONE.test(phone)) { err.textContent = 'رقم الموبايل لازم 11 رقم ويبدأ بـ 01، مثال: 01012345678'; return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val('email'))) { err.textContent = 'اكتب إيميل صحيح، مثال: name@gmail.com'; return; }
+
+    var body = {
+      kind: 'supplier',
+      supplier_class: supplierClass(),
+      name: val('name'),
+      phone: phone,
+      email: val('email'),
+      contact: val('contact'),
+      address: val('address'),
+      trucks_count: val('trucks_count') || undefined,
+      note: val('note'),
+      agent: val('agent') || undefined,
+      marketing: $('marketing').checked === true,
+      website: val('website'),
+      lang: 'ar',
+      source: 'site-partners'
+    };
+    $('send').disabled = true;
+    post('signup', body).then(function () {
+      done();
+    }).catch(function (e) {
+      $('send').disabled = false;
+      err.textContent = e.message || 'تعذر إرسال الطلب';
+    });
+  });
+
+  function done() {
+    var card = $('signup');
+    card.innerHTML = '<div class="ok"><b>تم استلام طلبك.</b><br>' +
+      'طلبك اتسجل وبانتظار مراجعة الإدارة. بعد الموافقة بيتعمل حسابك، وهتوصلك طريقة الدخول (بكود على إيميلك) وترفع مستنداتك من حساب المورد.</div>' +
+      '<p class="sub" style="margin-top:14px">تقدر تقفل الصفحة دلوقتي.</p>';
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1968 @@
+(node:4176519) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:58901) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:66818) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:67824) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:399779) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:552878) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:657182) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:690861) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:730635) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:873365) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:977852) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2261632) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2675312) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3089543) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3392927) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3543776) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:589863) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:1029734) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:1319053) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:1420353) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2043769) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3006845) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3117507) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3401909) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3675680) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3823042) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:4086544) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:164855) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:321904) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:1477795) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:1808116) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2149920) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2185410) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2214017) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2500400) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3221076) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3508761) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3825581) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:165243) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:264977) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:597612) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1097781) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1567555) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1744183) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1870931) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1884064) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1942382) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1955922) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2114897) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2305140) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2328579) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2402916) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2859680) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3015570) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3635302) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3803560) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4149561) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:882099) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1013155) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1406065) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1416907) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1491152) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1503802) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1670595) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+lsnode: no request in 300 seconds, exit.
+(node:2586972) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2754517) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2919092) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3042611) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3405186) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:4013010) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:144545) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:230883) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:246870) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:757528) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:1084592) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1135664) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1169860) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2004000) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2135420) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3003677) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3439933) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3737884) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3851394) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:93711) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:276376) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:355976) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:369271) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:389292) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:405926) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:1510086) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:1685032) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2205833) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2313898) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2556368) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3351755) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3468585) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3775894) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:423013) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:741950) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:768237) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:778243) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:850983) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:876890) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1160507) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1198903) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:1348131) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1769025) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:1795207) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+lsnode: no request in 300 seconds, exit.
+(node:1923042) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2353727) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2661289) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2738058) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2895521) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3261829) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3446688) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3647503) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3725561) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:4168262) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:142259) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:311209) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2023552) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2197335) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2331728) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2798244) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3272581) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3452727) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3622240) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3755433) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:510358) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:673166) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:1139335) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:1765468) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:1894948) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2360046) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2690375) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2823661) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3435577) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3901950) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:13899) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:351504) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:935997) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:1393301) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:1858244) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2940407) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3705306) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3873934) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:4160967) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:127657) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:417415) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:610842) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:616612) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Error: الحساب غير موجود أو موقوف.
+    at err (/home/u203575446/domains/ops.diziel.app/nodejs/finpermit.js:32:40)
+    at Object.route (/home/u203575446/domains/ops.diziel.app/nodejs/finpermit.js:115:17)
+    at api (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:800:36)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async Server.handle (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2148:47) {
+  status: 401,
+  code: 'FIN_ACCOUNT'
+}
+(node:633485) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Error: الحساب غير موجود أو موقوف.
+    at err (/home/u203575446/domains/ops.diziel.app/nodejs/finpermit.js:32:40)
+    at Object.route (/home/u203575446/domains/ops.diziel.app/nodejs/finpermit.js:115:17)
+    at api (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:793:36)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async Server.handle (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2141:47) {
+  status: 401,
+  code: 'FIN_ACCOUNT'
+}
+Error: الحساب غير موجود أو موقوف.
+    at err (/home/u203575446/domains/ops.diziel.app/nodejs/finpermit.js:32:40)
+    at Object.route (/home/u203575446/domains/ops.diziel.app/nodejs/finpermit.js:115:17)
+    at api (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:793:36)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async Server.handle (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2141:47) {
+  status: 401,
+  code: 'FIN_ACCOUNT'
+}
+(node:658937) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:670609) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:724951) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:736550) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:767522) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:818560) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:870632) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:881468) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:896478) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Error: الحساب غير موجود أو موقوف.
+    at err (/home/u203575446/domains/ops.diziel.app/nodejs/finpermit.js:32:40)
+    at Object.route (/home/u203575446/domains/ops.diziel.app/nodejs/finpermit.js:115:17)
+    at api (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:795:36)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async Server.handle (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2144:47) {
+  status: 401,
+  code: 'FIN_ACCOUNT'
+}
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18
+CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+^
+
+ReferenceError: CG is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+(node:943992) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+Error: الحساب غير موجود أو موقوف.
+    at err (/home/u203575446/domains/ops.diziel.app/nodejs/finpermit.js:32:40)
+    at Object.route (/home/u203575446/domains/ops.diziel.app/nodejs/finpermit.js:115:17)
+    at api (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:795:36)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async Server.handle (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2144:47) {
+  status: 401,
+  code: 'FIN_ACCOUNT'
+}
+Error: الحساب غير موجود أو موقوف.
+    at err (/home/u203575446/domains/ops.diziel.app/nodejs/finpermit.js:32:40)
+    at Object.route (/home/u203575446/domains/ops.diziel.app/nodejs/finpermit.js:115:17)
+    at api (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:795:36)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async Server.handle (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2144:47) {
+  status: 401,
+  code: 'FIN_ACCOUNT'
+}
+Error: الحساب غير موجود أو موقوف.
+    at err (/home/u203575446/domains/ops.diziel.app/nodejs/finpermit.js:32:40)
+    at Object.route (/home/u203575446/domains/ops.diziel.app/nodejs/finpermit.js:115:17)
+    at api (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:795:36)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async Server.handle (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2144:47) {
+  status: 401,
+  code: 'FIN_ACCOUNT'
+}
+(node:993139) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1008814) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1014181) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1044429) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1069271) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1130852) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1144216) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1150980) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1179277) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1186225) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1233910) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1251455) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1263543) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1276543) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1344560) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1358957) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:1452856) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2321417) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2393316) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2675874) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2756593) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2778086) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2878230) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2894327) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2901235) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3847315) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:34260) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:67798) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:110359) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:120035) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:958770) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1130230) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1309357) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1335868) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1344570) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1492354) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1543097) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2968690) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2453
+  try { setInterval(() => { require('./payreview').tick().catch(() => {}); }, 15 * 60 * 1000).unref(); log('payreview: timer'); } catch (e) { log('payreview ERR ' + e.message); }
+                                                                                                                                              ^
+
+ReferenceError: log is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2453:143)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2453
+  try { setInterval(() => { require('./payreview').tick().catch(() => {}); }, 15 * 60 * 1000).unref(); log('payreview: timer'); } catch (e) { log('payreview ERR ' + e.message); }
+                                                                                                                                              ^
+
+ReferenceError: log is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2453:143)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2453
+  try { setInterval(() => { require('./payreview').tick().catch(() => {}); }, 15 * 60 * 1000).unref(); log('payreview: timer'); } catch (e) { log('payreview ERR ' + e.message); }
+                                                                                                                                              ^
+
+ReferenceError: log is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2453:143)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2453
+  try { setInterval(() => { require('./payreview').tick().catch(() => {}); }, 15 * 60 * 1000).unref(); log('payreview: timer'); } catch (e) { log('payreview ERR ' + e.message); }
+                                                                                                                                              ^
+
+ReferenceError: log is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2453:143)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2453
+  try { setInterval(() => { require('./payreview').tick().catch(() => {}); }, 15 * 60 * 1000).unref(); log('payreview: timer'); } catch (e) { log('payreview ERR ' + e.message); }
+                                                                                                                                              ^
+
+ReferenceError: log is not defined
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2453:143)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Module._extensions..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Module._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Module.require (node:internal/modules/cjs/loader:1527:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (/home/u203575446/domains/ops.diziel.app/nodejs/hostinger.js:16:20)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+
+Node.js v22.24.0
+(node:3123229) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3189387) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3209822) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3509519) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:245020) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1002165) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:1764909) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:4029111) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2843014) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3140559) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3430176) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3605631) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:350794) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:826744) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1031609) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1078133) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2112489) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2981289) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:227268) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:239354) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1147094) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1175517) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1224677) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1254453) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1299166) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1408403) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1420189) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1509007) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1535978) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1544824) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1555330) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1627477) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1651898) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1746843) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1770376) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1784884) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1798051) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1816570) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1865174) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1906839) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1929523) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1961134) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1987484) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1994832) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2022494) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2056825) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2207439) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2228893) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2509739) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2520564) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2559959) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3488068) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3495277) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:3871086) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:4016394) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4051731) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4065459) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:21348) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+lsnode: no request in 300 seconds, exit.
+(node:2698517) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3852190) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24291) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:51956) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:66229) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:359838) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:806156) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1311985) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1377549) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1389443) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1475318) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1734692) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1782563) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+TypeError: Cannot read properties of undefined (reading 'map')
+    at Object.build (/home/u203575446/domains/ops.diziel.app/nodejs/srcreport.js:7:37)
+    at api (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:1626:50)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async Server.handle (/home/u203575446/domains/ops.diziel.app/nodejs/server.js:2519:47)
+(node:2036206) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2143434) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2298237) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2596195) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2672296) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:2683236) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)

@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"      # اتركه على localhost وضع خلفه Caddy/Nginx بـ HTTPS
+    environment:
+      TZ: Africa/Cairo
+      COOKIE_SECURE: "1"            # اتركه 1 لو بتدخل بـ https (وده المطلوب). اجعله 0 للتجربة على http
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"   # اختياري: أول تشغيل فقط (export ADMIN_PASSWORD=...)، وإلا تتولد عشوائياً وتظهر في اللوج
+      BACKUP_KEEP: "14"
+    volumes:
+      - ./data:/data
