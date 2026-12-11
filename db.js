@@ -254,7 +254,7 @@ function migrate() {
   { const st = getSettings(); const pr = st.pricing || {}; if (!pr.sales_layer) { pr.sales_layer = { enabled: false, profit_pct: 0.07, admin_pct: 0.03, list_markup: 0.10, fuel_on: true, round: 'nearest' }; db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('pricing',?)").run(JSON.stringify(pr)); } }
 }
 // نسخة احتياطية كاملة قبل أي ترقية: لو إصدار البيانات المخزّن مختلف عن إصدار الكود، تتاخد نسخة من القاعدة قبل أي تغيير فيها (لا تُمسح تلقائياً)
-const SCHEMA_VER = '2026-12-11-ch105-owner-approval';   // 11 ديسمبر: موافقة المالك على بنود السجل (dash-triggers.sql). قبلها: 2026-12-07-advisor-chat-bots — 4 نوفمبر: خانة الإيميل للعميل المحتمل (leads.email). قبلها: 2026-11-04-automation — 4 نوفمبر: جداول الأتمتة (auto_rules و auto_log و auto_sent). قبلها: 2026-10-28-squotes2 — 28 أكتوبر: ربط عروض الأسعار بالعملاء المحتملين + تفاصيل الشحنة والعطلة (sales_quotes.lead و info). قبلها: 2026-10-28-squotes
+const SCHEMA_VER = '2026-12-11-audit1-schema-base';   // 11 ديسمبر: جداول برود لأي تثبيت جديد (schema-base.js). قبلها: 2026-12-11-ch105-owner-approval — 11 ديسمبر: موافقة المالك على بنود السجل (dash-triggers.sql). قبلها: 2026-12-07-advisor-chat-bots — 4 نوفمبر: خانة الإيميل للعميل المحتمل (leads.email). قبلها: 2026-11-04-automation — 4 نوفمبر: جداول الأتمتة (auto_rules و auto_log و auto_sent). قبلها: 2026-10-28-squotes2 — 28 أكتوبر: ربط عروض الأسعار بالعملاء المحتملين + تفاصيل الشحنة والعطلة (sales_quotes.lead و info). قبلها: 2026-10-28-squotes
 let upgradeBackup = '';   // مسار نسخة ما قبل الترقية
 (function preUpgradeBackup() {
   try {
@@ -279,6 +279,9 @@ try { db.prepare("UPDATE leads SET tag='نقل دولي' WHERE source='المو�
 { const ST = { 'جديد': 'جديدة', 'اجتماع / معاينة': 'اجتماع ومعاينة', 'عرض مرسل': 'تم إرسال العرض', 'تفاوض': 'قيد التفاوض', 'تم التحويل لعميل': 'تم الفوز', 'خسرناه': 'مفقودة' };
   try { const up = db.prepare('UPDATE leads SET stage=? WHERE stage=?'); for (const [a, b] of Object.entries(ST)) up.run(b, a); } catch {}
   try { const r = db.prepare("SELECT v FROM settings WHERE k='lists'").get(); const L = r && JSON.parse(r.v); if (L && Array.isArray(L.lead_stages)) { L.lead_stages = L.lead_stages.map(x => ST[x] || x); db.prepare("UPDATE settings SET v=? WHERE k='lists'").run(JSON.stringify(L)); } } catch {} }
+// المهمة ١: تثبيت جديد بياخد شكل قاعدة برود (schema-base.js). القاعدة اللي فيها dash_items ما بتتلمسش
+try { const r = require('./schema-base').apply(db); if (r) console.log(`schema base applied: tables=${r.tables} columns=${r.columns}`); }
+catch (e) { console.error('schema base NOT applied (rolled back):', e.message); }
 // CH-105: قفل موافقة المالك على سجل البنود. المنطق كله في dash-triggers.sql وده مكان تنفيذه الوحيد.
 // نسخة احتياطية، ومعاملة واحدة، وعدّ قبل وبعد: أي فرق = ROLLBACK، و schema_ver ما يتكتبش فيتعاد في الإقلاع الجاي.
 function applyDashTriggers() {
@@ -290,7 +293,7 @@ function applyDashTriggers() {
   const line = () => before ? `items=${before.i} events=${before.e} legacy=${before.l} triggers=${t}->${trig()} backup=${upgradeBackup}` : 'ما بدأش';
   try {
     before = num(); t = trig();
-    if (!upgradeBackup) throw new Error('مفيش نسخة احتياطية قبل الترقية');
+    if (!upgradeBackup && before.i + before.e > 0) throw new Error('مفيش نسخة احتياطية قبل الترقية');
     const sql = fs.readFileSync(path.join(__dirname, 'dash-triggers.sql'), 'utf8');
     db.exec('BEGIN IMMEDIATE');
     db.exec(sql);
