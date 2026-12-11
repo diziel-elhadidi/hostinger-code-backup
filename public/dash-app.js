@@ -1,6 +1,7 @@
 (function(){
   var EXT = /\/external\/?$/.test(location.pathname);
-  var STATUS = [], OWNERS = [], ITEMS = [], CANWRITE = false;
+  var STATUS = [], OWNERS = [], ITEMS = [], CANWRITE = false, CANAPPROVE = false, READY = false;
+  var AWAITING = 'awaiting_owner_approval', AWAITING_AR = 'بانتظار موافقة المالك';
   var $ = function(s){ return document.querySelector(s); };
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   function toast(m,err){ var t=$('#toast'); t.textContent=m; t.className=err?'err':''; t.style.display='block'; clearTimeout(t._t); t._t=setTimeout(function(){t.style.display='none';},4000); }
@@ -9,6 +10,7 @@
     return r.json().then(function(j){ if(!r.ok) throw new Error((j&&j.error)||('خطأ '+r.status)); return j; });
   }); }
   function stClass(s){ return s==='خلص'?'خلص':s==='شغال'?'شغال':s==='مفتوح'?'مفتوح':s==='معتمد'?'معتمد':'ext'; }
+  function badge(it){ return it.owner_approval===1 ? '<span class="legacy">'+AWAITING_AR+'</span>' : ''; }
   function star(it){ return it.is_external? '<span class="star" title="معلَّم للعرض الخارجي">★</span>' : ''; }
   function reviewer(it){
     if(it.reviewed_by) return '<span class="rev-ok" title="'+esc(it.reviewed_at||'')+'">'+esc(it.reviewed_by)+'</span>';
@@ -37,12 +39,12 @@
     var edit = (!ext && CANWRITE) ? ' <button class="edit" data-code="'+esc(it.code)+'">تعديل</button>' : '';
     var legacy = it.legacy_no_review && it.status==='خلص' ? '<span class="legacy">مراجعة قديمة غير مسجلة</span>' : '';
     if(ext){
-      return '<tr><td class="c">'+esc(it.code)+star(it)+'</td><td>'+esc(it.title)+legacy+'</td>'+
+      return '<tr><td class="c">'+esc(it.code)+star(it)+'</td><td>'+esc(it.title)+legacy+badge(it)+'</td>'+
              '<td><span class="st '+stClass(it.status)+'">'+esc(it.status)+'</span></td>'+
              '<td class="own h-o">'+esc(it.owner)+'</td><td class="rv">'+reviewer(it)+'</td>'+
              '<td class="h-s">'+std(it)+'</td><td>'+ev(it)+edit+'</td></tr>';
     }
-    return '<tr><td class="c">'+esc(it.code)+star(it)+'</td><td>'+esc(it.title)+legacy+'</td>'+
+    return '<tr><td class="c">'+esc(it.code)+star(it)+'</td><td>'+esc(it.title)+legacy+badge(it)+'</td>'+
            '<td><span class="st '+stClass(it.status)+'">'+esc(it.status)+'</span></td>'+
            '<td class="own h-o">'+esc(it.owner)+'</td><td class="rv">'+reviewer(it)+'</td>'+
            '<td class="h-s">'+std(it)+'</td><td>'+ev(it)+edit+'</td></tr>';
@@ -83,9 +85,7 @@
   function fillFilters(sum){
     var sec = $('#f-section'), st = $('#f-status');
     (sum.by_section||[]).forEach(function(s){ var o=document.createElement('option'); o.value=s.section; o.textContent=s.section+' ('+s.total+')'; sec.appendChild(o); });
-    (sum.by_status||[]).forEach(function(s){ var o=document.createElement('option'); o.value=s.status; o.textContent=s.status+' ('+s.c+')'; st.appendChild(o); });
-    STATUS = (sum.by_status||[]).map(function(s){return s.status;});
-    var eS=$('#e-status'); STATUS.forEach(function(s){ var o=document.createElement('option'); o.value=s; o.textContent=s; eS.appendChild(o); });
+    (sum.by_status||[]).forEach(function(s){ var o=document.createElement('option'); o.value=s.status; o.textContent=(s.status===AWAITING?AWAITING_AR:s.status)+' ('+s.c+')'; st.appendChild(o); });
   }
 
   var CUR = null;
@@ -93,7 +93,9 @@
     api('item/'+encodeURIComponent(code)).then(function(r){
       CUR = r.item;
       $('#dlg-h').textContent = r.item.code + ' — ' + r.item.title.slice(0,80);
+      $('#e-status').innerHTML = STATUS.map(function(s){ return '<option>'+esc(s)+'</option>'; }).join('');
       $('#e-status').value = r.item.status;
+      showApproval(r.item);
       $('#e-owner').innerHTML = (OWNERS.length?OWNERS:[]).map(function(o){ return '<option>'+esc(o)+'</option>'; }).join('');
       $('#e-owner').value = r.item.owner;
       $('#e-ev').value = r.item.evidence_url || '';
@@ -115,6 +117,51 @@
       .catch(function(e){ toast(e.message,true); });
   });
 
+  // CH-105: الموافقة في شاشة التعديل
+  var APV = document.createElement('div'); APV.className = 'hint';
+  $('#frm .dlg-b').insertBefore(APV, $('#frm .dlg-b').firstChild);
+  function showApproval(it){
+    var txt = 'اتنشأ: ' + (it.created_at||'').slice(0,10);
+    if(it.owner_approval===1) txt += ' · ' + AWAITING_AR;
+    if(it.owner_approval===2) txt += ' · وافق ' + (it.owner_approved_by||'') + ' يوم ' + (it.owner_approved_at||'').slice(0,10);
+    APV.textContent = txt + ' ';
+    var next = it.owner_approval===1 ? (CANAPPROVE ? 2 : 0) : (it.owner_approval===0 ? 1 : 0);
+    if(!READY || !CANWRITE || !next) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'b-apv';
+    b.textContent = next===2 ? 'موافقة المالك' : 'طلب موافقة المالك';
+    b.onclick = function(){
+      api('item/'+encodeURIComponent(it.code), { method:'POST', body: JSON.stringify({ owner_approval: next }) })
+        .then(function(r){ CUR = r.item; showApproval(r.item); toast(next===2?'تمت الموافقة':'اتطلبت الموافقة'); load(); })
+        .catch(function(e){ toast(e.message,true); });
+    };
+    APV.appendChild(b);
+  }
+
+  // CH-105: بند جديد
+  var NEWBTN = document.createElement('button'); NEWBTN.type = 'button'; NEWBTN.id = 'b-new'; NEWBTN.textContent = '+ بند جديد'; NEWBTN.hidden = true;
+  $('.bar').insertBefore(NEWBTN, $('#q'));
+  var NEW = document.createElement('dialog'); NEW.id = 'dlg-new';
+  NEW.innerHTML = '<form method="dialog" id="frm-new"><div class="dlg-h">بند جديد — بيدخل بانتظار موافقة المالك</div><div class="dlg-b">'+
+    '<label>عنوان البند<textarea id="n-title" maxlength="500"></textarea></label><label>المالك<select id="n-owner"></select></label>'+
+    '<label>القسم<input id="n-section" list="n-sections" maxlength="60"><datalist id="n-sections"></datalist></label>'+
+    '<label>الكود (اختياري)<input id="n-code" dir="ltr" maxlength="40" placeholder="NEW-001"></label></div>'+
+    '<div class="dlg-f"><button class="pri" value="save">إنشاء</button><button value="cancel">إلغاء</button></div></form>';
+  document.body.appendChild(NEW);
+  NEWBTN.addEventListener('click', function(){
+    $('#frm-new').reset();
+    $('#n-owner').innerHTML = '<option value="">— اختار المالك —</option>' + OWNERS.map(function(o){ return '<option>'+esc(o)+'</option>'; }).join('');
+    $('#n-sections').innerHTML = [].map.call(document.querySelectorAll('#f-section option'), function(o){ return o.value ? '<option>'+esc(o.value)+'</option>' : ''; }).join('');
+    NEW.showModal();
+  });
+  $('#frm-new').addEventListener('submit', function(ev){
+    if(ev.submitter && ev.submitter.value==='cancel'){ return; }
+    ev.preventDefault();
+    var body = { title: $('#n-title').value.trim(), owner: $('#n-owner').value, section: $('#n-section').value.trim(), code: $('#n-code').value.trim() };
+    api('items', { method:'POST', body: JSON.stringify(body) })
+      .then(function(r){ NEW.close(); toast('اتنشأ: ' + r.item.code + ' — ' + AWAITING_AR); load(); })
+      .catch(function(e){ toast(e.message,true); });
+  });
+
   var timer=null;
   function load(){
     var p = new URLSearchParams();
@@ -125,7 +172,8 @@
     if(EXT) p.set('ext','1');   // 2026-12-11: شاشة الخارجية = المعلَّم للعرض الخارجي بس (is_external=1)
     Promise.all([api('summary'), api('items?'+p.toString())]).then(function(a){
       var sum=a[0], data=a[1];
-      OWNERS = (sum.by_owner||[]).map(function(o){return o.owner;});
+      OWNERS = sum.owners || [];
+      STATUS = sum.statuses || [];
       if(!$('#f-section').dataset.done){ fillFilters(sum); $('#f-section').dataset.done='1'; }
       renderKpis(sum.totals); setViewCounts(sum.totals); render(sum,data);
     }).catch(function(e){ $('#body').innerHTML='<div class="empty">'+esc(e.message)+'</div>'; });
@@ -137,6 +185,9 @@
   api('summary').then(function(sum){
     // صلاحية التعديل: من غير ما نكشف الأدوار، بنجرب POST فاضي؟ لأ — بنعتمد على العلم من الـsummary
     CANWRITE = !!sum.can_write;
+    CANAPPROVE = !!sum.can_approve;
+    READY = !!sum.approval_ready;
+    NEWBTN.hidden = EXT || !CANWRITE || !READY;
   }).catch(function(){});
   load();
 })();
