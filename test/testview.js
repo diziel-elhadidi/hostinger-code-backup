@@ -26,7 +26,17 @@ const addCode = (kind, c) => { codes[kind].push(c); return c; };
 
 // ---------- بيانات الاختبار ----------
 function cols(t) { try { return new Set(D.db.prepare(`PRAGMA table_info("${t}")`).all().map(r => r.name)); } catch (e) { return new Set(); } }
-function ins(t, o) { const have = cols(t); const k = Object.keys(o).filter(x => have.has(x)); if (!k.length) return; D.db.prepare(`INSERT INTO "${t}" (${k.map(x => `"${x}"`).join(',')}) VALUES (${k.map(() => '?').join(',')})`).run(...k.map(x => o[x])); }
+// أعمدة برود الإجبارية من غير قيمة افتراضية (زي bols.seal_no) بتتملي بقيمة فريدة، عشان البيانات تدخل على شكل الجدول الحقيقي
+let _fill = 0;
+function ins(t, o) {
+  const info = D.db.prepare(`PRAGMA table_info("${t}")`).all(); if (!info.length) return;
+  const have = new Set(info.map(c => c.name)); const row = {};
+  for (const k of Object.keys(o)) if (have.has(k)) row[k] = o[k];
+  if (!Object.keys(row).length) return;
+  for (const c of info) if (c.notnull && c.dflt_value === null && !c.pk && !(c.name in row)) row[c.name] = /INT|REAL|NUM/i.test(c.type) ? ++_fill : 'fill-' + (++_fill);
+  const k = Object.keys(row);
+  D.db.prepare(`INSERT INTO "${t}" (${k.map(x => `"${x}"`).join(',')}) VALUES (${k.map(() => '?').join(',')})`).run(...k.map(x => row[x]));
+}
 function user(name, role, party) { const h = D.hashPw('pw-' + name); ins('users', { username: name, name, role, salt: h.salt, hash: h.hash, active: 1, must_change: 0, email: name + '@gmail.com', party: party || null }); return name; }
 
 function fixture() {
@@ -203,6 +213,9 @@ async function routes() {
   server.listen(process.env.PORT);
   await new Promise(r => setTimeout(r, 3200));           // نسيب مهام التشغيل (bol-auto وغيره) تخلص قبل قياس إصدار القاعدة
   for (const u of ['admin', 'exec', 'sales1', 'ops1', 'acc1', 'data1', 'portal1', 'drv1']) await login(u);
+  // برود بيلزم الموظفين بالتحقق بخطوتين حتى مع FEATURE_2FA=0 (بيشتغل على بيئة التيست بس)، فبعد الدخول بنعلّمهم مفعّلين.
+  // جلسات القاعدة المؤقتة دي بس. اختبار إلزام التحقق نفسه مش شغل الملف ده.
+  D.db.exec("UPDATE users SET totp_enabled=1 WHERE role NOT IN ('portal','driver','applicant','agent')");
   unit();
   await cache();
   await routes();
