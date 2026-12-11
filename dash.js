@@ -4,6 +4,7 @@
 // والفاعل = المستخدم صاحب الجلسة (مش أي قيمة جاية من الفورم).
 
 const D = require('./db');
+const EV = require('./evidence');
 
 const WRITE_ROLES = ['admin', 'executive', 'operations', 'data'];   // مين يعدّل بند
 const REVIEW_ROLES = ['admin', 'executive', 'reviewer'];            // مين يسجل مراجعة
@@ -215,6 +216,14 @@ async function route(ctx) {
       const sets = Object.keys(patch);
       if (!sets.length) throw new H(400, 'مفيش أي تغيير');
       const actor = String(u.username || u.name || 'unknown').slice(0, 80);   // الفاعل من الجلسة
+      // مهمة ٧: «خلص» (أو تغيير دليل بند خلصان) محتاج لينك بيفتح فعلاً، والنتيجة بتتسجل في السجل
+      const link = 'evidence_url' in patch ? patch.evidence_url : cur.evidence_url;
+      if ((patch.status || cur.status) === 'خلص' && (cur.status !== 'خلص' || ('evidence_url' in patch && link !== cur.evidence_url))) {
+        if (!link) throw new H(400, 'مش ممكن تتحول «خلص» من غير لينك دليل');
+        const r = await EV.check(link);
+        D.db.prepare('INSERT INTO dash_events (at, item_code, kind, field, to_value, actor, note) VALUES (?,?,?,?,?,?,?)').run(nowIso(), code, 'evidence_check', 'evidence_url', link, actor, r.code);
+        if (!r.ok) throw new H(400, 'لينك الدليل ما فتحش (' + r.code + '). لازم https وعنوان عام وبيرد 200.');
+      }
       try {
         tx(() => {
           D.db.prepare('UPDATE dash_ctx SET actor=? WHERE id=1').run(actor);
