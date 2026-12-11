@@ -170,7 +170,21 @@ table.tbl,
   font-weight: 700;
 }
 
-
+/* ===== ٧) شارات الحالة الموحدة ===== */
+body.brand .tbl .badge, body.brand .tf-tbl .badge,
+html[data-theme="dark"] body.brand .tbl .badge, html[data-theme="dark"] body.brand .tf-tbl .badge,
+.tbl .badge, .tf-tbl .badge{
+  display: inline-block;
+  font-family: var(--dz-tbl-mono);
+  font-size: 10.5px;
+  line-height: 1.6;
+  letter-spacing: .02em;
+  padding: 1px 7px;
+  border-radius: 3px;
+  border: 1px solid var(--id-brand-line);
+  background: var(--id-brand-soft);
+  color: var(--id-brand-ink);
+}
 
 /* ===== ٨) نهايات آمنة ===== */
 .tbl *{ box-shadow: none !important; }            /* صفر ظل جوه أي جدول */

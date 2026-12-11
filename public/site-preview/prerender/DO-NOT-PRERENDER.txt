@@ -1,7 +1,0 @@
-قاعدة (05/12/2026): المسارات دي شغالة بالـJS (SPA_PATHS في public/app.js سطر 5132) ومينفعش تتخدم كـHTML ستاتيك.
-لو اتحوّلت لسناب شوت، الصفحة تطلع فاضية (وقعت مرة مع /track و/calculator).
-
-SPA_PATHS = /  ·  /track  ·  /calculator  ·  /apps  ·  /terms  ·  /privacy
-
-المسارات المسموح توليدها هنا: prices, routes, cities, trucks, faq, become-agent, heavy-transport-egypt.
-أي مسار جديد: بص الأول على SPA_PATHS قبل ما تولّد.

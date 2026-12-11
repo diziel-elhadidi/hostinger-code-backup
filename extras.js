@@ -12,10 +12,8 @@ const TYPES = {
   '.doc': 'application/msword', '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   '.xls': 'application/vnd.ms-excel', '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   '.txt': 'text/plain; charset=utf-8', '.csv': 'text/csv; charset=utf-8',
-  // 2026-12-11: فيديو إثبات (قرار محمد) — mp4 / mov / webm
-  '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm',
 };
-const INLINE = new Set(['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.gif', '.mp4', '.m4v', '.mov', '.webm']);
+const INLINE = new Set(['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.gif']);
 // توقيع بداية الملف لازم يطابق الامتداد (يمنع رفع ملف متنكر في امتداد آخر)
 const MAGIC = {
   '.pdf': (b) => b.subarray(0, 5).toString('latin1') === '%PDF-', '.png': (b) => b.subarray(0, 4).toString('hex') === '89504e47',
@@ -24,32 +22,13 @@ const MAGIC = {
   '.docx': (b) => b[0] === 0x50 && b[1] === 0x4b, '.xlsx': (b) => b[0] === 0x50 && b[1] === 0x4b,
   '.doc': (b) => b.subarray(0, 4).toString('hex') === 'd0cf11e0', '.xls': (b) => b.subarray(0, 4).toString('hex') === 'd0cf11e0',
   '.txt': (b) => !b.subarray(0, 4096).includes(0), '.csv': (b) => !b.subarray(0, 4096).includes(0),
-  '.mp4': (b) => b.subarray(4, 8).toString('latin1') === 'ftyp', '.m4v': (b) => b.subarray(4, 8).toString('latin1') === 'ftyp',
-  '.mov': (b) => b.subarray(4, 8).toString('latin1') === 'ftyp' || b.subarray(4, 8).toString('latin1') === 'moov' || b.subarray(4, 8).toString('latin1') === 'mdat',
-  '.webm': (b) => b.subarray(0, 4).toString('hex') === '1a45dfa3',
 };
 
 // حفظ ملف مرفوع بعد التحقق من نوعه وحجمه وتوقيعه. only: قائمة امتدادات مسموحة (اختياري).
-// 2026-12-11 (قرار محمد 94211208): الإثبات خمسة أنواع — والخامس «بحث» لازمه لينك للمصدر الرسمي نفسه
-const PROOF_TYPES = ['لينك', 'صورة', 'فيديو', 'توقيع', 'بحث'];
-try { const _cols = new Set(D.db.prepare('PRAGMA table_info("tasks")').all().map((r) => r.name)); if (!_cols.has('proof_type')) D.db.exec('ALTER TABLE tasks ADD COLUMN proof_type TEXT'); } catch (e) { console.error('extras: proof_type col:', e && e.message); }
-const isUrl = (v) => /^https?:\/\/[^\s]+$/i.test(String(v || '').trim());
-function taskProofMissing(t) {
-  const pt = String((t && t.proof_type) || '').trim();
-  const pu = String((t && t.proof_url) || '').trim();
-  if (!pt) return 'نوع الإثبات (لينك / صورة / فيديو / توقيع / بحث)';
-  if (!PROOF_TYPES.includes(pt)) return 'نوع إثبات واحد من: ' + PROOF_TYPES.join(' / ') + ' (المسجل: ' + pt + ')';
-  if (pt === 'لينك') return isUrl(pu) ? null : 'لينك إثبات صحيح (http/https)';
-  if (pt === 'بحث') { if (!isUrl(pu)) return 'لينك المصدر الرسمي نفسه (http/https) — «جهة رسمية قالت» مش إثبات'; const EVD2 = require('./evdomain'); return EVD2.ok(pu) ? null : EVD2.MSG; }
-  let n = 0;
-  try { n = D.db.prepare("SELECT count(*) n FROM attachments WHERE entity='tasks' AND ref_code=?").get(String((t && t.code) || '')).n; } catch (e) { n = 0; }
-  return n ? null : ('ملف ' + pt + ' مرفق على المهمة');
-}
-
-function storeUpload(rawName, data, bad, only, maxBytes) {
+function storeUpload(rawName, data, bad, only) {
   const name = path.basename(String(rawName || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')).slice(0, 150); const ext = path.extname(name).toLowerCase();
   if (!name || !TYPES[ext] || (only && !only.includes(ext))) throw bad(only ? 'نوع الملف غير مسموح. المسموح: صورة (JPG / PNG) أو PDF' : 'نوع الملف غير مسموح. المسموح: PDF، صور (JPG / PNG / WEBP / GIF)، Word، Excel، نص');
-  const buf = Buffer.from(String(data || '').replace(/^data:[^,]*,/, ''), 'base64'); if (!buf.length) throw bad('الملف فارغ'); if (buf.length > (maxBytes || MAX_FILE)) throw bad('حجم الملف أكبر من 8 ميجا');
+  const buf = Buffer.from(String(data || '').replace(/^data:[^,]*,/, ''), 'base64'); if (!buf.length) throw bad('الملف فارغ'); if (buf.length > MAX_FILE) throw bad('حجم الملف أكبر من 8 ميجا');
   if (!MAGIC[ext](buf)) throw bad('محتوى الملف لا يطابق امتداده');
   const stored = crypto.randomBytes(16).toString('hex') + ext; fs.mkdirSync(FILES_DIR, { recursive: true }); fs.writeFileSync(path.join(FILES_DIR, stored), buf, { mode: 0o600 });
   return { name, ext, mime: TYPES[ext], size: buf.length, stored };
@@ -117,7 +96,8 @@ function rules(e, out, full, existing, u, bad, forbid) {
     { const st = out.status !== undefined ? out.status : (existing ? existing.status : 'جديدة');
       const pf = String((out.proof_url !== undefined ? out.proof_url : (existing ? existing.proof_url : '')) || '').trim();
       const entering = st === 'بانتظار الاعتماد' && (!existing || String(existing.status || '') !== 'بانتظار الاعتماد');
-      if (entering) { const miss = taskProofMissing({ code: existing ? existing.code : '', proof_type: out.proof_type !== undefined ? out.proof_type : (existing ? existing.proof_type : ''), proof_url: pf }); if (miss) throw bad('مفيش اعتماد من غير إثبات — ناقص: ' + miss + '.'); }
+      if (entering && !pf) throw bad('مفيش اعتماد من غير إثبات: ارفق الإثبات (رابط لقطة أو ملف أو رقم مرجع) في خانة «الإثبات» الأول، وبعدها ابعت المهمة للاعتماد.');
+      if (entering && pf.length < 4) throw bad('الإثبات قصير أوي — اكتب رابط أو مرجع واضح (٤ حروف على الأقل).');
       if (entering) out.proof_at = out.proof_at || new Date().toISOString(); }
   }
   if (e === 'expenses') {
@@ -263,12 +243,12 @@ async function route(ctx) {
     const set = (patch) => { D.tx(() => D.update('tasks', t.code, patch, u.username)); return send(res, 200, { ok: true, status: patch.status }), true; };
     if (p[2] === 'start') { if (!(mine || mgr)) throw forbid('بدء المهمة للمكلّف بها'); if (t.status !== 'جديدة') throw bad('المهمة ليست جديدة'); NT.taskFlow(t.code, t, 'started', u); return set({ status: 'قيد التنفيذ' }); }
     if (p[2] === 'done') { if (!(mine || mgr)) throw forbid('إنهاء المهمة للمكلّف بها'); if (!['جديدة', 'قيد التنفيذ'].includes(t.status)) throw bad('المهمة ليست قيد التنفيذ');
-      if (t.needs_approval === 'نعم') { const miss = taskProofMissing(t); if (miss) throw bad('مفيش اعتماد من غير إثبات — ناقص: ' + miss + '.'); }
+      if (t.needs_approval === 'نعم' && !String(t.proof_url || '').trim()) throw bad('مفيش اعتماد من غير إثبات: ارفق الإثبات (رابط لقطة أو ملف أو مرجع) في المهمة الأول، وبعدها ابعت للاعتماد.');
       if (t.needs_approval === 'نعم') NT.taskFlow(t.code, t, 'review', u); return set(t.needs_approval === 'نعم' ? { status: 'بانتظار الاعتماد', done_at: today, result: note || t.result || null, proof_at: t.proof_at || new Date().toISOString() } : { status: 'مكتملة', done_at: today, result: note || t.result || null }); }
     if (p[2] === 'approve' || p[2] === 'reject') {
       if (t.status !== 'بانتظار الاعتماد') throw bad('المهمة ليست بانتظار الاعتماد'); if (!(mgr || (owner && !mine))) throw forbid('الاعتماد لمن كلّف بالمهمة أو للإدارة، وليس للمكلّف نفسه');
       if (p[2] === 'reject' && !note) throw bad('اكتب سبب الرفض');
-      if (p[2] === 'approve') { const miss = taskProofMissing(t); if (miss) throw bad('المهمة من غير إثبات — مينفعش تتعمد. ناقص: ' + miss + '.'); }
+      if (p[2] === 'approve' && !String(t.proof_url || '').trim()) throw bad('المهمة من غير إثبات — مينفعش تتعمد. اطلب من المكلّف يرفق الإثبات الأول.');
       D.audit(u.username, p[2] === 'approve' ? 'task_approve' : 'task_reject', 'tasks', t.code, { assignee: t.assignee || null, proof: String(t.proof_url || '').slice(0, 200) || null, note: note || null });
       NT.taskFlow(t.code, t, p[2] === 'approve' ? 'approved' : 'rejected', u); return set(p[2] === 'approve' ? { status: 'مكتملة', approved_by: who, approved_at: today, approval_note: null } : { status: 'قيد التنفيذ', approved_by: who, approved_at: today, approval_note: 'مرفوض: ' + note, reject_reason: note });
     }

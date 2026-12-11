@@ -20,7 +20,7 @@ function backfill() { let n = 0; const ops = D.db.prepare('SELECT code, offer FR
   for (const o of ops) { if (D.db.prepare('SELECT 1 FROM op_stage_events WHERE op=? LIMIT 1').get(o.code)) continue;
     const t = {}; const q = D.db.prepare("SELECT at FROM audit WHERE entity='offers' AND action='create' AND code=? ORDER BY id LIMIT 1").get(o.offer || ''); if (q) t[1] = q.at;
     for (const r of D.db.prepare("SELECT at, action, detail FROM audit WHERE entity='operations' AND code=? ORDER BY id").all(o.code)) { let d = {}; try { d = JSON.parse(r.detail || '{}') || {}; } catch {}
-      if (r.action === 'create' && !t[3]) t[3] = r.at; const s = (r.action === 'create' || require('./db').AUDIT_UPDATE_ACTS.has(r.action)) ? d.status : null; const m = { 'تم التحميل': 7, 'في الطريق': 9, 'تم التسليم': 12 }[s]; if (m && !t[m]) t[m] = r.at; }
+      if (r.action === 'create' && !t[3]) t[3] = r.at; const s = (r.action === 'create' || r.action === 'update') ? d.status : null; const m = { 'تم التحميل': 7, 'في الطريق': 9, 'تم التسليم': 12 }[s]; if (m && !t[m]) t[m] = r.at; }
     for (const k of Object.keys(t)) { D.db.prepare('INSERT INTO op_stage_events(op,stage,event_at,recorded_at,by_user,by_role,reason,approx) VALUES(?,?,?,?,?,?,?,1)').run(o.code, +k, t[k], D.now(), 'system', 'system', 'تعبئة من سجل التدقيق (تقريبي)'); n++; } }
   return n; }
 const view = (op) => D.db.prepare('SELECT stage,event_at,recorded_at,by_user,by_role,reason,approx FROM op_stage_events WHERE op=? AND void=0 ORDER BY stage, id').all(op).map(r => Object.assign(r, { name: NAMES[r.stage] }));

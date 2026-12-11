@@ -109,21 +109,23 @@ function tripStage(code, to, actor) { return safe(() => { const m = STAGE_MSG[to
   if (!STAGE_STAFF_ONLY.includes(to)) { for (const id of party(o.client)) ids.add(id); for (const id of party(o.supplier)) ids.add(id); }   // المرحلة ١: كل حالات الشحنة، والطرف المعني بس
   if (actor && actor.id) ids.delete(actor.id); if (!ids.size) return 0;
   return notify([...ids], { title: m[0], body: `الرحلة ${code} (${o.from_place || ''} ← ${o.to_place || ''}): ${m[1]}.`, url: '/', tag: 'stage-' + code + '-' + to }); }); }
-// إشعار السواق: نقلة جديدة اتسندت له + موظف الأوبريشن المسؤول عن الشاحنة (أو مدير التشغيل لو الشاحنة بلا مسؤول)
-function driverAssigned(code, row, actor) { return safe(() => {
-  if (!row || !code) return 0;
-  const truck = row.truck ? D.db.prepare('SELECT code,head_plate,ops_emp FROM trucks WHERE code=?').get(String(row.truck)) : null;
-  const ids = new Set();
-  if (row.driver) for (const r of D.db.prepare("SELECT id FROM users WHERE role='driver' AND active=1 AND party=?").all(String(row.driver))) ids.add(r.id);
-  if (truck && truck.ops_emp) for (const r of D.db.prepare('SELECT id FROM users WHERE employee=? AND active=1').all(truck.ops_emp)) ids.add(r.id);
-  else for (const id of staffExact(['ops_mgr'])) ids.add(id);
-  if (actor && actor.id) ids.delete(actor.id);
-  if (!ids.size) return 0;
-  const plate = truck && truck.head_plate ? ` — الشاحنة ${truck.head_plate}` : '';
-  const lane = [row.from_place, row.to_place].filter(Boolean).join(' ← ');
-  return notify([...ids], { title: 'نقلة جديدة اتسندت لك', body: `الرحلة ${code}${lane ? ' (' + lane + ')' : ''}${plate}. افتح تطبيق السواق وشوف تفاصيل الرحلة.`, url: '/driver/', tag: 'trip-assigned-' + code, kind: 'trip_assigned', ref_type: 'operations', ref_code: code });
+// إشعار السواق لما النقلة تتسند له أو تتغيّر لسائق تاني (قرار Main 2026-12-10).
+// المستلمون: حساب/حسابات السائق — إما users.role='driver' وparty=كود السائق، أو drivers.user_id المربوط بالحساب.
+function driverUsers(code) {
+  const ids = new Set(); const c = String(code || '').trim(); if (!c) return [];
+  try { for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role='driver' AND party=?").all(c)) ids.add(r.id); } catch (e) {}
+  try { const d = D.db.prepare('SELECT user_id FROM drivers WHERE code=?').get(c); if (d && d.user_id) { const u2 = D.db.prepare('SELECT id FROM users WHERE id=? AND active=1').get(d.user_id); if (u2) ids.add(u2.id); } } catch (e) {}
+  return [...ids];
+}
+function driverAssigned(code, o, actor) { return safe(() => {
+  const drv = String((o && o.driver) || '').trim(); if (!drv || !code) return 0;
+  let ids = driverUsers(drv);
+  if (actor && actor.id) ids = ids.filter(id => id !== actor.id);
+  if (!ids.length) return 0;
+  const from = String((o && o.from_place) || ''), to = String((o && o.to_place) || '');
+  const day = String((o && (o.start_date || o.date)) || '').slice(0, 10);
+  return notify(ids, { title: 'نقلة جديدة عليك', body: `النقلة ${code}${from ? ' من ' + from : ''}${to ? ' إلى ' + to : ''}${day ? ' — ' + day : ''}. افتح التطبيق للتفاصيل.`, url: '/driver/', tag: 'drv-assign-' + code, type: 'trip', kind: 'trip', ref_type: 'operations', ref_code: code });
 }); }
-
 const PAY_TYPES = ['تحصيل من عميل', 'سداد لمورد'];
 function payment(code, row, actor) { return safe(() => {
   if (!row || !PAY_TYPES.includes(String(row.type || ''))) return 0;

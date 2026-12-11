@@ -154,10 +154,9 @@ function migrate() {
   }
   // ---- تثبيت بيانات النقلات القديمة (آمن للتكرار): مورد وملاك الشاحنة، وتصنيف العميل ----
   for (const [snap, col] of [['supplier_snap', 'supplier'], ['owner1_snap', 'owner1'], ['owner2_snap', 'owner2']]) db.exec(`UPDATE operations SET ${snap}=(SELECT ${col} FROM trucks WHERE trucks.code=operations.truck) WHERE ${snap} IS NULL`);
-  db.exec(`UPDATE operations SET c_class=(SELECT COALESCE(p.tax_class, CASE WHEN p.type='عميل باطن' THEN 'مقاول' ELSE NULL END) FROM offers f JOIN parties p ON p.code=f.client WHERE f.code=operations.offer) WHERE c_class IS NULL`);   // DEV-057: مفيش افتراضي «شركة»
+  db.exec(`UPDATE operations SET c_class=(SELECT COALESCE(p.tax_class, CASE WHEN p.type='عميل باطن' THEN 'مقاول' ELSE 'شركة' END) FROM offers f JOIN parties p ON p.code=f.client WHERE f.code=operations.offer) WHERE c_class IS NULL`);
   // PH-19-F19: العميل القديم من غير نوع بيتعبّى بنفس القيمة اللي كانت بتتحسب تلقائيًا (باطن = مقاول، غير كده = شركة): السلوك ما بيتغيّرش (آمن للتكرار)
-  // DEV-057: شيلنا الافتراضي «شركة». الأطراف القديمة اللي اتكتب عليها الافتراضي بترجع «غير مصنّف» مرة واحدة، وتأكيد الضريبة عليها بيتوقف لحد ما حد يصنّفها.
-  if (!flag('tax_class_unset_done')) { db.exec(`UPDATE parties SET tax_class=NULL WHERE type LIKE 'عميل%' AND tax_class='شركة'`); setFlag('tax_class_unset_done'); }
+  db.exec(`UPDATE parties SET tax_class=CASE WHEN type='عميل باطن' THEN 'مقاول' ELSE 'شركة' END WHERE type LIKE 'عميل%' AND (tax_class IS NULL OR tax_class='')`);
   // عروض لها سعر من قبل تفعيل سجل التفاوض: سعرها الحالي يدخل السجل كأول سطر (آمن للتكرار)
   db.exec(`INSERT INTO offer_prices(offer,price,side,reason,final,by,by_name,at) SELECT code, price, 'عرض ديزل', 'سعر مسجَّل قبل تفعيل سجل التفاوض', CASE WHEN status='تم الاتفاق' THEN 1 ELSE 0 END, created_by, created_by, COALESCE(updated_at, created_at) FROM offers WHERE price IS NOT NULL AND price > 0 AND code NOT IN (SELECT offer FROM offer_prices)`);
   // ---- العهدة والعجز أصبحا سجلات مستقلة مربوطة بالنقلة: أرقام الخانات القديمة تتحول لسجلات بنفس القيم (الأرصدة لا تتغير). آمن للتكرار. ----
@@ -226,14 +225,10 @@ function migrate() {
   // ضريبة القيمة المضافة بقت اختيارية لكل العملاء وبتأكيد الحسابات (11 أكتوبر 2026). النقلات الموجودة لعملاء (شركة / فرد) كانت ضريبتها تلقائية: بتتسجل عليها "مؤكدة" زي ما هي، فمفيش رصيد بيتغير بالترقية. مرة واحدة فقط
   if (!flag('vat_confirm_done')) {
     const oc = new Set(db.prepare('PRAGMA table_info(operations)').all().map(r => r.name)); const FLEX = ['مقاول', 'مكتب'];
-    // DEV-057: كان هنا تحويل تلقائي بيأكد الضريبة على كل النقلات اللي تصنيفها مش (مقاول/مكتب) — قنبلة موقوتة على أي قاعدة فيها بيانات.
-    // اتشال التحويل نهائيًا. بقى بيسجّل بس إحصائية في التدقيق بعدد اللي كان هيتأكد، والضريبة تفضل «لم تتأكد» لحد ما الحسابات تأكدها بنفسها.
-    if (oc.has('c_vat')) { const cls = oc.has('c_class') ? 'o.c_class' : 'NULL';
-      try { const rows = db.prepare(`SELECT o.code, o.c_vat, o.c_rate cr, ${cls} cc, p.tax_class tc, p.type pt FROM operations o LEFT JOIN offers f ON f.code=o.offer JOIN parties p ON p.code=f.client`).all();
-        const would = rows.filter(r => { const tc = r.cc || r.tc || (r.pt === 'عميل باطن' ? 'مقاول' : ''); const was = FLEX.includes(tc) ? r.c_vat === 'نعم' : true; return was && r.c_vat !== 'نعم' && r.cr != null; });
-        try { db.prepare('INSERT INTO audit(at,user,action,entity,code,detail) VALUES(?,?,?,?,?,?)').run(new Date().toISOString(), 'system', 'vat_autoconfirm_disabled', 'operations', '', JSON.stringify({ would_confirm: would.length })); } catch (e2) { try { console.log('vat_autoconfirm_disabled audit failed: ' + String(e2.message).slice(0, 120)); } catch (e3) {} }
-      } catch (e) {}
-    }
+    if (oc.has('c_vat')) { const cls = oc.has('c_class') ? 'o.c_class' : 'NULL'; const up = db.prepare("UPDATE operations SET c_vat='نعم', c_vat_by='تحويل تلقائي' WHERE code=?"); const upB = (() => { try { return db.prepare("UPDATE rent_bills SET vat='نعم', vat_by='تحويل تلقائي' WHERE operation=? AND (vat IS NULL OR vat='')"); } catch { return null; } })(); db.exec('BEGIN');
+      try { for (const r of db.prepare(`SELECT o.code, o.c_vat, o.c_rate cr, ${cls} cc, p.tax_class tc, p.type pt FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties p ON p.code=f.client`).all()) { const tc = r.cc || r.tc || (r.pt === 'عميل باطن' ? 'مقاول' : r.pt ? 'شركة' : ''); const was = FLEX.includes(tc) ? r.c_vat === 'نعم' : true;
+          if (was && r.c_vat !== 'نعم' && r.cr != null) up.run(r.code); if (was && upB) upB.run(r.code); }
+        db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } }
     setFlag('vat_confirm_done');
   }
   // تصحيح للتحويل اللي فوق: النقلة اللي لسه من غير سعر عميل ملهاش فاتورة، فضريبتها ترجع (لم تتأكد) والحسابات تأكدها بعد الفاتورة النهائية. من غير أثر على أي رصيد. مرة واحدة فقط
@@ -345,7 +340,7 @@ function audit(user, action, entity, code, detail) {
 let _ALOG = null;
 function alog(o) { try { if (!_ALOG) _ALOG = require('./actionlog'); _ALOG.log(o); } catch (e) { } }
 // ---- وسم بيانات الاختبار (PH-02-F04): عمود is_test على الكيانات الرئيسية، ووسم تلقائي لأي سجل جديد من بيئة test ----
-const TEST_ENTITIES = ['parties', 'drivers', 'trucks', 'offers', 'operations', 'ledger', 'expenses', 'custody', 'rent_bills', 'campaigns', 'content_items', 'signups', 'interactions', 'places'];
+const TEST_ENTITIES = ['parties', 'drivers', 'trucks', 'offers', 'operations', 'ledger', 'expenses', 'custody', 'rent_bills', 'campaigns', 'content_items', 'signups', 'interactions'];
 function isTestEnv() { let n = ''; try { n = String((getSettings() || {}).env_name || '').trim().toLowerCase(); } catch {} if (n) return n === 'test'; return /(^|[\/.-])test([\/.-]|$)/i.test(String(DATA_DIR)); }
 function ensureTestColumns() { for (const e of TEST_ENTITIES) { try { const cols = new Set(db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name)); if (!cols.has('is_test')) db.exec(`ALTER TABLE "${e}" ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0`); } catch {} } }
 function isTestRow(e, code) { if (!TEST_ENTITIES.includes(e) || !code) return false; try { const r = db.prepare(`SELECT is_test FROM "${e}" WHERE code=?`).get(code); return !!(r && r.is_test); } catch { return false; } }
@@ -354,8 +349,6 @@ function getRow(e, code) { return db.prepare(`SELECT * FROM "${e}" WHERE code=?`
 
 function pad(n, w = 3) { return String(n).padStart(w, '0'); }
 function nextCode(e, row) {
-  // بيلف بـwithTest: ترقيم الأكواد لازم يشوف صفوف الاختبار كمان وإلا يتكرر الكود
-  return withTest(() => {
   const def = M.entities[e];
   let prefix, like;
   if (e === 'parties') { prefix = M.PARTY_TYPES[row.type]; like = prefix + '-%'; }
@@ -367,7 +360,6 @@ function nextCode(e, row) {
   const r = db.prepare(`SELECT code FROM "${e}" WHERE code LIKE ? ORDER BY CAST(substr(code, length(?)+2) AS INTEGER) DESC LIMIT 1`).get(like, prefix);
   const n = r ? parseInt(r.code.slice(prefix.length + 1), 10) + 1 : 1;
   return `${prefix}-${pad(n, e === 'ledger' ? 5 : e === 'offers' ? 6 : 3)}`;   // 2026-12-06: الطلبات 6 أرقام
-  });
 }
 function insert(e, obj, user) {
   if (e === 'tasks' && obj.status === 'منفذ') obj = Object.assign({}, obj, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
@@ -387,8 +379,7 @@ function update(e, code, patch, user) {
   const keys = Object.keys(patch); if (!keys.length) return;
   const sets = keys.map(k => `"${k}"=?`).join(',') + ',updated_at=?,updated_by=?';
   db.prepare(`UPDATE "${e}" SET ${sets} WHERE code=?`).run(...keys.map(k => patch[k] ?? null), now(), user, code);
-  const _act = (e === 'operations' && patch && patch.status === 'ملغاة') ? 'op_cancel' : 'update';   // DEV-302: إلغاء النقلة ليه اسم حركة واضح (سطر واحد، نفس المحتوى)
-  bump(); audit(user, _act, e, code, patch); alog({ action: _act, entity: e, entity_id: code, after: patch });
+  bump(); audit(user, 'update', e, code, patch); alog({ action: 'update', entity: e, entity_id: code, after: patch });
 }
 function remove(e, code, user) { db.prepare(`DELETE FROM "${e}" WHERE code=?`).run(code); bump(); audit(user, 'delete', e, code); alog({ action: 'delete', entity: e, entity_id: code }); }
 function tx(fn) { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (err) { db.exec('ROLLBACK'); bump(); throw err; } }
@@ -445,112 +436,4 @@ if (process.env.PW_AUDIT === '1') {
   } catch (e) { console.error('pw_audit setup failed:', e && e.message); }
 }
 
-// =======================================================================================
-// طبقة فلتر بيانات الاختبار — مكان واحد بدل ٩٢ موضع (2026-12-11، موافقة محمد)
-// كل قراءة (SELECT/WITH) على الجداول الستة بتستثني is_test=1 تلقائيًا، بشرط إن العمود موجود.
-// الكتابة (INSERT/UPDATE/DELETE) مش بتتلمس خالص.
-// شاشة إدارة عايزة تعرض التجريبي: D.withTest(() => ...)
-// على بيئة التيست الطبقة مقفولة أصلًا (كل الصفوف هناك تجريبية). FORCE_TEST_FILTER=1 بيشغّلها قسرًا للتجربة.
-// ملاحظات تنفيذ مهمة (بعد لفّة 2026-12-11):
-//  * testFilterOn بتتحسب مرة واحدة وبتتخزن — كانت بتستدعي isTestEnv → getSettings → db.prepare → هنا، لفّة لا نهائية.
-//  * أثناء حسابها _tfBusy بيقفل الفلترة مؤقتًا فمفيش أي إعادة دخول.
-//  * أي SQL فيه الفلتر أصلًا مش بيتلف تاني (idempotent).
-//  * المسح بالسلاسل (indexOf) مش بتعبير نمطي.
-// =======================================================================================
-const TEST_FILTER_TABLES = ['operations', 'places', 'trucks', 'drivers', 'offers', 'parties'];
-const TEST_FILTER_SQL = "CAST(ifnull(is_test,'0') AS INTEGER)=0";
-const _showTestCtx = new AsyncLocalStorage();
-const withTest = (fn, ...a) => _showTestCtx.run(true, fn, ...a);
-const showTest = () => _showTestCtx.getStore() === true;
-let _tfOn = null;
-let _tfBusy = false;
-function testFilterOn() {
-  if (process.env.FORCE_TEST_FILTER === '1') return true;
-  if (_tfOn !== null) return _tfOn;
-  if (_tfBusy) return true;                     // جوه الحساب: مانع إعادة الدخول
-  _tfBusy = true;
-  try { _tfOn = !isTestEnv(); } catch (e) { _tfOn = true; } finally { _tfBusy = false; }
-  return _tfOn;
-}
-const _rawPrepare = db.prepare.bind(db);
-const _isTestCol = new Map();
-function tableHasIsTest(t) {
-  if (_isTestCol.has(t)) return _isTestCol.get(t);
-  let v = false;
-  try { v = _rawPrepare('PRAGMA table_info("' + t + '")').all().some((r) => r.name === 'is_test'); } catch (e) { v = false; }
-  _isTestCol.set(t, v);
-  return v;
-}
-const refreshTestColumns = () => { _isTestCol.clear(); return TEST_FILTER_TABLES.map((t) => t + '=' + (tableHasIsTest(t) ? 'yes' : 'no')).join(' '); };
-const _ALIAS_STOP = new Set(['where', 'on', 'group', 'order', 'limit', 'left', 'right', 'inner', 'outer', 'cross', 'join', 'using', 'set', 'values', 'select', 'union', 'having', 'as', 'natural', 'window', 'returning', 'when', 'then', 'else', 'end', 'and', 'or', 'from', 'indexed', 'not', 'exists', 'offset']);
-const _isWordCh = (ch) => !!ch && (/[A-Za-z0-9_$]/.test(ch));
-function _findTableRefs(text) {
-  const refs = [];
-  const low = text.toLowerCase();
-  for (let i = 0; i < low.length; i++) {
-    const isFrom = low.startsWith('from', i);
-    const isJoin = low.startsWith('join', i);
-    if (!isFrom && !isJoin) continue;
-    if (_isWordCh(low[i - 1])) continue;
-    let j = i + 4;
-    if (!/\s/.test(low[j] || '')) continue;
-    while (j < low.length && /\s/.test(low[j])) j++;
-    const quote = (low[j] === '"' || low[j] === '`' || low[j] === '[') ? low[j] : null;
-    if (quote) j++;
-    const startName = j;
-    while (j < low.length && /[a-z0-9_]/.test(low[j])) j++;
-    const tbl = low.slice(startName, j);
-    if (!TEST_FILTER_TABLES.includes(tbl)) continue;
-    if (quote && (low[j] === '"' || low[j] === '`' || low[j] === ']')) j++;
-    refs.push({ kw: low.slice(i, i + 4), tbl, kwAt: i, nameEnd: j });
-    i = j - 1;
-  }
-  return refs;
-}
-function rewriteTestFilter(sql) {
-  const text = String(sql == null ? '' : sql);
-  if (_tfBusy) return null;                                            // جوه حساب الفلتر: مفيش فلترة
-  if (text.indexOf(TEST_FILTER_SQL) !== -1) return null;                // متفلتر قبل كده
-  if (!testFilterOn()) return null;                                     // التيست: مفيش فلتر
-  const head = text.replace(/^\s+/, '').slice(0, 8).toLowerCase();
-  if (!(head.startsWith('select') || head.startsWith('with'))) return null;
-  const refs = _findTableRefs(text).filter((r) => tableHasIsTest(r.tbl));
-  if (!refs.length) return null;
-  let out = '', last = 0;
-  for (const r of refs) {
-    let i = r.nameEnd, alias = r.tbl, consume = 0;
-    const m = /^\s+(?:as\s+)?([A-Za-z_][A-Za-z0-9_]*)/i.exec(text.slice(i));
-    if (m && !_ALIAS_STOP.has(m[1].toLowerCase())) { alias = m[1]; consume = m[0].length; }
-    out += text.slice(last, r.kwAt) + r.kw + ' (SELECT * FROM ' + r.tbl + ' WHERE ' + TEST_FILTER_SQL + ') ' + alias;
-    last = i + consume;
-  }
-  return out + text.slice(last);
-}
-const _filterCache = new Map();
-const _tfStats = { filtered: 0, bypassed: 0, plain: 0 };
-function _filteredStmt(text) { let st = _filterCache.get(text); if (!st) { st = _rawPrepare(text); _filterCache.set(text, st); } return st; }
-db.prepare = function (sql) {
-  const text = String(sql);
-  const plain = _rawPrepare(text);
-  const rw = rewriteTestFilter(text);
-  if (!rw) { _tfStats.plain++; return plain; }
-  const filtered = _filteredStmt(rw);
-  const pick = () => { if (showTest()) { _tfStats.bypassed++; return plain; } _tfStats.filtered++; return filtered; };
-  return {
-    get: (...a) => pick().get(...a),
-    all: (...a) => pick().all(...a),
-    iterate: (...a) => pick().iterate(...a),
-    run: (...a) => pick().run(...a),
-    columns: () => plain.columns(),
-    setReadBigInts: (v) => { plain.setReadBigInts(v); filtered.setReadBigInts(v); },
-    setAllowBareNamedParameters: (v) => { plain.setAllowBareNamedParameters(v); filtered.setAllowBareNamedParameters(v); },
-    sourceSQL: text,
-  };
-};
-const testFilterStats = () => Object.assign({}, _tfStats, { on: testFilterOn(), cache: _filterCache.size, columns: TEST_FILTER_TABLES.map((t) => t + '=' + (tableHasIsTest(t) ? 'yes' : 'no')).join(' ') });
-
-module.exports = { backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
-
-// DEV-302: أسماء الحركات اللي معناها «تعديل على السجل» — أي قارئ للتدقيق يستخدم الثابت ده بدل ما يكتب 'update' بإيده
-const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);
-module.exports.AUDIT_UPDATE_ACTS = AUDIT_UPDATE_ACTS;
+module.exports = { backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow };

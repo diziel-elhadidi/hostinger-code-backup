@@ -94,14 +94,6 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
         const have = new Set(D.db.prepare("SELECT DISTINCT kind FROM attachments WHERE entity='trucks' AND ref_code=?").all(r.code).map(x => x.kind)); const miss = need.filter(k => !have.has(k));
         if (miss.length) throw bad('ارفع مستندات الشاحنة المطلوبة قبل الاعتماد: ' + miss.join('، ') + (r.type ? ` (نوع المركبة: ${r.type})` : ''));
         if (String(r.poa_state || '') === 'مستني توكيل') throw bad('العربية مستنية توكيل: الاسم في الرخصة مش مطابق لاسم المالك المسجل، ومفيش توكيل مرفوع. ارفع التوكيل الأول.');
-        // DEV-260: مينفعش تعتمد عربية ترخيصها أو تأمينها مش مسجّل أو منتهي — الترخيص الفاضي = غير مرخص
-        const _liss = require('./licgate').truckIssues(r.code);
-        if (_liss.length) throw bad('مينفعش اعتماد العربية: ' + _liss.map((x) => x.msg).join(' · '));
-        // DEV-260: ولا عربية ناقصة أي خطوة من بياناتها الأساسية (٤ من ٤)
-        const _def = (require('./incomplete').DEFS || []).find((d) => d.key === 'trucks');
-        if (_def) { const _row = D.db.prepare('SELECT * FROM trucks WHERE code=?').get(r.code) || {};
-          const _miss = _def.steps.filter((x) => !x[1](_row)).map((x) => x[0]);
-          if (_miss.length >= 1) throw bad('مينفعش اعتماد العربية: ناقصة ' + _miss.length + ' من ' + _def.steps.length + ' بيانات أساسية (' + _miss.join('، ') + '). كمّلها الأول، والحفظ كمسودة مسموح.'); }
       }
       if (e === 'drivers') { const miss = [!/^\d{14}$/.test(String(r.national_id || '').trim()) && 'الرقم القومي (14 رقم)', !String(r.license_no || '').trim() && 'رقم رخصة القيادة', !r.license_exp && 'انتهاء رخصة القيادة'].filter(Boolean); if (miss.length) throw bad('بيانات السائق ناقصة قبل الاعتماد: ' + miss.join('، ')); }   // PH-06-F04: التسجيل مفتوح، والاعتماد يشترط الرخصة والبطاقة
       if (e === 'parties' && b.sales_emp) { const em = c.maps.emp.get(String(b.sales_emp)); if (!em || em.role !== 'سيلز') throw bad('موظف السيلز غير صحيح'); patch.sales_emp = em.code; }

@@ -94,7 +94,7 @@ var ADV = {};
 
   ADV.growth = async (main, tabArg) => {
     const meta = await api('growth/meta'); let tab = tabArg || ADV._gtab || 'content'; ADV._gtab = tab;
-    const tabs = [['content', 'المحتوى'], ['campaigns', 'الحملات'], ...(canRew() ? [['rewards', 'المكافآت']] : []), ['report', 'التقرير الأسبوعي'], ...(['admin', 'executive'].includes(user().role) ? [['settings', 'إعدادات النمو']] : []), ...(isMgr() ? [['referral', 'أكواد الإحالة']] : [])];
+    const tabs = [['content', 'المحتوى'], ['campaigns', 'الحملات'], ...(canRew() ? [['rewards', 'المكافآت']] : []), ['report', 'التقرير الأسبوعي'], ...(['admin', 'executive'].includes(user().role) ? [['settings', 'إعدادات النمو']] : [])];
     const body = h('div', {}); const bar = h('div', { class: 'optabs', role: 'tablist' }, tabs.map(([k, l]) => h('button', { class: 'optab' + (k === tab ? ' on' : ''), onclick: () => { ADV.growth(main, k); } }, l)));
     main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'مركز النمو')), bar, body);
     const again = () => ADV.growth(main, tab);
@@ -122,36 +122,6 @@ var ADV = {};
       const d = await api('growth/rewards'); const act = (r, what) => noteDlg(what === 'pay' ? 'صرف المكافأة' : 'إلغاء المكافأة', 'ملاحظة القرار (إجباري)', async (n) => { await api(`growth/rewards/${r.id}/${what}`, { method: 'POST', body: { note: n } }); toast('تم'); again(); });
       body.replaceChildren(h('div', { class: 'asst-chk warn' }, d.rule), h('p', {}, `مستحق: ${d.totals.eligible} • اتصرف: ${d.totals.paid} • العدد: ${d.totals.count}`),
         tb(['المُحيل', 'المُحال', 'النوع', 'أول رحلة مقفولة', 'القيمة', 'الحالة', 'ملاحظة', ''], d.rewards.map(r => h('tr', {}, h('td', {}, r.referrer), h('td', { dir: 'ltr' }, r.referred), h('td', {}, r.referred_kind), h('td', { dir: 'ltr' }, r.trip), h('td', {}, r.amount), h('td', {}, bd(r.status, r.status_label)), h('td', {}, r.note), h('td', {}, r.status === 'eligible' && isMgr() ? [h('button', { class: 'btn sm', onclick: () => act(r, 'pay') }, 'صرف'), ' ', h('button', { class: 'btn danger sm', onclick: () => act(r, 'void') }, 'إلغاء')] : null))), 'لسه مفيش مكافآت مستحقة'));
-    } else if (tab === 'referral') {
-      // أكواد الإحالة (قرار محمد 2026-12-11): إصدار كود لعميل أو مالك، وقايمة الأكواد الشخصية لكل حساب
-      const d = await api('referral/codes');
-      const kd = sel(d.kinds.map(k => [k.key, k.name + (k.required ? ' (مطلوب في التسجيل)' : '')]), 'client');
-      const ph = h('input', { dir: 'ltr', inputmode: 'tel', placeholder: '01012345678' });
-      const nt = h('input', { placeholder: 'ملاحظة (اختياري)' });
-      const out = h('div', {});
-      const doIssue = async () => { out.textContent = ''; try { await api('referral/codes', { method: 'POST', body: { kind: kd.value, phone: ph.value, note: nt.value } }); ph.value = ''; nt.value = ''; await again(); } catch (e) { out.textContent = e.message || 'مش عارف أصدر الكود'; } };
-      let rw = { rows: [], totals: {}, amount: 50 }; try { rw = await api('referral/rewards'); } catch (e) {}
-      const act = async (r, action, note) => { try { await api('referral/rewards/' + r.id + '/review', { method: 'POST', body: { action, note } }); again(); } catch (e) { toast(e.message || 'مش عارف', true); } };
-      const rwBox = h('div', { class: 'panel', style: 'margin-top:10px' },
-        h('h4', {}, 'مكافآت الإحالة'),
-        h('p', { class: 'muted' }, `القيمة: ${rw.amount || 50} جنيه لكل رحلة مقفولة ماليًا للعميل المُحال. مستحق: ${(rw.totals || {}).amount_due || 0} • اتصرف: ${(rw.totals || {}).amount_paid || 0} • العدد: ${(rw.totals || {}).count || 0}`),
-        tb(['النقلة', 'المُحيل', 'المُحال', 'الكود', 'القيمة', 'الحالة', 'ملاحظة المراجعة', ''], (rw.rows || []).map(r => h('tr', {},
-          h('td', { dir: 'ltr' }, r.trip_code), h('td', {}, r.ref_name || r.ref_user || ''), h('td', {}, r.referred_name || ''), h('td', { dir: 'ltr' }, r.code || ''),
-          h('td', {}, String(r.amount)), h('td', {}, r.status), h('td', { class: 'muted' }, r.review_note || ''),
-          h('td', {}, r.status === 'مستحق' ? h('span', {}, h('button', { class: 'btn ghost', onclick: () => act(r, 'approve', '') }, 'اعتماد'), h('button', { class: 'btn ghost', onclick: () => act(r, 'cancel', 'إلغاء من شاشة المكافآت') }, 'إلغاء'))
-            : r.status === 'معتمد' ? h('button', { class: 'btn ghost', onclick: () => act(r, 'pay', '') }, 'تسجيل الصرف') : null)))));
-      body.replaceChildren(
-        h('div', { class: 'panel' }, h('h4', {}, 'إصدار كود جديد'),
-          h('div', { class: 'grid' }, fld('نوع الحساب', kd), fld('رقم الموبايل', ph), fld('ملاحظة', nt)),
-          h('div', { class: 'actions', style: 'justify-content:flex-start' }, h('button', { class: 'btn gold', onclick: doIssue }, 'إصدار الكود')),
-          out),
-        h('p', { class: 'muted' }, 'الكود بيتولد على السيرفر، مربوط بالرقم والنوع، ويتستخدم مرة واحدة. الكود الشخصي لكل حساب بيتولد لوحده وبيظهر في «حسابي» بتاع صاحبه، وده اللي بيتورّث وبيتحسب منه مكافأة الإحالة.'),
-        tb(['الكود', 'النوع', 'الرقم', 'الحالة', 'شخصي', 'استخدامات', 'انتهاء', ''], d.codes.map(r => h('tr', {},
-          h('td', { dir: 'ltr' }, r.code), h('td', {}, r.kind_name || r.kind), h('td', { dir: 'ltr' }, r.phone || ''), h('td', {}, r.status),
-          h('td', {}, r.personal ? 'أيوه' : 'لأ'), h('td', {}, String(r.uses || 0)),
-          h('td', { dir: 'ltr' }, r.personal ? 'بلا انتهاء' : (r.expires_at ? String(r.expires_at).slice(0, 10) : '')),
-          h('td', {}, (r.status_key === 'issued' && !r.personal) ? h('button', { class: 'btn ghost', onclick: async () => { try { await api('referral/codes/' + r.id + '/revoke', { method: 'POST' }); again(); } catch (e) {} } }, 'إلغاء') : null)))));
-      body.append(rwBox);
     } else if (tab === 'report') {
       const to = h('input', { type: 'date', value: ADV._gto || new Date().toISOString().slice(0, 10) }); const box = h('div', {});
       const load = async () => { ADV._gto = to.value; const r = await api('growth/report?to=' + to.value); box.replaceChildren(h('p', { class: 'muted' }, `من ${r.from} إلى ${r.to}. ${r.note}`), h('p', {}, `تسجيلات جديدة: ${r.signups.new} • معتمدة: ${r.signups.approved}`),
