@@ -261,7 +261,15 @@ let upgradeBackup = '';   // مسار نسخة ما قبل الترقية
     if (!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='settings'").get()) return;   // قاعدة جديدة فاضية
     const cur = db.prepare("SELECT v FROM settings WHERE k='schema_ver'").get(); if (cur && cur.v === JSON.stringify(SCHEMA_VER)) return;
     const dir = path.join(DATA_DIR, 'backups'); fs.mkdirSync(dir, { recursive: true }); const file = path.join(dir, `before-upgrade-${SCHEMA_VER}-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}.db`);
-    db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`); upgradeBackup = file; console.log('pre-upgrade backup:', file);
+    const existed = fs.existsSync(file);
+    try { db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`); } catch (e) { if (!existed) fs.rmSync(file, { force: true }); throw e; }   // نسخة ناقصة ما تتسابش
+    upgradeBackup = file; console.log('pre-upgrade backup:', file);
+    // سقف نسختين لنفس رقم الترقية: أول نسخة (قبل أي محاولة) وآخر نسخة. نسخ الترقيات التانية و app-* ما بتتلمسش
+    try {
+      const mine = fs.readdirSync(dir).filter(f => f.startsWith(`before-upgrade-${SCHEMA_VER}-`) && f.endsWith('.db')).map(f => path.join(dir, f))
+        .filter(f => f !== file).sort((a, b) => fs.statSync(a).mtimeMs - fs.statSync(b).mtimeMs);
+      for (const f of mine.slice(1)) fs.unlinkSync(f);
+    } catch (e) { console.error('pre-upgrade backup prune failed:', e.message); }
   } catch (e) { console.error('pre-upgrade backup failed:', e.message); }
 })();
 migrate();

@@ -17,7 +17,8 @@
 
 ## النشر على Hostinger
 - النشر بملف مضغوط من hPanel ← ops.diziel.app ← Deployments ← Settings and redeploy ← Upload new files. نقطة التشغيل `hostinger.js`.
-- الملف المضغوط فيه: `package.json`، كل ملفات `*.js` في الجذر (من غير `test/` و`incoming/` و`tools/`)، فولدر `public`، و`README.md`.
+- الملف المضغوط فيه: `package.json`، كل ملفات `*.js` في الجذر (من غير `test/` و`incoming/` و`tools/`)، و`dash-triggers.sql` في الجذر، فولدر `public`، و`README.md`.
+- **قبل الرفع** اتأكد إن `dash-triggers.sql` ظاهر في جذر محتويات الملف المضغوط (`unzip -Z1 <الملف>.zip | grep -x dash-triggers.sql`). من غيره موافقة المالك مش هتتفعّل.
 - البيانات في `DATA_DIR` برة فولدر النشر، فالنشر ما بيمسحش بيانات.
 - ما ترفعش أي ملف في خانة "Import .env"، وما تغيّرش إعدادات الدومين.
 - بعد النشر: اتأكد من النظام الحي **قراءة بس** (من غير ما تسجّل بيانات تجريبية على النظام الحي).
