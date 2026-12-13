@@ -2127,7 +2127,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   // ---- supplier change requests (custom) ----
   if (p[0] === 'supplier_change_requests') {
     const def = M.entities.supplier_change_requests; if (!def.read.includes(u.role)) throw forbid();
-    if (method === 'GET') return send(res, 200, K.computeAll().R.supplier_change_requests.filter(r => EX.canSeeRow('supplier_change_requests', r, u)).map(r => visibleRow('supplier_change_requests', r, u)));
+    if (method === 'GET') { const _rows = K.computeAll().R.supplier_change_requests.filter(r => EX.canSeeRow('supplier_change_requests', r, u)).map(r => visibleRow('supplier_change_requests', r, u)); if (!_rows.length && typeof D.sampleRows === 'function') { const _s = D.sampleRows('supplier_change_requests'); if (_s && _s.length) return send(res, 200, _s.map((r) => Object.assign({}, r, { _sample: 1 })), { 'X-Sample': '1' }); } return send(res, 200, _rows); }
     if (method === 'POST' && !p[1]) {
       if (!def.create.includes(u.role)) throw forbid(); const b = await readBody(req); const c = K.computeAll(); const t = c.maps.trk.get(b.truck); if (!t) throw bad('الشاحنة غير موجودة');
       const ns = c.maps.par.get(b.new_supplier); if (!ns || ns.type !== 'مورد') throw bad('المورد الجديد غير صحيح'); if (!AP.isApproved(ns)) throw bad('المورد الجديد لسه مش معتمد من الإدارة'); if (ns.code === t.supplier) throw bad('هذا هو المورد الحالي بالفعل'); if (!String(b.reason || '').trim()) throw bad('اكتب سبب التغيير');
@@ -2432,7 +2432,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     const rows = comp.R[e].filter(r => !hideRow(r)).map(r => withArch(r, visibleRow(e, r, u))); if (!rows.length && typeof D.sampleRows === 'function') { const _smp = D.sampleRows(e); if (_smp && _smp.length) return send(res, 200, _smp.map((r) => Object.assign({}, r, { _sample: 1 })), { 'X-Sample': '1' }); }
     if (e === 'offers') for (const r of rows) { const _n = String(r.approval_note || ''); r.below_cost = _n.includes('قبول تحت التكلفة') ? 'نعم' : 'لا'; r.below_cost_reason = _n.includes('قبول تحت التكلفة') ? (_n.split('\n')[0].replace('قبول تحت التكلفة:', '').trim() || null) : null; }   // 2026-12-10 (قرار محمد): البيع تحت التكلفة ظاهر كعمود في تقرير العروض
 
-    if (!LS.hasParams(url.searchParams)) return send(res, 200, rows);
+    if (!LS.hasParams(url.searchParams)) { const _hid = comp.R[e].filter((r) => K.TEST_FLAG(r)).length; return send(res, 200, rows, _hid > 0 ? { 'X-Test-Hidden': String(_hid) } : undefined); }
     // 2026-12-08 (قرار محمد): المؤرشف بعمود is_archived بيدخل شاشة (الأرشيف) — الصف بيفضل في الداتابيز ومش صالح للربط لحد ما يترجع
     try { const seen = new Set(rows.map(r => r.code)); for (const r of D.db.prepare('SELECT * FROM "' + e + '" WHERE is_archived=1').all()) { if (seen.has(r.code) || hideRow(r)) continue; rows.push(Object.assign(visibleRow(e, r, u), { _arch: 1 })); } } catch (err) { }
     return send(res, 200, LS.applyList(rows, def, url.searchParams));

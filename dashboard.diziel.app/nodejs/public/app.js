@@ -64,10 +64,25 @@ function dzSampleBadge(on) {
   } else if (b) { b.remove(); }
 }
 window.addEventListener("hashchange", () => dzSampleBadge(false));
+// TEST_HIDDEN_20261214: سطر «فيه N صف تجريبي مخفي — إظهار» في القايمة العامة
+function dzTestHidden(n) {
+  let b = document.getElementById("dz-test-hidden");
+  if (!n) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement("div"); b.id = "dz-test-hidden"; b.dir = "rtl";
+    b.style.cssText = "position:fixed;bottom:0;left:0;right:0;z-index:99998;background:#123a4d;color:#fff;font:600 13px/1.8 system-ui,sans-serif;text-align:center;padding:6px 10px";
+    document.body.appendChild(b); }
+  b.textContent = "فيه " + n + " صف تجريبي مخفي — ";
+  const btn = document.createElement("button"); btn.textContent = "إظهار";
+  btn.style.cssText = "margin-inline-start:6px;padding:2px 10px;border-radius:6px;border:0;cursor:pointer;background:#e0a100;color:#1a1a1a;font-weight:700";
+  btn.onclick = () => { window.__dzShowTest = 1; location.reload(); };
+  b.appendChild(btn);
+}
 async function apiRawCore(path, o = {}) {
   if (path === 'pricing/quote' && o.body && PLACE_AR.size) o = Object.assign({}, o, { body: Object.assign({}, o.body, o.body.from ? { from: placeAr(o.body.from) } : {}, o.body.to ? { to: placeAr(o.body.to) } : {}) });
+  if (window.__dzShowTest && path.indexOf('show_test=') < 0) path += (path.indexOf('?') < 0 ? '?' : '&') + 'show_test=1';
   let r; try { r = await fetch('/api/' + path, { method: o.method || 'GET', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': (typeof APP !== 'undefined' ? APP : '') || '' }, body: o.body ? JSON.stringify(o.body) : undefined, credentials: 'same-origin', signal: o.signal }); }   // X-App-Area: السيرفر بيميّز جلسة العميل (csid) عن جلسة الموظف (sid) على نفس المتصفح (عيب 51797458)
   catch (e0) { if (e0 && e0.name === 'AbortError') throw new Error('تم إلغاء الرفع.'); throw new Error('تعذر الاتصال بالخادم. تأكد من الإنترنت وحاول مرة أخرى.'); }
+  try { if (r && r.headers && r.headers.get("X-Test-Hidden")) dzTestHidden(+r.headers.get("X-Test-Hidden")); } catch (e) {}
   try { if (r && r.headers && r.headers.get("X-Sample") === "1") dzSampleBadge(true); } catch (e) {}
   if (o.method && o.method !== 'GET') WROTE_AT = Date.now();
   let j = null; try { j = await r.json(); } catch {}
