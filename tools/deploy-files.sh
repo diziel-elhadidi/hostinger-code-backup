@@ -20,6 +20,11 @@ for f in "$@"; do
   n=$((n+1))
 done
 echo "copied=$n backup=$BK"
+# بوابة المطابقة: كل ملف لازم يكون بنفس بصمة المصدر بعد النسخ — وإلا الدفعة تتوقف وما تتسجلش خالص
+mism=0
+for f in "$@"; do a=$(md5sum "$SRC/$f" | cut -d' ' -f1); b=$(md5sum "$DST/$f" | cut -d' ' -f1); if [ "$a" != "$b" ]; then echo "MD5_MISMATCH $f src=$a dst=$b"; mism=$((mism+1)); fi; done
+if [ "$mism" -gt 0 ]; then echo "DEPLOY_FILES_ABORTED reason=md5_mismatch files=$mism — مفيش صف سجل ومفيش إعلان نجاح"; exit 1; fi
+echo "md5_match=all files=$n"
 bad=0
 for f in "$@"; do case "$f" in *.js) node --check "$DST/$f" >/dev/null 2>&1 || { echo "CHECK_FAIL $f"; bad=$((bad+1)); };; esac; done
 echo "js_bad=$bad"
