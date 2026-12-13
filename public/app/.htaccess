@@ -19,3 +19,11 @@ AddType application/json .json
     Header always set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
   </FilesMatch>
 </IfModule>
+
+# نسخة main.dart.js باسم فيه الهاش (main-<hash>.js): تتخزن سنة كاملة، والنسخة الجديدة
+# بتاخد اسم جديد فالتحديث بيظهر فورًا. الباقي زي ما هو (no-store)
+<IfModule mod_headers.c>
+  <FilesMatch "^main-[0-9a-f]{6,}\.js$">
+    Header always set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>

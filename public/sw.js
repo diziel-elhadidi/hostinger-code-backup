@@ -1,14 +1,15 @@
 // عامل الخدمة: يخلي التطبيق قابل للتثبيت، ويخزّن الأصول الثابتة (JS/CSS/خطوط/أيقونات) عشان يفتح بسرعة
 // وعلى شبكة ضعيفة، ويعرض صفحة "لا يوجد اتصال" بدل صفحة خطأ المتصفح.
 // الصفحة نفسها بتتراجع من السيرفر كل مرة (فأي نشر جديد يظهر فوراً)، ونداءات /api/ ما بتتحفظش أبداً.
-const CACHE = 'ops-shell-v9';
+const CACHE = 'ops-shell-824177';   // __BUILD__ بيستبدله السيرفر برقم بصمة البناء عند التقديم → كاش جديد مع كل نشر
 const OFFLINE = '/offline.html', GAME = '/boot-fail.js';   // اللعبة بتتخزن عشان تشتغل والنت مقطوع
 const SHELL = [OFFLINE, GAME];
 const STATIC_DIR = /^\/(?:icons|fonts)\//;                 // مجلدات أصول ثابتة
-const STATIC_FILE = /^\/(?:app\.js|style\.css|boot-fail\.js|favicon\.ico)$/;
+const STATIC_FILE = /^\/(?:app\.js|app\.[a-f0-9]{6,40}\.js|style\.css|boot-fail\.js|favicon\.ico)$/;
 const MAX_ASSETS = 80;
 const isStatic = (p) => STATIC_DIR.test(p) || STATIC_FILE.test(p);
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(new Request(u, { cache: 'reload' }))))).then(() => self.skipWaiting())); });
+// التثبيت ما يفشلش لو أصل واحد رجّع خطأ (بوابة/403): النسخة الجديدة لازم تتفعّل عشان تشيل القديمة
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 // الصفحة من السيرفر دايماً. لو الاتصال فشل: محاولة تانية بعد لحظة، وصفحة "لا يوجد اتصال" آخر حل بس.
 // الطلب اللي بيتلغي (تنقل سريع أو إعادة تحميل) ما يعرضش "لا يوجد اتصال" — كان ده سبب ظهور الصفحة والنت شغال.
@@ -32,6 +33,9 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   let url; try { url = new URL(req.url); } catch { return; }
   if (url.origin !== self.location.origin) return;          // جوجل وأي مصدر خارجي: زي ما هو
+  // تطبيق العميل (Flutter) على /app/client/: مش بنعترض ولا طلب واحد ليه — لا تنقّل ولا أصول.
+  // أي تدخّل هنا بيسيب نسخة قديمة/صفحة قفل مكان التطبيق بعد التثبيت.
+  if (/^\/app\/client(\/|$)/.test(url.pathname)) return;
   if (url.pathname === GAME) { e.respondWith(caches.match(GAME).then((hit) => { const net = fetch(req).then((r) => { if (r && r.ok) caches.open(CACHE).then((c) => c.put(GAME, r.clone())); return r; }).catch(() => hit); return hit || net; })); return; }
   if (req.mode === 'navigate') { e.respondWith(pageOrOffline(req)); return; }
   if (isStatic(url.pathname)) e.respondWith(assetFromCache(req).catch(() => Response.error()));

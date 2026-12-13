@@ -501,9 +501,11 @@
   function me() {
     try { return (typeof S !== 'undefined' && S && S.meta && S.meta.user) || null; } catch (e) { return null; }
   }
-  /* غرفة المحرك مفتوحة لأي موظف مسجّل دخول (قرار محمد — ٥ ديسمبر) */
+  /* غرفة المحرك: المالك والإدارة التنفيذية بس (طلب محمد — ٧ ديسمبر؛ supersedes قرار ٥ ديسمبر اللي كان فاتحها لأي موظف) */
   function canSee() {
-    return !!me();
+    var u = me(); if (!u) return false;
+    if (u.is_owner) return true;
+    return ['admin', 'executive'].indexOf(String(u.role)) >= 0;
   }
 
   /* ------------------------------ ستايل مرة واحدة ------------------------------ */

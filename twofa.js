@@ -35,6 +35,7 @@ const K = require('./compute');
     ['twofa_off_at', 'TEXT'],                     // آخر مرة اتوقف فيها التحقق
     ['twofa_off_by', 'TEXT'],
     ['twofa_off_reason', 'TEXT'],
+    ['twofa_grace_by', 'TEXT'],                    // مين منح المهلة اليدوية (شاشة الإدارة) — المهلة اليدوية بس هي اللي بتُحترم
   ]) if (!cols.has(c)) D.db.exec(`ALTER TABLE users ADD COLUMN ${c} ${t}`);
 })();
 
@@ -46,6 +47,19 @@ const EXEMPT_ROLES = ['applicant'];
 const DEFAULT_MANDATORY = STAFF_ROLES.filter((r) => !PARTY_ROLES.includes(r) && !EXEMPT_ROLES.includes(r));
 const DEFAULT_OPTIONAL = PARTY_ROLES.slice();
 const CLASS_AR = { mandatory: 'إجباري', optional: 'اختياري', exempt: 'معفي' };
+
+// ---------- ٢ب) إجباري فورًا لحسابات الكتابة على الفلوس أو المستخدمين (قرار محمد عبر Main 2026-12-11) ----------
+// التعريف بالكود مش بالاسم: الدور اللي عنده create/update/delete على أي كيان مالي، أو بيقدر يدير المستخدمين.
+// دول بيكسروا أي وضع إجبار أو مهلة: ٢FA إجباري من أول دخول، لأن حسابهم بيحرّك فلوس أو بيفتح حسابات.
+const MONEY_ENTITIES = ['ledger', 'custody', 'tax_payments', 'rent_bills', 'expenses', 'shortages'];
+const sensitiveWrite = (role) => {
+  const r = String(role || '');
+  if (r === 'admin') return true;                       // إدارة المستخدمين والصلاحيات
+  for (const k of MONEY_ENTITIES) { const e = M.entities[k]; if (!e) continue;
+    for (const f of ['create', 'update', 'delete']) if ((e[f] || []).includes(r)) return true; }
+  return false;
+};
+const SENSITIVE_ROLES = () => ALL_ROLES.filter(sensitiveWrite);
 const ALL_ROLES = [...new Set([...STAFF_ROLES, ...PARTY_ROLES, ...EXEMPT_ROLES])];
 
 const asList = (v, fallback) => {
@@ -53,7 +67,26 @@ const asList = (v, fallback) => {
   return [...new Set(src.map((x) => String(x || '').trim()).filter((x) => ALL_ROLES.includes(x)))];
 };
 const clampDays = (n) => Math.max(0, Math.min(90, Math.trunc(Number(n) || 0)));
+const GRACE_EXTEND = 7;   // زرار «+٧ أيام» في شاشة الإدارة: مهلة أسبوع لكل حساب، والمالك بيزوّد ٧ أيام كل مرة
 
+// 2026-12-09 (قرار محمد عبر Main): ممنوع تخمين تاريخ. الإعداد هو المصدر الوحيد.
+// لو مش موجود أو مش بصيغة YYYY-MM-DD: خطأ واضح في اللوج + سطر تدقيق مرة واحدة، والفرض بالتاريخ يتوقف
+// (graceUntil بترجع null = مفيش مهلة = مفيش قفل) بدل ما النظام يرجع لتاريخ عدّى ويقفل ناس من غير ما حد يقصد.
+const DEADLINE_RE = /^\d{4}-\d{2}-\d{2}$/;
+// تاريخ حقيقي: الصيغة + إن اليوم موجود فعلًا (2026-13-99 صيغتها صح بس مش تاريخ)
+const validDate = (v) => { if (!DEADLINE_RE.test(v)) return false; const d = new Date(v + 'T00:00:00Z'); return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v; };
+let badDeadlineNote = '';
+function deadlineOf(S) {
+  const raw = S && S.twofa_deadline != null ? String(S.twofa_deadline) : '';
+  if (validDate(raw)) { badDeadlineNote = ''; return raw; }
+  const msg = '[twofa] twofa_deadline مش مضبوط ("' + (raw || 'فاضي') + '") — الفرض بالتاريخ متوقف لحد ما الإعداد يتظبط من شاشة إدارة التحقق';
+  if (badDeadlineNote !== msg) {
+    badDeadlineNote = msg;
+    try { console.error(msg); } catch (e) {}
+    try { D.audit('النظام', 'twofa_deadline_invalid', 'settings', 'twofa', { value: raw || null }); } catch (e) {}
+  }
+  return null;
+}
 function policy() {
   const S = D.getSettings() || {};
   const mandatory = asList(S.twofa_mandatory_roles, DEFAULT_MANDATORY);
@@ -65,13 +98,13 @@ function policy() {
     exempt: EXEMPT_ROLES.slice(),
     mode,                                                        // now = من أول دخول | grace = بعد مهلة أيام | deadline = من تاريخ محدد
     grace_days: clampDays(S.twofa_grace_days),
-    deadline: /^\d{4}-\d{2}-\d{2}$/.test(String(S.twofa_deadline || '')) ? String(S.twofa_deadline) : '2026-12-10',
+    deadline: deadlineOf(S),   // 2026-12-09 (قرار محمد عبر Main): الإعداد بس — مفيش تاريخ مخمّن؛ لو مش صالح: خطأ في اللوج والفرض بالتاريخ متوقف
     require_2fa: !!S.require_2fa,                                // مفتاح قديم: بيفضل شغال ومربوط بوضع deadline
     review_code: !!S.twofa_review_code,                          // هل فيه كود مراجعة ثابت متسجل
     review_code_at: S.twofa_review_code_at || null,
   };
 }
-const classIn = (role, P) => (P.mandatory.includes(role) ? 'mandatory' : P.optional.includes(role) ? 'optional' : 'exempt');
+const classIn = (role, P) => ((sensitiveWrite(role) || P.mandatory.includes(role)) ? 'mandatory' : P.optional.includes(role) ? 'optional' : 'exempt');   // حسابات الفلوس/المستخدمين إجبارية حتى لو الإعداد حاول يعفيها
 const classOf = (role) => classIn(role, policy());
 
 const todayISO = () => (typeof K.todayISO === 'function' ? K.todayISO() : new Date().toISOString().slice(0, 10));
@@ -82,6 +115,7 @@ function isOwnerName(username) {
 
 // مهلة السماح: بترجع تاريخ (أو null معناها مفيش مهلة = إجباري فورًا)
 function graceUntil(row, P) {
+  if (row.twofa_grace && row.twofa_grace_by) return row.twofa_grace;   // منحة يدوية من المالك: بتُحترم في أي وضع إجبار
   if (P.mode === 'now') return null;
   if (P.mode === 'deadline') return P.deadline;
   if (row.twofa_grace) return row.twofa_grace;
@@ -97,6 +131,8 @@ function enforcedRow(row, P = policy()) {
   if (classIn(row.role, P) !== 'mandatory') return false; // السواقين ومؤدي الخدمات: اختياري
   if (row.totp_enabled) return false;
   if (isOwnerName(row.username)) return false;            // حساب المالك ما بيتقفلش
+  if (sensitiveWrite(row.role)) return true;   // فلوس أو مستخدمين: إجباري فورًا مهما كان الوضع أو المهلة
+  if (row.twofa_grace && row.twofa_grace_by && todayISO() <= row.twofa_grace) return false;   // منحة يدوية من المالك (شاشة الإدارة) بتكسب أي وضع إجبار
   if (P.mode === 'now') return true;
   const g = row.twofa_grace || graceUntil(row, P);
   return !!g && todayISO() > g;
@@ -108,6 +144,7 @@ function enforced(id) {
 function graceOf(id) {
   const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(id);
   if (!row || classIn(row.role, policy()) !== 'mandatory' || row.totp_enabled || row.review_account) return null;
+  if (sensitiveWrite(row.role)) return null;   // فلوس/مستخدمين: مفيش مهلة، الفرض فوري
   return graceUntil(row, policy());
 }
 // متوافق مع الشكل القديم اللي extras.js و server.js بيستخدموه
@@ -203,7 +240,7 @@ function summary(list) {
 }
 function overview() {
   const P = policy();
-  const rows = D.db.prepare("SELECT id,username,name,role,active,totp_enabled,totp_last,totp_recovery,review_account,twofa_grace,email,last_login,twofa_off_reason,twofa_off_at FROM users WHERE active=1 OR totp_enabled=1 ORDER BY role, username").all();
+  const rows = D.db.prepare("SELECT id,username,name,role,active,totp_enabled,totp_last,totp_recovery,review_account,twofa_grace,twofa_grace_by,email,last_login,twofa_off_reason,twofa_off_at FROM users WHERE active=1 OR totp_enabled=1 ORDER BY role, username").all();
   const list = rows.map((r) => userView(r, P));
   return { policy: P, summary: summary(list), users: list, roles: M.ROLES, classes: CLASS_AR, all_roles: ALL_ROLES };
 }
@@ -267,7 +304,7 @@ async function route(ctx) {
       D.setSetting('twofa_optional_roles', after.optional);
       D.setSetting('twofa_enforce_mode', after.mode);
       D.setSetting('twofa_grace_days', after.grace_days);
-      D.setSetting('twofa_deadline', after.deadline);
+      if (after.deadline) D.setSetting('twofa_deadline', after.deadline);   // 2026-12-09: مفيش كتابة لتاريخ فاضي/غير صالح
       D.audit(u.username, 'twofa_policy_update', 'settings', 'twofa', {
         mandatory: after.mandatory, optional: after.optional, mode: after.mode, grace_days: after.grace_days, deadline: after.deadline,
         was: { mandatory: before.mandatory, optional: before.optional, mode: before.mode, grace_days: before.grace_days, deadline: before.deadline },
@@ -303,10 +340,33 @@ async function route(ctx) {
       const reason = String(b.reason || '').trim().slice(0, 200);
       const needReason = p[2] === 'reset' || p[2] === 'disable';
 
+      if (p[2] === 'grace') {   // تمديد مهلة الحساب: أسبوع لكل حساب، وكل ضغطة بتزوّد ٧ أيام
+        if (t.totp_enabled) throw bad('التحقق مفعّل على الحساب ده — مفيش مهلة تتمدّد');
+        if (isOwnerName(t.username)) throw bad('حساب المالك مش بيتقفل، مفيش مهلة تتحدد له');
+        const days = Math.max(1, Math.min(30, Math.trunc(Number(b.days) || GRACE_EXTEND)));
+        const base = (t.twofa_grace && t.twofa_grace > todayISO()) ? t.twofa_grace : todayISO();
+        const next = addDays(base, days);
+        D.db.prepare('UPDATE users SET twofa_grace=?, twofa_grace_by=? WHERE id=?').run(next, u.username, t.id);
+        D.audit(u.username, 'twofa_grace_extend', 'users', t.username, { from: t.twofa_grace || null, to: next, days, target_id: t.id });
+        if (dropMeta) dropMeta(t.id);
+        return send(res, 200, { ok: true, grace_until: next, user: userView(D.db.prepare('SELECT * FROM users WHERE id=?').get(t.id)) }), true;
+      }
+
+      if (p[2] === 'enroll') {   // تفعيل التحقق لحساب من شاشة الإدارة (الحساب اللي مش قادر يدخل أصلاً): السر بيظهر مرة واحدة
+        if (t.totp_enabled) throw bad('التحقق مفعّل بالفعل على الحساب ده');
+        if (isOwnerName(t.username)) throw bad('حساب المالك بيتفعّل من حسابه هو مش من الشاشة دي');
+        const T = require('./totp'), secret = T.newSecret(), rc = T.newRecovery();
+        D.db.prepare('UPDATE users SET totp_secret=?, totp_enabled=1, totp_recovery=?, totp_last=NULL, twofa_grace=NULL, twofa_grace_by=NULL, twofa_off_at=NULL, twofa_off_by=NULL, twofa_off_reason=NULL WHERE id=?').run(secret, JSON.stringify(rc.hashes), t.id);
+        D.db.prepare('DELETE FROM trusted_devices WHERE user_id=?').run(t.id);
+        D.audit(u.username, 'twofa_admin_enroll', 'users', t.username, { target_id: t.id, reason: reason || null });
+        if (dropMeta) dropMeta(t.id);
+        return send(res, 200, { ok: true, once: true, username: t.username, secret, uri: T.uri(secret, t.username, D.getSettings().company_name || 'Operations'), recovery: rc.codes }), true;
+      }
+
       if (p[2] === 'reset' || p[2] === 'disable') {
         if (needReason && !reason) throw bad('اكتب سبب الإجراء — بيتسجل في سجل التدقيق');
         if (p[2] === 'disable' && !t.totp_enabled) throw bad('التحقق مش مفعّل على الحساب ده');
-        D.db.prepare('UPDATE users SET totp_enabled=0, totp_secret=NULL, totp_recovery=NULL, totp_last=NULL, twofa_grace=NULL, twofa_off_at=?, twofa_off_by=?, twofa_off_reason=? WHERE id=?')
+        D.db.prepare('UPDATE users SET totp_enabled=0, totp_secret=NULL, totp_recovery=NULL, totp_last=NULL, twofa_grace=NULL, twofa_grace_by=NULL, twofa_off_at=?, twofa_off_by=?, twofa_off_reason=? WHERE id=?')
           .run(D.now(), u.username, reason || null, t.id);
         D.db.prepare('DELETE FROM trusted_devices WHERE user_id=?').run(t.id);
         D.audit(u.username, p[2] === 'reset' ? '2fa_reset_admin' : '2fa_disable_admin', 'users', t.username, { reason, target_id: t.id, was_enabled: !!t.totp_enabled });
@@ -338,7 +398,7 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = {
+module.exports = { sensitiveWrite, SENSITIVE_ROLES, MONEY_ENTITIES,
   route, policy, classOf, enforced, enforcedRow, graceOf, info, graceUntil,
   reviewGate, reviewCodeOk, isAdmin, userView, overview, summary, DEFAULT_MANDATORY, DEFAULT_OPTIONAL, STAFF_ROLES, PARTY_ROLES, EXEMPT_ROLES,
 };

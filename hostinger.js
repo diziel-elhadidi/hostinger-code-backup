@@ -4,6 +4,19 @@
 // الملف ده بيحدد مجلد بيانات ثابت خارج مجلد النشر، وبيشغّل السيرفر حتى لو الاستضافة حمّلته عن طريق loader.
 const path = require('node:path');
 
+// 2026-12-11 (وكيل المهام، بموافقة محمد): تحميل مفتاح تشفير الأسرار.
+// إيه: بيقرا سطر DIZIEL_SECRET_KEY من .env في نفس المجلد ويحطه في process.env وقت التشغيل بس — مش بيعدّل الملف.
+// ليه: secrets.js بيقرا المفتاح من البيئة، ومفيش dotenv في المشروع ولا أي حاجة بتحمّل .env، فالمفتاح كان موجود في الملف ومش واصل للتطبيق.
+// ليه المفتاح بس مش كل .env: باقي السطور (DZOPS_TOKEN / EASYKASH_*) ليها قراء تانية من جدول settings، وتحميلها كان بيغيّر سلوك مسارات شغالة من غير طلب.
+// سلوك تيست فقط: قبل نقله لبرود لازم موافقة محمد — برود ممكن يكون شغال بمفتاح تاني، والترحيل ساعتها بيكسر الأسرار هناك.
+try {
+  if (!String(process.env.DIZIEL_SECRET_KEY || '').trim()) {
+    const _envTxt = require('node:fs').readFileSync(path.join(__dirname, '.env'), 'utf8');
+    const _line = _envTxt.split(/\r?\n/).find((l) => /^\s*DIZIEL_SECRET_KEY\s*=/.test(l));
+    if (_line) { const _v = _line.slice(_line.indexOf('=') + 1).trim().replace(/^["']|["']$/g, ''); if (_v) process.env.DIZIEL_SECRET_KEY = _v; }
+  }
+} catch (e) { try { console.error('env key load', e.message); } catch (e2) {} }
+
 // مسار التطبيق على Hostinger: /home/<user>/domains/<domain>/hbuilds/.../nodejs
 const m = __dirname.match(/^(\/home\/[^/]+\/domains\/[^/]+)\//);
 if (m) {
@@ -11,9 +24,6 @@ if (m) {
   if (!process.env.COOKIE_SECURE) process.env.COOKIE_SECURE = '1';
   if (!process.env.TZ) process.env.TZ = 'Africa/Cairo';
 }
-
-// بعد أي نشر/إعادة تشغيل: يرجّع موديولات الواجهة لو النشر مسحها (idempotent، ومابيفشلش الإقلاع)
-try { require('./postdeploy-shell').ensure(__dirname); } catch (e) {}
 
 const D = require('./db');
 const { server } = require('./server');
@@ -23,11 +33,12 @@ const pw = D.ensureAdmin();
 require('./hr').backfill();   // كل مستخدم ليه سجل موظف (المستخدمين القدام بياخدوا موظف مرة واحدة)
 if (pw) console.log(`\n=== تم إنشاء مستخدم admin ===\nكلمة المرور: ${pw}\n(غيّرها بعد أول دخول)\n`);
 server.listen(PORT, () => console.log(`Server on :${PORT}  data=${D.DATA_DIR}`));
-setInterval(() => { try { require('./postdeploy-shell').ensure(__dirname); } catch (e) {} }, 30 * 60 * 1000).unref();   // فحص كل نص ساعة كمان
 D.backup();
 setInterval(() => D.backup(), 24 * 3600 * 1000).unref(); require('./activity').start(); require('./automation').start();
 // بوتات تليجرام: على Hostinger التشغيل بيدخل من الملف ده مش من server.js، فالبلوك اللي جوه `if (require.main === module)`
 // في server.js ما بيتنفذش خالص — يعني من غير السطور دي البوتات التلاتة عمرها ما بتشتغل.
-require('./telegrambot').start(); require('./advisorbot').start(); require('./chatbot').start();   // تذكيرات النشاطات والأتمتة كل دقيقة
+require('./telegrambot').start(); require('./advisorbot').start(); require('./chatbot').start();
+setInterval(() => require('./payreview').tick().catch(() => {}), 60 * 1000).unref();   // ملخص الدفعات المعلّقة (قرار ٩ ديسمبر ٢٠٢٦)
+try { require('./weighmatch').start(); } catch (e) { console.error('weighmatch start', e.message); }   // القفل التلقائي بعد ٢٤ ساعة بدون تأكيد العميل (قرار محمد ٩ ديسمبر ٢٠٢٦)   // تذكيرات النشاطات والأتمتة كل دقيقة
 const stop = () => { server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000); };
 process.on('SIGTERM', stop); process.on('SIGINT', stop);

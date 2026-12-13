@@ -53,7 +53,9 @@ function run() {
       D.db.exec('DROP TRIGGER IF EXISTS price_log_no_delete');
       for (const t of [...ENTITIES, ...AUX]) if (has(t)) D.db.prepare(`DELETE FROM "${t}"`).run();
       if (has('price_log')) D.db.exec("CREATE TRIGGER IF NOT EXISTS price_log_no_delete BEFORE DELETE ON price_log BEGIN SELECT RAISE(ABORT, 'price log is append-only'); END;");
-      if (has('audit')) D.db.prepare('DELETE FROM audit').run();   // قرار المالك: مسح سجل التدقيق
+      D.db.exec('DROP TRIGGER IF EXISTS audit_no_delete'); D.db.exec('DROP TRIGGER IF EXISTS audit_no_update');
+      if (has('audit')) D.db.prepare('DELETE FROM audit').run();   // قرار المالك: مسح سجل التدقيق (جوه نفس المعاملة، والمحفّزات بترجع تحتها)
+      D.db.exec("CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END;"); D.db.exec("CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END;");
     });
   } finally { D.db.exec('PRAGMA foreign_keys=ON'); }
   // الملفات الفعلية بعد ما الصفوف اتمسحت بنجاح

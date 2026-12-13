@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>بلاغ — ديزل</title>
+<style>
+:root{--navy:#12203a;--teal:#1aa7bd;--bg:#f4f7fb;--line:#dde5ef;--txt:#1b2739;--mut:#64748b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.7}
+header{background:var(--navy);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:10px}
+header b{font-size:20px}
+header span{font-size:12px;opacity:.8}
+main{max-width:620px;margin:0 auto;padding:18px 14px 40px}
+h1{font-size:22px;margin:6px 0 4px}
+.hint{color:var(--mut);margin:0 0 16px;font-size:14px}
+form{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+label{display:block;margin-bottom:12px;font-size:14px;font-weight:600}
+input,select,textarea{width:100%;margin-top:6px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fbfdff;color:var(--txt)}
+textarea{resize:vertical}
+button{width:100%;padding:14px;border:0;border-radius:12px;background:var(--teal);color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+button:disabled{opacity:.6}
+.hp{position:absolute;right:-9999px;opacity:0;height:0;width:0}
+.err{color:#b42318;font-size:14px;margin:10px 0 0;min-height:20px}
+.done{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;text-align:center}
+.done b{font-size:22px;color:var(--navy);display:block;margin:8px 0}
+.note{font-size:12px;color:var(--mut);margin-top:14px}
+.upl{margin:0 0 12px}.pick{width:auto;padding:11px 18px;background:#12203a;border-radius:10px;font-size:15px}.picked{font-size:13px;color:var(--mut);margin-top:8px}.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}.upl-hint{font-size:12px;color:var(--mut);margin-top:6px}
+.fine{font-size:12px;color:var(--mut);margin:8px 0 0;text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+<header><b>ديزل</b><span>الشبكة العنكبوتية للنقل البري</span></header>
+<main>
+  <h1>بلّغنا عن مشكلة</h1>
+  <p class="hint">اكتب اللي حصل، وإحنا نراجعه ونكلمك على نفس الرقم. لو معاك صور ارفعها.</p>
+  <form id="f" novalidate>
+    <label>اسمك<input name="name" autocomplete="name" required></label>
+    <label>رقم الموبايل<input name="phone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required></label>
+    <label>نوع البلاغ<select name="type" id="type" required><option value="">اختر النوع…</option></select></label>
+    <label>رقم النقلة (لو موجود)<input name="operation" placeholder="OP-2026-000"></label>
+    <label>المكان<input name="place" placeholder="المدينة أو العنوان"></label>
+    <label>التفاصيل<textarea name="details" rows="5" required placeholder="اكتب اللي حصل بالتفصيل"></textarea></label>
+    <div class="upl">
+      <input type="file" id="imgs" accept="image/jpeg,image/png,image/webp" multiple hidden>
+      <button type="button" class="pick" id="pick">اختار صور</button>
+      <div class="picked" id="picked">مفيش صور مختارة</div>
+      <div class="thumbs" id="thumbs"></div>
+      <div class="upl-hint">لحد 5 صور، و8 ميجا للصورة</div>
+    </div>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off">
+    <button type="submit" id="btn">إرسال البلاغ</button>
+    <p class="fine">هنراجع البلاغ ونرد عليك في خلال ٢٤ ساعة على الرقم اللي كتبته.</p>
+    <p class="fine">في الحوادث الجسيمة أو حالات الخطر، كلّم الشرطة أو الإسعاف الأول — البلاغ ده مش بديل عنهم.</p>
+    <p class="err" id="err"></p>
+  </form>
+  <div class="done" id="done" hidden>
+    <div>تم إرسال البلاغ</div>
+    <b id="code"></b>
+    <div class="note">احتفظ بالرقم ده للمتابعة. فريق ديزل هيراجعه وهيتواصل معاك على الرقم اللي كتبته.</div>
+  </div>
+</main>
+<script src="/report.js"></script>
+</body>
+</html>

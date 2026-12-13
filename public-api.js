@@ -28,7 +28,7 @@ const OP_LIST = ['code', 'offer', 'client', 'client_name', 'supplier', 'supplier
 const OP_BASE = OP_LIST.concat(['trailer_code', 'bill_cycle', 'on_time', 'notes', 'updated_at']);
 const LEDGER_OUT = ['code', 'date', 'type', 'state', 'party', 'party_name', 'operation', 'offer', 'doc_no', 'net', 'currency', 'vat', 'total', 'invoice', 'payment', 'method', 'ref_no', 'due'];
 // الـjoin الموحّد: النقلة + أمر الشغل (العميل والتحميل والتسليم) + الشاحنة (المورد واللوحة) + السائق
-const OP_JOIN = `FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties pc ON pc.code=f.client LEFT JOIN trucks t ON t.code=o.truck LEFT JOIN parties ps ON ps.code=COALESCE(NULLIF(o.supplier_snap,''), t.supplier) LEFT JOIN drivers d ON d.code=o.driver`;
+const OP_JOIN = `FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties pc ON pc.code=f.client LEFT JOIN trucks t ON t.code=o.truck LEFT JOIN parties ps ON ps.code=COALESCE(NULLIF(o.supplier_snap,''), t.supplier) LEFT JOIN drivers d ON d.code=o.driver`;   // TEST-FILTER: جزء JOIN مش استعلام — الفلتر متطبّق في شروط WHERE عند نداءاته الأربعة
 const OP_SEL = `SELECT o.*, f.client AS client, pc.name AS client_name, f.from_place AS from_place, f.to_place AS to_place, COALESCE(NULLIF(o.supplier_snap,''), t.supplier) AS supplier, ps.name AS supplier_name, t.head_plate AS plate, d.name AS driver_name ${OP_JOIN}`;
 const sideCond = (row) => row.side === 'supplier' ? "COALESCE(NULLIF(o.supplier_snap,''), t.supplier)=?" : 'f.client=?';
 
@@ -71,8 +71,8 @@ const hasScope = (row, s) => { try { return (JSON.parse(row.scopes) || []).inclu
 function touchKey(row) { try { D.db.prepare('UPDATE api_keys SET last_used_at=?, use_count=use_count+1 WHERE id=?').run(D.now(), row.id); } catch {} }
 function opOut(row, side) {
   const out = pick(row, OP_BASE);
-  if (side === 'client') { out.price = row.c_rate ?? null; out.currency = row.c_cur || 'جنيه'; }
-  else { out.price = row.s_rate ?? null; out.currency = row.s_cur || 'جنيه'; }
+  if (side === 'client') { out.price = (require('./compute').clientTotal(row) ?? null); out.currency = row.c_cur || 'جنيه'; }   // EX-000037
+  else { out.price = (require('./compute').supplierTotal(row) ?? null); out.currency = row.s_cur || 'جنيه'; }   // EX-000032
   return out;
 }
 
@@ -172,6 +172,10 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       D.audit(u.username, 'apikey_revoke', 'api_keys', p[2], {});
       return send(res, 200, { ok: true }), true;
     }
+    if (method === 'GET' && p[1] === 'hooks') {
+      const hooks = D.db.prepare('SELECT id,key_id,url,events,active,created_at,last_at,last_status,last_error,fails FROM api_hooks ORDER BY id DESC').all().map(h => Object.assign({}, h, { events: JSON.parse(h.events || '[]') }));
+      return send(res, 200, { hooks }), true;
+    }
     if (method === 'POST' && p[1] === 'hooks' && p[2] && p[2] !== 'toggle') {
       const b = await readBody(req);
       const krow = D.db.prepare('SELECT * FROM api_keys WHERE id=?').get(+p[2]); if (!krow) throw nf('المفتاح غير موجود');
@@ -226,7 +230,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const st = clip(sp.get('status'), 30); if (st) { cond.push('o.status=?'); args.push(st); }
       const from = clip(sp.get('from'), 10); if (/^\d{4}-\d{2}-\d{2}$/.test(from)) { cond.push('o.start_date>=?'); args.push(from); }
       const to = clip(sp.get('to'), 10); if (/^\d{4}-\d{2}-\d{2}$/.test(to)) { cond.push('o.start_date<=?'); args.push(to); }
-      const rows = D.db.prepare(`${OP_SEL} WHERE ${cond.join(' AND ')} ORDER BY o.id LIMIT ?`).all(...args, limit + 1);
+      const rows = D.db.prepare(`${OP_SEL} WHERE ${cond.join(' AND ')}${D.noTest('operations', 'o')} ORDER BY o.id LIMIT ?`).all(...args, limit + 1);
       const page = rows.slice(0, limit);
       return done(200, { shipments: page.map(r => pick(r, OP_LIST)), next_cursor: rows.length > limit ? page[page.length - 1].id : null }), true;
     }
@@ -246,21 +250,21 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const opCode = D.insert('operations', { offer: offerCode, start_date: date, delivery_date: /^\d{4}-\d{2}-\d{2}$/.test(String(b.delivery_date || '')) ? b.delivery_date : null, cargo: clip(b.cargo, 120) || null, tons, status: 'جاري التنفيذ', notes: clip(b.notes, 300) || null, source: 'api' }, 'api:' + k.name);
       const resp = { code: opCode, offer: offerCode, status: 'جاري التنفيذ' };
       D.db.prepare('INSERT INTO api_idem(key_id,idem_key,endpoint,response,at) VALUES(?,?,?,?,?)').run(k.id, idem, endpoint, JSON.stringify(resp), D.now());
-      const row = D.db.prepare(`${OP_SEL} WHERE o.code=?`).get(opCode);
+      const row = D.db.prepare(`${OP_SEL} WHERE o.code=?${D.noTest('operations', 'o')}`).get(opCode);
       emit('shipment.created', { client: k.party }, row ? pick(row, OP_LIST) : resp);
       return done(200, resp), true;
     }
 
     if (p[1] === 'shipments' && method === 'GET' && p[2]) {
       const k = kauth('read:shipments');
-      const r = D.db.prepare(`${OP_SEL} WHERE o.code=? AND ${sideCond(k)}`).get(clip(p[2], 40), k.party);
+      const r = D.db.prepare(`${OP_SEL} WHERE o.code=? AND ${sideCond(k)}${D.noTest('operations', 'o')}`).get(clip(p[2], 40), k.party);
       if (!r) throw nf('الشحنة غير موجودة');
       return done(200, opOut(r, k.side)), true;
     }
 
     if (p[1] === 'shipments' && p[2] && p[3] === 'status' && method === 'PATCH') {
       const k = kauth('write:shipments');
-      const r = D.db.prepare(`${OP_SEL} WHERE o.code=? AND ${sideCond(k)}`).get(clip(p[2], 40), k.party);
+      const r = D.db.prepare(`${OP_SEL} WHERE o.code=? AND ${sideCond(k)}${D.noTest('operations', 'o')}`).get(clip(p[2], 40), k.party);
       if (!r) throw nf('الشحنة غير موجودة');
       const b = await readBody(req, 10000); const to = clip(b.status, 30);
       const allowed = NEXT[r.status] || [];
@@ -274,14 +278,14 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (p[1] === 'bols' && method === 'GET' && !p[2]) {
       const k = kauth('read:bols');
       const sp = url.searchParams; const limit = Math.min(MAX_PAGE, Math.max(1, +sp.get('limit') || 50)); const cursor = +sp.get('cursor') || 0;
-      const rows = D.db.prepare(`SELECT b.id, b.bol_no, b.seal_no, b.verify_code, b.op_code, b.wo_code, b.version, b.status, b.issued_by, b.issued_at FROM bols b JOIN operations o ON o.code=b.op_code LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck WHERE ${sideCond(k)} AND b.id>? ORDER BY b.id LIMIT ?`).all(k.party, cursor, limit + 1);
+      const rows = D.db.prepare(`SELECT b.id, b.bol_no, b.seal_no, b.verify_code, b.op_code, b.wo_code, b.version, b.status, b.issued_by, b.issued_at FROM bols b JOIN operations o ON o.code=b.op_code LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck WHERE 1=1${D.noTest('bols','b')} AND ${sideCond(k)} AND b.id>? ORDER BY b.id LIMIT ?`).all(k.party, cursor, limit + 1);
       const page = rows.slice(0, limit);
       return done(200, { bols: page, next_cursor: rows.length > limit ? page[page.length - 1].id : null }), true;
     }
 
     if (p[1] === 'bols' && method === 'GET' && p[2] && p[3] !== 'print') {
       const k = kauth('read:bols');
-      const row = D.db.prepare(`SELECT b.* FROM bols b JOIN operations o ON o.code=b.op_code LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck WHERE b.bol_no=? AND ${sideCond(k)}`).get(clip(p[2], 40), k.party);
+      const row = D.db.prepare(`SELECT b.* FROM bols b JOIN operations o ON o.code=b.op_code LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck WHERE 1=1${D.noTest('bols','b')} AND b.bol_no=? AND ${sideCond(k)}`).get(clip(p[2], 40), k.party);
       if (!row) throw nf('بوليصة غير موجودة');
       let snap = {}; try { snap = JSON.parse(row.snapshot || '{}'); } catch {}
       if (snap.money) { delete snap.money.margin; if (k.side === 'client') { delete snap.money.supplier_total; } else { delete snap.money.client_total; delete snap.money.vat; } }
@@ -291,7 +295,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
 
     if (p[1] === 'bols' && method === 'GET' && p[2] && p[3] === 'print') {
       const k = kauth('read:bols');
-      const row = D.db.prepare(`SELECT b.* FROM bols b JOIN operations o ON o.code=b.op_code LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck WHERE b.bol_no=? AND ${sideCond(k)}`).get(clip(p[2], 40), k.party);
+      const row = D.db.prepare(`SELECT b.* FROM bols b JOIN operations o ON o.code=b.op_code LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck WHERE 1=1${D.noTest('bols','b')} AND b.bol_no=? AND ${sideCond(k)}`).get(clip(p[2], 40), k.party);
       if (!row) throw nf('بوليصة غير موجودة');
       const BOL = require('./bol'); const full = BOL.getByNo(row.bol_no);
       const st = {}; try { for (const r of D.db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch {}
@@ -306,7 +310,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const k = kauth('read:payments');
       const types = k.side === 'supplier' ? SUPPLIER_TX : CLIENT_TX;
       const sp = url.searchParams; const limit = Math.min(MAX_PAGE, Math.max(1, +sp.get('limit') || 50)); const cursor = +sp.get('cursor') || 0;
-      const rows = D.db.prepare(`SELECT * FROM ledger WHERE party=? AND type IN (${types.map(() => '?').join(',')}) AND id>? ORDER BY id LIMIT ?`).all(k.party, ...types, cursor, limit + 1);
+      const rows = D.db.prepare(`SELECT * FROM ledger WHERE 1=1${D.noTest('ledger')} AND party=? AND type IN (${types.map(() => '?').join(',')}) AND id>? ORDER BY id LIMIT ?`).all(k.party, ...types, cursor, limit + 1);
       const page = rows.slice(0, limit);
       return done(200, { payments: page.map(r => pick(r, LEDGER_OUT)), next_cursor: rows.length > limit ? page[page.length - 1].id : null }), true;
     }

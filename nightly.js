@@ -7,11 +7,21 @@ for (const c of ['verify_ok INTEGER','verify_at TEXT','verify_note TEXT','last_s
 const DAILY = 14, WEEKLY = 8, AUTO_RE = /^Diziel-backup-auto-(\d{4}-\d\d-\d\d)-\d{4}\.zip$/, KEYF = path.join(D.DATA_DIR, 'keys', 'bk.key');
 function key() {   // مفتاح السيرفر: 32 بايت عشوائي في مجلد منفصل (keys) صلاحياته 700 وبعيد عن مجلد النسخ. مش بيتحط في env عشان تغيير env بيعمل Redeploy
   try { const k = fs.readFileSync(KEYF); if (k.length === 32) return k; } catch {}
-  fs.mkdirSync(path.dirname(KEYF), { recursive: true, mode: 0o700 }); const k = crypto.randomBytes(32); fs.writeFileSync(KEYF, k, { mode: 0o600, flag: 'wx' }); return fs.readFileSync(KEYF);
+  // firstinstall-exception (أمر main 09:32Z): التوليد مسموح فقط لما مفيش كلمة سر مخزنة (تثبيت أول).
+  let _hasPw = false; try { const _r = D.db.prepare("SELECT pw_enc FROM backup_auto WHERE id=1").get(); _hasPw = !!(_r && _r.pw_enc); } catch (e) {}
+  if (_hasPw) { const _e = new Error("مفتاح النسخ مفقود: " + KEYF + " — مش هيتولّد مفتاح جديد تلقائيًا وفيه كلمة سر مخزنة. لازم يتسترجع المفتاح الأصلي، أو قرار صريح من المالك ببدء مفتاح جديد."); _e.code = "BK_KEY_MISSING"; throw _e; }
+  fs.mkdirSync(path.dirname(KEYF), { recursive: true, mode: 0o700 }); const _nk = crypto.randomBytes(32); fs.writeFileSync(KEYF, _nk, { mode: 0o600, flag: "wx" }); return fs.readFileSync(KEYF);
 }
 const seal = (pw) => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key(), iv), ct = Buffer.concat([c.update(String(pw), 'utf8'), c.final()]); return Buffer.concat([iv, c.getAuthTag(), ct]).toString('base64'); };
 const unseal = (s) => { const b = Buffer.from(String(s), 'base64'), d = crypto.createDecipheriv('aes-256-gcm', key(), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8'); };
-const cairo = (dt) => { const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(dt || new Date()).reduce((o, x) => (o[x.type] = x.value, o), {}); return { day: `${f.year}-${f.month}-${f.day}`, h: +f.hour % 24, m: +f.minute }; };
+
+// حاجز قبل الحفظ (أمر main 09:33Z): كلمة السر بتتقفل وبتتفك فورًا بنفس المفتاح. أي عدم تطابق = رفض الحفظ.
+const sealChecked = (pw) => {
+  const enc = seal(pw); let back = null;
+  try { back = unseal(enc); } catch (e) { back = null; }
+  if (back !== pw) { const e = new Error("حفظ كلمة سر النسخة مرفوض: القفل والفك مش متطابقين بنفس المفتاح — كلمة السر ما اتخزنتش."); e.code = "BK_SEAL_MISMATCH"; throw e; }
+  return enc;
+};const cairo = (dt) => { const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(dt || new Date()).reduce((o, x) => (o[x.type] = x.value, o), {}); return { day: `${f.year}-${f.month}-${f.day}`, h: +f.hour % 24, m: +f.minute }; };
 const STALE_H = 26;   // قرار المالك 51928975 (عبر Main): تحذير لو آخر نجاح عدّى 26 ساعة — بيلغي 36 بتاعت 51150381
 function verifyFile(name, pw) {   // اختبار استرجاع: بيفك النسخة بكلمة سرها في ملف مؤقت ويفحص سلامتها (integrity_check) وإن جداولها كلها موجودة. قراءة فقط ولا يلمس قاعدة اللايف
   const f = path.join(BX.DIR, name); let raw; try { raw = require('./zipaes').decryptZip(fs.readFileSync(f), String(pw)); } catch (e) { return { ok: false, note: 'تعذر فتح النسخة: ' + String(e.message).slice(0, 80) }; }
@@ -24,11 +34,16 @@ function verifyFile(name, pw) {   // اختبار استرجاع: بيفك ال�
 }
 function saveVerify(name, v) { D.db.prepare('UPDATE backup_auto SET verify_ok=?, verify_at=?, verify_note=? WHERE id=1').run(v.ok ? 1 : 0, new Date().toISOString(), (name ? name + ' • ' : '') + v.note); D.audit('النظام', v.ok ? 'backup_verify_ok' : 'backup_verify_fail', 'settings', name || 'nightly', { note: v.note }); }
 function verifyLatest(by) { const r = row(); if (!r || !r.pw_enc) return { ok: false, error: 'النسخة الليلية لسه ما اتفعّلتش: اكتب كلمة سر النسخة مرتين وكلمة مرور حسابك في قسم النسخة الليلية واضغط حفظ (تفعيل)، وبعدها اضغط شغّل نسخة الآن.' }; let fl = []; try { fl = fs.readdirSync(BX.DIR).filter(f => AUTO_RE.test(f)).sort().reverse(); } catch {} if (!fl.length) return { ok: false, error: 'مفيش نسخة ليلية تتفحص لسه' }; let pw; try { pw = unseal(r.pw_enc); } catch { return { ok: false, error: 'تعذر فك كلمة السر المخزنة' }; } const v = verifyFile(fl[0], pw); saveVerify(fl[0], v); D.audit(by || 'النظام', 'backup_verify_run', 'settings', fl[0], { ok: v.ok }); return { ok: true, name: fl[0], verified: v.ok, note: v.note }; }
-function alertState() { const r = row(); if (!r || !r.enabled) return null; const ls = r.last_success_at || (r.last_ok ? r.last_at : null), age = ls ? (Date.now() - new Date(ls).getTime()) / 36e5 : null;
-  if (r.last_ok === 0 && r.last_note) return { level: 'error', msg: 'آخر نسخة ليلية فشلت: ' + r.last_note };
-  if (r.verify_ok === 0) return { level: 'error', msg: 'اختبار الاسترجاع لآخر نسخة ليلية فشل: ' + (r.verify_note || '') };
-  if (age == null) { const st = r.set_at ? (Date.now() - new Date(r.set_at).getTime()) / 36e5 : 0; return st > STALE_H ? { level: 'warn', msg: 'النسخة الليلية متفعلة بس ما اشتغلتش ولا مرة.' } : null; }
-  if (age > STALE_H) return { level: 'warn', msg: `آخر نسخة ليلية ناجحة من ${Math.floor(age)} ساعة (أكتر من ${STALE_H}).` }; return null; }
+function alertState() { const r = row();
+  // EX-000063: نسخة احتياطية مقفولة = خطر، مش صمت. لازم تحذير واضح للمالك فيه من امتى.
+  const TN = (() => { try { return D.isTestEnv() ? 'نسخة التيست الليلية' : 'النسخة الليلية'; } catch (e) { return 'النسخة الليلية'; } })();
+  if (!r || !r.enabled) { const ls = r && (r.last_success_at || r.last_at) ? (r.last_success_at || r.last_at) : null; const since = r && r.set_at ? String(r.set_at).slice(0, 10) : null; const days = ls ? Math.floor((Date.now() - new Date(ls).getTime()) / 864e5) : null;
+    return { level: 'error', msg: TN + ' مقفولة' + (since ? ' من ' + since : '') + ' · آخر نسخة ناجحة ' + (ls ? String(ls).slice(0, 10) + (days != null ? ' (بقالها ' + days + ' يوم)' : '') : 'ولا مرة') + '. النسخ الاحتياطي متوقف — افتح شاشة النسخ وفعّلها.' }; }
+   const ls = r.last_success_at || (r.last_ok ? r.last_at : null), age = ls ? (Date.now() - new Date(ls).getTime()) / 36e5 : null;
+  if (r.last_ok === 0 && r.last_note) return { level: 'error', msg: TN + ': آخر محاولة فشلت — ' + r.last_note };
+  if (r.verify_ok === 0) return { level: 'error', msg: 'اختبار الاسترجاع لـ' + TN + ' فشل: ' + (r.verify_note || '') };
+  if (age == null) { const st = r.set_at ? (Date.now() - new Date(r.set_at).getTime()) / 36e5 : 0; return st > STALE_H ? { level: 'warn', msg: TN + ' متفعلة بس ما اشتغلتش ولا مرة.' } : null; }
+  if (age > STALE_H) return { level: 'warn', msg: TN + ': آخر نسخة ناجحة من ' + Math.floor(age) + ' ساعة (أكتر من ' + STALE_H + ').' }; return null; }
 function why(e) {   // سبب الفشل بالعربي وبالخطوة المطلوبة (بلاغ المالك 51193236 عبر Main)
   const m = String((e && e.message) || e), c = e && e.code || '';
   if (/Unsupported state|authenticate data|bad decrypt/i.test(m)) return 'مفتاح السيرفر اتغيّر عن اللي اتشفرت بيه كلمة سر النسخة (غالبًا بعد إعادة نشر). الحل: افتح #/backup، اكتب كلمة سر النسخة تاني (نفسها) في قسم النسخة الليلية واضغط حفظ.';
@@ -45,7 +60,7 @@ function info() { const r = row() || {}; const fl = (() => { try { return fs.rea
 function setup(user, b, bad) {
   const pw = String(b.backup_password || ''); if (b.enabled === false) { D.db.prepare('UPDATE backup_auto SET enabled=0 WHERE id=1').run(); D.audit(user, 'backup_auto_off', 'settings', 'nightly', {}); return { ok: true, auto: info() }; }
   const r0 = row(); if (pw) { if (pw.length < 6) throw bad('كلمة سر النسخة لازم 6 حروف على الأقل'); if (pw !== String(b.backup_password2 || '')) throw bad('كلمتا السر مش متطابقتين'); } else if (!r0 || !r0.pw_enc) throw bad('اكتب كلمة سر النسخة');
-  const enc = pw ? seal(pw) : r0.pw_enc, t = new Date().toISOString();
+  const enc = pw ? sealChecked(pw) : r0.pw_enc, t = new Date().toISOString();
   D.db.prepare('INSERT INTO backup_auto(id,enabled,pw_enc,set_by,set_at) VALUES(1,1,?,?,?) ON CONFLICT(id) DO UPDATE SET enabled=1, pw_enc=excluded.pw_enc, set_by=CASE WHEN ? THEN excluded.set_by ELSE set_by END, set_at=CASE WHEN ? THEN excluded.set_at ELSE set_at END').run(enc, user, t, pw ? 1 : 0, pw ? 1 : 0);
   D.audit(user, 'backup_auto_on', 'settings', 'nightly', { password_changed: !!pw, decision: '50994616 (عبر Main)' }); return { ok: true, auto: info() };
 }
@@ -72,22 +87,22 @@ async function run(by) {   // بيشتغل مرة في اليوم (حسب تار
 const DUE_H = 24, RETRY_MIN = 30;
 const due = (r) => { if (!r || !r.enabled || !r.pw_enc) return false; const ls = r.last_success_at || (r.last_ok ? r.last_at : null); if (!ls) return true; return Date.now() - new Date(ls).getTime() > DUE_H * 36e5; };
 let alertDay = '';
-// الباك أب اليومي (backup-daily.sh): نسخة متسقة + ops-data + تقليم 7 أيام + سطر في ops-changelog. حارس يومي بملف مستقل.
-const SH_DAY = path.join(D.DATA_DIR, '.daily-backup-day'), SH_SCRIPT = path.join(D.DATA_DIR, 'backup-daily.sh');
-function shellBackup() {
-  try {
-    const c = cairo(); let last = ''; try { last = fs.readFileSync(SH_DAY, 'utf8').trim(); } catch {}
-    if (last === c.day) return;
-    if (!fs.existsSync(SH_SCRIPT)) return;
-    require('node:child_process').execFile('/bin/bash', [SH_SCRIPT], { timeout: 600000 }, (err) => {
-      try { if (!err) fs.writeFileSync(SH_DAY, c.day); else D.audit('النظام','daily_backup_fail','settings','backup-daily.sh',{err:String(err&&err.message||err).slice(0,160)}); } catch {}
-    });
-  } catch (e) { try { D.audit('النظام','daily_backup_fail','settings','backup-daily.sh',{err:String(e&&e.message||e).slice(0,160)}); } catch {} }
+let retDay = '';
+const LOG_MAX = 10 * 1024 * 1024;   // سقف 10 ميجا لكل لوج + نسخة واحدة قديمة (copytruncate)
+function rotateLogs() {
+  const out = [];
+  for (const f of ['console.log', 'stderr.log']) {
+    const p = path.join(__dirname, f);
+    try { const st = fs.statSync(p); if (st.size < LOG_MAX) continue; fs.copyFileSync(p, p + '.1'); fs.truncateSync(p, 0); out.push([f, st.size]); } catch (e) {}
+  }
+  if (out.length) { try { D.audit('النظام', 'log_rotate', 'settings', 'logs', { files: out }); } catch (e) {} }
+  return out;
 }
+   // احتفاظ البيانات: تقرير dry مرة في اليوم (قرار المالك 2026-12-11)
 function tick(src) {
   try { D.db.prepare('UPDATE backup_auto SET last_tick_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
-  shellBackup();
   try { const a = alertState(), cd = cairo().day; if (a && alertDay !== cd) { alertDay = cd; D.audit('النظام', 'backup_alert', 'settings', 'nightly', { level: a.level, msg: a.msg }); } } catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); }
+  try { const rd = cairo().day; if (retDay !== rd) { retDay = rd; require('./retention').report(); try { rotateLogs(); } catch (e) {} } } catch (e) { try { D.audit('النظام', 'retention_dry_error', 'settings', 'retention', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
   const r = row(); if (!due(r)) return { skipped: true };
   if (r.last_attempt_at && Date.now() - new Date(r.last_attempt_at).getTime() < RETRY_MIN * 60000) return { throttled: true };
   try { D.db.prepare('UPDATE backup_auto SET last_attempt_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
@@ -111,4 +126,4 @@ async function tickApi(req, res, send, readBody, ip) {   // endpoint الكرو�
   catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { src: 'cron', err: String(e && e.message || e).slice(0, 160) }); return send(res, 500, { error: 'تعذر فحص النسخة: ' + String(e && e.message || e).slice(0, 120) }); }
 }
 const password = () => { const r = row(); try { return r && r.pw_enc ? unseal(r.pw_enc) : null; } catch { return null; } };
-module.exports = { why, diag, verifyLatest, alertState, password, info, setup, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
+module.exports = { sealChecked, unsealForTest: unseal, rotateLogs, why, diag, verifyLatest, alertState, password, info, setup, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };

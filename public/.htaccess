@@ -19,3 +19,8 @@
     Header unset Expires
   </FilesMatch>
 </IfModule>
+
+# 2026-12-11: منع تقديم نسخ .bak والأرشيفات والملفات الحساسة من الويب (نفس قاعدة ops وtest)
+<FilesMatch "(^\.|\.(pre-[^/?]*|bak|bak-.*|orig|old|save|swp|sql|sqlite|db|log|env|zip|tar|gz|tgz|rar|7z)([-.].*)?$)">
+  Require all denied
+</FilesMatch>

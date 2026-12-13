@@ -4,7 +4,7 @@
 //   فاتورة العميل   : أول ما النقلة تبقى تحت التشغيل ومتسعّرة        من ح/ العميل          إلى ح/ إيراد مؤجل + الضريبة
 //   اعتراف الإيراد  : لحظة تسجيل التسليم مع إثبات تسليم مرفوع         من ح/ الإيراد المؤجل   إلى ح/ إيرادات النقل
 //   فاتورة المورد   : تحت التسوية لحد اعتماد التسوية من الحسابات     من ح/ تكلفة النقل     إلى ح/ موردين تحت التسوية ← ثم ح/ المورد
-//   عهدة السائق     : السائق استلم من العميل (عربون)                 من ح/ المورد          إلى ح/ العميل
+//   عهدة السائق     : السائق استلم من العميل (عهدة)                 من ح/ المورد          إلى ح/ العميل
 //   GET /api/journal?from=&to=&party=&q=&limit=
 const M = require('./meta'); const K = require('./compute'); const D = require('./db');
 const { N, round2, blank } = K;
@@ -43,23 +43,23 @@ function build(opts) {
           add(b.date, b.code, KIND.cinv, `فاتورة إيجار للعميل عن ${per} — النقلة ${o.code}`, late ? [[cl(o.client), b.c_total, 0], [g(ACC.rev), 0, b.c_total]] : [[cl(o.client), b.c_inv, 0], [g(ACC.rev), 0, b.c_total], [g(ACC.vat), 0, N(b.c_vat)]], { ...CC, operation: o.code, route: route(o) });
           if (late) add(b.vat_at, b.code, KIND.vat, `ضريبة القيمة المضافة على فاتورة الإيجار ${b.code} — النقلة ${o.code}`, [[cl(o.client), N(b.c_vat), 0], [g(ACC.vat), 0, N(b.c_vat)]], { ...CC, operation: o.code, route: route(o) }); }
         if (hasS && b.s_total != null) { sT = round2(sT + b.s_total); add(b.date, b.code, KIND.sinv, `مستحق المورد عن إيجار ${per} — النقلة ${o.code}`, [[g(ACC.cost), b.s_total, 0], [sp(o.supplier), 0, b.s_total]], { ...SC_, operation: o.code, route: route(o) }); } }
-      if (hasC) { const ded = round2(N(o.c_office) + N(o.c_short)); const rev = round2(o.client_price - cT - ded), vat = round2(N(o.c_vat_amt) - cV); add(o.start_date, o.code, KIND.cinv, `إضافات وخصومات العميل على النقلة ${o.code}`, rev + vat >= 0 ? [[cl(o.client), round2(rev + vat), 0], [g(ACC.wo), 0, rev], [g(ACC.vat), 0, vat]] : [[g(ACC.wo), -rev, 0], [cl(o.client), 0, -rev]], { ...CC, operation: o.code, route: route(o), ded: ded || null });
+      if (hasC) { const ded = round2(N(o.c_short)); const rev = round2(o.client_price - cT - ded), vat = round2(N(o.c_vat_amt) - cV); add(o.start_date, o.code, KIND.cinv, `إضافات وخصومات العميل على النقلة ${o.code}`, rev + vat >= 0 ? [[cl(o.client), round2(rev + vat), 0], [g(ACC.wo), 0, rev], [g(ACC.vat), 0, vat]] : [[g(ACC.wo), -rev, 0], [cl(o.client), 0, -rev]], { ...CC, operation: o.code, route: route(o), ded: ded || null });
         if (earned(o) && rev) add(recogDate(o), o.code, KIND.recog, `اعتراف بإيراد النقلة ${o.code} — تسليم بإثبات (${o._pod})`, rev >= 0 ? [[g(ACC.wo), rev, 0], [g(ACC.rev), 0, rev]] : [[g(ACC.rev), -rev, 0], [g(ACC.wo), 0, -rev]], { ...CC, operation: o.code, route: route(o) }); }
-      if (hasS) { const ded = round2(N(o.s_office) + N(o.s_short)); const rest = round2(o.supplier_price - sT - ded); add(o.start_date, o.code, KIND.sinv, `إضافات وخصومات المورد على النقلة ${o.code}`, rest >= 0 ? [[g(ACC.cost), rest, 0], [sp(o.supplier), 0, rest]] : [[sp(o.supplier), -rest, 0], [g(ACC.cost), 0, -rest]], { ...SC_, operation: o.code, route: route(o), ded: ded || null }); }
+      if (hasS) { const ded = round2(N(o.s_short)); const rest = round2(o.supplier_price - sT - ded); add(o.start_date, o.code, KIND.sinv, `إضافات وخصومات المورد على النقلة ${o.code}`, rest >= 0 ? [[g(ACC.cost), rest, 0], [sp(o.supplier), 0, rest]] : [[sp(o.supplier), -rest, 0], [g(ACC.cost), 0, -rest]], { ...SC_, operation: o.code, route: route(o), ded: ded || null }); }
       continue;
     }
-    if (hasC) { const ded = round2(N(o.c_office) + N(o.c_short)); const v = N(o.c_vat_amt); const late = v !== 0 && o.c_vat_at && o.c_vat_at !== o.start_date; const total = round2(o.client_price + (late ? 0 : v) - ded);   // الضريبة المؤكدة بعد تاريخ الفاتورة بتتقيد لوحدها بتاريخ تأكيدها
+    if (hasC) { const ded = round2(N(o.c_short)); const v = N(o.c_vat_amt); const late = v !== 0 && o.c_vat_at && o.c_vat_at !== o.start_date; const total = round2(o.client_price + (late ? 0 : v) - ded);   // الضريبة المؤكدة بعد تاريخ الفاتورة بتتقيد لوحدها بتاريخ تأكيدها
       if (late) add(o.c_vat_at, o.code, KIND.vat, `ضريبة القيمة المضافة على فاتورة النقلة ${o.code}`, [[cl(o.client), v, 0], [g(ACC.vat), 0, v]], { ...CC, operation: o.code, route: route(o) });
       const net = round2(o.client_price - ded);
       add(o.start_date, o.code, KIND.cinv, `فاتورة العميل عن النقلة ${o.code}`, [[cl(o.client), total, 0], [g(ACC.wo), 0, net], [g(ACC.vat), 0, late ? 0 : v]], { ...CC, operation: o.code, route: route(o), ded: ded || null });
       if (earned(o)) add(recogDate(o), o.code, KIND.recog, `اعتراف بإيراد النقلة ${o.code} — تسليم بإثبات (${o._pod})`, [[g(ACC.wo), net, 0], [g(ACC.rev), 0, net]], { ...CC, operation: o.code, route: route(o), ded: ded || null }); }
-    if (hasS) { const ded = round2(N(o.s_office) + N(o.s_short)); const total = round2(o.supplier_price - ded);
+    if (hasS) { const ded = round2(N(o.s_short)); const total = round2(o.supplier_price - ded);
       if (o._settled) add(o.settled_at || o.start_date, o.code, KIND.sinv, `فاتورة المورد عن النقلة ${o.code}`, [[g(ACC.cost), total, 0], [sp(o.supplier), 0, total]], { ...SC_, operation: o.code, route: route(o), ded: ded || null });
       else add(o.start_date, o.code, KIND.shold, `فاتورة المورد عن النقلة ${o.code}`, [[g(ACC.cost), total, 0], [hold(o.supplier), 0, total]], { ...SC_, operation: o.code, route: route(o), ded: ded || null, pending: true }); }
   }
   // ---- فواتير أوامر الشغل: الشاحنات اللي لسه ما اتنفذتش. الفاتورة على العميل، والإيراد مؤجل (خصم) لحد ما النقلة تتنفذ وتاخد مكانها بفاتورتها الفعلية ----
   for (const f of R.offers) if (f.wo_inv) add(f.date, f.code, KIND.cinv, `فاتورة أمر الشغل ${f.code}: ${f.wo_left} شاحنة لسه ما اتنفذتش`, [[cl(f.client), f.wo_inv, 0], [g(ACC.wo), 0, f.wo_inv]], { cur: f.currency, offer: f.code, route: route(f) });
-  // ---- العُهد السارية: عربون للعميل، وعهدة تحت الحساب على المورد لحين التسوية ----
+  // ---- العُهد السارية: دفعة مقدمة للعميل، وعهدة تحت الحساب على المورد لحين التسوية ----
   for (const x of R.custody) {
     if (!x._on) continue; const o = ops.get(x.operation); if (!o || !o._due) continue; const a = N(x.amount);
     const cAcc = blank(o.c_rate) ? g(ACC.wait) : cl(o.client); const sAcc = blank(o.s_rate) ? g(ACC.wait) : o._spay ? sp(o.supplier) : hold(o.supplier);
@@ -106,8 +106,8 @@ function list(url, opts) {
 
 async function route({ res, url, p, method, u, send, forbid }) {
   if (p[0] !== 'journal') return false;
-  if (!M.FINANCE.includes(u.role)) throw forbid('دفتر اليومية للإدارة والحسابات فقط');
-  if (method === 'GET' && !p[1]) return send(res, 200, list(url, { showTest: u.role === 'admin' && url.searchParams.get('show_test') === '1' })), true;
+  if (!M.FINANCE.includes(u.role) && u.role !== 'reviewer') throw forbid('دفتر اليومية للإدارة والحسابات فقط');
+  if (method === 'GET' && !p[1]) return send(res, 200, list(url, { showTest: u.role === 'admin' && (url.searchParams.get('show_test') === '1' || (url.searchParams.get('show_test') == null && (() => { try { const _un2 = String(u.username || '').toLowerCase(); const r2 = D.db.prepare('SELECT on_ FROM demo_pref WHERE username=?').get(_un2); return !!(r2 ? r2.on_ : ['elhadidi', 'admin'].includes(_un2)); } catch (e2) { return false; } })())) })), true;
   return false;
 }
 module.exports = { route, build, list, ACC, KIND };

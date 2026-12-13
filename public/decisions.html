@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>القرارات — ديزل</title>
+<style>
+  :root{--bg:#0b1622;--card:#121e2b;--line:#22303f;--ink:#eef3f8;--mut:#93a4b5;--teal:#0e7c86;--red:#e2574c}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;padding:14px;line-height:1.6}
+  .wrap{max-width:760px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{font-size:12px;color:var(--mut);margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+  label{display:block;font-size:12.5px;font-weight:800;margin:10px 0 4px}
+  input,textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#0f1a26;color:var(--ink);font-family:inherit;font-size:14px}
+  textarea{min-height:110px;resize:vertical}
+  button{margin-top:12px;width:100%;padding:12px;border:0;border-radius:12px;background:var(--teal);color:#fff;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer}
+  button:disabled{opacity:.6;cursor:default}
+  .msg{margin-top:10px;font-size:13px;font-weight:800}
+  .ok{color:#2fa36b}.err{color:var(--red)}
+  .row{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+  .row .t{flex:1;min-width:0}
+  .row .ti{font-size:14px;font-weight:900;white-space:normal}
+  .row .bo{font-size:12.5px;color:var(--mut);margin-top:3px;white-space:normal}
+  .meta{font-size:11px;color:var(--mut);margin-top:4px}
+  .badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;white-space:nowrap}
+  .b-new{background:rgba(226,87,76,.16);color:#ff8f86;border:1px solid rgba(226,87,76,.5)}
+  .b-done{background:rgba(47,163,107,.16);color:#5fd39a;border:1px solid rgba(47,163,107,.5)}
+  .hd{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .hd b{font-size:16px}
+  .hd .sp{flex:1}
+  .hd a{color:var(--teal);font-size:12.5px;font-weight:800;text-decoration:none}
+  .top{position:sticky;top:0;z-index:9;display:flex;align-items:center;gap:10px;background:var(--bg);padding:8px 0 10px;margin:-14px 0 4px;border-bottom:1px solid var(--line)}
+  .back{display:inline-flex;align-items:center;gap:7px;background:var(--teal);color:#fff;text-decoration:none;border-radius:999px;padding:10px 18px;font-size:13.5px;font-weight:900}
+  .back:active{opacity:.85}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="back" id="backBtn" href="/staff/#/hq">&#8592; رجوع للمقر</a>
+    <span style="flex:1"></span>
+    <a class="back" style="background:transparent;border:1px solid var(--teal);color:var(--teal)" href="/staff/">الداشبورد</a>
+  </div>
+  <h1>القرارات</h1>
+  <div class="sub">اكتب القرار — بيتحفظ في قاعدة البيانات، قسمه بيتحدد تلقائي، وبيظهر في القايمة تحت وفي شاشة المقر.</div>
+
+  <div class="card" id="formCard">
+    <label for="ti">عنوان القرار</label>
+    <input id="ti" maxlength="160" placeholder="مثال: تعيين وكيل مبيعات للقاهرة">
+    <label for="tx">نص القرار</label>
+    <textarea id="tx" maxlength="4000" placeholder="اكتب نص القرار بالتفصيل"></textarea>
+    <div class="sub" style="margin:2px 0 0">القسم بيتحدد تلقائي من كلام القرار — مش محتاج تختاره.</div>
+    <button id="save">حفظ</button>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="hd"><b>القايمة</b><span class="sp"></span><span class="meta" id="cnt"></span></div>
+  <div id="list"></div>
+</div>
+<script>
+var NAMES={it:"التقنية",ops:"التشغيل",sales:"المبيعات",mkt:"التسويق",acc:"الحسابات",sec:"الأمن والتدقيق",maint:"الصيانة",exec:"الإدارة"};
+var $=function(s){return document.querySelector(s);};
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
+function msg(t,cls){var m=$("#msg");m.textContent=t||"";m.className="msg "+(cls||"");}
+function render(list){
+  var box=$("#list");box.innerHTML="";
+  $("#cnt").textContent=list.length?("إجمالي "+list.length):"";
+  if(!list.length){box.innerHTML='<div class="card" style="color:var(--mut);font-size:13px">مفيش قرارات لسه.</div>';return;}
+  list.forEach(function(d){
+    var open=String(d.status||"")==="جديد";
+    var el=document.createElement("div");el.className="row";
+    el.innerHTML='<div class="t"><div class="ti">'+esc(d.title||d.text||"")+'</div>'
+      +(d.title&&d.text?'<div class="bo">'+esc(d.text)+'</div>':'')
+      +(d.needs_analysis?'<div class="meta" style="color:#ffb74d;font-weight:900">مستني تحليل المستشارين</div>':'')
+      +(d.analysis?'<div class="meta" style="white-space:normal"><b>التحليل:</b> '+esc(d.analysis)+'</div>':'')
+      +((d.to_ref||d.routing_reason)?'<div class="meta" style="white-space:normal"><b>رايح لمين:</b> '+esc(d.to_ref||"—")+' — <b>والسبب:</b> '+esc(d.routing_reason||"—")+'</div>':'')
+      +((d.opinions&&d.opinions.length)?'<div class="meta" style="white-space:normal"><b>توجيه المستشارين:</b><br>'+d.opinions.map(function(o){return esc(o.advisor_code||"")+": "+esc(o.opinion||"—")+(o.warning?" • تحذير: "+esc(o.warning):"")+(o.recommendation?" • توصية: "+esc(o.recommendation):"");}).join("<br>")+"</div>":"")
+      +'<div class="meta">'+esc(NAMES[d.dept]||d.dept||"—")+' • في إيد '+esc(d.holder||"—")+' • '+esc(String(d.created_at||"").slice(0,10))+'</div></div>'
+      +'<span class="badge '+(open?"b-new":"b-done")+'">'+(open?"مفتوح":"مقفول")+'</span>';
+    box.appendChild(el);
+  });
+}
+function load(){
+  fetch("/api/aihq/decisions",{credentials:"same-origin",cache:"no-store",headers:{accept:"application/json"}})
+    .then(function(r){
+      if(r.status===403||r.status===401){$("#formCard").style.display="none";render([]);$("#list").innerHTML='<div class="card" style="color:var(--red);font-weight:800">الصفحة دي للمالك بس.</div>';return null;}
+      return r.json();
+    })
+    .then(function(d){ if(d) render((d&&d.decisions)||[]); })
+    .catch(function(e){msg("تعذّر تحميل القايمة: "+e.message,"err");});
+}
+$("#save").onclick=function(){
+  var title=$("#ti").value.trim(),body=$("#tx").value.trim(),dept=$("#dp").value;
+  if(!title){msg("اكتب عنوان القرار","err");return;}
+  if(!body){msg("اكتب نص القرار","err");return;}
+  if(!dept){msg("اختار القسم","err");return;}
+  var b=$("#save");b.disabled=true;msg("بيتحفظ…","");
+  fetch("/api/aihq/decisions",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json",accept:"application/json"},body:JSON.stringify({title:title,body:body})})
+    .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});})
+    .then(function(x){
+      b.disabled=false;
+      if(!x.ok){msg((x.j&&x.j.error)||"مقدرناش نحفظ","err");return;}
+      msg("اتحفظ ✓","ok"); setTimeout(function(){ location.href="/staff/?cb="+Date.now()+"#/hq"; }, 900);
+      $("#ti").value="";$("#tx").value="";$("#dp").value="";
+      load();
+    })
+    .catch(function(e){b.disabled=false;msg("مقدرناش نحفظ: "+e.message,"err");});
+};
+load();
+
+  (function(){ try { if (/[?&]new=1/.test(location.search)) { var f = document.querySelector("input,textarea,select"); if (f) { f.focus(); f.scrollIntoView({block:"center"}); } } } catch (e) { console.error("new=1 focus", e && e.message); } })();
+</script>
+</body>
+</html>

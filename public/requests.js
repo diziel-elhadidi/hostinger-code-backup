@@ -121,7 +121,7 @@
   function me() {
     try { return (typeof S !== 'undefined' && S && S.meta && S.meta.user) || null; } catch (e) { return null; }
   }
-  function canSee() { var u = me(); if (!u) return false; return !!(u.is_owner || ['admin', 'executive'].indexOf(String(u.role)) >= 0); }   // سجل الطلبات للإدارة بس
+  function canSee() { return !!me(); }
   function injectCSS() {
     if (document.getElementById('rq-css')) return;
     var s = document.createElement('style');
@@ -487,6 +487,7 @@
     return a;
   }
   function ensureNav() {
+    if (typeof S !== 'undefined' && S && S.meta && S.meta.user && S.meta.user.role === 'reviewer') return;   // reviewer: قراءة فقط
     if (!canSee()) return;
     var side = document.querySelector('.side');
     if (!side) return;

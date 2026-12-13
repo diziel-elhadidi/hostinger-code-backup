@@ -64,7 +64,7 @@ async function sendOne(token, msg) {
         token,
         notification: { title: String(msg.title || '').slice(0, 90), body: String(msg.body || '').slice(0, 220) },
         data: { url: String(msg.url || '/').slice(0, 200), tag: String(msg.tag || '').slice(0, 60) },
-        android: { priority: 'high' },
+        android: { priority: 'high', notification: { channel_id: 'diziel_push' } },
       },
     }),
     signal: AbortSignal.timeout(10000),
