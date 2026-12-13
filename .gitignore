@@ -14,5 +14,4 @@ public/app/
 !public/app/.htaccess
 
 # TEST-VIEW: أسرار محلية مش بتتدفع أبدًا
-secrets.js
 .gemini-key
