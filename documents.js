@@ -932,7 +932,10 @@ async function route(ctx) {
     if (p[2] === 'page') {
       if (d.kind !== 'pdf') return send(res, 400, { error: 'معاينة الصفحة للملفات الممسوحة (PDF) بس.' }), true;
       const pg = Math.max(1, Math.min(20, +url.searchParams.get('p') || 1));
-      const cached = path.join(DIR, 'pg-' + d.id + '-' + pg + '.png');
+      // اسم الكاش عشوائي (hash) مش متوقّع — من المستند والصفحة وبصمة الملف، فلو المستند اتغيّر الاسم بيتغيّر معاه
+      const pgHash = require('node:crypto').createHash('sha256')
+        .update(d.id + '|' + pg + '|' + String(d.orig_stored || d.stored || '') + '|' + String(d.updated_at || '')).digest('hex').slice(0, 32);
+      const cached = path.join(DIR, 'pg-' + pgHash + '.png');
       let pbuf = null;
       if (fs.existsSync(cached)) { try { pbuf = fs.readFileSync(cached); } catch { pbuf = null; } }
       if (!pbuf) {
@@ -1027,6 +1030,17 @@ async function route(ctx) {
             clean.push({ key, value, conf: s.confidence != null ? s.confidence : null, ev: s.evidence || null, src, ocrConf: s.confidence != null && s.source === 'ocr' ? s.confidence : null });
           }
           if (!clean.length) throw bad('مفيش حقول بقيمة.');
+          // القاعدة ٢ (قرار محمد 2026-12-11): رخصة بتنتهي خلال ٣٠ يوم = تحذير + إقرار، والحفظ مسموح بعد الإقرار.
+          {
+            const exp = clean.find((x) => x.key === 'expiry_date');
+            if (exp) {
+              const today0 = new Date().toISOString().slice(0, 10);
+              const days = Math.round((Date.parse(exp.value + 'T00:00:00Z') - Date.parse(today0 + 'T00:00:00Z')) / 86400000);
+              if (Number.isFinite(days) && days >= 0 && days <= 30 && b.expiry_ack !== true) {
+                throw bad('«' + labelOf(exp.key) + '» بينتهي خلال ' + days + ' يوم (' + exp.value + '). ده تحذير مش منع — راجع التاريخ في الصورة وأكّد إنك شفته قبل الحفظ.');
+              }
+            }
+          }
           const up = D.db.prepare(`INSERT INTO document_fields(doc_id,key,value,confidence,source,evidence,approved_by,approved_by_name,approved_at,ocr_conf)
             VALUES(?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(doc_id,key) DO UPDATE SET value=excluded.value,confidence=excluded.confidence,source=excluded.source,
@@ -1034,7 +1048,7 @@ async function route(ctx) {
           const at = now();
           for (const c of clean) up.run(d.id, c.key, c.value, c.conf, c.src, c.ev, u.username, u.name || u.username, at, c.ocrConf);
           D.db.prepare("UPDATE document_suggestions SET status='approved',reviewed_by=?,reviewed_at=? WHERE doc_id=?").run(u.username, at, d.id);
-          try { D.audit(u.username, 'doc_fields_approve', 'documents', d.code, { keys: clean.map((c) => c.key) }); } catch {}
+          try { D.audit(u.username, 'doc_fields_approve', 'documents', d.code, { keys: clean.map((c) => c.key), expiry_ack: b.expiry_ack === true }); } catch {}
           logAccess({ docId: d.id, action: 'fields_approve', u, ip, detail: clean.map((c) => c.key).join(',') });
           return send(res, 200, { ok: true, fields: fieldsOf(d.id) }), true;
         }

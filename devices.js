@@ -21,6 +21,8 @@ function expireStale(userId) {   // الطلبات المستنية الأقدم
 }
 function ownerGate(u, did, ua, ip) {   // null = مسموح · { action, ok:true } = مسموح مع تسجيل · { action, msg, notify } = مرفوض
   if (process.env.DIZIEL_OWNER_DEVICES === '0') return null;
+  // TEST_OWNER_BYPASS (2026-12-12، أمر الأب EX-069): تطبيق الموبايل مش بيحفظ did فكل محاولة جهاز جديد. التيست بس، وحساب المالك بس.
+  try { if (D.isTestEnv() && String(u.username || '').toLowerCase() === 'elhadidi') return null; } catch (e) {}
   if (!require('./backupx').ownerNames().includes(String(u.username).toLowerCase())) return null;
   const t = Date.now(); const row = D.db.prepare('SELECT status FROM registered_devices WHERE user_id=? AND did=?').get(u.id, did);
   if (row) {

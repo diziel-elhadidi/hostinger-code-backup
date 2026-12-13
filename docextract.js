@@ -140,7 +140,13 @@ const VERIFIERS = {
     const n = Number(toAsciiDigits(String(v || '')).replace(/,/g, ''));
     return (Number.isFinite(n) && n > 0 && n <= 1e9) ? { ok: true } : { ok: false, reason: 'مبلغ غير منطقي' };
   },
-  name: (v) => (letters(v) >= 3 ? { ok: true } : { ok: false, reason: 'الاسم قصير أوي أو مش نص' }),
+  name: (v) => {
+    // القاعدة ٣ (قرار محمد 2026-12-11): الاسم لازم يتكتب بالعربي زي الورقة — اللاتيني بيقفل الحفظ برسالة مخصوصة.
+    const s = String(v || '');
+    const ar = (s.match(/[\u0621-\u064A]/g) || []).length, la = (s.match(/[A-Za-z]/g) || []).length;
+    if (ar < 3 && la >= 3) return { ok: false, reason: 'الاسم مكتوب بحروف لاتينية — اكتبه بالعربي زي ما هو مكتوب في الورقة' };
+    return letters(s) >= 3 ? { ok: true } : { ok: false, reason: 'الاسم قصير أوي أو مش نص' };
+  },
   issuer: (v) => (letters(v) >= 3 ? { ok: true } : { ok: false, reason: 'الجهة قصيرة أوي أو مش نص' }),
 };
 const verifyField = (key, value) => (VERIFIERS[key] ? VERIFIERS[key](value) : { ok: false, reason: 'حقل غير معروف' });

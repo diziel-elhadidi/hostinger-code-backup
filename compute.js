@@ -1,5 +1,7 @@
+const NM = require('./names');
 'use strict';
-const M = require('./meta'); const D = require('./db'); const CG = require('./cargo');
+const M = require('./meta'); const D = require('./db'); const CG = require('./cargo'); const PS = require('./paysched');
+require('./stages');   // 2026-12-11: يضمن إن جدول op_stage_events موجود قبل أي computeAll — الأتمتة كانت بتقراه قبل ما stages يتحمّل
 
 const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const dayDiff = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86400000);
@@ -115,7 +117,7 @@ function computeAll() {
   // ---- ledger ----
   for (const r of R.ledger) {
     const p = par.get(r.party); const inv = r.type === 'فاتورة عميل' || r.type === 'فاتورة مورد'; const wht = M.WHT_TYPES.includes(r.type); r._wht = wht; const pay = r.type === 'تحصيل من عميل' || r.type === 'سداد لمورد' || wht;   // الخصم الضريبي بينقص الرصيد زي الدفعة، لكنه مش نقدية
-    r.party_name = p ? p.name : (r.party ? 'كود غير موجود' : ''); r.party_type = p ? p.type : ''; r.cur = curOf(r.currency); r.currency = r.cur;
+    r.party_name = p ? p.name : (r.party ? 'كود غير موجود' : ''); r.party_name_en = p ? (p.name_en || NM.translit(p.name_ar || p.name)) : (r.party ? 'unknown code' : ''); r.party_type = p ? p.type : ''; r.cur = curOf(r.currency); r.currency = r.cur;
     r.vat = inv ? mul(r.net, blank(r.vat_rate) ? S.vat_rate : r.vat_rate) : null;
     r.total = blank(r.net) ? null : round2(N(r.net) + N(r.vat));
     r._hold = r.void !== 'نعم' && (r.review === 'بانتظار الاعتماد' || r.review === 'مرفوض'); r._void = r.void === 'نعم' || r._hold; r.state = r.void === 'نعم' ? 'ملغى' : r._hold ? r.review : 'سارٍ';   // PH-10-F03: القيد اليدوي ما بيترحّل (مش بيدخل أي حساب) قبل اعتماد شخص تاني                 // القيد الملغى يفضل في السجل لكنه لا يدخل في أي حساب
@@ -132,13 +134,13 @@ function computeAll() {
 
   // ---- المقطورات وربطها بالقاطرات ----
   const trl = by(R.trailers); const trlTruck = new Map(); for (const t of R.trucks) if (t.trailer && !trlTruck.has(t.trailer)) trlTruck.set(t.trailer, t);
-  for (const x of R.trailers) { x.dims = [x.len_m, x.width_m, x.height_m].some(v => !blank(v)) ? [x.len_m, x.width_m, x.height_m].map(v => blank(v) ? '؟' : String(+v)).join(' × ') + ' م' : ''; const sp = par.get(x.supplier); x.supplier_name = sp ? sp.name : (x.supplier ? 'كود غير موجود' : ''); const ow = par.get(x.owner); x.owner_name = ow ? ow.name : (x.owner ? 'كود غير موجود' : ''); const tk = trlTruck.get(x.code); x.truck = tk ? tk.code : ''; x.truck_plate = tk ? tk.head_plate : '';
+  for (const x of R.trailers) { x.dims = [x.len_m, x.width_m, x.height_m].some(v => !blank(v)) ? [x.len_m, x.width_m, x.height_m].map(v => blank(v) ? '؟' : String(+v)).join(' × ') + ' م' : ''; const sp = par.get(x.supplier); x.supplier_name = sp ? sp.name : (x.supplier ? 'كود غير موجود' : ''); x.supplier_name_en = sp ? (sp.name_en || NM.translit(sp.name_ar || sp.name)) : ''; const ow = par.get(x.owner); x.owner_name = ow ? ow.name : (x.owner ? 'كود غير موجود' : ''); x.owner_name_en = ow ? (ow.name_en || NM.translit(ow.name_ar || ow.name)) : ''; const tk = trlTruck.get(x.code); x.truck = tk ? tk.code : ''; x.truck_plate = tk ? tk.head_plate : '';
     const ds = [x.license_exp, x.insurance_exp].filter(v => !blank(v)).sort(); x.days_left = ds.length ? dayDiff(ds[0], today) : null; x.license_status = !ds.length ? 'غير مسجل' : x.days_left < 0 ? 'منتهي' : x.days_left <= S.alert_days ? 'ينتهي قريباً' : 'ساري'; x.approval = x.approval || 'معتمد'; }
   // ---- trucks ----
   const cat = (t) => { if (blank(t)) return ''; let c = ''; for (const [n, m] of M.LOAD_CATS) if (+t >= m) c = n; return c; };
   for (const t of R.trucks) {
     const sp = par.get(t.supplier), o1 = par.get(t.owner1), o2 = par.get(t.owner2), oe = emp.get(t.ops_emp);
-    t.supplier_name = sp ? sp.name : (t.supplier ? 'كود غير موجود' : ''); t.owner1_name = o1 ? o1.name : (t.owner1 ? 'كود غير موجود' : ''); t.owner2_name = o2 ? o2.name : (t.owner2 ? 'كود غير موجود' : '');
+    t.supplier_name = sp ? sp.name : (t.supplier ? 'كود غير موجود' : ''); t.supplier_name_en = sp ? (sp.name_en || NM.translit(sp.name_ar || sp.name)) : ''; t.owner1_name = o1 ? o1.name : (t.owner1 ? 'كود غير موجود' : ''); t.owner2_name = o2 ? o2.name : (t.owner2 ? 'كود غير موجود' : '');
     t.ops_name = oe ? oe.name : (t.ops_emp ? 'كود غير موجود' : ''); t.load_cat = cat(t.tons);
     const tl = trl.get(t.trailer); t.trailer_plate = tl ? tl.plate : ''; t.trailer_exp = tl ? tl.license_exp || null : null;
     const ds = [t.head_exp, t.trailer_exp, t.insurance_exp].filter(x => !blank(x)); t.nearest_exp = ds.length ? ds.sort()[0] : null; t.days_left = t.nearest_exp ? dayDiff(t.nearest_exp, today) : null;
@@ -153,7 +155,7 @@ function computeAll() {
   }
   // ---- drivers ----
   for (const d of R.drivers) {
-    const sp = par.get(d.supplier); d.supplier_name = sp ? sp.name : (d.supplier ? 'كود غير موجود' : '');
+    const sp = par.get(d.supplier); d.supplier_name = sp ? sp.name : (d.supplier ? 'كود غير موجود' : ''); d.supplier_name_en = sp ? (sp.name_en || NM.translit(sp.name_ar || sp.name)) : '';
     const dl = blank(d.license_exp) ? null : dayDiff(d.license_exp, today);
     d.license_status = dl === null ? 'غير مسجل' : dl < 0 ? 'منتهية' : dl <= S.alert_days ? 'تنتهي قريباً' : 'سارية';
     d.missing = ['national_id', 'phone', 'license_no', 'license_class', 'license_exp', 'status'].filter(k => blank(d[k])).length;
@@ -168,15 +170,18 @@ function computeAll() {
   for (const x of R.shortages) { if (x.status !== 'معتمد') continue; addTo(shC, x.operation, x.c_amount); addTo(shS, x.operation, x.s_amount); }
   // ---- operations ----
   let payOwners = new Set(); try { payOwners = new Set(D.db.prepare("SELECT DISTINCT owner_code FROM owner_pay_accounts WHERE active=1 AND approved_at IS NOT NULL").all().map(r => r.owner_code)); } catch (e) {}
-  let validBols = new Set(); try { validBols = new Set(D.db.prepare("SELECT op_code FROM bols WHERE 1=1" + D.noTest('bols') + " AND status='valid'").all().map(r => r.op_code)); } catch (e) {}
+  let validBols = new Set(); try { validBols = new Set(D.db.prepare("SELECT op_code FROM bols WHERE status='valid'").all().map(r => r.op_code)); } catch (e) {}
   const pods = new Map(D.db.prepare("SELECT ref_code, COUNT(*) c FROM attachments WHERE entity='operations' AND kind=? GROUP BY ref_code").all(POD_KIND).map(r => [r.ref_code, r.c]));
+  // EX-126: جلسة القيادة — الحركة والفجوات لكل نقلة (آخر جلسة)، عشان تبان في شاشة العمليات
+  let drvSess = new Map();
+  try { drvSess = new Map(D.db.prepare("SELECT op, moving_sec, unknown_gap_minutes, started_at, status FROM drv_sessions WHERE id IN (SELECT MAX(id) FROM drv_sessions GROUP BY op)").all().map(r => [r.op, r])); } catch (e) { drvSess = new Map(); }
   const loadPhotos = new Map(D.db.prepare("SELECT ref_code, COUNT(*) c FROM attachments WHERE entity='operations' AND kind=? GROUP BY ref_code").all(LOAD_KIND).map(r => [r.ref_code, r.c]));
   // D26: أول وقت بداية فعلية مسجل على النقلة — أساس رسوم الإلغاء (لو مفيش، بنستخدم الحالة)
   const movedAt = new Map(D.db.prepare("SELECT op, MIN(event_at) t FROM op_stage_events WHERE COALESCE(void,0)=0 GROUP BY op").all().map(r => [r.op, r.t]));
   // D25: نوع العربية لكل نقلة — للمعادلة (المسافة × الوقت × نوع العربية × المعامل)
-  const ttOf = new Map(D.db.prepare("SELECT o.code c, COALESCE(f.truck_type, t.type, '') tt FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck WHERE 1=1" + D.noTest('operations', 'o')).all().map(r => [r.c, r.tt]));   // إثباتات التسليم المرفوعة لكل نقلة
+  const ttOf = new Map(D.db.prepare("SELECT o.code c, COALESCE(f.truck_type, t.type, '') tt FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck").all().map(r => [r.c, r.tt]));   // إثباتات التسليم المرفوعة لكل نقلة
   const rentBy = new Map(); for (const b of R.rent_bills || []) { b._void = b.void === 'نعم'; b._wait = !b._void && b.review === M.RB_WAIT; b._no = !b._void && b.review === M.RB_NO; b._on = !b._void && !b._wait && !b._no; b.state = b._void ? M.RB_VOID : b._wait ? M.RB_WAIT : b._no ? M.RB_NO : M.RB_OK; (rentBy.get(b.operation) || rentBy.set(b.operation, []).get(b.operation)).push(b); }
-  try { PLACE_PROF = new Map(D.db.prepare('SELECT code, det_profile FROM places WHERE 1=1' + D.noTest('places') + ' AND det_profile IS NOT NULL').all().map(r => [r.code, parseProf(r.det_profile)]).filter(r => r[1])); } catch { PLACE_PROF = new Map(); }
+  try { PLACE_PROF = new Map(D.db.prepare('SELECT code, det_profile FROM places WHERE det_profile IS NOT NULL').all().map(r => [r.code, parseProf(r.det_profile)]).filter(r => r[1])); } catch { PLACE_PROF = new Map(); }
   const opsByOffer = new Map(); const activeByTruck = new Map();   // فهارس بتتبني مرة واحدة: كل حسبة بعدها بتاخد من الفهرس بدل ما تلف على كل النقلات
   for (const o of R.operations) { (opsByOffer.get(o.offer) || opsByOffer.set(o.offer, []).get(o.offer)).push(o); if (ACTIVE.has(o.status)) activeByTruck.set(o.truck, (activeByTruck.get(o.truck) || 0) + 1); }
   for (const o of R.operations) {
@@ -253,16 +258,21 @@ function computeAll() {
     o._cded = round2(N(o.c_custody) + N(o.c_office) + N(o.c_short)); o._sded = round2(N(o.s_custody) + N(o.s_office) + N(o.s_short));
     o.weight_diff = !blank(o.load_weight) && !blank(o.unload_weight) && isFinite(N(o.load_weight)) && isFinite(N(o.unload_weight)) ? round2(N(o.load_weight) - N(o.unload_weight)) : null;   // قيمة مش رقم (تاريخ/نص) = مش متسجل، مفيش عجز
     // مطابقة كمية التحميل مع التفريغ (قرار محمد ٩ ديسمبر ٢٠٢٦): الحالة دي بتمنع قفل النقلة وإصدار الفاتورة لحد ما التأكيد والموافقة يتحسموا
-    o.weigh_state = o.weigh_state || ''; o._weigh_wait = (!!o.weigh_verify_open || (o.weigh_on != null ? !!o.weigh_on : S.weigh_gate === true)) && !(o.weigh_skip && String(o.weigh_skip) !== '0') && (!!o.weigh_verify_open || ['بانتظار تأكيد العميل', 'مرفوضة من العميل', 'بانتظار موافقة التشغيل', 'مرفوضة من التشغيل'].indexOf(o.weigh_state) >= 0);   // البوابة خلف إعداد weigh_gate — مقفولة افتراضياً، لكن طلب التحقق من العميل (weigh_verify_open) بيفتحها للنقلة دي لوحدها (W1 — 2026-12-09)
+    // الوزنين متسجلين والفرق خارج السماح ومحدش طلب تأكيد: برضه معلّقة (وإلا القفل والفاتورة بيعدّوا)
+    const wTol = N(o.weigh_tol) > 0 ? N(o.weigh_tol) : N(of_ && of_.weigh_tol) > 0 ? N(of_.weigh_tol) : 0.003;
+    const wOff = (a, b) => !blank(a) && !blank(b) && Math.abs(N(a) - N(b)) > N(a) * wTol + 1e-9;
+    const weighOut = (o.weigh_basis !== 'وحدات' && wOff(o.load_weight, o.unload_weight)) || (o.weigh_basis !== 'وزن' && wOff(o.load_units, o.unload_units));
+    o.weigh_state = o.weigh_state || ''; o._weigh_wait = (!!o.weigh_verify_open || (o.weigh_on != null ? !!o.weigh_on : S.weigh_gate === true)) && !(o.weigh_skip && String(o.weigh_skip) !== '0') && (!!o.weigh_verify_open || ['بانتظار تأكيد العميل', 'مرفوضة من العميل', 'بانتظار موافقة التشغيل', 'مرفوضة من التشغيل'].indexOf(o.weigh_state) >= 0 || (o.weigh_state === '' && weighOut));   // البوابة خلف إعداد weigh_gate — مقفولة افتراضياً، لكن طلب التحقق من العميل (weigh_verify_open) بيفتحها للنقلة دي لوحدها (W1 — 2026-12-09)
     o.ins_margin = (!blank(o.ins_price) || !blank(o.ins_cost)) ? round2(N(o.ins_price) - N(o.ins_cost)) : null;   // تأمين البضاعة: بنشتريه من شركة التأمين وبنبيعه للعميل، والفرق ربح الخدمة
     o.margin = hasC && hasS && cc === sc ? round2(o.client_price - o.supplier_price - N(o.other_costs)) : null;   // عملتين مختلفتين: مفيش ربحية من غير سعر صرف
     o.margin_pct = o.margin === null || o.supplier_price === 0 ? null : o.margin / o.supplier_price;
     o.approval = o.approval || 'معتمد'; o._due = o.approval === 'معتمد' && o.status !== 'ملغاة';      // لا مستحقات على عملية معلّقة أو ملغاة
     o._fin = FIN_OP.has(o.status);
     // ---- استحقاق المورد: لا يصبح مستحقاً للصرف إلا بعد التسليم + إثبات التسليم + اعتماد التسوية من الحسابات ----
-    o._pod = pods.get(o.code) || 0; o._load_photos = loadPhotos.get(o.code) || 0; o._bol = validBols.has(o.code) ? 1 : 0; o.bol_state = o._bol ? 'صادرة وسارية' : 'مش صادرة'; o.waybill_status = o._bol ? 'صادرة وسارية' : 'مش صادرة'; o._owner_ok = ([o._o1, o._o2].filter(Boolean).length && [o._o1, o._o2].some((c) => payOwners.has(c))) ? 1 : 0; o.owner_pay_state = o._owner_ok ? 'حساب معتمد' : 'ناقص حساب معتمد'; { const _scOk = (String(o.settle_client_ok || '') === 'موافق' && o.settle_client_at && o.settle_client_by);   // D24: موافقة الصرف مستقلة عن موافقة السيارة
-      const _legacyOk = (String(o.client_ok || '') === 'موافق' && o.client_ok_at && o.client_ok_by);
-      o._client_ok = (S.settle_requires_customer_ok === false) ? 1 : ((_scOk || _legacyOk) ? 1 : 0); }
+    o._pod = pods.get(o.code) || 0; { const _sc = String(o.trip_scope || '').trim(); o.scope = _sc || ''; if (_sc === 'دولي' || _sc === 'رفح') { o.scope_warn = !String(o.to_place_id || '').trim() ? 'النطاق «' + _sc + '» مكتوب بإيد ومش مبني على مكان وجهة — اربط النقلة بمكان الوجهة عشان النطاق يبقى محسوب.' : null; } else o.scope_warn = null; } { const _ds = drvSess.get(o.code); if (_ds) { const _mv = Number(_ds.moving_sec) || 0, _gp = Number(_ds.unknown_gap_minutes) || 0; o.drv_moving_h = +( _mv / 3600).toFixed(2); o.drv_gap_h = +(_gp / 60).toFixed(2); o.drv_eff_h = +((_mv + _gp * 60) / 3600).toFixed(2); o.drv_session_status = _ds.status; o.drv_session_started = _ds.started_at; o.drv_over12 = _mv >= 12 * 3600; } } o._load_photos = loadPhotos.get(o.code) || 0; o._bol = validBols.has(o.code) ? 1 : 0; o.bol_state = o._bol ? 'صادرة وسارية' : 'مش صادرة'; o.waybill_status = o._bol ? 'صادرة وسارية' : 'مش صادرة'; o._owner_ok = ([o._o1, o._o2].filter(Boolean).length && [o._o1, o._o2].some((c) => payOwners.has(c))) ? 1 : 0; o.owner_pay_state = o._owner_ok ? 'حساب معتمد' : 'ناقص حساب معتمد'; { const _scOk = (String(o.settle_client_ok || '') === 'موافق' && o.settle_client_at && o.settle_client_by);   // D24: موافقة الصرف مستقلة عن موافقة السيارة
+      // EX-117 (2026-12-12): موافقة الصرف لازم تكون موافقة تسوية مسجلة — مفيش مفتاح إلغاء،
+      // وموافقة «حجز العربية» (client_ok) مش بديل عنها.
+      o._client_ok = _scOk ? 1 : 0; }
     { const _mt = movedAt.get(o.code) || null;
       const _moved = !!_mt || ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً'].includes(String(o.status || ''));
       o.moved_at = _mt;
@@ -303,11 +313,11 @@ function computeAll() {
   for (const x of R.tax_payments || []) { x._void = x.void === 'نعم'; x._wait = !x._void && x.review === 'بانتظار الاعتماد'; x._no = !x._void && x.review === 'مرفوض'; x.state = x._void ? 'ملغى' : x._wait ? 'بانتظار الاعتماد' : x._no ? 'مرفوض' : 'ساري'; }
   for (const x of R.rent_bills || []) { opInfo(x); const o = ops.get(x.operation); const cl = o ? par.get(o.client) : null; if (!o || !o._periodic) { x.unit = o ? calcUnit(o) : ''; x.c_total = x.c_vat = x.c_inv = x.s_total = null; } x.c_due = x._on && cl && x.c_inv != null ? addDays(x.date, N(cl.credit_days)) : null; }
   for (const x of R.shortages) opInfo(x);
-  for (const x of R.incidents) { opInfo(x); const p = par.get(x.party), e = emp.get(x.owner); x.party_name = p ? p.name : ''; x.owner_name = e ? e.name : ''; x._open = !['تم الحل', 'مغلق بدون حل'].includes(x.status); x.age = x._open && x.date ? Math.max(0, dayDiff(today, x.date)) : null; }
+  for (const x of R.incidents) { opInfo(x); const p = par.get(x.party), e = emp.get(x.owner); x.party_name = p ? p.name : ''; x.party_name_en = p ? (p.name_en || NM.translit(p.name_ar || p.name)) : ''; x.owner_name = e ? e.name : ''; x._open = !['تم الحل', 'مغلق بدون حل'].includes(x.status); x.age = x._open && x.date ? Math.max(0, dayDiff(today, x.date)) : null; }
   // ---- offers ----
   const rounds = new Map(D.db.prepare('SELECT offer, COUNT(*) c FROM offer_prices GROUP BY offer').all().map(r => [r.offer, r.c]));
   const leadOf = by(R.leads);
-  for (const f of R.offers) { f.price_rounds = rounds.get(f.code) || 0; f.currency = curOf(f.currency); f.s_currency = curOf(f.s_currency); f.comm_currency = curOf(f.comm_currency || f.currency); f._fx = f.currency !== BASE || f.s_currency !== BASE || f.comm_currency !== BASE;
+  for (const f of R.offers) { f.pay_schedule = PS.schedule(f); f.price_rounds = rounds.get(f.code) || 0; f.currency = curOf(f.currency); f.s_currency = curOf(f.s_currency); f.comm_currency = curOf(f.comm_currency || f.currency); f._fx = f.currency !== BASE || f.s_currency !== BASE || f.comm_currency !== BASE;
     const cl = par.get(f.client); const ld = !f.client && f.lead ? leadOf.get(f.lead) : null; const se = cl ? emp.get(cl.sales_emp) : ld ? emp.get(ld.sales_emp) : null; const oc = (opsByOffer.get(f.code) || []).length;   // عرض لفرصة (عميل محتمل) لسه ما اتحولتش لعميل
     f.client_name = cl ? cl.name : ld ? ld.name : (f.client ? 'كود غير موجود' : ''); f.client_type = cl ? cl.type : ld ? 'عميل محتمل' : ''; f.client_appr = cl ? (cl.approval || 'معتمد') : ''; f.sales_name = se ? se.name : '';
     f.total = blank(f.trucks_needed) || blank(f.price) ? null : round2(N(f.trucks_needed) * N(f.price)); f.ops_count = oc;
@@ -320,7 +330,7 @@ function computeAll() {
       f.wo_quote = f._wo && !isPeriodic(f) && N(f.price) > 0 ? mul(f.wo_left, f.price) : 0;   // PH-10-F01: قبل تعيين السيارة والسائق العميل بيستلم عرض سعر بس (مش فاتورة)، والفاتورة بتتصدر مع كل نقلة بعد التعيين
       f.wo_inv = 0; }
     { const last =String(f.updated_at || f.created_at || f.date || '').slice(0, 10); f.idle_days = /^\d{4}-\d{2}-\d{2}$/.test(last) ? Math.max(0, dayDiff(today, last)) : null; }   // أيام من آخر حركة على العرض (للمتابعة)
-    f.flag = f.approval === 'بانتظار الموافقة' ? '⏳ بانتظار موافقة الإدارة' : f.approval === 'مرفوض' && f.status !== 'مرفوض' ? 'مرفوض من الإدارة' : !cl && ld ? (f.status === 'تم الاتفاق' ? '⏳ حوّل العميل المحتمل لعميل قبل التشغيل' : 'سليم') : !cl ? 'كود العميل غير موجود' : !cl.type.startsWith('عميل') ? 'الكود المُدخل ليس عميلاً' : f.status === 'تم الاتفاق' && cl.approval && cl.approval !== 'معتمد' ? (cl.approval === 'مرفوض' ? '⚠ العميل مرفوض من الإدارة ولا يبدأ تشغيل' : '⏳ كمّل بيانات العميل واعتمده قبل التشغيل') : f.status === 'تم الاتفاق' && oc === 0 ? '⚠ تم الاتفاق ولم يُنشأ كود تنفيذ'
+    f.flag = f.approval === 'بانتظار الموافقة' ? (String(f.approval_note || '').startsWith('SELF|') ? '⏳ محتاج معتمد تاني — كلّم المالك' : '⏳ بانتظار موافقة الإدارة') : f.approval === 'مرفوض' && f.status !== 'مرفوض' ? 'مرفوض من الإدارة' : !cl && ld ? (f.status === 'تم الاتفاق' ? '⏳ حوّل العميل المحتمل لعميل قبل التشغيل' : 'سليم') : !cl ? 'كود العميل غير موجود' : !cl.type.startsWith('عميل') ? 'الكود المُدخل ليس عميلاً' : f.status === 'تم الاتفاق' && cl.approval && cl.approval !== 'معتمد' ? (cl.approval === 'مرفوض' ? '⚠ العميل مرفوض من الإدارة ولا يبدأ تشغيل' : '⏳ كمّل بيانات العميل واعتمده قبل التشغيل') : f.status === 'تم الاتفاق' && oc === 0 ? '⚠ تم الاتفاق ولم يُنشأ كود تنفيذ'
       : (f.status === 'مرفوض' || f.status === 'ملغي') && blank(f.reason) ? 'اكتب سبب الرفض / الإلغاء' : oc > 0 && f.status !== 'تم الاتفاق' ? '⚠ توجد عمليات والحالة ليست تم الاتفاق'
       : oc > N(f.trucks_needed) && !blank(f.trucks_needed) ? '⚠ عدد العمليات أكبر من الشاحنات المطلوبة' : 'سليم';
   }
@@ -479,11 +489,15 @@ function computeAll() {
       histOf.set(k0, hh); return hh;
     };   // آخر 5 نقلات على الخط: تتحسب مرة واحدة لكل خط
     for (const f of R.offers) { f.deal = dealOf(f); const perTruck = (q) => q.basis === 'للطن' ? (N(f.tons) > 0 ? round2(q.price * N(f.tons)) : null) : q.price; let cost = null, src = '';
-      const tr = tripsBy.get(f.code) || [], qs = (sq.get(f.code) || []).map(q => ({ st: q.status, v: perTruck(q) })).filter(q => q.v != null), acc = qs.filter(q => q.st === 'مقبول'), hist = histFor(f, f.s_currency);
+      const tr = tripsBy.get(f.code) || [], qs0 = (sq.get(f.code) || []).map(q => ({ st: q.status, v: perTruck(q) })).filter(q => q.v != null), hist = histFor(f, f.s_currency);
+      const _G = (() => { const g = D.getSettings().quote_guard || {}; return { pct: N(g.min_pct) > 0 ? N(g.min_pct) : 0.4, tkm: N(g.min_per_ton_km) > 0 ? N(g.min_per_ton_km) : 0.3 }; })();
+      const _routeAvg = hist.rows.length ? avg(hist.rows.map(o => o.supplier_price)) : null; const _km = N(f.distance_km), _gTons = N(f.tons) || 0;
+      const _suspect = (v) => v == null ? false : ((_routeAvg != null && v < _routeAvg * _G.pct) || (_km > 0 && _gTons > 0 && (v / (_km * _gTons)) < _G.tkm));
+      const qs = qs0.filter(q => !_suspect(q.v)), acc = qs.filter(q => q.st === 'مقبول'); f.exp_suspect = qs0.length - qs.length;
       if (tr.length) { cost = avg(tr.map(o => o.supplier_price)); src = 'نقلات العرض المنفذة'; } else if (acc.length) { cost = avg(acc.map(q => q.v)); src = 'عرض مورد مقبول'; } else if (qs.length) { cost = Math.min(...qs.map(q => q.v)); src = 'أقل عرض مورد'; } else if (hist.rows.length && f.from_place && f.to_place) { cost = avg(hist.rows.map(o => o.supplier_price)); src = hist.src; }
       const _up = N(f.unit_price), _tn = N(f.tons), _tk = N(f.trucks_needed) > 0 ? N(f.trucks_needed) : 1;
       const price = (_up > 0 && String(f.unit || '').trim() === 'طن' && _tn > 0) ? round2(_up * (_tn / _tk)) : (N(f.price) > 0 ? N(f.price) : null);
-      f.exp_price_truck = price; f.exp_cost = cost; f.exp_src = src; f.exp_profit = price != null && cost != null && f.currency === f.s_currency ? round2(price - cost) : null; f.exp_pct = f.exp_profit != null && cost > 0 ? f.exp_profit / cost : null;
+      f.exp_price_truck = price; f.exp_cost = cost; f.exp_src = src; f.exp_profit = price != null && cost != null && f.currency === f.s_currency ? round2(price - cost) : null; f.exp_pct = f.exp_profit != null && price > 0 ? f.exp_profit / price : null; f.exp_pct_cost = f.exp_profit != null && cost > 0 ? f.exp_profit / cost : null;
       f.exp_capital = cost == null ? null : f.deal === M.DEALS[0] ? round2(cost * (N(f.trucks_needed) > 0 ? N(f.trucks_needed) : 1)) : 0; f.exp_profit_total = f.exp_profit == null ? null : round2(f.exp_profit * (N(f.trucks_needed) > 0 ? N(f.trucks_needed) : 1)); }
     for (const o of R.operations) { const f = off.get(o.offer); o.deal = f ? f.deal : M.DEALS[0]; o.capital = o.supplier_price == null ? null : o.deal === M.DEALS[0] ? o.supplier_price : 0; } }
   // الأرشيف: العملاء المؤرشفين بيحسبوا كامل (عشان رصيدهم يفضل صح) وبعدين بينفصلوا عن قايمة النشطين.
@@ -501,7 +515,7 @@ function statement(code, curArg) {
   const cur = curArg && p._cur.has(curArg) ? curArg : BASE; const fig = p._cur.get(cur); const tcur = (o) => isCl ? o.c_cur : o.s_cur;   // كشف لكل عملة لوحدها
   const line = (o, pending) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return null; const val = isCl ? o.cinv : o.sinv;
     return { kind: 'trip', code: o.code, date: o.start_date, type: 'نقلة', operation: o.code, driver: o.driver_name, cargo: o.cargo, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate, trailer: o.trailer, company_permit: o.company_permit || '', contractor_permit: o.contractor_permit || '',
-      qty: isCl ? o._qc : o._qs, rate: N(isCl ? o.c_rate : o.s_rate), overnight: N(isCl ? o.c_overnight : o.s_overnight), detention: N(isCl ? o.c_det : o.s_det), det_days: o._det_on ? (isCl ? o.det_days : o.det_days_s) : null, road: N(isCl ? o.c_road : o.s_road), extra: N(isCl ? (o._kx ? 0 : o.commission_amt) : o.s_tip), total: isCl ? o.client_price : o.supplier_price, vat: isCl ? o.c_vat_amt : 0,
+      qty: isCl ? o._qc : o._qs, unit: o.unit || 'طن', unit_review: !!o.unit_review, unit_mismatch: (() => { try { const _f = D.getRow('offers', o.offer) || {}; return !!(_f.unit && o.unit && String(_f.unit) !== String(o.unit)); } catch (e) { return false; } })(), rate: N(isCl ? o.c_rate : o.s_rate), overnight: N(isCl ? o.c_overnight : o.s_overnight), detention: N(isCl ? o.c_det : o.s_det), det_days: o._det_on ? (isCl ? o.det_days : o.det_days_s) : null, road: N(isCl ? o.c_road : o.s_road), extra: N(isCl ? (o._kx ? 0 : o.commission_amt) : o.s_tip), total: isCl ? o.client_price : o.supplier_price, vat: isCl ? o.c_vat_amt : 0,
       custody: N(isCl ? o.c_custody : o.s_custody), office: N(isCl ? o.c_office : o.s_office), short: N(isCl ? o.c_short : o.s_short), invoice: pending ? null : val, hold: pending ? val : null, pending: !!pending, settle_status: isCl ? '' : o.settle_status, payment: null,
       due: pending ? null : addDays((isCl ? o.start_date : (o.settled_at || o.start_date)) || c.today, N(p.credit_days)), notes: o.notes || '', _id: o.id }; };
   // الإيجار الدوري: سطر لكل فاتورة إيجار (المعتمدة تدخل الرصيد، واللي بانتظار الاعتماد تظهر للمورد تحت التسوية)، وسطر للإضافات والخصومات على النقلة لو فيه
@@ -537,9 +551,7 @@ function statement(code, curArg) {
     is_client: isCl, extra_label: isCl ? 'عمولة' : 'إكرامية', direction: isCl ? 'الرصيد على العميل للشركة' : 'الرصيد على الشركة لهذا الطرف', lines };
 }
 
-// TEST-VIEW: العمود على operations معرّف 'text' في meta.js فالقيمة بترجع نص ('1' أو '1.0') مش رقم —
-// المقارنة بـNumber هي اللي بتغطي الحالتين. قبل كده (=== 1) الفلتر كان بيعدّي صفوف التيست من غير ما يبان.
-const TEST_FLAG = (r) => !!(r && (r.is_test === 1 || r.is_test === true || Number(r.is_test) === 1));
+const TEST_FLAG = (r) => !!(r && (r.is_test === 1 || r.is_test === true));
 function dropTest(R) { const o = {}; for (const k of Object.keys(R)) o[k] = Array.isArray(R[k]) ? R[k].filter(r => !TEST_FLAG(r)) : R[k]; return o; }
 function dashboard(Rv, opts) {
   // Rv: نسخة فيها ما يراه المستخدم فقط (فصل الأقسام)
@@ -691,4 +703,34 @@ function aging(Rin) {
   return { rows, totals: t, today, currency: BASE };
 }
 
-module.exports = { LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO };
+// 2026-12-11 (EX-000032): إجمالي المورد من صف خام. supplier_price مش عمود في القاعدة — هو محسوب،
+// فأي مكان بياخد s_rate كإجمالي بيطبع/يحسب سعر الوحدة. دي المصدر الوحيد.
+// 2026-12-11 (EX-000038): نفس أساس الكمية اللي compute.js بيحسب بيه — مرجع واحد للاتنين.
+function calcQty(row) {
+  const basis = calcBasis(row);
+  const qAct = N(row.tons) > 0 ? N(row.tons) : null, qPlan = N(row.qty_plan) > 0 ? N(row.qty_plan) : null;
+  const status = !basis ? '' : qAct == null ? M.QTY_NONE : (row.qty_review || M.QTY_OK);
+  const ok = basis && status === M.QTY_OK;
+  const qty = !row.calc ? (qPlan ?? 1) : !basis ? 1 : ok ? qAct : (qPlan ?? 1);
+  return { qty, qtyS: row.calc && row.s_calc === M.CALC_LUMP ? 1 : qty };
+}
+
+function supplierTotal(row) {
+  if (!row) return null;
+  if (row.supplier_price != null && row.supplier_price !== '') return +row.supplier_price;
+  if (blank(row.s_rate)) return null;
+  const n = (x) => (x == null || x === '' ? 0 : +x);
+  const { qtyS } = calcQty(row);
+  return round2(qtyS * +row.s_rate + n(row.s_overnight) + n(row.s_det) + n(row.s_road) + n(row.s_tip));
+}
+
+function clientTotal(row) {
+  if (!row) return null;
+  if (row.client_price != null && row.client_price !== '') return +row.client_price;
+  if (blank(row.c_rate)) return null;
+  const n = (x) => (x == null || x === '' ? 0 : +x);
+  const { qty } = calcQty(row);
+  return round2(qty * +row.c_rate + n(row.c_overnight) + n(row.c_det) + n(row.c_road));
+}
+
+module.exports = { clientTotal, supplierTotal, calcQty, LOAD_KIND, POD_KIND, pendingItems, pendingMsg, detHours, detHoursCalc, detHoursRec, parseProf, aging, dropTest, TEST_FLAG, BASE, curOf, isPeriodic, addMonths, rentNext, calcBasis, calcUnit, calcTerms, calcView, detView, detTerms, detDays, detHas, dayTxt, computeAll, statement, dashboard, alerts, todayISO, N, blank, round2, mul, classOf, FLEX_CLASSES, POD_KIND, ST, FIN_OP, ACTIVE, CU_WAIT, CU_NO };

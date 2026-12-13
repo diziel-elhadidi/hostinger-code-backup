@@ -33,9 +33,10 @@ function setDemoHidden(list, key, hidden, by) {
 
 // تُستدعى عند إنشاء أي سجل يحتاج موافقة
 function stampNew(e, out, u, source) {
-  if (!M.entities[e].approvable) return; const mgr = SC.canApprove(u, e, out);   // الإدارة العليا، أو مدير القسم على شغل قسمه
+  if (!M.entities[e].approvable) return; const mgr = SC.canApprove(u, e, Object.assign({ created_by: u.username || u.name }, out));   // created_by مش متسجل لسه وقت الإنشاء   // الإدارة العليا، أو مدير القسم على شغل قسمه
   const dual = e === 'operations' && !SC.top(u) && !!u.lead && u.role === 'operations';   // مدير الأوبريشن: العملية بانتظار اعتماد المدير التنفيذي والأدمن معًا
   if (dual) { out.approval = PENDING; out.approval_note = 'DUAL|'; out.source = source || 'موظف'; return; }
+  if (!mgr && SC.canApprove(u, e, out)) { out.approval = PENDING; out.approval_note = 'SELF|'; out.source = source || 'موظف'; return; }   // منع الاعتماد الذاتي: محتاج معتمد تاني
   out.approval = mgr ? OK : PENDING; out.source = source || 'موظف'; if (mgr) { out.approval_by = u.name || u.username; out.approval_at = K.todayISO(); }
 }
 // مرجع لسجل غير معتمد: مرفوض إلا بين البيانات الأساسية
@@ -56,6 +57,9 @@ function describe(e, r) {
 }
 function pending(u) {
   const c = K.computeAll(); const records = []; const topMgr = EX.isMgr(u);
+  const WHO = { offers: 'الإدارة العليا أو مدير المبيعات', operations: 'مدير التشغيل أو الإدارة العليا', parties: 'مدير المبيعات (للعملاء) أو الأوبريشن (للموردين)', trucks: 'مسؤول البيانات أو الإدارة العليا', trailers: 'مسؤول البيانات أو الإدارة العليا', drivers: 'مسؤول البيانات أو الإدارة العليا' };
+  const readonly = [];   // 2026-12-11 (EX-000022): البنود المعلّقة اللي مش من صلاحية الموظف — تظهر للقراءة بس ومعاها مين يعتمدها
+  for (const e of ENTS) for (const r of c.R[e]) if (r.approval === PENDING && !SC.canApprove(u, e, r) && !require('./roles').isUnknown(u) && M.entities[e].read.includes(u.role)) { const dd = describe(e, r); readonly.push({ entity: e, kind: NAMES[e], code: r.code, label: dd.label, sub: dd.sub, by: r.created_by || '', at: r.created_at || '', who: WHO[e] || 'الإدارة العليا' }); }
   for (const e of ENTS) for (const r of c.R[e]) if (r.approval === PENDING && SC.canApprove(u, e, r)) { const blk = pendingRefs(e, r, c); records.push(Object.assign({ entity: e, kind: NAMES[e], code: r.code, by: r.created_by || '', at: r.created_at || '', source: r.source || 'موظف', waiting: DUALW(r) ? 'بانتظار اعتماد ' + DUALW(r).left.map(x => DLAB[x]).join(' و') : null, blocked: blk.length ? 'اعتمد أولاً: ' + blk.join('، ') : null, is_client: e === 'parties' && r.type.startsWith('عميل') }, describe(e, r))); }
   records.sort((a, b) => (a.at || '').localeCompare(b.at || ''));
   const restored = restoredKeys();
@@ -63,8 +67,8 @@ function pending(u) {
   const S = topMgr ? splitTest(OB.pendingList(), 'signups', s => s.id, s => [s.name, s.phone, s.username].join(' '), restored) : { keep: [], test: [] };
   const T = topMgr ? splitTest(require('./portal').teamPending(), 'team', t => t.id, t => [t.name, t.username, t.party_name].join(' '), restored) : { keep: [], test: [] };
   const test = R.test.concat(S.test, T.test);   // البيانات التجريبية: مستبعدة من القوايم والعدادات، ومتاحة في فلتر «تجريبي»
-  if (!topMgr) return { records: R.keep, signups: [], team: [], duplicates: [], test };   // مدير القسم: سجلات قسمه فقط. طلبات التسجيل وحسابات الأطراف للإدارة العليا
-  return { records: R.keep, signups: S.keep, team: T.keep, duplicates: require('./identity').duplicates(c).filter(g => !g.rows.every(r => looksTest(r.label, r.value))), test };   // مجموعات التكرار التجريبية بتتشال من العرض (مفيش حذف)   // duplicates: بيانات متكررة اتسجلت قبل منع التكرار، للمراجعة   // team: حسابات موظفين أضافها مفوَّض عميل أو مورد
+  if (!topMgr) return { records: R.keep, readonly: readonly.slice(0, 100), signups: [], team: [], duplicates: [], test };   // مدير القسم: سجلات قسمه فقط. طلبات التسجيل وحسابات الأطراف للإدارة العليا
+  return { records: R.keep, readonly: readonly.slice(0, 100), signups: S.keep, team: T.keep, duplicates: require('./identity').duplicates(c).filter(g => !g.rows.every(r => looksTest(r.label, r.value))), test };   // مجموعات التكرار التجريبية بتتشال من العرض (مفيش حذف)   // duplicates: بيانات متكررة اتسجلت قبل منع التكرار، للمراجعة   // team: حسابات موظفين أضافها مفوَّض عميل أو مورد
 }
 const count = (u) => { const p = pending(u); return p.records.length + p.signups.length + (p.team || []).length; };   // العداد من غير البيانات التجريبية
 
@@ -114,6 +118,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
       if (e === 'operations') patch.status = 'ملغاة';                                   // العملية المرفوضة لا تحجز الشاحنة
       if (e === 'offers') { patch.status = 'مرفوض'; if (!r.reason) patch.reason = note; }
     }
+    if (e === 'offers' && p[3] === 'approve' && !partial && r.status === 'تم الاتفاق' && !r.exec_code && r.client) patch.exec_code = D.reserveExecCode(String(r.date || '').slice(0, 4) || undefined);
     D.tx(() => { D.update(e, r.code, patch, u.username); D.audit(u.username, partial ? 'approval_partial' : 'approval_' + p[3], e, r.code, p[3] === 'reject' ? { note: patch.approval_note } : null); });
     if (e === 'operations' && String(r.approval_note || '').startsWith('DUAL|')) { try { require('./notify').opDual(r, partial ? 'partial' : p[3] === 'approve' ? 'done' : 'rejected', u, patch.approval_note); } catch {} }
     if (e === 'operations' && p[3] === 'approve') { try { require('./track').ensureLink(r.code, u.username); } catch {} }

@@ -108,6 +108,8 @@ async function route(ctx) {
   const { res, p, method, u, send, forbid, nf } = ctx;
   if (p[0] !== 'portal' || p[1] !== 'client-room') return false;
   if (method !== 'GET') throw forbid('شاشة العميل للقراءة بس');
+  // 2026-12-11 (EX-000041): كود الإحالة بتاع الحساب — لأي حساب داخل (عميل/وكيل/مالك/سواق)
+  if (p[2] === 'referral') { if (!u) throw forbid('سجّل الدخول الأول'); const host = String(((ctx && ctx.req && ctx.req.headers) || {}).host || 'test.diziel.app'); return send(res, 200, require('./referral').myView(u.id, 'https://' + host)), true; }
   let x = scope(u);
   let preview = false;
   let asCode = '';

@@ -11,11 +11,13 @@ const D = require('./db');
 
 const KEY_FILE = path.join(D.DATA_DIR, 'backup-sync.key');
 // 2026-12-11: تشفير النسخة على السيرفر قبل ما تطلع — مفتاح مستقل عن مفتاح السحب، ومايتطبعش في أي رسالة
-const ENC_KEY_FILE = path.join(D.DATA_DIR, 'backup-enc.key');
+// تنبيه صريح (أمر main 09:33Z): الملف ده مفتاح أرشيف المزامنة (DZENC1) وبس — مش مفتاح كلمة سر النسخة الليلية.
+// كلمة سر النسخة الليلية بتتقفل وتتفك في nightly.js بمفتاح <DATA_DIR>/keys/bk.key وبس، ومفيش أي مسار تاني ليها.
+const DRIVESYNC_ARCHIVE_KEY_FILE = path.join(D.DATA_DIR, 'backup-enc.key');
 function getEncKey(create) {
-  try { const b = Buffer.from(fs.readFileSync(ENC_KEY_FILE, 'utf8').trim(), 'base64'); if (b.length === 32) return b; } catch {}
+  try { const b = Buffer.from(fs.readFileSync(DRIVESYNC_ARCHIVE_KEY_FILE, 'utf8').trim(), 'base64'); if (b.length === 32) return b; } catch {}
   if (!create) return null;
-  const b = crypto.randomBytes(32); fs.mkdirSync(D.DATA_DIR, { recursive: true }); fs.writeFileSync(ENC_KEY_FILE, b.toString('base64') + '\n', { mode: 0o600 }); return b;
+  const b = crypto.randomBytes(32); fs.mkdirSync(D.DATA_DIR, { recursive: true }); fs.writeFileSync(DRIVESYNC_ARCHIVE_KEY_FILE, b.toString('base64') + '\n', { mode: 0o600 }); return b;
 }
 // DZENC1 | iv(12) | tag(16) | ciphertext — AES-256-GCM، فلو بايت واحد اتغيّر الفك بيرفض
 function encryptGz(gz) {

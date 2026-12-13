@@ -72,13 +72,15 @@ function match(offerCode, u, canSeeFin, url_all) {
   const done = c.R.operations.filter(o => o.status !== 'ملغاة').sort((a, b) => (a.start_date || '').localeCompare(b.start_date || '') || a.id - b.id);
   const byTruck = new Map(); for (const o of done) (byTruck.get(o.truck) || byTruck.set(o.truck, []).get(o.truck)).push(o);
   const busyTruck = new Set(done.filter(o => ACTIVE.includes(o.status)).map(o => o.truck)), busyDriver = new Set(done.filter(o => ACTIVE.includes(o.status)).map(o => o.driver));
-  const out = []; const skipped = { busy: 0, off: 0, expired: 0, pending: 0 };
+  const out = []; const skipped = { busy: 0, off: 0, expired: 0, pending: 0, sup: 0 };
   const okDrvAny = (d) => d && AP.isApproved(d) && !['موقوف', 'غير نشط', 'إجازة'].includes(d.status) && d.license_status !== 'منتهية' && !busyDriver.has(d.code);
   // عروض أسعار الموردين على نفس الطلب: المورد اللي عرضه مقبول يتقدّم في الترشيح
   const qmap = new Map(D.db.prepare("SELECT supplier, status, price, basis, accepted_via, client_price FROM supplier_quotes WHERE offer=? AND status IN ('مقبول','تم الرد') ORDER BY id").all(of_.code).map(q => [q.supplier, q]));
   for (const t of c.R.trucks) { if (!SC.see('trucks', t, u, c)) continue;   // موظف الأوبريشن يرشّح من شاحناته المكلَّف بها
     const sp = c.maps.par.get(t.supplier);
-    if (!AP.isApproved(t) || !sp || !AP.isApproved(sp) || sp.status === 'غير نشط') { skipped.pending++; continue; }
+    const _spOk = !t.supplier || (!!sp && AP.isApproved(sp) && sp.status !== 'غير نشط');
+    if (!AP.isApproved(t)) { skipped.pending++; continue; }
+    if (!_spOk) { skipped.sup = (skipped.sup || 0) + 1; continue; }
     if (['في صيانة', 'خارج الخدمة'].includes(t.status)) { skipped.off++; continue; }
     if (t.license_status === 'منتهي') { skipped.expired++; continue; }
     if (busyTruck.has(t.code)) { skipped.busy++; continue; }
@@ -180,3 +182,4 @@ async function route(ctx) {
   return false;
 }
 module.exports = { route, rules, match, CLOSED };
+

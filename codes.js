@@ -183,9 +183,9 @@ function pvLocked(u) {
 
 module.exports = { KINDS, KIND_NAMES, required, requiredKinds, ttlMin, issue, verify, consume, list, revoke, renew, view, whatsappText, pretty, norm, GENERIC, row, PV, pvState, pvRequest, pvGenerate, pvSent, pvConfirm, pvQueue, pvMask, pvWhatsapp, pvLocked, pvGraceOf, PV_ACTIVATION };
 
-
 // ---------- تشغيل مؤقّت الإحالة مع الإقلاع ----------
 // referral.js بيسجّل مكافأة على كل رحلة مقفولة من مؤقّت كل ٣٠ دقيقة. الموديول ده كان
 // بيتحمّل كسول (growth.js بيعمله require جوه مسار الشاشة)، فالمؤقّت ما كانش بيبدأ غير لما
 // حد يفتح مركز النمو — يعني المكافآت ما كانتش بتتسجل لوحدها. codes.js بيتحمّل مع إقلاع
 // السيرفر (server.js)، فبنبدأ المؤقّت من هنا. start() آمن لو اتندى أكتر من مرة.
+try { require('./referral').start(); } catch (e) { try { console.error('referral start:', e.message); } catch (x) { } }

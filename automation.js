@@ -49,10 +49,10 @@ const userById = (id) => { const r = D.db.prepare(`SELECT ${USER_COLS} FROM user
 const siteUrl = () => ((ML.config() || {}).site_url || process.env.PUBLIC_URL || 'https://ops.diziel.app').replace(/\/+$/, '');
 // msgs: [{ user, title, lines, url }] → إشعار + إيميل حسب قنوات القاعدة
 async function deliver(k, channels, msgs) {
-  let push = 0, mails = [];
+  let push = 0, mails = []; const seenTo = new Set();   // EX-117d: عنوان واحد = إيميل واحد (حسابين بنفس البريد ميبعتوش مرتين)
   for (const m of msgs) {
     if (channels.includes('push')) push += NT.safe(() => NT.notify([m.user.id], { title: m.title, body: m.lines.join(' · '), url: m.url, tag: 'auto-' + k }));
-    if (channels.includes('email') && m.user.email && ML.EMAIL_RE.test(m.user.email)) { const r = ML.render(m.title, m.lines, m.url ? siteUrl() + m.url : null); mails.push({ to: m.user.email, subject: m.title, text: r.text, html: r.html }); }
+    if (channels.includes('email') && m.user.email && ML.EMAIL_RE.test(m.user.email)) { const _to = String(m.user.email).trim().toLowerCase(); if (!seenTo.has(_to)) { seenTo.add(_to); const r = ML.render(m.title, m.lines, m.url ? siteUrl() + m.url : null); mails.push({ to: m.user.email, subject: m.title, text: r.text, html: r.html }); } }
   }
   let sent = 0, err = null; if (mails.length) { if (!ML.config()) err = 'الإيميل مش متظبط'; else try { ({ sent, err } = await ML.send(mails)); } catch (e) { err = e.message; } }
   return { push, mail: sent, mailWanted: mails.length, err };

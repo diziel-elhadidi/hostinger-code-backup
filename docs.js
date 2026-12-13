@@ -58,6 +58,7 @@ function listFor(who) {
       push(label, rows('trailers', [o.trailer_code || o.trailer]), (a) => a.kind === KIND.photo || isVehicleLicense(a));
     }
     if (who.kind === 'client' && o.driver) push(label, rows('drivers', [o.driver]), isDriverLicense);
+    if (who.kind === 'driver' && o.offer) push(label, rows('offers', [o.offer]), (a) => a.kind === KIND.photo);   // قرار محمد 2026-12-13: السواق يشوف صور البضاعة اللي العميل صوّرها
   }
   return out;
 }
@@ -114,11 +115,26 @@ async function route(ctx) {
   if (method === 'POST' && isPortal && !p[2]) {   // 2026-12-06: الطرف يرفع مستند على ملفه هو (بيظهر في «مستنداتي»)
     const TR = require('./track'); if (TR.tooMany('pdoc|' + u.id, 20)) throw bad('محاولات كتير، استنى دقيقة وجرب تاني');
     const b = await readBody(req, 9e6);
+    // قرار محمد 2026-12-13: صور البضاعة اللي العميل بيصوّرها تتربط بالطلب نفسه (كود الطلب في b.code)، مش بملف الطرف
+    const ocode = String(b.code || '').trim().toUpperCase();
+    let ent = 'parties', ref = who.code, kind = KIND.other;
+    if (ocode) {
+      const cO = K.computeAll();
+      const off = (cO.R.offers || []).find(x => String(x.code).toUpperCase() === ocode && String(x.client || '') === who.code);
+      const op = off ? null : (cO.R.operations || []).find(x => String(x.code).toUpperCase() === ocode && String(x.client || '') === who.code);
+      if (off) { ent = 'offers'; ref = off.code; kind = KIND.photo; }
+      else if (op) { ent = 'operations'; ref = op.code; kind = KIND.photo; }
+      else throw nf('الطلب مش على حسابك');
+      // قرار محمد 2026-12-13: حد أقصى ٦ صور للطلب الواحد
+      const _already = D.db.prepare('SELECT COUNT(*) c FROM attachments WHERE entity=? AND ref_code=? AND kind=?').get(ent, ref, KIND.photo).c;
+      if (_already >= 6) throw bad('الحد الأقصى ٦ صور للطلب. امسح صورة قديمة قبل ما ترفع غيرها.');
+    }
+    if (kind === KIND.photo) { const _raw = String(b.data || ''); const _b64 = _raw.includes(',') ? _raw.slice(_raw.indexOf(',') + 1) : _raw; const _bytes = Math.floor(_b64.length * 3 / 4) - (_b64.endsWith('==') ? 2 : _b64.endsWith('=') ? 1 : 0); if (_bytes > 5 * 1024 * 1024) throw bad('حجم الصورة أكبر من ٥ ميجا. اضغطها قبل الرفع.'); }
     const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
     const note = String(b.note || '').trim().slice(0, 200) || 'مرفوع من تطبيق العميل';
-    const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('parties', who.code, KIND.other, f.name, f.mime, f.size, f.stored, note, D.now(), u.username).lastInsertRowid);
-    D.audit(u.username, 'portal_doc_upload', 'parties', who.code, { id, name: f.name });
-    return send(res, 200, { ok: true, id }), true;
+    const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run(ent, ref, kind, f.name, f.mime, f.size, f.stored, note, D.now(), u.username).lastInsertRowid);
+    D.audit(u.username, 'portal_doc_upload', ent, ref, { id, name: f.name, kind });
+    return send(res, 200, { ok: true, id, entity: ent, code: ref, kind }), true;
   }
   if (method === 'POST' && isPortal && p[2] && p[3] === 'delete') {   // حذف مستند رفعه الطرف بنفسه
     const a = D.db.prepare("SELECT id,name,created_by FROM attachments WHERE id=? AND entity='parties' AND ref_code=?").get(+p[2], who.code);
@@ -129,7 +145,11 @@ async function route(ctx) {
     return send(res, 200, { ok: true }), true;
   }
   if (method !== 'GET') throw nf();
-  if (!p[2]) { const mine = new Set(D.db.prepare("SELECT id FROM attachments WHERE entity='parties' AND ref_code=? AND created_by=?").all(who.code, u.username).map(r => r.id)); return send(res, 200, { docs: visibleDocs(who, u).map(d => Object.assign({}, d, { mine: mine.has(d.id) })) }), true; }
+  if (!p[2]) { const mine = new Set(D.db.prepare("SELECT id FROM attachments WHERE entity='parties' AND ref_code=? AND created_by=?").all(who.code, u.username).map(r => r.id));
+    let cargoPhotos = [];
+    try { const cG = K.computeAll(); const codes = [...(cG.R.offers || []).filter(x => String(x.client || '') === who.code).map(x => x.code), ...(cG.R.operations || []).filter(x => String(x.client || '') === who.code).map(x => x.code)];
+      if (codes.length) cargoPhotos = D.db.prepare('SELECT id,entity,ref_code,kind,name,size,created_at FROM attachments WHERE kind=? AND ref_code IN (' + codes.map(() => '?').join(',') + ') ORDER BY id DESC LIMIT 100').all(KIND.photo, ...codes); } catch (e) { cargoPhotos = []; }
+    return send(res, 200, { cargo_photos: cargoPhotos, docs: visibleDocs(who, u).map(d => Object.assign({}, d, { mine: mine.has(d.id) })) }), true; }
   if (p[3] === 'file') {
     if (!visibleDocs(who, u).some(a => a.id === +p[2])) throw nf('المستند غير موجود');
     const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[2]); if (!a) throw nf('المستند غير موجود');

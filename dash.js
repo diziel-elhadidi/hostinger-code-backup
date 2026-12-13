@@ -8,8 +8,8 @@ const D = require('./db');
 const WRITE_ROLES = ['admin', 'executive', 'operations', 'data'];   // مين يعدّل بند
 const REVIEW_ROLES = ['admin', 'executive', 'reviewer'];            // مين يسجل مراجعة
 const EXTERNAL_ROLES = ['portal', 'driver', 'agent', 'applicant'];  // حسابات برّه: ممنوعة
-const STATUS = ['شغال', 'مفتوح', 'موقوف على طرف خارجي', 'موقوف على قرار محمد', 'معتمد', 'خلص'];
-const OWNERS = ['المالك', 'كلود', 'وكيل الحسابات والتحصيل', 'وكيل التطبيق', 'وكيل النشر والتشغيل', 'غرفة العمليات', 'وكيل التوثيق والمعايير', 'وكيل القانون والعقود', 'وكيل الأمن والجهات الخارجية'];
+const STATUS = ['شغال', 'مفتوح', 'موقوف على طرف خارجي', 'موقوف على قرار محمد', 'خلص'];
+const OWNERS = ['المالك', 'وكيل التطبيق', 'وكيل النشر والتشغيل', 'غرفة العمليات', 'وكيل التوثيق والمعايير', 'وكيل القانون والعقود', 'وكيل الأمن والجهات الخارجية'];
 const FIELDS = ['status', 'owner', 'evidence_url', 'reviewed_by', 'reviewed_at', 'review_evidence'];
 
 const isStaff = (u) => !!u && !EXTERNAL_ROLES.includes(u.role);
@@ -23,7 +23,7 @@ const tx = (fn) => { D.db.exec('BEGIN IMMEDIATE'); try { const r = fn(); D.db.ex
 
 const SELECT_ITEM = `SELECT i.code,i.title,i.section,i.status,i.owner,i.evidence_url,i.has_link,i.standard_code,
   COALESCE(s.name,'') standard_name, COALESCE(s.version,'') standard_version, i.is_external,i.last_update,i.due_date,i.needed,
-  i.reviewed_by,i.reviewed_at,i.review_evidence,i.legacy_no_review,i.updated_at
+  i.reviewed_by,i.reviewed_at,i.review_evidence,i.legacy_no_review,i.evidence_state,i.updated_at
   FROM dash_items i LEFT JOIN dash_standards s ON s.code=i.standard_code`;
 
 function summary() {
@@ -54,18 +54,6 @@ function summary() {
     undefined_standard_items: one("SELECT count(*) c FROM dash_items WHERE standard_code<>'' AND standard_code NOT IN (SELECT code FROM dash_standards)").c,
     last_event_at: (one('SELECT MAX(at) m FROM dash_events') || {}).m || null
   };
-}
-
-function decisions(qs) {
-  const w = [], a = [];
-  const section = clean(qs.get('section'), 60); if (section) { w.push('section=?'); a.push(section); }
-  const status = clean(qs.get('status'), 40); if (status) { w.push('status=?'); a.push(status); }
-  const q = clean(qs.get('q'), 80); if (q) { w.push('(body LIKE ? OR item_code LIKE ? OR section LIKE ?)'); a.push('%' + q + '%', '%' + q + '%', '%' + q + '%'); }
-  const where = w.length ? ' WHERE ' + w.join(' AND ') : '';
-  const rows = D.db.prepare('SELECT id,section,item_code,body,decided_at,status,kind FROM dash_decisions' + where + ' ORDER BY section, decided_at DESC, id DESC LIMIT 2000').all(...a);
-  const sections = D.db.prepare('SELECT section, count(*) c FROM dash_decisions GROUP BY 1 ORDER BY c DESC').all();
-  const statuses = D.db.prepare('SELECT status, count(*) c FROM dash_decisions GROUP BY 1 ORDER BY c DESC').all();
-  return { total: rows.length, rows, sections, statuses };
 }
 
 function listItems(qs) {
@@ -117,6 +105,10 @@ function validate(body, u, cur, H) {
   if (nextStatus === 'خلص' && !hasReview && !cur.legacy_no_review) {
     throw new H(400, 'مش ممكن تتحول «خلص» من غير مراجعة: اكتب مين راجع + التاريخ + دليل المراجعة');
   }
+  if (['خلص','معتمد'].includes(nextStatus)) {
+    try { require('./dashgate').enforce(Object.assign({}, cur, out), nextStatus, u && u.username); }
+    catch (e) { if (e && e.code === 'GATE_BLOCK') throw new H(422, e.message); throw e; }
+  }
   return out;
 }
 
@@ -126,7 +118,6 @@ async function route(ctx) {
   if (!isStaff(u)) throw new H(401, 'محتاج تسجيل دخول بحساب ستاف');
 
   if (method === 'GET' && p[1] === 'summary') { send(res, 200, Object.assign(summary(), { can_write: canWrite(u), can_review: canReview(u) })); return true; }
-  if (method === 'GET' && p[1] === 'decisions') { send(res, 200, decisions(url.searchParams)); return true; }   // سجل القرارات (dash_decisions)
   if (method === 'GET' && p[1] === 'items') { send(res, 200, listItems(url.searchParams)); return true; }
   if (method === 'GET' && p[1] === 'standards') { send(res, 200, { rows: D.db.prepare('SELECT code,name,version,url,note FROM dash_standards ORDER BY sort').all() }); return true; }
   if (method === 'GET' && p[1] === 'gaps') { send(res, 200, { rows: D.db.prepare('SELECT code,gap,prover,evidence,note FROM dash_gaps ORDER BY code').all() }); return true; }
@@ -165,6 +156,7 @@ async function route(ctx) {
       send(res, 200, itemWithEvents(code)); return true;
     }
   }
+  if (!p[1]) return false;   // 2026-12-13: /api/dashboard الفاضي بيخدمه server.js:1498 مش الموديول ده
   throw new H(404, 'مسار غير موجود');
 }
 

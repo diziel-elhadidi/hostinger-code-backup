@@ -513,7 +513,7 @@ async function route(ctx) {
     const since = Number(url && url.searchParams ? url.searchParams.get('since') : 0) || 0;
     const ur = unreadOf(o.code, u.id);
     if (!since) markRead(o.code, u.id, ur.last_id);
-    return send(res, 200, { op: opCard(o), me: { role: who.role, label: LABEL[who.role] || '' }, parties: partyLabels(o), messages: msgs(o.code, since, o), unread: since ? ur.unread : 0, rules: { max_len: MAX_LEN, no_edit: true, no_delete: true, no_phones: true, no_links: true, quick: QUICK[who.role] || [] } }), true;
+    return send(res, 200, { op: opCard(o), me: { role: who.role, label: LABEL[who.role] || '' }, parties: partyLabels(o), messages: require('./reportblock').hideFor(u, msgs(o.code, since, o)), unread: since ? ur.unread : 0, rules: { max_len: MAX_LEN, no_edit: true, no_delete: true, no_phones: true, no_links: true, quick: QUICK[who.role] || [] } }), true;
   }
 
   // POST /api/chat/<op>/img  { name, data(base64) } — صورة كدليل (الأصل محفوظ + نسخة مضغوطة للعرض)

@@ -1,58 +1,60 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
-  <base href="/app/partner/">
-
-  <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="ديزل شريك: لأصحاب العربيات والسواقين">
-
-  <!--
-    Uncomment the tag below to lay the app out underneath the parts of the
-    screen that the device obstructs, such as a display cutout, the rounded
-    corners of the screen, or a home indicator.
-
-    Without it, the browser keeps the app clear of them, and `SafeArea` and
-    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
-    screen, and it is up to the app to keep its own content out of the way,
-    which is what `SafeArea` is for.
-  -->
-  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
-
-  <!-- iOS meta tags & icons -->
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="provider_app">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
-
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
-
-  <title>ديزل شريك</title>
-  <link rel="manifest" href="manifest.json">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0F13">
+<title>ديزل — الشريك</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/app/partner/onboarding.css">
+<link rel="stylesheet" href="/app/partner/partner.css">
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+  <div id="splash" aria-hidden="true">
+    <img class="splash-d" src="/app/partner/dz-mark.svg" alt="ديزل" width="913" height="671">
+  <div class="splash-t" id="splash-line">معًا لنقل أذكى</div>
+  </div>
+  <style>
+    #splash{position:fixed;inset:0;z-index:9999;background:#0B0F13;display:grid;place-items:center;transition:opacity .22s ease}
+    #splash.out{opacity:0}
+    #splash{grid-auto-rows:min-content;align-content:center;gap:10px}
+    #splash .splash-d{width:236px;height:auto;display:block}
+    #splash .splash-t{min-height:22px;color:#F1EEE6;font-size:14.5px;line-height:1.5;text-align:center;font-family:Alexandria,"Segoe UI",system-ui,sans-serif;font-weight:500}
+  </style>
+  <script>
+    (function () {
+      var s = document.getElementById('splash'); if (!s) return;
+      var seen = false; try { seen = !!sessionStorage.getItem('dz_splash'); } catch (e) {}
+      if (seen) { s.parentNode.removeChild(s); return; }
+      setTimeout(function () {
+        s.classList.add('out');
+        setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 240);
+        try { sessionStorage.setItem('dz_splash', '1'); } catch (e) {}
+      }, 800);
+    })();
+  </script>
 
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
-  <script src="flutter_bootstrap.js" async></script>
+  <header class="top">
+    <div class="brand">
+      <svg class="brand-d" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill-rule="evenodd" fill="#48AFC7" d="M18 10h30a40 40 0 0 1 0 80H18a8 8 0 0 1-8-8V18a8 8 0 0 1 8-8Zm24 20v40h6a20 20 0 0 0 0-40h-6Z"/></svg>
+      <div class="who">
+        <div class="who-n" id="u-name">حساب الشريك</div>
+        <div class="who-r" id="u-role">سجّل الدخول للمتابعة</div>
+      </div>
+    </div>
+    <button id="btn-settings" class="set-btn" type="button" title="الإعدادات" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M18 6l-1.4 1.4M7.4 16.6L6 18"/></svg></button>
+  </header>
+
+  <main id="main"><div class="spin">بيحمّل…</div></main>
+
+  <nav class="tabs">
+    <button class="tab on" data-view="trucks" type="button"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h10v8H3z"/><path d="M13 10h4l3 3v2h-7z"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg></span><span>عربياتي</span></button>
+    <button class="tab" data-view="trips" type="button"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="1.6"/></svg></span><span>نقلاتي</span></button>
+    <button class="tab" data-view="money" type="button"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16" height="11" rx="2.5"/><circle cx="16" cy="13.5" r="1.2"/></svg></span><span>فلوسي</span></button>
+    <button class="tab" data-view="docs" type="button"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h6M10 16h6"/></svg></span><span>مستنداتي</span></button>
+  </nav>
+
+  <script src="/app/partner/partner.js"></script>
+<script src="/app/partner/onboarding.js" data-app="partner" defer></script>
 </body>
 </html>

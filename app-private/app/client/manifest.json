@@ -3,30 +3,30 @@
     "short_name": "ديزل",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#1B2A31",
-    "theme_color": "#00C2CB",
-    "description": "ديزل: اطلب نقل لشحنتك وتابعها",
+    "background_color": "#FFFFFF",
+    "theme_color": "#0E5E96",
+    "description": "A new Flutter project.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
         {
-            "src": "icons/5-dz-192.png",
+            "src": "icons/Icon-192.png",
             "sizes": "192x192",
             "type": "image/png"
         },
         {
-            "src": "icons/6-dz-512.png",
+            "src": "icons/Icon-512.png",
             "sizes": "512x512",
             "type": "image/png"
         },
         {
-            "src": "icons/7-dz-maskable-192.png",
+            "src": "icons/Icon-maskable-192.png",
             "sizes": "192x192",
             "type": "image/png",
             "purpose": "maskable"
         },
         {
-            "src": "icons/8-dz-maskable-512.png",
+            "src": "icons/Icon-maskable-512.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
