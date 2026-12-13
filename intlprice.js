@@ -111,12 +111,29 @@ function parse(b) {
 }
 const get = () => { const s = D.getSettings().intl_prices; return s && Array.isArray(s.rows) ? s : { rows: [], updated_at: null }; };
 const pub = () => { const s = get(); return { updated_at: s.updated_at, rows: s.rows.map(({ from, country, to, truck, price, currency, note }) => ({ from, country, to, truck, price, currency, note })) }; };
+// 2026-12-13: لو شيت الأسعار اليدوي فاضي، الشاشة الداخلية تقرا من جدول intl_rates
+// (الأسعار الحقيقية المسجلة في القاعدة) بدل ما تفضل فاضية. الموقع العام مش بيتأثر: pub() زي ما هو.
+function ratesRows() {
+  try {
+    const rs = D.db.prepare("SELECT destination,country,amount,amount_min,amount_max,currency,note,source,effective_date FROM intl_rates WHERE COALESCE(superseded_by,0)=0 AND is_test=0 ORDER BY country,destination").all();
+    return rs.map(r => ({
+      from: '—', country: r.country || '', to: r.destination || '', truck: '—',
+      price: (r.amount_min && r.amount_max && r.amount_min !== r.amount_max) ? (r.amount_min + ' – ' + r.amount_max) : r.amount,
+      currency: r.currency || '',
+      note: [r.source, r.effective_date ? ('ساري من ' + r.effective_date) : ''].filter(Boolean).join(' · ')
+    }));
+  } catch (e) { return []; }
+}
 const hits = new Map();
 function limited(ip) { const now = Math.floor(Date.now() / 600000); const h = hits.get(ip); if (!h || h[0] !== now) { hits.set(ip, [now, 1]); if (hits.size > 5000) hits.clear(); return false; } h[1]++; return h[1] > 6; }   // 6 طلبات لكل جهاز في 10 دقايق
 
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, ip }) {
   if (p[0] === 'intl-prices') {
-    if (method === 'GET' && !p[1]) return send(res, 200, pub()), true;
+    if (method === 'GET' && !p[1]) {
+      const fromApp = String(req.headers['x-requested-with'] || '').toLowerCase() === 'app';
+      if (fromApp) { const s0 = get(); if (!Array.isArray(s0.rows) || !s0.rows.length) { const rr = ratesRows(); if (rr.length) return send(res, 200, { updated_at: s0.updated_at || null, rows: rr, source: 'intl_rates' }), true; } }
+      return send(res, 200, pub()), true;
+    }
     if (method !== 'GET' && req.headers['x-requested-with'] !== 'app') throw forbid('طلب غير صالح');
     if (!u) throw forbid('سجّل الدخول'); if (!MGR.includes(u.role)) throw forbid('رفع أسعار النقل الدولي للإدارة فقط');
     if (method === 'GET' && (p[1] === 'template.xlsx' || p[1] === 'current.xlsx')) {
@@ -133,7 +150,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, ip }
     if (req.headers['x-requested-with'] !== 'app') throw forbid('طلب غير صالح');
     const b = await readBody(req, 20000); if (b.website) return send(res, 200, { ok: true }), true;   // خانة مخفية: لو اتملت يبقى روبوت
     if (limited(ip)) throw bad('طلبات كتير من نفس الجهاز، جرّب بعد شوية أو كلّمنا على الواتساب');
-    const row = get().rows[+b.i]; if (!row) throw bad('الخط ده مش موجود في الأسعار، اختاره تاني');
+    const row = get().rows[+b.i]; if (!row) throw bad('هذا الخط غير موجود في الأسعار، اختره مرة أخرى');
     const name = clean(b.name).slice(0, 80), phone = clean(b.phone).replace(/[^\d+]/g, '').slice(0, 20);
     if (name.length < 2) throw bad('اكتب الاسم'); if (phone.replace(/\D/g, '').length < 8) throw bad('اكتب رقم موبايل صحيح');
     const extra = [['البضاعة', clean(b.cargo).slice(0, 120)], ['الوزن', b.tons ? clean(b.tons).slice(0, 20) + ' طن' : ''], ['الميعاد', clean(b.date).slice(0, 30)], ['ملاحظات العميل', clean(b.note).slice(0, 400)]].filter(([, v]) => v);

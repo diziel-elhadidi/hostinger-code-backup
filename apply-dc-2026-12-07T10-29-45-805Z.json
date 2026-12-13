@@ -1,0 +1,12 @@
+{
+ "stamp": "2026-12-07T10-29-45-805Z",
+ "module_created": false,
+ "files": [
+  "portal.js",
+  "driver.js",
+  "server.js",
+  "public/app.js"
+ ],
+ "seed_tables": true,
+ "at": "2026-12-07T10:29:46.371Z"
+}

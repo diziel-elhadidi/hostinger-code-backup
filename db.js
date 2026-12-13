@@ -1,10 +1,17 @@
 'use strict';
 const fs = require('node:fs'); const path = require('node:path'); const crypto = require('node:crypto');
+const th = (t) => crypto.createHash('sha256').update(String(t || '')).digest('hex');   // 2026-12-13: توكن الجلسة يتخزن هاش بس
 const { DatabaseSync } = require('node:sqlite');
 const M = require('./meta');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+// حارس 2026-12-12 (أمر main): قاعدة بيانات تحت /tmp = رفض صريح بدل قاعدة ظل صامتة.
+if (path.resolve(DATA_DIR) === '/tmp' || path.resolve(DATA_DIR).startsWith('/tmp/')) {
+  throw new Error('DATA_DIR under /tmp refused: ' + DATA_DIR + ' — pass DATA_DIR outside /tmp explicitly');
+}
 fs.mkdirSync(DATA_DIR, { recursive: true });
+// حارس الفصل بين تيست وبرود: يشوف مكان الكود + مكان البيانات + ختم القاعدة قبل أي شغل. أي خلط = منع التشغيل.
+require('./envguard').assertBoot(DATA_DIR, __dirname);
 const db = new DatabaseSync(path.join(DATA_DIR, 'app.db'));
 db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
 
@@ -19,14 +26,52 @@ function migrate() {
   // h49: مكان التحميل/التنزيل على العملية — عمودان جديدان فقط (SQLite مش بيدعم IF NOT EXISTS في ADD COLUMN)
   if (hasTbl('operations')) { const have = new Set(db.prepare('PRAGMA table_info("operations")').all().map(r => r.name));
     for (const c of ['from_place_id', 'to_place_id']) if (!have.has(c)) db.exec(`ALTER TABLE "operations" ADD COLUMN "${c}" TEXT`); }
+  // EX-124: نطاق النقلة (داخلي/دولي/رفح) + دولة المكان — الحقيقة اللي كانت ناقصة بدل مطابقة اسم الوجهة كنص
+  if (hasTbl('operations')) { const h1 = new Set(db.prepare('PRAGMA table_info("operations")').all().map(r => r.name));
+    if (!h1.has('trip_scope')) db.exec('ALTER TABLE "operations" ADD COLUMN "trip_scope" TEXT'); }
+  // EX-124: جدول أسعار النقل الدولي المجمد — تخزين فقط في الأول (مفيش حساب ولا هامش ولا تحويل عملة)
+  db.exec(`CREATE TABLE IF NOT EXISTS intl_rates(id INTEGER PRIMARY KEY AUTOINCREMENT,
+    destination TEXT NOT NULL, country TEXT NOT NULL, dest_key TEXT NOT NULL,
+    amount REAL NOT NULL, currency TEXT NOT NULL,
+    goods_class TEXT NOT NULL DEFAULT 'normal',
+    effective_date TEXT NOT NULL, superseded_by INTEGER,
+    source TEXT, note TEXT, created_at TEXT, created_by TEXT, is_test INTEGER NOT NULL DEFAULT 0)`);
+  { const hr = new Set(db.prepare('PRAGMA table_info("intl_rates")').all().map(r => r.name));
+    for (const [c, ty] of [['amount_min','REAL'],['amount_max','REAL'],['detention_per_day_amount','REAL'],['detention_per_day_currency','TEXT']]) if (!hr.has(c)) db.exec(`ALTER TABLE "intl_rates" ADD COLUMN "${c}" ${ty}`);
+    db.exec('UPDATE intl_rates SET amount_min=amount WHERE amount_min IS NULL');
+    db.exec('UPDATE intl_rates SET amount_max=amount WHERE amount_max IS NULL'); }
+  db.exec('CREATE INDEX IF NOT EXISTS intl_rates_key ON intl_rates(dest_key, effective_date)');
+  // EX-124: عطلة الدولي — صف لكل وجهة: سماح بالأيام (مع استثناء حسب مكان التحميل) + سعر اليوم وعملته
+  db.exec(`CREATE TABLE IF NOT EXISTS intl_detention(id INTEGER PRIMARY KEY AUTOINCREMENT,
+    dest_key TEXT NOT NULL, destination TEXT, free_days REAL, free_days_by_origin TEXT,
+    amount REAL, currency TEXT, effective_date TEXT, source TEXT, note TEXT, created_at TEXT, created_by TEXT)`);
+  db.exec('CREATE INDEX IF NOT EXISTS intl_detention_key ON intl_detention(dest_key)');
+  // EX-124: قايمة أسعار الخطوط المحلية (الشيت) — الخط الموجود فيها سعره ثابت ومحسوبش بالشرائح
+  db.exec(`CREATE TABLE IF NOT EXISTS domestic_routes(id INTEGER PRIMARY KEY AUTOINCREMENT,
+    from_key TEXT NOT NULL, to_key TEXT NOT NULL, from_place TEXT, to_place TEXT,
+    km REAL, price30 REAL NOT NULL, effective_date TEXT, source TEXT, created_at TEXT, created_by TEXT)`);
+  db.exec('CREATE INDEX IF NOT EXISTS domestic_routes_key ON domestic_routes(from_key, to_key)');
+  db.exec(`CREATE TABLE IF NOT EXISTS intl_goods_adj(id INTEGER PRIMARY KEY AUTOINCREMENT,
+    goods_class TEXT NOT NULL UNIQUE, adj_min_pct REAL NOT NULL, adj_max_pct REAL NOT NULL,
+    note TEXT, created_at TEXT, created_by TEXT)`);
+  if (hasTbl('places')) { const h2 = new Set(db.prepare('PRAGMA table_info("places")').all().map(r => r.name));
+    if (!h2.has('country')) { db.exec("ALTER TABLE \"places\" ADD COLUMN \"country\" TEXT DEFAULT 'EG'"); db.exec("UPDATE \"places\" SET country='EG' WHERE COALESCE(country,'')=''"); } }
+  // p82: وصف اختياري لنوع المقطورة (عمود جديد فقط)
+  if (hasTbl('trailer_types')) { const ht = new Set(db.prepare('PRAGMA table_info("trailer_types")').all().map(r => r.name)); if (!ht.has('descr')) db.exec('ALTER TABLE "trailer_types" ADD COLUMN "descr" TEXT'); }
+  // p-hq: نوع المكان (مقر رئيسي / فرع / موقع) والمنطقة — أعمدة جديدة على جدول الأماكن (آمن للتكرار)
+  if (hasTbl('places')) { const hp = new Set(db.prepare('PRAGMA table_info("places")').all().map(r => r.name));
+    for (const c of ['site_type', 'region']) if (!hp.has(c)) db.exec(`ALTER TABLE "places" ADD COLUMN "${c}" TEXT`); }
   for (const [e, def] of Object.entries(M.entities)) {
-    const cols = stored(e).map(f => `"${f.k}" ${colType(f)}`).join(',');
+    // 2026-12-08: قاعدة جديدة فاضية كانت بتفشل بـ duplicate column name (credit_limit/credit_days مكررين في parties)
+    const _seen = new Set(); const _fields = stored(e).filter(f => { if (_seen.has(f.k)) return false; _seen.add(f.k); return true; });
+    // أعمدة النظام مكتوبة تحت في CREATE: لو الكيان معرّفها كحقول، القاعدة الفاضية كانت بتقع بـ duplicate column name
+    const cols = _fields.filter(f => !['created_at', 'updated_at', 'created_by', 'updated_by'].includes(f.k)).map(f => `"${f.k}" ${colType(f)}`).join(',');
     db.exec(`CREATE TABLE IF NOT EXISTS "${e}" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, ${cols}${cols ? ',' : ''} created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT)`);
     const have = new Set(db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name));
-    for (const f of stored(e)) if (!have.has(f.k)) { db.exec(`ALTER TABLE "${e}" ADD COLUMN "${f.k}" ${colType(f)}`); if (have.size) (added[e] || (added[e] = new Set())).add(f.k); }
+    for (const f of _fields) if (!have.has(f.k)) { db.exec(`ALTER TABLE "${e}" ADD COLUMN "${f.k}" ${colType(f)}`); have.add(f.k); if (have.size) (added[e] || (added[e] = new Set())).add(f.k); }
   }
   // h50: عمود الوكيل على الشاحنة — بعد حلقة إنشاء الجداول عشان يتعمل حتى في قاعدة جديدة فاضية (كان قبل الحلقة فما كانش بيتعمل لأن الجدول لسه مش موجود)
-  if (hasTbl('trucks')) { const have = new Set(db.prepare('PRAGMA table_info("trucks")').all().map(r => r.name)); if (!have.has('agent')) db.exec('ALTER TABLE "trucks" ADD COLUMN "agent" TEXT'); }
+  if (hasTbl('trucks')) { const have = new Set(db.prepare('PRAGMA table_info("trucks")').all().map(r => r.name)); if (!have.has('agent')) db.exec('ALTER TABLE "trucks" ADD COLUMN "agent" TEXT'); for (const c of ['owner_phone', 'owner_name']) if (!have.has(c)) db.exec(`ALTER TABLE "trucks" ADD COLUMN "${c}" TEXT`); }
   db.exec(`CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE NOT NULL, name TEXT, role TEXT NOT NULL, salt TEXT, hash TEXT, active INTEGER DEFAULT 1, employee TEXT, created_at TEXT);
     CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT);
@@ -36,13 +81,13 @@ function migrate() {
     CREATE INDEX IF NOT EXISTS ops_truck ON operations(truck);
     CREATE TABLE IF NOT EXISTS attachments (id INTEGER PRIMARY KEY AUTOINCREMENT, entity TEXT NOT NULL, ref_code TEXT NOT NULL, kind TEXT, name TEXT NOT NULL, mime TEXT, size INTEGER, stored TEXT NOT NULL, note TEXT, created_at TEXT, created_by TEXT);
     CREATE INDEX IF NOT EXISTS att_ref ON attachments(entity, ref_code);
-    CREATE TABLE IF NOT EXISTS places (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, name TEXT NOT NULL, kind TEXT, lat REAL, lng REAL, addr_desc TEXT, contact_name TEXT, contact_phone TEXT, work_hours TEXT, notes TEXT, active INTEGER DEFAULT 1, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT);
+    CREATE TABLE IF NOT EXISTS places (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, name TEXT NOT NULL, kind TEXT, lat REAL, lng REAL, addr_desc TEXT, contact_name TEXT, contact_phone TEXT, work_hours TEXT, notes TEXT, active INTEGER DEFAULT 1, site_type TEXT, region TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT);
     CREATE TABLE IF NOT EXISTS place_docs (id INTEGER PRIMARY KEY AUTOINCREMENT, place TEXT NOT NULL, kind TEXT, number TEXT, issuer TEXT, issued_at TEXT, expires_at TEXT, name TEXT NOT NULL, mime TEXT, size INTEGER, stored TEXT NOT NULL, note TEXT, created_at TEXT, created_by TEXT);
     CREATE INDEX IF NOT EXISTS place_docs_p ON place_docs(place);
     CREATE TABLE IF NOT EXISTS chain_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, kind TEXT NOT NULL, truck TEXT, trailer TEXT, driver TEXT, agent TEXT, from_value TEXT, to_value TEXT, reason TEXT, decided_by TEXT, decision_role TEXT, note TEXT, created_at TEXT);
     CREATE INDEX IF NOT EXISTS chain_log_truck ON chain_log(truck);
     CREATE TABLE IF NOT EXISTS cargo_types (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, name_ar TEXT NOT NULL, name_en TEXT, descr TEXT, active INTEGER DEFAULT 1, sort INTEGER DEFAULT 0, created_at TEXT, updated_at TEXT);
-    CREATE TABLE IF NOT EXISTS trailer_types (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, name_ar TEXT NOT NULL, name_en TEXT, active INTEGER DEFAULT 1, sort INTEGER DEFAULT 0, created_at TEXT, updated_at TEXT);
+    CREATE TABLE IF NOT EXISTS trailer_types (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, name_ar TEXT NOT NULL, name_en TEXT, descr TEXT, active INTEGER DEFAULT 1, sort INTEGER DEFAULT 0, created_at TEXT, updated_at TEXT);
     CREATE TABLE IF NOT EXISTS cargo_trailers (cargo TEXT NOT NULL, trailer TEXT NOT NULL, PRIMARY KEY (cargo, trailer));
     CREATE TABLE IF NOT EXISTS rec_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, asked_by TEXT, client TEXT, cargo TEXT, tons REAL, from_place TEXT, to_place TEXT, trucks_count INTEGER, no_result_reason TEXT, chosen TEXT, no_choice_reason TEXT, decided_at TEXT, note TEXT);
     CREATE TABLE IF NOT EXISTS alert_seen (user_id INTEGER NOT NULL, key TEXT NOT NULL, seen_at TEXT, PRIMARY KEY (user_id, key));
@@ -59,6 +104,9 @@ function migrate() {
     CREATE INDEX IF NOT EXISTS track_links_op ON track_links(operation);
     CREATE TABLE IF NOT EXISTS track_points (id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, acc REAL, speed REAL, ts INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS track_points_op ON track_points(operation, ts);
+    CREATE INDEX IF NOT EXISTS track_points_ts ON track_points(ts);
+    CREATE INDEX IF NOT EXISTS ops_start_date ON operations(start_date);
+    CREATE INDEX IF NOT EXISTS ops_status ON operations(status);
     CREATE TABLE IF NOT EXISTS offer_prices (id INTEGER PRIMARY KEY AUTOINCREMENT, offer TEXT NOT NULL, price REAL NOT NULL, side TEXT NOT NULL, channel TEXT, reason TEXT, final INTEGER DEFAULT 0, by TEXT, by_name TEXT, at TEXT);
     CREATE INDEX IF NOT EXISTS offer_prices_o ON offer_prices(offer);
     CREATE TABLE IF NOT EXISTS supplier_quotes (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, offer TEXT NOT NULL, supplier TEXT NOT NULL, status TEXT NOT NULL, note_out TEXT, deadline TEXT, requested_by TEXT, requested_name TEXT, requested_at TEXT, reminders INTEGER DEFAULT 0, reminded_at TEXT, seen_at TEXT,
@@ -67,10 +115,11 @@ function migrate() {
     CREATE INDEX IF NOT EXISTS supplier_quotes_s ON supplier_quotes(supplier);
     CREATE TABLE IF NOT EXISTS notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, title TEXT NOT NULL, body TEXT, url TEXT, tag TEXT, at TEXT NOT NULL, read_at TEXT);
     CREATE INDEX IF NOT EXISTS notifications_u ON notifications(user_id, id);
+    CREATE INDEX IF NOT EXISTS notifications_unread ON notifications(user_id, read_at);
     CREATE TABLE IF NOT EXISTS push_subs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, endpoint TEXT UNIQUE NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, ua TEXT, created_at TEXT, last_ok TEXT, last_err TEXT, fails INTEGER DEFAULT 0);
     CREATE INDEX IF NOT EXISTS push_subs_u ON push_subs(user_id);
     CREATE TABLE IF NOT EXISTS push_keys (id INTEGER PRIMARY KEY, public TEXT NOT NULL, private TEXT NOT NULL, created_at TEXT);
-    CREATE TABLE IF NOT EXISTS price_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, side TEXT NOT NULL, kind TEXT NOT NULL, party TEXT, party_name TEXT, offer TEXT, ref TEXT, from_place TEXT, to_place TEXT, cargo TEXT, tons REAL, trucks INTEGER, price REAL NOT NULL, basis TEXT, per_truck REAL, per_ton REAL, via TEXT, by TEXT, final INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS price_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, side TEXT NOT NULL, kind TEXT NOT NULL, party TEXT, party_name TEXT, offer TEXT, ref TEXT, from_place TEXT, to_place TEXT, cargo TEXT, tons REAL, trucks INTEGER, price REAL NOT NULL, basis TEXT /* للنقلة | للطن | للبالتة */, per_truck REAL, per_ton REAL, via TEXT, by TEXT, final INTEGER DEFAULT 0);
     CREATE INDEX IF NOT EXISTS price_log_side ON price_log(side, id);
     CREATE TABLE IF NOT EXISTS auto_rules (key TEXT PRIMARY KEY, cfg TEXT, last_slot TEXT, last_run TEXT, last_ok INTEGER, last_msg TEXT);
     CREATE TABLE IF NOT EXISTS auto_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, rule TEXT NOT NULL, ok INTEGER, sent INTEGER DEFAULT 0, detail TEXT, test INTEGER DEFAULT 0);
@@ -97,11 +146,20 @@ function migrate() {
     CREATE TABLE IF NOT EXISTS guide_events (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, event TEXT NOT NULL, step_id TEXT, role TEXT, ts TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS guide_events_u ON guide_events(user_id, id);
     CREATE TRIGGER IF NOT EXISTS price_log_no_update BEFORE UPDATE ON price_log BEGIN SELECT RAISE(ABORT, 'price log is append-only'); END;
-    CREATE TRIGGER IF NOT EXISTS price_log_no_delete BEFORE DELETE ON price_log BEGIN SELECT RAISE(ABORT, 'price log is append-only'); END;`);
+    CREATE TRIGGER IF NOT EXISTS price_log_no_delete BEFORE DELETE ON price_log BEGIN SELECT RAISE(ABORT, 'price log is append-only'); END;
+    CREATE TABLE IF NOT EXISTS chat_history (id INTEGER PRIMARY KEY AUTOINCREMENT, role TEXT NOT NULL, text TEXT NOT NULL, at TEXT);
+    CREATE TABLE IF NOT EXISTS tg_link_code (chat_id TEXT PRIMARY KEY, phone TEXT NOT NULL, party_code TEXT NOT NULL, hash TEXT NOT NULL, expires INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, gens INTEGER NOT NULL DEFAULT 1, window_start INTEGER NOT NULL, created_at INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS mcp_used_codes (nonce TEXT PRIMARY KEY, at INTEGER NOT NULL);`);   // سجل الشات الشخصي مع المساعد العام على تليجرام (محمد فقط)
   // p54h38 (بند 8): ربط حساب المالك بسجل سائق — عمود nullable من غير default، ALTER واحد محمي بفحص، والـindex جزئي على القيم المش NULL بس
+  // رسم المزود على دفعات البوليصة (الفرق بين اللي دفعه العميل والمستحق) — عمود جديد بس
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bol_payments'").get()) { const bp = new Set(db.prepare('PRAGMA table_info(bol_payments)').all().map(r => r.name)); if (!bp.has('fee')) db.exec('ALTER TABLE bol_payments ADD COLUMN fee REAL'); }
+  // رسم المزود على دفعات البوليصة (الفرق بين اللي دفعه العميل والمستحق) — عمود جديد بس
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bol_payments'").get()) { const bp = new Set(db.prepare('PRAGMA table_info(bol_payments)').all().map(r => r.name)); if (!bp.has('fee')) db.exec('ALTER TABLE bol_payments ADD COLUMN fee REAL'); }
   if (!db.prepare('PRAGMA table_info(drivers)').all().some(r => r.name === 'user_id')) db.exec('ALTER TABLE drivers ADD COLUMN user_id INTEGER');
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS drivers_user_uq ON drivers(user_id) WHERE user_id IS NOT NULL');
   if (!db.prepare('PRAGMA table_info(signups)').all().some(r => r.name === 'marketing_ok')) db.exec('ALTER TABLE signups ADD COLUMN marketing_ok INTEGER DEFAULT 0; ALTER TABLE signups ADD COLUMN marketing_at TEXT');   // PH-01-F03: موافقة تسويقية اختيارية، مش مفعّلة افتراضيًا
+  // p83: تتبع المصدر على التسجيلات (أعمدة جديدة فقط)
+  { const hs = new Set(db.prepare('PRAGMA table_info(signups)').all().map(r => r.name)); for (const c of ['src_channel', 'referrer', 'utm', 'heard_from']) if (!hs.has(c)) db.exec(`ALTER TABLE signups ADD COLUMN ${c} TEXT`); }
   if (!db.prepare('PRAGMA table_info(signups)').all().some(r => r.name === 'agent')) db.exec('ALTER TABLE signups ADD COLUMN agent TEXT');   // كود وكيل ديزل اللي جاب المتقدّم (لو سجّل من رابط الوكيل)
   if (!db.prepare('PRAGMA table_info(price_log)').all().some(r => r.name === 'currency')) db.exec('ALTER TABLE price_log ADD COLUMN currency TEXT');   // عملة السعر (الفاضي = جنيه)
   // بروفايل العطلة على الأماكن (3 ديسمبر 2026): عمود جديد بس لو مش موجود، من غير تعديل أي عمود قديم
@@ -132,8 +190,8 @@ function migrate() {
     setFlag('legacy_accounts_done');
   }
   // ---- تثبيت بيانات النقلات القديمة (آمن للتكرار): مورد وملاك الشاحنة، وتصنيف العميل ----
-  for (const [snap, col] of [['supplier_snap', 'supplier'], ['owner1_snap', 'owner1'], ['owner2_snap', 'owner2']]) db.exec(`UPDATE operations SET ${snap}=(SELECT ${col} FROM trucks WHERE trucks.code=operations.truck) WHERE ${snap} IS NULL`);
-  db.exec(`UPDATE operations SET c_class=(SELECT COALESCE(p.tax_class, CASE WHEN p.type='عميل باطن' THEN 'مقاول' ELSE 'شركة' END) FROM offers f JOIN parties p ON p.code=f.client WHERE f.code=operations.offer) WHERE c_class IS NULL`);
+  for (const [snap, col] of [['supplier_snap', 'supplier'], ['owner1_snap', 'owner1'], ['owner2_snap', 'owner2']]) db.exec(`UPDATE operations SET ${snap}=(SELECT ${col} FROM trucks WHERE trucks.code=operations.truck) WHERE ${snap} IS NULL AND (SELECT ${col} FROM trucks WHERE trucks.code=operations.truck) IS NOT NULL`);
+  db.exec(`UPDATE operations SET c_class=(SELECT COALESCE(p.tax_class, CASE WHEN p.type='عميل باطن' THEN 'مقاول' ELSE 'شركة' END) FROM offers f JOIN parties p ON p.code=f.client WHERE f.code=operations.offer) WHERE c_class IS NULL AND (SELECT COALESCE(p.tax_class, CASE WHEN p.type='عميل باطن' THEN 'مقاول' ELSE 'شركة' END) FROM offers f JOIN parties p ON p.code=f.client WHERE f.code=operations.offer) IS NOT NULL`);
   // PH-19-F19: العميل القديم من غير نوع بيتعبّى بنفس القيمة اللي كانت بتتحسب تلقائيًا (باطن = مقاول، غير كده = شركة): السلوك ما بيتغيّرش (آمن للتكرار)
   db.exec(`UPDATE parties SET tax_class=CASE WHEN type='عميل باطن' THEN 'مقاول' ELSE 'شركة' END WHERE type LIKE 'عميل%' AND (tax_class IS NULL OR tax_class='')`);
   // عروض لها سعر من قبل تفعيل سجل التفاوض: سعرها الحالي يدخل السجل كأول سطر (آمن للتكرار)
@@ -164,11 +222,11 @@ function migrate() {
   // سجل أسعار السوق: أول مرة بيتملى من الأسعار المسجّلة قبل كده (سجل التفاوض مع العملاء + ردود الموردين)
   if (!flag('price_log_backfill_done')) {
     db.exec(`INSERT INTO price_log(at,side,kind,party,party_name,offer,ref,from_place,to_place,cargo,tons,trucks,price,basis,per_truck,per_ton,via,by,final)
-      SELECT COALESCE(p.at,''), 'عميل', p.side, f.client, (SELECT name FROM parties WHERE code=f.client), p.offer, NULL, f.from_place, f.to_place, f.cargo, CASE WHEN f.tons>0 THEN f.tons END, f.trucks_needed, p.price, 'للنقلة', p.price, CASE WHEN f.tons>0 THEN ROUND(p.price/f.tons,2) END, p.channel, p.by_name, p.final
+      SELECT COALESCE(p.at,''), 'عميل', p.side, f.client, (SELECT name FROM parties WHERE code=f.client), p.offer, NULL, f.from_place, f.to_place, f.cargo, CASE WHEN f.tons>0 THEN f.tons END, f.trucks_needed, p.price, CASE WHEN f.unit LIKE '%بالت%' THEN 'للبالتة' ELSE 'للنقلة' END, CASE WHEN f.unit LIKE '%بالت%' THEN NULL ELSE p.price END, CASE WHEN f.tons>0 AND (f.unit IS NULL OR f.unit NOT LIKE '%بالت%') THEN ROUND(p.price/f.tons,2) END, p.channel, p.by_name, p.final
       FROM offer_prices p LEFT JOIN offers f ON f.code=p.offer WHERE p.price>0 ORDER BY p.id`);
     const ins = db.prepare('INSERT INTO price_log(at,side,kind,party,party_name,offer,ref,from_place,to_place,cargo,tons,trucks,price,basis,per_truck,per_ton,via,by,final) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)');
-    for (const q of db.prepare('SELECT q.*, f.from_place fp, f.to_place tp, f.cargo cg, f.tons ft, (SELECT name FROM parties WHERE code=q.supplier) sn FROM supplier_quotes q LEFT JOIN offers f ON f.code=q.offer ORDER BY q.id').all()) { let hs = []; try { hs = JSON.parse(q.history || '[]') || []; } catch {} const t = q.ft > 0 ? q.ft : null;
-      for (const x of hs) { if (!(x.price > 0)) continue; const perTon = x.basis === 'للطن' ? x.price : (t ? Math.round(x.price / t * 100) / 100 : null), perTruck = x.basis === 'للطن' ? (t ? Math.round(x.price * t * 100) / 100 : null) : x.price; ins.run(x.at || q.requested_at || '', 'مورد', 'عرض مورد', q.supplier, q.sn, q.offer, q.code, q.fp, q.tp, q.cg, t, x.trucks ?? null, x.price, x.basis || 'للنقلة', perTruck, perTon, x.via || null, x.by || null); } }
+    for (const q of db.prepare('SELECT q.*, f.from_place fp, f.to_place tp, f.cargo cg, f.tons ft, f.unit fu, (SELECT name FROM parties WHERE code=q.supplier) sn FROM supplier_quotes q LEFT JOIN offers f ON f.code=q.offer ORDER BY q.id').all()) { let hs = []; try { hs = JSON.parse(q.history || '[]') || []; } catch {} const t = q.ft > 0 ? q.ft : null;
+      for (const x of hs) { if (!(x.price > 0)) continue; const pal = /بالت/.test(String(q.fu || '')) || x.basis === 'للبالتة'; const perTon = pal ? null : (x.basis === 'للطن' ? x.price : (t ? Math.round(x.price / t * 100) / 100 : null)), perTruck = pal ? null : (x.basis === 'للطن' ? (t ? Math.round(x.price * t * 100) / 100 : null) : x.price); ins.run(x.at || q.requested_at || '', 'مورد', 'عرض مورد', q.supplier, q.sn, q.offer, q.code, q.fp, q.tp, q.cg, t, x.trucks ?? null, x.price, pal ? 'للبالتة' : (x.basis || 'للنقلة'), perTruck, perTon, x.via || null, x.by || null); } }
     setFlag('price_log_backfill_done');
   }
   if (!flag('trailers_done')) {
@@ -181,7 +239,7 @@ function migrate() {
           const code = 'TL-' + String(++n).padStart(3, '0'); const ty = String(t.type || '').replace(/^تريلا\s*/, ''); 
           db.prepare('INSERT INTO trailers(code,plate,type,status,supplier,license_exp,approval,approval_by,approval_at,source,created_at,updated_at,created_by,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(code, ID.canonPlate(t.trailer_plate), TY.has(ty) ? ty : 'أخرى', 'متاحة', t.supplier || null, t.trailer_exp || null, t.approval || 'معتمد', 'تحويل تلقائي', ts.slice(0, 10), 'تحويل تلقائي', ts, ts, t.created_by || 'system', 'system');
           db.prepare('UPDATE trucks SET trailer=? WHERE code=?').run(code, t.code); seen.set(key, code); }
-        db.exec("UPDATE operations SET trailer_code=(SELECT trailer FROM trucks WHERE trucks.code=operations.truck) WHERE trailer_code IS NULL");
+        db.exec("UPDATE operations SET trailer_code=(SELECT trailer FROM trucks WHERE trucks.code=operations.truck) WHERE trailer_code IS NULL AND (SELECT trailer FROM trucks WHERE trucks.code=operations.truck) IS NOT NULL");
         db.exec('COMMIT');
       } catch (e) { db.exec('ROLLBACK'); throw e; } }
     setFlag('trailers_done');
@@ -222,15 +280,25 @@ function migrate() {
   if (ao.has('settled')) db.exec(`UPDATE operations SET settled='نعم', settled_by='تحويل تلقائي', settled_at=COALESCE(delivery_date, start_date) WHERE status IN ('تم التسليم','مقفلة مالياً') AND (approval IS NULL OR approval='معتمد')`);
   // الفواتير اليدوية القديمة بدون نسبة ضريبة تحتفظ بالنسبة الحالية (تغيير الإعدادات بعدين لا يعيد تسعيرها)
   if ((added.ledger || new Set()).has('void')) db.prepare("UPDATE ledger SET vat_rate=? WHERE vat_rate IS NULL AND type IN ('فاتورة عميل','فاتورة مورد')").run(+getSettings().vat_rate);
+  // طبقة البيع 2026-12-10: نوع كل قائمة (تكلفة / سعر نهائي) + مؤشر السولار + مفاتيح النسب في الإعدادات
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='price_lists'").get()) {
+    const plc = db.prepare('PRAGMA table_info(price_lists)').all().map(r => r.name);
+    if (!plc.includes('type')) db.exec('ALTER TABLE price_lists ADD COLUMN type TEXT');
+    if (!plc.includes('fuel_indexed')) db.exec('ALTER TABLE price_lists ADD COLUMN fuel_indexed INTEGER DEFAULT 1');
+    db.exec("UPDATE price_lists SET type=CASE WHEN code IN ('PL-01','PL-09') THEN 'final' WHEN code='PL-08' THEN 'intl' WHEN code IN ('PL-02','PL-03','PL-04','PL-05','PL-06','PL-07') THEN 'cost' END WHERE type IS NULL OR type NOT IN ('final','cost','intl')");
+    db.exec('UPDATE price_lists SET fuel_indexed=1 WHERE fuel_indexed IS NULL');
+  }
+  { const st = getSettings(); const pr = st.pricing || {}; if (!pr.sales_layer) { pr.sales_layer = { enabled: false, profit_pct: 0.07, admin_pct: 0.03, list_markup: 0.10, fuel_on: true, round: 'nearest' }; db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('pricing',?)").run(JSON.stringify(pr)); } }
 }
 // نسخة احتياطية كاملة قبل أي ترقية: لو إصدار البيانات المخزّن مختلف عن إصدار الكود، تتاخد نسخة من القاعدة قبل أي تغيير فيها (لا تُمسح تلقائياً)
-const SCHEMA_VER = '2026-11-04-lead-email';   // 4 نوفمبر: خانة الإيميل للعميل المحتمل (leads.email). قبلها: 2026-11-04-automation — 4 نوفمبر: جداول الأتمتة (auto_rules و auto_log و auto_sent). قبلها: 2026-10-28-squotes2 — 28 أكتوبر: ربط عروض الأسعار بالعملاء المحتملين + تفاصيل الشحنة والعطلة (sales_quotes.lead و info). قبلها: 2026-10-28-squotes
+const SCHEMA_VER = '2026-12-07-advisor-chat-bots';   // 4 نوفمبر: خانة الإيميل للعميل المحتمل (leads.email). قبلها: 2026-11-04-automation — 4 نوفمبر: جداول الأتمتة (auto_rules و auto_log و auto_sent). قبلها: 2026-10-28-squotes2 — 28 أكتوبر: ربط عروض الأسعار بالعملاء المحتملين + تفاصيل الشحنة والعطلة (sales_quotes.lead و info). قبلها: 2026-10-28-squotes
 (function preUpgradeBackup() {
   try {
     if (!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='settings'").get()) return;   // قاعدة جديدة فاضية
     const cur = db.prepare("SELECT v FROM settings WHERE k='schema_ver'").get(); if (cur && cur.v === JSON.stringify(SCHEMA_VER)) return;
     const dir = path.join(DATA_DIR, 'backups'); fs.mkdirSync(dir, { recursive: true }); const file = path.join(dir, `before-upgrade-${SCHEMA_VER}-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}.db`);
     db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`); console.log('pre-upgrade backup:', file);
+    try { fs.chmodSync(file, 0o600); } catch (e) {}   // 2026-12-11: نسخة قاعدة مش للعامة
   } catch (e) { console.error('pre-upgrade backup failed:', e.message); }
 })();
 migrate();
@@ -250,7 +318,25 @@ function getSettings() {
   out.lists = Object.assign(JSON.parse(JSON.stringify(M.DEFAULT_LISTS)), out.lists || {});
   return out;
 }
-function setSetting(k, v) { db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, JSON.stringify(v)); bump(); }
+// 2026-12-10: كل كتابة إعداد بتتسجل في audit — اسم المفتاح + القيمة القديمة + الجديدة + الحساب.
+// المفاتيح الحساسة (سر/باسورد/توكن/مفتاح) بتتسجل «محجوب» بالأطوال بس، مش القيمة.
+const SECRET_SETTING_RE = /(secret|pass|passwd|token|api_?key|hmac|private|credential|otp|totp|card)/i;
+function settingSnap(v) { if (v == null) return null; const s = typeof v === 'string' ? v : JSON.stringify(v); return s.length > 300 ? s.slice(0, 300) + '…(' + s.length + ')' : v; }
+function setSetting(k, v, user) {
+  let st = {}; try { st = reqCtx.getStore() || {}; } catch (e) { st = {}; }
+  let oldRaw = null; try { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); oldRaw = r ? r.v : null; } catch (e) { oldRaw = null; }
+  const nv = JSON.stringify(v);
+  db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, nv);
+  bump();
+  try {
+    const parse = (s) => { if (s == null) return null; try { return JSON.parse(s); } catch (e) { return s; } };
+    const who = user || st.user || (st.ip ? 'api' : 'system');
+    const detail = SECRET_SETTING_RE.test(String(k))
+      ? { redacted: true, old_len: oldRaw == null ? 0 : String(oldRaw).length, new_len: nv.length }
+      : { old: settingSnap(parse(oldRaw)), new: settingSnap(parse(nv)) };
+    audit(who, 'setting_update', 'settings', k, detail);
+  } catch (e) { /* السجل مايوقفش الحفظ */ }
+}
 
 // ---------- version (cache invalidation) ----------
 let version = 1; const bump = () => { version++; };
@@ -259,8 +345,12 @@ const getVersion = () => version;
 // ---------- passwords / users ----------
 function hashPw(pw, salt = crypto.randomBytes(16).toString('hex')) { return { salt, hash: crypto.scryptSync(pw, salt, 32).toString('hex') }; }
 function checkPw(pw, salt, hash) { const a = Buffer.from(crypto.scryptSync(pw, salt, 32).toString('hex')); const b = Buffer.from(hash); return a.length === b.length && crypto.timingSafeEqual(a, b); }
+// بوابة الدخول السريع للاختبار — نفس شرط server.js بالظبط (2026-12-09)
+const FAST_LOGIN = () => process.env.DIZIEL_TEST_FAST_LOGIN === '1'
+  && String(process.env.NODE_ENV || '').toLowerCase() !== 'production'
+  && /test\.diziel\.app/i.test(String(process.env.LSNODE_ROOT || '') + ' ' + String(process.env.DATA_DIR || ''));
 function ensureAdmin() {
-  if (process.env.DIZIEL_TEST_FAST_LOGIN === '1' && process.env.ADMIN_PASSWORD) {
+  if (FAST_LOGIN() && process.env.ADMIN_PASSWORD) {
     const pw = process.env.ADMIN_PASSWORD;
     const { salt, hash } = hashPw(pw);
     const ex = db.prepare("SELECT id FROM users WHERE username='admin'").get();
@@ -284,55 +374,347 @@ function audit(user, action, entity, code, detail) {
   const st = reqCtx.getStore() || {};
   db.prepare('INSERT INTO audit(at,user,action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), user || '-', action, entity, code || '', detail ? JSON.stringify(detail) : null, st.ip || null);
 }
+// GOV-003: سجل الإجراءات — كل كتابة من D.* بتتسجل كمان في action_log. أي فشل هنا مبيعطّلش الكتابة الأصلية.
+let _ALOG = null;
+function alog(o) { try { if (!_ALOG) _ALOG = require('./actionlog'); _ALOG.log(o); } catch (e) { if (o && o.strict) throw e; } }
+function writeGuarded(meta, fn) {   // 2026-12-13 (قرار الأب): السجل الأول — لو فشل، الكتابة بتترجع ومفيش أثر
+  db.exec('SAVEPOINT alog_guard');
+  try { alog(Object.assign({}, meta, { strict: true })); const r = fn(); db.exec('RELEASE alog_guard'); return r; }
+  catch (err) { try { db.exec('ROLLBACK TO alog_guard'); db.exec('RELEASE alog_guard'); } catch (x) { } throw err; } }
 // ---- وسم بيانات الاختبار (PH-02-F04): عمود is_test على الكيانات الرئيسية، ووسم تلقائي لأي سجل جديد من بيئة test ----
-const TEST_ENTITIES = ['parties', 'drivers', 'trucks', 'offers', 'operations', 'ledger', 'expenses', 'custody', 'rent_bills', 'campaigns', 'content_items', 'signups', 'interactions'];
+const TEST_ENTITIES = ['parties', 'drivers', 'trucks', 'offers', 'operations', 'ledger', 'expenses', 'custody', 'rent_bills', 'campaigns', 'content_items', 'signups', 'interactions', 'places'];
 function isTestEnv() { let n = ''; try { n = String((getSettings() || {}).env_name || '').trim().toLowerCase(); } catch {} if (n) return n === 'test'; return /(^|[\/.-])test([\/.-]|$)/i.test(String(DATA_DIR)); }
 function ensureTestColumns() { for (const e of TEST_ENTITIES) { try { const cols = new Set(db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name)); if (!cols.has('is_test')) db.exec(`ALTER TABLE "${e}" ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0`); } catch {} } }
 function isTestRow(e, code) { if (!TEST_ENTITIES.includes(e) || !code) return false; try { const r = db.prepare(`SELECT is_test FROM "${e}" WHERE code=?`).get(code); return !!(r && r.is_test); } catch { return false; } }
+// ---- TEST-VIEW: D.noTest(table, alias) → " AND COALESCE(a.is_test,0)=0 " (منقولة من ops db.js:360-362، ١١ ديسمبر) ----
+// على بيئة التيست بترجّع سلسلة فاضية (زي scope.testAllowed)، والجدول من غير العمود بترجّع سلسلة فاضية كمان
+function hasTestCol(t) { const k = String(t); try { return !!tableHasIsTest(k); } catch (e) { return false; } }
+function noTest(table, alias) { if (isTestEnv()) return ''; const a = alias || table; return hasTestCol(table) ? ` AND CAST(COALESCE(${a}.is_test,0) AS REAL)=0 ` : ''; }
 function allRows(e) { return db.prepare(`SELECT * FROM "${e}" ORDER BY id`).all(); }
 function getRow(e, code) { return db.prepare(`SELECT * FROM "${e}" WHERE code=?`).get(code); }
 
 function pad(n, w = 3) { return String(n).padStart(w, '0'); }
 function nextCode(e, row) {
+  // بيلف بـwithTest: ترقيم الأكواد لازم يشوف صفوف الاختبار كمان وإلا يتكرر الكود
+  return withTest(() => {
+  if (e === 'operations' && row && row.exec_code) return String(row.exec_code);   // رقم التنفيذ المحجوز على العرض وقت الاتفاق
   const def = M.entities[e];
   let prefix, like;
   if (e === 'parties') { prefix = M.PARTY_TYPES[row.type]; like = prefix + '-%'; }
-  else if (e === 'offers') { prefix = 'RQ-' + String(row.date || now()).slice(0, 4); like = prefix + '-%'; }
+  else if (e === 'offers') { prefix = 'ORD-' + String(row.date || now()).slice(0, 4); like = prefix + '-%'; }   // 2026-12-06 (تليجرام 67592861): سلسلة أرقام مستقلة للطلبات
   else if (e === 'operations') { prefix = 'OP-' + String(row.start_date || now()).slice(0, 4); like = prefix + '-%'; }
   else if (e === 'ledger') { prefix = 'TX'; like = 'TX-%'; }
   else if (def.prefix) { prefix = def.prefix; like = prefix + '-%'; }
   else return null;
   const r = db.prepare(`SELECT code FROM "${e}" WHERE code LIKE ? ORDER BY CAST(substr(code, length(?)+2) AS INTEGER) DESC LIMIT 1`).get(like, prefix);
   const n = r ? parseInt(r.code.slice(prefix.length + 1), 10) + 1 : 1;
-  return `${prefix}-${pad(n, e === 'ledger' ? 5 : 3)}`;
+  return `${prefix}-${pad(n, e === 'ledger' ? 5 : e === 'offers' ? 6 : 3)}`;   // 2026-12-06: الطلبات 6 أرقام
+  });
+}
+function reserveExecCode(year) {   // بيحجز رقم تنفيذ OP-YYYY-NNN من غير ما ينشئ عملية — الرقم المحجوز ميتعادش استخدامه
+  return withTest(() => {
+    const prefix = 'OP-' + String(year || now()).slice(0, 4);
+    const a = db.prepare('SELECT code FROM "operations" WHERE code LIKE ? ORDER BY CAST(substr(code, length(?)+2) AS INTEGER) DESC LIMIT 1').get(prefix + '-%', prefix);
+    const b = db.prepare('SELECT exec_code AS code FROM offers WHERE exec_code LIKE ? ORDER BY CAST(substr(exec_code, length(?)+2) AS INTEGER) DESC LIMIT 1').get(prefix + '-%', prefix);
+    const mx = (r) => r && r.code ? parseInt(String(r.code).slice(prefix.length + 1), 10) || 0 : 0;
+    return prefix + '-' + pad(Math.max(mx(a), mx(b)) + 1, 3);
+  });
 }
 function insert(e, obj, user) {
-  const fs_ = stored(e); const code = nextCode(e, obj);
+  if (e === 'tasks' && obj.status === 'منفذ') obj = Object.assign({}, obj, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
+  if ((e === 'parties' || e === 'drivers' || e === 'places') && obj && obj.name) { try { const NM = require('./names'); const nm = String(obj.name).trim(); const hasAr = /[\u0621-\u064A]/.test(nm); if (!obj.name_ar && hasAr) obj.name_ar = nm; if (!obj.name_en) obj.name_en = hasAr ? NM.translit(nm) : nm; } catch (err) { } }   // 2026-12-13: الاسم الإنجليزي بيتولد تلقائي عند الإدخال
+  const SYS = ['code', 'created_at', 'updated_at', 'created_by', 'updated_by', 'is_test'];   // db-syscols: أعمدة النظام بتتكتب مرة واحدة من الدالة — كانت بتتكرر في INSERT فتسجّل created_at فاضي
+  // رقم تتبع مقروء لكل طلب (قرار محمد 2026-12-13): YYMM-0001
+  if (e === 'offers' && !obj.track_no) { try { const _pre = (String(obj.date || now()).slice(0,7).replace('-','').slice(2) || '2612'); const _mx = db.prepare("SELECT COALESCE(MAX(CAST(substr(track_no,6) AS INTEGER)),0) m FROM offers WHERE track_no LIKE ?").get(_pre+'-%').m; obj = Object.assign({}, obj, { track_no: _pre + '-' + String(_mx+1).padStart(4,'0') }); } catch (err) { console.error('trackNo:', err && err.message); } }
+  const fs_ = stored(e).filter(f => !SYS.includes(f.k)); const code = nextCode(e, obj);
   const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
   const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];
   if (TEST_ENTITIES.includes(e)) { cols.push('is_test'); vals.push(obj.is_test != null ? (obj.is_test ? 1 : 0) : (isTestEnv() ? 1 : 0)); }   // أي سجل جديد من بيئة test بيتوسم تلقائياً
-  db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals);
+  writeGuarded({ action: 'create', entity: e, entity_id: code, after: obj }, () => db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals));
+  // موافقة محمد (71568714): كل طلب جديد = مهمة لمسؤول العمليات، مربوطة برقم الطلب (كل مسارات الإنشاء بتعدي من هنا)
+  if (e === 'offers' && String(obj.status || 'جديد') === 'جديد') { try { require('./notify').offerTask('new', code, Object.assign({}, obj, { code }), { username: user }); } catch (err) { console.error('offerTask:', err && err.message); } }
+  // قرار محمد 2026-12-13: العميل يوصله إشعار مع كل تغيير في حالة طلبه — أولها «وصل»
+  if (e === 'offers' && obj.client) { try { const NT = require('./notify'); NT.safe(() => { const ids = NT.party(obj.client); if (ids.length) NT.notify(ids, { title: 'طلبك وصل', body: `طلب النقل ${code} وصل للشركة ومحتاج مراجعة. هتلاقي حالته في «طلباتي».`, url: '/client/#/requests', tag: 'req-in-' + code }); }); } catch (err) { console.error('offerArrived:', err && err.message); } }
   bump(); audit(user, 'create', e, code, obj); return code;
 }
-function update(e, code, patch, user) {
-  const keys = Object.keys(patch); if (!keys.length) return;
-  const sets = keys.map(k => `"${k}"=?`).join(',') + ',updated_at=?,updated_by=?';
-  db.prepare(`UPDATE "${e}" SET ${sets} WHERE code=?`).run(...keys.map(k => patch[k] ?? null), now(), user, code);
-  bump(); audit(user, 'update', e, code, patch);
+const DIFF_STATE = /^(status|approval|review|state|role|scope|paid|settled|client_ok|driver_ok|owner_ok|weigh_state|paper_waybill_status|need_waybill|waybill_status|unit|unit_review|close_criteria|proof_kind|sec_level|sec_sensitive)$/i;
+function _isNumLike(v) { return v !== null && v !== undefined && v !== '' && (typeof v === 'number' || (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim()))); }
+function pendingApproval(e, code, patch, user, st, fields) {
+  try { db.exec("CREATE TABLE IF NOT EXISTS edit_approvals(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, entity TEXT, code TEXT, user TEXT, task_ref TEXT, patch_json TEXT, fields TEXT, status TEXT, approved_by TEXT, approved_at TEXT)"); } catch (err) {}
+  const r = db.prepare('INSERT INTO edit_approvals(at,entity,code,user,task_ref,patch_json,fields,status,reason) VALUES(?,?,?,?,?,?,?,?,?)')
+    .run(now(), e, code, user || '-', (st && st.task_ref) || null, JSON.stringify(patch), (fields || []).join(','), 'معلق', (st && st.reason) || null);
+  return Number(r.lastInsertRowid);
 }
-function remove(e, code, user) { db.prepare(`DELETE FROM "${e}" WHERE code=?`).run(code); bump(); audit(user, 'delete', e, code); }
-function tx(fn) { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (err) { db.exec('ROLLBACK'); bump(); throw err; } }
+function applyApproved(id, approver) {
+  const r = db.prepare('SELECT * FROM edit_approvals WHERE id=?').get(Number(id));
+  if (!r) { const er = new Error('طلب الموافقة مش موجود'); er.status = 404; throw er; }
+  if (String(r.status) !== 'معلق') { const er = new Error('الطلب مش معلق (الحالة: ' + r.status + ')'); er.status = 409; throw er; }
+  if (String(r.user) === String(approver)) { const er = new Error('الموافقة لازم من مستخدم تاني غير اللي طلب التعديل'); er.status = 403; throw er; }
+  const patch = JSON.parse(r.patch_json || '{}');
+  db.prepare('UPDATE edit_approvals SET status=?, approved_by=?, approved_at=? WHERE id=?').run('معتمد', approver, now(), Number(id));
+  const st = (() => { try { return reqCtx.getStore(); } catch (err) { return null; } })();
+  if (st) { st.approved_by = approver; st.reason = r.reason || st.reason || null; st.task_ref = st.task_ref || r.task_ref || null; }
+  try { update(r.entity, r.code, patch, r.user); } catch (er) { db.prepare('UPDATE edit_approvals SET status=? WHERE id=?').run('فشل', Number(id)); throw er; }
+  db.prepare('UPDATE edit_approvals SET status=? WHERE id=?').run('مطبّق', Number(id));
+  return { id: Number(id), entity: r.entity, code: r.code, fields: Object.keys(patch) };
+}
+const ALERT_MONEY = /price|amount|total|net|rate|cost|commission|tip|vat|amt|credit|limit/i;
+const ALERT_PAY = /paid|settled|pay_at|payment|settle_client|defer_at/i;
+const ALERT_PERM = /role|scope|perms|caps|access/i;
+function emitAlerts(e, code, out, st, user) {   // 2026-12-13: تنبيه واحد لكل عملية (ضم الحقول) — ومنفذ التنبيه بنفسه ميتبعتلوش
+  try {
+    db.exec("CREATE TABLE IF NOT EXISTS alerts(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, kind TEXT, entity TEXT, code TEXT, field TEXT, before TEXT, after TEXT, task_ref TEXT, reason TEXT, actor TEXT, executor TEXT, sent INTEGER DEFAULT 0, sent_at TEXT, fields TEXT)");
+    try { db.exec("ALTER TABLE alerts ADD COLUMN fields TEXT"); } catch (err) { /* العمود موجود */ }
+    for (const c of ['summary TEXT', 'client_name TEXT', 'task_title TEXT']) { try { db.exec('ALTER TABLE alerts ADD COLUMN ' + c); } catch (err) { } }
+  } catch (err) { return; }
+  // (أ) ضم: كل الحقول اللي اتغيرت في نفس العملية تطلع تنبيه واحد
+  const items = [];
+  for (const x of out) {
+    if (x.kind === 'text_full') continue;
+    const kind = ALERT_PERM.test(x.f) ? 'perm' : (ALERT_MONEY.test(x.f) ? 'money' : (ALERT_PAY.test(x.f) ? 'pay' : null));
+    if (!kind) continue;
+    items.push({ kind: kind, f: x.f, before: String(x.before == null ? '' : x.before).slice(0, 300), after: String(x.after == null ? '' : x.after).slice(0, 300) });
+  }
+  if (!items.length) return;
+  // (ب) لو اللي عدّل هو صاحب الحساب نفسه: يتسجل في سجل التعديلات (اللي موجود أصلاً) وميتعملهوش تنبيه
+  const self = (() => { try { const r = db.prepare("SELECT v FROM settings WHERE k='alert_self_users'").get(); return String((r && r.v) || 'elhadidi').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean); } catch (err) { return ['elhadidi']; } })();
+  if (self.includes(String(user || '').trim().toLowerCase())) return;
+  const kind = items.some((x) => x.kind === 'money') ? 'money' : (items.some((x) => x.kind === 'pay') ? 'pay' : 'perm');
+  const fld = items.length === 1 ? items[0].f : 'fields';
+  const LBL = { price: 'سعر العرض', unit_price: 'سعر الوحدة', amount: 'المبلغ', total: 'الإجمالي', net: 'الصافي', rate: 'السعر', cost: 'التكلفة', other_costs: 'تكاليف أخرى', tons: 'الكمية', paid: 'المدفوع', settled: 'التسوية', role: 'الدور', perms: 'الصلاحيات' };
+  const summary = (() => {
+    if (items.length > 1) return (LBL[items[0].f] || items[0].f) + ' و' + (items.length - 1) + ' حقل تاني اتغيّروا في نفس العملية';
+    const it = items[0], b = Number(it.before), av = Number(it.after), lab = LBL[it.f] || it.f;
+    if (it.before !== '' && it.after !== '' && !isNaN(b) && !isNaN(av)) {
+      const d = av - b;
+      return lab + (d > 0 ? ' زاد ' : (d < 0 ? ' قل ' : ' اتغيّر ')) + (d === 0 ? '' : Math.abs(d).toLocaleString('en-US'));
+    }
+    return lab + ': من «' + it.before + '» إلى «' + it.after + '»';
+  })();
+  const clientName = (() => { try { if (e === 'offers' || e === 'operations') { const r = db.prepare('SELECT client FROM ' + e + ' WHERE code=?').get(code); const cc = r && r.client; if (cc) { const p = db.prepare('SELECT name FROM parties WHERE code=?').get(cc); return (p && p.name ? p.name : cc) + ' (' + cc + ')'; } } } catch (err) { } return null; })();
+  const taskTitle = (() => { try { const r = db.prepare('SELECT title FROM tasks WHERE code=?').get(String((st && st.task_ref) || '')); return r ? r.title : null; } catch (err) { return null; } })();
+  try {
+    db.prepare('INSERT INTO alerts(at,kind,entity,code,field,before,after,task_ref,reason,actor,executor,fields,summary,client_name,task_title) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(now(), kind, e, code || '', fld, items[0].before, items[0].after, (st && st.task_ref) || null, (st && st.reason) || null, user || '-', (st && st.executor) || 'human', JSON.stringify(items), summary, clientName, taskTitle);
+  } catch (err) { }
+}
+function diffAudit(e, code, before, patch, user) {   // 2026-12-13 (محمد): قبل/بعد لكل حقل في سجل التعديلات
+  const st = (() => { try { return reqCtx.getStore() || {}; } catch (err) { return {}; } })();
+  const txt = (v) => { const t = v == null ? '' : String(v); return t.length > 8000 ? t.slice(0, 8000) + '…[trimmed]' : t; };
+  const out = [];
+  for (const k of Object.keys(patch || {})) {
+    const b = before ? before[k] : null, a = patch[k];
+    if (String(b == null ? '' : b) === String(a == null ? '' : a)) continue;
+    const num = _isNumLike(b) || _isNumLike(a), state = DIFF_STATE.test(k);
+    out.push({ f: k, kind: num ? 'num' : state ? 'state' : (String(a == null ? '' : a).length > 200 ? 'text_full' : 'text'), before: txt(b), after: txt(a) });
+  }
+  if (!out.length) return;
+  db.prepare("INSERT INTO audit(at,user,action,entity,code,detail,ip,executor,task_ref) VALUES(?,?,?,?,?,?,?,?,?)")
+    .run(now(), user || '-', 'field_diff', e, code || '', JSON.stringify({ fields: out, task_ref: st.task_ref || null, reason: st.reason || null, approved_by: st.approved_by || null }), st.ip || null, st.executor || 'human', st.task_ref || null);
+  try { emitAlerts(e, code, out, st, user); } catch (err) { }
+}
+function update(e, code, patch, user) {
+  let _prevStatus = null, _prevApproval = null;
+  if (e === 'offers' && patch && 'approval' in patch) { try { _prevApproval = (db.prepare('SELECT approval FROM offers WHERE code=?').get(code) || {}).approval || null; } catch (err) { _prevApproval = null; } }
+  if (e === 'offers' && patch && 'status' in patch) { try { _prevStatus = (db.prepare('SELECT status FROM offers WHERE code=?').get(code) || {}).status || null; } catch (err) { _prevStatus = null; } }
+  if (e === 'tasks' && patch.status === 'منفذ') patch = Object.assign({}, patch, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
+  patch = Object.assign({}, patch); for (const _k of ['code', 'created_at', 'created_by', 'updated_at', 'updated_by']) delete patch[_k];   // db-syscols: أعمدة النظام مش بتتكتب من التعديل
+  const keys = Object.keys(patch); if (!keys.length) return;
+  let _beforeRow = null; try { _beforeRow = db.prepare(`SELECT * FROM "${e}" WHERE code=?`).get(code) || null; } catch (err) { _beforeRow = null; }
+  // 2026-12-13 (محمد): سبب إجباري لتعديل مبلغ بعد الإصدار/التحصيل + قاعدة الأربع عيون
+  { const _st0 = (() => { try { return reqCtx.getStore() || {}; } catch (err) { return {}; } })();
+    const MONEY = /price|amount|total|net|rate|cost|commission|tip|vat|amt|mablagh|qema/i;
+    const chMoney = keys.filter(k => MONEY.test(k) && String((_beforeRow || {})[k] == null ? '' : (_beforeRow || {})[k]) !== String(patch[k] == null ? '' : patch[k]));
+    if (chMoney.length) {
+      const row = _beforeRow || {};
+      const post = (e === 'ledger' && (String(row.review || '') === 'معتمد' || row.pay_at)) ||
+        (e === 'offers' && (String(row.approval || '') === 'معتمد' || String(row.status || '') === 'تم الاتفاق')) ||
+        (e === 'operations' && (['تم التسليم', 'مقفلة مالياً'].indexOf(String(row.status || '')) >= 0 || String(row.settled || '') === 'نعم'));
+      if (post && !String(_st0.reason || '').trim()) { const er = new Error('تعديل مبلغ بعد الإصدار أو التحصيل محتاج سبب مكتوب — ابعت الهيدر X-Edit-Reason.'); er.status = 400; er.extra = { need_reason: true, fields: chMoney }; throw er; }
+      if (!_st0.approved_by) {
+        const gs = getSettings() || {}; const pctThr = Number(gs.edit_approval_pct || 5), amtThr = Number(gs.edit_approval_amount || 50000);
+        const bad = chMoney.filter(k => { const b = Number(row[k]), a = Number(patch[k]); if (!isFinite(a)) return false; if (!isFinite(b) || b === 0) return Math.abs(a) >= amtThr; return (Math.abs((a - b) / b) * 100) > pctThr || Math.abs(a - b) >= amtThr; });
+        if (bad.length) { const q = { e: e, code: code, patch: patch, user: user, st: _st0, fields: bad }; let id = null; if (_txDepth > 0) { _pendingQ.push(q); } else { id = pendingApproval(e, code, patch, user, _st0, bad); } const er = new Error('التعديل ده محتاج موافقة مستخدم تاني قبل التطبيق (فرق أكبر من ' + pctThr + '% أو ' + amtThr + '). الطلب رقم ' + id + ' مستني موافقة.'); er.status = 409; er.extra = { need_four_eyes: true, approval_id: id, fields: bad }; throw er; }
+      }
+    } }
+  const sets = keys.map(k => `"${k}"=?`).join(',') + ',updated_at=?,updated_by=?';
+  const _act = (e === 'operations' && patch && patch.status === 'ملغاة') ? 'op_cancel' : 'update';
+  writeGuarded({ action: _act, entity: e, entity_id: code, after: patch }, () => db.prepare(`UPDATE "${e}" SET ${sets} WHERE code=?`).run(...keys.map(k => patch[k] ?? null), now(), user, code));
+  // قرار محمد 2026-12-13: «بندور على شاحنة» — إشعار العميل لحظة تحوّل الطلب لاتفاق
+  if (e === 'offers' && patch && patch.status === 'تم الاتفاق' && _prevStatus !== 'تم الاتفاق') { try { const NT = require('./notify'); const r = db.prepare('SELECT client, from_place, to_place FROM offers WHERE code=?').get(code); if (r && r.client) NT.safe(() => { const ids = NT.party(r.client); if (ids.length) NT.notify(ids, { title: 'بندور على شاحنة', body: `طلبك ${code}${r.from_place ? ' من ' + r.from_place : ''}${r.to_place ? ' إلى ' + r.to_place : ''} اتوافق عليه، وبنشوف الشاحنة المناسبة.`, url: '/client/#/requests', tag: 'req-truck-' + code }); }); } catch (err) { console.error('offerTruck:', err && err.message); } }
+  // قرار محمد 2026-12-13: «اتوافق» — إشعار العميل لحظة اعتماد الطلب
+  if (e === 'offers' && patch && patch.approval === 'معتمد' && _prevApproval !== 'معتمد') { try { const NT = require('./notify'); const row = db.prepare('SELECT client FROM offers WHERE code=?').get(code) || {}; if (row.client) NT.safe(() => { const ids = NT.party(row.client); if (ids.length) NT.notify(ids, { title: 'طلبك اتوافق', body: `طلبك ${code} اتوافق عليه ومحتاج مراجعة من الشركة. هتلاقي حالته في «طلباتي».`, url: '/client/#/requests', tag: 'req-appr-' + code }); }); } catch (err) { console.error('offerApproved:', err && err.message); } }
+  // قرار محمد 2026-12-13: «مرفوض» — إشعار العميل بالرفض مع السبب لو مكتوب
+  if (e === 'offers' && patch && (patch.status === 'مرفوض' || patch.approval === 'مرفوض') && _prevStatus !== 'مرفوض' && _prevApproval !== 'مرفوض') { try { const NT = require('./notify'); const row2 = db.prepare('SELECT client, approval_note, reason FROM offers WHERE code=?').get(code) || {}; if (row2.client) NT.safe(() => { const ids = NT.party(row2.client); const why = String(row2.approval_note || row2.reason || '').trim().slice(0, 200); if (ids.length) NT.notify(ids, { title: 'طلبك اترفض', body: `طلبك ${code} اترفض${why ? ': ' + why : '.'}`, url: '/client/#/requests', tag: 'req-rej-' + code }); }); } catch (err) { console.error('offerRejected:', err && err.message); } }
+  // قرار محمد 2026-12-13: «ملغي» — إشعار العميل بإلغاء الطلب
+  if (e === 'offers' && patch && patch.status === 'ملغي' && _prevStatus !== 'ملغي') { try { const NT = require('./notify'); const row3 = db.prepare('SELECT client FROM offers WHERE code=?').get(code) || {}; if (row3.client) NT.safe(() => { const ids = NT.party(row3.client); if (ids.length) NT.notify(ids, { title: 'طلبك اتلغى', body: `طلبك ${code} اتلغى. لو محتاج تنقل تاني اعمل طلب جديد أو كلم الشركة.`, url: '/client/#/requests', tag: 'req-cancel-' + code }); }); } catch (err) { console.error('offerCancelled:', err && err.message); } }
+  bump(); audit(user, _act, e, code, patch);
+  try { diffAudit(e, code, _beforeRow, patch, user); } catch (err) { }
+}
+function remove(e, code, user) { writeGuarded({ action: 'delete', entity: e, entity_id: code }, () => db.prepare(`DELETE FROM "${e}" WHERE code=?`).run(code)); bump(); audit(user, 'delete', e, code); }
+let _txDepth = 0; const _pendingQ = [];
+function flushPending() { while (_pendingQ.length) { const q = _pendingQ.shift(); try { pendingApproval(q.e, q.code, q.patch, q.user, q.st, q.fields); } catch (e) { } } }
+function tx(fn) { db.exec('BEGIN'); _txDepth++; try { const r = fn(); db.exec('COMMIT'); return r; } catch (err) { db.exec('ROLLBACK'); bump(); try { flushPending(); } catch (e) { } throw err; } finally { _txDepth--; } }
 
-function backup() {
+function backup(force) {
   try {
     const dir = path.join(DATA_DIR, 'backups'); fs.mkdirSync(dir, { recursive: true });
     const d = new Date(); const stamp = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace(/[-:T]/g, '');
     const file = path.join(dir, `app-${stamp}.db`);
+    // 2026-12-11: نسخة واحدة في اليوم — لو فيه نسخة بتاريخ النهاردة، منعملش واحدة جديدة (كان بياخد نسخة مع كل قيام)
+    const today = stamp.slice(0, 8);
+    if (!force && fs.readdirSync(dir).some(f => /^app-\d+\.db$/.test(f) && f.startsWith('app-' + today))) return null;
     if (!fs.existsSync(file)) db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
-    const old = fs.readdirSync(dir).filter(f => /^app-\d+\.db$/.test(f)).sort().slice(0, -(+process.env.BACKUP_KEEP || 14));
+    try { fs.chmodSync(file, 0o600); } catch (e) {}   // 2026-12-11: النسخة بتطلع 644 بسبب umask 0022 — تتقفل على صاحبها
+    const old = fs.readdirSync(dir).filter(f => /^app-\d+\.db$/.test(f)).sort().slice(0, -(+process.env.BACKUP_KEEP || 3));
     for (const f of old) fs.unlinkSync(path.join(dir, f));
     return file;
   } catch (e) { console.error('backup failed:', e.message); return null; }
 }
+// 2026-12-11 (احتفاظ البيانات — سياسة الخصوصية قسم ٩): عمود تاريخ إغلاق الحساب + trigger بيكتبه لحظة active 1->0 من أي مسار
+for (const _c of ['closed_at', 'anonymized_at']) { try { if (!db.prepare('PRAGMA table_info(users)').all().some((x) => x.name === _c)) db.exec(`ALTER TABLE users ADD COLUMN ${_c} TEXT`); } catch (e) {} }
+try { db.exec("CREATE TRIGGER IF NOT EXISTS users_closed_at AFTER UPDATE OF active ON users WHEN NEW.active=0 AND OLD.active=1 AND (NEW.closed_at IS NULL OR NEW.closed_at='') BEGIN UPDATE users SET closed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=NEW.id; END"); } catch (e) {}
+// 2026-12-11: عمود ربط تليجرام بقى برة meta (مفيش كتابة ليه من الفورم) — لازم يفضل موجود في الجدول، وإلا قاعدة جديدة تتعمل من الصفر مايكونش فيها العمود وlinkChat يفشل
+try { if (!db.prepare('PRAGMA table_info(parties)').all().some((x) => x.name === 'telegram_chat_id')) db.exec('ALTER TABLE parties ADD COLUMN telegram_chat_id TEXT'); } catch (e) {}
 ensureTestColumns();   // أعمدة وسم الاختبار على الكيانات الرئيسية
-module.exports = { backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow };
+
+// ---------- PW_AUDIT (test only, off by default): يراقب أي تغيير في هاش الباسورد ----------
+// بيتفعّل بس لو PW_AUDIT=1 في بيئة العملية. من غير المتغير ده الملف بيتصرف زي ما هو بالحرف.
+if (process.env.PW_AUDIT === '1') {
+  try {
+    db.exec("CREATE TABLE IF NOT EXISTS pw_audit(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, pid INTEGER, ip TEXT, user_id INTEGER, username TEXT, old_prefix TEXT, new_prefix TEXT, salt_changed INTEGER, src TEXT)");
+    db.exec("CREATE TRIGGER IF NOT EXISTS users_pw_audit AFTER UPDATE OF hash ON users FOR EACH ROW WHEN OLD.hash IS NOT NEW.hash BEGIN "
+      + "INSERT INTO pw_audit(at,pid,ip,user_id,username,old_prefix,new_prefix,salt_changed,src) VALUES "
+      + "(strftime('%Y-%m-%dT%H:%M:%fZ','now'),NULL,NULL,NEW.id,NEW.username,substr(OLD.hash,1,8),substr(NEW.hash,1,8),"
+      + "CASE WHEN OLD.salt IS NOT NEW.salt THEN 1 ELSE 0 END,'trigger'); END");
+    const _prep = db.prepare.bind(db);
+    const _hit = new Map();
+    const _ctx = () => { try { const s = reqCtx.getStore() || {}; return String(s.ip || ''); } catch (e) { return ''; } };
+    const _log = (uid, src) => { try { _prep("INSERT INTO pw_audit(at,pid,ip,user_id,src) VALUES(?,?,?,?,?)").run(new Date().toISOString(), process.pid, _ctx(), uid == null ? null : (Number(uid) || null), String(src).slice(0, 400)); } catch (e) {} };
+    db.prepare = function (sql) {
+      let m = _hit.get(sql);
+      if (m === undefined) { const t = String(sql); m = /^\s*UPDATE\s+users\b/i.test(t) && /\bhash\b|\bsalt\b/i.test(t); _hit.set(sql, m); }
+      const st = _prep(sql);
+      if (!m) return st;
+      const run0 = st.run.bind(st);
+      st.run = function (...a) {
+        let src = 'prepare';
+        try { src = 'prepare: ' + String((new Error()).stack || '').split('\n').slice(2, 4).map(x => x.trim().replace(/^at\s+/, '')).join(' <- '); } catch (e) {}
+        _log(a && a.length ? a[a.length - 1] : null, src);
+        return run0(...a);
+      };
+      return st;
+    };
+  } catch (e) { console.error('pw_audit setup failed:', e && e.message); }
+}
+
+// =======================================================================================
+// طبقة فلتر بيانات الاختبار — مكان واحد بدل ٩٢ موضع (2026-12-11، موافقة محمد)
+// كل قراءة (SELECT/WITH) على الجداول الستة بتستثني is_test=1 تلقائيًا، بشرط إن العمود موجود.
+// الكتابة (INSERT/UPDATE/DELETE) مش بتتلمس خالص.
+// شاشة إدارة عايزة تعرض التجريبي: D.withTest(() => ...)
+// على بيئة التيست الطبقة مقفولة أصلًا (كل الصفوف هناك تجريبية). FORCE_TEST_FILTER=1 بيشغّلها قسرًا للتجربة.
+// ملاحظات تنفيذ مهمة (بعد لفّة 2026-12-11):
+//  * testFilterOn بتتحسب مرة واحدة وبتتخزن — كانت بتستدعي isTestEnv → getSettings → db.prepare → هنا، لفّة لا نهائية.
+//  * أثناء حسابها _tfBusy بيقفل الفلترة مؤقتًا فمفيش أي إعادة دخول.
+//  * أي SQL فيه الفلتر أصلًا مش بيتلف تاني (idempotent).
+//  * المسح بالسلاسل (indexOf) مش بتعبير نمطي.
+// =======================================================================================
+const TEST_FILTER_TABLES = ['operations', 'places', 'trucks', 'drivers', 'offers', 'parties'];
+const TEST_FILTER_SQL = "CAST(ifnull(is_test,'0') AS INTEGER)=0";
+const _showTestCtx = new AsyncLocalStorage();
+const withTest = (fn, ...a) => _showTestCtx.run(true, fn, ...a);
+const showTest = () => _showTestCtx.getStore() === true || (() => { try { return (reqCtx.getStore() || {}).demo === true; } catch (e) { return false; } })();
+let _tfOn = null;
+let _tfBusy = false;
+function testFilterOn() {
+  if (process.env.FORCE_TEST_FILTER === '1') return true;
+  if (_tfOn !== null) return _tfOn;
+  if (_tfBusy) return true;                     // جوه الحساب: مانع إعادة الدخول
+  _tfBusy = true;
+  try { _tfOn = process.env.FORCE_TEST_FILTER === '1'; } catch (e) { _tfOn = false; } finally { _tfBusy = false; }   // EX-132c: تلقائي بيخفي كل حاجة (كل صفوف برود وتيست معلّمة) — الفلتر بقى بمفتاح صريح بس   // EX-132b (2026-12-12): الفلتر في بيئة test بس — على برود كل الصفوف is_test=1 فكان بيصفّر operations/trucks/drivers.
+  return _tfOn;
+}
+const _rawPrepare = db.prepare.bind(db);
+const _isTestCol = new Map();
+function tableHasIsTest(t) {
+  if (_isTestCol.has(t)) return _isTestCol.get(t);
+  let v = false;
+  try { v = _rawPrepare('PRAGMA table_info("' + t + '")').all().some((r) => r.name === 'is_test'); } catch (e) { v = false; }
+  _isTestCol.set(t, v);
+  return v;
+}
+const refreshTestColumns = () => { _isTestCol.clear(); return TEST_FILTER_TABLES.map((t) => t + '=' + (tableHasIsTest(t) ? 'yes' : 'no')).join(' '); };
+const _ALIAS_STOP = new Set(['where', 'on', 'group', 'order', 'limit', 'left', 'right', 'inner', 'outer', 'cross', 'join', 'using', 'set', 'values', 'select', 'union', 'having', 'as', 'natural', 'window', 'returning', 'when', 'then', 'else', 'end', 'and', 'or', 'from', 'indexed', 'not', 'exists', 'offset']);
+const _isWordCh = (ch) => !!ch && (/[A-Za-z0-9_$]/.test(ch));
+function _findTableRefs(text) {
+  const refs = [];
+  const low = text.toLowerCase();
+  for (let i = 0; i < low.length; i++) {
+    const isFrom = low.startsWith('from', i);
+    const isJoin = low.startsWith('join', i);
+    if (!isFrom && !isJoin) continue;
+    if (_isWordCh(low[i - 1])) continue;
+    let j = i + 4;
+    if (!/\s/.test(low[j] || '')) continue;
+    while (j < low.length && /\s/.test(low[j])) j++;
+    const quote = (low[j] === '"' || low[j] === '`' || low[j] === '[') ? low[j] : null;
+    if (quote) j++;
+    const startName = j;
+    while (j < low.length && /[a-z0-9_]/.test(low[j])) j++;
+    const tbl = low.slice(startName, j);
+    if (!TEST_FILTER_TABLES.includes(tbl)) continue;
+    if (quote && (low[j] === '"' || low[j] === '`' || low[j] === ']')) j++;
+    refs.push({ kw: low.slice(i, i + 4), tbl, kwAt: i, nameEnd: j });
+    i = j - 1;
+  }
+  return refs;
+}
+function rewriteTestFilter(sql) {
+  const text = String(sql == null ? '' : sql);
+  if (_tfBusy) return null;                                            // جوه حساب الفلتر: مفيش فلترة
+  if (text.indexOf(TEST_FILTER_SQL) !== -1) return null;                // متفلتر قبل كده
+  if (!testFilterOn()) return null;                                     // التيست: مفيش فلتر
+  const head = text.replace(/^\s+/, '').slice(0, 8).toLowerCase();
+  if (!(head.startsWith('select') || head.startsWith('with'))) return null;
+  const refs = _findTableRefs(text).filter((r) => tableHasIsTest(r.tbl));
+  if (!refs.length) return null;
+  let out = '', last = 0;
+  for (const r of refs) {
+    let i = r.nameEnd, alias = r.tbl, consume = 0;
+    const m = /^\s+(?:as\s+)?([A-Za-z_][A-Za-z0-9_]*)/i.exec(text.slice(i));
+    if (m && !_ALIAS_STOP.has(m[1].toLowerCase())) { alias = m[1]; consume = m[0].length; }
+    out += text.slice(last, r.kwAt) + r.kw + ' (SELECT * FROM ' + r.tbl + ' WHERE ' + TEST_FILTER_SQL + ') ' + alias;
+    last = i + consume;
+  }
+  return out + text.slice(last);
+}
+const _filterCache = new Map();
+const _tfStats = { filtered: 0, bypassed: 0, plain: 0 };
+function _filteredStmt(text) { let st = _filterCache.get(text); if (!st) { st = _rawPrepare(text); _filterCache.set(text, st); } return st; }
+db.prepare = function (sql) {
+  const text = String(sql);
+  const plain = _rawPrepare(text);
+  const rw = rewriteTestFilter(text);
+  if (!rw) { _tfStats.plain++; return plain; }
+  const filtered = _filteredStmt(rw);
+  const pick = () => { if (showTest()) { _tfStats.bypassed++; return plain; } _tfStats.filtered++; return filtered; };
+  return {
+    get: (...a) => pick().get(...a),
+    all: (...a) => pick().all(...a),
+    iterate: (...a) => pick().iterate(...a),
+    run: (...a) => pick().run(...a),
+    columns: () => plain.columns(),
+    setReadBigInts: (v) => { plain.setReadBigInts(v); filtered.setReadBigInts(v); },
+    setAllowBareNamedParameters: (v) => { plain.setAllowBareNamedParameters(v); filtered.setAllowBareNamedParameters(v); },
+    sourceSQL: text,
+  };
+};
+const testFilterStats = () => Object.assign({}, _tfStats, { on: testFilterOn(), cache: _filterCache.size, columns: TEST_FILTER_TABLES.map((t) => t + '=' + (tableHasIsTest(t) ? 'yes' : 'no')).join(' ') });
+
+const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);   // DEV-302: حركات التدقيق اللي بتغيّر حالة النقلة
+module.exports = { th, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
+
+// فلتر صفوف التيست المولّد من جدول العلامات (2026-12-11) — أي جدول فيه علامة بيتفلتر لوحده
+require('./marksfilter')(module.exports);
+require('./demomode')(module.exports);

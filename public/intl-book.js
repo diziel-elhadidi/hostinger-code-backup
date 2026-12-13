@@ -9,7 +9,7 @@
   const uniq = (a) => [...new Set(a.filter(Boolean))];
   fetch('/api/intl-prices', { cache: 'no-store' }).then(r => r.json()).then(d => {
     const all = (d.rows || []).map((r, i) => Object.assign({ i }, r)).filter(r => !lock || r.country === lock);
-    if (!all.length) { root.replaceChildren(el('p', { class: 'sx-note' }, 'أسعار الخط ده لسه مش متاحة أونلاين، ونزّلناها قريب.')); return; }
+    if (!all.length) { root.replaceChildren(el('p', { class: 'sx-note' }, 'أسعار هذا الخط غير متاحة أونلاين بعد، وقد نزّلناها حديثاً.')); return; }
     const sel = (id, label) => { const s = el('select', { id }); return [s, el('label', { for: id }, el('span', {}, label), s)]; };
     const [country, lc] = sel('ib-country', 'الدولة'), [from, lf] = sel('ib-from', 'التحميل من (مصر)'), [to, lt] = sel('ib-to', 'التسليم في'), [truck, lk] = sel('ib-truck', 'نوع التريلا');
     const out = el('div', { class: 'ib-out', 'aria-live': 'polite' });
@@ -37,11 +37,11 @@
           card.replaceChildren(el('div', { class: 'ib-done' }, el('b', {}, 'وصلنا طلبك ✓'), el('p', {}, `رقم الطلب ${j.code}. فريقنا هيكلمك قريب على ${body.phone} لتأكيد الحجز والمستندات.`)));
         } catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = 'ابعت طلب الحجز'; } });
       const card = el('div', { class: 'ib-card' }, el('div', { class: 'ib-price' }, el('small', {}, `${r.from} ← ${r.to} · ${r.country}${r.truck ? ' · ' + r.truck : ''}`), el('b', {}, money(r.price), ' ', el('span', {}, r.currency)), r.note ? el('small', {}, r.note) : null),
-        el('div', { class: 'ib-acts' }, el('button', { class: 'sx-btn', type: 'button', onclick: () => { form.hidden = false; form.querySelector('input').focus(); } }, 'احجز النقلة دي')), form);
+        el('div', { class: 'sx-note', style: 'margin-top:6px;font-size:12px' }, 'السعر استرشادي — السعر النهائي بعد تأكيد كتابي.'), el('div', { class: 'ib-acts' }, el('button', { class: 'sx-btn', type: 'button', onclick: () => { form.hidden = false; form.querySelector('input').focus(); } }, 'احجز النقلة دي')), form);
       return card;
     };
     for (const s of [country, from, to, truck]) s.addEventListener('change', refresh);
     const countries = uniq(all.map(r => r.country)); fill(country, countries, 'اختار الدولة'); if (lock) country.value = lock;
     root.replaceChildren(el('div', { class: 'ib-grid' }, lock ? null : lc, lf, lt, lk), out); refresh();
-  }).catch(() => { root.replaceChildren(el('p', { class: 'sx-note' }, 'تعذّر تحميل الأسعار دلوقتي، جرّب تاني بعد شوية.')); });
+  }).catch(() => { root.replaceChildren(el('p', { class: 'sx-note' }, 'تعذّر تحميل الأسعار الآن، أعد المحاولة بعد قليل.')); });
 })();

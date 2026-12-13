@@ -30,7 +30,7 @@ function create(opCode, by) {
   const c = K.computeAll(); const o = c.maps.ops.get(opCode); if (!o) return { error: 'الرحلة غير موجودة' };
   if (state(o, c.S) === 'gone') return { error: 'الرحلة لسه مش معتمدة أو اتلغت أو خلص وقت المتابعة بعد التسليم' };
   const live = D.db.prepare('SELECT COUNT(*) n FROM share_links WHERE operation=? AND revoked=0').get(opCode).n;
-  if (live >= MAX_LINKS_PER_OP) return { error: 'عندك روابط كتير مفتوحة على الرحلة دي. أوقف رابط قديم الأول.' };
+  if (live >= MAX_LINKS_PER_OP) return { error: 'لديك روابط كثيرة مفتوحة على هذه الرحلة. أوقف رابطاً قديماً أولاً.' };
   const token = crypto.randomBytes(24).toString('base64url');
   D.db.prepare('INSERT INTO share_links(token,operation,created_at,created_by) VALUES(?,?,?,?)').run(token, opCode, D.now(), by || null);
   D.audit(by || '', 'share_link_create', 'operations', opCode);

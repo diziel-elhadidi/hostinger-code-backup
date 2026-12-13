@@ -35,7 +35,7 @@ function plan() {
   } catch (e) { return { ...out, error: 'فشل قراءة القاعدة القديمة: ' + String(e.message).slice(0, 140) }; } finally { try { old.close(); } catch {} cleanup(); }
 }
 function apply(user) {   // نسخة قبل التنفيذ ثم إضافة في معاملة واحدة
-  const p = plan(); if (p.error) return p; D.backup();
+  const p = plan(); if (p.error) return p; D.backup(true);
   const added = []; D.tx(() => { for (const x of p._add) added.push(D.insert('leads', x.o, 'استيراد من النظام القديم')); }); D.bump(); D.audit(user, 'leads_import', 'leads', '', { added: added.length, from: path.basename(p.old_path) });
   delete p._add; return { ...p, applied: true, added: added.length };
 }

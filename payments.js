@@ -13,7 +13,11 @@ module.exports = function createPayments(D) {
     return D.db.prepare(`SELECT ${COLS} FROM pay_channels WHERE owner_user_id=? AND active=1 ORDER BY id`).all(uid);
   }
 
+  // 2026-12-11 (قرار Main): قنوات الدفع الشخصية — القراءة للكل، الإنشاء/التعديل لأدوار محددة
+  const CH_ROLES = require('./moneyroles').READ;   // 2026-12-13: قايمة واحدة · sales_mgr الميت اتشال
+  const chOnly = (u) => { if (!CH_ROLES.includes(String(u.role || ''))) throw fail(403, 'إضافة أو تعديل قناة دفع للمحاسبة والإدارة والمبيعات بس'); };
   function addChannel(u, b) {
+    chOnly(u);
     const kind = String(b.kind || '').trim();
     if (!KINDS.includes(kind)) throw fail(400, 'نوع القناة غير صحيح');
     const number = b.number == null ? null : String(b.number).trim();
@@ -27,6 +31,7 @@ module.exports = function createPayments(D) {
   }
 
   function updateChannel(u, id, b) {
+    chOnly(u);
     const row = D.db.prepare('SELECT * FROM pay_channels WHERE id=?').get(Number(id));
     if (!row) throw fail(404, 'قناة الدفع غير موجودة');
     if (row.owner_user_id !== u.id) throw fail(403, 'قناة الدفع ملك صاحب الحساب فقط — ممنوع تعديل قناة غيرك');
@@ -78,7 +83,7 @@ module.exports = function createPayments(D) {
     if (f.from) { w.push('paid_at >= ?'); p.push(String(f.from)); }
     if (f.to) { w.push('paid_at <= ?'); p.push(String(f.to)); }
     if (f.status) { w.push('status=?'); p.push(String(f.status)); }
-    const sql = 'SELECT id,bol_id,operation,amount,cur,paid_at,ref,status,payer,in_channel_id,out_channel_id,note,created_by,created_at FROM bol_payments'
+    const sql = 'SELECT id,bol_id,operation,amount,fee,cur,paid_at,ref,status,payer,in_channel_id,out_channel_id,note,created_by,created_at FROM bol_payments'
       + (w.length ? ' WHERE ' + w.join(' AND ') : '') + ' ORDER BY paid_at DESC, id DESC LIMIT ?';
     return D.db.prepare(sql).all(...p, Math.min(Number(f.limit) || 200, 1000));
   }

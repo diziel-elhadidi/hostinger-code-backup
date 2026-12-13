@@ -8,7 +8,35 @@
 const fs = require('node:fs'); const path = require('node:path');
 const D = require('./db'); const EX = require('./extras'); const K = require('./compute'); const M = require('./meta');
 
-const READ = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'];
+
+// p88: لزق لينك مكان من خرائط جوجل ← إحداثيات + اسم + عنوان (من السيرفر، عشان الـredirect والـCORS)
+const HTTPS = require('node:https');
+const OKHOST = (h) => /^(www\.|maps\.)?google\.[a-z.]{2,6}$/.test(h) || h === 'maps.app.goo.gl' || h === 'goo.gl' || h === 'g.co';
+const dec = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
+function coordsOf(raw) {
+  const s = dec(dec(String(raw || ''))); const ok = (a, b) => isFinite(a) && isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180 && (a !== 0 || b !== 0);
+  const pats = [/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/, /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/, /[?&](?:q|query|ll|destination|center|daddr)=(-?\d{1,2}\.\d+)[,+ ]+(-?\d{1,3}\.\d+)/, /\/(?:search|place|dir)\/(-?\d{1,2}\.\d+),\+?(-?\d{1,3}\.\d+)/, /^\s*(-?\d{1,2}\.\d+)\s*[,،\s]\s*(-?\d{1,3}\.\d+)\s*$/];
+  for (const re of pats) { const m = s.match(re); if (m && ok(+m[1], +m[2])) return { lat: +m[1], lng: +m[2] }; }
+  return null; }
+function nameOf(raw) { const m = dec(dec(String(raw || ''))).match(/\/place\/([^/@?]+)/); if (!m) return null; const t = m[1].split('&')[0].replace(/\+/g, ' ').replace(/[\u202a-\u202e]/g, '').trim(); if (!t || /^-?\d+\.\d+,/.test(t)) return null;
+  const i = t.search(/[,،]/); const cl = (x) => String(x).replace(/&.*$/, '').replace(/^[\s,،]+/, '').replace(/[\s,،]+$/, '').trim(); return i > 0 ? { name: cl(t.slice(0, i)), addr: cl(t.slice(i + 1)) } : { name: cl(t), addr: '' }; }
+const hop = (u) => new Promise((resolve, reject) => { const x = new URL(u); if (x.protocol !== 'https:' || !OKHOST(x.hostname)) return reject(new Error('host'));
+  const rq = HTTPS.request(x, { method: 'GET', headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) Safari/605.1.15', 'Accept-Language': 'ar' }, timeout: 8000 }, (r) => { r.resume(); resolve({ status: r.statusCode, loc: r.headers.location ? new URL(r.headers.location, u).toString() : null }); });
+  rq.on('timeout', () => rq.destroy(new Error('timeout'))); rq.on('error', reject); rq.end(); });
+async function resolveOne(url) { let s0 = String(url || '').trim(); const mU = s0.match(/https?:\/\/[^\s]+/i); let u = mU ? mU[0].replace(/[)\]}>"'\u060c\u061b,.]+$/, '') : s0.split(/\s+/).pop(); if (!/^https?:\/\//i.test(u)) { const c = coordsOf(u); return c ? { final: u } : null; } u = u.replace(/^http:/i, 'https:');
+  for (let i = 0; i < 6; i++) { const c = coordsOf(u); if (c && nameOf(u)) return { final: u }; let r; try { r = await hop(u); } catch { return c ? { final: u } : (i ? { final: u } : null); } if (r.status >= 300 && r.status < 400 && r.loc) { u = r.loc; continue; } break; }
+  return { final: u }; }
+async function resolveLink(url) { const s0 = String(url || '').trim(); const mU = s0.match(/https?:\/\/[^\s]+/i); const base = mU ? mU[0].replace(/[)\]}>"'\u060c\u061b,.]+$/, '') : s0.split(/\s+/).pop(); const r = await resolveOne(base); if (!r) return null;
+  const rest = mU ? s0.slice(mU.index + mU[0].length).trim() : ''; if (coordsOf(r.final) || !rest || /https?:\/\//i.test(rest) || !/\/place\//.test(r.final)) return r;
+  const w = rest.split(/\s+/).slice(0, 6); const j = await resolveOne(base + '%20' + w.join('%20')); return j && nameOf(j.final) ? j : r; }
+const nomi = (q) => new Promise((resolve) => { const rq = HTTPS.get('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=eg&accept-language=ar&q=' + encodeURIComponent(q), { headers: { 'User-Agent': 'Diziel-Ops/1.0 (ops@diziel.app)' }, timeout: 8000 }, (r) => { let b = ''; r.on('data', (c) => { b += c; if (b.length > 50000) r.destroy(); }); r.on('end', () => { try { const j = JSON.parse(b)[0]; resolve(j ? { lat: +j.lat, lng: +j.lon } : null); } catch { resolve(null); } }); });
+  rq.on('timeout', () => rq.destroy()); rq.on('error', () => resolve(null)); });
+async function parseLink(raw) { const r = await resolveLink(raw); if (!r) return null; const c = coordsOf(r.final), n = nameOf(r.final);
+  if (c) return Object.assign({ approx: false, name: n ? n.name : '', addr: n ? n.addr : '' }, c);
+  if (n) { const tries = [n.addr, n.addr.replace(/^\d+\s+/, ''), n.addr.split(/[,،]/).slice(0, 2).join(' ')].filter(Boolean); for (const q of tries) { const g = await nomi(q); if (g) return Object.assign({ approx: true, name: n.name, addr: n.addr }, g); } return { nocoords: true, name: n.name, addr: n.addr }; }
+  return null; }
+
+const READ = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'];   // 7 ديسمبر: المحاسب شغال على الأماكن، لكن المقر والفروع مقفول عليه تحت
 const WRITE = ['admin', 'executive', 'operations', 'data'];
 const DEL = ['admin', 'executive'];
 const KINDS = ['تحميل', 'تنزيل', 'تحميل وتنزيل'];
@@ -21,7 +49,7 @@ const canRead = (u) => READ.includes(u.role);
 const canWrite = (u) => WRITE.includes(u.role);
 
 function nextCode() {
-  const rows = D.db.prepare("SELECT code FROM places").all();
+  const rows = D.db.prepare("SELECT code FROM places WHERE 1=1" + D.noTest('places')).all();
   let n = 0; for (const r of rows) { const m = /^PL-(\d+)$/.exec(String(r.code || '')); if (m) n = Math.max(n, +m[1]); }
   return 'PL-' + String(n + 1).padStart(3, '0');
 }
@@ -40,7 +68,7 @@ function docsOf(code, today) {
     .map(d => Object.assign(d, expiryOf(d, t)));
 }
 // مكان واحد مع مستنداته
-function placeOf(code) { return D.db.prepare('SELECT * FROM places WHERE code=?').get(String(code || '')) || null; }
+function placeOf(code) { return D.db.prepare('SELECT * FROM places WHERE 1=1' + D.noTest('places') + ' AND code=?').get(String(code || '')) || null; }
 
 // تحذيرات مكان: مستند منتهي أو نوع مستند مطلوب ناقص
 function placeWarnings(code, today) {
@@ -62,7 +90,7 @@ function opWarnings(op, today) {
   if (op.truck && !op.trailer_code && !op.trailer) out.push({ kind: 'no_trailer', text: `الشاحنة ${truck ? truck.head_plate || truck.code : op.truck} من غير مقطورة` });
   if (!op.driver) out.push({ kind: 'no_driver', text: 'الشحنة من غير سائق' });
   if (op.driver) {
-    const d = D.db.prepare('SELECT code, name, license_exp FROM drivers WHERE code=?').get(String(op.driver));
+    const d = D.db.prepare('SELECT code, name, license_exp FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND code=?').get(String(op.driver));
     if (d && d.license_exp && dayOf(d.license_exp) < (today || new Date().toISOString().slice(0, 10))) out.push({ kind: 'driver_license', text: `رخصة السائق ${d.name || d.code} منتهية (${dayOf(d.license_exp)})` });
     if (d && !d.license_exp) out.push({ kind: 'driver_license_none', text: `السائق ${d.name || d.code} من غير تاريخ انتهاء رخصة` });
   }
@@ -87,7 +115,7 @@ function canSeeOpDocs(u, op) {
 // ===== شاشة المقر/الفروع: كل الأرقام من مفاتيح حقيقية (الشاحنة.base_place / المهمة.place_id / العملية.from_place_id,to_place_id / العهدة ← العملية) =====
 const sees = (u, e, row) => { const d = M.entities[e]; return !!d && d.read.includes(u.role) && EX.canSeeRow(e, row, u); };
 function hubData(u) {
-  const R = K.computeAll().R; const places = D.db.prepare('SELECT * FROM places ORDER BY CASE site_type WHEN \'مقر رئيسي\' THEN 0 WHEN \'فرع\' THEN 1 ELSE 2 END, code').all();
+  const R = K.computeAll().R; const places = D.db.prepare('SELECT * FROM places WHERE 1=1' + D.noTest('places') + ' ORDER BY CASE site_type WHEN \'مقر رئيسي\' THEN 0 WHEN \'فرع\' THEN 1 ELSE 2 END, code').all();   // TEST-FILTER: نفس السبب
   const can = (e) => !!M.entities[e] && M.entities[e].read.includes(u.role);
   const trucks = can('trucks') ? R.trucks.filter(t => t.base_place) : [];
   const tasks = can('tasks') ? R.tasks.filter(t => t.place_id && sees(u, 'tasks', t)) : [];
@@ -133,12 +161,12 @@ function hubRoute(ctx, today) {
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] !== 'places') return false;
-  if (!canRead(u)) throw forbid('الأماكن للتشغيل والإدارة');
+  if (!canRead(u)) throw forbid('الأماكن للتشغيل والإدارة'); if (u.role === 'accountant' && String(p[1] || '') === 'hub') throw forbid('المقر والفروع مش من شغل الحسابات');   // 7 ديسمبر
   const today = new Date().toISOString().slice(0, 10);
 
   if (method === 'GET' && p[1] === 'hub') return hubRoute(ctx, today);
   if (method === 'GET' && !p[1]) {
-    const rows = D.db.prepare('SELECT * FROM places ORDER BY code').all().map(r => {
+    const rows = D.db.prepare('SELECT * FROM places WHERE 1=1' + D.noTest('places') + ' ORDER BY code').all().map(r => {   // TEST-FILTER: الأماكن مش من M.entities فمش بتمر على scope.see
       const docs = docsOf(r.code, today);
       return Object.assign({}, r, { docs: docs.length, expired: docs.filter(d => d.state === 'منتهي').length, soon: docs.filter(d => d.state === 'ينتهي قريباً').length, docs_list: docs });
     });
@@ -158,6 +186,12 @@ async function route(ctx) {
   }
 
   const body = method === 'POST' ? await readBody(req, 12e6) : {};
+  if (method === 'POST' && p[1] === 'parse-link') {
+    if (!canWrite(u)) throw forbid('إضافة الأماكن للتشغيل والإدارة'); if (require('./track').tooMany('plink|' + u.id, 12)) throw bad('محاولات كتير. استنى دقيقة وجرّب تاني.');
+    const r = await parseLink(String(body.url || '').slice(0, 800)); if (!r) throw bad('اللينك ده مش مقروء، الصق لينك المكان من خرائط جوجل');
+    if (r.nocoords) return send(res, 200, { ok: true, nocoords: true, name: r.name || '', addr: r.addr || '' }), true;
+    return send(res, 200, { ok: true, lat: +r.lat.toFixed(6), lng: +r.lng.toFixed(6), name: r.name || '', addr: r.addr || '', approx: !!r.approx }), true;
+  }
   if (method === 'POST' && !p[1]) {   // إضافة مكان
     if (!canWrite(u)) throw forbid('إضافة الأماكن للتشغيل والإدارة');
     const name = String(body.name || '').trim().slice(0, 120), desc = String(body.addr_desc || '').trim().slice(0, 600);
@@ -167,11 +201,11 @@ async function route(ctx) {
     if (lat != null && (lat < -90 || lat > 90)) throw bad('خط العرض غلط');
     if (lng != null && (lng < -180 || lng > 180)) throw bad('خط الطول غلط');
     // p54h49: نفس الاسم + نفس النقطة = مكان مكرر — نمنعه ونقول للمستخدم يعدّل الموجود
-    if (lat != null && lng != null) { const n = name.replace(/\s+/g, ' ').trim(); const same = D.db.prepare('SELECT code, name, lat, lng FROM places').all().find(p => String(p.name || '').replace(/\s+/g, ' ').trim() === n && Math.abs((+p.lat || 0) - lat) < 0.00005 && Math.abs((+p.lng || 0) - lng) < 0.00005);
+    if (lat != null && lng != null) { const n = name.replace(/\s+/g, ' ').trim(); const same = D.db.prepare('SELECT code, name, lat, lng FROM places WHERE 1=1' + D.noTest('places')).all().find(p => String(p.name || '').replace(/\s+/g, ' ').trim() === n && Math.abs((+p.lat || 0) - lat) < 0.00005 && Math.abs((+p.lng || 0) - lng) < 0.00005);
       if (same) throw bad(`المكان ده مسجل بالفعل (${same.code}) بنفس الاسم والنقطة. عدّله بدل ما تضيفه تاني.`); }
     const kind = KINDS.includes(body.kind) ? body.kind : 'تحميل';
     const st = SITE_TYPES.includes(body.site_type) ? body.site_type : 'موقع تحميل/تنزيل';
-    if (st === 'مقر رئيسي' && D.db.prepare("SELECT 1 FROM places WHERE site_type='مقر رئيسي' AND active=1").get()) throw bad('فيه مقر رئيسي مسجل بالفعل. عدّله أو حوّله لفرع الأول.');
+    if (st === 'مقر رئيسي' && D.db.prepare("SELECT 1 FROM places WHERE 1=1" + D.noTest('places') + " AND site_type='مقر رئيسي' AND active=1").get()) throw bad('فيه مقر رئيسي مسجل بالفعل. عدّله أو حوّله لفرع الأول.');
     if (st !== 'موقع تحميل/تنزيل' && (lat == null || lng == null)) throw bad('المقر والفرع لازم له إحداثيات عشان يظهر على الخريطة');
     const code = nextCode(); const now = D.now();
     D.db.prepare('INSERT INTO places (code,name,kind,lat,lng,addr_desc,contact_name,contact_phone,work_hours,notes,active,site_type,region,created_at,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
@@ -208,7 +242,7 @@ async function route(ctx) {
   if (method === 'POST' && p[1] && p[2] === 'det-profile') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid('بروفايل العطلة للإدارة بس'); const r = placeOf(p[1]); if (!r) throw nf('المكان غير موجود');
     const pr = body.profile == null ? null : body.profile; if (pr) { const err = M.detProfileError(pr, (D.getSettings().lists || {}).currencies || []); if (err) throw bad('بروفايل العطلة: ' + err); }
-    const old = D.db.prepare('SELECT det_profile FROM places WHERE code=?').get(r.code).det_profile; const v = pr ? JSON.stringify(M.detProfileClean(pr)) : null;
+    const old = D.db.prepare('SELECT det_profile FROM places WHERE 1=1' + D.noTest('places') + ' AND code=?').get(r.code).det_profile; const v = pr ? JSON.stringify(M.detProfileClean(pr)) : null;
     D.db.prepare('UPDATE places SET det_profile=?, updated_at=?, updated_by=? WHERE code=?').run(v, D.now(), u.username, r.code); D.audit(u.username, 'det_profile_place', 'places', r.code, { from: old ? JSON.parse(old) : null, to: v ? JSON.parse(v) : null }); D.bump();
     return send(res, 200, { ok: true, profile: v ? JSON.parse(v) : null }), true;
   }
@@ -220,7 +254,7 @@ async function route(ctx) {
     if (!name) throw bad('اسم المكان مطلوب');
     if (!desc) throw bad('وصف العنوان بالعربي إلزامي — الإمكان مايتحفظش من غير وصف');
     const st2 = body.site_type === undefined ? (r.site_type || 'موقع تحميل/تنزيل') : (SITE_TYPES.includes(body.site_type) ? body.site_type : (r.site_type || 'موقع تحميل/تنزيل'));
-    if (st2 === 'مقر رئيسي' && D.db.prepare("SELECT 1 FROM places WHERE site_type='مقر رئيسي' AND active=1 AND code<>?").get(r.code)) throw bad('فيه مقر رئيسي تاني مسجل. حوّله لفرع الأول.');
+    if (st2 === 'مقر رئيسي' && D.db.prepare("SELECT 1 FROM places WHERE 1=1" + D.noTest('places') + " AND site_type='مقر رئيسي' AND active=1 AND code<>?").get(r.code)) throw bad('فيه مقر رئيسي تاني مسجل. حوّله لفرع الأول.');
     const lat2 = body.lat === undefined ? r.lat : num(body.lat), lng2 = body.lng === undefined ? r.lng : num(body.lng);
     if (st2 !== 'موقع تحميل/تنزيل' && (lat2 == null || lng2 == null)) throw bad('المقر والفرع لازم له إحداثيات عشان يظهر على الخريطة');
     D.db.prepare('UPDATE places SET site_type=?, region=?, name=?, kind=?, lat=?, lng=?, addr_desc=?, contact_name=?, contact_phone=?, work_hours=?, notes=?, active=?, updated_at=?, updated_by=? WHERE code=?')
@@ -228,6 +262,7 @@ async function route(ctx) {
         body.contact_name === undefined ? r.contact_name : String(body.contact_name || '').slice(0, 80), body.contact_phone === undefined ? r.contact_phone : String(body.contact_phone || '').slice(0, 30),
         body.work_hours === undefined ? r.work_hours : String(body.work_hours || '').slice(0, 120), body.notes === undefined ? r.notes : String(body.notes || '').slice(0, 400),
         body.active === undefined ? r.active : (body.active ? 1 : 0), D.now(), u.username, r.code);
+    D.bump();   // D21: تحديث مكان بالـSQL مباشرة — لازم كاش compute يتبطل
     D.audit(u.username, 'place_update', 'places', r.code, { name });
     return send(res, 200, { ok: true }), true;
   }

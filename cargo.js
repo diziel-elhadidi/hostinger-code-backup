@@ -4,6 +4,7 @@
 //   - الربط متعدد لمتعدد: نوع بضاعة ← أنواع مقطورات مقبولة (الترشيح بيطابق الاتنين).
 //   - GET /api/catalog عام (قراءة بس، من غير أي بيانات داخلية) لصفحة الهبوط.
 const D = require('./db');
+try { D.db.exec('CREATE TABLE IF NOT EXISTS cargo_trucks (cargo TEXT NOT NULL, truck TEXT NOT NULL, PRIMARY KEY(cargo,truck))'); } catch (e) {}
 
 const READ = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'];
 const WRITE = ['admin', 'executive', 'operations', 'data'];
@@ -52,6 +53,8 @@ function seedIfEmpty() {
 
 const cargoList = (all) => D.db.prepare(`SELECT * FROM cargo_types ${all ? '' : 'WHERE active=1'} ORDER BY sort, code`).all();
 const trailerList = (all) => D.db.prepare(`SELECT * FROM trailer_types ${all ? '' : 'WHERE active=1'} ORDER BY sort, code`).all();
+const trucksOf = (code) => { try { return D.db.prepare('SELECT truck FROM cargo_trucks WHERE cargo=?').all(String(code || '')).map(r => r.truck); } catch (e) { return []; } };   // المركبات المطابقة لنوع بضاعة (فاضية = مفيش ربط)
+const truckMap = () => { const m = {}; for (const r of D.db.prepare('SELECT cargo, truck FROM cargo_trucks').all()) (m[r.cargo] || (m[r.cargo] = [])).push(r.truck); return m; };
 const mapOf = () => { const m = {}; for (const r of D.db.prepare('SELECT cargo, trailer FROM cargo_trailers').all()) (m[r.cargo] || (m[r.cargo] = [])).push(r.trailer); return m; };
 
 // h53b: نوع الجسم — السجلات القديمة مكتوبة عربي حر («تريلا ستارة»، «تريلا مبردة»…) مش بأكواد القايمة القياسية.
@@ -79,12 +82,12 @@ async function route(ctx) {
   if (p[0] !== 'cargo') return false;
   if (!READ.includes(u.role)) throw forbid('أنواع البضاعة للقراءة للموظفين');
   if (method === 'GET' && p[1] === 'active') {   // للقوايم الجديدة بس: المفعّل فقط (الموقوف بيفضل في الشحنات القديمة)
-    const m = mapOf();
-    return send(res, 200, { cargo: cargoList(false).map(c => ({ code: c.code, name_ar: c.name_ar, name_en: c.name_en, trailers: m[c.code] || [] })), trailers: trailerList(false).map(t => ({ code: t.code, name_ar: t.name_ar })) }), true;
+    const m = mapOf(); const mt = truckMap();
+    return send(res, 200, { cargo: cargoList(false).map(c => ({ code: c.code, name_ar: c.name_ar, name_en: c.name_en, trailers: m[c.code] || [], trucks: mt[c.code] || [] })), trailers: trailerList(false).map(t => ({ code: t.code, name_ar: t.name_ar })) }), true;
   }
   if (method === 'GET' && !p[1]) {
-    const m = mapOf();
-    return send(res, 200, { cargo: cargoList(true).map(c => Object.assign({}, c, { trailers: m[c.code] || [] })), trailers: trailerList(true), map: m }), true;
+    const m = mapOf(); const mt = truckMap();
+    return send(res, 200, { cargo: cargoList(true).map(c => Object.assign({}, c, { trailers: m[c.code] || [], trucks: mt[c.code] || [] })), trailers: trailerList(true), map: m, truck_types: (D.getSettings().lists.truck_types || []) }), true;
   }
   const body = method === 'POST' ? await readBody(req) : {};
   if (method === 'POST' && !WRITE.includes(u.role)) throw forbid('تعديل الأنواع للإدارة والتشغيل');
@@ -95,6 +98,10 @@ async function route(ctx) {
     if (ex) D.db.prepare('UPDATE cargo_types SET name_ar=?, name_en=?, descr=?, active=?, sort=? WHERE code=?').run(ar, String(body.name_en || '').slice(0, 80), String(body.descr || '').slice(0, 200), body.active === false ? 0 : 1, +body.sort || ex.sort || 0, code);
     else D.db.prepare('INSERT INTO cargo_types (code,name_ar,name_en,descr,active,sort) VALUES (?,?,?,?,?,?)').run(code, ar, String(body.name_en || '').slice(0, 80), String(body.descr || '').slice(0, 200), body.active === false ? 0 : 1, +body.sort || 0);
     if (Array.isArray(body.trailers)) { D.db.prepare('DELETE FROM cargo_trailers WHERE cargo=?').run(code); for (const t of body.trailers) D.db.prepare('INSERT OR IGNORE INTO cargo_trailers (cargo,trailer) VALUES (?,?)').run(code, String(t)); }
+    if (Array.isArray(body.trucks)) {   // المركبات المطابقة: أنواع الشاحنات من إعدادات النظام
+      const allowed = new Set(D.getSettings().lists.truck_types || []); D.db.prepare('DELETE FROM cargo_trucks WHERE cargo=?').run(code);
+      for (const t of body.trucks) if (allowed.has(String(t))) D.db.prepare('INSERT OR IGNORE INTO cargo_trucks (cargo,truck) VALUES (?,?)').run(code, String(t));
+    }
     D.audit(u.username, 'cargo_save', 'cargo_types', code, { ar });
     return send(res, 200, { ok: true, code }), true;
   }
@@ -102,12 +109,12 @@ async function route(ctx) {
     const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 20) || ('T' + Date.now().toString().slice(-6));
     const ar = String(body.name_ar || '').trim().slice(0, 80); if (!ar) throw bad('الاسم بالعربي مطلوب');
     const ex = D.db.prepare('SELECT * FROM trailer_types WHERE code=?').get(code);
-    if (ex) D.db.prepare('UPDATE trailer_types SET name_ar=?, name_en=?, active=?, sort=? WHERE code=?').run(ar, String(body.name_en || '').slice(0, 80), body.active === false ? 0 : 1, +body.sort || ex.sort || 0, code);
-    else D.db.prepare('INSERT INTO trailer_types (code,name_ar,name_en,active,sort) VALUES (?,?,?,?,?)').run(code, ar, String(body.name_en || '').slice(0, 80), body.active === false ? 0 : 1, +body.sort || 0);
+    if (ex) D.db.prepare('UPDATE trailer_types SET name_ar=?, name_en=?, descr=?, active=?, sort=? WHERE code=?').run(ar, String(body.name_en || '').slice(0, 80), String(body.descr || '').slice(0, 200), body.active === false ? 0 : 1, +body.sort || ex.sort || 0, code);
+    else D.db.prepare('INSERT INTO trailer_types (code,name_ar,name_en,descr,active,sort) VALUES (?,?,?,?,?,?)').run(code, ar, String(body.name_en || '').slice(0, 80), String(body.descr || '').slice(0, 200), body.active === false ? 0 : 1, +body.sort || 0);
     D.audit(u.username, 'trailer_type_save', 'trailer_types', code, { ar });
     return send(res, 200, { ok: true, code }), true;
   }
   throw nf();
 }
 
-module.exports = { route, seedIfEmpty, publicCatalog, cargoList, trailerList, mapOf, bodyCode, codeOfBody, bodyNameOf, stdBodyNames, SEED_CARGO, SEED_TRAILERS };
+module.exports = { route, seedIfEmpty, publicCatalog, cargoList, trailerList, mapOf, truckMap, trucksOf, bodyCode, codeOfBody, bodyNameOf, stdBodyNames, SEED_CARGO, SEED_TRAILERS };

@@ -1,11 +1,11 @@
 'use strict';
 // نسخة احتياطية مشفرة من داخل النظام (قرار المالك 50181106/50182369/50220437): AES-256-GCM بكلمة سر، من غير باسوردات المستخدمين وأسرار TOTP والمفاتيح وSMTP.
 // الاستعادة يدوية (decrypt-backup.js) وبتتطلب إعادة ضبط باسورد لكل مستخدم.
-const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), zlib = require('node:zlib'); const { DatabaseSync } = require('node:sqlite'); const D = require('./db');
+const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), zlib = require('node:zlib'); const { DatabaseSync } = require('node:sqlite'); const D = require('./db'); require('./loginpolicy'); // سياسة أول دخول
 D.db.exec('CREATE TABLE IF NOT EXISTS backup_log (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, user TEXT, dest TEXT NOT NULL, bytes INTEGER, sha TEXT, ok INTEGER NOT NULL, note TEXT)');
 for (const [c, t] of [['name', 'TEXT'], ['counts', 'TEXT'], ['place', 'TEXT'], ['fp', 'TEXT']]) if (!D.db.prepare('PRAGMA table_info(backup_log)').all().some(x => x.name === c)) D.db.exec(`ALTER TABLE backup_log ADD COLUMN ${c} ${t}`);   // اسم الملف وأعداد البيانات وقت النسخة (p54h1)
 const VERSION = 'p54h16';
-const KEEP = 7, MIN_PW = 6, DIR = path.join(D.DATA_DIR, 'backups-protected');
+const KEEP = 14, MIN_PW = 6, DIR = path.join(D.DATA_DIR, 'backups-protected');
 const DESTS = { download: { label: 'تنزيل على جهازك', on: true }, server: { label: 'مجلد محمي على السيرفر', on: true }, sftp: { label: 'SFTP / تخزين Hostinger منفصل (مجهز، مقفول لحد ما يتجمع الدخول بالخزنة)', on: false }, drive: { label: 'Google Drive (مجهز، مقفول)', on: false } };
 const SECRET_SETTING = /(key|secret|token|pass|smtp|private|vapid|webhook)/i;
 function scrubbed() {   // لقطة متماسكة + شيل الأسرار
@@ -38,7 +38,7 @@ D.db.exec('CREATE TABLE IF NOT EXISTS owner_accounts (username TEXT PRIMARY KEY,
 try { const OE = 'diziel.eg@gmail.com'; const ow = D.db.prepare("SELECT id,email FROM users WHERE LOWER(username)='elhadidi' AND role='admin'").get(); if (ow && !String(ow.email || '').trim() && !D.db.prepare('SELECT 1 FROM users WHERE LOWER(TRIM(email))=?').get(OE)) { D.db.prepare('UPDATE users SET email=? WHERE id=?').run(OE, ow.id); D.audit('النظام', 'owner_email_set', 'users', 'elhadidi', { email: OE, decision: '50878893 (عبر Main)' }); } } catch (e) { }   // قرار المالك 50878893: إيميل المالك للدخول بجوجل. بيتسجل بس لو فاضي ومش مستخدم
 const adminNames = () => D.db.prepare("SELECT username FROM users WHERE role='admin'").all().map(r => String(r.username).toLowerCase());
 const ownerNames = () => { const ad = adminNames(), dbn = D.db.prepare('SELECT username FROM owner_accounts').all().map(r => String(r.username).toLowerCase()), e = SUPER(); return [...new Set([...dbn, ...e])].filter(n => ad.includes(n)); };   // حساب المالك: اللي علّمه المالك من النظام + env، بشرط يكون أدمن موجود فعلًا
-const isOwner = (u) => { if (!u || u.role !== 'admin') return false; const sn = ownerNames(); return !sn.length || sn.includes(String(u.username).toLowerCase()); };   // لو مفيش حساب مالك مطابق لأدمن موجود: أي أدمن (عشان المالك ما يتقفلش بسبب اسم غلط)
+const isOwner = (u) => { if (!u || u.role !== 'admin') return false; const sn = ownerNames(); return sn.length > 0 && sn.includes(String(u.username).toLowerCase()); };   // فشل مقفول (9 ديسمبر 2026): لو مفيش حساب مالك مطابق لأدمن موجود، مفيش سوبر أدمن — مش أي أدمن
 function createOwner(user, b, bad) {   // إنشاء حساب المالك (مثلًا elhadidi) بكلمة سر يحددها المالك بنفسه. مفيش وكيل بيحدد كلمة سر ولا بيملك الحساب
   const dec = require('./devplan').decisionOf(b, bad), name = String(b.new_username || '').trim().toLowerCase(), full = String(b.new_name || '').trim().replace(/\s+/g, ' ').slice(0, 60), pw = String(b.new_password || '');
   if (!/^[a-z][a-z0-9._-]{2,29}$/.test(name)) throw bad('اسم المستخدم 3 إلى 30 حرف إنجليزي صغير أو أرقام أو . _ - ويبدأ بحرف');
@@ -46,7 +46,7 @@ function createOwner(user, b, bad) {   // إنشاء حساب المالك (مث
   { const cur = ownerNames(); if (cur.length) throw bad(`السوبر أدمن واحد فقط: «${cur[0]}» معلّم بالفعل، ومفيش إنشاء حساب مالك تاني`); if (/^(svc|service|test|demo|agent|system|bot)([._-]|$)/.test(name)) throw bad('حسابات الخدمة والاختبار ما تتعلّمش كمالك (قرار 50262544)'); }
   if (full.length < 2) throw bad('اكتب الاسم الكامل');
   if (pw !== String(b.new_password2 || '')) throw bad('كلمتا السر مش متطابقتين');
-  const em = String(b.new_email || '').trim().toLowerCase(); if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) throw bad('الإيميل غير صحيح'); if (em && D.db.prepare('SELECT 1 FROM users WHERE LOWER(TRIM(email))=?').get(em)) throw bad('الإيميل ده مسجل على حساب تاني');
+  const em = String(b.new_email || '').trim().toLowerCase(); if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) throw bad('الإيميل غير صحيح'); if (em && D.db.prepare('SELECT 1 FROM users WHERE LOWER(TRIM(email))=?').get(em)) throw bad('الإيميل ده مسجل على حساب تاني'); if (em && !require('./loginpolicy').ok(em)) throw bad('الإيميل ده مش في قائمة السماح لأول دخول. المسموح إيميل المالك في login-policy.json بس.');
   const why = require('./password').weakReason(pw, { staff: true, username: name, name: full }); if (why) throw bad('كلمة السر: ' + why);
   if (D.db.prepare('SELECT 1 FROM users WHERE LOWER(username)=?').get(name)) throw bad('اسم المستخدم ده موجود بالفعل: علّمه كمالك من القايمة فوق');
   const { salt, hash } = D.hashPw(pw);

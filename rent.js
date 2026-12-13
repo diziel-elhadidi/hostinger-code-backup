@@ -52,12 +52,13 @@ const view = (b, u, visibleRow) => visibleRow('rent_bills', b, u);
 async function route(ctx) {
   const { req, res, p, method, u, send, readBody, bad, forbid, nf, visibleRow } = ctx; const NT = require('./notify');
   if (p[0] === 'rent' && p[1] && method === 'GET') {
-    if (!M.entities.rent_bills.read.includes(u.role)) throw forbid(); const c = K.computeAll(); const o = c.maps.ops.get(p[1]); if (!o || !SC.see('operations', o, u, c)) throw nf('العملية غير موجودة');
+    if (!M.entities.rent_bills.read.includes(u.role) && !require('./perms').can(u, 'rent_bills', 'view')) throw forbid(); const c = K.computeAll(); const o = c.maps.ops.get(p[1]); if (!o || !SC.see('operations', o, u, c)) throw nf('العملية غير موجودة');
     const open = o._periodic && AP.isApproved(o) && !['ملغاة', 'مقفلة مالياً'].includes(o.status);
     return send(res, 200, { operation: o.code, periodic: !!o._periodic, calc: o.calc || '', unit: K.calcUnit(o), plan: o.qty_plan ?? null, billed: o.rent_billed ?? 0, status: o.rent_status || '', until: o.rent_until || null,
       bills: o._rent_all.filter(b => SC.see('rent_bills', b, u, c)).map(b => view(b, u, visibleRow)), next: open && o._rent_next ? o._rent_next : null, can: { record: open && RECORD.includes(u.role), approve: SC.moneyBoss(u) } }), true;
   }
   if (p[0] === 'rent_bills' && p[1] && ['approve', 'reject', 'void'].includes(p[2]) && method === 'POST') {
+    try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١ مالي)
     if (!SC.moneyBoss(u)) throw forbid('اعتماد فواتير الإيجار وإلغاؤها لمدير الحسابات ومدير النظام فقط');
     const c = K.computeAll(); const x = (c.R.rent_bills || []).find(r => r.code === p[1]); if (!x) throw nf(); const o = c.maps.ops.get(x.operation); const b = await readBody(req); const note = String(b.reason || b.note || '').trim().slice(0, 300);
     const tell = (title, body) => { const row = D.db.prepare('SELECT id FROM users WHERE username=? AND active=1').get(x.created_by || ''); if (row && row.id !== u.id) NT.safe(() => NT.notify([row.id], { title, body, url: '/staff/#/rent_bills/' + x.code, tag: x.code })); };
@@ -82,7 +83,7 @@ async function route(ctx) {
 }
 // إشعار العميل والمورد بفاتورة الفترة (من غير مبالغ: كل طرف يشوف مبلغه في تطبيقه)
 function announce(o, x) { const NT = require('./notify'); const body = `فاتورة إيجار عن الفترة ${x.from_date} ← ${x.to_date} على الرحلة ${o.code} (${x.qty} ${K.calcUnit(o)}).`;
-  NT.safe(() => NT.notify(NT.party(o.client), { title: 'فاتورة إيجار جديدة', body, url: '/client/#/shipment/' + o.code, tag: 'rent-' + x.code })); NT.safe(() => NT.notify(NT.party(o.supplier), { title: 'مستحق إيجار جديد', body, url: '/supplier/#/shipment/' + o.code, tag: 'rent-' + x.code })); }
+  NT.safe(() => NT.notify(NT.party(o.client), { type: 'billing', title: 'فاتورة إيجار جديدة', body, url: '/client/#/shipment/' + o.code, tag: 'rent-' + x.code })); NT.safe(() => NT.notify(NT.party(o.supplier), { title: 'مستحق إيجار جديد', body, url: '/supplier/#/shipment/' + o.code, tag: 'rent-' + x.code })); }
 // فواتير النقلة لتطبيق العميل أو المورد: الفترات المعتمدة، والمبلغ لمن يرى الحسابات
 function partyView(o, side, money) { if (!o || !o._periodic) return null; return { unit: K.calcUnit(o), billed: o.rent_billed || 0, until: o.rent_until || null, bills: o._bills.map(b => ({ code: b.code, date: b.date, from: b.from_date, to: b.to_date, qty: b.qty, amount: money ? (side === 'client' ? b.c_inv : b.s_total) : null })) }; }
 module.exports = { rules, route, announce, partyView, RECORD };

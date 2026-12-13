@@ -20,7 +20,7 @@ var ADV = {};
         h('td', { dir: 'ltr' }, t.code), h('td', {}, (t.by_name || t.by_party) + (t.kind === 'agent' ? ' (وكيل)' : ' (مالك)')), h('td', {}, t.plate + ' • ' + t.driver_name), h('td', {}, t.from_place + ' ← ' + t.to_place + (t.trip_scope !== 'داخلي' ? ' • ' + t.trip_scope : '')), h('td', {}, t.tons ?? '—'), h('td', {}, money(t.price)), h('td', {}, badge(t.status, t.status_label), t.reject_reason ? h('div', { class: 'muted' }, t.reject_reason) : null),
         h('td', {}, t.status === 'pending' && canDecide() ? [h('button', { class: 'btn sm', onclick: () => act(t.id, 'approve') }, 'اعتماد'), ' ', h('button', { class: 'btn danger sm', onclick: () => reasonDlg('رفض الرحلة الخارجية', (r) => act(t.id, 'reject', r)) }, 'رفض')] : null))), 'مفيش رحلات خارجية'),
       h('h4', { class: 'set-h' }, 'مراقبة السوق (من الرحلات الخارجية المعتمدة)'),
-      tbl(['الخط', 'النوع', 'عدد الرحلات', 'متوسط السعر', 'متوسط السعر للطن'], mk.routes.map(r => h('tr', {}, h('td', {}, r.from_place + ' ← ' + r.to_place), h('td', {}, r.trip_scope), h('td', {}, r.trips), h('td', {}, money(r.avg_price)), h('td', {}, money(r.avg_per_ton)))), 'لسه مفيش رحلات معتمدة بسعر'));
+      tbl(['الخط', 'النوع', 'عدد الرحلات', 'متوسط السعر', 'متوسط السعر للطن (استرشادي)'], mk.routes.map(r => h('tr', {}, h('td', {}, r.from_place + ' ← ' + r.to_place), h('td', {}, r.trip_scope), h('td', {}, r.trips), h('td', {}, money(r.avg_price)), h('td', {}, money(r.avg_per_ton)))), 'لسه مفيش رحلات معتمدة بسعر'));
   };
 
   // ---------- تغيير الوكلاء ----------
@@ -94,7 +94,7 @@ var ADV = {};
 
   ADV.growth = async (main, tabArg) => {
     const meta = await api('growth/meta'); let tab = tabArg || ADV._gtab || 'content'; ADV._gtab = tab;
-    const tabs = [['content', 'المحتوى'], ['campaigns', 'الحملات'], ...(canRew() ? [['rewards', 'المكافآت']] : []), ['report', 'التقرير الأسبوعي'], ...(['admin', 'executive'].includes(user().role) ? [['settings', 'إعدادات النمو']] : [])];
+    const tabs = [['content', 'المحتوى'], ['campaigns', 'الحملات'], ...(canRew() ? [['rewards', 'المكافآت']] : []), ...(['admin', 'executive', 'data', 'sales'].includes(user().role) ? [['referrers', 'الإحالات والمستقطبين']] : []), ['report', 'التقرير الأسبوعي'], ...(['admin', 'executive'].includes(user().role) ? [['settings', 'إعدادات النمو']] : [])];
     const body = h('div', {}); const bar = h('div', { class: 'optabs', role: 'tablist' }, tabs.map(([k, l]) => h('button', { class: 'optab' + (k === tab ? ' on' : ''), onclick: () => { ADV.growth(main, k); } }, l)));
     main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'مركز النمو')), bar, body);
     const again = () => ADV.growth(main, tab);
@@ -121,7 +121,19 @@ var ADV = {};
     } else if (tab === 'rewards') {
       const d = await api('growth/rewards'); const act = (r, what) => noteDlg(what === 'pay' ? 'صرف المكافأة' : 'إلغاء المكافأة', 'ملاحظة القرار (إجباري)', async (n) => { await api(`growth/rewards/${r.id}/${what}`, { method: 'POST', body: { note: n } }); toast('تم'); again(); });
       body.replaceChildren(h('div', { class: 'asst-chk warn' }, d.rule), h('p', {}, `مستحق: ${d.totals.eligible} • اتصرف: ${d.totals.paid} • العدد: ${d.totals.count}`),
-        tb(['المُحيل', 'المُحال', 'النوع', 'أول رحلة مقفولة', 'القيمة', 'الحالة', 'ملاحظة', ''], d.rewards.map(r => h('tr', {}, h('td', {}, r.referrer), h('td', { dir: 'ltr' }, r.referred), h('td', {}, r.referred_kind), h('td', { dir: 'ltr' }, r.trip), h('td', {}, r.amount), h('td', {}, bd(r.status, r.status_label)), h('td', {}, r.note), h('td', {}, r.status === 'eligible' && isMgr() ? [h('button', { class: 'btn sm', onclick: () => act(r, 'pay') }, 'صرف'), ' ', h('button', { class: 'btn danger sm', onclick: () => act(r, 'void') }, 'إلغاء')] : null))), 'لسه مفيش مكافآت مستحقة'));
+        tb(['المُحيل', 'المُحال', 'النوع', 'النقلة المقفولة', 'القيمة', 'الحالة', 'ملاحظة', ''], d.rewards.map(r => h('tr', {}, h('td', {}, r.referrer), h('td', { dir: 'ltr' }, r.referred), h('td', {}, r.referred_kind), h('td', { dir: 'ltr' }, r.trip), h('td', {}, r.amount), h('td', {}, bd(r.status, r.status_label)), h('td', {}, r.note), h('td', {}, r.status === 'eligible' && isMgr() ? [h('button', { class: 'btn sm', onclick: () => act(r, 'pay') }, 'صرف'), ' ', h('button', { class: 'btn danger sm', onclick: () => act(r, 'void') }, 'إلغاء')] : null))), 'لسه مفيش مكافآت مستحقة'));
+    } else if (tab === 'referrers') {
+      const d = await api('growth/referrers');
+      const rows = (d.referrers || []).map(r => h('tr', {}, h('td', {}, r.referrer), h('td', { dir: 'ltr' }, r.code), h('td', {}, r.brought), h('td', {}, r.brought_test), h('td', {}, r.active), h('td', {}, r.trips), h('td', {}, money(r.eligible_value)), h('td', {}, money(r.paid_value))));
+      const kids = [];
+      (d.referrers || []).forEach(r => (r.accounts || []).forEach(a => kids.push(h('tr', {}, h('td', {}, r.referrer), h('td', { dir: 'ltr' }, a.account), h('td', {}, a.kind), h('td', { dir: 'ltr' }, String(a.joined || '').slice(0, 10)), h('td', {}, a.active ? 'نشط' : 'لسه'), h('td', {}, a.closed_trips), h('td', {}, a.rewards.count), h('td', {}, money(a.rewards.amount))))));
+      body.replaceChildren(
+        h('p', { class: 'muted' }, d.rule),
+        h('p', {}, `المستقطبين: ${d.totals.referrers} • جابوا: ${d.totals.brought} (تجربة: ${d.totals.brought_test}) • نشطين: ${d.totals.active} • رحلات مقفولة: ${d.totals.trips} • مستحق: ${money(d.totals.eligible_value)} • اتصرف: ${money(d.totals.paid_value)}`),
+        tb(['المستقطب', 'الكود', 'جاب', 'منهم تجربة', 'نشطين', 'رحلات مقفولة', 'مستحق', 'اتصرف'], rows, 'مفيش مستقطبين لسه'),
+        h('h4', { class: 'set-h' }, 'كل مستقطب جاب مين ونشاطه'),
+        tb(['المستقطب', 'الحساب', 'النوع', 'انضم', 'نشط', 'رحلات مقفولة', 'مكافآت', 'قيمة'], kids, 'مفيش حسابات'),
+        d.removal ? h('div', { class: 'asst-chk warn' }, `بند الإزالة (${d.removal.code} · ${d.removal.decided_on}): ${d.removal.title} — ${d.removal.removed_after}`) : null);
     } else if (tab === 'report') {
       const to = h('input', { type: 'date', value: ADV._gto || new Date().toISOString().slice(0, 10) }); const box = h('div', {});
       const load = async () => { ADV._gto = to.value; const r = await api('growth/report?to=' + to.value); box.replaceChildren(h('p', { class: 'muted' }, `من ${r.from} إلى ${r.to}. ${r.note}`), h('p', {}, `تسجيلات جديدة: ${r.signups.new} • معتمدة: ${r.signups.approved}`),
@@ -136,7 +148,7 @@ var ADV = {};
       const ae = h('input', { type: 'checkbox', checked: meta.ai.enabled, disabled: user().role !== 'admin' }), ab = h('input', { type: 'number', min: 0, value: meta.ai.monthly_budget_egp });
       const save = async () => { err.textContent = ''; try { const b = { social_links: Object.fromEntries(Object.entries(soc).map(([k, el]) => [k, el.value])), rewards_enabled: re.checked, reward_referral_value: rv.value || 0, cargo_insurance_mode: im.value, cargo_insurance_rate_pct: ir.value || 0, cargo_insurance_company: ic.value }; if (user().role === 'admin') { b.ai_agents_enabled = ae.checked; b.ai_monthly_budget_egp = ab.value || 0; } await api('settings', { method: 'PUT', body: b }); S.meta.settings.cargo_insurance_mode = im.value; S.meta.settings.cargo_insurance_rate_pct = +ir.value; S.meta.settings.cargo_insurance_company = ic.value; toast('اتحفظ'); } catch (e) { err.textContent = e.message || String(e); } };
       body.replaceChildren(h('div', { class: 'panel' }, h('h4', { class: 'set-h' }, 'حسابات السوشيال (روابط https)'), h('div', { class: 'grid' }, Object.entries(soc).map(([k, el]) => fld(k, el)))),
-        h('div', { class: 'panel' }, h('h4', { class: 'set-h' }, 'المكافآت والإحالات'), h('p', { class: 'muted' }, 'المكافأة بتبقى مستحقة بعد أول رحلة مقفولة للمُحال بس. القيمة صفر لحد بعد الدخل.'), h('div', { class: 'grid' }, fld('قيمة مكافأة الإحالة (ج)', rv), h('label', { class: 'chk' }, re, ' تسجيل المكافآت شغّال'))),
+        h('div', { class: 'panel' }, h('h4', { class: 'set-h' }, 'المكافآت والإحالات'), h('p', { class: 'muted' }, 'المكافأة بتتسجل على كل رحلة مقفولة للمُحال، ومكافأة واحدة على النقلة. القيمة صفر لحد بعد الدخل.'), h('div', { class: 'grid' }, fld('قيمة مكافأة الإحالة (ج)', rv), h('label', { class: 'chk' }, re, ' تسجيل المكافآت شغّال'))),
         h('div', { class: 'panel' }, h('h4', { class: 'set-h' }, 'تأمين البضاعة'), h('p', { class: 'muted' }, 'ديزل بتتفق مع شركة التأمين. على العميل: القسط بيتحصّل كما هو. من الأرباح: بيخصم من هامش الرحلة. النسبة بتقترح القسط (قيمة البضاعة × النسبة).'), h('div', { class: 'grid' }, fld('الوضع', im), fld('النسبة %', ir), fld('شركة التأمين', ic))),
         user().role === 'admin' ? h('div', { class: 'panel' }, h('h4', { class: 'set-h' }, 'وكلاء الذكاء الاصطناعي'), h('p', { class: 'muted' }, 'مقفول لحد بعد الدخل. تفعيله لمدير النظام وبتنبيه. مفيش وكيل ذكي متبني لسه.'), h('div', { class: 'grid' }, h('label', { class: 'chk' }, ae, ' مفعّل'), fld('ميزانية شهرية (ج)', ab))) : null,
         err, h('button', { class: 'btn', onclick: save }, 'حفظ الإعدادات'));
