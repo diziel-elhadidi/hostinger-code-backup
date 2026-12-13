@@ -42,7 +42,12 @@ echo "md5_match=all files=$n"
 bad=0
 for f in "$@"; do case "$f" in *.js) node --check "$DST/$f" >/dev/null 2>&1 || { echo "CHECK_FAIL $f"; bad=$((bad+1)); };; esac; done
 echo "js_bad=$bad"
-[ "$bad" -gt 0 ] && { echo "DEPLOY_FILES_FAILED reason=syntax"; exit 1; }
+if [ "$bad" -gt 0 ]; then
+  for f in "$@"; do [ -f "$BK/$f.before" ] && cp -p "$BK/$f.before" "$DST/$f"; done
+  echo "ROLLED_BACK reason=syntax files=$bad — الريستارت ممنوع، مفيش صف سجل"
+  echo "DEPLOY_FILES_ABORTED reason=syntax"
+  exit 1
+fi
 # خطوة أخيرة إجبارية: تجديد + بوابة. البوابة بتجدّد وبعدين تتأكد إن مفيش ملف أحدث من المانيفست
 if ! node "$GATE" "$DST" > "/tmp/relgate-files-$TS.log" 2>&1; then
   tail -3 "/tmp/relgate-files-$TS.log"
