@@ -733,5 +733,16 @@ db.prepare = function (sql) {
 };
 module.exports.opsDb = _ops;
 module.exports.opsReadOnly = !!_ops;
+// SAMPLE_STORE_20261214: مخزن البيانات المقترحة — في قاعدة الداشبورد المحلية، مش في قاعدة الأوبس.
+// بتظهر بس على شاشة عدد صفوفها الحقيقي صفر، وبتتحسب وقت العرض.
+try { db.exec('CREATE TABLE IF NOT EXISTS dash_sample (entity TEXT PRIMARY KEY, payload TEXT NOT NULL, at TEXT)'); } catch (e) {}
+module.exports.sampleRows = function (entity) {
+  try {
+    const r = db.prepare('SELECT payload FROM dash_sample WHERE entity=?').get(String(entity));
+    if (!r) return null;
+    const a = JSON.parse(r.payload);
+    return Array.isArray(a) ? a : null;
+  } catch (e) { return null; }
+};
 require('./marksfilter')(module.exports);
 require('./demomode')(module.exports);
