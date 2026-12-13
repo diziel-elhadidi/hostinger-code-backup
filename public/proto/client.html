@@ -1,0 +1,463 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#DDE2E7">
+<title>ديزل — بروتوتايب تطبيق العميل</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:#0A0F14}
+:root{--bg:#DDE2E7;--card:#FFFFFF;--raised:#F4F6F8;--line:#DFE4E9;--line2:#C6CFD7;--text:#1B1E21;--muted:#5F676E;
+ --brand:#2E8FA8;--brand2:#1E6C80;--soft:#E4F2F7;--ok:#12855B;--okbg:#DDF3E9;--sh:0 10px 24px rgba(20,30,40,.10)}
+[data-theme="dark"]{--bg:#0B1F33;--card:#12293F;--raised:#17334D;--line:#1E3A55;--line2:#2A4A67;--text:#EAF5F8;--muted:#9FB6C9;
+ --brand:#4CB3CD;--brand2:#8FD8E8;--soft:#17334D;--ok:#5BD69A;--okbg:#12352A;--sh:0 10px 24px rgba(0,0,0,.45)}
+body{font-family:'Noto Kufi Arabic','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
+ color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.app{max-width:412px;margin:0 auto;height:100dvh;background:var(--bg);padding-bottom:140px;position:relative;display:flex;flex-direction:column;overflow:hidden}
+.scr{display:none;flex-direction:column;flex:1;min-height:0}
+.scr.on{display:flex}
+.appbar{display:flex;align-items:center;gap:9px;padding:12px 14px 8px;background:var(--bg);z-index:6;flex:0 0 auto}
+.appbar .mark{width:36px;height:36px;flex:0 0 auto;border:0;background:none;padding:0}
+.appbar .mark img{width:100%;height:100%;object-fit:contain;display:block}
+.appbar .tt{font-size:13.5px;font-weight:900;line-height:1.3}
+.appbar .ss{font-size:9.5px;color:var(--muted);margin-top:1px}
+.iconbtn{width:32px;height:32px;border-radius:10px;background:var(--card);border:1px solid var(--line);display:flex;
+ align-items:center;justify-content:center;flex:0 0 auto;cursor:pointer}
+.iconbtn svg{width:16px;height:16px;stroke:var(--brand);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn.back svg{stroke:var(--text);stroke-width:2}
+.spacer{margin-inline-start:auto}
+.count{background:var(--soft);color:var(--brand2);font-size:10px;font-weight:900;border-radius:20px;padding:4px 10px}
+.content{display:flex;flex-direction:column;gap:9px;padding:0 14px 16px;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:var(--sh)}
+.card.flat{box-shadow:none}
+.start .top{display:flex;gap:10px;align-items:center}
+.ic{width:40px;height:40px;border-radius:12px;background:var(--soft);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.ic svg{width:20px;height:20px;stroke:var(--brand);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.t{font-size:12.5px;font-weight:900}
+.d{font-size:10px;color:var(--muted);margin-top:2px;line-height:1.5}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:12px;padding:11px;font-size:12px;font-weight:900;width:100%;
+ display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-family:inherit;margin-top:10px}
+.btn:active{transform:scale(.99)}
+.btn svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.row-btn{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:11px 12px;display:flex;align-items:center;
+ gap:10px;cursor:pointer;box-shadow:var(--sh);width:100%;font-family:inherit;color:inherit;text-align:start}
+.row-btn .n{font-size:14px;font-weight:900;margin-inline-start:auto}
+.row-btn .n small{font-size:9px;font-weight:800;color:var(--muted);margin-inline-start:2px}
+.row-btn .arw{width:14px;height:14px;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.stack{display:flex;flex-direction:column;gap:8px}
+.h{font-size:11.5px;font-weight:900;margin-bottom:8px}
+.kv{display:flex;gap:8px}
+.kv .b{flex:1;background:var(--raised);border-radius:11px;padding:8px 10px}
+.kv .l{font-size:9px;color:var(--muted)}
+.kv .v{font-size:14px;font-weight:900;margin-top:2px}
+.kv .v small{font-size:9px;font-weight:800;color:var(--muted)}
+.gal .row{display:flex;gap:7px;margin-top:8px}
+.gal .v{flex:1;background:var(--raised);border:1px solid var(--line);border-radius:13px;padding:9px 6px;display:flex;
+ flex-direction:column;gap:4px;align-items:center;cursor:pointer;font-family:inherit;color:inherit}
+.gal .v svg{width:46px;height:26px;stroke:var(--brand);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.gal .nm{font-size:10px;font-weight:800}
+.gal .mt{font-size:8.5px;color:var(--muted)}
+.trip .hd{display:flex;align-items:center;gap:8px}
+.rt{font-size:12px;font-weight:900}
+.st{font-size:9px;font-weight:800;border-radius:20px;padding:3px 8px;margin-inline-start:auto;background:var(--soft);color:var(--brand2)}
+.meta{font-size:9.5px;color:var(--muted);margin-top:4px}
+.track{height:6px;border-radius:6px;background:var(--line2);overflow:hidden;margin-top:9px}
+.track i{display:block;height:100%;background:var(--brand);border-radius:6px}
+.ft{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:6px}
+.ft b{color:var(--text)}
+.payrow{display:flex;align-items:center;gap:8px;margin-top:9px;border-top:1px solid var(--line);padding-top:9px}
+.payrow .due{font-size:10px;font-weight:800}
+.payrow .pbtn{margin-inline-start:auto;background:var(--brand);color:#fff;border:0;border-radius:10px;padding:7px 16px;
+ font-size:11px;font-weight:900;cursor:pointer;font-family:inherit}
+.tot{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card);box-shadow:var(--sh)}
+.tot .h{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.tot .h svg{width:14px;height:14px;stroke:var(--brand);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tot .r{display:flex;justify-content:space-between;font-size:10.5px;padding:4px 0}
+.tot .r .k{color:var(--muted)}
+.tot .r .v{font-weight:900;white-space:nowrap}
+.big .l{font-size:10px;color:var(--muted)}
+.big .n{font-size:22px;font-weight:900;margin-top:2px}
+.big .n small{font-size:10px;font-weight:800;color:var(--muted)}
+.bars{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.bars .b{display:flex;align-items:center;gap:7px;font-size:9.5px}
+.bars .nm{width:56px;color:var(--muted)}
+.bars .bar{flex:1;height:7px;border-radius:6px;background:var(--line2);overflow:hidden}
+.bars .bar i{display:block;height:100%;background:var(--brand);border-radius:6px}
+.bars .v{width:48px;text-align:end;font-weight:900;white-space:nowrap}
+.note{font-size:9.5px;color:var(--muted);line-height:1.7}
+.dock{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:412px;z-index:8}
+.fabrow{height:62px;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.fab{background:var(--brand);color:#fff;border:0;border-radius:22px;padding:11px 18px;font-size:12px;font-weight:900;
+ display:flex;align-items:center;gap:6px;box-shadow:0 8px 20px rgba(20,60,80,.28);cursor:pointer;font-family:inherit}
+.fab svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs{background:var(--card);border-top:1px solid var(--line);display:flex;align-items:center;gap:2px;padding:8px 8px 10px}
+.tb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;cursor:pointer;
+ color:var(--muted);font-family:inherit;padding:2px 0}
+.tb svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tb .lb{font-size:8.5px;font-weight:800}
+.tb.on{color:var(--brand)}
+.sep{width:1px;height:26px;background:var(--line);margin:0 3px}
+.ctl{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;cursor:pointer;
+ color:var(--muted);font-family:inherit;padding:2px 6px}
+.ctl svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ctl .k{font-size:8px;font-weight:800}
+.pick{display:flex;gap:8px;margin-top:8px}
+.pick .p{flex:1;border:1.5px solid var(--line2);border-radius:12px;padding:10px;background:var(--raised);cursor:pointer;
+ font-family:inherit;color:inherit;text-align:center;font-size:11px;font-weight:900}
+.pick .p.on{border-color:var(--brand);background:var(--soft);color:var(--brand2)}
+.field{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-top:8px}
+.field .l{font-size:9px;color:var(--muted)}
+.field .v{font-size:11.5px;font-weight:800;margin-top:2px}
+.nitem{display:flex;gap:9px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 11px;box-shadow:var(--sh)}
+.nitem .dot{width:8px;height:8px;border-radius:50%;background:var(--brand);margin-top:5px;flex:0 0 auto}
+.nitem .nt{font-size:11px;font-weight:900}
+.nitem .nd{font-size:9.5px;color:var(--muted);margin-top:3px;line-height:1.6}
+.nitem .tm{font-size:8.5px;color:var(--muted);margin-top:4px}
+.sheet{position:fixed;inset:0;background:rgba(8,16,24,.55);display:none;z-index:20;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.sheet .panel{width:100%;max-width:412px;background:var(--card);border-radius:20px 20px 0 0;padding:14px 14px 22px;
+ display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line)}
+.sheet .ph2{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+.sheet .ph2 .t{font-size:13px;font-weight:900}
+.sheet .x{margin-inline-start:auto;background:var(--raised);border:1px solid var(--line);border-radius:10px;width:28px;height:28px;
+ display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);font-size:14px;font-weight:900;font-family:inherit}
+.sheet .opt{display:flex;align-items:center;gap:9px;background:var(--raised);border:1px solid var(--line);border-radius:12px;
+ padding:11px;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit;color:inherit;text-align:start;width:100%}
+.sheet .opt svg{width:16px;height:16px;stroke:var(--brand);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#toast{position:fixed;bottom:170px;left:50%;transform:translateX(-50%) translateY(10px);background:#12212E;color:#fff;
+ font-size:11.5px;font-weight:800;padding:10px 16px;border-radius:22px;opacity:0;transition:.22s;pointer-events:none;
+ z-index:30;max-width:88%;text-align:center;box-shadow:0 8px 22px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12)}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style></head><body>
+<div class="app" id="app">
+
+<section class="scr on" id="home">
+  <div class="appbar">
+    <button class="mark" data-toast="undef" aria-label="profile"><img src="data:image/png;base64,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" alt="ديزل"></button>
+    <div><div class="tt" data-en="Hi Mohamed">أهلاً يا محمد</div><div class="ss" data-en="Client app">تطبيق العميل</div></div>
+    <button class="iconbtn spacer" data-nav="notifs" aria-label="notifications"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10.5 20a2 2 0 0 0 3 0"/></svg></button>
+  </div>
+  <div class="content">
+    <div class="card start">
+      <div class="top">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></div>
+        <div><div class="t" data-en="Start here">ابدأ من هنا</div><div class="d" data-en="Four simple steps and your order is on the road">أربع خطوات بسيطة وطلبك يتحرك على الطريق</div></div>
+      </div>
+      <button class="btn" data-nav="order"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-en="Order from here">اطلب من هنا</span></button>
+    </div>
+
+    <div class="stack">
+      <button class="row-btn" data-nav="trips">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M3 16V9h11l3 3h4v4"/><circle cx="7" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/></svg></div>
+        <div><div class="t" data-en="Active trips">رحلات حاليه</div><div class="d" data-en="See the trips running now">شوف الرحلات الشغالة دلوقتي</div></div>
+        <div class="n">٤</div>
+        <svg class="arw" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <button class="row-btn" data-nav="review">
+        <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></div>
+        <div><div class="t" data-en="Under review">تحت المراجعة</div><div class="d" data-en="Operations waiting for review">عمليات مستنية المراجعة</div></div>
+        <div class="n">١</div>
+        <svg class="arw" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <button class="row-btn" data-nav="totals">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M8 15l4-5 3 3 4-6"/></svg></div>
+        <div><div class="t" data-en="Totals">الإجماليات</div><div class="d" data-en="Distance and weight of all operations">مسافة ووزن كل العمليات</div></div>
+        <div class="n">٢٤<small data-en="ton">طن</small></div>
+        <svg class="arw" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="h" data-en="Payments">المدفوعات</div>
+      <div class="kv">
+        <div class="b"><div class="l" data-en="Due">المستحق</div><div class="v">١٢٤٠٠ <small data-en="EGP">جنيه</small></div></div>
+        <div class="b"><div class="l" data-en="Paid">المدفوع</div><div class="v">٨٤٠٠ <small data-en="EGP">جنيه</small></div></div>
+      </div>
+      <button class="btn" data-nav="pay"><span data-en="Pay what is due">ادفع المستحق</span></button>
+    </div>
+
+    <div class="card gal">
+      <div class="t" data-en="Choose the right truck for your load">اختار العربية المناسبة لشحنتك</div>
+      <div class="row">
+        <button class="v" data-nav="order"><svg viewBox="0 0 60 34"><path d="M4 26V12h22l7 7h13v7"/><circle cx="13" cy="27" r="4"/><circle cx="45" cy="27" r="4"/></svg><div class="nm" data-en="Heavy">نقل ثقيل</div><div class="mt" data-en="up to 40 ton">حتى ٤٠ طن</div></button>
+        <button class="v" data-nav="order"><svg viewBox="0 0 60 34"><path d="M3 26V10h26l7 8h16v8"/><circle cx="12" cy="27" r="4"/><circle cx="46" cy="27" r="4"/></svg><div class="nm" data-en="Jumbo">جامبو</div><div class="mt" data-en="up to 20 ton">حتى ٢٠ طن</div></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="scr" id="trips">
+  <div class="appbar">
+    <button class="iconbtn back" data-nav="back"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div><div class="tt" data-en="Active trips">رحلات حاليه</div><div class="ss" data-en="Trips running now">الرحلات الشغالة دلوقتي</div></div>
+    <div class="count spacer" data-en="4 trips">٤ رحلات</div>
+  </div>
+  <div class="content">
+    <div class="card trip">
+      <div class="hd"><span class="rt" data-en="Cairo - Alexandria">القاهرة ← الإسكندرية</span><span class="st" data-en="On the way">في الطريق</span></div>
+      <div class="meta" data-en="Heavy · Driver Hassan M. · 12 ton">نقل ثقيل · السواق حسن م. · ١٢ طن</div>
+      <div class="track"><i style="width:62%"></i></div>
+      <div class="ft"><span data-en="Loaded 11:20 AM">تم التحميل ١١:٢٠ ص</span><b data-en="Delivery 4:00 PM">التسليم ٤:٠٠ م</b></div>
+      <div class="payrow"><span class="due" data-en="Due 3,200 EGP">مستحق ٣٢٠٠ جنيه</span><button class="pbtn" data-nav="pay" data-en="Pay">ادفع</button></div>
+    </div>
+    <div class="card trip">
+      <div class="hd"><span class="rt" data-en="Giza - Port Said">الجيزة ← بورسعيد</span><span class="st" data-en="Loading">بيتحمّل</span></div>
+      <div class="meta" data-en="Jumbo · Driver Mahmoud A. · 18 ton">جامبو · السواق محمود ع. · ١٨ طن</div>
+      <div class="track"><i style="width:18%"></i></div>
+      <div class="ft"><span data-en="Loading started 1:45 PM">بدأ التحميل ١:٤٥ م</span><b data-en="Delivery tomorrow 9:00 AM">التسليم بكرة ٩:٠٠ ص</b></div>
+      <div class="payrow"><span class="due" data-en="Due 4,500 EGP">مستحق ٤٥٠٠ جنيه</span><button class="pbtn" data-nav="pay" data-en="Pay">ادفع</button></div>
+    </div>
+    <div class="card trip">
+      <div class="hd"><span class="rt" data-en="Tanta - Mansoura">طنطا ← المنصورة</span><span class="st" data-en="Arriving">واصل التسليم</span></div>
+      <div class="meta" data-en="Jumbo · Driver Sayed A. · 6 ton">جامبو · السواق سيد أ. · ٦ طن</div>
+      <div class="track"><i style="width:92%"></i></div>
+      <div class="ft"><span data-en="Reached warehouse 3:10 PM">وصل المخزن ٣:١٠ م</span><b data-en="Delivery 3:45 PM">التسليم ٣:٤٥ م</b></div>
+      <div class="payrow"><span class="due" data-en="Due 1,800 EGP">مستحق ١٨٠٠ جنيه</span><button class="pbtn" data-nav="pay" data-en="Pay">ادفع</button></div>
+    </div>
+    <div class="card trip">
+      <div class="hd"><span class="rt" data-en="Asyut - Cairo">أسيوط ← القاهرة</span><span class="st" data-en="On the way">في الطريق</span></div>
+      <div class="meta" data-en="Heavy · Driver Ragab S. · 24 ton">نقل ثقيل · السواق رجب س. · ٢٤ طن</div>
+      <div class="track"><i style="width:41%"></i></div>
+      <div class="ft"><span data-en="Passed Beni Suef 2:50 PM">عدّى بني سويف ٢:٥٠ م</span><b data-en="Delivery 7:30 PM">التسليم ٧:٣٠ م</b></div>
+      <div class="payrow"><span class="due" data-en="Due 6,200 EGP">مستحق ٦٢٠٠ جنيه</span><button class="pbtn" data-nav="pay" data-en="Pay">ادفع</button></div>
+    </div>
+    <div class="card flat" style="display:flex;align-items:center;gap:9px">
+      <div class="ic" style="width:32px;height:32px;border-radius:10px"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M8 15l4-5 3 3 4-6"/></svg></div>
+      <div class="note" data-en="Total distance of active trips today 600 km · average delay 8 minutes.">إجمالي مسافة الرحلات الشغالة النهاردة <b>٦٠٠ كم</b> · متوسط التأخير ٨ دقايق.</div>
+    </div>
+  </div>
+</section>
+
+<section class="scr" id="review">
+  <div class="appbar">
+    <button class="iconbtn back" data-nav="back"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div><div class="tt" data-en="Under review">تحت المراجعة</div><div class="ss" data-en="Operations waiting for Diziel approval">عمليات مستنية موافقة ديزل</div></div>
+    <div class="count spacer" data-en="1 operation">١ عملية</div>
+  </div>
+  <div class="content">
+    <div class="card">
+      <div class="hd" style="display:flex;align-items:center;gap:8px">
+        <span class="rt" data-en="Ismailia - Suez">الإسماعيلية ← السويس</span>
+        <span class="st" data-en="Under review">تحت المراجعة</span>
+      </div>
+      <div class="meta" data-en="Jumbo · 12 ton · submitted 11:05 AM">جامبو · ١٢ طن · اترفعت ١١:٠٥ ص</div>
+      <div class="kv" style="margin-top:9px">
+        <div class="b"><div class="l" data-en="Distance covered">المسافة المقطوعة</div><div class="v">١٨٠ <small data-en="km">كم</small></div></div>
+        <div class="b"><div class="l" data-en="Weight">الوزن</div><div class="v">١٢ <small data-en="ton">طن</small></div></div>
+      </div>
+      <div class="track"><i style="width:34%"></i></div>
+      <div class="ft"><span data-en="180 of 530 km done">مشيت ١٨٠ من ٥٣٠ كم</span><b data-en="350 km left">فاضل ٣٥٠ كم</b></div>
+    </div>
+    <div class="tot">
+      <div class="h"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M8 15l4-5 3 3 4-6"/></svg><span data-en="Total open operations">إجمالي العمليات المفتوحة</span></div>
+      <div class="r"><span class="k" data-en="Total distance">إجمالي المسافة</span><span class="v" data-en="180 km">١٨٠ كم</span></div>
+      <div class="r"><span class="k" data-en="Total weight">إجمالي الوزن</span><span class="v" data-en="12 ton">١٢ طن</span></div>
+      <div class="r"><span class="k" data-en="Operations">عدد العمليات</span><span class="v">١</span></div>
+    </div>
+    <div class="card">
+      <div class="t" data-en="Why is this operation under review?">ليه العملية تحت المراجعة؟</div>
+      <div class="note" style="margin-top:6px" data-en="Waiting for the warehouse to confirm the weight and the shipping document. Once confirmed, it turns into an active trip and shows in Active trips.">مستنية تأكيد الوزن من المخزن وبوليصة الشحن. أول ما يتأكدوا، العملية بتتحول لرحلة شغالة وتبان في «رحلات حاليه».</div>
+    </div>
+    <div class="card flat">
+      <div class="note" data-en="Payment opens after the operation is approved. The amount due on this operation is 4,500 EGP.">الدفع بيفتح بعد ما العملية تتوافق عليها. المستحق على العملية دي <b>٤٥٠٠ جنيه</b>.</div>
+    </div>
+  </div>
+</section>
+
+<section class="scr" id="totals">
+  <div class="appbar">
+    <button class="iconbtn back" data-nav="back"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div><div class="tt" data-en="Totals">الإجماليات</div><div class="ss" data-en="Last update 9:40 AM">آخر تحديث ٩:٤٠ ص</div></div>
+  </div>
+  <div class="content">
+    <div class="card">
+      <div class="big"><div class="l" data-en="Total distance for all trucks">إجمالي المسافة لكل العربيات</div><div class="n">٦٠٠ <small data-en="km">كم</small></div></div>
+      <div class="bars">
+        <div class="b"><span class="nm" data-en="Heavy">نقل ثقيل</span><span class="bar"><i style="width:70%"></i></span><span class="v" data-en="420 km">٤٢٠ كم</span></div>
+        <div class="b"><span class="nm" data-en="Jumbo">جامبو</span><span class="bar"><i style="width:30%"></i></span><span class="v" data-en="180 km">١٨٠ كم</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="big"><div class="l" data-en="Total weight for all operations">إجمالي الوزن لكل العمليات</div><div class="n">٢٤ <small data-en="ton">طن</small></div></div>
+      <div class="tot" style="border:0;box-shadow:none;padding:8px 0 0">
+        <div class="r"><span class="k" data-en="Active trips (4)">رحلات حاليه (٤)</span><span class="v" data-en="12 ton">١٢ طن</span></div>
+        <div class="r"><span class="k" data-en="Under review (1)">تحت المراجعة (١)</span><span class="v" data-en="12 ton">١٢ طن</span></div>
+      </div>
+    </div>
+    <div class="card flat" style="display:flex;gap:8px;align-items:center">
+      <div class="ic" style="width:34px;height:34px;border-radius:10px"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg></div>
+      <div class="note" data-en="These numbers update with every trip update, and do not include cancelled operations.">الأرقام دي بتتحدث مع كل تحديث للرحلات، ومش بتشمل العمليات الملغية.</div>
+    </div>
+    <div class="card">
+      <div class="t" data-en="Compared to last month">مقارنة بالشهر اللي فات</div>
+      <div class="tot" style="border:0;box-shadow:none;padding:6px 0 0">
+        <div class="r"><span class="k" data-en="Distance">المسافة</span><span class="v" data-en="120 km higher">أعلى بـ١٢٠ كم</span></div>
+        <div class="r"><span class="k" data-en="Weight">الوزن</span><span class="v" data-en="3 ton lower">أقل بـ٣ طن</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="h" data-en="Payments">المدفوعات</div>
+      <div class="tot" style="border:0;box-shadow:none;padding:0">
+        <div class="r"><span class="k" data-en="Due">المستحق</span><span class="v" data-en="12,400 EGP">١٢٤٠٠ جنيه</span></div>
+        <div class="r"><span class="k" data-en="Paid">المدفوع</span><span class="v" data-en="8,400 EGP">٨٤٠٠ جنيه</span></div>
+        <div class="r"><span class="k" data-en="Remaining">الفاضل</span><span class="v" data-en="4,000 EGP">٤٠٠٠ جنيه</span></div>
+      </div>
+      <button class="btn" data-nav="pay"><span data-en="Pay what is due">ادفع المستحق</span></button>
+    </div>
+  </div>
+</section>
+
+<section class="scr" id="pay">
+  <div class="appbar">
+    <button class="iconbtn back" data-nav="back"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div><div class="tt" data-en="Payment">الدفع</div><div class="ss" data-en="Choose how to pay">اختار طريقة الدفع</div></div>
+  </div>
+  <div class="content">
+    <div class="card">
+      <div class="big"><div class="l" data-en="Amount due">المستحق</div><div class="n">١٢٤٠٠ <small data-en="EGP">جنيه</small></div></div>
+      <div class="note" style="margin-top:6px" data-en="Includes the 4 active trips and the operation under review.">شامل ٤ رحلات شغالة والعملية اللي تحت المراجعة.</div>
+    </div>
+    <div class="card">
+      <div class="t" data-en="Payment method">طريقة الدفع</div>
+      <div class="pick">
+        <button class="p on" data-pick data-en="Wallet">محفظة ديزل</button>
+        <button class="p" data-pick data-en="Bank transfer">تحويل بنكي</button>
+      </div>
+      <div class="pick"><button class="p" data-pick data-en="Cash on delivery">كاش عند التسليم</button></div>
+    </div>
+    <button class="btn" data-toast="proto" data-en="Confirm payment">تأكيد الدفع</button>
+    <div class="note" style="text-align:center" data-en="Prototype only - no real payment is made.">بروتوتايب بس — مفيش دفع حقيقي بيتم.</div>
+  </div>
+</section>
+
+<section class="scr" id="order">
+  <div class="appbar">
+    <button class="iconbtn back" data-nav="back"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div><div class="tt" data-en="New order">طلب جديد</div><div class="ss" data-en="Four steps and your load is on the way">أربع خطوات وشحنتك على الطريق</div></div>
+  </div>
+  <div class="content">
+    <div class="card">
+      <div class="t" data-en="Truck type">نوع العربية</div>
+      <div class="pick">
+        <button class="p on" data-pick data-en="Heavy - 40 ton">نقل ثقيل ٤٠ طن</button>
+        <button class="p" data-pick data-en="Jumbo - 20 ton">جامبو ٢٠ طن</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="field"><div class="l" data-en="From">من</div><div class="v" data-en="Cairo - Nasr City">القاهرة — مدينة نصر</div></div>
+      <div class="field"><div class="l" data-en="To">إلى</div><div class="v" data-en="Alexandria - Borg El Arab">الإسكندرية — برج العرب</div></div>
+      <div class="field"><div class="l" data-en="Weight">الوزن</div><div class="v" data-en="12 ton">١٢ طن</div></div>
+      <div class="field"><div class="l" data-en="Load date">ميعاد التحميل</div><div class="v" data-en="Tomorrow, 9:00 AM">بكرة ٩:٠٠ ص</div></div>
+    </div>
+    <button class="btn" data-toast="proto" data-en="Send order">اطلب</button>
+    <div class="note" style="text-align:center" data-en="Prototype only - the order is not sent to the server.">بروتوتايب بس — الطلب مش بيتبعت للسيرفر.</div>
+  </div>
+</section>
+
+<section class="scr" id="notifs">
+  <div class="appbar">
+    <button class="iconbtn back" data-nav="back"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div><div class="tt" data-en="Notifications">الإشعارات</div><div class="ss" data-en="Latest updates">آخر التحديثات</div></div>
+    <div class="count spacer" data-en="4 new">٤ جديد</div>
+  </div>
+  <div class="content">
+    <div class="nitem"><div class="dot"></div><div><div class="nt" data-en="Trip Cairo - Alexandria is on the way">رحلة القاهرة — الإسكندرية في الطريق</div><div class="nd" data-en="Loaded at 11:20 AM, delivery expected 4:00 PM.">تم التحميل ١١:٢٠ ص، التسليم متوقع ٤:٠٠ م.</div><div class="tm" data-en="11:25 AM">١١:٢٥ ص</div></div></div>
+    <div class="nitem"><div class="dot"></div><div><div class="nt" data-en="Operation under review">عملية تحت المراجعة</div><div class="nd" data-en="Ismailia - Suez is waiting for the warehouse to confirm the weight.">الإسماعيلية — السويس مستنية تأكيد الوزن من المخزن.</div><div class="tm" data-en="11:05 AM">١١:٠٥ ص</div></div></div>
+    <div class="nitem"><div class="dot"></div><div><div class="nt" data-en="Payment due">مستحق للدفع</div><div class="nd" data-en="12,400 EGP due on 4 trips and 1 operation.">١٢٤٠٠ جنيه مستحقين على ٤ رحلات وعملية.</div><div class="tm" data-en="9:40 AM">٩:٤٠ ص</div></div></div>
+    <div class="nitem"><div class="dot"></div><div><div class="nt" data-en="Tanta - Mansoura arriving">طنطا — المنصورة واصل التسليم</div><div class="nd" data-en="The truck reached the warehouse at 3:10 PM.">العربية وصلت المخزن ٣:١٠ م.</div><div class="tm" data-en="3:12 PM">٣:١٢ م</div></div></div>
+  </div>
+</section>
+
+<div class="dock">
+<div class="fabrow"><button class="fab" data-act="sheet"><svg viewBox="0 0 24 24"><path d="M12 4l1.8 4.6L18.4 10l-4.6 1.8L12 16.4 10.2 11.8 5.6 10l4.6-1.4z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span data-en="Assistant">المساعد</span></button></div>
+<div class="tabs">
+  <button class="tb on" data-nav="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><div class="lb" data-en="Home">الرئيسية</div></button>
+  <button class="tb" data-toast="undef"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-3-6 3z"/></svg><div class="lb" data-en="Orders">طلباتي</div></button>
+  <button class="tb" data-nav="trips"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg><div class="lb" data-en="Tracking">التتبع</div></button>
+  <button class="tb" data-toast="undef"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-5.6 7-5.6s7 2 7 5.6"/></svg><div class="lb" data-en="Account">حسابي</div></button>
+  <div class="sep"></div>
+  <button class="ctl" data-act="lang"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 2.6 14.6 0 17M12 3.5c-2.6 2.4-2.6 14.6 0 17"/></svg><span class="k" id="langk" dir="ltr">ع/EN</span></button>
+  <button class="ctl" data-act="theme"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.2 8.2 0 1 1 9.5 4a6.6 6.6 0 0 0 10.5 10.5z"/></svg><span class="k" id="themek" data-en="Light">فاتح</span></button>
+</div>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="panel">
+    <div class="ph2"><div class="t" data-en="Assistant">المساعد</div><button class="x" data-act="close">✕</button></div>
+    <button class="opt" data-nav="order"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-en="Order a trip">اطلب رحلة</span></button>
+    <button class="opt" data-nav="trips"><svg viewBox="0 0 24 24"><path d="M3 16V9h11l3 3h4v4"/><circle cx="7" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/></svg><span data-en="Where is my load?">فين شحنتي؟</span></button>
+    <button class="opt" data-nav="pay"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg><span data-en="Payments">المدفوعات</span></button>
+    <button class="opt" data-toast="undef"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v.5M12 11v5"/></svg><span data-en="Talk to support">كلم الدعم</span></button>
+  </div>
+</div>
+
+<div id="toast"></div>
+</div>
+
+<script>
+var lang='ar', theme='light', backStack=[], cur='home';
+var T={
+  undef:{ar:'لسه مش متحدد',en:'Not set yet'},
+  proto:{ar:'ده بروتوتايب — مش متوصل بالسيرفر',en:'This is a prototype - not connected to the server'}
+};
+function toast(k){var t=document.getElementById('toast');t.textContent=(T[k]||T.undef)[lang];t.classList.add('on');
+ clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on');},1900);}
+function show(id,push){
+  var el=document.getElementById(id); if(!el) return;
+  if(push!==false && id!==cur){ backStack.push(cur); }
+  document.querySelectorAll('.scr').forEach(function(s){s.classList.remove('on');});
+  el.classList.add('on'); cur=id;
+  document.querySelectorAll('.tb').forEach(function(b){b.classList.toggle('on', b.getAttribute('data-nav')===id);});
+  var c=document.querySelector('#'+id+' .content'); if(c) c.scrollTop=0;
+}
+function goBack(){ var p=backStack.pop()||'home'; show(p,false); }
+function convertDigits(toEn){
+  var ar='٠١٢٣٤٥٦٧٨٩', en='0123456789';
+  var from=toEn?ar:en, to=toEn?en:ar;
+  var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null,false), n;
+  while(n=w.nextNode()){
+    var t=n.nodeValue, out='', ch, hit=false;
+    for(var i=0;i<t.length;i++){ ch=t.charAt(i); var k=from.indexOf(ch);
+      if(k>-1){ out+=to.charAt(k); hit=true; } else { out+=ch; } }
+    if(hit) n.nodeValue=out;
+  }
+}
+function setLang(l){
+  lang=l; document.documentElement.lang=l; document.documentElement.dir=(l==='en'?'ltr':'rtl');
+  document.querySelectorAll('[data-en]').forEach(function(el){
+    if(!el.dataset.ar) el.dataset.ar=el.textContent.trim();
+    el.textContent=(l==='en')?el.dataset.en:el.dataset.ar;
+  });
+  convertDigits(l==='en');
+  document.getElementById('langk').textContent=(l==='en')?'AR/EN':'ع/EN';
+  var tk=document.getElementById('themek');
+  tk.textContent=(l==='en')?(theme==='dark'?'Dark':'Light'):(theme==='dark'?'غامق':'فاتح');
+}
+function setTheme(t){
+  theme=t; document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light');
+  var m=document.querySelector('meta[name=theme-color]'); if(m) m.setAttribute('content', t==='dark'?'#0B1F33':'#DDE2E7');
+  var tk=document.getElementById('themek');
+  tk.textContent=(lang==='en')?(t==='dark'?'Dark':'Light'):(t==='dark'?'غامق':'فاتح');
+}
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-nav],[data-toast],[data-act],[data-pick]'); if(!el) return;
+  if(el.hasAttribute('data-pick')){
+    var grp=el.parentNode; grp.querySelectorAll('[data-pick]').forEach(function(x){x.classList.remove('on');});
+    el.classList.add('on'); return;
+  }
+  if(el.hasAttribute('data-act')){
+    var a=el.getAttribute('data-act');
+    if(a==='sheet') document.getElementById('sheet').classList.add('on');
+    else if(a==='close') document.getElementById('sheet').classList.remove('on');
+    else if(a==='lang') setLang(lang==='ar'?'en':'ar');
+    else if(a==='theme') setTheme(theme==='dark'?'light':'dark');
+    return;
+  }
+  if(el.hasAttribute('data-toast')){ toast(el.getAttribute('data-toast')); return; }
+  var n=el.getAttribute('data-nav');
+  if(n==='back'){ goBack(); return; }
+  document.getElementById('sheet').classList.remove('on');
+  show(n);
+});
+setLang('ar'); setTheme('light');
+</script>
+</body></html>

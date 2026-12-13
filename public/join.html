@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>انضم لديزل</title>
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; --brand:#0e7490; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; color:var(--ink); background:#f1f5f9; }
+  .wrap { max-width:520px; margin:0 auto; padding:18px 14px 40px; }
+  .card { background:#fff; border:1px solid rgba(0,0,0,.08); border-radius:16px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,.05); }
+  h1 { font-size:1.25em; margin:6px 0 4px; }
+  .muted { color:var(--muted); font-size:.9em; line-height:1.6; }
+  label { display:block; margin:12px 0 4px; font-weight:700; font-size:.9em; }
+  input, select { width:100%; padding:11px 12px; border:1px solid #cbd5e1; border-radius:11px; font-family:inherit; font-size:1em; background:#fff; }
+  input[readonly] { background:#f8fafc; color:#334155; }
+  button { width:100%; margin-top:16px; padding:13px; border:0; border-radius:12px; background:var(--brand); color:#fff; font-weight:800; font-size:1em; font-family:inherit; cursor:pointer; }
+  button:disabled { opacity:.6; }
+  .pill { display:inline-block; padding:3px 10px; border-radius:999px; background:#e0f2fe; color:#075985; font-size:.8em; font-weight:700; }
+  .err { color:#b42318; font-weight:700; margin-top:12px; line-height:1.6; }
+  .ok { color:#1a7f37; font-weight:800; margin-top:12px; line-height:1.7; }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div id="top" class="muted">جاري التحميل…</div>
+    <h1 id="h1" class="hide">انضم لديزل</h1>
+    <div id="sub" class="muted hide"></div>
+    <form id="f" class="hide" autocomplete="on">
+      <label for="name">الاسم</label>
+      <input id="name" name="name" required minlength="3" placeholder="الاسم كاملاً">
+      <label for="phone">رقم الموبايل</label>
+      <input id="phone" name="phone" required inputmode="tel" placeholder="01012345678" dir="ltr">
+      <label for="email">الإيميل (هيوصلك عليه كود التحقق)</label>
+      <input id="email" name="email" type="email" required placeholder="name@gmail.com" dir="ltr">
+      <div id="pwbox">
+        <label for="password">كلمة المرور</label>
+        <input id="password" name="password" type="password" minlength="8" placeholder="8 أحرف على الأقل">
+      </div>
+      <div id="sclsbox" class="hide">
+        <label for="supplier_class">نوع المورد</label>
+        <select id="supplier_class" name="supplier_class"><option value="عام">عام</option><option value="فرد">فرد</option></select>
+      </div>
+      <label for="trucks_count">عدد العربيات (اختياري)</label>
+      <input id="trucks_count" name="trucks_count" inputmode="numeric" placeholder="0">
+      <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400">
+        <input type="checkbox" id="marketing" style="width:auto;margin-top:3px"> موافق على التواصل معايا من ديزل
+      </label>
+      <button id="go" type="submit">إنشاء الحساب</button>
+    </form>
+    <div id="msg"></div>
+  </div>
+</div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var code = (q.get('c') || '').trim();
+  var kind = '', kindAr = '';
+  var $ = function (id) { return document.getElementById(id); };
+  function show(el, on) { el.classList.toggle('hide', !on); }
+  if (!code) { $('top').textContent = 'الرابط ناقص كود الدعوة. اطلب اللينك من اللي بعتلك.'; return; }
+  fetch('/api/public/join/' + encodeURIComponent(code), { headers: { 'X-Requested-With': 'app' } })
+    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (x) {
+      if (!x.ok) { $('top').textContent = x.j.error || 'الرابط مش صالح.'; return; }
+      kind = x.j.kind; kindAr = x.j.kind_ar || '';
+      $('top').classList.add('hide');
+      show($('h1'), true); show($('sub'), true); show($('f'), true);
+      $('sub').innerHTML = 'دعوة من <b>' + (x.j.company || 'ديزل') + '</b>' + (x.j.campaign ? ' — ' + x.j.campaign : '');
+      var kl = document.createElement('div');
+      kl.style.marginTop = '8px';
+      kl.innerHTML = 'نوع الحساب: <span class="pill">' + kindAr + '</span> <span class="muted">(محدد من اللينك ومش بيتغير)</span>';
+      $('sub').appendChild(kl);
+      if (kind === 'supplier') { show($('pwbox'), false); show($('sclsbox'), true); }
+    })
+    .catch(function () { $('top').textContent = 'مش قادر أفتح الصفحة. جرّب تاني.'; });
+
+  $('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var body = { kind: kind, invite: code, name: $('name').value.trim(), phone: $('phone').value.trim(), email: $('email').value.trim(), marketing: $('marketing').checked };
+    if (kind !== 'supplier') body.password = $('password').value;
+    else body.supplier_class = $('supplier_class').value;
+    var tc = parseInt($('trucks_count').value, 10); if (tc > 0) body.trucks_count = tc;
+    $('go').disabled = true; $('msg').innerHTML = '<div class="muted">جاري الإرسال…</div>';
+    fetch('/api/signup', { method: 'POST', headers: { 'X-Requested-With': 'app', 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        $('go').disabled = false;
+        if (!x.ok) { $('msg').innerHTML = '<div class="err">' + (x.j.error || 'حصلت مشكلة.') + '</div>'; return; }
+        show($('f'), false);
+        if (x.j.pending) $('msg').innerHTML = '<div class="ok">تم استلام طلبك ✓<br>هنتواصل معاك بعد المراجعة.</div>';
+        else $('msg').innerHTML = '<div class="ok">تم إنشاء الحساب ✓<br>بعتنالك كود تحقق على ' + (x.j.email || 'إيميلك') + '. اكتبه عشان تكمّل.</div>';
+      })
+      .catch(function () { $('go').disabled = false; $('msg').innerHTML = '<div class="err">مش قادر أوصل للسيرفر. جرّب تاني.</div>'; });
+  });
+})();
+</script>
+</body>
+</html>

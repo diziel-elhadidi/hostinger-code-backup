@@ -1,0 +1,72 @@
+'use strict';
+// 2026-12-08 (قرار محمد عبر Main): مفيش نقلة تبدأ إلا بعد تحقق كامل من السواق.
+//   البوابات: رخصة سارية + رقم قومي مسجل + صورة وش مرجعية معتمدة من الأدمن (مستند في المستودع) + حساب السواق مش موقوف.
+//   الصورة نفسها مش بتتخزن على جدول السواق: بنحفظ رقم المستند (face_ref_doc) ومين اعتمده وامتى (face_ref_approved).
+//   وقت بدء النقلة: سيلفي إجباري يتخزن في المستودع مربوط بالنقلة + الوقت والإحداثيات في سجل التحقق.
+//   مطابقة الوش الآلية مؤجلة (خدمة مدفوعة) — مكانها دالة واحدة: faceMatch.
+const D = require('./db');
+try {
+  const cols = new Set(D.db.prepare('PRAGMA table_info(drivers)').all().map((r) => r.name));
+  if (!cols.has('face_ref_doc')) D.db.exec('ALTER TABLE drivers ADD COLUMN face_ref_doc TEXT');          // رقم المستند في المستودع
+  if (!cols.has('face_ref_approved')) D.db.exec('ALTER TABLE drivers ADD COLUMN face_ref_approved TEXT'); // مين وامتى اعتمدها
+  D.db.exec(`CREATE TABLE IF NOT EXISTS driver_verify_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, driver TEXT, at TEXT NOT NULL,
+    lat REAL, lon REAL, selfie_doc TEXT, face_ref_doc TEXT, matched TEXT, by_user TEXT, note TEXT)`);
+} catch (e) { /* أول تشغيل */ }
+
+const TRIP_ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
+const WHY = {
+  driver: 'مفيش سواق مسند للنقلة',
+  account: 'حساب السواق موقوف أو مش مفعّل',
+  license: 'رخصة السواق منتهية أو مش مسجّلة',
+  nid: 'الرقم القومي مش مسجّل (14 رقم)',
+  face: 'مفيش صورة وش مرجعية معتمدة من الأدمن',
+};
+// مطابقة الوش الآلية — مؤجلة بقرار محمد. null = مش متاحة؛ البوابة بتعتمد على الصورة المرجعية المعتمدة.
+function faceMatch(_selfieDoc, _refDoc) { return null; }
+const today = () => new Date().toISOString().slice(0, 10);
+function gate(o, c) {
+  const cc = c || require('./compute').computeAll();
+  const d = o && o.driver ? cc.maps.drv.get(String(o.driver)) : null;
+  const missing = [];
+  if (!d) missing.push('driver');
+  else {
+    if (String(d.status || '').trim() === 'غير نشط') missing.push('account');
+    const exp = String(d.license_exp || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(exp) || exp < today()) missing.push('license');
+    { const NG = require('./nidguard'); const nid = String(d.national_id || '').replace(/\s/g, ''); if (!/^\d{14}$/.test(nid) || (NG.isPh(d) && !NG.allowsPlaceholder())) missing.push('nid'); }   // 2026-12-09: الرقم المؤقت يعدّي على تيست بس
+    if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim()) missing.push('face');
+  }
+  return { ok: missing.length === 0, missing, why: missing.map((k) => WHY[k]), driver: d || null };
+}
+function assert(o, c) {
+  const g = gate(o, c);
+  if (!g.ok) { const e = new Error('النقلة مش هتبدأ قبل التحقق: ' + g.why.join(' · ')); e.status = 400; e.gate = g; throw e; }
+  return g;
+}
+// سجل بدء النقلة: سيلفي (مستند في المستودع) + الوقت + الإحداثيات
+function logStart(o, { lat, lon, selfieDoc, byUser } = {}) {
+  const cc = require('./compute').computeAll();
+  const d = o && o.driver ? (cc.maps.drv.get(String(o.driver)) || {}) : {};
+  D.db.prepare('INSERT INTO driver_verify_log(op,driver,at,lat,lon,selfie_doc,face_ref_doc,matched,by_user,note) VALUES(?,?,?,?,?,?,?,?,?,?)')
+    .run(String(o.code), String(o.driver || ''), new Date().toISOString(), lat == null ? null : +lat, lon == null ? null : +lon,
+      selfieDoc ? String(selfieDoc).slice(0, 200) : null, String(d.face_ref_doc || '') || null,
+      faceMatch(selfieDoc, d.face_ref_doc) || 'pending', String(byUser || ''), 'بدء نقلة');
+}
+// مفتاح التشغيل (قرار محمد عبر Main 2026-12-08): البوابة بتتفعل وتتقفل من إعدادات الشركة من غير نشر.
+// drvgate_enabled = المفتاح (مقفول افتراضيًا)، drvgate_drivers = قايمة أكواد سواقين. فاضية = البوابة على كل السواقين،
+// وفيه أكواد = البوابة بتشتغل على السواقين دول بس (تجربة على سواق واحد من غير ما نقفل الباقي).
+function cfg() {
+  let S = {};
+  try { S = D.getSettings() || {}; } catch (e) { S = {}; }
+  const on = S.drvgate_enabled === true || S.drvgate_enabled === 1 || S.drvgate_enabled === '1' || S.drvgate_enabled === 'true';
+  const list = Array.isArray(S.drvgate_drivers) ? S.drvgate_drivers.map(String).filter(Boolean) : [];
+  return { on, list };
+}
+function applies(driver) {
+  const { on, list } = cfg();
+  if (!on) return false;
+  if (!list.length) return true;
+  return list.includes(String(driver || ''));
+}
+module.exports = { gate, assert, logStart, faceMatch, applies, cfg, TRIP_ACTIVE, WHY };

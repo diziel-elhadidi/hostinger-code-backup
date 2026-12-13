@@ -207,6 +207,7 @@
       grid.appendChild(field('آخر تحديث', fmtDate(it.updated_at) + (it.updated_by ? ' · ' + it.updated_by : '')));
       grid.appendChild(field('الملاحظة', it.note, true));
       sheet.appendChild(grid);
+      opsSection(sheet, it.id);
 
       var foot = el('div', 'dzpd-foot');
       var b = el('button', 'dzpd-btn is-main', 'تمام');
@@ -222,6 +223,135 @@
       ui = { sheet: sheet, scrim: scrim };
       document.addEventListener('keydown', onKey, true);
     });
+  }
+
+  function api2(pth, o) {
+    o = o || {};
+    return fetch('/api/' + pth, { method: o.method || 'GET', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': (typeof APP !== 'undefined' && APP) || 'staff' }, body: o.body ? JSON.stringify(o.body) : undefined, credentials: 'same-origin' })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j && j.error) || 'خطأ'); return j; }); });
+  }
+
+  // ===== خطوات التنفيذ + المستشار + المراجعات التلاتة (قرارات محمد) =====
+  function opsSection(sheet, id) {
+    var wrap = el('div', 'dzpd-ops');
+    wrap.style.cssText = 'margin:16px 0 8px;display:flex;flex-direction:column;gap:12px';
+    var head = el('div', null, 'خطوات التنفيذ والمستشار والمراجعات');
+    head.style.cssText = 'font-weight:700;font-size:1.05em;border-top:1px solid var(--dz-line);padding-top:12px';
+    wrap.appendChild(head);
+    var body = el('div', null, '');
+    body.style.cssText = 'display:flex;flex-direction:column;gap:12px';
+    wrap.appendChild(body);
+    sheet.appendChild(wrap);
+
+    function card(title, tone) {
+      var c = el('div', null, '');
+      c.style.cssText = 'border:1px solid var(--dz-line);border-radius:var(--dz-r-md);padding:10px;background:var(--dz-raised)';
+      var h2 = el('div', null, title);
+      h2.style.cssText = 'font-weight:700;margin-bottom:8px;color:' + (tone === 'red' ? 'var(--dz-danger)' : 'var(--dz-text)');
+      c.appendChild(h2);
+      return c;
+    }
+    function btn(label, cls) {
+      var b = el('button', null, label);
+      b.type = 'button';
+      b.style.cssText = 'padding:4px 10px;border-radius:8px;border:1px solid var(--dz-line);background:' + (cls === 'main' ? 'var(--dz-accent)' : 'transparent') + ';color:' + (cls === 'main' ? 'var(--dz-on-brand)' : 'var(--dz-text)') + ';cursor:pointer;font-size:.85em';
+      return b;
+    }
+    function inp(ph, val, w) {
+      var i = el('input');
+      i.type = 'text'; i.placeholder = ph || ''; if (val != null) i.value = val;
+      i.style.cssText = 'padding:5px 8px;border-radius:8px;border:1px solid var(--dz-line);background:var(--dz-bg);color:var(--dz-text);font-size:.85em;width:' + (w || '100%');
+      return i;
+    }
+    function row() { var d = el('div', null, ''); d.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px'; return d; }
+
+    function render(d) {
+      body.innerHTML = '';
+      // ---- الخطوات
+      var f = d.flags || {};
+      var sc = card('خطوات التنفيذ' + (f.steps ? ' — ' + f.steps.done + '/' + f.steps.n + ' تم (' + f.steps.pct + '%)' : ''), (f.red && f.red.no_steps) ? 'red' : '');
+      if (!d.steps.length) { var m = el('div', null, 'مفيش خطوات مسجّلة — البند بلا خطوات'); m.style.cssText = 'color:var(--dz-danger);font-size:.85em'; sc.appendChild(m); }
+      d.steps.forEach(function (s) {
+        var r = row();
+        var t = el('span', null, s.no + '. ' + s.text); t.style.cssText = 'flex:1;font-size:.9em';
+        r.appendChild(t);
+        var o = el('span', null, s.owner_code || 'بلا مسؤول'); o.style.cssText = 'font-size:.8em;color:var(--dz-muted)'; r.appendChild(o);
+        var sel = el('select');
+        sel.style.cssText = 'padding:3px 6px;border-radius:8px;border:1px solid var(--dz-line);background:var(--dz-bg);color:var(--dz-text);font-size:.8em';
+        d.step_statuses.forEach(function (st) { var op = el('option', null, st); op.value = st; if (st === s.status) op.selected = true; sel.appendChild(op); });
+        sel.addEventListener('change', function () { api2('devplan/ops', { method: 'POST', body: { action: 'step_set', id: s.id, status: sel.value } }).then(reload).catch(function (e) { alert(e.message); }); });
+        r.appendChild(sel);
+        var del = btn('حذف'); del.addEventListener('click', function () { api2('devplan/ops', { method: 'POST', body: { action: 'step_del', id: s.id } }).then(reload).catch(function (e) { alert(e.message); }); });
+        r.appendChild(del);
+        sc.appendChild(r);
+      });
+      var addRow = row();
+      var ti = inp('خطوة جديدة…'); var oi = inp('المسؤول', null, '120px');
+      addRow.appendChild(ti); addRow.appendChild(oi);
+      var addB = btn('أضف خطوة', 'main');
+      addB.addEventListener('click', function () {
+        if (!ti.value.trim()) return;
+        api2('devplan/ops', { method: 'POST', body: { action: 'step_add', item: id, text: ti.value, owner_code: oi.value } }).then(function () { ti.value = ''; oi.value = ''; reload(); }).catch(function (e) { alert(e.message); });
+      });
+      addRow.appendChild(addB);
+      sc.appendChild(addRow);
+      body.appendChild(sc);
+
+      // ---- المستشار
+      var ac = card('المستشار' + ((f.red && f.red.no_advisor) ? ' — بلا مستشار' : ''), (f.red && f.red.no_advisor) ? 'red' : '');
+      (d.item_advisors || []).forEach(function (a) {
+        var r = row();
+        var n = el('span', null, (a.real_name || a.name || a.advisor_code) + (a.stance ? ' — ' + a.stance : '')); n.style.cssText = 'flex:1;font-size:.9em';
+        r.appendChild(n);
+        var del = btn('إزالة'); del.addEventListener('click', function () { api2('devplan/ops', { method: 'POST', body: { action: 'adv_del', id: a.id } }).then(reload).catch(function (e) { alert(e.message); }); });
+        r.appendChild(del);
+        ac.appendChild(r);
+        if (a.opinion) { var op = el('div', null, 'رأي: ' + a.opinion); op.style.cssText = 'font-size:.8em;color:var(--dz-muted);margin:2px 0 6px 0'; ac.appendChild(op); }
+      });
+      var ar = row();
+      var asel = el('select');
+      asel.style.cssText = 'padding:4px 8px;border-radius:8px;border:1px solid var(--dz-line);background:var(--dz-bg);color:var(--dz-text);font-size:.85em';
+      var op0 = el('option', null, '— اختر مستشار —'); op0.value = ''; asel.appendChild(op0);
+      (d.advisors || []).forEach(function (a) { var o = el('option', null, (a.real_name || a.name) + ' · ' + (a.specialty || a.kind || '')); o.value = a.code; asel.appendChild(o); });
+      var stIn = inp('الموقف (مثال: موافق بشرط)', null, '150px');
+      var opIn = inp('رأي المستشار…', null, '100%');
+      ar.appendChild(asel); ar.appendChild(stIn); ar.appendChild(opIn);
+      var ab = btn('اربط', 'main');
+      ab.addEventListener('click', function () {
+        if (!asel.value) return;
+        api2('devplan/ops', { method: 'POST', body: { action: 'adv_set', item: id, code: asel.value, stance: stIn.value, opinion: opIn.value } }).then(function () { stIn.value = ''; opIn.value = ''; reload(); }).catch(function (e) { alert(e.message); });
+      });
+      ar.appendChild(ab);
+      ac.appendChild(ar);
+      body.appendChild(ac);
+
+      // ---- المراجعات
+      var stages = d.stages || [];
+      var rmap = (f.reviews && f.reviews.map) || {};
+      var rc = card('المراجعات التلاتة' + ((f.red && f.red.missing_reviews) ? ' — ناقصة، ممنوع النشر' : ''), (f.red && f.red.missing_reviews) ? 'red' : '');
+      stages.forEach(function (s) {
+        var r = row();
+        var nm = el('span', null, s.label); nm.style.cssText = 'flex:1;font-size:.9em';
+        var cur = rmap[s.k] || 'منتظر';
+        var chip = el('span', null, cur);
+        chip.style.cssText = 'font-size:.8em;padding:2px 8px;border-radius:999px;border:1px solid var(--dz-line);color:' + (cur === 'تم' ? 'var(--dz-success)' : cur === 'مرفوض' ? 'var(--dz-danger)' : 'var(--dz-muted)');
+        r.appendChild(nm); r.appendChild(chip);
+        ['تم', 'مرفوض', 'منتظر'].forEach(function (v) {
+          var b2 = btn(v); b2.addEventListener('click', function () { api2('devplan/ops', { method: 'POST', body: { action: 'rev_set', item: id, stage: s.k, status: v } }).then(reload).catch(function (e) { alert(e.message); }); });
+          r.appendChild(b2);
+        });
+        rc.appendChild(r);
+      });
+      if (f.reviews && f.reviews.is_post) {
+        var note = el('div', null, f.reviews.complete ? 'البوست عدّى التلات مراحل — النشر مسموح' : 'بوست: ممنوع النشر قبل ما التلات مراحل تخلص');
+        note.style.cssText = 'font-size:.8em;margin-top:6px;color:' + (f.reviews.complete ? 'var(--dz-success)' : 'var(--dz-danger)');
+        rc.appendChild(note);
+      }
+      body.appendChild(rc);
+    }
+
+    function reload() { api2('devplan/ops?item=' + id).then(render).catch(function () { body.innerHTML = ''; var e = el('div', null, 'التفاصيل مش متاحة دلوقتي — حدّث الصفحة وحاول تاني'); e.style.cssText = 'color:var(--dz-muted);font-size:.85em'; body.appendChild(e); }); }
+    reload();
   }
 
   function onKey(e) {

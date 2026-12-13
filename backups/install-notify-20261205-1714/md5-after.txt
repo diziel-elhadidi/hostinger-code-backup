@@ -1,0 +1,2 @@
+d73349893f2eda7aad52c81b1c6c6e3e  public/app.js
+f0544de20a50742c10ccf174c358c30f  public/style.css

@@ -8,7 +8,7 @@ const M = require('./meta');
 
 const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const hits = new Map();
-function limited(ip) { return require('./rate').hit('lf|' + ip, 600000) > 5; }
+function limited(ip) { const now = Math.floor(Date.now() / 600000); const h = hits.get(ip); if (!h || h[0] !== now) { hits.set(ip, [now, 1]); if (hits.size > 5000) hits.clear(); return false; } h[1]++; return h[1] > 5; }   // 5 طلبات لكل جهاز كل 10 دقايق
 const SRC = 'حملة إيميل', TAG = 'حملة المصانع';
 
 async function route({ req, res, p, method, send, readBody, bad, forbid, ip }) {

@@ -113,9 +113,8 @@ function itemWithEvents(id) {
 async function route({ req, res, url, p, method, send, readBody, bad, forbid, nf, u }) {
   if (p[0] !== 'requests') return false;
 
-  // قرار محمد: سجل الطلبات والأوامر للإدارة فقط، مش لكل حساب موظف
-  const canSee = !!(u && (u.is_owner || ['admin', 'executive'].indexOf(String(u.role)) >= 0));
-  if (!canSee) throw forbid('سجل الطلبات للإدارة بس (مدير النظام أو التنفيذي)');
+  const staff = !!(u && ['portal', 'driver', 'applicant', 'agent'].indexOf(String(u.role)) < 0);
+  if (!staff) throw forbid('للموظفين بس');
 
   /* ---- قائمة + عدادات ---- */
   if (p.length === 1 && method === 'GET') {
@@ -172,9 +171,6 @@ async function route({ req, res, url, p, method, send, readBody, bad, forbid, nf
     });
     D.bump();
     const out = itemWithEvents(id);
-    // قرار Main 01:12: الطلب الجديد يوصل للإدارة العليا ومدير التشغيل
-    try { const NT = require('./notify'); const rf = out && out.item ? out.item.ref : '';
-      NT.safe(() => NT.notify(NT.staffExact(['admin', 'executive', 'ops_mgr']).filter(x => !u || x !== u.id), { title: 'طلب جديد', body: ('#' + rf + ' ' + title).slice(0, 220), url: '/staff/#/requests', tag: 'req-' + id, kind: 'request_new', ref_type: 'dz_requests', ref_code: rf })); } catch {}
     send(res, 200, out);
     return true;
   }

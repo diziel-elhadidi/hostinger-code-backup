@@ -1,0 +1,73 @@
+// 2026-12-13: دورة النقلة من ناحية الشريك — قبول/رفض، إثبات تسليم، إقفال. التيست بس.
+// القاعدة: أول إثبات تسليم (سواق أو شريك) بيقفل النقلة؛ التاني بيشوفها مقفولة ومين رفعها وامتى.
+const D = require('./db');
+const iso = (ms) => new Date(ms || Date.now()).toISOString();
+const HOURS48 = 48 * 3600 * 1000;
+
+function ensure() {
+  const cols = ['closed_by TEXT', 'closed_at TEXT', 'proof_doc_id INTEGER', 'proof_by_role TEXT', 'proof_at TEXT', 'proof_source TEXT', 'dispute_open INTEGER DEFAULT 0', 'dispute_deadline TEXT'];
+  for (const c of cols) { try { D.db.exec('ALTER TABLE operations ADD COLUMN ' + c); } catch (e) { /* موجود */ } }
+  try { D.db.exec("CREATE TABLE IF NOT EXISTS shipment_events(id INTEGER PRIMARY KEY AUTOINCREMENT, op_code TEXT, at TEXT, kind TEXT, by_role TEXT, by_user TEXT, doc_id INTEGER, note TEXT, source TEXT)"); } catch (e) {}
+}
+
+function state(opCode) {
+  ensure();
+  const r = D.db.prepare('SELECT closed_by, closed_at, proof_doc_id, proof_by_role, proof_at, proof_source, dispute_open, dispute_deadline FROM operations WHERE code=?').get(String(opCode)) || {};
+  const dl = r.dispute_deadline || (r.closed_at ? iso(Date.parse(r.closed_at) + HOURS48) : null);
+  return {
+    proof_by: r.proof_by_role || null, proof_at: r.proof_at || null, proof_source: r.proof_source || null, proof_doc_id: r.proof_doc_id || null,
+    closed_by: r.closed_by || null, closed_at: r.closed_at || null,
+    dispute_open: !!r.dispute_open, dispute_deadline: dl
+  };
+}
+
+function event(opCode, kind, byRole, byUser, docId, note, source) {
+  try { D.db.prepare('INSERT INTO shipment_events(op_code,at,kind,by_role,by_user,doc_id,note,source) VALUES(?,?,?,?,?,?,?,?)').run(String(opCode), iso(), kind, byRole || '', byUser || '', docId || null, String(note || '').slice(0, 300), source || ''); } catch (e) {}
+}
+
+// ١) قبول/رفض — لازم النقلة تكون مسندة للشريك ده (الفلاتر بتحصل قبل النداء في portal.js)
+function accept(op, byRole, byUser, ok, reason) {
+  ensure();
+  if (!ok && String(reason || '').trim().length < 3) throw Object.assign(new Error('اكتب سبب الرفض'), { status: 400 });
+  const st = state(op.code);
+  if (st.closed_at) throw Object.assign(new Error('النقلة مقفولة — اترفع لها إثبات تسليم'), { status: 409 });
+  if (ok) {
+    if (op.status && op.status !== 'جديدة' && op.status !== 'مقبولة من المورد') throw Object.assign(new Error('النقلة مش في حالة تسمح بالقبول (' + op.status + ')'), { status: 409 });
+    D.update('operations', op.code, { status: 'جاري التنفيذ' }, byUser);
+  } else {
+    D.update('operations', op.code, { status: 'مرفوضة من المورد', reason: String(reason).slice(0, 300) }, byUser);
+  }
+  event(op.code, ok ? 'accept' : 'reject', byRole, byUser, null, reason, 'partner-web');
+  return { ok: true, status: ok ? 'جاري التنفيذ' : 'مرفوضة من المورد' };
+}
+
+// ٢) إثبات التسليم — الملف يتخزن في مكانه (attachments) والقاعدة بتشيل المعرّف بس
+function pod(op, byRole, byUser, body, storeUpload, audit) {
+  ensure();
+  const st = state(op.code);
+  if (st.closed_at) return { ok: false, locked: true, closed_by: st.closed_by, closed_at: st.closed_at, proof_by: st.proof_by, proof_at: st.proof_at };
+  const f = storeUpload(body.name, body.data);
+  const ins = D.db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES('operations',?,?,?,?,?,?,?,?,?)")
+    .run(op.code, 'pod_partner', f.name, f.mime, f.size, f.stored, String(body.note || '').slice(0, 300), iso(), byUser || '');
+  const docId = ins.lastInsertRowid;
+  const now = iso();
+  D.db.prepare('UPDATE operations SET proof_doc_id=?, proof_by_role=?, proof_at=?, proof_source=?, closed_by=?, closed_at=?, dispute_deadline=? WHERE code=?')
+    .run(docId, byRole, now, 'partner-web', byRole + ':' + (byUser || ''), now, iso(Date.now() + HOURS48), op.code);
+  try { D.audit(byUser, 'field_diff', 'operations', op.code, { fields: [{ f: 'proof_doc_id', before: '', after: String(docId), kind: 'text' }, { f: 'closed_by', before: '', after: byRole, kind: 'text' }], reason: String(body.note || ''), task_ref: (D.reqCtx.getStore() || {}).task_ref || null }); } catch (e) {}
+  event(op.code, 'pod', byRole, byUser, docId, body.note, 'partner-web');
+  return { ok: true, doc: docId, closed_by: byRole, closed_at: now, dispute_deadline: iso(Date.now() + HOURS48) };
+}
+
+// ٣) إقفال الشريك — يقبل بس لو هو اللي رفع الإثبات أو مفيش إثبات من حد تاني
+function close(op, byRole, byUser, docId, note) {
+  ensure();
+  const st = state(op.code);
+  if (st.closed_at && st.closed_by && !String(st.closed_by).startsWith(byRole)) return { ok: false, locked: true, closed_by: st.closed_by, closed_at: st.closed_at };
+  if (!st.proof_doc_id) return { ok: false, need_pod: true };
+  const now = iso();
+  D.db.prepare('UPDATE operations SET closed_by=?, closed_at=COALESCE(closed_at,?), dispute_deadline=COALESCE(dispute_deadline,?) WHERE code=?').run(byRole + ':' + (byUser || ''), now, iso(Date.now() + HOURS48), op.code);
+  event(op.code, 'close', byRole, byUser, docId || st.proof_doc_id, note, 'partner-web');
+  return { ok: true, status: op.status };
+}
+
+module.exports = { ensure, state, accept, pod, close, event };

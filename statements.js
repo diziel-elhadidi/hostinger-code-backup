@@ -81,7 +81,7 @@ function cashbook(cur, from, to) {
 
 async function route({ res, url, p, method, u, send, forbid }) {
   if (p[0] !== 'statements') return false;
-  if (!M.FINANCE.includes(u.role)) throw forbid('القوائم المالية للإدارة والحسابات فقط');
+  if (!M.FINANCE.includes(u.role) && u.role !== 'reviewer') throw forbid('القوائم المالية للإدارة والحسابات فقط');
   const q = url.searchParams; const cur = q.get('cur') || null, from = q.get('from') || null, to = q.get('to') || null;
   if (method === 'GET' && p[1] === 'trial-balance') return send(res, 200, trialBalance(cur, to)), true;
   if (method === 'GET' && p[1] === 'income') return send(res, 200, Object.assign(incomeStatement(cur, from, to, u.role === 'admin' && q.get('show_test') === '1'), u.role === 'admin' && q.get('show_test') === '1' ? { demo_included: true } : {})), true;   // وضع بيانات العرض (50408590): للأدمن فقط وقائمة الدخل بس

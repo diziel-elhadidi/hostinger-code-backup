@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# docmark.py — ختم صورة الرخصة بالعلامة المائية (Pillow + Raqm لتشكيل العربي)
+# الاستخدام: python3 docmark.py <input> <output> "<text>" [opacity]
+import sys
+from PIL import Image, ImageDraw, ImageFont
+
+FONT = '/home/u203575446/domains/test.diziel.app/nodejs/fonts/NotoNaskhArabic-Regular.ttf'
+STEP_Y = 160          # تباعد ثابت (المواصفة: حوالي ١٦٠ بكسل)
+ANGLE = -30
+
+
+def _sig(font, ch):
+    im = Image.new("L", (40, 40), 0)
+    ImageDraw.Draw(im).text((4, 4), ch, font=font, fill=255)
+    return im.tobytes()
+
+
+def sanitize(text, font):
+    # أي حرف مش موجود في الخط بيتحوّل لفاصلة عربية بدل المربع الفاضي
+    tofu = _sig(font, chr(0xFFFF))
+    out = []
+    for ch in text:
+        if ch.isspace():
+            out.append(ch)
+            continue
+        if _sig(font, ch) == tofu:
+            if not out or out[-1] not in (chr(0x60C), " "):
+                out.append(chr(0x60C))
+        else:
+            out.append(ch)
+    s = "".join(out)
+    while (chr(0x60C) + " " + chr(0x60C)) in s or (chr(0x60C) + "  ") in s:
+        s = s.replace(chr(0x60C) + " " + chr(0x60C), chr(0x60C)).replace(chr(0x60C) + "  ", chr(0x60C) + " ")
+    return s.strip(" " + chr(0x60C))
+
+
+def main():
+    if len(sys.argv) < 4:
+        print('usage: docmark.py in out text [opacity]', file=sys.stderr)
+        return 2
+    src, out, text = sys.argv[1], sys.argv[2], sys.argv[3]
+    op = float(sys.argv[4]) if len(sys.argv) > 4 else 0.35
+    img = Image.open(src).convert('RGB')
+    W, H = img.size
+    # صور ضخمة: نصغّرها قبل الختم (حد ٢٤٠٠ بكسل) عشان الوقت والحجم
+    scale = 1.0
+    if max(W, H) > 2400:
+        scale = 2400.0 / max(W, H)
+        img = img.resize((int(W * scale), int(H * scale)), Image.LANCZOS)
+        W, H = img.size
+
+    fs = max(20, int(min(W, H) * 0.036))
+    font = ImageFont.truetype(FONT, fs)
+    text = sanitize(text, font)
+    probe = ImageDraw.Draw(Image.new('RGBA', (8, 8)))
+    b = probe.textbbox((0, 0), text, font=font)
+    tw, th = b[2] - b[0], b[3] - b[1]
+    tile = Image.new('RGBA', (tw + 80, th + 60), (0, 0, 0, 0))
+    td = ImageDraw.Draw(tile)
+    ox, oy = 40 - b[0], 30 - b[1]
+    td.text((ox + 2, oy + 2), text, font=font, fill=(255, 255, 255, int(255 * min(0.6, op + 0.2))))   # ظل أبيض خفيف
+    td.text((ox, oy), text, font=font, fill=(70, 70, 70, int(255 * op)))                                # رمادي داكن شفاف
+
+    LW, LH = W * 2, H * 2
+    layer = Image.new('RGBA', (LW, LH), (0, 0, 0, 0))
+    step_x = max(260, tw + 90)
+    for y in range(0, LH, STEP_Y):
+        for x in range(0, LW, step_x):
+            layer.alpha_composite(tile, (x, y))
+    layer = layer.rotate(ANGLE, resample=Image.BICUBIC, expand=False)
+    left, top = (LW - W) // 2, (LH - H) // 2
+    layer = layer.crop((left, top, left + W, top + H))
+    stamped = Image.alpha_composite(img.convert('RGBA'), layer).convert('RGB')
+    if out.lower().endswith(('.jpg', '.jpeg')):
+        stamped.save(out, 'JPEG', quality=88)
+    else:
+        stamped.save(out, 'PNG')
+    print('ok %dx%d' % (W, H))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

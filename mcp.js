@@ -80,7 +80,10 @@ const HTML = (res, status, html) => { res.writeHead(status, { 'Content-Type': 't
 const back = (res, ru, params) => { const u = new URL(ru); for (const [k, v] of Object.entries(params)) if (v != null) u.searchParams.set(k, v); res.writeHead(302, { Location: u.toString(), 'Cache-Control': 'no-store' }); res.end(); };
 
 // ---------- OAuth ----------
-const usedCodes = new Map();
+// الأكواد المستخدمة في القاعدة مش في الذاكرة: الريستارت ما بيرجّعش كود تفويض مستخدم صالح تاني.
+// الإدخال نفسه هو الفحص (primary key) — استعمالين متزامنين لنفس الكود واحد بس بينجح.
+const usedNonce = (n) => { const now = Date.now(); try { D.db.prepare('INSERT INTO mcp_used_codes(nonce,at) VALUES(?,?)').run(String(n), now); } catch { return true; }
+  if (Math.random() < 0.05) try { D.db.prepare('DELETE FROM mcp_used_codes WHERE at < ?').run(now - 86400e3); } catch {} return false; };
 function metadata(req) {
   const o = origin(req);
   return { issuer: o, authorization_endpoint: o + '/oauth/authorize', token_endpoint: o + '/oauth/token', registration_endpoint: o + '/oauth/register', response_types_supported: ['code'], grant_types_supported: ['authorization_code', 'refresh_token'], code_challenge_methods_supported: ['S256'], token_endpoint_auth_methods_supported: ['none'], scopes_supported: [SCOPE] };
@@ -116,7 +119,7 @@ async function oauth(ctx) {
     const b = /json/.test(req.headers['content-type'] || '') ? JSON.parse(await rawBody(req) || '{}') : await form(req); const E = (code, d) => J(res, 400, { error: code, error_description: d });
     if (b.grant_type === 'authorization_code') {
       const c = unsign(b.code, 'code'); if (!c || c.cid !== b.client_id || c.ru !== b.redirect_uri) return E('invalid_grant', 'الكود غير صالح أو انتهى');
-      if (usedCodes.has(c.n)) return E('invalid_grant', 'الكود استُخدم قبل كده'); usedCodes.set(c.n, Date.now()); for (const [k, v] of usedCodes) if (Date.now() - v > 5 * 60e3) usedCodes.delete(k);
+      if (usedNonce(c.n)) return E('invalid_grant', 'الكود استُخدم قبل كده');
       const v = String(b.code_verifier || ''); if (!/^[A-Za-z0-9_\-.~]{43,128}$/.test(v) || crypto.createHash('sha256').update(v).digest('base64url') !== c.cc) return E('invalid_grant', 'فشل التحقق PKCE');
       const u = userById(c.uid); if (!u) return E('invalid_grant', 'الحساب غير متاح'); return J(res, 200, issueTokens(u, c.cid));
     }

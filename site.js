@@ -21,7 +21,7 @@ const day = () => new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10); 
 function bump(e) { if (EVENTS[e]) try { D.db.prepare('INSERT INTO site_events(day,ev,n) VALUES(?,?,1) ON CONFLICT(day,ev) DO UPDATE SET n=n+1').run(day(), e); } catch {} }
 const hits = new Map();   // ip → [وقت الدقيقة، العدد]
 function limited(ip) { const now = Math.floor(Date.now() / 60000); const h = hits.get(ip); if (!h || h[0] !== now) { hits.set(ip, [now, 1]); if (hits.size > 5000) hits.clear(); return false; } h[1]++; return h[1] > 30; }
-async function publicTrack(code) {
+async function publicTrack(code, opts) {
   const clean = String(code || '').trim().toUpperCase();
   if (!clean || !/^[A-Z0-9-]{3,32}$/.test(clean)) return null;
   const K = require('./compute');
@@ -56,8 +56,16 @@ async function publicTrack(code) {
     { key: 'delivered', label: 'تسليم', done: delivered, at: o.delivery_date || atOf('driver_deliver') || null },
     { key: 'settled', label: 'تسوية وإثبات', done: settled || !!(o.pod && o.pod !== 'ناقص'), at: settled ? o.updated_at : null }
   ];
+  // 2026-12-08 (قرار محمد): رابط التتبع يقفل بعد التسليم أو بعد ٣٠ يوم من إنشاء النقلة
+  const QR_LOCK_DAYS = 30;
+  const createdMs = Date.parse(String(o.created_at || o.start_date || ''));
+  const ageDays = Number.isFinite(createdMs) ? (Date.now() - createdMs) / 86400000 : 0;
+  let qrLock = null;
+  if (delivered) qrLock = { locked: true, reason: 'delivered', at: String(o.delivery_date || '').slice(0, 10) || null };
+  else if (/ملغ/.test(st)) qrLock = { locked: true, reason: 'cancelled', at: null };
+  else if (ageDays > QR_LOCK_DAYS) qrLock = { locked: true, reason: 'expired', at: null };
   const shortName = (n) => { const p = String(n || '').trim().split(/\s+/).filter(Boolean); return p.length > 1 ? `${p[0]} ${p[1][0]}.` : (p[0] || 'سائق معتمد'); };
-  return {
+  const out = {
     code: o.code,
     from_place: o.from_place || '',
     to_place: o.to_place || '',
@@ -67,17 +75,16 @@ async function publicTrack(code) {
     active,
     started,
     stages,
-    driver: o.driver ? {
-      name: shortName(o.driver_name || (drv && drv.name)),
-      plate: o.plate || '',
-      phone: started && drv && drv.phone ? drv.phone : null
-    } : null,
-    live: lv,
-    path: pathPts.slice(-60),
+    driver: o.driver ? { plate: o.plate || '' } : null,   // 2026-12-08: الصفحة العامة لوحة بس — مفيش اسم سائق ولا تليفون
+    lock: qrLock,
+    live: qrLock ? null : lv,
+    path: qrLock ? [] : pathPts.slice(-60),
     location_locked: active && !lv,
     pod: { has_pod: !!(o.pod && o.pod !== 'ناقص'), status: o.pod || '', at: o.delivery_date || null },
     updated_at: (lv && lv.ts ? new Date(lv.ts).toISOString() : null) || o.updated_at || o.created_at || D.now()
   };
+  if (opts && opts.safe) { delete out.live; delete out.path; delete out.driver; }   // 2026-12-09: النقطة العامة بالكود من غير موقع ولا سواق — الموقع الحقيقي في /w/<wtoken> بس
+  return out;
 }
 function publicAds() {
   const S = D.getSettings();
@@ -89,9 +96,21 @@ function publicAds() {
 async function publicRoute({ req, res, p, method, send, readBody, ip }) {
   if (p[0] === 'public' && p[1] === 'stats' && method === 'GET') return send(res, 200, stats()), true;
   if (p[0] === 'public' && p[1] === 'ads' && method === 'GET') return send(res, 200, publicAds()), true;
+  if (p[0] === 'public' && p[1] === 'watch' && p[2] && method === 'GET') {   // 2026-12-08: تتبع بتوكن مشاركة
+    const TR = require('./track');
+    if (TR.tooMany('watch|' + String(p[2]).slice(0, 10), 240)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
+    const data = await publicWatch(p[2]);
+    if (!data) return send(res, 404, { error: 'الرابط ده انتهى أو الشحنة خلصت.' }), true;
+    return send(res, 200, data), true;
+  }
   if (p[0] === 'public' && p[1] === 'track' && p[2] && method === 'GET') {
     if (limited(ip)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
-    const data = await publicTrack(p[2]);
+    const x = String(p[2]);
+    // 2026-12-09: توكن مشاركة → البيانات الكاملة (زي /w/)؛ توكن مش معروف → 404؛ وإلا كود نقلة → المراحل بس من غير موقع
+    const TRt = require('./track'); const tk = TRt.watchOf(x);
+    if (tk) { const full = await publicWatch(x); return full ? (send(res, 200, full), true) : (send(res, 404, { error: 'الرابط ده انتهى أو الشحنة خلصت.' }), true); }
+    if (!/^[A-Z]{2,4}-\d{4}-\d{1,6}$/i.test(x) && x.length >= 20) return send(res, 404, { error: 'الرابط ده انتهى أو الشحنة خلصت.' }), true;
+    const data = await publicTrack(x, { safe: true });
     if (!data) return send(res, 404, { error: 'رقم غير صحيح' }), true;
     return send(res, 200, data), true;
   }
@@ -104,11 +123,22 @@ async function publicRoute({ req, res, p, method, send, readBody, ip }) {
 }
 async function route({ res, p, method, u, send, forbid }) {
   if (p[0] !== 'site-stats' || method !== 'GET') return false;
-  if (!['admin', 'executive'].includes(u.role)) throw forbid();
+  if (!['admin', 'executive'].includes(u.role) && !require('./perms').can(u, 'sitestats', 'view')) throw forbid();
   const from = new Date(Date.now() + 2 * 3600e3 - 29 * 86400e3).toISOString().slice(0, 10);
   const rows = D.db.prepare('SELECT day, ev, n FROM site_events WHERE day>=? ORDER BY day').all(from);
   const totals = Object.fromEntries(Object.keys(EVENTS).map(k => [k, 0])); const days = {};
   for (const r of rows) { totals[r.ev] = (totals[r.ev] || 0) + r.n; (days[r.day] = days[r.day] || {})[r.ev] = r.n; }
   send(res, 200, { from, labels: EVENTS, totals, days: Object.entries(days).map(([d, v]) => Object.assign({ day: d }, v)), public: stats() }); return true;
 }
-module.exports = { publicRoute, route, stats, bump, EVENTS };
+async function publicWatch(token) {   // 2026-12-08: صفحة تتبع للقراءة فقط بتوكن مشاركة — بدون أسعار وبدون بيانات عميل
+  const TR = require('./track');
+  const L = TR.watchOf(token);
+  if (!L || L.revoked) return null;
+  const K = require('./compute'); const c = K.computeAll();
+  const o = c.maps.ops.get(L.operation);
+  if (!o) return null;
+  if (!TR.ACTIVE.includes(String(o.status || ''))) return null;   // بيتقفل لما الشحنة تخلص
+  return await publicTrack(o.code);
+}
+
+module.exports = { publicRoute, route, stats, bump, EVENTS, publicWatch };

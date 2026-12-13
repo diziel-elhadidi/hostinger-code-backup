@@ -114,6 +114,9 @@
       var b2 = el('button', { class: 'btn ghost' }, 'تجديد أكواد الطوارئ');
       b2.onclick = regenSelf;
       acts.appendChild(b2);
+      var b4 = el('button', { class: 'btn' }, 'أكواد الاسترجاع (١٠)');
+      b4.onclick = genRecovery;
+      acts.appendChild(b4);
       if (S.me.can_self_disable) {
         var b3 = el('button', { class: 'btn danger' }, 'إيقاف التحقق');
         b3.onclick = disableSelf;
@@ -135,7 +138,7 @@
       var box = el('div', { class: 'box' });
       // رابط مختصر للتطبيق: اسم الشركة العربي بيطوّل الـURI لدرجة إن الـQR يحتاج إصدار أكبر، فبنستخدم اسم قصير.
       var uri = r.uri;
-      try { uri = 'otpauth://totp/' + encodeURIComponent('Diziel') + ':' + encodeURIComponent((S.me && S.me.username) || '') + '?secret=' + r.secret + '&issuer=' + encodeURIComponent('Diziel') + '&algorithm=SHA1&digits=6&period=30'; } catch (e) {}
+      try { uri = 'otpauth://totp/' + encodeURIComponent('Diziel') + ':' + encodeURIComponent((S.me && S.me.username) || '') + '?secret=' + r.secret + '&issuer=' + encodeURIComponent('Diziel'); } catch (e) {}
       try { box.innerHTML = window.DZQR ? DZQR.svg(uri, { size: 210, quiet: 3 }) : ''; }
       catch (e) { box.innerHTML = '<div style="padding:10px;font-size:12px;color:#8E241B;max-width:210px">تعذّر رسم الـQR — استخدم المفتاح اليدوي اللي جانبها.</div>'; }
       qr.appendChild(box);
@@ -166,6 +169,22 @@
       card.appendChild(row); card.appendChild(err);
       S.setup = card; renderMe(); inp.focus();
     }).catch(function (e) { toast(e.message, true); });
+  }
+
+  // أكواد الاسترجاع الجديدة (١٠) — توليد بكود التطبيق الحالي، وتنزيل الملف (قرار محمد عبر Main 2026-12-11)
+  function genRecovery() {
+    ask({ title: 'توليد أكواد الاسترجاع', desc: 'اكتب كود التطبيق الحالي. هيتولّد ١٠ أكواد لمرة واحدة، وأي أكواد قديمة غير مستخدمة هتبطل.', code: true }, async function (v) {
+      try {
+        var r = await fetch('/api/recovery/generate', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' }, credentials: 'same-origin', body: JSON.stringify({ code: String((v && v.code) || '').trim() }) });
+        if (!r.ok) { var j = {}; try { j = await r.json(); } catch (e) {} toast((j && j.error) || 'تعذر التوليد', true); return; }
+        var txt = await r.text();
+        var codes = txt.split(/\r?\n/).filter(function (x) { return /^[A-Z2-9]{5}-[A-Z2-9]{5}$/.test(x.trim()); });
+        if (!codes.length) { toast('الملف رجع فاضي — جرّب تاني', true); return; }
+        var box = codesBox(codes, 'أكواد الاسترجاع — تظهر مرة واحدة بس');
+        var host = $('#viewMe'); if (host) host.insertBefore(box, host.firstChild);
+        toast('اتولّدت ' + codes.length + ' أكواد — نزّل الملف');
+      } catch (e) { toast('تعذر الاتصال بالسيرفر', true); }
+    });
   }
 
   function showCodesOnce(codes, title) {
@@ -309,7 +328,7 @@
       html += '<tr><td dir="ltr" style="text-align:right">' + esc(u.username) + (u.is_owner ? ' <span class="tf-badge tf-rev">مالك</span>' : '') + '</td>'
         + '<td>' + esc(u.name) + '</td><td>' + esc(u.role_name) + '</td>'
         + '<td><span class="tf-badge ' + (u.class === 'mandatory' ? 'tf-off' : 'tf-opt') + '">' + esc(u.class_name) + '</span></td>'
-        + '<td><span class="tf-badge ' + st[1] + '">' + st[0] + '</span></td>'
+        + '<td><span class="tf-badge ' + st[1] + '">' + st[0] + '</span>' + (!u.enabled && u.grace_until ? '<div class="tf-muted" style="font-size:12px">لحد ' + esc(u.grace_until) + '</div>' : '') + '</td>'
         + '<td class="tf-muted">' + esc(u.last_used_at ? new Date(u.last_used_at).toLocaleDateString('ar-EG') : '—') + '</td>'
         + '<td>' + (u.enabled ? (u.recovery_left + '/8') : '—') + '</td><td class="acts" data-id="' + u.id + '"></td></tr>';
     });
@@ -327,6 +346,16 @@
           ask({ title: 'إيقاف التحقق لـ ' + u.username, desc: 'هيتقفل التحقق على الحساب ويترجع للمهلة تاني. السبب إجباري وبيتسجل.', password: true, reason: true, ok: 'إيقاف', danger: true })
             .then(function (v) { if (!v) return; post('twofa-admin/' + u.id + '/disable', v).then(function () { toast('اتوقف'); loadAdmin(); }); });
         }, 'danger'));
+      }
+      if (!u.enabled && !u.is_owner && !u.review) {
+        cell.appendChild(btnSm('+٧ أيام', function () {
+          ask({ title: 'تمديد مهلة ' + u.username, desc: 'المهلة هتتمدد ٧ أيام' + (u.grace_until ? ' من ' + esc(u.grace_until) : ' من النهارده') + '.', password: true, ok: 'مدّد' })
+            .then(function (v) { if (!v) return; post('twofa-admin/' + u.id + '/grace', v).then(function (r) { toast('المهلة بقت لحد ' + (r.grace_until || '')); loadAdmin(); }).catch(function (e) { toast(e.message, true); }); });
+        }));
+        cell.appendChild(btnSm('تفعيل التحقق', function () {
+          ask({ title: 'تفعيل التحقق لـ ' + u.username, desc: 'السر هيظهر مرة واحدة هنا — انسخه للخزنة على طول. السبب اختياري.', password: true, reason: true, ok: 'فعّل' })
+            .then(function (v) { if (!v) return; post('twofa-admin/' + u.id + '/enroll', v).then(function (r) { showEnroll(r); loadAdmin(); }).catch(function (e) { toast(e.message, true); }); });
+        }, 'ghost'));
       }
       cell.appendChild(btnSm('إعادة ضبط', function () {
         ask({ title: 'إعادة ضبط تحقق ' + u.username, desc: 'للمستخدم اللي فقد الموبايل والأكواد: بيتشال التحقق ويبدأ من الأول بكلمة المرور. السبب إجباري.', password: true, reason: true, ok: 'إعادة ضبط', danger: true })
@@ -363,6 +392,25 @@
   function showAdminCodes(codes, username) {
     var card = codesBox(codes, 'أكواد طوارئ ' + username + ' — سلّمها للمستخدم مرة واحدة');
     $('#viewAdmin').prepend(card);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function showEnroll(r) {
+    var wrap = el('div', { class: 'tf-card' });
+    wrap.appendChild(el('h2', {}, 'مفتاح التحقق لـ ' + (r.username || '') + ' — يظهر مرة واحدة'));
+    wrap.appendChild(el('div', { class: 'tf-warn', html: 'ضيف المفتاح ده في تطبيق الأكواد (أو خزّنه في الخزنة) <b>قبل</b> ما تقفل الشاشة. لو ضاع، لازم إعادة ضبط.' }));
+    var box = el('div', { class: 'tf-codes' });
+    box.appendChild(el('code', {}, esc(r.secret || '')));
+    wrap.appendChild(box);
+    var row = el('div', { class: 'tf-row' });
+    var bCopy = el('button', { class: 'btn ghost sm' }, 'نسخ المفتاح');
+    bCopy.onclick = function () { navigator.clipboard.writeText(r.secret || '').then(function () { toast('اتنسخ'); }, function () { toast('النسخ مش متاح', false); }); };
+    var bUri = el('button', { class: 'btn ghost sm' }, 'نسخ رابط الإضافة');
+    bUri.onclick = function () { navigator.clipboard.writeText(r.uri || '').then(function () { toast('اتنسخ'); }, function () { toast('النسخ مش متاح', false); }); };
+    row.appendChild(bCopy); row.appendChild(bUri);
+    wrap.appendChild(row);
+    $('#viewAdmin').prepend(codesBox(r.recovery || [], 'أكواد طوارئ ' + (r.username || '') + ' — سلّمها للمستخدم مرة واحدة'));
+    $('#viewAdmin').prepend(wrap);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 

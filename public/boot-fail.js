@@ -1,5 +1,5 @@
 /* PH-01-F04: لو الملفات الأساسية فشلت على شبكة ضعيفة نعرض رسالة وزر إعادة محاولة بدل صفحة خام */
-window.addEventListener('error',function(e){var t=e.target;if(!t||(t.tagName!=='SCRIPT'&&t.tagName!=='LINK'))return;var s=document.getElementById('splash');if(!s||s.getAttribute('data-err'))return;s.setAttribute('data-err','1');s.style.animation='none';var lg=s.querySelector('.sp');if(lg)lg.style.display='none';s.removeAttribute('aria-hidden');var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:absolute;bottom:18%;left:0;right:0;text-align:center;color:#fff;font:17px Tahoma,Arial,sans-serif;padding:0 24px';d.innerHTML='\u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0636\u0639\u064a\u0641 \u0648\u0627\u0644\u0635\u0641\u062d\u0629 \u0644\u0645 \u062a\u0643\u062a\u0645\u0644 \u0627\u0644\u062a\u062d\u0645\u064a\u0644.<br><br><button type="button" style="font:inherit;padding:10px 22px;border:0;border-radius:10px;background:#5B4BF5;color:#fff" onclick="location.reload()">\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629</button>';s.appendChild(d);var gb=document.createElement('div');gb.style.cssText='position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none';var gi=document.createElement('div');gi.style.cssText='pointer-events:auto;position:absolute;bottom:0;left:0;right:0;padding-bottom:10px';d.style.bottom='auto';d.style.top='6%';gi.id='dz-offline-game-in';gb.appendChild(gi);s.appendChild(gb);if(window.dzGameMount)window.dzGameMount(gi)},true);
+window.addEventListener('error',function(e){var t=e.target;if(!t||(t.tagName!=='SCRIPT'&&t.tagName!=='LINK'))return;if(t.tagName==='LINK'){var _rl=(t.getAttribute('rel')||'').toLowerCase();if(_rl.indexOf('stylesheet')<0)return;}var s=document.getElementById('splash');if(!s||s.getAttribute('data-err'))return;s.setAttribute('data-err','1');s.style.animation='none';var lg=s.querySelector('.sp');if(lg)lg.style.display='none';s.removeAttribute('aria-hidden');var d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:absolute;bottom:18%;left:0;right:0;text-align:center;color:#fff;font:17px Tahoma,Arial,sans-serif;padding:0 24px';d.innerHTML='\u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0636\u0639\u064a\u0641 \u0648\u0627\u0644\u0635\u0641\u062d\u0629 \u0644\u0645 \u062a\u0643\u062a\u0645\u0644 \u0627\u0644\u062a\u062d\u0645\u064a\u0644.<br><br><button type="button" style="font:inherit;padding:10px 22px;border:0;border-radius:10px;background:#5B4BF5;color:#fff" onclick="location.reload()">\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0645\u062d\u0627\u0648\u0644\u0629</button>';s.appendChild(d);var gb=document.createElement('div');gb.style.cssText='position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none';var gi=document.createElement('div');gi.style.cssText='pointer-events:auto;position:absolute;bottom:0;left:0;right:0;padding-bottom:10px';d.style.bottom='auto';d.style.top='6%';gi.id='dz-offline-game-in';gb.appendChild(gi);s.appendChild(gb);if(window.dzGameMount)window.dzGameMount(gi)},true);
 
 /* لعبة «شاحنة ديزل»: 3 حارات، صناديق تتجمع وعوائق تتجنب. كلها Canvas هنا من غير أي أصول أو طلبات شبكة (تشتغل والنت مقطوع). */
 (function () {
@@ -47,49 +47,4 @@ window.addEventListener('error',function(e){var t=e.target;if(!t||(t.tagName!=='
   window.dzGameMount = mount;
   function auto() { var b = document.getElementById('dz-offline-game'); if (b) mount(b); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto); else auto();
-})();
-
-/* PH-01-F05 (2026-12-05): حارس الشاشة الفاضية — لو #app فضل فاضي 8 ثواني بعد تحميل الصفحة نعرض رسالة عربية وزرار إعادة محاولة بدل شاشة سودة/فاضية. بيشتغل على كل المسارات، وبيشيل الرسالة لو الصفحة رجعت اشتغلت. */
-(function () {
-  var shown = false, box = null;
-  function appEmpty() {
-    var a = document.getElementById('app');
-    if (!a) return false;
-    return a.children.length === 0 && (a.textContent || '').replace(/\s+/g, '') === '';
-  }
-  function killSplash() { var s = document.getElementById('splash'); if (s) { s.style.animation = 'none'; s.style.display = 'none'; } }
-  function probe() {
-    if (shown || !appEmpty()) return;
-    shown = true;
-    killSplash();
-    box = document.createElement('div');
-    box.id = 'dz-bootfail';
-    box.setAttribute('role', 'alert');
-    box.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:100000;background:#0E1330;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;font-family:Tahoma,Arial,sans-serif;direction:rtl';
-    var h = document.createElement('div');
-    h.style.cssText = 'font-size:19px;font-weight:700;line-height:1.7';
-    h.textContent = 'الصفحة مش راضية تفتح';
-    var p = document.createElement('div');
-    p.style.cssText = 'font-size:15px;line-height:1.9;opacity:.85;max-width:330px;margin:12px 0 20px';
-    p.textContent = 'حصلت مشكلة والصفحة ما اكتملتش. اضغط الزرار وحاول تاني — بياناتك محفوظة ومفيش حاجة اتلغي.';
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = 'إعادة المحاولة';
-    b.style.cssText = 'font:inherit;font-size:16px;font-weight:700;padding:13px 34px;border:0;border-radius:12px;background:#5B4BF5;color:#fff;cursor:pointer';
-    b.onclick = function () { location.reload(); };
-    box.appendChild(h); box.appendChild(p); box.appendChild(b);
-    document.body.appendChild(box);
-    try { b.focus(); } catch (e) {}
-  }
-  function unshow() {
-    if (!shown) return;
-    if (appEmpty()) return;
-    if (box && box.parentNode) box.parentNode.removeChild(box);
-    box = null; shown = false;
-  }
-  window.dzBootFailCheck = probe;
-  if (document.readyState === 'complete') setTimeout(probe, 8000);
-  else window.addEventListener('load', function () { setTimeout(probe, 8000); });
-  setTimeout(probe, 12000);
-  setInterval(unshow, 1500);
 })();

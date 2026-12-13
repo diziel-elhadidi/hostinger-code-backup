@@ -289,7 +289,7 @@ const ACCEPT_STEPS = [
 
 // ---------- الشركة: أضف موظفين وصلاحيات (co2) ----------
 const TEAM_STEPS = [
-  { title: 'فريقك', body: 'من هنا بتضيف موظفي الشركة، وكل موظف بياخد اسم مستخدم وكلمة مرور مؤقتة تغيّرها أول دخول.', route: '#/team', target: { sel: '#pmain .panel.team' } },
+  { title: 'فريقك', body: 'من هنا بتضيف موظفي الشركة، وكل موظف بياخد اسم مستخدم وكلمة مرور مؤقتة تغيّرها أول دخول.', route: '#/me',   target: { sel: '#pmain .panel.team' } },
   { title: 'الصلاحيات', body: 'لكل موظف بتحدد إيه اللي يشوفه ويعمله: طلب نقل، متابعة، فواتير، أو موافقة على السيارة.', target: { sel: '#pmain .panel.team .chk' } },
   { title: 'الموافقة', body: 'الحساب مش بيشتغل على طول: بيستنى موافقة الشركة، وبعدها بيقدر يدخل.', target: { sel: '#pmain .panel.team' } }
 ];
@@ -301,7 +301,8 @@ const TOURS = {
     co4: { title: 'اختار عرض السعر', steps: OFFERS_STEPS, manual: true },
     co5: { title: 'وافق على السيارة', steps: TRUCK_STEPS, manual: true },
     co6: { title: 'تابع شحنتك', steps: TRACK_STEPS, manual: true },
-    co7: { title: 'راجع كشف الحساب', steps: ACCOUNT_STEPS, manual: true },
+    // co7 «راجع كشف الحساب» متشال مؤقتاً (05/12): بوابة الشركة مفيهاش شاشة كشف حساب
+    // ولا راوت #/account — الراوت بيرجع للرئيسية. بند ناقص في خطة العمل، مش جولة.
     co2: { title: 'أضف مستخدمين', steps: TEAM_STEPS, manual: true }
   },
   client: {
@@ -443,7 +444,9 @@ async function route({ req, res, url, p, method, u, send, readBody, bad }) {
     if (!ALLOWED.includes(b.event)) throw bad('حدث الجولة غير صحيح');
     const t = resolve(b.tour, role);
     if (!t) throw bad('الجولة دي مش موجودة');
-    const stepId = b.step ? String(b.step).slice(0, 60) : null;
+    const closing = ['tour_closed', 'tour_skipped', 'tour_completed'].includes(b.event);
+    // قفل الجولة من غير خطوة لازم يتسجل بالجولة نفسها، وإلا closedBefore مش هيلاقيه والجولة ترجع على جهاز تاني
+    const stepId = b.step ? String(b.step).slice(0, 60) : (closing ? t.id + '#' : null);
     D.db.prepare('INSERT INTO guide_events(user_id,event,step_id,role,ts) VALUES(?,?,?,?,?)').run(u.id, b.event, stepId, t.role, D.now());
     if (b.event === 'tour_step_done' && stepId) {
       D.db.prepare('INSERT INTO user_guide_state(user_id,role,step_id,status,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(user_id,role,step_id) DO UPDATE SET status=excluded.status, updated_at=excluded.updated_at').run(u.id, t.role, stepId, 'done', D.now());
