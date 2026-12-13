@@ -158,6 +158,31 @@
       d.money ? h('div', { class: 'rv-kpi' }, h('b', {}, money(s.balance)), h('span', {}, 'المتبقي')) : null,
       h('div', { class: 'rv-kpi' }, h('b', {}, String(s.docs || 0)), h('span', {}, 'مستند')));
 
+    // 2026-12-11 (EX-000041): كارت كود الإحالة — الكود محفوظ على الحساب نفسه في السيرفر
+    var refBox = h('div', { class: 'rv-ref', style: 'margin:10px 0' });
+    (function () {
+      var chip = function (lbl, val) { return h('div', { class: 'rv-kpi', style: 'min-width:96px' }, h('b', {}, String(val)), h('span', {}, lbl)); };
+      var copyBtn = function (label, txt) { var b = h('button', { type: 'button', class: 'btn ghost sm' }, label); b.onclick = function () { try { navigator.clipboard.writeText(txt); b.textContent = 'اتنسخ ✓'; setTimeout(function () { b.textContent = label; }, 1500); } catch (e) { b.textContent = 'انسخ يدوي'; } }; return b; };
+      api('portal/client-room/referral').then(function (r) {
+        if (!r || !r.code) return;
+        var wa = 'https://wa.me/?text=' + encodeURIComponent('سجّل في ديزل بكودي ' + r.code + ' من اللينك: ' + r.share_link);
+        var rows = (r.accounts || []).map(function (a) {
+          return h('tr', {}, h('td', {}, a.name + (a.test ? ' (تجربة)' : '')), h('td', { dir: 'ltr' }, a.phone || '—'), h('td', {}, a.active ? 'نشط' : 'لسه'), h('td', {}, String(a.closed_trips)), h('td', {}, money(a.reward_total)));
+        });
+        refBox.replaceChildren(
+          h('div', { class: 'panel', style: 'padding:12px' },
+            h('h3', { style: 'margin:0 0 6px' }, 'كود الإحالة بتاعك'),
+            h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' },
+              h('b', { class: 'mono', dir: 'ltr', style: 'font-size:22px;letter-spacing:2px' }, r.code),
+              copyBtn('نسخ الكود', r.code), copyBtn('نسخ اللينك', r.share_link),
+              h('a', { class: 'btn ghost sm', href: wa, target: '_blank', rel: 'noopener' }, 'إرسال واتساب')),
+            h('p', { class: 'muted', style: 'margin:6px 0;word-break:break-all' }, h('span', { dir: 'ltr' }, r.share_link)),
+            h('div', { class: 'rv-kpis' }, chip('جبتهم', r.brought), chip('نشطين', r.active), chip('رحلات مقفولة', r.closed_trips), chip('مستحق (ج)', r.rewards.eligible), chip('اتصرف (ج)', r.rewards.paid)),
+            h('p', { class: 'muted' }, r.rule),
+            rows.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['اللي جبته', 'الموبايل', 'الحالة', 'رحلات مقفولة', 'مكافآت (ج)'].map(function (x) { return h('th', {}, x); }))), h('tbody', {}, rows))) : null));
+      }).catch(function () { });
+    })();
+
     var docsList = (d.docs || []).length
       ? h('div', { class: 'rv-docs' }, d.docs.map(function (x) {
           return h('a', { class: 'rv-doc', href: x.url, target: '_blank', rel: 'noopener' },
@@ -173,7 +198,7 @@
       h('div', { class: 'rv-head' },
         h('h1', { class: 'dz-h1' }, 'غرفتي'),
         h('p', { class: 'muted rv-sub' }, (d.party ? d.party.name + ' · ' + d.party.code : '') + ' — نقلاتي وبوليصة كل نقلة ومدفوعاتي ومستنداتي، آخر تحديث ' + new Date(d.at).toLocaleString('ar-EG'))),
-      kpis, tabsEl, view);
+      kpis, refBox, tabsEl, view);
 
     function draw() {
       tabsEl.replaceChildren.apply(tabsEl, [['task', 'المهمة'], ['all', 'كل النقلات']].map(function (x) {

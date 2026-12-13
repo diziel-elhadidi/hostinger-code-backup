@@ -182,7 +182,7 @@ function geo(b, bad) {
 
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx; if (p[0] !== 'hr') return false;
-  if (!M.ALL.includes(u.role)) throw forbid();
+  if (!M.ALL.includes(u.role) && !require('./perms').can(u, 'employees', 'view')) throw forbid();
   const q = url.searchParams; const me = u.employee && empRow(u.employee) ? u.employee : null;
   const body = method === 'GET' ? {} : await readBody(req);
   const need = (e) => { if (!e) throw nf('الموظف غير موجود'); return e; };

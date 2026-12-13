@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B0F13">
+<meta name="robots" content="noindex, nofollow">
+<title>ديزل — غرفة الوكلاء</title>
+<link rel="stylesheet" href="/app/agent/agent.css?v=1">
+<link rel="stylesheet" href="/app/agent/onboarding.css?v=1">
+</head>
+<body>
+  <!-- شاشة البداية: حرف D بس، ٨٠٠ مللي، وبتظهر مرة واحدة في الجلسة -->
+  <div id="splash" aria-hidden="true">
+    <img class="splash-d" src="/app/agent/dz-mark.svg" alt="ديزل" width="913" height="671">
+  <div class="splash-t" id="splash-line">معًا لنقل أذكى</div>
+  </div>
+  <style>
+    #splash{position:fixed;inset:0;z-index:9999;background:#0B0F13;display:grid;place-items:center;transition:opacity .22s ease}
+    #splash.out{opacity:0}
+    #splash{grid-auto-rows:min-content;align-content:center;gap:10px}
+    #splash .splash-d{width:236px;height:auto;display:block}
+    #splash .splash-t{min-height:22px;color:#F1EEE6;font-size:14.5px;line-height:1.5;text-align:center;font-family:Alexandria,"Segoe UI",system-ui,sans-serif;font-weight:500}
+  </style>
+  <script>
+    (function () {
+      var s = document.getElementById('splash');
+      if (!s) return;
+      var seen = false;
+      try { seen = !!sessionStorage.getItem('dz_splash'); } catch (e) {}
+      if (seen) { s.parentNode.removeChild(s); return; }
+      setTimeout(function () {
+        s.classList.add('out');
+        setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 240);
+        try { sessionStorage.setItem('dz_splash', '1'); } catch (e) {}
+      }, 800);
+    })();
+  </script>
+
+<div class="app">
+  <header class="topbar">
+    <div class="who">
+      <div class="tb-name">غرفة الوكلاء</div>
+      <div class="tb-sub" id="tb-sub">—</div>
+    </div>
+    <button id="btn-refresh" class="icon-btn" type="button" title="تحديث">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
+    </button>
+  </header>
+
+  <main id="main" class="main">
+    <div class="card"><div class="empty">بيحمّل…</div></div>
+  </main>
+
+  <div id="sheet" class="sheet hidden" role="dialog" aria-modal="true">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <div id="sheet-title" class="sheet-title">—</div>
+        <button id="sheet-close" class="icon-btn" type="button">✕</button>
+      </div>
+      <div id="sheet-body" class="sheet-body"></div>
+    </div>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+</div>
+<script src="/app/agent/agent.js?v=1"></script>
+<script src="/app/agent/onboarding.js?v=1" data-app="agent"></script>
+</body>
+</html>

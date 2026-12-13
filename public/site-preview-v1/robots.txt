@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://diziel.app/sitemap.xml
+Sitemap: https://diziel.com/sitemap.xml

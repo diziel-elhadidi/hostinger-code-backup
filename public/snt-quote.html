@@ -119,6 +119,12 @@
   .fleet .rows .r .no { font-size: 15px; font-weight: 700; color: #dfe5ec; width: 12mm; }
   .fleet .rows .r b { font-size: 11px; color: #10263d; display: block; }
   .fleet .rows .r span { font-size: 8.5px; color: #6b7b8c; }
+  /* 2026-12-11: شبكة 3 في الصف — أسماء الأسطول من البيانات زي ما هي، من غير وصف */
+  .fleet .rows { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2mm 6mm; }
+  .fleet .rows .r { border-bottom: 1px solid #f1f4f8; padding: 2.2mm 0; gap: 3mm; }
+  .fleet .rows .r .no { width: 8mm; font-size: 11px; }
+  .fleet .rows .r b { font-size: 9.5px; }
+  .fleet .rows .r span { display: none; }
 
   /* ---------- price list ---------- */
   .loadbox {
@@ -248,7 +254,7 @@
       </div>
     </div>
   </div>
-  <div class="foot"><span class="tel q-phone">010 0019 2313</span><span>بأمان .. نوصل لأبعد نقطة</span></div>
+  <div class="foot"><span class="tel q-phone"></span><span>بأمان .. نوصل لأبعد نقطة</span></div>
 </section>
 
 <!-- ============ PAGE 3 — PRICE LIST ============ -->
@@ -283,7 +289,7 @@
       <div class="t"><b>24/7</b><span>متابعة الشحنة</span></div>
     </div>
   </div>
-  <div class="foot"><span class="tel q-phone">010 0019 2313</span><span>بأمان .. نوصل لأبعد نقطة</span></div>
+  <div class="foot"><span class="tel q-phone"></span><span>بأمان .. نوصل لأبعد نقطة</span></div>
 </section>
 
 <!-- ============ PAGE 4 — TERMS ============ -->
@@ -302,13 +308,13 @@
     <div class="tiles">
       <div class="t"><b style="font-size:10px">أسعار ثابتة وواضحة</b><span>جدول أسعار معتمد لكل خط بلا رسوم مخفية.</span></div>
       <div class="t"><b style="font-size:10px">متابعة مستمرة</b><span>تواصل مباشر معك من التحميل حتى التسليم.</span></div>
-      <div class="t"><b style="font-size:10px">تغطية مرنة</b><span>من الدبابة حتى التريال حسب حجم شحنتك.</span></div>
+      <div class="t"><b style="font-size:10px">تغطية مرنة</b><span>من نقل الربع حتى التريلا — حسب حجم شحنتك.</span></div>
     </div>
 
     <div class="ready">
       <b>جاهزين نبدأ معاكم</b>
       <span>لتأكيد العرض أو حجز أول نقلة، تواصلوا معنا مباشرة وفريقنا هيرتب كل التفاصيل.</span>
-      <div class="tel q-phone">010 0019 2313</div>
+      <div class="tel q-phone"></div>
       <span style="margin-top:3mm;color:#8a99a8;font-size:8px">SNT – Spider Network Transportation</span>
     </div>
 
@@ -323,7 +329,7 @@
       </div>
     </div>
   </div>
-  <div class="foot"><span class="tel q-phone">010 0019 2313</span><span>بأمان .. نوصل لأبعد نقطة</span></div>
+  <div class="foot"><span class="tel q-phone"></span><span>بأمان .. نوصل لأبعد نقطة</span></div>
 </section>
 
 <script>
@@ -384,6 +390,19 @@ function renderQuote(d){
   if (d.company) Array.prototype.forEach.call(document.querySelectorAll('.q-co'), function (el) { el.textContent = d.company; });
   if (d.company) Array.prototype.forEach.call(document.querySelectorAll('.q-sig-co'), function (el) { el.textContent = 'عن ' + d.company + ' (SNT)'; });
   if (d.phone) Array.prototype.forEach.call(document.querySelectorAll('.q-phone'), function (el) { el.textContent = d.phone; });
+
+  var fl = d.fleet || [];
+  var flBox = document.getElementById('q-fleet');
+  if (flBox && fl.length) {
+    flBox.innerHTML = '';
+    fl.forEach(function (name, i) {
+      var row = document.createElement('div'); row.className = 'r';
+      var no = document.createElement('div'); no.className = 'no'; no.textContent = String(i + 1).padStart(2, '0');
+      var box = document.createElement('div');
+      var b = document.createElement('b'); b.setAttribute('dir', 'auto'); b.textContent = name;
+      box.appendChild(b); row.appendChild(no); row.appendChild(box); flBox.appendChild(row);
+    });
+  }
 
   var terms = d.terms || [];
   var ol = document.getElementById('q-terms');

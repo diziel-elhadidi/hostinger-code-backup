@@ -62,8 +62,8 @@ function months() { try { return D.db.prepare('SELECT month, locked_by, locked_a
 
 function pendingIn(month) {
   const out = { ledger: 0, expenses: 0 };
-  try { out.ledger = D.db.prepare("SELECT COUNT(*) c FROM ledger WHERE 1=1" + D.noTest('ledger') + " AND substr(date,1,7)=? AND review='بانتظار الاعتماد' AND COALESCE(void,'')<>'نعم'").get(month).c; } catch (e) {}
-  try { out.expenses = D.db.prepare("SELECT COUNT(*) c FROM expenses WHERE 1=1" + D.noTest('expenses') + " AND substr(date,1,7)=? AND status='بانتظار الاعتماد'").get(month).c; } catch (e) {}
+  try { out.ledger = D.db.prepare("SELECT COUNT(*) c FROM ledger WHERE 1=1" + (D.hasTestCol('ledger') ? " AND CAST(COALESCE(is_test,0) AS INTEGER)=0" : '') + " AND substr(date,1,7)=? AND review='بانتظار الاعتماد' AND COALESCE(void,'')<>'نعم'").get(month).c; } catch (e) {}
+  try { out.expenses = D.db.prepare("SELECT COUNT(*) c FROM expenses WHERE 1=1" + (D.hasTestCol('expenses') ? " AND CAST(COALESCE(is_test,0) AS INTEGER)=0" : '') + " AND substr(date,1,7)=? AND status='بانتظار الاعتماد'").get(month).c; } catch (e) {}
   return out;
 }
 

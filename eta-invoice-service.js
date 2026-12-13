@@ -67,6 +67,11 @@ function resolveConfig(raw = {}) {
       // التوقيع بيتم بره الموديول ده (خدمة توقيع أو شهادة الختم الإلكتروني).
       enabled: Boolean(raw.ETA_SIGNING_ENABLED),
       signer: raw.ETA_SIGNER || null, // دالة async (documentJson) => signatures[]
+      // 2026-12-12: مكان توكن الختم الإلكتروني — كله من الإعدادات، ومفيش سر في الكود.
+      certPath: raw.ETA_CERT_PATH || null,       // مسار ملف الشهادة (PKCS#12/PEM) لو التوقيع بالملف
+      certSerial: raw.ETA_CERT_SERIAL || null,   // سيريال الشهادة لاختيارها من التوكن
+      pkcs11Lib: raw.ETA_PKCS11_LIB || null,     // مكتبة التوكن لو التوقيع عبر PKCS#11
+      pin: (function () { try { return require('./secrets').get('ETA_CERT_PIN', { actor: 'system', why: 'eta e-seal pin' }) || ''; } catch (e) { return ''; } })(),
     },
   };
   if (mode === 'live') {
@@ -280,7 +285,26 @@ function createService(rawConfig, deps = {}) {
   return { cfg, submit, buildInvoice, _tokens: tokens };
 }
 
-module.exports = { createService, buildInvoice, resolveConfig, EtaError };
+// 2026-12-12: حالة توكن الختم الإلكتروني — وجود/غياب بس، من غير أي قيمة.
+function signingStatus(raw) {
+  let cfg = null, err = null;
+  try { cfg = resolveConfig(raw || {}); } catch (e) { err = e.message; }
+  if (!cfg) return { ok: false, error: err };
+  const s = cfg.signing || {};
+  return {
+    ok: true,
+    mode: cfg.mode,
+    enabled: !!s.enabled,
+    signer_fn: typeof s.signer === 'function',
+    cert_path: !!s.certPath,
+    cert_serial: !!s.certSerial,
+    pkcs11_lib: !!s.pkcs11Lib,
+    pin_present: !!s.pin,
+    ready: !!(s.enabled && (typeof s.signer === 'function' || s.certPath || s.pkcs11Lib) && s.pin),
+    note: 'التوقيع CADES-BES على هاش SHA-256 للنسخة القانونية من المستند — التوقيع نفسه بيتم بره الموديول ده.'
+  };
+}
+module.exports = { createService, buildInvoice, resolveConfig, EtaError, signingStatus };
 
 /* ------------------------- self test (node eta-invoice-service.js) ------------------------- */
 if (require.main === module) {

@@ -76,7 +76,7 @@ function view(q, c, u, now) {
   return r;
 }
 const supHead = (f) => Object.assign(offerHead(f, null), { det_terms: f.det_terms_s || '', det_rate_s: f.det_rate_s ?? null });   // رسالة الطلب للمورد: الشرط وسعر يوم العطلة للمورد
-const offerHead = (f, u) => { const o = { code: f.code, from_place: f.from_place || '', to_place: f.to_place || '', cargo: f.cargo || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, status: f.status, client_name: f.client_name || '', date: f.date, market: f.market === 'نعم', det_terms: f.det_terms || '', calc: f.calc || '', calc_terms: f.calc_terms || '', currency: K.curOf(f.currency), s_currency: K.curOf(f.s_currency) }; if (u && seeC(u)) { o.price = f.price ?? null; o.unit_price = f.unit_price ?? null; o.commission = commOf(f); o.det_rate = f.det_rate ?? null; } if (u && seeS(u)) { o.det_rate_s = f.det_rate_s ?? null; o.det_terms_s = f.det_terms_s || ''; } return o; };
+const offerHead = (f, u) => { const o = { code: f.code, from_place: f.from_place || '', to_place: f.to_place || '', cargo: f.cargo || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, status: f.status, client_name: f.client_name || '', date: f.date, market: f.market === 'نعم', det_terms: f.det_terms || '', calc: f.calc || '', calc_terms: f.calc_terms || '', unit: f.unit || 'طن', unit_review: f.unit_review ? true : false   /* 2026-12-13: الوحدة مع السعر في العرض */, currency: K.curOf(f.currency), s_currency: K.curOf(f.s_currency) }; if (u && seeC(u)) { o.price = f.price ?? null; o.unit_price = f.unit_price ?? null; o.commission = commOf(f); o.det_rate = f.det_rate ?? null; } if (u && seeS(u)) { o.det_rate_s = f.det_rate_s ?? null; o.det_terms_s = f.det_terms_s || ''; } return o; };
 
 function summary(rows, of_, u, now) {
   const live = rows.filter(q => q.status !== ST.void); const priced = live.filter(q => PRICED.includes(q.status) && q.price != null); const acc = live.filter(q => q.status === ST.accepted); const market = !!of_ && of_.market === 'نعم';
@@ -171,6 +171,18 @@ function doAccept(q, f, rows, by, via, note) {
   const now = D.now(); const left = Math.max(1, need(f) - taken(rows)); const take = Math.min(+q.trucks || 1, left); const cp = clientPrice(Object.assign({}, q, { client_price: null }), f); const mins = cancelMinutes();
   set(q.code, { status: ST.accepted, decided_by: by, decided_at: now, decision_note: note || null, accepted_at: now, accepted_via: via, client_price: cp, commission_pct: commOf(f), take, confirm_at: null, confirm_by: null, cancel_until: mins > 0 ? new Date(Date.now() + mins * 60000).toISOString() : null, withdrawn_at: null, withdraw_note: null, client_notified_at: null, client_notified_by: null });
   toSupplier(q.supplier, { title: 'عرضك اتقبل مبدئيًا — أكّد التنفيذ', body: `${routeTxt(f)} • ${take} شاحنة.${mins > 0 ? ` أكّد التنفيذ خلال ${mins} دقيقة من تطبيقك. لو ما أكدتش، العرض ينتهي ميعاد تأكيده ومش ملزم لأي طرف.` : ' أكّد التنفيذ من تطبيقك.'}`, tag: q.code });
+  // 2026-12-11 (EX-000040): السحب لحظة القبول — النقلات المفتوحة على نفس العرض والمورد بتاخد سعر عرض المورد المقبول فورًا، والخانات الفاضية بس
+  try {
+    const opsQ = D.db.prepare("SELECT * FROM operations WHERE offer=? AND supplier_snap=? AND status<>'ملغاة'").all(q.offer, q.supplier);
+    for (const o of opsQ) {
+      const rt = opRates(f, Object.assign({}, q, { status: ST.accepted, client_price: cp }), o.calc, o.qty_plan);
+      const patch = {};
+      if (rt.s_rate != null && (o.s_rate == null || o.s_rate === '')) patch.s_rate = rt.s_rate;
+      if (rt.s_lump && !o.s_calc) patch.s_calc = M.CALC_LUMP;
+      if (rt.c_rate != null && (o.c_rate == null || o.c_rate === '')) patch.c_rate = rt.c_rate;
+      if (Object.keys(patch).length) { D.update('operations', o.code, patch, by); D.audit(by, 'quote_accept_pull', 'operations', o.code, { quote: q.code, patch }); }
+    }
+  } catch (e) { try { console.error('[accept-pull]', e && e.message); } catch (_) {} }
   return { client_price: cp, take, covered: taken(rows) + take >= need(f) };
 }
 // العدد المطلوب اكتمل: باقي العروض المفتوحة تتقفل (وبترجع تتفتح لو المورد المقبول انسحب)

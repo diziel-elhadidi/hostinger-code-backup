@@ -88,7 +88,7 @@ ${['/wa-track.js', ...scripts].map(x => `<script src="${esc(x)}?v=${v}" defer></
 <body class="sx">
 <header class="sx-top"><a class="sx-logo" href="/" aria-label="${esc(b)} — الرئيسية">${b === 'ديزل' ? '<img class="lg-l" src="/img/logo-v2.png" alt="Diziel - ديزل" width="767" height="220"><img class="lg-d" src="/img/logo-light-v2.png" alt="Diziel - ديزل" width="767" height="220">' : `<b>${esc(b)}</b><i></i>`}</a>
 <nav class="sx-nav" aria-label="روابط الموقع"><a href="/heavy-transport-egypt">النقل الثقيل</a><a href="/cargo">الحمولات</a><a href="/prices">أسعار النقل</a><a href="/routes">خطوط النقل</a><a href="/trucks">أنواع الشاحنات</a><a href="/faq">أسئلة شائعة</a></nav>
-<a class="sx-btn" href="/#calc">احسب السعر</a></header>
+<a class="sx-btn line" href="/staff/">دخول لوحة التشغيل</a><a class="sx-btn" href="/#calc">احسب السعر</a></header>
 ${band}<main class="sx-main">${rest}</main>
 <footer class="sx-foot"><div class="sx-foot-in"><div class="sx-fc">${b === 'ديزل' ? '<img src="/img/logo-light-v2.png" alt="Diziel - ديزل" width="767" height="220" class="sx-flogo">' : `<b>${esc(b)}</b>`}<p>نقل بري للبضائع بين محافظات مصر، مع تتبع مباشر لشحنتك.</p><div class="sx-nap">${legal() ? `<span>${esc(legal())}</span>` : ''}${napHtml()}</div></div>
 <nav class="sx-fc" aria-label="خدماتنا"><h4>خدماتنا</h4><a href="/heavy-transport-egypt">النقل الثقيل في مصر</a><a href="/international">النقل الدولي (السعودية، ليبيا، السودان)</a><a href="/road-freight-egypt">النقل البري للبضائع</a><a href="/heavy-loads">الحمولات الثقيلة</a><a href="/cargo">أنواع الحمولات</a><a href="/trucks">أنواع الشاحنات</a></nav>
@@ -246,7 +246,7 @@ function homeHtml(base, raw) {
   const head = `<link rel="canonical" href="${esc(base)}/">\n<meta property="og:type" content="website"><meta property="og:locale" content="ar_EG"><meta property="og:site_name" content="${esc(brandT())}"><meta property="og:title" content="${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(base)}/"><meta property="og:image" content="${esc(base)}/icons/site-512.png">\n` + s.ld.map(x => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n');
   return raw.replace(/<title>[^<]*<\/title>/, `<title>${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر وتتبع مباشر</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(desc)}">`).replace('<!--manifest-->', '<!--manifest-->\n' + head)
-    .replace('<div id="app"></div>', `<div id="app">${s.html}</div>`);
+    .replace('<div id="app"></div>', `<a class="dz-login-fab" href="/staff/" style="position:fixed;top:22px;left:20px;z-index:2147483000;display:inline-flex;align-items:center;background:#4CB3CD;color:#06121a;font:600 14px/1 system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;padding:11px 18px;border-radius:999px;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.35)">دخول لوحة التشغيل</a><div id="app">${s.html}</div>`);
 }
 
 // ---- صفحة الأسعار ----

@@ -31,6 +31,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (p[0] === 'driver' && p[1] === 'stage' && method === 'POST') {
     const dc = driverOf(u); if (!dc) throw forbid('هذه الصفحة لحسابات السائقين فقط');
     const b = await readBody(req, 4000); const st = +b.stage; if (!DRIVER_STAGES.includes(st)) throw bad('مرحلة غير صالحة');
+    const odo = (b.odo != null && isFinite(+b.odo) && +b.odo > 0) ? +b.odo : null;   // عداد الكيلومترات من السواق
     const o = D.db.prepare("SELECT code,status,client_ok,delivery_date FROM operations WHERE driver=?" + D.noTest('operations') + " AND status IN ('جاري التنفيذ','تم التحميل','في الطريق') ORDER BY start_date DESC, rowid DESC LIMIT 1").get(dc); if (!o) throw bad('لا توجد رحلة جارية');
     if (o.client_ok && o.client_ok !== 'موافق') throw bad('الرحلة في انتظار موافقة العميل على الشاحنة.');
     const need = { 6: 'جاري التنفيذ', 7: 'جاري التنفيذ', 9: 'تم التحميل', 11: 'في الطريق', 12: 'في الطريق' }[st];
@@ -42,7 +43,11 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const to = STATUS_OF[st];
     D.tx(() => {
       rec(o.code, st, { user: u.username, role: u.role, event_at: at, lat: isFinite(+b.lat) ? +b.lat : null, lng: isFinite(+b.lng) ? +b.lng : null });
-      if (to) { const patch = { status: to }; if (st === 12 && !o.delivery_date) patch.delivery_date = new Date().toISOString().slice(0, 10); D.update('operations', o.code, patch, u.username); }
+      const patch = {}; if (to) { patch.status = to; if (st === 12 && !o.delivery_date) patch.delivery_date = new Date().toISOString().slice(0, 10); }
+      if (st === 6 && odo != null) patch.odo_start = odo;
+      if (st === 12 && odo != null) patch.odo_end = odo;
+      if (Object.keys(patch).length) D.update('operations', o.code, patch, u.username);
+      if (st === 12) require('./odo').settle(o.code);
     }); D.bump();
     if (to) { try { require('./notify').tripStage(o.code, to, u); } catch (e) {} }
     return send(res, 200, { ok: true, status: to || o.status, stages: view(o.code) }), true; }

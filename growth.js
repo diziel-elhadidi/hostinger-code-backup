@@ -33,22 +33,15 @@ function itemClean(b, bad, cur) {
 // ---------- الحملات ----------
 const nextCampaign = () => { const r = D.db.prepare("SELECT code FROM campaigns WHERE 1=1" + D.noTest('campaigns') + " ORDER BY id DESC LIMIT 1").get(); return 'CMP-' + String(r ? parseInt(r.code.slice(4), 10) + 1 : 1).padStart(3, '0'); };
 function campaignStats(code) {
-  const s = D.db.prepare("SELECT COUNT(*) n, SUM(status='approved') ok FROM signups WHERE 1=1' + D.noTest('signups') + ' AND campaign=?").get(code); const c = D.db.prepare('SELECT COUNT(*) n, COALESCE(SUM(views),0) v, COALESCE(SUM(clicks),0) k, COALESCE(SUM(leads),0) l FROM content_items WHERE campaign=? AND status!=?').get(code, 'cancelled');
+  const s = D.db.prepare("SELECT COUNT(*) n, SUM(status='approved') ok FROM signups WHERE 1=1" + D.noTest('signups') + " AND campaign=?").get(code); const c = D.db.prepare('SELECT COUNT(*) n, COALESCE(SUM(views),0) v, COALESCE(SUM(clicks),0) k, COALESCE(SUM(leads),0) l FROM content_items WHERE campaign=? AND status!=?').get(code, 'cancelled');
   return { signups: s.n || 0, approved: s.ok || 0, content: c.n, views: c.v, clicks: c.k, leads: c.l };
 }
 // ---------- المكافآت ----------
 // المُحال = حساب سجّل وفي طلبه referrer (رقم موبايل حساب موجود). أول رحلة مقفولة له (كطرف أو سائق) بتخلّي المكافأة "مستحقة".
 function sweepRewards() {
-  const S0 = D.getSettings(); if (S0.rewards_enabled === false) return 0; const val = Number.isFinite(+S0.reward_referral_value) && +S0.reward_referral_value >= 0 ? +S0.reward_referral_value : 0;
-  const c = K.computeAll(); let added = 0;
-  const rows = D.db.prepare("SELECT s.id, s.user_id, s.kind, s.referrer, u.party, u.username FROM signups s JOIN users u ON u.id=s.user_id WHERE 1=1" + D.noTest('signups','s') + " AND s.referrer IS NOT NULL AND s.status='approved' AND u.party IS NOT NULL").all();
-  for (const r of rows) {
-    const refUser = D.db.prepare('SELECT id, username, role, party FROM users WHERE phone=? OR username=?').get(r.referrer, r.referrer); if (!refUser || refUser.id === r.user_id) continue;
-    const isDriver = r.kind === 'driver'; const closed = c.R.operations.filter(o => o.status === 'مقفلة مالياً' && (isDriver ? o.driver === r.party : r.kind === 'client' ? o.client === r.party : (o.supplier === r.party || o._o1 === r.party || o._o2 === r.party))).sort((a, b) => (a.delivery_date || a.start_date || '').localeCompare(b.delivery_date || b.start_date || ''));
-    if (!closed.length) continue; const o = closed[0];
-    const ins = D.db.prepare("INSERT OR IGNORE INTO rewards(referrer_user,referrer_name,referred_kind,referred_code,trip,amount,status,created_at) VALUES(?,?,?,?,?,?,?,?)").run(refUser.id, refUser.username, r.kind, r.party, o.code, val, 'eligible', D.now()); if (ins.changes) { added++; D.audit('system', 'reward_eligible', 'rewards', r.party, { trip: o.code, referrer: refUser.username }); }
-  }
-  return added;
+  // 2026-12-11 (EX-000041): المكافآت مصدرها واحد — referral.js (على الحساب نفسه، وكل رحلة مقفولة).
+  // النسخة القديمة كانت بتكتب بالمخطط القديم من غير referred_user، و INSERT OR IGNORE كان بياكل الخطأ بصمت.
+  try { const r = require('./referral').sweep(); return r && r.added ? r.added : 0; } catch (e) { return 0; }
 }
 const rewardView = (r) => ({ id: r.id, referrer: r.referrer_name, referred_kind: r.referred_kind, referred: r.referred_code, trip: r.trip, amount: r.amount, status: r.status, status_label: { eligible: 'مستحقة', paid: 'اتصرفت', void: 'ملغية' }[r.status], note: r.note || '', created_at: r.created_at, decided_at: r.decided_at || null });
 // ---------- اقتراح كابشن من قوالب (من غير AI ومن غير تكلفة) ----------
@@ -94,6 +87,8 @@ const aiStatus = () => { const S0 = D.getSettings(); return { enabled: S0.ai_age
 
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
   if (p[0] !== 'growth') return false; const ok = (x) => (send(res, 200, x), true);
+  // 2026-12-11 (EX-000041): تقرير الإحالة لكل مستقطب — نفس صلاحية تقرير المستقطبين (incomplete.js)
+  if (p[1] === 'referrers' && method === 'GET') { const RR = ['admin', 'executive', 'data', 'sales']; if (!RR.includes(u.role)) throw forbid('تقرير الإحالة للإدارة والمبيعات والبيانات'); return ok(require('./referral').report()); }
   if (!mayEdit(u) && !mayRewards(u)) throw forbid('مركز النمو للإدارة والمبيعات والحسابات');
   const sub = p[1];
   if (sub === 'meta' && method === 'GET') return ok({ channels: CHANNELS, audiences: AUDIENCES, kinds: KINDS, states: STATES, social: socialLinks(), ai: aiStatus(), rewards: { enabled: D.getSettings().rewards_enabled !== false, value: +D.getSettings().reward_referral_value || 0 } });
@@ -121,12 +116,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   // ----- تقرير أسبوعي -----
   if (sub === 'report' && method === 'GET') { if (!mayEdit(u)) throw forbid(); const to = (url.searchParams.get('to') || K.todayISO()).slice(0, 10); const from = (url.searchParams.get('from') || new Date(Date.parse(to) - 6 * 86400000).toISOString().slice(0, 10)).slice(0, 10);
     const rows = D.db.prepare("SELECT * FROM content_items WHERE 1=1" + D.noTest('content_items') + " AND status!='cancelled' AND substr(COALESCE(published_at, scheduled_at, created_at),1,10) BETWEEN ? AND ?").all(from, to); const by = {}; for (const r of rows) { const x = by[r.channel] || (by[r.channel] = { items: 0, published: 0, views: 0, clicks: 0, leads: 0 }); x.items++; if (r.status === 'published') x.published++; x.views += r.views || 0; x.clicks += r.clicks || 0; x.leads += r.leads || 0; }
-    const sg = D.db.prepare("SELECT COUNT(*) n, SUM(status='approved') ok FROM signups WHERE 1=1' + D.noTest('signups') + ' AND substr(created_at,1,10) BETWEEN ? AND ?").get(from, to);
+    const sg = D.db.prepare("SELECT COUNT(*) n, SUM(status='approved') ok FROM signups WHERE 1=1" + D.noTest('signups') + " AND substr(created_at,1,10) BETWEEN ? AND ?").get(from, to);
     return ok({ from, to, by_channel: by, signups: { new: sg.n || 0, approved: sg.ok || 0 }, campaigns: D.db.prepare("SELECT code,name FROM campaigns WHERE 1=1" + D.noTest('campaigns') + " AND active=1").all().map(c => Object.assign(c, campaignStats(c.code))), note: 'الأرقام بتتدخل يدوي على كل محتوى، والتسجيلات من النظام.' }); }
   // ----- المكافآت -----
   if (sub === 'rewards') {
     if (!mayRewards(u)) throw forbid('المكافآت للإدارة والحسابات');
-    if (method === 'GET') { sweepRewards(); const rows = D.db.prepare('SELECT * FROM rewards ORDER BY id DESC LIMIT 300').all(); return ok({ rewards: rows.map(rewardView), totals: { eligible: r2(rows.filter(r => r.status === 'eligible').reduce((a, r) => a + r.amount, 0)), paid: r2(rows.filter(r => r.status === 'paid').reduce((a, r) => a + r.amount, 0)), count: rows.length }, rule: 'المكافأة بعد أول رحلة مقفولة للمُحال فقط. القيمة من الإعدادات (0 لحد بعد الدخل).' }); }
+    if (method === 'GET') { sweepRewards(); const rows = D.db.prepare('SELECT * FROM rewards ORDER BY id DESC LIMIT 300').all(); return ok({ rewards: rows.map(rewardView), totals: { eligible: r2(rows.filter(r => r.status === 'eligible').reduce((a, r) => a + r.amount, 0)), paid: r2(rows.filter(r => r.status === 'paid').reduce((a, r) => a + r.amount, 0)), count: rows.length }, rule: 'المكافأة بتتسجل على كل رحلة مقفولة للمُحال، ومكافأة واحدة على النقلة مهما كان عدد المُحيلين. القيمة من الإعدادات (0 لحد بعد الدخل).' }); }
     if (method === 'POST' && p[2] && p[3]) { if (!M.MANAGERS.includes(u.role)) throw forbid('صرف المكافآت للإدارة'); const b = await readBody(req); const r = D.db.prepare('SELECT * FROM rewards WHERE id=?').get(+p[2]); if (!r) throw nf('المكافأة غير موجودة'); if (r.status !== 'eligible') throw bad('المكافأة اتقرّر فيها قبل كده.'); const note = clip(b.note, 200);
       if (p[3] === 'pay') { if (!(r.amount > 0)) throw bad('قيمة المكافأة صفر. حدد القيمة من الإعدادات الأول.'); } else if (p[3] !== 'void') throw nf(); if (note.length < 3) throw bad('اكتب ملاحظة القرار');
       D.db.prepare('UPDATE rewards SET status=?, note=?, decided_at=?, decided_by=? WHERE id=? AND status=?').run(p[3] === 'pay' ? 'paid' : 'void', note, D.now(), u.username, r.id, 'eligible'); D.audit(u.username, 'reward_' + p[3], 'rewards', String(r.id), { amount: r.amount }); return ok({ ok: true }); }

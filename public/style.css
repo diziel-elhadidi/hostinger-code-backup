@@ -1449,7 +1449,6 @@ body.dz-gopen .sys-body,body.dz-gopen .dz-wrap{padding-inline-start:380px}
 @font-face{font-family:'Cairo';font-style:normal;font-weight:600;font-display:swap;src:url('/fonts/Cairo-600-arabic.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
 @font-face{font-family:'Cairo';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/Cairo-700-arabic.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
 
-
 .lx-site{font-family:DZFrank,DZReadex,system-ui,sans-serif;background:var(--bg);color:var(--ink);overflow-x:hidden}
 .lx-site h1,.lx-site h2,.lx-site h3,.lx-site h4{font-family:DZReadex,DZFrank,system-ui,sans-serif;color:var(--ink)}
 .lx-site .btn.gold,.lx-site .btn.purple{background:var(--accent);color:var(--on-accent);border-color:var(--accent);border-radius:12px;min-height:44px;padding:10px 20px;font-weight:700}
@@ -2583,18 +2582,15 @@ body:has(.dz-upd-bar) .dz-tabs{bottom:0 !important}
 .dz-upd-bar .dz-upd-x{position:absolute;top:6px;inset-inline-start:10px;flex:none;background:transparent;border:0;color:var(--id-on-brand);opacity:.7;font-size:18px;line-height:1;padding:4px 8px;cursor:pointer}
 .dz-upd-bar{padding-inline-start:42px}
 
-
 /* 2026-12-06 (طلب محمد — الخطوة 1 و2): نافذة الطلب تاخد طول المحتوى في الخطوات القصيرة، ومحتواها له مساحة سفلية كاملة قبل الفوتر */
 .overlay:has(.dz-req-modal){align-items:flex-end !important}
 .dz-req-modal{height:auto !important;max-height:calc(100dvh / var(--fs-zoom,1)) !important}
 .dz-req-modal>.modal-b{padding-bottom:calc(28px + env(safe-area-inset-bottom)) !important}
 
-
 /* 2026-12-06: شرائح نوع البضاعة مضغوطة عشان الـ12 نوع يبانوا كلهم في الخطوة 1 على 412 */
 .dz-cargo-chips{display:flex;flex-wrap:wrap;gap:6px}
 .dz-cargo-chips .btn{min-height:0;padding:6px 9px;font-size:12.5px;line-height:1.25;border-radius:9px}
 .dz-cargo-chips .btn.sm{min-height:0}
-
 
 /* 2026-12-06: شرائح نوع البضاعة — نسخة حاسمة (قواعد اللمس العامة كانت بتفرض 44 بكسل ارتفاع) */
 .dz-cargo-chips .btn,.dz-cargo-chips .btn.sm{min-height:0 !important;height:auto !important;padding:5px 9px !important;font-size:12.5px !important;line-height:1.2 !important;border-radius:9px !important}
@@ -2777,7 +2773,6 @@ html[data-theme="dark"] #main .seg[aria-label="نوع المهام"] > .btn:not(
 .dz-tyline .lnk{background:none;border:0;color:var(--accent);font:inherit;font-size:12.5px;cursor:pointer;padding:0 2px;text-decoration:underline}
 @media (max-width:360px){.dz-hero2{grid-template-columns:1fr}.dz-track{grid-template-columns:1fr}}
 
-
 /* 2026-12-07 (محمد): «وفر مساحة» — صفحة الطلب على الموبايل: مسافات أقل وحقول قصيرة جنب بعض */
 .dz-req-modal .modal-b { padding: 10px 12px 4px; }
 .dz-req-modal .field { margin-bottom: 5px; }
@@ -2792,7 +2787,6 @@ html[data-theme="dark"] #main .seg[aria-label="نوع المهام"] > .btn:not(
 .dz-req-modal .btn.ghost, .dz-req-modal .pt-btns .btn { padding: 6px 8px; font-size: 12px; }
 .dz-req-modal .tpick .chip { padding: 5px 8px; font-size: 12px; }
 .dz-req-modal .dz-req-badge { font-size: 11.5px; padding: 4px 8px; }
-
 
 /* 2026-12-07 (محمد): شريط الخريطة المصغّر + علامة الشرح المختصرة */
 .dz-req-modal .dz-strip { position: relative; display: flex; align-items: center; gap: 8px; background: #0C2632;color: var(--id-on-brand); border-radius: 10px; padding: 5px 8px; margin: 0 0 6px; font-size: 12px; cursor: pointer; }
@@ -2939,7 +2933,6 @@ body:has(.dz-tabs) .asst-fab,body:has(.dz-tabs) #asst-fab{bottom:calc(88px + env
 .bar:has(> [data-agsec]) > .btn{ padding:5px 12px; font-size:13px }
 [data-agsec].btn{ padding:5px 12px; font-size:13px; white-space:nowrap }
 
-
 /* ===== إصلاحات الوضع الغامق: خلفيات فاتحة محروقة (2026-12-08) ===== */
 html[data-theme="dark"] thead tr.f th{background:color-mix(in srgb, #EEF1F8 16%, var(--id-bg))}
 html[data-theme="dark"] tbody tr:hover{background:color-mix(in srgb, #F6F8FD 16%, var(--id-bg))}
@@ -2971,3 +2964,15 @@ html[data-theme="dark"] .dz-req-modal .modal-b .dz-req-badge{background:var(--id
 html[data-theme="dark"] .pend-banner{background:color-mix(in srgb, #FFF8E6 16%, var(--id-bg))}
 html[data-theme="dark"] .dz-acc{background:var(--id-card)}
 html[data-theme="dark"] body.brand .btn.dz-menu-item:hover,.dz-menu-item:hover{background:color-mix(in srgb, #DAE8EE 16%, var(--id-bg))}
+
+
+
+
+/* 2026-12-13: مساحة سفلية — الأزرار العايمة (المساعد) متغطيش آخر صفوف المحتوى */
+.shell #main{padding-bottom:120px}
+@media(max-width:640px){.shell #main{padding-bottom:150px}}
+
+/* 2026-12-13: «دليل الخطوات» طبقة فوق المحتوى — مفيش زنق للوحة ولا فراغ أبيض (طلب المالك) */
+body.dz-gopen .sys-body, body.dz-gopen .dz-wrap { padding-inline-start: 0 !important; }
+.dz-gdrawer { box-shadow: 0 0 0 100vmax rgba(4, 12, 20, .35), -8px 0 32px rgba(0, 0, 0, .22) !important; }
+@media (max-width: 640px) { .dz-gdrawer { width: 100vw !important; max-width: 100vw !important; } }

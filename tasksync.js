@@ -29,7 +29,7 @@ function collect(db) {
 
   // 1) رحلات لسه مفتوحة
   try {
-    const rows = db.prepare("SELECT code,status,start_date,driver,truck,offer FROM operations WHERE 1=1" + D.noTest('operations') + " AND status IN (" + OPEN_OPS.map(() => '?').join(',') + ") AND (is_test IS NULL OR is_test = 0)").all(...OPEN_OPS);
+    const rows = db.prepare("SELECT code,status,start_date,driver,truck,offer FROM operations WHERE 1=1" + require('./db').noTest('operations') + " AND status IN (" + OPEN_OPS.map(() => '?').join(',') + ") AND (is_test IS NULL OR is_test = 0)").all(...OPEN_OPS);
     for (const r of rows) add('op:' + r.code, {
       title: 'متابعة الرحلة ' + r.code + ' — ' + r.status,
       assignee: ROLE_OPS, due: r.start_date || null,
@@ -112,13 +112,13 @@ function run(D, force) {
   const want = collect(db);
   let created = 0, closed = 0, updated = 0;
   const have = new Map(db.prepare('SELECT id,code,title,status,auto_key FROM tasks WHERE auto_key IS NOT NULL').all().map((r) => [r.auto_key, r]));
-  const ins = db.prepare('INSERT INTO tasks(code,title,project,assignee,due,priority,status,related,details,created_at,updated_at,created_by,auto_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');
+  const ins = db.prepare('INSERT INTO tasks(code,title,project,assignee,due,priority,status,related,details,created_at,updated_at,created_by,auto_key,req_text,origin_source,origin_ref,target_output,target_receiver,close_criteria,sec_audience,sec_sensitive,sec_level) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');   // 2026-12-13: المهام الآلية بتتفتح كاملة بالحقول التسعة
   for (const [key, t] of want) {
     const cur = have.get(key);
     if (!cur) {
       const code = 'AUTO-' + crypto.createHash('md5').update(key).digest('hex').slice(0, 8).toUpperCase();
       try {
-        ins.run(code, t.title, PROJECT, t.assignee || '', t.due || null, t.priority || 'متوسطة', 'جديدة', t.related || '', t.details || '', now, now, AUTO_BY, key);
+        ins.run(code, t.title, PROJECT, t.assignee || '', t.due || null, t.priority || 'متوسطة', 'جديدة', t.related || '', t.details || '', now, now, AUTO_BY, key, t.title + (t.details ? ' — ' + t.details : ''), 'مزامنة آلية: ' + PROJECT, t.related || key, 'إقفال البند: ' + t.title, t.assignee || 'الإدارة', 'دليل إقفال على البند (لينك/صورة/فيديو)', t.assignee || 'الإدارة', 'لا', 'عادي');
         created++;
       } catch (e) { /* كود مكرر */ }
     } else if (cur.title !== t.title || cur.status === 'مكتملة') {

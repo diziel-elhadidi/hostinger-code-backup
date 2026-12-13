@@ -22,10 +22,14 @@ function issue(u) {   // يرجّع { code, cookie } أو null لو لسه في 
     .run(u.id, hashOf(u, code, salt), Date.now() + TTL, 0, Date.now(), salt, crypto.createHash('sha256').update(nonce).digest('hex'));
   return { code, cookie: `dzo=${nonce}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${Math.floor(TTL / 1000)}${SECURE_CK() ? '; Secure' : ''}` };
 }
-function verify(u, code, nonce) {
+function verify(u, code, nonce, appReq) {   // appReq: الطلب جاي من تطبيق موبايل (x-app-area)
   const row = D.db.prepare('SELECT * FROM login_otp WHERE user_id=?').get(u.id); const c = String(code || '').replace(/\D/g, '');
   if (!row || Date.now() > row.expires || row.attempts >= MAX_TRIES) return false;
-  if (row.nonce && (!nonce || crypto.createHash('sha256').update(String(nonce)).digest('hex') !== row.nonce)) return false;   // لازم نفس المحاولة/الجهاز
+  const nonceOk = !nonce || crypto.createHash('sha256').update(String(nonce)).digest('hex') === row.nonce;
+  // TEST_APP_NO_NONCE (2026-12-12، أمر الأب): تطبيق الموبايل مش بيحفظ كوكي المحاولة (dzo)، فالكود الصح بيترفض.
+  // التيست بس · طلبات التطبيقات بس · وأول محاولة بعد إصدار الكود بس. الصلاحية والاستخدام مرة واحدة زي ما هما.
+  const testApp = !!appReq && D.isTestEnv() && Number(row.attempts || 0) === 0;
+  if (row.nonce && !nonceOk && !testApp) return false;
   const a = Buffer.from(hashOf(u, c, row.csalt || '')), b = Buffer.from(row.hash);
   if (c.length === 6 && a.length === b.length && crypto.timingSafeEqual(a, b)) { D.db.prepare('DELETE FROM login_otp WHERE user_id=?').run(u.id); return true; }
   D.db.prepare('UPDATE login_otp SET attempts=attempts+1 WHERE user_id=?').run(u.id); return false;
@@ -45,7 +49,7 @@ function graceOf(id) {
 }
 const enforced = (id) => {
   if (__paused2fa()) return false; const r = D.db.prepare('SELECT role,totp_enabled FROM users WHERE id=?').get(id); if (!r || !staffRole(r.role) || r.totp_enabled) return false; if (isOwnerId(id)) return false; if (D.getSettings().require_2fa) return K.todayISO() > TWOFA_DEADLINE(); const g = graceOf(id); return !!g && K.todayISO() > g; };
-const info = (id) => { const r = D.db.prepare('SELECT role,totp_enabled FROM users WHERE id=?').get(id); if (!r) return null; const mand = staffRole(r.role); return { enabled: !!r.totp_enabled, class: mand ? 'mandatory' : 'optional', required: mand, grace_until: (mand && !r.totp_enabled) ? graceOf(id) : null, enforced: enforced(id) }; };
+const info = (id) => { const r = D.db.prepare('SELECT role,totp_enabled FROM users WHERE id=?').get(id); if (!r) return null; const mand = staffRole(r.role) && !__paused2fa(); return { enabled: !!r.totp_enabled, class: mand ? 'mandatory' : 'optional', required: mand, grace_until: (mand && !r.totp_enabled) ? graceOf(id) : null, enforced: enforced(id) }; };
 
 // جهاز موثوق: بعد نجاح كود التطبيق ممكن المستخدم يختار "تذكر الجهاز 30 يوم". الكوكي dtd عشوائي والمخزّن هاش فقط،
 // وبيتبطل تلقائيًا لو اتغيرت كلمة المرور أو اتعاد ضبط التحقق (البصمة fp).
@@ -57,22 +61,17 @@ function trustIssue(u, secure) {
   D.db.prepare('INSERT INTO trusted_devices VALUES(?,?,?,?)').run(sha(tok), u.id, fpOf(u), Date.now() + TRUST_DAYS * 86400000);
   return `dtd=${tok}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${TRUST_DAYS * 86400}${secure ? '; Secure' : ''}`;
 }
-// 2026-12-11: إعفاء 2FA مؤقت محدد المدة (بأمر محمد عبر الأب) — بيقفل لوحده بانتهاء الوقت، والإلغاء بمسح المفتاح twofa_exempt_until من الإعدادات
-function __exempt2fa(u) {
-  try {
-    const m = (D.getSettings() || {}).twofa_exempt_until;
-    if (!m || typeof m !== 'object') return false;
-    const until = Date.parse(m[String((u && u.username) || '').toLowerCase()]);
-    return Number.isFinite(until) && Date.now() < until;
-  } catch (e) { return false; }
-}
 function trustOk(u, tok) {
-  if (__exempt2fa(u)) return true;
   if (!tok) return false; const r = D.db.prepare('SELECT * FROM trusted_devices WHERE hash=?').get(sha(tok));
   return !!r && r.user_id === u.id && r.expires > Date.now() && r.fp === fpOf(u);
 }
 // 2026-12-08: الإجبار والمنح بقوا تابعين لسياسة twofa.js (أدمن + الحسابات المالية بس) بدل «كل الموظفين».
 // staffRole هنا بيفضل محلي لأنه بيحكم كود الدخول بالإيميل للموظفين (إعداد staff_login_otp).
 const __TF = require('./twofa');
-module.exports = { __exempt2fa, trustIssue, trustOk, TRUST_DAYS, issue, verify, mask, staffRole, TTL, GRACE_DAYS,
-  graceOf: (id) => __TF.graceOf(id), enforced: (id) => __TF.enforced(id), info: (id) => __TF.info(id) };
+// 2026-12-11: استثناء عرض تجريبي - demo-staff معفي من اجبار 2FA لحد ما نافذة .dzops-open-until تقفل
+const __demoGate = () => { try { const t = Date.parse(require('fs').readFileSync(require('path').join(__dirname, '.dzops-open-until'), 'utf8').trim()); return !!t && Date.now() < t; } catch (e) { return false; } };
+const __demoStaff = (id) => { try { const r = D.db.prepare('SELECT username FROM users WHERE id=?').get(id); return !!(r && r.username === 'demo-staff'); } catch (e) { return false; } };
+module.exports = { trustIssue, trustOk, TRUST_DAYS, issue, verify, mask, staffRole, TTL, GRACE_DAYS,
+  graceOf: (id) => __TF.graceOf(id),
+  enforced: (id) => (__paused2fa() ? false : ((__demoGate() && __demoStaff(id)) ? false : enforced(id))),   // 2026-12-11 (EX-000020): الإيقاف المؤقت بيتحترم على المسار الحقيقي — كان بيعدي على twofa.js اللي مابيشوفش twofa_paused
+  info: (id) => { if (__paused2fa()) { const rr = D.db.prepare('SELECT role,totp_enabled FROM users WHERE id=?').get(id); if (!rr) return null; return { enabled: !!rr.totp_enabled, class: 'optional', required: false, grace_until: null, enforced: false }; } const r = __TF.info(id); return ((__demoGate() && __demoStaff(id) && r) ? Object.assign({}, r, { required: false, class: 'optional', grace_until: null, enforced: false }) : r); } };

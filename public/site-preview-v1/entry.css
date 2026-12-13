@@ -4,7 +4,6 @@ html,body,#root{margin:0;min-height:100%}body{background:var(--ds-page, #fff)}.d
 .dz-dlrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .dz-dlrow .dz-btn{font-size:13.5px;padding:9px 13px;display:inline-flex;align-items:center;gap:6px;line-height:1}
 
-
 /* main 2026-12-05: تنبيه iOS في قسم التطبيقات */
 .dz-iosnote{grid-column:1/-1;margin:0 0 6px;padding:12px 14px;border-radius:14px;
   border:1px solid rgba(227,178,76,.38);background:rgba(227,178,76,.10);color:inherit;
@@ -22,16 +21,3 @@ html,body,#root{margin:0;min-height:100%}body{background:var(--ds-page, #fff)}.d
 
 /* main 2026-12-05: صندوق التحميل الواحد أعلى قسم التطبيقات */
 .dz-dlbox{grid-column:1/-1;margin:0 0 10px}
-
-/* 2026-12-05 (main): رجوع قسم التطبيقات لحالة ٤ ديسمبر ٢١:٣٥ — موكاب الهاتف بسكرين شوت الخريطة بدل الفيديوهات */
-.dz-apps .dz-appcard{display:block;background:none;border:0;border-radius:0;padding:0}
-.dz-apps .dz-phone{padding:0;width:100%;max-width:100%;border-color:#0f1115;background:#0f1115 url(./img/app-map-20261204.png) center/cover no-repeat;aspect-ratio:688/1430;align-content:start}
-.dz-apps .dz-phone>*{display:none!important}
-/* 2026-12-05 (main): زرار واحد للفاتح/الداكن في كل المقاسات (كان زرارين على 1280) */
-.dz-head .dz-seg{display:none!important}
-.dz-head .dz-cyc{display:inline-flex!important}
-
-/* 2026-12-05 (main): «مستخدم جديد» مش ظاهر على اللايف في أي مقاس ديسكتوب (بيتقص بره الهيدر) — بنسيب الشكل زي ما هو */
-@media (min-width:601px){.dz-head .dz-signup{display:none!important}}
-/* 2026-12-05 (main): زرار واتساب الهيدر برضه مقصوص على اللايف في الديسكتوب — منسيبش شكله يتغير */
-@media (min-width:601px){.dz-head .dz-wa{display:none!important}}

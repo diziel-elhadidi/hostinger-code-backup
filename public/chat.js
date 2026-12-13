@@ -86,10 +86,45 @@
       rd.title = m.readers.map(function (x) { return x.label + ' قرأها ' + hhmm(x.at); }).join('\n');
       d.appendChild(rd);
     }
+    if (!(state.me && m.role === state.me.role)) {
+      var mb = document.createElement('button');
+      mb.type = 'button'; mb.className = 'more'; mb.title = 'خيارات الرسالة'; mb.textContent = '⋯';
+      mb.addEventListener('click', function (ev) { ev.stopPropagation(); openMenu(m, d); });
+      d.appendChild(mb);
+    }
     d.appendChild(at);
     return d;
   }
 
+  // RB-1 (2026-12-12): الإبلاغ عن رسالة + حجب المرسل (محادثة الرحلة)
+  var RB_REASONS = ['إساءة أو تهديد', 'محتوى غير لائق', 'بيانات شخصية', 'احتيال أو نصب', 'رسائل مزعجة', 'أخرى'];
+  function closeMenu() { var o = $('rbmenu'); if (o) o.remove(); }
+  function openMenu(m, anchor) {
+    closeMenu();
+    var box = document.createElement('div'); box.className = 'rbmenu'; box.id = 'rbmenu';
+    var t = document.createElement('div'); t.className = 'rbt'; t.textContent = 'الرسالة من: ' + (m.who || ''); box.appendChild(t);
+    var rb = document.createElement('button'); rb.type = 'button'; rb.textContent = 'الإبلاغ عن الرسالة';
+    rb.addEventListener('click', function () { closeMenu(); reportMsg(m); });
+    var bb = document.createElement('button'); bb.type = 'button'; bb.textContent = 'حجب ' + (m.who || 'المرسل');
+    bb.addEventListener('click', function () { closeMenu(); blockUser(m); });
+    box.appendChild(rb); box.appendChild(bb);
+    anchor.appendChild(box);
+  }
+  function reportMsg(m) {
+    var lines = RB_REASONS.map(function (x, i) { return (i + 1) + ') ' + x; }).join('\n');
+    var pick = prompt('سبب الإبلاغ:\n' + lines + '\n\nاكتب الرقم:', '1');
+    if (!pick) return;
+    var reason = RB_REASONS[parseInt(pick, 10) - 1] || 'أخرى';
+    api(BASE + '/report', { method: 'POST', body: { message_id: m.id, reason: reason } })
+      .then(function (j) { toast('تم إرسال البلاغ — ' + (j.report || '')); })
+      .catch(function (e) { toast(e.message, true); });
+  }
+  function blockUser(m) {
+    if (!confirm('تحجب ' + (m.who || 'المرسل') + ' في المحادثة دي؟ رسايله هتختفي عندك.')) return;
+    api(BASE + '/block', { method: 'POST', body: { role: m.role } })
+      .then(function () { toast('تم الحجب — رسايله اتخفت'); reload(); })
+      .catch(function (e) { toast(e.message, true); });
+  }
   function appendMsgs(list) {
     var box = $('msgs');
     var empty = box.querySelector('.empty'); if (empty) empty.remove();

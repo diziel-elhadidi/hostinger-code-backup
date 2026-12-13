@@ -395,7 +395,7 @@
       var todayS = new Date().toISOString().slice(0, 10);
       agentNotifs.forEach(function (n) { if (String(n.type || '') === 'digest' && String(n.created_at || '').slice(0, 10) === todayS) digests[String(n.agent_code || '')] = 1; });
       var nAgents = Object.keys(digests).length;
-      var mk = document.querySelector('.hq-mark'); if (!mk) { console.error('مش لاقي الهيدر'); return; }
+      var mk = document.querySelector('.hq-mark'); if (!mk) return;   // EX-000062 (2026-12-12): الشريط ده بتاع شاشة المقر بس — على أي شاشة تانية بنسكت بدل ما نرمي خطأ كل تحميل
       var headEl = mk.parentNode && mk.parentNode.parentNode; if (!headEl) return;
       var old = document.getElementById('dz-bell'); if (old) old.remove();
       var bell = el('div', 'position:relative;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:1px solid ' + LINE + ';cursor:pointer;flex:0 0 34px');

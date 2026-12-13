@@ -79,9 +79,15 @@ function grantedBy(username) {
   return D.db.prepare("SELECT capability, granted_by, granted_at, reason FROM fin_permits WHERE LOWER(username)=? AND active=1 ORDER BY capability").all(String(username || '').toLowerCase());
 }
 
+// قرار محمد 2026-12-11 (حسب الباتش الوارد): منح/سحب الصلاحية المالية بإيد المالك وحده.
+const isOwner = (u) => { try { return !!u && require('./backupx').isOwner(u); } catch (e) { return false; } };
+const owners = () => { try { return require('./backupx').ownerNames() || []; } catch (e) { return []; } };   // 2026-12-11: تمييز «مفيش مالك معرّف» عن «إنت مش المالك»
+
 function grant({ actor, username, capability, reason }) {
   ensure();
   if (!actor || actor.role !== 'admin') throw err(403, 'FIN_ADMIN_ONLY');
+  if (!owners().length) throw err(403, 'FIN_NO_OWNER');
+  if (!isOwner(actor)) throw err(403, 'FIN_OWNER_ONLY');
   const target = D.db.prepare(userSel() + 'LOWER(username)=?').get(String(username || '').toLowerCase());
   if (!target || !target.active) throw err(404, 'FIN_ACCOUNT');
   if (isReview(target)) throw err(403, 'FIN_REVIEW');
@@ -100,6 +106,8 @@ function grant({ actor, username, capability, reason }) {
 function revoke({ actor, username, capability, reason }) {
   ensure();
   if (!actor || actor.role !== 'admin') throw err(403, 'FIN_ADMIN_ONLY');
+  if (!owners().length) throw err(403, 'FIN_NO_OWNER');
+  if (!isOwner(actor)) throw err(403, 'FIN_OWNER_ONLY');
   const why = String(reason || '').trim();
   if (!why) throw err(400, 'FIN_REASON');
   const cap = String(capability || '').toLowerCase();

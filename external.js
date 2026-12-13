@@ -78,7 +78,7 @@ function asTrack(code) {
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
   if (p[0] !== 'external-trips') return false;
   const ok = (x) => (send(res, 200, x), true);
-  if (!deciders(u) && !M.FINANCE.includes(u.role)) throw forbid('الرحلات الخارجية للإدارة والتشغيل والحسابات');
+  if (!deciders(u) && !M.FINANCE.includes(u.role) && !require('./perms').can(u, 'operations', 'view')) throw forbid('الرحلات الخارجية للإدارة والتشغيل والحسابات');
   if (method === 'GET' && p[1] === 'market') return ok({ routes: market() });
   if (method === 'GET' && !p[1]) { const st = url && url.searchParams.get('status'); const rows = D.db.prepare('SELECT * FROM external_trips ' + (st && ST[st] ? 'WHERE status=? ' : '') + 'ORDER BY id DESC LIMIT 300').all(...(st && ST[st] ? [st] : [])).map(r => view(r, true)); return ok({ trips: rows, pending: rows.filter(x => x.status === 'pending').length }); }
   if (method === 'POST' && p[1] && p[2]) { if (!deciders(u)) throw forbid('الموافقة للإدارة ومسؤول التشغيل'); const b = await readBody(req); return ok(decide({ u, id: p[1], action: p[2], reason: b.reason, bad, nf })); }

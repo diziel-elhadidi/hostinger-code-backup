@@ -100,6 +100,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (p[1] === 'status' && method === 'POST') {
       if (!cur) throw bad('لا توجد رحلة جارية'); const b = await readBody(req); const i = STAGES.indexOf(cur.status); const to = STAGES[i + 1];
       if (!to || b.to !== to) throw bad('تغيّرت حالة الرحلة من مكان آخر. حدّث الصفحة.');
+      if (to === 'تم التحميل') { const _lp = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(cur.code).c; if (!_lp) throw bad('قبل ما تسجّل التحميل: صوّر الشحنة وهي بتتحمل — صورة واحدة كفاية. من زرار «صورة التحميل» في الرحلة، وبعدها اضغط تم التحميل.'); }   // 2026-12-13 (محمد): صورة التحميل إجبارية
+      // EX-098 (2026-12-12): المراحل مش بتعدي قبل قبول السواق وموافقة مالك الشاحنة — نفس بوابة opsaccept
+      if (String(cur.driver_ok || '') === 'لا') throw bad('انت رفضت الرحلة دي. كلّم غرفة التشغيل قبل أي حركة.');
+      if (String(cur.owner_ok || '') === 'لا' && String(cur.price_mode || '').trim() === 'بانتظار موافقة المورد على السعر') throw bad('المورد رفض السعر. كلّم غرفة التشغيل.');
+      if (!OA.PAST_START.includes(String(cur.status || '')) && String(cur.price_mode || '').trim() === 'بانتظار موافقة المورد على السعر' && OA.isThirdParty(cur.truck) && String(cur.owner_ok || '') !== 'نعم') throw bad('الرحلة بانتظار موافقة المورد على السعر — مش هتبدأ قبل ما يوافق.');
+      if (!OA.PAST_START.includes(String(cur.status || '')) && String(cur.driver_ok || '') !== 'نعم') throw bad('لازم تقبل الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.');
       if (cur.client_ok && cur.client_ok !== 'موافق') throw bad(cur.client_ok === 'مرفوض' ? 'العميل رفض الشاحنة. انتظر تعليمات الشركة.' : 'الرحلة في انتظار موافقة العميل على الشاحنة.');
       if (to === 'في الطريق' && custReq(cur) && !custOk(cur)) { const e = bad('أكّد استلام العهدة الأول، وبعدها تقدر تتحرك. اضغط «أكدت استلام العهدة» في نفس الشاشة.'); e.extra = { need_custody_confirm: true, code: cur.code, stage: 'قبل التحرك' }; throw e; }
       const patch = { status: to }; if (to === 'تم التسليم' && !cur.delivery_date) patch.delivery_date = K.todayISO();
@@ -116,6 +122,16 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const id = D.tx(() => { const r = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,expiry) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run('drivers', d.code, kind, f.name, f.mime, f.size, f.stored, prev ? 'استبدال للمرفق #' + prev.id : 'رفع من وضع السائق', D.now(), u.username, expiry || null);
         D.audit(u.username, prev ? 'driver_docs_replace' : 'driver_docs_upload', 'drivers', d.code, { kind, name: f.name, id: Number(r.lastInsertRowid), replaced: prev ? prev.id : undefined, expiry: expiry || undefined }); return Number(r.lastInsertRowid); });
       D.bump(); return send(res, 200, { ok: true, id, replaced: prev ? prev.id : null }), true;
+    }
+    if (p[1] === 'load-photo' && method === 'POST') {   // 2026-12-13 (محمد): رفع صورة التحميل — شرط مرحلة «تم التحميل»
+      if (TR.tooMany('drvload|' + u.id, 10)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
+      const b = await readBody(req, 12e6); const o = ops.find(x2 => x2.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
+      if (!['جاري التنفيذ', 'تم التحميل'].includes(String(o.status || ''))) throw bad('صورة التحميل بتترفع قبل تأكيد التحميل بس');
+      const n = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(o.code).c;
+      if (n >= 6) throw bad('تم رفع الحد الأقصى من صور التحميل لهذه الرحلة');
+      const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.pdf']);
+      D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, 'صور التحميل', f.name, f.mime, f.size, f.stored, 'من تطبيق السائق', D.now(), u.username);
+      D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind: 'صور التحميل', size: f.size }); D.bump(); return send(res, 200, { ok: true, load_photos: n + 1 }), true;
     }
     if (p[1] === 'pod' && method === 'POST') {   // السائق يرفع صورة إثبات التسليم (إيصال الاستلام الموقّع)
       if (TR.tooMany('drvpod|' + u.id, 10)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
@@ -261,6 +277,40 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         if (ids.length) NT.safe(() => NT.notify(ids, { title: 'سائق سحب طلب الربط', body: `${d.name} سحب طلبه على الشاحنة ${r.truck}.`, url: '/client/#/drivers', tag: 'drvlink-' + r.id }));
         return send(res, 200, { ok: true }), true;
       }
+    }
+    throw nf();
+  }
+  if (p[0] === 'driver-links') {   // 2026-12-11 (EX-000020): ربط السواق بالعربيات من شاشة الموظفين — الجدول كان بيتكتب من تطبيق السواق وبوابة المورد بس
+    const MGRS = ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations'];
+    if (!MGRS.includes(u.role) && !require('./perms').can(u, 'drivers', 'view')) throw forbid('ربط السواق بالعربيات لمدير الأسطول أو التشغيل أو الإدارة');
+    if (method === 'GET') {
+      const rows = D.db.prepare("SELECT id,driver,truck,status,note,requested_by,requested_at,decided_by,decided_at,ended_at,end_reason FROM driver_links ORDER BY id DESC LIMIT 800").all();
+      return send(res, 200, { rows }), true;
+    }
+    if (method === 'POST' && !p[1]) {
+      const b = await readBody(req); const dc = String(b.driver || '').trim(), tc = String(b.truck || '').trim();
+      if (!dc || !tc) throw bad('اختار السواق والعربية');
+      const dr = D.db.prepare('SELECT code,name,is_archived FROM drivers WHERE code=?').get(dc); if (!dr) throw nf('السواق غير موجود');
+      if (dr.is_archived) throw bad('السواق مؤرشف — رجّعه من الأرشيف الأول');
+      const tr = D.db.prepare('SELECT code,head_plate,is_archived FROM trucks WHERE code=?').get(tc); if (!tr) throw nf('العربية غير موجودة');
+      if (tr.is_archived) throw bad('العربية مؤرشفة — رجّعها من الأرشيف الأول');
+      if (D.db.prepare("SELECT 1 FROM driver_links WHERE driver=? AND status='active'").get(dc)) throw bad('السواق ده مربوط بعربية بالفعل — افك الربط الأول');
+      if (D.db.prepare("SELECT 1 FROM driver_links WHERE truck=? AND status='active'").get(tc)) throw bad('العربية دي مربوطة بسواق تاني — افك الربط الأول');
+      const now = D.now();
+      require('./actionlog').log({ action: 'create', entity: 'driver_links', entity_id: dc + ':' + tc, after: { driver: dc, truck: tc, status: 'active' }, username: u.username });
+      const id = Number(D.db.prepare("INSERT INTO driver_links(driver,truck,party,status,note,requested_by,requested_at,decided_by,decided_at) VALUES(?,?,?,'active',?,?,?,?,?)").run(dc, tc, null, String(b.note || '').slice(0, 200), u.username, now, u.username, now).lastInsertRowid);
+      D.audit(u.username, 'driver_link_create', 'driver_links', dc + ':' + tc, { truck: tc });
+      return send(res, 200, { ok: true, id }), true;
+    }
+    if (method === 'POST' && p[1] && p[2] === 'end') {
+      const b = await readBody(req); const reason = String(b.reason || '').trim();
+      if (reason.length < 3) throw bad('اكتب سبب فك الربط (٣ أحرف على الأقل)');
+      const lk = D.db.prepare('SELECT * FROM driver_links WHERE id=?').get(+p[1]); if (!lk) throw nf('الربط غير موجود');
+      if (lk.status !== 'active') throw bad('الربط ده مش نشط');
+      require('./actionlog').log({ action: 'update', entity: 'driver_links', entity_id: lk.driver + ':' + lk.truck, before: { status: lk.status }, after: { status: 'ended' }, username: u.username });
+      D.db.prepare("UPDATE driver_links SET status='ended', ended_by=?, ended_at=?, end_reason=? WHERE id=?").run(u.username, D.now(), reason.slice(0, 200), +p[1]);
+      D.audit(u.username, 'driver_link_end', 'driver_links', lk.driver + ':' + lk.truck, { reason });
+      return send(res, 200, { ok: true }), true;
     }
     throw nf();
   }

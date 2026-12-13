@@ -14,10 +14,12 @@ const D = require('./db');
 const PAST_START = ['تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً'];
 const YES = 'نعم';
 const NO = 'لا';
+const WAIT_PRICE = 'بانتظار موافقة المورد على السعر';   // EX-102: وضع السعر اللي بيوقف النقلة لحد موافقة المورد
 
 const COLS = [
   ['owner_ok', 'TEXT'], ['owner_ok_at', 'TEXT'], ['owner_ok_by', 'TEXT'], ['owner_ok_note', 'TEXT'],
   ['driver_ok', 'TEXT'], ['driver_ok_at', 'TEXT'], ['driver_ok_by', 'TEXT'], ['driver_ok_note', 'TEXT'],
+  ['price_mode', 'TEXT'],   // EX-102: سعر مسند (افتراضي) أو بانتظار موافقة المورد على السعر
 ];
 
 let _ready = false;
@@ -61,7 +63,7 @@ function stateOf(o) {
   if (st === 'ملغاة') return 'canceled';
   if (PAST_START.includes(st)) return 'accepted';   // بدأت خلاص — عدّت الخطوتين
   if (!isThirdParty(o.truck)) return 'accepted';     // شاحنة الشركة: مفيش مالك مختلف
-  if (o.owner_ok !== YES) return 'pending_owner';
+  if (String(o.price_mode || '').trim() === WAIT_PRICE && o.owner_ok !== YES) return 'pending_owner';   // EX-102: بوابة المورد بتتحقق في وضع «بانتظار» بس
   if (o.driver_ok !== YES) return 'pending_driver';
   return 'accepted';
 }

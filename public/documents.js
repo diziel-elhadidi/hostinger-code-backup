@@ -476,6 +476,17 @@
       const items = s.fields || [];
       const rows = new Map();
       const list = el('div', {});
+      // القاعدة ٢ (قرار محمد 2026-12-11): تاريخ بينتهي خلال ٣٠ يوم = تحذير برتقالي + خانة إقرار، والحفظ مسموح بعدها.
+      const ackChk = el('input', { type: 'checkbox' });
+      const ackBox = el('label', { style: 'display:none;gap:8px;align-items:center;margin:6px 0;font-size:12px;color:#8a5b00;background:#fff4d6;border:1px solid #f0d089;padding:6px 9px;border-radius:6px' },
+        ackChk, el('span', {}, 'أقرّ إن تاريخ الانتهاء قريب (أقل من ٣٠ يوم) وده مقصود — راجعته في الصورة.'));
+      const nearExpiry = () => {
+        const r = rows.get('expiry_date'); if (!r) return null;
+        const v = String(r.inp.value || '').trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+        const d = Math.round((Date.parse(v + 'T00:00:00Z') - Date.parse(new Date().toISOString().slice(0, 10) + 'T00:00:00Z')) / 86400000);
+        return (Number.isFinite(d) && d >= 0 && d <= 30) ? { days: d, value: v } : null;
+      };
+      const syncAck = () => { const n = nearExpiry(); ackBox.style.display = n ? 'flex' : 'none'; if (!n) ackChk.checked = false; };
       if (!items.length) {
         list.append(el('div', { class: 'muted', style: 'font-size:13px' }, s.status === 'none' ? 'لسه ما اتقراش. اضغط «اقرأ المستند».' : 'مفيش حقول واضحة في النص. اكتبها بإيدك من «تعديل البيانات».'));
       }
@@ -490,6 +501,7 @@
         chk.checked = false;                         // مفيش حقل متعلّم لوحده — الموظف يعلّم بنفسه
         const b = badgeOf(f);
         rows.set(f.key, { inp, chk, manual });
+        if (f.key === 'expiry_date') inp.addEventListener('input', syncAck);
         list.append(el('div', { style: 'display:flex;align-items:center;gap:8px;margin:4px 0;flex-wrap:wrap' },
           chk,
           el('span', { style: 'min-width:130px;font-size:13px' }, f.label || FIELD_LABELS[f.key] || f.key),
@@ -500,6 +512,7 @@
           fromOcr && f.value ? el('button', { class: 'btn ghost', style: 'font-size:11px;padding:2px 8px', onclick: () => { inp.value = String(f.value); inp.focus(); } }, 'انقل اللي اتقرا للخانة') : null,
           f.evidence ? el('span', { class: 'muted', 'data-noi18n': '1', style: 'font-size:11px;flex-basis:100%' }, 'من الورقة: ' + f.evidence) : null));
       }
+      list.append(ackBox);
       host.append(list);
       const approved = s.approved || [];
       if (approved.length) {
@@ -520,8 +533,10 @@
       if (items.length) btns.push(el('button', { class: 'btn', onclick: async () => {
         const chosen = [...rows.entries()].filter(([, v]) => v.chk.checked && String(v.inp.value).trim()).map(([k, v]) => ({ key: k, value: String(v.inp.value).trim(), checked: true }));
         if (!chosen.length) return toast('اختار حقل واحد على الأقل', true);
+        const near = nearExpiry();
+        if (near && !ackChk.checked) return toast('التاريخ ده بينتهي خلال ' + near.days + ' يوم — علّم على الإقرار اللي تحت الحقول قبل الحفظ.', true);
         try {
-          await api('documents/' + full.id + '/fields', { method: 'POST', body: { approved: true, fields: chosen } });
+          await api('documents/' + full.id + '/fields', { method: 'POST', body: { approved: true, fields: chosen, expiry_ack: !!ackChk.checked } });
           toast('اتحفظت الحقول اللي وافقت عليها');
           renderFields(host, full, canEdit);
         } catch (e) { toast(e.message || String(e), true); }

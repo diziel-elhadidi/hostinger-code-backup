@@ -71,8 +71,8 @@ const hasScope = (row, s) => { try { return (JSON.parse(row.scopes) || []).inclu
 function touchKey(row) { try { D.db.prepare('UPDATE api_keys SET last_used_at=?, use_count=use_count+1 WHERE id=?').run(D.now(), row.id); } catch {} }
 function opOut(row, side) {
   const out = pick(row, OP_BASE);
-  if (side === 'client') { out.price = row.c_rate ?? null; out.currency = row.c_cur || 'جنيه'; }
-  else { out.price = row.s_rate ?? null; out.currency = row.s_cur || 'جنيه'; }
+  if (side === 'client') { out.price = (require('./compute').clientTotal(row) ?? null); out.currency = row.c_cur || 'جنيه'; }   // EX-000037
+  else { out.price = (require('./compute').supplierTotal(row) ?? null); out.currency = row.s_cur || 'جنيه'; }   // EX-000032
   return out;
 }
 

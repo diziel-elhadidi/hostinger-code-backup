@@ -44,9 +44,8 @@ function removeStored(stored) { try { if (stored) fs.unlinkSync(path.join(FILES_
 // مميزات مبنية ومؤجَّلة التشغيل (تُفعَّل لاحقاً بمتغير بيئة بعد بناء واجهتها)
 const IS_TEST_ENV = () => String(process.env.NODE_ENV || '').toLowerCase() !== 'production'
   && /test\.diziel\.app/i.test(String(process.env.LSNODE_ROOT || '') + ' ' + String(process.env.DATA_DIR || ''));   // 2026-12-09: بيئة الاختبار بس
-// 2026-12-11: مفتاح إيقاف مؤقت واحد (settings.twofa_paused='1') — بأمر محمد عبر الأب؛ الإرجاع بمسح المفتاح
 function paused2fa() { try { return String((require('./db').getSettings() || {}).twofa_paused || '') === '1'; } catch (err) { return false; } }
-const FEATURES = { alerts: process.env.FEATURE_ALERTS === '1', get twofa() { return process.env.FEATURE_2FA !== '0' || !IS_TEST_ENV()  && !paused2fa(); } };   // مفعّل افتراضيًا (الموظفين إجباري بعد مهلة 7 أيام)
+const FEATURES = { alerts: process.env.FEATURE_ALERTS === '1', get twofa() { return process.env.FEATURE_2FA !== '0' && !paused2fa(); } };   // مفعّل افتراضيًا (الموظفين إجباري بعد مهلة 7 أيام)
 
 // رقم واتساب بصيغة دولية بدون + (الأرقام المصرية المحلية 01xxxxxxxxx تتحول إلى 201xxxxxxxxx). يرجع '' لو فارغ و null لو غير صالح.
 function waNumber(v) { const raw = String(v || '').trim(); if (!raw) return ''; let d = raw.replace(/[^\d]/g, ''); if (!d) return null; if (d.startsWith('00')) d = d.slice(2); if (/^01\d{9}$/.test(d)) d = '2' + d; return /^\d{10,15}$/.test(d) ? d : null; }
@@ -91,7 +90,23 @@ function rules(e, out, full, existing, u, bad, forbid) {
     if (existing) {
       if (!(isMgr(u) || existing.created_by === u.username)) throw forbid('تعديل المهمة لمن كلّف بها أو للإدارة');
       if (['مكتملة', 'ملغاة'].includes(existing.status)) throw bad('لا يمكن تعديل مهمة مكتملة أو ملغاة');
-    } else { out.status = 'جديدة'; out.requested_by = u.name || u.username; }
+    } else { out.status = 'جديدة'; out.requested_by = u.name || u.username;
+      // 2026-12-13 (محمد): مفيش فتح مهمة من غير احتياجات + أمان + معيار إقفال + مصدر وناتج
+      { const v = (k) => String((out[k] !== undefined ? out[k] : (full && full[k])) == null ? '' : (out[k] !== undefined ? out[k] : full[k])).trim();
+        const miss = [];
+        if (!v('req_text')) miss.push('المتطلبات المكتوبة (req_text)');
+        if (!v('sec_audience')) miss.push('مين يشوف المهمة (sec_audience)');
+        if (!v('sec_sensitive')) miss.push('فيها بيانات حساسة؟ نعم/لا (sec_sensitive)');
+        if (!v('sec_level')) miss.push('مستوى الحساسية (sec_level)');
+        if (!v('close_criteria')) miss.push('معيار الإقفال (close_criteria)');
+        if (!v('origin_source')) miss.push('جاي منين — مصدر الطلب (origin_source)');
+        if (!v('origin_ref')) miss.push('جاي منين — الكيان المرتبط (origin_ref)');
+        if (!v('target_output')) miss.push('رايح فين — الناتج المطلوب (target_output)');
+        if (!v('target_receiver')) miss.push('رايح فين — مين يستلمه (target_receiver)');
+        if (miss.length) throw bad('المهمة مش هتتفتح قبل ما تحدد: ' + miss.join(' · '));
+        if (!['نعم','لا'].includes(v('sec_sensitive'))) throw bad('فيها بيانات حساسة؟ اختار «نعم» أو «لا».');
+        if (!['عادي','حساس','سري'].includes(v('sec_level'))) throw bad('مستوى الحساسية: عادي أو حساس أو سري.');
+      } }
     // p57: مفيش شغل من غير بند — على المخرجات بس. وظيفة الدور ملهاش بند
     { const kd = out.kind !== undefined ? out.kind : (existing ? existing.kind : 'مخرج');
       const pi = out.plan_item !== undefined ? out.plan_item : (existing ? existing.plan_item : '');
@@ -220,13 +235,28 @@ async function route(ctx) {
       return res.end(pbuf), true;
     }
     if (method === 'POST' && !p[1]) {
-      const b = await readBody(req, 12e6); const { def, row } = access(String(b.entity || ''), String(b.code || ''));
-      if (!(def.update.includes(u.role) || def.create.includes(u.role))) throw forbid('لا تملك صلاحية إضافة مرفقات لهذا السجل');
+      const b = await readBody(req, 12e6);
+      // قرار محمد 2026-12-13: العميل يرفع صور البضاعة اللي صوّرها في الطلب — على سجله هو بس، وصور بس
+      const portalAttach = u.role === 'portal';
+      let def, row;
+      if (portalAttach) {
+        const ent = String(b.entity || ''), rc = String(b.code || '');
+        if (!['offers', 'operations'].includes(ent)) throw forbid('حساب البوابة يرفع صور على طلباته بس');
+        const r0 = D.getRow(ent, rc); if (!r0) throw nf('السجل غير موجود');
+        const pcode = String(u.party || ''); if (!pcode) throw nf('السجل غير موجود');
+        const mine = [r0.client, r0.supplier, r0.owner1, r0.owner2].some(x => String(x || '') === pcode);
+        if (!mine) throw nf('السجل غير موجود');
+        def = M.entities[ent]; row = r0;
+      } else {
+        const acc = access(String(b.entity || ''), String(b.code || '')); def = acc.def; row = acc.row;
+        if (!(def.update.includes(u.role) || def.create.includes(u.role))) throw forbid('لا تملك صلاحية إضافة مرفقات لهذا السجل');
+      }
       const name = path.basename(String(b.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')).slice(0, 150); const ext = path.extname(name).toLowerCase();
       if (!name || !TYPES[ext]) throw bad('نوع الملف غير مسموح. المسموح: PDF، صور (JPG / PNG / WEBP / GIF)، Word، Excel، نص');
       const buf = Buffer.from(String(b.data || '').replace(/^data:[^,]*,/, ''), 'base64'); if (!buf.length) throw bad('الملف فارغ'); if (buf.length > MAX_FILE) throw bad('حجم الملف أكبر من 8 ميجا');
       if (!MAGIC[ext](buf)) throw bad('محتوى الملف لا يطابق امتداده');
-      const kind = M.FIXED.attach_kinds.includes(b.kind) ? b.kind : 'أخرى';
+      const kind = portalAttach ? 'صورة' : (M.FIXED.attach_kinds.includes(b.kind) ? b.kind : 'أخرى');
+      if (portalAttach && !['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) throw bad('صور البضاعة: JPG أو PNG أو WEBP بس');
       // D28: تصريح الموقع — اختياري في العموم، وإجباري عند تأكيد بيانات الشحنة (رفع إثبات التسليم POD) لما المفتاح يتفعّل
       const geoLat = (b.lat != null && b.lat !== '' && Number.isFinite(+b.lat)) ? +b.lat : null; const geoLng = (b.lng != null && b.lng !== '' && Number.isFinite(+b.lng)) ? +b.lng : null;
       let gpsReq = false; try { gpsReq = D.getSettings().gps_required_on_pod === true; } catch (e) { }
@@ -251,11 +281,17 @@ async function route(ctx) {
     const t = rowOf('tasks', p[1]); if (!t || !canSeeRow('tasks', t, u)) throw nf(); const b = await readBody(req); const note = String(b.note || '').trim().slice(0, 500);
     const mine = !!u.employee && t.assignee === u.employee, owner = t.created_by === u.username, mgr = isMgr(u); const who = u.name || u.username; const today = K.todayISO();
     const set = (patch) => { D.tx(() => D.update('tasks', t.code, patch, u.username)); return send(res, 200, { ok: true, status: patch.status }), true; };
-    if (p[2] === 'start') { if (!(mine || mgr)) throw forbid('بدء المهمة للمكلّف بها'); if (t.status !== 'جديدة') throw bad('المهمة ليست جديدة'); NT.taskFlow(t.code, t, 'started', u); return set({ status: 'قيد التنفيذ' }); }
+    if (p[2] === 'start') { if (!(mine || mgr)) throw forbid('بدء المهمة للمكلّف بها'); if (t.status !== 'جديدة') throw bad('المهمة ليست جديدة'); D.audit(u.username, 'task_start', 'tasks', t.code, {}); NT.taskFlow(t.code, t, 'started', u); return set({ status: 'قيد التنفيذ' }); }
     if (p[2] === 'done') { if (!(mine || mgr)) throw forbid('إنهاء المهمة للمكلّف بها'); if (!['جديدة', 'قيد التنفيذ'].includes(t.status)) throw bad('المهمة ليست قيد التنفيذ');
       const pf = String(b.proof_url || '').trim().slice(0, 500) || String(t.proof_url || '').trim();
-      if (!pf) throw bad('مفيش إقفال من غير إثبات: ارفق الإثبات (رابط لقطة أو ملف أو مرجع) في المهمة الأول، وبعدها أقفلها.');
-      if (t.needs_approval === 'نعم') NT.taskFlow(t.code, t, 'review', u); return set(t.needs_approval === 'نعم' ? { status: 'بانتظار الاعتماد', done_at: today, result: note || t.result || null, proof_url: pf, proof_at: t.proof_at || new Date().toISOString() } : { status: 'مكتملة', done_at: today, result: note || t.result || null, proof_url: pf, proof_at: t.proof_at || new Date().toISOString() }); }
+      const pk = String(b.proof_kind || t.proof_kind || '').trim();
+      if (!pf) throw bad('مفيش إقفال من غير إثبات: ارفق الإثبات (لينك أو صورة أو فيديو) في المهمة الأول، وبعدها أقفلها.');
+      if (!['لينك','صورة','فيديو'].includes(pk)) throw bad('نوع الإثبات لازم يكون واحد من تلاتة: لينك أو صورة أو فيديو (proof_kind).');
+      if (pk === 'لينك') { if (!/^https?:\/\/[^\s]+\.[^\s]{2,}$/i.test(pf)) throw bad('الإثبات «لينك» لازم يبقى رابط كامل بيبدأ بـhttp أو https وفيه دومين.'); }
+      if (pk === 'صورة' && !/\.(png|jpe?g|webp|gif|pdf)$/i.test(pf)) throw bad('إثبات «صورة» لازم يكون ملف صورة أو PDF (.png/.jpg/.webp/.gif/.pdf).');
+      if (pk === 'فيديو' && !/\.(mp4|mov|webm|m4v)$/i.test(pf)) throw bad('إثبات «فيديو» لازم يكون (.mp4/.mov/.webm/.m4v).');
+      D.audit(u.username, 'task_done', 'tasks', t.code, { proof_kind: pk, proof: pf.slice(0, 120) });
+      if (t.needs_approval === 'نعم') NT.taskFlow(t.code, t, 'review', u); return set(t.needs_approval === 'نعم' ? { status: 'بانتظار الاعتماد', done_at: today, result: note || t.result || null, proof_url: pf, proof_kind: pk, proof_at: t.proof_at || new Date().toISOString() } : { status: 'مكتملة', done_at: today, result: note || t.result || null, proof_url: pf, proof_kind: pk, proof_at: t.proof_at || new Date().toISOString() }); }
     if (p[2] === 'approve' || p[2] === 'reject') {
       if (t.status !== 'بانتظار الاعتماد') throw bad('المهمة ليست بانتظار الاعتماد'); if (!(mgr || (owner && !mine))) throw forbid('الاعتماد لمن كلّف بالمهمة أو للإدارة، وليس للمكلّف نفسه');
       if (p[2] === 'reject' && !note) throw bad('اكتب سبب الرفض');

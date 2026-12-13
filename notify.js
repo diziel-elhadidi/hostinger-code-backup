@@ -213,7 +213,7 @@ function shortFlow(code, row, ev, actor) { return safe(() => {
 // بلاغ/حادث جديد من موظف: للإدارة + التشغيل + مسؤول المتابعة. الجسيم عنوانه عاجل، والمالي يضيف الحسابات
 function incident(code, row, actor) { return safe(() => {
   if (!row) return 0; const grim = String(row.severity || '') === 'جسيم';
-  const roles = ['admin', 'executive', 'ops_mgr']; if (grim && String(row.type || '') === 'نزاع مالي') roles.push('acc_mgr');
+  const roles = ['admin', 'executive', 'ops_mgr', 'owner']; if (grim && String(row.type || '') === 'نزاع مالي') roles.push('acc_mgr');   // 2026-12-13 (#126): المالك لازم يوصله البلاغ
   const ids = drop([...staffExact(roles), ...byEmployee(row.owner)], actor); if (!ids.length) return 0;
   return notify(ids, { title: grim ? 'بلاغ جسيم محتاج تدخل فوري' : 'بلاغ جديد: ' + String(row.type || 'واقعة'), body: `${code}${row.title ? ': ' + String(row.title).slice(0, 90) : ''}${row.operation ? ' • النقلة ' + row.operation : ''}.`, url: '/staff/#/incidents/' + encodeURIComponent(code), tag: 'inc-' + code }); }); }
 // بلاغ اتقفل: للمسجّل + مسؤول المتابعة

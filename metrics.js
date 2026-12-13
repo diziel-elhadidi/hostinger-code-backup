@@ -31,7 +31,7 @@ function range(from, to) {
   let kmL = 0, kmE = 0, kmN = 0;
   for (const r of rows) { const l = +r.km_loaded || 0, e = +r.km_empty || 0; if (l > 0 || e > 0) { kmN++; kmL += l; kmE += e; } }
   let tkN = 0, tkCost = 0, tkTons = 0;
-  for (const r of rows) { const l = +r.km_loaded || 0, tons = +r.tons || 0, cost = +r.s_rate || 0; if (l > 0 && tons > 0 && cost > 0) { tkN++; tkCost += cost; tkTons += tons * l; } }
+  for (const r of rows) { const l = +r.km_loaded || 0, tons = +r.tons || 0, cost = +(require('./compute').supplierTotal(r) || 0); if (l > 0 && tons > 0 && cost > 0) { tkN++; tkCost += cost; tkTons += tons * l; } }
   return {
     period: { from: a, to: b }, ops_in_period: rows.length,
     coverage: { sample: covN, sample_real: covN, sample_estimated: covEst, source: covN ? 'real' : 'none', min_sample: 30, sufficient: covN >= 30, excluded: covEx, compared: covCmp, real_negative_duration: covEx.real_negative_duration, real_negative_duration_caveat: 'لازم يتقرا مع sample_real — صفر على عيّنة 1 مش إثبات سلامة', avg_hours: covN >= 30 ? +(covSum / covN).toFixed(2) : null, min_hours: covN >= 30 ? +covMin.toFixed(2) : null, max_hours: covN >= 30 ? +covMax.toFixed(2) : null, note: (covN >= 30 ? 'متوسط من وقت الطلب لوقت إسناد العربية — الإسنادات الحقيقية بس. ' : (covN ? 'بيانات غير كافية (' + covN + ' من 30 إسناد حقيقي) — مفيش متوسط معروض. ' : (covEst ? 'كل الإسنادات تقديرية (' + covEst + ') — مفيش عيّنة حقيقية بعد. ' : 'مفيش عيّنة: محتاج عروض اتسندت بعد تفعيل الحقل. '))) + 'المؤشر بيقيس من لحظة إنشاء صف العرض، وده مش بالضرورة لحظة وصول الطلب.' },   // 2026-12-10: تقديري منفصل عن الحقيقي
