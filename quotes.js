@@ -394,10 +394,10 @@ async function route(ctx) {
     D.bump(); return send(res, 200, { ok: true, closed: n }), true;
   }
   const q = one(p[1]); if (!q) throw nf('طلب عرض السعر غير موجود'); const act = p[2]; const note = String(b.note || b.reason || '').trim().slice(0, 300); const now = D.now(); const f = c.maps.off.get(q.offer);
-  if (act === 'reply') { if (!ENTER.includes(u.role)) throw forbid('تسجيل سعر المورد بالنيابة عنه للإدارة والتشغيل'); const via = VIA.includes(b.via) && b.via !== VIA[0] ? b.via : 'مكالمة'; return send(res, 200, applyReply(q, b, c, u.username, via, bad, { actor: u })), true; }
+  if (act === 'reply') { if (!ENTER.includes(u.role)) { try { require('./agent-actions').log(D, { agent: u.username, action: 'quote_reply', target: q.code, allowed: 0, reason: 'الحساب مش إدارة ولا تشغيل', source: 'quotes.js:397' }); } catch (e) {} throw forbid('تسجيل سعر المورد بالنيابة عنه للإدارة والتشغيل'); } const via = VIA.includes(b.via) && b.via !== VIA[0] ? b.via : 'مكالمة'; return send(res, 200, applyReply(q, b, c, u.username, via, bad, { actor: u })), true; }
   if (act === 'offer') {                                          // الشركة تعرض سعر على المورد (أو ترد على سعره بسعر مقابل): المورد يقبل أو يرفض أو يقترح سعر تاني
-    if (!ENTER.includes(u.role)) throw forbid('عرض سعر على المورد للإدارة والتشغيل'); if (!OPEN.includes(q.status)) throw bad('العرض ده اتبتّ فيه'); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('الطلب اتقفل');
-    const t = targetOf(b, bad); if (!t) throw bad('اكتب السعر اللي هتعرضه على المورد');
+    if (!ENTER.includes(u.role)) { try { require('./agent-actions').log(D, { agent: u.username, action: 'quote_offer', target: q.code, allowed: 0, reason: 'الحساب مش إدارة ولا تشغيل', source: 'quotes.js:399' }); } catch (e) {} throw forbid('عرض سعر على المورد للإدارة والتشغيل'); } if (!OPEN.includes(q.status)) throw bad('العرض ده اتبتّ فيه'); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('الطلب اتقفل');
+    const t = targetOf(b, bad); if (!t) throw bad('اكتب السعر اللي هتعرضه على المورد'); try { require('./agent-actions').log(D, { agent: u.username, action: 'quote_offer', target: q.code, allowed: 1, reason: 'إدارة أو تشغيل', source: 'quotes.js:400' }); } catch (e) {}
     D.tx(() => { set(q.code, { target: t, target_at: now, target_by: who(u), agreed: 0, status: q.status === ST.declined ? ST.wait : q.status, updated_at: now }); D.audit(u.username, 'quote_counter', 'offers', q.offer, { quote: q.code, supplier: q.supplier, target: t }); });
     toSupplier(q.supplier, { title: 'عرض سعر من الشركة', body: `${routeTxt(f)}: السعر المعروض ${egpS(t, f)} للشاحنة. اقبل أو اقترح سعرك.`, tag: q.code });
     return send(res, 200, { ok: true }), true; }

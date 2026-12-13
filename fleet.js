@@ -120,6 +120,7 @@ async function route(ctx){
     if (u.role!=='portal') throw forbid('الشاشة لحسابات العملاء');
     const party=D.getRow('parties', u.party) || {};
     if (String(party.type||'')!=='عميل مباشر') throw forbid('الشاشة لحسابات العملاء');
+    if (!require('./portal').permsOf(u).fleet) throw forbid('شاشة الأسطول محتاجة صلاحية «الأسطول».');   // 2026-12-13: الراوت كان بيرجّع بيانات الأسطول لأي حساب عميل بلا فحص
     if (method!=='GET') throw nf();
     const c=K.computeAll();
     const mine=(c.R.operations||[]).filter(o=>o.client===party.code && o.status!=='ملغاة');

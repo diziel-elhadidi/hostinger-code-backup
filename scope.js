@@ -111,7 +111,7 @@ function testAllowed(u) {
 function see(e, row, u, c) {
   if (!row) return false;
   if (!testAllowed(u) && K.TEST_FLAG(row)) return false;
-  u = ROLES.view(u); if (ROLES.isUnknown(u)) return false; if (ROLES.isReviewer(u)) return true; if (top(u)) return true;
+  u = ROLES.view(u); if (ROLES.isUnknown(u)) return false; if (ROLES.isReviewer(u)) return reviewerSee(e, u); if (top(u)) return true;
   if (isExt(u)) { const g = EXTRULES[e]; return g ? !!g(row, u, c || K.computeAll()) : false; }   // D38: حساب بوابة → ملكية الطرف، ومفيش استثناء
   if (sys(u)) return true; const f = RULES[e]; if (!f) return true;
   return !!f(row, u, c || K.computeAll());
@@ -120,7 +120,7 @@ function see(e, row, u, c) {
 const MAPK = { employees: 'emp', parties: 'par', trucks: 'trk', trailers: 'trl', drivers: 'drv', offers: 'off', operations: 'ops', leads: 'lead' };
 function rowOf(e, code, c) { c = c || K.computeAll(); const m = MAPK[e] && c.maps[MAPK[e]]; return m ? m.get(code) : (c.R[e] || []).find(r => r.code === code); }
 function seeRow(e, row, u) { if (!row) return false; if (!testAllowed(u) && K.TEST_FLAG(row)) return false;   // TEST-VIEW: seeRow ليها استثناءاتها الخاصة (sys/top) فالقاعدة لازم تتكرر هنا
-  u = ROLES.view(u); if (ROLES.isUnknown(u)) return false; if (ROLES.isReviewer(u)) return true; if (isExt(u)) { const c0 = K.computeAll(); return see(e, rowOf(e, row.code, c0) || row, u, c0); } if (sys(u) || top(u) || !RULES[e]) return true; const c = K.computeAll(); return see(e, rowOf(e, row.code, c) || row, u, c); }
+  u = ROLES.view(u); if (ROLES.isUnknown(u)) return false; if (ROLES.isReviewer(u)) return reviewerSee(e, u); if (isExt(u)) { const c0 = K.computeAll(); return see(e, rowOf(e, row.code, c0) || row, u, c0); } if (sys(u) || top(u) || !RULES[e]) return true; const c = K.computeAll(); return see(e, rowOf(e, row.code, c) || row, u, c); }
 const seeCode = (e, code, u) => { const c = K.computeAll(); return see(e, rowOf(e, code, c), u, c); };
 
 // ---------- اعتماد شغل القسم: مدير القسم يعتمد قسمه، والإدارة العليا تعتمد الكل ----------
@@ -138,7 +138,8 @@ const approves = (_u) => { const u = ROLES.view(_u); if (ROLES.isUnknown(u)) ret
 // اعتمادات الفلوس (تسوية المورد، إلغاء قيد أو عهدة، اعتماد عهدة الأوبريشن، قرار العجز): مدير النظام ومدير الحسابات
 // p54h35 (قرار Main): اعتماد العهدة والتسوية لمدير الحسابات ومدير النظام وللمحاسب العادي كمان
 const acctApprove = (_u) => { const u = ROLES.view(_u); if (ROLES.isUnknown(u)) return false; return u.role === 'admin' || u.role === 'accountant'; };
-const moneyBoss = (_u) => { const u = ROLES.view(_u); if (ROLES.isUnknown(u)) return false; return u.role === 'admin' || (u.role === 'accountant' && !!u.lead); };
+function reviewerSee(e, u) { if (require('./moneyroles').MONEY_ENTITIES.includes(e)) { try { D.audit(u.username, 'reviewer_money_denied', e, '', { path: 'scope.js' }); } catch (_) {} return false; } return true; }
+const moneyBoss = (_u) => { const u = ROLES.view(_u); if (ROLES.isUnknown(u)) return false; return require('./moneyroles').APPROVE.includes(String((_u && _u.role) || '').toLowerCase());   /* 2026-12-13: اعتماد = admin + acc_mgr + fin_mgr */ };
 // أي جانب من الأطراف يراه الدور: العملاء / الموردين والملاك
 const partySides = (_u) => { const u = ROLES.view(_u); if (ROLES.isUnknown(u)) return []; return top(u) || u.role === 'accountant' || u.role === 'fin_mgr' ? ['clients', 'suppliers'] : u.role === 'sales' ? ['clients'] : ['operations', 'data'].includes(u.role) ? ['suppliers'] : []; };
 // نوع الطرف المسموح للدور بإنشائه أو تعديله

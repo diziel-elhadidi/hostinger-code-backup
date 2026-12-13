@@ -44,6 +44,7 @@ const __paused2fa = () => { try { return String((D.getSettings() || {}).twofa_pa
 function graceOf(id) {
   if (__paused2fa()) return null;
   const r = D.db.prepare('SELECT role,totp_enabled,twofa_grace FROM users WHERE id=?').get(id); if (!r || !staffRole(r.role) || r.totp_enabled) return null;
+  if (require('./moneyroles').MONEY_2FA.includes(String(r.role||'').toLowerCase())) return K.todayISO();   // 2026-12-13: الأدوار المالية تتوثق من أول دخول — مفيش مهلة
   if (D.getSettings().require_2fa) return TWOFA_DEADLINE();
   if (!r.twofa_grace) { const g = addDays(K.todayISO(), GRACE_DAYS); D.db.prepare('UPDATE users SET twofa_grace=? WHERE id=?').run(g, id); return g; } return r.twofa_grace;
 }
@@ -73,5 +74,5 @@ const __demoGate = () => { try { const t = Date.parse(require('fs').readFileSync
 const __demoStaff = (id) => { try { const r = D.db.prepare('SELECT username FROM users WHERE id=?').get(id); return !!(r && r.username === 'demo-staff'); } catch (e) { return false; } };
 module.exports = { trustIssue, trustOk, TRUST_DAYS, issue, verify, mask, staffRole, TTL, GRACE_DAYS,
   graceOf: (id) => __TF.graceOf(id),
-  enforced: (id) => (__paused2fa() ? false : ((__demoGate() && __demoStaff(id)) ? false : enforced(id))),   // 2026-12-11 (EX-000020): الإيقاف المؤقت بيتحترم على المسار الحقيقي — كان بيعدي على twofa.js اللي مابيشوفش twofa_paused
+  enforced: (id) => (__paused2fa() ? false : ((__demoGate() && __demoStaff(id)) ? false : __TF.enforced(id))),   // 2026-12-13: البوابة بقت تقرا محرك السياسة (twofa.js) — القاعدة القديمة كانت بتقارن require_2fa بتاريخ المهلة فمحدش بيتقفل قبل 2027-01-15   // 2026-12-11 (EX-000020): الإيقاف المؤقت بيتحترم على المسار الحقيقي — كان بيعدي على twofa.js اللي مابيشوفش twofa_paused
   info: (id) => { if (__paused2fa()) { const rr = D.db.prepare('SELECT role,totp_enabled FROM users WHERE id=?').get(id); if (!rr) return null; return { enabled: !!rr.totp_enabled, class: 'optional', required: false, grace_until: null, enforced: false }; } const r = __TF.info(id); return ((__demoGate() && __demoStaff(id) && r) ? Object.assign({}, r, { required: false, class: 'optional', grace_until: null, enforced: false }) : r); } };

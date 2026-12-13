@@ -258,7 +258,7 @@ function reject(u, id, b, bad, nf) {
 }
 
 // ---------- المسارات ----------
-const ACC_ROLES = ['admin', 'executive', 'accountant', 'acc_mgr'];
+const ACC_ROLES = require('./moneyroles').READ;   // 2026-12-13: قايمة واحدة
 const SEE_ROLES = ['admin', 'executive', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'];
 
 function clientPermsOk(u) {

@@ -75,13 +75,13 @@ function otherAccount(userId, did) {   // p54h20 (قرار مؤقت 51764987): �
   const r = D.db.prepare('SELECT s.user_id, u.username FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.did=? AND s.expires>? ORDER BY s.created ASC LIMIT 1').get(did, Date.now());
   return r && r.user_id !== userId ? r.username : null;
 }
-function tag(token, did, ua, ip) { D.db.prepare('UPDATE sessions SET did=?, ua=?, ip=?, created=?, last_seen=? WHERE token=?').run(did, String(ua || '').slice(0, 300), String(ip || '').slice(0, 45), Date.now(), Date.now(), token); seen(token, did, ua); }
+function tag(token, did, ua, ip) { D.db.prepare('UPDATE sessions SET did=?, ua=?, ip=?, created=?, last_seen=? WHERE token=?').run(did, String(ua || '').slice(0, 300), String(ip || '').slice(0, 45), Date.now(), Date.now(), D.th(token)); seen(token, did, ua); }
 // المنصات اللي الحساب دخل منها (طلب المالك 51051821 و51052633 عبر Main): متصفح كمبيوتر، متصفح موبايل، تطبيق WebView، تطبيق أصلي. بتتسجل عند كل دخول، وبطاقة حالة الأمان بتقراها
 D.db.exec('CREATE TABLE IF NOT EXISTS device_platforms (user_id INTEGER NOT NULL, platform TEXT NOT NULL, did TEXT, ua TEXT, first_seen INTEGER, last_seen INTEGER, n INTEGER DEFAULT 1, PRIMARY KEY(user_id, platform))');
 function platformOf(ua) { ua = String(ua || ''); if (/DizielNative\//i.test(ua)) return 'native'; if (/DizielApp\/|; wv\)|\bwv\b/i.test(ua) || (/(iPhone|iPad|iPod)/i.test(ua) && /AppleWebKit/i.test(ua) && !/Safari\//i.test(ua))) return 'webview'; if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return 'mobile_web'; return ua ? 'desktop' : ''; }
-function seen(token, did, ua) { try { const s = D.db.prepare('SELECT user_id FROM sessions WHERE token=?').get(token), pl = platformOf(ua); if (!s || !pl) return; const t = Date.now(); D.db.prepare('INSERT INTO device_platforms(user_id,platform,did,ua,first_seen,last_seen,n) VALUES(?,?,?,?,?,?,1) ON CONFLICT(user_id,platform) DO UPDATE SET did=excluded.did, ua=excluded.ua, last_seen=excluded.last_seen, n=n+1').run(s.user_id, pl, did, String(ua || '').slice(0, 300), t, t); } catch {} }
+function seen(token, did, ua) { try { const s = D.db.prepare('SELECT user_id FROM sessions WHERE token=?').get(D.th(token)), pl = platformOf(ua); if (!s || !pl) return; const t = Date.now(); D.db.prepare('INSERT INTO device_platforms(user_id,platform,did,ua,first_seen,last_seen,n) VALUES(?,?,?,?,?,?,1) ON CONFLICT(user_id,platform) DO UPDATE SET did=excluded.did, ua=excluded.ua, last_seen=excluded.last_seen, n=n+1').run(s.user_id, pl, did, String(ua || '').slice(0, 300), t, t); } catch {} }
 
-function touch(token) { D.db.prepare('UPDATE sessions SET last_seen=? WHERE token=? AND (last_seen IS NULL OR last_seen<?)').run(Date.now(), token, Date.now() - 60000); }
+function touch(token) { D.db.prepare('UPDATE sessions SET last_seen=? WHERE token=? AND (last_seen IS NULL OR last_seen<?)').run(Date.now(), D.th(token), Date.now() - 60000); }
 function list(userId, curToken) {
   D.db.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());
   // حالة توثيق الجهاز على كل جلسة (طلب المالك 51484126 عبر Main، p54h18): أي جلسة على حساب المالك، منه أو من غيره، يظهر عليها الجهاز موثوق ولا لا
@@ -91,9 +91,9 @@ function list(userId, curToken) {
   return { sessions, blocked };
 }
 const find = (userId, id) => D.db.prepare('SELECT token,did,ua FROM sessions WHERE user_id=?').all(userId).find(s => sid(s.token) === id);
-function revoke(userId, id, curToken) { const s = find(userId, id); if (!s) return false; if (s.token === curToken) return 'self'; D.db.prepare('DELETE FROM sessions WHERE token=?').run(s.token); return true; }
+function revoke(userId, id, curToken) { const s = find(userId, id); if (!s) return false; if (s.token === D.th(curToken)) return 'self'; D.db.prepare('DELETE FROM sessions WHERE token=?').run(s.token); return true; }
 function block(userId, id, curToken, by) {
-  const s = find(userId, id); if (!s) return false; if (s.token === curToken) return 'self'; if (!s.did) { D.db.prepare('DELETE FROM sessions WHERE token=?').run(s.token); return 'nodid'; }
+  const s = find(userId, id); if (!s) return false; if (s.token === D.th(curToken)) return 'self'; if (!s.did) { D.db.prepare('DELETE FROM sessions WHERE token=?').run(s.token); return 'nodid'; }
   D.db.prepare('INSERT OR REPLACE INTO blocked_devices VALUES(?,?,?,?,?)').run(userId, s.did, label(s.ua), Date.now(), by); D.db.prepare('DELETE FROM sessions WHERE user_id=? AND did=?').run(userId, s.did);
   try { D.db.prepare('DELETE FROM trusted_devices WHERE user_id=?').run(userId); } catch { /* الجدول بيتنشأ مع otp.js */ } return true;
 }

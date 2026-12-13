@@ -1,5 +1,5 @@
 // 2026-12-13: refresh token — عقد v1.4 §16. توكن وصول قصير (30 دقيقة) + توكن تحديث طويل (60 يوم) مع rotation.
-// التوكنات بتتخزن هاش بس (sha256) — القيمة الخام مش بتتكتب في أي مكان.
+// توكنات التحديث والوصول بتتخزن هاش sha256 — القيمة الخام مش بتتكتب في أي مكان. (جلسات الويب نفسها اتحولت لهاش 2026-12-13)
 const crypto = require('crypto');
 const D = require('./db');
 const H = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
@@ -14,7 +14,7 @@ function ensure() {
 // توكن وصول = صف جلسة عادي في sessions، فكل مسارات getUser بتشتغل بيه زي الكوكي بالحرف
 function accessToken(userId, device) {
   const tok = rnd(32), exp = iso(Date.now() + ACCESS_MIN * 60000), now = iso(Date.now());
-  D.db.prepare('INSERT INTO sessions(token,user_id,expires,created,last_seen,demo) VALUES(?,?,?,?,?,0)').run(tok, userId, exp, now, now);
+  D.db.prepare('INSERT INTO sessions(token,user_id,expires,created,last_seen,demo) VALUES(?,?,?,?,?,0)').run(H(tok), userId, exp, now, now);
   return { token: tok, expires: exp };
 }
 function mintRefresh(userId, device) {

@@ -60,6 +60,18 @@ const sensitiveWrite = (role) => {
   return false;
 };
 const SENSITIVE_ROLES = () => ALL_ROLES.filter(sensitiveWrite);
+
+// 2026-12-13 (قرار محمد عبر Main): الأدوار المالية مش بتتقفل فورًا — مهلة 7 أيام + تحذير كل دخول + إشعار للمالك،
+// وبعد المهلة الفرض قبل أي شاشة مالية (server.js:1467 بيرفض كل حاجة ما عدا 2fa/password).
+const MONEY_2FA = require('./moneyroles').MONEY_2FA;
+const MONEY_GRACE_DAYS = 7;
+const isMoneyRole = (role) => MONEY_2FA.includes(String(role || '').toLowerCase()) || sensitiveWrite(role);
+async function tgSend(text) {
+  if (String(process.env.TWOFA_ALERT_DRY || '') === '1') { try { console.log('[twofa DRY] ' + text); } catch (e) {} return 'dry'; }
+  const T = process.env.TELEGRAM_BOT_TOKEN, C = process.env.ADMIN_CHAT_ID;
+  if (!T || !C) { try { D.audit('system', 'twofa_alert_env_missing', 'users', 'owner', {}); } catch (e) {} return 'noenv'; }
+  try { const r = await fetch('https://api.telegram.org/bot' + T + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: C, text, disable_web_page_preview: true }) }); const j = await r.json().catch(() => null); return (j && j.ok) ? 'sent' : 'failed'; } catch (e) { return 'error'; }
+}
 const ALL_ROLES = [...new Set([...STAFF_ROLES, ...PARTY_ROLES, ...EXEMPT_ROLES])];
 
 const asList = (v, fallback) => {
@@ -116,6 +128,12 @@ function isOwnerName(username) {
 // مهلة السماح: بترجع تاريخ (أو null معناها مفيش مهلة = إجباري فورًا)
 function graceUntil(row, P) {
   if (row.twofa_grace && row.twofa_grace_by) return row.twofa_grace;   // منحة يدوية من المالك: بتُحترم في أي وضع إجبار
+  if (isMoneyRole(row.role)) {   // 2026-12-13: الأدوار المالية 7 أيام مهما كان الوضع
+    if (row.twofa_grace) return row.twofa_grace;
+    const g = addDays(todayISO(), MONEY_GRACE_DAYS);
+    try { D.db.prepare('UPDATE users SET twofa_grace=? WHERE id=?').run(g, row.id); } catch {}
+    return g;
+  }
   if (P.mode === 'now') return null;
   if (P.mode === 'deadline') return P.deadline;
   if (row.twofa_grace) return row.twofa_grace;
@@ -131,7 +149,10 @@ function enforcedRow(row, P = policy()) {
   if (classIn(row.role, P) !== 'mandatory') return false; // السواقين ومؤدي الخدمات: اختياري
   if (row.totp_enabled) return false;
   if (isOwnerName(row.username)) return false;            // حساب المالك ما بيتقفلش
-  if (sensitiveWrite(row.role)) return true;   // فلوس أو مستخدمين: إجباري فورًا مهما كان الوضع أو المهلة
+  if (isMoneyRole(row.role)) {   // 2026-12-13: مهلة 7 أيام بدل القفل الفوري — التحذير + الإشعار بيشتغلوا خلال المهلة
+    const gm = row.twofa_grace || graceUntil(row, P);
+    return !!gm && todayISO() > gm;
+  }
   if (row.twofa_grace && row.twofa_grace_by && todayISO() <= row.twofa_grace) return false;   // منحة يدوية من المالك (شاشة الإدارة) بتكسب أي وضع إجبار
   if (P.mode === 'now') return true;
   const g = row.twofa_grace || graceUntil(row, P);
@@ -144,7 +165,7 @@ function enforced(id) {
 function graceOf(id) {
   const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(id);
   if (!row || classIn(row.role, policy()) !== 'mandatory' || row.totp_enabled || row.review_account) return null;
-  if (sensitiveWrite(row.role)) return null;   // فلوس/مستخدمين: مفيش مهلة، الفرض فوري
+  // 2026-12-13: الأدوار المالية بقى ليها مهلة 7 أيام زي غيرها (قرار محمد عبر Main)
   return graceUntil(row, policy());
 }
 // متوافق مع الشكل القديم اللي extras.js و server.js بيستخدموه
@@ -163,6 +184,23 @@ function info(id) {
   };
 }
 
+// 2026-12-13: إشعار للمالك مرة كل 24 ساعة عن حساب مالي داخل المهلة ولسه مش مفعّل
+async function graceAlert(u) {
+  try {
+    if (!u || u.totp_enabled) return 'skip';
+    const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(u.id);
+    if (!row || row.review_account || !isMoneyRole(row.role) || isOwnerName(row.username)) return 'skip';
+    const P = policy(); const g = row.twofa_grace || graceUntil(row, P);
+    if (!g || todayISO() > g) return 'skip';
+    const k = 'twofa_alert_' + row.id, S = D.getSettings() || {};
+    if (String(S[k] || '') === todayISO()) return 'dup';
+    try { D.setSetting(k, todayISO()); } catch (e) {}
+    const txt = '⏳ حساب مالي لسه مش مفعّل التحقق بخطوتين' + '\n' + 'الحساب: ' + row.username + ' (' + row.role + ')' + '\n' + 'المهلة لحد: ' + g + '\n' + 'بعد كده أول دخول بيفرض التسجيل قبل أي شاشة مالية.';
+    const st = await tgSend(txt);
+    try { D.audit('system', 'twofa_grace_alert', 'users', row.username, { role: row.role, grace_until: g, alert: st }); } catch (e) {}
+    return st;
+  } catch (e) { return 'error'; }
+}
 const recLeft = (row) => { try { return JSON.parse(row.totp_recovery || '[]').length; } catch { return 0; } };
 
 // ---------- ٣) كود المراجعة الثابت (الحسابات التجريبية) ----------
@@ -399,6 +437,6 @@ async function route(ctx) {
 }
 
 module.exports = { sensitiveWrite, SENSITIVE_ROLES, MONEY_ENTITIES,
-  route, policy, classOf, enforced, enforcedRow, graceOf, info, graceUntil,
+  route, policy, classOf, enforced, enforcedRow, graceOf, info, graceUntil, graceAlert, isMoneyRole,
   reviewGate, reviewCodeOk, isAdmin, userView, overview, summary, DEFAULT_MANDATORY, DEFAULT_OPTIONAL, STAFF_ROLES, PARTY_ROLES, EXEMPT_ROLES,
 };
