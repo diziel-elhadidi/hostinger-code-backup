@@ -24,12 +24,12 @@ function km(a, b) {
 // تحويل نوع الجسم لكود نوع مقطورة قياسي — الطبقة نفسها في cargo.js (مصدر واحد)
 const bodyCode = CG.codeOfBody;
 const lastPos = (truck) => {
-  const r = D.db.prepare("SELECT p.lat, p.lng, p.ts FROM track_points p WHERE p.operation IN (SELECT code FROM operations WHERE truck=? ORDER BY id DESC LIMIT 5) ORDER BY p.ts DESC, p.id DESC LIMIT 1").get(String(truck || ''));
+  const r = D.db.prepare("SELECT p.lat, p.lng, p.ts FROM track_points p WHERE p.operation IN (SELECT code FROM operations WHERE truck=?" + D.noTest('operations') + " ORDER BY id DESC LIMIT 5) ORDER BY p.ts DESC, p.id DESC LIMIT 1").get(String(truck || ''));
   return r ? { lat: r.lat, lng: r.lng, at: new Date(r.ts).toISOString() } : null;
 };
 const driverOfTruck = (truck) => {
   try { const l = D.db.prepare("SELECT driver FROM driver_links WHERE truck=? AND status='active' ORDER BY id DESC LIMIT 1").get(String(truck || '')); if (l && l.driver) return l.driver; } catch {}
-  const o = D.db.prepare("SELECT driver FROM operations WHERE truck=? AND driver IS NOT NULL AND driver<>'' ORDER BY id DESC LIMIT 1").get(String(truck || ''));
+  const o = D.db.prepare("SELECT driver FROM operations WHERE truck=?" + D.noTest('operations') + " AND driver IS NOT NULL AND driver<>'' ORDER BY id DESC LIMIT 1").get(String(truck || ''));
   return o ? o.driver : '';
 };
 
@@ -38,26 +38,28 @@ function recommend(req) {
   const cargoCode = String(req.cargo || '');
   const cargo = D.db.prepare('SELECT * FROM cargo_types WHERE code=?').get(cargoCode);
   if (!cargo) return { error: 'نوع البضاعة مش موجود في القايمة' };
-  const from = req.from ? D.db.prepare('SELECT * FROM places WHERE code=?').get(String(req.from)) : null;
-  const to = req.to ? D.db.prepare('SELECT * FROM places WHERE code=?').get(String(req.to)) : null;
+  const from = req.from ? D.db.prepare('SELECT * FROM places WHERE code=?').get(String(req.from)) : null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+  const to = req.to ? D.db.prepare('SELECT * FROM places WHERE code=?').get(String(req.to)) : null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   if (req.from && !from) return { error: 'مكان التحميل مش مسجل في الأماكن' };
   if (req.to && !to) return { error: 'مكان التنزيل مش مسجل في الأماكن' };
   const tons = num(req.tons);
   const okTrailers = new Set((CG.mapOf()[cargoCode] || []));
+  const okTrucks = CG.trucksOf(cargoCode);   // المركبات المطابقة للنوع: لو متسجلة بتضيّق الاختيار، ولو فاضية نرجع لسلوك المقطورات القديم بالحرف
+  const byVehicles = okTrucks.length > 0;
   const trName = {}; for (const t of D.db.prepare('SELECT code, name_ar FROM trailer_types').all()) trName[t.code] = t.name_ar;
-  const busy = new Set(D.db.prepare("SELECT truck FROM operations WHERE status IN ('جاري التنفيذ','تم التحميل','في الطريق')").all().map(r => r.truck));
+  const busy = new Set(D.db.prepare("SELECT truck FROM operations WHERE status IN ('جاري التنفيذ','تم التحميل','في الطريق')" + D.noTest('operations')).all().map(r => r.truck));
   const trucks = c.R.trucks || [];
   const out = [], need = []; const why = { noType: 0, small: 0, busy: 0, noDriver: 0, badDocs: 0 };   // out: قابلة للتشغيل، need: محتاجة سائق (مش بتترشح فوق)
   for (const t of trucks) {
     if (String(t.approval || '') === 'مرفوض') continue;
     const trl = t.trailer ? (c.maps.trl.get(t.trailer) || null) : null;
     const trTypeCode = bodyCode(t.body_type) || bodyCode(t.type) || (trl ? bodyCode(trl.type) : '');   // النوع القياسي المختار من شاشة الشاحنة الأول، وبعدها نوع الشاحنة الحر، وبعدها نوع المقطورة
-    const typeOk = !!trTypeCode && okTrailers.has(trTypeCode);
+    const typeOk = byVehicles ? okTrucks.includes(String(t.type || '').trim()) : (!!trTypeCode && okTrailers.has(trTypeCode));
     const cap = num(t.tons);
     const capOk = tons == null ? true : (cap != null && cap >= tons);
     const isBusy = busy.has(t.code);
     const drvCode = driverOfTruck(t.code);
-    const drv = drvCode ? D.db.prepare('SELECT code, name, license_exp, status FROM drivers WHERE code=?').get(String(drvCode)) : null;
+    const drv = drvCode ? D.db.prepare('SELECT code, name, license_exp, status FROM drivers WHERE code=?').get(String(drvCode)) : null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     const drvOk = !!(drv && (!drv.license_exp || day(drv.license_exp) >= t0));
     const truckDocOk = (!t.head_exp || day(t.head_exp) >= t0) && (!t.insurance_exp || day(t.insurance_exp) >= t0);
     if (!typeOk) { why.noType++; continue; }
@@ -87,7 +89,7 @@ function recommend(req) {
   let none = '';
   if (!out.length) {
     const bits = [];
-    if (why.noType) bits.push(`مفيش مقطورة ${[...okTrailers].map(x => trName[x] || x).join(' أو ')} في الأسطول (${why.noType} شاحنة من نوع تاني)`);
+    if (why.noType) bits.push(byVehicles ? `مفيش شاحنة من نوع ${okTrucks.join(' أو ')} في الأسطول (${why.noType} شاحنة من نوع تاني)` : `مفيش مقطورة ${[...okTrailers].map(x => trName[x] || x).join(' أو ')} في الأسطول (${why.noType} شاحنة من نوع تاني)`);
     if (why.small) bits.push(`${why.small} شاحنة سعتها أقل من ${tons} طن`);
     if (why.busy) bits.push(`${why.busy} شاحنة مشغولة على رحلة`);
     if (why.noDriver) bits.push(`${why.noDriver} شاحنة مستبعدة لعدم وجود سائق`);

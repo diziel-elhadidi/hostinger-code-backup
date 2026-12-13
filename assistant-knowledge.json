@@ -1,0 +1,4776 @@
+{
+ "version": "v2-2026-12-05",
+ "generated_at": "2026-12-05T09:28:36.912Z",
+ "source": "diziel-inventory-v2.md (تحليل ثابت لـ app.js) + NAV من app.js",
+ "caveat": "جرد من الكود. مش كل عنصر متحقق بصريًا. لو معلومة مش هنا، المساعد يقول إنها مش مسجلة.",
+ "screens": [
+  {
+   "path": "#/ENTITY",
+   "key": "ENTITY",
+   "title": "شاشة الجدول المشتركة (أي كيان)",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations",
+    "accountant",
+    "data"
+   ],
+   "count": 202,
+   "buttons": [
+    {
+     "label": "→ رجوع",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "⏰ المتأخر بس",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "عميل مباشر",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "عميل باطن",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رجوع",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "المكتمل … من … لا توجد مهام",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+ مشروع جديد",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تعديل المشروع",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حفظ",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "كل الأعمدة",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "الأساسية",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تمام",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رجوع المحدد من الأرشيف أرشفة المحدد",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إلغاء التحديد",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "السابق",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "التالي",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "فتح السجل",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "فلاتر محفوظة",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حفظ الفلتر",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رجوع للسجلات الأرشيف",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "عرض كانبان",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "+ جديد",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "استيراد Excel / CSV",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/accounts-import",
+   "key": "accounts-import",
+   "title": "مسح القاعدة القديمة (الحسابات)",
+   "roles": [
+    "admin"
+   ],
+   "count": 5,
+   "buttons": [
+    {
+     "label": "نسخ قائمة الجداول والأعداد كنص",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إظهار كل الجداول إظهار الجداول اللي فيها بيانات بس (",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "الترتيب الأصلي ترتيب بالأكتر صفوفًا",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إعادة المسح",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/actlog",
+   "key": "actlog",
+   "title": "سجل النشاط",
+   "roles": [
+    "admin"
+   ],
+   "count": 2,
+   "buttons": []
+  },
+  {
+   "path": "#/agentapp",
+   "key": "agentapp",
+   "title": "تطبيق وكيل ديزل",
+   "roles": [
+    "data",
+    "agent"
+   ],
+   "count": 22,
+   "buttons": [
+    {
+     "label": "حفظ ودخول",
+     "roles": [
+      "agent"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "خروج",
+     "roles": [
+      "agent"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "نسخ الرابط",
+     "roles": [
+      "agent"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "ابعته على واتساب",
+     "roles": [
+      "agent"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "كلمة المرور",
+     "roles": [
+      "agent"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حفظ",
+     "roles": [
+      "agent"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "ربط بالوكيل",
+     "roles": [
+      "agent"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تسجيل دفعة للوكيل",
+     "roles": [
+      "agent"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "فك الربط",
+     "roles": [
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حذف",
+     "roles": [
+      "agent"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "فتح الملف",
+     "roles": [
+      "agent"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "اعتماد",
+     "roles": [
+      "agent"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رفض",
+     "roles": [
+      "agent"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "مش مطلوب",
+     "roles": [
+      "agent"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "طلب مستند إضافي",
+     "roles": [
+      "agent"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تفعيل الحساب",
+     "roles": [
+      "agent"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رفض الطلب",
+     "roles": [
+      "agent"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/agents",
+   "key": "agents",
+   "title": "وكلاء ديزل",
+   "roles": [
+    "admin",
+    "executive",
+    "accountant",
+    "data"
+   ],
+   "count": 4,
+   "buttons": [
+    {
+     "label": "حفظ",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "العمولة الافتراضية",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "صفحة الانضمام",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "تحديث",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/aging",
+   "key": "aging",
+   "title": "أعمار المديونيات",
+   "roles": [
+    "admin",
+    "executive",
+    "accountant"
+   ],
+   "count": 2,
+   "buttons": [
+    {
+     "label": "كشف الحساب",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "تصدير CSV",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/applicant",
+   "key": "applicant",
+   "title": "صفحة طلب التسجيل",
+   "roles": [
+    "onboard"
+   ],
+   "count": 8,
+   "buttons": [
+    {
+     "label": "حفظ",
+     "roles": [
+      "onboard"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "خروج",
+     "roles": [
+      "onboard"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رفع ملف آخر رفع صورة أو PDF",
+     "roles": [
+      "onboard"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "عرض الملف",
+     "roles": [
+      "onboard"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "طلب نقل جديد",
+     "roles": [
+      "onboard"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إلغاء",
+     "roles": [
+      "onboard"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تعديل",
+     "roles": [
+      "onboard"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/approvals",
+   "key": "approvals",
+   "title": "الموافقات",
+   "roles": [
+    "admin",
+    "executive"
+   ],
+   "count": 12,
+   "buttons": [
+    {
+     "label": "اعتماد",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تحديث",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "سجل طلبات التسجيل",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "/icons/…-192.png?v=2026-11-04d المستندات معتمدة — جاهز للتفع",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "موافقة",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رفض",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/assistant",
+   "key": "assistant",
+   "title": "المساعد",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations",
+    "accountant",
+    "data"
+   ],
+   "count": 10,
+   "buttons": [
+    {
+     "label": "إغلاق",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "اسأل المساعد المساعد",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "→ رجوع",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "عرض كل الأسئلة والخطوات",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "فتح الصفحة كاملة",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "فتح",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/attendance",
+   "key": "attendance",
+   "title": "الحضور والانصراف",
+   "roles": [
+    "admin",
+    "executive",
+    "accountant"
+   ],
+   "count": 18,
+   "buttons": [
+    {
+     "label": "حفظ",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تعديل",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "استخدم موقعي الحالي",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إيقاف تشغيل",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إضافة موقع",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إضافة شيفت",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حفظ التعيين",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+ تسجيل حضور يدوي",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "مواقع وشيفتات الحضور",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تصدير CSV",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "انصراف",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/audit",
+   "key": "audit",
+   "title": "سجل التدقيق",
+   "roles": [
+    "admin"
+   ],
+   "count": 1,
+   "buttons": []
+  },
+  {
+   "path": "#/automation",
+   "key": "automation",
+   "title": "الأتمتة",
+   "roles": [
+    "admin",
+    "executive"
+   ],
+   "count": 11,
+   "buttons": [
+    {
+     "label": "جرّب عليا",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حفظ",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رجوع",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "ظبط الإيميل",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تعديل",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إيميل تجربة",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "مسح",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/backup",
+   "key": "backup",
+   "title": "النسخ الاحتياطي",
+   "roles": [
+    "admin"
+   ],
+   "count": 40,
+   "buttons": [
+    {
+     "label": "اكتب كلمة مرور حسابك تمت النسخة",
+     "roles": [
+      "admin"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "استرجاع المحدد",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تأكيد وتنفيذ",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "التالي",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+ مجموعة / قسم جديد",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+ ملف",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تعديل",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حذف",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إظهار كل الملفات (…)",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إنشاء نسخة الآن",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تنزيل",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "استرجاع (معاينة)",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "افحص أحدث نسخة الآن",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حفظ تفعيل",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "شغّل نسخة الآن",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إيقاف",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رفع القائمة",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رفع ZIP وتشفيره",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تغيير فولدر المشروع اختيار فولدر المشروع",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "استخدام التنزيل العادي بدل كده",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "↑ المستوى اللي فوق",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+ مجلد جديد هنا",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "اختيار هذا المكان والمتابعة",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "الرجوع لاختيار المجلد",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/board",
+   "key": "board",
+   "title": "لوحة كانبان",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations",
+    "accountant",
+    "data"
+   ],
+   "count": 11,
+   "buttons": [
+    {
+     "label": "بوليصة",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "كل الحالات (…)",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "شيب/اختصار"
+    },
+    {
+     "label": "كانبان",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "الجدول",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "القايمة العادية",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "مسح الفلاتر",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/bol",
+   "key": "bol",
+   "title": "بوليصة الشحن",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations",
+    "accountant",
+    "data"
+   ],
+   "count": 2,
+   "buttons": [
+    {
+     "label": "طباعة / PDF",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/cargotypes",
+   "key": "cargotypes",
+   "title": "أنواع البضاعة",
+   "roles": [
+    "admin",
+    "executive",
+    "operations",
+    "data"
+   ],
+   "count": 6,
+   "buttons": [
+    {
+     "label": "أنواع البضاعة (…)",
+     "roles": [
+      "admin",
+      "executive",
+      "operations",
+      "data"
+     ],
+     "kind": "شيب/اختصار"
+    },
+    {
+     "label": "أنواع المقطورات (…)",
+     "roles": [
+      "admin",
+      "executive",
+      "operations",
+      "data"
+     ],
+     "kind": "شيب/اختصار"
+    },
+    {
+     "label": "تعديل",
+     "roles": [
+      "admin",
+      "executive",
+      "operations",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+ نوع بضاعة + نوع مقطورة",
+     "roles": [
+      "admin",
+      "executive",
+      "operations",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حفظ",
+     "roles": [
+      "admin",
+      "executive",
+      "operations",
+      "data"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/dashboard",
+   "key": "dashboard",
+   "title": "لوحة التحكم",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations",
+    "accountant",
+    "data"
+   ],
+   "count": 22,
+   "buttons": [
+    {
+     "label": "إخفاء البيانات التجريبية إظهار البيانات التجريبية",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "زرع بيانات العرض",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "فعّل الإشعارات",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "مش دلوقتي",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تحديث",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "←",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "فات:",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "رصيد لحظي: مش مرتبط بفترة لحظي",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "font-size:1.9em;font-weight:800;line-height:1.1 margin-top:4",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "إعادة المحاولة",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تطبيق",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "يلا نبدأ",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "بعدين",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/demo",
+   "key": "demo",
+   "title": "بيانات العرض",
+   "roles": [
+    "admin"
+   ],
+   "count": 2,
+   "buttons": [
+    {
+     "label": "زرع بيانات العرض",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "مسح بيانات العرض",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "مهام الموظفين",
+     "roles": [],
+     "kind": "زرار"
+    },
+    {
+     "label": "مهام المشروع",
+     "roles": [],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/devdocs",
+   "key": "devdocs",
+   "title": "الخطط",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations",
+    "accountant",
+    "data"
+   ],
+   "count": 111,
+   "buttons": [
+    {
+     "label": "تنزيل",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "حذف",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رفع",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حفظ",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تسجيل العطل",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حفظ المراجعة",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إضافة رابط",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رفع ملف",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "border:1px solid var(--line);border-radius:10px;padding:8px",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "… (…) · … · منجز بإثبات …%",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تأكيد القرار المرجعي",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "فك التجميد",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تغيير نمط التجميد فقط",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تجميد الخطة الآن",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "اقتراح تلقائي",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تسجيل حالة التوثيق",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إنشاء",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تعديل",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "السجل",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إدارة الإثباتات",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "في الديجرام",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "وضع الربط",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تصدير SVG",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/driverapp",
+   "key": "driverapp",
+   "title": "تطبيق السائق",
+   "roles": [
+    "driver"
+   ],
+   "count": 25,
+   "buttons": [
+    {
+     "label": "إرسال على واتساب",
+     "roles": [
+      "driver"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "نسخ الرابط",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رابط جديد",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إيقاف التتبع",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إضافة صورة تانية ارفع صورة إثبات التسليم",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "موافق على الفك",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إلغاء طلب الفك",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "اطلب فك الربط",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "اسحب الطلب",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "اطلب ربط شاحنة",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إرسال الطلب",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "كلمة المرور",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "خروج",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إيقاف المشاركة مؤقتاً",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "ابدأ مشاركة الموقع",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "أكدت استلام العهدة",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "افتح الوجهة في خرائط جوجل",
+     "roles": [
+      "driver"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "تحديث",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "نسخ البيانات",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "كلمة مرور جديدة",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تعطيل تفعيل",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إنشاء حساب للسائق",
+     "roles": [
+      "driver"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/employee",
+   "key": "employee",
+   "title": "ملف الموظف",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations",
+    "accountant",
+    "data"
+   ],
+   "count": 19,
+   "buttons": [
+    {
+     "label": "إرسال الطلب",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+ تسجيل إجازة للموظف",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تعديل البيانات",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "كل الموظفين",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "حفظ الراتب",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "ترحيل آخر الشهر",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+ إضافة",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حذف",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "موافقة",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رفض",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إلغاء الطلب",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إلغاء الترحيل",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إلغاء",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/fleet",
+   "key": "fleet",
+   "title": "جاهزية الأسطول",
+   "roles": [
+    "admin",
+    "executive",
+    "operations",
+    "data"
+   ],
+   "count": 6,
+   "buttons": [
+    {
+     "label": "مسح الفلاتر",
+     "roles": [
+      "admin",
+      "executive",
+      "operations",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "الكل (…)",
+     "roles": [
+      "admin",
+      "executive",
+      "operations",
+      "data"
+     ],
+     "kind": "شيب/اختصار"
+    }
+   ]
+  },
+  {
+   "path": "#/guide",
+   "key": "guide",
+   "title": "الدليل التفاعلي",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations",
+    "accountant",
+    "data"
+   ],
+   "count": 2,
+   "buttons": [
+    {
+     "label": "فتح اللوحة التفاعلية",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "اعملها الآن",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/intlprices",
+   "key": "intlprices",
+   "title": "أسعار النقل الدولي",
+   "roles": [
+    "admin",
+    "executive"
+   ],
+   "count": 6,
+   "buttons": [
+    {
+     "label": "احفظ الأسعار دي (… سطر) مكان القديمة",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إلغاء",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "افتح صفحة الموقع",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "نزّل نموذج الشيت (Excel)",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "نزّل الأسعار الحالية (Excel)",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "اقرأ الشيت وورّيني",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/itperms",
+   "key": "itperms",
+   "title": "صلاحيات IT",
+   "roles": [],
+   "count": 2,
+   "buttons": [
+    {
+     "label": "سحب",
+     "roles": [],
+     "kind": "زرار"
+    },
+    {
+     "label": "منح",
+     "roles": [],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/journal",
+   "key": "journal",
+   "title": "دفتر اليومية",
+   "roles": [
+    "admin",
+    "executive",
+    "accountant"
+   ],
+   "count": 5,
+   "buttons": [
+    {
+     "label": "تصدير CSV",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "طباعة / PDF",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إخفاء التفاصيل تفاصيل كل حساب",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/leads-import",
+   "key": "leads-import",
+   "title": "استيراد العملاء المحتملين",
+   "roles": [
+    "admin"
+   ],
+   "count": 2,
+   "buttons": [
+    {
+     "label": "تنفيذ الاستيراد",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تحديث المعاينة",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/leaves",
+   "key": "leaves",
+   "title": "الإجازات",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations",
+    "accountant",
+    "data"
+   ],
+   "count": 2,
+   "buttons": [
+    {
+     "label": "+ طلب إجازة",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "الكل",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "شيب/اختصار"
+    }
+   ]
+  },
+  {
+   "path": "#/login",
+   "key": "login",
+   "title": "صفحة الدخول",
+   "roles": [
+    "public"
+   ],
+   "count": 13,
+   "buttons": [
+    {
+     "label": "ابعت الكود تاني",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "‹ رجوع وتعديل البيانات",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "نسيت كلمة المرور؟",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "متابعة",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "اطلب نقلة / إنشاء حساب إنشاء حساب جديد",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حمّل التطبيقات على جهازك",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تثبيت التطبيق على الموبايل",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تأكيد الدخول",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رجوع",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إظهار / إخفاء كلمة المرور",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "→ رجوع للرئيسية",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/my2fa",
+   "key": "my2fa",
+   "title": "التحقق بخطوتين",
+   "roles": [],
+   "count": 12,
+   "buttons": [
+    {
+     "label": "الرجوع للوحة التحكم",
+     "roles": [],
+     "kind": "لينك"
+    },
+    {
+     "label": "رجوع للشاشة",
+     "roles": [],
+     "kind": "زرار"
+    },
+    {
+     "label": "افتح اللينك على الموبايل مباشرة",
+     "roles": [],
+     "kind": "لينك"
+    },
+    {
+     "label": "تأكيد وتفعيل",
+     "roles": [],
+     "kind": "زرار"
+    },
+    {
+     "label": "إلغاء",
+     "roles": [],
+     "kind": "زرار"
+    },
+    {
+     "label": "اعمل أكواد جديدة",
+     "roles": [],
+     "kind": "زرار"
+    },
+    {
+     "label": "إيقاف التحقق",
+     "roles": [],
+     "kind": "زرار"
+    },
+    {
+     "label": "تجديد أكواد الطوارئ",
+     "roles": [],
+     "kind": "زرار"
+    },
+    {
+     "label": "إعداد مفتاح جديد",
+     "roles": [],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/myhr",
+   "key": "myhr",
+   "title": "حضوري وإجازاتي",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations",
+    "accountant",
+    "data"
+   ],
+   "count": 2,
+   "buttons": [
+    {
+     "label": "تسجيل انصراف تسجيل حضور",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+ طلب إجازة",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/opsboard",
+   "key": "opsboard",
+   "title": "لوحة العمليات",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations",
+    "accountant"
+   ],
+   "count": 3,
+   "buttons": [
+    {
+     "label": "إصدار بوليصة",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "(تجريبي)",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant"
+     ],
+     "kind": "لينك"
+    }
+   ]
+  },
+  {
+   "path": "#/partners",
+   "key": "partners",
+   "title": "الشركاء",
+   "roles": [],
+   "count": 3,
+   "buttons": [
+    {
+     "label": "حفظ وتجديد 90 يوم",
+     "roles": [],
+     "kind": "زرار"
+    },
+    {
+     "label": "تفعيل إيقاف فوري",
+     "roles": [],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/party",
+   "key": "party",
+   "title": "ملف الطرف (عميل/مورد)",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations",
+    "accountant",
+    "data"
+   ],
+   "count": 4,
+   "buttons": [
+    {
+     "label": "تعديل البيانات",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "كشف الحساب",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "طباعة / PDF",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/payroll",
+   "key": "payroll",
+   "title": "المرتبات",
+   "roles": [
+    "admin",
+    "executive",
+    "accountant"
+   ],
+   "count": 3,
+   "buttons": [
+    {
+     "label": "ترحيل الشهر لكل الموظفين",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "ترحيل",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/places",
+   "key": "places",
+   "title": "الأماكن",
+   "roles": [
+    "admin",
+    "executive",
+    "operations",
+    "accountant",
+    "data"
+   ],
+   "count": 9,
+   "buttons": [
+    {
+     "label": "+ مكان جديد",
+     "roles": [
+      "admin",
+      "executive",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "المستندات",
+     "roles": [
+      "admin",
+      "executive",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تعديل",
+     "roles": [
+      "admin",
+      "executive",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حفظ",
+     "roles": [
+      "admin",
+      "executive",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "فتح",
+     "roles": [
+      "admin",
+      "executive",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "رفع المستند",
+     "roles": [
+      "admin",
+      "executive",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/placeshub",
+   "key": "placeshub",
+   "title": "المقر والفروع",
+   "roles": [
+    "admin",
+    "executive",
+    "operations",
+    "accountant",
+    "data"
+   ],
+   "count": 10,
+   "buttons": [
+    {
+     "label": "عربيات عربيات",
+     "roles": [
+      "admin",
+      "executive",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إدارة الأماكن",
+     "roles": [
+      "admin",
+      "executive",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "ربط",
+     "roles": [
+      "admin",
+      "executive",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "فك الربط",
+     "roles": [
+      "admin",
+      "executive",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تعديل",
+     "roles": [
+      "admin",
+      "executive",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/portal",
+   "key": "portal",
+   "title": "بوابة العميل",
+   "roles": [
+    "portal",
+    "supplier"
+   ],
+   "count": 65,
+   "buttons": [
+    {
+     "label": "إرسال على واتساب",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "نسخ البيانات",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إنشاء الحساب",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "كلمة مرور جديدة",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "اعتماد الحساب",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رفض",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تعطيل تفعيل",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+ حساب دخول",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "على الخريطة الآن ناقص إثبات التسليم",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "المورد اللي اخترت عرضه اعتذر عن التنفيذ. اضغط هنا واختار عرض",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "وصلك عروض أسعار على طلبك. وصلك عروض أسعار على … طلبات.",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "فيه طلب عرض سعر مستني ردّك. فيه … طلبات عروض أسعار مستنية رد",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "طلب نقل جديد",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "→ كل الرحلات",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "موافق على السيارة",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "فتح في خرائط جوجل",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "فتح الموقع في خرائط جوجل",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "طباعة / PDF",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إرسال للمراجعة",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "اقبل",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "ارفض",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حفظ السعر الجديد إرسال السعر",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إلغاء العرض",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "اقبل السعر",
+     "roles": [
+      "portal",
+      "supplier"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/pricelog",
+   "key": "pricelog",
+   "title": "سجل أسعار السوق",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations",
+    "accountant"
+   ],
+   "count": 2,
+   "buttons": [
+    {
+     "label": "تصدير CSV",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/pricing",
+   "key": "pricing",
+   "title": "التسعير",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "accountant"
+   ],
+   "count": 15,
+   "buttons": [
+    {
+     "label": "سجل أسعار السوق",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "حاسبة وشرائح التسعير",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "احسب السعر",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "✕",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تحليل الأسعار والأرباح",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "القيم الأصلية",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حفظ التسعير",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حاول تاني",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إغلاق",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تأكيد",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رجوع",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "طباعة / PDF",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/public_site",
+   "key": "public_site",
+   "title": "الموقع العام",
+   "roles": [
+    "portal",
+    "supplier",
+    "public"
+   ],
+   "count": 40,
+   "buttons": [
+    {
+     "label": "إنشاء الحساب",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "عندي حساب، تسجيل الدخول",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "☰",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حسابي",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تسجيل الدخول",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "اطلب نقلة",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "كلّمنا على واتساب",
+     "roles": [
+      "public"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "أندرويد",
+     "roles": [
+      "public"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "نسخة الويب",
+     "roles": [
+      "public"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "واتساب",
+     "roles": [
+      "public"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "اتصل",
+     "roles": [
+      "public"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "امسح",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إعلان راعي",
+     "roles": [
+      "public"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "تتبع",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "عرض الخريطة والمراحل السبع",
+     "roles": [
+      "public"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "إعادة المحاولة",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "افتح صفحة التطبيقات",
+     "roles": [
+      "public"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "احسب سعر شحنتك",
+     "roles": [
+      "public"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "احسب السعر",
+     "roles": [
+      "public"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "صفحة التتبع الكاملة ←",
+     "roles": [
+      "public"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "تتبع الآن",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "عرض آخر نقلة محفوظة (…)",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "اتصال بالسائق",
+     "roles": [
+      "public"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "اطلب النقلة",
+     "roles": [
+      "public"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/quotes",
+   "key": "quotes",
+   "title": "عروض أسعار الملاك",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations"
+   ],
+   "count": 1,
+   "buttons": [
+    {
+     "label": "رجوع للطلبات الأرشيف",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/ratings",
+   "key": "ratings",
+   "title": "تقييم الأطراف",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations",
+    "accountant",
+    "data"
+   ],
+   "count": 3,
+   "buttons": [
+    {
+     "label": "افتح الكارت",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    }
+   ]
+  },
+  {
+   "path": "#/security",
+   "key": "security",
+   "title": "الأمان والتوثيق",
+   "roles": [
+    "admin"
+   ],
+   "count": 10,
+   "buttons": [
+    {
+     "label": "تأكيد",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إلغاء",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إيقاف الإغلاق الطارئ تشغيل الإغلاق الطارئ",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "خليها اختيارية خليها مطلوبة",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "افتح الصفحة",
+     "roles": [
+      "admin"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "إلغاء التأكيد أكّد",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+ منصة جديدة",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/settings",
+   "key": "settings",
+   "title": "الإعدادات",
+   "roles": [
+    "admin",
+    "executive"
+   ],
+   "count": 5,
+   "buttons": [
+    {
+     "label": "حفظ",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "نسخ",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "نسخ سكريبت درايف",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تجديد المفتاح",
+     "roles": [
+      "admin",
+      "executive"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/shell",
+   "key": "shell",
+   "title": "هيكل الشاشة (قائمة وتبويبات)",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations",
+    "accountant",
+    "data"
+   ],
+   "count": 55,
+   "buttons": [
+    {
+     "label": "⚠ تنبيه النسخ الاحتياطي: (اضغط للتفاصيل)",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "تغيير الصورة",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "الإعدادات",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "النسخ الاحتياطي",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تغيير كلمة المرور",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تعديل اسمي",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تغيير اسم المستخدم",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "أجهزتي",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "خروج",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "☰",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "✕",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "بحث في كل النظام",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "اسمي",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "دليل الخطوات",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "دليل الاستخدام",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "حفظ",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تسجيل خروج",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حظر",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "فك الحظر",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "اعتماد",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رفض",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تأكيد الجهاز ده",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إلغاء التسجيل",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حذف الصورة",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/signups",
+   "key": "signups",
+   "title": "طلبات التسجيل",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations",
+    "accountant",
+    "data"
+   ],
+   "count": 1,
+   "buttons": [
+    {
+     "label": "→ الموافقات",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    }
+   ]
+  },
+  {
+   "path": "#/squotes",
+   "key": "squotes",
+   "title": "عروض الأسعار للعملاء",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "accountant"
+   ],
+   "count": 40,
+   "buttons": [
+    {
+     "label": "→ رجوع للعروض الأرشيف (…)",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+ عرض سعر جديد",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "عرض PDF",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "استرجاع المقترح",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "إخفاء الأسعار سجل أسعار الخط (…)",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "استخدام",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حذف هذه السيارة من الخط",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تحويل إلى طلب ←",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حذف الخط بالكامل",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+ إضافة خط",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تحريك لأعلى",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تحريك لأسفل",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حذف الشرط",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+ شرط جديد",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حفظ كمسودة",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "معاينة العرض",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إصدار العرض PDF",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حذف المسودة",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "ربط بعميل ربط بالـCRM",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "ربط",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رجوع",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تحويل للعمليات",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "استرجاع من الأرشيف أرشفة",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/statement",
+   "key": "statement",
+   "title": "كشف حساب",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "accountant"
+   ],
+   "count": 2,
+   "buttons": [
+    {
+     "label": "طباعة / PDF",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "اعتماد معالجة التأمين",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "accountant"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/supplier_change_requests",
+   "key": "supplier_change_requests",
+   "title": "طلبات تغيير المالك",
+   "roles": [
+    "admin",
+    "executive",
+    "data"
+   ],
+   "count": 4,
+   "buttons": [
+    {
+     "label": "+ طلب جديد",
+     "roles": [
+      "admin",
+      "executive",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "التالي",
+     "roles": [
+      "admin",
+      "executive",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "موافقة",
+     "roles": [
+      "admin",
+      "executive",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رفض",
+     "roles": [
+      "admin",
+      "executive",
+      "data"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/sysdec",
+   "key": "sysdec",
+   "title": "سجل القرارات",
+   "roles": [
+    "admin"
+   ],
+   "count": 1,
+   "buttons": [
+    {
+     "label": "تسجيل قرار",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/tasks",
+   "key": "tasks",
+   "title": "المهام",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations",
+    "accountant",
+    "data"
+   ],
+   "count": 5,
+   "buttons": [
+    {
+     "label": "الرجوع للوحة التحكم",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "فعّله دلوقتي",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حفظتها، كمّل",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "فتح في تطبيق الأكواد (موبايل)",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "تأكيد وتفعيل",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant",
+      "data"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/tax",
+   "key": "tax",
+   "title": "الضرايب",
+   "roles": [
+    "admin",
+    "executive",
+    "accountant"
+   ],
+   "count": 18,
+   "buttons": [
+    {
+     "label": "حفظ التسوية حفظ السداد",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "حفظ الخصم",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "اعتماد",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رفض",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إلغاء السداد",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+ تسجيل خصم ضريبي",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "+ سداد ضريبة + توريد للمصلحة",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "طباعة / PDF",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "تأكيد الضريبة",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "بدون ضريبة",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إلغاء القيد",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/tracking",
+   "key": "tracking",
+   "title": "خريطة التتبع",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations",
+    "accountant"
+   ],
+   "count": 5,
+   "buttons": [
+    {
+     "label": "تحديث",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "رابط السائق إنشاء رابط للسائق",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "فتح في خرائط جوجل",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "فتح العملية",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant"
+     ],
+     "kind": "لينك"
+    }
+   ]
+  },
+  {
+   "path": "#/trialbal",
+   "key": "trialbal",
+   "title": "ميزان المراجعة",
+   "roles": [
+    "admin",
+    "executive",
+    "accountant"
+   ],
+   "count": 1,
+   "buttons": [
+    {
+     "label": "إخفاء تفاصيل الحسابات تفاصيل كل حساب",
+     "roles": [
+      "admin",
+      "executive",
+      "accountant"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/users",
+   "key": "users",
+   "title": "المستخدمين",
+   "roles": [
+    "admin"
+   ],
+   "count": 10,
+   "buttons": [
+    {
+     "label": "حفظ",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "الموظفين (الراتب والحضور والإجازات)",
+     "roles": [
+      "admin"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "+ مستخدم",
+     "roles": [
+      "admin"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "· كلمة السر",
+     "roles": [
+      "admin"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "الخريطة",
+     "roles": [
+      "admin"
+     ],
+     "kind": "لينك"
+    }
+   ]
+  },
+  {
+   "path": "#/waybills",
+   "key": "waybills",
+   "title": "بوالص الشحن المكتملة",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations",
+    "accountant"
+   ],
+   "count": 1,
+   "buttons": [
+    {
+     "label": "عرض / طباعة / PDF",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations",
+      "accountant"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  },
+  {
+   "path": "#/workorders",
+   "key": "workorders",
+   "title": "أوامر الشغل",
+   "roles": [
+    "admin",
+    "executive",
+    "sales",
+    "operations"
+   ],
+   "count": 13,
+   "buttons": [
+    {
+     "label": "تسجيل تحصيل على الأمر",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "كشف حساب العميل",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "تسجيل دفعة",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "معتمد",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "بيانات العميل",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "إضافة سيارة وسائق",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations"
+     ],
+     "kind": "زرار"
+    },
+    {
+     "label": "إضافة يدوي",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations"
+     ],
+     "kind": "لينك"
+    },
+    {
+     "label": "رجوع لأوامر الشغل الأرشيف",
+     "roles": [
+      "admin",
+      "executive",
+      "sales",
+      "operations"
+     ],
+     "kind": "زرار"
+    }
+   ]
+  }
+ ],
+ "states": [
+  {
+   "key": "shipment_stage",
+   "label": "مراحل الشحنة (١٢ مرحلة)",
+   "values": [
+    "التسجيل",
+    "طلب العرض",
+    "التسعير والتفاوض",
+    "أمر الشغل",
+    "الإسناد وموافقة العميل",
+    "التحميل",
+    "في الطريق",
+    "التسليم",
+    "العجز والنزاع والعهدة",
+    "التسوية والسداد",
+    "القفل المالي والتقارير",
+    "الموقع والأمان"
+   ]
+  },
+  {
+   "key": "status_1",
+   "label": "حالات",
+   "values": [
+    "جديدة",
+    "قيد التنفيذ",
+    "بانتظار الاعتماد",
+    "مكتملة"
+   ]
+  },
+  {
+   "key": "status_2",
+   "label": "حالات",
+   "values": [
+    "جديدة",
+    "قيد التنفيذ",
+    "بانتظار الاعتماد"
+   ]
+  }
+ ]
+}

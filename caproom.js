@@ -1,0 +1,66 @@
+'use strict';
+/* ==========================================================================
+   caproom.js — سقف المصروف الشهري للعربيات المملوكة للشركة (بند ١٧، 2026-12-08)
+   القاعدة اللي حددها محمد: السقف ملك صاحب العربية بس.
+   - العربية اللي ليها مالك خارجي (owner1/owner2) سقفها بيتحدد من بوابة المالك فقط،
+     والشاشة دي بترفضها 403 حتى لو المستخدم هو مالك الشركة.
+   - العربية المملوكة للشركة (مفيش owner1/owner2) سقفها بيتحدد من هنا.
+   API:
+     GET  /api/caps/trucks        → { month, trucks:[{code,plate,cap,used,left}] }
+     POST /api/caps/trucks/:code  { cap } → { ok, truck, cap }
+   ========================================================================== */
+const D = require('./db');
+
+function isOwner(u) {
+  try { return require('./backupx').ownerNames().includes(String(u && u.username).toLowerCase()); } catch (e) { return false; }
+}
+function companyOwned(t) { return !String(t.owner1 || '').trim() && !String(t.owner2 || '').trim(); }
+function monthNow() { return new Date().toISOString().slice(0, 7); }
+function usedFor(code, m) {
+  try {
+    const r = D.db.prepare("SELECT COALESCE(SUM(amount),0) AS c FROM expenses WHERE 1=1" + D.noTest('expenses') + " AND truck=? AND status IN ('بانتظار الاعتماد','معتمد') AND substr(date,1,7)=?").get(code, m);
+    return Math.round((Number(r && r.c) || 0) * 100) / 100;
+  } catch (e) { return 0; }
+}
+
+async function route(ctx) {
+  const { res, p, method, send, readBody, bad, forbid, nf, u } = ctx;
+  if (await require('./periodlock').route(ctx)) return true;   // قفل الفترات: /api/periodlock (قرار محمد ٩ ديسمبر)
+  if (p[0] !== 'caps') return false;
+  if (!u) throw forbid('سجّل الدخول');
+  if (!isOwner(u)) throw forbid('سقف المصروف بيتحدده صاحب العربية بس — الشاشة دي للمالك.');
+  const m = monthNow();
+
+  if (p[1] === 'trucks' && method === 'GET' && !p[2]) {
+    let rows = [];
+    try { rows = D.db.prepare('SELECT code,head_plate,owner1,owner2,expense_cap FROM trucks WHERE 1=1' + D.noTest('trucks') + ' ORDER BY code').all(); } catch (e) { rows = []; }
+    const out = rows.filter(companyOwned).map((t) => {
+      const used = usedFor(t.code, m);
+      const cap = (t.expense_cap === null || t.expense_cap === undefined) ? null : Number(t.expense_cap);
+      return { code: t.code, plate: t.head_plate || '', cap, used, left: cap === null ? null : Math.round((cap - used) * 100) / 100 };
+    });
+    return send(res, 200, { month: m, trucks: out }), true;
+  }
+
+  if (p[1] === 'trucks' && p[2] && method === 'POST') {
+    const code = String(p[2]).toUpperCase();
+    const t = D.db.prepare('SELECT * FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND code=?').get(code);
+    if (!t) throw nf('العربية غير موجودة');
+    if (!companyOwned(t)) throw forbid('العربية دي مملوكة لصاحب عربية خارجي — هو بس اللي يحدد سقفها من بوابته.');
+    const b = (await readBody(ctx.req)) || {};
+    const raw = b.cap !== undefined ? b.cap : b.amount;
+    const num = Number(String(raw === undefined || raw === null ? '' : raw).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g, ''));
+    if (!Number.isFinite(num) || num < 0 || num > 1e9) throw bad('اكتب سقف شهري صحيح (اكتب 0 لو مش عايز سقف)');
+    const val = num > 0 ? Math.round(num * 100) / 100 : null;
+    const old = (t.expense_cap === null || t.expense_cap === undefined) ? null : Number(t.expense_cap);
+    D.tx(() => {
+      D.db.prepare('UPDATE trucks SET expense_cap=?, updated_at=?, updated_by=? WHERE code=?').run(val, D.now(), u.username, code);
+      D.audit(u.username, 'truck_expense_cap_staff', 'trucks', code, { cap: val, old });
+    });
+    D.bump();
+    return send(res, 200, { ok: true, truck: code, cap: val }), true;
+  }
+  return false;
+}
+
+module.exports = { route };

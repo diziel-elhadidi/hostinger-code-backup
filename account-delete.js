@@ -1,0 +1,224 @@
+'use strict';
+// ============================================================================
+// حذف حساب نهائي — قرار محمد ١١ ديسمبر ٢٠٢٦
+//   • فوري، مفيش مهلة رجوع (جوجل بلاي بتقيس «حذف» مش «إغلاق»).
+//   • محرك واحد لكل الأنواع: العميل والمورد والمالك والبروكر والسواق والوكيل والمتقدّم
+//     والموظف. الفرق بين التطبيقات في الواجهة والصلاحية بس، مش هنا.
+//   • المستند القانوني الصادر (فاتورة/عقد/بوليصة) الاسم بيفضل جوه الملف نفسه،
+//     وبيتعمّى في كل صف قاعدة بيانات. لو المستند اتلغي أو اتعاد إصداره، النسخة
+//     الجديدة بتطلع من صف معمّى أصلاً.
+//   • المسار ده كتابة، مش قراءة: مش بيستخدم D.noTest ولا testAllowed. حساب تيست
+//     بيتمسح زي أي حساب.
+// ============================================================================
+// TEST-FILTER-ALL: مسار حذف، مش قراءة — لازم يشوف كل الصفوف بما فيها صفوف التيست (قرار محمد: حساب تيست بيتمسح زي أي حساب).
+const D = require('./db');
+const db = D.db;
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ACTIVE_OPS = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
+const TOMB = (code) => '[محذوف ' + code + ']';
+
+const hasTable = (t) => { try { return !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t); } catch (e) { return false; } };
+const colsOf = (t) => { try { return db.prepare(`PRAGMA table_info("${t}")`).all().map(c => c.name); } catch (e) { return []; } };
+const has = (t, c) => colsOf(t).includes(c);
+const num = (v) => (v == null || v === '' || Number.isNaN(+v)) ? null : +v;
+
+// ---------- حذف صفوف ----------
+function delRows(t, col, vals) {
+  if (!hasTable(t) || !has(t, col)) return 0;
+  const v = (Array.isArray(vals) ? vals : [vals]).filter(x => x !== null && x !== undefined && x !== '');
+  if (!v.length) return 0;
+  try { return db.prepare(`DELETE FROM "${t}" WHERE "${col}" IN (${v.map(() => '?').join(',')})`).run(...v).changes; } catch (e) { return 0; }
+}
+function delWhere(t, sql, params) {
+  if (!hasTable(t)) return 0;
+  try { return db.prepare(`DELETE FROM "${t}" WHERE ${sql}`).run(...params).changes; } catch (e) { return 0; }
+}
+
+// ---------- تعمية صف ----------
+function anon(t, whereCol, code, opts) {
+  if (!hasTable(t) || !has(t, whereCol)) return 0;
+  const sets = [], vals = [];
+  for (const c of (opts.nulls || [])) if (has(t, c)) { sets.push(`"${c}"=NULL`); }
+  for (const [c, v] of Object.entries(opts.set || {})) if (has(t, c)) { sets.push(`"${c}"=?`); vals.push(v); }
+  if (!sets.length) return 0;
+  try { return db.prepare(`UPDATE "${t}" SET ${sets.join(',')} WHERE "${whereCol}"=?`).run(...vals, code).changes; } catch (e) { return 0; }
+}
+
+// ---------- تعمية نص حر في جداول الاحتفاظ ----------
+function scrubText(t, col, pii) {
+  if (!hasTable(t) || !has(t, col)) return 0;
+  let n = 0;
+  for (const s of pii) {
+    try { n += db.prepare(`UPDATE "${t}" SET "${col}"=replace("${col}", ?, '[محذوف]') WHERE "${col}" LIKE ?`).run(s, '%' + s + '%').changes; } catch (e) {}
+  }
+  return n;
+}
+
+// ---------- 1) هوية الحساب ----------
+function context(kind, code) {
+  const c = { kind, code: String(code || ''), ids: [], usernames: [], party: null, driver: null, agent: null, employee: null, signupIds: [], pii: new Set(), names: [], phones: [], emails: [] };
+  const addPii = (v) => { const s = String(v == null ? '' : v).trim(); if (s.length >= 3) c.pii.add(s); };
+  const addName = (v) => { const s = String(v == null ? '' : v).trim(); if (s.length >= 3) { c.names.push(s); c.pii.add(s); } };
+  const addPhone = (v) => { const s = String(v == null ? '' : v).trim(); if (s.length >= 5) { c.phones.push(s); c.pii.add(s); } };
+  const addEmail = (v) => { const s = String(v == null ? '' : v).trim(); if (s.includes('@')) { c.emails.push(s); c.pii.add(s); } };
+  const addIdent = (v) => { const s = String(v == null ? '' : v).trim(); if (s.length >= 3) c.pii.add(s); };
+
+  if (kind === 'applicant') {
+    const s = hasTable('signups') ? db.prepare('SELECT * FROM signups WHERE id=? OR ref=? OR user_id=(SELECT id FROM users WHERE username=? LIMIT 1)').get(num(code) || -1, c.code, c.code) : null;
+    if (s) { c.signupIds.push(s.id); [s.name].forEach(addName); [s.phone, s.contact].forEach(addPhone); [s.email].forEach(addEmail); [s.address, s.note].forEach(addPii); }
+  }
+  if (kind === 'employee') { c.employee = c.code; const e = hasTable('employees') ? db.prepare('SELECT * FROM employees WHERE code=?').get(c.code) : null; if (e) { addName(e.name); addPhone(e.phone); } }
+  if (kind === 'agent') { c.agent = c.code; const a = hasTable('agents') ? db.prepare('SELECT * FROM agents WHERE code=?').get(c.code) : null; if (a) { addName(a.name); addPhone(a.phone); } }
+  if (kind === 'driver') {
+    c.driver = c.code; const d = hasTable('drivers') ? db.prepare('SELECT * FROM drivers WHERE code=?').get(c.code) : null;
+    if (d) { addName(d.name); [d.phone, d.phone2, d.national_id, d.license_no].forEach(addPhone); addPii(d.address); }
+  }
+  if (['client', 'supplier', 'owner', 'broker'].includes(kind)) {
+    c.party = c.code; const p = hasTable('parties') ? db.prepare('SELECT * FROM parties WHERE code=?').get(c.code) : null;
+    if (p) { addName(p.name); [p.phone, p.phone2, p.national_id, p.tax_no, p.contact].forEach(addPhone); [p.address, p.commercial_reg, p.transport_license].forEach(addPii); }
+  }
+  // حسابات الدخول المربوطة
+  if (hasTable('users')) {
+    const us = db.prepare(`SELECT * FROM users WHERE username=? OR (COALESCE(party,'')<>'' AND party IN (?,?,?)) OR (COALESCE(employee,'')<>'' AND employee=?)`).all(c.code, c.party || '-', c.driver || '-', c.agent || '-', c.employee || '-');
+    for (const u of us) { c.ids.push(u.id); c.usernames.push(u.username); addName(u.name); addEmail(u.email); addPhone(u.phone); }
+  }
+  if (c.driver && hasTable('drivers') && has('drivers', 'user_id')) {
+    const uid = db.prepare('SELECT user_id FROM drivers WHERE code=?').get(c.driver);
+    if (uid && uid.user_id) { c.ids.push(+uid.user_id); const u = db.prepare('SELECT * FROM users WHERE id=?').get(+uid.user_id); if (u) { c.usernames.push(u.username); addName(u.name); addEmail(u.email); addPhone(u.phone); } }
+  }
+  c.ids = [...new Set(c.ids)];
+  c.usernames = [...new Set(c.usernames)];
+  return c;
+}
+
+// ---------- 2) الموانع ----------
+function blocked(kind, code) {
+  const out = [];
+  const q = (sql, ...a) => { try { return db.prepare(sql).get(...a).n || 0; } catch (e) { return 0; } };
+  const c = context(kind, code);
+  const ops = (col, val) => q(`SELECT COUNT(*) n FROM operations WHERE "${col}"=? AND status IN ('${ACTIVE_OPS.join("','")}')`, val);
+  if (c.driver) { const n = ops('driver', c.driver); if (n) out.push({ why: 'رحلة جارية كسواق', n }); }
+  if (c.party) {
+    const n1 = q(`SELECT COUNT(*) n FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE (f.client=? OR o.supplier_snap=? OR o.owner1_snap=? OR o.owner2_snap=?) AND o.status IN ('${ACTIVE_OPS.join("','")}')`, c.party, c.party, c.party, c.party);
+    if (n1) out.push({ why: 'رحلة جارية على الطرف', n: n1 });
+    const n2 = q("SELECT COUNT(*) n FROM custody WHERE party=? AND (review IS NULL OR review='' OR review='بانتظار الاعتماد')", c.party);
+    if (n2) out.push({ why: 'عهدة معلّقة', n: n2 });
+    if (hasTable('incidents')) { const n3 = q("SELECT COUNT(*) n FROM incidents WHERE (party=? OR owner=?) AND COALESCE(status,'') NOT IN ('مغلق','مقفول','منتهي')", c.party, c.party); if (n3) out.push({ why: 'نزاع مفتوح', n: n3 }); }
+    if (hasTable('shortages')) { const n4 = q("SELECT COUNT(*) n FROM shortages WHERE party=? AND COALESCE(decision,'')=''", c.party); if (n4) out.push({ why: 'عجز بانتظار قرار', n: n4 }); }
+  }
+  return out;
+}
+
+// ---------- 3) التنفيذ ----------
+function plan(c) {
+  return [
+
+      ['sessions', 'user_id', c.ids], ['registered_devices', 'user_id', c.ids], ['blocked_devices', 'user_id', c.ids],
+      ['device_platforms', 'user_id', c.ids], ['push_tokens', 'user_id', c.ids], ['push_subs', 'user_id', c.ids],
+      ['notifications', 'user_id', c.ids], ['alert_seen', 'user_id', c.ids], ['user_guide_state', 'user_id', c.ids],
+      ['guide_events', 'user_id', c.ids], ['phone_verify', 'user_id', c.ids], ['saved_filters', 'user_id', c.ids],
+      ['docstore_tokens', 'created_by', c.usernames], ['document_favorites', 'username', c.usernames],
+      ['trip_chat', 'user_id', c.ids], ['trip_chat_read', 'user_id', c.ids], ['trip_chat_seen', 'user_id', c.ids],
+      ['trip_chat_grants', 'user_id', c.ids], ['trip_chat_group_members', 'user_id', c.ids],
+      ['test_creds', 'username', c.usernames],
+      ['client_addresses', 'party_code', c.party], ['client_places', 'party_code', c.party],
+      ['client_pay_methods', 'party_code', c.party], ['client_cargo_types', 'party_code', c.party],
+      ['client_social_checks', 'party_code', c.party],
+      ['driver_contacts', 'driver', c.driver], ['driver_contacts', 'party', c.party],
+      ['tg_link_code', 'party_code', c.party],
+      ['signup_docs', 'signup_id', c.signupIds], ['signup_requests', 'signup_id', c.signupIds],
+  ];
+}
+
+function deleteAccount(kind, code, opts) {
+  opts = opts || {};
+  const c = context(kind, code);
+  const blocks = blocked(kind, code);
+  if (blocks.length && !opts.force) return { ok: false, blocked: blocks, kind, code: c.code };
+  const res = { ok: true, kind, code: c.code, deleted: {}, anonymized: {}, scrubbed: 0, files: 0, users: 0 };
+
+  const pii = [...c.pii].filter(s => s.length >= 4 || /^[0-9+\- ]{6,}$/.test(s));   // أسماء من ٣ حروف بتلخبط نصوص تانية — بنسيبها للتعمية بالأعمدة
+
+  D.tx(() => {
+    // (أ) صفوف بتتمسح بالكامل
+    const D1 = plan(c);
+    for (const [t, col, vals] of D1) { const n = delRows(t, col, vals); if (n) res.deleted[t] = (res.deleted[t] || 0) + n; }
+    if (c.signupIds.length) { const n = delWhere('signups', `id IN (${c.signupIds.map(() => '?').join(',')})`, c.signupIds); if (n) res.deleted.signups = n; }
+
+    // مرفقاته الشخصية + ملفاتها (مرفقات النقل زي إثبات التسليم بتفضل: سجل مالي/تشغيلي)
+    if (hasTable('attachments')) {
+      const refs = [c.party, c.driver, c.agent, c.employee].filter(Boolean);
+      for (const ref of refs) {
+        const rows = db.prepare("SELECT id,stored FROM attachments WHERE ref_code=? AND entity IN ('parties','drivers','agents','employees','users')").all(ref);
+        for (const r of rows) { if (r.stored) { try { fs.unlinkSync(path.join(D.DATA_DIR, 'files', r.stored)); res.files++; } catch (e) {} } db.prepare('DELETE FROM attachments WHERE id=?').run(r.id); res.deleted.attachments = (res.deleted.attachments || 0) + 1; }
+      }
+    }
+    // مستندات رفعها هو ومش مربوطة بسجل مالي
+    if (hasTable('documents')) {
+      const rows = db.prepare("SELECT id,stored,orig_stored FROM documents WHERE uploaded_by IN (" + (c.usernames.length ? c.usernames.map(() => '?').join(',') : "''") + ") AND COALESCE(shipment_ref,'')=''").all(...c.usernames);
+      for (const r of rows) { for (const s of [r.stored, r.orig_stored]) if (s) { try { fs.unlinkSync(path.join(D.DATA_DIR, 'files', s)); res.files++; } catch (e) {} } try { db.prepare('DELETE FROM document_variants WHERE doc_id=?').run(r.id); } catch (e) {} db.prepare('DELETE FROM documents WHERE id=?').run(r.id); res.deleted.documents = (res.deleted.documents || 0) + 1; }
+    }
+    // طلبات لسه ما اتحولتش لعميل
+    if (hasTable('leads')) {
+      const ph = c.phones, em = c.emails, nm = c.names; let n = 0;
+      for (const [col, arr] of [['phone', ph], ['email', em], ['name', nm]]) {
+        if (!arr.length || !has('leads', col)) continue;
+        n += delWhere('leads', `(COALESCE(client,'')='') AND "${col}" IN (${arr.map(() => '?').join(',')})`, arr);
+      }
+      if (n) res.deleted.leads = n;
+    }
+    // نقاط تتبع رحلاته كسواق (بيانات موقع شخصية)
+    if (c.driver && hasTable('track_points')) {
+      const n = delWhere('track_points', "operation IN (SELECT code FROM operations WHERE driver=?)", [c.driver]);
+      if (n) res.deleted.track_points = n;
+    }
+
+    // (ب) تعمية الهوية
+    const name = TOMB(c.code);
+    const A = [
+      ['parties', 'code', c.party, { nulls: ['phone', 'phone2', 'address', 'national_id', 'tax_no', 'contact', 'notes', 'social', 'telegram_chat_id', 'commercial_reg', 'transport_license', 'acquired_by_user', 'approval_note'], set: { name, status: 'غير نشط' } }],
+      ['drivers', 'code', c.driver, { nulls: ['national_id', 'phone', 'phone2', 'license_no', 'address', 'notes', 'face_ref_doc', 'approval_note', 'user_id'], set: { name, status: 'غير نشط' } }],
+      ['agents', 'code', c.agent, { nulls: ['phone', 'notes'], set: { name } }],
+      ['employees', 'code', c.employee, { nulls: ['phone', 'notes'], set: { name } }],
+      ['interactions', 'party', c.party, { nulls: ['note', 'details'], set: {} }],
+      ['incidents', 'party', c.party, { nulls: ['details'], set: {} }],
+      ['tasks', 'party', c.party, { nulls: ['details'], set: {} }],
+      ['comments', 'ref_code', c.party, { nulls: ['body'], set: {} }],
+      ['rec_requests', 'client', c.party, { nulls: ['note', 'no_result_reason', 'no_choice_reason'], set: {} }],
+    ];
+    for (const [t, keyCol, key, o] of A) { if (!key) continue; const n = anon(t, keyCol, key, o); if (n) res.anonymized[t] = n; }
+    // نسخ الاسم/اليوزر في جداول تانية
+    for (const u of c.usernames) {
+      const B = [['bol_decisions', 'username'], ['document_access', 'actor_name'], ['op_stage_events', 'by_user'], ['price_log', 'by'], ['supplier_quotes', 'requested_name'], ['document_fields', 'approved_by_name'], ['projects', 'created_by_name'], ['offer_prices', 'by_name'], ['trip_ratings', 'username'], ['driver_unlinks', 'by_user'], ['activities', 'created_by'], ['driver_moves', 'by'], ['supplier_change_requests', 'requested_by']];
+      for (const [t, col] of B) { if (!hasTable(t) || !has(t, col)) continue; const n = db.prepare(`UPDATE "${t}" SET "${col}"=? WHERE "${col}"=?`).run('[محذوف]', u).changes; if (n) res.anonymized[t] = (res.anonymized[t] || 0) + n; }
+    }
+    if (c.party) { for (const [t, col] of [['price_log', 'party_name'], ['document_access', 'detail']]) { if (hasTable(t) && has(t, col)) { const n = db.prepare(`UPDATE "${t}" SET "${col}"=replace("${col}",?, '[محذوف]') WHERE "${col}" LIKE ?`).run(name, '%' + name + '%').changes; if (n) res.anonymized[t] = (res.anonymized[t] || 0) + n; } } }
+
+    // (ج) تعمية النص الحر في جداول الاحتفاظ (المستند الصادر نفسه مش بيتلمس)
+    const S = [['operations', 'notes'], ['operations', 'agreed_note'], ['operations', 'approval_note'], ['operations', 'qty_review_note'], ['ledger', 'notes'], ['ledger', 'review_note'], ['expenses', 'details'], ['expenses', 'decision_note'], ['custody', 'notes'], ['custody', 'review_note'], ['rent_bills', 'notes'], ['bols', 'snapshot'], ['client_contracts', 'notes'], ['client_contracts', 'company'], ['supplier_quotes', 'note'], ['supplier_quotes', 'note_out'], ['supplier_quotes', 'decision_note'], ['shortages', 'details'], ['tax_payments', 'notes'], ['audit', 'detail']];
+    for (const [t, col] of S) res.scrubbed += scrubText(t, col, pii);
+
+    // (د) حسابات الدخول
+    for (const id of c.ids) {
+      if (!hasTable('users')) break;
+      const sets = ['username=?'];
+      const vals = ['deleted-' + id];
+      for (const [c, v] of [['active', 0], ['closed_at', D.now()], ['anonymized_at', D.now()], ['must_change', 0], ['phone_verified', 0], ['email_verified', 0], ['totp_enabled', 0]]) if (has('users', c)) { sets.push(`"${c}"=?`); vals.push(v); }
+      for (const f of ['name', 'email', 'phone', 'totp_secret', 'totp_recovery', 'totp_last', 'google_sub', 'prefs', 'last_login', 'hash', 'salt', 'party', 'employee']) if (has('users', f)) { sets.push(`"${f}"=${f === 'name' ? '?' : 'NULL'}`); if (f === 'name') vals.push(TOMB(c.code)); }
+      db.prepare(`UPDATE users SET ${sets.join(',')} WHERE id=?`).run(...vals, id);
+      res.users++;
+    }
+
+    try { D.audit(opts.by || 'self', 'account_delete', kind, c.code, { deleted: res.deleted, anonymized: res.anonymized, files: res.files, users: res.users, scrubbed: res.scrubbed, blocked_forced: !!opts.force }); } catch (e) {}
+  });
+
+  res.left = {
+    financial: ['operations', 'bols', 'ledger', 'custody', 'expenses', 'rent_bills', 'tax_payments', 'client_contracts'].filter(t => hasTable(t)).map(t => ({ table: t, rows: (() => { try { return db.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n; } catch (e) { return 0; } })() })),
+    note: 'السجلات المالية فضلت بأكوادها ومبالغها، والاسم اتحول لـ' + TOMB(c.code) + '، وملفات الفواتير والعقود الصادرة اتحفظت زي ما هي.',
+  };
+  return res;
+}
+
+module.exports = { deleteAccount, blocked, context, plan, TOMB };

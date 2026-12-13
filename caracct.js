@@ -15,7 +15,8 @@ const cats = (kind) => { const S = D.getSettings(); const l = kind === 'expense'
 function trucksOf(side, code) {
   const c = K.computeAll();
   if (side === 'agent') { const set = new Set(require('./links').fleetOf(code)); return c.R.trucks.filter(t => set.has(t.code)); }   // عربيات الوكيل: الخاصة + اللي بيديرها لغيره
-  return c.R.trucks.filter(t => t.supplier === code || t.owner1 === code || t.owner2 === code);
+  const pk = (() => { const p = D.getRow('parties', code); return p && p.phone ? require('./identity').phoneKey(p.phone) : ''; })();
+  return c.R.trucks.filter(t => t.supplier === code || t.owner1 === code || t.owner2 === code || (pk && t.owner_phone && require('./identity').phoneKey(t.owner_phone) === pk));
 }
 const inRange = (d, from, to) => (!from || String(d || '') >= from) && (!to || String(d || '') <= to);
 

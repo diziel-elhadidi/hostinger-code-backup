@@ -1,9 +1,14 @@
-node_modules/
-tmp/
+# runtime data / database (never commit)
 data/
-*.apk
-*.wasm
 *.db
-*.log
-*.bak*
-*.map
+*.db-wal
+*.db-shm
+.env
+.env.*
+node_modules/
+# deploy build output
+*.zip
+# تطبيقات أندرويد بتترفع على السيرفر مباشرة (كبيرة)
+public/download/*.apk
+public/app/
+!public/app/.htaccess

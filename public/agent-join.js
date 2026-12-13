@@ -11,20 +11,43 @@
   }
   const f = $('ag-form'); if (!f) return;
   const err = $('ag-err'); const btn = f.querySelector('button[type=submit]');
+  const otp = $('ag-otp'), otpCode = $('ag-otp-code'), otpGo = $('ag-otp-go'), otpAgain = $('ag-otp-again'), otpMsg = $('ag-otp-msg'), otpNote = $('ag-otp-note');
+  let phone = '';
   f.addEventListener('submit', async (e) => {
     e.preventDefault(); err.textContent = '';
     const v = Object.fromEntries(new FormData(f).entries());
     if ((v.name || '').trim().length < 3) { err.textContent = 'اكتب الاسم كاملاً'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v.email || '').trim())) { err.textContent = 'اكتب إيميل صحيح، مثال: name@gmail.com'; return; }
     if (!(v.address || '').trim()) { err.textContent = 'اكتب المحافظة والمنطقة اللي هتشتغل فيها'; return; }
     if ((v.password || '').length < 8) { err.textContent = 'كلمة المرور 8 أحرف على الأقل'; return; }
     if (v.password !== v.password2) { err.textContent = 'كلمتين المرور مش زي بعض'; return; }
     btn.disabled = true; btn.textContent = 'جاري التسجيل…';
     try {
       const r = await fetch('/api/signup', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' },
-        body: JSON.stringify({ kind: 'agent', name: v.name, phone: v.phone, password: v.password, address: v.address, contact: v.contact, trucks_count: v.trucks_count, note: v.note, website: v.website }) });
+        body: JSON.stringify({ kind: 'agent', name: v.name, phone: v.phone, password: v.password, address: v.address, contact: v.contact, trucks_count: v.trucks_count, note: v.note, website: v.website, email: v.email }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || 'حصل خطأ، حاول تاني');
+      if (j.need_email_otp) {   // مفيش جلسة قبل تأكيد الكود
+        phone = v.phone; otpNote.textContent = 'بعتنالك كود تأكيد على ' + (j.email || v.email) + '. اكتبه هنا لتفعيل الحساب.';
+        otp.hidden = false; otpCode.focus(); btn.textContent = 'سجّل كوكيل';
+        return;
+      }
       location.href = '/agent/';
     } catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = 'سجّل كوكيل'; }
+  });
+  if (otpGo) otpGo.addEventListener('click', async () => {
+    otpMsg.textContent = ''; const code = String(otpCode.value || '').replace(/\D/g, '');
+    if (code.length !== 6) { otpMsg.textContent = 'اكتب الـ6 أرقام'; return; }
+    otpGo.disabled = true;
+    try {
+      const r = await fetch('/api/signup/verify', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify({ phone, code }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'الكود غلط أو منتهي');
+      location.href = '/agent/';
+    } catch (x) { otpMsg.textContent = x.message; otpGo.disabled = false; }
+  });
+  if (otpAgain) otpAgain.addEventListener('click', async () => {
+    otpMsg.textContent = '';
+    try { const r = await fetch('/api/signup/resend', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify({ phone }) }); const j = await r.json().catch(() => ({})); otpMsg.textContent = r.ok ? (j.cooldown ? 'استنى شوية قبل ما تطلب كود تاني.' : 'بعتنالك كود جديد.') : (j.error || 'تعذر الإرسال'); } catch { otpMsg.textContent = 'تعذر الإرسال'; }
   });
 })();

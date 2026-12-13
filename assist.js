@@ -76,10 +76,10 @@ const Q = [
       const L = x.rows('trucks').filter(t => !busy.has(t.code) && (!last.get(t.code) || last.get(t.code) < yest));
       return { columns: ['الشاحنة', 'اللوحة', 'آخر شحنة', 'المورد'], rows: L.map(t => row([t.code, t.head_plate, last.get(t.code) ? dmy(last.get(t.code)) : 'مفيش شحنة', t.supplier_name], linkOf('trucks', t.code))), empty: 'مفيش شاحنات واقفة أكتر من يوم', more: '#/trucks', note: `العدد ${L.length}` }; } },
   { id: 'places_count', g: 'الأماكن', q: 'كام مكان مسجل؟', kw: ['كام مكان', 'الاماكن', 'عدد الاماكن'], need: (x) => ['admin', 'executive', 'operations', 'data', 'accountant'].includes(x.u.role),   // p54h49
-    run: (x) => { let L = []; try { L = D.db.prepare('SELECT code, name, kind, active FROM places ORDER BY code').all(); } catch { L = []; }
+    run: (x) => { let L = []; try { L = D.db.prepare('SELECT code, name, kind, active FROM places WHERE 1=1' + D.noTest('places') + ' ORDER BY code').all(); } catch { L = []; }
       return { columns: ['الكود', 'الاسم', 'النوع'], rows: L.map(p => row([p.code, p.name, p.kind || ''])), empty: 'مفيش أماكن مسجلة لسه', more: '#/places', note: `عدد الأماكن المسجلة ${L.length}` }; } },
   { id: 'places_docs_expired', g: 'الأماكن', q: 'فيه مستندات أماكن منتهية؟', kw: ['مستندات اماكن', 'تصاريح منتهيه', 'منتهي في المكان'], need: (x) => ['admin', 'executive', 'operations', 'data', 'accountant'].includes(x.u.role),   // p54h49
-    run: (x) => { const t = new Date().toISOString().slice(0, 10); let L = []; try { L = D.db.prepare('SELECT * FROM places').all(); } catch {}
+    run: (x) => { const t = new Date().toISOString().slice(0, 10); let L = []; try { L = D.db.prepare('SELECT * FROM places WHERE 1=1' + D.noTest('places')).all(); } catch {}
       const bad = []; for (const p of L) for (const d of PLC.docsOf(p.code, t)) if (d.state === 'منتهي' || d.state === 'ينتهي قريباً') bad.push([p, d]);
       return { columns: ['المكان', 'المستند', 'ينتهي', 'الحالة'], rows: bad.map(([p, d]) => row([p.name || p.code, (d.kind || '') + (d.number ? ' ' + d.number : ''), dmy(d.expires_at), d.state])), empty: 'مفيش مستندات أماكن منتهية أو قربت تنتهي', more: '#/places', note: bad.length ? `عدد المستندات ${bad.length}` : 'كله سليم' }; } },
   { id: 'drivers_free', g: 'السائقين', q: 'كام سائق من غير شحنة؟', kw: ['سواقين من غير شحنه', 'سائق بدون شحنه', 'فاضيين'], need: (x) => x.can('drivers'),
@@ -195,7 +195,7 @@ const G = [
   { id: 'void_entry', g: 'الحسابات', t: 'أصحّح أو ألغي قيد اتسجل غلط', kw: ['الغاء قيد', 'الغي قيد', 'امسح قيد', 'حذف قيد', 'احذف دفعه', 'قيد غلط', 'تصحيح قيد', 'امسح دفعه', 'حذف فاتوره'], need: (x) => x.can('ledger', 'update'),
     steps: () => ['القيود المالية لا تُحذف ولا يتعدل مبلغها أو طرفها أو تاريخها بعد التسجيل.', 'لو فيه خطأ: افتح القيد من "الحسابات" واضغط "إلغاء القيد" واكتب السبب.', 'القيد الملغى يفضل ظاهر في السجل بحالة "ملغى" ومعاه السبب ومين لغاه، لكنه يخرج من كل الأرصدة.', 'بعدها سجّل قيد جديد بالبيانات الصح.', 'نفس الفكرة في المصروف المعتمد (زر "إلغاء المصروف") وفي العملية (الحالة "ملغاة" مع سبب الإلغاء).'], checks: () => [], go: { label: 'فتح الحسابات', link: '#/ledger' } },
   { id: 'negotiate', g: 'العملاء', t: 'أسجّل تفاوض على سعر عرض', kw: ['تفاوض', 'سعر العرض', 'تعديل السعر', 'العميل طلب تخفيض', 'تخفيض', 'عرض سعر', 'سجل التفاوض'], need: (x) => x.can('offers', 'update') && x.fin,
-    steps: () => ['افتح العرض من "الطلبات والعروض".', 'لتغيير سعرنا: عدّل خانة "سعر العميل للشاحنة" واكتب "سبب تعديل السعر" واختر وسيلة التواصل، ثم احفظ.', 'لو العميل رد بسعر تاني: سجّله من "سجل التفاوض على السعر" تحت في نفس النافذة (زر "تسجيل رد العميل"). ده مش بيغيّر سعرنا.', 'كل سعر بيتسجل كنسخة مستقلة: مين، إمتى، السعر، السبب، وسيلة التواصل. ولا سعر بيتمسح.', 'لما الحالة تبقى "تم الاتفاق" السعر بيتعلّم "نهائي"، وبعدها تعديله للإدارة فقط.'], checks: () => [], go: { label: 'فتح الطلبات والعروض', link: '#/offers' } },
+    steps: () => ['افتح العرض من "الطلبات والعروض".', 'لتغيير سعرنا: عدّل خانة "سعر العميل للشاحنة" واكتب "سبب تعديل السعر" واختر وسيلة التواصل، ثم احفظ.', 'إن رد العميل بسعر آخر: سجّله من «سجل التفاوض على السعر» أسفل النافذة نفسها (زر «تسجيل رد العميل»). هذا لا يغيّر سعرنا.', 'كل سعر بيتسجل كنسخة مستقلة: مين، إمتى، السعر، السبب، وسيلة التواصل. ولا سعر بيتمسح.', 'لما الحالة تبقى "تم الاتفاق" السعر بيتعلّم "نهائي"، وبعدها تعديله للإدارة فقط.'], checks: () => [], go: { label: 'فتح الطلبات والعروض', link: '#/offers' } },
   { id: 'statement', g: 'الحسابات', t: 'أطلّع كشف حساب لطرف', kw: ['كشف حساب', 'كشف', 'حساب العميل', 'اطبع كشف'], need: (x) => x.finance || x.u.role === 'sales',
     steps: () => ['افتح "كشف حساب" واكتب كود الطرف أو اسمه.', 'هيظهر كل الفواتير والدفعات والرصيد بعد كل حركة وتواريخ الاستحقاق.', 'اضغط "طباعة / PDF" لحفظه أو إرساله للعميل.', 'تقدر توصله كمان من زر "كشف الحساب" في صفحة الطرف.'], checks: () => [], go: { label: 'فتح كشف حساب', link: '#/statement' } },
   { id: 'new_expense', g: 'المهام والمصروفات', t: 'أسجّل مصروف عام', kw: ['مصروف', 'مصاريف', 'صرفت', 'ايجار', 'صيانه', 'وقود'], need: (x) => x.can('expenses', 'create'),
@@ -238,8 +238,8 @@ const HOWTO = ['ازاي', 'ازاى', 'كيف', 'اعمل', 'اسجل', 'اضي
 
 // ---------- p54h48: أسئلة تطبيق السائق وبوابة العملاء/الموردين (نفس المحرك، وبيانات صاحب الحساب بس) ----------
 const drvOf = (u) => { try { return D.db.prepare('SELECT * FROM drivers WHERE code=?').get(String(u.party || '')) || null; } catch { return null; } };
-const myOps = (code) => { try { return D.db.prepare('SELECT * FROM operations WHERE driver=? ORDER BY id DESC LIMIT 100').all(String(code || '')); } catch { return []; } };
-const partyOps = (code) => { try { return D.db.prepare('SELECT * FROM operations WHERE client=? OR supplier=? ORDER BY id DESC LIMIT 100').all(String(code || ''), String(code || '')); } catch { return []; } };
+const myOps = (code) => { try { return D.db.prepare('SELECT * FROM operations WHERE driver=?' + D.noTest('operations') + ' ORDER BY id DESC LIMIT 100').all(String(code || '')); } catch { return []; } };
+const partyOps = (code) => { try { return D.db.prepare('SELECT * FROM operations WHERE (client=? OR supplier=?)' + D.noTest('operations') + ' ORDER BY id DESC LIMIT 100').all(String(code || ''), String(code || '')); } catch { return []; } };
 const QD = [
   { id: 'd_ops_today', g: 'شغلي النهاردة', q: 'كام شحنة ليا النهاردة؟', kw: ['كام شحنه ليا', 'شحناتي النهارده', 'شغلي النهارده', 'رحلاتي'], need: (x) => x.u.role === 'driver',
     run: (x) => { const d = drvOf(x.u); if (!d) return { columns: [], rows: [], empty: 'مفيش سجل سائق مربوط بحسابك — كلّم الإدارة تربطه.' };
@@ -257,9 +257,9 @@ const QD = [
       return { columns: ['النقلة', 'الحالة', 'الخطوة اللي بعدها'], rows: [row([o.code, o.status, step])], empty: '' }; } },
   { id: 'd_client', g: 'شغلي النهاردة', q: 'رقم العميل إيه؟', kw: ['رقم العميل', 'تليفون العميل', 'كلم مين', 'نمره العميل'], need: (x) => x.u.role === 'driver',
     run: (x) => { const d = drvOf(x.u); const o = d ? myOps(d.code).find(o => ACTIVE.includes(o.status)) : null; if (!o) return { columns: [], rows: [], empty: 'مفيش رحلة جارية عشان أطلع منها بيانات العميل' };
-      let p = null; try { p = D.db.prepare('SELECT name, phone, phone2 FROM parties WHERE code=?').get(String(o.client || '')); } catch {}
+      let p = null; try { p = D.db.prepare('SELECT name, phone, phone2 FROM parties WHERE 1=1' + D.noTest('parties') + ' AND code=?').get(String(o.client || '')); } catch {}
       return p ? { columns: ['العميل', 'الموبايل', 'موبايل تاني'], rows: [row([p.name, p.phone, p.phone2 || ''])], empty: '' }
-               : { columns: [], rows: [], empty: 'مفيش بيانات تليفون مسجلة للعميل ده — كلّم الأوبريشن' }; } },
+               : { columns: [], rows: [], empty: 'لا توجد بيانات هاتف مسجلة لهذا العميل — تواصل مع التشغيل' }; } },
   { id: 'd_place_docs', g: 'شغلي النهاردة', q: 'إيه التصاريح المطلوبة لمكان التحميل بتاعي؟', kw: ['التصاريح', 'تصاريح المكان', 'مستندات المكان', 'مكان التحميل'], need: (x) => x.u.role === 'driver',   // p54h49
     run: (x) => { const d = drvOf(x.u); const o = d ? myOps(d.code).find(o => ACTIVE.includes(o.status)) : null;
       const code = o && o.from_place_id ? String(o.from_place_id) : ''; if (!code) return { columns: [], rows: [], empty: 'مفيش مكان تحميل مسجل على رحلتك الحالية' };
@@ -329,4 +329,4 @@ async function route(ctx) {
   if (p[1] === 'guide' && p[2]) { const g = guide(x, p[2]); if (!g) throw nf('الدليل غير متاح'); return send(res, 200, g), true; }
   throw nf();
 }
-module.exports = { route, norm, search, ask, menu, answer, guide };
+module.exports = { route, norm, search, ask, menu, answer, guide, ctxOf };

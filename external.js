@@ -15,7 +15,7 @@ function nextCode() { const y = new Date().getFullYear(); const r = D.db.prepare
 const linkOf = (code) => D.db.prepare('SELECT * FROM track_links WHERE operation=? AND revoked=0 ORDER BY id DESC LIMIT 1').get(code);
 function view(r, admin) {
   const L = r.status === 'approved' ? linkOf(r.code) : null;
-  const v = { id: r.id, code: r.code, status: r.status, status_label: ST[r.status], truck: r.truck, plate: r.plate || '', driver_name: r.driver_name || '', driver_phone: r.driver_phone || '', from_place: r.from_place, to_place: r.to_place, cargo: r.cargo || '', cargo_type: r.cargo_type || '', trip_scope: r.trip_scope, tons: r.tons, price: r.price, currency: r.currency || 'جنيه', start_date: r.start_date, ack_at: r.ack_at, reject_reason: r.reject_reason || '', created_at: r.created_at, done_at: r.done_at || null, notes: r.notes || '',
+  const v = { id: r.id, code: r.code, status: r.status, status_label: ST[r.status], truck: r.truck, plate: r.plate || '', driver_name: r.driver_name || '', driver_code: r.driver || '',   // رقم السواق مبيتبعتش بره from_place: r.from_place, to_place: r.to_place, cargo: r.cargo || '', cargo_type: r.cargo_type || '', trip_scope: r.trip_scope, tons: r.tons, price: r.price, currency: r.currency || 'جنيه', start_date: r.start_date, ack_at: r.ack_at, reject_reason: r.reject_reason || '', created_at: r.created_at, done_at: r.done_at || null, notes: r.notes || '',
     tracking: L ? { token: L.token, path: '/t/' + L.token } : null, can_complete: r.status === 'approved', can_cancel: r.status === 'pending' };
   if (admin) { const who = r.kind === 'agent' ? D.db.prepare('SELECT name FROM agents WHERE code=?').get(r.by_party) : D.getRow('parties', r.by_party); Object.assign(v, { kind: r.kind, by_party: r.by_party, by_name: who ? who.name : '', ack_text: r.ack_text || '', approved_by: r.approved_by || '', approved_at: r.approved_at || null }); }
   return v;
@@ -36,7 +36,7 @@ function create({ kind, byCode, body, bad, nf }) {
   const price = body.price === undefined || body.price === '' || body.price === null ? null : +body.price; if (price !== null && !(price >= 0 && price < 1e9)) throw bad('السعر: رقم صحيح.');
   let dname = clip(body.driver_name, 80), dphone = clip(body.driver_phone, 20); const dcode = clip(body.driver, 20); if (dcode) { const d = comp.maps.drv.get(dcode); if (d) { dname = dname || d.name; dphone = dphone || d.phone || ''; } }
   if (dname.length < 2) throw bad('اكتب اسم السائق.');
-  const open = D.db.prepare("SELECT COUNT(*) n FROM external_trips WHERE by_party=? AND status IN ('pending','approved')").get(byCode).n; if (open >= c.maxOpen) throw bad('عندك رحلات خارجية كتير مفتوحة. اقفل اللي خلصت الأول.');
+  const open = D.db.prepare("SELECT COUNT(*) n FROM external_trips WHERE by_party=? AND status IN ('pending','approved')").get(byCode).n; if (open >= c.maxOpen) throw bad('لديك رحلات خارجية كثيرة مفتوحة. أقفل ما انتهى أولاً.');
   const code = nextCode(); const now = D.now();
   D.db.prepare('INSERT INTO external_trips(code,kind,by_party,truck,plate,driver_name,driver_phone,from_place,to_place,cargo,cargo_type,trip_scope,tons,price,currency,start_date,status,ack_text,ack_at,created_at,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .run(code, kind, byCode, t.code, t.head_plate || '', dname, dphone || null, from, to, clip(body.cargo, 120) || null, M.DEFAULT_LISTS.cargo_types.includes(body.cargo_type) ? body.cargo_type : (clip(body.cargo_type, 40) || null), scope, tons, price === null ? null : r2(price), clip(body.currency, 12) || 'جنيه', /^\d{4}-\d{2}-\d{2}$/.test(String(body.start_date || '')) ? body.start_date : K.todayISO(), 'pending', c.ack, now, now, clip(body.notes, 300) || null);
@@ -68,7 +68,7 @@ const listFor = (kind, byCode) => D.db.prepare('SELECT * FROM external_trips WHE
 function market() {
   const rows = D.db.prepare("SELECT from_place, to_place, trip_scope, tons, price FROM external_trips WHERE status IN ('approved','done') AND price IS NOT NULL").all(); const g = new Map();
   for (const r of rows) { const k = r.from_place + '|' + r.to_place + '|' + r.trip_scope; const x = g.get(k) || { from_place: r.from_place, to_place: r.to_place, trip_scope: r.trip_scope, n: 0, sum: 0, tn: 0, ts: 0 }; x.n++; x.sum += r.price; if (r.tons > 0) { x.tn++; x.ts += r.price / r.tons; } g.set(k, x); }
-  return [...g.values()].map(x => ({ from_place: x.from_place, to_place: x.to_place, trip_scope: x.trip_scope, trips: x.n, avg_price: r2(x.sum / x.n), avg_per_ton: x.tn ? r2(x.ts / x.tn) : null })).sort((a, b) => b.trips - a.trips);
+  return [...g.values()].map(x => ({ from_place: x.from_place, to_place: x.to_place, trip_scope: x.trip_scope, trips: x.n, avg_price: r2(x.sum / x.n), avg_per_ton: x.tn ? r2(x.ts / x.tn) : null, avg_per_ton_note: 'استرشادي' })).sort((a, b) => b.trips - a.trips);
 }
 // شكل مناسب لصفحة التتبع العامة (track.js)
 function asTrack(code) {
@@ -78,7 +78,7 @@ function asTrack(code) {
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
   if (p[0] !== 'external-trips') return false;
   const ok = (x) => (send(res, 200, x), true);
-  if (!deciders(u) && !M.FINANCE.includes(u.role)) throw forbid('الرحلات الخارجية للإدارة والتشغيل والحسابات');
+  if (!deciders(u) && !M.FINANCE.includes(u.role) && !require('./perms').can(u, 'operations', 'view')) throw forbid('الرحلات الخارجية للإدارة والتشغيل والحسابات');
   if (method === 'GET' && p[1] === 'market') return ok({ routes: market() });
   if (method === 'GET' && !p[1]) { const st = url && url.searchParams.get('status'); const rows = D.db.prepare('SELECT * FROM external_trips ' + (st && ST[st] ? 'WHERE status=? ' : '') + 'ORDER BY id DESC LIMIT 300').all(...(st && ST[st] ? [st] : [])).map(r => view(r, true)); return ok({ trips: rows, pending: rows.filter(x => x.status === 'pending').length }); }
   if (method === 'POST' && p[1] && p[2]) { if (!deciders(u)) throw forbid('الموافقة للإدارة ومسؤول التشغيل'); const b = await readBody(req); return ok(decide({ u, id: p[1], action: p[2], reason: b.reason, bad, nf })); }
