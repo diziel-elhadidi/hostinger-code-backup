@@ -36,8 +36,8 @@ function has(u, section) {
   if (isOwner(u)) return true;
   if (u.role !== 'admin') return false;
   if (OWNER_ONLY.includes(section)) return false;
-  const t = Date.now();
-  return !!D.db.prepare('SELECT 1 FROM admin_grants WHERE username=? AND section=? AND revoked_at IS NULL AND expires_at > ? LIMIT 1').get(u.username, section, t);
+  // CAPS_WIRED: الحكم من الدالة الواحدة (caps.can). admin_grants بقت قراءة/أثر بس.
+  return require('./caps').can(u, 'it:' + section);
 }
 
 // يرجع null لو مسموح، أو رسالة الرفض (السيرفر يرميها كـ403)
@@ -74,6 +74,7 @@ function grant(by, username, section) {
   if (old) D.db.prepare('UPDATE admin_grants SET revoked_at=?, revoked_by=? WHERE id=?').run(now, by + ' (تجديد)', old.id);
   D.db.prepare('INSERT INTO admin_grants(username, section, granted_by, granted_at, expires_at) VALUES(?,?,?,?,?)').run(t.username, section, by, now, exp);
   D.audit(by, 'it_grant', 'users', t.username, { section, expires: new Date(exp).toISOString() });
+  try { require('./caps').grant({ subject: t.username, cap: 'it:' + section, by: by, until: new Date(exp).toISOString(), note: 'itperms.grant' }); } catch (e) {}
   return { ok: true, expires_at: new Date(exp).toISOString() };
 }
 
@@ -82,6 +83,7 @@ function revoke(by, id) {
   if (!r || r.revoked_at) return { err: 'المنحة مش موجودة أو متسحوبة بالفعل' };
   D.db.prepare('UPDATE admin_grants SET revoked_at=?, revoked_by=? WHERE id=?').run(Date.now(), by, r.id);
   D.audit(by, 'it_revoke', 'users', r.username, { section: r.section });
+  try { require('./caps').revoke({ subject: r.username, cap: 'it:' + r.section, by: by, reason: 'itperms.revoke' }); } catch (e) {}
   return { ok: true };
 }
 

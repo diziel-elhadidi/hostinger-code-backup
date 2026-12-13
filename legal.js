@@ -12,7 +12,7 @@ const ST = { draft: 'مسودة', published: 'منشور', superseded: 'نسخة
 function audienceOfUser(u) {
   if (u.role === 'driver') return 'driver'; if (u.role === 'agent') return 'agent';
   if (u.role === 'portal') { const p = u.party ? D.getRow('parties', u.party) : null; return p && String(p.type).startsWith('عميل') ? 'client' : 'supplier'; }
-  if (u.role === 'applicant') { const s = D.db.prepare('SELECT kind FROM signups WHERE user_id=? ORDER BY id DESC').get(u.id); return s ? ({ client: 'client', supplier: 'supplier', driver: 'driver', agent: 'agent' }[s.kind] || 'all') : 'all'; }
+  if (u.role === 'applicant') { const s = D.db.prepare('SELECT kind FROM signups WHERE user_id=? ORDER BY id DESC').get(u.id); return s ? ({ client: 'client', supplier: 'supplier', driver: 'driver', agent: 'agent' }[s.kind] || 'all') : 'all'; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   return 'staff';
 }
 const audienceOfKind = (kind) => ({ client: 'client', supplier: 'supplier', driver: 'driver', agent: 'agent' }[kind] || 'all');

@@ -49,6 +49,12 @@ function pnl(c, f, due, led, price) {
 }
 
 async function route({ res, p, method, u, send, forbid, nf }) {
+  if (p[0] === 'workorders' && !p[1] && method === 'GET') {   // 2026-12-11: قايمة أوامر الشغل — المسار المجرد كان 404
+    const E0 = M.entities; if (!E0.offers.read.includes(u.role)) throw forbid('قايمة أوامر الشغل للإدارة والحسابات والمبيعات');
+    const comp = require('./compute').computeAll();
+    const rows = (comp.R.offers || []).filter(o => o.status === 'تم الاتفاق' && (SC.top(u) || SC.seeCode('offers', o.code, u))).map(o => { try { return summary(o.code, u); } catch (e) { return null; } }).filter(Boolean);
+    return send(res, 200, { rows }), true;
+  }
   if (p[0] !== 'workorders' || !p[1] || method !== 'GET') return false;
   const E = M.entities; if (!E.offers.read.includes(u.role) || !(M.FINANCE.includes(u.role) || u.role === 'sales')) throw forbid('حساب أمر الشغل للإدارة والحسابات والمبيعات');
   const r = summary(decodeURIComponent(p[1]), u); if (!r) throw nf('أمر الشغل غير موجود');

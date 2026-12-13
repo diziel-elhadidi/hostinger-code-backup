@@ -49,10 +49,10 @@ const userById = (id) => { const r = D.db.prepare(`SELECT ${USER_COLS} FROM user
 const siteUrl = () => ((ML.config() || {}).site_url || process.env.PUBLIC_URL || 'https://ops.diziel.app').replace(/\/+$/, '');
 // msgs: [{ user, title, lines, url }] → إشعار + إيميل حسب قنوات القاعدة
 async function deliver(k, channels, msgs) {
-  let push = 0, mails = [];
+  let push = 0, mails = []; const seenTo = new Set();   // EX-117d: عنوان واحد = إيميل واحد (حسابين بنفس البريد ميبعتوش مرتين)
   for (const m of msgs) {
     if (channels.includes('push')) push += NT.safe(() => NT.notify([m.user.id], { title: m.title, body: m.lines.join(' · '), url: m.url, tag: 'auto-' + k }));
-    if (channels.includes('email') && m.user.email && ML.EMAIL_RE.test(m.user.email)) { const r = ML.render(m.title, m.lines, m.url ? siteUrl() + m.url : null); mails.push({ to: m.user.email, subject: m.title, text: r.text, html: r.html }); }
+    if (channels.includes('email') && m.user.email && ML.EMAIL_RE.test(m.user.email)) { const _to = String(m.user.email).trim().toLowerCase(); if (!seenTo.has(_to)) { seenTo.add(_to); const r = ML.render(m.title, m.lines, m.url ? siteUrl() + m.url : null); mails.push({ to: m.user.email, subject: m.title, text: r.text, html: r.html }); } }
   }
   let sent = 0, err = null; if (mails.length) { if (!ML.config()) err = 'الإيميل مش متظبط'; else try { ({ sent, err } = await ML.send(mails)); } catch (e) { err = e.message; } }
   return { push, mail: sent, mailWanted: mails.length, err };
@@ -61,7 +61,7 @@ async function deliver(k, channels, msgs) {
 // ---------- محتوى الرسايل ----------
 const ymd = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const fmt = (n) => Math.round(+n || 0).toLocaleString('en-US');
-const alertsOf = (u) => K.alerts(u, SC.top(u) ? null : SC.scopedR(u)).items;
+const alertsOf = (u) => K.alerts(u, SC.scopedR(u)).items;
 const top3 = (items) => items.slice(0, 3).map(a => `${a.title}${a.detail ? ' — ' + a.detail : ''}`);
 function fromAlerts(u, kind, filter, head, url) {
   const items = alertsOf(u).filter(a => a.kind === kind && (!filter || filter(a))); if (!items.length) return null;
@@ -180,7 +180,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
       r = summary(await deliver(k, cfgOf(k).channels, msgs), 1); }
     else if (k === 'backup') { const s = require('./backup').status(); const msgs = [{ user: me, title: '[تجربة] تنبيه الباك أب', lines: [s.configured ? (s.last_ack ? `آخر نسخة على درايف: ${s.last_ack.slice(0, 16).replace('T', ' ')}` : 'لسه مفيش نسخة على درايف') : 'الباك أب على درايف مش متظبط لسه'], url: '/staff/#/settings' }]; r = summary(await deliver(k, cfgOf(k).channels, msgs), 1); }
     else { const msgs = []; for (const m of BUILD[k](me) || []) if (m) msgs.push(Object.assign(m, { title: '[تجربة] ' + m.title }));
-      r = msgs.length ? summary(await deliver(k, cfgOf(k).channels, msgs), msgs.length) : { ok: true, sent: 0, msg: 'مفيش بيانات تخصك في القاعدة دي دلوقتي، فمفيش رسالة اتبعتت' }; }
+      r = msgs.length ? summary(await deliver(k, cfgOf(k).channels, msgs), msgs.length) : { ok: true, sent: 0, msg: 'لا توجد بيانات تخصك في هذه القاعدة الآن، فلم تُرسل رسالة' }; }
     log(k, r.ok, r.sent, '[تجربة] ' + r.msg, true); return send(res, 200, r), true;
   }
   throw nf();

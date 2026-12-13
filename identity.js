@@ -90,4 +90,22 @@ function migrate(db) {
     for (const k of rule.fields) { if (!cols.has(k)) continue; for (const r of db.prepare(`SELECT code, "${k}" v FROM "${e}" WHERE "${k}" IS NOT NULL AND "${k}" != ''`).all()) { const c = fn(r.v); if (c && c !== r.v) { db.prepare(`UPDATE "${e}" SET "${k}"=? WHERE code=?`).run(c, r.code); n[rule.kind === 'plate' ? 'plates' : 'phones']++; } } } }
   return n;
 }
-module.exports = { normText, phoneKey, plateKey, canonPlate, canonPhone, canonize, check, duplicates, migrate, RULES };
+
+// 2026-12-09: شكل اللوحة المصرية — مش رفض، بس تعليم «محتاج مراجعة» (المصدر: لوحات تسجيل المركبات في مصر — حروف عربية + أرقام، القاهرة 000-xxx والجيزة 0000-xx وغيرها 0000-xxx، واللاتيني مقابل للحروف)
+const AR_LETTERS = 'ابتثجحخدذرزسشصضطظعغفقكلمنهويىةءأإآؤئ';
+const LAT_LETTERS = 'abtgdrscTefqklmnhwiopzjuvxyz';
+function plateShape(plate) {
+  const raw = String(plate == null ? '' : plate);
+  const s = raw.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).toUpperCase();
+  let letters = 0, digits = 0, other = 0;
+  for (const ch of s) {
+    if (/[0-9]/.test(ch)) digits++;
+    else if (AR_LETTERS.includes(ch.toLowerCase()) || AR_LETTERS.includes(ch) || /[A-Z]/.test(ch)) letters++;
+    else if (/[\s\-\/.]/.test(ch)) continue;
+    else other++;
+  }
+  const ok = !other && ((letters === 2 || letters === 3) && digits >= 3 && digits <= 4);
+  return { ok, letters, digits, other, needs_review: !ok };
+}
+
+module.exports = { plateShape, normText, phoneKey, plateKey, canonPlate, canonPhone, canonize, check, duplicates, migrate, RULES };

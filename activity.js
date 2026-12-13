@@ -17,7 +17,8 @@ function list(e, code) {
   return D.db.prepare('SELECT a.*, u.name AS to_name FROM activities a LEFT JOIN users u ON u.id=a.remind_to WHERE a.ref_e=? AND a.ref_code=? ORDER BY a.id DESC LIMIT 200').all(e, code);
 }
 // كل دقيقة: التذكيرات اللي جه ميعادها وما اتبعتتش
-function tick() {
+const _tickLog = (() => { let done = false; return (n) => { if (done) return; done = true; try { require('fs').appendFileSync(require('path').join(require('./db').DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' TICK ' + n + '\n'); } catch (e) {} }; })();
+function tick() { _tickLog('activity');
   let due = []; try { due = D.db.prepare("SELECT * FROM activities WHERE remind_at IS NOT NULL AND remind_at<=? AND notified_at IS NULL AND done=0 AND remind_to IS NOT NULL LIMIT 200").all(new Date().toISOString()); } catch { return; }
   if (!due.length) return; const N = require('./notify');
   for (const a of due) {
@@ -44,7 +45,11 @@ async function comments({ req, res, url, p, method, u, send, readBody, bad, forb
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
   if (p[0] === 'comments') return comments({ req, res, url, p, method, u, send, readBody, bad, forbid, nf });
   if (p[0] !== 'activities') return false;
-  if (method === 'GET' && p[1] === 'mine') return send(res, 200, D.db.prepare("SELECT * FROM activities WHERE remind_to=? AND done=0 AND remind_at IS NOT NULL ORDER BY remind_at LIMIT 100").all(u.id)), true;
+  if (method === 'GET' && p[1] === 'mine') {   // تذكيراتي + بنود المطلوب مني (مصدرها mytodo.json، للقراءة بس في التطبيق)
+    const base = D.db.prepare("SELECT * FROM activities WHERE remind_to=? AND done=0 AND remind_at IS NOT NULL ORDER BY remind_at LIMIT 100").all(u.id);
+    let mt = []; try { mt = require('./mytodo').appRows(u); } catch (e) { mt = []; }
+    return send(res, 200, base.concat(mt)), true;
+  }
   if (method === 'GET' && !p[1]) { const e = url.searchParams.get('e'), code = url.searchParams.get('code'); if (!ENT[e] || !code) throw bad('بيانات ناقصة'); if (!canSee(u, e)) throw forbid(); if (!D.getRow(e, code)) throw nf(); return send(res, 200, { kinds: KINDS, rows: list(e, code), owner: userOfEmp((D.getRow(e, code) || {})[ENT[e].owner]) }), true; }
   if (method === 'POST' && !p[1]) {
     const b = await readBody(req); const e = b.e, code = String(b.code || ''); if (!ENT[e]) throw bad('نوع السجل غير مدعوم'); if (!canSee(u, e)) throw forbid(); const row = D.getRow(e, code); if (!row) throw nf();
