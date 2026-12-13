@@ -20,7 +20,7 @@ const T = {
     moves: { pending: { active: ['*'], rejected: ['*'] }, active: { ended: ['*'] } } },
   truck_agents: {
     start: 'pending', final: ['rejected', 'ended'],
-    moves: { pending: { active: ['*'], rejected: ['*'] }, active: { ended: ['admin', 'executive'] } } },
+    moves: { pending: { active: ['*'], rejected: ['*'], ended: ['*'] }, active: { ended: ['admin', 'executive'] } } },
   agent_changes: {
     start: 'pending_agent', final: ['approved', 'rejected', 'cancelled'],
     moves: { pending_agent: { agent_approved: ['*'], agent_rejected: ['*'], cancelled: ['*'], approved: ADMINS, rejected: ADMINS }, agent_approved: { approved: ADMINS, rejected: ADMINS, cancelled: ['*'] }, agent_rejected: { approved: ADMINS, rejected: ADMINS, cancelled: ['*'] } } },

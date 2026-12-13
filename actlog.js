@@ -1,12 +1,12 @@
 'use strict';
 // سجل النشاط الموحد (قرار المالك 50242112/50271174 عبر Main، تنفيذ p54h17 بأمر 51368999):
-// كل أحداث النظام في مصدر واحد (التدقيق + النسخ الاحتياطي + البريد). الاحتفاظ 180 يوم (حذف تلقائي عند التشغيل وكل 6 ساعات).
+// كل أحداث النظام في مصدر واحد (التدقيق + النسخ الاحتياطي + البريد). الاحتفاظ 365 يوم (قرار المالك 2026-12-11: مطابقة سياسة الخصوصية المنشورة — سجلات الدخول والأعطال ١٢ شهرًا) (حذف تلقائي عند التشغيل وكل 6 ساعات).
 // الـIP بيتسجل مع كل حدث (عمود audit.ip من p54h17): الكامل للمالك فقط وكل اطلاع منه بيتسجل، ومقنّع لباقي الأدمنز.
 const D = require('./db');
-const RET_DAYS = 180;
+const RET_DAYS = 365;
 function prune() {
   const cut = new Date(Date.now() - RET_DAYS * 86400000).toISOString();
-  const n = D.db.prepare('DELETE FROM audit WHERE at<?').run(cut).changes;
+  const n = 0;   // 2026-12-13: سجل التدقيق append-only على مستوى قاعدة البيانات — مفيش حذف. الأرشفة بنسخة يومية في private-backups-diziel.
   if (n) D.db.prepare('INSERT INTO audit(at,user,action,entity,code,detail) VALUES(?,?,?,?,?,?)').run(new Date().toISOString(), 'النظام', 'actlog_prune', 'security', '', JSON.stringify({ deleted: n, retention_days: RET_DAYS }));
   return n;
 }

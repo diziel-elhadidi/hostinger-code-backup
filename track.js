@@ -7,24 +7,46 @@
 // الموقع يُستقبل فقط والرحلة جارية. بعد التسليم أو الإلغاء الرابط يقف لوحده.
 const crypto = require('node:crypto');
 const M = require('./meta'); const D = require('./db'); const K = require('./compute');
+let GEO = null; try { GEO = require('./geo-guard'); } catch (e) { GEO = null; }   // حارس المواقع — لو الملف مش موجود الموقع بيمشي زي الأول
 
 const ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
 const LIVE_MIN = 5;          // آخر موقع أقدم من كده = التتبع متوقف
 const MIN_GAP = 8000;        // أقل فاصل بين نقطتين محفوظتين (مللي ثانية)
-const MAX_BATCH = 40, MAX_ACC = 3000, KEEP_DAYS = 90, PATH_MAX = 400, SEND_EVERY = 20;
+const MAX_BATCH = 40, MAX_ACC = 3000, KEEP_DAYS = 30, PATH_MAX = 400, SEND_EVERY = 20;
 const TOKEN_RE = /^[A-Za-z0-9_-]{24,64}$/;
 
 const linkOf = (op) => D.db.prepare('SELECT * FROM track_links WHERE operation=? AND revoked=0 ORDER BY id DESC LIMIT 1').get(op);
 const lastPoint = (op) => D.db.prepare('SELECT lat,lng,acc,speed,ts FROM track_points WHERE operation=? ORDER BY ts DESC, id DESC LIMIT 1').get(op);
-function live(op, active) {
+function live(op, active, route) {
   const pt = lastPoint(op); if (!pt) return null; const age = Math.max(0, Math.round((Date.now() - pt.ts) / 60000));
+  if (GEO) {
+    const g = GEO.guard([+pt.lat, +pt.lng], route && route.from, route && route.to);
+    if (!g.ok) {
+      try { console.warn('[geo-guard] live ' + op + ' | ' + g.why + ' | ' + (+pt.lat).toFixed(5) + ',' + (+pt.lng).toFixed(5)); } catch (e) {}
+      try { if (typeof D.audit === 'function') D.audit('track_points', op, 'موقع مستبعد', g.why); } catch (e) {}
+      return null;
+    }
+    if (g.corrected) return { lat: g.ll[0], lng: g.ll[1], acc: pt.acc, speed: pt.speed, at: new Date(pt.ts).toISOString(), age_min: age, state: active && age <= LIVE_MIN ? 'live' : 'stale', corrected: true, pos_note: g.why };
+    if (g.off_area) return { lat: pt.lat, lng: pt.lng, acc: pt.acc, speed: pt.speed, at: new Date(pt.ts).toISOString(), age_min: age, state: active && age <= LIVE_MIN ? 'live' : 'stale', off_area: true, pos_note: g.why };   // برّه قائمة الدول المسموحة: ملاحظة بس
+  }
   return { lat: pt.lat, lng: pt.lng, acc: pt.acc, speed: pt.speed, at: new Date(pt.ts).toISOString(), age_min: age, state: active && age <= LIVE_MIN ? 'live' : 'stale' };
 }
 function pathOf(op) {
   const rows = D.db.prepare('SELECT lat,lng FROM track_points WHERE operation=? ORDER BY ts, id').all(op); const step = Math.ceil(rows.length / PATH_MAX) || 1;
   return rows.filter((r, i) => i % step === 0 || i === rows.length - 1).map(r => [r.lat, r.lng]);
 }
-function prune() { try { D.db.prepare('DELETE FROM track_points WHERE ts<?').run(Date.now() - KEEP_DAYS * 86400000); } catch {} }
+function prune() {   // حذف النقاط الأقدم من مدة الاحتفاظ — بترجّع عدد الصفوف اللي اتحذفت
+  try { const r = D.db.prepare('DELETE FROM track_points WHERE ts<?').run(Date.now() - KEEP_DAYS * 86400000); return r.changes || 0; } catch (e) { return 0; }
+}
+// التقليم مرة واحدة في اليوم (قرار أداء): أول تنفيذ بعد ٥ دقايق من التشغيل وبعدها كل ٢٤ ساعة — مش مع كل رحلة
+let pruneTimer = null;
+function startPrune() {
+  if (pruneTimer) return;
+  const run = () => { const t = Date.now(); const n = prune(); if (n) { try { console.log('[prune] track_points deleted=' + n + ' in ' + (Date.now() - t) + 'ms'); } catch (e) {} } };
+  const boot = setTimeout(run, 5 * 60000); if (boot.unref) boot.unref();
+  pruneTimer = setInterval(run, 86400000); if (pruneTimer.unref) pruneTimer.unref();
+}
+try { startPrune(); } catch (e) {}
 
 // حفظ نقاط الموقع لرحلة (من رابط السائق أو من تطبيق السائق) بعد تنقيتها. يرجّع عدد النقاط المحفوظة.
 function savePoints(op, points) {
@@ -38,8 +60,9 @@ function savePoints(op, points) {
     clean.push({ lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, acc, sp, ts });
   }
   clean.sort((a, b2) => a.ts - b2.ts); let saved = 0; const lp = lastPoint(op); let prev = lp ? lp.ts : 0;
+  if (!clean.length) return 0;
   const ins = D.db.prepare('INSERT INTO track_points(operation,lat,lng,acc,speed,ts) VALUES(?,?,?,?,?,?)');
-  for (const x of clean) { if (x.ts - prev < MIN_GAP) continue; ins.run(op, x.lat, x.lng, x.acc, x.sp, x.ts); prev = x.ts; saved++; }
+  D.tx(() => { for (const x of clean) { if (x.ts - prev < MIN_GAP) continue; ins.run(op, x.lat, x.lng, x.acc, x.sp, x.ts); prev = x.ts; saved++; } });   // دفعة واحدة في معاملة: تتحفظ كلها أو ما تتحفظش
   return saved;
 }
 
@@ -59,7 +82,7 @@ async function publicRoute({ req, res, p, method, send, readBody, ip }) {
   const active = ACTIVE.includes(o.status) && (!o.approval || o.approval === 'معتمد');
   if (method === 'GET') {
     return send(res, 200, { company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', active, ended: !active, every: SEND_EVERY,
-      trip: { code: o.code, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', driver_name: o.driver_name || '' } }), true;
+      trip: { code: o.code, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', driver_name: (c.maps.drv.get(o.driver) || {}).display_handle || String(o.driver_name || '').trim().split(/\s+/).filter(Boolean).map(w => w[0] + '.').join(' ') } }), true;   // اسم السواق مقنّع في الصفحة العامة
   }
   if (method === 'POST') {
     if (!active) return send(res, 200, { ok: true, ended: true, saved: 0 }), true;
@@ -72,8 +95,9 @@ async function publicRoute({ req, res, p, method, send, readBody, ip }) {
 
 // ---------- للموظفين ----------
 function summary(o, c, u) {
-  const seePhone = M.entities.drivers.read.includes(u.role); const d = c.maps.drv.get(o.driver); const active = ACTIVE.includes(o.status); const L = linkOf(o.code);
-  return { code: o.code, client_name: o.client_name || '', from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', truck: o.truck, driver_name: o.driver_name || '', driver_phone: seePhone && d ? (d.phone || '') : '',
+  const seePhone = u.role === 'admin';   // الرقم الحقيقي للإدارة فقط (بند كود السواق)
+  const d = c.maps.drv.get(o.driver); const active = ACTIVE.includes(o.status); const L = linkOf(o.code);
+  return { code: o.code, client_name: o.client_name || '', from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', truck: o.truck, driver_name: (d && d.display_handle) || o.driver_name || '', driver_code: (d && d.driver_code) || o.driver || '', driver_phone: seePhone && d ? (d.phone || '') : '',
     status: o.status, active, has_link: !!L, has_app: !!D.db.prepare("SELECT 1 FROM users WHERE role='driver' AND party=? AND active=1").get(o.driver || ''), started: !!(L && L.first_at), live: live(o.code, active) };
 }
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
@@ -94,7 +118,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (!canManage) throw forbid('إنشاء رابط التتبع لموظفي التشغيل والإدارة'); if (!ACTIVE.includes(o.status)) throw bad('التتبع للرحلات الجارية فقط'); if (o.approval && o.approval !== 'معتمد') throw bad('العملية لسه مستنية موافقة الإدارة');
     const b = await readBody(req); let L = linkOf(o.code);
     if (!L || b.renew) {
-      prune(); D.db.prepare('UPDATE track_links SET revoked=1 WHERE operation=?').run(o.code);
+      D.db.prepare('UPDATE track_links SET revoked=1 WHERE operation=?').run(o.code);
       const token = crypto.randomBytes(24).toString('base64url');
       D.db.prepare('INSERT INTO track_links(token,operation,created_at,created_by) VALUES(?,?,?,?)').run(token, o.code, D.now(), u.username);
       D.audit(u.username, b.renew ? 'track_link_renew' : 'track_link_create', 'operations', o.code); L = linkOf(o.code);
@@ -107,10 +131,19 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   }
   throw nf();
 }
+function ensureWatch(opCode, byUser = 'system') {   // 2026-12-08: توكن مشاركة للقراءة فقط (بيتقفل لما الشحنة تخلص)
+  const L = ensureLink(opCode, byUser);
+  if (!L) return null;
+  if (L.wtoken) return L;
+  const wt = crypto.randomBytes(24).toString('base64url');
+  D.db.prepare('UPDATE track_links SET wtoken=? WHERE id=?').run(wt, L.id);
+  return linkOf(opCode);
+}
+const watchOf = (wt) => D.db.prepare('SELECT * FROM track_links WHERE wtoken=?').get(String(wt || ''));
+
 function ensureLink(opCode, byUser = 'system') {
   let L = linkOf(opCode);
   if (!L) {
-    prune();
     const token = crypto.randomBytes(24).toString('base64url');
     D.db.prepare('INSERT INTO track_links(token,operation,created_at,created_by) VALUES(?,?,?,?)').run(token, opCode, D.now(), byUser);
     D.audit(byUser, 'track_link_create', 'operations', opCode);
@@ -118,4 +151,4 @@ function ensureLink(opCode, byUser = 'system') {
   }
   return L;
 }
-module.exports = { route, publicRoute, live, pathOf, savePoints, tooMany, ensureLink, linkOf, ACTIVE, LIVE_MIN, SEND_EVERY, TOKEN_RE };
+module.exports = { route, publicRoute, live, pathOf, savePoints, tooMany, ensureLink, ensureWatch, watchOf, linkOf, ACTIVE, LIVE_MIN, SEND_EVERY, TOKEN_RE };

@@ -1,0 +1,148 @@
+'use strict';
+// سجل الإجراءات (GOV-003) — 2026-12-11
+// جدول append-only + عرض موحّد في خط زمني واحد مع audit و dash_events.
+// مفيش UPDATE ولا DELETE على الجدول (تريجرات بتمنعهم)، ومفيش تعديل لأي جدول موجود.
+
+const D = require('./db');
+const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+const clean = (s, max) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max || 200);
+
+const DDL = [
+  `CREATE TABLE IF NOT EXISTS action_log (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    at          TEXT NOT NULL,
+    user_id     INTEGER,
+    username    TEXT,
+    role        TEXT,
+    ip          TEXT,
+    surface     TEXT NOT NULL,
+    action      TEXT NOT NULL,
+    entity      TEXT,
+    entity_id   TEXT,
+    item_code   TEXT,
+    output_ref  TEXT,
+    before_json TEXT,
+    after_json  TEXT,
+    detail      TEXT,
+    request_id  TEXT,
+    ok          INTEGER NOT NULL DEFAULT 1,
+    err         TEXT
+  )`,
+  'CREATE INDEX IF NOT EXISTS action_log_at ON action_log(at DESC)',
+  'CREATE INDEX IF NOT EXISTS action_log_user ON action_log(username, at DESC)',
+  'CREATE INDEX IF NOT EXISTS action_log_item ON action_log(item_code, at DESC)',
+  'CREATE INDEX IF NOT EXISTS action_log_entity ON action_log(entity, entity_id, at DESC)',
+  `CREATE TRIGGER IF NOT EXISTS action_log_no_upd BEFORE UPDATE ON action_log BEGIN SELECT RAISE(ABORT,'action_log is append-only'); END`,
+  `CREATE TRIGGER IF NOT EXISTS action_log_no_del BEFORE DELETE ON action_log BEGIN SELECT RAISE(ABORT,'action_log is append-only'); END`,
+];
+function ensure() { for (const s of DDL) { try { D.db.exec(s); } catch (e) { if (!/already exists/i.test(String(e && e.message))) console.error('action_log DDL:', e.message); } } }
+ensure();
+
+// AL.log — التسجيل نفسه. أي خطأ هنا مينفعش يعطّل الإجراء الأصلي.
+function log(o) {
+  try {
+    const st = D.reqCtx.getStore() || {};
+    const at = o.at || nowIso();
+    D.db.prepare(`INSERT INTO action_log
+      (at,user_id,username,role,ip,surface,action,entity,entity_id,item_code,output_ref,before_json,after_json,detail,request_id,ok,err)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+      at,
+      o.user_id != null ? o.user_id : (st.uid != null ? st.uid : null),
+      clean(o.username || st.user || '', 80) || null,
+      clean(o.role || st.role || '', 40) || null,
+      clean(o.ip || st.ip || '', 60) || null,
+      clean(o.surface || st.surface || 'system', 40) || 'system',
+      clean(o.action || 'unknown', 40),
+      clean(o.entity || '', 60) || null,
+      clean(o.entity_id || '', 80) || null,
+      clean(o.item_code || '', 40) || null,
+      clean(o.output_ref || '', 200) || null,
+      o.before != null ? JSON.stringify(o.before).slice(0, 8000) : null,
+      o.after != null ? JSON.stringify(o.after).slice(0, 8000) : null,
+      clean(o.detail || '', 500) || null,
+      clean(o.request_id || st.rid || '', 60) || null,
+      o.ok === 0 ? 0 : 1,
+      clean(o.err || '', 300) || null,
+    );
+    return true;
+  } catch (e) { console.error('action_log:', e && e.message); if (o && o.strict) throw e; return false; }   // 2026-12-13 (قرار الأب): الكتابة على برود لازم سجلها — strict بيفشّل العملية
+}
+
+const TIMELINE_SQL = `SELECT * FROM (
+  SELECT 'action_log' AS source, al.at, al.username, al.role, al.ip, al.surface, al.action, al.entity, al.entity_id, al.item_code, al.detail, al.ok
+    FROM action_log al
+  UNION ALL
+  SELECT 'audit', a.at, a."user", NULL, a.ip, COALESCE(NULLIF(a.entity,''),'api'), a.action, a.entity, a.code, NULL, a.detail, 1
+    FROM audit a
+  UNION ALL
+  SELECT 'dash_events', e.at, e.actor, NULL, NULL, 'dashboard', e.kind, 'dash_items', e.item_code, e.item_code,
+         COALESCE(e.note, NULLIF(TRIM(COALESCE(e.field,'') || ' ' || COALESCE(e.from_value,'') || ' → ' || COALESCE(e.to_value,'')), '')), 1
+    FROM dash_events e
+) WHERE 1=1`;
+
+function timeline(qs) {
+  const w = [], a = [];
+  const item = clean(qs.get('item'), 40); if (item) { w.push('item_code=?'); a.push(item); }
+  const surface = clean(qs.get('surface'), 40); if (surface) { w.push('surface=?'); a.push(surface); }
+  const action = clean(qs.get('action'), 40); if (action) { w.push('action=?'); a.push(action); }
+  const user = clean(qs.get('user'), 80); if (user) { w.push('username=?'); a.push(user); }
+  const src = clean(qs.get('source'), 20); if (src) { w.push('source=?'); a.push(src); }
+  const from = clean(qs.get('from'), 20); if (/^\d{4}-\d{2}-\d{2}$/.test(from)) { w.push('at>=?'); a.push(from + 'T00:00:00Z'); }
+  const to = clean(qs.get('to'), 20); if (/^\d{4}-\d{2}-\d{2}$/.test(to)) { w.push('at<=?'); a.push(to + 'T23:59:59Z'); }
+  const limit = Math.min(1000, Math.max(1, parseInt(qs.get('limit') || '200', 10) || 200));
+  const where = w.length ? ' AND ' + w.join(' AND ') : '';
+  const rows = D.db.prepare(TIMELINE_SQL + where + ' ORDER BY at DESC LIMIT ?').all(...a, limit);
+  const counts = { action_log: 0, audit: 0, dash_events: 0 };
+  try { rows.forEach((r) => { counts[r.source] = (counts[r.source] || 0) + 1; }); } catch { }
+  return { rows, counts, limit, filters: { item, surface, action, user, source: src, from, to } };
+}
+
+function arNum(n) { return String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]); }
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const SURFACES = ['dashboard', 'bol', 'quotes', 'finance', 'hr', 'admin', 'track', 'documents', 'agents', 'archive', 'auth', 'export', 'api', 'system'];
+const ACTIONS = ['create', 'update', 'delete', 'approve', 'login', 'logout', 'export', 'print', 'override', 'read'];
+
+function screenHtml(qs, u) {
+  const { rows, counts } = timeline(qs);
+  const f = (k, v) => (clean(qs.get(k), 80) === v ? ' selected' : '');
+  const inp = (k, ph) => '<input name="' + k + '" value="' + esc(clean(qs.get(k), 80)) + '" placeholder="' + ph + '">';
+  const sel = (k, list) => '<select name="' + k + '"><option value="">الكل</option>' + list.map((x) => '<option' + f(k, x) + '>' + esc(x) + '</option>').join('') + '</select>';
+  const body = rows.map((r) => '<tr><td class="t">' + esc(String(r.at || '').replace('T', ' ').slice(0, 19)) + '</td>' +
+    '<td><span class="src ' + esc(r.source) + '">' + esc({ action_log: 'سجل الإجراءات', audit: 'audit', dash_events: 'سجل البنود' }[r.source] || r.source) + '</span></td>' +
+    '<td>' + esc(r.username || '—') + '</td><td>' + esc(r.surface || '—') + '</td><td class="a">' + esc(r.action || '—') + '</td>' +
+    '<td class="c">' + esc(r.item_code || r.entity_id || '—') + '</td><td class="t">' + esc(String(r.detail || '').slice(0, 220)) + '</td></tr>').join('');
+  return '<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>سجل الإجراءات</title><style>' +
+    'body{font-family:system-ui,Tahoma,sans-serif;background:#f6f8fb;color:#12232e;margin:0;padding:12px}' +
+    'h1{font-size:17px;margin:0 0 4px}.sub{font-size:12px;color:#475569;margin-bottom:10px}' +
+    'form{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}input,select,button{font:inherit;font-size:12px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:7px;background:#fff}' +
+    'button{background:#0b2240;color:#fff;border-color:#0b2240;cursor:pointer}' +
+    'table{width:100%;border-collapse:collapse;background:#fff;font-size:12px;table-layout:fixed}' +
+    'th{background:#eef2f7;text-align:right;padding:6px;border:1px solid #cbd5e1;font-size:11.5px}' +
+    'td{border:1px solid #dbe4ee;padding:5px;vertical-align:top;overflow-wrap:anywhere;word-break:break-word}td.t{line-height:1.6;word-break:break-all}td.c{font-family:monospace;font-size:11px;color:#0f766e}td.a{font-family:monospace;font-size:11px}' +
+    '.src{border-radius:5px;padding:0 6px;font-size:10.5px;color:#fff;white-space:nowrap}.src.action_log{background:#0b2240}.src.audit{background:#0f766e}.src.dash_events{background:#7c3aed}' +
+    '.k{display:inline-block;background:#fff;border:1px solid #cbd5e1;border-radius:7px;padding:3px 8px;font-size:11.5px;margin-left:6px}' +
+    '</style></head><body><h1>سجل الإجراءات</h1>' +
+    '<div class="sub">خط زمني واحد لكل ما حصل في النظام: <b>action_log</b> (سجل الإجراءات الجديد) + <b>audit</b> + <b>سجل البنود</b>. ' +
+    'السجل الجديد <b>append-only</b>: مفيش تعديل ولا حذف على أي صف.</div>' +
+    '<div class="sub">' + ['action_log', 'audit', 'dash_events'].map((k) => '<span class="k">' + esc({ action_log: 'سجل الإجراءات', audit: 'audit', dash_events: 'سجل البنود' }[k]) + ': <b>' + arNum(counts[k] || 0) + '</b></span>').join('') + '</div>' +
+    '<form method="get">' + inp('item', 'كود البند') + sel('surface', SURFACES) + sel('action', ACTIONS) + inp('user', 'المستخدم') + sel('source', ['action_log', 'audit', 'dash_events']) +
+    inp('from', 'من YYYY-MM-DD') + inp('to', 'إلى YYYY-MM-DD') + '<button>اعرض</button></form>' +
+    '<table><thead><tr><th style="width:130px">الوقت</th><th style="width:95px">المصدر</th><th style="width:110px">المستخدم</th><th style="width:85px">الشاشة</th><th style="width:85px">الإجراء</th><th style="width:95px">البند</th><th>التفصيل</th></tr></thead><tbody>' +
+    (body || '<tr><td colspan="7">مفيش صفوف مطابقة للفلتر</td></tr>') + '</tbody></table>' +
+    '<div class="sub" style="margin-top:8px">آخر ' + arNum(rows.length) + ' صف · المستخدم الحالي: ' + esc((u && (u.username || u.name)) || '—') + '</div></body></html>';
+}
+
+async function route(ctx) {
+  const { p, method, res, url, u, send, HttpErr: H } = ctx;
+  if (p[0] !== 'dashboard' || p[1] !== 'actions') return false;
+  if (!u) throw new H(401, 'محتاج تسجيل دخول');
+  if (method !== 'GET') throw new H(405, 'المسار ده للقراءة بس');
+  if (p[2] === 'json') { send(res, 200, timeline(url.searchParams)); return true; }
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(screenHtml(url.searchParams, u));
+  return true;
+}
+
+module.exports = { log, timeline, route, screenHtml, ensure, SURFACES, ACTIONS };

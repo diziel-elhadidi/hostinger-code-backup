@@ -15,7 +15,7 @@
       const r = await fetch('/api/quote-request', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify(body) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || 'تعذر إرسال الطلب، جرّب تاني');
-      $('card').innerHTML = '<div class="ok"><b>✓ وصلنا طلبك</b>فريق ديزل هيتواصل معاك على رقمك في أقرب وقت بالسعر ونوع العربية المناسبة.<br><a class="wa" href="https://wa.me/201000192313">لو مستعجل: كلّمنا واتساب</a></div>';
+      $('card').innerHTML = '<div class="ok"><b>✓ وصلنا طلبك</b>فريق ديزل هيتواصل معاك على رقمك في أقرب وقت بالسعر ونوع العربية المناسبة.<br><b>السعر استرشادي — السعر النهائي بعد تأكيد كتابي.</b><br><a class="wa" href="https://wa.me/201000192313">لو مستعجل: كلّمنا واتساب</a></div>';
     } catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = 'ابعت الطلب'; }
   });
 })();

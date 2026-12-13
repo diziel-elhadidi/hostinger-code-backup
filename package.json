@@ -3,8 +3,16 @@
   "version": "1.0.0",
   "description": "نظام إدارة العمليات والعملاء والموردين والشاحنات والحسابات",
   "main": "server.js",
-  "scripts": { "start": "node server.js", "test": "node test/e2e.js" },
-  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/e2e.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
   "license": "UNLICENSED",
-  "private": true
+  "private": true,
+  "dependencies": {
+    "@simplewebauthn/server": "^13.3.3"
+  }
 }

@@ -8,16 +8,16 @@ const M = require('./meta'); const D = require('./db'); const curOf = (v) => v |
 const SUP = 'مورد', CLI = 'عميل';
 const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
 const norm = (s) => String(s || '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ');
-const sides = (u) => [...(M.FINANCE.includes(u.role) || u.role === 'operations' ? [SUP] : []), ...(M.FINANCE.includes(u.role) || u.role === 'sales' ? [CLI] : [])];
+const sides = (u) => [...(['admin', 'executive'].includes(u.role) || u.role === 'operations' ? [SUP] : []), ...(['admin', 'executive'].includes(u.role) || u.role === 'sales' ? [CLI] : [])];   // 7 ديسمبر: المحاسب اتشال من سجل أسعار السوق
 
 // f: سطر الطلب (كود أو صف). x: { party, price, basis, trucks, via, by, ref, final }
 function add(side, kind, f, x) {
   if (typeof f === 'string') f = D.getRow('offers', f); if (!f || !(+x.price > 0)) return; const tons = +f.tons > 0 ? +f.tons : null; const basis = x.basis || 'للنقلة';
-  const perTruck = basis === 'للطن' ? (tons ? r2(x.price * tons) : null) : +x.price; const perTon = basis === 'للطن' ? +x.price : (tons ? r2(x.price / tons) : null);
+  const pallet = /بالت/.test(String(f.unit || '')) || basis === 'للبالتة'; const basis2 = pallet ? 'للبالتة' : basis; const perTruck = pallet ? null : (basis2 === 'للطن' ? (tons ? r2(x.price * tons) : null) : +x.price); const perTon = pallet ? null : (basis2 === 'للطن' ? +x.price : (tons ? r2(x.price / tons) : null));
   const party = x.party || (side === CLI ? f.client : null); const p = party ? D.getRow('parties', party) : null;
   const cur = curOf(side === CLI ? f.currency : f.s_currency);   // سعر العميل بعملة حسابه في الطلب، وسعر المورد بعملة حساب المورد
   D.db.prepare('INSERT INTO price_log(at,side,kind,party,party_name,offer,ref,from_place,to_place,cargo,tons,trucks,price,basis,per_truck,per_ton,via,by,final,currency) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .run(D.now(), side, kind, party || null, p ? p.name : null, f.code, x.ref || null, f.from_place || null, f.to_place || null, f.cargo || null, tons, x.trucks ?? f.trucks_needed ?? null, +x.price, basis, perTruck, perTon, x.via || null, x.by || null, x.final ? 1 : 0, cur === M.BASE_CUR ? null : cur);
+    .run(D.now(), side, kind, party || null, p ? p.name : null, f.code, x.ref || null, f.from_place || null, f.to_place || null, f.cargo || null, tons, x.trucks ?? f.trucks_needed ?? null, +x.price, basis2, perTruck, perTon, x.via || null, x.by || null, x.final ? 1 : 0, cur === M.BASE_CUR ? null : cur);
 }
 
 function list(u, url) {

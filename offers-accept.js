@@ -1,0 +1,93 @@
+'use strict';
+// PH-OPSACCEPT — مسار قبول طلب الأوبريشن (قرار محمد 2026-12-10 عبر Main)
+// POST /api/offers/:code/accept   body: { action: 'claim'|'accept'|'reject', reason? }
+// claim  = خده لنفسي (ops_owner = المستخدم الحالي، بشرط إن محدش ماسكه)
+// accept = نقل الحالة لـ«تم الاتفاق» — مابيعملش نقلة، بيرجّع لينك شاشة النقلة
+// reject = رفض بسبب إجباري
+// الصلاحية من meta: M.entities.offers.accept (مش update)
+// كل محاولة (نجحت أو اترفضت) بتتكتب في audit — مطلب Main 2026-12-10
+const D = require('./db');
+const M = require('./meta');
+
+const OPEN_STATUSES = ['جديد', 'قيد التسعير', 'مرسل للعميل'];
+
+function allowed(u) {
+  const a = (M.entities && M.entities.offers && M.entities.offers.accept) || [];
+  return !!(u && a.includes(u.role));
+}
+
+async function route(ctx) {
+  const { req, res, p, method, u, send, readBody, bad, forbid, nf, ip } = ctx;
+  if (!(p && p[0] === 'offers' && p[1] && (p[2] === 'accept' || p[2] === 'cost'))) return false;
+  if (p[2] === 'cost') {   // 2026-12-10: تقدير التكلفة للواجهة قبل القبول (حقل السبب الإجباري)
+    if (method !== 'GET') throw bad('GET فقط');
+    let g = null; try { g = require('./offer-cost').estimate(String(p[1] || '')); } catch (e) { g = null; }
+    if (!g || !g.ok) throw nf('الطلب مش موجود');
+    send(res, 200, g); return true;
+  }
+  const me = String((u && u.username) || 'anon');
+  const code = String(p[1] || '');
+  const deny = (action, why, detail) => {
+    try { D.audit(me, action, 'offers', code || null, Object.assign({ ip: ip || null, reason: why }, detail || {})); } catch (e) {}
+  };
+  if (method !== 'POST') { deny('offers_accept_denied', 'method'); throw bad('POST فقط'); }
+  if (!allowed(u)) { deny('offers_accept_denied', 'role', { role: (u && u.role) || null }); throw forbid('مالكش صلاحية قبول الطلبات'); }
+  let body = {};
+  try { body = (await readBody(req)) || {}; } catch (e) { body = {}; }
+  const action = String(body.action || '');
+  if (!['claim', 'accept', 'reject'].includes(action)) { deny('offers_accept_denied', 'action', { action: action }); throw bad('action لازم تكون claim أو accept أو reject'); }
+  const row = D.db.prepare('SELECT code,status,ops_owner FROM offers WHERE code=?').get(code);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+  if (!row) { deny('offers_accept_denied', 'notfound'); throw nf('الطلب مش موجود'); }
+  if (!OPEN_STATUSES.includes(String(row.status || ''))) { deny('offers_accept_denied', 'status', { status: row.status }); throw bad('الطلب مش في حالة مفتوحة (' + row.status + ')'); }
+  const at = D.now();
+
+  if (action === 'claim') {
+    const r = D.db.prepare("UPDATE offers SET ops_owner=?, ops_claimed_at=? WHERE code=? AND (ops_owner IS NULL OR ops_owner='')").run(me, at, code);
+    if (!r.changes) {
+      D.audit(me, 'offers_claim_conflict', 'offers', code, { ip: ip || null, owner: row.ops_owner || null });
+      send(res, 409, { error: 'حد خد الطلب قبلك' });
+      return true;
+    }
+    D.audit(me, 'offers_claim', 'offers', code, { ip: ip || null });
+    send(res, 200, { ok: true, code: code, action: 'claim', ops_owner: me });
+    return true;
+  }
+
+  if (String(row.ops_owner || '') !== me) { deny('offers_accept_denied', 'not_owner', { action: action, owner: row.ops_owner || null }); throw forbid('الطلب مش ماسكه — خده لنفسك الأول'); }
+
+  if (action === 'accept') {
+    // 2026-12-10: حاجز البيع بأقل من التكلفة — القبول تحت التكلفة محتاج سبب مكتوب وبيتسجل في التدقيق
+    let g = null; try { g = require('./offer-cost').estimate(code); } catch (e) {}
+    const whyBelow = String(body.reason || '').trim();
+    const isBelow = !!(g && g.ok && g.below);
+    if (isBelow && whyBelow.length < 5) {
+      deny('offers_accept_below_cost', 'below_cost', { price: g.price, cost: g.cost, src: g.src });
+      throw bad('السعر (' + g.price + ') أقل من التكلفة المتوقعة (' + g.cost + ' — ' + g.src + '). لو لازم تقبله اكتب سبب القبول تحت التكلفة (٥ حروف على الأقل).');
+    }
+    if (isBelow) deny('offers_accept_below_cost_override', 'override', { price: g.price, cost: g.cost, src: g.src, reason: whyBelow });
+    // 2026-12-10 (البند ٣): حد الائتمان — الطلب اللي هيعدّي الحد محتاج موافقة مكتوبة وبتتسجل
+    let cg = null; try { cg = require('./credit-gate').check(code); } catch (e) {}
+    const isOver = !!(cg && cg.ok && cg.over);
+    if (isOver && whyBelow.length < 5) {
+      deny('offers_accept_credit_over', 'credit_over', { limit: cg.limit, open: cg.open, order: cg.order, after: cg.after, ratio: cg.ratio });
+      throw bad('العميل ' + (cg.client_name || cg.client) + ' بعده الطلب ده هيبقى عليه ' + cg.after + ' على حد ائتمان ' + cg.limit + ' (×' + cg.ratio + '). مش هيتقبل من غير سبب مكتوب — اكتب السبب في نفس الخانة.');
+    }
+    if (isOver) deny('offers_accept_credit_override', 'override', { limit: cg.limit, open: cg.open, order: cg.order, after: cg.after, ratio: cg.ratio, reason: whyBelow });
+    const noteParts = [];
+    if (isBelow) noteParts.push('قبول تحت التكلفة: ' + whyBelow);
+    if (isOver) noteParts.push('تجاوز حد الائتمان: ' + whyBelow + ' (بعد الطلب ' + cg.after + ' على حد ' + cg.limit + ')');
+    D.db.prepare("UPDATE offers SET status='تم الاتفاق', approval='معتمد', approval_by=?, approval_at=?, approval_note=? WHERE code=?").run(me, at, noteParts.length ? noteParts.join(' · ') : null, code);
+    D.audit(me, 'offers_accept', 'offers', code, { ip: ip || null, from: row.status, price: g ? g.price : null, cost: g ? g.cost : null, below: isBelow, credit_over: isOver, credit_after: cg && cg.ok ? cg.after : null, credit_limit: cg && cg.ok ? cg.limit : null });
+    send(res, 200, { ok: true, code: code, action: 'accept', status: 'تم الاتفاق', next: '#/offers/' + encodeURIComponent(code) });
+    return true;
+  }
+
+  const why = String(body.reason || '').trim();
+  if (why.length < 3) { deny('offers_reject_noreason', 'noreason'); throw bad('لازم سبب للرفض (٣ حروف على الأقل)'); }
+  D.db.prepare("UPDATE offers SET status='مرفوض', reason=? WHERE code=?").run(why, code);
+  D.audit(me, 'offers_reject', 'offers', code, { ip: ip || null, reason: why });
+  send(res, 200, { ok: true, code: code, action: 'reject', status: 'مرفوض', reason: why });
+  return true;
+}
+
+module.exports = { route };

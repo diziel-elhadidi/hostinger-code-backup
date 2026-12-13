@@ -21,7 +21,7 @@ const ACTIVE_OPS = ['جاري التنفيذ', 'تم التحميل', 'في ال
 function agentOfTruck(truck) { const t = D.db.prepare('SELECT code, agent FROM trucks WHERE code=?').get(String(truck || '')); return t ? String(t.agent || '') : ''; }
 function agentCodeOfUser(u) { if (!u || u.role !== 'agent') return ''; if (u.party) return String(u.party);   // كود الوكيل على حساب الدخول
   try { const a = D.db.prepare('SELECT code FROM agents WHERE user_id=?').get(u.id); return a ? String(a.code || '') : ''; } catch { return ''; } }
-function truckInTrip(truck) { return D.db.prepare('SELECT code FROM operations WHERE truck=?').all(String(truck || '')).length > 0; }
+function truckInTrip(truck) { return D.db.prepare('SELECT code FROM operations WHERE truck=?' + D.noTest('operations')).all(String(truck || '')).length > 0; }
 
 // ===== المصفوفة: قرار واحد في مكان واحد =====
 // action: مفتاح من ACTIONS. ctx: { truck, inTrip }
