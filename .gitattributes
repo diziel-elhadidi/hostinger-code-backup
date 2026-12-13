@@ -1,3 +1,5 @@
-* text=auto eol=lf
-*.woff2 binary
-*.png binary
+maintenance.js -text
+public/fonts/IBMPlexSansArabic-LICENSE.txt -text
+public/site-preview/map/leaflet.css -text
+public/team/index.html -text
+public/vendor/leaflet.css -text
