@@ -13,6 +13,7 @@ const optReq = (f) => { try { return require(f); } catch (e) { if (e && e.code =
 const EXT_BOL = optReq('./bol.js'), EXT_PLACEPROF = optReq('./placeprofiles.js'), EXT_DEFICIT = optReq('./deficit.js');
 const EXT_INV = optReq('./invoices.js');
 const TILEDARK = optReq('./tiledark.js');   // 2026-12-12 (test): بلاطات خريطة غامقة بالعربي — كاش على الديسك + حد للطلبات. تيست فقط، الرجوع: شيل السطرين   // 2026-12-12: الفواتير والتحصيل وسقف الائتمان
+const TRV = require('./taskreview');   // المراجعة على المهام (2026-12-14)
 const SEO = require('./seo'); const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const X = require('./sheet-export'); const EX = require('./extras'); const AS = require('./assist'); const PT = require('./portal'); const TR = require('./track'); const OB = require('./onboard'); const AP = require('./approve'); const DR = require('./driver'); const PR = require('./pricing'); const CLM = require('./claims'); const QT = require('./quotes'); const PL = require('./pricelog'); const NT = require('./notify'); const ID = require('./identity'); const AG = require('./agent'); const SQ = require('./salesquotes'); const PG = require('./partnergrants'); const PLC = require('./places'); const CH = require('./chain'); const CG = require('./cargo'); const LS = require('./list');
 // 2026-12-13: لوج بداية العملية — سطر واحد لكل إقلاع، بره public_html، بيدور عند 1MB. عمره ما بيوقف التشغيل.
 try { const _slp = require("node:path").join(require("node:os").homedir(), "ops-data", "startup.log");
@@ -2584,10 +2585,12 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     let conv = null; if (e === 'leads' && b.stage === 'تم الفوز' && !ex.client) { if (!M.entities.parties.create.includes(u.role)) throw forbid('تحويل العميل المحتمل لعميل محتاج صلاحية تسجيل العملاء'); if (ex.stage === 'مفقودة' && !('stage' in b)) throw bad('غيّر المرحلة أولاً'); conv = ['عميل مباشر', 'عميل باطن'].includes(b.client_type) ? b.client_type : 'عميل مباشر'; delete b.stage; }   // التحويل لعميل تلقائي لما المرحلة تبقى (تم الفوز)
     delete b.client_type; const { out, after } = prepare(e, b, u, ex);
     const patch = {}; for (const k of Object.keys(out)) if (String(ex[k] ?? '') !== String(out[k] ?? '')) patch[k] = out[k];
+    if (e === 'tasks') { const _g = TRV.guard(ex, patch, u); if (_g) throw new HttpErr(_g.status, _g.message); }   // 409: المراجع مش صاحب المهمة
     if (e === 'ledger' && String(ex.review || '') === 'معتمد' && Object.keys(patch).length) throw bad('القيد معتمد ومينفعش يتعدل. التصحيح بقيد عكسي أو إلغاء بسبب.');   // p57: منع تعديل القيد المعتمد
     if (e === 'custody' && String(ex.void || '') !== 'نعم' && !['بانتظار الاعتماد', 'مرفوضة'].includes(String(ex.review || '')) && Object.keys(patch).length) throw bad('العهدة معتمدة ومينفعش تتعدل. التصحيح بإلغاء بسبب أو قيد عكسي.');   // 2026-12-09: منع تعديل العهدة المعتمدة
     let ntl = null; if (e === 'trucks' && b.new_trailer) { if (ex.trailer && !('trailer' in patch)) throw bad('القاطرة مربوطة بمقطورة بالفعل. افصلها الأول وبعدين ضيف المقطورة الجديدة.'); ntl = newTrailerFor(b, u, Object.assign({}, ex, out)); }
     D.tx(() => { if (ntl) { patch.trailer = D.insert('trailers', ntl, u.username); D.audit(u.username, 'trailer_new', 'trailers', patch.trailer, { truck: p[1], plate: ntl.plate }); } if (Object.keys(patch).length) { D.update(e, p[1], patch, u.username); } if (after) after(p[1]); });
+    if (e === 'tasks') { try { TRV.after(ex, patch, u); } catch (e2) {} }   // سجل المراجعة append-only + reviewed_at
     if (e === 'operations') { try { bolAutoTry(p[1], u, 'update'); } catch (e2) {} }   // bol-auto
     if (e === 'operations' && 'status' in patch) NT.tripStage(p[1], patch.status, u);
     if (e === 'operations' && patch.driver && String(patch.driver) !== String(ex.driver || '')) NT.driverAssigned(p[1], Object.assign({}, ex, out), u);   // إشعار السواق: النقلة اتسندت له أو اتغيّرت
