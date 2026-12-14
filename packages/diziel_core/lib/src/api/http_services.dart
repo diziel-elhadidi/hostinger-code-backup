@@ -51,6 +51,11 @@ class HttpTrackingService implements TrackingService {
 
   /// Agents have no portal page without a client role and drivers have none at all:
   /// on 403 move on to the agent's tracking list, then the driver page.
+  ///
+  /// **`agent/tracking` مش مخدوم على السيرفر** (اللي موجود `tracking/...` العامة
+  /// بتاعة روابط المتابعة، `track.js:104`). سايبينه في السلسلة زي ما هو، بس
+  /// الـ404 بيروح للخطوة اللي بعده بدل ما يوقّف المتابعة — من غيره الوكيل كان
+  /// بياخد 404 وخلاص بدل ما ينزل على `driver/home`.
   static const _fallbacks = ['agent/tracking', 'driver/home'];
 
   Future<Map> _home() async {
@@ -59,7 +64,8 @@ class HttpTrackingService implements TrackingService {
         return await api.get(_path) as Map;
       } on ApiException catch (e) {
         final i = _fallbacks.indexOf(_path);
-        if (e.status != 403 || i == _fallbacks.length - 1) rethrow;
+        // 403 = مش دوره، 404 = المسار نفسه مش مخدوم (agent/tracking).
+        if ((e.status != 403 && e.status != 404) || i == _fallbacks.length - 1) rethrow;
         _path = _fallbacks[i + 1];
       }
     }
