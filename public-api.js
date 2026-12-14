@@ -272,7 +272,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (!allowed.includes(to)) throw bad(`ممنوع النقل من «${r.status}» لـ«${to}» من الـAPI. المسموح: ${allowed.length ? allowed.join('، ') : 'لا يوجد'}.`);
       const note = clip(b.note, 300);
       D.update('operations', r.code, { status: to, notes: note ? [r.notes, note].filter(Boolean).join(' | ') : r.notes }, 'api:' + k.name);
-      try { const _sg = { 'تم التحميل': 7, 'في الطريق': 9, 'تم التسليم': 12 }[to]; const _S = require('./stages'); if (_sg && !_S.has(r.code, _sg)) _S.rec(r.code, _sg, { user: 'api:' + k.name, role: 'api', reason: 'تحديث حالة من الـAPI: ' + to }); } catch (e) {}
+      try { const _sg = { 'تم التحميل': 8, 'في الطريق': 10, 'تم التسليم': 13 }[to]; const _S = require('./stages'); if (_sg && !_S.has(r.code, _sg)) _S.rec(r.code, _sg, { user: 'api:' + k.name, role: 'api', reason: 'تحديث حالة من الـAPI: ' + to }); } catch (e) {}
       emit('shipment.status_changed', { client: r.client, supplier: r.supplier }, { code: r.code, from: r.status, to, note: note || null });
       return done(200, { code: r.code, status: to }), true;
     }

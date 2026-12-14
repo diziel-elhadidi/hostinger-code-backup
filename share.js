@@ -8,7 +8,8 @@ const crypto = require('node:crypto');
 const D = require('./db'); const K = require('./compute');
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{24,64}$/;
-const STAGES = ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم'];
+const SG = require('./stages');   // 2026-12-14: المراحل ١٥ — العميل بيشوف ١٠ منها
+const CLIENT_STAGE_NOS = SG.CLIENT_STAGES.slice(); const CLIENT_STAGE_LIST = CLIENT_STAGE_NOS.map((n) => SG.NAMES[n]);
 const ext = (s) => s === 'مقفلة مالياً' ? 'تم التسليم' : s;   // الإقفال المالي شأن داخلي
 const MAX_LINKS_PER_OP = 5;                                      // حد أقصى للروابط المفتوحة على رحلة واحدة
 
@@ -48,8 +49,8 @@ async function publicRoute({ res, p, method, send, ip }) {
   const L = D.db.prepare('SELECT * FROM share_links WHERE token=?').get(p[1]); if (!L || L.revoked) return gone();
   const c = K.computeAll(); const o = c.maps.ops.get(L.operation); const st = state(o, c.S); if (st === 'gone') return gone();
   D.db.prepare('UPDATE share_links SET views=COALESCE(views,0)+1, last_at=? WHERE id=?').run(D.now(), L.id);
-  const status = ext(o.status); const stage = Math.max(0, STAGES.indexOf(status));
-  return send(res, 200, { company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', from_place: o.from_place || '', to_place: o.to_place || '', status, stage, stages: STAGES, delivered: st === 'delivered', delivery_date: st === 'delivered' ? o.delivery_date || null : null }), true;
+  const status = ext(o.status); const sno = SG.stageNoOf(o); let stage = 0; for (let k = 0; k < CLIENT_STAGE_NOS.length; k++) if (CLIENT_STAGE_NOS[k] <= sno) stage = k;
+  return send(res, 200, { company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', from_place: o.from_place || '', to_place: o.to_place || '', status, stage, stage_no: sno, stages: CLIENT_STAGE_LIST, delivered: st === 'delivered', delivery_date: st === 'delivered' ? o.delivery_date || null : null }), true;
 }
 
 module.exports = { publicRoute, create, revokeAll, linksOf, state, TOKEN_RE };
