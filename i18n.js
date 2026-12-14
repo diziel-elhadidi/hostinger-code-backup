@@ -83,6 +83,12 @@ const T = {
     'تركيا': ['TR', 'Türkiye'], 'قبرص': ['CY', 'Cyprus'], 'اليونان': ['GR', 'Greece'], 'إريتريا': ['ER', 'Eritrea'],
     'جيبوتي': ['DJ', 'Djibouti'], 'الصومال': ['SO', 'Somalia'], 'إثيوبيا': ['ET', 'Ethiopia'], 'تشاد': ['TD', 'Chad'],
   },
+  crossings: {
+    'رفح': ['RAFAH', 'Rafah crossing'],
+    'السلوم': ['SALLUM', 'Sallum crossing'],
+    'طابا': ['TABA', 'Taba crossing'],
+    'أرقين': ['ARQEEN', 'Arqeen crossing'],
+  },
   weight_ranges: {
     'لحد 5 طن': ['UP_TO_5', 'Up to 5 t'],
     'من 5 لـ 10 طن': ['FROM_5_TO_10', '5–10 t'],
