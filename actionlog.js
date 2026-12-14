@@ -4,6 +4,7 @@
 // مفيش UPDATE ولا DELETE على الجدول (تريجرات بتمنعهم)، ومفيش تعديل لأي جدول موجود.
 
 const D = require('./db');
+const crypto = require('node:crypto');
 const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 const clean = (s, max) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max || 200);
 
@@ -40,11 +41,37 @@ const DDL = [
 function ensure() { for (const s of DDL) { try { D.db.exec(s); } catch (e) { if (!/already exists/i.test(String(e && e.message))) console.error('action_log DDL:', e.message); } } }
 ensure();
 
+
+// 2026-12-14 (main): كل صف تدقيق لازم يبقى قابل للتحقق — مفيش before/after فاضيين.
+// لو الحدث مش رابح صورة، بناخدها من القاعدة؛ ولو الصف كبير بنخزّن بصمة sha256 بدل القص.
+function snapEntity(entity, id) {
+  try {
+    const t = String(entity || '');
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(t)) return null;
+    if (!D.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t)) return null;
+    const cols = D.db.prepare(`PRAGMA table_info("${t}")`).all().map(c => c.name);
+    const key = cols.includes('code') ? 'code' : (cols.includes('id') ? 'id' : null);
+    if (!key) return null;
+    return D.db.prepare(`SELECT * FROM "${t}" WHERE "${key}"=?`).get(id) || null;
+  } catch (e) { return null; }
+}
+function packJson(v) {
+  if (v == null) return null;
+  let s; try { s = JSON.stringify(v); } catch (e) { return null; }
+  if (s.length <= 8000) return s;
+  return JSON.stringify({ _sha256: crypto.createHash('sha256').update(s).digest('hex'), _bytes: s.length, _head: s.slice(0, 2000) });
+}
+
 // AL.log — التسجيل نفسه. أي خطأ هنا مينفعش يعطّل الإجراء الأصلي.
 function log(o) {
   try {
     const st = D.reqCtx.getStore() || {};
     const at = o.at || nowIso();
+    const _act = clean(o.action || 'unknown', 40);
+    let _bj = packJson(o.before), _aj = packJson(o.after);
+    if (!_aj && _act !== 'delete' && o.entity && o.entity_id != null) { const _r = snapEntity(o.entity, o.entity_id); if (_r) _aj = packJson(_r); }
+    if (!_bj && (_act === 'update' || _act === 'op_cancel' || /edit|reopen|change/i.test(_act))) _bj = JSON.stringify({ _missing: true, _note: 'no pre-image supplied by caller' });
+    if (!_aj && _act === 'delete') _aj = JSON.stringify({ _deleted: true });
     D.db.prepare(`INSERT INTO action_log
       (at,user_id,username,role,ip,surface,action,entity,entity_id,item_code,output_ref,before_json,after_json,detail,request_id,ok,err)
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
@@ -59,8 +86,8 @@ function log(o) {
       clean(o.entity_id || '', 80) || null,
       clean(o.item_code || '', 40) || null,
       clean(o.output_ref || '', 200) || null,
-      o.before != null ? JSON.stringify(o.before).slice(0, 8000) : null,
-      o.after != null ? JSON.stringify(o.after).slice(0, 8000) : null,
+      _bj,
+      _aj,
       clean(o.detail || '', 500) || null,
       clean(o.request_id || st.rid || '', 60) || null,
       o.ok === 0 ? 0 : 1,
