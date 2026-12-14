@@ -1,0 +1,91 @@
+'use strict';
+// صلاحيات IT التفصيلية (قرار المالك 50293499 + اعتماد 8:03 م عبر Main، تنفيذ p54h18):
+// 8 أقسام مقفولة افتراضيًا على الأدمن، السوبر أدمن (المالك) يمنحها لأدمن بعينه، المنحة 30 يوم وتنتهي تلقائيًا.
+// الإعدادات البريدية للمالك فقط (لا تُمنح)، والمستخدمون والأجهزة والـIP الكامل والمفاتيح للمالك فقط.
+const D = require('./db');
+
+D.db.exec(`CREATE TABLE IF NOT EXISTS admin_grants (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT NOT NULL,
+  section TEXT NOT NULL,
+  granted_by TEXT NOT NULL,
+  granted_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  revoked_at INTEGER,
+  revoked_by TEXT,
+  UNIQUE(username, section, granted_at)
+)`);
+
+const DAYS = 30;
+const SECTIONS = {
+  backup: 'النسخ الاحتياطي',
+  actlog: 'سجل النشاط',
+  import: 'الاستيراد',
+  demo: 'بيانات العرض',
+  settings: 'الإعدادات',
+  mail: 'البريد',
+  defects: 'سجل العيوب',
+  health: 'فحص الصحة',
+};
+const OWNER_ONLY = ['mail'];   // قرار المالك: البريد للمالك فقط ولا يُمنح لأي أدمن
+
+const isOwner = (u) => require('./backupx').ownerNames().includes(String(u.username).toLowerCase());
+
+function has(u, section) {
+  if (!SECTIONS[section]) return false;
+  if (isOwner(u)) return true;
+  if (u.role !== 'admin') return false;
+  if (OWNER_ONLY.includes(section)) return false;
+  // CAPS_WIRED: الحكم من الدالة الواحدة (caps.can). admin_grants بقت قراءة/أثر بس.
+  return require('./caps').can(u, 'it:' + section);
+}
+
+// يرجع null لو مسموح، أو رسالة الرفض (السيرفر يرميها كـ403)
+function need(u, section) {
+  if (has(u, section)) return null;
+  return OWNER_ONLY.includes(section)
+    ? 'القسم ده («' + SECTIONS[section] + '») للمالك فقط ولا يُمنح لأي أدمن'
+    : 'القسم ده («' + (SECTIONS[section] || section) + '») مقفول: محتاج منحة من المالك (30 يوم) من شاشة صلاحيات IT';
+}
+
+function list() {
+  const t = Date.now();
+  const rows = D.db.prepare('SELECT * FROM admin_grants ORDER BY granted_at DESC').all().map(r => ({
+    id: r.id, username: r.username, section: r.section, section_ar: SECTIONS[r.section] || r.section,
+    granted_by: r.granted_by, granted_at: new Date(r.granted_at).toISOString(),
+    expires_at: new Date(r.expires_at).toISOString(),
+    active: !r.revoked_at && r.expires_at > t,
+    expired: !r.revoked_at && r.expires_at <= t,
+    revoked: !!r.revoked_at, revoked_by: r.revoked_by || '',
+  }));
+  const admins = D.db.prepare("SELECT username, name FROM users WHERE role='admin' AND active=1 ORDER BY username").all()
+    .map(a => ({ username: a.username, name: a.name || a.username, is_owner: isOwner(a) }));
+  return { sections: Object.entries(SECTIONS).map(([k, v]) => ({ key: k, label: v, owner_only: OWNER_ONLY.includes(k) })), admins, rows, days: DAYS };
+}
+
+function grant(by, username, section) {
+  if (!SECTIONS[section]) return { err: 'قسم غير معروف' };
+  if (OWNER_ONLY.includes(section)) return { err: 'القسم ده («' + SECTIONS[section] + '») للمالك فقط ولا يُمنح' };
+  const t = D.db.prepare("SELECT username, role, active FROM users WHERE username=?").get(String(username || '').toLowerCase());
+  if (!t || t.role !== 'admin' || !t.active) return { err: 'لازم حساب أدمن شغال' };
+  if (isOwner(t)) return { err: 'المالك عنده كل الصلاحيات أصلًا، مش محتاج منحة' };
+  const now = Date.now(), exp = now + DAYS * 24 * 3600 * 1000;
+  const old = D.db.prepare('SELECT id FROM admin_grants WHERE username=? AND section=? AND revoked_at IS NULL AND expires_at > ?').get(t.username, section, now);
+  if (old) D.db.prepare('UPDATE admin_grants SET revoked_at=?, revoked_by=? WHERE id=?').run(now, by + ' (تجديد)', old.id);
+  D.db.prepare('INSERT INTO admin_grants(username, section, granted_by, granted_at, expires_at) VALUES(?,?,?,?,?)').run(t.username, section, by, now, exp);
+  D.audit(by, 'it_grant', 'users', t.username, { section, expires: new Date(exp).toISOString() });
+  try { require('./caps').grant({ subject: t.username, cap: 'it:' + section, by: by, until: new Date(exp).toISOString(), note: 'itperms.grant' }); } catch (e) {}
+  return { ok: true, expires_at: new Date(exp).toISOString() };
+}
+
+function revoke(by, id) {
+  const r = D.db.prepare('SELECT * FROM admin_grants WHERE id=?').get(+id);
+  if (!r || r.revoked_at) return { err: 'المنحة مش موجودة أو متسحوبة بالفعل' };
+  D.db.prepare('UPDATE admin_grants SET revoked_at=?, revoked_by=? WHERE id=?').run(Date.now(), by, r.id);
+  D.audit(by, 'it_revoke', 'users', r.username, { section: r.section });
+  try { require('./caps').revoke({ subject: r.username, cap: 'it:' + r.section, by: by, reason: 'itperms.revoke' }); } catch (e) {}
+  return { ok: true };
+}
+
+const mapFor = (u) => { const o = {}; for (const k of Object.keys(SECTIONS)) o[k] = has(u, k); return o; };
+module.exports = { SECTIONS, OWNER_ONLY, DAYS, isOwner, has, need, list, grant, revoke, mapFor };

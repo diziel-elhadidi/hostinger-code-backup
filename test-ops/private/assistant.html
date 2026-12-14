@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>المساعد — ديزل</title>
+<link rel="stylesheet" href="/style.css?v=3f6ca88b">
+<style>
+  :root { --dzv-bg: var(--surf, #fff); --dzv-ink: var(--ink, #0B2240); --dzv-line: var(--line, #dde6ec); --dzv-mut: var(--mut, #6b7c8c); --dzv-acc: var(--accent, #0B6FB8); }
+  html, body { height: 100%; margin: 0; }
+  body.dzv-body { background: var(--dzv-bg); color: var(--dzv-ink); font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; display: flex; flex-direction: column; }
+  .dzv-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--dzv-line); position: sticky; top: 0; background: var(--dzv-bg); z-index: 2; }
+  .dzv-head b { font-size: 17px; }
+  .dzv-head small { color: var(--dzv-mut); font-size: 12px; }
+  .dzv-head .dzv-x { margin-inline-start: auto; border: 1px solid var(--dzv-line); background: transparent; color: var(--dzv-ink); border-radius: 10px; padding: 7px 12px; font: inherit; font-weight: 700; cursor: pointer; }
+  .dzv-main { flex: 1 1 auto; overflow: auto; padding: 14px; -webkit-overflow-scrolling: touch; }
+  .dzv-foot { border-top: 1px solid var(--dzv-line); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--dzv-bg); position: sticky; bottom: 0; }
+  .dzv-bar { display: flex; align-items: center; gap: 8px; }
+  .dzv-in { flex: 1 1 auto; min-width: 0; border: 1px solid var(--dzv-line); border-radius: 12px; padding: 11px 12px; font: inherit; color: var(--dzv-ink); background: transparent; }
+  .dzv-btn { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--dzv-line); background: transparent; color: var(--dzv-ink); border-radius: 12px; min-width: 44px; height: 44px; padding: 0 10px; font: inherit; font-weight: 700; cursor: pointer; flex: 0 0 auto; }
+  .dzv-btn[disabled] { opacity: .5; cursor: not-allowed; }
+  .dzv-mic { background: var(--dzv-acc); color: #fff; border-color: transparent; }
+  .dzv-mic.rec { background: #E5484D; animation: dzvp 1.1s infinite; }
+  @keyframes dzvp { 0%, 100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, .55); } 50% { box-shadow: 0 0 0 9px rgba(229, 72, 77, 0); } }
+  .dzv-state { min-height: 18px; font-size: 12.5px; color: var(--dzv-mut); margin-top: 8px; }
+  .dzv-state.err { color: #C4322B; }
+  .dzv-turn { border: 1px solid var(--dzv-line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; background: var(--tint, rgba(11, 111, 184, .04)); }
+  .dzv-q { font-size: 12.5px; color: var(--dzv-mut); margin-bottom: 5px; }
+  .dzv-a { white-space: pre-wrap; line-height: 1.85; }
+  .dzv-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 9px; }
+  .dzv-chip { border: 1px solid var(--dzv-line); background: transparent; color: var(--dzv-ink); border-radius: 20px; padding: 8px 12px; font: inherit; font-size: 13.5px; cursor: pointer; text-align: start; }
+  .dzv-chip:hover { border-color: var(--dzv-acc); }
+  .dzv-list { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 14px; }
+  .dzv-item { border: 1px solid var(--dzv-line); background: transparent; color: var(--dzv-ink); border-radius: 10px; padding: 10px 12px; font: inherit; text-align: start; cursor: pointer; display: flex; gap: 8px; align-items: baseline; }
+  .dzv-item:hover { border-color: var(--dzv-acc); }
+  .dzv-item .b { font-size: 11px; color: var(--dzv-mut); border: 1px solid var(--dzv-line); border-radius: 6px; padding: 1px 5px; }
+  .dzv-h { font-size: 13px; color: var(--dzv-mut); margin: 12px 0 2px; font-weight: 700; }
+  .dzv-muted { color: var(--dzv-mut); font-size: 13px; }
+  .dzv-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  .dzv-tbl td, .dzv-tbl th { border-bottom: 1px solid var(--dzv-line); padding: 6px; text-align: start; }
+  .dzv-login { padding: 24px 16px; text-align: center; }
+  .dzv-login a { color: var(--dzv-acc); font-weight: 700; }
+</style>
+</head>
+<body class="dzv-body">
+  <div class="dzv-head">
+    <b>المساعد</b>
+    <small id="dzv-who">بحث • أسئلة جاهزة • خطوات</small>
+    <button class="dzv-x" id="dzv-auto" type="button">🔊 الصوت مقروء</button>
+    <button class="dzv-x" id="dzv-close" type="button">إغلاق</button>
+  </div>
+  <div class="dzv-main" id="dzv-main">
+    <div class="dzv-muted">بجهّز المساعد…</div>
+  </div>
+  <div class="dzv-foot">
+    <div class="dzv-bar">
+      <input class="dzv-in" id="dzv-q" type="search" placeholder="اسأل بصوتك أو اكتب سؤالك…" autocomplete="off">
+      <button class="dzv-btn" id="dzv-file-btn" type="button" title="ارفع ملف صوتي" aria-label="ارفع ملف صوتي">📎</button>
+      <button class="dzv-btn dzv-mic" id="dzv-mic" type="button" title="اسأل بصوتك" aria-label="اسأل بصوتك">🎙</button>
+    </div>
+    <input type="file" id="dzv-file" accept="audio/*" style="display:none">
+    <div class="dzv-state" id="dzv-state"></div>
+  </div>
+  <script src="/assistant-standalone.js?v=fc3e15df917ab9cf" defer></script>
+</body>
+</html>

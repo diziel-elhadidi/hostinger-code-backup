@@ -1,0 +1,63 @@
+{
+ "lead": {
+  "id": 1103,
+  "code": "LD-1100",
+  "name": "تجربة المقر",
+  "contact": "تجربة المقر",
+  "phone": "01000000001",
+  "email": null,
+  "stage": "جديدة",
+  "source": "الموقع",
+  "tag": null,
+  "expected_trucks": null,
+  "expected_value": null,
+  "sales_emp": "EM-001",
+  "address": null,
+  "reason": null,
+  "client": null,
+  "notes": "💬 محادثة من الموقع",
+  "created_at": "2026-12-10T03:07:16.059Z",
+  "updated_at": "2026-12-10T03:07:16.059Z",
+  "created_by": "زائر الموقع",
+  "updated_by": "زائر الموقع",
+  "is_archived": 0
+ },
+ "comments": [
+  {
+   "id": 1,
+   "ref_e": "leads",
+   "ref_code": "LD-1100",
+   "body": "عايز أعرف سعر نقل من القاهرة للإسكندرية",
+   "created_at": "2026-12-10T03:07:16.079Z",
+   "created_by_id": null,
+   "created_by": "زائر الموقع"
+  },
+  {
+   "id": 2,
+   "ref_e": "leads",
+   "ref_code": "LD-1100",
+   "body": "السعر بيتحدد بعد مراجعة الشحنة والمسافة ونوع المركبة، وأي رقم قبل المراجعة بيكون تقدير مبدئي ومش عرض ملزم. تقدر تطلب عرض سعر من الموقع أو تتواصل معانا على واتساب 01000192313.",
+   "created_at": "2026-12-10T03:07:16.839Z",
+   "created_by_id": null,
+   "created_by": "المساعد الآلي"
+  },
+  {
+   "id": 3,
+   "ref_e": "leads",
+   "ref_code": "LD-1100",
+   "body": "وكمان عندي شحنة ٢٠ طن",
+   "created_at": "2026-12-10T03:07:17.327Z",
+   "created_by_id": null,
+   "created_by": "زائر الموقع"
+  },
+  {
+   "id": 4,
+   "ref_e": "leads",
+   "ref_code": "LD-1100",
+   "body": "السعر بيتحدد بعد مراجعة الشحنة والمسافة ونوع العربية. املأ طلب عرض السعر فوق وفريقنا يرد عليك بالعرض خلال ٢٤ ساعة.",
+   "created_at": "2026-12-10T03:07:17.396Z",
+   "created_by_id": null,
+   "created_by": "المساعد الآلي"
+  }
+ ]
+}

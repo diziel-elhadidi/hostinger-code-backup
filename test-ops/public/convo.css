@@ -1,0 +1,120 @@
+/* EX-000060 (2026-12-12) — شريط الأقسام (١٢ في صف واحد) + شاشة المحادثة والقرارات. تيست بس. */
+.dzsec{display:flex;align-items:stretch;gap:0;padding:5px 8px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:48px;z-index:19;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.dzsec a{flex:1 1 84px;min-width:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 3px;border-radius:10px;text-decoration:none;color:var(--mut);font-size:11.5px;line-height:1.2;letter-spacing:-.1px;white-space:nowrap;border:1px solid transparent}
+.dzsec a svg{flex:none;width:18px;height:18px;opacity:.85}
+.dzsec a:hover{background:var(--tint2,#f1f4f9);color:var(--ink)}
+.dzsec a.on{background:var(--tint2,#e9eef7);color:var(--navy);border-color:var(--line);font-weight:700}
+.dzsec a.on svg{opacity:1}
+.dzsec-wait{font-size:12px;color:var(--mut);padding:9px 6px}
+
+.cv{display:grid;grid-template-columns:minmax(0,1fr) 292px;gap:14px;align-items:start}
+@media (max-width:1120px){.cv{grid-template-columns:minmax(0,1fr)}}
+.cv-chat{background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;height:calc(100vh - 232px);min-height:340px;max-height:calc(100vh - 232px);overflow:hidden}
+.cv-hd{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.cv-av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--tint2,#e9eef7);color:var(--navy);flex:none}
+.cv-hd b{display:block;font-size:15px;color:var(--ink);line-height:1.4}
+.cv-hd small{color:var(--mut);font-size:12px}
+.cv-dot{width:8px;height:8px;border-radius:50%;background:#b9c0cc;display:inline-block;margin-inline-end:5px}
+.cv-note{margin:10px 14px 0;padding:8px 11px;border-radius:9px;background:#FFF6E0;border:1px solid #EFDCA8;color:#6b5417;font-size:12.5px;line-height:1.65}
+.cv-list{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:220px}
+.cv-day{align-self:center;background:var(--tint2,#f1f4f9);color:var(--mut);border-radius:99px;padding:3px 12px;font-size:11.5px}
+.cv-m{max-width:78%;display:flex;flex-direction:column;gap:4px}
+.cv-m.user{align-self:flex-start}
+.cv-m.bot{align-self:flex-end}
+.cv-b{padding:10px 13px;border-radius:14px;font-size:13.5px;line-height:1.75}
+.cv-m.user .cv-b{background:var(--navy);color:#fff;border-start-end-radius:5px}
+.cv-m.bot .cv-b{background:var(--tint2,#f1f4f9);color:var(--ink);border-start-start-radius:5px}
+.cv-q{border-inline-start:3px solid var(--accent,#2a9d8f);padding:1px 8px;margin-bottom:6px;color:var(--mut);font-size:12px}
+.cv-rx{font-size:11.5px;color:var(--mut);padding-inline-start:6px}
+.cv-att{display:flex;gap:9px;align-items:center}
+.cv-att i{width:40px;height:40px;border-radius:9px;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
+.cv-m.bot .cv-att i{background:#fff;color:var(--navy)}
+.cv-cardwrap{max-width:84%}
+.cv-card{border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:var(--card);box-shadow:0 1px 2px rgba(16,30,58,.05)}
+.cv-card .h{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:7px;flex-wrap:wrap}
+.cv-card .h b{font-size:13.5px;color:var(--ink)}
+.cv-code{font-family:monospace;font-weight:700;font-size:12px;background:var(--tint2,#e9eef7);color:var(--navy);border-radius:7px;padding:4px 8px;display:inline-block}
+.cv-st{font-size:11.5px;border-radius:99px;padding:2px 9px;background:#EEF2FA;color:#28406e;white-space:nowrap}
+.cv-st.ok{background:#E7F6EC;color:#1c6b34}
+.cv-st.wait{background:#FFF1DC;color:#8a5a10}
+.cv-meta{color:var(--mut);font-size:11.5px;margin-top:7px;line-height:1.6}
+.cv-typing{display:flex;gap:4px;align-items:center;color:var(--mut);font-size:12px}
+.cv-typing i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.45;animation:cvb 1s infinite}
+.cv-typing i:nth-child(3){animation-delay:.15s}
+.cv-typing i:nth-child(4){animation-delay:.3s}
+@keyframes cvb{50%{opacity:1}}
+.cv-cmp{display:flex;align-items:flex-end;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+.cv-cmp textarea{flex:1;resize:none;min-height:56px;max-height:132px;overflow-y:auto;border-radius:12px;padding:11px 12px;background:var(--tint,#f7f8fb);border:1px solid var(--line);font-size:13.5px}
+.cv-ico{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--mut);flex:none}
+.cv-ico:hover{background:var(--tint2,#f1f4f9);color:var(--ink)}
+.cv-send{width:42px;height:42px;border-radius:11px;background:var(--navy);color:#fff;border:0;display:grid;place-items:center;flex:none}
+.cv-send:hover{background:#1b2d52}
+.cv-side{display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 232px);overflow:auto}
+.cv-s{border:1px solid var(--line);border-radius:13px;background:var(--card);padding:12px 13px}
+.cv-s h4{margin:0 0 4px;font-size:13.5px;color:var(--ink)}
+.cv-s p{margin:0;color:var(--mut);font-size:12px;line-height:1.7}
+.cv-chain{display:flex;flex-wrap:wrap;gap:4px;margin:9px 0 10px}
+.cv-chain span{background:var(--tint2,#e9eef7);color:var(--navy);border-radius:8px;padding:4px 8px;font-size:11.5px}
+.cv-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.cv-steps li{display:flex;gap:8px;font-size:12px;color:var(--mut);line-height:1.65}
+.cv-steps i{font-style:normal;flex:none;width:20px;height:20px;border-radius:50%;background:var(--tint2,#e9eef7);color:var(--navy);display:grid;place-items:center;font-size:11px;font-weight:700}
+.cv-steps b{color:var(--ink);font-weight:600}
+.cv-dec{display:flex;flex-direction:column;gap:8px;margin-top:9px}
+.cv-dec a{display:flex;gap:7px;align-items:center;text-decoration:none;color:var(--txt);font-size:12px}
+.cv-dec a:hover{color:var(--navy)}
+.cv-dec .cv-st{flex:none}
+
+/* EX-000060: شريط «نسخة جديدة جاهزة» ما يقعدش فوق المحادثة ولا فوق شريط الكتابة — يتحول شريط رفيع فوق خالص */
+body.dz-convo .dz-upd-bar{position:static;inset:auto;max-width:none;width:auto;margin:0;border-radius:0;padding:5px 12px;font-size:12px;font-weight:600;justify-content:center;gap:8px;box-shadow:none;z-index:auto;flex-wrap:nowrap;overflow:visible;border-bottom:1px solid rgba(255,255,255,.14)}
+body.dz-convo .dz-upd-bar span{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.dz-convo .dz-upd-bar .btn.sm{padding:2px 9px;font-size:12px}
+body.dz-convo .dz-upd-bar .dz-upd-x{padding:0 6px}
+body.dz-convo:has(.dz-upd-bar){padding-bottom:0}
+
+/* EX-000060 — موبايل: الشريط صف واحد بيتسحب أفقيًا. ممنوع يختفي وممنوع «المزيد». */
+@media (max-width:899px){
+  .dzsec{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding:6px 6px 7px;gap:2px;position:static;touch-action:pan-x pan-y}
+  .dzsec a{flex:0 0 auto;min-width:74px;max-width:none;padding:6px 7px;scroll-snap-align:start;font-size:11.5px}
+  .dzsec a .lb{max-width:none;overflow:visible;text-overflow:clip}
+  .dzsec::after{content:'';flex:0 0 18px}
+  .dzsec-wait{white-space:nowrap}
+  body.dz-convo .dz-upd-bar{position:static;inset:auto}
+  .cv-cmp textarea{font-size:16px}   /* iOS بيعمل زووم لو الخط أصغر من 16 */
+  .cv-cmp{gap:6px;padding:8px 10px}
+  .cv-ico{width:36px;height:36px}
+  .cv-send{width:40px;height:40px}
+}
+
+/* EX-000060 — موبايل: الزراير العائمة متقعدش فوق خانة الكتابة. بتطلع فوق المحادثة بدل ما تختفي. */
+
+/* EX-000060 (قرار محمد 2026-12-12): الزراير العائمة متظهرش في شاشة المحادثة — مش مكانها، والمساعد العائم تكرار. باقي الشاشات زي ما هي. */
+body.dz-convo #weigh-entry,body.dz-convo .asst-fab,body.dz-convo #asst-fab,body.dz-convo .lx-dock{display:none!important}
+/* EX-000062 — موبايل: المحادثة هي اللي بتتسحب، وشريط الكتابة ثابت في آخر الشاشة */
+@media (max-width:899px){
+  .cv{display:block;padding:0;margin:0}
+  .cv-chat{position:fixed;left:0;right:0;top:var(--cv-top,136px);bottom:var(--cv-bottom,0);height:auto!important;max-height:none!important;min-height:0!important;border-radius:0;border:0;border-top:1px solid var(--line);box-shadow:none;z-index:40}
+  .cv-side{display:none}
+  .cv-side.cv-open{display:flex;position:fixed;left:0;right:0;top:var(--cv-top,136px);bottom:var(--cv-bottom,0);z-index:70;background:var(--bg);padding:12px;overflow:auto}
+  .cv-list{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px}
+  .cv-cmp{flex:none;background:var(--card);padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  .cv-sidebtn{display:inline-flex!important}
+}
+.cv-sidebtn{display:none;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:10px;padding:6px 9px;font-size:12px}
+
+/* EX-000062 — الزرار جوه الخانة، والخانة سطرين وبتكبر لـ٥ سطور */
+.cv-box{flex:1;min-width:0;position:relative;display:flex;align-items:flex-end}
+.cv-box textarea{width:100%;padding-inline-end:54px}
+.cv-send{position:absolute;inset-inline-end:6px;bottom:6px;width:38px;height:38px;border-radius:10px;z-index:2}
+.cv-send[hidden]{display:none}
+
+/* EX-000062 — على الموبايل الصفحة نفسها مش بتتسحب: الرسايل بس */
+@media (max-width:899px){
+  body.dz-convo{overflow:hidden;height:100vh}
+  body.dz-convo .main{padding:0;min-height:0}
+  body.dz-convo .sys-body{min-height:0}
+}
+
+/* EX-000063: تنبيه النسخ الأحمر ثابت فوق — ندي الصفحة مساحة تحته بدل ما يغطي الترويسة */
+body:has(#bk-alert-top){padding-top:38px}
+body:has(#bk-alert-top) .sys-top{top:38px}
+body:has(#bk-alert-top) .mtop{top:38px}
