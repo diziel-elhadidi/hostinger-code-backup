@@ -3006,3 +3006,62 @@ body.dz-gopen .sys-body, body.dz-gopen .dz-wrap { padding-inline-start: 0 !impor
 /* gl14 */
 
 /* gl15 */
+
+/* 2026-12-14 opencontracts */
+
+/* 2026-12-14 opencontracts polish */
+
+/* 2026-12-14 oc fix */
+
+/* 2026-12-14 oc en-codes */
+
+/* 2026-12-14 (قرار محمد): تايل كحلي ورا اللوجو السماوي — في الثيمين.
+   السماوي على أبيض تباينه 2.43 (تحت المعيار)، فالمارك بيقعد دايمًا على كحلي. */
+.dz-logo img.dz-mark,
+.login .dz-logo img.dz-mark,
+.dz-foot .dz-logo img.dz-mark,
+.mtop .dz-logo img.dz-mark,
+.sys-top .dz-logo img.dz-mark,
+.side .brand .dz-logo img.dz-mark{
+  background: #0E2A4A;   /* كحلي ثابت في الثيمين */
+  border-radius: 12px;
+  padding: 7px 9px;
+  box-sizing: content-box;
+}
+html[data-theme=dark] .dz-logo img.dz-mark,
+html[data-theme=dark] .login .dz-logo img.dz-mark,
+html[data-theme=dark] .side .brand .dz-logo img.dz-mark{
+  background: #0E2A4A;   /* نفس الكحلي في الغامق */
+}
+
+/* 2026-12-14 (قرار محمد): تايل كحلي ورا اللوجو في الثيمين — السماوي على أبيض تباينه 2.43 تحت المعيار */
+body.brand.lx .side .brand a.dz-logo,
+html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo,
+body.brand.lx .shell:not(.open) .side .brand a.dz-logo,
+html[data-theme="dark"] body.brand.lx .shell:not(.open) .side .brand a.dz-logo,
+.mtop .dz-logo,
+.sys-top .dz-logo,
+.login .dz-logo{
+  background-color:#0E2A4A!important;
+  border-radius:14px!important;
+  padding:8px!important;
+  background-origin:content-box!important;
+  background-clip:content-box, border-box!important;
+  box-shadow:0 2px 10px rgba(9,20,40,.18)!important;
+}
+body.brand.lx .side .brand a.dz-logo,
+html[data-theme="dark"] body.brand.lx .side .brand a.dz-logo,
+body.brand.lx .shell:not(.open) .side .brand a.dz-logo,
+html[data-theme="dark"] body.brand.lx .shell:not(.open) .side .brand a.dz-logo{
+  width:212px!important;max-width:212px!important;height:88px!important;min-height:88px!important;
+}
+
+/* 2026-12-14 datagaps */
+
+/* 2026-12-14 counts2 */
+
+/* 2026-12-14 rates ui */
+
+/* 2026-12-14 labels */
+
+/* 2026-12-14 hide datagaps nav */
