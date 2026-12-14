@@ -1507,7 +1507,8 @@ async function apiInner(req, res, url) {
     D.audit(u.username, 'prefs', 'users', u.username, { prefs: cur });
     return send(res, 200, { ok: true, changed: true, prefs: cur });
   }
-  if (await require('./reportblock').serve({ req, res, p, method, u, send, readBody, bad, nf })) return;   // RB-1 (2026-12-12): الإبلاغ عن رسالة + حجب مستخدم في محادثة الرحلة (تيست)
+  if (await require('./reportblock').serve({ req, res, p, method, u, send, readBody, bad, nf })) return;
+  if (await require('./drvsos').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // 2026-12-15: تنبيهات طوارئ السواقين (داشبورد: /api/sos)   // RB-1 (2026-12-12): الإبلاغ عن رسالة + حجب مستخدم في محادثة الرحلة (تيست)
   if (await NT.route({ req, res, p, method, u, send, readBody, bad, nf })) return;   // الإشعارات لكل أنواع الحسابات
   if (await require('./adhan').route({ req, res, p, method, u, send, readBody, bad })) return;   // مواقيت الصلاة: تفضيلات + اختبار (2026-12-07)
   if (await require('./guide').route({ req, res, url, p, method, u, send, readBody, bad })) return;   // لوحة الدليل التفاعلي لكل الأدوار
@@ -3103,6 +3104,7 @@ try { require('./licalert').start(); log('licalert: started'); } catch (e) { log
     try { require(m).start(); log(n + ': started'); } catch (e) { log(n + ' ERR ' + e.message); console.error('bg ' + n, e.message); }
   }
   try { setInterval(() => { require('./payreview').tick().catch(() => {}); }, 15 * 60 * 1000).unref(); log('payreview: timer'); } catch (e) { log('payreview ERR ' + e.message); }
+  try { const _sos = () => { try { const r = require('./drvsos').sweep(); if (r.escalated.length || r.stale.length) log('sos sweep ' + JSON.stringify(r)); } catch (e) { log('sos sweep ERR ' + e.message); } }; setTimeout(_sos, 20000).unref(); setInterval(_sos, 60000).unref(); log('drvsos: timer'); } catch (e) { log('drvsos ERR ' + e.message); }
 }
 startBackground();
 module.exports = { server };

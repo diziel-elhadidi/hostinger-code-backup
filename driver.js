@@ -59,21 +59,17 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       try { const ra = OA.decideDriver(u, d.code, String(p[2]).trim(), ba.ok === true, ba.note); return send(res, 200, ra), true; }
       catch (e) { if (e.status === 403) throw forbid(e.message); if (e.status === 404) throw nf(e.message); throw bad(e.message); }
     }
-    if (p[1] === 'sos' && method === 'POST') {   // زرار الطوارئ في تطبيق السائق: بلاغ فوري لغرفة التشغيل + إشعار
+    if (p[1] === 'sos' && p[2] === 'ping' && method === 'POST') {   // 2026-12-15: تحديث موقع التنبيه كل دقيقة لحد الإقفال
+      if (TR.tooMany('drvsos-ping|' + u.id, 90)) return send(res, 429, { error: 'محاولات كثيرة، استنى دقيقة وجرّب تاني' }), true;
+      let bp = {}; try { bp = (await readBody(req, 20000)) || {}; } catch (e) { bp = {}; }
+      return send(res, 200, require('./drvsos').ping(u, d, bp)), true;
+    }
+    if (p[1] === 'sos' && method === 'GET') return send(res, 200, require('./drvsos').mine(u, d.code)), true;   // 2026-12-15: تنبيهي المفتوح
+    if (p[1] === 'sos' && method === 'POST') {   // زرار الطوارئ: تنبيه + حادث مفتوح + توزيع فوري (drvsos)
       if (TR.tooMany('drvsos|' + u.id, 5)) return send(res, 429, { error: 'محاولات كثيرة، استنى دقيقة وجرّب تاني' }), true;
       let b = {}; try { b = (await readBody(req, 8000)) || {}; } catch (e) { b = {}; }
-      const reason = String(b.reason == null ? '' : b.reason).replace(/\s+/g, ' ').trim().slice(0, 500);
-      const lat = Number(b.lat), lng = Number(b.lng);
-      const geo = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
-      const place = geo ? lat.toFixed(5) + ',' + lng.toFixed(5) : '';
-      const details = 'استغاثة من تطبيق السائق' + (cur ? ' — رحلة ' + cur.code : ' — مفيش رحلة جارية')
-        + (reason ? '. السبب: ' + reason : '.')
-        + (geo ? ' الموقع: https://maps.google.com/?q=' + place : ' الموقع ما اتبعتش (مشاركة الموقع مقفولة عند السواق).');
-      const code = require('./report').create({ type: 'SOS استغاثة سائق', name: d.name || d.code, phone: d.phone || '', operation: cur ? cur.code : '', place, details, ip: clientIp(req), ua: req.headers['user-agent'] });
-      D.audit(u.username, 'driver_sos', 'drivers', d.code, { report: code, trip: cur ? cur.code : null, reason: reason || null, geo });
-      const N = require('./notify'); const to = N.staff(['admin', 'operations']);
-      if (to.length) N.safe(() => N.notify(to, { title: '🚨 استغاثة سائق', body: (d.name || d.code) + (cur ? ' · ' + cur.code : ' · بدون رحلة') + ' · كود ' + code, url: '/staff/reports', tag: 'sos-' + code }));
-      return send(res, 200, { ok: true, code, whatsapp: String(D.getSettings().emergency_whatsapp || '').replace(/\D/g, '') }), true;
+      const out = require('./drvsos').create({ u: u, d: d, cur: cur, b: b, ip: clientIp(req), ua: req.headers['user-agent'] });
+      return send(res, 200, out), true;
     }
     if (p[1] === 'money' && method === 'GET') {   // «فلوسي»: العهدة والإكرامية من بنود الرحلات الحقيقية — مفيش أرقام ثابتة ولا «تجريبي»
       const r2 = (n) => Math.round((+n || 0) * 100) / 100;
