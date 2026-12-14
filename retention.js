@@ -107,7 +107,7 @@ function run() {
 
   const d = docsDue();
   for (const row of d) {
-    if (row.stored) { try { require('fs').unlinkSync(require('path').join(D.DATA_DIR, 'files', row.stored)); } catch (e) {} }
+    if (row.stored) { try { require('./actionlog').purgeFile(require('path').join(D.DATA_DIR, 'files', row.stored), 'retention: مرفق خارج مدة الاحتفاظ', { by: 'system', role: 'system' }); } catch (e) {} }   // 2026-12-14 (main): حذف الملف بيتسجل بمساره وحجمه
     db.prepare('DELETE FROM attachments WHERE id=?').run(row.id);
   }
   if (d.length) audit('retention_doc_purge', { rule: 'verification_docs_12m_after_close', deleted: d.length, ids: d.slice(0, 30).map(x => x.id) });

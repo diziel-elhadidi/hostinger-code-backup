@@ -100,6 +100,16 @@ function log(o) {
 }
 
 
+
+// 2026-12-14 (main): مجلد النسخ الاحتياطية محمي — أي تنضيف جماعي ممنوع يلمسه، والملفات تتمسح بقرار صريح بس.
+const PROTECTED_DIRS = ['private-backups-diziel'];
+function protectedRoot() { try { return path.resolve(path.dirname(D.DATA_DIR)); } catch (e) { return ''; } }
+function isProtectedPath(p) {
+  const base = protectedRoot(); if (!base || !p) return false;
+  const abs = path.resolve(String(p));
+  return PROTECTED_DIRS.some((d) => { const root = path.join(base, d); return abs === root || abs.startsWith(root + path.sep); });
+}
+
 // 2026-12-14 (main): أي مسح صفوف لازم يمر من هنا — صف delete لكل صف + request_id واحد يربط المجموعة.
 // ممنوع DELETE مباشر في سكريبت تشغيل: سكريبتات /tmp هي اللي كسرت السجل قبل كده.
 function newRequestId() { return 'purge-' + Date.now().toString(36) + '-' + crypto.randomBytes(3).toString('hex'); }
@@ -121,6 +131,10 @@ function purgeRows(table, rows, opts) {
 function purgeFile(file, why, opts) {
   opts = opts || {};
   const rid = opts.requestId || newRequestId();
+  if (isProtectedPath(file) && !opts.explicit) {
+    log({ action: 'file_delete', entity: 'files', entity_id: path.basename(String(file)), detail: JSON.stringify({ path: file, refused: true, why: String(why || '') }).slice(0, 400), username: opts.by || 'system:script', role: opts.role || 'system', surface: 'script', ip: opts.ip || '-', request_id: rid, ok: 0, err: 'protected path — needs explicit decision' });
+    return { request_id: rid, deleted: false, refused: true, reason: 'protected path' };
+  }
   let bytes = 0; try { bytes = fs.statSync(file).size; } catch (e) { bytes = 0; }
   const rec = { path: file, bytes, why: String(why || '') };
   log({ action: 'file_delete', entity: 'files', entity_id: path.basename(file), detail: JSON.stringify(rec).slice(0, 400), before: rec, username: opts.by || 'system:script', role: opts.role || 'system', surface: 'script', ip: opts.ip || '-', request_id: rid, ok: 1 });
@@ -205,4 +219,4 @@ async function route(ctx) {
   return true;
 }
 
-module.exports = { log, timeline, route, screenHtml, ensure, SURFACES, ACTIONS, purgeRows, purgeFile, newRequestId };
+module.exports = { log, timeline, route, screenHtml, ensure, SURFACES, ACTIONS, purgeRows, purgeFile, newRequestId, isProtectedPath };
