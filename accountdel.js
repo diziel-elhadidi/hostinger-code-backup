@@ -125,7 +125,7 @@ function targetOf(userId) {
 }
 
 function backupNow(tag) {
-  const dir = path.join(process.env.HOME || '/tmp', 'private-backups-diziel', 'account-deletions');
+  const dir = path.join(path.dirname(D.DATA_DIR), 'private-backups-diziel', 'account-deletions');   // 2026-12-14: مسار ثابت مش معتمد على HOME (كان بيختلف بين الـservice والشل)
   fs.mkdirSync(dir, { recursive: true });
   const f = path.join(dir, 'acctdel-' + String(tag).replace(/[^0-9A-Za-z._-]/g, '') + '-' + Date.now() + '.db');
   D.db.exec("VACUUM INTO '" + f.replace(/'/g, "''") + "'");
