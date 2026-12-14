@@ -283,7 +283,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if (existing && f.lockAfterCreate && String(existing[f.k] ?? '') !== String(input[f.k] ?? '')) throw bad(`${f.l}: لا يمكن تغييره بعد الإنشاء${e === 'trucks' ? ' (استخدم طلب تغيير المورد)' : ''}`);
     if (existing && f.imm && String(existing[f.k] ?? '') !== String(input[f.k] ?? '')) throw bad(`${f.l}: لا يمكن تغييره بعد الإنشاء`);
     let v = coerce(f, input[f.k]); if (v !== null && f.t === 'ref' && f.ref === 'trailers') v = trailerRef(v, comp); out[f.k] = v;
-    if (v !== null && f.t === 'select') { const o = optsOf(f); if (o && !o.includes(v)) { if (!f.free || v.length > 40) throw bad(`${f.l}: القيمة (${v}) ليست من القائمة`); const ls = D.getSettings().lists; D.setSetting('lists', Object.assign({}, ls, { [f.opts]: (ls[f.opts] || []).concat([v]) })); } }   // free (الوسم): القيمة الجديدة بتتضاف للقائمة
+    if (v !== null && f.t === 'select') { const o = optsOf(f); const _dyn = (f.opts === 'axle_cfg' && v) ? (() => { try { return !!D.db.prepare('SELECT 1 FROM axle_configs WHERE code=? AND active=1').get(String(v)); } catch (e) { return false; } })() : false; if (o && !o.includes(v) && !_dyn) { if (!f.free || v.length > 40) throw bad(`${f.l}: القيمة (${v}) ليست من القائمة`); const ls = D.getSettings().lists; D.setSetting('lists', Object.assign({}, ls, { [f.opts]: (ls[f.opts] || []).concat([v]) })); } }   // free (الوسم): القيمة الجديدة بتتضاف للقائمة
     if (v !== null && f.t === 'ref' && !(existing && String(existing[f.k] ?? '') === String(v))) checkRef(e, f, v, comp, u);   // المرجع اللي ما اتغيّرش مش بيتفحص تاني
   }
   {   // 2026-12-07 (قرار محمد): حد الائتمان وأيام السماح بيتحددوا من مدير النظام فقط — حراسة على السيرفر مش في الواجهة بس
