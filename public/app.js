@@ -3573,18 +3573,16 @@ function pageSettings(main) {
   const names = { /* client-report-types */ client_report_types: 'أنواع شكاوى العميل (اللي بتظهر في تطبيق العميل)', incident_types: 'أنواع النزاعات والحوادث', truck_types: 'أنواع الشاحنات', qty_units: 'وحدات الكمية (طن/متر مكعب/متر طولي/عدد/كيلو — سطر لكل وحدة)', cargo_kinds: 'أنواع التبريد (جاف · مبرد · مجمد)', cargo_types: 'أنواع البضاعة (حديد · أسمنت · أغذية …)', permit_options: 'خيارات التصاريح (شاشة الطلب)', brands: 'ماركات الشاحنات', license_classes: 'درجات رخص القيادة', payment_methods: 'طرق الدفع', currencies: 'العملات (الجنيه عملة الأساس وبيفضل أول واحدة)', lead_sources: 'مصادر العملاء المحتملين', expense_categories: 'بنود المصروفات العامة' };
   const areas = Object.fromEntries(Object.keys(names).map(k => [k, h('textarea', { rows: 8 }, (L[k] || []).join('\n'))]));
   // أنواع النقل (شاشة الطلب في التطبيق): اسم + أنواع فرعية بفاصلة — 2026-12-14
-  const ttList = (Array.isArray(L.trip_types) && L.trip_types.length ? L.trip_types.map(x => ({ label: String((x && x.label) || ''), sub: (Array.isArray(x && x.sub) ? x.sub : []).join('، ') })) : [{ label: '', sub: '' }]);
+  const ttList = (Array.isArray(L.trip_types) && L.trip_types.length ? L.trip_types.map(x => String((x && x.label) || x || '').trim()).filter(Boolean) : ['نقل محلي','نقل دولي','نقل متعدد','نقل حاويات']);
   const ttBox = h('div');
   const ttDraw = () => {
-    const rows = ttList.map((r, i) => {
-      const lIn = h('input', { type: 'text', value: r.label, placeholder: 'نوع النقلة (مثال: نقل محلي)', 'aria-label': 'نوع النقلة', style: 'width:260px;max-width:260px' });
-      lIn.oninput = () => { r.label = lIn.value; };
-      const sIn = h('input', { type: 'text', value: r.sub, placeholder: 'الأنواع الفرعية بفاصلة (اختياري): جاف، مبرد، مجمد', 'aria-label': 'الأنواع الفرعية', style: 'width:380px;max-width:380px' });
-      sIn.oninput = () => { r.sub = sIn.value; };
-      const del = h('button', { class: 'btn ghost sm', title: 'حذف النوع', onclick: () => { ttList.splice(i, 1); if (!ttList.length) ttList.push({ label: '', sub: '' }); ttDraw(); } }, '✕');
-      return h('div', { style: 'display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap' }, lIn, sIn, del);
+    const rows = ttList.map((v, i) => {
+      const lIn = h('input', { type: 'text', value: v, placeholder: 'نوع النقلة (مثال: نقل محلي)', 'aria-label': 'نوع النقلة', style: 'width:320px;max-width:320px' });
+      lIn.oninput = () => { ttList[i] = lIn.value; };
+      const del = h('button', { class: 'btn ghost sm', title: 'حذف النوع', onclick: () => { ttList.splice(i, 1); if (!ttList.length) ttList.push(''); ttDraw(); } }, '\u2715');
+      return h('div', { style: 'display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap' }, lIn, del);
     });
-    rows.push(h('div', { style: 'margin-top:6px' }, h('button', { class: 'btn ghost sm', onclick: () => { ttList.push({ label: '', sub: '' }); ttDraw(); } }, '+ نوع نقلة')));
+    rows.push(h('div', { style: 'margin-top:6px' }, h('button', { class: 'btn ghost sm', onclick: () => { ttList.push(''); ttDraw(); } }, '+ نوع نقلة')));
     ttBox.replaceChildren(...rows);
   };
   ttDraw();
@@ -3615,7 +3613,7 @@ function pageSettings(main) {
     h('h4', { class: 'set-h' }, 'المستندات المطلوبة قبل اعتماد المركبة (لكل نوع)'), h('p', { class: 'muted' }, 'علّم المستندات اللي لازم تترفع على الشاحنة قبل الاعتماد. النوع اللي ما اتعدّلش بياخد الافتراضي.'), vrdTable,
     h('h4', { class: 'set-h' }, 'القوائم'), h('div', { class: 'grid' }, Object.entries(names).map(([k, l]) => h('div', { class: 'field' }, h('label', {}, l + ' (سطر لكل عنصر)'), areas[k]))),
     h('h4', { class: 'set-h' }, 'أنواع النقل (شاشة الطلب في التطبيق)'),
-    h('p', { class: 'muted' }, 'كل نوع نقلة وله أنواع فرعية اختيارية بتظهر للمستخدم بعد ما يختار النوع. اكتبها بفاصلة. لو مسحت كل الأنواع، التطبيق بيرجع للافتراضي اللي جواه.'),
+    h('p', { class: 'muted' }, 'أسماء أنواع النقل اللي بتظهر في شاشة الطلب — سطر لكل نوع، من غير أنواع فرعية. لو مسحت كل الأنواع، التطبيق بيرجع للافتراضي اللي جواه.'),
     h('div', { class: 'panel' }, ttBox),
     h('h4', { class: 'set-h' }, 'شرائح الوزن (شاشة الطلب في التطبيق)'),
     h('p', { class: 'muted' }, 'كل شريحة: اسم بيظهر للمستخدم + الحمولة بالطن اللي بتتحط في الطلب لما يختارها. الترتيب بيتظبط تلقائيًا بالطن. لو مسحت كل الشرائح، التطبيق بيرجع للشرائح الافتراضية اللي جواه.'),
@@ -3627,7 +3625,7 @@ function pageSettings(main) {
       wrClean.sort((a, b) => a.tons - b.tons);
       if (wrClean.length) lists.weight_ranges = wrClean;
       const ttClean = [];
-      for (const r of ttList) { const lb = String(r.label || '').trim(); const sub = String(r.sub || '').split(/[،,]/).map(x => x.trim()).filter(Boolean); if (!lb && !sub.length) continue; if (!lb) throw new Error('أنواع النقل: في أنواع فرعية من غير اسم نوع'); ttClean.push({ label: lb, sub }); }
+      for (const v of ttList) { const lb = String(v || '').trim(); if (lb) ttClean.push(lb); }
       if (ttClean.length) lists.trip_types = ttClean; await api('settings', { method: 'PUT', body: { vehicle_required_docs: vrd, company_name: co.value, brand_name: bn.value, emergency_whatsapp: sos.value, company_address: dAddr.value, company_phone: dPhone.value, company_tax_id: dTax.value, company_cr: dCr.value, company_hours: dHours.value, dzl_comm_pct: parseFloat(arDigits(qComm.value)) / 100, admin_fee_pct: parseFloat(arDigits(qFee.value)) / 100, quote_cancel_minutes: arDigits(qMin.value), waybill_terms: dWb.value, agreement_terms: dAg.value, quote_valid_days: arDigits(qValid.value), ...(isAdmin ? { pricing_factor: +arDigits(pFact.value), truck_type_factor: Object.fromEntries(Object.entries(ttInp).map(([t, i]) => [t, +arDigits(i.value) || 1])) } : {}), ...(isAdmin && gid.value.trim() !== (s.google_client_id || '') ? { google_client_id: gid.value } : {}), vat_rate: vat.value.trim(), wht_client_rate: whtC.value.trim(), wht_supplier_rate: whtS.value.trim(), alert_days: alert.value.trim(), credit_warn: warn.value.trim(), idle_days: idle.value.trim(), ...(isAdmin ? { drvgate_enabled: dgOn.checked, drvgate_drivers: dgList.value } : {}), lists } }); S.meta = await api('meta'); toast('تم الحفظ'); route(); } catch (e) { err.textContent = tr(e.message); } } }, 'حفظ')), isAdmin ? backupPanel() : null);
   if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'معادلة التسعير'),
     h('p', { class: 'muted' }, 'السعر = المسافة (كم) × الوقت (ساعة) × معامل نوع العربية × المعامل العام. المسافة والوقت بيتسجلوا على النقلة.'),
