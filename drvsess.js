@@ -54,7 +54,7 @@ function tick() {
   ensure();
   const now = Date.now();
   const levels = alertHours();
-  const drvUsers = D.db.prepare("SELECT id, username, name, party FROM users WHERE role='driver' AND active=1").all();
+  const drvUsers = D.db.prepare("SELECT id, username, name, party FROM users WHERE active=1 AND (role='driver' OR id IN (SELECT user_id FROM drivers WHERE user_id IS NOT NULL))").all();   // 2026-12-15: المالك اللي بيسوق عربيته ليه سجل سائق بحساب البوابة، فلازم نبضه يتابع كمان
   for (const u of drvUsers) {
     const last = D.db.prepare('SELECT lat,lng,ts FROM device_locs WHERE user_id=? ORDER BY ts DESC LIMIT 1').get(u.id);
     let s = D.db.prepare("SELECT * FROM drv_sessions WHERE user_id=? AND status='open'").get(u.id);
