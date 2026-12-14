@@ -655,18 +655,35 @@ async function route(ctx) {
       D.audit(u.username, 'portal_notif_pref', 'users', u.username, { type: b.key, on });
       return send(res, 200, { ok: true, key: b.key, on }), true;
     }
-    if (method === 'POST' && p[1] === 'account' && p[2] === 'delete') {   // 2026-12-06 (تليجرام 67758968): طلب حذف حساب الطرف — بيوقف الدخول فورًا ويسجّل الطلب
+    if (method === 'POST' && p[1] === 'account' && p[2] === 'delete') {   // 2026-12-15 (قرار main): مسار واحد للحذف — طلب في نفس الطابور، والحساب يفضل شغال لحد التنفيذ
       const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب غير موجود');
       if (!x.perms.owner) throw forbid('حذف الحساب لصاحب الحساب بس. كلّم الشخص المفوَّض في مؤسستك.');
       const b = await readBody(req);
       if (String(b.confirm || '').trim() !== 'حذف') throw bad('للتأكيد اكتب كلمة «حذف» في الخانة.');
-      D.db.prepare("CREATE TABLE IF NOT EXISTS account_delete_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, party TEXT, status TEXT, note TEXT, at TEXT)").run();
-      const id = Number(D.db.prepare('INSERT INTO account_delete_requests(user_id,username,party,status,note,at) VALUES(?,?,?,?,?,?)').run(u.id, u.username, x.p.code, 'جديد', String(b.note || '').trim().slice(0, 300), D.now()).lastInsertRowid);
-      D.db.prepare("UPDATE users SET active=0, name=?, phone=NULL, email=NULL WHERE id=?").run('حساب محذوف', u.id);
-      D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id);
-      D.audit(u.username, 'portal_account_delete', 'users', u.username, { request: id, party: x.p.code });
-      try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title: 'طلب حذف حساب', body: `${x.p.name} (${x.p.code}) طلب حذف حسابه من تطبيق العميل.`, url: '/staff/#/parties/' + encodeURIComponent(x.p.code), tag: 'accdel-' + id })); } catch (e) {}
-      return send(res, 200, { ok: true, id }), true;
+      const AD = require('./accountdel'); AD.ensure();
+      const note = String(b.note || '').trim().slice(0, 300);
+      const dup = D.db.prepare("SELECT id, due_at FROM account_delete_requests WHERE user_id=? AND executed_at IS NULL AND status IN ('جديد','بانتظار التنفيذ') ORDER BY id DESC LIMIT 1").get(u.id);
+      let id, due;
+      if (dup) { id = dup.id; due = dup.due_at; }
+      else {
+        const now = D.now();
+        due = new Date(Date.parse(now) + AD.DUE_DAYS * 86400000).toISOString();
+        id = Number(D.db.prepare('INSERT INTO account_delete_requests(user_id,username,party,status,note,at,source,contact,due_at,verified_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+          .run(u.id, u.username, x.p.code, 'بانتظار التنفيذ', note, now, 'app', AD.mask(u.phone || u.email || u.username), due, now).lastInsertRowid);
+      }
+      D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id);   // تسجيل خروج — الحساب نفسه لسه شغال
+      try {
+        require('./actionlog').log({
+          action: 'account_delete_request', entity: 'users', entity_id: String(u.id),
+          before: { active: u.active, party: x.p.code, username: u.username },
+          after: { request: id, source: 'app', due_at: due, active: u.active },
+          detail: 'طلب حذف من التطبيق — الحساب فضل شغال لحد التنفيذ',
+          username: u.username, role: u.role, surface: 'portal', ip: clientIp(req, 60), request_id: 'accdel-' + id
+        });
+      } catch (e) {}
+      D.audit(u.username, 'portal_account_delete_request', 'users', u.username, { request: id, party: x.p.code, due_at: due, source: 'app' });
+      try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title: 'طلب حذف حساب', body: `${x.p.name} (${x.p.code}) طلب حذف حسابه من التطبيق. التنفيذ بعد ٣٠ يوم (${String(due).slice(0, 10)}).`, url: '/staff/#/acctdel', tag: 'accdel-' + id })); } catch (e) {}
+      return send(res, 200, { ok: true, id, due_at: due }), true;
     }
     // ---- complaint-photos-route: صورة من صور الشكوى — بتتقرا من صاحب البلاغ بس (GET، بره بلوك الكتابة) ----
     if ((method === 'GET' || method === 'HEAD') && p[1] === 'reports' && p[2] && p[3] === 'photo' && p[4]) {
