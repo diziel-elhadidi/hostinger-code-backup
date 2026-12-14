@@ -195,7 +195,7 @@ async function route({ res, p, method, url, send, bad }) {
   // 2026-12-14: المعابر الأربعة بإحداثياتهم ومصدرهم (للتطبيق)
   if (p[0] === 'public' && p[1] === 'places' && p[2] === 'crossings') {
     const GC = require('./geocatalog');
-    return send(res, 200, { crossings: GC.crossings().map(x => ({ code: x.code, name: x.name, lat: +x.lat, lng: +x.lng, source: x.source })) }), true;
+    return send(res, 200, { crossings: GC.crossings().map(x => ({ code: x.code, name: x.name, lat: +x.lat, lng: +x.lng, source: x.source })), crossings_i18n: GC.crossings().map(x => Object.assign(require('./i18n').pair(require('./i18n').T.crossings, x.name), { geo_code: x.code })) }), true;
   }
   return false;
 }
