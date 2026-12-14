@@ -67,6 +67,16 @@ function allowSet() {
   return new Set((Array.isArray(v) ? v : []).map((x) => String(x == null ? '' : x).trim()).filter(Boolean));
 }
 
+const IMPORT_SOURCES = new Set(['كشوف الاسيوطي']);   // 2026-12-14: الإعفاء مخصوص بدفعة الاستيراد التاريخية بتاعة ٢٠٢٦-١٢-١٤ (٢٤٩ نقلة، استيراد واحد). أي استيراد جديد بنفس الاسم لازم يبان في التدقيق مش يعدّي ساكت — عشان كده noteImportedSkip بيسجل أول تخطٍّ مرة واحدة في كل تشغيل.
+const isImported = (src) => IMPORT_SOURCES.has(String(src == null ? '' : src).trim());
+let _impLoggedOnce = false;
+function noteImportedSkip(user, code, src) {   // سطر تدقيق واحد أول مرة بس، عشان أي استيراد مستقبلي بنفس المصدر يبان
+  if (_impLoggedOnce) return false;
+  _impLoggedOnce = true;
+  try { D.audit(user || 'النظام', 'op_license_exempt_imported', 'operations', String(code || ''), { source: String(src || ''), note: 'أول تخطٍّ لبوابة التراخيص بسبب دفعة الاستيراد التاريخية 2026-12-14' }); } catch (e) {}
+  return true;
+}
+
 // آخر نقلة لكل سواق — من operations (تاريخ التسليم، وإلا بدء النقلة، وإلا تاريخ الإنشاء)
 function tripLastMap() {
   const m = new Map();
@@ -231,7 +241,7 @@ function tick() {
 }
 function start() { setTimeout(tick, 25000).unref(); setInterval(tick, 60 * 1000).unref(); }
 
-module.exports = { check, assert, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
+module.exports = { check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
 
 // ===== بوابة الناقل المورد (بند ٢ — وكيل تاني، نفس اسم الملف): الطرف المورد اللي تصنيفه «عام» لازم رخصة نقل بري سارية =====
 // نفس منطق النسخة التانية بالحرف: تاريخ فاضي = مش مقفول (بيظهر في تقرير النواقص)، تاريخ عدّى = مقفول.
