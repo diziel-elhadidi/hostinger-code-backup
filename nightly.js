@@ -88,6 +88,7 @@ const DUE_H = 24, RETRY_MIN = 30;
 const due = (r) => { if (!r || !r.enabled || !r.pw_enc) return false; const ls = r.last_success_at || (r.last_ok ? r.last_at : null); if (!ls) return true; return Date.now() - new Date(ls).getTime() > DUE_H * 36e5; };
 let alertDay = '';
 let retDay = '';
+let adDay = '';   // 2026-12-14: جوب حذف الحسابات — مرة كل يوم (تاريخ القاهرة)
 const LOG_MAX = 10 * 1024 * 1024;   // سقف 10 ميجا لكل لوج + نسخة واحدة قديمة (copytruncate)
 function rotateLogs() {
   const out = [];
@@ -114,6 +115,7 @@ function pruneAutoTasks() {   // 2026-12-14: تقليم المهام الآلي�
   return { ok: true, archived: list.length, codes: list.map((r) => r.code), cut: cut };
 }
 function tick(src) {
+  try { const _ad = cairo().day; if (adDay !== _ad) { adDay = _ad; const _jr = require('./accountdel').runJob({ by: 'job' }); if (_jr && (_jr.executed.length || _jr.failed.length || _jr.warned.length)) D.audit('النظام','account_delete_job','account_delete_requests','job',{checked:_jr.checked,executed:_jr.executed.length,failed:_jr.failed.length,skipped:_jr.skipped.length,warned:_jr.warned.length}); } } catch (e) { try { D.audit('النظام','account_delete_job_error','account_delete_requests','job',{err:String(e&&e.message||e).slice(0,200)}); } catch (e2) {} }
   try { D.db.prepare('UPDATE backup_auto SET last_tick_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
   try { const a = alertState(), cd = cairo().day; if (a && alertDay !== cd) { alertDay = cd; D.audit('النظام', 'backup_alert', 'settings', 'nightly', { level: a.level, msg: a.msg }); } } catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); }
   try { const _r0 = row(); require('./fullarch').maybeRun({ nightlyRunning: running, nightlyOkDay: _r0 && _r0.last_ok ? _r0.last_day : null, log: (a, d, x) => { try { D.audit('النظام', a, 'settings', d || 'fullarch', x || {}); } catch (e) {} } }); } catch (e) { try { D.audit('النظام', 'fullarch_hook_error', 'settings', 'fullarch', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }   // 2026-12-14: أرشيف كامل بعد نجاح الليلي — معزول تمامًا عن نسخة التطبيق
