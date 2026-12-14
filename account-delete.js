@@ -115,6 +115,7 @@ function blocked(kind, code) {
 function plan(c) {
   return [
 
+      ['action_geo', 'user_id', c.ids],   // 2026-12-14 (main): إحداثيات الإجراءات بتتشال مع الحساب
       ['sessions', 'user_id', c.ids], ['registered_devices', 'user_id', c.ids], ['blocked_devices', 'user_id', c.ids],
       ['device_platforms', 'user_id', c.ids], ['push_tokens', 'user_id', c.ids], ['push_subs', 'user_id', c.ids],
       ['notifications', 'user_id', c.ids], ['alert_seen', 'user_id', c.ids], ['user_guide_state', 'user_id', c.ids],
