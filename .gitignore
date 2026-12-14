@@ -20,3 +20,6 @@ public/app/
 console.log
 stderr.log
 *.log
+
+# سجلات التشغيل مش بتتتبع (2026-12-14) — logrotate على السيرفر
+stderr.log
