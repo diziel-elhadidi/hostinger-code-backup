@@ -727,7 +727,7 @@ db.prepare = function (sql) {
 const testFilterStats = () => Object.assign({}, _tfStats, { on: testFilterOn(), cache: _filterCache.size, columns: TEST_FILTER_TABLES.map((t) => t + '=' + (tableHasIsTest(t) ? 'yes' : 'no')).join(' ') });
 
 const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);   // DEV-302: حركات التدقيق اللي بتغيّر حالة النقلة
-module.exports = { applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
+module.exports = { wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
 
 // فلتر صفوف التيست المولّد من جدول العلامات (2026-12-11) — أي جدول فيه علامة بيتفلتر لوحده
 // OPS_READONLY_20261214 (أمر main): الداشبورد يقرا قاعدة الأوبس الحية — قراءة بس.
@@ -754,10 +754,38 @@ function _connFor(sql) {
   _routeUnknown.add(main);
   return null;
 }
+// 2026-12-15 (فحص أمان): الحذف الكامل للجدول قرار واعي — لازم يعدي من هنا باسم سبب، وبياخد لقطة.
+function wipeTable(tbl, opts) {
+  opts = opts || {};
+  const t = String(tbl || '').replace(/"/g, '');
+  if (!t) throw new Error('اسم جدول مطلوب');
+  const rows = _rawPrep('SELECT * FROM "' + t + '" LIMIT 5000').all();
+  const AL2 = require('./actionlog');
+  const rid = 'wipe-' + t + '-' + Date.now().toString(36);
+  for (const r of rows) {
+    AL2.snapDeleted(t, r, 'wipe');
+    try { AL2.log({ action: 'delete', entity: t, entity_id: String(r.code != null ? r.code : (r.id != null ? r.id : '')), before: r, detail: String(opts.reason || '').slice(0, 200) || 'حذف كامل للجدول', username: opts.by || 'system:wipe', role: 'system', surface: 'script', ip: '-', request_id: rid }); } catch (e) { }
+  }
+  _rawExec('DELETE FROM "' + t + '"');
+  return { table: t, deleted: rows.length, request_id: rid };
+}
+const _rawExec = db.exec.bind(db);
+db.exec = function (sql, opts) {
+  const q = String(sql);
+  const full = /^\s*DELETE\s+FROM\s+"?([A-Za-z_][A-Za-z0-9_]*)"?\s*;?\s*$/i.exec(q);
+  if (full) {
+    if (!(opts && opts.allowFullTable)) throw new Error('حذف كامل للجدول ' + full[1] + ' مرفوض — استخدم D.wipeTable(tbl,{reason}) أو مرّر allowFullTable');
+    const rows = _rawPrep('SELECT * FROM "' + full[1] + '" LIMIT 5000').all();
+    const AL2 = require('./actionlog');
+    for (const r of rows) { AL2.snapDeleted(full[1], r, 'exec'); try { AL2.log({ action: 'delete', entity: full[1], entity_id: String(r.code != null ? r.code : (r.id != null ? r.id : '')), before: r, detail: 'حذف كامل (allowFullTable)', username: 'system:exec', role: 'system', surface: 'script', ip: '-', request_id: 'exe-' + full[1] + '-' + Date.now().toString(36) }); } catch (e) { } }
+  }
+  return _rawExec(sql);
+};
 db.prepare = function (sql) {
   // 2026-12-15 (فحص أمان): لقطة الصف قبل أي حذف — كل مسارات الحذف بتعدي من هنا
   try {
     const m = /^\s*DELETE\s+FROM\s+"?([A-Za-z_][A-Za-z0-9_]*)"?\s*(WHERE[\s\S]+)?$/i.exec(String(sql));
+    if (m && !m[2]) throw new Error('حذف كامل للجدول ' + m[1] + ' مرفوض — استخدم D.wipeTable(tbl,{reason})');
     if (m && m[2]) {
       const tbl = m[1], where = m[2];
       const st0 = _rawPrep(sql);

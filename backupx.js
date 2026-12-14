@@ -14,7 +14,7 @@ function scrubbed() {   // لقطة متماسكة + شيل الأسرار
     D.db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`); const x = new DatabaseSync(tmp);
     try {
       const has = (t) => x.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);
-      for (const t of ['sessions', 'trusted_devices', 'login_otp', 'push_keys', 'push_subs', 'blocked_devices', 'registered_devices']) if (has(t)) x.exec(`DELETE FROM "${t}"`);
+      for (const t of ['sessions', 'trusted_devices', 'login_otp', 'push_keys', 'push_subs', 'blocked_devices', 'registered_devices']) if (has(t)) D.wipeTable(t, { reason: 'استعادة نسخة: تصفير جداول الجلسات والأجهزة' });
       if (has('users')) x.exec("UPDATE users SET hash='', salt='', totp_enabled=0, totp_secret=NULL, totp_recovery=NULL, totp_last=NULL, must_change=1");
       if (has('settings')) for (const r of x.prepare('SELECT k FROM settings').all()) if (SECRET_SETTING.test(r.k)) x.prepare('DELETE FROM settings WHERE k=?').run(r.k);
       x.exec('VACUUM');

@@ -192,8 +192,8 @@ function status(username, token, ip) {
 /* ---------- الطوارئ (من السيرفر بس) ---------- */
 function resetAll() {
   delRaw(K.secret); delRaw(K.enabled); delRaw(K.recovery); delRaw(K.laststep); delRaw(K.enrollUntil);
-  try { D.db.exec('DELETE FROM vault_gate_sessions'); } catch (e) {}
-  try { D.db.exec('DELETE FROM vault_gate_fails'); } catch (e) {}
+  try { D.db.wipeTable('vault_gate_sessions', { reason: 'تصفير جلسات بوابة الخزنة' }); } catch (e) {}
+  try { D.db.wipeTable('vault_gate_fails', { reason: 'تصفير محاولات بوابة الخزنة' }); } catch (e) {}
   audit('system', '', 'reset', 'reset-vault-gate من السيرفر');
   return true;
 }
