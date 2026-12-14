@@ -1297,7 +1297,7 @@ async function api(req, res, url) {
     const _actor = String(req.headers['x-actor'] || '').toLowerCase() === 'agent' ? 'agent' : 'human';
     const _aid = String(req.headers['x-agent-id'] || '').trim();
     const _refH = String(req.headers['x-task-ref'] || '').trim();
-    let _ref = _refH, _autoRef = null;
+    let _ref = _refH, _autoRef = null, _autoErr = '';
     const _logw = (action, code, detail) => { try { D.db.prepare("INSERT INTO audit(at,user,action,entity,code,detail,ip,executor,task_ref) VALUES (datetime('now'),?,?,?,?,?,?,?,?)").run(String(u.username||''), action, String(p[0]||''), String(code||''), JSON.stringify(detail||{}), String(clientIp(req)||''), _actor, _ref); } catch (e) {} };
     if (W) {
       if (_actor === 'agent' && !_aid) { _logw('task_ref_denied', '', { why: 'agent بدون X-Agent-Id', path: _ps }); throw new HttpErr(400, 'أي وكيل لازم يبعت X-Agent-Id مع الطلب — مفيش مفتاح يعدي من غير مرجع مهمة.'); }
@@ -1309,6 +1309,9 @@ async function api(req, res, url) {
         let _mode = 'on'; try { const r = D.db.prepare("SELECT v FROM settings WHERE k='task_ref_guard'").get(); const v = r ? String(r.v).replace(/^\"|\"$/g,'') : 'on'; _mode = ['on','log','off'].includes(v) ? v : 'on'; } catch (e) {}
         if (_mode !== 'off') { try {
           if (!_ref) { try { const OP = require('./optask'); const cand = OP.resolve(p, u); if (cand) { _ref = OP.ensure(cand.key); _autoRef = cand.key; } } catch (e) {} }
+          if (!_ref) {   // 2026-12-14: مهمة آلية للتعديل بدل رفض الحفظ من الواجهة (أمر المالك)
+            try { const OP2 = require('./optask'); const _LBL = { trucks: 'شاحنة', trailers: 'مقطورة', parties: 'طرف', operations: 'عملية', offers: 'طلب', clients: 'عميل', suppliers: 'مورد', drivers: 'سائق', users: 'مستخدم', docs: 'مستند', settings: 'إعدادات', tasks: 'مهمة', rent_bills: 'فاتورة إيجار', expenses: 'مصروف' }; const _tt = String(req.headers['x-task-title'] || '').trim() || ('تعديل ' + (_LBL[String(p[0] || '')] || String(p[0] || '')) + (p[1] ? ' ' + String(p[1]) : '') + ' (آلي من الواجهة)'); _ref = OP2.ensureEdit(_tt, _ps); _autoRef = 'edit:' + _ref; try { res.setHeader('X-Task-Ref-Auto', _ref); } catch (e1) {} _logw('task_ref_autocreate', _ref, { title: _tt, path: _ps, method }); } catch (e2) { _autoErr = String((e2 && e2.message) || e2).slice(0, 160); try { _logw('task_ref_autocreate_fail', '', { err: _autoErr, path: _ps }); } catch (e3) {} }
+          }
           if (!_ref) { _logw('task_ref_denied', '', { why: 'no_ref', method, path: _ps, agent: _aid || null }); const e = new HttpErr(428, 'التعديل مقفول: افتح مهمة الأول وابعت رقمها في هيدر X-Task-Ref. مفيش مهمة = مفيش تعديل.'); e.extra = { need_task_ref: true }; throw e; }
           const tk = D.getRow('tasks', _ref);
           if (!tk) { _logw('task_ref_denied', _ref, { why: 'not_found', path: _ps }); const e = new HttpErr(404, 'مرجع المهمة مش موجود: ' + _ref); e.extra = { task_ref: _ref }; throw e; }
@@ -1316,6 +1319,7 @@ async function api(req, res, url) {
           const _miss = GUARD_REQ9.filter(f => !String(tk[f] == null ? '' : tk[f]).trim());
           if (_miss.length) { _logw('task_ref_denied', _ref, { why: 'incomplete', missing: _miss, path: _ps }); const e = new HttpErr(428, 'المهمة ' + _ref + ' ناقصة ' + _miss.length + ' حقول — الشغل متوقف لحد ما تكتمل: ' + _miss.join('، ')); e.extra = { task_ref: _ref, missing: _miss, need_task_fields: true }; throw e; }
           try { const _st = D.reqCtx.getStore(); if (_st) { _st.task_ref = _ref; _st.executor = _actor; } } catch (e) {}
+          if (_autoRef && String(_autoRef).indexOf('edit:') === 0 && !res.__dzAutoClose) { res.__dzAutoClose = 1; res.on('finish', function () { try { if (res.statusCode < 400) D.db.prepare("UPDATE tasks SET status='مكتملة', done_at=datetime('now'), updated_at=datetime('now') WHERE code=? AND kind='تعديل آلي'").run(String(_ref)); } catch (e5) {} }); }
           _logw('task_ref_write', _ps, { method, agent: _aid || null, auto_ref: _autoRef || undefined, mode: _mode });
         } catch (e) { if (_mode === 'log') { _logw('guard_would_block', _ref || '', { why: e.message, status: e.status || null, path: _ps, method, agent: _aid || null }); } else { throw e; } } } else { _logw('guard_off_write', _ps, { method }); }
       }
@@ -1439,7 +1443,17 @@ async function api(req, res, url) {
   // 2026-12-08: زرار الطوارئ (driver/sos) بيعدّي قبل بوابة تغيير كلمة المرور المؤقتة — السواق مسجّل دخول والبلاغ بيتسجل على سجله هو، ومينفعش استغاثة تتقفل عشان الباسورد
   const PRE_MC = p[0] === 'password' || (p[0] === 'driver' && p[1] === 'sos');
   if (u.must_change && !PRE_MC && !FAST_LOGIN()) return send(res, 403, { error: 'لازم تغيّر كلمة المرور المؤقتة أولاً', must_change: true });
-  if (p[0] === 'prefs' && method === 'PUT') { const b = await readBody(req); const cur = prefsOf(u); for (const [k, ok] of Object.entries(PREFS)) if (k in b) { if (!ok.includes(b[k])) throw bad('قيمة غير صحيحة'); cur[k] = b[k]; } D.db.prepare('UPDATE users SET prefs=? WHERE id=?').run(JSON.stringify(cur), u.id); return send(res, 200, { ok: true, prefs: cur }); }
+  if (p[0] === 'prefs' && method === 'PUT') {   // 2026-12-14: مفيش 200 كدّاب — مفتاح غريب بيترفض باسمه، ومفيش تغيير = changed:false من غير كتابة
+    const b = await readBody(req); const cur = prefsOf(u);
+    const _unk = Object.keys(b || {}).filter((k) => !(k in PREFS));
+    if (_unk.length) { try { D.audit(u.username, 'prefs_unknown_key', 'users', u.username, { keys: _unk }); } catch (e) {} throw bad('مفتاح تفضيل غير معروف: ' + _unk.slice(0, 5).join('، ') + ' — مفيش أي حاجة اتغيرت.'); }
+    let _touched = false;
+    for (const [k, ok] of Object.entries(PREFS)) if (k in b) { if (!ok.includes(b[k])) throw bad('قيمة غير صحيحة'); if (cur[k] !== b[k]) { cur[k] = b[k]; _touched = true; } }
+    if (!_touched) return send(res, 200, { ok: true, changed: false, prefs: cur, note: 'مفيش تفضيل اتغير — مفيش حاجة اتحفظت.' });
+    D.db.prepare('UPDATE users SET prefs=? WHERE id=?').run(JSON.stringify(cur), u.id);
+    D.audit(u.username, 'prefs', 'users', u.username, { prefs: cur });
+    return send(res, 200, { ok: true, changed: true, prefs: cur });
+  }
   if (await require('./reportblock').serve({ req, res, p, method, u, send, readBody, bad, nf })) return;   // RB-1 (2026-12-12): الإبلاغ عن رسالة + حجب مستخدم في محادثة الرحلة (تيست)
   if (await NT.route({ req, res, p, method, u, send, readBody, bad, nf })) return;   // الإشعارات لكل أنواع الحسابات
   if (await require('./adhan').route({ req, res, p, method, u, send, readBody, bad })) return;   // مواقيت الصلاة: تفضيلات + اختبار (2026-12-07)
@@ -1707,10 +1721,10 @@ async function api(req, res, url) {
   }
   if (p[0] === 'demo-pref') {   // إظهار البيانات التجريبية: اختيار دائم مربوط بحساب الأدمن (مفيش مهلة، بيفضل بعد الخروج والدخول، وبيتقفل بزر منه بس)
     if (u.role !== 'admin' && !require('./perms').can(u, 'demo', method === 'GET' ? 'view' : 'edit')) throw forbid();
-    if (method === 'POST') { const b = await readBody(req); const on = b.on ? 1 : 0; D.db.prepare('INSERT INTO demo_pref(username,on_,at) VALUES(?,?,?) ON CONFLICT(username) DO UPDATE SET on_=excluded.on_, at=excluded.at').run(String(u.username).toLowerCase(), on, D.now()); D.audit(u.username, on ? 'demo_show_on' : 'demo_show_off', 'settings', ''); return send(res, 200, { ok: true, on: !!on }); }
+    if (method === 'POST') { const b = await readBody(req); const on = b.on ? 1 : 0; const _dp = demoPrefFor(u); const _curOn = (_dp && _dp.on) ? 1 : 0; if (_curOn === on) return send(res, 200, { ok: true, changed: false, on: !!on, note: 'القيمة زي ما هي — مفيش حاجة اتحفظت.' }); D.db.prepare('INSERT INTO demo_pref(username,on_,at) VALUES(?,?,?) ON CONFLICT(username) DO UPDATE SET on_=excluded.on_, at=excluded.at').run(String(u.username).toLowerCase(), on, D.now()); D.audit(u.username, on ? 'demo_show_on' : 'demo_show_off', 'settings', ''); return send(res, 200, { ok: true, changed: true, on: !!on }); }
     return send(res, 200, demoPrefFor(u));
   }
-  if (p[0] === 'my-name' && method === 'POST') { const b = await readBody(req); const n = String(b.name || '').trim().replace(/\s+/g, ' ').slice(0, 60); if (n.length < 2) throw bad('اكتب اسمك (حرفين على الأقل)'); D.db.prepare('UPDATE users SET name=? WHERE id=?').run(n, u.id); D.audit(u.username, 'my-name', 'users', u.username); return send(res, 200, { ok: true, name: n }); }
+  if (p[0] === 'my-name' && method === 'POST') { const b = await readBody(req); const n = String(b.name || '').trim().replace(/\s+/g, ' ').slice(0, 60); if (n.length < 2) throw bad('اكتب اسمك (حرفين على الأقل)'); const _cr = D.db.prepare('SELECT name FROM users WHERE id=?').get(u.id); const _cur = String((_cr && _cr.name) || ''); if (_cur === n) return send(res, 200, { ok: true, changed: false, name: n, note: 'الاسم زي ما هو — مفيش حاجة اتحفظت.' }); D.db.prepare('UPDATE users SET name=? WHERE id=?').run(n, u.id); D.audit(u.username, 'my-name', 'users', u.username, { from: _cur, to: n }); return send(res, 200, { ok: true, changed: true, name: n }); }
   if (p[0] === 'my-photo') {   // صورة المستخدم نفسه: رفع وتغيير وحذف وعرض (JPEG/PNG/WebP فقط، حد أقصى 300KB، بتتحقق من البايتات مش الامتداد)
     const PF = require('./profile');
     if (method === 'GET') { const f = PF.read(u.id); if (!f) throw nf(); res.writeHead(200, { 'Content-Type': f.mime, 'Content-Length': f.buf.length, 'Cache-Control': 'private, no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" }); return res.end(f.buf); }
@@ -2053,6 +2067,12 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   }
   if (p[0] === 'settings' && method === 'PUT') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid(); if (u.role === 'admin') ITG('settings'); const b = await readBody(req);
+    {   // 2026-12-14: مفيش 200 كدّاب — أي مفتاح مش معروف بيترفض باسمه، ومفيش صف تدقيق ولا رد «نجح» من غير تغيير فعلي
+      const KNOWN = ['vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','brand_name','emergency_whatsapp','google_client_id','require_2fa','lists'];
+      const unknown = Object.keys(b || {}).filter((k) => !KNOWN.includes(k));
+      if (unknown.length) { try { D.audit(u.username, 'settings_unknown_key', 'settings', unknown.slice(0, 5).join(','), { keys: unknown }); } catch (e) {} throw bad('مفتاح إعداد غير معروف: ' + unknown.slice(0, 5).join('، ') + ' — مفيش أي حاجة اتغيرت.'); }
+      var _beforeSnap = JSON.stringify(D.getSettings());
+    }
     { const cur0 = D.getSettings(); const chg0 = ['quote_commission_pct', 'dzl_comm_pct', 'admin_fee_pct', 'wht_client_rate', 'wht_supplier_rate', 'vat_rate'].filter(k => k in b && String(+b[k]) !== String(+cur0[k])); if ('det_hourly' in b && JSON.stringify(b.det_hourly) !== JSON.stringify(cur0.det_hourly)) chg0.push('det_hourly'); if (chg0.length) stepup(u, b); }   // PH-14-F05: تعديل نسب العمولة والضرائب
     const numIn = (raw) => (typeof raw === 'number' || (typeof raw === 'string' && raw.trim() !== '')) && Number.isFinite(+raw) ? +raw : NaN;   // الخانة الفارغة ليست صفراً
     if ('vat_rate' in b) { const v = numIn(b.vat_rate); if (!(v >= 0 && v < 1)) throw bad('نسبة الضريبة: اكتب رقم بين 0 و 1 (مثال 0.14). الخانة لا تُترك فارغة.'); D.setSetting('vat_rate', v); }
@@ -2101,7 +2121,8 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if ('google_client_id' in b) { if (u.role !== 'admin') throw forbid('إعداد الدخول بجوجل لمدير النظام فقط'); const g = String(b.google_client_id || '').trim(); if (g && !/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(g)) throw bad('معرّف جوجل غير صحيح. لازم ينتهي بـ .apps.googleusercontent.com'); D.setSetting('google_client_id', g); }
     if ('require_2fa' in b && EX.FEATURES.twofa) { if (u.role !== 'admin') throw forbid(); D.setSetting('require_2fa', !!b.require_2fa); }
     if (b.lists) { const cur = D.getSettings().lists; for (const k of Object.keys(M.DEFAULT_LISTS)) if (Array.isArray(b.lists[k])) { const v = [...new Set(b.lists[k].map(x => String(x).trim()).filter(Boolean))]; if (!v.length) throw bad('القائمة لا تكون فارغة'); if (k === 'currencies' && v[0] !== M.BASE_CUR) { const i = v.indexOf(M.BASE_CUR); if (i > 0) v.splice(i, 1); v.unshift(M.BASE_CUR); } cur[k] = v; } D.setSetting('lists', cur); }
-    D.audit(u.username, 'settings', 'settings', '', b); return send(res, 200, { ok: true });
+    { const _afterSnap = JSON.stringify(D.getSettings()); if (_afterSnap === _beforeSnap) return send(res, 200, { ok: true, changed: false, note: 'مفيش أي إعداد اتغير — مفيش حاجة اتحفظت.' }); }
+    D.audit(u.username, 'settings', 'settings', '', b); return send(res, 200, { ok: true, changed: true });
   }
   if (p[0] === 'audit') { const q = url.searchParams; if (u.role !== 'admin' && u.role !== 'reviewer' && !(q.get('code') && EX.isMgr(u) && M.entities[q.get('entity')] && M.entities[q.get('entity')].read.includes(u.role))) throw forbid('سجل التدقيق لمدير النظام فقط'); if (u.role === 'admin' && !(q.get('code') && q.get('entity'))) ITG('actlog'); const _w = [], _a = [];   // 2026-12-13: فلاتر السجل — فترة + مستخدم + إجراء + كيان/كود
   if (q.get('code')) { _w.push('entity=?', 'code=?'); _a.push(q.get('entity'), q.get('code')); }
@@ -2448,7 +2469,9 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     const rows = comp.R[e].filter(r => !hideRow(r)).map(r => withArch(r, visibleRow(e, r, u))); if (!rows.length && typeof D.sampleRows === 'function') { const _smp = D.sampleRows(e); if (_smp && _smp.length) return send(res, 200, _smp.map((r) => Object.assign({}, r, { _sample: 1 })), { 'X-Sample': '1' }); }
     if (e === 'offers') for (const r of rows) { const _n = String(r.approval_note || ''); r.below_cost = _n.includes('قبول تحت التكلفة') ? 'نعم' : 'لا'; r.below_cost_reason = _n.includes('قبول تحت التكلفة') ? (_n.split('\n')[0].replace('قبول تحت التكلفة:', '').trim() || null) : null; }   // 2026-12-10 (قرار محمد): البيع تحت التكلفة ظاهر كعمود في تقرير العروض
 
-    if (!LS.hasParams(url.searchParams)) { const _shown = rows.some((r) => K.TEST_FLAG(r)); const _hid = _shown ? 0 : comp.R[e].filter((r) => K.TEST_FLAG(r)).length; return send(res, 200, rows, _hid > 0 ? { 'X-Test-Hidden': String(_hid) } : undefined); }
+    if (!LS.hasParams(url.searchParams)) { const _shown = rows.some((r) => K.TEST_FLAG(r)); const _hid = _shown ? 0 : comp.R[e].filter((r) => K.TEST_FLAG(r)).length;
+      const _stq2 = url.searchParams.get('show_test'); const _stx = u.role === 'admin' && (_stq2 === '1' || (_stq2 == null && demoPrefFor(u).on));
+      return send(res, 200, rows, _hid > 0 ? { 'X-Test-Hidden': String(_hid) } : (_stx ? { 'X-Test-Shown': '1' } : undefined)); }
     // 2026-12-08 (قرار محمد): المؤرشف بعمود is_archived بيدخل شاشة (الأرشيف) — الصف بيفضل في الداتابيز ومش صالح للربط لحد ما يترجع
     try { const seen = new Set(rows.map(r => r.code)); for (const r of D.db.prepare('SELECT * FROM "' + e + '" WHERE is_archived=1').all()) { if (seen.has(r.code) || hideRow(r)) continue; rows.push(Object.assign(visibleRow(e, r, u), { _arch: 1 })); } } catch (err) { }
     return send(res, 200, LS.applyList(rows, def, url.searchParams));
