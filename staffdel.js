@@ -45,7 +45,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     if (cur) return send(res, 200, { ok: true, id: cur.id, at: cur.at, status: cur.status, existing: true }), true;
     const now = D.now();
     const id = Number(D.db.prepare("INSERT INTO account_delete_requests(user_id,username,party,status,note,at,source,contact,due_at,verified_at) VALUES(?,?,?,?,?,?,?,?,NULL,?)")
-      .run(u.id, u.username, u.party || '', OPEN, String(b.note || '').trim().slice(0, 300), now, 'staff', AD.mask(u.phone || u.email || u.username), now).lastInsertRowid);
+      .run(u.id, u.username, u.party || '', OPEN, String(b.note || '').trim().slice(0, 300), now, 'staff', (u.phone || u.email) ? AD.mask(u.phone || u.email) : u.username, now).lastInsertRowid);   // 2026-12-15: مفيش موبايل/إيميل → اليوزرنيم عشان الدعم يعرف صاحب الطلب
     try {
       require('./actionlog').log({
         action: 'staff_account_delete_request', entity: 'users', entity_id: String(u.id),

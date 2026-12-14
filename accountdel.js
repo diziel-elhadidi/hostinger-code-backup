@@ -133,7 +133,7 @@ function targetOf(userId) {
   try { const d = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); if (d && d.code) return { kind: 'driver', code: d.code, user: u }; } catch (e) {}
   try { const a = D.db.prepare('SELECT code FROM agents WHERE user_id=?').get(u.id); if (a && a.code) return { kind: 'agent', code: a.code, user: u }; } catch (e) {}
   try { const e = D.db.prepare('SELECT code FROM employees WHERE user_id=?').get(u.id); if (e && e.code) return { kind: 'employee', code: e.code, user: u }; } catch (e) {}
-  return { kind: 'applicant', code: u.username, user: u };
+  return { kind: (u.role === 'applicant' ? 'applicant' : 'employee'), code: u.username, user: u };   // 2026-12-15: حساب ستاف من غير كود موظف يتعامل كموظف مش كمتقدم
 }
 
 function backupNow(tag) {
