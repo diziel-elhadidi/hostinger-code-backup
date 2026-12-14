@@ -1653,6 +1653,13 @@ async function api(req, res, url) {
     throw nf();
   }
   const ITG = (s2) => { const m = require('./itperms').need(u, s2); if (m) throw forbid(m); };   // صلاحيات IT التفصيلية (قرار 50293499 + اعتماد 8:03 م، p54h18): المالك يعدّي دايمًا، الأدمن محتاج منحة 30 يوم
+  if (p[0] === 'sample-status' && method === 'GET') {   // 2026-12-13: كام صف مقترح (sample=1) في كل شاشة
+    if (!u) throw forbid('سجّل الدخول');
+    const T = ['rent_bills','expenses','tax_payments','supplier_change_requests','hr_attendance','hr_leaves','dz_social_links'];
+    const out = {};
+    for (const t of T) { try { out[t] = D.db.prepare('SELECT count(*) c FROM "' + t + '" WHERE sample=1').get().c; } catch (e) { out[t] = 0; } }
+    return send(res, 200, { screens: out, total: Object.values(out).reduce((a, b) => a + b, 0) }), true;
+  }
   if (p[0] === 'it-perms') {   // مصفوفة صلاحيات IT: للمالك فقط
     if (!require('./itperms').isOwner(u)) throw forbid('صلاحيات IT للمالك فقط'); const IT = require('./itperms');
     if (method === 'GET') return send(res, 200, IT.list());
