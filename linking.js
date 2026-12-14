@@ -222,10 +222,53 @@ function isOwnerOf(truck, user) {
   if (['admin', 'executive'].includes(String(user.role || ''))) return true;
   return !!user.party && ownersOfTruck(truck).includes(String(user.party));
 }
+// 2026-12-15 (قرار محمد): التفويض باسم المالك بس — مفيش سلسلة تفويض، والشيل فوري.
+function isRealOwner(truck, user) { return !!(user && user.party && ownersOfTruck(truck).includes(String(user.party))); }
+function driverCodeOf(user) { try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(user && user.id); return r ? String(r.code) : null; } catch (e) { return null; } }
+// المالك مدير افتراضيًا. أي طرف تاني (مالك تاني/وكيل/سواق/أي طرف) بيبقى مدير بنطاق محدد من صف نشط.
+function managerScopes(truck, user) {
+  if (!user) return [];
+  if (isRealOwner(truck, user)) return ['trips', 'payments'];
+  const out = new Set();
+  try {
+    const rows = D.db.prepare("SELECT * FROM truck_manager_links WHERE truck=? AND status='نشط'").all(truck);
+    for (const r of rows) {
+      const mine = (user.party && r.manager_party && String(r.manager_party) === String(user.party)) || (r.manager_user_id && Number(r.manager_user_id) === Number(user.id));
+      if (!mine) continue;
+      if (r.scope === 'both') { out.add('trips'); out.add('payments'); } else out.add(r.scope);
+    }
+  } catch (e) {}
+  return [...out];
+}
+function canManage(truck, user, scope) { return managerScopes(truck, user).includes(scope); }
+// فصل المهام: السواق المفوّض مدير مدفوعات ما يعتمدش مدفوعاته هو نفسه — القرار بيروح للمالك.
+function canApprovePayment(trip, user) {
+  if (!trip) return { ok: false, why: 'مفيش رحلة' };
+  const dc = driverCodeOf(user);
+  if (dc && String(trip.driver || '') === dc) return { ok: false, why: 'فصل المهام: السواق ما يعتمدش مدفوعاته هو نفسه — القرار للمالك', code: 'self_approval' };
+  if (!canManage(trip.truck, user, 'payments')) return { ok: false, why: 'مش مدير مدفوعات على العربية دي', code: 'not_manager' };
+  return { ok: true };
+}
+// المالك يربط نفسه سواق على عربيته من غير موافقة حد (هو الأصيل). سجل السائق نفسه بيتعمل من البوابة.
+function selfDriverLink({ truck, user, ip }) {
+  ensure();
+  if (!truckOf(truck)) throw Object.assign(new Error('العربية مش موجودة'), { status: 404 });
+  if (!isRealOwner(truck, user)) throw Object.assign(new Error('الربط الذاتي لمالك العربية بس'), { status: 403 });
+  const dc = driverCodeOf(user);
+  if (!dc) throw Object.assign(new Error('اعمل سجل سائق من البوابة الأول (وضع السائق) وبعدها اربط نفسك'), { status: 400 });
+  const act = D.db.prepare("SELECT * FROM driver_links WHERE truck=? AND status='active'").get(truck);
+  if (act && act.driver === dc) return { ok: true, id: act.id, already: true, driver: dc, truck };
+  if (act) throw Object.assign(new Error('العربية عليها سواق شغال (' + act.driver + ') — افك الربط الأول'), { status: 409 });
+  const at = now();
+  const id = Number(D.db.prepare("INSERT INTO driver_links(driver,truck,party,status,note,requested_by,requested_at,decided_by,decided_at) VALUES(?,?,?,'active',?,?,?,?,?)")
+    .run(dc, truck, null, 'ربط ذاتي — المالك سايق عربيته', user.username, at, user.username, at).lastInsertRowid);
+  logIt({ action: 'driver_self_link', entity: 'driver_links', entity_id: dc + ':' + truck, before: null, after: { driver: dc, truck, status: 'active' }, detail: 'ربط ذاتي للمالك (من غير موافقة)', username: user.username, role: user.role, ip: ip || '-', request_id: 'dsl-' + id });
+  return { ok: true, id, driver: dc, truck, status: 'active', at };
+}
 function grantManager({ truck, manager_party, manager_user_id, manager_name, scope, note, user, ip }) {
   ensure();
   if (!truckOf(truck)) throw Object.assign(new Error('العربية مش موجودة'), { status: 404 });
-  if (!isOwnerOf(truck, user)) throw Object.assign(new Error('التفويض من مالك العربية بس'), { status: 403 });
+  if (!isRealOwner(truck, user)) throw Object.assign(new Error('التفويض من مالك العربية بس'), { status: 403 });
   const sc = ['trips', 'payments', 'both'].includes(String(scope)) ? String(scope) : 'both';
   if (!manager_party && !manager_user_id) throw Object.assign(new Error('حدد المدير (كود طرف أو حساب)'), { status: 400 });
   const at = now();
@@ -239,7 +282,7 @@ function revokeManager({ id, reason, user, ip }) {
   ensure();
   const r = D.db.prepare('SELECT * FROM truck_manager_links WHERE id=?').get(Number(id) || 0);
   if (!r) throw Object.assign(new Error('التفويض مش موجود'), { status: 404 });
-  if (!isOwnerOf(r.truck, user)) throw Object.assign(new Error('الشيل من مالك العربية بس'), { status: 403 });
+  if (!isRealOwner(r.truck, user)) throw Object.assign(new Error('الشيل من مالك العربية بس'), { status: 403 });
   if (r.status !== 'نشط') throw Object.assign(new Error('التفويض مش نشط'), { status: 400 });
   const at = now();
   D.db.prepare("UPDATE truck_manager_links SET status='ملغي', revoked_by=?, revoked_at=? WHERE id=?").run(user.username, at, r.id);
@@ -401,6 +444,16 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
     const b = await body();
     return send(res, 200, endLink({ linkTable: b.link_table, id: b.id, reason: b.reason, user: u, ip })), true;
   }
+  if (method === 'GET' && p[1] === 'can') {   // صلاحياتي على العربية: مالك؟ مدير رحلات؟ مدير مدفوعات؟
+    const truck = String((url && url.searchParams && url.searchParams.get('truck')) || '').trim();
+    if (!truck) throw Object.assign(new Error('حدد العربية'), { status: 400 });
+    const scopes = managerScopes(truck, u);
+    return send(res, 200, { truck, owner: isRealOwner(truck, u), manager: scopes.length > 0, scopes, driver_code: driverCodeOf(u) }), true;
+  }
+  if (method === 'POST' && p[1] === 'driver' && p[2] === 'self') {
+    const b = await readBody(req);
+    return send(res, 200, selfDriverLink({ truck: String(b.truck || '').trim(), user: u, ip })), true;
+  }
   if (method === 'POST' && p[1] === 'managers' && p[2] === 'grant') {
     const b = await body();
     if (!b.truck) throw bad('حدد العربية');
@@ -447,4 +500,4 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
   throw bad('مسار غير معروف.');
 }
 
-module.exports = { route, ensure, netBetween, requestLink, decideLink, endLink, myLinks, allLinks, agentChangeRequest, agentChangeDecide, createSettlement, signSettlement, linkDoc, docsOf, grantManager, revokeManager, ownersOfTruck, isOwnerOf };
+module.exports = { route, ensure, netBetween, requestLink, decideLink, endLink, myLinks, allLinks, agentChangeRequest, agentChangeDecide, createSettlement, signSettlement, linkDoc, docsOf, grantManager, revokeManager, ownersOfTruck, isOwnerOf, isRealOwner, managerScopes, canManage, canApprovePayment, selfDriverLink, driverCodeOf };
