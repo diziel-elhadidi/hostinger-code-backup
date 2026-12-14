@@ -714,25 +714,34 @@ module.exports = { applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExe
 // OPS_READONLY_20261214 (أمر main): الداشبورد يقرا قاعدة الأوبس الحية — قراءة بس.
 // أي SELECT بيتوجّه لاتصال readOnly على قاعدة الأوبس؛ أي كتابة تفضل على قاعدة الداشبورد المحلية.
 // التوجيه بيتم بس لو كل الجداول اللي في الاستعلام موجودة في قاعدة الأوبس ومش من جدول محلي.
-const OPS_DB = process.env.OPS_DB || '/home/u203575446/domains/test.diziel.app/ops-data/app.db';
+const OPS_DB = process.env.OPS_DB || '/home/u203575446/ops-data/app.db';   // 2026-12-14 (قرار محمد عبر main): قاعدة الشغل الحقيقي = قاعدة برود، قراءة وكتابة   // 2026-12-14 (أمر main): قاعدة الأوبس جوه الداشبورد
+// ROUTE_20261214 (أمر main): اتصالان، وكل جدول بيتقرا ويتكتب من نفس الاتصال. مفيش دمج صفوف ومفيش مسح.
 let _ops = null;
-try { _ops = new DatabaseSync(OPS_DB, { readOnly: true }); _ops.exec('PRAGMA busy_timeout=5000;'); } catch (e) { _ops = null; }
+// 2026-12-14 (قرار محمد عبر main): الداشبورد مستقل — مفيش اتصال بقاعدة خارجية. كل القراءة والكتابة على قاعدته المحلية.
+try { if (process.env.DZ_OPS_EXTERNAL === '1') { _ops = new DatabaseSync(OPS_DB); _ops.exec('PRAGMA busy_timeout=5000;'); } } catch (e) { _ops = null; }
 const _opsTables = new Set();
 if (_ops) { try { for (const r of _ops.prepare("SELECT name FROM sqlite_master WHERE type IN ('table','view')").all()) _opsTables.add(String(r.name).toLowerCase()); } catch (e) {} }
-const _localOnly = /^(sessions|settings|test_row_marks|saved_filters|_trm|sqlite_master|secrets|audit_log|login_blocks|push_subs|user_prefs|dash_sample)$/;
+const LOCAL_TABLES = new Set(['documents','doc_text','decisions','dash_sample','agent_notifications','rate_hits','proj_tasks','dept_owners','hq_grants','document_access','guide_events','task','task_assign','document_variants','document_fields','document_suggestions','document_favorites','document_sections','docstore_tokens','room_files','instinct_files','sessions','settings','users','saved_filters','user_prefs','secrets','audit_log','login_blocks','push_subs','registered_devices','agent_alias','demo_hidden','nlog','site_events','auto_rules','test_row_marks','_trm','sqlite_master','sqlite_sequence','doc_point','doc_decision','docs','trusted_devices','webauthn_creds','webauthn_chal','admin_login_log','blocked_devices','login_otp','registered_devices','device_platforms','device_locs','notif_prefs','push_keys','push_subs','push_tokens','demo_pref','test_creds','vault_gate_sessions','drv_sessions','drv_session_alerts']);
 const _rawPrep = db.prepare.bind(db);
-function _tablesIn(sql) { const out = []; const re = /\b(?:from|join)\s+"?([A-Za-z_][A-Za-z0-9_]*)"?/gi; let m; while ((m = re.exec(sql))) out.push(m[1].toLowerCase()); return out; }
+function _tablesIn(sql) { const out = []; const re = /\b(?:from|join|into|update)\s+"?([A-Za-z_][A-Za-z0-9_]*)"?/gi; let m; while ((m = re.exec(sql))) out.push(m[1].toLowerCase()); return out; }
+const _routeUnknown = new Set();
+function _connFor(sql) {
+  if (!_ops || !_opsTables.size) return null;
+  const ts = _tablesIn(sql);
+  if (!ts.length) return null;
+  const main = ts[0];   // 2026-12-14: القرار بالجدول الأساسي (أول FROM/INTO/UPDATE) مش بأي جدول في الاستعلام
+  if (LOCAL_TABLES.has(main)) return null;
+  if (_opsTables.has(main)) return _ops;
+  _routeUnknown.add(main);
+  return null;
+}
 db.prepare = function (sql) {
-  try {
-    if (_ops && _opsTables.size && /^\s*(select|with)\s/i.test(sql)) {
-      const ts = _tablesIn(sql);
-      if (ts.length && ts.every((t) => _opsTables.has(t) && !_localOnly.test(t))) return _ops.prepare(sql);
-    }
-  } catch (e) { }
+  try { const c = _connFor(sql); if (c) return c.prepare(sql); } catch (e) { }
   return _rawPrep(sql);
 };
-module.exports.opsDb = _ops;
-module.exports.opsReadOnly = !!_ops;
+module.exports.routeUnknown = function () { return Array.from(_routeUnknown).sort(); };
+module.exports.routeTables = function (sql) { return _tablesIn(sql); };
+module.exports.localTables = function () { return Array.from(LOCAL_TABLES).sort(); };
 // SAMPLE_STORE_20261214: مخزن البيانات المقترحة — في قاعدة الداشبورد المحلية، مش في قاعدة الأوبس.
 // بتظهر بس على شاشة عدد صفوفها الحقيقي صفر، وبتتحسب وقت العرض.
 try { db.exec('CREATE TABLE IF NOT EXISTS dash_sample (entity TEXT PRIMARY KEY, payload TEXT NOT NULL, at TEXT)'); } catch (e) {}

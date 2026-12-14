@@ -86,10 +86,10 @@ function ofTruck(truckCode) {
   try { const t = D.getRow('trucks', String(truckCode || '')); return t ? resolve(t.axle_config) : null; } catch (e) { return null; }
 }
 function seqText(cfg) { return cfg && cfg.axles ? cfg.axles.join(' + ') : ''; }
-function check(cfg, weight) {
+function check(cfg, weight, limitOverride) {
   const w = weight == null || weight === '' ? null : Number(weight);
   if (!cfg || w == null || !isFinite(w) || w <= 0) return null;
-  const limit = Number(cfg.effective_tons != null ? cfg.effective_tons : cfg.printed_tons), excess = Math.round((w - limit) * 100) / 100;
+  const limit = Number(limitOverride != null && limitOverride > 0 ? limitOverride : (cfg.effective_tons != null ? cfg.effective_tons : cfg.printed_tons)), excess = Math.round((w - limit) * 100) / 100;
   const pct = Math.round((w - limit) / limit * 10000) / 100;
   let band = 'ok';
   if (w > limit * (1 + PARAMS.block_pct.value / 100)) band = 'block'; else if (w > limit * (1 + PARAMS.grace_pct.value / 100)) band = 'fine'; else if (w > limit) band = 'grace';
@@ -103,8 +103,10 @@ function check(cfg, weight) {
 function gateOp(full, u, bad) {
   if (!full || !full.truck) return null;
   const cfg = ofTruck(full.truck); if (!cfg) return null;
+  const _tk = (() => { try { return D.getRow('trucks', String(full.truck)); } catch (e) { return null; } })();
+  const _pl = _tk && Number(_tk.payload_tons) > 0 ? Number(_tk.payload_tons) : null;
   const w = full.tons != null && full.tons !== '' ? full.tons : full.load_weight;
-  const c = check(cfg, w); if (!c) return null;
+  const c = check(cfg, w, _pl); if (!c) return null;
   const who = (u && u.username) || 'system';
   if (c.band === 'block') {
     try { D.audit(who, 'axle_overload_block', 'operations', full.code || '', { truck: full.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { }
@@ -117,7 +119,9 @@ function gateOp(full, u, bad) {
 function gateWeigh(op, weight, me, bad) {
   if (!op || !op.truck) return null;
   const cfg = ofTruck(op.truck); if (!cfg) return null;
-  const c = check(cfg, weight); if (!c) return null;
+  const _tk = (() => { try { return D.getRow('trucks', String(op.truck)); } catch (e) { return null; } })();
+  const _pl = _tk && Number(_tk.payload_tons) > 0 ? Number(_tk.payload_tons) : null;
+  const c = check(cfg, weight, _pl); if (!c) return null;
   if (c.band === 'block') {
     try { D.audit(me, 'axle_overload_block', 'operations', op.code || '', { side: 'weigh', truck: op.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { }
     throw bad('وزن ' + c.weight + ' طن فوق الحد القانوني للعربية (' + c.limit + ' طن) بـ' + c.pct + '% — فوق 25% ممنوع التحميل. نزّل الوزن لحد ' + Math.floor(c.limit * 1.25) + ' طن أو غيّر العربية.');
