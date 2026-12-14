@@ -70,6 +70,15 @@ function log(o) {
     const st = D.reqCtx.getStore() || {};
     const at = o.at || nowIso();
     const _act = clean(o.action || 'unknown', 40);
+    const _rid = clean(o.request_id || st.rid || '', 60) || ('auto-' + Date.now().toString(36) + '-' + crypto.randomBytes(2).toString('hex'));
+    let _geoTag = '';
+    try {
+      const _G = require('./geo'); const _g = _G.current();
+      if (_g && _g.geo && _g.geo.status === 'recorded' && o.entity && o.entity_id != null && !/^(list|read|screen)/.test(_act)) {
+        const _rec = _G.record({ geo: _g.geo, request_id: _rid, user_id: o.user_id != null ? o.user_id : st.uid, username: clean(o.username || st.user || '', 80) || 'system:script', role: clean(o.role || st.role || '', 40) || 'system', entity: o.entity, entity_id: o.entity_id, action: _act, ip: clean(o.ip || st.ip || '', 60) || '-', ua: _g.ua });
+        if (_rec && _rec.ok) { _geoTag = ' · geo=1'; if (_rec.skew != null && Math.abs(_rec.skew) > 300000) _geoTag += ' · geo_ts_skew=' + Math.round(_rec.skew / 1000) + 's'; }
+      } else if (_g && (_g.status === 'skipped' || _g.status === 'invalid') && o.entity && o.entity_id != null && !/^(list|read|screen)/.test(_act)) { _geoTag = ' · geo=0'; }
+    } catch (e) {}
     let _bj = packJson(o.before), _aj = packJson(o.after);
     if (!_aj && _act !== 'delete' && o.entity && o.entity_id != null) { const _r = snapEntity(o.entity, o.entity_id); if (_r) _aj = packJson(_r); }
     if (!_bj && (_act === 'update' || _act === 'op_cancel' || /edit|reopen|change/i.test(_act))) _bj = JSON.stringify({ _missing: true, _note: 'no pre-image supplied by caller' });
@@ -90,8 +99,8 @@ function log(o) {
       clean(o.output_ref || '', 200) || null,
       _bj,
       _aj,
-      clean(o.detail || '', 500) || null,
-      clean(o.request_id || st.rid || '', 60) || ('auto-' + Date.now().toString(36) + '-' + crypto.randomBytes(2).toString('hex')),   // 2026-12-15 (main): مفيش صف من غير request_id
+      (clean(o.detail || '', 500) + _geoTag).trim().slice(0, 500) || null,
+      _rid,
       o.ok === 0 ? 0 : 1,
       clean(o.err || '', 300) || null,
     );

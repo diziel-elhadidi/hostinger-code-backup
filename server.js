@@ -862,7 +862,13 @@ function finCloseMissing(ex, full) { const miss = [];
   return miss; }
 
 // ---------- routes ----------
-async function api(req, res, url) {
+async function api(req, res, url) {   // 2026-12-14 (main): كل /api بتتنفّذ جوه سياق الموقع — الهيدر X-Geo بيتقرا مرة واحدة هنا
+  const G = require('./geo');
+  let g; try { g = G.parseHeader(req); } catch (e) { g = { status: 'skipped' }; }
+  try { if (!res.headersSent) res.setHeader('X-Geo-Status', g.status); } catch (e) {}
+  return G.ctx.run({ geo: g, status: g.status, ua: String((req.headers && req.headers['user-agent']) || '') }, () => apiInner(req, res, url));
+}
+async function apiInner(req, res, url) {
   const p = url.pathname.replace(/^\/api\//, '').split('/').filter(Boolean).map(decodeURIComponent); const method = req.method;
   const ip = clientIp(req);
   {   // idor-guard: جلسة طرف (بوابة عميل/مورد/سواق/وكيل) مالهاش وصول لبيانات طرف تاني — الكود اللي في الـURL بيتلغي
