@@ -557,7 +557,7 @@ async function route(ctx) {
       if (xc.kind !== 'client') throw forbid('التواصل مع السائق من حساب العميل بس');
       const opCode = String(p[2]).trim();
       const op = (xc.c.R.operations || []).find(o => String(o.code) === opCode);
-      if (!op) throw nf('الرحلة مش على حسابك');
+      if (!op) throw nf('الرحلة مش موجودة');
       if (!xc.perms.driver_phone) throw forbid('مفيش صلاحية رؤية تليفون السائق على حسابك');
       if (OA.stateOf(op) !== 'accepted') throw forbid('التواصل مع السائق يفتح بعد قبول السواق للرحلة');
       const drv = xc.c.maps.drv.get(op.driver) || {};
@@ -693,7 +693,7 @@ async function route(ctx) {
       if (!f) throw nf('الطلب مش موجود');
       if (String(f.client || '').toUpperCase() !== String(xq.p.code).toUpperCase()) {
         try { D.audit(u.username, 'party_request_other_blocked', 'offers', f.code, { ip: clientIp(req, 60), role: u.role }); } catch (e) {}
-        throw forbid('غير مسموح لك بهذه العملية');
+        throw nf('الطلب مش موجود');   // 2026-12-14 (قرار محمد): طلب مش بتاعك = نفس رد الطلب المش موجود — مفيش فرق يقول لحد إن الكود ده موجود
       }
       return send(res, 200, requestView(f, xq.perms, xq.c, xq.p.code)), true;
     }
@@ -721,7 +721,7 @@ async function route(ctx) {
         const EP = require('./entrypermits');
         const pr = EP.row(String(p[2])); if (!pr) throw nf('التصريح مش موجود');
         const mine = mineOps(c, party.code, 'client').find((o) => String(o.code).toUpperCase() === String(pr.op_code).toUpperCase());
-        if (!mine) throw forbid('التصريح مش بتاعك');
+        if (!mine) throw nf('التصريح مش موجود');
         try { return send(res, 200, EP.cancel(pr.code, { by: u.username, role: u.role, reason: b.reason, c })), true; }
         catch (e) { throw bad(e.message); }
       }
@@ -1397,7 +1397,7 @@ async function route(ctx) {
         if (kind !== 'owner') throw forbid('سقف المصروف بيتحدده صاحب العربية نفسه. المورد مش بيحدد السقف.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineC = (tk.owner1 === party.code || tk.owner2 === party.code);
-        if (!mineC) throw forbid('العربية دي مش تابعة لك');
+        if (!mineC) throw nf('العربية مش موجودة');
         const rawC = b.cap !== undefined ? b.cap : (b.amount !== undefined ? b.amount : '');
         const numC = Number(String(rawC).replace(/[\u0660-\u0669]/g, (d) => '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)).replace(/,/g, ''));
         if (!Number.isFinite(numC) || numC < 0 || numC > 1e9) throw bad('اكتب سقف شهري صحيح للعربية (اكتب 0 لو مش عايز سقف)');
@@ -1410,7 +1410,7 @@ async function route(ctx) {
         if (kind === 'supplier' && !x.perms.fleet) throw forbid('تسجيل مصروفات العربيات محتاج صلاحية الأسطول.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineT = kind === 'supplier' ? tk.supplier === party.code : (tk.owner1 === party.code || tk.owner2 === party.code);
-        if (!mineT) throw forbid('العربية دي مش تابعة لك');
+        if (!mineT) throw nf('العربية مش موجودة');
         if (TR.tooMany('ptrkexp|' + u.id, 30)) throw bad('محاولات كتير. استنى دقيقة وجرب تاني.');
         const actor2 = { role: 'data', username: u.username, name: u.name };
         const inp = { date: String(b.date || K.todayISO()).slice(0, 10), category: String(b.category || '').trim(), amount: b.amount, details: String(b.details || '').trim(), truck: tk.code };
@@ -1442,7 +1442,7 @@ async function route(ctx) {
         if (kind === 'supplier' && !x.perms.fleet) throw forbid('ربط المقطورات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineT = kind === 'supplier' ? tk.supplier === party.code : (tk.owner1 === party.code || tk.owner2 === party.code);
-        if (!mineT) throw forbid('العربية دي مش تابعة لك');
+        if (!mineT) throw nf('العربية مش موجودة');
         const act2 = String(b.action || 'link');
         if (act2 === 'unlink') {
           if (!tk.trailer) throw bad('مفيش مقطورة مربوطة بالعربية دي');
@@ -1470,7 +1470,7 @@ async function route(ctx) {
         if (kind === 'supplier' && !x.perms.fleet) throw forbid('رفع مستندات العربيات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mine = kind === 'supplier' ? tk.supplier === party.code : (tk.owner1 === party.code || tk.owner2 === party.code);
-        if (!mine) throw forbid('العربية دي مش تابعة لك');
+        if (!mine) throw nf('العربية مش موجودة');
         const TK_DOCS = ['رخصة العربية', 'رخصة المقطورة', 'التوكيل', 'شهادة ميلاد', 'تأمين', 'صورة العربية', 'محضر فحص', 'أخرى'];
         const bd = b; const dk = TK_DOCS.includes(bd.kind) ? bd.kind : null; if (!dk) throw bad('اختار نوع المستند');
         if (TR.tooMany('ptrkdocs|' + u.id, 20)) throw bad('محاولات كتير. استنى دقيقة وجرب تاني.');
@@ -1551,7 +1551,7 @@ async function route(ctx) {
       if (p[1] === 'links' && p[2] && p[3] && ['approve', 'reject'].includes(p[3]) && (kind === 'supplier' || kind === 'owner')) {
         if (kind === 'supplier' && !x.perms.fleet) throw forbid('حسابك مالوش صلاحية إدارة الأسطول. كلّم الشخص المفوَّض في مؤسستك.');
         const r = D.db.prepare('SELECT * FROM driver_links WHERE id=?').get(+p[2]); if (!r) throw nf('الطلب غير موجود');
-        const t = c.maps.trk.get(r.truck); if (!LK_MINE(c, party, kind)(t)) throw forbid('الطلب مش على شاحنة تابعة لك');
+        const t = c.maps.trk.get(r.truck); if (!LK_MINE(c, party, kind)(t)) throw nf('الطلب مش موجود');
         if (r.status !== 'pending') throw bad('الطلب اتقرر فيه بالفعل');
         const NT = require('./notify'); const now = D.now();
         if (p[3] === 'approve') {
@@ -1630,7 +1630,7 @@ async function route(ctx) {
       const ex = D.db.prepare('SELECT * FROM expenses WHERE 1=1' + D.noTest('expenses') + ' AND code=?').get(String(p[2]).toUpperCase()); if (!ex) throw nf('المصروف غير موجود');
       const tk = ex.truck ? fx.c.maps.trk.get(ex.truck) : null; if (!tk) throw nf('العربية غير موجودة');
       const mineT = fx.kind === 'supplier' ? tk.supplier === fx.p.code : (tk.owner1 === fx.p.code || tk.owner2 === fx.p.code);
-      if (!mineT) throw forbid('المصروف ده مش على عربية تابعة لك');
+      if (!mineT) throw nf('المصروف مش موجود');
       const a = D.db.prepare('SELECT * FROM attachments WHERE id=? AND entity=? AND ref_code=?').get(+p[4], 'expenses', ex.code); if (!a) throw nf('المرفق غير موجود');
       const path = require('path'), fs = require('fs'); const full = path.join(D.DATA_DIR, 'files', a.stored); if (!fs.existsSync(full)) throw nf('الملف مش موجود على السيرفر');
       const ext = path.extname(a.name).toLowerCase(); const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.pdf': 'application/pdf' };
@@ -1642,7 +1642,7 @@ async function route(ctx) {
       if (gx.kind !== 'supplier' && gx.kind !== 'owner') throw forbid('ملف السواق لأصحاب العربيات بس');
       const gcode = String(p[2]).toUpperCase(); const d = gx.c.R.drivers.find(r => r.code === gcode); if (!d) throw nf('السائق غير موجود');
       const mine = (gx.c.maps.supDrivers.get(gx.p.code) || new Set()).has(d.code) || !!D.db.prepare('SELECT 1 FROM driver_invites WHERE party=? AND driver=?').get(gx.p.code, d.code) || !!D.db.prepare("SELECT 1 FROM driver_links WHERE party=? AND driver=?").get(gx.p.code, d.code);
-      if (!mine) throw forbid('السواق ده مش تابع لك');
+      if (!mine) throw nf('السواق مش موجود');
       const docs = D.db.prepare('SELECT id,kind,name,mime,size,created_at FROM attachments WHERE entity=? AND ref_code=? ORDER BY id DESC').all('drivers', d.code);
       const lk = D.db.prepare("SELECT * FROM driver_links WHERE driver=? AND status='active'").get(d.code) || null;
       const tk = lk ? gx.c.maps.trk.get(lk.truck) : null;
@@ -1656,7 +1656,7 @@ async function route(ctx) {
       if (fx.kind !== 'supplier' && fx.kind !== 'owner') throw forbid('مستندات السواق لأصحاب العربيات بس');
       const dcode = String(p[2]).toUpperCase();
       const mine = (fx.c.maps.supDrivers.get(fx.p.code) || new Set()).has(dcode) || !!D.db.prepare('SELECT 1 FROM driver_invites WHERE party=? AND driver=?').get(fx.p.code, dcode) || !!D.db.prepare("SELECT 1 FROM driver_links WHERE party=? AND driver=?").get(fx.p.code, dcode);
-      if (!mine) throw forbid('السواق ده مش تابع لك');
+      if (!mine) throw nf('السواق مش موجود');
       const a = D.db.prepare('SELECT * FROM attachments WHERE id=? AND entity=? AND ref_code=?').get(+p[4], 'drivers', dcode); if (!a) throw nf('المرفق غير موجود');
       const path = require('path'), fs = require('fs'); const full = path.join(D.DATA_DIR, 'files', a.stored); if (!fs.existsSync(full)) throw nf('الملف مش موجود على السيرفر');
       const ext = path.extname(a.name).toLowerCase(); const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.pdf': 'application/pdf' };
@@ -1668,7 +1668,7 @@ async function route(ctx) {
       if (fx.kind === 'supplier' && !fx.perms.fleet) throw forbid('حسابك مالوش صلاحية الأسطول.');
       const tk = fx.c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
       const mineT = fx.kind === 'supplier' ? tk.supplier === fx.p.code : (tk.owner1 === fx.p.code || tk.owner2 === fx.p.code);
-      if (!mineT) throw forbid('العربية دي مش تابعة لك');
+      if (!mineT) throw nf('العربية مش موجودة');
       const a = D.db.prepare('SELECT * FROM attachments WHERE id=? AND entity=? AND ref_code=?').get(+p[4], 'trucks', tk.code); if (!a) throw nf('المرفق غير موجود');
       const path = require('path'), fs = require('fs'); const full = path.join(D.DATA_DIR, 'files', a.stored); if (!fs.existsSync(full)) throw nf('الملف مش موجود على السيرفر');
       D.audit(u.username, 'truck_docs_view', 'trucks', tk.code, { attachment: a.id, kind: a.kind });
