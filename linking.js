@@ -272,8 +272,9 @@ function grantManager({ truck, manager_party, manager_user_id, manager_name, sco
   const sc = ['trips', 'payments', 'both'].includes(String(scope)) ? String(scope) : 'both';
   if (!manager_party && !manager_user_id) throw Object.assign(new Error('حدد المدير (كود طرف أو حساب)'), { status: 400 });
   const at = now();
-  const id = Number(D.db.prepare(`INSERT INTO truck_manager_links(truck,manager_party,manager_user_id,manager_name,scope,status,granted_by,granted_at,note,created_at,created_by)
-    VALUES(?,?,?,?,?,'نشط',?,?,?,?,?)`).run(truck, manager_party || null, manager_user_id || null, String(manager_name || '').slice(0, 80) || null, sc, user.username, at, String(note || '').slice(0, 200), at, user.username).lastInsertRowid);
+  const isT = (truckOf(truck) || {}).is_test ? 1 : 0;   // صف تجريبي يفضل معرّف من جوه الصف
+  const id = Number(D.db.prepare(`INSERT INTO truck_manager_links(truck,manager_party,manager_user_id,manager_name,scope,status,granted_by,granted_at,note,created_at,created_by,is_test)
+    VALUES(?,?,?,?,?,'نشط',?,?,?,?,?,?)`).run(truck, manager_party || null, manager_user_id || null, String(manager_name || '').slice(0, 80) || null, sc, user.username, at, String(note || '').slice(0, 200), at, user.username, isT).lastInsertRowid);
   logIt({ action: 'truck_manager_grant', entity: 'truck_manager_links', entity_id: String(id), before: null, after: { truck, manager_party: manager_party || null, manager_user_id: manager_user_id || null, scope: sc }, detail: 'تفويض مدير عربية', username: user.username, role: user.role, ip: ip || '-', request_id: 'tml-' + id });
   notifySide('manager', truck, null, manager_party, 'اتفوّضت مدير عربية', 'العربية ' + truck + ' — النطاق: ' + sc);
   return { ok: true, id, truck, scope: sc, status: 'نشط', granted_at: at };
@@ -445,7 +446,8 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
     return send(res, 200, endLink({ linkTable: b.link_table, id: b.id, reason: b.reason, user: u, ip })), true;
   }
   if (method === 'GET' && p[1] === 'can') {   // صلاحياتي على العربية: مالك؟ مدير رحلات؟ مدير مدفوعات؟
-    const truck = String((url && url.searchParams && url.searchParams.get('truck')) || '').trim();
+    const qs = new URLSearchParams(String(req.url || '').split('?')[1] || '');
+    const truck = String(qs.get('truck') || '').trim();
     if (!truck) throw Object.assign(new Error('حدد العربية'), { status: 400 });
     const scopes = managerScopes(truck, u);
     return send(res, 200, { truck, owner: isRealOwner(truck, u), manager: scopes.length > 0, scopes, driver_code: driverCodeOf(u) }), true;
