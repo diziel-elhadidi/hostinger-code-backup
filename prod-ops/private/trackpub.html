@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0B2240">
+<title>تتبع الشحنة | Diziel - ديزل</title>
+<link rel="stylesheet" href="/vendor/leaflet.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:#0B2240;color:#E9EEF2;font-size:16px;line-height:1.7}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #1d3348}
+header img{height:30px;width:auto}
+header b{font-size:15px}header small{display:block;color:#93a4ae;font-size:12px}
+main{max-width:640px;margin:0 auto;padding:14px}
+.card{background:#132B42;border:1px solid #1d3348;border-radius:14px;padding:14px;margin-bottom:12px}
+.k{color:#93a4ae;font-size:12px}
+.route{font-size:19px;font-weight:700;margin-top:4px}
+.arrow{color:#F5B301;margin:0 6px}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.ok{background:#0f3a24;color:#5ee39b}.bad{background:#3a1616;color:#ff8f8f}.warn{background:#3a3116;color:#ffd479}
+#map{height:340px;border-radius:12px;overflow:hidden;background:#0e2233}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{position:relative;padding:0 22px 12px 0;border-right:2px solid #1d3348;margin-right:6px;font-size:14px}
+.tl li:last-child{border-color:transparent;padding-bottom:0}
+.tl li::before{content:'';position:absolute;right:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:#2b4459}
+.tl li.done::before{background:#F5B301}
+.tl small{display:block;color:#93a4ae;font-size:11px}
+.err{background:#3a1616;border:1px solid #6b2626;color:#ffb3b3;border-radius:12px;padding:12px}
+.muted{color:#93a4ae;font-size:13px}
+.lock{background:#3a3116;border:1px solid #6b5a26;color:#ffd479;border-radius:12px;padding:12px;font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <img src="/img/logo-light-v2.png" alt="Diziel - ديزل">
+  <div><b>ديزل — تتبع الشحنة</b><small>الشبكة العنكبوتية للنقل البري</small></div>
+</header>
+<main>
+  <div class="card" id="loading">جاري تحميل بيانات الشحنة…</div>
+  <div class="err" id="dead" hidden></div>
+
+  <div id="app" hidden>
+    <div class="card">
+      <div class="k">رقم النقلة</div>
+      <div class="route"><b id="code" dir="ltr"></b></div>
+      <div class="route" style="font-size:17px"><span id="from"></span><span class="arrow">←</span><span id="to"></span></div>
+      <div class="muted" id="meta" style="margin-top:6px"></div>
+      <div id="status" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card lock" id="lockbox" hidden></div>
+
+    <div class="card" id="mapbox">
+      <div class="k" style="margin-bottom:8px">موقع الشاحنة وخط السير</div>
+      <div id="map"></div>
+      <div class="muted" id="posnote" style="margin-top:8px">—</div>
+    </div>
+
+    <div class="card">
+      <div class="k" style="margin-bottom:8px">مراحل الشحنة</div>
+      <ul class="tl" id="stages"></ul>
+    </div>
+    <div class="muted" style="text-align:center;padding-bottom:16px">الصفحة دي بتعرض حركة الشاحنة والمراحل بس — من غير أي بيانات شخصية.</div>
+  </div>
+</main>
+<script src="/vendor/leaflet.js"></script>
+<script>
+(function () {
+  var code = '';
+  var wm = location.pathname.replace(/\/+$/, '').match(/\/w\/([A-Za-z0-9_-]{24,64})$/);
+  var watchTok = wm ? wm[1] : '';
+  var m = location.pathname.replace(/\/+$/, '').match(/\/track\/([A-Za-z0-9_-]{3,32})$/);
+  if (m) code = m[1];
+  if (!code) { var q = new URLSearchParams(location.search); code = (q.get('c') || q.get('code') || '').trim(); }
+  var $ = function (id) { return document.getElementById(id); };
+
+  if (!code && watchTok) code = 'w';   // صفحة مشاركة: الكود جاي من التوكن مش من المسار
+  if (!code) {
+    $('loading').hidden = true; $('dead').hidden = false;
+    $('dead').textContent = 'افتح الصفحة بكود الشحنة أو امسح الـ QR المطبوع على البوليصة.';
+    return;
+  }
+
+  var map = null, trail = null, pin = null;
+
+  function fmtDate(v) {   // 2026-12-08: صيغة تاريخ واحدة في الصفحة كلها (يوم-شهر-سنة)
+    var t = String(v == null ? '' : v).trim();
+    var m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return m[3] + '-' + m[2] + '-' + m[1];
+    return t.slice(0, 10);
+  }
+
+  function drawMap(d) {
+    if (!window.L) return;
+    if (!map) {
+      map = L.map('map', { zoomControl: true }).setView([27.5, 30.8], 6);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+      setTimeout(function () { map.invalidateSize(); }, 80);
+    }
+    var pts = (d.path || []).map(function (p) { return [p[0], p[1]]; });
+    if (trail) { trail.remove(); trail = null; }
+    if (pts.length > 1) trail = L.polyline(pts, { color: '#F5B301', weight: 4, opacity: .85 }).addTo(map);
+    var all = pts.slice();
+    if (d.live && d.live.lat != null) {
+      var ll = [d.live.lat, d.live.lng];
+      all.push(ll);
+      var color = d.live.state === 'live' ? '#1fa855' : '#8a97a3';
+      if (!pin) pin = L.circleMarker(ll, { radius: 9, color: '#fff', weight: 3, fillColor: color, fillOpacity: 1 }).addTo(map);
+      else { pin.setLatLng(ll); pin.setStyle({ fillColor: color }); }
+    }
+    if (all.length) map.fitBounds(L.latLngBounds(all).pad(0.25), { maxZoom: 13 });
+  }
+
+  function render(d) {
+    $('loading').hidden = true; $('app').hidden = false;
+    $('code').textContent = d.code || '';
+    $('from').textContent = d.from_place || '—';
+    $('to').textContent = d.to_place || '—';
+    var meta = [];
+    var plate = (d.driver && d.driver.plate) || '';
+    if (plate) meta.push('لوحة الشاحنة: ' + plate);
+    if (d.cargo) meta.push(d.cargo);
+    if (d.tons) meta.push(d.tons + ' طن');
+    $('meta').textContent = meta.join(' • ');
+
+    var locked = !!(d.lock && d.lock.locked);
+    var st = $('status'); st.innerHTML = '';
+    var b = document.createElement('span');
+    b.className = 'badge ' + (locked ? 'bad' : (d.live && d.live.state === 'live' ? 'ok' : 'warn'));
+    b.textContent = locked ? 'التتبع مقفول' : (d.live && d.live.state === 'live' ? 'على الطريق الآن' : (d.status || '—'));
+    st.appendChild(b);
+
+    if (locked) {
+      var lb = $('lockbox'); lb.hidden = false;
+      var when = d.lock.at ? '<bdi dir="ltr">' + fmtDate(d.lock.at) + '</bdi>' : '';
+      lb.innerHTML = d.lock.reason === 'delivered'
+        ? 'الشحنة اتسلّمت' + (when ? ' بتاريخ ' + when : '') + ' — التتبع المباشر اتقفل، والمراحل تحت بتفضل ظاهرة.'
+        : (d.lock.reason === 'cancelled' ? 'النقلة ملغية — التتبع مقفول.' : 'صلاحية رابط التتبع خلصت (٣٠ يوم من إنشاء النقلة) — المراحل تحت بتفضل ظاهرة.');
+      $('mapbox').hidden = true;
+    } else {
+      $('lockbox').hidden = true; $('mapbox').hidden = false;
+    }
+
+    var ul = $('stages'); ul.innerHTML = '';
+    (d.stages || []).forEach(function (s) {
+      var li = document.createElement('li');
+      if (s.done) li.className = 'done';
+      var bb = document.createElement('b'); bb.textContent = s.label || ''; li.appendChild(bb);
+      var sm = document.createElement('small');
+      sm.textContent = s.done ? (s.at ? fmtDate(s.at) : 'تم') : 'لسه';
+      sm.setAttribute('dir', 'ltr'); sm.style.textAlign = 'right';
+      li.appendChild(sm); ul.appendChild(li);
+    });
+
+    if (!locked) drawMap(d);
+    var note = $('posnote');
+    if (locked) note.textContent = '';
+    else if (d.live) note.textContent = (d.live.state === 'live' ? 'آخر تحديث للموقع من ' : 'آخر موقع مسجّل من ') + (d.live.age_min || 0) + ' دقيقة.';
+    else note.textContent = d.location_locked ? 'الشحنة جارية بس لسه مفيش موقع مسجّل.' : 'مفيش موقع مسجّل للشحنة دي لحد الآن.';
+  }
+
+  function load() {
+    var apiUrl = watchTok ? ('/api/public/watch/' + encodeURIComponent(watchTok)) : ('/api/public/track/' + encodeURIComponent(code));
+    fetch(apiUrl, { headers: { 'X-Requested-With': 'app' } })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (!x.ok) { $('loading').hidden = true; $('dead').hidden = false; $('dead').textContent = (x.j && x.j.error) || 'الشحنة غير موجودة بهذا الكود.'; return; }
+        render(x.j);
+      })
+      .catch(function () { $('loading').hidden = true; $('dead').hidden = false; $('dead').textContent = 'تعذر تحميل بيانات الشحنة. جرّب تحديث الصفحة.'; });
+  }
+  load();
+  setInterval(function () { if (!document.hidden) load(); }, 20000);
+})();
+</script>
+</body>
+</html>

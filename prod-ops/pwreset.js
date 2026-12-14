@@ -1,0 +1,94 @@
+'use strict';
+// «نسيت كلمة المرور» (قرار المالك 51997993 عبر Main): استرجاع ذاتي بكود إيميل فقط.
+// القواعد: إيميل فقط، رسالة عامة دايمًا (ممنوع تسريب هل الحساب موجود)، كود 6 أرقام صالح 10 دقايق واستخدام واحد،
+// 5 محاولات كود كحد أقصى، فاصل 60 ثانية بين الطلبات و3 أكواد في الساعة لكل حساب، كل حاجة بتتسجل في audit،
+// والحسابات من غير إيميل خارج التدفق وتتعامل يدويًا من شاشة المستخدمين (نفس الرد العام بيرجع).
+// وكمان حسابا elhadidi (المالك) وadmin ممنوعين من الاسترجاع الذاتي نهائيًا ويتعاملوا يدويًا فقط (قرار المالك 52025663 عبر Main)، والرد العام بيفضل نفسه من غير كشف.
+// بعد النجاح: كل الجلسات القديمة بتتلغي، والأجهزة الموثوقة بتبطل تلقائيًا (بصمتها فيها هاش الباسورد)،
+// وبيتبعت إيميل تنبيه «اتغيرت كلمة مرورك» (best-effort)، وكلمة السر الجديدة بتعدي على سياسة password.js.
+const crypto = require('crypto'); const D = require('./db'); const ML = require('./mail'); const PW = require('./password');
+D.db.exec('CREATE TABLE IF NOT EXISTS pw_reset (user_id INTEGER PRIMARY KEY, hash TEXT NOT NULL, expires INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, sent_at INTEGER NOT NULL, req_count INTEGER NOT NULL DEFAULT 1, req_window INTEGER NOT NULL, verified INTEGER NOT NULL DEFAULT 0, rtoken TEXT)');
+{ const pc = new Set(D.db.prepare('PRAGMA table_info(pw_reset)').all().map((r) => r.name));
+  if (!pc.has('csalt')) D.db.exec('ALTER TABLE pw_reset ADD COLUMN csalt TEXT'); }   // 2026-12-08 (أمن): ملح عشوائي لكل كود
+D.db.exec('CREATE TABLE IF NOT EXISTS pw_email_req (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, email TEXT NOT NULL, phone TEXT, ip TEXT, at TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'pending\', decided_by TEXT, decided_at TEXT)');   // D8: طلبات إضافة إيميل لحساب قديم مالوش إيميل
+const TTL = 10 * 60 * 1000, MAX_TRIES = 5, COOLDOWN = 60 * 1000, MAX_REQ_HOUR = 3;
+const STAFF_ROLES = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data', 'hr'];
+const MANUAL_ONLY = ['elhadidi', 'admin']; // 52025663: المالك وadmin يدوي فقط، ممنوع الاسترجاع الذاتي
+const NO_EMAIL_MSG = 'الحساب ده مالوش إيميل — كلّم الدعم';
+const MANUAL_MSG = 'استرجاع كلمة المرور للحساب ده يدوي — كلّم الدعم';
+const GENERIC = 'لو الحساب ده موجود وله إيميل، هيوصله كود من 6 أرقام خلال دقايق. ما وصلكش؟ اتأكد من الاسم أو كلم مدير النظام.';
+const hashOf = (u, code, salt) => crypto.createHash('sha256').update(`${salt || ''}|${u.id}|${u.salt || ''}|${code}`).digest('hex');
+const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
+function findUser(key) {
+  const k = String(key || '').trim().toLowerCase(); if (!k || k.length > 120) return null;
+  return D.db.prepare('SELECT * FROM users WHERE (lower(username)=? OR lower(email)=? OR phone=?) AND active=1').get(k, k, k) || null;
+}
+async function mailTo(u, subject, lines, echoTag) {
+  if (process.env.DIZIEL_OTP_ECHO_FILE) { const m0 = echoTag || ((lines.join(' ').match(/\b\d{6}\b/) || [''])[0]); require('./otpecho').append(u.username, m0); return true; }
+  try { const m = ML.render(subject, lines); const r = await ML.send([{ to: String(u.email).trim(), subject, text: m.text, html: m.html }]); return !!r.sent; } catch { return false; }
+}
+// 1) طلب كود. بيرجّع نفس الرد العام في كل الحالات (موجود/مش موجود/مفيش إيميل/خنق) — مفيش أي فرق في الشكل أو التوقيت المتعمد.
+async function request(key) {
+  const u = findUser(key);
+  const em = u && String(u.email || '').trim();
+  if (!u) { D.audit('-', 'pw_reset_request', 'users', String(key).slice(0, 40), { sent: false, why: 'no_user' }); return { msg: GENERIC }; }
+  // قرار المالك (10 ديسمبر 2026): الحساب اللي مالوش إيميل بيشوف «الحساب ده مالوش إيميل — كلّم الدعم» بدل شاشة كود مستحيلة
+  if (!ML.EMAIL_RE.test(em)) { D.audit(u.username, 'pw_reset_request', 'users', u.username, { sent: false, why: 'no_email' }); return { msg: GENERIC, no_email: true, support: NO_EMAIL_MSG }; }
+  if (MANUAL_ONLY.includes(u.username)) { D.audit(u.username, 'pw_reset_request', 'users', u.username, { sent: false, why: 'manual_only' }); return { msg: GENERIC, no_email: true, support: MANUAL_MSG }; }
+  const now = Date.now(); const row = D.db.prepare('SELECT * FROM pw_reset WHERE user_id=?').get(u.id);
+  if (row && now - row.sent_at < COOLDOWN) { D.audit(u.username, 'pw_reset_request', 'users', u.username, { sent: false, why: 'cooldown' }); return { msg: GENERIC }; }
+  if (row && now - row.req_window < 3600000 && row.req_count >= MAX_REQ_HOUR) { D.audit(u.username, 'pw_reset_request', 'users', u.username, { sent: false, why: 'hourly_cap' }); return { msg: GENERIC }; }
+  const code = String(crypto.randomInt(100000, 1000000));
+  const csalt = crypto.randomBytes(12).toString('hex');
+  const cnt = row && now - row.req_window < 3600000 ? row.req_count + 1 : 1;
+  D.db.prepare('INSERT OR REPLACE INTO pw_reset(user_id,hash,expires,attempts,sent_at,req_count,req_window,verified,rtoken,csalt) VALUES(?,?,?,?,?,?,?,0,NULL,?)').run(u.id, hashOf(u, code, csalt), now + TTL, 0, now, cnt, now, csalt);
+  const ok = await mailTo(u, 'كود استرجاع كلمة المرور — ديزل', [`كود الاسترجاع: ${code}`, 'الكود صالح 10 دقايق ويُستخدم مرة واحدة.', 'لو ما طلبتش استرجاع كلمة المرور، تجاهل الرسالة وكلمة مرورك زي ما هي.']);
+  D.audit(u.username, 'pw_reset_request', 'users', u.username, { sent: ok, why: ok ? 'sent' : 'mail_failed' });
+  return { msg: GENERIC };
+}
+// 2) التحقق من الكود: يرجّع reset_token صالح لنفس مدة الكود، أو نفس الخطأ العام في كل حالات الفشل.
+function verify(key, code) {
+  const u = findUser(key); const c = String(code || '').replace(/\D/g, '');
+  const row = u && D.db.prepare('SELECT * FROM pw_reset WHERE user_id=?').get(u.id);
+  if (!row || Date.now() > row.expires || row.attempts >= MAX_TRIES || c.length !== 6) { if (row && c.length === 6) D.db.prepare('UPDATE pw_reset SET attempts=attempts+1 WHERE user_id=?').run(u.id); if (u) D.audit(u.username, 'pw_reset_code_fail', 'users', u.username, { tries: row ? row.attempts + 1 : 0 }); return null; }
+  const a = Buffer.from(hashOf(u, c, row.csalt || '')), b = Buffer.from(row.hash);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) { D.db.prepare('UPDATE pw_reset SET attempts=attempts+1 WHERE user_id=?').run(u.id); D.audit(u.username, 'pw_reset_code_fail', 'users', u.username, { tries: row.attempts + 1 }); return null; }
+  const tok = crypto.randomBytes(24).toString('hex');
+  D.db.prepare('UPDATE pw_reset SET verified=1, rtoken=? WHERE user_id=?').run(sha(tok), u.id);
+  D.audit(u.username, 'pw_reset_code_ok', 'users', u.username);
+  return tok;
+}
+// 3) تعيين كلمة المرور الجديدة بالـreset_token. استخدام واحد، وبيمسح كل الجلسات ويبعت تنبيه.
+async function confirm(token, pw1, pw2) {
+  const t = String(token || ''); if (!/^[a-f0-9]{48}$/.test(t)) return { error: 'انتهت صلاحية الاسترجاع. اطلب كود جديد.' };
+  const row = D.db.prepare('SELECT * FROM pw_reset WHERE rtoken=?').get(sha(t));
+  const u = row && D.db.prepare('SELECT * FROM users WHERE id=?').get(row.user_id);
+  if (!row || !u || !row.verified || Date.now() > row.expires) return { error: 'انتهت صلاحية الاسترجاع. اطلب كود جديد.' };
+  if (String(pw1) !== String(pw2)) return { error: 'كلمتا السر مش متطابقتين' };
+  const weak = PW.weakReason(String(pw1), { staff: STAFF_ROLES.includes(u.role), username: u.username, phone: u.phone, name: u.name });
+  if (weak) return { error: weak };
+  const hs = D.hashPw(String(pw1));
+  D.db.prepare('UPDATE users SET salt=?,hash=?,must_change=0 WHERE id=?').run(hs.salt, hs.hash, u.id);
+  D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id);   // إنهاء كل الجلسات القديمة
+  D.db.prepare('DELETE FROM pw_reset WHERE user_id=?').run(u.id);
+  D.bump(); D.audit(u.username, 'pw_reset_done', 'users', u.username);
+  await mailTo(u, 'اتغيرت كلمة مرور حسابك — ديزل', ['كلمة مرور حسابك اتغيرت دلوقتي، وكل الأجهزة اللي كانت داخلة اتخرجت.', 'لو إنت اللي عملت كده متعملش حاجة. لو مش إنت: كلم مدير النظام فورًا.'], 'RESETDONE');
+  return { ok: true };
+}
+// 4) «ضيف إيميل» (قرار المالك 10 ديسمبر): الحساب القديم اللي مالوش إيميل بيسجّل طلب برقم موبايله،
+// والإدارة بتفعّله من شاشة المستخدمين (بيوصلها إشعار). مش بنضيف الإيميل تلقائيًا: رقم الموبايل لوحده
+// مش إثبات كافي لهوية صاحب الحساب، وأي حد يعرف الرقم كان هيقدر ياخد الحساب.
+function emailRequest(key, email, ip) {
+  const ph = String(key || '').trim(), em = String(email || '').trim().toLowerCase();
+  const u = ph ? D.db.prepare('SELECT * FROM users WHERE phone=? AND active=1').get(ph) : null;
+  if (!u) { D.audit('-', 'pw_email_request', 'users', ph.slice(0, 40), { ok: false, why: 'no_phone' }); return { ok: false, msg: 'لا يوجد حساب نشط بهذا الرقم. تحقق من الرقم أو تواصل مع الدعم.' }; }
+  if (String(u.email || '').trim()) return { ok: false, msg: 'الحساب ده عليه إيميل بالفعل — استخدم «نسيت كلمة المرور».' };
+  if (!ML.EMAIL_RE.test(em)) return { ok: false, msg: 'اكتب الإيميل صح، مثال: name@gmail.com' };
+  if (D.db.prepare('SELECT 1 FROM users WHERE lower(email)=? AND id<>?').get(em, u.id)) return { ok: false, msg: 'الإيميل ده مسجل على حساب تاني. اكتب إيميلك انت.' };
+  const dup = D.db.prepare("SELECT 1 FROM pw_email_req WHERE user_id=? AND email=? AND status='pending'").get(u.id, em);
+  if (!dup) D.db.prepare('INSERT INTO pw_email_req(user_id,email,phone,ip,at,status) VALUES(?,?,?,?,?,?)').run(u.id, em, ph, String(ip || ''), D.now(), 'pending');
+  D.audit(u.username, 'pw_email_request', 'users', u.username, { email: em, ip: String(ip || '') });
+  return { ok: true, username: u.username, email: em, notify_admins: true, msg: 'طلبك اتسجل. الإدارة هتفعّل الإيميل على حسابك، وبعدها استخدم «نسيت كلمة المرور» عادي.' };
+}
+
+module.exports = { request, verify, confirm, emailRequest, GENERIC };

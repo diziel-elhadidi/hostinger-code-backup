@@ -1,0 +1,201 @@
+/* ============================================================================
+   tech-table.css — v1  (2026-12-08)
+   ----------------------------------------------------------------------------
+   مكوّن الجدول الموحّد لكل جداول لوحة /staff/.
+   ملف واحد مشترك — أي جدول بياخد الشكل ده من غير أي استايل محلي.
+
+   قواعد الملف:
+   1) كل القيم من identity-tokens.css. ممنوع أي لون مكتوب هنا (hex / rgb).
+   2) صفر box-shadow وصفر glow — الإحساس التكنولوجي من الدقة والحدود:
+      إطار مزدوج، أركان مقصوصة، عمود أرقام صفوف بخط مونو، رأس ثابت
+      بخط براند تحته، شبكة خفيفة في الرأس بس.
+   3) التحديد: خط براند على طرف الصف + خط براند تحت الرأس. مفيش إضاءة.
+   4) الأرقام والوحدات بخط مونو، وكل الخلايا بأرقام جدولية (tabular-nums).
+   ============================================================================ */
+
+/* ===== ١) متغيرات المكوّن (كلها مشتقة من توكنز الهوية، فبتتبدل لوحدها) ===== */
+:root{
+  --dz-tbl-frame: color-mix(in srgb, var(--id-brand) 52%, var(--id-card));      /* خط البراند الخارجي */
+  --dz-tbl-hair: var(--id-line);                                                /* خط الشعرة الداخلي */
+  --dz-tbl-grid: color-mix(in srgb, var(--id-line) 75%, transparent);           /* شبكة الرأس */
+  --dz-tbl-head-bg: color-mix(in srgb, var(--id-brand) 6%, var(--id-card));     /* خلفية الرأس */
+  --dz-tbl-zebra: color-mix(in srgb, var(--id-brand) 2.4%, var(--id-card));     /* صفوف متبادلة */
+  --dz-tbl-accent: color-mix(in srgb, var(--id-brand) 44%, var(--id-card));     /* خط طرف الصف */
+  --dz-tbl-mono: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", "Liberation Mono", monospace;
+  --dz-tbl-cut: 12px;    /* مقاس القص في الأركان */
+  --dz-tbl-gap: 3px;     /* المسافة بين الخط الخارجي والشعرة الداخلية */
+  --dz-tbl-num: 2.5em;   /* عرض عمود أرقام الصفوف */
+}
+
+/* ===== ٢) الإطار المزدوج + الأركان المقصوصة ===== */
+.tbl{
+  background: var(--id-card);
+  border: 1px solid var(--dz-tbl-frame);
+  border-radius: 0;
+  padding: var(--dz-tbl-gap);
+  box-shadow: none;
+  clip-path: polygon(
+    var(--dz-tbl-cut) 0,
+    calc(100% - var(--dz-tbl-cut)) 0,
+    100% var(--dz-tbl-cut),
+    100% calc(100% - var(--dz-tbl-cut)),
+    calc(100% - var(--dz-tbl-cut)) 100%,
+    var(--dz-tbl-cut) 100%,
+    0 calc(100% - var(--dz-tbl-cut)),
+    0 var(--dz-tbl-cut)
+  );
+}
+/* الخط الداخلي (شعرة) على الجدول نفسه */
+.tbl > table,
+table.tbl,
+.tf-tbl{
+  border: 1px solid var(--dz-tbl-hair);
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  background: transparent;
+}
+
+/* ===== ٣) الرأس الثابت: خلفية خفيفة + شبكة + خط براند تحته ===== */
+.tbl thead th,
+.tf-tbl thead th{
+  background: var(--dz-tbl-head-bg);
+  color: var(--id-text-2);
+  font-family: var(--dz-tbl-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  line-height: 1.5;
+  padding: 9px 10px;
+  text-align: start;
+  vertical-align: middle;
+  white-space: nowrap;
+  border: 0;
+  border-bottom: 2px solid var(--dz-tbl-frame);
+  border-inline-end: 1px solid var(--dz-tbl-grid);
+}
+.tbl thead th:last-child,
+.tf-tbl thead th:last-child{ border-inline-end: 0; }
+/* الرأس الثابت: صف العناوين بس (صف الفلاتر تحته بيتحرك عادي، ما يلبسش عليه) */
+.tbl thead tr:first-child th,
+.tf-tbl thead tr:first-child th{ position: sticky; top: 0; z-index: 3; }
+.tbl thead tr:not(:first-child) th,
+.tf-tbl thead tr:not(:first-child) th{ position: static; }
+
+/* ===== ٤) الصفوف: فاصل شعرة + خط براند على طرف الصف ===== */
+.tbl tbody td,
+.tf-tbl tbody td{
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--dz-tbl-hair);
+  border-inline-end: 1px solid transparent;
+  color: var(--id-text);
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+}
+.tbl tbody tr:last-child td,
+.tf-tbl tbody tr:last-child td{ border-bottom: 0; }
+.tbl tbody tr:nth-child(even) td{ background: var(--dz-tbl-zebra); }
+
+/* التحديد: خط براند على طرف الصف (شمال الصف في RTL) — من غير أي إضاءة */
+.tbl tbody tr td:last-child,
+.tf-tbl tbody tr td:last-child{ position: relative; }
+.tbl tbody tr td:last-child::after,
+.tf-tbl tbody tr td:last-child::after{
+  content: "";
+  position: absolute;
+  inset-inline-end: 0; top: 0; bottom: 0;
+  width: 2px;
+  background: var(--dz-tbl-accent);
+  pointer-events: none;
+}
+.tbl tbody tr:hover td:last-child::after,
+.tf-tbl tbody tr:hover td:last-child::after{ background: var(--id-brand); }
+
+/* نفس خط التحديد على بداية الصف (العمود الأول) — ظاهر دايمًا حتى لو الجدول بيتحرك أفقيًا */
+.tbl:not(.stmt) tbody td:first-child::after,
+.tf-tbl tbody td:first-child::after{
+  content: "";
+  position: absolute;
+  inset-inline-start: 0; top: 0; bottom: 0;
+  width: 2px;
+  background: var(--dz-tbl-accent);
+  pointer-events: none;
+}
+.tbl:not(.stmt) tbody tr:hover td:first-child::after,
+.tf-tbl tbody tr:hover td:first-child::after{ background: var(--id-brand); }
+/* خلية الرأس الأولى: نفس الخط، فتبقى سكة واحدة من الرأس لآخر صف */
+.tbl thead tr:first-child th:first-child,
+.tf-tbl thead tr:first-child th:first-child{ border-inline-start: 2px solid var(--id-brand); }
+
+/* ===== ٥) عمود أرقام الصفوف بخط مونو ===== */
+.tbl tbody,
+.tf-tbl tbody{ counter-reset: dzrow; }
+.tbl tbody tr,
+.tf-tbl tbody tr{ counter-increment: dzrow; }
+.tbl:not(.stmt) tbody td:first-child,
+.tf-tbl tbody td:first-child{
+  position: relative;
+  padding-inline-start: calc(var(--dz-tbl-num) + 10px);
+}
+.tbl:not(.stmt) tbody td:first-child::before,
+.tf-tbl tbody td:first-child::before{
+  content: counter(dzrow);
+  position: absolute;
+  inset-inline-start: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--dz-tbl-mono);
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--id-muted);
+  opacity: .8;
+  pointer-events: none;
+}
+
+/* ===== ٦) الأرقام والوحدات بخط مونو ===== */
+.tbl td.num, .tbl td.n, .tbl td.money, .tbl td.qty, .tbl td.amt,
+.tbl td[dir="ltr"],
+.tbl tfoot td,
+.tbl td .num, .tbl td b.num, .tbl td small.num,
+.tf-tbl td.num, .tf-tbl td[dir="ltr"]{
+  font-family: var(--dz-tbl-mono);
+  font-variant-numeric: tabular-nums;
+}
+.tbl tfoot td{
+  border-top: 2px solid var(--dz-tbl-frame);
+  background: var(--dz-tbl-head-bg);
+  color: var(--id-text-2);
+  font-weight: 700;
+}
+
+/* ===== ٧) شارات الحالة الموحدة ===== */
+body.brand .tbl .badge, body.brand .tf-tbl .badge,
+html[data-theme="dark"] body.brand .tbl .badge, html[data-theme="dark"] body.brand .tf-tbl .badge,
+.tbl .badge, .tf-tbl .badge{
+  display: inline-block;
+  font-family: var(--dz-tbl-mono);
+  font-size: 10.5px;
+  line-height: 1.6;
+  letter-spacing: .02em;
+  padding: 1px 7px;
+  border-radius: 3px;
+  border: 1px solid var(--id-brand-line);
+  background: var(--id-brand-soft);
+  color: var(--id-brand-ink);
+}
+
+/* ===== ٨) نهايات آمنة ===== */
+.tbl *{ box-shadow: none !important; }            /* صفر ظل جوه أي جدول */
+@media print{
+  .tbl{ clip-path: none; padding: 0; border: 0; }
+  .tbl thead th{ position: static; }
+  .tbl tbody td:first-child::before{ display: none; }
+  .tbl tbody td:first-child{ padding-inline-start: inherit; }
+}
+@media (max-width: 520px){
+  :root{ --dz-tbl-cut: 9px; --dz-tbl-num: 2.1em; }
+  .tbl thead th, .tf-tbl thead th{ padding: 8px; font-size: 11px; }
+  .tbl tbody td, .tf-tbl tbody td{ padding: 7px 8px; }
+}
