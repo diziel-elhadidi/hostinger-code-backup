@@ -1,0 +1,122 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سجل التعديلات — ديزل</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#101828;--mut:#667085;--line:#e4e7ec;--acc:#0b5fff;--warn:#b42318;--ok:#067647}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+  header{background:#0f172a;color:#fff;padding:14px 20px;display:flex;align-items:center;gap:12px}
+  header h1{font-size:17px;margin:0;font-weight:600}
+  header .sub{color:#98a2b3;font-size:12px}
+  main{max-width:1180px;margin:18px auto;padding:0 16px 60px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+  .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+  .f{display:flex;flex-direction:column;gap:4px}
+  .f label{font-size:12px;color:var(--mut)}
+  .f input{height:34px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font:inherit;background:#fff;min-width:140px}
+  button{height:34px;border:0;border-radius:8px;background:var(--acc);color:#fff;padding:0 16px;font:inherit;cursor:pointer}
+  button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{background:#eef4ff;color:#1849a9;border-radius:999px;padding:3px 10px;font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#f9fafb;color:var(--mut);font-weight:600;font-size:12px;white-space:nowrap}
+  tr:hover td{background:#fbfcfe}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+  .before{color:var(--warn);text-decoration:line-through;opacity:.85}
+  .after{color:var(--ok);font-weight:600}
+  .tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11px;border:1px solid var(--line);color:var(--mut)}
+  .tag.agent{background:#f4f3ff;color:#5925dc;border-color:#e9d7fe}
+  .tag.human{background:#ecfdf3;color:#067647;border-color:#abefc6}
+  .empty{padding:28px;text-align:center;color:var(--mut)}
+  .err{background:#fef3f2;color:#b42318;border:1px solid #fecdca;border-radius:10px;padding:12px;margin-bottom:12px}
+  footer{color:var(--mut);font-size:12px;text-align:center;margin-top:18px}
+</style>
+</head>
+<body>
+<header>
+  <h1>سجل التعديلات</h1>
+  <span class="sub">كل تعديل: مين، إنسان ولا وكيل، الحقل، قبل، بعد، المهمة، والسبب</span>
+</header>
+<main>
+  <div class="card">
+    <div class="filters">
+      <div class="f"><label for="entity">الكيان</label><input id="entity" placeholder="مثال: offers"></div>
+      <div class="f"><label for="user">المستخدم</label><input id="user" placeholder="اسم المستخدم"></div>
+      <div class="f"><label for="task">المهمة</label><input id="task" placeholder="TK-096"></div>
+      <div class="f"><label for="from">من تاريخ</label><input id="from" type="date"></div>
+      <div class="f"><label for="to">إلى تاريخ</label><input id="to" type="date"></div>
+      <div class="f"><label>&nbsp;</label><button id="go">تحديث</button></div>
+      <div class="f"><label>&nbsp;</label><button id="reset" class="ghost">مسح الفلاتر</button></div>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div id="err"></div>
+  <div class="card" style="padding:0;overflow:auto">
+    <table>
+      <thead><tr>
+        <th>الوقت (القاهرة)</th><th>المستخدم</th><th>الفاعل</th><th>الكيان</th><th>الحقل</th><th>قبل</th><th>بعد</th><th>المهمة</th><th>السبب</th>
+      </tr></thead>
+      <tbody id="rows"><tr><td colspan="9" class="empty">جارٍ التحميل…</td></tr></tbody>
+    </table>
+  </div>
+  <footer>المصدر: جدول التدقيق (append-only) — صف لكل حقل اتغير. التوقيت معروض بتوقيت القاهرة.</footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function cairo(at){
+  if(!at) return '—';
+  const t = String(at); const iso = t.indexOf('T') > -1 ? t : t.replace(' ', 'T') + 'Z';
+  const d = new Date(iso);
+  if (isNaN(d)) return t;
+  return d.toLocaleString('ar-EG', { timeZone:'Africa/Cairo', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false });
+}
+async function load(){
+  const q = new URLSearchParams();
+  const map = { entity:'entity', user:'user', task:'task_ref', from:'from', to:'to' };
+  for (const [id,k] of Object.entries(map)) { const v = $(id).value.trim(); if (v) q.set(k, v); }
+  q.set('limit','300');
+  $('err').innerHTML = '';
+  $('rows').innerHTML = '<tr><td colspan="9" class="empty">جارٍ التحميل…</td></tr>';
+  try {
+    const r = await fetch('/api/guard/changes?' + q.toString(), { credentials:'same-origin', headers:{'X-Requested-With':'app'} });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j && j.error ? j.error : ('HTTP ' + r.status));
+    render(j.rows || [], j);
+  } catch (e) {
+    $('rows').innerHTML = '<tr><td colspan="9" class="empty">مفيش صفوف.</td></tr>';
+    $('err').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+  }
+}
+function render(rows, meta){
+  const agents = rows.filter(r => r.actor === 'agent').length;
+  const humans = rows.length - agents;
+  $('chips').innerHTML = [
+    'التعديلات: ' + (meta.count != null ? meta.count : rows.length),
+    'بشر: ' + humans,
+    'وكلاء: ' + agents
+  ].map(t => '<span class="chip">' + esc(t) + '</span>').join('');
+  if (!rows.length) { $('rows').innerHTML = '<tr><td colspan="9" class="empty">مفيش تعديلات مطابقة للفلتر.</td></tr>'; return; }
+  $('rows').innerHTML = rows.map(r => '<tr>' +
+    '<td class="mono">' + esc(cairo(r.at)) + '</td>' +
+    '<td>' + esc(r.user || '—') + '</td>' +
+    '<td><span class="tag ' + (r.actor === 'agent' ? 'agent' : 'human') + '">' + (r.actor === 'agent' ? 'وكيل' : 'إنسان') + '</span></td>' +
+    '<td class="mono">' + esc(r.entity || '—') + (r.code ? '<div style="color:#667085">' + esc(r.code) + '</div>' : '') + '</td>' +
+    '<td class="mono">' + esc(r.field || '—') + '</td>' +
+    '<td class="mono before">' + esc(r.before === '' || r.before == null ? '—' : r.before) + '</td>' +
+    '<td class="mono after">' + esc(r.after === '' || r.after == null ? '—' : r.after) + '</td>' +
+    '<td class="mono">' + esc(r.task_ref || '—') + '</td>' +
+    '<td>' + esc(r.reason || '—') + '</td>' +
+  '</tr>').join('');
+}
+$('go').onclick = load;
+$('reset').onclick = () => { ['entity','user','task','from','to'].forEach(id => $(id).value = ''); load(); };
+['entity','user','task'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') load(); }));
+load();
+</script>
+</body>
+</html>

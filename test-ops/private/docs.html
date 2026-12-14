@@ -1,0 +1,124 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المستندات — ديزل</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#101828;--mut:#667085;--line:#e4e7ec;--acc:#0b5fff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.7 system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+  header{background:#0f172a;color:#fff;padding:14px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  header h1{font-size:17px;margin:0;font-weight:600}
+  header .sub{color:#98a2b3;font-size:12px}
+  .wrap{display:grid;grid-template-columns:320px 1fr;gap:14px;max-width:1280px;margin:16px auto;padding:0 16px 60px;align-items:start}
+  @media(max-width:860px){.wrap{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+  input,select{height:34px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font:inherit;background:#fff;width:100%}
+  .filters{display:flex;gap:8px;margin-bottom:10px}
+  .list{display:flex;flex-direction:column;gap:6px;max-height:70vh;overflow:auto}
+  .item{padding:9px 10px;border:1px solid var(--line);border-radius:9px;cursor:pointer}
+  .item:hover{background:#f8fafc}
+  .item.on{border-color:var(--acc);background:#eef4ff}
+  .item b{display:block;font-size:13px}
+  .item small{color:var(--mut);font-size:11.5px}
+  .pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;border:1px solid var(--line);color:var(--mut);margin-inline-start:6px}
+  .pill.ok{background:#ecfdf3;color:#067647;border-color:#abefc6}
+  .doc h1{font-size:22px;margin:6px 0 10px}
+  .doc h2{font-size:17px;margin:22px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  .doc h3{font-size:15px;margin:16px 0 6px}
+  .doc p{margin:8px 0}
+  .doc ul,.doc ol{margin:8px 24px}
+  .doc code{background:#f2f4f7;border-radius:4px;padding:1px 5px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+  .doc pre{background:#0f172a;color:#e4e7ec;padding:12px;border-radius:10px;overflow:auto}
+  .doc pre code{background:none;color:inherit;padding:0}
+  .doc table{border-collapse:collapse;width:100%;margin:10px 0;font-size:13px}
+  .doc th,.doc td{border:1px solid var(--line);padding:6px 9px;text-align:right}
+  .doc th{background:#f9fafb}
+  .doc blockquote{border-inline-start:3px solid var(--acc);margin:10px 0;padding:2px 12px;color:var(--mut)}
+  .meta{color:var(--mut);font-size:12px;margin-bottom:12px}
+  .empty{color:var(--mut);padding:30px;text-align:center}
+  .err{background:#fef3f2;color:#b42318;border:1px solid #fecdca;border-radius:10px;padding:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>المستندات</h1>
+  <span class="sub">توثيق النظام، خطط العرض، عقود الـAPI، والفهارس — القراءة لكل الموظفين</span>
+</header>
+<div class="wrap">
+  <div class="card">
+    <div class="filters">
+      <select id="cat"><option value="">كل التصنيفات</option></select>
+    </div>
+    <input id="q" placeholder="بحث في العنوان أو المحتوى…">
+    <div class="list" id="list" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <div id="reader"><div class="empty">اختار مستند من القايمة.</div></div>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function inline(s){
+  let x = esc(s);
+  x = x.replace(/`([^`]+)`/g, '<code>$1</code>');
+  x = x.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  x = x.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  return x;
+}
+function md(src){
+  const lines = String(src || '').replace(/\r/g, '').split('\n');
+  const out = []; let i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^```/.test(l)) { const buf = []; i++; while (i < lines.length && !/^```/.test(lines[i])) { buf.push(lines[i]); i++; } i++; out.push('<pre><code>' + esc(buf.join('\n')) + '</code></pre>'); continue; }
+    if (/^\s*\|/.test(l) && i + 1 < lines.length && /^\s*\|[\s:|-]+\|?\s*$/.test(lines[i+1])) {
+      const head = l.split('|').slice(1, -1).map(s => s.trim()); i += 2; const rows = [];
+      while (i < lines.length && /^\s*\|/.test(lines[i])) { rows.push(lines[i].split('|').slice(1, -1).map(s => s.trim())); i++; }
+      out.push('<table><thead><tr>' + head.map(h => '<th>' + inline(h) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(c => '<td>' + inline(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table>');
+      continue;
+    }
+    let m = /^(#{1,4})\s+(.*)$/.exec(l);
+    if (m) { const n = m[1].length; out.push('<h' + n + '>' + inline(m[2]) + '</h' + n + '>'); i++; continue; }
+    if (/^>\s?/.test(l)) { const buf = []; while (i < lines.length && /^>\s?/.test(lines[i])) { buf.push(lines[i].replace(/^>\s?/, '')); i++; } out.push('<blockquote>' + inline(buf.join(' ')) + '</blockquote>'); continue; }
+    if (/^\s*([-*]|\d+\.)\s+/.test(l)) { const ord = /^\s*\d+\./.test(l); const buf = []; while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i])) { buf.push('<li>' + inline(lines[i].replace(/^\s*([-*]|\d+\.)\s+/, '')) + '</li>'); i++; } out.push('<' + (ord ? 'ol' : 'ul') + '>' + buf.join('') + '</' + (ord ? 'ol' : 'ul') + '>'); continue; }
+    if (!l.trim()) { i++; continue; }
+    const buf = []; while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|```|>|\s*([-*]|\d+\.)\s|\s*\|)/.test(lines[i])) { buf.push(lines[i]); i++; }
+    out.push('<p>' + inline(buf.join(' ')) + '</p>');
+  }
+  return out.join('\n');
+}
+let current = null;
+async function loadList(){
+  const p = new URLSearchParams();
+  if ($('cat').value) p.set('category', $('cat').value);
+  if ($('q').value.trim()) p.set('q', $('q').value.trim());
+  const r = await fetch('/api/library?' + p.toString(), { credentials:'same-origin', headers:{'X-Requested-With':'app'} });
+  const j = await r.json();
+  if (!r.ok) { $('list').innerHTML = '<div class="err">' + esc(j.error || r.status) + '</div>'; return; }
+  const sel = $('cat');
+  if (sel.options.length <= 1 && j.categories) j.categories.forEach(c => { const o = document.createElement('option'); o.value = c.category; o.textContent = c.category + ' (' + c.n + ')'; sel.appendChild(o); });
+  if (!j.count) { $('list').innerHTML = '<div class="empty">مفيش مستندات.</div>'; return; }
+  $('list').innerHTML = j.rows.map(d => '<div class="item' + (current === d.code ? ' on' : '') + '" data-code="' + esc(d.code) + '">' +
+    '<b>' + esc(d.title) + '</b>' +
+    '<small>' + esc(d.category) + ' · إصدار ' + esc(d.version) + ' · ' + esc(String(d.updated_at || '').slice(0, 10)) + ' · ' + esc(d.updated_by || '') +
+    '<span class="pill' + (d.status === 'معتمد' ? ' ok' : '') + '">' + esc(d.status) + '</span></small></div>').join('');
+  [...document.querySelectorAll('.item')].forEach(el => el.onclick = () => open(el.dataset.code));
+}
+async function open(code){
+  current = code; loadList();
+  const r = await fetch('/api/library/' + encodeURIComponent(code), { credentials:'same-origin', headers:{'X-Requested-With':'app'} });
+  const j = await r.json();
+  if (!r.ok) { $('reader').innerHTML = '<div class="err">' + esc(j.error || r.status) + '</div>'; return; }
+  const d = j.doc;
+  $('reader').innerHTML = '<div class="meta">' + esc(d.category) + ' · ' + esc(d.code) + ' · إصدار ' + esc(d.version) + ' · ' + esc(d.status) + ' · آخر تحديث ' + esc(String(d.updated_at || '').replace('T', ' ').slice(0, 16)) + ' — ' + esc(d.updated_by || '') + '</div><div class="doc">' + md(d.content) + '</div>';
+  document.querySelector('.doc h1')?.scrollIntoView({ block:'start' });
+}
+$('cat').onchange = loadList;
+let t = null; $('q').oninput = () => { clearTimeout(t); t = setTimeout(loadList, 250); };
+loadList();
+</script>
+</body>
+</html>

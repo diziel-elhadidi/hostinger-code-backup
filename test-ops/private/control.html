@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ديزل — غرفة تحكم المالك</title>
+<link rel="stylesheet" href="/identity-tokens.css?v=3f6ca88b">
+<link rel="stylesheet" href="/tech-table.css?v=c064d3ed">
+<link rel="stylesheet" href="/style.css?v=3f6ca88b">
+<style>
+  html,body{margin:0;width:100%!important;max-width:none!important;display:block!important;background:#0B1B24!important;color:#E9F3F6}
+  body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:14px}
+  .cw{max-width:1260px;margin:0 auto;padding:14px 16px 70px}
+  .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0 12px;border-bottom:1px solid #1F4556}
+  .top .t{font-weight:900;font-size:20px;letter-spacing:.2px}
+  .top .s{font-size:12px;color:#93AEBA;margin-top:3px}
+  .sp{flex:1}
+  .btn{border:1px solid #24576B;background:#12313F;color:#E9F3F6;border-radius:10px;padding:7px 13px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+  .btn:hover{background:#173F51}
+  .btn.on{background:#00C2CB;border-color:#00C2CB;color:#06202B}
+  .btn.danger{border-color:#E2574C;color:#FF8A80;background:#2A1614}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+  .card{background:#0F2C3C;border:1px solid #1F4556;border-radius:14px;padding:14px 16px;margin-bottom:12px}
+  .card h3{margin:0 0 4px;font-size:15px;color:#E9F3F6}
+  .card .muted{margin-bottom:8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(196px,1fr));gap:10px;margin-bottom:12px}
+  .kpi{padding:13px 14px;border:1px solid #24576B;border-radius:12px;background:#12313F}
+  .kpi .n{font-size:26px;font-weight:900;line-height:1.15;color:#E9F3F6}
+  .kpi .n.ok{color:#7BE0A2}
+  .kpi .n.bad{color:#FF8A80}
+  .kpi .l{font-size:12px;color:#B9CED7;margin-top:4px;font-weight:700}
+  .kpi .x{font-size:11.5px;color:#93AEBA;margin-top:6px;line-height:1.6}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:9px 8px;border-bottom:1px solid #1B3D4E;text-align:start;vertical-align:top}
+  th{font-size:11.5px;color:#93AEBA;font-weight:800;background:#0C2634}
+  tbody tr:hover td,table tr:hover td{background:#123444}
+  .muted{color:#93AEBA;font-size:12.5px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800;border:1px solid #24576B}
+  .ok{color:#7BE0A2;border-color:#2F7D52}
+  .warn{color:#FFD479;border-color:#8A6A1F}
+  .bad{color:#FF8A80;border-color:#8C3B34}
+  input[type=search],input[type=text],input[type=password],select{background:#0C2634;border:1px solid #24576B;color:#E9F3F6;border-radius:9px;padding:9px 11px;font:inherit;font-size:13px;min-width:170px}
+  input::placeholder{color:#7C97A3}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .row>input,.row>select{width:auto!important}
+  .row input[type=search]{flex:1 1 260px;min-width:220px}
+  .row select{flex:0 0 220px}
+  .links{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:9px}
+  .links a{padding:12px 13px;border:1px solid #24576B;border-radius:11px;text-decoration:none;color:#E9F3F6;font-size:13px;font-weight:800;background:#12313F}
+  .links a:hover{background:#173F51;border-color:#00C2CB}
+  .notice{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#2A2415;border:1px solid #8A6A1F;color:#FFD479;border-radius:12px;padding:10px 13px;margin-bottom:12px;font-size:12.5px;font-weight:700}
+  .hide{display:none!important}
+  .err{color:#FF8A80;font-size:12px}
+</style>
+</head>
+<body>
+<div class="cw">
+  <div class="top">
+    <div>
+      <div class="t">غرفة تحكم المالك</div>
+      <div class="s" id="sub">بيحمّل…</div>
+    </div>
+    <div class="sp"></div>
+    <a class="btn" href="/staff/#/hq">المقر ←</a>
+    <button class="btn" id="refresh">تحديث</button>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div id="view"><div class="card">بيحمّل…</div></div>
+</div>
+<script src="/control.js?v=6"></script>
+</body>
+</html>

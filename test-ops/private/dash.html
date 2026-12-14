@@ -1,0 +1,252 @@
+<!doctype html>
+<html dir="rtl" lang="ar"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>سجل البنود — ديزل</title>
+<style>
+:root{--navy:#0b2240;--teal:#0f766e;--amber:#b45309;--red:#b91c1c;--line:#dbe4ee;--bg:#f4f7fb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#12232e;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.6}
+header{background:linear-gradient(160deg,#0b2240,#123b63);color:#fff;padding:18px 16px 14px}
+header h1{margin:0 0 4px;font-size:20px}
+header .sub{opacity:.85;font-size:12.5px}
+.kpis{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.kpi{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:11px;padding:7px 11px;font-size:12px}
+.kpi b{font-size:18px;display:block;line-height:1.15}
+.kpi.warn{background:rgba(185,28,28,.35);border-color:rgba(255,255,255,.25)}
+main{padding:12px;max-width:1200px;margin:0 auto 40px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 14px}
+.bar input,.bar select{font:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:#fff;min-width:0}
+.bar input[type=search]{flex:1 1 180px}
+.bar select{flex:1 1 120px;max-width:46%}
+.bar a.btn,.bar button{font:inherit;font-size:13px;padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--navy);text-decoration:none;cursor:pointer}
+.bar a.btn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+section{background:#fff;border:1px solid var(--line);border-radius:13px;padding:11px 11px 4px;margin:10px 0;box-shadow:0 1px 2px rgba(11,34,64,.04)}
+section h2{font-size:14.5px;margin:0 0 6px;color:var(--navy);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.n{background:var(--navy);color:#fff;border-radius:7px;font-size:12px;padding:1px 8px;font-weight:700}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 8px}
+.chip{font-size:11px;border-radius:999px;padding:1px 8px;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}
+.chip.s-خلص{background:#ecfdf5;color:#047857;border-color:#a7f3d0}
+.chip.s-شغال{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+.chip.s-مفتوح{background:#fefce8;color:#a16207;border-color:#fde68a}
+.chip.s-موقوف{background:#fff7ed;color:#c2410c;border-color:#fed7aa}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:right;font-size:11px;color:#64748b;font-weight:600;padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 6px;border-bottom:1px solid #eef2f7;vertical-align:top}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#f8fafc}
+td.c{white-space:nowrap;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--teal);font-weight:600}
+.st{font-size:11px;border-radius:7px;padding:1px 7px;white-space:nowrap;display:inline-block}
+.st.خلص{background:#ecfdf5;color:#047857}.st.شغال{background:#eff6ff;color:#1d4ed8}
+.st.مفتوح{background:#fefce8;color:#a16207}.st.ext{background:#fff7ed;color:#c2410c}
+.own{font-size:11px;color:#334155;white-space:nowrap}
+.rev-none{color:var(--red);font-size:11px;font-weight:600;white-space:nowrap}
+.rev-ok{color:#047857;font-size:11px}
+.std{font-size:11px;color:#475569;white-space:nowrap}
+.nolink{color:#94a3b8;font-size:11px}
+.star{color:var(--amber);font-size:11px;margin-inline-start:4px}
+a.ev{color:var(--teal);font-size:12px;text-decoration:none;border-bottom:1px dotted var(--teal)}
+.legacy{font-size:10px;color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;padding:0 6px;margin-inline-start:5px}
+.edit{font-size:11px;color:var(--navy);background:#eef2f7;border:1px solid var(--line);border-radius:7px;padding:1px 7px;cursor:pointer}
+.empty{padding:26px;text-align:center;color:#64748b;font-size:13px}
+dialog{border:none;border-radius:14px;padding:0;max-width:520px;width:calc(100% - 24px);box-shadow:0 20px 60px rgba(11,34,64,.25)}
+dialog::backdrop{background:rgba(11,34,64,.45)}
+.dlg-h{background:var(--navy);color:#fff;padding:12px 14px;font-size:14px;font-weight:600}
+.dlg-b{padding:14px;display:grid;gap:10px}
+.dlg-b label{font-size:12px;color:#334155;display:grid;gap:4px}
+.dlg-b input,.dlg-b select,.dlg-b textarea{font:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;width:100%}
+.dlg-b textarea{min-height:64px;resize:vertical}
+.dlg-f{display:flex;gap:8px;justify-content:flex-start;padding:0 14px 14px}
+.dlg-f button{font:inherit;font-size:13px;padding:8px 16px;border-radius:9px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.dlg-f button.pri{background:var(--teal);color:#fff;border-color:var(--teal)}
+.hint{font-size:11px;color:#64748b}
+#toast{position:fixed;inset-inline:12px;bottom:14px;background:#0b2240;color:#fff;padding:11px 14px;border-radius:11px;font-size:13px;display:none;z-index:9}
+#toast.err{background:#7f1d1d}
+@media(max-width:640px){
+ body{overflow-x:hidden}
+ th.h-o,td.h-o,th.h-s,td.h-s{display:none}
+ table{table-layout:fixed;width:100%}
+ th:nth-child(1),td:nth-child(1){width:62px}
+ th:nth-child(3),td:nth-child(3){width:56px}
+ th:nth-child(5),td:nth-child(5){width:72px}
+ td.c{font-size:9.5px;white-space:normal;word-break:break-all}
+ .rev-none,.rev-ok{white-space:normal;font-size:10px;line-height:1.25}
+ .st{font-size:10px;padding:1px 5px;white-space:normal}
+ td{padding:7px 4px}
+}
+@media print{
+ body{background:#fff}header{background:#0b2240 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ section{break-inside:avoid;box-shadow:none}.bar,.edit,#toast{display:none}
+}
+</style></head>
+<body>
+<header>
+  <h1 id="ttl">سجل البنود</h1>
+  <div class="sub" id="sub">تحميل…</div>
+  <div class="kpis" id="kpis"></div>
+</header>
+<main>
+  <div class="bar">
+    <a class="btn" id="v-int" href="/dashboard/">الداخلية — 594</a>
+    <a class="btn" id="v-ext" href="/dashboard/external">الخارجية — 562</a>
+    <input type="search" id="q" placeholder="ابحث في البند أو الرقم…">
+    <select id="f-section"><option value="">كل الأقسام</option></select>
+    <select id="f-status"><option value="">كل الحالات</option></select>
+  </div>
+  <div id="body"><div class="empty">تحميل…</div></div>
+</main>
+<dialog id="dlg">
+  <form method="dialog" id="frm">
+    <div class="dlg-h" id="dlg-h">تعديل بند</div>
+    <div class="dlg-b">
+      <label>الحالة<select id="e-status"></select></label>
+      <label>المسؤول<select id="e-owner"></select></label>
+      <label>لينك الدليل<input id="e-ev" dir="ltr" placeholder="https://…"></label>
+      <div class="hint">التحويل لـ«خلص» محتاج مراجعة كاملة (مين راجع + التاريخ + دليل المراجعة) — القاعدة مفعّلة في قاعدة البيانات نفسها.</div>
+      <label>مين راجع<input id="e-by" placeholder="اسم المراجع"></label>
+      <label>تاريخ المراجعة<input id="e-at" dir="ltr" placeholder="2026-12-11"></label>
+      <label>دليل المراجعة<textarea id="e-rev" placeholder="لينك أو مرجع المراجعة"></textarea></label>
+    </div>
+    <div class="dlg-f"><button class="pri" value="save" id="b-save">حفظ</button><button value="cancel">إلغاء</button></div>
+  </form>
+</dialog>
+<div id="toast"></div>
+<script>
+(function(){
+  var EXT = /\/external\/?$/.test(location.pathname);
+  var STATUS = [], OWNERS = [], ITEMS = [], CANWRITE = false;
+  var $ = function(s){ return document.querySelector(s); };
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function toast(m,err){ var t=$('#toast'); t.textContent=m; t.className=err?'err':''; t.style.display='block'; clearTimeout(t._t); t._t=setTimeout(function(){t.style.display='none';},4000); }
+  function api(path,opt){ return fetch('/api/dashboard/'+path, Object.assign({credentials:'same-origin',headers:{'Content-Type':'application/json'}},opt||{})).then(function(r){
+    if(r.status===401){ location.href='/'; throw new Error('محتاج تسجيل دخول'); }
+    return r.json().then(function(j){ if(!r.ok) throw new Error((j&&j.error)||('خطأ '+r.status)); return j; });
+  }); }
+  function stClass(s){ return s==='خلص'?'خلص':s==='شغال'?'شغال':s==='مفتوح'?'مفتوح':'ext'; }
+  function star(it){ return it.is_external? '<span class="star" title="معلَّم للعرض الخارجي">★</span>' : ''; }
+  function reviewer(it){
+    if(it.reviewed_by) return '<span class="rev-ok" title="'+esc(it.reviewed_at||'')+'">'+esc(it.reviewed_by)+'</span>';
+    return '<span class="rev-none">بدون مراجعة</span>';
+  }
+  function std(it){ return it.standard_name ? '<span class="std" title="'+esc(it.standard_version||'')+'">'+esc(it.standard_name)+'</span>' : '<span class="std" title="كود غير معرّف في جدول المعايير: '+esc(it.standard_code||'فاضي')+'">—</span>'; }
+  function ev(it){ return it.has_link ? '<a class="ev" href="'+esc(it.evidence_url)+'" target="_blank" rel="noopener">الدليل</a>' : '<span class="nolink">مفيش لينك</span>'; }
+
+  function renderKpis(t){
+    $('#kpis').innerHTML =
+      '<div class="kpi"><b>'+t.items+'</b>إجمالي البنود</div>'+
+      '<div class="kpi"><b>'+t.with_link+'</b>منشور بدليل</div>'+
+      '<div class="kpi"><b>'+t.no_link+'</b>من غير لينك</div>'+
+      '<div class="kpi"><b>'+t.done+'</b>خلص</div>'+
+      '<div class="kpi'+(t.done_without_review?' warn':'')+'"><b>'+t.done_without_review+'</b>خلص بدون مراجعة</div>'+
+      '<div class="kpi"><b>'+t.flagged_external+'</b>معلَّم خارجي ★</div>';
+  }
+
+  function rowHtml(it, ext){
+    var edit = (!ext && CANWRITE) ? ' <button class="edit" data-code="'+esc(it.code)+'">تعديل</button>' : '';
+    var legacy = it.legacy_no_review && it.status==='خلص' ? '<span class="legacy">مراجعة قديمة غير مسجلة</span>' : '';
+    var evst = it.evidence_state ? '<span class="legacy">'+esc(it.evidence_state)+'</span>' : '';
+    if(ext){
+      return '<tr><td class="c">'+esc(it.code)+star(it)+'</td><td>'+esc(it.title)+legacy+evst+'</td>'+
+             '<td><span class="st '+stClass(it.status)+'">'+esc(it.status)+'</span></td>'+
+             '<td class="own h-o">'+esc(it.owner)+'</td><td class="rv">'+reviewer(it)+'</td>'+
+             '<td class="h-s">'+std(it)+'</td><td>'+ev(it)+edit+'</td></tr>';
+    }
+    return '<tr><td class="c">'+esc(it.code)+star(it)+'</td><td>'+esc(it.title)+legacy+evst+'</td>'+
+           '<td><span class="st '+stClass(it.status)+'">'+esc(it.status)+'</span></td>'+
+           '<td class="own h-o">'+esc(it.owner)+'</td><td class="rv">'+reviewer(it)+'</td>'+
+           '<td class="h-s">'+std(it)+'</td><td>'+ev(it)+edit+'</td></tr>';
+  }
+
+  function render(sum, data){
+    var rows = data.rows || [];
+    var bySec = {};
+    rows.forEach(function(it){ (bySec[it.section] = bySec[it.section] || []).push(it); });
+    var html = '';
+    if(EXT){
+      var order = (sum.by_section||[]).map(function(s){return s.section;});
+      order.forEach(function(sec){
+        var list = (bySec[sec]||[]).filter(function(it){ return it.has_link; });
+        if(!list.length) return;
+        var cnt = {}, tot = 0;
+        list.forEach(function(it){ cnt[it.status]=(cnt[it.status]||0)+1; tot++; });
+        var chips = Object.keys(cnt).map(function(k){ return '<span class="chip s-'+stClass(k)+'">'+esc(k)+' '+cnt[k]+'</span>'; }).join('');
+        html += '<section><h2><span class="n">'+tot+'</span>'+esc(sec)+'</h2><div class="chips">'+chips+'</div>'+
+          '<table><thead><tr><th>#</th><th>البند</th><th>الحالة</th><th class="h-o">المنفذ</th><th class="h-o">المراجع</th><th class="h-s">المعيار</th><th>الدليل</th></tr></thead><tbody>'+
+          list.map(function(it){ return rowHtml(it,true); }).join('')+'</tbody></table></section>';
+      });
+      $('#ttl').textContent = 'البنود المنشورة بدليل — ' + rows.filter(function(i){return i.has_link;}).length;
+      $('#sub').textContent = 'كل بند عنده لينك دليل شغال، مقسّم بالأقسام. الـ★ = معلَّم للعرض الخارجي. الحالة الحقيقية مش «تم التنفيذ».';
+    } else {
+      html = '<section><h2><span class="n">'+rows.length+'</span>البنود</h2>'+
+        '<table><thead><tr><th>#</th><th>البند</th><th>الحالة</th><th class="h-o">المسؤول</th><th class="h-o">المراجع</th><th class="h-s">المعيار</th><th>الدليل</th></tr></thead><tbody>'+
+        rows.map(function(it){ return rowHtml(it,false); }).join('')+'</tbody></table></section>';
+      $('#ttl').textContent = 'سجل البنود — ' + rows.length;
+      $('#sub').textContent = 'الشاشة الداخلية: كل البنود بحالاتها ومراجعاتها.';
+    }
+    $('#body').innerHTML = html || '<div class="empty">مفيش نتائج</div>';
+    [].forEach.call(document.querySelectorAll('button.edit'), function(b){
+      b.onclick = function(){ openEdit(b.getAttribute('data-code')); };
+    });
+  }
+
+  function fillFilters(sum){
+    var sec = $('#f-section'), st = $('#f-status');
+    (sum.by_section||[]).forEach(function(s){ var o=document.createElement('option'); o.value=s.section; o.textContent=s.section+' ('+s.total+')'; sec.appendChild(o); });
+    (sum.by_status||[]).forEach(function(s){ var o=document.createElement('option'); o.value=s.status; o.textContent=s.status+' ('+s.c+')'; st.appendChild(o); });
+    STATUS = (sum.by_status||[]).map(function(s){return s.status;});
+    var eS=$('#e-status'); STATUS.forEach(function(s){ var o=document.createElement('option'); o.value=s; o.textContent=s; eS.appendChild(o); });
+  }
+
+  var CUR = null;
+  function openEdit(code){
+    api('item/'+encodeURIComponent(code)).then(function(r){
+      CUR = r.item;
+      $('#dlg-h').textContent = r.item.code + ' — ' + r.item.title.slice(0,80);
+      $('#e-status').value = r.item.status;
+      $('#e-owner').innerHTML = (OWNERS.length?OWNERS:[]).map(function(o){ return '<option>'+esc(o)+'</option>'; }).join('');
+      $('#e-owner').value = r.item.owner;
+      $('#e-ev').value = r.item.evidence_url || '';
+      $('#e-by').value = r.item.reviewed_by || '';
+      $('#e-at').value = (r.item.reviewed_at||'').slice(0,10);
+      $('#e-rev').value = r.item.review_evidence || '';
+      $('#dlg').showModal();
+    }).catch(function(e){ toast(e.message,true); });
+  }
+
+  $('#frm').addEventListener('submit', function(ev){
+    if(ev.submitter && ev.submitter.value==='cancel'){ return; }
+    ev.preventDefault();
+    var body = { status: $('#e-status').value, owner: $('#e-owner').value, evidence_url: $('#e-ev').value.trim() };
+    var by=$('#e-by').value.trim(), at=$('#e-at').value.trim(), rv=$('#e-rev').value.trim();
+    if(by||at||rv){ body.reviewed_by=by; body.reviewed_at=at; body.review_evidence=rv; }
+    api('item/'+encodeURIComponent(CUR.code), { method:'POST', body: JSON.stringify(body) })
+      .then(function(r){ $('#dlg').close(); toast('اتحفظ: ' + r.item.code + ' — ' + r.item.status); load(); })
+      .catch(function(e){ toast(e.message,true); });
+  });
+
+  var timer=null;
+  function load(){
+    var p = new URLSearchParams();
+    var q=$('#q').value.trim(); if(q) p.set('q',q);
+    var s=$('#f-section').value; if(s) p.set('section',s);
+    var t=$('#f-status').value; if(t) p.set('status',t);
+    p.set('limit','1000');
+    Promise.all([api('summary'), api('items?'+p.toString())]).then(function(a){
+      var sum=a[0], data=a[1];
+      OWNERS = (sum.by_owner||[]).map(function(o){return o.owner;});
+      if(!$('#f-section').dataset.done){ fillFilters(sum); $('#f-section').dataset.done='1'; }
+      renderKpis(sum.totals); render(sum,data);
+    }).catch(function(e){ $('#body').innerHTML='<div class="empty">'+esc(e.message)+'</div>'; });
+  }
+  $('#q').addEventListener('input', function(){ clearTimeout(timer); timer=setTimeout(load,300); });
+  $('#f-section').addEventListener('change', load);
+  $('#f-status').addEventListener('change', load);
+  if(EXT){ $('#v-ext').classList.add('on'); } else { $('#v-int').classList.add('on'); }
+  api('summary').then(function(sum){
+    // صلاحية التعديل: من غير ما نكشف الأدوار، بنجرب POST فاضي؟ لأ — بنعتمد على العلم من الـsummary
+    CANWRITE = !!sum.can_write;
+  }).catch(function(){});
+  load();
+})();
+</script>
+</body></html>
