@@ -74,12 +74,36 @@ class HttpAuthRepository implements AuthRepository {
     }
     final account = _accountFromMeta(meta);
     if (account.rolesFor(surface).isEmpty) {
-      await logout();
-      throw AuthException(surface == AppSurface.client
+      // مش خروج: الحساب شغال على تطبيق تاني. مسح الجلسة هنا كان بيطرد المستخدم
+      // من كل أجهزته لمجرد إنه فتح التطبيق الغلط مرة.
+      throw WrongAppException(surface == AppSurface.client
           ? 'الحساب ده مش حساب عميل. استخدم تطبيق ديزل شريك'
           : 'الحساب ده حساب عميل. استخدم تطبيق ديزل للعملاء');
     }
     return account;
+  }
+
+  /// التطبيق بيسترجع الجلسة المحفوظة عند الفتح (مش جزء من العقد، عشان
+  /// التطبيقات اللي بتشتغل على بيانات وهمية ماتتأثرش).
+  bool get canRestore => true;
+
+  /// الجلسة المحفوظة → نداء `meta` واحد. نجح = الحساب؛ رجع 401 والسيرفر بيقول
+  /// `session: invalid` = الجلسة انتهت (والـApiClient بيمسح الكوكي) فبترجّع
+  /// `null`. أي فشل تاني (نت، ٥٠٢، مهلة) بيطلع استثناء: التطبيق بيعرض
+  /// «جرّب تاني» بدل شاشة الدخول، والمستخدم مش بره.
+  Future<UserAccount?> restoreSession(AppSurface surface) async {
+    if (await api.session == null) return null;
+    try {
+      return await _me(surface);
+    } on ApiException catch (e) {
+      if (e.status == 401 && e.body['session'] == 'invalid') return null;
+      if (e.status == 403 && e.body['wrong_app'] == true) return null;
+      rethrow;
+    } on WrongAppException {
+      return null;
+    } on MustChangePasswordException {
+      return null;
+    }
   }
 
   @override
