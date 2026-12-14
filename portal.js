@@ -353,7 +353,7 @@ function requestView(f, perms, c, owner) {
   Object.assign(r, cancelInfo(f, c));   // بند ٥: هل الطلب لسه في فترة السماح؟
   return r;
 }
-function context(u) { const c = K.computeAll(); const p = c.maps.par.get(u.party); if (!p) return null; return { c, p, kind: kindOf(p), perms: permsOf(u) }; }
+function context(u) { const c = K.computeAll(); const p = c.maps.par.get(u.party); if (!p) { const _pc = String(u.party || '').trim(); if (_pc) throw Object.assign(new Error('حسابك مش مربوط بطرف في النظام (كود ' + _pc + ') — كلّم الدعم عشان يظبطوا الحساب.'), { status: 409, extra: { code: 'ACCOUNT_NOT_LINKED', party: _pc } }); return null; } return { c, p, kind: kindOf(p), perms: permsOf(u) }; }
 
 function home(u) {
   const x = context(u); if (!x) return null; const { c, p, kind, perms } = x; const S = c.S; const ops = mineOps(c, p.code, kind); const month = c.today.slice(0, 7);

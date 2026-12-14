@@ -91,6 +91,14 @@ function procsCheck(appDir) {
   return { status: n === 0 ? 'warn' : (n <= TH.procs_max ? 'ok' : 'warn'), count: n, dir: appDir, note: n === 0 ? 'مفيش عملية lsnode مطابقة للمسار ده' : '' };
 }
 
+function orphansCheck(D) {
+  try {
+    const rows = D.db.prepare("SELECT u.party AS code, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party) GROUP BY u.party ORDER BY accounts DESC").all();
+    const offers = D.db.prepare("SELECT COUNT(*) AS n FROM offers o WHERE COALESCE(o.client,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=o.client)").get().n;
+    return { status: (rows.length || offers) ? 'warn' : 'up', orphan_party_codes: rows.length, accounts: rows.reduce((z, r) => z + Number(r.accounts || 0), 0), orphan_offer_clients: offers, codes: rows };
+  } catch (e) { return { status: 'warn', error: 'orphans: ' + (e && e.message) }; }
+}
+
 function collect(ctx) {
   const checks = {};
   const run = (k, fn) => { try { checks[k] = fn(); } catch (e) { checks[k] = { status: 'down', error: k + ': ' + ((e && e.message) || e) }; } };
@@ -100,6 +108,7 @@ function collect(ctx) {
   run('files', () => filesCheck(ctx.PUB));
   run('backup', () => backupCheck(ctx.D));
   run('procs', () => procsCheck(ctx.appDir));
+  run('orphans', () => orphansCheck(ctx.D));
   return { at: Date.now(), checks };
 }
 
@@ -123,4 +132,4 @@ function serve(ctx) {
   return true;
 }
 
-module.exports = { serve, collect, TH, CACHE_MS, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck } };
+module.exports = { serve, collect, TH, CACHE_MS, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck } };
