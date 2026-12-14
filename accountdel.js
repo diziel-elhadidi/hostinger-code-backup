@@ -62,6 +62,18 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       if (!res1.ok) return send(res, 409, { ok: false, why: res1.why, blocks: res1.blocks || null }), true;
       return send(res, 200, { ok: true, id: res1.id, kind: res1.kind, code: res1.code, backup: path.basename(res1.backup), users: res1.users, deleted: res1.deleted }), true;
     }
+    if (method === 'POST' && p[1] === 'cancel') {
+      const b = await readBody(req, 4096);
+      const r = D.db.prepare('SELECT * FROM account_delete_requests WHERE id=?').get(Number(b.id) || 0);
+      if (!r) throw bad('مفيش طلب بالرقم ده.');
+      if (r.executed_at) throw bad('الطلب اتنفّذ بالفعل — مينفعش يتلغي.');
+      if (r.status === 'ملغي') throw bad('الطلب ملغي بالفعل.');
+      D.db.prepare("UPDATE account_delete_requests SET status='ملغي' WHERE id=?").run(r.id);
+      require('./actionlog').log({ action: 'account_delete_cancel', entity: 'account_delete_requests', entity_id: String(r.id), before: { status: r.status, source: r.source }, after: { status: 'ملغي' }, detail: 'إلغاء طلب حذف بواسطة ' + u.username, username: u.username, role: u.role, surface: 'dashboard', ip: ip || '-', request_id: 'accdel-' + r.id });
+      D.audit(u.username, 'account_delete_cancel', 'account_delete_requests', String(r.id), { source: r.source });
+      try { const NT = require('./notify'); const ids = NT.staff([...require('./meta').MANAGERS]); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'إلغاء طلب حذف حساب', body: 'الطلب #' + r.id + ' (' + (r.username || '') + ') اتلغى بواسطة ' + u.username + '.', url: '/staff/#/acctdel', tag: 'accdel-cancel-' + r.id })); } catch (e) {}
+      return send(res, 200, { ok: true, id: r.id, status: 'ملغي' }), true;
+    }
     if (method === 'POST' && p[1] === 'run-job') {
       const out = runJob({ by: u.username });
       return send(res, 200, { ok: true, job: out }), true;
@@ -223,7 +235,17 @@ function runJob(opts) {
 function staffList() {
   ensure();
   const rows = D.db.prepare('SELECT * FROM account_delete_requests ORDER BY id DESC LIMIT 200').all();
-  return rows.map((r) => { const t = targetOf(r.user_id); return Object.assign({}, r, { target: t ? t.kind + ':' + t.code : null, due_passed: Date.parse(r.due_at || 0) <= Date.now(), approvals: [r.appr1, r.appr2].filter(Boolean) }); });
+  return rows.map((r) => {
+    const t = targetOf(r.user_id);
+    let blocks = [];
+    try { if (t) blocks = AD.blocked(t.kind, t.code) || []; } catch (e) { blocks = []; }
+    return Object.assign({}, r, {
+      target: t ? t.kind + ':' + t.code : null,
+      due_passed: r.due_at ? Date.parse(r.due_at) <= Date.now() : false,
+      approvals: [r.appr1, r.appr2].filter(Boolean),
+      blocks
+    });
+  });
 }
 
 module.exports = { route, ensure, runJob, executeOne, staffList, backupNow, targetOf, DUE_DAYS, WARN_DAYS, mask };

@@ -718,18 +718,21 @@ async function pageAcctDel(main) {
     };
     const row = (r) => {
       const ap = [r.appr1, r.appr2].filter(Boolean);
-      const canExec = !r.executed_at && ap.length >= 2 && r.due_passed;
+      const manual = String(r.source || '') === 'staff';
+      const canExec = !r.executed_at && ap.length >= 2 && (r.due_passed || manual);
       return h('tr', {},
         h('td', {}, '#' + r.id),
-        h('td', {}, r.username || '—', h('div', { class: 'muted', style: 'font-size:.85em' }, r.contact || '')),
+        h('td', {}, r.username || '—', h('div', { class: 'muted', style: 'font-size:.85em' }, (r.contact || '') + ' · ' + (r.source || ''))),
         h('td', {}, r.target || '—'),
         h('td', { dir: 'ltr' }, String(r.at || '').slice(0, 16).replace('T', ' ')),
-        h('td', { dir: 'ltr' }, String(r.due_at || '').slice(0, 10), r.due_passed ? h('div', { class: 'muted', style: 'font-size:.85em;color:#b9770e' }, 'الموعد عدّى') : h('div', { class: 'muted', style: 'font-size:.85em' }, 'لسه')),
+        h('td', { dir: 'ltr' }, r.due_at ? String(r.due_at).slice(0, 10) : '—', manual ? h('div', { class: 'muted', style: 'font-size:.85em' }, 'يدوي') : (r.due_passed ? h('div', { class: 'muted', style: 'font-size:.85em;color:#b9770e' }, 'الموعد عدّى') : h('div', { class: 'muted', style: 'font-size:.85em' }, 'لسه'))),
+        h('td', {}, (r.blocks && r.blocks.length) ? h('b', { style: 'color:#b00020' }, r.blocks.map(b => b.why + ' (' + b.n + ')').join(' · ')) : h('span', { class: 'muted' }, 'مفيش')),
         h('td', {}, ap.length ? ap.join(' + ') : h('span', { class: 'muted' }, 'مفيش')),
         h('td', {}, st(r)),
         h('td', {},
           !r.executed_at && ap.length < 2 ? h('button', { class: 'btn sm', onclick: () => act('account-deletion/approve', r.id, 'اتسجلت موافقتك') }, 'موافقة') : null,
           canExec ? h('button', { class: 'btn ghost sm', onclick: () => { if (confirm('تنفيذ حذف الحساب #' + r.id + '؟ الحساب هيتعمّى نهائيًا ومش قابل للرجوع.')) act('account-deletion/execute', r.id, 'اتنفّذ الحذف'); } }, 'تنفيذ') : null,
+          !r.executed_at && String(r.status || '') !== 'ملغي' ? h('button', { class: 'btn ghost sm', onclick: () => { if (confirm('إلغاء الطلب #' + r.id + '؟')) act('account-deletion/cancel', r.id, 'اتلغى الطلب'); } }, 'إلغاء') : null,
           r.executed_at ? h('span', { class: 'muted', style: 'font-size:.85em' }, 'خلص') : null));
     };
     box.append(h('div', { class: 'card', style: 'padding:10px;margin:0 0 10px' },
@@ -739,7 +742,7 @@ async function pageAcctDel(main) {
       h('p', { class: 'muted', style: 'margin:6px 0' }, 'كل طلب بيتنفّذ بعد ٣٠ يوم من تاريخه، وبشرط موافقتين من موظفين مختلفين + نسخة احتياطية ناجحة قبل أي حذف. لو النسخة فشلت الطلب يتأجل لبكرة.'),
       !rows.length ? h('p', { class: 'muted' }, 'مفيش طلبات حذف حاليًا')
         : h('table', { class: 'tbl' },
-          h('thead', {}, h('tr', {}, h('th', {}, '#'), h('th', {}, 'الحساب'), h('th', {}, 'الهدف'), h('th', {}, 'تاريخ الطلب'), h('th', {}, 'الموعد'), h('th', {}, 'الموافقات'), h('th', {}, 'الحالة'), h('th', {}, ''))),
+          h('thead', {}, h('tr', {}, h('th', {}, '#'), h('th', {}, 'الحساب'), h('th', {}, 'الهدف'), h('th', {}, 'تاريخ الطلب'), h('th', {}, 'الموعد'), h('th', {}, 'الموانع'), h('th', {}, 'الموافقات'), h('th', {}, 'الحالة'), h('th', {}, ''))),
           h('tbody', {}, rows.map(row)))));
   };
   main.append(box);
