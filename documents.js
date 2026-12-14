@@ -907,7 +907,7 @@ async function route(ctx) {
         VALUES(?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(doc_id,preset) DO UPDATE SET stored=excluded.stored,mime=excluded.mime,ext=excluded.ext,w=excluded.w,h=excluded.h,size=excluded.size,created_by=excluded.created_by,created_at=excluded.created_at`)
         .run(d.id, key, vstored, vMime, vExt, spec.w, spec.h, got.size, u.username || '', now());
-      if (old && old.stored && old.stored !== vstored) { try { fs.unlinkSync(path.join(DIR, path.basename(old.stored))); } catch {} }
+      if (old && old.stored && old.stored !== vstored) { try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(old.stored)), 'استبدال نسخة مستند', { by: 'system', role: 'system' }); } catch {} }
       try { D.audit(u.username, 'doc_preset', 'documents', d.code, { preset: key, w: spec.w, h: spec.h, size: got.size }); } catch {}
       logAccess({ docId: d.id, action: 'preset', u, ip, detail: `${key} ${spec.w}x${spec.h}` });
       return send(res, 200, { ok: true, preset: key, w: spec.w, h: spec.h, size: got.size, url: `/api/documents/${d.id}/file?preset=${key}`, replaced: !!old }), true;
@@ -936,7 +936,7 @@ async function route(ctx) {
       D.db.prepare('UPDATE documents SET stored=?, mime=?, ext=?, size=?, updated_at=? WHERE id=?')
         .run(pStored, pIsJpg ? 'image/jpeg' : 'image/png', pExt, got.size, now(), d.id);
       // بنشيل ملف العرض القديم بس لو مكانش هو نفسه الأصل
-      if (oldStored && oldStored !== d.orig_stored) { try { fs.unlinkSync(path.join(DIR, path.basename(String(oldStored)))); } catch {} }
+      if (oldStored && oldStored !== d.orig_stored) { try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(oldStored))), 'استبدال الملف الأصلي لمستند', { by: 'system', role: 'system' }); } catch {} }
       logAccess({ docId: d.id, action: 'preview_make', u, ip, detail: `${pDim ? pDim.w + 'x' + pDim.h : ''} ${got.size}` });
       return send(res, 200, { ok: true, preview: { size: got.size, w: pDim && pDim.w, h: pDim && pDim.h, mime: pIsJpg ? 'image/jpeg' : 'image/png' }, original: { size: d.orig_size != null ? d.orig_size : d.size, sha256: d.orig_sha256 || d.sha256 } }), true;
     }
