@@ -1105,7 +1105,8 @@ async function api(req, res, url) {
     const cc = IV.campaign(L.campaign_id); const S = D.getSettings();
     return send(res, 200, { ok: true, kind: L.kind, kind_ar: IV.KINDS_AR[L.kind] || L.kind, campaign: cc ? cc.name : '', company: S.brand_name || S.company_name || 'ديزل', used: !!L.signup_at }), true;
   }
-  if (p[0] === 'public' && method === 'GET') { const S = D.getSettings(); return send(res, 200, { company_name: S.company_name, brand_name: S.brand_name || S.company_name, emergency_whatsapp: S.emergency_whatsapp || '', company_address: S.company_address || '', company_phone: S.company_phone || '', company_hours: S.company_hours || '', google_client_id: S.google_client_id || '', truck_types: (S.lists && S.lists.truck_types) || [], signup_docs: OB.DEFAULT_DOCS }); }
+  if (p[0] === 'public' && p[1] === 'places' && p[2] === 'crossings' && method === 'GET') { const GC = require('./geocatalog'); return send(res, 200, { crossings: GC.crossings().map(x => ({ code: x.code, name: x.name, lat: +x.lat, lng: +x.lng, source: x.source })) }), true; }   // 2026-12-14: المعابر الأربعة للتطبيق
+  if (p[0] === 'public' && method === 'GET') { const S = D.getSettings(); return send(res, 200, { company_name: S.company_name, brand_name: S.brand_name || S.company_name, emergency_whatsapp: S.emergency_whatsapp || '', company_address: S.company_address || '', company_phone: S.company_phone || '', company_hours: S.company_hours || '', google_client_id: S.google_client_id || '', truck_types: (S.lists && S.lists.truck_types) || [], cargo_kinds: (S.lists && S.lists.cargo_kinds) || [], cargo_types: (S.lists && S.lists.cargo_types) || [], permit_options: (S.lists && S.lists.permit_options) || [], weight_ranges: (S.lists && Array.isArray(S.lists.weight_ranges) ? S.lists.weight_ranges : []) || [], trip_types: (S.lists && Array.isArray(S.lists.trip_types) ? S.lists.trip_types : []) || [], signup_docs: OB.DEFAULT_DOCS }); }
   if (await TR.publicRoute({ req, res, p, method, send, readBody, ip })) return;   // صفحة السائق: الرابط نفسه هو المفتاح
   if (method === 'GET' && p[0] === 'bol-verify' && /^[A-Za-z0-9-]{4,40}$/.test(p[1] || '')) {   // تحقق عام من البوليصة (للكود المطبوع/QR): كود التحقق + رقم النسخة + هل هي الأحدث فقط، من غير دخول ولا أي بيانات تانية
     if (TR.tooMany('bolv|' + ip, 60)) throw new HttpErr(429, 'محاولات كثيرة، انتظر دقيقة');
@@ -1318,6 +1319,9 @@ async function api(req, res, url) {
       else {
         let _mode = 'on'; try { const r = D.db.prepare("SELECT v FROM settings WHERE k='task_ref_guard'").get(); const v = r ? String(r.v).replace(/^\"|\"$/g,'') : 'on'; _mode = ['on','log','off'].includes(v) ? v : 'on'; } catch (e) {}
         if (_mode !== 'off') { try {
+          if (_ref) {   // 2026-12-14 (إصلاح عيب): مرجع مهمة مقفولة أو مش موجود جاي من الواجهة ما يرفضش الحفظ — بنستبدله بمهمة آلية جديدة
+            try { const _chk0 = D.getRow('tasks', _ref); if (!_chk0 || !['جديدة','قيد التنفيذ','بانتظار الاعتماد'].includes(String(_chk0.status || ''))) { try { _logw('task_ref_stale', _ref, { why: _chk0 ? 'closed' : 'not_found', status: _chk0 ? _chk0.status : null, path: _ps }); } catch (e0) {} _ref = ''; _autoRef = ''; } } catch (e0) {}
+          }
           if (!_ref) { try { const OP = require('./optask'); const cand = OP.resolve(p, u); if (cand) { _ref = OP.ensure(cand.key); _autoRef = cand.key; } } catch (e) {} }
           if (!_ref) {   // 2026-12-14: مهمة آلية للتعديل بدل رفض الحفظ من الواجهة (أمر المالك)
             try { const OP2 = require('./optask'); const _LBL = { trucks: 'شاحنة', trailers: 'مقطورة', parties: 'طرف', operations: 'عملية', offers: 'طلب', clients: 'عميل', suppliers: 'مورد', drivers: 'سائق', users: 'مستخدم', docs: 'مستند', settings: 'إعدادات', tasks: 'مهمة', rent_bills: 'فاتورة إيجار', expenses: 'مصروف' }; const _tt = String(req.headers['x-task-title'] || '').trim() || ('تعديل ' + (_LBL[String(p[0] || '')] || String(p[0] || '')) + (p[1] ? ' ' + String(p[1]) : '') + ' (آلي من الواجهة)'); _ref = OP2.ensureEdit(_tt, _ps); _autoRef = 'edit:' + _ref; try { res.setHeader('X-Task-Ref-Auto', _ref); } catch (e1) {} _logw('task_ref_autocreate', _ref, { title: _tt, path: _ps, method }); } catch (e2) { _autoErr = String((e2 && e2.message) || e2).slice(0, 160); try { _logw('task_ref_autocreate_fail', '', { err: _autoErr, path: _ps }); } catch (e3) {} }
@@ -2133,7 +2137,12 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if ('emergency_whatsapp' in b) { const w = EX.waNumber(b.emergency_whatsapp); if (w === null) throw bad('رقم واتساب الطوارئ غير صحيح. اكتبه بالأرقام فقط، مثال: 01012345678'); D.setSetting('emergency_whatsapp', w); }
     if ('google_client_id' in b) { if (u.role !== 'admin') throw forbid('إعداد الدخول بجوجل لمدير النظام فقط'); const g = String(b.google_client_id || '').trim(); if (g && !/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(g)) throw bad('معرّف جوجل غير صحيح. لازم ينتهي بـ .apps.googleusercontent.com'); D.setSetting('google_client_id', g); }
     if ('require_2fa' in b && EX.FEATURES.twofa) { if (u.role !== 'admin') throw forbid(); D.setSetting('require_2fa', !!b.require_2fa); }
-    if (b.lists) { const cur = D.getSettings().lists; for (const k of Object.keys(M.DEFAULT_LISTS)) if (Array.isArray(b.lists[k])) { const v = [...new Set(b.lists[k].map(x => String(x).trim()).filter(Boolean))]; if (!v.length) throw bad('القائمة لا تكون فارغة'); if (k === 'currencies' && v[0] !== M.BASE_CUR) { const i = v.indexOf(M.BASE_CUR); if (i > 0) v.splice(i, 1); v.unshift(M.BASE_CUR); } cur[k] = v; } D.setSetting('lists', cur); }
+    if (b.lists) { const cur = D.getSettings().lists; for (const k of Object.keys(M.DEFAULT_LISTS)) if (k !== 'weight_ranges' && k !== 'trip_types' && Array.isArray(b.lists[k])) { const v = [...new Set(b.lists[k].map(x => String(x).trim()).filter(Boolean))]; if (!v.length) throw bad('القائمة لا تكون فارغة'); if (k === 'currencies' && v[0] !== M.BASE_CUR) { const i = v.indexOf(M.BASE_CUR); if (i > 0) v.splice(i, 1); v.unshift(M.BASE_CUR); } cur[k] = v; }
+      // 2026-12-14: أنواع النقل كائنات (اسم + أنواع فرعية) — بتتحفظ زي ما هي بعد التحقق
+      if (Array.isArray(b.lists.trip_types)) { const tt = b.lists.trip_types.map(x => ({ label: String((x && x.label) || '').trim(), sub: (Array.isArray(x && x.sub) ? x.sub : String((x && x.sub) || '').split(/[،,]/)).map(y => String(y).trim()).filter(Boolean) })).filter(x => x.label); if (tt.length) cur.trip_types = tt; }
+      // 2026-12-14: شرائح الوزن كائنات (اسم + طن) مش نصوص — بتتحفظ زي ما هي بعد التحقق
+      if (Array.isArray(b.lists.weight_ranges)) { const wr = b.lists.weight_ranges.map(x => ({ label: String((x && x.label) || '').trim(), tons: Number(x && x.tons) })).filter(x => x.label && isFinite(x.tons) && x.tons > 0).sort((x, y) => x.tons - y.tons); if (wr.length) cur.weight_ranges = wr; }
+      D.setSetting('lists', cur); }
     { const _afterSnap = JSON.stringify(D.getSettings()); if (_afterSnap === _beforeSnap) return send(res, 200, { ok: true, changed: false, note: 'مفيش أي إعداد اتغير — مفيش حاجة اتحفظت.' }); }
     D.audit(u.username, 'settings', 'settings', '', b); return send(res, 200, { ok: true, changed: true });
   }
@@ -2164,6 +2173,9 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   if (await require('./activity').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // نشاطات وتذكيرات الفرص والمهام
   if (await HR.route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // شؤون الموظفين: الراتب والمؤثرات والترحيل والحضور والإجازات
   if (await require('./journal').route({ res, url, p, method, u, send, forbid })) return;
+  if (await require('./gl').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return;
+  if (await require('./bank').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return;   // المطابقة البنكية
+  if (await require('./payfields').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return;   // وسيلة الدفع وشرط السداد   // دفتر الأستاذ: القيود اليدوية (إضافة فوق الدفتر المشتق)
   if (await require('./statements').route({ res, url, p, method, u, send, forbid })) return;   // القوائم المالية
   if (await require('./creditscore').route({ req, res, url, p, method, u, send, readBody, bad, forbid })) return;   // التقييم الائتماني (بند ٢٤)
   if (await require('./cashproj').route({ req, res, url, p, method, u, send, readBody, bad, forbid })) return;   // التوقعات النقدية (cash projection): ١٢ شهر — إيرادات/التزامات/صافي/رصيد تراكمي
