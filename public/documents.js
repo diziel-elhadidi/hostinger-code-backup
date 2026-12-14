@@ -712,14 +712,16 @@
       const name = el('input', { type: 'text', value: full.name, style: 'width:100%' });
       const desc = el('textarea', { rows: 3, style: 'width:100%' }, full.description || '');
       const tags = el('input', { type: 'text', value: (full.tags || []).join('، '), placeholder: 'وسوم مفصولة بفاصلة', style: 'width:100%' });
+      const ref = el('input', { type: 'text', value: full.shipment_ref || '', placeholder: 'OP-2026-000 أو اتركه فاضي', style: 'width:100%', dir: 'ltr' });   // 2026-12-14: ربط المستند بنقلة
       const box = el('div', {},
         el('label', { class: 'field' }, el('span', {}, 'الاسم'), name),
         el('label', { class: 'field' }, el('span', {}, 'القسم'), sec),
         el('label', { class: 'field' }, el('span', {}, 'الوصف'), desc),
-        el('label', { class: 'field' }, el('span', {}, 'الوسوم'), tags));
+        el('label', { class: 'field' }, el('span', {}, 'الوسوم'), tags),
+        el('label', { class: 'field' }, el('span', {}, 'مرتبط بنقلة (كود OP) — المستند بيبقى مرئي للي شايف النقلة بس'), ref));
       modal('تعديل بيانات المستند', box, [el('button', { class: 'btn', onclick: async () => {
         try {
-          await api('documents/' + full.id, { method: 'PATCH', body: { name: name.value, section: sec.value, description: desc.value, tags: tags.value } });
+          await api('documents/' + full.id, { method: 'PATCH', body: { name: name.value, section: sec.value, description: desc.value, tags: tags.value, shipment_ref: ref.value } });
           toast('تم الحفظ'); closeModal(); load();
         } catch (e) { toast(e.message || String(e), true); }
       } }, 'حفظ')], 620);
