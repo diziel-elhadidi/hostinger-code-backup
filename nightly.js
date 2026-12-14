@@ -116,6 +116,7 @@ function pruneAutoTasks() {   // 2026-12-14: تقليم المهام الآلي�
 function tick(src) {
   try { D.db.prepare('UPDATE backup_auto SET last_tick_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
   try { const a = alertState(), cd = cairo().day; if (a && alertDay !== cd) { alertDay = cd; D.audit('النظام', 'backup_alert', 'settings', 'nightly', { level: a.level, msg: a.msg }); } } catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); }
+  try { const _r0 = row(); require('./fullarch').maybeRun({ nightlyRunning: running, nightlyOkDay: _r0 && _r0.last_ok ? _r0.last_day : null, log: (a, d, x) => { try { D.audit('النظام', a, 'settings', d || 'fullarch', x || {}); } catch (e) {} } }); } catch (e) { try { D.audit('النظام', 'fullarch_hook_error', 'settings', 'fullarch', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }   // 2026-12-14: أرشيف كامل بعد نجاح الليلي — معزول تمامًا عن نسخة التطبيق
   try { const rd = cairo().day; if (retDay !== rd) { retDay = rd; require('./retention').report(); try { rotateLogs(); } catch (e) {} try { pruneAutoTasks(); } catch (e) {} } } catch (e) { try { D.audit('النظام', 'retention_dry_error', 'settings', 'retention', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
   const r = row(); if (!due(r)) return { skipped: true };
   if (r.last_attempt_at && Date.now() - new Date(r.last_attempt_at).getTime() < RETRY_MIN * 60000) return { throttled: true };
