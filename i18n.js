@@ -152,6 +152,8 @@ function pairs(key, arr) {
   const map = T[key] || {};
   return (Array.isArray(arr) ? arr : []).map((v) => pair(map, v));
 }
+const DUE_SOURCE = { manual: ['MANUAL', 'Manual date'], auto: ['AUTO', 'Auto from delivery + grace'], none: ['NONE', 'Not set'] };
+function dueSourcePair(v) { const p = pair(DUE_SOURCE, v); return p; }
 function statePair(v) { const p = pair(STATES, v); return p; }
 function permsI18n() { const o = {}; for (const k of Object.keys(PERMS)) o[k] = { code: PERMS[k][0], ar: null, en: PERMS[k][1] }; return o; }
 
@@ -173,4 +175,4 @@ function i18nFor(lists) {
   return out;
 }
 
-module.exports = { pairs, pair, statePair, permsI18n, i18nFor, T, STATES, PERMS };
+module.exports = { pairs, pair, statePair, dueSourcePair, permsI18n, i18nFor, T, STATES, PERMS, DUE_SOURCE };
