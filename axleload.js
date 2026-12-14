@@ -10,11 +10,22 @@
  */
 const D = require('./db');
 
+// 2026-12-14 (مراجعة المصدر الرسمي): ثلاث بارامترات منفصلة، كل واحد بمصدره وتاريخ قراءته — مش أرقام مكتوبة في الكود
+const SOURCE_URL = 'https://garb.gov.eg/PermissibleLoads.aspx';
+const SOURCE_READ_AT = '2026-12-14';
+const PARAMS = {
+  grace_pct: { value: 5, source: SOURCE_URL, read_at: SOURCE_READ_AT, note: 'تجاوز مسموح لحد 5% من الحمولة' },
+  fine_egp_per_ton: { value: 35, source: 'قانون المرور — رسم تجاوز', read_at: SOURCE_READ_AT, note: 'شامل الضريبة' },
+  block_pct: { value: 30, source: 'حد التعديل الجديد — لسه ما اتنشرش', read_at: SOURCE_READ_AT, note: 'فوق كده ممنوع' },
+  susp_single_tons: { value: 4, source: SOURCE_URL, read_at: SOURCE_READ_AT, note: 'معلق فردة: زيادة مسموحة 4 طن' },
+  susp_bogie_tons: { value: 6, source: SOURCE_URL, read_at: SOURCE_READ_AT, note: 'معلق جوز: زيادة مسموحة 6 طن' },
+};
+
 const LADDER = [
   { band: 'ok', label: 'داخل الحد', note: 'مسموح' },
-  { band: 'grace', label: 'زيادة لحد 5%', note: 'مسموح بدون غرامة' },
-  { band: 'fine', label: 'زيادة من 5% لـ25%', note: 'مسموح بغرامة' },
-  { band: 'block', label: 'زيادة فوق 25%', note: 'ممنوع — دراسة فنية + ضريبة قيمة مضافة على الزيادة + عقوبة تأديبية' },
+  { band: 'grace', label: 'زيادة لحد ' + PARAMS.grace_pct.value + '%', note: 'مسموح بدون غرامة' },
+  { band: 'fine', label: 'زيادة من ' + PARAMS.grace_pct.value + '% لـ' + PARAMS.block_pct.value + '%', note: 'مسموح بغرامة ' + PARAMS.fine_egp_per_ton.value + ' جنيه/طن شامل الضريبة' },
+  { band: 'block', label: 'زيادة فوق ' + PARAMS.block_pct.value + '%', note: 'ممنوع — مخالفة قانون المرور + منع من الكباري' },
 ];
 
 const SEED = [
@@ -79,7 +90,7 @@ function check(cfg, weight) {
   const limit = Number(cfg.effective_tons != null ? cfg.effective_tons : cfg.printed_tons), excess = Math.round((w - limit) * 100) / 100;
   const pct = Math.round((w - limit) / limit * 10000) / 100;
   let band = 'ok';
-  if (w > limit * 1.25) band = 'block'; else if (w > limit * 1.05) band = 'fine'; else if (w > limit) band = 'grace';
+  if (w > limit * (1 + PARAMS.block_pct.value / 100)) band = 'block'; else if (w > limit * (1 + PARAMS.grace_pct.value / 100)) band = 'fine'; else if (w > limit) band = 'grace';
   const msg = band === 'ok' ? 'داخل الحد القانوني (' + limit + ' طن)'
     : band === 'grace' ? 'زيادة ' + pct + '% عن الحد (' + limit + ' طن) — لحد 5% مسموح بدون غرامة'
       : band === 'fine' ? 'زيادة ' + pct + '% عن الحد (' + limit + ' طن) — فوق 5% ولحد 25%: مسموح بغرامة'
@@ -122,7 +133,8 @@ const RULES = [
 ];
 
 function meta() {
-  return { configs: all().map(r => ({ code: r.code, seq: r.seq, title: r.title, vehicle: r.vehicle, axles: r.axles, count: r.axle_count, tons: r.printed_tons, effective: r.effective_tons, provisional: !!r.provisional, sum: r.axle_sum, verified: !!r.verified, note: r.note })), ladder: LADDER, rules: RULES, source: 'ملحق (أ) — بيان الحمولات المسموح المرور بها على شبكة الطرق والكباري' };
+  const params = Object.fromEntries(Object.entries(PARAMS).map(([k, v]) => [k, { value: v.value, source: v.source, read_at: v.read_at, note: v.note }]));
+  return { configs: all().map(r => ({ code: r.code, seq: r.seq, title: r.title, vehicle: r.vehicle, axles: r.axles, count: r.axle_count, tons: r.printed_tons, effective: r.effective_tons, provisional: !!r.provisional, sum: r.axle_sum, verified: !!r.verified, note: r.note })), ladder: LADDER, rules: RULES, source: 'ملحق (أ) — بيان الحمولات المسموح المرور بها على شبكة الطرق والكباري', source_url: SOURCE_URL, source_read_at: SOURCE_READ_AT, params };
 }
 
 async function route(ctx) {
