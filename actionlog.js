@@ -5,6 +5,8 @@
 
 const D = require('./db');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 const clean = (s, max) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max || 200);
 
@@ -78,7 +80,7 @@ function log(o) {
       at,
       o.user_id != null ? o.user_id : (st.uid != null ? st.uid : null),
       clean(o.username || st.user || '', 80) || 'system:script',   // 2026-12-14 (main): الفاضي مش مقبول في سجل تدقيق
-      clean(o.role || st.role || '', 40) || null,
+      clean(o.role || st.role || '', 40) || 'system',
       clean(o.ip || st.ip || '', 60) || '-',
       clean(o.surface || st.surface || 'system', 40) || 'system',
       clean(o.action || 'unknown', 40),
@@ -95,6 +97,35 @@ function log(o) {
     );
     return true;
   } catch (e) { console.error('action_log:', e && e.message); return false; }
+}
+
+
+// 2026-12-14 (main): أي مسح صفوف لازم يمر من هنا — صف delete لكل صف + request_id واحد يربط المجموعة.
+// ممنوع DELETE مباشر في سكريبت تشغيل: سكريبتات /tmp هي اللي كسرت السجل قبل كده.
+function newRequestId() { return 'purge-' + Date.now().toString(36) + '-' + crypto.randomBytes(3).toString('hex'); }
+function purgeRows(table, rows, opts) {
+  opts = opts || {};
+  const rid = opts.requestId || newRequestId();
+  const list = (rows || []).filter(Boolean);
+  const key = list.length && ('code' in list[0]) ? 'code' : 'id';
+  const base = { username: opts.by || 'system:script', role: opts.role || 'system', surface: opts.surface || 'script', ip: opts.ip || '-', request_id: rid };
+  let done = 0;
+  for (const r of list) {
+    const id = String(r[key]);
+    log(Object.assign({}, base, { action: 'delete', entity: table, entity_id: id, before: r, detail: String(opts.why || '').slice(0, 200) }));
+    try { D.db.prepare(`DELETE FROM "${table}" WHERE "${key}"=?`).run(r[key]); done++; }
+    catch (e) { log(Object.assign({}, base, { action: 'delete', entity: table, entity_id: id, before: r, ok: 0, err: String((e && e.message) || e).slice(0, 300), detail: 'delete failed' })); }
+  }
+  return { request_id: rid, requested: list.length, deleted: done };
+}
+function purgeFile(file, why, opts) {
+  opts = opts || {};
+  const rid = opts.requestId || newRequestId();
+  let bytes = 0; try { bytes = fs.statSync(file).size; } catch (e) { bytes = 0; }
+  const rec = { path: file, bytes, why: String(why || '') };
+  log({ action: 'file_delete', entity: 'files', entity_id: path.basename(file), detail: JSON.stringify(rec).slice(0, 400), before: rec, username: opts.by || 'system:script', role: opts.role || 'system', surface: 'script', ip: opts.ip || '-', request_id: rid, ok: 1 });
+  try { fs.unlinkSync(file); return { request_id: rid, deleted: true, bytes }; }
+  catch (e) { log({ action: 'file_delete', entity: 'files', entity_id: path.basename(file), detail: JSON.stringify(rec).slice(0, 400), username: opts.by || 'system:script', role: 'system', surface: 'script', ip: '-', request_id: rid, ok: 0, err: String((e && e.message) || e).slice(0, 300) }); return { request_id: rid, deleted: false, bytes, err: String((e && e.message) || e) }; }
 }
 
 const TIMELINE_SQL = `SELECT * FROM (
@@ -174,4 +205,4 @@ async function route(ctx) {
   return true;
 }
 
-module.exports = { log, timeline, route, screenHtml, ensure, SURFACES, ACTIONS };
+module.exports = { log, timeline, route, screenHtml, ensure, SURFACES, ACTIONS, purgeRows, purgeFile, newRequestId };
