@@ -99,10 +99,24 @@ function rotateLogs() {
   return out;
 }
    // احتفاظ البيانات: تقرير dry مرة في اليوم (قرار المالك 2026-12-11)
+function pruneAutoTasks() {   // 2026-12-14: تقليم المهام الآلية الأقدم من 7 أيام — كان في backup-daily.sh اللي مفيش حد بيناديه، فمكانه هنا جوه التطبيق
+  const cut = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 19);
+  let list = [];
+  try {
+    list = D.db.prepare("SELECT id, code FROM tasks WHERE (auto_key LIKE 'edit:%' OR kind='تعديل آلي') AND status NOT IN ('مكتملة','ملغاة') AND replace(substr(COALESCE(created_at,''),1,19),' ','T') < ?").all(cut);
+  } catch (e) { return { ok: false, error: String((e || {}).message || e).slice(0, 160) }; }
+  if (!list.length) return { ok: true, archived: 0, cut: cut };
+  const nowIso = new Date().toISOString();
+  try {
+    D.tx(() => { for (const r of list) D.db.prepare("UPDATE tasks SET status='ملغاة', updated_at=? WHERE id=? AND status NOT IN ('مكتملة','ملغاة')").run(nowIso, r.id); });
+  } catch (e) { return { ok: false, error: String((e || {}).message || e).slice(0, 160) }; }
+  try { D.audit('النظام', 'auto_tasks_archived', 'tasks', String(list.length), { codes: list.map((r) => r.code).slice(0, 50), cut: cut }); } catch (e) {}
+  return { ok: true, archived: list.length, codes: list.map((r) => r.code), cut: cut };
+}
 function tick(src) {
   try { D.db.prepare('UPDATE backup_auto SET last_tick_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
   try { const a = alertState(), cd = cairo().day; if (a && alertDay !== cd) { alertDay = cd; D.audit('النظام', 'backup_alert', 'settings', 'nightly', { level: a.level, msg: a.msg }); } } catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); }
-  try { const rd = cairo().day; if (retDay !== rd) { retDay = rd; require('./retention').report(); try { rotateLogs(); } catch (e) {} } } catch (e) { try { D.audit('النظام', 'retention_dry_error', 'settings', 'retention', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
+  try { const rd = cairo().day; if (retDay !== rd) { retDay = rd; require('./retention').report(); try { rotateLogs(); } catch (e) {} try { pruneAutoTasks(); } catch (e) {} } } catch (e) { try { D.audit('النظام', 'retention_dry_error', 'settings', 'retention', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
   const r = row(); if (!due(r)) return { skipped: true };
   if (r.last_attempt_at && Date.now() - new Date(r.last_attempt_at).getTime() < RETRY_MIN * 60000) return { throttled: true };
   try { D.db.prepare('UPDATE backup_auto SET last_attempt_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
@@ -126,4 +140,4 @@ async function tickApi(req, res, send, readBody, ip) {   // endpoint الكرو�
   catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { src: 'cron', err: String(e && e.message || e).slice(0, 160) }); return send(res, 500, { error: 'تعذر فحص النسخة: ' + String(e && e.message || e).slice(0, 120) }); }
 }
 const password = () => { const r = row(); try { return r && r.pw_enc ? unseal(r.pw_enc) : null; } catch { return null; } };
-module.exports = { sealChecked, unsealForTest: unseal, rotateLogs, why, diag, verifyLatest, alertState, password, info, setup, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
+module.exports = { sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, password, info, setup, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
