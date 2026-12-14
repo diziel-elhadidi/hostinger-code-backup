@@ -423,9 +423,37 @@ function reserveExecCode(year) {   // بيحجز رقم تنفيذ OP-YYYY-NNN �
     return prefix + '-' + pad(Math.max(mx(a), mx(b)) + 1, 3);
   });
 }
+// 2026-12-15 (قرار محمد): أي كيان جديد بيتسجل بالاسمين من أول لحظة — العربي والإنجليزي، من غير ترجمة لاحقة
+const _nameTblCache = new Map();
+function _nameCols(e) {
+  if (_nameTblCache.has(e)) return _nameTblCache.get(e);
+  let s = { ar: false, en: false };
+  try { const cols = _rawPrep('PRAGMA table_info("' + String(e).replace(/"/g, '') + '")').all().map(function (c) { return c.name; }); s = { ar: cols.indexOf('name_ar') >= 0, en: cols.indexOf('name_en') >= 0 }; } catch (err) { }
+  _nameTblCache.set(e, s);
+  return s;
+}
+function _fillNames(e, obj, cur) {
+  if (!obj) return obj;
+  const c = _nameCols(e);
+  if (!c.ar && !c.en) return obj;
+  const src = String(obj.name != null ? obj.name : (obj.name_ar != null ? obj.name_ar : (cur && cur.name) || '')).trim();
+  const ar = String(obj.name_ar != null ? obj.name_ar : (cur && cur.name_ar) || '').trim();
+  const en = String(obj.name_en != null ? obj.name_en : (cur && cur.name_en) || '').trim();
+  let outAr = ar, outEn = en;
+  try {
+    const NM = require('./names');
+    const hasAr = /[\u0621-\u064A]/.test(src || ar);
+    if (!outAr && hasAr) outAr = src;
+    if (!outAr && en && /[\u0621-\u064A]/.test(String(obj.name || ''))) outAr = String(obj.name).trim();
+    if (!outEn && (outAr || src)) outEn = hasAr ? NM.translit(outAr || src) : String(outAr || src).trim();
+  } catch (err) { }
+  if (c.ar && !ar && outAr) obj = Object.assign({}, obj, { name_ar: outAr });
+  if (c.en && !en && outEn) obj = Object.assign({}, obj, { name_en: outEn });
+  return obj;
+}
 function insert(e, obj, user) {
   if (e === 'tasks' && obj.status === 'منفذ') obj = Object.assign({}, obj, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
-  if ((e === 'parties' || e === 'drivers' || e === 'places') && obj && obj.name) { try { const NM = require('./names'); const nm = String(obj.name).trim(); const hasAr = /[\u0621-\u064A]/.test(nm); if (!obj.name_ar && hasAr) obj.name_ar = nm; if (!obj.name_en) obj.name_en = hasAr ? NM.translit(nm) : nm; } catch (err) { } }   // 2026-12-13: الاسم الإنجليزي بيتولد تلقائي عند الإدخال
+  obj = _fillNames(e, obj, null);   // 2026-12-15 (قرار محمد): الاسمين من أول لحظة لكل جدول فيه name_ar/name_en
   const SYS = ['code', 'created_at', 'updated_at', 'created_by', 'updated_by', 'is_test'];   // db-syscols: أعمدة النظام بتتكتب مرة واحدة من الدالة — كانت بتتكرر في INSERT فتسجّل created_at فاضي
   // رقم تتبع مقروء لكل طلب (قرار محمد 2026-12-13): YYMM-0001
   if (e === 'offers' && !obj.track_no) { try { const _pre = (String(obj.date || now()).slice(0,7).replace('-','').slice(2) || '2612'); const _mx = db.prepare("SELECT COALESCE(MAX(CAST(substr(track_no,6) AS INTEGER)),0) m FROM offers WHERE track_no LIKE ?").get(_pre+'-%').m; obj = Object.assign({}, obj, { track_no: _pre + '-' + String(_mx+1).padStart(4,'0') }); } catch (err) { console.error('trackNo:', err && err.message); } }
@@ -526,8 +554,10 @@ function update(e, code, patch, user) {
   patch = Object.assign({}, patch); for (const _k of ['code', 'created_at', 'created_by', 'updated_at', 'updated_by']) delete patch[_k];
   if (e === 'users' && String(patch.party || '').trim()) { const _pc = String(patch.party).trim(); let _ok = true; try { _ok = !!db.prepare('SELECT 1 FROM parties WHERE code=?').get(_pc); } catch (err) { _ok = true; } if (!_ok) throw Object.assign(new Error('كود الطرف «' + _pc + '» مش موجود في جدول الأطراف — اعمل الطرف الأول قبل ربط الحساب.'), { status: 400 }); }   // db-syscols: أعمدة النظام مش بتتكتب من التعديل
   if (e === 'operations' && patch && 'c_rate' in patch) patch.priced_by = 'manual';   // تعديل السعر بإيد = manual مش agreement
+  let _beforeRow0 = null; try { _beforeRow0 = db.prepare(`SELECT * FROM "${e}" WHERE code=?`).get(code) || null; } catch (err) { _beforeRow0 = null; }
+  if ('name' in patch || 'name_ar' in patch || 'name_en' in patch) patch = _fillNames(e, patch, _beforeRow0);   // 2026-12-15: لو اتعدّل الاسم العربي وما فيش إنجليزي، الإنجليزي بيتولد — والمكتوب بإيد مش بيتلمس
   const keys = Object.keys(patch); if (!keys.length) return;
-  let _beforeRow = null; try { _beforeRow = db.prepare(`SELECT * FROM "${e}" WHERE code=?`).get(code) || null; } catch (err) { _beforeRow = null; }
+  let _beforeRow = _beforeRow0;
   // 2026-12-13 (محمد): سبب إجباري لتعديل مبلغ بعد الإصدار/التحصيل + قاعدة الأربع عيون
   { const _st0 = (() => { try { return reqCtx.getStore() || {}; } catch (err) { return {}; } })();
     const MONEY = /price|amount|total|net|rate|cost|commission|tip|vat|amt|mablagh|qema/i;

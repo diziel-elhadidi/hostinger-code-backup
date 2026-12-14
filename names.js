@@ -84,4 +84,14 @@ function translit(ar) {
   const words = parts.map((w) => { if (seen.has(w)) return seen.get(w); const r = word(w); seen.set(w, r); return r; }).filter(Boolean);
   return words.join(' ').replace(/\s+/g, ' ').trim();
 }
-module.exports = { translit, word };
+// 2026-12-15 (قرار محمد): دالة العرض على لغة التفضيل — العربي افتراضي، والإنجليزي لو prefs.lang=en
+function disp(row, lang) {
+  if (!row) return '';
+  const en = String(row.name_en == null ? '' : row.name_en).trim();
+  const ar = String(row.name_ar == null ? '' : row.name_ar).trim();
+  const nm = String(row.name == null ? '' : row.name).trim();
+  const L = String(lang == null ? '' : lang).toLowerCase();
+  if (L.indexOf('en') === 0) return en || nm || ar;
+  return ar || nm || en;
+}
+module.exports = { translit, word, disp };
