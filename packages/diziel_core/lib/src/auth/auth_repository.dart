@@ -17,6 +17,12 @@ class MustChangePasswordException extends AuthException {
   const MustChangePasswordException() : super('لازم تغيّر كلمة المرور المؤقتة الأول');
 }
 
+/// الحساب شغال على تطبيق تاني. ده مش خروج: الجلسة بتفضل زي ما هي،
+/// والتطبيق بيعرض رسالة بس.
+class WrongAppException extends AuthException {
+  const WrongAppException(super.messageAr);
+}
+
 /// The server wants a 6-digit code before it lets this device in: a code it
 /// e-mailed (new device) or, when [totp] is true, one from an authenticator app.
 /// The login screen asks for it and calls [AuthRepository.login] again with it.
