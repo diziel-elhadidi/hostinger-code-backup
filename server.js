@@ -194,9 +194,15 @@ function coerce(f, v) {
   const s = String(v).trim(); if (f.len && s && s.length !== f.len) throw bad(`${f.l}: لازم ${f.len} رقم`); return s || null;
 }
 function checkRef(e, f, code, comp, u) {
-  if (!code) return; const rows = comp.R[f.ref]; const r = rows.find(x => x.code === code);
+  if (!code) return;
+  // 2026-12-15 (إصلاح 500 على POST /api/operations): المرجع ممكن يكون جدول مش كيان (زي places)،
+  // فـ comp.R[ref] بيبقى undefined والكود كان بيفشل بـ.find على undefined. المرجع الغير-كيان بيتقرا من جدوله.
+  const rows = comp.R[f.ref];
+  let r = Array.isArray(rows) ? rows.find(x => x.code === code) : null;
+  if (!Array.isArray(rows)) { try { r = D.db.prepare('SELECT * FROM "' + String(f.ref).replace(/"/g, '') + '" WHERE code=?').get(code); } catch (err) { r = null; } }
   if (!r) { let ar = null; try { ar = D.db.prepare('SELECT is_archived FROM "' + f.ref + '" WHERE code=?').get(code); } catch (err) { } throw bad(ar && ar.is_archived ? `${f.l}: الكود ${code} مؤرشف — مش صالح للربط. رجّعه من الأرشيف الأول.` : `${f.l}: الكود ${code} غير موجود`); }   // 2026-12-08: رسالة واضحة بدل «غير موجود» لما الصف يكون مؤرشف
-  if (!SC.see(f.ref, r, u, comp) && !(e === 'ledger' && f.k === 'offer' && M.FINANCE.includes(u.role))) throw bad(`${f.l}: الكود ${code} غير موجود`);   // الحسابات بتسجّل دفعات على أمر الشغل من غير ما تشوف العروض   // سجل خارج شغل المستخدم = غير موجود بالنسبة له
+  let _see = true; try { _see = SC.see(f.ref, r, u, comp); } catch (err) { _see = true; }   // مرجع مش كيان (زي places) مفيش له نطاق رؤية
+  if (!_see && !(e === 'ledger' && f.k === 'offer' && M.FINANCE.includes(u.role))) throw bad(`${f.l}: الكود ${code} غير موجود`);   // الحسابات بتسجّل دفعات على أمر الشغل من غير ما تشوف العروض   // سجل خارج شغل المستخدم = غير موجود بالنسبة له
   const blk = AP.refBlocked(e, f, r); if (blk && !(e === 'offers' && f.k === 'client' && r.approval === AP.PENDING)) throw bad(`${f.l}: ${code} ${blk}`);   // عرض لعميل لسه معلّق (عميل محتمل اتسجّل وقت أول عرض): العرض بيتسجّل معلّق معاه
   if (f.refTypes && !f.refTypes.includes(r.type)) throw bad(`${f.l}: الكود ${code} نوعه (${r.type}) ولا يناسب هذا الحقل`);
   if (f.refRoles && !f.refRoles.includes(r.role)) throw bad(`${f.l}: ${r.name} وظيفته (${r.role}) ولا تناسب هذا الحقل`);
