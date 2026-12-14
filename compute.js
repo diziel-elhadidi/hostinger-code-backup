@@ -185,12 +185,13 @@ function computeAll() {
   const ttOf = new Map(D.db.prepare("SELECT o.code c, COALESCE(f.truck_type, t.type, '') tt FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck").all().map(r => [r.c, r.tt]));   // إثباتات التسليم المرفوعة لكل نقلة
   const rentBy = new Map(); for (const b of R.rent_bills || []) { b._void = b.void === 'نعم'; b._wait = !b._void && b.review === M.RB_WAIT; b._no = !b._void && b.review === M.RB_NO; b._on = !b._void && !b._wait && !b._no; b.state = b._void ? M.RB_VOID : b._wait ? M.RB_WAIT : b._no ? M.RB_NO : M.RB_OK; (rentBy.get(b.operation) || rentBy.set(b.operation, []).get(b.operation)).push(b); }
   try { PLACE_PROF = new Map(D.db.prepare('SELECT code, det_profile FROM places WHERE det_profile IS NOT NULL').all().map(r => [r.code, parseProf(r.det_profile)]).filter(r => r[1])); } catch { PLACE_PROF = new Map(); }
+  const PLACE_NM = new Map(D.db.prepare('SELECT code, name FROM places').all().map(r => [r.code, r.name]));   // 2026-12-14: اسم مكان التحميل من from_place_id لما النقلة ملهاش عرض
   const opsByOffer = new Map(); const activeByTruck = new Map();   // فهارس بتتبني مرة واحدة: كل حسبة بعدها بتاخد من الفهرس بدل ما تلف على كل النقلات
   for (const o of R.operations) { (opsByOffer.get(o.offer) || opsByOffer.set(o.offer, []).get(o.offer)).push(o); if (ACTIVE.has(o.status)) activeByTruck.set(o.truck, (activeByTruck.get(o.truck) || 0) + 1); }
   for (const o of R.operations) {
     const of_ = off.get(o.offer); const cl = of_ ? par.get(of_.client) : null; const t = trk.get(o.truck); const d = drv.get(o.driver);
     o.c_custody = custC.get(o.code) ?? null; o.s_custody = custS.get(o.code) ?? null; o._cu_wait = custW.get(o.code) || 0; o.c_short = shC.get(o.code) ?? null; o.s_short = shS.get(o.code) ?? null;
-    o.client = of_ ? of_.client : ''; o.client_name = cl ? cl.name : ''; o.client_type = cl ? cl.type : ''; o.from_place = of_ ? of_.from_place : ''; o.to_place = of_ ? of_.to_place : '';
+    o.client = of_ ? of_.client : ''; o.client_name = cl ? cl.name : ''; o.client_type = cl ? cl.type : ''; o.from_place = of_ ? of_.from_place : (PLACE_NM.get(o.from_place_id) || ''); o.to_place = of_ ? of_.to_place : '';
     const se = cl ? emp.get(cl.sales_emp) : null; o.sales_emp = cl ? cl.sales_emp || '' : ''; o.sales_emp_name = se ? se.name : '';
     o.plate = t ? t.head_plate : ''; o.supplier = o.supplier_snap || (t ? t.supplier || '' : ''); const osp = par.get(o.supplier); o.supplier_name = osp ? osp.name : (o.supplier ? 'كود غير موجود' : '');
     const oe = t ? emp.get(t.ops_emp) : null; o.ops_emp = t ? t.ops_emp || '' : ''; o.ops_emp_name = oe ? oe.name : 'غير مسندة';   // PH-07-F15
