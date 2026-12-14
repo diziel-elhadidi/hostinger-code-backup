@@ -669,7 +669,7 @@ async function route(ctx) {
         const now = D.now();
         due = new Date(Date.parse(now) + AD.DUE_DAYS * 86400000).toISOString();
         id = Number(D.db.prepare('INSERT INTO account_delete_requests(user_id,username,party,status,note,at,source,contact,due_at,verified_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
-          .run(u.id, u.username, x.p.code, 'بانتظار التنفيذ', note, now, 'app', AD.mask(u.phone || u.email || u.username), due, now).lastInsertRowid);
+          .run(u.id, u.username, x.p.code, 'بانتظار التنفيذ', note, now, 'app', (u.phone || u.email) ? AD.mask(u.phone || u.email) : x.p.code, due, now).lastInsertRowid);   // 2026-12-15 (main): مفيش موبايل/إيميل → كود الطرف عشان الدعم يعرف صاحب الطلب
       }
       D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id);   // تسجيل خروج — الحساب نفسه لسه شغال
       try {
