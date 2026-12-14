@@ -248,6 +248,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       // أمر شغل (عرض) بحالة «جديد» + نقلة مرتبطة «جاري التنفيذ» — نفس مسار التحويل الداخلي
       const offerCode = D.insert('offers', { date, client: k.party, from_place: from, to_place: to, cargo: clip(b.cargo, 120) || null, tons, status: 'جديد', notes: clip(b.notes, 300) || null, source: 'api' }, 'api:' + k.name);
       const opCode = D.insert('operations', { offer: offerCode, start_date: date, delivery_date: /^\d{4}-\d{2}-\d{2}$/.test(String(b.delivery_date || '')) ? b.delivery_date : null, cargo: clip(b.cargo, 120) || null, tons, status: 'جاري التنفيذ', notes: clip(b.notes, 300) || null, source: 'api' }, 'api:' + k.name);
+      try { require('./stages').rec(opCode, 1, { user: 'api:' + k.name, role: 'api', reason: 'إنشاء نقلة من الـAPI' }); } catch (e) {}
       const resp = { code: opCode, offer: offerCode, status: 'جاري التنفيذ' };
       D.db.prepare('INSERT INTO api_idem(key_id,idem_key,endpoint,response,at) VALUES(?,?,?,?,?)').run(k.id, idem, endpoint, JSON.stringify(resp), D.now());
       const row = D.db.prepare(`${OP_SEL} WHERE o.code=?${D.noTest('operations', 'o')}`).get(opCode);
@@ -271,6 +272,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (!allowed.includes(to)) throw bad(`ممنوع النقل من «${r.status}» لـ«${to}» من الـAPI. المسموح: ${allowed.length ? allowed.join('، ') : 'لا يوجد'}.`);
       const note = clip(b.note, 300);
       D.update('operations', r.code, { status: to, notes: note ? [r.notes, note].filter(Boolean).join(' | ') : r.notes }, 'api:' + k.name);
+      try { const _sg = { 'تم التحميل': 7, 'في الطريق': 9, 'تم التسليم': 12 }[to]; const _S = require('./stages'); if (_sg && !_S.has(r.code, _sg)) _S.rec(r.code, _sg, { user: 'api:' + k.name, role: 'api', reason: 'تحديث حالة من الـAPI: ' + to }); } catch (e) {}
       emit('shipment.status_changed', { client: r.client, supplier: r.supplier }, { code: r.code, from: r.status, to, note: note || null });
       return done(200, { code: r.code, status: to }), true;
     }
