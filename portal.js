@@ -444,7 +444,8 @@ function statement(u, cur) {
 // ---------- إدارة حسابات الأطراف (للإدارة) ----------
 const PW_CHARS = 'abcdefghjkmnpqrstuvwxyz23456789';   // بدون الحروف والأرقام المتشابهة (0/o, 1/l/i)
 const tempPassword = () => Array.from({ length: 10 }, () => PW_CHARS[crypto.randomInt(PW_CHARS.length)]).join('');
-const accRow = (r) => ({ id: r.id, username: r.username, name: r.name, active: !!r.active, perms: permsOf(r), must_change: !!r.must_change, last_login: r.last_login || null, created_at: r.created_at, member: rawPerms(r).member === true, pending: rawPerms(r).pending === true, by: rawPerms(r).by || '' });
+const accStatus = (r) => (r && r.active ? { code: 'ACTIVE', ar: 'نشط', en: 'Active' } : (rawPerms(r).pending === true ? { code: 'PENDING_ACTIVATION', ar: 'بانتظار التفعيل', en: 'Pending activation' } : { code: 'SUSPENDED', ar: 'موقوف', en: 'Suspended' }));
+const accRow = (r) => ({ id: r.id, username: r.username, name: r.name, active: !!r.active, status_i18n: accStatus(r), perms: permsOf(r), must_change: !!r.must_change, last_login: r.last_login || null, created_at: r.created_at, member: rawPerms(r).member === true, pending: rawPerms(r).pending === true, by: rawPerms(r).by || '' });
 const newUsername = (party) => { const baseName = party.code.toLowerCase(); let username = baseName, n = 1; while (D.db.prepare('SELECT 1 FROM users WHERE username=?').get(username)) username = `${baseName}-${++n}`; return username; };
 
 // ---------- خريطة الطلب: عربيات الطلب الواحدة + مواقعها في رد واحد ----------
