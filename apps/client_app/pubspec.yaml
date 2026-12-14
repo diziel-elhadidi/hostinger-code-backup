@@ -1,0 +1,22 @@
+name: client_app
+description: ديزل، تطبيق طالب الخدمة (العميل الفرد والشركة وموظفيها).
+publish_to: none
+version: 0.2.0+2
+resolution: workspace
+
+environment:
+  sdk: ^3.6.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  diziel_core:
+    path: ../../packages/diziel_core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true

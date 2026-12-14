@@ -1,0 +1,27 @@
+name: provider_app
+description: ديزل، تطبيق مؤدي الخدمة (سائق، صاحب عربية، وكيل).
+publish_to: none
+version: 0.2.0+2
+resolution: workspace
+
+environment:
+  sdk: ^3.6.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  diziel_core:
+    path: ../../packages/diziel_core
+  image_picker: ^1.2.4
+  camera: ^0.12.2
+  google_mlkit_face_detection: ^1.0.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_secure_storage: ^11.2.0
+
+flutter:
+  uses-material-design: true
+

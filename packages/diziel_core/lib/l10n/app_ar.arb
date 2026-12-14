@@ -1,0 +1,251 @@
+{
+  "@@locale": "ar",
+  "empty_shipments_title": "مفيش شحنات لسه",
+  "@empty_shipments_title": {
+    "description": "حالة فاضية — عنوان. الشاشة: الشحنات — تطبيق العميل"
+  },
+  "empty_shipments_body": "أول ما تعمل طلب نقل، الشحنة هتظهر هنا مع حالتها.",
+  "@empty_shipments_body": {
+    "description": "حالة فاضية — سطر الشرح. الشاشة: الشحنات — تطبيق العميل"
+  },
+  "empty_shipments_action": "اطلب نقل",
+  "@empty_shipments_action": {
+    "description": "حالة فاضية — نص الزرار. الشاشة: الشحنات — تطبيق العميل"
+  },
+  "empty_repair_payments_title": "مفيش دفعات إصلاح",
+  "@empty_repair_payments_title": {
+    "description": "حالة فاضية — عنوان. الشاشة: دفعات الإصلاح — تطبيق الشريك"
+  },
+  "empty_repair_payments_body": "سجّل أول دفعة ورشة عشان حساب العربية يفضل مظبوط.",
+  "@empty_repair_payments_body": {
+    "description": "حالة فاضية — سطر الشرح. الشاشة: دفعات الإصلاح — تطبيق الشريك"
+  },
+  "empty_repair_payments_action": "ضيف دفعة",
+  "@empty_repair_payments_action": {
+    "description": "حالة فاضية — نص الزرار. الشاشة: دفعات الإصلاح — تطبيق الشريك"
+  },
+  "empty_tasks_title": "مفيش مهام عليك دلوقتي",
+  "@empty_tasks_title": {
+    "description": "حالة فاضية — عنوان. الشاشة: المهام — تطبيق الموظفين"
+  },
+  "empty_tasks_body": "خلصت اللي عليك. أي مهمة جديدة هتظهر هنا.",
+  "@empty_tasks_body": {
+    "description": "حالة فاضية — سطر الشرح. الشاشة: المهام — تطبيق الموظفين"
+  },
+  "empty_quotes_title": "مفيش عروض على الطلب ده",
+  "@empty_quotes_title": {
+    "description": "حالة فاضية — عنوان. الشاشة: عروض الأسعار — العميل"
+  },
+  "empty_quotes_body": "لسه مفيش ناقلين قدموا سعر. هنبلغك أول ما يوصل عرض.",
+  "@empty_quotes_body": {
+    "description": "حالة فاضية — سطر الشرح. الشاشة: عروض الأسعار — العميل"
+  },
+  "empty_quotes_action": "تحديث",
+  "@empty_quotes_action": {
+    "description": "حالة فاضية — نص الزرار. الشاشة: عروض الأسعار — العميل"
+  },
+  "empty_drivers_title": "مفيش سائقين على حسابك",
+  "@empty_drivers_title": {
+    "description": "حالة فاضية — عنوان. الشاشة: الفريق والسائقين — الشريك"
+  },
+  "empty_drivers_body": "ضيف سائق وابعتله كود الدخول عشان يبدأ يستلم رحلات.",
+  "@empty_drivers_body": {
+    "description": "حالة فاضية — سطر الشرح. الشاشة: الفريق والسائقين — الشريك"
+  },
+  "empty_drivers_action": "ضيف سائق",
+  "@empty_drivers_action": {
+    "description": "حالة فاضية — نص الزرار. الشاشة: الفريق والسائقين — الشريك"
+  },
+  "empty_vehicles_title": "مفيش عربيات مسجلة",
+  "@empty_vehicles_title": {
+    "description": "حالة فاضية — عنوان. الشاشة: العربيات — الشريك"
+  },
+  "empty_vehicles_body": "سجّل أول عربية بمواصفاتها عشان تربطها بالرحلات.",
+  "@empty_vehicles_body": {
+    "description": "حالة فاضية — سطر الشرح. الشاشة: العربيات — الشريك"
+  },
+  "empty_vehicles_action": "ضيف عربية",
+  "@empty_vehicles_action": {
+    "description": "حالة فاضية — نص الزرار. الشاشة: العربيات — الشريك"
+  },
+  "empty_statement_title": "مفيش حركات في الفترة دي",
+  "@empty_statement_title": {
+    "description": "حالة فاضية — عنوان. الشاشة: كشف الحساب — الشريك"
+  },
+  "empty_statement_body": "جرّب تغيّر التاريخ أو وسّع الفترة.",
+  "@empty_statement_body": {
+    "description": "حالة فاضية — سطر الشرح. الشاشة: كشف الحساب — الشريك"
+  },
+  "empty_statement_action": "تغيير الفترة",
+  "@empty_statement_action": {
+    "description": "حالة فاضية — نص الزرار. الشاشة: كشف الحساب — الشريك"
+  },
+  "empty_notifications_title": "مفيش تنبيهات جديدة",
+  "@empty_notifications_title": {
+    "description": "حالة فاضية — عنوان. الشاشة: التنبيهات"
+  },
+  "empty_notifications_body": "كل حاجة تمام. هنبلغك أول ما يحصل جديد.",
+  "@empty_notifications_body": {
+    "description": "حالة فاضية — سطر الشرح. الشاشة: التنبيهات"
+  },
+  "empty_search_title": "مفيش نتايج",
+  "@empty_search_title": {
+    "description": "حالة فاضية — عنوان. الشاشة: البحث"
+  },
+  "empty_search_body": "جرّب كلمة تانية أو رقم العربية.",
+  "@empty_search_body": {
+    "description": "حالة فاضية — سطر الشرح. الشاشة: البحث"
+  },
+  "empty_search_action": "مسح البحث",
+  "@empty_search_action": {
+    "description": "حالة فاضية — نص الزرار. الشاشة: البحث"
+  },
+  "empty_documents_title": "مفيش مستندات مرفوعة",
+  "@empty_documents_title": {
+    "description": "حالة فاضية — عنوان. الشاشة: المستندات"
+  },
+  "empty_documents_body": "ارفع رخصة العربية والبطاقة عشان الحساب يفضل مفتوح.",
+  "@empty_documents_body": {
+    "description": "حالة فاضية — سطر الشرح. الشاشة: المستندات"
+  },
+  "empty_documents_action": "ارفع مستند",
+  "@empty_documents_action": {
+    "description": "حالة فاضية — نص الزرار. الشاشة: المستندات"
+  },
+  "empty_offline_title": "مفيش اتصال بالنت",
+  "@empty_offline_title": {
+    "description": "حالة فاضية — عنوان. الشاشة: مفيش نت"
+  },
+  "empty_offline_body": "اتأكد من الشبكة وجرّب تاني.",
+  "@empty_offline_body": {
+    "description": "حالة فاضية — سطر الشرح. الشاشة: مفيش نت"
+  },
+  "empty_offline_action": "جرّب تاني",
+  "@empty_offline_action": {
+    "description": "حالة فاضية — نص الزرار. الشاشة: مفيش نت"
+  },
+  "error_field_phone_invalid_body": "رقم الموبايل لازم 11 رقم",
+  "@error_field_phone_invalid_body": {
+    "description": "خطأ تحت الحقل — مثال — نص الرسالة. الشكل: field"
+  },
+  "error_save_failed_body": "مقدرناش نحفظ الدفعة",
+  "@error_save_failed_body": {
+    "description": "خطأ سنيكبار بعد إجراء — مثال — نص الرسالة. الشكل: snackbar"
+  },
+  "error_save_failed_action": "جرّب تاني",
+  "@error_save_failed_action": {
+    "description": "خطأ سنيكبار بعد إجراء — مثال — نص الإجراء. الشكل: snackbar"
+  },
+  "error_load_failed_title": "مش قادرين نجيب البيانات",
+  "@error_load_failed_title": {
+    "description": "خطأ الشاشة ماجاتش — مثال — عنوان. الشكل: screen"
+  },
+  "error_load_failed_body": "اتأكد من النت وجرّب تاني.",
+  "@error_load_failed_body": {
+    "description": "خطأ الشاشة ماجاتش — مثال — نص الرسالة. الشكل: screen"
+  },
+  "error_load_failed_action": "جرّب تاني",
+  "@error_load_failed_action": {
+    "description": "خطأ الشاشة ماجاتش — مثال — نص الإجراء. الشكل: screen"
+  },
+  "error_401_title": "انتهت الجلسة",
+  "@error_401_title": {
+    "description": "خطأ 401 — عنوان. الشكل: block"
+  },
+  "error_401_body": "سجّل الدخول تاني عشان تكمل.",
+  "@error_401_body": {
+    "description": "خطأ 401 — نص الرسالة. الشكل: block"
+  },
+  "error_401_action": "تسجيل الدخول",
+  "@error_401_action": {
+    "description": "خطأ 401 — نص الإجراء. الشكل: block"
+  },
+  "error_403_body": "الحساب ده مش مسموح له بالإجراء ده.",
+  "@error_403_body": {
+    "description": "خطأ 403 — نص الرسالة. الشكل: snackbar"
+  },
+  "error_404_body": "الحاجة دي مش موجودة. يمكن اتشالت.",
+  "@error_404_body": {
+    "description": "خطأ 404 — نص الرسالة. الشكل: screen"
+  },
+  "error_404_action": "رجوع",
+  "@error_404_action": {
+    "description": "خطأ 404 — نص الإجراء. الشكل: screen"
+  },
+  "error_409_body": "حد تاني عدّل نفس الحاجة. حدّث وشوف.",
+  "@error_409_body": {
+    "description": "خطأ 409 — نص الرسالة. الشكل: snackbar"
+  },
+  "error_409_action": "تحديث",
+  "@error_409_action": {
+    "description": "خطأ 409 — نص الإجراء. الشكل: snackbar"
+  },
+  "error_422_body": "في بيانات ناقصة أو غلط.",
+  "@error_422_body": {
+    "description": "خطأ 400 / 422 — نص الرسالة. الشكل: field"
+  },
+  "error_429_body": "محاولات كتير. استنى شوية وجرّب تاني.",
+  "@error_429_body": {
+    "description": "خطأ 429 — نص الرسالة. الشكل: snackbar"
+  },
+  "error_5xx_body": "حصلت مشكلة عندنا. جرّب تاني بعد شوية.",
+  "@error_5xx_body": {
+    "description": "خطأ 5xx — نص الرسالة. الشكل: screen"
+  },
+  "error_5xx_action": "جرّب تاني",
+  "@error_5xx_action": {
+    "description": "خطأ 5xx — نص الإجراء. الشكل: screen"
+  },
+  "error_offline_body": "النت وقع. اتأكد من الاتصال وجرّب تاني.",
+  "@error_offline_body": {
+    "description": "خطأ مفيش شبكة / تايم آوت — نص الرسالة. الشكل: screen"
+  },
+  "error_offline_action": "جرّب تاني",
+  "@error_offline_action": {
+    "description": "خطأ مفيش شبكة / تايم آوت — نص الإجراء. الشكل: screen"
+  },
+  "action_request_shipment": "اطلب نقل",
+  "@action_request_shipment": {
+    "description": "نص زرار مشترك، يتستخدم في الحالات الفاضية ورسائل الخطأ على السواء"
+  },
+  "action_add_payment": "ضيف دفعة",
+  "@action_add_payment": {
+    "description": "نص زرار مشترك، يتستخدم في الحالات الفاضية ورسائل الخطأ على السواء"
+  },
+  "action_refresh": "تحديث",
+  "@action_refresh": {
+    "description": "نص زرار مشترك، يتستخدم في الحالات الفاضية ورسائل الخطأ على السواء"
+  },
+  "action_add_driver": "ضيف سائق",
+  "@action_add_driver": {
+    "description": "نص زرار مشترك، يتستخدم في الحالات الفاضية ورسائل الخطأ على السواء"
+  },
+  "action_add_vehicle": "ضيف عربية",
+  "@action_add_vehicle": {
+    "description": "نص زرار مشترك، يتستخدم في الحالات الفاضية ورسائل الخطأ على السواء"
+  },
+  "action_change_period": "تغيير الفترة",
+  "@action_change_period": {
+    "description": "نص زرار مشترك، يتستخدم في الحالات الفاضية ورسائل الخطأ على السواء"
+  },
+  "action_clear_search": "مسح البحث",
+  "@action_clear_search": {
+    "description": "نص زرار مشترك، يتستخدم في الحالات الفاضية ورسائل الخطأ على السواء"
+  },
+  "action_upload_document": "ارفع مستند",
+  "@action_upload_document": {
+    "description": "نص زرار مشترك، يتستخدم في الحالات الفاضية ورسائل الخطأ على السواء"
+  },
+  "action_retry": "جرّب تاني",
+  "@action_retry": {
+    "description": "نص زرار مشترك، يتستخدم في الحالات الفاضية ورسائل الخطأ على السواء"
+  },
+  "action_login": "تسجيل الدخول",
+  "@action_login": {
+    "description": "نص زرار مشترك، يتستخدم في الحالات الفاضية ورسائل الخطأ على السواء"
+  },
+  "action_back": "رجوع",
+  "@action_back": {
+    "description": "نص زرار مشترك، يتستخدم في الحالات الفاضية ورسائل الخطأ على السواء"
+  }
+}

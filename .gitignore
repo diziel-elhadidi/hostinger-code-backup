@@ -1,0 +1,27 @@
+
+*.jks
+key.properties
+local.properties
+**/android/.gradle/
+**/android/app/.cxx/
+
+# Flutter/Dart build output and caches
+.dart_tool/
+build/
+**/build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# signing material and archives: never commit
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+key.properties
+**/key.properties
+diziel-keys/
+*.apk
+*.aab
+*.zip
+.env

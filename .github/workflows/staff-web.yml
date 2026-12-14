@@ -1,0 +1,83 @@
+name: staff-web
+
+# بناء نسخة ويب لتطبيق الموظفين (staff) للتصوير والمعاينة فقط.
+# التشغيل: Actions ← staff-web ← Run workflow.
+# 2026-12-08: اتشال التشغيل التلقائي (أي تعديل على الملف ده كان بيبني وينشر على staff-web-dist بالقوة).
+# بقى يدوي بس من Actions ← staff-web ← Run workflow.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.1"
+          cache: true
+
+      - name: ضبط قيم البناء من متغيرات المستودع
+        run: |
+          cat > config/diziel.env <<EOF
+          DIZIEL_API=${{ vars.DIZIEL_API }}
+          GOOGLE_WEB_CLIENT_ID=${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          GOOGLE_IOS_CLIENT_ID=${{ vars.GOOGLE_IOS_CLIENT_ID }}
+          EOF
+
+      - name: تجهيز الحزم
+        run: |
+          cd apps/staff_app
+          flutter pub get
+
+      - name: بناء نسخة الويب
+        run: |
+          chmod +x tool/build.sh
+          ./tool/build.sh staff web
+
+      - name: فحص الأسرار في ناتج البناء (بيوقف النشر بس لو لقى مفتاح)
+        run: |
+          cd apps/staff_app/build/web_after
+          found=0
+          for pat in 'AIza[0-9A-Za-z_-]{35}' 'sk_live_[0-9A-Za-z]{10,}' 'ghp_[0-9A-Za-z]{30,}' 'github_pat_[0-9A-Za-z_]{30,}' 'AKIA[0-9A-Z]{16}' 'xox[bp]-[0-9A-Za-z-]{10,}' '-----BEGIN [A-Z ]*PRIVATE KEY'; do
+            files=$(grep -rIlE -e "$pat" . || true)
+            if [ -n "$files" ]; then
+              echo "::error::لقيت نمط مفتاح في الملفات دي (الأسماء بس، من غير القيمة):"
+              echo "$files"
+              found=1
+            fi
+          done
+          if [ "$found" = "1" ]; then exit 1; fi
+          echo "الفحص نضيف: مفيش أنماط مفاتيح في ناتج البناء."
+
+      - name: تجهيز الأرشيف
+        run: |
+          cd apps/staff_app/build/web_after
+          zip -qr "$GITHUB_WORKSPACE/staff-web.zip" .
+          ls -la "$GITHUB_WORKSPACE/staff-web.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: staff-web
+          path: staff-web.zip
+          retention-days: 7
+
+      - name: نشر الملفات على برانش staff-web-dist
+        run: |
+          set -e
+          cd apps/staff_app/build/web_after
+          git init -q .
+          git config user.name "diziel-ci"
+          git config user.email "ci@diziel.app"
+          git checkout -q -b staff-web-dist
+          git add -A
+          git commit -qm "staff web build ${GITHUB_SHA::7}"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" staff-web-dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

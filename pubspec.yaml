@@ -1,0 +1,11 @@
+name: diziel_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.6.0
+
+workspace:
+  - packages/diziel_core
+  - apps/client_app
+  - apps/provider_app
+  - apps/staff_app

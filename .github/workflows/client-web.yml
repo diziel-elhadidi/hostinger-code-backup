@@ -1,0 +1,73 @@
+name: client-web
+
+# build 6 - clean icons folder
+
+# بناء نسخة ويب لتطبيق العميل (client) — للنشر على /app/client/.
+# التشغيل: Actions ← client-web ← Run workflow.
+# 2026-12-08: اتشال التشغيل التلقائي (أي تعديل على الملف ده كان بيبني وينشر على client-web-dist بالقوة).
+# بقى يدوي بس من Actions ← client-web ← Run workflow.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.1"
+          cache: true
+
+      - name: ضبط قيم البناء من متغيرات المستودع
+        run: |
+          cat > config/diziel.env <<EOF
+          DIZIEL_API=same-origin
+          GOOGLE_WEB_CLIENT_ID=${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          GOOGLE_IOS_CLIENT_ID=${{ vars.GOOGLE_IOS_CLIENT_ID }}
+          EOF
+
+      - name: تجهيز الحزم
+        run: |
+          cd apps/client_app
+          flutter pub get
+
+      - name: بناء نسخة الويب
+        run: |
+          chmod +x tool/build.sh
+          ./tool/build.sh client web
+
+      - name: تجهيز الأرشيف
+        run: |
+          cd apps/client_app/build/web_after
+          zip -qr "$GITHUB_WORKSPACE/client-web.zip" .
+          ls -la "$GITHUB_WORKSPACE/client-web.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: client-web
+          path: client-web.zip
+          retention-days: 7
+
+      - name: نشر الملفات على برانش client-web-dist
+        run: |
+          set -e
+          cd apps/client_app/build/web_after
+          git init -q .
+          git config user.name "diziel-ci"
+          git config user.email "ci@diziel.app"
+          git checkout -q -b client-web-dist
+          git add -A
+          git commit -qm "client web build ${GITHUB_SHA::7}"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" client-web-dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+
+
