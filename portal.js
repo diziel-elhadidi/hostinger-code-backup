@@ -1853,7 +1853,7 @@ async function route(ctx) {
           const _auto = (_dd && _cd > 0) ? (() => { const t = new Date(_dd + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + _cd); return t.toISOString().slice(0, 10); })() : null;
           const due = (off && off.pay_due_date) || _auto || null;
           const due_source = (off && off.pay_due_date) ? 'manual' : (_auto ? 'auto' : 'none');
-          rows.push({ bol_no: d.bol_no, op_code: (off && off.op_code) || d.op_code || null, order_code: (off && off.order_code) || null, amount: d.remaining, total: d.total, paid: d.paid, due_date: due, due_source, credit_days: _cd || null, delivered_on: _dd || null, kind: (off && off.credit_kind) || null, late: !!(due && due < today) });
+          rows.push({ bol_no: d.bol_no, op_code: (off && off.op_code) || d.op_code || null, order_code: (off && off.order_code) || null, amount: d.remaining, total: d.total, paid: d.paid, due_date: due, due_source, due_source_i18n: require('./i18n').dueSourcePair(due_source), credit_days: _cd || null, delivered_on: _dd || null, kind: (off && off.credit_kind) || null, late: !!(due && due < today) });
         }
       }
       rows.sort((a, b) => String(a.due_date || '9999-12-31').localeCompare(String(b.due_date || '9999-12-31')));
