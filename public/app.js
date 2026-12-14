@@ -10253,11 +10253,33 @@ function agCompanyDocs(docs) {
     h('div', { class: 'muted', style: 'margin:0 0 8px;font-size:.9em' }, 'أحمر = منتهي، أصفر = قبل الانتهاء بـ40 يوم، رمادي = قيد التسجيل أو تاريخها مش مسجل.'),
     (docs && docs.length) ? agTbl(['الورقة', 'الرقم', 'تاريخ الانتهاء', 'الحالة'], docs.map(one), '') : h('div', { class: 'muted' }, 'مفيش أوراق مسجلة.'));
 }
+// 2026-12-15 (قرار محمد): إدارة الوكيل للملاك — كل مالك بيتفتح منه عربياته وسواقينه وطلباته.
+function agOwners(ow) {
+  const list = (ow && ow.owners) || [];
+  if (!list.length) return h('div', { class: 'panel ag-wide' }, h('h4', {}, 'الملاك تحت وكالتك'), h('p', { class: 'muted', style: 'margin:0' }, 'مفيش ملاك مربوطين بعربيات وكالتك لسه. لما مالك يوافق على وكالتك هيتفتح هنا بعربياته وسواقينه.'));
+  const card = (o) => {
+    const det = h('div', { class: 'muted', style: 'display:none;margin-top:6px' },
+      h('div', {}, 'العربيات: ', (o.trucks || []).join(' · ') || '—'),
+      h('div', {}, 'السواقين الشغالين: ', (o.drivers || []).join(' · ') || '—'),
+      (o.requests || []).length ? h('div', {}, 'طلبات مفتوحة: ', o.requests.map(r => (r.kind || '') + ' ' + (r.truck || r.driver || '')).join(' · ')) : null,
+      o.phone ? h('div', { dir: 'ltr' }, o.phone) : null);
+    return h('div', { class: 'doc', style: 'margin-bottom:8px' },
+      h('div', { class: 'doc-h' }, h('b', {}, o.name || o.party), h('span', { class: 'badge', style: 'background:#DCE9FB' }, (o.trucks || []).length + ' عربية'),
+        h('span', { class: 'badge', style: 'background:#FFE699' }, (o.drivers || []).length + ' سواق'),
+        (o.requests || []).length ? h('span', { class: 'badge', style: 'background:#F8CBAD' }, o.requests.length + ' طلب') : null,
+        h('span', { class: 'sp' }), h('button', { class: 'btn ghost sm', onclick: () => { det.style.display = det.style.display === 'none' ? '' : 'none'; } }, 'تفاصيل')),
+      det);
+  };
+  return h('div', { class: 'panel ag-wide' }, h('h4', {}, `الملاك تحت وكالتك (${list.length})`),
+    h('div', { class: 'muted', style: 'margin-bottom:8px' }, `${(ow.trucks || 0)} عربية · ${(ow.drivers || 0)} سواق · ${(ow.requests || 0)} طلب مفتوح`),
+    list.map(card));
+}
 async function agentApp() {
   let d; try { d = await api('agent/home'); } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (e.message !== 'سجّل الدخول') mount(h('div', { class: 'login' }, h('p', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: logout }, 'خروج'))); return; }
   const a = d.agent, x = d.sum;
   let fl = { own: [], managed: [], note: '' }; try { fl = await api('agent/fleet'); } catch (e) { fl = { own: [], managed: [], note: '' }; }
   let cdocs = []; try { cdocs = (await api('agent/company-docs')).docs || []; } catch (e) { cdocs = []; }
+  let ow = { owners: [] }; try { ow = await api('agent/owners'); } catch (e) { ow = { owners: [] }; }   // 2026-12-15: ملاك الوكالة
   let lk = { links: [] }, tk = { trucks: [] }, rq = { requests: [] }, ch = { changes: [] };
   let linksOk = false;
   for (let i = 0; i < 3 && !linksOk; i++) {
@@ -10274,6 +10296,7 @@ async function agentApp() {
       a.status !== 'نشط' ? h('div', { class: 'asst-chk warn' }, 'حساب الوكالة موقوف حالياً. تواصل مع الشركة.') : null,
       h('div', { class: 'panel ag-wide' }, h('h3', { style: 'margin:0 0 4px' }, `أهلاً ${a.name}`), h('div', { class: 'muted' }, [a.area, a.track, `عمولة التسجيل ${fmtNum(a.reg_fee)} ج لكل سائق أو مالك يشتغل، و${a.trip_pct}% من قيمة رحلاتهم`].filter(Boolean).join(' • '))),
       agSums(x, a),
+      agOwners(ow),
       agCompanyDocs(cdocs),
       linksOk ? null : h('div', { class: 'asst-chk warn ag-wide' }, h('span', {}, 'مش قادرين نحمّل الدعوات والتعيينات دلوقتي.'), h('span', { class: 'sp' }), h('button', { class: 'btn sm', onclick: () => agentApp() }, 'حاول تاني')),
       agSearchPanel(),
