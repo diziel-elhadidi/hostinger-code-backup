@@ -49,7 +49,7 @@ const AUTO_CREATORS = new Set(['system','instinct','النظام','EM-097']);
 const isAutoCreated = (v) => { const s = String(v || '').trim(); return AUTO_CREATORS.has(s) || /وكيل/.test(s) || /instinct/i.test(s) || /^agent/i.test(s) || /مولّد آلي/.test(s); };
 let _awLogged = false;
 function awLogOnce(e) { if (_awLogged) return; _awLogged = true; try { console.error('adminwatch:', (e && e.message) || e); } catch (x) {} }
-const lists = () => Object.assign({}, M.FIXED, D.getSettings().lists, { std_body: CG.stdBodyNames() });   // h53b: الأنواع القياسية من جدول أنواع المقطورات (مصدر واحد)
+const lists = () => Object.assign({}, M.FIXED, D.getSettings().lists, { std_body: CG.stdBodyNames(), axle_cfg: (() => { try { return require('./axleload').optionNames(); } catch (e) { return []; } })() });   // 2026-12-15: تكوينات المحاور من جدولها   // h53b: الأنواع القياسية من جدول أنواع المقطورات (مصدر واحد)
 function optsOf(f) { return Array.isArray(f.opts) ? f.opts : (f.opts ? lists()[f.opts] : null); }
 function parseCookies(h) { const o = {}; (h || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }); return o; }
 function sessUser(t) {
@@ -1120,8 +1120,8 @@ async function apiInner(req, res, url) {
     return send(res, 200, { ok: true, kind: L.kind, kind_ar: IV.KINDS_AR[L.kind] || L.kind, campaign: cc ? cc.name : '', company: S.brand_name || S.company_name || 'ديزل', used: !!L.signup_at }), true;
   }
   if (p[0] === 'public' && p[1] === 'places' && p[2] === 'crossings' && method === 'GET') { const GC = require('./geocatalog'); return send(res, 200, { crossings: GC.crossings().map(x => ({ code: x.code, name: x.name, lat: +x.lat, lng: +x.lng, source: x.source })), crossings_i18n: GC.crossings().map(x => Object.assign(require('./i18n').pair(require('./i18n').T.crossings, x.name), { geo_code: x.code })) }), true; }   // 2026-12-14: المعابر الأربعة للتطبيق
-  if (await require('./linking').route({ req, res, p, method, send, readBody, bad, forbid, nf, HttpErr, u: getUser(req), ip: clientIp(req) })) return;   // 2026-12-15: طبقة الربط
   if (await require('./combination').route({ req, res, p, method, send, readBody, u: getUser(req), ip: clientIp(req) })) return;   // 2026-12-15: تشكيلة الرحلة (فك/ربط قاطرة ومقطورة)
+  if (await require('./linking').route({ req, res, p, method, send, readBody, bad, forbid, nf, HttpErr, u: getUser(req), ip: clientIp(req) })) return;   // 2026-12-15: طبقة الربط
   if (await require('./staffdel').route({ req, res, p, method, send, readBody, bad, forbid, HttpErr, ip: clientIp(req), u: getUser(req) })) return;   // 2026-12-14: طلب حذف حساب الموظف
   if (await require('./accountdel').route({ req, res, p, method, send, readBody, bad, forbid, HttpErr, ip: clientIp(req), u: getUser(req) })) return;   // 2026-12-14: طلب حذف حساب من غير تسجيل دخول (متطلب Google Play)
   if (p[0] === 'apps' && method === 'GET' && p[1] === 'registry') { return send(res, 200, require('./apkpage').registry()); }   // 2026-12-14: سجل إصدارات التطبيقات (صفحة /download)

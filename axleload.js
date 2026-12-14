@@ -76,6 +76,8 @@ function all() {
   return _cache;
 }
 function labels() { return all().map(r => r.code + ' · ' + r.printed_tons + ' طن'); }
+// 2026-12-15: قايمة الاختيار في فورم الشاحنة بتتولد من نفس الجدول (مصدر واحد، مفيش قايمة موازية)
+function optionNames() { try { ensure(); return all().map(r => r.code + ' — ' + r.title + ' (' + r.printed_tons + ' طن)'); } catch (e) { return []; } }
 function resolve(v) {
   if (v == null || v === '') return null;
   const m = String(v).trim().match(/^A\d{2}/i); const code = m ? m[0].toUpperCase() : null;
@@ -168,4 +170,4 @@ async function route(ctx) {
   return true;
 }
 
-module.exports = { ensure, all, labels, resolve, ofTruck, check, gateOp, gateWeigh, meta, route, LADDER, RULES, seqText, SEED };
+module.exports = { optionNames,  ensure, all, labels, resolve, ofTruck, check, gateOp, gateWeigh, meta, route, LADDER, RULES, seqText, SEED };
