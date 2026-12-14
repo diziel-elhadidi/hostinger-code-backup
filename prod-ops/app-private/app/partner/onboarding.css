@@ -1,0 +1,37 @@
+/* ديزل — كروت أول تشغيل · تُعرض مرة واحدة في العمر، وتُعاد من الإعدادات فقط */
+.onb{position:fixed;inset:0;z-index:9000;background:#0B0F13;display:flex;flex-direction:column;
+  padding:calc(14px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom));
+  font-family:Alexandria,"Segoe UI",system-ui,sans-serif;color:#F1EEE6;direction:rtl}
+.onb.hidden{display:none}
+.onb-top{display:flex;align-items:center;justify-content:flex-start;min-height:34px}
+.onb-skip{background:transparent;border:0;color:#7C848F;font-family:inherit;font-size:12.5px;font-weight:500;padding:6px 2px;cursor:pointer;opacity:.9;text-decoration:none}
+.onb-skip:active{background:#141A21}
+.onb-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;text-align:center;min-height:0}
+.onb-art{width:150px;height:150px;display:block;flex:0 0 auto}
+.onb-art svg{width:100%;height:100%;display:block}
+.onb-t{font-size:22px;line-height:1.45;font-weight:700;color:#F1EEE6;margin:0;max-width:20ch}
+.onb-s{font-size:14.5px;line-height:1.7;color:#A9B0BA;margin:0;max-width:26ch}
+.onb-bot{display:flex;flex-direction:column;gap:18px}
+.onb-dots{display:flex;gap:8px;justify-content:center}
+.onb-dots i{width:7px;height:7px;border-radius:50%;background:#27303A;display:block}
+.onb-dots i.on{background:#48AFC7;width:20px;border-radius:999px}
+.onb-next{width:100%;border:0;border-radius:14px;background:#48AFC7;color:#04222B;font-family:inherit;
+  font-size:16px;font-weight:700;padding:15px 18px;cursor:pointer}
+.onb-next:active{filter:brightness(.95)}
+/* ورقة الإعدادات اللي بترجّع الكروت (الشريك والوكيل) */
+.onb-sh{position:fixed;inset:0;z-index:9100;background:rgba(4,7,10,.62);display:flex;align-items:flex-end}
+.onb-sh.hidden{display:none}
+.onb-sh-card{width:100%;background:#161C23;border-top-left-radius:18px;border-top-right-radius:18px;
+  padding:14px 16px calc(18px + env(safe-area-inset-bottom));font-family:Alexandria,"Segoe UI",system-ui,sans-serif;color:#F1EEE6}
+.onb-sh-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.onb-sh-t{font-size:15px;font-weight:700}
+.onb-sh-x{background:transparent;border:0;color:#A9B0BA;font-size:20px;line-height:1;cursor:pointer;padding:4px 6px}
+.onb-sh-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;border-top:1px solid #27303A}
+.onb-sh-row:first-of-type{border-top:0}
+.onb-sh-row b{font-weight:500;font-size:14.5px}
+.onb-sh-row span{font-size:12.5px;color:#A9B0BA}
+.btn-mini{background:transparent;border:1px solid #48AFC7;color:#48AFC7;font-family:inherit;font-size:13px;
+  padding:7px 14px;border-radius:999px;cursor:pointer}
+.set-btn{background:transparent;border:0;color:#A9B0BA;width:38px;height:38px;display:grid;place-items:center;
+  cursor:pointer;padding:0;margin-inline-start:auto}
+.set-btn svg{width:21px;height:21px}
