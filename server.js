@@ -1563,7 +1563,7 @@ async function api(req, res, url) {
       out.dashboard.ops_problems = pr.filter(function (x) { return ((+x.inc_n || 0) + (+x.sh_n || 0)) > 0; }).slice(0, 10); } catch (e) { }
 
     if (out.dashboard.finance) { try { const st = require('./statements'); const _stq = url.searchParams.get('show_test'); const showTest = u.role === 'admin' && (_stq === '1' || (_stq == null && demoPrefFor(u).on)); out.income = Object.assign(st.incomeStatement(null, null, null, showTest), showTest ? { demo_included: true } : {}); } catch { out.income = null; } }
-    if (u.role === 'admin') { try { out.sec_alerts = secAlertsFor(u); } catch { } try { out.demo_pref = demoPrefFor(u); } catch { } try { out.demo_data = demoDataFor(); } catch { } }
+    if (u.role === 'admin') { try { out.sec_alerts = secAlertsFor(u); } catch { } try { out.demo_data = demoDataFor(); } catch { } }
     return send(res, 200, out);
   }
   if (p[0] === 'dash-drill' && method === 'GET') {   // 2026-12-13 (#41): تفصيل رقم اللوحة — الصفوف اللي كوّنت الرقم
@@ -1719,11 +1719,6 @@ async function api(req, res, url) {
     D.db.exec('CREATE TABLE IF NOT EXISTS owner_accounts (username TEXT PRIMARY KEY, decision_txt TEXT, set_by TEXT, at TEXT)'); D.db.exec('BEGIN'); try { D.db.prepare('UPDATE users SET username=? WHERE id=?').run(nu, u.id); D.db.prepare('UPDATE owner_accounts SET username=? WHERE LOWER(username)=?').run(nu, String(old).toLowerCase()); D.db.exec('COMMIT'); } catch (e) { try { D.db.exec('ROLLBACK'); } catch (e2) { } console.error('my-username', e.message); throw bad('تعذر تغيير الاسم'); }
     D.audit(old, 'username_change', 'users', nu, { from: old, to: nu });
     return send(res, 200, { ok: true, username: nu });
-  }
-  if (p[0] === 'demo-pref') {   // إظهار البيانات التجريبية: اختيار دائم مربوط بحساب الأدمن (مفيش مهلة، بيفضل بعد الخروج والدخول، وبيتقفل بزر منه بس)
-    if (u.role !== 'admin' && !require('./perms').can(u, 'demo', method === 'GET' ? 'view' : 'edit')) throw forbid();
-    if (method === 'POST') { const b = await readBody(req); const on = b.on ? 1 : 0; const _dp = demoPrefFor(u); const _curOn = (_dp && _dp.on) ? 1 : 0; if (_curOn === on) return send(res, 200, { ok: true, changed: false, on: !!on, note: 'القيمة زي ما هي — مفيش حاجة اتحفظت.' }); D.db.prepare('INSERT INTO demo_pref(username,on_,at) VALUES(?,?,?) ON CONFLICT(username) DO UPDATE SET on_=excluded.on_, at=excluded.at').run(String(u.username).toLowerCase(), on, D.now()); D.audit(u.username, on ? 'demo_show_on' : 'demo_show_off', 'settings', ''); return send(res, 200, { ok: true, changed: true, on: !!on }); }
-    return send(res, 200, demoPrefFor(u));
   }
   if (p[0] === 'my-name' && method === 'POST') { const b = await readBody(req); const n = String(b.name || '').trim().replace(/\s+/g, ' ').slice(0, 60); if (n.length < 2) throw bad('اكتب اسمك (حرفين على الأقل)'); const _cr = D.db.prepare('SELECT name FROM users WHERE id=?').get(u.id); const _cur = String((_cr && _cr.name) || ''); if (_cur === n) return send(res, 200, { ok: true, changed: false, name: n, note: 'الاسم زي ما هو — مفيش حاجة اتحفظت.' }); D.db.prepare('UPDATE users SET name=? WHERE id=?').run(n, u.id); D.audit(u.username, 'my-name', 'users', u.username, { from: _cur, to: n }); return send(res, 200, { ok: true, changed: true, name: n }); }
   if (p[0] === 'my-photo') {   // صورة المستخدم نفسه: رفع وتغيير وحذف وعرض (JPEG/PNG/WebP فقط، حد أقصى 300KB، بتتحقق من البايتات مش الامتداد)
@@ -2472,7 +2467,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
 
     if (!LS.hasParams(url.searchParams)) { const _shown = rows.some((r) => K.TEST_FLAG(r)); const _hid = _shown ? 0 : comp.R[e].filter((r) => K.TEST_FLAG(r)).length;
       const _stq2 = url.searchParams.get('show_test'); const _stx = u.role === 'admin' && (_stq2 === '1' || (_stq2 == null && demoPrefFor(u).on));
-      return send(res, 200, rows, _hid > 0 ? { 'X-Test-Hidden': String(_hid) } : (_stx ? { 'X-Test-Shown': '1' } : undefined)); }
+      return send(res, 200, rows, _hid > 0 ? { 'X-Test-Hidden': String(_hid) } : undefined); }
     // 2026-12-08 (قرار محمد): المؤرشف بعمود is_archived بيدخل شاشة (الأرشيف) — الصف بيفضل في الداتابيز ومش صالح للربط لحد ما يترجع
     try { const seen = new Set(rows.map(r => r.code)); for (const r of D.db.prepare('SELECT * FROM "' + e + '" WHERE is_archived=1').all()) { if (seen.has(r.code) || hideRow(r)) continue; rows.push(Object.assign(visibleRow(e, r, u), { _arch: 1 })); } } catch (err) { }
     return send(res, 200, LS.applyList(rows, def, url.searchParams));
