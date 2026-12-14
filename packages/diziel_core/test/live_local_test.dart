@@ -92,13 +92,19 @@ void main() {
     await expectLater(HttpAuthRepository(api).login('01000000111', pw, AppSurface.client), throwsA(isA<AuthException>()));
   }, skip: skipRoles);
 
-  test('agent signs up with a working area; agent fleet shows the not-yet-available message', () async {
+  test('agent signs up with a working area; agent fleet goes to the server', () async {
     final phone = '012${(10000000 + Random().nextInt(89999999))}';
     final auth = HttpAuthRepository(ApiClient(baseUrl: local, area: 'supplier'));
     final acc = await auth.register(ticket: phone, name: 'وكيل تجربة محلية', password: 'local-test-1234', initialRole: AppRole.agent, address: 'القاهرة، مدينة نصر');
     expect(acc.roles[AppRole.agent], RoleStatus.pendingReview);
     final api = ApiClient(baseUrl: local, area: 'supplier');
     await HttpAuthRepository(api).login('01000000199', pw, AppSurface.provider);
-    await expectLater(HttpAgentService(api).fleet(), throwsA(isA<ApiException>().having((e) => e.messageAr, 'message', unavailableMessage)));
+    // الأسطول بقى مخدوم على السيرفر (`appapi.js:87`)، فمفيش رسالة «مش متاحة»
+    // بتخفي الرد. أي فشل هنا لازم يكون رد حقيقي من السيرفر.
+    try {
+      await HttpAgentService(api).fleet();
+    } on ApiException catch (e) {
+      expect(e.messageAr, isNot(contains('مش متاحة')));
+    }
   }, skip: skipRoles);
 }

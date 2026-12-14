@@ -246,33 +246,12 @@ class ApiClient {
       final deadSession = data is Map && data['session'] == 'invalid';
       if (res.statusCode == 401 && sid != null && path == 'meta' && deadSession) await setSession(null);
       var msg = data is Map && data['error'] is String ? data['error'] as String : 'حصلت مشكلة (${res.statusCode})';
-      if (res.statusCode == 404 && msg == 'غير موجود' && notOnServerYet(path)) msg = unavailableMessage;
       if (res.statusCode == 403 && path.split('?').first.startsWith('driver/')) msg = driverNotLinkedMessage;
       throw ApiException(msg, res.statusCode, data is Map ? Map<String, dynamic>.from(data) : const {});
     }
     return data;
   }
 }
-
-/// Routes the apps already use that the production server (dashboard.diziel.app)
-/// does not serve yet: agent links and fleet, car accounts, truck requests,
-/// driver money and SOS. The server answers them with a bare 404 «غير موجود»;
-/// the app shows [unavailableMessage] instead. Once the server serves a route,
-/// it simply works.
-bool notOnServerYet(String path) {
-  final p = path.split('?').first;
-  return (p.startsWith('agent/') && p != 'agent/home') ||
-      p.startsWith('portal/car-') ||
-      p.startsWith('portal/agent-') ||
-      p.startsWith('portal/truck-agents') ||
-      p.startsWith('portal/truck-requests') ||
-      (p.startsWith('portal/trucks/') && (p.endsWith('/agent') || p.endsWith('/agent-change'))) ||
-      (p.startsWith('portal/shipments/') && p.contains('/agent-price/')) ||
-      p == 'driver/money' ||
-      p == 'driver/sos';
-}
-
-const unavailableMessage = 'الخدمة دي لسه مش متاحة في ديزل حالياً. لو محتاجها كلّم فريق ديزل على الواتساب.';
 
 /// The live driver routes accept the driver role or a portal account linked to a
 /// driver record; anything else gets 403 from the server.
