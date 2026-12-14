@@ -115,6 +115,15 @@ function pruneAutoTasks() {   // 2026-12-14: تقليم المهام الآلي�
   return { ok: true, archived: list.length, codes: list.map((r) => r.code), cut: cut };
 }
 function tick(src) {
+  // 2026-12-14 (main): نبض ساعة للفحص المالي — fin_audit بيتكتب بالـtriggers، فغياب الصفوف مش دليل إن المسار حي.
+  try {
+    const _last = D.db.prepare("SELECT at FROM action_log WHERE action='fin_audit_tick' ORDER BY id DESC LIMIT 1").get();
+    const _lastMs = _last && _last.at ? Date.parse(_last.at) : 0;
+    if (!_lastMs || Date.now() - _lastMs >= 3600000) {
+      const _c = D.db.prepare('SELECT count(*) n, COALESCE(MAX(id),0) mx FROM fin_audit').get();
+      require('./actionlog').log({ action: 'fin_audit_tick', entity: 'fin_audit', entity_id: String(_c.mx), detail: JSON.stringify({ rows: _c.n, last_id: _c.mx }).slice(0, 200), username: 'system', role: 'system', surface: 'server', ip: '-' });
+    }
+  } catch (e) { try { D.audit('النظام', 'fin_audit_tick_error', 'fin_audit', 'tick', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
   try { const _ad = cairo().day; if (adDay !== _ad) { adDay = _ad; const _jr = require('./accountdel').runJob({ by: 'job' }); if (_jr && (_jr.executed.length || _jr.failed.length || _jr.warned.length)) D.audit('النظام','account_delete_job','account_delete_requests','job',{checked:_jr.checked,executed:_jr.executed.length,failed:_jr.failed.length,skipped:_jr.skipped.length,warned:_jr.warned.length}); } } catch (e) { try { D.audit('النظام','account_delete_job_error','account_delete_requests','job',{err:String(e&&e.message||e).slice(0,200)}); } catch (e2) {} }
   try { D.db.prepare('UPDATE backup_auto SET last_tick_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
   try { const a = alertState(), cd = cairo().day; if (a && alertDay !== cd) { alertDay = cd; D.audit('النظام', 'backup_alert', 'settings', 'nightly', { level: a.level, msg: a.msg }); } } catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); }
