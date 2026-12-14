@@ -142,6 +142,11 @@ function purgeFile(file, why, opts) {
   catch (e) { log({ action: 'file_delete', entity: 'files', entity_id: path.basename(file), detail: JSON.stringify(rec).slice(0, 400), username: opts.by || 'system:script', role: 'system', surface: 'script', ip: '-', request_id: rid, ok: 0, err: String((e && e.message) || e).slice(0, 300) }); return { request_id: rid, deleted: false, bytes, err: String((e && e.message) || e) }; }
 }
 
+
+function purgeFileSafe(file, why, opts) {   // نفس purgeFile بس مبتعملش throw — بديل مباشر لـ fs.unlinkSync في مسارات التنضيف
+  try { return purgeFile(file, why, opts); } catch (e) { return { deleted: false, err: String((e && e.message) || e) }; }
+}
+
 const TIMELINE_SQL = `SELECT * FROM (
   SELECT 'action_log' AS source, al.at, al.username, al.role, al.ip, al.surface, al.action, al.entity, al.entity_id, al.item_code, al.detail, al.ok
     FROM action_log al
@@ -219,4 +224,4 @@ async function route(ctx) {
   return true;
 }
 
-module.exports = { log, timeline, route, screenHtml, ensure, SURFACES, ACTIONS, purgeRows, purgeFile, newRequestId, isProtectedPath };
+module.exports = { log, timeline, route, screenHtml, ensure, SURFACES, ACTIONS, purgeRows, purgeFile, purgeFileSafe, newRequestId, isProtectedPath };

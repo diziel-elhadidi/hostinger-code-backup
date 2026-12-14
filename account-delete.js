@@ -152,13 +152,13 @@ function deleteAccount(kind, code, opts) {
       const refs = [c.party, c.driver, c.agent, c.employee].filter(Boolean);
       for (const ref of refs) {
         const rows = db.prepare("SELECT id,stored FROM attachments WHERE ref_code=? AND entity IN ('parties','drivers','agents','employees','users')").all(ref);
-        for (const r of rows) { if (r.stored) { try { fs.unlinkSync(path.join(D.DATA_DIR, 'files', r.stored)); res.files++; } catch (e) {} } db.prepare('DELETE FROM attachments WHERE id=?').run(r.id); res.deleted.attachments = (res.deleted.attachments || 0) + 1; }
+        for (const r of rows) { if (r.stored) { try { require('./actionlog').purgeFileSafe(path.join(D.DATA_DIR, 'files', r.stored), 'حذف حساب: مرفق شخصي', { by: opts.by || 'system', role: 'system' }); res.files++; } catch (e) {} } db.prepare('DELETE FROM attachments WHERE id=?').run(r.id); res.deleted.attachments = (res.deleted.attachments || 0) + 1; }
       }
     }
     // مستندات رفعها هو ومش مربوطة بسجل مالي
     if (hasTable('documents')) {
       const rows = db.prepare("SELECT id,stored,orig_stored FROM documents WHERE uploaded_by IN (" + (c.usernames.length ? c.usernames.map(() => '?').join(',') : "''") + ") AND COALESCE(shipment_ref,'')=''").all(...c.usernames);
-      for (const r of rows) { for (const s of [r.stored, r.orig_stored]) if (s) { try { fs.unlinkSync(path.join(D.DATA_DIR, 'files', s)); res.files++; } catch (e) {} } try { db.prepare('DELETE FROM document_variants WHERE doc_id=?').run(r.id); } catch (e) {} db.prepare('DELETE FROM documents WHERE id=?').run(r.id); res.deleted.documents = (res.deleted.documents || 0) + 1; }
+      for (const r of rows) { for (const s of [r.stored, r.orig_stored]) if (s) { try { require('./actionlog').purgeFileSafe(path.join(D.DATA_DIR, 'files', s), 'حذف حساب: مستند شخصي', { by: opts.by || 'system', role: 'system' }); res.files++; } catch (e) {} } try { db.prepare('DELETE FROM document_variants WHERE doc_id=?').run(r.id); } catch (e) {} db.prepare('DELETE FROM documents WHERE id=?').run(r.id); res.deleted.documents = (res.deleted.documents || 0) + 1; }
     }
     // طلبات لسه ما اتحولتش لعميل
     if (hasTable('leads')) {

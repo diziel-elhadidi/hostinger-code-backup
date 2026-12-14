@@ -575,7 +575,7 @@ function backup(force) {
     if (!fs.existsSync(file)) db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
     try { fs.chmodSync(file, 0o600); } catch (e) {}   // 2026-12-11: النسخة بتطلع 644 بسبب umask 0022 — تتقفل على صاحبها
     const old = fs.readdirSync(dir).filter(f => /^app-\d+\.db$/.test(f)).sort().slice(0, -(+process.env.BACKUP_KEEP || 3));
-    for (const f of old) fs.unlinkSync(path.join(dir, f));
+    for (const f of old) { try { require('./actionlog').purgeFileSafe(path.join(dir, f), 'دوران نسخ ما قبل الترقية', { by: 'system', role: 'system' }); } catch (e2) {} }
     return file;
   } catch (e) { console.error('backup failed:', e.message); return null; }
 }

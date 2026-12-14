@@ -68,7 +68,7 @@ function weekKey(day) { const d = new Date(day + 'T00:00:00Z'); const w = (d.get
 function prune() {   // آخر 14 يوم + أقدم نسخة من كل أسبوع لآخر 8 أسابيع
   let fl = []; try { fl = fs.readdirSync(BX.DIR).filter(f => AUTO_RE.test(f)).sort().reverse(); } catch { return 0; } const keep = new Set(fl.slice(0, DAILY)), weeks = new Map();
   for (const f of fl.slice().reverse()) { const wk = weekKey(f.match(AUTO_RE)[1]); if (!weeks.has(wk)) weeks.set(wk, f); }
-  [...weeks.entries()].sort((a, b) => b[0].localeCompare(a[0])).slice(0, WEEKLY).forEach(([, f]) => keep.add(f)); let n = 0; for (const f of fl) if (!keep.has(f)) { try { fs.unlinkSync(path.join(BX.DIR, f)); n++; } catch {} } return n;
+  [...weeks.entries()].sort((a, b) => b[0].localeCompare(a[0])).slice(0, WEEKLY).forEach(([, f]) => keep.add(f)); let n = 0; for (const f of fl) if (!keep.has(f)) { try { require('./actionlog').purgeFileSafe(path.join(BX.DIR, f), 'دوران النسخ الأسبوعية — الاحتفاظ بآخر ' + WEEKLY, { by: 'system', role: 'system' }); n++; } catch {} } return n;
 }
 let running = false;
 async function run(by) {   // بيشتغل مرة في اليوم (حسب تاريخ القاهرة)، أو يدويًا من المالك

@@ -207,7 +207,7 @@ async function route(ctx) {
     if (method === 'DELETE' && p[1] === 'file' && p[2]) {
       const r = D.db.prepare('SELECT * FROM room_files WHERE id=?').get(parseInt(p[2], 10));
       if (!r) throw nf('الملف مش موجود');
-      try { fs.unlinkSync(path.join(ROOM_DIR, path.basename(r.stored))); } catch (e) { }
+      try { require('./actionlog').purgeFileSafe(path.join(ROOM_DIR, path.basename(r.stored)), 'حذف مرفق غرفة المالك', { by: 'system', role: 'system' }); } catch (e) { }
       D.db.prepare('DELETE FROM room_files WHERE id=?').run(r.id);
       log(u, 'room_delete_file', r.name, 'حذف ملف');
       return send(res, 200, { ok: true }), true;

@@ -6,7 +6,7 @@ const kind = (b) => b.length > 12 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 
 const file = (id, ext) => path.join(DIR, 'u' + (+id) + '.' + ext);
 function find(id) { for (const e of ['jpg', 'png', 'webp']) { const f = file(id, e); if (fs.existsSync(f)) return f; } return null; }
 function read(id) { const f = find(id); if (!f) return null; const ext = f.split('.').pop(); return { buf: fs.readFileSync(f), mime: { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[ext] }; }
-function remove(id) { for (const e of ['jpg', 'png', 'webp']) try { fs.unlinkSync(file(id, e)); } catch {} }
+function remove(id) { for (const e of ['jpg', 'png', 'webp']) try { require('./actionlog').purgeFileSafe(file(id, e), 'حذف صورة بروفايل', { by: 'system', role: 'system' }); } catch {} }
 function save(id, body) {   // الجسم (JSON متحلل): { data: base64 } أو { data: 'data:image/..;base64,...' }
   const b = body; if (!b || typeof b !== 'object') return { ok: false, error: 'طلب غير صالح' }; const m = String(b && b.data || '').replace(/^data:[^,]*,/, ''); if (!m || !/^[A-Za-z0-9+/=\s]+$/.test(m)) return { ok: false, error: 'الصورة غير صالحة' };
   const buf = Buffer.from(m, 'base64'); if (buf.length > MAX) return { ok: false, error: 'الصورة أكبر من 300 كيلوبايت. اختار صورة أصغر (النظام بيصغّرها تلقائيًا من المتصفح).' }; const k = kind(buf); if (!k) return { ok: false, error: 'نوع الملف غير مسموح: JPEG أو PNG أو WebP بس' };
