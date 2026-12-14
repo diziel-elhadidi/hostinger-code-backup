@@ -195,7 +195,10 @@ class _OrdersTabState extends State<_OrdersTab> {
       final r = home.requests.where((x) => x.code == o.code).firstOrNull;
       if (!mounted) return;
       if (r != null && (r.offers.isNotEmpty || r.waiting > 0)) {
-        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RequestOffersScreen(request: r, canChoose: home.can('offers'))));
+        // pushPage بيفتح الصفحة جوه Scaffold (بالعنوان وزرار الرجوع). الشاشة
+        // نفسها بترجّع ListView، فمن غير الغلاف ده بتفتح من غير AppBar ولا
+        // Material — وCard/Chip محتاجين Material.
+        await pushPage(context, 'اختار العرض', RequestOffersScreen(request: r, canChoose: home.can('offers')));
         await widget.onRefresh();
         return;
       }
