@@ -763,7 +763,15 @@ db.prepare = function (sql) {
       const st0 = _rawPrep(sql);
       return {
         run: function (...a) {
-          try { const rows = _rawPrep('SELECT * FROM "' + tbl + '" ' + where).all(...a); const AL2 = require('./actionlog'); for (const r of rows) AL2.snapDeleted(tbl, r, 'sql'); } catch (e) { }
+          try {
+            const rows = _rawPrep('SELECT * FROM "' + tbl + '" ' + where).all(...a);
+            const AL2 = require('./actionlog');
+            for (const r of rows) {
+              AL2.snapDeleted(tbl, r, 'sql');
+              // 2026-12-15 (فحص أمان): كل حذف لازم يكتب صف delete في action_log قبل الحذف — مفيش DELETE صامت
+              try { AL2.log({ action: 'delete', entity: tbl, entity_id: String(r.code != null ? r.code : (r.id != null ? r.id : '')), before: r, detail: 'حذف بـSQL مباشر', username: 'system:sql', role: 'system', surface: 'script', ip: '-', request_id: 'sql-' + tbl + '-' + Date.now().toString(36) }); } catch (e2) { }
+            }
+          } catch (e) { }
           return st0.run(...a);
         },
         all: (...a) => st0.all(...a), get: (...a) => st0.get(...a), iterate: (...a) => st0.iterate(...a),
