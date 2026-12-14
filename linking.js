@@ -272,7 +272,7 @@ function grantManager({ truck, manager_party, manager_user_id, manager_name, sco
   const sc = ['trips', 'payments', 'both'].includes(String(scope)) ? String(scope) : 'both';
   if (!manager_party && !manager_user_id) throw Object.assign(new Error('حدد المدير (كود طرف أو حساب)'), { status: 400 });
   const at = now();
-  const isT = (truckOf(truck) || {}).is_test ? 1 : 0;   // صف تجريبي يفضل معرّف من جوه الصف
+  const isT = (D.db.prepare('SELECT is_test FROM trucks WHERE code=?').get(truck) || {}).is_test ? 1 : 0;   // صف تجريبي يفضل معرّف من جوه الصف (truckOf بيرجع من الكومبيوت من غير العمود)
   const id = Number(D.db.prepare(`INSERT INTO truck_manager_links(truck,manager_party,manager_user_id,manager_name,scope,status,granted_by,granted_at,note,created_at,created_by,is_test)
     VALUES(?,?,?,?,?,'نشط',?,?,?,?,?,?)`).run(truck, manager_party || null, manager_user_id || null, String(manager_name || '').slice(0, 80) || null, sc, user.username, at, String(note || '').slice(0, 200), at, user.username, isT).lastInsertRowid);
   logIt({ action: 'truck_manager_grant', entity: 'truck_manager_links', entity_id: String(id), before: null, after: { truck, manager_party: manager_party || null, manager_user_id: manager_user_id || null, scope: sc }, detail: 'تفويض مدير عربية', username: user.username, role: user.role, ip: ip || '-', request_id: 'tml-' + id });
