@@ -2364,7 +2364,7 @@ function dashTop(d, inc, rems, openable, onRefresh, chg, qual) {
   const defV = incOk ? inc.deferred_revenue : P1.revenue_deferred;
   const costV = incOk ? inc.total_expenses : (fin ? fin.cost : P1.costs);
   const netV = incOk ? inc.net_profit : (fin ? fin.expected_profit : P1.net_profit);
-  const money = [k(+netV >= 0 ? 'صافي الربح' : 'صافي الخسارة', dsh(netV), '#/income', +netV >= 0 ? 'b' : 'r'), k('الإيراد المحقق', dsh(revV), '#/income', 'g', 'up'), k('إيراد مؤجل (مش معترف بيه)', dsh(defV), '#/income', 'o', 'down'), k('التكاليف والمصروفات', dsh(costV), '#/income', 'o', 'down'),
+  const money = [k(+netV >= 0 ? 'صافي الربح المتوقع' : 'صافي الخسارة المتوقعة', dsh(netV), '#/income', +netV >= 0 ? 'b' : 'r'), k('الإيراد المحقق', dsh(revV), '#/income', 'g', 'up'), k('إيراد مؤجل (مش معترف بيه)', dsh(defV), '#/income', 'o', 'down'), k('التكاليف والمصروفات', dsh(costV), '#/income', 'o', 'down'),
     fin ? k('الربح النقدي المحصّل', dsh(fin.cash_profit), '#/cashbook', fin.cash_profit >= 0 ? 'g' : 'r') : null].filter(Boolean);
   const money2 = fin ? [k('مستحق على العملاء', fin.receivable, '#/clients', fin.overdue_clients > 0 ? 'r' : ''), k('متأخر على العملاء', fin.overdue_clients, '#/clients', fin.overdue_clients > 0 ? 'r' : ''), k('مستحق للملاك (معتمد)', fin.payable, '#/suppliers'), k('تحت التسوية (غير مستحق)', fin.pending_settlement, '#/operations', fin.loss_ops > 0 ? 'r' : '')] : [];
   const P0 = d.period || {}; const dr = (key) => (e) => { e.preventDefault(); dzDrill(key, P0.from, P0.to); };
@@ -5772,13 +5772,23 @@ async function pageAging(main) {
     tbl);
 }
 
+// DZ_RECON_20261214: الفرق بين صافي الربح المعترف به في قائمة الدخل وصافي الربح المتوقع في الرئيسية هو الإيراد المؤجل
+function dzIncRecon(d) {
+  const net = +d.net_profit || 0, def = +d.deferred_revenue || 0, exp = Math.round((net + def) * 100) / 100;
+  if (!def) return null;
+  return h('div', { class: 'panel', style: 'margin-top:8px' }, h('h4', {}, 'ليه رقم الرئيسية مختلف'),
+    h('p', { style: 'margin:4px 0' }, 'الإيراد بيتعترف بيه لحظة التسليم بإثبات. المعترف بيه: ' + STMO(+d.total_revenue || 0) + ' — واللي لسه مؤجل: ' + STMO(def) + '.'),
+    h('p', { style: 'margin:4px 0' }, h('b', {}, 'صافي معترف به ' + STMO(net) + ' + إيراد مؤجل ' + STMO(def) + ' = صافي متوقع ' + STMO(exp))),
+    h('p', { class: 'muted', style: 'margin:4px 0' }, 'رقم الرئيسية اسمه صافي الربح المتوقع وبيتحسب على كل الرحلات المفوترة؛ الرقم هنا معترف به وبيمسك الرحلات المسلّمة بإثبات بس.'));
+}
 async function pageIncome(main) {
   const ui = S.ui.income || (S.ui.income = { from: todayISO().slice(0, 5) + '01-01', to: '', range: 'year' });
   const d = await api('statements/income?' + [['from', ui.from], ['to', ui.to], ['cur', ui.cur]].filter(([, v]) => v).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&'));
   const lst = (title, arr, tot) => h('div', { class: 'panel' }, h('h4', {}, title), h('table', { class: 'mini' }, h('tbody', {}, arr.length ? arr.map(r => h('tr', { style: 'cursor:default' }, h('td', {}, r.group), h('td', { class: 'num' }, STMO(r.amount)))) : [h('tr', {}, h('td', { class: 'muted' }, 'لا يوجد'))], h('tr', { class: 'jr-g' }, h('td', {}, h('b', {}, 'الإجمالي')), h('td', { class: 'num' }, h('b', {}, STMO(tot)))))));
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'قائمة الدخل (الأرباح والخسائر)')),
     h('p', { class: 'muted', style: 'margin-top:-4px' }, stmtNote), stmtCurTabs(d, ui), stmtRange(ui, true),
-    h('div', { class: 'cards' }, h('div', { class: 'card' }, h('div', { class: 'n' }, STMO(d.total_revenue)), h('div', { class: 'l' }, 'إيراد معترف به')), h('div', { class: 'card' }, h('div', { class: 'n' }, STMO(d.deferred_revenue)), h('div', { class: 'l' }, 'إيراد مؤجل (مستني تسليم بإثبات)')), h('div', { class: 'card' }, h('div', { class: 'n' }, STMO(d.total_expenses)), h('div', { class: 'l' }, 'إجمالي المصروفات والتكاليف')), h('div', { class: 'card' + (d.net_profit < 0 ? ' warn' : '') }, h('div', { class: 'n' }, STMO(d.net_profit)), h('div', { class: 'l' }, d.net_profit >= 0 ? 'صافي الربح' : 'صافي الخسارة'))),
+    h('div', { class: 'cards' }, h('div', { class: 'card' }, h('div', { class: 'n' }, STMO(d.total_revenue)), h('div', { class: 'l' }, 'إيراد معترف به')), h('div', { class: 'card' }, h('div', { class: 'n' }, STMO(d.deferred_revenue)), h('div', { class: 'l' }, 'إيراد مؤجل (مستني تسليم بإثبات)')), h('div', { class: 'card' }, h('div', { class: 'n' }, STMO(d.total_expenses)), h('div', { class: 'l' }, 'إجمالي المصروفات والتكاليف')), h('div', { class: 'card' + (d.net_profit < 0 ? ' warn' : '') }, h('div', { class: 'n' }, STMO(d.net_profit)), h('div', { class: 'l' }, d.net_profit >= 0 ? 'صافي الربح المعترف به' : 'صافي الخسارة المعترف بها'))),
+    dzIncRecon(d),
     h('div', { class: 'cols' }, lst('الإيرادات', d.revenue, d.total_revenue), lst('المصروفات والتكاليف', d.expenses, d.total_expenses)));
 }
 
