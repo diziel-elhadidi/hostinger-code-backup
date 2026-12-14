@@ -917,7 +917,7 @@ async function pageAxleLoads(main) {
   const bands = h('div', { class: 'panel', style: 'margin:8px 0' }, h('h4', {}, 'حدود الزيادة والعقوبة'),
     h('ul', { style: 'margin:4px 0;padding-inline-start:18px' },
       h('li', {}, 'السماح: ' + pv('grace_pct', 5) + '% — بدون رسوم. ', h('small', { class: 'muted', dir: 'ltr' }, psrc('grace_pct'))),
-      h('li', {}, 'من ' + pv('grace_pct', 5) + '% لحد ' + pv('block_pct', 30) + '% — ' + pv('fine_egp_per_ton', 35) + ' جنيه على كل طن زيادة (تكاليف دراسة فنية شاملة الضريبة). ', h('small', { class: 'muted', dir: 'ltr' }, psrc('fine_egp_per_ton'))),
+      h('li', {}, 'لحد ' + pv('allow_pct', 30) + '% فوق الحد القانوني — ' + pv('fine_egp_per_ton', 35) + ' جنيه على كل طن زيادة من أول طن (شاملة الضريبة). ', h('small', { class: 'muted', dir: 'ltr' }, psrc('fine_egp_per_ton'))),
       h('li', {}, 'فوق ' + pv('block_pct', 30) + '% — مخالفة قانون المرور 50–200 جنيه + منع من الكباري. ', h('small', { class: 'muted', dir: 'ltr' }, psrc('block_pct')))));
   const sel = h('select', { 'aria-label': 'تكوين المحاور' }, cfgs.map(c => h('option', { value: c.code }, c.code + ' — ' + (c.effective != null ? c.effective : c.tons) + ' طن')));
   const iTare = h('input', { type: 'number', min: '0', step: '0.1', placeholder: 'الوزن الفارغ (طن)', style: 'width:150px' });
