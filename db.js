@@ -135,7 +135,8 @@ function migrate() {
     CREATE TABLE IF NOT EXISTS driver_links (id INTEGER PRIMARY KEY AUTOINCREMENT, driver TEXT NOT NULL, truck TEXT NOT NULL, party TEXT, status TEXT NOT NULL, note TEXT, requested_by TEXT, requested_at TEXT, decided_by TEXT, decided_at TEXT, ended_by TEXT, ended_at TEXT, end_reason TEXT);
     CREATE INDEX IF NOT EXISTS driver_links_d ON driver_links(driver, status);
     CREATE INDEX IF NOT EXISTS driver_links_t ON driver_links(truck, status);
-    CREATE UNIQUE INDEX IF NOT EXISTS driver_links_one_active_driver ON driver_links(driver) WHERE status='active';
+    -- 2026-12-15 (قرار main): السواق يتربط بأكتر من عربية — القيد الفريد على السواق اتشال
+    DROP INDEX IF EXISTS driver_links_one_active_driver;
     CREATE UNIQUE INDEX IF NOT EXISTS driver_links_one_active_truck ON driver_links(truck) WHERE status='active';
     CREATE TABLE IF NOT EXISTS driver_unlinks (id INTEGER PRIMARY KEY AUTOINCREMENT, link INTEGER NOT NULL, by_side TEXT NOT NULL, by_user TEXT, reason TEXT, status TEXT NOT NULL, admin_needed INTEGER NOT NULL DEFAULT 0, decided_by TEXT, decided_at TEXT, decision_note TEXT, created_at TEXT);
     CREATE INDEX IF NOT EXISTS driver_unlinks_l ON driver_unlinks(link, status);
