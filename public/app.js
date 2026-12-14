@@ -79,7 +79,8 @@ function dzTestHidden(n) {
 }
 async function apiRawCore(path, o = {}) {
   if (path === 'pricing/quote' && o.body && PLACE_AR.size) o = Object.assign({}, o, { body: Object.assign({}, o.body, o.body.from ? { from: placeAr(o.body.from) } : {}, o.body.to ? { to: placeAr(o.body.to) } : {}) });
-  if (window.__dzShowTest && path.indexOf('show_test=') < 0) path += (path.indexOf('?') < 0 ? '?' : '&') + 'show_test=1';
+  const __dzDemoOn = (() => { try { return localStorage.getItem('dz_show_demo_on') === '1'; } catch (e) { return false; } })();
+  if ((window.__dzShowTest || __dzDemoOn) && path.indexOf('show_test=') < 0) path += (path.indexOf('?') < 0 ? '?' : '&') + 'show_test=1';
   let r; try { r = await fetch('/api/' + path, { method: o.method || 'GET', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': (typeof APP !== 'undefined' ? APP : '') || '' }, body: o.body ? JSON.stringify(o.body) : undefined, credentials: 'same-origin', signal: o.signal }); }   // X-App-Area: السيرفر بيميّز جلسة العميل (csid) عن جلسة الموظف (sid) على نفس المتصفح (عيب 51797458)
   catch (e0) { if (e0 && e0.name === 'AbortError') throw new Error('تم إلغاء الرفع.'); throw new Error('تعذر الاتصال بالخادم. تأكد من الإنترنت وحاول مرة أخرى.'); }
   try { if (r && r.headers && r.headers.get("X-Test-Hidden")) dzTestHidden(+r.headers.get("X-Test-Hidden")); } catch (e) {}
