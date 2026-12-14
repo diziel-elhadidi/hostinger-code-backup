@@ -16,18 +16,19 @@ const SOURCE_READ_AT = '2026-12-14';
 const AXLE_UNITS = { 7: 1, 13: 1, 20: 2, 30: 3, 36: 4 };
 const physicalAxles = (axles) => (axles || []).reduce((a, x) => a + (AXLE_UNITS[Number(x)] || 1), 0);
 const PARAMS = {
-  grace_pct: { value: 5, source: SOURCE_URL, read_at: SOURCE_READ_AT, note: 'تجاوز مسموح لحد 5% من الحمولة' },
-  fine_egp_per_ton: { value: 35, source: 'قانون المرور — رسم تجاوز', read_at: SOURCE_READ_AT, note: 'شامل الضريبة' },
-  block_pct: { value: 30, source: 'حد التعديل الجديد — لسه ما اتنشرش', read_at: SOURCE_READ_AT, note: 'فوق كده ممنوع' },
+  // قرار محمد 2026-12-15: 30% سماح بغرامة فوق الحد القانوني (مش سقف منع)، والغرامة من أول طن زيادة
+  allow_pct: { value: 30, source: 'قرار محمد 2026-12-15', read_at: SOURCE_READ_AT, note: 'سماح فوق الحد القانوني — بغرامة من أول طن' },
+  grace_pct: { value: 0, source: 'قرار محمد 2026-12-15', read_at: SOURCE_READ_AT, note: 'مفيش شريحة مجانية — الغرامة من أول طن زيادة' },
+  fine_egp_per_ton: { value: 35, source: 'قانون المرور — رسم تجاوز', read_at: SOURCE_READ_AT, note: 'شامل الضريبة — رقم واحد لكل الطرق والمحافظات' },
+  block_pct: { value: 30, source: 'قرار محمد 2026-12-15', read_at: SOURCE_READ_AT, note: 'فوق السماح ده ممنوع (مش غرامة)' },
   susp_single_tons: { value: 4, source: SOURCE_URL, read_at: SOURCE_READ_AT, note: 'معلق فردة: زيادة مسموحة 4 طن' },
   susp_bogie_tons: { value: 6, source: SOURCE_URL, read_at: SOURCE_READ_AT, note: 'معلق جوز: زيادة مسموحة 6 طن' },
 };
 
 const LADDER = [
   { band: 'ok', label: 'داخل الحد', note: 'مسموح' },
-  { band: 'grace', label: 'زيادة لحد ' + PARAMS.grace_pct.value + '%', note: 'مسموح بدون غرامة' },
-  { band: 'fine', label: 'زيادة من ' + PARAMS.grace_pct.value + '% لـ' + PARAMS.block_pct.value + '%', note: 'مسموح بغرامة ' + PARAMS.fine_egp_per_ton.value + ' جنيه/طن شامل الضريبة' },
-  { band: 'block', label: 'زيادة فوق ' + PARAMS.block_pct.value + '%', note: 'ممنوع — مخالفة قانون المرور + منع من الكباري' },
+  { band: 'fine', label: 'زيادة لحد ' + PARAMS.allow_pct.value + '% فوق الحد', note: 'مسموح بغرامة ' + PARAMS.fine_egp_per_ton.value + ' جنيه على كل طن زيادة — من أول طن' },
+  { band: 'block', label: 'زيادة فوق ' + PARAMS.allow_pct.value + '%', note: 'ممنوع — مخالفة قانون المرور + منع من الكباري' },
 ];
 
 const SEED = [
@@ -91,15 +92,22 @@ function seqText(cfg) { return cfg && cfg.axles ? cfg.axles.join(' + ') : ''; }
 function check(cfg, weight, limitOverride) {
   const w = weight == null || weight === '' ? null : Number(weight);
   if (!cfg || w == null || !isFinite(w) || w <= 0) return null;
-  const limit = Number(limitOverride != null && limitOverride > 0 ? limitOverride : (cfg.effective_tons != null ? cfg.effective_tons : cfg.printed_tons)), excess = Math.round((w - limit) * 100) / 100;
-  const pct = Math.round((w - limit) / limit * 10000) / 100;
+  const r2 = (n) => Math.round(n * 100) / 100;
+  const limit = Number(limitOverride != null && limitOverride > 0 ? limitOverride : (cfg.effective_tons != null ? cfg.effective_tons : cfg.printed_tons));
+  const allowPct = Number(PARAMS.allow_pct.value), blockPct = Number(PARAMS.block_pct.value), fee = Number(PARAMS.fine_egp_per_ton.value);
+  const limit_after_allowance = r2(limit * (1 + allowPct / 100));
+  const blockLimit = r2(limit * (1 + blockPct / 100));
+  const excess = r2(w - limit);                                   // من أول طن زيادة
+  const pct = r2((w - limit) / limit * 100);
+  let tare = null; try { const p = payloadFor(cfg); tare = p && p.tare_tons != null ? Number(p.tare_tons) : null; } catch (e) { tare = null; }
+  const net_payload = tare == null ? null : r2(limit_after_allowance - tare);
+  const fee_egp = excess > 0 ? Math.round(excess * fee) : 0;
   let band = 'ok';
-  if (w > limit * (1 + PARAMS.block_pct.value / 100)) band = 'block'; else if (w > limit * (1 + PARAMS.grace_pct.value / 100)) band = 'fine'; else if (w > limit) band = 'grace';
+  if (w > blockLimit) band = 'block'; else if (w > limit) band = 'fine';
   const msg = band === 'ok' ? 'داخل الحد القانوني (' + limit + ' طن)'
-    : band === 'grace' ? 'زيادة ' + pct + '% عن الحد (' + limit + ' طن) — لحد 5% مسموح بدون غرامة'
-      : band === 'fine' ? 'زيادة ' + pct + '% عن الحد (' + limit + ' طن) — فوق 5% ولحد 25%: مسموح بغرامة'
-        : 'زيادة ' + pct + '% عن الحد (' + limit + ' طن) — فوق 25%: ممنوع، دراسة فنية + ضريبة قيمة مضافة على الزيادة + عقوبة تأديبية';
-  return { band, limit, weight: w, excess, pct, msg: msg + (cfg.verified ? '' : ' (الحد مؤقت — تعارض في المصدر لحد ما يتأكد)'), config: cfg.code, verified: !!cfg.verified, provisional: !cfg.verified };
+    : band === 'fine' ? 'زيادة ' + pct + '% عن الحد (' + limit + ' طن) — مسموح لحد ' + allowPct + '% فوق الحد، والغرامة ' + fee_egp + ' جنيه (' + excess + ' طن × ' + fee + ')'
+      : 'زيادة ' + pct + '% عن الحد (' + limit + ' طن) — فوق السماح (' + blockPct + '%): ممنوع، دراسة فنية + ضريبة قيمة مضافة على الزيادة + عقوبة تأديبية';
+  return { band, limit, limit_after_allowance, block_limit: blockLimit, allow_pct: allowPct, weight: w, excess, pct, fee_egp, fee_per_ton: fee, net_payload, tare_tons: tare, msg: msg + (cfg.verified ? '' : ' (الحد مؤقت — تعارض في المصدر لحد ما يتأكد)'), config: cfg.code, verified: !!cfg.verified, provisional: !cfg.verified };
 }
 
 function gateOp(full, u, bad) {
@@ -112,7 +120,7 @@ function gateOp(full, u, bad) {
   const who = (u && u.username) || 'system';
   if (c.band === 'block') {
     try { D.audit(who, 'axle_overload_block', 'operations', full.code || '', { truck: full.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { }
-    throw bad('الحمولة فوق الحد القانوني بأكثر من 25%: الوزن ' + c.weight + ' طن والحد ' + c.limit + ' طن (' + c.pct + '%). العربية بتتوقف قبل التحرك — فوق 25% دراسة فنية + ضريبة قيمة مضافة على الزيادة + عقوبة تأديبية.');
+    throw bad('الحمولة فوق الحد القانوني بأكثر من ' + PARAMS.block_pct.value + '%: الوزن ' + c.weight + ' طن والحد ' + c.limit + ' طن والمسموح ' + c.limit_after_allowance + ' طن (' + c.pct + '%). العربية بتتوقف قبل التحرك — فوق ' + PARAMS.block_pct.value + '% دراسة فنية + ضريبة قيمة مضافة على الزيادة + عقوبة تأديبية.');
   }
   if (c.band !== 'ok') { try { D.audit(who, 'axle_overload_' + c.band, 'operations', full.code || '', { truck: full.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { } }
   return c;
@@ -126,7 +134,7 @@ function gateWeigh(op, weight, me, bad) {
   const c = check(cfg, weight, _pl); if (!c) return null;
   if (c.band === 'block') {
     try { D.audit(me, 'axle_overload_block', 'operations', op.code || '', { side: 'weigh', truck: op.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { }
-    throw bad('وزن ' + c.weight + ' طن فوق الحد القانوني للعربية (' + c.limit + ' طن) بـ' + c.pct + '% — فوق 25% ممنوع التحميل. نزّل الوزن لحد ' + Math.floor(c.limit * 1.25) + ' طن أو غيّر العربية.');
+    throw bad('وزن ' + c.weight + ' طن فوق الحد القانوني للعربية (' + c.limit + ' طن) بـ' + c.pct + '% — فوق ' + PARAMS.block_pct.value + '% ممنوع التحميل. نزّل الوزن لحد ' + c.limit_after_allowance + ' طن أو غيّر العربية.');
   }
   if (c.band !== 'ok') { try { D.audit(me, 'axle_overload_' + c.band, 'operations', op.code || '', { side: 'weigh', truck: op.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { } }
   return c;
@@ -158,7 +166,7 @@ function payloadFor(row) {
 }
 function meta() {
   const params = Object.fromEntries(Object.entries(PARAMS).map(([k, v]) => [k, { value: v.value, source: v.source, read_at: v.read_at, note: v.note }]));
-  return { configs: all().map(r => ({ code: r.code, seq: r.seq, title: r.title, vehicle: r.vehicle, axles: r.axles, count: r.axle_count, tons: r.printed_tons, effective: r.effective_tons, provisional: !!r.provisional, physical_axles: physicalAxles(r.axles), payload_allowed: payloadFor(r).payload_allowed, tare_tons: payloadFor(r).tare_tons, tare_source: payloadFor(r).tare_source, tare_estimate: payloadFor(r).tare_estimate, axle_payload: payloadFor(r).axle_payload, impossible: payloadFor(r).impossible, sum: r.axle_sum, verified: !!r.verified, note: r.note })), ladder: LADDER, rules: RULES, source: 'ملحق (أ) — بيان الحمولات المسموح المرور بها على شبكة الطرق والكباري', source_url: SOURCE_URL, source_read_at: SOURCE_READ_AT, params };
+  return { configs: all().map(r => ({ code: r.code, seq: r.seq, title: r.title, vehicle: r.vehicle, axles: r.axles, count: r.axle_count, tons: r.printed_tons, effective: r.effective_tons, provisional: !!r.provisional, physical_axles: physicalAxles(r.axles), payload_allowed: payloadFor(r).payload_allowed, limit_after_allowance: Math.round((r.effective_tons != null ? r.effective_tons : r.printed_tons) * (1 + PARAMS.allow_pct.value / 100) * 100) / 100, tare_tons: payloadFor(r).tare_tons, tare_source: payloadFor(r).tare_source, tare_estimate: payloadFor(r).tare_estimate, axle_payload: payloadFor(r).axle_payload, impossible: payloadFor(r).impossible, sum: r.axle_sum, verified: !!r.verified, note: r.note })), ladder: LADDER, rules: RULES, source: 'ملحق (أ) — بيان الحمولات المسموح المرور بها على شبكة الطرق والكباري', source_url: SOURCE_URL, source_read_at: SOURCE_READ_AT, params };
 }
 
 async function route(ctx) {
@@ -170,4 +178,4 @@ async function route(ctx) {
   return true;
 }
 
-module.exports = { optionNames,  ensure, all, labels, resolve, ofTruck, check, gateOp, gateWeigh, meta, route, LADDER, RULES, seqText, SEED };
+module.exports = { PARAMS, check, optionNames,  ensure, all, labels, resolve, ofTruck, check, gateOp, gateWeigh, meta, route, LADDER, RULES, seqText, SEED };
