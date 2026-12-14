@@ -3,6 +3,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
 import '../api/api_client.dart';
+import '../notifications/notifications.dart';
 
 /// بيربط تسجيل التوكن بعميل الـAPI بتاع التطبيق (بيتظبط أول ما الـrepository يتبني).
 class PushTokens {
@@ -43,6 +44,11 @@ class PushService {
       messaging.onTokenRefresh.listen((fresh) {
         if (fresh.isNotEmpty) _send(fresh);
       });
+      // الضغط على إشعار والتطبيق مقفول (أو في الخلفية) — بنسجّل الـurl عشان
+      // التطبيق يفتح الشاشة الصح.
+      FirebaseMessaging.onMessageOpenedApp.listen((m) => PushOpened.url.value = m.data['url'] ?? '');
+      final initial = await messaging.getInitialMessage();
+      if (initial != null) PushOpened.url.value = initial.data['url'] ?? '';
     } catch (e) {
       // مفيش إعدادات Firebase لسه — بنكمل من غير إشعارات.
       debugPrint('push: متوقف ($e)');

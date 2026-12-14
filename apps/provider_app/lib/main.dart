@@ -40,9 +40,28 @@ class _ProviderHomeState extends State<ProviderHome> {
   final _location = LocationSharer();
 
   @override
+  void initState() {
+    super.initState();
+    PushOpened.url.addListener(_onPushOpened);
+  }
+
+  @override
   void dispose() {
+    PushOpened.url.removeListener(_onPushOpened);
     _location.dispose();
     super.dispose();
+  }
+
+  /// إشعار نقلة جديدة السيرفر بيبعته بـ`url: /driver/` (`notify.js:127`).
+  /// السواق بيدوس الإشعار → تاب «رحلتي» اللي موجود بيتفتح جوه Scaffold.
+  /// بنفضّي القيمة بعد ما نقراها عشان مايفتحش تاني.
+  void _onPushOpened() {
+    final url = PushOpened.url.value;
+    if (url == null || url.isEmpty) return;
+    PushOpened.url.value = null;
+    if (!url.contains('/driver') || !mounted) return;
+    if (AuthScope.of(context).activeRole != AppRole.driver) return;
+    pushPage(context, 'رحلتي', const DriverTripTab());
   }
 
   @override

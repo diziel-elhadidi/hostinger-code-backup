@@ -29,6 +29,16 @@ class AppNotification {
   bool read;
 }
 
+/// آخر إشعار اتفتح بالضغط عليه من برّه التطبيق. القيمة هي `data.url` اللي
+/// السيرفر بيبعتها (`fcm.js:66`) — مثال `/driver/` لإشعار نقلة جديدة.
+///
+/// الشاشة اللي بتستهلكها بتفضّيها بعد ما تفتح، عشان الضغط مرة واحدة مايفتحش
+/// الشاشة مرتين.
+class PushOpened {
+  PushOpened._();
+  static final url = ValueNotifier<String?>(null);
+}
+
 /// In-app notification center. Push delivery (FCM / APNs) feeds the same list
 /// once the backend is connected; until then the mock seeds role-specific
 /// examples and the app adds entries for the user's own actions.
