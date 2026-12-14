@@ -1,0 +1,363 @@
+'use strict';
+// 2026-12-15 (قرار main): طبقة الربط — مالك ↔ عربية ↔ وكيل ↔ سواق + المستندات + المخالصة بزرين.
+// قواعد: موافقة المالك شرط لأي ربط عربية ملك غيره · تغيير الوكيل بموافقة الوكيل الحالي ومقفول لحد ما المستحقات تتصفر ·
+// السواق يتربط بأكتر من عربية · المستندات مربوطة بالعربية/السواق مش باللي رفعها · كل كتابة action_log (before/after + request_id).
+const D = require('./db');
+const AL = require('./actionlog');
+
+let ready = false;
+function ensure() {
+  if (ready) return;
+  D.db.exec(`CREATE TABLE IF NOT EXISTS truck_owner_links (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT NOT NULL, owner_party TEXT NOT NULL,
+    share_pct REAL NOT NULL DEFAULT 100, status TEXT NOT NULL DEFAULT 'مطلوب',
+    requested_by_side TEXT, requested_by_user TEXT, requested_at TEXT,
+    decided_by_user TEXT, decided_at TEXT, ended_by TEXT, ended_at TEXT, end_reason TEXT, note TEXT,
+    created_at TEXT, created_by TEXT, is_test INTEGER NOT NULL DEFAULT 0)`);
+  D.db.exec(`CREATE TABLE IF NOT EXISTS truck_agent_links (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT NOT NULL, agent_party TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'ملك غيره', status TEXT NOT NULL DEFAULT 'مطلوب',
+    requested_by_side TEXT, requested_by_user TEXT, requested_at TEXT,
+    decided_by_user TEXT, decided_at TEXT, ended_by TEXT, ended_at TEXT, end_reason TEXT, note TEXT,
+    created_at TEXT, created_by TEXT, is_test INTEGER NOT NULL DEFAULT 0)`);
+  D.db.exec(`CREATE TABLE IF NOT EXISTS link_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, kind TEXT NOT NULL, truck TEXT, driver TEXT,
+    from_party TEXT, to_party TEXT, side TEXT, status TEXT NOT NULL DEFAULT 'مطلوب',
+    reason TEXT, decided_by TEXT, decided_at TEXT, decision_note TEXT, link_table TEXT, link_id INTEGER,
+    created_at TEXT, created_by TEXT, request_id TEXT, is_test INTEGER NOT NULL DEFAULT 0)`);
+  D.db.exec(`CREATE TABLE IF NOT EXISTS settlements (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, truck TEXT, owner_party TEXT, agent_party TEXT,
+    amount REAL NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT 'EGP',
+    status TEXT NOT NULL DEFAULT 'بانتظار الطرفين',
+    owner_signed_by TEXT, owner_signed_at TEXT, agent_signed_by TEXT, agent_signed_at TEXT,
+    net_snapshot TEXT, agent_change_id INTEGER, note TEXT,
+    created_at TEXT, created_by TEXT, is_test INTEGER NOT NULL DEFAULT 0)`);
+  D.db.exec(`CREATE TABLE IF NOT EXISTS settlement_signs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, settlement INTEGER NOT NULL, side TEXT NOT NULL,
+    user_id INTEGER, username TEXT, at TEXT, amount REAL, ip TEXT, note TEXT)`);
+  D.db.exec(`CREATE TABLE IF NOT EXISTS doc_links (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, doc_id INTEGER NOT NULL, subject_type TEXT NOT NULL, subject_code TEXT NOT NULL,
+    kind TEXT, visible_to TEXT, created_at TEXT, created_by TEXT, is_test INTEGER NOT NULL DEFAULT 0)`);
+  for (const s of [
+    "CREATE UNIQUE INDEX IF NOT EXISTS tol_active ON truck_owner_links(truck, owner_party) WHERE status IN ('مطلوب','نشط')",
+    "CREATE UNIQUE INDEX IF NOT EXISTS tal_active ON truck_agent_links(truck, agent_party) WHERE status IN ('مطلوب','نشط')",
+    'CREATE INDEX IF NOT EXISTS lr_status ON link_requests(status, kind)',
+    'CREATE INDEX IF NOT EXISTS docl_subject ON doc_links(subject_type, subject_code)',
+  ]) { try { D.db.exec(s); } catch (e) {} }
+  // قرار main 2026-12-15: السواق يتربط بأكتر من عربية — القيد القديم بيتشال
+  try { D.db.exec('DROP INDEX IF EXISTS driver_links_one_active_driver'); } catch (e) {}
+  // أعمدة تغيير الوكيل على الجدول الموجود (إضافة بس)
+  try {
+    const cols = new Set(D.db.prepare('PRAGMA table_info(supplier_change_requests)').all().map(c => c.name));
+    for (const [c, t] of [['settle_required', 'INTEGER'], ['settle_snapshot', 'TEXT'], ['settle_id', 'INTEGER'], ['settled_at', 'TEXT']]) {
+      if (!cols.has(c)) D.db.exec(`ALTER TABLE supplier_change_requests ADD COLUMN ${c} ${t}`);
+    }
+  } catch (e) {}
+  ready = true;
+}
+
+const now = () => D.now();
+const nextCode = (tbl, prefix) => {
+  const year = new Date().getFullYear();
+  const like = prefix + '-' + year + '-%';
+  const r = D.db.prepare(`SELECT code FROM "${tbl}" WHERE code LIKE ? ORDER BY CAST(substr(code, length(?)+2) AS INTEGER) DESC LIMIT 1`).get(like, prefix + '-' + year);
+  const n = r && r.code ? (parseInt(String(r.code).split('-').pop(), 10) || 0) + 1 : 1;
+  return prefix + '-' + year + '-' + String(n).padStart(3, '0');
+};
+const partyOf = (code) => { try { return D.db.prepare('SELECT code,name,type FROM parties WHERE code=?').get(code) || null; } catch (e) { return null; } };
+const truckOf = (code) => { try { return D.db.prepare('SELECT code,owner1,owner2,supplier,agent,head_plate FROM trucks WHERE code=?').get(code) || null; } catch (e) { return null; } };
+
+// الصافي بين طرفين على عربية: من القيود (ledger) + العهد (custody) — «مستحقات مفتوحة من غير مخالصة»
+function netBetween(owner, agent, truck) {
+  const items = [];
+  let amount = 0;
+  try {
+    const rows = D.db.prepare(`SELECT l.code, l.date, l.net, l.type, l.operation FROM ledger l
+      WHERE COALESCE(l.void,'')<>'نعم' AND (l.party=? OR l.party=?)`).all(agent, owner);
+    for (const r of rows) items.push({ code: r.code, date: r.date, net: Number(r.net) || 0, type: r.type, operation: r.operation, src: 'ledger' });
+    amount += rows.reduce((s, r) => s + (Number(r.net) || 0), 0);
+  } catch (e) {}
+  try {
+    const c = D.db.prepare(`SELECT COALESCE(SUM(amount),0) s FROM custody WHERE COALESCE(void,'')<>'نعم' AND operation IN (SELECT code FROM operations WHERE truck=?)`).get(truck);
+    if (c && c.s) items.push({ src: 'custody', net: Number(c.s) || 0 });
+  } catch (e) {}
+  return { amount: Math.round(amount * 100) / 100, currency: 'EGP', open_items: items };
+}
+
+function logIt(o) {
+  try { AL.log(Object.assign({ surface: 'api', role: 'system', ip: '-' }, o)); } catch (e) {}
+}
+
+// ---------- عمليات الربط ----------
+function requestLink({ kind, truck, driver, to_party, side, note, user, ip }) {
+  ensure();
+  const t = truck ? truckOf(truck) : null;
+  if ((kind === 'owner_truck' || kind === 'agent_truck') && !t) throw Object.assign(new Error('العربية مش موجودة'), { status: 404 });
+  if (kind === 'driver_truck' && !driver) throw Object.assign(new Error('حدد السواق'), { status: 400 });
+  const code = nextCode('link_requests', 'LK');
+  const at = now();
+  const rid = 'linkreq-' + code;
+  const id = Number(D.db.prepare(`INSERT INTO link_requests(code,kind,truck,driver,from_party,to_party,side,status,reason,created_at,created_by,request_id)
+    VALUES(?,?,?,?,?,?,?,'مطلوب',?,?,?,?)`).run(code, kind, truck || null, driver || null, side === 'staff' ? null : (to_party || null), to_party || null, side || null, String(note || '').slice(0, 300), at, user.username, rid).lastInsertRowid);
+  logIt({ action: 'link_request', entity: 'link_requests', entity_id: String(id), before: null, after: { code, kind, truck: truck || null, driver: driver || null, status: 'مطلوب' }, detail: 'طلب ربط ' + kind, username: user.username, role: user.role, ip: ip || '-', request_id: rid });
+  notifySide(kind, truck, driver, to_party, 'طلب ربط جديد', `${user.name || user.username} بعت طلب ربط (${kind})${truck ? ' للعربية ' + truck : ''}.`);
+  return { ok: true, id, code, status: 'مطلوب', at };
+}
+
+function notifySide(kind, truck, driver, party, title, body) {
+  try {
+    const NT = require('./notify');
+    const ids = [];
+    const push = (p) => { try { D.db.prepare("SELECT id FROM users WHERE active=1 AND party=?").all(p).forEach(r => ids.push(r.id)); } catch (e) {} };
+    if (party) push(party);
+    if (truck) { const t = truckOf(truck); if (t) { [t.owner1, t.owner2, t.supplier, t.agent].filter(Boolean).forEach(push); } }
+    if (driver) { try { D.db.prepare('SELECT user_id FROM drivers WHERE code=?').all(driver).forEach(r => { if (r.user_id) ids.push(r.user_id); }); } catch (e) {} }
+    const uniq = [...new Set(ids)];
+    if (uniq.length) NT.safe(() => NT.notify(uniq, { title, body, url: '/app/partner/#/links', tag: 'link-' + Date.now() }));
+  } catch (e) {}
+}
+
+function decideLink({ id, ok, note, user, ip }) {
+  ensure();
+  const r = D.db.prepare('SELECT * FROM link_requests WHERE id=?').get(Number(id) || 0);
+  if (!r) throw Object.assign(new Error('الطلب مش موجود'), { status: 404 });
+  if (r.status !== 'مطلوب') throw Object.assign(new Error('الطلب مش مفتوح'), { status: 400 });
+  const t = r.truck ? truckOf(r.truck) : null;
+  // قاعدة ١: ربط عربية ملك غيره لازم موافقة المالك
+  if (r.kind === 'agent_truck' && t) {
+    const ownerSide = [t.owner1, t.owner2].filter(Boolean);
+    const isOwner = ownerSide.includes(user.party);
+    if (!ok && !isOwner && user.role !== 'admin' && user.role !== 'executive') throw Object.assign(new Error('الرفض من المالك أو الإدارة'), { status: 403 });
+    if (ok && !isOwner && !['admin', 'executive'].includes(user.role)) throw Object.assign(new Error('ربط عربية ملك غيرك محتاج موافقة المالك'), { status: 403 });
+  }
+  const at = now();
+  const status = ok ? 'مقبول' : 'مرفوض';
+  let linkTable = null, linkId = null;
+  if (ok) {
+    if (r.kind === 'agent_truck') {
+      linkTable = 'truck_agent_links';
+      linkId = Number(D.db.prepare(`INSERT INTO truck_agent_links(truck,agent_party,kind,status,requested_by_side,requested_by_user,requested_at,decided_by_user,decided_at,created_at,created_by)
+        VALUES(?,?,?,'نشط',?,?,?,?,?,?,?)`).run(r.truck, r.to_party, (t && [t.owner1, t.owner2].filter(Boolean).includes(r.to_party)) ? 'ملكه' : 'ملك غيره', r.side, r.created_by, r.created_at, user.username, at, at, user.username).lastInsertRowid);
+      try { D.update('trucks', r.truck, { supplier: r.to_party }, user.username); } catch (e) {}
+    } else if (r.kind === 'owner_truck') {
+      linkTable = 'truck_owner_links';
+      linkId = Number(D.db.prepare(`INSERT INTO truck_owner_links(truck,owner_party,share_pct,status,requested_by_side,requested_by_user,requested_at,decided_by_user,decided_at,created_at,created_by)
+        VALUES(?,?,100,'نشط',?,?,?,?,?,?,?)`).run(r.truck, r.to_party, r.side, r.created_by, r.created_at, user.username, at, at, user.username).lastInsertRowid);
+      try { const tt = truckOf(r.truck); if (tt && !tt.owner1) D.update('trucks', r.truck, { owner1: r.to_party }, user.username); } catch (e) {}
+    } else if (r.kind === 'driver_truck') {
+      linkTable = 'driver_links';
+      linkId = Number(D.db.prepare(`INSERT INTO driver_links(driver,truck,party,status,note,requested_by,requested_at,decided_by,decided_at)
+        VALUES(?,?,?,'active',?,?,?,?,?)`).run(r.driver, r.truck, r.to_party || null, r.reason || null, r.created_by, r.created_at, user.username, at).lastInsertRowid);
+    }
+  }
+  D.db.prepare('UPDATE link_requests SET status=?, decided_by=?, decided_at=?, decision_note=?, link_table=?, link_id=? WHERE id=?')
+    .run(status, user.username, at, String(note || '').slice(0, 300), linkTable, linkId, r.id);
+  logIt({ action: ok ? 'link_accept' : 'link_reject', entity: 'link_requests', entity_id: String(r.id), before: { status: 'مطلوب' }, after: { status, link_table: linkTable, link_id: linkId }, detail: r.kind, username: user.username, role: user.role, ip: ip || '-', request_id: 'linkreq-' + r.code });
+  notifySide(r.kind, r.truck, r.driver, r.from_party, ok ? 'تم قبول طلب الربط' : 'تم رفض طلب الربط', 'الطلب ' + r.code + ' — ' + status);
+  return { ok: true, id: r.id, code: r.code, status, link_table: linkTable, link_id: linkId };
+}
+
+function endLink({ linkTable, id, reason, user, ip }) {
+  ensure();
+  const map = { truck_agent_links: 'agent_party', truck_owner_links: 'owner_party', driver_links: 'driver' };
+  const key = map[linkTable];
+  if (!key) throw Object.assign(new Error('نوع ربط غير معروف'), { status: 400 });
+  const r = D.db.prepare(`SELECT * FROM "${linkTable}" WHERE id=?`).get(Number(id) || 0);
+  if (!r) throw Object.assign(new Error('الربط مش موجود'), { status: 404 });
+  const at = now();
+  const before = { status: r.status };
+  if (linkTable === 'driver_links') {
+    D.db.prepare("UPDATE driver_links SET status='ended', ended_by=?, ended_at=?, end_reason=? WHERE id=?").run(user.username, at, String(reason || '').slice(0, 200), r.id);
+  } else {
+    D.db.prepare(`UPDATE "${linkTable}" SET status='منتهي', ended_by=?, ended_at=?, end_reason=? WHERE id=?`).run(user.username, at, String(reason || '').slice(0, 200), r.id);
+  }
+  logIt({ action: 'link_end', entity: linkTable, entity_id: String(r.id), before, after: { status: 'منتهي', reason: String(reason || '') }, detail: 'إنهاء ربط', username: user.username, role: user.role, ip: ip || '-', request_id: 'linkend-' + linkTable + '-' + r.id });
+  return { ok: true, id: r.id, status: 'منتهي' };
+}
+
+function myLinks(user) {
+  ensure();
+  const party = user.party || '';
+  const out = { owner: [], agent: [], driver: [], requests: [], settlements: [] };
+  try { out.owner = D.db.prepare('SELECT * FROM truck_owner_links WHERE owner_party=? ORDER BY id DESC').all(party); } catch (e) {}
+  try { out.agent = D.db.prepare('SELECT * FROM truck_agent_links WHERE agent_party=? ORDER BY id DESC').all(party); } catch (e) {}
+  try {
+    const d = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(user.id);
+    if (d) out.driver = D.db.prepare('SELECT * FROM driver_links WHERE driver=? ORDER BY id DESC').all(d.code);
+  } catch (e) {}
+  try { out.requests = D.db.prepare('SELECT * FROM link_requests WHERE from_party=? OR to_party=? OR created_by=? ORDER BY id DESC LIMIT 100').all(party, party, user.username); } catch (e) {}
+  try { out.settlements = D.db.prepare('SELECT * FROM settlements WHERE owner_party=? OR agent_party=? ORDER BY id DESC LIMIT 100').all(party, party); } catch (e) {}
+  return out;
+}
+
+
+// ---------- تغيير الوكيل (فض الشباك) ----------
+function agentChangeRequest({ truck, new_agent, reason, user, ip }) {
+  ensure();
+  const t = truckOf(truck);
+  if (!t) throw Object.assign(new Error('العربية مش موجودة'), { status: 404 });
+  const ownerSide = [t.owner1, t.owner2].filter(Boolean);
+  if (!ownerSide.includes(user.party) && !['admin', 'executive'].includes(user.role)) throw Object.assign(new Error('تغيير الوكيل من المالك بس'), { status: 403 });
+  const oldAgent = t.supplier || t.agent || '';
+  if (!oldAgent) throw Object.assign(new Error('العربية مش مربوطة بوكيل حاليًا'), { status: 400 });
+  const net = netBetween(ownerSide[0] || user.party || '', oldAgent, truck);
+  const at = now();
+  const scrId = Number(D.db.prepare(`INSERT INTO supplier_change_requests(truck,old_supplier,new_supplier,reason,status,requested_by,created_at,created_by,settle_required,settle_snapshot)
+    VALUES(?,?,?,?,?,?,?,?,?,?)`).run(truck, oldAgent, new_agent, String(reason || '').slice(0, 300), 'قيد المراجعة', user.username, at, user.username, net.amount !== 0 ? 1 : 0, JSON.stringify(net)).lastInsertRowid);
+  const code = nextCode('link_requests', 'LK');
+  const rid = 'agentchg-' + scrId;
+  const lrId = Number(D.db.prepare(`INSERT INTO link_requests(code,kind,truck,from_party,to_party,side,status,reason,created_at,created_by,request_id,link_table,link_id)
+    VALUES(?,?,?,?,?,?,'مطلوب',?,?,?,?,'supplier_change_requests',?)`).run(code, 'agent_change', truck, oldAgent, new_agent, 'owner', String(reason || '').slice(0, 300), at, user.username, rid, scrId).lastInsertRowid);
+  logIt({ action: 'agent_change_request', entity: 'supplier_change_requests', entity_id: String(scrId), before: { agent: oldAgent }, after: { new_agent, net: net.amount, settle_required: net.amount !== 0 }, detail: 'طلب تغيير وكيل', username: user.username, role: user.role, ip: ip || '-', request_id: rid });
+  notifySide('agent_change', truck, null, oldAgent, 'طلب تغيير وكيل', 'العربية ' + truck + ': طلب تغيير الوكيل. لازم تفضل الشباك.');
+  return { ok: true, id: scrId, request_id: lrId, code, net: net.amount, settle_required: net.amount !== 0, status: 'قيد المراجعة' };
+}
+
+function agentChangeDecide({ id, ok, note, user, ip }) {
+  ensure();
+  const r = D.db.prepare('SELECT * FROM supplier_change_requests WHERE id=?').get(Number(id) || 0);
+  if (!r) throw Object.assign(new Error('الطلب مش موجود'), { status: 404 });
+  if (r.status !== 'قيد المراجعة') throw Object.assign(new Error('الطلب مش مفتوح'), { status: 400 });
+  if (String(user.party || '') !== String(r.old_supplier || '') && !['admin', 'executive'].includes(user.role)) throw Object.assign(new Error('القرار للوكيل الحالي بس'), { status: 403 });
+  const net = netBetween(String(r.truck || ''), String(r.old_supplier || ''), r.truck);
+  const snap = (() => { try { return JSON.parse(r.settle_snapshot || '{}'); } catch (e) { return {}; } })();
+  const amount = Number(net.amount) || 0;
+  const signed = D.db.prepare("SELECT status FROM settlements WHERE agent_change_id=? ORDER BY id DESC LIMIT 1").get(r.id);
+  if (ok && amount !== 0 && (!signed || signed.status !== 'مخالصة')) {
+    throw Object.assign(new Error('مستحقات مفتوحة (' + amount + ' ج.م) — مينفعش التحويل قبل سداد مسجّل أو مخالصة بزرين'), { status: 409, extra: { amount, currency: 'EGP' } });
+  }
+  const at = now();
+  const status = ok ? 'موافق عليه' : 'مرفوض';
+  D.db.prepare('UPDATE supplier_change_requests SET status=?, decided_by=?, decided_at=?, settled_at=? WHERE id=?').run(status, user.username, at, ok ? at : null, r.id);
+  try { D.db.prepare("UPDATE link_requests SET status=?, decided_by=?, decided_at=?, decision_note=? WHERE link_table='supplier_change_requests' AND link_id=?").run(ok ? 'مقبول' : 'مرفوض', user.username, at, String(note || '').slice(0, 300), r.id); } catch (e) {}
+  if (ok) {
+    try {
+      D.db.prepare("UPDATE truck_agent_links SET status='منتهي', ended_by=?, ended_at=?, end_reason=? WHERE truck=? AND agent_party=? AND status='نشط'").run(user.username, at, 'تغيير وكيل', r.truck, r.old_supplier);
+      D.db.prepare("INSERT INTO truck_agent_links(truck,agent_party,kind,status,requested_by_side,requested_by_user,requested_at,decided_by_user,decided_at,created_at,created_by) VALUES(?,?,?,'نشط','owner',?,?,?,?,?,?)").run(r.truck, r.new_supplier, 'ملك غيره', r.requested_by, at, user.username, at, at, r.requested_by);
+      D.update('trucks', r.truck, { supplier: r.new_supplier }, user.username);
+    } catch (e) {}
+  }
+  logIt({ action: ok ? 'agent_change_accept' : 'agent_change_reject', entity: 'supplier_change_requests', entity_id: String(r.id), before: { status: 'قيد المراجعة', agent: r.old_supplier }, after: { status, new_agent: r.new_supplier, net: amount }, detail: 'قرار فض الشباك', username: user.username, role: user.role, ip: ip || '-', request_id: 'agentchg-' + r.id });
+  notifySide('agent_change', r.truck, null, r.requested_by, ok ? 'تم تغيير الوكيل' : 'رفض تغيير الوكيل', 'العربية ' + r.truck + ' — ' + status);
+  return { ok: true, id: r.id, status, net: amount };
+}
+
+// ---------- المخالصة بزرين ----------
+function createSettlement({ truck, agent_change_id, amount, note, user, ip }) {
+  ensure();
+  const t = truckOf(truck);
+  if (!t) throw Object.assign(new Error('العربية مش موجودة'), { status: 404 });
+  const owner = t.owner1 || t.owner2 || '';
+  const agent = t.supplier || t.agent || '';
+  const net = netBetween(owner, agent, truck);
+  const amt = amount != null && amount !== '' ? Number(amount) : net.amount;
+  if (!isFinite(amt)) throw Object.assign(new Error('المبلغ غير صالح'), { status: 400 });
+  const code = nextCode('settlements', 'ST');
+  const at = now();
+  const id = Number(D.db.prepare(`INSERT INTO settlements(code,truck,owner_party,agent_party,amount,currency,status,net_snapshot,agent_change_id,note,created_at,created_by)
+    VALUES(?,?,?,?,?,?,'بانتظار الطرفين',?,?,?,?,?)`).run(code, truck, owner, agent, amt, net.currency || 'EGP', JSON.stringify(net), agent_change_id || null, String(note || '').slice(0, 300), at, user.username).lastInsertRowid);
+  if (agent_change_id) { try { D.db.prepare('UPDATE supplier_change_requests SET settle_id=?, settle_required=1 WHERE id=?').run(id, agent_change_id); } catch (e) {} }
+  logIt({ action: 'settlement_create', entity: 'settlements', entity_id: String(id), before: null, after: { code, truck, owner, agent, amount: amt, currency: net.currency }, detail: 'إنشاء مخالصة', username: user.username, role: user.role, ip: ip || '-', request_id: 'stl-' + id });
+  notifySide('settlement', truck, null, agent, 'مخالصة بانتظار توقيعك', 'مخالصة ' + code + ' بمبلغ ' + amt + ' — محتاجة ضغطتك.');
+  return { ok: true, id, code, amount: amt, currency: net.currency, status: 'بانتظار الطرفين' };
+}
+
+function signSettlement({ id, side, note, user, ip }) {
+  ensure();
+  const s = D.db.prepare('SELECT * FROM settlements WHERE id=?').get(Number(id) || 0);
+  if (!s) throw Object.assign(new Error('المخالصة مش موجودة'), { status: 404 });
+  if (s.status === 'مخالصة') throw Object.assign(new Error('المخالصة موقّعة من الطرفين بالفعل'), { status: 400 });
+  const mySide = String(user.party || '') === String(s.owner_party) ? 'owner' : (String(user.party || '') === String(s.agent_party) ? 'agent' : (side === 'owner' || side === 'agent' ? side : null));
+  if (!mySide) throw Object.assign(new Error('انت مش طرف في المخالصة دي'), { status: 403 });
+  const at = now();
+  D.db.prepare('INSERT INTO settlement_signs(settlement,side,user_id,username,at,amount,ip,note) VALUES(?,?,?,?,?,?,?,?)').run(s.id, mySide, user.id, user.username, at, s.amount, ip || null, String(note || '').slice(0, 200));
+  const col = mySide === 'owner' ? 'owner_signed_by' : 'agent_signed_by';
+  D.db.prepare(`UPDATE settlements SET ${col}=?, ${col}_at=? WHERE id=?`).run(user.username, at, s.id);
+  const after = D.db.prepare('SELECT * FROM settlements WHERE id=?').get(s.id);
+  const done = !!(after.owner_signed_by && after.agent_signed_by);
+  if (done) D.db.prepare("UPDATE settlements SET status='مخالصة' WHERE id=?").run(s.id);
+  logIt({ action: 'settlement_sign', entity: 'settlements', entity_id: String(s.id), before: { owner_signed_by: s.owner_signed_by, agent_signed_by: s.agent_signed_by }, after: { owner_signed_by: after.owner_signed_by, agent_signed_by: after.agent_signed_by, status: done ? 'مخالصة' : s.status }, detail: 'ضغطة ' + mySide + ' بمبلغ ' + s.amount, username: user.username, role: user.role, ip: ip || '-', request_id: 'stl-' + s.id });
+  return { ok: true, id: s.id, side: mySide, status: done ? 'مخالصة' : 'بانتظار الطرفين', owner_signed_by: after.owner_signed_by, agent_signed_by: after.agent_signed_by };
+}
+
+// ---------- المستندات ----------
+function linkDoc({ doc_id, subject_type, subject_code, kind, user }) {
+  ensure();
+  const d = D.db.prepare('SELECT id,code,name FROM documents WHERE id=?').get(Number(doc_id) || 0);
+  if (!d) throw Object.assign(new Error('المستند مش موجود'), { status: 404 });
+  if (!['truck', 'driver', 'party'].includes(String(subject_type))) throw Object.assign(new Error('نوع الموضوع غير معروف'), { status: 400 });
+  const id = Number(D.db.prepare('INSERT INTO doc_links(doc_id,subject_type,subject_code,kind,visible_to,created_at,created_by) VALUES(?,?,?,?,?,?,?)').run(d.id, subject_type, String(subject_code), String(kind || '').slice(0, 40), 'all_linked', now(), user.username).lastInsertRowid);
+  logIt({ action: 'doc_link', entity: 'doc_links', entity_id: String(id), before: null, after: { doc: d.code, subject_type, subject_code, kind }, detail: 'ربط مستند', username: user.username, role: user.role, ip: '-', request_id: 'doclink-' + id });
+  return { ok: true, id, doc: d.code };
+}
+
+function docsOf(subject_type, subject_code) {
+  ensure();
+  try {
+    return D.db.prepare(`SELECT dl.id AS link_id, dl.kind AS doc_kind, d.id, d.code, d.name, d.mime, d.size, d.section, d.uploaded_at
+      FROM doc_links dl JOIN documents d ON d.id = dl.doc_id
+      WHERE dl.subject_type=? AND dl.subject_code=? AND COALESCE(d.deleted_at,'')='' ORDER BY dl.id DESC`).all(subject_type, subject_code);
+  } catch (e) { return []; }
+}
+
+async function route({ req, res, p, method, send, readBody, bad, forbid, nf, HttpErr, u, ip }) {
+  if (p[0] !== 'links') return false;
+  ensure();
+  if (!u) throw new HttpErr(401, 'سجّل الدخول الأول.');
+  const body = async (n) => (await readBody(req, n || 8192)) || {};
+  const staff = !['portal', 'driver', 'agent', 'applicant'].includes(String(u.role || ''));
+
+  if (method === 'GET' && !p[1]) return send(res, 200, { ok: true, links: myLinks(u) }), true;
+
+  if (method === 'POST' && p[1] === 'request') {
+    const b = await body();
+    if (!b.kind) throw bad('حدد نوع الربط');
+    const r = requestLink({ kind: b.kind, truck: b.truck, driver: b.driver, to_party: b.to_party || u.party, side: b.side || (staff ? 'staff' : 'party'), note: b.note, user: u, ip });
+    return send(res, 200, r), true;
+  }
+  if (method === 'POST' && p[1] === 'decide') {
+    const b = await body();
+    return send(res, 200, decideLink({ id: b.id, ok: b.ok === true, note: b.note, user: u, ip })), true;
+  }
+  if (method === 'POST' && p[1] === 'end') {
+    const b = await body();
+    return send(res, 200, endLink({ linkTable: b.link_table, id: b.id, reason: b.reason, user: u, ip })), true;
+  }
+  if (method === 'POST' && p[1] === 'agent-change' && p[2] === 'request') {
+    const b = await body();
+    if (!b.truck || !b.new_agent) throw bad('حدد العربية والوكيل الجديد');
+    return send(res, 200, agentChangeRequest({ truck: b.truck, new_agent: b.new_agent, reason: b.reason, user: u, ip })), true;
+  }
+  if (method === 'POST' && p[1] === 'agent-change' && p[2] === 'decide') {
+    const b = await body();
+    return send(res, 200, agentChangeDecide({ id: b.id, ok: b.ok === true, note: b.note, user: u, ip })), true;
+  }
+  if (method === 'POST' && p[1] === 'settlement' && !p[2]) {
+    const b = await body();
+    if (!b.truck) throw bad('حدد العربية');
+    return send(res, 200, createSettlement({ truck: b.truck, agent_change_id: b.agent_change_id, amount: b.amount, note: b.note, user: u, ip })), true;
+  }
+  if (method === 'POST' && p[1] === 'settlement' && p[2] === 'sign') {
+    const b = await body();
+    return send(res, 200, signSettlement({ id: b.id, side: b.side, note: b.note, user: u, ip })), true;
+  }
+  if (method === 'POST' && p[1] === 'docs') {
+    const b = await body();
+    return send(res, 200, linkDoc({ doc_id: b.doc_id, subject_type: b.subject_type, subject_code: b.subject_code, kind: b.kind, user: u })), true;
+  }
+  if (method === 'GET' && p[1] === 'docs') {
+    const url3 = new URL(req.url, 'https://x');
+    return send(res, 200, { ok: true, docs: docsOf(url3.searchParams.get('subject_type') || 'truck', url3.searchParams.get('subject_code') || '') }), true;
+  }
+  if (method === 'GET' && p[1] === 'net') {
+    const url2 = new URL(req.url, 'https://x');
+    const owner = url2.searchParams.get('owner') || u.party || '';
+    const agent = url2.searchParams.get('agent') || '';
+    const truck = url2.searchParams.get('truck') || '';
+    if (!agent) throw bad('حدد الطرف التاني');
+    return send(res, 200, { ok: true, owner, agent, truck, net: netBetween(owner, agent, truck) }), true;
+  }
+  throw bad('مسار غير معروف.');
+}
+
+module.exports = { route, ensure, netBetween, requestLink, decideLink, endLink, myLinks, agentChangeRequest, agentChangeDecide, createSettlement, signSettlement, linkDoc, docsOf };
