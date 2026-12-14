@@ -6878,7 +6878,7 @@ const pMoney = (v, cur) => (fmtNum(v, Number.isInteger(+v) ? 0 : 2) || '0') + (c
 const pTime = (iso) => fmtCairo(iso);
 // 2026-12-14 (قرار محمد): توقيت مستقل لكل مرحلة + مصدره — من جدول op_stage_events
 function stageEventsPanel(row) {
-  const EDITABLE = [2, 4, 5, 6, 10, 11];
+  const EDITABLE = [2, 4, 5, 6, 7, 11, 12];   // 2026-12-14: ترقيم المراحل ١٥ بعد إدخال الإسناد (٤)
   const box = h('div', { class: 'panel', style: 'margin-top:10px' }, h('div', { class: 'muted' }, 'بيتحمّل…'));
   const load = async () => {
     try {
@@ -7402,40 +7402,7 @@ async function portalProjects() {   // 2026-12-06: المشاريع = العقو
       x.details ? h('div', { class: 'muted', style: 'margin-top:6px;white-space:pre-wrap' }, String(x.details).slice(0, 400)) : null))
       : h('div', { class: 'panel muted' }, hm.perms.owner ? 'مفيش مشاريع أو عقود مفتوحة على حسابك. اضغط «مشروع جديد».' : 'مفيش مشاريع أو عقود مفتوحة على حسابك.')));
 }
-const STAGES_12 = ['التسجيل', 'طلب العرض', 'التسعير والتفاوض', 'أمر الشغل', 'الإسناد وموافقة العميل', 'التحميل', 'في الطريق', 'التسليم', 'العجز والنزاع والعهدة', 'التسوية والسداد', 'القفل المالي والتقارير', 'الموقع والأمان'];
-function shipmentStage12Idx(s) {
-  if (s.status === 'ملغاة') return -1;   // الملغاة مالهاش مرحلة
-  if (s.fin_closed) return 11;   // الرحلة المقفولة مالياً: المرحلة 11 مهما كانت قيمة stage
-  if (s.stage === 0) return (s.client_ok === 'موافق') ? 5 : 4;
-  if (s.stage === 1) return 6;
-  if (s.stage === 2) return 7;
-  if (s.stage >= 3) {
-    if ((s.weight_diff || 0) > 0) return 9;
-    if (s.settle_status && s.settle_status !== 'معتمد للصرف') return 10;
-    if (s.status === 'مقفلة مالياً') return 11;
-    return 8;
-  }
-  return 5;
-}
-function shipmentStages12Bar(s, kind) {
-  const idx = shipmentStage12Idx(s);
-  if (idx < 0) return null;   // ملغاة: مفيش شريط مراحل
-  const nextName = STAGES_12[idx] || 'مكتملة';
-  const canClientOk = kind === 'client' && s.client_ok && s.client_ok !== 'موافق' && s.can_decide;
-  const actionDisabledReason = idx === 5 && !canClientOk
-    ? (kind === 'client' ? 'حسابك لا يملك صلاحية الموافقة على السيارة (راجع المفوَّض).' : 'الإجراء مطلوب من العميل: الموافقة على السيارة قبل التحرك.')
-    : idx >= 6 && idx <= 8 ? 'تحديث مراحل التحميل والطريق والتسليم يتم من تطبيق السائق أو التشغيل.'
-      : idx >= 9 ? 'العجز والتسوية والقفل المالي من اختصاص الحسابات والإدارة.' : '';
-  return h('div', { class: 'dz-stages12', 'aria-label': 'مراحل الشحنة الـ12' },
-    h('div', { class: 'dz-s12-head' }, h('b', {}, `مرحلة ${idx} من 12`), h('span', { class: 'muted' }, `المرحلة الجاية: ${nextName}`)),
-    h('ol', { class: 'dz-s12-list' }, STAGES_12.map((name, i) => {
-      const n = i + 1; const cls = n < idx ? 'done' : n === idx ? 'now' : '';
-      return h('li', { class: cls }, h('i', {}, n < idx ? '✓' : String(n)), h('span', {}, name));
-    })),
-    actionDisabledReason ? h('div', { class: 'dz-s12-act' },
-      h('strong', {}, 'مين المسؤول دلوقتي: '),
-      h('small', { class: 'muted' }, actionDisabledReason)) : null);
-}
+// 2026-12-14: شريط الـ١٢ مرحلة القديم اتشال بالكامل — ستيبر المراحل بقى من السيرفر (١٠ للعميل)
 // ---------- الطلب المجمع: كل عربية لوحدها، وحالتها، وموافقة العميل على كل واحدة ----------
 function portalOrder(code) {
   const hm = PORTAL.home || {}; const back = h('a', { class: 'btn ghost sm dz-back', href: '#/requests' }, '→ كل الطلبات');
@@ -7524,7 +7491,7 @@ async function portalShipment(code) {
   const row = (l, v) => v == null || v === '' ? null : h('div', {}, h('span', {}, l), v);
   const mapBox = h('div', { class: 'panel', hidden: !s.live }), mapEl = h('div', { class: 'map small', dir: 'ltr' }), mapInfo = h('div', { class: 'p-mapinfo' }); mapBox.append(h('h4', {}, 'موقع الشاحنة الآن'), mapEl, mapInfo);
   portalShell('shipment', h('div', { class: 'dz-acts', style: 'margin-bottom:8px' }, h('a', { class: 'btn ghost sm dz-back', href: '#/home' }, '→ كل الرحلات'), s.offer ? h('a', { class: 'btn ghost sm', href: '#/order/' + encodeURIComponent(s.offer) }, 'الطلب ' + s.offer + ' — كل العربيات') : null, chatBtn(s.code)),
-    h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 4px' }, tripTitle(s)), h('div', { class: 'muted' }, `رحلة ${s.code} • بدأت ${fmtDate(s.start_date)}`), PORTAL.home && PORTAL.home.kind === 'client' && new URLSearchParams(location.search).get('stages') !== '12' ? null : shipmentStages12Bar(s, PORTAL.home ? PORTAL.home.kind : ''), stepper(s, s.stages, times)),
+    h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 4px' }, tripTitle(s)), h('div', { class: 'muted' }, `رحلة ${s.code} • بدأت ${fmtDate(s.start_date)}`), null   /* 2026-12-14: شريط الـ١٢ مرحلة القديم اتشال — الستيبر بقى ١٠ مراحل من السيرفر */, stepper(s, s.stages, times)),
     (s.accept && s.accept.can_act) ? ownerAcceptBox(s) : null,
     s.settle_status && s.settle_status !== 'معتمد للصرف' && s.stage === 3 ? h('div', { class: 'asst-chk warn' }, s.settle_status === 'ناقص إثبات التسليم' ? 'مستحق الرحلة هيتحسب لك بعد رفع إثبات التسليم (إيصال الاستلام) واعتماد الحسابات. ابعته للشركة أو خلّي السائق يرفعه من تطبيقه.' : 'مستحق الرحلة تحت التسوية عند الحسابات.') : null,
     s.client_ok ? h('div', { class: 'panel truck-ok' }, h('h4', {}, 'السيارة المرشّحة لرحلتك'), h('div', { class: 'info' }, row('لوحة الشاحنة', s.plate), row('نوع السيارة', s.truck_type), row('لوحة المقطورة', s.trailer), row('السائق', s.driver_name)),

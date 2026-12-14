@@ -19,6 +19,12 @@ try {
   for (const [c, ty] of [['settle_client_ok', 'TEXT'], ['settle_client_at', 'TEXT'], ['settle_client_by', 'TEXT'], ['settle_client_note', 'TEXT']]) if (!_c.includes(c)) D.db.exec('ALTER TABLE operations ADD COLUMN ' + c + ' ' + ty);
 } catch (e) { }
 const STAGES = ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم'];
+// 2026-12-14 (قرار محمد): المراحل ١٥ في السجل — العميل بيشوف ١٠ منها بس، والحالة الخمسة زي ما هي (الفلوس ماشية عليها)
+const SG = require('./stages');
+const CLIENT_STAGE_NOS = SG.CLIENT_STAGES.slice();
+const CLIENT_STAGE_LIST = CLIENT_STAGE_NOS.map((n) => SG.NAMES[n]);
+const clientIdx = (no) => { let i = -1; for (let k = 0; k < CLIENT_STAGE_NOS.length; k++) if (CLIENT_STAGE_NOS[k] <= no) i = k; return i; };
+const stageNoOf = (o) => SG.stageNoOf(o);   // آخر حدث مرحلة، وإلا مشتقة من الحالة (٢١٢ نقلة مالهاش أحداث)
 const ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
 const OA = require('./opsaccept');   // موافقة المالك وقبول السواق قبل بداية الرحلة (قرار محمد 2026-12-07)
 let _dcReady = false;
@@ -219,7 +225,7 @@ function docsNeed(o, c) {
 }
 function shipment(c, o, kind, perms) {
   const of_ = c.maps.off.get(o.offer) || {}; const d = c.maps.drv.get(o.driver); const st = extStatus(o.status);
-  const s = { offer: o.offer || null, trucks_needed: of_.trucks_needed ?? null, code: o.code, start_date: o.start_date, project: of_.project || null, from_place: o.from_place || '', to_place: o.to_place || '', cargo: o.cargo || of_.cargo || '', tons: o.tons ?? of_.tons ?? null, plate: o.plate, status: st, stage: STAGES.indexOf(st), cancelled: o.status === 'ملغاة', delivery_date: o.delivery_date || null, on_time: o.on_time || null };
+  const s = { offer: o.offer || null, trucks_needed: of_.trucks_needed ?? null, code: o.code, start_date: o.start_date, project: of_.project || null, from_place: o.from_place || '', to_place: o.to_place || '', cargo: o.cargo || of_.cargo || '', tons: o.tons ?? of_.tons ?? null, plate: o.plate, status: st, stage: clientIdx(stageNoOf(o)), stage_no: stageNoOf(o), stage_name: CLIENT_STAGE_LIST[clientIdx(stageNoOf(o))] || null, cancelled: o.status === 'ملغاة', delivery_date: o.delivery_date || null, on_time: o.on_time || null };
   s.driver_name = (d && d.display_handle) || maskName(o.driver_name); s.driver_code = (d && d.driver_code) || o.driver || ''; s.driver_username = (d && d.display_handle) || '';   // كود + اسم مستخدم للعميل قبل بدء الرحلة، والرقم بيتكشف بعد البدء بس
   if (kind === 'client') { const _st = OA.stateOf(o); const _ok = !!(perms.driver_phone && _st === 'accepted' && d && d.phone); s.driver_phone_available = _ok; s.driver_phone = _ok ? d.phone : null; s.driver_contact_open = (_st === 'accepted'); s.driver_started = (_st === 'accepted'); s.accept_state = _st; }   // الرقم وبيانات التواصل بعد قبول السواق بس
   if (kind !== 'client') { const _st = OA.stateOf(o); s.accept = { state: _st, label: OA.label(_st), can_act: _st === 'pending_owner' }; }   // المالك بيشوف اللي مستني موافقته
@@ -241,12 +247,16 @@ function shipment(c, o, kind, perms) {
 }
 // مراحل الرحلة بأوقاتها، من سجل التدقيق
 function timeline(code) {
-  const out = [];
+  // 2026-12-14: بأسماء المراحل — أحداث المراحل الأول، وبعدها تغييرات الحالة اللي لسه مش مسجلة كمرحلة
+  const out = []; const seen = new Set();
+  try { for (const r of SG.view(code)) { if (seen.has(r.name)) continue; seen.add(r.name); out.push({ status: r.name, at: r.event_at, key: 'stage', stage: r.stage, approx: !!r.approx, params: {} }); } } catch (e) {}
   for (const r of D.db.prepare("SELECT at, action, detail FROM audit WHERE entity='operations' AND code=? ORDER BY id").all(code)) {
     let d = {}; try { d = JSON.parse(r.detail || '{}') || {}; } catch {}
-    if (r.action === 'create') out.push({ status: extStatus(d.status || 'جاري التنفيذ'), at: r.at, key: 'created', params: {} }); else if (r.action === 'update' && d.status) out.push({ status: extStatus(d.status), at: r.at, key: 'status_changed', params: { status: d.status } });
+    const st = r.action === 'create' ? (d.status || 'جاري التنفيذ') : (r.action === 'update' && d.status ? d.status : null); if (!st) continue;
+    const nm = SG.NAMES[SG.STATUS_STAGE[extStatus(st)] || SG.NUM.CREATE]; if (!nm || seen.has(nm)) continue;
+    seen.add(nm); out.push({ status: nm, at: r.at, key: r.action === 'create' ? 'created' : 'status_changed', params: { status: st } });
   }
-  return out.filter((x, i) => i === 0 || x.status !== out[i - 1].status);
+  return out.sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
 }
 // طلب النقل كما يراه العميل
 // بند ٥ (قرار محمد 2026-12-07): فترة سماح الإلغاء الذاتي للعميل ١٠ دقايق من إنشاء الطلب
@@ -272,8 +282,8 @@ function reqChildren(f, perms, c) {
   } catch (e) { /* جدول الفواتير مش موجود في قاعدة قديمة */ }
   const seeMoney = !!(perms && perms.accounts);
   return list.sort((a, b) => String(a.start_date || '').localeCompare(String(b.start_date || '')) || (a.id - b.id)).map((o) => {
-    const canc = o.status === 'ملغاة'; const st = canc ? 'ملغاة' : extStatus(o.status); const si = canc ? -1 : STAGES.indexOf(st);
-    const row = { code: o.code, status: st, stage: si >= 0 ? si : null, stage_name: si >= 0 ? STAGES[si] : 'ملغاة', cancelled: canc, date: o.start_date || null, delivery_date: o.delivery_date || null, plate: o.plate || '', quantity: o._qc != null ? o._qc : null, unit: (K.calcUnit ? K.calcUnit(o) : '') || 'طن' };
+    const canc = o.status === 'ملغاة'; const st = canc ? 'ملغاة' : extStatus(o.status); const sno = canc ? null : stageNoOf(o); const si = canc ? null : clientIdx(sno);
+    const row = { code: o.code, status: st, stage: si, stage_no: sno, stage_name: canc ? 'ملغاة' : (si != null && si >= 0 ? CLIENT_STAGE_LIST[si] : null), cancelled: canc, date: o.start_date || null, delivery_date: o.delivery_date || null, plate: o.plate || '', quantity: o._qc != null ? o._qc : null, unit: (K.calcUnit ? K.calcUnit(o) : '') || 'طن' };
     const inv = invBy.get(o.code) || null;
     if (inv) row.invoice = Object.assign({ no: inv.invoice_no || null, date: inv.issue_date || null, status: inv.status || '' }, seeMoney ? { total: inv.total == null ? null : inv.total } : {});
     if (seeMoney) { const _pr = canc ? null : ((o.client_price != null && o.client_price !== 0) ? o.client_price : ((o.cinv != null && o.cinv !== 0) ? o.cinv : null)); row.price = _pr; }   // النقلة الملغاة مالهاش سعر مستحق   // سعر النقلة للعميل — null لو لسه متسجلش (مش صفر مضلل)
@@ -377,7 +387,7 @@ function oneShipment(u, code) {
   }
   try { s.docs = docsNeed(o, x.c); } catch (e) { s.docs = { required: [], missing: [], ok: true, error: e && e.message }; }   // المطلوب والناقص على النقلة
   try { Object.assign(s, require('./pflow').state(o.code)); } catch (e) {}
-  return Object.assign(s, { timeline: timeline(o.code), stages: STAGES });
+  return Object.assign(s, { timeline: timeline(o.code), stages: CLIENT_STAGE_LIST });
 }
 function statement(u, cur) {
   const x = context(u); if (!x || !x.perms.accounts) return null; const s = K.statement(x.p.code, cur);
@@ -1186,7 +1196,7 @@ async function route(ctx) {
       if (p[1] === 'shipments' && p[2] && p[3] === 'truck' && kind === 'client') {   // العميل يوافق على السيارة والسائق المرشحين لرحلته أو يرفضهم بسبب
         if (!x.perms.approve_truck) throw forbid('حسابك مالوش صلاحية الموافقة على السيارات. كلّم الشخص المفوَّض في مؤسستك.');
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة'); if (!o.client_ok) throw bad('الرحلة دي مش محتاجة موافقتك على السيارة');
-        if (o.status !== 'جاري التنفيذ' || (() => { try { return require('./stages').has(o.code, 4); } catch (e) { return false; } })()) throw bad('الرحلة بدأت بالفعل'); if (o.client_ok === 'موافق') throw bad('وافقت على السيارة دي بالفعل');
+        if (o.status !== 'جاري التنفيذ' || (() => { try { return require('./stages').has(o.code, SG.NUM.MOVE_LOAD); } catch (e) { return false; } })()) throw bad('الرحلة بدأت بالفعل'); if (o.client_ok === 'موافق') throw bad('وافقت على السيارة دي بالفعل');
         const ok = b.ok === true; const note = String(b.note || '').trim().slice(0, 300); if (!ok && !note) throw bad('اكتب سبب الرفض عشان نرشّح سيارة مناسبة');
         D.tx(() => { D.update('operations', o.code, { client_ok: ok ? 'موافق' : 'مرفوض', client_ok_at: D.now(), client_ok_by: u.name || u.username, client_ok_note: ok ? null : note }, u.username); D.audit(u.username, ok ? 'client_truck_ok' : 'client_truck_reject', 'operations', o.code, { truck: o.truck, driver: o.driver, note: note || undefined }); });
         return send(res, 200, { ok: true }), true;
