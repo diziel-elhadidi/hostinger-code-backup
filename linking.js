@@ -72,6 +72,16 @@ const nextCode = (tbl, prefix) => {
 };
 const partyOf = (code) => { try { return D.db.prepare('SELECT code,name,type FROM parties WHERE code=?').get(code) || null; } catch (e) { return null; } };
 const truckOf = (code) => { try { return D.db.prepare('SELECT code,owner1,owner2,supplier,agent,head_plate FROM trucks WHERE code=?').get(code) || null; } catch (e) { return null; } };
+// 2026-12-15: الوكيل الفعّال على العربية — عمود trucks أولاً، وبعده الربط المفعّل في truck_agents (المسار الجديد)
+function activeAgentOf(truck) {
+  try {
+    const t = truckOf(truck); if (!t) return '';
+    const direct = String(t.supplier || t.agent || '').trim();
+    if (direct) return direct;
+    const ta = D.db.prepare("SELECT agent FROM truck_agents WHERE truck=? AND status='active' ORDER BY id DESC LIMIT 1").get(String(truck));
+    return ta && ta.agent ? String(ta.agent) : '';
+  } catch (e) { return ''; }
+}
 
 // الصافي بين طرفين على عربية: من القيود (ledger) + العهد (custody) — «مستحقات مفتوحة من غير مخالصة»
 // 2026-12-15 (قرار محمد): مفيش تحويل عملات ومفيش سعر صرف — كل قيد بيتقرا بعملته زي ما هي،
@@ -333,7 +343,7 @@ function agentChangeRequest({ truck, new_agent, reason, user, ip }) {
   if (!t) throw Object.assign(new Error('العربية مش موجودة'), { status: 404 });
   const ownerSide = [t.owner1, t.owner2].filter(Boolean);
   if (!ownerSide.includes(user.party) && !['admin', 'executive'].includes(user.role)) throw Object.assign(new Error('تغيير الوكيل من المالك بس'), { status: 403 });
-  const oldAgent = t.supplier || t.agent || '';
+  const oldAgent = activeAgentOf(truck);
   if (!oldAgent) throw Object.assign(new Error('العربية مش مربوطة بوكيل حاليًا'), { status: 400 });
   const net = netBetween(ownerSide[0] || user.party || '', oldAgent, truck);
   const at = now();
@@ -383,10 +393,7 @@ function createSettlement({ truck, agent_change_id, amount, currency, note, user
   const t = truckOf(truck);
   if (!t) throw Object.assign(new Error('العربية مش موجودة'), { status: 404 });
   const owner = t.owner1 || t.owner2 || '';
-  let agent = t.supplier || t.agent || '';
-  if (!agent) {   // 2026-12-15: الوكيل المفعّل على العربية في truck_agents مش بالضرورة في عمود trucks.agent
-    try { const ta = D.db.prepare("SELECT agent FROM truck_agents WHERE truck=? AND status='active' ORDER BY id DESC LIMIT 1").get(String(truck)); if (ta && ta.agent) agent = String(ta.agent); } catch (e) { }
-  }
+  const agent = activeAgentOf(truck);
   if (!agent) throw Object.assign(new Error('العربية مش مربوطة بوكيل مفعّل — اربط وكيل الأول أو حدّد الوكيل'), { status: 400 });
   const net = netBetween(owner, agent, truck);
   if (net.mixed && (amount == null || amount === '')) throw Object.assign(new Error('المستحقات بأكتر من عملة — حدد العملة والمبلغ'), { status: 409, extra: { by_currency: net.by_currency } });
@@ -541,4 +548,4 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
   throw bad('مسار غير معروف.');
 }
 
-module.exports = { agentOwners, route, ensure, netBetween, requestLink, decideLink, endLink, myLinks, allLinks, agentChangeRequest, agentChangeDecide, createSettlement, signSettlement, linkDoc, docsOf, grantManager, revokeManager, ownersOfTruck, isOwnerOf, isRealOwner, managerScopes, canManage, canApprovePayment, selfDriverLink, driverCodeOf };
+module.exports = { activeAgentOf, agentOwners, route, ensure, netBetween, requestLink, decideLink, endLink, myLinks, allLinks, agentChangeRequest, agentChangeDecide, createSettlement, signSettlement, linkDoc, docsOf, grantManager, revokeManager, ownersOfTruck, isOwnerOf, isRealOwner, managerScopes, canManage, canApprovePayment, selfDriverLink, driverCodeOf };
