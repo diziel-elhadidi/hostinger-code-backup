@@ -60,7 +60,7 @@ function run() {
   } finally { D.db.exec('PRAGMA foreign_keys=ON'); }
   // الملفات الفعلية بعد ما الصفوف اتمسحت بنجاح
   const FILES = path.join(D.DATA_DIR, 'files'); let filesGone = 0;
-  for (const s of removedFiles) { try { fs.unlinkSync(path.join(FILES, path.basename(s))); filesGone++; } catch {} }
+  for (const s of removedFiles) { try { require('./actionlog').purgeFileSafe(path.join(FILES, path.basename(s)), 'صيانة: ملف مرفق يتيم', { by: 'system', role: 'system' }); filesGone++; } catch {} }
 
   const after = {}; for (const t of Object.keys(before)) after[t] = count(t);
   D.setSetting('maintenance_done', [...(D.getSettings().maintenance_done || []), ID]);

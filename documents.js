@@ -1108,9 +1108,9 @@ async function route(ctx) {
     if (method === 'DELETE') {
       if (!canDeleteDoc(u)) throw forbid('الحذف لمدير النظام بس.');   // قرار محمد 6/12
       D.db.prepare('UPDATE documents SET deleted_at=?, updated_at=? WHERE id=?').run(now(), now(), d.id);
-      try { fs.unlinkSync(path.join(DIR, path.basename(String(d.stored)))); } catch {}
-      if (d.orig_stored && d.orig_stored !== d.stored) { try { fs.unlinkSync(path.join(DIR, path.basename(String(d.orig_stored)))); } catch {} }
-      for (const v of D.db.prepare('SELECT stored FROM document_variants WHERE doc_id=?').all(d.id)) { try { fs.unlinkSync(path.join(DIR, path.basename(String(v.stored)))); } catch {} }
+      try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(d.stored))), 'حذف مستند', { by: 'system', role: 'system' }); } catch {}
+      if (d.orig_stored && d.orig_stored !== d.stored) { try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(d.orig_stored))), 'حذف نسخة أصلية لمستند', { by: 'system', role: 'system' }); } catch {} }
+      for (const v of D.db.prepare('SELECT stored FROM document_variants WHERE doc_id=?').all(d.id)) { try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(v.stored))), 'حذف نسخة مستند', { by: 'system', role: 'system' }); } catch {} }
       D.db.prepare('DELETE FROM document_variants WHERE doc_id=?').run(d.id);
       D.db.prepare('DELETE FROM document_favorites WHERE doc_id=?').run(d.id);
       try { D.audit(u.username, 'doc_delete', 'documents', d.code, { name: d.name }); } catch {}

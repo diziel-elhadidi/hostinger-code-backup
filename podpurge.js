@@ -167,7 +167,7 @@ function run(opts) {
       continue;
     }
     try {
-      if (exists) fs.unlinkSync(full);
+      if (exists) require('./actionlog').purgeFileSafe(full, 'تنضيف ملفات البود', { by: 'system', role: 'system' });
       else rep.missing_file++;
       db.prepare('DELETE FROM attachments WHERE id=?').run(r.id);
       rep.deleted++;

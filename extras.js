@@ -39,7 +39,7 @@ function sendStored(res, url, stored, name, nf) {
   res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Content-Length': fs.statSync(full).size, 'Content-Disposition': `${dl ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(name)}`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store', 'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; object-src 'self'" });
   fs.createReadStream(full).pipe(res);
 }
-function removeStored(stored) { try { if (stored) fs.unlinkSync(path.join(FILES_DIR, path.basename(stored))); } catch {} }
+function removeStored(stored) { try { if (stored) require('./actionlog').purgeFileSafe(path.join(FILES_DIR, path.basename(stored)), 'حذف مرفق', { by: 'system', role: 'system' }); } catch {} }
 
 // مميزات مبنية ومؤجَّلة التشغيل (تُفعَّل لاحقاً بمتغير بيئة بعد بناء واجهتها)
 const IS_TEST_ENV = () => String(process.env.NODE_ENV || '').toLowerCase() !== 'production'
@@ -131,7 +131,7 @@ function rules(e, out, full, existing, u, bad, forbid) {
 }
 
 function removeAttachmentsFor(e, code) {
-  for (const a of D.db.prepare('SELECT id, stored FROM attachments WHERE entity=? AND ref_code=?').all(e, code)) { try { fs.unlinkSync(path.join(FILES_DIR, a.stored)); } catch {} D.db.prepare('DELETE FROM attachments WHERE id=?').run(a.id); }
+  for (const a of D.db.prepare('SELECT id, stored FROM attachments WHERE entity=? AND ref_code=?').all(e, code)) { try { require('./actionlog').purgeFileSafe(path.join(FILES_DIR, a.stored), 'حذف مرفق', { by: 'system', role: 'system' }); } catch {} D.db.prepare('DELETE FROM attachments WHERE id=?').run(a.id); }
   D.bump();   // D21: كتابة SQL مباشرة لازم تبطل كاش compute
 }
 
