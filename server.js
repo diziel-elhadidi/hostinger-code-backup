@@ -549,7 +549,7 @@ function prepare(e, input, u, existing, opts = {}) {
       if (existing && to === 'جاري التنفيذ' && r !== 'admin' && !(String(existing.status || '') === '' && AP.isApproved(existing))) throw forbid('إرجاع الرحلة لأول مرحلة لمدير النظام فقط');   // 2026-12-11 (EX-000028): نقلة معتمدة حالتها فاضية = بداية مش رجوع
       if (!existing && to !== 'جاري التنفيذ') throw bad('العملية الجديدة تبدأ بحالة (جاري التنفيذ)'); }
     // الطلب اللي العميل بدأه من تطبيقه: العميل لازم يوافق على كل سيارة قبل بدء الرحلة. تغيير السيارة أو السائق يرجّعها لموافقته.
-    const byClient = of_.source === 'تطبيق';
+    const byClient = of_ && of_.source === 'تطبيق';
     if (!existing && byClient) out.client_ok = full.client_ok = 'بانتظار موافقة العميل';
     if (existing && existing.client_ok && (full.truck !== existing.truck || full.driver !== existing.driver)) { out.client_ok = full.client_ok = 'بانتظار موافقة العميل'; out.client_ok_at = null; out.client_ok_note = null; }
     // إصلاح 2026-12-09: موافقة العميل بتمنع بدء الرحلة (تحميل/في الطريق) بس — بعد ما البضاعة اتحركت مينفعش نقفل البوليصة والتسليم على موافقة لسه معلّقة
@@ -582,7 +582,7 @@ function prepare(e, input, u, existing, opts = {}) {
       if (ex && ex._qty_ok && K.calcBasis(existing) && !boss) throw forbid('الكمية الفعلية معتمدة. تعديلها لمدير التشغيل أو مدير الحسابات أو الإدارة.');
       Object.assign(out, out.tons == null ? { qty_review: null, qty_by: null, qty_at: null, qty_review_by: null, qty_review_at: null, qty_review_note: null } : { qty_review: boss ? M.QTY_OK : M.QTY_WAIT, qty_by: who, qty_at: D.now(), qty_review_by: boss ? who : null, qty_review_at: boss ? K.todayISO() : null, qty_review_note: null }); Object.assign(full, out); }
     // تصنيف العميل ونسبة الضريبة يتثبتوا على النقلة وقت إنشائها
-    const cp = comp.maps.par.get(of_.client);
+    const cp = of_ ? comp.maps.par.get(of_.client) : null;
     if (!existing) { if (!full.c_class) out.c_class = full.c_class = K.classOf(cp) || null; if (full.c_vat_rate == null) out.c_vat_rate = full.c_vat_rate = +comp.S.vat_rate; }
     const tc = full.c_class || K.classOf(cp); const flex = K.FLEX_CLASSES.includes(tc);
     // ضريبة القيمة المضافة: اختيارية لكل العملاء، والحسابات هي اللي تأكدها بعد الفاتورة النهائية (الكمية الفعلية معتمدة). بتتحسب على إجمالي الفاتورة
