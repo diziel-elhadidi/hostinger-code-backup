@@ -68,20 +68,30 @@ const partyOf = (code) => { try { return D.db.prepare('SELECT code,name,type FRO
 const truckOf = (code) => { try { return D.db.prepare('SELECT code,owner1,owner2,supplier,agent,head_plate FROM trucks WHERE code=?').get(code) || null; } catch (e) { return null; } };
 
 // الصافي بين طرفين على عربية: من القيود (ledger) + العهد (custody) — «مستحقات مفتوحة من غير مخالصة»
+// 2026-12-15 (قرار محمد): مفيش تحويل عملات ومفيش سعر صرف — كل قيد بيتقرا بعملته زي ما هي،
+// والصافي بيتجمع لكل عملة لوحدها. عملة واحدة → رقم واحد؛ أكتر من عملة → MIXED مع تفصيل.
 function netBetween(owner, agent, truck) {
   const items = [];
-  let amount = 0;
+  const by = {};
   try {
-    const rows = D.db.prepare(`SELECT l.code, l.date, l.net, l.type, l.operation FROM ledger l
+    const rows = D.db.prepare(`SELECT l.code, l.date, l.net, l.currency, l.type, l.operation FROM ledger l
       WHERE COALESCE(l.void,'')<>'نعم' AND (l.party=? OR l.party=?)`).all(agent, owner);
-    for (const r of rows) items.push({ code: r.code, date: r.date, net: Number(r.net) || 0, type: r.type, operation: r.operation, src: 'ledger' });
-    amount += rows.reduce((s, r) => s + (Number(r.net) || 0), 0);
+    for (const r of rows) {
+      const cur = String(r.currency || '').trim() || 'EGP';
+      const v = Number(r.net) || 0;
+      by[cur] = Math.round(((by[cur] || 0) + v) * 100) / 100;
+      items.push({ code: r.code, date: r.date, net: v, currency: cur, type: r.type, operation: r.operation, src: 'ledger' });
+    }
   } catch (e) {}
   try {
     const c = D.db.prepare(`SELECT COALESCE(SUM(amount),0) s FROM custody WHERE COALESCE(void,'')<>'نعم' AND operation IN (SELECT code FROM operations WHERE truck=?)`).get(truck);
-    if (c && c.s) items.push({ src: 'custody', net: Number(c.s) || 0 });
+    if (c && c.s) { const v = Number(c.s) || 0; by['EGP'] = Math.round(((by['EGP'] || 0) + v) * 100) / 100; items.push({ src: 'custody', net: v, currency: 'EGP' }); }
   } catch (e) {}
-  return { amount: Math.round(amount * 100) / 100, currency: 'EGP', open_items: items };
+  const curs = Object.keys(by).filter((k) => by[k] !== 0);
+  const single = curs.length <= 1;
+  const currency = single ? (curs[0] || 'EGP') : 'MIXED';
+  const amount = single ? (by[currency] || 0) : Math.round(Object.values(by).reduce((s, v) => s + v, 0) * 100) / 100;
+  return { amount, currency, by_currency: by, mixed: !single, open_items: items };
 }
 
 function logIt(o) {
@@ -243,19 +253,20 @@ function agentChangeDecide({ id, ok, note, user, ip }) {
 }
 
 // ---------- المخالصة بزرين ----------
-function createSettlement({ truck, agent_change_id, amount, note, user, ip }) {
+function createSettlement({ truck, agent_change_id, amount, currency, note, user, ip }) {
   ensure();
   const t = truckOf(truck);
   if (!t) throw Object.assign(new Error('العربية مش موجودة'), { status: 404 });
   const owner = t.owner1 || t.owner2 || '';
   const agent = t.supplier || t.agent || '';
   const net = netBetween(owner, agent, truck);
+  if (net.mixed && (amount == null || amount === '')) throw Object.assign(new Error('المستحقات بأكتر من عملة — حدد العملة والمبلغ'), { status: 409, extra: { by_currency: net.by_currency } });
   const amt = amount != null && amount !== '' ? Number(amount) : net.amount;
   if (!isFinite(amt)) throw Object.assign(new Error('المبلغ غير صالح'), { status: 400 });
   const code = nextCode('settlements', 'ST');
   const at = now();
   const id = Number(D.db.prepare(`INSERT INTO settlements(code,truck,owner_party,agent_party,amount,currency,status,net_snapshot,agent_change_id,note,created_at,created_by)
-    VALUES(?,?,?,?,?,?,'بانتظار الطرفين',?,?,?,?,?)`).run(code, truck, owner, agent, amt, net.currency || 'EGP', JSON.stringify(net), agent_change_id || null, String(note || '').slice(0, 300), at, user.username).lastInsertRowid);
+    VALUES(?,?,?,?,?,?,'بانتظار الطرفين',?,?,?,?,?)`).run(code, truck, owner, agent, amt, (net.mixed ? String(currency || 'EGP') : (net.currency || 'EGP')), JSON.stringify(net), agent_change_id || null, String(note || '').slice(0, 300), at, user.username).lastInsertRowid);
   if (agent_change_id) { try { D.db.prepare('UPDATE supplier_change_requests SET settle_id=?, settle_required=1 WHERE id=?').run(id, agent_change_id); } catch (e) {} }
   logIt({ action: 'settlement_create', entity: 'settlements', entity_id: String(id), before: null, after: { code, truck, owner, agent, amount: amt, currency: net.currency }, detail: 'إنشاء مخالصة', username: user.username, role: user.role, ip: ip || '-', request_id: 'stl-' + id });
   notifySide('settlement', truck, null, agent, 'مخالصة بانتظار توقيعك', 'مخالصة ' + code + ' بمبلغ ' + amt + ' — محتاجة ضغطتك.');
@@ -335,7 +346,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
   if (method === 'POST' && p[1] === 'settlement' && !p[2]) {
     const b = await body();
     if (!b.truck) throw bad('حدد العربية');
-    return send(res, 200, createSettlement({ truck: b.truck, agent_change_id: b.agent_change_id, amount: b.amount, note: b.note, user: u, ip })), true;
+    return send(res, 200, createSettlement({ truck: b.truck, agent_change_id: b.agent_change_id, amount: b.amount, currency: b.currency, note: b.note, user: u, ip })), true;
   }
   if (method === 'POST' && p[1] === 'settlement' && p[2] === 'sign') {
     const b = await body();
