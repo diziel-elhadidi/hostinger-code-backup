@@ -271,8 +271,8 @@ function signSettlement({ id, side, note, user, ip }) {
   if (!mySide) throw Object.assign(new Error('انت مش طرف في المخالصة دي'), { status: 403 });
   const at = now();
   D.db.prepare('INSERT INTO settlement_signs(settlement,side,user_id,username,at,amount,ip,note) VALUES(?,?,?,?,?,?,?,?)').run(s.id, mySide, user.id, user.username, at, s.amount, ip || null, String(note || '').slice(0, 200));
-  const col = mySide === 'owner' ? 'owner_signed_by' : 'agent_signed_by';
-  D.db.prepare(`UPDATE settlements SET ${col}=?, ${col}_at=? WHERE id=?`).run(user.username, at, s.id);
+  const cols = mySide === 'owner' ? ['owner_signed_by', 'owner_signed_at'] : ['agent_signed_by', 'agent_signed_at'];
+  D.db.prepare(`UPDATE settlements SET ${cols[0]}=?, ${cols[1]}=? WHERE id=?`).run(user.username, at, s.id);
   const after = D.db.prepare('SELECT * FROM settlements WHERE id=?').get(s.id);
   const done = !!(after.owner_signed_by && after.agent_signed_by);
   if (done) D.db.prepare("UPDATE settlements SET status='مخالصة' WHERE id=?").run(s.id);
