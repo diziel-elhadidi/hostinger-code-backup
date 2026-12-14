@@ -707,7 +707,7 @@ async function route(ctx) {
       return send(res, 200, { permits: rows, statuses: EP.STATUS.map((k) => ({ code: k, label: EP.LABEL[k] })) }), true;
     }
     if (method === 'POST' || (method === 'PUT' && ((p[1] === 'team' && p[2]) || (p[1] === 'requests' && p[2] && !p[3])))) {
-      const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب غير موجود'); const { c, p: party, kind } = x; const b = await readBody(req, ['payments', 'reports'].includes(p[1]) ? 12e6 : undefined); const pick = (keys) => Object.fromEntries(keys.filter(k => b[k] != null && b[k] !== '').map(k => [k, b[k]]));
+      const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب غير موجود'); const { c, p: party, kind } = x; const b = await readBody(req, ['payments', 'reports'].includes(p[1]) ? 12e6 : (p[1] === 'requests' ? 13e6 : undefined)); const pick = (keys) => Object.fromEntries(keys.filter(k => b[k] != null && b[k] !== '').map(k => [k, b[k]]));
       // ---- تصاريح الدخول (2026-12-14 — قرار محمد): العميل يطلع تصريح دخول لسواق وعربية على نقلة بعينها ----
       if (p[1] === 'entry-permits' && kind === 'client' && !p[2]) {
         const EP = require('./entrypermits');
@@ -1171,12 +1171,11 @@ async function route(ctx) {
         }
         { const S2v = D.getSettings(); const ansv = String(b.unload_papers || '').trim();   // 2026-12-08 (عيب D-G): التحقق قبل الكتابة — كان بيرمي 400 بعد ما الصف اتحفظ، فبتتخلق طلبات وهمية من محاولات مرفوضة
           if (S2v.unload_papers_required !== false && !ansv) throw bad('حدد: محتاج أوراق من التفريغ؟ (نعم/لا).'); }
-        const code = draftRow ? D.tx(() => { D.update('offers', draftRow.code, Object.assign({}, out, { status: out.status || 'جديد' }), u.username); D.audit(u.username, 'request_submitted', 'offers', draftRow.code, { from_draft: true }); return draftRow.code; }) : D.tx(() => D.insert('offers', out, u.username)); const NT = require('./notify');
-        {   // 2026-12-14 (قرار محمد): مرفقات الطلب (صور بضاعة/بوليصة) — كانت متعامل كصور شكوى بس
+        {   // 2026-12-14: تحقق مرفقات الطلب قبل أي كتابة — كان بيتحقق بعد الحفظ فبيسيب طلب وهمي لو المرفق مرفوض
           if (b.photos !== undefined && b.photos !== null) {
             if (!Array.isArray(b.photos)) throw bad('مرفقات الطلب لازم تكون ليستة');
             if (b.photos.length > 6) throw bad('أقصى ٦ مرفقات للطلب');
-            const EXP = require('./extras'); const phFiles = []; let tot = 0;
+            let tot = 0;
             for (const it of b.photos) {
               const raw = String((it && it.data) || '').replace(/^data:[^,]*,/, ''); const approx = Math.floor(raw.length * 3 / 4);
               if (!(approx > 0)) throw bad('فيه مرفق فاضي. شيله وابعت تاني.');
@@ -1184,6 +1183,12 @@ async function route(ctx) {
               if (tot + approx > 8 * 1024 * 1024) throw bad('مجموع المرفقات أكبر من ٨ ميجا.');
               tot += approx;
             }
+          }
+        }
+        const code = draftRow ? D.tx(() => { D.update('offers', draftRow.code, Object.assign({}, out, { status: out.status || 'جديد' }), u.username); D.audit(u.username, 'request_submitted', 'offers', draftRow.code, { from_draft: true }); return draftRow.code; }) : D.tx(() => D.insert('offers', out, u.username)); const NT = require('./notify');
+        {   // 2026-12-14 (قرار محمد): مرفقات الطلب (صور بضاعة/بوليصة) — كانت متعامل كصور شكوى بس
+          if (Array.isArray(b.photos) && b.photos.length) {
+            const EXP = require('./extras'); const phFiles = [];
             for (const it of b.photos) phFiles.push(EXP.storeUpload((it && it.name) || 'photo.jpg', String((it && it.data) || '').replace(/^data:[^,]*,/, ''), bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']));
             for (const f of phFiles) D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('offers', code, 'مرفقات الطلب', f.name, f.mime, f.size, f.stored, 'من تطبيق العميل', D.now(), u.username);
             D.audit(u.username, 'request_attachments', 'offers', code, { count: phFiles.length });
