@@ -35,6 +35,11 @@ function ensure() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS settlement_signs (
     id INTEGER PRIMARY KEY AUTOINCREMENT, settlement INTEGER NOT NULL, side TEXT NOT NULL,
     user_id INTEGER, username TEXT, at TEXT, amount REAL, ip TEXT, note TEXT)`);
+  D.db.exec(`CREATE TABLE IF NOT EXISTS truck_manager_links (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT NOT NULL, manager_party TEXT, manager_user_id INTEGER,
+    manager_name TEXT, scope TEXT NOT NULL DEFAULT 'both', status TEXT NOT NULL DEFAULT 'نشط',
+    granted_by TEXT, granted_at TEXT, revoked_by TEXT, revoked_at TEXT, note TEXT,
+    created_at TEXT, created_by TEXT, is_test INTEGER NOT NULL DEFAULT 0)`);
   D.db.exec(`CREATE TABLE IF NOT EXISTS doc_links (
     id INTEGER PRIMARY KEY AUTOINCREMENT, doc_id INTEGER NOT NULL, subject_type TEXT NOT NULL, subject_code TEXT NOT NULL,
     kind TEXT, visible_to TEXT, created_at TEXT, created_by TEXT, is_test INTEGER NOT NULL DEFAULT 0)`);
@@ -43,6 +48,7 @@ function ensure() {
     "CREATE UNIQUE INDEX IF NOT EXISTS tal_active ON truck_agent_links(truck, agent_party) WHERE status IN ('مطلوب','نشط')",
     'CREATE INDEX IF NOT EXISTS lr_status ON link_requests(status, kind)',
     'CREATE INDEX IF NOT EXISTS docl_subject ON doc_links(subject_type, subject_code)',
+    "CREATE UNIQUE INDEX IF NOT EXISTS tml_active ON truck_manager_links(truck, COALESCE(manager_party,''), scope) WHERE status='نشط'",
   ]) { try { D.db.exec(s); } catch (e) {} }
   // قرار main 2026-12-15: السواق يتربط بأكتر من عربية — القيد القديم بيتشال
   try { D.db.exec('DROP INDEX IF EXISTS driver_links_one_active_driver'); } catch (e) {}
@@ -201,6 +207,46 @@ function myLinks(user) {
 }
 
 
+
+// ---------- تفويض مدير العربية (قرار محمد 2026-12-15) ----------
+// المالك هو مدير العربية افتراضيًا؛ يقدر يفوّض واحد للرحلات وواحد للمدفوعات (أو واحد للاتنين).
+// التفويض من المالك بس، الشيل فوري، والمفوّض ميقدرش يفوّض غيره.
+function ownersOfTruck(truck) {
+  const t = truckOf(truck) || {};
+  const out = new Set([t.owner1, t.owner2].filter(Boolean));
+  try { D.db.prepare("SELECT owner_party FROM truck_owner_links WHERE truck=? AND status='نشط'").all(truck).forEach(r => { if (r.owner_party) out.add(r.owner_party); }); } catch (e) {}
+  return [...out];
+}
+function isOwnerOf(truck, user) {
+  if (!user) return false;
+  if (['admin', 'executive'].includes(String(user.role || ''))) return true;
+  return !!user.party && ownersOfTruck(truck).includes(String(user.party));
+}
+function grantManager({ truck, manager_party, manager_user_id, manager_name, scope, note, user, ip }) {
+  ensure();
+  if (!truckOf(truck)) throw Object.assign(new Error('العربية مش موجودة'), { status: 404 });
+  if (!isOwnerOf(truck, user)) throw Object.assign(new Error('التفويض من مالك العربية بس'), { status: 403 });
+  const sc = ['trips', 'payments', 'both'].includes(String(scope)) ? String(scope) : 'both';
+  if (!manager_party && !manager_user_id) throw Object.assign(new Error('حدد المدير (كود طرف أو حساب)'), { status: 400 });
+  const at = now();
+  const id = Number(D.db.prepare(`INSERT INTO truck_manager_links(truck,manager_party,manager_user_id,manager_name,scope,status,granted_by,granted_at,note,created_at,created_by)
+    VALUES(?,?,?,?,?,'نشط',?,?,?,?,?)`).run(truck, manager_party || null, manager_user_id || null, String(manager_name || '').slice(0, 80) || null, sc, user.username, at, String(note || '').slice(0, 200), at, user.username).lastInsertRowid);
+  logIt({ action: 'truck_manager_grant', entity: 'truck_manager_links', entity_id: String(id), before: null, after: { truck, manager_party: manager_party || null, manager_user_id: manager_user_id || null, scope: sc }, detail: 'تفويض مدير عربية', username: user.username, role: user.role, ip: ip || '-', request_id: 'tml-' + id });
+  notifySide('manager', truck, null, manager_party, 'اتفوّضت مدير عربية', 'العربية ' + truck + ' — النطاق: ' + sc);
+  return { ok: true, id, truck, scope: sc, status: 'نشط', granted_at: at };
+}
+function revokeManager({ id, reason, user, ip }) {
+  ensure();
+  const r = D.db.prepare('SELECT * FROM truck_manager_links WHERE id=?').get(Number(id) || 0);
+  if (!r) throw Object.assign(new Error('التفويض مش موجود'), { status: 404 });
+  if (!isOwnerOf(r.truck, user)) throw Object.assign(new Error('الشيل من مالك العربية بس'), { status: 403 });
+  if (r.status !== 'نشط') throw Object.assign(new Error('التفويض مش نشط'), { status: 400 });
+  const at = now();
+  D.db.prepare("UPDATE truck_manager_links SET status='ملغي', revoked_by=?, revoked_at=? WHERE id=?").run(user.username, at, r.id);
+  logIt({ action: 'truck_manager_revoke', entity: 'truck_manager_links', entity_id: String(r.id), before: { status: 'نشط', scope: r.scope }, after: { status: 'ملغي' }, detail: String(reason || '').slice(0, 200), username: user.username, role: user.role, ip: ip || '-', request_id: 'tml-' + r.id });
+  return { ok: true, id: r.id, status: 'ملغي' };
+}
+
 // ---------- تغيير الوكيل (فض الشباك) ----------
 function agentChangeRequest({ truck, new_agent, reason, user, ip }) {
   ensure();
@@ -311,6 +357,23 @@ function docsOf(subject_type, subject_code) {
   } catch (e) { return []; }
 }
 
+
+// كل حاجة للموظف/الإدارة في شاشة واحدة
+function allLinks() {
+  ensure();
+  const q = (sql) => { try { return D.db.prepare(sql).all(); } catch (e) { return []; } };
+  return {
+    owner_links: q('SELECT * FROM truck_owner_links ORDER BY id DESC LIMIT 500'),
+    agent_links: q('SELECT * FROM truck_agent_links ORDER BY id DESC LIMIT 500'),
+    driver_links: q("SELECT * FROM driver_links ORDER BY id DESC LIMIT 500"),
+    requests: q('SELECT * FROM link_requests ORDER BY id DESC LIMIT 200'),
+    settlements: q('SELECT * FROM settlements ORDER BY id DESC LIMIT 200'),
+    signs: q('SELECT * FROM settlement_signs ORDER BY id DESC LIMIT 500'),
+    agent_changes: q('SELECT * FROM supplier_change_requests ORDER BY id DESC LIMIT 200'),
+    manager_links: q('SELECT * FROM truck_manager_links ORDER BY id DESC LIMIT 500')
+  };
+}
+
 async function route({ req, res, p, method, send, readBody, bad, forbid, nf, HttpErr, u, ip }) {
   if (p[0] !== 'links') return false;
   ensure();
@@ -319,6 +382,10 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
   const staff = !['portal', 'driver', 'agent', 'applicant'].includes(String(u.role || ''));
 
   if (method === 'GET' && !p[1]) return send(res, 200, { ok: true, links: myLinks(u) }), true;
+  if (method === 'GET' && p[1] === 'all') {
+    if (['portal', 'driver', 'agent'].includes(String(u.role || ''))) throw forbid('الشاشة الكاملة للموظفين');
+    return send(res, 200, { ok: true, data: allLinks() }), true;
+  }
 
   if (method === 'POST' && p[1] === 'request') {
     const b = await body();
@@ -333,6 +400,15 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
   if (method === 'POST' && p[1] === 'end') {
     const b = await body();
     return send(res, 200, endLink({ linkTable: b.link_table, id: b.id, reason: b.reason, user: u, ip })), true;
+  }
+  if (method === 'POST' && p[1] === 'managers' && p[2] === 'grant') {
+    const b = await body();
+    if (!b.truck) throw bad('حدد العربية');
+    return send(res, 200, grantManager({ truck: b.truck, manager_party: b.manager_party, manager_user_id: b.manager_user_id, manager_name: b.manager_name, scope: b.scope, note: b.note, user: u, ip })), true;
+  }
+  if (method === 'POST' && p[1] === 'managers' && p[2] === 'revoke') {
+    const b = await body();
+    return send(res, 200, revokeManager({ id: b.id, reason: b.reason, user: u, ip })), true;
   }
   if (method === 'POST' && p[1] === 'agent-change' && p[2] === 'request') {
     const b = await body();
@@ -371,4 +447,4 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
   throw bad('مسار غير معروف.');
 }
 
-module.exports = { route, ensure, netBetween, requestLink, decideLink, endLink, myLinks, agentChangeRequest, agentChangeDecide, createSettlement, signSettlement, linkDoc, docsOf };
+module.exports = { route, ensure, netBetween, requestLink, decideLink, endLink, myLinks, allLinks, agentChangeRequest, agentChangeDecide, createSettlement, signSettlement, linkDoc, docsOf, grantManager, revokeManager, ownersOfTruck, isOwnerOf };
