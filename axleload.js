@@ -25,9 +25,13 @@ const PARAMS = {
   susp_bogie_tons: { value: 6, source: SOURCE_URL, read_at: SOURCE_READ_AT, note: 'معلق جوز: زيادة مسموحة 6 طن' },
 };
 
-// أساس الغرامة: 'legal' = من أول طن فوق الحد القانوني · 'grace' = من أول طن فوق السماح المجاني
-// محمد لسه بيأكد الأساس — التغيير هنا سطر واحد ومش بيلمس أي شاشة
-const FINE_BASE = 'legal';
+// أساس الغرامة إعداد في النظام (مش رقم مدفون): over_legal = من أول طن فوق الحد · over_grace = من أول طن فوق السماح المجاني
+const FINE_BASE_KEY = 'fine_base_mode';
+const FINE_BASE_MODES = ['over_legal', 'over_grace'];
+function fineBaseMode() {
+  try { const v = String(D.getSettings()[FINE_BASE_KEY] || 'over_legal'); return FINE_BASE_MODES.indexOf(v) >= 0 ? v : 'over_legal'; } catch (e) { return 'over_legal'; }
+}
+const FINE_BASE = 'over_legal';   // الافتراضي — القراءة الفعلية من الإعداد في كل حساب
 const LADDER = [
   { band: 'ok', label: 'داخل الحد', note: 'مسموح' },
   { band: 'grace', label: 'زيادة لحد ' + PARAMS.grace_pct.value + '%', note: 'مسموح بدون غرامة' },
@@ -104,7 +108,8 @@ function check(cfg, weight, limitOverride) {
   const blockLimit = r2(limit * (1 + Math.max(blockPct, allowPct) / 100));
   const excess_over_legal = r2(w - limit);                        // فوق الحد القانوني
   const excess_over_grace = r2(w - grace_limit);                  // فوق السماح المجاني
-  const fine_base = FINE_BASE === 'grace' ? excess_over_grace : excess_over_legal;
+  const _mode = fineBaseMode();
+  const fine_base = _mode === 'over_grace' ? excess_over_grace : excess_over_legal;
   const pct = r2((w - limit) / limit * 100);
   let tare = null; try { const p = payloadFor(cfg); tare = p && p.tare_tons != null ? Number(p.tare_tons) : null; } catch (e) { tare = null; }
   const net_payload = tare == null ? null : r2(limit_after_allowance - tare);
@@ -116,7 +121,7 @@ function check(cfg, weight, limitOverride) {
       : band === 'fine' ? 'زيادة ' + pct + '% عن الحد (' + limit + ' طن) — مسموح لحد ' + allowPct + '% فوق الحد، والغرامة ' + fee_egp + ' جنيه (' + fine_base + ' طن × ' + fee + ')'
         : 'زيادة ' + pct + '% عن الحد (' + limit + ' طن) — فوق السماح (' + allowPct + '%): ممنوع، دراسة فنية + ضريبة قيمة مضافة على الزيادة + عقوبة تأديبية';
   return { band, limit, grace_limit, limit_after_allowance, block_limit: blockLimit, allow_pct: allowPct, grace_pct: gracePct, weight: w,
-    excess_over_legal, excess_over_grace, fine_base: fine_base > 0 ? fine_base : 0, fine_base_kind: FINE_BASE, fee_egp, fee_per_ton: fee,
+    excess_over_legal, excess_over_grace, fine_base: fine_base > 0 ? fine_base : 0, fine_base_kind: _mode, fee_egp, fee_per_ton: fee,
     net_payload, tare_tons: tare, pct, msg: msg + (cfg.verified ? '' : ' (الحد مؤقت — تعارض في المصدر لحد ما يتأكد)'), config: cfg.code, verified: !!cfg.verified, provisional: !cfg.verified };
 }
 
@@ -176,7 +181,7 @@ function payloadFor(row) {
 }
 function meta() {
   const params = Object.fromEntries(Object.entries(PARAMS).map(([k, v]) => [k, { value: v.value, source: v.source, read_at: v.read_at, note: v.note }]));
-  return { configs: all().map(r => ({ code: r.code, seq: r.seq, title: r.title, vehicle: r.vehicle, axles: r.axles, count: r.axle_count, tons: r.printed_tons, effective: r.effective_tons, provisional: !!r.provisional, physical_axles: physicalAxles(r.axles), payload_allowed: payloadFor(r).payload_allowed, limit_after_allowance: Math.round((r.effective_tons != null ? r.effective_tons : r.printed_tons) * (1 + PARAMS.allow_pct.value / 100) * 100) / 100, tare_tons: payloadFor(r).tare_tons, tare_source: payloadFor(r).tare_source, tare_estimate: payloadFor(r).tare_estimate, axle_payload: payloadFor(r).axle_payload, impossible: payloadFor(r).impossible, sum: r.axle_sum, verified: !!r.verified, note: r.note })), ladder: LADDER, rules: RULES, source: 'ملحق (أ) — بيان الحمولات المسموح المرور بها على شبكة الطرق والكباري', source_url: SOURCE_URL, source_read_at: SOURCE_READ_AT, params };
+  return { fine_base_mode: fineBaseMode(), configs: all().map(r => ({ code: r.code, seq: r.seq, title: r.title, vehicle: r.vehicle, axles: r.axles, count: r.axle_count, tons: r.printed_tons, effective: r.effective_tons, provisional: !!r.provisional, physical_axles: physicalAxles(r.axles), payload_allowed: payloadFor(r).payload_allowed, limit_after_allowance: Math.round((r.effective_tons != null ? r.effective_tons : r.printed_tons) * (1 + PARAMS.allow_pct.value / 100) * 100) / 100, tare_tons: payloadFor(r).tare_tons, tare_source: payloadFor(r).tare_source, tare_estimate: payloadFor(r).tare_estimate, axle_payload: payloadFor(r).axle_payload, impossible: payloadFor(r).impossible, sum: r.axle_sum, verified: !!r.verified, note: r.note })), ladder: LADDER, rules: RULES, source: 'ملحق (أ) — بيان الحمولات المسموح المرور بها على شبكة الطرق والكباري', source_url: SOURCE_URL, source_read_at: SOURCE_READ_AT, params };
 }
 
 async function route(ctx) {
@@ -188,4 +193,4 @@ async function route(ctx) {
   return true;
 }
 
-module.exports = { PARAMS, FINE_BASE, check, optionNames,  ensure, all, labels, resolve, ofTruck, check, gateOp, gateWeigh, meta, route, LADDER, RULES, seqText, SEED };
+module.exports = { PARAMS, FINE_BASE, FINE_BASE_KEY, FINE_BASE_MODES, fineBaseMode, check, optionNames,  ensure, all, labels, resolve, ofTruck, check, gateOp, gateWeigh, meta, route, LADDER, RULES, seqText, SEED };
