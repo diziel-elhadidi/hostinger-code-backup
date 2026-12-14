@@ -2327,8 +2327,16 @@ function dashTop(d, inc, rems, openable, onRefresh, chg, qual) {
   // الأرقام الأساسية: ملخص مالي تنفيذي متكامل في شاشة واحدة (للي يشوفها) + التشغيل
   const KPI_HELP = {'الإيراد المحقق': 'إيراد الرحلات اللي اتسلّمت بإثبات تسليم. اضغط للتفصيل.','إيراد مؤجل (مش معترف بيه)': 'رحلات لسه ما اتسلّمتش بإثبات، فإيرادها مؤجل. اضغط للتفصيل.','التكاليف والمصروفات': 'تكاليف الرحلات والمصروفات المسجلة. اضغط للتفصيل.','مستحق على العملاء': 'اللي العملاء لسه ما دفعوهوش. اضغط تشوف كل عميل.','متأخر على العملاء': 'الجزء من المستحق اللي عدّى ميعاد سداده. اضغط تشوف العملاء.','مستحق للملاك (معتمد)': 'اللي علينا للملاك على رحلات معتمدة. اضغط للتفصيل.','تحت التسوية (غير مستحق)': 'رحلات التسوية فيها لسه ما اتعتمدتش، فمش مستحقة بعد. اضغط للتفصيل.'};   // PH-10-F05: شرح مكوّنات كل رقم كبير، والضغط يفتح التفصيل
   const k = (l, v, href, tone, ic, onclick) => v === undefined || v === null || !(href === '#/income' || href === '#/ledger' || href === '#/cashbook' || openable(href)) ? null : h('a', { class: 'dk' + (tone ? ' ' + tone : ''), href: href || null, onclick: onclick || null, title: [typeof v === 'number' ? fmtNum(v, 2) : '', KPI_HELP[l] ? tr(KPI_HELP[l]) : ''].filter(Boolean).join(' • ') || null }, h('span', { class: 'dk-l' }, ic ? icon(DI[ic], 15) : null, l), h('b', {}, typeof v === 'number' ? fmtShort(v) : v));
-  const money = inc ? [k('الإيراد المحقق', inc.total_revenue, '#/income', 'g', 'up'), k('إيراد مؤجل (مش معترف بيه)', inc.deferred_revenue, '#/income', 'o', 'down'), k('التكاليف والمصروفات', inc.total_expenses, '#/income', 'o', 'down'), k(inc.net_profit >= 0 ? 'صافي الربح' : 'صافي الخسارة', inc.net_profit, '#/income', inc.net_profit >= 0 ? 'b' : 'r'),
-    fin ? k('الربح النقدي المحصّل', fin.cash_profit, '#/cashbook', fin.cash_profit >= 0 ? 'g' : 'r') : null] : [];
+  // DZ_FIX_20261214: كروت المال كانت بتقرا income (بيرجع أصفار من القوائم) بدل period/finance. أي قيمة ناقصة تظهر «—» مش صفر.
+  const P1 = d.period || {};
+  const incOk = !!(inc && [inc.total_revenue, inc.total_expenses, inc.deferred_revenue, inc.net_profit].some(v => +v));
+  const dsh = (v) => (v === undefined || v === null || Number.isNaN(v)) ? '—' : v;
+  const revV = incOk ? inc.total_revenue : P1.revenue_recognized;
+  const defV = incOk ? inc.deferred_revenue : P1.revenue_deferred;
+  const costV = incOk ? inc.total_expenses : (fin ? fin.cost : P1.costs);
+  const netV = incOk ? inc.net_profit : (fin ? fin.expected_profit : P1.net_profit);
+  const money = [k(+netV >= 0 ? 'صافي الربح' : 'صافي الخسارة', dsh(netV), '#/income', +netV >= 0 ? 'b' : 'r'), k('الإيراد المحقق', dsh(revV), '#/income', 'g', 'up'), k('إيراد مؤجل (مش معترف بيه)', dsh(defV), '#/income', 'o', 'down'), k('التكاليف والمصروفات', dsh(costV), '#/income', 'o', 'down'),
+    fin ? k('الربح النقدي المحصّل', dsh(fin.cash_profit), '#/cashbook', fin.cash_profit >= 0 ? 'g' : 'r') : null].filter(Boolean);
   const money2 = fin ? [k('مستحق على العملاء', fin.receivable, '#/clients', fin.overdue_clients > 0 ? 'r' : ''), k('متأخر على العملاء', fin.overdue_clients, '#/clients', fin.overdue_clients > 0 ? 'r' : ''), k('مستحق للملاك (معتمد)', fin.payable, '#/suppliers'), k('تحت التسوية (غير مستحق)', fin.pending_settlement, '#/operations', fin.loss_ops > 0 ? 'r' : '')] : [];
   const P0 = d.period || {}; const dr = (key) => (e) => { e.preventDefault(); dzDrill(key, P0.from, P0.to); };
   const ops = [k('العمليات', t.operations, '#/operations', '', null, dr('trips')), k('العروض', t.offers, '#/offers', '', null, dr('offers')), k('العملاء', t.clients, '#/clients'), k('الشاحنات', t.trucks, '#/trucks'), k('السائقين', t.drivers, '#/drivers'), d.crm ? k('عملاء محتملين مفتوحين', d.crm.leads_open, '#/leads', '', null, dr('leads')) : null];
