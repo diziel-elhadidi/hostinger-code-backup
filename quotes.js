@@ -328,7 +328,8 @@ function clientDecide(ctx, x, offerCode, quoteCode, b) {
 
 // ---------- ربط العرض المقبول بالنقلة ----------
 // النقلة الجديدة مع مورد عرضه مقبول: نولون المورد من عرضه، ونولون العميل من سعر العميل اللي وافق عليه (لو الحساب بيطلع مضبوط بدون كسور ضايعة)
-function acceptedFor(offer, supplier) { return D.db.prepare('SELECT * FROM supplier_quotes WHERE offer=? AND supplier=? AND status=? ORDER BY id DESC').get(offer, supplier, ST.accepted) || null; }
+function acceptedFor(offer, supplier) { if (!offer || !supplier) return null;   // 2026-12-15: نقلة بدون عرض/مورد كانت بترمي 500 (binding undefined)
+  return D.db.prepare('SELECT * FROM supplier_quotes WHERE offer=? AND supplier=? AND status=? ORDER BY id DESC').get(offer, supplier, ST.accepted) || null; }
 const exact = (total, t) => { const r = r2(total / t); return r2(r * t) === total ? r : null; };
 function rateFor(q, tons) { const t = +tons; if (!q || q.price == null || !(t > 0)) return null; return q.basis === 'للطن' ? q.price : exact(q.price, t); }
 // نولون العميل والمورد المقترح وقت فتح النقلة (من العرض وعرض المورد المقبول): بيتاخد لو الخانة فاضية، وبيظهر مقترح في شاشة إسناد السيارة
