@@ -51,7 +51,7 @@ function run() {
       if (has('push_subs')) D.db.prepare('DELETE FROM push_subs WHERE user_id NOT IN (SELECT id FROM users)').run();
       // سجل الأسعار append-only بمحفّز في قاعدة البيانات: بنشيله جوه نفس المعاملة وبنرجّعه (لو المعاملة فشلت كل حاجة بترجع زي ما كانت)
       D.db.exec('DROP TRIGGER IF EXISTS price_log_no_delete');
-      for (const t of [...ENTITIES, ...AUX]) if (has(t)) D.db.prepare(`DELETE FROM "${t}"`).run();
+      for (const t of [...ENTITIES, ...AUX]) if (has(t)) D.db.wipeTable(t, { reason: 'تنضيف بيانات تجريبية من شاشة الصيانة' });
       if (has('price_log')) D.db.exec("CREATE TRIGGER IF NOT EXISTS price_log_no_delete BEFORE DELETE ON price_log BEGIN SELECT RAISE(ABORT, 'price log is append-only'); END;");
       D.db.exec('DROP TRIGGER IF EXISTS audit_no_delete'); D.db.exec('DROP TRIGGER IF EXISTS audit_no_update');
       if (has('audit')) D.db.prepare('DELETE FROM audit').run();   // قرار المالك: مسح سجل التدقيق (جوه نفس المعاملة، والمحفّزات بترجع تحتها)
