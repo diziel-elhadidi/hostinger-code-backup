@@ -24,7 +24,7 @@ function ensure() {
 }
 const all = (key) => { ensure(); return D.db.prepare('SELECT * FROM app_builds WHERE app_key=? AND COALESCE(is_test,0)=0 ORDER BY id DESC').all(String(key)); };
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const mb = (n) => (Number(n || 0) / 1048576).toFixed(1) + ' ميجا';
+const mb = (n, L) => (Number(n || 0) / 1048576).toFixed(1) + (L === 'ar' ? ' ميجا' : ' MB');
 const day = (s) => { const t = String(s || '').slice(0, 10); return t || '—'; };
 
 function registry() {
@@ -70,11 +70,11 @@ function page(lang, req) {
       (v
         ? '<dl class="facts"><div><dt>' + T.latest + '</dt><dd>' + esc(v.version) + (v.build_number ? ' <span class="muted">(' + T.build + ' ' + esc(v.build_number) + ')</span>' : '') + '</dd></div>' +
           '<div><dt>' + T.built + '</dt><dd>' + esc(day(v.built_at)) + '</dd></div>' +
-          '<div><dt>' + T.size + '</dt><dd>' + esc(mb(v.size_bytes)) + '</dd></div></dl>' +
+          '<div><dt>' + T.size + '</dt><dd>' + esc(mb(v.size_bytes, L)) + '</dd></div></dl>' +
           '<a class="btn" href="' + esc(v.url) + '" download>' + T.dl + '</a>' +
           (v.notes ? '<p class="note">' + esc(v.notes) + '</p>' : '') +
           (a.previous.length ? '<details class="prev"><summary>' + T.prev + ' (' + a.previous.length + ')</summary><ul>' +
-            a.previous.map((x) => '<li><a href="' + esc(x.url) + '" download>' + esc(x.version) + (x.build_number ? ' (' + T.build + ' ' + esc(x.build_number) + ')' : '') + '</a><span class="muted"> · ' + esc(day(x.built_at)) + ' · ' + esc(mb(x.size_bytes)) + '</span></li>').join('') +
+            a.previous.map((x) => '<li><a href="' + esc(x.url) + '" download>' + esc(x.version) + (x.build_number ? ' (' + T.build + ' ' + esc(x.build_number) + ')' : '') + '</a><span class="muted"> · ' + esc(day(x.built_at)) + ' · ' + esc(mb(x.size_bytes, L)) + '</span></li>').join('') +
             '</ul></details>' : '')
         : '<p class="empty">' + T.none + '</p>') + '</section>';
   };
