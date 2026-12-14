@@ -142,6 +142,9 @@ function computeAll() {
     const sp = par.get(t.supplier), o1 = par.get(t.owner1), o2 = par.get(t.owner2), oe = emp.get(t.ops_emp);
     t.supplier_name = sp ? sp.name : (t.supplier ? 'كود غير موجود' : ''); t.supplier_name_en = sp ? (sp.name_en || NM.translit(sp.name_ar || sp.name)) : ''; t.owner1_name = o1 ? o1.name : (t.owner1 ? 'كود غير موجود' : ''); t.owner2_name = o2 ? o2.name : (t.owner2 ? 'كود غير موجود' : '');
     t.ops_name = oe ? oe.name : (t.ops_emp ? 'كود غير موجود' : ''); t.load_cat = cat(t.tons);
+    t.payload_allowed = Number(t.payload_tons) > 0 ? Number(t.payload_tons) : null;   // 2026-12-14: الحمولة المسموحة = الرقم المطبوع في الرخصة، مش فرق محسوب
+    t.data_missing = [Number(t.tare_tons) > 0 ? null : 'وزن', Number(t.payload_tons) > 0 ? null : 'حمولة'].filter(Boolean);
+    { const _ax = require('./axleload').resolve(t.axle_config); t.legal_tons = _ax ? _ax.printed_tons : null; t.axle_desc = _ax ? _ax.title : ''; }
     const tl = trl.get(t.trailer); t.trailer_plate = tl ? tl.plate : ''; t.trailer_exp = tl ? tl.license_exp || null : null;
     const ds = [t.head_exp, t.trailer_exp, t.insurance_exp].filter(x => !blank(x)); t.nearest_exp = ds.length ? ds.sort()[0] : null; t.days_left = t.nearest_exp ? dayDiff(t.nearest_exp, today) : null;
     t.license_status = !t.nearest_exp ? 'غير مسجل' : t.days_left < 0 ? 'منتهي' : t.days_left <= S.alert_days ? 'ينتهي قريباً' : 'ساري';
@@ -182,12 +185,13 @@ function computeAll() {
   const ttOf = new Map(D.db.prepare("SELECT o.code c, COALESCE(f.truck_type, t.type, '') tt FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck").all().map(r => [r.c, r.tt]));   // إثباتات التسليم المرفوعة لكل نقلة
   const rentBy = new Map(); for (const b of R.rent_bills || []) { b._void = b.void === 'نعم'; b._wait = !b._void && b.review === M.RB_WAIT; b._no = !b._void && b.review === M.RB_NO; b._on = !b._void && !b._wait && !b._no; b.state = b._void ? M.RB_VOID : b._wait ? M.RB_WAIT : b._no ? M.RB_NO : M.RB_OK; (rentBy.get(b.operation) || rentBy.set(b.operation, []).get(b.operation)).push(b); }
   try { PLACE_PROF = new Map(D.db.prepare('SELECT code, det_profile FROM places WHERE det_profile IS NOT NULL').all().map(r => [r.code, parseProf(r.det_profile)]).filter(r => r[1])); } catch { PLACE_PROF = new Map(); }
+  const PLACE_NM = new Map(D.db.prepare('SELECT code, name FROM places').all().map(r => [r.code, r.name]));   // 2026-12-14: اسم مكان التحميل من from_place_id لما النقلة ملهاش عرض
   const opsByOffer = new Map(); const activeByTruck = new Map();   // فهارس بتتبني مرة واحدة: كل حسبة بعدها بتاخد من الفهرس بدل ما تلف على كل النقلات
   for (const o of R.operations) { (opsByOffer.get(o.offer) || opsByOffer.set(o.offer, []).get(o.offer)).push(o); if (ACTIVE.has(o.status)) activeByTruck.set(o.truck, (activeByTruck.get(o.truck) || 0) + 1); }
   for (const o of R.operations) {
     const of_ = off.get(o.offer); const cl = of_ ? par.get(of_.client) : null; const t = trk.get(o.truck); const d = drv.get(o.driver);
     o.c_custody = custC.get(o.code) ?? null; o.s_custody = custS.get(o.code) ?? null; o._cu_wait = custW.get(o.code) || 0; o.c_short = shC.get(o.code) ?? null; o.s_short = shS.get(o.code) ?? null;
-    o.client = of_ ? of_.client : ''; o.client_name = cl ? cl.name : ''; o.client_type = cl ? cl.type : ''; o.from_place = of_ ? of_.from_place : ''; o.to_place = of_ ? of_.to_place : '';
+    o.client = of_ ? of_.client : ''; o.client_name = cl ? cl.name : ''; o.client_type = cl ? cl.type : ''; o.from_place = of_ ? of_.from_place : (PLACE_NM.get(o.from_place_id) || ''); o.to_place = of_ ? of_.to_place : '';
     const se = cl ? emp.get(cl.sales_emp) : null; o.sales_emp = cl ? cl.sales_emp || '' : ''; o.sales_emp_name = se ? se.name : '';
     o.plate = t ? t.head_plate : ''; o.supplier = o.supplier_snap || (t ? t.supplier || '' : ''); const osp = par.get(o.supplier); o.supplier_name = osp ? osp.name : (o.supplier ? 'كود غير موجود' : '');
     const oe = t ? emp.get(t.ops_emp) : null; o.ops_emp = t ? t.ops_emp || '' : ''; o.ops_emp_name = oe ? oe.name : 'غير مسندة';   // PH-07-F15
@@ -242,17 +246,25 @@ function computeAll() {
     // تصنيف العميل ونسبة الضريبة بيتثبتوا على النقلة وقت إنشائها: تغيير تصنيف العميل أو نسبة الضريبة بعدين لا يغيّر حساب النقلات القديمة
     const tc = o.c_class || classOf(cl); o.c_class = tc; const vr = blank(o.c_vat_rate) ? N(S.vat_rate) : N(o.c_vat_rate); o.c_vat_rate = hasC || !blank(o.c_vat_rate) ? vr : null;
     o._vat = hasC && o.c_vat === 'نعم';     // الأسعار قبل الضريبة لكل العملاء: الضريبة تدخل الحساب بعد ما الحسابات تأكدها على الفاتورة فقط، وبتتحسب على إجمالي الفاتورة
-    o.c_vat_amt = o._vat ? mul(o.client_price, vr) : (hasC ? 0 : null); o.k_vat_amt = kx && o._vat ? mul(o.commission_amt, vr) : 0;
+    // 2026-12-14 (قرار محمد عبر main): وعاء الضريبة اختيار على النقلة — value (افتراضي = سلوك النهاردة) أو commission
+    const _vbmRaw = String(o.vat_base_mode || '').trim();
+    const _vbm = (_vbmRaw === 'commission' || _vbmRaw === 'العمولة فقط') ? 'commission' : 'value';   // 2026-12-14 (قرار محمد عبر main): وعاءان بس — value و commission. أي قيمة تانية (ومنها القيمة القديمة الملغاة) بتترجم لـ value.
+    o.vat_base_mode = _vbm;
+    o._vat_base_missing = !!(o._vat && _vbm !== 'value' && !(N(o.commission_amt) > 0));
+    const _vbAmt = _vbm === 'commission' ? N(o.commission_amt) : N(o.client_price);
+    o.vat_base_amt = o._vat ? round2(_vbAmt) : null;
+    o.c_vat_amt = o._vat ? (o._vat_base_missing ? null : mul(_vbAmt, vr)) : (hasC ? 0 : null); o.k_vat_amt = kx && o._vat ? mul(o.commission_amt, vr) : 0;
     if (periodic) {   // كل فاتورة بسعرها (المثبّت وقت الاعتماد، وقبله سعر النقلة الحالي). إجماليات النقلة = مجموع الفواتير المعتمدة + الإضافات
       const pct = kx ? 0 : N(o.commission_pct); let cN = 0, cC = 0, cV = 0, sT = 0, q = 0; const u = calcUnit(o);
       for (const b of o._rent_all) { const cr = blank(b.c_rate) ? o.c_rate : b.c_rate, sr = blank(b.s_rate) ? o.s_rate : b.s_rate; b.unit = u; b.c_rate = blank(cr) ? null : N(cr); b.s_rate = blank(sr) ? null : N(sr);
-        b._c_net = b.c_rate == null ? null : mul(b.qty, b.c_rate); b._c_comm = b._c_net != null && pct !== 0 ? mul(b._c_net, pct) : 0; b.c_total = b._c_net == null ? null : round2(b._c_net + b._c_comm); b.c_vat = b.c_total == null ? null : b.vat === 'نعم' ? mul(b.c_total, vr) : 0;   // كل فاتورة إيجار ضريبتها بتتأكد لوحدها
+        b._c_net = b.c_rate == null ? null : mul(b.qty, b.c_rate); b._c_comm = b._c_net != null && pct !== 0 ? mul(b._c_net, pct) : 0; b.c_total = b._c_net == null ? null : round2(b._c_net + b._c_comm); b.c_vat = b.c_total == null ? null : b.vat === 'نعم' ? mul(_vbm === 'commission' ? N(b._c_comm) : b.c_total, vr) : 0;   // كل فاتورة إيجار ضريبتها بتتأكد لوحدها
         b.c_inv = b.c_total == null ? null : round2(b.c_total + b.c_vat);
         b.s_total = b.s_rate == null ? null : mul(b.qty, b.s_rate);
         if (b._on) { cN = round2(cN + N(b._c_net)); cC = round2(cC + b._c_comm); cV = round2(cV + N(b.c_vat)); sT = round2(sT + N(b.s_total)); q = round3(q + N(b.qty)); } }
       const xC = round2(N(o.c_overnight) + N(o.c_det) + N(o.c_road) + (pct !== 0 || kx ? 0 : N(o.commission))), xS = round2(N(o.s_overnight) + N(o.s_det) + N(o.s_road) + N(o.s_tip));
-      o.commission_amt = !hasC ? null : pct !== 0 ? cC : N(o.commission); o.client_price = hasC ? round2(cN + cC + xC) : null; o.supplier_price = hasS ? round2(sT + xS) : null; o.c_vat_amt = hasC ? round2(cV + (o._vat ? mul(xC, vr) : 0)) : null;
-      o.qty = q; o._qc = q; o._qs = q; o.rent_billed = q; o._xc = hasC ? xC : 0; o._xcv = o._vat ? mul(xC, vr) : 0; o._xs = hasS ? xS : 0; o.calc_terms = calcTerms(o, true);
+      if (o._vat && _vbm === 'commission' && !(cC > 0)) o._vat_base_missing = true;   // عمولة صفر = مفيش وعاء → النقلة تتحظر بسبب مسمّى
+      o.commission_amt = !hasC ? null : pct !== 0 ? cC : N(o.commission); o.client_price = hasC ? round2(cN + cC + xC) : null; o.supplier_price = hasS ? round2(sT + xS) : null; o.c_vat_amt = hasC ? (o._vat_base_missing ? null : round2(cV + (o._vat && _vbm !== 'commission' ? mul(xC, vr) : 0))) : null;
+      o.qty = q; o._qc = q; o._qs = q; o.rent_billed = q; o._xc = hasC ? xC : 0; o._xcv = o._vat && _vbm !== 'commission' ? mul(xC, vr) : 0; o._xs = hasS ? xS : 0; o.calc_terms = calcTerms(o, true);
       const nx = rentNext(o, o._rent_all, today); o._rent_next = nx; o._rent_wait = o._rent_all.filter(b => b._wait).length; o.rent_until = o._rent_all.filter(b => !b._void && !b._no).reduce((m, b) => b.to_date && b.to_date > (m || '') ? b.to_date : m, null);
     }
     o._cded = round2(N(o.c_custody) + N(o.c_office) + N(o.c_short)); o._sded = round2(N(o.s_custody) + N(o.s_office) + N(o.s_short));
@@ -289,6 +301,20 @@ function computeAll() {
     o._settled = o._due && o.settled === 'نعم'; o._spay = o._settled || (periodic && o._due);   // _spay: مستحق المورد داخل رصيده (تسوية معتمدة، أو إيجار دوري بفواتيره المعتمدة)
     if (periodic) { o._rent_due = o._due && o.status !== 'مقفلة مالياً' && !o._rent_wait && !!o._rent_next && o._rent_next.due; o.rent_status = !o._due ? '' : o._rent_wait ? M.RENT_WAIT : o._rent_due ? M.RENT_DUE : o._bills.length ? M.RENT_OK : M.RENT_NONE; }
     o.settle_status = !o._due ? ST.none : periodic ? ST.rent : o._settled ? ST.ok : !o._fin ? ST.wait : !hasS ? ST.price : !o._pod ? ST.pod : !o._bol ? ST.bol : o._qty_need ? ST.qty : !o._client_ok ? ST.client : !o._owner_ok ? ST.owner : ST.ready;
+    // 2026-12-14 (قرار محمد عبر main): اقتراح تسعير للقراءة فقط — محرك × معامل المعايرة + زيادة سيناء. ما بيكتبش على c_rate ولا بيطبع على بوليصة.
+    o.price_suggest = (() => { try {
+      const km = N(o.distance_km) > 0 ? N(o.distance_km) : 0;
+      if (!(km > 0)) return null;                       // مفيش مسافة = مفيش اقتراح (مش صفر)
+      const PR = require('./pricing'); const pc = PR.get();
+      const cal = pc.calib && +pc.calib.factor > 0 ? +pc.calib.factor : 1;
+      const sur = (pc.sinai_surcharge && +pc.sinai_surcharge.amount > 0 && /بئر العبد|العريش|رفح|الشيخ زويد|سيناء/.test(String(o.to_place || ''))) ? +pc.sinai_surcharge.amount : 0;
+      const tons = N(o.tons) > 0 ? N(o.tons) : (+pc.base_tons || 30);
+      const q = PR.quote(pc, { km, tons });
+      const step = +pc.round_to || 50;
+      const price = Math.round((q.price * cal + sur) / step) * step;
+      let hist = 0; try { const h = D.db.prepare('SELECT COUNT(*) c FROM price_log WHERE from_place=? AND to_place=?').get(String(o.from_place || ''), String(o.to_place || '')); hist = h ? +h.c : 0; } catch (e) {}
+      return { km: km, tons: tons, engine: q.price, factor: cal, surcharge: sur, price: price, history: hist, provisional: !!(pc.sinai_surcharge && pc.sinai_surcharge.provisional && sur) };
+    } catch (e) { return null; } })();
     const lg = ledByOp.get(o.code) || []; const paid = (types, f) => round2(sum(lg.filter(x => types.includes(x.type) && f(x)), x => x.total));
     o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (S.insurance_approval && S.insurance_approval.ok && !blank(o.ins_company) ? N(o.ins_price) : 0)   /* I1: لازم شركة تأمين مسجلة على النقلة */) : 0;   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
     // FIX(camt-live): o.camt كان داخل تعليق فمكانش بيتحسب

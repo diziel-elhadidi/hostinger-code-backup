@@ -80,11 +80,12 @@ function backupCheck(D) {
 }
 
 function procsCheck(appDir) {
+  let real = appDir; try { real = fs.realpathSync(appDir); } catch (e) {}
   let n = 0;
   try {
     for (const d of fs.readdirSync('/proc')) {
       if (!/^\d+$/.test(d)) continue;
-      try { const c = fs.readFileSync('/proc/' + d + '/cmdline', 'utf8'); if (/^lsnode:/.test(c) && c.indexOf(appDir) >= 0) n++; } catch (e) { /* عملية مش متاحة */ }
+      try { const c = fs.readFileSync('/proc/' + d + '/cmdline', 'utf8'); if (!/^lsnode:/.test(c)) continue; let cwd = ''; try { cwd = fs.readlinkSync('/proc/' + d + '/cwd'); } catch (e0) {} if (c.indexOf(appDir) >= 0 || c.indexOf(real) >= 0 || (cwd && cwd === real)) n++; } catch (e) { /* عملية مش متاحة */ }
     }
   } catch (e) { return { status: 'warn', count: null, error: 'proc: ' + ((e && e.message) || e), dir: appDir }; }
   return { status: n === 0 ? 'warn' : (n <= TH.procs_max ? 'ok' : 'warn'), count: n, dir: appDir, note: n === 0 ? 'مفيش عملية lsnode مطابقة للمسار ده' : '' };
