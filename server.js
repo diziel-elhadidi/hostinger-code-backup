@@ -324,6 +324,10 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'offers' && !String(full.from_place || '').trim()) throw bad('مكان التحميل مطلوب — اكتبه قبل الحفظ');
   if (e === 'offers' && !String(full.to_place || '').trim()) throw bad('مكان التفريغ مطلوب — اكتبه قبل الحفظ');
   if ((e === 'offers' || e === 'operations') && String(full.from_place || '').trim() && String(full.from_place || '').trim() === String(full.to_place || '').trim()) throw bad('نقطة التحميل ونقطة التفريغ ما ينفعش يكونوا نفس المكان.');
+  if (e === 'trucks' && ('tare_tons' in out || 'payload_tons' in out)) {   // 2026-12-14: مصدر وتاريخ إدخال الوزن/الحمولة
+    if ('tare_tons' in out) { const v = out.tare_tons; out.tare_src = (v == null || v === '') ? null : 'admin'; out.tare_at = out.tare_src ? D.now() : null; }
+    if ('payload_tons' in out) { const v = out.payload_tons; out.payload_src = (v == null || v === '') ? null : 'admin'; out.payload_at = out.payload_src ? D.now() : null; }
+  }
   // 2026-12-09: نسبة السماح في مطابقة كمية التحميل والتفريغ — كسر أكبر من صفر وأقل من 0.1، على كل مسارات حفظ الطلب
   if (e === 'offers' && full.weigh_tol != null && String(full.weigh_tol).trim() !== '') { const wt = Number(full.weigh_tol); if (!(wt > 0) || wt > 0.1) throw bad('نسبة السماح في مطابقة كمية التحميل والتفريغ لازم تكون كسر أكبر من صفر وأقل من 0.1 (0.003 = ٠٫٣٪ = ٩٠ كيلو على ٣٠ طن)'); }
   if (!existing) for (const f of def.fields) if (!f.computed && !f.auto && !f.noform && !(f.k in out) && f.def !== undefined && f.def !== null && (f.edit || def.editDefault || def.create).includes(u.role)) { out[f.k] = f.def === 'today' ? K.todayISO() : f.def; full[f.k] = out[f.k]; }

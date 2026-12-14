@@ -142,6 +142,9 @@ function computeAll() {
     const sp = par.get(t.supplier), o1 = par.get(t.owner1), o2 = par.get(t.owner2), oe = emp.get(t.ops_emp);
     t.supplier_name = sp ? sp.name : (t.supplier ? 'كود غير موجود' : ''); t.supplier_name_en = sp ? (sp.name_en || NM.translit(sp.name_ar || sp.name)) : ''; t.owner1_name = o1 ? o1.name : (t.owner1 ? 'كود غير موجود' : ''); t.owner2_name = o2 ? o2.name : (t.owner2 ? 'كود غير موجود' : '');
     t.ops_name = oe ? oe.name : (t.ops_emp ? 'كود غير موجود' : ''); t.load_cat = cat(t.tons);
+    t.payload_allowed = Number(t.payload_tons) > 0 ? Number(t.payload_tons) : null;   // 2026-12-14: الحمولة المسموحة = الرقم المطبوع في الرخصة، مش فرق محسوب
+    t.data_missing = [Number(t.tare_tons) > 0 ? null : 'وزن', Number(t.payload_tons) > 0 ? null : 'حمولة'].filter(Boolean);
+    { const _ax = require('./axleload').resolve(t.axle_config); t.legal_tons = _ax ? _ax.printed_tons : null; t.axle_desc = _ax ? _ax.title : ''; }
     const tl = trl.get(t.trailer); t.trailer_plate = tl ? tl.plate : ''; t.trailer_exp = tl ? tl.license_exp || null : null;
     const ds = [t.head_exp, t.trailer_exp, t.insurance_exp].filter(x => !blank(x)); t.nearest_exp = ds.length ? ds.sort()[0] : null; t.days_left = t.nearest_exp ? dayDiff(t.nearest_exp, today) : null;
     t.license_status = !t.nearest_exp ? 'غير مسجل' : t.days_left < 0 ? 'منتهي' : t.days_left <= S.alert_days ? 'ينتهي قريباً' : 'ساري';

@@ -879,12 +879,32 @@ async function pageAxleLoads(main) {
   const calculator = h('div', { class: 'panel', style: 'margin:8px 0' }, h('h4', {}, 'آلة حساب الزيادة'),
     h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, sel, iTare, iLoad), out);
   const conflicts = cfgs.filter(c => !c.verified);
+  const axMiss = trucks.filter(t => !(Number(t.payload_tons) > 0));
+  const axWith = trucks.filter(t => Number(t.payload_tons) > 0);
+  const axPt = (v) => (v == null || v === '' || !(Number(v) > 0) ? '—' : fmtNum(Number(v)) + ' طن');
+  const axPlTbl = h('table', { class: 'tbl' },
+    h('thead', {}, h('tr', {}, ['الشاحنة', 'النوع', 'التكوين', 'الوزن الفارغ (رخصة)', 'الحمولة (رخصة)', 'الحمولة المسموحة', 'المصدر', 'التاريخ'].map(x => h('th', {}, x)))),
+    h('tbody', {}, axWith.slice(0, 300).map(t => h('tr', {}, h('td', { dir: 'ltr' }, t.code || ''), h('td', {}, t.type || ''), h('td', { dir: 'ltr' }, t.axle_config || '—'),
+      h('td', {}, axPt(t.tare_tons)), h('td', {}, axPt(t.payload_tons)), h('td', {}, h('b', {}, axPt(t.payload_allowed))),
+      h('td', {}, t.payload_src === 'licence' ? 'رخصة' : 'إدخال أدمن'), h('td', { dir: 'ltr' }, t.payload_at || '—')))));
+  const axMissTbl = h('table', { class: 'tbl' },
+    h('thead', {}, h('tr', {}, ['الشاحنة', 'النوع', 'الوزن الفارغ', 'الحمولة', 'الناقص'].map(x => h('th', {}, x)))),
+    h('tbody', {}, axMiss.slice(0, 300).map(t => h('tr', {}, h('td', { dir: 'ltr' }, t.code || ''), h('td', {}, t.type || ''),
+      h('td', {}, axPt(t.tare_tons)), h('td', {}, axPt(t.payload_tons)),
+      h('td', {}, [Number(t.tare_tons) > 0 ? null : 'وزن', Number(t.payload_tons) > 0 ? null : 'حمولة'].filter(Boolean).join(' + ') || '—')))));
+  const axPayBlock = h('div', {},
+    h('h3', {}, 'الحمولة المسموحة لكل شاحنة'),
+    h('p', { class: 'muted' }, 'الحمولة المسموحة = الرقم المطبوع في الرخصة. اللي مالوش رقم يفضل «—» ومش بيتحسب، ومش صفر.'),
+    h('div', { class: 'info', style: 'margin:8px 0' }, 'عندها حمولة مسجلة: ' + axWith.length + ' من ' + trucks.length + ' · ناقصة البيانات: ' + axMiss.length),
+    axWith.length ? axPlTbl : h('p', { class: 'muted' }, 'مفيش شاحنة مسجل لها حمولة من الرخصة لحد الآن.'),
+    h('h3', {}, 'شاحنات ناقصة البيانات (' + axMiss.length + ')'),
+    axMiss.length ? axMissTbl : h('p', { class: 'muted' }, 'كل الشاحنات عندها بيانات.'));
   const ladTbl = h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['الحالة', 'الحد', 'اللي بيحصل'].map(x => h('th', {}, x)))),
     h('tbody', {}, lad.map(l => h('tr', {}, h('td', {}, l.label), h('td', {}, l.band === 'ok' ? 'الوزن لحد الحد' : l.band === 'grace' ? 'من الحد لحد +5%' : l.band === 'fine' ? 'من +5% لحد +25%' : 'أكتر من +25%'), h('td', {}, l.note)))));
   main.append(h('h2', {}, 'حدود الحمولة القانونية — ملحق (أ)'),
     h('p', { class: 'muted' }, 'المصدر: ' + (d.source || 'ملحق (أ)') + (d.source_url ? ' — ' + d.source_url : '') + (d.source_read_at ? ' — قراءة ' + d.source_read_at : '') + '. الحد القانوني بيتحدد تلقائيًا من تكوين محاور الشاحنة، والحد القانوني بيتحدد تلقائيًا من تكوين محاور الشاحنة — مفيش رقم حمولة مكتوب بإيد.'),
     h('div', { class: 'info', style: 'margin:8px 0' }, 'شاحنات مسجّلة بتكوين محاور: ' + withCfg + ' من ' + trucks.length + '. اللي مالوش تكوين، حده القانوني مش معروف والنظام بيقولها صريحة بدل ما يخمّن.'),
-    bands, calculator, h('h3', {}, 'الجدول (13 تكوين)'), tbl,
+    bands, calculator, h('h3', {}, 'الجدول (13 تكوين)'), tbl, axPayBlock,
     conflicts.length ? h('div', { class: 'err', style: 'margin:8px 0;padding:10px;border:2px solid #b00020;border-radius:8px' }, h('b', {}, 'تعارض مسجّل في الصورة: '), conflicts.map(c => h('div', {}, c.code + ': ' + c.note))) : null,
     h('h3', {}, 'شروط الملحق'), h('ul', {}, rules.map(r => h('li', {}, r))),
     h('h3', {}, 'سلّم العقوبات'), ladTbl,
@@ -2331,7 +2351,24 @@ async function pageStatement(main, code) {
   inp.addEventListener('change', go);
   const out = h('div', {});
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'كشف حساب'), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة / PDF')), h('div', { class: 'bar' }, inp, h('datalist', { id }, P.map(p => h('option', { value: refLabel('parties', p) })))), out);
-  if (!code) { out.append(h('p', { class: 'muted' }, 'اختر طرفاً لعرض كشف حسابه.')); return; }
+if (!code) {
+    const q = h('input', { placeholder: 'ابحث بالكود أو الاسم', style: 'max-width:340px;margin:8px 0;display:block' });
+    const tb = h('tbody', {});
+    const draw = () => {
+      const s = q.value.trim();
+      const rows = P.filter((x) => !s || String(x.code || '').includes(s) || String(x.name || '').includes(s)).slice(0, 80);
+      tb.replaceChildren(...rows.map((x) => h('tr', { style: 'cursor:pointer', onclick: () => { location.hash = '#/statement/' + encodeURIComponent(x.code); } },
+        h('td', { dir: 'ltr' }, x.code || ''), h('td', {}, x.name || ''), h('td', {}, x.type || ''),
+        h('td', {}, h('span', { class: 'btn sm ghost' }, 'افتح الكشف')))));
+      if (!rows.length) tb.replaceChildren(h('tr', {}, h('td', { colspan: 4, class: 'muted' }, 'مفيش طرف مطابق للبحث')));
+    };
+    q.addEventListener('input', draw);
+    out.append(h('div', { class: 'card' }, h('h3', {}, 'اختار طرف لعرض كشف حسابه'),
+      h('p', { class: 'muted' }, 'اكتب كود الطرف أو اسمه، أو اختار من القايمة. الأرصدة بتتحسب من حركة الحساب نفسه.'),
+      q, h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, h('th', {}, 'الكود'), h('th', {}, 'الاسم'), h('th', {}, 'النوع'), h('th', {}, ''))), tb)));
+    draw();
+    return;
+  }
   const show = async (cur) => { try {
     let s = await api('statement/' + encodeURIComponent(code) + (cur ? '?cur=' + encodeURIComponent(cur) : '')); if (!cur && !s.lines.length) { const fx = (s.currencies || []).find(x => x.cur !== s.currency && (x.invoiced || x.paid)); if (fx) s = await api('statement/' + encodeURIComponent(code) + '?cur=' + encodeURIComponent(fx.cur)); }   // مفيش حركة بالجنيه: افتح على العملة اللي فيها شغل
     const p = s.party; const fxc = s.currency && s.currency !== BASE_CUR ? s.currency : ''; const f = (v, c = 'money') => fmt({ t: c }, v) || '0';
@@ -11820,7 +11857,7 @@ async function pageContracts(main) {
   if (!CTR_ROLES.includes(String(me.role))) { main.replaceChildren(h('div', { class: 'card' }, h('h3', {}, 'ليس لديك صلاحية لفتح هذه الصفحة'), h('p', { class: 'muted' }, 'تسعير عقود العملاء للعمليات والمبيعات والإدارة.'), h('a', { class: 'btn', href: '#/dashboard' }, 'الرجوع للوحة التحكم'))); return; }
   let d; try { d = await api('client-contracts'); } catch (e) { fail(e); return; }
   const counts = d.counts || {};
-  const F = S.ctrFilter || 'بانتظار تسعير';
+  const F = S.ctrFilter || 'الكل';
   const rows = (d.rows || []).filter((r) => (F === 'الكل' ? true : r.status === F));
   const canPrice = !!d.can_price;
   const chip = (k, label, n) => h('button', { class: 'btn sm' + (F === k ? '' : ' ghost'), style: 'border-radius:20px;padding:4px 12px', onclick: () => { S.ctrFilter = k; route(); } }, label + ' (' + n + ')');
