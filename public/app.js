@@ -167,6 +167,8 @@ async function api0(path, o = {}) {
 const SSR_FAQ = (() => { const el = document.getElementById('ssr-faq'); return el ? el.cloneNode(true) : null; })();
 const PREF = (() => { try { return JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; } catch { return {}; } })();
 const savePref = (k, v) => { PREF[k] = v; try { localStorage.setItem('dz-prefs', JSON.stringify(PREF)); } catch {} };
+// 2026-12-15 (قرار محمد): اسم المكان بيتعرض بلغة المستخدم، ويرجع للعربي لو الإنجليزي فاضي
+const dispName = (r) => (L10N.lang === 'en' && r && String(r.name_en || '').trim()) ? String(r.name_en).trim() : (r ? String(r.name || '') : '');
 const L10N = { lang: PREF.lang === 'en' ? 'en' : 'ar', dict: null, idx: null, memo: new Map(), miss: new Set(), ready: null };
 Object.defineProperty(window, '__l10nMiss', { get: () => [...L10N.miss] });   // p54h22: عداد المفاتيح الناقصة للفحص الآلي (قراءة فقط)
 const AR_RE = /[؀-ۿ]/;
@@ -6309,7 +6311,7 @@ async function opPlacesBox(main, opCode) {
   let d, pls; try { [d, pls] = await Promise.all([api('places/warnings?op=' + encodeURIComponent(opCode)), api('places')]); } catch { return; }
   if ($('#main') !== main) return;
   const rows = pls.rows || [];
-  const opts = (cur) => [h('option', { value: '' }, '— مفيش —'), ...rows.map(r => h('option', { value: r.code, selected: cur === r.code ? '' : null }, `${r.code} — ${r.name}`))];
+  const opts = (cur) => [h('option', { value: '' }, '— مفيش —'), ...rows.map(r => h('option', { value: r.code, selected: cur === r.code ? '' : null }, `${r.code} — ${dispName(r) || r.name}`))];
   const box = h('div', { class: 'panel opwarn', id: 'opPlaces' }, h('b', {}, 'أماكن الشحنة'),
     h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:6px' },
       h('label', {}, 'التحميل ', h('select', { id: 'opFrom' }, opts(null))),
