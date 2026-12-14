@@ -171,7 +171,7 @@ const maskName = (v) => String(v || '').trim().split(/\s+/).map(w => (w.match(/[
 const contactOpen = (o) => !!o && OA.stateOf(o) === 'accepted';   // التواصل يفتح مع بداية الرحلة — نفس شرط opsaccept (موافقة المالك + قبول السواق)
 const waHref = (phone, text) => { const d = String(phone || '').replace(/[^0-9]/g, ''); return d ? 'https://wa.me/' + d + (text ? '?text=' + encodeURIComponent(text) : '') : null; };
 const loginBlockReason = (userRow) => {   // 2026-12-10: وقف الطرف/السائق = وقف الدخول (whitelist: «نشط» بس)
-  try { if (userRow.party) { const p = D.db.prepare('SELECT status, is_test FROM parties WHERE code=?').get(String(userRow.party));   // 2026-12-14: من غير noTest — وقف الطرف لازم يشتغل مهما كان is_test، وإلا الطرف يختفي والشرط يعدّي في صمت if (p && p.status !== 'نشط') return 'الحساب موقوف. وقف الحساب معناه وقف الدخول — كلّم الشركة.'; } } catch (e) {}
+  try { if (userRow.party) { const p = D.db.prepare('SELECT status, is_test FROM parties WHERE code=?').get(String(userRow.party));
   try { const d = D.db.prepare('SELECT status FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND user_id=?').get(userRow.id); if (d && d.status !== 'نشط') return 'حساب السائق موقوف — كلّم الشركة.'; } catch (e) {}
   return userRow.role === ROLE && rawPerms(userRow).pending === true ? 'الحساب لسه مستني موافقة الشركة. هيتفعّل أول ما يتراجع.' : null;
 };
