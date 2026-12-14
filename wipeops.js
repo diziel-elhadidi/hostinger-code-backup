@@ -29,10 +29,10 @@ const OPS = ['operations','op_stage_events','offers','offer_prices','price_log',
   'drivers','driver_unlinks','trucks','trailers','parties','agents','custody','invoices','installment_offers','installment_plans',
   'installment_schedule','gl_entries','gl_lines','bank_accounts','bank_statements','bank_statement_lines','fuel_wallets',
   'owner_accounts','supplier_quotes','supplier_change_requests','bols','bol_versions','fin_permits','license_alert_log',
-  'referral_log','dz_requests','dz_request_events','notifications','auto_log','auto_sent','attachments','track_links','translit_cache'];
+  'referral_log','dz_requests','dz_request_events','notifications','agent_notifications','auto_log','auto_sent','attachments','track_links','translit_cache'];
 
 // محتاج قرار محمد قبل التصفير (شغّل معاينة وشوف الأعداد)
-const PENDING = ['leads','sales_quotes','sales_places','interactions','documents','doc_text','doc_point','document_access',
+const PENDING = ['leads','sales_quotes','doc_decision','sales_places','interactions','documents','doc_text','doc_point','document_access',
   'document_sections','document_variants','file_entries','file_groups','signups','signup_requests'];
 
 // محفّزات بتمنع الحذف — بتتشال جوه المعاملة وبترجع
