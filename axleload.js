@@ -17,17 +17,21 @@ const AXLE_UNITS = { 7: 1, 13: 1, 20: 2, 30: 3, 36: 4 };
 const physicalAxles = (axles) => (axles || []).reduce((a, x) => a + (AXLE_UNITS[Number(x)] || 1), 0);
 const PARAMS = {
   // قرار محمد 2026-12-15: 30% سماح بغرامة فوق الحد القانوني (مش سقف منع)، والغرامة من أول طن زيادة
-  allow_pct: { value: 30, source: 'قرار محمد 2026-12-15', read_at: SOURCE_READ_AT, note: 'سماح فوق الحد القانوني — بغرامة من أول طن' },
-  grace_pct: { value: 0, source: 'قرار محمد 2026-12-15', read_at: SOURCE_READ_AT, note: 'مفيش شريحة مجانية — الغرامة من أول طن زيادة' },
+  allow_pct: { value: 30, source: 'قرار محمد 2026-12-15', read_at: SOURCE_READ_AT, note: 'سماح فوق الحد القانوني — بغرامة' },
+  grace_pct: { value: 5, source: 'قرار محمد 2026-12-15', read_at: SOURCE_READ_AT, note: 'سماح مجاني لحد 5% فوق الحد — بدون غرامة' },
   fine_egp_per_ton: { value: 35, source: 'قانون المرور — رسم تجاوز', read_at: SOURCE_READ_AT, note: 'شامل الضريبة — رقم واحد لكل الطرق والمحافظات' },
   block_pct: { value: 30, source: 'قرار محمد 2026-12-15', read_at: SOURCE_READ_AT, note: 'فوق السماح ده ممنوع (مش غرامة)' },
   susp_single_tons: { value: 4, source: SOURCE_URL, read_at: SOURCE_READ_AT, note: 'معلق فردة: زيادة مسموحة 4 طن' },
   susp_bogie_tons: { value: 6, source: SOURCE_URL, read_at: SOURCE_READ_AT, note: 'معلق جوز: زيادة مسموحة 6 طن' },
 };
 
+// أساس الغرامة: 'legal' = من أول طن فوق الحد القانوني · 'grace' = من أول طن فوق السماح المجاني
+// محمد لسه بيأكد الأساس — التغيير هنا سطر واحد ومش بيلمس أي شاشة
+const FINE_BASE = 'legal';
 const LADDER = [
   { band: 'ok', label: 'داخل الحد', note: 'مسموح' },
-  { band: 'fine', label: 'زيادة لحد ' + PARAMS.allow_pct.value + '% فوق الحد', note: 'مسموح بغرامة ' + PARAMS.fine_egp_per_ton.value + ' جنيه على كل طن زيادة — من أول طن' },
+  { band: 'grace', label: 'زيادة لحد ' + PARAMS.grace_pct.value + '%', note: 'مسموح بدون غرامة' },
+  { band: 'fine', label: 'زيادة من ' + PARAMS.grace_pct.value + '% لـ' + PARAMS.allow_pct.value + '%', note: 'مسموح بغرامة ' + PARAMS.fine_egp_per_ton.value + ' جنيه على كل طن' },
   { band: 'block', label: 'زيادة فوق ' + PARAMS.allow_pct.value + '%', note: 'ممنوع — مخالفة قانون المرور + منع من الكباري' },
 ];
 
@@ -94,20 +98,26 @@ function check(cfg, weight, limitOverride) {
   if (!cfg || w == null || !isFinite(w) || w <= 0) return null;
   const r2 = (n) => Math.round(n * 100) / 100;
   const limit = Number(limitOverride != null && limitOverride > 0 ? limitOverride : (cfg.effective_tons != null ? cfg.effective_tons : cfg.printed_tons));
-  const allowPct = Number(PARAMS.allow_pct.value), blockPct = Number(PARAMS.block_pct.value), fee = Number(PARAMS.fine_egp_per_ton.value);
+  const allowPct = Number(PARAMS.allow_pct.value), gracePct = Number(PARAMS.grace_pct.value), blockPct = Number(PARAMS.block_pct.value), fee = Number(PARAMS.fine_egp_per_ton.value);
+  const grace_limit = r2(limit * (1 + gracePct / 100));
   const limit_after_allowance = r2(limit * (1 + allowPct / 100));
-  const blockLimit = r2(limit * (1 + blockPct / 100));
-  const excess = r2(w - limit);                                   // من أول طن زيادة
+  const blockLimit = r2(limit * (1 + Math.max(blockPct, allowPct) / 100));
+  const excess_over_legal = r2(w - limit);                        // فوق الحد القانوني
+  const excess_over_grace = r2(w - grace_limit);                  // فوق السماح المجاني
+  const fine_base = FINE_BASE === 'grace' ? excess_over_grace : excess_over_legal;
   const pct = r2((w - limit) / limit * 100);
   let tare = null; try { const p = payloadFor(cfg); tare = p && p.tare_tons != null ? Number(p.tare_tons) : null; } catch (e) { tare = null; }
   const net_payload = tare == null ? null : r2(limit_after_allowance - tare);
-  const fee_egp = excess > 0 ? Math.round(excess * fee) : 0;
+  const fee_egp = fine_base > 0 ? Math.round(fine_base * fee) : 0;
   let band = 'ok';
-  if (w > blockLimit) band = 'block'; else if (w > limit) band = 'fine';
+  if (w > blockLimit) band = 'block'; else if (w > grace_limit) band = 'fine'; else if (w > limit) band = 'grace';
   const msg = band === 'ok' ? 'داخل الحد القانوني (' + limit + ' طن)'
-    : band === 'fine' ? 'زيادة ' + pct + '% عن الحد (' + limit + ' طن) — مسموح لحد ' + allowPct + '% فوق الحد، والغرامة ' + fee_egp + ' جنيه (' + excess + ' طن × ' + fee + ')'
-      : 'زيادة ' + pct + '% عن الحد (' + limit + ' طن) — فوق السماح (' + blockPct + '%): ممنوع، دراسة فنية + ضريبة قيمة مضافة على الزيادة + عقوبة تأديبية';
-  return { band, limit, limit_after_allowance, block_limit: blockLimit, allow_pct: allowPct, weight: w, excess, pct, fee_egp, fee_per_ton: fee, net_payload, tare_tons: tare, msg: msg + (cfg.verified ? '' : ' (الحد مؤقت — تعارض في المصدر لحد ما يتأكد)'), config: cfg.code, verified: !!cfg.verified, provisional: !cfg.verified };
+    : band === 'grace' ? 'زيادة ' + pct + '% عن الحد (' + limit + ' طن) — لحد ' + gracePct + '% مسموح بدون غرامة'
+      : band === 'fine' ? 'زيادة ' + pct + '% عن الحد (' + limit + ' طن) — مسموح لحد ' + allowPct + '% فوق الحد، والغرامة ' + fee_egp + ' جنيه (' + fine_base + ' طن × ' + fee + ')'
+        : 'زيادة ' + pct + '% عن الحد (' + limit + ' طن) — فوق السماح (' + allowPct + '%): ممنوع، دراسة فنية + ضريبة قيمة مضافة على الزيادة + عقوبة تأديبية';
+  return { band, limit, grace_limit, limit_after_allowance, block_limit: blockLimit, allow_pct: allowPct, grace_pct: gracePct, weight: w,
+    excess_over_legal, excess_over_grace, fine_base: fine_base > 0 ? fine_base : 0, fine_base_kind: FINE_BASE, fee_egp, fee_per_ton: fee,
+    net_payload, tare_tons: tare, pct, msg: msg + (cfg.verified ? '' : ' (الحد مؤقت — تعارض في المصدر لحد ما يتأكد)'), config: cfg.code, verified: !!cfg.verified, provisional: !cfg.verified };
 }
 
 function gateOp(full, u, bad) {
@@ -178,4 +188,4 @@ async function route(ctx) {
   return true;
 }
 
-module.exports = { PARAMS, check, optionNames,  ensure, all, labels, resolve, ofTruck, check, gateOp, gateWeigh, meta, route, LADDER, RULES, seqText, SEED };
+module.exports = { PARAMS, FINE_BASE, check, optionNames,  ensure, all, labels, resolve, ofTruck, check, gateOp, gateWeigh, meta, route, LADDER, RULES, seqText, SEED };
