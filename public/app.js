@@ -63,7 +63,7 @@ function dzSampleBadgeLive(on) {
     }
   } else if (b) { b.remove(); }
 }
-window.addEventListener("hashchange", () => dzSampleBadgeLive(false));
+window.addEventListener("hashchange", () => { dzSampleBadgeLive(false); });
 // TEST_HIDDEN_20261214: سطر «فيه N صف تجريبي مخفي — إظهار» في القايمة العامة
 function dzTestHidden(n) {
   let b = document.getElementById("dz-test-hidden");
@@ -74,16 +74,22 @@ function dzTestHidden(n) {
   b.textContent = "فيه " + n + " صف تجريبي مخفي — ";
   const btn = document.createElement("button"); btn.textContent = "إظهار";
   btn.style.cssText = "margin-inline-start:6px;padding:2px 10px;border-radius:6px;border:0;cursor:pointer;background:#e0a100;color:#1a1a1a;font-weight:700";
-  btn.onclick = () => { window.__dzShowTest = 1; location.reload(); };
+  btn.onclick = async () => { try { localStorage.setItem("dz_show_demo_on","1"); } catch (e) {} try { await api("demo-pref", { method: "POST", body: { on: true } }); } catch (e) {} window.__dzShowTest = 1; location.reload(); };
   b.appendChild(btn);
 }
 async function apiRawCore(path, o = {}) {
   if (path === 'pricing/quote' && o.body && PLACE_AR.size) o = Object.assign({}, o, { body: Object.assign({}, o.body, o.body.from ? { from: placeAr(o.body.from) } : {}, o.body.to ? { to: placeAr(o.body.to) } : {}) });
   const __dzDemoOn = (() => { try { return localStorage.getItem('dz_show_demo_on') === '1'; } catch (e) { return false; } })();
   if ((window.__dzShowTest || __dzDemoOn) && path.indexOf('show_test=') < 0) path += (path.indexOf('?') < 0 ? '?' : '&') + 'show_test=1';
-  let r; try { r = await fetch('/api/' + path, { method: o.method || 'GET', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': (typeof APP !== 'undefined' ? APP : '') || '' }, body: o.body ? JSON.stringify(o.body) : undefined, credentials: 'same-origin', signal: o.signal }); }   // X-App-Area: السيرفر بيميّز جلسة العميل (csid) عن جلسة الموظف (sid) على نفس المتصفح (عيب 51797458)
+  const _isWrite = !!(o.method && o.method !== 'GET');
+  const _hdr = { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': (typeof APP !== 'undefined' ? APP : '') || '' };
+  if (_isWrite) { try { if (window.__dzTaskRef) _hdr['X-Task-Ref'] = String(window.__dzTaskRef); } catch (e) {} }   // 2026-12-14: العنوان مبقاش في هيدر — fetch بيرفض أي قيمة غير ISO-8859-1 فكان بيكسر كل كتابة. السيرفر بيبني العنوان العربي من المسار.   // 2026-12-14: كل كتابة بمرجع مهمة
+  let r; try { r = await fetch('/api/' + path, { method: o.method || 'GET', headers: _hdr, body: o.body ? JSON.stringify(o.body) : undefined, credentials: 'same-origin', signal: o.signal }); }   // X-App-Area: السيرفر بيميّز جلسة العميل (csid) عن جلسة الموظف (sid) على نفس المتصفح (عيب 51797458)
   catch (e0) { if (e0 && e0.name === 'AbortError') throw new Error('تم إلغاء الرفع.'); throw new Error('تعذر الاتصال بالخادم. تأكد من الإنترنت وحاول مرة أخرى.'); }
   try { if (r && r.headers && r.headers.get("X-Test-Hidden")) dzTestHidden(+r.headers.get("X-Test-Hidden")); } catch (e) {}
+  
+  try { const _ar = r && r.headers && r.headers.get("X-Task-Ref-Auto"); if (_ar) { window.__dzTaskRef = _ar; } } catch (e) {}   // مرجع المهمة الآلية
+
   try { if (r && r.headers && r.headers.get("X-Sample") === "1") dzSampleBadgeLive(true); } catch (e) {}
   if (o.method && o.method !== 'GET') WROTE_AT = Date.now();
   let j = null; try { j = await r.json(); } catch {}
@@ -12737,4 +12743,23 @@ async function portalFuel() {
   setInterval(() => { if (location.hash !== last) { last = location.hash; setTimeout(render, 500); } }, 500);
   window.addEventListener('hashchange', () => setTimeout(render, 500));
   setTimeout(render, 1500);
+})();
+
+
+// TASKREF_UI_20261214: مرجع المهمة من الشاشة + عنوان التعديل الآلي
+(function () {
+  var LBL = {};
+  try { if (typeof NAV !== "undefined" && NAV && NAV.length) NAV.forEach(function (x) { LBL[x[0]] = x[1]; }); } catch (e) {}
+  function sync() {
+    try {
+      var h = String(location.hash || "").replace(/^#\//, "");
+      var parts = h.split("?")[0].split("/");
+      var k = parts[0] || "";
+      var code = parts[1] || "";
+      if (k === "tasks" && /^TK-/.test(code)) { window.__dzTaskRef = code; window.__dzTaskTitle = ""; return; }
+      window.__dzTaskTitle = "تعديل " + (LBL[k] || k) + (code ? " " + code : "");
+    } catch (e) {}
+  }
+  window.addEventListener("hashchange", function () { try { sync(); } catch (e) {} });
+  try { sync(); } catch (e) {}
 })();
