@@ -1636,6 +1636,7 @@ async function route(ctx) {
           return { code: r.ref, provider: r.provider || '', method: '', tenor: r.n ?? null, fee_pct: r.rate_pct ?? null, cash: r.total ?? null, deposit: r.down_payment ?? null, financed: r.financed_amount ?? null, total: r.total_payable || (Number(r.total) || 0) + (Number(r.interest_amount) || 0), monthly: null, first_due: r.first_due || null, due_day: null, status: r.status || '', operation: null, invoice_no: r.invoice_ref || null, paid, remaining: null, currency: r.currency || null, lines: lines.map(q => ({ seq: q.seq, due: q.due_date, amount: q.amount, paid_at: q.paid_at || null, paid_amount: null, late_fee: null, status: q.status || '' })) };
         });
       }
+        try { out.next_due = require('./payfields').nextDue(xc.p.code); } catch (e) { out.next_due = []; }   // 2026-12-14: القسط الجاي بتاريخه ووسيلته للعميل
       return send(res, 200, out), true;
     }
     if (p[1] === 'credit' && !p[2] && method === 'GET') {   // رصيد العميل الدائن (عرض بس)

@@ -7,6 +7,7 @@
 //   السعر الاسترشادي  = السعر الأساسي × معامل الوزن × معامل السولار × باقي المعاملات + الإضافات الثابتة
 // كل الأرقام تتعدّل من صفحة (التسعير) داخل النظام، والحاسبة العامة على الموقع تستخدم نفس الدالة.
 const D = require('./db');
+const GC = require('./geocatalog');   // 2026-12-14: كتالوج الأماكن + مسافات الطريق الحقيقية
 
 const PLACES = [['القاهرة', 30.04, 31.24], ['الجيزة', 30.01, 31.21], ['الإسكندرية', 31.2, 29.92], ['بورسعيد', 31.26, 32.3], ['السويس', 29.97, 32.55], ['الإسماعيلية', 30.6, 32.27], ['دمياط', 31.42, 31.81], ['المنصورة', 31.04, 31.38],
   ['طنطا', 30.79, 31.0], ['الزقازيق', 30.59, 31.5], ['بنها', 30.46, 31.18], ['شبين الكوم', 30.55, 31.01], ['دمنهور', 31.04, 30.47], ['كفر الشيخ', 31.11, 30.94], ['الفيوم', 29.31, 30.84], ['بني سويف', 29.07, 31.1], ['المنيا', 28.1, 30.75],
@@ -304,9 +305,12 @@ function distance(cfg, from, to) {
   const res = (km, exact) => ({ km, exact, from: pa.name, to: pb.name }); if (pa.name === pb.name) return res(0, true);
   const a = norm(pa.name), b = norm(pb.name);
   const r = (cfg.routes || []).find(x => (norm(x.from) === a && norm(x.to) === b) || (norm(x.from) === b && norm(x.to) === a)); if (r) return res(r.km, true);
+  // 2026-12-14 (قرار main): مسافة الطريق الحقيقية من place_distances قبل أي تقدير. لو مفيش، بنقدّر ونعلّمها تقدير.
+  const rr = GC.pairKm(pa.name, pb.name);
+  if (rr && rr.km > 0) return { km: rr.km, exact: true, minutes: rr.minutes, source: rr.source, from: pa.name, to: pb.name };
   if (pa.lat == null || pb.lat == null) return null;
   const rad = Math.PI / 180, dLat = (pb.lat - pa.lat) * rad, dLng = (pb.lng - pa.lng) * rad; const x = Math.sin(dLat / 2) ** 2 + Math.cos(pa.lat * rad) * Math.cos(pb.lat * rad) * Math.sin(dLng / 2) ** 2;
-  const air = 6371 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)); return res(Math.max(5, Math.round(air * (cfg.road_factor || 1.25) / 5) * 5), false);
+  const air = 6371 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)); return { km: Math.max(5, Math.round(air * (cfg.road_factor || 1.25) / 5) * 5), exact: false, source: 'estimate', from: pa.name, to: pb.name };
 }
 // رسالة واضحة لما المكان مش معروف، مع اقتراحات قريبة
 function placeError(cfg, from, to) {

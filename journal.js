@@ -84,6 +84,8 @@ function build(opts) {
     else add(x.date, x.code, KIND.tax, `سداد ضريبة القيمة المضافة عن ${x.period}`, [[g(ACC.vat), a, 0], [cash(x.method), 0, a]], more); }
   // ---- المصروفات العامة المعتمدة ----
   for (const x of R.expenses || []) { if (x.status !== 'معتمد') continue; add(x.date, x.code, KIND.exp, `${x.category || 'مصروف'}${x.payee ? ' — ' + x.payee : ''}`, [[g(ACC.exp, x.category), N(x.amount), 0], [cash(x.method), 0, N(x.amount)]]); }
+  // قيود اليومية اليدوية (gl.js): بتتضاف للعرض بس — كل قيد مشتق فوق زي ما هو بالحرف
+  try { for (const e of require('./gl').entries({ showTest: opts && opts.showTest })) out.push(e); } catch (e) { console.error('gl.entries', e.message); }
   out.sort((a, b) => (a.date || '').localeCompare(b.date || '') || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || String(a.ref).localeCompare(String(b.ref)));
   out.forEach((e, i) => { e.no = i + 1; });
   return out;

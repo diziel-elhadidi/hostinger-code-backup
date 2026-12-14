@@ -34,8 +34,8 @@ function aggregate(cur, from, to, showTest) {
 }
 
 // ميزان المراجعة: أرصدة كل الحسابات حتى تاريخ (تراكمي)
-function trialBalance(cur, to) {
-  const { groups, accounts, currencies } = aggregate(cur, null, to);
+function trialBalance(cur, to, showTest) {
+  const { groups, accounts, currencies } = aggregate(cur, null, to, showTest);
   const dr = round2(groups.reduce((s, g) => s + g.debit, 0)), crd = round2(groups.reduce((s, g) => s + g.credit, 0));
   return { cur: cur || K.BASE, currencies, to: to || null, groups: groups.map(g => ({ ...g, type_ar: TYPE_AR[g.type] })), accounts, total_debit: dr, total_credit: crd, balanced: Math.abs(dr - crd) < 0.01 };
 }
@@ -83,7 +83,7 @@ async function route({ res, url, p, method, u, send, forbid }) {
   if (p[0] !== 'statements') return false;
   if (!M.FINANCE.includes(u.role) && u.role !== 'reviewer') throw forbid('القوائم المالية للإدارة والحسابات فقط');
   const q = url.searchParams; const cur = q.get('cur') || null, from = q.get('from') || null, to = q.get('to') || null;
-  if (method === 'GET' && p[1] === 'trial-balance') return send(res, 200, trialBalance(cur, to)), true;
+  if (method === 'GET' && p[1] === 'trial-balance') return send(res, 200, Object.assign(trialBalance(cur, to, u.role === 'admin' && q.get('show_test') === '1'), (u.role === 'admin' && q.get('show_test') === '1') ? { demo_included: true } : {})), true;   // 2026-12-14: الأدمن يقدر يشوف صفوف الاختبار في الميزان (زي الدفتر وقائمة الدخل)
   if (method === 'GET' && p[1] === 'income') return send(res, 200, Object.assign(incomeStatement(cur, from, to, u.role === 'admin' && q.get('show_test') === '1'), u.role === 'admin' && q.get('show_test') === '1' ? { demo_included: true } : {})), true;   // وضع بيانات العرض (50408590): للأدمن فقط وقائمة الدخل بس
   if (method === 'GET' && p[1] === 'balance-sheet') return send(res, 200, balanceSheet(cur, to)), true;
   if (method === 'GET' && p[1] === 'cashbook') return send(res, 200, cashbook(cur, from, to)), true;

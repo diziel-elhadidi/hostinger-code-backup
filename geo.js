@@ -82,12 +82,13 @@ const hav = (a, b, c, d) => { const r = Math.PI / 180, x = Math.sin((c - a) * r 
 // مسافة الطريق بالكيلومتر بين نقطتين. المزوّد OSRM العام (بدون مفتاح). لو وقع: مسافة مباشرة × 1.3 ونعلّمها «estimate».
 async function roadKm(la, ln, lb, lg) {
   const q = [la, ln, lb, lg].map(Number); if (q.some(v => !Number.isFinite(v)) || Math.abs(q[0]) > 90 || Math.abs(q[2]) > 90 || Math.abs(q[1]) > 180 || Math.abs(q[3]) > 180) return null;
-  const r4 = q.map(v => Math.round(v * 1e4) / 1e4); const ck = 'd|' + r4.join('|');
+  const r4 = q.map(v => Math.round(v * 1e4) / 1e4); const ck = 'd2|' + r4.join('|');   // 2026-12-14: نسخة جديدة بعد إضافة الزمن
   const hit = cacheGet(ck); if (hit) return hit;
   try {
     const o = await get('https://router.project-osrm.org/route/v1/driving/' + r4[1] + ',' + r4[0] + ';' + r4[3] + ',' + r4[2] + '?overview=false');
     const m = o && o.code === 'Ok' && o.routes && o.routes[0] && Number(o.routes[0].distance);
-    if (m > 0) { const out = { km: Math.round(m / 100) / 10, kind: 'road' }; cachePut(ck, out); return out; }
+    const sec = o && o.routes && o.routes[0] && Number(o.routes[0].duration);
+    if (m > 0) { const out = { km: Math.round(m / 100) / 10, minutes: Number.isFinite(sec) && sec > 0 ? Math.round(sec / 60) : null, kind: 'road' }; cachePut(ck, out); return out; }
   } catch (e) {}
   return { km: Math.round(hav(r4[0], r4[1], r4[2], r4[3]) * 1.3 * 10) / 10, kind: 'estimate' };
 }
@@ -127,6 +128,74 @@ async function route({ res, p, method, url, send, bad }) {
       const n = nearestLocal(rl, rg);
       return send(res, 200, { display_name: n ? [n.name_ar, n.kind, n.region].filter(Boolean).join(', ') : '' }), true;
     }
+  }
+  // 2026-12-14: المسافة بين مكانين. بتقبل أسماء أماكن أو إحداثيات "lat,lng".
+  // الزمن ملاكي (basis:'car')، وزمن الشاحنة فاضي/محمل محسوب من الزمن الأصلي بمعاملات القاعدة.
+  // الوجهات الدولية بتتحسب على طرفين: مكان التحميل ← المعبر ← وجهة التسليم، وكل المعابر بتترجع كخيارات.
+  if (p[1] === 'distance') {
+    const GC = require('./geocatalog');
+    const from = String(url.searchParams.get('from') || '').trim();
+    const to = String(url.searchParams.get('to') || '').trim();
+    const xg = String(url.searchParams.get('crossing') || '').trim();
+    if (!from || !to) throw bad('محتاج from و to');
+    const isCoord = (v) => /^-?\d{1,2}(\.\d+)?\s*,\s*-?\d{1,3}(\.\d+)?$/.test(v);
+    const coordPair = (v) => { const a = v.split(','); return { lat: Number(a[0]), lng: Number(a[1]) }; };
+    const withTimes = (o) => {
+      const f = GC.truckFactors();
+      const car = o.duration_min == null ? null : o.duration_min;
+      return Object.assign(o, {
+        duration_min: car, minutes: car, basis: 'car',
+        truck_empty_min: car == null ? null : Math.round(car * f.empty),
+        truck_loaded_min: car == null ? null : Math.round(car * f.loaded),
+        default_basis: 'loaded', truck_factors: f
+      });
+    };
+    // وجهة دولية: كل المعابر كخيارات، وأقرب معبر كاقتراح
+    const intl = GC.intlCode(to);
+    if (intl) {
+      const opts = [];
+      for (const x of GC.crossings()) {
+        const l1 = GC.pairKm(from, x.code), l2 = GC.pairKm(x.code, intl);
+        if (l1 && l2 && l1.km > 0 && l2.km > 0) opts.push({
+          crossing: x.name, crossing_code: x.code, km: Math.round((l1.km + l2.km) * 10) / 10,
+          duration_min: (l1.duration_min != null && l2.duration_min != null) ? l1.duration_min + l2.duration_min : null,
+          leg_from_km: l1.km, leg_to_km: l2.km
+        });
+      }
+      if (!opts.length) return send(res, 200, { ok: false, km: null, reason: 'مسافة الوجهة الدولية مش محسوبة من أي معبر لحد دلوقتي' }), true;
+      const rule = GC.crossingRule(to);
+      const excluded = opts.filter(o => !rule.allowed.includes(o.crossing)).map(o => ({ crossing: o.crossing, km: o.km, reason: 'مش على طريق الوجهة دي' }));
+      const kept = opts.filter(o => rule.allowed.includes(o.crossing));
+      if (!kept.length) return send(res, 200, { ok: false, km: null, reason: 'مفيش معبر منطقي محسوب للوجهة دي', excluded }), true;
+      const suggested = kept.slice().sort((a, b) => a.km - b.km)[0];
+      const chosen = xg ? (kept.find(o => o.crossing === xg || o.crossing_code === xg) || null) : suggested;
+      if (!chosen) return send(res, 200, { ok: false, km: null, reason: 'المعبر المطلوب مش على طريق الوجهة دي أو مش محسوب', options: kept, excluded, suggested: suggested.crossing }), true;
+      return send(res, 200, withTimes({ ok: true, km: chosen.km, duration_min: chosen.duration_min, exact: true, source: 'intl-two-leg', crossing: chosen.crossing, crossing_code: chosen.crossing_code, leg_from_km: chosen.leg_from_km, leg_to_km: chosen.leg_to_km, suggested: suggested.crossing, suggested_crossing: suggested.crossing, options: kept, excluded })), true;
+    }
+    // إحداثيات حرة: حساب مباشر من محرك التوجيه
+    if (isCoord(from) && isCoord(to)) {
+      const a = coordPair(from), b = coordPair(to);
+      const g2 = await roadKm(a.lat, a.lng, b.lat, b.lng);
+      if (!g2 || g2.kind !== 'road') return send(res, 200, { ok: false, km: null, reason: 'محرك التوجيه مش راجع مسافة طريق للنقطتين' }), true;
+      return send(res, 200, withTimes({ ok: true, km: g2.km, duration_min: g2.minutes == null ? null : g2.minutes, exact: true, source: 'osrm-live' })), true;
+    }
+    const pair = GC.pairKm(from, to);
+    if (pair && pair.ambiguous) return send(res, 200, { ok: false, km: null, ambiguous: true, side: pair.side, options: pair.options, reason: 'الاسم متكرر، اختار المحافظة' }), true;
+    if (pair && pair.km === 0) return send(res, 200, withTimes({ ok: true, km: 0, duration_min: 0, exact: true, source: 'same' })), true;
+    if (pair && pair.km > 0) return send(res, 200, withTimes({ ok: true, km: pair.km, duration_min: pair.duration_min, exact: true, source: pair.source })), true;
+    const ca = GC.coordsOf(from), cb = GC.coordsOf(to);
+    if (ca && cb) { const g2 = await roadKm(ca.lat, ca.lng, cb.lat, cb.lng); if (g2 && g2.kind === 'road') return send(res, 200, withTimes({ ok: true, km: g2.km, duration_min: g2.minutes == null ? null : g2.minutes, exact: true, source: 'osrm-live' })), true; }
+    return send(res, 200, { ok: false, km: null, reason: 'المسافة بين المكانين مش محسوبة، وسجّلها يدوي' }), true;
+  }
+  // 2026-12-14: كتالوج الأماكن (الاسم + المحافظة + الإحداثيات + المصدر) لشاشة اختيار الموقع
+  if (p[1] === 'places') {
+    const GC = require('./geocatalog');
+    return send(res, 200, GC.list(String(url.searchParams.get('q') || '').trim())), true;
+  }
+  // 2026-12-14: المعابر الأربعة بإحداثياتهم ومصدرهم (للتطبيق)
+  if (p[0] === 'public' && p[1] === 'places' && p[2] === 'crossings') {
+    const GC = require('./geocatalog');
+    return send(res, 200, { crossings: GC.crossings().map(x => ({ code: x.code, name: x.name, lat: +x.lat, lng: +x.lng, source: x.source })) }), true;
   }
   return false;
 }
