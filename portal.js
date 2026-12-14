@@ -433,7 +433,7 @@ function oneShipment(u, code) {
   }
   try { s.docs = docsNeed(o, x.c); } catch (e) { s.docs = { required: [], missing: [], ok: true, error: e && e.message }; }   // المطلوب والناقص على النقلة
   try { Object.assign(s, require('./pflow').state(o.code)); } catch (e) {}
-  return Object.assign(s, { timeline: timeline(o.code), stages: CLIENT_STAGE_LIST });
+  return Object.assign(s, { timeline: timeline(o.code), stages: CLIENT_STAGE_LIST, stages_i18n: CLIENT_STAGE_LIST.map(x => require('./i18n').statePair(x)) });
 }
 function statement(u, cur) {
   const x = context(u); if (!x || !x.perms.accounts) return null; const s = K.statement(x.p.code, cur);
