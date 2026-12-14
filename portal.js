@@ -1180,7 +1180,7 @@ async function route(ctx) {
               const raw = String((it && it.data) || '').replace(/^data:[^,]*,/, ''); const approx = Math.floor(raw.length * 3 / 4);
               if (!(approx > 0)) throw bad('فيه مرفق فاضي. شيله وابعت تاني.');
               if (approx > 2 * 1024 * 1024) throw bad('المرفق «' + String((it && it.name) || '') + '» أكبر من ٢ ميجا.');
-              if (tot + approx > 8 * 1024 * 1024) throw bad('مجموع المرفقات أكبر من ٨ ميجا.');
+              if (tot + approx > 6 * 1024 * 1024) throw bad('مجموع المرفقات أكبر من ٦ ميجا — صغّر الصور وابعت تاني.');
               tot += approx;
             }
           }
