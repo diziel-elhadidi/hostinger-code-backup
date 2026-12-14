@@ -866,7 +866,8 @@ async function api(req, res, url) {   // 2026-12-14 (main): كل /api بتتنف
   const G = require('./geo');
   let g; try { g = G.parseHeader(req); } catch (e) { g = { status: 'skipped' }; }
   try { if (!res.headersSent) res.setHeader('X-Geo-Status', g.status); } catch (e) {}
-  return G.ctx.run({ geo: g, status: g.status, ua: String((req.headers && req.headers['user-agent']) || '') }, () => apiInner(req, res, url));
+  const _gu = (() => { try { return getUser(req); } catch (e) { return null; } })();
+  return G.ctx.run({ geo: g, status: g.status, ua: String((req.headers && req.headers['user-agent']) || ''), role: _gu && _gu.role, uid: _gu && _gu.id, user: _gu && _gu.username }, () => apiInner(req, res, url));
 }
 async function apiInner(req, res, url) {
   const p = url.pathname.replace(/^\/api\//, '').split('/').filter(Boolean).map(decodeURIComponent); const method = req.method;
