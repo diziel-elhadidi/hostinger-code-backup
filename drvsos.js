@@ -7,9 +7,33 @@ const D = require('./db');
 const AL = require('./actionlog');
 
 const LATE_SECONDS = 120;      // أكتر من دقيقتين بين وقت الجهاز ووقت الوصول = متأخر
-const ESCALATE_MINUTES = 5;    // مفيش رد في 5 دقايق = تصعيد
+// 2026-12-15 (قرار محمد): تصعيد على مرحلتين — 120 ثانية تنبيه تاني للمالك والأدمن + إشعار العميل،
+// و300 ثانية الحالة تبقى «حرجة» وتقعد أعلى الداشبورد. التوقيتين إعداد في النظام مش أرقام في الكود.
+const ESC_DEF = { stage1_seconds: 120, stage2_seconds: 300 };
+function escCfg() {
+  let S = {}; try { S = D.getSettings() || {}; } catch (e) { S = {}; }
+  const n = (v, d) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : d; };
+  return { s1: n(S.sos_escalate1_seconds, ESC_DEF.stage1_seconds), s2: n(S.sos_escalate2_seconds, ESC_DEF.stage2_seconds) };
+}
+// عميل النقلة: النقلة بتشاور على العرض، والعرض فيه العميل
+function clientOf(opCode) {
+  try {
+    const o = D.db.prepare('SELECT offer FROM operations WHERE code=?').get(String(opCode || ''));
+    if (!o || !o.offer) return '';
+    const f = D.db.prepare('SELECT client FROM offers WHERE code=?').get(String(o.offer));
+    return f && f.client ? String(f.client) : '';
+  } catch (e) { return ''; }
+}
+function incidentNote(code, line) {
+  try {
+    const r = D.db.prepare('SELECT details FROM incidents WHERE code=?').get(String(code || ''));
+    if (!r) return;
+    const d = String(r.details || '');
+    D.db.prepare('UPDATE incidents SET details=?, updated_at=? WHERE code=?').run((d ? d + '\n' : '') + line, D.now(), String(code));
+  } catch (e) { }
+}
 const STALE_POINT_MINUTES = 3; // مفيش نقطة موقع جديدة 3 دقايق والتنبيه مفتوح = تنبيه لغرفة التشغيل
-const STATUS = { open: 'مفتوح', acked: 'اترد عليه', escalated: 'مصعّد', closed: 'مقفول' };
+const STATUS = { open: 'مفتوح', acked: 'اترد عليه', escalated: 'مصعّد', critical: 'حرج', closed: 'مقفول' };
 
 function ensure() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS driver_sos(
@@ -24,6 +48,7 @@ function ensure() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS driver_sos_points(
     id INTEGER PRIMARY KEY AUTOINCREMENT, sos INTEGER NOT NULL, lat TEXT, lng TEXT, accuracy TEXT,
     device_at TEXT, arrived_at TEXT, source TEXT, created_at TEXT)`);
+  for (const c of [['escalated2_at', 'TEXT'], ['escalated2_by', 'TEXT']]) { try { D.db.exec('ALTER TABLE driver_sos ADD COLUMN ' + c[0] + ' ' + c[1]); } catch (e) { } }
   D.db.exec('CREATE INDEX IF NOT EXISTS driver_sos_open ON driver_sos(status)');
   D.db.exec('CREATE INDEX IF NOT EXISTS driver_sos_points_sos ON driver_sos_points(sos)');
 }
@@ -206,21 +231,42 @@ function close(code, user, note) {
 // كل دقيقة: تصعيد اللي مردش عليه 5 دقايق + تنبيه لو الموقع بطل يتبعت
 function sweep() {
   ensure();
-  const nowMs = Date.now(); const out = { escalated: [], stale: [] };
-  const open = D.db.prepare("SELECT * FROM driver_sos WHERE status IN ('open','acked','escalated') ORDER BY id").all();
+  const nowMs = Date.now(); const cfg = escCfg();
+  const out = { stage1: [], stage2: [], stale: [] };
+  const open = D.db.prepare("SELECT * FROM driver_sos WHERE status IN ('open','acked','escalated','critical') ORDER BY id").all();
   for (const r of open) {
-    const ageMin = (nowMs - Date.parse(r.arrived_at)) / 60000;
-    if (!r.ack_at && ageMin >= ESCALATE_MINUTES && !r.escalated_at) {
+    const ageSec = Math.round((nowMs - Date.parse(r.arrived_at)) / 1000);
+    const acked = !!r.ack_at;
+    // المرحلة ١: تنبيه تاني للمالك والأدمن + إشعار العميل
+    if (!acked && ageSec >= cfg.s1 && !r.escalated_at) {
       const now = iso(nowMs);
-      D.db.prepare("UPDATE driver_sos SET status='escalated',escalated_at=? WHERE id=?").run(now, r.id);
+      const ids = escalateTargets();
+      const cli = clientOf(r.op);
+      const cliIds = cli ? require('./notify').party(cli) : [];
+      let sent = 0;
+      try { if (!r.is_test && ids.length) sent = require('./notify').notify(ids, { title: '⬆️ استغاثة بلا رد ' + r.code, body: (r.driver_name || r.driver) + (r.op ? ' · ' + r.op : '') + ' — مفيش رد خلال ' + Math.round(ageSec) + ' ثانية. محتاج تدخل فوري.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sos1-' + r.code }); } catch (e) { }
+      try { if (!r.is_test && cliIds.length) require('./notify').notify(cliIds, { title: 'تنبيه على شحنتك ' + (r.op || ''), body: 'في تنبيه طوارئ على الشحنة ' + (r.op || '') + ' ومفيش رد من الشركة لحد دلوقتي. الشركة بتتابع.', url: '/client/#/shipment/' + encodeURIComponent(r.op || ''), tag: 'soscli-' + r.code }); } catch (e) { }
+      D.db.prepare("UPDATE driver_sos SET escalated_at=? WHERE id=?").run(now, r.id);
+      const line = '[' + now + '] تصعيد ١ — بلا رد ' + ageSec + ' ثانية · اتبعت لـ' + (ids.length) + ' من الإدارة/المالك' + (cliIds.length ? ' + عميل ' + cli : '') + ' · إشعارات مرسلة ' + sent;
+      incidentNote(r.incident, line);
+      logAct('sos_escalate_1', r.driver, Object.assign({}, r, { status: r.status }), { by: 'system:sweep', role: 'system', surface: 'server', detail: line });
+      out.stage1.push(r.code);
+    }
+    // المرحلة ٢: الحالة «حرجة»
+    if (!acked && ageSec >= cfg.s2 && !r.escalated2_at) {
+      const now = iso(nowMs);
       const ids = escalateTargets();
       let sent = 0;
-      try { if (!r.is_test && ids.length) sent = require('./notify').notify(ids, { title: '⬆️ تصعيد: استغاثة بلا رد ' + r.code, body: (r.driver_name || r.driver) + (r.op ? ' · ' + r.op : '') + ' — مفيش رد من ' + ESCALATE_MINUTES + ' دقايق. محتاج تدخل.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosesc-' + r.code }); } catch (e) { }
-      logAct('sos_escalate', r.driver, Object.assign({}, r, { status: 'escalated' }), { by: 'system:sweep', role: 'system', surface: 'server', detail: 'تصعيد تنبيه ' + r.code + ' — مفيش رد خلال ' + Math.round(ageMin) + ' دقيقة (إشعارات: ' + sent + ')' });
-      out.escalated.push(r.code);
+      try { if (!r.is_test && ids.length) sent = require('./notify').notify(ids, { title: '🚨 حرجة: استغاثة بلا رد ' + r.code, body: (r.driver_name || r.driver) + (r.op ? ' · ' + r.op : '') + ' — ' + Math.round(ageSec) + ' ثانية بلا رد. الحادث اتصعّد لحرج.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sos2-' + r.code }); } catch (e) { }
+      D.db.prepare("UPDATE driver_sos SET status='critical', escalated2_at=? WHERE id=?").run(now, r.id);
+      const line = '[' + now + '] تصعيد ٢ — الحالة حرجة بعد ' + ageSec + ' ثانية بلا رد · اتبعت لـ' + ids.length + ' · إشعارات مرسلة ' + sent;
+      incidentNote(r.incident, line);
+      logAct('sos_escalate_2', r.driver, Object.assign({}, r, { status: 'critical' }), { by: 'system:sweep', role: 'system', surface: 'server', detail: line });
+      out.stage2.push(r.code);
     }
+    // الموقع واقف
     const lastPoint = r.last_point_at ? Date.parse(r.last_point_at) : 0;
-    const staleMin = lastPoint ? (nowMs - lastPoint) / 60000 : ageMin;
+    const staleMin = lastPoint ? (nowMs - lastPoint) / 60000 : ageSec / 60;
     if (staleMin >= STALE_POINT_MINUTES && !r.stale_notified_at) {
       const now = iso(nowMs);
       D.db.prepare('UPDATE driver_sos SET stale_notified_at=? WHERE id=?').run(now, r.id);
@@ -235,10 +281,10 @@ function list(q) {
   ensure();
   const status = String((q && q.status) || 'open');
   const lim = Math.min(200, Number((q && q.limit) || 50));
-  const rows = status === 'all' ? D.db.prepare('SELECT * FROM driver_sos ORDER BY id DESC LIMIT ?').all(lim)
-    : D.db.prepare("SELECT * FROM driver_sos WHERE status IN ('open','acked','escalated') ORDER BY id DESC LIMIT ?").all(lim);
+  const rows = status === 'all' ? D.db.prepare("SELECT * FROM driver_sos ORDER BY CASE status WHEN 'critical' THEN 0 WHEN 'escalated' THEN 1 ELSE 2 END, id DESC LIMIT ?").all(lim)
+    : D.db.prepare("SELECT * FROM driver_sos WHERE status IN ('open','acked','escalated','critical') ORDER BY CASE status WHEN 'critical' THEN 0 WHEN 'escalated' THEN 1 ELSE 2 END, id DESC LIMIT ?").all(lim);
   return { count: rows.length, rows: rows.map(r => ({ code: r.code, driver: r.driver, driver_name: r.driver_name, op: r.op, truck: r.truck, owner: r.owner_party, agent: r.agent,
-    status: r.status, status_ar: STATUS[r.status] || r.status, late: !!r.late, late_by_seconds: r.late_by_seconds, device_at: r.device_at, arrived_at: r.arrived_at,
+    status: r.status, status_ar: STATUS[r.status] || r.status, critical: r.status === 'critical', escalated_at: r.escalated_at, escalated2_at: r.escalated2_at, late: !!r.late, late_by_seconds: r.late_by_seconds, device_at: r.device_at, arrived_at: r.arrived_at,
     ack_by: r.ack_by, ack_at: r.ack_at, escalated_at: r.escalated_at, incident: r.incident, report: r.report,
     lat: r.last_lat || r.lat, lng: r.last_lng || r.lng, last_point_at: r.last_point_at, points: r.points_count, is_test: !!r.is_test, closed_at: r.closed_at })) };
 }
@@ -273,4 +319,4 @@ async function route(o) {
   return false;
 }
 
-module.exports = { create, ping, mine, ack, close, sweep, list, points, route, ensure, STATUS, LATE_SECONDS, ESCALATE_MINUTES };
+module.exports = { create, ping, mine, ack, close, sweep, list, points, route, ensure, escCfg, clientOf, STATUS, LATE_SECONDS, ESC_DEF };
