@@ -73,7 +73,7 @@ function log(o) {
     const _rid = clean(o.request_id || st.rid || '', 60) || ('auto-' + Date.now().toString(36) + '-' + crypto.randomBytes(2).toString('hex'));
     let _geoTag = '';
     try {
-      const _G = require('./geo'); const _g = _G.current();
+      const _G = require('./geoproof'); const _g = _G.current();
       const _extRole = ['portal', 'driver', 'agent', 'applicant'].includes(String((_g && _g.role) || o.role || ''));
       if (_g && !_extRole && _g.geo && _g.geo.status === 'recorded' && o.entity && o.entity_id != null && !/^(list|read|screen)/.test(_act)) {
         const _rec = _G.record({ geo: _g.geo, request_id: _rid, user_id: o.user_id != null ? o.user_id : ((_g && _g.uid) != null ? _g.uid : st.uid), username: clean(o.username || (_g && _g.user) || st.user || '', 80) || 'system:script', role: clean(o.role || (_g && _g.role) || st.role || '', 40) || 'system', entity: o.entity, entity_id: o.entity_id, action: _act, ip: clean(o.ip || st.ip || '', 60) || '-', ua: _g.ua });
