@@ -77,9 +77,9 @@ function log(o) {
       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
       at,
       o.user_id != null ? o.user_id : (st.uid != null ? st.uid : null),
-      clean(o.username || st.user || '', 80) || null,
+      clean(o.username || st.user || '', 80) || 'system:script',   // 2026-12-14 (main): الفاضي مش مقبول في سجل تدقيق
       clean(o.role || st.role || '', 40) || null,
-      clean(o.ip || st.ip || '', 60) || null,
+      clean(o.ip || st.ip || '', 60) || '-',
       clean(o.surface || st.surface || 'system', 40) || 'system',
       clean(o.action || 'unknown', 40),
       clean(o.entity || '', 60) || null,
