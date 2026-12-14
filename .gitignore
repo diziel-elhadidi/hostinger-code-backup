@@ -15,3 +15,8 @@ public/app/
 .gemini-key
 .easykash-key
 .easykash-channel
+
+# سجلات وقت التشغيل (2026-12-14)
+console.log
+stderr.log
+*.log
