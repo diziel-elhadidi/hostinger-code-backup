@@ -1,7 +1,7 @@
 name: provider_app
 description: ديزل، تطبيق مؤدي الخدمة (سائق، صاحب عربية، وكيل).
 publish_to: none
-version: 0.2.0+2
+version: 0.2.1+7
 resolution: workspace
 
 environment:
