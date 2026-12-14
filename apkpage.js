@@ -37,49 +37,54 @@ function registry() {
   return { apps: out, count: out.reduce((n, a) => n + (a.latest ? 1 + a.previous.length : 0), 0) };
 }
 
-function page() {
+const TXT = {
+  en: { title: 'Download Diziel apps', desc: 'Download the latest Diziel apps for client, driver and staff — direct APK, no sign-in needed.',
+        h1: 'Download Diziel apps', lead: 'The latest build of each app, straight as an APK. No sign-in needed.',
+        latest: 'Latest version', build: 'build', built: 'Built', size: 'Size', dl: 'Download APK',
+        prev: 'Previous versions', none: 'No build uploaded yet for this app.', site: 'Website', toggle: 'العربية',
+        footer: 'APK is for Android devices only. If your phone refuses to install it, allow "Install from unknown sources" in the device settings.',
+        apps: { client: ['Client app', 'Book a move, track the shipment, and get the delivery proof on your phone.'],
+                partner: ['Driver & partner app', 'Take trips, log loading and delivery, and upload the proof.'],
+                staff: ['Staff app', 'Operations, review and approval screens for the Diziel team.'] } },
+  ar: { title: 'تحميل تطبيقات ديزل', desc: 'حمّل تطبيقات ديزل للعميل والسائق والموظفين — آخر إصدار APK مباشرة بدون تسجيل دخول.',
+        h1: 'تحميل تطبيقات ديزل', lead: 'آخر إصدار من كل تطبيق، مباشرة بصيغة APK. التحميل مفتوح بدون تسجيل دخول.',
+        latest: 'آخر إصدار', build: 'بناء', built: 'تاريخ البناء', size: 'الحجم', dl: 'تحميل APK',
+        prev: 'الإصدارات السابقة', none: 'لسه مفيش نسخة مرفوعة للتطبيق ده.', site: 'الموقع', toggle: 'English',
+        footer: 'ملف APK لأجهزة أندرويد فقط. لو التطبيق مش بيقبل التثبيت، اسمح بـ«التثبيت من مصادر غير معروفة» من إعدادات الجهاز.',
+        apps: { client: ['تطبيق العميل', 'اطلب نقل، تابع الشحنة، واستلم إثبات التسليم من موبايلك.'],
+                partner: ['تطبيق السائق والشريك', 'استلم النقلات، سجّل التحميل والتسليم، وارفع الإثبات.'],
+                staff: ['تطبيق الموظفين', 'شاشات التشغيل والمراجعة والموافقات لفريق ديزل.'] } },
+};
+
+function page(lang, req) {
+  const P = require('./pubs');
+  const L = P.LANGS.includes(lang) ? lang : 'en';
+  const T = TXT[L];
   const R = registry();
   const card = (a) => {
-    const L = a.latest;
-    return '<section class="card">' +
-      '<div class="hd"><img src="' + a.icon + '" alt="" width="56" height="56" loading="lazy">' +
-      '<div><h2>' + esc(a.name) + '</h2><p class="blurb">' + esc(a.blurb) + '</p></div></div>' +
-      (L
-        ? '<dl class="facts"><div><dt>آخر إصدار</dt><dd>' + esc(L.version) + (L.build_number ? ' <span class="muted">(بناء ' + esc(L.build_number) + ')</span>' : '') + '</dd></div>' +
-          '<div><dt>تاريخ البناء</dt><dd>' + esc(day(L.built_at)) + '</dd></div>' +
-          '<div><dt>الحجم</dt><dd>' + esc(mb(L.size_bytes)) + '</dd></div></dl>' +
-          '<a class="btn" href="' + esc(L.url) + '" download>تحميل APK</a>' +
-          (L.notes ? '<p class="note">' + esc(L.notes) + '</p>' : '') +
-          (a.previous.length ? '<details class="prev"><summary>الإصدارات السابقة (' + a.previous.length + ')</summary><ul>' +
-            a.previous.map((p) => '<li><a href="' + esc(p.url) + '" download>' + esc(p.version) + (p.build_number ? ' (بناء ' + esc(p.build_number) + ')' : '') + '</a><span class="muted"> · ' + esc(day(p.built_at)) + ' · ' + esc(mb(p.size_bytes)) + '</span></li>').join('') +
+    const v = a.latest;
+    const nm = (T.apps[a.key] || [a.name, a.blurb])[0];
+    const bl = (T.apps[a.key] || [a.name, a.blurb])[1];
+    return '<section class="card"><div class="hd"><img src="' + a.icon + '" alt="" width="56" height="56" loading="lazy">' +
+      '<div><h2>' + esc(nm) + '</h2><p class="blurb">' + esc(bl) + '</p></div></div>' +
+      (v
+        ? '<dl class="facts"><div><dt>' + T.latest + '</dt><dd>' + esc(v.version) + (v.build_number ? ' <span class="muted">(' + T.build + ' ' + esc(v.build_number) + ')</span>' : '') + '</dd></div>' +
+          '<div><dt>' + T.built + '</dt><dd>' + esc(day(v.built_at)) + '</dd></div>' +
+          '<div><dt>' + T.size + '</dt><dd>' + esc(mb(v.size_bytes)) + '</dd></div></dl>' +
+          '<a class="btn" href="' + esc(v.url) + '" download>' + T.dl + '</a>' +
+          (v.notes ? '<p class="note">' + esc(v.notes) + '</p>' : '') +
+          (a.previous.length ? '<details class="prev"><summary>' + T.prev + ' (' + a.previous.length + ')</summary><ul>' +
+            a.previous.map((x) => '<li><a href="' + esc(x.url) + '" download>' + esc(x.version) + (x.build_number ? ' (' + T.build + ' ' + esc(x.build_number) + ')' : '') + '</a><span class="muted"> · ' + esc(day(x.built_at)) + ' · ' + esc(mb(x.size_bytes)) + '</span></li>').join('') +
             '</ul></details>' : '')
-        : '<p class="empty">لسه مفيش نسخة مرفوعة للتطبيق ده.</p>') +
-      '</section>';
+        : '<p class="empty">' + T.none + '</p>') + '</section>';
   };
-  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-    '<title>تحميل تطبيقات ديزل | Diziel - ديزل</title>' +
-    '<meta name="description" content="حمّل تطبيقات ديزل للعميل والسائق والموظفين — آخر إصدار APK مباشرة بدون تسجيل دخول.">' +
-    '<style>:root{--ink:#15181a;--muted:#5a6166;--rule:#e3e2dc;--panel:#faf8f2;--accent:#9a6f14;--link:#0f4f47}' +
-    '*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font-family:"Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;font-size:17px;line-height:1.85}' +
-    '.wrap{max-width:900px;margin:0 auto;padding:28px 20px 72px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid var(--rule)}' +
-    '.brand{font-size:20px;font-weight:700}.brand span{color:var(--accent)}h1{font-size:30px;line-height:1.35;margin:30px 0 4px}.lead{color:var(--muted);margin:0 0 26px;font-size:16px}' +
-    '.card{border:1px solid var(--rule);border-radius:16px;padding:20px 22px;margin:0 0 18px;background:#fff}' +
-    '.hd{display:flex;gap:14px;align-items:flex-start}.hd img{border-radius:14px;flex:none}.hd h2{margin:0;font-size:20px}.blurb{margin:2px 0 0;color:var(--muted);font-size:14.5px}' +
-    'dl.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px;background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:14px 18px;margin:14px 0}' +
-    'dl.facts div{margin:0}dl.facts dt{color:var(--muted);font-size:13px;margin:0}dl.facts dd{margin:0;font-size:16px;font-weight:600}' +
-    '.btn{display:inline-block;background:var(--link);color:#fff;text-decoration:none;border-radius:12px;padding:12px 26px;font-weight:700}' +
-    '.btn:hover{background:#0b3d37}.muted{color:var(--muted);font-weight:400}.note{color:var(--muted);font-size:14px;margin:10px 0 0}' +
-    '.prev{margin:14px 0 0;border-top:1px solid var(--rule);padding-top:12px}.prev summary{cursor:pointer;color:var(--link);font-size:15px;font-weight:600}' +
-    '.prev ul{list-style:none;margin:10px 0 0;padding:0}.prev li{padding:6px 0;font-size:15px}.prev a{color:var(--ink)}.empty{color:var(--muted);margin:14px 0 0}' +
-    'footer{margin-top:30px;color:var(--muted);font-size:13.5px;border-top:1px solid var(--rule);padding-top:14px}' +
-    '@media(max-width:560px){dl.facts{grid-template-columns:1fr 1fr}}</style></head><body><div class="wrap">' +
-    '<div class="top"><div class="brand">ديزل <span>Diziel</span></div><a class="lang" href="/">الموقع</a></div>' +
-    '<h1>تحميل تطبيقات ديزل</h1>' +
-    '<p class="lead">آخر إصدار من كل تطبيق، مباشرة بصيغة APK. التحميل مفتوح بدون تسجيل دخول.</p>' +
-    R.apps.map(card).join('') +
-    '<footer>ملف APK لأجهزة أندرويد فقط. لو التطبيق مش بيقبل التثبيت، اسمح بـ«التثبيت من مصادر غير معروفة» من إعدادات الجهاز.</footer>' +
-    '</div></body></html>';
+  return P.shell({
+    lang: L, req: req || { url: '/download' }, title: T.title + ' | Diziel - ديزل', desc: T.desc,
+    css: P.BASE_CSS,
+    siteLabel: T.site, toggleLabel: T.toggle,
+    body: '<h1>' + T.h1 + '</h1><p class="lead">' + T.lead + '</p>' + R.apps.map(card).join(''),
+    footer: T.footer,
+  });
 }
 
 function readRawToFile(req, dest, limit) {
