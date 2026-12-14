@@ -344,21 +344,21 @@ function computeAll() {
   const rounds = new Map(D.db.prepare('SELECT offer, COUNT(*) c FROM offer_prices GROUP BY offer').all().map(r => [r.offer, r.c]));
   const leadOf = by(R.leads);
   for (const f of R.offers) { f.pay_schedule = PS.schedule(f); f.price_rounds = rounds.get(f.code) || 0; f.currency = curOf(f.currency); f.s_currency = curOf(f.s_currency); f.comm_currency = curOf(f.comm_currency || f.currency); f._fx = f.currency !== BASE || f.s_currency !== BASE || f.comm_currency !== BASE;
-    const cl = par.get(f.client); const ld = !f.client && f.lead ? leadOf.get(f.lead) : null; const se = cl ? emp.get(cl.sales_emp) : ld ? emp.get(ld.sales_emp) : null; const oc = (opsByOffer.get(f.code) || []).length;   // عرض لفرصة (عميل محتمل) لسه ما اتحولتش لعميل
+    const cl = par.get(f.client); const ld = !f.client && f.lead ? leadOf.get(f.lead) : null; const se = cl ? emp.get(cl.sales_emp) : ld ? emp.get(ld.sales_emp) : null; const oc = (opsByOffer.get(f.code) || []).length; const ocLive = (opsByOffer.get(f.code) || []).filter(o => o.status !== 'ملغاة').length;   // بدون الملغاة   // عرض لفرصة (عميل محتمل) لسه ما اتحولتش لعميل
     f.client_name = cl ? cl.name : ld ? ld.name : (f.client ? 'كود غير موجود' : ''); f.client_type = cl ? cl.type : ld ? 'عميل محتمل' : ''; f.client_appr = cl ? (cl.approval || 'معتمد') : ''; f.sales_name = se ? se.name : '';
     f.total = blank(f.trucks_needed) || blank(f.price) ? null : round2(N(f.trucks_needed) * N(f.price)); f.ops_count = oc;
     f.det_terms = detTerms(f); f.det_terms_s = detTerms(f, 's'); f.calc_terms = calcTerms(f);
     f.approval = f.approval || 'معتمد';
     // فاتورة أمر الشغل: أول ما العرض يتحول لأمر شغل (تم الاتفاق ومعتمد) بتنزل في كشف العميل بإجمالي (الشاحنات × سعر الشاحنة). كل نقلة بتتفتح بتاخد مكان شاحنة بفاتورتها الفعلية،
     //   فالمتبقي هنا = الشاحنات اللي لسه ما اتنفذتش (مفيش حاجة بتتحسب مرتين). النقلة الملغاة بتطلع من الفاتورة. الإيجار بفاتورة كل شهر له فواتيره، فمش بيدخل هنا. السعر قبل الضريبة
-    { const need = N(f.trucks_needed) > 0 ? N(f.trucks_needed) : 1; const taken = (opsByOffer.get(f.code) || []).filter(o => o._due || o.status === 'ملغاة').length;
+    { const need = N(f.trucks_needed) > 0 ? N(f.trucks_needed) : 1; const _fops = (opsByOffer.get(f.code) || []); const taken = _fops.filter(o => o._due).length;   // 2026-12-14 (أمر المالك): النقلة الملغاة مش بتاكل مكان — العربية تلغي وتفتح مكانها
       f._wo = f.status === 'تم الاتفاق' && f.approval === 'معتمد' && !!cl && cl.type.startsWith('عميل'); f.wo_left = f._wo ? Math.max(0, need - taken) : 0;
       f.wo_quote = f._wo && !isPeriodic(f) && N(f.price) > 0 ? mul(f.wo_left, f.price) : 0;   // PH-10-F01: قبل تعيين السيارة والسائق العميل بيستلم عرض سعر بس (مش فاتورة)، والفاتورة بتتصدر مع كل نقلة بعد التعيين
       f.wo_inv = 0; }
     { const last =String(f.updated_at || f.created_at || f.date || '').slice(0, 10); f.idle_days = /^\d{4}-\d{2}-\d{2}$/.test(last) ? Math.max(0, dayDiff(today, last)) : null; }   // أيام من آخر حركة على العرض (للمتابعة)
     f.flag = f.approval === 'بانتظار الموافقة' ? (String(f.approval_note || '').startsWith('SELF|') ? '⏳ محتاج معتمد تاني — كلّم المالك' : '⏳ بانتظار موافقة الإدارة') : f.approval === 'مرفوض' && f.status !== 'مرفوض' ? 'مرفوض من الإدارة' : !cl && ld ? (f.status === 'تم الاتفاق' ? '⏳ حوّل العميل المحتمل لعميل قبل التشغيل' : 'سليم') : !cl ? 'كود العميل غير موجود' : !cl.type.startsWith('عميل') ? 'الكود المُدخل ليس عميلاً' : f.status === 'تم الاتفاق' && cl.approval && cl.approval !== 'معتمد' ? (cl.approval === 'مرفوض' ? '⚠ العميل مرفوض من الإدارة ولا يبدأ تشغيل' : '⏳ كمّل بيانات العميل واعتمده قبل التشغيل') : f.status === 'تم الاتفاق' && oc === 0 ? '⚠ تم الاتفاق ولم يُنشأ كود تنفيذ'
       : (f.status === 'مرفوض' || f.status === 'ملغي') && blank(f.reason) ? 'اكتب سبب الرفض / الإلغاء' : oc > 0 && f.status !== 'تم الاتفاق' ? '⚠ توجد عمليات والحالة ليست تم الاتفاق'
-      : oc > N(f.trucks_needed) && !blank(f.trucks_needed) ? '⚠ عدد العمليات أكبر من الشاحنات المطلوبة' : 'سليم';
+      : ocLive > N(f.trucks_needed) && !blank(f.trucks_needed) ? '⚠ عدد العمليات أكبر من الشاحنات المطلوبة' : 'سليم';
   }
   // ---- parties ----
   // فهرس نقلات كل طرف (بنفس ترتيب النقلات الأصلي): المستحقة للعميل، المستحقة للمورد، والمسلّمة لأي طرف له علاقة بالنقلة

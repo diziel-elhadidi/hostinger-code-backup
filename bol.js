@@ -1127,8 +1127,8 @@ function gateStatus() {   // عدّاد البوابة: الأرقام اللي 
     trips_total: one("SELECT count(*) n FROM operations WHERE status<>'ملغاة'" + require('./db').noTest('operations')),
     trips_missing_distance: one("SELECT count(*) n FROM operations WHERE status<>'ملغاة' AND ifnull(distance_km,'')=''" + require('./db').noTest('operations')),
     trips_missing_truck_license: one("SELECT count(*) n FROM operations WHERE status<>'ملغاة' AND ifnull(truck,'')<>'' AND truck IN (SELECT code FROM trucks WHERE ifnull(license_unit,'')='')" + require('./db').noTest('operations')),
-    trucks_total: one('SELECT count(*) n FROM trucks'),
-    trucks_missing_license: one("SELECT count(*) n FROM trucks WHERE ifnull(license_unit,'')=''"),
+    trucks_total: one('SELECT count(*) n FROM trucks WHERE 1=1' + require('./db').noTest('trucks')),
+    trucks_missing_license: one("SELECT count(*) n FROM trucks WHERE ifnull(license_unit,'')=''" + require('./db').noTest('trucks')),   // 2026-12-14: بيانات الاختبار مش من أرقام البوابة
   };
 }
 

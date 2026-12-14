@@ -13,8 +13,9 @@ function stats() {
   const one = (sql, ...a) => { try { return D.db.prepare(sql).get(...a).c || 0; } catch { return 0; } };
   const qs = DONE.map(() => '?').join(',');
   let routes = [];
-  try { routes = D.db.prepare(`SELECT from_place a, to_place b, COUNT(*) c FROM operations WHERE status IN (${qs}) AND from_place IS NOT NULL AND to_place IS NOT NULL AND from_place<>'' AND to_place<>'' GROUP BY from_place, to_place HAVING c>=? ORDER BY c DESC LIMIT 30`).all(...DONE, ROUTE_MIN).map(r => ({ a: r.a, b: r.b, c: r.c })); } catch {}
-  cache = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs})`, ...DONE), trucks: one("SELECT COUNT(*) c FROM trucks WHERE approval='معتمد'"), drivers: one("SELECT COUNT(*) c FROM drivers WHERE approval='معتمد'"), routes };
+  try { routes = D.db.prepare(`SELECT from_place a, to_place b, COUNT(*) c FROM operations WHERE status IN (${qs}) AND from_place IS NOT NULL AND to_place IS NOT NULL AND from_place<>'' AND to_place<>'' AND is_test=0 GROUP BY from_place, to_place HAVING c>=? ORDER BY c DESC LIMIT 30`).all(...DONE, ROUTE_MIN).map(r => ({ a: r.a, b: r.b, c: r.c })); } catch {}
+  const _all = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs})`, ...DONE), trucks: one("SELECT COUNT(*) c FROM trucks WHERE approval='معتمد'"), drivers: one("SELECT COUNT(*) c FROM drivers WHERE approval='معتمد'") };   // 2026-12-14 (أمر المالك): الأرقام المعروضة تستثني بيانات الاختبار — دي أرقام الحقيقة
+  cache = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs}) AND is_test=0`, ...DONE), trucks: one("SELECT COUNT(*) c FROM trucks WHERE is_test=0"), drivers: one("SELECT COUNT(*) c FROM drivers WHERE is_test=0"), routes, with_demo: _all };   // 2026-12-14 (قرار المالك): الاعتماد مش مستخدم في القاعدة، فالعدّاد يعدّ is_test=0 بس
   // 2026-12-13 (main 18:01Z): expose the truth next to the displayed numbers WITHOUT changing them.
   // The board shows counts that are mostly is_test=1 demo rows. Any UI that renders `trucks`/`drivers`/`delivered`
   // can read `demo` (true while the shown numbers include demo rows) and `real` (is_test=0 only) and label itself.
