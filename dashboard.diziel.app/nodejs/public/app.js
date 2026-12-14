@@ -1581,7 +1581,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
   const base = all; let rows;
   { const fromUrl = listReadUrl(); if (fromUrl && (!S.ui[uiKey]._urlSeeded || location.hash.includes('?'))) {   // h55: الشاشة تفتح بنفس الفلتر اللي في الرابط
       ui.filters = fromUrl.filters; ui.search = fromUrl.search; ui.page = fromUrl.page; ui.adv = fromUrl.adv || null; if (fromUrl.sort) ui.sort = fromUrl.sort; ui._urlSeeded = 1; ui._urlReload = 1; } }
-  { const fromUrl0 = listReadUrl(); if (!fromUrl0) { const st = fltLoad(key); if (st) { ui.filters = st.filters || {}; ui.search = st.search || ''; ui.adv = st.adv || null; ui._urlReload = 1; } } }
+  { const fromUrl0 = listReadUrl(); if (!fromUrl0) { const st = fltLoad(key); ui._savedFlt = st ? 1 : 0; } }   // 2026-12-14: الشاشة بتبدأ غير مفلترة — الفلتر المحفوظ مش بيتطبق لوحده (كان بيصفّر شاشة العمليات) }
   const pickRows = () => { const src = kanban() ? (S.data[key] || []) : (pageData.rows || []); rows = (pv ? src.filter(r => pv.is(r.type)) : src).filter(r => !rowFilter || rowFilter(r)); };   // 2026-12-08: pickRows كان بيعيد استخدام all المحسوب مرة واحدة، فصفوف الفلترة الجديدة ما كانتش توصل للجدول   // h56: الصفوف بتيجي من السيرفر مفلترة (أرشيف/فلاتر/صفحة)
   if (ui._urlReload) { ui._urlReload = 0; await loadPage(); }   // 2026-12-09: pickRows لازم تتعرف قبل النداء — كان بيكسر الشاشة (TDZ) عند استرجاع فلتر محفوظ
   pickRows();
