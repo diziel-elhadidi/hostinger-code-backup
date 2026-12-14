@@ -5114,7 +5114,7 @@ async function pageLinks(main) {
       const agents = (D0.agent_links || []).filter((x) => x.truck === code && x.status === 'نشط');
       const drivers = (D0.driver_links || []).filter((x) => x.truck === code && x.status === 'active');
       const mgrs = (D0.manager_links || []).filter((x) => x.truck === code && x.status === 'نشط');
-      const mgrRow = (scope) => { const m = mgrs.filter((x) => x.scope === scope || x.scope === 'both'); return m.length ? m.map((x) => h('span', { class: 'badge', style: 'background:#DCE9FB' }, (x.manager_party || x.manager_name || x.manager_user_id) + ' ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); if (confirm('شيل التفويض؟')) act('links/managers/revoke', { id: x.id }, 'اتشال'); } }, '×')) : h('span', { class: 'muted' }, '—'); };
+      const mgrRow = (scope) => { const m = mgrs.filter((x) => x.scope === scope || x.scope === 'both'); return m.length ? m.map((x) => h('span', { class: 'badge', style: 'background:#DCE9FB' }, (x.manager_party || x.manager_name || x.manager_user_id) + ' ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); if (confirm('شيل التفويض؟')) act('links/managers/revoke', { id: x.id }, 'اتشال'); } }, '×'))) : h('span', { class: 'muted' }, '—'); };
       return h('div', { class: 'card', style: 'padding:10px;margin:0 0 8px' },
         h('div', { class: 'bar', style: 'justify-content:space-between' },
           h('b', { dir: 'ltr' }, code + (t.head_plate ? ' · ' + t.head_plate : '')),
