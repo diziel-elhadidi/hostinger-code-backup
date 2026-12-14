@@ -868,6 +868,7 @@ async function api(req, res, url) {   // 2026-12-14 (main): كل /api بتتنف
   let g; try { g = G.parseHeader(req); } catch (e) { g = { status: 'skipped' }; }
   try { if (!res.headersSent) res.setHeader('X-Geo-Status', g.status); } catch (e) {}
   const _gu = (() => { try { return getUser(req); } catch (e) { return null; } })();
+  if (_gu && ['portal', 'driver', 'agent', 'applicant'].includes(String(_gu.role || '')) && g.status === 'recorded') { g = { status: 'skipped', why: 'external_role' }; }   // 2026-12-14: حسابات الأطراف مش بتسجل إحداثيات — الرد يقول skipped بصراحة
   return G.ctx.run({ geo: g, status: g.status, ua: String((req.headers && req.headers['user-agent']) || ''), role: _gu && _gu.role, uid: _gu && _gu.id, user: _gu && _gu.username }, () => apiInner(req, res, url));
 }
 async function apiInner(req, res, url) {
