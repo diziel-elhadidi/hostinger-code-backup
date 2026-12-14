@@ -853,13 +853,13 @@ async function pageAxleLoads(main) {
   if (!(S.data.trucks || []).length) { try { S.data.trucks = await api('trucks'); } catch (e) { } }
   const trucks = S.data.trucks || [], withCfg = trucks.filter(t => t.axle_config).length;
   const note = (c) => c.verified ? h('span', { style: 'color:#2a9d8f' }, 'مطابق') : h('b', { style: 'color:#b9770e' }, '⚠ تعارض في الصورة');
-  const tbl = h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['الكود', 'تكوين المحاور', 'توزيع الحمل على المحاور (طن)', 'عدد المحاور', 'الحد القانوني', 'الشكل في الملحق', 'الحالة'].map(x => h('th', {}, x)))),
-    h('tbody', {}, cfgs.map(c => h('tr', { style: c.verified ? '' : 'background:rgba(224,161,0,.18)' }, h('td', { dir: 'ltr' }, c.code), h('td', {}, c.title), h('td', { dir: 'ltr' }, (c.axles || []).join(' + ')), h('td', {}, c.count), h('td', {}, h('b', {}, (c.effective != null ? c.effective : c.tons) + ' طن'), c.provisional ? h('div', { class: 'muted' }, 'مؤقت (المطبوع ' + c.tons + ')') : null), h('td', {}, c.vehicle || ''), h('td', {}, note(c))))));
+  const tbl = h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['الكود', 'تكوين المحاور', 'توزيع الحمل على المحاور (طن)', 'عدد المحاور', 'الحد القانوني', 'الشكل في الملحق', 'الحالة', 'المصدر والتاريخ'].map(x => h('th', {}, x)))),
+    h('tbody', {}, cfgs.map(c => h('tr', { style: c.verified ? '' : 'background:rgba(224,161,0,.18)' }, h('td', { dir: 'ltr' }, c.code), h('td', {}, c.title), h('td', { dir: 'ltr' }, (c.axles || []).join(' + ')), h('td', {}, c.count), h('td', {}, h('b', {}, (c.effective != null ? c.effective : c.tons) + ' طن'), c.provisional ? h('div', { class: 'muted' }, 'مؤقت (المطبوع ' + c.tons + ')') : null), h('td', {}, c.vehicle || ''), h('td', {}, note(c)), h('td', { class: 'muted', dir: 'ltr' }, (d.source_url || '').replace(/^https?:\/\//, '') + ' · ' + (d.source_read_at || ''))))));
   const conflicts = cfgs.filter(c => !c.verified);
   const ladTbl = h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['الحالة', 'الحد', 'اللي بيحصل'].map(x => h('th', {}, x)))),
     h('tbody', {}, lad.map(l => h('tr', {}, h('td', {}, l.label), h('td', {}, l.band === 'ok' ? 'الوزن لحد الحد' : l.band === 'grace' ? 'من الحد لحد +5%' : l.band === 'fine' ? 'من +5% لحد +25%' : 'أكتر من +25%'), h('td', {}, l.note)))));
   main.append(h('h2', {}, 'حدود الحمولة القانونية — ملحق (أ)'),
-    h('p', { class: 'muted' }, 'المصدر: ' + (d.source || 'ملحق (أ)') + '. الأرقام كلها من الصورة المنشورة، والحد القانوني بيتحدد تلقائيًا من تكوين محاور الشاحنة — مفيش رقم حمولة مكتوب بإيد.'),
+    h('p', { class: 'muted' }, 'المصدر: ' + (d.source || 'ملحق (أ)') + (d.source_url ? ' — ' + d.source_url : '') + (d.source_read_at ? ' — قراءة ' + d.source_read_at : '') + '. الحد القانوني بيتحدد تلقائيًا من تكوين محاور الشاحنة، والحد القانوني بيتحدد تلقائيًا من تكوين محاور الشاحنة — مفيش رقم حمولة مكتوب بإيد.'),
     h('div', { class: 'info', style: 'margin:8px 0' }, 'شاحنات مسجّلة بتكوين محاور: ' + withCfg + ' من ' + trucks.length + '. اللي مالوش تكوين، حده القانوني مش معروف والنظام بيقولها صريحة بدل ما يخمّن.'),
     h('h3', {}, 'الجدول (13 تكوين)'), tbl,
     conflicts.length ? h('div', { class: 'err', style: 'margin:8px 0;padding:10px;border:2px solid #b00020;border-radius:8px' }, h('b', {}, 'تعارض مسجّل في الصورة: '), conflicts.map(c => h('div', {}, c.code + ': ' + c.note))) : null,
