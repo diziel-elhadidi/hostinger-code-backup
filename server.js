@@ -864,6 +864,7 @@ function finCloseMissing(ex, full) { const miss = [];
 // ---------- routes ----------
 async function api(req, res, url) {   // 2026-12-14 (main): كل /api بتتنفّذ جوه سياق الموقع — الهيدر X-Geo بيتقرا مرة واحدة هنا
   const G = require('./geoproof');
+  try { G.ensure(); } catch (e) {}   // الجدول يتولد مع أول طلب /api مهما كان نوعه
   let g; try { g = G.parseHeader(req); } catch (e) { g = { status: 'skipped' }; }
   try { if (!res.headersSent) res.setHeader('X-Geo-Status', g.status); } catch (e) {}
   const _gu = (() => { try { return getUser(req); } catch (e) { return null; } })();
