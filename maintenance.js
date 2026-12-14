@@ -27,9 +27,9 @@ function run() {
   if (!cmd || cmd.id !== ID || cmd.confirm !== CONFIRM) { console.error('maintenance: trigger file content does not match, nothing done'); return { ran: false, why: 'confirmation mismatch' }; }
 
   // 1) نسخة احتياطية كاملة قبل أي حاجة (لو فشلت: مفيش مسح)
-  const dir = path.join(D.DATA_DIR, 'backups'); fs.mkdirSync(dir, { recursive: true });
+  const dir = path.join(D.DATA_DIR, 'backups'); fs.mkdirSync(dir, { recursive: true, mode: 0o700 }); try { fs.chmodSync(dir, 0o700); } catch (e) { }
   const stamp = D.now().replace(/[^0-9]/g, '').slice(0, 14); const bk = path.join(dir, `before-reset-${stamp}.db`);
-  D.db.exec(`VACUUM INTO '${bk.replace(/'/g, "''")}'`);
+  D.db.exec(`VACUUM INTO '${bk.replace(/'/g, "''")}'`); try { fs.chmodSync(bk, 0o600); } catch (e) { }
   if (!fs.existsSync(bk) || fs.statSync(bk).size < 1024) { console.error('maintenance: backup failed, nothing deleted'); return { ran: false, why: 'backup failed' }; }
 
   const before = {}; for (const t of [...ENTITIES, ...AUX, ...KEEP, 'attachments', 'comments', 'activities', 'archived', 'audit', 'users']) before[t] = count(t);

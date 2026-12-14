@@ -3,7 +3,7 @@ const D=require('./db');
 const TS=new Date().toISOString().replace(/[-:T]/g,'').slice(0,12);
 const dir='/home/u203575446/domains/test.diziel.app/ops-data';
 const bak=dir+'/app.db.bak-aihq-'+TS;
-D.db.exec("VACUUM INTO '"+bak+"'");
+D.db.exec("VACUUM INTO '"+bak+"'"); try { require('fs').chmodSync(bak, 0o600); } catch (e) { }
 const sha=crypto.createHash('sha256').update(fs.readFileSync(bak)).digest('hex');
 console.log('backup', bak, fs.statSync(bak).size, 'sha256', sha);
 const cols=D.db.prepare("PRAGMA table_info(agent_status)").all().map(c=>c.name);

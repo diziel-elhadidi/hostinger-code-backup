@@ -140,7 +140,7 @@ function backupNow(tag) {
   const dir = path.join(path.dirname(D.DATA_DIR), 'private-backups-diziel', 'account-deletions');   // 2026-12-14: مسار ثابت مش معتمد على HOME (كان بيختلف بين الـservice والشل)
   fs.mkdirSync(dir, { recursive: true });
   const f = path.join(dir, 'acctdel-' + String(tag).replace(/[^0-9A-Za-z._-]/g, '') + '-' + Date.now() + '.db');
-  D.db.exec("VACUUM INTO '" + f.replace(/'/g, "''") + "'");
+  D.db.exec("VACUUM INTO '" + f.replace(/'/g, "''") + "'"); try { require('fs').chmodSync(f, 0o600); } catch (e) { }
   const st = fs.statSync(f);
   if (!st.size || st.size < 65536) throw new Error('backup too small: ' + st.size);
   const { DatabaseSync } = require('node:sqlite');
