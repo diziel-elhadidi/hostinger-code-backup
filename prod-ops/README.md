@@ -71,4 +71,6 @@
 | `twofa.js` | `3de7481dbe2fe2c95e25cbe71ed7131c` | 27450 | differs |
 | `weighmatch.js` | `8e73c2d864f89442dbdd8e0f7c2bcb87` | 46707 | differs |
 
+| `public/app.js` | `84ff2158b3d205ec4d4ba33ab65e335b` | 1905643 | differs |
+
 أي سؤال «إيه اللي شغال على برود» — الإجابة هنا. التحديث بأخذ نسخة جديدة من السيرفر وكوميت.
