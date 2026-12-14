@@ -484,12 +484,12 @@ function prepare(e, input, u, existing, opts = {}) {
     if ((priceChanged && nz(full.price)) || (agreedNow && nz(full.price))) { const entry = { price: +full.price, side: 'عرض ديزل', channel, reason: reason || (agreedNow ? 'السعر النهائي المتفق عليه' : (existing ? '' : 'السعر الأول')), final: agreedNow ? 1 : 0 }; const prevAfter = after; after = (code) => { if (prevAfter) prevAfter(code); logPrice(code, entry, u); }; }
   }
   if (e === 'operations') {
-    const of_ = comp.maps.off.get(full.offer); if (!of_) throw bad('كود العرض غير موجود');
-    if (!existing && of_.status !== 'تم الاتفاق') throw bad('العرض لازم يكون في حالة (تم الاتفاق) قبل فتح عملية تنفيذ');
-    if (!existing && of_.exec_code) out.exec_code = of_.exec_code;   // العملية بتاخد رقم التنفيذ المحجوز على العرض
-    if (!existing) { const cl = comp.maps.par.get(of_.client); if (cl && !AP.isApproved(cl)) throw bad(cl.approval === AP.NO ? `العميل ${cl.name} (${cl.code}) مرفوض من الإدارة، ومينفعش يبدأ تشغيل` : `العميل ${cl.name} (${cl.code}) لسه مش معتمد. كمّل بياناته (الرقم القومي / السجل التجاري، الرقم الضريبي، العنوان، المسؤول) والإدارة تعتمده قبل التشغيل.`); }   // اعتماد العميل: بعد الموافقة على عرض السعر وقبل التشغيل
+    const of_ = full.offer ? comp.maps.off.get(full.offer) : null; if (full.offer && !of_) throw bad('كود العرض غير موجود');
+    if (!existing && of_ && of_.status !== 'تم الاتفاق') throw bad('العرض لازم يكون في حالة (تم الاتفاق) قبل فتح عملية تنفيذ');
+    if (!existing && of_ && of_.exec_code) out.exec_code = of_.exec_code;   // العملية بتاخد رقم التنفيذ المحجوز على العرض
+    if (!existing && of_) { const cl = comp.maps.par.get(of_.client); if (cl && !AP.isApproved(cl)) throw bad(cl.approval === AP.NO ? `العميل ${cl.name} (${cl.code}) مرفوض من الإدارة، ومينفعش يبدأ تشغيل` : `العميل ${cl.name} (${cl.code}) لسه مش معتمد. كمّل بياناته (الرقم القومي / السجل التجاري، الرقم الضريبي، العنوان، المسؤول) والإدارة تعتمده قبل التشغيل.`); }   // اعتماد العميل: بعد الموافقة على عرض السعر وقبل التشغيل
     const mine = comp.R.operations.filter(o => o.offer === full.offer && (!existing || o.code !== existing.code)).length;
-    if (!existing && of_.trucks_needed && mine >= of_.trucks_needed) throw bad(`العرض ${of_.code} طلب ${of_.trucks_needed} شاحنة وتم فتح ${mine} عمليات بالفعل`);
+    if (!existing && of_ && of_.trucks_needed && mine >= of_.trucks_needed) throw bad(`العرض ${of_.code} طلب ${of_.trucks_needed} شاحنة وتم فتح ${mine} عمليات بالفعل`);
     if (!existing && !full.status) out.status = full.status = 'جاري التنفيذ';   // أي عملية جديدة تبدأ من أول مرحلة مهما كان دور من سجّلها
     const act = ['جاري التنفيذ', 'تم التحميل', 'في الطريق']; const isAct = act.includes(full.status);
     const ex = existing ? comp.maps.ops.get(existing.code) : null;   // السجل الحالي بقيمه المحسوبة (المورد، الدفعات، التسوية)

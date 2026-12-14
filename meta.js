@@ -293,7 +293,7 @@ F('join_date','تاريخ الانضمام','date',{group:'more'}), F('address',
     fields:[
       F('from_place_id','مكان التحميل (من الأماكن)','text',{noform:true,hidden:true}), F('to_place_id','مكان التنزيل (من الأماكن)','text',{noform:true,hidden:true}),   // h49
       
-      F('code','كود العملية','text',{auto:true,w:130}), F('offer','كود العرض','ref',{ref:'offers',req:true,lockAfterCreate:true,edit:['admin','executive','sales','operations']}), C('client','كود العميل','text'), C('client_name','اسم العميل','text',{filter:'select'}), C('client_type','نوع العميل','text'),
+      F('code','كود العملية','text',{auto:true,w:130}), F('offer','كود العرض','ref',{ref:'offers',lockAfterCreate:true,edit:['admin','executive','sales','operations'],hint:'اختياري: النقلة المستوردة أو اليدوية ممكن تبقى من غير عرض.'}), C('client','كود العميل','text'), C('client_name','اسم العميل','text',{filter:'select'}), C('client_type','نوع العميل','text'),
       C('sales_emp_name','موظف السيلز','text',{filter:'select'}), C('from_place','مكان التحميل','text'), C('to_place','مكان التفريغ','text'),
       F('start_date','تاريخ بدء التشغيل','date',{req:true,def:'today',edit:['admin','executive','sales','operations']}),
       F('cancel_fee','رسوم الإلغاء (تُحددها الإدارة)','money',{edit:['admin','executive'],hint:'تتحدد بعد تحرك الشاحنة بس. سيبها فاضية لحد ما القيمة تتحدد.'}), C('cancel_fee_basis','أساس رسوم الإلغاء','text',{nosheet:true}), C('cancel_fee_state','حالة رسوم الإلغاء','text'),
