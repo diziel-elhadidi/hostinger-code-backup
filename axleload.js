@@ -132,9 +132,22 @@ const RULES = [
   'المحور الثلاثي الضيق 30 طن، بشرط 4 إطارات على كل محور.',
 ];
 
+// 2026-12-14: الوزن الفارغ تقدير من محمد (فرش 20 طن · قلاب 30 طن) لحد ما التوزيع الحقيقي يوصل
+const TARE_EST = { flatbed: { tons: 20, source: 'تقدير محمد 2026-12-14', estimate: true }, tipper: { tons: 30, source: 'تقدير محمد 2026-12-14', estimate: true } };
+function tareFor(row) {
+  const txt = String(row.vehicle || '') + ' ' + String(row.title || '');
+  return /قلاب/.test(txt) ? TARE_EST.tipper : TARE_EST.flatbed;
+}
+function payloadFor(row) {
+  const t = tareFor(row), axles = row.axles || [], limit = Number(row.effective_tons != null ? row.effective_tons : row.printed_tons);
+  const sumAx = axles.reduce((a, b) => a + Number(b || 0), 0) || 1;
+  const per = axles.map(a => Math.round((Number(a || 0) - t.tons * Number(a || 0) / sumAx) * 100) / 100);
+  const allowed = Math.round(per.reduce((a, b) => a + Math.max(0, b), 0) * 100) / 100;
+  return { payload_allowed: Math.max(0, allowed), tare_tons: t.tons, tare_source: t.source, tare_estimate: t.estimate, axle_payload: per, impossible: limit <= t.tons };
+}
 function meta() {
   const params = Object.fromEntries(Object.entries(PARAMS).map(([k, v]) => [k, { value: v.value, source: v.source, read_at: v.read_at, note: v.note }]));
-  return { configs: all().map(r => ({ code: r.code, seq: r.seq, title: r.title, vehicle: r.vehicle, axles: r.axles, count: r.axle_count, tons: r.printed_tons, effective: r.effective_tons, provisional: !!r.provisional, sum: r.axle_sum, verified: !!r.verified, note: r.note })), ladder: LADDER, rules: RULES, source: 'ملحق (أ) — بيان الحمولات المسموح المرور بها على شبكة الطرق والكباري', source_url: SOURCE_URL, source_read_at: SOURCE_READ_AT, params };
+  return { configs: all().map(r => ({ code: r.code, seq: r.seq, title: r.title, vehicle: r.vehicle, axles: r.axles, count: r.axle_count, tons: r.printed_tons, effective: r.effective_tons, provisional: !!r.provisional, payload_allowed: payloadFor(r).payload_allowed, tare_tons: payloadFor(r).tare_tons, tare_source: payloadFor(r).tare_source, tare_estimate: payloadFor(r).tare_estimate, axle_payload: payloadFor(r).axle_payload, impossible: payloadFor(r).impossible, sum: r.axle_sum, verified: !!r.verified, note: r.note })), ladder: LADDER, rules: RULES, source: 'ملحق (أ) — بيان الحمولات المسموح المرور بها على شبكة الطرق والكباري', source_url: SOURCE_URL, source_read_at: SOURCE_READ_AT, params };
 }
 
 async function route(ctx) {
