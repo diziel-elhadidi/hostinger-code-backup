@@ -1,7 +1,7 @@
 name: client_app
 description: ديزل، تطبيق طالب الخدمة (العميل الفرد والشركة وموظفيها).
 publish_to: none
-version: 0.2.0+2
+version: 0.2.1+7
 resolution: workspace
 
 environment:
