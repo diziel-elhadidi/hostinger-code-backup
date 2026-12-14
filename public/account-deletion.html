@@ -106,6 +106,47 @@ footer a{color:var(--link)}
 <p>بيانات التواصل في نهاية الصفحة، وهي نفسها المذكورة في سياسة الخصوصية.</p>
 </section>
 
+<section id="request">
+<h2><span class="n">١أ</span>اطلب الحذف من هنا</h2>
+<p>اكتب رقم الموبايل أو البريد المسجّل في حسابك، وهنبعتلك كود تأكيد على البريد المسجّل. مفيش حاجة بتتنفّذ قبل ما تأكّد بالكود.</p>
+<form id="delform" onsubmit="return false">
+<p><label>الموبايل أو الإيميل المسجّل<br><input id="dcontact" type="text" autocomplete="username" style="width:100%;max-width:360px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit"></label></p>
+<p><label>ملاحظة (اختياري)<br><textarea id="dnote" rows="2" style="width:100%;max-width:360px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit"></textarea></label></p>
+<p><button id="dsend" type="button" style="padding:11px 18px;border:0;border-radius:8px;background:#0f766e;color:#fff;font:inherit;cursor:pointer">ابعت كود التأكيد</button></p>
+<div id="dstep2" style="display:none">
+<p><label>الكود السداسي<br><input id="dcode" type="text" inputmode="numeric" maxlength="6" style="width:140px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;letter-spacing:3px"></label></p>
+<p><button id="dverify" type="button" style="padding:11px 18px;border:0;border-radius:8px;background:#0f766e;color:#fff;font:inherit;cursor:pointer">أكّد طلب الحذف</button></p>
+</div>
+<p id="dmsg" style="font-weight:600;min-height:24px"></p>
+</form>
+</section>
+<script>
+(function(){
+  var msg=document.getElementById('dmsg'),step2=document.getElementById('dstep2');
+  function say(t,ok){msg.textContent=t;msg.style.color=ok?'#0f766e':'#b91c1c';}
+  function post(url,body){return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){return {s:r.status,j:j};});});}
+  document.getElementById('dsend').onclick=function(){
+    var contact=(document.getElementById('dcontact').value||'').trim();
+    if(!contact){say('اكتب الموبايل أو الإيميل المسجّل.',false);return;}
+    say('بنبعت الكود...',true);
+    post('/api/account-deletion-request',{contact:contact,note:(document.getElementById('dnote').value||'').trim()}).then(function(r){
+      if(r.s!==200){say((r.j&&r.j.error)||'حصل خطأ. حاول تاني.',false);return;}
+      if(r.j.need_code){step2.style.display='block';say('بعتنا كود على '+r.j.contact+'. اكتبه تحت.',true);}
+      else {say(r.j.message||'اتفضل راسلنا من الإيميل أو الواتساب المسجّل في حسابك.',false);}
+    }).catch(function(){say('مشكلة في الاتصال. حاول تاني.',false);});
+  };
+  document.getElementById('dverify').onclick=function(){
+    var contact=(document.getElementById('dcontact').value||'').trim(),code=(document.getElementById('dcode').value||'').replace(/\D/g,'');
+    if(code.length!==6){say('الكود ٦ أرقام.',false);return;}
+    post('/api/account-deletion-request/verify',{contact:contact,code:code,note:(document.getElementById('dnote').value||'').trim()}).then(function(r){
+      if(r.s!==200){say((r.j&&r.j.error)||'الكود غلط أو منتهي.',false);return;}
+      say('اتسجّل طلبك رقم '+r.j.id+'. التنفيذ بعد ٣٠ يوم من تاريخ الطلب، وهنبلغك قبلها بـ٣ أيام.',true);
+      step2.style.display='none';
+    }).catch(function(){say('مشكلة في الاتصال. حاول تاني.',false);});
+  };
+})();
+</script>
+
 <section id="deleted">
 <h2><span class="n">٢</span>ما نحذفه</h2>
 <ul class="plain">
