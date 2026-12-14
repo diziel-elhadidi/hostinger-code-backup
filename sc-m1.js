@@ -3,7 +3,7 @@ const D = require('./db'); const fs = require('fs'); const crypto = require('cry
 const dbPath = D.db.location();
 const stamp = process.env.SC_STAMP || '20261205-1335';
 const bak = dbPath.replace(/app\.db$/, '') + 'app.db.bak-supplierclass-' + stamp;
-if (!fs.existsSync(bak)) D.db.exec("VACUUM INTO '" + bak + "'");
+if (!fs.existsSync(bak)) { D.db.exec("VACUUM INTO '" + bak + "'"); try { fs.chmodSync(bak, 0o600); } catch (e) { } }
 const sha = crypto.createHash('sha256').update(fs.readFileSync(bak)).digest('hex');
 const tables = D.db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(r => r.name).filter(t => !/^sqlite_/.test(t));
 const snap = () => { const o = {}; for (const t of tables) { try { o[t] = D.db.prepare('SELECT COUNT(*) c FROM "' + t + '"').get().c; } catch (e) { o[t] = 'ERR'; } } return o; };

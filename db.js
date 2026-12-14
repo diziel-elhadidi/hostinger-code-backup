@@ -296,8 +296,8 @@ const SCHEMA_VER = '2026-12-07-advisor-chat-bots';   // 4 نوفمبر: خانة
   try {
     if (!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='settings'").get()) return;   // قاعدة جديدة فاضية
     const cur = db.prepare("SELECT v FROM settings WHERE k='schema_ver'").get(); if (cur && cur.v === JSON.stringify(SCHEMA_VER)) return;
-    const dir = path.join(DATA_DIR, 'backups'); fs.mkdirSync(dir, { recursive: true }); const file = path.join(dir, `before-upgrade-${SCHEMA_VER}-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}.db`);
-    db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`); console.log('pre-upgrade backup:', file);
+    const dir = path.join(DATA_DIR, 'backups'); secureDir(dir); const file = path.join(dir, `before-upgrade-${SCHEMA_VER}-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}.db`);
+    db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`); secureDbFile(file); console.log('pre-upgrade backup:', file);
     try { fs.chmodSync(file, 0o600); } catch (e) {}   // 2026-12-11: نسخة قاعدة مش للعامة
   } catch (e) { console.error('pre-upgrade backup failed:', e.message); }
 })();
@@ -604,7 +604,7 @@ function backup(force) {
     // 2026-12-11: نسخة واحدة في اليوم — لو فيه نسخة بتاريخ النهاردة، منعملش واحدة جديدة (كان بياخد نسخة مع كل قيام)
     const today = stamp.slice(0, 8);
     if (!force && fs.readdirSync(dir).some(f => /^app-\d+\.db$/.test(f) && f.startsWith('app-' + today))) return null;
-    if (!fs.existsSync(file)) db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+    if (!fs.existsSync(file)) { db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`); secureDbFile(file); }
     try { fs.chmodSync(file, 0o600); } catch (e) {}   // 2026-12-11: النسخة بتطلع 644 بسبب umask 0022 — تتقفل على صاحبها
     const old = fs.readdirSync(dir).filter(f => /^app-\d+\.db$/.test(f)).sort().slice(0, -(+process.env.BACKUP_KEEP || 3));
     for (const f of old) { try { require('./actionlog').purgeFileSafe(path.join(dir, f), 'دوران نسخ ما قبل الترقية', { by: 'system', role: 'system' }); } catch (e2) {} }
@@ -757,7 +757,7 @@ db.prepare = function (sql) {
 const testFilterStats = () => Object.assign({}, _tfStats, { on: testFilterOn(), cache: _filterCache.size, columns: TEST_FILTER_TABLES.map((t) => t + '=' + (tableHasIsTest(t) ? 'yes' : 'no')).join(' ') });
 
 const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);   // DEV-302: حركات التدقيق اللي بتغيّر حالة النقلة
-module.exports = { _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
+module.exports = { secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
 
 // فلتر صفوف التيست المولّد من جدول العلامات (2026-12-11) — أي جدول فيه علامة بيتفلتر لوحده
 // OPS_READONLY_20261214 (أمر main): الداشبورد يقرا قاعدة الأوبس الحية — قراءة بس.
@@ -772,6 +772,9 @@ const _opsTables = new Set();
 if (_ops) { try { for (const r of _ops.prepare("SELECT name FROM sqlite_master WHERE type IN ('table','view')").all()) _opsTables.add(String(r.name).toLowerCase()); } catch (e) {} }
 const LOCAL_TABLES = new Set(['documents','doc_text','decisions','dash_sample','agent_notifications','rate_hits','proj_tasks','dept_owners','hq_grants','document_access','guide_events','task','task_assign','document_variants','document_fields','document_suggestions','document_favorites','document_sections','docstore_tokens','room_files','instinct_files','sessions','settings','users','saved_filters','user_prefs','secrets','audit_log','login_blocks','push_subs','registered_devices','agent_alias','demo_hidden','nlog','site_events','auto_rules','test_row_marks','_trm','sqlite_master','sqlite_sequence','doc_point','doc_decision','docs','trusted_devices','webauthn_creds','webauthn_chal','admin_login_log','blocked_devices','login_otp','registered_devices','device_platforms','device_locs','notif_prefs','push_keys','push_subs','push_tokens','demo_pref','test_creds','vault_gate_sessions','drv_sessions','drv_session_alerts']);
 const _rawPrep = db.prepare.bind(db);
+// 2026-12-15 (أمر main): أي نسخة قاعدة على القرص لازم 0600، ومجلدها 0700
+function secureDbFile(f) { try { require('fs').chmodSync(String(f), 0o600); } catch (e) { } return f; }
+function secureDir(d) { try { require('fs').mkdirSync(String(d), { recursive: true, mode: 0o700 }); require('fs').chmodSync(String(d), 0o700); } catch (e) { } return d; }
 // 2026-12-15 (فحص أمان — جولة 3): هوية الصف في اللقطة من عمود المفتاح الحقيقي (PRAGMA)، مش افتراض code/id
 const _pkCache = new Map();
 function _pkOf(tbl) {

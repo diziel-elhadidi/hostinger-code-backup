@@ -11,7 +11,7 @@ const SECRET_SETTING = /(key|secret|token|pass|smtp|private|vapid|webhook)/i;
 function scrubbed() {   // لقطة متماسكة + شيل الأسرار
   fs.mkdirSync(path.join(D.DATA_DIR, 'tmp'), { recursive: true }); const tmp = path.join(D.DATA_DIR, 'tmp', `bkx-${crypto.randomBytes(6).toString('hex')}.tmp`);
   try {
-    D.db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`); const x = new DatabaseSync(tmp);
+    D.db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`); try { fs.chmodSync(tmp, 0o600); } catch (e) { } const x = new DatabaseSync(tmp);
     try {
       const has = (t) => x.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);
       for (const t of ['sessions', 'trusted_devices', 'login_otp', 'push_keys', 'push_subs', 'blocked_devices', 'registered_devices']) if (has(t)) x.exec(`DELETE FROM "${t}"`);   // x = نسخة مؤقتة (DatabaseSync خام) مش قاعدة الشغل — التنضيف جوه النسخة نفسها

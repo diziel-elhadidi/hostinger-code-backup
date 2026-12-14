@@ -77,9 +77,9 @@ function plan() {
 }
 
 function backupNow(tag) {
-  const dir = path.join(D.DATA_DIR, 'backups'); fs.mkdirSync(dir, { recursive: true });
+  const dir = path.join(D.DATA_DIR, 'backups'); fs.mkdirSync(dir, { recursive: true, mode: 0o700 }); try { fs.chmodSync(dir, 0o700); } catch (e) { }
   const f = path.join(dir, tag + '-' + stamp() + '.db');
-  D.db.exec("VACUUM INTO '" + f.replace(/'/g, "''") + "'");
+  D.db.exec("VACUUM INTO '" + f.replace(/'/g, "''") + "'"); try { fs.chmodSync(f, 0o600); } catch (e) { }
   const ok = fs.existsSync(f) && fs.statSync(f).size > 1024 * 1024;
   let integrity = null;
   try { integrity = D.db.prepare('PRAGMA integrity_check').get(); } catch (e) { integrity = { error: e.message }; }

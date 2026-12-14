@@ -47,7 +47,7 @@ const stamp = () => { const d = new Date(); return new Date(d - d.getTimezoneOff
 function snapshot() {
   fs.mkdirSync(TMP_DIR, { recursive: true }); const tmp = path.join(TMP_DIR, `export-${crypto.randomBytes(6).toString('hex')}.tmp`);
   try {
-    D.db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
+    D.db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`); try { fs.chmodSync(tmp, 0o600); } catch (e) { }
     const x = new DatabaseSync(tmp); try { x.exec('DELETE FROM sessions'); x.exec('VACUUM'); } finally { x.close(); }
     const raw = fs.readFileSync(tmp); return { gz: zlib.gzipSync(raw, { level: 9 }), bytes: raw.length, sha: crypto.createHash('sha256').update(raw).digest('hex') };
   } finally { for (const f of [tmp, tmp + '-wal', tmp + '-shm', tmp + '-journal']) { try { fs.unlinkSync(f); } catch {} } }
