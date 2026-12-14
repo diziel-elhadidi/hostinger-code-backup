@@ -191,6 +191,41 @@ function endLink({ linkTable, id, reason, user, ip }) {
   return { ok: true, id: r.id, status: 'منتهي' };
 }
 
+// 2026-12-15 (قرار محمد): إدارة الوكيل للملاك — قايمة الملاك المربوطين بعربيات الوكيل وكيلها،
+// وكل مالك بيتفتح منه عربياته وسواقينه وطلباته. المصدر truck_agent_links + truck_owner_links (مفيش قايمة بإيد).
+function agentOwners(agentParty) {
+  ensure();
+  const party = String(agentParty || '');
+  const out = { agent: party, owners: [], trucks: 0, drivers: 0, requests: 0 };
+  if (!party) return out;
+  let trucks = [];
+  try { trucks = D.db.prepare("SELECT truck FROM truck_agent_links WHERE agent_party=? AND status='نشط'").all(party).map(r => String(r.truck)); } catch (e) { trucks = []; }
+  trucks = [...new Set(trucks)];
+  out.trucks = trucks.length;
+  const byOwner = new Map();
+  const push = (code) => { if (!code) return null; const k = String(code); if (!byOwner.has(k)) byOwner.set(k, { party: k, name: '', phone: null, trucks: [], drivers: [], requests: [], credit: null }); return byOwner.get(k); };
+  for (const t of trucks) {
+    const row = truckOf(t) || {};
+    let owners = ownersOfTruck(t);
+    if (!owners.length && row.supplier) owners = [String(row.supplier)];
+    for (const o of owners) { const rec = push(o); if (rec && !rec.trucks.includes(t)) rec.trucks.push(t); }
+    // السواقين الشغالين على العربية
+    let drv = [];
+    try { drv = D.db.prepare("SELECT driver FROM driver_links WHERE truck=? AND status='active'").all(t).map(r => String(r.driver)); } catch (e) { drv = []; }
+    for (const o of owners) { const rec = push(o); for (const d of drv) if (rec && !rec.drivers.includes(d)) rec.drivers.push(d); }
+  }
+  // أسماء وأرقام الملاك + طلبات الربط المفتوحة
+  for (const rec of byOwner.values()) {
+    try { const p = D.db.prepare('SELECT code,name,phone,status FROM parties WHERE code=?').get(rec.party); if (p) { rec.name = p.name; rec.phone = p.phone || null; rec.status = p.status || null; } } catch (e) {}
+    try {
+      rec.requests = D.db.prepare("SELECT id,code,kind,truck,driver,from_party,to_party,status,created_at FROM link_requests WHERE status='مطلوب' AND (from_party=? OR to_party=?) ORDER BY id DESC LIMIT 20").all(rec.party, rec.party);
+    } catch (e) { rec.requests = []; }
+    out.drivers += rec.drivers.length;
+    out.requests += rec.requests.length;
+  }
+  out.owners = [...byOwner.values()].sort((a, b) => String(a.name || a.party).localeCompare(String(b.name || b.party), 'ar'));
+  return out;
+}
 function myLinks(user) {
   ensure();
   const party = user.party || '';
@@ -502,4 +537,4 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
   throw bad('مسار غير معروف.');
 }
 
-module.exports = { route, ensure, netBetween, requestLink, decideLink, endLink, myLinks, allLinks, agentChangeRequest, agentChangeDecide, createSettlement, signSettlement, linkDoc, docsOf, grantManager, revokeManager, ownersOfTruck, isOwnerOf, isRealOwner, managerScopes, canManage, canApprovePayment, selfDriverLink, driverCodeOf };
+module.exports = { agentOwners, route, ensure, netBetween, requestLink, decideLink, endLink, myLinks, allLinks, agentChangeRequest, agentChangeDecide, createSettlement, signSettlement, linkDoc, docsOf, grantManager, revokeManager, ownersOfTruck, isOwnerOf, isRealOwner, managerScopes, canManage, canApprovePayment, selfDriverLink, driverCodeOf };
