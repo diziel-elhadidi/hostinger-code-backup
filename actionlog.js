@@ -123,6 +123,45 @@ function isProtectedPath(p) {
 // 2026-12-14 (main): أي مسح صفوف لازم يمر من هنا — صف delete لكل صف + request_id واحد يربط المجموعة.
 // ممنوع DELETE مباشر في سكريبت تشغيل: سكريبتات /tmp هي اللي كسرت السجل قبل كده.
 function newRequestId() { return 'purge-' + Date.now().toString(36) + '-' + crypto.randomBytes(3).toString('hex'); }
+// 2026-12-15 (فحص أمان): لقطة الحذف تغطي كل جدول — الصف بيتصوّر قبل الحذف ويبقى قابل للاسترجاع.
+// deleted_rows(at, tbl, code, row_json, src) كانت ١٠ جداول بس؛ بقت من هنا مصدر واحد لكل مسارات الحذف.
+const SNAP_DDL = [
+  `CREATE TABLE IF NOT EXISTS deleted_rows (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, tbl TEXT, code TEXT, row_json TEXT, src TEXT)`,
+  'CREATE INDEX IF NOT EXISTS dr_tbl ON deleted_rows(tbl, at)',
+  'CREATE INDEX IF NOT EXISTS dr_code ON deleted_rows(tbl, code)',
+];
+let _snapReady = false;
+function snapEnsure() {
+  if (_snapReady) return;
+  try { for (const q of SNAP_DDL) D.db.exec(q); _snapReady = true; } catch (e) { /* مفيش كسر للفعل لو اللقطة فشلت */ }
+}
+function snapDeleted(tbl, row, src) {
+  try {
+    if (!tbl || !row) return null;
+    snapEnsure();
+    const code = row.code != null ? String(row.code) : (row.id != null ? String(row.id) : '');
+    const r = D.db.prepare('INSERT INTO deleted_rows (at,tbl,code,row_json,src) VALUES (?,?,?,?,?)')
+      .run(nowIso(), String(tbl), code, JSON.stringify(row), String(src || 'app').slice(0, 40));
+    return Number(r.lastInsertRowid);
+  } catch (e) { return null; }
+}
+// استرجاع صف محذوف: يرجّع نفس الأعمدة اللي كانت في الصف (المفاتيح اللي الجدول بيعرفها بس)
+function restoreDeleted(id, user, ip) {
+  snapEnsure();
+  const r = D.db.prepare('SELECT * FROM deleted_rows WHERE id=?').get(Number(id) || 0);
+  if (!r) throw Object.assign(new Error('اللقطة مش موجودة'), { status: 404 });
+  let row = {}; try { row = JSON.parse(r.row_json || '{}'); } catch (e) { throw Object.assign(new Error('اللقطة تالفة'), { status: 400 }); }
+  const tbl = String(r.tbl || '');
+  const cols = new Set(D.db.prepare('PRAGMA table_info("' + tbl.replace(/"/g, '') + '")').all().map(c => c.name));
+  if (!cols.size) throw Object.assign(new Error('الجدول مش موجود: ' + tbl), { status: 400 });
+  const keys = Object.keys(row).filter(k => cols.has(k));
+  if (!keys.length) throw Object.assign(new Error('مفيش أعمدة قابلة للاسترجاع'), { status: 400 });
+  const sql = 'INSERT OR REPLACE INTO "' + tbl + '" (' + keys.map(k => '"' + k + '"').join(',') + ') VALUES (' + keys.map(() => '?').join(',') + ')';
+  D.db.prepare(sql).run(...keys.map(k => row[k]));
+  D.bump();
+  log({ action: 'restore', entity: tbl, entity_id: r.code || '', before: { deleted_row_id: r.id, at: r.at }, after: { restored: keys.length + ' عمود' }, detail: 'استرجاع صف محذوف من اللقطة', username: (user && (user.username || user)) || 'system:script', role: (user && user.role) || 'system', surface: 'script', ip: ip || '-', request_id: 'rst-' + r.id });
+  return { ok: true, tbl, code: r.code, restored_columns: keys.length };
+}
 function purgeRows(table, rows, opts) {
   opts = opts || {};
   const rid = opts.requestId || newRequestId();
@@ -132,6 +171,7 @@ function purgeRows(table, rows, opts) {
   let done = 0;
   for (const r of list) {
     const id = String(r[key]);
+    snapDeleted(table, r, 'purge');
     log(Object.assign({}, base, { action: 'delete', entity: table, entity_id: id, before: r, detail: String(opts.why || '').slice(0, 200) }));
     try { D.db.prepare(`DELETE FROM "${table}" WHERE "${key}"=?`).run(r[key]); done++; }
     catch (e) { log(Object.assign({}, base, { action: 'delete', entity: table, entity_id: id, before: r, ok: 0, err: String((e && e.message) || e).slice(0, 300), detail: 'delete failed' })); }
@@ -234,4 +274,4 @@ async function route(ctx) {
   return true;
 }
 
-module.exports = { log, timeline, route, screenHtml, ensure, SURFACES, ACTIONS, purgeRows, purgeFile, purgeFileSafe, newRequestId, isProtectedPath };
+module.exports = { snapDeleted, snapEnsure, restoreDeleted, log, timeline, route, screenHtml, ensure, SURFACES, ACTIONS, purgeRows, purgeFile, purgeFileSafe, newRequestId, isProtectedPath };

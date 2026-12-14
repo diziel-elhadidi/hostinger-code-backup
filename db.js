@@ -560,6 +560,7 @@ function update(e, code, patch, user) {
   try { diffAudit(e, code, _beforeRow, patch, user); } catch (err) { }
 }
 function remove(e, code, user) { let _delRow = null; try { _delRow = db.prepare(`SELECT * FROM "${e}" WHERE code=?`).get(code) || null; } catch (err) { _delRow = null; }   // 2026-12-14 (main): صورة الصف قبل الحذف
+  try { if (_delRow) require('./actionlog').snapDeleted(e, _delRow, 'remove'); } catch (err) { }
   db.prepare(`DELETE FROM "${e}" WHERE code=?`).run(code); bump(); audit(user, 'delete', e, code); alog({ action: 'delete', entity: e, entity_id: code, username: (user && typeof user === 'object') ? (user.username || user.name || null) : (user || null), before: _delRow }); }   // 2026-12-14: الحذف كان بيتسجل من غير اسم — بقى ياخد المستخدم زي الإنشاء
 let _txDepth = 0; const _pendingQ = [];
 function flushPending() { while (_pendingQ.length) { const q = _pendingQ.shift(); try { pendingApproval(q.e, q.code, q.patch, q.user, q.st, q.fields); } catch (e) { } } }
@@ -754,7 +755,21 @@ function _connFor(sql) {
   return null;
 }
 db.prepare = function (sql) {
-  try { const c = _connFor(sql); if (c) return c.prepare(sql); } catch (e) { }
+  // 2026-12-15 (فحص أمان): لقطة الصف قبل أي حذف — كل مسارات الحذف بتعدي من هنا
+  try {
+    const m = /^\s*DELETE\s+FROM\s+"?([A-Za-z_][A-Za-z0-9_]*)"?\s*(WHERE[\s\S]+)?$/i.exec(String(sql));
+    if (m && m[2]) {
+      const tbl = m[1], where = m[2];
+      const st0 = _rawPrep(sql);
+      return {
+        run: function (...a) {
+          try { const rows = _rawPrep('SELECT * FROM "' + tbl + '" ' + where).all(...a); const AL2 = require('./actionlog'); for (const r of rows) AL2.snapDeleted(tbl, r, 'sql'); } catch (e) { }
+          return st0.run(...a);
+        },
+        all: (...a) => st0.all(...a), get: (...a) => st0.get(...a), iterate: (...a) => st0.iterate(...a),
+      };
+    }
+  } catch (e) { }
   return _rawPrep(sql);
 };
 module.exports.routeUnknown = function () { return Array.from(_routeUnknown).sort(); };
