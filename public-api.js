@@ -218,7 +218,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   try {
     if (method === 'GET' && p[1] === 'openapi.json') { kauth(null); return done(200, openapi('https://' + String(req.headers.host || 'test.diziel.app'))), true; }
 
-    if (p[1] === 'apps' && p[2] === 'file' && method === 'POST') {   // 2026-12-15: رفع APK/AAB بمفتاح API (لوكيل البناء)
+    if (p[0] === 'apps' && p[1] === 'file' && method === 'POST') {   // /api/apps/file   // 2026-12-15: رفع APK/AAB بمفتاح API (لوكيل البناء)
       const k = kauth('write:builds');
       const out = await require('./apkpage').uploadFile({ req, actor: 'api:' + (k.prefix || '') });
       return done(200, out), true;
