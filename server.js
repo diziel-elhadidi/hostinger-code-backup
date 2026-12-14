@@ -3035,7 +3035,16 @@ async function handle(req, res) {
     if (err instanceof HttpErr) return send(res, err.status, Object.assign({ error: err.message }, err.extra || {}), Object.assign(err.ck ? { 'Set-Cookie': err.ck } : {}, err.status === 429 ? { 'Retry-After': '60' } : {}));   // PH-14-F08: Retry-After مع كل 429   // err.ck: كوكي جهاز الدخول المبكر (p54h19)
     if (err && err.status && err.status >= 400 && err.status < 500) return send(res, err.status, Object.assign({ error: err.message }, err.extra || {}));   // 2026-12-13: أخطاء القفل (سبب مطلوب / أربع عيون)
     if (err && /UNIQUE/.test(String(err.message))) return send(res, 400, { error: 'القيمة مكررة' });
-    console.error(err); send(res, 500, { error: 'خطأ داخلي في الخادم' });
+    console.error(err);
+    // 2026-12-15: أخطاء الـ500 كانت بتضيع (الكونسول مش محفوظ) — بقت تتكتب في ملف بالمسار والمستخدم
+    try {
+      const fs2 = require('node:fs'), path2 = require('node:path');
+      const f = path2.join(D.DATA_DIR, 'api-errors.log');
+      try { const st = fs2.statSync(f); if (st.size > 2 * 1024 * 1024) fs2.renameSync(f, f + '.1'); } catch (e0) { }
+      const _u = (() => { try { return getUser(req); } catch (e1) { return null; } })();
+      fs2.appendFileSync(f, JSON.stringify({ at: new Date().toISOString(), method: req.method, url: req.url, user: (_u && _u.username) || null, role: (_u && _u.role) || null, msg: err && err.message, stack: String((err && err.stack) || '').split('\n').slice(0, 8) }) + '\n');
+    } catch (e3) { }
+    send(res, 500, { error: 'خطأ داخلي في الخادم' });
   }
 }
 const server = http.createServer(handle);
