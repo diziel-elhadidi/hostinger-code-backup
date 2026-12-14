@@ -938,6 +938,9 @@ async function api(req, res, url) {
   if (await require('./offers-accept').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf, ip })) return;   // قبول/رفض طلبات الأوبريشن (PH-OPSQUEUE)
   if (await require('./fxcenter').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // مركز العملات: ٣ كتل + سعر إقفال (مواصفة معتمدة 2026-12-10)   // عدّاد وقايمة الدفعات المعلّقة
   if (p[0] === 'version' && method === 'GET') return send(res, 200, { v: assetV() });
+  if (p[0] === 'pay-sched' && method === 'GET') {   // 2026-12-13: نداء عام بيرجّع نسب السداد التلاتة بس (مفيش أي إعداد تاني) — الصفحة بتقرا منه
+    try { const PS = require('./paysched'); const q = PS.pcts(); res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Cache-Control', 'no-store'); return send(res, 200, { deposit: q[0], after_load: q[1], before_unload: q[2] }); } catch (e) { return send(res, 500, { error: 'pay_sched_unavailable' }); }
+  }
   if (p[0] === 'track-share' && method === 'GET') {   // 2026-12-08: رابط مشاركة تتبع للقراءة فقط (توكن عشوائي، بيتقفل لما الشحنة تخلص)
     const uu = getUser(req); if (!uu) throw forbid('سجّل الدخول');
     const codeT = String(url.searchParams.get('op') || '').trim().toUpperCase();
@@ -1660,6 +1663,13 @@ async function api(req, res, url) {
     throw nf();
   }
   const ITG = (s2) => { const m = require('./itperms').need(u, s2); if (m) throw forbid(m); };   // صلاحيات IT التفصيلية (قرار 50293499 + اعتماد 8:03 م، p54h18): المالك يعدّي دايمًا، الأدمن محتاج منحة 30 يوم
+  if (p[0] === 'sample-status' && method === 'GET') {   // 2026-12-13: كام صف مقترح (sample=1) في كل شاشة
+    if (!u) throw forbid('سجّل الدخول');
+    const T = ['rent_bills','expenses','tax_payments','supplier_change_requests','hr_attendance','hr_leaves','dz_social_links'];
+    const out = {};
+    for (const t of T) { try { out[t] = D.db.prepare('SELECT count(*) c FROM "' + t + '" WHERE sample=1').get().c; } catch (e) { out[t] = 0; } }
+    return send(res, 200, { screens: out, total: Object.values(out).reduce((a, b) => a + b, 0) }), true;
+  }
   if (p[0] === 'it-perms') {   // مصفوفة صلاحيات IT: للمالك فقط
     if (!require('./itperms').isOwner(u)) throw forbid('صلاحيات IT للمالك فقط'); const IT = require('./itperms');
     if (method === 'GET') return send(res, 200, IT.list());
