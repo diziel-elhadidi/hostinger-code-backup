@@ -5067,6 +5067,47 @@ function woPnl(p, m) {
 }
 // صفحة أوامر الشغل (تحت التشغيل): العروض المتفق عليها، وكل أمر عليه سياراته وسائقينه
 // ربط السواق بالعربيات من شاشة الموظفين (EX-000020) — قايمة كاملة مع بحث، والافتراضي «بلا ربط»
+// 2026-12-15 (قرار محمد): التشكيلة — قاطرة + مقطورة، والفك والربط للمالك أو مدير رحلات مفوّض. السواق يشوف بس.
+async function comboPanel() {
+  const st = (S.ui.combo = S.ui.combo || { trip: '', data: null, err: '' });
+  const tripIn = h('input', { placeholder: 'كود الرحلة (مثال OP-2026-1)', value: st.trip, style: 'min-width:220px' });
+  const msg = h('div', { class: 'err' }, st.err || '');
+  const body = h('div', {});
+  const draw = () => {
+    body.textContent = '';
+    const d = st.data;
+    if (!d) { body.append(h('div', { class: 'muted' }, 'اكتب كود الرحلة واعرض التشكيلة.')); return; }
+    const cur = d.current;
+    const row = (x) => h('tr', {}, h('td', { dir: 'ltr' }, x.tractor), h('td', { dir: 'ltr' }, x.trailer || '—'),
+      h('td', {}, x.attached_at || ''), h('td', {}, x.detached_at || h('span', { class: 'badge', style: 'background:#C6EFCE' }, 'شغالة')), h('td', {}, x.attached_by || ''));
+    const tractorIn = h('input', { placeholder: 'كود القاطرة', dir: 'ltr' });
+    const trailerIn = h('input', { placeholder: 'كود المقطورة (اختياري)', dir: 'ltr' });
+    const act = async (path, payload, okMsg) => {
+      try { await api(path, { method: 'POST', body: payload }); toast(okMsg); st.err = ''; await load2(); } catch (e) { st.err = tr(e.message); msg.textContent = st.err; }
+    };
+    const load2 = async () => { try { st.data = await api('links/combination?trip=' + encodeURIComponent(st.trip)); st.err = ''; } catch (e) { st.err = tr(e.message); st.data = null; } draw(); };
+    body.append(
+      h('div', { class: 'card', style: 'padding:10px' },
+        h('b', {}, 'التشكيلة الحالية'), h('div', { class: 'muted' }, cur ? (cur.tractor + ' + ' + (cur.trailer || 'بدون مقطورة')) : 'مفيش تشكيلة مفتوحة'),
+        d.can_attach ? h('div', { class: 'bar', style: 'margin-top:8px' }, tractorIn, trailerIn,
+          h('button', { class: 'btn sm', onclick: () => act('links/combination/attach', { trip: st.trip, tractor: tractorIn.value.trim(), trailer: trailerIn.value.trim() || undefined }, 'اتربطت التشكيلة') }, 'اربط'),
+          cur ? h('button', { class: 'btn ghost sm', onclick: () => act('links/combination/detach', { trip: st.trip, reason: 'فك من الشاشة' }, 'اتفكت التشكيلة') }, 'افك') : null)
+          : h('div', { class: 'muted', style: 'margin-top:6px' }, 'الفك والربط بيد المالك أو مدير رحلات مفوّض — عرض بس لحسابك.')),
+      h('div', { class: 'card', style: 'padding:10px;margin-top:8px' }, h('b', {}, 'كل التشكيلات (' + (d.history || []).length + ')'),
+        h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['القاطرة', 'المقطورة', 'اتربطت', 'اتفكت', 'بواسطة'].map((x) => h('th', {}, x)))),
+          h('tbody', {}, (d.history || []).map(row)))));
+  };
+  const show = async () => {
+    st.trip = String(tripIn.value || '').trim();
+    if (!st.trip) { st.err = 'اكتب كود الرحلة'; msg.textContent = st.err; return; }
+    try { st.data = await api('links/combination?trip=' + encodeURIComponent(st.trip)); st.err = ''; } catch (e) { st.err = tr(e.message); st.data = null; }
+    msg.textContent = st.err; draw();
+  };
+  const wrap = h('div', {}, h('div', { class: 'bar' }, tripIn, h('button', { class: 'btn sm', onclick: show }, 'اعرض'), msg), body);
+  draw();
+  return wrap;
+}
+
 // 2026-12-15 (قرار محمد): شاشة طبقة الربط — مالك/وكيل/سواق + تفويض مدير العربية + المخالصة بزرين
 async function pageLinks(main) {
   const ui = S.ui.links || (S.ui.links = { tab: 'trucks', q: '' });
@@ -5083,7 +5124,7 @@ async function pageLinks(main) {
     const openReqs = (D0.requests || []).filter((r) => r.status === 'مطلوب');
     const head = h('div', { class: 'bar' },
       h('input', { type: 'search', placeholder: 'بحث بكود العربية…', value: ui.q, oninput: (e) => { ui.q = e.target.value; draw(); } }),
-      h('div', { class: 'chips' }, chip('trucks', 'العربيات', (D0.agent_links || []).length + (D0.owner_links || []).length), chip('requests', 'طلبات الربط', openReqs.length), chip('settlements', 'المخالصات', (D0.settlements || []).length)));
+      h('div', { class: 'chips' }, chip('trucks', 'العربيات', (D0.agent_links || []).length + (D0.owner_links || []).length), chip('requests', 'طلبات الربط', openReqs.length), chip('settlements', 'المخالصات', (D0.settlements || []).length), chip('combo', 'التشكيلة', null)));
 
     if (ui.tab === 'requests') {
       const rows = (D0.requests || []).filter((r) => !ui.q || String(r.truck || r.driver || '').includes(ui.q)).slice(0, 200).map((r) => h('tr', {},
@@ -5106,6 +5147,7 @@ async function pageLinks(main) {
         h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, h('th', {}, 'الكود'), h('th', {}, 'العربية'), h('th', {}, 'الأطراف'), h('th', {}, 'المبلغ'), h('th', {}, 'الحالة'), h('th', {}, 'داس مين'), h('th', {}, ''))), h('tbody', {}, rows))));
       return;
     }
+    if (ui.tab === 'combo') { box.append(head, await comboPanel()); return; }
     // تبويب العربيات
     const codes = [...new Set([].concat((D0.owner_links || []).map((x) => x.truck), (D0.agent_links || []).map((x) => x.truck), (D0.driver_links || []).map((x) => x.truck), (D0.manager_links || []).map((x) => x.truck)))].filter(Boolean).filter((c) => !ui.q || String(c).includes(ui.q));
     const cards = codes.slice(0, 100).map((code) => {
