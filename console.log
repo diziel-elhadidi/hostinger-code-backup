@@ -8097,3 +8097,14 @@
 {"timestamp":"2026-12-14T12:57:57.828Z","level":"LOG","message":"(2) مستندات مؤهلة: 0"}
 {"timestamp":"2026-12-14T12:57:57.829Z","level":"LOG","message":"(3) مراسلات: [[\"chat_history\",0],[\"trip_chat\",0]]"}
 {"timestamp":"2026-12-14T12:57:57.829Z","level":"LOG","message":"(4) طلبات مؤهلة: 0"}
+{"timestamp":"2026-12-14T12:58:27.427Z","level":"WARN","message":"(node:1165430) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"}
+{"timestamp":"2026-12-14T12:58:27.429Z","level":"LOG","message":"Server on :3000  data=/home/u203575446/domains/dashboard.diziel.app/ops-data"}
+{"timestamp":"2026-12-14T12:58:43.295Z","level":"WARN","message":"(node:1166682) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"}
+{"timestamp":"2026-12-14T12:58:43.296Z","level":"LOG","message":"Server on :3000  data=/home/u203575446/domains/dashboard.diziel.app/ops-data"}
+{"timestamp":"2026-12-14T12:58:45.849Z","level":"LOG","message":"cutoffs: {\"d30\":\"2026-11-14T12:58:45.848Z\",\"d90\":\"2026-09-15T12:58:45.848Z\",\"d365\":\"2025-12-14T12:58:45.848Z\",\"d730\":\"2024-12-14T12:58:45.848Z\"}"}
+{"timestamp":"2026-12-14T12:58:45.849Z","level":"LOG","message":"(1) حسابات مؤهلة للمسح: 0 "}
+{"timestamp":"2026-12-14T12:58:45.849Z","level":"LOG","message":"(5) persons هتتنضف: 0 | هتفضل: 0"}
+{"timestamp":"2026-12-14T12:58:45.850Z","level":"LOG","message":"    أسباب الاحتفاظ: {}"}
+{"timestamp":"2026-12-14T12:58:45.850Z","level":"LOG","message":"(2) مستندات مؤهلة: 0"}
+{"timestamp":"2026-12-14T12:58:45.850Z","level":"LOG","message":"(3) مراسلات: [[\"chat_history\",0],[\"trip_chat\",0]]"}
+{"timestamp":"2026-12-14T12:58:45.850Z","level":"LOG","message":"(4) طلبات مؤهلة: 0"}
