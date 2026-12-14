@@ -2758,6 +2758,10 @@ function serveStatic(req, res, url) {
     '/terms': ['الشروط والأحكام | Diziel - ديزل', 'الشروط والأحكام القانونية لاستخدام منصة ديزل للنقل البري والشحن الثقيل.'],
   };
   const cleanPth = pth.replace(/\/+$/, '') || '/';
+  if (req.method === 'GET' && (cleanPth === '/account-deletion' || cleanPth === '/account-deletion-en')) {   // 2026-12-14 (متطلب Google Play): رابط نضيف لصفحة حذف الحساب
+    const fdel = path.join(__dirname, 'public', cleanPth === '/account-deletion-en' ? 'account-deletion-en.html' : 'account-deletion.html');
+    if (fs.existsSync(fdel)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'index, follow' })); return res.end(fs.readFileSync(fdel)); }
+  }
   if (req.method === 'GET' && cleanPth === '/download') { try { const PL = require('./pubs').pickLang(req); const H = require('./apkpage').page(PL.lang, req); const hd = Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Vary': 'Cookie' }); if (PL.setCookie) hd['Set-Cookie'] = PL.setCookie; res.writeHead(200, hd); return res.end(H); } catch (e) { console.error('apkpage:', e && e.message); } }   // 2026-12-14: صفحة تحميل التطبيقات — إنجليزي افتراضي وعربي بزرار
   if (req.method === 'GET' && (cleanPth === '/dashboard' || cleanPth === '/dashboard/external')) {   // 2026-12-11: شاشتين الداشبورد ورا بوابة الجلسة (حسابات الستاف بس)
     const du = getUser(req); const fp = path.join(__dirname, 'private', 'dash.html');
