@@ -855,13 +855,36 @@ async function pageAxleLoads(main) {
   const note = (c) => c.verified ? h('span', { style: 'color:#2a9d8f' }, 'مطابق') : h('b', { style: 'color:#b9770e' }, '⚠ تعارض في الصورة');
   const tbl = h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['الكود', 'تكوين المحاور', 'توزيع الحمل على المحاور (طن)', 'عدد المحاور', 'الحد القانوني', 'الشكل في الملحق', 'الحالة', 'الحمولة المسموحة', 'المصدر والتاريخ'].map(x => h('th', {}, x)))),
     h('tbody', {}, cfgs.map(c => h('tr', { style: c.verified ? '' : 'background:rgba(224,161,0,.18)' }, h('td', { dir: 'ltr' }, c.code), h('td', {}, c.title), h('td', { dir: 'ltr' }, (c.axles || []).join(' + ')), h('td', {}, c.count), h('td', {}, h('b', {}, (c.effective != null ? c.effective : c.tons) + ' طن'), c.provisional ? h('div', { class: 'muted' }, 'مؤقت (المطبوع ' + c.tons + ')') : null), h('td', {}, c.vehicle || ''), h('td', {}, note(c)), h('td', {}, c.impossible ? h('b', { style: 'color:#b00020' }, 'مستحيل — الفارغ ' + c.tare_tons + ' طن') : h('span', {}, (c.payload_allowed != null ? c.payload_allowed + ' طن' : '—'), c.tare_estimate ? h('small', { class: 'muted' }, ' (فارغ تقديري ' + c.tare_tons + ')') : null)), h('td', { class: 'muted', dir: 'ltr' }, (d.source_url || '').replace(/^https?:\/\//, '') + ' · ' + (d.source_read_at || ''))))));
+  const PR = d.params || {}; const pv = (k, dv) => (PR[k] && PR[k].value != null ? PR[k].value : dv); const psrc = (k) => (PR[k] ? (PR[k].source || '') + ' · ' + (PR[k].read_at || '') : '');
+  const bands = h('div', { class: 'panel', style: 'margin:8px 0' }, h('h4', {}, 'حدود الزيادة والعقوبة'),
+    h('ul', { style: 'margin:4px 0;padding-inline-start:18px' },
+      h('li', {}, 'السماح: ' + pv('grace_pct', 5) + '% — بدون رسوم. ', h('small', { class: 'muted', dir: 'ltr' }, psrc('grace_pct'))),
+      h('li', {}, 'من ' + pv('grace_pct', 5) + '% لحد ' + pv('block_pct', 30) + '% — ' + pv('fine_egp_per_ton', 35) + ' جنيه على كل طن زيادة (تكاليف دراسة فنية شاملة الضريبة). ', h('small', { class: 'muted', dir: 'ltr' }, psrc('fine_egp_per_ton'))),
+      h('li', {}, 'فوق ' + pv('block_pct', 30) + '% — مخالفة قانون المرور 50–200 جنيه + منع من الكباري. ', h('small', { class: 'muted', dir: 'ltr' }, psrc('block_pct')))));
+  const sel = h('select', { 'aria-label': 'تكوين المحاور' }, cfgs.map(c => h('option', { value: c.code }, c.code + ' — ' + (c.effective != null ? c.effective : c.tons) + ' طن')));
+  const iTare = h('input', { type: 'number', min: '0', step: '0.1', placeholder: 'الوزن الفارغ (طن)', style: 'width:150px' });
+  const iLoad = h('input', { type: 'number', min: '0', step: '0.1', placeholder: 'الوزن المحمّل (طن)', style: 'width:150px' });
+  const out = h('div', { style: 'margin-top:6px;font-weight:700' }, '—');
+  const calc = () => {
+    const c = cfgs.find(x => x.code === sel.value); const lim = c ? Number(c.effective != null ? c.effective : c.tons) : 0;
+    const t = Number(iTare.value || 0), l = Number(iLoad.value || 0), gross = Math.round((t + l) * 100) / 100;
+    if (!lim || !gross) { out.textContent = '—'; return; }
+    const pct = Math.round((gross - lim) / lim * 10000) / 100, over = Math.round((gross - lim) * 100) / 100;
+    const g = pv('grace_pct', 5), b = pv('block_pct', 30), f = pv('fine_egp_per_ton', 35);
+    const bandTxt = pct <= 0 ? 'داخل الحد' : pct <= g ? 'سماح بدون رسوم' : pct <= b ? 'غرامة' : 'ممنوع — مخالفة مرور + منع من الكباري';
+    const feeTxt = pct <= 0 ? 'مفيش رسوم' : pct <= g ? 'مفيش رسوم' : pct <= b ? Math.round(over * f) + ' جنيه (' + over + ' طن × ' + f + ')' : 'مش مسموح';
+    out.textContent = 'الإجمالي ' + gross + ' طن · الحد ' + lim + ' طن · الزيادة ' + (pct > 0 ? pct + '%' : '0%') + ' · ' + bandTxt + ' · ' + feeTxt;
+  };
+  [sel, iTare, iLoad].forEach(x => x.addEventListener('input', calc));
+  const calculator = h('div', { class: 'panel', style: 'margin:8px 0' }, h('h4', {}, 'آلة حساب الزيادة'),
+    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, sel, iTare, iLoad), out);
   const conflicts = cfgs.filter(c => !c.verified);
   const ladTbl = h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['الحالة', 'الحد', 'اللي بيحصل'].map(x => h('th', {}, x)))),
     h('tbody', {}, lad.map(l => h('tr', {}, h('td', {}, l.label), h('td', {}, l.band === 'ok' ? 'الوزن لحد الحد' : l.band === 'grace' ? 'من الحد لحد +5%' : l.band === 'fine' ? 'من +5% لحد +25%' : 'أكتر من +25%'), h('td', {}, l.note)))));
   main.append(h('h2', {}, 'حدود الحمولة القانونية — ملحق (أ)'),
     h('p', { class: 'muted' }, 'المصدر: ' + (d.source || 'ملحق (أ)') + (d.source_url ? ' — ' + d.source_url : '') + (d.source_read_at ? ' — قراءة ' + d.source_read_at : '') + '. الحد القانوني بيتحدد تلقائيًا من تكوين محاور الشاحنة، والحد القانوني بيتحدد تلقائيًا من تكوين محاور الشاحنة — مفيش رقم حمولة مكتوب بإيد.'),
     h('div', { class: 'info', style: 'margin:8px 0' }, 'شاحنات مسجّلة بتكوين محاور: ' + withCfg + ' من ' + trucks.length + '. اللي مالوش تكوين، حده القانوني مش معروف والنظام بيقولها صريحة بدل ما يخمّن.'),
-    h('h3', {}, 'الجدول (13 تكوين)'), tbl,
+    bands, calculator, h('h3', {}, 'الجدول (13 تكوين)'), tbl,
     conflicts.length ? h('div', { class: 'err', style: 'margin:8px 0;padding:10px;border:2px solid #b00020;border-radius:8px' }, h('b', {}, 'تعارض مسجّل في الصورة: '), conflicts.map(c => h('div', {}, c.code + ': ' + c.note))) : null,
     h('h3', {}, 'شروط الملحق'), h('ul', {}, rules.map(r => h('li', {}, r))),
     h('h3', {}, 'سلّم العقوبات'), ladTbl,
