@@ -1153,7 +1153,7 @@ async function apiInner(req, res, url) {
     return send(res, 200, { verify_code: v.verify_code, version: v.version, latest: v.latest });   // فلترة صارمة: التحقق العام ما يرجّعش غير الثلاث حقول دول مهما رجّعت verifyPublic
   }
   if (p[0] === 'webauthn' && method === 'POST' && /^(?:login-|client-error$)/.test(String(p[1] || ''))) { if (await require('./webauthn').publicRoute({ req, res, p, method, send, readBody, HttpErr, ip, newSession, ckNameFor, SESSION_DAYS, SESSION_DAYS_KNOWN })) return; }   /* 2026-12-12: دخول بالبصمة (passkey) — عام، وكلمة المرور تفضل البديل */
-  if (method !== 'GET' && req.headers['x-requested-with'] !== 'app') throw forbid('طلب غير صالح');
+  if (method !== 'GET' && req.headers['x-requested-with'] !== 'app' && !req.headers['x-api-key'] && !req.headers['authorization']) throw forbid('طلب غير صالح');   // 2026-12-15: الهيدر للكوكي بس — طلبات مفتاح API مش بكوكي
   const staffGoogle = async (g, b) => {   // دخول موظف/مالك بجوجل: إيميل @diziel.app مؤكد من جوجل ومطابق للمسجل على الحساب. أي إيميل غير مسجل يترفض. شروط الجهاز والتحقق بخطوتين زي الدخول العادي
     const dom = String(D.getSettings().staff_google_domain || 'diziel.app').toLowerCase(); const em = String(g.email || '').toLowerCase();
     const rows = D.db.prepare("SELECT * FROM users WHERE LOWER(TRIM(email))=? AND role NOT IN ('portal','driver','applicant','agent')").all(em);
