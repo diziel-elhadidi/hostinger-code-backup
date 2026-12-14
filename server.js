@@ -768,7 +768,7 @@ function demoPrefFor(u) {
   D.db.exec('CREATE TABLE IF NOT EXISTS demo_pref (username TEXT PRIMARY KEY, on_ INTEGER NOT NULL DEFAULT 0, at TEXT)');
   const _un = String(u.username || '').toLowerCase();
   const r = D.db.prepare('SELECT on_ FROM demo_pref WHERE username=?').get(_un);
-  if (!r && DEFAULT_DEMO_VIEW.includes(_un)) return { on: true, default_on: true };   // مفيش اختيار محفوظ → مفتوح افتراضي للحسابين
+  if (!r) return { on: true, default_on: true };   // 2026-12-14: التجريبي ظاهر افتراضيًا لكل المستخدمين من السيرفر   // مفيش اختيار محفوظ → مفتوح افتراضي للحسابين
   return { on: !!(r && r.on_) };
 }
 function demoDataFor() {
@@ -1555,7 +1555,7 @@ async function api(req, res, url) {
       var pr = D.db.prepare("SELECT o.code, o.status, (SELECT COUNT(*) FROM incidents i WHERE i.operation = o.code" + _incW + ") inc_n, (SELECT COUNT(*) FROM shortages s WHERE s.operation = o.code AND s.status NOT IN ('معتمد','ملغى')) sh_n FROM operations o WHERE o.status NOT IN ('مقفلة مالياً','ملغاة') ORDER BY (inc_n + sh_n) DESC LIMIT 40").all();
       out.dashboard.ops_problems = pr.filter(function (x) { return ((+x.inc_n || 0) + (+x.sh_n || 0)) > 0; }).slice(0, 10); } catch (e) { }
 
-    if (out.dashboard.finance) { try { const st = require('./statements'); const showTest = u.role === 'admin' && url.searchParams.get('show_test') === '1'; out.income = Object.assign(st.incomeStatement(null, null, null, showTest), showTest ? { demo_included: true } : {}); } catch { out.income = null; } }
+    if (out.dashboard.finance) { try { const st = require('./statements'); const _stq = url.searchParams.get('show_test'); const showTest = u.role === 'admin' && (_stq === '1' || (_stq == null && demoPrefFor(u).on)); out.income = Object.assign(st.incomeStatement(null, null, null, showTest), showTest ? { demo_included: true } : {}); } catch { out.income = null; } }
     if (u.role === 'admin') { try { out.sec_alerts = secAlertsFor(u); } catch { } try { out.demo_pref = demoPrefFor(u); } catch { } try { out.demo_data = demoDataFor(); } catch { } }
     return send(res, 200, out);
   }
