@@ -16,7 +16,7 @@ const REFERENCE = ['settings', 'ui_lists', 'axle_configs', 'trailer_types', 'car
   'places', 'geo_city', 'geo_places', 'place_geo', 'geo_crossing', 'geo_alias', 'geo_nocoords', 'geo_cache', 'place_distances', 'place_docs', 'client_places',
   'lic_services', 'lic_settings', 'gl_accounts', 'dept', 'dept_owners', 'dept_staff', 'dept_party', 'perm_grant', 'perm_shadow',
   'features', 'feature_proofs', 'guide_steps', 'contract_templates', 'check_rules', 'fx_rates', 'plan_weights', 'price_calibration', 'auto_rules',
-  'app_items', 'app_stages', 'apps', 'app_builds', 'signup_docs', 'legal_docs', 'employees', 'agents_meta',
+  'app_items', 'app_stages', 'apps', 'app_builds', 'signup_docs', 'legal_docs', 'employees', 'users', 'agents_meta',
   'leads', 'sales_quotes', 'sales_places', 'interactions', 'signups', 'signup_requests',
   'sessions', 'login_otp', 'trusted_devices', 'registered_devices', 'device_platforms', 'webauthn_chal', 'admin_login_log',
   'api_keys', 'api_idem', 'api_hook_log', 'api_audit', 'secrets_registry', 'secret_access_log', 'sec_confirm', 'sec_platforms', 'hq_grants',
