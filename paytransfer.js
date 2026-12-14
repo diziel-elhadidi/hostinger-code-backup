@@ -8,7 +8,9 @@ const D = require('./db');
 const EX = require('./extras');
 const K = require('./compute');
 
-const CHANNELS = ['تحويل بنكي', 'إنستاباي', 'فودافون كاش'];
+const DEFAULT_CHANNELS = ['تحويل بنكي', 'إنستاباي', 'فودافون كاش'];
+// 2026-12-14: القنوات بتتقرا من قايمة طرق الدفع في الإعدادات — مصدر واحد للحقيقة، والافتراضي التلاتة دي لو القايمة فاضية
+function channels() { try { const s = D.getSettings(); const l = s && s.lists && s.lists.payment_methods; return Array.isArray(l) && l.length ? l.slice() : DEFAULT_CHANNELS.slice(); } catch (e) { return DEFAULT_CHANNELS.slice(); } }
 const PENDING = 'مستني تأكيد التحويل';
 const PAID = 'مدفوع';
 const REJECTED = 'مرفوض';
@@ -99,7 +101,7 @@ function accounts(includeOff) {
 function saveAccount(u, b, bad) {
   up();
   const channel = String(b.channel || '').trim();
-  if (!CHANNELS.includes(channel)) throw bad('اختار نوع الحساب');
+  if (!channels().includes(channel)) throw bad('اختار نوع الحساب');
   const f = (k) => (b[k] == null || b[k] === '' ? null : String(b[k]).trim().slice(0, 120));
   const lim = (k) => (b[k] == null || b[k] === '' ? null : Math.max(0, r2(num(b[k]))));
   const id = b.id ? Number(b.id) : null;
@@ -150,7 +152,7 @@ function create(u, partyCode, b, bad, forbid, nf) {
   if (!info) throw nf('الطلب غير موجود');
   if (String(info.client) !== String(partyCode)) throw forbid('الطلب ده مش على حسابك');
   const channel = String(b.channel || '').trim();
-  if (!CHANNELS.includes(channel)) throw bad('اختار طريقة الدفع');
+  if (!channels().includes(channel)) throw bad('اختار طريقة الدفع');
   const amount = r2(num(b.amount));
   if (!(amount > 0)) throw bad('اكتب المبلغ اللي حوّلته');
   if (!(info.due > 0)) throw bad('الطلب ده محصّل بالكامل — مفيش مبلغ مستحق عليه');
@@ -286,15 +288,18 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (String(info.client) !== String(u.party)) throw forbid('الطلب ده مش على حسابك');
       const on = enabled();
       const ch = String(q.get('channel') || '');
-      const pv = on && CHANNELS.includes(ch) ? pick(ch, info.due) : null;
+      const pv = on && channels().includes(ch) ? pick(ch, info.due) : null;
+      // من غير `channel`: كل القنوات المفعّلة. من غيره كانت الشاشة بترجع فاضية
+      // والعميل مش عارف يحوّل على إيه.
+      const accs = !on ? [] : (ch ? (channels().includes(ch) ? accounts(false).filter((a) => a.channel === ch) : []) : accounts(false));
       return send(res, 200, {
         enabled: on,
         operation: info.operation, due: info.due, cur: info.cur, cst: info.cst,
         ref: nextRef(info.operation),
         channel: ch || null,
         pay_number: pv ? (pv.address || pv.account_no || pv.iban || '') : '',
-        no_number: !!(on && CHANNELS.includes(ch) && !pv),
-        accounts: on && CHANNELS.includes(ch) ? accounts(false).filter((a) => a.channel === ch).map((a) => ({ id: a.id, channel: a.channel, holder: a.holder, bank: a.bank, account_no: a.account_no, iban: a.iban, address: a.address, note: a.note })) : [],
+        no_number: !!(on && channels().includes(ch) && !pv),
+        accounts: accs.map((a) => ({ id: a.id, channel: a.channel, holder: a.holder, bank: a.bank, account_no: a.account_no, iban: a.iban, address: a.address, note: a.note })),
         state: stateOf(info.operation),
       }), true;
     }
@@ -337,4 +342,4 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   throw nf();
 }
 
-module.exports = { CHANNELS, PENDING, PAID, REJECTED, CFG, route, numbers, pick, ensure, enabled, setEnabled, accounts, saveAccount, opInfo, nextRef, stateOf, create, mine, queue, get, receipt, confirm, reject };
+module.exports = { CHANNELS: DEFAULT_CHANNELS, channels, PENDING, PAID, REJECTED, CFG, route, numbers, pick, ensure, enabled, setEnabled, accounts, saveAccount, opInfo, nextRef, stateOf, create, mine, queue, get, receipt, confirm, reject };
