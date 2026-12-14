@@ -136,10 +136,13 @@ const RULES = [
 const TARE_EST = { flatbed: { tons: 20, source: 'تقدير محمد 2026-12-14', estimate: true }, tipper: { tons: 30, source: 'تقدير محمد 2026-12-14', estimate: true } };
 function tareFor(row) {
   const txt = String(row.vehicle || '') + ' ' + String(row.title || '');
+  const limit = Number(row.effective_tons != null ? row.effective_tons : row.printed_tons);
+  if (!(limit >= 40)) return { tons: null, source: 'محتاج وزن فارغ من رخصة/فحص العربية', estimate: false };
   return /قلاب/.test(txt) ? TARE_EST.tipper : TARE_EST.flatbed;
 }
 function payloadFor(row) {
   const t = tareFor(row), axles = row.axles || [], limit = Number(row.effective_tons != null ? row.effective_tons : row.printed_tons);
+  if (t.tons == null) return { payload_allowed: null, tare_tons: null, tare_source: t.source, tare_estimate: false, axle_payload: null, impossible: false };
   const sumAx = axles.reduce((a, b) => a + Number(b || 0), 0) || 1;
   const per = axles.map(a => Math.round((Number(a || 0) - t.tons * Number(a || 0) / sumAx) * 100) / 100);
   const allowed = Math.round(per.reduce((a, b) => a + Math.max(0, b), 0) * 100) / 100;
