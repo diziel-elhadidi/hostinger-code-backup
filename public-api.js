@@ -127,7 +127,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   // ===== إدارة المفاتيح من الداشبورد (جلسة أدمن/تنفيذي) =====
   if (p[0] === 'apikeys') {
     if (!u) throw new HttpErr(401, 'سجّل الدخول');
-    if (method !== 'GET' && req.headers['x-requested-with'] !== 'app') throw forbid('طلب غير صالح');
+    // 2026-12-15: حماية CSRF للكوكي بس — طلب بمفتاح API (X-API-Key/Bearer) مش بيتبعت بكوكي فمش محتاج الهيدر
+    if (method !== 'GET' && req.headers['x-requested-with'] !== 'app' && !req.headers['x-api-key'] && !req.headers['authorization']) throw forbid('طلب غير صالح');
     if (!['admin', 'executive'].includes(u.role)) throw forbid('إدارة مفاتيح الـAPI للإدارة فقط');
     const isOwner = require('./backupx').isOwner(u);
     const checkPw = (b) => { const r = D.db.prepare('SELECT salt,hash FROM users WHERE id=?').get(u.id); if (!b || !D.checkPw(String(b.account_password || ''), r.salt, r.hash)) throw forbid('كلمة مرور الحساب غير صحيحة'); };
