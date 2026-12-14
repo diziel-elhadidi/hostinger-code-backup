@@ -6405,11 +6405,17 @@ async function pagePlaces(main) {
     let d; try { d = await api('places'); } catch (e) { pageErr(main, e, draw); return; }
     const rows = d.rows || [];
     main.replaceChildren(
-      h('div', { class: 'head' }, h('h2', {}, 'الأماكن'), h('span', { class: 'sp' }), h('button', { class: 'btn', onclick: () => placeForm(null, draw) }, '+ مكان جديد')),
+      (() => {
+        const SPECIAL = ['PL-001', 'PL-002'];   // اسم اختبار + اسم الشركة — مستثنيين من عدّاد «ناقص ترجمة»
+        const miss = rows.filter(r => !String(r.name_en || '').trim() && !SPECIAL.includes(r.code));
+        return h('div', { class: 'head' }, h('h2', {}, 'الأماكن'), h('span', { class: 'sp' }),
+          h('button', { class: 'btn ghost sm' + (S.plMissOnly ? ' on' : ''), onclick: () => { S.plMissOnly = !S.plMissOnly; draw(); } }, 'ناقص ترجمة (' + miss.length + ')'),
+          h('button', { class: 'btn', onclick: () => placeForm(null, draw) }, '+ مكان جديد'));
+      })(),
       h('p', { class: 'muted' }, 'المكان بيتخزن مرة واحدة ويتستخدم في كل الشحنات بعده. وصف العنوان بالعربي إلزامي، والإحداثيات لوحدها مش كفاية.'),
-      rows.length ? h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, h('tr', {}, ['الكود', 'الاسم', 'النوع', 'الإحداثيات', 'جهة الاتصال', 'المستندات', ''].map(x => h('th', {}, x)))),
-        h('tbody', {}, rows.map(r => h('tr', {},
-          h('td', { dir: 'ltr' }, r.code), h('td', {}, r.name), h('td', {}, r.kind || ''),
+      rows.length ? h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, h('tr', {}, ['الكود', 'الاسم', 'الاسم الإنجليزي', 'النوع', 'الإحداثيات', 'جهة الاتصال', 'المستندات', ''].map(x => h('th', {}, x)))),
+        h('tbody', {}, (S.plMissOnly ? rows.filter(r => !String(r.name_en || '').trim() && !['PL-001', 'PL-002'].includes(r.code)) : rows).map(r => h('tr', {},
+          h('td', { dir: 'ltr' }, r.code), h('td', {}, r.name), h('td', { dir: 'ltr' }, String(r.name_en || '').trim() || h('span', { class: 'badge', style: 'background:#FFE699' }, 'ناقص ترجمة')), h('td', {}, r.kind || ''),
           h('td', { dir: 'ltr' }, r.lat != null && r.lng != null ? (+r.lat).toFixed(4) + ', ' + (+r.lng).toFixed(4) : '—'),
           h('td', {}, [r.contact_name, r.contact_phone].filter(Boolean).join(' • ') || '—'),
           h('td', {}, plBadge(r)),
@@ -6484,6 +6490,7 @@ async function pagePlacesHub(main) {
 function placeForm(pl, after) {
   const isNew = !pl;
   const nm = h('input', { value: pl ? pl.name || '' : '', placeholder: 'مثال: مصنع العاشر — بوابة 2', maxlength: 120 });
+  const nme = h('input', { value: pl ? pl.name_en || '' : '', placeholder: 'English name (e.g. 10th of Ramadan Plant — Gate 2)', dir: 'ltr', maxlength: 120 });   // 2026-12-15: الاسم الإنجليزي
   const sty = h('select', {}, SITE_TYPES.map(k => h('option', { value: k, selected: (pl && (pl.site_type || 'موقع تحميل/تنزيل') === k) ? '' : null }, k)));
   const rgn = h('input', { value: pl ? pl.region || '' : '', placeholder: 'المنطقة: القاهرة الكبرى، الدلتا، الصعيد…', maxlength: 80 });
   const kd = h('select', {}, PLACE_KINDS.map(k => h('option', { value: k, selected: pl && pl.kind === k ? '' : null }, k)));
@@ -6509,13 +6516,13 @@ function placeForm(pl, after) {
       setTimeout(() => map.invalidateSize(), 80);
     } catch (e) { mapEl.replaceChildren(h('div', { class: 'muted' }, 'الخريطة مش راضية تتحمل — اكتب الإحداثيات يدويًا في الخانتين.')); lat.readOnly = false; lng.readOnly = false; }
   }, 120);
-  const body = h('div', { class: 'form' }, h('label', {}, 'اسم المكان'), nm, h('label', {}, 'نوع المكان'), sty, h('label', {}, 'المنطقة'), rgn, h('label', {}, 'تحميل / تنزيل'), kd, h('label', {}, 'وصف العنوان (إلزامي)'), ds,
+  const body = h('div', { class: 'form' }, h('label', {}, 'اسم المكان'), nm, h('label', {}, 'الاسم الإنجليزي (يتعرض للمستخدم الإنجليزي)'), nme, h('label', {}, 'نوع المكان'), sty, h('label', {}, 'المنطقة'), rgn, h('label', {}, 'تحميل / تنزيل'), kd, h('label', {}, 'وصف العنوان (إلزامي)'), ds,
     h('label', {}, 'الموقع على الخريطة'), mapEl, hint, h('div', { style: 'display:flex;gap:8px' }, lat, lng),
     h('label', {}, 'جهة الاتصال'), cn, cp, h('label', {}, 'مواعيد العمل'), wh, h('label', {}, 'ملاحظات'), nt, err);
   modal(isNew ? 'مكان جديد' : 'تعديل مكان — ' + pl.code, body, [h('button', { class: 'btn', onclick: async () => {
     if (!nm.value.trim()) { err.textContent = 'اسم المكان مطلوب'; nm.focus(); return; }
     if (!ds.value.trim()) { err.textContent = 'وصف العنوان بالعربي إلزامي — الإحداثيات لوحدها مش كفاية. اكتب علامة توصل المكان.'; ds.focus(); return; }
-    const payload = { name: nm.value, site_type: sty.value, region: rgn.value, kind: kd.value, addr_desc: ds.value, lat: lat.value, lng: lng.value, contact_name: cn.value, contact_phone: cp.value, work_hours: wh.value, notes: nt.value };
+    const payload = { name: nm.value, name_en: nme.value, site_type: sty.value, region: rgn.value, kind: kd.value, addr_desc: ds.value, lat: lat.value, lng: lng.value, contact_name: cn.value, contact_phone: cp.value, work_hours: wh.value, notes: nt.value };
     try { await api(isNew ? 'places' : 'places/' + encodeURIComponent(pl.code), { method: 'POST', body: payload }); closeModal(); toast(isNew ? 'اتسجل المكان' : 'اتحفظ التعديل'); after && after(); } catch (e) { err.textContent = e.message; }
   } }, 'حفظ')], 620);
 }
