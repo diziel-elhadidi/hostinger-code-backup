@@ -84,7 +84,7 @@ function quotesView(a) {
 }
 
 // ---------- الوكيل ----------
-const AGENT_CLAIM = ['links', 'invites', 'trucks', 'truck-requests', 'changes', 'prices', 'fleet', 'quotes', 'own-trucks', 'car-account', 'car-entries'];
+const AGENT_CLAIM = ['links', 'invites', 'trucks', 'truck-requests', 'changes', 'prices', 'fleet', 'quotes', 'own-trucks', 'car-account', 'car-entries', 'owners'];
 async function agentRoutes(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf, prepare } = ctx;
   const a = myAgent(u); if (!a) throw forbid('هذه الصفحة لحسابات الوكلاء فقط');
@@ -110,6 +110,7 @@ async function agentRoutes(ctx) {
   }
   if (p1 === 'prices' && method === 'GET') return send(res, 200, { prices: L.marginsFor('agent', a.code) }), true;
   if (p1 === 'fleet' && method === 'GET') return send(res, 200, fleetView(a)), true;
+  if (p1 === 'owners' && method === 'GET') return send(res, 200, require('./linking').agentOwners(a.code)), true;   // 2026-12-15: الملاك اللي تحت وكالة الوكيل
   if (p1 === 'quotes' && method === 'GET') return send(res, 200, { quotes: quotesView(a) }), true;
   if (p1 === 'own-trucks' && method === 'POST') {   // عربية باسم الوكيل نفسه: بتتسجّل على طرف المورد بتاعه وتستنى اعتماد الإدارة زي أي عربية
     const own = ensureOwnParty(a, u.username);   // الوكيل بيسجّل عربية باسمه: طرف المورد بتاعه بيتعمل تلقائي أول مرة
