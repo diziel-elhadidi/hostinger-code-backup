@@ -263,7 +263,7 @@ function portalReply(ctx, x, code, b) {
   const q = one(code); if (!q || q.supplier !== x.p.code) throw nf('طلب عرض السعر غير موجود');
   if (b.cancel === true) return withdraw(q, x.c, u, String(b.note || '').trim().slice(0, 300), bad);
   // طلب فات ميعاده أو المورد اعتذر عنه: مفيش سعر جديد ولا تعديل — لا من الشاشة ولا من الـAPI
-  if (b.decline !== true) { if (isLate(q, D.now())) throw bad('فات ميعاد الرد على الطلب ده، فمش هينفع تبعت أو تعدّل سعر. كلّم الشركة.'); if (q.status === ST.declined) throw bad('لقد اعتذرت عن هذا الطلب، فلا يمكنك إرسال سعر عليه. تواصل مع الشركة إن أردت العودة.'); }
+  if (b.decline !== true) { if (isLate(q, D.now())) throw bad('فات ميعاد الرد على الطلب ده، فمش هينفع تبعت أو تعدّل سعر. كلّم الشركة.'); if (q.status === ST.declined) throw bad('انت اعتذرت عن الطلب ده خلاص، فمش هينفع تبعت سعر عليه. كلّم الشركة لو عايز ترجع.'); }
   if (b.agree_client === true) { if (!(q.client_counter > 0)) throw bad('مفيش سعر مقترح من العميل على العرض ده.'); const sp2 = supplierPriceFor(q, x.c.maps.off.get(q.offer), q.client_counter); if (sp2 == null) throw bad('مش قادرين نحسب سعرك من اقتراح العميل. كلّم الشركة.'); return applyReply(q, { price: sp2, basis: q.basis || BASIS[0], trucks: q.trucks, available_date: q.available_date, valid_until: q.valid_until, note: 'قبلت سعر العميل' }, x.c, u.username, VIA[0], bad, { agreed: false }); }   // المورد قبل سعر العميل
   if (b.accept === true) { if (!(q.target > 0)) throw bad('مفيش سعر معروض عليك في الطلب ده. ابعت سعرك.'); return applyReply(q, { price: q.target, basis: BASIS[0], trucks: b.trucks, available_date: b.available_date, note: b.note }, x.c, u.username, VIA[0], bad, { agreed: true }); }   // المورد قبل السعر المعروض
   return applyReply(q, b, x.c, u.username, VIA[0], bad);
@@ -301,7 +301,7 @@ function supplierPriceFor(q, f, C) {   // سعر المورد اللي يخلي 
 function clientCounter(ctx, x, offerCode, quoteCode, b) {
   const { u, bad, forbid, nf } = ctx; if (!x.perms.offers) throw forbid('حسابك مالوش صلاحية التفاوض على عرض السعر. كلّم الشخص المفوَّض في مؤسستك.');
   const c = x.c; const f = c.maps.off.get(offerCode); if (!f || f.client !== x.p.code || f.market !== 'نعم' || !AP.isApproved(f)) throw nf('الطلب غير موجود'); if (OFFER_CLOSED.includes(f.status)) throw bad('الطلب اتقفل');
-  const q = one(quoteCode); if (!q || q.offer !== f.code || q.price == null) throw nf('العرض غير موجود'); if (q.status !== ST.replied) throw bad('هذا العرض غير متاح للتفاوض الآن');
+  const q = one(quoteCode); if (!q || q.offer !== f.code || q.price == null) throw nf('العرض غير موجود'); if (q.status !== ST.replied) throw bad('العرض ده مش متاح للتفاوض دلوقتي');
   const cur = clientPrice(q, f); const v = money(b.counter); if (!(v > 0)) throw bad('اكتب السعر اللي تقترحه.');
   if (cur != null && v >= cur) throw bad(`اقتراحك لازم يكون أقل من ${egp(cur, f)} للشاحنة.`);
   const note = String(b.note || '').trim().slice(0, 300); const now = D.now(); const spn = (c.maps.par.get(q.supplier) || {}).name || q.supplier;
@@ -314,10 +314,10 @@ function clientDecide(ctx, x, offerCode, quoteCode, b) {
   const { u, bad, forbid, nf } = ctx; if (!x.perms.offers) throw forbid('حسابك مالوش صلاحية اختيار عرض السعر. كلّم الشخص المفوَّض في مؤسستك.');
   const c = x.c; const f = c.maps.off.get(offerCode); if (!f || f.client !== x.p.code || f.market !== 'نعم' || !AP.isApproved(f)) throw nf('الطلب غير موجود'); if (OFFER_CLOSED.includes(f.status)) throw bad('الطلب اتقفل');
   const q = one(quoteCode); if (!q || q.offer !== f.code || q.price == null) throw nf('العرض غير موجود'); const rows = byOffer(f.code); const name = 'العميل: ' + who(u);
-  if (b.ok !== true) { if (q.status !== ST.replied) throw bad('هذا العرض غير متاح الآن'); const note = String(b.note || '').trim().slice(0, 300);
+  if (b.ok !== true) { if (q.status !== ST.replied) throw bad('العرض ده مش متاح دلوقتي'); const note = String(b.note || '').trim().slice(0, 300);
     D.tx(() => { set(q.code, { status: ST.lost, decided_by: name, decided_at: D.now(), decision_note: 'رفض العميل' + (note ? ': ' + note : '') }); PL.add(PL.CLI, 'رفض العميل', f, { price: clientPrice(q, f), trucks: q.trucks, via: 'تطبيق العميل', by: who(u), ref: q.code }); D.audit(u.username, 'quote_client_reject', 'offers', f.code, { quote: q.code, supplier: q.supplier, note: note || undefined }); }); toSupplier(q.supplier, { title: 'لم يتم اختيار عرضك', body: `${routeTxt(f)}: العميل اختار عرض تاني أو رفض العرض.`, tag: q.code }); return { ok: true }; }
   const afterDeadline = expired(q);   // قرار محمد 2026-12-07 عبر Main: العرض المنتهي تحذير مش منع — القبول بيعدّي ويتسجّل إنه كان بعد الميعاد
-  if (q.status !== ST.replied) throw bad(q.status === ST.accepted ? 'اخترت العرض ده بالفعل' : 'هذا العرض غير متاح الآن. حدّث الصفحة.');
+  if (q.status !== ST.replied) throw bad(q.status === ST.accepted ? 'اخترت العرض ده بالفعل' : 'العرض ده مش متاح دلوقتي. حدّث الصفحة.');
   if (taken(rows) >= need(f)) throw bad('اخترت عدد الشاحنات المطلوب بالفعل');
   const price = clientPrice(q, f); if (b.price == null || Math.abs(+b.price - price) > 0.005) throw bad('سعر العرض اتغيّر. راجع السعر الجديد واختار تاني.');
   let r; D.tx(() => { r = doAccept(q, f, rows, name, 'العميل', null); if (r.covered) closeRest(f.code, name); syncOffer(c.maps.off.get(f.code), c, u.username, who(u), 'العميل اختار عرض من تطبيقه'); PL.add(PL.CLI, 'قبول العميل', f, { price: r.client_price, trucks: r.take, via: 'تطبيق العميل', by: who(u), ref: q.code, final: 1 }); D.audit(u.username, 'quote_client_accept', 'offers', f.code, { quote: q.code, supplier: q.supplier, client_price: r.client_price, trucks: r.take, after_deadline: afterDeadline || undefined }); });
@@ -394,10 +394,10 @@ async function route(ctx) {
     D.bump(); return send(res, 200, { ok: true, closed: n }), true;
   }
   const q = one(p[1]); if (!q) throw nf('طلب عرض السعر غير موجود'); const act = p[2]; const note = String(b.note || b.reason || '').trim().slice(0, 300); const now = D.now(); const f = c.maps.off.get(q.offer);
-  if (act === 'reply') { if (!ENTER.includes(u.role)) { try { require('./agent-actions').log(D, { agent: u.username, action: 'quote_reply', target: q.code, allowed: 0, reason: 'الحساب مش إدارة ولا تشغيل', source: 'quotes.js:397' }); } catch (e) {} throw forbid('تسجيل سعر المورد بالنيابة عنه للإدارة والتشغيل'); } const via = VIA.includes(b.via) && b.via !== VIA[0] ? b.via : 'مكالمة'; return send(res, 200, applyReply(q, b, c, u.username, via, bad, { actor: u })), true; }
+  if (act === 'reply') { if (!ENTER.includes(u.role)) throw forbid('تسجيل سعر المورد بالنيابة عنه للإدارة والتشغيل'); const via = VIA.includes(b.via) && b.via !== VIA[0] ? b.via : 'مكالمة'; return send(res, 200, applyReply(q, b, c, u.username, via, bad, { actor: u })), true; }
   if (act === 'offer') {                                          // الشركة تعرض سعر على المورد (أو ترد على سعره بسعر مقابل): المورد يقبل أو يرفض أو يقترح سعر تاني
-    if (!ENTER.includes(u.role)) { try { require('./agent-actions').log(D, { agent: u.username, action: 'quote_offer', target: q.code, allowed: 0, reason: 'الحساب مش إدارة ولا تشغيل', source: 'quotes.js:399' }); } catch (e) {} throw forbid('عرض سعر على المورد للإدارة والتشغيل'); } if (!OPEN.includes(q.status)) throw bad('العرض ده اتبتّ فيه'); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('الطلب اتقفل');
-    const t = targetOf(b, bad); if (!t) throw bad('اكتب السعر اللي هتعرضه على المورد'); try { require('./agent-actions').log(D, { agent: u.username, action: 'quote_offer', target: q.code, allowed: 1, reason: 'إدارة أو تشغيل', source: 'quotes.js:400' }); } catch (e) {}
+    if (!ENTER.includes(u.role)) throw forbid('عرض سعر على المورد للإدارة والتشغيل'); if (!OPEN.includes(q.status)) throw bad('العرض ده اتبتّ فيه'); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('الطلب اتقفل');
+    const t = targetOf(b, bad); if (!t) throw bad('اكتب السعر اللي هتعرضه على المورد');
     D.tx(() => { set(q.code, { target: t, target_at: now, target_by: who(u), agreed: 0, status: q.status === ST.declined ? ST.wait : q.status, updated_at: now }); D.audit(u.username, 'quote_counter', 'offers', q.offer, { quote: q.code, supplier: q.supplier, target: t }); });
     toSupplier(q.supplier, { title: 'عرض سعر من الشركة', body: `${routeTxt(f)}: السعر المعروض ${egpS(t, f)} للشاحنة. اقبل أو اقترح سعرك.`, tag: q.code });
     return send(res, 200, { ok: true }), true; }

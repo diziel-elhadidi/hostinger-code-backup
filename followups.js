@@ -76,7 +76,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid }) {
   if (method === 'GET' && !p[1]) {
     if (!u) throw forbid('سجّل الدخول');
     if (!CAN_READ(u)) throw forbid('شاشة المتابعات لفرق التشغيل والإدارة');
-    if (!hasTable()) throw bad('شاشة المتابعات غير مفعّلة على هذا السيرفر (الجدول غير موجود)');
+    if (!hasTable()) throw bad('شاشة المتابعات لسه مش متفعّلة على السيرفر ده (الجدول مش موجود)');
     return send(res, 200, Object.assign(list(), { can: { create: CAN_CREATE(u), update: CAN_UPDATE(u) } })), true;
   }
   if (method === 'POST' && !p[1]) {
@@ -85,14 +85,14 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid }) {
     if (!CAN_CREATE(u) && !CAN_UPDATE(u)) throw forbid('إضافة أو تعديل المتابعات لفرق التشغيل والإدارة');
     const b = (await readBody(req, 100000)) || {};
     if (+b.id ? !CAN_UPDATE(u) : !CAN_CREATE(u)) throw forbid(+b.id ? 'مالكش صلاحية تعديل المتابعات' : 'مالكش صلاحية إضافة متابعة');
-    if (!hasTable()) throw bad('شاشة المتابعات غير مفعّلة على هذا السيرفر (الجدول غير موجود)');
+    if (!hasTable()) throw bad('شاشة المتابعات لسه مش متفعّلة على السيرفر ده (الجدول مش موجود)');
     return send(res, 200, { ok: true, row: save(u, b, bad) }), true;
   }
   if (method === 'POST' && p[1] === 'status' && p[2]) {
     if (req.headers['x-requested-with'] !== 'app') throw forbid('طلب غير صالح');
     if (!u) throw forbid('سجّل الدخول');
     if (!CAN_UPDATE(u)) throw forbid('مالكش صلاحية تغيير حالة المتابعة');
-    if (!hasTable()) throw bad('شاشة المتابعات غير مفعّلة على هذا السيرفر (الجدول غير موجود)');
+    if (!hasTable()) throw bad('شاشة المتابعات لسه مش متفعّلة على السيرفر ده (الجدول مش موجود)');
     const b = await readBody(req, 10000);
     return send(res, 200, { ok: true, row: setStatus(u, p[2], b.status, bad) }), true;
   }

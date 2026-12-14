@@ -4,32 +4,154 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>حذف الحساب — ديزل</title>
-<meta name="robots" content="index, follow">
-<link rel="stylesheet" href="/style.css">
 <style>
-body{margin:0;background:#f7f8fa;color:#14181f;font-family:Tajawal,Cairo,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.9}
-.wrap{max-width:860px;margin:0 auto;padding:32px 20px 80px;background:#fff;min-height:100vh;box-sizing:border-box}
-h1{font-size:26px;margin:0 0 6px} h2{font-size:19px;margin:28px 0 8px}
-p{margin:10px 0} ul{margin:10px 0;padding-inline-start:22px} li{margin:6px 0}
-.back{display:inline-block;margin-top:28px;color:#0a6c8f;text-decoration:none}
-@media(max-width:600px){.wrap{padding:20px 14px 60px}}
+:root{
+  --ink:#15181a; --muted:#5a6166; --rule:#e3e2dc; --panel:#faf8f2;
+  --accent:#9a6f14; --link:#0f4f47;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:#fff; color:var(--ink);
+  font-family:"Noto Sans Arabic","Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;
+  font-size:17px; line-height:1.9;
+}
+.wrap{max-width:780px; margin:0 auto; padding:28px 20px 72px}
+.top{display:flex; align-items:center; justify-content:space-between; gap:16px;
+  padding-bottom:18px; border-bottom:1px solid var(--rule)}
+.brand{font-size:20px; font-weight:700; letter-spacing:0}
+.brand span{color:var(--accent)}
+.lang{font-size:14px; color:var(--link); text-decoration:none; border:1px solid var(--rule);
+  border-radius:999px; padding:6px 14px; white-space:nowrap}
+.lang:hover{border-color:var(--link)}
+h1{font-size:32px; line-height:1.35; margin:34px 0 6px; font-weight:700}
+.updated{color:var(--muted); font-size:14px; margin:0 0 26px}
+p{margin:0 0 16px}
+.lead{font-size:18px; color:#22282b}
+.summary{background:var(--panel); border:1px solid var(--rule); border-radius:14px; padding:20px 22px; margin:0 0 34px}
+.summary h2{font-size:15px; margin:0 0 10px; color:var(--accent); letter-spacing:.02em}
+.summary ul{margin:0; padding-inline-start:20px}
+.summary li{margin:0 0 8px; font-size:16px; line-height:1.75}
+nav.toc{margin:0 0 40px; padding:0 0 26px; border-bottom:1px solid var(--rule)}
+nav.toc h2{font-size:13px; color:var(--muted); margin:0 0 12px; font-weight:600}
+nav.toc ol{margin:0; padding-inline-start:0; list-style:none; columns:2; column-gap:34px}
+nav.toc li{margin:0 0 7px; break-inside:avoid; font-size:15px}
+nav.toc a{color:var(--ink); text-decoration:none; border-bottom:1px solid transparent}
+nav.toc a:hover{border-bottom-color:var(--accent)}
+nav.toc .n{color:var(--accent); font-weight:600; margin-inline-end:8px}
+section{margin:0 0 40px; scroll-margin-top:24px}
+section>h2{font-size:23px; line-height:1.45; margin:0 0 14px; font-weight:700}
+section>h2 .n{color:var(--accent); font-weight:600; margin-inline-end:10px}
+h3{font-size:17px; margin:24px 0 6px; font-weight:700}
+ul.plain{margin:0 0 16px; padding-inline-start:22px}
+ul.plain li{margin:0 0 9px}
+dl.facts{margin:0 0 18px; display:grid; grid-template-columns:minmax(120px,auto) 1fr;
+  gap:10px 22px; background:var(--panel); border:1px solid var(--rule); border-radius:14px; padding:18px 20px}
+dl.facts dt{color:var(--muted); font-size:15px; margin:0}
+dl.facts dd{margin:0; font-size:16px; font-weight:600}
+dl.facts .num{direction:ltr; unicode-bidi:embed; display:inline-block}
+table.periods{width:100%; border-collapse:separate; border-spacing:0; margin:0 0 18px;
+  background:var(--panel); border:1px solid var(--rule); border-radius:14px; overflow:hidden; font-size:15.5px}
+table.periods td{text-align:start; vertical-align:top; padding:11px 14px; border-bottom:1px solid var(--rule); line-height:1.75}
+table.periods tr:last-child td{border-bottom:none}
+table.periods td:first-child{width:40%; font-weight:600}
+table.periods tr{break-inside:avoid; page-break-inside:avoid}
+.callout{border-inline-start:3px solid var(--accent); background:var(--panel);
+  padding:14px 18px; border-radius:0 10px 10px 0; font-weight:600; margin:4px 0 16px}
+[dir="rtl"] .callout{border-radius:10px 0 0 10px}
+footer{border-top:1px solid var(--rule); padding-top:22px; color:var(--muted); font-size:14px; line-height:1.8}
+footer a{color:var(--link)}
+@media (max-width:560px){
+  body{font-size:16px; line-height:1.85}
+  .wrap{padding:20px 16px 56px}
+  h1{font-size:26px; margin-top:26px}
+  section>h2{font-size:20px}
+  nav.toc ol{columns:1}
+  dl.facts{grid-template-columns:1fr; gap:4px 0}
+  dl.facts dd{margin-bottom:10px}
+  .summary{padding:16px 16px}
+}
+@media print{
+  @page{size:A4; margin:18mm 16mm}
+  .brk{break-before:page; page-break-before:always; margin-top:0; padding-top:0; border-top:none}
+  .lang{display:none}
+  nav.toc{break-inside:avoid}
+  section{break-inside:avoid-page}
+  body{font-size:11pt; line-height:1.7}
+  .wrap{max-width:none; padding:0}
+}
 </style>
 </head>
-<body><main class="wrap">
-<p><strong>حذف الحساب — ديزل</strong> إصدار ١ · ١٣ ديسمبر ٢٠٢٦ · قيد المراجعة القانونية</p>
-<p>الصفحة دي بتشرح إزاي تطلب حذف حسابك، وإيه اللي بيحصل للحساب ولبياناتك، وإيه اللي بيفضل في النظام وليه.</p>
-<h2>١. إزاي تطلب الحذف</h2>
-<p><strong>من التطبيق:</strong> افتح «حسابي» في تطبيق العميل أو تطبيق مؤدي الخدمة، واختار «حذف الحساب»، واكتب كلمة «حذف» في خانة التأكيد. الطلب ده متاح لصاحب الحساب بس، مش للمفوَّض أو عضو مؤسسة. <strong>بالبريد أو الواتساب:</strong> من البريد أو الرقم المسجّل في حسابك، واكتب فيه «حذف حساب» ورقم الموبايل المسجّل. <strong>حسابات الموظفين والسواقين:</strong> الحسابات دي بتتعمل وتتقفل من إدارة ديزل. اطلب من الإدارة على نفس بيانات التواصل تحت. ممكن نطلب ما يثبت هويتك قبل التنفيذ، مثل رقم آخر رحلة أو بيانات مسجّلة في الحساب، عشان مايتحذفش حساب بالغلط.</p>
-<h2>٢. إيه اللي بيحصل فورًا</h2>
-<ul><li>الحساب بيتقفل، والدخول بيتمنع فورًا.</li><li>الاسم على الحساب بيتبدّل بـ«حساب محذوف»، ورقم الموبايل والبريد بيتشالوا من الحساب.</li><li>كل جلسات الدخول بتتقفل.</li><li>الطلب بيتسجّل في النظام، وبيوصل لإدارة ديزل للمراجعة والتنفيذ.</li></ul>
-<h2>٣. إيه اللي بيفضل في النظام وليه</h2>
-<p>الحذف مش بيمسح سجل النقل نفسه. البيانات دي بتفضل لأن القانون بيلزمنا بيها أو لأنها بتحمي حقك وحقنا في أي مطالبة:</p>
-<ul><li><strong>الرحلات والبوالص والفواتير وكشوف الحساب:</strong> بتفضل للمدة اللي القانون يلزمنا بيها (٥ سنوات تالية للفترة الضريبية اللي قُدّم عنها الإقرار، وفق قانون الإجراءات الضريبية الموحد ٢٠٦ لسنة ٢٠٢٠).</li><li><strong>سجل الطرف (اسم المؤسسة أو السجل التجاري):</strong> بيفضل مرتبط بالرحلات والفواتير دي، عشان السجل المالي يفضل مكتمل.</li><li><strong>المستندات والصور المرتبطة بالنقلات:</strong> صور إثبات التسليم والإيصالات الموقّعة بتفضل ضمن سجل النقلة، لأنها إثبات التنفيذ.</li><li><strong>بيانات الحساب البنكي اللي اتصرف عليها:</strong> بتفضل ضمن سجل الصرف.</li><li><strong>نقاط موقع الرحلة:</strong> بتتمسح تلقائيًا بعد ٣٠ يومًا من تسجيلها، ومش مرتبطة بقرار الحذف.</li><li><strong>النسخ الاحتياطية:</strong> بتتمسح بعد ٣٠ يومًا من تاريخها.</li></ul>
-<h2>٤. اللي مش موجود</h2>
-<p>مفيش مهلة رجوع بعد تنفيذ الحذف، ومفيش استرجاع تلقائي للحساب بعد ما يتقفل. لو غيّرت رأيك، كلّمنا على بيانات التواصل تحت في أسرع وقت قبل ما الطلب يتنفذ.</p>
-<h2>٥. حقوقك التانية</h2>
-<p>لك حق الاطلاع على بياناتك وطلب نسخة منها وتصحيحها وتقييد استخدامها، وبنرد على طلبك في مدة أقصاها ٣٠ يومًا. ولو شايف إننا مخالفين، لك حق تقديم شكوى لمركز حماية البيانات الشخصية وفقًا لقانون حماية البيانات الشخصية رقم ١٥١ لسنة ٢٠٢٠.</p>
-<h2>٦. التواصل</h2>
-<p>البريد الإلكتروني: info@diziel.app · واتساب: +201000192313 · العنوان: ٦٦ شارع جامعة الدول العربية، الدور العاشر، المهندسين، الجيزة، مصر.</p>
-<a class="back" href="/">الرئيسية</a>
-</main></body></html>
+<body>
+<div class="wrap">
+<div class="top"><div class="brand">ديزل</div><a class="lang" href="/en/account-deletion">English</a></div>
+<h1>حذف الحساب</h1>
+<p class="updated">آخر تحديث: ٥ ديسمبر ٢٠٢٦</p>
+<p class="lead">توضح هذه الصفحة كيف تطلب حذف حسابك في تطبيقات ديزل وموقعها، وما يحدث لبياناتك بعد الحذف، والمدة التي نحتفظ فيها ببعض السجلات لأن القانون يلزمنا بها.</p>
+<div class="summary"><h2>باختصار</h2><ul>
+<li>تطلب الحذف بالبريد الإلكتروني أو الواتساب من البيانات المسجّلة في حسابك.</li>
+<li>نتأكد من الطلب، ونغلق الحساب، ونحذف بياناتك الشخصية في مدة أقصاها ثلاثون يوماً.</li>
+<li>نحتفظ فقط بالفواتير وبوالص النقل وبعض المستندات للمدد التي يفرضها القانون، وهي مذكورة بالتفصيل في الجدول أدناه.</li>
+<li>بعد انتهاء مهلة الثلاثين يوماً لا يمكن استرجاع الحساب، فإذا كانت لديك رحلات جارية فكلمنا قبل الطلب.</li>
+</ul></div>
+
+<section id="how">
+<h2><span class="n">١</span>كيف تطلب الحذف</h2>
+<ul class="plain">
+<li>أرسل طلبك من البريد الإلكتروني المسجّل في حسابك أو من رقم الواتساب المسجّل، واكتب فيه «حذف حساب» ورقم الموبايل المسجّل في الحساب.</li>
+<li>إذا كان الحساب مرتبطاً بشركة، نحتاج تأكيداً من صاحب الحساب أو المسؤول عنه.</li>
+<li>قد نطلب ما يثبت هويتك، مثل رقم البطاقة أو رقم آخر رحلة، لحماية حسابك من الحذف بالخطأ.</li>
+<li>نرد على طلبك وننفّذه في مدة أقصاها ثلاثون يوماً من استلامه.</li>
+</ul>
+<p>بيانات التواصل في نهاية الصفحة، وهي نفسها المذكورة في سياسة الخصوصية.</p>
+</section>
+
+<section id="deleted">
+<h2><span class="n">٢</span>ما نحذفه</h2>
+<ul class="plain">
+<li>بيانات الحساب: الاسم، ورقم الهاتف، والبريد الإلكتروني، وبيانات الشركة، وبيانات الدخول.</li>
+<li>مستندات التحقق: صورة بطاقة الرقم القومي، ورخصة القيادة، والسجل التجاري، والبطاقة الضريبية.</li>
+<li>صور إثبات التسليم، بعد المدة المذكورة في الجدول.</li>
+<li>نقاط تتبع الموقع التفصيلية أثناء الرحلات.</li>
+<li>سجلات الأجهزة والجلسات المرتبطة بالحساب.</li>
+<li>روابط التتبع النشطة التابعة للحساب، فتُلغى ولا تعمل بعد الحذف.</li>
+</ul>
+</section>
+
+<section id="kept">
+<h2><span class="n">٣</span>ما نحتفظ به ولماذا</h2>
+<p>بعض السجلات لا يجوز لنا حذفها فوراً لأن القانون يلزمنا بالاحتفاظ بها، أو لأنها تحمي حقك وحقنا في أي مطالبة. هذه هي المدد، وهي نفسها المعلنة في سياسة الخصوصية:</p>
+<table class="periods">
+<tr><td>بيانات الحساب</td><td>مدة نشاط الحساب، ثم ثلاثون يوماً بعد إغلاقه كمهلة للرجوع في القرار، وبعدها تُحذف.</td></tr>
+<tr><td>مستندات التحقق</td><td>اثنا عشر شهراً بعد إغلاق الحساب، إلا إذا كان هناك نزاع قائم أو التزام قانوني أطول.</td></tr>
+<tr><td>الفواتير وبوالص النقل والسجلات المحاسبية</td><td>خمس سنوات تالية للفترة الضريبية التي قُدِّم عنها الإقرار، وهي المدة التي يفرضها قانون الإجراءات الضريبية الموحد رقم ٢٠٦ لسنة ٢٠٢٠.</td></tr>
+<tr><td>صور إثبات التسليم</td><td>سنتان من تاريخ التسليم، لأنها تحمي حقك وحقنا في أي مطالبة.</td></tr>
+<tr><td>نقاط تتبع الموقع أثناء الرحلة</td><td>تسعون يوماً من إغلاق الرحلة، وبعدها يبقى سجل الرحلة الأساسي (المسافة والوقت ونقطة التسليم) دون نقاط التتبع التفصيلية.</td></tr>
+<tr><td>سجلات الدخول والأعطال</td><td>اثنا عشر شهراً.</td></tr>
+<tr><td>المراسلات (واتساب والبريد ومحادثات الدعم)</td><td>أربعة وعشرون شهراً من إغلاق الطلب أو المحادثة.</td></tr>
+<tr><td>سجل موافقتك على سياسة الخصوصية</td><td>مدة نشاط الحساب، ثم ثلاث سنوات بعد إغلاقه، كإثبات على الموافقة.</td></tr>
+</table>
+<p>وعند انتهاء المدة نحذف البيانات أو نجعلها غير قابلة للربط بك. وإذا كان هناك نزاع أو تحقيق أو طلب من جهة مختصة، نحتفظ بما يلزم للمدة التي يحددها القانون.</p>
+</section>
+
+<section id="when">
+<h2><span class="n">٤</span>مدة التنفيذ والرجوع في القرار</h2>
+<p>نغلق الحساب بعد التحقق من الطلب، ويبدأ الحذف الفعلي بعده. ولك مهلة ثلاثون يوماً من إغلاق الحساب للرجوع في القرار بمراسلتنا من نفس البريد أو رقم الواتساب المسجّل. بعد انتهاء المهلة تُحذف بيانات الحساب ولا يمكن استرجاعها.</p>
+<div class="callout">الحذف لا يشمل الفواتير وبوالص النقل والسجلات المحاسبية التي يلزمنا القانون بالاحتفاظ بها.</div>
+</section>
+
+<section id="contact">
+<h2><span class="n">٥</span>التواصل معنا</h2>
+<p>لأي سؤال عن حذف الحساب أو عن بياناتك، تواصل معنا:</p>
+<dl class="facts">
+<dt>البريد الإلكتروني</dt><dd>diziel.eg@gmail.com</dd>
+<dt>واتساب</dt><dd><span class="num">+20 100 019 2313</span></dd>
+<dt>العنوان</dt><dd>٦٦ شارع جامعة الدول العربية، المهندسين، الجيزة، مصر</dd>
+</dl>
+<p>ولتفاصيل أكثر عن البيانات التي نجمعها وحقوقك، راجع <a href="/privacy/">سياسة الخصوصية</a>.</p>
+</section>
+
+<footer>ديزل — شركة الشبكة العنكبوتية للنقل البري. ٦٦ شارع جامعة الدول العربية، المهندسين، الجيزة، مصر.</footer>
+</div>
+</body>
+</html>

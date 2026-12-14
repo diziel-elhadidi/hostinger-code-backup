@@ -2,50 +2,172 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Privacy Policy — Diziel</title>
-<meta name="robots" content="index, follow">
-<link rel="stylesheet" href="/style.css">
+<meta name="description" content="Privacy policy for the Diziel apps and website: what we collect, why, who sees it, and how long we keep it.">
+<link rel="canonical" href="https://diziel.app/privacy/en">
+<meta name="theme-color" content="#0E1330">
+<meta name="robots" content="index,follow">
 <style>
-body{margin:0;background:#f7f8fa;color:#14181f;font-family:Tajawal,Cairo,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.9}
-.wrap{max-width:860px;margin:0 auto;padding:32px 20px 80px;background:#fff;min-height:100vh;box-sizing:border-box}
-h1{font-size:26px;margin:0 0 6px} h2{font-size:19px;margin:28px 0 8px}
-p{margin:10px 0} ul{margin:10px 0;padding-inline-start:22px} li{margin:6px 0}
-.back{display:inline-block;margin-top:28px;color:#0a6c8f;text-decoration:none}
-@media(max-width:600px){.wrap{padding:20px 14px 60px}}
+:root{
+  --navy:#0E1330; --navy2:#151B3D; --ink:#111827; --muted:#5B6472;
+  --line:#E3E7EE; --bg:#FFFFFF; --card:#F7F9FC; --teal:#2E8FA8; --gold:#C9A227;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Tajawal","Cairo","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  font-size:17px; line-height:1.9; -webkit-text-size-adjust:100%;
+}
+html[dir=ltr] body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.75}
+header.top{background:var(--navy);color:#fff;padding:18px 20px}
+.top-in{max-width:860px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:20px;letter-spacing:.2px}
+.brand small{display:block;font-weight:400;font-size:12px;opacity:.7;letter-spacing:0}
+.sp{flex:1}
+.toggle{display:inline-flex;border:1px solid rgba(255,255,255,.35);border-radius:999px;overflow:hidden}
+.toggle button{
+  background:transparent;color:#fff;border:0;padding:7px 15px;font:inherit;font-size:14px;cursor:pointer;
+}
+.toggle button[aria-pressed=true]{background:#fff;color:var(--navy);font-weight:700}
+main{max-width:860px;margin:0 auto;padding:30px 20px 70px}
+h1{font-size:30px;line-height:1.35;margin:6px 0 6px}
+.meta{color:var(--muted);font-size:14px;margin:0 0 26px}
+h2{font-size:21px;margin:34px 0 10px;padding-top:10px;border-top:1px solid var(--line)}
+h2:first-of-type{border-top:0;padding-top:0}
+p{margin:0 0 12px}
+ul{margin:0 0 14px;padding-inline-start:22px}
+li{margin:0 0 7px}
+.lead{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:0 0 26px}
+.lead p:last-child{margin:0}
+table{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:start;vertical-align:top}
+th{background:var(--card);font-weight:700}
+code{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.92em;direction:ltr;unicode-bidi:isolate;white-space:nowrap;display:inline-block}
+a{color:var(--teal)}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.apps{list-style:none;padding-inline-start:0;margin:8px 0 14px}
+.apps li{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:7px 0;border-bottom:1px dashed var(--line)}
+.apps li:last-child{border-bottom:0}
+.apps b{font-weight:700;min-width:150px}
+.contact{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.contact p{margin:0 0 6px}
+footer{border-top:1px solid var(--line);margin-top:40px;padding-top:16px;color:var(--muted);font-size:14px}
+.note{font-size:14px;color:var(--muted)}
+[hidden]{display:none !important}
+@media (max-width:520px){body{font-size:16px}h1{font-size:24px}h2{font-size:19px}table{font-size:14px}}
+@media print{header.top{background:#fff;color:#000}.toggle{display:none}a{color:#000}}
 </style>
 </head>
-<body><main class="wrap">
-<p><strong>Privacy Policy — Diziel</strong> Version 1 · 13 December 2026 · Under legal review</p>
-<p>This policy explains what data the Diziel apps and website collect, why, who sees it, and how long we keep it. It is written from what the system actually does, not from a generic template.</p>
-<h2>1. Who we are</h2>
-<p>Diziel is an Egyptian road-freight platform. Our aim is a road-freight network covering Egypt&#x27;s governorates with different load types (jumbo, trailer, flatbed, lowbed, refrigerated). We operate diziel.com, the operations dashboard at dashboard.diziel.app, and the mobile apps (Customer, Service Provider, and Staff). Data controller: Diziel — El Shabaka El Ankabouteya Lel Naql El Barri (Spider Web Road Transport), commercial register 231450, 66 Gameat El Dowal El Arabia St, tenth floor, Mohandessin, Giza, Egypt. Contact for anything in this policy: info@diziel.app · WhatsApp: +201000192313. This policy covers the website and the apps. By using any of them you agree to what is described here.</p>
-<h2>2. What we collect</h2>
-<p><strong>Account data:</strong> name, mobile number, email, username, password (stored as a salted hash that nobody can read, including us), profile photo if you upload one, address, contact-person name, and the permissions your account holds inside your organisation. <strong>Identity and company data:</strong> national ID number, or the commercial register and tax registration numbers for a business account, and the road-transport licence for suppliers. <strong>Documents you upload yourself:</strong> national ID card image, driving licence, criminal-record certificate, health certificate for drivers carrying food, commercial register, tax card, vehicle documents (licence, insurance, inspection), a reference photo of the driver&#x27;s face approved by our staff, delivery-proof photos, signed receipt images, and photos attached to a complaint. <strong>Trip data:</strong> pickup and delivery places, cargo description and weight, offers and prices, trip stages, bills of lading, invoices, and account statements. <strong>Bank account data:</strong> the bank and account number or IBAN we pay a service provider&#x27;s or owner&#x27;s dues to. <strong>Location — trip tracking only:</strong> while a trip is active we receive location points from the driver&#x27;s phone through a trip-specific tracking page, while that page is open. We store the point (coordinates, accuracy, speed, time). Tracking stops when the trip is delivered or cancelled, or when the driver taps &quot;Stop&quot;. These points are deleted automatically after 30 days. The Customer app does not collect your location in the background. If you pick a pickup or delivery place on the map, we store the place you chose. <strong>Device and usage data:</strong> IP address, device type, operating system and app version, a device identifier created on first sign-in and used to protect the account and block unauthorised devices, sign-in times and sessions, the system action log (who did what and when), and operational error logs. <strong>Camera and photos:</strong> used only when you choose to photograph or upload a document or a receipt. No background capture, and no access to your photos without your selection. <strong>Fingerprint and face:</strong> unlocking the app with a fingerprint or face is done on your device by the operating system. We never receive a fingerprint template or biometric data, and those templates never leave your device. One exception: a reference photo of a driver&#x27;s face is kept as an approved document and used to verify the driver at trip start. <strong>Notifications:</strong> your push subscription (the notification service endpoint and the device&#x27;s encryption keys) so trip, document, and account notifications reach you. <strong>Google sign-in:</strong> if you use the Google sign-in button, we receive your name, email, profile photo, and account identifier from Google. <strong>Sensitive data:</strong> some data we process is sensitive personal data under Personal Data Protection Law No. 151 of 2020: financial data (the bank account we pay dues to), health data (the health certificate), and security-status data (the criminal-record certificate). We process it with your explicit consent, with restricted access, never for another purpose, and we delete it when the purpose ends or the document expires.</p>
-<h2>3. What we do not do</h2>
-<p>No advertising, no selling or renting of data, no tracking you across other sites or apps. The website carries no third-party analytics or advertising tool (no Google Analytics or any substitute), and no analytical cookies. We do not request contacts, messages, calendar, microphone, or call-log permissions.</p>
-<h2>4. Why we use it</h2>
-<p>Running the service: identity verification, executing the trip, issuing the bill of lading and invoice, and account statements. Security, fraud prevention, and account protection. Answering your questions and support. Work notifications. Legal obligations (invoices and accounting records).</p>
-<h2>5. Who sees your data</h2>
-<p><strong>Trip parties:</strong> the customer and the service provider or owner see what they need to carry out the transport — name, contact number, vehicle, trip status. The driver&#x27;s number appears to the customer after the driver accepts the trip, and only if that account holds the permission to see it. <strong>The Diziel team:</strong> each person sees only what their role needs (sales, operations, accounts, fleet data, management), and every access is written to the action log. <strong>Hosting provider:</strong> runs the server and databases as our processor. <strong>Backups:</strong> a daily encrypted copy of the database is kept in the Company&#x27;s own Google Drive account and deleted after 30 days. <strong>OpenStreetMap maps:</strong> when you open a map, your device requests map tiles from tile.openstreetmap.org, which receives your IP address. <strong>Google:</strong> only if you use Google sign-in. <strong>Payments:</strong> if you pay online, the payment runs through a payment provider (EasyKash or PayLink), which receives the payment data needed to process it. <strong>Telegram:</strong> if your account is linked to the supplier bot on Telegram, messages pass through Telegram. <strong>Accountants, auditors and legal advisers:</strong> within what they need for their work. <strong>Authorities:</strong> where the law requires it, or to protect a right in a live claim. <strong>On a sale, merger or change of legal form:</strong> data may transfer to the new entity, and we notify you before a different policy applies to you. No data sales, and no sharing with advertisers or data brokers.</p>
-<h2>6. How long we keep it</h2>
-<p>These are the periods actually applied by the system today:</p>
-<ul><li><strong>Trip location points:</strong> 30 days from capture, then deleted automatically; the core trip record remains without the detailed points.</li><li><strong>Database backups:</strong> 30 days, then deleted.</li><li><strong>Transport requests left as drafts:</strong> 7 days from last activity, then deleted.</li><li><strong>Account data:</strong> for the life of the account. When you ask to delete your account, it is closed immediately, the name is replaced with &quot;deleted account&quot;, the mobile number and email are removed from it, and every session is ended.</li><li><strong>Trips, bills of lading, invoices and statements:</strong> kept at least for the period the law requires (five years following the tax period declared, under Unified Tax Procedures Law No. 206 of 2020). These records are not deleted by an account-deletion request.</li><li><strong>Documents and photos (licences, IDs, delivery proof, receipts):</strong> kept with the account or trip they belong to, and removed when an account-deletion request is carried out, except what remains part of the trip and invoice record.</li><li><strong>Sign-in logs, action logs and error logs:</strong> kept on the system for security and accountability review.</li><li><strong>Correspondence (email, WhatsApp, support chats):</strong> kept in the Company&#x27;s mailbox and conversations.</li></ul>
-<p>In every case, where a dispute, investigation, or authority request exists, we keep what is required for the period the law sets.</p>
-<h2>7. Your rights</h2>
-<p>You can access your data, request a copy, correct it, delete it, restrict or object to its use, and withdraw consent at any time. We respond within 30 days of receiving your request, and may ask for proof of identity to protect your account. <strong>Account deletion:</strong> from &quot;My account&quot; inside the Customer or Service Provider app, or by email or WhatsApp from the details registered on your account. Full details at diziel.com/account-deletion. If you believe we are in breach, you may complain to the Personal Data Protection Center under Egypt&#x27;s Personal Data Protection Law No. 151 of 2020.</p>
-<h2>8. Security</h2>
-<p>Traffic between the app and the server is encrypted (TLS); the site uses HSTS and refuses to be framed. Account passwords are stored as a salted scrypt hash and cannot be read — not even by us. The sign-in session lives in an HttpOnly cookie in the browser, and in the device&#x27;s secure store in the app. A session ends after 14 days on a new device and 90 days on a known device, and we can end sessions at any time. Optional two-step verification, device-biometric sign-in (passkey), and blocking of unauthorised devices are available. Access is role-based and written to the action log, and backups are encrypted. If an incident affects your personal data, we notify the Personal Data Protection Center within the period the law sets, and we notify affected individuals in the manner the law requires.</p>
-<h2>9. Children</h2>
-<p>The service is for individuals aged 18 and over. We do not knowingly collect children&#x27;s data. If we learn a child holds an account, we suspend it and delete the data.</p>
-<h2>10. Transfers outside Egypt</h2>
-<p>Data may be stored on our hosting provider&#x27;s servers outside Egypt. We do not transfer your personal data outside Egypt unless a level of protection no lower than that set by Personal Data Protection Law No. 151 of 2020 is ensured, the required licence or permit is obtained from the Personal Data Protection Center, and our providers are bound by contractual and technical safeguards.</p>
-<h2>11. Changes</h2>
-<p>If we change this policy we update the date and version above. For material changes affecting your rights, we notify you in the app or at your registered email before they take effect.</p>
-<h2>12. Cookies</h2>
-<p>We use strictly necessary cookies only: the sign-in session cookie, the device identifier cookie that protects the account, and cookies that remember your preferences such as language. There are no analytical or advertising cookies, and no third-party tracking tools on the website.</p>
-<h2>13. Contact</h2>
-<p>Email: info@diziel.app · WhatsApp: +201000192313 · Address: 66 Gameat El Dowal El Arabia St, tenth floor, Mohandessin, Giza, Egypt.</p>
-<p>---</p>
-<a class="back" href="/">Home</a>
-</main></body></html>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">Diziel <small>ديزل</small></div>
+    <div class="sp"></div>
+    <div class="toggle" role="group" aria-label="Language / اللغة">
+      <a href="/privacy/" style="text-decoration:none;color:inherit">العربية</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<article id="en" lang="en" dir="ltr">
+  <h1>Privacy Policy</h1>
+  <p class="meta">Last updated: 7 December 2026 — Version 1.0</p>
+
+  <div class="lead">
+    <p>This policy explains what data the Diziel apps and website collect, why, who sees it, and how long we keep it. It is written from what the apps actually do, not from a generic template.</p>
+  </div>
+
+  <h2>1. Who we are</h2>
+  <p>Diziel is an Egyptian road-freight platform. We operate <code>diziel.app</code> and the operations dashboard at <code>dashboard.diziel.app</code>, and three mobile apps:</p>
+  <ul class="apps">
+    <li><b>Diziel for Customers</b> <code>app.diziel.client</code></li>
+    <li><b>Diziel for Service Providers</b> <code>app.diziel.partner</code></li>
+    <li><b>Diziel for Staff</b> <code>app.diziel.staff</code></li>
+  </ul>
+  <p>Data controller: Diziel — 66 Gameat El Dowal El Arabia St, Mohandessin, Giza, Egypt.</p>
+  <p>Email: <a href="mailto:diziel.eg@gmail.com">diziel.eg@gmail.com</a> · WhatsApp: <a href="https://wa.me/201000192313">+20 100 019 2313</a></p>
+  <p>This policy covers all three apps and the website. By using any of them you agree to what is described here.</p>
+
+  <h2>2. What we collect</h2>
+  <ul>
+    <li><strong>Account data:</strong> name, mobile number, email, username, password (stored hashed — nobody, including us, can read it), profile photo, address, and contact-person name.</li>
+    <li><strong>Identity and company data:</strong> national ID number, and for business accounts the company name, commercial register number, and tax card number.</li>
+    <li><strong>Documents you upload yourself:</strong> national ID card image, driving licence, criminal-record certificate, commercial register, tax card, vehicle documents (licence, insurance, inspection), delivery-proof photos, and signed receipt images.</li>
+    <li><strong>Trip data:</strong> pickup and delivery places, cargo description and weight, offers and prices, trip stages, bills of lading, invoices, and account statements.</li>
+    <li><strong>Location — in the Service Provider app only:</strong> precise and approximate location of the driver while a trip is active, including when the screen is off, through a visible foreground service with a persistent notification. The Customer app does not collect your location. We do not request background location permission; if the system stops the service or you stop it, tracking stops.</li>
+    <li><strong>Device and usage data:</strong> IP address, device model and Android version, app version, a device identifier created on first sign-in and used to protect the account and block unauthorised devices, sign-in times and sessions, and error logs — to protect the account and run the service.</li>
+    <li><strong>Camera and photos:</strong> used only when you choose to photograph a document or a receipt. No background capture, no access to your gallery without your selection.</li>
+    <li><strong>Biometrics:</strong> fingerprint or face is verified on your device by Android to unlock the app. We never receive or store fingerprint or face data, and it never leaves your device.</li>
+    <li><strong>Notifications:</strong> permission to show trip, document, and account notifications.</li>
+    <li><strong>Google sign-in:</strong> if the app you use offers Google sign-in and you use it, we receive your name, email, and profile photo from Google.</li>
+  </ul>
+
+  <h2>3. What we do not do</h2>
+  <ul>
+    <li>No advertising, no selling or renting of data, no tracking you across other sites or apps.</li>
+    <li>The apps contain no third-party advertising or analytics SDKs — verified from the app files themselves.</li>
+    <li>We do not request contacts, messages, calendar, microphone, or call logs.</li>
+  </ul>
+
+  <h2>4. Why we use it</h2>
+  <p>Running the service: identity verification, executing the trip, issuing the bill of lading and invoice, and account statements. Security, fraud prevention, and account protection. Answering your questions and support. Notifications about your work. Legal obligations (invoices and accounting records).</p>
+
+  <h2>5. Who sees your data</h2>
+  <ul>
+    <li><strong>Trip parties:</strong> the customer and the service provider/owner see what they need to carry out the transport — name, contact number, vehicle, trip status. The driver's number appears only after the trip starts.</li>
+    <li><strong>Hosting provider:</strong> runs the server and databases as our processor under contract.</li>
+    <li><strong>OpenStreetMap maps:</strong> when you open a map, your device requests map tiles from <code>tile.openstreetmap.org</code>, which receives your IP address.</li>
+    <li><strong>Google:</strong> only if you use Google sign-in.</li>
+    <li><strong>Authorities:</strong> where the law requires it, or to protect a right in a live claim.</li>
+  </ul>
+  <p>No data sales, and no sharing with advertisers or data brokers.</p>
+
+  <h2>6. How long we keep it</h2>
+  <table>
+    <thead><tr><th>Data</th><th>Retention</th></tr></thead>
+    <tbody>
+      <tr><td>Account data</td><td>Life of the account, then 30 days after closure, then deleted</td></tr>
+      <tr><td>Verification documents</td><td>12 months after account closure, unless a dispute or a longer legal obligation exists</td></tr>
+      <tr><td>Invoices, bills of lading, accounting records</td><td>5 years following the tax period declared (Egypt Unified Tax Procedures Law 206/2020)</td></tr>
+      <tr><td>Delivery-proof photos</td><td>2 years from delivery</td></tr>
+      <tr><td>Trip location points</td><td>90 days after the trip closes; the core trip record remains without detailed points</td></tr>
+      <tr><td>Sign-in and error logs</td><td>12 months</td></tr>
+      <tr><td>Correspondence (WhatsApp, email, support chats)</td><td>24 months from closing the request or conversation</td></tr>
+      <tr><td>Your privacy-policy consent record</td><td>Life of the account, then 3 years after closure</td></tr>
+    </tbody>
+  </table>
+  <p>When a period ends we delete the data or make it unlinkable to you. Where a dispute, investigation, or authority request exists, we keep what is required for the period the law sets.</p>
+
+  <h2>7. Your rights</h2>
+  <p>You can access your data, request a copy, correct it, delete it, restrict or object to its use, and withdraw consent at any time. We respond within 30 days, and may ask for proof of identity to protect your account.</p>
+  <p><strong>Account deletion:</strong> from "My account" on the website, or by email or WhatsApp from the details registered on your account. Full details at <a href="https://diziel.app/account-deletion">diziel.app/account-deletion</a>.</p>
+  <p>If you believe we are in breach, you may complain to the competent Personal Data Protection Center under Egypt's Personal Data Protection Law No. 151 of 2020.</p>
+
+  <h2>8. Security</h2>
+  <p>Traffic between the app and the server is encrypted (TLS). Passwords are stored as a salted hash and cannot be read — not even by us. The sign-in session is kept in secure device storage (Android Keystore). Access is role-based and logged, and permissions are reviewed periodically.</p>
+
+  <h2>9. Children</h2>
+  <p>The service is for individuals aged 18 and over. We do not knowingly collect children's data. If we learn a child holds an account, we suspend it and delete the data.</p>
+
+  <h2>10. Transfers outside Egypt</h2>
+  <p>Data may be stored on our hosting provider's servers outside Egypt. We apply contractual and technical safeguards that protect your data to the standard described here.</p>
+
+  <h2>11. Changes</h2>
+  <p>If we change this policy we update the date and version above. For material changes affecting your rights, we notify you in the app or at your registered email before they take effect.</p>
+
+  <h2>12. Contact</h2>
+  <div class="contact">
+    <p><strong>Email:</strong> <a href="mailto:diziel.eg@gmail.com">diziel.eg@gmail.com</a></p>
+    <p><strong>WhatsApp:</strong> <a href="https://wa.me/201000192313">+20 100 019 2313</a></p>
+    <p><strong>Address:</strong> 66 Gameat El Dowal El Arabia St, Mohandessin, Giza, Egypt</p>
+  </div>
+
+  <footer>Diziel — Privacy Policy · Version 1.0 · 7 December 2026</footer>
+</article>
+</main>
+</body>
+</html>

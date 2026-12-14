@@ -272,7 +272,7 @@ async function route(ctx) {
       if (method === 'GET' && p[3] === 'file') { EX.sendStored(res, url, d.stored, d.name || 'file', nf); return true; }
       if (method === 'POST' && !p[3]) {
         if (s.status !== ST.pending) throw bad('لا يمكن الرفع بعد قرار الإدارة'); if (d.status === DOC.ok) throw bad('المستند ده اتعتمد خلاص');
-        if (limited('up|' + u.id, 40, 3600000)) throw bad('رفعت ملفات كثيرة. انتظر قليلاً وأعد المحاولة.');
+        if (limited('up|' + u.id, 40, 3600000)) throw bad('رفعت ملفات كتير. استنى شوية وجرّب تاني.');
         const b = await readBody(req, 12e6); const f = EX.storeUpload(b.name, b.data, bad, DOC_EXT); EX.removeStored(d.stored);
         D.db.prepare('UPDATE signup_docs SET stored=?, name=?, mime=?, size=?, uploaded_at=?, status=?, note=NULL, decided_by=NULL, decided_at=NULL WHERE id=?').run(f.stored, f.name, f.mime, f.size, D.now(), DOC.up, d.id);
         D.audit(u.username, 'signup_doc_upload', 'signups', String(s.id), { doc: d.title }); return send(res, 200, { ok: true }), true;

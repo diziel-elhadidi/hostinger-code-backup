@@ -180,7 +180,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
       r = summary(await deliver(k, cfgOf(k).channels, msgs), 1); }
     else if (k === 'backup') { const s = require('./backup').status(); const msgs = [{ user: me, title: '[تجربة] تنبيه الباك أب', lines: [s.configured ? (s.last_ack ? `آخر نسخة على درايف: ${s.last_ack.slice(0, 16).replace('T', ' ')}` : 'لسه مفيش نسخة على درايف') : 'الباك أب على درايف مش متظبط لسه'], url: '/staff/#/settings' }]; r = summary(await deliver(k, cfgOf(k).channels, msgs), 1); }
     else { const msgs = []; for (const m of BUILD[k](me) || []) if (m) msgs.push(Object.assign(m, { title: '[تجربة] ' + m.title }));
-      r = msgs.length ? summary(await deliver(k, cfgOf(k).channels, msgs), msgs.length) : { ok: true, sent: 0, msg: 'لا توجد بيانات تخصك في هذه القاعدة الآن، فلم تُرسل رسالة' }; }
+      r = msgs.length ? summary(await deliver(k, cfgOf(k).channels, msgs), msgs.length) : { ok: true, sent: 0, msg: 'مفيش بيانات تخصك في القاعدة دي دلوقتي، فمفيش رسالة اتبعتت' }; }
     log(k, r.ok, r.sent, '[تجربة] ' + r.msg, true); return send(res, 200, r), true;
   }
   throw nf();

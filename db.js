@@ -1,6 +1,5 @@
 'use strict';
 const fs = require('node:fs'); const path = require('node:path'); const crypto = require('node:crypto');
-const th = (t) => crypto.createHash('sha256').update(String(t || '')).digest('hex');   // 2026-12-13: توكن الجلسة يتخزن هاش بس
 const { DatabaseSync } = require('node:sqlite');
 const M = require('./meta');
 
@@ -376,11 +375,7 @@ function audit(user, action, entity, code, detail) {
 }
 // GOV-003: سجل الإجراءات — كل كتابة من D.* بتتسجل كمان في action_log. أي فشل هنا مبيعطّلش الكتابة الأصلية.
 let _ALOG = null;
-function alog(o) { try { if (!_ALOG) _ALOG = require('./actionlog'); _ALOG.log(o); } catch (e) { if (o && o.strict) throw e; } }
-function writeGuarded(meta, fn) {   // 2026-12-13 (قرار الأب): السجل الأول — لو فشل، الكتابة بتترجع ومفيش أثر
-  db.exec('SAVEPOINT alog_guard');
-  try { alog(Object.assign({}, meta, { strict: true })); const r = fn(); db.exec('RELEASE alog_guard'); return r; }
-  catch (err) { try { db.exec('ROLLBACK TO alog_guard'); db.exec('RELEASE alog_guard'); } catch (x) { } throw err; } }
+function alog(o) { try { if (!_ALOG) _ALOG = require('./actionlog'); _ALOG.log(o); } catch (e) { } }
 // ---- وسم بيانات الاختبار (PH-02-F04): عمود is_test على الكيانات الرئيسية، ووسم تلقائي لأي سجل جديد من بيئة test ----
 const TEST_ENTITIES = ['parties', 'drivers', 'trucks', 'offers', 'operations', 'ledger', 'expenses', 'custody', 'rent_bills', 'campaigns', 'content_items', 'signups', 'interactions', 'places'];
 function isTestEnv() { let n = ''; try { n = String((getSettings() || {}).env_name || '').trim().toLowerCase(); } catch {} if (n) return n === 'test'; return /(^|[\/.-])test([\/.-]|$)/i.test(String(DATA_DIR)); }
@@ -430,12 +425,12 @@ function insert(e, obj, user) {
   const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
   const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];
   if (TEST_ENTITIES.includes(e)) { cols.push('is_test'); vals.push(obj.is_test != null ? (obj.is_test ? 1 : 0) : (isTestEnv() ? 1 : 0)); }   // أي سجل جديد من بيئة test بيتوسم تلقائياً
-  writeGuarded({ action: 'create', entity: e, entity_id: code, after: obj }, () => db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals));
+  db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals);
   // موافقة محمد (71568714): كل طلب جديد = مهمة لمسؤول العمليات، مربوطة برقم الطلب (كل مسارات الإنشاء بتعدي من هنا)
   if (e === 'offers' && String(obj.status || 'جديد') === 'جديد') { try { require('./notify').offerTask('new', code, Object.assign({}, obj, { code }), { username: user }); } catch (err) { console.error('offerTask:', err && err.message); } }
   // قرار محمد 2026-12-13: العميل يوصله إشعار مع كل تغيير في حالة طلبه — أولها «وصل»
   if (e === 'offers' && obj.client) { try { const NT = require('./notify'); NT.safe(() => { const ids = NT.party(obj.client); if (ids.length) NT.notify(ids, { title: 'طلبك وصل', body: `طلب النقل ${code} وصل للشركة ومحتاج مراجعة. هتلاقي حالته في «طلباتي».`, url: '/client/#/requests', tag: 'req-in-' + code }); }); } catch (err) { console.error('offerArrived:', err && err.message); } }
-  bump(); audit(user, 'create', e, code, obj); return code;
+  bump(); audit(user, 'create', e, code, obj); alog({ action: 'create', entity: e, entity_id: code, after: obj }); return code;
 }
 const DIFF_STATE = /^(status|approval|review|state|role|scope|paid|settled|client_ok|driver_ok|owner_ok|weigh_state|paper_waybill_status|need_waybill|waybill_status|unit|unit_review|close_criteria|proof_kind|sec_level|sec_sensitive)$/i;
 function _isNumLike(v) { return v !== null && v !== undefined && v !== '' && (typeof v === 'number' || (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim()))); }
@@ -538,8 +533,7 @@ function update(e, code, patch, user) {
       }
     } }
   const sets = keys.map(k => `"${k}"=?`).join(',') + ',updated_at=?,updated_by=?';
-  const _act = (e === 'operations' && patch && patch.status === 'ملغاة') ? 'op_cancel' : 'update';
-  writeGuarded({ action: _act, entity: e, entity_id: code, after: patch }, () => db.prepare(`UPDATE "${e}" SET ${sets} WHERE code=?`).run(...keys.map(k => patch[k] ?? null), now(), user, code));
+  db.prepare(`UPDATE "${e}" SET ${sets} WHERE code=?`).run(...keys.map(k => patch[k] ?? null), now(), user, code);
   // قرار محمد 2026-12-13: «بندور على شاحنة» — إشعار العميل لحظة تحوّل الطلب لاتفاق
   if (e === 'offers' && patch && patch.status === 'تم الاتفاق' && _prevStatus !== 'تم الاتفاق') { try { const NT = require('./notify'); const r = db.prepare('SELECT client, from_place, to_place FROM offers WHERE code=?').get(code); if (r && r.client) NT.safe(() => { const ids = NT.party(r.client); if (ids.length) NT.notify(ids, { title: 'بندور على شاحنة', body: `طلبك ${code}${r.from_place ? ' من ' + r.from_place : ''}${r.to_place ? ' إلى ' + r.to_place : ''} اتوافق عليه، وبنشوف الشاحنة المناسبة.`, url: '/client/#/requests', tag: 'req-truck-' + code }); }); } catch (err) { console.error('offerTruck:', err && err.message); } }
   // قرار محمد 2026-12-13: «اتوافق» — إشعار العميل لحظة اعتماد الطلب
@@ -548,10 +542,11 @@ function update(e, code, patch, user) {
   if (e === 'offers' && patch && (patch.status === 'مرفوض' || patch.approval === 'مرفوض') && _prevStatus !== 'مرفوض' && _prevApproval !== 'مرفوض') { try { const NT = require('./notify'); const row2 = db.prepare('SELECT client, approval_note, reason FROM offers WHERE code=?').get(code) || {}; if (row2.client) NT.safe(() => { const ids = NT.party(row2.client); const why = String(row2.approval_note || row2.reason || '').trim().slice(0, 200); if (ids.length) NT.notify(ids, { title: 'طلبك اترفض', body: `طلبك ${code} اترفض${why ? ': ' + why : '.'}`, url: '/client/#/requests', tag: 'req-rej-' + code }); }); } catch (err) { console.error('offerRejected:', err && err.message); } }
   // قرار محمد 2026-12-13: «ملغي» — إشعار العميل بإلغاء الطلب
   if (e === 'offers' && patch && patch.status === 'ملغي' && _prevStatus !== 'ملغي') { try { const NT = require('./notify'); const row3 = db.prepare('SELECT client FROM offers WHERE code=?').get(code) || {}; if (row3.client) NT.safe(() => { const ids = NT.party(row3.client); if (ids.length) NT.notify(ids, { title: 'طلبك اتلغى', body: `طلبك ${code} اتلغى. لو محتاج تنقل تاني اعمل طلب جديد أو كلم الشركة.`, url: '/client/#/requests', tag: 'req-cancel-' + code }); }); } catch (err) { console.error('offerCancelled:', err && err.message); } }
-  bump(); audit(user, _act, e, code, patch);
+  const _act = (e === 'operations' && patch && patch.status === 'ملغاة') ? 'op_cancel' : 'update';   // DEV-302: إلغاء النقلة ليه اسم حركة واضح
+  bump(); audit(user, _act, e, code, patch); alog({ action: _act, entity: e, entity_id: code, after: patch });
   try { diffAudit(e, code, _beforeRow, patch, user); } catch (err) { }
 }
-function remove(e, code, user) { writeGuarded({ action: 'delete', entity: e, entity_id: code }, () => db.prepare(`DELETE FROM "${e}" WHERE code=?`).run(code)); bump(); audit(user, 'delete', e, code); }
+function remove(e, code, user) { db.prepare(`DELETE FROM "${e}" WHERE code=?`).run(code); bump(); audit(user, 'delete', e, code); alog({ action: 'delete', entity: e, entity_id: code }); }
 let _txDepth = 0; const _pendingQ = [];
 function flushPending() { while (_pendingQ.length) { const q = _pendingQ.shift(); try { pendingApproval(q.e, q.code, q.patch, q.user, q.st, q.fields); } catch (e) { } } }
 function tx(fn) { db.exec('BEGIN'); _txDepth++; try { const r = fn(); db.exec('COMMIT'); return r; } catch (err) { db.exec('ROLLBACK'); bump(); try { flushPending(); } catch (e) { } throw err; } finally { _txDepth--; } }
@@ -713,8 +708,41 @@ db.prepare = function (sql) {
 const testFilterStats = () => Object.assign({}, _tfStats, { on: testFilterOn(), cache: _filterCache.size, columns: TEST_FILTER_TABLES.map((t) => t + '=' + (tableHasIsTest(t) ? 'yes' : 'no')).join(' ') });
 
 const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);   // DEV-302: حركات التدقيق اللي بتغيّر حالة النقلة
-module.exports = { th, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
+module.exports = { applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
 
 // فلتر صفوف التيست المولّد من جدول العلامات (2026-12-11) — أي جدول فيه علامة بيتفلتر لوحده
+// OPS_READONLY_20261214 (أمر main): الداشبورد يقرا قاعدة الأوبس الحية — قراءة بس.
+// أي SELECT بيتوجّه لاتصال readOnly على قاعدة الأوبس؛ أي كتابة تفضل على قاعدة الداشبورد المحلية.
+// التوجيه بيتم بس لو كل الجداول اللي في الاستعلام موجودة في قاعدة الأوبس ومش من جدول محلي.
+const OPS_DB = process.env.OPS_DB || '/home/u203575446/domains/test.diziel.app/ops-data/app.db';
+let _ops = null;
+try { _ops = new DatabaseSync(OPS_DB, { readOnly: true }); _ops.exec('PRAGMA busy_timeout=5000;'); } catch (e) { _ops = null; }
+const _opsTables = new Set();
+if (_ops) { try { for (const r of _ops.prepare("SELECT name FROM sqlite_master WHERE type IN ('table','view')").all()) _opsTables.add(String(r.name).toLowerCase()); } catch (e) {} }
+const _localOnly = /^(sessions|settings|test_row_marks|saved_filters|_trm|sqlite_master|secrets|audit_log|login_blocks|push_subs|user_prefs|dash_sample)$/;
+const _rawPrep = db.prepare.bind(db);
+function _tablesIn(sql) { const out = []; const re = /\b(?:from|join)\s+"?([A-Za-z_][A-Za-z0-9_]*)"?/gi; let m; while ((m = re.exec(sql))) out.push(m[1].toLowerCase()); return out; }
+db.prepare = function (sql) {
+  try {
+    if (_ops && _opsTables.size && /^\s*(select|with)\s/i.test(sql)) {
+      const ts = _tablesIn(sql);
+      if (ts.length && ts.every((t) => _opsTables.has(t) && !_localOnly.test(t))) return _ops.prepare(sql);
+    }
+  } catch (e) { }
+  return _rawPrep(sql);
+};
+module.exports.opsDb = _ops;
+module.exports.opsReadOnly = !!_ops;
+// SAMPLE_STORE_20261214: مخزن البيانات المقترحة — في قاعدة الداشبورد المحلية، مش في قاعدة الأوبس.
+// بتظهر بس على شاشة عدد صفوفها الحقيقي صفر، وبتتحسب وقت العرض.
+try { db.exec('CREATE TABLE IF NOT EXISTS dash_sample (entity TEXT PRIMARY KEY, payload TEXT NOT NULL, at TEXT)'); } catch (e) {}
+module.exports.sampleRows = function (entity) {
+  try {
+    const r = db.prepare('SELECT payload FROM dash_sample WHERE entity=?').get(String(entity));
+    if (!r) return null;
+    const a = JSON.parse(r.payload);
+    return Array.isArray(a) ? a : null;
+  } catch (e) { return null; }
+};
 require('./marksfilter')(module.exports);
 require('./demomode')(module.exports);

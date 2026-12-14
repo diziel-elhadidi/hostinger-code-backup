@@ -12,3 +12,4 @@ node_modules/
 public/download/*.apk
 public/app/
 !public/app/.htaccess
+release-files.json

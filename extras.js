@@ -303,33 +303,10 @@ async function route(ctx) {
     throw nf();
   }
 
-  // ---- سقوف اعتماد المصروفات (DEC-045): قراءة للمخوّلين، كتابة للمالك أو مدير النظام ----
-  if (p[0] === 'expense-caps' && !p[1]) {
-    const EC = require('./expensecap');
-    if (method === 'GET') return send(res, 200, { limits: EC.limits(), defaults: EC.DEFAULTS, ladder: EC.LADDER, labels: EC.LABEL }), true;
-    if (method === 'POST') {
-      const R2 = require('./roles').view(u); const owner = EC.isOwner(u);
-      if (!owner && !(R2 && R2.role === 'admin')) throw forbid('سقوف الاعتماد تتعدّل من صاحب الحساب أو مدير النظام');
-      const b = await readBody(req); const cur = EC.limits(); const nw = Object.assign({}, cur); let touched = 0;
-      for (const k of Object.keys(EC.DEFAULTS)) { if (b && b[k] !== undefined && b[k] !== null && String(b[k]).trim() !== '') { const v = Number(b[k]); if (!isFinite(v) || v < 0) throw bad('السقف لازم يبقى رقم صفر أو أكتر: ' + k); nw[k] = v; touched++; } }
-      if (!touched) throw bad('مفيش سقف اتغيّر — ابعت رقم واحد على الأقل');
-      D.setSetting('expense_caps', nw, u.username);
-      return send(res, 200, { ok: true, limits: nw }), true;
-    }
-  }
-
   // ---- اعتماد / رفض المصروفات ----
   if (p[0] === 'expenses' && p[1] && ['approve', 'reject'].includes(p[2]) && method === 'POST') {
-    const x = rowOf('expenses', p[1]); if (!x) throw nf(); if (x.status !== 'بانتظار الاعتماد') throw bad('تم البت في هذا المصروف بالفعل');
-    // DEC-045 (2026-12-13): سقف الاعتماد حسب الدور — الحدود في settings.expense_caps، والسقوف من expensecap.js
-    const EC = require('./expensecap'); const cv = EC.check(u, x.amount);
-    if (!cv.ok) {
-      try { D.audit(u.username, cv.role ? 'expense_cap_deny' : 'expense_cap_forbid', 'expenses', x.code, { amount: x.amount == null ? null : x.amount, cap: cv.cap, role: cv.role || String(u.role || ''), escalate_to: cv.escalate || null }); } catch (e) {}
-      if (cv.escalate) { try { NT.expenseEscalate(x.code, x, cv.escalate, u); } catch (e) {} }
-      throw forbid(cv.msg);
-    }
-    try { D.audit(u.username, 'expense_cap_allow', 'expenses', x.code, { amount: x.amount == null ? null : x.amount, cap: cv.cap, role: cv.role }); } catch (e) {}
     try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١ مالي)
+    if (!require('./scope').moneyBoss(u)) throw forbid('اعتماد المصروفات لمدير الحسابات ومدير النظام فقط'); const x = rowOf('expenses', p[1]); if (!x) throw nf(); if (x.status !== 'بانتظار الاعتماد') throw bad('تم البت في هذا المصروف بالفعل');
     if (x.created_by === u.username) throw forbid('لا تعتمد مصروفاً طلبته بنفسك — يعتمده مسؤول مالي تاني (مدير النظام أو مدير الحسابات).');   // فصل الصلاحيات في المصروفات (PH-10-F09): صاحب الطلب ما يعتمدش طلبه مهما كان دوره
     const b = await readBody(req); const note = String(b.note || '').trim().slice(0, 500); if (p[2] === 'reject' && !note) throw bad('اكتب سبب الرفض');
     const PP = require('./payproof'); let pp = { patch: {} }; if (p[2] === 'approve') { pp = PP.proofOf('expenses', x, b.verified === true, u); if (pp.missing) return send(res, 400, { error: pp.msg || PP.MSG, need_proof: true }), true; }

@@ -25,21 +25,8 @@ function ensure() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS task_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT, task TEXT NOT NULL, at TEXT, by_who TEXT,
     kind TEXT, before TEXT, after TEXT, note TEXT, needs_review INTEGER DEFAULT 0)`);
-  try { D.db.exec('ALTER TABLE task ADD COLUMN due_at TEXT'); } catch (e) {}
-  // DEC-045/شاشة المهام (2026-12-13): القرارات والتعليقات في جدولين ملحق-فقط، والتريجرات بتمنع التعديل والمسح
-  D.db.exec(`CREATE TABLE IF NOT EXISTS task_decision (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, task TEXT NOT NULL, seq INTEGER NOT NULL,
-    decision TEXT NOT NULL, reason TEXT, until_at TEXT, by TEXT, at TEXT NOT NULL)`);
-  D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS task_decision_u ON task_decision(task, seq)');
-  D.db.exec(`CREATE TABLE IF NOT EXISTS task_comment (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, task TEXT NOT NULL, text TEXT NOT NULL, by TEXT, at TEXT NOT NULL)`);
-  for (const tr of [
-    "CREATE TRIGGER IF NOT EXISTS task_decision_no_update BEFORE UPDATE ON task_decision BEGIN SELECT RAISE(ABORT, 'task_decision ملحق فقط: القرار ما يتعدلش'); END",
-    "CREATE TRIGGER IF NOT EXISTS task_decision_no_delete BEFORE DELETE ON task_decision BEGIN SELECT RAISE(ABORT, 'task_decision ملحق فقط: القرار ما يتمسحش'); END",
-    "CREATE TRIGGER IF NOT EXISTS task_comment_no_update BEFORE UPDATE ON task_comment BEGIN SELECT RAISE(ABORT, 'task_comment ملحق فقط: التعليق ما يتعدلش'); END",
-    "CREATE TRIGGER IF NOT EXISTS task_comment_no_delete BEFORE DELETE ON task_comment BEGIN SELECT RAISE(ABORT, 'task_comment ملحق فقط: التعليق ما يتمسحش'); END"]) { try { D.db.exec(tr); } catch (e) {} }
   try { D.db.exec("INSERT OR IGNORE INTO seq(prefix,n) SELECT 'DEC', COALESCE(MAX(CAST(REPLACE(ref,'DEC-','') AS INTEGER)),0) FROM doc_decision"); } catch (e) {}
-  for (const p of ['TASK', 'ASN', 'CMT']) { try { D.db.exec("INSERT OR IGNORE INTO seq(prefix,n) VALUES('" + p + "',0)"); } catch (e) {} }
+  for (const p of ['TASK', 'ASN']) { try { D.db.exec("INSERT OR IGNORE INTO seq(prefix,n) VALUES('" + p + "',0)"); } catch (e) {} }
 }
 
 function next(prefix) {
@@ -54,43 +41,13 @@ function fixStatus() {
   try { D.db.prepare("UPDATE task SET status='تحت التنفيذ' WHERE status='منفذ' AND COALESCE(TRIM(proof),'')=''").run(); } catch (e) {}
 }
 
-// ---- القرارات (append-only) ----
-const DEC_ACT = { approve: 'معتمد', reject: 'مرفوض', postpone: 'مؤجل' };
-const DEC_EN = { approve: 'approved', reject: 'rejected', postpone: 'postponed' };
-function lastDecision(task) {
-  try { return D.db.prepare('SELECT * FROM task_decision WHERE task=? ORDER BY seq DESC, id DESC LIMIT 1').get(task) || null; } catch (e) { return null; }
-}
-function nextSeq(task) {
-  try { const r = D.db.prepare('SELECT COALESCE(MAX(seq),0) AS m FROM task_decision WHERE task=?').get(task); return Number(r && r.m) + 1; } catch (e) { return 1; }
-}
-// التغيير الجوهري: صف task_log بالنوع substantive أحدث من آخر قرار
-function substantiveAfter(task, at) {
-  try {
-    const rows = D.db.prepare("SELECT at,before,after,by_who,note FROM task_log WHERE task=? AND kind='substantive' ORDER BY id DESC").all(task);
-    return rows.filter(r => !at || String(r.at || '') > String(at)).map(r => { let b = {}, a = {}; try { b = JSON.parse(r.before || '{}'); } catch (e) {} try { a = JSON.parse(r.after || '{}'); } catch (e) {} return { f: r.note || (Object.keys(a)[0] || ''), before: b.value == null ? null : b.value, after: a.value == null ? null : a.value, by: r.by_who || null, at: r.at || null }; });
-  } catch (e) { return []; }
-}
-function lastComment(task) { try { return D.db.prepare('SELECT code,text,by,at FROM task_comment WHERE task=? ORDER BY id DESC LIMIT 1').get(task) || null; } catch (e) { return null; } }
-function enrich(r) {
-  const d = lastDecision(r.code), chg = substantiveAfter(r.code, d ? d.at : null), lc = lastComment(r.code);
-  return Object.assign({}, r, {
-    needs_decision: !d || chg.length > 0,
-    changed_after_approval: !!(d && d.decision === 'approve' && chg.length > 0),
-    decided_by: d ? d.by : null, decided_at: d ? d.at : null,
-    decision: d ? (DEC_EN[d.decision] || d.decision) : null,
-    decision_reason: d ? (d.reason || null) : null,
-    due_at: d && d.until_at ? d.until_at : (r.due_at || null),
-    changed_fields: chg,
-    last_comment: lc ? { code: lc.code, text: lc.text, by: lc.by, at: lc.at } : null
-  });
-}
 function list() {
   ensure(); fixStatus();
   const rows = D.db.prepare('SELECT * FROM task ORDER BY priority, id').all();
   const asn = D.db.prepare('SELECT * FROM task_assign ORDER BY id DESC').all();
   const byTask = {};
   for (const a of asn) if (!byTask[a.task]) byTask[a.task] = a;
-  return rows.map((r) => enrich(Object.assign({}, r, { assign: byTask[r.code] || null, phaseLabel: PHASES[r.phase] || '', prioLabel: PRIOS[r.priority] || '' })));
+  return rows.map((r) => Object.assign({}, r, { assign: byTask[r.code] || null, phaseLabel: PHASES[r.phase] || '', prioLabel: PRIOS[r.priority] || '' }));
 }
 
 function create(b, by) {
@@ -306,9 +263,7 @@ async function route(ctx) {
   if (!owner) { try { const P = require('./perms'); owner = typeof P.isOwner === 'function' ? P.isOwner(u) : false; } catch (e) {} }
   // 109227878: الأدمن يقرا الجدول على التيست. الكتابة تفضل للمالك لحد ما صلاحية الأدمن تتحدد.
   const isAdmin = !!(u && String(u.role) === 'admin');
-  const isDecide = method === 'POST' && p[1] && p[2] === 'decide';
-  const isComment = method === 'POST' && p[1] && p[2] === 'comment';
-  if (!isDecide && !isComment && !owner && !isAdmin) { send(res, 403, { error: 'جدول المهام للمالك أو الأدمن' }); return true; }
+  if (!owner && !isAdmin) { send(res, 403, { error: 'جدول المهام للمالك أو الأدمن' }); return true; }
   seedTasks();
   const url = new URL(req.url, 'http://x');
   if (method === 'GET' && url.searchParams.get('format') === 'json') {
@@ -321,62 +276,6 @@ async function route(ctx) {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(page(labels)); return true;
   }
-  // ---- POST /taskplan/{code}/decide : القرار لصاحب الحساب بس ----
-  if (isDecide) {
-    const code = txt(p[1], 40).toUpperCase();
-    const row = D.db.prepare('SELECT * FROM task WHERE code=?').get(code);
-    if (!row) { send(res, 404, { error: 'المهمة مش موجودة' }); return true; }
-    if (!owner) { send(res, 403, { error: 'الاعتماد لصاحب الحساب بس' }); return true; }
-    const why = requestOk(req); if (why) { send(res, 400, { error: why }); return true; }
-    let body; try { body = await readJson(req, 8000); } catch (e) { send(res, (e && e.status) || 400, { error: (e && e.message) || 'طلب غير صالح' }); return true; }
-    const decision = String((body && body.decision) || '').toLowerCase();
-    if (!['approve', 'reject', 'postpone'].includes(decision)) { send(res, 400, { error: 'اختار قرار صحيح' }); return true; }
-    const reason = txt(body.reason, 1000);
-    if (decision === 'reject' && reason.length < 3) { send(res, 400, { error: 'الرفض محتاج سبب' }); return true; }
-    let until = txt(body.until, 20);
-    if (decision === 'postpone') {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(until) || !isFinite(Date.parse(until))) { send(res, 400, { error: 'التأجيل محتاج تاريخ صحيح (YYYY-MM-DD)' }); return true; }
-      const today = new Date().toISOString().slice(0, 10); if (until < today) { send(res, 400, { error: 'تاريخ التأجيل مش في الماضي' }); return true; }
-    } else if (until) { until = ''; }
-    const last = lastDecision(code);
-    if (last && ['مقفول', 'ملغاة'].includes(String(row.status || ''))) { send(res, 409, { error: 'المهمة دي اتحسمت قبل كده', decided_by: last.by, decided_at: last.at, decision: DEC_EN[last.decision] || last.decision }); return true; }
-    const same = last && last.decision === decision && String(last.reason || '') === String(decision === 'reject' ? reason : (last.reason || '')) && String(last.until_at || '') === String(until || '');
-    if (same) { const d0 = lastDecision(code); send(res, 200, { ok: true, task: { code, status: row.status, decision: DEC_EN[d0.decision] || d0.decision, decided_by: d0.by, decided_at: d0.at, decision_reason: d0.reason || null, due_at: d0.until_at || row.due_at || null }, idempotent: true }); return true; }
-    const actor = String((u && u.username) || 'owner'), at = new Date().toISOString();
-    const st = DEC_ACT[decision];
-    const nseq = nextSeq(code);
-    try {
-      D.tx(() => {
-        D.db.prepare('INSERT INTO task_decision(task,seq,decision,reason,until_at,by,at) VALUES(?,?,?,?,?,?,?)').run(code, nseq, decision, reason || null, until || null, actor, at);
-        D.db.prepare('UPDATE task SET status=?, due_at=?, updated_at=? WHERE code=?').run(st, until || null, at, code);
-        D.db.prepare('INSERT INTO task_log (task,at,by_who,kind,before,after,note,needs_review) VALUES (?,?,?,?,?,?,?,0)').run(code, at, actor, 'decision', JSON.stringify({ status: row.status }), JSON.stringify({ status: st, decision }), decision + (reason ? ' — ' + reason : '') + (until ? ' — لحد ' + until : ''));
-      });
-    } catch (e) { audit('task_decide', code, null, null, 0, e && e.message, actor); send(res, 500, { error: 'القرار ما اتسجلش' }); return true; }
-    audit('task_decide', code, { status: row.status }, { status: st, decision, reason: reason || null, until: until || null }, 1, '', actor);
-    send(res, 200, { ok: true, task: { code, status: st, decision: DEC_EN[decision], decided_by: actor, decided_at: at, decision_reason: reason || null, due_at: until || null } }); return true;
-  }
-
-  // ---- POST /taskplan/{code}/comment : صاحب الحساب أو المسؤول — مش تغيير جوهري ----
-  if (isComment) {
-    const code = txt(p[1], 40).toUpperCase();
-    const row = D.db.prepare('SELECT * FROM task WHERE code=?').get(code);
-    if (!row) { send(res, 404, { error: 'المهمة مش موجودة' }); return true; }
-    const me = String((u && u.username) || ''), nm = String((u && u.name) || '');
-    const assignee = !!String(row.owner || '').trim() && (String(row.owner) === me || (nm && String(row.owner) === nm));
-    if (!owner && !assignee) { send(res, 403, { error: 'التعليق لصاحب الحساب أو المسؤول عن المهمة' }); return true; }
-    const why = requestOk(req); if (why) { send(res, 400, { error: why }); return true; }
-    let body; try { body = await readJson(req, 8000); } catch (e) { send(res, (e && e.status) || 400, { error: (e && e.message) || 'طلب غير صالح' }); return true; }
-    const text = String((body && body.text) || '').trim();
-    if (!text) { send(res, 400, { error: 'اكتب نص التعليق' }); return true; }
-    if (text.length > 2000) { send(res, 400, { error: 'التعليق أطول من ٢٠٠٠ حرف' }); return true; }
-    const actor = me || 'owner', at = new Date().toISOString();
-    let id = null;
-    try { id = next('CMT'); D.db.prepare('INSERT INTO task_comment(code,task,text,by,at) VALUES(?,?,?,?,?)').run(id, code, text, actor, at); }
-    catch (e) { send(res, 500, { error: 'التعليق ما اتسجلش' }); return true; }
-    audit('task_comment', code, null, { code: id }, 1, '', actor);
-    send(res, 200, { ok: true, comment: { id, text, by: actor, at } }); return true;
-  }
-
   const canWrite = owner || isAdmin;   // 109238968: الأدمن على التيست له إسناد وتحديث
   if (method === 'POST' && (p[1] === 'assign' || p[1] === 'proof')) {
     if (!canWrite) { send(res, 403, { error: 'الإسناد وتحديث الحالة للمالك أو الأدمن' }); return true; }
@@ -398,8 +297,6 @@ async function route(ctx) {
       try { assign({ task, who, until, note }, actor); } catch (e) { audit('task_assign', task, before, null, 0, e && e.message, actor); send(res, 500, { error: 'الإسناد فشل' }); return true; }
       const after = D.db.prepare('SELECT code,status,owner,updated_at FROM task WHERE code=?').get(task);
       audit('task_assign_done', task, null, after, 1, '', actor);
-      // DEC: تغيير المسؤول بعد قرار = تغيير جوهري يرجّع المهمة للاعتماد
-      try { const d0 = lastDecision(task); if (d0 && String(before.owner || '') !== String(after.owner || '')) D.db.prepare('INSERT INTO task_log (task,at,by_who,kind,before,after,note,needs_review) VALUES (?,?,?,?,?,?,?,0)').run(task, new Date().toISOString(), actor, 'substantive', JSON.stringify({ value: before.owner || null }), JSON.stringify({ value: after.owner || null }), 'owner'); } catch (e) {}
       try { D.db.prepare('INSERT INTO task_log (task,at,by_who,kind,before,after,note,needs_review) VALUES (?,?,?,?,?,?,?,0)').run(task, new Date().toISOString(), actor, 'assign', JSON.stringify(before), JSON.stringify(after), note || ''); } catch (e) {}
       send(res, 200, { ok: true, task, owner: after.owner, status: after.status }); return true;
     }
@@ -421,4 +318,4 @@ async function route(ctx) {
   send(res, 405, { error: 'للقراءة بس دلوقتي' }); return true;
 }
 
-module.exports = { route, ensure, list, create, assign, proof, seedTasks, next, lastDecision, substantiveAfter, enrich };
+module.exports = { route, ensure, list, create, assign, proof, seedTasks, next };

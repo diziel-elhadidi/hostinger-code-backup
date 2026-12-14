@@ -101,7 +101,7 @@ async function submitRfq(ctx) {
   const dayTotal = rfqCount(day), ipTotal = rfqCount(day, ip);
   if (dayTotal >= RFQ_DAY_CAP || ipTotal >= RFQ_IP_DAY_CAP) {
     try { D.audit('landing-widget', 'landing_rfq_capped', 'leads', null, { day: day, total: dayTotal, ip_total: ipTotal, ip: String(ip || '').slice(0, 45) }); } catch (e) { }
-    throw bad('الطلبات كثيرة الآن. أعد المحاولة بعد قليل أو تواصل معنا على واتساب.');
+    throw bad('الطلبات كتير دلوقتي. جرّب بعد شوية أو كلّمنا على واتساب.');
   }
   const ref = pubRef();
   const dupOf = prev ? (prev.lead_code || prev.ref || '') : '';
@@ -198,7 +198,7 @@ async function askGemini(history, q) {
 async function assistant(ctx) {
   const { req, res, send, readBody, bad, ip } = ctx;
   if (req.headers['x-requested-with'] !== 'app') throw bad('طلب غير صالح');
-  if (limited(ip, 'ai', 15, 600000)) throw bad('أسئلة كثيرة في وقت قصير. انتظر قليلاً وأعد المحاولة.');
+  if (limited(ip, 'ai', 15, 600000)) throw bad('أسئلة كتير في وقت قصير. استنى شوية وجرّب تاني.');
   const cap = +(process.env.LANDING_AI_DAILY || 500);
   if (aiDailyCap(cap)) return send(res, 200, { answer: 'المساعد مشغول دلوقتي. املأ طلب عرض السعر أو كلّمنا على واتساب وهنرد عليك.', handoff: 'form' }), true;
   const b = (await readBody(req, MAX_BODY)) || {};

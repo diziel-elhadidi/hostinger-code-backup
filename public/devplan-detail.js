@@ -350,7 +350,7 @@
       body.appendChild(rc);
     }
 
-    function reload() { api2('devplan/ops?item=' + id).then(render).catch(function () { body.innerHTML = ''; var e = el('div', null, 'التفاصيل غير متاحة الآن — حدّث الصفحة وأعد المحاولة'); e.style.cssText = 'color:var(--dz-muted);font-size:.85em'; body.appendChild(e); }); }
+    function reload() { api2('devplan/ops?item=' + id).then(render).catch(function () { body.innerHTML = ''; var e = el('div', null, 'التفاصيل مش متاحة دلوقتي — حدّث الصفحة وحاول تاني'); e.style.cssText = 'color:var(--dz-muted);font-size:.85em'; body.appendChild(e); }); }
     reload();
   }
 

@@ -969,7 +969,7 @@ async function route(ctx) {
       const pv = String(url.searchParams.get('preset') || '').trim();
       if (pv) {
         const v = D.db.prepare('SELECT * FROM document_variants WHERE doc_id=? AND preset=?').get(d.id, pv);
-        if (!v) return send(res, 404, { error: 'لا توجد نسخة بهذا المقاس بعد. ولّدها من شاشة المستند.' }), true;
+        if (!v) return send(res, 404, { error: 'مفيش نسخة بالمقاس ده لسه. ولّدها من شاشة المستند.' }), true;
         logAccess({ docId: d.id, action: 'preset_view', u, ip, detail: pv });
         return sendFile(req, res, { stored: v.stored, ext: v.ext, name: String(d.name || 'image').replace(/\.[^.]+$/, '') + '-' + pv + v.ext }, url, true), true;
       }

@@ -65,7 +65,7 @@ function log(o) {
       clean(o.err || '', 300) || null,
     );
     return true;
-  } catch (e) { console.error('action_log:', e && e.message); if (o && o.strict) throw e; return false; }   // 2026-12-13 (قرار الأب): الكتابة على برود لازم سجلها — strict بيفشّل العملية
+  } catch (e) { console.error('action_log:', e && e.message); return false; }
 }
 
 const TIMELINE_SQL = `SELECT * FROM (

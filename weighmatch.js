@@ -320,7 +320,6 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
       partId = Number(D.db.prepare('INSERT INTO weigh_parts(operation,side,seq,gross,tare,net,photo,at,by,created_at,mode,units) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
         .run(o.code, side, seq, mode === 'gross' ? gross : null, mode === 'gross' ? tare : null, v, attId, D.now(), me, D.now(), mode, unitsIn).lastInsertRowid);
       sum = sumNet(o.code, side);   // صافي الجانب = مجموع الحتت
-      if (side === 'load' && sum) require('./axleload').gateWeigh(o, sum, me, bad);   // ملحق (أ): فوق 25% منع
       usum = sumUnits(o.code, side);   // وحدات الجانب = مجموع وحدات الحتت (null لو مفيش وحدات مسجلة)
       D.update('operations', o.code, side === 'load' ? { load_weight: sum, load_units: usum } : { unload_weight: sum, unload_units: usum }, me);
       const stamp = D.now();

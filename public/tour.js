@@ -168,7 +168,7 @@
       var n = find(step);
       if (!n) {
         if (++tries > 8) {
-          if (S.i === 0) { close(false); toastIt('هذه الشاشة غير جاهزة للجولة الآن.'); return; }
+          if (S.i === 0) { close(false); toastIt('الشاشة دي مش جاهزة للجولة دلوقتي.'); return; }
           // العنصر مش على الشاشة (زي الخريطة لما الشاحنة مش بتبعت موقع): نعرض الكارت في النص بدل ما نتخطى الخطوة ونسكت
           renderCard(); paintCenter(); track('tour_step_viewed', step.id); return;
         }
@@ -264,7 +264,7 @@
     var id = typeof arg === 'string' ? arg : (arg && arg.id);
     if (!id) return;
     api('/api/tour?tour=' + encodeURIComponent(id)).then(function (r) {
-      if (!r || !r.steps || !r.steps.length) { toastIt('هذه الجولة غير جاهزة بعد.'); return; }
+      if (!r || !r.steps || !r.steps.length) { toastIt('الجولة دي مش جاهزة لسه.'); return; }
       S.tour = { id: r.id, title: r.title || '' };
       S.steps = r.steps; S.i = r.resume || 0;
       track('tour_started');

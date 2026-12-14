@@ -105,9 +105,7 @@ function access(u, code, c) {
   if (who.role === 'ops') {   // 2026-12-08: الأوبريشن على النقلات المكلّف عليها بس (التكليف على الشاحنة)
     const emp = String(u.employee || '');
     const lead = !!(u.lead || u.role_full === 'ops_mgr');
-    let tOps = '';   // 2026-12-13: التكليف على النقلة نفسها أولاً — قراءة مباشرة (computeAll مش بيحمّل العمود الجديد)
-    try { const _r = D.db.prepare('SELECT COALESCE(ops_emp, \'\') e FROM operations WHERE code=?').get(String(o.code || code || '')); tOps = _r && _r.e ? String(_r.e) : ''; } catch (e) {}
-    try { if (!tOps) { const t = D.db.prepare('SELECT ops_emp FROM trucks WHERE code=?').get(String(o.truck || '')); tOps = t && t.ops_emp ? String(t.ops_emp) : ''; } } catch (e) {}
+    let tOps = ''; try { const t = D.db.prepare('SELECT ops_emp FROM trucks WHERE code=?').get(String(o.truck || '')); tOps = t && t.ops_emp ? String(t.ops_emp) : ''; } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     const creator = String(o.created_by || '') === String(u.username || '');
     if (lead || creator || !tOps || (emp && tOps === emp)) return { who, o, label: LABEL.ops };
     return null;   // مش مكلّف على النقلة دي
@@ -132,9 +130,7 @@ function participants(o) {   // 2026-12-08: أطراف النقلة بس — م�
   if (dcode) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role='driver' AND party=?").all(dcode)) ids.push({ id: r.id, role: 'driver' });
   const ccode = String(o.client || '');
   if (ccode) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role='portal' AND party=?").all(ccode)) ids.push({ id: r.id, role: 'client' });
-  let tOps = '';   // 2026-12-13: التكليف على النقلة نفسها أولاً — قراءة مباشرة (computeAll مش بيحمّل العمود الجديد)
-  try { const _r = D.db.prepare('SELECT COALESCE(ops_emp, \'\') e FROM operations WHERE code=?').get(String(o.code || code || '')); tOps = _r && _r.e ? String(_r.e) : ''; } catch (e) {}
-  try { if (!tOps) { const t = D.db.prepare('SELECT ops_emp FROM trucks WHERE code=?').get(String(o.truck || '')); tOps = t && t.ops_emp ? String(t.ops_emp) : ''; } } catch (e) {}
+  let tOps = ''; try { const t = D.db.prepare('SELECT ops_emp FROM trucks WHERE code=?').get(String(o.truck || '')); tOps = t && t.ops_emp ? String(t.ops_emp) : ''; } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   // 2026-12-08 (قرار محمد): لو الشاحنة مش متكلف عليها حد، كل موظفي الأوبريشن النشطين أطراف — نفس منطق access()
   if (tOps) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('operations','ops_mgr') AND employee=?").all(tOps)) ids.push({ id: r.id, role: 'ops' });
   else for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('operations','ops_mgr')").all()) ids.push({ id: r.id, role: 'ops' });
@@ -417,8 +413,7 @@ async function route(ctx) {
   const code = String(p[1] || '').trim();
   if (!code) throw nf('الرحلة غير محددة');
   const ax = access(u, code);
-  if (!ax) { try { D.audit(u.username, 'chat_denied', 'operations', code, { path: String(url && url.pathname || '') }); } catch (e) {} try { require('./agent-actions').log(D, { agent: u.username, action: 'chat_access', target: code, allowed: 0, reason: 'مش طرف في الرحلة', source: 'chat.js:420' }); } catch (e) {} throw forbid('مالكش صلاحية على محادثة الرحلة دي'); }
-  { const _AA2 = require('./agent-actions'); if (method === 'GET') { try { _AA2.logRead(D, { agent: u.username, action: 'chat_access', target: code, allowed: 1, reason: 'طرف في الرحلة', source: 'chat.js:421' }); } catch (e) {} } else { try { _AA2.log(D, { agent: u.username, action: 'chat_write', target: code, allowed: 1, reason: 'طرف في الرحلة', source: 'chat.js:421' }); } catch (e) {} } }
+  if (!ax) { try { D.audit(u.username, 'chat_denied', 'operations', code, { path: String(url && url.pathname || '') }); } catch (e) {} throw forbid('مالكش صلاحية على محادثة الرحلة دي'); }
   const o = ax.o;
 
   // GET /api/chat/<op>/evidence  (الأوبريشن بس — دليل النزاعات)

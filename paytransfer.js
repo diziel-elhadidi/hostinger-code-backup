@@ -104,14 +104,9 @@ function saveAccount(u, b, bad) {
   const lim = (k) => (b[k] == null || b[k] === '' ? null : Math.max(0, r2(num(b[k]))));
   const id = b.id ? Number(b.id) : null;
   const vals = [channel, f('holder'), f('bank'), f('account_no'), f('iban'), f('address'), f('note'), b.active === false ? 0 : 1, lim('daily_limit'), lim('monthly_limit'), u.username, D.now()];
-  const tail = (v) => (v == null || String(v).trim() === '') ? null : '****' + String(v).slice(-4);   // 2026-12-13: السجل يقول إيه اللي اتغيّر — آخر ٤ أرقام بس، مفيش رقم كامل في اللوج
-  const snap = (r) => r ? { holder: r.holder || null, bank: r.bank || null, account_no: tail(r.account_no), iban: tail(r.iban), active: r.active, daily_limit: r.daily_limit, monthly_limit: r.monthly_limit } : null;
-  const CHANGED_FIELDS = (oldR, b2) => { if (!oldR) return null; const out = []; const cmp = (k, cur) => { const nv = b2[k] == null || b2[k] === '' ? null : String(b2[k]).trim().slice(0, 120); if (String(cur == null ? '' : cur) !== String(nv == null ? '' : nv)) out.push(k); }; ['holder', 'bank', 'account_no', 'iban'].forEach((k) => cmp(k, oldR[k])); return out; };
   if (id) {
-    let oldR = null; try { oldR = D.db.prepare('SELECT * FROM pay_transfer_accounts WHERE id=?').get(id); } catch (e) {}
     D.db.prepare('UPDATE pay_transfer_accounts SET channel=?,holder=?,bank=?,account_no=?,iban=?,address=?,note=?,active=?,daily_limit=?,monthly_limit=?,updated_by=?,updated_at=? WHERE id=?').run(...vals, id);
-    const nw = D.db.prepare('SELECT * FROM pay_transfer_accounts WHERE id=?').get(id);
-    D.audit(u.username, 'update', 'pay_transfer_accounts', String(id), { channel, active: b.active !== false, daily_limit: lim('daily_limit'), monthly_limit: lim('monthly_limit'), changed: CHANGED_FIELDS(oldR, b), before: snap(oldR), after: snap(nw) });
+    D.audit(u.username, 'update', 'pay_transfer_accounts', String(id), { channel, active: b.active !== false, daily_limit: lim('daily_limit'), monthly_limit: lim('monthly_limit') });
   } else {
     const r = D.db.prepare('INSERT INTO pay_transfer_accounts(channel,holder,bank,account_no,iban,address,note,active,daily_limit,monthly_limit,updated_by,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(...vals);
     D.audit(u.username, 'create', 'pay_transfer_accounts', String(r.lastInsertRowid), { channel, daily_limit: lim('daily_limit'), monthly_limit: lim('monthly_limit') });
@@ -263,7 +258,7 @@ function reject(u, id, b, bad, nf) {
 }
 
 // ---------- المسارات ----------
-const ACC_ROLES = require('./moneyroles').READ;   // 2026-12-13: قايمة واحدة
+const ACC_ROLES = ['admin', 'executive', 'accountant', 'acc_mgr'];
 const SEE_ROLES = ['admin', 'executive', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'];
 
 function clientPermsOk(u) {

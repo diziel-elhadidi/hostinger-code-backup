@@ -81,7 +81,7 @@ async function confirm(token, pw1, pw2) {
 function emailRequest(key, email, ip) {
   const ph = String(key || '').trim(), em = String(email || '').trim().toLowerCase();
   const u = ph ? D.db.prepare('SELECT * FROM users WHERE phone=? AND active=1').get(ph) : null;
-  if (!u) { D.audit('-', 'pw_email_request', 'users', ph.slice(0, 40), { ok: false, why: 'no_phone' }); return { ok: false, msg: 'لا يوجد حساب نشط بهذا الرقم. تحقق من الرقم أو تواصل مع الدعم.' }; }
+  if (!u) { D.audit('-', 'pw_email_request', 'users', ph.slice(0, 40), { ok: false, why: 'no_phone' }); return { ok: false, msg: 'مفيش حساب نشط بالرقم ده. اتأكد من الرقم أو كلّم الدعم.' }; }
   if (String(u.email || '').trim()) return { ok: false, msg: 'الحساب ده عليه إيميل بالفعل — استخدم «نسيت كلمة المرور».' };
   if (!ML.EMAIL_RE.test(em)) return { ok: false, msg: 'اكتب الإيميل صح، مثال: name@gmail.com' };
   if (D.db.prepare('SELECT 1 FROM users WHERE lower(email)=? AND id<>?').get(em, u.id)) return { ok: false, msg: 'الإيميل ده مسجل على حساب تاني. اكتب إيميلك انت.' };

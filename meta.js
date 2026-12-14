@@ -6,8 +6,8 @@ const LEAD = { sales_mgr:'sales', ops_mgr:'operations', acc_mgr:'accountant', fl
 const ROLES = Object.assign({}, BASE_ROLES, { sales_mgr:'مدير مبيعات', ops_mgr:'مدير تشغيل', acc_mgr:'مدير حسابات', fleet_mgr:'مدير الموردين والأسطول', partner_owner:'شريك الشركة', reviewer:'مراجع مستقل', hr:'شؤون الموظفين', it:'IT', marketing:'تسويق' });   // 2026-12-09: أدوار الأقسام الأربعة (كانت من غير اسم)   // reviewer: قراءة فقط
 const DEPTS = { sales:'المبيعات', operations:'العمليات', accountant:'الحسابات', data:'الموردين والأسطول' };
 const ALL = Object.keys(BASE_ROLES);   // الأدوار الأساسية (دور مدير القسم بيتحوّل لدور قسمه وقت الدخول)
-const { READ: FINANCE } = require('./moneyroles');   // 2026-12-13: مصدر واحد          // يرون كل الماليات
-const { PRICING: MONEY } = require('./moneyroles');   // 2026-12-13: مصدر واحد (سلطة التسعير — مش الاعتماد)   // 2026-12-07: سلطة التسعير والخصومات بقت للمدير المالي، والمحاسب ما بقاش بيسعّر
+const FINANCE = ['admin','executive','accountant','fin_mgr'];          // يرون كل الماليات
+const MONEY = ['admin','fin_mgr'];   // 2026-12-07: سلطة التسعير والخصومات بقت للمدير المالي، والمحاسب ما بقاش بيسعّر
 const PRICING = ['admin','executive','fin_mgr','sales'];   // مين يشوف الأسعار وأرقام التسعير (المحاسب مش منهم)                        // سلطة الفلوس: التسعير على النقلة، الخصومات، القيود، التسوية (مدير النظام والحسابات فقط)
 const PARTY_TYPES = { 'عميل مباشر':'CD', 'عميل باطن':'CS', 'مورد':'SP', 'بروكر':'BR', 'مالك فرد':'OW' };
 const FIXED = {
@@ -52,7 +52,7 @@ const DEFAULT_LISTS = {
   truck_types: ['تريلا ستارة','تريلا جوانب (صندوق)','تريلا فرش (سطحة)','تريلا قلاب','تريلا مبردة','تريلا حاويات','تريلا لوبد (معدات ثقيلة)','تريلا صهريج','تريلا سيارات (ناقلة)','نقل ربع','جامبو','ونش / رافعة','أخرى'],
   brands: ['مرسيدس','فولفو','سكانيا','مان','إيفيكو','داف','رينو','إيسوزو','هينو','ميتسوبيشي','فورد','ماك','أخرى'],
   license_classes: ['خاصة','مهنية ثالثة','مهنية ثانية','مهنية أولى'],
-  payment_methods: ['نقدي','تحويل بنكي','إنستاباي','محفظة إلكترونية','شيك','مقاصة','إيزي كاش','فودافون كاش'],
+  payment_methods: ['نقدي','تحويل بنكي','إنستاباي','محفظة إلكترونية','شيك','مقاصة'],
   currencies: ['EGP','USD','EUR','SAR','AED'],   // أول عنصر (جنيه) عملة الأساس وما يتشالش. كل عملة رصيدها لوحدها من غير تحويل
   lead_sources: ['ترشيح من عميل','اتصال وارد','معرض / فعالية','وسائل التواصل','زيارة ميدانية','بروكر','الموقع','حملة إيميل','أخرى'],
   lead_tags: ['نقل دولي','عاجل','عميل كبير','لينكدإن'],
@@ -244,7 +244,7 @@ const entities = {
       F('body_type','مواصفات الشاحنة (قياسي)','select',{opts:'std_body',reqNew:true,filter:'select',hint:'اختار مواصفات الشاحنة من القايمة القياسية (نفس قايمة أنواع المقطورات). الترشيح بيطابق النوع ده مع نوع البضاعة. لو النوع مش موجود، ضيفه من أنواع البضاعة.'}), C('body_std','مطابقة مواصفات الشاحنة','text',Object.assign({filter:'select'},badge({'معياري':G.ok,'غير معياري':G.bad}))),
       F('status','الحالة','select',{opts:'truck_status',def:'متاحة',filter:'select',edit:['admin','executive','data','operations']}), C('license_status','حالة التراخيص','text',Object.assign({filter:'select'},badge({'ساري':G.ok,'ينتهي قريباً':G.warn,'منتهي':G.bad,'غير مسجل':G.grey}))), C('completeness','اكتمال البيانات','text',badge({'مكتمل':G.ok})),
       F('plate_needs_review','مراجعة اللوحة','text',{filter:'select',group:'spec'}), F('brand','الماركة','select',{opts:'brands',group:'spec'}), F('model','الموديل','text',{group:'spec'}), F('year','سنة الصنع','int',{group:'spec'}), F('color','اللون','text',{group:'spec'}), F('chassis','رقم الشاسيه','text',{group:'spec'}), F('motor','رقم الموتور','text',{group:'spec'}),
-      F('tons','الحمولة (طن)','number',{group:'spec'}), C('load_cat','فئة الحمولة','text',{group:'spec',filter:'select'}), F('axles','عدد المحاور','int',{group:'spec'}), C('legal_tons','الحد القانوني (طن)','number',{group:'spec'}), F('axle_config','تكوين المحاور (ملحق أ)','select',{opts:'axle_cfg',group:'spec',hint:'بيحدد الحد القانوني للحمولة تلقائيًا من جدول ملحق (أ). الحد بيتحسب من التكوين، مش رقم مكتوب بإيد.'}),
+      F('tons','الحمولة (طن)','number',{group:'spec'}), C('load_cat','فئة الحمولة','text',{group:'spec',filter:'select'}), F('axles','عدد المحاور','int',{group:'spec'}),
       F('len_m','طول التحميل (متر)','number',{group:'dims',edit:['admin','executive','data','operations']}), F('eq_salab','عدد السَّلب (حبال/أحزمة التثبيت)','int',{group:'dims',min:0,edit:['admin','executive','data','operations'],hint:'اختياري'}), F('eq_tarp','عدد المشمّعات','int',{group:'dims',min:0,edit:['admin','executive','data','operations'],hint:'اختياري'}), F('eq_chains','عدد الجنازير','int',{group:'dims',min:0,edit:['admin','executive','data','operations'],hint:'اختياري'}), F('width_m','العرض (متر)','number',{group:'dims',edit:['admin','executive','data','operations']}), F('height_m','الارتفاع (متر)','number',{group:'dims',edit:['admin','executive','data','operations'],hint:'أبعاد مساحة التحميل بالمتر، للتشغيل: عشان نعرف البضاعة تدخل ولا لأ.'}), C('dims','الأبعاد (طول × عرض × ارتفاع)','text',{group:'dims'}),
       F('owner1','المالك (اختياري)','ref',{ref:'parties',refTypes:['مالك فرد'],group:'own',hint:'كل مركبة لها مورد ومالك. لو المالك هو المورد نفسه سيبها فاضية. المورد هو المسؤول عن إجمالي حساب الشاحنة، والنظام لا يسجّل نسب ملكية.'}), C('owner1_name','اسم المالك 1','text',{group:'own'}),
       F('owner2','مالك ثانٍ (اختياري)','ref',{ref:'parties',refTypes:['مالك فرد'],group:'own'}), C('owner2_name','اسم المالك 2','text',{group:'own'}),

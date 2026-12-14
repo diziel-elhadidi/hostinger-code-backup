@@ -166,21 +166,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   }
   if (p[0] !== 'agents') return false;
   // ---- الإدارة ----
-  // 2026-12-13: مسار فرعي مش موجود في الموديول ده يرجّع 404 مش 403 — 403 معناها «الحساب مش مسموح»،
-  // ولو استخدمناها لمسار لسه ما اتبناش، كل راوت ناقص هيبان كأنه مشكلة صلاحيات.
-  { const _known = p[1] === 'settings' || p[1] === 'actions' || p[1] === 'proof' || !p[1] || !!byCode(p[1]); if (!_known) return false; }
-  const _AA = require('./agent-actions');
-  if (!canSee(u)) { try { _AA.log(D, { agent: u.username, action: 'agents_guard', target: String(p.slice(1).join('/') || 'index'), allowed: 0, reason: 'الحساب مش إدارة ولا حسابات', source: 'agent.js:172' }); } catch (e) {} throw forbid('صفحة الوكلاء للإدارة والحسابات'); }
-  if (method === 'GET') { try { _AA.logRead(D, { agent: u.username, action: 'agents_view', target: String(p.slice(1).join('/') || 'index'), allowed: 1, reason: 'إدارة أو حسابات', source: 'agent.js:172' }); } catch (e) {} } else { try { _AA.log(D, { agent: u.username, action: 'agents_guard', target: String(p.slice(1).join('/') || 'index'), allowed: 1, reason: 'إدارة أو حسابات', source: 'agent.js:172' }); } catch (e) {} }
-  if (p[1] === 'actions' && method === 'GET') {   // 2026-12-13: سجل أفعال الوكلاء — جدول مستقل، مش action_log
-    try { D.db.exec('CREATE TABLE IF NOT EXISTS agent_actions (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, agent TEXT, action TEXT NOT NULL, target TEXT, allowed INTEGER NOT NULL DEFAULT 0, reason TEXT, source TEXT)'); } catch (e) {}
-    const rows = D.db.prepare('SELECT id, at, agent, action, target, allowed, reason, source FROM agent_actions ORDER BY id DESC LIMIT 200').all();
-    return send(res, 200, { actions: rows }), true;
-  }
-  if (p[1] === 'proof' && method === 'GET') {   // 2026-12-13: بنود المنصة اللي اتقفلت من غير إثبات
-    const rows = D.db.prepare("SELECT code, title, status, done_at, COALESCE(proof_url,'') proof_url, COALESCE(close_criteria,'') close_criteria FROM tasks WHERE code LIKE 'TK-%' AND (done_at IS NOT NULL OR status IN ('منتهية','مكتملة','مقفولة')) AND COALESCE(proof_url,'')='' ORDER BY code").all();
-    return send(res, 200, { items: rows }), true;
-  }
+  if (!canSee(u)) throw forbid('صفحة الوكلاء للإدارة والحسابات');
   if (p[1] === 'settings') {
     if (method === 'GET') return send(res, 200, Object.assign(defaults(), { tracks: TRACKS })), true;
     if (method === 'PUT') { if (!EX.isMgr(u)) throw forbid(); const b = await readBody(req); const fee = money(b.reg_fee, bad, 'عمولة التسجيل'), pct = pctOk(b.trip_pct, bad);
