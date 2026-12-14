@@ -114,6 +114,23 @@ function insertRow(b, user) {
   return { ok: true, id: info.lastInsertRowid, app_key: key, version };
 }
 
+// 2026-12-15: رفع ملف التطبيق — مسار واحد للجلسة (أدمن/مالك) ولمفتاح الـAPI.
+// يقبل apk و aab (المعامل ext)، وسقف 200 ميجا، والملف بيتخزن تحت مجلد التطبيق.
+const MAX_UPLOAD = 200 * 1024 * 1024;
+async function uploadFile({ req, actor }) {
+  const q = new URL(req.url, 'http://x').searchParams;
+  const key = String(q.get('key') || '').trim();
+  if (!APPS.some((a) => a[0] === key)) throw Object.assign(new Error('key غير معروف — اختار: ' + APPS.map(a => a[0]).join('، ')), { status: 400 });
+  const version = String(q.get('version') || '').trim().slice(0, 40);
+  if (!version) throw Object.assign(new Error('version مطلوب'), { status: 400 });
+  const ext = String(q.get('ext') || q.get('type') || 'apk').toLowerCase() === 'aab' ? 'aab' : 'apk';
+  const dir = path.join(ROOT, key); fs.mkdirSync(dir, { recursive: true });
+  const fname = key + '-' + version.replace(/[^0-9A-Za-z._-]/g, '_') + (q.get('build') ? '+' + String(q.get('build')).replace(/[^0-9]/g, '') : '') + '.' + ext;
+  const dest = path.join(dir, fname);
+  const r = await readRawToFile(req, dest, MAX_UPLOAD);
+  return insertRow({ app_key: key, version, build_number: q.get('build'), file_path: '/download/apk/' + key + '/' + fname, size_bytes: r.size, sha256: r.sha256, notes: (q.get('notes') || null), ext }, actor || '');
+}
+
 async function adminRoute({ req, res, p, u, send, readBody, method }) {
   if (!u || !ADMIN_ROLES.includes(String(u.role || ''))) throw Object.assign(new Error('الرفع والتسجيل للأدمن والمالك بس'), { status: 403 });
   if (method === 'POST' && p[1] === 'register') {
@@ -125,18 +142,19 @@ async function adminRoute({ req, res, p, u, send, readBody, method }) {
     return send(res, 200, insertRow(Object.assign({}, b, { file_path: '/download/apk/' + path.relative(ROOT, abs).split(path.sep).join('/'), size_bytes: buf.length, sha256: crypto.createHash('sha256').update(buf).digest('hex') }), u.username));
   }
   if (method === 'POST' && p[1] === 'file') {
+    return send(res, 200, await uploadFile({ req, actor: (u && u.username) || '' })), true;
+  }
+  if (false) {
     const q = new URL(req.url, 'http://x').searchParams;
     const key = String(q.get('key') || '');
-    if (!APPS.some((a) => a[0] === key)) throw Object.assign(new Error('key غير معروف'), { status: 400 });
-    const version = String(q.get('version') || '').trim().slice(0, 40);
-    if (!version) throw Object.assign(new Error('version مطلوب'), { status: 400 });
-    const dir = path.join(ROOT, key); fs.mkdirSync(dir, { recursive: true });
-    const fname = key + '-' + version.replace(/[^0-9A-Za-z._-]/g, '_') + (q.get('build') ? '+' + String(q.get('build')).replace(/[^0-9]/g, '') : '') + '.apk';
-    const dest = path.join(dir, fname);
-    const r = await readRawToFile(req, dest, 200 * 1024 * 1024);
+    const version = '';
+    const dir = '';
+    const fname = '';
+    const dest = '';
+    const r = { size: 0, sha256: '' };
     return send(res, 200, insertRow({ app_key: key, version, build_number: q.get('build'), file_path: '/download/apk/' + key + '/' + fname, size_bytes: r.size, sha256: r.sha256, notes: q.get('notes') || null }, u.username));
   }
   throw Object.assign(new Error('مسار غير معروف'), { status: 404 });
 }
 
-module.exports = { ensure, registry, page, adminRoute, ROOT, APPS };
+module.exports = { ensure, registry, page, adminRoute, uploadFile, MAX_UPLOAD, ROOT, APPS };

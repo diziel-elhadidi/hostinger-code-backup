@@ -14,7 +14,7 @@ const D = require('./db');
 const M = require('./meta');
 
 const KEY_PREFIX = 'dzk_';
-const SCOPES = ['read:shipments', 'write:shipments', 'read:bols', 'read:payments', 'read:lookups'];
+const SCOPES = ['read:shipments', 'write:shipments', 'read:bols', 'read:payments', 'read:lookups', 'write:builds'];   // 2026-12-15: write:builds = رفع ملفات التطبيقات
 const EVENTS = ['shipment.created', 'shipment.status_changed', 'bol.issued'];
 const OP_STATUS = ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً', 'ملغاة'];
 // الانتقالات المسموحة لمفتاح خارجي على شحناته: خطوة للأمام بس، والإلغاء قبل بدء التنفيذ بس
@@ -217,6 +217,11 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   try {
     if (method === 'GET' && p[1] === 'openapi.json') { kauth(null); return done(200, openapi('https://' + String(req.headers.host || 'test.diziel.app'))), true; }
 
+    if (p[1] === 'apps' && p[2] === 'file' && method === 'POST') {   // 2026-12-15: رفع APK/AAB بمفتاح API (لوكيل البناء)
+      const k = kauth('write:builds');
+      const out = await require('./apkpage').uploadFile({ req, actor: 'api:' + (k.prefix || '') });
+      return done(200, out), true;
+    }
     if (method === 'GET' && p[1] === 'lookups') {
       kauth('read:lookups');
       const S = D.getSettings(); const cargo = D.db.prepare('SELECT code,name_ar,name_en FROM cargo_types WHERE active=1 ORDER BY sort,id').all();
