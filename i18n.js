@@ -109,6 +109,22 @@ const STATES = {
   'تم التسليم': ['DELIVERED', 'Delivered'],
   'منتهية': ['CLOSED', 'Closed'],
   'ملغاة': ['CANCELLED', 'Cancelled'],
+  // مراحل الرحلة (١٥) والمراحل اللي العميل بيشوفها (١٠)
+  'طلب': ['STAGE_REQUEST', 'Request'],
+  'مراجعة الطلب': ['STAGE_REVIEW', 'Request review'],
+  'قبول': ['STAGE_ACCEPT', 'Acceptance'],
+  'إسناد العربية والسواق': ['STAGE_ASSIGN', 'Truck & driver assignment'],
+  'تحرك للتحميل': ['STAGE_HEADING_LOAD', 'Heading to pickup'],
+  'في الطريق للتحميل': ['STAGE_ENROUTE_LOAD', 'En route to pickup'],
+  'وصول للتحميل': ['STAGE_AT_LOAD', 'Arrived at pickup'],
+  'تم التحميل': ['STAGE_LOADED', 'Loaded'],
+  'عهدة': ['STAGE_CUSTODY', 'Custody'],
+  'تحرك للتسليم': ['STAGE_HEADING_DELIVER', 'Heading to delivery'],
+  'في الطريق': ['STAGE_IN_TRANSIT', 'In transit'],
+  'وصول للتسليم': ['STAGE_AT_DELIVER', 'Arrived at delivery'],
+  'تم التسليم': ['STAGE_DELIVERED', 'Delivered'],
+  'تحصيل': ['STAGE_COLLECTION', 'Collection'],
+  'انتهاء': ['STAGE_CLOSED', 'Closed'],
 };
 
 // صلاحيات الموظفين
