@@ -135,11 +135,29 @@ function snapEnsure() {
   if (_snapReady) return;
   try { for (const q of SNAP_DDL) D.db.exec(q); _snapReady = true; } catch (e) { /* مفيش كسر للفعل لو اللقطة فشلت */ }
 }
+// 2026-12-15 (فحص أمان — جولة 3): عمود المفتاح الحقيقي للجدول
+const _pkCache2 = new Map();
+function _pkOf2(t) {
+  const k = String(t || '').replace(/"/g, '');
+  if (_pkCache2.has(k)) return _pkCache2.get(k);
+  let pk = null;
+  try { const cols = D.db.prepare('PRAGMA table_info("' + k + '")').all(); const p = cols.filter(function (c) { return Number(c.pk) > 0; }).sort(function (a, b) { return Number(a.pk) - Number(b.pk); })[0]; if (p) pk = p.name; } catch (e) { }
+  _pkCache2.set(k, pk); return pk;
+}
+function _rowKey(tbl, row) {
+  if (!row) return '';
+  const pk = _pkOf2(tbl);
+  if (pk && row[pk] != null) return String(row[pk]);
+  if (row.code != null) return String(row.code);
+  if (row.id != null) return String(row.id);
+  if (row.rowid != null) return String(row.rowid);
+  return '';
+}
 function snapDeleted(tbl, row, src) {
   try {
     if (!tbl || !row) return null;
     snapEnsure();
-    const code = row.code != null ? String(row.code) : (row.id != null ? String(row.id) : '');
+    const code = _rowKey(tbl, row);   // 2026-12-15 (فحص أمان): المفتاح من PRAGMA مش افتراض code/id (sessions.token، dept.key)
     const r = D.db.prepare('INSERT INTO deleted_rows (at,tbl,code,row_json,src) VALUES (?,?,?,?,?)')
       .run(nowIso(), String(tbl), code, JSON.stringify(row), String(src || 'app').slice(0, 40));
     return Number(r.lastInsertRowid);

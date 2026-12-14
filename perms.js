@@ -173,7 +173,7 @@ function seedDepts() {
       const byKey = Object.fromEntries(D.db.prepare('SELECT * FROM dept').all().map((r) => [r.key, r]));
       D.db.exec('BEGIN');
       try {
-        D.db.wipeTable('dept', { reason: 'مسح جدول الأقسام بالكامل من شاشة الصلاحيات', by: u && u.username });
+        D.wipeTable('dept', { reason: 'مسح جدول الأقسام بالكامل من شاشة الصلاحيات', by: u && u.username });
         const ins2 = D.db.prepare('INSERT INTO dept(key,label,parent,active,created_at,note) VALUES(?,?,?,?,?,?)');
         for (const [k, l, par] of DEPT_SEED) { const o = byKey[k] || {}; ins2.run(k, l, par, o.active == null ? 1 : o.active, o.created_at || new Date().toISOString(), o.note || ''); }
         D.db.exec('COMMIT');

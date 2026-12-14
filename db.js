@@ -727,7 +727,7 @@ db.prepare = function (sql) {
 const testFilterStats = () => Object.assign({}, _tfStats, { on: testFilterOn(), cache: _filterCache.size, columns: TEST_FILTER_TABLES.map((t) => t + '=' + (tableHasIsTest(t) ? 'yes' : 'no')).join(' ') });
 
 const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);   // DEV-302: حركات التدقيق اللي بتغيّر حالة النقلة
-module.exports = { wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
+module.exports = { _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
 
 // فلتر صفوف التيست المولّد من جدول العلامات (2026-12-11) — أي جدول فيه علامة بيتفلتر لوحده
 // OPS_READONLY_20261214 (أمر main): الداشبورد يقرا قاعدة الأوبس الحية — قراءة بس.
@@ -742,6 +742,25 @@ const _opsTables = new Set();
 if (_ops) { try { for (const r of _ops.prepare("SELECT name FROM sqlite_master WHERE type IN ('table','view')").all()) _opsTables.add(String(r.name).toLowerCase()); } catch (e) {} }
 const LOCAL_TABLES = new Set(['documents','doc_text','decisions','dash_sample','agent_notifications','rate_hits','proj_tasks','dept_owners','hq_grants','document_access','guide_events','task','task_assign','document_variants','document_fields','document_suggestions','document_favorites','document_sections','docstore_tokens','room_files','instinct_files','sessions','settings','users','saved_filters','user_prefs','secrets','audit_log','login_blocks','push_subs','registered_devices','agent_alias','demo_hidden','nlog','site_events','auto_rules','test_row_marks','_trm','sqlite_master','sqlite_sequence','doc_point','doc_decision','docs','trusted_devices','webauthn_creds','webauthn_chal','admin_login_log','blocked_devices','login_otp','registered_devices','device_platforms','device_locs','notif_prefs','push_keys','push_subs','push_tokens','demo_pref','test_creds','vault_gate_sessions','drv_sessions','drv_session_alerts']);
 const _rawPrep = db.prepare.bind(db);
+// 2026-12-15 (فحص أمان — جولة 3): هوية الصف في اللقطة من عمود المفتاح الحقيقي (PRAGMA)، مش افتراض code/id
+const _pkCache = new Map();
+function _pkOf(tbl) {
+  const t = String(tbl || '').replace(/"/g, '');
+  if (_pkCache.has(t)) return _pkCache.get(t);
+  let pk = null;
+  try { const cols = _rawPrep('PRAGMA table_info("' + t + '")').all(); const p = cols.filter(function (c) { return Number(c.pk) > 0; }).sort(function (a, b) { return Number(a.pk) - Number(b.pk); })[0]; if (p) pk = p.name; } catch (e) { }
+  _pkCache.set(t, pk);
+  return pk;
+}
+function _rowKey(tbl, r) {
+  if (!r) return '';
+  const pk = _pkOf(tbl);
+  if (pk && r[pk] != null) return String(r[pk]);
+  if (r.code != null) return String(r.code);
+  if (r.id != null) return String(r.id);
+  if (r.rowid != null) return String(r.rowid);
+  return '';
+}
 function _tablesIn(sql) { const out = []; const re = /\b(?:from|join|into|update)\s+"?([A-Za-z_][A-Za-z0-9_]*)"?/gi; let m; while ((m = re.exec(sql))) out.push(m[1].toLowerCase()); return out; }
 const _routeUnknown = new Set();
 function _connFor(sql) {
@@ -755,58 +774,63 @@ function _connFor(sql) {
   return null;
 }
 // 2026-12-15 (فحص أمان): الحذف الكامل للجدول قرار واعي — لازم يعدي من هنا باسم سبب، وبياخد لقطة.
+// 2026-12-15 (فحص أمان — الجولة التانية): الحارس مش جوه try، والـregex بيغطي الفاصلة المنقوطة،
+// وأي DELETE جوّه exec بيتغطى، واللقطة بتتقسم دفعات لحد آخر صف (مفيش سقف).
+const DEL_RE = /^\s*DELETE\s+FROM\s+"?([A-Za-z_][A-Za-z0-9_]*)"?\s*(WHERE[\s\S]*?)?\s*;?\s*$/i;
+function _snapAll(tbl, where, args, src, reason) {
+  const AL2 = require('./actionlog');
+  let off = 0, total = 0;
+  const CH = 2000;
+  for (;;) {
+    let rows = [];
+    try { rows = _rawPrep('SELECT * FROM "' + tbl + '"' + (where ? ' ' + where : '') + ' LIMIT ' + CH + ' OFFSET ' + off).all(...(args || [])); } catch (e) { break; }
+    if (!rows.length) break;
+    for (const r of rows) {
+      AL2.snapDeleted(tbl, r, src || 'sql');
+      try { AL2.log({ action: 'delete', entity: tbl, entity_id: _rowKey(tbl, r), before: r, detail: String(reason || 'حذف بـSQL مباشر').slice(0, 200), username: 'system:' + (src || 'sql'), role: 'system', surface: 'script', ip: '-', request_id: (src || 'sql') + '-' + tbl + '-' + Date.now().toString(36) }); } catch (e) { }
+    }
+    total += rows.length; off += rows.length;
+    if (rows.length < CH) break;
+  }
+  return total;
+}
 function wipeTable(tbl, opts) {
   opts = opts || {};
   const t = String(tbl || '').replace(/"/g, '');
   if (!t) throw new Error('اسم جدول مطلوب');
-  const rows = _rawPrep('SELECT * FROM "' + t + '" LIMIT 5000').all();
-  const AL2 = require('./actionlog');
   const rid = 'wipe-' + t + '-' + Date.now().toString(36);
-  for (const r of rows) {
-    AL2.snapDeleted(t, r, 'wipe');
-    try { AL2.log({ action: 'delete', entity: t, entity_id: String(r.code != null ? r.code : (r.id != null ? r.id : '')), before: r, detail: String(opts.reason || '').slice(0, 200) || 'حذف كامل للجدول', username: opts.by || 'system:wipe', role: 'system', surface: 'script', ip: '-', request_id: rid }); } catch (e) { }
-  }
+  const n = _snapAll(t, null, [], 'wipe', opts.reason);
   _rawExec('DELETE FROM "' + t + '"');
-  return { table: t, deleted: rows.length, request_id: rid };
+  return { table: t, deleted: n, request_id: rid };
 }
 const _rawExec = db.exec.bind(db);
 db.exec = function (sql, opts) {
   const q = String(sql);
-  const full = /^\s*DELETE\s+FROM\s+"?([A-Za-z_][A-Za-z0-9_]*)"?\s*;?\s*$/i.exec(q);
-  if (full) {
-    if (!(opts && opts.allowFullTable)) throw new Error('حذف كامل للجدول ' + full[1] + ' مرفوض — استخدم D.wipeTable(tbl,{reason}) أو مرّر allowFullTable');
-    const rows = _rawPrep('SELECT * FROM "' + full[1] + '" LIMIT 5000').all();
-    const AL2 = require('./actionlog');
-    for (const r of rows) { AL2.snapDeleted(full[1], r, 'exec'); try { AL2.log({ action: 'delete', entity: full[1], entity_id: String(r.code != null ? r.code : (r.id != null ? r.id : '')), before: r, detail: 'حذف كامل (allowFullTable)', username: 'system:exec', role: 'system', surface: 'script', ip: '-', request_id: 'exe-' + full[1] + '-' + Date.now().toString(36) }); } catch (e) { } }
+  for (const st of q.split(';').map(x => x.trim()).filter(Boolean)) {
+    const m = DEL_RE.exec(st);
+    if (!m) continue;
+    if (!m[2]) {
+      if (!(opts && opts.allowFullTable)) throw new Error('حذف كامل للجدول ' + m[1] + ' مرفوض — استخدم D.wipeTable(tbl,{reason}) أو مرّر allowFullTable');
+      _snapAll(m[1], null, [], 'exec', 'حذف كامل (allowFullTable)');
+    } else {
+      _snapAll(m[1], m[2], [], 'exec', 'حذف بـexec');
+    }
   }
   return _rawExec(sql);
 };
 db.prepare = function (sql) {
-  // 2026-12-15 (فحص أمان): لقطة الصف قبل أي حذف — كل مسارات الحذف بتعدي من هنا
-  try {
-    const m = /^\s*DELETE\s+FROM\s+"?([A-Za-z_][A-Za-z0-9_]*)"?\s*(WHERE[\s\S]+)?$/i.exec(String(sql));
-    if (m && !m[2]) throw new Error('حذف كامل للجدول ' + m[1] + ' مرفوض — استخدم D.wipeTable(tbl,{reason})');
-    if (m && m[2]) {
-      const tbl = m[1], where = m[2];
-      const st0 = _rawPrep(sql);
-      return {
-        run: function (...a) {
-          try {
-            const rows = _rawPrep('SELECT * FROM "' + tbl + '" ' + where).all(...a);
-            const AL2 = require('./actionlog');
-            for (const r of rows) {
-              AL2.snapDeleted(tbl, r, 'sql');
-              // 2026-12-15 (فحص أمان): كل حذف لازم يكتب صف delete في action_log قبل الحذف — مفيش DELETE صامت
-              try { AL2.log({ action: 'delete', entity: tbl, entity_id: String(r.code != null ? r.code : (r.id != null ? r.id : '')), before: r, detail: 'حذف بـSQL مباشر', username: 'system:sql', role: 'system', surface: 'script', ip: '-', request_id: 'sql-' + tbl + '-' + Date.now().toString(36) }); } catch (e2) { }
-            }
-          } catch (e) { }
-          return st0.run(...a);
-        },
-        all: (...a) => st0.all(...a), get: (...a) => st0.get(...a), iterate: (...a) => st0.iterate(...a),
-      };
-    }
-  } catch (e) { }
-  return _rawPrep(sql);
+  const text = String(sql);
+  const m = DEL_RE.exec(text);   // الماتش بره أي try — الرفض لازم يوصل
+  if (m && !m[2]) throw new Error('حذف كامل للجدول ' + m[1] + ' مرفوض — استخدم D.wipeTable(tbl,{reason})');
+  if (m && m[2]) {
+    const tbl = m[1], where = m[2];
+    const st0 = _rawPrep(text);
+    return {
+      run: function (...a) { try { _snapAll(tbl, where, a, 'sql', 'حذف بـSQL مباشر'); } catch (e) { } return st0.run(...a); },
+      all: (...a) => st0.all(...a), get: (...a) => st0.get(...a), iterate: (...a) => st0.iterate(...a),
+    };
+  }
+  return _rawPrep(text);
 };
 module.exports.routeUnknown = function () { return Array.from(_routeUnknown).sort(); };
 module.exports.routeTables = function (sql) { return _tablesIn(sql); };
