@@ -34,6 +34,7 @@ require('./acquire'); require('./drvidentity'); require('./archive'); require('.
 require('./secrets');   // خزنة الأسرار: تحميل مبكر + hydrate على process.env
 require('./codes');   // تحميل مبكر: يجهّز جدول phone_verify وعمود users.phone_verified عند كل تشغيل (مش أول ما حد يفتح)   // build batch 01 (main 03:05)   // h55: فلترة/بحث/فلاتر محفوظة
 try { require('./axleload').ensure(); } catch (e) { console.error('axleload.ensure', e.message); }
+try { require('./combination').ensure(); } catch (e) { console.error('combination.ensure', e.message); }   // 2026-12-15: تشكيلة الرحلة (قاطرة + مقطورة)
 CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
 const PORT = +process.env.PORT || 3000; const PUB = path.join(__dirname, 'public');
 const SECURE = process.env.COOKIE_SECURE !== '0'; const SESSION_DAYS = 14, SESSION_DAYS_KNOWN = 90;   /* 2026-12-12 (main): جهاز معروف = 90 يوم · جهاز جديد = 14 · نفس فحوصات الصلاحية بدون تغيير */
@@ -1120,6 +1121,7 @@ async function apiInner(req, res, url) {
   }
   if (p[0] === 'public' && p[1] === 'places' && p[2] === 'crossings' && method === 'GET') { const GC = require('./geocatalog'); return send(res, 200, { crossings: GC.crossings().map(x => ({ code: x.code, name: x.name, lat: +x.lat, lng: +x.lng, source: x.source })), crossings_i18n: GC.crossings().map(x => Object.assign(require('./i18n').pair(require('./i18n').T.crossings, x.name), { geo_code: x.code })) }), true; }   // 2026-12-14: المعابر الأربعة للتطبيق
   if (await require('./linking').route({ req, res, p, method, send, readBody, bad, forbid, nf, HttpErr, u: getUser(req), ip: clientIp(req) })) return;   // 2026-12-15: طبقة الربط
+  if (await require('./combination').route({ req, res, p, method, send, readBody, u: getUser(req), ip: clientIp(req) })) return;   // 2026-12-15: تشكيلة الرحلة (فك/ربط قاطرة ومقطورة)
   if (await require('./staffdel').route({ req, res, p, method, send, readBody, bad, forbid, HttpErr, ip: clientIp(req), u: getUser(req) })) return;   // 2026-12-14: طلب حذف حساب الموظف
   if (await require('./accountdel').route({ req, res, p, method, send, readBody, bad, forbid, HttpErr, ip: clientIp(req), u: getUser(req) })) return;   // 2026-12-14: طلب حذف حساب من غير تسجيل دخول (متطلب Google Play)
   if (p[0] === 'apps' && method === 'GET' && p[1] === 'registry') { return send(res, 200, require('./apkpage').registry()); }   // 2026-12-14: سجل إصدارات التطبيقات (صفحة /download)
