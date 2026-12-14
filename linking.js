@@ -383,7 +383,11 @@ function createSettlement({ truck, agent_change_id, amount, currency, note, user
   const t = truckOf(truck);
   if (!t) throw Object.assign(new Error('العربية مش موجودة'), { status: 404 });
   const owner = t.owner1 || t.owner2 || '';
-  const agent = t.supplier || t.agent || '';
+  let agent = t.supplier || t.agent || '';
+  if (!agent) {   // 2026-12-15: الوكيل المفعّل على العربية في truck_agents مش بالضرورة في عمود trucks.agent
+    try { const ta = D.db.prepare("SELECT agent FROM truck_agents WHERE truck=? AND status='active' ORDER BY id DESC LIMIT 1").get(String(truck)); if (ta && ta.agent) agent = String(ta.agent); } catch (e) { }
+  }
+  if (!agent) throw Object.assign(new Error('العربية مش مربوطة بوكيل مفعّل — اربط وكيل الأول أو حدّد الوكيل'), { status: 400 });
   const net = netBetween(owner, agent, truck);
   if (net.mixed && (amount == null || amount === '')) throw Object.assign(new Error('المستحقات بأكتر من عملة — حدد العملة والمبلغ'), { status: 409, extra: { by_currency: net.by_currency } });
   const amt = amount != null && amount !== '' ? Number(amount) : net.amount;
