@@ -918,7 +918,11 @@ async function pageAxleLoads(main) {
     h('ul', { style: 'margin:4px 0;padding-inline-start:18px' },
       h('li', {}, 'السماح: ' + pv('grace_pct', 5) + '% — بدون رسوم. ', h('small', { class: 'muted', dir: 'ltr' }, psrc('grace_pct'))),
       h('li', {}, 'لحد ' + pv('allow_pct', 30) + '% فوق الحد القانوني — ' + pv('fine_egp_per_ton', 35) + ' جنيه على كل طن زيادة من أول طن (شاملة الضريبة). ', h('small', { class: 'muted', dir: 'ltr' }, psrc('fine_egp_per_ton'))),
-      h('li', {}, 'فوق ' + pv('block_pct', 30) + '% — مخالفة قانون المرور 50–200 جنيه + منع من الكباري. ', h('small', { class: 'muted', dir: 'ltr' }, psrc('block_pct')))));
+      h('li', {}, 'فوق ' + pv('block_pct', 30) + '% — مخالفة قانون المرور 50–200 جنيه + منع من الكباري. ', h('small', { class: 'muted', dir: 'ltr' }, psrc('block_pct'))),
+      h('li', {}, 'أساس الغرامة: ', h('select', { 'aria-label': 'أساس حساب الغرامة', onchange: async (ev) => { try { await api('settings', { method: 'PUT', body: { fine_base_mode: ev.target.value } }); toast('أساس الغرامة اتظبط'); } catch (e) { toast(tr(e.message), true); } } },
+        h('option', { value: 'over_legal', selected: (d.fine_base_mode || 'over_legal') === 'over_legal' ? '' : null }, 'من أول طن فوق الحد القانوني'),
+        h('option', { value: 'over_grace', selected: (d.fine_base_mode || '') === 'over_grace' ? '' : null }, 'من أول طن فوق السماح المجاني')),
+        h('small', { class: 'muted' }, ' — للمالك والأدمن'))));
   const sel = h('select', { 'aria-label': 'تكوين المحاور' }, cfgs.map(c => h('option', { value: c.code }, c.code + ' — ' + (c.effective != null ? c.effective : c.tons) + ' طن')));
   const iTare = h('input', { type: 'number', min: '0', step: '0.1', placeholder: 'الوزن الفارغ (طن)', style: 'width:150px' });
   const iLoad = h('input', { type: 'number', min: '0', step: '0.1', placeholder: 'الوزن المحمّل (طن)', style: 'width:150px' });
