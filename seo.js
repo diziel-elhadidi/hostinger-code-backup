@@ -516,7 +516,7 @@ ${cta('عندك شحنة داخل مصر؟')}`;
   return page(base, { title: `النقل البري الدولي من مصر للسعودية وليبيا والسودان | ${brandT()}`, desc: `نقل بري للبضائع من مصر للسعودية وليبيا والسودان مع ${brandT()}: المنافذ والطرق والمستندات وشوف السعر واحجز أونلاين.`, canon: '/international', body, scripts: ['/intl-book.js'], crumbs: [['النقل الدولي', '/international']] });
 }
 function robots(base) { return `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /staff/\nDisallow: /client/\nDisallow: /supplier/\nDisallow: /driver/\nDisallow: /agent/\nDisallow: /t/\nDisallow: /app-manifest/\n\nSitemap: ${base}/sitemap.xml\n`; }
-function urls() { return ['/', '/track', '/calculator', '/apps', '/terms', '/privacy', '/heavy-transport-egypt', '/road-freight-egypt', '/heavy-loads', '/cargo', '/prices', '/routes', '/cities', '/trucks', '/faq', '/become-agent', '/international'].concat(INTL.map(c => '/international/' + c.s), CARGO.map(g => '/cargo/' + g.s)).concat(routePairs().map(([a, z]) => routeUrl(a, z)), places().map(a => `/cities/${SLUG[a]}`), TRUCKS.map(t => `/trucks/${t.s}`)); }
+function urls() { return ['/', '/track', '/calculator', '/apps', '/terms', '/privacy', '/account-deletion', '/account-deletion-en', '/heavy-transport-egypt', '/road-freight-egypt', '/heavy-loads', '/cargo', '/prices', '/routes', '/cities', '/trucks', '/faq', '/become-agent', '/international'].concat(INTL.map(c => '/international/' + c.s), CARGO.map(g => '/cargo/' + g.s)).concat(routePairs().map(([a, z]) => routeUrl(a, z)), places().map(a => `/cities/${SLUG[a]}`), TRUCKS.map(t => `/trucks/${t.s}`)); }
 function sitemap(base) { const day = new Date().toISOString().slice(0, 10); return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls().map(u => `<url><loc>${esc(base + u)}</loc><lastmod>${day}</lastmod></url>`).join('\n')}\n</urlset>\n`; }
 function llms(base) {
   const c = cfg(); const on = pricesOn(c);
@@ -563,7 +563,7 @@ function baseOf(req) {
   const h = hostOf(req); if (PUBLIC_HOST && (h === PUBLIC_HOST || h === 'www.' + PUBLIC_HOST)) { if (protoOf(req) === 'https' && !isLive()) D.setSetting('public_host_live', PUBLIC_HOST); return PUBLIC; }
   return isLive() ? PUBLIC : `${protoOf(req)}://${req.headers.host || 'localhost'}`;
 }
-const PUBLIC_PATHS = /^\/(?:|index\.html|track|calculator|apps|terms|privacy|prices|routes(?:\/[a-z0-9-]+)?|cities(?:\/[a-z0-9-]+)?|trucks(?:\/[a-z0-9-]+)?|cargo(?:\/[a-z0-9-]+)?|heavy-transport-egypt|road-freight-egypt|heavy-loads|faq|become-agent|sitemap\.xml|llms\.txt)$/;
+const PUBLIC_PATHS = /^\/(?:|index\.html|track|calculator|apps|terms|privacy|account-deletion|account-deletion-en|prices|routes(?:\/[a-z0-9-]+)?|cities(?:\/[a-z0-9-]+)?|trucks(?:\/[a-z0-9-]+)?|cargo(?:\/[a-z0-9-]+)?|heavy-transport-egypt|road-freight-egypt|heavy-loads|faq|become-agent|sitemap\.xml|llms\.txt)$/;
 // تحويل دائم لصفحات الموقع العامة للدومين الأساسي (www والدومين القديم). يرجّع true لو اتعمل تحويل.
 function redirect(req, res, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return false; const h = hostOf(req); const pth = url.pathname.replace(/\/+$/, '') || '/';
