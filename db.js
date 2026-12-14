@@ -375,7 +375,14 @@ function audit(user, action, entity, code, detail) {
 }
 // GOV-003: سجل الإجراءات — كل كتابة من D.* بتتسجل كمان في action_log. أي فشل هنا مبيعطّلش الكتابة الأصلية.
 let _ALOG = null;
-function alog(o) { try { if (!_ALOG) _ALOG = require('./actionlog'); _ALOG.log(o); } catch (e) { } }
+const ALOG_FAIL_LOG = path.join(DATA_DIR, 'action-log-failures.log');
+function alogFail(o, e) {   // 2026-12-14 (قرار main): فشل السجل ما يعدّيش في صمت — لوج على القرص + صف في alog_failures
+  const at = new Date().toISOString(); const msg = String((e && e.message) || e);
+  try { fs.appendFileSync(ALOG_FAIL_LOG, JSON.stringify({ at, err: msg, action: o && o.action, entity: o && o.entity, entity_id: o && o.entity_id }) + '\n', { mode: 0o600 }); } catch (e2) { console.error('ALOG_FAIL log:', e2 && e2.message); }
+  try { db.prepare('INSERT INTO alog_failures(at,action,entity,entity_id,err) VALUES(?,?,?,?,?)').run(at, (o && o.action) || null, (o && o.entity) || null, (o && o.entity_id) || null, msg.slice(0, 300)); } catch (e3) { console.error('ALOG_FAIL row:', e3 && e3.message); }
+  console.error('ALOG_FAIL ' + msg + ' | action=' + ((o && o.action) || '') + ' entity=' + ((o && o.entity) || '') + ' id=' + ((o && o.entity_id) || ''));
+}
+function alog(o) { try { if (!_ALOG) _ALOG = require('./actionlog'); _ALOG.log(o); } catch (e) { alogFail(o, e); } }
 // ---- وسم بيانات الاختبار (PH-02-F04): عمود is_test على الكيانات الرئيسية، ووسم تلقائي لأي سجل جديد من بيئة test ----
 const TEST_ENTITIES = ['parties', 'drivers', 'trucks', 'offers', 'operations', 'ledger', 'expenses', 'custody', 'rent_bills', 'campaigns', 'content_items', 'signups', 'interactions', 'places'];
 function isTestEnv() { let n = ''; try { n = String((getSettings() || {}).env_name || '').trim().toLowerCase(); } catch {} if (n) return n === 'test'; return /(^|[\/.-])test([\/.-]|$)/i.test(String(DATA_DIR)); }

@@ -32,6 +32,8 @@ const DDL = [
   'CREATE INDEX IF NOT EXISTS action_log_user ON action_log(username, at DESC)',
   'CREATE INDEX IF NOT EXISTS action_log_item ON action_log(item_code, at DESC)',
   'CREATE INDEX IF NOT EXISTS action_log_entity ON action_log(entity, entity_id, at DESC)',
+  `CREATE TABLE IF NOT EXISTS alog_failures (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, action TEXT, entity TEXT, entity_id TEXT, err TEXT)`,
+  'CREATE INDEX IF NOT EXISTS alog_failures_at ON alog_failures(at DESC)',
   `CREATE TRIGGER IF NOT EXISTS action_log_no_upd BEFORE UPDATE ON action_log BEGIN SELECT RAISE(ABORT,'action_log is append-only'); END`,
   `CREATE TRIGGER IF NOT EXISTS action_log_no_del BEFORE DELETE ON action_log BEGIN SELECT RAISE(ABORT,'action_log is append-only'); END`,
 ];
