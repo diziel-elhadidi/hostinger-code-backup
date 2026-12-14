@@ -184,7 +184,8 @@ function purgeRows(table, rows, opts) {
   opts = opts || {};
   const rid = opts.requestId || newRequestId();
   const list = (rows || []).filter(Boolean);
-  const key = list.length && ('code' in list[0]) ? 'code' : 'id';
+  const _pk = _pkOf2(table);
+  const key = _pk || (list.length && ('code' in list[0]) ? 'code' : 'id');   // 2026-12-15 (فحص أمان): المفتاح من PRAGMA (sessions.token, dept.key)
   const base = { username: opts.by || 'system:script', role: opts.role || 'system', surface: opts.surface || 'script', ip: opts.ip || '-', request_id: rid };
   let done = 0;
   for (const r of list) {
