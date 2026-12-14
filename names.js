@@ -25,6 +25,16 @@ const OVER = {
   'للبلاستيك': 'For Plastics', 'للبتروكيماويات': 'For Petrochemicals', 'للألبان': 'For Dairy', 'للأرز': 'For Rice',
   'للأدوية': 'For Pharma', 'للأخشاب': 'For Wood', 'والأسمنت': 'And Cement', 'وكلنكر': 'And Clinker', 'وشحوم': 'And Fats',
   'وزيوت': 'And Oils', 'وخضروات': 'And Vegetables', 'وجرانيت': 'And Granite',
+  'حافظ': 'Hafez', 'متولى': 'Metwally', 'متولي': 'Metwally', 'عادل': 'Adel', 'عبدالسلام': 'Abdelsalam',
+  'عبداللطيف': 'Abdellatif', 'عبدربة': 'Abdrba', 'فرج': 'Farag', 'علام': 'Allam', 'إبراهيم': 'Ibrahim',
+  'صابر': 'Saber', 'شعبان': 'Shaban', 'رجب': 'Ragab', 'مسعد': 'Mosaad', 'سعيد': 'Saeed', 'سعد': 'Saad',
+  'عطية': 'Attia', 'عطيه': 'Attia', 'مبارك': 'Mubarak', 'منصور': 'Mansour', 'ناصر': 'Nasser', 'نصر': 'Nasr',
+  'فؤاد': 'Fouad', 'فوزي': 'Fawzy', 'رأفت': 'Raafat', 'شريف': 'Sherif', 'أشرف': 'Ashraf', 'اشرف': 'Ashraf',
+  'جمال': 'Gamal', 'جابر': 'Gaber', 'سليمان': 'Soliman', 'عثمان': 'Osman', 'بدوي': 'Badawy', 'بدوى': 'Badawy',
+  'الليثي': 'El Leithy', 'الشريف': 'El Sherif', 'الجندي': 'El Gendy', 'الشرقاوي': 'El Sharkawy',
+  'عبدالعال': 'Abdelal', 'عبدالغني': 'Abdelghany', 'عبدالهادي': 'Abdelhady', 'عبدالمنعم': 'Abdelmoneim',
+  'عبدالرازق': 'Abdelrazek', 'عبدالوهاب': 'Abdelwahab', 'عبدالسلام': 'Abdelsalam', 'عبدالرحيم': 'Abdelrahim',
+  'محمدين': 'Mohamdeen', 'حمادة': 'Hamada', 'حماده': 'Hamada', 'إمام': 'Emam', 'امام': 'Emam', 'بسيوني': 'Basyouny',
   'مواد': 'Materials', 'معدات': 'Equipment', 'سائبة': 'Bulk', 'سايب': 'Bulk', 'رخام': 'Marble', 'بضائع': 'Goods',
   'اسمنت': 'Cement', 'أسمنت': 'Cement', 'فحص': 'Inspection', 'الموافقة': 'Approval', 'منظفات': 'Detergents',
   'منسوجات': 'Textiles', 'مغلقه': 'Closed', 'معبئة': 'Packed', 'مشروبات': 'Beverages', 'محجرية': 'Quarry',
@@ -44,6 +54,12 @@ function word(w) {
   if (/^[A-Za-z0-9]/.test(clean)) return clean.charAt(0).toUpperCase() + clean.slice(1);
   let s2 = clean, pre = '';
   if (s2.length > 3 && s2.startsWith('ال')) { pre = 'Al '; s2 = s2.slice(2); }
+  if (/^عبدال/.test(s2) && s2.length > 5) {   // عبدالرحمن → Abdel + Rahman
+    const rest = s2.slice(5);
+    const rr = OVER[rest] || OVER['ال' + rest] || null;
+    const tail = rr || (function () { let t = ''; for (const c of rest) t += (CH[c] != null ? CH[c] : c); return t.charAt(0).toUpperCase() + t.slice(1); })();
+    return 'Abdel' + tail;
+  }
   const isV = (c) => 'اويىة'.indexOf(c) >= 0;
   let out = '';
   for (let i = 0; i < s2.length; i++) {
