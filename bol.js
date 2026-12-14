@@ -82,7 +82,10 @@ const newVerifyCode = () => {
 function issue({ opCode, woCode, snapshot, isTest, issueMode, stallStage, stallReason }, username) {
   if (!opCode || !snapshot) throw new Error('MISSING_FIELDS');
   try { const _S = D.getSettings() || {}; snapshot = Object.assign({}, snapshot, { terms_version: _S.terms_version || '', terms_version_date: _S.terms_version_date || '' }); } catch (e) {}   // 2026-12-11: إصدار الشروط يتسجل مع البوليصة
-  const dup = db.prepare("SELECT id, bol_no, version FROM bols WHERE 1=1" + D.noTest('bols') + " AND op_code=? AND status='valid'").get(opCode);
+  // 2026-12-14 (عيب تصميم اتكشف من طباعة محمد): الفحص كان بيستثني البوالص التجريبية دايمًا،
+  // فأي بوليصة تجريبية تانية على نفس النقلة كانت بتعدّي — وطلع اتنين valid على OP-2026-589.
+  // القاعدة: البوليصة التجريبية بتتشيك على الكل. بس البوليصة الحقيقية بتستثني التجريبية.
+  const dup = db.prepare("SELECT id, bol_no, version FROM bols WHERE 1=1" + (isTest ? '' : D.noTest('bols')) + " AND op_code=? AND status='valid'").get(opCode);
   if (dup) { const e = new Error('BOL_EXISTS'); e.bol = dup; throw e; }
   const bolNo = nextNo('bol'); const sealNo = nextNo('seal'); const vc = newVerifyCode();
   const _c = bolCols();
@@ -115,9 +118,14 @@ function bumpVersion(id, { snapshot, changeNote }, username) {
   if (!b) return null;
   if (b.status === 'canceled') throw new Error('BOL_CANCELED');
   const v = b.version + 1;
-  db.prepare('UPDATE bols SET version=?, snapshot=?, status=? WHERE id=?').run(v, JSON.stringify(snapshot), 'valid', id); try { require('./db').bump(); } catch (e) {}
-  db.prepare('INSERT INTO bol_versions(bol_id,version,change_note,changed_by,changed_at) VALUES(?,?,?,?,?)')
-    .run(id, v, changeNote || ('تعديل — إصدار v' + v), username, now());
+  // 2026-12-14 (قرار محمد عبر main): النسخة الجديدة والقديمة في معاملة واحدة — مفيش لحظة فيها اتنين سارية على نفس النقلة
+  D.tx(() => {
+    db.prepare("UPDATE bols SET status='superseded' WHERE op_code=? AND status='valid' AND id<>?").run(b.op_code, id);
+    db.prepare('UPDATE bols SET version=?, snapshot=?, status=?, issued_at=? WHERE id=?').run(v, JSON.stringify(snapshot), 'valid', now(), id);
+    db.prepare('INSERT INTO bol_versions(bol_id,version,change_note,changed_by,changed_at) VALUES(?,?,?,?,?)')
+      .run(id, v, changeNote || ('تعديل — إصدار v' + v), username, now());
+  });
+  try { require('./db').bump(); } catch (e) {}
   return get(id);
 }
 
@@ -200,6 +208,9 @@ function buildSnapshot(trip, extra) {
   const setv = (k) => { try { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); if (!r || r.v == null) return null; let v = r.v; try { v = JSON.parse(r.v); } catch (e) {} return v == null ? null : (String(v).trim() || null); } catch (e) { return null; } };
   const brTax = setv('company_tax_id'), brCr = setv('company_cr');
   const req = (v, label) => { if (v == null || v === '') missing.push(label); return v == null || v === '' ? null : v; };
+  // 2026-12-14 (طلب محمد عبر main): 249 نقلة مستوردة عندها from_place_id/to_place_id من غير نص المكان،
+  // فالبوليصة كانت بتقول «مكان التحميل ناقص» وهي مربوطة بمكان مسجّل. بنقرا الاسم من جدول الأماكن.
+  const placeNameOf = (id) => { if (!id) return null; try { const p = db.prepare('SELECT name FROM places WHERE code=? OR id=?').get(String(id), +id || -1); return (p && p.name) ? String(p.name) : null; } catch (e) { return null; } };
 
   const C = require('./compute').supplierTotal(trip);   // EX-000032: الإجمالي الصح مش سعر الوحدة
   if (C == null) missing.push('money.C (سعر الجهة المشغلة)');
@@ -252,7 +263,7 @@ function buildSnapshot(trip, extra) {
       operator: { code: trip.supplier || null, name: req(trip.supplier_name || (supplier && supplier.name) || (trip.supplier_snap && !supplier ? trip.supplier_snap : null), 'parties.operator.name'), supplier_class: (supplier && supplier.supplier_class) || null, tax_no: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.tax_no) || null), transport_license: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.transport_license) || null) },
     },
     route: {
-      from_place: req(trip.from_place, 'route.from_place'), to_place: req(trip.to_place, 'route.to_place'),
+      from_place: req(trip.from_place || placeNameOf(trip.from_place_id), 'route.from_place'), to_place: req(trip.to_place || placeNameOf(trip.to_place_id), 'route.to_place'),
       // قرار محمد ١٠ ديسمبر: لو distance_km مش موجود، نقرا المسافة من km_loaded + km_empty، وبعدها من عرض السعر.
       // distance_source بيقول المسافة جاية منين — عشان تتطبع بتسميتها الصح («حسب عرض السعر»).
       ...(function () {
@@ -296,7 +307,7 @@ function buildSnapshot(trip, extra) {
     money: {
       currency: trip.c_cur || 'جنيه', C: C, detention: det, overnight: ovn, permits: permits,
       client_base: (trip.client_price != null && +trip.client_price > 0) ? r2m(+trip.client_price) : cRate, offer_code: trip.offer || null,   // 2026-12-09 (F2b): القيمة المطبوعة = إجمالي النقل (سعر الطن × الكمية) مش سعر الطن لوحده      // السعر المتفق عليه مع العميل (من العرض) — ده اللي بيتطبع
-      vat_rate: vatRate, vat_recorded: vatRecorded, vat: vat,
+      vat_rate: vatRate, vat_recorded: vatRecorded, vat: vat, vat_base_mode: (trip.vat_base_mode || 'value'), vat_base_amt: (trip.vat_base_amt != null ? r2m(+trip.vat_base_amt) : null), vat_base_missing: !!trip._vat_base_missing,
       client_prevat: clientPreVat, client_total: clientTotal, supplier_total: suppTotal, expenses_customer: expC, expenses_company: expCo,
       // داخلي فقط — لا يُطبع على أي نسخة
       nawlon: nawlon, admin3: admin3, margin: margin,
@@ -320,7 +331,17 @@ function buildSnapshot(trip, extra) {
   // p76 (2026-12-04): الشرط ده كان بيتضاف دايمًا فمستحيل يتقفل. نفس المطلوب بيتحقق فعليًا في gateReasons
   // من الإعدادات (company_tax_id + company_cr) — فاتشال من هنا عشان ميبقاش مكرر ومستحيل.
   snap.missing = missing;
-  snap.conditions = BOL_COND.map((l) => ({ key: l, label: l, ok: !missing.includes(l), owner: 'الأوبريشن' }));
+  // 2026-12-14 (طلب محمد عبر main): فصل اللي بيوقف الإصدار عن البنود التعريفية.
+  // الخمسة دول اتضافوا 2026-12-04 كبنود مستقبلية واتشالوا من قايمة المنع 2026-12-09 (الحقول مش موجودة في meta/db)،
+  // فمكانهم في الكتالوج للعرض بس — عمرهم ما وقفوا إصدار، وبيظهروا دلوقتي كبنود تعريفية مش كأخطاء.
+  const BOL_INFO = new Set([
+    'money.permits_cost (حقل جديد: تكلفة التصاريح)',
+    'parties.receiver.* (حقول جديدة على النقلة)',
+    'route.times (أوقات وصل/بدأ/خلص + المصدر — جديدة)',
+    'cargo.declared_value (جديد)',
+    'cargo.requirements (جديد)',
+  ]);
+  snap.conditions = BOL_COND.map((l) => ({ key: l, label: l, ok: !missing.includes(l), owner: 'الأوبريشن', level: BOL_INFO.has(l) ? 'info' : 'required' }));
   return snap;
 }
 
@@ -424,7 +445,7 @@ const TERMS = {
     ['التحميل والتفريغ والانتظار', 'الوقت المسموح وسعر الانتظار بيتاخدوا من عرض السعر بتاع النقلة. الأوقات بتتسجل من تطبيق السائق بالوقت والموقع. الزيادة فوق ١٠٪ من الوقت المسموح بترجع لمراجعة الأوبريشن قبل الفاتورة.'],
     ['التأخير', 'جزاء التأخير عن ميعاد التسليم ٠.٥٪ من النولون عن كل يوم، وبحد أقصى ١٠٪ من النولون.'],
     ['العجز والتلف', 'أي عجز أو تلف بيتثبت في البوليصة وقت الاستلام بالكمية والسبب والصور، وبتراجع قيمتها على حساب الجهة المشغّلة.'],
-    ['السداد', 'العميل بيدفع لديزل بالتحويل البنكي على بنك مصر حساب ٢٢٠٠٣٣٤٤ خلال ٧ أيام من تسليم الفاتورة من ديزل بالبريدية.'],
+    ['السداد', 'العميل بيدفع لديزل بالتحويل البنكي على بنك مصر — حساب رقم EG910002079007900001000005137 (IBAN) باسم محمد اسماعيل محمود اسماعيل، خلال ٧ أيام من تسليم الفاتورة من ديزل بالبريدية.'],
     ['مدة الاتفاق', 'سنة من تاريخ الموافقة، وتتجدد تلقائي، وأي طرف يقدر ينهيه بإخطار قبلها بـ ٣٠ يوم.'],
     ['التعديل والتحقق', 'أي تعديل بعد التوقيع بيطلع إصدار جديد من البوليصة، والإصدار القديم بيفضل في السجل. للتأكد إن البوليصة أصلية: امسح الـ QR أو افتح diziel.app/verify واكتب الرقم. لو اتعدلت بعد الطباعة، الصفحة هتقول إن النسخة قديمة.'],
   ],
@@ -471,11 +492,20 @@ function vatBaseCheck(snap, opCode) {
   if (Math.abs(rate - 0.14) > 1e-9) return Object.assign(out, { ok: false, why: 'نسبة الضريبة على البوليصة ' + r2(rate * 100) + '% مش ١٤٪' });
   const okT = onTotal != null && Math.abs(vat - onTotal) <= 0.01;
   const okC = onComm != null && Math.abs(vat - onComm) <= 0.01;
+  const _m = String(m.vat_base_mode || 'value');
+  if (_m === 'commission') { if (onComm != null && Math.abs(vat - onComm) <= 0.01) return Object.assign(out, { ok: true, base: 'commission' }); return Object.assign(out, { ok: false, why: 'وعاء الضريبة على النقلة = العمولة، والضريبة المحسوبة ' + vat + ' ج.م مش ١٤٪ على العمولة (' + (onComm == null ? 'العمولة مش مسجّلة' : onComm) + ')' }); }
   if (okT || okC) return Object.assign(out, { ok: true, base: okT ? 'total' : 'commission' });
   return Object.assign(out, { ok: false, why: 'الضريبة المحسوبة ' + vat + ' ج.م مش ١٤٪ على الإجمالي (' + (onTotal == null ? '—' : onTotal) + ') ولا على العمولة (' + (onComm == null ? '—' : onComm) + ')' });
 }
 
 // أسباب قفل الطباعة (print-gate): كل سبب + مين مسؤول عنه
+// قرار محمد ١٠ ديسمبر: قفل «القيمة المعلنة» جاهز في الكود ومطفي لحد ما الخانة تتفعّل.
+// التفعيل بمفتاح settings.bol_declared_value_gate = "on" (أي حاجة تانية أو غياب المفتاح = مطفي).
+function declaredValueGateOn() {
+  try { const r = db.prepare("SELECT v FROM settings WHERE k='bol_declared_value_gate'").get(); if (!r) return false;
+    let v = r.v; try { v = JSON.parse(v); } catch (e) {}
+    return v === 'on' || v === true || v === 1; } catch (e) { return false; }
+}
 function gateReasons(snap, opts) {
   const r = [];
   if (opts && opts.lawyer_draft !== false) r.push('مراجعة المحامي للبنود (المالك)');
@@ -483,7 +513,9 @@ function gateReasons(snap, opts) {
   const vb = (opts && opts.vat_base) || null;
   const vatOk = !!(vb === true || (vb && vb.ok));
   if (!vatOk) r.push('وعاء الضريبة على العمولة (قاعدة المحاسب: ١٤٪ على الإجمالي أو على العمولة)' + ((vb && vb.why) ? ' — ' + vb.why : ''));
+  if (snap && snap.money && snap.money.vat_base_missing) { const _l = 'العمولة'; r.push('وعاء الضريبة المختار على النقلة (' + _l + ') والعمولة مش مسجّلة — سجّل نسبة أو مبلغ العمولة، أو غيّر وعاء الضريبة'); }
   for (const m of (snap.missing || [])) r.push(m + ' (الأوبريشن)');
+  try { if (declaredValueGateOn() && !(opts && opts.reprint) && (!snap || !snap.cargo || snap.cargo.declared_value == null)) r.push('البوليصة محتاجة القيمة المعلنة للبضاعة — اكتبها في عرض السعر أو على النقلة (الأوبريشن)'); } catch (e) {}
   return r;
 }
 
@@ -495,7 +527,7 @@ function gateConditions(snap, opts) {
   const vbc = (opts && opts.vat_base) || null;
   const vatOk2 = !!(vbc === true || (vbc && vbc.ok));
   out.push({ key: 'vat_base', label: 'وعاء الضريبة على العمولة (قاعدة المحاسب: ١٤٪ على الإجمالي أو على العمولة)', ok: vatOk2, owner: 'المحاسب', why: (vbc && vbc.why) || null, detail: (vbc && typeof vbc === 'object') ? { rate: vbc.rate, vat: vbc.vat, on_total: vbc.on_total, on_commission: vbc.on_commission, base: vbc.base || null } : null });
-  for (const c of (snap && snap.conditions) || []) out.push(c);
+  for (const c of (snap && snap.conditions) || []) out.push(Object.assign({ level: 'required' }, c));
   return out;
 }
 
@@ -542,12 +574,14 @@ function printHtml(bol, copyKey, opts) {
   try { const PRc = require('./pricing'); const dt = PRc.demurrageDefaultsText(PRc.get()); if (dt && !terms.some(t => /^العطلة/.test(String(t[0] || '')))) terms.push(['العطلة (غرامة التأخير)', dt]); } catch (e) {}
   // 2026-12-07 (طلب محمد): قاعدة التسوية المحلية تتطبع على البوليصة
   if (!terms.some((t) => /^التصفية/.test(String(t[0] || '')))) terms.push(['التصفية (النقل المحلي)', ['١. مفيش تصفية غير بثلاثة: البوليصة اتسلّمت، والبضاعة سليمة، والعميل وافق على الصرف.',
-'٢. الصرف بيتم على الحسابات اللي معتمدها مالك السيارة لإدارة الحسابات، مش على أي حساب تاني.',
+'٢. الصرف يتم على الحسابات التي يعتمدها مالك السيارة لإدارة الحسابات، لا على أي حساب آخر.',
 '٣. المسؤول عن التصفية: مالك السيارة.',
 '٤. أوراق التفريغ: بنسأل العميل قبل التنفيذ — محتاج أوراق من التفريغ؟ لو أيوه، بنبلّغ مدير الشاحنة، وتكلفة إرسال الورق عليه، وبنبعتله العنوان اللي يبعت عليه.'
   ].join('\n')]);
   const valid = bol.status === 'valid';
   const reasons = opts.gate ? gateReasons(s, opts) : [];
+  // 2026-12-14 (توجيه main عبر وكيل البوليصة): أي بوليصة/نقلة معلّمة اختبار تتطبع بشارة «بيانات اختبار» — قبل كده كانت بتطلع كأنها حقيقية
+  const isTestDoc = !!bol.is_test || !!(s && (s.is_test === 1 || s.is_test === true || (s.trip && (s.trip.is_test === 1 || s.trip.is_test === true))));
 
   // ترقيم الأقسام ديناميكي: المستلم بلا قسم أجرة فالترقيم يفضل متسلسل
   let sn = 0; const N = () => ++sn;
@@ -618,7 +652,7 @@ function printHtml(bol, copyKey, opts) {
       ${+M.overnight ? `<tr><th>مبيت</th><td class="num">${num(M.overnight)} ج.م</td></tr>` : ''}
       ${+M.permits ? `<tr><th>تصاريح</th><td class="num">${num(M.permits)} ج.م</td></tr>` : ''}
       ${+M.expenses_customer ? `<tr><th>مصروفات على العميل</th><td class="num">${num(M.expenses_customer)} ج.م</td></tr>` : ''}
-      ${M.vat_recorded != null ? `<tr><th>ضريبة القيمة المضافة <span dir="ltr">${Math.round((M.vat_rate || 0) * 100)}%</span></th><td class="num">${num(M.vat_recorded)} ج.م</td></tr>` : ''}
+      ${M.vat_recorded != null ? `<tr><th>ضريبة القيمة المضافة <span dir="ltr">${Math.round((M.vat_rate || 0) * 100)}%</span>${M.vat_base_mode === 'commission' ? ' <span class="muted small">(على العمولة)</span>' : ''}</th><td class="num">${num(M.vat_recorded)} ج.م</td></tr>` : ''}
       <tr class="total"><th>المطلوب من العميل</th><td class="num"><b>${num(M.client_total)} ج.م</b></td></tr>
     </table>${M.vat_recorded != null ? '' : '<div class="muted small" style="margin:1mm 0 0">السعر المتفق عليه في العرض — ضريبة القيمة المضافة تُحتسب على الفاتورة الرسمية حسب الاتفاق الضريبي.</div>'}${payBlock('client')}`));
   } else if (copyKey === 'carrier') {
@@ -645,7 +679,7 @@ function printHtml(bol, copyKey, opts) {
       <div class="muted small">كل طرف بيأكد باسمه ووقت التأكيد من جهازه: المستلم على البوليصة، السائق من تطبيقه، والعمليات من شاشة التشغيل. اللي مكتوب «لم يتم بعد» لسه ما أكدش.</div>`));
   }
 
-  const footer = (page) => `<div class="foot"><span>شركة الشبكة العنكبوتية للنقل البري · ديزل</span><span>للتحقق والتتبع: <b dir="ltr">${esc(bol.verify_code)}</b> · <span dir="ltr">/b/${esc(bol.verify_code)}</span></span><span>نسخة ${C.n} من 3 · صفحة ${page} من 2</span></div>`;
+  const footer = (page) => `<div class="foot"><span>شركة الشبكة العنكبوتية للنقل البري · ديزل</span><span>للتحقق والتتبع: <b dir="ltr">${esc(bol.verify_code)}</b> · <span dir="ltr">/b/${esc(bol.verify_code)}</span></span><span>صفحة ${page} من 2 · نسخة ${C.n} من 3</span></div>`;
 
   const gateHtml = opts.gate && reasons.length ? `<div class="gate screen-only"><b>الطباعة مقفولة دلوقتي.</b> البوليصة ما تتطبعش لعميل قبل: ${reasons.map(esc).join('، ')}. البنود معروضة هنا للمراجعة بس</div>` : '';
   // قفل الطباعة الحقيقي: لو فيه بنود مفتوحة، النسخة المطبوعة (Ctrl+P / PDF) بتطلع صفحة أسباب القفل بس — جسم البوليصة نفسه ما يتطبعش
@@ -659,29 +693,32 @@ function printHtml(bol, copyKey, opts) {
   const DRAFT = (opts.gate && reasons.length) ? '<span class="draft">مسودة — مش صالحة للشحن</span>' : '';
   const TOC_TERMS = '<span class="strip-note">الشروط وبنود الاتفاق (' + esc(C.agr) + ') — صفحة ٢</span>';
   const page1 = `<div class="page" style="border-color:${C.color}">
-    <div class="strip" style="background:${C.color};color:${C.onColor}"><span>${esc(C.label)}</span><span class="strip-r">${DRAFT}${C.note ? `<span class="strip-note">${esc(C.note)}</span>` : ''}${TOC_TERMS}</span></div>
+    <div class="strip" style="background:${C.color};color:${C.onColor}"><span>${esc(C.label)}</span><span class="strip-r">${DRAFT}${C.note ? `<span class="strip-note">${esc(C.note)}</span>` : ''}</span></div>
     <div class="head">
       <div class="brand"><div class="brand-t">شركة الشبكة العنكبوتية للنقل البري · معاً نحو نقل أذكى</div><div class="brand-b">بوليصة شحن إلكترونية</div><span class="chip" style="border-color:${C.color};color:${C.color === '#1f2a44' ? '#1f2a44' : '#8a5a00'}">${esc(C.chip)}</span></div>
       <div class="qrbox">${qrInline}<div class="qrc" dir="ltr">${esc(bol.verify_code)}</div><div class="qrs">${valid ? '✓ صالحة، آخر إصدار' : '✕ ملغاة'}</div><div class="qrl">امسح: تتبع الشحنة</div><div class="qru" dir="ltr">/b/${esc(bol.verify_code)}</div></div>
     </div>
     <table class="t ids"><tr><th>رقم البوليصة</th><td><b dir="ltr">${esc(bol.bol_no)}</b></td><th>كود النقلة</th><td><span dir="ltr">${esc(bol.op_code)}</span></td><th>أمر الشغل</th><td><span dir="ltr">${esc(bol.wo_code)}</span></td><th>الإصدار</th><td><span dir="ltr">v${esc(bol.version)} · ${esc(fmtDt(bol.issued_at))}</span></td><th>رقم الختم</th><td><span dir="ltr">${esc(bol.seal_no)}</span></td></tr><tr><th>رقم بوليصة العميل</th><td colspan="9">${s.client_no ? '<b dir="ltr">' + esc(s.client_no) + '</b>' : '<span style="color:#5b6b7c">— (اختياري: يتكتب لو العميل عنده بوليصة بتاعته)</span>'}</td></tr></table>
-    ${secs.slice(0, splitIdx).join('')}
+    ${secs.join('')}
     ${footer(1)}
   </div>`;
 
+  // 2026-12-14 (قرار محمد عبر main): حاويات صفحات صريحة — إحنا اللي بنقرر الصفحة فيها إيه،
+  // ورقم الصفحة بيتكتب في الفوتر بالحساب، مش بدعم المتصفح.
   const page2 = `<div class="page" style="border-color:${C.color}">
-    <div class="strip" style="background:${C.color};color:${C.onColor}"><span>${esc(C.label)}</span><span class="strip-r">${DRAFT}${C.note ? `<span class="strip-note">${esc(C.note)}</span>` : ''}</span></div>
-    <div class="p2head"><span dir="ltr">${esc(bol.bol_no)}</span> · بوليصة ${esc(C.chip)} — اتفاق <b dir="ltr">${esc(C.agr)}</b> — تابع من صفحة 1</div>
-    ${secs.slice(splitIdx).join('')}
+    <div class="p2head">${esc(bol.bol_no)} · ${esc(C.label)} · تابع لصفحة ١</div>
     <div class="sec"><div class="sec-h">الشروط وبنود الاتفاق</div>
       <div class="agree">الاتفاق: <b dir="ltr">${esc(C.agr)}</b> (${copyKey === 'carrier' ? 'الجهة المشغّلة' : 'العميل'}) · وافق عليه: ${esc(opts.agr_by || '—')} · الوقت: ${dtm(opts.agr_at)} · الطريقة: ${esc(opts.agr_method || 'كود على الإيميل')}</div>
       <div class="terms">${terms.map((t, i) => `<div class="term"><b>${i + 1}. ${esc(t[0])}</b><p>${esc(t[1])}</p></div>`).join('')}</div>
     </div>
     <div class="sec"><div class="sec-h">بيانات الوسيط</div><table class="t">${row2('الاسم', 'شركة الشبكة العنكبوتية للنقل البري', 'العلامة التجارية', 'ديزل Diziel')}</table></div>
-    <div class="lawyer">نص مبدئي مبني على قرارات المالك (3 ديسمبر)، لازم المحامي يراجعه قبل الاستخدام، والبوليصة ما تتطبعش لعميل قبل مراجعته</div>
+    ${termsReview().approved ? '' : '<div class="lawyer">نص مبدئي مبني على قرارات المالك (3 ديسمبر)، لازم المحامي يراجعه قبل الاستخدام، والبوليصة ما تتطبعش لعميل قبل مراجعته</div>'}
     ${footer(2)}
   </div>`;
 
+  const TST_BAR = isTestDoc ? '<div class="tst-bar">بيانات اختبار — غير صالحة للشحن</div>' : '';
+  const TST_WM = isTestDoc ? '<div class="tst-wm"><span>بيانات اختبار</span></div>' : '';
+  const tstify = (h) => isTestDoc ? h.replace('<div class="page" style="', '<div class="page tst" style="').replace(/(<div class="page tst"[^>]*>)/, '$1' + TST_BAR + TST_WM) : h;
   return `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${esc(bol.bol_no)} — ${esc(C.chip)}</title><style>
   @font-face{font-family:Cairo;src:url('${opts.fontPath || '/fonts'}/Cairo-400-arabic.woff2') format('woff2');font-weight:400}
   @font-face{font-family:Cairo;src:url('${opts.fontPath || '/fonts'}/Cairo-700-arabic.woff2') format('woff2');font-weight:700}
@@ -737,14 +774,50 @@ function printHtml(bol, copyKey, opts) {
   .pbar button{background:#1B2A31;color:#fff;border:0;border-radius:6px;padding:9px 16px;font:600 14px system-ui,sans-serif;cursor:pointer}
   .pbar span{align-self:center;color:#555;font:12px system-ui,sans-serif}
   @media print{
-    body{background:#fff}
-    .page{margin:0;border-radius:0;border-width:0;page-break-after:always;break-after:page}
-    .page:last-of-type{page-break-after:auto;break-after:auto}
+    body{background:#fff;font-size:9.6px}
+    .page{margin:0;border-radius:0;border-width:0}
+    .sec,table.t,.sigs,.money,.term{break-inside:avoid}
+    .sec{margin:.6mm 6mm}
+    .strip{padding:1.3mm 6mm}
+    .head{padding:1.5mm 6mm}
+    table.t th,table.t td{padding:.55mm 2mm;font-size:9.2px}
+    .term{font-size:11px;line-height:1.62}
+    /* 2026-12-14 (طلب محمد عبر main): الفوتر في حد الصفحة في كل صفحة، مش بعد آخر محتوى */
+    .page{height:297mm !important;min-height:297mm;overflow:hidden;position:relative;break-after:page;page-break-after:always}
+    .page:last-of-type{break-after:auto;page-break-after:auto}
+    .foot{position:absolute;bottom:4mm;left:8mm;right:8mm;margin:0;padding:2mm 0 0;background:#fff;border-top:1px solid #e3e6ee}
+    .sec-h{break-after:avoid;page-break-after:avoid}
+    table.t tr,.money tr,.sigs>div{break-inside:avoid;page-break-inside:avoid}
+    .p2head{margin-top:2mm}
+    .term p{line-height:1.3}
+    .sec-h{font-size:10.6px;margin-bottom:.6mm}
+    .p2head{display:none}
     .screen-only{display:none !important}
 ${gatePrintCss}
   }
+  @media print{
+    .strip{padding:.9mm 6mm;font-size:10.4px}
+    .head{padding:.8mm 6mm;gap:3mm}
+    .brand-t{font-size:8px}.brand-b{font-size:14px;margin:.2mm 0}
+    .chip{font-size:10.6px;padding:.5mm 4mm}
+    .qrbox{padding:1.1mm}.qrc{font-size:10px;margin-top:.3mm}.qrs{font-size:9px}.qrl{font-size:8px}.qru{font-size:7.6px}
+    table.t th,table.t td{padding:.42mm 2mm;font-size:9.3px}
+    .sec{margin:.35mm 6mm}
+    .sec-h{font-size:10px;margin-bottom:.35mm}
+    .route{font-size:10.6px;padding:.25mm 0}
+    .money .total th,.money .total td{font-size:10.2px}
+    .sig{padding:.7mm}.sig-t{padding-bottom:.5mm;margin-bottom:.5mm}
+    .agree{font-size:10.5px;padding:1mm;margin-bottom:.8mm}
+    .term{font-size:8.2px;margin-bottom:.55mm}
+    .term p{line-height:1.3}
+    .foot{margin-top:1mm;font-size:8.4px}
+  }
+  .page.tst{padding-top:6mm}
+  .tst-bar{position:absolute;top:0;left:0;right:0;height:6mm;line-height:6mm;background:#B00020;color:#fff;text-align:center;font-weight:700;font-size:11.5px;z-index:12}
+  .tst-wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:11}
+  .tst-wm span{transform:rotate(-28deg);font-size:58px;font-weight:700;color:#B00020;opacity:.10;white-space:nowrap}
   @page{size:A4;margin:0}
-  </style></head><body><div class="pbar screen-only"><button type="button" onclick="window.print()">طباعة / حفظ PDF</button><span>من نافذة الطباعة اختار «حفظ كـ PDF» — مقاس A4</span></div>${gateHtml}${gatePrint}${page1}${page2}</body></html>`;
+  </style></head><body><div class="pbar screen-only"><button type="button" onclick="window.print()">طباعة / حفظ PDF</button><span>من نافذة الطباعة اختار «حفظ كـ PDF» — مقاس A4</span></div>${gateHtml}${gatePrint}${tstify(page1)}${tstify(page2)}</body></html>`;
 }
 
 // ==== 2026-12-07: مراحل الرحلة + المدفوعات + تأكيد الأطراف + صفحة التتبع العامة (اللي بيفتحها الـQR) ====
@@ -905,6 +978,22 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, _manualOk ? 'bol_issue_manual_stalled' : ((gateMode() === 'warn' && reasons.length) ? 'bol_issue_warn' : (reasons.length ? 'bol_issue_override' : 'bol_issue')), 'bols', row.bol_no, JSON.stringify({ op_code: opCode, is_test: isTest, mode: gateMode(), stall_stage: _stallStage || null, stall_reason: _stallReason || null, manual_by: _manualOk ? u.username : null, manual_at: _manualOk ? now() : null, waived: reasons.length ? reasons : null, override_by: reasons.length ? u.username : null, override_reason: reasons.length ? why.slice(0, 300) : null, override_at: reasons.length ? now() : null }), 'ui'); } catch {}
     return send(res, 200, { bol_no: row.bol_no, version: row.version, is_test: isTest, waived: reasons, mode: gateMode(), missing: reasons, warnings: snap.warnings || [] }), true;
   }
+  if (p[1] === 'gate' && !p[2] && method === 'GET') {   // 2026-12-14 (طلب محمد عبر main): فحص بوابة الإصدار لنقلة — قراءة بس
+    if (!u || !BOL_READ.includes(u.role)) throw forbid('فحص بوابة البوليصة للتشغيل والإدارة بس');
+    const opCode = String(new URL(req.url, 'http://x').searchParams.get('op') || '').trim();
+    if (!opCode) throw bad('كود النقلة مطلوب');
+    const _tripRaw = db.prepare('SELECT * FROM operations WHERE code=?').get(opCode);
+    if (!_tripRaw) throw nf('النقلة غير موجودة');
+    let trip = _tripRaw; try { const _cr = require('./compute').computeAll().maps.ops.get(opCode); if (_cr) trip = Object.assign({}, _tripRaw, _cr); } catch (e) {}
+    const st = {};
+    try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch (e2) { st[r.k] = r.v; } } } catch (e) {}
+    const snap = buildSnapshot(trip, {});
+    const _tr = termsReview();
+    const _gopts = { lawyer_draft: !_tr.approved, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(snap, opCode) };
+    const reasons = gateReasons(snap, _gopts);
+    const prev = listByOp(opCode);
+    return send(res, 200, { op_code: opCode, reasons: reasons, conditions: gateConditions(snap, _gopts), printable: reasons.length === 0, gate_mode: gateMode(), bol_no: prev.length ? prev[0].bol_no : null, truck: trip.truck || null, driver: trip.driver || null }), true;
+  }
   if (p[1] === 'gate-status' && method === 'GET') { if (!u || !BOL_READ.includes(u.role)) throw forbid('حالة بوابة البوليصة للتشغيل والإدارة بس'); send(res, 200, gateStatus()); return true; }   // bol-gate-mode: عدّاد البوابة
   if (p[1] === 'terms-review' && (method === 'GET' || method === 'POST')) {   // bol-issue-flow: إقرار نموذج الشروط مرة واحدة
     const cur = termsReview();
@@ -916,6 +1005,22 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, approved ? 'bol_terms_approved' : 'bol_terms_unapproved', 'settings', 'bol_terms_review', JSON.stringify(rec), null); } catch (e) {}
     try { require('./db').bump(); } catch (e) {}
     send(res, 200, rec); return true;
+  }
+  if (method === 'POST' && p[1] && p[2] === 'bump') {   // 2026-12-14 (قرار محمد عبر main): إصدار نسخة جديدة من بوليصة سارية
+    if (!u || !BOL_ISSUE_ROLES.includes(u.role)) throw forbid('إصدار نسخة جديدة للتشغيل والإدارة بس');
+    const _row = db.prepare('SELECT * FROM bols WHERE bol_no=?').get(String(p[1]));
+    if (!_row) throw nf('بوليصة غير موجودة');
+    if (_row.status === 'canceled') throw bad('البوليصة ملغاة — مينفعش تطلع منها نسخة');
+    const _b = await readBody(req);
+    const _note = String((_b && _b.change_note) || '').trim();
+    if (_note.length < 5) throw bad('اكتب سبب النسخة الجديدة (5 أحرف على الأقل) — بيتسجل في سجل إصدارات البوليصة');
+    const _tr2 = db.prepare('SELECT * FROM operations WHERE code=?').get(_row.op_code);
+    if (!_tr2) throw nf('النقلة غير موجودة');
+    let _trip = _tr2; try { const _cr2 = require('./compute').computeAll().maps.ops.get(_row.op_code); if (_cr2) _trip = Object.assign({}, _tr2, _cr2); } catch (e) {}
+    const _snap = buildSnapshot(_trip, {});
+    const _out = bumpVersion(_row.id, { snapshot: _snap, changeNote: _note }, u.username);
+    try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, 'bol_bump', 'bols', _row.bol_no, JSON.stringify({ version: _out.version, note: _note }), 'ui'); } catch (e) {}
+    return send(res, 200, { bol_no: _out.bol_no, version: _out.version }), true;
   }
   if (method === 'POST' && p[1] && p[2] === 'sign') {   // قرار محمد 2026-12-12: توقيع المندوب (وأي دور) حركة اختيارية جوه التطبيق — بتتسجل في أي وقت بعد الإصدار، ومش بوابة على الإصدار ولا على الطباعة
     if (!u || !BOL_SIGN_ROLES.includes(u.role)) throw forbid('تسجيل التوقيع للتشغيل والإدارة بس');
@@ -944,7 +1049,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const st = {};
     try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch {}
     const _gopts = { lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(row.snapshot, row.op_code) };
-    const _gr = gateReasons(row.snapshot, _gopts);
+    const _gr = gateReasons(row.snapshot, Object.assign({}, _gopts, { reprint: true }));   // إعادة طباعة بوليصة موجودة متتقفلش ببوابة القيمة المعلنة
     const _isPrev = /[?&]preview=1/.test(String((req && req.url) || ''));   // المعاينة داخل الكونسول بتفضل 200 HTML
     if (_gr.length && gateMode() === 'block' && !_isPrev) {   // bol-print-409 (بند ٦١): الطباعة المقفولة ترجع 409 بكود خطأ مش 200
       try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), (u && u.username) || 'anon', 'bol_print_blocked', 'bols', row.bol_no, JSON.stringify({ reasons: _gr, gate: 'block' }), null); } catch (e) {}
@@ -970,7 +1075,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch {}
     const gopts = { lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(row.snapshot, row.op_code) };
     let decs = []; try { decs = db.prepare('SELECT decision,reason,username,at,version FROM bol_decisions WHERE bol_no=? ORDER BY id DESC').all(row.bol_no); } catch (e) { decs = []; }
-    const gReasons = gateReasons(row.snapshot, gopts);
+    const gReasons = gateReasons(row.snapshot, Object.assign({}, gopts, { reprint: true }));
     send(res, 200, { bol_no: row.bol_no, version: row.version, status: row.status, reasons: gReasons, printable: gReasons.length === 0, conditions: gateConditions(row.snapshot, gopts), decisions: decs });
     return true;
   }

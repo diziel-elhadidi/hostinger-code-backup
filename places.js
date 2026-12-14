@@ -42,7 +42,7 @@ const DEL = ['admin', 'executive'];
 const KINDS = ['تحميل', 'تنزيل', 'تحميل وتنزيل'];
 const SITE_TYPES = ['مقر رئيسي', 'فرع', 'موقع تحميل/تنزيل'];
 const OPEN_TASK = ['جديدة', 'قيد التنفيذ', 'بانتظار الاعتماد'], CLOSED_OPS = ['تم التسليم', 'مقفلة مالياً', 'ملغاة'];
-const DOC_KINDS = ['تصريح دخول', 'تفويض سيارة وسائق', 'متطلبات سلامة', 'أخرى'];
+const DOC_KINDS = ['تصريح دخول', 'تفويض سيارة وسائق', 'ساملة', 'متطلبات سلامة', 'أخرى'];
 const ACTIVE_OPS = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
 
 const canRead = (u) => READ.includes(u.role);
@@ -191,6 +191,35 @@ async function route(ctx) {
     const r = await parseLink(String(body.url || '').slice(0, 800)); if (!r) throw bad('اللينك ده مش مقروء، الصق لينك المكان من خرائط جوجل');
     if (r.nocoords) return send(res, 200, { ok: true, nocoords: true, name: r.name || '', addr: r.addr || '' }), true;
     return send(res, 200, { ok: true, lat: +r.lat.toFixed(6), lng: +r.lng.toFixed(6), name: r.name || '', addr: r.addr || '', approx: !!r.approx }), true;
+  }
+  // 2026-12-14 (طلب محمد عبر main): مسافة الطريق بين مكاني النقلة.
+  // الترتيب: مسافة مسجّلة على النقلة → جدول مسافات الطرق → محرك التوجيه (OSRM).
+  // لو المحرك رجّع تقدير خط مستقيم مش مسافة طريق، بنرفض: المسافة ما بتتخمّنش صامتة.
+  if (method === 'POST' && p[1] === 'road-distance') {
+    if (!canWrite(u)) throw forbid('حساب المسافة للتشغيل والإدارة');
+    const code = String(body.op || '').trim();
+    const op = D.db.prepare('SELECT code,from_place_id,to_place_id,distance_km FROM operations WHERE code=?').get(code);
+    if (!op) throw nf('النقلة غير موجودة');
+    if (op.distance_km != null && +op.distance_km > 0) return send(res, 200, { ok: true, km: +op.distance_km, source: 'trip', unchanged: true }), true;
+    const a = op.from_place_id, b = op.to_place_id;
+    if (!a || !b) throw bad('النقلة محتاجة مكان التحميل ومكان التنزيل الأول');
+    const pair = D.db.prepare('SELECT km FROM place_distances WHERE (a_code=? AND b_code=?) OR (a_code=? AND b_code=?) ORDER BY km LIMIT 1').get(a, b, b, a);
+    if (pair && +pair.km > 0) {
+      D.db.prepare('UPDATE operations SET distance_km=?, updated_at=? WHERE code=?').run(+pair.km, D.now(), code); D.bump();
+      D.audit(u.username, 'op_distance_table', 'operations', code, { km: +pair.km, from: a, to: b });
+      return send(res, 200, { ok: true, km: +pair.km, source: 'table' }), true;
+    }
+    const pa = D.db.prepare('SELECT lat,lng,name FROM places WHERE code=?').get(a), pb = D.db.prepare('SELECT lat,lng,name FROM places WHERE code=?').get(b);
+    if (!pa || !pb || pa.lat == null || pb.lat == null) throw bad('المكانين لازم يكون لهم إحداثيات على الخريطة');
+    const g = await require('./geo').roadKm(+pa.lat, +pa.lng, +pb.lat, +pb.lng);
+    if (!g || g.kind !== 'road') throw bad('محرك التوجيه مش راجع مسافة طريق للنقطتين دلوقتي. سجّل المسافة يدويًا — مش هتتحسب بالخط المستقيم.');
+    D.tx(() => {
+      D.db.prepare('INSERT INTO place_distances(a_code,b_code,km,source,computed_at) VALUES(?,?,?,?,?) ON CONFLICT(a_code,b_code) DO UPDATE SET km=excluded.km, source=excluded.source, computed_at=excluded.computed_at').run(a, b, +g.km, 'osrm', D.now());
+      D.db.prepare('UPDATE operations SET distance_km=?, updated_at=? WHERE code=?').run(+g.km, D.now(), code);
+      D.audit(u.username, 'op_distance_road', 'operations', code, { km: +g.km, from: a, to: b });
+    });
+    D.bump();
+    return send(res, 200, { ok: true, km: +g.km, source: 'road' }), true;
   }
   if (method === 'POST' && !p[1]) {   // إضافة مكان
     if (!canWrite(u)) throw forbid('إضافة الأماكن للتشغيل والإدارة');
