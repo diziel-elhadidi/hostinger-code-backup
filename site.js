@@ -15,6 +15,19 @@ function stats() {
   let routes = [];
   try { routes = D.db.prepare(`SELECT from_place a, to_place b, COUNT(*) c FROM operations WHERE status IN (${qs}) AND from_place IS NOT NULL AND to_place IS NOT NULL AND from_place<>'' AND to_place<>'' GROUP BY from_place, to_place HAVING c>=? ORDER BY c DESC LIMIT 30`).all(...DONE, ROUTE_MIN).map(r => ({ a: r.a, b: r.b, c: r.c })); } catch {}
   cache = { delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs})`, ...DONE), trucks: one("SELECT COUNT(*) c FROM trucks WHERE approval='معتمد'"), drivers: one("SELECT COUNT(*) c FROM drivers WHERE approval='معتمد'"), routes };
+  // 2026-12-13 (main 18:01Z): expose the truth next to the displayed numbers WITHOUT changing them.
+  // The board shows counts that are mostly is_test=1 demo rows. Any UI that renders `trucks`/`drivers`/`delivered`
+  // can read `demo` (true while the shown numbers include demo rows) and `real` (is_test=0 only) and label itself.
+  // Additive only: existing keys keep their exact values and meaning, so nothing that reads them can break.
+  const real = {
+    delivered: one(`SELECT COUNT(*) c FROM operations WHERE status IN (${qs}) AND is_test=0`, ...DONE),
+    trucks: one("SELECT COUNT(*) c FROM trucks WHERE approval='معتمد' AND is_test=0"),
+    drivers: one("SELECT COUNT(*) c FROM drivers WHERE approval='معتمد' AND is_test=0"),
+    parties: one("SELECT COUNT(*) c FROM parties WHERE is_test=0"),
+  };
+  cache.real = real;
+  cache.demo = (real.delivered !== cache.delivered) || (real.trucks !== cache.trucks) || (real.drivers !== cache.drivers);
+  cache.demo_note = cache.demo ? 'بيانات تجربة — مش عمليات حقيقية' : '';
   cacheAt = Date.now(); return cache;
 }
 const day = () => new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);   // يوم القاهرة

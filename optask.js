@@ -54,4 +54,15 @@ function ensure(key) {
   try { D.db.prepare("INSERT INTO audit(at,user,action,entity,code,detail,executor,task_ref) VALUES(datetime('now'),?,?,?,?,?,?,?)").run('system', 'autofill', 'tasks', code, JSON.stringify({ why: 'auto task per ' + (operation ? 'operation' : 'offer'), key, fields: 'all' }), 'agent', code); } catch (e) {}
   return code;
 }
-module.exports = { resolve, ensure };
+function ensureEdit(title, ref) {
+  const t = String(title || '').trim() || 'تعديل آلي';
+  const key = 'edit:' + String(ref || '') + '#' + Date.now();
+  const now = (typeof D.now === 'function') ? D.now() : new Date().toISOString();
+  const code = nextCode();
+  D.db.prepare("INSERT INTO tasks(code,title,kind,assignee,status,details,req_text,sec_audience,sec_sensitive,sec_level,close_criteria,origin_source,origin_ref,target_output,target_receiver,created_at,updated_at,created_by,auto_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    .run(code, t.slice(0, 160), 'تعديل آلي', 'الواجهة', 'جديدة', t, t, 'الواجهة', 'لا', 'عادي', 'حفظ التعديل', 'الواجهة', String(ref || ''), 'تعديل محفوظ', 'الواجهة', now, now, 'النظام (تعديل آلي)', key);
+  try { D.db.prepare("INSERT INTO audit(at,user,action,entity,code,detail,executor,task_ref) VALUES(datetime('now'),?,?,?,?,?,?,?)").run('system', 'autocreate', 'tasks', code, JSON.stringify({ why: 'auto task for a UI edit', path: ref }), 'agent', code); } catch (e) {}
+  return code;
+}
+module.exports = { resolve, ensure, ensureEdit };
+

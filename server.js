@@ -13,6 +13,7 @@ const optReq = (f) => { try { return require(f); } catch (e) { if (e && e.code =
 const EXT_BOL = optReq('./bol.js'), EXT_PLACEPROF = optReq('./placeprofiles.js'), EXT_DEFICIT = optReq('./deficit.js');
 const EXT_INV = optReq('./invoices.js');
 const TILEDARK = optReq('./tiledark.js');   // 2026-12-12 (test): بلاطات خريطة غامقة بالعربي — كاش على الديسك + حد للطلبات. تيست فقط، الرجوع: شيل السطرين   // 2026-12-12: الفواتير والتحصيل وسقف الائتمان
+const TRV = require('./taskreview');   // المراجعة على المهام (2026-12-14)
 const SEO = require('./seo'); const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const X = require('./sheet-export'); const EX = require('./extras'); const AS = require('./assist'); const PT = require('./portal'); const TR = require('./track'); const OB = require('./onboard'); const AP = require('./approve'); const DR = require('./driver'); const PR = require('./pricing'); const CLM = require('./claims'); const QT = require('./quotes'); const PL = require('./pricelog'); const NT = require('./notify'); const ID = require('./identity'); const AG = require('./agent'); const SQ = require('./salesquotes'); const PG = require('./partnergrants'); const PLC = require('./places'); const CH = require('./chain'); const CG = require('./cargo'); const LS = require('./list');
 // 2026-12-13: لوج بداية العملية — سطر واحد لكل إقلاع، بره public_html، بيدور عند 1MB. عمره ما بيوقف التشغيل.
 try { const _slp = require("node:path").join(require("node:os").homedir(), "ops-data", "startup.log");
@@ -32,6 +33,7 @@ const PAY = wrapMod(require('./payments')(D)); const DVM = wrapMod(require('./de
 require('./acquire'); require('./drvidentity'); require('./archive'); require('./drvgate'); require('./metrics');   // معايير القياس: أعمدة assigned_at/assigned_by/km_loaded/km_empty   // 2026-12-08: أعمدة الأرشيف (is_archived) قبل أي قراءة   // تحميل مبكر: كود السواق واسم المستخدم — عمودين + trigger للسواق الجديد + backfill للموجودين (قرار محمد 2026-12-07)
 require('./secrets');   // خزنة الأسرار: تحميل مبكر + hydrate على process.env
 require('./codes');   // تحميل مبكر: يجهّز جدول phone_verify وعمود users.phone_verified عند كل تشغيل (مش أول ما حد يفتح)   // build batch 01 (main 03:05)   // h55: فلترة/بحث/فلاتر محفوظة
+try { require('./axleload').ensure(); } catch (e) { console.error('axleload.ensure', e.message); }
 CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
 const PORT = +process.env.PORT || 3000; const PUB = path.join(__dirname, 'public');
 const SECURE = process.env.COOKIE_SECURE !== '0'; const SESSION_DAYS = 14, SESSION_DAYS_KNOWN = 90;   /* 2026-12-12 (main): جهاز معروف = 90 يوم · جهاز جديد = 14 · نفس فحوصات الصلاحية بدون تغيير */
@@ -51,7 +53,7 @@ function optsOf(f) { return Array.isArray(f.opts) ? f.opts : (f.opts ? lists()[f
 function parseCookies(h) { const o = {}; (h || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }); return o; }
 function sessUser(t) {
   if (!t) return null;
-  const r = D.db.prepare('SELECT u.id,u.username,u.name,u.role,u.employee,u.active,u.totp_enabled,u.party,u.perms,u.must_change,u.prefs,u.hr_officer,s.expires,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE s.token=?').get(t);
+  const _s = D.db.prepare('SELECT user_id, expires FROM sessions WHERE token=?').get(t); if (!_s) return null; const r = D.db.prepare('SELECT u.id,u.username,u.name,u.role,u.employee,u.active,u.totp_enabled,u.party,u.perms,u.must_change,u.prefs,u.hr_officer,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM users u LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE u.id=?').get(_s.user_id); if (r) r.expires = _s.expires;
   if (!r || !r.active) return null;
   { const exp = typeof r.expires === 'number' ? r.expires : Date.parse(r.expires); if (!(exp > Date.now())) return null; }   // 2026-12-11: expires كان ممكن يكون نص -> المقارنة بترجع NaN والجلسة تعيش للأبد
   if ((r.p_id && r.p_status !== 'نشط') || (r.d_id && r.d_status !== 'نشط')) return null;   // 2026-12-10: وقف الحساب = وقف الدخول (whitelist)
@@ -60,7 +62,7 @@ function sessUser(t) {
 // 2026-12-13: سبب رفض الجلسة — عشان التطبيق يفرّق بين «الجلسة باطلة» و«401 عابر».
 function sessWhy(t) {
   if (!t) return 'none';
-  let r; try { r = D.db.prepare('SELECT u.active,s.expires,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE s.token=?').get(D.th(t)); } catch (e) { return 'unknown'; }
+  let r; try { const _s2 = D.db.prepare('SELECT user_id, expires FROM sessions WHERE token=?').get(D.th(t)); r = _s2 ? D.db.prepare('SELECT u.active,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM users u LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE u.id=?').get(_s2.user_id) : null; if (r) r.expires = _s2.expires; } catch (e) { return 'unknown'; }
   if (!r) return 'revoked';
   if (!r.active) return 'inactive';
   const exp = typeof r.expires === 'number' ? r.expires : Date.parse(r.expires);
@@ -323,6 +325,10 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'offers' && !String(full.from_place || '').trim()) throw bad('مكان التحميل مطلوب — اكتبه قبل الحفظ');
   if (e === 'offers' && !String(full.to_place || '').trim()) throw bad('مكان التفريغ مطلوب — اكتبه قبل الحفظ');
   if ((e === 'offers' || e === 'operations') && String(full.from_place || '').trim() && String(full.from_place || '').trim() === String(full.to_place || '').trim()) throw bad('نقطة التحميل ونقطة التفريغ ما ينفعش يكونوا نفس المكان.');
+  if (e === 'trucks' && ('tare_tons' in out || 'payload_tons' in out)) {   // 2026-12-14: مصدر وتاريخ إدخال الوزن/الحمولة
+    if ('tare_tons' in out) { const v = out.tare_tons; out.tare_src = (v == null || v === '') ? null : 'admin'; out.tare_at = out.tare_src ? D.now() : null; }
+    if ('payload_tons' in out) { const v = out.payload_tons; out.payload_src = (v == null || v === '') ? null : 'admin'; out.payload_at = out.payload_src ? D.now() : null; }
+  }
   // 2026-12-09: نسبة السماح في مطابقة كمية التحميل والتفريغ — كسر أكبر من صفر وأقل من 0.1، على كل مسارات حفظ الطلب
   if (e === 'offers' && full.weigh_tol != null && String(full.weigh_tol).trim() !== '') { const wt = Number(full.weigh_tol); if (!(wt > 0) || wt > 0.1) throw bad('نسبة السماح في مطابقة كمية التحميل والتفريغ لازم تكون كسر أكبر من صفر وأقل من 0.1 (0.003 = ٠٫٣٪ = ٩٠ كيلو على ٣٠ طن)'); }
   if (!existing) for (const f of def.fields) if (!f.computed && !f.auto && !f.noform && !(f.k in out) && f.def !== undefined && f.def !== null && (f.edit || def.editDefault || def.create).includes(u.role)) { out[f.k] = f.def === 'today' ? K.todayISO() : f.def; full[f.k] = out[f.k]; }
@@ -478,12 +484,12 @@ function prepare(e, input, u, existing, opts = {}) {
     if ((priceChanged && nz(full.price)) || (agreedNow && nz(full.price))) { const entry = { price: +full.price, side: 'عرض ديزل', channel, reason: reason || (agreedNow ? 'السعر النهائي المتفق عليه' : (existing ? '' : 'السعر الأول')), final: agreedNow ? 1 : 0 }; const prevAfter = after; after = (code) => { if (prevAfter) prevAfter(code); logPrice(code, entry, u); }; }
   }
   if (e === 'operations') {
-    const of_ = comp.maps.off.get(full.offer); if (!of_) throw bad('كود العرض غير موجود');
-    if (!existing && of_.status !== 'تم الاتفاق') throw bad('العرض لازم يكون في حالة (تم الاتفاق) قبل فتح عملية تنفيذ');
-    if (!existing && of_.exec_code) out.exec_code = of_.exec_code;   // العملية بتاخد رقم التنفيذ المحجوز على العرض
-    if (!existing) { const cl = comp.maps.par.get(of_.client); if (cl && !AP.isApproved(cl)) throw bad(cl.approval === AP.NO ? `العميل ${cl.name} (${cl.code}) مرفوض من الإدارة، ومينفعش يبدأ تشغيل` : `العميل ${cl.name} (${cl.code}) لسه مش معتمد. كمّل بياناته (الرقم القومي / السجل التجاري، الرقم الضريبي، العنوان، المسؤول) والإدارة تعتمده قبل التشغيل.`); }   // اعتماد العميل: بعد الموافقة على عرض السعر وقبل التشغيل
+    const of_ = full.offer ? comp.maps.off.get(full.offer) : null; if (full.offer && !of_) throw bad('كود العرض غير موجود');
+    if (!existing && of_ && of_.status !== 'تم الاتفاق') throw bad('العرض لازم يكون في حالة (تم الاتفاق) قبل فتح عملية تنفيذ');
+    if (!existing && of_ && of_.exec_code) out.exec_code = of_.exec_code;   // العملية بتاخد رقم التنفيذ المحجوز على العرض
+    if (!existing && of_) { const cl = comp.maps.par.get(of_.client); if (cl && !AP.isApproved(cl)) throw bad(cl.approval === AP.NO ? `العميل ${cl.name} (${cl.code}) مرفوض من الإدارة، ومينفعش يبدأ تشغيل` : `العميل ${cl.name} (${cl.code}) لسه مش معتمد. كمّل بياناته (الرقم القومي / السجل التجاري، الرقم الضريبي، العنوان، المسؤول) والإدارة تعتمده قبل التشغيل.`); }   // اعتماد العميل: بعد الموافقة على عرض السعر وقبل التشغيل
     const mine = comp.R.operations.filter(o => o.offer === full.offer && (!existing || o.code !== existing.code)).length;
-    if (!existing && of_.trucks_needed && mine >= of_.trucks_needed) throw bad(`العرض ${of_.code} طلب ${of_.trucks_needed} شاحنة وتم فتح ${mine} عمليات بالفعل`);
+    if (!existing && of_ && of_.trucks_needed && mine >= of_.trucks_needed) throw bad(`العرض ${of_.code} طلب ${of_.trucks_needed} شاحنة وتم فتح ${mine} عمليات بالفعل`);
     if (!existing && !full.status) out.status = full.status = 'جاري التنفيذ';   // أي عملية جديدة تبدأ من أول مرحلة مهما كان دور من سجّلها
     const act = ['جاري التنفيذ', 'تم التحميل', 'في الطريق']; const isAct = act.includes(full.status);
     const ex = existing ? comp.maps.ops.get(existing.code) : null;   // السجل الحالي بقيمه المحسوبة (المورد، الدفعات، التسوية)
@@ -543,7 +549,7 @@ function prepare(e, input, u, existing, opts = {}) {
       if (existing && to === 'جاري التنفيذ' && r !== 'admin' && !(String(existing.status || '') === '' && AP.isApproved(existing))) throw forbid('إرجاع الرحلة لأول مرحلة لمدير النظام فقط');   // 2026-12-11 (EX-000028): نقلة معتمدة حالتها فاضية = بداية مش رجوع
       if (!existing && to !== 'جاري التنفيذ') throw bad('العملية الجديدة تبدأ بحالة (جاري التنفيذ)'); }
     // الطلب اللي العميل بدأه من تطبيقه: العميل لازم يوافق على كل سيارة قبل بدء الرحلة. تغيير السيارة أو السائق يرجّعها لموافقته.
-    const byClient = of_.source === 'تطبيق';
+    const byClient = of_ && of_.source === 'تطبيق';
     if (!existing && byClient) out.client_ok = full.client_ok = 'بانتظار موافقة العميل';
     if (existing && existing.client_ok && (full.truck !== existing.truck || full.driver !== existing.driver)) { out.client_ok = full.client_ok = 'بانتظار موافقة العميل'; out.client_ok_at = null; out.client_ok_note = null; }
     // إصلاح 2026-12-09: موافقة العميل بتمنع بدء الرحلة (تحميل/في الطريق) بس — بعد ما البضاعة اتحركت مينفعش نقفل البوليصة والتسليم على موافقة لسه معلّقة
@@ -576,7 +582,7 @@ function prepare(e, input, u, existing, opts = {}) {
       if (ex && ex._qty_ok && K.calcBasis(existing) && !boss) throw forbid('الكمية الفعلية معتمدة. تعديلها لمدير التشغيل أو مدير الحسابات أو الإدارة.');
       Object.assign(out, out.tons == null ? { qty_review: null, qty_by: null, qty_at: null, qty_review_by: null, qty_review_at: null, qty_review_note: null } : { qty_review: boss ? M.QTY_OK : M.QTY_WAIT, qty_by: who, qty_at: D.now(), qty_review_by: boss ? who : null, qty_review_at: boss ? K.todayISO() : null, qty_review_note: null }); Object.assign(full, out); }
     // تصنيف العميل ونسبة الضريبة يتثبتوا على النقلة وقت إنشائها
-    const cp = comp.maps.par.get(of_.client);
+    const cp = of_ ? comp.maps.par.get(of_.client) : null;
     if (!existing) { if (!full.c_class) out.c_class = full.c_class = K.classOf(cp) || null; if (full.c_vat_rate == null) out.c_vat_rate = full.c_vat_rate = +comp.S.vat_rate; }
     const tc = full.c_class || K.classOf(cp); const flex = K.FLEX_CLASSES.includes(tc);
     // ضريبة القيمة المضافة: اختيارية لكل العملاء، والحسابات هي اللي تأكدها بعد الفاتورة النهائية (الكمية الفعلية معتمدة). بتتحسب على إجمالي الفاتورة
@@ -765,7 +771,7 @@ function demoPrefFor(u) {
   D.db.exec('CREATE TABLE IF NOT EXISTS demo_pref (username TEXT PRIMARY KEY, on_ INTEGER NOT NULL DEFAULT 0, at TEXT)');
   const _un = String(u.username || '').toLowerCase();
   const r = D.db.prepare('SELECT on_ FROM demo_pref WHERE username=?').get(_un);
-  if (!r && DEFAULT_DEMO_VIEW.includes(_un)) return { on: true, default_on: true };   // مفيش اختيار محفوظ → مفتوح افتراضي للحسابين
+  if (!r) return { on: true, default_on: true };   // 2026-12-14: demo visible by default for every user   // مفيش اختيار محفوظ → مفتوح افتراضي للحسابين
   return { on: !!(r && r.on_) };
 }
 function demoDataFor() {
@@ -937,6 +943,9 @@ async function api(req, res, url) {
   if (await require('./offers-accept').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf, ip })) return;   // قبول/رفض طلبات الأوبريشن (PH-OPSQUEUE)
   if (await require('./fxcenter').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // مركز العملات: ٣ كتل + سعر إقفال (مواصفة معتمدة 2026-12-10)   // عدّاد وقايمة الدفعات المعلّقة
   if (p[0] === 'version' && method === 'GET') return send(res, 200, { v: assetV() });
+  if (p[0] === 'pay-sched' && method === 'GET') {   // 2026-12-13: نداء عام بيرجّع نسب السداد التلاتة بس (مفيش أي إعداد تاني) — الصفحة بتقرا منه
+    try { const PS = require('./paysched'); const q = PS.pcts(); res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Cache-Control', 'no-store'); return send(res, 200, { deposit: q[0], after_load: q[1], before_unload: q[2] }); } catch (e) { return send(res, 500, { error: 'pay_sched_unavailable' }); }
+  }
   if (p[0] === 'track-share' && method === 'GET') {   // 2026-12-08: رابط مشاركة تتبع للقراءة فقط (توكن عشوائي، بيتقفل لما الشحنة تخلص)
     const uu = getUser(req); if (!uu) throw forbid('سجّل الدخول');
     const codeT = String(url.searchParams.get('op') || '').trim().toUpperCase();
@@ -1289,7 +1298,7 @@ async function api(req, res, url) {
     const _actor = String(req.headers['x-actor'] || '').toLowerCase() === 'agent' ? 'agent' : 'human';
     const _aid = String(req.headers['x-agent-id'] || '').trim();
     const _refH = String(req.headers['x-task-ref'] || '').trim();
-    let _ref = _refH, _autoRef = null;
+    let _ref = _refH, _autoRef = null, _autoErr = '';
     const _logw = (action, code, detail) => { try { D.db.prepare("INSERT INTO audit(at,user,action,entity,code,detail,ip,executor,task_ref) VALUES (datetime('now'),?,?,?,?,?,?,?,?)").run(String(u.username||''), action, String(p[0]||''), String(code||''), JSON.stringify(detail||{}), String(clientIp(req)||''), _actor, _ref); } catch (e) {} };
     if (W) {
       if (_actor === 'agent' && !_aid) { _logw('task_ref_denied', '', { why: 'agent بدون X-Agent-Id', path: _ps }); throw new HttpErr(400, 'أي وكيل لازم يبعت X-Agent-Id مع الطلب — مفيش مفتاح يعدي من غير مرجع مهمة.'); }
@@ -1301,6 +1310,9 @@ async function api(req, res, url) {
         let _mode = 'on'; try { const r = D.db.prepare("SELECT v FROM settings WHERE k='task_ref_guard'").get(); const v = r ? String(r.v).replace(/^\"|\"$/g,'') : 'on'; _mode = ['on','log','off'].includes(v) ? v : 'on'; } catch (e) {}
         if (_mode !== 'off') { try {
           if (!_ref) { try { const OP = require('./optask'); const cand = OP.resolve(p, u); if (cand) { _ref = OP.ensure(cand.key); _autoRef = cand.key; } } catch (e) {} }
+          if (!_ref) {   // 2026-12-14: مهمة آلية للتعديل بدل رفض الحفظ من الواجهة (أمر المالك)
+            try { const OP2 = require('./optask'); const _LBL = { trucks: 'شاحنة', trailers: 'مقطورة', parties: 'طرف', operations: 'عملية', offers: 'طلب', clients: 'عميل', suppliers: 'مورد', drivers: 'سائق', users: 'مستخدم', docs: 'مستند', settings: 'إعدادات', tasks: 'مهمة', rent_bills: 'فاتورة إيجار', expenses: 'مصروف' }; const _tt = String(req.headers['x-task-title'] || '').trim() || ('تعديل ' + (_LBL[String(p[0] || '')] || String(p[0] || '')) + (p[1] ? ' ' + String(p[1]) : '') + ' (آلي من الواجهة)'); _ref = OP2.ensureEdit(_tt, _ps); _autoRef = 'edit:' + _ref; try { res.setHeader('X-Task-Ref-Auto', _ref); } catch (e1) {} _logw('task_ref_autocreate', _ref, { title: _tt, path: _ps, method }); } catch (e2) { _autoErr = String((e2 && e2.message) || e2).slice(0, 160); try { _logw('task_ref_autocreate_fail', '', { err: _autoErr, path: _ps }); } catch (e3) {} }
+          }
           if (!_ref) { _logw('task_ref_denied', '', { why: 'no_ref', method, path: _ps, agent: _aid || null }); const e = new HttpErr(428, 'التعديل مقفول: افتح مهمة الأول وابعت رقمها في هيدر X-Task-Ref. مفيش مهمة = مفيش تعديل.'); e.extra = { need_task_ref: true }; throw e; }
           const tk = D.getRow('tasks', _ref);
           if (!tk) { _logw('task_ref_denied', _ref, { why: 'not_found', path: _ps }); const e = new HttpErr(404, 'مرجع المهمة مش موجود: ' + _ref); e.extra = { task_ref: _ref }; throw e; }
@@ -1308,6 +1320,7 @@ async function api(req, res, url) {
           const _miss = GUARD_REQ9.filter(f => !String(tk[f] == null ? '' : tk[f]).trim());
           if (_miss.length) { _logw('task_ref_denied', _ref, { why: 'incomplete', missing: _miss, path: _ps }); const e = new HttpErr(428, 'المهمة ' + _ref + ' ناقصة ' + _miss.length + ' حقول — الشغل متوقف لحد ما تكتمل: ' + _miss.join('، ')); e.extra = { task_ref: _ref, missing: _miss, need_task_fields: true }; throw e; }
           try { const _st = D.reqCtx.getStore(); if (_st) { _st.task_ref = _ref; _st.executor = _actor; } } catch (e) {}
+          if (_autoRef && String(_autoRef).indexOf('edit:') === 0 && !res.__dzAutoClose) { res.__dzAutoClose = 1; res.on('finish', function () { try { if (res.statusCode < 400) D.db.prepare("UPDATE tasks SET status='مكتملة', done_at=datetime('now'), updated_at=datetime('now') WHERE code=? AND kind='تعديل آلي'").run(String(_ref)); } catch (e5) {} }); }
           _logw('task_ref_write', _ps, { method, agent: _aid || null, auto_ref: _autoRef || undefined, mode: _mode });
         } catch (e) { if (_mode === 'log') { _logw('guard_would_block', _ref || '', { why: e.message, status: e.status || null, path: _ps, method, agent: _aid || null }); } else { throw e; } } } else { _logw('guard_off_write', _ps, { method }); }
       }
@@ -1431,7 +1444,17 @@ async function api(req, res, url) {
   // 2026-12-08: زرار الطوارئ (driver/sos) بيعدّي قبل بوابة تغيير كلمة المرور المؤقتة — السواق مسجّل دخول والبلاغ بيتسجل على سجله هو، ومينفعش استغاثة تتقفل عشان الباسورد
   const PRE_MC = p[0] === 'password' || (p[0] === 'driver' && p[1] === 'sos');
   if (u.must_change && !PRE_MC && !FAST_LOGIN()) return send(res, 403, { error: 'لازم تغيّر كلمة المرور المؤقتة أولاً', must_change: true });
-  if (p[0] === 'prefs' && method === 'PUT') { const b = await readBody(req); const cur = prefsOf(u); for (const [k, ok] of Object.entries(PREFS)) if (k in b) { if (!ok.includes(b[k])) throw bad('قيمة غير صحيحة'); cur[k] = b[k]; } D.db.prepare('UPDATE users SET prefs=? WHERE id=?').run(JSON.stringify(cur), u.id); return send(res, 200, { ok: true, prefs: cur }); }
+  if (p[0] === 'prefs' && method === 'PUT') {   // 2026-12-14: مفيش 200 كدّاب — مفتاح غريب بيترفض باسمه، ومفيش تغيير = changed:false من غير كتابة
+    const b = await readBody(req); const cur = prefsOf(u);
+    const _unk = Object.keys(b || {}).filter((k) => !(k in PREFS));
+    if (_unk.length) { try { D.audit(u.username, 'prefs_unknown_key', 'users', u.username, { keys: _unk }); } catch (e) {} throw bad('مفتاح تفضيل غير معروف: ' + _unk.slice(0, 5).join('، ') + ' — مفيش أي حاجة اتغيرت.'); }
+    let _touched = false;
+    for (const [k, ok] of Object.entries(PREFS)) if (k in b) { if (!ok.includes(b[k])) throw bad('قيمة غير صحيحة'); if (cur[k] !== b[k]) { cur[k] = b[k]; _touched = true; } }
+    if (!_touched) return send(res, 200, { ok: true, changed: false, prefs: cur, note: 'مفيش تفضيل اتغير — مفيش حاجة اتحفظت.' });
+    D.db.prepare('UPDATE users SET prefs=? WHERE id=?').run(JSON.stringify(cur), u.id);
+    D.audit(u.username, 'prefs', 'users', u.username, { prefs: cur });
+    return send(res, 200, { ok: true, changed: true, prefs: cur });
+  }
   if (await require('./reportblock').serve({ req, res, p, method, u, send, readBody, bad, nf })) return;   // RB-1 (2026-12-12): الإبلاغ عن رسالة + حجب مستخدم في محادثة الرحلة (تيست)
   if (await NT.route({ req, res, p, method, u, send, readBody, bad, nf })) return;   // الإشعارات لكل أنواع الحسابات
   if (await require('./adhan').route({ req, res, p, method, u, send, readBody, bad })) return;   // مواقيت الصلاة: تفضيلات + اختبار (2026-12-07)
@@ -1454,6 +1477,7 @@ async function api(req, res, url) {
   if (await require('./personsapi').route({ req, res, p, method, u, send, readBody, bad, forbid, nf, url })) return;   // personsapi-hook
   if (u.role === PG.ROLE && PG.gate({ p, method, u, url, res, send, readBody, bad, forbid, nf })) return;   // شريك الشركة (قرار 50289457/50300692 + اعتماد 8:04 م): المالك يمنح الشاشات والأرقام الحساسة بند بند، المنحة 90 يوم
   const ctx = { req, res, url, p, method, u, send, readBody, bad, forbid, nf, prepare };
+  if (await require('./axleload').route(ctx)) return;   // 2026-12-14: حدود الحمولة القانونية (ملحق أ) - قراءة بس
   if (await require('./webauthn').route(ctx)) return;   /* 2026-12-12: تسجيل البصمة (محتاج جلسة) */
   if (await require('./actionlog').route(ctx)) return;   // GOV-003
   if (await require('./requests').route(ctx)) return;   // سجل الطلبات والأوامر (staff)
@@ -1538,8 +1562,8 @@ async function api(req, res, url) {
     try { var pr = D.db.prepare("SELECT o.code, o.status, (SELECT COUNT(*) FROM incidents i WHERE i.operation = o.code AND i.status = 'مفتوح') inc_n, (SELECT COUNT(*) FROM shortages s WHERE s.operation = o.code AND s.status NOT IN ('معتمد','ملغى')) sh_n FROM operations o WHERE o.status NOT IN ('مقفلة مالياً','ملغاة') ORDER BY (inc_n + sh_n) DESC LIMIT 40").all();
       out.dashboard.ops_problems = pr.filter(function (x) { return ((+x.inc_n || 0) + (+x.sh_n || 0)) > 0; }).slice(0, 10); } catch (e) { }
 
-    if (out.dashboard.finance) { try { const st = require('./statements'); const showTest = u.role === 'admin' && url.searchParams.get('show_test') === '1'; out.income = Object.assign(st.incomeStatement(null, null, null, showTest), showTest ? { demo_included: true } : {}); } catch { out.income = null; } }
-    if (u.role === 'admin') { try { out.sec_alerts = secAlertsFor(u); } catch { } try { out.demo_pref = demoPrefFor(u); } catch { } try { out.demo_data = demoDataFor(); } catch { } }
+    if (out.dashboard.finance) { try { const st = require('./statements'); const _stq = url.searchParams.get('show_test'); const showTest = u.role === 'admin' && (_stq === '1' || (_stq == null && demoPrefFor(u).on)); out.income = Object.assign(st.incomeStatement(null, null, null, showTest), showTest ? { demo_included: true } : {}); } catch { out.income = null; } }
+    if (u.role === 'admin') { try { out.sec_alerts = secAlertsFor(u); } catch { } try { out.demo_data = demoDataFor(); } catch { } }
     return send(res, 200, out);
   }
   if (p[0] === 'dash-drill' && method === 'GET') {   // 2026-12-13 (#41): تفصيل رقم اللوحة — الصفوف اللي كوّنت الرقم
@@ -1571,7 +1595,7 @@ async function api(req, res, url) {
     return send(res, 200, { pending: pend, closedNoProof: closed, late, counts: { pending: pend.length, closedNoProof: closed.length, late: late.length } }), true;
   }
   if (p[0] === 'pills' && method === 'GET') {
-    const c = K.computeAll(); const E = M.entities; const can = (e) => !!E[e] && E[e].read.includes(u.role); const arch = (e) => new Set(D.db.prepare('SELECT ref_code c FROM archived WHERE ref_e=?').all(e).map(x => x.c)); const rows = (e) => { if (!can(e)) return null; const ar = arch(e); return c.R[e].filter(r => !ar.has(r.code) && EX.canSeeRow(e, r, u)); }; const out = {};   // المؤرشف مش بيدخل في أرقام القايمة الجانبية
+    const c = K.computeAll(); const E = M.entities; const can = (e) => !!E[e] && E[e].read.includes(u.role); const arch = (e) => new Set(D.db.prepare('SELECT ref_code c FROM archived WHERE ref_e=?').all(e).map(x => x.c)); const rows = (e) => { if (!can(e)) return null; const ar = arch(e); return c.R[e].filter(r => !ar.has(r.code) && !r.is_archived && r.is_test !== 1 && EX.canSeeRow(e, r, u)); }; const out = {};   // المؤرشف مش بيدخل في أرقام القايمة الجانبية
     const boss = SC.moneyBoss(u), appr = SC.approves(u), mgr = EX.isMgr(u), apOps = !!(appr && (appr.all || appr.operations)); const cnt = (e, f) => { const l = rows(e); return l ? l.filter(f).length : null; }; const put = (k, v) => { if (v != null) out[k] = v; };
     put('supplier_change_requests', cnt('supplier_change_requests', r => r.status === 'قيد المراجعة'));
     put('tasks', cnt('tasks', x => (!!u.employee && x.assignee === u.employee && ['جديدة', 'قيد التنفيذ'].includes(x.status)) || (x.status === 'بانتظار الاعتماد' && (mgr || (x.created_by === u.username && x.assignee !== u.employee)))));
@@ -1658,6 +1682,13 @@ async function api(req, res, url) {
     throw nf();
   }
   const ITG = (s2) => { const m = require('./itperms').need(u, s2); if (m) throw forbid(m); };   // صلاحيات IT التفصيلية (قرار 50293499 + اعتماد 8:03 م، p54h18): المالك يعدّي دايمًا، الأدمن محتاج منحة 30 يوم
+  if (p[0] === 'sample-status' && method === 'GET') {   // 2026-12-13: كام صف مقترح (sample=1) في كل شاشة
+    if (!u) throw forbid('سجّل الدخول');
+    const T = ['rent_bills','expenses','tax_payments','supplier_change_requests','hr_attendance','hr_leaves','dz_social_links'];
+    const out = {};
+    for (const t of T) { try { out[t] = D.db.prepare('SELECT count(*) c FROM "' + t + '" WHERE sample=1').get().c; } catch (e) { out[t] = 0; } }
+    return send(res, 200, { screens: out, total: Object.values(out).reduce((a, b) => a + b, 0) }), true;
+  }
   if (p[0] === 'it-perms') {   // مصفوفة صلاحيات IT: للمالك فقط
     if (!require('./itperms').isOwner(u)) throw forbid('صلاحيات IT للمالك فقط'); const IT = require('./itperms');
     if (method === 'GET') return send(res, 200, IT.list());
@@ -1689,12 +1720,7 @@ async function api(req, res, url) {
     D.audit(old, 'username_change', 'users', nu, { from: old, to: nu });
     return send(res, 200, { ok: true, username: nu });
   }
-  if (p[0] === 'demo-pref') {   // إظهار البيانات التجريبية: اختيار دائم مربوط بحساب الأدمن (مفيش مهلة، بيفضل بعد الخروج والدخول، وبيتقفل بزر منه بس)
-    if (u.role !== 'admin' && !require('./perms').can(u, 'demo', method === 'GET' ? 'view' : 'edit')) throw forbid();
-    if (method === 'POST') { const b = await readBody(req); const on = b.on ? 1 : 0; D.db.prepare('INSERT INTO demo_pref(username,on_,at) VALUES(?,?,?) ON CONFLICT(username) DO UPDATE SET on_=excluded.on_, at=excluded.at').run(String(u.username).toLowerCase(), on, D.now()); D.audit(u.username, on ? 'demo_show_on' : 'demo_show_off', 'settings', ''); return send(res, 200, { ok: true, on: !!on }); }
-    return send(res, 200, demoPrefFor(u));
-  }
-  if (p[0] === 'my-name' && method === 'POST') { const b = await readBody(req); const n = String(b.name || '').trim().replace(/\s+/g, ' ').slice(0, 60); if (n.length < 2) throw bad('اكتب اسمك (حرفين على الأقل)'); D.db.prepare('UPDATE users SET name=? WHERE id=?').run(n, u.id); D.audit(u.username, 'my-name', 'users', u.username); return send(res, 200, { ok: true, name: n }); }
+  if (p[0] === 'my-name' && method === 'POST') { const b = await readBody(req); const n = String(b.name || '').trim().replace(/\s+/g, ' ').slice(0, 60); if (n.length < 2) throw bad('اكتب اسمك (حرفين على الأقل)'); const _cr = D.db.prepare('SELECT name FROM users WHERE id=?').get(u.id); const _cur = String((_cr && _cr.name) || ''); if (_cur === n) return send(res, 200, { ok: true, changed: false, name: n, note: 'الاسم زي ما هو — مفيش حاجة اتحفظت.' }); D.db.prepare('UPDATE users SET name=? WHERE id=?').run(n, u.id); D.audit(u.username, 'my-name', 'users', u.username, { from: _cur, to: n }); return send(res, 200, { ok: true, changed: true, name: n }); }
   if (p[0] === 'my-photo') {   // صورة المستخدم نفسه: رفع وتغيير وحذف وعرض (JPEG/PNG/WebP فقط، حد أقصى 300KB، بتتحقق من البايتات مش الامتداد)
     const PF = require('./profile');
     if (method === 'GET') { const f = PF.read(u.id); if (!f) throw nf(); res.writeHead(200, { 'Content-Type': f.mime, 'Content-Length': f.buf.length, 'Cache-Control': 'private, no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" }); return res.end(f.buf); }
@@ -2037,6 +2063,12 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   }
   if (p[0] === 'settings' && method === 'PUT') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid(); if (u.role === 'admin') ITG('settings'); const b = await readBody(req);
+    {   // 2026-12-14: مفيش 200 كدّاب — أي مفتاح مش معروف بيترفض باسمه، ومفيش صف تدقيق ولا رد «نجح» من غير تغيير فعلي
+      const KNOWN = ['vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','brand_name','emergency_whatsapp','google_client_id','require_2fa','dead_email_domains','lists'];
+      const unknown = Object.keys(b || {}).filter((k) => !KNOWN.includes(k));
+      if (unknown.length) { try { D.audit(u.username, 'settings_unknown_key', 'settings', unknown.slice(0, 5).join(','), { keys: unknown }); } catch (e) {} throw bad('مفتاح إعداد غير معروف: ' + unknown.slice(0, 5).join('، ') + ' — مفيش أي حاجة اتغيرت.'); }
+      var _beforeSnap = JSON.stringify(D.getSettings());
+    }
     { const cur0 = D.getSettings(); const chg0 = ['quote_commission_pct', 'dzl_comm_pct', 'admin_fee_pct', 'wht_client_rate', 'wht_supplier_rate', 'vat_rate'].filter(k => k in b && String(+b[k]) !== String(+cur0[k])); if ('det_hourly' in b && JSON.stringify(b.det_hourly) !== JSON.stringify(cur0.det_hourly)) chg0.push('det_hourly'); if (chg0.length) stepup(u, b); }   // PH-14-F05: تعديل نسب العمولة والضرائب
     const numIn = (raw) => (typeof raw === 'number' || (typeof raw === 'string' && raw.trim() !== '')) && Number.isFinite(+raw) ? +raw : NaN;   // الخانة الفارغة ليست صفراً
     if ('vat_rate' in b) { const v = numIn(b.vat_rate); if (!(v >= 0 && v < 1)) throw bad('نسبة الضريبة: اكتب رقم بين 0 و 1 (مثال 0.14). الخانة لا تُترك فارغة.'); D.setSetting('vat_rate', v); }
@@ -2085,7 +2117,8 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if ('google_client_id' in b) { if (u.role !== 'admin') throw forbid('إعداد الدخول بجوجل لمدير النظام فقط'); const g = String(b.google_client_id || '').trim(); if (g && !/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(g)) throw bad('معرّف جوجل غير صحيح. لازم ينتهي بـ .apps.googleusercontent.com'); D.setSetting('google_client_id', g); }
     if ('require_2fa' in b && EX.FEATURES.twofa) { if (u.role !== 'admin') throw forbid(); D.setSetting('require_2fa', !!b.require_2fa); }
     if (b.lists) { const cur = D.getSettings().lists; for (const k of Object.keys(M.DEFAULT_LISTS)) if (Array.isArray(b.lists[k])) { const v = [...new Set(b.lists[k].map(x => String(x).trim()).filter(Boolean))]; if (!v.length) throw bad('القائمة لا تكون فارغة'); if (k === 'currencies' && v[0] !== M.BASE_CUR) { const i = v.indexOf(M.BASE_CUR); if (i > 0) v.splice(i, 1); v.unshift(M.BASE_CUR); } cur[k] = v; } D.setSetting('lists', cur); }
-    D.audit(u.username, 'settings', 'settings', '', b); return send(res, 200, { ok: true });
+    { const _afterSnap = JSON.stringify(D.getSettings()); if (_afterSnap === _beforeSnap) return send(res, 200, { ok: true, changed: false, note: 'مفيش أي إعداد اتغير — مفيش حاجة اتحفظت.' }); }
+    D.audit(u.username, 'settings', 'settings', '', b); return send(res, 200, { ok: true, changed: true });
   }
   if (p[0] === 'audit') { const q = url.searchParams; if (u.role !== 'admin' && u.role !== 'reviewer' && !(q.get('code') && EX.isMgr(u) && M.entities[q.get('entity')] && M.entities[q.get('entity')].read.includes(u.role))) throw forbid('سجل التدقيق لمدير النظام فقط'); if (u.role === 'admin' && !(q.get('code') && q.get('entity'))) ITG('actlog'); const _w = [], _a = [];   // 2026-12-13: فلاتر السجل — فترة + مستخدم + إجراء + كيان/كود
   if (q.get('code')) { _w.push('entity=?', 'code=?'); _a.push(q.get('entity'), q.get('code')); }
@@ -2127,7 +2160,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   // ---- supplier change requests (custom) ----
   if (p[0] === 'supplier_change_requests') {
     const def = M.entities.supplier_change_requests; if (!def.read.includes(u.role)) throw forbid();
-    if (method === 'GET') return send(res, 200, K.computeAll().R.supplier_change_requests.filter(r => EX.canSeeRow('supplier_change_requests', r, u)).map(r => visibleRow('supplier_change_requests', r, u)));
+    if (method === 'GET') { const _rows = K.computeAll().R.supplier_change_requests.filter(r => EX.canSeeRow('supplier_change_requests', r, u)).map(r => visibleRow('supplier_change_requests', r, u)); if (!_rows.length && typeof D.sampleRows === 'function') { const _s = D.sampleRows('supplier_change_requests'); if (_s && _s.length) return send(res, 200, _s.map((r) => Object.assign({}, r, { _sample: 1 })), { 'X-Sample': '1' }); } return send(res, 200, _rows); }
     if (method === 'POST' && !p[1]) {
       if (!def.create.includes(u.role)) throw forbid(); const b = await readBody(req); const c = K.computeAll(); const t = c.maps.trk.get(b.truck); if (!t) throw bad('الشاحنة غير موجودة');
       const ns = c.maps.par.get(b.new_supplier); if (!ns || ns.type !== 'مورد') throw bad('المورد الجديد غير صحيح'); if (!AP.isApproved(ns)) throw bad('المورد الجديد لسه مش معتمد من الإدارة'); if (ns.code === t.supplier) throw bad('هذا هو المورد الحالي بالفعل'); if (!String(b.reason || '').trim()) throw bad('اكتب سبب التغيير');
@@ -2429,10 +2462,12 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   const hideRow = (r) => !EX.canSeeRow(e, r, u);
   const arch = new Set(D.db.prepare('SELECT ref_code c FROM archived WHERE ref_e=?').all(e).map(x => x.c)); const withArch = (r, v) => (arch.has(r.code) ? Object.assign(v, { _arch: 1 }) : v);   // _arch: السجل مؤرشف
   if (method === 'GET' && !p[1]) {   // h55: من غير باراميتر الرد قايمة زي الأول؛ مع باراميتر رد مفلتر بصفحات
-    const rows = comp.R[e].filter(r => !hideRow(r)).map(r => withArch(r, visibleRow(e, r, u)));
+    const rows = comp.R[e].filter(r => !hideRow(r)).map(r => withArch(r, visibleRow(e, r, u))); if (!rows.length && typeof D.sampleRows === 'function') { const _smp = D.sampleRows(e); if (_smp && _smp.length) return send(res, 200, _smp.map((r) => Object.assign({}, r, { _sample: 1 })), { 'X-Sample': '1' }); }
     if (e === 'offers') for (const r of rows) { const _n = String(r.approval_note || ''); r.below_cost = _n.includes('قبول تحت التكلفة') ? 'نعم' : 'لا'; r.below_cost_reason = _n.includes('قبول تحت التكلفة') ? (_n.split('\n')[0].replace('قبول تحت التكلفة:', '').trim() || null) : null; }   // 2026-12-10 (قرار محمد): البيع تحت التكلفة ظاهر كعمود في تقرير العروض
 
-    if (!LS.hasParams(url.searchParams)) return send(res, 200, rows);
+    if (!LS.hasParams(url.searchParams)) { const _shown = rows.some((r) => K.TEST_FLAG(r)); const _hid = _shown ? 0 : comp.R[e].filter((r) => K.TEST_FLAG(r)).length;
+      const _stq2 = url.searchParams.get('show_test'); const _stx = u.role === 'admin' && (_stq2 === '1' || (_stq2 == null && demoPrefFor(u).on));
+      return send(res, 200, rows, _hid > 0 ? { 'X-Test-Hidden': String(_hid) } : undefined); }
     // 2026-12-08 (قرار محمد): المؤرشف بعمود is_archived بيدخل شاشة (الأرشيف) — الصف بيفضل في الداتابيز ومش صالح للربط لحد ما يترجع
     try { const seen = new Set(rows.map(r => r.code)); for (const r of D.db.prepare('SELECT * FROM "' + e + '" WHERE is_archived=1').all()) { if (seen.has(r.code) || hideRow(r)) continue; rows.push(Object.assign(visibleRow(e, r, u), { _arch: 1 })); } } catch (err) { }
     return send(res, 200, LS.applyList(rows, def, url.searchParams));
@@ -2545,10 +2580,12 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     let conv = null; if (e === 'leads' && b.stage === 'تم الفوز' && !ex.client) { if (!M.entities.parties.create.includes(u.role)) throw forbid('تحويل العميل المحتمل لعميل محتاج صلاحية تسجيل العملاء'); if (ex.stage === 'مفقودة' && !('stage' in b)) throw bad('غيّر المرحلة أولاً'); conv = ['عميل مباشر', 'عميل باطن'].includes(b.client_type) ? b.client_type : 'عميل مباشر'; delete b.stage; }   // التحويل لعميل تلقائي لما المرحلة تبقى (تم الفوز)
     delete b.client_type; const { out, after } = prepare(e, b, u, ex);
     const patch = {}; for (const k of Object.keys(out)) if (String(ex[k] ?? '') !== String(out[k] ?? '')) patch[k] = out[k];
+    if (e === 'tasks') { const _g = TRV.guard(ex, patch, u); if (_g) throw new HttpErr(_g.status, _g.message); }   // 409: المراجع مش صاحب المهمة
     if (e === 'ledger' && String(ex.review || '') === 'معتمد' && Object.keys(patch).length) throw bad('القيد معتمد ومينفعش يتعدل. التصحيح بقيد عكسي أو إلغاء بسبب.');   // p57: منع تعديل القيد المعتمد
     if (e === 'custody' && String(ex.void || '') !== 'نعم' && !['بانتظار الاعتماد', 'مرفوضة'].includes(String(ex.review || '')) && Object.keys(patch).length) throw bad('العهدة معتمدة ومينفعش تتعدل. التصحيح بإلغاء بسبب أو قيد عكسي.');   // 2026-12-09: منع تعديل العهدة المعتمدة
     let ntl = null; if (e === 'trucks' && b.new_trailer) { if (ex.trailer && !('trailer' in patch)) throw bad('القاطرة مربوطة بمقطورة بالفعل. افصلها الأول وبعدين ضيف المقطورة الجديدة.'); ntl = newTrailerFor(b, u, Object.assign({}, ex, out)); }
     D.tx(() => { if (ntl) { patch.trailer = D.insert('trailers', ntl, u.username); D.audit(u.username, 'trailer_new', 'trailers', patch.trailer, { truck: p[1], plate: ntl.plate }); } if (Object.keys(patch).length) { D.update(e, p[1], patch, u.username); } if (after) after(p[1]); });
+    if (e === 'tasks') { try { TRV.after(ex, patch, u); } catch (e2) {} }   // سجل المراجعة append-only + reviewed_at
     if (e === 'operations') { try { bolAutoTry(p[1], u, 'update'); } catch (e2) {} }   // bol-auto
     if (e === 'operations' && 'status' in patch) NT.tripStage(p[1], patch.status, u);
     if (e === 'operations' && patch.driver && String(patch.driver) !== String(ex.driver || '')) NT.driverAssigned(p[1], Object.assign({}, ex, out), u);   // إشعار السواق: النقلة اتسندت له أو اتغيّرت

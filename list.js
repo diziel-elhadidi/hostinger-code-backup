@@ -33,6 +33,7 @@ function matchDate(v, expr) {
 
 function matchField(f, v, expr) {
   const e = String(expr == null ? '' : expr).trim(); if (!e) return true;
+  if (f && f.t === 'select' && norm(e) === norm('غير محدد')) return String(v == null ? '' : v).trim() === '';   // 2026-12-14: شريحة «غير محدد» بتفلتر القيم الفاضية
   if (f && f.t === 'date') return matchDate(v, e);
   if (f && NUM_T.has(f.t)) return matchNum(v, e);
   return norm(v).includes(norm(e));
@@ -127,7 +128,7 @@ function applyList(rows, def, sp, opt) {
   for (const f of fields) {
     const want = f.k === 'type' || f.k === 'status' || f.k === 'stage' || f.filter === 'select' || f.t === 'select';
     if (!want) continue;
-    const m = {}; for (const r of out) { const v = r[f.k]; if (v == null || v === '') continue; m[v] = (m[v] || 0) + 1; }
+    const m = {}; const _undef = f.t === 'select'; for (const r of out) { const v = r[f.k]; if (v == null || v === '') { if (_undef) m['غير محدد'] = (m['غير محدد'] || 0) + 1; continue; } m[v] = (m[v] || 0) + 1; }   // 2026-12-14: الفاضي بيتعد في شريحة بدل ما يختفي من المجموع
     if (Object.keys(m).length <= 60) facets[f.k] = m;   // قيم الفلاتر المنسدلة
   }
   return { rows: out.slice(page * per, page * per + per), total, page, per, filters: filters.length, tree: !!tree, q, facets, archived: archCount };
