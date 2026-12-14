@@ -91,7 +91,7 @@ function log(o) {
       _bj,
       _aj,
       clean(o.detail || '', 500) || null,
-      clean(o.request_id || st.rid || '', 60) || null,
+      clean(o.request_id || st.rid || '', 60) || ('auto-' + Date.now().toString(36) + '-' + crypto.randomBytes(2).toString('hex')),   // 2026-12-15 (main): مفيش صف من غير request_id
       o.ok === 0 ? 0 : 1,
       clean(o.err || '', 300) || null,
     );
