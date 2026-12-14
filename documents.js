@@ -691,6 +691,13 @@ function query(u, params) {
   const w = where.join(' AND ');
   const total = D.db.prepare(`SELECT COUNT(*) n FROM documents d WHERE ${w}`).get(...args).n;
   const rows = D.db.prepare(`SELECT d.* FROM documents d WHERE ${w} ORDER BY ${order} LIMIT ? OFFSET ?`).all(...args, limit, offset).map(row);
+  // 2026-12-14 (قرار محمد عبر main): المستند المربوط بنقلة بيخضع لعزل النقلة نفسها — اللي مش شايف النقلة مش شايف مستندها
+  try {
+    const _SC = require('./scope');
+    const _keep = [];
+    for (const _r of rows) { const _ref = String(_r.shipment_ref || '').trim(); if (!_ref || _SC.seeCode('operations', _ref, u)) _keep.push(_r); }
+    if (_keep.length !== rows.length) { rows.length = 0; _keep.forEach((x) => rows.push(x)); }
+  } catch (e) { }
   // المفضلة والنسخ الجاهزة للصفوف المعروضة (استعلامين بس مهما كان عدد الصفوف)
   const favSet = new Set(D.db.prepare('SELECT doc_id FROM document_favorites WHERE username=?').all(u.username || '').map((x) => x.doc_id));
   for (const r of rows) r.favorite = favSet.has(r.id);

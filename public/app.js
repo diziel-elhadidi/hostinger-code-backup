@@ -4004,7 +4004,7 @@ function tripTabs(ent, row, formFields, widgets, comp) {
   };
   const bolBtn = () => h('button', { class: 'btn gold sm', onclick: () => waybillDoc(row) }, row.waybill_status === 'صادرة وسارية' ? 'عرض البوليصة' : 'إصدار البوليصة');
   const T = [['ov', 'نظرة عامة', () => h('div', {}, !row.truck ? h('div', { class: 'asst-chk warn', style: 'margin-bottom:8px' }, 'مفيش شاحنة مسندة على الرحلة دي. أسند شاحنة وسائق قبل بدء التنفيذ.') : null, stepper, tripRentBox(row), tripQtyBox(row),
-              tripWeighBox(row), tripDetBox(row), tripCustodyBox(row), infoOf('ov'), gridOf('ov'), suggestBox(row), h('div', { class: 'actions', style: 'justify-content:flex-start;margin-top:10px' }, bolBtn()))], ['tl', 'المراحل', lazy(() => h('div', {}, stepper.cloneNode(true), events()))], ['trk', 'التتبع', lazy(track)], ['docs', 'المستندات', lazy(docs)],
+              tripWeighBox(row), tripDetBox(row), tripCustodyBox(row), infoOf('ov'), gridOf('ov'), suggestBox(row), h('div', { class: 'actions', style: 'justify-content:flex-start;margin-top:10px' }, bolBtn()))], ['tl', 'المراحل', lazy(() => h('div', {}, stepper.cloneNode(true), stageEventsPanel(row), events()))], ['trk', 'التتبع', lazy(track)], ['docs', 'المستندات', lazy(docs)],
     ['cl', 'العهد والعجز والنزاعات', lazy(() => tripClaimsBox(row) || h('div', { class: 'muted' }, 'لا توجد صلاحية'))], ['wa', 'التواصل والموافقات', lazy(() => driverContactBox(row))], hasFin ? ['fin', 'الحسابات', () => { const inf = h('div', {}, infoOf('fin')); return h('div', {}, quoteHint(row), curLine(row), tripVatBox(row, (nr) => inf.replaceChildren(infoOf('fin', nr) || '')), inf, gridOf('fin'), curFold(formFields.map((f, i) => CURK.includes(f.k) ? [f, widgets[i]] : null).filter(Boolean), row)); }] : null, ['st', 'التسوية', lazy(settle)], me_.role === 'admin' ? ['au', 'سجل التدقيق', lazy(audit)] : null].filter(Boolean);
   const panes = {}; const bar = h('div', { class: 'optabs', role: 'tablist' }); const wrap = h('div', { class: 'optabs-w' }, bar);
   const show = (k) => { if (!T.some(t => t[0] === k)) k = 'ov'; tripTabLast = { code: row.code, k }; for (const b of bar.children) { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }
@@ -6825,6 +6825,41 @@ const PORTAL = { home: null, timer: null, filter: 'all', q: '' };
 const PSTATUS = { 'جاري التنفيذ': '#BDD7EE', 'تم التحميل': '#FFE699', 'في الطريق': '#F8CBAD', 'تم التسليم': '#C6EFCE', 'ملغاة': '#D9D9D9' };
 const pMoney = (v, cur) => (fmtNum(v, Number.isInteger(+v) ? 0 : 2) || '0') + (cur && cur !== BASE_CUR ? '\u00A0' + cur : '\u00A0ج.م');   // المبلغ بعملته (الجنيه مختصر)
 const pTime = (iso) => fmtCairo(iso);
+// 2026-12-14 (قرار محمد): توقيت مستقل لكل مرحلة + مصدره — من جدول op_stage_events
+function stageEventsPanel(row) {
+  const EDITABLE = [2, 4, 5, 6, 10, 11];
+  const box = h('div', { class: 'panel', style: 'margin-top:10px' }, h('div', { class: 'muted' }, 'بيتحمّل…'));
+  const load = async () => {
+    try {
+      const d = await api('op-stages/' + encodeURIComponent(row.code));
+      const names = d.names || {}; const got = {}; (d.stages || []).forEach((x) => { got[+x.stage] = x; });
+      const trs = Object.keys(names).map(Number).sort((a, b) => a - b).map((n) => {
+        const e = got[n];
+        const src = e ? (e.approx ? 'تقريبي (من السجل)' : (e.by_user || e.by_role || '—')) : '';
+        return h('tr', {},
+          h('td', { style: 'white-space:nowrap' }, h('b', {}, n + '. ' + (names[n] || ''))),
+          h('td', { dir: 'ltr', style: 'white-space:nowrap' }, e ? fmtDT(e.event_at) : h('span', { class: 'muted' }, '—')),
+          h('td', { style: 'white-space:nowrap' }, src),
+          h('td', {}, e && e.reason ? e.reason : ''),
+          h('td', {}, (EDITABLE.includes(n) && !e) ? h('button', { class: 'btn ghost sm', onclick: () => rec(n) }, 'سجّل الوقت') : null));
+      });
+      box.replaceChildren(
+        h('h4', { style: 'margin:0 0 6px' }, 'توقيت كل مرحلة ومصدره'),
+        h('div', { class: 'muted', style: 'margin:0 0 8px;font-size:12px' }, 'الوقت والمصدر بيتسجلوا في جدول أحداث المراحل — مش من سجل التدقيق. «تقريبي» يعني اتسحب من السجل القديم.'),
+        h('table', { class: 'tbl' },
+          h('thead', {}, h('tr', {}, ['المرحلة', 'الوقت', 'المصدر', 'ملاحظة', ''].map((x) => h('th', {}, x)))),
+          h('tbody', {}, trs)));
+    } catch (e) { box.replaceChildren(h('div', { class: 'err' }, 'تعذّر تحميل المراحل: ' + tr(e.message))); }
+  };
+  const rec = async (n) => {
+    const why = prompt('سبب تسجيل المرحلة رقم ' + n + ' (مطلوب، بيتسجل في السجل):');
+    if (!why) return;
+    try { await api('op-stages', { method: 'POST', body: { code: row.code, stage: n, reason: why } }); toast('اتسجلت المرحلة'); load(); }
+    catch (e) { toast(tr(e.message), true); }
+  };
+  load();
+  return box;
+}
 function stepper(s, stages, times) {
   if (s.cancelled) return h('div', { class: 'steps cancelled' }, 'الرحلة ملغاة');
   return h('div', { class: 'steps' }, stages.map((st, i) => h('div', { class: 'step' + (i < s.stage ? ' done' : i === s.stage ? ' now' : '') }, h('i', {}, i < s.stage || (i === s.stage && i === stages.length - 1) ? '✓' : String(i + 1)), h('span', {}, st), times && times[st] ? h('small', {}, times[st]) : null)));
