@@ -691,7 +691,13 @@ function query(u, params) {
   // 2026-12-14: فلتر عزل المستندات المربوطة بنقلة — جوه نفس شرط الـSQL عشان العدّاد يعدّ بعد الفلتر
   try {
     const _SC = require('./scope');
-    const _refs = D.db.prepare("SELECT DISTINCT shipment_ref FROM documents WHERE coalesce(shipment_ref,'')<>'' AND deleted_at IS NULL").all().map((r) => r.shipment_ref).filter((r) => { try { return _SC.seeCode('operations', r, u); } catch (e) { return false; } });
+    const _raw = new Map(D.db.prepare('SELECT code,is_test,is_archived FROM operations').all().map((r) => [r.code, r]));
+    const _testEnv = D.isTestEnv();
+    const _refs = D.db.prepare("SELECT DISTINCT shipment_ref FROM documents WHERE coalesce(shipment_ref,'')<>'' AND deleted_at IS NULL").all().map((r) => r.shipment_ref).filter((r) => {
+      const o = _raw.get(r); if (!o) return false;
+      if (!_testEnv && (Number(o.is_test) === 1 || Number(o.is_archived) === 1)) return false;   // صفوف التيست/المؤرشفة مش بتظهر لمستخدم حقيقي
+      try { return _SC.seeCode('operations', r, u); } catch (e) { return false; }
+    });
     where.push(`(coalesce(d.shipment_ref,'')='' OR d.shipment_ref IN (${_refs.length ? _refs.map(() => '?').join(',') : "''"}))`);
     args.push(..._refs);
   } catch (e) { }
