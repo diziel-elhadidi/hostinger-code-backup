@@ -1119,6 +1119,7 @@ async function apiInner(req, res, url) {
     return send(res, 200, { ok: true, kind: L.kind, kind_ar: IV.KINDS_AR[L.kind] || L.kind, campaign: cc ? cc.name : '', company: S.brand_name || S.company_name || 'ديزل', used: !!L.signup_at }), true;
   }
   if (p[0] === 'public' && p[1] === 'places' && p[2] === 'crossings' && method === 'GET') { const GC = require('./geocatalog'); return send(res, 200, { crossings: GC.crossings().map(x => ({ code: x.code, name: x.name, lat: +x.lat, lng: +x.lng, source: x.source })), crossings_i18n: GC.crossings().map(x => Object.assign(require('./i18n').pair(require('./i18n').T.crossings, x.name), { geo_code: x.code })) }), true; }   // 2026-12-14: المعابر الأربعة للتطبيق
+  if (await require('./staffdel').route({ req, res, p, method, send, readBody, bad, forbid, HttpErr, ip: clientIp(req), u: getUser(req) })) return;   // 2026-12-14: طلب حذف حساب الموظف
   if (await require('./accountdel').route({ req, res, p, method, send, readBody, bad, forbid, HttpErr, ip: clientIp(req), u: getUser(req) })) return;   // 2026-12-14: طلب حذف حساب من غير تسجيل دخول (متطلب Google Play)
   if (p[0] === 'apps' && method === 'GET' && p[1] === 'registry') { return send(res, 200, require('./apkpage').registry()); }   // 2026-12-14: سجل إصدارات التطبيقات (صفحة /download)
   if (p[0] === 'apps' && method === 'POST' && (p[1] === 'register' || p[1] === 'file')) { return require('./apkpage').adminRoute({ req, res, p, u: getUser(req), send, readBody, method }); }   // رفع/تسجيل APK — أدمن ومالك بس
