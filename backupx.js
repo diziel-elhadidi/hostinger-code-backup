@@ -135,7 +135,7 @@ function fileBuf(user, name) {   // تنزيل نسخة محفوظة (مشفرة
 const PROJECTS = [{ id: 'system', label: 'النظام الداخلي (dashboard.diziel.app)', on: true }, { id: 'landing', label: 'صفحة الهبوط (diziel.app)', on: false, why: 'النظام ما بيقراش ملفاتها. النسخ بيتم برفع قائمة هاشات وZIP من وكيل الاستضافة: شوف بطاقة «نسخ صفحة الهبوط» فوق.' }, { id: 'apps', label: 'التطبيقات', on: false, why: 'محجوزة لتطبيقات الموبايل (المرحلة 3).' }];
 function delFile(user, name) {
   if (!NAME_RE.test(String(name || ''))) return { ok: false, error: 'اسم النسخة غير صالح' }; const f = path.join(DIR, name); if (!fs.existsSync(f)) return { ok: false, error: 'النسخة مش موجودة' };
-  const st = fs.statSync(f), sha = crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'); fs.unlinkSync(f); log(user, 'حذف نسخة محفوظة', true, st.size, sha, null, name); D.audit(user, 'backup_delete', 'settings', name, { bytes: st.size, sha }); return { ok: true };
+  const st = fs.statSync(f), sha = crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'); require('./actionlog').purgeFileSafe(f, 'حذف نسخة محفوظة بيد المستخدم', { by: user || 'system', role: 'system' }); log(user, 'حذف نسخة محفوظة', true, st.size, sha, null, name); D.audit(user, 'backup_delete', 'settings', name, { bytes: st.size, sha }); return { ok: true };
 }
 function previewRestore(user, name, pw) {   // قراءة فقط: بيفك النسخة بكلمة سرها في ملف مؤقت ويقارن عدد صفوف كل جدول بالحالي. مفيش أي كتابة على قاعدة اللايف
   if (!NAME_RE.test(String(name || ''))) return { ok: false, error: 'اسم النسخة غير صالح' }; const f = path.join(DIR, name); if (!fs.existsSync(f)) return { ok: false, error: 'النسخة مش موجودة' };
