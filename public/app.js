@@ -2362,8 +2362,8 @@ function dashTop(d, inc, rems, openable, onRefresh, chg, qual) {
   const dsh = (v) => (v === undefined || v === null || Number.isNaN(v)) ? '—' : v;
   const revV = incOk ? inc.total_revenue : P1.revenue_recognized;
   const defV = incOk ? inc.deferred_revenue : P1.revenue_deferred;
-  const costV = incOk ? inc.total_expenses : (fin ? fin.cost : P1.costs);
-  const netV = incOk ? inc.net_profit : (fin ? fin.expected_profit : P1.net_profit);
+  const costV = fin ? fin.cost : (incOk ? inc.total_expenses : P1.costs);
+  const netV = fin ? fin.expected_profit : (incOk ? inc.net_profit : P1.net_profit);
   const money = [k(+netV >= 0 ? 'صافي الربح المتوقع' : 'صافي الخسارة المتوقعة', dsh(netV), '#/income', +netV >= 0 ? 'b' : 'r'), k('الإيراد المحقق', dsh(revV), '#/income', 'g', 'up'), k('إيراد مؤجل (مش معترف بيه)', dsh(defV), '#/income', 'o', 'down'), k('التكاليف والمصروفات', dsh(costV), '#/income', 'o', 'down'),
     fin ? k('الربح النقدي المحصّل', dsh(fin.cash_profit), '#/cashbook', fin.cash_profit >= 0 ? 'g' : 'r') : null].filter(Boolean);
   const money2 = fin ? [k('مستحق على العملاء', fin.receivable, '#/clients', fin.overdue_clients > 0 ? 'r' : ''), k('متأخر على العملاء', fin.overdue_clients, '#/clients', fin.overdue_clients > 0 ? 'r' : ''), k('مستحق للملاك (معتمد)', fin.payable, '#/suppliers'), k('تحت التسوية (غير مستحق)', fin.pending_settlement, '#/operations', fin.loss_ops > 0 ? 'r' : '')] : [];
