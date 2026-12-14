@@ -227,7 +227,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         const t = c.R.trucks.find(x => x.code.toUpperCase() === key || String(x.head_plate || '').toUpperCase().replace(/\s+/g, '') === key);
         if (!t) throw nf('الشاحنة مش موجودة. راجع اللوحة أو كلم صاحب الشاحنة.');
         if (!AP.isApproved(t)) throw bad('الشاحنة لسه بانتظار اعتماد الإدارة');
-        if (D.db.prepare("SELECT 1 FROM driver_links WHERE truck=? AND status='active'").get(t.code)) throw bad('هذه الشاحنة مربوطة بسائق آخر الآن');
+        if (D.db.prepare("SELECT 1 FROM driver_links WHERE truck=? AND status='active'").get(t.code)) throw bad('الشاحنة دي مربوطة بسائق تاني دلوقتي');
         const note = String(b.note || '').trim().slice(0, 200) || null; const party = t.supplier || t.owner1 || null;
         const id = Number(D.db.prepare("INSERT INTO driver_links(driver,truck,party,status,note,requested_by,requested_at) VALUES(?,?,?,'pending',?,?,?)").run(d.code, t.code, party, note, u.username, D.now()).lastInsertRowid);
         D.audit(u.username, 'driver_link_request', 'drivers', d.code, { id, truck: t.code, party: party || undefined });

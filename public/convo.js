@@ -161,7 +161,7 @@
     ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } });
     ta.addEventListener('input', () => { ta.style.height = '56px'; ta.style.height = Math.min(132, ta.scrollHeight) + 'px'; sendB.hidden = !String(ta.value || '').trim(); });
     sendB.hidden = true;
-    const notYet = (what) => () => toast(tr(what + ' لم يُوصَل في هذه الشاشة بعد.'));
+    const notYet = (what) => () => toast(tr(what + ' لسه مش متوصل في الشاشة دي.'));
     const ico = (k, label, msg) => h('button', { class: 'cv-ico', type: 'button', title: label, 'aria-label': label, onclick: notYet(msg) }, ic(k, 18));
 
     const chat = h('div', { class: 'cv-chat' },
@@ -169,7 +169,7 @@
         h('div', { class: 'cv-av' }, ic('bot', 20)),
         h('div', { style: 'flex:1;min-width:0' }, h('b', {}, 'مساعد ديزيل'), h('small', { id: 'cv-state' }, h('span', { class: 'cv-dot' }), 'بيسأل السيرفر…')),
         h('button', { class: 'cv-sidebtn', type: 'button', title: 'إزاي المحادثة بتشتغل', onclick: () => { const sd = document.querySelector('.cv-side'); if (sd) sd.classList.toggle('cv-open'); } }, 'إزاي بتشتغل'),
-        h('button', { class: 'cv-ico', type: 'button', title: 'خيارات', 'aria-label': 'خيارات', onclick: () => toast('لا توجد خيارات في هذه الشاشة بعد.') }, ic('more', 18)),
+        h('button', { class: 'cv-ico', type: 'button', title: 'خيارات', 'aria-label': 'خيارات', onclick: () => toast('مفيش خيارات في الشاشة دي لسه.') }, ic('more', 18)),
         h('button', { class: 'cv-ico', type: 'button', title: 'بحث في المحادثة', 'aria-label': 'بحث في المحادثة', onclick: () => toast('البحث في المحادثة لسه مش متوصل.') }, ic('search', 18))),
       h('div', { class: 'cv-note', id: 'cv-note' }, 'بيسأل السيرفر عن حالة المساعد…'),
       list,

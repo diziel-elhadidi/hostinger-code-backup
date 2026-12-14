@@ -7,11 +7,10 @@
 const D = require('./db');
 
 const DEF = [10, 60, 30];
-let _cache = null, _at = 0, _ver = -1;
+let _cache = null, _at = 0;
 function pcts() {
   const now = Date.now();
-  let ver = -1; try { ver = D.getVersion(); } catch (e) { ver = -1; }   // 2026-12-13: الكاش يتبطّل مع أي تغيير إعدادات، مش بمؤقت ٣٠ ثانية
-  if (_cache && ver === _ver) return _cache;
+  if (_cache && now - _at < 30000) return _cache;
   let out = DEF;
   try {
     const s = D.getSettings() || {};
@@ -21,7 +20,7 @@ function pcts() {
     const ok = [A, B, C].every((x) => Number.isFinite(x) && x >= 0) && Math.abs(A + B + C - 100) < 1e-9;
     out = ok ? [A, B, C] : DEF;
   } catch (e) { out = DEF; }
-  _cache = out; _at = now; _ver = ver;
+  _cache = out; _at = now;
   return out;
 }
 

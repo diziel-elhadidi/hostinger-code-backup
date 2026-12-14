@@ -8,6 +8,7 @@ const path = require('node:path');
 const ROOTS = {
   prod: '/home/u203575446/ops-data',
   test: '/home/u203575446/domains/test.diziel.app/ops-data',
+  dashboard: '/home/u203575446/domains/dashboard.diziel.app/ops-data',
 };
 
 // تدريب استرجاع: بيئة اسمها drill، مقفولة على مجلد واحد جوه مجلد التيست + ملف .drill
@@ -66,6 +67,7 @@ function envOfCode(dir) {
   const d = realDir(dir || __dirname);
   if (/\/domains\/ops\.diziel\.app\//.test(d + '/')) return 'prod';
   if (/\/domains\/test\.diziel\.app\//.test(d + '/')) return 'test';
+  if (/\/domains\/dashboard\.diziel\.app\//.test(d + '/')) return 'dashboard';
   return null;
 }
 

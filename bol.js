@@ -542,7 +542,7 @@ function printHtml(bol, copyKey, opts) {
   try { const PRc = require('./pricing'); const dt = PRc.demurrageDefaultsText(PRc.get()); if (dt && !terms.some(t => /^العطلة/.test(String(t[0] || '')))) terms.push(['العطلة (غرامة التأخير)', dt]); } catch (e) {}
   // 2026-12-07 (طلب محمد): قاعدة التسوية المحلية تتطبع على البوليصة
   if (!terms.some((t) => /^التصفية/.test(String(t[0] || '')))) terms.push(['التصفية (النقل المحلي)', ['١. مفيش تصفية غير بثلاثة: البوليصة اتسلّمت، والبضاعة سليمة، والعميل وافق على الصرف.',
-'٢. الصرف يتم على الحسابات التي يعتمدها مالك السيارة لإدارة الحسابات، لا على أي حساب آخر.',
+'٢. الصرف بيتم على الحسابات اللي معتمدها مالك السيارة لإدارة الحسابات، مش على أي حساب تاني.',
 '٣. المسؤول عن التصفية: مالك السيارة.',
 '٤. أوراق التفريغ: بنسأل العميل قبل التنفيذ — محتاج أوراق من التفريغ؟ لو أيوه، بنبلّغ مدير الشاحنة، وتكلفة إرسال الورق عليه، وبنبعتله العنوان اللي يبعت عليه.'
   ].join('\n')]);
@@ -890,7 +890,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const _tr = termsReview();   // bol-issue-flow: إقرار واحد على نموذج الشروط بدل شرط على كل رحلة
     const _gopts = { lawyer_draft: !_tr.approved, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(snap, opCode) };
     const reasons = gateReasons(snap, _gopts);
-    const isTest = !!trip.is_test || D.isTestEnv();   // D23: على نسخة التيست كل بوليصة تتحسب test حتى لو النقلة قديمة من غير is_test
+    const isTest = !!trip.is_test || !!process.env.DZOPS_TOKEN;   // D23: على نسخة التيست كل بوليصة تتحسب test حتى لو النقلة قديمة من غير is_test
     // p79 (قرار محمد 2026-12-04): القفل يمنع ويعرض الشروط الناقصة، والسوبر أدمن بس يقدر يتجاوز بسبب مكتوب
     const why = String((b && b.bol_override) || '').trim();
     const superOk = BOL_SUPER.includes(u.role);
@@ -1046,7 +1046,7 @@ function autoIssue(opCode, opts) {
     const reasons = gateReasons(snap, gopts);
     const mode = gateMode();
     if (reasons.length && mode === 'block') return { issued: false, why: 'GATE', mode: mode, reasons: reasons, conditions: gateConditions(snap, gopts) };
-    const isTest = !!trip.is_test || D.isTestEnv();
+    const isTest = !!trip.is_test || !!process.env.DZOPS_TOKEN;
     const who = opts.username || 'النظام (تلقائي)';
     const source = opts.source === 'auto-backfill' ? 'auto-backfill' : 'auto';
     const row = issue({ opCode: trip.code, woCode: trip.wo_code, snapshot: snap, isTest: isTest }, who);

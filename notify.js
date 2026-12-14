@@ -78,7 +78,7 @@ const staff = (roles) => staffExact(require('./scope').rolesWithLeads(roles));  
 function party(code, perm) { if (!code) return []; const PT = require('./portal'); return D.db.prepare("SELECT * FROM users WHERE role='portal' AND active=1 AND party=?").all(code).filter(r => !perm || PT.permsOf(r)[perm]).map(r => r.id); }
 const safe = (fn) => { try { return fn(); } catch (e) { console.error('notify:', e && e.message); return 0; } };   // الإشعار ما يوقّعش العملية اللي طلبته
 
-const unread = (u) => D.db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=? AND ifnull(stale,0)=0 AND read_at IS NULL').get(u.id).c;
+const unread = (u) => D.db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=? AND read_at IS NULL').get(u.id).c;
 async function route(ctx) {
   const { req, res, p, method, u, send, readBody, bad, nf } = ctx;
   // دردشة الرحلة (قرار محمد 2026-12-08): بتتوجّه من هنا لأن notify هي وحدة الرسائل العامة وبتتنادى قبل بوابات الأدوار
@@ -86,7 +86,7 @@ async function route(ctx) {
   if (method === 'GET') { if (p[1] === 'count') return send(res, 200, { unread: unread(u) }), true;
     // المرحلة ١: قايمة صفحة الإشعارات — فلتر غير المقروء + ترقيم بسيط بـ before (id)
     if (p[1] === 'list') { const q = new URL(req.url, 'http://x').searchParams; const lim = Math.min(200, Math.max(1, parseInt(q.get('limit'), 10) || 100)); const before = parseInt(q.get('before'), 10) || 0; const un = q.get('unread') === '1';
-      const rows = D.db.prepare(`SELECT id,title,body,url,at,read_at,kind,ref_type,ref_code FROM notifications WHERE user_id=? AND ifnull(stale,0)=0${un ? ' AND read_at IS NULL' : ''}${before ? ' AND id<?' : ''} ORDER BY id DESC LIMIT ${lim + 1}`).all(...[u.id].concat(before ? [before] : []));
+      const rows = D.db.prepare(`SELECT id,title,body,url,at,read_at,kind,ref_type,ref_code FROM notifications WHERE user_id=?${un ? ' AND read_at IS NULL' : ''}${before ? ' AND id<?' : ''} ORDER BY id DESC LIMIT ${lim + 1}`).all(...[u.id].concat(before ? [before] : []));
       const more = rows.length > lim; if (more) rows.pop(); return send(res, 200, { unread: unread(u), items: rows, more }), true; }
     if (p[1]) throw nf();
     return send(res, 200, { unread: unread(u), items: D.db.prepare('SELECT id,title,body,url,at,read_at,kind,ref_type,ref_code FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 40').all(u.id), push_key: keys().public, devices: D.db.prepare('SELECT COUNT(*) c FROM push_subs WHERE user_id=?').get(u.id).c, fcm: FCM.enabled, fcm_devices: FCM.count(u.id) }), true; }
@@ -108,7 +108,7 @@ function tripStage(code, to, actor) { return safe(() => { const m = STAGE_MSG[to
   const ids = new Set(staffExact(['ops_mgr', 'admin']));
   if (!STAGE_STAFF_ONLY.includes(to)) { for (const id of party(o.client)) ids.add(id); for (const id of party(o.supplier)) ids.add(id); }   // المرحلة ١: كل حالات الشحنة، والطرف المعني بس
   if (actor && actor.id) ids.delete(actor.id); if (!ids.size) return 0;
-  return notify([...ids], { title: m[0], body: `الرحلة ${code} (${o.from_place || ''} ← ${o.to_place || ''}): ${m[1]}.`, url: '/client/#/shipment/' + code, tag: 'stage-' + code + '-' + to, kind: 'stage', ref_type: 'operations', ref_code: code }); }); }
+  return notify([...ids], { title: m[0], body: `الرحلة ${code} (${o.from_place || ''} ← ${o.to_place || ''}): ${m[1]}.`, url: '/', tag: 'stage-' + code + '-' + to }); }); }
 // إشعار السواق لما النقلة تتسند له أو تتغيّر لسائق تاني (قرار Main 2026-12-10).
 // المستلمون: حساب/حسابات السائق — إما users.role='driver' وparty=كود السائق، أو drivers.user_id المربوط بالحساب.
 function driverUsers(code) {
@@ -237,11 +237,6 @@ function taskFlow(code, row, ev, actor) { return safe(() => {
 function expenseAsk(code, row, actor) { return safe(() => {
   const ids = drop(staffExact(['acc_mgr', 'admin']), actor); if (!ids.length) return 0;
   return notify(ids, { title: 'طلب مصروف جديد', body: `مصروف ${code}${row && row.category ? ' (' + row.category + ')' : ''} بانتظار الاعتماد.`, url: '/staff/#/expenses/' + encodeURIComponent(code), tag: 'exp-' + code }); }); }
-// DEC-045: تصعيد مصروف فوق سقف اللي حاول يعتمده — بيروح للدور الأعلى
-function expenseEscalate(code, row, to, actor) { return safe(() => {
-  const roles = to === 'owner' ? ['admin'] : [to];
-  const ids = drop(staffExact(roles), actor); if (!ids.length) return 0;
-  return notify(ids, { title: 'مصروف فوق السقف — محتاج اعتمادك', body: `مصروف ${code}${row && row.category ? ' (' + row.category + ')' : ''} بمبلغ ${Number((row && row.amount) || 0).toLocaleString('en-US')} فوق سقف اللي حاول يعتمده.`, url: '/staff/#/expenses/' + encodeURIComponent(code), tag: 'expcap-' + code }); }); }
 // قرار مصروف: للطالب
 function expenseFlow(code, row, ev, actor) { return safe(() => {
   const ids = drop([byUsername(row && (row.requested_by || row.created_by))], actor); if (!ids.length) return 0;
@@ -292,4 +287,4 @@ function offerTask(ev, code, row, actor) { return safe(() => {
   const tk = D.insert('tasks', { title: title.slice(0, 200), assignee, status: 'جديدة', priority, kind: 'مخرج', scope: 'شغل', related: code, party: cli || null, link_state: 'مرتبط تلقائي', details: details.slice(0, 600), requested_by: (actor && actor.username) || 'system', needs_approval: 'لا' }, 'system');
   taskAssigned(tk, { title: title.slice(0, 200), assignee }, null);
   return tk; }); }
-module.exports = { expenseEscalate, driverAssigned, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM };
+module.exports = { driverAssigned, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM };

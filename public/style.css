@@ -1362,8 +1362,6 @@ body .rec-lead .ltab-b>.panel{border:0;box-shadow:none;background:none;padding:0
 /* شريط «تحديث جديد» بعد النشر (51774417) */
 .dz-upd-bar{position:fixed;inset-inline:16px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:90;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0B2240;color:var(--id-on-brand);padding:10px 14px;border-radius:14px;box-shadow:0 10px 30px rgba(7,24,51,.35);font-size:14px;font-weight:600}
 .dz-upd-bar .btn{flex:none}
-body:has(#asst-fab){padding-bottom:calc(84px + env(safe-area-inset-bottom))}   /* 2026-12-13: زر المساعد العائم كان بيغطي آخر قسم — المحتوى بيخلص قبله */
-body:has(.dz-upd-bar){padding-bottom:76px}   /* 2026-12-13: الشريط عائم فكان بيغطي آخر قسم من المحتوى — المحتوى بقى بيخلص قبله */
 @media (max-width:899px){.lx-site:has(.lx-dock) .dz-upd-bar{bottom:calc(84px + env(safe-area-inset-bottom))}}
 .dz-ann-x{background:transparent;border:1px solid rgba(255,255,255,.3);color:var(--id-on-brand);border-radius:8px;min-width:32px;min-height:32px;cursor:pointer;font-size:16px;line-height:1}
 .dz-mbtn{display:none;min-width:44px;min-height:44px}

@@ -72,7 +72,7 @@
         S.stream = null; S.rec = null; setMic(false);
         if (b.size > 800) sendAudio(b); else state('التسجيل قصير جداً. جرّب تاني.');
       };
-      S.rec.start(); setMic(true); state('جارٍ التسجيل… اضغط مرة أخرى للإيقاف.');
+      S.rec.start(); setMic(true); state('بسجّل… دوس تاني عشان توقف.');
       S.timer = setTimeout(function () { stopRec(); }, MAX_SEC * 1000);
     } catch (e) { state('مش قادر أفتح المايك. اتأكد من إذن الميكروفون.', true); }
   }

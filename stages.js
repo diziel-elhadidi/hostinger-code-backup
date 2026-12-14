@@ -51,12 +51,12 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     }); D.bump();
     if (to) { try { require('./notify').tripStage(o.code, to, u); } catch (e) {} }
     return send(res, 200, { ok: true, status: to || o.status, stages: view(o.code) }), true; }
-  if (p[0] === 'op-stages' && p[1] && method === 'GET') { const code = decodeURIComponent(p[1]); const o = D.db.prepare('SELECT code, driver FROM operations WHERE code=?' + D.noTest('operations')).get(code); if (!o) throw nf('الرحلة دي اتشالت أو اتقفلت — رجّع للطلبات');
+  if (p[0] === 'op-stages' && p[1] && method === 'GET') { const code = decodeURIComponent(p[1]); const o = D.db.prepare('SELECT code, driver FROM operations WHERE code=?' + D.noTest('operations')).get(code); if (!o) throw nf('الرحلة غير موجودة');
     if (!(u && (OFFICE.includes(u.role) || u.role === 'accountant' || (driverOf(u) && driverOf(u) === o.driver)))) throw forbid('غير مسموح');
     return send(res, 200, { code, names: NAMES, stages: view(code) }), true; }
   if (p[0] === 'op-stages' && p[1] === undefined && method === 'POST') {   // الأوبريشن/الأدمن: معاينة (2) أو تسجيل/تصحيح بأثر رجعي بسبب مكتوب
     if (!(u && OFFICE.includes(u.role))) throw forbid('غير مسموح: لا تملك صلاحية تعديل هذه المرحلة.'); const b = await readBody(req, 4000); const st = +b.stage; if (![2, 4, 5, 6, 10, 11].includes(st)) throw bad('مرحلة غير صالحة');
-    const o = D.db.prepare('SELECT code,status FROM operations WHERE code=?' + D.noTest('operations')).get(String(b.code || '')); if (!o) throw nf('الرحلة دي اتشالت أو اتقفلت — رجّع للطلبات');
+    const o = D.db.prepare('SELECT code,status FROM operations WHERE code=?' + D.noTest('operations')).get(String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
     const back = !!b.event_at; const why = String(b.reason || '').trim(); if (back && why.length < 3) throw bad('اكتب سبب التسجيل بأثر رجعي.');
     const at = b.event_at ? goodTime(b.event_at, true) : new Date().toISOString(); if (!at) throw bad('وقت الحدث غير صالح.');
     if (st > 2 && !has(o.code, PREV[st])) throw bad(`لازم «${NAMES[PREV[st]]}» تتسجل الأول.`); if (has(o.code, st)) throw bad('المرحلة دي متسجلة بالفعل.');

@@ -161,7 +161,7 @@
     main.replaceChildren(wrap);
     function head() {
       var hd = el('div', 'or-head');
-      var t = el('div', '', [el('h2', 'or-title', 'غرفتي — مساحة المالك الخاصة'), el('p', 'or-sub', 'هذا المكان لك وحدك: ارفع أي ملف، ونظّمه بمجلدات ووسوم، واكتب ملاحظاتك، وابحث في كل شيء. لا يراه أي موظف — ولا مدير النظام.')]);
+      var t = el('div', '', [el('h2', 'or-title', 'غرفتي — مساحة المالك الخاصة'), el('p', 'or-sub', 'المكان ده ليك لوحدك: ارفع أي ملف، نزّمه بمجلدات ووسوم، اكتب ملاحظاتك، وابحث في كل حاجة. مفيش موظف بيشوفه — ولا الأدمن.')]);
       hd.append(t);
       return hd;
     }
@@ -303,7 +303,7 @@
 
       var notesSec = el('div', 'or-sec');
       notesSec.append(el('h3', '', ['ملاحظاتي', el('span', 'n', (d.notes || []).length + ' ملاحظة')]));
-      if (!(d.notes || []).length) notesSec.append(el('div', 'or-empty', 'لا توجد ملاحظات. اضغط «ملاحظة» واكتب أي شيء تريد الاحتفاظ به.'));
+      if (!(d.notes || []).length) notesSec.append(el('div', 'or-empty', 'مفيش ملاحظات. اضغط «ملاحظة» واكتب أي حاجة عايز تحتفظ بيها.'));
       (d.notes || []).forEach(function (n) {
         var box = el('div', 'or-row');
         var inner = el('div', '', [el('div', 'or-nm', n.title || 'بدون عنوان'), el('div', 'or-note', n.body)]);

@@ -48,7 +48,7 @@ async function route(ctx) {
     }
     if (act === 'reject') {
       if (u.role !== 'admin') throw forbid('رفض صورة الوجه لمدير النظام فقط');
-      if (!String(d.face_ref_doc || '').trim()) throw bad('لا توجد صورة مسجلة لهذا السواق — لا يوجد ما يُرفض');
+      if (!String(d.face_ref_doc || '').trim()) throw bad('مفيش صورة مسجلة للسواق ده — مفيش حاجة تترفض');
       const b = await readBody(req); const reason = String((b && b.reason) || '').trim().slice(0, 300);
       if (!reason) throw bad('اكتب سبب الرفض');
       const note = 'مرفوضة: ' + reason + ' — ' + (u.name || u.username) + ' ' + today();

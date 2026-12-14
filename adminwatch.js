@@ -8,20 +8,19 @@ const D = require('./db');
 const DRY = () => String(process.env.ADMINWATCH_DRY || '') === '1';
 const TOKEN = () => process.env.TELEGRAM_BOT_TOKEN;
 const CHAT = () => process.env.ADMIN_CHAT_ID;
-const MAX_PER_HOUR = () => +(process.env.ADMIN_LOGIN_MAX_HOUR || 10);   // 2026-12-13: ١٠ دخول
-const WINDOW_MS = 10 * 60 * 1000;   // 2026-12-13: النافذة ١٠ دقايق
+const MAX_PER_HOUR = () => +(process.env.ADMIN_LOGIN_MAX_HOUR || 3);
+const WINDOW_MS = 60 * 60 * 1000;
 try {
   D.db.exec("CREATE TABLE IF NOT EXISTS admin_login_log (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, at TEXT, ip TEXT, ua TEXT, did TEXT, seq_in_hour INTEGER, alerted INTEGER DEFAULT 0)");
   D.db.exec("CREATE INDEX IF NOT EXISTS admin_login_at ON admin_login_log(at)");
 } catch (e) { /* موجود */ }
 
-function isOwnerAcct(u) { try { return require('./backupx').isOwner(u); } catch (e) { return false; } }
 function recent(userId) {
   const since = new Date(Date.now() - WINDOW_MS).toISOString();
   try { return D.db.prepare('SELECT count(*) c FROM admin_login_log WHERE user_id=? AND at>=?').get(userId, since).c; } catch (e) { return 0; }
 }
 function precheck(u) {
-  if (!u || u.role !== 'admin' || isOwnerAcct(u)) return { ok: true, count: 0, max: MAX_PER_HOUR() };   // 2026-12-13: حساب محمد مستثنى
+  if (!u || u.role !== 'admin') return { ok: true, count: 0, max: MAX_PER_HOUR() };
   const n = recent(u.id);
   return { ok: n < MAX_PER_HOUR(), count: n, max: MAX_PER_HOUR() };
 }

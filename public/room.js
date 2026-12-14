@@ -288,7 +288,7 @@
     if (o.kind === 'action' && !o.ok && wired) { run.style.display = 'inline-flex'; run.disabled = false; run.textContent = (o.action && o.action.label) || 'نفّذ'; }
     else {
       run.style.display = 'none';
-      if (o.kind === 'action' && o.action && o.action.ready === false) { $('#cA').textContent = lines + ' — هذا الأمر لم يُوصل بعد: ' + (o.action.reason || ''); $('#cA').style.color = '#FFD479'; }
+      if (o.kind === 'action' && o.action && o.action.ready === false) { $('#cA').textContent = lines + ' — الأمر ده لسه مش موصول: ' + (o.action.reason || ''); $('#cA').style.color = '#FFD479'; }
     }
     $('#cCancel').textContent = o.kind === 'action' ? 'الغِ' : 'تمام';
   }

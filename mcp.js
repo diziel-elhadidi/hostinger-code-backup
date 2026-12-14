@@ -133,12 +133,12 @@ async function oauth(ctx) {
 
 // ---------- تنفيذ طلب GET على واجهة التطبيق (بنفس صلاحيات المستخدم) ----------
 function callApi(dispatch, u, pathQ) {
-  const tok = crypto.randomBytes(32).toString('hex'); D.db.prepare('INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)').run(D.th(tok), u.id, Date.now() + 60e3);
+  const tok = crypto.randomBytes(32).toString('hex'); D.db.prepare('INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)').run(tok, u.id, Date.now() + 60e3);
   const req = Object.assign(new Readable({ read() { this.push(null); } }), { method: 'GET', url: pathQ, headers: { cookie: 'sid=' + tok, 'x-requested-with': 'app', host: 'internal' }, socket: { remoteAddress: '127.0.0.1' } });
   return new Promise((ok) => {
     const res = { status: 200, chunks: [], writeHead(s) { this.status = s; return this; }, setHeader() {}, write(c) { this.chunks.push(Buffer.from(c)); }, end(c) { if (c) this.chunks.push(Buffer.from(c)); let body = Buffer.concat(this.chunks).toString('utf8'); try { body = JSON.parse(body); } catch { /* نص */ } ok({ status: this.status, body }); } };
     Promise.resolve(dispatch(req, res)).catch(() => ok({ status: 500, body: { error: 'خطأ داخلي' } }));
-  }).finally(() => { try { D.db.prepare('DELETE FROM sessions WHERE token=?').run(D.th(tok)); } catch { /* تتنضف لوحدها */ } });
+  }).finally(() => { try { D.db.prepare('DELETE FROM sessions WHERE token=?').run(tok); } catch { /* تتنضف لوحدها */ } });
 }
 
 // ---------- الأدوات (قراءة فقط) ----------

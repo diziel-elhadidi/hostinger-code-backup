@@ -126,7 +126,7 @@ async function agentRoutes(ctx) {
     })();
     const op = String(x.owner_phone || '').trim(); let supplier = own, ownerName = '';
     { const dup = D.db.prepare('SELECT code,agent FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND head_plate=?').get(hp);   // 2026-12-08: مفيش ربط صامت — عربية موجودة ما بتتنقلش من هنا
-      if (dup) { if (op) L.checkOwnerOverwrite(dup.code, op, bad); if (dup.agent && String(dup.agent) !== String(a.code)) throw bad('هذه العربية مربوطة بوكيل آخر. النقل بين الوكلاء يمر عبر «طلب تغيير وكيل» بسبب مكتوب، لا من التسجيل.'); throw bad('العربية دي مسجلة بالفعل على حسابك بنفس اللوحة (' + dup.code + ').'); } }
+      if (dup) { if (op) L.checkOwnerOverwrite(dup.code, op, bad); if (dup.agent && String(dup.agent) !== String(a.code)) throw bad('العربية دي مربوطة بوكيل تاني. النقل بين الوكلاء بيمشي من «طلب تغيير وكيل» بسبب مكتوب، مش من التسجيل.'); throw bad('العربية دي مسجلة بالفعل على حسابك بنفس اللوحة (' + dup.code + ').'); } }
     if (op) { const r = L.resolveOwnerParty({ agentCode: a.code, phone: op, name: String(x.owner_name || '').trim(), user: u.username, bad }); supplier = r.code; ownerName = r.name; }
     const data = { head_plate: hp, type: ty, supplier, body_type: bodyType, agent: a.code }; if (op) { data.owner_phone = require('./identity').phoneKey(op); data.owner_name = ownerName; } for (const k of ['brand', 'model', 'year', 'tons', 'head_exp', 'insurance_exp', 'notes']) if (x[k] !== undefined && String(x[k]).trim() !== '') data[k] = x[k];
     const { out } = prepare('trucks', data, actor, null, { source: 'تطبيق' });
@@ -143,7 +143,7 @@ async function agentRoutes(ctx) {
 function withdrawAssign({ partyCode, id, bad, nf }) {
   const r = D.db.prepare('SELECT * FROM truck_agents WHERE id=? AND party=?').get(+id, partyCode);
   if (!r) throw nf('التعيين غير موجود');
-  if (r.status === 'active') throw bad('هذه العربية معيّنة لوكيل ومفعّلة. سحب التعيين للطلبات التي ما زالت تنتظر تأكيداً فقط — لإزالة وكيل مفعّل استخدم طلب تغيير الوكيل بسبب.');
+  if (r.status === 'active') throw bad('العربية دي معيّنة لوكيل ومفعّلة. سحب التعيين للطلبات اللي لسه منتظرة تأكيد بس — لإزالة وكيل مفعّل استخدم طلب تغيير الوكيل بسبب.');
   if (r.status !== 'pending') throw bad('التعيين ده مش منتظر تأكيد. اتعمل عليه إجراء قبل كده.');
   require('./states').assertMove('truck_agents', r.status, 'ended', 'owner', bad);
   if (!D.db.prepare("UPDATE truck_agents SET status='ended', decided_at=? WHERE id=? AND status='pending'").run(D.now(), r.id).changes) throw bad('التعيين ده مش منتظر تأكيد. اتعمل عليه إجراء قبل كده.');

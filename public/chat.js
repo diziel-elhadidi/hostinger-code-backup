@@ -236,7 +236,7 @@
     function draw(r) {
       list.replaceChildren();
       var gs = (r && r.groups) || [];
-      if (!gs.length) { var e = document.createElement('div'); e.className = 'gempty'; e.textContent = 'لا توجد مجموعات على هذه النقلة بعد'; list.appendChild(e); }
+      if (!gs.length) { var e = document.createElement('div'); e.className = 'gempty'; e.textContent = 'مفيش جروبات على النقلة دي لسه'; list.appendChild(e); }
       gs.forEach(function (g) {
         var row = document.createElement('a'); row.className = 'grow';
         row.href = '?op=' + encodeURIComponent(OP) + '&g=' + g.id;
@@ -287,7 +287,7 @@
         if (!r.messages.length) {
           var e = document.createElement('div'); e.className = 'empty';
           var ic = document.createElement('div'); ic.className = 'ic'; ic.textContent = '💬';
-          var sp = document.createElement('span'); sp.textContent = 'لا توجد رسائل في هذه الرحلة بعد. ابدأ أنت.';
+          var sp = document.createElement('span'); sp.textContent = 'لسه مفيش رسائل في الرحلة دي. ابدأ انت.';
           e.appendChild(ic); e.appendChild(sp); $('msgs').appendChild(e);
         }
         appendMsgs(r.messages);

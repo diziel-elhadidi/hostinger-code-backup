@@ -122,7 +122,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
       const op = D.db.prepare('SELECT * FROM operations WHERE id=?' + D.noTest('operations')).get(opId);
       if (!op) throw nf('النقلة غير موجودة');
       if (!onTripUser(u, op)) { logRow({ user_id: u.id, role: u.role, attachment_id: attId, owner_ref: String(a.ref_code || ''), action: 'denied', ip }); throw forbid('النقلة دي مش بتاعتك'); }
-      if (!onTripDoc(op, a)) throw bad('هذا المستند غير تابع لهذه النقلة');
+      if (!onTripDoc(op, a)) throw bad('المستند ده مش تابع للنقلة دي');
       if (D.db.prepare("SELECT id FROM document_access_requests WHERE requester_id=? AND attachment_id=? AND status IN ('pending','approved')").get(u.id, attId)) return reply(409, { error: 'فيه طلب مفتوح على الرخصة دي بالفعل' });
       const ow = ownerOf(a);
       const id = Number(D.db.prepare('INSERT INTO document_access_requests(operation_id,attachment_id,doc_kind,requester_id,requester_role,reason) VALUES(?,?,?,?,?,?)').run(opId, attId, String(a.kind || ''), u.id, String(u.role || ''), reason).lastInsertRowid);

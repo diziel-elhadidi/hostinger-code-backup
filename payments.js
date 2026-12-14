@@ -14,7 +14,7 @@ module.exports = function createPayments(D) {
   }
 
   // 2026-12-11 (قرار Main): قنوات الدفع الشخصية — القراءة للكل، الإنشاء/التعديل لأدوار محددة
-  const CH_ROLES = require('./moneyroles').READ;   // 2026-12-13: قايمة واحدة · sales_mgr الميت اتشال
+  const CH_ROLES = ['admin', 'executive', 'accountant', 'acc_mgr', 'sales_mgr'];
   const chOnly = (u) => { if (!CH_ROLES.includes(String(u.role || ''))) throw fail(403, 'إضافة أو تعديل قناة دفع للمحاسبة والإدارة والمبيعات بس'); };
   function addChannel(u, b) {
     chOnly(u);

@@ -3,33 +3,155 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Account Deletion — Diziel</title>
-<meta name="robots" content="index, follow">
-<link rel="stylesheet" href="/style.css">
+<title>Account deletion — Diziel</title>
 <style>
-body{margin:0;background:#f7f8fa;color:#14181f;font-family:Tajawal,Cairo,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.9}
-.wrap{max-width:860px;margin:0 auto;padding:32px 20px 80px;background:#fff;min-height:100vh;box-sizing:border-box}
-h1{font-size:26px;margin:0 0 6px} h2{font-size:19px;margin:28px 0 8px}
-p{margin:10px 0} ul{margin:10px 0;padding-inline-start:22px} li{margin:6px 0}
-.back{display:inline-block;margin-top:28px;color:#0a6c8f;text-decoration:none}
-@media(max-width:600px){.wrap{padding:20px 14px 60px}}
+:root{
+  --ink:#15181a; --muted:#5a6166; --rule:#e3e2dc; --panel:#faf8f2;
+  --accent:#9a6f14; --link:#0f4f47;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:#fff; color:var(--ink);
+  font-family:"Noto Sans Arabic","Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;
+  font-size:17px; line-height:1.9;
+}
+.wrap{max-width:780px; margin:0 auto; padding:28px 20px 72px}
+.top{display:flex; align-items:center; justify-content:space-between; gap:16px;
+  padding-bottom:18px; border-bottom:1px solid var(--rule)}
+.brand{font-size:20px; font-weight:700; letter-spacing:0}
+.brand span{color:var(--accent)}
+.lang{font-size:14px; color:var(--link); text-decoration:none; border:1px solid var(--rule);
+  border-radius:999px; padding:6px 14px; white-space:nowrap}
+.lang:hover{border-color:var(--link)}
+h1{font-size:32px; line-height:1.35; margin:34px 0 6px; font-weight:700}
+.updated{color:var(--muted); font-size:14px; margin:0 0 26px}
+p{margin:0 0 16px}
+.lead{font-size:18px; color:#22282b}
+.summary{background:var(--panel); border:1px solid var(--rule); border-radius:14px; padding:20px 22px; margin:0 0 34px}
+.summary h2{font-size:15px; margin:0 0 10px; color:var(--accent); letter-spacing:.02em}
+.summary ul{margin:0; padding-inline-start:20px}
+.summary li{margin:0 0 8px; font-size:16px; line-height:1.75}
+nav.toc{margin:0 0 40px; padding:0 0 26px; border-bottom:1px solid var(--rule)}
+nav.toc h2{font-size:13px; color:var(--muted); margin:0 0 12px; font-weight:600}
+nav.toc ol{margin:0; padding-inline-start:0; list-style:none; columns:2; column-gap:34px}
+nav.toc li{margin:0 0 7px; break-inside:avoid; font-size:15px}
+nav.toc a{color:var(--ink); text-decoration:none; border-bottom:1px solid transparent}
+nav.toc a:hover{border-bottom-color:var(--accent)}
+nav.toc .n{color:var(--accent); font-weight:600; margin-inline-end:8px}
+section{margin:0 0 40px; scroll-margin-top:24px}
+section>h2{font-size:23px; line-height:1.45; margin:0 0 14px; font-weight:700}
+section>h2 .n{color:var(--accent); font-weight:600; margin-inline-end:10px}
+h3{font-size:17px; margin:24px 0 6px; font-weight:700}
+ul.plain{margin:0 0 16px; padding-inline-start:22px}
+ul.plain li{margin:0 0 9px}
+dl.facts{margin:0 0 18px; display:grid; grid-template-columns:minmax(120px,auto) 1fr;
+  gap:10px 22px; background:var(--panel); border:1px solid var(--rule); border-radius:14px; padding:18px 20px}
+dl.facts dt{color:var(--muted); font-size:15px; margin:0}
+dl.facts dd{margin:0; font-size:16px; font-weight:600}
+dl.facts .num{direction:ltr; unicode-bidi:embed; display:inline-block}
+table.periods{width:100%; border-collapse:separate; border-spacing:0; margin:0 0 18px;
+  background:var(--panel); border:1px solid var(--rule); border-radius:14px; overflow:hidden; font-size:15.5px}
+table.periods td{text-align:start; vertical-align:top; padding:11px 14px; border-bottom:1px solid var(--rule); line-height:1.75}
+table.periods tr:last-child td{border-bottom:none}
+table.periods td:first-child{width:40%; font-weight:600}
+table.periods tr{break-inside:avoid; page-break-inside:avoid}
+.callout{border-inline-start:3px solid var(--accent); background:var(--panel);
+  padding:14px 18px; border-radius:0 10px 10px 0; font-weight:600; margin:4px 0 16px}
+[dir="rtl"] .callout{border-radius:10px 0 0 10px}
+footer{border-top:1px solid var(--rule); padding-top:22px; color:var(--muted); font-size:14px; line-height:1.8}
+footer a{color:var(--link)}
+@media (max-width:560px){
+  body{font-size:16px; line-height:1.85}
+  .wrap{padding:20px 16px 56px}
+  h1{font-size:26px; margin-top:26px}
+  section>h2{font-size:20px}
+  nav.toc ol{columns:1}
+  dl.facts{grid-template-columns:1fr; gap:4px 0}
+  dl.facts dd{margin-bottom:10px}
+  .summary{padding:16px 16px}
+}
+@media print{
+  @page{size:A4; margin:18mm 16mm}
+  .brk{break-before:page; page-break-before:always; margin-top:0; padding-top:0; border-top:none}
+  .lang{display:none}
+  nav.toc{break-inside:avoid}
+  section{break-inside:avoid-page}
+  body{font-size:11pt; line-height:1.7}
+  .wrap{max-width:none; padding:0}
+}
 </style>
 </head>
-<body><main class="wrap">
-<p><strong>Account Deletion — Diziel</strong> Version 1 · 13 December 2026 · Under legal review</p>
-<p>This page explains how to request deletion of your account, what happens to the account and your data, and what stays in the system and why.</p>
-<h2>1. How to request deletion</h2>
-<p><strong>In the app:</strong> open &quot;My account&quot; in the Customer or Service Provider app, choose &quot;Delete account&quot;, and type the word &quot;delete&quot; in the confirmation field. This request is available to the account owner only, not to a delegated member of the organisation. <strong>By email or WhatsApp:</strong> from the email or number registered on your account, writing &quot;delete account&quot; and the mobile number registered. <strong>Staff and driver accounts:</strong> these accounts are created and closed by Diziel&#x27;s administration. Ask the team using the contact details below. We may ask for proof of identity before acting, such as the number of your last trip or details registered on the account, so that no account is deleted by mistake.</p>
-<h2>2. What happens immediately</h2>
-<ul><li>The account is closed and sign-in is blocked at once.</li><li>The account name is replaced with &quot;deleted account&quot;, and the mobile number and email are removed from it.</li><li>Every sign-in session is ended.</li><li>The request is recorded in the system and reaches Diziel&#x27;s team for review and execution.</li></ul>
-<h2>3. What stays in the system and why</h2>
-<p>Deletion does not erase the transport record itself. That data stays because the law requires it or because it protects your right and ours in a claim:</p>
-<ul><li><strong>Trips, bills of lading, invoices and statements:</strong> kept at least for the period the law requires (five years following the tax period declared, under Unified Tax Procedures Law No. 206 of 2020).</li><li><strong>The party record (company name or commercial register):</strong> stays linked to those trips and invoices so the financial record remains complete.</li><li><strong>Documents and photos attached to trips:</strong> delivery-proof photos and signed receipts stay within the trip record, because they are proof of performance.</li><li><strong>The bank account data that payments were made to:</strong> stays within the payment record.</li><li><strong>Trip location points:</strong> deleted automatically 30 days after capture, independently of the deletion request.</li><li><strong>Backups:</strong> deleted 30 days after their date.</li></ul>
-<h2>4. What does not exist</h2>
-<p>There is no grace period after deletion is carried out, and no automatic restore once the account is closed. If you change your mind, contact us on the details below as soon as possible and tell us before the request is carried out.</p>
-<h2>5. Your other rights</h2>
-<p>You can access your data, request a copy, correct it, and restrict its use, and we respond within 30 days. If you believe we are in breach, you may complain to the Personal Data Protection Center under Egypt&#x27;s Personal Data Protection Law No. 151 of 2020.</p>
-<h2>6. Contact</h2>
-<p>Email: info@diziel.app · WhatsApp: +201000192313 · Address: 66 Gameat El Dowal El Arabia St, tenth floor, Mohandessin, Giza, Egypt.</p>
-<a class="back" href="/">Home</a>
-</main></body></html>
+<body>
+<div class="wrap">
+<div class="top"><div class="brand">Diziel</div><a class="lang" href="/account-deletion/">العربية</a></div>
+<h1>Account deletion</h1>
+<p class="updated">Last updated: 5 December 2026</p>
+<p class="lead">This page explains how to ask us to delete your Diziel account in our apps and on our website, what happens to your data afterwards, and how long we keep certain records because the law requires it.</p>
+<div class="summary"><h2>In short</h2><ul>
+<li>You request deletion by email or WhatsApp from the address or number registered on your account.</li>
+<li>We confirm the request, close the account, and delete your personal data within thirty days.</li>
+<li>We keep only invoices, waybills and a few records for the periods the law requires, listed in the table below.</li>
+<li>After the thirty-day window the account cannot be restored, so contact us first if you have trips in progress.</li>
+</ul></div>
+
+<section id="how">
+<h2><span class="n">1</span>How to request deletion</h2>
+<ul class="plain">
+<li>Send your request from the email address or the WhatsApp number registered on your account, and write "delete account" plus the mobile number on the account.</li>
+<li>If the account belongs to a company, we need confirmation from the account holder or the person responsible for it.</li>
+<li>We may ask for proof of identity, such as your ID number or your last trip number, to protect the account from being deleted by mistake.</li>
+<li>We reply to and carry out your request within thirty days of receiving it.</li>
+</ul>
+<p>Contact details are at the end of this page, and they are the same ones published in our privacy policy.</p>
+</section>
+
+<section id="deleted">
+<h2><span class="n">2</span>What we delete</h2>
+<ul class="plain">
+<li>Account data: name, mobile number, email address, company details and login details.</li>
+<li>Verification documents: national ID card image, driving licence, commercial register and tax card.</li>
+<li>Proof-of-delivery images, after the period stated in the table.</li>
+<li>Detailed location tracking points recorded during trips.</li>
+<li>Device and session records linked to the account.</li>
+<li>Active tracking links belonging to the account, which stop working after deletion.</li>
+</ul>
+</section>
+
+<section id="kept">
+<h2><span class="n">3</span>What we keep, and why</h2>
+<p>Some records cannot be deleted immediately because the law requires us to keep them, or because they protect your rights and ours in a claim. These are the periods, the same ones published in our privacy policy:</p>
+<table class="periods">
+<tr><td>Account data</td><td>While the account is active, then thirty days after it is closed as a window to change your mind, after which it is deleted.</td></tr>
+<tr><td>Verification documents</td><td>Twelve months after the account is closed, unless there is a dispute or a longer legal obligation.</td></tr>
+<tr><td>Invoices, waybills and accounting records</td><td>Five years following the tax period covered by the return, as required by the Unified Tax Procedures Law No. 206 of 2020.</td></tr>
+<tr><td>Proof-of-delivery images</td><td>Two years from the delivery date, because they protect your rights and ours in a claim.</td></tr>
+<tr><td>Location tracking points during a trip</td><td>Ninety days after the trip is closed; afterwards the basic trip record (distance, time and delivery point) remains without the detailed tracking points.</td></tr>
+<tr><td>Login and error logs</td><td>Twelve months.</td></tr>
+<tr><td>Correspondence (WhatsApp, email, support chats)</td><td>Twenty-four months from closing the request or conversation.</td></tr>
+<tr><td>Your acceptance record for the privacy policy</td><td>While the account is active, then three years after it is closed, as evidence of consent.</td></tr>
+</table>
+<p>When a period ends we delete the data or make it impossible to link to you. If there is a dispute, an investigation or a request from a competent authority, we keep what is needed for the period the law sets.</p>
+</section>
+
+<section id="when">
+<h2><span class="n">4</span>Timing and changing your mind</h2>
+<p>We close the account once the request is verified, and the actual deletion starts after that. You have thirty days from closing the account to change your mind by writing to us from the same email address or registered WhatsApp number. After that window the account data is deleted and cannot be restored.</p>
+<div class="callout">Deletion does not cover invoices, waybills and accounting records that the law requires us to keep.</div>
+</section>
+
+<section id="contact">
+<h2><span class="n">5</span>Contact us</h2>
+<p>For any question about account deletion or your data, contact us:</p>
+<dl class="facts">
+<dt>Email</dt><dd>diziel.eg@gmail.com</dd>
+<dt>WhatsApp</dt><dd><span class="num">+20 100 019 2313</span></dd>
+<dt>Address</dt><dd>66 Gameat El Dewal El Arabeya St., Mohandessin, Giza, Egypt</dd>
+</dl>
+<p>For more detail on the data we collect and your rights, see our <a href="/en/privacy/">privacy policy</a>.</p>
+</section>
+
+<footer>Diziel — El Shabaka El Ankabouteya for Land Transport. 66 Gameat El Dewal El Arabeya St., Mohandessin, Giza, Egypt.</footer>
+</div>
+</body>
+</html>

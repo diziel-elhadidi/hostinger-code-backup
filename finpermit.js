@@ -68,11 +68,7 @@ function check(u, cap) {
   const row = u && u.id ? D.db.prepare(userSel() + 'id=?').get(u.id) : null;
   if (!row || !row.active) throw err(403, 'FIN_ACCOUNT');
   if (isReview(row)) throw err(403, 'FIN_REVIEW');
-  let _roleOK = roleAllowed(row, cap);
-  if (!_roleOK) {   // DEC-045 (2026-12-13): مدير التشغيل معتمِد مالي بمنح صريح — المنح في fin_permits والسقف في expensecap، والـ2FA بيفضل شرط
-    try { const R = require('./roles').view(row); const lead = String(row.role || '').toLowerCase() === 'ops_mgr' || (R && R.lead && R.role === 'operations'); if (lead && permitRow(row.username, cap)) { _roleOK = true; D.audit(row.username, 'fin_perm_lead_allow', 'fin_permits', cap, { role: String(row.role || ''), via: 'DEC-045 grant' }); } } catch (e) {}
-  }
-  if (!_roleOK) throw err(403, 'FIN_ROLE');
+  if (!roleAllowed(row, cap)) throw err(403, 'FIN_ROLE');
   if (!row.totp_enabled) { D.audit(row.username, 'fin_perm_denied', 'fin_permits', cap, { why: 'no_totp' }); throw err(403, 'FIN_TOTP'); }
   const p = permitRow(row.username, cap);
   if (!p) { D.audit(row.username, 'fin_perm_denied', 'fin_permits', cap, { why: 'no_approval' }); throw err(403, 'FIN_NO_APPROVAL'); }

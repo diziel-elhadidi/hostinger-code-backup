@@ -46,7 +46,7 @@
 
   /* ---- كروت المهام: كل بند واقف مستني تصرف، من أي وكيل ---- */
   function taskCards(items, onPick) {
-    if (!items.length) return h('p', { class: 'muted rv-hint' }, 'لا يوجد شيء معلّق على أي وكيل الآن.');
+    if (!items.length) return h('p', { class: 'muted rv-hint' }, 'مفيش حاجة واقفة على أي وكيل دلوقتي.');
     return h('div', { class: 'rv-grid' }, items.map(function (t) {
       return h('div', {
         class: 'rv-card task' + (t.days >= 3 ? ' late' : ''), tabindex: '0',
@@ -116,7 +116,7 @@
           badge((s.days || 0) >= 3 ? 'متأخر' : 'مستني', (s.days || 0) >= 3 ? 'bad' : 'warn'),
           h('span', { class: 'muted' }, age(s.days)));
       }))
-      : h('p', { class: 'muted rv-hint' }, 'لا يوجد شيء معلّق على هذا الوكيل.');
+      : h('p', { class: 'muted rv-hint' }, 'مفيش حاجة واقفة على الوكيل ده.');
 
     var earn = r.earn ? h('div', { class: 'rv-kpis' },
       h('div', { class: 'rv-kpi' }, h('b', {}, money(r.earn.earned)), h('span', {}, 'عمولات المسجّلين')),

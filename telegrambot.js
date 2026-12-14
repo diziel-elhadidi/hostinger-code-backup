@@ -162,7 +162,7 @@ async function handleMessage(msg) {
     }
     // مورد واحد بس بالرقم: كود تحقق على الرقم نفسه قبل أي ربط
     const g = await lkGen(chatId, phone, matches[0]);
-    await sendMsg(chatId, g.ok ? 'سنرسل إليك كود تحقق (٦ أرقام) على رقمك هذا من فريق التشغيل. اكتبه هنا خلال ١٠ دقائق لربط حسابك — لا ربط بدون الكود.' : lkWhy(g));
+    await sendMsg(chatId, g.ok ? 'هنبعتلك كود تحقق (٦ أرقام) على رقمك ده من فريق التشغيل. اكتبه هنا خلال ١٠ دقايق عشان نربط حسابك — مفيش ربط من غير الكود.' : lkWhy(g));
     return;
   }
   const asks = Q.openAsksFor(party.code);

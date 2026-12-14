@@ -39,7 +39,7 @@ function waiting(u) {
   if (approvals != null) lines.push(num(approvals) + ' موافقة مستنية (تسجيلات وطلبات)');
   if (devices != null) lines.push(num(devices) + ' جهاز مستني موافقة على الدخول');
   if (quotes != null) lines.push(num(quotes) + ' عرض سعر مستني رد الموردين');
-  return { title: 'مستني منك', lines: lines.length ? lines : ['لا يوجد ما ينتظرك الآن'] };
+  return { title: 'مستني منك', lines: lines.length ? lines : ['مفيش حاجة مستنية منك دلوقتي'] };
 }
 
 function late(u) {
@@ -101,7 +101,7 @@ function preview(u, text) {
     for (const q of (a.questions || []).slice(0, 3)) lines.push('· ' + q.q);
     for (const r of (a.results || []).slice(0, 4)) lines.push('· ' + String(r.title || r.label || r.ref || ''));
   }
-  return { text, intent: 'ask', kind: 'answer', title: 'مش أمر معروف — أقرب حاجة عندي', lines: lines.length ? lines : ['لا أجد شيئاً بهذا الكلام'] };
+  return { text, intent: 'ask', kind: 'answer', title: 'مش أمر معروف — أقرب حاجة عندي', lines: lines.length ? lines : ['مش لاقي حاجة بالكلام ده'] };
 }
 
 function run(u, text, confirm) {
@@ -110,7 +110,7 @@ function run(u, text, confirm) {
   // أي أمر بيغيّر حاجة: التدقيق الأول
   try { D.audit(u.username, 'ctl_cmd', 'aihq', out.action.id, { text: String(text).slice(0, 200), confirmed: true }); } catch (e) { return Object.assign(out, { ok: false, error: 'مش قادر أسجل في التدقيق — مش هنفّذ: ' + (e && e.message) }); }
   if (!out.action.ready) return Object.assign(out, { ok: false, error: 'اتسجل في التدقيق، بس الأمر لسه مش موصول: ' + (out.action.reason || '') });
-  return Object.assign(out, { ok: false, error: 'لا يوجد منفّذ متاح لهذا الأمر في هذا الإصدار' });
+  return Object.assign(out, { ok: false, error: 'مفيش منفّذ متاح للأمر ده في النسخة دي' });
 }
 
 module.exports = { parse, preview, run, norm };

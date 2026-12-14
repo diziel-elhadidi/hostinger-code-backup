@@ -290,12 +290,12 @@ async function route(ctx) {
     let buf; try { buf = await readRaw(req, MAX_AUDIO); } catch (e) { return send(res, e.code || 400, { error: e.msg || 'التسجيل مش مقروء' }), true; }
     if (!buf || buf.length < 1200) return send(res, 400, { error: 'التسجيل قصير جدًا. دوس واتكلم تاني.' }), true;
     const t0 = Date.now();
-    let st; try { st = await transcribe(buf, req.headers['content-type']); } catch (e) { return send(res, 502, { error: 'خدمة تحويل الكلام غير متاحة الآن. أعد المحاولة.' }), true; }
+    let st; try { st = await transcribe(buf, req.headers['content-type']); } catch (e) { return send(res, 502, { error: 'خدمة تحويل الكلام مش متاحة دلوقتي. جرب تاني.' }), true; }
     if (st.err === 'empty') return send(res, 422, { error: 'مسمعتش كلام واضح. جرب تسجل تاني في مكان أهدى.' }), true;
-    if (st.err) { try { D.audit(u.username, 'assist_voice_err', 'assistant', null, { stage: 'stt', status: st.status }); } catch (e) {} return send(res, 502, { error: 'لا أستطيع تحويل التسجيل إلى نص الآن. أعد المحاولة.' }), true; }
+    if (st.err) { try { D.audit(u.username, 'assist_voice_err', 'assistant', null, { stage: 'stt', status: st.status }); } catch (e) {} return send(res, 502, { error: 'مش قادر أحوّل التسجيل لنص دلوقتي. جرب تاني.' }), true; }
     const sttMs = Date.now() - t0;
-    let a; try { a = await answerFor(u, ctx, st.text); } catch (e) { return send(res, 502, { error: 'خدمة الرد غير متاحة الآن. أعد المحاولة.' }), true; }
-    if (a.err) { try { D.audit(u.username, 'assist_voice_err', 'assistant', null, { stage: 'answer', status: a.status, detail: a.detail }); } catch (e) {} return send(res, 502, { error: 'لا أستطيع تجهيز الرد الآن. أعد المحاولة.' }), true; }
+    let a; try { a = await answerFor(u, ctx, st.text); } catch (e) { return send(res, 502, { error: 'خدمة الرد مش متاحة دلوقتي. جرب تاني.' }), true; }
+    if (a.err) { try { D.audit(u.username, 'assist_voice_err', 'assistant', null, { stage: 'answer', status: a.status, detail: a.detail }); } catch (e) {} return send(res, 502, { error: 'مش قادر أجهّز الرد دلوقتي. جرب تاني.' }), true; }
     try { D.audit(u.username, 'assist_voice', 'assistant', null, { q: st.text.slice(0, 300), a: a.answer.slice(0, 500), stt_ms: sttMs, ans_ms: Date.now() - t0 - sttMs }); } catch (e) {}
     return send(res, 200, { text: st.text, answer: a.answer, link: a.link, linkLabel: a.linkLabel, ms: { stt: sttMs, answer: Date.now() - t0 - sttMs } }), true;
   }

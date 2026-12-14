@@ -141,7 +141,7 @@ function marginsFor(side, code) {
   return out.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 200);
 }
 function ownerDecide({ partyCode, op, action, reason, bad, nf }) {
-  const r = D.db.prepare('SELECT * FROM op_agent WHERE operation=? AND party=?').get(op, partyCode); if (!r) throw nf('الرحلة دي اتشالت أو اتقفلت — رجّع للطلبات');
+  const r = D.db.prepare('SELECT * FROM op_agent WHERE operation=? AND party=?').get(op, partyCode); if (!r) throw nf('الرحلة غير موجودة');
   if (r.status !== 'pending') throw bad('اتردّ على النسبة دي قبل كده. لو الإدارة عدّلتها هتظهر لك من جديد.');
   if (action !== 'accept' && action !== 'reject') throw nf(); const why = clip(reason, 300); if (action === 'reject' && why.length < 3) throw bad('اكتب سبب الرفض.'); S.assertMove('op_agent', r.status, action === 'accept' ? 'accepted' : 'rejected', undefined, bad);
   if (!D.db.prepare("UPDATE op_agent SET status=?, reason=?, decided_at=? WHERE operation=? AND status='pending'").run(action === 'accept' ? 'accepted' : 'rejected', action === 'reject' ? why : null, D.now(), op).changes) throw bad('اتردّ على النسبة دي قبل كده.');
@@ -152,7 +152,7 @@ function ownerDecide({ partyCode, op, action, reason, bad, nf }) {
 }
 // الإدارة تحدد النسبة على الرحلة (في حدود السقف). التعديل بيرجّع الحالة لانتظار موافقة المالك.
 function setMargin({ by, op, pct, bad, nf }) {
-  const o = require('./compute').computeAll().maps.ops.get(op); if (!o) throw nf('الرحلة دي اتشالت أو اتقفلت — رجّع للطلبات');
+  const o = require('./compute').computeAll().maps.ops.get(op); if (!o) throw nf('الرحلة غير موجودة');
   const r = ensureMargin(o); if (!r) throw bad('العربية دي مالهاش وكيل مفعّل.');
   const v = Number(pct); const cfg = marginCfg(); if (!Number.isFinite(v) || v < 0 || v > cfg.max) throw bad('النسبة من 0 إلى ' + cfg.max + '% (السقف من الإعدادات).');
   D.db.prepare("UPDATE op_agent SET pct=?, status='pending', reason=NULL, decided_at=NULL, set_by=? WHERE operation=?").run(v, by, op);

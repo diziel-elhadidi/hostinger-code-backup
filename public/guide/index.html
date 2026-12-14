@@ -203,7 +203,7 @@ function render(){
     }
     if(shown)main.appendChild(sec);
   });
-  if(!total){const em=document.createElement('div');em.className='empty';em.textContent='لا يوجد شيء بهذا الاسم. جرّب كلمة أخرى.';main.appendChild(em)}
+  if(!total){const em=document.createElement('div');em.className='empty';em.textContent='مفيش حاجة بالاسم ده. جرّب كلمة تانية.';main.appendChild(em)}
 }
 function openSheet(id){
   const e=STAGES.flatMap(s=>s.auds.flatMap(a=>a.items)).find(x=>x.id===id);
