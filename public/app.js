@@ -5067,30 +5067,72 @@ function woPnl(p, m) {
 }
 // صفحة أوامر الشغل (تحت التشغيل): العروض المتفق عليها، وكل أمر عليه سياراته وسائقينه
 // ربط السواق بالعربيات من شاشة الموظفين (EX-000020) — قايمة كاملة مع بحث، والافتراضي «بلا ربط»
+// 2026-12-15 (قرار محمد): شاشة طبقة الربط — مالك/وكيل/سواق + تفويض مدير العربية + المخالصة بزرين
 async function pageLinks(main) {
-  const [drv, trk, lk] = await Promise.all([load('drivers', true), load('trucks', true), api('driver-links')]);
-  const ui = S.ui.links || (S.ui.links = { tab: 'free', q: '' });
-  const act = new Map(); (lk.rows || []).forEach((l) => { if (l.status === 'active') act.set(l.driver, l); });
-  const busy = new Set([...act.values()].map((l) => l.truck));
-  const freeTrucks = trk.filter((t) => !t.is_archived && !busy.has(t.code));
-  const draw = () => {
-    const q = ui.q.trim(); const alive = drv.filter((d) => !d.is_archived);
-    const list = alive.filter((d) => (ui.tab === 'all' || (ui.tab === 'free' ? !act.has(d.code) : act.has(d.code))) && (!q || [d.code, d.name, d.phone].some((x) => String(x || '').includes(q))));
-    const chip = (k, l, c) => h('button', { class: 'chip' + (ui.tab === k ? ' on' : ''), onclick: () => { ui.tab = k; draw(); } }, l, h('small', {}, c));
-    const rows = list.slice(0, 60).map((d) => { const l = act.get(d.code);
-      const sel = h('select', {}, [h('option', { value: '' }, '— اختار عربية —')].concat(freeTrucks.slice(0, 300).map((t) => h('option', { value: t.code }, t.code + ' · ' + (t.head_plate || '')))));
-      return h('div', { class: 'cl-r' }, h('b', { dir: 'ltr' }, d.code), h('span', {}, d.name || ''), h('span', {}, d.phone || ''),
-        l ? h('span', { class: 'badge', style: 'background:#DCE9FB', dir: 'ltr' }, 'مربوط: ' + l.truck) : h('span', { class: 'badge', style: 'background:#F8CBAD' }, 'بلا ربط'), h('span', { class: 'sp' }),
-        l ? h('button', { class: 'btn sm danger', onclick: async () => { const why = await askText('سبب فك الربط:', '', { required: true }); if (!why) return; try { await api('driver-links/' + l.id + '/end', { method: 'POST', body: { reason: why } }); toast('اتفك الربط'); S.ui.links = null; route(); } catch (e) { toast(e.message, 1); } } }, 'فك')
-          : [sel, h('button', { class: 'btn sm', onclick: async () => { if (!sel.value) return toast('اختار عربية الأول', 1); try { await api('driver-links', { method: 'POST', body: { driver: d.code, truck: sel.value } }); toast('اتربط'); S.ui.links = null; route(); } catch (e) { toast(e.message, 1); } } }, 'ربط')]);
+  const ui = S.ui.links || (S.ui.links = { tab: 'trucks', q: '' });
+  const box = h('div', {});
+  const chip = (k, l, n) => h('button', { class: 'chip' + (ui.tab === k ? ' on' : ''), onclick: () => { ui.tab = k; draw(); } }, l, n != null ? h('small', {}, n) : null);
+  const badge = (t, bg) => h('span', { class: 'badge', style: 'background:' + bg }, t);
+  const draw = async () => {
+    box.textContent = '';
+    let d, trucks;
+    try { d = await api('links/all'); trucks = await load('trucks', true); } catch (e) { box.append(h('div', { class: 'err' }, tr(e.message))); return; }
+    const D0 = d.data || {};
+    const byCode = new Map((trucks || []).map((t) => [t.code, t]));
+    const act = (path, body, msg) => api(path, { method: 'POST', body }).then(() => { toast(msg); draw(); }).catch((e) => toast(tr(e.message)));
+    const openReqs = (D0.requests || []).filter((r) => r.status === 'مطلوب');
+    const head = h('div', { class: 'bar' },
+      h('input', { type: 'search', placeholder: 'بحث بكود العربية…', value: ui.q, oninput: (e) => { ui.q = e.target.value; draw(); } }),
+      h('div', { class: 'chips' }, chip('trucks', 'العربيات', (D0.agent_links || []).length + (D0.owner_links || []).length), chip('requests', 'طلبات الربط', openReqs.length), chip('settlements', 'المخالصات', (D0.settlements || []).length)));
+
+    if (ui.tab === 'requests') {
+      const rows = (D0.requests || []).filter((r) => !ui.q || String(r.truck || r.driver || '').includes(ui.q)).slice(0, 200).map((r) => h('tr', {},
+        h('td', {}, r.code), h('td', {}, r.kind), h('td', { dir: 'ltr' }, r.truck || r.driver || '—'),
+        h('td', {}, (r.from_party || '—') + ' → ' + (r.to_party || '—')),
+        h('td', {}, r.status), h('td', {}, r.created_by || ''), h('td', {},
+          r.status === 'مطلوب' ? [h('button', { class: 'btn sm', onclick: () => act('links/decide', { id: r.id, ok: true }, 'اتقبل') }, 'موافقة'),
+            h('button', { class: 'btn ghost sm', onclick: () => act('links/decide', { id: r.id, ok: false }, 'اترفض') }, 'رفض')] : h('span', { class: 'muted' }, r.decision_note || '—'))));
+      box.append(head, h('div', { class: 'card', style: 'padding:10px' }, h('b', {}, 'طلبات الربط (' + (D0.requests || []).length + ')'),
+        h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, h('th', {}, 'الكود'), h('th', {}, 'النوع'), h('th', {}, 'العربية/السواق'), h('th', {}, 'من → إلى'), h('th', {}, 'الحالة'), h('th', {}, 'الطالب'), h('th', {}, ''))), h('tbody', {}, rows))));
+      return;
+    }
+    if (ui.tab === 'settlements') {
+      const rows = (D0.settlements || []).map((r) => h('tr', {},
+        h('td', {}, r.code), h('td', { dir: 'ltr' }, r.truck), h('td', {}, r.owner_party + ' ↔ ' + r.agent_party),
+        h('td', {}, r.amount + ' ' + r.currency), h('td', {}, r.status),
+        h('td', {}, (r.owner_signed_by || '—') + ' / ' + (r.agent_signed_by || '—')),
+        h('td', {}, r.status === 'مخالصة' ? h('span', { class: 'muted' }, 'خلص') : h('button', { class: 'btn sm', onclick: () => act('links/settlement/sign', { id: r.id }, 'اتسجلت ضغطتك') }, 'دوس'))));
+      box.append(head, h('div', { class: 'card', style: 'padding:10px' }, h('b', {}, 'المخالصات (' + (D0.settlements || []).length + ')'),
+        h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, h('th', {}, 'الكود'), h('th', {}, 'العربية'), h('th', {}, 'الأطراف'), h('th', {}, 'المبلغ'), h('th', {}, 'الحالة'), h('th', {}, 'داس مين'), h('th', {}, ''))), h('tbody', {}, rows))));
+      return;
+    }
+    // تبويب العربيات
+    const codes = [...new Set([].concat((D0.owner_links || []).map((x) => x.truck), (D0.agent_links || []).map((x) => x.truck), (D0.driver_links || []).map((x) => x.truck), (D0.manager_links || []).map((x) => x.truck)))].filter(Boolean).filter((c) => !ui.q || String(c).includes(ui.q));
+    const cards = codes.slice(0, 100).map((code) => {
+      const t = byCode.get(code) || {};
+      const owners = [...new Set([t.owner1, t.owner2].filter(Boolean).concat((D0.owner_links || []).filter((x) => x.truck === code && x.status === 'نشط').map((x) => x.owner_party)))];
+      const agents = (D0.agent_links || []).filter((x) => x.truck === code && x.status === 'نشط');
+      const drivers = (D0.driver_links || []).filter((x) => x.truck === code && x.status === 'active');
+      const mgrs = (D0.manager_links || []).filter((x) => x.truck === code && x.status === 'نشط');
+      const mgrRow = (scope) => { const m = mgrs.filter((x) => x.scope === scope || x.scope === 'both'); return m.length ? m.map((x) => h('span', { class: 'badge', style: 'background:#DCE9FB' }, (x.manager_party || x.manager_name || x.manager_user_id) + ' ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); if (confirm('شيل التفويض؟')) act('links/managers/revoke', { id: x.id }, 'اتشال'); } }, '×')) : h('span', { class: 'muted' }, '—'); };
+      return h('div', { class: 'card', style: 'padding:10px;margin:0 0 8px' },
+        h('div', { class: 'bar', style: 'justify-content:space-between' },
+          h('b', { dir: 'ltr' }, code + (t.head_plate ? ' · ' + t.head_plate : '')),
+          h('div', { class: 'chips' },
+            h('button', { class: 'btn ghost sm', onclick: async () => { const p = await askText('كود الطرف/الحساب المدير:', '', {}); if (!p) return; const sc = (await askText('النطاق: trips أو payments أو both', 'both', {})) || 'both'; act('links/managers/grant', { truck: code, manager_party: p.trim(), scope: sc.trim() }, 'اتفوّض'); } }, 'فوّض مدير'),
+            h('button', { class: 'btn ghost sm', onclick: async () => { const p = await askText('كود الوكيل الجديد:', '', {}); if (!p) return; act('links/agent-change/request', { truck: code, new_agent: p.trim(), reason: 'طلب من الشاشة' }, 'اتعمل طلب تغيير الوكيل'); } }, 'تغيير الوكيل'),
+            h('button', { class: 'btn ghost sm', onclick: async () => { const a = await askText('مبلغ المخالصة (فاضي = الصافي)', '', {}); act('links/settlement', { truck: code, amount: a ? Number(a) : undefined }, 'اتعملت مخالصة'); } }, 'مخالصة'))),
+        h('div', { class: 'muted', style: 'margin-top:6px' }, 'الملاك: ' + (owners.join(' · ') || '—')),
+        h('div', { class: 'muted' }, 'الوكيل: ' + (agents.map((x) => x.agent_party + ' (' + x.kind + ')').join(' · ') || t.supplier || '—')),
+        h('div', { class: 'muted' }, 'السواقين: ' + (drivers.map((x) => x.driver).join(' · ') || '—')),
+        h('div', { class: 'muted' }, 'مدير الرحلات: ', mgrRow('trips')),
+        h('div', { class: 'muted' }, 'مدير المدفوعات: ', mgrRow('payments')));
     });
-    main.replaceChildren(
-      h('div', { class: 'bar' }, h('input', { type: 'search', placeholder: 'بحث بالكود أو الاسم أو التليفون…', value: ui.q, oninput: (e) => { ui.q = e.target.value; draw(); } }),
-        h('div', { class: 'chips' }, chip('free', 'بلا ربط', alive.filter((d) => !act.has(d.code)).length), chip('linked', 'مربوط', act.size), chip('all', 'الكل', alive.length))),
-      h('div', { class: 'muted' }, `ظاهر ${rows.length} من ${list.length} — شرط النظام: ربط نشط واحد لكل سائق وواحد لكل عربية`),
-      h('div', { class: 'cl-rows' }, rows));
+    box.append(head, h('div', { class: 'muted', style: 'margin:6px 0' }, 'ظاهر ' + cards.length + ' عربية — المالك مدير العربية افتراضيًا، والتفويض بيحدد نطاقه (رحلات/مدفوعات)'),
+      h('div', {}, cards));
   };
-  draw();
+  main.replaceChildren(box);
+  await draw();
 }
 async function pageWorkOrders(main, open) {
   const E = S.meta.entities; const [offs, ops] = await Promise.all([load('offers', true), load('operations', true)]); const ui = S.ui.workorders || (S.ui.workorders = { tab: 'open', q: '' }); const canOp = E.operations.can.create;
