@@ -237,8 +237,9 @@ async function route(ctx) {
     if (st === 'مقر رئيسي' && D.db.prepare("SELECT 1 FROM places WHERE 1=1" + D.noTest('places') + " AND site_type='مقر رئيسي' AND active=1").get()) throw bad('فيه مقر رئيسي مسجل بالفعل. عدّله أو حوّله لفرع الأول.');
     if (st !== 'موقع تحميل/تنزيل' && (lat == null || lng == null)) throw bad('المقر والفرع لازم له إحداثيات عشان يظهر على الخريطة');
     const code = nextCode(); const now = D.now();
-    D.db.prepare('INSERT INTO places (code,name,kind,lat,lng,addr_desc,contact_name,contact_phone,work_hours,notes,active,site_type,region,created_at,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(code, name, kind, lat, lng, desc, String(body.contact_name || '').slice(0, 80), String(body.contact_phone || '').slice(0, 30), String(body.work_hours || '').slice(0, 120), String(body.notes || '').slice(0, 400), 1, st, String(body.region || '').trim().slice(0, 80), now, u.username);
+    const nameEn = String(body.name_en || '').trim().slice(0, 120) || null;   // 2026-12-15: الاسم الإنجليزي (فاضي = يدخل قايمة «ناقص ترجمة»)
+    D.db.prepare('INSERT INTO places (code,name,name_en,kind,lat,lng,addr_desc,contact_name,contact_phone,work_hours,notes,active,site_type,region,created_at,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(code, name, nameEn, kind, lat, lng, desc, String(body.contact_name || '').slice(0, 80), String(body.contact_phone || '').slice(0, 30), String(body.work_hours || '').slice(0, 120), String(body.notes || '').slice(0, 400), 1, st, String(body.region || '').trim().slice(0, 80), now, u.username);
     D.audit(u.username, 'place_create', 'places', code, { name });
     return send(res, 200, { ok: true, code }), true;
   }
@@ -286,8 +287,8 @@ async function route(ctx) {
     if (st2 === 'مقر رئيسي' && D.db.prepare("SELECT 1 FROM places WHERE 1=1" + D.noTest('places') + " AND site_type='مقر رئيسي' AND active=1 AND code<>?").get(r.code)) throw bad('فيه مقر رئيسي تاني مسجل. حوّله لفرع الأول.');
     const lat2 = body.lat === undefined ? r.lat : num(body.lat), lng2 = body.lng === undefined ? r.lng : num(body.lng);
     if (st2 !== 'موقع تحميل/تنزيل' && (lat2 == null || lng2 == null)) throw bad('المقر والفرع لازم له إحداثيات عشان يظهر على الخريطة');
-    D.db.prepare('UPDATE places SET site_type=?, region=?, name=?, kind=?, lat=?, lng=?, addr_desc=?, contact_name=?, contact_phone=?, work_hours=?, notes=?, active=?, updated_at=?, updated_by=? WHERE code=?')
-      .run(st2, body.region === undefined ? (r.region || '') : String(body.region || '').trim().slice(0, 80), name, KINDS.includes(body.kind) ? body.kind : r.kind, lat2, lng2, desc,
+    D.db.prepare('UPDATE places SET site_type=?, region=?, name=?, name_en=?, kind=?, lat=?, lng=?, addr_desc=?, contact_name=?, contact_phone=?, work_hours=?, notes=?, active=?, updated_at=?, updated_by=? WHERE code=?')
+      .run(st2, body.region === undefined ? (r.region || '') : String(body.region || '').trim().slice(0, 80), name, body.name_en === undefined ? (r.name_en || null) : (String(body.name_en || '').trim().slice(0, 120) || null), KINDS.includes(body.kind) ? body.kind : r.kind, lat2, lng2, desc,
         body.contact_name === undefined ? r.contact_name : String(body.contact_name || '').slice(0, 80), body.contact_phone === undefined ? r.contact_phone : String(body.contact_phone || '').slice(0, 30),
         body.work_hours === undefined ? r.work_hours : String(body.work_hours || '').slice(0, 120), body.notes === undefined ? r.notes : String(body.notes || '').slice(0, 400),
         body.active === undefined ? r.active : (body.active ? 1 : 0), D.now(), u.username, r.code);
