@@ -57,6 +57,8 @@ export 'src/driver/driver_trip_tab.dart';
 export 'src/legal/legal_screens.dart';
 export 'src/orders/create_order_screen.dart';
 export 'src/portal/shipment_screens.dart';
+export 'src/portal/collections_screen.dart';
+export 'src/portal/transfer_screen.dart';
 export 'src/team/portal_team_screen.dart';
 export 'src/staff/staff_api.dart';
 export 'src/staff/staff_attachments.dart';

@@ -13,6 +13,7 @@ import '../auth/auth_repository.dart';
 import '../theme/app_theme.dart';
 import '../widgets/states.dart';
 import '../widgets/common.dart';
+import 'transfer_screen.dart';
 
 String _fmt(double v) => v == v.roundToDouble() ? '${v.toInt()}' : v.toStringAsFixed(2);
 
@@ -136,6 +137,29 @@ class _ShipmentScreenState extends State<ShipmentScreen> {
             child: Text(s.cancelled ? 'ملغاة' : s.status, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
           ),
         ]),
+        const SizedBox(height: 4),
+        if (s.remaining != null && s.remaining! > 0) ...[
+          const SizedBox(height: 12),
+          Card(
+            color: DzColors.warning.withValues(alpha: .10),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text('المتبقي ${_fmt(s.remaining!)} ج.م', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                const SizedBox(height: 4),
+                const Text('تحويل بنكي أو إنستاباي أو فودافون كاش، وبعدها الحسابات بتأكد المبلغ.', style: TextStyle(height: 1.5)),
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => TransferScreen(operation: widget.code, subtitle: s.routeAr),
+                  )),
+                  icon: const Icon(Icons.account_balance_outlined),
+                  label: const Text('ادفع'),
+                ),
+              ]),
+            ),
+          ),
+        ],
         const SizedBox(height: 4),
         Text([if (s.cargo.isNotEmpty) s.cargo, if (s.tons != null) '${_fmt(s.tons!)} طن', if (s.startDate.isNotEmpty) 'بدأت ${s.startDate}'].join(' · ')),
         if (showMap) ...[

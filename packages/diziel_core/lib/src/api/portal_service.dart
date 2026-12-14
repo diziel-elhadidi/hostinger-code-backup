@@ -560,6 +560,149 @@ abstract class QuoteReplier {
   Future<void> withdrawQuote(String code, String note);
 }
 
+
+/// تذكرة تحصيل واحدة (`GET portal/collections`).
+class PortalCollection {
+  PortalCollection(Map j)
+      : bolNo = _s(j['bol_no']),
+        opCode = _s(j['op_code']),
+        orderCode = _s(j['order_code']),
+        amount = _d(j['amount']) ?? 0,
+        total = _d(j['total']) ?? 0,
+        paid = _d(j['paid']) ?? 0,
+        dueDate = _s(j['due_date']),
+        dueSource = _s(j['due_source']).isEmpty ? 'none' : _s(j['due_source']),
+        deliveredOn = _s(j['delivered_on']),
+        kind = _s(j['kind']),
+        late = j['late'] == true;
+
+  final String bolNo;
+  final String opCode;
+  final String orderCode;
+  final double amount;
+  final double total;
+  final double paid;
+  final String dueDate;
+  final String dueSource;
+  final String deliveredOn;
+  final String kind;
+  final bool late;
+
+  double get due => amount - paid;
+  String get dueLabel => switch (dueSource) {
+        'manual' => dueDate.isEmpty ? 'الميعاد مش محدد' : 'ميعاد السداد $dueDate',
+        'auto' || 'delivered' => dueDate.isEmpty ? 'الميعاد بيتحسب' : 'مستحق $dueDate',
+        _ => 'الميعاد مش محدد',
+      };
+}
+
+class PortalCollections {
+  PortalCollections(Map j)
+      : rows = [for (final r in _list(j['rows'])) PortalCollection(r)],
+        total = _d(j['total']) ?? 0,
+        today = _s(j['today']),
+        kind = _s(j['kind']);
+
+  final List<PortalCollection> rows;
+  final double total;
+  final String today;
+  final String kind;
+}
+
+/// قناة سداد واحدة كما يرجّعها السيرفر (`GET portal/transfer/info`).
+/// البيانات دي هي اللي بتتعرض للعميل، فمفيش أي قيمة مزروعة في التطبيق.
+class TransferChannel {
+  TransferChannel(Map j)
+      : channel = _s(j['channel']),
+        holder = _s(j['holder']),
+        bank = _s(j['bank']),
+        accountNo = _s(j['account_no']),
+        iban = _s(j['iban']),
+        address = _s(j['address']),
+        note = _s(j['note']);
+
+  final String channel;
+  final String holder;
+  final String bank;
+  final String accountNo;
+  final String iban;
+  final String address;
+  final String note;
+
+  /// أسماء القنوات بتيجي من السيرفر عربية (`تحويل بنكي` · `إنستاباي` ·
+  /// `فودافون كاش`)، فبنعرضها زي ما هي. المفاتيح الإنجليزية متغطية كمان.
+  String get label => switch (channel) {
+        'bank' || 'bank_transfer' => 'تحويل بنكي',
+        'instapay' => 'إنستاباي',
+        'vodafone' || 'vodafone_cash' => 'فودافون كاش',
+        'easycash' || 'easy_cash' => 'إيزي كاش',
+        _ => channel.isEmpty ? 'قناة سداد' : channel,
+      };
+
+  bool get hasDetails => accountNo.isNotEmpty || iban.isNotEmpty || holder.isNotEmpty || bank.isNotEmpty;
+}
+
+class TransferInfo {
+  TransferInfo(Map j)
+      : enabled = j['enabled'] != false,
+        noNumber = j['no_number'] == true,
+        cur = _s(j['cur']).isEmpty ? 'EGP' : _s(j['cur']),
+        ref = _s(j['ref']),
+        channel = _s(j['channel']),
+        status = _s((j['state'] is Map) ? (j['state'] as Map)['status'] : ''),
+        cst = _s(j['cst']),
+        due = _d(j['due']) ?? 0,
+        operation = _s(j['operation']),
+        payNumber = _s(j['pay_number']),
+        accounts = [for (final a in _list(j['accounts'])) TransferChannel(a)];
+
+  final bool enabled;
+  final bool noNumber;
+  final String cur;
+  final String ref;
+  final String channel;
+  final String status;
+  final String cst;
+  final double due;
+  final String operation;
+  final String payNumber;
+  final List<TransferChannel> accounts;
+
+  bool get hasDue => due > 0;
+}
+
+/// رد `POST portal/transfer`. **`match` معناه «المبلغ اللي كتبه العميل يساوي
+/// المستحق» — مش «الحسابات أكدت».** الحالة من `status` بس.
+class TransferReceipt {
+  TransferReceipt(Map j)
+      : id = _i(j['id']),
+        status = _s(j['status']),
+        transferRef = _s(j['transfer_ref']),
+        match = j['match'] == true,
+        due = _d(j['due']) ?? 0,
+        payNumber = _s(j['pay_number']);
+
+  final int id;
+  final String status;
+  final String transferRef;
+  final bool match;
+  final double due;
+  final String payNumber;
+
+  /// `status` بيرجع من السيرفر عربي: `مستني تأكيد التحويل` · `مدفوع` · `مرفوض`.
+  bool get confirmed => status.trim() == 'مدفوع' || status.trim() == 'تم التأكيد';
+  bool get rejected => status.trim() == 'مرفوض';
+
+  String get labelAr {
+    if (confirmed) return 'تم تأكيد التحويل';
+    if (rejected) return 'مرفوض — كلّم الحسابات';
+    return 'بانتظار تأكيد الحسابات';
+  }
+
+  /// معلومة مساعدة، مش حالة.
+  bool get amountMatches => match;
+}
+
 abstract class PortalService implements QuoteReplier {
   Future<PortalTeam> team();
   Future<TeamCreated> addTeamMember(String name, Map<String, bool> perms);
@@ -572,6 +715,24 @@ abstract class PortalService implements QuoteReplier {
   Future<ShareLink> shareLink(String code);
   Future<void> stopSharing(String code);
   Future<PortalStatement> statement();
+
+  /// تذاكر التحصيلات: المبالغ المستحقة ومواعيدها.
+  Future<PortalCollections> collections();
+
+  /// بيانات السداد لعملية (`GET portal/transfer/info`). من غير `channel`
+  /// السيرفر بيرجّع كل القنوات المفعّلة.
+  Future<TransferInfo> transferInfo(String operation, {String? channel});
+
+  /// إرسال إيصال تحويل (صورة base64 + رقم العملية). بيرجّع حالة السيرفر.
+  Future<TransferReceipt> sendTransfer({
+    required String operation,
+    required String channel,
+    required double amount,
+    required String refNo,
+    required String fileName,
+    required List<int> bytes,
+    String note = '',
+  });
   /// The published text for a kind (`terms`, `privacy`...). Public, no sign-in needed. Null when nothing is published yet.
   Future<LegalDoc?> legalDoc(String kind, {String audience = 'all'});
 
@@ -610,6 +771,36 @@ class HttpPortalService implements PortalService {
   HttpPortalService(this.api);
 
   final ApiClient api;
+
+  @override
+  Future<PortalCollections> collections() async => PortalCollections(await api.get('portal/collections') as Map);
+
+  @override
+  Future<TransferInfo> transferInfo(String operation, {String? channel}) async {
+    final q = StringBuffer('portal/transfer/info?operation=${Uri.encodeQueryComponent(operation)}');
+    if (channel != null && channel.isNotEmpty) q.write('&channel=${Uri.encodeQueryComponent(channel)}');
+    return TransferInfo(await api.get(q.toString()) as Map);
+  }
+
+  @override
+  Future<TransferReceipt> sendTransfer({
+    required String operation,
+    required String channel,
+    required double amount,
+    required String refNo,
+    required String fileName,
+    required List<int> bytes,
+    String note = '',
+  }) async =>
+      TransferReceipt(await api.post('portal/transfer', {
+        'operation': operation,
+        'channel': channel,
+        'amount': amount,
+        'ref_no': refNo,
+        if (note.isNotEmpty) 'note': note,
+        'file_name': fileName,
+        'data': base64Encode(bytes),
+      }) as Map);
 
   @override
   Future<PortalTeam> team() async => PortalTeam(await api.get('portal/team') as Map);
@@ -769,6 +960,26 @@ class MockPortalService implements PortalService {
     {'id': 3, 'username': 'khaled.h', 'name': 'خالد حسين', 'active': false, 'pending': true, 'perms': {'request': true}},
     {'id': 4, 'username': 'mona.a', 'name': 'منى عادل', 'active': false, 'pending': false, 'perms': {'request': true}},
   ];
+
+  @override
+  Future<PortalCollections> collections() async => PortalCollections(const {'rows': [], 'total': 0, 'kind': 'client'});
+
+  /// السداد مش متاح على بيانات وهمية: رسالة واضحة بدل ما يبان شغال.
+  @override
+  Future<TransferInfo> transferInfo(String operation, {String? channel}) async =>
+      throw const AuthException('السداد متاح على حساب حقيقي بس.');
+
+  @override
+  Future<TransferReceipt> sendTransfer({
+    required String operation,
+    required String channel,
+    required double amount,
+    required String refNo,
+    required String fileName,
+    required List<int> bytes,
+    String note = '',
+  }) async =>
+      throw const AuthException('السداد متاح على حساب حقيقي بس.');
 
   @override
   Future<PortalTeam> team() async {
