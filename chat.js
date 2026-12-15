@@ -549,6 +549,9 @@ async function route(ctx) {
   if (p[2] === 'img' && method === 'POST') {
     let b = {}; try { b = (await readBody(req, 12e6)) || {}; } catch (e) { throw bad('الصورة كبيرة — الحد 8 ميجا'); }
     const _SRC = require('./imgsrc'); const _sm = _SRC.meta(b);   // حدود صور المحادثة بتتطبق بعد الحفظ (تحت)
+    const _UP = require('./uploads'); _UP.checkExt(String(b.name || 'photo.jpg'), ['.jpg', '.jpeg', '.png', '.webp', '.heic'], bad);
+    const _sha = _UP.hashOfB64(b.data);
+    if (_sha) { const _d = _UP.findByHash(_sha, o.code); if (_d && _d.attachment_id) return send(res, 200, { ok: true, duplicate: true, sha256: _sha, id: _d.attachment_id, message: 'الصورة دي مبعوتة قبل كده في نفس المحادثة — مفيش نسخة تانية.' }), true; }
     const up = EX.storeUpload(String(b.name || 'photo.jpg'), b.data, bad, ['.jpg', '.jpeg', '.png', '.webp']);
     try { _SRC.checkSize(require('node:path').join(EX.FILES_DIR, up.stored), up.size, 'chat', true); } catch (e) { try { require('node:fs').unlinkSync(require('node:path').join(EX.FILES_DIR, up.stored)); } catch (e2) {} throw e; }   // 2026-12-15: حد صور المحادثة
     let thumb = null;
@@ -570,13 +573,14 @@ async function route(ctx) {
     const at = D.now();
     const ins = D.db.prepare("INSERT INTO trip_chat(op,user_id,username,role,body,redacted,quick,kind,created_at) VALUES(?,?,?,?,?,?,0,'img',?)").run(o.code, u.id, String(u.username || ''), who.role, up.name, ocrHits ? 1 : 0, at);
     const id = Number(ins.lastInsertRowid);
-    const ins2 = D.db.prepare('INSERT INTO trip_chat_files(chat_id,op,stored,thumb,mime,size,created_at) VALUES(?,?,?,?,?,?,?)').run(id, o.code, up.stored, thumb, up.mime, up.size, at);
+    const ins2 = D.db.prepare('INSERT INTO trip_chat_files(chat_id,op,stored,thumb,mime,size,created_at,sha256) VALUES(?,?,?,?,?,?,?,?)').run(id, o.code, up.stored, thumb, up.mime, up.size, D.now(), _sha, at);
     const fid = Number(ins2.lastInsertRowid);
     try { D.audit(u.username, 'chat_img', 'operations', o.code, { id, size: up.size, mime: up.mime, thumb: !!thumb, ocr, ocrHits }); } catch (e) {}
     markRead(o.code, u.id, id);
     const ids = participants(o).filter((x) => x.id !== u.id).map((x) => x.id);
     if (ids.length) NT.safe(() => NT.notify(ids, { title: 'صورة في محادثة رحلة ' + o.code, title_en: 'Photo in trip chat ' + o.code, body: (LABEL[who.role] || '') + ': صورة جديدة', body_en: (LABEL_EN[who.role] || '') + ': new photo', url: '/chat.html?op=' + encodeURIComponent(o.code), tag: 'tripchat-' + o.code }));
-    return send(res, 200, { ok: true, id, at, kind: 'img', img: { id: fid, url: '/api/chat/file/' + fid, orig_url: '/api/chat/file/' + fid + '?orig=1', mime: up.mime, size: up.size }, compressed: !!thumb, ocr, ocr_redacted: ocrRedacted }), true;
+    try { if (_sha) { const _UP2 = require('./uploads'); _UP2.remember(_sha, o.code, 'chat', o.code, id); D.db.prepare('UPDATE trip_chat_files SET sha256=? WHERE id=?').run(_sha, fid); } } catch (e) {}
+    return send(res, 200, { ok: true, id, at, kind: 'img', sha256: _sha, img: { id: fid, url: '/api/chat/file/' + fid, orig_url: '/api/chat/file/' + fid + '?orig=1', mime: up.mime, size: up.size }, compressed: !!thumb, ocr, ocr_redacted: ocrRedacted }), true;
   }
 
   // POST /api/chat/<op>
