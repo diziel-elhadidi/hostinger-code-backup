@@ -31,10 +31,11 @@ const { spawn } = require('node:child_process');
 // الحد الحقيقي ضرب يوم 2026-12-15 عند 102 جيجا والأرشيف فشل بـ"Disk quota exceeded" وهو لسه بيقول 9.6 تيرا فاضية.
 // الحساب بـdu في الخلفية، مرة كل ساعة كحد أقصى، وعمره ما بيتحسب على مسار الطلب.
 const QUOTA_GB = 102, QUOTA_WARN_GB = 80, QUOTA_DOWN_GB = 92;
-// أقدم من كده = القياس واقف، وساعتها بس نرفع warn
-const QUOTA_STALE_MS = 30 * 60 * 1000;
 // إعادة قياس كل ساعة في الخلفية
 const QUOTA_REFRESH_MS = 60 * 60 * 1000;
+// 2026-12-15 18:08 (main): حد التقادم لازم يبقى أكبر من دورة إعادة القياس،
+// وإلا نص كل ساعة الصفحة تقول degraded والاستخدام ٢٠٪. ٧٥ دقيقة = ساعة + ربع ساعة سماحية.
+const QUOTA_STALE_MS = 75 * 60 * 1000;
 let _q = { used: null, at: 0, busy: false, loaded: false };
 const quotaStateFile = (dataDir) => path.join(dataDir || __dirname, 'quota-state.json');
 // آخر قيمة محفوظة: restart مايخلّيش الحالة تنزل لتحذير
@@ -48,7 +49,8 @@ function quotaLoad(dataDir) {
 function quotaRefresh(home, dataDir) {
   if (_q.busy) return; _q.busy = true;
   try {
-    const p = spawn('du', ['-sk', '--max-depth=0', home], { stdio: ['ignore', 'pipe', 'ignore'] });
+    // 2026-12-15 18:08 (main): مجلدات الحفر المؤقتة مستبعدة — وجودها وقت القياس بيدي رقم كاذب
+    const p = spawn('du', ['-sk', '--max-depth=0', '--exclude=restore-drill-*', home], { stdio: ['ignore', 'pipe', 'ignore'] });
     let out = '';
     p.stdout.on('data', (b) => { out += b; });
     p.on('close', () => {
@@ -71,7 +73,8 @@ function quotaCheck(home, dataDir) {
     if (!_q.used) return { status: 'checking', note: 'كوتا الحساب: أول قياس لسه بيدور', quota_gb: QUOTA_GB };
     const used = r1(_q.used), free = r1(Math.max(0, QUOTA_GB - _q.used));
     const base = { used_gb: used, free_gb: free, quota_gb: QUOTA_GB, measured_at: new Date(_q.at).toISOString() };
-    if (age > QUOTA_STALE_MS) return Object.assign({ status: 'warn', note: 'كوتا الحساب: القياس واقف من ' + Math.round(age / 60000) + ' دقيقة' }, base);
+    // 2026-12-15 18:08 (main): القياس القديم معناه «مش عارف» مش «فيه مشكلة» — unknown مش warn
+    if (age > QUOTA_STALE_MS) return Object.assign({ status: 'unknown', note: 'كوتا الحساب: القياس واقف من ' + Math.round(age / 60000) + ' دقيقة — الحالة مش معروفة' }, base);
     return Object.assign({ status: lvl(used < QUOTA_WARN_GB, used < QUOTA_DOWN_GB) }, base);
   } catch (e) { return { status: 'warn', error: 'quota: ' + ((e && e.message) || e), quota_gb: QUOTA_GB }; }
 }
