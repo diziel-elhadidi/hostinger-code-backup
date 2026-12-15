@@ -23,6 +23,20 @@ TARGET=$(g rev-parse "refs/remotes/bk/$BRANCH^{commit}") || { log "NO_TARGET"; e
 SHORT=$(g rev-parse --short "$TARGET")
 PREV=$(cat "$HB/.deployed_sha" 2>/dev/null || echo "")
 log "START live=$LIVE target=$SHORT prev=${PREV:-none}"
+# 2026-12-15 (قرار محمد): النشر دفعات — مش أكتر من مرة كل ٣٠ دقيقة، إلا عطل لايف بـ--force + سبب
+MIN_GAP=1800
+FORCED=""; [ "${1:-}" = "--force" ] && FORCED="${2:-no-reason}"
+LASTOK=$(grep -oE "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]+Z DEPLOY_OK" "$LOG" 2>/dev/null | tail -1 | awk "{print \$1}")
+if [ -n "$LASTOK" ] && [ -z "$FORCED" ]; then
+  LAST_E=$(date -u -d "$LASTOK" +%s 2>/dev/null || echo 0)
+  GAP=$(( $(date -u +%s) - LAST_E ))
+  if [ "$GAP" -lt "$MIN_GAP" ]; then
+    log "DEPLOY_TOO_SOON last=$LASTOK gap=${GAP}s min=${MIN_GAP}s — لو ده عطل لايف: deploy.sh --force \"السبب\""
+    echo "⚠ DEPLOY_TOO_SOON gap=${GAP}s" >&2; exit 5
+  fi
+elif [ -n "$FORCED" ]; then
+  log "DEPLOY_FORCED reason=$FORCED"
+fi
 [ -n "$PREV" ] || { log "NO_BASELINE"; exit 2; }
 [ "$PREV" = "$TARGET" ] && { log "NOTHING_NEW $SHORT"; exit 3; }
 
