@@ -49,13 +49,19 @@ const userById = (id) => { const r = D.db.prepare(`SELECT ${USER_COLS} FROM user
 const siteUrl = () => ((ML.config() || {}).site_url || process.env.PUBLIC_URL || 'https://ops.diziel.app').replace(/\/+$/, '');
 // msgs: [{ user, title, lines, url }] → إشعار + إيميل حسب قنوات القاعدة
 async function deliver(k, channels, msgs) {
-  let push = 0, mails = []; const seenTo = new Set();   // EX-117d: عنوان واحد = إيميل واحد (حسابين بنفس البريد ميبعتوش مرتين)
+  let push = 0, mails = [], blocked = 0; const seenTo = new Set(), seenBad = new Set();   // EX-117d: عنوان واحد = إيميل واحد (حسابين بنفس البريد ميبعتوش مرتين)
   for (const m of msgs) {
     if (channels.includes('push')) push += NT.safe(() => NT.notify([m.user.id], { title: m.title, body: m.lines.join(' · '), url: m.url, tag: 'auto-' + k }));
-    if (channels.includes('email') && m.user.email && ML.EMAIL_RE.test(m.user.email)) { const _to = String(m.user.email).trim().toLowerCase(); if (!seenTo.has(_to)) { seenTo.add(_to); const r = ML.render(m.title, m.lines, m.url ? siteUrl() + m.url : null); mails.push({ to: m.user.email, subject: m.title, text: r.text, html: r.html }); } }
+    if (channels.includes('email') && m.user.email && ML.EMAIL_RE.test(m.user.email)) {
+      const _to = String(m.user.email).trim().toLowerCase();
+      // 2026-12-15: العنوان اللي مش بيستلم مايتحسبش «اتبعت»، ومايتعدش كنجاح
+      if (!ML.deliverable(m.user.email)) { if (!seenBad.has(_to)) { seenBad.add(_to); blocked++; } }
+      else if (!seenTo.has(_to)) { seenTo.add(_to); const r = ML.render(m.title, m.lines, m.url ? siteUrl() + m.url : null); mails.push({ to: m.user.email, subject: m.title, text: r.text, html: r.html }); }
+    }
   }
-  let sent = 0, err = null; if (mails.length) { if (!ML.config()) err = 'الإيميل مش متظبط'; else try { ({ sent, err } = await ML.send(mails)); } catch (e) { err = e.message; } }
-  return { push, mail: sent, mailWanted: mails.length, err };
+  let sent = 0, err = null, skipped = 0;
+  if (mails.length) { if (!ML.config()) err = 'الإيميل مش متظبط'; else try { ({ sent, err, skipped } = await ML.send(mails)); } catch (e) { err = e.message; } }
+  return { push, mail: sent, mailWanted: mails.length + blocked + skipped, mailBlocked: blocked + skipped, err };
 }
 
 // ---------- محتوى الرسايل ----------
@@ -102,8 +108,9 @@ async function runScheduled(k, onlyUser) {
   if (!msgs.length) return { ok: true, sent: 0, msg: onlyUser ? 'مفيش حاجة تتبعت ليك دلوقتي (مفيش بيانات تخصك في القاعدة دي)' : 'مفيش حاجة تتبعت' };
   const r = await deliver(k, c.channels, msgs); return summary(r, msgs.length);
 }
-function summary(r, n) { const parts = []; if (r.push) parts.push(`${r.push} إشعار`); if (r.mailWanted) parts.push(`${r.mail} من ${r.mailWanted} إيميل`); const sent = r.push + r.mail;
-  return { ok: !r.err, sent, msg: (parts.join(' · ') || `${n} رسالة`) + (r.err ? ` — خطأ الإيميل: ${r.err}` : '') }; }
+function summary(r, n) { const parts = []; if (r.push) parts.push(`${r.push} إشعار`); if (r.mailWanted) parts.push(`${r.mail} من ${r.mailWanted} إيميل`); if (r.mailBlocked) parts.push(`${r.mailBlocked} عنوان مش بيستلم`); const sent = r.push + r.mail;
+  const ok = !r.err && !(r.mailWanted > 0 && sent === 0);   // مفيش حاجة وصلت = مش نجاح، حتى لو مفيش خطأ
+  return { ok, sent, msg: (parts.join(' · ') || `${n} رسالة`) + (r.err ? ` — خطأ الإيميل: ${r.err}` : '') }; }
 async function runEvent(k) {
   const E = EVENTS[k], c = cfgOf(k); if (!c.base) return baseline(k);
   const has = D.db.prepare('SELECT 1 FROM auto_sent WHERE rule=? AND ref=?'); const ins = D.db.prepare('INSERT OR IGNORE INTO auto_sent(rule,ref,at) VALUES(?,?,?)');
@@ -142,7 +149,7 @@ let timer = null; function start() { if (timer) return; timer = setInterval(() =
 // ---------- API ----------
 function view() {
   const day0 = new Date(); day0.setHours(0, 0, 0, 0); const rules = Object.keys(RULES).map(cfgOf).map(c => { delete c.base; return c; });
-  return { rules, days: DAYS, roles: Object.fromEntries(STAFF.map(r => [r, M.ROLES[r]])), mail: ML.publicCfg(), backup: (() => { try { return require('./backup').status(); } catch { return null; } })(),
+  return { rules, days: DAYS, roles: Object.fromEntries(STAFF.map(r => [r, M.ROLES[r]])), mail: Object.assign(ML.publicCfg(), { suppressed_count: ML.suppressedList ? ML.suppressedList().length : 0 }), backup: (() => { try { return require('./backup').status(); } catch { return null; } })(),
     log: D.db.prepare('SELECT * FROM auto_log ORDER BY id DESC LIMIT 60').all(), today: D.db.prepare('SELECT COALESCE(SUM(sent),0) n FROM auto_log WHERE at>=? AND test=0').get(day0.toISOString()).n,
     fails: D.db.prepare("SELECT COUNT(*) n FROM auto_log WHERE ok=0 AND at>=?").get(new Date(Date.now() - 7 * 864e5).toISOString()).n };
 }
@@ -151,13 +158,20 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (!MANAGE.includes(u.role)) throw forbid('الأتمتة للإدارة بس');
   if (p[0] === 'automation-mail') {
     if (!require('./itperms').isOwner(u)) throw forbid('إعدادات الإيميل للمالك فقط');
+    if (method === 'GET' && p[1] === 'suppressed') return send(res, 200, { suppressed: ML.suppressedList ? ML.suppressedList() : [], blocked: ML.blockedDomains ? ML.blockedDomains() : null }), true;
     if (method === 'DELETE') { ML.clear(); D.audit(u.username, 'mail_clear', 'settings', 'smtp'); return send(res, 200, { ok: true, mail: ML.publicCfg() }), true; }
     const b = await readBody(req);
     if (method === 'PUT') { let c; try { c = ML.validate(b, ML.config()); } catch (e) { throw bad(e.message); } ML.save(c); D.audit(u.username, 'mail_set', 'settings', 'smtp', { host: c.host, user: c.user }); return send(res, 200, { ok: true, mail: ML.publicCfg() }), true; }
     if (method === 'POST' && p[1] === 'test') { const to = String(b.to || u.email || '').trim(); if (!ML.EMAIL_RE.test(to)) throw bad('اكتب إيميل تبعتله التجربة');
       const r = ML.render('إيميل تجربة من نظام ديزل', ['لو الرسالة دي وصلتك، يبقى إعدادات الإيميل في الأتمتة شغالة.'], siteUrl() + '/staff/#/automation');
-      try { const x = await ML.send([{ to, subject: 'إيميل تجربة من نظام ديزل', text: r.text, html: r.html }]); if (!x.sent) throw new Error(x.err || 'ما اتبعتش'); } catch (e) { throw bad(e.message); }
+      try { const x = await ML.send([{ to, subject: 'إيميل تجربة من نظام ديزل', text: r.text, html: r.html }]); if (!x.sent) throw new Error(x.skipped ? 'العنوان ده محظور (دومين اختبار أو اتسجل إنه ارتد) فمفيش رسالة اتبعتت. ارفع الحظر من قايمة العناوين الموقوفة الأول.' : (x.err || 'ما اتبعتش')); } catch (e) { throw bad(e.message); }
       return send(res, 200, { ok: true }), true; }
+    if (method === 'POST' && p[1] === 'suppress') { const to = String(b.to || '').trim(); if (!ML.EMAIL_RE.test(to)) throw bad('اكتب الإيميل اللي هيوقف');
+      const days = Math.min(Math.max(+b.days || 30, 1), 365); ML.suppress(to, 'admin: ' + String(b.why || '').slice(0, 80), days); D.audit(u.username, 'mail_suppress', 'settings', 'mail', { to, days });
+      return send(res, 200, { ok: true, suppressed: ML.suppressedList() }), true; }
+    if (method === 'POST' && p[1] === 'unsuppress') { const to = String(b.to || '').trim(); if (!ML.EMAIL_RE.test(to)) throw bad('اكتب الإيميل');
+      const done = ML.unsuppress(to); D.audit(u.username, 'mail_unsuppress', 'settings', 'mail', { to, done });
+      return send(res, 200, { ok: true, done, suppressed: ML.suppressedList() }), true; }
     throw nf();
   }
   if (method === 'GET' && !p[1]) return send(res, 200, view()), true;
