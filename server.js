@@ -972,6 +972,34 @@ async function apiInner(req, res, url) {
     try { const _pu = getUser(req); if (_pu) require('./permshadow').note(p, method, _pu); } catch (e) {}
   }
   if (p[0] === 'health') return require('./health').serve({ req, res, send, url, D, PUB, appDir: __dirname, adminOf: () => { try { const u = getUser(req); return !!(u && u.role === 'admin'); } catch (e) { return false; } } });
+  // 2026-12-15 (قرار main): قايمة واحدة لكل عربية ناقصة مستندات أو بيانات رخصة — مرتبة بالنقلات الفعلية الأول.
+  // status_code تلات حالات: no_doc / doc_unreadable / doc_ok (الحالة من docsgate، مفيش حساب تاني هنا).
+  if (method === 'GET' && p[0] === 'trucks' && p[1] === 'missing-docs') {
+    const _mu = (() => { try { return getUser(req); } catch (e) { return null; } })();
+    if (!_mu) throw forbid('لازم تسجل دخول الأول.');
+    const _ROLES = ['admin', 'executive', 'data', 'operations', 'reviewer'];
+    if (_ROLES.indexOf(String(_mu.role || '')) < 0) throw forbid('الشاشة دي مش متاحة لنوع حسابك.');
+    const DG = require('./docsgate');
+    const _dm = DG.loadAll();
+    const _tr = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.type, t.gross_kg, t.empty_kg, t.axle_config, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND COALESCE(o.is_test,0)=0) AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND COALESCE(t.is_test,0)=0").all();
+    const _pname = new Map();
+    try { for (const x of D.db.prepare('SELECT code, name FROM parties').all()) _pname.set(String(x.code), x.name || ''); } catch (e) { }
+    const rows = [];
+    for (const t of _tr) {
+      const st = DG.stateFrom(_dm.get(t.code) || [], t);
+      if (st.status_code === 'doc_ok') continue;
+      rows.push({
+        code: t.code, plate: t.head_plate || '', owner_code: t.owner1 || null,
+        owner_name: t.owner1 ? (_pname.get(String(t.owner1)) || '') : (t.owner_name || ''),
+        trips: Number(t.trips || 0), status_code: st.status_code, status_label: st.label,
+        docs_incomplete: true,
+        missing_docs: st.missing_docs,
+        missing_fields: st.missing_fields.map((f) => ({ k: f.k, label: { ar: f.ar, en: f.en } }))
+      });
+    }
+    rows.sort((a, b) => b.trips - a.trips || String(a.code).localeCompare(String(b.code)));
+    return send(res, 200, { count: rows.length, with_trips: rows.filter((r) => r.trips > 0).length, no_doc: rows.filter((r) => r.status_code === 'no_doc').length, doc_unreadable: rows.filter((r) => r.status_code === 'doc_unreadable').length, rows: rows }), true;
+  }
   if (method === 'GET' && p[0] === 'tasks') { try { require('./tasksync').maybeRun(D); } catch (e) {} }   // مزامنة مهام الشغل الحقيقي (مرة كل دقيقتين)
   // map-pick: أماكن العميل المحفوظة (دفتر العناوين) — فورم عرض السعر بيعرض مكان العميل الأساسي كافتراضي
   if (p[0] === 'parties' && p[1] && p[2] === 'places' && method === 'GET') {
