@@ -12,7 +12,7 @@ const TH = {
   backup_ok_days: 2, backup_warn_days: 7,
   procs_max: 3, db_warn_ms: 800
 };
-const PUBLIC_KEYS = ['status', 'free_pct', 'free_gb', 'used_gb', 'quota_gb', 'total_gb', 'sys_avail_pct', 'rss_mb', 'heap_pct', 'ms', 'age_days', 'count', 'db_mb', 'index_bytes', 'ops'];
+const PUBLIC_KEYS = ['status', 'free_pct', 'free_gb', 'used_gb', 'quota_gb', 'measured_at', 'total_gb', 'sys_avail_pct', 'rss_mb', 'heap_pct', 'ms', 'age_days', 'count', 'db_mb', 'index_bytes', 'ops'];
 
 function lvl(ok, warn) { return ok ? 'ok' : (warn ? 'warn' : 'down'); }
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -31,27 +31,47 @@ const { spawn } = require('node:child_process');
 // الحد الحقيقي ضرب يوم 2026-12-15 عند 102 جيجا والأرشيف فشل بـ"Disk quota exceeded" وهو لسه بيقول 9.6 تيرا فاضية.
 // الحساب بـdu في الخلفية، مرة كل ساعة كحد أقصى، وعمره ما بيتحسب على مسار الطلب.
 const QUOTA_GB = 102, QUOTA_WARN_GB = 80, QUOTA_DOWN_GB = 92;
-let _q = { used: null, at: 0, busy: false };
-function quotaRefresh(home) {
+const QUOTA_STALE_MS = 30 * 60 * 1000;      // أقدم من كده = القياس واقف، وساعتها بس نرفع warn
+const QUOTA_REFRESH_MS = 60 * 60 * 1000;    // إعادة قياس كل ساعة في الخلفية
+let _q = { used: null, at: 0, busy: false, loaded: false };
+const quotaStateFile = (dataDir) => path.join(dataDir || __dirname, 'quota-state.json');
+function quotaLoad(dataDir) {   // آخر قيمة محفوظة: restart مايخلّيش الحالة تنزل لتحذير
+  if (_q.loaded) return; _q.loaded = true;
+  try {
+    const j = JSON.parse(fs.readFileSync(quotaStateFile(dataDir), 'utf8'));
+    if (j && typeof j.used === 'number' && j.used > 0) { _q.used = j.used; _q.at = Number(j.at) || 0; }
+  } catch (e) { /* أول مرة: مفيش ملف */ }
+}
+function quotaRefresh(home, dataDir) {
   if (_q.busy) return; _q.busy = true;
   try {
     const p = spawn('du', ['-sk', '--max-depth=0', home], { stdio: ['ignore', 'pipe', 'ignore'] });
     let out = '';
     p.stdout.on('data', (b) => { out += b; });
-    p.on('close', () => { const kb = parseInt(String(out).trim().split(/\s+/)[0], 10); if (kb > 0) { _q.used = kb / 1048576; _q.at = Date.now(); } _q.busy = false; });
+    p.on('close', () => {
+      const kb = parseInt(String(out).trim().split(/\s+/)[0], 10);
+      if (kb > 0) {
+        _q.used = kb / 1048576; _q.at = Date.now();
+        try { fs.writeFileSync(quotaStateFile(dataDir), JSON.stringify({ used: _q.used, at: _q.at })); } catch (e) {}
+      }
+      _q.busy = false;
+    });
     p.on('error', () => { _q.busy = false; });
   } catch (e) { _q.busy = false; }
 }
-const acctHome = (h) => String(h || '').replace(/\/domains\/[^\/]+$/, '') || String(h || '');   // HOME بتاع التطبيق = مجلد الدومين، والحساب كله فوقه
-function quotaCheck(home) {
+const acctHome = (h) => String(h || '').replace(/\/domains\/[^\/]+$/, '') || String(h || '');
+function quotaCheck(home, dataDir) {
   try {
-    if (!_q.used || Date.now() - _q.at > 3600000) quotaRefresh(acctHome(home));
-    if (!_q.used) return { status: 'warn', note: 'كوتا الحساب: أول حساب لسه شغال', quota_gb: QUOTA_GB };
+    quotaLoad(dataDir);
+    const age = _q.at ? Date.now() - _q.at : Infinity;
+    if (age > QUOTA_REFRESH_MS) quotaRefresh(acctHome(home), dataDir);
+    if (!_q.used) return { status: 'checking', note: 'كوتا الحساب: أول قياس لسه بيدور', quota_gb: QUOTA_GB };
     const used = r1(_q.used), free = r1(Math.max(0, QUOTA_GB - _q.used));
-    return { status: lvl(used < QUOTA_WARN_GB, used < QUOTA_DOWN_GB), used_gb: used, free_gb: free, quota_gb: QUOTA_GB, measured_at: new Date(_q.at).toISOString() };
+    const base = { used_gb: used, free_gb: free, quota_gb: QUOTA_GB, measured_at: new Date(_q.at).toISOString() };
+    if (age > QUOTA_STALE_MS) return Object.assign({ status: 'warn', note: 'كوتا الحساب: القياس واقف من ' + Math.round(age / 60000) + ' دقيقة' }, base);
+    return Object.assign({ status: lvl(used < QUOTA_WARN_GB, used < QUOTA_DOWN_GB) }, base);
   } catch (e) { return { status: 'warn', error: 'quota: ' + ((e && e.message) || e), quota_gb: QUOTA_GB }; }
 }
-
 function memCheck() {
   const mu = process.memoryUsage();
   let total = null, avail = null;
@@ -136,7 +156,7 @@ function collect(ctx) {
   const run = (k, fn) => { try { checks[k] = fn(); } catch (e) { checks[k] = { status: 'down', error: k + ': ' + ((e && e.message) || e) }; } };
   run('db', () => dbCheck(ctx.D));
   run('disk', () => diskCheck(ctx.D.DATA_DIR));
-  run('quota', () => quotaCheck(process.env.HOME || ctx.appDir));
+  run('quota', () => quotaCheck(process.env.HOME || ctx.appDir, ctx.D && ctx.D.DATA_DIR));
   run('memory', () => memCheck());
   run('files', () => filesCheck(ctx.PUB));
   run('backup', () => backupCheck(ctx.D));
