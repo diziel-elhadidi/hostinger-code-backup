@@ -4,6 +4,11 @@
 # بوابة: كل ملف .js اتغيّر يتفحص في /tmp من git قبل ما يلمس المجلد. فشل = مفيش لمس، مفيش restart.
 set -u
 export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
+# مؤشر النشر هو الملف hbuilds/.deployed_sha — مش git HEAD في الشجرة الحية.
+# 2026-12-15 (main): الشجرة الحية عندها تاريخ جيت خاص بيها (فرع master) والملفات بتيجي
+# بالزامن من الكوميت الهدف، فالـHEAD بيفضل عند كوميت قديم (e5abe49 وقت نشر b7a2c81).
+# أي أداة بتسأل «إيه المنشور؟» تقرا .deployed_sha، وأي رجوع بيتعمل بأمر السكربت بالكوميت.
+# للتأكد إن الملفات فعلاً مطابقة للكوميت: git -C "$LIVE" diff --quiet <sha> -- .
 BASE=$HOME/domains/dashboard.diziel.app
 HB=$BASE/hbuilds
 LIVE=$(readlink -f "$HB/current")/nodejs
