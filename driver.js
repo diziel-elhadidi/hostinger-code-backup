@@ -278,7 +278,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
           return send(res, 200, { ok: true, id, status: 'active', self_approved: true }), true;
         }
         const ids = lkPartyUsers(party); const NT = require('./notify');
-        if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب ربط سائق', body: `${d.name} طلب يتربط بالشاحنة ${t.head_plate || t.code}.`, url: '/client/#/drivers', tag: 'drvlink-' + id }));
+        if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب ربط سائق', body: `${require('./notifytext').cleanName(d.name) || 'سواق'} طلب يتربط بالشاحنة ${t.head_plate || t.code}.`, url: '/client/#/drivers', tag: 'drvlink-' + id }));
         return send(res, 200, { ok: true, id }), true;
       }
       if (method === 'POST' && p[2] && p[3] === 'unlink') {   // السائق يطلب فك الربط

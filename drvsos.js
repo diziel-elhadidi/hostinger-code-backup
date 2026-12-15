@@ -251,7 +251,7 @@ function sweep() {
       const cli = clientOf(r.op);
       const cliIds = cli ? require('./notify').party(cli) : [];
       let sent = 0;
-      try { if (!r.is_test && ids.length) sent = require('./notify').notify(ids, { title: '⬆️ استغاثة بلا رد ' + r.code, body: (r.driver_name || r.driver) + (r.op ? ' · ' + r.op : '') + ' — مفيش رد خلال ' + Math.round(ageSec) + ' ثانية. محتاج تدخل فوري.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sos1-' + r.code }); } catch (e) { }
+      try { if (!r.is_test && ids.length) sent = require('./notify').notify(ids, { title: '⬆️ استغاثة بلا رد' + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: (require('./notifytext').cleanName(r.driver_name || '') || 'سواق') + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' · ' + require('./notifytext').tripLabelByCode(r.op).ar : '') + ' — مفيش رد خلال ' + Math.round(ageSec) + ' ثانية. محتاج تدخل فوري.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sos1-' + r.code }); } catch (e) { }
       try { if (!r.is_test && cliIds.length) require('./notify').notify(cliIds, { title: 'تنبيه على شحنتك ' + (r.op || ''), body: 'في تنبيه طوارئ على الشحنة ' + (r.op || '') + ' ومفيش رد من الشركة لحد دلوقتي. الشركة بتتابع.', url: '/client/#/shipment/' + encodeURIComponent(r.op || ''), tag: 'soscli-' + r.code }); } catch (e) { }
       D.db.prepare("UPDATE driver_sos SET escalated_at=? WHERE id=?").run(now, r.id);
       const line = '[' + now + '] تصعيد ١ — بلا رد ' + ageSec + ' ثانية · اتبعت لـ' + (ids.length) + ' من الإدارة/المالك' + (cliIds.length ? ' + عميل ' + cli : '') + ' · إشعارات مرسلة ' + sent;
@@ -264,7 +264,7 @@ function sweep() {
       const now = iso(nowMs);
       const ids = escalateTargets();
       let sent = 0;
-      try { if (!r.is_test && ids.length) sent = require('./notify').notify(ids, { title: '🚨 حرجة: استغاثة بلا رد ' + r.code, body: (r.driver_name || r.driver) + (r.op ? ' · ' + r.op : '') + ' — ' + Math.round(ageSec) + ' ثانية بلا رد. الحادث اتصعّد لحرج.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sos2-' + r.code }); } catch (e) { }
+      try { if (!r.is_test && ids.length) sent = require('./notify').notify(ids, { title: '🚨 حرجة: استغاثة بلا رد' + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: (require('./notifytext').cleanName(r.driver_name || '') || 'سواق') + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' · ' + require('./notifytext').tripLabelByCode(r.op).ar : '') + ' — ' + Math.round(ageSec) + ' ثانية بلا رد. الحادث اتصعّد لحرج.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sos2-' + r.code }); } catch (e) { }
       D.db.prepare("UPDATE driver_sos SET status='critical', escalated2_at=? WHERE id=?").run(now, r.id);
       const line = '[' + now + '] تصعيد ٢ — الحالة حرجة بعد ' + ageSec + ' ثانية بلا رد · اتبعت لـ' + ids.length + ' · إشعارات مرسلة ' + sent;
       incidentNote(r.incident, line);
@@ -277,7 +277,7 @@ function sweep() {
     if (staleMin >= STALE_POINT_MINUTES && !r.stale_notified_at) {
       const now = iso(nowMs);
       D.db.prepare('UPDATE driver_sos SET stale_notified_at=? WHERE id=?').run(now, r.id);
-      try { const ids = require('./notify').staff(['operations', 'ops_mgr']); if (!r.is_test && ids.length) require('./notify').notify(ids, { title: 'موقع التنبيه ' + r.code + ' واقف', body: 'مفيش إحداثيات جديدة من ' + Math.round(staleMin) + ' دقيقة — اتصل بالسواق.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosstale-' + r.code }); } catch (e) { }
+      try { const ids = require('./notify').staff(['operations', 'ops_mgr']); if (!r.is_test && ids.length) require('./notify').notify(ids, { title: 'موقع التنبيه واقف' + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: 'مفيش إحداثيات جديدة من ' + Math.round(staleMin) + ' دقيقة — اتصل بالسواق.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosstale-' + r.code }); } catch (e) { }
       out.stale.push(r.code);
     }
   }
