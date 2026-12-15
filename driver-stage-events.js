@@ -406,16 +406,22 @@ function stageTimesFor(db, tripCode) {
 // 2026-12-15 (main، تنفيذ قرار محمد «سيبهم»): الإعداد العام بيتقرا وقت إنشاء النقلة بس.
 // المصدر الوحيد لتفعيل نقلة هو عمودها stage_events_on — عشان فتح الإعداد ما يشغّلش الـ٢٥٧ القديمة.
 function defaultOn(db) {
-  const r = db.prepare('SELECT v FROM settings WHERE k = ?').get('stage_events_default');
-  if (!r) return false;
-  let v = r.v;
-  try { v = JSON.parse(v); } catch (e) { console.error('dse default flag parse: ' + (e && e.message)); }
-  return v === true || v === 'on' || v === 1 || v === '1';
+  // 2026-12-15 (main): فشل قراءة الإعداد = مقفول بهدوء، مش استثناء يوقف إنشاء النقلة.
+  try {
+    const r = db.prepare('SELECT v FROM settings WHERE k = ?').get('stage_events_default');
+    if (!r) return false;
+    let v = r.v;
+    try { v = JSON.parse(v); } catch (e) { console.error('dse default flag parse: ' + (e && e.message)); }
+    return v === true || v === 'on' || v === 1 || v === '1';
+  } catch (e) { console.error('dse default flag read: ' + (e && e.message)); return false; }
 }
 
 function isActive(db, tripCode) {
-  const o = db.prepare('SELECT stage_events_on FROM operations WHERE code = ?').get(String(tripCode));
-  return !!(o && Number(o.stage_events_on) === 1);
+  // 2026-12-15 (main): الفشل مقفول بهدوء — أي خطأ قراءة = المسار مش نشط (الأزرار القديمة).
+  try {
+    const o = db.prepare('SELECT stage_events_on FROM operations WHERE code = ?').get(String(tripCode));
+    return !!(o && Number(o.stage_events_on) === 1);
+  } catch (e) { console.error('dse isActive read ' + String(tripCode) + ': ' + (e && e.message)); return false; }
 }
 
 // مسار الأدمن: POST /api/stage-events/activate { code, on } بيضبط operations.stage_events_on على رحلة (أدمن أو مدير تنفيذي بس)
@@ -479,8 +485,11 @@ async function route(ctx) {
     const o = D.db.prepare('SELECT code, status, stage_events_on FROM operations WHERE code=?').get(code); if (!o) throw nf('الرحلة غير موجودة');
     if (['مقفلة مالياً', 'ملغاة'].indexOf(String(o.status || '')) >= 0) throw bad('النقلة ' + String(o.status || '') + ' — مفيش تغيير مسار عليها');
     const on = b.on === false || b.on === 0 || b.on === '0' ? 0 : 1;
-    D.update('operations', code, { stage_events_on: on }, u.username);
-    try { D.audit(u.username || '', on ? 'stage_events_activate' : 'stage_events_deactivate', 'operations', code, { reason: reason.slice(0, 300), before: Number(o.stage_events_on || 0) }); } catch (e) { console.error('dse activate audit ' + code + ': ' + (e && e.message)); }
+    // 2026-12-15 (main): التفعيل وسطر التدقيق في معاملة واحدة — لو التدقيق فشل، مفيش تفعيل.
+    D.tx(() => {
+      D.update('operations', code, { stage_events_on: on }, u.username);
+      D.audit(u.username || '', on ? 'stage_events_activate' : 'stage_events_deactivate', 'operations', code, { reason: reason.slice(0, 300), before: Number(o.stage_events_on || 0) });
+    });
     return send(res, 200, { ok: true, code, stage_events_on: on, before: Number(o.stage_events_on || 0) }), true;
   }
   throw nf();
