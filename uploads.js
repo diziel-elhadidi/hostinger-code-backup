@@ -29,11 +29,15 @@ function remember(sha, owner, entity, ref, id) {
 function kinds() {
   let D_ = [];
   try { const src = require('node:fs').readFileSync(require('node:path').join(__dirname, 'driver.js'), 'utf8'); const m = src.match(/const OPT_DOCS = \[([^\]]+)\]/); if (m) D_ = m[1].split(',').map((x) => x.trim().replace(/^'|'$/g, '')).filter(Boolean); } catch (e) {}
+  let ATT = [];
+  try { ATT = (require('./meta').FIXED || {}).attach_kinds || []; } catch (e) {}
   const driver = ['رخصة قيادة', 'بطاقة / سجل تجاري', 'صورة'].concat(D_);
   const trip = ['مصروفات طريق', 'صورة', 'بوليصة شحن', 'إثبات تسليم (POD)'];
   return {
     '/api/driver/profile-docs': { accepted: driver, en: { 'رخصة قيادة': 'Driving licence', 'بطاقة / سجل تجاري': 'ID / commercial register', 'صورة': 'Photo', 'شهادة تحليل مخدرات': 'Drug test certificate', 'فيش جنائي': 'Criminal record', 'تصريح دخول': 'Entry permit', 'تأشيرة': 'Visa' }, unknown: 'KIND_NOT_ALLOWED (400)' },
-    '/api/docs': { accepted: trip, en: { 'مصروفات طريق': 'Road expenses', 'صورة': 'Photo', 'بوليصة شحن': 'Waybill', 'إثبات تسليم (POD)': 'Proof of delivery (POD)' }, unknown: 'KIND_NOT_ALLOWED (400)' },
+    '/api/driver/docs': { accepted: trip, en: { 'مصروفات طريق': 'Road expenses', 'صورة': 'Photo', 'بوليصة شحن': 'Waybill', 'إثبات تسليم (POD)': 'Proof of delivery (POD)' }, unknown: 'KIND_NOT_ALLOWED (400)' },
+    '/api/portal/docs': { accepted: ['صورة', 'أخرى'], note: 'صور الطلب/النقلة من تطبيق العميل — القيمة الافتراضية أخرى', unknown: 'other (fallback, no error)' },
+    '/api/attachments': { accepted: ATT, note: 'المرفقات العامة: رخصة عربية / رخصة مقطورة / التأمين / بطاقة الرقم القومي — على العربية (entity=trucks) والسواق (entity=drivers)', unknown: "أخرى (fallback — مفيش 400)" },
     '/api/chat/<op>/img': { accepted: [], note: 'chat photos have no kind', unknown: 'n/a' },
   };
 }
