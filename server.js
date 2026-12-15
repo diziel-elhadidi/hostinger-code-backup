@@ -2645,7 +2645,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     const inFields = def.fields.filter(f => !f.computed && !f.auto && !f.noform && !f.hidden && !(f.fin && !finSee(u, f)) && !(f.not && f.not.includes(u.role)));
     const SAMPLES = {
       drivers: { name: 'أحمد محمد علي حسن', national_id: '29501011234567', phone: '01012345678', license_no: '123456', license_class: 'أولى', license_exp: '2028-12-31', status: 'نشط' },
-      trucks: { head_plate: 'ن ق ل 4521', type: 'تريلا ستارة', status: 'متاحة', supplier: 'SP-001', tons: 30, year: 2022, axles: 3, head_exp: '2028-06-30', insurance_exp: '2028-06-30' },
+      trucks: { head_plate: 'ن ق ل 4521', type: 'تريلا ستارة', status: 'متاحة', supplier: 'SP-001', tons: 30, year: 2022, axles: 5, axle_config: 'A06', empty_kg: 16000, gross_kg: 47000, head_exp: '2028-06-30', insurance_exp: '2028-06-30' },
     };
     const smp = SAMPLES[e] || {};
     const buf = IP.xlsx([inFields.map(f => f.l), inFields.map(f => smp[f.k] ?? (f.def === 'today' ? K.todayISO() : f.def ?? ''))], def.title);
