@@ -55,10 +55,11 @@ function listFor(who) {
     push(label, only(rows('operations', [o.code]), SHIPMENT_KINDS));
     if (who.kind === 'supplier' || who.kind === 'owner') { push(label, rows('trucks', [o.truck])); push(label, rows('trailers', [o.trailer_code || o.trailer])); }   // عربية الرحلة حتى لو مسجّلة على حد تاني
     if (who.kind === 'client' || who.kind === 'driver') {
-      push(label, rows('trucks', [o.truck]), (a) => a.kind === KIND.photo || isVehicleLicense(a));
-      push(label, rows('trailers', [o.trailer_code || o.trailer]), (a) => a.kind === KIND.photo || isVehicleLicense(a));
+      push(label, rows('trucks', [o.truck]), (a) => a.kind === KIND.photo || LIC_KINDS.includes(String(a.kind || '')) || isVehicleLicense(a));
+      push(label, rows('trailers', [o.trailer_code || o.trailer]), (a) => a.kind === KIND.photo || LIC_KINDS.includes(String(a.kind || '')) || isVehicleLicense(a));
     }
-    if (who.kind === 'client' && o.driver) push(label, rows('drivers', [o.driver]), isDriverLicense);
+    // 2026-12-15 (قرار محمد): العميل يشوف رخصة السواق والرقم القومي طول الرحلة بس — الفلتر النهائي مصفوفة العارض
+    if (who.kind === 'client' && o.driver) push(label, rows('drivers', [o.driver]), (a) => LIC_KINDS.includes(String(a.kind || '')) || isDriverLicense(a));
     if (who.kind === 'driver' && o.offer) push(label, rows('offers', [o.offer]), (a) => a.kind === KIND.photo);   // قرار محمد 2026-12-13: السواق يشوف صور البضاعة اللي العميل صوّرها
   }
   return out;
