@@ -149,13 +149,14 @@ function check2fa(userRow, code) {
 function partyOverview(pcode, u, visibleRow, canSeeFin) {
   const c = K.computeAll(); const pa = c.maps.par.get(pcode); if (!pa || !canSeeRow('parties', pa, u)) return null; const fin = canSeeFin(u); const R = c.R; const code = pa.code;
   const can = (e) => M.entities[e].read.includes(u.role); const vis = (e, rows) => can(e) ? rows.filter(r => canSeeRow(e, r, u)).map(r => visibleRow(e, r, u)) : [];
+  const mineOwnE = require('./linking').ownerTruckSet(code);
   const ops = !can('operations') ? [] : R.operations.filter(o => (o.client === code || o.supplier === code || o._o1 === code || o._o2 === code || o.broker === code) && canSeeRow('operations', o, u)).sort((a, b) => (b.start_date || '').localeCompare(a.start_date || ''));
   return { party: visibleRow('parties', pa, u), is_client: pa.type.startsWith('عميل'), last_op: pa.last_op,
     health: fin && pa._health ? { score: pa.health, label: pa.health_label, factors: pa._health } : null,
     rating: require('./rating').viewOf(pa, fin),
     offers: vis('offers', R.offers.filter(o => o.client === code).sort((a, b) => (b.date || '').localeCompare(a.date || ''))).slice(0, 50),
     operations: vis('operations', ops).slice(0, 100), ops_total: ops.length, ops_active: ops.filter(o => ['جاري التنفيذ', 'تم التحميل', 'في الطريق'].includes(o.status)).length,
-    trucks: vis('trucks', R.trucks.filter(t => t.supplier === code || t.owner1 === code || t.owner2 === code)), drivers: vis('drivers', R.drivers.filter(d => (c.maps.supDrivers.get(code) || new Set()).has(d.code))),
+    trucks: vis('trucks', R.trucks.filter(t => t.supplier === code || mineOwnE.has(t.code))), drivers: vis('drivers', R.drivers.filter(d => (c.maps.supDrivers.get(code) || new Set()).has(d.code))),
     interactions: can('interactions') ? vis('interactions', R.interactions.filter(i => i.party === code).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id)).slice(0, 30) : null,
     tasks: vis('tasks', R.tasks.filter(t => t.related === code)).slice(0, 30),
     statement: (M.FINANCE.includes(u.role) || u.role === 'sales') ? K.statement(code).lines.slice(-12) : null,
