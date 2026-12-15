@@ -29,6 +29,8 @@ const SLOTS = ['cargo', 'bol', 'weigh', 'receipts'];
 const PHOTO_STAGES = ['load_end', 'unload_end'];
 // 2026-12-15 (قرار محمد): الصور الإلزامية على انتهاء التحميل/التفريغ = إيصال الميزان + إيصالات الطريق
 const REQUIRED_SLOTS = ['weigh', 'receipts'];
+// 2026-12-15 (قرار محمد، دوسة واحدة لكل مرحلة): المراحل اللي مالهاش متطلبات مالهاش صف ok خالص — دوسة السواق لوحدها بتخلصها.
+const NO_REQ_STAGES = ['arrive_load', 'arrive_drop'];
 const SLOT_AR = { cargo: 'صور البضاعة', bol: 'البوليصة', weigh: 'إيصال الميزان', receipts: 'إيصالات الطريق' };
 const SLOT_CAP = { cargo: 6, bol: 3 };
 const REASONS = ['الطريق مقفول','العربية عطلت','الشاحن مش جاهز','المستلم رفض الاستلام','وقفة جمارك','سبب تاني'];
@@ -102,6 +104,7 @@ function stageExtras(db, trip) {
   db.prepare("SELECT DISTINCT stage FROM driver_stage_events WHERE trip_code = ? AND kind = 'problem'").all(trip).forEach((r) => { problems[r.stage] = true; });
   const confirmed = {};
   db.prepare("SELECT DISTINCT stage FROM driver_stage_events WHERE trip_code = ? AND kind = 'stage' AND action = 'ok'").all(trip).forEach((r) => { confirmed[r.stage] = true; });
+  db.prepare("SELECT DISTINCT stage FROM driver_stage_events WHERE trip_code = ? AND kind = 'stage' AND action = 'tap'").all(trip).forEach((r) => { if (NO_REQ_STAGES.indexOf(r.stage) >= 0) confirmed[r.stage] = true; });
   // مرحلة التحميل/التفريغ ناقصة لو خانة صور فاضية ومفيش حدث مشكلة عليها
   const incomplete = {};
   PHOTO_STAGES.forEach((st) => { const pc = photo_counts[st] || {}; const miss = REQUIRED_SLOTS.filter((sl) => !(pc[sl] > 0)); if (miss.length) incomplete[st] = { missing: miss }; });
