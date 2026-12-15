@@ -23,6 +23,12 @@ TARGET=$(g rev-parse "refs/remotes/bk/$BRANCH^{commit}") || { log "NO_TARGET"; e
 SHORT=$(g rev-parse --short "$TARGET")
 PREV=$(cat "$HB/.deployed_sha" 2>/dev/null || echo "")
 log "START live=$LIVE target=$SHORT prev=${PREV:-none}"
+# 2026-12-15 (قرار محمد): الشجرة الحية مطابقة للكوميت المطلوب = مفيش restart
+if g diff --quiet "$TARGET" -- . 2>/dev/null; then
+  echo "$TARGET" > "$HB/.deployed_sha"
+  log "ALREADY_DEPLOYED $SHORT — الشجرة الحية مطابقة، مفيش restart"
+  exit 3
+fi
 # 2026-12-15 (قرار محمد): النشر دفعات — مش أكتر من مرة كل ٣٠ دقيقة، إلا عطل لايف بـ--force + سبب
 MIN_GAP=3600
 FORCED=""; [ "${1:-}" = "--force" ] && FORCED="${2:-no-reason}"
