@@ -94,6 +94,8 @@ let alertDay = '';
 let retDay = '';
 let adDay = '';   // 2026-12-14: جوب حذف الحسابات — مرة كل يوم (تاريخ القاهرة)
 let imgDay = '';   // 2026-12-15: احتفاظ الصور — مرة كل يوم
+// 2026-12-15: فحص عزل بيانات الوكلاء — مرة كل يوم
+let isoDay = '';
 const LOG_MAX = 10 * 1024 * 1024;   // سقف 10 ميجا لكل لوج + نسخة واحدة قديمة (copytruncate)
 function rotateLogs() {
   const out = [];
@@ -131,6 +133,7 @@ function tick(src) {
   } catch (e) { try { D.audit('النظام', 'fin_audit_tick_error', 'fin_audit', 'tick', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
   try { const _ad = cairo().day; if (adDay !== _ad) { adDay = _ad; const _jr = require('./accountdel').runJob({ by: 'job' }); if (_jr && (_jr.executed.length || _jr.failed.length || _jr.warned.length)) D.audit('النظام','account_delete_job','account_delete_requests','job',{checked:_jr.checked,executed:_jr.executed.length,failed:_jr.failed.length,skipped:_jr.skipped.length,warned:_jr.warned.length}); } } catch (e) { try { D.audit('النظام','account_delete_job_error','account_delete_requests','job',{err:String(e&&e.message||e).slice(0,200)}); } catch (e2) {} }
   // 2026-12-15 (قرار محمد): احتفاظ الصور — مرة واحدة في اليوم، dry-run افتراضيًا
+  try { const _is = cairo().day; if (isoDay !== _is) { isoDay = _is; try { require('./agentiso').check(); } catch (e) { } } } catch (e) { }
   try { const _ir = cairo().day; if (imgDay !== _ir) { imgDay = _ir; const _o = imgRetention(); if (_o) D.audit('النظام', 'img_retention_run', 'attachments', String(_o.due || _o.deleted || 0), { dry_run: !!_o.dry_run, due: _o.due, due_mb: _o.due_mb, deleted: _o.deleted, freed_mb: _o.freed_mb, keep_days: _o.keep_days, mode: _o.mode }); } } catch (e) { try { D.audit('النظام', 'img_retention_error', 'attachments', 'tick', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
   try { D.db.prepare('UPDATE backup_auto SET last_tick_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
   try { const a = alertState(), cd = cairo().day; if (a && alertDay !== cd) { alertDay = cd; D.audit('النظام', 'backup_alert', 'settings', 'nightly', { level: a.level, msg: a.msg }); } } catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); }
