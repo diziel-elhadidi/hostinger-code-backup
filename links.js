@@ -24,7 +24,8 @@ const rowView = (r, side) => {
 
 // 2026-12-15 (قرار main): العلاقة بالوكيل تتقرا من جداول الربط، مش من العمود النصي.
 // trucks.agent و drivers.agent فيهم أسماء أشخاص — أي مقارنة بكود وكيل عليهم عمرها ما تنجح.
-const AGENT_LINK_ST = ['نشط', 'مطلوب'];
+// الجدولين مش بنفس لغة الحالة: truck_agent_links عربي · truck_agents إنجليزي
+const AGENT_LINK_ST = ['نشط', 'مطلوب', 'active', 'pending'];
 // 2026-12-15: فيه جدولين للربط — truck_agent_links (من مسار الربط) و truck_agents (من مسار تعيين الوكيل على العربية).
 // قراءة واحد بس بتخفّي عربيات مقبولة فعلاً، فبنقرا الاتنين.
 function agentTruckSet(agentCode) {
