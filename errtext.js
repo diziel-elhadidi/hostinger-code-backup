@@ -367,6 +367,39 @@ const TPL = [
   [/^الحمولة أعلى من المسموح لنوع «(.+?)» بـ([0-9.]+)% \(([0-9.]+) من ([0-9.]+) طن\)(.*)$/,
     (m) => 'The load is above the allowed for type «' + m[1] + '» by ' + m[2] + '% (' + m[3] + ' of ' + m[4] + ' tons)' + String(m[5] || '').replace(/^\s*—\s*/, ' — ').replace('مسموح لحد', 'allowed up to').replace('بتأكيد صريح', 'with explicit confirmation').replace('وفوق', 'and above').replace('بيتحسب', 'is charged').replace('ج عن كل طن زايد', ' EGP per extra ton').replace('أكّد الزيادة (load_confirm=true) أو قلّل الحمولة', 'Confirm the increase (load_confirm=true) or reduce the load').replace(/\.\s*$/, '.')]
 ];
+// 2026-12-15: رسائل العطلة (dwell) ونقاط الرحلة والحاويات — إنجليزي توجيهي (الخطوة الجاية، مش ترجمة حرفية)
+Object.assign(IDX, {
+  'الوقت غير مقروء — ابعته بصيغة ISO 8601 زي 2026-12-15T09:30:00Z.': 'The time could not be read — send it as ISO 8601, e.g. 2026-12-15T09:30:00Z.',
+  'الوقت في المستقبل. سجّل الوقت الحالي، ولو الحدث حصل بدري ابعته بوقته الفعلي.': 'That time is in the future. Record the current time; if the event happened earlier, send its actual time.',
+  'النقلة دي مش على حسابك. افتح «رحلاتي» واختار نقلة من القايمة.': 'This trip is not on your account. Open "My trips" and pick a trip from the list.',
+  'النقلة خلصت، فمفيش علامات عطلة جديدة. لو محتاج تسجّل وقت فات، كلّم التشغيل يفتح النقلة.': 'The trip is closed, so no new detention marks can be added. If you need to record a past time, ask operations to reopen the trip.',
+  'النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.': 'Trip not found. Check the trip code in "My trips" and send it again.',
+  'stops لازم تكون مصفوفة نقاط. ابعتها كـJSON array زي [{"type":"load","place":"المخزن"}].': 'stops must be an array of stops. Send it as a JSON array, e.g. [{"type":"load","place":"warehouse"}].',
+  'stops لازم تكون مصفوفة نقاط مرتّبة. ابعتها كـJSON array من الأوبجكتس.': 'stops must be an ordered array of stops. Send it as a JSON array of objects.',
+  'رقم الحاوية (container_no) لازم 4 إلى 20 حرف/رقم إنجليزي زي MSKU1234567. اكتبه وابعت تاني.': 'container_no must be 4 to 20 English letters/digits, e.g. MSKU1234567. Correct it and resend.',
+  'وزن الحاوية (container_weight) بالكيلوجرام لازم بين 1 و45000 — اكتب الوزن بالكيلو زي 28000.': 'container_weight is in kilograms and must be between 1 and 45000 — enter the weight in kg, e.g. 28000.',
+  'نوع النقل «حاويات» ومحتاج رقم الحاوية. اكتب container_no، أو غيّر نوع النقل لو مش حاويات.': 'Trip type is "containers" and a container number is required. Send container_no, or change the trip type if it is not containers.'
+});
+TPL.push(
+  [/^اختار مرحلة من الستة: (.+?) — وابعت الحقل stage بالقيمة الإنجليزية\.$/,
+    (m) => 'Pick one of the six stages: ' + m[1] + ' — send the stage field with the English value.'],
+  [/^المرحلة «(.+?)» مسجّلة بالفعل في (.+?) — سجّل المرحلة اللي بعدها، ولو الوقت غلط كلّم التشغيل يعدّله\.$/,
+    (m) => 'Stage «' + m[1] + '» is already recorded at ' + m[2] + ' — record the next stage; if the time is wrong, ask operations to correct it.'],
+  [/^مفيش علامة سواق على «(.+?)» لسه\. استنى السواق يسجّلها من تطبيقه، أو سجّلها من شاشة النقلة، وبعدها أكّد\.$/,
+    (m) => 'No driver mark on «' + m[1] + '» yet. Wait for the driver to record it in the app, or record it from the trip screen, then confirm.'],
+  [/^تأكيدك على «(.+?)» مسجّل بالفعل في (.+?) — أكّد مرحلة تانية، ولو الوقت غلط كلّم التشغيل\.$/,
+    (m) => 'Your confirmation of «' + m[1] + '» is already recorded at ' + m[2] + ' — confirm another stage; if the time is wrong, ask operations.'],
+  [/^أقصى عدد نقاط في الرحلة 12 وانت بعت ([0-9]+)\. قلّل النقاط لـ12، أو قسّم الرحلة على أكتر من طلب\.$/,
+    (m) => 'The maximum is 12 stops per trip and you sent ' + m[1] + '. Reduce to 12, or split the trip across more than one request.'],
+  [/^النقطة رقم ([0-9]+) غير صالحة\. كل نقطة لازم تكون أوبجكت فيه type و place\.$/,
+    (m) => 'Stop ' + m[1] + ' is invalid. Every stop must be an object with type and place.'],
+  [/^نوع النقطة رقم ([0-9]+) لازم يكون load \(تحميل\) أو unload \(تسليم\)\. عدّلها وابعت الطلب تاني\.$/,
+    (m) => 'Stop ' + m[1] + ' must have type load or unload. Correct it and resend the request.'],
+  [/^نقطة رقم ([0-9]+): اكتب المكان في الحقل place، وبعدها ابعت تاني\.$/,
+    (m) => 'Stop ' + m[1] + ': enter the place in the place field, then resend.'],
+  [/^نقطة رقم ([0-9]+): التاريخ لازم YYYY-MM-DD زي 2026-12-16 — عدّله وابعت تاني\.$/,
+    (m) => 'Stop ' + m[1] + ': the date must be YYYY-MM-DD, e.g. 2026-12-16 — correct it and resend.']
+);
 const KEYS = Object.keys(IDX).sort((a, b) => b.length - a.length);
 let _miss = 0;
 function missLog(msg) {
