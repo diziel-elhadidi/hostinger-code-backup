@@ -161,9 +161,14 @@ async function agentRoutes(ctx) {
       return send(res, 200, { trucks: pending.map(enrich), managed, requests, rejected: rejected.map(enrich), counts: { assignments: pending.length, managed: managed.length, requests: requests.length, rejected: rejected.length } }), true;
     }
     if (p[2] && p[3] === 'managers') {
-      // 2026-12-15 (قرار محمد): الوكيل يشوف مدراء العربية — والإضافة/الشيل للمالك بس، فالفعل ده 403 مش 404
+      // 2026-12-15 17:56 (main، مراجعة مستقلة): الوكيل يشوف مدراء عربياته هو بس — عربية بره وكالته 403 مش 200.
+      // الإضافة/الشيل للمالك بس، فالفعل المستحيل 403 (قرار محمد 2026-12-15 عبر main، ٢:٥٥ م).
       const TM = require('./truckmanagers'); const tk = String(p[2]).toUpperCase();
       if (method !== 'GET') throw forbid('الوكيل مايضيفش مدراء — الإضافة من المالك بس');
+      let fleet;
+      try { fleet = (L.fleetOf(a.code) || []).map((x) => String(x).toUpperCase()); }
+      catch (e) { const err = new Error('مش قادر أتحقق من عربيات الوكيل: ' + (e && e.message ? e.message : e)); err.status = 500; throw err; }
+      if (fleet.indexOf(tk) < 0) throw forbid('العربية دي مش تحت وكالتك');
       return send(res, 200, { ok: true, truck: tk, managers: TM.managersOf(tk), can_manage: TM.isManager(tk, a.code) }), true;
     }
     if (method === 'POST' && p[2] && p[3]) return send(res, 200, L.decideAssign({ agentCode: a.code, id: p[2], action: p[3], bad, nf })), true;

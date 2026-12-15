@@ -32,7 +32,9 @@ function seed(truckCode) {
 }
 function managersOf(truckCode) {
   ensure(); seed(truckCode);
-  try { return D.db.prepare('SELECT truck_code,kind,party,added_by,added_at FROM truck_managers WHERE truck_code=? ORDER BY kind, party').all(String(truckCode || '')); } catch (e) { return []; }
+  // 2026-12-15 17:56 (مراجعة مستقلة): فشل القراءة ما يبقاش «مفيش مدراء» — ده رد كاذب. خطأ ظاهر بـ500.
+  try { return D.db.prepare('SELECT truck_code,kind,party,added_by,added_at FROM truck_managers WHERE truck_code=? ORDER BY kind, party').all(String(truckCode || '')); }
+  catch (e) { const err = new Error('مش قادر أقرا مدراء العربية ' + String(truckCode || '') + ': ' + (e && e.message ? e.message : e)); err.status = 500; throw err; }
 }
 // المالك مدير حتى لو الصف مش متزرع (عربيات قديمة) — عشان مايتعملش طريق مسدود
 function isManager(truckCode, party) {
