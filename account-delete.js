@@ -108,6 +108,12 @@ function blocked(kind, code) {
     if (hasTable('incidents')) { const n3 = q("SELECT COUNT(*) n FROM incidents WHERE (party=? OR owner=?) AND COALESCE(status,'') NOT IN ('مغلق','مقفول','منتهي')", c.party, c.party); if (n3) out.push({ why: 'نزاع مفتوح', n: n3 }); }
     if (hasTable('shortages')) { const n4 = q("SELECT COUNT(*) n FROM shortages WHERE party=? AND COALESCE(decision,'')=''", c.party); if (n4) out.push({ why: 'عجز بانتظار قرار', n: n4 }); }
   }
+  // 2026-12-15 (متطلب جوجل بلاي + قرار محمد): مستحقات مالية مفتوحة توقف الحذف — البيانات المالية نفسها مش بتتمسح، بس الحساب مايتقفلش وفيه فلوس عليه أو له
+  if (c.party) {
+    const nInv = q("SELECT COUNT(*) n FROM invoices WHERE party_code=? AND status='صادرة' AND (COALESCE(total,0) - COALESCE((SELECT SUM(amount) FROM invoice_payments WHERE invoice_no=invoices.invoice_no),0)) > 0.009", c.party);
+    if (nInv) out.push({ why: 'فواتير غير مسددة', n: nInv });
+  }
+  if (c.agent) { const nAg = q("SELECT COUNT(*) n FROM settlements WHERE agent_party=? AND COALESCE(status,'')<>'مخالصة'", c.agent); if (nAg) out.push({ why: 'مستحقات وكيل غير مخالصة', n: nAg }); }
   return out;
 }
 

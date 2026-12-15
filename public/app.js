@@ -580,7 +580,7 @@ const allowed = (k) => (k === 'acctdel' ? ['admin', 'executive'].includes(m.user
   const groups = NAV_GROUPS.map(([g, keys]) => { const ks = keys.filter(allowed); if (!ks.length) return null; if (!g) return h('div', { class: 'grp' }, ks.map(link)); const open = S.navOpen === g;
     return h('div', { class: 'grp acc' + (open ? ' open' : ''), 'data-g': g }, h('button', { class: 'sep', 'aria-expanded': open ? 'true' : 'false', onclick: () => navSet(S.navOpen === g ? '' : g) }, h('span', { class: 'lb' }, g), h('span', { class: 'pill gp', hidden: true }), icon(['M6 9l6 6 6-6'], 16)), h('div', { class: 'grp-b' }, ks.map(link))); });
   const title = LBL[curKey]; const ini = String(m.user.name || '').trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0)).join('‌');
-  const pf = m.user.profile || {}, who = whoLines(m.user); const umenu = h('details', { class: 'umenu' }, h('summary', {}, avatarEl(m.user, 36, ini), h('span', {}, who.name, h('small', { dir: 'ltr', style: 'text-align:start' }, who.line1), h('small', {}, who.role))), h('div', { class: 'umenu-b' }, h('div', { class: 'muted', style: 'padding:6px 12px;font-size:12px;line-height:1.6' }, who.detail.map(x => h('div', {}, x))), h('button', { onclick: photoModal }, 'تغيير الصورة'), h('button', { onclick: () => { umenu.open = false; location.hash = '#/my2fa'; } }, 'التحقق بخطوتين'), ...(m.user.role === 'admin' ? [h('button', { onclick: () => { umenu.open = false; location.hash = '#/settings'; } }, 'الإعدادات'), h('button', { onclick: () => { umenu.open = false; location.hash = '#/backup'; } }, 'النسخ الاحتياطي')] : []), h('button', { onclick: changePw }, 'تغيير كلمة المرور'), h('button', { onclick: nameModal }, 'تعديل اسمي'), h('button', { onclick: unameModal }, 'تغيير اسم المستخدم'), h('button', { onclick: devicesModal }, 'أجهزتي'), h('button', { onclick: logout }, 'خروج')));
+  const pf = m.user.profile || {}, who = whoLines(m.user); const umenu = h('details', { class: 'umenu' }, h('summary', {}, avatarEl(m.user, 36, ini), h('span', {}, who.name, h('small', { dir: 'ltr', style: 'text-align:start' }, who.line1), h('small', {}, who.role))), h('div', { class: 'umenu-b' }, h('div', { class: 'muted', style: 'padding:6px 12px;font-size:12px;line-height:1.6' }, who.detail.map(x => h('div', {}, x))), h('button', { onclick: photoModal }, 'تغيير الصورة'), h('button', { onclick: () => { umenu.open = false; location.hash = '#/my2fa'; } }, 'التحقق بخطوتين'), ...(m.user.role === 'admin' ? [h('button', { onclick: () => { umenu.open = false; location.hash = '#/settings'; } }, 'الإعدادات'), h('button', { onclick: () => { umenu.open = false; location.hash = '#/backup'; } }, 'النسخ الاحتياطي')] : []), h('button', { onclick: changePw }, 'تغيير كلمة المرور'), h('button', { onclick: nameModal }, 'تعديل اسمي'), h('button', { onclick: unameModal }, 'تغيير اسم المستخدم'), h('button', { onclick: devicesModal }, 'أجهزتي'), h('button', { onclick: () => { umenu.open = false; deleteMyAccount(); } }, 'حذف حسابي'), h('button', { onclick: logout }, 'خروج')));
   document.body.classList.add('brand', 'lx'); themeApply(); hideSplash(); $('#app').replaceChildren(h('div', { class: 'shell' }, h('div', { class: 'mtop' }, h('button', { class: 'mbtn', id: 'dz-side-btn-m', 'aria-label': 'القائمة', onclick: dzSideToggle }, icon(IC.menu, 24)), h('button', { class: 'sys-search nav-search mtop-search', title: 'ابحث باسم أو كود أو لوحة، أو اسأل سؤال (Ctrl K)', onclick: () => globalSearch() }, icon(NAV_IC.search, 18), h('span', {}, 'بحث في كل النظام'), h('kbd', {}, 'Ctrl K')), ntfBell(), h('span', { class: 'sp' }), h('span', { class: 'mtop-user' }, (S.meta.user.name || S.meta.user.username))), h('div', { class: 'mshade', onclick: () => { $('.shell').classList.remove('open'); sideApply(); } }), h('nav', { class: 'side', onclick: (e) => { const a = e.target && e.target.closest ? e.target.closest('a') : null; if (a) $('.shell').classList.remove('open'); } },
     h('button', { class: 'side-burger', type: 'button', 'aria-label': 'فتح القائمة', onclick: dzSideToggle }, '☰'),
     h('button', { class: 'side-x', type: 'button', 'aria-label': 'قفل القائمة', onclick: () => $('.shell').classList.remove('open') }, '✕'),
@@ -702,6 +702,29 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && (modalEl |
 // ---------- router ----------
 // ===== شاشة مفاتيح API (تُضاف في public/app.js) =====
 // تتضاف الدالة دي قبل `async function route() {` مباشرة
+// 2026-12-15 (متطلب جوجل بلاي): حذف حسابي — مسار واحد لكل الأدوار. بيوضّح الموعد (٣٠ يوم) والموانع المالية.
+function deleteMyAccount() {
+  const box = h('div', {},
+    h('p', {}, 'طلب حذف حسابك نهائيًا. بنسجّل الطلب، وبنخرجك من كل الأجهزة. الحساب بيفضل شغال لحد يوم التنفيذ (٣٠ يوم)، وتقدر تلغي الطلب قبل التاريخ ده بالتواصل معانا.'),
+    h('p', { class: 'muted' }, 'اللي بيتمسح: بياناتك الشخصية، ومستنداتك، وأجهزتك، وجلساتك. اللي بيفضل: الفواتير وبوالص النقل والسجلات المحاسبية للمدة اللي القانون بيلزمنا بيها.'),
+    h('div', { class: 'field' }, h('label', {}, 'للتأكيد اكتب كلمة «حذف»'), (S._delIn = h('input', { type: 'text', autocomplete: 'off' }))),
+    (S._delErr = h('div', { class: 'err', style: 'line-height:1.7' })));
+  modal('حذف حسابي', box, [h('button', { class: 'btn danger', onclick: async () => {
+    S._delErr.textContent = '';
+    if (String(S._delIn.value).trim() !== 'حذف') { S._delErr.textContent = 'اكتب كلمة «حذف» في الخانة للتأكيد.'; return; }
+    try {
+      const r = await api('account-deletion-self', { method: 'POST', body: { confirm: 'حذف' } });
+      closeModal();
+      toast('اتسجل طلب حذف حسابك — التنفيذ يوم ' + String(r.due_at || '').slice(0, 10));
+      setTimeout(() => { try { logout(); } catch (e) {} }, 2600);
+    } catch (e) {
+      const d = (e && e.data) || {};
+      if (d.blocks && d.blocks.length) S._delErr.textContent = d.alternative || ('مش هنقدر ننفّذ الحذف دلوقتي: ' + d.blocks.map(b => b.why + ' (' + b.n + ')').join(' · '));
+      else S._delErr.textContent = tr(e.message);
+    }
+  } }, 'أكّد طلب الحذف')], 560);
+}
+
 // 2026-12-14 (قرار main): شاشة طلبات حذف الحساب — موافقتان من موظفين مختلفين + تنفيذ بعد الموعد
 async function pageAcctDel(main) {
   main.textContent = '';
@@ -718,10 +741,11 @@ async function pageAcctDel(main) {
       try { const r = await api(path, { method: 'POST', body: id ? { id: id } : {} }); toast(msg); if (r && r.job) toast('اتفحص ' + r.job.checked + ' طلب — اتنفّذ ' + r.job.executed.length + ' · اتأجل ' + r.job.failed.length + ' · اتخطى ' + r.job.skipped.length); draw(); }
       catch (e) { toast(tr(e.message)); }
     };
+    const canExecRole = !!(S.meta && S.meta.user && (S.meta.user.role === 'admin' || S.meta.user.is_owner));   // قرار محمد: التنفيذ للمالك أو مدير النظام، التنفيذي بيشوف بس
     const row = (r) => {
       const ap = [r.appr1, r.appr2].filter(Boolean);
       const manual = String(r.source || '') === 'staff';
-      const canExec = !r.executed_at && ap.length >= 2 && (r.due_passed || manual);
+      const canExec = canExecRole && !r.executed_at && ap.length >= 2 && (r.due_passed || manual);
       return h('tr', {},
         h('td', {}, '#' + r.id),
         h('td', {}, r.username || '—', h('div', { class: 'muted', style: 'font-size:.85em' }, (r.contact || '') + ' · ' + (r.source || ''))),
@@ -9910,7 +9934,7 @@ function drawDriver() {
   const d = DRV.home, m = S.meta, t = d.current; const tripLine = (x) => h('div', { class: 'ship', style: 'cursor:default' }, h('div', { class: 'ship-h' }, h('b', {}, tripTitle(x)), h('span', { class: 'badge', style: 'background:' + (PSTATUS[x.cancelled ? 'ملغاة' : x.status] || '#eee') }, x.cancelled ? 'ملغاة' : x.status), x.pod ? h('span', { class: 'badge', style: 'background:#C6EFCE' }, 'إثبات التسليم مرفوع') : null), h('div', { class: 'muted' }, [x.code, fmtDate(x.start_date), x.truck ? 'عربية ' + x.truck : '', x.plate ? 'شاحنة ' + x.plate : '', x.cargo].filter(Boolean).join(' • ')), x.can_pod ? podButton(x) : null, x.status === 'تم التسليم' ? ratingBox(x.code, 'driver') : null);
   const nx = t && t.next ? DRV_NEXT[t.next] : null;
   mount(h('div', { class: 'portal' },
-    h('header', { class: 'dz-top' }, brandLogo('#/', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); }), h('div', { class: 'dz-sub' }, d.driver.name, h('small', {}, 'سائق' + (d.driver.driver_code ? ' · ' + d.driver.driver_code : '') + (d.driver.username ? ' · ' + d.driver.username : ''))), h('span', { class: 'sp' }), h('button', { type: 'button', class: 'btn ghost sm asst-hbtn', title: 'المساعد', onclick: () => assistToggle() }, '💬'), prefsBar('compact'), h('button', { class: 'btn ghost sm', onclick: changePw }, 'كلمة المرور'), h('button', { class: 'btn ghost sm', onclick: logout }, 'خروج')),
+    h('header', { class: 'dz-top' }, brandLogo('#/', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); }), h('div', { class: 'dz-sub' }, d.driver.name, h('small', {}, 'سائق' + (d.driver.driver_code ? ' · ' + d.driver.driver_code : '') + (d.driver.username ? ' · ' + d.driver.username : ''))), h('span', { class: 'sp' }), h('button', { type: 'button', class: 'btn ghost sm asst-hbtn', title: 'المساعد', onclick: () => assistToggle() }, '💬'), prefsBar('compact'), h('button', { class: 'btn ghost sm', onclick: changePw }, 'كلمة المرور'), h('button', { class: 'btn ghost sm', onclick: () => deleteMyAccount() }, 'حذف حسابي'), h('button', { class: 'btn ghost sm', onclick: logout }, 'خروج')),
     h('main', { class: 'p-main' },
       drvLinkPanel(),
       t ? h('div', { class: 'panel drv-trip' }, h('small', { class: 'muted' }, 'رحلتك الحالية'), h('h3', {}, tripTitle(t)), h('div', { class: 'muted' }, [t.truck ? 'عربية ' + t.truck : '', t.plate ? 'الشاحنة ' + t.plate : '', t.cargo, t.tons ? t.tons + ' طن' : '', 'رحلة ' + t.code].filter(Boolean).join(' • ')), stepper(t, P_STAGES), chatBtn(t.code),
@@ -10296,7 +10320,7 @@ async function agentApp() {
     return h('div', { class: 'doc' }, h('div', { class: 'doc-h' }, h('b', {}, l)), h('div', { class: 'muted', style: 'font-size:.85em' }, 'الرابط مش بيتعرض هنا — اضغط «نسخ الرابط» وابعته زي ما هو، أو ابعته على واتساب على طول.'), h('div', { class: 'doc-a' }, h('button', { class: 'btn ghost sm', onclick: () => copyText(url) }, 'نسخ الرابط'), h('a', { class: 'btn wa sm', href: 'https://wa.me/?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, 'ابعته على واتساب'))); };
   AG_D = d;
   mount(h('div', { class: 'portal' },
-    h('header', { class: 'dz-top' }, brandLogo('#/', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); }), h('div', { class: 'dz-sub' }, a.name, h('small', {}, 'وكيل ديزل — ' + a.code)), h('span', { class: 'sp' }), prefsBar('compact'), h('button', { class: 'btn ghost sm', onclick: changePw }, 'كلمة المرور'), h('button', { class: 'btn ghost sm', onclick: logout }, 'خروج')),
+    h('header', { class: 'dz-top' }, brandLogo('#/', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); }), h('div', { class: 'dz-sub' }, a.name, h('small', {}, 'وكيل ديزل — ' + a.code)), h('span', { class: 'sp' }), prefsBar('compact'), h('button', { class: 'btn ghost sm', onclick: changePw }, 'كلمة المرور'), h('button', { class: 'btn ghost sm', onclick: () => deleteMyAccount() }, 'حذف حسابي'), h('button', { class: 'btn ghost sm', onclick: logout }, 'خروج')),
     h('main', { class: 'p-main ag-grid' },
       agNav(),
       a.status !== 'نشط' ? h('div', { class: 'asst-chk warn' }, 'حساب الوكالة موقوف حالياً. تواصل مع الشركة.') : null,
@@ -11636,7 +11660,7 @@ function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صف
         row('كلمة المرور', 'تقدر تغيّرها في أي وقت', h('button', { class: 'btn sm ghost', onclick: changePw }, 'تغيير')),
         row('الأجهزة الداخلة', `${s.sessions || 1} جلسة مفتوحة على حسابك`, h('button', { class: 'btn sm ghost', onclick: () => devicesModal('portal') }, 'الأجهزة')),
         row('آخر دخول', s.last_login ? fmtCairo(s.last_login) : 'مش مسجّل', null),
-        row('حذف حسابي', 'بنوقف حسابك عن الدخول فورًا، وبنحتفظ بالمستندات المالية والمحاسبية للمدة اللي القانون بيلزمنا بيها. بياناتك الشخصية الظاهرة بتتشال.', (PORTAL.home && PORTAL.home.perms && PORTAL.home.perms.owner) ? h('button', { class: 'btn sm danger', onclick: () => { const box = h('div', {}, h('p', {}, 'بنوقف حسابك عن الدخول فورًا، وبنحتفظ بالمستندات المالية والمحاسبية للمدة اللي القانون بيلزمنا بيها. بياناتك الشخصية الظاهرة بتتشال.'), h('p', { class: 'muted' }, 'الخطوة دي مش بتمسح رحلاتك ولا فواتيرك ولا حركاتك المالية.'), h('div', { class: 'field' }, h('label', {}, 'للتأكيد اكتب كلمة «حذف»'), (PORTAL.delIn = h('input', { type: 'text', autocomplete: 'off' }))), (PORTAL.delErr = h('div', { class: 'err' }))); modal('حذف الحساب', box, [h('button', { class: 'btn danger', onclick: async () => { PORTAL.delErr.textContent = ''; if (String(PORTAL.delIn.value).trim() !== 'حذف') { PORTAL.delErr.textContent = 'اكتب كلمة «حذف» في الخانة للتأكيد.'; return; } try { await api('portal/account/delete', { method: 'POST', body: { confirm: 'حذف' } }); closeModal(); toast('اتوقف الحساب واتسجل طلب الحذف'); S.meta = null; PORTAL.home = null; location.hash = ''; setTimeout(() => location.reload(), 1200); } catch (e) { PORTAL.delErr.textContent = tr(e.message); } } }, 'أكّد حذف الحساب')], 560); } }, 'حذف الحساب') : null),
+        row('حذف حسابي', 'بنسجّل طلب حذف وبنخرجك من كل الأجهزة. حسابك بيفضل شغال لحد يوم التنفيذ (٣٠ يوم)، وتقدر تلغي الطلب قبل كده. بنحتفظ بالفواتير وبوالص النقل والسجلات المحاسبية للمدة اللي القانون بيلزمنا بيها.', (PORTAL.home && PORTAL.home.perms && PORTAL.home.perms.owner) ? h('button', { class: 'btn sm danger', onclick: () => { const box = h('div', {}, h('p', {}, 'بنسجّل طلب حذف وبنخرجك من كل الأجهزة. حسابك بيفضل شغال لحد يوم التنفيذ (٣٠ يوم)، وتقدر تلغي الطلب قبل كده. بنحتفظ بالفواتير وبوالص النقل والسجلات المحاسبية للمدة اللي القانون بيلزمنا بيها.'), h('p', { class: 'muted' }, 'الخطوة دي مش بتمسح رحلاتك ولا فواتيرك ولا حركاتك المالية.'), h('div', { class: 'field' }, h('label', {}, 'للتأكيد اكتب كلمة «حذف»'), (PORTAL.delIn = h('input', { type: 'text', autocomplete: 'off' }))), (PORTAL.delErr = h('div', { class: 'err' }))); modal('حذف الحساب', box, [h('button', { class: 'btn danger', onclick: async () => { PORTAL.delErr.textContent = ''; if (String(PORTAL.delIn.value).trim() !== 'حذف') { PORTAL.delErr.textContent = 'اكتب كلمة «حذف» في الخانة للتأكيد.'; return; } try { const rq = await api('portal/account/delete', { method: 'POST', body: { confirm: 'حذف' } }); closeModal(); toast('اتسجل طلب الحذف — التنفيذ يوم ' + String(rq.due_at || '').slice(0, 10)); S.meta = null; PORTAL.home = null; location.hash = ''; setTimeout(() => location.reload(), 1200); } catch (e) { PORTAL.delErr.textContent = tr(e.message); } } }, 'أكّد حذف الحساب')], 560); } }, 'حذف الحساب') : null),
         row('تفضيلات الإشعارات', 'اختار أنواع الإشعارات اللي توصلك: عروض الأسعار، الرحلات، الفواتير، أمان الحساب', h('button', { class: 'btn sm ghost', onclick: () => notifPrefsModal() }, 'اختار')),
         row('تصدير بياناتي', 'تنزيل ملف فيه بيانات حسابك وطلباتك وأسماء مستنداتك', h('a', { class: 'btn sm ghost', href: '/api/portal/export' }, 'تنزيل')),
         row('خروج من كل الأجهزة', 'يقفل كل الجلسات التانية ويخلّي الجلسة اللي انت عليها', h('button', { class: 'btn sm danger', onclick: async () => { if (!await askConfirm('تقفل كل الجلسات التانية على حسابك؟')) return; try { const r = await api('portal/me/logout-all', { method: 'POST', body: {} }); toast('اتقفلت ' + (r.n || 0) + ' جلسة'); setTab('sec'); } catch (e) { toast(tr(e.message), true); } } }, 'اقفلهم')));

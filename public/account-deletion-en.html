@@ -140,7 +140,8 @@ footer a{color:var(--link)}
     if(code.length!==6){say('The code is 6 digits.',false);return;}
     post('/api/account-deletion-request/verify',{contact:contact,code:code,note:(document.getElementById('dnote').value||'').trim()}).then(function(r){
       if(r.s!==200){say((r.j&&r.j.error)||'Wrong or expired code.',false);return;}
-      say('Request #'+r.j.id+' registered. It runs 30 days after the request date, and we will notify you 3 days before.',true);
+      var bl=(r.j&&r.j.blocks)||[];
+      say('Request #'+r.j.id+' received. Deletion runs 30 days after the request date, and we email you 3 days before.'+(bl.length?' Note: the account has open obligations ('+bl.map(function(x){return x.why+' ('+x.n+')';}).join(' · ')+'). Deletion is on hold until they are cleared; financial records stay as they are.':''),true);
       step2.style.display='none';
     }).catch(function(){say('Connection problem. Try again.',false);});
   };
