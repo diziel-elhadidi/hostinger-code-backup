@@ -516,7 +516,7 @@ const ACC_BG = { pending_owner: '#FFE699', pending_driver: '#F8CBAD', rejected_o
 function accOf(x) { return (x && (x.accept ? x.accept.state : x.accept_state)) || null; }
 function accLabel(x) { const st = accOf(x); return st && ACCEPT_AR[st] ? ACCEPT_AR[st] : null; }
 function accPending(x) { const st = accOf(x); return st === 'pending_owner' || st === 'pending_driver'; }
-const NAV = [['dashboard', 'لوحة التحكم'], ['openitems', 'المفتوح'], ['invites', 'حملات الدعوة'], ['depts', 'الأقسام'], ['approvals', 'الموافقات'], ['documents', 'المستندات'], ['emailcenter', 'الإيميلات'], ['agents-registry', 'أساس الوكلاء'], ['tasks', 'المهام'], ['decisions', 'القرارات'], ['ratings', 'تقييم الأطراف'], ['offers', 'الطلبات والعروض'], ['contracts', 'عروض عقود'], ['opencontracts', 'عقود مفتوحة'], ['workorders', 'أوامر الشغل'], ['quotes', 'عروض أسعار الملاك'], ['squotes', 'عروض الأسعار للعملاء'], ['pricelog', 'سجل أسعار السوق'], ['operations', 'العمليات المنفذة'], ['places', 'الأماكن'], ['placeshub', 'المقر والفروع'], ['hq', 'المقر'], ['reviews', 'المراجعات'], ['cargotypes', 'أنواع البضاعة'], ['opsboard', 'لوحة العمليات'], ['fleet', 'جاهزية الأسطول'], ['axleloads', 'حدود الحمولة (ملحق أ)'], ['waybills', 'بوالص الشحن المكتملة'], ['tracking', 'خريطة التتبع'], ['pricing', 'التسعير'], ['shortages', 'العجز'], ['sos', 'الطوارئ'], ['incidents', 'النزاعات والحوادث'], ['links', 'ربط السواق بالعربية'], ['trucks', 'الشاحنات (القاطرات)'], ['trailers', 'المقطورات'], ['drivers', 'السائقين'], ['clients', 'العملاء'], ['suppliers', 'الملاك والوكلاء'], ['leads', 'العملاء المحتملون'], ['interactions', 'سجل التواصل'], ['ledger', 'الحسابات'], ['custody', 'سجل العُهد'], ['rent_bills', 'فواتير الإيجار'], ['tax', 'الضرايب'], ['journal', 'دفتر اليومية'], ['bank', 'المطابقة البنكية'], ['invoices', 'الفواتير'], ['installments', 'الأقساط'], ['trialbal', 'ميزان المراجعة'], ['income', 'قائمة الدخل'], ['cashproj', 'التوقعات النقدية'], ['sitestats', 'استخدام الموقع'], ['intlprices', 'أسعار النقل الدولي'], ['balancesheet', 'المركز المالي'], ['cashbook', 'دفتر الخزينة'], ['statement', 'كشف حساب'], ['expenses', 'المصروفات العامة'], ['supplier_change_requests', 'طلبات تغيير المالك'], ['employees', 'الموظفين'], ['testcreds', 'حسابات التيست'], ['dashapp', 'الداشبورد'], ['testsite', 'نسخة التيست']];
+const NAV = [['dashboard', 'لوحة التحكم'], ['openitems', 'المفتوح'], ['invites', 'حملات الدعوة'], ['depts', 'الأقسام'], ['approvals', 'الموافقات'], ['documents', 'المستندات'], ['emailcenter', 'الإيميلات'], ['agents-registry', 'أساس الوكلاء'], ['tasks', 'المهام'], ['decisions', 'القرارات'], ['ratings', 'تقييم الأطراف'], ['offers', 'الطلبات والعروض'], ['contracts', 'عروض عقود'], ['opencontracts', 'عقود مفتوحة'], ['workorders', 'أوامر الشغل'], ['quotes', 'عروض أسعار الملاك'], ['squotes', 'عروض الأسعار للعملاء'], ['pricelog', 'سجل أسعار السوق'], ['operations', 'العمليات المنفذة'], ['places', 'الأماكن'], ['placeshub', 'المقر والفروع'], ['hq', 'المقر'], ['reviews', 'المراجعات'], ['cargotypes', 'أنواع البضاعة'], ['opsboard', 'لوحة العمليات'], ['fleet', 'جاهزية الأسطول'], ['axleloads', 'حدود الحمولة (ملحق أ)'], ['waybills', 'بوالص الشحن المكتملة'], ['tracking', 'خريطة التتبع'], ['pricing', 'التسعير'], ['shortages', 'العجز'], ['sos', 'الطوارئ'], ['share', 'المشاركة الحية'], ['incidents', 'النزاعات والحوادث'], ['links', 'ربط السواق بالعربية'], ['trucks', 'الشاحنات (القاطرات)'], ['trailers', 'المقطورات'], ['drivers', 'السائقين'], ['clients', 'العملاء'], ['suppliers', 'الملاك والوكلاء'], ['leads', 'العملاء المحتملون'], ['interactions', 'سجل التواصل'], ['ledger', 'الحسابات'], ['custody', 'سجل العُهد'], ['rent_bills', 'فواتير الإيجار'], ['tax', 'الضرايب'], ['journal', 'دفتر اليومية'], ['bank', 'المطابقة البنكية'], ['invoices', 'الفواتير'], ['installments', 'الأقساط'], ['trialbal', 'ميزان المراجعة'], ['income', 'قائمة الدخل'], ['cashproj', 'التوقعات النقدية'], ['sitestats', 'استخدام الموقع'], ['intlprices', 'أسعار النقل الدولي'], ['balancesheet', 'المركز المالي'], ['cashbook', 'دفتر الخزينة'], ['statement', 'كشف حساب'], ['expenses', 'المصروفات العامة'], ['supplier_change_requests', 'طلبات تغيير المالك'], ['employees', 'الموظفين'], ['testcreds', 'حسابات التيست'], ['dashapp', 'الداشبورد'], ['testsite', 'نسخة التيست']];
 const ADMIN_NAV = [['devdocs', 'الخطط'], ['agents', 'وكلاء ديزل'], ['users', 'المستخدمين'], ['settings', 'الإعدادات'], ['automation', 'الأتمتة'], ['audit', 'سجل التدقيق'], ['actlog', 'سجل النشاط'], ['security', 'الأمان والتوثيق'], ['itperms', 'صلاحيات IT'], ['partners', 'الشركاء'], ['demo', 'بيانات العرض'], ['nlog', 'سجل الأرقام'], ['liccalc', 'حاسبة التراخيص'], ['sysdec', 'سجل القرارات'], ['backup', 'النسخ الاحتياطي'], ['apikeys', 'مفاتيح API'], ['leads-import', 'استيراد العملاء المحتملين'], ['accounts-import', 'مسح القاعدة القديمة (الحسابات)']];
 // الأطراف جدول واحد في البيانات، لكن في القائمة مفصولين: العملاء تحت المبيعات، والملاك والوكلاء والبروكر مع الأسطول
 const PARTY_VIEWS = { clients: { title: 'العملاء', is: (t) => String(t || '').startsWith('عميل') }, suppliers: { title: 'الملاك والوكلاء والبروكر', is: (t) => !String(t || '').startsWith('عميل') } };
@@ -570,7 +570,7 @@ function shell() {
   const m = S.meta; const E = m.entities; const cur = location.hash.replace(/^#\//, '').split('/')[0] || 'dashboard'; const LBL = Object.fromEntries([...NAV, ...ADMIN_NAV, ['parties', 'الأطراف']]);
   const DENY = { accountant: ['pricing', 'pricelog', 'ratings', 'clients', 'interactions', 'placeshub'], fin_mgr: ['placeshub'], operations: ['contracts', 'quotes', 'employees'] };   // تضييق صلاحيات 7 ديسمبر: شاشات ممنوعة بالاسم لكل دور
   const _allowedBase = (k) => (m.user.role === 'reviewer' ? ['dashboard','tasks','opslog','audit','actlog','trialbal','income','balancesheet','tax','journal','aging','statement'].includes(k) : (DENY[m.user.role] || []).indexOf(k) >= 0 ? false : HR_ALLOW[k] ? HR_ALLOW[k](m.user) : k === 'docs' ? true : k === 'emailcenter' ? true : k === 'agents-registry' ? true : k === 'driverdocs' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(m.user.role)) : k === 'faceapprovals' ? ['admin', 'executive', 'data', 'operations'].includes(m.user.role) : k === 'incomplete' ? ['admin', 'executive', 'data', 'sales'].includes(m.user.role) : k === 'acquirers' ? ['admin', 'executive', 'data', 'sales'].includes(m.user.role) : k === 'growth' ? (['admin', 'executive', 'data', 'sales'].includes(m.user.role) || !!m.user.finance) : k === 'ctrtpl' ? ['admin', 'executive', 'ops_mgr'].includes(m.user.role) : k === 'features' ? ['admin', 'executive', 'sales', 'ops_mgr'].includes(m.user.role) : k === 'dashboard' ? true : k === 'openitems' ? true : k === 'datagaps' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr', 'data', 'acc_mgr', 'accountant'].includes(m.user.role)) : k === 'opencontracts' ? (!!m.user.is_owner || ['admin', 'executive', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'].includes(m.user.role)) : k === 'bank' ? (!!m.user.finance || !!m.user.money_boss) : (k === 'invoices' || k === 'installments') ? (!!m.user.finance || !!m.user.money_boss) : k === 'invites' ? !!m.user.is_owner : k === 'depts' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'documents' ? true : k === 'changelog' ? true : k === 'library' ? true : k === 'reviews' ? true : k === 'ledger' ? !!E.ledger : PARTY_VIEWS[k] ? !!E.parties && (m.user.party_sides || []).includes(k) : k === 'workorders' ? !!(E.offers && E.operations) : ['journal', 'tax', 'trialbal', 'income', 'cashproj', 'balancesheet', 'cashbook', 'aging'].includes(k) ? !!m.user.finance : k === 'statement' ? !!(E.ledger || m.user.role === 'sales') : k === 'my2fa' ? true : k === 'twofaadmin' ? ['admin', 'executive'].includes(m.user.role) : k === 'mapplan' ? ['admin', 'executive'].includes(m.user.role) : k === 'fleet' ? !!E.trucks : k === 'tracking' || k === 'waybills' || k === 'opsboard' || k === 'bol' ? !!E.operations : k === 'approvals' ? !!m.user.approves : k === 'ratings' ? !!(m.user.rating_tabs && m.user.rating_tabs.length) : k === 'pricing' ? !!m.user.sees_prices : k === 'quotes' ? !!m.user.quotes : k === 'squotes' ? !!m.user.sales_quotes : k === 'pricelog' ? !!(m.user.price_log && m.user.price_log.length) : k === 'agentroom' ? !!(m.user.manager || m.user.finance || m.user.role === 'data') : k === 'agents' ? !!(m.user.manager || m.user.finance || m.user.role === 'data') : k === 'testcreds' ? m.user.role === 'admin' : k === 'security' ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.health) : k === 'apikeys' ? ['admin', 'executive'].includes(m.user.role) : k === 'itperms' ? !!m.user.is_owner : k === 'partners' ? !!m.user.is_owner : ['audit', 'actlog'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.actlog) : k === 'demo' ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.demo) : ['backup'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.backup) : ['leads-import', 'accounts-import'].includes(k) ? m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.import) : k === 'users' ? m.user.role === 'admin' : k === 'sysdec' ? (m.user.role === 'admin' || ['view', 'manage'].includes(((m.user.partner || {}).sections || {}).risks)) : k === 'sitestats' || k === 'intlprices' || k === 'automation' ? ['admin', 'executive'].includes(m.user.role) : ['devdocs', 'devplan', 'plans', 'plan'].includes(k) ? true : k === 'settings' ? (m.user.role === 'executive' || (m.user.role === 'admin' && (!m.user.it_perms || m.user.it_perms.settings))) : (k === 'devicesmap' || k === 'opslog') ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(m.user.role)) : k === 'requests' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'decisions' ? (!!m.user.is_owner || !!m.user.hq_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'hq' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role)) : k === 'toolshub' ? ['admin', 'executive'].includes(m.user.role) : k === 'dashapp' ? true : k === 'testsite' ? ['admin', 'executive'].includes(m.user.role) : k === 'links' ? ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations'].includes(m.user.role) : !!E[k]);
-const allowed = (k) => (k === 'acctdel' ? ['admin', 'executive'].includes(m.user.role) : k === 'sos' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(m.user.role)) : _allowedBase(k));
+const allowed = (k) => (k === 'acctdel' ? ['admin', 'executive'].includes(m.user.role) : k === 'sos' ? (!!m.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'].includes(m.user.role)) : k === 'share' ? ['portal', 'applicant', 'driver', 'agent'].indexOf(m.user.role) < 0 : _allowedBase(k));
   const accPill = (k) => k === 'ledger' && S.pills ? ACC_TABS.reduce((a, [t]) => a + (+S.pills[t] || 0), 0) || null : S.pills && S.pills[k];   // الحسابات: صفحة واحدة لتلات تبويبات، والرقم مجموعهم
   const link = (k) => h('a', { title: LBL[k] || k, href: k === 'twofaadmin' ? '/twofa.html' : k === 'dashapp' ? '/api/sso/dash' : k === 'testsite' ? '/api/sso/test' : k === 'changelog' ? '/changelog.html' : k === 'library' ? '/docs.html' : '#/' + (k === 'ledger' ? (ACC_TABS.find(([t]) => E[t]) || ['ledger'])[0] : k), class: cur === k || (k === 'ledger' && ACC_TABS.some(([t]) => t === cur)) || (cur === 'party' && k === (S.partyNav || 'clients')) || (k === 'approvals' && cur === 'signups') ? 'on' : '' }, icon(NAV_IC[k] || NAV_IC.offers, 19), h('span', { class: 'lb' }, LBL[k]), accPill(k) ? h('span', { class: 'pill', title: PILL_TIP[k] || '' }, accPill(k)) : null);
   // الأقسام بتتفتح واحد واحد: فتح قسم يقفل اللي قبله، والقسم اللي فيه الصفحة الحالية بيتفتح لوحده
@@ -586,6 +586,7 @@ const allowed = (k) => (k === 'acctdel' ? ['admin', 'executive'].includes(m.user
     h('button', { class: 'side-x', type: 'button', 'aria-label': 'قفل القائمة', onclick: () => $('.shell').classList.remove('open') }, '✕'),
     h('div', { class: 'brand' }, brandLogo('#/dashboard', () => { location.hash = '#/dashboard'; $('.shell')?.classList.remove('open'); }), h('small', {}, m.settings.company_name)),  groups,   // البحث العام في القايمة الجانبية، عشان ميتلخبطش مع بحث الصفحة
     m.settings.emergency_whatsapp ? h('div', { class: 'sosnav' }, waButton(m.settings.emergency_whatsapp, 'واتساب الطوارئ', `طوارئ - ${m.user.name}: `)) : null,
+    shareIndicator(),
     h('div', { class: 'user' }, h('div', { class: 'u-n', style: 'flex-direction:row;align-items:center;gap:8px' }, avatarEl(m.user, 34, ini), h('div', { style: 'display:flex;flex-direction:column;gap:1px' }, who.name, h('small', { dir: 'ltr', style: 'text-align:start' }, who.line1), h('small', {}, who.role))), prefsBar('in-nav'), h('div', { class: 'u-acts' }, h('button', { class: 'btn sm u-btn wide', onclick: changePw }, icon(NAV_IC.pw, 16), h('span', {}, 'تغيير كلمة المرور')), h('button', { class: 'btn ghost sm', onclick: nameModal }, icon(IC.user || NAV_IC.employees, 16), h('span', {}, 'اسمي')), h('button', { class: 'btn ghost sm', onclick: devicesModal }, icon(IC.app || NAV_IC.dashboard, 16), h('span', {}, 'أجهزتي')), h('button', { class: 'btn sm u-btn out wide', onclick: logout }, icon(NAV_IC.logout, 16), h('span', {}, 'خروج'))))),
     h('div', { class: 'sys-body' }, h('div', { class: 'sys-top' }, h('button', { id: 'dz-side-btn', type: 'button', class: 'btn ghost sm dz-side-btn', 'aria-label': 'طوي القائمة', 'aria-expanded': 'true', title: 'طوي/فتح القائمة', onclick: dzSideToggle }, icon(IC.menu, 18)), h('button', { class: 'sys-search nav-search mtop-search', title: 'ابحث باسم أو كود أو لوحة، أو اسأل سؤال (Ctrl K)', onclick: () => globalSearch() }, icon(NAV_IC.search, 18), h('span', {}, 'بحث في كل النظام'), h('kbd', {}, 'Ctrl K')), h('button', { type: 'button', class: 'btn ghost sm dz-guide-hbtn', onclick: () => guideOpen() }, icon(IC.doc, 16), h('span', { class: 'g-lbl' }, 'دليل الخطوات')), ntfBell(), h('span', { class: 'sp' }), umenu), dzSecBar(), annBar(), appBanner(), h('main', { class: 'main', id: 'main' }))));
   sideApply();
@@ -799,6 +800,101 @@ async function pageSos(main, code) {
   };
   await draw();
   timer = setInterval(() => { if (!document.body.contains(wrap)) { clearInterval(timer); return; } if (document.hidden) return; draw().catch(() => {}); }, 20000);
+}
+
+// مؤشر المشاركة الحية في الشريط العلوي — بيقرا share/mine وبيوقف بضغطة
+function shareIndicator() {
+  const el = h('span', { class: 'share-ind' });
+  const paint = (d) => {
+    el.replaceChildren();
+    const cur = d && d.active; if (!cur) return;
+    el.append(h('a', { href: '#/share', title: 'مشاركة موقعك شغالة — اضغط للتفاصيل', style: 'display:inline-flex;align-items:center;gap:6px;background:#C6EFCE;color:#1a7f4b;border-radius:999px;padding:3px 8px;font-size:12px;font-weight:700;text-decoration:none' },
+      '● مشاركة شغالة',
+      h('button', { class: 'btn ghost sm', style: 'padding:2px 8px;font-size:11px', onclick: async (e) => { e.preventDefault(); e.stopPropagation(); try { await api('share/stop', { method: 'POST', body: { reason: 'إيقاف من الشريط' } }); toast('اتوقفت المشاركة'); paint(null); } catch (x) { toast(tr(x.message), true); } } }, 'إيقاف')));
+  };
+  const tick = async () => { if (!document.body.contains(el)) return; try { paint(await api('share/mine')); } catch (e) {} };
+  setTimeout(tick, 1500); setInterval(tick, 45000);
+  return el;
+}
+// ---------- المشاركة الحية (2026-12-15، عقد المشاركة): تقرا share/mine، وزر مشاركة/إيقاف فوري ----------
+function geoNow() {
+  return new Promise((ok) => {
+    try {
+      if (!navigator.geolocation) return ok({ error: 'المتصفح ده مش بيدعم تحديد الموقع.' });
+      navigator.geolocation.getCurrentPosition(
+        (pos) => ok({ lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy != null ? Math.round(pos.coords.accuracy) : null }),
+        (err) => ok({ error: err && err.code === 1 ? 'لازم تسمح للمتصفح بالوصول لموقعك عشان تشارك.' : 'مقدرناش نجيب موقعك دلوقتي.' }),
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+    } catch (e) { ok({ error: 'مقدرناش نجيب موقعك.' }); }
+  });
+}
+const shareAge = (sec) => (sec == null ? '—' : sec < 90 ? Math.round(sec) + ' ثانية' : Math.round(sec / 60) + ' دقيقة');
+
+async function pageShare(main) {
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'المشاركة الحية'), h('span', { class: 'sp' })));
+  const box = h('div', {}); main.append(box);
+  const draw = async () => {
+    box.replaceChildren(h('div', { class: 'muted' }, 'بيحمّل…'));
+    let d; try { d = await api('share/mine'); } catch (e) { box.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
+    const cur = d && d.active;
+    const last = d && d.last;
+    const err = h('div', { class: 'err' });
+    if (cur) {
+      box.replaceChildren(h('div', { class: 'card', style: 'padding:14px' },
+        h('div', { class: 'bar', style: 'justify-content:space-between;align-items:center;flex-wrap:wrap' },
+          h('b', {}, 'مشاركة شغالة · ' + cur.code),
+          h('span', { class: 'badge', style: 'background:#C6EFCE;color:#1a7f4b' }, cur.status_ar || 'شغالة')),
+        h('div', { class: 'grid', style: 'margin-top:10px' },
+          h('div', {}, h('b', {}, 'الجمهور'), h('div', {}, cur.audience_ar || cur.audience)),
+          h('div', {}, h('b', {}, 'النقلة'), h('div', { dir: 'ltr' }, cur.op || 'بدون نقلة')),
+          h('div', {}, h('b', {}, 'آخر موقع'), h('div', { dir: 'ltr' }, cur.lat != null ? (cur.lat + ',' + cur.lng) : 'لسه مفيش')),
+          h('div', {}, h('b', {}, 'عدد النبضات'), h('div', {}, String(cur.pings || 0))),
+          h('div', {}, h('b', {}, 'آخر نبضة'), h('div', {}, shareAge(cur.age_seconds) + ' قبل كده')),
+          h('div', {}, h('b', {}, 'بدأت'), h('div', { dir: 'ltr' }, fmtAt(cur.started_at)))),
+        h('div', { class: 'bar', style: 'margin-top:12px;flex-wrap:wrap;gap:8px' },
+          h('button', { class: 'btn', onclick: async (e) => {
+            e.target.disabled = true;
+            const g = await geoNow(); if (g.error) { err.textContent = g.error; e.target.disabled = false; return; }
+            try { await api('share/ping', { method: 'POST', body: { lat: g.lat, lng: g.lng, acc: g.acc } }); toast('اتبعت موقعك'); draw(); }
+            catch (x) { err.textContent = tr(x.message); e.target.disabled = false; }
+          } }, 'ابعت موقعي الآن'),
+          h('button', { class: 'btn danger', onclick: async (e) => {
+            const why = prompt('سبب الإيقاف (اختياري):', ''); if (why === null) return;
+            e.target.disabled = true;
+            try { await api('share/stop', { method: 'POST', body: { reason: why } }); toast('اتوقفت المشاركة'); draw(); }
+            catch (x) { err.textContent = tr(x.message); e.target.disabled = false; }
+          } }, 'إيقاف فوري'),
+          cur.lat != null ? h('a', { class: 'btn ghost', href: 'https://maps.google.com/?q=' + cur.lat + ',' + cur.lng, target: '_blank', rel: 'noopener' }, 'موقعي على جوجل') : null),
+        err));
+      return;
+    }
+    // مفيش مشاركة: نجهز البدء
+    let ops = []; try { const r = await api('operations'); ops = (Array.isArray(r) ? r : (r && r.rows) || []).filter(o => ['جاري التنفيذ', 'تم التحميل', 'في الطريق'].includes(String(o.status || ''))).slice(0, 60); } catch (e) { ops = []; }
+    const opSel = h('select', {}, h('option', { value: '' }, '— بدون نقلة (الجمهور: الأوبريشن بس) —'), ops.map(o => h('option', { value: o.code }, o.code + ' · ' + (o.from_place || '') + ' ← ' + (o.to_place || ''))));
+    const audSel = h('select', { disabled: true }, h('option', { value: '' }, 'حسب قاعدة النقلة'), h('option', { value: 'ops' }, 'الأوبريشن بس (تضييق)'));
+    opSel.onchange = () => { audSel.disabled = !opSel.value; };
+    const start = async (withGeo) => {
+      err.textContent = '';
+      let body = { op: opSel.value || '' };
+      if (audSel.value) body.audience = audSel.value;
+      if (withGeo) { const g = await geoNow(); if (g.error) { err.textContent = g.error; return; } body.lat = g.lat; body.lng = g.lng; body.acc = g.acc; }
+      try { const r = await api('share/start', { method: 'POST', body }); toast('المشاركة بدأت · ' + r.code + ' — ' + (r.audience_ar || r.audience)); draw(); }
+      catch (e) { err.textContent = tr(e.message); }
+    };
+    box.replaceChildren(h('div', { class: 'card', style: 'padding:14px' },
+      h('b', {}, 'ابدأ مشاركة موقعك'),
+      h('p', { class: 'muted', style: 'margin:6px 0;line-height:1.9' }, 'المشاركة بتخلي الأوبريشن يشوف موقعك الحالي، ولو اخترت نقلة بيشوفها كمان أطراف النقلة. الجمهور بيتحدد من السيرفر: فيه نقلة = الأوبريشن + أطراف النقلة، من غير نقلة = الأوبريشن بس. تقدر تضيّقه للأوبريشن بس، ومتقدرش توسّعه.'),
+      h('div', { class: 'grid' },
+        h('div', { class: 'field' }, h('label', {}, 'النقلة (اختياري)'), opSel),
+        h('div', { class: 'field' }, h('label', {}, 'الجمهور'), audSel)),
+      h('div', { class: 'bar', style: 'margin-top:12px;flex-wrap:wrap;gap:8px' },
+        h('button', { class: 'btn', onclick: () => start(true) }, 'شارك موقعي الآن'),
+        h('button', { class: 'btn ghost', onclick: () => start(false) }, 'ابدأ بدون إرسال موقع'),
+        h('a', { class: 'btn ghost', href: '#/sos', onclick: () => {} }, 'شاشة الطوارئ')),
+      err,
+      last ? h('p', { class: 'muted', style: 'margin-top:12px' }, 'آخر مشاركة: ' + last.code + ' · ' + (last.status_ar || last.status) + (last.stopped_at ? ' · اتوقفت ' + fmtAt(last.stopped_at) : '')) : null));
+  };
+  await draw();
 }
 
 // 2026-12-15 (متطلب جوجل بلاي): حذف حسابي — مسار واحد لكل الأدوار. بيوضّح الموعد (٣٠ يوم) والموانع المالية.
@@ -1218,6 +1314,7 @@ async function route() {
     else if (k === 'users' && S.meta.user.role === 'admin') await pageUsers(main);
     else if (k === 'acctdel' && ['admin', 'executive'].includes(S.meta.user.role)) await pageAcctDel(main);
     else if (k === 'sos') await pageSos(main, parts[1] ? decodeURIComponent(parts[1]) : '');
+    else if (k === 'share') await pageShare(main);
     else if (k === 'employee' && parts[1]) await pageEmployee(main, decodeURIComponent(parts[1]));
     else if (k === 'myhr' && HR_ALLOW.myhr(S.meta.user)) await pageMyHR(main);
     else if (k === 'attendance' && HR_ALLOW.attendance(S.meta.user)) await pageAttendance(main);
