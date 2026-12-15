@@ -120,6 +120,10 @@ function requestLink({ kind, truck, driver, to_party, side, note, user, ip }) {
   const t = truck ? truckOf(truck) : null;
   if ((kind === 'owner_truck' || kind === 'agent_truck') && !t) throw Object.assign(new Error('العربية مش موجودة'), { status: 404 });
   if (kind === 'driver_truck' && !driver) throw Object.assign(new Error('حدد السواق'), { status: 400 });
+  if (kind === 'agent_truck' && t) {
+    const adm1 = ['admin', 'executive'].includes(String((user && user.role) || ''));
+    if (!adm1 && !isRealOwner(truck, user)) throw Object.assign(new Error('تعيين الوكيل من مالك العربية بس'), { status: 403 });
+  }
   const code = nextCode('link_requests', 'LK');
   const at = now();
   const rid = 'linkreq-' + code;
@@ -151,10 +155,11 @@ function decideLink({ id, ok, note, user, ip }) {
   const t = r.truck ? truckOf(r.truck) : null;
   // قاعدة ١: ربط عربية ملك غيره لازم موافقة المالك
   if (r.kind === 'agent_truck' && t) {
-    const ownerSide = [t.owner1, t.owner2].filter(Boolean);
-    const isOwner = ownerSide.includes(user.party);
-    if (!ok && !isOwner && user.role !== 'admin' && user.role !== 'executive') throw Object.assign(new Error('الرفض من المالك أو الإدارة'), { status: 403 });
-    if (ok && !isOwner && !['admin', 'executive'].includes(user.role)) throw Object.assign(new Error('ربط عربية ملك غيرك محتاج موافقة المالك'), { status: 403 });
+    const isOwner = isRealOwner(r.truck, user);
+    const isAdm = ['admin', 'executive'].includes(String(user.role || ''));
+    const isTargetAgent = !!r.to_party && String(user.party || '') === String(r.to_party) && String(r.side || '') === 'owner';
+    if (!ok && !isOwner && !isAdm && !isTargetAgent) throw Object.assign(new Error('الرفض من المالك أو الوكيل المعيّن أو الإدارة'), { status: 403 });
+    if (ok && !isOwner && !isAdm && !isTargetAgent) throw Object.assign(new Error('الموافقة من مالك العربية أو الوكيل اللي اتعيّن له'), { status: 403 });
   }
   const at = now();
   const status = ok ? 'مقبول' : 'مرفوض';
