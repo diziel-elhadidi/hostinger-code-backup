@@ -993,7 +993,7 @@ async function route(ctx) {
         const teamPerms = (src, base) => { const o = Object.assign({}, base); for (const k of Object.keys(PERM_LABELS)) if (k !== 'owner') o[k] = allowed.includes(k) && !!(src && src[k]); const allPm = ((D.getSettings().lists || {}).payment_methods) || []; if (src && Array.isArray(src.pay_methods)) { const pickPm = src.pay_methods.filter(m => allPm.includes(m)); if (pickPm.length && pickPm.length < allPm.length) o.pay_methods = pickPm; else delete o.pay_methods; } else delete o.pay_methods; return o; };
         if (!p[2]) {
           const name = String(b.name || '').trim().slice(0, 80); if (name.length < 3) throw bad('اكتب اسم الموظف');
-          if (D.db.prepare('SELECT COUNT(*) c FROM users WHERE role=? AND party=?').get(ROLE, party.code).c > MAX_TEAM) throw bad(`الحد الأقصى ${MAX_TEAM} حساب للمؤسسة. عطّل حساباً قديماً أو تواصل مع الشركة.`);
+          if (D.db.prepare('SELECT COUNT(*) c FROM users WHERE role=? AND party=?').get(ROLE, party.code).c > MAX_TEAM) throw require('./msgs').err('TEAM_LIMIT_REACHED', { max: MAX_TEAM }, bad);
           const em2 = String(b.email || '').trim().toLowerCase();   // قرار محمد 110220055: إيميل إجباري لكل حساب بوابة
           if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em2)) throw bad('إيميل الموظف إجباري — كود الدخول بيتبعت عليه.');
           if (D.db.prepare('SELECT 1 FROM users WHERE lower(email)=?').get(em2)) throw bad('الإيميل ده مستخدم على حساب تاني.');
@@ -1295,7 +1295,7 @@ async function route(ctx) {
         {   // p54h30 (PH-19-F22): منع طلب متطابق لسه تحت المراجعة من نفس العميل
           const nz = (v) => String(v == null ? '' : v).trim().toLowerCase(), same = ['from_place', 'to_place', 'cargo', 'tons', 'trucks_needed'];
           const dup = D.db.prepare("SELECT * FROM offers WHERE 1=1" + D.noTest('offers') + " AND client=? AND status='جديد'").all(party.code).find((r) => same.every((k) => nz(r[k]) === nz(b[k])));
-          if (dup) throw bad(`الطلب ده مسجّل عندنا بالفعل برقم ${dup.code} ولسه بيتراجع — مش محتاج تبعته تاني، هتلاقيه في «طلباتي». لو عايز طلب مختلف غيّر بياناته، ولو دي إعادة إرسال لنفس الطلب ابعت نفس Idempotency-Key.`);
+          if (dup) throw require('./msgs').err('ORDER_ALREADY_SUBMITTED', { code: dup.code }, bad);
         }
         { const pmList = payMethodsFor(u); if (b.pay_method && !pmList.includes(String(b.pay_method)) && !payMethodOk(String(b.pay_method))) { b._pay_method_raw = String(b.pay_method); delete b.pay_method; } else if (!b.pay_method) { try { const up0 = u.prefs ? JSON.parse(u.prefs) : {}; if (up0 && pmList.includes(up0.pay_method)) b.pay_method = up0.pay_method; } catch (e) {} } }   // 2026-12-06: طريقة الدفع من الحساب/الطلب
         // 2026-12-06 (تليجرام 67385248): بند العطلة والتصريح ومدة الرحلة
@@ -1707,7 +1707,7 @@ async function route(ctx) {
         const { out } = ctx.prepare('trucks', Object.assign(bodyIn, { supplier: party.code }), actor, null, { source: 'تطبيق' });
         let tl = null;
         if (hasTr) { const ID = require('./identity'); const k = ID.plateKey(tp); const ex = c.R.trailers.find(r => ID.plateKey(r.plate) === k);
-          if (ex && ex.supplier !== party.code) throw bad(`المقطورة ${tp} مسجّلة لمورد تاني`);
+          if (ex && ex.supplier !== party.code) throw require('./msgs').err('TRAILER_TAKEN_BY_SUPPLIER', { trailer: tp }, bad);
           if (ex) tl = { code: ex.code };
           else tl = ctx.prepare('trailers', { plate: tp, supplier: party.code, type: g('trailer_type'), len_m: g('trailer_len') || null, axles: g('trailer_axles') || null, license_exp: g('trailer_exp') || null }, actor, null, { source: 'تطبيق' }).out; }
         const code = D.tx(() => { let tcode = tl && tl.code; if (tl && !tl.code) tcode = D.insert('trailers', tl, u.username); if (tcode) out.trailer = tcode; const cc = D.insert('trucks', out, u.username);
