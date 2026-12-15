@@ -2858,13 +2858,9 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if (e === 'offers' || e === 'operations') creditGate(u, out, b, bad);   // credit-gate: عرض ونقلة
     const ntl = e === 'trucks' ? newTrailerFor(b, u, full) : null; let custOut = null, custCode = null;
     const code = D.tx(() => { if (ntl) out.trailer = D.insert('trailers', ntl, u.username); const c = D.insert(e, out, u.username); if (after) after(c);
+      // 2026-12-15 18:20 (main): تثبيت سماحية الميزان جوّه نفس معاملة الإنشاء — فشله يوقف الإنشاء (rollback)، مش يتسجل ويكمّل
+      if (e === 'operations') require('./weighmatch').freezeTol(c, u.username, { inTx: true });
       if (cust) { const pc = prepare('custody', Object.assign({ date: K.todayISO() }, cust, { operation: c }), u, null); custOut = pc.out; custCode = D.insert('custody', pc.out, u.username); if (pc.after) pc.after(custCode); } if (ntl) D.audit(u.username, 'trailer_new', 'trailers', out.trailer, { truck: c, plate: ntl.plate }); return c; });
-    // 2026-12-15 18:12 (main): سماحية الميزان بتتثبت على النقلة لحظة إنشائها — قبل ما تبدأ.
-    // بعد كده تعديل العرض ما بيغيّرش النقلة، والفشل بيتسجل في التدقيق واللوج (مش بيتبلع).
-    if (e === 'operations') {
-      try { require('./weighmatch').freezeTol(code, u.username); }
-      catch (err) { const _m = (err && err.message ? err.message : String(err)); console.error('weigh_tol_freeze_failed ' + code + ': ' + _m); try { D.audit(u.username, 'weigh_tol_freeze_failed', 'operations', code, { err: _m }); } catch (e3) {} }
-    }
     if (e === 'trucks') NT.newTruck(code, out.plate || full.plate || '', u);
     if (e === 'tasks') NT.taskAssigned(code, out, u);   // المرحلة ١: إشعار المكلّف بالمهمة
     if (e === 'tasks' && String(out.status || '') === 'بانتظار الاعتماد') NT.taskFlow(code, Object.assign({}, out), 'review', u);   // مهمة اتسجلت وهي مستنية اعتماد
