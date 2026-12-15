@@ -20,6 +20,20 @@ function findByHash(sha, owner) {
   ensure();
   try { return D.db.prepare('SELECT * FROM upload_hashes WHERE sha256=? AND owner=?').get(String(sha), String(owner)) || null; } catch (e) { return null; }
 }
+// 2026-12-15 (عيب: ٣ نسخ من نفس الصورة في نفس الثانية): الفحص-ثم-الكتابة مش ذرّي.
+// claim بتحجز البصمة قبل الحفظ بمفتاح أساسي (sha256, owner) — أول طلب بيكسب، والتاني بياخد قيد فريد.
+function claim(sha, owner, entity, ref) {
+  if (!sha || !owner) return true;
+  ensure();
+  try { D.db.prepare('INSERT INTO upload_hashes(sha256,owner,entity,ref_code,attachment_id,at) VALUES(?,?,?,?,NULL,?)').run(String(sha), String(owner), entity || null, ref || null, D.now()); return true; }
+  catch (e) { return false; }
+}
+// لو الرفع فشل بعد الحجز، الحجز بيترجع عشان إعادة المحاولة تشتغل
+function release(sha, owner) {
+  if (!sha || !owner) return;
+  ensure();
+  try { D.db.prepare('DELETE FROM upload_hashes WHERE sha256=? AND owner=? AND attachment_id IS NULL').run(String(sha), String(owner)); } catch (e) {}
+}
 function remember(sha, owner, entity, ref, id) {
   if (!sha || !owner) return;
   ensure();
@@ -92,4 +106,4 @@ function checkExt(rawName, allowed, bad) {
   }
   return ext;
 }
-module.exports = { ensure, hashOfB64, findByHash, remember, limits, route, checkExt, canonKind, CANON };
+module.exports = { ensure, hashOfB64, findByHash, remember, limits, route, checkExt, canonKind, CANON, claim, release };
