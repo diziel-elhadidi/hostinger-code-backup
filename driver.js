@@ -131,7 +131,9 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         D.audit(u.username, prev ? 'driver_docs_replace' : 'driver_docs_upload', 'drivers', d.code, { kind, name: f.name, id: Number(r.lastInsertRowid), replaced: prev ? prev.id : undefined, expiry: expiry || undefined }); return Number(r.lastInsertRowid); });
       D.bump(); return send(res, 200, { ok: true, id, replaced: prev ? prev.id : null }), true;
     }
-    if (p[1] === 'load-photo' && method === 'POST') {   // 2026-12-13 (محمد): رفع صورة التحميل — شرط مرحلة «تم التحميل»
+    if (p[1] === 'load-photo' && method === 'POST') {
+      const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'driver/load-photo', _ik);
+      if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = صورة تحميل واحدة   // 2026-12-13 (محمد): رفع صورة التحميل — شرط مرحلة «تم التحميل»
       if (TR.tooMany('drvload|' + u.id, 10)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
       const b = await readBody(req, 12e6); const o = ops.find(x2 => x2.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
       if (!['جاري التنفيذ', 'تم التحميل'].includes(String(o.status || ''))) throw bad('صورة التحميل بتترفع قبل تأكيد التحميل بس');
@@ -142,13 +144,30 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind: 'صور التحميل', size: f.size }); D.bump(); return send(res, 200, { ok: true, load_photos: n + 1 }), true;
     }
     if (p[1] === 'pod' && method === 'POST') {   // السائق يرفع صورة إثبات التسليم (إيصال الاستلام الموقّع)
+      const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'driver/pod', _ik);
+      if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = مرفق واحد بس، مفيش صورة مكررة
       if (TR.tooMany('drvpod|' + u.id, 10)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
       const b = await readBody(req, 12e6); const o = ops.find(x2 => x2.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
       if (!podOk(o)) throw bad(o._settled ? 'حساب الرحلة اتقفل ومش محتاج مستندات تانية' : 'ارفع إثبات التسليم بعد تأكيد التسليم');
       if (o._pod >= 6) throw bad('تم رفع الحد الأقصى من الصور لهذه الرحلة');
       const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.pdf']);
       D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, K.POD_KIND, f.name, f.mime, f.size, f.stored, 'من تطبيق السائق', D.now(), u.username);
-      D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind: K.POD_KIND, size: f.size }); D.bump(); return send(res, 200, { ok: true, pod: o._pod + 1 }), true;
+      D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind: K.POD_KIND, size: f.size }); D.bump(); const _out = { ok: true, pod: o._pod + 1 }; IDM.save(u.id, 'driver/pod', _ik, _out); return send(res, 200, _out), true;
+    }
+    if (p[1] === 'note' && method === 'POST') {   // 2026-12-15 (طلب محمد): ملاحظة من السواق على النقلة — تروح لغرفة التشغيل
+      const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'driver/note', _ik);
+      if (_pr) return send(res, 200, IDM.replay(_pr)), true;
+      const b = await readBody(req); const o = ops.find(x2 => x2.code === String(b.code || '')) || cur;
+      if (!o) throw nf('الرحلة غير موجودة');
+      const note = String(b.note || '').trim().slice(0, 500);
+      if (note.length < 2) throw bad('اكتب الملاحظة الأول');
+      D.db.exec("CREATE TABLE IF NOT EXISTS driver_notes (id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT NOT NULL, driver TEXT, note TEXT NOT NULL, at TEXT NOT NULL, by TEXT)");
+      const id = Number(D.db.prepare('INSERT INTO driver_notes(operation,driver,note,at,by) VALUES(?,?,?,?,?)').run(o.code, d.code, note, D.now(), u.username).lastInsertRowid);
+      D.audit(u.username, 'driver_note', 'operations', o.code, { id, note: note.slice(0, 200) });
+      const NT = require('./notify');
+      NT.safe(() => { const ids = new Set(NT.staffExact(['ops_mgr', 'operations', 'admin'])); NT.notify([...ids], { title: 'ملاحظة من السواق', body: `النقلة ${o.code}: ${note.slice(0, 120)}`, url: '/staff/#/operations/' + o.code, tag: 'dnote-' + id }); });
+      const _out = { ok: true, id }; IDM.save(u.id, 'driver/note', _ik, _out);
+      return send(res, 200, _out), true;
     }
     if (p[1] === 'custody-confirm' && method === 'POST') {
       const b = await readBody(req); const o = ops.find(x2 => x2.code === String(b.code || '')) || cur; if (!o) throw nf('الرحلة غير موجودة');
