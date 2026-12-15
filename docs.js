@@ -32,6 +32,8 @@ function tripsOf(c, who) {   // الرحلات المعتمدة اللي الط�
 }
 
 // القائمة كلها: [{ id, group, kind, name, note, at, size }] مع اسم المجموعة اللي هتظهر في التطبيق
+// اسم المكان من جدول الأماكن (الكود PL-xxx لو لقاه، وإلا القيمة زي ما هي)
+const placeNm = (v) => { const x = String(v || '').trim(); if (!x) return ''; try { const r = D.db.prepare('SELECT name FROM places WHERE code=?').get(x); return (r && r.name) ? String(r.name) : x; } catch (e) { return x; } };
 function listFor(who) {
   const c = K.computeAll(); const out = []; const seen = new Set();
   const push = (group, list, filter) => { for (const a of list) { if (filter && !filter(a)) continue; if (seen.has(a.id)) continue; seen.add(a.id); out.push({ id: a.id, group, kind: a.kind || KIND.other, name: a.name, note: a.note || '', at: a.created_at, size: a.size || null, entity: a.entity || null, ref_code: a.ref_code || null }); } };   // 2026-12-15: العارض محتاج السجل المرجعي عشان يطبق المصفوفة على القايمة
@@ -52,7 +54,7 @@ function listFor(who) {
   // رحلاتي
   for (const o of trips.slice(0, 60)) {
     // 2026-12-15 (قرار محمد): النص من الأماكن مش من الكود. الكود في group_code، والنص في group_label {ar,en}.
-    const _from = String(o.from_place || '').trim(), _to = String(o.to_place || '').trim();
+    const _from = placeNm(o.from_place), _to = placeNm(o.to_place);
     const label = 'رحلة ' + (_from || '—') + ' ← ' + (_to || '—');
     const label_en = 'Trip ' + (_from || '—') + ' → ' + (_to || '—');
     const groupMeta = { group_code: o.code, group_label: { ar: label, en: label_en } };
@@ -76,9 +78,10 @@ function listFor(who) {
   // 2026-12-15 (قرار محمد): كل عنصر في مجموعة رحلة بياخد كود الرحلة والنص {ar,en} — النص من الأماكن مش من الكود
   const _tripMeta = new Map();
   for (const o of trips.slice(0, 60)) {
-    const _f = String(o.from_place || '').trim(), _t = String(o.to_place || '').trim();
+    const _f = placeNm(o.from_place), _t = placeNm(o.to_place);
     const _ar = 'رحلة ' + (_f || '—') + ' ← ' + (_t || '—');
-    _tripMeta.set(_ar, { group_code: o.code, group_label: { ar: _ar, en: 'Trip ' + (_f || '—') + ' → ' + (_t || '—') } });
+    // 2026-12-15: الشاشة تعرض المسار (من/إلى) مش كود المكان: الاسم من جدول الأماكن، والكود جنبه
+    _tripMeta.set(_ar, { from_place: _f, to_place: _t, from_place_code: String(o.from_place || '').trim() || null, to_place_code: String(o.to_place || '').trim() || null, group_code: o.code, group_label: { ar: _ar, en: 'Trip ' + (_f || '—') + ' → ' + (_t || '—') } });
   }
   for (const _it of out) { const _m = _tripMeta.get(_it.group); if (_m) Object.assign(_it, _m); }
   return out;
