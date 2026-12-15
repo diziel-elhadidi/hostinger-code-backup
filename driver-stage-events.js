@@ -157,7 +157,10 @@ function weighOf(db, trip) {
     const allowed = Math.round(load * tol * 100) / 100;
     // 2026-12-15 (main، مراجعة): موافقة على فرق قديم ممنوعة تقفل فرق جديد.
     // التذكرة بتحفظ weight_diff وقت طلب التأكيد — لو اختلف عن الحساب الحالي، البوابة ترفض.
-    let tk = null; try { tk = db.prepare('SELECT weight_diff FROM weigh_tickets WHERE operation=?').get(String(trip || '').toUpperCase()); } catch (e) { tk = null; }
+    // 2026-12-15 (main): فشل قراءة التذكرة ما يسكّتش الفحص — البوابة تفشل مقفولة.
+    let tk;
+    try { tk = db.prepare('SELECT weight_diff FROM weigh_tickets WHERE operation=?').get(String(trip || '').toUpperCase()); }
+    catch (e) { return { error: 'ticket_check_failed', message: 'مش قادر أقرا تذكرة الميزان: ' + String((e && e.message) || e), tol: tol, weigh_state: String(o.weigh_state || '') }; }
     if (tk && tk.weight_diff != null && Math.abs(Number(tk.weight_diff) - diff) > 1e-9) {
       return { error: 'diff_mismatch', message: 'الفرق المعتمد على التذكرة (' + tk.weight_diff + ') مش مطابق للفرق الحالي (' + diff + ') — التذكرة محتاجة تأكيد جديد', diff: diff, approved_diff: Number(tk.weight_diff), tol: tol, weigh_state: String(o.weigh_state || '') };
     }
