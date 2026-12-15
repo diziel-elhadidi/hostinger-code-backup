@@ -128,7 +128,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const kind = DOC_KINDS.includes(b.kind) ? b.kind : null; if (!kind) throw bad('اختار نوع المستند من القائمة');
       const expiry = okDate(b.expiry); if (expiry === null) throw bad('تاريخ الانتهاء لازم يكون بالشكل 2027-03-31');
       const SRC = require('./imgsrc'); const _sm = SRC.meta(b);
-      const UP = require('./uploads'); const _sha = UP.hashOfB64(b.data);
+      const UP = require('./uploads'); UP.checkExt(b.name, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf'], bad); const _sha = UP.hashOfB64(b.data);
       const _dup = _sha ? UP.findByHash(_sha, d.code) : null;
       if (_dup && _dup.attachment_id) return send(res, 200, { ok: true, id: _dup.attachment_id, duplicate: true, sha256: _sha, message: 'الصورة دي مرفوعة قبل كده على ملفك — استخدمنا نفس المرفق بدل ما نعمل نسخة تانية.' }), true;
       const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']);

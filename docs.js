@@ -101,7 +101,7 @@ async function route(ctx) {
     const o = tripsOf(K.computeAll(), who).find(x => x.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
     if (o._settled) throw bad('حساب الرحلة اتقفل');
     const SRC = require('./imgsrc'); const _sm = SRC.meta(b); SRC.check(kind, _sm.source);
-    const UP = require('./uploads'); const _sha = UP.hashOfB64(b.data);
+    const UP = require('./uploads'); UP.checkExt(b.name, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf'], bad); const _sha = UP.hashOfB64(b.data);
     const _dup = _sha ? UP.findByHash(_sha, o.code) : null;
     if (_dup && _dup.attachment_id) return send(res, 200, { ok: true, id: _dup.attachment_id, duplicate: true, sha256: _sha, message: 'المستند ده مرفوع قبل كده على نفس النقلة — استخدمنا نفس المرفق.' }), true;
     const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']); const note = String(b.note || '').trim().slice(0, 200);

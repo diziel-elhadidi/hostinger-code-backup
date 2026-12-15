@@ -49,4 +49,15 @@ async function route({ req, res, p, method, u, send, readBody, bad }) {
   }
   return false;
 }
-module.exports = { ensure, hashOfB64, findByHash, remember, limits, route };
+// فحص الامتداد قبل أي حاجة تانية (التحقق بالبصمة مش لازم يعدّي ملف نوعه غلط)
+function checkExt(rawName, allowed, bad) {
+  const name = String(rawName || '');
+  const ext = (name.slice(name.lastIndexOf('.')) || '').toLowerCase();
+  if (!allowed.includes(ext)) {
+    const e = bad('نوع الملف غير مسموح. المسموح: ' + allowed.join(' / '));
+    e.code = 'FILE_TYPE_NOT_ALLOWED'; e.en = 'File type not allowed. Allowed: ' + allowed.join(' / ');
+    throw e;
+  }
+  return ext;
+}
+module.exports = { ensure, hashOfB64, findByHash, remember, limits, route, checkExt };
