@@ -1,0 +1,213 @@
+'use strict';
+/* driver-stage-events.js — سيرفر «العطلة»
+ *
+ * بيدّي كل حدث من الموبايل مساحة تخزين واحدة، ويضمن إن إعادة المحاولة
+ * (سواق قعد في مكان مفيهوش شبكة ودوس ٥ مرات) متعملش ٥ صفوف.
+ *
+ * بيتوصّل في server.js كده:
+ *     const dse = require('./driver-stage-events');
+ *     dse.ensureSchema(db);
+ *     // جوه الراوتر، في فرع driver:
+ *     if (path === 'driver/stage-event' && method === 'POST') {
+ *       const out = dse.handleStageEvent(db, body, { actor: req.user && req.user.username });
+ *       return send(res, out.status, out.json);
+ *     }
+ *     if (path === 'driver/stage-times' && method === 'GET') {
+ *       const out = dse.handleStageTimes(db, q.code);
+ *       return send(res, out.status, out.json);
+ *     }
+ *
+ * db لازم يدعم: exec(sql), prepare(sql).get/all/run — ده شغال مع
+ * node:sqlite و better-sqlite3 زي بعض.
+ */
+
+const STAGES = ['arrive_load', 'load_start', 'load_end', 'arrive_drop', 'unload_start', 'unload_end'];
+const ACTIONS = ['tap', 'ok', 'problem', 'upload'];
+const NEEDS_STAGE = ['stage', 'problem', 'photo'];
+const SLOTS = ['cargo', 'bol'];
+const PHOTO_STAGES = ['load_end', 'unload_end'];
+const SLOT_CAP = { cargo: 6, bol: 3 };
+const REASONS = ['الطريق مقفول','العربية عطلت','الشاحن مش جاهز','المستلم رفض الاستلام','وقفة جمارك','سبب تاني'];
+const KINDS = ['stage', 'problem', 'note', 'photo', 'pod'];
+const STAGE_AR = {
+  arrive_load: 'الوصول للتحميل',
+  load_start: 'بدء التحميل',
+  load_end: 'انتهاء التحميل',
+  arrive_drop: 'الوصول للتسليم',
+  unload_start: 'بدء التفريغ',
+  unload_end: 'انتهاء التفريغ'
+};
+
+// الـDDL جوه الموديول (إضافات بس: CREATE IF NOT EXISTS + عمود تفعيل المسار على operations)، مش ملف جنب الموديول.
+const DDL = `-- driver_stage_events — أوقات «العطلة» الستة في تطبيق السواق
+-- كل حدث بيوصل من الموبايل ومعه client_event_id، فإعادة المحاولة بتتصدّ هنا ومش بتتكرر.
+CREATE TABLE IF NOT EXISTS driver_stage_events (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  client_event_id TEXT    NOT NULL UNIQUE,          -- مفتاح منع التكرار (من الموبايل)
+  trip_code       TEXT    NOT NULL,
+  stage           TEXT    NOT NULL,                 -- arrive_load | load_start | load_end | arrive_drop | unload_start | unload_end
+  kind            TEXT    NOT NULL DEFAULT 'stage', -- stage | problem | note | photo | pod
+  action          TEXT    NOT NULL,                 -- tap | ok | problem
+  captured_at     TEXT    NOT NULL,                 -- ساعة الموبايل لحظة الضغط (ISO)
+  received_at     TEXT    NOT NULL,                 -- ساعة السيرفر لما استلم (ISO)
+  skew_s          INTEGER,                          -- فرق ساعة الموبايل عن السيرفر بالثواني
+  actor           TEXT,                             -- مستخدم السواق اللي سجّل الحدث
+  device_id       TEXT,
+  payload_json    TEXT,                              -- للصورة: slot (cargo|bol) + name + mime + size + sha256 + الملف على السيرفر
+  created_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS ix_dse_trip_stage ON driver_stage_events(trip_code, stage, captured_at);
+CREATE INDEX IF NOT EXISTS ix_dse_received   ON driver_stage_events(received_at);
+
+-- الأوقات الستة لرحلة واحدة: أول ضغطة «tap» لكل مرحلة (أول وقت هو الحقيقي،
+-- وأي ضغطة تانية بتفضل في الجدول للسجل والمراجعة).
+-- العمود ده هو المدخل بتاع البيانة/العطلة — الحساب نفسه قرار محمد، مش هنا.
+CREATE VIEW IF NOT EXISTS driver_stage_times AS
+SELECT trip_code,
+       MIN(CASE WHEN stage='arrive_load'  AND action='tap' THEN captured_at END) AS arrive_load_at,
+       MIN(CASE WHEN stage='load_start'   AND action='tap' THEN captured_at END) AS load_start_at,
+       MIN(CASE WHEN stage='load_end'     AND action='tap' THEN captured_at END) AS load_end_at,
+       MIN(CASE WHEN stage='arrive_drop'  AND action='tap' THEN captured_at END) AS arrive_drop_at,
+       MIN(CASE WHEN stage='unload_start' AND action='tap' THEN captured_at END) AS unload_start_at,
+       MIN(CASE WHEN stage='unload_end'   AND action='tap' THEN captured_at END) AS unload_end_at,
+       COUNT(*) AS events
+FROM driver_stage_events
+GROUP BY trip_code;
+`;
+function ensureSchema(db) {
+  db.exec(DDL);
+  try { if (!db.prepare('PRAGMA table_info(operations)').all().some((c) => c.name === 'stage_events_on')) db.exec('ALTER TABLE operations ADD COLUMN stage_events_on INTEGER DEFAULT 0'); } catch (e) {}
+}
+
+function bad(msg, code) { return { status: code || 400, json: { ok: false, error: msg } }; }
+
+function stageTimes(db, tripCode) {
+  const row = db.prepare(
+    'SELECT arrive_load_at, load_start_at, load_end_at, arrive_drop_at, unload_start_at, unload_end_at FROM driver_stage_times WHERE trip_code = ?'
+  ).get(tripCode) || {};
+  const out = {};
+  STAGES.forEach((s) => { if (row[s + '_at']) out[s] = row[s + '_at']; });
+  return out;
+}
+
+function stageExtras(db, trip) {
+  const photo_counts = {};
+  db.prepare("SELECT stage, json_extract(payload_json,'$.slot') AS slot, COUNT(*) AS n FROM driver_stage_events WHERE trip_code = ? AND kind = 'photo' GROUP BY stage, slot").all(trip)
+    .forEach((r) => { if (r.slot) (photo_counts[r.stage] = photo_counts[r.stage] || {})[r.slot] = r.n; });
+  const problems = {};
+  db.prepare("SELECT DISTINCT stage FROM driver_stage_events WHERE trip_code = ? AND kind = 'problem'").all(trip).forEach((r) => { problems[r.stage] = true; });
+  const confirmed = {};
+  db.prepare("SELECT DISTINCT stage FROM driver_stage_events WHERE trip_code = ? AND kind = 'stage' AND action = 'ok'").all(trip).forEach((r) => { confirmed[r.stage] = true; });
+  // مرحلة التحميل/التفريغ ناقصة لو خانة صور فاضية ومفيش حدث مشكلة عليها
+  const incomplete = {};
+  PHOTO_STAGES.forEach((st) => { const pc = photo_counts[st] || {}; if (!(pc.cargo > 0 && pc.bol > 0) && !problems[st]) incomplete[st] = { missing: SLOTS.filter((sl) => !(pc[sl] > 0)) }; });
+  return { photo_counts, problems, confirmed, incomplete };
+}
+
+function handleStageTimes(db, tripCode) {
+  if (!tripCode) return bad('مفيش كود رحلة');
+  return { status: 200, json: Object.assign({ ok: true, trip_code: tripCode, stage_times: stageTimes(db, String(tripCode)) }, stageExtras(db, String(tripCode))) };
+}
+
+function handleStageEvent(db, body, opts) {
+  opts = opts || {};
+  const now = opts.now || (() => new Date());
+  if (!body || typeof body !== 'object') return bad('مفيش بيانات في الطلب');
+
+  const ceid = String(body.client_event_id || '').trim();
+  const trip = String(body.trip_code || '').trim();
+  const stage = String(body.stage || '').trim();
+  const kind = String(body.kind || 'stage').trim();
+  const action = String(body.action || '').trim();
+  const capturedRaw = String(body.captured_at || '').trim();
+
+  if (!ceid) return bad('الحدث مالوش معرّف (client_event_id) — مش هنستقبله');
+  if (!trip) return bad('الحدث مش مربوط برحلة');
+  if (KINDS.indexOf(kind) < 0) return bad('نوع الحدث غير معروف: ' + kind);
+  if (NEEDS_STAGE.indexOf(kind) >= 0 && STAGES.indexOf(stage) < 0) return bad('مرحلة غير معروفة: ' + stage);
+  if (ACTIONS.indexOf(action) < 0) return bad('فعل غير معروف: ' + action);
+
+  if (kind === 'problem' && REASONS.indexOf(String(body.payload && body.payload.reason || '')) < 0) return bad('سبب المشكلة لازم يكون من القايمة: ' + REASONS.join(' / '));
+  const captured = new Date(capturedRaw);
+  if (isNaN(captured)) return bad('وقت الحدث مش صالح');
+  const nowD = now();
+  const skewS = Math.round((nowD.getTime() - captured.getTime()) / 1000);
+  if (skewS < -24 * 3600) return bad('وقت الحدث في المستقبل بأكتر من يوم — ساعة الموبايل غلط');
+
+  // إعادة المحاولة: نفس client_event_id بيرجع قبل أي حفظ ملف، فمفيش مرفق مكرر
+  { const prev = db.prepare('SELECT id FROM driver_stage_events WHERE client_event_id = ?').get(ceid);
+    if (prev) return { status: 200, json: Object.assign({ ok: true, deduped: true, id: prev.id, client_event_id: ceid, stage_times: stageTimes(db, trip) }, stageExtras(db, trip)) }; }
+  /* الملفات: بنفك الترميز، بنحسب البصمة، وبنحفظ الملف لو السيرفر وفّر لنا مكان.
+     اللي بيتخزن في الصف هو الوصف بس — مش محتوى الصورة. */
+  let payloadForDb = body.payload || null;
+  if (body.payload && body.payload.data) {
+    const buf = Buffer.from(String(body.payload.data), 'base64');
+    if (!buf.length) return bad('الملف فاضي');
+    if (buf.length > 20 * 1024 * 1024) return bad('الملف كبير جداً (الحد ٢٠ ميجا)');
+    const sha = require('crypto').createHash('sha256').update(buf).digest('hex');
+    const slot = body.payload.slot || null;
+    if (kind === 'photo' && PHOTO_STAGES.indexOf(stage) >= 0 && SLOTS.indexOf(slot) < 0) return bad('نوع الصورة غير معروف (بضاعة أو بوليصة)');
+    if (kind === 'photo' && SLOT_CAP[slot] != null) {
+      const n = db.prepare("SELECT COUNT(*) AS n FROM driver_stage_events WHERE trip_code = ? AND stage = ? AND kind = 'photo' AND json_extract(payload_json,'$.slot') = ?").get(trip, stage, slot).n;
+      if (n >= SLOT_CAP[slot]) return bad('وصلت للحد الأقصى من الصور (' + SLOT_CAP[slot] + ') لخانة ' + (slot === 'cargo' ? 'البضاعة' : 'البوليصة'));
+    }
+    const meta = { slot: slot, name: body.payload.name || null, mime: body.payload.mime || null, size: buf.length, sha256: sha };
+    if (typeof opts.saveFile === 'function') {
+      try { meta.stored_as = opts.saveFile(meta, buf) || null; }
+      catch (e) { return bad('مش قادر أحفظ الملف: ' + (e && e.message ? e.message : '')); }
+    }
+    payloadForDb = meta;
+  }
+
+  /* منع التكرار: نفس client_event_id = نفس الحدث، مهما اتبعت كام مرة */
+  const ins = db.prepare(
+    `INSERT OR IGNORE INTO driver_stage_events
+       (client_event_id, trip_code, stage, kind, action, captured_at, received_at, skew_s, actor, device_id, payload_json)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?)`
+  ).run(
+    ceid, trip, stage, kind, action, captured.toISOString(), nowD.toISOString(),
+    skewS, opts.actor || null, body.device_id || null,
+    payloadForDb ? JSON.stringify(payloadForDb) : null
+  );
+
+  const deduped = ins && (ins.changes === 0);
+  const row = db.prepare('SELECT id FROM driver_stage_events WHERE client_event_id = ?').get(ceid);
+
+  return {
+    status: 200,
+    json: {
+      ok: true,
+      deduped: !!deduped,
+      id: row ? row.id : null,
+      client_event_id: ceid,
+      stage_times: stageTimes(db, trip),
+      photo_counts: stageExtras(db, trip).photo_counts,
+      problems: stageExtras(db, trip).problems,
+      confirmed: stageExtras(db, trip).confirmed,
+      incomplete: stageExtras(db, trip).incomplete
+    }
+  };
+}
+
+/* استعلام للمراجعة: كام رحلة عندها كام وقت من الستة — بيورّي حجم المخزون اللي مش هيتحسب */
+const COVERAGE_SQL = `
+SELECT
+  COUNT(*) AS trips_with_events,
+  SUM(CASE WHEN arrive_load_at  IS NOT NULL THEN 1 ELSE 0 END) AS has_arrive_load,
+  SUM(CASE WHEN load_start_at   IS NOT NULL THEN 1 ELSE 0 END) AS has_load_start,
+  SUM(CASE WHEN load_end_at     IS NOT NULL THEN 1 ELSE 0 END) AS has_load_end,
+  SUM(CASE WHEN arrive_drop_at  IS NOT NULL THEN 1 ELSE 0 END) AS has_arrive_drop,
+  SUM(CASE WHEN unload_start_at IS NOT NULL THEN 1 ELSE 0 END) AS has_unload_start,
+  SUM(CASE WHEN unload_end_at   IS NOT NULL THEN 1 ELSE 0 END) AS has_unload_end
+FROM driver_stage_times`;
+
+// تفعيل المسار الجديد على رحلة: مفتاح عام في settings (stage_events_default، الافتراضي مقفول، المالك بس) أو عمود الرحلة stage_events_on
+function isActive(db, tripCode) {
+  try {
+    const r = db.prepare('SELECT v FROM settings WHERE k = ?').get('stage_events_default'); let v = r ? r.v : null; try { v = JSON.parse(v); } catch (e) {}
+    if (v === true || v === 'on' || v === 1 || v === '1') return true;
+    const o = db.prepare('SELECT stage_events_on FROM operations WHERE code = ?').get(String(tripCode)); return !!(o && Number(o.stage_events_on) === 1);
+  } catch (e) { return false; }
+}
+
+module.exports = { isActive, SLOT_CAP, PHOTO_STAGES, STAGES, STAGE_AR, ensureSchema, handleStageEvent, handleStageTimes, stageTimes, COVERAGE_SQL };

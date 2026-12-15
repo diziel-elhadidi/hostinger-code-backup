@@ -107,7 +107,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const invites = D.db.prepare('SELECT di.*, p.name AS party_name, a.name AS agent_name FROM driver_invites di LEFT JOIN parties p ON p.code=di.party LEFT JOIN agents a ON a.code=di.agent WHERE di.driver=? ORDER BY di.id DESC LIMIT 20').all(d.code);
       const lk = lkCurrent(d.code);
       return send(res, 200, { driver: { code: d.code, name: d.name, driver_code: d.driver_code || d.code, username: d.display_handle || '' }, link: lk ? lkCard(c, lk) : null, link_history: D.db.prepare("SELECT * FROM driver_links WHERE driver=? AND status IN ('ended','withdrawn') ORDER BY id DESC LIMIT 10").all(d.code).map(r => lkCard(c, r)), company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', sos_phone: c.S.sos_phone || '', every: TR.SEND_EVERY,
-        current: cur ? Object.assign(tripView(c, cur), { live: TR.live(cur.code, true), accept: OA.view(cur, 'driver', d.code) }) : null, history: ops.filter(o => o !== cur).slice(0, 30).map(o => Object.assign(tripView(c, o), { accept: OA.view(o, 'driver', d.code) })),
+        current: cur ? Object.assign(tripView(c, cur), { live: TR.live(cur.code, true), accept: OA.view(cur, 'driver', d.code), stage_events_active: (() => { try { const _D = require('./driver-stage-events'); _D.ensureSchema(D.db); return _D.isActive(D.db, cur.code); } catch (e) { return false; } })() }) : null, history: ops.filter(o => o !== cur).slice(0, 30).map(o => Object.assign(tripView(c, o), { accept: OA.view(o, 'driver', d.code) })),
         invites, stats: { total: ops.filter(o => o.status !== 'ملغاة').length, month: ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && (o.delivery_date || '').startsWith(month)).length } }), true;
     }
     if (p[1] === 'points' && method === 'POST') {
@@ -117,9 +117,36 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (!cur) return send(res, 200, { ok: true, ended: true, saved: 0 }), true;
       const b = await readBody(req, 20000); const _out = { ok: true, saved: TR.savePoints(cur.code, b.points), every: TR.SEND_EVERY }; IDM.save(u.id, 'driver/points', _ik, _out); return send(res, 200, _out), true;
     }
+    // 2026-12-15: أحداث المراحل الستة (العطلة) من تطبيق السواق: مسار جديد جنب driver/status، ومرحلة واحدة بتكتب على الرحلة (STAGE_EVENTS_ACTIVE)
+    if (p[1] === 'stage-event' || p[1] === 'stage-times') {
+      const DSE = require('./driver-stage-events'); DSE.ensureSchema(D.db);
+      const _q = (() => { try { return new URL(String(req.url || ''), 'http://x').searchParams; } catch (e) { return new URLSearchParams(); } })();
+      const _body = method === 'POST' ? ((await readBody(req, 30e6)) || {}) : null;
+      const _code = String((_body ? _body.trip_code : _q.get('code')) || '').trim();
+      if (!_code) throw bad('مفيش كود رحلة');
+      const _raw = D.db.prepare('SELECT code, driver, status FROM operations WHERE code=?').get(_code);
+      if (!_raw) throw nf('الرحلة غير موجودة');
+      const _mine = ops.find(x2 => x2.code === _code);
+      if (!_mine) throw forbid('الرحلة دي مش على حسابك');
+      if (method === 'GET' && p[1] === 'stage-times') { const o2 = DSE.handleStageTimes(D.db, _code); return send(res, o2.status, Object.assign({ stage_events_active: DSE.isActive(D.db, _code) }, o2.json)), true; }
+      if (method !== 'POST') throw nf();
+      if (['تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(_raw.status || ''))) throw bad('الرحلة دي اتقفلت، مفيش أحداث جديدة عليها');
+      if (!DSE.isActive(D.db, _code)) { const e = bad('الرحلة دي لسه على مسار الأزرار القديم (driver/status)'); e.status = 409; e.extra = { code: 'STAGE_EVENTS_NOT_ACTIVE' }; throw e; }
+      if (TR.tooMany('drvse|' + u.id, 120)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
+      const _out = DSE.handleStageEvent(D.db, _body, { actor: u.username, saveFile: (meta, buf) => {
+        const pl = _body.payload || {}; const f = EX.storeUpload(pl.name || 'photo.jpg', pl.data, bad, ['.jpg', '.jpeg', '.png']);
+        const kind = meta.slot === 'bol' ? 'بوليصة موقّعة' : (String(_body.stage) === 'unload_end' ? 'صور التفريغ' : 'صور التحميل');
+        D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,shot_at,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run('operations', _code, kind, f.name, f.mime, f.size, f.stored, 'من تطبيق السواق (أحداث المراحل) — ' + _body.stage, D.now(), u.username, 'driver_app', _body.captured_at || null, pl.lat != null ? +pl.lat : null, pl.lng != null ? +pl.lng : null);
+        return f.stored;
+      } });
+      if (_out.status === 200 && _out.json && _out.json.deduped === false) { try { D.audit(u.username, 'stage_event', 'operations', _code, { stage: _body.stage, kind: _body.kind || 'stage', action: _body.action }); D.bump(); } catch (e) {} }
+      return send(res, _out.status, _out.json), true;
+    }
     if (p[1] === 'status' && method === 'POST') {
       const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'driver/status', _ik);
       if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = نفس المرحلة، مفيش تقدّم مزدوج
+      // 2026-12-15: الرحلة على مسار الأحداث الجديد = مرحلة واحدة بتكتب عليها. الطلبات القديمة والطابور القديم بيتصدّوا بكود ثابت عشان التطبيق يسيبها.
+      if (cur) { try { if (require('./driver-stage-events').isActive(D.db, cur.code)) return send(res, 409, { error: 'الرحلة دي على مسار الأحداث الجديد في التطبيق. حدّث التطبيق وسجّل المراحل من الشاشة الجديدة.', error_en: 'This trip uses the new stage-event flow. Update the app and record stages from the new screen.', code: 'STAGE_EVENTS_ACTIVE' }), true; } catch (e) {} }
       if (!cur) throw bad('لا توجد رحلة جارية'); const b = await readBody(req); const i = STAGES.indexOf(cur.status); const to = STAGES[i + 1];
       if (!to || b.to !== to) throw bad('تغيّرت حالة الرحلة من مكان آخر. حدّث الصفحة.');
       if (to === 'تم التحميل') { const _lp = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(cur.code).c; if (!_lp) throw bad('قبل ما تسجّل التحميل: صوّر الشحنة وهي بتتحمل — صورة واحدة كفاية. من زرار «صورة التحميل» في الرحلة، وبعدها اضغط تم التحميل.'); }   // 2026-12-13 (محمد): صورة التحميل إجبارية
