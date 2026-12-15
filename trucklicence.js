@@ -9,6 +9,8 @@ const STATUSES = ['none', 'pending', 'approved', 'rejected'];
 const LABEL = { none: 'مش مسجلة', pending: 'تحت المراجعة', approved: 'معتمدة', rejected: 'مرفوضة' };
 const APPROVE_ROLES = ['operations', 'ops_mgr', 'admin'];
 const UPLOAD_ROLES = ['agent', 'portal'];
+// 2026-12-15 (قرار محمد): ملف العربية ٤ أنواع — رخصة (وش وضهر) · ٤ صور · توكيل · إثبات ملكية.
+const DOC_KINDS = ['رخصة عربية', 'رخصة عربية — وش', 'رخصة عربية — ضهر', 'صورة العربية — أمامي', 'صورة العربية — خلفي', 'صورة العربية — جانب', 'صورة العربية — لوحة', 'توكيل', 'إثبات ملكية'];
 const U = (v) => String(v == null ? '' : v).toUpperCase();
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
 const num = (v) => (v == null || v === '' || !isFinite(Number(v))) ? null : Number(v);
@@ -87,12 +89,25 @@ function view(row, catalog) {
   };
 }
 
+// 2026-12-15: المرفق لازم يكون تابع لنفس العربية ونوعه من أنواع ملف العربية — مش أي attachment_id في النظام.
+function docOf(truckCode, docId) {
+  const id = Number(docId);
+  if (!id) return { ok: false, err: 'مفيش مستند مرفوع' };
+  const a = D.db.prepare('SELECT id, entity, ref_code, kind, name, mime FROM attachments WHERE id=?').get(id);
+  if (!a) return { ok: false, err: 'المستند مش موجود في النظام' };
+  if (String(a.entity || '') !== 'trucks') return { ok: false, err: 'المستند مش تابع لعربية' };
+  if (U(a.ref_code) !== U(truckCode)) return { ok: false, err: 'المستند ده تابع لعربية تانية' };
+  if (DOC_KINDS.indexOf(String(a.kind || '')) === -1) return { ok: false, err: 'نوع المستند مش من أنواع ملف العربية' };
+  return { ok: true, a: a };
+}
+
 function save(truckCode, body, actor) {
   const t = D.getRow('trucks', String(truckCode || '')); if (!t) return null;
   const cur = latest(t.code);
   const v = cur ? Number(cur.version) + 1 : 1;
   const ts = now();
   const isTest = Number(t.is_test) === 1 ? 1 : 0;
+  if (body.doc_id != null && body.doc_id !== '') { const chk = docOf(t.code, body.doc_id); if (!chk.ok) { const e = new Error(chk.err); e.code = 'DOC_INVALID'; throw e; } }
   D.db.prepare(`INSERT INTO truck_licences(truck,number,issued_at,expires_at,gvw_kg,payload_kg,tare_tons,axle_config,doc_id,status,reject_reason,uploaded_by,uploaded_at,version,is_test,created_at,updated_at)
     VALUES(?,?,?,?,?,?,?,?,?,'pending',NULL,?,?,?,?,?,?)`)
     .run(t.code, clip(body.number, 40) || null, clip(body.issued_at, 10) || null, clip(body.expires_at, 10) || null,
@@ -205,6 +220,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const b = await readBody(req, 8e6);
     const own = (() => { try { return require('./linking').agentTruckSet ? true : true; } catch (e) { return true; } })();
     let docId = b.doc_id == null ? null : Number(b.doc_id);
+    if (docId) { const chk = docOf(truckCode, docId); if (!chk.ok) throw bad(chk.err); }
     if (!docId && b.photo && b.photo.data) {
       const EXP = require('./extras');
       const files = EXP.storeUpload(String(b.photo.name || 'licence.jpg'), String(b.photo.data).replace(/^data:[^,]*,/, ''), bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
@@ -229,4 +245,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   throw nf();
 }
 
-module.exports = { route, ensure, latest, forTrucks, view, save, review, payloadOf, gvwCheck, gvwOf, mismatchOf, mismatchCount, STATUSES, LABEL, APPROVE_ROLES, UPLOAD_ROLES };
+module.exports = { route, ensure, latest, forTrucks, view, save, review, payloadOf, gvwCheck, gvwOf, mismatchOf, mismatchCount, docOf, DOC_KINDS, STATUSES, LABEL, APPROVE_ROLES, UPLOAD_ROLES };
