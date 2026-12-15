@@ -8,6 +8,7 @@ const D = require('./db');
 const LABELS = {
   no_doc: { ar: 'مفيش مستند', en: 'No document' },
   doc_unreadable: { ar: 'مستند موجود والبيانات ناقصة', en: 'Document present, data incomplete' },
+  doc_expired: { ar: 'محتاجة مراجعة', en: 'Needs review' },
   doc_ok: { ar: 'المستند والبيانات مكتملة', en: 'Document and data complete' }
 };
 
@@ -45,18 +46,38 @@ function missingFields(t) {
   });
 }
 
+// تاريخ انتهاء الرخصة: الفاضي مش «منتهية» — الفاضي مجهول. التاريخ اللي عدّى = منتهية.
+// 2026-12-15 (قرار main): التاريخ ده «آخر تاريخ معروف» مش حالة النهاردة — المصدر ممكن يكون قديم.
+// الحالة الداخلية اسمها doc_expired زي ما هي، والمعروض للناس «محتاجة مراجعة».
+function expiryOf(t) {
+  const v = String((t && (t.head_exp || t.insurance_exp)) || '').trim();
+  if (!v) return { date: null, days: null, expired: false, source: null, label: null };
+  const d = new Date(v + 'T00:00:00Z');
+  if (isNaN(d.getTime())) return { date: null, days: null, expired: false, source: null, label: null };
+  const days = Math.floor((Date.now() - d.getTime()) / 86400000);
+  const src = String((t && t.head_exp_source) || '').trim() || null;
+  const mon = v.slice(5, 7).replace(/^0/, '');
+  const label = days > 0 ? 'آخر تاريخ معروف: ' + v.slice(0, 10) + (src ? ' · المصدر ' + src : '') + ' · محتاجة مراجعة' : 'سارية حسب آخر تاريخ معروف: ' + v.slice(0, 10);
+  return { date: v.slice(0, 10), days: days, expired: days > 0, source: src, label: label, month: mon };
+}
+
 function stateFrom(kinds, t) {
   const have = new Set((kinds || []).map((k) => ALIAS[String(k || '').trim()] || String(k || '').trim()));
   const req = requiredFor(t && t.type);
   const missDocs = req.filter((k) => !have.has(k));
   const missFields = missingFields(t);
-  const status_code = missDocs.length ? 'no_doc' : missFields.length ? 'doc_unreadable' : 'doc_ok';
+  const exp = expiryOf(t);
+  const status_code = missDocs.length ? 'no_doc' : missFields.length ? 'doc_unreadable' : exp.expired ? 'doc_expired' : 'doc_ok';
   return {
     status_code: status_code,
     label: LABELS[status_code],
     docs_incomplete: status_code !== 'doc_ok',
     missing_docs: missDocs.map((k) => ({ kind: k, ar: k, en: EN_KIND[k] || k })),
     missing_fields: missFields,
+    expiry: exp.date,
+    expiry_source: exp.source || null,
+    expiry_label: exp.label || null,
+    days_expired: exp.expired ? exp.days : null,
     have_docs: [...have]
   };
 }
@@ -93,4 +114,4 @@ function enforce() {
   try { const S = D.getSettings() || {}; return S.docs_gate_enforce === true; } catch (e) { return false; }
 }
 
-module.exports = { stateOf, stateFrom, loadAll, requiredFor, missingFields, LABELS, FIELDS, DEFAULT_REQUIRED, enforce };
+module.exports = { stateOf, stateFrom, loadAll, requiredFor, missingFields, LABELS, FIELDS, DEFAULT_REQUIRED, enforce, expiryOf };

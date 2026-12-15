@@ -1447,12 +1447,21 @@ async function route() {
             if (ac.value.trim()) body.axle_config = ac.value.trim();
             try { const res = await api('trucks/' + encodeURIComponent(r.code) + '/license', { method: 'POST', body: body }); toast('اتحفظ ' + r.code + (res.warnings && res.warnings.length ? ' — ' + res.warnings.map((w) => w.ar).join(' · ') : '')); draw(); } catch (err) { toast(tr(err.message), true); }
           } }, 'حفظ');
+          const docIn = h('input', { type: 'file', accept: '.jpg,.jpeg,.png,.webp,.heic,.pdf', style: 'display:none', onchange: async () => {
+            const f = docIn.files && docIn.files[0]; if (!f) return;
+            const rd = new FileReader();
+            rd.onload = async () => {
+              try { const res = await api('trucks/' + encodeURIComponent(r.code) + '/license/doc', { method: 'POST', body: { kind: 'رخصة عربية', name: f.name, data: String(rd.result || '') } }); toast(res.duplicate ? 'الصورة دي مرفوعة قبل كده' : 'اترفعت صورة الرخصة'); draw(); } catch (err) { toast(tr(err.message), true); }
+            };
+            rd.readAsDataURL(f);
+          } });
+          const docBtn = h('button', { class: 'btn ghost sm', onclick: () => docIn.click() }, 'رفع صورة الرخصة');
           const appr = canApprove ? h('button', { class: 'btn ghost sm', onclick: async () => {
             try { await api('trucks/' + encodeURIComponent(r.code) + '/license/approve', { method: 'POST', body: {} }); toast('اتعتمد'); draw(); } catch (err) { toast(tr(err.message), true); }
           } }, 'اعتماد') : null;
           return h('div', { class: 'card', style: 'margin:8px 0;padding:8px' },
             h('div', {}, h('b', {}, r.plate || r.code), ' ', h('small', { class: 'muted', dir: 'ltr' }, r.code), ' · ', r.owner_name || 'بلا مالك', ' · ', h('span', { class: 'muted' }, r.trips + ' نقلة'), ' ', stBadge(r.status_code, r.status_label), ' ', r.approved ? h('span', { class: 'chip' }, 'معتمد') : null),
-            h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px' }, sel, g, e, ax, ac, save, appr),
+            h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px' }, sel, g, e, ax, ac, save, appr, docBtn, docIn),
             h('div', { style: 'margin-top:4px' }, exp),
             (r.missing_fields && r.missing_fields.length ? h('div', { class: 'muted' }, 'الناقص: ' + r.missing_fields.map((f) => f.label.ar).join('، ')) : null));
         }));
@@ -1460,7 +1469,9 @@ async function route() {
       const draw = async () => { box.textContent = 'جاري التحميل…'; let d; try { d = await api('trucks/license-queue'); } catch (e) { box.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; } rows = d.rows || []; paint(); };
       const ta = h('textarea', { rows: '6', style: 'width:100%', placeholder: 'الپليت, النوع, الإجمالي, الفارغ, المحاور — صف في كل سطر' });
       const out = h('div', {});
-      const parse = () => String(ta.value || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => { const c = l.split(',').map((x) => x.trim()); return { plate: c[0], type: c[1], gross_kg: c[2], empty_kg: c[3], axles: c[4] }; });
+      const csvIn = h('input', { type: 'file', accept: '.csv,text/csv', onchange: () => { const f = csvIn.files && csvIn.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { ta.value = String(rd.result || ''); }; rd.readAsText(f); } });
+      const renBox = h('div', {});
+      const parse = () => String(ta.value || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).filter((l) => !/^code,|^"?code"?,/.test(l)).map((l) => { const c = l.split(',').map((x) => x.trim().replace(/^"|"$/g, '')); return { code: c[0], plate: c[1] || c[0], type: c[2], gross_kg: c[3], empty_kg: c[4], axles: c[5], drive_file_id: c[6] }; });
       const send = async (apply) => {
         const rr = parse(); if (!rr.length) return toast('مفيش صفوف', true);
         try {
@@ -1469,8 +1480,26 @@ async function route() {
           if (res.apply) draw();
         } catch (e) { toast(tr(e.message), true); }
       };
-      main.append(h('h2', {}, 'إدخال بيانات الرخصة'), h('div', { class: 'muted' }, 'الحد القانوني المتوقع بيظهر من نوع العربية — راجعه قبل الحفظ. الاعتماد مش بديل عن صورة الرخصة.'), h('div', { style: 'margin:8px 0' }, q), box, h('hr'), h('h3', {}, 'استيراد جماعي من جدول درايف'), h('div', { class: 'muted' }, 'الأعمدة: الپليت، النوع، الوزن الإجمالي (كجم)، الوزن الفارغ (كجم)، عدد المحاور. المعاينة الأول، والتنفيذ بعدها.'), ta, h('div', { style: 'display:flex;gap:8px;margin:8px 0' }, h('button', { class: 'btn ghost', onclick: () => send(false) }, 'معاينة'), h('button', { class: 'btn', onclick: () => { if (confirm('تنفيذ الاستيراد وكتابة البيانات على العربيات؟')) send(true); } }, 'تنفيذ')), out);
+      main.append(h('h2', {}, 'إدخال بيانات الرخصة'), h('div', { class: 'muted' }, 'الحد القانوني المتوقع بيظهر من نوع العربية — راجعه قبل الحفظ. الاعتماد مش بديل عن صورة الرخصة.'), h('div', { style: 'margin:8px 0' }, q), box, h('hr'), h('h3', {}, 'استيراد جماعي من جدول درايف'), h('div', { class: 'muted' }, 'ارفع ملف CSV من درايف أو الصق الصفوف. الأعمدة: الكود، الپليت، النوع، الوزن الإجمالي (كجم)، الوزن الفارغ (كجم)، عدد المحاور، drive_file_id. المعاينة الأول، والتنفيذ بعدها.'), csvIn, ta, h('div', { style: 'display:flex;gap:8px;margin:8px 0' }, h('button', { class: 'btn ghost', onclick: () => send(false) }, 'معاينة'), h('button', { class: 'btn', onclick: () => { if (confirm('تنفيذ الاستيراد وكتابة البيانات على العربيات؟')) send(true); } }, 'تنفيذ')), out, h('hr'), h('h3', {}, 'الرخص المحتاجة مراجعة'), h('div', { class: 'muted' }, 'التواريخ دي آخر تاريخ معروف مش حالة النهاردة. المحتاجة مراجعة اللي على عربيات شغالة الأول، ومرتبة بعدد النقلات.'), renBox);
       draw();
+      const drawRen = async () => {
+        renBox.textContent = 'جاري تحميل الرخص…';
+        let d;
+        try { d = await api('trucks/renewals'); } catch (e) { renBox.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
+        const rows2 = (d.rows || []).slice(0, 200);
+        renBox.replaceChildren(h('div', { class: 'muted' }, 'إجمالي ' + d.count + ' · محتاجة مراجعة ' + d.needs_review + ' · محتاجة مراجعة وعلى عربيات شغالة ' + d.needs_review_with_trips),
+          h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' },
+            h('thead', {}, h('tr', {}, ...['الكود', 'الپليت', 'المالك', 'آخر تاريخ معروف', 'مصدر التاريخ', 'أيام من آخر تاريخ', 'نقلات'].map((x) => h('th', {}, x)))),
+            h('tbody', {}, ...rows2.map((r) => h('tr', {},
+              h('td', {}, h('small', { dir: 'ltr' }, r.code)),
+              h('td', {}, r.plate || ''),
+              h('td', {}, r.owner_name || ''),
+              h('td', {}, h('small', { dir: 'ltr' }, r.last_known_date || '')),
+              h('td', {}, h('small', { dir: 'ltr' }, r.date_source || '')),
+              h('td', {}, r.needs_review ? String(r.days_since_last_known) : 'سارية'),
+              h('td', {}, String(r.trips || 0))))))));
+      };
+      drawRen();
     }
     else if (k === 'leads-import' && S.meta.user.role === 'admin') { main.textContent = ''; const box = h('div', {}); const draw = async () => { box.textContent = ''; let d; try { d = await api('leads-import'); } catch (e) { box.append(h('div', { class: 'err' }, tr(e.message))); return; }
       box.append(h('p', { class: 'muted' }, 'المسار الثابت للقاعدة القديمة (قراءة فقط): ' + d.old_path), d.error ? h('div', { class: 'err' }, d.error) : h('div', {}, h('p', {}, `في القديمة ${d.old_leads} عميل محتمل • هيتضاف ${d.will_add} • مكرر (موجود) ${d.duplicates} • فاضي ${d.empty}` + (d.unmapped_columns && d.unmapped_columns.length ? ' • أعمدة قديمة هتتحط في الملاحظات: ' + d.unmapped_columns.join('، ') : '')), h('ul', {}, d.sample.map(x => h('li', {}, `${x.old_code} · ${x.name} · ${x.phone || ''} · ${x.stage}`))), d.will_add ? (() => { const ap = h('input', { type: 'password', placeholder: 'كلمة مرور حسابك للتأكيد', autocomplete: 'current-password' }); return h('div', { class: 'form' }, ap, h('button', { class: 'btn', onclick: async () => { if (!confirm(`إضافة ${d.will_add} عميل محتمل؟ بيتاخد نسخة احتياطية قبلها، وإضافة فقط من غير مسح أو كتابة فوق.`)) return; try { const r = await api('leads-import', { method: 'POST', body: { account_password: ap.value } }); toast(`اتضاف ${r.added}`); draw(); } catch (e) { toast(tr(e.message)); } } }, 'تنفيذ الاستيراد')); })() : h('p', {}, 'مفيش حاجة جديدة تتضاف.')), h('button', { class: 'btn ghost sm', onclick: draw }, 'تحديث المعاينة')); }; main.append(h('h2', {}, 'استيراد العملاء المحتملين من النظام القديم'), box); await draw(); }
