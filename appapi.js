@@ -128,7 +128,7 @@ async function agentRoutes(ctx) {
   }
   if (p1 === 'link-requests') {
     const pc = L.ownParty(a.code) || '';
-    const view = (r) => { const code = REQCODE[r.status] || r.status; return { id: r.id, code: r.code, truck: r.truck || '', status: code, status_label: REQL[code] || { ar: r.status, en: '' }, from_party: r.from_party || '', from_name: r.requested_by_name || '', from_type: r.requested_by_type || '', note: r.reason || '', created_at: r.created_at, decided_at: r.decided_at || null, can_decide: r.status === 'مطلوب' }; };
+    const view = (r) => { const code = REQCODE[r.status] || r.status; const _t = r.truck ? (D.getRow('trucks', r.truck) || {}) : {}; return { id: r.id, code: r.code, truck: r.truck || '', plate: _t.head_plate || '', status: code, status_label: REQL[code] || { ar: r.status, en: '' }, from_party: r.from_party || '', from_name: r.requested_by_name || '', from_type: r.requested_by_type || '', note: r.reason || '', created_at: r.created_at, decided_at: r.decided_at || null, can_decide: r.status === 'مطلوب' }; };
     if (method === 'GET' && !p[2]) {
       const rows = ownRows(() => D.db.prepare("SELECT * FROM link_requests WHERE kind='agent_truck' AND to_party=? ORDER BY id DESC LIMIT 100").all(pc));
       return send(res, 200, { requests: rows.map(view) }), true;
