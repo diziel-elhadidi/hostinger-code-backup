@@ -128,6 +128,9 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const kind = DOC_KINDS.includes(b.kind) ? b.kind : null; if (!kind) throw bad('اختار نوع المستند من القائمة');
       const expiry = okDate(b.expiry); if (expiry === null) throw bad('تاريخ الانتهاء لازم يكون بالشكل 2027-03-31');
       const SRC = require('./imgsrc'); const _sm = SRC.meta(b);
+      const UP = require('./uploads'); const _sha = UP.hashOfB64(b.data);
+      const _dup = _sha ? UP.findByHash(_sha, d.code) : null;
+      if (_dup && _dup.attachment_id) return send(res, 200, { ok: true, id: _dup.attachment_id, duplicate: true, sha256: _sha, message: 'الصورة دي مرفوعة قبل كده على ملفك — استخدمنا نفس المرفق بدل ما نعمل نسخة تانية.' }), true;
       const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']);
       let _chk = null;
       try { const _abs = require('node:path').join(EX.FILES_DIR, f.stored); _chk = SRC.verify(_abs, kind, _sm.source, d.code); SRC.checkSize(_abs, f.size, kind, false); }
@@ -135,8 +138,9 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const prev = D.db.prepare("SELECT id FROM attachments WHERE entity='drivers' AND ref_code=? AND kind=? ORDER BY id DESC LIMIT 1").get(d.code, kind);
       const id = D.tx(() => { const r = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,expiry,source,shot_at,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run('drivers', d.code, kind, f.name, f.mime, f.size, f.stored, prev ? 'استبدال للمرفق #' + prev.id : 'رفع من وضع السائق', D.now(), u.username, expiry || null, _sm.source, _sm.shot_at, _sm.lat, _sm.lng);
         SRC.remember(_chk && _chk.phash, kind, d.code, Number(r.lastInsertRowid));
+        try { require('./uploads').remember(_sha, d.code, 'drivers', d.code, Number(r.lastInsertRowid)); D.db.prepare('UPDATE attachments SET sha256=? WHERE id=?').run(_sha, Number(r.lastInsertRowid)); } catch (e) {}
         D.audit(u.username, prev ? 'driver_docs_replace' : 'driver_docs_upload', 'drivers', d.code, { kind, name: f.name, id: Number(r.lastInsertRowid), replaced: prev ? prev.id : undefined, expiry: expiry || undefined, source: _sm.source }); return Number(r.lastInsertRowid); });
-      D.bump(); return send(res, 200, { ok: true, id, replaced: prev ? prev.id : null }), true;
+      D.bump(); return send(res, 200, { ok: true, id, replaced: prev ? prev.id : null, sha256: _sha, source: _sm.source }), true;
     }
     if (p[1] === 'load-photo' && method === 'POST') {
       const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'driver/load-photo', _ik);
