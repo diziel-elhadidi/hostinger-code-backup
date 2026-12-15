@@ -138,12 +138,12 @@ function limitCheck(opCode) {
   const AX = require('./axleload');
   const grossKg = r2(L.empty_kg + loadKg);
   const allowedKg = r2(L.gross_kg - L.empty_kg);
-  const A = AX.assess(Math.round(grossKg * 1000), Math.round(L.gross_kg * 1000));
+  const A = AX.assess(Math.round(grossKg * 1000), Math.round(L.gross_kg * 1000), 'over_grace');
   const tolPct = A.allow_pct, freePct = A.grace_pct, feePerTon = A.fee_per_ton;
   const overKg = A.over_kg, overPct = A.over_pct, maxKg = Math.round(A.block_limit_kg);
   const overTons = A.over_tons;
   const freeTons = r2((A.grace_limit_kg - A.limit_kg) / 1000);
-  const paidTons = A.band === 'fine' ? A.over_tons : 0;
+  const paidTons = A.band === 'fine' ? A.fine_tons : 0;
   const fee = A.fee_egp;
   const band = A.band;
   const head = 'الإجمالي ' + r2(grossKg / 1000) + ' طن (فارغ ' + r2(L.empty_kg / 1000) + ' + حمولة ' + r2(loadKg / 1000) + ') والحد ' + r2(L.gross_kg / 1000) + ' طن';
