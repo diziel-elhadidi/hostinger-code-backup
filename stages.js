@@ -29,11 +29,11 @@ function rec(op, stage, o) { o = o || {}; const t = D.now(); const at = o.event_
   D.audit(o.user || 'system', 'stage_event', 'operations', op, { stage, name: NAMES[stage], event_at: at, reason: o.reason || undefined }); }
 // مرحلة الإسناد (٤) بتتسجل أول ما النقلة يبقى عليها عربية وسواق — مش دوسة يدوية
 function ensureAssigned(code) { try {
-  const o = D.db.prepare('SELECT code,driver,truck,assigned_at FROM operations WHERE code=?').get(String(code || '')); if (!o) return false;
+  const o = D.db.prepare('SELECT code,driver,truck,assigned_at,assigned_by FROM operations WHERE code=?').get(String(code || '')); if (!o) return false;
   if (!(String(o.driver || '').trim() && String(o.truck || '').trim())) return false;
   if (has(code, NUM.ASSIGN)) return false;
   if (!has(code, NUM.ACCEPT)) rec(code, NUM.ACCEPT, { user: 'system', role: 'system', approx: 1, reason: 'مكمّلة تلقائياً' });
-  rec(code, NUM.ASSIGN, { user: 'system', role: 'system', event_at: o.assigned_at || undefined, approx: o.assigned_at ? 0 : 1, reason: 'إسناد العربية والسواق' });
+  rec(code, NUM.ASSIGN, { user: o.assigned_by || 'system', role: o.assigned_by ? 'staff' : 'system', event_at: o.assigned_at || undefined, approx: o.assigned_at ? 0 : 1, reason: 'إسناد العربية والسواق' });
   return true;
 } catch (e) { return false; } }
 // تعبئة تقريبية من audit للنقلات القديمة (وقت التسجيل مش الفعلي، معلّمة approx)

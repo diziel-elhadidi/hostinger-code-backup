@@ -321,10 +321,18 @@ function timeline(code) {
   try { for (const r of SG.view(code)) { if (seen.has(r.name)) continue; seen.add(r.name); out.push({ status: r.name, at: r.event_at, key: 'stage', stage: r.stage, approx: !!r.approx, params: {} }); } } catch (e) {}
   for (const r of D.db.prepare("SELECT at, action, detail FROM audit WHERE entity='operations' AND code=? ORDER BY id").all(code)) {
     let d = {}; try { d = JSON.parse(r.detail || '{}') || {}; } catch {}
-    const st = r.action === 'create' ? (d.status || 'جاري التنفيذ') : (r.action === 'update' && d.status ? d.status : null); if (!st) continue;
+    const st = r.action === 'create' ? (d.status || 'جاري التنفيذ') : ((r.action === 'update' || r.action === 'op_cancel') && d.status ? d.status : null); if (!st) continue;
+    if (String(st) === 'ملغاة') { if (!seen.has('ملغاة')) { seen.add('ملغاة'); out.push({ status: 'ملغاة', at: r.at, key: 'canceled', params: { status: st } }); } continue; }
     const nm = SG.NAMES[SG.STATUS_STAGE[extStatus(st)] || SG.NUM.CREATE]; if (!nm || seen.has(nm)) continue;
     seen.add(nm); out.push({ status: nm, at: r.at, key: r.action === 'create' ? 'created' : 'status_changed', params: { status: st } });
   }
+  try {
+    const EV_AR = { driver_accept: 'السواق قبل الرحلة', driver_reject: 'السواق رفض الرحلة', owner_accept: 'المالك وافق على الرحلة', owner_reject: 'المالك رفض الرحلة', accept: 'قبول', reject: 'رفض', pod: 'إثبات تسليم', close: 'إقفال' };
+    for (const r of require('./pflow').listFor({ op: code, limit: 50 })) {
+      const lbl = EV_AR[r.kind] || r.kind;
+      out.push({ status: lbl, at: r.at, key: 'event', params: { kind: r.kind, role: r.by_role || null } });
+    }
+  } catch (e) {}
   return out.sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
 }
 // طلب النقل كما يراه العميل
@@ -1869,7 +1877,7 @@ async function route(ctx) {
       const trips = driverTrips(gx.c, d.code).slice(0, 10).map(o => ({ code: o.code, date: o.date, from: o.from_place || '', to: o.to_place || '', status: o.status || '' }));
       const hist = D.db.prepare("SELECT * FROM driver_links WHERE driver=? AND status IN ('ended','withdrawn') ORDER BY id DESC LIMIT 10").all(d.code).map(r2 => ({ truck: r2.truck, ended_at: r2.ended_at || r2.requested_at || null, reason: r2.end_reason || '' }));
       const gxMine = require('./linking').ownerTruckSet(gx.p.code); const trucks = gx.c.R.trucks.filter(t => (gx.kind === 'supplier' ? t.supplier === gx.p.code : gxMine.has(t.code)) && AP.isApproved(t)).map(t => ({ code: t.code, plate: t.head_plate || t.code }));
-      return send(res, 200, { driver: { code: d.code, name: d.name, phone_available: !!d.phone, license_no: d.license_no || '', license_exp: d.license_exp || null, license_status: d.license_status || '', status: d.status, approval: d.approval, approval_note: d.approval_note || '' }, docs: docs.map(a => ({ id: a.id, kind: a.kind || '', name: a.name || '', created_at: a.created_at })), truck: tk ? { code: tk.code, plate: tk.head_plate || tk.code, type: tk.type || '' } : null, link: lk ? { id: lk.id, since: lk.decided_at || lk.requested_at || null } : null, trips, history: hist, trucks }), true;
+      return send(res, 200, { events: require('./pflow').listFor({ driver: d.code, limit: 20 }), driver: { code: d.code, name: d.name, phone_available: !!d.phone, license_no: d.license_no || '', license_exp: d.license_exp || null, license_status: d.license_status || '', status: d.status, approval: d.approval, approval_note: d.approval_note || '' }, docs: docs.map(a => ({ id: a.id, kind: a.kind || '', name: a.name || '', created_at: a.created_at })), truck: tk ? { code: tk.code, plate: tk.head_plate || tk.code, type: tk.type || '' } : null, link: lk ? { id: lk.id, since: lk.decided_at || lk.requested_at || null } : null, trips, history: hist, trucks }), true;
     }
     if (p[1] === 'drivers' && p[2] && p[3] === 'file' && p[4]) {   // مستند سواق لصاحب العربية
       const fx = context(u); if (!fx) throw nf('الطرف المرتبط بالحساب غير موجود');
@@ -1882,6 +1890,14 @@ async function route(ctx) {
       const ext = path.extname(a.name).toLowerCase(); const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.pdf': 'application/pdf' };
       res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Content-Length': fs.statSync(full).size, 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(a.name)}`, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
       fs.createReadStream(full).pipe(res); return true;
+    }
+    // سجل العربية: كل الأحداث اللي نزلت عليها (قبول/رفض/إقفال)
+    if (p[1] === 'trucks' && p[2] && p[3] === 'record') {
+      const rx = context(u); if (!rx) throw nf('الطرف المرتبط بالحساب غير موجود');
+      const rk = rx.c.maps.trk.get(String(p[2]).toUpperCase()); if (!rk) throw nf('العربية غير موجودة');
+      const mineR = rx.kind === 'supplier' ? rk.supplier === rx.p.code : require('./linking').ownsTruck(rk.code, rx.p.code);
+      if (!mineR) throw nf('العربية مش موجودة');
+      return send(res, 200, { ok: true, truck: rk.code, plate: rk.head_plate || '', events: require('./pflow').listFor({ truck: rk.code, limit: 50 }) }), true;
     }
     if (p[1] === 'trucks' && p[2] && p[3] === 'file' && p[4]) {   // مستند عربية لصاحبها (2026-12-08)
       const fx = context(u); if (!fx) throw nf('الطرف المرتبط بالحساب غير موجود');
