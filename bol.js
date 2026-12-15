@@ -307,8 +307,8 @@ function buildSnapshot(trip, extra) {
           const DT = require('./disttable');
           const _fromName = placeNameOf(trip.from_place_id) || trip.from_place;
           const _toName = placeNameOf(trip.to_place_id) || trip.to_place;
-          const _km = DT.km(_fromName, _toName);
-          if (_km != null && _km > 0) return { distance_km: _km, distance_source: 'table' };
+          const _r = DT.routeKm(trip.from_place_id, trip.to_place_id, _fromName, _toName);
+          if (_r && _r.km != null && _r.km > 0) return { distance_km: _r.km, distance_source: _r.source };
         } catch (e) {}
         return { distance_km: null, distance_source: null };
       })(),

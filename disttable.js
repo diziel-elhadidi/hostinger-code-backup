@@ -1,10 +1,9 @@
 'use strict';
-// 2026-12-15 (قرار main): المسافة من جدول طرق حقيقي (OSRM/OpenStreetMap) اللي على diziel.com/distances.
-// مفيش معامل تقديري ولا حساب خط مستقيم للمسافة المطبوعة. أي مطابقة مش مؤكدة = null.
+// 2026-12-15 (قرار main): المسافة من place_distances الأول (المصدر الرسمي، ٦٠ ألف زوج لكل مكان)،
+// وملفات OSRM على diziel.com/distances كـfallback للأزواج اللي مش موجودة. مفيش أي معامل تقديري.
 const fs = require('node:fs');
 const path = require('node:path');
 
-// أسماء بديلة معتمدة من main (2026-12-15) — كل واحدة اتقالت بالاسم
 const ALIAS = {
   'ابوكبير': 'أبو كبير',
   'بور سعيد': 'بورسعيد',
@@ -37,10 +36,7 @@ function index() {
     const j = JSON.parse(fs.readFileSync(path.join(dir(), 'index.json'), 'utf8'));
     _idx = j;
     _byName = new Map();
-    for (const c of (j.cities || [])) {
-      const k = norm(c.name);
-      if (!_byName.has(k)) _byName.set(k, c);
-    }
+    for (const c of (j.cities || [])) { const k = norm(c.name); if (!_byName.has(k)) _byName.set(k, c); }
   } catch (e) { _idx = { cities: [] }; _byName = new Map(); }
   return _idx;
 }
@@ -50,8 +46,7 @@ function cityOf(placeName) {
   const raw = String(placeName == null ? '' : placeName).trim();
   if (!raw) return null;
   const alias = ALIAS[raw] || ALIAS[norm(raw)];
-  const key = norm(alias || raw);
-  return _byName.get(key) || null;
+  return _byName.get(norm(alias || raw)) || null;
 }
 
 function rowOf(city) {
@@ -64,23 +59,36 @@ function rowOf(city) {
   return r;
 }
 
-// المسافة بالمتر بين مكانين بالاسم — أو null لو أي طرف مش مطابق
-function meters(fromName, toName) {
+// المصدر الرسمي: place_distances بكود المكان
+function pairKm(aCode, bCode) {
+  const a = String(aCode || '').trim(), b = String(bCode || '').trim();
+  if (!a || !b) return null;
+  try {
+    const r = require('./db').db.prepare('SELECT km FROM place_distances WHERE (a_code=? AND b_code=?) OR (a_code=? AND b_code=?) LIMIT 1').get(a, b, b, a);
+    if (r && +r.km > 0) return Math.round(+r.km * 10) / 10;
+  } catch (e) {}
+  return null;
+}
+
+function osrmKm(fromName, toName) {
   const a = cityOf(fromName), b = cityOf(toName);
   if (!a || !b) return null;
   if (a.i === b.i) return 0;
   const row = rowOf(a);
   if (!row || !Array.isArray(row.d)) return null;
   const m = row.d[b.i];
-  return Number.isFinite(+m) && +m > 0 ? Math.round(+m) : null;
+  return Number.isFinite(+m) && +m > 0 ? Math.round((+m / 1000) * 10) / 10 : null;
 }
 
-function km(fromName, toName) {
-  const m = meters(fromName, toName);
-  return m == null ? null : Math.round((m / 1000) * 10) / 10;
+// الواجهة الواحدة: كود أولًا، وبعده الاسم على ملفات OSRM
+function routeKm(fromCode, toCode, fromName, toName) {
+  const p = pairKm(fromCode, toCode);
+  if (p != null && p > 0) return { km: p, source: 'place_distances' };
+  const o = osrmKm(fromName, toName);
+  if (o != null && o > 0) return { km: o, source: 'osrm_table' };
+  return { km: null, source: null };
 }
 
-// خط مستقيم — للشاشة الداخلية بس، وميتطبعش على أي مستند
 function straightKm(a, b) {
   if (!a || !b || a.lat == null || a.lng == null || b.lat == null || b.lng == null) return null;
   const R = 6371, rad = (x) => (x * Math.PI) / 180;
@@ -89,4 +97,4 @@ function straightKm(a, b) {
   return Math.round(2 * R * Math.asin(Math.sqrt(h)) * 10) / 10;
 }
 
-module.exports = { meters, km, cityOf, straightKm, ALIAS, norm, dir };
+module.exports = { routeKm, pairKm, osrmKm, cityOf, straightKm, ALIAS, norm, dir };
