@@ -572,12 +572,35 @@ function autoLock(nowMs) {
   }
   return done;
 }
+/* 2026-12-15 (main): المرحلة اللي ما اتحققتش شروطها بتدخل «واقف ومحتاج قرار»،
+   ولو عدّت ٣٠ دقيقة من غير ما حد يبص عليها بيتبعت إشعار للتشغيل مرة واحدة. */
+const REVIEW_NOTIFY_MIN = 30;
+function notifyStaleReviews(nowMs) {
+  ensure();
+  const cols = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((r) => r.name));
+  if (!cols.has('stage_review_reason') || !cols.has('stage_review_notified_at')) return [];
+  const rows = D.db.prepare("SELECT code, stage_review_reason, stage_review_at FROM operations WHERE stage_review_reason IS NOT NULL AND stage_review_notified_at IS NULL").all();
+  const sent = [];
+  for (const o of rows) {
+    const at = Date.parse(o.stage_review_at || ''); if (!Number.isFinite(at)) continue;
+    const mins = (nowMs - at) / 60000; if (mins < REVIEW_NOTIFY_MIN) continue;
+    const stamp = new Date(nowMs).toISOString();
+    try {
+      D.db.prepare('UPDATE operations SET stage_review_notified_at=? WHERE code=?').run(stamp, o.code);
+      D.audit('النظام (مراجعة مرحلة)', 'stage_review_notified', 'operations', o.code, { after_minutes: Math.round(mins), reason: String(o.stage_review_reason || '').slice(0, 300) });
+      sent.push(o.code);
+      NT.safe(() => NT.notify(NT.staffExact(['operations', 'accountant', 'admin']), { title: 'مرحلة محتاجة قرار من ٣٠ دقيقة', body: `النقلة ${o.code}: ${String(o.stage_review_reason || '').slice(0, 160)}`, url: '/weigh/?code=' + o.code, tag: 'stage-review-' + o.code }));
+    } catch (e) { console.error('stage review notify ' + o.code, e && e.message); }
+  }
+  return sent;
+}
 let timer = null;
 function start() {
   if (timer) return;
-  const run = () => { try { autoLock(Date.now()); } catch (e) { console.error('weighmatch tick', e && e.message); } };
+  const run = () => { try { autoLock(Date.now()); } catch (e) { console.error('weighmatch tick', e && e.message); }
+    try { notifyStaleReviews(Date.now()); } catch (e) { console.error('weighmatch review tick', e && e.message); } };
   setTimeout(run, 90 * 1000).unref ? setTimeout(run, 90 * 1000).unref() : null;
   timer = setInterval(run, 10 * 60 * 1000); if (timer.unref) timer.unref();
 }
 
-module.exports = { route, start, autoLock, ensure, freezeTol, W, GATE, KIND_LOAD, KIND_UNLOAD, TOL_MAX, AUTO_HOURS, tolOf, diffOf };
+module.exports = { route, start, autoLock, notifyStaleReviews, REVIEW_NOTIFY_MIN, ensure, freezeTol, W, GATE, KIND_LOAD, KIND_UNLOAD, TOL_MAX, AUTO_HOURS, tolOf, diffOf };

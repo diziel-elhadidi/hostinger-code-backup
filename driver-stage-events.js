@@ -80,7 +80,15 @@ SELECT trip_code,
 FROM driver_stage_events
 GROUP BY trip_code;
 `;
+function ensureReviewCols(db) {
+  const cols = new Set(db.prepare('PRAGMA table_info(operations)').all().map((r) => r.name));
+  if (!cols.has('stage_review_reason')) db.exec('ALTER TABLE operations ADD COLUMN stage_review_reason TEXT');
+  if (!cols.has('stage_review_at')) db.exec('ALTER TABLE operations ADD COLUMN stage_review_at TEXT');
+  if (!cols.has('stage_review_notified_at')) db.exec('ALTER TABLE operations ADD COLUMN stage_review_notified_at TEXT');
+}
+
 function ensureSchema(db) {
+  ensureReviewCols(db);
   db.exec(DDL);
   try { if (!db.prepare('PRAGMA table_info(operations)').all().some((c) => c.name === 'stage_events_on')) db.exec('ALTER TABLE operations ADD COLUMN stage_events_on INTEGER DEFAULT 0'); } catch (e) {}
 }
@@ -156,6 +164,34 @@ function weighOf(db, trip) {
     const out = Math.abs(diff) > allowed + 1e-9;
     return { load: load, unload: unload, tol: tol, diff: diff, allowed: allowed, out: out, state: out ? 'pending_approval' : 'ok', weigh_state: String(o.weigh_state || '') };
   } catch (e) { return { error: 'exception', message: String((e && e.message) || e) }; }
+}
+
+/* 2026-12-15 (main): شرط الإقفال التلقائي للمرحلة — كل بند ليه سبب مكتوب لو ما اتحققش.
+   الصور بتيجي من بوابة الصور (weigh + receipts) قبل الوصول هنا.
+   المطلوب كمان: كل جانب له حتت وزن مسجلة بصافي موجب، والوحدات لو طريقة الحساب بتقول كده،
+   والعهدة ما تتحسمش في مرحلة غير «قبل التحرك» أو «بعد التحميل». */
+function autoOkCheck(db, trip, stage) {
+  const code = String(trip || '').toUpperCase();
+  const reasons = [];
+  const n = (v) => { if (v === null || v === undefined || v === '') return null; const x = Number(v); return Number.isFinite(x) ? x : null; };
+  const o = db.prepare('SELECT code, weigh_basis, load_units, unload_units FROM operations WHERE code=?').get(code);
+  if (!o) return { ok: false, reasons: ['النقلة مش موجودة'] };
+  for (const side of ['load', 'unload']) {
+    const parts = db.prepare('SELECT net FROM weigh_parts WHERE operation=? AND side=?').all(code, side);
+    if (!parts.length) reasons.push('مفيش حتت وزن مسجلة على ' + (side === 'load' ? 'التحميل' : 'التفريغ'));
+    else if (parts.some((x) => !(n(x.net) > 0))) reasons.push('حتة وزن على ' + (side === 'load' ? 'التحميل' : 'التفريغ') + ' صافيها مش موجب');
+  }
+  const basis = String(o.weigh_basis || '');
+  if (basis === 'وحدات' || basis === 'الاتنين') {
+    if (n(o.load_units) == null) reasons.push('عدد وحدات التحميل مش مسجّل وطريقة الحساب بالوحدات');
+    if (n(o.unload_units) == null) reasons.push('عدد وحدات التفريغ مش مسجّل وطريقة الحساب بالوحدات');
+  }
+  const CU_STAGES = ['before_move', 'after_load'];
+  try {
+    const cu = db.prepare("SELECT id, status FROM custody WHERE operation=? AND COALESCE(confirm, '') <> ?").all(code, 'مؤكدة');
+    if (cu.length && CU_STAGES.indexOf(String(stage || '')) < 0) reasons.push('عهدة غير مؤكدة وبتتحسم في مرحلة غير مسموحة');
+  } catch (e) { /* جدول العهدة مش موجود في بعض النسخ */ }
+  return { ok: reasons.length === 0, reasons: reasons };
 }
 
 function handleStageEvent(db, body, opts) {
@@ -256,6 +292,30 @@ function handleStageEvent(db, body, opts) {
   const deduped = ins && (ins.changes === 0);
   const row = db.prepare('SELECT id FROM driver_stage_events WHERE client_event_id = ?').get(ceid);
 
+  /* 2026-12-15 (main): نتيجة المرحلة — لو الشرط اتحقق بنسجل قفل تلقائي بمعرّف ثابت،
+     ولو ما اتحققش بنكتب السبب على النقلة وبتدخل قايمة «واقف ومحتاج قرار»، ومش بتتحسب منجزة. */
+  let autoOk = null;
+  if (kind === 'stage' && action === 'ok' && !deduped) {
+    try {
+      ensureReviewCols(db);
+      const chk = autoOkCheck(db, trip, stage);
+      const stamp = nowD.toISOString();
+      if (chk.ok) {
+        db.prepare('UPDATE operations SET stage_review_reason=NULL, stage_review_at=NULL, stage_review_notified_at=NULL WHERE code=?').run(String(trip).toUpperCase());
+        const autoId = 'auto-ok:' + String(trip).toUpperCase() + ':' + stage;
+        db.prepare(`INSERT OR IGNORE INTO driver_stage_events
+           (client_event_id, trip_code, stage, kind, action, captured_at, received_at, skew_s, actor, device_id, payload_json)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(autoId, String(trip).toUpperCase(), stage, 'stage', 'auto_ok', stamp, stamp, 0, 'النظام (قفل تلقائي)', null, null);
+        autoOk = { ok: true, id: autoId };
+      } else {
+        db.prepare('UPDATE operations SET stage_review_reason=?, stage_review_at=? WHERE code=?').run(chk.reasons.join(' · '), stamp, String(trip).toUpperCase());
+        autoOk = { ok: false, reasons: chk.reasons };
+      }
+    } catch (e) {
+      autoOk = { ok: false, error: String((e && e.message) || e) };
+    }
+  }
+
   return {
     status: 200,
     json: {
@@ -267,7 +327,8 @@ function handleStageEvent(db, body, opts) {
       photo_counts: stageExtras(db, trip).photo_counts,
       problems: stageExtras(db, trip).problems,
       confirmed: stageExtras(db, trip).confirmed,
-      incomplete: stageExtras(db, trip).incomplete
+      incomplete: stageExtras(db, trip).incomplete,
+      auto_ok: autoOk
     }
   };
 }
