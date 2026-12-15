@@ -94,7 +94,8 @@ async function apiRawCore(path, o = {}) {
   if (o.method && o.method !== 'GET') WROTE_AT = Date.now();
   let j = null; try { j = await r.json(); } catch {}
   if (r.status === 401 && !['login', 'google', 'signup'].includes(path)) { S.meta = null; closeModal(); showEntry(); throw new Error('سجّل الدخول'); }
-  if (!r.ok && j && j.must2fa) { S.f2 = 1; must2faBanner(); }   // 2026-12-09: القوايم كانت بتفضل فاضية «0 من 0» بدل ما تقول إن الحساب محتاج تفعيل 2FA
+  if (!r.ok && j && j.must2fa) { S.f2 = 1; must2faBanner(); }
+  if (!r.ok && j && j.need_legal) { try { legalGate(j.pending || []); } catch (e) {} }   // 2026-12-15: بوابة الموافقة القانونية   // 2026-12-09: القوايم كانت بتفضل فاضية «0 من 0» بدل ما تقول إن الحساب محتاج تفعيل 2FA
   if (!r.ok) { const _m0 = (j && j.error) || ''; if (r.status !== 401 && _m0) dzErrToast(_m0); const e = new Error((j && j.error) || (r.status === 413 ? 'حجم الملف أكبر من المسموح' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.' : r.status === 403 ? 'مش مسموح لك بالإجراء ده.' : r.status === 404 ? 'الصفحة أو السجل مش موجود. حدّث الصفحة وحاول تاني.' : r.status >= 500 ? 'السيرفر مش متاح لحظيًا ومحفظش التغيير. حاول بعد دقيقة، ولو اتكرر بلّغ الإدارة.' : 'حدث خطأ ومحفظش التغيير. حدّث الصفحة وحاول تاني.')); e.data = j; if (r.status === 429) { e.rate = true; e.retry = () => apiRaw(path, o); rateAuto(e); } throw e; }
   return j;
 }
@@ -816,6 +817,30 @@ function shareIndicator() {
   setTimeout(tick, 1500); setInterval(tick, 45000);
   return el;
 }
+// ---------- بوابة الموافقة القانونية (2026-12-15): بتظهر لما السيرفر يرجّع need_legal ----------
+let DZ_LEGAL_SHOWN = false;
+function legalGate(pending) {
+  if (DZ_LEGAL_SHOWN) return; DZ_LEGAL_SHOWN = true;
+  const list = (pending || []);
+  const err = h('div', { class: 'err' });
+  const okBox = h('input', { type: 'checkbox' });
+  const btn = h('button', { class: 'btn', disabled: true, onclick: async () => {
+    err.textContent = ''; btn.disabled = true;
+    try { await api('legal/accept', { method: 'POST', body: { all: true } }); toast('اتسجلت موافقتك — جاري إعادة التحميل'); setTimeout(() => location.reload(), 900); }
+    catch (e) { err.textContent = tr(e.message); btn.disabled = false; }
+  } }, 'أوافق على كل النصوص');
+  okBox.onchange = () => { btn.disabled = !okBox.checked; };
+  const body = h('div', {},
+    h('p', {}, 'قبل ما تكمل، لازم توافق على النصوص القانونية اللي تخص حسابك. الموافقة واحدة على كل النصوص الإجبارية، وبتتسجل بالنسخة والتاريخ.'),
+    h('div', { class: 'tbl' }, h('table', {}, h('tbody', {}, list.map(d => h('tr', { style: 'cursor:default' },
+      h('td', {}, h('b', {}, d.title || d.kind)), h('td', { dir: 'ltr' }, 'v' + (d.version || '')),
+      h('td', {}, h('a', { class: 'btn ghost sm', href: '/api/legal/' + encodeURIComponent(d.kind), target: '_blank', rel: 'noopener' }, 'اقرا النص'))))))),
+    h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:10px' }, okBox, 'قرأت النصوص دي وأوافق عليها'),
+    err, h('div', { class: 'bar', style: 'margin-top:10px' }, btn));
+  const box = modal('الموافقة على النصوص القانونية', body, [], 620);
+  try { if (box && box.querySelector) box.querySelectorAll('.modal-x, .close').forEach(x => x.remove()); } catch (e) {}
+}
+
 // ---------- المشاركة الحية (2026-12-15، عقد المشاركة): تقرا share/mine، وزر مشاركة/إيقاف فوري ----------
 function geoNow() {
   return new Promise((ok) => {

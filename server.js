@@ -1542,7 +1542,20 @@ async function apiInner(req, res, url) {
   if (await require('./it').route(ctx)) return;   // لوحة الـ IT وبلاغات الأعطال (مسؤول IT + أي موظف يفتح بلاغ)
   if (await require('./external').route(ctx)) return;   // الرحلات الخارجية: المراقبة والموافقة (إدارة/تشغيل/حسابات)
   if (await require('./moneytrace').route(ctx)) return;   // تتبّع الفلوس: الخزائن والمراجع والتحويل بين الخزنتين (حسابات)
-  if (await require('./legal').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, ip })) return;   // الشروط والخصوصية والإقرارات (بعد الدخول: حالة/قبول + إدارة النصوص للإدارة)
+  if (await require('./legal').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, ip })) return;
+  // 2026-12-15 (قرار محمد): بوابة الموافقة القانونية — خلف المفتاح (enforceState)، على الإجراءات الحساسة بس.
+  // مسموح دايمًا: النصوص نفسها، الدخول/الخروج/كلمة السر/2FA، الميتا والإشعارات، وكل مسارات السواق والمشاركة والتتبع
+  // (السواق في طريقه لازم يفضل قادر يبعت SOS وموقعه حتى لو لسه مقبلش الشروط).
+  if (u) {
+    const LEGAL_FREE = ['legal', 'password', 'me', 'meta', 'notifications', 'push', '2fa', 'logout', 'login', 'public', 'driver', 'share', 'track', 'assist'];
+    if (LEGAL_FREE.indexOf(String(p[0] || '')) < 0) {
+      const LS = require('./legal'); const _st = LS.enforceState();
+      if (_st.on) {
+        let _pend = []; try { _pend = LS.pendingFor(u); } catch (e) { _pend = []; }
+        if (_pend.length) return send(res, 403, { error: 'لازم توافق على النصوص القانونية الأول (' + _pend.length + ' نص) قبل الشغل.', need_legal: true, pending: _pend.map(d => ({ id: d.id, kind: d.kind, title: d.title, version: d.version })) }), true;
+      }
+    }
+  }   // الشروط والخصوصية والإقرارات (بعد الدخول: حالة/قبول + إدارة النصوص للإدارة)
   if (await require('./ownerroom').route(ctx)) return;   // غرفتي + مهام الفريق + صفحة الوكيل (المالك فقط، 2026-12-08)
   if (await require('./documents').route(ctx)) return;   // مستودع المستندات
   if (await require('./acquire').route({ res, url, p, method, u, send, forbid })) return;
