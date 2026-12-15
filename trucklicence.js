@@ -201,8 +201,15 @@ const FILE_RANK = { approved: 0, uploaded: 1, pending: 2, missing: 3, rejected: 
 function reviewDoc(truckCode, kind, action, reason, actor) {
   const code = U(truckCode), k = String(kind || '').trim();
   if (FILE_KINDS.indexOf(k) === -1 && k !== 'رخصة عربية') { const e = new Error('نوع المستند مش من ملف العربية'); e.code = 'DOC_KIND'; throw e; }
+  // 2026-12-15: الرفض مش أبدي — المستند لو اتصلح واستُبدل، اللي بيعتمد يقدر يرفع الرفض بزرار واضح
+  if (action === 'clear') {
+    D.db.prepare('DELETE FROM truck_doc_status WHERE truck=? AND kind=?').run(code, k);
+    alog({ action: 'truck_doc_cleared', entity: 'trucks', entity_id: code, after: { kind: k }, username: actor && actor.username, role: actor && actor.role, surface: 'dashboard' });
+    bump();
+    return fileBlock(code);
+  }
   const st = action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : null;
-  if (!st) { const e = new Error('الإجراء لازم يكون approve أو reject'); e.code = 'DOC_ACTION'; throw e; }
+  if (!st) { const e = new Error('الإجراء لازم يكون approve أو reject أو clear'); e.code = 'DOC_ACTION'; throw e; }
   const why = clip(reason, 300);
   if (st === 'rejected' && why.length < 3) { const e = new Error('رفض المستند محتاج سبب مكتوب'); e.code = 'DOC_REASON'; throw e; }
   const cur = D.db.prepare("SELECT id FROM attachments WHERE entity='trucks' AND UPPER(ref_code)=? AND kind=? ORDER BY id DESC LIMIT 1").get(code, k);
