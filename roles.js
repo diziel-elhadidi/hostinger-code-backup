@@ -1,108 +1,78 @@
 'use strict';
-// roles.js — 2026-12-15 (قرار محمد): الكيان الواحد له أدوار متعددة.
-// • party_role = الدور الحقيقي: client / supplier / owner / agent / broker
-// • kind فضل زي ما هو (توافق) — الوكيل لسه kind=supplier عشان مايتكسرش أي فحص قديم.
-// • roles[] = كل أدوار الحساب مشتقة من الهوية (الطرف المربوط + نفس رقم الموبايل + سجل الوكيل + سجل السواق).
-// • الدور النشط بيتحفظ على الجلسة (sessions.active_party) — مش على الحساب.
-const D = require('./db');
-let ready = false;
-function ensure() {
-  if (ready) return;
-  try {
-    const cols = new Set(D.db.prepare('PRAGMA table_info(sessions)').all().map((r) => r.name));
-    if (!cols.has('active_party')) D.db.exec('ALTER TABLE sessions ADD COLUMN active_party TEXT');
-    if (!cols.has('active_role')) D.db.exec('ALTER TABLE sessions ADD COLUMN active_role TEXT');
-  } catch (e) {}
-  ready = true;
+// مصدر واحد لتطبيع أدوار المستخدمين وفحصها.
+// السبب: 242 مقارنة دور خام في الكود (server.js 72، scope.js 29، assist.js 19، ...).
+// لو الدور وصل خام (sales_mgr / سيلز / مسافات / حروف كبيرة) المقارنة بتفشل،
+// وفي scope.js الفشل ده كان بيتحوّل لـ "حساب نظام" = يشوف كل حاجة (fail-open).
+const BASE = ['admin', 'executive', 'sales', 'operations', 'accountant', 'fin_mgr', 'data'];
+const LEAD = { sales_mgr: 'sales', ops_mgr: 'operations', acc_mgr: 'accountant', fleet_mgr: 'data' };
+const ALIAS = {
+  'سيلز': 'sales', 'مبيعات': 'sales', 'موظف مبيعات': 'sales', 'salesman': 'sales', 'sales_rep': 'sales', 'sales_agent': 'sales', 'salesperson': 'sales',
+  'أوبريشن': 'operations', 'اوبرشن': 'operations', 'تشغيل': 'operations', 'موظف تشغيل': 'operations', 'ops': 'operations', 'oper': 'operations', 'operation': 'operations',
+  'محاسب': 'accountant', 'حسابات': 'accountant', 'acc': 'accountant', 'accounting': 'accountant',
+  'مدير مالي': 'fin_mgr', 'مالي': 'fin_mgr', 'finance': 'fin_mgr', 'finance_manager': 'fin_mgr', 'financial_manager': 'fin_mgr',
+  'أدمن': 'admin', 'ادمن': 'admin', 'administrator': 'admin', 'مدير النظام': 'admin',
+  'تنفيذي': 'executive', 'المدير التنفيذي': 'executive', 'exec': 'executive',
+  'بيانات': 'data', 'مسؤول بيانات': 'data', 'data_entry': 'data', 'fleet': 'data',
+  'مدير مبيعات': 'sales_mgr', 'مدير تشغيل': 'ops_mgr', 'مدير حسابات': 'acc_mgr',
+  'مدير الموردين': 'fleet_mgr', 'مدير أسطول': 'fleet_mgr', 'مدير الاسطول': 'fleet_mgr',
+};
+function clean(r) {
+  return String(r == null ? '' : r).trim().toLowerCase()
+    .replace(/[\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[\s\-]+/g, '_');
 }
-const kindOfParty = (type) => String(type || '').startsWith('عميل') ? 'client' : type === 'مورد' ? 'supplier' : type === 'مالك فرد' ? 'owner' : 'broker';
-const isAgentParty = (code) => { try { return !!D.db.prepare('SELECT 1 AS x FROM agents WHERE own_party=? LIMIT 1').get(String(code || '')); } catch (e) { return false; } };
-function partyRoleOf(p) { if (!p) return null; const k = kindOfParty(p.type); return k === 'supplier' && isAgentParty(p.code) ? 'agent' : k; }
-const digits = (s) => String(s == null ? '' : s).replace(/[^0-9]/g, '').replace(/^20/, '').replace(/^0+/, '');
-const partyOf = (code) => { try { return D.db.prepare('SELECT code,name,type,status FROM parties WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } };
-function truckCount(code) { try { return D.db.prepare('SELECT count(*) c FROM trucks WHERE owner1=? OR owner2=? OR supplier=? OR agent=?').get(String(code), String(code), String(code), String(code)).c; } catch (e) { return 0; } }
-
-// كل أدوار الحساب
-function listFor(u) {
-  ensure();
-  const out = [], seen = new Set();
-  const push = (partyCode, role, name, extra) => {
-    if (!partyCode || !role) return;
-    const key = role + ':' + partyCode;
-    if (seen.has(key)) return;
-    seen.add(key);
-    out.push(Object.assign({ party_role: role, kind: role === 'agent' ? 'supplier' : role, party: partyCode, name: name || partyCode, trucks: 0, active: false }, extra || {}));
-  };
-  const own = partyOf(u.party);
-  if (own) push(own.code, partyRoleOf(own), own.name);
-  // نفس رقم الموبايل = نفس الشخص بأدوار تانية
-  const ph = digits(u.phone);
-  if (ph && ph.length >= 8) {
-    try {
-      for (const p of D.db.prepare('SELECT code,name,type,phone,phone2 FROM parties WHERE COALESCE(is_archived,0)=0').all()) {
-        const a = digits(p.phone), b = digits(p.phone2);
-        if ((a && a === ph) || (b && b === ph)) push(p.code, partyRoleOf(p), p.name);
-      }
-    } catch (e) {}
-  }
-  // سجل وكيل مربوط بالحساب
-  try {
-    for (const a of D.db.prepare('SELECT code,own_party,name_ar,name FROM agents WHERE user_id=?').all(u.id)) {
-      const pc = a.own_party || u.party;
-      const pp = partyOf(pc);
-      push(pc, 'agent', (pp && pp.name) || a.name_ar || a.name || a.code);
-    }
-  } catch (e) {}
-  // سجل سواق مربوط بالحساب
-  try {
-    const d = D.db.prepare('SELECT code,name FROM drivers WHERE user_id=?').get(u.id);
-    if (d) push(d.code, 'driver', d.name || d.code);
-  } catch (e) {}
-  // لو الحساب نفسه سواق (party = كود السواق)
-  if (u.role === 'driver' && u.party) {
-    const d = (() => { try { return D.db.prepare('SELECT code,name FROM drivers WHERE code=?').get(String(u.party)); } catch (e) { return null; } })();
-    if (d) push(d.code, 'driver', d.name || d.code);
-  }
-  for (const r of out) if (r.party_role !== 'driver' && r.party_role !== 'client') r.trucks = truckCount(r.party);
-  return out;
+const AMAP = new Map();
+for (const k of Object.keys(ALIAS)) AMAP.set(clean(k), ALIAS[k]);
+// يرجع { role: الدور الأساسي, lead: مدير قسم, full: المسجَّل, known: من الأدوار المعروفة }
+function normalizeRole(role) {
+  const full = role == null ? '' : String(role);
+  const c = clean(full);
+  let base = AMAP.get(c) || c;
+  let lead = false;
+  if (LEAD[base]) { lead = true; base = LEAD[base]; }
+  return { role: base, lead, full, known: BASE.includes(base) };
 }
-
-// الدور النشط على الجلسة (لو مش موجود أو بقى مش صالح → الطرف المربوط بالحساب)
-function activeParty(u) {
-  ensure();
-  let ap = null;
-  try { ap = (D.db.prepare('SELECT active_party FROM sessions WHERE token=?').get(String(u.token || '')) || {}).active_party || null; } catch (e) { ap = null; }
-  if (!ap) return u.party;
-  const roles = listFor(u);
-  const ok = roles.some((r) => r.party === ap);
-  if (!ok) { try { D.db.prepare('UPDATE sessions SET active_party=NULL, active_role=NULL WHERE token=?').run(String(u.token || '')); } catch (e) {} return u.party; }
-  return ap;
-}
-
-function activeRole(u) {
-  const ap = activeParty(u);
-  const roles = listFor(u);
-  const hit = roles.find((r) => r.party === ap);
-  return hit ? hit.party_role : null;
-}
-
-function setActive(u, party, role) {
-  ensure();
-  const roles = listFor(u);
-  const hit = roles.find((r) => r.party === String(party || '') && (!role || r.party_role === String(role)));
-  if (!hit) {
-    const e = new Error('الدور ده مش على حسابك. اختار دور من القايمة اللي راجعة في roles.');
-    e.status = 403; throw e;
-  }
-  try { D.db.prepare('UPDATE sessions SET active_party=?, active_role=? WHERE token=?').run(hit.party, hit.party_role, String(u.token || '')); } catch (e) {}
-  try { D.audit(u.username, 'role_switch', 'sessions', hit.party, { party_role: hit.party_role }); } catch (e) {}
-  return hit;
-}
-
+// نسخة من المستخدم بدور مطبَّع — من غير تعديل الأصل. تُخزَّن مرة واحدة على النسخة.
 function view(u) {
-  const ap = activeParty(u);
-  const roles = listFor(u).map((r) => Object.assign({}, r, { active: r.party === ap }));
-  return { active_party: ap, roles };
+  if (!u) return u;
+  if (u.__roleview) return u;
+  const src = String(u.role == null ? '' : u.role);
+  if (u.__rv && u.__rvSrc === src) return u.__rv;          // نفس المستخدم بنفس الدور: مفيش نسخة جديدة كل سطر
+  const n = Object.assign({}, u);
+  const r = normalizeRole(u.role);
+  n.role_full = u.role_full || u.role;
+  n.role = r.role;
+  n.lead = !!(r.lead || u.lead);
+  Object.defineProperty(n, '__roleview', { value: true, enumerable: false });
+  try {
+    Object.defineProperty(u, '__rv', { value: n, enumerable: false, configurable: true });
+    Object.defineProperty(u, '__rvSrc', { value: src, enumerable: false, configurable: true });
+  } catch (e) { /* كائن مقفول: من غير كاش */ }
+  return n;
 }
-
-module.exports = { ensure, kindOfParty, partyRoleOf, listFor, activeParty, activeRole, setActive, view };
+// hasRole(u, 'sales') أو hasRole(u, ['sales','accountant']) — يقبل الدور الخام أو المطبَّع
+function hasRole(u, ...roles) {
+  const v = view(u); if (!v) return false;
+  const want = roles.flat().filter(Boolean).map(clean);
+  if (!want.length) return false;
+  return want.includes(clean(v.role_full)) || want.includes(clean(v.role)) || (v.lead && want.includes(clean(v.role) + '_mgr'));
+}
+// ---------- إغلاق fail-open: أي دور مش معروف = صفر صلاحية، والاستثناءات بالاسم ----------
+const EXT = ['portal', 'driver', 'agent'];        // بوابة: ملكية الطرف بس
+const NAMED = ['reviewer'];                       // مراجع مستقل: قراءة بس
+const KNOWN = new Set([...BASE, ...Object.keys(LEAD), ...EXT, ...NAMED]);
+function isKnown(role) { return KNOWN.has(clean(role)); }
+function isReviewer(u) {
+  const v = view(u); if (!v) return false;
+  return clean(v.role_full || '') === 'reviewer' || clean(v.role || '') === 'reviewer';
+}
+// دور مسجَّل ومش في القايمة المعروفة → يتعامل كصفر صلاحية (مش "حساب نظام")
+function isUnknown(u) {
+  const v = view(u); if (!v || v.id == null) return false;
+  if (isReviewer(v)) return false;
+  return !KNOWN.has(clean(v.role_full || '')) && !KNOWN.has(clean(v.role || ''));
+}
+module.exports = { normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown };
