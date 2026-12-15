@@ -222,6 +222,26 @@ function guard(truck) {
   return { ok: false, basis: v.basis, state: v.state, reason: v.note || 'مفيش سند قانوني معتمد للعربية دي' };
 }
 
+// الحارس على المسارات اللي بتعمل التزام تعاقدي أو مالي.
+// المالك على عربيته دايمًا عنده سند. الموظفون بيعملوا الشغل الداخلي. الحارس بيقف للوكيل بس.
+function gateFor(u, truck) {
+  const tr = String(truck || '').trim();
+  if (!tr) return { ok: true, skipped: 'no_truck' };
+  if (!u) return { ok: true, skipped: 'no_user' };
+  const role = String(u.role || '');
+  try {
+    const pc0 = String(u.party || '');
+    const t = pc0 ? D.db.prepare('SELECT owner1, owner2 FROM trucks WHERE UPPER(code)=?').get(U(tr)) : null;
+    if (t && [t.owner1, t.owner2].map((x) => String(x || '')).indexOf(pc0) >= 0) return { ok: true, why: 'owner' };
+  } catch (e) {}
+  if (['admin', 'executive', 'operations', 'ops_mgr'].includes(role)) return { ok: true, why: 'staff' };
+  const ag = currentAgent(tr);
+  if (!ag || String(u.party || '') !== String(ag)) return { ok: true, skipped: 'not_agent' };
+  const g = guard(tr);
+  if (g.ok) return { ok: true, why: 'authority_' + g.basis };
+  return { ok: false, reason: 'مفيش سند قانوني معتمد للعربية دي — تقدر تشوفها بس مش تعقد عليها. (' + (g.reason || '') + ')' };
+}
+
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
   if (!p || p[0] !== 'truck-authority') return false;
   if (!u) throw forbid('سجّل الدخول');
@@ -254,4 +274,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   throw nf();
 }
 
-module.exports = { route, ensure, view, guard, evaluate, setManaged, addPoa, nameMatch, normTokens, rowOf, poaOf, currentAgent, BASIS, STATE, SCOPE };
+module.exports = { route, ensure, view, guard, gateFor, evaluate, setManaged, addPoa, nameMatch, normTokens, rowOf, poaOf, currentAgent, BASIS, STATE, SCOPE };

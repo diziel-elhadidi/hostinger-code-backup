@@ -1101,6 +1101,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const _tripRaw = db.prepare('SELECT * FROM operations WHERE code=?').get(opCode);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid
     let trip = _tripRaw; try { const _cr = require('./compute').computeAll().maps.ops.get(opCode); if (_cr) trip = Object.assign({}, _tripRaw, _cr); } catch (e) {}   // EX-000032: الصف المحسوب فيه supplier_price (مش عمود في القاعدة)   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     if (!trip) throw nf('النقلة غير موجودة');
+    { const _g = require('./truckauthority').gateFor(u, String(trip.truck || '')); if (!_g.ok) throw forbid(_g.reason); }
     const prev = listByOp(opCode);
     if (prev.length) return send(res, 409, { error: 'BOL_EXISTS', bol_no: prev[0].bol_no }), true;
     const st = {};
