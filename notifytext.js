@@ -156,7 +156,12 @@ function tripLabel(o) {
 function tripLabelByCode(opCode) {
   const x = String(opCode || '').trim();
   if (!x) return { ar: '', en: '', has_route: false };
-  try { const D = require('./db'); const o = D.db.prepare('SELECT from_place,to_place FROM operations WHERE code=?').get(x); return tripLabel(o || {}); } catch (e) { return { ar: '', en: '', has_route: false }; }
+  // 2026-12-15: الأماكن مش على جدول operations — بتتقرا من العرض المرتبط بالنقلة
+  try {
+    const D = require('./db');
+    const o = D.db.prepare('SELECT f.from_place AS from_place, f.to_place AS to_place FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(x);
+    return tripLabel(o || {});
+  } catch (e) { return { ar: '', en: '', has_route: false }; }
 }
 function offerLabel(offerCode) {
   const x = String(offerCode || '').trim();
