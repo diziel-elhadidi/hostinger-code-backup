@@ -73,16 +73,18 @@ const PERM_NAMES = {
   'admin': { ar: 'شاشات الإدارة', en: 'Admin screens' }
 };
 const ROLE_AR = { portal: 'بوابة', driver: 'سائق', agent: 'وكيل', applicant: 'متقدم', reviewer: 'مراجع', admin: 'مدير النظام', executive: 'تنفيذي' };
+const ROLE_EN = { portal: 'Portal', driver: 'Driver', agent: 'Agent', applicant: 'Applicant', reviewer: 'Reviewer', admin: 'System admin', executive: 'Executive' };
 function permErr(p, role) {
   const k2 = String((p && p[0]) || '') + '/' + String((p && p[1]) || '');
   const hit = PERM_NAMES[k2] || PERM_NAMES[String((p && p[0]) || '')] || null;
   const r = ROLE_AR[String(role || '')] || 'حسابك';
+  const re = ROLE_EN[String(role || '')] || 'your account';
   const ar = hit
     ? ('الشاشة دي محتاجة صلاحية «' + hit.ar + '». نوع حسابك الحالي «' + r + '» — كلّم مسؤول الحساب لو محتاجها.')
     : ('الشاشة دي مش متاحة لنوع حسابك «' + r + '». كلّم مسؤول الحساب لو محتاجها.');
   const en = hit
-    ? ('This screen needs the "' + hit.en + '" permission. Your account type is "' + r + '". Ask your account admin if you need it.')
-    : ('This screen is not available for your account type "' + r + '". Ask your account admin if you need it.');
+    ? ('This screen needs the "' + hit.en + '" permission. Your account type is ' + re + '. Ask your account admin if you need it.')
+    : ('This screen is not available for your account type (' + re + '). Ask your account admin if you need it.');
   const e = forbid(ar); e.code = 'FORBIDDEN'; e.en = en;
   e.extra = { error_params: hit ? { permission: hit.ar, permission_en: hit.en, role: r } : { role: r } };
   return e;
