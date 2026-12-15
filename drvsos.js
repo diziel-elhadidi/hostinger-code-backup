@@ -161,7 +161,7 @@ function create(o) {
   const row = D.db.prepare('SELECT * FROM driver_sos WHERE id=?').get(sosId);
   if (!test && T.ids.length) {
     try {
-      sent = require('./notify').notify(T.ids, { title: '🚨 ' + title, body: (d.name || d.code) + (cur ? ' · ' + cur.code : ' · بدون رحلة') + ' · ' + code + (late ? ' · وصل متأخر' : '') + (hasGeo ? ' · موقع مباشر' : ''), url: '/staff/#/sos/' + encodeURIComponent(code), tag: 'sos-' + code });
+      sent = require('./notify').notify(T.ids, { title: '🚨 ' + title, body: (require('./notifytext').cleanName(d.name || '') || 'سواق') + (cur ? ' · ' + require('./notifytext').tripLabel(cur).ar : ' · بدون رحلة') + ' · ' + code + (late ? ' · وصل متأخر' : '') + (hasGeo ? ' · موقع مباشر' : ''), url: '/staff/#/sos/' + encodeURIComponent(code), tag: 'sos-' + code });
     } catch (e) { console.error('sos notify:', e && e.message); }
   }
 
@@ -218,7 +218,7 @@ function ack(code, user) {
   const now = iso(Date.now());
   D.db.prepare("UPDATE driver_sos SET ack_by=?,ack_at=?,status=CASE WHEN status='open' THEN 'acked' ELSE status END WHERE id=?").run(String((user && user.username) || 'system'), now, r.id);
   logAct('sos_ack', r.driver, r, { by: (user && user.username) || 'system', role: (user && user.role) || 'staff', surface: 'dashboard', detail: 'رد على تنبيه الطوارئ ' + r.code + ' خلال ' + Math.round((Date.parse(now) - Date.parse(r.arrived_at)) / 1000) + ' ثانية' });
-  try { require('./notify').notify(escalateTargets(), { title: 'اترد على استغاثة ' + r.code, body: 'غرفة التشغيل ردت على التنبيه — مفيش تصعيد.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosack-' + r.code }); } catch (e) { }
+  try { require('./notify').notify(escalateTargets(), { title: 'اترد على استغاثة' + (r.op ? ' — ' + require('./notifytext').tripLabel((() => { try { return D.db.prepare('SELECT from_place,to_place FROM operations WHERE code=?').get(String(r.op)); } catch (e) { return null; } })() || {}).ar : ''), body: 'غرفة التشغيل ردت على التنبيه — مفيش تصعيد.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosack-' + r.code }); } catch (e) { }
   return { ok: true, code: r.code, ack_by: (user && user.username) || 'system', ack_at: now };
 }
 
@@ -231,7 +231,7 @@ function close(code, user, note) {
   D.db.prepare("UPDATE driver_sos SET status='closed',closed_by=?,closed_at=?,close_note=? WHERE id=?").run(String((user && user.username) || 'system'), now, why || null, r.id);
   if (r.incident) { try { D.update('incidents', r.incident, { status: 'مغلق', closed_by: (user && user.username) || 'system', closed_at: now, resolution: why || 'اتقفل من شاشة الطوارئ' }, (user && user.username) || 'system'); } catch (e) { console.error('sos incident close:', e && e.message); } }
   logAct('sos_close', r.driver, Object.assign({}, r, { status: 'closed' }), { by: (user && user.username) || 'system', role: (user && user.role) || 'staff', surface: 'dashboard', detail: 'إقفال تنبيه الطوارئ ' + r.code + (why ? ' — ' + why : '') + ' (بعد ' + Math.round((Date.parse(now) - Date.parse(r.arrived_at)) / 60000) + ' دقيقة)' });
-  try { const N = require('./notify'); const ids = targets(r.truck, false).ids; if (ids.length) N.notify(ids, { title: 'اتقفل تنبيه طوارئ ' + r.code, body: (r.driver_name || r.driver) + (r.op ? ' · ' + r.op : '') + (why ? ' · ' + why : ''), url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosclose-' + r.code }); } catch (e) { }
+  try { const N = require('./notify'); const ids = targets(r.truck, false).ids; if (ids.length) N.notify(ids, { title: 'اتقفل تنبيه طوارئ' + (r.op ? ' — ' + require('./notifytext').tripLabel((() => { try { return D.db.prepare('SELECT from_place,to_place FROM operations WHERE code=?').get(String(r.op)); } catch (e) { return null; } })() || {}).ar : ''), body: (require('./notifytext').cleanName(r.driver_name || '') || 'سواق') + (r.op ? ' · ' + require('./notifytext').tripLabel((() => { try { return D.db.prepare('SELECT from_place,to_place FROM operations WHERE code=?').get(String(r.op)); } catch (e) { return null; } })() || {}).ar : '') + (why ? ' · ' + why : ''), url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosclose-' + r.code }); } catch (e) { }
   return { ok: true, code: r.code, closed_at: now, closed_by: (user && user.username) || 'system' };
 }
 

@@ -58,7 +58,7 @@ const need = (f) => +f.trucks_needed > 0 ? +f.trucks_needed : 1;
 const isConfirmed = (q) => !!q && q.status === ST.accepted && (!!q.confirm_at || (!q.cancel_until && !!q.accepted_at));   // قرار المالك 2026-12-06: المقبول مش ملزم إلا بتأكيد المورد. الصفوف القديمة (اتقبلت نهائي قبل التغيير) تفضل محسوبة
 const taken = (rows) => rows.filter(q => isConfirmed(q)).reduce((a, q) => a + (+q.take || +q.trucks || 1), 0);
 // ---- الإشعارات (داخل التطبيق + الموبايل). من غير أسعار في إشعارات الموظفين، عشان اللي يوصله الإشعار يشوف في الشاشة اللي مسموح له بس ----
-const routeTxt = (f) => `${(f && f.from_place) || '؟'} ← ${(f && f.to_place) || '؟'}`;
+const routeTxt = (f) => { const T = require('./notifytext'); return (T.placeName(f && f.from_place) || '؟') + ' ← ' + (T.placeName(f && f.to_place) || '؟'); };
 const loadTxt = (f) => [f.cargo, +f.tons > 0 ? f.tons + ' طن' : '', need(f) > 1 ? need(f) + ' شاحنة' : ''].filter(Boolean).join(' • ');
 const egp = (v, f) => Number(v).toLocaleString('en-US') + ' ' + K.curOf(f && f.currency), egpS = (v, f) => Number(v).toLocaleString('en-US') + ' ' + K.curOf(f && f.s_currency);   // المبلغ بعملة حساب العميل / المورد في الطلب
 const toSupplier = (code, n) => NT.safe(() => NT.notify(NT.party(code, 'quote'), Object.assign({ url: '/supplier/#/quotes' }, n)));

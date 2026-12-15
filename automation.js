@@ -98,7 +98,10 @@ const EVENTS = {
   assigned: { items: () => K.computeAll().R.operations.filter(o => o.driver && K.ACTIVE.has(o.status) && AP_().isApproved(o)), ref: (o) => `${o.code}:${o.driver}`,
     msgs: (o) => D.db.prepare(`SELECT ${USER_COLS} FROM users WHERE active=1 AND role='driver' AND party=?`).all(o.driver).map(u => ({ user: u, title: `رحلة جديدة ليك: ${o.code}`, lines: [`تحميل: ${o.from_place || '—'}${o.start_date ? ' — ' + o.start_date : ''}`, `تفريغ: ${o.to_place || '—'}`], url: '/staff/' })) },
   delivered: { items: () => K.computeAll().R.operations.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && o._pod > 0), ref: (o) => o.code,
-    msgs: (o) => NT.party(o.client).map(userById).filter(Boolean).map(u => ({ user: u, title: `شحنتك ${o.code} اتسلمت`, lines: [`${o.from_place || ''} ← ${o.to_place || ''}`, `تاريخ التسليم: ${o.delivery_date || '—'}`, 'إثبات التسليم موجود في البوابة'], url: '/client/#/shipment/' + encodeURIComponent(o.code) })) },
+    msgs: (o) => {
+      const _L = require('./notifytext').tripLabel(o);
+      return NT.party(o.client).map(userById).filter(Boolean).map((u) => ({ user: u, title: 'شحنتك ' + _L.ar + ' اتسلمت', lines: [_L.ar, 'تاريخ التسليم: ' + (o.delivery_date || '—'), 'إثبات التسليم موجود في البوابة'], url: '/client/#/shipment/' + encodeURIComponent(o.code) }));
+    } },
 };
 function baseline(k) { const E = EVENTS[k]; if (!E) return; const ins = D.db.prepare('INSERT OR IGNORE INTO auto_sent(rule,ref,at) VALUES(?,?,?)'); const now = D.now(); D.tx(() => { for (const it of E.items()) ins.run(k, E.ref(it), now); }); saveCfg(k, { base: true }); }
 

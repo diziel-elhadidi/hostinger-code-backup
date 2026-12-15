@@ -133,6 +133,20 @@ function problems(text) {
   return out;
 }
 
+
+// ---------- 2026-12-15: جملة من الأسماء مش من الأكواد ----------
+// اسم المكان من كوده (PL-002 ← ابو رواش). لو الكود مش موجود في الأماكن نرجّعه زي ما هو.
+function placeName(code) {
+  const x = String(code || '').trim();
+  if (!x) return '';
+  try { const D = require('./db'); const r = D.db.prepare('SELECT name FROM places WHERE code=?').get(x); return (r && r.name) ? String(r.name) : x; } catch (e) { return x; }
+}
+// مسار الرحلة كنص: {ar:'من ديزل لـابو رواش', en:'from Diziel to Abu Rawash'}
+function tripLabel(o) {
+  const f = placeName(o && o.from_place), t = placeName(o && o.to_place);
+  return { ar: 'من ' + (f || '—') + ' لـ' + (t || '—'), en: 'from ' + (f || '—') + ' to ' + (t || '—') };
+}
+
 const AR = /[\u0600-\u06FF]/;
 function en(text) {
   const src = String(text == null ? '' : text).trim();
@@ -143,4 +157,4 @@ function en(text) {
   out = out.replace(/\s{2,}/g, ' ').replace(/\s+([،.:;!?])/g, '$1').trim();
   return AR.test(out) ? null : out;
 }
-module.exports = { en, MAP, cleanName, humanKey, sanitize, problems };
+module.exports = { en, MAP, cleanName, humanKey, sanitize, problems, placeName, tripLabel };
