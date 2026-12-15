@@ -728,6 +728,41 @@ async function route(ctx) {
       try { const rr = OA.decideOwner(u, xo.p.code, String(p[2]).trim(), bo.ok === true, bo.note); return send(res, 200, rr), true; }
       catch (e) { if (e.status === 403) throw forbid(e.message); if (e.status === 404) throw nf(e.message); throw bad(e.message); }
     }
+    // ---- إسناد/تغيير العربية والسواق من المالك أو المورد (قرار محمد 2026-12-15: لازم مالك العربية يسند عربيته) ----
+    if (p[1] === 'ops' && p[2] && p[3] === 'assign') {
+      if (method !== 'POST') throw nf('طريقة غير مدعومة');
+      const xa = context(u); if (!xa) throw nf('الطرف المرتبط بالحساب غير موجود');
+      if (xa.kind !== 'supplier' && xa.kind !== 'owner') throw forbid('الإسناد من حساب المورد أو المالك بس');
+      const ba = (await readBody(req, 4000)) || {};
+      const o = mineOps(xa.c, xa.p.code, xa.kind).find(r => r.code === String(p[2]).trim());
+      if (!o) throw nf('الرحلة مش على حسابك');
+      const PAST = require('./opsaccept').PAST_START;
+      if (PAST.indexOf(String(o.status || '')) >= 0 || String(o.status || '') === 'ملغاة') throw bad('الرحلة بدأت أو ملغاة — مفيش تغيير بعد البداية');
+      const tk = xa.c.maps.trk.get(String(ba.truck || o.truck || '').toUpperCase());
+      if (!tk) throw bad('اختار عربية من أسطولك');
+      const mineT = xa.kind === 'supplier' ? tk.supplier === xa.p.code : require('./linking').ownsTruck(tk.code, xa.p.code);
+      if (!mineT) throw forbid('العربية دي مش على حسابك');
+      if (!AP.isApproved(tk)) throw bad('العربية مش معتمدة من الإدارة');
+      if (['في صيانة', 'خارج الخدمة'].indexOf(String(tk.status || '')) >= 0) throw bad('العربية حالتها «' + tk.status + '» — غيّر حالتها الأول');
+      const dcode = String(ba.driver || o.driver || '').toUpperCase();
+      const dr = xa.c.R.drivers.find(r => r.code === dcode);
+      if (!dr) throw bad('اختار سواق من سواقينك');
+      const mineD = (xa.c.maps.supDrivers.get(xa.p.code) || new Set()).has(dcode) || !!D.db.prepare('SELECT 1 FROM driver_invites WHERE party=? AND driver=?').get(xa.p.code, dcode) || !!D.db.prepare('SELECT 1 FROM driver_links WHERE party=? AND driver=?').get(xa.p.code, dcode);
+      if (!mineD) throw forbid('السواق ده مش على حسابك');
+      if (!AP.isApproved(dr)) throw bad('السواق مش معتمد من الإدارة');
+      if (String(o.truck || '') === tk.code && String(o.driver || '') === dcode) return send(res, 200, { ok: true, unchanged: true, truck: tk.code, driver: dcode }), true;
+      const oldA = { truck: o.truck || null, driver: o.driver || null };
+      const atA = D.now();
+      D.tx(() => {
+        D.update('operations', o.code, { truck: tk.code, driver: dcode, assigned_at: atA, assigned_by: u.username, assigned_source: 'owner_portal', owner_ok: null, owner_ok_at: null, owner_ok_by: null, owner_ok_note: null, driver_ok: null, driver_ok_at: null, driver_ok_by: null, driver_ok_note: null }, u.username);
+        D.audit(u.username, 'op_owner_assign', 'operations', o.code, { from: oldA, to: { truck: tk.code, driver: dcode }, at: atA });
+        try { require('./pflow').event(o.code, 'owner_assign', xa.kind, u.username, null, (oldA.truck || '—') + ' → ' + tk.code + ' · ' + (oldA.driver || '—') + ' → ' + dcode, 'portal'); } catch (e) {}
+      });
+      try { require('./stages').ensureAssigned(o.code); } catch (e) {}
+      try { const NTA = require('./notify'); NTA.notify(NTA.driverUsers(dcode), { title: 'نقلة جديدة عليك', body: 'النقلة ' + o.code + '. افتح التطبيق للتفاصيل.', url: '/driver/#/home', tag: 'drv-assign-' + o.code + '-' + atA, type: 'trip', ref_type: 'trip', ref_code: o.code }); } catch (e) {}
+      D.bump();
+      return send(res, 200, { ok: true, truck: tk.code, driver: dcode, from: oldA, at: atA }), true;
+    }
     // ---- تسجيل تواصل العميل مع السائق (واتساب/اتصال) — بعد قبول السواق بس ----
     if (p[1] === 'contact' && p[2]) {
       if (method !== 'POST') throw nf('طريقة غير مدعومة');
