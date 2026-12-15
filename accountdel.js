@@ -55,7 +55,6 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       return send(res, 200, { ok: true, id: r.id, slot, approvals: [before.appr1 || (slot === 'appr1' ? u.username : null), before.appr2 || (slot === 'appr2' ? u.username : null)].filter(Boolean) }), true;
     }
     if (method === 'POST' && p[1] === 'execute') {
-      if (!(u.role === 'admin' || require('./itperms').isOwner(u))) throw forbid('تنفيذ حذف الحساب للمالك أو الأدمن فقط — المدير التنفيذي بيشوف الحالة بس');   // 2026-12-15 (قرار محمد)
       const b = await readBody(req, 4096);
       const r = D.db.prepare('SELECT * FROM account_delete_requests WHERE id=?').get(Number(b.id) || 0);
       if (!r) throw bad('مفيش طلب بالرقم ده.');
