@@ -164,13 +164,13 @@ function sendMarked({ res, u, a, requestId, send, reply }) {
     if (r && r.status === 4 && outTxt.indexOf('TOO_MANY') === 0) {
       const parts = outTxt.trim().split(/\s+/);
       const pages = +parts[1] || null;
-      logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'too_large', ip });
+      logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'too_large' });
       return reply(422, { error: 'المستند ' + (pages || '') + ' صفحة والحد ' + PDF_MAX + ' صفحة للختم. افتحه من المسار المحمي بدل العارض، أو اطلب نسخة مختومة من الإدارة.', error_en: 'The document is ' + (pages || '') + ' pages and the stamping limit is ' + PDF_MAX + '. Open it from the protected path instead, or ask the admin for a stamped copy.', stamped: false, pages, max_pages: PDF_MAX, protected_path: '/api/docs/' + a.id + '/file' });
     }
     const okPdf = r && r.status === 0 && fs.existsSync(pdfOut) && fs.statSync(pdfOut).size > 1024;
     if (!okPdf) {
       try { console.error('docmark_pdf fail: status=' + (r && r.status) + ' | ' + String((r && r.stderr) || '').slice(0, 300)); } catch (e) {}
-      logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'corrupt', ip });
+      logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'corrupt' });
       try { if (fs.existsSync(pdfOut)) fs.unlinkSync(pdfOut); } catch (e) {}
       return reply(500, { error: 'تعذر ختم المستند. جرّب تاني، ولو تكرر بلّغ الإدارة.', error_en: 'Could not stamp the document. Try again; if it repeats, tell the admin.' });
     }
