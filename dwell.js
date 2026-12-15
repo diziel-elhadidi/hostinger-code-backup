@@ -3,6 +3,7 @@
 // القاعدة: مفيش رفض تلقائي. الفرق أكتر من الحد بيتعلّم «فيها فرق» ويروح مراجعة. مفيش تأكيد عميل = «غير مؤكدة» ووقت السواق هو الأساس.
 const D = require('./db');
 const AL = require('./actionlog');
+const ET = require('./errtext');   // 2026-12-15: كل رد بيرجع error_en كمان
 
 const STAGES = ['load_arrived', 'load_started', 'load_done', 'unload_arrived', 'unload_started', 'unload_done'];
 const LABEL = {
@@ -138,7 +139,7 @@ async function route(ctx) {
     if (method === 'GET') return send(res, 200, view(o)), true;
     const b = (await readBody(req, 4000)) || {};
     try { return send(res, 200, record({ op: o.code, stage: b.stage, at: b.at, lat: b.lat, lng: b.lng, user: u, ip })), true; }
-    catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, code: 'DWELL_DUPLICATE', stage: e.extra && e.extra.stage, at: e.extra && e.extra.at }), true; if (e.status === 404) throw nf(e.message); throw bad(e.message); }
+    catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, error_en: ET.en(e.message), code: 'DWELL_DUPLICATE', stage: e.extra && e.extra.stage, at: e.extra && e.extra.at }), true; if (e.status === 404) throw nf(e.message); throw bad(e.message); }
   }
   // العميل: /api/portal/ops/<op>/dwell  و  /dwell-ack
   if (p[0] === 'portal' && p[1] === 'ops' && p[2] && (p[3] === 'dwell' || p[3] === 'dwell-ack')) {
@@ -148,7 +149,7 @@ async function route(ctx) {
     if (p[3] === 'dwell-ack' && method === 'POST') {
       const b = (await readBody(req, 4000)) || {};
       try { return send(res, 200, ack({ op: o.code, stage: b.stage, at: b.at, user: u, ip })), true; }
-      catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, code: 'DWELL_ACK_CONFLICT', stage: e.extra && e.extra.stage, at: e.extra && e.extra.at }), true; if (e.status === 404) throw nf(e.message); throw bad(e.message); }
+      catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, error_en: ET.en(e.message), code: 'DWELL_ACK_CONFLICT', stage: e.extra && e.extra.stage, at: e.extra && e.extra.at }), true; if (e.status === 404) throw nf(e.message); throw bad(e.message); }
     }
   }
   return false;
