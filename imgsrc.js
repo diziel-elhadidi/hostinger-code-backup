@@ -103,5 +103,32 @@ const EN = {
   'قول الصورة جاية منين: كاميرا ولا معرض. الرخص والتأمين لازم كاميرا — افتح الكاميرا من التطبيق وصوّر الرخصة نفسها.': 'Say where the photo came from: camera or gallery. Licences and insurance must be camera — open the camera in the app and photograph the document.',
   'الصورة مفيهاش بيانات كاميرا (EXIF)، فمش واضح إنها متصوّرة من الموبايل. صوّر الرخصة نفسها دلوقتي من كاميرا التطبيق وارفعها تاني.': 'This photo has no camera data (EXIF), so it does not look like it was taken with the phone. Photograph the document now with the app camera and upload it again.',
 };
-module.exports = { ensure, norm, meta, check, cameraOnly, exifInfo, pHash, verify, remember, EN };
+// ===== حدود الحجم والأبعاد (2026-12-15، قرار محمد): الضغط في التطبيق، والسيرفر بيرفض الكبير =====
+function limits() {
+  let S = {}; try { S = D.getSettings() || {}; } catch (e) { S = {}; }
+  const n = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d);
+  return { evMb: n(S.evidence_max_mb, 8), evPx: n(S.evidence_max_px, 4096), chatMb: n(S.chat_photo_max_mb, 4), chatPx: n(S.chat_photo_max_px, 2048) };
+}
+function dims(abs) {
+  try { const r = spawnSync('/usr/bin/gm', ['identify', '-format', '%w %h', abs], { timeout: 15000 }); const m = String((r && r.stdout) || '').trim().split(/\s+/); const w = +m[0], h = +m[1]; return (w > 0 && h > 0) ? { w, h } : null; } catch (e) { return null; }
+}
+// بيرمي 400 لو الحجم أو الأبعاد أكبر من الحد
+function checkSize(abs, bytes, kind, chat) {
+  const L = limits(); const isChat = !!chat;
+  const maxMb = isChat ? L.chatMb : L.evMb, maxPx = isChat ? L.chatPx : L.evPx;
+  const mb = (Number(bytes) || 0) / 1048576;
+  if (mb > maxMb) {
+    const e = new Error('حجم الصورة ' + Math.round(mb * 10) / 10 + ' ميجا والحد ' + maxMb + ' ميجا. صغّر الصورة من التطبيق (1600 بكسل، حوالي 300 كيلو) وارفعها تاني.');
+    e.status = 400; e.en = 'The photo is ' + Math.round(mb * 10) / 10 + ' MB and the limit is ' + maxMb + ' MB. Downscale it in the app and upload again.';
+    throw e;
+  }
+  const d = dims(abs);
+  if (d && (d.w > maxPx || d.h > maxPx)) {
+    const e = new Error('أبعاد الصورة ' + d.w + '×' + d.h + ' والحد ' + maxPx + ' بكسل. صغّرها من التطبيق وارفعها تاني.');
+    e.status = 400; e.en = 'The photo is ' + d.w + 'x' + d.h + ' px and the limit is ' + maxPx + ' px. Downscale it in the app and upload again.';
+    throw e;
+  }
+  return { w: d ? d.w : null, h: d ? d.h : null, mb: Math.round(mb * 100) / 100 };
+}
+module.exports = { ensure, norm, meta, check, cameraOnly, exifInfo, pHash, verify, remember, EN, limits, checkSize, dims };
 

@@ -548,8 +548,9 @@ async function route(ctx) {
   // POST /api/chat/<op>/img  { name, data(base64) } — صورة كدليل (الأصل محفوظ + نسخة مضغوطة للعرض)
   if (p[2] === 'img' && method === 'POST') {
     let b = {}; try { b = (await readBody(req, 12e6)) || {}; } catch (e) { throw bad('الصورة كبيرة — الحد 8 ميجا'); }
-    const _SRC = require('./imgsrc'); const _sm = _SRC.meta(b);
+    const _SRC = require('./imgsrc'); const _sm = _SRC.meta(b);   // حدود صور المحادثة بتتطبق بعد الحفظ (تحت)
     const up = EX.storeUpload(String(b.name || 'photo.jpg'), b.data, bad, ['.jpg', '.jpeg', '.png', '.webp']);
+    try { _SRC.checkSize(require('node:path').join(EX.FILES_DIR, up.stored), up.size, 'chat', true); } catch (e) { try { require('node:fs').unlinkSync(require('node:path').join(EX.FILES_DIR, up.stored)); } catch (e2) {} throw e; }   // 2026-12-15: حد صور المحادثة
     let thumb = null;
     try {
       const out = up.stored.replace(/\.[^.]+$/, '') + '-sm.jpg';
