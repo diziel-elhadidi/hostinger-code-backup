@@ -119,6 +119,18 @@ function sessWhy(t) {
   return 'ok';
 }
 // area: منطقة التطبيق الطالبة (من ترويسة X-App-Area أو مسار مخصص للحسابات الخارجية). الخارجية تفضّل csid، وغيرها يفضّل sid مع رجوع للتاني لو الأول مش موجود
+// 2026-12-15 (SELFCHECK): فحص ذاتي عند الإقلاع — لو دالة حرجة ناقصة، يبان في اللوج فورًا
+// مش بديل عن الاختبارات: ده يمنع نوع العيب اللي وقّع المصادقة ٢٨ ثانية (ROLES.normalizeRole مش دالة).
+function selfCheck() {
+  const need = [['roles', 'normalizeRole'], ['roles', 'view'], ['meta', 'truckSpecs'], ['notify', 'notify']];
+  const bad = [];
+  for (const [mod, fn] of need) {
+    try { const m = require('./' + mod); if (typeof m[fn] !== 'function') bad.push(mod + '.' + fn); } catch (e) { bad.push(mod + '.' + fn + ' (require فشل)'); }
+  }
+  if (bad.length) { try { console.error('[SELFCHECK] دوال حرجة ناقصة: ' + bad.join(' · ')); } catch (e) {} }
+  return bad;
+}
+selfCheck();
 function getUser(req, area) {
   const ck = parseCookies(req.headers.cookie);
   const _bt = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();   // 2026-12-13: توكن وصول للموبايل (auth/refresh)
@@ -3149,7 +3161,8 @@ async function handle(req, res) {
     if (err instanceof HttpErr) return send(res, err.status, Object.assign({ error: err.message, error_en: err.en || undefined, code: err.code || undefined }, err.extra || {}), Object.assign(err.ck ? { 'Set-Cookie': err.ck } : {}, err.status === 429 ? { 'Retry-After': '60' } : {}));   // PH-14-F08: Retry-After مع كل 429   // err.ck: كوكي جهاز الدخول المبكر (p54h19)
     if (err && err.status && err.status >= 400 && err.status < 500) return send(res, err.status, Object.assign({ error: err.message, error_en: err.en || undefined, code: err.code || undefined }, err.extra || {}));   // 2026-12-15: e.en بتتاخد زي ما هي   // 2026-12-13: أخطاء القفل (سبب مطلوب / أربع عيون)
     if (err && /UNIQUE/.test(String(err.message))) return send(res, 400, { error: 'القيمة مكررة' });
-    console.error(err);
+    // 2026-12-15: كان بيتسجل ٧٢٧٧١ رسالة فاضية — أي خطأ لازم يطلع برسالته أو بنص واضح
+    console.error('[api500]', (err && (err.stack || err.message)) || String(err) || '(خطأ بدون رسالة)');
     // 2026-12-15: أخطاء الـ500 كانت بتضيع (الكونسول مش محفوظ) — بقت تتكتب في ملف بالمسار والمستخدم
     try {
       const fs2 = require('node:fs'), path2 = require('node:path');
