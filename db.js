@@ -352,8 +352,26 @@ function setSetting(k, v, user) {
 }
 
 // ---------- version (cache invalidation) ----------
-let version = 1; const bump = () => { version++; };
-const getVersion = () => version;
+// 2026-12-15 (بند محمد عبر Main): الإصدار في القاعدة مش في ذاكرة العملية.
+// السبب: bump() كانت عدّاد في ذاكرة العملية بس، فأي سكربت برّه العملية بيناديها ما بيلغيش كاش الـworker الحيّ
+// والتعديل ما بيبانش لحد restart أو ٣٠٠ ثانية خمول. دلوقتي كل worker بيقرا الرقم من settings (كاش ثانية واحدة).
+const VER_KEY = 'data_version';
+let _verCache = { v: 0, at: 0 };
+function _readVersionDb() {
+  try { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(VER_KEY); const n = Number(String((r && r.v) || '0').replace(/"/g, '')); return Number.isFinite(n) ? n : 0; } catch (e) { return 0; }
+}
+function getVersion() {
+  const now = Date.now();
+  if (_verCache.at && now - _verCache.at < 1000) return _verCache.v;   // استعلام واحد كل ثانية كحد أقصى
+  const v = _readVersionDb(); _verCache = { v, at: now }; return v;
+}
+function bump() {
+  try {
+    const r = db.prepare("UPDATE settings SET v=CAST(CAST(COALESCE(NULLIF(REPLACE(v,'\"',''),''),'0') AS INTEGER)+1 AS TEXT) WHERE k=?").run(VER_KEY);
+    if (!r.changes) db.prepare("INSERT INTO settings(k,v) VALUES(?, '1')").run(VER_KEY);
+  } catch (e) { /* الكتابة ما توقفش العملية اللي طلبتها */ }
+  _verCache = { v: 0, at: 0 };   // القراءة الجاية تقرا من القاعدة
+}
 
 // ---------- passwords / users ----------
 function hashPw(pw, salt = crypto.randomBytes(16).toString('hex')) { return { salt, hash: crypto.scryptSync(pw, salt, 32).toString('hex') }; }
@@ -608,7 +626,7 @@ function remove(e, code, user) { let _delRow = null; try { _delRow = db.prepare(
   db.prepare(`DELETE FROM "${e}" WHERE code=?`).run(code); bump(); audit(user, 'delete', e, code); alog({ action: 'delete', entity: e, entity_id: code, username: (user && typeof user === 'object') ? (user.username || user.name || null) : (user || null), before: _delRow }); }   // 2026-12-14: الحذف كان بيتسجل من غير اسم — بقى ياخد المستخدم زي الإنشاء
 let _txDepth = 0; const _pendingQ = [];
 function flushPending() { while (_pendingQ.length) { const q = _pendingQ.shift(); try { pendingApproval(q.e, q.code, q.patch, q.user, q.st, q.fields); } catch (e) { } } }
-// 2026-12-15 (درس مدفوع): أي سكربت بيكتب صفوف بـSQL مباشر لازم ينادي D.bump() بعد الكتابة — وإلا نسخة البيانات المحسوبة في ذاكرة السيرفر تفضل قديمة والشاشات ماتشوفش الصفوف الجديدة.
+// 2026-12-15 (درس مدفوع): أي سكربت بيكتب صفوف بـSQL مباشر لازم ينادي D.bump() بعد الكتابة — الإصدار بقى في القاعدة (settings.data_version) فالنداء بيلغي كاش كل الـworkers الحية، مش اللي ناداه بس.
 function tx(fn) { db.exec('BEGIN'); _txDepth++; try { const r = fn(); db.exec('COMMIT'); return r; } catch (err) { db.exec('ROLLBACK'); bump(); try { flushPending(); } catch (e) { } throw err; } finally { _txDepth--; } }
 
 function backup(force) {
