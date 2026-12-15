@@ -66,7 +66,14 @@ async function publicRoute({ res, p, method, url, send }) {
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, ip }) {
   if (p[0] !== 'legal') return false; const ok = (x) => (send(res, 200, x), true); const mgr = M.MANAGERS.includes(u.role);
   if (method === 'GET' && p[1] === 'status') { const aud = audienceOfUser(u); return ok({ audience: aud, pending: pendingFor(u).map(brief), accepted: D.db.prepare('SELECT kind, version, at FROM legal_accept WHERE user_id=? ORDER BY id DESC').all(u.id) }); }
-  if (method === 'POST' && p[1] === 'accept') { const b = await readBody(req); const need = pendingFor(u); const ids = b.all === true ? need.map(d => d.id) : [+b.doc_id]; const docs = need.filter(d => ids.includes(d.id)); if (!docs.length) throw bad('مفيش نص مطلوب منك دلوقتي.'); record(u, docs, ip, 'app'); D.audit(u.username, 'legal_accept', 'legal', docs.map(d => d.kind + 'v' + d.version).join(','), {}); return ok({ ok: true, accepted: docs.length }); }
+  if (method === 'POST' && p[1] === 'accept') {   // 2026-12-15 (قرار محمد): القبول مرة واحدة لكل النصوص الإجبارية اللي تخص جمهوره
+    const b = await readBody(req); const need = pendingFor(u);
+    if (!need.length) throw bad('مفيش نص مطلوب منك دلوقتي.');
+    if (b && b.doc_id != null && need.length > 1 && b.all !== true) throw bad('القبول لازم يكون على كل النصوص الإجبارية مرة واحدة (' + need.length + ' نص) — مش واحدة واحدة.');
+    record(u, need, ip, 'app');
+    D.audit(u.username, 'legal_accept', 'legal', need.map(d => d.kind + 'v' + d.version).join(','), { count: need.length });
+    return ok({ ok: true, accepted: need.length, kinds: need.map(d => d.kind) });
+  }
   if (!mgr) throw forbid('النصوص القانونية للإدارة');
   if (method === 'GET' && !p[1]) return ok({ kinds: KINDS, audiences: AUD, docs: D.db.prepare('SELECT * FROM legal_docs ORDER BY kind, audience, version DESC').all().map(full), enforce: enforceState() });
   if (method === 'GET' && p[1] === 'accepts') { const q = url && url.searchParams.get('kind'); const rows = D.db.prepare('SELECT username, kind, version, at, via, ip FROM legal_accept ' + (q && KINDS[q] ? 'WHERE kind=? ' : '') + 'ORDER BY id DESC LIMIT 500').all(...(q && KINDS[q] ? [q] : [])); return ok({ accepts: rows }); }
