@@ -71,6 +71,11 @@ function migrate() {
   }
   // h50: عمود الوكيل على الشاحنة — بعد حلقة إنشاء الجداول عشان يتعمل حتى في قاعدة جديدة فاضية (كان قبل الحلقة فما كانش بيتعمل لأن الجدول لسه مش موجود)
   if (hasTbl('trucks')) { const have = new Set(db.prepare('PRAGMA table_info("trucks")').all().map(r => r.name)); if (!have.has('agent')) db.exec('ALTER TABLE "trucks" ADD COLUMN "agent" TEXT'); for (const c of ['owner_phone', 'owner_name']) if (!have.has(c)) db.exec(`ALTER TABLE "trucks" ADD COLUMN "${c}" TEXT`); }
+
+  // قرار main 2026-12-15: تصنيف الملاك — فئة المالك وعلامة المراجعة على الأطراف (أعمدة جديدة، إضافة فقط)
+  if (hasTbl('parties')) { const hpa = new Set(db.prepare('PRAGMA table_info("parties")').all().map(r => r.name));
+    if (!hpa.has('owner_class')) db.exec('ALTER TABLE "parties" ADD COLUMN "owner_class" TEXT');
+    if (!hpa.has('needs_review')) { db.exec('ALTER TABLE "parties" ADD COLUMN "needs_review" INTEGER DEFAULT 0'); db.exec('UPDATE "parties" SET "needs_review"=0 WHERE "needs_review" IS NULL'); } }
   db.exec(`CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE NOT NULL, name TEXT, role TEXT NOT NULL, salt TEXT, hash TEXT, active INTEGER DEFAULT 1, employee TEXT, created_at TEXT);
     CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT);
