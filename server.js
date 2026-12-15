@@ -15,6 +15,18 @@ const EXT_INV = optReq('./invoices.js');
 const TILEDARK = optReq('./tiledark.js');   // 2026-12-12 (test): بلاطات خريطة غامقة بالعربي — كاش على الديسك + حد للطلبات. تيست فقط، الرجوع: شيل السطرين   // 2026-12-12: الفواتير والتحصيل وسقف الائتمان
 const TRV = require('./taskreview');   // المراجعة على المهام (2026-12-14)
 const SEO = require('./seo'); const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const X = require('./sheet-export'); const EX = require('./extras'); const AS = require('./assist'); const PT = require('./portal'); const TR = require('./track'); const OB = require('./onboard'); const AP = require('./approve'); const DR = require('./driver'); const PR = require('./pricing'); const CLM = require('./claims'); const QT = require('./quotes'); const PL = require('./pricelog'); const NT = require('./notify'); const ID = require('./identity'); const AG = require('./agent'); const SQ = require('./salesquotes'); const PG = require('./partnergrants'); const PLC = require('./places'); const CH = require('./chain'); const CG = require('./cargo'); const LS = require('./list');
+
+/* 2026-12-15 (عيب ops_claimed_at): فحص أعمدة وقت التشغيل — أي عمود في meta مش موجود في الداتا بيتسجل في api-errors.log */
+setTimeout(() => { try {
+  const fs = require('node:fs'), px = require('node:path'); const miss = [];
+  for (const e of Object.keys(M.entities || {})) {
+    const def = M.entities[e]; if (!def || def.system) continue;
+    let cols; try { cols = new Set(D.db.prepare('PRAGMA table_info("' + e + '")').all().map((r) => r.name)); } catch (err) { continue; }
+    if (!cols.size) continue;
+    for (const f of (def.fields || [])) { if (!f || !f.k || f.computed) continue; if (!cols.has(f.k)) miss.push(e + '.' + f.k); }
+  }
+  if (miss.length) { const line = JSON.stringify({ at: new Date().toISOString(), kind: 'schema_missing_columns', count: miss.length, columns: miss.slice(0, 100) }) + '\n'; try { fs.appendFileSync(px.join(D.DATA_DIR, 'api-errors.log'), line, { mode: 0o600 }); } catch (e2) { } console.error('SCHEMA_MISSING ' + miss.length + ': ' + miss.slice(0, 10).join(', ')); }
+} catch (e) { } }, 20000).unref();
 // 2026-12-13: لوج بداية العملية — سطر واحد لكل إقلاع، بره public_html، بيدور عند 1MB. عمره ما بيوقف التشغيل.
 try { const _slp = require("node:path").join(require("node:os").homedir(), "ops-data", "startup.log");
   try { const _st = require("node:fs").statSync(_slp); if (_st.size > 1048576) require("node:fs").renameSync(_slp, _slp + ".1"); } catch (e) {}
