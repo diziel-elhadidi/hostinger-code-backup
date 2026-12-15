@@ -150,7 +150,7 @@ function requestLink({ kind, truck, driver, to_party, side, note, user, ip }) {
   const rid = 'linkreq-' + code;
   // 2026-12-15 (قرار main): from_party = الطرف اللي بعت الطلب (كان بيتكتب بالطرف التاني)، والاسم والنوع بيتحفظوا مع الطلب
   const reqParty = user && user.party ? String(user.party) : null;
-  const reqName = String((user && (user.name || user.username)) || '').trim().slice(0, 120);
+  const reqName = String((user && (user.name || user.username)) || '').replace(/^\s*\[[^\]]*\]\s*/, '').trim().slice(0, 120);   // الاسم نضيف — الشارة حقل مستقل
   const reqType = requesterType(kind, truck, driver, user);
   const id = Number(D.db.prepare(`INSERT INTO link_requests(code,kind,truck,driver,from_party,to_party,side,status,reason,created_at,created_by,request_id,requested_by_name,requested_by_type)
     VALUES(?,?,?,?,?,?,?,'مطلوب',?,?,?,?,?,?)`).run(code, kind, truck || null, driver || null, reqParty, to_party || null, side || null, String(note || '').slice(0, 300), at, user.username, rid, reqName, reqType).lastInsertRowid);
@@ -282,7 +282,7 @@ function enrichRequests(rows) {
   const pname = (code) => { const k = String(code || ''); if (!k) return ''; if (!pc.has(k)) { let n = ''; try { const p = D.db.prepare('SELECT name FROM parties WHERE code=?').get(k); n = p ? (p.name || '') : ''; } catch (e) { n = ''; } pc.set(k, n); } return pc.get(k); };
   const dname = (code) => { const k = String(code || ''); if (!k) return ''; if (!dc.has(k)) { let n = ''; try { const d = D.db.prepare('SELECT name FROM drivers WHERE code=?').get(k); n = d ? (d.name || '') : ''; } catch (e) { n = ''; } dc.set(k, n); } return dc.get(k); };
   const unames = new Map();
-  const who = (username) => { const k = String(username || ''); if (!k) return null; if (!unames.has(k)) { let r = null; try { r = D.db.prepare('SELECT username,name,role FROM users WHERE username=?').get(k) || null; } catch (e) { r = null; } unames.set(k, r); } return unames.get(k); };
+  const who = (username) => { const k = String(username || ''); if (!k) return null; if (!unames.has(k)) { let r = null; try { r = D.db.prepare('SELECT username,name,role,is_test,party FROM users WHERE username=?').get(k) || null; } catch (e) { r = null; } unames.set(k, r); } return unames.get(k); };
   const tinfo = (code) => {
     const k = String(code || ''); if (!k) return { head_plate: '', trailer_plate: '' };
     if (!tc.has(k)) {
@@ -295,11 +295,13 @@ function enrichRequests(rows) {
   return (rows || []).map((r) => {
     // 2026-12-15 (قرار main): الطالب في الرد — المخزّن أولاً، وبعده احتياطي من created_by للصفوف القديمة
     const w = who(r.created_by) || {};
-    const rbName = String(r.requested_by_name || w.name || w.username || r.created_by || '').trim();
+    // 2026-12-15 (قرار main): الاسم نضيف من غير شارة الوسم، والوسم في حقل مستقل
+    const rawName = String(r.requested_by_name || w.name || w.username || r.created_by || '').trim();
+    const rbName = rawName.replace(/^\s*\[[^\]]*\]\s*/, '').trim();
     const staffSide = String(r.side || '') === 'staff';
     const rbType = String(r.requested_by_type || '') || (staffSide ? 'موظف' : (w.role && !['portal', 'driver', 'agent'].includes(String(w.role)) ? 'موظف' : ''));
     return Object.assign({}, r, { party_name: pname(r.from_party), to_party_name: pname(r.to_party), driver_name: dname(r.driver), kind_label: KIND_AR[r.kind] || r.kind || '', head_plate: tinfo(r.truck).head_plate, trailer_plate: tinfo(r.truck).trailer_plate,
-      requested_by_name: rbName, requested_by_type: rbType, requested_by: rbName ? (rbName + (rbType ? ' · ' + rbType : '')) : '' });
+      requested_by_name: rbName, requested_by_type: rbType, requested_by_test: !!(w.is_test === 1 || w.is_test === true || w.is_test === '1'), requested_by: rbName ? (rbName + (rbType ? ' · ' + rbType : '')) : '' });
   });
 }
 function myLinks(user) {
