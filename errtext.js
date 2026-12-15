@@ -368,6 +368,7 @@ const TPL = [
     (m) => 'The load is above the allowed for type «' + m[1] + '» by ' + m[2] + '% (' + m[3] + ' of ' + m[4] + ' tons)' + String(m[5] || '').replace(/^\s*—\s*/, ' — ').replace('مسموح لحد', 'allowed up to').replace('بتأكيد صريح', 'with explicit confirmation').replace('وفوق', 'and above').replace('بيتحسب', 'is charged').replace('ج عن كل طن زايد', ' EGP per extra ton').replace('أكّد الزيادة (load_confirm=true) أو قلّل الحمولة', 'Confirm the increase (load_confirm=true) or reduce the load').replace(/\.\s*$/, '.')]
 ];
 // 2026-12-15: رسائل العطلة (dwell) ونقاط الرحلة والحاويات — إنجليزي توجيهي (الخطوة الجاية، مش ترجمة حرفية)
+const DWELL_LABEL_EN = { 'وصلت للتحميل': 'Arrived for loading', 'بدأت التحميل': 'Started loading', 'خلصت التحميل': 'Finished loading', 'وصلت للتفريغ': 'Arrived for unloading', 'بدأت التفريغ': 'Started unloading', 'خلصت التفريغ': 'Finished unloading' };
 Object.assign(IDX, {
   'الوقت غير مقروء — ابعته بصيغة ISO 8601 زي 2026-12-15T09:30:00Z.': 'The time could not be read — send it as ISO 8601, e.g. 2026-12-15T09:30:00Z.',
   'الوقت في المستقبل. سجّل الوقت الحالي، ولو الحدث حصل بدري ابعته بوقته الفعلي.': 'That time is in the future. Record the current time; if the event happened earlier, send its actual time.',
@@ -384,11 +385,11 @@ TPL.push(
   [/^اختار مرحلة من الستة: (.+?) — وابعت الحقل stage بالقيمة الإنجليزية\.$/,
     (m) => 'Pick one of the six stages: ' + m[1] + ' — send the stage field with the English value.'],
   [/^المرحلة «(.+?)» مسجّلة بالفعل في (.+?) — سجّل المرحلة اللي بعدها، ولو الوقت غلط كلّم التشغيل يعدّله\.$/,
-    (m) => 'Stage «' + m[1] + '» is already recorded at ' + m[2] + ' — record the next stage; if the time is wrong, ask operations to correct it.'],
+    (m) => 'Stage «' + (DWELL_LABEL_EN[m[1]] || m[1]) + '» is already recorded at ' + m[2] + ' — record the next stage; if the time is wrong, ask operations to correct it.'],
   [/^مفيش علامة سواق على «(.+?)» لسه\. استنى السواق يسجّلها من تطبيقه، أو سجّلها من شاشة النقلة، وبعدها أكّد\.$/,
-    (m) => 'No driver mark on «' + m[1] + '» yet. Wait for the driver to record it in the app, or record it from the trip screen, then confirm.'],
+    (m) => 'No driver mark on «' + (DWELL_LABEL_EN[m[1]] || m[1]) + '» yet. Wait for the driver to record it in the app, or record it from the trip screen, then confirm.'],
   [/^تأكيدك على «(.+?)» مسجّل بالفعل في (.+?) — أكّد مرحلة تانية، ولو الوقت غلط كلّم التشغيل\.$/,
-    (m) => 'Your confirmation of «' + m[1] + '» is already recorded at ' + m[2] + ' — confirm another stage; if the time is wrong, ask operations.'],
+    (m) => 'Your confirmation of «' + (DWELL_LABEL_EN[m[1]] || m[1]) + '» is already recorded at ' + m[2] + ' — confirm another stage; if the time is wrong, ask operations.'],
   [/^أقصى عدد نقاط في الرحلة 12 وانت بعت ([0-9]+)\. قلّل النقاط لـ12، أو قسّم الرحلة على أكتر من طلب\.$/,
     (m) => 'The maximum is 12 stops per trip and you sent ' + m[1] + '. Reduce to 12, or split the trip across more than one request.'],
   [/^النقطة رقم ([0-9]+) غير صالحة\. كل نقطة لازم تكون أوبجكت فيه type و place\.$/,
