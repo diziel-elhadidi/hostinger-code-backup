@@ -155,7 +155,11 @@ function prefsOf(u) { let p = {}; try { p = JSON.parse(u.prefs || '{}') || {}; }
 // منطقة الحساب الصح: client/supplier/driver للخارجيين، والموظف والوكيل staff/agent. بنرفض بس لو الترويسة معروفة ومختلفة؛ الفاضي أو المجهول يعدّي
 const KNOWN_AREAS = ['client', 'supplier', 'driver', 'staff', 'agent'];
 function acctArea(u) {
-  if (u.role === PT.ROLE) { const pa = D.getRow('parties', u.party || ''); return { home: pa && PT.kindOf(pa) !== 'client' ? 'supplier' : 'client', ok: [pa && PT.kindOf(pa) !== 'client' ? 'supplier' : 'client'] }; }
+  if (u.role === PT.ROLE) { const pa = D.getRow('parties', u.party || ''); const k = pa ? PT.kindOf(pa) : 'client';
+    // 2026-12-15 (عطل حقيقي): حساب طرف نوعه «مورد» وليه سجل وكيل كان بيتحسب supplier بس، فكان بياخد 403 على /api/agent/*
+    let isAg = false; try { isAg = !!D.db.prepare('SELECT 1 AS x FROM agents WHERE own_party=? OR code=? OR user_id=? LIMIT 1').get(String(u.party || ''), String(u.party || ''), u.id); } catch (e) { isAg = false; }
+    if (isAg) return { home: 'agent', ok: ['agent', 'supplier'] };
+    return { home: k !== 'client' ? 'supplier' : 'client', ok: [k !== 'client' ? 'supplier' : 'client'] }; }
   if (u.role === DR.ROLE) return { home: 'driver', ok: ['driver'] };
   if (u.role === OB.ROLE) { const kk = OB.kindOfUser(u); const k = ['driver', 'agent', 'supplier', 'staff'].includes(kk) ? kk : 'client'; return { home: k, ok: k === 'agent' ? ['agent', 'supplier'] : k === 'staff' ? ['staff', 'agent'] : [k] }; }   // متقدّم الطلب: منطقته حسب نوع تسجيله؛ ومتقدّم الوكيل يقدر يشوف حالة طلبه من تطبيق الموردين
   if (u.role === AG.ROLE) return { home: 'agent', ok: ['agent', 'staff'] };

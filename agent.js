@@ -20,6 +20,16 @@ const pctOk = (v, bad) => { const n = +v; if (!Number.isFinite(n) || n < 0 || n 
 
 const byCode = (code) => D.db.prepare('SELECT * FROM agents WHERE code=?').get(String(code || ''));
 const activeAgent = (code) => { const a = byCode(code); return a && a.status === ST.on ? a : null; };
+// الوكيل بتاع الحساب: بالدور (role=agent) أو بالهوية (طرف ليه سجل وكيل) — نفس المصدر، مفيش ربط يدوي
+function agentOfUser(u) {
+  try {
+    if (u.role === ROLE) { const x = byCode(u.party); if (x) return x; }
+    const pc = String(u.party || '');
+    if (!pc) return null;
+    const row = D.db.prepare('SELECT * FROM agents WHERE own_party=? OR code=? OR user_id=? ORDER BY (status=? ) DESC, id LIMIT 1').get(pc, pc, u.id, ST.on);
+    return row || null;
+  } catch (e) { return null; }
+}
 function nextCode() { const r = D.db.prepare("SELECT code FROM agents ORDER BY CAST(substr(code, 4) AS INTEGER) DESC LIMIT 1").get(); return 'AG-' + String(r ? parseInt(r.code.slice(3), 10) + 1 : 1).padStart(3, '0'); }
 
 // إنشاء الوكيل من طلب تسجيل معتمد (بيتنادى من onboard.convert جوه نفس المعاملة)
@@ -62,7 +72,8 @@ const canPay = (u) => EX.isMgr(u) || M.FINANCE.includes(u.role);
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
   // ---- الوكيل نفسه ----
   if (p[0] === 'agent') {
-    if (u.role !== ROLE) throw forbid('هذه الصفحة لحسابات الوكلاء فقط'); const a = byCode(u.party); if (!a) throw nf('الوكيل المرتبط بالحساب غير موجود');
+    const a = agentOfUser(u); if (!a) throw forbid('هذه الصفحة لحسابات الوكلاء فقط — حسابك مربوط بطرف مورد/مالك. لو أنت وكيل فعلاً كلّم الدعم يربطوا سجل الوكيل بحسابك.');
+    // 2026-12-15 (عطل حقيقي): كان الشرط u.role === 'agent' بس — فأي وكيل حسابُه طرف «مورد» كان بياخد 403 على كل مسارات الوكيل.
     if (p[1] === 'home' && method === 'GET') {
       const c = K.computeAll(); const x = stats(c, a);
       const invites = D.db.prepare('SELECT di.*, d.name AS driver_name, d.phone AS driver_phone FROM driver_invites di LEFT JOIN drivers d ON d.code=di.driver WHERE di.agent=? ORDER BY di.id DESC LIMIT 30').all(a.code);
@@ -226,4 +237,4 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   throw nf();
 }
 
-module.exports = { ROLE, ST, TRACKS, route, createFromSignup, activeAgent, byCode, stats, defaults };
+module.exports = { ROLE, ST, TRACKS, route, createFromSignup, activeAgent, byCode, agentOfUser, stats, defaults };
