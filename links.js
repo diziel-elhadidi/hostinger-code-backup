@@ -14,7 +14,7 @@ const agentByKey = (v) => { const t = clip(v, 40); if (!t) return null; const up
   return D.db.prepare('SELECT * FROM agents').all().find(a => a.status === 'نشط' && (a.code === up || (k && a.phone && ID.phoneKey(a.phone) === k))) || null; };
 
 const rowView = (r, side) => {   // side: 'agent' | 'owner' (مين بيشوف). كل طرف يشوف اسم التاني بس.
-  const ag = D.db.prepare('SELECT code,name FROM agents WHERE 1=1' + D.noTest('parties') + ' AND code=?').get(r.agent); const pa = D.db.prepare('SELECT code,name FROM parties WHERE code=?').get(r.party);
+  const ag = D.db.prepare('SELECT code,name FROM agents WHERE 1=1' + D.noTest('agents') + ' AND code=?').get(r.agent);   // 2026-12-15: كان بيفلتر agents بعمود parties.is_test → 500 على /api/agent/links const pa = D.db.prepare('SELECT code,name FROM parties WHERE code=?').get(r.party);
   const other = side === 'agent' ? pa : ag;
   return { id: r.id, status: r.status, status_label: ST[r.status] || r.status, other_name: other ? other.name : '', other_code: other ? other.code : '', initiated_by: r.initiated_by, mine: r.initiated_by === side, note: r.note || '', created_at: r.created_at, decided_at: r.decided_at || null, can_decide: r.status === 'pending' && r.initiated_by !== side, can_end: r.status === 'active' };
 };
