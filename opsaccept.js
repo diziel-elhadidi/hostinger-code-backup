@@ -48,6 +48,15 @@ function truckOf(code) {
   if (!code) return null;
   try { return D.db.prepare('SELECT code,owner1,owner2,supplier FROM trucks WHERE code=?').get(String(code)) || null; } catch (e) { return null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
 }
+// 2026-12-15 (إصلاح عطل لايف): sidesOf كانت بتنادي ownersOfTruck وهي مش موجودة → /api/portal/home بيرجع 500
+// لأي حساب طرف عنده نقلة. المصدر واحد: أعمدة العربية + جدول روابط المالك النشطة.
+function ownersOfTruck(code) {
+  const out = new Set();
+  const t = truckOf(code);
+  if (t) for (const x of [t.owner1, t.owner2]) { const v = String(x || '').trim(); if (v) out.add(v); }
+  try { for (const r of D.db.prepare("SELECT owner_party FROM truck_owner_links WHERE truck=? AND status='نشط'").all(String(code || ''))) { const v = String((r && r.owner_party) || '').trim(); if (v) out.add(v); } } catch (e) {}
+  return [...out];
+}
 function sidesOf(t) {
   if (!t) return [];
   const out = new Set();
