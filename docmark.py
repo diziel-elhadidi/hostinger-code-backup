@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 import os as _os
 _CANDS = [_os.environ.get('DIZIEL_WM_FONT'),
+          '/home/u203575446/diziel-assets/fonts/NotoNaskhArabic-Regular.ttf',
           _os.path.expanduser('~/diziel-assets/fonts/NotoNaskhArabic-Regular.ttf'),
           '/home/u203575446/domains/test.diziel.app/nodejs/fonts/NotoNaskhArabic-Regular.ttf']
 FONT = next((x for x in _CANDS if x and _os.path.exists(x)), None)   # 2026-12-15: الفونت كان مسار تيست مش موجود — بيدور في مكان ثابت بره مجلد النشر
