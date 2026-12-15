@@ -151,6 +151,19 @@ function tripLabel(o) {
   return { ar: '', en: '', has_route: false };
 }
 
+
+// مسار من كود الرحلة أو الطلب — من غير ما كل ملف يعمل استعلامه
+function tripLabelByCode(opCode) {
+  const x = String(opCode || '').trim();
+  if (!x) return { ar: '', en: '', has_route: false };
+  try { const D = require('./db'); const o = D.db.prepare('SELECT from_place,to_place FROM operations WHERE code=?').get(x); return tripLabel(o || {}); } catch (e) { return { ar: '', en: '', has_route: false }; }
+}
+function offerLabel(offerCode) {
+  const x = String(offerCode || '').trim();
+  if (!x) return { ar: '', en: '', has_route: false };
+  try { const D = require('./db'); const o = D.db.prepare('SELECT from_place,to_place FROM offers WHERE code=?').get(x); return tripLabel(o || {}); } catch (e) { return { ar: '', en: '', has_route: false }; }
+}
+
 const AR = /[\u0600-\u06FF]/;
 function en(text) {
   const src = String(text == null ? '' : text).trim();
@@ -161,4 +174,4 @@ function en(text) {
   out = out.replace(/\s{2,}/g, ' ').replace(/\s+([،.:;!?])/g, '$1').trim();
   return AR.test(out) ? null : out;
 }
-module.exports = { en, MAP, cleanName, humanKey, sanitize, problems, placeName, tripLabel };
+module.exports = { en, MAP, cleanName, humanKey, sanitize, problems, placeName, tripLabel, tripLabelByCode, offerLabel };
