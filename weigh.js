@@ -107,9 +107,13 @@ function legalLimit(o, S, M) {
   const typeName = String((tr && tr.type) || (o && o.truck_type) || '').trim();
   const light = isLightType(typeName);
   let sp = null; try { sp = (M.truckSpecs(S.lists) || {})[typeName] || null; } catch (e) { sp = null; }
-  let empty = null;
-  if (tr && Number(tr.empty_kg) > 0) empty = Number(tr.empty_kg);
-  else if (sp && Number(sp.empty_kg) > 0) empty = Number(sp.empty_kg);
+  // 2026-12-15 (قرار محمد عبر main): الوزن الفارغ الافتراضي — تريلا/جرار ٢٢٠٠٠، جامبو ٣٠٠٠. الجامبو مش تقدير: قرار.
+  const DEFAULT_EMPTY = [['تريلا', 22000], ['جرار', 22000], ['جامبو', 3000]];
+  const defaultEmpty = (name) => { const t = String(name || '').trim(); for (const [k, v] of DEFAULT_EMPTY) if (t.indexOf(k) >= 0) return v; return null; };
+  let empty = null, empty_src = null;
+  if (tr && Number(tr.empty_kg) > 0) { empty = Number(tr.empty_kg); empty_src = 'truck'; }
+  else if (sp && Number(sp.empty_kg) > 0) { empty = Number(sp.empty_kg); empty_src = 'type_spec'; }
+  else { const _d = defaultEmpty(typeName); if (_d) { empty = _d; empty_src = 'default'; } }
   let gross = null, src = null, cfg = null;
   try {
     const AX = require('./axleload');
@@ -117,7 +121,7 @@ function legalLimit(o, S, M) {
   } catch (e) {}
   if (!gross && tr && Number(tr.gross_kg) > 0) { gross = Math.round(Number(tr.gross_kg)); src = 'truck_license'; }
   if (!gross && !light && sp && Number(sp.gross_kg) > 0) { gross = Number(sp.gross_kg); src = 'truck_type_spec'; }
-  return { gross_kg: gross, empty_kg: empty, basis_src: src, axle_config: cfg, type_name: typeName, is_light: light, has_spec_gross: !!(sp && Number(sp.gross_kg) > 0) };
+  return { gross_kg: gross, empty_kg: empty, empty_source: empty_src, basis_src: src, axle_config: cfg, type_name: typeName, is_light: light, has_spec_gross: !!(sp && Number(sp.gross_kg) > 0) };
 }
 
 function typeCovered(name, S) {
@@ -175,7 +179,7 @@ function _limitCheck(opCode) {
   else if (band === 'fine') { message = head + ' — زيادة ' + overPct + '%. المستحق ' + feePerTon + ' جنيه × ' + paidTons + ' طن = ' + fee + ' جنيه. ادفع الفرق أو قلّل الحمولة.'; messageEn = 'Gross over the limit by ' + overPct + '%. Fee ' + feePerTon + ' EGP x ' + paidTons + ' t = ' + fee + ' EGP. Pay the difference or reduce the load.'; }
   else { message = head + ' — زيادة ' + overPct + '% فوق السقف المسموح (' + tolPct + '%): ممنوع التحرك. قلّل الحمولة أو قسّمها على عربية تانية.'; messageEn = 'Gross over the limit by ' + overPct + '%, above the ' + tolPct + '% ceiling: not allowed to move. Reduce the load or split it across trucks.'; }
   return { ok: !(overKg > 0), band, blocked: band === 'block', verified: true, basis: 'gross_vehicle_weight', allowed_basis: L.basis_src, axle_config: L.axle_config, is_light: L.is_light,
-    load_kg: loadKg, empty_kg: L.empty_kg, gross_kg: grossKg, gross_allowed_kg: L.gross_kg, allowed_kg: allowedKg, max_allowed_kg: maxKg,
+    load_kg: loadKg, empty_kg: L.empty_kg, empty_source: L.empty_source, gross_kg: grossKg, gross_allowed_kg: L.gross_kg, allowed_kg: allowedKg, max_allowed_kg: maxKg,
     over_kg: overKg, over_pct: overPct, over_tons: overTons, free_tons: freeTons, paid_tons: paidTons, fee_egp: fee, fee_per_ton: feePerTon, tolerance_pct: tolPct, free_pct: freePct, message, message_en: messageEn };
 }
 
