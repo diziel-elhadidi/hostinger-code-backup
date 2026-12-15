@@ -1137,6 +1137,7 @@ async function apiInner(req, res, url) {
   }
   if (await require('./combination').route({ req, res, p, method, send, readBody, u: getUser(req), ip: clientIp(req) })) return;   // 2026-12-15: تشكيلة الرحلة (فك/ربط قاطرة ومقطورة)
   if (await require('./linking').route({ req, res, p, method, send, readBody, bad, forbid, nf, HttpErr, u: getUser(req), ip: clientIp(req) })) return;   // 2026-12-15: طبقة الربط
+  if (await require('./partneracct').route({ req, res, p, method, send, bad, forbid, nf, u: getUser(req) })) return;   // 2026-12-15: كشف الشريك/المالك — /api/partner/balances و /api/partner/statement
   if (await require('./staffdel').route({ req, res, p, method, send, readBody, bad, forbid, HttpErr, ip: clientIp(req), u: getUser(req) })) return;   // 2026-12-14: طلب حذف حساب الموظف
   if (await require('./accountdel').route({ req, res, p, method, send, readBody, bad, forbid, HttpErr, ip: clientIp(req), u: getUser(req) })) return;   // 2026-12-14: طلب حذف حساب من غير تسجيل دخول (متطلب Google Play)
   if (p[0] === 'apps' && method === 'GET' && p[1] === 'registry') { return send(res, 200, require('./apkpage').registry()); }   // 2026-12-14: سجل إصدارات التطبيقات (صفحة /download)
