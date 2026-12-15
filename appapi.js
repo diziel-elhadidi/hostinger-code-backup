@@ -46,7 +46,17 @@ CREATE INDEX IF NOT EXISTS idx_rep_truck ON repair_payments(truck, void);
 
 const partyRow = (code) => (code ? D.getRow('parties', code) : null);
 const agentRow = (code) => D.db.prepare('SELECT * FROM agents WHERE code=?').get(String(code || ''));
-const myAgent = (u) => { if (u.role !== 'agent') return null; const a = agentRow(u.party); return a && a.status === 'نشط' ? a : null; };
+// 2026-12-15: الوكيل بيتحدد من الهوية (سجل agents) مش من الدور — وكيل حسابه طرف «مورد» كان بياخد 403
+const myAgent = (u) => {
+  try {
+    const pc = String(u.party || '');
+    let a = pc ? agentRow(pc) : null;
+    if (!a && pc) a = D.db.prepare('SELECT * FROM agents WHERE own_party=? OR user_id=? ORDER BY (status=?) DESC, id LIMIT 1').get(pc, u.id, 'نشط') || null;
+    if (a && a.status === 'نشط') return a;
+    if (u.role === 'agent') return null;
+    return null;
+  } catch (e) { return null; }
+};
 const myOwner = (u) => { if (u.role !== 'portal') return null; const p = partyRow(u.party); return p && SUP_TYPES.includes(p.type) ? p : null; };
 // عربية باسم الوكيل نفسه (قرار محمد 7 ديسمبر 2026، بيلغي قرار D4 من 28 نوفمبر): كل وكيل ليه طرف مورد خاص بيه، بيتعمل أول مرة يحتاجه
 function ensureOwnParty(a, user) {
