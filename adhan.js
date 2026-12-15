@@ -136,21 +136,15 @@ function tick(nowMs) { _tickLog('adhan');
 // ---------- القراء (قرار محمد 2026-12-15): المستخدم يختار القارئ، والملف بيتنزّل مرة ويتخزن على الجهاز ----------
 // الصوت مش جوه التطبيق ومش جوه الريبو: بيتحط على السيرفر في <DATA_DIR>/media/audio/quran/<code>.mp3
 // والقايمة بتحكي الحقيقة: ملف موجود = available:true وليه url؛ مش موجود = available:false و url:null (مفيش لينك ميت)
+// 2026-12-15 (قرار محمد): أنماط أذان مرخّصة CC0 فقط — مفيش تسجيلات قرآن أو أسماء قراء (حقوقها مش متاحة).
+// كل نمط: الترخيص والمصدر متسجلين معاه، والملف على السيرفر مش في التطبيق ولا في الريبو.
 const RECITERS = [
-  { code: 'abdulbasit', ar: 'عبد الباسط عبد الصمد', en: 'Abdul Basit Abdul Samad' },
-  { code: 'minshawi', ar: 'محمد صديق المنشاوي', en: 'Mohamed Siddiq El-Minshawi' },
-  { code: 'husary', ar: 'محمود خليل الحصري', en: 'Mahmoud Khalil Al-Husary' },
-  { code: 'rifat', ar: 'محمد رفعت', en: 'Mohamed Rifat' },
-  { code: 'afasy', ar: 'مشاري العفاسي', en: 'Mishary Rashid Alafasy' },
-  { code: 'sudais', ar: 'عبد الرحمن السديس', en: 'Abdul Rahman Al-Sudais' },
-  { code: 'muaiqly', ar: 'ماهر المعيقلي', en: 'Maher Al-Muaiqly' },
-  { code: 'ajamy', ar: 'أحمد العجمي', en: 'Ahmed Al-Ajamy' },
-  { code: 'dosari', ar: 'ياسر الدوسري', en: 'Yasser Al-Dosari' },
-];
-const REC_DEFAULT = 'abdulbasit';
+  { code: 'adhan_classic', ar: 'أذان كلاسيكي', en: 'Classic adhan', license: 'CC0 1.0', source_url: 'https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg', attribution: 'Adam-synagda, Wikimedia Commons, CC0 1.0' },
+  { code: 'adhan_short', ar: 'أذان قصير', en: 'Short adhan', license: 'CC0 1.0', source_url: 'https://commons.wikimedia.org/wiki/File:Adhan.ogg', attribution: 'Aishatu98, Wikimedia Commons, CC0 1.0' },
+];const REC_DEFAULT = 'adhan_classic';
 // سقف حجم الملف الواحد: 1.2 جيجا (تلاوة كاملة عالية الجودة بتوصل ~1 جيجا)
 const REC_MAX_MB = 1200;
-const REC_DIR = path.join(D.DATA_DIR, 'media', 'audio', 'quran');
+const REC_DIR = path.join(D.DATA_DIR, 'media', 'audio', 'adhan');
 const MP3_BR = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
 function recFile(code) {
   const r = RECITERS.filter(x => x.code === String(code || '')).pop();
@@ -183,7 +177,8 @@ function mp3Meta(file) {
 function recView(r) {
   const m = mp3Meta(path.join(REC_DIR, r.code + '.mp3'));
   const ok = !!m && m.size > 0;
-  return { code: r.code, name: { ar: r.ar, en: r.en }, available: ok, url: ok ? '/api/prayer/reciters/' + r.code + '/file' : null,
+  return { code: r.code, kind: 'adhan', name: { ar: r.ar, en: r.en }, available: ok, url: ok ? '/api/prayer/reciters/' + r.code + '/file' : null,
+    license: r.license || null, source_url: r.source_url || null, attribution: r.attribution || null,
     size_bytes: ok ? m.size : null, duration_sec: ok ? m.duration : null, bitrate_kbps: ok ? m.bitrate : null,
     updated_at: ok ? m.mtime : null, default: r.code === REC_DEFAULT };
 }
@@ -217,7 +212,7 @@ async function route(c) {
   // قايمة القراء — code إنجليزي للمقارنة، name للعرض
   if (p[1] === 'reciters' && !p[2] && method === 'GET') {
     const list = RECITERS.map(recView);
-    send(c.res, 200, { default: REC_DEFAULT, max_file_mb: REC_MAX_MB, count: list.length, available: list.filter(x => x.available).length, reciters: list });
+    send(c.res, 200, { kind: 'adhan', default: REC_DEFAULT, max_file_mb: REC_MAX_MB, count: list.length, available: list.filter(x => x.available).length, reciters: list, styles: list });
     return true;
   }
   if (p[1] === 'reciters' && p[2] && p[3] === 'file' && (method === 'GET' || method === 'HEAD')) {
