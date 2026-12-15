@@ -10,13 +10,12 @@ const PUB = path.join(__dirname, 'public');
 const ROOT = path.join(PUB, 'download', 'apk');
 const APPS = [
   ['client', 'تطبيق العميل', 'اطلب نقل، تابع الشحنة، واستلم إثبات التسليم من موبايلك.'],
-  ['driver', 'تطبيق السواق', 'استلم النقلات، سجّل التحميل والتسليم، وارفع الإثبات.'],
-  ['partner', 'تطبيق الشريك', 'المورد والمالك والوكيل: عربياتك، نقلاتها، ومستحقاتك في مكان واحد.'],
+  ['partner', 'تطبيق التشغيل (السواق والشريك)', 'تطبيق واحد للسواق والشريك: استلم النقلات، سجّل التحميل والتسليم، وارفع الإثبات، وتابع عربياتك ومستحقاتك.'],
   ['staff', 'تطبيق الموظفين', 'شاشات التشغيل والمراجعة والموافقات لفريق ديزل.'],
-];
+];   // 2026-12-15 (قرار محمد): مفيش تطبيق سواق منفصل — السواق جوه تطبيق الشريك/التشغيل
 // 2026-12-15: حالة المتجر لكل تطبيق — لسه مفيش تطبيق منشور على Google Play، والصفحة بتقول ده صريح جنب زرار التحميل.
 // أول ما تطبيق يتنشر: خلّي القيمة true وحط لينك المتجر.
-const PLAY = { client: { on: false, url: '' }, driver: { on: false, url: '' }, partner: { on: false, url: '' }, staff: { on: false, url: '' } };
+const PLAY = { client: { on: false, url: '' }, partner: { on: false, url: '' }, staff: { on: false, url: '' } };
 const ADMIN_ROLES = ['admin', 'executive'];
 let ready = false;
 
@@ -115,7 +114,7 @@ const TXT = {
     playOff: 'لسه مش على Google Play — التحميل من هنا مباشر.', playOn: 'متاح على Google Play',
     site: 'الموقع', toggle: 'English',
     footer: 'ملفات APK لأجهزة أندرويد فقط. لو التطبيق مش بيقبل التثبيت، اسمح بـ«التثبيت من مصادر غير معروفة» من إعدادات الجهاز.',
-    apps: { client: ['تطبيق العميل', 'اطلب نقل، تابع الشحنة، واستلم إثبات التسليم من موبايلك.'], driver: ['تطبيق السواق', 'استلم النقلات، سجّل التحميل والتسليم، وارفع الإثبات.'], partner: ['تطبيق الشريك', 'المورد والمالك والوكيل: عربياتك، نقلاتها، ومستحقاتك في مكان واحد.'], staff: ['تطبيق الموظفين', 'شاشات التشغيل والمراجعة والموافقات لفريق ديزل.'] } },
+    apps: { client: ['تطبيق العميل', 'اطلب نقل، تابع الشحنة، واستلم إثبات التسليم من موبايلك.'], partner: ['تطبيق التشغيل (السواق والشريك)', 'تطبيق واحد للسواق والشريك: استلم النقلات، سجّل التحميل والتسليم، وارفع الإثبات، وتابع عربياتك ومستحقاتك.'], staff: ['تطبيق الموظفين', 'شاشات التشغيل والمراجعة والموافقات لفريق ديزل.'] } },
   en: { title: 'Download Diziel apps', desc: 'Download the latest Diziel apps for client, driver, partner and staff — direct APK, no sign-in needed.',
     h1: 'Download Diziel apps', lead: 'The latest build of each app, straight as an APK. No sign-in needed.',
     latest: 'Latest version', build: 'build', built: 'Built', size: 'Size', dl: 'Download APK', sha: 'File fingerprint (SHA-256)',
@@ -124,7 +123,7 @@ const TXT = {
     playOff: 'Not on Google Play yet — direct download only.', playOn: 'Available on Google Play',
     site: 'Website', toggle: 'العربية',
     footer: 'APK is for Android devices only. If your phone refuses to install it, allow "Install from unknown sources" in the device settings.',
-    apps: { client: ['Client app', 'Book a move, track the shipment, and get the delivery proof on your phone.'], driver: ['Driver app', 'Take trips, log loading and delivery, and upload the proof.'], partner: ['Partner app', 'Suppliers, owners and agents: your trucks, their trips, and your dues in one place.'], staff: ['Staff app', 'Operations, review and approval screens for the Diziel team.'] } },
+    apps: { client: ['Client app', 'Book a move, track the shipment, and get the delivery proof on your phone.'], partner: ['Operations app (driver & partner)', 'One app for drivers and partners: take trips, log loading and delivery, upload the proof, and follow your trucks and dues.'], staff: ['Staff app', 'Operations, review and approval screens for the Diziel team.'] } },
 };
 
 function page(lang, req) {
