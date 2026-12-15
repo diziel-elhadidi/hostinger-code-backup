@@ -621,17 +621,17 @@ const STOP_TYPE = { load: 'load', 'تحميل': 'load', pickup: 'load', unload: 
 function normalizeStops(b, bad) {
   const raw = b.stops;
   if (raw == null || raw === '') { delete b.stops; return; }
-  let arr = raw; if (typeof raw === 'string') { try { arr = JSON.parse(raw); } catch (e) { throw bad('stops لازم تكون مصفوفة JSON من النقاط.'); } }
-  if (!Array.isArray(arr)) throw bad('stops لازم تكون مصفوفة نقاط مرتّبة.');
-  if (arr.length > 12) throw bad('أقصى عدد نقاط في الرحلة 12 (وصلت ' + arr.length + ').');
+  let arr = raw; if (typeof raw === 'string') { try { arr = JSON.parse(raw); } catch (e) { throw bad('stops لازم تكون مصفوفة نقاط. ابعتها كـJSON array زي [{"type":"load","place":"المخزن"}].'); } }
+  if (!Array.isArray(arr)) throw bad('stops لازم تكون مصفوفة نقاط مرتّبة. ابعتها كـJSON array من الأوبجكتس.');
+  if (arr.length > 12) throw bad('أقصى عدد نقاط في الرحلة 12 وانت بعت ' + arr.length + '. قلّل النقاط لـ12، أو قسّم الرحلة على أكتر من طلب.');
   const out = arr.map((s, i) => {
-    if (!s || typeof s !== 'object') throw bad('النقطة رقم ' + (i + 1) + ' غير صالحة.');
+    if (!s || typeof s !== 'object') throw bad('النقطة رقم ' + (i + 1) + ' غير صالحة. كل نقطة لازم تكون أوبجكت فيه type و place.');
     const type = STOP_TYPE[String(s.type || s.kind || '').trim()];
-    if (!type) throw bad('نوع النقطة رقم ' + (i + 1) + ' لازم يكون load (تحميل) أو unload (تسليم).');
+    if (!type) throw bad('نوع النقطة رقم ' + (i + 1) + ' لازم يكون load (تحميل) أو unload (تسليم). عدّلها وابعت الطلب تاني.');
     const place = String(s.place || s.place_name || '').trim().slice(0, 120);
-    if (!place) throw bad('نقطة رقم ' + (i + 1) + ': اكتب المكان (place).');
+    if (!place) throw bad('نقطة رقم ' + (i + 1) + ': اكتب المكان في الحقل place، وبعدها ابعت تاني.');
     const date = String(s.date || '').trim();
-    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw bad('نقطة رقم ' + (i + 1) + ': التاريخ بصيغة YYYY-MM-DD.');
+    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw bad('نقطة رقم ' + (i + 1) + ': التاريخ لازم YYYY-MM-DD زي 2026-12-16 — عدّله وابعت تاني.');
     return { seq: i + 1, type, place, date: date || null, notes: String(s.notes || s.note || '').trim().slice(0, 200) || null };
   });
   if (!out.length) { delete b.stops; return; }
@@ -639,12 +639,12 @@ function normalizeStops(b, bad) {
 }
 function normalizeContainer(b, bad) {
   const cn = String(b.container_no || '').trim().toUpperCase();
-  if (cn) { if (!/^[A-Z0-9-]{4,20}$/.test(cn)) throw bad('رقم الحاوية (container_no): 4 إلى 20 حرف/رقم إنجليزي — مثال MSKU1234567.'); b.container_no = cn; } else delete b.container_no;
+  if (cn) { if (!/^[A-Z0-9-]{4,20}$/.test(cn)) throw bad('رقم الحاوية (container_no) لازم 4 إلى 20 حرف/رقم إنجليزي زي MSKU1234567. اكتبه وابعت تاني.'); b.container_no = cn; } else delete b.container_no;
   const ct = String(b.container_type || '').trim().slice(0, 30);
   if (ct) b.container_type = ct; else delete b.container_type;
   if (b.container_weight == null || String(b.container_weight).trim() === '') delete b.container_weight;
-  else { const cw = Number(String(b.container_weight).replace(/[,\s]/g, '')); if (!(cw > 0) || cw > 45000) throw bad('وزن الحاوية (container_weight) بالكيلوجرام: رقم بين 1 و45000.'); b.container_weight = Math.round(cw * 100) / 100; }
-  if (String(b.trip_type || '').indexOf('حاويات') !== -1 && !b.container_no) throw bad('نوع النقل «حاويات»: رقم الحاوية (container_no) مطلوب.');
+  else { const cw = Number(String(b.container_weight).replace(/[,\s]/g, '')); if (!(cw > 0) || cw > 45000) throw bad('وزن الحاوية (container_weight) بالكيلوجرام لازم بين 1 و45000 — اكتب الوزن بالكيلو زي 28000.'); b.container_weight = Math.round(cw * 100) / 100; }
+  if (String(b.trip_type || '').indexOf('حاويات') !== -1 && !b.container_no) throw bad('نوع النقل «حاويات» ومحتاج رقم الحاوية. اكتب container_no، أو غيّر نوع النقل لو مش حاويات.');
 }
 function loadGuard(truckType, cargoTon, b, u, bad) {
   ensureLoadCols();
