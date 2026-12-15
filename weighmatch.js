@@ -49,6 +49,7 @@ function ensure() {
     created_at TEXT, updated_at TEXT)`);
   const add = (tbl, cols) => { try { const have = new Set(D.db.prepare(`PRAGMA table_info("${tbl}")`).all().map(r => r.name));
     for (const c of cols) if (!have.has(c[0])) D.db.exec(`ALTER TABLE "${tbl}" ADD COLUMN "${c[0]}" ${c[1]}`); } catch (e) { console.error('weighmatch alter ' + tbl, e.message); } };
+  add('operations', [['weigh_tol_frozen_at', 'TEXT'], ['weigh_tol_frozen_by', 'TEXT']]);   // 2026-12-15 18:02 (main): لحظة تثبيت السماحية على النقلة ومين ثبّتها
   add('operations', [['weigh_state', 'TEXT'], ['weigh_tol', 'REAL'], ['weigh_requested_at', 'TEXT'], ['weigh_client', 'TEXT'], ['weigh_client_at', 'TEXT'], ['weigh_client_by', 'TEXT'], ['weigh_client_note', 'TEXT'], ['weigh_ops', 'TEXT'], ['weigh_ops_at', 'TEXT'], ['weigh_ops_by', 'TEXT'], ['weigh_ops_note', 'TEXT'], ['weigh_auto_at', 'TEXT']]);
   add('offers', [['weigh_tol', 'REAL']]);
   add('operations', [['weigh_skip', 'TEXT'], ['weigh_skip_at', 'TEXT'], ['weigh_skip_by', 'TEXT']]);   // استثناء «مش محتاجة ميزان» بسبب مسجل
@@ -112,6 +113,23 @@ const clientOf = (o) => String((o && o.client) || ((offerRow(o && o.offer) || {}
 const seesOps = (u) => !!u && (OPS_ROLES.includes(u.role) || isOwner(u) || (() => { try { return !!SC.top(u); } catch (e) { return false; } })());
 // مفتاح البوابة: مدير التشغيل أو الحسابات أو الإدارة أو المالك — كل تغيير بيتسجل في سجل التدقيق باسم مين وامتى
 const canGate = (u) => { if (!u) return false; try { return isOwner(u) || SC.top(u) || SC.moneyBoss(u) || u.role === 'admin' || (OPS_ROLES.includes(u.role) && !!SC.canApprove(u, 'operations', null)); } catch (e) { return false; } };
+
+// 2026-12-15 18:02 (main، قرار محمد ١٢:٤٠): السماحية بتتحدد قبل بداية الطلب وبتتثبت على النقلة أول ما تبدأ.
+// بعد التثبيت، تعديل العرض ما بيغيّرش النقلة. الدالة idempotent: أول نداء بس بيكتب.
+function freezeTol(code, by) {
+  ensure();
+  try {
+    const o = D.db.prepare('SELECT code, offer, weigh_tol, weigh_tol_frozen_at FROM operations WHERE code=?').get(String(code || '').toUpperCase());
+    if (!o || o.weigh_tol_frozen_at) return null;
+    const of_ = offerRow(o.offer);
+    const t = nn(o.weigh_tol), t2 = nn(of_ && of_.weigh_tol);
+    const val = t != null && t > 0 ? t : (t2 != null && t2 > 0 ? t2 : 0);
+    const at = D.now();
+    D.db.prepare('UPDATE operations SET weigh_tol=?, weigh_tol_frozen_at=?, weigh_tol_frozen_by=? WHERE code=?').run(val, at, String(by || 'system'), o.code);
+    try { D.audit(by || 'system', 'weigh_tol_frozen', 'operations', o.code, { tol: val, offer: o.offer || null }); } catch (e2) {}
+    return { tol: val, at: at, by: String(by || 'system') };
+  } catch (e) { return null; }
+}
 
 // نسبة السماح الفعلية للنقلة: من النقلة، وإلا من الطلب، وإلا الافتراضي
 function tolOf(o) {
@@ -526,4 +544,4 @@ function start() {
   timer = setInterval(run, 10 * 60 * 1000); if (timer.unref) timer.unref();
 }
 
-module.exports = { route, start, autoLock, ensure, W, GATE, KIND_LOAD, KIND_UNLOAD, DEFAULT_TOL, TOL_MAX, AUTO_HOURS, tolOf, diffOf };
+module.exports = { route, start, autoLock, ensure, freezeTol, W, GATE, KIND_LOAD, KIND_UNLOAD, DEFAULT_TOL, TOL_MAX, AUTO_HOURS, tolOf, diffOf };
