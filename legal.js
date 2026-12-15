@@ -69,6 +69,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   if (method === 'POST' && p[1] === 'accept') {   // 2026-12-15 (قرار محمد): القبول مرة واحدة لكل النصوص الإجبارية اللي تخص جمهوره
     const b = await readBody(req); const need = pendingFor(u);
     if (!need.length) throw bad('مفيش نص مطلوب منك دلوقتي.');
+    if (b && b.doc_id != null && !need.some(d => d.id === +b.doc_id)) throw bad('النص ده مش من المطلوب عليك. المطلوب: ' + need.map(d => d.kind).join('، '));
     if (b && b.doc_id != null && need.length > 1 && b.all !== true) throw bad('القبول لازم يكون على كل النصوص الإجبارية مرة واحدة (' + need.length + ' نص) — مش واحدة واحدة.');
     record(u, need, ip, 'app');
     D.audit(u.username, 'legal_accept', 'legal', need.map(d => d.kind + 'v' + d.version).join(','), { count: need.length });
