@@ -24,7 +24,7 @@ SHORT=$(g rev-parse --short "$TARGET")
 PREV=$(cat "$HB/.deployed_sha" 2>/dev/null || echo "")
 log "START live=$LIVE target=$SHORT prev=${PREV:-none}"
 # 2026-12-15 (قرار محمد): النشر دفعات — مش أكتر من مرة كل ٣٠ دقيقة، إلا عطل لايف بـ--force + سبب
-MIN_GAP=1800
+MIN_GAP=3600
 FORCED=""; [ "${1:-}" = "--force" ] && FORCED="${2:-no-reason}"
 LASTOK=$(grep -oE "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]+Z DEPLOY_OK" "$LOG" 2>/dev/null | tail -1 | awk "{print \$1}")
 if [ -n "$LASTOK" ] && [ -z "$FORCED" ]; then
