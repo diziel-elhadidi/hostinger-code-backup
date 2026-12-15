@@ -127,9 +127,12 @@ function handleStageTimes(db, tripCode) {
 // حالات تذكرة الميزان اللي بتمنع القفل (نفس GATE في weighmatch) واللي بتسمح بيه بعد قرار التشغيل.
 const W_GATE = ['بانتظار تأكيد العميل', 'مرفوضة من العميل', 'بانتظار موافقة التشغيل', 'مرفوضة من التشغيل'];
 // نفس سقف weighmatch — أي قيمة أكبر بتترفض، مش بتتفسر بصمت
-const TOL_MAX = 0.1;
+// مصدر واحد للسقف — مش رقم مكرر
+const TOL_MAX = require('./weighmatch').TOL_MAX;
 function weighStateOf(db, trip) {
-  try { const r = db.prepare('SELECT weigh_state FROM operations WHERE code=?').get(String(trip || '').toUpperCase()); return r ? String(r.weigh_state || '') : ''; } catch (e) { return ''; }
+  // 2026-12-15 (main، مراجعة): فشل القراءة ما يتحولش لحالة فاضية — البوابة تفشل مقفولة.
+  const r = db.prepare('SELECT weigh_state FROM operations WHERE code=?').get(String(trip || '').toUpperCase());
+  return r ? String(r.weigh_state || '') : '';
 }
 
 function weighOf(db, trip) {
@@ -144,6 +147,12 @@ function weighOf(db, trip) {
     if (load == null || unload == null) return { error: 'no_data', message: 'وزن التحميل أو التفريغ مش متسجل', load: load, unload: unload, tol: tol, weigh_state: String(o.weigh_state || '') };
     const diff = Math.round((load - unload) * 100) / 100;
     const allowed = Math.round(load * tol * 100) / 100;
+    // 2026-12-15 (main، مراجعة): موافقة على فرق قديم ممنوعة تقفل فرق جديد.
+    // التذكرة بتحفظ weight_diff وقت طلب التأكيد — لو اختلف عن الحساب الحالي، البوابة ترفض.
+    let tk = null; try { tk = db.prepare('SELECT weight_diff FROM weigh_tickets WHERE operation=?').get(String(trip || '').toUpperCase()); } catch (e) { tk = null; }
+    if (tk && tk.weight_diff != null && Math.abs(Number(tk.weight_diff) - diff) > 1e-9) {
+      return { error: 'diff_mismatch', message: 'الفرق المعتمد على التذكرة (' + tk.weight_diff + ') مش مطابق للفرق الحالي (' + diff + ') — التذكرة محتاجة تأكيد جديد', diff: diff, approved_diff: Number(tk.weight_diff), tol: tol, weigh_state: String(o.weigh_state || '') };
+    }
     const out = Math.abs(diff) > allowed + 1e-9;
     return { load: load, unload: unload, tol: tol, diff: diff, allowed: allowed, out: out, state: out ? 'pending_approval' : 'ok', weigh_state: String(o.weigh_state || '') };
   } catch (e) { return { error: 'exception', message: String((e && e.message) || e) }; }
