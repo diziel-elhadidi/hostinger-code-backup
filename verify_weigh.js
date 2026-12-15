@@ -36,7 +36,8 @@ for (const t of types) {
   const exempt = W.NO_LIMIT_EXEMPT.indexOf(t) >= 0;
   const spec = (M.truckSpecs(S.lists) || {})[t] || null;
   const staticPath = !!(L.is_light || (spec && Number(spec.gross_kg) > 0) || exempt);
-  const cfgPath = !!(AX.resolve('A06') && AX.resolve('A06').effective_tons > 0);   // تركيبة محاور متاحة
+  // تركيبة محاور متاحة
+  const cfgPath = !!(AX.resolve('A06') && AX.resolve('A06').effective_tons > 0);
   if (!staticPath && !cfgPath) noPath.push(t); else if (!staticPath) needsConfig.push(t);
 }
 console.log('أنواع محتاجة تركيبة محاور (مفيش لها حد ثابت في المواصفات): ' + (needsConfig.join(' · ') || 'مفيش'));
