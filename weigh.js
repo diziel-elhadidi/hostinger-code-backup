@@ -69,7 +69,7 @@ function checkTiming(op, side, at) {
   if (!done) return { ok: true, warn: 'مفيش علامة «خلصت التحميل» على النقلة، فالوقت مش متأكد.' };
   if (Date.parse(at) < Date.parse(done)) {
     const e = new Error('وزن التحميل مسجّل قبل ما التحميل يخلص (خلاص التحميل ' + done + '، الوزن ' + at + '). سجّل خلاص التحميل من شاشة العطلة، وبعدها سجّل الوزن.');
-    e.status = 400; throw e;
+    e.status = 400; e.en = 'The load weight is recorded before loading finished (load done ' + done + ', weight ' + at + '). Mark loading done on the dwell screen first, then record the weight.'; throw e;
   }
   return { ok: true };
 }
@@ -78,13 +78,13 @@ function addPart({ op: opCode, side, gross, tare, photo, at, by }) {
   ensure();
   const o = opOf(opCode); if (!o) { const e = new Error('النقلة غير موجودة. راجع كود النقلة وابعت تاني.'); e.status = 404; throw e; }
   const sd = String(side || '');
-  if (!SIDES[sd]) { const e = new Error('الجانب لازم load (تحميل) أو unload (تفريغ) — عدّله وابعت تاني.'); e.status = 400; throw e; }
+  if (!SIDES[sd]) { const e = Object.assign(new Error('الجانب لازم load (تحميل) أو unload (تفريغ) — عدّله وابعت تاني.'), { en: 'side must be load or unload — fix it and send again.' }); e.status = 400; throw e; }
   const g = num(gross), tr = num(tare);
-  if (!(g > 0)) { const e = new Error('اكتب القائم بالكيلوجرام (gross) — رقم أكبر من صفر.'); e.status = 400; throw e; }
-  if (tr == null || tr < 0) { const e = new Error('اكتب الفارغ بالكيلوجرام (tare) — صفر لو مش معروف.'); e.status = 400; throw e; }
-  if (!(g > tr)) { const e = new Error('القائم لازم يكون أكبر من الفارغ — راجع أرقام التذكرة.'); e.status = 400; throw e; }
+  if (!(g > 0)) { const e = Object.assign(new Error('اكتب القائم بالكيلوجرام (gross) — رقم أكبر من صفر.'), { en: 'Enter the gross weight in kg (a number above zero).' }); e.status = 400; throw e; }
+  if (tr == null || tr < 0) { const e = Object.assign(new Error('اكتب الفارغ بالكيلوجرام (tare) — صفر لو مش معروف.'), { en: 'Enter the tare weight in kg (zero if unknown).' }); e.status = 400; throw e; }
+  if (!(g > tr)) { const e = Object.assign(new Error('القائم لازم يكون أكبر من الفارغ — راجع أرقام التذكرة.'), { en: 'Gross must be greater than tare — check the ticket numbers.' }); e.status = 400; throw e; }
   const when = at ? new Date(String(at)) : new Date();
-  if (isNaN(when.getTime())) { const e = new Error('وقت الوزن غير مقروء — ابعته بصيغة ISO 8601.'); e.status = 400; throw e; }
+  if (isNaN(when.getTime())) { const e = Object.assign(new Error('وقت الوزن غير مقروء — ابعته بصيغة ISO 8601.'), { en: 'The weighing time is unreadable — send it in ISO 8601.' }); e.status = 400; throw e; }
   const atIso = when.toISOString().replace(/\.\d+Z$/, 'Z');
   const tm = checkTiming(o, sd, atIso);
   const seq = partsOf(opCode, sd).length + 1;
@@ -135,12 +135,12 @@ function limitCheck(opCode) {
 // اقتراح العميل لوزن تاني
 function propose({ op: opCode, net_kg, reason, photo, user }) {
   ensure();
-  const o = opOf(opCode); if (!o) { const e = new Error('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.'); e.status = 404; throw e; }
+  const o = opOf(opCode); if (!o) { const e = Object.assign(new Error('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.'), { en: 'Trip not found. Check the trip code in My Trips and send again.' }); e.status = 404; throw e; }
   const t = ensureTicket(opCode); if (!t) { const e = new Error('مفيش تذكرة ميزان على النقلة دي لسه. سجّل الوزن الأول من تطبيق السواق، وبعدها اقترح التعديل.'); e.status = 409; throw e; }
   const kg = num(net_kg);
-  if (!(kg > 0)) { const e = new Error('اكتب الوزن المقترح بالكيلوجرام (scale_proposed_net_kg) — رقم أكبر من صفر.'); e.status = 400; throw e; }
+  if (!(kg > 0)) { const e = Object.assign(new Error('اكتب الوزن المقترح بالكيلوجرام (scale_proposed_net_kg) — رقم أكبر من صفر.'), { en: 'Enter the proposed weight in kg (scale_proposed_net_kg, above zero).' }); e.status = 400; throw e; }
   const why = String(reason || '').trim();
-  if (!why) { const e = new Error('اكتب سبب التعديل (scale_proposed_reason) — من غير سبب مفيش مراجعة.'); e.status = 400; throw e; }
+  if (!why) { const e = Object.assign(new Error('اكتب سبب التعديل (scale_proposed_reason) — من غير سبب مفيش مراجعة.'), { en: 'Enter the reason for the change (scale_proposed_reason) — no reason, no review.' }); e.status = 400; throw e; }
   if (t.scale_dispute_state === 'pending_driver') { const e = new Error('فيه اقتراح مستني قرار السواق بالفعل. استنى ردّه أو كلّم التشغيل.'); e.status = 409; throw e; }
   D.db.prepare("UPDATE weigh_tickets SET scale_proposed_net_kg=?, scale_proposed_by=?, scale_proposed_reason=?, scale_proposed_photo=?, scale_dispute_state='pending_driver', updated_at=? WHERE id=?")
     .run(r2(kg), user.username, why.slice(0, 300), photo || null, now(), t.id);
@@ -183,10 +183,10 @@ async function route(ctx) {
     const b = (await readBody(req, 8000)) || {};
     if (p[4] === 'decide') {
       try { return send(res, 200, driverDecide({ op: o.code, ok: b.ok === true, note: b.note, user: u })), true; }
-      catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, error_en: require('./errtext').en(e.message) }), true; if (e.status === 404) throw nf(e.message); throw bad(e.message); }
+      catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, error_en: e.en || require('./errtext').en(e.message) }), true; if (e.status === 404) throw nf(e.message); throw bad(e.message); }
     }
     try { return send(res, 200, addPart({ op: o.code, side: b.side, gross: b.gross, tare: b.tare, photo: b.photo, at: b.at, by: u.username })), true; }
-    catch (e) { if (e.status === 404) throw nf(e.message); if (e.status === 400) return send(res, 400, { error: e.message, error_en: require('./errtext').en(e.message) }), true; throw bad(e.message); }
+    catch (e) { if (e.status === 404) throw nf(e.message); if (e.status === 400) return send(res, 400, { error: e.message, error_en: e.en || require('./errtext').en(e.message) }), true; throw bad(e.message); }
   }
   if (p[0] === 'portal' && p[1] === 'ops' && p[2] && p[3] === 'weigh') {
     const o = opOf(p[2]); if (!o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي».');
@@ -197,7 +197,7 @@ async function route(ctx) {
     const b = (await readBody(req, 8000)) || {};
     if (p[4] === 'propose') {
       try { return send(res, 200, propose({ op: o.code, net_kg: b.scale_proposed_net_kg, reason: b.scale_proposed_reason, photo: b.scale_proposed_photo, user: u })), true; }
-      catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, error_en: require('./errtext').en(e.message) }), true; if (e.status === 404) throw nf(e.message); if (e.status === 400) return send(res, 400, { error: e.message, error_en: require('./errtext').en(e.message) }), true; throw bad(e.message); }
+      catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, error_en: e.en || require('./errtext').en(e.message) }), true; if (e.status === 404) throw nf(e.message); if (e.status === 400) return send(res, 400, { error: e.message, error_en: e.en || require('./errtext').en(e.message) }), true; throw bad(e.message); }
     }
     throw bad('مسار غير معروف. المتاح: GET للقراءة، أو POST /propose لاقتراح وزن.');
   }
