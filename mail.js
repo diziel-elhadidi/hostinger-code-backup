@@ -15,15 +15,18 @@ const BLOCK_TLD = new Set(['test', 'invalid', 'local', 'localhost', 'example']);
 const SUPP = path.join(D.DATA_DIR, 'bounced.json');
 const FAIL_LOG = path.join(D.DATA_DIR, 'mail-skipped.log');
 function domainOf(to) { const i = String(to || '').trim().lastIndexOf('@'); return i < 0 ? '' : String(to).trim().toLowerCase().slice(i + 1); }
-function loadSupp() { try { const s = JSON.parse(fs.readFileSync(SUPP, 'utf8')); return s && typeof s === 'object' ? s : {}; } catch { return {}; } }
+function loadSupp() { try { const s = JSON.parse(fs.readFileSync(SUPP, 'utf8')); if (!s || typeof s !== 'object') return {}; const now = new Date().toISOString(); let dirty = false; for (const k of Object.keys(s)) if (s[k] && s[k].until && s[k].until <= now) { delete s[k]; dirty = true; } if (dirty) { try { fs.writeFileSync(SUPP, JSON.stringify(s, null, 1), { mode: 0o600 }); } catch {} } return s; } catch { return {}; } }
+function suppressedList() { const s = loadSupp(); return Object.keys(s).map(to => ({ to, at: s[to].at || null, until: s[to].until || null, why: s[to].why || '' })).sort((a, b) => String(b.at).localeCompare(String(a.at))); }
+function blockedDomains() { return { domains: [...BLOCK_DOMAINS], tlds: [...BLOCK_TLD] }; }
 function deliverable(to) {
   const em = String(to || '').trim().toLowerCase();
   if (!EMAIL_RE.test(em)) return false;
   const dom = domainOf(em);
   if (BLOCK_DOMAINS.has(dom) || BLOCK_TLD.has(dom.split('.').pop())) return false;
-  return !loadSupp()[em];
+  const v = loadSupp()[em]; if (v && (!v.until || v.until > new Date().toISOString())) return false;
+  return true;
 }
-function suppress(to, reason) { const em = String(to || '').trim().toLowerCase(); if (!EMAIL_RE.test(em)) return false; const s = loadSupp(); s[em] = { at: new Date().toISOString(), why: String(reason || 'bounce').slice(0, 120) }; fs.mkdirSync(D.DATA_DIR, { recursive: true }); fs.writeFileSync(SUPP, JSON.stringify(s, null, 1), { mode: 0o600 }); return true; }
+function suppress(to, reason, days) { const em = String(to || '').trim().toLowerCase(); if (!EMAIL_RE.test(em)) return false; const s = loadSupp(); s[em] = { at: new Date().toISOString(), until: new Date(Date.now() + (days > 0 ? days : 30) * 864e5).toISOString(), why: String(reason || 'bounce').slice(0, 120) }; fs.mkdirSync(D.DATA_DIR, { recursive: true }); fs.writeFileSync(SUPP, JSON.stringify(s, null, 1), { mode: 0o600 }); return true; }
 function unsuppress(to) { const em = String(to || '').trim().toLowerCase(); const s = loadSupp(); if (!s[em]) return false; delete s[em]; fs.writeFileSync(SUPP, JSON.stringify(s, null, 1), { mode: 0o600 }); return true; }
 function skippedNote(to) { try { fs.appendFileSync(FAIL_LOG, `${new Date().toISOString()} skip ${to} ${domainOf(to)}\n`); } catch {} }
 function config() { try { const c = JSON.parse(fs.readFileSync(FILE, 'utf8')); return c && c.host && c.user && c.pass ? c : null; } catch { return null; } }
@@ -88,10 +91,14 @@ async function send(mails, cfg) {
   const s = await session(c); let sent = 0, err = null; const ids = []; let last = null;
   try {
     for (const m of list) {
-      try { await s.cmd(`MAIL FROM:<${c.user}>`, 250); await s.cmd(`RCPT TO:<${m.to}>`, 25); await s.cmd('DATA', 354);
+      let stage = 'mail';
+      try { await s.cmd(`MAIL FROM:<${c.user}>`, 250); stage = 'rcpt'; await s.cmd(`RCPT TO:<${m.to}>`, 25); await s.cmd('DATA', 354); stage = 'data';
         const msg = message(c, m.to, m.subject, m.text, m.html);
         s.write(msg.raw.replace(/\r\n\./g, '\r\n..') + '\r\n.\r\n'); const resp = await s.cmd(null, 250); sent++; ids.push(msg.id); last = String(resp).split('\n').pop().trim();
-      } catch (e) { err = err || e.message; try { await s.cmd('RSET', 250); } catch { break; } }
+      } catch (e) { err = err || e.message;
+        // رفض دائم للعنوان نفسه (5xx عند RCPT) = العنوان مش بيستلم → يتحط في الحظر تلقائي ٣٠ يوم
+        if (stage === 'rcpt' && /^رد سيرفر الإيميل: 5/.test(String(e.message))) { try { suppress(m.to, e.message, 30); } catch {} }
+        try { await s.cmd('RSET', 250); } catch { break; } }
     }
   } finally { s.end(); }
   return { sent, err, ids, last, skipped };
@@ -106,4 +113,4 @@ function render(title, lines, link, linkLabel) {
     + `<p style="margin:22px 0 0;font-size:12px;color:#566B76">رسالة تلقائية من نظام ديزل.</p></div></body></html>`;
   return { text, html };
 }
-module.exports = { config, save, clear, publicCfg, validate, send, render, EMAIL_RE, deliverable, suppress, unsuppress, loadSupp, domainOf };
+module.exports = { config, save, clear, publicCfg, validate, send, render, EMAIL_RE, deliverable, suppress, unsuppress, loadSupp, suppressedList, blockedDomains, domainOf };

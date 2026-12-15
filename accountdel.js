@@ -201,7 +201,9 @@ function warnIfDue(r) {
     const ML = require('./mail');
     const day = String(r.due_at).slice(0, 10);
     const text = 'طلبك بحذف حسابك في ديزل مسجّل عندنا وهيتنفّذ يوم ' + day + '.\n\nلو غيّرت رأيك، رد على الإيميل ده أو كلّمنا قبل التاريخ ده وهنلغي الطلب. بعد التنفيذ مش بنقدر نرجّع الحساب، بس السجلات المالية بتفضل زي ما هي (من غير بياناتك الشخصية).\n\nديزل';
-    Promise.resolve(ML.send([{ to: u.email, subject: 'تنبيه: حذف حسابك في ديزل يوم ' + day, text }])).catch(() => {});
+    Promise.resolve(ML.send([{ to: u.email, subject: 'تنبيه: حذف حسابك في ديزل يوم ' + day, text }]))
+      .then((x) => { if (!x || !x.sent) { try { D.audit('system', 'account_delete_warn_blocked', 'users', u.id, { email: u.email, skipped: (x && x.skipped) || 0, err: (x && x.err) || null }); } catch (e) { } } })
+      .catch(() => {});
     D.db.prepare('UPDATE account_delete_requests SET warned_at=? WHERE id=?').run(D.now(), r.id);
     alogRow({ action: 'account_delete_warn', entity: 'account_delete_requests', entity_id: String(r.id), detail: 'تنبيه ٣ أيام قبل التنفيذ', before: { warned_at: null }, after: { warned_at: D.now() } });
     return true;
