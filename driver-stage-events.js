@@ -487,7 +487,10 @@ async function route(ctx) {
     const on = b.on === false || b.on === 0 || b.on === '0' ? 0 : 1;
     // 2026-12-15 (main): التفعيل وسطر التدقيق في معاملة واحدة — لو التدقيق فشل، مفيش تفعيل.
     D.tx(() => {
-      D.update('operations', code, { stage_events_on: on }, u.username);
+      // 2026-12-15 (main، مراجعة): UPDATE خام بدل D.update — مسار التفعيل ما يعتمدش على أي معاملة جوّه D.update.
+      D.db.prepare('UPDATE operations SET stage_events_on=? WHERE code=?').run(on, code);
+      // إلغاء كاش الإصدار: D.update كان بينادي bump، والـUPDATE الخام لازم يناديه بنفسه.
+      D.bump();
       D.audit(u.username || '', on ? 'stage_events_activate' : 'stage_events_deactivate', 'operations', code, { reason: reason.slice(0, 300), before: Number(o.stage_events_on || 0) });
     });
     return send(res, 200, { ok: true, code, stage_events_on: on, before: Number(o.stage_events_on || 0) }), true;
