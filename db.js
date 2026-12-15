@@ -362,7 +362,8 @@ function _readVersionDb() {
 }
 function getVersion() {
   const now = Date.now();
-  if (_verCache.at && now - _verCache.at < 1000) return _verCache.v;   // استعلام واحد كل ثانية كحد أقصى
+  // استعلام واحد كل ثانية كحد أقصى
+  if (_verCache.at && now - _verCache.at < 1000) return _verCache.v;
   const v = _readVersionDb(); _verCache = { v, at: now }; return v;
 }
 function bump() {
@@ -370,7 +371,8 @@ function bump() {
     const r = db.prepare("UPDATE settings SET v=CAST(CAST(COALESCE(NULLIF(REPLACE(v,'\"',''),''),'0') AS INTEGER)+1 AS TEXT) WHERE k=?").run(VER_KEY);
     if (!r.changes) db.prepare("INSERT INTO settings(k,v) VALUES(?, '1')").run(VER_KEY);
   } catch (e) { /* الكتابة ما توقفش العملية اللي طلبتها */ }
-  _verCache = { v: 0, at: 0 };   // القراءة الجاية تقرا من القاعدة
+  // القراءة الجاية تقرا من القاعدة
+  _verCache = { v: 0, at: 0 };
 }
 
 // ---------- passwords / users ----------
