@@ -199,7 +199,7 @@ function unreadOf(code, uid) {
   ensure();
   const r = D.db.prepare('SELECT last_id FROM trip_chat_read WHERE op=? AND user_id=?').get(String(code), uid);
   const last = r ? +r.last_id : 0;
-  const m = D.db.prepare('SELECT COUNT(*) n, COALESCE(MAX(id),0) mx FROM trip_chat WHERE op=? AND group_id=0 AND id>?').get(String(code), last);
+  const m = D.db.prepare("SELECT COUNT(*) FILTER (WHERE kind<>'sys') n, COALESCE(MAX(id),0) mx FROM trip_chat WHERE op=? AND group_id=0 AND id>?").get(String(code), last);
   return { unread: m ? m.n : 0, last_id: m ? m.mx : 0, seen: last };
 }
 function markRead(code, uid, last) {
@@ -235,6 +235,19 @@ function seenOf(code, o) {
   return out;
 }
 // ===== جروبات المحادثة على النقلة =====
+// ===== رسايل النظام (2026-12-15، قرار محمد): مقروءة بس، مش بتتعد في عدّاد غير المقروء =====
+function sys(opCode, text) {
+  try {
+    ensure();
+    const code = String(opCode || '').trim(); const body = String(text || '').trim().slice(0, 500);
+    if (!code || !body) return 0;
+    const last = D.db.prepare('SELECT body, kind FROM trip_chat WHERE op=? AND group_id=0 ORDER BY id DESC LIMIT 1').get(code);
+    if (last && last.kind === 'sys' && String(last.body) === body) return 0;
+    D.db.prepare("INSERT INTO trip_chat(op,user_id,username,role,body,redacted,quick,created_at,kind,group_id) VALUES(?,?,?,?,?,0,0,?,'sys',0)").run(code, 0, 'system', 'system', body, D.now());
+    return 1;
+  } catch (e) { return 0; }
+}
+
 function grp(gid) { try { return D.db.prepare('SELECT * FROM trip_chat_groups WHERE id=?').get(+gid) || null; } catch (e) { return null; } }
 function grpMembers(gid) { try { return D.db.prepare('SELECT user_id, role FROM trip_chat_group_members WHERE group_id=?').all(+gid); } catch (e) { return []; } }
 function grpMemberRole(gid, uid) { try { const m = D.db.prepare('SELECT role FROM trip_chat_group_members WHERE group_id=? AND user_id=?').get(+gid, uid); return m ? m.role : ''; } catch (e) { return ''; } }
@@ -383,7 +396,7 @@ async function route(ctx) {
     const out = list.slice(0, 80).map((o) => {
       const last = D.db.prepare('SELECT id,role,body,kind,created_at FROM trip_chat WHERE op=? AND group_id=0 ORDER BY id DESC LIMIT 1').get(o.code);
       const ur = unreadOf(o.code, u.id);
-      return Object.assign(opCard(o), { last: last ? { body: last.kind === 'img' ? '📷 صورة' : last.body, at: last.created_at, role: last.role } : null, unread: ur.unread, msgs: D.db.prepare('SELECT COUNT(*) n FROM trip_chat WHERE op=? AND group_id=0').get(o.code).n });
+      return Object.assign(opCard(o), { cargo: o.cargo || null, client_name: who.role === 'driver' ? null : ((c.maps.par.get(String(o.client || '')) || {}).name || null), last: last ? { body: last.kind === 'img' ? '📷 صورة' : last.body, at: last.created_at, role: last.role } : null, unread: ur.unread, msgs: D.db.prepare('SELECT COUNT(*) n FROM trip_chat WHERE op=? AND group_id=0').get(o.code).n });
     }).sort((a, b) => String((b.last && b.last.at) || '').localeCompare(String((a.last && a.last.at) || '')) || String(b.start_date || '').localeCompare(String(a.start_date || '')));
     return send(res, 200, { me: { role: who.role, label: LABEL[who.role] || '' }, trips: out }), true;
   }
@@ -392,7 +405,7 @@ async function route(ctx) {
   if (p[1] === 'unread' && method === 'GET') {
     let n = 0;
     try {
-      const r = D.db.prepare(`SELECT COUNT(*) n FROM trip_chat m LEFT JOIN trip_chat_read r ON r.op=m.op AND r.user_id=? WHERE m.id > COALESCE(r.last_id,0) AND m.user_id<>?`).get(u.id, u.id);
+      const r = D.db.prepare(`SELECT COUNT(*) n FROM trip_chat m LEFT JOIN trip_chat_read r ON r.op=m.op AND r.user_id=? WHERE m.id > COALESCE(r.last_id,0) AND m.user_id<>? AND m.kind<>'sys'`).get(u.id, u.id);
       n = r ? r.n : 0;
     } catch (e) { n = 0; }
     return send(res, 200, { unread: n }), true;
@@ -588,4 +601,4 @@ async function route(ctx) {
   throw nf('المسار غير موجود');
 }
 
-module.exports = { route, scrub, ensure, whoami, access, participants };
+module.exports = { route, scrub, ensure, whoami, access, participants, sys };
