@@ -228,13 +228,29 @@ function agentOwners(agentParty) {
   for (const rec of byOwner.values()) {
     try { const p = D.db.prepare('SELECT code,name,phone,status FROM parties WHERE code=?').get(rec.party); if (p) { rec.name = p.name; rec.phone = p.phone || null; rec.status = p.status || null; } } catch (e) {}
     try {
-      rec.requests = D.db.prepare("SELECT id,code,kind,truck,driver,from_party,to_party,status,created_at FROM link_requests WHERE status='مطلوب' AND (from_party=? OR to_party=?) ORDER BY id DESC LIMIT 20").all(rec.party, rec.party);
+      rec.requests = enrichRequests(D.db.prepare("SELECT id,code,kind,truck,driver,from_party,to_party,status,created_at FROM link_requests WHERE status='مطلوب' AND (from_party=? OR to_party=?) ORDER BY id DESC LIMIT 20").all(rec.party, rec.party));
     } catch (e) { rec.requests = []; }
     out.drivers += rec.drivers.length;
     out.requests += rec.requests.length;
   }
   out.owners = [...byOwner.values()].sort((a, b) => String(a.name || a.party).localeCompare(String(b.name || b.party), 'ar'));
   return out;
+}
+const KIND_AR = { owner_truck: 'ملكية عربية', agent_truck: 'وكالة عربية', driver_truck: 'ربط سواق', agent_change: 'تغيير وكيل' };
+function enrichRequests(rows) {
+  const pc = new Map(), tc = new Map(), dc = new Map();
+  const pname = (code) => { const k = String(code || ''); if (!k) return ''; if (!pc.has(k)) { let n = ''; try { const p = D.db.prepare('SELECT name FROM parties WHERE code=?').get(k); n = p ? (p.name || '') : ''; } catch (e) { n = ''; } pc.set(k, n); } return pc.get(k); };
+  const dname = (code) => { const k = String(code || ''); if (!k) return ''; if (!dc.has(k)) { let n = ''; try { const d = D.db.prepare('SELECT name FROM drivers WHERE code=?').get(k); n = d ? (d.name || '') : ''; } catch (e) { n = ''; } dc.set(k, n); } return dc.get(k); };
+  const tinfo = (code) => {
+    const k = String(code || ''); if (!k) return { head_plate: '', trailer_plate: '' };
+    if (!tc.has(k)) {
+      let h = '', tp = '';
+      try { const t = D.db.prepare('SELECT head_plate,trailer FROM trucks WHERE code=?').get(k); if (t) { h = t.head_plate || ''; if (t.trailer) { const tl = D.db.prepare('SELECT plate FROM trailers WHERE code=?').get(t.trailer); tp = tl ? (tl.plate || '') : ''; } } } catch (e) {}
+      tc.set(k, { head_plate: h, trailer_plate: tp });
+    }
+    return tc.get(k);
+  };
+  return (rows || []).map((r) => Object.assign({}, r, { party_name: pname(r.from_party), to_party_name: pname(r.to_party), driver_name: dname(r.driver), kind_label: KIND_AR[r.kind] || r.kind || '', head_plate: tinfo(r.truck).head_plate, trailer_plate: tinfo(r.truck).trailer_plate }));
 }
 function myLinks(user) {
   ensure();
@@ -246,7 +262,7 @@ function myLinks(user) {
     const d = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(user.id);
     if (d) out.driver = D.db.prepare('SELECT * FROM driver_links WHERE driver=? ORDER BY id DESC').all(d.code);
   } catch (e) {}
-  try { out.requests = D.db.prepare('SELECT * FROM link_requests WHERE from_party=? OR to_party=? OR created_by=? ORDER BY id DESC LIMIT 100').all(party, party, user.username); } catch (e) {}
+  try { out.requests = enrichRequests(D.db.prepare('SELECT * FROM link_requests WHERE from_party=? OR to_party=? OR created_by=? ORDER BY id DESC LIMIT 100').all(party, party, user.username)); } catch (e) {}
   try { out.settlements = D.db.prepare('SELECT * FROM settlements WHERE owner_party=? OR agent_party=? ORDER BY id DESC LIMIT 100').all(party, party); } catch (e) {}
   return out;
 }
@@ -563,4 +579,4 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
   throw bad('مسار غير معروف.');
 }
 
-module.exports = { activeAgentOf, agentOwners, route, ensure, netBetween, requestLink, decideLink, endLink, myLinks, allLinks, agentChangeRequest, agentChangeDecide, createSettlement, signSettlement, linkDoc, docsOf, grantManager, revokeManager, ownersOfTruck, ownerTruckSet, ownsTruck, isOwnerOf, isRealOwner, managerScopes, canManage, canApprovePayment, selfDriverLink, driverCodeOf };
+module.exports = { enrichRequests, activeAgentOf, agentOwners, route, ensure, netBetween, requestLink, decideLink, endLink, myLinks, allLinks, agentChangeRequest, agentChangeDecide, createSettlement, signSettlement, linkDoc, docsOf, grantManager, revokeManager, ownersOfTruck, ownerTruckSet, ownsTruck, isOwnerOf, isRealOwner, managerScopes, canManage, canApprovePayment, selfDriverLink, driverCodeOf };
