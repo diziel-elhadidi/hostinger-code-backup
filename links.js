@@ -13,7 +13,8 @@ const partyByPhone = (phone) => { const k = ID.phoneKey(phone); if (!k) return n
 const agentByKey = (v) => { const t = clip(v, 40); if (!t) return null; const up = t.toUpperCase(); const k = ID.phoneKey(t);
   return D.db.prepare('SELECT * FROM agents').all().find(a => a.status === 'نشط' && (a.code === up || (k && a.phone && ID.phoneKey(a.phone) === k))) || null; };
 
-const rowView = (r, side) => {   // side: 'agent' | 'owner' (مين بيشوف). كل طرف يشوف اسم التاني بس.
+// side: 'agent' | 'owner' (مين بيشوف). كل طرف يشوف اسم التاني بس.
+const rowView = (r, side) => {
   // 2026-12-15: كان بيفلتر agents بعمود parties.is_test → 500 على /api/agent/links
   const ag = D.db.prepare('SELECT code,name FROM agents WHERE 1=1' + D.noTest('agents') + ' AND code=?').get(r.agent);
   const pa = D.db.prepare('SELECT code,name FROM parties WHERE code=?').get(r.party);
@@ -119,7 +120,8 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const OPST = { pending: 'بانتظار موافقة المالك', accepted: 'موافق', rejected: 'مرفوض' };
 const marginCfg = () => { const S = D.getSettings(); const n = (v, d) => Number.isFinite(+v) && +v >= 0 ? +v : d; return { def: n(S.agent_margin_default_pct, 0), max: n(S.agent_margin_max_pct, 10), disc: n(S.agent_commission_discount_pct, 0) }; };
 const activeAssign = (truck) => D.db.prepare("SELECT * FROM truck_agents WHERE truck=? AND status='active' ORDER BY id DESC").get(truck);
-function ensureMargin(o) {   // نقلة على عربية ليها وكيل مفعّل ← سجل نسبة (مرة واحدة)
+// نقلة على عربية ليها وكيل مفعّل ← سجل نسبة (مرة واحدة)
+function ensureMargin(o) {
   const ex = D.db.prepare('SELECT * FROM op_agent WHERE operation=?').get(o.code); if (ex) return ex;
   const as = o.truck ? activeAssign(o.truck) : null; if (!as) return null;
   const cfg = marginCfg();
@@ -168,7 +170,8 @@ Object.assign(module.exports, { marginsFor, ownerDecide, setMargin, marginCfg })
 // إجمالي الرحلة للمورد = supplier_price. المستحق: وكيل = السعر × النسبة، سائق = حصة بتحددها الإدارة، مالك = الباقي.
 // السداد كله بيتسجل على حساب النقلة (سداد لمورد) وممكن يتحدد له مستفيد، والسداد الجزئي مسموح. سداد من غير مستفيد بيتحسب للمالك.
 const KIND_AR = { owner: 'مالك', agent: 'وكيل' };
-const KIND_KEY = { 'مالك': 'owner', 'وكيل': 'agent' };   // السائق مش طرف في تقسيم السعر: عهدته وإكراميته بنود مستقلة على الرحلة
+// السائق مش طرف في تقسيم السعر: عهدته وإكراميته بنود مستقلة على الرحلة
+const KIND_KEY = { 'مالك': 'owner', 'وكيل': 'agent' };
 function beneficiaryCode(o, kindAr) {
   const k = KIND_KEY[String(kindAr || '').trim()]; if (!k) return null;
   if (k === 'owner') return o.supplier || null;
@@ -237,7 +240,8 @@ function adminDecide({ by, id, action, reason, bad, nf }) {
   D.tx(() => {
     if (action === 'approve') {
       const K = require('./compute'); const AP = require('./approve'); const c = K.computeAll();
-      for (const o of c.R.operations) if (o.truck === r.truck && AP.isApproved(o) && o.status !== 'ملغاة') ensureMargin(o);   // الرحلات القائمة تفضل على الوكيل القديم
+      // الرحلات القائمة تفضل على الوكيل القديم
+      for (const o of c.R.operations) if (o.truck === r.truck && AP.isApproved(o) && o.status !== 'ملغاة') ensureMargin(o);
       D.db.prepare("UPDATE truck_agents SET status='ended', decided_at=? WHERE truck=? AND status='active'").run(D.now(), r.truck);
       if (r.to_agent && isLinked(r.to_agent, r.party)) D.db.prepare('INSERT INTO truck_agents(truck,agent,party,status,created_at) VALUES(?,?,?,?,?)').run(r.truck, r.to_agent, r.party, 'pending', D.now());
     }
