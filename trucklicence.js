@@ -42,6 +42,12 @@ function ensure() {
     is_test INTEGER DEFAULT 0,
     created_at TEXT, updated_at TEXT)`);
   D.db.exec('CREATE INDEX IF NOT EXISTS ix_truck_licences_truck ON truck_licences(truck, version DESC)');
+  // 2026-12-15 (قرار محمد): اعتماد الرخصة بيعتمد باقي ملف العربية، مع إمكانية رفض مستند واحد بسبب.
+  D.db.exec(`CREATE TABLE IF NOT EXISTS truck_doc_status (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    truck TEXT NOT NULL, kind TEXT NOT NULL, state TEXT NOT NULL,
+    doc_id INTEGER, reason TEXT, reviewed_by TEXT, reviewed_at TEXT,
+    UNIQUE(truck, kind))`);
   // 2026-12-15 (مراجعة وكيل التطبيق): التحقق من تطابق الأوزان بيتسجل على الرخصة وقت الاعتماد.
   addCol('truck_licences', 'gvw_diff_kg', 'INTEGER');
   addCol('truck_licences', 'gvw_warning', 'TEXT');
@@ -137,6 +143,7 @@ function review(truckCode, action, reason, actor) {
     .run(st, st === 'rejected' ? why : null, actor.username, ts, ts, chk.diff, warn, row.id);
   if (st === 'approved') {
     try { D.db.prepare('UPDATE trucks SET license_unit=?, head_exp=? WHERE UPPER(code)=?').run(row.number || null, row.expires_at || null, U(truckCode)); } catch (e) {}
+    try { approveRest(truckCode, actor); } catch (e) { console.error('approveRest:', e && e.message); }
   }
   alog({ action: 'truck_licence_review', entity: 'trucks', entity_id: U(truckCode), before: { status: row.status }, after: { status: st, reason: st === 'rejected' ? why : null, gvw_diff_kg: chk.diff, gvw_warning: warn }, username: actor.username, role: actor.role, surface: 'dashboard' });
   bump();
@@ -190,6 +197,38 @@ function mismatchOf(truckCode, catalog) {
 // ملف العربية: حالة كل مستند + أسوأ حالة — للشاشة وعدّاد «Z ملفها كامل»
 const FILE_KINDS = ['رخصة عربية — وش', 'رخصة عربية — ضهر', 'صورة العربية — أمامي', 'صورة العربية — خلفي', 'صورة العربية — جانب', 'صورة العربية — لوحة', 'إثبات ملكية'];
 const FILE_RANK = { approved: 0, uploaded: 1, pending: 2, missing: 3, rejected: 4 };
+// اعتماد أو رفض مستند واحد من ملف العربية. الرفض محتاج سبب.
+function reviewDoc(truckCode, kind, action, reason, actor) {
+  const code = U(truckCode), k = String(kind || '').trim();
+  if (FILE_KINDS.indexOf(k) === -1 && k !== 'رخصة عربية') { const e = new Error('نوع المستند مش من ملف العربية'); e.code = 'DOC_KIND'; throw e; }
+  const st = action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : null;
+  if (!st) { const e = new Error('الإجراء لازم يكون approve أو reject'); e.code = 'DOC_ACTION'; throw e; }
+  const why = clip(reason, 300);
+  if (st === 'rejected' && why.length < 3) { const e = new Error('رفض المستند محتاج سبب مكتوب'); e.code = 'DOC_REASON'; throw e; }
+  const cur = D.db.prepare("SELECT id FROM attachments WHERE entity='trucks' AND UPPER(ref_code)=? AND kind=? ORDER BY id DESC LIMIT 1").get(code, k);
+  const ts = now();
+  D.db.prepare('INSERT INTO truck_doc_status(truck,kind,state,doc_id,reason,reviewed_by,reviewed_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(truck,kind) DO UPDATE SET state=excluded.state, doc_id=excluded.doc_id, reason=excluded.reason, reviewed_by=excluded.reviewed_by, reviewed_at=excluded.reviewed_at')
+    .run(code, k, st, cur ? cur.id : null, st === 'rejected' ? why : null, actor && actor.username, ts);
+  alog({ action: 'truck_doc_' + st, entity: 'trucks', entity_id: code, after: { kind: k, state: st, reason: st === 'rejected' ? why : null }, username: actor && actor.username, role: actor && actor.role, surface: 'dashboard' });
+  bump();
+  return fileBlock(code);
+}
+
+// اعتماد الرخصة بيعتمد باقي المستندات ما لم تكن مرفوضة صراحة
+function approveRest(truckCode, actor) {
+  const code = U(truckCode);
+  const ts = now();
+  for (const k of FILE_KINDS) {
+    const cur = D.db.prepare("SELECT id FROM attachments WHERE entity='trucks' AND UPPER(ref_code)=? AND kind=? ORDER BY id DESC LIMIT 1").get(code, k);
+    if (!cur) continue;
+    const st = D.db.prepare('SELECT state FROM truck_doc_status WHERE truck=? AND kind=?').get(code, k);
+    if (st && st.state === 'rejected') continue;
+    D.db.prepare('INSERT INTO truck_doc_status(truck,kind,state,doc_id,reason,reviewed_by,reviewed_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(truck,kind) DO UPDATE SET state=excluded.state, doc_id=excluded.doc_id, reviewed_by=excluded.reviewed_by, reviewed_at=excluded.reviewed_at')
+      .run(code, k, 'approved', cur.id, null, actor && actor.username, ts);
+  }
+  bump();
+}
+
 function fileBlock(truckCode) {
   const code = U(truckCode);
   const lic = latest(code);
@@ -209,6 +248,10 @@ function fileBlock(truckCode) {
       at = lic.uploaded_at || at;
       why = lic.reject_reason || null;
     }
+    try {
+      const ds = D.db.prepare('SELECT state, doc_id, reason FROM truck_doc_status WHERE truck=? AND kind=?').get(code, k);
+      if (ds && (!ds.doc_id || !docId || Number(ds.doc_id) === Number(docId))) { st = ds.state; why = ds.reason || why; }
+    } catch (e) {}
     docs.push({ kind: k, state: st, doc_id: docId, uploaded_by: by, uploaded_at: at, reject_reason: why });
   }
   let worst = 'approved';
@@ -266,6 +309,12 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     return send(res, 200, view(row, cat)), true;
   }
 
+  if (method === 'POST' && p[2] === 'doc-review') {
+    const b = await readBody(req);
+    let outF = null;
+    try { outF = reviewDoc(truckCode, b.kind, String(b.action || ''), b.reason, { username: u.username, role: u.role }); } catch (e) { throw bad(e.message); }
+    return send(res, 200, outF), true;
+  }
   if (method === 'POST' && p[2] === 'review') {
     const b = await readBody(req);
     const row = review(truckCode, String(b.action || ''), b.reason, { username: u.username, role: u.role });
@@ -276,4 +325,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   throw nf();
 }
 
-module.exports = { route, ensure, latest, forTrucks, view, save, review, payloadOf, gvwCheck, gvwOf, mismatchOf, mismatchCount, docOf, fileBlock, FILE_KINDS, DOC_KINDS, STATUSES, LABEL, APPROVE_ROLES, UPLOAD_ROLES };
+module.exports = { route, ensure, latest, forTrucks, view, save, review, payloadOf, gvwCheck, gvwOf, mismatchOf, mismatchCount, docOf, fileBlock, reviewDoc, approveRest, FILE_KINDS, DOC_KINDS, STATUSES, LABEL, APPROVE_ROLES, UPLOAD_ROLES };
