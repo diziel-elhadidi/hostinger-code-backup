@@ -102,6 +102,7 @@ async function route(ctx) {
     if (o._settled) throw bad('حساب الرحلة اتقفل');
     const SRC = require('./imgsrc'); const _sm = SRC.meta(b); SRC.check(kind, _sm.source);
     const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']); const note = String(b.note || '').trim().slice(0, 200);
+    try { SRC.checkSize(require('node:path').join(EX.FILES_DIR, f.stored), f.size, kind, false); } catch (e) { try { require('node:fs').unlinkSync(require('node:path').join(EX.FILES_DIR, f.stored)); } catch (e2) {} throw e; }
     const amount = kind === KIND.road ? Number(b.amount) : null; const text = [kind === KIND.road && amount > 0 ? `المبلغ ${amount} ج.م` : '', note].filter(Boolean).join(' • ') || 'من تطبيق السائق';
     const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,shot_at,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, kind, f.name, f.mime, f.size, f.stored, text, D.now(), u.username, _sm.source, _sm.shot_at, _sm.lat, _sm.lng).lastInsertRowid);
     D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind, note: text, source: _sm.source }); D.bump();

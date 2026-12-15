@@ -130,7 +130,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const SRC = require('./imgsrc'); const _sm = SRC.meta(b);
       const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
       let _chk = null;
-      try { _chk = SRC.verify(require('node:path').join(EX.FILES_DIR, f.stored), kind, _sm.source, d.code); }
+      try { const _abs = require('node:path').join(EX.FILES_DIR, f.stored); _chk = SRC.verify(_abs, kind, _sm.source, d.code); SRC.checkSize(_abs, f.size, kind, false); }
       catch (e) { try { require('node:fs').unlinkSync(require('node:path').join(EX.FILES_DIR, f.stored)); } catch (e2) {} throw e; }
       const prev = D.db.prepare("SELECT id FROM attachments WHERE entity='drivers' AND ref_code=? AND kind=? ORDER BY id DESC LIMIT 1").get(d.code, kind);
       const id = D.tx(() => { const r = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,expiry,source,shot_at,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run('drivers', d.code, kind, f.name, f.mime, f.size, f.stored, prev ? 'استبدال للمرفق #' + prev.id : 'رفع من وضع السائق', D.now(), u.username, expiry || null, _sm.source, _sm.shot_at, _sm.lat, _sm.lng);
