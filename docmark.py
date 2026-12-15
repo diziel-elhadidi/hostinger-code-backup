@@ -5,7 +5,11 @@
 import sys
 from PIL import Image, ImageDraw, ImageFont
 
-FONT = '/home/u203575446/domains/test.diziel.app/nodejs/fonts/NotoNaskhArabic-Regular.ttf'
+import os as _os
+_CANDS = [_os.environ.get('DIZIEL_WM_FONT'),
+          _os.path.expanduser('~/diziel-assets/fonts/NotoNaskhArabic-Regular.ttf'),
+          '/home/u203575446/domains/test.diziel.app/nodejs/fonts/NotoNaskhArabic-Regular.ttf']
+FONT = next((x for x in _CANDS if x and _os.path.exists(x)), None)   # 2026-12-15: الفونت كان مسار تيست مش موجود — بيدور في مكان ثابت بره مجلد النشر
 STEP_Y = 160          # تباعد ثابت (المواصفة: حوالي ١٦٠ بكسل)
 ANGLE = -30
 
@@ -51,7 +55,7 @@ def main():
         W, H = img.size
 
     fs = max(20, int(min(W, H) * 0.036))
-    font = ImageFont.truetype(FONT, fs)
+    font = ImageFont.truetype(FONT, fs) if FONT else ImageFont.load_default()
     text = sanitize(text, font)
     probe = ImageDraw.Draw(Image.new('RGBA', (8, 8)))
     b = probe.textbbox((0, 0), text, font=font)
