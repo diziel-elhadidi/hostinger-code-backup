@@ -160,6 +160,12 @@ async function agentRoutes(ctx) {
       const requests = ownRows(() => { try { return D.db.prepare("SELECT * FROM link_requests WHERE kind='agent_truck' AND status='مطلوب' AND to_party=? ORDER BY id DESC LIMIT 100").all(pc).map(r => { const t = r.truck ? (D.getRow('trucks', r.truck) || {}) : {}; return { id: r.id, code: r.code, truck: r.truck || '', plate: t.head_plate || '', status: 'pending', status_label: REQL.pending, from_party: r.from_party || '', from_name: r.requested_by_name || '', from_type: r.requested_by_type || '', note: r.reason || '', created_at: r.created_at, can_decide: true }; }); } catch (e) { return []; } });
       return send(res, 200, { trucks: pending.map(enrich), managed, requests, rejected: rejected.map(enrich), counts: { assignments: pending.length, managed: managed.length, requests: requests.length, rejected: rejected.length } }), true;
     }
+    if (p[2] && p[3] === 'managers') {
+      // 2026-12-15 (قرار محمد): الوكيل يشوف مدراء العربية — والإضافة/الشيل للمالك بس، فالفعل ده 403 مش 404
+      const TM = require('./truckmanagers'); const tk = String(p[2]).toUpperCase();
+      if (method !== 'GET') throw forbid('الوكيل مايضيفش مدراء — الإضافة من المالك بس');
+      return send(res, 200, { ok: true, truck: tk, managers: TM.managersOf(tk), can_manage: TM.isManager(tk, a.code) }), true;
+    }
     if (method === 'POST' && p[2] && p[3]) return send(res, 200, L.decideAssign({ agentCode: a.code, id: p[2], action: p[3], bad, nf })), true;
   }
 
