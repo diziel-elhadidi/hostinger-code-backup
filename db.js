@@ -452,11 +452,12 @@ function _fillNames(e, obj, cur) {
   return obj;
 }
 function insert(e, obj, user) {
+  { if (!db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'track_no')) db.exec('ALTER TABLE offers ADD COLUMN track_no TEXT'); }   // 2026-12-15: العمود كان ناقص فكل إصدار رقم تتبع كان بيفشل بصمت
   if (e === 'tasks' && obj.status === 'منفذ') obj = Object.assign({}, obj, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
   obj = _fillNames(e, obj, null);   // 2026-12-15 (قرار محمد): الاسمين من أول لحظة لكل جدول فيه name_ar/name_en
   const SYS = ['code', 'created_at', 'updated_at', 'created_by', 'updated_by', 'is_test'];   // db-syscols: أعمدة النظام بتتكتب مرة واحدة من الدالة — كانت بتتكرر في INSERT فتسجّل created_at فاضي
   // رقم تتبع مقروء لكل طلب (قرار محمد 2026-12-13): YYMM-0001
-  if (e === 'offers' && !obj.track_no) { try { const _pre = (String(obj.date || now()).slice(0,7).replace('-','').slice(2) || '2612'); const _mx = db.prepare("SELECT COALESCE(MAX(CAST(substr(track_no,6) AS INTEGER)),0) m FROM offers WHERE track_no LIKE ?").get(_pre+'-%').m; obj = Object.assign({}, obj, { track_no: _pre + '-' + String(_mx+1).padStart(4,'0') }); } catch (err) { console.error('trackNo:', err && err.message); } }
+  if (e === 'offers' && !obj.track_no) { const _pre = (String(obj.date || now()).slice(0, 7).replace('-', '').slice(2) || '2612'); const _mx = db.prepare("SELECT COALESCE(MAX(CAST(substr(track_no,6) AS INTEGER)),0) m FROM offers WHERE track_no LIKE ?").get(_pre + '-%').m; obj = Object.assign({}, obj, { track_no: _pre + '-' + String(_mx + 1).padStart(4, '0') }); }   // 2026-12-15: رقم التتبع إجباري — الـcatch اللي كان بياكل الخطأ اتشال
   if (e === 'users' && obj && String(obj.party || '').trim()) { const _pc = String(obj.party).trim(); let _ok = true; try { _ok = !!db.prepare('SELECT 1 FROM parties WHERE code=?').get(_pc); } catch (err) { _ok = true; } if (!_ok) throw Object.assign(new Error('كود الطرف «' + _pc + '» مش موجود في جدول الأطراف — اعمل الطرف الأول قبل ربط الحساب.'), { status: 400 }); }
   const fs_ = stored(e).filter(f => !SYS.includes(f.k)); const code = nextCode(e, obj);
   const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
