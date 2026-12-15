@@ -41,7 +41,8 @@ function listFor(who) {
   else push('مستنداتي', rows('parties', [who.code]).filter(a => a.kind !== 'إيصال تحويل من العميل' || who.kind === 'client'));
   // أسطولي (صاحب العربية)
   if (who.kind === 'supplier' || who.kind === 'owner') {
-    const trucks = c.R.trucks.filter(t => who.kind === 'supplier' ? t.supplier === who.code : (t.owner1 === who.code || t.owner2 === who.code));
+    const mineOwnD = require('./linking').ownerTruckSet(who.code);
+    const trucks = c.R.trucks.filter(t => who.kind === 'supplier' ? t.supplier === who.code : mineOwnD.has(t.code));
     for (const t of trucks) push(`العربية ${t.head_plate || t.code}`, rows('trucks', [t.code]));
     const trailers = c.R.trailers.filter(t => t.supplier === who.code || t.owner === who.code || trucks.some(k => k.trailer === t.code));
     for (const t of trailers) push(`المقطورة ${t.plate || t.code}`, rows('trailers', [t.code]));
