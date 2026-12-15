@@ -17,7 +17,7 @@ const FLAG_MIN = 30;
 let ready = false;
 function ensure() {
   if (ready) return;
-  const cols = [['dwell_json', 'TEXT'], ['dwell_state', 'TEXT'], ['dwell_delta_min', 'REAL'], ['dwell_flagged', 'TEXT'], ['dwell_fee', 'REAL'], ['dwell_calc', 'TEXT']];
+  const cols = [['dwell_json', 'TEXT'], ['dwell_state', 'TEXT'], ['dwell_delta_min', 'REAL'], ['dwell_flagged', 'TEXT'], ['dwell_fee', 'REAL'], ['dwell_calc', 'TEXT'], ['dwell_discount_egp', 'REAL'], ['dwell_discount_pct', 'REAL'], ['dwell_discount_reason', 'TEXT'], ['dwell_discount_by', 'TEXT'], ['dwell_discount_at', 'TEXT']];
   try { const have = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((r) => r.name)); for (const [c, t] of cols) if (!have.has(c)) D.db.exec('ALTER TABLE operations ADD COLUMN ' + c + ' ' + t); } catch (e) {}
   ready = true;
 }
@@ -65,7 +65,21 @@ function compute(o) {
     }
   }
   out.billable_blocks = round2(out.blocks.load + out.blocks.unload);
-  out.fee_egp = round2(out.billable_blocks * c.block_fee);
+  out.fee_before_discount = round2(out.billable_blocks * c.block_fee);
+  // 2026-12-15 (طلب محمد): خصم على بند العطلة — مبلغ أو نسبة، بسبب إجباري، والإجمالي مايقلبش سالب
+  const dEgp = o.dwell_discount_egp == null ? null : Number(o.dwell_discount_egp);
+  const dPct = o.dwell_discount_pct == null ? null : Number(o.dwell_discount_pct);
+  let disc = 0;
+  if (dEgp != null && dEgp > 0) disc = dEgp;
+  else if (dPct != null && dPct > 0) disc = round2(out.fee_before_discount * dPct / 100);
+  disc = Math.min(round2(disc), out.fee_before_discount);
+  out.discount_egp = disc;
+  out.discount_pct = dEgp != null && dEgp > 0 ? null : dPct;
+  out.discount_reason = o.dwell_discount_reason || null;
+  out.discount_by = o.dwell_discount_by || null;
+  out.discount_at = o.dwell_discount_at || null;
+  out.fee_after_discount = round2(out.fee_before_discount - disc);
+  out.fee_egp = out.fee_after_discount;
   const anyAck = Object.keys(acks).length > 0;
   out.state = !anyAck ? 'غير مؤكدة' : (out.flagged.length ? 'فيها فرق' : 'مؤكدة');
   out.has_marks = Object.keys(marks).length > 0;
@@ -91,7 +105,11 @@ function invoiceLines(o) {
     const amount = round2(blocks * m.block_fee_egp);
     lines.push({ kind: 'dwell', op: o.code, truck: o.truck || '', plate, side: SIDE[side], excess_hours: m.hours[side], blocks, block_hours: m.block_hours, block_fee_egp: m.block_fee_egp, billed_hours: billedHours, basis: 'per_block', amount, text: `عطلة ${SIDE[side]} — عربية ${plate}: ${billedHours} ${(billedHours >= 3 && billedHours <= 10) ? 'ساعات' : 'ساعة'} زيادة × ${m.block_fee_egp} = ${amount} ج` });
   }
-  return { lines, total: round2(lines.reduce((s, x) => s + x.amount, 0)), state: m.state, flagged: m.flagged, deltas: m.deltas };
+  if (m.discount_egp > 0) {
+    lines.push({ kind: 'dwell_discount', op: o.code, truck: o.truck || '', plate, side: null, basis: m.discount_pct ? 'pct' : 'egp', pct: m.discount_pct, amount: -m.discount_egp, reason: m.discount_reason || '', by: m.discount_by || null, at: m.discount_at || null,
+      text: `خصم عطلة — عربية ${plate}: ${m.fee_before_discount} − ${m.discount_egp} = ${m.fee_after_discount} ج${m.discount_reason ? ' (السبب: ' + m.discount_reason + ')' : ''}` });
+  }
+  return { lines, total: round2(lines.reduce((s, x) => s + x.amount, 0)), state: m.state, flagged: m.flagged, deltas: m.deltas, fee_before_discount: m.fee_before_discount, discount_egp: m.discount_egp, fee_after_discount: m.fee_after_discount };
 }
 function view(o) {
   const m = compute(o);
@@ -99,6 +117,7 @@ function view(o) {
     stages: m.stages, deltas: m.deltas, flagged: m.flagged, flag_threshold_min: FLAG_MIN,
     free_hours: m.free, fee_per_hour: m.fee_per_hour, fee_scope: m.scope, billable_hours: m.hours, billable_blocks: m.blocks, fee_egp: m.fee_egp,
     block_hours: m.block_hours, block_fee_egp: m.block_fee_egp, basis: m.basis,
+    fee_before_discount: m.fee_before_discount, discount_egp: m.discount_egp, discount_pct: m.discount_pct, discount_reason: m.discount_reason, discount_by: m.discount_by, discount_at: m.discount_at, fee_after_discount: m.fee_after_discount,
     invoice: invoiceLines(o), labels: LABEL, stages_order: STAGES };
 }
 
@@ -154,6 +173,14 @@ async function route(ctx) {
     try { return send(res, 200, record({ op: o.code, stage: b.stage, at: b.at, lat: b.lat, lng: b.lng, user: u, ip })), true; }
     catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, error_en: ET.en(e.message), code: 'DWELL_DUPLICATE', stage: e.extra && e.extra.stage, at: e.extra && e.extra.at }), true; if (e.status === 404) throw nf(e.message); throw bad(e.message); }
   }
+  // الستاف: /api/ops/<op>/dwell-discount
+  if (p[0] === 'ops' && p[1] && p[2] === 'dwell-discount' && method === 'POST') {
+    const role = String(u.role || '');
+    if (!['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr'].includes(role)) throw forbid('الخصم على العطلة من التشغيل أو المحاسبة. كلّمهم يعملوه.');
+    const b = (await readBody(req, 4000)) || {};
+    try { return send(res, 200, applyDiscount({ op: p[1], egp: b.discount_egp, pct: b.discount_pct, reason: b.discount_reason, user: u, ip })), true; }
+    catch (e) { if (e.status === 404) throw nf(e.message); throw bad(e.message); }
+  }
   // العميل: /api/portal/ops/<op>/dwell  و  /dwell-ack
   if (p[0] === 'portal' && p[1] === 'ops' && p[2] && (p[3] === 'dwell' || p[3] === 'dwell-ack')) {
     const o = opRow(p[2]); if (!o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.');
@@ -168,4 +195,28 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { ensure, route, record, ack, view, compute, invoiceLines, STAGES, LABEL, FLAG_MIN };
+// 2026-12-15 (طلب محمد): خصم على بند العطلة — مبلغ أو نسبة (واحد بس)، بسبب إجباري، والإجمالي مايقلبش سالب
+function applyDiscount({ op, egp, pct, reason, user, ip }) {
+  ensure();
+  const o = opRow(op); if (!o) { const e = new Error('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.'); e.status = 404; throw e; }
+  const hasEgp = egp != null && String(egp).trim() !== '';
+  const hasPct = pct != null && String(pct).trim() !== '';
+  if (hasEgp && hasPct) { const e = new Error('اختار واحد بس: مبلغ (discount_egp) أو نسبة (discount_pct) — مش الاتنين مع بعض.'); e.status = 400; throw e; }
+  if (!hasEgp && !hasPct) { const e = new Error('اكتب مبلغ الخصم (discount_egp) أو نسبته (discount_pct)، وبعدها ابعت تاني.'); e.status = 400; throw e; }
+  const why = String(reason || '').trim();
+  if (!why) { const e = new Error('السبب إجباري مع أي خصم. اكتب discount_reason وابعت تاني.'); e.status = 400; throw e; }
+  const vE = hasEgp ? Number(String(egp).replace(/[,\s]/g, '')) : null;
+  const vP = hasPct ? Number(String(pct).replace(/[,\s]/g, '')) : null;
+  if (hasEgp && (!(vE > 0) || vE > 1e7)) { const e = new Error('مبلغ الخصم لازم أكبر من صفر وأقل من 10 مليون — عدّله وابعت تاني.'); e.status = 400; throw e; }
+  if (hasPct && (!(vP > 0) || vP > 100)) { const e = new Error('نسبة الخصم لازم بين 1 و100 — عدّلها وابعت تاني.'); e.status = 400; throw e; }
+  const before = compute(o);
+  const at = now();
+  D.db.prepare('UPDATE operations SET dwell_discount_egp=?, dwell_discount_pct=?, dwell_discount_reason=?, dwell_discount_by=?, dwell_discount_at=? WHERE code=?')
+    .run(hasEgp ? round2(vE) : null, hasPct ? round2(vP) : null, why.slice(0, 300), user.username, at, o.code);
+  const fresh = opRow(o.code); const m = compute(fresh);
+  try { AL.log({ surface: 'api', role: user.role, ip: ip || '-', action: 'dwell_discount', entity: 'operations', entity_id: o.code, before: { fee: before.fee_before_discount, discount: before.discount_egp }, after: { discount_egp: m.discount_egp, pct: m.discount_pct, fee_before: m.fee_before_discount, fee_after: m.fee_after_discount, reason: why.slice(0, 120), by: user.username }, detail: 'خصم عطلة على النقلة ' + o.code, username: user.username, request_id: 'dwelldisc-' + o.code }); } catch (e) {}
+  try { D.bump(); } catch (e) {}
+  return Object.assign({ ok: true }, view(fresh));
+}
+
+module.exports = { ensure, route, record, ack, view, compute, invoiceLines, applyDiscount, STAGES, LABEL, FLAG_MIN };
