@@ -51,6 +51,7 @@ function context(u) { const c = K.computeAll(); const d = c.maps.drv.get(myDrive
 const accRow = (r) => ({ id: r.id, username: r.username, active: !!r.active, must_change: !!r.must_change, last_login: r.last_login || null, created_at: r.created_at });
 
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
+  if (await require('./dwell').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: العطلة — علامات السواق
   const OA = require('./opsaccept');
   if (p[0] === 'driver') {
     if (!myDriver(u)) throw forbid('هذه الصفحة لحسابات السائقين فقط'); const x = context(u); if (!x) throw nf('السائق المرتبط بالحساب غير موجود'); const { c, d, ops, cur } = x;
