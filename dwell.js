@@ -91,12 +91,12 @@ function view(o) {
 function record({ op, stage, at, lat, lng, user, ip }) {
   ensure();
   const o = opRow(op); if (!o) { const e = new Error('النقلة غير موجودة'); e.status = 404; throw e; }
-  if (!STAGES.includes(String(stage))) { const e = new Error('المرحلة غير معروفة. المقبول: ' + STAGES.join(' · ')); e.status = 400; throw e; }
+  if (!STAGES.includes(String(stage))) { const e = new Error('اختار مرحلة من الستة: ' + STAGES.join(' · ') + ' — وابعت الحقل stage بالقيمة الإنجليزية.'); e.status = 400; throw e; }
   const d = parse(o.dwell_json); d.marks = d.marks || {};
-  if (d.marks[stage]) { const e = new Error('المرحلة «' + LABEL[stage] + '» مسجّلة بالفعل في ' + d.marks[stage].at); e.status = 409; e.extra = { stage, at: d.marks[stage].at }; throw e; }
+  if (d.marks[stage]) { const e = new Error('المرحلة «' + LABEL[stage] + '» مسجّلة بالفعل في ' + d.marks[stage].at + ' — سجّل المرحلة اللي بعدها، ولو الوقت غلط كلّم التشغيل يعدّله.'); e.status = 409; e.extra = { stage, at: d.marks[stage].at }; throw e; }
   const when = at ? new Date(String(at)) : new Date();
-  if (isNaN(when.getTime())) { const e = new Error('وقت غير صالح — استخدم ISO 8601'); e.status = 400; throw e; }
-  if (when.getTime() > Date.now() + 5 * 60000) { const e = new Error('الوقت في المستقبل — سجّل الوقت الحالي أو وقت حصل بالفعل'); e.status = 400; throw e; }
+  if (isNaN(when.getTime())) { const e = new Error('الوقت غير مقروء — ابعته بصيغة ISO 8601 زي 2026-12-15T09:30:00Z.'); e.status = 400; throw e; }
+  if (when.getTime() > Date.now() + 5 * 60000) { const e = new Error('الوقت في المستقبل. سجّل الوقت الحالي، ولو الحدث حصل بدري ابعته بوقته الفعلي.'); e.status = 400; throw e; }
   d.marks[stage] = { at: when.toISOString().replace(/\.\d+Z$/, 'Z'), by: user.username, role: user.role, lat: lat == null ? null : +lat, lng: lng == null ? null : +lng };
   const m = save(o, d);
   try { AL.log({ surface: 'api', role: user.role, ip: ip || '-', action: 'dwell_mark', entity: 'operations', entity_id: o.code, before: null, after: { stage, at: d.marks[stage].at, state: m.state }, detail: 'علامة عطلة: ' + LABEL[stage], username: user.username, request_id: 'dwell-' + o.code + '-' + stage }); } catch (e) {}
@@ -106,12 +106,12 @@ function record({ op, stage, at, lat, lng, user, ip }) {
 function ack({ op, stage, at, user, ip }) {
   ensure();
   const o = opRow(op); if (!o) { const e = new Error('النقلة غير موجودة'); e.status = 404; throw e; }
-  if (!STAGES.includes(String(stage))) { const e = new Error('المرحلة غير معروفة. المقبول: ' + STAGES.join(' · ')); e.status = 400; throw e; }
+  if (!STAGES.includes(String(stage))) { const e = new Error('اختار مرحلة من الستة: ' + STAGES.join(' · ') + ' — وابعت الحقل stage بالقيمة الإنجليزية.'); e.status = 400; throw e; }
   const d = parse(o.dwell_json); d.marks = d.marks || {}; d.acks = d.acks || {};
-  if (!d.marks[stage]) { const e = new Error('مفيش علامة سواق على «' + LABEL[stage] + '» — العميل بيأكد علامة موجودة'); e.status = 409; throw e; }
-  if (d.acks[stage]) { const e = new Error('تأكيد العميل على «' + LABEL[stage] + '» مسجّل بالفعل في ' + d.acks[stage].at); e.status = 409; e.extra = { stage, at: d.acks[stage].at }; throw e; }
+  if (!d.marks[stage]) { const e = new Error('مفيش علامة سواق على «' + LABEL[stage] + '» لسه. استنى السواق يسجّلها من تطبيقه، أو سجّلها من شاشة النقلة، وبعدها أكّد.'); e.status = 409; throw e; }
+  if (d.acks[stage]) { const e = new Error('تأكيدك على «' + LABEL[stage] + '» مسجّل بالفعل في ' + d.acks[stage].at + ' — أكّد مرحلة تانية، ولو الوقت غلط كلّم التشغيل.'); e.status = 409; e.extra = { stage, at: d.acks[stage].at }; throw e; }
   const when = at ? new Date(String(at)) : new Date();
-  if (isNaN(when.getTime())) { const e = new Error('وقت غير صالح — استخدم ISO 8601'); e.status = 400; throw e; }
+  if (isNaN(when.getTime())) { const e = new Error('الوقت غير مقروء — ابعته بصيغة ISO 8601 زي 2026-12-15T09:30:00Z.'); e.status = 400; throw e; }
   d.acks[stage] = { at: when.toISOString().replace(/\.\d+Z$/, 'Z'), by: user.username };
   const m = save(o, d);
   try { AL.log({ surface: 'api', role: user.role, ip: ip || '-', action: 'dwell_ack', entity: 'operations', entity_id: o.code, before: null, after: { stage, at: d.acks[stage].at, state: m.state, flagged: m.flagged }, detail: 'تأكيد عميل على عطلة: ' + LABEL[stage], username: user.username, request_id: 'dwellack-' + o.code + '-' + stage }); } catch (e) {}
@@ -131,10 +131,10 @@ async function route(ctx) {
   ensure();
   // السواق: /api/driver/ops/<op>/dwell
   if (p[0] === 'driver' && p[1] === 'ops' && p[2] && p[3] === 'dwell') {
-    const o = opRow(p[2]); if (!o) throw nf('النقلة غير موجودة');
+    const o = opRow(p[2]); if (!o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.');
     const dc = myDriverCode(u);
-    if (!dc || String(o.driver || '') !== dc) throw forbid('النقلة دي مش للسواق ده');
-    if (CLOSED(o)) throw forbid('النقلة خلصت — مفيش علامات عطلة بعد الإقفال');
+    if (!dc || String(o.driver || '') !== dc) throw forbid('النقلة دي مش على حسابك. افتح «رحلاتي» واختار نقلة من القايمة.');
+    if (CLOSED(o)) throw forbid('النقلة خلصت، فمفيش علامات عطلة جديدة. لو محتاج تسجّل وقت فات، كلّم التشغيل يفتح النقلة.');
     if (method === 'GET') return send(res, 200, view(o)), true;
     const b = (await readBody(req, 4000)) || {};
     try { return send(res, 200, record({ op: o.code, stage: b.stage, at: b.at, lat: b.lat, lng: b.lng, user: u, ip })), true; }
@@ -142,8 +142,8 @@ async function route(ctx) {
   }
   // العميل: /api/portal/ops/<op>/dwell  و  /dwell-ack
   if (p[0] === 'portal' && p[1] === 'ops' && p[2] && (p[3] === 'dwell' || p[3] === 'dwell-ack')) {
-    const o = opRow(p[2]); if (!o) throw nf('النقلة غير موجودة');
-    if (!clientOwns(u, o)) throw forbid('النقلة دي مش على حسابك');
+    const o = opRow(p[2]); if (!o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.');
+    if (!clientOwns(u, o)) throw forbid('النقلة دي مش على حسابك. افتح «رحلاتي» واختار نقلة من القايمة.');
     if (p[3] === 'dwell' && method === 'GET') return send(res, 200, view(o)), true;
     if (p[3] === 'dwell-ack' && method === 'POST') {
       const b = (await readBody(req, 4000)) || {};
