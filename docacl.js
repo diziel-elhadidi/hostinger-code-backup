@@ -86,9 +86,15 @@ function sendMarked({ res, u, a, requestId, send, reply }) {
   const src = px.join(D.DATA_DIR, 'files', String(a.stored || ''));
   const tmpOut = px.join(D.DATA_DIR, 'files', 'marked-' + requestId + '-' + Date.now() + '.png');   // مش os.tmpdir: Passenger بيدّي TMPDIR مش قابل للكتابة
   const script = px.join(__dirname, 'docmark.py');
+  let maskArg = '';
+  try {
+    const S = D.getSettings() || {};
+    const on = S.doc_mask_on === true || S.doc_mask_on === 1 || S.doc_mask_on === '1' || S.doc_mask_on === 'true';
+    if (on) { const top = Number(S.doc_mask_top_pct); const hh = Number(S.doc_mask_height_pct); maskArg = (Number.isFinite(top) ? top : 60) + ',' + (Number.isFinite(hh) && hh > 0 ? hh : 25); }
+  } catch (e) { maskArg = ''; }
   let ok = false;
   try {
-    cp.execFileSync(process.env.DIZIEL_PYTHON || '/usr/bin/python3', [script, src, tmpOut, text, '0.35'], { timeout: 20000, stdio: 'pipe', env: Object.assign({}, process.env, { PYTHONPATH: require('node:path').join(__dirname, 'pylibs'), PYTHONUTF8: '1', LC_ALL: 'C.UTF-8', LANG: 'C.UTF-8' }) });
+    cp.execFileSync(process.env.DIZIEL_PYTHON || '/usr/bin/python3', [script, src, tmpOut, text, '0.35', maskArg], { timeout: 20000, stdio: 'pipe', env: Object.assign({}, process.env, { PYTHONPATH: require('node:path').join(__dirname, 'pylibs'), PYTHONUTF8: '1', LC_ALL: 'C.UTF-8', LANG: 'C.UTF-8' }) });
     ok = fs.existsSync(tmpOut) && fs.statSync(tmpOut).size > 1024;
   } catch (e) { try { console.error('docmark fail: ' + String(e.message).slice(0, 120) + ' | ' + String((e.stderr || '')).slice(0, 300)); } catch {} }
   if (!ok) { logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'corrupt' }); return reply(500, { error: 'تعذر ختم المستند. بلّغ الإدارة.' }); }
