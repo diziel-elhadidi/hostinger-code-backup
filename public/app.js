@@ -824,9 +824,9 @@ async function pageLegalDocs(main) {
   const wrap = h('div', {}); main.append(wrap);
   const draw = async () => {
     wrap.replaceChildren(h('div', { class: 'muted' }, 'بيحمّل…'));
-    let d; try { d = await api('legal'); } catch (e) { wrap.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
-    const kinds = d.kinds || {}, auds = d.audiences || {}, docs = d.docs || [];
-    const enf = d.enforce || { on: false, reason: 'unknown' };
+    let d;
+    try { d = await api('legal'); } catch (e) { wrap.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
+    const kinds = d.kinds || {}, auds = d.audiences || {}, docs = d.docs || [], enf = d.enforce || { on: false, reason: 'unknown' };
     const err = h('div', { class: 'err' });
     const kindSel = h('select', {}, Object.entries(kinds).map(([k, l]) => h('option', { value: k }, l)));
     const audSel = h('select', {}, Object.entries(auds).map(([k, l]) => h('option', { value: k }, l)));
@@ -835,45 +835,87 @@ async function pageLegalDocs(main) {
     const reqCk = h('input', { type: 'checkbox', checked: true });
     const note = h('input', { placeholder: 'ملاحظة داخلية (اختياري)' });
     const act = async (fn, msg) => { err.textContent = ''; try { await fn(); toast(msg); draw(); } catch (e) { err.textContent = tr(e.message); } };
-    wrap.replaceChildren(
-      h('div', { class: 'card', style: 'padding:12px;margin-bottom:10px' },
-        h('b', {}, 'حالة الإجبار: '),
-        h('span', { class: 'badge', style: 'background:' + (enf.on ? '#C6EFCE' : '#F8CBAD') }, enf.on ? 'مفعّل' : 'مقفول'),
-        h('span', { class: 'muted' }, enf.reason === 'key_missing' ? ' — مفتاح settings.legal_enforce مش موجود (سلوك مقصود لحد ما النصوص المعتمدة تيجي)' : enf.reason === 'key_empty' ? ' — المفتاح فاضي' : enf.reason === 'on' ? ' — البوابة شغالة على الإجراءات الحساسة' : ' — ' + (enf.reason || '')),
-        h('p', { class: 'muted', style: 'margin:8px 0 0' }, 'البوابة لما تشتغل بتمنع الإجراءات الحساسة لحد الموافقة، ومش بتمنع نبضة الموقع ولا الاستغاثة. الموافقة بتتسجل بالنسخة والتاريخ والـIP.')),
-      h('div', { class: 'card', style: 'padding:12px;margin-bottom:10px' },
-        h('b', {}, 'نص جديد (مسودة)'),
-        h('div', { class: 'grid', style: 'margin-top:8px' },
-          h('div', { class: 'field' }, h('label', {}, 'النوع'), kindSel),
-          h('div', { class: 'field' }, h('label', {}, 'الجمهور'), audSel),
-          h('div', { class: 'field' }, h('label', {}, 'العنوان'), title),
-          h('div', { class: 'field' }, h('label', {}, 'إجباري؟'), h('label', { style: 'display:flex;gap:8px;align-items:center' }, reqCk, 'مطلوب للموافقة')),
-          h('div', { class: 'field' }, h('label', {}, 'ملاحظة'), note)),
-        h('div', { class: 'field' }, h('label', {}, 'النص'), body),
-        h('div', { class: 'bar' }, h('button', { class: 'btn', onclick: () => act(async () => { if (String(body.value).trim().length < 20) throw new Error('النص قصير جداً'); await api('legal', { method: 'POST', body: { kind: kindSel.value, audience: audSel.value, title: title.value, body: body.value, required: reqCk.checked, note: note.value } }); body.value = ''; title.value = ''; }, 'اتحفظت مسودة') }, 'حفظ كمسودة')),
-        err),
-      h('div', { class: 'card', style: 'padding:12px' },
-        h('b', {}, 'النسخ (' + docs.length + ')'),
-        h('div', { class: 'tbl', style: 'margin-top:8px' }, h('table', {},
-          h('thead', {}, h('tr', {}, ['#', 'النوع', 'الجمهور', 'النسخة', 'العنوان', 'إجباري', 'الحالة', 'نُشر', 'مين قبل', ''].map(x => h('th', {}, x)))),
-          h('tbody', {}, docs.map(x => h('tr', {},
-            h('td', {}, '#' + x.id),
-            h('td', {}, x.kind_label || x.kind),
-            h('td', {}, x.audience_label || x.audience),
-            h('td', { dir: 'ltr' }, 'v' + x.version),
-            h('td', {}, x.title),
-            h('td', {}, x.required ? 'نعم' : 'لا'),
-            h('td', {}, h('span', { class: 'badge', style: 'background:' + (LEGAL_ST_BG[x.status] || '#eee') }, x.status_label || x.status)),
-            h('td', { dir: 'ltr' }, x.published_at ? String(x.published_at).slice(0, 16).replace('T', ' ') : '—'),
-            h('td', {}, h('button', { class: 'btn ghost sm', onclick: async () => {
-              err.textContent = '';
-              try { const r = await api('legal/accepts?kind=' + encodeURIComponent(x.kind)); const rows = r.accepts || [];
-                modal('مين قبل ' + (x.kind_label || x.kind), h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, h('tr', {}, ['المستخدم', 'النسخة', 'التاريخ', 'الطريق', 'IP'].map(y => h('th', {}, y)))), h('tbody', {}, rows.map(a2 => h('tr', { style: 'cursor:default' }, h('td', { dir: 'ltr' }, a2.username), h('td', { dir: 'ltr' }, 'v' + a2.version), h('td', { dir: 'ltr' }, String(a2.at || '').slice(0, 16).replace('T', ' ')), h('td', {}, a2.via || '—'), h('td', { dir: 'ltr' }, a2.ip || '—')))))), [], 700);
-              } catch (e) { err.textContent = tr(e.message); }
-            } }, 'اعرض')),
-            h('td', {},
-              x.status === 'draft' ? h('button', { class: 'btn sm', onclick: () => act(async () => { await api('legal/' + x.id + '/publish', { method: 'POST', body: {} }); }, 'اتنشرت النسخة') }, 'نشر') : null,
-              x.status === 'draft' ? h('button', { class: 'btn ghost sm', onclick: () => act(async () => { const t2 = prompt('العنوان:', x.title); if (t2 === null) return; const b2 = prompt('النص:', x.body); if (b2 === null) return; await api('legal/' + x.id, { method: 'PUT', body: { title: t2, body: b2, required: !!x.required } }); }, 'اتعدّلت المسودة') }, 'تعديل') : null)))))))));
+
+    const enfLine = enf.on
+      ? h('span', { class: 'badge', style: 'background:#C6EFCE' }, 'مفعّل')
+      : h('span', { class: 'badge', style: 'background:#F8CBAD' }, 'مقفول');
+    const enfWhy = enf.reason === 'key_missing' ? ' — مفتاح settings.legal_enforce مش موجود (سلوك مقصود لحد ما النصوص المعتمدة تيجي)'
+      : enf.reason === 'key_empty' ? ' — المفتاح فاضي'
+        : enf.reason === 'on' ? ' — البوابة شغالة على الإجراءات الحساسة'
+          : ' — ' + (enf.reason || '');
+    const headCard = h('div', { class: 'card', style: 'padding:12px;margin-bottom:10px' },
+      h('b', {}, 'حالة الإجبار: '), enfLine, h('span', { class: 'muted' }, enfWhy),
+      h('p', { class: 'muted', style: 'margin:8px 0 0' }, 'البوابة لما تشتغل بتمنع الإجراءات الحساسة لحد الموافقة، ومش بتمنع نبضة الموقع ولا الاستغاثة. الموافقة بتتسجل بالنسخة والتاريخ والـIP.'));
+
+    const formCard = h('div', { class: 'card', style: 'padding:12px;margin-bottom:10px' },
+      h('b', {}, 'نص جديد (مسودة)'),
+      h('div', { class: 'grid', style: 'margin-top:8px' },
+        h('div', { class: 'field' }, h('label', {}, 'النوع'), kindSel),
+        h('div', { class: 'field' }, h('label', {}, 'الجمهور'), audSel),
+        h('div', { class: 'field' }, h('label', {}, 'العنوان'), title),
+        h('div', { class: 'field' }, h('label', {}, 'إجباري؟'), h('label', { style: 'display:flex;gap:8px;align-items:center' }, reqCk, 'مطلوب للموافقة')),
+        h('div', { class: 'field' }, h('label', {}, 'ملاحظة'), note)),
+      h('div', { class: 'field' }, h('label', {}, 'النص'), body),
+      h('div', { class: 'bar' }, h('button', {
+        class: 'btn', onclick: () => act(async () => {
+          if (String(body.value).trim().length < 20) throw new Error('النص قصير جداً');
+          await api('legal', { method: 'POST', body: { kind: kindSel.value, audience: audSel.value, title: title.value, body: body.value, required: reqCk.checked, note: note.value } });
+          body.value = ''; title.value = '';
+        }, 'اتحفظت مسودة')
+      }, 'حفظ كمسودة')),
+      err);
+
+    const showAccepts = async (x) => {
+      err.textContent = '';
+      try {
+        const r = await api('legal/accepts?kind=' + encodeURIComponent(x.kind));
+        const rows = r.accepts || [];
+        const head = h('tr', {}, ['المستخدم', 'النسخة', 'التاريخ', 'الطريق', 'IP'].map(y => h('th', {}, y)));
+        const trs = rows.map(a2 => h('tr', { style: 'cursor:default' },
+          h('td', { dir: 'ltr' }, a2.username),
+          h('td', { dir: 'ltr' }, 'v' + a2.version),
+          h('td', { dir: 'ltr' }, String(a2.at || '').slice(0, 16).replace('T', ' ')),
+          h('td', {}, a2.via || '—'),
+          h('td', { dir: 'ltr' }, a2.ip || '—')));
+        const tbl = h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, head), h('tbody', {}, trs)));
+        modal('مين قبل ' + (x.kind_label || x.kind) + ' (' + rows.length + ')', rows.length ? tbl : h('p', { class: 'muted' }, 'مفيش قبول مسجل للنوع ده لسه.'), [], 700);
+      } catch (e) { err.textContent = tr(e.message); }
+    };
+
+    const rowOf = (x) => {
+      const btns = [];
+      if (x.status === 'draft') {
+        btns.push(h('button', {
+          class: 'btn sm', onclick: () => act(async () => { await api('legal/' + x.id + '/publish', { method: 'POST', body: {} }); }, 'اتنشرت النسخة')
+        }, 'نشر'));
+        btns.push(h('button', {
+          class: 'btn ghost sm', onclick: () => act(async () => {
+            const t2 = prompt('العنوان:', x.title); if (t2 === null) return;
+            const b2 = prompt('النص:', x.body); if (b2 === null) return;
+            await api('legal/' + x.id, { method: 'PUT', body: { title: t2, body: b2, required: !!x.required } });
+          }, 'اتعدّلت المسودة')
+        }, 'تعديل'));
+      }
+      return h('tr', {},
+        h('td', {}, '#' + x.id),
+        h('td', {}, x.kind_label || x.kind),
+        h('td', {}, x.audience_label || x.audience),
+        h('td', { dir: 'ltr' }, 'v' + x.version),
+        h('td', {}, x.title),
+        h('td', {}, x.required ? 'نعم' : 'لا'),
+        h('td', {}, h('span', { class: 'badge', style: 'background:' + (LEGAL_ST_BG[x.status] || '#eee') }, x.status_label || x.status)),
+        h('td', { dir: 'ltr' }, x.published_at ? String(x.published_at).slice(0, 16).replace('T', ' ') : '—'),
+        h('td', {}, h('button', { class: 'btn ghost sm', onclick: () => showAccepts(x) }, 'اعرض')),
+        h('td', {}, btns));
+    };
+    const head = h('tr', {}, ['#', 'النوع', 'الجمهور', 'النسخة', 'العنوان', 'إجباري', 'الحالة', 'نُشر', 'مين قبل', ''].map(y => h('th', {}, y)));
+    const listCard = h('div', { class: 'card', style: 'padding:12px' },
+      h('b', {}, 'النسخ (' + docs.length + ')'),
+      docs.length
+        ? h('div', { class: 'tbl', style: 'margin-top:8px' }, h('table', {}, h('thead', {}, head), h('tbody', {}, docs.map(rowOf))))
+        : h('p', { class: 'muted' }, 'مفيش نصوص لسه. اعمل مسودة من الفورم فوق.'));
+
+    wrap.replaceChildren(headCard, formCard, listCard);
   };
   await draw();
 }
