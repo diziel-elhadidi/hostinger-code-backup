@@ -1104,6 +1104,8 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const row = getByNo(decodeURIComponent(p[1]));
     if (!row) throw nf('بوليصة غير موجودة');
     if (!bolScopeOk(row)) throw nf('بوليصة غير موجودة');
+    // 2026-12-15 (قرار main): بوليصة ملغاة ما تتطبعش — مسار الطباعة مكانش بيفحص الحالة خالص
+    if (row.status !== 'valid') { send(res, 409, { error: 'BOL_NOT_VALID', status: row.status, bol_no: row.bol_no }); return true; }
     const st = {};
     try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch {}
     const _gopts = { lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(row.snapshot, row.op_code) };
