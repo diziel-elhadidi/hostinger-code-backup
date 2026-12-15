@@ -25,7 +25,6 @@ const W = {
 const GATE = new Set([W.WAIT_CLIENT, W.CLIENT_REJ, W.WAIT_OPS, W.OPS_REJ]);   // حالات بتمنع القفل والفاتورة
 const KIND_LOAD = 'تذكرة ميزان — وزن التحميل';
 const KIND_UNLOAD = 'تذكرة ميزان — وزن التفريغ';
-const DEFAULT_TOL = 0.003;      // ٠٫٣٪ = ٩٠ كيلو على ٣٠ طن
 const TOL_MAX = 0.1;            // سقف منطقي ١٠٪ — حماية من غلطة إدخال
 const AUTO_HOURS = 24;
 const OPS_ROLES = ['operations', 'accountant', 'admin', 'executive'];
@@ -117,9 +116,11 @@ const canGate = (u) => { if (!u) return false; try { return isOwner(u) || SC.top
 
 // 2026-12-15 18:02 (main، قرار محمد ١٢:٤٠): السماحية بتتحدد قبل بداية الطلب وبتتثبت على النقلة أول ما تبدأ.
 // بعد التثبيت، تعديل العرض ما بيغيّرش النقلة. الدالة idempotent: أول نداء بس بيكتب.
-function freezeTol(code, by) {
+function freezeTol(code, by, opts) {
   ensure();
   const key = String(code || '').toUpperCase();
+  // 2026-12-15 18:20 (main): التثبيت بيتنفذ جوّه معاملة إنشاء النقلة، فمفيش BEGIN متداخل
+  const inTx = !!(opts && opts.inTx);
   try {
     // 2026-12-15 18:12 (main): ذرّي — الشرط في الـUPDATE نفسه، فطلبين متوازيين ما يكتبوش القيمة مرتين.
     // by = مين بدأ/أنشأ النقلة. ومين اعتمد قيمة السماحية بيتسجل من العرض (العميل صاحب الطلب).
@@ -131,23 +132,25 @@ function freezeTol(code, by) {
     const approvedBy = String((of_ && of_.client) || '') || 'غير معروف';
     const at = D.now();
     let changed = 0;
-    D.tx(() => {
+    const apply = () => {
       const r = D.db.prepare('UPDATE operations SET weigh_tol=?, weigh_tol_frozen_at=?, weigh_tol_frozen_by=?, weigh_tol_started_by=? WHERE code=? AND weigh_tol_frozen_at IS NULL').run(val, at, approvedBy, String(by || 'system'), key);
       changed = (r && r.changes) || 0;
-      if (changed) { try { D.audit(String(by || 'system'), 'weigh_tol_frozen', 'operations', key, { tol: val, offer: row.offer || null, approved_by: approvedBy }); } catch (e2) {} }
-    });
+      // 2026-12-15 18:20 (main): فشل التدقيق ما بيتبلعش — التثبيت كله يفشل ويتعمل rollback
+      if (changed) D.audit(String(by || 'system'), 'weigh_tol_frozen', 'operations', key, { tol: val, offer: row.offer || null, approved_by: approvedBy });
+    };
+    if (inTx) apply(); else D.tx(apply);
     return changed ? { tol: val, at: at, approved_by: approvedBy, started_by: String(by || 'system') } : null;
   } catch (e) { throw Object.assign(new Error('مش قادر أثبت سماحية النقلة ' + key + ': ' + (e && e.message ? e.message : e)), { status: 500 }); }
 }
 
-// نسبة السماح الفعلية للنقلة: من النقلة، وإلا من الطلب، وإلا الافتراضي
+// نسبة السماح الفعلية للنقلة: من التثبيت، وإلا من العرض، وإلا صفر (مفيش افتراضي)
 function tolOf(o) {
   // 2026-12-15 18:12 (main): مصدر واحد للسماحية = القيمة المثبتة على النقلة. التذكرة والبوابة بيقروا من هنا.
   // لو النقلة متثبتة، الرقم المثبت هو المرجع حتى لو صفر، ومفيش رجوع للعرض أبدًا.
   if (o && o.weigh_tol_frozen_at) { const tf = nn(o.weigh_tol); return tf != null ? tf : 0; }
   const t = nn(o && o.weigh_tol); if (t != null && t > 0) return t;
   const of_ = offerRow(o && o.offer); const t2 = nn(of_ && of_.weigh_tol);
-  return t2 != null && t2 > 0 ? t2 : DEFAULT_TOL;
+  return t2 != null && t2 > 0 ? t2 : 0;
 }
 const BASIS = ['وزن', 'وحدات', 'الاتنين'];
 function basisOf(o) { const b = o && o.weigh_basis ? String(o.weigh_basis) : ''; return BASIS.includes(b) ? b : 'الاتنين'; }
@@ -556,4 +559,4 @@ function start() {
   timer = setInterval(run, 10 * 60 * 1000); if (timer.unref) timer.unref();
 }
 
-module.exports = { route, start, autoLock, ensure, freezeTol, W, GATE, KIND_LOAD, KIND_UNLOAD, DEFAULT_TOL, TOL_MAX, AUTO_HOURS, tolOf, diffOf };
+module.exports = { route, start, autoLock, ensure, freezeTol, W, GATE, KIND_LOAD, KIND_UNLOAD, TOL_MAX, AUTO_HOURS, tolOf, diffOf };
