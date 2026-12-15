@@ -299,7 +299,7 @@ function points(code, limit) {
 // مسارات الداشبورد: /api/sos ... (أدوار التشغيل والإدارة والمالك)
 const VIEW_ROLES = ['admin', 'executive', 'ops_mgr', 'operations', 'owner', 'fleet_mgr'];
 async function route(o) {
-  const { p, method, u, send, readBody, bad, forbid, nf } = o;
+  const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = o;   // 2026-12-15: res/url/req كانوا ناقصين من الـdestructure — كل مسارات /api/sos كانت بترمي 500
   if (p[0] !== 'sos') return false;
   if (VIEW_ROLES.indexOf(u.role) < 0 && !(u.role === 'portal')) return false;
   if (u.role === 'portal') {   // مالك/وكيل: يشوف تنبيهات عربيته هو بس

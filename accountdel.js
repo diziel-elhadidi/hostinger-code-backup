@@ -55,7 +55,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       return send(res, 200, { ok: true, id: r.id, slot, approvals: [before.appr1 || (slot === 'appr1' ? u.username : null), before.appr2 || (slot === 'appr2' ? u.username : null)].filter(Boolean) }), true;
     }
     if (method === 'POST' && p[1] === 'execute') {
-      if (!(String(u.role || '') === 'admin' || u.id === 4)) throw forbid('تنفيذ حذف الحساب للمالك أو مدير النظام بس — المدير التنفيذي بيشوف الطابور من غير تنفيذ.');   // قرار محمد 2026-12-14
+      if (!(String(u.role || '') === 'admin' || isOwnerU(u))) throw forbid('تنفيذ حذف الحساب للمالك أو مدير النظام بس — المدير التنفيذي بيشوف الطابور من غير تنفيذ.');   // قرار محمد 2026-12-14
       const b = await readBody(req, 4096);
       const r = D.db.prepare('SELECT * FROM account_delete_requests WHERE id=?').get(Number(b.id) || 0);
       if (!r) throw bad('مفيش طلب بالرقم ده.');
@@ -91,7 +91,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     if (String(b.confirm || '').trim() !== 'حذف') throw bad('للتأكيد اكتب كلمة «حذف» في الخانة.');
     const t = targetOf(u.id);
     if (!t) throw bad('مش لاقيين الحساب.');
-    if (t.user.id === 4) throw forbid('حساب المالك محمي — مش بيتمسح من هنا.');
+    if (isOwnerU(t.user) || t.user.id === 4) throw forbid('حساب المالك محمي — مش بيتمسح من هنا.');
     const ADel = require('./account-delete');
     let blocks = []; try { blocks = ADel.blocked(t.kind, t.code) || []; } catch (e) { blocks = []; }
     const dup = D.db.prepare("SELECT id, due_at FROM account_delete_requests WHERE user_id=? AND executed_at IS NULL AND status IN ('جديد','بانتظار التنفيذ') ORDER BY id DESC LIMIT 1").get(u.id);
@@ -159,6 +159,7 @@ const MANAGER_ROLES = ['admin', 'executive'];
 const KIND_OF_TYPE = { 'عميل مباشر': 'client', 'عميل باطن': 'client', 'مورد': 'supplier', 'بروكر': 'broker', 'مالك فرد': 'owner' };
 
 function managersOf(u) { return !!u && u.active && MANAGER_ROLES.includes(String(u.role || '')); }
+function isOwnerU(u) { try { return require('./itperms').isOwner(u); } catch (e) { return false; } }   // 2026-12-15: حساب المالك الحقيقي من owner_accounts، مش id ثابت
 
 function targetOf(userId) {
   const u = D.db.prepare('SELECT id,username,role,party,active FROM users WHERE id=?').get(userId);
@@ -215,7 +216,7 @@ function executeOne(r, by, opts) {
   if (!opts.forceDue && Date.parse(r.due_at || 0) > Date.now()) { out.why = 'not due yet: ' + r.due_at; return out; }
   const t = targetOf(r.user_id);
   if (!t) { out.why = 'user not found'; return out; }
-  if (t.user.id === 4) { out.why = 'owner account protected'; return out; }
+  if (isOwnerU(t.user) || t.user.id === 4) { out.why = 'owner account protected'; return out; }   // 2026-12-15: المالك الحقيقي (owner_accounts) كان مش محمي — الحماية كانت على id=4 بس
   let backup;
   try { backup = backupNow('req' + r.id); } catch (e) {
     const msg = 'backup failed: ' + (e && e.message);
