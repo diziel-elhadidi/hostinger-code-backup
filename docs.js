@@ -96,7 +96,7 @@ async function route(ctx) {
   if (!who) throw forbid('المستندات لحسابات الأطراف والسواقين');
   // السواق يرفع من رحلته: صور الشحنة، والبوليصة، وإيصالات مصروفات الطريق
   if (method === 'POST' && isDriver && !p[2]) {
-    const TR = require('./track'); if (TR.tooMany('drvdoc|' + u.id, 20)) throw bad('محاولات كتير، استنى دقيقة');
+    const TR = require('./track'); if (TR.tooMany('drvdoc|' + u.id, 60)) { const e = new Error('محاولات كتير على رفع المستندات. استنى دقيقة وجرّب تاني.'); e.status = 429; e.code = 'RATE_LIMITED'; e.en = 'Too many document uploads. Wait a minute and try again.'; throw e; }
     const b = await readBody(req, 12e6); const kinds = [KIND.road, KIND.photo, KIND.waybill, KIND.pod]; const kind = kinds.includes(b.kind) ? b.kind : null; if (!kind) { const e = bad('اختار نوع المستند. المسموح: ' + kinds.join(' / ')); e.code = 'KIND_NOT_ALLOWED'; e.en = 'Choose a document type. Allowed: Road expenses / Photo / Waybill / Proof of delivery (POD).'; throw e; }
     const o = tripsOf(K.computeAll(), who).find(x => x.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
     if (o._settled) throw bad('حساب الرحلة اتقفل');
@@ -128,7 +128,7 @@ async function route(ctx) {
     return send(res, 200, { ok: true, id }), true;
   }
   if (method === 'POST' && isPortal && !p[2]) {   // 2026-12-06: الطرف يرفع مستند على ملفه هو (بيظهر في «مستنداتي»)
-    const TR = require('./track'); if (TR.tooMany('pdoc|' + u.id, 20)) throw bad('محاولات كتير، استنى دقيقة وجرب تاني');
+    const TR = require('./track'); if (TR.tooMany('pdoc|' + u.id, 60)) { const e = new Error('محاولات كتير على رفع المستندات. استنى دقيقة وجرّب تاني.'); e.status = 429; e.code = 'RATE_LIMITED'; e.en = 'Too many document uploads. Wait a minute and try again.'; throw e; }
     const b = await readBody(req, 9e6);
     // قرار محمد 2026-12-13: صور البضاعة اللي العميل بيصوّرها تتربط بالطلب نفسه (كود الطلب في b.code)، مش بملف الطرف
     const ocode = String(b.code || '').trim().toUpperCase();

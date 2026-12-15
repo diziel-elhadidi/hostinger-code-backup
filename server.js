@@ -134,7 +134,8 @@ const META_CACHE = new Map();   // h58: /api/meta جاهز ومضغوط لكل �
 const dropMeta = (uid) => { for (const k of META_CACHE.keys()) if (k.startsWith(String(uid) + '|')) META_CACHE.delete(k); };   // h59: تفعيل/إيقاف التحقق بخطوتين مش بيزوّد نسخة البيانات، فلازم نمسح كاش المستخدم بنفسنا
 const gzSend = (s) => { try { return require('zlib').gzipSync(s, { level: 1 }); } catch { return null; } };
 const send = (res, status, body, headers = {}) => {
-  if (res.headersSent || res.writableEnded) { try { return res.end(); } catch (e) { return; } }   // EX-135 (2026-12-12): مايتكتبش هيدر مرتين — ده اللي كان بيوقّع العملية كلها
+  if (res.headersSent || res.writableEnded) { try { return res.end(); } catch (e) { return; } }
+  if (status === 429) { try { require('./ratelog').note(res.req && res.req.url, body); } catch (e) { } headers = Object.assign({ 'Retry-After': '60' }, headers); if (typeof body === 'object' && body) { if (!body.code) body.code = 'RATE_LIMITED'; if (!body.error_en) body.error_en = 'Too many requests. Wait a minute and try again.'; if (!body.error) body.error = 'محاولات كتير. استنى دقيقة وجرّب تاني.'; } }   // EX-135 (2026-12-12): مايتكتبش هيدر مرتين — ده اللي كان بيوقّع العملية كلها
   const isStr = typeof body === 'string';
   if (!isStr && body && typeof body === 'object' && body.error && !body.error_en) { try { const _t = require('./errtext').en(body.error) || (require('./imgsrc').EN || {})[body.error]; body.error_en = _t || 'Something went wrong. Try again, and contact support if it keeps happening.'; } catch (e) { } }   // error_en (2026-12-15 — قرار محمد): نسخة إنجليزية جنب كل رسالة خطأ للمستخدم
   const s = isStr ? body : JSON.stringify(body);
