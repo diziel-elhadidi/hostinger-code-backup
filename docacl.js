@@ -10,7 +10,7 @@
 const D = require('./db');
 const NT = require('./notify');
 
-const LICENSE_KINDS = ['رخصة قيادة', 'رخصة عربية', 'رخصة مقطورة', 'رخصة القيادة', 'رخصة العربية', 'رخصة المقطورة', 'driver_national_id', 'بطاقة الرقم القومي', 'صورة الرقم القومي', 'صورة البطاقة', 'الرقم القومي', 'التأمين'];   // 2026-12-15: الصيغتين بأداة وبدونها — التسجيل بيكتب «رخصة القيادة» والقايمة القديمة كانت «رخصة قيادة» فالمسار المحكوم ماكانش بيتطابق   // 2026-12-15 (قرار محمد): صورة الرقم القومي بقت مستند محكوم زي الرخصة
+const LICENSE_KINDS = ['رخصة قيادة', 'رخصة عربية', 'رخصة مقطورة', 'رخصة القيادة', 'رخصة العربية', 'رخصة المقطورة', 'driver_national_id', 'بطاقة الرقم القومي', 'صورة الرقم القومي', 'صورة البطاقة', 'الرقم القومي', 'التأمين', 'رخصة عربية — وش', 'رخصة عربية — ضهر', 'صورة العربية — أمامي', 'صورة العربية — خلفي', 'صورة العربية — جانب', 'صورة العربية — لوحة', 'توكيل', 'إثبات ملكية'];   // 2026-12-15: أنواع ملف العربية الأربعة (قرار محمد)   // 2026-12-15: الصيغتين بأداة وبدونها — التسجيل بيكتب «رخصة القيادة» والقايمة القديمة كانت «رخصة قيادة» فالمسار المحكوم ماكانش بيتطابق   // 2026-12-15 (قرار محمد): صورة الرقم القومي بقت مستند محكوم زي الرخصة
 const CAP_HOURS = 72, DEF_HOURS = 24;
 const isLic = (a) => !!a && LICENSE_KINDS.includes(String(a.kind || ''));
 const isAdmin = (u) => u.role === 'admin' || require('./itperms').isOwner(u);
@@ -62,6 +62,10 @@ function onTripUser(u, op) {
 // بوابة المسار القديم /api/docs/:id/file. بترجع true لو ردّت هي، أو بتعدي (undefined) لو المستند مش رخصة.
 // 2026-12-15 (قرار محمد): مين يشوف المستند — الأوبريشن الكل، المالك والوكيل مستندات عربياتهم وسواقينهم، والعميل طول الرحلة بس
 const VIEW_ROLES = ['admin', 'executive', 'operations', 'ops_mgr'];
+// 2026-12-15 (قرار محمد): التوكيل وإثبات الملكية مش لكل من يقرا ملف العربية — للأدمن والتنفيذي والتشغيل بس.
+// data و reviewer مالهمش لازمة في مستندات قانونية. والتوكيل بيظهر للوكيل المربوط بالعربية، مش للمالك.
+const RESTRICTED_KINDS = ['توكيل', 'إثبات ملكية'];
+const AGENCY_KIND = 'توكيل';
 const CLIENT_KINDS = ['رخصة قيادة', 'رخصة القيادة', 'رخصة عربية', 'رخصة العربية', 'رخصة مقطورة', 'رخصة المقطورة', 'التأمين', 'driver_national_id', 'بطاقة الرقم القومي', 'صورة الرقم القومي', 'صورة البطاقة', 'الرقم القومي'];
 const OPEN_TRIP = (op) => !!op && !op.closed_at && ['', 'جاري التنفيذ'].includes(String(op.status || ''));
 function truckParties(truck) {
@@ -98,6 +102,13 @@ function canViewDoc(a, u) {
   if (!a || !u) return { ok: false, why: 'none' };
   const role = String(u.role || '');
   if (VIEW_ROLES.includes(role) || isAdmin(u)) return { ok: true, why: 'staff' };
+  if (RESTRICTED_KINDS.includes(String(a.kind || ''))) {
+    if (String(a.kind || '') === AGENCY_KIND && ['portal', 'agent'].includes(role)) {
+      const pc0 = String(u.party || '');
+      if (pc0 && String(a.entity || '') === 'trucks') { const pp = truckParties(String(a.ref_code || '')); if (pp.agents.includes(pc0)) return { ok: true, why: 'agency_agent' }; }
+    }
+    return { ok: false, why: 'restricted' };
+  }
   const ow = ownerOf(a);
   if (ow.driver && ow.driver === driverCodeOf(u)) return { ok: true, why: 'self' };
   const pc = String(u.party || '');
@@ -126,6 +137,7 @@ function legacyGate({ u, a, ip, forbid, send, res }) {
   }
   logRow({ user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: ow.ref, action: 'denied', platform: String(u.role || ''), ip: ip || null });
   const isClientKind = String(u.role || '') === 'portal' && CLIENT_KINDS.includes(String(a.kind || ''));
+  if (String(v.why || '') === 'restricted') throw forbid('المستند ده للأدمن والتنفيذي والتشغيل بس.');
   throw forbid(isClientKind ? 'المستند ده متاح طول الرحلة بس — النقلة خلصت أو مش شغالة.' : 'الرخصة دي محتاجة طلب موافقة. اطلبها من شاشة الرحلات وهيتبعت للإدارة.');
 }
 
@@ -316,4 +328,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
   return false;
 }
 
-module.exports = { route, legacyGate, canViewDoc, LICENSE_KINDS, isLic, ownerOf, logRow, driverCodeOf };
+module.exports = { route, legacyGate, canViewDoc, LICENSE_KINDS, RESTRICTED_KINDS, isLic, ownerOf, logRow, driverCodeOf };
