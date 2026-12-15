@@ -183,10 +183,33 @@ const kindOf = (p) => p.type.startsWith('عميل') ? 'client' : p.type === 'م�
 const LK_MINE = (c, party, kind) => (t) => !!t && (kind === 'supplier' ? t.supplier === party.code : require('./linking').ownsTruck(t.code, party.code));
 const lkDriverUsers = (code) => D.db.prepare("SELECT id FROM users WHERE active=1 AND role='driver' AND party=?").all(String(code || '')).map(r => r.id);
 const lkTrips = (c, r) => c.R.operations.filter(o => o.driver === r.driver && o.truck === r.truck).sort((a, b) => (b.start_date || '').localeCompare(a.start_date || '') || b.id - a.id);
+// 2026-12-15 (طلب تطبيق الشريك): بيانات القرار على طلب الربط — حالة وثائق السواق والعربية في نفس الرد.
+// المصدر واحد ومش حساب جديد: drvgate.gate للسواق (نفس بوابة بدء النقلة)، وحقول compute لحالة تراخيص العربية.
+// علامات بس (ok / missing / expired / expiring_soon) — مفيش صور ولا أرقام قومية كاملة في الرد.
+const DOC_STATE = (exp, alertDays, today) => {
+  const d = String(exp || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return 'missing';
+  const days = Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(String(today || '').slice(0, 10) + 'T00:00:00Z')) / 86400000);
+  if (!Number.isFinite(days)) return 'missing';
+  return days < 0 ? 'expired' : days <= (Number(alertDays) || 30) ? 'expiring_soon' : 'ok';
+};
+const DOC_ROLL = (list) => list.includes('expired') ? 'expired' : list.includes('missing') ? 'missing' : list.includes('expiring_soon') ? 'expiring_soon' : 'ok';
+const lkDocs = (c, r) => {
+  const t = c.maps.trk.get(r.truck) || {}, dr = c.maps.drv.get(r.driver) || {};
+  const al = Number((c.S || {}).alert_days) || 30, today = c.today;
+  const g = (() => { try { return require('./drvgate').gate({ driver: r.driver }, c); } catch (e) { return { ok: false, missing: [] }; } })();
+  const miss = new Set(g.missing || []);
+  const dLic = DOC_STATE(dr.license_exp, al, today), dNid = miss.has('nid') ? 'missing' : 'ok', dFace = miss.has('face') ? 'missing' : 'ok';
+  const tLic = DOC_STATE(t.head_exp, al, today), tIns = DOC_STATE(t.insurance_exp, al, today);
+  return {
+    driver: { national_id: { status: dNid }, face_photo: { status: dFace }, license: { status: dLic }, docs_status: DOC_ROLL([dNid, dFace, dLic]) },
+    truck: { license_no: t.license_no || '', license_exp: t.head_exp || null, license_status: t.license_status || '', license: { status: tLic }, insurance_exp: t.insurance_exp || null, insurance_status: tIns, docs_status: DOC_ROLL([tLic, tIns]) }
+  };
+};
 const lkView = (c, r) => { const t = c.maps.trk.get(r.truck) || {}, dr = c.maps.drv.get(r.driver) || {}; const tp = lkTrips(c, r); const uq = D.db.prepare("SELECT * FROM driver_unlinks WHERE link=? AND status IN ('pending','admin_pending') ORDER BY id DESC LIMIT 1").get(r.id);
   return { id: r.id, status: r.status, note: r.note || '', requested_at: r.requested_at || null, decided_at: r.decided_at || null, end_reason: r.end_reason || '',
-    driver: { code: r.driver, driver_code: dr.driver_code || r.driver, name: dr.display_handle || maskName(dr.name), phone_available: !!dr.phone, license_no: dr.license_no || '', license_exp: dr.license_exp || null, license_status: dr.license_status || '' },
-    truck: { code: r.truck, head_plate: t.head_plate || '', type: t.type || '', tons: t.tons ?? null }, trips_count: tp.length, last_trip: tp.length ? { code: tp[0].code, date: tp[0].start_date || null, status: tp[0].status } : null, unlink: uq ? { id: uq.id, side: uq.by_side, reason: uq.reason, admin_needed: !!uq.admin_needed } : null }; };
+    driver: Object.assign({ code: r.driver, driver_code: dr.driver_code || r.driver, name: dr.display_handle || maskName(dr.name), phone_available: !!dr.phone, license_no: dr.license_no || '', license_exp: dr.license_exp || null, license_status: dr.license_status || '' }, lkDocs(c, r).driver),
+    truck: Object.assign({ code: r.truck, head_plate: t.head_plate || '', type: t.type || '', tons: t.tons ?? null }, lkDocs(c, r).truck), trips_count: tp.length, last_trip: tp.length ? { code: tp[0].code, date: tp[0].start_date || null, status: tp[0].status } : null, unlink: uq ? { id: uq.id, side: uq.by_side, reason: uq.reason, admin_needed: !!uq.admin_needed } : null }; };
 const mineOps = (c, code, kind) => c.R.operations.filter(o => AP.isApproved(o) && (!K.TEST_FLAG(o) || (D.isTestEnv() && K.TEST_FLAG(c.maps.par.get(code) || {})))   /* TEST-FILTER: قرار مقصود — الاستثناء بيشتغل على بيئة التيست بس، على برود الطرف مايشوفش تيست */)   /* testparty-sees-own */.filter(o => kind === 'client' ? o.client === code : kind === 'supplier' ? o.supplier === code : kind === 'owner' ? (o._o1 === code || o._o2 === code) : o.broker === code)
   .sort((a, b) => (b.start_date || '').localeCompare(a.start_date || '') || b.id - a.id);
 const driverTrips = (c, code) => c.R.operations.filter(o => AP.isApproved(o) && (!K.TEST_FLAG(o) || (D.isTestEnv() && K.TEST_FLAG(c.maps.drv.get(code) || {})))   /* TEST-FILTER: نفس القرار — بيئة التيست بس */ && o.driver === code)   /* testparty-sees-own */;   // قرار Main 2026-12-10: رحلات السواق باسمه مش باسم مالك العربية
@@ -1639,7 +1662,7 @@ async function route(ctx) {
         const dr = gc.maps.drv.get(r.driver) || {}; const IMG = ['.jpg', '.jpeg', '.png', '.webp', '.pdf'];
         const files = D.db.prepare('SELECT id,kind,name,mime,size,created_at FROM attachments WHERE entity=? AND ref_code=? ORDER BY id DESC').all('drivers', r.driver).filter(a => IMG.includes(String(a.name || '').toLowerCase().slice(-4)) || IMG.includes(String(a.name || '').toLowerCase().slice(-5)));
         D.audit(u.username, 'driver_docs_view', 'drivers', r.driver, { link: r.id });
-        return send(res, 200, { link: lkView(gc, r), driver: { code: dr.code, name: maskName(dr.name), phone_available: !!dr.phone, license_no: dr.license_no || '', license_exp: dr.license_exp || null, license_status: dr.license_status || '', address: dr.address || '' }, files: files.map(a => ({ id: a.id, kind: a.kind, name: a.name, mime: a.mime })) }), true;
+        return send(res, 200, { link: lkView(gc, r), driver: Object.assign({ code: dr.code, name: maskName(dr.name), phone_available: !!dr.phone, license_no: dr.license_no || '', license_exp: dr.license_exp || null, license_status: dr.license_status || '', address: dr.address || '' }, lkDocs(gc, r).driver), truck: Object.assign({ code: r.truck, head_plate: (gc.maps.trk.get(r.truck) || {}).head_plate || '' }, lkDocs(gc, r).truck), files: files.map(a => ({ id: a.id, kind: a.kind, name: a.name, mime: a.mime })) }), true;
       }
       const mine = LK_MINE(gc, gp, gk); const rows = D.db.prepare("SELECT * FROM driver_links ORDER BY id DESC LIMIT 300").all().filter(r => mine(gc.maps.trk.get(r.truck)));
       const pick = (st) => rows.filter(r => st.includes(r.status)).map(r => lkView(gc, r));
