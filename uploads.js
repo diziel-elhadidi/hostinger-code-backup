@@ -25,6 +25,18 @@ function remember(sha, owner, entity, ref, id) {
   ensure();
   try { D.db.prepare('INSERT OR REPLACE INTO upload_hashes(sha256,owner,entity,ref_code,attachment_id,at) VALUES(?,?,?,?,?,?)').run(String(sha), String(owner), entity || null, ref || null, id || null, D.now()); } catch (e) {}
 }
+// 2026-12-15 (طلب تطبيق الشريك): قيم kind المسموحة لكل مسار — من نفس مصدر الكود
+function kinds() {
+  let D_ = [];
+  try { const src = require('node:fs').readFileSync(require('node:path').join(__dirname, 'driver.js'), 'utf8'); const m = src.match(/const OPT_DOCS = \[([^\]]+)\]/); if (m) D_ = m[1].split(',').map((x) => x.trim().replace(/^'|'$/g, '')).filter(Boolean); } catch (e) {}
+  const driver = ['رخصة قيادة', 'بطاقة / سجل تجاري', 'صورة'].concat(D_);
+  const trip = ['مصروفات طريق', 'صورة', 'بوليصة شحن', 'إثبات تسليم (POD)'];
+  return {
+    '/api/driver/profile-docs': { accepted: driver, en: { 'رخصة قيادة': 'Driving licence', 'بطاقة / سجل تجاري': 'ID / commercial register', 'صورة': 'Photo', 'شهادة تحليل مخدرات': 'Drug test certificate', 'فيش جنائي': 'Criminal record', 'تصريح دخول': 'Entry permit', 'تأشيرة': 'Visa' }, unknown: 'KIND_NOT_ALLOWED (400)' },
+    '/api/docs': { accepted: trip, en: { 'مصروفات طريق': 'Road expenses', 'صورة': 'Photo', 'بوليصة شحن': 'Waybill', 'إثبات تسليم (POD)': 'Proof of delivery (POD)' }, unknown: 'KIND_NOT_ALLOWED (400)' },
+    '/api/chat/<op>/img': { accepted: [], note: 'chat photos have no kind', unknown: 'n/a' },
+  };
+}
 function limits() { try { return require('./imgsrc').limits(); } catch (e) { return { evMb: 2, evPx: 2000, chatMb: 2, chatPx: 2000 }; } }
 async function route({ req, res, p, method, u, send, readBody, bad }) {
   if (p[0] !== 'uploads') return false;
