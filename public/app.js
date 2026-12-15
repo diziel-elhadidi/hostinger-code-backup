@@ -5504,7 +5504,7 @@ async function pageLinks(main) {
       const rows = (D0.requests || []).filter((r) => !ui.q || String(r.truck || r.driver || '').includes(ui.q)).slice(0, 200).map((r) => h('tr', {},
         h('td', {}, r.code), h('td', {}, r.kind), h('td', { dir: 'ltr' }, r.truck || r.driver || '—'),
         h('td', {}, (r.from_party || '—') + ' → ' + (r.to_party || '—')),
-        h('td', {}, r.status), h('td', {}, r.created_by || ''), h('td', {},
+        h('td', {}, r.status), h('td', {}, r.requested_by || r.requested_by_name || r.created_by || ''), h('td', {},
           r.status === 'مطلوب' ? [h('button', { class: 'btn sm', onclick: () => act('links/decide', { id: r.id, ok: true }, 'اتقبل') }, 'موافقة'),
             h('button', { class: 'btn ghost sm', onclick: () => act('links/decide', { id: r.id, ok: false }, 'اترفض') }, 'رفض')] : h('span', { class: 'muted' }, r.decision_note || '—'))));
       box.append(head, h('div', { class: 'card', style: 'padding:10px' }, h('b', {}, 'طلبات الربط (' + (D0.requests || []).length + ')'),

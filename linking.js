@@ -59,6 +59,11 @@ function ensure() {
       if (!cols.has(c)) D.db.exec(`ALTER TABLE supplier_change_requests ADD COLUMN ${c} ${t}`);
     }
   } catch (e) {}
+  // 2026-12-15 (قرار main): مين بعت طلب الربط — الاسم والنوع. from_party كان بيتكتب بالطرف التاني فمصدر الطلب بيضيع.
+  try {
+    const lrc = new Set(D.db.prepare('PRAGMA table_info(link_requests)').all().map((c) => c.name));
+    for (const c of ['requested_by_name', 'requested_by_type']) if (!lrc.has(c)) D.db.exec(`ALTER TABLE link_requests ADD COLUMN ${c} TEXT`);
+  } catch (e) {}
   ready = true;
 }
 
@@ -72,6 +77,22 @@ const nextCode = (tbl, prefix) => {
 };
 const partyOf = (code) => { try { return D.db.prepare('SELECT code,name,type FROM parties WHERE code=?').get(code) || null; } catch (e) { return null; } };
 const truckOf = (code) => { try { return D.db.prepare('SELECT code,owner1,owner2,supplier,agent,head_plate FROM trucks WHERE code=?').get(code) || null; } catch (e) { return null; } };
+// 2026-12-15 (قرار main): نوع الطالب على طلب الربط — مالك / وكيل / سواق / عميل / موظف
+const PARTY_KIND_AR = { 'مالك فرد': 'مالك', 'مورد': 'وكيل', 'عميل مباشر': 'عميل' };
+function requesterType(kind, truck, driver, user) {
+  const role = String((user && user.role) || '');
+  try {
+    if (role && !['portal', 'driver', 'agent'].includes(role)) return 'موظف';
+    if (truck && isRealOwner(truck, user)) return 'مالك';
+    const ag = truck ? activeAgentOf(truck) : '';
+    if (ag && user && String(user.party || '') === String(ag)) return 'وكيل';
+    if (role === 'driver') return 'سواق';
+    const p = partyOf(user && user.party);
+    const t = p ? PARTY_KIND_AR[String(p.type || '')] : '';
+    if (t) return t;
+  } catch (e) {}
+  return role === 'portal' ? 'عميل' : (role || '');
+}
 // 2026-12-15: الوكيل الفعّال على العربية — عمود trucks أولاً، وبعده الربط المفعّل في truck_agents (المسار الجديد)
 function activeAgentOf(truck) {
   try {
@@ -127,9 +148,13 @@ function requestLink({ kind, truck, driver, to_party, side, note, user, ip }) {
   const code = nextCode('link_requests', 'LK');
   const at = now();
   const rid = 'linkreq-' + code;
-  const id = Number(D.db.prepare(`INSERT INTO link_requests(code,kind,truck,driver,from_party,to_party,side,status,reason,created_at,created_by,request_id)
-    VALUES(?,?,?,?,?,?,?,'مطلوب',?,?,?,?)`).run(code, kind, truck || null, driver || null, side === 'staff' ? null : (to_party || null), to_party || null, side || null, String(note || '').slice(0, 300), at, user.username, rid).lastInsertRowid);
-  logIt({ action: 'link_request', entity: 'link_requests', entity_id: String(id), before: null, after: { code, kind, truck: truck || null, driver: driver || null, status: 'مطلوب' }, detail: 'طلب ربط ' + kind, username: user.username, role: user.role, ip: ip || '-', request_id: rid });
+  // 2026-12-15 (قرار main): from_party = الطرف اللي بعت الطلب (كان بيتكتب بالطرف التاني)، والاسم والنوع بيتحفظوا مع الطلب
+  const reqParty = user && user.party ? String(user.party) : null;
+  const reqName = String((user && (user.name || user.username)) || '').trim().slice(0, 120);
+  const reqType = requesterType(kind, truck, driver, user);
+  const id = Number(D.db.prepare(`INSERT INTO link_requests(code,kind,truck,driver,from_party,to_party,side,status,reason,created_at,created_by,request_id,requested_by_name,requested_by_type)
+    VALUES(?,?,?,?,?,?,?,'مطلوب',?,?,?,?,?,?)`).run(code, kind, truck || null, driver || null, reqParty, to_party || null, side || null, String(note || '').slice(0, 300), at, user.username, rid, reqName, reqType).lastInsertRowid);
+  logIt({ action: 'link_request', entity: 'link_requests', entity_id: String(id), before: null, after: { code, kind, truck: truck || null, driver: driver || null, status: 'مطلوب', from_party: reqParty, requested_by: reqName, requested_by_type: reqType }, detail: 'طلب ربط ' + kind, username: user.username, role: user.role, ip: ip || '-', request_id: rid });
   notifySide(kind, truck, driver, to_party, 'طلب ربط جديد', `${user.name || user.username} بعت طلب ربط (${kind})${truck ? ' للعربية ' + truck : ''}.`);
   return { ok: true, id, code, status: 'مطلوب', at };
 }
@@ -256,6 +281,8 @@ function enrichRequests(rows) {
   const pc = new Map(), tc = new Map(), dc = new Map();
   const pname = (code) => { const k = String(code || ''); if (!k) return ''; if (!pc.has(k)) { let n = ''; try { const p = D.db.prepare('SELECT name FROM parties WHERE code=?').get(k); n = p ? (p.name || '') : ''; } catch (e) { n = ''; } pc.set(k, n); } return pc.get(k); };
   const dname = (code) => { const k = String(code || ''); if (!k) return ''; if (!dc.has(k)) { let n = ''; try { const d = D.db.prepare('SELECT name FROM drivers WHERE code=?').get(k); n = d ? (d.name || '') : ''; } catch (e) { n = ''; } dc.set(k, n); } return dc.get(k); };
+  const unames = new Map();
+  const who = (username) => { const k = String(username || ''); if (!k) return null; if (!unames.has(k)) { let r = null; try { r = D.db.prepare('SELECT username,name,role FROM users WHERE username=?').get(k) || null; } catch (e) { r = null; } unames.set(k, r); } return unames.get(k); };
   const tinfo = (code) => {
     const k = String(code || ''); if (!k) return { head_plate: '', trailer_plate: '' };
     if (!tc.has(k)) {
@@ -265,7 +292,15 @@ function enrichRequests(rows) {
     }
     return tc.get(k);
   };
-  return (rows || []).map((r) => Object.assign({}, r, { party_name: pname(r.from_party), to_party_name: pname(r.to_party), driver_name: dname(r.driver), kind_label: KIND_AR[r.kind] || r.kind || '', head_plate: tinfo(r.truck).head_plate, trailer_plate: tinfo(r.truck).trailer_plate }));
+  return (rows || []).map((r) => {
+    // 2026-12-15 (قرار main): الطالب في الرد — المخزّن أولاً، وبعده احتياطي من created_by للصفوف القديمة
+    const w = who(r.created_by) || {};
+    const rbName = String(r.requested_by_name || w.name || w.username || r.created_by || '').trim();
+    const staffSide = String(r.side || '') === 'staff';
+    const rbType = String(r.requested_by_type || '') || (staffSide ? 'موظف' : (w.role && !['portal', 'driver', 'agent'].includes(String(w.role)) ? 'موظف' : ''));
+    return Object.assign({}, r, { party_name: pname(r.from_party), to_party_name: pname(r.to_party), driver_name: dname(r.driver), kind_label: KIND_AR[r.kind] || r.kind || '', head_plate: tinfo(r.truck).head_plate, trailer_plate: tinfo(r.truck).trailer_plate,
+      requested_by_name: rbName, requested_by_type: rbType, requested_by: rbName ? (rbName + (rbType ? ' · ' + rbType : '')) : '' });
+  });
 }
 function myLinks(user) {
   ensure();
@@ -397,8 +432,8 @@ function agentChangeRequest({ truck, new_agent, reason, user, ip }) {
     VALUES(?,?,?,?,?,?,?,?,?,?)`).run(truck, oldAgent, new_agent, String(reason || '').slice(0, 300), 'قيد المراجعة', user.username, at, user.username, net.amount !== 0 ? 1 : 0, JSON.stringify(net)).lastInsertRowid);
   const code = nextCode('link_requests', 'LK');
   const rid = 'agentchg-' + scrId;
-  const lrId = Number(D.db.prepare(`INSERT INTO link_requests(code,kind,truck,from_party,to_party,side,status,reason,created_at,created_by,request_id,link_table,link_id)
-    VALUES(?,?,?,?,?,?,'مطلوب',?,?,?,?,'supplier_change_requests',?)`).run(code, 'agent_change', truck, oldAgent, new_agent, 'owner', String(reason || '').slice(0, 300), at, user.username, rid, scrId).lastInsertRowid);
+  const lrId = Number(D.db.prepare(`INSERT INTO link_requests(code,kind,truck,from_party,to_party,side,status,reason,created_at,created_by,request_id,link_table,link_id,requested_by_name,requested_by_type)
+    VALUES(?,?,?,?,?,?,'مطلوب',?,?,?,?,'supplier_change_requests',?,?,?)`).run(code, 'agent_change', truck, oldAgent, new_agent, 'owner', String(reason || '').slice(0, 300), at, user.username, rid, scrId, String((user.name || user.username) || '').trim().slice(0, 120), requesterType('agent_change', truck, null, user)).lastInsertRowid);
   logIt({ action: 'agent_change_request', entity: 'supplier_change_requests', entity_id: String(scrId), before: { agent: oldAgent }, after: { new_agent, net: net.amount, settle_required: net.amount !== 0 }, detail: 'طلب تغيير وكيل', username: user.username, role: user.role, ip: ip || '-', request_id: rid });
   notifySide('agent_change', truck, null, oldAgent, 'طلب تغيير وكيل', 'العربية ' + truck + ': طلب تغيير الوكيل. لازم تفضل الشباك.');
   return { ok: true, id: scrId, request_id: lrId, code, net: net.amount, settle_required: net.amount !== 0, status: 'قيد المراجعة' };
@@ -502,7 +537,7 @@ function allLinks() {
     owner_links: q('SELECT * FROM truck_owner_links ORDER BY id DESC LIMIT 500'),
     agent_links: q('SELECT * FROM truck_agent_links ORDER BY id DESC LIMIT 500'),
     driver_links: q("SELECT * FROM driver_links ORDER BY id DESC LIMIT 500"),
-    requests: q('SELECT * FROM link_requests ORDER BY id DESC LIMIT 200'),
+    requests: enrichRequests(q('SELECT * FROM link_requests ORDER BY id DESC LIMIT 200')),
     settlements: q('SELECT * FROM settlements ORDER BY id DESC LIMIT 200'),
     signs: q('SELECT * FROM settlement_signs ORDER BY id DESC LIMIT 500'),
     agent_changes: q('SELECT * FROM supplier_change_requests ORDER BY id DESC LIMIT 200'),
