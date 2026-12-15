@@ -78,7 +78,7 @@ const LOAD_CATS = [['خفيفة (أقل من 3 طن)',0],['متوسطة (3 إل�
 const DEFAULT_SETTINGS = {
   leave_days_default: 21,   // رصيد الإجازات السنوية العام (قرار المالك عبر Main)   // p54h46: مزوّد الخرايط إعداد على السيرفر (سياسة OSM) — الافتراضي OSM
   tile_url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', tile_attribution: '© OpenStreetMap', tile_max_zoom: 19,
-  wht_client_rate: 0, wht_supplier_rate: 0, vat_rate: 0.14, alert_days: 30, credit_warn: 0.7, idle_days: 30, require_2fa: true, emergency_whatsapp: '', company_name: 'الشبكة العنكبوتية للنقل البري', company_legal_form: 'وتعمل باسم ديزل', brand_name: 'ديزل',
+  wht_client_rate: 0, wht_supplier_rate: 0, vat_rate: 0.14, alert_days: 30, credit_warn: 0.7, idle_days: 30, require_2fa: true, emergency_whatsapp: '', sos_phone: '', company_name: 'الشبكة العنكبوتية للنقل البري', company_legal_form: 'وتعمل باسم ديزل', brand_name: 'ديزل',
   // بيانات المستندات المطبوعة (بوليصة النقل والاتفاقية). الشروط صياغة مبدئية تُراجَع قانونياً وتتعدل من الإعدادات.
   company_address: '', company_phone: '', company_tax_id: '', company_cr: '', quote_commission_pct: 0.1, dzl_comm_pct: 0.07, admin_fee_pct: 0.03, quote_cancel_minutes: 15, company_hours: 'مفتوح 24 ساعة طوال أيام الأسبوع',
   waybill_terms: 'الناقل مسؤول عن البضاعة من وقت استلامها حتى تسليمها للمرسل إليه بنفس الحالة والعدد أو الوزن المثبت في هذه البوليصة.\nعلى المستلم مراجعة البضاعة عند الاستلام وإثبات أي عجز أو تلف كتابةً على هذه البوليصة قبل التوقيع، ولا يُعتد بأي مطالبة لم تُثبت وقت الاستلام.\nالوزن المعتمد هو وزن ميزان التحميل ما لم يُتفق كتابةً على غير ذلك.\nالتأخير في التحميل أو التعتيق بسبب الشاحن أو المستلم يُحتسب عنه بيات حسب الاتفاق.\nلا يجوز تغيير مكان التسليم إلا بموافقة كتابية من الشركة.',

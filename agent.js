@@ -66,7 +66,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (p[1] === 'home' && method === 'GET') {
       const c = K.computeAll(); const x = stats(c, a);
       const invites = D.db.prepare('SELECT di.*, d.name AS driver_name, d.phone AS driver_phone FROM driver_invites di LEFT JOIN drivers d ON d.code=di.driver WHERE di.agent=? ORDER BY di.id DESC LIMIT 30').all(a.code);
-      return send(res, 200, { agent: agentView(a), company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', sum: x.sum, recruits: x.recruits, trips: x.trips.slice(0, 200), payouts: x.payouts.map(y => ({ amount: y.amount, date: y.date, note: y.note || '' })), signups: pendingSignups(a.code), invites }), true;
+      return send(res, 200, { agent: agentView(a), company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', sos_phone: c.S.sos_phone || '', sum: x.sum, recruits: x.recruits, trips: x.trips.slice(0, 200), payouts: x.payouts.map(y => ({ amount: y.amount, date: y.date, note: y.note || '' })), signups: pendingSignups(a.code), invites }), true;
     }
     if (p[1] === 'search' && method === 'GET') {   // بحث على السيرفر في سائقين وملاك وعربيات وطلبات الوكيل — بنفس مطبّع البحث الموحّد
       const L = require('./list'); const q = String((url.searchParams && url.searchParams.get('q')) || '').trim().slice(0, 60);

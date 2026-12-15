@@ -35,6 +35,24 @@ function allowed(u) {
   try { if (require('./itperms').isOwner(u)) return true; } catch (e) {}
   try { return !!D.isTestEnv() && String(u && u.username || '') === 'demo' && u.role === 'admin'; } catch (e) { return false; }
 }
+// 2026-12-15 (قرار محمد): البند اللي مطلوب منك انت تقدر تعلّمه خلص — مش المالك بس.
+function isOwnerU(u) { try { return require('./itperms').isOwner(u); } catch (e) { return false; } }
+function canAct(u, it) {
+  if (!u || !it) return false;
+  if (isOwnerU(u)) return true;
+  const un = String(u.username || ''), ro = String(u.role || '');
+  if (it.assignee && String(it.assignee) === un) return true;
+  if (it.assignee_role && String(it.assignee_role) === ro) return true;
+  if (Array.isArray(it.assignees) && it.assignees.map(String).indexOf(un) >= 0) return true;
+  return false;
+}
+function canSee(u, it) { return isOwnerU(u) || canAct(u, it); }
+function permsOf(u, it) {
+  const owner = isOwnerU(u), mine = canAct(u, it);
+  return { view: owner || mine, done: owner || mine, note: owner || mine, owner: owner, mine: mine && !owner,
+    allowed_ar: owner ? 'المالك: كل حاجة' : mine ? 'مطلوب منك: تعليم خلص + ملاحظة' : 'للقراءة بس' };
+}
+
 function readBody(req, limit) {
   return new Promise((resolve) => {
     let b = ''; let n = 0;
@@ -44,15 +62,18 @@ function readBody(req, limit) {
   });
 }
 
-function itemView(it) {
+function itemView(it, u) {
   const done = it.status_class === 'done' || it.done === true;
+  const p = permsOf(u || {}, it);
   return { id: it.id, title: it.title || '', q: it.q || '', status: it.status || (done ? 'خلص' : 'واقف على محمد'), done: !!done,
     since: it.since || '', blocks: it.blocks || '', note: it.note || '', notes: it.notes || [],
-    done_at: it.done_at || null, done_by: it.done_by || null };
+    done_at: it.done_at || null, done_by: it.done_by || null,
+    assignee: it.assignee || it.assignee_role || (Array.isArray(it.assignees) && it.assignees.length ? it.assignees.join(', ') : null),
+    can: { view: p.view, done: p.done, note: p.note }, allowed_ar: p.allowed_ar };
 }
 
 function page(j) {
-  const items = j.items.map(itemView);
+  const items = j.items.map((x) => itemView(x));
   const wait = items.filter((x) => !x.done).length;
   const data = JSON.stringify(items).replace(/</g, '\\u003c');
   return '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -108,11 +129,13 @@ function page(j) {
 
 async function route(ctx) {
   const { req, res, method, u, send } = ctx;
-  if (!allowed(u)) { send(res, 403, { error: 'الصفحة دي للمالك وحده' }); return true; }
+  const j0 = load();
+  const anyMine = j0.items.some((x) => canSee(u, x));
+  if (!allowed(u) && !anyMine) { send(res, 403, { error: 'مفيش بنود مطلوبة منك. الشاشة الكاملة للمالك، وبنودك بتظهر في «مهامي».', you: { username: u && u.username, role: u && u.role } }); return true; }
   if (method === 'GET') {
     const j = load();
-    const items = j.items.map(itemView);
-    if (String(req.headers.accept || '').includes('application/json') || /[?&]format=json/.test(String(req.url || ''))) { send(res, 200, { updated: j.updated, count: items.length, wait: items.filter((x) => !x.done).length, items }); return true; }
+    const items = j.items.filter((x) => canSee(u, x)).map((x) => itemView(x, u));
+    if (String(req.headers.accept || '').includes('application/json') || /[?&]format=json/.test(String(req.url || ''))) { send(res, 200, { updated: j.updated, count: items.length, wait: items.filter((x) => !x.done).length, items, you: { username: u && u.username, role: u && u.role, owner: isOwnerU(u) }, scope: isOwnerU(u) ? 'owner' : 'assignee' }); return true; }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(page(j)); return true;
   }
@@ -123,6 +146,7 @@ async function route(ctx) {
     const j = load();
     const it = j.items.find((x) => x.id === id);
     if (!it) { send(res, 404, { error: 'البند مش موجود' }); return true; }
+    if (!canAct(u, it)) { const p = permsOf(u, it); send(res, 403, { error: 'البند ده مش مطلوب منك — المسموح ليك عليه: ' + p.allowed_ar, can: { done: p.done, note: p.note }, you: { username: u && u.username, role: u && u.role } }); return true; }
     const by = String(u.username || '');
     const before = { status: it.status, status_class: it.status_class, done: itemView(it).done };
     if (action === 'done' || action === 'open') {
@@ -142,17 +166,20 @@ async function route(ctx) {
       logline({ by, action, id, title: it.title, text });
     } else { send(res, 400, { error: 'إجراء غير معروف' }); return true; }
     try { D.bump(); } catch (e) {}
-    const items = j.items.map(itemView);
-    send(res, 200, { ok: true, updated: j.updated, count: items.length, wait: items.filter((x) => !x.done).length, items }); return true;
+    const items = j.items.filter((x) => canSee(u, x)).map((x) => itemView(x, u));
+    send(res, 200, { ok: true, updated: j.updated, count: items.length, wait: items.filter((x) => !x.done).length, items, you: { username: u && u.username, role: u && u.role, owner: isOwnerU(u) }, scope: isOwnerU(u) ? 'owner' : 'assignee' }); return true;
   }
   send(res, 405, { error: 'الطريقة مش مسموحة' }); return true;
 }
 
 // قراءة للتاب «مهامي» في تطبيق الموظفين: نفس البنود بشكل اللي الشاشة بترسمه.
 function appRows(u) {
-  if (!allowed(u)) return [];
   const j = load();
-  return j.items.map(itemView).filter((x) => !x.done).map((x) => ({ id: x.id, title: x.title, type: 'المطلوب مني', due_at: x.since ? 'مستني من ' + x.since : '', ref: x.blocks ? 'بيوقف: ' + x.blocks : '', done: false, mytodo: true }));
+  return j.items.filter((x) => canSee(u, x)).map((x) => itemView(x, u)).filter((x) => !x.done).map((x) => {
+    const p = permsOf(u, x);
+    return { id: x.id, title: x.title, type: 'المطلوب مني', due_at: x.since ? 'مستني من ' + x.since : '', ref: x.blocks ? 'بيوقف: ' + x.blocks : '', done: false, mytodo: true,
+      assignee: x.assignee || null, can_done: p.done, can_note: p.note, actions: p.done ? ['done'] : [], allowed_ar: p.allowed_ar };
+  });
 }
 
-module.exports = { route, appRows, load, allowed };
+module.exports = { route, appRows, load, allowed, canAct, canSee, permsOf };
