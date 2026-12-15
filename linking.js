@@ -155,11 +155,11 @@ function requestLink({ kind, truck, driver, to_party, side, note, user, ip }) {
   const id = Number(D.db.prepare(`INSERT INTO link_requests(code,kind,truck,driver,from_party,to_party,side,status,reason,created_at,created_by,request_id,requested_by_name,requested_by_type)
     VALUES(?,?,?,?,?,?,?,'مطلوب',?,?,?,?,?,?)`).run(code, kind, truck || null, driver || null, reqParty, to_party || null, side || null, String(note || '').slice(0, 300), at, user.username, rid, reqName, reqType).lastInsertRowid);
   logIt({ action: 'link_request', entity: 'link_requests', entity_id: String(id), before: null, after: { code, kind, truck: truck || null, driver: driver || null, status: 'مطلوب', from_party: reqParty, requested_by: reqName, requested_by_type: reqType }, detail: 'طلب ربط ' + kind, username: user.username, role: user.role, ip: ip || '-', request_id: rid });
-  notifySide(kind, truck, driver, to_party, 'طلب ربط جديد', `${user.name || user.username} بعت طلب ربط (${kind})${truck ? ' للعربية ' + truck : ''}.`);
+  notifySide(kind, truck, driver, to_party, 'طلب ربط جديد', `${user.name || user.username} بعت طلب ربط (${kind})${truck ? ' للعربية ' + truck : ''}.`, 'New link request', `${user.name || user.username} sent a link request (${kind})${truck ? ' for truck ' + truck : ''}.`);
   return { ok: true, id, code, status: 'مطلوب', at };
 }
 
-function notifySide(kind, truck, driver, party, title, body) {
+function notifySide(kind, truck, driver, party, title, body, titleEn, bodyEn) {
   try {
     const NT = require('./notify');
     const ids = [];
@@ -168,7 +168,7 @@ function notifySide(kind, truck, driver, party, title, body) {
     if (truck) { const t = truckOf(truck); if (t) { [t.owner1, t.owner2, t.supplier, t.agent].filter(Boolean).forEach(push); } }
     if (driver) { try { D.db.prepare('SELECT user_id FROM drivers WHERE code=?').all(driver).forEach(r => { if (r.user_id) ids.push(r.user_id); }); } catch (e) {} }
     const uniq = [...new Set(ids)];
-    if (uniq.length) NT.safe(() => NT.notify(uniq, { title, body, url: '/app/partner/#/links', tag: 'link-' + Date.now() }));
+    if (uniq.length) NT.safe(() => NT.notify(uniq, { title, body, title_en: titleEn || null, body_en: bodyEn || null, url: '/app/partner/#/links', tag: 'link-' + Date.now() }));
   } catch (e) {}
 }
 
@@ -235,7 +235,7 @@ function decideLink({ id, ok, note, user, ip }) {
   D.db.prepare('UPDATE link_requests SET status=?, decided_by=?, decided_at=?, decision_note=?, link_table=?, link_id=? WHERE id=?')
     .run(status, user.username, at, String(note || '').slice(0, 300), linkTable, linkId, r.id);
   logIt({ action: ok ? 'link_accept' : 'link_reject', entity: 'link_requests', entity_id: String(r.id), before: { status: 'مطلوب' }, after: { status, link_table: linkTable, link_id: linkId }, detail: r.kind, username: user.username, role: user.role, ip: ip || '-', request_id: 'linkreq-' + r.code });
-  notifySide(r.kind, r.truck, r.driver, r.from_party, ok ? 'تم قبول طلب الربط' : 'تم رفض طلب الربط', 'الطلب ' + r.code + ' — ' + status);
+  notifySide(r.kind, r.truck, r.driver, r.from_party, ok ? 'تم قبول طلب الربط' : 'تم رفض طلب الربط', 'الطلب ' + r.code + ' — ' + status, ok ? 'Link request approved' : 'Link request rejected', 'Request ' + r.code + ' — ' + (ok ? 'approved' : 'rejected'));
   return { ok: true, id: r.id, code: r.code, status, link_table: linkTable, link_id: linkId };
 }
 
@@ -430,7 +430,7 @@ function grantManager({ truck, manager_party, manager_user_id, manager_name, sco
   const id = Number(D.db.prepare(`INSERT INTO truck_manager_links(truck,manager_party,manager_user_id,manager_name,scope,status,granted_by,granted_at,note,created_at,created_by,is_test)
     VALUES(?,?,?,?,?,'نشط',?,?,?,?,?,?)`).run(truck, manager_party || null, manager_user_id || null, String(manager_name || '').slice(0, 80) || null, sc, user.username, at, String(note || '').slice(0, 200), at, user.username, isT).lastInsertRowid);
   logIt({ action: 'truck_manager_grant', entity: 'truck_manager_links', entity_id: String(id), before: null, after: { truck, manager_party: manager_party || null, manager_user_id: manager_user_id || null, scope: sc }, detail: 'تفويض مدير عربية', username: user.username, role: user.role, ip: ip || '-', request_id: 'tml-' + id });
-  notifySide('manager', truck, null, manager_party, 'اتفوّضت مدير عربية', 'العربية ' + truck + ' — النطاق: ' + sc);
+  notifySide('manager', truck, null, manager_party, 'اتفوّضت مدير عربية', 'العربية ' + truck + ' — النطاق: ' + sc, 'You were delegated as truck manager', 'Truck ' + truck + ' — scope: ' + sc);
   return { ok: true, id, truck, scope: sc, status: 'نشط', granted_at: at };
 }
 function revokeManager({ id, reason, user, ip }) {
@@ -463,7 +463,7 @@ function agentChangeRequest({ truck, new_agent, reason, user, ip }) {
   const lrId = Number(D.db.prepare(`INSERT INTO link_requests(code,kind,truck,from_party,to_party,side,status,reason,created_at,created_by,request_id,link_table,link_id,requested_by_name,requested_by_type)
     VALUES(?,?,?,?,?,?,'مطلوب',?,?,?,?,'supplier_change_requests',?,?,?)`).run(code, 'agent_change', truck, oldAgent, new_agent, 'owner', String(reason || '').slice(0, 300), at, user.username, rid, scrId, String((user.name || user.username) || '').trim().slice(0, 120), requesterType('agent_change', truck, null, user)).lastInsertRowid);
   logIt({ action: 'agent_change_request', entity: 'supplier_change_requests', entity_id: String(scrId), before: { agent: oldAgent }, after: { new_agent, net: net.amount, settle_required: net.amount !== 0 }, detail: 'طلب تغيير وكيل', username: user.username, role: user.role, ip: ip || '-', request_id: rid });
-  notifySide('agent_change', truck, null, oldAgent, 'طلب تغيير وكيل', 'العربية ' + truck + ': طلب تغيير الوكيل. لازم تفضل الشباك.');
+  notifySide('agent_change', truck, null, oldAgent, 'طلب تغيير وكيل', 'العربية ' + truck + ': طلب تغيير الوكيل. لازم تفضل الشباك.', 'Agent change request', 'Truck ' + truck + ': agent change requested — keep the link window open.');
   return { ok: true, id: scrId, request_id: lrId, code, net: net.amount, settle_required: net.amount !== 0, status: 'قيد المراجعة' };
 }
 
@@ -492,7 +492,7 @@ function agentChangeDecide({ id, ok, note, user, ip }) {
     } catch (e) {}
   }
   logIt({ action: ok ? 'agent_change_accept' : 'agent_change_reject', entity: 'supplier_change_requests', entity_id: String(r.id), before: { status: 'قيد المراجعة', agent: r.old_supplier }, after: { status, new_agent: r.new_supplier, net: amount }, detail: 'قرار فض الشباك', username: user.username, role: user.role, ip: ip || '-', request_id: 'agentchg-' + r.id });
-  notifySide('agent_change', r.truck, null, r.requested_by, ok ? 'تم تغيير الوكيل' : 'رفض تغيير الوكيل', 'العربية ' + r.truck + ' — ' + status);
+  notifySide('agent_change', r.truck, null, r.requested_by, ok ? 'تم تغيير الوكيل' : 'رفض تغيير الوكيل', 'العربية ' + r.truck + ' — ' + status, ok ? 'Agent changed' : 'Agent change rejected', 'Truck ' + r.truck + ' — ' + (ok ? 'changed' : 'rejected'));
   return { ok: true, id: r.id, status, net: amount };
 }
 
@@ -514,7 +514,7 @@ function createSettlement({ truck, agent_change_id, amount, currency, note, user
     VALUES(?,?,?,?,?,?,'بانتظار الطرفين',?,?,?,?,?)`).run(code, truck, owner, agent, amt, (net.mixed ? String(currency || 'EGP') : (net.currency || 'EGP')), JSON.stringify(net), agent_change_id || null, String(note || '').slice(0, 300), at, user.username).lastInsertRowid);
   if (agent_change_id) { try { D.db.prepare('UPDATE supplier_change_requests SET settle_id=?, settle_required=1 WHERE id=?').run(id, agent_change_id); } catch (e) {} }
   logIt({ action: 'settlement_create', entity: 'settlements', entity_id: String(id), before: null, after: { code, truck, owner, agent, amount: amt, currency: net.currency }, detail: 'إنشاء مخالصة', username: user.username, role: user.role, ip: ip || '-', request_id: 'stl-' + id });
-  notifySide('settlement', truck, null, agent, 'مخالصة بانتظار توقيعك', 'مخالصة ' + code + ' بمبلغ ' + amt + ' — محتاجة ضغطتك.');
+  notifySide('settlement', truck, null, agent, 'مخالصة بانتظار توقيعك', 'مخالصة ' + code + ' بمبلغ ' + amt + ' — محتاجة ضغطتك.', 'Settlement awaiting your signature', 'Settlement ' + code + ' for ' + amt + ' — needs your signature.');
   return { ok: true, id, code, amount: amt, currency: net.currency, status: 'بانتظار الطرفين' };
 }
 

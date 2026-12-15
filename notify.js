@@ -69,12 +69,21 @@ function notify(userIds, n) {
   let ids = [...new Set((userIds || []).map(Number).filter(Boolean))];
   if (n && n.type) { const tp = String(n.type).slice(0, 20); ids = ids.filter(id => allowed(id, tp)); }   // تفضيلات الإشعارات: نوع مقفول = مفيش تسجيل ولا push
   if (!ids.length) return 0; const now = D.now();
-  const title = String(n.title || '').slice(0, 90), body = String(n.body || '').slice(0, 220), url = String(n.url || '/').slice(0, 200), tag = n.tag ? String(n.tag).slice(0, 60) : null;
+  // 2026-12-15 (قرار محمد): كل إشعار عربي + إنجليزي. لو الطلب جاي بـAccept-Language: en بنبعت الإنجليزي في title/body.
+  let title = String(n.title || '').slice(0, 90), body = String(n.body || '').slice(0, 220);
+  const url = String(n.url || '/').slice(0, 200), tag = n.tag ? String(n.tag).slice(0, 60) : null;
+  let titleEn = n.title_en ? String(n.title_en).slice(0, 90) : null, bodyEn = n.body_en ? String(n.body_en).slice(0, 220) : null;
+  try { const T = require('./notifytext'); if (!titleEn) titleEn = T.en(title); if (!bodyEn) bodyEn = T.en(body); } catch (e) {}
+  let _lang = 'ar'; try { _lang = (require('./db').reqCtx.getStore() || {}).lang || 'ar'; } catch (e) { _lang = 'ar'; }
+  if (_lang === 'en') { if (titleEn) title = titleEn; if (bodyEn) body = bodyEn; }
   const kind = n.kind ? String(n.kind).slice(0, 30) : null, rt = n.ref_type ? String(n.ref_type).slice(0, 30) : null, rc = n.ref_code ? String(n.ref_code).slice(0, 40) : null;
-  const ins = D.db.prepare('INSERT INTO notifications(user_id,title,body,url,tag,at,kind,ref_type,ref_code) VALUES(?,?,?,?,?,?,?,?,?)'); for (const id of ids) ins.run(id, title, body, url, tag, now, kind, rt, rc);
+  try { const _c = D.db.prepare('PRAGMA table_info(notifications)').all().map((r) => r.name);
+    if (_c.indexOf('title_en') < 0) D.db.exec("ALTER TABLE notifications ADD COLUMN title_en TEXT NOT NULL DEFAULT ''");
+    if (_c.indexOf('body_en') < 0) D.db.exec("ALTER TABLE notifications ADD COLUMN body_en TEXT NOT NULL DEFAULT ''"); } catch (e) {}
+  const ins = D.db.prepare('INSERT INTO notifications(user_id,title,body,title_en,body_en,url,tag,at,kind,ref_type,ref_code) VALUES(?,?,?,?,?,?,?,?,?,?,?)'); for (const id of ids) ins.run(id, title, body, titleEn || '', bodyEn || '', url, tag, now, kind, rt, rc);
   const dtype = rt || typeFromUrl(url) || (kind || null);   // نوع الكيان: order/trip/chat/contract/doc
   const dcode = rc || codeFromTag(tag) || codeFromUrl(url) || null;   // كود الكيان: ORD-… / OP-… / OC-…
-  const payload = { title, body, url, tag, type: dtype, code: dcode, kind };
+  const payload = { title, body, title_en: titleEn || null, body_en: bodyEn || null, lang: _lang, url, tag, type: dtype, code: dcode, kind };
   const subs = D.db.prepare(`SELECT * FROM push_subs WHERE user_id IN (${ids.map(() => '?').join(',')})`).all(...ids);
   if (subs.length) setImmediate(() => { for (const s of subs) push(s, payload).catch(() => {}); });
   try { FCM.push(ids, payload); } catch (e) { console.error('fcm push:', e && e.message); }
