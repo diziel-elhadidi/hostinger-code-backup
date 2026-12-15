@@ -168,12 +168,12 @@ function decideLink({ id, ok, note, user, ip }) {
     if (r.kind === 'agent_truck') {
       linkTable = 'truck_agent_links';
       linkId = Number(D.db.prepare(`INSERT INTO truck_agent_links(truck,agent_party,kind,status,requested_by_side,requested_by_user,requested_at,decided_by_user,decided_at,created_at,created_by)
-        VALUES(?,?,?,'نشط',?,?,?,?,?,?,?)`).run(r.truck, r.to_party, (t && [t.owner1, t.owner2].filter(Boolean).includes(r.to_party)) ? 'ملكه' : 'ملك غيره', r.side, r.created_by, r.created_at, user.username, at, at, user.username).lastInsertRowid);
+        VALUES(?,?,?,'نشط',?,?,?,?,?,?,?)`).run(r.truck, r.to_party, (t && [t.owner1, t.owner2].filter(Boolean).includes(r.to_party)) ? 'ملكه' : 'ملك غيره', r.side, r.created_by, r.created_at, user.username, at, at, r.created_by).lastInsertRowid);
       try { D.update('trucks', r.truck, { supplier: r.to_party }, user.username); } catch (e) {}
     } else if (r.kind === 'owner_truck') {
       linkTable = 'truck_owner_links';
       linkId = Number(D.db.prepare(`INSERT INTO truck_owner_links(truck,owner_party,share_pct,status,requested_by_side,requested_by_user,requested_at,decided_by_user,decided_at,created_at,created_by)
-        VALUES(?,?,100,'نشط',?,?,?,?,?,?,?)`).run(r.truck, r.to_party, r.side, r.created_by, r.created_at, user.username, at, at, user.username).lastInsertRowid);
+        VALUES(?,?,100,'نشط',?,?,?,?,?,?,?)`).run(r.truck, r.to_party, r.side, r.created_by, r.created_at, user.username, at, at, r.created_by).lastInsertRowid);
       try { const tt = truckOf(r.truck); if (tt && !tt.owner1) D.update('trucks', r.truck, { owner1: r.to_party }, user.username); } catch (e) {}
     } else if (r.kind === 'driver_truck') {
       linkTable = 'driver_links';
@@ -201,6 +201,16 @@ function endLink({ linkTable, id, reason, user, ip }) {
     D.db.prepare("UPDATE driver_links SET status='ended', ended_by=?, ended_at=?, end_reason=? WHERE id=?").run(user.username, at, String(reason || '').slice(0, 200), r.id);
   } else {
     D.db.prepare(`UPDATE "${linkTable}" SET status='منتهي', ended_by=?, ended_at=?, end_reason=? WHERE id=?`).run(user.username, at, String(reason || '').slice(0, 200), r.id);
+  }
+  // 2026-12-15: إنهاء ربط وكيل لازم يشيل أثره على العربية — supplier كان فاضل بيشاور على الوكيل القديم
+  if (linkTable === 'truck_agent_links') {
+    try {
+      const t = D.getRow('trucks', r.truck) || {};
+      if (String(t.supplier || '') === String(r.agent_party || '')) {
+        const other = D.db.prepare("SELECT agent_party FROM truck_agent_links WHERE truck=? AND status='نشط' AND id<>? ORDER BY id DESC LIMIT 1").get(r.truck, r.id);
+        D.update('trucks', r.truck, { supplier: other ? other.agent_party : null }, user.username);
+      }
+    } catch (e) { try { console.error('endLink supplier revert fail: ' + e.message); } catch {} }
   }
   logIt({ action: 'link_end', entity: linkTable, entity_id: String(r.id), before, after: { status: 'منتهي', reason: String(reason || '') }, detail: 'إنهاء ربط', username: user.username, role: user.role, ip: ip || '-', request_id: 'linkend-' + linkTable + '-' + r.id });
   return { ok: true, id: r.id, status: 'منتهي' };
