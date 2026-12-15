@@ -845,7 +845,7 @@ async function route(ctx) {
         else if (_up && _up !== 'أوراق ورقية' && _up !== 'واتساب + توقيع إلكتروني') throw bad('أوراق التفريغ: القيم المقبولة «أوراق ورقية» أو «واتساب + توقيع إلكتروني» — و«نعم» بتتحول لأوراق ورقية، و«لا» لواتساب + توقيع إلكتروني.');
         const _cl = String(b.calc == null ? '' : b.calc).trim();
         if (_cl && !M.CALCS.includes(_cl)) throw bad('وحدة الحساب (calc): القيم المقبولة ' + M.CALCS.join(' · '));   // d43-values
-        const _known = new Set(['pickup_date', 'pickup_time', 'expenses', 'note', 'draft', 'photos', 'advance_pct_x', 'code', 'cargo_type'].concat(D.stored('offers').map(f => f.k)));   // 2026-12-14: cargo_type كود نوع البضاعة (cargo_type_other عمود على offers)
+        const _known = new Set(['pickup_date', 'pickup_time', 'expenses', 'note', 'draft', 'photos', 'advance_pct_x', 'code', 'cargo_type', 'load_confirm'].concat(D.stored('offers').map(f => f.k)));   // 2026-12-14: cargo_type كود نوع البضاعة (cargo_type_other عمود على offers)
         const _unknown = Object.keys(b).filter(k => !_known.has(k));
         if (_unknown.length) throw bad('حقول مش معروفة في الطلب: ' + _unknown.join(' · ') + '. الحقول المقبولة هي حقول الطلب المعروفة (منها calc, unit, unload_papers, need_waybill, ins_type, pay_terms) — شيل الحقل الغريب وابعت تاني.');
       }
