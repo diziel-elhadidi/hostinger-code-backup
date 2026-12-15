@@ -142,7 +142,7 @@ function driverDecide({ op: opCode, ok, note, user }) {
     // الوزن المقبول بياخد صف جزء مستقل عشان يفضل أثر التذكرة الأصلية
     const seq = partsOf(o.code, 'load').length + 1;
     D.db.prepare('INSERT INTO weigh_parts(operation,side,seq,gross,tare,net,photo,at,by,created_at,mode) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
-      .run(o.code, 'load', seq, null, null, r2(t.scale_proposed_net_kg), t.scale_proposed_photo || null, at, 'client+driver', now(), 'adjustment');
+      .run(o.code, 'load', seq, null, null, r2(t.scale_proposed_net_kg - totals(o.code).load_kg), t.scale_proposed_photo || null, at, 'client+driver', now(), 'adjustment');
   }
   D.db.prepare('UPDATE weigh_tickets SET scale_dispute_state=?, scale_driver_note=?, scale_driver_at=?, scale_driver_by=?, updated_at=? WHERE id=?')
     .run(state, String(note || '').slice(0, 300), at, user.username, at, t.id);
