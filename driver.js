@@ -52,6 +52,7 @@ const accRow = (r) => ({ id: r.id, username: r.username, active: !!r.active, mus
 
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
   if (await require('./dwell').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: العطلة — علامات السواق
+  if (await require('./weigh').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: الميزان
   const OA = require('./opsaccept');
   if (p[0] === 'driver') {
     if (!myDriver(u)) throw forbid('هذه الصفحة لحسابات السائقين فقط'); const x = context(u); if (!x) throw nf('السائق المرتبط بالحساب غير موجود'); const { c, d, ops, cur } = x;
