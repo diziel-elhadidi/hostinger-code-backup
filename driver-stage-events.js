@@ -24,7 +24,8 @@
 const STAGES = ['arrive_load', 'load_start', 'load_end', 'arrive_drop', 'unload_start', 'unload_end'];
 const ACTIONS = ['tap', 'ok', 'problem', 'upload'];
 const NEEDS_STAGE = ['stage', 'problem', 'photo'];
-const SLOTS = ['cargo', 'bol', 'weigh', 'receipts'];   // 2026-12-15: + إيصال الميزان (weigh) وإيصالات الطريق (receipts)
+// 2026-12-15: + إيصال الميزان (weigh) وإيصالات الطريق (receipts)
+const SLOTS = ['cargo', 'bol', 'weigh', 'receipts'];
 const PHOTO_STAGES = ['load_end', 'unload_end'];
 const SLOT_CAP = { cargo: 6, bol: 3 };
 const REASONS = ['الطريق مقفول','العربية عطلت','الشاحن مش جاهز','المستلم رفض الاستلام','وقفة جمارك','سبب تاني'];
