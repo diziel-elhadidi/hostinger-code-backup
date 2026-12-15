@@ -130,6 +130,15 @@ function _limitCheck(opCode) {
   const o = opOf(opCode); if (!o) return null;
   // 2026-12-15 (قرار main): قفل «النوع مش معرّف» يتحكم فيه docs_gate_enforce — الافتراضي مفتوح (تحذير بس)
   const _ENF = (() => { try { return require('./docsgate').enforce(); } catch (e) { return false; } })();
+  // 2026-12-15 (قرار main): بوابة الوزن على العربيات الشغالة بس — 414 عربية ورق مش توقف النظام
+  const _ACTIVE = (() => { try {
+    const t = String((o && o.truck) || ''); if (!t) return false;
+    const cut = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+    const open = D.db.prepare("SELECT 1 FROM operations WHERE truck=? AND COALESCE(is_test,0)=0 AND status NOT IN ('تم التسليم','مقفلة مالياً','ملغاة') LIMIT 1").get(t);
+    if (open) return true;
+    const recent = D.db.prepare("SELECT 1 FROM operations WHERE truck=? AND COALESCE(is_test,0)=0 AND COALESCE(delivery_date,start_date)>=? LIMIT 1").get(t, cut);
+    return !!recent;
+  } catch (e) { return false; } })();
   const t = totals(opCode);
   const loadKg = t.load_kg; if (!(loadKg > 0)) return { ok: true, band: 'no_weight', blocked: false, why: 'مفيش وزن تحميل مسجّل لسه.', why_en: 'No load weight recorded yet.' };
   const S = D.getSettings() || {};
@@ -141,9 +150,9 @@ function _limitCheck(opCode) {
   if (!L.gross_kg) missing.push('axle_config');
   if (!(L.empty_kg > 0)) missing.push('empty_kg');
   // (أ) نوع مش معروف للنظام = عيب كود → قفل. (ب) عربية معروفة وناقصة داتا = الفعل ماشي، بس مفيش «قانوني» ولا غرامة.
-  if (!known) return { ok: !_ENF, band: 'no_legal_limit', blocked: _ENF, enforce: _ENF, verified: false, basis: 'no_legal_limit', allowed_basis: null, load_kg: loadKg, missing: missing,
-    message: 'النوع «' + (L.type_name || 'غير محدد') + '» مش معرّف بحد قانوني في النظام' + truckTxt + '. مش هنقول إن الوزن سليم من غير حد. راجع نوع العربية أو اختار تركيبة المحاور.' + (_ENF ? '' : ' (تنبيه: بوابة المستندات مقفولة — الوزن مسجّل، بس التحقق من الحد مش مفعّل.)'),
-    message_en: 'This truck type has no legal limit defined in the system, so the load cannot be approved. Review the truck type or set an axle configuration.' + (_ENF ? '' : ' (Note: the documents gate is off — the weight is recorded but the limit is not enforced.)') };
+  if (!known) return { ok: !(_ENF && _ACTIVE), band: 'no_legal_limit', blocked: _ENF && _ACTIVE, enforce: _ENF, active_truck: _ACTIVE, verified: false, basis: 'no_legal_limit', allowed_basis: null, load_kg: loadKg, missing: missing,
+    message: 'النوع «' + (L.type_name || 'غير محدد') + '» مش معرّف بحد قانوني في النظام' + truckTxt + '. مش هنقول إن الوزن سليم من غير حد. راجع نوع العربية أو اختار تركيبة المحاور.' + (_ENF ? (_ACTIVE ? '' : ' (العربية مش شغالة في آخر ٩٠ يوم — الوزن مسجّل، والبيانات تتعبّى وقت التسجيل.)') : ' (تنبيه: بوابة المستندات مقفولة — الوزن مسجّل، بس التحقق من الحد مش مفعّل.)'),
+    message_en: 'This truck type has no legal limit defined in the system, so the load cannot be approved. Review the truck type or set an axle configuration.' + (_ENF ? (_ACTIVE ? '' : ' (The truck has not run in the last 90 days — the weight is recorded and the data can be completed at registration.)') : ' (Note: the documents gate is off — the weight is recorded but the limit is not enforced.)') };
   if (missing.length) return { ok: true, band: 'unverified', blocked: false, verified: false, basis: 'incomplete_data', allowed_basis: L.basis_src, load_kg: loadKg, missing: missing, fee_egp: 0,
     message: 'مش قادرين نتحقق من الحد — بيانات العربية ناقصة (' + (missing.indexOf('axle_config') >= 0 ? 'تركيبة المحاور' : '') + (missing.length === 2 ? ' و' : '') + (missing.indexOf('empty_kg') >= 0 ? 'الوزن الفارغ' : '') + '). سجّلهم من «أسطولي» عشان المقارنة تشتغل. مفيش غرامة محسوبة على وزن غير متحقق منه.',
     message_en: 'The limit cannot be verified because the truck data is incomplete (' + (missing.indexOf('axle_config') >= 0 ? 'axle configuration' : '') + (missing.length === 2 ? ' and ' : '') + (missing.indexOf('empty_kg') >= 0 ? 'empty weight' : '') + '). Record them in My Fleet so the comparison works. No fee is computed on an unverified weight.' };
