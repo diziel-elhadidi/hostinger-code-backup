@@ -55,6 +55,38 @@ const NUMT = D.NUM;
 
 class HttpErr extends Error { constructor(code, msg) { super(msg); this.status = code; } }
 const bad = (m) => new HttpErr(400, m), forbid = (m = 'غير مسموح لك بهذه العملية') => new HttpErr(403, m), nf = (m = 'غير موجود') => new HttpErr(404, m);
+// 2026-12-15 (قاعدة محمد عبر main): 404 للوجود، 403 للصلاحية — والرسالة توجيهية: تقول الصلاحية بالاسم والخطوة الجاية
+const PERM_NAMES = {
+  'portal/collections': { ar: 'الحسابات والأسعار', en: 'Accounts and prices' },
+  'portal/statement': { ar: 'الحسابات والأسعار', en: 'Accounts and prices' },
+  'portal/credit-limit': { ar: 'الحسابات والأسعار', en: 'Accounts and prices' },
+  'portal/payments': { ar: 'الحسابات', en: 'Accounts' },
+  'portal/dues': { ar: 'الحسابات', en: 'Accounts' },
+  'portal/team': { ar: 'إدارة موظفي المؤسسة', en: 'Managing company staff' },
+  'portal/fuel': { ar: 'محفظة الوقود', en: 'Fuel wallet' },
+  'portal/quotes': { ar: 'عروض الأسعار', en: 'Price quotes' },
+  'agent': { ar: 'تطبيق الوكيل', en: 'Agent app' },
+  'driver': { ar: 'تطبيق السائق', en: 'Driver app' },
+  'docs': { ar: 'المستندات', en: 'Documents' },
+  'chat': { ar: 'المحادثات', en: 'Chat' },
+  'staff': { ar: 'شاشات الموظفين', en: 'Staff screens' },
+  'admin': { ar: 'شاشات الإدارة', en: 'Admin screens' }
+};
+const ROLE_AR = { portal: 'بوابة', driver: 'سائق', agent: 'وكيل', applicant: 'متقدم', reviewer: 'مراجع', admin: 'مدير النظام', executive: 'تنفيذي' };
+function permErr(p, role) {
+  const k2 = String((p && p[0]) || '') + '/' + String((p && p[1]) || '');
+  const hit = PERM_NAMES[k2] || PERM_NAMES[String((p && p[0]) || '')] || null;
+  const r = ROLE_AR[String(role || '')] || 'حسابك';
+  const ar = hit
+    ? ('الشاشة دي محتاجة صلاحية «' + hit.ar + '». نوع حسابك الحالي «' + r + '» — كلّم مسؤول الحساب لو محتاجها.')
+    : ('الشاشة دي مش متاحة لنوع حسابك «' + r + '». كلّم مسؤول الحساب لو محتاجها.');
+  const en = hit
+    ? ('This screen needs the "' + hit.en + '" permission. Your account type is "' + r + '". Ask your account admin if you need it.')
+    : ('This screen is not available for your account type "' + r + '". Ask your account admin if you need it.');
+  const e = forbid(ar); e.code = 'FORBIDDEN'; e.en = en;
+  e.extra = { error_params: hit ? { permission: hit.ar, permission_en: hit.en, role: r } : { role: r } };
+  return e;
+}
 
 // ---------- helpers ----------
 // من برود 2026-12-07: عدادات شاشة المهام
@@ -1559,10 +1591,13 @@ async function apiInner(req, res, url) {
   const carOwner = u.role === PT.ROLE && CAR_SELF(p) && (() => { const pa = D.getRow('parties', u.party || ''); return !!pa && ['owner', 'supplier'].includes(PT.kindOf(pa)); })();   // مالك فرد: حسابه على عربيته هو، والعميل والمورد ما بيدخلوش من هنا
   // 2026-12-15 (عطل حقيقي): حساب طرف بيشتغل وكيل كان بياخد 403 على /api/agent/* — البوابة كانت بتسمح بمسارات البوابة بس
   const _agentAcct = (() => { if (u.role !== PT.ROLE) return false; try { return !!D.db.prepare('SELECT 1 AS x FROM agents WHERE own_party=? OR code=? OR user_id=? LIMIT 1').get(String(u.party || ''), String(u.party || ''), u.id); } catch (e) { return false; } })();
-  if (u.role === PT.ROLE && !(_agentAcct && p[0] === 'agent') && !['password', 'portal', 'twoway', 'assist', 'doc-requests', 'doc-view', '2fa', 'deficit', 'prayer', 'legal', 'uploads'].includes(p[0]) && !(p[0] === 'driver' && u.role === 'portal' && D.db.prepare('SELECT 1 FROM drivers WHERE user_id=?').get(u.id)) && !carOwner) throw forbid();   // حساب الطرف لا يصل إلا لمسارات البوابة — ماعدا وضع السائق لمالك مربوط بسجل سائق (p54h41)
-  if (u.role === DR.ROLE && !['password', 'driver', 'twoway', 'assist', 'doc-requests', 'doc-view', 'phone-verify', 'prayer', 'legal', 'uploads', 'docs'].includes(p[0])) throw forbid();   // p54h48: المساعد متاح لتطبيق السائق — حساب السائق لا يصل لغيره
+  // حساب الطرف لا يصل إلا لمسارات البوابة — ماعدا وضع السائق لمالك مربوط بسجل سائق (p54h41)
+  if (u.role === PT.ROLE && !(_agentAcct && p[0] === 'agent') && !['password', 'portal', 'twoway', 'assist', 'doc-requests', 'doc-view', '2fa', 'deficit', 'prayer', 'legal', 'uploads'].includes(p[0]) && !(p[0] === 'driver' && u.role === 'portal' && D.db.prepare('SELECT 1 FROM drivers WHERE user_id=?').get(u.id)) && !carOwner) throw permErr(p, u.role);
+  // p54h48: المساعد متاح لتطبيق السائق — حساب السائق لا يصل لغيره
+  if (u.role === DR.ROLE && !['password', 'driver', 'twoway', 'assist', 'doc-requests', 'doc-view', 'phone-verify', 'prayer', 'legal', 'uploads', 'docs'].includes(p[0])) throw permErr(p, u.role);
   if (u.role === OB.ROLE && !['password', 'me', 'legal', '2fa'].includes(p[0])) throw forbid('حسابك لسه بانتظار مراجعة الشركة. هيتفعّل أول ما يتراجع.');       // حساب تحت المراجعة: بياناته ومستنداته والنصوص القانونية فقط
-  if (u.role === AG.ROLE && !['password', 'agent', 'legal'].includes(p[0]) && !CAR_SELF(p)) throw forbid();    // وكيل ديزل: صفحته بس
+  // وكيل ديزل: صفحته بس
+  if (u.role === AG.ROLE && !['password', 'agent', 'legal'].includes(p[0]) && !CAR_SELF(p)) throw permErr(p, u.role);
   if (await require('./personsapi').route({ req, res, p, method, u, send, readBody, bad, forbid, nf, url })) return;   // personsapi-hook
   if (u.role === PG.ROLE && PG.gate({ p, method, u, url, res, send, readBody, bad, forbid, nf })) return;   // شريك الشركة (قرار 50289457/50300692 + اعتماد 8:04 م): المالك يمنح الشاشات والأرقام الحساسة بند بند، المنحة 90 يوم
   const ctx = { req, res, url, p, method, u, send, readBody, bad, forbid, nf, prepare };
