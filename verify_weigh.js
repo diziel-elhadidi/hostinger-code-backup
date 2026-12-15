@@ -14,16 +14,15 @@ const ok = (cond, label, extra) => { console.log((cond ? 'PASS ' : 'FAIL ') + la
 const LIM = 47000;
 console.log('--- حد 47.00 طن إجمالي (تركيبة 5 محاور) ---');
 for (const g of [49350, 51700, 58750, 61100, 62000]) {
-  const a = AX.assess(g, LIM, 'over_grace');
-  const b = AX.assess(g, LIM, 'over_legal');
-  console.log('إجمالي ' + (g / 1000).toFixed(2) + ' طن | +' + a.over_pct + '% | band=' + a.band + ' | زيادة ' + a.over_tons + ' طن | over_grace ' + a.fee_egp + ' جنيه | over_legal ' + b.fee_egp + ' جنيه');
+  const a = AX.assess(g, LIM);
+  console.log('إجمالي ' + (g / 1000).toFixed(2) + ' طن | +' + a.over_pct + '% | band=' + a.band + ' | زيادة ' + a.over_tons + ' طن | غرامة ' + a.fee_egp + ' جنيه');
 }
-ok(AX.assess(49350, LIM, 'over_grace').band === 'grace' && AX.assess(49350, LIM, 'over_grace').fee_egp === 0, '1) +5% سماح بدون غرامة');
-ok(AX.assess(51700, LIM, 'over_legal').fee_egp === 164.5 && AX.assess(51700, LIM, 'over_grace').fee_egp === 82.25, '2) +10%: over_legal=164.5 · over_grace=82.25');
-ok(AX.assess(58750, LIM, 'over_legal').fee_egp === 411.25 && AX.assess(58750, LIM, 'over_grace').fee_egp === 235.75, '3) +25%: over_legal=411.25 · over_grace=235.75');
-ok(AX.assess(61100, LIM, 'over_grace').band === 'fine', '4) +30% بالظبط غرامة مش منع');
-ok(AX.assess(62000, LIM, 'over_grace').band === 'block' && AX.assess(62000, LIM, 'over_grace').fee_egp === 0, '5) +31.9% منع');
-ok(typeof AX.assess === 'function', '6) محرّك واحد (axleload.assess) — والمود من صاحب النداء');
+ok(AX.assess(49350, LIM).band === 'grace' && AX.assess(49350, LIM).fee_egp === 0, '1) +5% إعفاء كامل — غرامة صفر');
+ok(AX.assess(51700, LIM).fee_egp === 164.5, '2) +10%: كل الزيادة 4.7×35=164.5');
+ok(AX.assess(58750, LIM).fee_egp === 411.25, '3) +25%: 11.75×35=411.25');
+ok(AX.assess(61100, LIM).band === 'fine' && AX.assess(61100, LIM).fee_egp === 493.5, '4) +30% بالظبط: 14.1×35=493.5 — غرامة مش منع');
+ok(AX.assess(62000, LIM).band === 'block' && AX.assess(62000, LIM).fee_egp === 0, '5) +31.9% منع');
+ok(AX.fineBaseMode() === 'over_legal', '6) محرّك واحد وأساس واحد: over_legal');
 
 const L0 = W.legalLimit({ truck: 'NO-SUCH-TRUCK', truck_type: 'أخرى' }, S, M);
 ok(!L0.gross_kg, '7) نوع من غير حد = قفل (fail closed)');
