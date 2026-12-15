@@ -49,7 +49,8 @@ const userById = (id) => { const r = D.db.prepare(`SELECT ${USER_COLS} FROM user
 const siteUrl = () => ((ML.config() || {}).site_url || process.env.PUBLIC_URL || 'https://ops.diziel.app').replace(/\/+$/, '');
 // msgs: [{ user, title, lines, url }] → إشعار + إيميل حسب قنوات القاعدة
 async function deliver(k, channels, msgs) {
-  let push = 0, mails = [], blocked = 0; const seenTo = new Set(), seenBad = new Set();   // EX-117d: عنوان واحد = إيميل واحد (حسابين بنفس البريد ميبعتوش مرتين)
+  // EX-117d: عنوان واحد = إيميل واحد (حسابين بنفس البريد ميبعتوش مرتين)
+  let push = 0, mails = [], blocked = 0; const seenTo = new Set(), seenBad = new Set();
   for (const m of msgs) {
     if (channels.includes('push')) push += NT.safe(() => NT.notify([m.user.id], { title: m.title, body: m.lines.join(' · '), url: m.url, tag: 'auto-' + k }));
     if (channels.includes('email') && m.user.email && ML.EMAIL_RE.test(m.user.email)) {
@@ -109,7 +110,8 @@ async function runScheduled(k, onlyUser) {
   const r = await deliver(k, c.channels, msgs); return summary(r, msgs.length);
 }
 function summary(r, n) { const parts = []; if (r.push) parts.push(`${r.push} إشعار`); if (r.mailWanted) parts.push(`${r.mail} من ${r.mailWanted} إيميل`); if (r.mailBlocked) parts.push(`${r.mailBlocked} عنوان مش بيستلم`); const sent = r.push + r.mail;
-  const ok = !r.err && !(r.mailWanted > 0 && sent === 0);   // مفيش حاجة وصلت = مش نجاح، حتى لو مفيش خطأ
+  // مفيش حاجة وصلت = مش نجاح، حتى لو مفيش خطأ
+  const ok = !r.err && !(r.mailWanted > 0 && sent === 0);
   return { ok, sent, msg: (parts.join(' · ') || `${n} رسالة`) + (r.err ? ` — خطأ الإيميل: ${r.err}` : '') }; }
 async function runEvent(k) {
   const E = EVENTS[k], c = cfgOf(k); if (!c.base) return baseline(k);
