@@ -169,7 +169,7 @@ function create(o) {
   logAct('sos_open', d.code, row, { by: u.username || d.code, role: u.role || 'driver', surface: 'driver-app', ip: o.ip || '-', detail: 'تنبيه طوارئ ' + code + (cur ? ' على النقلة ' + cur.code : ' بدون نقلة') + (late ? ' — وصل متأخر ' + lateBy + ' ثانية' : '') + (hasGeo ? ' — إحداثيات ' + place : ' — بدون إحداثيات') });
   try { D.audit(u.username || d.code, 'driver_sos', 'drivers', d.code, { sos: code, incident: incident, report: report, trip: cur ? cur.code : null, late: late, geo: hasGeo }); } catch (e) { }
 
-  return { ok: true, code: code, id: sosId, incident: incident, report: report, late: !!late, late_by_seconds: lateBy, device_at: iso(dt.ms), arrived_at: now, geo: hasGeo, status: 'open',
+  return { ok: true, code: code, id: sosId, incident: incident, report: report, report_code: report || null, driver_code: report || code, late: !!late, late_by_seconds: lateBy, device_at: iso(dt.ms), arrived_at: now, geo: hasGeo, status: 'open',
     targets: T.ids.length, targets_sent: sent, test: test, whatsapp: String(D.getSettings().emergency_whatsapp || '').replace(/\D/g, '') };
 }
 
@@ -312,7 +312,8 @@ async function route(o) {
   if (method === 'GET' && p[1]) {
     const r = D.db.prepare('SELECT * FROM driver_sos WHERE code=?').get(decodeURIComponent(p[1]));
     if (!r) throw nf('التنبيه مش موجود');
-    return send(res, 200, Object.assign({}, r, { points: points(r.code).points, status_ar: STATUS[r.status] || r.status })), true;
+    let _ph = ''; try { const _d = D.db.prepare('SELECT phone FROM drivers WHERE code=?').get(String(r.driver || '')); _ph = (_d && _d.phone) || ''; } catch (e) {}   // 2026-12-15: زرار اتصال حقيقي في شاشة الطوارئ
+    return send(res, 200, Object.assign({}, r, { driver_phone: _ph, report_code: r.report || null, points: points(r.code).points, status_ar: STATUS[r.status] || r.status })), true;
   }
   if (method === 'POST' && p[1] && p[2] === 'ack') return send(res, 200, ack(decodeURIComponent(p[1]), u)), true;
   if (method === 'POST' && p[1] && p[2] === 'close') { let b = {}; try { b = (await readBody(o.req)) || {}; } catch (e) { b = {}; } return send(res, 200, close(decodeURIComponent(p[1]), u, (b && b.note) || '')), true; }
