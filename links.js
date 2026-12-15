@@ -25,10 +25,13 @@ const rowView = (r, side) => {
 // 2026-12-15 (قرار main): العلاقة بالوكيل تتقرا من جداول الربط، مش من العمود النصي.
 // trucks.agent و drivers.agent فيهم أسماء أشخاص — أي مقارنة بكود وكيل عليهم عمرها ما تنجح.
 const AGENT_LINK_ST = ['نشط', 'مطلوب'];
+// 2026-12-15: فيه جدولين للربط — truck_agent_links (من مسار الربط) و truck_agents (من مسار تعيين الوكيل على العربية).
+// قراءة واحد بس بتخفّي عربيات مقبولة فعلاً، فبنقرا الاتنين.
 function agentTruckSet(agentCode) {
   const out = new Set(); const c = String(agentCode || '').trim();
   if (!c) return out;
   try { for (const r of D.db.prepare('SELECT truck,status FROM truck_agent_links WHERE agent_party=?').all(c)) { if (AGENT_LINK_ST.includes(String(r.status || ''))) out.add(String(r.truck)); } } catch (e) {}
+  try { for (const r of D.db.prepare('SELECT truck,status FROM truck_agents WHERE agent=?').all(c)) { if (AGENT_LINK_ST.includes(String(r.status || ''))) out.add(String(r.truck)); } } catch (e) {}
   return out;
 }
 function agentPartySet(agentCode) {
