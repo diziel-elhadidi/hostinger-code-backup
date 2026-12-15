@@ -103,7 +103,9 @@ const DEFAULT_SETTINGS = {
   load_tolerance_pct: 30,   // 2026-12-15: سقف التجاوز المدفوع في قرار 440 (نافذ) — إعداد مش ثابت
   free_load_hours: 6,
   free_unload_hours: 6,
-  dwell_hour_fee_egp: 500,
+  dwell_hour_fee_egp: 500,   // اسم داخلي قديم (بيتحسب لكل ساعة في الكود الحالي) — الاسم الواضح تحت
+  dwell_block_hours: 6,   // 2026-12-15 (تصحيح محمد): السعر بلوك 6 ساعات
+  dwell_block_fee_egp: 500,   // 500 ج لكل بلوك 6 ساعات
   dwell_fee_scope: 'per_truck',
   load_free_pct: 5,   // إعفاء من تكاليف الدراسة الفنية لحد 5%
   load_over_fee_egp: 35,   // 35 ج عن كل طن زايد شامل الضريبة (قرار 440)
