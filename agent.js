@@ -168,7 +168,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (method === 'GET' && !p[2]) {
         if (!myOps.length) return send(res, 200, { docs: [] }), true;
         const rows = D.db.prepare(`SELECT id, entity, ref_code, kind, name, size, note, created_at FROM attachments WHERE entity='operations' AND ref_code IN (${myOps.map(() => '?').join(',')}) ORDER BY id DESC LIMIT 200`).all(...myOps).filter(x => docsMod.SHIPMENT_KINDS.includes(x.kind));
-        return send(res, 200, { docs: rows.map((r) => { const _o = (() => { try { return D.db.prepare('SELECT from_place,to_place FROM operations WHERE code=?').get(String(r.ref_code || '')); } catch (e) { return null; } })(); const _l = require('./notifytext').tripLabel(_o || {}); return { id: r.id, group: 'رحلة ' + _l.ar, group_code: r.ref_code || null, group_label: { ar: 'رحلة ' + _l.ar, en: 'Trip ' + _l.en }, kind: r.kind, name: r.name, note: r.note || '', at: r.created_at, size: r.size || null }; }) }), true;
+        return send(res, 200, { docs: rows.map((r) => { const _l = require('./notifytext').tripLabelByCode(r.ref_code); return { id: r.id, group: 'رحلة ' + _l.ar, group_code: r.ref_code || null, group_label: { ar: 'رحلة ' + _l.ar, en: 'Trip ' + _l.en }, kind: r.kind, name: r.name, note: r.note || '', at: r.created_at, size: r.size || null }; }) }), true;
       }
       if (method === 'GET' && p[2] && p[3] === 'file') {
         const row = D.db.prepare("SELECT * FROM attachments WHERE id=? AND entity='operations'").get(+p[2]);
