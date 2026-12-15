@@ -92,7 +92,7 @@ function addPart({ op: opCode, side, gross, tare, photo, at, by }) {
   const id = Number(D.db.prepare('INSERT INTO weigh_parts(operation,side,seq,gross,tare,net,photo,at,by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)').run(o.code, sd, seq, g, tr, net, photo || null, atIso, by, now()).lastInsertRowid);
   const t = syncTicket(o.code);
   try { AL.log({ surface: 'api', role: 'driver', ip: '-', action: 'weigh_part_add', entity: 'weigh_parts', entity_id: String(id), before: null, after: { op: o.code, side: sd, seq, gross: g, tare: tr, net, at: atIso }, detail: 'جزء وزن ' + SIDES[sd] + ' #' + seq, username: by, request_id: 'weigh-' + o.code + '-' + sd + '-' + seq }); } catch (e) {}
-  try { require('./chat').sys(o.code, 'اتسجل وزن ' + SIDES[sd] + ' #' + seq + ': صافي ' + r2(net / 1000) + ' طن. إجمالي ' + SIDES[sd] + ' بقى ' + r2(totals(o.code).load_kg / 1000) + ' طن. الخطوة الجاية: ' + (sd === 'load' ? 'كمّل باقي أجزاء التحميل أو سجّل التفريغ لما توصل.' : 'راجع فرق الوزن واقفل النقلة من شاشة التشغيل.')); } catch (e) {}
+  try { require('./chat').sys(o.code, 'اتسجل وزن ' + SIDES[sd] + ' #' + seq + ': صافي ' + r2(net / 1000) + ' طن. إجمالي ' + SIDES[sd] + ' بقى ' + r2((sd === 'load' ? totals(o.code).load_kg : totals(o.code).unload_kg) / 1000) + ' طن. الخطوة الجاية: ' + (sd === 'load' ? 'كمّل باقي أجزاء التحميل أو سجّل التفريغ لما توصل.' : 'راجع فرق الوزن واقفل النقلة من شاشة التشغيل.')); } catch (e) {}
   return { ok: true, part_id: id, side: sd, seq, net_kg: net, totals: totals(o.code), warn: tm.warn || null, ticket: t };
 }
 
