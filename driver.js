@@ -127,10 +127,15 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const b = await readBody(req, 12e6);
       const kind = DOC_KINDS.includes(b.kind) ? b.kind : null; if (!kind) throw bad('اختار نوع المستند من القائمة');
       const expiry = okDate(b.expiry); if (expiry === null) throw bad('تاريخ الانتهاء لازم يكون بالشكل 2027-03-31');
+      const SRC = require('./imgsrc'); const _sm = SRC.meta(b);
       const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
+      let _chk = null;
+      try { _chk = SRC.verify(require('node:path').join(EX.FILES_DIR, f.stored), kind, _sm.source, d.code); }
+      catch (e) { try { require('node:fs').unlinkSync(require('node:path').join(EX.FILES_DIR, f.stored)); } catch (e2) {} throw e; }
       const prev = D.db.prepare("SELECT id FROM attachments WHERE entity='drivers' AND ref_code=? AND kind=? ORDER BY id DESC LIMIT 1").get(d.code, kind);
-      const id = D.tx(() => { const r = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,expiry) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run('drivers', d.code, kind, f.name, f.mime, f.size, f.stored, prev ? 'استبدال للمرفق #' + prev.id : 'رفع من وضع السائق', D.now(), u.username, expiry || null);
-        D.audit(u.username, prev ? 'driver_docs_replace' : 'driver_docs_upload', 'drivers', d.code, { kind, name: f.name, id: Number(r.lastInsertRowid), replaced: prev ? prev.id : undefined, expiry: expiry || undefined }); return Number(r.lastInsertRowid); });
+      const id = D.tx(() => { const r = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,expiry,source,shot_at,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run('drivers', d.code, kind, f.name, f.mime, f.size, f.stored, prev ? 'استبدال للمرفق #' + prev.id : 'رفع من وضع السائق', D.now(), u.username, expiry || null, _sm.source, _sm.shot_at, _sm.lat, _sm.lng);
+        SRC.remember(_chk && _chk.phash, kind, d.code, Number(r.lastInsertRowid));
+        D.audit(u.username, prev ? 'driver_docs_replace' : 'driver_docs_upload', 'drivers', d.code, { kind, name: f.name, id: Number(r.lastInsertRowid), replaced: prev ? prev.id : undefined, expiry: expiry || undefined, source: _sm.source }); return Number(r.lastInsertRowid); });
       D.bump(); return send(res, 200, { ok: true, id, replaced: prev ? prev.id : null }), true;
     }
     if (p[1] === 'load-photo' && method === 'POST') {

@@ -100,10 +100,11 @@ async function route(ctx) {
     const b = await readBody(req, 12e6); const kinds = [KIND.road, KIND.photo, KIND.waybill, KIND.pod]; const kind = kinds.includes(b.kind) ? b.kind : null; if (!kind) throw bad('اختار نوع المستند');
     const o = tripsOf(K.computeAll(), who).find(x => x.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
     if (o._settled) throw bad('حساب الرحلة اتقفل');
+    const SRC = require('./imgsrc'); const _sm = SRC.meta(b); SRC.check(kind, _sm.source);
     const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']); const note = String(b.note || '').trim().slice(0, 200);
     const amount = kind === KIND.road ? Number(b.amount) : null; const text = [kind === KIND.road && amount > 0 ? `المبلغ ${amount} ج.م` : '', note].filter(Boolean).join(' • ') || 'من تطبيق السائق';
-    const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, kind, f.name, f.mime, f.size, f.stored, text, D.now(), u.username).lastInsertRowid);
-    D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind, note: text }); D.bump();
+    const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,shot_at,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, kind, f.name, f.mime, f.size, f.stored, text, D.now(), u.username, _sm.source, _sm.shot_at, _sm.lat, _sm.lng).lastInsertRowid);
+    D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind, note: text, source: _sm.source }); D.bump();
     if ([KIND.waybill, KIND.pod, KIND.photo].includes(kind)) {
       const NT = require('./notify');
       NT.safe(() => {
