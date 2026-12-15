@@ -100,7 +100,7 @@ const EVENTS = {
   delivered: { items: () => K.computeAll().R.operations.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && o._pod > 0), ref: (o) => o.code,
     msgs: (o) => {
       const _L = require('./notifytext').tripLabel(o);
-      return NT.party(o.client).map(userById).filter(Boolean).map((u) => ({ user: u, title: 'شحنتك ' + _L.ar + ' اتسلمت', lines: [_L.ar, 'تاريخ التسليم: ' + (o.delivery_date || '—'), 'إثبات التسليم موجود في البوابة'], url: '/client/#/shipment/' + encodeURIComponent(o.code) }));
+      return NT.party(o.client).map(userById).filter(Boolean).map((u) => ({ user: u, title: (_L.has_route ? 'شحنتك ' + _L.ar + ' اتسلمت' : 'شحنتك اتسلمت'), lines: [_L.ar, 'تاريخ التسليم: ' + (o.delivery_date || '—'), 'إثبات التسليم موجود في البوابة'], url: '/client/#/shipment/' + encodeURIComponent(o.code) }));
     } },
 };
 function baseline(k) { const E = EVENTS[k]; if (!E) return; const ins = D.db.prepare('INSERT OR IGNORE INTO auto_sent(rule,ref,at) VALUES(?,?,?)'); const now = D.now(); D.tx(() => { for (const it of E.items()) ins.run(k, E.ref(it), now); }); saveCfg(k, { base: true }); }
