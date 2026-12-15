@@ -90,7 +90,7 @@ function ensureReviewCols(db) {
 function ensureSchema(db) {
   ensureReviewCols(db);
   db.exec(DDL);
-  try { if (!db.prepare('PRAGMA table_info(operations)').all().some((c) => c.name === 'stage_events_on')) db.exec('ALTER TABLE operations ADD COLUMN stage_events_on INTEGER DEFAULT 0'); } catch (e) {}
+  try { if (!db.prepare('PRAGMA table_info(operations)').all().some((c) => c.name === 'stage_events_on')) db.exec('ALTER TABLE operations ADD COLUMN stage_events_on INTEGER DEFAULT 0'); } catch (e) { console.error('dse ensure stage_events_on: ' + (e && e.message)); }
 }
 
 function bad(msg, code) { return { status: code || 400, json: { ok: false, error: msg } }; }
@@ -193,7 +193,7 @@ function autoOkCheck(db, trip, stage) {
   try {
     const cu = db.prepare("SELECT id, status FROM custody WHERE operation=? AND COALESCE(confirm, '') <> ?").all(code, 'مؤكدة');
     if (cu.length && CU_STAGES.indexOf(String(stage || '')) < 0) reasons.push('عهدة غير مؤكدة وبتتحسم في مرحلة غير مسموحة');
-  } catch (e) { /* جدول العهدة مش موجود في بعض النسخ */ }
+  } catch (e) { console.error('dse custody check ' + code + ': ' + (e && e.message)); }
   return { ok: reasons.length === 0, reasons: reasons };
 }
 
@@ -364,7 +364,7 @@ function stageTimesFor(db, tripCode) {
         out.times[r.stage] = r.captured_at;
         if (r.skew_s != null) out.skew_s[r.stage] = Number(r.skew_s);
       }
-    } catch (e) {}
+    } catch (e) { console.error('dse stageTimes device ' + code + ': ' + (e && e.message)); }
     for (const st of Object.keys(out.skew_s)) if (Math.abs(out.skew_s[st]) > SKEW_WARN_S) out.warn.push(st);
     return out;
   }
@@ -374,14 +374,14 @@ function stageTimesFor(db, tripCode) {
       const nm = OLD_STAGE_MAP[+r.stage]; if (!nm || out.times[nm]) continue;
       out.times[nm] = r.event_at;
     }
-  } catch (e) {}
+  } catch (e) { console.error('dse stageTimes server ' + code + ': ' + (e && e.message)); }
   return out;
 }
 
 // تفعيل المسار الجديد على رحلة: مفتاح عام في settings (stage_events_default، الافتراضي مقفول، المالك بس) أو عمود الرحلة stage_events_on
 function isActive(db, tripCode) {
   try {
-    const r = db.prepare('SELECT v FROM settings WHERE k = ?').get('stage_events_default'); let v = r ? r.v : null; try { v = JSON.parse(v); } catch (e) {}
+    const r = db.prepare('SELECT v FROM settings WHERE k = ?').get('stage_events_default'); let v = r ? r.v : null; try { v = JSON.parse(v); } catch (e) { console.error('dse default flag parse: ' + (e && e.message)); }
     if (v === true || v === 'on' || v === 1 || v === '1') return true;
     const o = db.prepare('SELECT stage_events_on FROM operations WHERE code = ?').get(String(tripCode)); return !!(o && Number(o.stage_events_on) === 1);
   } catch (e) { return false; }

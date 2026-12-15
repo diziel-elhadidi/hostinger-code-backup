@@ -64,18 +64,18 @@ function ensure() {
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     operation TEXT NOT NULL, side TEXT NOT NULL, seq INTEGER,
     gross REAL, tare REAL, net REAL, photo INTEGER, at TEXT, by TEXT, created_at TEXT)`);
-  try { D.db.exec('CREATE INDEX IF NOT EXISTS weigh_parts_op ON weigh_parts(operation, side)'); } catch (e) {}
+  try { D.db.exec('CREATE INDEX IF NOT EXISTS weigh_parts_op ON weigh_parts(operation, side)'); } catch (e) { console.error('weigh index: ' + (e && e.message)); }
   add('weigh_parts', [['mode', 'TEXT']]);
   add('weigh_parts', [['units', 'INTEGER']]);   // عدد الوحدات المسجّل مع كل حتة وزن (اختياري) — قرار محمد ٩ ديسمبر ٢٠٢٦
   add('operations', [['load_units', 'INTEGER'], ['unload_units', 'INTEGER'], ['weigh_basis', 'TEXT']]);   // أساس المطابقة لكل نقلة: وزن / وحدات / الاتنين   // gross = صافي محسوب من قائم/فارغ، net = صافي متسجل من إيصال الميزان
   ready = true;
 }
-try { setImmediate(() => { try { ensure(); } catch (e) { console.error('weighmatch ensure', e.message); } }); } catch (e) {}
+try { setImmediate(() => { try { ensure(); } catch (e) { console.error('weighmatch ensure', e.message); } }); } catch (e) { console.error('weighmatch boot ' + (e && e.message)); }
 
 // النقلة بحقولها المحسوبة (العميل والأسماء جايين من العرض مش من جدول النقلات)
 function opRow(code) {
   const key = String(code || '').trim().toUpperCase();
-  try { const c = K.computeAll(); const o = c.maps.ops.get(key); if (o) return hydrate(o); } catch (e) {}
+  try { const c = K.computeAll(); const o = c.maps.ops.get(key); if (o) return hydrate(o); } catch (e) { console.error('weigh opRow compute fallback ' + key + ': ' + (e && e.message)); }
   const raw = D.db.prepare('SELECT * FROM operations WHERE code=?' + D.noTest('operations')).get(key);
   if (raw) hydrate(raw);
   return raw;
@@ -87,20 +87,27 @@ function hydrate(o) {
     if (o.client && !o.client_name) { const p = D.db.prepare('SELECT name FROM parties WHERE code=?').get(String(o.client)); o.client_name = (p && p.name) || ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     if (o.driver && !o.driver_name) { const d = D.db.prepare('SELECT name FROM drivers WHERE code=?').get(String(o.driver)); o.driver_name = (d && d.name) || ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     if (o.truck && !o.plate) { const t = D.db.prepare('SELECT head_plate FROM trucks WHERE code=?').get(String(o.truck)); o.plate = (t && t.head_plate) || ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
-  } catch (e) {}
+  } catch (e) { console.error('weigh hydrate ' + String(o && o.code) + ': ' + (e && e.message)); }
   return o;
 }
 const tkRow = (code) => D.db.prepare('SELECT * FROM weigh_tickets WHERE operation=?').get(String(code || '').trim().toUpperCase());
-const partsOf = (code, side) => { try { return D.db.prepare('SELECT * FROM weigh_parts WHERE operation=? AND side=? ORDER BY seq, id').all(String(code), side); } catch (e) { return []; } };
+// 2026-12-15 (main): حتت الوزن بيدخل مجموع الصافي وقت الحفظ — فشل القراءة يوقف الحفظ، مش يصفر الوزن.
+const partsOf = (code, side) => {
+  try { return D.db.prepare('SELECT * FROM weigh_parts WHERE operation=? AND side=? ORDER BY seq, id').all(String(code), side); }
+  catch (e) { throw Object.assign(new Error('مش قادر أقرا حتت الوزن للنقلة ' + String(code) + ': ' + String((e && e.message) || e)), { status: 500 }); }
+};
 const sumNet = (code, side) => r2(partsOf(code, side).reduce((a, x) => a + Number(x.net || 0), 0));
 const sumUnits = (code, side) => { const p = partsOf(code, side).filter(x => x.units != null && String(x.units) !== ''); return p.length ? p.reduce((a, x) => a + Number(x.units || 0), 0) : null; };
-const verifyRow = (code) => { try { return D.db.prepare('SELECT * FROM weigh_verify WHERE operation=? ORDER BY id DESC LIMIT 1').get(String(code)) || null; } catch (e) { return null; } };
+const verifyRow = (code) => {
+  try { return D.db.prepare('SELECT * FROM weigh_verify WHERE operation=? ORDER BY id DESC LIMIT 1').get(String(code)) || null; }
+  catch (e) { throw Object.assign(new Error('مش قادر أقرا سجل التحقق للنقلة ' + String(code) + ': ' + String((e && e.message) || e)), { status: 500 }); }
+};
 const offerRow = (code) => (code ? D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(code)) : null);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
 const driverCodeOf = (u) => {   // نفس قاعدة driver.js: حساب السواق طرفه = كود السواق، وحساب البوابة بيتربط عن طريق drivers.user_id
   if (!u) return null;
   if (u.role === 'driver') return String(u.party || '') || null;
   if (u.role !== 'portal') return null;
-  try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : null; } catch (e) { return null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+  try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : null; } catch (e) { console.error('weigh driverCodeOf ' + String(u && u.id) + ': ' + (e && e.message)); return null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
 };
 const isOwner = (u) => { try { return require('./itperms').isOwner(u); } catch (e) { return false; } };
 const isDriverOf = (u, o) => !!u && u.role === 'driver' && String(driverCodeOf(u) || '') === String(o.driver || '');
@@ -258,9 +265,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
 
   // مفتاح مطابقة الميزان (الافتراضي العام): قراءة للكل، وفتح/قفل لمن له صلاحية — وكل تغيير بيتسجل في سجل التدقيق
   if (p[1] === 'gate' && method === 'GET') {
-    let on = false; try { on = D.getSettings().weigh_gate === true; } catch (e) {}
+    let on = false; try { on = D.getSettings().weigh_gate === true; } catch (e) { console.error('weigh gate read: ' + (e && e.message)); }
     let history = [];
-    try { history = D.db.prepare("SELECT at,user,action,detail FROM audit WHERE action IN ('weigh_gate_on','weigh_gate_off') ORDER BY id DESC LIMIT 6").all().map(r => ({ at: r.at, user: r.user, on: /_on$/.test(String(r.action)), note: (() => { try { return JSON.parse(r.detail || '{}').note || ''; } catch (e) { return ''; } })() })); } catch (e) {}
+    try { history = D.db.prepare("SELECT at,user,action,detail FROM audit WHERE action IN ('weigh_gate_on','weigh_gate_off') ORDER BY id DESC LIMIT 6").all().map(r => ({ at: r.at, user: r.user, on: /_on$/.test(String(r.action)), note: (() => { try { return JSON.parse(r.detail || '{}').note || ''; } catch (e) { return ''; } })() })); } catch (e) { console.error('weigh gate history: ' + (e && e.message)); }
     return send(res, 200, { on, can: canGate(u), history }), true;
   }
   if (p[1] === 'gate' && method === 'POST') {
