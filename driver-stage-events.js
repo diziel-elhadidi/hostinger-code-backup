@@ -128,13 +128,6 @@ function handleStageEvent(db, body, opts) {
   if (NEEDS_STAGE.indexOf(kind) >= 0 && STAGES.indexOf(stage) < 0) return bad('مرحلة غير معروفة: ' + stage);
   if (ACTIONS.indexOf(action) < 0) return bad('فعل غير معروف: ' + action);
 
-  // 2026-12-15 (قرار محمد): مفيش تحميل قبل قرار المالك على الإسناد — بوابة على بداية التحميل ونهايته
-  if (kind === 'stage' && (stage === 'load_start' || stage === 'load_end')) {
-    let _blk = null;
-    try { _blk = require('./agentassign').blockedForLoad(trip); } catch (e) { _blk = null; }
-    if (_blk === 'pending_owner') return { status: 409, json: { ok: false, blocked: 'owner_decision_pending', error: 'الرحلة مستنية قرار المالك على الإسناد — مفيش تحميل قبل الموافقة' } };
-    if (_blk === 'rejected') return { status: 409, json: { ok: false, blocked: 'owner_rejected', error: 'المالك رفض الإسناد — مفيش تحميل' } };
-  }
   if (kind === 'problem' && REASONS.indexOf(String(body.payload && body.payload.reason || '')) < 0) return bad('سبب المشكلة لازم يكون من القايمة: ' + REASONS.join(' / '));
   const captured = new Date(capturedRaw);
   if (isNaN(captured)) return bad('وقت الحدث مش صالح');

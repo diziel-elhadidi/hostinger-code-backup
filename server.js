@@ -1755,8 +1755,6 @@ async function apiInner(req, res, url) {
   if (await require('./fleet').route(ctx)) return;   // متابعة العربيات (قرار محمد 2026-12-13)
   // رادار العربيات الفاضية (قرار محمد 2026-12-15)
   if (await require('./radar').route(ctx)) return;
-  // إسناد الوكيل: الوكيل يفتح الطلب والمالك يقرر (قرار محمد 2026-12-15)
-  if (await require('./agentassign').route(ctx)) return;
   if (await require('./twofa').route(ctx)) return;
   if (await require('./recovery').route(ctx)) return;   // أكواد الاسترجاع: حالة/توليد/فحص (قرار محمد عبر Main 2026-12-11)
   if (await require('./testcreds').route(ctx)) return;   // سجل حسابات التيست (بيئة التيست بس)   // التحقق بخطوتين: السياسة + شاشة الإدارة + الاسترداد
