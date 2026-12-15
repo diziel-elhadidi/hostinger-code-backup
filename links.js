@@ -136,10 +136,24 @@ const truckAgentsFor = (side, code) => trucksView(D.db.prepare(`SELECT * FROM tr
 const ownParty = (agentCode) => { const a = D.db.prepare('SELECT own_party FROM agents WHERE code=?').get(agentCode); return a && a.own_party ? a.own_party : null; };
 const ownTrucks = (agentCode) => { const p = ownParty(agentCode); if (!p) return []; return D.db.prepare('SELECT code FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND (supplier=? OR owner1=? OR owner2=?)').all(p, p, p).map(r => r.code); };
 // الوكيل راجل السوق: لو عنده عربيات مسجّلة (خاصة أو بيديرها) يقدر يسعّر. بيشوف طلبات الأسعار على طرفه الخاص وعلى ملّاك عرباتهم تحت إدارته.
-const quoteParties = (agentCode) => { if (!fleetOf(agentCode).length) return []; const own = ownParty(agentCode); const managed = D.db.prepare("SELECT DISTINCT party FROM truck_agents WHERE agent=? AND status='active'").all(agentCode).map(r => r.party).filter(p => isLinked(agentCode, p)); return [...new Set([...(own ? [own] : []), ...managed])]; };
+const quoteParties = (agentCode) => {
+  if (!fleetOf(agentCode).length) return [];
+  const own = ownParty(agentCode);
+  const managed = [];
+  for (const tk of managedTrucksOf(agentCode)) { try { for (const p of (require('./linking').ownersOfTruck(tk) || [])) { const pc = String(p || '').trim(); if (pc && isLinked(agentCode, pc)) managed.push(pc); } } catch (e) {} }
+  return [...new Set([...(own ? [own] : []), ...managed])];
+};
 const fleetOf = (agentCode) => [...new Set([...ownTrucks(agentCode), ...agentTrucks(agentCode)])];
-const agentTrucks = (agentCode) => D.db.prepare("SELECT truck FROM truck_agents WHERE agent=? AND status='active'").all(agentCode).map(r => r.truck);
-Object.assign(module.exports, { assignAgent, decideAssign, truckAgentsFor, agentTrucks, ownParty, ownTrucks, fleetOf, quoteParties, resolveOwnerParty, checkOwnerOverwrite, partyPhoneKey });
+// 2026-12-15 (قرار محمد): عربيات الوكيل المفعّلة = اتحاد الجدولين — مصدر واحد لكل حساب فلوس أو صلاحية،
+// مش العرض بس. قراءة truck_agents لوحده بتسيب عربيات مربوطة من المسار التاني بره نطاق التسعير.
+function managedTrucksOf(agentCode) {
+  const out = new Set(); const c = String(agentCode || '').trim(); if (!c) return [];
+  try { for (const r of D.db.prepare("SELECT truck FROM truck_agent_links WHERE agent_party=? AND status IN ('نشط','active') ORDER BY id DESC").all(c)) out.add(String(r.truck)); } catch (e) {}
+  try { for (const r of D.db.prepare("SELECT truck FROM truck_agents WHERE agent=? AND status='active' ORDER BY id DESC").all(c)) out.add(String(r.truck)); } catch (e) {}
+  return [...out];
+}
+const agentTrucks = (agentCode) => managedTrucksOf(agentCode);
+Object.assign(module.exports, { assignAgent, decideAssign, truckAgentsFor, agentTrucks, managedTrucksOf, ownParty, ownTrucks, fleetOf, quoteParties, resolveOwnerParty, checkOwnerOverwrite, partyPhoneKey });
 
 // ---------- سعر الوكيل ونسبته (خطوة B2) ----------
 // نسبة الوكيل ثابتة: افتراضية من الإعدادات (0 لحد ما تتحدد)، ولها سقف، وبتتغيّر على الرحلة الواحدة بقرار الإدارة بس.

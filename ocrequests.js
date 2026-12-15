@@ -10,7 +10,16 @@ const STAFF_READ = ['admin', 'executive', 'sales_mgr', 'acc_mgr', 'accountant', 
 const STAFF_WRITE = ['admin', 'executive', 'sales_mgr', 'acc_mgr', 'ops_mgr', 'sales', 'operations'];
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
 const U = (v) => String(v || '').toUpperCase();
-const testFlag = (b) => (b && (b.is_test === 1 || b.is_test === '1' || b.is_test === true)) ? 1 : 0;
+// قرار محمد 2026-12-15: is_test بيتحدد من الفاعل (الحساب أو الطرف) مش من جسم الطلب —
+// عشان محدش يقدر يعمل صف تيست أو يهرّب صف حقيقي. أي is_test في الجسم بيتجاهل.
+const testActor = (u, partyCode) => {
+  try { if (u && (u.is_test === 1 || u.is_test === '1' || u.is_test === true)) return 1; } catch (e) {}
+  try {
+    const p = D.db.prepare('SELECT is_test FROM parties WHERE UPPER(code)=?').get(String(partyCode || '').toUpperCase());
+    if (p && Number(p.is_test) === 1) return 1;
+  } catch (e) {}
+  return 0;
+};
 const AL = require('./actionlog');
 const alog = (o) => { try { AL.log(o); } catch (e) { console.error('ALOG oc_requests:', e && e.message); } };   // GOV-003: كل كتابة بتتسجل في action_log
 
@@ -92,7 +101,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
       if (open >= 10) throw bad('عندك ' + open + ' طلب عقد لسه مفتوح — استنى رد فريق ديزل على الموجود الأول');
       const code2 = nextCode(); const now = new Date().toISOString();
       D.db.prepare('INSERT INTO open_contract_requests (code,client,cargo,from_place,to_place,trips_month,notice_days,notes,status,created_at,created_by,updated_at,updated_by,is_test) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-        .run(code2, myParty, cargo, from, to, tm, nd, clip(b.notes, 500) || null, 'new', now, u.username, now, u.username, testFlag(b));
+        .run(code2, myParty, cargo, from, to, tm, nd, clip(b.notes, 500) || null, 'new', now, u.username, now, u.username, testActor(u, myParty));
       D.bump(); D.audit(u.username, 'open_contract_request_create', 'open_contract_requests', code2, { cargo, from, to, trips_month: tm, notice_days: nd });
       alog({ action: 'create', entity: 'open_contract_requests', entity_id: code2, after: rowOf(code2), username: u.username, role: u.role, detail: 'طلب عقد تشغيل من العميل ' + myParty });
       try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staffExact(['sales', 'admin', 'executive', 'ops_mgr']), { title: 'طلب عقد تشغيل جديد', body: (partyName(myParty) || myParty) + ': ' + cargo + ' — ' + from + ' ← ' + to + (tm ? ' • ' + tm + ' نقلة/شهر' : ''), url: '/staff/#/contractrequests', tag: 'ocr-' + code2 })); } catch (e) { }

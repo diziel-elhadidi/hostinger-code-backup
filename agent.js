@@ -88,7 +88,9 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         const f = L.dzFlatLike(q);
         out.drivers = D.db.prepare(`SELECT code, name, phone FROM drivers WHERE 1=1${D.noTest('drivers')} AND agent=? AND (${L.SQ('code')} LIKE ? OR ${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY code LIMIT 50`).all(a.code, f, f, f);
         out.parties = D.db.prepare(`SELECT code, name, type, phone FROM parties WHERE 1=1${D.noTest('parties')} AND agent=? AND (${L.SQ('code')} LIKE ? OR ${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY code LIMIT 50`).all(a.code, f, f, f);
-        out.trucks = D.db.prepare(`SELECT ta.truck, ta.status, t.head_plate, t.type FROM truck_agents ta LEFT JOIN trucks t ON t.code=ta.truck WHERE ta.agent=? AND ta.status='active' AND (${L.SQ('ta.truck')} LIKE ? OR ${L.SQ('t.head_plate')} LIKE ? OR ${L.SQ('t.type')} LIKE ?) ORDER BY ta.truck LIMIT 50`).all(a.code, f, f, f);
+        // 2026-12-15 (قرار محمد): بحث عربيات الوكيل على اتحاد الجدولين، مش truck_agents لوحده
+        out.trucks = L.managedTrucksOf(a.code).map((tk) => { const t = D.getRow('trucks', tk) || {}; return { truck: tk, status: 'active', head_plate: t.head_plate || '', type: t.type || '' }; })
+          .filter((r) => [r.truck, r.head_plate, r.type].some((x) => L.dzFlatLike(x).indexOf(f) !== -1)).slice(0, 50);
         out.signups = D.db.prepare(`SELECT id, kind, name, phone, status FROM signups WHERE 1=1${D.noTest('signups')} AND agent=? AND (${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY id DESC LIMIT 50`).all(a.code, f, f);
       }
       return send(res, 200, out), true;
@@ -196,7 +198,13 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   const a = byCode(p[1]); if (!a) throw nf('الوكيل غير موجود');
   if (method === 'GET' && !p[2]) {
     // قرار محمد (2026-12-08 01:02): الشركة تشوف كل عربية تابعة لأي وكيل وحالتها — عرض للقراءة بس، مفيش تغيير من هنا
-    const trucksOf = () => D.db.prepare("SELECT ta.truck, ta.party, ta.status, ta.created_at, ta.decided_at, t.head_plate, t.type, t.status AS truck_status, t.approval, p.name AS party_name FROM truck_agents ta LEFT JOIN trucks t ON t.code=ta.truck LEFT JOIN parties p ON p.code=ta.party WHERE ta.agent=? AND ta.id=(SELECT MAX(x.id) FROM truck_agents x WHERE x.truck=ta.truck AND x.agent=ta.agent) ORDER BY ta.id DESC").all(a.code);
+    // 2026-12-15 (قرار محمد): كارت الوكيل بيوري كل عربياته — اتحاد الجدولين، مش truck_agents لوحده
+    const trucksOf = () => {
+      const out = []; const seen = new Set();
+      for (const r of D.db.prepare("SELECT ta.truck, ta.party, ta.status, ta.created_at, ta.decided_at, t.head_plate, t.type, t.status AS truck_status, t.approval, p.name AS party_name FROM truck_agents ta LEFT JOIN trucks t ON t.code=ta.truck LEFT JOIN parties p ON p.code=ta.party WHERE ta.agent=? ORDER BY ta.id DESC").all(a.code)) { seen.add(String(r.truck)); out.push(r); }
+      for (const tk of L.managedTrucksOf(a.code)) { if (seen.has(String(tk))) continue; seen.add(String(tk)); const t = D.getRow('trucks', tk) || {}; const own = (require('./linking').ownersOfTruck(tk) || [])[0] || ''; const pr = own ? (D.getRow('parties', own) || {}) : {}; out.push({ truck: tk, party: own || null, status: 'active', created_at: null, decided_at: null, head_plate: t.head_plate || '', type: t.type || '', truck_status: t.status || '', approval: t.approval || '', party_name: pr.name || '' }); }
+      return out;
+    };
     if (!moneySee(u)) return send(res, 200, { agent: agentLite(a), can_edit: false, can_pay: false, trucks: trucksOf() }), true;
     const c = K.computeAll(); const x = stats(c, a); const usr = D.db.prepare('SELECT username,active,last_login FROM users WHERE id=?').get(a.user_id) || {};
     return send(res, 200, Object.assign(agentView(a), { username: usr.username || '', last_login: usr.last_login || null, sum: x.sum, recruits: x.recruits, trips: x.trips, payouts: x.payouts, signups: pendingSignups(a.code), trucks: trucksOf(), can_pay: canPay(u), can_edit: EX.isMgr(u) })), true;

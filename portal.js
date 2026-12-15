@@ -674,7 +674,8 @@ function loadGuard(truckType, cargoTon, b, u, bad) {
   const load = Number(cargoTon) || 0;
   if (!(load > 0)) return null;
   const allowed = sp && sp.max_load_kg != null && Number(sp.max_load_kg) > 0 ? Math.round(Number(sp.max_load_kg) / 10) / 100 : null;
-  if (!(allowed > 0)) return null;
+  // قرار محمد 2026-12-15: نوع من غير مواصفة أو من غير حد مسجل = تحذير مش رفض — الرفض بسبب بياناتنا مش ذنب العميل
+  if (!(allowed > 0)) return { gross, tare, allowed: null, over: null, fee: 0, by: null, at: null, needs_confirm: true, warning: 'حد النوع ده مش مسجل، راجع الحمولة مع فريق ديزل' };
   const over = Math.round((load - allowed) / allowed * 10000) / 100;
   const tol = Number(S.load_tolerance_pct == null ? 30 : S.load_tolerance_pct);
   const free = Number(S.load_free_pct == null ? 5 : S.load_free_pct);
@@ -1442,7 +1443,8 @@ async function route(ctx) {
       if (method === 'PUT' && p[1] === 'requests' && p[2] && !p[3] && kind === 'client') {
         if (!x.perms.request) throw forbid('حسابك مالوش صلاحية على الطلبات. كلّم الشخص المفوَّض في مؤسستك.');
         const cur = D.getRow('offers', String(p[2])); if (!cur || String(cur.client || '').toUpperCase() !== String(party.code).toUpperCase()) throw nf('الطلب غير موجود');
-        const curSt = String(cur.status || '');
+        // 2026-12-15: طلب من غير حالة مسجلة = قابل للتعديل — رسالة «خرج من مرحلة التعديل ()» مش مفهومة
+        const curSt = String(cur.status || '').trim() || 'جديد';
         if (!['مسودة', 'جديد', 'ناقص بيانات'].includes(curSt)) throw bad('الطلب ده خرج من مرحلة التعديل (' + curSt + '). كلّم التشغيل لو محتاج تغيير.');
         if (String(cur.approval || '') === 'معتمد') throw bad('الطلب اتعتمد خلاص — التعديل بيتم من التشغيل.');
         if (c.R.operations.some(o => o.offer === cur.code && o.status !== 'ملغاة')) throw bad('اتفتحت رحلة على الطلب ده — التعديل بيتم من التشغيل.');

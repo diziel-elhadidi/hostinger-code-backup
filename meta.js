@@ -61,7 +61,7 @@ const DEFAULT_LISTS = {
   installment_plans: ['2', '3', '4', '6', '12'],   // 2026-12-14: عدد الأقساط المتاح للآجل   // 2026-12-14 (قرار محمد): ليستة نصوص بسيطة — مفيش sub جوه النوع
   weight_ranges: [{ label: 'لحد 5 طن', tons: 5 },{ label: 'من 5 لـ 10 طن', tons: 10 },{ label: 'من 10 لـ 15 طن', tons: 15 },{ label: 'من 15 لـ 20 طن', tons: 20 },{ label: 'من 20 لـ 25 طن', tons: 25 },{ label: 'من 25 لـ 30 طن', tons: 30 },{ label: 'أكتر من 30 طن', tons: 35 }],
   transport_types: ['نقل ثقيل','نقل خفيف','جابو','نقل مواي','مقطورة','ظلط ونقل مواد','نقل دولي'],   // 2026-12-07 (محمد): نوع النقل = تصنيف النقل (اللي بيتخزن في truck_type)
-  truck_types: ['تريلا ستارة','تريلا جوانب (صندوق)','تريلا فرش (سطحة)','تريلا قلاب','تريلا مبردة','تريلا حاويات','تريلا لوبد (معدات ثقيلة)','تريلا صهريج','تريلا سيارات (ناقلة)','نقل ربع','جامبو NPR 7000','جامبو NQR 8000','جامبو QMR 5200','فرداني','رأس','ديل','ونش / رافعة','أخرى'],
+  truck_types: ['تريلا ستارة','تريلا جوانب (صندوق)','تريلا فرش (سطحة)','تريلا قلاب','تريلا مبردة','تريلا حاويات','تريلا لوبد (معدات ثقيلة)','تريلا صهريج','تريلا سيارات (ناقلة)','نقل ربع','جامبو','فرداني','رأس','ديل','ونش / رافعة','أخرى'],
   // 2026-12-15: الأرقام القانونية — قرار وزير النقل 440 لسنة 2019 (الوقائع المصرية 193، 1 سبتمبر 2019) + جدول هيئة الطرق والكباري.
   // المسودة (13 ديسمبر 2026) مش نافذة ومتطبقة. max_gross_ton = وزن إجمالي على المحاور (عربية + بضاعة)، مش وزن بضاعة.
   // tare_ton_default = وزن فارغ تقديري للنوع لحد ما الوزن الفارغ الحقيقي يتسجل على العربية نفسها (عمود empty_weight_ton في trucks).
@@ -77,9 +77,8 @@ const DEFAULT_LISTS = {
     'تريلا صهريج': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true },
     'تريلا سيارات (ناقلة)': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true },
     'نقل ربع': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 6000, needs_confirm: true },
-    'جامبو NPR 7000': { axles: 2, gross_kg: 7000, empty_kg: 2545, needs_confirm: false },
-    'جامبو NQR 8000': { axles: 2, gross_kg: 8000, empty_kg: 2785, needs_confirm: false },
-    'جامبو QMR 5200': { axles: 2, gross_kg: 5200, empty_kg: 1865, needs_confirm: false },
+    'جامبو': { axles: 2, gross_kg: 7000, empty_kg: 3000, needs_confirm: false },   // 2026-12-15 (قرار محمد): التلات موديلات اتلموا في مفتاح واحد — GVW 7000، فارغ 3000، صافي 4000
+    'دينا': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true },   // 2026-12-15: النوع ده كان في القايمة من غير مواصفة — الحد مش مسجل
     'فرداني': { axles: 2, gross_kg: 20000, empty_kg: 7000, needs_confirm: true },
     'رأس': { axles: 2, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true },
     'ديل': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 5000, needs_confirm: true },
