@@ -47,8 +47,10 @@ function queues() {
 
 function rowOf(c, a, Q, money) {
   const st = AG.stats(c, a);
-  const dset = new Set(c.R.drivers.filter((x) => x.agent === a.code).map((x) => x.code));
-  const pset = new Set(c.R.parties.filter((x) => x.agent === a.code && SUP.includes(x.type)).map((x) => x.code));
+  // 2026-12-15: من جداول الربط مش من العمود النصي
+  const _LK = require('./links');
+  const dset = _LK.agentDriverSet(a.code);
+  const pset = new Set(c.R.parties.filter((x) => _LK.agentPartySet(a.code).has(String(x.code)) && SUP.includes(x.type)).map((x) => x.code));
 
   // مين بيلزمه الشغل ده: نسبة على النقلة، عربية بيديرها، أو سواق/مورد من مسجّليه
   const via = (o) => {
