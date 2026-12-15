@@ -46,6 +46,7 @@ def main():
         return 2
     src, out, text = sys.argv[1], sys.argv[2], sys.argv[3]
     op = float(sys.argv[4]) if len(sys.argv) > 4 else 0.35
+    mask = sys.argv[5] if len(sys.argv) > 5 else ''
     img = Image.open(src).convert('RGB')
     W, H = img.size
     # صور ضخمة: نصغّرها قبل الختم (حد ٢٤٠٠ بكسل) عشان الوقت والحجم
@@ -55,6 +56,14 @@ def main():
         img = img.resize((int(W * scale), int(H * scale)), Image.LANCZOS)
         W, H = img.size
 
+    if mask:
+        try:
+            _t, _h = [float(x) for x in mask.split(',')[:2]]
+            _y0 = int(max(0.0, min(100.0, _t)) * H / 100.0)
+            _y1 = int(min(100.0, max(0.0, _t) + max(1.0, _h)) * H / 100.0)
+            ImageDraw.Draw(img).rectangle([0, _y0, W, _y1], fill=(0, 0, 0))
+        except Exception:
+            pass
     fs = max(20, int(min(W, H) * 0.036))
     font = ImageFont.truetype(FONT, fs) if FONT else ImageFont.load_default()
     text = sanitize(text, font)
