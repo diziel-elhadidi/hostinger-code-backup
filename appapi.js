@@ -86,7 +86,10 @@ function fleetView(a) {
       v.payload_allowed_kg = v.licence && v.licence.payload_kg ? v.licence.payload_kg : null;
       v.limit_source = (v.licence && v.licence.limit_source) ? 'licence' : (t.axle_config ? 'catalog' : null);
       v.axle_config_mismatch = _TL.mismatchOf(v.code, _CAT);
-    } catch (e) { v.licence = { status: 'none', status_label: 'مش مسجلة' }; v.payload_allowed_kg = null; v.limit_source = null; v.axle_config_mismatch = null; }
+      // 2026-12-15 (طلب وكيل التطبيق): ملف العربية لكل عربية — أسوأ حالة + مستند مستند
+      try { v.file = _TL.fileBlock(v.code); } catch (e2) { v.file = { state: 'missing', complete: false, docs: [] }; }
+      try { v.authority = require('./truckauthority').view(v.code); } catch (e3) { v.authority = { basis: 'none', verified: false, state: 'unverified' }; }
+    } catch (e) { v.licence = { status: 'none', status_label: 'مش مسجلة' }; v.payload_allowed_kg = null; v.limit_source = null; v.axle_config_mismatch = null; v.file = { state: 'missing', complete: false, docs: [] }; v.authority = { basis: 'none', verified: false, state: 'unverified' }; }
     if (ownerName !== undefined) v.owner_name = ownerName; return v; };
   const managed = D.db.prepare("SELECT truck, party FROM truck_agents WHERE agent=? AND status='active' ORDER BY id DESC").all(a.code);
   const seen = new Set(managed.map(r => r.truck));

@@ -187,6 +187,35 @@ function mismatchOf(truckCode, catalog) {
   return { licence_gvw_kg: g, catalog_kg: catTons, diff_kg: g - catTons, config: row.axle_config };
 }
 
+// ملف العربية: حالة كل مستند + أسوأ حالة — للشاشة وعدّاد «Z ملفها كامل»
+const FILE_KINDS = ['رخصة عربية — وش', 'رخصة عربية — ضهر', 'صورة العربية — أمامي', 'صورة العربية — خلفي', 'صورة العربية — جانب', 'صورة العربية — لوحة', 'إثبات ملكية'];
+const FILE_RANK = { approved: 0, uploaded: 1, pending: 2, missing: 3, rejected: 4 };
+function fileBlock(truckCode) {
+  const code = U(truckCode);
+  const lic = latest(code);
+  const att = D.db.prepare("SELECT id, kind, created_by, created_at FROM attachments WHERE entity='trucks' AND UPPER(ref_code)=? ORDER BY id DESC").all(code);
+  const byKind = new Map();
+  for (const a of att) { const k = String(a.kind || ''); if (!byKind.has(k)) byKind.set(k, a); }
+  const docs = [];
+  for (const k of FILE_KINDS) {
+    const isLicence = k.indexOf('رخصة عربية') === 0;
+    const a = byKind.get(k) || (isLicence ? byKind.get('رخصة عربية') : null);
+    let st = a ? 'uploaded' : 'missing';
+    let docId = a ? a.id : null, by = a ? a.created_by : null, at = a ? a.created_at : null, why = null;
+    if (isLicence && lic) {
+      st = lic.status === 'approved' ? 'approved' : lic.status === 'rejected' ? 'rejected' : lic.status === 'pending' ? 'pending' : st;
+      docId = lic.doc_id || docId;
+      by = lic.uploaded_by || by;
+      at = lic.uploaded_at || at;
+      why = lic.reject_reason || null;
+    }
+    docs.push({ kind: k, state: st, doc_id: docId, uploaded_by: by, uploaded_at: at, reject_reason: why });
+  }
+  let worst = 'approved';
+  for (const d of docs) if (FILE_RANK[d.state] > FILE_RANK[worst]) worst = d.state;
+  return { state: worst, complete: worst === 'approved' || worst === 'uploaded', docs: docs };
+}
+
 function mismatchCount() {
   const rows = D.db.prepare("SELECT truck, payload_kg, gvw_kg, tare_tons, axle_config FROM truck_licences WHERE status='approved' AND axle_config IS NOT NULL").all();
   let n = 0;
@@ -245,4 +274,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   throw nf();
 }
 
-module.exports = { route, ensure, latest, forTrucks, view, save, review, payloadOf, gvwCheck, gvwOf, mismatchOf, mismatchCount, docOf, DOC_KINDS, STATUSES, LABEL, APPROVE_ROLES, UPLOAD_ROLES };
+module.exports = { route, ensure, latest, forTrucks, view, save, review, payloadOf, gvwCheck, gvwOf, mismatchOf, mismatchCount, docOf, fileBlock, FILE_KINDS, DOC_KINDS, STATUSES, LABEL, APPROVE_ROLES, UPLOAD_ROLES };
