@@ -67,22 +67,22 @@ const DEFAULT_LISTS = {
   // tare_ton_default = وزن فارغ تقديري للنوع لحد ما الوزن الفارغ الحقيقي يتسجل على العربية نفسها (عمود empty_weight_ton في trucks).
   // needs_confirm: اسم النوع لوحده مش بيحدد عدد محاور الشاسيه — الرقم محتاج تأكيد محمد/بحث.
   truck_type_specs: {
-    'تريلا ستارة': { axles: 5, max_gross_ton: 47.0, tare_ton_default: 16, needs_confirm: true },
-    'تريلا جوانب (صندوق)': { axles: 5, max_gross_ton: 47.0, tare_ton_default: 16, needs_confirm: true },
-    'تريلا فرش (سطحة)': { axles: 5, max_gross_ton: 47.0, tare_ton_default: 16, needs_confirm: true },
-    'تريلا قلاب': { axles: 5, max_gross_ton: 47.0, tare_ton_default: 16, needs_confirm: true },
-    'تريلا مبردة': { axles: 5, max_gross_ton: 47.0, tare_ton_default: 16, needs_confirm: true },
-    'تريلا حاويات': { axles: 5, max_gross_ton: 47.0, tare_ton_default: 16, needs_confirm: true },
-    'تريلا لوبد (معدات ثقيلة)': { axles: null, max_gross_ton: null, tare_ton_default: null, needs_confirm: true },
-    'تريلا صهريج': { axles: 5, max_gross_ton: 47.0, tare_ton_default: 16, needs_confirm: true },
-    'تريلا سيارات (ناقلة)': { axles: 5, max_gross_ton: 47.0, tare_ton_default: 16, needs_confirm: true },
-    'نقل ربع': { axles: null, max_gross_ton: null, tare_ton_default: null, needs_confirm: true },
-    'جامبو': { axles: 3, max_gross_ton: 27.0, tare_ton_default: 9, needs_confirm: true },
-    'فرداني': { axles: 2, max_gross_ton: 20.0, tare_ton_default: 7, needs_confirm: true },
-    'رأس': { axles: 2, max_gross_ton: null, tare_ton_default: null, needs_confirm: true },
-    'ديل': { axles: null, max_gross_ton: null, tare_ton_default: null, needs_confirm: true },
-    'ونش / رافعة': { axles: null, max_gross_ton: null, tare_ton_default: null, needs_confirm: true },
-    'أخرى': { axles: null, max_gross_ton: null, tare_ton_default: null, needs_confirm: true }
+    'تريلا ستارة': { axles: 5, gross_max_ton: 47.0, empty_ton: 16, needs_confirm: true },
+    'تريلا جوانب (صندوق)': { axles: 5, gross_max_ton: 47.0, empty_ton: 16, needs_confirm: true },
+    'تريلا فرش (سطحة)': { axles: 5, gross_max_ton: 47.0, empty_ton: 16, needs_confirm: true },
+    'تريلا قلاب': { axles: 5, gross_max_ton: 47.0, empty_ton: 16, needs_confirm: true },
+    'تريلا مبردة': { axles: 5, gross_max_ton: 47.0, empty_ton: 16, needs_confirm: true },
+    'تريلا حاويات': { axles: 5, gross_max_ton: 47.0, empty_ton: 16, needs_confirm: true },
+    'تريلا لوبد (معدات ثقيلة)': { axles: null, gross_max_ton: null, empty_ton: null, max_load_ton: 30, needs_confirm: true },
+    'تريلا صهريج': { axles: 5, gross_max_ton: 47.0, empty_ton: 16, needs_confirm: true },
+    'تريلا سيارات (ناقلة)': { axles: 5, gross_max_ton: 47.0, empty_ton: 16, needs_confirm: true },
+    'نقل ربع': { axles: null, gross_max_ton: null, empty_ton: null, max_load_ton: 6, needs_confirm: true },
+    'جامبو': { axles: 3, gross_max_ton: 27.0, empty_ton: 9, needs_confirm: true },
+    'فرداني': { axles: 2, gross_max_ton: 20.0, empty_ton: 7, needs_confirm: true },
+    'رأس': { axles: 2, gross_max_ton: null, empty_ton: null, max_load_ton: null, needs_confirm: true },
+    'ديل': { axles: null, gross_max_ton: null, empty_ton: null, max_load_ton: 5, needs_confirm: true },
+    'ونش / رافعة': { axles: null, gross_max_ton: null, empty_ton: null, max_load_ton: 0, needs_confirm: true },
+    'أخرى': { axles: null, gross_max_ton: null, empty_ton: null, max_load_ton: null, needs_confirm: true }
   },   // 2026-12-15 (قرار محمد): فرداني ورأس وديل على نفس القايمة — مفيش قايمة أنواع موازية
   brands: ['مرسيدس','فولفو','سكانيا','مان','إيفيكو','داف','رينو','إيسوزو','هينو','ميتسوبيشي','فورد','ماك','أخرى'],
   license_classes: ['خاصة','مهنية ثالثة','مهنية ثانية','مهنية أولى'],
@@ -527,4 +527,17 @@ function quoteMarkup(S) {
   return (1 + aa) / (1 - kk) - 1;
 }
 
-module.exports = { truckMinTons, billableQty, qtyInUnit, detBlockCharge, TRUCK_MIN_TONS_DEFAULT, quoteMarkup, DET_KINDS, DET_HOURLY, DET_CWAIT, DET_CNO, DETC_WAIT, DETC_OK, DETC_NO, detKindOf, detProfileError, detProfileClean, detHourly, detHoursAmount, detHourlyError, BASE_CUR, WHT_C, WHT_S, WHT_TYPES, PAY_C, PAY_S, TAX_VAT, TAX_WHT, TAX_SETTLE, VAT_YES, VAT_NO, VAT_OPEN, CYCLE_MONTH, CYCLE_ONCE, BILL_CYCLES, RENT_CALCS, RB_WAIT, RB_OK, RB_NO, RB_VOID, RENT_DUE, RENT_WAIT, RENT_OK, RENT_NONE, CALCS, CALC_LUMP, CALC_UNIT, QTY_NONE, QTY_WAIT, QTY_OK, QTY_NO, DEALS, DET_PLACES, DET_WAIT, DET_OK, DET_NO, LEAD, BASE_ROLES, DEPTS, MONEY, PRICING, FIN_ATTACH_KINDS, APPROVAL_BADGE, FOLLOW_BADGE, CLOSED_STAGES, MANAGERS, ATTACH_ENTITIES, ROLES, ALL, FINANCE, PARTY_TYPES, FIXED, DEFAULT_LISTS, DEFAULT_SETTINGS, LOAD_CATS, entities };
+// 2026-12-15 (قرار محمد): الشكل اللي بيتعرض للعميل — gross_max_ton وempty_ton وmax_load_ton (بضاعة) محسوبة
+function truckSpecs(lists) {
+  const src = (lists && lists.truck_type_specs) || DEFAULT_LISTS.truck_type_specs || {};
+  const out = {};
+  for (const k of Object.keys(src)) {
+    const v = src[k] || {};
+    const g = Number(v.gross_max_ton) > 0 ? Number(v.gross_max_ton) : null;
+    const e = Number(v.empty_ton) > 0 ? Number(v.empty_ton) : null;
+    const ml = (g && e) ? Math.round((g - e) * 100) / 100 : (v.max_load_ton != null ? v.max_load_ton : null);
+    out[k] = { axles: v.axles == null ? null : Number(v.axles), gross_max_ton: g, empty_ton: e, max_load_ton: ml, needs_confirm: v.needs_confirm !== false };
+  }
+  return out;
+}
+module.exports = { truckSpecs, truckMinTons, billableQty, qtyInUnit, detBlockCharge, TRUCK_MIN_TONS_DEFAULT, quoteMarkup, DET_KINDS, DET_HOURLY, DET_CWAIT, DET_CNO, DETC_WAIT, DETC_OK, DETC_NO, detKindOf, detProfileError, detProfileClean, detHourly, detHoursAmount, detHourlyError, BASE_CUR, WHT_C, WHT_S, WHT_TYPES, PAY_C, PAY_S, TAX_VAT, TAX_WHT, TAX_SETTLE, VAT_YES, VAT_NO, VAT_OPEN, CYCLE_MONTH, CYCLE_ONCE, BILL_CYCLES, RENT_CALCS, RB_WAIT, RB_OK, RB_NO, RB_VOID, RENT_DUE, RENT_WAIT, RENT_OK, RENT_NONE, CALCS, CALC_LUMP, CALC_UNIT, QTY_NONE, QTY_WAIT, QTY_OK, QTY_NO, DEALS, DET_PLACES, DET_WAIT, DET_OK, DET_NO, LEAD, BASE_ROLES, DEPTS, MONEY, PRICING, FIN_ATTACH_KINDS, APPROVAL_BADGE, FOLLOW_BADGE, CLOSED_STAGES, MANAGERS, ATTACH_ENTITIES, ROLES, ALL, FINANCE, PARTY_TYPES, FIXED, DEFAULT_LISTS, DEFAULT_SETTINGS, LOAD_CATS, entities };
