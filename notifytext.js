@@ -79,6 +79,60 @@ const MAP = [
   ['و', 'and'],
   ['—', '—'],
 ];
+
+// ---------- 2026-12-15 (قرار محمد): مفيش كود خام ولا مفتاح داخلي ولا تاريخ جوه نص موجّه للمستخدم ----------
+// أي حقل بيتقارن بيه الكود = كود إنجليزي ثابت. أي حقل بيظهر للمستخدم = نص منفصل (هنا).
+// LK-2026-011 / TR-TST-05 / CD-004
+const CODE_ANY = /\b[A-Z]{2,4}(?:-[A-Z0-9]{1,6}){1,3}\b/g;
+// كود العربية: بيتبدل بالپليت
+const CODE_TRUCK = /\bTR(?:-[A-Z0-9]{1,6}){1,3}\b/g;
+// مفتاح داخلي بين قوسين
+const KEY_PAREN = /\(\s*([a-z][a-z0-9]*(?:_[a-z0-9]+)+)\s*\)/g;
+// شارة [اختبار 2026-12-15]
+const MARKER = /\[[^\]]*\]/g;
+const DATE_ANY = /\b\d{1,4}[-\/.]\d{1,2}[-\/.]\d{1,4}\b/;
+const KIND_HUMAN = {
+  agent_truck: ['طلب ربط عربية بوكيل', 'truck link request to an agent'],
+  owner_truck: ['طلب ربط ملكية عربية', 'truck ownership link request'],
+  driver_truck: ['طلب ربط سواق بعربية', 'driver link request'],
+  agent_change: ['طلب تغيير وكيل', 'agent change request'],
+  link_request: ['طلب ربط', 'link request']
+};
+function humanKey(k, lang) {
+  const v = KIND_HUMAN[String(k || '')];
+  if (v) return lang === 'en' ? v[1] : v[0];
+  return lang === 'en' ? 'request' : 'طلب';
+}
+// اسم يظهر للمستخدم: من غير شارة [اختبار ...] ومن غير كود جواه ومن غير مفتاح داخلي
+function cleanName(s) {
+  let x = String(s == null ? '' : s);
+  x = x.replace(MARKER, ' ').replace(KEY_PAREN, ' ');
+  x = x.replace(CODE_ANY, (m) => (/\d/.test(m) ? ' ' : m));
+  x = x.replace(/\s{2,}/g, ' ').replace(/\s*[—–-]\s*$/, '').replace(/^\s*[—–-]\s*/, '');
+  return x.trim();
+}
+// تنظيف نص إشعار: المفتاح الداخلي يتحوّل نص مفهوم، كود العربية يتحوّل پليت، والباقي يتشال
+function sanitize(text, o) {
+  o = o || {}; const lang = o.lang === 'en' ? 'en' : 'ar';
+  let x = String(text == null ? '' : text);
+  x = x.replace(KEY_PAREN, (m, k) => ' ' + humanKey(k, lang) + ' ');
+  if (typeof o.plateOf === 'function') x = x.replace(CODE_TRUCK, (m) => { const p = String(o.plateOf(m) || '').trim(); return p ? ' ' + p + ' ' : ' '; });
+  x = x.replace(CODE_ANY, (m) => (/\d/.test(m) ? ' ' : m));
+  x = x.replace(MARKER, ' ');
+  x = x.replace(/\s{2,}/g, ' ').replace(/\s+([،.:;!?])/g, '$1').replace(/\s*[—–-]\s*(?=[.،]|$)/g, ' ');
+  return x.replace(/\s{2,}/g, ' ').trim();
+}
+// المشاكل اللي كانت في النص قبل التنضيف — بتتسجل عشان نعرف مين لسه بيبني نص بكود
+function problems(text) {
+  const x = String(text == null ? '' : text); const out = [];
+  if (/\(\s*[a-z][a-z0-9]*(?:_[a-z0-9]+)+\s*\)/.test(x)) out.push('internal_key');
+  const codes = (x.match(/\b[A-Z]{2,4}(?:-[A-Z0-9]{1,6}){1,3}\b/g) || []).filter((m) => /\d/.test(m));
+  if (codes.length) out.push('code');
+  if (DATE_ANY.test(x)) out.push('date');
+  if (/\[[^\]]*\]/.test(x)) out.push('marker');
+  return out;
+}
+
 const AR = /[\u0600-\u06FF]/;
 function en(text) {
   const src = String(text == null ? '' : text).trim();
@@ -89,4 +143,4 @@ function en(text) {
   out = out.replace(/\s{2,}/g, ' ').replace(/\s+([،.:;!?])/g, '$1').trim();
   return AR.test(out) ? null : out;
 }
-module.exports = { en, MAP };
+module.exports = { en, MAP, cleanName, humanKey, sanitize, problems };

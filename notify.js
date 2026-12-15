@@ -71,6 +71,17 @@ function notify(userIds, n) {
   if (!ids.length) return 0; const now = D.now();
   // 2026-12-15 (قرار محمد): كل إشعار عربي + إنجليزي. لو الطلب جاي بـAccept-Language: en بنبعت الإنجليزي في title/body.
   let title = String(n.title || '').slice(0, 90), body = String(n.body || '').slice(0, 220);
+  // 2026-12-15 (عيب من شاشة الإشعارات): التنضيف مركزي — مفتاح داخلي يتحوّل نص مفهوم، كود عربية يتحوّل پليت،
+  // والباقي يتشال. كل نص فيه مشكلة بيتسجل في ops-data/notify-lint.log عشان نعرف مين لسه بيبني نص بكود.
+  try {
+    const T = require('./notifytext');
+    const plateOf = (code) => { try { const t = D.db.prepare('SELECT head_plate FROM trucks WHERE code=?').get(String(code)); return (t && t.head_plate) || ''; } catch (e) { return ''; } };
+    const _rawT = String(title), _rawB = String(body);
+    title = T.sanitize(title, { plateOf }); body = T.sanitize(body, { plateOf });
+    const pr = [...new Set(T.problems(_rawT).concat(T.problems(_rawB)))];
+    if (pr.length) { try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'notify-lint.log'), JSON.stringify({ at: now, problems: pr, kind: n.kind || null, url: url, users: ids.length, title: _rawT.slice(0, 120), body: _rawB.slice(0, 200) }) + '\n', { mode: 0o600 }); } catch (e) {} }
+  } catch (e) {}
+
   const url = String(n.url || '/').slice(0, 200), tag = n.tag ? String(n.tag).slice(0, 60) : null;
   let titleEn = n.title_en ? String(n.title_en).slice(0, 90) : null, bodyEn = n.body_en ? String(n.body_en).slice(0, 220) : null;
   try { const T = require('./notifytext'); if (!titleEn) titleEn = T.en(title); if (!bodyEn) bodyEn = T.en(body); } catch (e) {}
@@ -83,7 +94,8 @@ function notify(userIds, n) {
   const ins = D.db.prepare('INSERT INTO notifications(user_id,title,body,title_en,body_en,url,tag,at,kind,ref_type,ref_code) VALUES(?,?,?,?,?,?,?,?,?,?,?)'); for (const id of ids) ins.run(id, title, body, titleEn || '', bodyEn || '', url, tag, now, kind, rt, rc);
   const dtype = rt || typeFromUrl(url) || (kind || null);   // نوع الكيان: order/trip/chat/contract/doc
   const dcode = rc || codeFromTag(tag) || codeFromUrl(url) || null;   // كود الكيان: ORD-… / OP-… / OC-…
-  const payload = { title, body, title_en: titleEn || null, body_en: bodyEn || null, lang: _lang, url, tag, type: dtype, code: dcode, kind };
+  // التاريخ ISO في حقل مستقل — العميل هو اللي بينسّقه
+  const payload = { title, body, title_en: titleEn || null, body_en: bodyEn || null, lang: _lang, url, tag, type: dtype, code: dcode, kind, at: now };
   const subs = D.db.prepare(`SELECT * FROM push_subs WHERE user_id IN (${ids.map(() => '?').join(',')})`).all(...ids);
   if (subs.length) setImmediate(() => { for (const s of subs) push(s, payload).catch(() => {}); });
   try { FCM.push(ids, payload); } catch (e) { console.error('fcm push:', e && e.message); }

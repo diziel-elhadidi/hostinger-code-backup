@@ -160,11 +160,16 @@ function requestLink({ kind, truck, driver, to_party, side, note, user, ip }) {
   const id = Number(D.db.prepare(`INSERT INTO link_requests(code,kind,truck,driver,from_party,to_party,side,status,reason,created_at,created_by,request_id,requested_by_name,requested_by_type)
     VALUES(?,?,?,?,?,?,?,'مطلوب',?,?,?,?,?,?)`).run(code, kind, truck || null, driver || null, reqParty, to_party || null, side || null, String(note || '').slice(0, 300), at, user.username, rid, reqName, reqType).lastInsertRowid);
   logIt({ action: 'link_request', entity: 'link_requests', entity_id: String(id), before: null, after: { code, kind, truck: truck || null, driver: driver || null, status: 'مطلوب', from_party: reqParty, requested_by: reqName, requested_by_type: reqType }, detail: 'طلب ربط ' + kind, username: user.username, role: user.role, ip: ip || '-', request_id: rid });
-  notifySide(kind, truck, driver, to_party, 'طلب ربط جديد', `${user.name || user.username} بعت طلب ربط (${kind})${truck ? ' للعربية ' + truck : ''}.`, 'New link request', `${user.name || user.username} sent a link request (${kind})${truck ? ' for truck ' + truck : ''}.`);
+  // 2026-12-15 (عيب من شاشة الإشعارات): النص من الاسم والپليت — مش كود ومش مفتاح داخلي
+  const _NT = require('./notifytext');
+  const _actor = _NT.cleanName(user.name || user.username) || 'مستخدم';
+  const _kindAr = KIND_AR[kind] || 'ربط', _kindEn = KIND_EN[kind] || 'link';
+  const _plate = (t && t.head_plate) || '';
+  notifySide(kind, truck, driver, to_party, 'طلب ربط جديد', `${_actor} بعت طلب ${_kindAr}${_plate ? ' للعربية ' + _plate : ''}.`, 'New link request', `${_actor} sent a ${_kindEn} request${_plate ? ' for truck ' + _plate : ''}.`, { kind: 'link_request', ref_type: 'link_request', ref_code: code });
   return { ok: true, id, code, status: 'مطلوب', at };
 }
 
-function notifySide(kind, truck, driver, party, title, body, titleEn, bodyEn) {
+function notifySide(kind, truck, driver, party, title, body, titleEn, bodyEn, extra) {
   try {
     const NT = require('./notify');
     const ids = [];
@@ -173,7 +178,7 @@ function notifySide(kind, truck, driver, party, title, body, titleEn, bodyEn) {
     if (truck) { const t = truckOf(truck); if (t) { [t.owner1, t.owner2, t.supplier, t.agent].filter(Boolean).forEach(push); } }
     if (driver) { try { D.db.prepare('SELECT user_id FROM drivers WHERE code=?').all(driver).forEach(r => { if (r.user_id) ids.push(r.user_id); }); } catch (e) {} }
     const uniq = [...new Set(ids)];
-    if (uniq.length) NT.safe(() => NT.notify(uniq, { title, body, title_en: titleEn || null, body_en: bodyEn || null, url: '/app/partner/#/links', tag: 'link-' + Date.now() }));
+    if (uniq.length) NT.safe(() => NT.notify(uniq, Object.assign({ title, body, title_en: titleEn || null, body_en: bodyEn || null, url: '/app/partner/#/links', tag: 'link-' + Date.now() }, extra || {})));
   } catch (e) {}
 }
 
@@ -240,7 +245,10 @@ function decideLink({ id, ok, note, user, ip }) {
   D.db.prepare('UPDATE link_requests SET status=?, decided_by=?, decided_at=?, decision_note=?, link_table=?, link_id=? WHERE id=?')
     .run(status, user.username, at, String(note || '').slice(0, 300), linkTable, linkId, r.id);
   logIt({ action: ok ? 'link_accept' : 'link_reject', entity: 'link_requests', entity_id: String(r.id), before: { status: 'مطلوب' }, after: { status, link_table: linkTable, link_id: linkId }, detail: r.kind, username: user.username, role: user.role, ip: ip || '-', request_id: 'linkreq-' + r.code });
-  notifySide(r.kind, r.truck, r.driver, r.from_party, ok ? 'تم قبول طلب الربط' : 'تم رفض طلب الربط', 'الطلب ' + r.code + ' — ' + status, ok ? 'Link request approved' : 'Link request rejected', 'Request ' + r.code + ' — ' + (ok ? 'approved' : 'rejected'));
+  // 2026-12-15 (عيب من شاشة الإشعارات): پليت ونص مفهوم — مش كود الطلب
+  const _dKindAr = KIND_AR[r.kind] || 'ربط', _dKindEn = KIND_EN[r.kind] || 'link';
+  const _dPlate = (t && t.head_plate) || '';
+  notifySide(r.kind, r.truck, r.driver, r.from_party, ok ? 'تم قبول طلب الربط' : 'تم رفض طلب الربط', `${_dKindAr}${_dPlate ? ' للعربية ' + _dPlate : ''} — ${ok ? 'اتقبل' : 'اترفض'}.`, ok ? 'Link request approved' : 'Link request rejected', `${_dKindEn}${_dPlate ? ' for truck ' + _dPlate : ''} — ${ok ? 'approved' : 'rejected'}.`, { kind: 'link_request', ref_type: 'link_request', ref_code: r.code });
   return { ok: true, id: r.id, code: r.code, status, link_table: linkTable, link_id: linkId };
 }
 
@@ -308,6 +316,8 @@ function agentOwners(agentParty) {
   return out;
 }
 const KIND_AR = { owner_truck: 'ملكية عربية', agent_truck: 'وكالة عربية', driver_truck: 'ربط سواق', agent_change: 'تغيير وكيل' };
+// 2026-12-15: الاسم الإنجليزي منفصل عن الكود الثابت
+const KIND_EN = { owner_truck: 'ownership link', agent_truck: 'truck link to an agent', driver_truck: 'driver link', agent_change: 'agent change' };
 function enrichRequests(rows) {
   const pc = new Map(), tc = new Map(), dc = new Map();
   const pname = (code) => { const k = String(code || ''); if (!k) return ''; if (!pc.has(k)) { let n = ''; try { const p = D.db.prepare('SELECT name FROM parties WHERE code=?').get(k); n = p ? (p.name || '') : ''; } catch (e) { n = ''; } pc.set(k, n); } return pc.get(k); };
