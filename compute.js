@@ -180,8 +180,8 @@ function computeAll() {
     if (x.side !== 'المورد فقط') addTo(custC, x.operation, x.amount); if (x.side !== 'العميل فقط') addTo(custS, x.operation, x.amount); }
   for (const x of R.shortages) { if (x.status !== 'معتمد') continue; addTo(shC, x.operation, x.c_amount); addTo(shS, x.operation, x.s_amount); }
   // ---- operations ----
-  let payOwners = new Set(); try { payOwners = new Set(D.db.prepare("SELECT DISTINCT owner_code FROM owner_pay_accounts WHERE active=1 AND approved_at IS NOT NULL").all().map(r => r.owner_code)); } catch (e) {}
-  let validBols = new Set(); try { validBols = new Set(D.db.prepare("SELECT op_code FROM bols WHERE status='valid'").all().map(r => r.op_code)); } catch (e) {}
+  let payOwners = new Set(); try { payOwners = new Set(D.db.prepare("SELECT DISTINCT owner_code FROM owner_pay_accounts WHERE active=1 AND approved_at IS NOT NULL").all().map(r => r.owner_code)); } catch (e) { console.error('compute payOwners: ' + (e && e.message)); }
+  let validBols = new Set(); try { validBols = new Set(D.db.prepare("SELECT op_code FROM bols WHERE status='valid'").all().map(r => r.op_code)); } catch (e) { console.error('compute validBols: ' + (e && e.message)); }
   const pods = new Map(D.db.prepare("SELECT ref_code, COUNT(*) c FROM attachments WHERE entity='operations' AND kind=? GROUP BY ref_code").all(POD_KIND).map(r => [r.ref_code, r.c]));
   // EX-126: جلسة القيادة — الحركة والفجوات لكل نقلة (آخر جلسة)، عشان تبان في شاشة العمليات
   let drvSess = new Map();
@@ -320,7 +320,7 @@ function computeAll() {
       const q = PR.quote(pc, { km, tons });
       const step = +pc.round_to || 50;
       const price = Math.round((q.price * cal + sur) / step) * step;
-      let hist = 0; try { const h = D.db.prepare('SELECT COUNT(*) c FROM price_log WHERE from_place=? AND to_place=?').get(String(o.from_place || ''), String(o.to_place || '')); hist = h ? +h.c : 0; } catch (e) {}
+      let hist = 0; try { const h = D.db.prepare('SELECT COUNT(*) c FROM price_log WHERE from_place=? AND to_place=?').get(String(o.from_place || ''), String(o.to_place || '')); hist = h ? +h.c : 0; } catch (e) { console.error('compute price history: ' + (e && e.message)); }
       return { km: km, tons: tons, engine: q.price, factor: cal, surcharge: sur, price: price, history: hist, provisional: !!(pc.sinai_surcharge && pc.sinai_surcharge.provisional && sur) };
     } catch (e) { return null; } })();
     const lg = ledByOp.get(o.code) || []; const paid = (types, f) => round2(sum(lg.filter(x => types.includes(x.type) && f(x)), x => x.total));
