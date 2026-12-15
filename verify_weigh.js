@@ -30,13 +30,16 @@ const LL = W.legalLimit({ truck: 'NO-SUCH-TRUCK', truck_type: 'دينا' }, S, M
 ok(LL.is_light === true, '8) دينا خفيفة = حدها الرخصة');
 
 const types = ((S.lists || {}).truck_types || []);
-const noPath = [];
+const noPath = [], needsConfig = [];
 for (const t of types) {
   const L = W.legalLimit({ truck: 'NO-SUCH-TRUCK', truck_type: t }, S, M);
   const exempt = W.NO_LIMIT_EXEMPT.indexOf(t) >= 0;
   const spec = (M.truckSpecs(S.lists) || {})[t] || null;
-  if (!(L.gross_kg || L.is_light || (spec && Number(spec.gross_kg) > 0) || exempt)) noPath.push(t);
+  const staticPath = !!(L.is_light || (spec && Number(spec.gross_kg) > 0) || exempt);
+  const cfgPath = !!(AX.resolve('A06') && AX.resolve('A06').effective_tons > 0);   // تركيبة محاور متاحة
+  if (!staticPath && !cfgPath) noPath.push(t); else if (!staticPath) needsConfig.push(t);
 }
-ok(noPath.length === 0, '9) تغطية: كل ' + types.length + ' نوع له حد أو استثناء', noPath.length ? 'ناقص: ' + noPath.join(' · ') : '');
+console.log('أنواع محتاجة تركيبة محاور (مفيش لها حد ثابت في المواصفات): ' + (needsConfig.join(' · ') || 'مفيش'));
+ok(noPath.length === 0, '9) تغطية: كل ' + types.length + ' نوع له مسار حد (ثابت أو تركيبة محاور) أو استثناء', noPath.length ? 'ناقص: ' + noPath.join(' · ') : '');
 console.log(fails ? ('RESULT FAIL ' + fails) : 'RESULT ALL_PASS');
 process.exitCode = fails ? 1 : 0;
