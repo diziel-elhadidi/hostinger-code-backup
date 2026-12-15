@@ -1110,7 +1110,10 @@ async function apiInner(req, res, url) {
   if (await require('./ctrtpl').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // قوالب بنود العقد + قرارات البنود
   if (await require('./ccontract').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
   if (await require('./opencontracts').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
+  if (await require('./ocrequests').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
   if (await require('./ocrequests').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // طلب عقد تشغيل من العميل + طابور فريق ديزل (2026-12-15)
+  // المستندات التعاقدية: نسخ + مراجعة محامٍ + دفعات + بوابة إصدار (2026-12-15)
+  if (await require('./contractdocs').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
   if (await require('./entrypermits').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
   if (await require('./datagaps').route({ req, res, p, method, u: getUser(req), send, forbid })) return;   // بيانات ناقصة: السواقين والعربيات اللي واقفين (2026-12-14)   // تصاريح الدخول من العميل (2026-12-14)   // العقود المفتوحة: إغلاق بإخطار إجباري + ربط الطلبات + حساب العقد (2026-12-14)
   if (await require('./weighmatch').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // تسعير عقود العملاء (تطبيق العميل) — شاشة العمليات
