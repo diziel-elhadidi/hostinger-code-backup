@@ -49,7 +49,8 @@ function ensure() {
     created_at TEXT, updated_at TEXT)`);
   const add = (tbl, cols) => { try { const have = new Set(D.db.prepare(`PRAGMA table_info("${tbl}")`).all().map(r => r.name));
     for (const c of cols) if (!have.has(c[0])) D.db.exec(`ALTER TABLE "${tbl}" ADD COLUMN "${c[0]}" ${c[1]}`); } catch (e) { console.error('weighmatch alter ' + tbl, e.message); } };
-  add('operations', [['weigh_tol_frozen_at', 'TEXT'], ['weigh_tol_frozen_by', 'TEXT']]);   // 2026-12-15 18:02 (main): لحظة تثبيت السماحية على النقلة ومين ثبّتها
+  // 2026-12-15 18:02 (main): لحظة تثبيت السماحية على النقلة ومين ثبّتها
+  add('operations', [['weigh_tol_frozen_at', 'TEXT'], ['weigh_tol_frozen_by', 'TEXT']]);
   add('operations', [['weigh_state', 'TEXT'], ['weigh_tol', 'REAL'], ['weigh_requested_at', 'TEXT'], ['weigh_client', 'TEXT'], ['weigh_client_at', 'TEXT'], ['weigh_client_by', 'TEXT'], ['weigh_client_note', 'TEXT'], ['weigh_ops', 'TEXT'], ['weigh_ops_at', 'TEXT'], ['weigh_ops_by', 'TEXT'], ['weigh_ops_note', 'TEXT'], ['weigh_auto_at', 'TEXT']]);
   add('offers', [['weigh_tol', 'REAL']]);
   add('operations', [['weigh_skip', 'TEXT'], ['weigh_skip_at', 'TEXT'], ['weigh_skip_by', 'TEXT']]);   // استثناء «مش محتاجة ميزان» بسبب مسجل
