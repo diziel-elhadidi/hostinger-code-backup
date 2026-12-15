@@ -364,7 +364,8 @@ function gList(o, uid) {
 // 2026-12-15 (طلب محمد): أسماء الأماكن مع الأكواد — نفس شكل /api/portal/home
 const placeNameOf = (v) => { const x = String(v || '').trim(); if (!x) return ''; try { const r = D.db.prepare('SELECT name FROM places WHERE code=?').get(x); return (r && r.name) ? String(r.name) : x; } catch (e) { return x; } };
 function opCard(o) {
-  return { code: o.code, status: o.status, start_date: o.start_date || null, from_place: o.from_place || '', from_place_name: placeNameOf(o.from_place), to_place: o.to_place || '', to_place_name: placeNameOf(o.to_place), cargo: o.cargo || '', tons: o.tons ?? null, plate: o.plate || '' };
+  const _fn = placeNameOf(o.from_place), _tn = placeNameOf(o.to_place);
+  return { code: o.code, status: o.status, start_date: o.start_date || null, from_place: o.from_place || '', from_place_name: _fn, to_place: o.to_place || '', to_place_name: _tn, from_name: _fn, to_name: _tn, cargo: o.cargo || '', tons: o.tons ?? null, plate: o.plate || '' };
 }
 
 async function route(ctx) {
@@ -554,8 +555,8 @@ async function route(ctx) {
     const _UP = require('./uploads'); _UP.checkExt(String(b.name || 'photo.jpg'), ['.jpg', '.jpeg', '.png', '.webp', '.heic'], bad);
     const _sha = _UP.hashOfB64(b.data);
     // 2026-12-15 (عيب: ٣ نسخ في نفس الثانية): الفحص لوحده مش كفاية — لازم حجز ذرّي قبل الحفظ
-    if (_sha) { const _d = _UP.findByHash(_sha, o.code); if (_d && _d.attachment_id) return send(res, 200, { ok: true, duplicate: true, sha256: _sha, id: _d.attachment_id, message: 'الصورة دي مبعوتة قبل كده في نفس المحادثة — مفيش نسخة تانية.' }), true;
-      if (!_UP.claim(_sha, o.code, 'chat', o.code)) { const _d2 = _UP.findByHash(_sha, o.code); return send(res, 200, { ok: true, duplicate: true, sha256: _sha, id: _d2 && _d2.attachment_id ? _d2.attachment_id : null, message: 'الصورة دي مبعوتة قبل كده في نفس المحادثة — مفيش نسخة تانية.' }), true; } }
+    if (_sha) { const _d = _UP.findByHash(_sha, o.code); if (_d && _d.attachment_id) { try { D.audit(u.username, 'chat_img_duplicate', 'operations', o.code, { sha256: _sha, kept: _d.attachment_id, why: 'same_sha_same_trip' }); } catch (e) { } return send(res, 200, { ok: true, duplicate: true, sha256: _sha, id: _d.attachment_id, message: 'الصورة دي مبعوتة قبل كده في نفس المحادثة — مفيش نسخة تانية.' }), true; }
+      if (!_UP.claim(_sha, o.code, 'chat', o.code)) { const _d2 = _UP.findByHash(_sha, o.code); try { D.audit(u.username, 'chat_img_duplicate', 'operations', o.code, { sha256: _sha, kept: _d2 && _d2.attachment_id ? _d2.attachment_id : null, why: 'claim_race' }); } catch (e) { } return send(res, 200, { ok: true, duplicate: true, sha256: _sha, id: _d2 && _d2.attachment_id ? _d2.attachment_id : null, message: 'الصورة دي مبعوتة قبل كده في نفس المحادثة — مفيش نسخة تانية.' }), true; } }
     let up = null; try { up = EX.storeUpload(String(b.name || 'photo.jpg'), b.data, bad, ['.jpg', '.jpeg', '.png', '.webp']); } catch (e) { if (_sha) _UP.release(_sha, o.code); throw e; }
     try { _SRC.checkSize(require('node:path').join(EX.FILES_DIR, up.stored), up.size, 'chat', true); } catch (e) { if (_sha) _UP.release(_sha, o.code); try { require('node:fs').unlinkSync(require('node:path').join(EX.FILES_DIR, up.stored)); } catch (e2) {} throw e; }   // 2026-12-15: حد صور المحادثة
     // بعد الحجز: أي فشل تحت بيحرّر البصمة عشان إعادة المحاولة تشتغل
@@ -576,10 +577,21 @@ async function route(ctx) {
       }
     } catch (e) { ocr = 'unavailable'; }
     const at = D.now();
-    const ins = D.db.prepare("INSERT INTO trip_chat(op,user_id,username,role,body,redacted,quick,kind,created_at) VALUES(?,?,?,?,?,?,0,'img',?)").run(o.code, u.id, String(u.username || ''), who.role, up.name, ocrHits ? 1 : 0, at);
-    const id = Number(ins.lastInsertRowid);
-    const ins2 = D.db.prepare('INSERT INTO trip_chat_files(chat_id,op,stored,thumb,mime,size,created_at,sha256) VALUES(?,?,?,?,?,?,?,?)').run(id, o.code, up.stored, thumb, up.mime, up.size, at, _sha);
-    const fid = Number(ins2.lastInsertRowid);
+    // 2026-12-15 (عطل: رسالة صورة من غير ملف = img:null): الرسالة والملف في معاملة واحدة — يا الاتنين يا ولا واحد
+    let id = 0, fid = 0;
+    try {
+      D.tx(() => {
+        const ins = D.db.prepare("INSERT INTO trip_chat(op,user_id,username,role,body,redacted,quick,kind,created_at) VALUES(?,?,?,?,?,?,0,'img',?)").run(o.code, u.id, String(u.username || ''), who.role, up.name, ocrHits ? 1 : 0, at);
+        id = Number(ins.lastInsertRowid);
+        const ins2 = D.db.prepare('INSERT INTO trip_chat_files(chat_id,op,stored,thumb,mime,size,created_at,sha256) VALUES(?,?,?,?,?,?,?,?)').run(id, o.code, up.stored, thumb, up.mime, up.size, at, _sha);
+        fid = Number(ins2.lastInsertRowid);
+      });
+    } catch (e) {
+      if (_sha) _UP.release(_sha, o.code);
+      try { require('node:fs').unlinkSync(require('node:path').join(EX.FILES_DIR, up.stored)); } catch (e2) { }
+      if (thumb) { try { require('node:fs').unlinkSync(require('node:path').join(EX.FILES_DIR, thumb)); } catch (e3) { } }
+      throw e;
+    }
     try { D.audit(u.username, 'chat_img', 'operations', o.code, { id, size: up.size, mime: up.mime, thumb: !!thumb, ocr, ocrHits }); } catch (e) {}
     markRead(o.code, u.id, id);
     const ids = participants(o).filter((x) => x.id !== u.id).map((x) => x.id);

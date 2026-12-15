@@ -187,14 +187,69 @@ async function route(ctx) {
       if (!Object.keys(v.patch).length) { res1.invalid++; res1.errors.push({ row: label, code: code, why: 'الصف فاضي' }); continue; }
       const hasData = Number(t.gross_kg) > 0 && Number(t.empty_kg) > 0;
       if (hasData && !force) { res1.skipped_existing++; continue; }
+      if (r.drive_file_id) { try { D.db.prepare('UPDATE trucks SET license_drive_file_id=? WHERE code=?').run(String(r.drive_file_id), code); } catch (e) { } }
       if (apply) {
         const before = snapshot(t);
         write(code, v.patch, u, 'import:drive-' + (b.batch || 'license'));
-        D.audit(u.username, 'truck_license_import', 'trucks', code, { before: before, after: snapshot(rowOf(code) || t), batch: b.batch || null });
+        D.audit(u.username, 'truck_license_import', 'trucks', code, { before: before, after: snapshot(rowOf(code) || t), batch: b.batch || null, drive_file_id: r.drive_file_id || null });
       }
       res1.updated++;
     }
     return send(res, 200, res1), true;
+  }
+
+  // رفع صورة الرخصة أو التأمين على العربية من شاشة الإدخال
+  if (method === 'POST' && p[0] === 'trucks' && p[1] && p[2] === 'license' && p[3] === 'doc') {
+    if (ENTER_ROLES.indexOf(role) < 0) throw forbid('رفع مستند الرخصة مش من صلاحيتك.');
+    const t = rowOf(p[1]);
+    if (!t) throw nf('العربية غير موجودة');
+    const b = (await readBody(req, 12e6)) || {};
+    const UP = require('./uploads');
+    const EX = require('./extras');
+    const DG = require('./docsgate');
+    const kind = UP.CANON[String(b.kind || 'رخصة عربية')] || 'رخصة عربية';
+    if (['رخصة عربية', 'التأمين'].indexOf(kind) < 0) throw bad('نوع المستند لازم «رخصة عربية» أو «التأمين».');
+    UP.checkExt(b.name, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf'], bad);
+    const sha = UP.hashOfB64(b.data);
+    if (sha) { const dup = UP.findByHash(sha, t.code); if (dup && dup.attachment_id) return send(res, 200, { ok: true, id: dup.attachment_id, duplicate: true, sha256: sha, docs: DG.stateOf(t.code) }), true; }
+    const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']);
+    const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,sha256) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run('trucks', t.code, kind, f.name, f.mime, f.size, f.stored, String(b.note || '').trim().slice(0, 200) || 'رفع من شاشة إدخال الرخصة', D.now(), u.username, sha || null).lastInsertRowid);
+    try { UP.remember(sha, t.code, 'trucks', t.code, id); } catch (e) { }
+    D.audit(u.username, 'truck_license_doc', 'trucks', t.code, { id: id, kind: kind, name: f.name, sha256: sha || null });
+    return send(res, 200, { ok: true, id: id, kind: kind, name: f.name, docs: DG.stateOf(t.code) }), true;
+  }
+
+  // استيراد جماعي لصور الرخصة مع ربطها بالعربية عن طريق drive_file_id — الملف بيوصل base64
+  if (method === 'POST' && p[0] === 'trucks' && p[1] === 'license-docs-ingest') {
+    if (ENTER_ROLES.indexOf(role) < 0) throw forbid('استيراد المستندات مش من صلاحيتك.');
+    const b = (await readBody(req, 40e6)) || {};
+    const items = Array.isArray(b.items) ? b.items : [];
+    if (!items.length) throw bad('مفيش ملفات في الطلب');
+    const UP = require('./uploads');
+    const EX = require('./extras');
+    const DG = require('./docsgate');
+    const out = { total: items.length, attached: 0, duplicate: 0, not_found: 0, ambiguous: 0, invalid: 0, errors: [] };
+    for (const it of items) {
+      const r = it || {};
+      const label = String(r.drive_file_id || r.plate || r.code || '?');
+      let code = String(r.code || '').trim();
+      if (code && !rowOf(code)) code = '';
+      if (!code && r.plate) { const hit = rowByPlate(r.plate); if (hit === 'AMBIGUOUS') { out.ambiguous++; out.errors.push({ row: label, why: 'لوحة على أكتر من عربية — مفيش تخمين' }); continue; } code = hit || ''; }
+      if (!code) { out.not_found++; out.errors.push({ row: label, why: 'مفيش عربية مطابقة' }); continue; }
+      try {
+        const kind = UP.CANON[String(r.kind || 'رخصة عربية')] || 'رخصة عربية';
+        UP.checkExt(r.name, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf'], bad);
+        const sha = UP.hashOfB64(r.data);
+        if (sha) { const dup = UP.findByHash(sha, code); if (dup && dup.attachment_id) { out.duplicate++; continue; } }
+        const f = EX.storeUpload(r.name, r.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']);
+        const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,sha256) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run('trucks', code, kind, f.name, f.mime, f.size, f.stored, 'استيراد من درايف ' + label, D.now(), u.username, sha || null).lastInsertRowid);
+        try { UP.remember(sha, code, 'trucks', code, id); } catch (e) { }
+        try { D.db.prepare('INSERT OR REPLACE INTO license_docs_map(drive_file_id,truck,attachment_id,at,by) VALUES(?,?,?,?,?)').run(String(r.drive_file_id || ''), code, id, D.now(), u.username); } catch (e) { }
+        D.audit(u.username, 'truck_license_doc_ingest', 'trucks', code, { id: id, kind: kind, drive_file_id: r.drive_file_id || null, name: f.name });
+        out.attached++;
+      } catch (e) { out.invalid++; out.errors.push({ row: label, code: code, why: String(e && e.message || e) }); }
+    }
+    return send(res, 200, out), true;
   }
 
   return false;

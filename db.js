@@ -74,6 +74,9 @@ function migrate() {
   // 2026-12-15 (قرار main): سجل إدخال واعتماد بيانات الرخصة — أعمدة جديدة على الشاحنات (إضافة فقط)
   if (hasTbl('trucks')) { const hl = new Set(db.prepare('PRAGMA table_info("trucks")').all().map(r => r.name));
     for (const c of ['license_entered_by', 'license_entered_at', 'license_source', 'license_approved_by', 'license_approved_at']) if (!hl.has(c)) db.exec(`ALTER TABLE "trucks" ADD COLUMN "${c}" TEXT`); }
+  // 2026-12-15 (قرار main): ربط ملف الرخصة الممسوح في درايف بالعربية — عمود + جدول خريطة (إضافة فقط)
+  if (hasTbl('trucks')) { const hd = new Set(db.prepare('PRAGMA table_info("trucks")').all().map(r => r.name)); if (!hd.has('license_drive_file_id')) db.exec('ALTER TABLE "trucks" ADD COLUMN "license_drive_file_id" TEXT'); if (!hd.has('head_exp_source')) db.exec('ALTER TABLE "trucks" ADD COLUMN "head_exp_source" TEXT'); if (!hd.has('rated_capacity_ton')) db.exec('ALTER TABLE "trucks" ADD COLUMN "rated_capacity_ton" REAL'); if (!hd.has('needs_review')) db.exec('ALTER TABLE "trucks" ADD COLUMN "needs_review" INTEGER DEFAULT 0'); }
+  db.exec('CREATE TABLE IF NOT EXISTS license_docs_map (drive_file_id TEXT PRIMARY KEY, truck TEXT, attachment_id INTEGER, at TEXT, by TEXT)');
 
   // قرار main 2026-12-15: تصنيف الملاك — فئة المالك وعلامة المراجعة على الأطراف (أعمدة جديدة، إضافة فقط)
   if (hasTbl('parties')) { const hpa = new Set(db.prepare('PRAGMA table_info("parties")').all().map(r => r.name));

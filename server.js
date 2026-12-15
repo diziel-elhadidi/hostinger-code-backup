@@ -506,6 +506,10 @@ function prepare(e, input, u, existing, opts = {}) {
     { try { if (full.head_plate) { const _ps = require('./identity').plateShape(full.head_plate); out.plate_needs_review = _ps.needs_review ? 'نعم' : 'لا'; if (_ps.needs_review) D.audit(u && u.username, 'truck_plate_review', 'trucks', existing ? existing.code : (out.code || ''), { plate: String(full.head_plate), letters: _ps.letters, digits: _ps.digits, other: _ps.other }); } } catch (e0) {} }
     for (const k of ['head_plate']) { const dup = comp.R.trucks.find(t => t.head_plate && full[k] && t.head_plate.replace(/\s/g, '') === String(full[k]).replace(/\s/g, '') && (!existing || t.code !== existing.code)); if (dup) throw bad(`لوحة الرأس موجودة بالفعل (${dup.code})`); }
     if (full.owner1 && full.owner1 === full.owner2) throw bad('المالك 1 والمالك 2 لازم يكونوا مختلفين');
+    // 2026-12-15 (قاعدة محمد): ممنوع تسجيل عربية على مالك من غير تليفون + بطاقة رقم قومي + تطابق اسم الرخصة
+    { const _OG = require('./ownergate'); const _g = _OG.checkPayload(full);
+      if (_g.enforce && !existing && !_g.ok) throw bad('ممنوع تسجيل العربية: ' + _g.violations.map((x) => x.ar).join(' · ') + ' — القاعدة: تليفون المالك + بطاقة الرقم القومي + اسم الرخصة مطابق لاسم البطاقة.');
+      if (!_g.ok) { try { D.audit(u && u.username, 'owner_gate_violation', 'trucks', existing ? existing.code : (out.code || full.code || ''), { violations: _g.violations.map((x) => x.code), enforced: _g.enforce, create: !existing }); } catch (e) { } } }
   }
   if (e === 'parties' && !existing && full.type && !(full.type in M.PARTY_TYPES)) throw bad('نوع الطرف غير صحيح');
   if (e === 'parties' && !SC.partyTypeOk(u, full.type)) throw forbid(u.role === 'sales' ? 'المبيعات تسجّل العملاء فقط. الموردين والملاك من قسم الموردين والأسطول.' : 'قسم الموردين والأسطول يسجّل الموردين والملاك والبروكر فقط. العملاء من قسم المبيعات.');
@@ -981,7 +985,7 @@ async function apiInner(req, res, url) {
     if (_ROLES.indexOf(String(_mu.role || '')) < 0) throw forbid('الشاشة دي مش متاحة لنوع حسابك.');
     const DG = require('./docsgate');
     const _dm = DG.loadAll();
-    const _tr = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.type, t.gross_kg, t.empty_kg, t.axles, t.axle_config, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND COALESCE(o.is_test,0)=0) AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND COALESCE(t.is_test,0)=0").all();
+    const _tr = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.type, t.gross_kg, t.empty_kg, t.axles, t.axle_config, t.head_exp, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND COALESCE(o.is_test,0)=0) AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND COALESCE(t.is_test,0)=0").all();
     const _pname = new Map();
     try { for (const x of D.db.prepare('SELECT code, name FROM parties').all()) _pname.set(String(x.code), x.name || ''); } catch (e) { }
     const rows = [];
@@ -995,11 +999,44 @@ async function apiInner(req, res, url) {
         docs_incomplete: true,
         missing_docs: st.missing_docs,
         missing_fields: st.missing_fields.map((f) => ({ k: f.k, label: { ar: f.ar, en: f.en } })),
+        expiry: st.expiry || null,
+        expiry_source: st.expiry_source || null,
+        expiry_label: st.expiry_label || null,
+        days_expired: st.days_expired == null ? null : st.days_expired,
         expected: require('./licinput').expectedLimit(t.type, t.axles)
       });
     }
-    rows.sort((a, b) => b.trips - a.trips || String(a.code).localeCompare(String(b.code)));
-    return send(res, 200, { count: rows.length, with_trips: rows.filter((r) => r.trips > 0).length, no_doc: rows.filter((r) => r.status_code === 'no_doc').length, doc_unreadable: rows.filter((r) => r.status_code === 'doc_unreadable').length, rows: rows }), true;
+    const rank = (r) => (r.status_code === 'doc_expired' && r.trips > 0) ? 0 : r.trips > 0 ? 1 : r.status_code === 'doc_expired' ? 2 : 3;
+    rows.sort((a, b) => rank(a) - rank(b) || b.trips - a.trips || String(a.code).localeCompare(String(b.code)));
+    return send(res, 200, { count: rows.length, with_trips: rows.filter((r) => r.trips > 0).length, no_doc: rows.filter((r) => r.status_code === 'no_doc').length, doc_unreadable: rows.filter((r) => r.status_code === 'doc_unreadable').length, doc_expired: rows.filter((r) => r.status_code === 'doc_expired').length, doc_ok: 0, rows: rows }), true;
+  }
+  // 2026-12-15 (قرار main): قايمة «الرخص اللي محتاجة تجديد» — المنتهية اللي في نقلات فعلية الأول
+  // 2026-12-15 (قاعدة محمد): قايمة العربيات اللي مالكها ناقص تليفون أو رقم قومي أو اسم الرخصة مش مطابق
+  if (method === 'GET' && p[0] === 'trucks' && p[1] === 'owner-gate') {
+    const _ou = (() => { try { return getUser(req); } catch (e) { return null; } })();
+    if (!_ou) throw forbid('لازم تسجل دخول الأول.');
+    if (['admin', 'executive', 'data', 'operations', 'fleet_mgr', 'reviewer'].indexOf(String(_ou.role || '')) < 0) throw forbid('الشاشة دي مش متاحة لنوع حسابك.');
+    const OG = require('./ownergate');
+    const rows = OG.violationsList({ include_test: String(_ou.role) === 'admin' && url.searchParams.get('show_test') === '1' });
+    const counts = {};
+    for (const r of rows) for (const v of r.violations) counts[v.code] = (counts[v.code] || 0) + 1;
+    return send(res, 200, { enforce: OG.enforce(), count: rows.length, by_rule: counts, rules: OG.RULES, rows: rows }), true;
+  }
+  if (method === 'GET' && p[0] === 'trucks' && p[1] === 'renewals') {
+    const _ru = (() => { try { return getUser(req); } catch (e) { return null; } })();
+    if (!_ru) throw forbid('لازم تسجل دخول الأول.');
+    if (['admin', 'executive', 'data', 'operations', 'fleet_mgr', 'reviewer'].indexOf(String(_ru.role || '')) < 0) throw forbid('الشاشة دي مش متاحة لنوع حسابك.');
+    const _rows = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.head_exp, t.head_exp_source, t.insurance_exp, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND COALESCE(o.is_test,0)=0) AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND COALESCE(t.is_test,0)=0 AND (TRIM(COALESCE(t.head_exp,''))<>'' OR TRIM(COALESCE(t.insurance_exp,''))<>'')").all();
+    const _pn = new Map();
+    try { for (const x of D.db.prepare('SELECT code, name FROM parties').all()) _pn.set(String(x.code), x.name || ''); } catch (e) { }
+    const out = [];
+    for (const t of _rows) {
+      const exp = require('./docsgate').expiryOf(t);
+      if (!exp.date) continue;
+      out.push({ code: t.code, plate: t.head_plate || '', owner_name: t.owner1 ? (_pn.get(String(t.owner1)) || '') : (t.owner_name || ''), last_known_date: exp.date, date_source: exp.source || 'unknown', days_since_last_known: exp.expired ? exp.days : 0, needs_review: exp.expired, status_label: exp.label, trips: Number(t.trips || 0) });
+    }
+    out.sort((a, b) => (b.needs_review - a.needs_review) || (b.trips - a.trips) || (b.days_since_last_known - a.days_since_last_known) || String(a.code).localeCompare(String(b.code)));
+    return send(res, 200, { count: out.length, needs_review: out.filter((r) => r.needs_review).length, needs_review_with_trips: out.filter((r) => r.needs_review && r.trips > 0).length, note: 'التواريخ دي آخر تاريخ معروف، مش حالة النهاردة', rows: out }), true;
   }
   // 2026-12-15 (قرار main): إدخال بيانات الرخصة — فردي، اعتماد، واستيراد جماعي من جدول درايف
   if (p[0] === 'trucks' && (p[1] === 'license-import' || p[1] === 'license-queue' || p[2] === 'license')) {
@@ -2257,7 +2294,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   if (p[0] === 'settings' && method === 'PUT') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid(); if (u.role === 'admin') ITG('settings'); const b = await readBody(req);
     {   // 2026-12-14: مفيش 200 كدّاب — أي مفتاح مش معروف بيترفض باسمه، ومفيش صف تدقيق ولا رد «نجح» من غير تغيير فعلي
-      const KNOWN = ['vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','account_password','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','docs_gate_enforce','brand_name','emergency_whatsapp','sos_phone','google_client_id','require_2fa','dead_email_domains','lists','fine_base_mode','sos_escalate1_seconds','sos_escalate2_seconds'];
+      const KNOWN = ['vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','account_password','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','docs_gate_enforce','owner_gate_enforce','brand_name','emergency_whatsapp','sos_phone','google_client_id','require_2fa','dead_email_domains','lists','fine_base_mode','sos_escalate1_seconds','sos_escalate2_seconds'];
       const unknown = Object.keys(b || {}).filter((k) => !KNOWN.includes(k));
       if (unknown.length) { try { D.audit(u.username, 'settings_unknown_key', 'settings', unknown.slice(0, 5).join(','), { keys: unknown }); } catch (e) {} throw bad('مفتاح إعداد غير معروف: ' + unknown.slice(0, 5).join('، ') + ' — مفيش أي حاجة اتغيرت.'); }
       var _beforeSnap = JSON.stringify(D.getSettings());
