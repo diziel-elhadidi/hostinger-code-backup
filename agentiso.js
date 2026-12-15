@@ -4,15 +4,16 @@
 // أو ربط مفعّل في truck_agent_links، أو تعيين مفعّل في truck_agents. أي عربية تانية = انحراف = تنبيه للإدارة.
 const D = require('./db');
 function check() {
-  const L = require('./linking'), LK = require('./links');
+  const LK = require('./links');
   const agents = D.db.prepare("SELECT code,own_party,name FROM agents WHERE status='نشط'").all();
   const deviations = [];
+  const errors = [];
   let scanned = 0;
   for (const a of agents) {
     const pc = String(a.own_party || a.code || '');
     if (!pc) continue;
     let fleet = [];
-    try { fleet = L.fleetOf(a.code); } catch (e) { fleet = []; }
+    try { fleet = LK.fleetOf(a.code); } catch (e) { errors.push({ agent: a.code, error: String(e && e.message || e) }); }
     for (const t of fleet) {
       scanned++;
       const row = D.db.prepare('SELECT code,supplier,owner1,owner2,agent FROM trucks WHERE code=?').get(String(t)) || {};
@@ -29,6 +30,10 @@ function check() {
   } else {
     try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'agent-isolation.log'), new Date().toISOString() + ' OK agents=' + agents.length + ' trucks=' + scanned + '\n', { mode: 0o600 }); } catch (e) { }
   }
-  return { ok: deviations.length === 0, agents: agents.length, trucks: scanned, deviations };
+  // فحص بيسكت لما الحساب يفشل = فحص كذّاب: أي خطأ في الحساب معناه الفحص مش سليم
+  const ok = deviations.length === 0 && errors.length === 0;
+  if (errors.length) { try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'agent-isolation.log'), new Date().toISOString() + ' ERRORS ' + errors.length + ' ' + JSON.stringify(errors.slice(0, 20)) + '\n', { mode: 0o600 }); } catch (e) { } }
+  if (!ok) { try { const NT = require('./notify'); const ids = NT.staff(['admin', 'executive']); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'فحص عزل الوكلاء', body: 'انحرافات: ' + deviations.length + ' · أخطاء حساب: ' + errors.length + '. راجع ops-data/agent-isolation.log', title_en: 'Agent isolation check', body_en: 'Deviations: ' + deviations.length + ' · calculation errors: ' + errors.length, url: '/staff/#/agents', tag: 'agentiso2-' + Date.now() })); } catch (e) { } }
+  return { ok, agents: agents.length, trucks: scanned, deviations, errors };
 }
 module.exports = { check };
