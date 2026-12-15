@@ -175,7 +175,7 @@ function sendMarked({ res, u, a, requestId, send, reply }) {
       return reply(500, { error: 'تعذر ختم المستند. جرّب تاني، ولو تكرر بلّغ الإدارة.', error_en: 'Could not stamp the document. Try again; if it repeats, tell the admin.' });
     }
     const bufP = fs.readFileSync(pdfOut); try { fs.unlinkSync(pdfOut); } catch (e) {}
-    logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: String(a.ref_code || ''), action: 'viewed', ip });
+    logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: String(a.ref_code || ''), action: 'viewed' });
     res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': bufP.length, 'Cache-Control': 'no-store, no-cache, must-revalidate, private', 'Pragma': 'no-cache', 'Content-Disposition': 'inline; filename="doc-marked.pdf"', 'X-Content-Type-Options': 'nosniff' });
     res.end(bufP);
     return true;
