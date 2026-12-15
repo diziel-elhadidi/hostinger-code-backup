@@ -189,6 +189,11 @@ function handleStageEvent(db, body, opts) {
   /* بوابة الإثبات (قرار محمد 2026-12-15 عبر main ١٢:٤٠ و١٢:٣٧:٥٨ + مراجعة مستقلة):
      انتهاء التحميل/التفريغ ما بيقفلش من غير صور الإيصالات، والفرق اللي محتاج قرار المرحلة ما بتقفلش.
      الصور بتتحسب من القاعدة بس (مفيش عدّاد من الـpayload)، وأي شك في حساب الفرق = رفض صريح. */
+  // 2026-12-15 18:12 (main): ممنوع صورة جوّه طلب حدث مرحلة — الصور بتيجي في طلب kind=photo منفصل،
+  // عشان البوابة تقراها من القاعدة مش من إدعاء في الـJSON.
+  if (kind === 'stage' && body.payload && (body.payload.data || body.payload.sha256)) {
+    return bad('الصورة تتبعت في طلب صورة منفصل (kind=photo)، مش مع حدث المرحلة');
+  }
   if (kind === 'stage' && action === 'ok' && PHOTO_STAGES.indexOf(stage) >= 0) {
     const ex0 = stageExtras(db, trip);
     const pc0 = ex0.photo_counts[stage] || {};
@@ -214,11 +219,6 @@ function handleStageEvent(db, body, opts) {
         return { status: 409, json: { ok: false, code: 'WEIGH_OUT_OF_TOLERANCE', stage: stage, state: 'pending_approval', state_ar: 'مستنية موافقة', weigh: w, error: 'فرق الكمية ' + w.diff + ' كجم والمسموح ' + w.allowed + ' كجم (السماحية ' + Math.round(w.tol * 100000) / 1000 + '%). السواق يفتح تذكرة ميزان من شاشة الكمية، العميل يأكد، والتشغيل يقرر.' } };
       }
     }
-  }
-  // 2026-12-15 18:12 (main): ممنوع صورة جوّه طلب حدث مرحلة — الصور بتيجي في طلب kind=photo منفصل،
-  // عشان البوابة تقراها من القاعدة مش من إدعاء في الـJSON.
-  if (kind === 'stage' && body.payload && (body.payload.data || body.payload.sha256)) {
-    return bad('الصورة تتبعت في طلب صورة منفصل (kind=photo)، مش مع حدث المرحلة');
   }
   /* الملفات: بنفك الترميز، بنحسب البصمة، وبنحفظ الملف لو السيرفر وفّر لنا مكان.
      اللي بيتخزن في الصف هو الوصف بس — مش محتوى الصورة. */
