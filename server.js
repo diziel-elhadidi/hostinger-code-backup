@@ -1753,6 +1753,8 @@ async function apiInner(req, res, url) {
   if (await require('./docacl').route(ctx)) return;   // عارض المستندات المحمي (مرحلة أ): طلبات فتح الرخص
   if (await require('./docs').route(ctx)) return;   // مستندات كل طرف (العميل وصاحب العربية والسواق)
   if (await require('./fleet').route(ctx)) return;   // متابعة العربيات (قرار محمد 2026-12-13)
+  // مدراء العربية: المالك + الوكلاء اللي بيضيفهم (قرار محمد 2026-12-15)
+  if (await require('./truckmanagers').route(ctx)) return;
   // رادار العربيات الفاضية (قرار محمد 2026-12-15)
   if (await require('./radar').route(ctx)) return;
   if (await require('./twofa').route(ctx)) return;

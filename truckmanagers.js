@@ -1,0 +1,107 @@
+'use strict';
+// مدراء العربية (قرار محمد 2026-12-15 عبر Main):
+//   المالك دايمًا مدير على عربيته وبيتزرع تلقائيًا ومايتحذفش. بيضيف وكلاء كمدراء كاملين (يعيّن/يقبل/يرفض).
+//   الوكيل مايضيفش مدراء. اللي بره القايمة قراءة بس، والأدمن يشوف ومايقررش.
+const D = require('./db');
+
+function ensure() {
+  try {
+    D.db.exec('CREATE TABLE IF NOT EXISTS truck_managers(truck_code TEXT NOT NULL, kind TEXT NOT NULL, party TEXT NOT NULL, added_by TEXT, added_at TEXT)');
+    D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_truck_managers ON truck_managers(truck_code, party)');
+  } catch (e) { /* موجود */ }
+}
+function ownerParties(truckCode) {
+  const out = new Set();
+  try {
+    const t = D.db.prepare('SELECT owner1, owner2 FROM trucks WHERE code=?').get(String(truckCode || ''));
+    if (t) for (const x of [t.owner1, t.owner2]) { const v = String(x || '').trim(); if (v) out.add(v); }
+  } catch (e) { /* عربية مش موجودة */ }
+  try {
+    for (const r of D.db.prepare("SELECT owner_party FROM truck_owner_links WHERE truck=? AND status='نشط'").all(String(truckCode || ''))) {
+      const v = String(r.owner_party || '').trim(); if (v) out.add(v);
+    }
+  } catch (e) { /* مفيش روابط */ }
+  return [...out];
+}
+function seed(truckCode) {
+  ensure();
+  const at = D.now();
+  for (const p of ownerParties(truckCode)) {
+    try { D.db.prepare("INSERT OR IGNORE INTO truck_managers(truck_code,kind,party,added_by,added_at) VALUES(?,'owner',?,'system',?)").run(String(truckCode), p, at); } catch (e) {}
+  }
+}
+function managersOf(truckCode) {
+  ensure(); seed(truckCode);
+  try { return D.db.prepare('SELECT truck_code,kind,party,added_by,added_at FROM truck_managers WHERE truck_code=? ORDER BY kind, party').all(String(truckCode || '')); } catch (e) { return []; }
+}
+// المالك مدير حتى لو الصف مش متزرع (عربيات قديمة) — عشان مايتعملش طريق مسدود
+function isManager(truckCode, party) {
+  ensure();
+  const p = String(party || '').trim(); if (!p) return false;
+  if (ownerParties(truckCode).indexOf(p) >= 0) return true;
+  try { return !!D.db.prepare('SELECT 1 FROM truck_managers WHERE truck_code=? AND party=?').get(String(truckCode || ''), p); } catch (e) { return false; }
+}
+function addManager(truckCode, party, kind, by) {
+  ensure(); seed(truckCode);
+  const p = String(party || '').trim(), k = String(kind || 'agent').trim();
+  if (!p) return { status: 400, json: { error: 'حدد الطرف' } };
+  if (ownerParties(truckCode).indexOf(p) >= 0) return { status: 409, json: { error: 'ده مالك العربية — مدير تلقائيًا' } };
+  try { D.db.prepare('INSERT OR IGNORE INTO truck_managers(truck_code,kind,party,added_by,added_at) VALUES(?,?,?,?,?)').run(String(truckCode), k, p, String(by || ''), D.now()); } catch (e) { return { status: 500, json: { error: 'مش قادر أضيف المدير' } }; }
+  try { D.audit(by, 'truck_manager_add', 'trucks', String(truckCode), { party: p, kind: k }); } catch (e) {}
+  try { D.bump(); } catch (e) {}
+  return { status: 200, json: { ok: true, truck: String(truckCode), party: p, kind: k, managers: managersOf(truckCode) } };
+}
+function removeManager(truckCode, party, by) {
+  ensure(); seed(truckCode);
+  const p = String(party || '').trim();
+  if (ownerParties(truckCode).indexOf(p) >= 0) return { status: 403, json: { error: 'المالك مش بيتشال من إدارة عربيته' } };
+  try { D.db.prepare('DELETE FROM truck_managers WHERE truck_code=? AND party=?').run(String(truckCode), p); } catch (e) { return { status: 500, json: { error: 'مش قادر أشيل المدير' } }; }
+  try { D.audit(by, 'truck_manager_remove', 'trucks', String(truckCode), { party: p }); } catch (e) {}
+  try { D.bump(); } catch (e) {}
+  return { status: 200, json: { ok: true, truck: String(truckCode), removed: p, managers: managersOf(truckCode) } };
+}
+
+async function route(ctx) {
+  const { req, res, p, method, u, send, readBody, bad, forbid, nf } = ctx;
+  // إسناد الوكيل: نفس منطق بوابة المالك بالحرف، والفرق مين مسموح له
+  if (p[0] === 'agent' && p[1] === 'ops' && p[2] && p[3] === 'assign' && method === 'POST') {
+    if (String(u.role || '') !== 'agent') throw forbid('الإسناد من حساب الوكيل بس');
+    const c = require('./compute').computeAll();
+    const o = (c.R.operations || []).find((r) => r.code === String(p[2]).trim());
+    if (!o) throw nf('الرحلة غير موجودة');
+    // القايمة هي المرجع: الوكيل المدير بس هو اللي يعيّن، ومجرد وجود العربية في أسطوله مش كفاية
+    if (!isManager(String(o.truck || ''), u.party)) throw forbid('الرحلة مش على عربية بتديرها');
+    const ba = (await readBody(req, 4000)) || {};
+    const rr = require('./portal').assignOp({ kind: 'agent', p: { code: u.party }, c }, u, o, ba);
+    return send(res, 200, rr), true;
+  }
+  const isPortalTrucks = p[0] === 'portal' && p[1] === 'trucks' && p[2] && p[3] === 'managers';
+  const isAgentTrucks = p[0] === 'agent' && p[1] === 'trucks' && p[2] && p[3] === 'managers';
+  if (!isPortalTrucks && !isAgentTrucks) return false;
+  if (!u) throw forbid('سجّل الدخول');
+  const truck = String(p[2]).toUpperCase();
+  if (isAgentTrucks) {
+    if (String(u.role || '') !== 'agent') throw forbid('المسار ده لحساب الوكيل');
+    let mine = false;
+    try { mine = new Set(require('./links').managedTrucksOf(u.party)).has(truck); } catch (e) { mine = false; }
+    if (!mine && !isManager(truck, u.party)) throw forbid('العربية دي مش على حسابك');
+    if (method !== 'GET') throw forbid('الوكيل مايضيفش مدراء — الإضافة من المالك بس');
+    return send(res, 200, { ok: true, truck, managers: managersOf(truck), can_manage: isManager(truck, u.party) }), true;
+  }
+  const x = require('./portal').context(u);
+  if (!x) throw nf('الطرف المرتبط بالحساب غير موجود');
+  const tk = x.c.maps.trk.get(truck);
+  if (!tk) throw nf('العربية غير موجودة');
+  const isOwner = ownerParties(truck).indexOf(String(x.p.code || '')) >= 0;
+  const visible = isOwner || (x.kind === 'supplier' && tk.supplier === x.p.code) || isManager(truck, x.p.code);
+  if (!visible) throw nf('العربية مش موجودة');
+  if (method === 'GET') return send(res, 200, { ok: true, truck, managers: managersOf(truck), can_manage: isOwner }), true;
+  if (method !== 'POST') throw bad('استخدم POST');
+  if (!isOwner) throw forbid('إدارة مدراء العربية للمالك بس');
+  const b = (await readBody(req, 4000)) || {};
+  const action = String(b.action || 'add');
+  const r = action === 'remove' ? removeManager(truck, b.party, u.username) : addManager(truck, b.party, b.kind || 'agent', u.username);
+  return send(res, r.status, r.json), true;
+}
+
+module.exports = { route, ensure, managersOf, isManager, addManager, removeManager, ownerParties };
