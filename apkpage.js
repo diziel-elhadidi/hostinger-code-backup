@@ -62,17 +62,25 @@ function diskState(r) {
 // ---------- أيقونة التطبيق: بتتستخرج من الـAPK نفسه (أعلى كثافة) ----------
 const { execFileSync } = require('node:child_process');
 function extractIcon(apk, dest) {
+  // 2026-12-15: موارد الأندرويد في البناء ده مشفّرة الأسماء (res/o-.png)، فمفيش ic_launcher بالاسم.
+  // القاعدة: أكبر صورة مربعة ≥ ٩٦px جوه res/ (اللانشر في xxxhdpi = 192×192)، ونستبعد .9.png وأصول الحزم (flutter_assets).
   try {
     const list = execFileSync('unzip', ['-Z1', apk], { maxBuffer: 64 * 1024 * 1024 }).toString().split('\n').map(x => x.trim()).filter(Boolean);
-    const dens = (q) => { const m = /(xxxhdpi|xxhdpi|xhdpi|hdpi|mdpi|ldpi)/i.exec(q); return ({ xxxhdpi: 6, xxhdpi: 5, xhdpi: 4, hdpi: 3, mdpi: 2, ldpi: 1 }[(m && m[1].toLowerCase()) || ''] || 0); };
-    const pngs = list.filter(x => /\.png$/i.test(x) && !/foreground|background|monochrome/i.test(x));
-    const named = pngs.filter(x => /ic_launcher|app_icon|launcher|appicon|icon/i.test(x));
-    const pick = (named.length ? named : pngs).sort((a, b) => dens(b) - dens(a) || b.length - a.length)[0];
-    if (!pick) return false;
-    const buf = execFileSync('unzip', ['-p', apk, pick], { maxBuffer: 64 * 1024 * 1024 });
-    if (!buf || buf.length < 500) return false;
+    const cands = list.filter(x => /^res\/.+\.png$/i.test(x) && !/\.9\.png$/i.test(x));
+    const sized = [];
+    for (const name of cands) {
+      let buf;
+      try { buf = execFileSync('unzip', ['-p', apk, name], { maxBuffer: 8 * 1024 * 1024 }); } catch (e) { continue; }
+      if (!buf || buf.length < 24) continue;
+      if (buf[0] !== 0x89 || buf[1] !== 0x50 || buf[2] !== 0x4e || buf[3] !== 0x47) continue;
+      const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20);
+      if (w !== h || w < 96) continue;
+      sized.push({ name, w, bytes: buf.length, buf });
+    }
+    if (!sized.length) return false;
+    sized.sort((a, b) => b.w - a.w || b.bytes - a.bytes);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.writeFileSync(dest, buf, { mode: 0o644 });
+    fs.writeFileSync(dest, sized[0].buf, { mode: 0o644 });
     return true;
   } catch (e) { return false; }
 }
