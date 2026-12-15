@@ -27,6 +27,9 @@ const NEEDS_STAGE = ['stage', 'problem', 'photo'];
 // 2026-12-15: + إيصال الميزان (weigh) وإيصالات الطريق (receipts)
 const SLOTS = ['cargo', 'bol', 'weigh', 'receipts'];
 const PHOTO_STAGES = ['load_end', 'unload_end'];
+// 2026-12-15 (قرار محمد): الصور الإلزامية على انتهاء التحميل/التفريغ = إيصال الميزان + إيصالات الطريق
+const REQUIRED_SLOTS = ['weigh', 'receipts'];
+const SLOT_AR = { cargo: 'صور البضاعة', bol: 'البوليصة', weigh: 'إيصال الميزان', receipts: 'إيصالات الطريق' };
 const SLOT_CAP = { cargo: 6, bol: 3 };
 const REASONS = ['الطريق مقفول','العربية عطلت','الشاحن مش جاهز','المستلم رفض الاستلام','وقفة جمارك','سبب تاني'];
 const KINDS = ['stage', 'problem', 'note', 'photo', 'pod'];
@@ -101,13 +104,32 @@ function stageExtras(db, trip) {
   db.prepare("SELECT DISTINCT stage FROM driver_stage_events WHERE trip_code = ? AND kind = 'stage' AND action = 'ok'").all(trip).forEach((r) => { confirmed[r.stage] = true; });
   // مرحلة التحميل/التفريغ ناقصة لو خانة صور فاضية ومفيش حدث مشكلة عليها
   const incomplete = {};
-  PHOTO_STAGES.forEach((st) => { const pc = photo_counts[st] || {}; if (!SLOTS.every((sl) => pc[sl] > 0) && !problems[st]) incomplete[st] = { missing: SLOTS.filter((sl) => !(pc[sl] > 0)) }; });
+  PHOTO_STAGES.forEach((st) => { const pc = photo_counts[st] || {}; const miss = REQUIRED_SLOTS.filter((sl) => !(pc[sl] > 0)); if (miss.length) incomplete[st] = { missing: miss }; });
   return { photo_counts, problems, confirmed, incomplete };
 }
 
 function handleStageTimes(db, tripCode) {
   if (!tripCode) return bad('مفيش كود رحلة');
   return { status: 200, json: Object.assign({ ok: true, trip_code: tripCode, stage_times: stageTimes(db, String(tripCode)) }, stageExtras(db, String(tripCode))) };
+}
+
+// سماحية النقلة: من النقلة، وإلا من الطلب، وإلا صفر (قرار محمد 2026-12-15: «افتراض الفرق صفر»).
+// الدالة دي للبوابة بس ومابتلمسش حساب الفاتورة ولا تذاكر الميزان.
+function weighOf(db, trip) {
+  try {
+    const o = db.prepare('SELECT load_weight, unload_weight, weigh_tol, offer FROM operations WHERE code=?').get(String(trip || '').toUpperCase());
+    if (!o) return null;
+    const n = (v) => { if (v === null || v === undefined || v === '') return null; const x = Number(v); return Number.isFinite(x) ? x : null; };
+    const load = n(o.load_weight), unload = n(o.unload_weight);
+    let tol = n(o.weigh_tol);
+    if (!(tol > 0)) { try { const of = db.prepare('SELECT weigh_tol FROM offers WHERE code=?').get(String(o.offer || '')); tol = n(of && of.weigh_tol); } catch (e) { tol = null; } }
+    if (!(tol > 0)) tol = 0;
+    if (load == null || unload == null) return { load: load, unload: unload, tol: tol, diff: null, allowed: null, out: null, state: 'no_data' };
+    const diff = Math.round((load - unload) * 100) / 100;
+    const allowed = Math.round(load * tol * 100) / 100;
+    const out = Math.abs(diff) > allowed + 1e-9;
+    return { load: load, unload: unload, tol: tol, diff: diff, allowed: allowed, out: out, state: out ? 'pending_approval' : 'ok' };
+  } catch (e) { return null; }
 }
 
 function handleStageEvent(db, body, opts) {
@@ -138,6 +160,22 @@ function handleStageEvent(db, body, opts) {
   // إعادة المحاولة: نفس client_event_id بيرجع قبل أي حفظ ملف، فمفيش مرفق مكرر
   { const prev = db.prepare('SELECT id FROM driver_stage_events WHERE client_event_id = ?').get(ceid);
     if (prev) return { status: 200, json: Object.assign({ ok: true, deduped: true, id: prev.id, client_event_id: ceid, stage_times: stageTimes(db, trip) }, stageExtras(db, trip)) }; }
+  /* بوابة الإثبات (قرار محمد 2026-12-15): انتهاء التحميل/التفريغ ما بيقفلش من غير صور الإيصالات،
+     ولو فرق الكمية بره السماحية المرحلة ما بتقفلش وحالتها «مستنية موافقة». مفيش موافقة بتحصل هنا. */
+  if (kind === 'stage' && action === 'ok' && PHOTO_STAGES.indexOf(stage) >= 0) {
+    const ex0 = stageExtras(db, trip);
+    const pc0 = ex0.photo_counts[stage] || {};
+    const missing = REQUIRED_SLOTS.filter((sl) => !(pc0[sl] > 0));
+    if (missing.length) {
+      return { status: 409, json: { ok: false, code: 'PHOTOS_REQUIRED', stage: stage, missing_slots: missing, error: 'المرحلة ما تتقفلش من غير: ' + missing.map((sl) => SLOT_AR[sl] || sl).join(' + ') + '. صوّرها الأول وبعدين اضغط تم.', photo_counts: ex0.photo_counts } };
+    }
+    if (stage === 'unload_end') {
+      const w = weighOf(db, trip);
+      if (w && w.out === true) {
+        return { status: 409, json: { ok: false, code: 'WEIGH_OUT_OF_TOLERANCE', stage: stage, state: 'pending_approval', state_ar: 'مستنية موافقة', weigh: w, error: 'فرق الكمية ' + w.diff + ' كجم والمسموح ' + w.allowed + ' كجم (السماحية ' + Math.round(w.tol * 100000) / 1000 + '%). المرحلة مستنية موافقة ومش هتقفل.' } };
+      }
+    }
+  }
   /* الملفات: بنفك الترميز، بنحسب البصمة، وبنحفظ الملف لو السيرفر وفّر لنا مكان.
      اللي بيتخزن في الصف هو الوصف بس — مش محتوى الصورة. */
   let payloadForDb = body.payload || null;
