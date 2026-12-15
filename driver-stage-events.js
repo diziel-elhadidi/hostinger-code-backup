@@ -80,6 +80,21 @@ SELECT trip_code,
 FROM driver_stage_events
 GROUP BY trip_code;
 `;
+const OVERRIDE_ROLES = ['admin', 'executive', 'operations', 'ops_mgr', 'accountant'];
+const OVERRIDE_MIN_REASON = 20;
+
+function ensureOverrideSchema(db) {
+  ensureReviewCols(db);
+  const cols = new Set(db.prepare('PRAGMA table_info(operations)').all().map((r) => r.name));
+  if (!cols.has('stage_override_stages')) db.exec('ALTER TABLE operations ADD COLUMN stage_override_stages TEXT');
+  if (!cols.has('stage_override_at')) db.exec('ALTER TABLE operations ADD COLUMN stage_override_at TEXT');
+  db.exec(`CREATE TABLE IF NOT EXISTS stage_overrides (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    trip_code TEXT NOT NULL, stage TEXT NOT NULL, reason TEXT NOT NULL,
+    by_user TEXT, role TEXT, at TEXT NOT NULL, created_at TEXT NOT NULL)`);
+  db.exec('CREATE INDEX IF NOT EXISTS stage_overrides_trip ON stage_overrides(trip_code, stage)');
+}
+
 function ensureReviewCols(db) {
   const cols = new Set(db.prepare('PRAGMA table_info(operations)').all().map((r) => r.name));
   if (!cols.has('stage_review_reason')) db.exec('ALTER TABLE operations ADD COLUMN stage_review_reason TEXT');
@@ -88,7 +103,7 @@ function ensureReviewCols(db) {
 }
 
 function ensureSchema(db) {
-  ensureReviewCols(db);
+  ensureOverrideSchema(db);
   db.exec(DDL);
   try { if (!db.prepare('PRAGMA table_info(operations)').all().some((c) => c.name === 'stage_events_on')) db.exec('ALTER TABLE operations ADD COLUMN stage_events_on INTEGER DEFAULT 0'); } catch (e) { console.error('dse ensure stage_events_on: ' + (e && e.message)); }
 }
@@ -112,17 +127,20 @@ function stageExtras(db, trip) {
   db.prepare("SELECT DISTINCT stage FROM driver_stage_events WHERE trip_code = ? AND kind = 'problem'").all(trip).forEach((r) => { problems[r.stage] = true; });
   const confirmed = {};
   db.prepare("SELECT DISTINCT stage FROM driver_stage_events WHERE trip_code = ? AND kind = 'stage' AND action = 'ok'").all(trip).forEach((r) => { confirmed[r.stage] = true; });
+  // 2026-12-15 (main): تجاوز إداري مكتوب بيقفل المرحلة وبيتحسب منجزة، لكن بيفضل ظاهر كـ«مقفولة بتجاوز».
+  const overrides = {};
+  try { db.prepare('SELECT stage, reason, by_user, role, at FROM stage_overrides WHERE trip_code = ? ORDER BY id').all(trip).forEach((r) => { overrides[r.stage] = { reason: r.reason, by: r.by_user, role: r.role, at: r.at }; confirmed[r.stage] = true; }); } catch (e) { console.error('dse overrides read ' + trip + ': ' + (e && e.message)); }
   db.prepare("SELECT DISTINCT stage FROM driver_stage_events WHERE trip_code = ? AND kind = 'stage' AND action = 'tap'").all(trip).forEach((r) => { if (NO_REQ_STAGES.indexOf(r.stage) >= 0) confirmed[r.stage] = true; });
   // مرحلة التحميل/التفريغ ناقصة لو خانة صور فاضية ومفيش حدث مشكلة عليها
   const incomplete = {};
   // 2026-12-15 17:58 (main، مراجعة مستقلة): «ناقص» على المسار القديم تفضل بسلوكها القديم (٤ خانات + استثناء المشكلة)،
   // والسلوك الجديد (إيصال الميزان + إيصالات الطريق بس) بيتطبق على النقلات اللي على مسار أحداث المراحل فقط.
   if (isActive(db, trip)) {
-    PHOTO_STAGES.forEach((st) => { const pc = photo_counts[st] || {}; const miss = REQUIRED_SLOTS.filter((sl) => !(pc[sl] > 0)); if (miss.length) incomplete[st] = { missing: miss }; });
+    PHOTO_STAGES.forEach((st) => { const pc = photo_counts[st] || {}; const miss = REQUIRED_SLOTS.filter((sl) => !(pc[sl] > 0)); if (miss.length && !overrides[st]) incomplete[st] = { missing: miss, overridden: !!overrides[st] }; });
   } else {
     PHOTO_STAGES.forEach((st) => { const pc = photo_counts[st] || {}; if (!SLOTS.every((sl) => pc[sl] > 0) && !problems[st]) incomplete[st] = { missing: SLOTS.filter((sl) => !(pc[sl] > 0)) }; });
   }
-  return { photo_counts, problems, confirmed, incomplete };
+  return { photo_counts, problems, confirmed, incomplete, overrides: overrides };
 }
 
 function handleStageTimes(db, tripCode) {
@@ -396,9 +414,41 @@ function isActive(db, tripCode) {
 async function route(ctx) {
   const { req, res, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] !== 'stage-events') return false;
-  if (!u || !['admin', 'executive'].includes(u.role)) throw forbid('تفعيل أحداث المراحل للأدمن والمدير التنفيذي بس');
+  if (!u) throw forbid('سجّل الدخول');
   const D = require('./db'); ensureSchema(D.db);
+  /* 2026-12-15 (main، قرار محمد): تجاوز إداري مكتوب بيقفل مرحلة ناقصة.
+     مش استثناء صامت: سبب ≥٢٠ حرف + مين وافق + الدور + الوقت + صف في stage_overrides + سطر تدقيق،
+     والمرحلة تتحسب منجزة لكن النقلة تفضل معلّمة إنها اتقفلت بتجاوز. */
+  if (method === 'POST' && p[1] === 'override') {
+    const isOwnerU = (() => { try { return require('./itperms').isOwner(u); } catch (e) { return false; } })();
+    if (OVERRIDE_ROLES.indexOf(String(u.role || '')) < 0 && !isOwnerU) throw forbid('تجاوز إغلاق المرحلة للتشغيل ومدير التشغيل والحسابات والإدارة بس');
+    const b = (await readBody(req, 8000)) || {};
+    const code = String(b.code || '').trim().toUpperCase();
+    const stage = String(b.stage || '').trim();
+    const reason = String(b.reason || '').trim();
+    if (!code) throw bad('اكتب كود الرحلة');
+    if (PHOTO_STAGES.indexOf(stage) < 0) throw bad('التجاوز للمراحل اللي ليها متطلبات بس: ' + PHOTO_STAGES.join(' / '));
+    if (reason.length < OVERRIDE_MIN_REASON) throw bad('سبب التجاوز إجباري (' + OVERRIDE_MIN_REASON + ' حرف على الأقل) وبيتسجل في سجل التدقيق');
+    const o = D.db.prepare('SELECT code, status, stage_override_stages FROM operations WHERE code=?').get(code);
+    if (!o) throw nf('الرحلة غير موجودة');
+    if (String(o.status || '') === 'مقفلة مالياً') throw bad('النقلة مقفولة مالياً — مفيش تجاوز');
+    if (!isActive(D.db, code)) throw bad('الرحلة دي مش على مسار أحداث المراحل — التجاوز للمسار الجديد بس');
+    const stamp = new Date().toISOString();
+    const list = String(o.stage_override_stages || '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (list.indexOf(stage) < 0) list.push(stage);
+    D.tx(() => {
+      D.db.prepare('INSERT INTO stage_overrides(trip_code, stage, reason, by_user, role, at, created_at) VALUES(?,?,?,?,?,?,?)')
+        .run(code, stage, reason.slice(0, 300), u.username || '', u.role || '', stamp, stamp);
+      D.db.prepare('UPDATE operations SET stage_override_stages=?, stage_override_at=? WHERE code=?').run(list.join(','), stamp, code);
+      D.db.prepare('INSERT OR IGNORE INTO driver_stage_events (client_event_id, trip_code, stage, kind, action, captured_at, received_at, skew_s, actor, device_id, payload_json) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+        .run('override:' + code + ':' + stage, code, stage, 'stage', 'ok', stamp, stamp, 0, 'النظام (تجاوز إداري)', null, JSON.stringify({ override: true, by: u.username || '', role: u.role || '', reason: reason.slice(0, 300) }));
+      D.audit(u.username || '', 'stage_override', 'operations', code, { stage: stage, reason: reason.slice(0, 300), role: u.role || '' });
+    });
+    return send(res, 200, { ok: true, stage: stage, at: stamp, by: u.username || '', stages: list, extras: stageExtras(D.db, code) }), true;
+  }
+
   if (method === 'POST' && p[1] === 'activate') {
+    if (!['admin', 'executive'].includes(u.role)) throw forbid('تفعيل أحداث المراحل للأدمن والمدير التنفيذي بس');
     const b = (await readBody(req, 4000)) || {}; const code = String(b.code || '').trim(); if (!code) throw bad('اكتب كود الرحلة');
     const o = D.db.prepare('SELECT code, status, stage_events_on FROM operations WHERE code=?').get(code); if (!o) throw nf('الرحلة غير موجودة');
     const on = b.on === false || b.on === 0 || b.on === '0' ? 0 : 1;
@@ -408,4 +458,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { route, isActive, SLOT_CAP, PHOTO_STAGES, STAGES, STAGE_AR, ensureSchema, handleStageEvent, handleStageTimes, stageTimes, stageTimesFor, SKEW_WARN_S, COVERAGE_SQL };
+module.exports = { route, isActive, SLOT_CAP, PHOTO_STAGES, STAGES, STAGE_AR, ensureSchema, handleStageEvent, handleStageTimes, stageTimes, stageTimesFor, stageExtras, OVERRIDE_ROLES, OVERRIDE_MIN_REASON, SKEW_WARN_S, COVERAGE_SQL };
