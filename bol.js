@@ -555,7 +555,39 @@ function docData(s) {
   };
 }
 
-function printHtml(bol, copyKey, opts) {
+// 2026-12-15 (طلب تطبيق العميل): كل خلية <td> تاخد data-label بعنوان عمودها.
+// التطبيق بيحوّل الجداول لصفوف مفتاح/قيمة على الموبايل، ومن غير العنوان التحويل بيبقى تخمين على الأعمدة.
+// مش تغيير بصري: سمة إضافية بس — الطباعة والـPDF زي ما هما.
+function addDataLabels(html) {
+  const strip = (s) => String(s).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  const attr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  return String(html).replace(/<table\b[^>]*>[\s\S]*?<\/table>/g, (table) => {
+    const rows = table.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/g) || [];
+    if (!rows.length) return table;
+    let heads = [];
+    for (const r of rows) {
+      const cells = r.match(/<(th|td)\b[^>]*>[\s\S]*?<\/\1>/g) || [];
+      if (cells.length && cells.every((c) => /^<th\b/.test(c))) { heads = cells.map((c) => strip(c)); break; }
+    }
+    let out = table;
+    for (const r of rows) {
+      const cells = r.match(/<(th|td)\b[^>]*>[\s\S]*?<\/\1>/g) || [];
+      if (!cells.some((c) => /^<td\b/.test(c))) continue;
+      let lastTh = '', idx = 0;
+      const rebuilt = r.replace(/<(th|td)\b([^>]*)>([\s\S]*?)<\/\1>/g, (m, tag, attrs, body) => {
+        if (tag === 'th') { lastTh = strip(body); idx += 1; return m; }
+        const label = lastTh || heads[idx] || '';
+        idx += 1;
+        if (!label || /\bdata-label=/.test(attrs)) return m;
+        return '<td' + attrs + ' data-label="' + attr(label) + '">' + body + '</td>';
+      });
+      out = out.replace(r, rebuilt);
+    }
+    return out;
+  });
+}
+
+function printHtmlRaw(bol, copyKey, opts) {
   opts = opts || {};
   const C = COPIES[copyKey]; if (!C) throw new Error('copyKey؟');
   const s = typeof bol.snapshot === 'string' ? JSON.parse(bol.snapshot) : bol.snapshot;
@@ -1160,5 +1192,8 @@ function autoIssue(opCode, opts) {
     return { issued: true, bol_no: row.bol_no, version: row.version, source: source, mode: mode, missing: reasons };
   } catch (e) { return { issued: false, why: 'ERR', message: (e && e.message) || 'ERR' }; }
 }
+
+// نفس الواجهة القديمة: كل من ينادي printHtml بياخد الـHTML بالعناوين
+function printHtml(bol, copyKey, opts) { return addDataLabels(printHtmlRaw(bol, copyKey, opts)); }
 
 module.exports = { autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, sign, verify, verifyPublic, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, BOL_COPIES: COPIES, BOL_TERMS: TERMS };
