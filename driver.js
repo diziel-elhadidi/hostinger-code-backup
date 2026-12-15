@@ -146,6 +146,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         return f.stored;
       } });
       if (_out.status === 200 && _out.json && _out.json.deduped === false) { try { D.audit(u.username, 'stage_event', 'operations', _code, { stage: _body.stage, kind: _body.kind || 'stage', action: _body.action }); D.bump(); } catch (e) {} }
+      if (_out.status === 409 && _out.json && _out.json.code) { try { D.audit(u.username, 'stage_event_blocked', 'operations', _code, { stage: _body.stage, code: _out.json.code }); } catch (e) {} }
       return send(res, _out.status, _out.json), true;
     }
     if (p[1] === 'status' && method === 'POST') {
