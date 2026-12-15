@@ -24,7 +24,7 @@
 const STAGES = ['arrive_load', 'load_start', 'load_end', 'arrive_drop', 'unload_start', 'unload_end'];
 const ACTIONS = ['tap', 'ok', 'problem', 'upload'];
 const NEEDS_STAGE = ['stage', 'problem', 'photo'];
-const SLOTS = ['cargo', 'bol'];
+const SLOTS = ['cargo', 'bol', 'weigh', 'receipts'];   // 2026-12-15: + إيصال الميزان (weigh) وإيصالات الطريق (receipts)
 const PHOTO_STAGES = ['load_end', 'unload_end'];
 const SLOT_CAP = { cargo: 6, bol: 3 };
 const REASONS = ['الطريق مقفول','العربية عطلت','الشاحن مش جاهز','المستلم رفض الاستلام','وقفة جمارك','سبب تاني'];
@@ -100,7 +100,7 @@ function stageExtras(db, trip) {
   db.prepare("SELECT DISTINCT stage FROM driver_stage_events WHERE trip_code = ? AND kind = 'stage' AND action = 'ok'").all(trip).forEach((r) => { confirmed[r.stage] = true; });
   // مرحلة التحميل/التفريغ ناقصة لو خانة صور فاضية ومفيش حدث مشكلة عليها
   const incomplete = {};
-  PHOTO_STAGES.forEach((st) => { const pc = photo_counts[st] || {}; if (!(pc.cargo > 0 && pc.bol > 0) && !problems[st]) incomplete[st] = { missing: SLOTS.filter((sl) => !(pc[sl] > 0)) }; });
+  PHOTO_STAGES.forEach((st) => { const pc = photo_counts[st] || {}; if (!SLOTS.every((sl) => pc[sl] > 0) && !problems[st]) incomplete[st] = { missing: SLOTS.filter((sl) => !(pc[sl] > 0)) }; });
   return { photo_counts, problems, confirmed, incomplete };
 }
 
@@ -146,7 +146,7 @@ function handleStageEvent(db, body, opts) {
     if (buf.length > 20 * 1024 * 1024) return bad('الملف كبير جداً (الحد ٢٠ ميجا)');
     const sha = require('crypto').createHash('sha256').update(buf).digest('hex');
     const slot = body.payload.slot || null;
-    if (kind === 'photo' && PHOTO_STAGES.indexOf(stage) >= 0 && SLOTS.indexOf(slot) < 0) return bad('نوع الصورة غير معروف (بضاعة أو بوليصة)');
+    if (kind === 'photo' && PHOTO_STAGES.indexOf(stage) >= 0 && SLOTS.indexOf(slot) < 0) return bad('نوع الصورة غير معروف (بضاعة / بوليصة / إيصال ميزان / إيصالات طريق)');
     if (kind === 'photo' && SLOT_CAP[slot] != null) {
       const n = db.prepare("SELECT COUNT(*) AS n FROM driver_stage_events WHERE trip_code = ? AND stage = ? AND kind = 'photo' AND json_extract(payload_json,'$.slot') = ?").get(trip, stage, slot).n;
       if (n >= SLOT_CAP[slot]) return bad('وصلت للحد الأقصى من الصور (' + SLOT_CAP[slot] + ') لخانة ' + (slot === 'cargo' ? 'البضاعة' : 'البوليصة'));

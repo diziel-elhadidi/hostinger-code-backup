@@ -122,6 +122,7 @@ function decideOwner(u, partyCode, opCode, ok, note) {
   D.tx(() => {
     D.update('operations', o.code, patch, u.username);
     D.audit(u.username, ok ? 'op_owner_ok' : 'op_owner_reject', 'operations', o.code, { by, truck: o.truck, driver: o.driver, at, note: why || undefined });
+    try { require('./pflow').event(o.code, ok ? 'owner_accept' : 'owner_reject', 'owner', u.username, null, why || null, 'portal'); } catch (e) {}
   });
   if (ok) {
     notifyUsers(driverUserIds(o.driver), { title: 'الرحلة مستنية قبولك', body: 'المالك وافق على رحلة ' + o.code + '. افتح التطبيق واقبل الرحلة عشان تبدأ.', url: '/driver/#/home', tag: 'opacc-' + o.code });
@@ -146,6 +147,7 @@ function decideDriver(u, driverCode, opCode, ok, note) {
   D.tx(() => {
     D.update('operations', o.code, patch, u.username);
     D.audit(u.username, ok ? 'op_driver_accept' : 'op_driver_reject', 'operations', o.code, { by, driver: o.driver, truck: o.truck, at, note: why || undefined });
+    try { require('./pflow').event(o.code, ok ? 'driver_accept' : 'driver_reject', 'driver', u.username, null, ok ? null : (why || 'رفض من غير سبب'), 'driver_app'); } catch (e) {}
   });
   if (ok) {
     notifyUsers(staffIds(['ops_mgr', 'operations']), { title: 'السواق قبل الرحلة', body: o.code + ' — ' + by + ' قبل الرحلة، جاهزة للبدء.', url: '/staff/#/operations/' + encodeURIComponent(o.code), tag: 'opacc-' + o.code });
