@@ -18,7 +18,7 @@ const fs = require('node:fs'); const path = require('node:path'); const { spawnS
 
 const MAX_LEN = 1000;
 const ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
-const LABEL = { driver: 'السائق', client: 'العميل', ops: 'الأوبريشن', sales: 'المبيعات', agent: 'الوكيل' };
+const LABEL = { driver: 'السائق', client: 'العميل', ops: 'الأوبريشن', sales: 'المبيعات', agent: 'الوكيل', system: 'النظام' };
 // أزرار الرد السريع (قرار Main 2026-12-08): نص بس — مش بتغيّر حالة الرحلة ولا بتسجل استلام. التسليم بإيد الأوبريشن.
 const QUICK = { driver: ['وصلت', 'مستني', 'تأخير'], client: ['استلمت الشحنة', 'فيه مشكلة'] };
 
@@ -193,7 +193,7 @@ function msgs(code, since, o) {
     : D.db.prepare('SELECT * FROM trip_chat WHERE op=? AND group_id=0 ORDER BY id').all(String(code));
   const imgs = imgOf(rows.filter((r) => r.kind === 'img').map((r) => r.id));
   const seen = o ? seenOf(code, o) : {};
-  return rows.map((r) => ({ id: r.id, role: r.role, who: r.role === 'driver' ? LABEL.driver : r.role === 'client' ? LABEL.client : LABEL.ops, body: r.body, at: r.created_at, quick: !!r.quick, redacted: !!r.redacted, kind: r.kind || 'msg', img: imgs[r.id] || null, readers: seen[r.id] || [] }));
+  return rows.map((r) => ({ id: r.id, role: r.role, who: LABEL[r.role] || LABEL.ops, body: r.body, at: r.created_at, quick: !!r.quick, redacted: !!r.redacted, kind: r.kind || 'msg', img: imgs[r.id] || null, readers: seen[r.id] || [] }));
 }
 function unreadOf(code, uid) {
   ensure();
