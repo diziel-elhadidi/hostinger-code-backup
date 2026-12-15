@@ -475,7 +475,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     setState(o, { weigh_state: W.WAIT_CLIENT, weigh_requested_at: D.now(), weigh_tol: tolOf(o) }, me, 'weigh_request', { load: d.load, unload: d.unload, diff: d.diff, allowed: d.allowed, out: d.out });
     // 2026-12-15 (main، مراجعة): بنحفظ الفرق المعتمد على التذكرة — البوابة بتقارنه بالفرق الحالي
     // عشان موافقة على فرق قديم ما تقفلش فرق جديد.
-    try { D.db.prepare('UPDATE weigh_tickets SET weight_diff=?, allowed=?, requested_at=? WHERE operation=?').run(d.diff, d.allowed, D.now(), o.code); } catch (e) { console.error('weigh ticket diff ' + o.code, e && e.message); }
+    // 2026-12-15 (main): لو الكتابة فشلت، الفحص في البوابة بيبقى معطّل — فالطلب كله يفشل.
+    try { D.db.prepare('UPDATE weigh_tickets SET weight_diff=?, allowed=?, requested_at=? WHERE operation=?').run(d.diff, d.allowed, D.now(), o.code); }
+    catch (e) { throw Object.assign(new Error('مش قادر أحفظ الفرق المعتمد على التذكرة: ' + String((e && e.message) || e)), { status: 500 }); }
     NT.safe(() => NT.notify(NT.party(o.client), { title: 'تأكيد كمية رحلتك', body: `النقلة ${o.code}: التحميل ${d.load} طن، التفريغ ${d.unload} طن.${unitsNote(d)} أكّد الكميتين على شاشة الرحلتك.`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code }));
     return send(res, 200, { ok: true, ticket: view(u, opRow(o.code)) }), true;
   }
