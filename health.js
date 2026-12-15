@@ -31,11 +31,14 @@ const { spawn } = require('node:child_process');
 // الحد الحقيقي ضرب يوم 2026-12-15 عند 102 جيجا والأرشيف فشل بـ"Disk quota exceeded" وهو لسه بيقول 9.6 تيرا فاضية.
 // الحساب بـdu في الخلفية، مرة كل ساعة كحد أقصى، وعمره ما بيتحسب على مسار الطلب.
 const QUOTA_GB = 102, QUOTA_WARN_GB = 80, QUOTA_DOWN_GB = 92;
-const QUOTA_STALE_MS = 30 * 60 * 1000;      // أقدم من كده = القياس واقف، وساعتها بس نرفع warn
-const QUOTA_REFRESH_MS = 60 * 60 * 1000;    // إعادة قياس كل ساعة في الخلفية
+// أقدم من كده = القياس واقف، وساعتها بس نرفع warn
+const QUOTA_STALE_MS = 30 * 60 * 1000;
+// إعادة قياس كل ساعة في الخلفية
+const QUOTA_REFRESH_MS = 60 * 60 * 1000;
 let _q = { used: null, at: 0, busy: false, loaded: false };
 const quotaStateFile = (dataDir) => path.join(dataDir || __dirname, 'quota-state.json');
-function quotaLoad(dataDir) {   // آخر قيمة محفوظة: restart مايخلّيش الحالة تنزل لتحذير
+// آخر قيمة محفوظة: restart مايخلّيش الحالة تنزل لتحذير
+function quotaLoad(dataDir) {
   if (_q.loaded) return; _q.loaded = true;
   try {
     const j = JSON.parse(fs.readFileSync(quotaStateFile(dataDir), 'utf8'));
