@@ -18,7 +18,7 @@
 //   GET  /api/portal/car-account | /api/portal/car-entries (+ POST, /:id/void)
 //   GET  /api/driver/car-account | /api/driver/car-entries (+ POST, /:id/void)   للوكيل والمالك حسب دور الحساب
 const D = require('./db'); const K = require('./compute'); const L = require('./links'); const CA = require('./caracct');
-const SUP_TYPES = ['مورد', 'مالك فرد'];
+const SUP_TYPES = ['مورد', 'مالك فرد', 'ورثة', 'قاصر', 'جهة'];
 
 let ready = false;
 // الجداول دي كانت موجودة على برود بس، ومساراتها ما اتوصلتش قبل كده

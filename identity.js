@@ -36,7 +36,14 @@ const CANON = { plate: canonPlate, phone: canonPhone, id: canonId, email: (v) =>
 // القواعد: كل مجموعة حقول بتتقارن ببعضها في كل سجلات الكيان (والسجل نفسه).
 //   also: كيانات تانية بيتقارن بيها نفس الرقم (عميل محتمل لنفس رقم عميل موجود مثلاً)
 //   when: شرط على السجل عشان يدخل المقارنة
-const COMPANY = (r) => r.type !== 'مالك فرد';
+// 2026-12-15 (قرار main): الشركة تتقرا من owner_class الأول (فرد/قاصر/ورثة/غامض = شخص، جهة = شركة)،
+// وبعدها من النوع. ورثة وقاصر مش شركة، وجهة شركة، حتى لو النوع اتسع في القايمة.
+const PERSON_CLASSES = ['فرد', 'قاصر', 'ورثة', 'غامض'];
+const COMPANY = (r) => {
+  const oc = String((r && r.owner_class) || '').trim();
+  if (oc) return !PERSON_CLASSES.includes(oc);
+  return !['مالك فرد', 'ورثة', 'قاصر'].includes(String(r.type || '').trim());
+};
 const RULES = {
   trucks: [{ fields: ['head_plate'], kind: 'plate', what: 'لوحة القاطرة' }, { fields: ['chassis'], kind: 'id', what: 'رقم الشاسيه' }, { fields: ['motor'], kind: 'id', what: 'رقم الموتور' }, { fields: ['gps_no'], kind: 'id', what: 'رقم جهاز التتبع' }],
   trailers: [{ fields: ['plate'], kind: 'plate', what: 'لوحة المقطورة' }, { fields: ['chassis'], kind: 'id', what: 'رقم شاسيه المقطورة' }],
@@ -108,4 +115,4 @@ function plateShape(plate) {
   return { ok, letters, digits, other, needs_review: !ok };
 }
 
-module.exports = { plateShape, normText, phoneKey, plateKey, canonPlate, canonPhone, canonize, check, duplicates, migrate, RULES };
+module.exports = { plateShape, normText, phoneKey, plateKey, canonPlate, canonPhone, canonize, check, duplicates, migrate, RULES, COMPANY };
