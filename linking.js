@@ -95,12 +95,17 @@ function requesterType(kind, truck, driver, user) {
 }
 // 2026-12-15: الوكيل الفعّال على العربية — عمود trucks أولاً، وبعده الربط المفعّل في truck_agents (المسار الجديد)
 function activeAgentOf(truck) {
+  // 2026-12-15 (قرار محمد): عمود trucks.agent فيه أسماء ناس مش أكواد وكلاء — اسم شخص مايتعاملش كأنه كود وكيل
   try {
     const t = truckOf(truck); if (!t) return '';
-    const direct = String(t.supplier || t.agent || '').trim();
+    const isAgent = (v) => { const c = String(v || '').trim(); if (!c) return ''; try { return D.db.prepare('SELECT code FROM agents WHERE code=?').get(c) ? c : ''; } catch (e) { return ''; } };
+    const direct = isAgent(t.supplier) || isAgent(t.agent);
     if (direct) return direct;
     const ta = D.db.prepare("SELECT agent FROM truck_agents WHERE truck=? AND status='active' ORDER BY id DESC LIMIT 1").get(String(truck));
-    return ta && ta.agent ? String(ta.agent) : '';
+    const viaAssign = ta ? isAgent(ta.agent) : '';
+    if (viaAssign) return viaAssign;
+    const tl = D.db.prepare("SELECT agent_party FROM truck_agent_links WHERE truck=? AND status IN ('نشط','active') ORDER BY id DESC LIMIT 1").get(String(truck));
+    return tl ? isAgent(tl.agent_party) : '';
   } catch (e) { return ''; }
 }
 
