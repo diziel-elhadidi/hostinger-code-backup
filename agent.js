@@ -215,7 +215,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (!EX.isMgr(u) && u.role !== 'data') throw forbid('ربط السائقين والموردين بالوكلاء للإدارة والموردين والأسطول'); const b = await readBody(req);
     const ent = b.entity === 'drivers' ? 'drivers' : b.entity === 'parties' ? 'parties' : null; if (!ent) throw bad('اختر سائق أو مورد'); const row = D.getRow(ent, String(b.code || '')); if (!row) throw nf('السجل غير موجود');
     if (ent === 'parties' && !SUP_TYPES.includes(row.type)) throw bad('الوكيل بيتربط بالموردين وملاك السيارات بس');
-    if (method === 'POST') { if (row.agent && row.agent !== a.code) throw bad(`${row.code} مربوط بالوكيل ${row.agent}. فك الربط الأول.`); D.db.prepare(`UPDATE "${ent}" SET agent=? WHERE code=?`).run(a.code, row.code); }
+    if (method === 'POST') { if (row.agent && row.agent !== a.code) throw require('./msgs').err('AGENT_TRUCK_LINKED_OTHER', { code: row.code, agent: row.agent }, bad); D.db.prepare(`UPDATE "${ent}" SET agent=? WHERE code=?`).run(a.code, row.code); }
     let reason = null;
     if (method === 'DELETE') {   // الفصل لازم سبب مكتوب + يتسجل مين عمله وامتى (زي إيقاف التحقق بخطوتين)
       if (row.agent !== a.code) throw bad('السجل مش مربوط بالوكيل ده');

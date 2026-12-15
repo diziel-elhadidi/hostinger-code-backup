@@ -387,7 +387,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const d = K.computeAll().maps.drv.get(String(b.driver || '')); if (!d || !require('./scope').see('drivers', d, u)) throw bad('السائق غير موجود'); if (!AP.isApproved(d)) throw bad('السائق لسه مستني موافقة الإدارة'); if (d.status === 'غير نشط') throw bad('السائق غير نشط');
       const phone = OB.phoneNorm(d.phone); if (!phone) throw bad('سجّل رقم موبايل صحيح للسائق أولاً (اسم المستخدم هو رقم موبايله)');
       if (D.db.prepare('SELECT 1 FROM users WHERE role=? AND party=?').get(ROLE, d.code)) throw bad('السائق له حساب بالفعل');
-      if (D.db.prepare('SELECT 1 FROM users WHERE username=?').get(phone)) throw bad(`الرقم ${phone} مسجّل على حساب آخر`);
+      if (D.db.prepare('SELECT 1 FROM users WHERE username=?').get(phone)) throw require('./msgs').err('DRIVER_PHONE_TAKEN', { phone }, bad);
       const pw = PT.tempPassword(); const h = D.hashPw(pw);
       const id = D.db.prepare('INSERT INTO users(username,name,role,salt,hash,party,phone,must_change,active,created_at) VALUES(?,?,?,?,?,?,?,1,1,?)').run(phone, d.name, ROLE, h.salt, h.hash, d.code, phone, D.now()).lastInsertRowid;
       D.audit(u.username, 'driver_account_create', 'drivers', d.code, { username: phone }); return send(res, 200, { id: Number(id), username: phone, password: pw }), true;      // كلمة المرور المؤقتة تظهر مرة واحدة فقط
