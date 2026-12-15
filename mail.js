@@ -27,9 +27,11 @@ const hdr = (s) => /^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${b64(s)}?=`;
 const wrap = (s) => s.replace(/.{1,76}/g, '$&\r\n');
 function message(c, to, subject, text, html) {
   const bd = 'b' + crypto.randomBytes(12).toString('hex'); const dom = c.user.split('@')[1];
-  return [`From: ${c.from_name ? hdr(c.from_name) + ' ' : ''}<${c.user}>`, `To: <${to}>`, `Subject: ${hdr(subject)}`, `Date: ${new Date().toUTCString()}`, `Message-ID: <${crypto.randomBytes(10).toString('hex')}@${dom}>`, 'MIME-Version: 1.0', `Content-Type: multipart/alternative; boundary="${bd}"`, '',
+  const id = crypto.randomBytes(10).toString('hex') + '@' + dom;
+  const raw = [`From: ${c.from_name ? hdr(c.from_name) + ' ' : ''}<${c.user}>`, `To: <${to}>`, `Subject: ${hdr(subject)}`, `Date: ${new Date().toUTCString()}`, `Message-ID: <${id}>`, 'MIME-Version: 1.0', `Content-Type: multipart/alternative; boundary="${bd}"`, '',
     `--${bd}`, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrap(b64(text)),
     `--${bd}`, 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrap(b64(html)), `--${bd}--`, ''].join('\r\n');
+  return { id, raw };
 }
 
 // جلسة SMTP واحدة: كل أمر بيستنى الرد بالكود المتوقع
@@ -59,15 +61,16 @@ function session(c) {
 // mails: [{ to, subject, text, html }] كلهم في اتصال واحد. بيرجع عدد اللي اتبعت + أول خطأ
 async function send(mails, cfg) {
   const c = cfg || config(); if (!c) throw new Error('الإيميل مش متظبط'); const list = (mails || []).filter(m => EMAIL_RE.test(String(m.to || ''))); if (!list.length) return { sent: 0, err: null };
-  const s = await session(c); let sent = 0, err = null;
+  const s = await session(c); let sent = 0, err = null; const ids = []; let last = null;
   try {
     for (const m of list) {
       try { await s.cmd(`MAIL FROM:<${c.user}>`, 250); await s.cmd(`RCPT TO:<${m.to}>`, 25); await s.cmd('DATA', 354);
-        s.write(message(c, m.to, m.subject, m.text, m.html).replace(/\r\n\./g, '\r\n..') + '\r\n.\r\n'); await s.cmd(null, 250); sent++;
+        const msg = message(c, m.to, m.subject, m.text, m.html);
+        s.write(msg.raw.replace(/\r\n\./g, '\r\n..') + '\r\n.\r\n'); const resp = await s.cmd(null, 250); sent++; ids.push(msg.id); last = String(resp).split('\n').pop().trim();
       } catch (e) { err = err || e.message; try { await s.cmd('RSET', 250); } catch { break; } }
     }
   } finally { s.end(); }
-  return { sent, err };
+  return { sent, err, ids, last };
 }
 // قالب بسيط عربي من اليمين للشمال
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);

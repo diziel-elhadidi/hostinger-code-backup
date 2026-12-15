@@ -584,7 +584,8 @@ function dashboard(Rv, opts) {
   // Rv: نسخة فيها ما يراه المستخدم فقط (فصل الأقسام)
   const showTest = !!(opts && opts.showTest);
   const c = computeAll(); const R0 = Rv || c.R; const R = showTest ? R0 : dropTest(R0);   // التقارير بتستثني بيانات الاختبار افتراضياً
-  const testExcluded = showTest ? 0 : ['operations', 'parties', 'offers', 'ledger', 'expenses'].reduce((n, e) => n + ((R0[e] || []).length - (R[e] || []).length), 0);
+  const RT = dropTest(R0);   // 2026-12-15 (قرار محمد): العدّادات بتعد الصفوف الحقيقية دايمًا — صفوف الاختبار مش بتتحسب حتى لو العرض شغال
+  const testExcluded = ['operations', 'parties', 'offers', 'ledger', 'expenses'].reduce((n, e) => n + ((R0[e] || []).length - (RT[e] || []).length), 0);
   const cnt = (arr, f) => arr.filter(f).length; const act = (o) => o._due;   // الماليات: العمليات المعتمدة غير الملغاة فقط
   const byKey = (arr, k, list) => list.map(x => ({ label: x, n: cnt(arr, r => r[k] === x) }));
   const cl = R.parties.filter(p => p.type.startsWith('عميل')), sup = R.parties.filter(p => !p.type.startsWith('عميل')); const pos = (v) => Math.max(0, N(v)), neg = (v) => Math.max(0, -N(v));
@@ -611,7 +612,7 @@ function dashboard(Rv, opts) {
     return { range: key, from, to, revenue_recognized: rec, revenue_deferred: def, costs: exTot, net_profit: round2(prof - exTot), trips: opsR.length, new_leads: R.leads.filter(l => inR(l.created_at)).length }; })();
   return {
     period: per,
-    totals: { test_excluded: testExcluded, trucks: R.trucks.length, drivers: R.drivers.length, parties: R.parties.length, clients: cnt(R.parties, p => String(p.type || '').startsWith('عميل')), suppliers: cnt(R.parties, p => !String(p.type || '').startsWith('عميل')), offers: R.offers.length, operations: R.operations.length, trucks_incomplete: cnt(R.trucks, t => t.missing > 0), drivers_incomplete: cnt(R.drivers, d => d.missing > 0), alerts_offers: cnt(R.offers, o => o.flag !== 'سليم'), alerts_ops: cnt(R.operations, o => o.flag !== 'سليم'), shortages_pending: cnt(R.shortages, x => x.status === 'بانتظار القرار'), incidents_open: cnt(R.incidents, x => x._open) },
+    totals: { test_excluded: testExcluded, trucks: RT.trucks.length, drivers: RT.drivers.length, parties: RT.parties.length, clients: cnt(RT.parties, p => String(p.type || '').startsWith('عميل')), suppliers: cnt(RT.parties, p => !String(p.type || '').startsWith('عميل')), offers: RT.offers.length, operations: RT.operations.length, trucks_incomplete: cnt(RT.trucks, t => t.missing > 0), drivers_incomplete: cnt(RT.drivers, d => d.missing > 0), alerts_offers: cnt(RT.offers, o => o.flag !== 'سليم'), alerts_ops: cnt(RT.operations, o => o.flag !== 'سليم'), shortages_pending: cnt(RT.shortages, x => x.status === 'بانتظار القرار'), incidents_open: cnt(RT.incidents, x => x._open) },
     offers_by_status: byKey(R.offers, 'status', M.FIXED.offer_status), ops_by_status: byKey(R.operations, 'status', M.FIXED.op_status),
     trucks_by_status: byKey(R.trucks, 'status', M.FIXED.truck_status), trucks_by_type: byKey(R.trucks, 'type', c.S.lists.truck_types).filter(x => x.n), trucks_by_license: byKey(R.trucks, 'license_status', ['ساري', 'ينتهي قريباً', 'منتهي', 'غير مسجل']),
     parties_by_type: byKey(R.parties, 'type', M.FIXED.party_types),
