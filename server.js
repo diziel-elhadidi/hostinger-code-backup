@@ -1508,7 +1508,8 @@ async function apiInner(req, res, url) {
     return send(res, 200, { ok: true, changed: true, prefs: cur });
   }
   if (await require('./reportblock').serve({ req, res, p, method, u, send, readBody, bad, nf })) return;
-  if (await require('./drvsos').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // 2026-12-15: تنبيهات طوارئ السواقين (داشبورد: /api/sos)   // RB-1 (2026-12-12): الإبلاغ عن رسالة + حجب مستخدم في محادثة الرحلة (تيست)
+  if (await require('./drvsos').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
+  if (await require('./share').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, HttpErr, ip: clientIp(req) })) return;   // 2026-12-15 (عقد المشاركة): share/start · ping · stop · mine · live   // 2026-12-15: تنبيهات طوارئ السواقين (داشبورد: /api/sos)   // RB-1 (2026-12-12): الإبلاغ عن رسالة + حجب مستخدم في محادثة الرحلة (تيست)
   if (await NT.route({ req, res, p, method, u, send, readBody, bad, nf })) return;   // الإشعارات لكل أنواع الحسابات
   if (await require('./adhan').route({ req, res, p, method, u, send, readBody, bad })) return;   // مواقيت الصلاة: تفضيلات + اختبار (2026-12-07)
   if (await require('./guide').route({ req, res, url, p, method, u, send, readBody, bad })) return;   // لوحة الدليل التفاعلي لكل الأدوار

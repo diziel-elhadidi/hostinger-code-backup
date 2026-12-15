@@ -1,56 +1,201 @@
 'use strict';
-// رابط متابعة الرحلة للعميل (من غير تسجيل دخول). الرابط نفسه هو المفتاح، وبيعرض حالة الرحلة بس:
-// من فين لفين، والمرحلة الحالية. مفيش لوحة ولا سواق ولا اسم عميل ولا أسعار ولا موقع على الخريطة.
-// بيقف لوحده بعد التسليم بعدد أيام من الإعدادات (share_link_days_after_delivery)، وبعد الإلغاء فوراً.
-//   /s/<token>            صفحة المتابعة (share.html)
-//   /api/share/<token>    GET الحالة
-const crypto = require('node:crypto');
-const D = require('./db'); const K = require('./compute');
+// ============================================================================
+// 2026-12-15 (عقد المشاركة — معتمد من محمد عبر main):
+//   POST /api/share/start   · POST /api/share/ping · POST /api/share/stop · GET /api/share/mine
+//   جداول: share_sessions (الجلسة) · share_views (لقطات الموقع لكل ping)
+//   الجمهور مقفول على قاعدة من السيرفر: فيه نقلة → «الأوبريشن + أطراف النقلة»، من غير نقلة → «الأوبريشن بس».
+//   المستخدم يقدر **يضيّق** للأوبريشن بس، وميقدرش يوسّع. أي توسيع قرار سيرفر.
+//   GET /api/share/mine = المؤشر الثابت في التطبيق (جلسة شغالة ولا لأ).
+//   GET /api/share/live (إضافة لازمة عشان الجمهور يبقى له معنى): الأوبريشن يشوف الكل، والطرف يشوف نقلاته بس.
+//   idempotency: ping بيحترم Idempotency-Key (نفس المفتاح = نفس الرد، مفيش لقطة تانية).
+// ============================================================================
+const D = require('./db');
+const db = D.db;
 
-const TOKEN_RE = /^[A-Za-z0-9_-]{24,64}$/;
-const SG = require('./stages');   // 2026-12-14: المراحل ١٥ — العميل بيشوف ١٠ منها
-const CLIENT_STAGE_NOS = SG.CLIENT_STAGES.slice(); const CLIENT_STAGE_LIST = CLIENT_STAGE_NOS.map((n) => SG.NAMES[n]);
-const ext = (s) => s === 'مقفلة مالياً' ? 'تم التسليم' : s;   // الإقفال المالي شأن داخلي
-const MAX_LINKS_PER_OP = 5;                                      // حد أقصى للروابط المفتوحة على رحلة واحدة
+const STATUS = { active: 'شغالة', stopped: 'متوقفة', expired: 'منتهية' };
+const STALE_MS = 10 * 60 * 1000;          // مشاركة من غير ping ١٠ دقايق = منتهية
+const OPS_ROLES = ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr'];
+const SELF_ROLES = ['driver', 'agent'];
+let ready = false;
 
-const hits = new Map();
-function tooMany(key, max) { const now = Date.now(); let r = hits.get(key); if (!r || now - r.t > 60000) { r = { n: 0, t: now }; hits.set(key, r); } r.n++; if (hits.size > 5000) for (const [k, v] of hits) if (now - v.t > 60000) hits.delete(k); return r.n > max; }
-
-const daysSince = (iso) => { const t = Date.parse(String(iso || '').slice(0, 10)); return Number.isFinite(t) ? Math.floor((Date.now() - t) / 86400000) : 0; };
-
-// هل الرابط لسه صالح؟ (الرحلة موجودة ومعتمدة ومتلغتش، ولو اتسلّمت فالمهلة ما خلصتش)
-function state(o, S) {
-  if (!o || (o.approval && o.approval !== 'معتمد')) return 'gone';
-  if (o.status === 'ملغاة') return 'gone';
-  const st = ext(o.status);
-  if (st === 'تم التسليم') { const keep = Number.isFinite(+S.share_link_days_after_delivery) ? +S.share_link_days_after_delivery : 2; return daysSince(o.delivery_date) > keep ? 'gone' : 'delivered'; }
-  return 'open';
+function ensure() {
+  if (ready) return;
+  db.exec(`CREATE TABLE IF NOT EXISTS share_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT UNIQUE, user_id INTEGER, username TEXT, role TEXT, op TEXT,
+    audience TEXT, status TEXT, started_at TEXT, last_ping_at TEXT,
+    last_lat TEXT, last_lng TEXT, last_acc TEXT, pings INTEGER DEFAULT 0,
+    stopped_at TEXT, stop_reason TEXT, is_test INTEGER DEFAULT 0)`);
+  db.exec(`CREATE TABLE IF NOT EXISTS share_views (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    share INTEGER NOT NULL, user_id INTEGER, at TEXT, lat TEXT, lng TEXT, acc TEXT, source TEXT)`);
+  db.exec('CREATE INDEX IF NOT EXISTS share_views_s ON share_views(share, id)');
+  ready = true;
 }
 
-function create(opCode, by) {
-  const c = K.computeAll(); const o = c.maps.ops.get(opCode); if (!o) return { error: 'الرحلة غير موجودة' };
-  if (state(o, c.S) === 'gone') return { error: 'الرحلة لسه مش معتمدة أو اتلغت أو خلص وقت المتابعة بعد التسليم' };
-  const live = D.db.prepare('SELECT COUNT(*) n FROM share_links WHERE operation=? AND revoked=0').get(opCode).n;
-  if (live >= MAX_LINKS_PER_OP) return { error: 'عندك روابط كتير مفتوحة على الرحلة دي. أوقف رابط قديم الأول.' };
-  const token = crypto.randomBytes(24).toString('base64url');
-  D.db.prepare('INSERT INTO share_links(token,operation,created_at,created_by) VALUES(?,?,?,?)').run(token, opCode, D.now(), by || null);
-  D.audit(by || '', 'share_link_create', 'operations', opCode);
-  return { token, path: '/s/' + token };
+const now = () => D.now();
+const num = (v) => (v == null || v === '' || !Number.isFinite(+v)) ? null : +v;
+const geoOk = (lat, lng) => lat != null && lng != null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+const isOwner = (u) => { try { return require('./itperms').isOwner(u); } catch (e) { return false; } };
+function nextCode() {
+  const y = new Date().getFullYear();
+  const r = db.prepare("SELECT code FROM share_sessions WHERE code LIKE ? ORDER BY id DESC LIMIT 1").get('SH-' + y + '-%');
+  const n = r ? (Number(String(r.code).split('-')[2]) || 0) + 1 : 1;
+  return 'SH-' + y + '-' + String(n).padStart(4, '0');
 }
-function revokeAll(opCode, by) { const r = D.db.prepare('UPDATE share_links SET revoked=1 WHERE operation=? AND revoked=0').run(opCode); D.audit(by || '', 'share_link_stop', 'operations', opCode); return r.changes; }
-const linksOf = (opCode) => D.db.prepare('SELECT token, created_at, created_by, views FROM share_links WHERE operation=? AND revoked=0 ORDER BY id DESC').all(opCode).map(r => ({ token: r.token, path: '/s/' + r.token, created_at: r.created_at, views: r.views || 0 }));
+function ageSec(iso) { const t = Date.parse(iso || ''); return isFinite(t) ? Math.max(0, Math.round((Date.now() - t) / 1000)) : null; }
 
-async function publicRoute({ res, p, method, send, ip }) {
+// الجلسة بتتقفل تلقائيًا لو بطلت تبعت
+function fresh(row) {
+  if (!row) return row;
+  if (row.status === 'active' && ageSec(row.last_ping_at || row.started_at) > STALE_MS / 1000) {
+    try { db.prepare("UPDATE share_sessions SET status='expired' WHERE id=? AND status='active'").run(row.id); } catch (e) {}
+    row.status = 'expired';
+  }
+  return row;
+}
+const activeOf = (userId) => fresh(db.prepare("SELECT * FROM share_sessions WHERE user_id=? AND status='active' ORDER BY id DESC LIMIT 1").get(userId) || null);
+const byCode = (code) => fresh(db.prepare('SELECT * FROM share_sessions WHERE code=?').get(String(code || '')) || null);
+
+function view(s, u) {
+  if (!s) return null;
+  const canOps = OPS_ROLES.includes(String(u && u.role || '')) || isOwner(u);
+  return {
+    code: s.code, status: s.status, status_ar: STATUS[s.status] || s.status, op: s.op || null,
+    audience: s.audience, audience_ar: s.audience === 'ops+parties' ? 'الأوبريشن + أطراف النقلة' : 'الأوبريشن بس',
+    started_at: s.started_at, last_ping_at: s.last_ping_at || null, pings: s.pings || 0,
+    lat: s.last_lat != null ? +s.last_lat : null, lng: s.last_lng != null ? +s.last_lng : null, acc: s.last_acc != null ? +s.last_acc : null,
+    age_seconds: ageSec(s.last_ping_at || s.started_at),
+    stopped_at: s.stopped_at || null, stop_reason: s.stop_reason || null,
+    mine: !!(u && u.id === s.user_id),
+    // اللي المستخدم يقدر يعمله على الجلسة — عشان التطبيق يعرض فعل حقيقي
+    can: { ping: !!(u && u.id === s.user_id) && s.status === 'active', stop: !!(u && u.id === s.user_id) && s.status === 'active', view: !!(u && u.id === s.user_id) || canOps }
+  };
+}
+
+// مين يشوف جلسة معينة
+function canSee(u, s) {
+  if (!u || !s) return false;
+  if (u.id === s.user_id) return true;
+  if (OPS_ROLES.includes(String(u.role || '')) || isOwner(u)) return true;
+  if (s.audience !== 'ops+parties' || !s.op) return false;
+  if (String(u.role || '') !== 'portal') return false;
+  try {
+    const o = D.getRow('operations', s.op); if (!o) return false;
+    const off = D.getRow('offers', o.offer) || {};
+    const mine = String(u.party || '');
+    if (!mine) return false;
+    return [off.client, o.client, o.supplier_snap, o.owner1_snap, o.owner2_snap, o.agent, o.broker].some(x => String(x || '') === mine);
+  } catch (e) { return false; }
+}
+
+function logAct(action, s, u, extra) {
+  try {
+    require('./actionlog').log(Object.assign({
+      action: action, entity: 'share_sessions', entity_id: s.code,
+      before: { status: s.status, audience: s.audience }, after: { status: s.status },
+      detail: 'مشاركة حية ' + s.code + (s.op ? ' على النقلة ' + s.op : ' بدون نقلة') + ' — ' + (STATUS[s.status] || s.status),
+      username: (u && u.username) || 'system', role: (u && u.role) || 'system', surface: 'app', ip: extra && extra.ip || '-', request_id: 'share-' + s.id
+    }, extra && extra.after ? { after: extra.after } : {}));
+  } catch (e) {}
+}
+
+async function route(o) {
+  const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = o;
   if (p[0] !== 'share') return false;
-  const gone = () => (send(res, 404, { error: 'رابط المتابعة غير صالح أو انتهى. اطلب رابط جديد من الشركة أو من حسابك.' }), true);
-  if (method !== 'GET') return gone();
-  if (tooMany('ip|' + ip, 120)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
-  if (!p[1] || p[2] || !TOKEN_RE.test(p[1])) return gone();
-  const L = D.db.prepare('SELECT * FROM share_links WHERE token=?').get(p[1]); if (!L || L.revoked) return gone();
-  const c = K.computeAll(); const o = c.maps.ops.get(L.operation); const st = state(o, c.S); if (st === 'gone') return gone();
-  D.db.prepare('UPDATE share_links SET views=COALESCE(views,0)+1, last_at=? WHERE id=?').run(D.now(), L.id);
-  const status = ext(o.status); const sno = SG.stageNoOf(o); let stage = 0; for (let k = 0; k < CLIENT_STAGE_NOS.length; k++) if (CLIENT_STAGE_NOS[k] <= sno) stage = k;
-  return send(res, 200, { company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', from_place: o.from_place || '', to_place: o.to_place || '', status, stage, stage_no: sno, stages: CLIENT_STAGE_LIST, delivered: st === 'delivered', delivery_date: st === 'delivered' ? o.delivery_date || null : null }), true;
+  ensure();
+  if (!u) throw new (o.HttpErr || Error)(401, 'سجّل الدخول الأول.');
+  const ip = o.ip || '-';
+
+  // ---------- بدء مشاركة ----------
+  if (method === 'POST' && p[1] === 'start') {
+    if (String(u.role || '') === 'portal' || String(u.role || '') === 'applicant') throw forbid('المشاركة الحية لحسابات التشغيل والتطبيقات، مش لحسابات الأطراف.');
+    const b = (await readBody(req, 4096)) || {};
+    const cur = activeOf(u.id);
+    if (cur) return send(res, 200, Object.assign(view(cur, u), { ok: true, existing: true })), true;   // جلسة شغالة بالفعل: نرجّعها مش نعمل واحدة تانية
+    const op = String(b.op || '').trim();
+    let row = null;
+    if (op) {
+      row = D.getRow('operations', op);
+      if (!row) throw bad('النقلة مش موجودة: ' + op);
+      if (String(u.role || '') === 'driver' && String(row.driver || '') !== String(u.party || '')) throw forbid('مشاركة السواق على نقلاته هو بس.');
+      if (String(u.role || '') === 'agent' && String(row.agent || '') !== String(u.party || '')) throw forbid('مشاركة الوكيل على نقلاته هو بس.');
+    }
+    // الجمهور: قاعدة السيرفر — فيه نقلة = أوبريشن + أطراف، من غير نقلة = أوبريشن بس. التضييق مسموح، التوسيع مرفوض.
+    const base = op ? 'ops+parties' : 'ops';
+    const want = String(b.audience || '').trim();
+    let audience = base;
+    if (want) {
+      if (!['ops', 'ops+parties'].includes(want)) throw bad('الجمهور المسموح: ops أو ops+parties');
+      if (want === 'ops') audience = 'ops';
+      else if (base === 'ops') throw forbid('مفيش توسيع للجمهور من غير نقلة — المشاركة بدون نقلة للأوبريشن بس.');
+      else audience = 'ops+parties';
+    }
+    const lat = num(b.lat), lng = num(b.lng);
+    const code = nextCode(); const at = now();
+    const id = Number(db.prepare('INSERT INTO share_sessions(code,user_id,username,role,op,audience,status,started_at,last_ping_at,last_lat,last_lng,last_acc,pings,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(code, u.id, u.username, u.role, op || null, audience, 'active', at, geoOk(lat, lng) ? at : null,
+        geoOk(lat, lng) ? String(lat) : null, geoOk(lat, lng) ? String(lng) : null, geoOk(lat, lng) && b.acc != null ? String(num(b.acc)) : null,
+        geoOk(lat, lng) ? 1 : 0, b.test === true ? 1 : 0).lastInsertRowid);
+    if (geoOk(lat, lng)) { try { db.prepare('INSERT INTO share_views(share,user_id,at,lat,lng,acc,source) VALUES(?,?,?,?,?,?,?)').run(id, u.id, at, String(lat), String(lng), b.acc != null ? String(num(b.acc)) : null, 'start'); } catch (e) {} }
+    const s = byCode(code);
+    logAct('share_start', s, u, { ip, after: { status: 'active', audience, op: op || null } });
+    try { D.audit(u.username, 'share_start', 'share_sessions', code, { op: op || null, audience }); } catch (e) {}
+    return send(res, 200, Object.assign(view(s, u), { ok: true })), true;
+  }
+
+  // ---------- نبضة موقع ----------
+  if (method === 'POST' && p[1] === 'ping') {
+    const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'share/ping', _ik);
+    if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // نفس المفتاح = نفس الرد، مفيش لقطة تانية
+    const b = (await readBody(req, 8192)) || {};
+    const s = b.code ? byCode(b.code) : activeOf(u.id);
+    if (!s) throw nf('مفيش مشاركة شغالة.');
+    if (s.user_id !== u.id) throw forbid('النبضة على مشاركتك انت بس.');
+    if (s.status !== 'active') throw bad('المشاركة ' + (STATUS[s.status] || s.status) + ' — ابدأ مشاركة جديدة.');
+    const lat = num(b.lat), lng = num(b.lng);
+    const at = now();
+    if (geoOk(lat, lng)) {
+      try { db.prepare('INSERT INTO share_views(share,user_id,at,lat,lng,acc,source) VALUES(?,?,?,?,?,?,?)').run(s.id, u.id, at, String(lat), String(lng), b.acc != null ? String(num(b.acc)) : null, 'ping'); } catch (e) {}
+      db.prepare('UPDATE share_sessions SET last_ping_at=?, last_lat=?, last_lng=?, last_acc=?, pings=COALESCE(pings,0)+1 WHERE id=?')
+        .run(at, String(lat), String(lng), b.acc != null ? String(num(b.acc)) : null, s.id);
+    } else {
+      db.prepare('UPDATE share_sessions SET last_ping_at=? WHERE id=?').run(at, s.id);   // نبضة من غير موقع: بتثبت إن الجلسة شغالة
+    }
+    const out = Object.assign(view(byCode(s.code), u), { ok: true });
+    IDM.save(u.id, 'share/ping', _ik, out);
+    return send(res, 200, out), true;
+  }
+
+  // ---------- إيقاف ----------
+  if (method === 'POST' && p[1] === 'stop') {
+    const b = (await readBody(req, 4096)) || {};
+    const s = b.code ? byCode(b.code) : activeOf(u.id);
+    if (!s) throw nf('مفيش مشاركة شغالة.');
+    if (s.user_id !== u.id) throw forbid('إيقاف مشاركتك انت بس.');
+    if (s.status === 'stopped') return send(res, 200, Object.assign(view(s, u), { ok: true, already: true })), true;
+    const why = String(b.reason || '').trim().slice(0, 300) || null;
+    db.prepare("UPDATE share_sessions SET status='stopped', stopped_at=?, stop_reason=? WHERE id=?").run(now(), why, s.id);
+    const s2 = byCode(s.code);
+    logAct('share_stop', s2, u, { ip, after: { status: 'stopped', reason: why } });
+    try { D.audit(u.username, 'share_stop', 'share_sessions', s.code, { reason: why }); } catch (e) {}
+    return send(res, 200, Object.assign(view(s2, u), { ok: true })), true;
+  }
+
+  // ---------- المؤشر الثابت ----------
+  if (method === 'GET' && p[1] === 'mine') {
+    const cur = activeOf(u.id);
+    const last = db.prepare('SELECT * FROM share_sessions WHERE user_id=? ORDER BY id DESC LIMIT 1').get(u.id);
+    return send(res, 200, { active: cur ? view(cur, u) : null, last: last ? view(fresh(last), u) : null, stale_after_seconds: STALE_MS / 1000, audience_rule: 'فيه نقلة: أوبريشن + أطراف النقلة · من غير نقلة: أوبريشن بس (التضييق مسموح)' }), true;
+  }
+
+  // ---------- اللي بيشوف (الأوبريشن أو أطراف النقلة) ----------
+  if (method === 'GET' && p[1] === 'live') {
+    const rows = db.prepare("SELECT * FROM share_sessions WHERE status='active' ORDER BY last_ping_at DESC LIMIT 200").all().map(fresh).filter(s => s.status === 'active' && canSee(u, s));
+    return send(res, 200, { count: rows.length, rows: rows.map(s => Object.assign(view(s, u), { username: s.username, role: s.role, name: (D.db.prepare('SELECT name FROM users WHERE id=?').get(s.user_id) || {}).name || null })) }), true;
+  }
+
+  throw bad('مسار مشاركة غير معروف.');
 }
 
-module.exports = { publicRoute, create, revokeAll, linksOf, state, TOKEN_RE };
+module.exports = { route, ensure, activeOf, byCode, canSee, view, STATUS, STALE_MS };
