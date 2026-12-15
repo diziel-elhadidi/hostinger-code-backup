@@ -194,6 +194,7 @@ const DOC_STATE = (exp, alertDays, today) => {
   return days < 0 ? 'expired' : days <= (Number(alertDays) || 30) ? 'expiring_soon' : 'ok';
 };
 const DOC_ROLL = (list) => list.includes('expired') ? 'expired' : list.includes('missing') ? 'missing' : list.includes('expiring_soon') ? 'expiring_soon' : 'ok';
+const DOC_DAYS = (exp, today) => { const d = String(exp || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null; const n = Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(String(today || '').slice(0, 10) + 'T00:00:00Z')) / 86400000); return Number.isFinite(n) ? n : null; };
 const lkDocs = (c, r) => {
   const t = c.maps.trk.get(r.truck) || {}, dr = c.maps.drv.get(r.driver) || {};
   const al = Number((c.S || {}).alert_days) || 30, today = c.today;
@@ -203,7 +204,14 @@ const lkDocs = (c, r) => {
   const tLic = DOC_STATE(t.head_exp, al, today), tIns = DOC_STATE(t.insurance_exp, al, today);
   return {
     driver: { national_id: { status: dNid }, face_photo: { status: dFace }, license: { status: dLic }, docs_status: DOC_ROLL([dNid, dFace, dLic]) },
-    truck: { license_no: t.license_no || '', license_exp: t.head_exp || null, license_status: t.license_status || '', license: { status: tLic }, insurance_exp: t.insurance_exp || null, insurance_status: tIns, docs_status: DOC_ROLL([tLic, tIns]) }
+    truck: {
+      license_no: t.license_no || '', license_exp: t.head_exp || null, license_status: t.license_status || '', license: { status: tLic },
+      insurance_exp: t.insurance_exp || null, insurance_status: tIns,
+      days_left: DOC_DAYS(t.head_exp, today), insurance_days_left: DOC_DAYS(t.insurance_exp, today), nearest_exp: t.nearest_exp || null,
+      trailer_plate: t.trailer_plate || '',
+      trailer: (() => { const tl = t.trailer ? c.maps.trl.get(String(t.trailer)) : null; if (!tl) return null; return { code: tl.code, plate: tl.plate || '', type: tl.type || '', license_exp: tl.license_exp || null, license_status: tl.license_status || '', days_left: DOC_DAYS(tl.license_exp, today) }; })(),
+      docs_status: DOC_ROLL([tLic, tIns])
+    }
   };
 };
 const lkView = (c, r) => { const t = c.maps.trk.get(r.truck) || {}, dr = c.maps.drv.get(r.driver) || {}; const tp = lkTrips(c, r); const uq = D.db.prepare("SELECT * FROM driver_unlinks WHERE link=? AND status IN ('pending','admin_pending') ORDER BY id DESC LIMIT 1").get(r.id);
