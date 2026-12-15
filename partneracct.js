@@ -10,16 +10,16 @@ const r2 = (v) => Math.round(num(v) * 100) / 100;
 const ADMINS = ['admin', 'executive'];
 
 // مين بيشوف كشف مين: المالك نفسه · مدير مدفوعات مفوّض (عربياته المفوّض عليها بس) · الإدارة بـ?owner=
-function scopeFor(u, ownerQ) {
+function scopeFor(u, ownerQ, showTest) {
   const role = String((u && u.role) || '');
   const want = String(ownerQ || '').trim();
   if (want) {
     if (!ADMINS.includes(role)) throw Object.assign(new Error('كشف مالك تاني للإدارة بس'), { status: 403 });
-    return { owner: want, trucks: [...LK.ownerTruckSet(want)], manager: false, as: 'admin' };
+    return { owner: want, trucks: [...LK.ownerTruckSet(want)], manager: false, as: 'admin', showTest: !!showTest };
   }
   const mine = String((u && u.party) || '').trim();
   const own = mine ? LK.ownerTruckSet(mine) : new Set();
-  if (own.size) return { owner: mine, trucks: [...own], manager: false, as: 'owner' };
+  if (own.size) return { owner: mine, trucks: [...own], manager: false, as: 'owner', showTest: !!showTest };
   const tks = new Set();
   try {
     for (const r of D.db.prepare("SELECT truck, scope FROM truck_manager_links WHERE status='نشط' AND (manager_user_id=? OR (manager_party IS NOT NULL AND manager_party=?))").all(Number((u && u.id) || 0), mine)) {
@@ -27,19 +27,21 @@ function scopeFor(u, ownerQ) {
     }
   } catch (e) {}
   if (!tks.size) throw Object.assign(new Error('مفيش عربيات ملكك ولا تفويض مدفوعات على عربية'), { status: 403 });
-  return { owner: '', trucks: [...tks], manager: true, as: 'manager' };
+  return { owner: '', trucks: [...tks], manager: true, as: 'manager', showTest: !!showTest };
 }
 
 // سطور الكشف: نقلة واحدة = سطر واحد لكل عملة
+const isTest = (r) => !!(r && (r.is_test === 1 || r.is_test === true));
 function buildLines(scope) {
   const c = K.computeAll();
   const trucks = new Set(scope.trucks.map(String));
   const owner = String(scope.owner || '');
-  const ops = (c.R.operations || []).filter(o => trucks.has(String(o.truck || '')));
+  const showTest = !!scope.showTest;
+  const ops = (c.R.operations || []).filter(o => trucks.has(String(o.truck || '')) && (showTest || !isTest(o)));
   const byKey = new Map();
   const mk = (code, cur) => {
     const k = code + '|' + cur;
-    if (!byKey.has(k)) byKey.set(k, { operation: code, cur, date: '', truck: '', from: '', to: '', status: '', roles: [], due: 0, paid: 0, pending: false, supplier_side: false });
+    if (!byKey.has(k)) byKey.set(k, { operation: code, cur, date: '', truck: '', from: '', to: '', status: '', roles: [], due: 0, pending_due: 0, paid: 0, pending: false, supplier_side: false });
     return byKey.get(k);
   };
   for (const o of ops) {
@@ -49,11 +51,12 @@ function buildLines(scope) {
     if (!l.roles.includes('مالك')) l.roles.push('مالك');
     if (owner && String(o.supplier || '') === owner) {   // المالك هو المورد على النقلة: الفاتورة والمدفوع من سطر المورد
       if (!l.roles.includes('مورد')) l.roles.push('مورد');
-      l.supplier_side = true; l.due = r2(l.due + num(o.sinv)); l.paid = r2(l.paid + num(o.samt)); l.pending = !o._spay;
+      l.supplier_side = true; l.paid = r2(l.paid + num(o.samt)); l.pending = !o._spay;
+      if (o._spay) l.due = r2(l.due + num(o.sinv)); else l.pending_due = r2((l.pending_due || 0) + num(o.sinv));
     }
   }
   for (const r of (c.R.ledger || [])) {
-    if (!owner || String(r.party || '') !== owner || r._void || r.merged) continue;
+    if (!owner || String(r.party || '') !== owner || r._void || r.merged || (!showTest && isTest(r))) continue;
     const code = String(r.operation || ''); if (!code) continue;
     const op = ops.find(o => String(o.code) === code); if (!op) continue;
     if (String(op.supplier || '') === owner) continue;
@@ -64,16 +67,16 @@ function buildLines(scope) {
   }
   const lines = [...byKey.values()].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || a.operation.localeCompare(b.operation));
   const bal = {};
-  for (const l of lines) { bal[l.cur] = r2((bal[l.cur] || 0) + l.due - l.paid); l.balance = bal[l.cur]; l.state = (l.due || l.paid) ? (l.pending ? 'تحت التسوية' : 'مسجل') : 'مفيش قيد'; }
+  for (const l of lines) { l.pending_due = r2(l.pending_due || 0); bal[l.cur] = r2((bal[l.cur] || 0) + l.due - l.paid); l.balance = bal[l.cur]; l.state = l.pending_due ? 'تحت التسوية' : ((l.due || l.paid) ? 'مسجل' : 'مفيش قيد'); }
   return { lines, ops };
 }
 
 function totalsOf(lines) {
   const by = new Map();
   for (const l of lines) {
-    const t = by.get(l.cur) || { cur: l.cur, due: 0, paid: 0, balance: 0, ops: 0, no_posting: 0 };
-    t.due = r2(t.due + l.due); t.paid = r2(t.paid + l.paid); t.balance = r2(t.due - t.paid); t.ops++;
-    if (!l.due && !l.paid) t.no_posting++;
+    const t = by.get(l.cur) || { cur: l.cur, due: 0, paid: 0, balance: 0, pending: 0, ops: 0, no_posting: 0 };
+    t.due = r2(t.due + l.due); t.paid = r2(t.paid + l.paid); t.pending = r2(t.pending + r2(l.pending_due || 0)); t.balance = r2(t.due - t.paid); t.ops++;
+    if (!l.due && !l.paid && !l.pending_due) t.no_posting++;
     by.set(l.cur, t);
   }
   return [...by.values()];
@@ -95,7 +98,8 @@ async function route({ req, res, p, method, send, bad, forbid, nf, u }) {
   if (p[0] !== 'partner') return false;
   if (!u) throw Object.assign(new Error('سجّل الدخول الأول.'), { status: 401 });
   const qs = new URLSearchParams(String(req.url || '').split('?')[1] || '');
-  const scope = scopeFor(u, qs.get('owner'));
+  const showTest = qs.get('show_test') === '1' && ADMINS.includes(String(u.role || ''));
+  const scope = scopeFor(u, qs.get('owner'), showTest);
   const name = (() => { try { const r = D.getRow('parties', scope.owner); return r ? (r.name || '') : ''; } catch (e) { return ''; } })();
   if (method === 'GET' && p[1] === 'balances') {
     const { lines } = buildLines(scope);
