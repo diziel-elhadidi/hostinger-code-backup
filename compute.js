@@ -148,7 +148,7 @@ function computeAll() {
     const tl = trl.get(t.trailer); t.trailer_plate = tl ? tl.plate : ''; t.trailer_exp = tl ? tl.license_exp || null : null;
     const ds = [t.head_exp, t.trailer_exp, t.insurance_exp].filter(x => !blank(x)); t.nearest_exp = ds.length ? ds.sort()[0] : null; t.days_left = t.nearest_exp ? dayDiff(t.nearest_exp, today) : null;
     t.license_status = !t.nearest_exp ? 'غير مسجل' : t.days_left < 0 ? 'منتهي' : t.days_left <= S.alert_days ? 'ينتهي قريباً' : 'ساري';
-    const trailer = (t.type || '').startsWith('تريلا');
+    const trailer = /تريلا|جرار/.test(String(t.type || ''));   // 2026-12-15 (قرار محمد): تريلا وجرار لازم مقطورة مربوطة — من غيرها العربية ناقصة
     t.missing = ['type', 'status', 'brand', 'year', 'chassis', 'motor', 'tons', 'supplier', 'head_exp', 'insurance_exp', 'ops_emp'].filter(k => blank(t[k])).length + (trailer ? ['trailer', 'trailer_exp'].filter(k => blank(t[k])).length : 0);
     t.completeness = t.missing === 0 ? 'مكتمل' : `ناقص (${t.missing})`; t.approval = t.approval || 'معتمد';
     t.body_std = (CG.codeOfBody(t.body_type) || CG.codeOfBody(t.type) || (tl ? CG.codeOfBody(tl.type) : '')) ? 'معياري' : 'غير معياري';   // h53b: تنبيه إن نوع الجسم حر مش معياري
