@@ -51,7 +51,11 @@ function listFor(who) {
   }
   // رحلاتي
   for (const o of trips.slice(0, 60)) {
-    const label = `رحلة ${o.code} • ${o.from_place || ''} ← ${o.to_place || ''}`;
+    // 2026-12-15 (قرار محمد): النص من الأماكن مش من الكود. الكود في group_code، والنص في group_label {ar,en}.
+    const _from = String(o.from_place || '').trim(), _to = String(o.to_place || '').trim();
+    const label = 'رحلة ' + (_from || '—') + ' ← ' + (_to || '—');
+    const label_en = 'Trip ' + (_from || '—') + ' → ' + (_to || '—');
+    const groupMeta = { group_code: o.code, group_label: { ar: label, en: label_en } };
     push(label, only(rows('operations', [o.code]), SHIPMENT_KINDS));
     if (who.kind === 'supplier' || who.kind === 'owner') { push(label, rows('trucks', [o.truck])); push(label, rows('trailers', [o.trailer_code || o.trailer])); }   // عربية الرحلة حتى لو مسجّلة على حد تاني
     if (who.kind === 'client' || who.kind === 'driver') {
@@ -65,10 +69,18 @@ function listFor(who) {
       const bls = D.db.prepare("SELECT bol_no, op_code, status, issued_at FROM bols WHERE op_code=? AND status='valid'").all(o.code);
       for (const b of bls) {
         if (seen.has('bol:' + b.bol_no)) continue; seen.add('bol:' + b.bol_no);
-        out.push({ id: 'bol:' + b.bol_no, group: label, kind: 'bol', name: 'بوليصة شحن ' + b.bol_no, bol_no: b.bol_no, op_code: b.op_code, date: String(b.issued_at || '').slice(0, 10), url: '/api/portal/bols/' + encodeURIComponent(b.bol_no) + '/print', protected: true });
+        out.push(Object.assign({ id: 'bol:' + b.bol_no, group: label, kind: 'bol', name: 'بوليصة شحن ' + b.bol_no, bol_no: b.bol_no, op_code: b.op_code, date: String(b.issued_at || '').slice(0, 10), url: '/api/portal/bols/' + encodeURIComponent(b.bol_no) + '/print', protected: true }, groupMeta));
       }
     } catch (e) { }   // قرار محمد 2026-12-13: السواق يشوف صور البضاعة اللي العميل صوّرها
   }
+  // 2026-12-15 (قرار محمد): كل عنصر في مجموعة رحلة بياخد كود الرحلة والنص {ar,en} — النص من الأماكن مش من الكود
+  const _tripMeta = new Map();
+  for (const o of trips.slice(0, 60)) {
+    const _f = String(o.from_place || '').trim(), _t = String(o.to_place || '').trim();
+    const _ar = 'رحلة ' + (_f || '—') + ' ← ' + (_t || '—');
+    _tripMeta.set(_ar, { group_code: o.code, group_label: { ar: _ar, en: 'Trip ' + (_f || '—') + ' → ' + (_t || '—') } });
+  }
+  for (const _it of out) { const _m = _tripMeta.get(_it.group); if (_m) Object.assign(_it, _m); }
   return out;
 }
 
