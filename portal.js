@@ -838,7 +838,7 @@ async function route(ctx) {
         });
       } catch (e) {}
       D.audit(u.username, 'portal_account_delete_request', 'users', u.username, { request: id, party: x.p.code, due_at: due, source: 'app' });
-      try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title: 'طلب حذف حساب', body: `${x.p.name} (${x.p.code}) طلب حذف حسابه من التطبيق. التنفيذ بعد ٣٠ يوم (${String(due).slice(0, 10)}).`, url: '/staff/#/acctdel', tag: 'accdel-' + id })); } catch (e) {}
+      try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title: 'طلب حذف حساب', body: `${require('./notifytext').cleanName(x.p.name) || 'حساب'} طلب حذف حسابه من التطبيق. التنفيذ بعد ٣٠ يوم (${String(due).slice(0, 10)}).`, url: '/staff/#/acctdel', tag: 'accdel-' + id })); } catch (e) {}
       return send(res, 200, { ok: true, id, due_at: due }), true;
     }
     // ---- complaint-photos-route: صورة من صور الشكوى — بتتقرا من صاحب البلاغ بس (GET، بره بلوك الكتابة) ----

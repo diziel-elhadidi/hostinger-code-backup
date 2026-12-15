@@ -96,7 +96,7 @@ const BUILD = {
 const AP_ = () => require('./approve');
 const EVENTS = {
   assigned: { items: () => K.computeAll().R.operations.filter(o => o.driver && K.ACTIVE.has(o.status) && AP_().isApproved(o)), ref: (o) => `${o.code}:${o.driver}`,
-    msgs: (o) => D.db.prepare(`SELECT ${USER_COLS} FROM users WHERE active=1 AND role='driver' AND party=?`).all(o.driver).map(u => ({ user: u, title: `رحلة جديدة ليك: ${o.code}`, lines: [`تحميل: ${o.from_place || '—'}${o.start_date ? ' — ' + o.start_date : ''}`, `تفريغ: ${o.to_place || '—'}`], url: '/staff/' })) },
+    msgs: (o) => D.db.prepare(`SELECT ${USER_COLS} FROM users WHERE active=1 AND role='driver' AND party=?`).all(o.driver).map(u => ({ user: u, title: `رحلة جديدة ليك${require('./notifytext').tripLabel(o).has_route ? ': ' + require('./notifytext').tripLabel(o).ar : ''}`, lines: [`تحميل: ${o.from_place || '—'}${o.start_date ? ' — ' + o.start_date : ''}`, `تفريغ: ${o.to_place || '—'}`], url: '/staff/' })) },
   delivered: { items: () => K.computeAll().R.operations.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && o._pod > 0), ref: (o) => o.code,
     msgs: (o) => {
       const _L = require('./notifytext').tripLabel(o);
