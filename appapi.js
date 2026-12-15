@@ -94,7 +94,7 @@ function quotesView(a) {
 }
 
 // ---------- الوكيل ----------
-const AGENT_CLAIM = ['links', 'invites', 'trucks', 'truck-requests', 'changes', 'prices', 'fleet', 'quotes', 'own-trucks', 'car-account', 'car-entries', 'owners'];
+const AGENT_CLAIM = ['links', 'invites', 'trucks', 'truck-requests', 'link-requests', 'changes', 'prices', 'fleet', 'quotes', 'own-trucks', 'car-account', 'car-entries', 'owners'];
 async function agentRoutes(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf, prepare } = ctx;
   const a = myAgent(u); if (!a) throw forbid('هذه الصفحة لحسابات الوكلاء فقط');
@@ -105,9 +105,30 @@ async function agentRoutes(ctx) {
     if (method === 'POST' && p[2] && p[3]) return send(res, 200, L.act({ side: 'agent', code: a.code, id: p[2], action: p[3], bad, nf })), true;
   }
   if (p1 === 'invites' && method === 'POST') { const x = await b(); return send(res, 200, L.invite({ side: 'agent', agentCode: a.code, target: x.phone || x.target, note: x.note, bad })), true; }
+  // 2026-12-15 (طلب محمد): عربيات الوكيل من المصدرين — تعيين truck_agents والربط الجديد truck_agent_links —
+  // ومعاهم طلبات الربط المستنية ردّه، عشان التطبيق يقدر يقبل بالهوية. القراءة على طرف الوكيل نفسه بس.
+  const ownRows = (fn) => { try { const pc = L.ownParty(a.code) || ''; const pa = pc ? D.getRow('parties', pc) : null; return (pa && pa.is_test) ? D.withTest(fn) : fn(); } catch (e) { return fn(); } };
   if (p1 === 'trucks') {
-    if (method === 'GET' && !p[2]) return send(res, 200, { trucks: L.truckAgentsFor('agent', a.code) }), true;
+    if (method === 'GET' && !p[2]) {
+      const pc = L.ownParty(a.code) || '';
+      const base = L.truckAgentsFor('agent', a.code);
+      const managed = ownRows(() => { try { return D.db.prepare("SELECT id,truck,agent_party,kind,status,requested_at,decided_at FROM truck_agent_links WHERE agent_party=? AND status IN ('نشط','active') ORDER BY id DESC LIMIT 200").all(pc).map(r => { const t = D.getRow('trucks', r.truck) || {}; return { id: r.id, truck: r.truck, plate: t.head_plate || '', kind: r.kind || '', status: r.status, since: r.decided_at || r.requested_at || '' }; }); } catch (e) { return []; } });
+      const requests = ownRows(() => { try { return D.db.prepare("SELECT * FROM link_requests WHERE kind='agent_truck' AND status='مطلوب' AND to_party=? ORDER BY id DESC LIMIT 100").all(pc).map(r => { const t = r.truck ? (D.getRow('trucks', r.truck) || {}) : {}; return { id: r.id, code: r.code, truck: r.truck || '', plate: t.head_plate || '', from_party: r.from_party || '', from_name: r.requested_by_name || '', from_type: r.requested_by_type || '', note: r.reason || '', created_at: r.created_at, can_decide: true }; }); } catch (e) { return []; } });
+      return send(res, 200, { trucks: base, managed, requests, counts: { assignments: base.length, managed: managed.length, requests: requests.length } }), true;
+    }
     if (method === 'POST' && p[2] && p[3]) return send(res, 200, L.decideAssign({ agentCode: a.code, id: p[2], action: p[3], bad, nf })), true;
+  }
+  if (p1 === 'link-requests') {   // طلبات الربط اللي جاية للوكيل (link_requests) — القبول/الرفض بالهوية
+    const pc = L.ownParty(a.code) || '';
+    if (method === 'GET' && !p[2]) {
+      const rows = ownRows(() => D.db.prepare("SELECT * FROM link_requests WHERE kind='agent_truck' AND to_party=? ORDER BY id DESC LIMIT 100").all(pc));
+      return send(res, 200, { requests: rows.map(r => ({ id: r.id, code: r.code, truck: r.truck || '', status: r.status, from_party: r.from_party || '', from_name: r.requested_by_name || '', from_type: r.requested_by_type || '', note: r.reason || '', created_at: r.created_at, decided_at: r.decided_at || null, can_decide: r.status === 'مطلوب' })) }), true;
+    }
+    if (method === 'POST' && p[2] && p[3]) {
+      const act = String(p[3]); if (act !== 'accept' && act !== 'reject') throw nf();
+      const ip = (req.socket && req.socket.remoteAddress) || '-';
+      return send(res, 200, require('./linking').decideLink({ id: +p[2], ok: act === 'accept', note: '', user: u, ip })), true;
+    }
   }
   if (p1 === 'truck-requests') {
     if (method === 'GET' && !p[2]) return send(res, 200, { requests: L.truckRequestsFor('agent', a.code) }), true;
