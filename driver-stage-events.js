@@ -201,6 +201,36 @@ SELECT
   SUM(CASE WHEN unload_end_at   IS NOT NULL THEN 1 ELSE 0 END) AS has_unload_end
 FROM driver_stage_times`;
 
+// أوقات المراحل للعرض على شاشة السواق. المسار الجديد: وقت الضغطة من الموبايل (captured_at) + فرق ساعة الموبايل.
+// المسار القديم: وقت السيرفر من op_stage_events (مفيش وقت ضغطة مسجّل أصلًا) — وبيتسمى كده صريح.
+const SKEW_WARN_S = 300;
+const OLD_STAGE_MAP = { 7: 'arrive_load', 8: 'load_end', 12: 'arrive_drop', 13: 'unload_end' };
+function stageTimesFor(db, tripCode) {
+  const code = String(tripCode || '').trim();
+  const out = { source: null, times: {}, skew_s: {}, warn: [] };
+  if (!code) return out;
+  if (isActive(db, code)) {
+    out.source = 'device';
+    try {
+      for (const r of db.prepare("SELECT stage, captured_at, skew_s FROM driver_stage_events WHERE trip_code=? AND kind='stage' AND action='tap' ORDER BY captured_at, id").all(code)) {
+        if (out.times[r.stage]) continue;
+        out.times[r.stage] = r.captured_at;
+        if (r.skew_s != null) out.skew_s[r.stage] = Number(r.skew_s);
+      }
+    } catch (e) {}
+    for (const st of Object.keys(out.skew_s)) if (Math.abs(out.skew_s[st]) > SKEW_WARN_S) out.warn.push(st);
+    return out;
+  }
+  out.source = 'server';
+  try {
+    for (const r of db.prepare("SELECT stage, event_at FROM op_stage_events WHERE op=? AND COALESCE(void,0)=0 ORDER BY event_at, id").all(code)) {
+      const nm = OLD_STAGE_MAP[+r.stage]; if (!nm || out.times[nm]) continue;
+      out.times[nm] = r.event_at;
+    }
+  } catch (e) {}
+  return out;
+}
+
 // تفعيل المسار الجديد على رحلة: مفتاح عام في settings (stage_events_default، الافتراضي مقفول، المالك بس) أو عمود الرحلة stage_events_on
 function isActive(db, tripCode) {
   try {
@@ -226,4 +256,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { route, isActive, SLOT_CAP, PHOTO_STAGES, STAGES, STAGE_AR, ensureSchema, handleStageEvent, handleStageTimes, stageTimes, COVERAGE_SQL };
+module.exports = { route, isActive, SLOT_CAP, PHOTO_STAGES, STAGES, STAGE_AR, ensureSchema, handleStageEvent, handleStageTimes, stageTimes, stageTimesFor, SKEW_WARN_S, COVERAGE_SQL };
