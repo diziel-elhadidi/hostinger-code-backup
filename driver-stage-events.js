@@ -92,8 +92,6 @@ function ensureOverrideSchema(db) {
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     trip_code TEXT NOT NULL, stage TEXT NOT NULL, reason TEXT NOT NULL,
     by_user TEXT, role TEXT, at TEXT NOT NULL, created_at TEXT NOT NULL)`);
-  // 2026-12-15 (main): نسخ اشتغلت قبل الفهرس ممكن يكون فيها تكرار — ننضّف قبل الإنشاء عشان الـindex ما يفشلش.
-  db.exec('DELETE FROM stage_overrides WHERE id NOT IN (SELECT MIN(id) FROM stage_overrides GROUP BY trip_code, stage)');
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS stage_overrides_uniq ON stage_overrides(trip_code, stage)');
 }
 
