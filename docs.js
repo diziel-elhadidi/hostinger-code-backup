@@ -60,7 +60,14 @@ function listFor(who) {
     }
     // 2026-12-15 (قرار محمد): العميل يشوف رخصة السواق والرقم القومي طول الرحلة بس — الفلتر النهائي مصفوفة العارض
     if (who.kind === 'client' && o.driver) push(label, rows('drivers', [o.driver]), (a) => LIC_KINDS.includes(String(a.kind || '')) || isDriverLicense(a));
-    if (who.kind === 'driver' && o.offer) push(label, rows('offers', [o.offer]), (a) => a.kind === KIND.photo);   // قرار محمد 2026-12-13: السواق يشوف صور البضاعة اللي العميل صوّرها
+    if (who.kind === 'driver' && o.offer) push(label, rows('offers', [o.offer]), (a) => a.kind === KIND.photo);
+    try {
+      const bls = D.db.prepare("SELECT bol_no, op_code, status, issued_at FROM bols WHERE op_code=? AND status='valid'").all(o.code);
+      for (const b of bls) {
+        if (seen.has('bol:' + b.bol_no)) continue; seen.add('bol:' + b.bol_no);
+        out.push({ id: 'bol:' + b.bol_no, group: label, kind: 'bol', name: 'بوليصة شحن ' + b.bol_no, bol_no: b.bol_no, op_code: b.op_code, date: String(b.issued_at || '').slice(0, 10), url: '/api/portal/bols/' + encodeURIComponent(b.bol_no) + '/print', protected: true });
+      }
+    } catch (e) { }   // قرار محمد 2026-12-13: السواق يشوف صور البضاعة اللي العميل صوّرها
   }
   return out;
 }
