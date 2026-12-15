@@ -112,7 +112,7 @@ const send = (res, status, body, headers = {}) => {
   res.writeHead(status, Object.assign({ 'Content-Type': isStr ? 'text/plain; charset=utf-8' : 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, headers)); res.end(s);
 };
 function readBody(req, limit = 2e6) { return new Promise((ok, no) => { let n = 0, over = false; const ch = [];
-  req.on('data', c => { n += c.length; if (over) { if (n > limit + 8e6) req.destroy(); return; } if (n > limit) { over = true; ch.length = 0; no(new HttpErr(413, 'حجم الملف أو الطلب أكبر من المسموح')); } else ch.push(c); });   // نكمّل قراءة الطلب عشان الرد يوصل للمتصفح بدل قطع الاتصال
+  req.on('data', c => { n += c.length; if (over) { if (n > limit + 8e6) req.destroy(); return; } if (n > limit) { over = true; ch.length = 0; { const _e = new HttpErr(413, 'حجم الملف أو الطلب أكبر من المسموح'); _e.code = 'BODY_TOO_LARGE'; _e.en = 'The upload is larger than allowed.'; no(_e); } } else ch.push(c); });   // نكمّل قراءة الطلب عشان الرد يوصل للمتصفح بدل قطع الاتصال
   req.on('end', () => { if (over) return; try { ok(ch.length ? JSON.parse(Buffer.concat(ch).toString('utf8')) : {}); } catch { no(bad('JSON غير صالح')); } }); req.on('error', no); }); }
 
 // عنوان الزائر الحقيقي: خلف بروكسي الاستضافة عنوان الاتصال يكون داخلياً، فنأخذ آخر عنوان أضافه البروكسي
@@ -3102,8 +3102,8 @@ async function handle(req, res) {
   try { if (url.pathname.startsWith('/api/')) { let _st = url.searchParams.get('show_test'); if (_st == null) { try { const _u0 = getUser(req); if (_u0 && _u0.role === 'admin') _st = demoPrefFor(_u0).on ? '1' : '0'; } catch (e0) { } } await D.reqCtx.run({ ip: clientIp(req), show_test: _st === '1', lang: /^en/i.test(String(req.headers['accept-language'] || '')) ? 'en' : 'ar', surface: (url.pathname.split('/').filter(Boolean)[0] || 'root'), rid: String(req.headers['x-request-id'] || '') || null }, () => api(req, res, url)); } else if (!(await MCP.route({ req, res, url, dispatch: handle, ip: clientIp(req) }))) serveStatic(req, res, url); }
   catch (err) {
     if (err && err.report) return send(res, 200, err.report);
-    if (err instanceof HttpErr) return send(res, err.status, Object.assign({ error: err.message, error_en: err.en || undefined }, err.extra || {}), Object.assign(err.ck ? { 'Set-Cookie': err.ck } : {}, err.status === 429 ? { 'Retry-After': '60' } : {}));   // PH-14-F08: Retry-After مع كل 429   // err.ck: كوكي جهاز الدخول المبكر (p54h19)
-    if (err && err.status && err.status >= 400 && err.status < 500) return send(res, err.status, Object.assign({ error: err.message, error_en: err.en || undefined }, err.extra || {}));   // 2026-12-15: e.en بتتاخد زي ما هي   // 2026-12-13: أخطاء القفل (سبب مطلوب / أربع عيون)
+    if (err instanceof HttpErr) return send(res, err.status, Object.assign({ error: err.message, error_en: err.en || undefined, code: err.code || undefined }, err.extra || {}), Object.assign(err.ck ? { 'Set-Cookie': err.ck } : {}, err.status === 429 ? { 'Retry-After': '60' } : {}));   // PH-14-F08: Retry-After مع كل 429   // err.ck: كوكي جهاز الدخول المبكر (p54h19)
+    if (err && err.status && err.status >= 400 && err.status < 500) return send(res, err.status, Object.assign({ error: err.message, error_en: err.en || undefined, code: err.code || undefined }, err.extra || {}));   // 2026-12-15: e.en بتتاخد زي ما هي   // 2026-12-13: أخطاء القفل (سبب مطلوب / أربع عيون)
     if (err && /UNIQUE/.test(String(err.message))) return send(res, 400, { error: 'القيمة مكررة' });
     console.error(err);
     // 2026-12-15: أخطاء الـ500 كانت بتضيع (الكونسول مش محفوظ) — بقت تتكتب في ملف بالمسار والمستخدم
