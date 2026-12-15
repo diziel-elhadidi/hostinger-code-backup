@@ -91,10 +91,18 @@ function limitCheck(opCode) {
   const loadKg = t.load_kg; if (!(loadKg > 0)) return { ok: true, why: 'مفيش وزن تحميل مسجّل لسه.' };
   const S = D.getSettings() || {};
   const M = require('./meta');
-  const specs = M.truckSpecs(S.lists);
-  const sp = specs[String(o.truck_type || '').trim()] || null;
-  const allowedKg = sp && Number(sp.max_load_kg) > 0 ? Number(sp.max_load_kg) : null;
-  if (!allowedKg) return { ok: true, why: 'نوع العربية مش معروف، فمفيش حد قانوني للمقارنة.' };
+  // 2026-12-15: الحد من رخصة العربية نفسها الأول (gross − empty)، ونوع العربية بديل
+  let allowedKg = null, basisSrc = null;
+  try {
+    const tr = D.db.prepare("SELECT code,gross_kg,empty_kg,type FROM trucks WHERE code=?").get(String(o.truck || ""));
+    if (tr && Number(tr.gross_kg) > 0 && Number(tr.empty_kg) > 0) { allowedKg = Math.round(Number(tr.gross_kg) - Number(tr.empty_kg)); basisSrc = "truck_license"; }
+  } catch (e) {}
+  if (!allowedKg) {
+    const specs = M.truckSpecs(S.lists);
+    const sp = specs[String(o.truck_type || "").trim()] || null;
+    if (sp && Number(sp.max_load_kg) > 0) { allowedKg = Number(sp.max_load_kg); basisSrc = "truck_type_spec"; }
+  }
+  if (!allowedKg) return { ok: true, why: "مفيش حد قانوني للعربية دي (لا رخصة فيها gross/empty ولا نوع معروف). كمّل بيانات العربية من «أسطولي» عشان المقارنة تشتغل." };
   const tolPct = Number(S.load_tolerance_pct == null ? 30 : S.load_tolerance_pct);
   const freePct = Number(S.load_free_pct == null ? 5 : S.load_free_pct);
   const feePerTon = Number(S.load_over_fee_egp == null ? 35 : S.load_over_fee_egp);
@@ -110,7 +118,7 @@ function limitCheck(opCode) {
     message = 'الوزن ' + r2(loadKg / 1000) + ' طن والحد ' + r2(allowedKg / 1000) + ' — زيادة ' + overPct + '%.' +
       (overPct > tolPct ? ' فوق الحد المسموح (' + tolPct + '%). قلّل الحمولة أو قسّمها على عربية تانية.' : ' المستحق ' + feePerTon + ' جنيه × ' + paidTons + ' طن = ' + fee + ' جنيه. ادفع الفرق أو قلّل الحمولة.');
   }
-  return { ok: !(overKg > 0), basis: 'weigh_parts_sum', load_kg: loadKg, allowed_kg: allowedKg, max_allowed_kg: maxKg, over_kg: overKg, over_pct: overPct, over_tons: overTons, free_tons: freeTons, paid_tons: paidTons, fee_egp: fee, fee_per_ton: feePerTon, tolerance_pct: tolPct, message };
+  return { ok: !(overKg > 0), basis: 'weigh_parts_sum', allowed_basis: basisSrc, load_kg: loadKg, allowed_kg: allowedKg, max_allowed_kg: maxKg, over_kg: overKg, over_pct: overPct, over_tons: overTons, free_tons: freeTons, paid_tons: paidTons, fee_egp: fee, fee_per_ton: feePerTon, tolerance_pct: tolPct, message };
 }
 
 // اقتراح العميل لوزن تاني
