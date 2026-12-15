@@ -10,9 +10,13 @@ const PUB = path.join(__dirname, 'public');
 const ROOT = path.join(PUB, 'download', 'apk');
 const APPS = [
   ['client', 'تطبيق العميل', 'اطلب نقل، تابع الشحنة، واستلم إثبات التسليم من موبايلك.'],
-  ['partner', 'تطبيق السائق والشريك', 'استلم النقلات، سجّل التحميل والتسليم، وارفع الإثبات.'],
+  ['driver', 'تطبيق السواق', 'استلم النقلات، سجّل التحميل والتسليم، وارفع الإثبات.'],
+  ['partner', 'تطبيق الشريك', 'المورد والمالك والوكيل: عربياتك، نقلاتها، ومستحقاتك في مكان واحد.'],
   ['staff', 'تطبيق الموظفين', 'شاشات التشغيل والمراجعة والموافقات لفريق ديزل.'],
 ];
+// 2026-12-15: حالة المتجر لكل تطبيق — لسه مفيش تطبيق منشور على Google Play، والصفحة بتقول ده صريح جنب زرار التحميل.
+// أول ما تطبيق يتنشر: خلّي القيمة true وحط لينك المتجر.
+const PLAY = { client: { on: false, url: '' }, driver: { on: false, url: '' }, partner: { on: false, url: '' }, staff: { on: false, url: '' } };
 const ADMIN_ROLES = ['admin', 'executive'];
 let ready = false;
 
@@ -26,61 +30,127 @@ const all = (key) => { ensure(); return D.db.prepare('SELECT * FROM app_builds W
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mb = (n, L) => (Number(n || 0) / 1048576).toFixed(1) + (L === 'ar' ? ' ميجا' : ' MB');
 const day = (s) => { const t = String(s || '').slice(0, 10); return t || '—'; };
+const fullOf = (rel) => path.join(PUB, String(rel || '').replace(/^\/+/, ''));
+
+// ---------- 2026-12-15 (قرار محمد): الملف على الديسك هو مصدر الحقيقة ----------
+// مفيش زرار لملف مش موجود. الحجم والـSHA لازم يطابقوا الجدول، وإلا النسخة «مش متاحة حاليًا».
+const _shaCache = new Map();
+function sha256Of(full) {
+  let st; try { st = fs.statSync(full); } catch (e) { return null; }
+  const key = full + '|' + st.size + '|' + st.mtimeMs;
+  if (_shaCache.has(key)) return _shaCache.get(key);
+  let h = null;
+  try {
+    const hh = crypto.createHash('sha256'); const fd = fs.openSync(full, 'r'); const buf = Buffer.alloc(1 << 20);
+    for (;;) { const n = fs.readSync(fd, buf, 0, buf.length, null); if (!n) break; hh.update(buf.slice(0, n)); }
+    fs.closeSync(fd); h = hh.digest('hex');
+  } catch (e) { h = null; }
+  if (h) { _shaCache.set(key, h); if (_shaCache.size > 40) _shaCache.clear(); }
+  return h;
+}
+function diskState(r) {
+  if (!r) return { ok: false, why: 'no_build' };
+  const full = fullOf(r.file_path);
+  if (!full.startsWith(PUB)) return { ok: false, why: 'bad_path' };
+  if (!fs.existsSync(full)) return { ok: false, why: 'missing' };
+  const st = fs.statSync(full);
+  if (r.size_bytes && +r.size_bytes !== st.size) return { ok: false, why: 'size_mismatch', disk_size: st.size, want_size: +r.size_bytes };
+  if (r.sha256) { const h = sha256Of(full); if (!h || h !== String(r.sha256).toLowerCase()) return { ok: false, why: 'sha_mismatch', disk_sha: h, want_sha: r.sha256 }; }
+  return { ok: true, size: st.size, sha: (r.sha256 || '').toLowerCase() || null, url: '/' + String(r.file_path).replace(/^\/+/, '') };
+}
+
+// ---------- أيقونة التطبيق: بتتستخرج من الـAPK نفسه (أعلى كثافة) ----------
+const { execFileSync } = require('node:child_process');
+function extractIcon(apk, dest) {
+  try {
+    const list = execFileSync('unzip', ['-Z1', apk], { maxBuffer: 64 * 1024 * 1024 }).toString().split('\n').map(x => x.trim()).filter(Boolean);
+    const dens = (q) => { const m = /(xxxhdpi|xxhdpi|xhdpi|hdpi|mdpi|ldpi)/i.exec(q); return ({ xxxhdpi: 6, xxhdpi: 5, xhdpi: 4, hdpi: 3, mdpi: 2, ldpi: 1 }[(m && m[1].toLowerCase()) || ''] || 0); };
+    const pngs = list.filter(x => /\.png$/i.test(x) && !/foreground|background|monochrome/i.test(x));
+    const named = pngs.filter(x => /ic_launcher|app_icon|launcher|appicon|icon/i.test(x));
+    const pick = (named.length ? named : pngs).sort((a, b) => dens(b) - dens(a) || b.length - a.length)[0];
+    if (!pick) return false;
+    const buf = execFileSync('unzip', ['-p', apk, pick], { maxBuffer: 64 * 1024 * 1024 });
+    if (!buf || buf.length < 500) return false;
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, buf, { mode: 0o644 });
+    return true;
+  } catch (e) { return false; }
+}
+function iconFor(key, r) {
+  const dest = path.join(ROOT, key, 'icon.png');
+  const rel = '/download/apk/' + key + '/icon.png';
+  const full = r ? fullOf(r.file_path) : null;
+  try {
+    if (fs.existsSync(dest) && (!full || !fs.existsSync(full) || fs.statSync(dest).mtimeMs >= fs.statSync(full).mtimeMs)) return rel;
+  } catch (e) {}
+  if (full && fs.existsSync(full)) extractIcon(full, dest);
+  return fs.existsSync(dest) ? rel : null;
+}
 
 function registry() {
   ensure();
   const out = APPS.map(([key, name, blurb]) => {
     const rows = all(key);
-    const one = (r) => ({ version: r.version, build_number: r.build_number, size_bytes: r.size_bytes, sha256: r.sha256, built_at: r.built_at, notes: r.notes, url: r.file_path, name: r.name });
-    return { key, name, blurb, icon: '/app/' + key + '/icons/Icon-192.png', latest: rows[0] ? one(rows[0]) : null, previous: rows.slice(1).map(one) };
+    const one = (r) => { const st = diskState(r); return { id: r.id, version: r.version, build_number: r.build_number, size_bytes: st.ok ? st.size : r.size_bytes, sha256: st.ok ? st.sha : null, built_at: r.built_at, notes: r.notes, url: st.ok ? st.url : null, available: !!st.ok, why: st.ok ? null : st.why, name: r.name }; };
+    const latestRow = rows[0] || null;
+    return { key, name, blurb, icon: iconFor(key, latestRow), latest: latestRow ? one(latestRow) : null, previous: rows.slice(1).map(one).filter(x => x.available), play: PLAY[key] || { on: false, url: '' } };
   });
-  return { apps: out, count: out.reduce((n, a) => n + (a.latest ? 1 + a.previous.length : 0), 0) };
+  return { apps: out, count: out.reduce((n, a) => n + (a.latest && a.latest.available ? 1 : 0) + a.previous.length, 0) };
 }
 
 const TXT = {
-  en: { title: 'Download Diziel apps', desc: 'Download the latest Diziel apps for client, driver and staff — direct APK, no sign-in needed.',
-        h1: 'Download Diziel apps', lead: 'The latest build of each app, straight as an APK. No sign-in needed.',
-        latest: 'Latest version', build: 'build', built: 'Built', size: 'Size', dl: 'Download APK',
-        prev: 'Previous versions', none: 'No build uploaded yet for this app.', site: 'Website', toggle: 'العربية',
-        footer: 'APK is for Android devices only. If your phone refuses to install it, allow "Install from unknown sources" in the device settings.',
-        apps: { client: ['Client app', 'Book a move, track the shipment, and get the delivery proof on your phone.'],
-                partner: ['Driver & partner app', 'Take trips, log loading and delivery, and upload the proof.'],
-                staff: ['Staff app', 'Operations, review and approval screens for the Diziel team.'] } },
-  ar: { title: 'تحميل تطبيقات ديزل', desc: 'حمّل تطبيقات ديزل للعميل والسائق والموظفين — آخر إصدار APK مباشرة بدون تسجيل دخول.',
-        h1: 'تحميل تطبيقات ديزل', lead: 'آخر إصدار من كل تطبيق، مباشرة بصيغة APK. التحميل مفتوح بدون تسجيل دخول.',
-        latest: 'آخر إصدار', build: 'بناء', built: 'تاريخ البناء', size: 'الحجم', dl: 'تحميل APK',
-        prev: 'الإصدارات السابقة', none: 'لسه مفيش نسخة مرفوعة للتطبيق ده.', site: 'الموقع', toggle: 'English',
-        footer: 'ملف APK لأجهزة أندرويد فقط. لو التطبيق مش بيقبل التثبيت، اسمح بـ«التثبيت من مصادر غير معروفة» من إعدادات الجهاز.',
-        apps: { client: ['تطبيق العميل', 'اطلب نقل، تابع الشحنة، واستلم إثبات التسليم من موبايلك.'],
-                partner: ['تطبيق السائق والشريك', 'استلم النقلات، سجّل التحميل والتسليم، وارفع الإثبات.'],
-                staff: ['تطبيق الموظفين', 'شاشات التشغيل والمراجعة والموافقات لفريق ديزل.'] } },
+  ar: { title: 'تحميل تطبيقات ديزل', desc: 'حمّل تطبيقات ديزل للعميل والسواق والشريك والموظفين — آخر نسخة APK مباشرة بدون تسجيل دخول.',
+    h1: 'تحميل تطبيقات ديزل', lead: 'آخر نسخة من كل تطبيق، مباشرة بصيغة APK. التحميل مفتوح بدون تسجيل دخول.',
+    latest: 'آخر نسخة', build: 'بناء', built: 'تاريخ البناء', size: 'الحجم', dl: 'تحميل APK', sha: 'بصمة الملف (SHA-256)',
+    prev: 'النسخ السابقة', none: 'قريب', noneSub: 'التطبيق ده لسه مش منشور — مش هتلاقي زرار تحميل وهمي هنا.',
+    gone: 'النسخة دي مش متاحة حاليًا', goneSub: 'الملف مش مطابق للسجل على السيرفر، فمش بنعرض زرار بيوصل لصفحة مش موجودة.',
+    playOff: 'لسه مش على Google Play — التحميل من هنا مباشر.', playOn: 'متاح على Google Play',
+    site: 'الموقع', toggle: 'English',
+    footer: 'ملفات APK لأجهزة أندرويد فقط. لو التطبيق مش بيقبل التثبيت، اسمح بـ«التثبيت من مصادر غير معروفة» من إعدادات الجهاز.',
+    apps: { client: ['تطبيق العميل', 'اطلب نقل، تابع الشحنة، واستلم إثبات التسليم من موبايلك.'], driver: ['تطبيق السواق', 'استلم النقلات، سجّل التحميل والتسليم، وارفع الإثبات.'], partner: ['تطبيق الشريك', 'المورد والمالك والوكيل: عربياتك، نقلاتها، ومستحقاتك في مكان واحد.'], staff: ['تطبيق الموظفين', 'شاشات التشغيل والمراجعة والموافقات لفريق ديزل.'] } },
+  en: { title: 'Download Diziel apps', desc: 'Download the latest Diziel apps for client, driver, partner and staff — direct APK, no sign-in needed.',
+    h1: 'Download Diziel apps', lead: 'The latest build of each app, straight as an APK. No sign-in needed.',
+    latest: 'Latest version', build: 'build', built: 'Built', size: 'Size', dl: 'Download APK', sha: 'File fingerprint (SHA-256)',
+    prev: 'Previous versions', none: 'Coming soon', noneSub: 'This app is not published yet — no fake download button here.',
+    gone: 'This build is not available right now', goneSub: 'The file does not match the server record, so we do not show a button that leads nowhere.',
+    playOff: 'Not on Google Play yet — direct download only.', playOn: 'Available on Google Play',
+    site: 'Website', toggle: 'العربية',
+    footer: 'APK is for Android devices only. If your phone refuses to install it, allow "Install from unknown sources" in the device settings.',
+    apps: { client: ['Client app', 'Book a move, track the shipment, and get the delivery proof on your phone.'], driver: ['Driver app', 'Take trips, log loading and delivery, and upload the proof.'], partner: ['Partner app', 'Suppliers, owners and agents: your trucks, their trips, and your dues in one place.'], staff: ['Staff app', 'Operations, review and approval screens for the Diziel team.'] } },
 };
 
 function page(lang, req) {
   const P = require('./pubs');
-  const L = P.LANGS.includes(lang) ? lang : 'en';
+  const L = P.LANGS.includes(lang) ? lang : 'ar';
   const T = TXT[L];
   const R = registry();
   const card = (a) => {
-    const v = a.latest;
     const nm = (T.apps[a.key] || [a.name, a.blurb])[0];
     const bl = (T.apps[a.key] || [a.name, a.blurb])[1];
-    return '<section class="card"><div class="hd"><img src="' + a.icon + '" alt="" width="56" height="56" loading="lazy">' +
-      '<div><h2>' + esc(nm) + '</h2><p class="blurb">' + esc(bl) + '</p></div></div>' +
-      (v
-        ? '<dl class="facts"><div><dt>' + T.latest + '</dt><dd>' + esc(v.version) + (v.build_number ? ' <span class="muted">(' + T.build + ' ' + esc(v.build_number) + ')</span>' : '') + '</dd></div>' +
-          '<div><dt>' + T.built + '</dt><dd>' + esc(day(v.built_at)) + '</dd></div>' +
-          '<div><dt>' + T.size + '</dt><dd>' + esc(mb(v.size_bytes, L)) + '</dd></div></dl>' +
-          '<a class="btn" href="' + esc(v.url) + '" download>' + T.dl + '</a>' +
-          (v.notes ? '<p class="note">' + esc(v.notes) + '</p>' : '') +
-          (a.previous.length ? '<details class="prev"><summary>' + T.prev + ' (' + a.previous.length + ')</summary><ul>' +
-            a.previous.map((x) => '<li><a href="' + esc(x.url) + '" download>' + esc(x.version) + (x.build_number ? ' (' + T.build + ' ' + esc(x.build_number) + ')' : '') + '</a><span class="muted"> · ' + esc(day(x.built_at)) + ' · ' + esc(mb(x.size_bytes, L)) + '</span></li>').join('') +
-            '</ul></details>' : '')
-        : '<p class="empty">' + T.none + '</p>') + '</section>';
+    const v = a.latest;
+    const iconBox = a.icon ? '<img src="' + esc(a.icon) + '?v=' + encodeURIComponent(String(v && v.built_at || '')) + '" alt="" width="56" height="56" loading="lazy">' : '<div class="noicon">' + esc(String(nm).replace(/^تطبيق\s*/, '').slice(0, 2)) + '</div>';
+    let body;
+    if (!v) {
+      body = '<p class="soon"><b>' + T.none + '</b> <span class="muted">' + esc(T.noneSub) + '</span></p>';
+    } else if (!v.available) {
+      body = '<p class="soon"><b>' + T.gone + '</b> <span class="muted">' + esc(T.goneSub) + '</span></p>';
+    } else {
+      body = '<dl class="facts">' +
+        '<div><dt>' + T.latest + '</dt><dd>' + esc(v.version) + (v.build_number ? ' <span class="muted">(' + T.build + ' ' + esc(v.build_number) + ')</span>' : '') + '</dd></div>' +
+        '<div><dt>' + T.built + '</dt><dd>' + esc(day(v.built_at)) + '</dd></div>' +
+        '<div><dt>' + T.size + '</dt><dd>' + esc(mb(v.size_bytes, L)) + '</dd></div></dl>' +
+        '<a class="btn" href="' + esc(v.url) + '" download>' + T.dl + '</a>' +
+        (a.play && a.play.on && a.play.url ? ' <a class="btn ghost" href="' + esc(a.play.url) + '" target="_blank" rel="noopener">' + T.playOn + '</a>' : '<p class="store">' + T.playOff + '</p>') +
+        (v.sha256 ? '<p class="sha"><span>' + T.sha + '</span> <code dir="ltr" title="' + esc(v.sha256) + '">' + esc(v.sha256.slice(0, 16)) + '…</code></p>' : '') +
+        (a.previous.length ? '<details class="prev"><summary>' + T.prev + ' (' + a.previous.length + ')</summary><ul>' +
+          a.previous.map((x) => '<li><a href="' + esc(x.url) + '" download>' + esc(x.version) + (x.build_number ? ' (' + T.build + ' ' + esc(x.build_number) + ')' : '') + '</a><span class="muted"> · ' + esc(day(x.built_at)) + ' · ' + esc(mb(x.size_bytes, L)) + '</span></li>').join('') +
+          '</ul></details>' : '');
+    }
+    return '<section class="card"><div class="hd">' + iconBox + '<div><h2>' + esc(nm) + '</h2><p class="blurb">' + esc(bl) + '</p></div></div>' + body + '</section>';
   };
   return P.shell({
     lang: L, req: req || { url: '/download' }, title: T.title + ' | Diziel - ديزل', desc: T.desc,
-    css: P.BASE_CSS,
+    css: P.BASE_CSS + '.noicon{width:56px;height:56px;border-radius:14px;background:#123a4d;color:#fff;display:flex;align-items:center;justify-content:center;font:700 18px system-ui;flex:0 0 auto}.soon{margin:10px 0 0}.store{margin:8px 0 0;font-size:13px;color:#8a5a00}.sha{margin:8px 0 0;font-size:12px;color:#5b6b7c}.sha code{background:#f2f6fb;padding:2px 6px;border-radius:6px}',
     siteLabel: T.site, toggleLabel: T.toggle,
     body: '<h1>' + T.h1 + '</h1><p class="lead">' + T.lead + '</p>' + R.apps.map(card).join(''),
     footer: T.footer,
