@@ -31,12 +31,14 @@ async function route({ req, res, p, method, u, send, readBody, bad }) {
   ensure();
   if (method === 'GET' && p[1] === 'limits') {
     const L = limits();
+    const K = kinds();
     return send(res, 200, {
       transport: 'json-base64', field: 'data', name_field: 'name',
       max_mb: L.evMb, max_px: L.evPx, chat_max_mb: L.chatMb, chat_max_px: L.chatPx,
       body_limit_mb: 12, types: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'pdf'],
       hash: 'sha256', hash_of: 'decoded_bytes',
       resume: false, idempotency: 'Idempotency-Key header',
+      kinds: K,
     }), true;
   }
   if (method === 'POST' && p[1] === 'check') {
