@@ -235,6 +235,8 @@ async function route(ctx) {
       return res.end(pbuf), true;
     }
     if (method === 'POST' && !p[1]) {
+      const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'attachments', _ik);
+      if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = نفس المرفق، مفيش صف مرفق تاني
       const b = await readBody(req, 12e6);
       // قرار محمد 2026-12-13: العميل يرفع صور البضاعة اللي صوّرها في الطلب — على سجله هو بس، وصور بس
       const portalAttach = u.role === 'portal';
@@ -264,7 +266,8 @@ async function route(ctx) {
       const stored = crypto.randomBytes(16).toString('hex') + ext;
       fs.mkdirSync(FILES_DIR, { recursive: true }); fs.writeFileSync(path.join(FILES_DIR, stored), buf, { mode: 0o600 });
       const id = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run(b.entity, row.code, kind, name, TYPES[ext], buf.length, stored, String(b.note || '').slice(0, 300) || null, D.now(), u.username).lastInsertRowid;
-      D.audit(u.username, 'attach', b.entity, row.code, { name, kind, size: buf.length, lat: geoLat, lng: geoLng }); D.bump(); return send(res, 200, { id: Number(id) }), true;
+      D.audit(u.username, 'attach', b.entity, row.code, { name, kind, size: buf.length, lat: geoLat, lng: geoLng }); D.bump();
+      const _out = { id: Number(id) }; IDM.save(u.id, 'attachments', _ik, _out); return send(res, 200, _out), true;
     }
     if (method === 'DELETE' && p[1]) {
       const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[1]); if (!a) throw nf(); const { row } = access(a.entity, a.ref_code); if (!seeAtt(a)) throw nf();
