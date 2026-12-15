@@ -91,12 +91,14 @@ function calcTerms(x, trip) {
 // الكمية للأطراف (العميل / المورد / السائق): الطريقة، المتفق عليه، والفعلي بعد اعتماده
 function calcView(o) { if (!o || !o.calc) return null; const b = calcBasis(o); return { calc: o.calc, unit: calcUnit(o), terms: o.calc_terms || calcTerms(o, true), plan: b && N(o.qty_plan) > 0 ? +o.qty_plan : null, actual: b && !o._periodic && N(o.tons) > 0 ? +o.tons : null, status: b ? o.qty_status || '' : '', billed: o._periodic ? N(o.rent_billed) : null }; }
 // ---- فحص موحّد: كل البنود المعلّقة على نقلة (قرار المالك 55366279) — مفيش إصدار فاتورة قبل ما كل القرارات تتحسم. أي نوع موافقة جديد يتضاف للقايمة دي بس ----
+// 2026-12-15 (main، مراجعة): التجاوز بيلغي الحجب للمرحلة اللي اتعمل عليها بس، مش للنقلة كلها.
+const overrideStages = (o) => String((o && o.stage_override_stages) || '').split(',').map((x) => x.trim()).filter(Boolean);
 const PENDING_RULES = [
   { key: 'det_ops', when: (o) => !!o._det_wait, label: 'العطلة', who: 'اعتماد مدير التشغيل' },
   { key: 'det_client', when: (o) => !!o._det_client_wait, label: 'العطلة بالساعات', who: 'موافقة العميل' },
   { key: 'qty', when: (o) => !!o._qty_wait, label: 'الكمية الفعلية بعد التحميل', who: 'اعتماد مدير التشغيل أو الحسابات' },
   { key: 'weigh', when: (o) => !!o._weigh_wait, label: 'مطابقة كمية التحميل والتفريغ', who: 'تأكيد العميل وموافقة التشغيل' },   // قرار محمد ٩ ديسمبر ٢٠٢٦: الفرق خارج السماح بيمنع القفل والفاتورة لحد موافقة التشغيل بسبب
-  { key: 'stage_review', when: (o) => !!o.stage_review_reason && !o.stage_override_at, label: 'مرحلة محتاجة مراجعة', who: 'التشغيل' },
+  { key: 'stage_review', when: (o) => !!o.stage_review_reason && !overrideStages(o).includes(String(o.stage_review_stage || '')), label: 'مرحلة محتاجة مراجعة', who: 'التشغيل' },
   { key: 'rent', when: (o) => N(o._rent_wait) > 0, label: 'فاتورة إيجار', who: 'اعتماد الحسابات' },
   { key: 'custody', when: (o) => N(o._cu_wait) > 0, label: 'عهدة', who: 'اعتماد الحسابات' },
 ];
