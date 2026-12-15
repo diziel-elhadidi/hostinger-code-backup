@@ -1119,6 +1119,14 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const html = printHtml(Object.assign({}, row, { signatures: sigs }), copy, { gate: true, lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(row.snapshot, row.op_code), fontPath: '/fonts', baseUrl: 'https://' + host, live: liveExtras(row.op_code, row.snapshot, row.id, sigs) });
     // قرار محمد ١٠ ديسمبر: وضع warn ما يرجّعش ٢٠٠ ساكت وهو مخبّي البوليصة. الرد بيقول إن الطباعة مقفولة، والحالة ٤٠٩.
     const _closed = _gr.length > 0 && !_isPrev;
+    // 2026-12-15 (قرار main): الطباعة الناجحة كانت ساكتة — بقى ليها صف في audit زي الرفض
+    if (!_closed) {
+      try {
+        db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)')
+          .run(now(), (u && u.username) || 'anon', 'bol_printed', 'bols', row.bol_no,
+            JSON.stringify({ op_code: row.op_code, version: row.version, copy: copy, preview: _isPrev, source: 'print', gate: 'open' }), null);
+      } catch (e) {}
+    }
     const _h = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' };
     if (_gr.length) { _h['X-BOL-Print-Gate'] = 'closed'; _h['X-BOL-Print-Reasons'] = String(_gr.length); _h['Warning'] = '199 diziel "print gate closed"'; }
     res.writeHead(_closed ? 409 : 200, _h);
