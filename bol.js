@@ -302,24 +302,18 @@ function buildSnapshot(trip, extra) {
             if (o && o.distance_km != null && +o.distance_km > 0) return { distance_km: +o.distance_km, distance_source: 'offer' };
           }
         } catch (e) {}
-        // 2026-12-15 (قرار main): آخر حلقة — حساب من إحداثيات المكانين (٣٣ من ٣٥ مكان عندهم إحداثيات)
+        // 2026-12-15 (قرار main): المسافة من جدول طرق حقيقي — مفيش معامل تقديري
         try {
-          const _f = trip.from_place_id, _t = trip.to_place_id;
-          if (_f && _t) {
-            const pf = db.prepare('SELECT lat,lng FROM places WHERE code=?').get(String(_f));
-            const pt = db.prepare('SELECT lat,lng FROM places WHERE code=?').get(String(_t));
-            if (pf && pt && pf.lat != null && pf.lng != null && pt.lat != null && pt.lng != null) {
-              const R = 6371, rad = (x) => (x * Math.PI) / 180;
-              const dLat = rad(+pt.lat - +pf.lat), dLng = rad(+pt.lng - +pf.lng);
-              const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(rad(+pf.lat)) * Math.cos(rad(+pt.lat)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
-              // ×١٫٢٥ معامل الطريق الفعلي مقابل الخط المستقيم
-              const km = Math.round(2 * R * Math.asin(Math.sqrt(a)) * 1.25 * 10) / 10;
-              if (km > 0) return { distance_km: km, distance_source: 'computed' };
-            }
-          }
+          const DT = require('./disttable');
+          const _fromName = placeNameOf(trip.from_place_id) || trip.from_place;
+          const _toName = placeNameOf(trip.to_place_id) || trip.to_place;
+          const _km = DT.km(_fromName, _toName);
+          if (_km != null && _km > 0) return { distance_km: _km, distance_source: 'table' };
         } catch (e) {}
         return { distance_km: null, distance_source: null };
       })(),
+      // 2026-12-15: خط مستقيم — للشاشة الداخلية بس، وميتطبعش على أي مستند
+      straight_line_km: (function () { try { const DT = require('./disttable'); const pf = db.prepare('SELECT lat,lng FROM places WHERE code=?').get(String(trip.from_place_id || '')); const pt = db.prepare('SELECT lat,lng FROM places WHERE code=?').get(String(trip.to_place_id || '')); return DT.straightKm(pf, pt); } catch (e) { return null; } })(),
       load: { arrived_at: trip.load_arrived_at || null, started_at: trip.load_started_at || null, done_at: trip.load_done_at || null, source: trip.load_time_source || null, allowed_h: trip.det_free_load != null ? trip.det_free_load : null },
       unload: { arrived_at: trip.unload_arrived_at || null, started_at: trip.unload_started_at || null, done_at: trip.unload_done_at || null, source: trip.unload_time_source || null, allowed_h: trip.det_free_unload != null ? trip.det_free_unload : null },
     },
