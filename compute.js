@@ -112,7 +112,7 @@ function computeAll() {
   const emp = by(R.employees), par = by(R.parties), trk = by(R.trucks), drv = by(R.drivers), off = by(R.offers), ops = by(R.operations);
   // 2026-12-08: المؤرشف يفضل في الخرايط (عشان أسماء السواقين تفضل بترّد جوه النقلات) وبيتشال من قوايم الكيانات
   // الرقم القومي المؤقت: علم واضح لكل صف عشان الشاشات والمستندات تفرّقه عن الحقيقي
-  try { const NG = require('./nidguard'); for (const _e of ['drivers', 'persons', 'employees']) for (const r of (R[_e] || [])) r.nid_placeholder = NG.isPh(r) ? 1 : 0; } catch (e) {}
+  try { const NG = require('./nidguard'); for (const _e of ['drivers', 'persons', 'employees']) for (const r of (R[_e] || [])) r.nid_placeholder = NG.isPh(r) ? 1 : 0; } catch (e) { console.error('compute nid flag: ' + (e && e.message)); }
   for (const _e of ['drivers', 'trucks', 'operations', 'offers', 'leads']) if (Array.isArray(R[_e])) R[_e] = R[_e].filter((r) => !r.is_archived);
 
   // ---- ledger ----
@@ -139,7 +139,7 @@ function computeAll() {
     const ds = [x.license_exp, x.insurance_exp].filter(v => !blank(v)).sort(); x.days_left = ds.length ? dayDiff(ds[0], today) : null; x.license_status = !ds.length ? 'غير مسجل' : x.days_left < 0 ? 'منتهي' : x.days_left <= S.alert_days ? 'ينتهي قريباً' : 'ساري'; x.approval = x.approval || 'معتمد'; }
   // ---- trucks ----
   const _docsMap = (() => { try { return require('./docsgate').loadAll(); } catch (e) { return new Map(); } })();
-  const _docsGate = (() => { try { return require('./docsgate'); } catch (e) { return null; } })();
+  const _docsGate = (() => { try { return require('./docsgate'); } catch (e) { console.error('compute docsgate load: ' + (e && e.message)); return null; } })();
   const cat = (t) => { if (blank(t)) return ''; let c = ''; for (const [n, m] of M.LOAD_CATS) if (+t >= m) c = n; return c; };
   for (const t of R.trucks) {
     const sp = par.get(t.supplier), o1 = par.get(t.owner1), o2 = par.get(t.owner2), oe = emp.get(t.ops_emp);
@@ -148,7 +148,7 @@ function computeAll() {
     t.payload_allowed = Number(t.payload_tons) > 0 ? Number(t.payload_tons) : null;   // 2026-12-14: الحمولة المسموحة = الرقم المطبوع في الرخصة، مش فرق محسوب
     t.data_missing = [Number(t.tare_tons) > 0 ? null : 'وزن', Number(t.payload_tons) > 0 ? null : 'حمولة'].filter(Boolean);
     { const _ax = require('./axleload').resolve(t.axle_config); t.legal_tons = _ax ? _ax.printed_tons : null; t.axle_desc = _ax ? _ax.title : ''; }
-    if (!t.trailer) { try { const _tc = D.db.prepare("SELECT trailer FROM trip_combination WHERE tractor=? AND COALESCE(trailer,'')<>'' ORDER BY COALESCE(attached_at,'') DESC, id DESC LIMIT 1").get(t.code); if (_tc && _tc.trailer) { t.trailer = _tc.trailer; t.trailer_source = 'combination'; } } catch (e) {} }
+    if (!t.trailer) { try { const _tc = D.db.prepare("SELECT trailer FROM trip_combination WHERE tractor=? AND COALESCE(trailer,'')<>'' ORDER BY COALESCE(attached_at,'') DESC, id DESC LIMIT 1").get(t.code); if (_tc && _tc.trailer) { t.trailer = _tc.trailer; t.trailer_source = 'combination'; } } catch (e) { console.error('compute trailer combination ' + String(t && t.code) + ': ' + (e && e.message)); } }
     const tl = trl.get(t.trailer); t.trailer_plate = tl ? tl.plate : ''; t.trailer_exp = tl ? tl.license_exp || null : null;
     const ds = [t.head_exp, t.trailer_exp, t.insurance_exp].filter(x => !blank(x)); t.nearest_exp = ds.length ? ds.sort()[0] : null; t.days_left = t.nearest_exp ? dayDiff(t.nearest_exp, today) : null;
     t.license_status = !t.nearest_exp ? 'غير مسجل' : t.days_left < 0 ? 'منتهي' : t.days_left <= S.alert_days ? 'ينتهي قريباً' : 'ساري';
@@ -322,7 +322,7 @@ function computeAll() {
       const price = Math.round((q.price * cal + sur) / step) * step;
       let hist = 0; try { const h = D.db.prepare('SELECT COUNT(*) c FROM price_log WHERE from_place=? AND to_place=?').get(String(o.from_place || ''), String(o.to_place || '')); hist = h ? +h.c : 0; } catch (e) { console.error('compute price history: ' + (e && e.message)); }
       return { km: km, tons: tons, engine: q.price, factor: cal, surcharge: sur, price: price, history: hist, provisional: !!(pc.sinai_surcharge && pc.sinai_surcharge.provisional && sur) };
-    } catch (e) { return null; } })();
+    } catch (e) { console.error('compute price suggestion ' + String(o && o.code) + ': ' + (e && e.message)); return null; } })();
     const lg = ledByOp.get(o.code) || []; const paid = (types, f) => round2(sum(lg.filter(x => types.includes(x.type) && f(x)), x => x.total));
     o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (S.insurance_approval && S.insurance_approval.ok && !blank(o.ins_company) ? N(o.ins_price) : 0)   /* I1: لازم شركة تأمين مسجلة على النقلة */) : 0;   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
     // FIX(camt-live): o.camt كان داخل تعليق فمكانش بيتحسب
