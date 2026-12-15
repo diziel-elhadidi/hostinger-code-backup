@@ -142,6 +142,7 @@ const RECITERS = [
   { code: 'adhan_full', ar: 'أذان كامل', en: 'Full adhan', license: 'CC0 1.0', source_url: 'https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg', attribution: 'Adam-synagda, Wikimedia Commons, CC0 1.0' },
   { code: 'adhan_short', ar: 'أذان قصير', en: 'Short adhan', license: 'CC0 1.0', source_url: 'https://commons.wikimedia.org/wiki/File:Adhan.ogg', attribution: 'Aishatu98, Wikimedia Commons, CC0 1.0' },
   { code: 'adhan_amman', ar: 'أذان من عمّان', en: 'Adhan from Amman', license: 'CC0 1.0', source_url: 'https://freesound.org/s/534968/', attribution: 'hashoil, Freesound #534968, CC0 1.0 — field recording, Amman, Jordan (via masmaa.org)' },
+  { code: 'adhan_marrakech', ar: 'أذان من مراكش', en: 'Adhan from Marrakech', license: 'CC0 1.0', source_url: 'https://freesound.org/s/583206/', attribution: 'Redalemage, Freesound #583206, CC0 1.0 — Call of Prayer, Marrakech (Freesound preview file)' },
 ];const REC_DEFAULT = 'adhan_full';
 // سقف حجم الملف الواحد: 1.2 جيجا (تلاوة كاملة عالية الجودة بتوصل ~1 جيجا)
 const REC_MAX_MB = 1200;
