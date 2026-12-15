@@ -981,7 +981,7 @@ async function apiInner(req, res, url) {
     if (_ROLES.indexOf(String(_mu.role || '')) < 0) throw forbid('الشاشة دي مش متاحة لنوع حسابك.');
     const DG = require('./docsgate');
     const _dm = DG.loadAll();
-    const _tr = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.type, t.gross_kg, t.empty_kg, t.axle_config, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND COALESCE(o.is_test,0)=0) AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND COALESCE(t.is_test,0)=0").all();
+    const _tr = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.type, t.gross_kg, t.empty_kg, t.axles, t.axle_config, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND COALESCE(o.is_test,0)=0) AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND COALESCE(t.is_test,0)=0").all();
     const _pname = new Map();
     try { for (const x of D.db.prepare('SELECT code, name FROM parties').all()) _pname.set(String(x.code), x.name || ''); } catch (e) { }
     const rows = [];
@@ -994,11 +994,17 @@ async function apiInner(req, res, url) {
         trips: Number(t.trips || 0), status_code: st.status_code, status_label: st.label,
         docs_incomplete: true,
         missing_docs: st.missing_docs,
-        missing_fields: st.missing_fields.map((f) => ({ k: f.k, label: { ar: f.ar, en: f.en } }))
+        missing_fields: st.missing_fields.map((f) => ({ k: f.k, label: { ar: f.ar, en: f.en } })),
+        expected: require('./licinput').expectedLimit(t.type, t.axles)
       });
     }
     rows.sort((a, b) => b.trips - a.trips || String(a.code).localeCompare(String(b.code)));
     return send(res, 200, { count: rows.length, with_trips: rows.filter((r) => r.trips > 0).length, no_doc: rows.filter((r) => r.status_code === 'no_doc').length, doc_unreadable: rows.filter((r) => r.status_code === 'doc_unreadable').length, rows: rows }), true;
+  }
+  // 2026-12-15 (قرار main): إدخال بيانات الرخصة — فردي، اعتماد، واستيراد جماعي من جدول درايف
+  if (p[0] === 'trucks' && (p[1] === 'license-import' || p[1] === 'license-queue' || p[2] === 'license')) {
+    const _lu = (() => { try { return getUser(req); } catch (e) { return null; } })();
+    if (await require('./licinput').route({ req, res, url, p, method, u: _lu, send, readBody, bad, forbid, nf })) return true;
   }
   if (method === 'GET' && p[0] === 'tasks') { try { require('./tasksync').maybeRun(D); } catch (e) {} }   // مزامنة مهام الشغل الحقيقي (مرة كل دقيقتين)
   // map-pick: أماكن العميل المحفوظة (دفتر العناوين) — فورم عرض السعر بيعرض مكان العميل الأساسي كافتراضي

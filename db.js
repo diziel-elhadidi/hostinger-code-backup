@@ -71,6 +71,9 @@ function migrate() {
   }
   // h50: عمود الوكيل على الشاحنة — بعد حلقة إنشاء الجداول عشان يتعمل حتى في قاعدة جديدة فاضية (كان قبل الحلقة فما كانش بيتعمل لأن الجدول لسه مش موجود)
   if (hasTbl('trucks')) { const have = new Set(db.prepare('PRAGMA table_info("trucks")').all().map(r => r.name)); if (!have.has('agent')) db.exec('ALTER TABLE "trucks" ADD COLUMN "agent" TEXT'); for (const c of ['owner_phone', 'owner_name']) if (!have.has(c)) db.exec(`ALTER TABLE "trucks" ADD COLUMN "${c}" TEXT`); }
+  // 2026-12-15 (قرار main): سجل إدخال واعتماد بيانات الرخصة — أعمدة جديدة على الشاحنات (إضافة فقط)
+  if (hasTbl('trucks')) { const hl = new Set(db.prepare('PRAGMA table_info("trucks")').all().map(r => r.name));
+    for (const c of ['license_entered_by', 'license_entered_at', 'license_source', 'license_approved_by', 'license_approved_at']) if (!hl.has(c)) db.exec(`ALTER TABLE "trucks" ADD COLUMN "${c}" TEXT`); }
 
   // قرار main 2026-12-15: تصنيف الملاك — فئة المالك وعلامة المراجعة على الأطراف (أعمدة جديدة، إضافة فقط)
   if (hasTbl('parties')) { const hpa = new Set(db.prepare('PRAGMA table_info("parties")').all().map(r => r.name));
