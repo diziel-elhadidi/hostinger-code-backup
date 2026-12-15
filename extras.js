@@ -27,9 +27,9 @@ const MAGIC = {
 // حفظ ملف مرفوع بعد التحقق من نوعه وحجمه وتوقيعه. only: قائمة امتدادات مسموحة (اختياري).
 function storeUpload(rawName, data, bad, only) {
   const name = path.basename(String(rawName || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')).slice(0, 150); const ext = path.extname(name).toLowerCase();
-  if (!name || !TYPES[ext] || (only && !only.includes(ext))) throw bad(only ? 'نوع الملف غير مسموح. المسموح: صورة (JPG / PNG) أو PDF' : 'نوع الملف غير مسموح. المسموح: PDF، صور (JPG / PNG / WEBP / GIF)، Word، Excel، نص');
-  const buf = Buffer.from(String(data || '').replace(/^data:[^,]*,/, ''), 'base64'); if (!buf.length) throw bad('الملف فارغ'); if (buf.length > MAX_FILE) throw bad('حجم الملف أكبر من 8 ميجا');
-  if (!MAGIC[ext](buf)) throw bad('محتوى الملف لا يطابق امتداده');
+  if (!name || !TYPES[ext] || (only && !only.includes(ext))) { const e = bad(only ? 'نوع الملف غير مسموح. المسموح: صورة (JPG / PNG) أو PDF' : 'نوع الملف غير مسموح. المسموح: PDF، صور (JPG / PNG / WEBP / GIF)، Word، Excel، نص'); e.code = 'FILE_TYPE_NOT_ALLOWED'; throw e; }
+  const buf = Buffer.from(String(data || '').replace(/^data:[^,]*,/, ''), 'base64'); if (!buf.length) { const e = bad('الملف فارغ'); e.code = 'FILE_EMPTY'; throw e; } if (buf.length > MAX_FILE) { const e = bad('حجم الملف أكبر من 8 ميجا'); e.code = 'FILE_TOO_LARGE'; throw e; }
+  if (!MAGIC[ext](buf)) { const e = bad('محتوى الملف لا يطابق امتداده'); e.code = 'FILE_TYPE_MISMATCH'; throw e; }
   const stored = crypto.randomBytes(16).toString('hex') + ext; fs.mkdirSync(FILES_DIR, { recursive: true }); fs.writeFileSync(path.join(FILES_DIR, stored), buf, { mode: 0o600 });
   return { name, ext, mime: TYPES[ext], size: buf.length, stored };
 }
@@ -258,8 +258,8 @@ async function route(ctx) {
       }
       const name = path.basename(String(b.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')).slice(0, 150); const ext = path.extname(name).toLowerCase();
       if (!name || !TYPES[ext]) throw bad('نوع الملف غير مسموح. المسموح: PDF، صور (JPG / PNG / WEBP / GIF)، Word، Excel، نص');
-      const buf = Buffer.from(String(b.data || '').replace(/^data:[^,]*,/, ''), 'base64'); if (!buf.length) throw bad('الملف فارغ'); if (buf.length > MAX_FILE) throw bad('حجم الملف أكبر من 8 ميجا');
-      if (!MAGIC[ext](buf)) throw bad('محتوى الملف لا يطابق امتداده');
+      const buf = Buffer.from(String(b.data || '').replace(/^data:[^,]*,/, ''), 'base64'); if (!buf.length) { const e = bad('الملف فارغ'); e.code = 'FILE_EMPTY'; throw e; } if (buf.length > MAX_FILE) { const e = bad('حجم الملف أكبر من 8 ميجا'); e.code = 'FILE_TOO_LARGE'; throw e; }
+      if (!MAGIC[ext](buf)) { const e = bad('محتوى الملف لا يطابق امتداده'); e.code = 'FILE_TYPE_MISMATCH'; throw e; }
       const kind = portalAttach ? 'صورة' : (M.FIXED.attach_kinds.includes(b.kind) ? b.kind : 'أخرى');
       if (portalAttach && !['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) throw bad('صور البضاعة: JPG أو PNG أو WEBP بس');
       // D28: تصريح الموقع — اختياري في العموم، وإجباري عند تأكيد بيانات الشحنة (رفع إثبات التسليم POD) لما المفتاح يتفعّل

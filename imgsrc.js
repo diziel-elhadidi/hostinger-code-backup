@@ -36,7 +36,7 @@ function check(kind, source) {
   const e = new Error(source === 'gallery'
     ? 'صورة الرخصة لازم تتاخد بالكاميرا. الصورة دي جاية من المعرض/الاستديو ومش مقبولة. صوّر الرخصة نفسها دلوقتي من التطبيق وارفعها تاني.'
     : 'قول الصورة جاية منين: كاميرا ولا معرض. الرخص والتأمين لازم كاميرا — افتح الكاميرا من التطبيق وصوّر الرخصة نفسها.');
-  e.status = 400;
+  e.status = 400; e.code = source === 'gallery' ? 'PHOTO_NOT_CAMERA' : 'PHOTO_SOURCE_REQUIRED';
   e.en = source === 'gallery'
     ? 'A licence photo must be taken with the camera. This one came from the gallery and is not accepted. Photograph the licence itself in the app and upload it again.'
     : 'Say where the photo came from: camera or gallery. Licences and insurance must be camera — open the camera in the app and photograph the document.';
@@ -79,7 +79,7 @@ function verify(abs, kind, source, owner) {
   const ex = cameraOnly(kind) ? exifInfo(abs) : { has: true };
   if (cameraOnly(kind) && !ex.has) {
     const e = new Error('الصورة مفيهاش بيانات كاميرا (EXIF)، فمش واضح إنها متصوّرة من الموبايل. صوّر الرخصة نفسها دلوقتي من كاميرا التطبيق وارفعها تاني.');
-    e.status = 400; e.en = 'This photo has no camera data (EXIF), so it does not look like it was taken with the phone. Photograph the document now with the app camera and upload it again.';
+    e.status = 400; e.code = 'PHOTO_NO_EXIF'; e.en = 'This photo has no camera data (EXIF), so it does not look like it was taken with the phone. Photograph the document now with the app camera and upload it again.';
     throw e;
   }
   const h = pHash(abs);
@@ -87,7 +87,7 @@ function verify(abs, kind, source, owner) {
     const prev = D.db.prepare('SELECT owner, kind, at FROM img_hashes WHERE phash=?').get(h);
     if (prev && String(prev.owner || '') !== String(owner || '')) {
       const e = new Error('الصورة دي مستخدمة قبل كده على (' + prev.owner + '). مينفعش نفس الصورة تتحط على حسابين أو عربيتين — صوّر المستند الأصلي بنفسك.');
-      e.status = 409; e.en = 'This photo was already used for (' + prev.owner + '). The same photo cannot be attached to another account or truck — photograph the original document yourself.';
+      e.status = 409; e.code = 'PHOTO_DUPLICATE'; e.en = 'This photo was already used for (' + prev.owner + '). The same photo cannot be attached to another account or truck — photograph the original document yourself.';
       throw e;
     }
   }
@@ -119,13 +119,13 @@ function checkSize(abs, bytes, kind, chat) {
   const mb = (Number(bytes) || 0) / 1048576;
   if (mb > maxMb) {
     const e = new Error('حجم الصورة ' + Math.round(mb * 10) / 10 + ' ميجا والحد ' + maxMb + ' ميجا. صغّر الصورة من التطبيق (1600 بكسل، حوالي 300 كيلو) وارفعها تاني.');
-    e.status = 400; e.en = 'The photo is ' + Math.round(mb * 10) / 10 + ' MB and the limit is ' + maxMb + ' MB. Downscale it in the app and upload again.';
+    e.status = 400; e.code = 'PHOTO_TOO_LARGE'; e.en = 'The photo is ' + Math.round(mb * 10) / 10 + ' MB and the limit is ' + maxMb + ' MB. Downscale it in the app and upload again.';
     throw e;
   }
   const d = dims(abs);
   if (d && (d.w > maxPx || d.h > maxPx)) {
     const e = new Error('أبعاد الصورة ' + d.w + '×' + d.h + ' والحد ' + maxPx + ' بكسل. صغّرها من التطبيق وارفعها تاني.');
-    e.status = 400; e.en = 'The photo is ' + d.w + 'x' + d.h + ' px and the limit is ' + maxPx + ' px. Downscale it in the app and upload again.';
+    e.status = 400; e.code = 'PHOTO_TOO_WIDE'; e.en = 'The photo is ' + d.w + 'x' + d.h + ' px and the limit is ' + maxPx + ' px. Downscale it in the app and upload again.';
     throw e;
   }
   return { w: d ? d.w : null, h: d ? d.h : null, mb: Math.round(mb * 100) / 100 };
