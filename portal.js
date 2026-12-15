@@ -610,11 +610,11 @@ function loadGuard(truckType, cargoTon, b, u, bad) {
   const S = D.getSettings();
   const specs = M.truckSpecs(S.lists);
   const sp = specs[String(truckType || '').trim()];
-  const gross = sp && Number(sp.gross_max_ton) > 0 ? Number(sp.gross_max_ton) : null;
-  const tare = sp && Number(sp.empty_ton) > 0 ? Number(sp.empty_ton) : null;
+  const gross = sp && Number(sp.gross_kg) > 0 ? Math.round(Number(sp.gross_kg) / 10) / 100 : null;
+  const tare = sp && Number(sp.empty_kg) > 0 ? Math.round(Number(sp.empty_kg) / 10) / 100 : null;
   const load = Number(cargoTon) || 0;
   if (!(load > 0)) return null;
-  const allowed = sp && sp.max_load_ton != null ? Number(sp.max_load_ton) : null;
+  const allowed = sp && sp.max_load_kg != null && Number(sp.max_load_kg) > 0 ? Math.round(Number(sp.max_load_kg) / 10) / 100 : null;
   if (!(allowed > 0)) return null;
   const over = Math.round((load - allowed) / allowed * 10000) / 100;
   const tol = Number(S.load_tolerance_pct == null ? 30 : S.load_tolerance_pct);

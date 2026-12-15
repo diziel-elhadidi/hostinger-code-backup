@@ -61,28 +61,30 @@ const DEFAULT_LISTS = {
   installment_plans: ['2', '3', '4', '6', '12'],   // 2026-12-14: عدد الأقساط المتاح للآجل   // 2026-12-14 (قرار محمد): ليستة نصوص بسيطة — مفيش sub جوه النوع
   weight_ranges: [{ label: 'لحد 5 طن', tons: 5 },{ label: 'من 5 لـ 10 طن', tons: 10 },{ label: 'من 10 لـ 15 طن', tons: 15 },{ label: 'من 15 لـ 20 طن', tons: 20 },{ label: 'من 20 لـ 25 طن', tons: 25 },{ label: 'من 25 لـ 30 طن', tons: 30 },{ label: 'أكتر من 30 طن', tons: 35 }],
   transport_types: ['نقل ثقيل','نقل خفيف','جابو','نقل مواي','مقطورة','ظلط ونقل مواد','نقل دولي'],   // 2026-12-07 (محمد): نوع النقل = تصنيف النقل (اللي بيتخزن في truck_type)
-  truck_types: ['تريلا ستارة','تريلا جوانب (صندوق)','تريلا فرش (سطحة)','تريلا قلاب','تريلا مبردة','تريلا حاويات','تريلا لوبد (معدات ثقيلة)','تريلا صهريج','تريلا سيارات (ناقلة)','نقل ربع','جامبو','فرداني','رأس','ديل','ونش / رافعة','أخرى'],
+  truck_types: ['تريلا ستارة','تريلا جوانب (صندوق)','تريلا فرش (سطحة)','تريلا قلاب','تريلا مبردة','تريلا حاويات','تريلا لوبد (معدات ثقيلة)','تريلا صهريج','تريلا سيارات (ناقلة)','نقل ربع','جامبو NPR 7000','جامبو NQR 8000','جامبو QMR 5200','فرداني','رأس','ديل','ونش / رافعة','أخرى'],
   // 2026-12-15: الأرقام القانونية — قرار وزير النقل 440 لسنة 2019 (الوقائع المصرية 193، 1 سبتمبر 2019) + جدول هيئة الطرق والكباري.
   // المسودة (13 ديسمبر 2026) مش نافذة ومتطبقة. max_gross_ton = وزن إجمالي على المحاور (عربية + بضاعة)، مش وزن بضاعة.
   // tare_ton_default = وزن فارغ تقديري للنوع لحد ما الوزن الفارغ الحقيقي يتسجل على العربية نفسها (عمود empty_weight_ton في trucks).
   // needs_confirm: اسم النوع لوحده مش بيحدد عدد محاور الشاسيه — الرقم محتاج تأكيد محمد/بحث.
   truck_type_specs: {
-    'تريلا ستارة': { axles: 5, gross_max_ton: 47.0, empty_ton: 16, needs_confirm: true },
-    'تريلا جوانب (صندوق)': { axles: 5, gross_max_ton: 47.0, empty_ton: 16, needs_confirm: true },
-    'تريلا فرش (سطحة)': { axles: 5, gross_max_ton: 47.0, empty_ton: 16, needs_confirm: true },
-    'تريلا قلاب': { axles: 5, gross_max_ton: 47.0, empty_ton: 16, needs_confirm: true },
-    'تريلا مبردة': { axles: 5, gross_max_ton: 47.0, empty_ton: 16, needs_confirm: true },
-    'تريلا حاويات': { axles: 5, gross_max_ton: 47.0, empty_ton: 16, needs_confirm: true },
-    'تريلا لوبد (معدات ثقيلة)': { axles: null, gross_max_ton: null, empty_ton: null, max_load_ton: 30, needs_confirm: true },
-    'تريلا صهريج': { axles: 5, gross_max_ton: 47.0, empty_ton: 16, needs_confirm: true },
-    'تريلا سيارات (ناقلة)': { axles: 5, gross_max_ton: 47.0, empty_ton: 16, needs_confirm: true },
-    'نقل ربع': { axles: null, gross_max_ton: null, empty_ton: null, max_load_ton: 6, needs_confirm: true },
-    'جامبو': { axles: 3, gross_max_ton: 27.0, empty_ton: 9, needs_confirm: true },
-    'فرداني': { axles: 2, gross_max_ton: 20.0, empty_ton: 7, needs_confirm: true },
-    'رأس': { axles: 2, gross_max_ton: null, empty_ton: null, max_load_ton: null, needs_confirm: true },
-    'ديل': { axles: null, gross_max_ton: null, empty_ton: null, max_load_ton: 5, needs_confirm: true },
-    'ونش / رافعة': { axles: null, gross_max_ton: null, empty_ton: null, max_load_ton: 0, needs_confirm: true },
-    'أخرى': { axles: null, gross_max_ton: null, empty_ton: null, max_load_ton: null, needs_confirm: true }
+    'تريلا ستارة': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true },
+    'تريلا جوانب (صندوق)': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true },
+    'تريلا فرش (سطحة)': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true },
+    'تريلا قلاب': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true },
+    'تريلا مبردة': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true },
+    'تريلا حاويات': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true },
+    'تريلا لوبد (معدات ثقيلة)': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 30000, needs_confirm: true },
+    'تريلا صهريج': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true },
+    'تريلا سيارات (ناقلة)': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true },
+    'نقل ربع': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 6000, needs_confirm: true },
+    'جامبو NPR 7000': { axles: 2, gross_kg: 7000, empty_kg: 2545, needs_confirm: false },
+    'جامبو NQR 8000': { axles: 2, gross_kg: 8000, empty_kg: 2785, needs_confirm: false },
+    'جامبو QMR 5200': { axles: 2, gross_kg: 5200, empty_kg: 1865, needs_confirm: false },
+    'فرداني': { axles: 2, gross_kg: 20000, empty_kg: 7000, needs_confirm: true },
+    'رأس': { axles: 2, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true },
+    'ديل': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 5000, needs_confirm: true },
+    'ونش / رافعة': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 0, needs_confirm: true },
+    'أخرى': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true }
   },   // 2026-12-15 (قرار محمد): فرداني ورأس وديل على نفس القايمة — مفيش قايمة أنواع موازية
   brands: ['مرسيدس','فولفو','سكانيا','مان','إيفيكو','داف','رينو','إيسوزو','هينو','ميتسوبيشي','فورد','ماك','أخرى'],
   license_classes: ['خاصة','مهنية ثالثة','مهنية ثانية','مهنية أولى'],
@@ -277,7 +279,7 @@ const entities = {
 
   trucks: { title:'الشاحنات', prefix:'TR', approvable:true, read:['admin','executive','data','operations','reviewer'], create:['admin','executive','data'], update:['admin','executive','data','operations'], editDefault:['admin','executive','data'], del:['admin'],
     fields:[
-      F('code','كود الشاحنة','text',{auto:true,w:90}), F('head_plate','لوحة الرأس (القاطرة)','text',{req:true,hint:'اكتب الحروف والأرقام. النظام بيثبّتها بشكل واحد (ا أ إ آ حرف واحد) ومش هيقبل لوحة متسجلة قبل كده.'}), F('trailer','المقطورة المربوطة','ref',{ref:'trailers',hint:'اكتب كود المقطورة أو رقم لوحتها. المقطورة سجل مستقل (الأسطول ← المقطورات)، ولو مربوطة بقاطرة تانية فاضية هتتنقل لهنا. مقطورة جديدة؟ استخدم زر (إضافة مقطورة).'}), C('trailer_plate','لوحة المقطورة','text'), F('type','نوع الشاحنة','select',{opts:'truck_types',req:true,filter:'select'}),
+      F('code','كود الشاحنة','text',{auto:true,w:90}), F('head_plate','لوحة الرأس (القاطرة)','text',{req:true,hint:'اكتب الحروف والأرقام. النظام بيثبّتها بشكل واحد (ا أ إ آ حرف واحد) ومش هيقبل لوحة متسجلة قبل كده.'}), F('trailer','المقطورة المربوطة','ref',{ref:'trailers',hint:'اكتب كود المقطورة أو رقم لوحتها. المقطورة سجل مستقل (الأسطول ← المقطورات)، ولو مربوطة بقاطرة تانية فاضية هتتنقل لهنا. مقطورة جديدة؟ استخدم زر (إضافة مقطورة).'}), C('trailer_plate','لوحة المقطورة','text'), F('type','نوع الشاحنة','select',{opts:'truck_types',req:true,filter:'select'}), F('empty_kg','وزن العربية الفارغ (كجم)','number',{hint:'من الرخصة — الأساس في حساب الحمولة المسموحة (2026-12-15).'}), F('gross_kg','الوزن الإجمالي المسموح (كجم)','number',{hint:'GVW من الرخصة — الحمولة المسموحة = الإجمالي − الفارغ.'}),
       F('body_type','مواصفات الشاحنة (قياسي)','select',{opts:'std_body',reqNew:true,filter:'select',hint:'اختار مواصفات الشاحنة من القايمة القياسية (نفس قايمة أنواع المقطورات). الترشيح بيطابق النوع ده مع نوع البضاعة. لو النوع مش موجود، ضيفه من أنواع البضاعة.'}), C('body_std','مطابقة مواصفات الشاحنة','text',Object.assign({filter:'select'},badge({'معياري':G.ok,'غير معياري':G.bad}))),
       F('status','الحالة','select',{opts:'truck_status',def:'متاحة',filter:'select',edit:['admin','executive','data','operations']}), C('license_status','حالة التراخيص','text',Object.assign({filter:'select'},badge({'ساري':G.ok,'ينتهي قريباً':G.warn,'منتهي':G.bad,'غير مسجل':G.grey}))), C('completeness','اكتمال البيانات','text',badge({'مكتمل':G.ok})),
       F('plate_needs_review','مراجعة اللوحة','text',{filter:'select',group:'spec'}), F('brand','الماركة','select',{opts:'brands',group:'spec'}), F('model','الموديل','text',{group:'spec'}), F('year','سنة الصنع','int',{group:'spec'}), F('color','اللون','text',{group:'spec'}), F('chassis','رقم الشاسيه','text',{group:'spec'}), F('motor','رقم الموتور','text',{group:'spec'}),
@@ -533,10 +535,10 @@ function truckSpecs(lists) {
   const out = {};
   for (const k of Object.keys(src)) {
     const v = src[k] || {};
-    const g = Number(v.gross_max_ton) > 0 ? Number(v.gross_max_ton) : null;
-    const e = Number(v.empty_ton) > 0 ? Number(v.empty_ton) : null;
-    const ml = (g && e) ? Math.round((g - e) * 100) / 100 : (v.max_load_ton != null ? v.max_load_ton : null);
-    out[k] = { axles: v.axles == null ? null : Number(v.axles), gross_max_ton: g, empty_ton: e, max_load_ton: ml, needs_confirm: v.needs_confirm !== false };
+    const g = Number(v.gross_kg) > 0 ? Number(v.gross_kg) : (Number(v.gross_max_ton) > 0 ? Math.round(Number(v.gross_max_ton) * 1000) : null);
+    const e = Number(v.empty_kg) > 0 ? Number(v.empty_kg) : (Number(v.empty_ton) > 0 ? Math.round(Number(v.empty_ton) * 1000) : null);
+    const ml = (g && e) ? (g - e) : (v.max_load_kg != null ? v.max_load_kg : (v.max_load_ton != null ? Math.round(Number(v.max_load_ton) * 1000) : null));
+    out[k] = { axles: v.axles == null ? null : Number(v.axles), gross_kg: g, empty_kg: e, max_load_kg: ml, needs_confirm: v.needs_confirm !== false };
   }
   return out;
 }
