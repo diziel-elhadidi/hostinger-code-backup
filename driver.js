@@ -138,6 +138,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (method === 'POST') { const _blk = OA.startBlock(_raw); if (_blk) throw bad(_blk); }
       if (!DSE.isActive(D.db, _code)) { const e = bad('الرحلة دي لسه على مسار الأزرار القديم (driver/status)'); e.status = 409; e.extra = { code: 'STAGE_EVENTS_NOT_ACTIVE' }; throw e; }
       if (TR.tooMany('drvse|' + u.id, 120)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
+      // 2026-12-15 18:02 (main): تثبيت سماحية الميزان على النقلة أول ما تبدأ — بأول حدث مرحلة ومن السواق نفسه
+      try { require('./weighmatch').freezeTol(_code, u.username); } catch (e) {}
       const _out = DSE.handleStageEvent(D.db, _body, { actor: u.username, saveFile: (meta, buf) => {
         const pl = _body.payload || {}; const f = EX.storeUpload(pl.name || 'photo.jpg', pl.data, bad, ['.jpg', '.jpeg', '.png']);
         // الأنواع الموجودة بس (شاشات المستندات بتعرض SHIPMENT_KINDS): صورة البضاعة = «صورة»، والبوليصة الموقّعة = «بوليصة شحن». المرحلة والخانة في الملاحظة.
