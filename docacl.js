@@ -88,7 +88,7 @@ function sendMarked({ res, u, a, requestId, send, reply }) {
   const script = px.join(__dirname, 'docmark.py');
   let ok = false;
   try {
-    cp.execFileSync(process.env.DIZIEL_PYTHON || '/usr/bin/python3', [script, src, tmpOut, text, '0.35'], { timeout: 20000, stdio: 'pipe', env: Object.assign({}, process.env, { PYTHONPATH: require('node:path').join(__dirname, 'pylibs') }) });
+    cp.execFileSync(process.env.DIZIEL_PYTHON || '/usr/bin/python3', [script, src, tmpOut, text, '0.35'], { timeout: 20000, stdio: 'pipe', env: Object.assign({}, process.env, { PYTHONPATH: require('node:path').join(__dirname, 'pylibs'), PYTHONUTF8: '1', LC_ALL: 'C.UTF-8', LANG: 'C.UTF-8' })   // 2026-12-15: السيرفر بلوكيل C — من غير كده بايثون بيقرا نص العلامة من argv كـASCII فيضيّع العربي });
     ok = fs.existsSync(tmpOut) && fs.statSync(tmpOut).size > 1024;
   } catch (e) { try { console.error('docmark fail: ' + String(e.message).slice(0, 120) + ' | ' + String((e.stderr || '')).slice(0, 300)); } catch {} }
   if (!ok) { logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'corrupt' }); return reply(500, { error: 'تعذر ختم المستند. بلّغ الإدارة.' }); }
