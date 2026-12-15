@@ -139,9 +139,10 @@ function tick(nowMs) { _tickLog('adhan');
 // 2026-12-15 (قرار محمد): أنماط أذان مرخّصة CC0 فقط — مفيش تسجيلات قرآن أو أسماء قراء (حقوقها مش متاحة).
 // كل نمط: الترخيص والمصدر متسجلين معاه، والملف على السيرفر مش في التطبيق ولا في الريبو.
 const RECITERS = [
-  { code: 'adhan_classic', ar: 'أذان كلاسيكي', en: 'Classic adhan', license: 'CC0 1.0', source_url: 'https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg', attribution: 'Adam-synagda, Wikimedia Commons, CC0 1.0' },
+  { code: 'adhan_full', ar: 'أذان كامل', en: 'Full adhan', license: 'CC0 1.0', source_url: 'https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg', attribution: 'Adam-synagda, Wikimedia Commons, CC0 1.0' },
   { code: 'adhan_short', ar: 'أذان قصير', en: 'Short adhan', license: 'CC0 1.0', source_url: 'https://commons.wikimedia.org/wiki/File:Adhan.ogg', attribution: 'Aishatu98, Wikimedia Commons, CC0 1.0' },
-];const REC_DEFAULT = 'adhan_classic';
+  { code: 'adhan_amman', ar: 'أذان من عمّان', en: 'Adhan from Amman', license: 'CC0 1.0', source_url: 'https://freesound.org/s/534968/', attribution: 'hashoil, Freesound #534968, CC0 1.0 — field recording, Amman, Jordan (via masmaa.org)' },
+];const REC_DEFAULT = 'adhan_full';
 // سقف حجم الملف الواحد: 1.2 جيجا (تلاوة كاملة عالية الجودة بتوصل ~1 جيجا)
 const REC_MAX_MB = 1200;
 const REC_DIR = path.join(D.DATA_DIR, 'media', 'audio', 'adhan');
