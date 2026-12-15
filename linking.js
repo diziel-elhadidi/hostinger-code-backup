@@ -180,11 +180,12 @@ function decideLink({ id, ok, note, user, ip }) {
   const t = r.truck ? truckOf(r.truck) : null;
   // قاعدة ١: ربط عربية ملك غيره لازم موافقة المالك
   if (r.kind === 'agent_truck' && t) {
+    // 2026-12-15 (قرار main): الصلاحية بالهوية — مالك العربية أو الوكيل المعيّن أو الإدارة. مفيش بناء صلاحية على حقل بيبعته العميل.
     const isOwner = isRealOwner(r.truck, user);
     const isAdm = ['admin', 'executive'].includes(String(user.role || ''));
-    const isTargetAgent = !!r.to_party && String(user.party || '') === String(r.to_party) && String(r.side || '') === 'owner';
-    if (!ok && !isOwner && !isAdm && !isTargetAgent) throw Object.assign(new Error('الرفض من المالك أو الوكيل المعيّن أو الإدارة'), { status: 403 });
-    if (ok && !isOwner && !isAdm && !isTargetAgent) throw Object.assign(new Error('الموافقة من مالك العربية أو الوكيل اللي اتعيّن له'), { status: 403 });
+    const isTargetAgent = !!r.to_party && String(user.party || '') === String(r.to_party);
+    if (!ok && !isOwner && !isAdm && !isTargetAgent) throw Object.assign(new Error('الرفض من مالك العربية أو الوكيل المعيّن لها أو الإدارة. انت مش من التلاتة دول على العربية ' + r.truck + '.'), { status: 403 });
+    if (ok && !isOwner && !isAdm && !isTargetAgent) throw Object.assign(new Error('الموافقة على تعيين الوكيل من مالك العربية ' + r.truck + ' أو الوكيل المعيّن لها أو الإدارة. اطلب منهم يوافقوا.'), { status: 403 });
   }
   const at = now();
   const status = ok ? 'مقبول' : 'مرفوض';
@@ -192,16 +193,41 @@ function decideLink({ id, ok, note, user, ip }) {
   if (ok) {
     if (r.kind === 'agent_truck') {
       linkTable = 'truck_agent_links';
+      // 2026-12-15 (عيب من تطبيق الشريك): التعيين المتكرر idempotent — الربط النشط موجود خلاص، مفيش صف جديد ومفيش خطأ
+      const existing = D.db.prepare("SELECT * FROM truck_agent_links WHERE truck=? AND agent_party=? AND status IN ('نشط','مطلوب') ORDER BY id DESC LIMIT 1").get(r.truck, r.to_party);
+      if (existing) {
+        linkId = existing.id;
+        D.db.prepare('UPDATE link_requests SET status=?, decided_by=?, decided_at=?, decision_note=?, link_table=?, link_id=? WHERE id=?')
+          .run('مقبول', user.username, at, 'الوكيل مربوط بالعربية بالفعل — اتقفل الطلب من غير صف جديد', linkTable, linkId, r.id);
+        logIt({ action: 'link_accept_idempotent', entity: 'link_requests', entity_id: String(r.id), before: { status: 'مطلوب' }, after: { status: 'مقبول', link_id: linkId }, detail: 'تعيين مكرر — الربط موجود', username: user.username, role: user.role, ip: ip || '-', request_id: 'linkreq-' + r.code });
+        return { ok: true, id: r.id, code: r.code, status: 'مقبول', link_table: linkTable, link_id: linkId, already: true, message: 'الوكيل ده مربوط بالعربية ' + r.truck + ' بالفعل. مفيش قرار محتاج يتاخد — الطلب اتقفل كمقبول.' };
+      }
       linkId = Number(D.db.prepare(`INSERT INTO truck_agent_links(truck,agent_party,kind,status,requested_by_side,requested_by_user,requested_at,decided_by_user,decided_at,created_at,created_by)
         VALUES(?,?,?,'نشط',?,?,?,?,?,?,?)`).run(r.truck, r.to_party, (t && [t.owner1, t.owner2].filter(Boolean).includes(r.to_party)) ? 'ملكه' : 'ملك غيره', r.side, r.created_by, r.created_at, user.username, at, at, r.created_by).lastInsertRowid);
       try { D.update('trucks', r.truck, { supplier: r.to_party }, user.username); } catch (e) {}
     } else if (r.kind === 'owner_truck') {
       linkTable = 'truck_owner_links';
+      const existingOwner = D.db.prepare("SELECT * FROM truck_owner_links WHERE truck=? AND owner_party=? AND status IN ('نشط','مطلوب') ORDER BY id DESC LIMIT 1").get(r.truck, r.to_party);
+      if (existingOwner) {
+        linkId = existingOwner.id;
+        D.db.prepare('UPDATE link_requests SET status=?, decided_by=?, decided_at=?, decision_note=?, link_table=?, link_id=? WHERE id=?')
+          .run('مقبول', user.username, at, 'المالك مربوط بالعربية بالفعل — اتقفل الطلب من غير صف جديد', linkTable, linkId, r.id);
+        logIt({ action: 'link_accept_idempotent', entity: 'link_requests', entity_id: String(r.id), before: { status: 'مطلوب' }, after: { status: 'مقبول', link_id: linkId }, detail: 'تعيين مكرر — الملكية موجودة', username: user.username, role: user.role, ip: ip || '-', request_id: 'linkreq-' + r.code });
+        return { ok: true, id: r.id, code: r.code, status: 'مقبول', link_table: linkTable, link_id: linkId, already: true, message: 'المالك ده مربوط بالعربية ' + r.truck + ' بالفعل. مفيش قرار محتاج يتاخد — الطلب اتقفل كمقبول.' };
+      }
       linkId = Number(D.db.prepare(`INSERT INTO truck_owner_links(truck,owner_party,share_pct,status,requested_by_side,requested_by_user,requested_at,decided_by_user,decided_at,created_at,created_by)
         VALUES(?,?,100,'نشط',?,?,?,?,?,?,?)`).run(r.truck, r.to_party, r.side, r.created_by, r.created_at, user.username, at, at, r.created_by).lastInsertRowid);
       try { const tt = truckOf(r.truck); if (tt && !tt.owner1) D.update('trucks', r.truck, { owner1: r.to_party }, user.username); } catch (e) {}
     } else if (r.kind === 'driver_truck') {
       linkTable = 'driver_links';
+      const existingDriver = D.db.prepare("SELECT * FROM driver_links WHERE driver=? AND truck=? AND status='active' ORDER BY id DESC LIMIT 1").get(r.driver, r.truck);
+      if (existingDriver) {
+        linkId = existingDriver.id;
+        D.db.prepare('UPDATE link_requests SET status=?, decided_by=?, decided_at=?, decision_note=?, link_table=?, link_id=? WHERE id=?')
+          .run('مقبول', user.username, at, 'السواق مربوط بالعربية بالفعل — اتقفل الطلب من غير صف جديد', linkTable, linkId, r.id);
+        logIt({ action: 'link_accept_idempotent', entity: 'link_requests', entity_id: String(r.id), before: { status: 'مطلوب' }, after: { status: 'مقبول', link_id: linkId }, detail: 'ربط سواق مكرر', username: user.username, role: user.role, ip: ip || '-', request_id: 'linkreq-' + r.code });
+        return { ok: true, id: r.id, code: r.code, status: 'مقبول', link_table: linkTable, link_id: linkId, already: true, message: 'السواق مربوط بالعربية ' + r.truck + ' بالفعل. مفيش قرار محتاج يتاخد — الطلب اتقفل كمقبول.' };
+      }
       linkId = Number(D.db.prepare(`INSERT INTO driver_links(driver,truck,party,status,note,requested_by,requested_at,decided_by,decided_at)
         VALUES(?,?,?,'active',?,?,?,?,?)`).run(r.driver, r.truck, r.to_party || null, r.reason || null, r.created_by, r.created_at, user.username, at).lastInsertRowid);
     }
