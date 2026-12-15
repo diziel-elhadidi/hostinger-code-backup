@@ -97,7 +97,7 @@ async function route(ctx) {
   // السواق يرفع من رحلته: صور الشحنة، والبوليصة، وإيصالات مصروفات الطريق
   if (method === 'POST' && isDriver && !p[2]) {
     const TR = require('./track'); if (TR.tooMany('drvdoc|' + u.id, 20)) throw bad('محاولات كتير، استنى دقيقة');
-    const b = await readBody(req, 12e6); const kinds = [KIND.road, KIND.photo, KIND.waybill, KIND.pod]; const kind = kinds.includes(b.kind) ? b.kind : null; if (!kind) throw bad('اختار نوع المستند');
+    const b = await readBody(req, 12e6); const kinds = [KIND.road, KIND.photo, KIND.waybill, KIND.pod]; const kind = kinds.includes(b.kind) ? b.kind : null; if (!kind) { const e = bad('اختار نوع المستند. المسموح: ' + kinds.join(' / ')); e.code = 'KIND_NOT_ALLOWED'; e.en = 'Choose a document type. Allowed: ' + kinds.join(' / '); throw e; }
     const o = tripsOf(K.computeAll(), who).find(x => x.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
     if (o._settled) throw bad('حساب الرحلة اتقفل');
     const SRC = require('./imgsrc'); const _sm = SRC.meta(b); SRC.check(kind, _sm.source);
