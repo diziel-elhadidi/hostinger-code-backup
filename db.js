@@ -13,6 +13,8 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 require('./envguard').assertBoot(DATA_DIR, __dirname);
 const db = new DatabaseSync(path.join(DATA_DIR, 'app.db'));
 db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
+// 2026-12-15: قاعدة جديدة كانت بتتعمل 644 (مقروءة لغير المالك) — بنقفلها على المالك عند كل فتح (secureDbFile متعرّفة تحت وبتتنادى هنا بسبب الـhoisting)
+secureDbFile(path.join(DATA_DIR, 'app.db'));
 
 const NUM = new Set(['number','money','pct','int','rating']);
 const stored = (e) => M.entities[e].fields.filter(f => !f.computed && f.k !== 'code');
