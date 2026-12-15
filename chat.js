@@ -361,8 +361,10 @@ function gList(o, uid) {
   });
 }
 
+// 2026-12-15 (طلب محمد): أسماء الأماكن مع الأكواد — نفس شكل /api/portal/home
+const placeNameOf = (v) => { const x = String(v || '').trim(); if (!x) return ''; try { const r = D.db.prepare('SELECT name FROM places WHERE code=?').get(x); return (r && r.name) ? String(r.name) : x; } catch (e) { return x; } };
 function opCard(o) {
-  return { code: o.code, status: o.status, start_date: o.start_date || null, from_place: o.from_place || '', to_place: o.to_place || '', cargo: o.cargo || '', tons: o.tons ?? null, plate: o.plate || '' };
+  return { code: o.code, status: o.status, start_date: o.start_date || null, from_place: o.from_place || '', from_place_name: placeNameOf(o.from_place), to_place: o.to_place || '', to_place_name: placeNameOf(o.to_place), cargo: o.cargo || '', tons: o.tons ?? null, plate: o.plate || '' };
 }
 
 async function route(ctx) {
@@ -551,10 +553,12 @@ async function route(ctx) {
     const _SRC = require('./imgsrc'); const _sm = _SRC.meta(b);   // حدود صور المحادثة بتتطبق بعد الحفظ (تحت)
     const _UP = require('./uploads'); _UP.checkExt(String(b.name || 'photo.jpg'), ['.jpg', '.jpeg', '.png', '.webp', '.heic'], bad);
     const _sha = _UP.hashOfB64(b.data);
-    if (_sha) { const _d = _UP.findByHash(_sha, o.code); if (_d && _d.attachment_id) return send(res, 200, { ok: true, duplicate: true, sha256: _sha, id: _d.attachment_id, message: 'الصورة دي مبعوتة قبل كده في نفس المحادثة — مفيش نسخة تانية.' }), true; }
-    const up = EX.storeUpload(String(b.name || 'photo.jpg'), b.data, bad, ['.jpg', '.jpeg', '.png', '.webp']);
-    try { _SRC.checkSize(require('node:path').join(EX.FILES_DIR, up.stored), up.size, 'chat', true); } catch (e) { try { require('node:fs').unlinkSync(require('node:path').join(EX.FILES_DIR, up.stored)); } catch (e2) {} throw e; }   // 2026-12-15: حد صور المحادثة
-    let thumb = null;
+    // 2026-12-15 (عيب: ٣ نسخ في نفس الثانية): الفحص لوحده مش كفاية — لازم حجز ذرّي قبل الحفظ
+    if (_sha) { const _d = _UP.findByHash(_sha, o.code); if (_d && _d.attachment_id) return send(res, 200, { ok: true, duplicate: true, sha256: _sha, id: _d.attachment_id, message: 'الصورة دي مبعوتة قبل كده في نفس المحادثة — مفيش نسخة تانية.' }), true;
+      if (!_UP.claim(_sha, o.code, 'chat', o.code)) { const _d2 = _UP.findByHash(_sha, o.code); return send(res, 200, { ok: true, duplicate: true, sha256: _sha, id: _d2 && _d2.attachment_id ? _d2.attachment_id : null, message: 'الصورة دي مبعوتة قبل كده في نفس المحادثة — مفيش نسخة تانية.' }), true; } }
+    let up = null; try { up = EX.storeUpload(String(b.name || 'photo.jpg'), b.data, bad, ['.jpg', '.jpeg', '.png', '.webp']); } catch (e) { if (_sha) _UP.release(_sha, o.code); throw e; }
+    try { _SRC.checkSize(require('node:path').join(EX.FILES_DIR, up.stored), up.size, 'chat', true); } catch (e) { if (_sha) _UP.release(_sha, o.code); try { require('node:fs').unlinkSync(require('node:path').join(EX.FILES_DIR, up.stored)); } catch (e2) {} throw e; }   // 2026-12-15: حد صور المحادثة
+    let thumb = null;   // بعد الحجز: أي فشل تحت بيحرّر البصمة عشان إعادة المحاولة تشتغل
     try {
       const out = up.stored.replace(/\.[^.]+$/, '') + '-sm.jpg';
       const r = spawnSync('/usr/bin/gm', ['convert', path.join(EX.FILES_DIR, up.stored), '-resize', '1600x1600>', '-quality', '78', path.join(EX.FILES_DIR, out)], { timeout: 25000 });
