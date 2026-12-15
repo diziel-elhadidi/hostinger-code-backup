@@ -238,11 +238,12 @@ function executeOne(r, by, opts) {
     out.why = msg; out.blocks = res && res.blocked; return out;
   }
   const at = D.now();
-  const before = { status: r.status, executed_at: r.executed_at };
+  const before = Object.assign({}, r);
   D.db.prepare("UPDATE account_delete_requests SET status='منفذ', executed_at=?, backup_path=?, err=NULL WHERE id=?").run(at, backup, r.id);
   deletedRowRow({ tbl: 'account_delete_requests', code: r.id, src: 'accountdel-execute', row: Object.assign({}, r, { status: 'منفذ', executed_at: at, backup_path: backup }) });
   alogRow({ action: 'account_delete_execute', entity: 'account_delete_requests', entity_id: String(r.id), detail: 'kind=' + t.kind + ' code=' + t.code + ' by=' + (by || 'job'), before, after: { status: 'منفذ', executed_at: at, backup_path: backup } });
   try { D.audit(by || 'job', 'account_delete_executed', t.kind, t.code, { request: r.id, backup: path.basename(backup), deleted: res.deleted, users: res.users }); } catch (e) {}
+  alogRow({ action: 'delete', entity: 'account_delete_requests', entity_id: String(r.id), detail: 'تنفيذ حذف حساب ' + t.kind + ' ' + t.code, before: Object.assign({}, r), after: { status: 'منفذ', executed_at: at, backup_path: backup } });
   notifyManagers('تم تنفيذ حذف حساب', 'الحساب ' + t.code + ' اتحذف/اتعمّى. النسخة الاحتياطية: ' + path.basename(backup) + '. طلب رقم ' + r.id + '.', '/staff/#/users');
   out.ok = true; out.kind = t.kind; out.code = t.code; out.backup = backup; out.deleted = res.deleted; out.users = res.users;
   return out;
