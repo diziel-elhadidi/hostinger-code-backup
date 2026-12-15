@@ -135,8 +135,9 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (TR.tooMany('drvse|' + u.id, 120)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
       const _out = DSE.handleStageEvent(D.db, _body, { actor: u.username, saveFile: (meta, buf) => {
         const pl = _body.payload || {}; const f = EX.storeUpload(pl.name || 'photo.jpg', pl.data, bad, ['.jpg', '.jpeg', '.png']);
-        const kind = meta.slot === 'bol' ? 'بوليصة موقّعة' : (String(_body.stage) === 'unload_end' ? 'صور التفريغ' : 'صور التحميل');
-        D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,shot_at,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run('operations', _code, kind, f.name, f.mime, f.size, f.stored, 'من تطبيق السواق (أحداث المراحل) — ' + _body.stage, D.now(), u.username, 'driver_app', _body.captured_at || null, pl.lat != null ? +pl.lat : null, pl.lng != null ? +pl.lng : null);
+        // الأنواع الموجودة بس (شاشات المستندات بتعرض SHIPMENT_KINDS): صورة البضاعة = «صورة»، والبوليصة الموقّعة = «بوليصة شحن». المرحلة والخانة في الملاحظة.
+        const kind = meta.slot === 'bol' ? 'بوليصة شحن' : 'صورة';
+        D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,shot_at,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run('operations', _code, kind, f.name, f.mime, f.size, f.stored, 'من تطبيق السواق (أحداث المراحل) — ' + _body.stage + ' — ' + (meta.slot === 'bol' ? 'بوليصة موقّعة' : 'صورة بضاعة'), D.now(), u.username, 'driver_app', _body.captured_at || null, pl.lat != null ? +pl.lat : null, pl.lng != null ? +pl.lng : null);
         return f.stored;
       } });
       if (_out.status === 200 && _out.json && _out.json.deduped === false) { try { D.audit(u.username, 'stage_event', 'operations', _code, { stage: _body.stage, kind: _body.kind || 'stage', action: _body.action }); D.bump(); } catch (e) {} }
