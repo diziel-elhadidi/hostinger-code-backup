@@ -80,6 +80,11 @@ function session(c) {
 // mails: [{ to, subject, text, html }] كلهم في اتصال واحد. بيرجع عدد اللي اتبعت + أول خطأ
 async function send(mails, cfg) {
   const c = cfg || config(); if (!c) throw new Error('الإيميل مش متظبط');
+  const all = mails || [];
+  const list = all.filter(m => deliverable(m.to));
+  const skipped = all.length - list.length;
+  if (skipped) for (const m of all) if (!deliverable(m.to)) skippedNote(m.to);
+  if (!list.length) return { sent: 0, err: null, skipped, ids: [], last: null };
   const s = await session(c); let sent = 0, err = null; const ids = []; let last = null;
   try {
     for (const m of list) {
