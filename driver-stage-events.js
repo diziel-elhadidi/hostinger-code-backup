@@ -124,21 +124,28 @@ function handleStageTimes(db, tripCode) {
 
 // سماحية النقلة: من النقلة، وإلا من الطلب، وإلا صفر (قرار محمد 2026-12-15: «افتراض الفرق صفر»).
 // الدالة دي للبوابة بس ومابتلمسش حساب الفاتورة ولا تذاكر الميزان.
+// حالات تذكرة الميزان اللي بتمنع القفل (نفس GATE في weighmatch) واللي بتسمح بيه بعد قرار التشغيل.
+const W_GATE = ['بانتظار تأكيد العميل', 'مرفوضة من العميل', 'بانتظار موافقة التشغيل', 'مرفوضة من التشغيل'];
+function weighStateOf(db, trip) {
+  try { const r = db.prepare('SELECT weigh_state FROM operations WHERE code=?').get(String(trip || '').toUpperCase()); return r ? String(r.weigh_state || '') : ''; } catch (e) { return ''; }
+}
+
 function weighOf(db, trip) {
+  // 2026-12-15 18:00 (main، مراجعة مستقلة): فشل مقفول — أي شك بيرجع سبب صريح، والبوابة بترفض. مفيش عدّي صامت.
   try {
-    const o = db.prepare('SELECT load_weight, unload_weight, weigh_tol, offer FROM operations WHERE code=?').get(String(trip || '').toUpperCase());
-    if (!o) return null;
+    const o = db.prepare('SELECT load_weight, unload_weight, weigh_tol, offer, weigh_state FROM operations WHERE code=?').get(String(trip || '').toUpperCase());
+    if (!o) return { error: 'no_operation', message: 'مفيش صف للنقلة في جدول operations' };
     const n = (v) => { if (v === null || v === undefined || v === '') return null; const x = Number(v); return Number.isFinite(x) ? x : null; };
     const load = n(o.load_weight), unload = n(o.unload_weight);
     let tol = n(o.weigh_tol);
     if (!(tol > 0)) { try { const of = db.prepare('SELECT weigh_tol FROM offers WHERE code=?').get(String(o.offer || '')); tol = n(of && of.weigh_tol); } catch (e) { tol = null; } }
     if (!(tol > 0)) tol = 0;
-    if (load == null || unload == null) return { load: load, unload: unload, tol: tol, diff: null, allowed: null, out: null, state: 'no_data' };
+    if (load == null || unload == null) return { error: 'no_data', message: 'وزن التحميل أو التفريغ مش متسجل', load: load, unload: unload, tol: tol };
     const diff = Math.round((load - unload) * 100) / 100;
     const allowed = Math.round(load * tol * 100) / 100;
     const out = Math.abs(diff) > allowed + 1e-9;
-    return { load: load, unload: unload, tol: tol, diff: diff, allowed: allowed, out: out, state: out ? 'pending_approval' : 'ok' };
-  } catch (e) { return null; }
+    return { load: load, unload: unload, tol: tol, diff: diff, allowed: allowed, out: out, state: out ? 'pending_approval' : 'ok', weigh_state: String(o.weigh_state || '') };
+  } catch (e) { return { error: 'exception', message: String((e && e.message) || e) }; }
 }
 
 function handleStageEvent(db, body, opts) {
@@ -169,19 +176,31 @@ function handleStageEvent(db, body, opts) {
   // إعادة المحاولة: نفس client_event_id بيرجع قبل أي حفظ ملف، فمفيش مرفق مكرر
   { const prev = db.prepare('SELECT id FROM driver_stage_events WHERE client_event_id = ?').get(ceid);
     if (prev) return { status: 200, json: Object.assign({ ok: true, deduped: true, id: prev.id, client_event_id: ceid, stage_times: stageTimes(db, trip) }, stageExtras(db, trip)) }; }
-  /* بوابة الإثبات (قرار محمد 2026-12-15): انتهاء التحميل/التفريغ ما بيقفلش من غير صور الإيصالات،
-     ولو فرق الكمية بره السماحية المرحلة ما بتقفلش وحالتها «مستنية موافقة». مفيش موافقة بتحصل هنا. */
+  /* بوابة الإثبات (قرار محمد 2026-12-15 عبر main ١٢:٤٠ و١٢:٣٧:٥٨ + مراجعة مستقلة ١٨:٠٠):
+     انتهاء التحميل/التفريغ ما بيقفلش من غير صور الإيصالات، والفرق اللي محتاج قرار المرحلة ما بتقفلش.
+     الصورة اللي جاية في نفس الطلب بتتحسب، وأي شك في حساب الفرق = رفض صريح (فشل مقفول). */
   if (kind === 'stage' && action === 'ok' && PHOTO_STAGES.indexOf(stage) >= 0) {
     const ex0 = stageExtras(db, trip);
-    const pc0 = ex0.photo_counts[stage] || {};
+    const pc0 = Object.assign({}, ex0.photo_counts[stage] || {});
+    const _pl = body.payload || {};
+    if (_pl.slot && (_pl.data || _pl.sha256)) pc0[String(_pl.slot)] = (pc0[String(_pl.slot)] || 0) + 1;
     const missing = REQUIRED_SLOTS.filter((sl) => !(pc0[sl] > 0));
     if (missing.length) {
       return { status: 409, json: { ok: false, code: 'PHOTOS_REQUIRED', stage: stage, missing_slots: missing, error: 'المرحلة ما تتقفلش من غير: ' + missing.map((sl) => SLOT_AR[sl] || sl).join(' + ') + '. صوّرها الأول وبعدين اضغط تم.', photo_counts: ex0.photo_counts } };
     }
     if (stage === 'unload_end') {
       const w = weighOf(db, trip);
-      if (w && w.out === true) {
-        return { status: 409, json: { ok: false, code: 'WEIGH_OUT_OF_TOLERANCE', stage: stage, state: 'pending_approval', state_ar: 'مستنية موافقة', weigh: w, error: 'فرق الكمية ' + w.diff + ' كجم والمسموح ' + w.allowed + ' كجم (السماحية ' + Math.round(w.tol * 100000) / 1000 + '%). المرحلة مستنية موافقة ومش هتقفل.' } };
+      const st = String((w && w.weigh_state) || weighStateOf(db, trip) || '');
+      const inGate = W_GATE.indexOf(st) >= 0;
+      const decided = st === 'معتمدة من التشغيل' || st === 'قفل تلقائي — بدون تأكيد العميل';
+      if (inGate) {
+        return { status: 409, json: { ok: false, code: 'WEIGH_WAIT_DECISION', stage: stage, weigh_state: st, state: 'pending_approval', state_ar: 'مستنية موافقة', weigh: w, error: 'المرحلة مستنية قرار على فرق الكمية (الحالة: ' + st + '). التشغيل يقرر من شاشة الكمية، وبعدها المرحلة تتقفل.' } };
+      }
+      if (!w || w.error) {
+        return { status: 409, json: { ok: false, code: 'WEIGH_CHECK_FAILED', stage: stage, reason: (w && w.error) || 'unknown', weigh: w || null, error: 'مش قادر أتحقق من فرق الكمية (' + ((w && w.message) || 'سبب غير معروف') + ') — المرحلة مش هتقفل من غير تحقق.' } };
+      }
+      if (w.out === true && !decided) {
+        return { status: 409, json: { ok: false, code: 'WEIGH_OUT_OF_TOLERANCE', stage: stage, state: 'pending_approval', state_ar: 'مستنية موافقة', weigh: w, error: 'فرق الكمية ' + w.diff + ' كجم والمسموح ' + w.allowed + ' كجم (السماحية ' + Math.round(w.tol * 100000) / 1000 + '%). المرحلة مستنية موافقة: السواق يفتح تذكرة ميزان من شاشة الكمية، العميل يأكد، والتشغيل يقرر.' } };
       }
     }
   }
