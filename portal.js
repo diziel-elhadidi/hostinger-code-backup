@@ -602,25 +602,34 @@ function orderView(u, code) {
 let _lcReady = false;
 function ensureLoadCols() {
   if (_lcReady) return; _lcReady = true;
-  try { const cols = new Set(D.db.prepare('PRAGMA table_info(offers)').all().map(r => r.name)); for (const [c, t] of [['load_limit_ton', 'REAL'], ['load_over_pct', 'REAL'], ['load_confirm_by', 'TEXT'], ['load_confirm_at', 'TEXT']]) if (!cols.has(c)) D.db.exec('ALTER TABLE offers ADD COLUMN ' + c + ' ' + t); } catch (e) { }
+  try { const cols = new Set(D.db.prepare('PRAGMA table_info(offers)').all().map(r => r.name)); for (const [c, t] of [['load_limit_ton', 'REAL'], ['load_over_pct', 'REAL'], ['load_confirm_by', 'TEXT'], ['load_confirm_at', 'TEXT'], ['load_gross_ton', 'REAL'], ['load_tare_ton', 'REAL']]) if (!cols.has(c)) D.db.exec('ALTER TABLE offers ADD COLUMN ' + c + ' ' + t); } catch (e) { }
+  try { const tc = new Set(D.db.prepare('PRAGMA table_info(trucks)').all().map(r => r.name)); if (!tc.has('empty_weight_ton')) D.db.exec('ALTER TABLE trucks ADD COLUMN empty_weight_ton REAL'); } catch (e) { }
 }
-function loadGuard(truckType, perTruck, b, u, bad) {
+function loadGuard(truckType, cargoTon, b, u, bad) {
   ensureLoadCols();
   const S = D.getSettings();
   const specs = (S.lists && S.lists.truck_type_specs) || M.DEFAULT_LISTS.truck_type_specs || {};
   const sp = specs[String(truckType || '').trim()];
-  const lim = sp && Number(sp.max_load_ton) > 0 ? Number(sp.max_load_ton) : null;
-  const load = Number(perTruck) || 0;
-  if (!lim || !(load > 0)) return null;
+  const gross = sp && Number(sp.max_gross_ton) > 0 ? Number(sp.max_gross_ton) : null;
+  const tare = sp && Number(sp.tare_ton_default) > 0 ? Number(sp.tare_ton_default) : null;
+  const load = Number(cargoTon) || 0;
+  if (!gross || !tare || !(load > 0)) return null;
+  const allowed = Math.round((gross - tare) * 100) / 100;
+  if (!(allowed > 0)) return null;
+  const over = Math.round((load - allowed) / allowed * 10000) / 100;
   const tol = Number(S.load_tolerance_pct == null ? 30 : S.load_tolerance_pct);
-  const over = Math.round((load - lim) / lim * 10000) / 100;
-  if (over > tol) throw bad('الحمولة المطلوبة ' + load + ' طن للعربية الواحدة، والحد الأقصى لنوع «' + truckType + '» ' + lim + ' طن — أقصى زيادة مسموحة ' + tol + '% (' + (Math.round(lim * (1 + tol / 100) * 100) / 100) + ' طن). قلّل الحمولة أو زوّد عدد العربيات.');
+  const free = Number(S.load_free_pct == null ? 5 : S.load_free_pct);
+  const feePer = Number(S.load_over_fee_egp == null ? 35 : S.load_over_fee_egp);
+  const maxAllowed = Math.round(allowed * (1 + tol / 100) * 100) / 100;
+  if (over > tol) throw bad('الحمولة ' + load + ' طن للعربية، والمسموح لنوع «' + truckType + '» ' + allowed + ' طن (وزن إجمالي على المحاور ' + gross + ' − وزن فارغ ' + tare + ') — أقصى تجاوز مدفوع ' + tol + '% = ' + maxAllowed + ' طن، وفوق كده ممنوع من الكباري. قلّل الحمولة أو زوّد عدد العربيات.');
+  let fee = 0;
   if (over > 0) {
     const ok = b && (b.load_confirm === true || b.load_confirm === 1 || b.load_confirm === '1');
-    if (!ok) throw bad('الحمولة أعلى من الحد القانوني لنوع «' + truckType + '» بـ' + over + '% — مسموح لحد ' + tol + '% بتأكيد صريح. أكّد الزيادة (load_confirm=true) أو قلّل الحمولة.');
-    return { limit: lim, over, by: u.username, at: D.now() };
+    if (!ok) throw bad('الحمولة أعلى من المسموح لنوع «' + truckType + '» بـ' + over + '% (' + load + ' من ' + allowed + ' طن) — مسموح لحد ' + tol + '% بتأكيد صريح' + (over > free ? '، وفوق ' + free + '% بيتحسب ' + feePer + ' ج عن كل طن زايد' : '') + '. أكّد الزيادة (load_confirm=true) أو قلّل الحمولة.');
+    if (over > free) fee = Math.round((load - allowed) * feePer * 100) / 100;
+    return { gross, tare, allowed, over, fee, by: u.username, at: D.now() };
   }
-  return { limit: lim, over: 0, by: null, at: null };
+  return { gross, tare, allowed, over: 0, fee: 0, by: null, at: null };
 }
 
 async function route(ctx) {
@@ -1272,7 +1281,7 @@ async function route(ctx) {
         {   // 2026-12-15: حد الحمولة لنوع العربية — تحذير/تأكيد/رفض قبل أي كتابة
           const _pt = Number(out.max_load) > 0 ? Number(out.max_load) : (Number(out.tons) > 0 ? Number(out.tons) / Math.max(1, Number(out.trucks_needed) || 1) : 0);
           const _lg = loadGuard(out.truck_type, _pt, b, u, bad);
-          if (_lg) { out.load_limit_ton = _lg.limit; out.load_over_pct = _lg.over; out.load_confirm_by = _lg.by; out.load_confirm_at = _lg.at; }
+          if (_lg) { out.load_gross_ton = _lg.gross; out.load_tare_ton = _lg.tare; out.load_limit_ton = _lg.allowed; out.load_over_pct = _lg.over; out.load_confirm_by = _lg.by; out.load_confirm_at = _lg.at; }
         }
         {   // 2026-12-07 (قرار محمد): العدد إجباري حسب وحدة الحساب، والوزن إجباري بس لو الوحدة طن. الناقص ميمنعش الطلب — حالة «ناقص بيانات» + مهمة لمسؤول التشغيل
           const unit = String(out.calc || '').trim(); const isTon = /طن/.test(unit);
@@ -1347,7 +1356,7 @@ async function route(ctx) {
         }
         NT.safe(() => NT.notify(NT.staff(M.MANAGERS), { title: 'طلب نقل جديد من عميل', body: `${party.name}: ${out.from_place} ← ${out.to_place}. محتاج مراجعتك وموافقتك.`, url: '/staff/#/approvals', tag: code }));
         if (_ik) { try { IDM.save(u.id, 'portal/requests', _ik, { code }); } catch (e) { } }
-        if (out.load_limit_ton != null) { try { require('./actionlog').log({ action: 'create', entity: 'offers', entity_id: code, after: { truck_type: out.truck_type || null, per_truck_ton: Number(out.max_load) > 0 ? Number(out.max_load) : (Number(out.tons) > 0 ? Math.round(Number(out.tons) / Math.max(1, Number(out.trucks_needed) || 1) * 100) / 100 : null), load_limit_ton: out.load_limit_ton, load_over_pct: out.load_over_pct, load_confirm_by: out.load_confirm_by || null }, username: u.username, role: u.role, detail: out.load_over_pct > 0 ? ('حمولة أعلى من الحد القانوني بـ' + out.load_over_pct + '% — اتأكدت من ' + (out.load_confirm_by || '')) : 'داخل حد الحمولة' }); } catch (e) { } }
+        if (out.load_limit_ton != null) { try { require('./actionlog').log({ action: 'create', entity: 'offers', entity_id: code, after: { truck_type: out.truck_type || null, cargo_ton: Number(out.max_load) > 0 ? Number(out.max_load) : (Number(out.tons) > 0 ? Math.round(Number(out.tons) / Math.max(1, Number(out.trucks_needed) || 1) * 100) / 100 : null), load_gross_ton: out.load_gross_ton, load_tare_ton: out.load_tare_ton, load_allowed_ton: out.load_limit_ton, load_over_pct: out.load_over_pct, load_confirm_by: out.load_confirm_by || null }, username: u.username, role: u.role, detail: out.load_over_pct > 0 ? ('حمولة أعلى من المسموح بـ' + out.load_over_pct + '% — اتأكدت من ' + (out.load_confirm_by || '') + ' — إجمالي ' + out.load_gross_ton + ' − فارغ ' + out.load_tare_ton + ' = ' + out.load_limit_ton + ' طن') : 'داخل حد الحمولة' }); } catch (e) { } }
         return send(res, 200, { code }), true;
       }
       // ---- تعديل الطلب قبل الموافقة (2026-12-09): العميل كان مالوش غير الإلغاء وإعادة الطلب ----
@@ -1380,7 +1389,7 @@ async function route(ctx) {
           const _ml = patch.max_load != null ? patch.max_load : cur.max_load;
           const _pt2 = Number(_ml) > 0 ? Number(_ml) : (Number(_tons) > 0 ? Number(_tons) / Math.max(1, Number(_trk) || 1) : 0);
           const _lg2 = loadGuard(_tt, _pt2, b, u, bad);
-          if (_lg2) { out.load_limit_ton = _lg2.limit; out.load_over_pct = _lg2.over; out.load_confirm_by = _lg2.by; out.load_confirm_at = _lg2.at; }
+          if (_lg2) { out.load_gross_ton = _lg2.gross; out.load_tare_ton = _lg2.tare; out.load_limit_ton = _lg2.allowed; out.load_over_pct = _lg2.over; out.load_confirm_by = _lg2.by; out.load_confirm_at = _lg2.at; }
         }
         const keys = Object.keys(out).filter(k => String(out[k] == null ? '' : out[k]) !== String(cur[k] == null ? '' : cur[k]));
         if (!keys.length) throw bad('مفيش أي تعديل في الطلب');
