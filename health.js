@@ -12,7 +12,7 @@ const TH = {
   backup_ok_days: 2, backup_warn_days: 7,
   procs_max: 3, db_warn_ms: 800
 };
-const PUBLIC_KEYS = ['status', 'free_pct', 'free_gb', 'total_gb', 'sys_avail_pct', 'rss_mb', 'heap_pct', 'ms', 'age_days', 'count', 'db_mb', 'index_bytes', 'ops'];
+const PUBLIC_KEYS = ['status', 'free_pct', 'free_gb', 'used_gb', 'quota_gb', 'total_gb', 'sys_avail_pct', 'rss_mb', 'heap_pct', 'ms', 'age_days', 'count', 'db_mb', 'index_bytes', 'ops'];
 
 function lvl(ok, warn) { return ok ? 'ok' : (warn ? 'warn' : 'down'); }
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -24,6 +24,32 @@ function diskCheck(dir) {
     const pct = total > 0 ? (free / total) * 100 : 0;
     return { status: lvl(pct >= TH.disk_warn_pct, pct >= TH.disk_down_pct), free_pct: r1(pct), free_gb: r1(free / 1e9), total_gb: r1(total / 1e9), path: dir };
   } catch (e) { return { status: 'down', error: 'statfs: ' + ((e && e.message) || e), path: dir }; }
+}
+
+const { spawn } = require('node:child_process');
+// كوتا الحساب: statfs بيشوف الفاييل سيستم (21 تيرا) ومش شايف حد الحساب على Hostinger.
+// الحد الحقيقي ضرب يوم 2026-12-15 عند 102 جيجا والأرشيف فشل بـ"Disk quota exceeded" وهو لسه بيقول 9.6 تيرا فاضية.
+// الحساب بـdu في الخلفية، مرة كل ساعة كحد أقصى، وعمره ما بيتحسب على مسار الطلب.
+const QUOTA_GB = 102, QUOTA_WARN_GB = 80, QUOTA_DOWN_GB = 92;
+let _q = { used: null, at: 0, busy: false };
+function quotaRefresh(home) {
+  if (_q.busy) return; _q.busy = true;
+  try {
+    const p = spawn('du', ['-sk', '--max-depth=0', home], { stdio: ['ignore', 'pipe', 'ignore'] });
+    let out = '';
+    p.stdout.on('data', (b) => { out += b; });
+    p.on('close', () => { const kb = parseInt(String(out).trim().split(/\s+/)[0], 10); if (kb > 0) { _q.used = kb / 1048576; _q.at = Date.now(); } _q.busy = false; });
+    p.on('error', () => { _q.busy = false; });
+  } catch (e) { _q.busy = false; }
+}
+const acctHome = (h) => String(h || '').replace(/\/domains\/[^\/]+$/, '') || String(h || '');   // HOME بتاع التطبيق = مجلد الدومين، والحساب كله فوقه
+function quotaCheck(home) {
+  try {
+    if (!_q.used || Date.now() - _q.at > 3600000) quotaRefresh(acctHome(home));
+    if (!_q.used) return { status: 'warn', note: 'كوتا الحساب: أول حساب لسه شغال', quota_gb: QUOTA_GB };
+    const used = r1(_q.used), free = r1(Math.max(0, QUOTA_GB - _q.used));
+    return { status: lvl(used < QUOTA_WARN_GB, used < QUOTA_DOWN_GB), used_gb: used, free_gb: free, quota_gb: QUOTA_GB, measured_at: new Date(_q.at).toISOString() };
+  } catch (e) { return { status: 'warn', error: 'quota: ' + ((e && e.message) || e), quota_gb: QUOTA_GB }; }
 }
 
 function memCheck() {
@@ -104,6 +130,7 @@ function collect(ctx) {
   const run = (k, fn) => { try { checks[k] = fn(); } catch (e) { checks[k] = { status: 'down', error: k + ': ' + ((e && e.message) || e) }; } };
   run('db', () => dbCheck(ctx.D));
   run('disk', () => diskCheck(ctx.D.DATA_DIR));
+  run('quota', () => quotaCheck(process.env.HOME || ctx.appDir));
   run('memory', () => memCheck());
   run('files', () => filesCheck(ctx.PUB));
   run('backup', () => backupCheck(ctx.D));
