@@ -79,6 +79,16 @@ function fleetView(a) {
     if (ownerName !== undefined) v.owner_name = ownerName; return v; };
   const managed = D.db.prepare("SELECT truck, party FROM truck_agents WHERE agent=? AND status='active' ORDER BY id DESC").all(a.code);
   const seen = new Set(managed.map(r => r.truck));
+  // 2026-12-15: عربيات الوكيل بتيجي من جدولين (truck_agents و truck_agent_links) — الأسطول كان بيقرا الأول بس،
+  // فشاشة agent/trucks كانت بتقول ٧ والـfleet بيقول ٣. المصدر بقى واحد: الاتنين بيتجمعوا من غير تكرار.
+  try {
+    const _lk = require('./linking');
+    const _ownerOf = (truck) => { try { const os = _lk.ownersOfTruck(truck) || []; if (os.length) return String(os[0]); } catch (e) {} const _t = D.getRow('trucks', truck) || {}; return String(_t.owner1 || ''); };
+    for (const r of D.db.prepare("SELECT truck FROM truck_agent_links WHERE agent_party=? AND status IN ('نشط','active') ORDER BY id DESC").all(a.code)) {
+      const k = String(r.truck); if (seen.has(k)) continue; seen.add(k);
+      managed.push({ truck: r.truck, party: _ownerOf(r.truck) });
+    }
+  } catch (e) { console.error('fleet links:', e && e.message); }
   const extra = D.db.prepare("SELECT * FROM trucks WHERE 1=1" + D.noTest('trucks') + " AND agent=? AND owner_phone IS NOT NULL AND owner_phone<>''").all(a.code).filter(t => !seen.has(t.code));
   const ownRows = L.ownTrucks(a.code).map(x => one(x));
   const managedRows = [...managed.map(r => one(r.truck, (partyRow(r.party) || {}).name || '')), ...extra.map(t => one(t.code, t.owner_name || ''))];

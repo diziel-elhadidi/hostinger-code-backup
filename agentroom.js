@@ -35,7 +35,10 @@ function queues() {
   const by = (rows) => { const m = new Map(); for (const r of rows) { const k = String(r.agent || ''); if (!m.has(k)) m.set(k, []); m.get(k).push(r); } return m; };
   // النسبة على النقلة (op_agent) والعربية اللي الوكيل بيديرها (truck_agents مفعّلة) — نفس منطق links.js
   const op = new Map(); for (const r of safe('SELECT operation,agent,pct,status FROM op_agent')) op.set(String(r.operation), r);
-  const truck = new Map(); for (const r of safe("SELECT truck,agent FROM truck_agents WHERE status='active' ORDER BY id DESC")) if (!truck.has(String(r.truck))) truck.set(String(r.truck), r.agent);
+  // 2026-12-15 (قرار محمد): عمولة الوكيل بتتحسب على اتحاد الجدولين — truck_agents active + truck_agent_links نشط
+  const truck = new Map();
+  for (const r of safe("SELECT truck,agent_party AS agent FROM truck_agent_links WHERE status IN ('نشط','active') ORDER BY id DESC")) if (!truck.has(String(r.truck))) truck.set(String(r.truck), r.agent);
+  for (const r of safe("SELECT truck,agent FROM truck_agents WHERE status='active' ORDER BY id DESC")) if (!truck.has(String(r.truck))) truck.set(String(r.truck), r.agent);
   return {
     op, truck,
     signups: by(safe("SELECT agent,id,kind,name,created_at FROM signups WHERE 1=1" + D.noTest('signups') + " AND agent IS NOT NULL AND status='بانتظار المراجعة' ORDER BY id DESC")),
