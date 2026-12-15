@@ -97,5 +97,11 @@ function remember(hash, kind, owner, attachmentId) {
   if (!hash) return;
   try { ensureHashes(); D.db.prepare('INSERT OR IGNORE INTO img_hashes(phash,kind,owner,attachment_id,at) VALUES(?,?,?,?,?)').run(hash, String(kind || ''), String(owner || ''), attachmentId || null, D.now()); } catch (e) {}
 }
-module.exports = { ensure, norm, meta, check, cameraOnly, exifInfo, pHash, verify, remember };
+// خريطة إنجليزي لرسايل الرفض — بيستخدمها سيرفر الأخطاء المركزي
+const EN = {
+  'صورة الرخصة لازم تتاخد بالكاميرا. الصورة دي جاية من المعرض/الاستديو ومش مقبولة. صوّر الرخصة نفسها دلوقتي من التطبيق وارفعها تاني.': 'A licence photo must be taken with the camera. This one came from the gallery and is not accepted. Photograph the licence itself in the app and upload it again.',
+  'قول الصورة جاية منين: كاميرا ولا معرض. الرخص والتأمين لازم كاميرا — افتح الكاميرا من التطبيق وصوّر الرخصة نفسها.': 'Say where the photo came from: camera or gallery. Licences and insurance must be camera — open the camera in the app and photograph the document.',
+  'الصورة مفيهاش بيانات كاميرا (EXIF)، فمش واضح إنها متصوّرة من الموبايل. صوّر الرخصة نفسها دلوقتي من كاميرا التطبيق وارفعها تاني.': 'This photo has no camera data (EXIF), so it does not look like it was taken with the phone. Photograph the document now with the app camera and upload it again.',
+};
+module.exports = { ensure, norm, meta, check, cameraOnly, exifInfo, pHash, verify, remember, EN };
 
