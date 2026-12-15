@@ -59,7 +59,8 @@ module.exports = { invite, act, listFor, isLinked, ST };
 // المالك يعيّن لكل عربية وكيل واحد من وكلائه المفعّلين، والوكيل يأكّد. تغيير الوكيل بعد التأكيد بمسار طلب التغيير (خطوة C).
 const TA = { pending: 'بانتظار تأكيد الوكيل', active: 'مفعّل', rejected: 'مرفوض', ended: 'منتهي' };
 const partyPhoneKey = (code) => { const p = D.getRow('parties', code); return p && p.phone ? ID.phoneKey(p.phone) : ''; };
-const truckOwns = (t, party) => t && (t.supplier === party || t.owner1 === party || t.owner2 === party || (t.owner_phone && partyPhoneKey(party) && ID.phoneKey(t.owner_phone) === partyPhoneKey(party)));
+// 2026-12-15 (قرار محمد): الملكية بقت من مصدر واحد — linking.ownsTruck (العمود + جدول روابط الملاك)
+const truckOwns = (t, party) => { if (!t) return false; if (t.supplier === party) return true; if (require('./linking').ownsTruck(t.code, party)) return true; return !!(t.owner_phone && partyPhoneKey(party) && ID.phoneKey(t.owner_phone) === partyPhoneKey(party)); };
 function resolveOwnerParty({ agentCode, phone, name, user, bad }) {
   const k = ID.phoneKey(phone); if (!k) throw bad('اكتب رقم موبايل المالك صح');
   const mine = ownParty(agentCode);
