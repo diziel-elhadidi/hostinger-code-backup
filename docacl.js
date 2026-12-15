@@ -150,6 +150,36 @@ function sendMarked({ res, u, a, requestId, send, reply }) {
     const on = S.doc_mask_on === true || S.doc_mask_on === 1 || S.doc_mask_on === '1' || S.doc_mask_on === 'true';
     if (on) { const top = Number(S.doc_mask_top_pct); const hh = Number(S.doc_mask_height_pct); maskArg = (Number.isFinite(top) ? top : 60) + ',' + (Number.isFinite(hh) && hh > 0 ? hh : 25); }
   } catch (e) { maskArg = ''; }
+  // 2026-12-15 (قرار محمد): PDF بيتختم صفحة صفحة — حد 15 صفحة، وفوق كده 422 + المسار المحمي البديل
+  const isPdf = /pdf/i.test(String(a.mime || '')) || /\.pdf$/i.test(String(a.name || ''));
+  const PDF_MAX = 15;
+  if (isPdf) {
+    const pdfOut = px.join(D.DATA_DIR, 'files', 'marked-' + requestId + '-' + Date.now() + '.pdf');
+    const pdfScript = px.join(__dirname, 'docmark_pdf.py');
+    let r = null;
+    try {
+      r = cp.spawnSync(process.env.DIZIEL_PYTHON || '/usr/bin/python3', [pdfScript, src, pdfOut, text, '0.35', maskArg, String(PDF_MAX)], { timeout: 180000, encoding: 'utf-8', env: Object.assign({}, process.env, { PYTHONPATH: px.join(__dirname, 'pylibs'), PYTHONUTF8: '1', LC_ALL: 'C.UTF-8', LANG: 'C.UTF-8' }) });
+    } catch (e) { r = { status: -1, stderr: String(e && e.message) }; }
+    const outTxt = String((r && r.stdout) || '');
+    if (r && r.status === 4 && outTxt.indexOf('TOO_MANY') === 0) {
+      const parts = outTxt.trim().split(/\s+/);
+      const pages = +parts[1] || null;
+      logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'too_large', ip });
+      return reply(422, { error: 'المستند ' + (pages || '') + ' صفحة والحد ' + PDF_MAX + ' صفحة للختم. افتحه من المسار المحمي بدل العارض، أو اطلب نسخة مختومة من الإدارة.', error_en: 'The document is ' + (pages || '') + ' pages and the stamping limit is ' + PDF_MAX + '. Open it from the protected path instead, or ask the admin for a stamped copy.', stamped: false, pages, max_pages: PDF_MAX, protected_path: '/api/docs/' + a.id + '/file' });
+    }
+    const okPdf = r && r.status === 0 && fs.existsSync(pdfOut) && fs.statSync(pdfOut).size > 1024;
+    if (!okPdf) {
+      try { console.error('docmark_pdf fail: status=' + (r && r.status) + ' | ' + String((r && r.stderr) || '').slice(0, 300)); } catch (e) {}
+      logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'corrupt', ip });
+      try { if (fs.existsSync(pdfOut)) fs.unlinkSync(pdfOut); } catch (e) {}
+      return reply(500, { error: 'تعذر ختم المستند. جرّب تاني، ولو تكرر بلّغ الإدارة.', error_en: 'Could not stamp the document. Try again; if it repeats, tell the admin.' });
+    }
+    const bufP = fs.readFileSync(pdfOut); try { fs.unlinkSync(pdfOut); } catch (e) {}
+    logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: String(a.ref_code || ''), action: 'viewed', ip });
+    res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': bufP.length, 'Cache-Control': 'no-store, no-cache, must-revalidate, private', 'Pragma': 'no-cache', 'Content-Disposition': 'inline; filename="doc-marked.pdf"', 'X-Content-Type-Options': 'nosniff' });
+    res.end(bufP);
+    return true;
+  }
   let ok = false;
   try {
     cp.execFileSync(process.env.DIZIEL_PYTHON || '/usr/bin/python3', [script, src, tmpOut, text, '0.35', maskArg], { timeout: 20000, stdio: 'pipe', env: Object.assign({}, process.env, { PYTHONPATH: require('node:path').join(__dirname, 'pylibs'), PYTHONUTF8: '1', LC_ALL: 'C.UTF-8', LANG: 'C.UTF-8' }) });
