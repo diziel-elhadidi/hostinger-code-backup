@@ -144,7 +144,11 @@ function placeName(code) {
 // مسار الرحلة كنص: {ar:'من ديزل لـابو رواش', en:'from Diziel to Abu Rawash'}
 function tripLabel(o) {
   const f = placeName(o && o.from_place), t = placeName(o && o.to_place);
-  return { ar: 'من ' + (f || '—') + ' لـ' + (t || '—'), en: 'from ' + (f || '—') + ' to ' + (t || '—') };
+  // نص ناقص أحسن من شرطة: لو طرف واحد معروف نقوله لوحده، ولو مفيش مسار خالص نرجّع فاضي
+  if (f && t) return { ar: 'من ' + f + ' لـ' + t, en: 'from ' + f + ' to ' + t, has_route: true };
+  if (f) return { ar: 'من ' + f, en: 'from ' + f, has_route: true };
+  if (t) return { ar: 'لـ' + t, en: 'to ' + t, has_route: true };
+  return { ar: '', en: '', has_route: false };
 }
 
 const AR = /[\u0600-\u06FF]/;
