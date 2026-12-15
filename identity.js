@@ -104,7 +104,7 @@ function plateShape(plate) {
     else if (/[\s\-\/.]/.test(ch)) continue;
     else other++;
   }
-  const ok = !other && ((letters === 2 || letters === 3) && digits >= 3 && digits <= 4);
+  const ok = !other && ((letters === 2 || letters === 3) && digits >= 3 && digits <= 6);   // 2026-12-15 (قرار محمد): حروف وأرقام من غير عدد محدد — 3 لـ6 أرقام
   return { ok, letters, digits, other, needs_review: !ok };
 }
 
