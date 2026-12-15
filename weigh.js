@@ -178,20 +178,26 @@ function limitCheck(opCode) {
     const st = G.stateOf(o.truck);
     if (r && st.status_code !== 'doc_ok') {
       const isTest = Number(o.is_test || 0) === 1;
+      const enforce = G.enforce();
       r.docs = st;
       r.docs_incomplete = true;
       r.docs_status_code = st.status_code;
       r.docs_label = st.label;
+      r.docs_gate_enforce = enforce;
       r.verified = false;
-      if (!isTest) { r.ok = false; r.blocked = true; r.band = 'docs_incomplete'; }
+      const blocks = enforce && !isTest;
+      r.would_block = !isTest;
+      if (blocks) { r.ok = false; r.blocked = true; r.band = 'docs_incomplete'; }
       const why = st.status_code === 'no_doc'
         ? 'مفيش مستند رخصة مرفوع للعربية — الوزن مش متحقق منه.'
         : 'مستند الرخصة مرفوع بس بياناتها ناقصة (' + st.missing_fields.map((f) => f.ar).join('، ') + ') — الوزن مش متحقق منه.';
       const whyEn = st.status_code === 'no_doc'
         ? 'No vehicle licence document on file, so the weight is unverified.'
         : 'The licence document is on file but its data is incomplete (' + st.missing_fields.map((f) => f.en).join(', ') + '), so the weight is unverified.';
-      r.message = (r.message ? r.message + ' ' : '') + why + (isTest ? ' (حساب تجريبي: تنبيه مش قفل)' : ' النقلة مقفولة لحد ما المستند وبياناته يكتملوا.');
-      r.message_en = (r.message_en ? r.message_en + ' ' : '') + whyEn + (isTest ? ' (test account: warning only)' : ' The trip is blocked until the document and its data are complete.');
+      const tailAr = blocks ? ' النقلة مقفولة لحد ما المستند وبياناته يكتملوا.' : isTest ? ' (حساب تجريبي: تنبيه مش قفل)' : ' (تنبيه: بوابة المستندات في وضع التحذير — النقلة هتعدي، بس الوزن مش متحقق منه.)';
+      const tailEn = blocks ? ' The trip is blocked until the document and its data are complete.' : isTest ? ' (test account: warning only)' : ' (Warning: the documents gate is in warning mode, the trip still passes but the weight is unverified.)';
+      r.message = (r.message ? r.message + ' ' : '') + why + tailAr;
+      r.message_en = (r.message_en ? r.message_en + ' ' : '') + whyEn + tailEn;
     }
   } catch (e) { }
   return r;

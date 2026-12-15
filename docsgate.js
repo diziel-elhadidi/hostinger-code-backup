@@ -88,4 +88,9 @@ function loadAll() {
   return m;
 }
 
-module.exports = { stateOf, stateFrom, loadAll, requiredFor, missingFields, LABELS, FIELDS, DEFAULT_REQUIRED };
+// الفلاج: false (افتراضي) = تحذير والنقلة تعدي · true = منع صريح. البوابة نفسها ثابتة، اللي بيتغير هو التطبيق.
+function enforce() {
+  try { const S = D.getSettings() || {}; return S.docs_gate_enforce === true; } catch (e) { return false; }
+}
+
+module.exports = { stateOf, stateFrom, loadAll, requiredFor, missingFields, LABELS, FIELDS, DEFAULT_REQUIRED, enforce };
