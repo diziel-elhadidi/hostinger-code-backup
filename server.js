@@ -130,7 +130,18 @@ const fails = new Map();
 const rateMap = new Map();   // مفتاح → { n, t } نافذة دقيقة
 function rateHit(k, max) { const now = Date.now(); let r = rateMap.get(k); if (!r || now - r.t >= 60000) { r = { n: 0, t: now }; rateMap.set(k, r); if (rateMap.size > 5000) for (const [kk, v] of rateMap) if (now - v.t >= 60000) rateMap.delete(kk); } r.n++; return r.n > max; }
 const failed = (k, max) => { const r = fails.get(k); return !!r && r.n >= max && Date.now() - r.t < 15 * 60000; };
-function throttled(ip, un) { return failed(ip + '|' + un, 8) || failed(ip, 60); }
+// 2026-12-15 (قرار محمد): مصر ورا CGNAT — آلاف على نفس الـIP. ٦٠ كان بيقفل شبكة كاملة.
+const IP_FAIL_MAX = 200;   // حد الـIP لوحده في ١٥ دقيقة
+function throttled(ip, un) { return failed(ip + '|' + un, 8) || failed(ip, IP_FAIL_MAX); }
+// عدّاد أرقام بس للـ429 — مش بنسجل كل محاولة، بنسجل إنه حصل وكام العدّاد وقتها
+function note429(ip, un, why) {
+  try {
+    const fs2 = require('node:fs'), path2 = require('node:path');
+    const f = path2.join(D.DATA_DIR, 'login-429.log');
+    const u = fails.get(ip + '|' + un) || { n: 0 }, a = fails.get(ip) || { n: 0 };
+    fs2.appendFileSync(f, JSON.stringify({ at: new Date().toISOString(), why, user: String(un || '').slice(0, 40), ip_fails: a.n || 0, user_fails: u.n || 0 }) + '\n');
+  } catch (e) {}
+}
 function noteFail(ip, un) { for (const k of [ip + '|' + un, ip]) { const r = fails.get(k) || { n: 0, t: 0 }; if (Date.now() - r.t > 15 * 60000) r.n = 0; r.n++; r.t = Date.now(); fails.set(k, r); } if (fails.size > 5000) for (const [k, v] of fails) if (Date.now() - v.t > 15 * 60000) fails.delete(k); }
 
 // ---------- field-level visibility / validation ----------
@@ -1240,7 +1251,7 @@ async function apiInner(req, res, url) {
   }
   if (p[0] === 'login' && method === 'POST') {
     const b = await readBody(req); const raw = String(b.username || '').trim().toLowerCase().slice(0, 120); const un = OB.phoneNorm(raw) || raw;   // رقم الموبايل يُقبل بأي صيغة
-    if (throttled(ip, un)) throw new HttpErr(429, 'محاولات كثيرة، حاول بعد 15 دقيقة');
+    if (throttled(ip, un)) { note429(ip, un, 'login'); throw new HttpErr(429, 'محاولات كثيرة، حاول بعد 15 دقيقة'); }
     const DV = require('./devices'); let trustCk = null; let u = D.db.prepare('SELECT * FROM users WHERE username=?').get(un);
     // p54h28: الدخول برقم الموبايل لحسابات البوابة (اسمها cd-004 مثلًا): لو مفيش username بالرقم، دوّر على users.phone ثم parties.phone (للحساب اللي رقمه فاضي). الرد دايمًا عام، والتكرار بيتكشف بعد صحة كلمة المرور بس
     let dupPhone = false;
@@ -1297,7 +1308,7 @@ async function apiInner(req, res, url) {
     }
     if (otpVerified && b.remember && !trustCk) trustCk = OTPm.trustIssue(u, SECURE);
     if (EX.FEATURES.twofa && !u.totp_enabled) require('./otp').graceOf(u.id);   // بداية مهلة الـ7 أيام للموظف
-    fails.delete(ip + '|' + un); D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username);
+    fails.delete(ip + '|' + un); fails.delete(ip); D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username);   // 2026-12-15: نجاح = تصفير عدّاد الـIP كمان (كان بيتصفّر للمستخدم بس)
     // adminwatch (2026-12-11): مراقبة حساب الطوارئ — لو الملف مش موجود أو رمى استثناء، الدخول يكمل والخطأ يتسجل مرة واحدة في اللوج
     try {
       const _aw = require('./adminwatch').precheck(u);

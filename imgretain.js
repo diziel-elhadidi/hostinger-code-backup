@@ -52,7 +52,14 @@ function run() {
   let deleted = 0, freed = 0;
   for (const f of p.rows) {
     try { for (const s of [f.stored, f.thumb]) { if (!s) continue; try { fs.unlinkSync(path.join(D.DATA_DIR, 'files', String(s))); } catch (e) {} } } catch (e) {}
-    try { D.db.prepare('DELETE FROM trip_chat_files WHERE id=?').run(f.id); deleted++; freed += Number(f.size) || 0; } catch (e) { /* trigger المنع: يتسجل ومايتعداش */ }
+    // 2026-12-15 (قرار محمد): مفيش حذف صف — بنعلّم purged=1 ونمسح البايتات من القرص، والصف بيفضل كأثر تدقيقي
+    try {
+      const cols = D.db.prepare('PRAGMA table_info(trip_chat_files)').all().map((r) => r.name);
+      if (cols.indexOf('purged') < 0) D.db.exec('ALTER TABLE trip_chat_files ADD COLUMN purged INTEGER NOT NULL DEFAULT 0');
+      if (cols.indexOf('purged_at') < 0) D.db.exec('ALTER TABLE trip_chat_files ADD COLUMN purged_at TEXT');
+      D.db.prepare('UPDATE trip_chat_files SET purged=1, purged_at=? WHERE id=?').run(new Date().toISOString(), f.id);
+      deleted++; freed += Number(f.size) || 0;
+    } catch (e) { /* أي منع: يتسجل ومايتعداش */ }
   }
   const out = { dry_run: false, deleted, freed_mb: Math.round(freed / 1048576 * 100) / 100, ran_at: new Date().toISOString() };
   line(out); return out;
