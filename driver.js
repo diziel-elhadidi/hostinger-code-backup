@@ -53,6 +53,18 @@ const accRow = (r) => ({ id: r.id, username: r.username, active: !!r.active, mus
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
   if (await require('./dwell').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: العطلة — علامات السواق
   if (await require('./weigh').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: الميزان
+  // 2026-12-15: حالة البضاعة — إقرار الشحن (مرة واحدة، قبل التحرك) وإقرار التسليم
+  if (p[0] === 'driver' && p[1] === 'ops' && p[2] && p[3] === 'cargo-condition') {
+    const CC = require('./cargocond');
+    const _o = D.db.prepare('SELECT code,driver FROM operations WHERE code=?').get(String(p[2]));
+    if (!_o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي».');
+    const _dc = (() => { try { if (u.role === 'driver') return String(u.party || ''); const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : ''; } catch (e) { return ''; } })();
+    if (_dc && String(_o.driver || '') !== _dc) throw forbid('النقلة دي مش على حسابك. افتح «رحلاتي» واختار نقلة من القايمة.');
+    if (method === 'GET') return send(res, 200, CC.view(_o.code)), true;
+    const _b = (await readBody(req, 4000)) || {};
+    try { return send(res, 200, CC.record({ op: _o.code, phase: _b.phase, condition: _b.condition, note: _b.note, user: u.username })), true; }
+    catch (e) { if (e.status === 404) throw nf(e.message); if (e.status === 409) return send(res, 409, { error: e.message, code: 'ALREADY_RECORDED' }), true; if (e.status === 400) return send(res, 400, { error: e.message, code: e.code || null }), true; throw bad(e.message); }
+  }
   const OA = require('./opsaccept');
   if (p[0] === 'driver') {
     if (!myDriver(u)) throw forbid('هذه الصفحة لحسابات السائقين فقط'); const x = context(u); if (!x) throw nf('السائق المرتبط بالحساب غير موجود'); const { c, d, ops, cur } = x;
