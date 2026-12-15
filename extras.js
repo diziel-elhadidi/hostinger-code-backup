@@ -268,13 +268,15 @@ async function route(ctx) {
         if (!kind) { const er = bad('نوع المرفق غير معروف: «' + String(b.kind || '') + '». اختار نوع من القايمة.'); er.code = 'KIND_NOT_ALLOWED'; er.en = 'Unknown attachment type: "' + String(b.kind || '') + '". Choose one from the list.'; throw er; }
       }
       if (portalAttach && !['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) throw bad('صور البضاعة: JPG أو PNG أو WEBP بس');
+      // 2026-12-15 (قرار محمد): كل صورة تقول جاية منين. الرخص والتأمين كاميرا بس — والرفض على السيرفر مش الشاشة.
+      const SRC = require('./imgsrc'); const _sm = SRC.meta(b); SRC.check(kind, _sm.source);
       // D28: تصريح الموقع — اختياري في العموم، وإجباري عند تأكيد بيانات الشحنة (رفع إثبات التسليم POD) لما المفتاح يتفعّل
       const geoLat = (b.lat != null && b.lat !== '' && Number.isFinite(+b.lat)) ? +b.lat : null; const geoLng = (b.lng != null && b.lng !== '' && Number.isFinite(+b.lng)) ? +b.lng : null;
       let gpsReq = false; try { gpsReq = D.getSettings().gps_required_on_pod === true; } catch (e) { }
       if (gpsReq && String(b.entity || '') === 'operations' && kind === K.POD_KIND && (geoLat == null || geoLng == null)) throw bad('لازم تسجل موقعك قبل تأكيد استلام الشحنة (POD). فعّل الموقع في التطبيق وحاول تاني.');
       const stored = crypto.randomBytes(16).toString('hex') + ext;
       fs.mkdirSync(FILES_DIR, { recursive: true }); fs.writeFileSync(path.join(FILES_DIR, stored), buf, { mode: 0o600 });
-      const id = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run(b.entity, row.code, kind, name, TYPES[ext], buf.length, stored, String(b.note || '').slice(0, 300) || null, D.now(), u.username).lastInsertRowid;
+      const id = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,shot_at,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(b.entity, row.code, kind, name, TYPES[ext], buf.length, stored, String(b.note || '').slice(0, 300) || null, D.now(), u.username, _sm.source, _sm.shot_at, _sm.lat == null ? geoLat : _sm.lat, _sm.lng == null ? geoLng : _sm.lng).lastInsertRowid;
       D.audit(u.username, 'attach', b.entity, row.code, { name, kind, size: buf.length, lat: geoLat, lng: geoLng }); D.bump();
       const _out = { id: Number(id) }; IDM.save(u.id, 'attachments', _ik, _out); return send(res, 200, _out), true;
     }

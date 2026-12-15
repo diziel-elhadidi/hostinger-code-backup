@@ -2810,6 +2810,12 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
       if (String(_of.status) !== 'تم الاتفاق' && String(_of.source || '') !== 'api') throw bad('مينفعش تفتح نقلة على عرض حالته «' + _of.status + '» — العرض لازم يكون «تم الاتفاق» الأول.');
     }
     const { out, full, after } = prepare(e, b, u, null);
+    // 2026-12-15 (قرار محمد): السند القانوني قبل أي التزام تعاقدي أو مالي — نقلة أو تحصيل
+    if (e === 'operations' || e === 'ledger') {
+      let _tr = String(out.truck || b.truck || '');
+      if (!_tr && e === 'ledger' && (out.operation || b.operation)) { try { const _op = D.db.prepare('SELECT truck FROM operations WHERE code=?').get(String(out.operation || b.operation)); _tr = _op ? String(_op.truck || '') : ''; } catch (er) {} }
+      if (_tr) { const _g = require('./truckauthority').gateFor(u, _tr); if (!_g.ok) throw forbid(_g.reason); }
+    }
     reqPlaces(e, out);
     if (e === 'offers' || e === 'operations') creditGate(u, out, b, bad);   // credit-gate: عرض ونقلة
     const ntl = e === 'trucks' ? newTrailerFor(b, u, full) : null; let custOut = null, custCode = null;

@@ -251,11 +251,13 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     let docId = b.doc_id == null ? null : Number(b.doc_id);
     if (docId) { const chk = docOf(truckCode, docId); if (!chk.ok) throw bad(chk.err); }
     if (!docId && b.photo && b.photo.data) {
+      // 2026-12-15 (قرار محمد): مستندات العربية — كل صورة تقول مصدرها، والرخصة/التأمين كاميرا بس
+      const SRC0 = require('./imgsrc'); const _sm0 = SRC0.meta(b.photo); SRC0.check(String(b.kind || 'رخصة عربية'), _sm0.source);
       const EXP = require('./extras');
       const files = EXP.storeUpload(String(b.photo.name || 'licence.jpg'), String(b.photo.data).replace(/^data:[^,]*,/, ''), bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
       const f = Array.isArray(files) ? files[0] : files;
-      docId = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)')
-        .run('trucks', U(truckCode), 'رخصة عربية', String(b.photo.name || 'licence.jpg'), String(b.photo.mime || 'image/jpeg'), Number(b.photo.size) || null, typeof f === 'string' ? f : (f && f.stored) || null, null, now(), u.username).lastInsertRowid);
+      docId = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,shot_at,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        .run('trucks', U(truckCode), String(b.kind || 'رخصة عربية'), String(b.photo.name || 'licence.jpg'), String(b.photo.mime || 'image/jpeg'), Number(b.photo.size) || null, typeof f === 'string' ? f : (f && f.stored) || null, null, now(), u.username, _sm0.source, _sm0.shot_at, _sm0.lat, _sm0.lng).lastInsertRowid);
     }
     if (!docId && !b.number) throw bad('ارفع صورة الرخصة أو اكتب رقمها على الأقل');
     const row = save(truckCode, Object.assign({}, b, { doc_id: docId }), { username: u.username, role: u.role, surface: 'app' });
