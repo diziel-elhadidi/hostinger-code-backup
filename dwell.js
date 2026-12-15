@@ -32,6 +32,8 @@ function cfg() {
     free_load: S.free_load_hours == null ? 6 : Number(S.free_load_hours),
     free_unload: S.free_unload_hours == null ? 6 : Number(S.free_unload_hours),
     fee: S.dwell_hour_fee_egp == null ? 500 : Number(S.dwell_hour_fee_egp),
+    block_hours: S.dwell_block_hours == null ? 6 : Number(S.dwell_block_hours),
+    block_fee: S.dwell_block_fee_egp == null ? 500 : Number(S.dwell_block_fee_egp),
     scope: S.dwell_fee_scope || 'per_truck'
   };
 }
@@ -41,7 +43,7 @@ const CLOSED = (o) => !!(o && (o.closed_at || ['تم التسليم', 'مقفل�
 
 function compute(o) {
   const d = parse(o.dwell_json); const marks = d.marks || {}, acks = d.acks || {}; const c = cfg();
-  const out = { stages: {}, deltas: {}, flagged: [], hours: { load: 0, unload: 0 }, free: { load: c.free_load, unload: c.free_unload }, fee_egp: 0, state: '', scope: c.scope, fee_per_hour: c.fee };
+  const out = { stages: {}, deltas: {}, flagged: [], hours: { load: 0, unload: 0 }, free: { load: c.free_load, unload: c.free_unload }, fee_egp: 0, state: '', scope: c.scope, fee_per_hour: c.fee, block_hours: c.block_hours, block_fee_egp: c.block_fee, basis: 'per_hour' };
   for (const st of STAGES) {
     const m = marks[st] || null, a = acks[st] || null;
     out.stages[st] = { label: LABEL[st], at: m ? m.at : null, by: m ? m.by : null, role: m ? m.role : null, lat: m && m.lat != null ? +m.lat : null, lng: m && m.lng != null ? +m.lng : null, client_at: a ? a.at : null, client_by: a ? a.by : null };
@@ -77,7 +79,9 @@ function invoiceLines(o) {
   const lines = [];
   for (const side of ['load', 'unload']) {
     if (!(m.hours[side] > 0)) continue;
-    lines.push({ kind: 'dwell', op: o.code, truck: o.truck || '', plate, side: SIDE[side], hours: m.hours[side], fee_per_hour: m.fee_per_hour, amount: round2(m.hours[side] * m.fee_per_hour), text: `عطلة ${SIDE[side]} — عربية ${plate}: ${m.hours[side]} ساعة زيادة × ${m.fee_per_hour} = ${round2(m.hours[side] * m.fee_per_hour)} ج` });
+    // 2026-12-15: النص محايد — بلوك ساعات وعدده، مفيش ادعاء إن السعر للساعة. الحساب نفسه في amount وbasis.
+    const blocks = Math.round((m.hours[side] / (m.block_hours || 6)) * 100) / 100;
+    lines.push({ kind: 'dwell', op: o.code, truck: o.truck || '', plate, side: SIDE[side], hours: m.hours[side], block_hours: m.block_hours, block_fee_egp: m.block_fee_egp, blocks, basis: m.basis, amount: round2(m.hours[side] * m.fee_per_hour), text: `عطلة ${SIDE[side]} — عربية ${plate}: ${m.hours[side]} ساعة زيادة (السعر ${m.block_fee_egp} ج لكل ${m.block_hours} ساعات — ${blocks} بلوك)` });
   }
   return { lines, total: round2(lines.reduce((s, x) => s + x.amount, 0)), state: m.state, flagged: m.flagged, deltas: m.deltas };
 }
@@ -86,6 +90,7 @@ function view(o) {
   return { op: o.code, truck: o.truck || null, plate: plateOf(o.truck), status: o.status || null, state: m.state, has_marks: m.has_marks,
     stages: m.stages, deltas: m.deltas, flagged: m.flagged, flag_threshold_min: FLAG_MIN,
     free_hours: m.free, fee_per_hour: m.fee_per_hour, fee_scope: m.scope, billable_hours: m.hours, fee_egp: m.fee_egp,
+    block_hours: m.block_hours, block_fee_egp: m.block_fee_egp, basis: m.basis,
     invoice: invoiceLines(o), labels: LABEL, stages_order: STAGES };
 }
 
