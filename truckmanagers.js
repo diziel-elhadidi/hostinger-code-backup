@@ -5,10 +5,10 @@
 const D = require('./db');
 
 function ensure() {
-  try {
-    D.db.exec('CREATE TABLE IF NOT EXISTS truck_managers(truck_code TEXT NOT NULL, kind TEXT NOT NULL, party TEXT NOT NULL, added_by TEXT, added_at TEXT)');
-    D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_truck_managers ON truck_managers(truck_code, party)');
-  } catch (e) { /* موجود */ }
+  // 2026-12-15 17:54 (مراجعة مستقلة عبر main): الخطأ ما يتبلعش. الجدول ده جديد على برود،
+  // وفشل إنشائه لازم يوقف البوت بدل ما النظام يقلع بنص schema ويكسر شاشة المدراء بعديه.
+  D.db.exec('CREATE TABLE IF NOT EXISTS truck_managers(truck_code TEXT NOT NULL, kind TEXT NOT NULL, party TEXT NOT NULL, added_by TEXT, added_at TEXT)');
+  D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_truck_managers ON truck_managers(truck_code, party)');
 }
 function ownerParties(truckCode) {
   const out = new Set();
