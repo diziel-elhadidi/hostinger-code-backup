@@ -392,6 +392,15 @@ function home(u) {
     summary: { total: ops.length, need_ok: kind === 'client' && perms.approve_truck ? ops.filter(o => o.status === 'جاري التنفيذ' && o.client_ok && o.client_ok !== 'موافق').length : 0, active: ops.filter(o => ACTIVE.includes(o.status)).length, delivered_month: ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && (o.delivery_date || '').startsWith(month)).length, weight_alerts: ops.filter(o => o.weight_diff != null && o.weight_diff > 0).length },
     shipments: ops.slice(0, 150).map(o => { const s = shipment(c, o, kind, perms); if (s.live) { try { s.path = TR.pathOf(o.code); } catch (e) { s.path = []; } } return s; }) };   // 2026-12-08: خط سير كل عربية على خريطة العميل
   if (perms.accounts) out.account = { currency: K.BASE, fx: (p._fx || []).map(x => ({ cur: x.cur, invoiced: x.invoiced, paid: x.paid, balance: x.balance, overdue: x.overdue, pending: x.pending ?? null })), invoiced: p.invoiced, paid: p.paid, balance: p.balance, overdue: p.overdue, pending: p.pending ?? null, direction: kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة', credit_days: p.credit_days ?? null };
+  if (kind === 'owner' && perms.accounts) {
+    try {
+      const PA = require('./partneracct');
+      const sc = PA.scopeFor({ id: u.id, role: u.role, party: p.code }, null);
+      const tt = PA.totalsOf(PA.buildLines(sc).lines);
+      const b0 = tt.find(x => x.cur === K.BASE) || { due: 0, paid: 0, balance: 0, pending: 0, ops: 0 };
+      out.account = { currency: K.BASE, fx: tt.filter(x => x.cur !== K.BASE).map(x => ({ cur: x.cur, invoiced: x.due, paid: x.paid, balance: x.balance, overdue: 0, pending: x.pending })), invoiced: b0.due, paid: b0.paid, balance: b0.balance, overdue: 0, pending: b0.pending, direction: 'المستحق لك على الشركة', credit_days: null, basis: 'truck_ownership', ops: b0.ops };
+    } catch (e) {}
+  }
   if (kind === 'supplier' || kind === 'owner') out.trucks = c.R.trucks.filter(t => kind === 'supplier' ? t.supplier === p.code : mineTruck.has(t.code)).map(t => {
     const tl = t.trailer ? c.maps.trl.get(t.trailer) : null;
     let docs = []; try { docs = D.db.prepare("SELECT id,kind,name,mime,size,created_at FROM attachments WHERE entity='trucks' AND ref_code=? ORDER BY id DESC").all(t.code).map(a => ({ id: a.id, kind: a.kind || '', name: a.name || '', mime: a.mime || '', size: a.size || 0, created_at: a.created_at })); } catch (e) { docs = []; }
