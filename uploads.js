@@ -26,6 +26,20 @@ function remember(sha, owner, entity, ref, id) {
   try { D.db.prepare('INSERT OR REPLACE INTO upload_hashes(sha256,owner,entity,ref_code,attachment_id,at) VALUES(?,?,?,?,?,?)').run(String(sha), String(owner), entity || null, ref || null, id || null, D.now()); } catch (e) {}
 }
 // 2026-12-15 (طلب تطبيق الشريك): قيم kind المسموحة لكل مسار — من نفس مصدر الكود
+// 2026-12-15 (قرار محمد): مرادفات نوع المرفق تتطبّع لقيمة واحدة — والنوع الغلط 400 مش «أخرى»
+const CANON = {
+  'رخصة العربية': 'رخصة عربية', 'رخصة عربية': 'رخصة عربية',
+  'رخصة القيادة': 'رخصة قيادة', 'رخصة قيادة': 'رخصة قيادة',
+  'رخصة المقطورة': 'رخصة مقطورة', 'رخصة مقطورة': 'رخصة مقطورة',
+  'صورة الرقم القومي': 'بطاقة الرقم القومي', 'الرقم القومي': 'بطاقة الرقم القومي', 'بطاقة الرقم القومي': 'بطاقة الرقم القومي',
+  'ترخيص': 'رخصة عربية',
+};
+function canonKind(kind, allowed) {
+  const raw = String(kind == null ? '' : kind).trim();
+  const k = CANON[raw] || raw;
+  if (!allowed || !allowed.length) return k;
+  return allowed.includes(k) ? k : null;
+}
 function kinds() {
   let D_ = [];
   try { const src = require('node:fs').readFileSync(require('node:path').join(__dirname, 'driver.js'), 'utf8'); const m = src.match(/const OPT_DOCS = \[([^\]]+)\]/); if (m) D_ = m[1].split(',').map((x) => x.trim().replace(/^'|'$/g, '')).filter(Boolean); } catch (e) {}
@@ -78,4 +92,4 @@ function checkExt(rawName, allowed, bad) {
   }
   return ext;
 }
-module.exports = { ensure, hashOfB64, findByHash, remember, limits, route, checkExt };
+module.exports = { ensure, hashOfB64, findByHash, remember, limits, route, checkExt, canonKind, CANON };

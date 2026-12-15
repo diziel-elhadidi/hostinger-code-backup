@@ -260,7 +260,13 @@ async function route(ctx) {
       if (!name || !TYPES[ext]) throw bad('نوع الملف غير مسموح. المسموح: PDF، صور (JPG / PNG / WEBP / GIF)، Word، Excel، نص');
       const buf = Buffer.from(String(b.data || '').replace(/^data:[^,]*,/, ''), 'base64'); if (!buf.length) { const e = bad('الملف فارغ'); e.code = 'FILE_EMPTY'; throw e; } if (buf.length > MAX_FILE) { const e = bad('حجم الملف أكبر من 8 ميجا'); e.code = 'FILE_TOO_LARGE'; throw e; }
       if (!MAGIC[ext](buf)) { const e = bad('محتوى الملف لا يطابق امتداده'); e.code = 'FILE_TYPE_MISMATCH'; throw e; }
-      const kind = portalAttach ? 'صورة' : (M.FIXED.attach_kinds.includes(b.kind) ? b.kind : 'أخرى');
+      let kind;
+      if (portalAttach) kind = 'صورة';
+      else {
+        const _UP = require('./uploads');
+        kind = _UP.canonKind(b.kind, M.FIXED.attach_kinds);
+        if (!kind) { const er = bad('نوع المرفق غير معروف: «' + String(b.kind || '') + '». اختار نوع من القايمة.'); er.code = 'KIND_NOT_ALLOWED'; er.en = 'Unknown attachment type: "' + String(b.kind || '') + '". Choose one from the list.'; throw er; }
+      }
       if (portalAttach && !['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) throw bad('صور البضاعة: JPG أو PNG أو WEBP بس');
       // D28: تصريح الموقع — اختياري في العموم، وإجباري عند تأكيد بيانات الشحنة (رفع إثبات التسليم POD) لما المفتاح يتفعّل
       const geoLat = (b.lat != null && b.lat !== '' && Number.isFinite(+b.lat)) ? +b.lat : null; const geoLng = (b.lng != null && b.lng !== '' && Number.isFinite(+b.lng)) ? +b.lng : null;
