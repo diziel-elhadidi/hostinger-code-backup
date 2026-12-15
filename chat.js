@@ -558,7 +558,8 @@ async function route(ctx) {
       if (!_UP.claim(_sha, o.code, 'chat', o.code)) { const _d2 = _UP.findByHash(_sha, o.code); return send(res, 200, { ok: true, duplicate: true, sha256: _sha, id: _d2 && _d2.attachment_id ? _d2.attachment_id : null, message: 'الصورة دي مبعوتة قبل كده في نفس المحادثة — مفيش نسخة تانية.' }), true; } }
     let up = null; try { up = EX.storeUpload(String(b.name || 'photo.jpg'), b.data, bad, ['.jpg', '.jpeg', '.png', '.webp']); } catch (e) { if (_sha) _UP.release(_sha, o.code); throw e; }
     try { _SRC.checkSize(require('node:path').join(EX.FILES_DIR, up.stored), up.size, 'chat', true); } catch (e) { if (_sha) _UP.release(_sha, o.code); try { require('node:fs').unlinkSync(require('node:path').join(EX.FILES_DIR, up.stored)); } catch (e2) {} throw e; }   // 2026-12-15: حد صور المحادثة
-    let thumb = null;   // بعد الحجز: أي فشل تحت بيحرّر البصمة عشان إعادة المحاولة تشتغل
+    // بعد الحجز: أي فشل تحت بيحرّر البصمة عشان إعادة المحاولة تشتغل
+    let thumb = null;
     try {
       const out = up.stored.replace(/\.[^.]+$/, '') + '-sm.jpg';
       const r = spawnSync('/usr/bin/gm', ['convert', path.join(EX.FILES_DIR, up.stored), '-resize', '1600x1600>', '-quality', '78', path.join(EX.FILES_DIR, out)], { timeout: 25000 });
