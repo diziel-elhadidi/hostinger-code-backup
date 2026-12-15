@@ -2403,6 +2403,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   // ---- المرحلة 1: مرفقات / مهام / مصروفات / صفحة الطرف ----
   if (await EX.route({ req, res, url, p, method, u, send, readBody, HttpErr, bad, forbid, nf, visibleRow, canSeeFin, dropMeta })) return;
   if (await CLM.route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, canSeeFin })) return;
+  if (await require('./driver-stage-events').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // تفعيل أحداث المراحل لرحلة (أدمن)
   if (await require('./twoway').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // twoway-rating-v1: تقييم في الاتجاهين بعد كل رحلة (عميل ↔ سواق)
   if (await require('./rating').route({ res, url, p, method, u, send, forbid, nf })) return;        // تقييم القوة والالتزام
   if (await require('./analysis').route({ res, p, method, u, send, forbid })) return;                  // تحليل الأسعار والأرباح

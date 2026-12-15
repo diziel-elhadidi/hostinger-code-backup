@@ -1555,6 +1555,9 @@ async function route(ctx) {
       }
       // ---- بلاغ مشكلة من العميل أو المورد: بيتسجل في النزاعات والحوادث ويروح للإدارة والتشغيل ----
       if (p[1] === 'reports' && !p[2]) {
+        // 2026-12-15: إعادة المحاولة من الطابور (أوفلاين) بنفس client_event_id أو Idempotency-Key = نفس البلاغ، مفيش بلاغ مكرر
+        const IDM = require('./idem'); const _ik = IDM.keyOf(req) || String(b.client_event_id || '').trim().slice(0, 120); const _prv = IDM.prior(u.id, 'portal/reports', _ik);
+        if (_prv) return send(res, 200, IDM.replay(_prv)), true;
         // crtypes-consume: العميل على client_report_types، المورد على incident_types
         const _LS = D.getSettings().lists || {}; const types = _LS[kind === 'client' ? 'client_report_types' : 'incident_types'] || _LS.incident_types || []; const type = types.includes(String(b.type || '')) ? String(b.type) : (types.includes('أخرى') ? 'أخرى' : String(b.type || 'أخرى').slice(0, 40));
         const details = String(b.details || '').trim().slice(0, 1500); if (details.length < 5) throw bad('اكتب تفاصيل المشكلة');
@@ -1579,7 +1582,7 @@ async function route(ctx) {
         const code = D.tx(() => D.insert('incidents', { date: K.todayISO(), type, status: 'مفتوح', title: (type + (op ? ' • ' + op : '') + ' • ' + party.name).slice(0, 120), operation: op, party: party.code, details, reported_by: 'من التطبيق: ' + (u.name || u.username) }, u.username));
         for (const f of phFiles) D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('incidents', code, 'صورة', f.name, f.mime, f.size, f.stored, 'صورة من العميل مع البلاغ', D.now(), u.username);   // complaint-photos
         const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS, 'operations']), { title: 'بلاغ جديد من ' + (kind === 'client' ? 'عميل' : 'مورد'), body: `${party.name} • ${type}${op ? ' • ' + op : ''}: ${details.slice(0, 120)}`, url: '/staff/#/incidents', tag: code }));
-        return send(res, 200, { code, photos: phFiles.length }), true;   // complaint-photos
+        { const _o = { code, photos: phFiles.length }; IDM.save(u.id, 'portal/reports', _ik, _o); return send(res, 200, _o), true; }   // complaint-photos
       }
       // ---- العميل يرفع صورة التحويل: بتتحفظ على ملفه وبتروح للحسابات تسجّلها (مفيش قيد بيتعمل لوحده) ----
       if (p[1] === 'payments' && !p[2] && kind === 'client') {

@@ -210,4 +210,20 @@ function isActive(db, tripCode) {
   } catch (e) { return false; }
 }
 
-module.exports = { isActive, SLOT_CAP, PHOTO_STAGES, STAGES, STAGE_AR, ensureSchema, handleStageEvent, handleStageTimes, stageTimes, COVERAGE_SQL };
+// مسار الأدمن: POST /api/stage-events/activate { code, on } بيضبط operations.stage_events_on على رحلة (أدمن أو مدير تنفيذي بس)
+async function route(ctx) {
+  const { req, res, p, method, u, send, readBody, bad, forbid, nf } = ctx;
+  if (p[0] !== 'stage-events') return false;
+  if (!u || !['admin', 'executive'].includes(u.role)) throw forbid('تفعيل أحداث المراحل للأدمن والمدير التنفيذي بس');
+  const D = require('./db'); ensureSchema(D.db);
+  if (method === 'POST' && p[1] === 'activate') {
+    const b = (await readBody(req, 4000)) || {}; const code = String(b.code || '').trim(); if (!code) throw bad('اكتب كود الرحلة');
+    const o = D.db.prepare('SELECT code, status, stage_events_on FROM operations WHERE code=?').get(code); if (!o) throw nf('الرحلة غير موجودة');
+    const on = b.on === false || b.on === 0 || b.on === '0' ? 0 : 1;
+    D.update('operations', code, { stage_events_on: on }, u.username);
+    return send(res, 200, { ok: true, code, stage_events_on: on, before: Number(o.stage_events_on || 0) }), true;
+  }
+  throw nf();
+}
+
+module.exports = { route, isActive, SLOT_CAP, PHOTO_STAGES, STAGES, STAGE_AR, ensureSchema, handleStageEvent, handleStageTimes, stageTimes, COVERAGE_SQL };

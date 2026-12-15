@@ -289,7 +289,14 @@ async function carRoutes(ctx) {
   if (p[1] === 'car-account' && method === 'GET') return send(res, 200, CA.summary({ side: s.side, code: s.code, truck, from, to })), true;
   if (p[1] === 'car-entries') {
     if (method === 'GET' && !p[2]) return send(res, 200, { entries: CA.list({ side: s.side, code: s.code, truck, from, to }) || [] }), true;
-    if (method === 'POST' && !p[2]) { const b = await readBody(req); return send(res, 200, CA.add({ side: s.side, code: s.code, body: b, bad, nf })), true; }
+    if (method === 'POST' && !p[2]) {
+      const b = await readBody(req);
+      // 2026-12-15: نفس client_event_id (أو Idempotency-Key) = نفس القيد، مفيش قيد مكرر من إعادة المحاولة
+      const IDM = require('./idem'); const _ik = IDM.keyOf(req) || String((b && b.client_event_id) || '').trim().slice(0, 120); const _prv = IDM.prior(u.id, 'car-entries', _ik);
+      if (_prv) return send(res, 200, IDM.replay(_prv)), true;
+      const _out = CA.add({ side: s.side, code: s.code, body: b, bad, nf }); IDM.save(u.id, 'car-entries', _ik, _out);
+      return send(res, 200, _out), true;
+    }
     if (method === 'POST' && p[2] && p[3] === 'void') { const b = await readBody(req); return send(res, 200, CA.voidEntry({ side: s.side, code: s.code, id: p[2], reason: b.reason, bad, nf })), true; }
   }
   throw nf();
