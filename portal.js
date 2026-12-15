@@ -162,7 +162,10 @@ const bolOwned = (x, bolNo) => {   // بوليصة العميل نفسه بس �
   const code = String(bolNo || '').trim().toUpperCase();
   const own = D.db.prepare("SELECT 1 FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer WHERE 1=1 AND UPPER(b.bol_no)=? AND UPPER(COALESCE(f.client,''))=UPPER(?)").get(code, x.p.code);   // 2026-12-15: قراءة سطر واحد بعد فحص الملكية — صفوف الاختبار تتفلتر من القوايم مش من تحقق صاحب البوليصة
   if (!own) { const ex = D.db.prepare('SELECT 1 FROM bols WHERE 1=1 AND UPPER(bol_no)=?').get(code); const e = new Error(ex ? 'البوليصة دي مش على حسابك' : 'البوليصة غير موجودة'); e.status = ex ? 403 : 404; throw e; }
-  return require('./bol').getByNo(code);
+  const _b = require('./bol').getByNo(code);
+  // 2026-12-15 (قرار main): العميل يفتح البوليصة السارية بس — الملغاة 410 مش 200
+  if (_b && _b.status !== 'valid') { const e = new Error('البوليصة دي ملغاة ومش متاحة على حسابك'); e.status = 410; e.code = 'BOL_NOT_VALID'; throw e; }
+  return _b;
 };
 // 2026-12-15 (قرار محمد): المالك والوكيل يشوفوا بوالص النقلات اللي على عربياتهم بس
 const bolTruckScope = (x) => {
