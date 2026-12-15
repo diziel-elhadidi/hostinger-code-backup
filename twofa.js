@@ -36,6 +36,8 @@ const K = require('./compute');
     ['twofa_off_by', 'TEXT'],
     ['twofa_off_reason', 'TEXT'],
     ['twofa_grace_by', 'TEXT'],                    // مين منح المهلة اليدوية (شاشة الإدارة) — المهلة اليدوية بس هي اللي بتُحترم
+    ['twofa_enroll_required', 'INTEGER DEFAULT 0'],  // إلزام تفعيل مصادق لحساب بعينه عند أول دخول (قرار Main 2026-12-15)
+    ['twofa_enroll_set_at', 'TEXT'],                // وقت تفعيل الإلزام — الفرض بيبدأ من أول دخول بعده مش من الجلسة الشغالة
   ]) if (!cols.has(c)) D.db.exec(`ALTER TABLE users ADD COLUMN ${c} ${t}`);
 })();
 
@@ -128,6 +130,12 @@ function graceUntil(row, P) {
 function enforcedRow(row, P = policy()) {
   if (!row) return false;
   if (row.review_account) return false;                  // حسابات المراجعة معفية
+  // إلزام التفعيل لحساب بعينه — من أول دخول بعد تفعيل الإلزام، مش على الجلسة الشغالة، وبيسبق إعفاء المالك
+  if (row.twofa_enroll_required && !row.totp_enabled) {
+    const _set = row.twofa_enroll_set_at ? Date.parse(row.twofa_enroll_set_at) : 0;
+    const _seen = row.last_login ? Date.parse(row.last_login) : 0;
+    if (!_set || (_seen && _seen >= _set)) return true;
+  }
   if (classIn(row.role, P) !== 'mandatory') return false; // السواقين ومؤدي الخدمات: اختياري
   if (row.totp_enabled) return false;
   if (isOwnerName(row.username)) return false;            // حساب المالك ما بيتقفلش
