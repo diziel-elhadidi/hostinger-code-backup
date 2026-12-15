@@ -4,7 +4,7 @@
 const D = require('./db'); const ID = require('./identity'); const AG = require('./agent'); const S = require('./states');
 
 const ST = { pending: 'بانتظار الرد', active: 'مفعّلة', rejected: 'مرفوضة', ended: 'منتهية' };
-const SUP_TYPES = ['مورد', 'مالك فرد'];
+const SUP_TYPES = ['مورد', 'مالك فرد', 'ورثة', 'قاصر', 'جهة'];
 const MAX_PENDING = 20;
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const GENERIC = 'مفيش حساب معتمد بالبيانات دي. اطلب منه يسجّل على ديزل الأول، أو راجع الرقم.';

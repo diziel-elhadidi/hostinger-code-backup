@@ -10,7 +10,7 @@ const AP = { isApproved: (r) => require('./approve').isApproved(r) };   // مت�
 const ROLE = 'agent';
 const ST = { on: 'نشط', off: 'موقوف' };
 const TRACKS = ['استقطاب سائقين وملاك فقط', 'استقطاب ومتابعة تشغيل', 'إدارة أسطول (سيارات الغير)'];
-const SUP_TYPES = ['مورد', 'مالك فرد'];
+const SUP_TYPES = ['مورد', 'مالك فرد', 'ورثة', 'قاصر', 'جهة'];
 const DEF = { reg_fee: 500, trip_pct: 2 };
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
