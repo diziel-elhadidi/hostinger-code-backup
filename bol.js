@@ -581,7 +581,7 @@ function addDataLabels(html) {
         if (!label || /\bdata-label=/.test(attrs)) return m;
         return '<td' + attrs + ' data-label="' + attr(label) + '">' + body + '</td>';
       });
-      out = out.replace(r, rebuilt);
+      out = out.replace(r, () => rebuilt);
     }
     return out;
   });
