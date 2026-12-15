@@ -81,6 +81,17 @@ const newVerifyCode = () => {
 // إصدار بوليصة لنقلة. snapshot يتبنى في الراوت من بيانات النقلة الحية + الحقول الجديدة.
 function issue({ opCode, woCode, snapshot, isTest, issueMode, stallStage, stallReason }, username) {
   if (!opCode || !snapshot) throw new Error('MISSING_FIELDS');
+  // 2026-12-15 (مواصفة main v2 — قسم ٧): الإصدار من جوه issue() ممنوع بلقطة مسار ناقصة، وكل رفض بيتسجل
+  const _rt = (snapshot && snapshot.route) || {};
+  const _badRoute = ['from_place', 'to_place'].filter((k) => !_rt[k]);
+  if (_badRoute.length) {
+    try {
+      db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)')
+        .run(now(), username || 'system', 'bol_issue_blocked', 'bols', opCode,
+          JSON.stringify({ reasons: _badRoute.map((k) => 'route.' + k), mode: gateMode(), is_test: !!isTest, skipped: !!isTest, source: 'issue' }), null);
+    } catch (e) {}
+    if (!isTest) { const _e = new Error('BOL_ROUTE_MISSING'); _e.status = 400; throw _e; }
+  }
   try { const _S = D.getSettings() || {}; snapshot = Object.assign({}, snapshot, { terms_version: _S.terms_version || '', terms_version_date: _S.terms_version_date || '' }); } catch (e) {}   // 2026-12-11: إصدار الشروط يتسجل مع البوليصة
   // 2026-12-14 (عيب تصميم اتكشف من طباعة محمد): الفحص كان بيستثني البوالص التجريبية دايمًا،
   // فأي بوليصة تجريبية تانية على نفس النقلة كانت بتعدّي — وطلع اتنين valid على OP-2026-589.
@@ -211,6 +222,8 @@ function buildSnapshot(trip, extra) {
   // 2026-12-14 (طلب محمد عبر main): 249 نقلة مستوردة عندها from_place_id/to_place_id من غير نص المكان،
   // فالبوليصة كانت بتقول «مكان التحميل ناقص» وهي مربوطة بمكان مسجّل. بنقرا الاسم من جدول الأماكن.
   const placeNameOf = (id) => { if (!id) return null; try { const p = db.prepare('SELECT name FROM places WHERE code=? OR id=?').get(String(id), +id || -1); return (p && p.name) ? String(p.name) : null; } catch (e) { return null; } };
+  // 2026-12-15 (مواصفة main): النص الحر بيكسب — بس لو هو كود مكان موجود، بنطبع اسمه مش الكود
+  const placeText = (txt, id) => { const t = String(txt == null ? '' : txt).trim(); if (t) return placeNameOf(t) || t; return placeNameOf(id); };
 
   const C = require('./compute').supplierTotal(trip);   // EX-000032: الإجمالي الصح مش سعر الوحدة
   if (C == null) missing.push('money.C (سعر الجهة المشغلة)');
@@ -263,7 +276,7 @@ function buildSnapshot(trip, extra) {
       operator: { code: trip.supplier || null, name: req(trip.supplier_name || (supplier && supplier.name) || (trip.supplier_snap && !supplier ? trip.supplier_snap : null), 'parties.operator.name'), supplier_class: (supplier && supplier.supplier_class) || null, tax_no: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.tax_no) || null), transport_license: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.transport_license) || null) },
     },
     route: {
-      from_place: req(trip.from_place || placeNameOf(trip.from_place_id), 'route.from_place'), to_place: req(trip.to_place || placeNameOf(trip.to_place_id), 'route.to_place'),
+      from_place: req(placeText(trip.from_place, trip.from_place_id), 'route.from_place'), to_place: req(placeText(trip.to_place, trip.to_place_id), 'route.to_place'),
       // قرار محمد ١٠ ديسمبر: لو distance_km مش موجود، نقرا المسافة من km_loaded + km_empty، وبعدها من عرض السعر.
       // distance_source بيقول المسافة جاية منين — عشان تتطبع بتسميتها الصح («حسب عرض السعر»).
       ...(function () {
@@ -514,7 +527,8 @@ function gateReasons(snap, opts) {
   const vatOk = !!(vb === true || (vb && vb.ok));
   if (!vatOk) r.push('وعاء الضريبة على العمولة (قاعدة المحاسب: ١٤٪ على الإجمالي أو على العمولة)' + ((vb && vb.why) ? ' — ' + vb.why : ''));
   if (snap && snap.money && snap.money.vat_base_missing) { const _l = 'العمولة'; r.push('وعاء الضريبة المختار على النقلة (' + _l + ') والعمولة مش مسجّلة — سجّل نسبة أو مبلغ العمولة، أو غيّر وعاء الضريبة'); }
-  for (const m of (snap.missing || [])) r.push(m + ' (الأوبريشن)');
+  const MISS_AR = { 'route.from_place': 'مكان التحميل مش مسجل على العرض', 'route.to_place': 'مكان التنزيل مش مسجل على العرض' };
+  for (const m of (snap.missing || [])) r.push((MISS_AR[m] ? MISS_AR[m] + ' — ' + m : m) + ' (الأوبريشن)');
   try { if (declaredValueGateOn() && !(opts && opts.reprint) && (!snap || !snap.cargo || snap.cargo.declared_value == null)) r.push('البوليصة محتاجة القيمة المعلنة للبضاعة — اكتبها في عرض السعر أو على النقلة (الأوبريشن)'); } catch (e) {}
   return r;
 }
@@ -1002,6 +1016,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const _stallStage = String((b && b.stall_stage) || '').trim();
     const _stallReason = String((b && b.reason) || '').trim();
     const _manualOk = !!(_stallStage && _stallReason.length >= 10);   // v4: الإصدار اليدوي لما النقلة واقفة — بمرحلة وسبب مسجلين
+    if (reasons.length && gateMode() === 'block' && !_manualOk && !(superOk && why.length >= 5)) { try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, 'bol_issue_blocked', 'bols', opCode, JSON.stringify({ reasons: reasons, mode: gateMode(), is_test: !!isTest, skipped: false, source: 'route' }), null); } catch (e) {} }
     if (reasons.length && gateMode() === 'block' && !_manualOk && !(superOk && why.length >= 5)) return send(res, 400, { error: 'PRINT_GATE', warnings: snap.warnings || [], stall_required: true, stall_stages: BOL_STALL_STAGES, reasons, conditions: gateConditions(snap, _gopts), op_code: opCode, truck: trip.truck || null, can_override: superOk, can_fix: true, hint: superOk ? 'السوبر أدمن يقدر يتجاوز بكتابة سبب (5 أحرف على الأقل) في bol_override' : 'تجاوز الشروط للسوبر أدمن بس' }), true;   // bol-issue-flow: الشاشة بتبني منها قايمة تحقق
     let row;
     try { row = issue({ opCode, woCode: trip.wo_code, snapshot: snap, isTest, issueMode: _manualOk ? 'manual_stalled' : 'auto', stallStage: _stallStage || null, stallReason: _stallReason || null }, u.username); }
@@ -1182,7 +1197,7 @@ function autoIssue(opCode, opts) {
     const gopts = { lawyer_draft: !tr.approved, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(snap, trip.code) };
     const reasons = gateReasons(snap, gopts);
     const mode = gateMode();
-    if (reasons.length && mode === 'block') return { issued: false, why: 'GATE', mode: mode, reasons: reasons, conditions: gateConditions(snap, gopts) };
+    if (reasons.length && mode === 'block') { try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), opts.username || 'النظام (تلقائي)', 'bol_issue_blocked', 'bols', trip.code, JSON.stringify({ reasons: reasons, mode: mode, is_test: !!trip.is_test, skipped: false, source: 'autoIssue' }), null); } catch (e) {} return { issued: false, why: 'GATE', mode: mode, reasons: reasons, conditions: gateConditions(snap, gopts) }; }
     const isTest = !!trip.is_test || !!process.env.DZOPS_TOKEN;
     const who = opts.username || 'النظام (تلقائي)';
     const source = opts.source === 'auto-backfill' ? 'auto-backfill' : 'auto';
