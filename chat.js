@@ -476,6 +476,21 @@ async function route(ctx) {
     if (g.kind === 'agent' && who.role === 'driver') throw forbid('السواق مش طرف في قناة العميل والوكيل');
     if (!myRole && who.role !== 'ops' && who.role !== 'staff' && who.role !== 'sales') throw forbid('مالكش صلاحية على الجروب ده');
     const open = grpOpen(g);
+    if (p[4] === 'invite' && method === 'POST') {
+      if (who.role !== 'ops' && who.role !== 'staff') throw forbid('الدعوة للمحادثة من الأوبريشن');
+      let b = {}; try { b = (await readBody(req, 2000)) || {}; } catch (e) { b = {}; }
+      const want = Array.isArray(b.parties) && b.parties.length ? b.parties.map(String) : ['owner', 'agent'];
+      const ids = [];
+      const pushUsers = (partyCode, role) => { if (!partyCode) return; try { D.db.prepare('SELECT id FROM users WHERE active=1 AND party=?').all(String(partyCode)).forEach((r) => ids.push({ id: r.id, role })); } catch (e) {} };
+      if (want.indexOf('owner') >= 0) { try { require('./linking').ownersOfTruck(o.truck).forEach((pc) => pushUsers(pc, 'owner')); } catch (e) {} }
+      if (want.indexOf('agent') >= 0) { try { pushUsers(require('./linking').activeAgentOf(o.truck), 'agent'); } catch (e) {} }
+      if (!ids.length) throw bad('مفيش حساب مستخدم للمالك أو الوكيل على العربية دي');
+      const at = D.now(); let added = 0, skipped = 0;
+      const stm = D.db.prepare('INSERT INTO trip_chat_group_members(group_id,user_id,role,added_at) VALUES(?,?,?,?) ON CONFLICT(group_id,user_id) DO NOTHING');
+      for (const m of ids) { try { const r = stm.run(g.id, m.id, m.role, at); if (r.changes) added++; else skipped++; } catch (e) {} }
+      try { D.audit(u.username, 'chat_group_invite', 'operations', o.code, { gid: g.id, roles: want, added: added, already: skipped }); } catch (e) {}
+      return send(res, 200, { ok: true, gid: g.id, added: added, already: skipped, members: grpMembers(g.id).length }), true;
+    }
     if (p[4] === 'read' && method === 'POST') {
       let b = {}; try { b = (await readBody(req, 2000)) || {}; } catch (e) { b = {}; }
       return send(res, 200, { ok: true, last: gMarkRead(g, u.id, b.last) }), true;
