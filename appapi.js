@@ -74,8 +74,19 @@ function fleetView(a) {
   // الطرف بيتعمل أول ما الأسطول يتفتح، عشان زر «تسجيل عربية» يظهر
   let ownCode = L.ownParty(a.code); if (!ownCode) { try { ownCode = ensureOwnParty(a, 'system'); } catch (e) { console.error('ownParty:', e.message); } }
   const c = K.computeAll();
+  // 2026-12-15: كتالوج المحاور مرة واحدة في الرد — التطبيق مش محتاج /api/axle-configs المفتوح للأدوار الداخلية
+  const _CAT = (() => { const o = {}; try { for (const x of require('./axleload').all()) o[x.code] = x; } catch (e) {} return o; })();
+  const _TL = require('./trucklicence');
   const one = (code, ownerName) => { const t = c.maps.trk.get(code) || D.getRow('trucks', code) || {};
     const v = { code: t.code || code, plate: t.head_plate || '', type: t.type || '', status: t.status || '', approval: t.approval || 'معتمد', license_status: t.license_status || 'غير مسجل', days_left: t.days_left == null ? null : t.days_left };
+    // 2026-12-15 (قرار محمد): الرخصة شرط تشغيل — بلوك كامل لكل عربية، والحالة none لما مفيش رخصة
+    try {
+      const _row = _TL.latest(v.code);
+      v.licence = _TL.view(_row, _CAT);
+      v.payload_allowed_kg = v.licence && v.licence.payload_kg ? v.licence.payload_kg : null;
+      v.limit_source = (v.licence && v.licence.limit_source) ? 'licence' : (t.axle_config ? 'catalog' : null);
+      v.axle_config_mismatch = _TL.mismatchOf(v.code, _CAT);
+    } catch (e) { v.licence = { status: 'none', status_label: 'مش مسجلة' }; v.payload_allowed_kg = null; v.limit_source = null; v.axle_config_mismatch = null; }
     if (ownerName !== undefined) v.owner_name = ownerName; return v; };
   const managed = D.db.prepare("SELECT truck, party FROM truck_agents WHERE agent=? AND status='active' ORDER BY id DESC").all(a.code);
   const seen = new Set(managed.map(r => r.truck));
@@ -92,7 +103,7 @@ function fleetView(a) {
   const extra = D.db.prepare("SELECT * FROM trucks WHERE 1=1" + D.noTest('trucks') + " AND agent=? AND owner_phone IS NOT NULL AND owner_phone<>''").all(a.code).filter(t => !seen.has(t.code));
   const ownRows = L.ownTrucks(a.code).map(x => one(x));
   const managedRows = [...managed.map(r => one(r.truck, (partyRow(r.party) || {}).name || '')), ...extra.map(t => one(t.code, t.owner_name || ''))];
-  return { own_party: ownCode, own: ownRows, managed: managedRows, own_count: ownRows.length, managed_count: managedRows.length, note: 'عربياتك الخاصة بتتسجّل على حسابك كمورد، والباقي بتديره لملّاك.' };
+  return { own_party: ownCode, own: ownRows, managed: managedRows, own_count: ownRows.length, managed_count: managedRows.length, axle_configs: Object.keys(_CAT).map((k) => ({ code: k, title: _CAT[k].title || k, tons: _CAT[k].printed_tons != null ? _CAT[k].printed_tons : _CAT[k].tons, axles: _CAT[k].axles })), axle_config_mismatch_count: (() => { try { return _TL.mismatchCount(); } catch (e) { return null; } })(), note: 'عربياتك الخاصة بتتسجّل على حسابك كمورد، والباقي بتديره لملّاك.' };
 }
 
 // ---------- طلبات الأسعار على طرف الوكيل الخاص وعلى عربيات الملّاك اللي بيديرها ----------
