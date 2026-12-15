@@ -96,6 +96,7 @@ const PENDING_RULES = [
   { key: 'det_client', when: (o) => !!o._det_client_wait, label: 'العطلة بالساعات', who: 'موافقة العميل' },
   { key: 'qty', when: (o) => !!o._qty_wait, label: 'الكمية الفعلية بعد التحميل', who: 'اعتماد مدير التشغيل أو الحسابات' },
   { key: 'weigh', when: (o) => !!o._weigh_wait, label: 'مطابقة كمية التحميل والتفريغ', who: 'تأكيد العميل وموافقة التشغيل' },   // قرار محمد ٩ ديسمبر ٢٠٢٦: الفرق خارج السماح بيمنع القفل والفاتورة لحد موافقة التشغيل بسبب
+  { key: 'stage_review', when: (o) => !!o.stage_review_reason, label: 'مرحلة محتاجة مراجعة', who: 'التشغيل' },
   { key: 'rent', when: (o) => N(o._rent_wait) > 0, label: 'فاتورة إيجار', who: 'اعتماد الحسابات' },
   { key: 'custody', when: (o) => N(o._cu_wait) > 0, label: 'عهدة', who: 'اعتماد الحسابات' },
 ];
