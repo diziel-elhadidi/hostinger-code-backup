@@ -29,6 +29,18 @@ for i in $(seq 1 40); do
   fi
 done
 CODE=$(curl -s -m 10 -o /dev/null -w '%{http_code}' "$URL")
+# 2026-12-15 (قرار محمد): كل إقلاع يتسجّل — مين ناداه، ومن أي pid لأي pid
+SRC="${RESTART_SRC:-}"
+if [ -z "$SRC" ]; then
+  PC=$(ps -o args= -p "$PPID" 2>/dev/null | head -1)
+  case "$PC" in
+    *deploy.sh*) SRC="deploy.sh";;
+    *bash*|*sh*) SRC="manual";;
+    "") SRC="system";;
+    *) SRC="other:${PC%% *}";;
+  esac
+fi
+printf '%s src=%s old=%s new=%s http=%s app=%s\n' "$(date -u +%FT%TZ)" "$SRC" "${PID0:-none}" "${PID1:-none}" "$CODE" "$APP" >> "$HOME/private-backups-diziel/restart.log" 2>/dev/null || true
 if [ -n "$PID1" ] && [ "$PID1" != "$PID0" ] && [ "${ATE:-0}" -ge "$T0E" ] && [ "$CODE" = "200" ]; then
   echo "RESTART_VERIFIED app=$APP old=$PID0 new=$PID1 at=$AT http=200"; exit 0
 fi
