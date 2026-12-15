@@ -1683,6 +1683,8 @@ async function apiInner(req, res, url) {
   }
   if (p[0] === 'home' && method === 'GET') {   // h57: لوحة التحكم في طلب واحد مجمّع
     const out = { dashboard: dashboardFor(u, url) };
+    // 2026-12-15 (طلب محمد): عدّاد تغطية بيانات الأسطول — بيتحدّث لوحده
+    try { out.fleet_coverage = require('./axleload').coverage(); } catch (e) { out.fleet_coverage = null; }
     try { out.activities = D.db.prepare("SELECT * FROM activities WHERE remind_to=? AND done=0 AND remind_at IS NOT NULL ORDER BY remind_at LIMIT 100").all(u.id); } catch { out.activities = []; }
     // 2026-12-13: «آخر التعديلات» الحقيقية + مهامي/مهام الفريق + مشاكل الرحلات — نفس النداء الواحد للوحة
     try { out.recent_changes = D.db.prepare("SELECT id, at, user, executor, action, entity, code, task_ref, detail FROM audit WHERE action IN ('field_diff','admin_exception','guard_off_write') ORDER BY id DESC LIMIT 15").all().map(function (r) {

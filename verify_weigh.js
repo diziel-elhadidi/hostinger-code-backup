@@ -42,5 +42,9 @@ for (const t of types) {
 }
 console.log('أنواع محتاجة تركيبة محاور (مفيش لها حد ثابت في المواصفات): ' + (needsConfig.join(' · ') || 'مفيش'));
 ok(noPath.length === 0, '9) تغطية: كل ' + types.length + ' نوع له مسار حد (ثابت أو تركيبة محاور) أو استثناء', noPath.length ? 'ناقص: ' + noPath.join(' · ') : '');
+
+ok(W.typeCovered('تريلا ستارة', S) === true, '10) نوع معروف (تريلا ستارة) = له مسار حد');
+ok(W.typeCovered('أخرى', S) === false && W.typeCovered('نوع مجهول', S) === false, '11) نوع مجهول/أخرى = قفل (عيب كود)');
+ok(typeof AX.coverage === 'function' && AX.coverage().total >= 0, '12) عدّاد تغطية الأسطول شغال');
 console.log(fails ? ('RESULT FAIL ' + fails) : 'RESULT ALL_PASS');
 process.exitCode = fails ? 1 : 0;
