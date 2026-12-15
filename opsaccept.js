@@ -50,7 +50,9 @@ function truckOf(code) {
 }
 function sidesOf(t) {
   if (!t) return [];
-  return [t.supplier, t.owner1, t.owner2].map((x) => String(x || '').trim()).filter(Boolean);
+  const out = new Set();
+  for (const x of [t.supplier].concat(ownersOfTruck(t.code))) { const v = String(x || '').trim(); if (v) out.add(v); }
+  return [...out];
 }
 function isThirdParty(truckCode) { return sidesOf(truckOf(truckCode)).length > 0; }
 
