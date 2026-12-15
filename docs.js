@@ -116,7 +116,7 @@ async function route(ctx) {
             if (ag) ids.add(ag.user_id);
           }
         }
-        NT.notify([...ids], { title: 'مستند جديد على الرحلة', body: `السائق رفع (${kind}) على الرحلة ${o.code}.`, tag: 'doc-' + o.code + '-' + id });
+        NT.notify([...ids], { title: 'مستند جديد على الرحلة', title_en: 'New document on the trip', body: `السائق رفع (${kind}) على الرحلة ${o.code}.`, body_en: `Driver uploaded (${kind}) on trip ${o.code}.`, tag: 'doc-' + o.code + '-' + id });
       });
     }
     return send(res, 200, { ok: true, id }), true;

@@ -167,7 +167,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const id = Number(D.db.prepare('INSERT INTO driver_notes(operation,driver,note,at,by) VALUES(?,?,?,?,?)').run(o.code, d.code, note, D.now(), u.username).lastInsertRowid);
       D.audit(u.username, 'driver_note', 'operations', o.code, { id, note: note.slice(0, 200) });
       const NT = require('./notify');
-      NT.safe(() => { const ids = new Set(NT.staffExact(['ops_mgr', 'operations', 'admin'])); NT.notify([...ids], { title: 'ملاحظة من السواق', body: `النقلة ${o.code}: ${note.slice(0, 120)}`, url: '/staff/#/operations/' + o.code, tag: 'dnote-' + id }); });
+      NT.safe(() => { const ids = new Set(NT.staffExact(['ops_mgr', 'operations', 'admin'])); NT.notify([...ids], { title: 'ملاحظة من السواق', title_en: 'Note from the driver', body: `النقلة ${o.code}: ${note.slice(0, 120)}`, body_en: `Trip ${o.code}: ${note.slice(0, 120)}`, url: '/staff/#/operations/' + o.code, tag: 'dnote-' + id }); });
       const _out = { ok: true, id }; IDM.save(u.id, 'driver/note', _ik, _out);
       return send(res, 200, _out), true;
     }
@@ -190,7 +190,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         NT.safe(() => {
           const ids = new Set(NT.staffExact(['ops_mgr', 'admin']));
           for (const pc of [o.client, o.supplier, o._o1, o._o2].filter(Boolean)) for (const usr of D.db.prepare("SELECT id FROM users WHERE role='portal' AND active=1 AND party=?").all(pc)) ids.add(usr.id);
-          NT.notify([...ids], { title: 'تم تسليم البوليصة للعميل', body: `السائق أكّد تسليم أصل البوليصة للرحلة ${o.code}.`, tag: 'wb-' + o.code });
+          NT.notify([...ids], { title: 'تم تسليم البوليصة للعميل', title_en: 'Bill of lading delivered to the client', body: `السائق أكّد تسليم أصل البوليصة للرحلة ${o.code}.`, body_en: `The driver confirmed handing the original bill of lading to the client for trip ${o.code}.`, tag: 'wb-' + o.code });
         });
       }
       return send(res, 200, { ok: true, waybill_status: st }), true;
@@ -213,7 +213,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
             const ag = D.db.prepare('SELECT user_id FROM agents WHERE code=? AND user_id IS NOT NULL').get(agCode);
             if (ag) ids.add(ag.user_id);
           }
-          NT.notify([...ids], { title: 'تنبيه عجز وزن في الرحلة', body: `النقلة ${o.code}: التحميل ${lw} طن، التفريغ ${uw} طن (عجز ${diff} طن).`, url: '/staff/#/operations/' + o.code, tag: 'wdiff-' + o.code });
+          NT.notify([...ids], { title: 'تنبيه عجز وزن في الرحلة', title_en: 'Weight shortage alert', body: `النقلة ${o.code}: التحميل ${lw} طن، التفريغ ${uw} طن (عجز ${diff} طن).`, body_en: `Trip ${o.code}: load ${lw} t, unload ${uw} t (short by ${diff} t).`, url: '/staff/#/operations/' + o.code, tag: 'wdiff-' + o.code });
         });
       }
       return send(res, 200, { ok: true, load_weight: lw ?? null, unload_weight: uw ?? null, weight_diff: diff }), true;

@@ -209,7 +209,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
       if (reason.length > 500) throw bad('السبب طويل أوي (٥٠٠ حرف كحد أقصى)');
       const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(attId);
       if (!a || !isLic(a)) {
-        NT.safe(() => NT.notify(adminIds(), { title: 'طلب على رخصة غير مرفوعة', body: `مستند ${attId} على النقلة ${opId} — مفيش رخصة مرفوعة.`, tag: 'docnone-' + attId + '-' + opId }));
+        NT.safe(() => NT.notify(adminIds(), { title: 'طلب على رخصة غير مرفوعة', title_en: 'Request on a missing licence', body: `مستند ${attId} على النقلة ${opId} — مفيش رخصة مرفوعة.`, body_en: `Document ${attId} on trip ${opId} — no licence uploaded.`, tag: 'docnone-' + attId + '-' + opId }));
         throw nf('الرخصة غير مرفوعة على النظام — الإدارة اتبلغت');
       }
       const op = D.db.prepare('SELECT * FROM operations WHERE id=?' + D.noTest('operations')).get(opId);
@@ -220,7 +220,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
       const ow = ownerOf(a);
       const id = Number(D.db.prepare('INSERT INTO document_access_requests(operation_id,attachment_id,doc_kind,requester_id,requester_role,reason) VALUES(?,?,?,?,?,?)').run(opId, attId, String(a.kind || ''), u.id, String(u.role || ''), reason).lastInsertRowid);
       logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: attId, owner_ref: ow.ref, action: 'requested', ip });
-      NT.safe(() => NT.notify(adminIds(), { title: 'طلب فتح رخصة', body: `${u.name || u.username} طلب يفتح (${a.kind}) على النقلة ${op.code}.`, tag: 'docreq-' + id }));
+      NT.safe(() => NT.notify(adminIds(), { title: 'طلب فتح رخصة', title_en: 'Licence access request', body: `${u.name || u.username} طلب يفتح (${a.kind}) على النقلة ${op.code}.`, body_en: `${u.name || u.username} asked to open (${a.kind}) on trip ${op.code}.`, tag: 'docreq-' + id }));
       return reply(200, { ok: true, id });
     }
     if (method === 'GET') {
@@ -253,21 +253,21 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
         const ow = a ? ownerOf(a) : { driver: '' };
         const ids = new Set([r.requester_id]);
         if (ow.driver) for (const x of D.db.prepare("SELECT id FROM users WHERE party=? AND role IN ('driver','portal')").all(ow.driver)) ids.add(x.id);
-        NT.safe(() => NT.notify([...ids], { title: 'تمت الموافقة على فتح رخصة', body: `الطلب #${id} اتوافق عليه لمدة ${hours} ساعة.`, tag: 'docapp-' + id }));
+        NT.safe(() => NT.notify([...ids], { title: 'تمت الموافقة على فتح رخصة', title_en: 'Licence access approved', body: `الطلب #${id} اتوافق عليه لمدة ${hours} ساعة.`, body_en: `Request #${id} was approved for ${hours} hours.`, tag: 'docapp-' + id }));
         return reply(200, { ok: true, id, status: 'approved', expires_at: exp, hours });
       }
       if (act === 'reject') {
         if (r.status !== 'pending') throw bad('الطلب مش معلق');
         D.db.prepare("UPDATE document_access_requests SET status='rejected', decided_by=?, decided_at=datetime('now'), decision_note=? WHERE id=?").run(u.id, b.note ? String(b.note).slice(0, 300) : null, id);
         logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'rejected', ip });
-        NT.safe(() => NT.notify([r.requester_id], { title: 'طلب الرخصة اترفض', body: `الطلب #${id} اترفض${b.note ? ': ' + String(b.note).slice(0, 120) : ''}.`, tag: 'docrej-' + id }));
+        NT.safe(() => NT.notify([r.requester_id], { title: 'طلب الرخصة اترفض', title_en: 'Licence request rejected', body: `الطلب #${id} اترفض${b.note ? ': ' + String(b.note).slice(0, 120) : ''}.`, body_en: `Request #${id} was rejected${b.note ? ': ' + String(b.note).slice(0, 120) : ''}.`, tag: 'docrej-' + id }));
         return reply(200, { ok: true, id, status: 'rejected' });
       }
       if (act === 'revoke') {
         if (!['approved', 'pending'].includes(r.status)) throw bad('الطلب مش مفتوح');
         D.db.prepare("UPDATE document_access_requests SET status='revoked', revoked_by=?, revoked_at=datetime('now') WHERE id=?").run(u.id, id);
         logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'revoked', ip });
-        NT.safe(() => NT.notify([r.requester_id], { title: 'تم سحب إذن فتح الرخصة', body: `الطلب #${id} اتسحب.`, tag: 'docrev-' + id }));
+        NT.safe(() => NT.notify([r.requester_id], { title: 'تم سحب إذن فتح الرخصة', title_en: 'Licence access revoked', body: `الطلب #${id} اتسحب.`, body_en: `Request #${id} was revoked.`, tag: 'docrev-' + id }));
         return reply(200, { ok: true, id, status: 'revoked' });
       }
       throw nf();
