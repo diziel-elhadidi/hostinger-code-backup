@@ -596,6 +596,14 @@ function prepare(e, input, u, existing, opts = {}) {
     if (isAct && comp.R.operations.some(o => o.truck === full.truck && act.includes(o.status) && (!existing || o.code !== existing.code))) throw bad(`الشاحنة ${full.truck} في عملية جارية أخرى`);
     const t = comp.maps.trk.get(full.truck), d = comp.maps.drv.get(full.driver);
     const moved = !existing || full.truck !== existing.truck || full.driver !== existing.driver;   // فحص الشاحنة والسائق عند الإنشاء أو التغيير فقط، لا عند كل تعديل
+    // 2026-12-15 (قرار محمد: «احنا مش هنحرك عربيات حد»): العمليات ممنوعة من إسناد عربية عليها مالك.
+    // المفتاح مقفول افتراضيًا لأن فتحه بيقفل الإسناد على كل عربية ليها مالك لحد ما الملاك يسندوا بنفسهم.
+    const _OAO = (() => { try { return String(process.env.OWNER_ASSIGN_ONLY || '') === '1' || String((D.getSettings() || {}).owner_assign_only || '') === '1'; } catch (e) { return String(process.env.OWNER_ASSIGN_ONLY || '') === '1'; } })();
+    if (moved && _OAO && ['operations', 'ops_mgr'].indexOf(String(u.role || '')) >= 0) {
+      const _OA = require('./opsaccept');
+      const _own = (t) => !!t && _OA.sidesOf(t).length > 0;
+      if (_own(_OA.truckOf(full.truck)) || _own(existing ? _OA.truckOf(existing.truck) : null)) throw forbid('العربية دي عليها مالك — الإسناد للمالك أو وكيله بس (قرار محمد 2026-12-15)');
+    }
     if (moved) {
       if (existing && !act.includes(existing.status)) throw bad('لا يمكن تغيير الشاحنة أو السائق بعد انتهاء الرحلة');
       if (ex && t && t.supplier !== ex.supplier && (ex._slinked > 0 || ex._settled)) throw bad('النقلة عليها دفعات أو تسوية للمورد الحالي، ولا تُنقل لمورد آخر');
