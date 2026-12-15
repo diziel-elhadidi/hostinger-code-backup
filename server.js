@@ -48,15 +48,19 @@ require('./codes');   // تحميل مبكر: يجهّز جدول phone_verify �
 try { require('./axleload').ensure(); } catch (e) { console.error('axleload.ensure', e.message); }
 try { require('./legal').warnIfMissing(); } catch (e) { console.error('legal.enforceState', e.message); }   // 2026-12-15: تحذير واضح في اللوج لو مفتاح الإجبار القانوني غايب
 try { require('./combination').ensure(); } catch (e) { console.error('combination.ensure', e.message); }   // 2026-12-15: تشكيلة الرحلة (قاطرة + مقطورة)
-// 2026-12-15 (قرار main): الجداول اللي كانت بتتعمل كسول (مع أول ضغطة مستخدم) بتتوجد وقت البوت.
-// ولو واحدة فشلت، البوت ما يقلعش ويكتب السبب في اللوج — أحسن من نظام شغال بنص جداول.
-{ const _bootEns = [
-    ['truck_managers', () => require('./truckmanagers').ensure()],
-    ['driver_stage_events', () => require('./driver-stage-events').ensureSchema(D.db)],
-    ['weighmatch', () => require('./weighmatch').ensure()]
-  ];
-  for (const [_bn, _bf] of _bootEns) {
-    try { _bf(); } catch (e) { console.error('BOOT ENSURE FAILED [' + _bn + ']: ' + (e && e.message ? e.message : e)); process.exit(1); }
+// 2026-12-15 17:54 (main، رسالة «ضيف TM.ensure() وقت البوت» + مراجعة مستقلة): الجداول اللي كانت بتتعمل كسول بتتوجد وقت البوت.
+// جدول جديد على برود (truck_managers): أي فشل في إنشائه = البوت ما يقلعش، والترانزاكشن بترجع كل حاجة.
+// جداول موجودة أصلًا: التسامح صريح — سطر لوج ونكمّل، مش exit.
+{ const _newEns = [['truck_managers', () => require('./truckmanagers').ensure()]];
+  const _oldEns = [['driver_stage_events', () => require('./driver-stage-events').ensureSchema(D.db)], ['weighmatch', () => require('./weighmatch').ensure()]];
+  try {
+    D.tx(() => {
+      for (const [_nn, _nf] of _newEns) _nf();
+      for (const [_on, _of] of _oldEns) { try { _of(); } catch (e) { console.error('BOOT ENSURE TOLERATED [' + _on + ']: ' + (e && e.message ? e.message : e)); } }
+    });
+  } catch (e) {
+    console.error('BOOT ENSURE FAILED [truck_managers]: ' + (e && e.message ? e.message : e));
+    process.exit(1);
   } }
 CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
 const PORT = +process.env.PORT || 3000; const PUB = path.join(__dirname, 'public');
