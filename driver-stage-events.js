@@ -92,6 +92,8 @@ function ensureOverrideSchema(db) {
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     trip_code TEXT NOT NULL, stage TEXT NOT NULL, reason TEXT NOT NULL,
     by_user TEXT, role TEXT, at TEXT NOT NULL, created_at TEXT NOT NULL)`);
+  // 2026-12-15 (main): نسخ اشتغلت قبل الفهرس ممكن يكون فيها تكرار — ننضّف قبل الإنشاء عشان الـindex ما يفشلش.
+  db.exec('DELETE FROM stage_overrides WHERE id NOT IN (SELECT MIN(id) FROM stage_overrides GROUP BY trip_code, stage)');
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS stage_overrides_uniq ON stage_overrides(trip_code, stage)');
 }
 
@@ -433,7 +435,7 @@ async function route(ctx) {
     if (!code) throw bad('اكتب كود الرحلة');
     if (PHOTO_STAGES.indexOf(stage) < 0) throw bad('التجاوز للمراحل اللي ليها متطلبات بس: ' + PHOTO_STAGES.join(' / '));
     if (reason.length < OVERRIDE_MIN_REASON) { const e = bad('سبب التجاوز إجباري (' + OVERRIDE_MIN_REASON + ' حرف على الأقل) وبيتسجل في سجل التدقيق'); e.code = 'OVERRIDE_REASON_SHORT'; throw e; }
-    const o = D.db.prepare('SELECT code, status, stage_override_stages FROM operations WHERE code=?').get(code);
+    const o = D.db.prepare('SELECT code, status, stage_override_stages, stage_review_reason, stage_review_stage FROM operations WHERE code=?').get(code);
     if (!o) throw nf('الرحلة غير موجودة');
     if (['مقفلة مالياً', 'ملغاة'].indexOf(String(o.status || '')) >= 0) { const e = bad('النقلة ' + String(o.status || '') + ' — مفيش تجاوز عليها.'); e.code = 'OVERRIDE_CLOSED_TRIP'; throw e; }
     if (!isActive(D.db, code)) { const e = bad('الرحلة دي مش على مسار أحداث المراحل — التجاوز للمسار الجديد بس'); e.code = 'OVERRIDE_NOT_ACTIVE'; throw e; }
@@ -441,8 +443,10 @@ async function route(ctx) {
     if (already) { const e = bad('المرحلة دي اتجاوزت خلاص — مفيش تجاوز تاني'); e.code = 'OVERRIDE_EXISTS'; throw e; }
     // 2026-12-15 (main، مراجعة): التجاوز لمرحلة ناقصة فعلًا بس — مش علَم على مرحلة مكتملة.
     const ex0 = stageExtras(D.db, code);
-    if (!ex0.incomplete[stage]) { const e = bad('المرحلة دي مش ناقصة — مفيش حاجة تتجاوز عليها'); e.code = 'OVERRIDE_STAGE_COMPLETE'; throw e; }
-    const stamp = new Date().toISOString();
+    // 2026-12-15 (main، مراجعة): الحجب مش صور بس — سبب المراجعة (حتت وزن/وحدات/عهدة) بيحجب المرحلة كمان.
+    const blocked = !!ex0.incomplete[stage] || (String(o.stage_review_stage || '') === stage && !!o.stage_review_reason);
+    if (!blocked) { const e = bad('المرحلة دي مش محجوبة — مفيش حاجة تتجاوز عليها'); e.code = 'OVERRIDE_STAGE_COMPLETE'; throw e; }
+    const stamp = D.now();
     const list = String(o.stage_override_stages || '').split(',').map((x) => x.trim()).filter(Boolean);
     if (list.indexOf(stage) < 0) list.push(stage);
     let added = 0;
