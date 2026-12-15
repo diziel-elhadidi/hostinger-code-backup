@@ -180,9 +180,9 @@ function baseline(D, K, opts) {
   const test = opts.include_test ? '' : ' AND (is_test IS NULL OR is_test=0)';
   let rows = [], firstM = '';
   try {
-    rows = D.db.prepare(`SELECT category, SUM(amount) AS total, COUNT(*) AS n FROM expenses WHERE 1=1${D.noTest('expenses')}
+    rows = D.db.prepare(`SELECT category, SUM(amount) AS total, COUNT(*) AS n FROM expenses
       WHERE status='معتمد' AND date >= ? AND date < ?${test} GROUP BY category ORDER BY total DESC`).all(from, to);
-    const f = D.db.prepare(`SELECT MIN(date) AS d FROM expenses WHERE 1=1${D.noTest('expenses')} AND status='معتمد' AND date >= ? AND date < ?${test}`).get(from, to);
+    const f = D.db.prepare(`SELECT MIN(date) AS d FROM expenses WHERE status='معتمد' AND date >= ? AND date < ?${test}`).get(from, to);
     firstM = monthOf(f && f.d);
   } catch { rows = []; }
   // عدد الشهور اللي بنقسم عليها: من أول شهر فيه مصروف لحد الشهر الحالي، بحد أقصى نافذة الفحص
