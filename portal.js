@@ -403,11 +403,12 @@ function requestView(f, perms, c, owner) {
   Object.assign(r, cancelInfo(f, c));   // بند ٥: هل الطلب لسه في فترة السماح؟
   return r;
 }
-function context(u) { const c = K.computeAll(); const p = c.maps.par.get(u.party); if (!p) { const _pc = String(u.party || '').trim(); if (_pc) throw Object.assign(new Error('حسابك مش مربوط بطرف في النظام (كود ' + _pc + ') — كلّم الدعم عشان يظبطوا الحساب.'), { status: 409, extra: { code: 'ACCOUNT_NOT_LINKED', party: _pc } }); return null; } return { c, p, kind: kindOf(p), perms: permsOf(u) }; }
+function context(u) { const c = K.computeAll(); let _ap = u.party; try { _ap = require('./roles').activeParty(u) || u.party; } catch (e) {} const p = c.maps.par.get(_ap); if (!p) { const _pc = String(u.party || '').trim(); if (_pc) throw Object.assign(new Error('حسابك مش مربوط بطرف في النظام (كود ' + _pc + ') — كلّم الدعم عشان يظبطوا الحساب.'), { status: 409, extra: { code: 'ACCOUNT_NOT_LINKED', party: _pc } }); return null; } return { c, p, kind: kindOf(p), perms: permsOf(u) }; }
 
 function home(u) {
   const x = context(u); if (!x) return null; const { c, p, kind, perms } = x; const S = c.S; const ops = mineOps(c, p.code, kind); const month = c.today.slice(0, 7); const mineTruck = require('./linking').ownerTruckSet(p.code);
-  const out = { party: { code: p.code, name: p.name, type: p.type }, kind, perms, company: { name: S.company_name, whatsapp: S.emergency_whatsapp || '' }, settings: { unload_papers_required: S.unload_papers_required !== false, unload_papers_courier_cost: Number(String(S.unload_papers_courier_cost || 0).toString().replace(/[^0-9.]/g, '')) || 0, cancel_whatsapp: S.cancel_whatsapp || '', emergency_whatsapp: S.emergency_whatsapp || S.company_phone || '', eta_factor: Number(String(S.eta_factor || '').replace('%','')) || 2.5, expense_per_km: Number(String(S.expense_per_km || '').replace('%','')) || 0, unit_weight_ton: Number(String(S.unit_weight_ton || '').replace('%','')) || null },   // بند ٥: رقم واتساب الإلغاء من الإعدادات (ولو مش متسجل بنستخدم رقم الشركة)
+  const _RV = (() => { try { return require('./roles').view(u); } catch (e) { return { active_party: p.code, roles: [] }; } })();
+  const out = { party: { code: p.code, name: p.name, type: p.type }, kind, party_role: (() => { try { return require('./roles').partyRoleOf(p); } catch (e) { return kind; } })(), active_party: _RV.active_party, roles: _RV.roles, perms, company: { name: S.company_name, whatsapp: S.emergency_whatsapp || '' }, settings: { unload_papers_required: S.unload_papers_required !== false, unload_papers_courier_cost: Number(String(S.unload_papers_courier_cost || 0).toString().replace(/[^0-9.]/g, '')) || 0, cancel_whatsapp: S.cancel_whatsapp || '', emergency_whatsapp: S.emergency_whatsapp || S.company_phone || '', eta_factor: Number(String(S.eta_factor || '').replace('%','')) || 2.5, expense_per_km: Number(String(S.expense_per_km || '').replace('%','')) || 0, unit_weight_ton: Number(String(S.unit_weight_ton || '').replace('%','')) || null },   // بند ٥: رقم واتساب الإلغاء من الإعدادات (ولو مش متسجل بنستخدم رقم الشركة)
     summary: { total: ops.length, need_ok: kind === 'client' && perms.approve_truck ? ops.filter(o => o.status === 'جاري التنفيذ' && o.client_ok && o.client_ok !== 'موافق').length : 0, active: ops.filter(o => ACTIVE.includes(o.status)).length, delivered_month: ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && (o.delivery_date || '').startsWith(month)).length, weight_alerts: ops.filter(o => o.weight_diff != null && o.weight_diff > 0).length },
     shipments: ops.slice(0, 150).map(o => { const s = shipment(c, o, kind, perms); if (s.live) { try { s.path = TR.pathOf(o.code); } catch (e) { s.path = []; } } return s; }) };   // 2026-12-08: خط سير كل عربية على خريطة العميل
   // 2026-12-15 (قرار محمد): إعدادات البيانة تبان في البوابة — التطبيق يعرضها من غير ما يكتبها بإيده
@@ -677,6 +678,18 @@ async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] === 'portal' && await require('./dwell').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: العطلة — تأكيد العميل وقراءة الحالة
   if (p[0] === 'portal' && await require('./weigh').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: الميزان
+
+  if (p[0] === 'portal' && p[1] === 'role' && !p[2]) {   // 2026-12-15 (قرار محمد): تبديل الدور النشط على الجلسة
+    if (u.role !== ROLE) throw forbid('هذه الصفحة لحسابات الأطراف فقط');
+    if (method === 'GET') return send(res, 200, Object.assign({ ok: true }, require('./roles').view(u))), true;
+    if (method !== 'POST') throw bad('استخدم POST لتبديل الدور.');
+    const b = (await readBody(req, 2000)) || {};
+    try {
+      const hit = require('./roles').setActive(u, b.party, b.party_role);
+      const v = require('./roles').view(u);
+      return send(res, 200, { ok: true, active_party: v.active_party, party_role: hit.party_role, kind: hit.kind, party: { code: hit.party, name: hit.name }, roles: v.roles, message: 'بقى الدور النشط: ' + hit.name + '. الشاشات هتتغير على الدور ده، وترجع لأي دور تاني من نفس الزرار.' }), true;
+    } catch (e) { if (e.status === 403) throw forbid(e.message); throw bad(e.message); }
+  }
 
   if (p[0] === 'portal') {
     if (u.role !== ROLE) throw forbid('هذه الصفحة لحسابات الأطراف فقط');
