@@ -119,8 +119,8 @@ function procsCheck(appDir) {
 
 function orphansCheck(D) {
   try {
-    const rows = D.db.prepare("SELECT u.party AS code, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND COALESCE(u.is_test,0)=0 AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party) GROUP BY u.party ORDER BY accounts DESC").all();
-    const offers = D.db.prepare("SELECT COUNT(*) AS n FROM offers o WHERE COALESCE(o.client,'')<>'' AND COALESCE(o.is_test,0)=0 AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=o.client)").get().n;
+    const rows = D.db.prepare("SELECT u.party AS code, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND COALESCE(u.is_test,0)=0 AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party) AND NOT EXISTS (SELECT 1 FROM drivers d WHERE d.code=u.party) GROUP BY u.party ORDER BY accounts DESC").all();
+    const offers = D.db.prepare("SELECT COUNT(*) AS n FROM offers o WHERE COALESCE(o.client,'')<>'' AND COALESCE(o.is_test,0)=0 AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=o.client) AND NOT EXISTS (SELECT 1 FROM drivers d WHERE d.code=o.client)").get().n;
     return { status: (rows.length || offers) ? 'warn' : 'up', orphan_party_codes: rows.length, accounts: rows.reduce((z, r) => z + Number(r.accounts || 0), 0), orphan_offer_clients: offers, codes: rows };
   } catch (e) { return { status: 'warn', error: 'orphans: ' + (e && e.message) }; }
 }
