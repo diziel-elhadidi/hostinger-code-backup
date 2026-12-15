@@ -2798,7 +2798,7 @@ function creditBox(row) {   // 2026-12-07 (محمد): بلوك الآجل/الق
     h('div', { class: 'det-line' }, h('span', {}, 'نوع السداد: ', h('b', {}, row.credit_kind || 'مش محدد')), h('span', {}, 'ميعاد الصرف: ', h('b', {}, row.pay_due_date ? fmtDate(row.pay_due_date) : 'مش محدد'))),
     canEdit ? h('div', { class: 'att-up' }, kind, due, save, msg) : null,
     h('small', { class: 'muted' }, 'الآجل والقسط بيتحددوا من الستاف. العميل بيشوف طريقة الدفع العادية بس، ومش شايف البلوك ده ولا قيمته.'));
-  // 2026-12-11 (EX-000057): جدول السداد — ٢٠٪ عند التعاقد / ٥٠٪ بعد التحميل / الباقي قبل التفريغ
+  // 2026-12-11 (EX-000057): جدول السداد — ١٠٪ عربون / ٦٠٪ عند التحميل / ٣٠٪ عند التفريغ (المصدر: paysched)
   const sched = row.pay_schedule ? h('div', { class: 'tl' },
     h('h4', {}, 'جدول السداد'),
     h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, row.pay_schedule.parts.map((p) => h('div', { style: 'border:1px solid #e3e9f0;border-radius:8px;padding:8px 12px;min-width:130px' },
