@@ -96,41 +96,65 @@ function addPart({ op: opCode, side, gross, tare, photo, at, by }) {
   return { ok: true, part_id: id, side: sd, seq, net_kg: net, totals: totals(o.code), warn: tm.warn || null, ticket: t };
 }
 
-// الحد القانوني: مقارنة بمجموع التحميل
+// الحد القانوني (2026-12-15، قرار محمد): الأساس = الوزن الإجمالي (فارغ + حمولة)، والحد من تركيبة المحاور
+// ← رخصة العربية ← نوع العربية. العربيات الخفيفة حدها الوزن الإجمالي في الرخصة. مفيش حد = قفل، مش سماح.
+const LIGHT_TYPES = ['دينا', 'نقل ربع', 'ديل', 'جامبو', 'جامبو NPR 7000', 'جامبو NQR 8000', 'جامبو QMR 5200'];
+const NO_LIMIT_EXEMPT = ['رأس', 'ونش / رافعة', 'أخرى'];
+function isLightType(name) { const n = String(name || '').trim(); return LIGHT_TYPES.some((t) => n === t || n.indexOf(t) === 0); }
+function legalLimit(o, S, M) {
+  let tr = null;
+  try { tr = D.db.prepare('SELECT code,gross_kg,empty_kg,type,axle_config FROM trucks WHERE code=?').get(String((o && o.truck) || '')); } catch (e) { tr = null; }
+  const typeName = String((tr && tr.type) || (o && o.truck_type) || '').trim();
+  const light = isLightType(typeName);
+  let sp = null; try { sp = (M.truckSpecs(S.lists) || {})[typeName] || null; } catch (e) { sp = null; }
+  let empty = null;
+  if (tr && Number(tr.empty_kg) > 0) empty = Number(tr.empty_kg);
+  else if (sp && Number(sp.empty_kg) > 0) empty = Number(sp.empty_kg);
+  let gross = null, src = null, cfg = null;
+  try {
+    const AX = require('./axleload');
+    if (tr && tr.axle_config) { const c = AX.resolve(tr.axle_config); if (c) { const tons = c.effective_tons != null ? c.effective_tons : c.printed_tons; if (Number(tons) > 0) { gross = Math.round(Number(tons) * 1000); src = 'axle_config'; cfg = c.code; } } }
+  } catch (e) {}
+  if (!gross && tr && Number(tr.gross_kg) > 0) { gross = Math.round(Number(tr.gross_kg)); src = 'truck_license'; }
+  if (!gross && !light && sp && Number(sp.gross_kg) > 0) { gross = Number(sp.gross_kg); src = 'truck_type_spec'; }
+  return { gross_kg: gross, empty_kg: empty, basis_src: src, axle_config: cfg, type_name: typeName, is_light: light, has_spec_gross: !!(sp && Number(sp.gross_kg) > 0) };
+}
+
 function limitCheck(opCode) {
   const o = opOf(opCode); if (!o) return null;
   const t = totals(opCode);
-  const loadKg = t.load_kg; if (!(loadKg > 0)) return { ok: true, why: 'مفيش وزن تحميل مسجّل لسه.' };
+  const loadKg = t.load_kg; if (!(loadKg > 0)) return { ok: true, band: 'no_weight', blocked: false, why: 'مفيش وزن تحميل مسجّل لسه.', why_en: 'No load weight recorded yet.' };
   const S = D.getSettings() || {};
   const M = require('./meta');
-  // 2026-12-15: الحد من رخصة العربية نفسها الأول (gross − empty)، ونوع العربية بديل
-  let allowedKg = null, basisSrc = null;
-  try {
-    const tr = D.db.prepare("SELECT code,gross_kg,empty_kg,type FROM trucks WHERE code=?").get(String(o.truck || ""));
-    if (tr && Number(tr.gross_kg) > 0 && Number(tr.empty_kg) > 0) { allowedKg = Math.round(Number(tr.gross_kg) - Number(tr.empty_kg)); basisSrc = "truck_license"; }
-  } catch (e) {}
-  if (!allowedKg) {
-    const specs = M.truckSpecs(S.lists);
-    const sp = specs[String(o.truck_type || "").trim()] || null;
-    if (sp && Number(sp.max_load_kg) > 0) { allowedKg = Number(sp.max_load_kg); basisSrc = "truck_type_spec"; }
-  }
-  if (!allowedKg) return { ok: true, why: "مفيش حد قانوني للعربية دي (لا رخصة فيها gross/empty ولا نوع معروف). كمّل بيانات العربية من «أسطولي» عشان المقارنة تشتغل." };
-  const tolPct = Number(S.load_tolerance_pct == null ? 30 : S.load_tolerance_pct);
-  const freePct = Number(S.load_free_pct == null ? 5 : S.load_free_pct);
-  const feePerTon = Number(S.load_over_fee_egp == null ? 35 : S.load_over_fee_egp);
-  const overKg = r2(loadKg - allowedKg);
-  const overPct = Math.round((overKg / allowedKg) * 10000) / 100;
-  const maxKg = Math.round(allowedKg * (1 + tolPct / 100));
-  const overTons = r2(overKg / 1000);
-  const freeTons = r2(allowedKg * freePct / 100 / 1000);
-  const paidTons = overKg > 0 ? r2(Math.max(0, overTons - freeTons)) : 0;
-  const fee = r2(paidTons * feePerTon);
-  let message = null;
-  if (overKg > 0) {
-    message = 'الوزن ' + r2(loadKg / 1000) + ' طن والحد ' + r2(allowedKg / 1000) + ' — زيادة ' + overPct + '%.' +
-      (overPct > tolPct ? ' فوق الحد المسموح (' + tolPct + '%). قلّل الحمولة أو قسّمها على عربية تانية.' : ' المستحق ' + feePerTon + ' جنيه × ' + paidTons + ' طن = ' + fee + ' جنيه. ادفع الفرق أو قلّل الحمولة.');
-  }
-  return { ok: !(overKg > 0), basis: 'weigh_parts_sum', allowed_basis: basisSrc, load_kg: loadKg, allowed_kg: allowedKg, max_allowed_kg: maxKg, over_kg: overKg, over_pct: overPct, over_tons: overTons, free_tons: freeTons, paid_tons: paidTons, fee_egp: fee, fee_per_ton: feePerTon, tolerance_pct: tolPct, message };
+  const L = legalLimit(o, S, M);
+  const truckTxt = L.type_name ? ' (' + L.type_name + ')' : '';
+  if (!L.gross_kg) return { ok: false, band: 'no_legal_limit', blocked: true, basis: 'no_legal_limit', allowed_basis: null, load_kg: loadKg,
+    message: 'مفيش حد قانوني معروف للعربية دي' + truckTxt + '. مش هنقول إن الوزن سليم من غير حد. اختار تركيبة المحاور من «أسطولي» أو سجّل الوزن الإجمالي من الرخصة.',
+    message_en: 'No legal weight limit is known for this truck. Set the axle configuration in My Fleet or record the licence gross weight; the load cannot be approved without a limit.' };
+  if (!(L.empty_kg > 0)) return { ok: false, band: 'no_tare', blocked: true, basis: 'no_tare', allowed_basis: L.basis_src, load_kg: loadKg, allowed_kg: null, gross_allowed_kg: L.gross_kg,
+    message: 'الوزن الإجمالي المسموح ' + r2(L.gross_kg / 1000) + ' طن، بس الوزن الفارغ للعربية مش مسجّل — من غير الفارغ مش بنعرف الحمولة المسموحة. سجّل الوزن الفارغ في «أسطولي».',
+    message_en: 'The gross limit is ' + r2(L.gross_kg / 1000) + ' t, but the truck empty weight is missing, so the allowed cargo cannot be computed. Record the empty weight in My Fleet.' };
+  // محرّك واحد: axleload.assess هو اللي بيحدد السلّم والغرامة. مفيش حساب تاني هنا.
+  const AX = require('./axleload');
+  const grossKg = r2(L.empty_kg + loadKg);
+  const allowedKg = r2(L.gross_kg - L.empty_kg);
+  const A = AX.assess(Math.round(grossKg * 1000), Math.round(L.gross_kg * 1000));
+  const tolPct = A.allow_pct, freePct = A.grace_pct, feePerTon = A.fee_per_ton;
+  const overKg = A.over_kg, overPct = A.over_pct, maxKg = Math.round(A.block_limit_kg);
+  const overTons = A.over_tons;
+  const freeTons = r2((A.grace_limit_kg - A.limit_kg) / 1000);
+  const paidTons = A.band === 'fine' ? A.over_tons : 0;
+  const fee = A.fee_egp;
+  const band = A.band;
+  const head = 'الإجمالي ' + r2(grossKg / 1000) + ' طن (فارغ ' + r2(L.empty_kg / 1000) + ' + حمولة ' + r2(loadKg / 1000) + ') والحد ' + r2(L.gross_kg / 1000) + ' طن';
+  let message, messageEn;
+  if (band === 'ok') { message = head + ' — داخل الحد. الحمولة المسموحة ' + r2(allowedKg / 1000) + ' طن.'; messageEn = 'Gross ' + r2(grossKg / 1000) + ' t within the ' + r2(L.gross_kg / 1000) + ' t limit. Allowed cargo ' + r2(allowedKg / 1000) + ' t.'; }
+  else if (band === 'grace') { message = head + ' — زيادة ' + overPct + '% لحد ' + freePct + '%: مسموح بدون غرامة.'; messageEn = 'Gross over the limit by ' + overPct + '%, within the ' + freePct + '% free band: allowed with no fee.'; }
+  else if (band === 'fine') { message = head + ' — زيادة ' + overPct + '%. المستحق ' + feePerTon + ' جنيه × ' + paidTons + ' طن = ' + fee + ' جنيه. ادفع الفرق أو قلّل الحمولة.'; messageEn = 'Gross over the limit by ' + overPct + '%. Fee ' + feePerTon + ' EGP x ' + paidTons + ' t = ' + fee + ' EGP. Pay the difference or reduce the load.'; }
+  else { message = head + ' — زيادة ' + overPct + '% فوق السقف المسموح (' + tolPct + '%): ممنوع التحرك. قلّل الحمولة أو قسّمها على عربية تانية.'; messageEn = 'Gross over the limit by ' + overPct + '%, above the ' + tolPct + '% ceiling: not allowed to move. Reduce the load or split it across trucks.'; }
+  return { ok: !(overKg > 0), band, blocked: band === 'block', basis: 'gross_vehicle_weight', allowed_basis: L.basis_src, axle_config: L.axle_config, is_light: L.is_light,
+    load_kg: loadKg, empty_kg: L.empty_kg, gross_kg: grossKg, gross_allowed_kg: L.gross_kg, allowed_kg: allowedKg, max_allowed_kg: maxKg,
+    over_kg: overKg, over_pct: overPct, over_tons: overTons, free_tons: freeTons, paid_tons: paidTons, fee_egp: fee, fee_per_ton: feePerTon, tolerance_pct: tolPct, free_pct: freePct, message, message_en: messageEn };
 }
 
 // اقتراح العميل لوزن تاني
@@ -207,4 +231,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { ensure, route, addPart, totals, syncTicket, limitCheck, propose, driverDecide, ticketOf, partsOf, SIDES };
+module.exports = { ensure, route, addPart, totals, syncTicket, limitCheck, propose, driverDecide, ticketOf, partsOf, SIDES, legalLimit, LIGHT_TYPES, NO_LIMIT_EXEMPT };
