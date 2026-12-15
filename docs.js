@@ -34,7 +34,7 @@ function tripsOf(c, who) {   // الرحلات المعتمدة اللي الط�
 // القائمة كلها: [{ id, group, kind, name, note, at, size }] مع اسم المجموعة اللي هتظهر في التطبيق
 function listFor(who) {
   const c = K.computeAll(); const out = []; const seen = new Set();
-  const push = (group, list, filter) => { for (const a of list) { if (filter && !filter(a)) continue; if (seen.has(a.id)) continue; seen.add(a.id); out.push({ id: a.id, group, kind: a.kind || KIND.other, name: a.name, note: a.note || '', at: a.created_at, size: a.size || null }); } };
+  const push = (group, list, filter) => { for (const a of list) { if (filter && !filter(a)) continue; if (seen.has(a.id)) continue; seen.add(a.id); out.push({ id: a.id, group, kind: a.kind || KIND.other, name: a.name, note: a.note || '', at: a.created_at, size: a.size || null, entity: a.entity || null, ref_code: a.ref_code || null }); } };   // 2026-12-15: العارض محتاج السجل المرجعي عشان يطبق المصفوفة على القايمة
   const trips = tripsOf(c, who);
   // ملفي أنا
   if (who.kind === 'driver') push('مستنداتي', rows('drivers', [who.code]));
