@@ -47,6 +47,21 @@ const tripView = (c, o, pl) => { const of_ = c.maps.off.get(o.offer) || {}; cons
   return { code: o.code, truck: o.truck || '', truck_plate: ((c && c.maps && c.maps.trk && c.maps.trk.get(o.truck)) || {}).head_plate || '', start_date: o.start_date, from_place: o.from_place || '', to_place: o.to_place || '', from_place_name: (_fp && _fp.name) || o.from_place || '', to_place_name: (_tp && _tp.name) || o.to_place || '', from_lat: _fp && _fp.lat != null ? _fp.lat : null, from_lng: _fp && _fp.lng != null ? _fp.lng : null, to_lat: _tp && _tp.lat != null ? _tp.lat : null, to_lng: _tp && _tp.lng != null ? _tp.lng : null, cargo: of_.cargo || '', tons: o.tons ?? of_.tons ?? null, plate: o.plate || '', status: st, stage: i, stage_no: dno, stage_index: didx, driver_stages: dlist, cancelled: o.status === 'ملغاة', next: i >= 0 && i < STAGES.length - 1 ? STAGES[i + 1] : null, delivery_date: o.delivery_date || null, pod: o._pod || 0, can_pod: podOk(o), waiting_client: !!(o.client_ok && o.client_ok !== 'موافق'),
     has_custody: (o.has_custody === 'نعم' || +o.c_custody > 0 || +o.s_custody > 0) ? 'نعم' : 'لا', custody_required: custReq(o), custody_confirmed: custOk(o), custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (o.need_waybill === 'نعم' ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null,
     det: K.detView(o, 'supplier', false, true), calc: K.calcView(o) }; };
+// 2026-12-16 (main): بيانات حساب السواق بنفس شكل portal/me بالحرف — التطبيق بيقرا profile/party/security
+// فمش بيفرق بين المسارين، والسواق مالوش صف في parties فمسار البوابة بيرفضه.
+function driverMe(u) {
+  const c = K.computeAll();
+  const d = c.maps.drv.get(myDriver(u)) || {};
+  const ur = D.db.prepare('SELECT name,username,phone,email,last_login,totp_enabled FROM users WHERE id=?').get(u.id) || {};
+  const sess = D.db.prepare('SELECT COUNT(*) c FROM sessions WHERE user_id=? AND expires>?').get(u.id, Date.now()).c;
+  return {
+    profile: { name: ur.name || d.name || '', username: ur.username || u.username, phone: ur.phone || d.phone || '', email: ur.email || '', address: d.address || '', contact: '' },
+    party: { name: d.name || '', code: d.code || String(u.party || ''), kind: 'driver', verified: String(d.approval || '') === 'معتمد', approval: d.approval || '' },
+    social: { facebook: '', instagram: '', linkedin: '', whatsapp: '' },
+    security: { last_login: ur.last_login || null, twofa: !!ur.totp_enabled, sessions: sess }
+  };
+}
+
 function context(u) { const c = K.computeAll(); const d = c.maps.drv.get(myDriver(u)); if (!d) return null; const ops = c.R.operations.filter(o => o.driver === d.code && AP.isApproved(o)).sort((a, b) => (b.start_date || '').localeCompare(a.start_date || '') || b.id - a.id); return { c, d, ops, cur: (ops.find(o => TR.ACTIVE.includes(o.status) && (!o.client_ok || o.client_ok === 'موافق')) || ops.find(o => TR.ACTIVE.includes(o.status)) || null) }; }   // PH-19: رحلة مستنية موافقة العميل ما تقفلش باقي رحلات السائق (كانت أحدث رحلة هي اللي بتتحدد وبتمنع الباقي)
 const accRow = (r) => ({ id: r.id, username: r.username, active: !!r.active, must_change: !!r.must_change, last_login: r.last_login || null, created_at: r.created_at });
 
@@ -68,6 +83,9 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   const OA = require('./opsaccept');
   if (p[0] === 'driver') {
     if (!myDriver(u)) throw forbid('هذه الصفحة لحسابات السائقين فقط'); const x = context(u); if (!x) throw nf('السائق المرتبط بالحساب غير موجود'); const { c, d, ops, cur } = x;
+    // 2026-12-16 (main): بيانات السواق وأجهزته — بنفس شكل portal/me وportal/sessions
+    if (method === 'GET' && !p[2] && p[1] === 'me') return send(res, 200, driverMe(u)), true;
+    if (method === 'GET' && !p[2] && p[1] === 'sessions') return send(res, 200, require('./devices').list(u.id, u.token)), true;
     if (p[1] === 'ops' && p[2] && p[3] === 'accept' && method === 'POST') {   // قبول/رفض السواق للرحلة (قرار محمد 2026-12-07)
       let ba = {}; try { ba = (await readBody(req, 4000)) || {}; } catch (e) { ba = {}; }
       try { const ra = OA.decideDriver(u, d.code, String(p[2]).trim(), ba.ok === true, ba.note); return send(res, 200, ra), true; }
@@ -448,4 +466,4 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   }
   return false;
 }
-module.exports = { route, ROLE, canManage };
+module.exports = { route, ROLE, canManage, driverMe };
