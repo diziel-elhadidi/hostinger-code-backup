@@ -3105,7 +3105,7 @@ try { require('./licalert').start(); log('licalert: started'); } catch (e) { log
     try { require(m).start(); log(n + ': started'); } catch (e) { log(n + ' ERR ' + e.message); console.error('bg ' + n, e.message); }
   }
   try { setInterval(() => { require('./payreview').tick().catch(() => {}); }, 15 * 60 * 1000).unref(); log('payreview: timer'); } catch (e) { log('payreview ERR ' + e.message); }
-  try { const _sos = () => { try { const r = require('./drvsos').sweep(); if (r.escalated.length || r.stale.length) log('sos sweep ' + JSON.stringify(r)); } catch (e) { log('sos sweep ERR ' + e.message); } }; setTimeout(_sos, 20000).unref(); setInterval(_sos, 60000).unref(); log('drvsos: timer'); } catch (e) { log('drvsos ERR ' + e.message); }
+  try { const _sos = () => { try { const r = require('./drvsos').sweep(); if (r.stage1.length || r.stage2.length || r.stale.length) log('sos sweep ' + JSON.stringify(r));   // 2026-12-15: sweep بيرجّع stage1/stage2/stale — escalated مش موجودة } catch (e) { log('sos sweep ERR ' + e.message); } }; setTimeout(_sos, 20000).unref(); setInterval(_sos, 60000).unref(); log('drvsos: timer'); } catch (e) { log('drvsos ERR ' + e.message); }
 }
 startBackground();
 module.exports = { server };
