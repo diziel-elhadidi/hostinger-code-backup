@@ -83,12 +83,23 @@ function issue({ opCode, woCode, snapshot, isTest, issueMode, stallStage, stallR
   if (!opCode || !snapshot) throw new Error('MISSING_FIELDS');
   // 2026-12-15 (مواصفة main v2 — قسم ٧): الإصدار من جوه issue() ممنوع بلقطة مسار ناقصة، وكل رفض بيتسجل
   const _rt = (snapshot && snapshot.route) || {};
-  const _badRoute = ['from_place', 'to_place'].filter((k) => !_rt[k]);
+  const _tk = (snapshot && snapshot.truck) || {};
+  const _tdv = _tk.driver || {};
+  const _mn = (snapshot && snapshot.money) || {};
+  const _badRoute = [];
+  if (!_rt.from_place) _badRoute.push('route.from_place');
+  if (!_rt.to_place) _badRoute.push('route.to_place');
+  // 2026-12-15 (مراجعة main): بوليصة من غير لوحة أو سواق أو رخصة سارية مش مستند قانوني
+  if (!String(_tk.plate || '').trim()) _badRoute.push('truck.plate');
+  if (!String(_tdv.name || '').trim()) _badRoute.push('driver');
+  const _lic = String(_tdv.license_no || '').trim();
+  if (!_lic || (/^TEST-/i.test(_lic) && !isTest)) _badRoute.push('licence');
+  if (_mn.client_total == null) _badRoute.push('money.client_total');
   if (_badRoute.length) {
     try {
       db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)')
         .run(now(), username || 'system', 'bol_issue_blocked', 'bols', opCode,
-          JSON.stringify({ reasons: _badRoute.map((k) => 'route.' + k), mode: gateMode(), is_test: !!isTest, skipped: !!isTest, source: 'issue' }), null);
+          JSON.stringify({ reasons: _badRoute, mode: gateMode(), is_test: !!isTest, skipped: !!isTest, source: 'issue' }), null);
     } catch (e) {}
     if (!isTest) { const _e = new Error('BOL_ROUTE_MISSING'); _e.status = 400; throw _e; }
   }
