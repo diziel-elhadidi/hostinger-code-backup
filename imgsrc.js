@@ -107,7 +107,7 @@ const EN = {
 function limits() {
   let S = {}; try { S = D.getSettings() || {}; } catch (e) { S = {}; }
   const n = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d);
-  return { evMb: n(S.evidence_max_mb, 8), evPx: n(S.evidence_max_px, 4096), chatMb: n(S.chat_photo_max_mb, 4), chatPx: n(S.chat_photo_max_px, 2048) };
+  return { evMb: n(S.evidence_max_mb, 2), evPx: n(S.evidence_max_px, 2000), chatMb: n(S.chat_photo_max_mb, 2), chatPx: n(S.chat_photo_max_px, 2000) };
 }
 function dims(abs) {
   try { const r = spawnSync('/usr/bin/gm', ['identify', '-format', '%w %h', abs], { timeout: 15000 }); const m = String((r && r.stdout) || '').trim().split(/\s+/); const w = +m[0], h = +m[1]; return (w > 0 && h > 0) ? { w, h } : null; } catch (e) { return null; }

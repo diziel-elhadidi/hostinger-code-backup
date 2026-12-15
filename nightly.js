@@ -71,6 +71,10 @@ function prune() {   // آخر 14 يوم + أقدم نسخة من كل أسبو�
   [...weeks.entries()].sort((a, b) => b[0].localeCompare(a[0])).slice(0, WEEKLY).forEach(([, f]) => keep.add(f)); let n = 0; for (const f of fl) if (!keep.has(f)) { try { require('./actionlog').purgeFileSafe(path.join(BX.DIR, f), 'دوران النسخ الأسبوعية — الاحتفاظ بآخر ' + WEEKLY, { by: 'system', role: 'system' }); n++; } catch {} } return n;
 }
 let running = false;
+// 2026-12-15 (قرار محمد): مسح الصور المنتهية — dry-run افتراضيًا، وسطر واحد في اللوج بالنتيجة
+async function imgRetention() {
+  try { const R = require('./imgretain'); const out = R.run(); return out; } catch (e) { try { require('node:fs').appendFileSync(require('node:path').join(require('./db').DATA_DIR, 'img-retention.log'), new Date().toISOString() + ' ERR ' + String(e && e.message) + '\n'); } catch (e2) {} return null; }
+}
 async function run(by) {   // بيشتغل مرة في اليوم (حسب تاريخ القاهرة)، أو يدويًا من المالك
   if (running) return { ok: false, error: 'نسخة شغالة بالفعل' }; running = true; const c = cairo(), r = row();
   try {
@@ -89,6 +93,7 @@ const due = (r) => { if (!r || !r.enabled || !r.pw_enc) return false; const ls =
 let alertDay = '';
 let retDay = '';
 let adDay = '';   // 2026-12-14: جوب حذف الحسابات — مرة كل يوم (تاريخ القاهرة)
+let imgDay = '';   // 2026-12-15: احتفاظ الصور — مرة كل يوم
 const LOG_MAX = 10 * 1024 * 1024;   // سقف 10 ميجا لكل لوج + نسخة واحدة قديمة (copytruncate)
 function rotateLogs() {
   const out = [];
@@ -125,6 +130,8 @@ function tick(src) {
     }
   } catch (e) { try { D.audit('النظام', 'fin_audit_tick_error', 'fin_audit', 'tick', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
   try { const _ad = cairo().day; if (adDay !== _ad) { adDay = _ad; const _jr = require('./accountdel').runJob({ by: 'job' }); if (_jr && (_jr.executed.length || _jr.failed.length || _jr.warned.length)) D.audit('النظام','account_delete_job','account_delete_requests','job',{checked:_jr.checked,executed:_jr.executed.length,failed:_jr.failed.length,skipped:_jr.skipped.length,warned:_jr.warned.length}); } } catch (e) { try { D.audit('النظام','account_delete_job_error','account_delete_requests','job',{err:String(e&&e.message||e).slice(0,200)}); } catch (e2) {} }
+  // 2026-12-15 (قرار محمد): احتفاظ الصور — مرة واحدة في اليوم، dry-run افتراضيًا
+  try { const _ir = cairo().day; if (imgDay !== _ir) { imgDay = _ir; const _o = imgRetention(); if (_o) D.audit('النظام', 'img_retention_run', 'attachments', String(_o.due || _o.deleted || 0), { dry_run: !!_o.dry_run, due: _o.due, due_mb: _o.due_mb, deleted: _o.deleted, freed_mb: _o.freed_mb, keep_days: _o.keep_days, mode: _o.mode }); } } catch (e) { try { D.audit('النظام', 'img_retention_error', 'attachments', 'tick', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
   try { D.db.prepare('UPDATE backup_auto SET last_tick_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
   try { const a = alertState(), cd = cairo().day; if (a && alertDay !== cd) { alertDay = cd; D.audit('النظام', 'backup_alert', 'settings', 'nightly', { level: a.level, msg: a.msg }); } } catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); }
   try { const _r0 = row(); require('./fullarch').maybeRun({ nightlyRunning: running, nightlyOkDay: _r0 && _r0.last_ok ? _r0.last_day : null, log: (a, d, x) => { try { D.audit('النظام', a, 'settings', d || 'fullarch', x || {}); } catch (e) {} } }); } catch (e) { try { D.audit('النظام', 'fullarch_hook_error', 'settings', 'fullarch', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }   // 2026-12-14: أرشيف كامل بعد نجاح الليلي — معزول تمامًا عن نسخة التطبيق
