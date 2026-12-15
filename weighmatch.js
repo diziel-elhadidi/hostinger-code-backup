@@ -129,14 +129,16 @@ function freezeTol(code, by, opts) {
     const of_ = offerRow(row.offer);
     const t = nn(row.weigh_tol), t2 = nn(of_ && of_.weigh_tol);
     const val = t != null && t > 0 ? t : (t2 != null && t2 > 0 ? t2 : 0);
-    const approvedBy = String((of_ && of_.client) || '') || 'غير معروف';
+    // 2026-12-15 (main، مراجعة): العميل مش هو اللي كتب الرقم — بنسجل مين كتب قيمة العرض فعلًا،
+    // ومفيش عمود بيقول «العميل اعتمد» من غير صف موافقة حقيقي.
+    const approvedBy = String((of_ && (of_.updated_by || of_.created_by)) || '') || null;
     const at = D.now();
     let changed = 0;
     const apply = () => {
       const r = D.db.prepare('UPDATE operations SET weigh_tol=?, weigh_tol_frozen_at=?, weigh_tol_frozen_by=?, weigh_tol_started_by=? WHERE code=? AND weigh_tol_frozen_at IS NULL').run(val, at, approvedBy, String(by || 'system'), key);
       changed = (r && r.changes) || 0;
       // 2026-12-15 18:20 (main): فشل التدقيق ما بيتبلعش — التثبيت كله يفشل ويتعمل rollback
-      if (changed) D.audit(String(by || 'system'), 'weigh_tol_frozen', 'operations', key, { tol: val, offer: row.offer || null, approved_by: approvedBy });
+      if (changed) D.audit(String(by || 'system'), 'weigh_tol_frozen', 'operations', key, { tol: val, offer: row.offer || null, written_by: approvedBy });
     };
     if (inTx) apply(); else D.tx(apply);
     return changed ? { tol: val, at: at, approved_by: approvedBy, started_by: String(by || 'system') } : null;
@@ -365,7 +367,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     });
     // تغيير كمية بعد قرار سابق بيرجّع التذكرة للبداية (لازم يتطلب تأكيد وموافقة من جديد)
     const st = o.weigh_state || '';
-    if ([W.CLIENT_REJ, W.WAIT_OPS, W.OPS_REJ, W.OK, W.OPS_OK, W.AUTO].includes(st)) {
+    if ([W.WAIT_CLIENT, W.CLIENT_REJ, W.WAIT_OPS, W.OPS_REJ, W.OK, W.OPS_OK, W.AUTO].includes(st)) {
       setState(o, { weigh_state: '', weigh_requested_at: null, weigh_client: null, weigh_client_at: null, weigh_client_by: null, weigh_client_note: null, weigh_ops: null, weigh_ops_at: null, weigh_ops_by: null, weigh_ops_note: null, weigh_auto_at: null }, me, 'weigh_reset_after_edit', { from: st, side, part: partId, net: v, sum });
     }
     const fresh = opRow(o.code);
@@ -471,6 +473,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const st = o.weigh_state || '';
     if ([W.OK, W.OPS_OK, W.AUTO].includes(st)) throw bad('التذكرة اتأكدت خلاص (' + st + ')');
     setState(o, { weigh_state: W.WAIT_CLIENT, weigh_requested_at: D.now(), weigh_tol: tolOf(o) }, me, 'weigh_request', { load: d.load, unload: d.unload, diff: d.diff, allowed: d.allowed, out: d.out });
+    // 2026-12-15 (main، مراجعة): بنحفظ الفرق المعتمد على التذكرة — البوابة بتقارنه بالفرق الحالي
+    // عشان موافقة على فرق قديم ما تقفلش فرق جديد.
+    try { D.db.prepare('UPDATE weigh_tickets SET weight_diff=?, allowed=?, requested_at=? WHERE operation=?').run(d.diff, d.allowed, D.now(), o.code); } catch (e) { console.error('weigh ticket diff ' + o.code, e && e.message); }
     NT.safe(() => NT.notify(NT.party(o.client), { title: 'تأكيد كمية رحلتك', body: `النقلة ${o.code}: التحميل ${d.load} طن، التفريغ ${d.unload} طن.${unitsNote(d)} أكّد الكميتين على شاشة الرحلتك.`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code }));
     return send(res, 200, { ok: true, ticket: view(u, opRow(o.code)) }), true;
   }
@@ -532,7 +537,23 @@ function autoLock(nowMs) {
     const at = Date.parse(o.weigh_requested_at); if (!Number.isFinite(at)) continue;
     const hours = (nowMs - at) / 3600000; if (hours < AUTO_HOURS) continue;
     if (o.weigh_skip) continue;                                               // النقلة معلّمة «مش محتاجة ميزان»
-    const d = diffOf(o); if (d.out !== false) continue;                       // مش جوّه السماح (أو ناقص بيانات) → مفيش قفل تلقائي
+    const d = diffOf(o);
+    // 2026-12-15 (main، مراجعة): العميل الساكت ممنوع يعلّق التذكرة للأبد.
+    // بعد المهلة، الفرق اللي بره السماح بيتحوّل لموافقة التشغيل بدل ما يفضل مستني عميل مش هيرد.
+    if (d.out === true) {
+      const stampT = new Date(nowMs).toISOString();
+      try {
+        D.tx(() => {
+          D.update('operations', o.code, { weigh_state: W.WAIT_OPS }, 'النظام (مهلة العميل)');
+          D.audit('النظام (مهلة العميل)', 'weigh_client_timeout', 'operations', o.code, { after_hours: Math.round(hours), load: d.load, unload: d.unload, diff: d.diff, allowed: d.allowed, tol: d.tol });
+        });
+        done.push(o.code);
+        NT.safe(() => NT.notify(NT.staffExact(['operations', 'accountant', 'admin']), { title: 'العميل ما ردش — الفرق محتاج قرار التشغيل', body: `النقلة ${o.code}: الفرق ${d.diff} طن بره السماح (${d.allowed} طن) والعميل ما ردش بعد ${Math.round(hours)} ساعة. القرار للتشغيل.`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code }));
+      } catch (e) { console.error('weigh client timeout ' + o.code, e && e.message); }
+      continue;
+    }
+    // ناقص بيانات → مفيش قفل تلقائي
+    if (d.out !== false) continue;
     if (o.status !== 'تم التسليم') continue;                                   // القفل المالي بعد التسليم بس
     // بنود معلّقة تانية (غير مطابقة الكميات) بتمنع القفل برضه
     let other = []; try { other = K.pendingItems(o).filter(x => x.key !== 'weigh'); } catch (e) { other = []; }
