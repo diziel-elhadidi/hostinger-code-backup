@@ -209,7 +209,7 @@ function ack(code, user) {
   if (r.status === 'closed') { const e = new Error('التنبيه مقفول خلاص'); e.status = 400; throw e; }
   if (r.ack_at) return { ok: true, already: true, code: r.code, ack_by: r.ack_by, ack_at: r.ack_at };
   const now = iso(Date.now());
-  D.db.prepare("UPDATE driver_sos SET ack_by=?,ack_at=?,status=CASE WHEN status IN ('open','escalated','critical') THEN 'acked' ELSE status END WHERE id=?").run(String((user && user.username) || 'system'), now, r.id);   // 2026-12-15: الرد بيرجّع الحالة «اترد عليه» ويطلعها من الشريط الحرج
+  D.db.prepare("UPDATE driver_sos SET ack_by=?,ack_at=?,status=CASE WHEN status='open' THEN 'acked' ELSE status END WHERE id=?").run(String((user && user.username) || 'system'), now, r.id);
   logAct('sos_ack', r.driver, r, { by: (user && user.username) || 'system', role: (user && user.role) || 'staff', surface: 'dashboard', detail: 'رد على تنبيه الطوارئ ' + r.code + ' خلال ' + Math.round((Date.parse(now) - Date.parse(r.arrived_at)) / 1000) + ' ثانية' });
   try { require('./notify').notify(escalateTargets(), { title: 'اترد على استغاثة ' + r.code, body: 'غرفة التشغيل ردت على التنبيه — مفيش تصعيد.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosack-' + r.code }); } catch (e) { }
   return { ok: true, code: r.code, ack_by: (user && user.username) || 'system', ack_at: now };
