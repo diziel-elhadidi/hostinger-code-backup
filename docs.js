@@ -71,7 +71,7 @@ function visibleDocs(who, u) {
   const list = listFor(who);
   if (!u || u.role === 'admin' || require('./itperms').isOwner(u)) return list;
   const ok = new Set(D.db.prepare("SELECT attachment_id FROM document_access_requests WHERE requester_id=? AND status='approved' AND (expires_at IS NULL OR expires_at>datetime('now'))").all(u.id).map(r => r.attachment_id));
-  return list.filter(a => !LIC_KINDS.includes(String(a.kind || '')) || ok.has(a.id));
+  return list.filter(a => !LIC_KINDS.includes(String(a.kind || '')) || ok.has(a.id) || require('./docacl').canViewDoc(a, u).ok);   // 2026-12-15 (قرار محمد): القايمة تتبع نفس مصفوفة العارض
 }
 
 function partyWho(u) { const PT = require('./portal'); const c = K.computeAll(); const p = c.maps.par.get(u.party); return p ? { kind: PT.kindOf(p), code: p.code } : null; }
