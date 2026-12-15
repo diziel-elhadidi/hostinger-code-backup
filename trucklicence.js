@@ -17,6 +17,12 @@ const alog = (o) => { try { AL.log(o); } catch (e) { console.error('ALOG truck_l
 const bump = () => { try { if (typeof D.bump === 'function') D.bump(); } catch (e) {} };
 
 let ready = false;
+function addCol(table, name, type) {
+  try {
+    const has = D.db.prepare('PRAGMA table_info(' + table + ')').all().some((c) => c.name === name);
+    if (!has) D.db.exec('ALTER TABLE ' + table + ' ADD COLUMN ' + name + ' ' + type);
+  } catch (e) { console.error('addCol ' + table + '.' + name + ':', e.message); }
+}
 function ensure() {
   if (ready) return;
   D.db.exec(`CREATE TABLE IF NOT EXISTS truck_licences (
@@ -34,6 +40,9 @@ function ensure() {
     is_test INTEGER DEFAULT 0,
     created_at TEXT, updated_at TEXT)`);
   D.db.exec('CREATE INDEX IF NOT EXISTS ix_truck_licences_truck ON truck_licences(truck, version DESC)');
+  // 2026-12-15 (مراجعة وكيل التطبيق): التحقق من تطابق الأوزان بيتسجل على الرخصة وقت الاعتماد.
+  addCol('truck_licences', 'gvw_diff_kg', 'INTEGER');
+  addCol('truck_licences', 'gvw_warning', 'TEXT');
   // 2026-12-15 (قرار محمد): الشاسيه والموتور ما يتكرروش على عربيتين — index جزئي عشان الصفوف الفاضية ما تتعارضش.
   // البيانات الحالية: صفر تكرار، 15 شاسيه متسجل، صفر موتور — فالإنشاء آمن.
   try { D.db.exec("CREATE UNIQUE INDEX IF NOT EXISTS uq_trucks_chassis ON trucks(chassis) WHERE chassis IS NOT NULL AND chassis <> ''"); } catch (e) { console.error('uq chassis:', e.message); }
@@ -59,7 +68,7 @@ function payloadOf(row) {
 }
 
 function view(row, catalog) {
-  if (!row) return { status: 'none', status_label: LABEL.none, number: null, issued_at: null, expires_at: null, gvw_kg: null, payload_kg: null, tare_tons: null, axle_config: null, axle_config_title: null, limit_source: null, doc_id: null, reject_reason: null, uploaded_by: null, uploaded_at: null, reviewed_by: null, reviewed_at: null };
+  if (!row) return { status: 'none', status_label: LABEL.none, number: null, issued_at: null, expires_at: null, gvw_kg: null, payload_kg: null, tare_tons: null, axle_config: null, axle_config_title: null, limit_source: null, doc_id: null, reject_reason: null, uploaded_by: null, uploaded_at: null, reviewed_by: null, reviewed_at: null, gvw_diff_kg: null, gvw_warning: null };
   const p = payloadOf(row);
   const cat = catalog && row.axle_config ? (catalog[row.axle_config] || null) : null;
   return {
@@ -72,7 +81,9 @@ function view(row, catalog) {
     doc_id: row.doc_id || null,
     reject_reason: row.reject_reason || null,
     uploaded_by: row.uploaded_by || null, uploaded_at: row.uploaded_at || null,
-    reviewed_by: row.reviewed_by || null, reviewed_at: row.reviewed_at || null
+    reviewed_by: row.reviewed_by || null, reviewed_at: row.reviewed_at || null,
+    gvw_diff_kg: row.gvw_diff_kg == null ? null : Number(row.gvw_diff_kg),
+    gvw_warning: row.gvw_warning || null
   };
 }
 
@@ -100,13 +111,19 @@ function review(truckCode, action, reason, actor) {
   if (!st) throw new Error('الإجراء لازم يكون approve أو reject');
   const why = clip(reason, 300);
   if (st === 'rejected' && why.length < 3) throw new Error('الرفض محتاج سبب مكتوب — الوكيل هيشوف السبب بنصه');
+  let chk = { diff: null, ratio: null, verdict: 'unknown' };
+  if (st === 'approved') {
+    chk = gvwCheck(row);
+    if (chk.verdict === 'refuse') throw new Error('الحمولة + الوزن الفارغ لازم يساووا الإجمالي المسموح — الفرق ' + chk.diff + ' كجم');
+  }
+  const warn = st === 'approved' ? gvwWarnText(chk) : null;
   const ts = now();
-  D.db.prepare('UPDATE truck_licences SET status=?, reject_reason=?, reviewed_by=?, reviewed_at=?, updated_at=? WHERE id=?')
-    .run(st, st === 'rejected' ? why : null, actor.username, ts, ts, row.id);
+  D.db.prepare('UPDATE truck_licences SET status=?, reject_reason=?, reviewed_by=?, reviewed_at=?, updated_at=?, gvw_diff_kg=?, gvw_warning=? WHERE id=?')
+    .run(st, st === 'rejected' ? why : null, actor.username, ts, ts, chk.diff, warn, row.id);
   if (st === 'approved') {
     try { D.db.prepare('UPDATE trucks SET license_unit=?, head_exp=? WHERE UPPER(code)=?').run(row.number || null, row.expires_at || null, U(truckCode)); } catch (e) {}
   }
-  alog({ action: 'truck_licence_review', entity: 'trucks', entity_id: U(truckCode), before: { status: row.status }, after: { status: st, reason: st === 'rejected' ? why : null }, username: actor.username, role: actor.role, surface: 'dashboard' });
+  alog({ action: 'truck_licence_review', entity: 'trucks', entity_id: U(truckCode), before: { status: row.status }, after: { status: st, reason: st === 'rejected' ? why : null, gvw_diff_kg: chk.diff, gvw_warning: warn }, username: actor.username, role: actor.role, surface: 'dashboard' });
   bump();
   return latest(truckCode);
 }
@@ -126,6 +143,24 @@ function gvwOf(row) {
   if (p > 0 && t > 0) return Math.round(p + t * 1000);
   return null;
 }
+// قرار محمد 2026-12-15 (مراجعة وكيل التطبيق): السيرفر يتحقق من الأوزان وقت الاعتماد، مش الشاشة.
+// الحمولة + الوزن الفارغ لازم يساووا الإجمالي المسموح. فرق صفر = اعتماد عادي · أقل من ٥٪ = اعتماد بتحذير مسجّل · أكتر من ٥٪ = رفض.
+const GVW_TOL = 0.05;
+function gvwCheck(row) {
+  if (!row) return { diff: null, ratio: null, verdict: 'unknown' };
+  const g = Number(row.gvw_kg), p = payloadOf(row), t = Number(row.tare_tons);
+  if (!(g > 0) || !(p > 0) || !(t > 0)) return { diff: null, ratio: null, verdict: 'unknown' };
+  const diff = Math.round(p + t * 1000 - g);
+  const ratio = Math.abs(diff) / g;
+  const verdict = diff === 0 ? 'exact' : (ratio > GVW_TOL ? 'refuse' : 'warn');
+  return { diff: diff, ratio: ratio, verdict: verdict };
+}
+function gvwWarnText(chk) {
+  if (!chk || chk.verdict !== 'warn') return null;
+  const pct = Math.round((chk.ratio || 0) * 1000) / 10;
+  return 'الفرق ' + chk.diff + ' كجم (' + pct + '٪ من الإجمالي) — اعتماد بتحذير';
+}
+
 function mismatchOf(truckCode, catalog) {
   const row = latest(truckCode);
   if (!row || row.status !== 'approved') return null;
@@ -194,4 +229,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   throw nf();
 }
 
-module.exports = { route, ensure, latest, forTrucks, view, save, review, payloadOf, mismatchOf, mismatchCount, STATUSES, LABEL, APPROVE_ROLES, UPLOAD_ROLES };
+module.exports = { route, ensure, latest, forTrucks, view, save, review, payloadOf, gvwCheck, gvwOf, mismatchOf, mismatchCount, STATUSES, LABEL, APPROVE_ROLES, UPLOAD_ROLES };
