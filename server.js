@@ -1522,6 +1522,7 @@ async function apiInner(req, res, url) {
     const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[1]);
     const own = !!a && a.entity === 'drivers' && ((u.role === PT.ROLE && !!D.db.prepare('SELECT 1 FROM drivers WHERE code=? AND user_id=?').get(String(a.ref_code || ''), u.id)) || (u.role === DR.ROLE && String(u.party || '') === String(a.ref_code || '')));
     if (!own) throw nf('المرفق غير موجود');
+    if (require('./docacl').legacyGate({ u, a, ip: (req.socket && req.socket.remoteAddress) || null, forbid, send, res })) return;
     require('./extras').sendStored(res, url, a.stored, a.name || 'file', nf); return;
   }
   const CAR_SELF = (q) => q[0] === 'driver' && ['car-account', 'car-entries', 'repair-payments'].includes(q[1]);   // 2026-12-07: تطبيق الموبايل بينادي driver/* للوكيل وللمالك كمان

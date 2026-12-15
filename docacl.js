@@ -10,7 +10,7 @@
 const D = require('./db');
 const NT = require('./notify');
 
-const LICENSE_KINDS = ['رخصة قيادة', 'رخصة عربية', 'رخصة مقطورة', 'رخصة القيادة', 'رخصة العربية', 'رخصة المقطورة', 'driver_national_id', 'بطاقة الرقم القومي', 'صورة الرقم القومي', 'صورة البطاقة', 'الرقم القومي'];   // 2026-12-15: الصيغتين بأداة وبدونها — التسجيل بيكتب «رخصة القيادة» والقايمة القديمة كانت «رخصة قيادة» فالمسار المحكوم ماكانش بيتطابق   // 2026-12-15 (قرار محمد): صورة الرقم القومي بقت مستند محكوم زي الرخصة
+const LICENSE_KINDS = ['رخصة قيادة', 'رخصة عربية', 'رخصة مقطورة', 'رخصة القيادة', 'رخصة العربية', 'رخصة المقطورة', 'driver_national_id', 'بطاقة الرقم القومي', 'صورة الرقم القومي', 'صورة البطاقة', 'الرقم القومي', 'التأمين'];   // 2026-12-15: الصيغتين بأداة وبدونها — التسجيل بيكتب «رخصة القيادة» والقايمة القديمة كانت «رخصة قيادة» فالمسار المحكوم ماكانش بيتطابق   // 2026-12-15 (قرار محمد): صورة الرقم القومي بقت مستند محكوم زي الرخصة
 const CAP_HOURS = 72, DEF_HOURS = 24;
 const isLic = (a) => !!a && LICENSE_KINDS.includes(String(a.kind || ''));
 const isAdmin = (u) => u.role === 'admin' || require('./itperms').isOwner(u);
@@ -60,15 +60,66 @@ function onTripUser(u, op) {
 }
 
 // بوابة المسار القديم /api/docs/:id/file. بترجع true لو ردّت هي، أو بتعدي (undefined) لو المستند مش رخصة.
+// 2026-12-15 (قرار محمد): مين يشوف المستند — الأوبريشن الكل، المالك والوكيل مستندات عربياتهم وسواقينهم، والعميل طول الرحلة بس
+const VIEW_ROLES = ['admin', 'executive', 'operations', 'ops_mgr'];
+const CLIENT_KINDS = ['رخصة قيادة', 'رخصة القيادة', 'رخصة عربية', 'رخصة العربية', 'رخصة مقطورة', 'رخصة المقطورة', 'التأمين', 'driver_national_id', 'بطاقة الرقم القومي', 'صورة الرقم القومي', 'صورة البطاقة', 'الرقم القومي'];
+const OPEN_TRIP = (op) => !!op && !op.closed_at && ['', 'جاري التنفيذ'].includes(String(op.status || ''));
+function truckParties(truck) {
+  const out = { owners: [], agents: [] };
+  try { const t = D.db.prepare('SELECT owner1,owner2 FROM trucks WHERE truck=?').get(String(truck)) || {}; for (const x of [t.owner1, t.owner2]) if (x) out.owners.push(String(x)); } catch (e) {}
+  try { for (const r of D.db.prepare("SELECT owner_party FROM truck_owner_links WHERE truck=? AND status='نشط'").all(String(truck))) if (r.owner_party) out.owners.push(String(r.owner_party)); } catch (e) {}
+  try { for (const r of D.db.prepare("SELECT agent_party FROM truck_agent_links WHERE truck=? AND status='نشط'").all(String(truck))) if (r.agent_party) out.agents.push(String(r.agent_party)); } catch (e) {}
+  return out;
+}
+function driverParties(code) {
+  const out = { owners: [], agents: [] };
+  try { const d = D.db.prepare('SELECT party,agent FROM drivers WHERE code=?').get(String(code)) || {}; if (d.party) out.owners.push(String(d.party)); if (d.agent) out.agents.push(String(d.agent)); } catch (e) {}
+  try { for (const r of D.db.prepare("SELECT party FROM driver_links WHERE driver=? AND status='active'").all(String(code))) if (r.party) out.owners.push(String(r.party)); } catch (e) {}
+  return out;
+}
+function partyOnOpenTrip(party, truck, driver) {
+  const pc = String(party || ''); if (!pc) return false;
+  const ops = D.db.prepare('SELECT * FROM operations WHERE truck=? OR driver=? ORDER BY id DESC LIMIT 60').all(String(truck || ''), String(driver || ''));
+  if (!ops.length) return false;
+  const K = require('./compute'); const map = K.computeAll().maps.ops;
+  for (const op of ops) {
+    if (!OPEN_TRIP(op)) continue;
+    const o = map.get(String(op.code || '')); if (!o) continue;
+    if ([o.client, o.supplier, o._o1, o._o2].map((x) => String(x || '')).includes(pc)) return true;
+  }
+  return false;
+}
+function canViewDoc(a, u) {
+  if (!a || !u) return { ok: false, why: 'none' };
+  const role = String(u.role || '');
+  if (VIEW_ROLES.includes(role) || isAdmin(u)) return { ok: true, why: 'staff' };
+  const ow = ownerOf(a);
+  if (ow.driver && ow.driver === driverCodeOf(u)) return { ok: true, why: 'self' };
+  const pc = String(u.party || '');
+  if (!pc || !['portal', 'agent'].includes(role)) return { ok: false, why: 'denied' };
+  const ent = String(a.entity || ''), ref = String(a.ref_code || '');
+  if (ent === 'trucks') { const p = truckParties(ref); if (p.owners.includes(pc) || p.agents.includes(pc)) return { ok: true, why: 'truck' }; }
+  if (ent === 'drivers') {
+    const p = driverParties(ref);
+    if (p.owners.includes(pc) || p.agents.includes(pc)) return { ok: true, why: 'driver' };
+    const ops = D.db.prepare('SELECT truck FROM operations WHERE driver=? ORDER BY id DESC LIMIT 60').all(ref);
+    for (const op of ops) { if (!op.truck) continue; const tp = truckParties(op.truck); if (tp.owners.includes(pc) || tp.agents.includes(pc)) return { ok: true, why: 'driver_of_truck' }; }
+  }
+  if (role === 'portal' && CLIENT_KINDS.includes(String(a.kind || ''))) {
+    if (partyOnOpenTrip(pc, ent === 'trucks' ? ref : '', ent === 'drivers' ? ref : '')) return { ok: true, why: 'trip' };
+  }
+  return { ok: false, why: 'denied' };
+}
 function legacyGate({ u, a, ip, forbid, send, res }) {
   if (!isLic(a)) return;
   const ow = ownerOf(a);
-  const mine = !!ow.driver && ow.driver === driverCodeOf(u);
-  if (isAdmin(u) || mine) {
+  const v = canViewDoc(a, u);
+  if (v.ok) {
     return sendMarked({ res, u, a, requestId: 'legacy-' + a.id, send, reply: (code, obj) => send(res, code, obj) });   // 2026-12-15: العارض اتفعّل — الملف بيرجع مختوم باسم اللي فتحه ووقته
   }
   logRow({ user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: ow.ref, action: 'denied', platform: String(u.role || ''), ip: ip || null });
-  throw forbid('الرخصة دي محتاجة طلب موافقة. اطلبها من شاشة الرحلات وهيتبعت للإدارة.');
+  const isClientKind = String(u.role || '') === 'portal' && CLIENT_KINDS.includes(String(a.kind || ''));
+  throw forbid(isClientKind ? 'المستند ده متاح طول الرحلة بس — النقلة خلصت أو مش شغالة.' : 'الرخصة دي محتاجة طلب موافقة. اطلبها من شاشة الرحلات وهيتبعت للإدارة.');
 }
 
 const ROLE_AR = { admin: 'مدير النظام', executive: 'مدير تنفيذي', operations: 'عمليات', ops_mgr: 'مدير عمليات', accountant: 'محاسب', acc_mgr: 'مدير حسابات', fleet_mgr: 'مدير أسطول', sales: 'مبيعات', sales_mgr: 'مدير مبيعات', portal: 'عميل', driver: 'سائق', agent: 'وكيل', data: 'بيانات', partner_owner: 'شريك' };
@@ -228,4 +279,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
   return false;
 }
 
-module.exports = { route, legacyGate, LICENSE_KINDS, isLic, ownerOf, logRow, driverCodeOf };
+module.exports = { route, legacyGate, canViewDoc, LICENSE_KINDS, isLic, ownerOf, logRow, driverCodeOf };
