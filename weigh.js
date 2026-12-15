@@ -39,9 +39,20 @@ function totals(opCode) {
   const load = sum('load'), unload = sum('unload');
   return { load_kg: load, unload_kg: unload, diff_kg: r2(unload - load), parts: parts.length, load_parts: parts.filter((p) => p.side === 'load').length, unload_parts: parts.filter((p) => p.side === 'unload').length };
 }
+function ensureTicket(opCode) {
+  ensure();
+  const t = ticketOf(opCode);
+  if (t) return t;
+  const o = opOf(opCode); if (!o) return null;
+  let client = null;
+  try { const K = require('./compute'); const c = K.computeAll(); const x = c.maps.ops.get(String(o.code)); client = x ? String(x.client || '') : null; } catch (e) { client = null; }
+  D.db.prepare('INSERT INTO weigh_tickets(operation,offer,client,driver,state,created_at,updated_at) VALUES(?,?,?,?,?,?,?)')
+    .run(o.code, o.offer || null, client, o.driver || null, 'open', now(), now());
+  return ticketOf(opCode);
+}
 function syncTicket(opCode) {
   ensure();
-  const t = ticketOf(opCode); if (!t) return null;
+  const t = ensureTicket(opCode); if (!t) return null;
   const s = totals(opCode);
   D.db.prepare('UPDATE weigh_tickets SET load_weight=?, unload_weight=?, weight_diff=?, updated_at=? WHERE id=?').run(s.load_kg || null, s.unload_kg || null, (s.load_kg || s.unload_kg) ? s.diff_kg : null, now(), t.id);
   try { D.bump(); } catch (e) {}
@@ -125,7 +136,7 @@ function limitCheck(opCode) {
 function propose({ op: opCode, net_kg, reason, photo, user }) {
   ensure();
   const o = opOf(opCode); if (!o) { const e = new Error('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.'); e.status = 404; throw e; }
-  const t = ticketOf(opCode); if (!t) { const e = new Error('مفيش تذكرة ميزان على النقلة دي لسه. سجّل الوزن الأول من تطبيق السواق، وبعدها اقترح التعديل.'); e.status = 409; throw e; }
+  const t = ensureTicket(opCode); if (!t) { const e = new Error('مفيش تذكرة ميزان على النقلة دي لسه. سجّل الوزن الأول من تطبيق السواق، وبعدها اقترح التعديل.'); e.status = 409; throw e; }
   const kg = num(net_kg);
   if (!(kg > 0)) { const e = new Error('اكتب الوزن المقترح بالكيلوجرام (scale_proposed_net_kg) — رقم أكبر من صفر.'); e.status = 400; throw e; }
   const why = String(reason || '').trim();
@@ -142,7 +153,7 @@ function propose({ op: opCode, net_kg, reason, photo, user }) {
 function driverDecide({ op: opCode, ok, note, user }) {
   ensure();
   const o = opOf(opCode); if (!o) { const e = new Error('النقلة غير موجودة. راجع كود النقلة وابعت تاني.'); e.status = 404; throw e; }
-  const t = ticketOf(opCode); if (!t) { const e = new Error('مفيش تذكرة ميزان على النقلة دي.'); e.status = 404; throw e; }
+  const t = ensureTicket(opCode); if (!t) { const e = new Error('مفيش تذكرة ميزان على النقلة دي.'); e.status = 404; throw e; }
   if (t.scale_dispute_state !== 'pending_driver') { const e = new Error('مفيش اقتراح مستني قرارك. لو العميل عنده تذكرة تانية، خلّيه يبعتها الأول.'); e.status = 409; throw e; }
   const state = ok ? 'accepted' : 'rejected';
   const at = now();
@@ -175,7 +186,7 @@ async function route(ctx) {
       catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, error_en: require('./errtext').en(e.message) }), true; if (e.status === 404) throw nf(e.message); throw bad(e.message); }
     }
     try { return send(res, 200, addPart({ op: o.code, side: b.side, gross: b.gross, tare: b.tare, photo: b.photo, at: b.at, by: u.username })), true; }
-    catch (e) { if (e.status === 404) throw nf(e.message); throw bad(e.message); }
+    catch (e) { if (e.status === 404) throw nf(e.message); if (e.status === 400) return send(res, 400, { error: e.message, error_en: require('./errtext').en(e.message) }), true; throw bad(e.message); }
   }
   if (p[0] === 'portal' && p[1] === 'ops' && p[2] && p[3] === 'weigh') {
     const o = opOf(p[2]); if (!o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي».');
@@ -186,7 +197,7 @@ async function route(ctx) {
     const b = (await readBody(req, 8000)) || {};
     if (p[4] === 'propose') {
       try { return send(res, 200, propose({ op: o.code, net_kg: b.scale_proposed_net_kg, reason: b.scale_proposed_reason, photo: b.scale_proposed_photo, user: u })), true; }
-      catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, error_en: require('./errtext').en(e.message) }), true; if (e.status === 404) throw nf(e.message); throw bad(e.message); }
+      catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, error_en: require('./errtext').en(e.message) }), true; if (e.status === 404) throw nf(e.message); if (e.status === 400) return send(res, 400, { error: e.message, error_en: require('./errtext').en(e.message) }), true; throw bad(e.message); }
     }
     throw bad('مسار غير معروف. المتاح: GET للقراءة، أو POST /propose لاقتراح وزن.');
   }
