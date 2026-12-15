@@ -517,7 +517,7 @@ const ACC_BG = { pending_owner: '#FFE699', pending_driver: '#F8CBAD', rejected_o
 function accOf(x) { return (x && (x.accept ? x.accept.state : x.accept_state)) || null; }
 function accLabel(x) { const st = accOf(x); return st && ACCEPT_AR[st] ? ACCEPT_AR[st] : null; }
 function accPending(x) { const st = accOf(x); return st === 'pending_owner' || st === 'pending_driver'; }
-const NAV = [['dashboard', 'لوحة التحكم'], ['openitems', 'المفتوح'], ['invites', 'حملات الدعوة'], ['depts', 'الأقسام'], ['approvals', 'الموافقات'], ['documents', 'المستندات'], ['emailcenter', 'الإيميلات'], ['agents-registry', 'أساس الوكلاء'], ['tasks', 'المهام'], ['decisions', 'القرارات'], ['ratings', 'تقييم الأطراف'], ['offers', 'الطلبات والعروض'], ['contracts', 'عروض عقود'], ['opencontracts', 'عقود مفتوحة'], ['contractrequests', 'طلبات عقود'], ['workorders', 'أوامر الشغل'], ['quotes', 'عروض أسعار الملاك'], ['squotes', 'عروض الأسعار للعملاء'], ['pricelog', 'سجل أسعار السوق'], ['operations', 'العمليات المنفذة'], ['places', 'الأماكن'], ['placeshub', 'المقر والفروع'], ['hq', 'المقر'], ['reviews', 'المراجعات'], ['cargotypes', 'أنواع البضاعة'], ['opsboard', 'لوحة العمليات'], ['fleet', 'جاهزية الأسطول'], ['axleloads', 'حدود الحمولة (ملحق أ)'], ['waybills', 'بوالص الشحن المكتملة'], ['tracking', 'خريطة التتبع'], ['pricing', 'التسعير'], ['shortages', 'العجز'], ['sos', 'الطوارئ'], ['share', 'المشاركة الحية'], ['legal', 'النصوص القانونية'], ['incidents', 'النزاعات والحوادث'], ['links', 'ربط السواق بالعربية'], ['trucks', 'الشاحنات (القاطرات)'], ['license-entry', 'إدخال بيانات الرخصة'], ['trailers', 'المقطورات'], ['drivers', 'السائقين'], ['clients', 'العملاء'], ['suppliers', 'الملاك والوكلاء'], ['leads', 'العملاء المحتملون'], ['interactions', 'سجل التواصل'], ['ledger', 'الحسابات'], ['custody', 'سجل العُهد'], ['rent_bills', 'فواتير الإيجار'], ['tax', 'الضرايب'], ['journal', 'دفتر اليومية'], ['bank', 'المطابقة البنكية'], ['invoices', 'الفواتير'], ['installments', 'الأقساط'], ['trialbal', 'ميزان المراجعة'], ['income', 'قائمة الدخل'], ['cashproj', 'التوقعات النقدية'], ['sitestats', 'استخدام الموقع'], ['intlprices', 'أسعار النقل الدولي'], ['balancesheet', 'المركز المالي'], ['cashbook', 'دفتر الخزينة'], ['statement', 'كشف حساب'], ['expenses', 'المصروفات العامة'], ['supplier_change_requests', 'طلبات تغيير المالك'], ['employees', 'الموظفين'], ['testcreds', 'حسابات التيست'], ['dashapp', 'الداشبورد'], ['testsite', 'نسخة التيست']];
+const NAV = [['dashboard', 'لوحة التحكم'], ['openitems', 'المفتوح'], ['invites', 'حملات الدعوة'], ['depts', 'الأقسام'], ['approvals', 'الموافقات'], ['documents', 'المستندات'], ['emailcenter', 'الإيميلات'], ['agents-registry', 'أساس الوكلاء'], ['tasks', 'المهام'], ['decisions', 'القرارات'], ['ratings', 'تقييم الأطراف'], ['offers', 'الطلبات والعروض'], ['contracts', 'عروض عقود'], ['opencontracts', 'عقود مفتوحة'], ['contractrequests', 'contractdocs', 'طلبات عقود'], ['contractdocs', 'المستندات التعاقدية'], ['workorders', 'أوامر الشغل'], ['quotes', 'عروض أسعار الملاك'], ['squotes', 'عروض الأسعار للعملاء'], ['pricelog', 'سجل أسعار السوق'], ['operations', 'العمليات المنفذة'], ['places', 'الأماكن'], ['placeshub', 'المقر والفروع'], ['hq', 'المقر'], ['reviews', 'المراجعات'], ['cargotypes', 'أنواع البضاعة'], ['opsboard', 'لوحة العمليات'], ['fleet', 'جاهزية الأسطول'], ['axleloads', 'حدود الحمولة (ملحق أ)'], ['waybills', 'بوالص الشحن المكتملة'], ['tracking', 'خريطة التتبع'], ['pricing', 'التسعير'], ['shortages', 'العجز'], ['sos', 'الطوارئ'], ['share', 'المشاركة الحية'], ['legal', 'النصوص القانونية'], ['incidents', 'النزاعات والحوادث'], ['links', 'ربط السواق بالعربية'], ['trucks', 'الشاحنات (القاطرات)'], ['license-entry', 'إدخال بيانات الرخصة'], ['trailers', 'المقطورات'], ['drivers', 'السائقين'], ['clients', 'العملاء'], ['suppliers', 'الملاك والوكلاء'], ['leads', 'العملاء المحتملون'], ['interactions', 'سجل التواصل'], ['ledger', 'الحسابات'], ['custody', 'سجل العُهد'], ['rent_bills', 'فواتير الإيجار'], ['tax', 'الضرايب'], ['journal', 'دفتر اليومية'], ['bank', 'المطابقة البنكية'], ['invoices', 'الفواتير'], ['installments', 'الأقساط'], ['trialbal', 'ميزان المراجعة'], ['income', 'قائمة الدخل'], ['cashproj', 'التوقعات النقدية'], ['sitestats', 'استخدام الموقع'], ['intlprices', 'أسعار النقل الدولي'], ['balancesheet', 'المركز المالي'], ['cashbook', 'دفتر الخزينة'], ['statement', 'كشف حساب'], ['expenses', 'المصروفات العامة'], ['supplier_change_requests', 'طلبات تغيير المالك'], ['employees', 'الموظفين'], ['testcreds', 'حسابات التيست'], ['dashapp', 'الداشبورد'], ['testsite', 'نسخة التيست']];
 const ADMIN_NAV = [['devdocs', 'الخطط'], ['agents', 'وكلاء ديزل'], ['users', 'المستخدمين'], ['settings', 'الإعدادات'], ['automation', 'الأتمتة'], ['audit', 'سجل التدقيق'], ['actlog', 'سجل النشاط'], ['security', 'الأمان والتوثيق'], ['itperms', 'صلاحيات IT'], ['partners', 'الشركاء'], ['demo', 'بيانات العرض'], ['nlog', 'سجل الأرقام'], ['liccalc', 'حاسبة التراخيص'], ['sysdec', 'سجل القرارات'], ['backup', 'النسخ الاحتياطي'], ['apikeys', 'مفاتيح API'], ['leads-import', 'استيراد العملاء المحتملين'], ['accounts-import', 'مسح القاعدة القديمة (الحسابات)']];
 // الأطراف جدول واحد في البيانات، لكن في القائمة مفصولين: العملاء تحت المبيعات، والملاك والوكلاء والبروكر مع الأسطول
 const PARTY_VIEWS = { clients: { title: 'العملاء', is: (t) => String(t || '').startsWith('عميل') }, suppliers: { title: 'الملاك والوكلاء والبروكر', is: (t) => !String(t || '').startsWith('عميل') } };
@@ -1542,6 +1542,8 @@ async function route() {
     else if (k === 'datagaps' && (S.meta.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr', 'data', 'acc_mgr', 'accountant'].includes(S.meta.user.role))) await pageDataGaps(main);   // بيانات ناقصة
     else if (k === 'opencontracts' && (S.meta.user.is_owner || ['admin', 'executive', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'].includes(S.meta.user.role))) await (parts[1] ? pageOpenContract(main, decodeURIComponent(parts[1])) : pageOpenContracts(main));   // العقود المفتوحة
     else if (k === 'contractrequests' && (S.meta.user.is_owner || ['admin', 'executive', 'sales', 'sales_mgr', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'].includes(S.meta.user.role))) await (parts[1] ? pageContractRequest(main, decodeURIComponent(parts[1])) : pageContractRequests(main));   // طلبات عقود التشغيل (2026-12-15)
+    // المستندات التعاقدية ومراجعة المحامي (2026-12-15)
+    else if (k === 'contractdocs' && (S.meta.user.is_owner || ['admin', 'executive', 'sales_mgr', 'acc_mgr', 'accountant', 'ops_mgr', 'sales', 'operations', 'data'].includes(S.meta.user.role))) await (parts[1] ? (parts[1] === 'batches' && parts[2] ? pageContractBatch(main, decodeURIComponent(parts[2])) : pageContractDoc(main, decodeURIComponent(parts[1]))) : pageContractDocs(main));
     else if (k === 'bank' && (S.meta.user.finance || S.meta.user.money_boss)) await (parts[1] ? pageBankRecon(main, parts[1]) : pageBank(main));   // المطابقة البنكية
     else if (k === 'invoices' && (S.meta.user.finance || S.meta.user.money_boss)) await pageInvoices(main);   // وسيلة الدفع وشرط السداد
     else if (k === 'installments' && (S.meta.user.finance || S.meta.user.money_boss)) await pageInstallments(main);   // #/journal/new[/<id>] = قيد يدوي
@@ -12602,7 +12604,7 @@ async function pageContractRequests(main) {
   let v; try { v = await api('open-contract-requests'); } catch (e) { main.replaceChildren(h('div', { class: 'panel' }, e.message)); return; }
   const reload = () => pageContractRequests(main);
   const rows = (v.rows || []).map((r) => h('tr', {},
-    h('td', {}, h('a', { href: '#/contractrequests/' + encodeURIComponent(r.code), dir: 'ltr' }, r.code)),
+    h('td', {}, h('a', { href: '#/contractrequests/' + encodeURIComponent(r.code), dir: 'ltr' }, r.code), r.is_test ? h('span', { class: 'badge', style: 'margin-inline-start:6px;background:#7a5c00;color:#fff' }, 'تيست') : ''),
     h('td', {}, r.client_name || r.client || ''),
     h('td', {}, r.cargo || ''),
     h('td', {}, ocrLine(r)),
@@ -12614,7 +12616,7 @@ async function pageContractRequests(main) {
     h('td', {}, v.can_write ? ocrActions(main, r, reload) : '')));
   main.replaceChildren(
     h('div', { class: 'head' }, h('h2', {}, 'طلبات عقود التشغيل'), h('span', { class: 'muted', style: 'font-size:12px' }, 'العميل بيطلب — وفريق ديزل يحوّلها عقد بسعر وشروط'), h('span', { class: 'sp' }),
-      h('span', { class: 'muted' }, 'جديد ' + v.counts.new + ' · تحت المراجعة ' + v.counts.review + ' · اتحوّل ' + v.counts.converted + ' · مرفوض ' + v.counts.rejected),
+      h('span', { class: 'muted' }, 'جديد ' + v.counts.new + ' · تحت المراجعة ' + v.counts.review + ' · اتحوّل ' + v.counts.converted + ' · مرفوض ' + v.counts.rejected + ' · تيست ' + (v.rows || []).filter((r) => r.is_test).length),
       h('a', { class: 'btn ghost', href: '#/opencontracts', style: 'margin-inline-start:10px' }, 'العقود المفتوحة')),
     h('div', { class: 'panel' }, h('h4', {}, 'الواردة'),
       (v.rows || []).length ? h('table', { class: 'tbl' },
@@ -14136,3 +14138,114 @@ async function portalFuel() {
   window.addEventListener("hashchange", function () { try { sync(); } catch (e) {} });
   try { sync(); } catch (e) {}
 })();
+
+// ---------- المستندات التعاقدية + دفعات مراجعة المحامي (2026-12-15) ----------
+const CD_STATUS = { draft: 'مسودة', lawyer_review: 'تحت مراجعة محامٍ', approved: 'معتمد', rejected: 'مرفوض' };
+function cdBadge(s) { const c = s === 'approved' ? 'ok' : s === 'rejected' ? 'bad' : s === 'lawyer_review' ? 'warn' : ''; return h('span', { class: 'badge ' + c }, CD_STATUS[s] || s); }
+function cdTable(heads, rows, empty) {
+  const th = h('tr', {}, heads.map((x) => h('th', {}, x)));
+  const body = rows.length ? rows : h('tr', {}, h('td', { colspan: heads.length, class: 'muted' }, empty));
+  return h('table', { class: 't' }, h('thead', {}, th), h('tbody', {}, body));
+}
+
+async function pageContractDocs(main) {
+  let v; try { v = await api('contract-docs'); } catch (e) { main.replaceChildren(h('div', { class: 'panel' }, e.message)); return; }
+  const counts = v.counts || {};
+  const rows = (v.rows || []).map((r) => h('tr', {},
+    h('td', {}, h('a', { href: '#/contractdocs/' + encodeURIComponent(r.code), dir: 'ltr' }, r.code)),
+    h('td', { dir: 'ltr' }, 'v' + r.version),
+    h('td', {}, r.title || ''),
+    h('td', {}, r.kind_label || r.kind || ''),
+    h('td', {}, cdBadge(r.status)),
+    h('td', {}, r.reviewer || '—'),
+    h('td', { dir: 'ltr' }, r.reviewed_at ? fmtDate(String(r.reviewed_at).slice(0, 10)) : '—'),
+    h('td', { dir: 'ltr' }, r.effective_from ? fmtDate(String(r.effective_from).slice(0, 10)) : '—')));
+  const build = h('button', { class: 'btn gold', onclick: async () => {
+    try { const r = await api('contract-docs/batches', { method: 'POST', body: {} }); toast('اتعملت دفعة ' + r.code); location.hash = '#/contractdocs/batches/' + encodeURIComponent(r.code); } catch (e) { toast(e.message); }
+  } }, 'ابنِ دفعة مراجعة');
+  const bRows = (v.batches || []).map((b) => h('tr', {},
+    h('td', {}, h('a', { href: '#/contractdocs/batches/' + encodeURIComponent(b.code), dir: 'ltr' }, b.code)),
+    h('td', {}, b.note || '—'),
+    h('td', {}, b.created_by || ''),
+    h('td', { dir: 'ltr' }, b.created_at ? fmtDate(String(b.created_at).slice(0, 10)) : ''),
+    h('td', {}, b.sent_at ? ('اتبعتت لـ ' + (b.sent_to || '')) : 'لسه ما اتبعتتش')));
+  const head = h('div', { class: 'head' },
+    h('h2', {}, 'المستندات التعاقدية'),
+    h('span', { class: 'muted', style: 'font-size:12px' }, 'نسخ + مراجعة محامٍ + بوابة إصدار'),
+    h('span', { class: 'sp' }),
+    h('span', { class: 'muted' }, 'مسودة ' + (counts.draft || 0) + ' · تحت المراجعة ' + (counts.lawyer_review || 0) + ' · معتمد ' + (counts.approved || 0) + ' · مرفوض ' + (counts.rejected || 0)),
+    v.can_write ? build : '');
+  const head2 = h('div', { class: 'head' }, h('h2', { style: 'font-size:15px' }, 'دفعات المراجعة'), h('span', { class: 'muted', style: 'font-size:12px' }, 'قايمة واحدة تتبعت للمحامي'));
+  main.replaceChildren(
+    head,
+    h('div', { class: 'panel' }, cdTable(['الكود', 'الإصدار', 'العنوان', 'النوع', 'الحالة', 'راجعه', 'تاريخ المراجعة', 'سريان من'], rows, 'مفيش مستندات')),
+    head2,
+    h('div', { class: 'panel' }, cdTable(['الدفعة', 'ملاحظة', 'أنشأها', 'التاريخ', 'الإرسال'], bRows, 'مفيش دفعات لسه'))
+  );
+}
+
+async function pageContractDoc(main, code) {
+  let v; try { v = await api('contract-docs/' + encodeURIComponent(code)); } catch (e) { main.replaceChildren(h('div', { class: 'panel' }, e.message)); return; }
+  const d = v.doc || {};
+  const reload = () => pageContractDoc(main, code);
+  const setStatus = async (st) => {
+    let note = ''; let eff = '';
+    if (st === 'approved' || st === 'rejected') { note = prompt(st === 'approved' ? 'مرجع المراجعة (اسم المحامي أو رقم رأيه)' : 'سبب الرفض') || ''; if (!note.trim()) return; }
+    if (st === 'approved') { eff = prompt('تاريخ السريان (YYYY-MM-DD) — اختياري', new Date().toISOString().slice(0, 10)) || ''; }
+    try { await api('contract-docs/' + encodeURIComponent(code) + '/status', { method: 'POST', body: { status: st, note: note, effective_from: eff || undefined } }); toast('اتحفظ'); reload(); } catch (e) { toast(e.message); }
+  };
+  const btns = [];
+  if (v.can_write && d.status === 'draft') btns.push(h('button', { class: 'btn sm', onclick: () => setStatus('lawyer_review') }, 'ابعت للمحامي'));
+  if (v.can_approve && (d.status === 'lawyer_review' || d.status === 'draft')) btns.push(h('button', { class: 'btn sm gold', onclick: () => setStatus('approved') }, 'اعتمد'));
+  if (v.can_write && (d.status === 'lawyer_review' || d.status === 'draft')) btns.push(h('button', { class: 'btn sm danger', onclick: () => setStatus('rejected') }, 'ارفض'));
+  if (v.can_write && d.status === 'rejected') btns.push(h('button', { class: 'btn sm', onclick: () => setStatus('draft') }, 'رجّعه مسودة'));
+  const gate = v.gate && v.gate.ok ? 'الإصدار مفتوح' : ('مقفول — ' + ((v.gate && v.gate.why) || ''));
+  const meta = 'راجعه: ' + (d.reviewer || '—') + ' · تاريخ المراجعة: ' + (d.reviewed_at ? String(d.reviewed_at).slice(0, 10) : '—') + ' · سريان من: ' + (d.effective_from || '—') + (d.review_note ? (' · ملاحظة: ' + d.review_note) : '');
+  const vRows = (v.versions || []).map((x) => h('tr', {},
+    h('td', { dir: 'ltr' }, 'v' + x.version),
+    h('td', {}, cdBadge(x.status)),
+    h('td', {}, x.created_by || ''),
+    h('td', { dir: 'ltr' }, x.created_at ? String(x.created_at).slice(0, 10) : '')));
+  const head = h('div', { class: 'head' },
+    h('h2', { dir: 'ltr' }, d.code + ' · v' + d.version),
+    cdBadge(d.status),
+    h('span', { class: 'sp' }),
+    h('a', { class: 'btn ghost', href: '#/contractdocs' }, 'كل المستندات'),
+    ...btns);
+  main.replaceChildren(
+    head,
+    h('div', { class: 'panel' },
+      h('div', { class: 'muted', style: 'margin-bottom:6px' }, 'البوابة: ' + gate),
+      h('div', { class: 'muted', style: 'margin-bottom:6px' }, meta),
+      h('pre', { style: 'white-space:pre-wrap;font-size:13px;line-height:1.9;max-height:60vh;overflow:auto' }, d.body || '')),
+    h('div', { class: 'panel' }, h('b', {}, 'الإصدارات'), cdTable(['الإصدار', 'الحالة', 'أنشأه', 'التاريخ'], vRows, 'مفيش إصدارات'))
+  );
+}
+
+async function pageContractBatch(main, code) {
+  let b; try { b = await api('contract-docs/batches/' + encodeURIComponent(code)); } catch (e) { main.replaceChildren(h('div', { class: 'panel' }, e.message)); return; }
+  const rows = (b.items || []).map((x) => h('tr', {},
+    h('td', {}, h('a', { href: '#/contractdocs/' + encodeURIComponent(x.doc_code) }, x.doc_code)),
+    h('td', { dir: 'ltr' }, 'v' + x.doc_version),
+    h('td', {}, CD_STATUS[x.status_at_snapshot] || x.status_at_snapshot || ''),
+    h('td', { dir: 'ltr' }, String(x.chars || 0))));
+  const txt = async () => {
+    try { const r = await api('contract-docs/batches/' + encodeURIComponent(code) + '/text'); modal('نص دفعة ' + code, h('pre', { style: 'white-space:pre-wrap;max-height:60vh;overflow:auto;font-size:12.5px;line-height:1.8' }, r.text)); } catch (e) { toast(e.message); }
+  };
+  const sent = async () => {
+    const to = prompt('مين استلم الدفعة؟ (اسم المحامي أو إيميله)') || '';
+    if (!to.trim()) return;
+    try { await api('contract-docs/batches/' + encodeURIComponent(code) + '/sent', { method: 'POST', body: { to: to } }); toast('اتسجل الإرسال'); pageContractBatch(main, code); } catch (e) { toast(e.message); }
+  };
+  const head = h('div', { class: 'head' },
+    h('h2', { dir: 'ltr' }, 'دفعة مراجعة ' + b.code),
+    h('span', { class: 'sp' }),
+    h('button', { class: 'btn sm', onclick: txt }, 'اعرض النص كامل'),
+    h('button', { class: 'btn sm gold', onclick: sent }, 'سجّل إنها اتبعتت'),
+    h('a', { class: 'btn ghost', href: '#/contractdocs' }, 'رجوع'));
+  const meta = (b.note || '') + ' · أنشأها ' + (b.created_by || '') + ' · ' + String(b.created_at || '').slice(0, 10) + (b.sent_at ? (' · اتبعتت لـ ' + (b.sent_to || '') + ' في ' + String(b.sent_at).slice(0, 10)) : ' · لسه ما اتبعتتش');
+  main.replaceChildren(
+    head,
+    h('div', { class: 'panel' }, h('div', { class: 'muted', style: 'margin-bottom:6px' }, meta), cdTable(['المستند', 'الإصدار', 'الحالة وقت التجميع', 'حروف'], rows, 'مفيش بنود'))
+  );
+}
