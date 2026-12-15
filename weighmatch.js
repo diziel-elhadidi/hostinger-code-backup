@@ -50,7 +50,7 @@ function ensure() {
   const add = (tbl, cols) => { try { const have = new Set(D.db.prepare(`PRAGMA table_info("${tbl}")`).all().map(r => r.name));
     for (const c of cols) if (!have.has(c[0])) D.db.exec(`ALTER TABLE "${tbl}" ADD COLUMN "${c[0]}" ${c[1]}`); } catch (e) { console.error('weighmatch alter ' + tbl, e.message); } };
   // 2026-12-15 18:02 (main): لحظة تثبيت السماحية على النقلة ومين ثبّتها
-  add('operations', [['weigh_tol_frozen_at', 'TEXT'], ['weigh_tol_frozen_by', 'TEXT']]);
+  add('operations', [['weigh_tol_frozen_at', 'TEXT'], ['weigh_tol_frozen_by', 'TEXT'], ['weigh_tol_started_by', 'TEXT']]);
   add('operations', [['weigh_state', 'TEXT'], ['weigh_tol', 'REAL'], ['weigh_requested_at', 'TEXT'], ['weigh_client', 'TEXT'], ['weigh_client_at', 'TEXT'], ['weigh_client_by', 'TEXT'], ['weigh_client_note', 'TEXT'], ['weigh_ops', 'TEXT'], ['weigh_ops_at', 'TEXT'], ['weigh_ops_by', 'TEXT'], ['weigh_ops_note', 'TEXT'], ['weigh_auto_at', 'TEXT']]);
   add('offers', [['weigh_tol', 'REAL']]);
   add('operations', [['weigh_skip', 'TEXT'], ['weigh_skip_at', 'TEXT'], ['weigh_skip_by', 'TEXT']]);   // استثناء «مش محتاجة ميزان» بسبب مسجل
@@ -119,21 +119,32 @@ const canGate = (u) => { if (!u) return false; try { return isOwner(u) || SC.top
 // بعد التثبيت، تعديل العرض ما بيغيّرش النقلة. الدالة idempotent: أول نداء بس بيكتب.
 function freezeTol(code, by) {
   ensure();
+  const key = String(code || '').toUpperCase();
   try {
-    const o = D.db.prepare('SELECT code, offer, weigh_tol, weigh_tol_frozen_at FROM operations WHERE code=?').get(String(code || '').toUpperCase());
-    if (!o || o.weigh_tol_frozen_at) return null;
-    const of_ = offerRow(o.offer);
-    const t = nn(o.weigh_tol), t2 = nn(of_ && of_.weigh_tol);
+    // 2026-12-15 18:12 (main): ذرّي — الشرط في الـUPDATE نفسه، فطلبين متوازيين ما يكتبوش القيمة مرتين.
+    // by = مين بدأ/أنشأ النقلة. ومين اعتمد قيمة السماحية بيتسجل من العرض (العميل صاحب الطلب).
+    const row = D.db.prepare('SELECT code, offer, weigh_tol, weigh_tol_frozen_at FROM operations WHERE code=?').get(key);
+    if (!row || row.weigh_tol_frozen_at) return null;
+    const of_ = offerRow(row.offer);
+    const t = nn(row.weigh_tol), t2 = nn(of_ && of_.weigh_tol);
     const val = t != null && t > 0 ? t : (t2 != null && t2 > 0 ? t2 : 0);
+    const approvedBy = String((of_ && of_.client) || '') || 'غير معروف';
     const at = D.now();
-    D.db.prepare('UPDATE operations SET weigh_tol=?, weigh_tol_frozen_at=?, weigh_tol_frozen_by=? WHERE code=?').run(val, at, String(by || 'system'), o.code);
-    try { D.audit(by || 'system', 'weigh_tol_frozen', 'operations', o.code, { tol: val, offer: o.offer || null }); } catch (e2) {}
-    return { tol: val, at: at, by: String(by || 'system') };
-  } catch (e) { return null; }
+    let changed = 0;
+    D.tx(() => {
+      const r = D.db.prepare('UPDATE operations SET weigh_tol=?, weigh_tol_frozen_at=?, weigh_tol_frozen_by=?, weigh_tol_started_by=? WHERE code=? AND weigh_tol_frozen_at IS NULL').run(val, at, approvedBy, String(by || 'system'), key);
+      changed = (r && r.changes) || 0;
+      if (changed) { try { D.audit(String(by || 'system'), 'weigh_tol_frozen', 'operations', key, { tol: val, offer: row.offer || null, approved_by: approvedBy }); } catch (e2) {} }
+    });
+    return changed ? { tol: val, at: at, approved_by: approvedBy, started_by: String(by || 'system') } : null;
+  } catch (e) { throw Object.assign(new Error('مش قادر أثبت سماحية النقلة ' + key + ': ' + (e && e.message ? e.message : e)), { status: 500 }); }
 }
 
 // نسبة السماح الفعلية للنقلة: من النقلة، وإلا من الطلب، وإلا الافتراضي
 function tolOf(o) {
+  // 2026-12-15 18:12 (main): مصدر واحد للسماحية = القيمة المثبتة على النقلة. التذكرة والبوابة بيقروا من هنا.
+  // لو النقلة متثبتة، الرقم المثبت هو المرجع حتى لو صفر، ومفيش رجوع للعرض أبدًا.
+  if (o && o.weigh_tol_frozen_at) { const tf = nn(o.weigh_tol); return tf != null ? tf : 0; }
   const t = nn(o && o.weigh_tol); if (t != null && t > 0) return t;
   const of_ = offerRow(o && o.offer); const t2 = nn(of_ && of_.weigh_tol);
   return t2 != null && t2 > 0 ? t2 : DEFAULT_TOL;
