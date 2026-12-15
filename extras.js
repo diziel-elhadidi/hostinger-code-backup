@@ -193,6 +193,7 @@ async function route(ctx) {
     }
     if (method === 'GET' && p[1] && p[2] === 'file') {
       const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[1]); if (!a) throw nf(); access(a.entity, a.ref_code); if (!seeAtt(a)) throw nf();
+      if (require('./docacl').legacyGate({ u, a, ip: (req.socket && req.socket.remoteAddress) || null, forbid, send, res })) return true;   // 2026-12-15: مفيش ملف رخصة خام من أي مسار — حتى الأوبريشن
       const full = path.join(FILES_DIR, a.stored); if (!fs.existsSync(full)) throw nf('الملف غير موجود على الخادم');
       const ext = path.extname(a.name).toLowerCase(); const dl = url.searchParams.get('dl') === '1' || !INLINE.has(ext);
       res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Content-Length': fs.statSync(full).size, 'Content-Disposition': `${dl ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(a.name)}`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store', 'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; object-src 'self'" });
@@ -203,6 +204,7 @@ async function route(ctx) {
     if (method === 'GET' && p[1] && p[2] === 'page') {
       const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[1]); if (!a) throw nf();
       access(a.entity, a.ref_code); if (!seeAtt(a)) throw nf();
+      if (require('./docacl').legacyGate({ u, a, ip: (req.socket && req.socket.remoteAddress) || null, forbid, send, res })) return true;   // 2026-12-15: معاينة الصفحة كمان مختومة
       const full = path.join(FILES_DIR, path.basename(String(a.stored || '')));
       if (!fs.existsSync(full)) throw nf('الملف غير موجود على الخادم');
       const ext = path.extname(a.name).toLowerCase();
