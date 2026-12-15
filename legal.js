@@ -31,6 +31,30 @@ function record(user, docs, ip, via) {
 }
 const pendingFor = (user) => requiredFor(audienceOfUser(user)).filter(d => !D.db.prepare('SELECT 1 FROM legal_accept WHERE user_id=? AND doc_id=?').get(user.id, d.id));
 
+// ---------- 2026-12-15 (قرار محمد): حالة الإجبار بشكل صريح ومقصود ----------
+// المفتاح الغايب = مقفول. مفيش سلوك عشوائي، ومفيش قراءة للمفتاح برّه الدالة دي.
+// ⚠️ ممنوع تشغيل الإجبار (كتابة المفتاح) قبل ما نصوص الشروط والموافقات تيجي من وكيل الامتثال.
+let _warnedBoot = false;
+function enforceState() {
+  let raw;
+  try { raw = D.getSettings().legal_enforce; } catch (e) { return { on: false, reason: 'read_error', raw: null }; }
+  if (raw === undefined) return { on: false, reason: 'key_missing', raw: null };
+  if (raw === null || raw === '') return { on: false, reason: 'key_empty', raw: raw };
+  const v = (raw === true || raw === 1 || raw === '1' || String(raw).trim().toLowerCase() === 'true');
+  return { on: v, reason: v ? 'on' : 'off', raw: raw };
+}
+function warnIfMissing() {
+  const st = enforceState();
+  if (st.reason !== 'key_missing' && st.reason !== 'key_empty') return st;
+  if (!_warnedBoot) {
+    _warnedBoot = true;
+    const msg = 'LEGAL_ENFORCE_OFF — مفتاح settings.legal_enforce ' + (st.reason === 'key_missing' ? 'مش موجود' : 'فاضي') + '، فبوابة الموافقة القانونية مقفولة (سلوك مقصود). متشغّلوش قبل ما النصوص تيجي من وكيل الامتثال.';
+    try { console.warn(msg); } catch (e) {}
+    try { require('fs').appendFileSync(require('path').join(D.DATA_DIR || '.', 'boot-jobs.log'), new Date().toISOString() + ' ' + msg + '\n'); } catch (e) {}
+  }
+  return st;
+}
+
 // ---------- عام (من غير دخول): النص المنشور الحالي لنوع وجمهور ----------
 async function publicRoute({ res, p, method, url, send }) {
   if (p[0] !== 'legal' || method !== 'GET' || !p[1] || !KINDS[p[1]]) return false;
@@ -44,7 +68,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   if (method === 'GET' && p[1] === 'status') { const aud = audienceOfUser(u); return ok({ audience: aud, pending: pendingFor(u).map(brief), accepted: D.db.prepare('SELECT kind, version, at FROM legal_accept WHERE user_id=? ORDER BY id DESC').all(u.id) }); }
   if (method === 'POST' && p[1] === 'accept') { const b = await readBody(req); const need = pendingFor(u); const ids = b.all === true ? need.map(d => d.id) : [+b.doc_id]; const docs = need.filter(d => ids.includes(d.id)); if (!docs.length) throw bad('مفيش نص مطلوب منك دلوقتي.'); record(u, docs, ip, 'app'); D.audit(u.username, 'legal_accept', 'legal', docs.map(d => d.kind + 'v' + d.version).join(','), {}); return ok({ ok: true, accepted: docs.length }); }
   if (!mgr) throw forbid('النصوص القانونية للإدارة');
-  if (method === 'GET' && !p[1]) return ok({ kinds: KINDS, audiences: AUD, docs: D.db.prepare('SELECT * FROM legal_docs ORDER BY kind, audience, version DESC').all().map(full), enforce: !!D.getSettings().legal_enforce });
+  if (method === 'GET' && !p[1]) return ok({ kinds: KINDS, audiences: AUD, docs: D.db.prepare('SELECT * FROM legal_docs ORDER BY kind, audience, version DESC').all().map(full), enforce: enforceState() });
   if (method === 'GET' && p[1] === 'accepts') { const q = url && url.searchParams.get('kind'); const rows = D.db.prepare('SELECT username, kind, version, at, via, ip FROM legal_accept ' + (q && KINDS[q] ? 'WHERE kind=? ' : '') + 'ORDER BY id DESC LIMIT 500').all(...(q && KINDS[q] ? [q] : [])); return ok({ accepts: rows }); }
   const b = method === 'GET' ? {} : await readBody(req);
   if (method === 'POST' && !p[1]) {   // مسودة جديدة (نسخة تالية)
@@ -60,4 +84,4 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     D.audit(u.username, 'legal_publish', 'legal', d.kind + 'v' + d.version, { audience: d.audience }); return ok({ ok: true }); }
   throw nf();
 }
-module.exports = { publicRoute, route, publishedFor, requiredFor, pendingFor, record, audienceOfUser, audienceOfKind, KINDS, AUD };
+module.exports = { publicRoute, route, publishedFor, requiredFor, pendingFor, record, audienceOfUser, audienceOfKind, enforceState, warnIfMissing, KINDS, AUD };
