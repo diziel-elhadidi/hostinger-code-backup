@@ -43,7 +43,7 @@ const CLOSED = (o) => !!(o && (o.closed_at || ['تم التسليم', 'مقفل�
 
 function compute(o) {
   const d = parse(o.dwell_json); const marks = d.marks || {}, acks = d.acks || {}; const c = cfg();
-  const out = { stages: {}, deltas: {}, flagged: [], hours: { load: 0, unload: 0 }, free: { load: c.free_load, unload: c.free_unload }, fee_egp: 0, state: '', scope: c.scope, fee_per_hour: c.fee, block_hours: c.block_hours, block_fee_egp: c.block_fee, basis: 'per_hour' };
+  const out = { stages: {}, deltas: {}, flagged: [], hours: { load: 0, unload: 0 }, free: { load: c.free_load, unload: c.free_unload }, fee_egp: 0, state: '', scope: c.scope, fee_per_hour: c.fee, block_hours: c.block_hours, block_fee_egp: c.block_fee, basis: 'per_block' };
   for (const st of STAGES) {
     const m = marks[st] || null, a = acks[st] || null;
     out.stages[st] = { label: LABEL[st], at: m ? m.at : null, by: m ? m.by : null, role: m ? m.role : null, lat: m && m.lat != null ? +m.lat : null, lng: m && m.lng != null ? +m.lng : null, client_at: a ? a.at : null, client_by: a ? a.by : null };
@@ -53,14 +53,19 @@ function compute(o) {
       if (diff > FLAG_MIN) out.flagged.push(st);
     }
   }
+  out.blocks = { load: 0, unload: 0 };
   for (const side of ['load', 'unload']) {
     const a0 = marks[side + '_arrived'], a1 = marks[side + '_done'];
     if (a0 && a1) {
       const h = hours(Math.max(0, Date.parse(a1.at) - Date.parse(a0.at)));
-      out.hours[side] = round2(Math.max(0, h - (side === 'load' ? c.free_load : c.free_unload)));
+      const excess = round2(Math.max(0, h - (side === 'load' ? c.free_load : c.free_unload)));
+      out.hours[side] = excess;   // للعرض بس — الحساب بالبلوكات
+      // 2026-12-15 (قرار محمد): أي زيادة موجبة بتفتح بلوك كامل — ceil(الزيادة ÷ 6)
+      out.blocks[side] = excess > 0 ? Math.ceil(round2(excess / (c.block_hours || 6))) : 0;
     }
   }
-  out.fee_egp = round2((out.hours.load + out.hours.unload) * c.fee);
+  out.billable_blocks = round2(out.blocks.load + out.blocks.unload);
+  out.fee_egp = round2(out.billable_blocks * c.block_fee);
   const anyAck = Object.keys(acks).length > 0;
   out.state = !anyAck ? 'غير مؤكدة' : (out.flagged.length ? 'فيها فرق' : 'مؤكدة');
   out.has_marks = Object.keys(marks).length > 0;
@@ -78,10 +83,13 @@ function invoiceLines(o) {
   const m = compute(o); const plate = plateOf(o.truck) || o.truck || '';
   const lines = [];
   for (const side of ['load', 'unload']) {
-    if (!(m.hours[side] > 0)) continue;
+    if (!((m.blocks || {})[side] > 0)) continue;
     // 2026-12-15: النص محايد — بلوك ساعات وعدده، مفيش ادعاء إن السعر للساعة. الحساب نفسه في amount وbasis.
-    const blocks = Math.round((m.hours[side] / (m.block_hours || 6)) * 100) / 100;
-    lines.push({ kind: 'dwell', op: o.code, truck: o.truck || '', plate, side: SIDE[side], hours: m.hours[side], block_hours: m.block_hours, block_fee_egp: m.block_fee_egp, blocks, basis: m.basis, amount: round2(m.hours[side] * m.fee_per_hour), text: `عطلة ${SIDE[side]} — عربية ${plate}: ${m.hours[side]} ساعة زيادة (السعر ${m.block_fee_egp} ج لكل ${m.block_hours} ساعات — ${blocks} بلوك)` });
+    const blocks = (m.blocks && m.blocks[side]) || 0;
+    if (!blocks) continue;
+    const billedHours = round2(blocks * (m.block_hours || 6));
+    const amount = round2(blocks * m.block_fee_egp);
+    lines.push({ kind: 'dwell', op: o.code, truck: o.truck || '', plate, side: SIDE[side], excess_hours: m.hours[side], blocks, block_hours: m.block_hours, block_fee_egp: m.block_fee_egp, billed_hours: billedHours, basis: 'per_block', amount, text: `عطلة ${SIDE[side]} — عربية ${plate}: ${billedHours} ساعة زيادة × ${m.block_fee_egp} = ${amount} ج` });
   }
   return { lines, total: round2(lines.reduce((s, x) => s + x.amount, 0)), state: m.state, flagged: m.flagged, deltas: m.deltas };
 }
@@ -89,7 +97,7 @@ function view(o) {
   const m = compute(o);
   return { op: o.code, truck: o.truck || null, plate: plateOf(o.truck), status: o.status || null, state: m.state, has_marks: m.has_marks,
     stages: m.stages, deltas: m.deltas, flagged: m.flagged, flag_threshold_min: FLAG_MIN,
-    free_hours: m.free, fee_per_hour: m.fee_per_hour, fee_scope: m.scope, billable_hours: m.hours, fee_egp: m.fee_egp,
+    free_hours: m.free, fee_per_hour: m.fee_per_hour, fee_scope: m.scope, billable_hours: m.hours, billable_blocks: m.blocks, fee_egp: m.fee_egp,
     block_hours: m.block_hours, block_fee_egp: m.block_fee_egp, basis: m.basis,
     invoice: invoiceLines(o), labels: LABEL, stages_order: STAGES };
 }
