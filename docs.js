@@ -101,7 +101,7 @@ async function route(ctx) {
     const o = tripsOf(K.computeAll(), who).find(x => x.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
     if (o._settled) throw bad('حساب الرحلة اتقفل');
     const SRC = require('./imgsrc'); const _sm = SRC.meta(b); SRC.check(kind, _sm.source);
-    const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']); const note = String(b.note || '').trim().slice(0, 200);
+    const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']); const note = String(b.note || '').trim().slice(0, 200);
     try { SRC.checkSize(require('node:path').join(EX.FILES_DIR, f.stored), f.size, kind, false); } catch (e) { try { require('node:fs').unlinkSync(require('node:path').join(EX.FILES_DIR, f.stored)); } catch (e2) {} throw e; }
     const amount = kind === KIND.road ? Number(b.amount) : null; const text = [kind === KIND.road && amount > 0 ? `المبلغ ${amount} ج.م` : '', note].filter(Boolean).join(' • ') || 'من تطبيق السائق';
     const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,shot_at,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, kind, f.name, f.mime, f.size, f.stored, text, D.now(), u.username, _sm.source, _sm.shot_at, _sm.lat, _sm.lng).lastInsertRowid);
@@ -141,7 +141,7 @@ async function route(ctx) {
       if (_already >= 6) throw bad('الحد الأقصى ٦ صور للطلب. امسح صورة قديمة قبل ما ترفع غيرها.');
     }
     if (kind === KIND.photo) { const _raw = String(b.data || ''); const _b64 = _raw.includes(',') ? _raw.slice(_raw.indexOf(',') + 1) : _raw; const _bytes = Math.floor(_b64.length * 3 / 4) - (_b64.endsWith('==') ? 2 : _b64.endsWith('=') ? 1 : 0); if (_bytes > 5 * 1024 * 1024) throw bad('حجم الصورة أكبر من ٥ ميجا. اضغطها قبل الرفع.'); }
-    const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
+    const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']);
     const note = String(b.note || '').trim().slice(0, 200) || 'مرفوع من تطبيق العميل';
     const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run(ent, ref, kind, f.name, f.mime, f.size, f.stored, note, D.now(), u.username).lastInsertRowid);
     D.audit(u.username, 'portal_doc_upload', ent, ref, { id, name: f.name, kind });

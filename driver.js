@@ -128,7 +128,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const kind = DOC_KINDS.includes(b.kind) ? b.kind : null; if (!kind) throw bad('اختار نوع المستند من القائمة');
       const expiry = okDate(b.expiry); if (expiry === null) throw bad('تاريخ الانتهاء لازم يكون بالشكل 2027-03-31');
       const SRC = require('./imgsrc'); const _sm = SRC.meta(b);
-      const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
+      const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']);
       let _chk = null;
       try { const _abs = require('node:path').join(EX.FILES_DIR, f.stored); _chk = SRC.verify(_abs, kind, _sm.source, d.code); SRC.checkSize(_abs, f.size, kind, false); }
       catch (e) { try { require('node:fs').unlinkSync(require('node:path').join(EX.FILES_DIR, f.stored)); } catch (e2) {} throw e; }
