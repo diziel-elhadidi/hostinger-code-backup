@@ -79,6 +79,17 @@ function stateOf(o) {
   return 'accepted';
 }
 
+// بوابة بدء المراحل: نفس شروط driver/status بالحرف — مستخدمة في مسار أحداث المراحل كمان
+// عشان السواق ما يسجّلش مرحلة قبل ما يقبل الرحلة (أو قبل موافقة المورد في وضع «بانتظار»).
+function startBlock(o) {
+  if (!o) return null;
+  if (PAST_START.includes(String(o.status || ''))) return null;
+  if (String(o.driver_ok || '') === NO) return 'انت رفضت الرحلة دي. كلّم غرفة التشغيل قبل أي حركة.';
+  if (String(o.price_mode || '').trim() === WAIT_PRICE && isThirdParty(o.truck) && String(o.owner_ok || '') !== YES) return 'الرحلة بانتظار موافقة المورد على السعر — مش هتبدأ قبل ما يوافق.';
+  if (String(o.driver_ok || '') !== YES) return 'لازم تقبل الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.';
+  return null;
+}
+
 function get(opCode) {
   ensure();
   const o = D.db.prepare('SELECT * FROM operations WHERE code=?' + D.noTest('operations')).get(String(opCode || ''));
@@ -155,4 +166,4 @@ function view(o, side, code) {
   };
 }
 
-module.exports = { ensure, stateOf, label, view, decideOwner, decideDriver, isThirdParty, sidesOf, truckOf, PAST_START };
+module.exports = { ensure, stateOf, label, view, decideOwner, decideDriver, isThirdParty, sidesOf, truckOf, PAST_START, startBlock };

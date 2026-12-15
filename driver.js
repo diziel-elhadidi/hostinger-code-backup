@@ -124,13 +124,14 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const _body = method === 'POST' ? ((await readBody(req, 30e6)) || {}) : null;
       const _code = String((_body ? _body.trip_code : _q.get('code')) || '').trim();
       if (!_code) throw bad('مفيش كود رحلة');
-      const _raw = D.db.prepare('SELECT code, driver, status FROM operations WHERE code=?').get(_code);
+      const _raw = D.db.prepare('SELECT code, driver, status, driver_ok, owner_ok, price_mode, truck FROM operations WHERE code=?').get(_code);
       if (!_raw) throw nf('الرحلة غير موجودة');
       const _mine = ops.find(x2 => x2.code === _code);
       if (!_mine) throw forbid('الرحلة دي مش على حسابك');
       if (method === 'GET' && p[1] === 'stage-times') { const o2 = DSE.handleStageTimes(D.db, _code); return send(res, o2.status, Object.assign({ stage_events_active: DSE.isActive(D.db, _code) }, o2.json)), true; }
       if (method !== 'POST') throw nf();
       if (['تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(_raw.status || ''))) throw bad('الرحلة دي اتقفلت، مفيش أحداث جديدة عليها');
+      if (method === 'POST') { const _blk = OA.startBlock(_raw); if (_blk) throw bad(_blk); }
       if (!DSE.isActive(D.db, _code)) { const e = bad('الرحلة دي لسه على مسار الأزرار القديم (driver/status)'); e.status = 409; e.extra = { code: 'STAGE_EVENTS_NOT_ACTIVE' }; throw e; }
       if (TR.tooMany('drvse|' + u.id, 120)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
       const _out = DSE.handleStageEvent(D.db, _body, { actor: u.username, saveFile: (meta, buf) => {
