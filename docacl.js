@@ -89,6 +89,11 @@ function partyOnOpenTrip(party, truck, driver) {
   }
   return false;
 }
+function driverOnOpenTrip(driverCode, truck) {
+  const d = String(driverCode || ''), k = String(truck || ''); if (!d) return false;
+  try { for (const op of D.db.prepare('SELECT * FROM operations WHERE driver=? ORDER BY id DESC LIMIT 60').all(d)) { if (!OPEN_TRIP(op)) continue; if (!k || String(op.truck || '') === k) return true; } } catch (e) {}
+  return false;
+}
 function canViewDoc(a, u) {
   if (!a || !u) return { ok: false, why: 'none' };
   const role = String(u.role || '');
@@ -96,6 +101,7 @@ function canViewDoc(a, u) {
   const ow = ownerOf(a);
   if (ow.driver && ow.driver === driverCodeOf(u)) return { ok: true, why: 'self' };
   const pc = String(u.party || '');
+  if (role === 'driver' && pc && String(a.entity || '') === 'trucks' && driverOnOpenTrip(pc, String(a.ref_code || ''))) return { ok: true, why: 'trip' };
   if (!pc || !['portal', 'agent'].includes(role)) return { ok: false, why: 'denied' };
   const ent = String(a.entity || ''), ref = String(a.ref_code || '');
   if (ent === 'trucks') { const p = truckParties(ref); if (p.owners.includes(pc) || p.agents.includes(pc)) return { ok: true, why: 'truck' }; }
@@ -105,7 +111,8 @@ function canViewDoc(a, u) {
     const ops = D.db.prepare('SELECT truck FROM operations WHERE driver=? ORDER BY id DESC LIMIT 60').all(ref);
     for (const op of ops) { if (!op.truck) continue; const tp = truckParties(op.truck); if (tp.owners.includes(pc) || tp.agents.includes(pc)) return { ok: true, why: 'driver_of_truck' }; }
   }
-  if (role === 'portal' && CLIENT_KINDS.includes(String(a.kind || ''))) {
+  // 2026-12-15 (قرار محمد): الرخص والتأمين والرقم القومي — كل الأطراف أثناء النقلة، والمالك والوكيل دايمًا طول ما هما مربوطين بالعربية
+  if (CLIENT_KINDS.includes(String(a.kind || ''))) {
     if (partyOnOpenTrip(pc, ent === 'trucks' ? ref : '', ent === 'drivers' ? ref : '')) return { ok: true, why: 'trip' };
   }
   return { ok: false, why: 'denied' };
