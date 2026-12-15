@@ -119,8 +119,11 @@ function summary(r, n) { const parts = []; if (r.push) parts.push(`${r.push} إ�
 async function runEvent(k) {
   const E = EVENTS[k], c = cfgOf(k); if (!c.base) return baseline(k);
   const has = D.db.prepare('SELECT 1 FROM auto_sent WHERE rule=? AND ref=?'); const ins = D.db.prepare('INSERT OR IGNORE INTO auto_sent(rule,ref,at) VALUES(?,?,?)');
-  const fresh = E.items().filter(it => !has.get(k, E.ref(it))).slice(0, 50); if (!fresh.length) return;
-  for (const it of fresh) { ins.run(k, E.ref(it), D.now()); const msgs = E.msgs(it); if (!msgs.length) { log(k, true, 0, `${it.code}: مفيش حساب يستلم`); continue; }
+  // 2026-12-15 18:05 (main): منع التكرار — نفس المرجع مرة واحدة في التشغيل الواحد،
+  // والحجز في auto_sent هو اللي بيسمح بالبعت (لو الصف موجود، الحجز بيرجع changes=0 وبنعدّي).
+  const _seen = new Set();
+  const fresh = E.items().filter((it) => { const r = E.ref(it); if (_seen.has(r)) return false; _seen.add(r); return !has.get(k, r); }).slice(0, 50); if (!fresh.length) return;
+  for (const it of fresh) { const _r = E.ref(it); const _claim = ins.run(k, _r, D.now()); if (!_claim || _claim.changes === 0) continue; const msgs = E.msgs(it); if (!msgs.length) { log(k, true, 0, `${it.code}: مفيش حساب يستلم`); continue; }
     const s = summary(await deliver(k, c.channels, msgs), msgs.length); log(k, s.ok, s.sent, `${it.code} — ${s.msg}`); mark(k, s.ok, `${it.code} — ${s.msg}`); }
 }
 // ميعاد القاعدة المجدولة الأخير (لو عدّى) كـ { key, at }
