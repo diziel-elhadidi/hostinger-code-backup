@@ -14,6 +14,8 @@ const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
 const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '').trim());
 const r2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
 const U = (v) => String(v || '').toUpperCase();
+const AL = require('./actionlog');
+const alog = (o) => { try { AL.log(o); } catch (e) { console.error('ALOG open_contracts:', e && e.message); } };   // GOV-003: كل كتابة بتتسجل في action_log
 
 let ready = false;
 function ensure() {
@@ -170,6 +172,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     D.db.prepare('INSERT INTO open_contracts (code,client,start_date,end_date,notice_days,status,notes,pricing_basis,created_at,created_by,updated_at,updated_by,is_test) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .run(code2, client, start, clip(b.end_date, 10) || null, Math.trunc(nd), 'active', clip(b.notes, 500) || null, 'agreed', now, u.username, now, u.username, ist);
     D.bump(); D.audit(u.username, 'open_contract_create', 'open_contracts', code2, { client, start, notice_days: Math.trunc(nd) });
+    alog({ action: 'create', entity: 'open_contracts', entity_id: code2, after: row(code2), username: u.username, role: u.role, detail: 'عقد مفتوح جديد — ' + client });
     return send(res, 200, { ok: true, code: code2, row: row(code2) }), true;
   }
 
@@ -194,6 +197,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     D.db.prepare('UPDATE open_contracts SET client=?,start_date=?,end_date=?,notice_days=?,status=?,notes=?,pricing_basis=?,updated_at=?,updated_by=? WHERE id=?')
       .run(out.client, out.start_date, out.end_date, Math.trunc(Number(out.notice_days)), out.status, out.notes, out.pricing_basis, new Date().toISOString(), u.username, r.id);
     D.bump(); D.audit(u.username, 'open_contract_update', 'open_contracts', r.code, out);
+    alog({ action: 'update', entity: 'open_contracts', entity_id: r.code, before: r, after: row(r.code), username: u.username, role: u.role, detail: 'تعديل عقد مفتوح' });
     return send(res, 200, { ok: true, row: row(r.code) }), true;
   }
 
@@ -212,6 +216,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     D.db.prepare("UPDATE open_contracts SET status=?,notice_date=?,notice_reason=?,notice_by=?,closed_at=?,updated_at=?,updated_by=? WHERE id=?")
       .run(CLOSED, nd, nr, nb, now, now, u.username, r.id);
     D.bump(); D.audit(u.username, 'open_contract_close', 'open_contracts', r.code, { notice_date: nd, notice_reason: nr, notice_by: nb });
+    alog({ action: 'update', entity: 'open_contracts', entity_id: r.code, before: r, after: row(r.code), username: u.username, role: u.role, detail: 'إغلاق عقد بإخطار' });
     return send(res, 200, { ok: true, code: r.code, status: CLOSED, status_label: LABEL[CLOSED], notice_date: nd, notice_by: nb, row: row(r.code) }), true;
   }
 
@@ -221,8 +226,10 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const b = await readBody(req); const oc = clip(b.offer || b.code_offer, 40); if (!oc) throw bad('كود الطلب مطلوب');
     if (!D.db.prepare('SELECT 1 FROM offers WHERE UPPER(code)=?').get(U(oc))) throw bad('الطلب مش موجود: ' + oc);
     const val = p[2] === 'link' ? r.code : null;
+    const prevOffer = D.db.prepare('SELECT code,open_contract FROM offers WHERE UPPER(code)=?').get(U(oc)) || {};
     D.db.prepare('UPDATE offers SET open_contract=?, updated_at=?, updated_by=? WHERE UPPER(code)=?').run(val, new Date().toISOString(), u.username, U(oc));
     D.bump(); D.audit(u.username, p[2] === 'link' ? 'open_contract_link' : 'open_contract_unlink', 'offers', U(oc), { contract: val });
+    alog({ action: 'update', entity: 'offers', entity_id: U(oc), before: { open_contract: prevOffer.open_contract || null }, after: { open_contract: val }, username: u.username, role: u.role, detail: p[2] === 'link' ? 'ربط طلب بعقد مفتوح ' + r.code : 'فك ربط طلب من العقد' });
     return send(res, 200, { ok: true, offer: U(oc), open_contract: val }), true;
   }
 
@@ -247,6 +254,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const ins = D.db.prepare('INSERT INTO open_contract_rates (contract,from_place,to_place,truck_type,unit,price,from_date,notes,created_at,created_by,updated_at,updated_by,is_test) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .run(r.code, clip(b.from_place, 120) || null, clip(b.to_place, 120) || null, clip(b.truck_type, 60) || null, unit, price, from_date, clip(b.notes, 300) || null, now, u.username, now, u.username, ist);
     D.bump(); D.audit(u.username, 'open_contract_rate_add', 'open_contract_rates', String(ins.lastInsertRowid), { contract: r.code, unit, price, from_date });
+    alog({ action: 'create', entity: 'open_contract_rates', entity_id: String(ins.lastInsertRowid), after: { contract: r.code, from_place: clip(b.from_place, 120) || null, to_place: clip(b.to_place, 120) || null, truck_type: clip(b.truck_type, 60) || null, unit, price, from_date }, username: u.username, role: u.role, detail: 'بند سعر متفق عليه' });
     return send(res, 200, { ok: true, id: ins.lastInsertRowid, rows: ratesOf(r.code) }), true;
   }
   if ((method === 'PUT' || method === 'POST') && code && p[2] === 'rates' && p[3]) {
@@ -263,12 +271,14 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
       const ins = D.db.prepare('INSERT INTO open_contract_rates (contract,from_place,to_place,truck_type,unit,price,from_date,notes,created_at,created_by,updated_at,updated_by,is_test) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
         .run(r.code, b.from_place != null ? (clip(b.from_place, 120) || null) : cur.from_place, b.to_place != null ? (clip(b.to_place, 120) || null) : cur.to_place, b.truck_type != null ? (clip(b.truck_type, 60) || null) : cur.truck_type, cur.unit, newPrice, newFrom, b.notes != null ? (clip(b.notes, 300) || null) : cur.notes, now, u.username, now, u.username, ist);
       D.bump(); D.audit(u.username, 'open_contract_rate_supersede', 'open_contract_rates', String(ins.lastInsertRowid), { contract: r.code, old_id: cur.id, price: newPrice, from_date: newFrom });
+      alog({ action: 'create', entity: 'open_contract_rates', entity_id: String(ins.lastInsertRowid), before: { price: cur.price, from_date: cur.from_date }, after: { contract: r.code, price: newPrice, from_date: newFrom }, username: u.username, role: u.role, detail: 'بند سعر جديد بدل القديم (القديم محفوظ)' });
       return send(res, 200, { ok: true, superseded: true, id: ins.lastInsertRowid, rows: ratesOf(r.code) }), true;
     }
     const now = new Date().toISOString();
     D.db.prepare('UPDATE open_contract_rates SET from_place=?,to_place=?,truck_type=?,unit=?,price=?,from_date=?,notes=?,updated_at=?,updated_by=? WHERE id=?')
       .run(b.from_place != null ? (clip(b.from_place, 120) || null) : cur.from_place, b.to_place != null ? (clip(b.to_place, 120) || null) : cur.to_place, b.truck_type != null ? (clip(b.truck_type, 60) || null) : cur.truck_type, UNITS.includes(String(b.unit || cur.unit)) ? String(b.unit || cur.unit) : cur.unit, newPrice != null ? newPrice : cur.price, newFrom && isDate(newFrom) ? newFrom : cur.from_date, b.notes != null ? (clip(b.notes, 300) || null) : cur.notes, now, u.username, cur.id);
     D.bump(); D.audit(u.username, 'open_contract_rate_update', 'open_contract_rates', String(cur.id), { contract: r.code, price: newPrice != null ? newPrice : cur.price });
+    alog({ action: 'update', entity: 'open_contract_rates', entity_id: String(cur.id), before: { price: cur.price, from_date: cur.from_date }, after: { price: newPrice != null ? newPrice : cur.price }, username: u.username, role: u.role, detail: 'تعديل بند سعر' });
     return send(res, 200, { ok: true, id: cur.id, rows: ratesOf(r.code) }), true;
   }
   // ---- تسعير نقلة تحت العقد ----

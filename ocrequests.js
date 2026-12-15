@@ -11,6 +11,8 @@ const STAFF_WRITE = ['admin', 'executive', 'sales_mgr', 'acc_mgr', 'ops_mgr', 's
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
 const U = (v) => String(v || '').toUpperCase();
 const testFlag = (b) => (b && (b.is_test === 1 || b.is_test === '1' || b.is_test === true)) ? 1 : 0;
+const AL = require('./actionlog');
+const alog = (o) => { try { AL.log(o); } catch (e) { console.error('ALOG oc_requests:', e && e.message); } };   // GOV-003: كل كتابة بتتسجل في action_log
 
 let ready = false;
 function ensure() {
@@ -92,10 +94,11 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
       D.db.prepare('INSERT INTO open_contract_requests (code,client,cargo,from_place,to_place,trips_month,notice_days,notes,status,created_at,created_by,updated_at,updated_by,is_test) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         .run(code2, myParty, cargo, from, to, tm, nd, clip(b.notes, 500) || null, 'new', now, u.username, now, u.username, testFlag(b));
       D.bump(); D.audit(u.username, 'open_contract_request_create', 'open_contract_requests', code2, { cargo, from, to, trips_month: tm, notice_days: nd });
+      alog({ action: 'create', entity: 'open_contract_requests', entity_id: code2, after: rowOf(code2), username: u.username, role: u.role, detail: 'طلب عقد تشغيل من العميل ' + myParty });
       try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staffExact(['sales', 'admin', 'executive', 'ops_mgr']), { title: 'طلب عقد تشغيل جديد', body: (partyName(myParty) || myParty) + ': ' + cargo + ' — ' + from + ' ← ' + to + (tm ? ' • ' + tm + ' نقلة/شهر' : ''), url: '/staff/#/contractrequests', tag: 'ocr-' + code2 })); } catch (e) { }
       return send(res, 200, { ok: true, code: code2, row: clientView(rowOf(code2)) }), true;
     }
-    return false;
+    throw nf('المسار مش موجود على طلبات العقود');
   }
 
   // ---------- فريق ديزل: /api/open-contract-requests ----------
@@ -122,6 +125,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const now = new Date().toISOString();
     D.db.prepare("UPDATE open_contract_requests SET status='review', review_by=?, review_at=?, updated_at=?, updated_by=? WHERE id=?").run(u.username, now, now, u.username, r.id);
     D.bump(); D.audit(u.username, 'open_contract_request_review', 'open_contract_requests', r.code, {});
+    alog({ action: 'update', entity: 'open_contract_requests', entity_id: r.code, before: { status: r.status }, after: { status: 'review' }, username: u.username, role: u.role, detail: 'تحت المراجعة' });
     return send(res, 200, { ok: true, row: view(rowOf(r.code)) }), true;
   }
   if (method === 'POST' && code && p[2] === 'reject') {
@@ -132,6 +136,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const now = new Date().toISOString();
     D.db.prepare("UPDATE open_contract_requests SET status='rejected', reject_reason=?, review_by=?, review_at=?, updated_at=?, updated_by=? WHERE id=?").run(why, u.username, now, now, u.username, r.id);
     D.bump(); D.audit(u.username, 'open_contract_request_reject', 'open_contract_requests', r.code, { reason: why });
+    alog({ action: 'update', entity: 'open_contract_requests', entity_id: r.code, before: { status: r.status }, after: { status: 'rejected', reason: why }, username: u.username, role: u.role, detail: 'رفض طلب عقد: ' + why });
     return send(res, 200, { ok: true, row: view(rowOf(r.code)) }), true;
   }
   if (method === 'POST' && code && p[2] === 'convert') {   // أول ضغطة: العقد يتعمل وبند السعر يتسجل
@@ -162,9 +167,10 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     D.db.prepare("UPDATE open_contract_requests SET status='converted', contract=?, price=?, unit=?, truck_type=?, convert_by=?, convert_at=?, updated_at=?, updated_by=? WHERE id=?")
       .run(ocCode, price, unit, truckType, u.username, now, now, u.username, r.id);
     D.bump(); D.audit(u.username, 'open_contract_request_convert', 'open_contract_requests', r.code, { contract: ocCode, price, unit, truck_type: truckType, notice_days: noticeDays, rate_id: rate.body && rate.body.id });
+    alog({ action: 'update', entity: 'open_contract_requests', entity_id: r.code, before: { status: r.status }, after: { status: 'converted', contract: ocCode, price, unit }, username: u.username, role: u.role, detail: 'تحويل طلب عقد إلى ' + ocCode });
     return send(res, 200, { ok: true, code: r.code, contract: ocCode, price, unit, rate_id: rate.body && rate.body.id, row: view(rowOf(r.code)) }), true;
   }
-  return false;
+  throw nf('المسار مش موجود على طلبات عقود التشغيل');
 }
 
 module.exports = { route, ensure, STATUSES, LABEL };
