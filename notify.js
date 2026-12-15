@@ -159,6 +159,26 @@ function driverAssigned(code, o, actor) { return safe(() => {
   const day = String((o && (o.start_date || o.date)) || '').slice(0, 10);
   return notify(ids, { title: 'نقلة جديدة عليك', body: `النقلة ${code}${from ? ' من ' + from : ''}${to ? ' إلى ' + to : ''}${day ? ' — ' + day : ''}. افتح التطبيق للتفاصيل.`, url: '/driver/', tag: 'drv-assign-' + code, type: 'trip', kind: 'trip', ref_type: 'operations', ref_code: code });
 }); }
+// إشعار الشريك (العميل والمورد) بنقلة جديدة أو إسناد سائق — نفس نمط driverAssigned.
+// المستلمون: حسابات البوابة النشطة للطرفين، من غير اللي عمل الحركة نفسه.
+function tripParty(code, o, actor) { return safe(() => {
+  if (!o || !code) return 0;
+  const from = String(o.from_place || ''), to = String(o.to_place || '');
+  const day = String(o.start_date || o.date || '').slice(0, 10);
+  const body = `النقلة ${code}${from ? ' من ' + from : ''}${to ? ' إلى ' + to : ''}${day ? ' — ' + day : ''}.`;
+  const bodyEn = `Trip ${code}${from ? ' from ' + from : ''}${to ? ' to ' + to : ''}${day ? ' — ' + day : ''}.`;
+  let sent = 0;
+  const targets = [[o.client, '/client/#/operations'], [o.supplier, '/supplier/#/operations']];
+  for (const t of targets) {
+    const partyCode = String(t[0] || '').trim();
+    if (!partyCode) continue;
+    let ids = party(partyCode);
+    if (actor && actor.id) ids = ids.filter(id => id !== actor.id);
+    if (!ids.length) continue;
+    sent += notify(ids, { title: 'نقلة جديدة', title_en: 'New trip', body, body_en: bodyEn, url: t[1], tag: 'party-trip-' + code, type: 'trip', kind: 'trip', ref_type: 'operations', ref_code: code });
+  }
+  return sent;
+}); }
 const PAY_TYPES = ['تحصيل من عميل', 'سداد لمورد'];
 function payment(code, row, actor) { return safe(() => {
   if (!row || !PAY_TYPES.includes(String(row.type || ''))) return 0;
@@ -320,4 +340,4 @@ function offerTask(ev, code, row, actor) { return safe(() => {
   const tk = D.insert('tasks', { title: title.slice(0, 200), assignee, status: 'جديدة', priority, kind: 'مخرج', scope: 'شغل', related: code, party: cli || null, link_state: 'مرتبط تلقائي', details: details.slice(0, 600), requested_by: (actor && actor.username) || 'system', needs_approval: 'لا' }, 'system');
   taskAssigned(tk, { title: title.slice(0, 200), assignee }, null);
   return tk; }); }
-module.exports = { driverAssigned, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM };
+module.exports = { driverAssigned, tripParty, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM };

@@ -2877,6 +2877,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if (e === 'operations' && String(out.approval_note || '').startsWith('DUAL|')) NT.opDual(Object.assign({ code, created_by: u.username }, out), 'created', u);
     if (e === 'operations' && (!out.approval || out.approval === 'معتمد')) { try { TR.ensureLink(code, u.username); } catch {} }
     if (e === 'operations' && out.driver) NT.driverAssigned(code, out, u);   // إشعار السواق: نقلة جديدة اتسندت له
+    if (e === 'operations') NT.tripParty(code, out, u);
     if (e === 'operations') { try { bolAutoTry(code, u, 'create'); } catch (e2) {} }   // bol-auto
     if (e === 'operations' && out.qty_review === M.QTY_WAIT) qtyAsk(u, code, out.tons, K.calcUnit(full));
     if (e === 'rent_bills') { if (out.review === M.RB_WAIT) NT.safe(() => NT.notify(NT.staffExact(['acc_mgr', 'admin']), { title: 'فاتورة إيجار بانتظار الاعتماد', body: `${u.name || u.username} سجّل فاتورة إيجار على النقلة ${out.operation} عن الفترة ${out.from_date} ← ${out.to_date}. اعتمدها أو ارفضها.`, url: '/staff/#/rent_bills/' + code, tag: code })); else { const o = K.computeAll().maps.ops.get(out.operation); if (o) require('./rent').announce(o, Object.assign({ code }, out)); } }
@@ -2909,6 +2910,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if (e === 'operations') { try { bolAutoTry(p[1], u, 'update'); } catch (e2) {} }   // bol-auto
     if (e === 'operations' && 'status' in patch) NT.tripStage(p[1], patch.status, u);
     if (e === 'operations' && patch.driver && String(patch.driver) !== String(ex.driver || '')) NT.driverAssigned(p[1], Object.assign({}, ex, out), u);   // إشعار السواق: النقلة اتسندت له أو اتغيّرت
+    if (e === 'operations' && patch.driver && String(patch.driver) !== String(ex.driver || '')) NT.tripParty(p[1], Object.assign({}, ex, out), u);
     if (e === 'tasks' && patch.assignee && patch.assignee !== ex.assignee) NT.taskAssigned(p[1], Object.assign({}, ex, out), u);   // المرحلة ١: إعادة تعيين المهمة لمستخدم تاني
     if (e === 'tasks' && String(patch.status || '') === 'بانتظار الاعتماد' && String(ex.status || '') !== 'بانتظار الاعتماد') NT.taskFlow(p[1], Object.assign({}, ex, out), 'review', u);   // مهمة دخلت بانتظار الاعتماد: إشعار للمدير
     if (e === 'offers' && String(patch.status || '') === 'مرسل للعميل' && String(ex.status || '') !== 'مرسل للعميل') NT.offerTask('sent', p[1], Object.assign({}, ex, out), u);   // عرض سعر اتبعت: مهمة متابعة
