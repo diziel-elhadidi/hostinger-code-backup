@@ -3090,8 +3090,8 @@ async function handle(req, res) {
   try { if (url.pathname.startsWith('/api/')) { let _st = url.searchParams.get('show_test'); if (_st == null) { try { const _u0 = getUser(req); if (_u0 && _u0.role === 'admin') _st = demoPrefFor(_u0).on ? '1' : '0'; } catch (e0) { } } await D.reqCtx.run({ ip: clientIp(req), show_test: _st === '1', lang: /^en/i.test(String(req.headers['accept-language'] || '')) ? 'en' : 'ar', surface: (url.pathname.split('/').filter(Boolean)[0] || 'root'), rid: String(req.headers['x-request-id'] || '') || null }, () => api(req, res, url)); } else if (!(await MCP.route({ req, res, url, dispatch: handle, ip: clientIp(req) }))) serveStatic(req, res, url); }
   catch (err) {
     if (err && err.report) return send(res, 200, err.report);
-    if (err instanceof HttpErr) return send(res, err.status, Object.assign({ error: err.message }, err.extra || {}), Object.assign(err.ck ? { 'Set-Cookie': err.ck } : {}, err.status === 429 ? { 'Retry-After': '60' } : {}));   // PH-14-F08: Retry-After مع كل 429   // err.ck: كوكي جهاز الدخول المبكر (p54h19)
-    if (err && err.status && err.status >= 400 && err.status < 500) return send(res, err.status, Object.assign({ error: err.message }, err.extra || {}));   // 2026-12-13: أخطاء القفل (سبب مطلوب / أربع عيون)
+    if (err instanceof HttpErr) return send(res, err.status, Object.assign({ error: err.message, error_en: err.en || undefined }, err.extra || {}), Object.assign(err.ck ? { 'Set-Cookie': err.ck } : {}, err.status === 429 ? { 'Retry-After': '60' } : {}));   // PH-14-F08: Retry-After مع كل 429   // err.ck: كوكي جهاز الدخول المبكر (p54h19)
+    if (err && err.status && err.status >= 400 && err.status < 500) return send(res, err.status, Object.assign({ error: err.message, error_en: err.en || undefined }, err.extra || {}));   // 2026-12-15: e.en بتتاخد زي ما هي   // 2026-12-13: أخطاء القفل (سبب مطلوب / أربع عيون)
     if (err && /UNIQUE/.test(String(err.message))) return send(res, 400, { error: 'القيمة مكررة' });
     console.error(err);
     // 2026-12-15: أخطاء الـ500 كانت بتضيع (الكونسول مش محفوظ) — بقت تتكتب في ملف بالمسار والمستخدم
