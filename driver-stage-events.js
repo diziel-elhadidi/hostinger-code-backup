@@ -107,7 +107,13 @@ function stageExtras(db, trip) {
   db.prepare("SELECT DISTINCT stage FROM driver_stage_events WHERE trip_code = ? AND kind = 'stage' AND action = 'tap'").all(trip).forEach((r) => { if (NO_REQ_STAGES.indexOf(r.stage) >= 0) confirmed[r.stage] = true; });
   // مرحلة التحميل/التفريغ ناقصة لو خانة صور فاضية ومفيش حدث مشكلة عليها
   const incomplete = {};
-  PHOTO_STAGES.forEach((st) => { const pc = photo_counts[st] || {}; const miss = REQUIRED_SLOTS.filter((sl) => !(pc[sl] > 0)); if (miss.length) incomplete[st] = { missing: miss }; });
+  // 2026-12-15 17:58 (main، مراجعة مستقلة): «ناقص» على المسار القديم تفضل بسلوكها القديم (٤ خانات + استثناء المشكلة)،
+  // والسلوك الجديد (إيصال الميزان + إيصالات الطريق بس) بيتطبق على النقلات اللي على مسار أحداث المراحل فقط.
+  if (isActive(db, trip)) {
+    PHOTO_STAGES.forEach((st) => { const pc = photo_counts[st] || {}; const miss = REQUIRED_SLOTS.filter((sl) => !(pc[sl] > 0)); if (miss.length) incomplete[st] = { missing: miss }; });
+  } else {
+    PHOTO_STAGES.forEach((st) => { const pc = photo_counts[st] || {}; if (!SLOTS.every((sl) => pc[sl] > 0) && !problems[st]) incomplete[st] = { missing: SLOTS.filter((sl) => !(pc[sl] > 0)) }; });
+  }
   return { photo_counts, problems, confirmed, incomplete };
 }
 
