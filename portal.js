@@ -176,13 +176,21 @@ const bolTruckScope = (x) => {
   try { for (const r of D.db.prepare('SELECT code,truck FROM operations').all()) if (trucks.has(String(r.truck || ''))) ops.add(String(r.code)); } catch (e) {}
   return ops;
 };
+// 2026-12-15 (قرار main): التنضيف عند المصدر — أي مسار جديد يرجّع الصف ما يسرّبش حقول داخلية
+const bolPublic = (b) => {
+  if (!b) return b;
+  delete b.issued_by; delete b.is_test; delete b.lawyer_draft;
+  if (Array.isArray(b.versions)) b.versions = b.versions.map((v) => ({ version: v.version, changed_at: v.changed_at }));
+  try { const m = b.snapshot && b.snapshot.money; if (m) { delete m.margin; delete m.nawlon; delete m.admin3; delete m.supplier_total; delete m.C; } } catch (e) {}
+  return b;
+};
 const bolReadable = (x, bolNo) => {
-  if (x.kind === 'client') return bolOwned(x, bolNo);
+  if (x.kind === 'client') return bolPublic(bolOwned(x, bolNo));
   const code = String(bolNo || '').trim().toUpperCase();
   const row = D.db.prepare('SELECT bol_no,op_code FROM bols b WHERE 1=1 AND UPPER(b.bol_no)=?').get(code);   // 2026-12-15: نفس القاعدة — فحص النطاق بعد القراءة
   if (!row) { const e = new Error('البوليصة غير موجودة'); e.status = 404; throw e; }
   if (!bolTruckScope(x).has(String(row.op_code))) { const e = new Error('البوليصة دي مش على عربياتك'); e.status = 403; throw e; }
-  return require('./bol').getByNo(code);
+  return bolPublic(require('./bol').getByNo(code));
 };
 
 // 2026-12-06 (قرار محمد — تليجرام 67132705): طرق الدفع تظهر لكل عميل حسب صلاحياته. المسموح بيتحدد في perms.pay_methods، ومن غير تحديد = كل طرق الشركة.
@@ -2003,6 +2011,18 @@ async function route(ctx) {
       const row = bolReadable(x, p[2]);
       const BOL = require('./bol');
       const st = {}; try { for (const r of D.db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch {}
+      // 2026-12-15 (قرار main): البوابة تتحقق للعميل كمان — رسالة عربية بسيطة من غير كود تقني
+      try {
+        const BOLc = require('./bol'); const _st2 = {};
+        for (const r2 of D.db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { _st2[r2.k] = JSON.parse(r2.v); } catch (e2) { _st2[r2.k] = r2.v; } }
+        const _tr2 = BOLc.termsReview ? BOLc.termsReview() : { approved: true };
+        const _g2 = BOLc.gateReasons(row.snapshot, { lawyer_draft: !_tr2.approved, broker_reg_ready: !!(_st2.company_tax_id && _st2.company_cr), vat_base: (_st2.bol_vat_base_ready === true) ? true : (BOLc.vatBaseCheck ? BOLc.vatBaseCheck(row.snapshot, row.op_code) : true) });
+        if (_g2.length) {
+          res.writeHead(409, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+          res.end('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>البوليصة مش جاهزة</title><div style="font-family:system-ui;padding:48px;text-align:center;font-size:20px">البوليصة مش جاهزة للطباعة دلوقتي — كلّم ديزل.</div></html>');
+          return true;
+        }
+      } catch (e) {}
       const sigs = (row.signatures || []).filter(y => y.version === row.version).map(y => ({ role: y.role, name: y.signer_name, at: y.signed_at, method: y.method === 'driver_app' ? 'من التطبيق' : 'كود على الإيميل' }));
       const html = BOL.printHtml(Object.assign({}, row, { signatures: sigs }), 'client', { gate: false, lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base_ready: st.bol_vat_base_ready === true, fontPath: '/fonts' });
       try { require('./actionlog').log({ action: 'read', entity: 'bols', entity_id: row.bol_no, username: u.username, role: u.role, detail: 'فتح البوليصة من «مستنداتي»' }); } catch (e) { }
@@ -2014,7 +2034,7 @@ async function route(ctx) {
       const x = context(u); if (!x) throw nf(); if (!['client', 'owner', 'supplier'].includes(x.kind)) throw nf();
       const row = bolReadable(x, p[2]);
       const dec = bolDecision(row.bol_no, row.version); const canDecide = row.status === 'valid' && x.kind === 'client';
-      return send(res, 200, { bol_no: row.bol_no, op_code: row.op_code, version: row.version, status: row.status, issued_at: row.issued_at, verify_code: row.verify_code || '', decision: dec ? dec.decision : null, reason: dec ? (dec.reason || '') : '', decided_at: dec ? dec.at : null, decided_by: dec ? dec.username : null, can_decide: canDecide, dec_label: bolDecLabel(dec, canDecide) }), true;
+      return send(res, 200, { bol_no: row.bol_no, op_code: row.op_code, status: row.status, issued_at: row.issued_at, verify_code: row.verify_code || '', decision: dec ? dec.decision : null, reason: dec ? (dec.reason || '') : '', decided_at: dec ? dec.at : null, can_decide: canDecide, dec_label: bolDecLabel(dec, canDecide) }), true;
     }
     if (p[1] === 'instalments' && !p[2]) {   // 2026-12-06 (قرار #36): أقساط العميل من الجداول الحقيقية اللي موجودة فعلاً
       const x = context(u); if (!x) throw nf();
