@@ -1543,9 +1543,9 @@ async function apiInner(req, res, url) {
   const CAR_SELF = (q) => q[0] === 'driver' && ['car-account', 'car-entries', 'repair-payments'].includes(q[1]);   // 2026-12-07: تطبيق الموبايل بينادي driver/* للوكيل وللمالك كمان
   const carOwner = u.role === PT.ROLE && CAR_SELF(p) && (() => { const pa = D.getRow('parties', u.party || ''); return !!pa && ['owner', 'supplier'].includes(PT.kindOf(pa)); })();   // مالك فرد: حسابه على عربيته هو، والعميل والمورد ما بيدخلوش من هنا
   if (u.role === PT.ROLE && !['password', 'portal', 'twoway', 'assist', 'doc-requests', 'doc-view', '2fa', 'deficit', 'prayer', 'legal'].includes(p[0]) && !(p[0] === 'driver' && u.role === 'portal' && D.db.prepare('SELECT 1 FROM drivers WHERE user_id=?').get(u.id)) && !carOwner) throw forbid();   // حساب الطرف لا يصل إلا لمسارات البوابة — ماعدا وضع السائق لمالك مربوط بسجل سائق (p54h41)
-  if (u.role === DR.ROLE && !['password', 'driver', 'twoway', 'assist', 'doc-requests', 'doc-view', 'phone-verify', 'prayer'].includes(p[0])) throw forbid();   // p54h48: المساعد متاح لتطبيق السائق — حساب السائق لا يصل لغيره
+  if (u.role === DR.ROLE && !['password', 'driver', 'twoway', 'assist', 'doc-requests', 'doc-view', 'phone-verify', 'prayer', 'legal'].includes(p[0])) throw forbid();   // p54h48: المساعد متاح لتطبيق السائق — حساب السائق لا يصل لغيره
   if (u.role === OB.ROLE && !['password', 'me', 'legal', '2fa'].includes(p[0])) throw forbid('حسابك لسه بانتظار مراجعة الشركة. هيتفعّل أول ما يتراجع.');       // حساب تحت المراجعة: بياناته ومستنداته والنصوص القانونية فقط
-  if (u.role === AG.ROLE && !['password', 'agent'].includes(p[0]) && !CAR_SELF(p)) throw forbid();    // وكيل ديزل: صفحته بس
+  if (u.role === AG.ROLE && !['password', 'agent', 'legal'].includes(p[0]) && !CAR_SELF(p)) throw forbid();    // وكيل ديزل: صفحته بس
   if (await require('./personsapi').route({ req, res, p, method, u, send, readBody, bad, forbid, nf, url })) return;   // personsapi-hook
   if (u.role === PG.ROLE && PG.gate({ p, method, u, url, res, send, readBody, bad, forbid, nf })) return;   // شريك الشركة (قرار 50289457/50300692 + اعتماد 8:04 م): المالك يمنح الشاشات والأرقام الحساسة بند بند، المنحة 90 يوم
   const ctx = { req, res, url, p, method, u, send, readBody, bad, forbid, nf, prepare };
