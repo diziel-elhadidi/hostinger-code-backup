@@ -67,23 +67,23 @@ const DEFAULT_LISTS = {
   // tare_ton_default = وزن فارغ تقديري للنوع لحد ما الوزن الفارغ الحقيقي يتسجل على العربية نفسها (عمود empty_weight_ton في trucks).
   // needs_confirm: اسم النوع لوحده مش بيحدد عدد محاور الشاسيه — الرقم محتاج تأكيد محمد/بحث.
   truck_type_specs: {
-    'تريلا ستارة': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true },
-    'تريلا جوانب (صندوق)': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true },
-    'تريلا فرش (سطحة)': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true },
-    'تريلا قلاب': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true },
-    'تريلا مبردة': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true },
-    'تريلا حاويات': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true },
-    'تريلا لوبد (معدات ثقيلة)': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 30000, needs_confirm: true },
-    'تريلا صهريج': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true },
-    'تريلا سيارات (ناقلة)': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true },
-    'نقل ربع': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 6000, needs_confirm: true },
-    'جامبو': { axles: 2, gross_kg: 7000, empty_kg: 3000, needs_confirm: false },   // 2026-12-15 (قرار محمد): التلات موديلات اتلموا في مفتاح واحد — GVW 7000، فارغ 3000، صافي 4000
-    'دينا': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true },   // 2026-12-15: النوع ده كان في القايمة من غير مواصفة — الحد مش مسجل
-    'فرداني': { axles: 2, gross_kg: 20000, empty_kg: 7000, needs_confirm: true },
-    'رأس': { axles: 2, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true },
-    'ديل': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 5000, needs_confirm: true },
-    'ونش / رافعة': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 0, needs_confirm: true },
-    'أخرى': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true }
+    'تريلا ستارة': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true , is_boxed: null },
+    'تريلا جوانب (صندوق)': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true , is_boxed: true },
+    'تريلا فرش (سطحة)': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true , is_boxed: false },
+    'تريلا قلاب': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true , is_boxed: false },
+    'تريلا مبردة': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true , is_boxed: true },
+    'تريلا حاويات': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true , is_boxed: true },
+    'تريلا لوبد (معدات ثقيلة)': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 30000, needs_confirm: true , is_boxed: false },
+    'تريلا صهريج': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true , is_boxed: false },
+    'تريلا سيارات (ناقلة)': { axles: 5, gross_kg: 47000, empty_kg: 16000, needs_confirm: true , is_boxed: false },
+    'نقل ربع': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 6000, needs_confirm: true , is_boxed: false },
+    'جامبو': { axles: 2, gross_kg: 7000, empty_kg: 3000, needs_confirm: false , is_boxed: true },   // 2026-12-15 (قرار محمد): التلات موديلات اتلموا في مفتاح واحد — GVW 7000، فارغ 3000، صافي 4000
+    'دينا': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true , is_boxed: true },   // 2026-12-15: النوع ده كان في القايمة من غير مواصفة — الحد مش مسجل
+    'فرداني': { axles: 2, gross_kg: 20000, empty_kg: 7000, needs_confirm: true , is_boxed: false },
+    'رأس': { axles: 2, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true , is_boxed: false },
+    'ديل': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 5000, needs_confirm: true , is_boxed: false },
+    'ونش / رافعة': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: 0, needs_confirm: true , is_boxed: false },
+    'أخرى': { axles: null, gross_max_ton: null, empty_ton: null, max_load_kg: null, needs_confirm: true , is_boxed: null }
   },   // 2026-12-15 (قرار محمد): فرداني ورأس وديل على نفس القايمة — مفيش قايمة أنواع موازية
   brands: ['مرسيدس','فولفو','سكانيا','مان','إيفيكو','داف','رينو','إيسوزو','هينو','ميتسوبيشي','فورد','ماك','أخرى'],
   license_classes: ['خاصة','مهنية ثالثة','مهنية ثانية','مهنية أولى'],
@@ -557,7 +557,7 @@ function truckSpecs(lists) {
     const g = Number(v.gross_kg) > 0 ? Number(v.gross_kg) : (Number(v.gross_max_ton) > 0 ? Math.round(Number(v.gross_max_ton) * 1000) : null);
     const e = Number(v.empty_kg) > 0 ? Number(v.empty_kg) : (Number(v.empty_ton) > 0 ? Math.round(Number(v.empty_ton) * 1000) : null);
     const ml = (g && e) ? (g - e) : (v.max_load_kg != null ? v.max_load_kg : (v.max_load_ton != null ? Math.round(Number(v.max_load_ton) * 1000) : null));
-    out[k] = { axles: v.axles == null ? null : Number(v.axles), gross_kg: g, empty_kg: e, max_load_kg: ml, needs_confirm: v.needs_confirm !== false };
+    out[k] = { axles: v.axles == null ? null : Number(v.axles), gross_kg: g, empty_kg: e, max_load_kg: ml, needs_confirm: v.needs_confirm !== false, is_boxed: v.is_boxed === true ? true : (v.is_boxed === false ? false : null) };
   }
   return out;
 }

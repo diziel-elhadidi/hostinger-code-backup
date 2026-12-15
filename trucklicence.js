@@ -1,0 +1,197 @@
+'use strict';
+// رخصة العربية: رقم + تواريخ + GVW + حمولة + وزن فارغ + تركيب محاور + صورة المستند + اعتماد.
+// قرار محمد 2026-12-15: الرخصة شرط تشغيل العربية، والرخصة هي اللي تكسب على كتالوج المحاور.
+// الاعتماد: operations · ops_mgr · admin. الرفض بسبب مكتوب إجباري ويظهر للوكيل بنصه.
+const D = require('./db');
+const AL = require('./actionlog');
+
+const STATUSES = ['none', 'pending', 'approved', 'rejected'];
+const LABEL = { none: 'مش مسجلة', pending: 'تحت المراجعة', approved: 'معتمدة', rejected: 'مرفوضة' };
+const APPROVE_ROLES = ['operations', 'ops_mgr', 'admin'];
+const UPLOAD_ROLES = ['agent', 'portal'];
+const U = (v) => String(v == null ? '' : v).toUpperCase();
+const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
+const num = (v) => (v == null || v === '' || !isFinite(Number(v))) ? null : Number(v);
+const now = () => new Date().toISOString();
+const alog = (o) => { try { AL.log(o); } catch (e) { console.error('ALOG truck_licences:', e && e.message); } };
+const bump = () => { try { if (typeof D.bump === 'function') D.bump(); } catch (e) {} };
+
+let ready = false;
+function ensure() {
+  if (ready) return;
+  D.db.exec(`CREATE TABLE IF NOT EXISTS truck_licences (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    truck TEXT NOT NULL,
+    number TEXT, issued_at TEXT, expires_at TEXT,
+    gvw_kg INTEGER, payload_kg INTEGER, tare_tons REAL,
+    axle_config TEXT,
+    doc_id INTEGER,
+    status TEXT NOT NULL DEFAULT 'none',
+    reject_reason TEXT,
+    uploaded_by TEXT, uploaded_at TEXT,
+    reviewed_by TEXT, reviewed_at TEXT,
+    version INTEGER NOT NULL DEFAULT 1,
+    is_test INTEGER DEFAULT 0,
+    created_at TEXT, updated_at TEXT)`);
+  D.db.exec('CREATE INDEX IF NOT EXISTS ix_truck_licences_truck ON truck_licences(truck, version DESC)');
+  // 2026-12-15 (قرار محمد): الشاسيه والموتور ما يتكرروش على عربيتين — index جزئي عشان الصفوف الفاضية ما تتعارضش.
+  // البيانات الحالية: صفر تكرار، 15 شاسيه متسجل، صفر موتور — فالإنشاء آمن.
+  try { D.db.exec("CREATE UNIQUE INDEX IF NOT EXISTS uq_trucks_chassis ON trucks(chassis) WHERE chassis IS NOT NULL AND chassis <> ''"); } catch (e) { console.error('uq chassis:', e.message); }
+  try { D.db.exec("CREATE UNIQUE INDEX IF NOT EXISTS uq_trucks_motor ON trucks(motor) WHERE motor IS NOT NULL AND motor <> ''"); } catch (e) { console.error('uq motor:', e.message); }
+  ready = true;
+}
+ensure();
+
+const latest = (truck) => D.db.prepare('SELECT * FROM truck_licences WHERE UPPER(truck)=? ORDER BY version DESC, id DESC LIMIT 1').get(U(truck)) || null;
+const forTrucks = (codes) => {
+  const out = new Map();
+  for (const c of codes) { const r = latest(c); if (r) out.set(U(c), r); }
+  return out;
+};
+
+// حمولة الرخصة هي الحد الصافي: payload_kg لو مسجل، وإلا gvw − الوزن الفارغ
+function payloadOf(row) {
+  if (!row) return null;
+  if (Number(row.payload_kg) > 0) return Math.round(Number(row.payload_kg));
+  const g = Number(row.gvw_kg), t = Number(row.tare_tons);
+  if (g > 0 && t > 0) return Math.round(g - t * 1000);
+  return null;
+}
+
+function view(row, catalog) {
+  if (!row) return { status: 'none', status_label: LABEL.none, number: null, issued_at: null, expires_at: null, gvw_kg: null, payload_kg: null, tare_tons: null, axle_config: null, axle_config_title: null, limit_source: null, doc_id: null, reject_reason: null, uploaded_by: null, uploaded_at: null, reviewed_by: null, reviewed_at: null };
+  const p = payloadOf(row);
+  const cat = catalog && row.axle_config ? (catalog[row.axle_config] || null) : null;
+  return {
+    status: row.status || 'none', status_label: LABEL[row.status] || row.status,
+    number: row.number || null, issued_at: row.issued_at || null, expires_at: row.expires_at || null,
+    gvw_kg: row.gvw_kg == null ? null : Number(row.gvw_kg),
+    payload_kg: p, tare_tons: row.tare_tons == null ? null : Number(row.tare_tons),
+    axle_config: row.axle_config || null, axle_config_title: cat ? (cat.title || row.axle_config) : (row.axle_config || null),
+    limit_source: (row.status === 'approved' && p) ? 'licence' : null,
+    doc_id: row.doc_id || null,
+    reject_reason: row.reject_reason || null,
+    uploaded_by: row.uploaded_by || null, uploaded_at: row.uploaded_at || null,
+    reviewed_by: row.reviewed_by || null, reviewed_at: row.reviewed_at || null
+  };
+}
+
+function save(truckCode, body, actor) {
+  const t = D.getRow('trucks', String(truckCode || '')); if (!t) return null;
+  const cur = latest(t.code);
+  const v = cur ? Number(cur.version) + 1 : 1;
+  const ts = now();
+  const isTest = Number(t.is_test) === 1 ? 1 : 0;
+  D.db.prepare(`INSERT INTO truck_licences(truck,number,issued_at,expires_at,gvw_kg,payload_kg,tare_tons,axle_config,doc_id,status,reject_reason,uploaded_by,uploaded_at,version,is_test,created_at,updated_at)
+    VALUES(?,?,?,?,?,?,?,?,?,'pending',NULL,?,?,?,?,?,?)`)
+    .run(t.code, clip(body.number, 40) || null, clip(body.issued_at, 10) || null, clip(body.expires_at, 10) || null,
+      num(body.gvw_kg), num(body.payload_kg), num(body.tare_tons), clip(body.axle_config, 40) || null,
+      body.doc_id == null ? null : Number(body.doc_id), actor.role === 'agent' ? 'agent' : 'owner', ts, v, isTest, ts, ts);
+  const row = latest(t.code);
+  alog({ action: 'truck_licence_upload', entity: 'trucks', entity_id: t.code, after: { version: v, status: 'pending', number: row.number, doc_id: row.doc_id }, username: actor.username, role: actor.role, surface: actor.surface || 'app' });
+  bump();
+  return row;
+}
+
+function review(truckCode, action, reason, actor) {
+  if (APPROVE_ROLES.indexOf(String(actor.role || '')) === -1) { const IE = require('./itperms'); if (!IE.isOwner(actor)) throw new Error('اعتماد الرخصة للتشغيل والأدمن بس'); }
+  const row = latest(truckCode); if (!row) throw new Error('مفيش رخصة مرفوعة للعربية دي');
+  const st = action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : null;
+  if (!st) throw new Error('الإجراء لازم يكون approve أو reject');
+  const why = clip(reason, 300);
+  if (st === 'rejected' && why.length < 3) throw new Error('الرفض محتاج سبب مكتوب — الوكيل هيشوف السبب بنصه');
+  const ts = now();
+  D.db.prepare('UPDATE truck_licences SET status=?, reject_reason=?, reviewed_by=?, reviewed_at=?, updated_at=? WHERE id=?')
+    .run(st, st === 'rejected' ? why : null, actor.username, ts, ts, row.id);
+  if (st === 'approved') {
+    try { D.db.prepare('UPDATE trucks SET license_unit=?, head_exp=? WHERE UPPER(code)=?').run(row.number || null, row.expires_at || null, U(truckCode)); } catch (e) {}
+  }
+  alog({ action: 'truck_licence_review', entity: 'trucks', entity_id: U(truckCode), before: { status: row.status }, after: { status: st, reason: st === 'rejected' ? why : null }, username: actor.username, role: actor.role, surface: 'dashboard' });
+  bump();
+  return latest(truckCode);
+}
+
+// فرق بين حمولة الرخصة وكتالوج المحاور — بيتسجل على العربية، والرخصة هي اللي تمشي
+// المقارنة الصح: الوزن الإجمالي في الرخصة (GVW) مقابل إجمالي الكتالوج للتركيب — مش الحمولة الصافية،
+// لأن الكتالوج بيحسب العربية + البضاعة. الحمولة الصافية = GVW − وزن فارغ.
+function catTotal(cat) {
+  if (!cat) return null;
+  const t = Number(cat.printed_tons != null ? cat.printed_tons : cat.tons);
+  return t > 0 ? Math.round(t * 1000) : null;
+}
+function gvwOf(row) {
+  if (!row) return null;
+  if (Number(row.gvw_kg) > 0) return Math.round(Number(row.gvw_kg));
+  const p = payloadOf(row), t = Number(row.tare_tons);
+  if (p > 0 && t > 0) return Math.round(p + t * 1000);
+  return null;
+}
+function mismatchOf(truckCode, catalog) {
+  const row = latest(truckCode);
+  if (!row || row.status !== 'approved') return null;
+  const g = gvwOf(row);
+  if (!g || !row.axle_config || !catalog) return null;
+  const catTons = catTotal(catalog[row.axle_config]);
+  if (!catTons) return null;
+  if (Math.abs(catTons - g) <= 200) return null;
+  return { licence_gvw_kg: g, catalog_kg: catTons, diff_kg: g - catTons, config: row.axle_config };
+}
+
+function mismatchCount() {
+  const rows = D.db.prepare("SELECT truck, payload_kg, gvw_kg, tare_tons, axle_config FROM truck_licences WHERE status='approved' AND axle_config IS NOT NULL").all();
+  let n = 0;
+  try {
+    const AX = require('./axleload'); const all = AX.all ? AX.all() : [];
+    const cat = {}; for (const c of all) cat[c.code] = c;
+    for (const r of rows) { const g = gvwOf(r); const t = catTotal(cat[r.axle_config]); if (!g || !t) continue; if (Math.abs(t - g) > 200) n++; }
+  } catch (e) { return null; }
+  return n;
+}
+
+
+// ---------- المسارات ----------
+// POST /api/truck-licences/<truck>            رفع/استبدال الرخصة (وكيل أو مالك)
+// GET  /api/truck-licences/<truck>            قراءة الرخصة
+// POST /api/truck-licences/<truck>/review     اعتماد أو رفض (operations · ops_mgr · admin)
+async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
+  if (!p || p[0] !== 'truck-licences') return false;
+  if (!u) throw forbid('سجّل الدخول');
+  const truckCode = p[1] ? decodeURIComponent(p[1]) : null;
+  if (!truckCode) throw nf();
+
+  if (method === 'GET' && !p[2]) {
+    const row = latest(truckCode); if (!row) throw nf('مفيش رخصة للعربية دي');
+    const AX = require('./axleload'); const cat = {}; for (const c of AX.all()) cat[c.code] = c;
+    return send(res, 200, view(row, cat)), true;
+  }
+
+  if (method === 'POST' && !p[2]) {
+    if (UPLOAD_ROLES.indexOf(String(u.role || '')) === -1) throw forbid('رفع الرخصة من حساب الوكيل أو المالك');
+    const b = await readBody(req, 8e6);
+    const own = (() => { try { return require('./linking').agentTruckSet ? true : true; } catch (e) { return true; } })();
+    let docId = b.doc_id == null ? null : Number(b.doc_id);
+    if (!docId && b.photo && b.photo.data) {
+      const EXP = require('./extras');
+      const files = EXP.storeUpload(String(b.photo.name || 'licence.jpg'), String(b.photo.data).replace(/^data:[^,]*,/, ''), bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
+      const f = Array.isArray(files) ? files[0] : files;
+      docId = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)')
+        .run('trucks', U(truckCode), 'رخصة عربية', String(b.photo.name || 'licence.jpg'), String(b.photo.mime || 'image/jpeg'), Number(b.photo.size) || null, typeof f === 'string' ? f : (f && f.stored) || null, null, now(), u.username).lastInsertRowid);
+    }
+    if (!docId && !b.number) throw bad('ارفع صورة الرخصة أو اكتب رقمها على الأقل');
+    const row = save(truckCode, Object.assign({}, b, { doc_id: docId }), { username: u.username, role: u.role, surface: 'app' });
+    if (!row) throw nf('العربية غير موجودة');
+    const AX = require('./axleload'); const cat = {}; for (const c of AX.all()) cat[c.code] = c;
+    return send(res, 200, view(row, cat)), true;
+  }
+
+  if (method === 'POST' && p[2] === 'review') {
+    const b = await readBody(req);
+    const row = review(truckCode, String(b.action || ''), b.reason, { username: u.username, role: u.role });
+    const AX = require('./axleload'); const cat = {}; for (const c of AX.all()) cat[c.code] = c;
+    return send(res, 200, view(row, cat)), true;
+  }
+
+  throw nf();
+}
+
+module.exports = { route, ensure, latest, forTrucks, view, save, review, payloadOf, mismatchOf, mismatchCount, STATUSES, LABEL, APPROVE_ROLES, UPLOAD_ROLES };
