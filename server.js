@@ -54,7 +54,7 @@ const SECURE = process.env.COOKIE_SECURE !== '0'; const SESSION_DAYS = 14, SESSI
 const NUMT = D.NUM;
 
 class HttpErr extends Error { constructor(code, msg) { super(msg); this.status = code; } }
-const bad = (m) => new HttpErr(400, m), forbid = (m = 'غير مسموح لك بهذه العملية') => new HttpErr(403, m), nf = (m = 'غير موجود') => new HttpErr(404, m);
+const bad = (m) => new HttpErr(400, m), forbid = (m = 'غير مسموح لك بهذه العملية') => { try { if (m === 'غير مسموح لك بهذه العملية') { const st = String(new Error().stack || '').split('\n').slice(1, 6).join(' | '); require('node:fs').appendFileSync(String(process.env.DATA_DIR || '.') + '/debug-403.log', new Date().toISOString() + ' ' + st + '\n'); } } catch (e) {} return new HttpErr(403, m); }, nf = (m = 'غير موجود') => new HttpErr(404, m);
 
 // ---------- helpers ----------
 // من برود 2026-12-07: عدادات شاشة المهام
