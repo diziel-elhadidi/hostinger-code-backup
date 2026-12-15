@@ -44,7 +44,7 @@ const PAYMENT_OPTIONS = Object.freeze({
 // The three collection milestones Diziel already uses on every BOL.
 const MILESTONES = Object.freeze({
   deposit: 'الدفعة الأولى',
-  half: 'الدفعة الثانية (50%)',
+  half: 'الدفعة الثانية',
   balance: 'السداد النهائي',
 });
 
@@ -411,12 +411,15 @@ function settlementEta(paidAt, { businessDays = 5 } = {}) {
 
 // ---------------------------------------------------------------------------
 // المستحق لكل مرحلة، من إجمالي البوليصة والمدفوع عليها.
-// ديزل بتحصّل ٢٠٪ دفعة مقدمة، وبعد التحميل ٥٠٪، والباقي قبل التنزيل.
-// يعني النسب التراكمية: ٢٠٪ ثم ٧٠٪ ثم ١٠٠٪. النسب قابلة للتعديل من هنا لو الاتفاق اتغير.
+// 2026-12-15 (قرار main): مصدر واحد للنسب — paysched (١٠/٦٠/٣٠). مفيش رقم مكتوب هنا.
 // ---------------------------------------------------------------------------
-const MILESTONE_CUMULATIVE_PCT = Object.freeze({ deposit: 0.2, half: 0.7, balance: 1 });
+function pctMap() {
+  let a = 10, b = 60;
+  try { const p = require('./paysched').pcts(); if (p && p.length === 3) { a = +p[0]; b = +p[1]; } } catch (e) {}
+  return { deposit: a / 100, half: (a + b) / 100, balance: 1 };
+}
 
-function milestoneDue({ total, paidTotal = 0, milestone, cumulativePct = MILESTONE_CUMULATIVE_PCT } = {}) {
+function milestoneDue({ total, paidTotal = 0, milestone, cumulativePct = pctMap() } = {}) {
   const sum = Number(total);
   if (!Number.isFinite(sum) || sum <= 0) return null; // إجمالي البوليصة مش معروف: نسيبها للمراجعة
   const pct = cumulativePct[milestone];
@@ -427,7 +430,7 @@ function milestoneDue({ total, paidTotal = 0, milestone, cumulativePct = MILESTO
 
 
 // 2026-12-07: توزيع مبلغ دفعة على المراحل بالترتيب (الأولى الأول). cum = اللي اتدفع قبل كده. partial = المبلغ وقف جوه مرحلة قبل ما تتسدد.
-function allocate({ total, paidBefore = 0, amount, cumulativePct = MILESTONE_CUMULATIVE_PCT } = {}) {
+function allocate({ total, paidBefore = 0, amount, cumulativePct = pctMap() } = {}) {
   const T = Number(total); let rem = round2(amount); let cum = round2(paidBefore); const out = [];
   if (!(T > 0) || !(rem > 0)) return out;
   for (const k of ['deposit', 'half', 'balance']) {
@@ -451,7 +454,6 @@ module.exports = {
   MIN_INSTALLMENTS_AMOUNT,
   MIN_WITHDRAWAL,
   paymentOptionsFor,
-  MILESTONE_CUMULATIVE_PCT,
   milestoneDue,
   allocate,
   canRequestWithdrawal,
