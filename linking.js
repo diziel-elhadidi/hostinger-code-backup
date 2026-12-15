@@ -497,15 +497,27 @@ function agentChangeDecide({ id, ok, note, user, ip }) {
   }
   const at = now();
   const status = ok ? 'موافق عليه' : 'مرفوض';
+  if (ok) {
+    // 2026-12-15: القرار بيحدّث الجدولين (truck_agent_links و truck_agents) و trucks.supplier في معاملة واحدة. أي فشل = رجوع كامل والطلب يفضل «قيد المراجعة»،
+    // وما بقاش فيه try/catch بيبلع الخطأ ويسيب الجدولين مختلفين. المخالصة لازم تكون على نفس الطلب وموقّعة من الطرفين فعلًا.
+    const stl = D.db.prepare("SELECT * FROM settlements WHERE agent_change_id=? ORDER BY id DESC LIMIT 1").get(r.id);
+    if (amount !== 0) {
+      const sg = stl ? D.db.prepare('SELECT side FROM settlement_signs WHERE settlement=?').all(stl.id).map((x) => x.side) : [];
+      if (!stl || String(stl.truck) !== String(r.truck) || String(stl.agent_party) !== String(r.old_supplier) || !sg.includes('owner') || !sg.includes('agent') || !stl.owner_signed_by || !stl.agent_signed_by) {
+        throw Object.assign(new Error('المخالصة مش مطابقة للطلب أو ناقصة توقيع أحد الطرفين (العربية والوكيل الحالي وتوقيعين: المالك والوكيل)'), { status: 409, extra: { amount, settlement: stl ? stl.code : null } });
+      }
+    }
+    const t0 = truckOf(r.truck); const ownerParty = (t0 && (t0.owner1 || t0.owner2)) || '';
+    D.tx(() => {
+      D.db.prepare("UPDATE truck_agent_links SET status='منتهي', ended_by=?, ended_at=?, end_reason=? WHERE truck=? AND status IN ('نشط','active','مطلوب','pending')").run(user.username, at, 'تغيير وكيل #' + r.id, r.truck);
+      D.db.prepare("INSERT INTO truck_agent_links(truck,agent_party,kind,status,requested_by_side,requested_by_user,requested_at,decided_by_user,decided_at,created_at,created_by,is_test) VALUES(?,?,?,'نشط','owner',?,?,?,?,?,?,?)").run(r.truck, r.new_supplier, 'ملك غيره', r.requested_by, at, user.username, at, at, user.username, (t0 && t0.is_test) ? 1 : 0);
+      D.db.prepare("UPDATE truck_agents SET status='ended', decided_at=? WHERE truck=? AND status IN ('active','pending')").run(at, r.truck);
+      D.db.prepare("INSERT INTO truck_agents(truck,agent,party,status,created_at,decided_at) VALUES(?,?,?,'active',?,?)").run(r.truck, r.new_supplier, ownerParty, at, at);
+      D.update('trucks', r.truck, { supplier: r.new_supplier }, user.username);
+    });
+  }
   D.db.prepare('UPDATE supplier_change_requests SET status=?, decided_by=?, decided_at=?, settled_at=? WHERE id=?').run(status, user.username, at, ok ? at : null, r.id);
   try { D.db.prepare("UPDATE link_requests SET status=?, decided_by=?, decided_at=?, decision_note=? WHERE link_table='supplier_change_requests' AND link_id=?").run(ok ? 'مقبول' : 'مرفوض', user.username, at, String(note || '').slice(0, 300), r.id); } catch (e) {}
-  if (ok) {
-    try {
-      D.db.prepare("UPDATE truck_agent_links SET status='منتهي', ended_by=?, ended_at=?, end_reason=? WHERE truck=? AND agent_party=? AND status='نشط'").run(user.username, at, 'تغيير وكيل', r.truck, r.old_supplier);
-      D.db.prepare("INSERT INTO truck_agent_links(truck,agent_party,kind,status,requested_by_side,requested_by_user,requested_at,decided_by_user,decided_at,created_at,created_by) VALUES(?,?,?,'نشط','owner',?,?,?,?,?,?)").run(r.truck, r.new_supplier, 'ملك غيره', r.requested_by, at, user.username, at, at, r.requested_by);
-      D.update('trucks', r.truck, { supplier: r.new_supplier }, user.username);
-    } catch (e) {}
-  }
   logIt({ action: ok ? 'agent_change_accept' : 'agent_change_reject', entity: 'supplier_change_requests', entity_id: String(r.id), before: { status: 'قيد المراجعة', agent: r.old_supplier }, after: { status, new_agent: r.new_supplier, net: amount }, detail: 'قرار فض الشباك', username: user.username, role: user.role, ip: ip || '-', request_id: 'agentchg-' + r.id });
   notifySide('agent_change', r.truck, null, r.requested_by, ok ? 'تم تغيير الوكيل' : 'رفض تغيير الوكيل', 'العربية ' + r.truck + ' — ' + status, ok ? 'Agent changed' : 'Agent change rejected', 'Truck ' + r.truck + ' — ' + (ok ? 'changed' : 'rejected'));
   return { ok: true, id: r.id, status, net: amount };
@@ -518,6 +530,11 @@ function createSettlement({ truck, agent_change_id, amount, currency, note, user
   if (!t) throw Object.assign(new Error('العربية مش موجودة'), { status: 404 });
   const owner = t.owner1 || t.owner2 || '';
   const agent = activeAgentOf(truck);
+  if (agent_change_id) {
+    // 2026-12-15: المخالصة المربوطة بطلب تغيير لازم تبقى على نفس العربية ونفس الوكيل الحالي والطلب لسه مفتوح
+    const _r = D.db.prepare('SELECT * FROM supplier_change_requests WHERE id=?').get(Number(agent_change_id) || 0);
+    if (!_r || String(_r.truck) !== String(truck) || String(_r.old_supplier) !== String(agent) || _r.status !== 'قيد المراجعة') throw Object.assign(new Error('طلب تغيير الوكيل مش مطابق للعربية والوكيل الحالي أو مش مفتوح'), { status: 409 });
+  }
   if (!agent) throw Object.assign(new Error('العربية مش مربوطة بوكيل مفعّل — اربط وكيل الأول أو حدّد الوكيل'), { status: 400 });
   const net = netBetween(owner, agent, truck);
   if (net.mixed && (amount == null || amount === '')) throw Object.assign(new Error('المستحقات بأكتر من عملة — حدد العملة والمبلغ'), { status: 409, extra: { by_currency: net.by_currency } });
@@ -538,8 +555,11 @@ function signSettlement({ id, side, note, user, ip }) {
   const s = D.db.prepare('SELECT * FROM settlements WHERE id=?').get(Number(id) || 0);
   if (!s) throw Object.assign(new Error('المخالصة مش موجودة'), { status: 404 });
   if (s.status === 'مخالصة') throw Object.assign(new Error('المخالصة موقّعة من الطرفين بالفعل'), { status: 400 });
-  const mySide = String(user.party || '') === String(s.owner_party) ? 'owner' : (String(user.party || '') === String(s.agent_party) ? 'agent' : (side === 'owner' || side === 'agent' ? side : null));
+  // 2026-12-15: صفة الموقّع من حسابه هو (طرف المالك أو طرف الوكيل). الجانب في الطلب (side) كان بيسمح لأي حساب يوقّع باسم طرف، فبقى للأدمن والمدير التنفيذي بس.
+  const _adm = ['admin', 'executive'].includes(user.role);
+  const mySide = String(user.party || '') === String(s.owner_party) ? 'owner' : (String(user.party || '') === String(s.agent_party) ? 'agent' : (_adm && (side === 'owner' || side === 'agent') ? side : null));
   if (!mySide) throw Object.assign(new Error('انت مش طرف في المخالصة دي'), { status: 403 });
+  if (D.db.prepare('SELECT 1 FROM settlement_signs WHERE settlement=? AND side=?').get(s.id, mySide)) throw Object.assign(new Error('الجانب ده وقّع بالفعل'), { status: 409 });
   const at = now();
   D.db.prepare('INSERT INTO settlement_signs(settlement,side,user_id,username,at,amount,ip,note) VALUES(?,?,?,?,?,?,?,?)').run(s.id, mySide, user.id, user.username, at, s.amount, ip || null, String(note || '').slice(0, 200));
   const cols = mySide === 'owner' ? ['owner_signed_by', 'owner_signed_at'] : ['agent_signed_by', 'agent_signed_at'];

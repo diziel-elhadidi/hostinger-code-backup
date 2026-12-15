@@ -123,7 +123,18 @@ function decideAssign({ agentCode, id, action, bad, nf }) {
   const r = D.db.prepare('SELECT * FROM truck_agents WHERE id=? AND agent=?').get(+id, agentCode); if (!r) throw nf('الطلب غير موجود');
   if (r.status !== 'pending') throw bad('الطلب اتردّ عليه قبل كده.'); if (action !== 'accept' && action !== 'reject') throw nf();
   if (!isLinked(agentCode, r.party)) throw bad('العلاقة مع المالك مش مفعّلة.'); S.assertMove('truck_agents', r.status, action === 'accept' ? 'active' : 'rejected', undefined, bad);
-  if (!D.db.prepare("UPDATE truck_agents SET status=?, decided_at=? WHERE id=? AND status='pending'").run(action === 'accept' ? 'active' : 'rejected', D.now(), r.id).changes) throw bad('الطلب اتردّ عليه قبل كده.');
+  D.tx(() => {
+    if (!D.db.prepare("UPDATE truck_agents SET status=?, decided_at=? WHERE id=? AND status='pending'").run(action === 'accept' ? 'active' : 'rejected', D.now(), r.id).changes) throw bad('الطلب اتردّ عليه قبل كده.');
+    // 2026-12-15: قبول الوكيل الجديد بعد تغيير معتمد (agent_changes approved) بيكمّل الجدولين و trucks.supplier في نفس المعاملة
+    if (action === 'accept') {
+      const ch = D.db.prepare("SELECT id FROM agent_changes WHERE truck=? AND to_agent=? AND status='approved' ORDER BY id DESC LIMIT 1").get(r.truck, agentCode);
+      if (ch) {
+        const _t = D.getRow('trucks', r.truck) || {};
+        if (!D.db.prepare("SELECT 1 FROM truck_agent_links WHERE truck=? AND agent_party=? AND status IN ('نشط','active')").get(r.truck, agentCode)) D.db.prepare("INSERT INTO truck_agent_links(truck,agent_party,kind,status,requested_by_side,requested_by_user,requested_at,decided_by_user,decided_at,created_at,created_by,is_test) VALUES(?,?,?,'نشط','owner',?,?,?,?,?,?,?)").run(r.truck, agentCode, 'ملك غيره', r.party, D.now(), agentCode, D.now(), D.now(), agentCode, _t.is_test ? 1 : 0);
+        D.update('trucks', r.truck, { supplier: agentCode }, agentCode);
+      }
+    }
+  });
   D.audit(agentCode, 'truck_agent_' + action, 'trucks', r.truck, { party: r.party });
   const NT = require('./notify'); NT.safe(() => { const ids = NT.party(r.party); if (ids.length) NT.notify(ids, { title: action === 'accept' ? 'الوكيل أكّد' : 'الوكيل رفض', body: `الوكيل ${action === 'accept' ? 'أكّد إدارة' : 'رفض إدارة'} العربية ${r.truck}.`, url: '/', tag: 'ta-' + r.id }); });
   return { ok: true };
@@ -286,6 +297,9 @@ function adminDecide({ by, id, action, reason, bad, nf }) {
       // الرحلات القائمة تفضل على الوكيل القديم
       for (const o of c.R.operations) if (o.truck === r.truck && AP.isApproved(o) && o.status !== 'ملغاة') ensureMargin(o);
       D.db.prepare("UPDATE truck_agents SET status='ended', decided_at=? WHERE truck=? AND status='active'").run(D.now(), r.truck);
+      // 2026-12-15: الجدول التاني (truck_agent_links) و trucks.supplier بيتحدّثوا في نفس المعاملة. الوكيل الجديد pending لحد ما يقبل، فالعربية من غير وكيل نشط في الفترة دي.
+      D.db.prepare("UPDATE truck_agent_links SET status='منتهي', ended_by=?, ended_at=?, end_reason=? WHERE truck=? AND status IN ('نشط','active','مطلوب','pending')").run(by, D.now(), 'تغيير وكيل (طلب agent_changes #' + r.id + ')', r.truck);
+      { const _t = D.getRow('trucks', r.truck) || {}; if (String(_t.supplier || '') === String(r.from_agent || '')) D.update('trucks', r.truck, { supplier: '' }, by); }
       if (r.to_agent && isLinked(r.to_agent, r.party)) D.db.prepare('INSERT INTO truck_agents(truck,agent,party,status,created_at) VALUES(?,?,?,?,?)').run(r.truck, r.to_agent, r.party, 'pending', D.now());
     }
     D.db.prepare('UPDATE agent_changes SET status=?, admin_reason=?, decided_at=?, decided_by=? WHERE id=?').run(action === 'approve' ? 'approved' : 'rejected', why, D.now(), by, r.id);
