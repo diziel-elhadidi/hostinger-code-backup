@@ -99,6 +99,8 @@ function write(code, patch, u, source) {
   vals.push(u.username || 'system', now, source || 'manual', now, u.username || 'system');
   vals.push(code);
   const r = D.db.prepare('UPDATE trucks SET ' + sets.join(', ') + ' WHERE code=?').run(...vals);
+  // 2026-12-15 (مراجعة main): من غير bump الحسابات بتفضل شايفة القيم القديمة
+  D.bump();
   return r.changes;
 }
 
