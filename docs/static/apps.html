@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تطبيقات ديزل — المتطلبات والمميزات</title>
+<style>
+:root{--ink:#1f2a44;--mut:#5b6b7c;--line:#dde3ec;--bg:#f6f8fb;--blue:#0b6ea8;--gold:#b07d1a;--ok:#1a7f4b}
+*{box-sizing:border-box}
+body{font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);margin:0;padding:20px 14px 40px;line-height:1.65}
+.wrap{max-width:1000px;margin:0 auto}
+h1{font-size:24px;margin:0 0 4px}
+.sub{color:var(--mut);font-size:13.5px;margin-bottom:22px}
+.app{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:18px}
+.app h2{font-size:18px;margin:0 0 2px}
+.pkg{color:var(--mut);font-size:12px;direction:ltr;unicode-bidi:embed;margin-bottom:10px}
+.desc{font-size:14px;margin:0 0 12px}
+h3{font-size:14px;margin:16px 0 6px;color:var(--blue)}
+ul{margin:0;padding-inline-start:20px;font-size:13.5px}
+li{margin-bottom:4px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+th,td{padding:7px 8px;border-bottom:1px solid #eef1f6;text-align:right;vertical-align:top}
+th{background:#eef3fa;font-weight:700;width:38%}
+code{direction:ltr;unicode-bidi:embed;font-size:12px;background:#f3f6fa;padding:1px 5px;border-radius:4px;display:inline-block}
+.dl{display:inline-block;background:var(--blue);color:#fff;text-decoration:none;font-weight:700;font-size:13.5px;padding:9px 16px;border-radius:10px;margin-top:12px}
+.dl:hover{opacity:.9}
+.size{color:var(--mut);font-size:12px;margin-inline-start:10px}
+.note{background:#fff9ec;border:1px solid #f0dfb6;border-radius:12px;padding:12px 14px;font-size:13px;color:#6b4f10;margin-bottom:18px}
+.cmp td,.cmp th{font-size:12.5px}
+.tag{display:inline-block;background:#eef3fa;color:var(--blue);font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;margin-inline-start:6px}
+footer{color:var(--mut);font-size:12px;margin-top:26px;text-align:center}
+</style>
+<div class="wrap">
+
+<h1>تطبيقات ديزل — المتطلبات والمميزات</h1>
+<div class="sub">ثلاثة تطبيقات أندرويد منفصلة، كل واحد لحساب مختلف. الأرقام والمميزات دي مقروءة من الملف المبني نفسه (بيانات الحزمة والأذونات من داخل الـAPK) ومن كود التطبيقات في المستودع — مش من خطة ولا من ذاكرة.</div>
+
+<div class="note"><b>قبل ما تنزّل:</b> التلاتة نسخة <b>0.2.0</b> لمعمارية <b>arm64</b> بس (معظم الموبايلات الحديثة)، ومحتاجين <b>أندرويد 7.0</b> أو أحدث. التطبيقات دي بتشتغل على <b>التيست</b> حاليًا، ومش منشورة على Google Play.</div>
+
+<div class="app">
+<h2>١) تطبيق العميل <span class="tag">للعميل الفرد والشركة</span></h2>
+<div class="pkg">app.diziel.client · 0.2.0 · versionCode 2007</div>
+<p class="desc">العميل بيطلب نقل، يتابع شحنته، ويتكلم مع التشغيل من مكان واحد. الدخول بكود على الإيميل أو بحساب جوجل — مش بكلمة سر.</p>
+<h3>بيعمل إيه فعليًا (من الشاشات المبنية)</h3>
+<ul>
+<li><b>طلب جديد</b> — نموذج طلب نقل كامل من التطبيق.</li>
+<li><b>طلباتي</b> — قايمة طلباته وحالتها، وتفاصيل كل طلب.</li>
+<li><b>تتبع حي</b> — خريطة بمكان الشحنة.</li>
+<li><b>المحادثات</b> — محادثة مع التشغيل لكل نقلة.</li>
+<li><b>المستندات</b> — رفع المستندات المطلوبة منه.</li>
+<li><b>كشف حساب</b> — حسابه مع الشركة.</li>
+<li><b>التحصيلات</b> — المدفوعات والمستحقات.</li>
+<li><b>الموظفين والصلاحيات</b> — لو الحساب شركة، يدير موظفينه.</li>
+<li><b>حسابي</b> والإشعارات، وقفل ببصمة الإصبع.</li>
+</ul>
+<h3>المتطلبات</h3>
+<table>
+<tr><th>نسخة أندرويد</th><td>7.0 وأحدث (minSdk 24) · بيتبني على targetSdk 36</td></tr>
+<tr><th>حجم الملف</th><td>26,664,286 بايت (≈ 25.4 ميجا)</td></tr>
+<tr><th>المعمارية</th><td>arm64-v8a</td></tr>
+<tr><th>الأذونات اللي بيطلبها</th><td><code>INTERNET</code> · <code>POST_NOTIFICATIONS</code> (إشعارات) · <code>USE_BIOMETRIC</code> و<code>USE_FINGERPRINT</code> (بصمة) · <code>WAKE_LOCK</code> · <code>ACCESS_NETWORK_STATE</code> · <code>VIBRATE</code> · استقبال إشعارات جوجل</td></tr>
+<tr><th>محتاج نت؟</th><td><b>أيوه</b> — الطلب والتتبع والمحادثة كلهم على السيرفر. مفيش وضع أوفلاين في التطبيق ده.</td></tr>
+</table>
+<span class="dl">التطبيقات بتتنزّل من جوجل بلاي.</span>
+</div>
+
+<div class="app">
+<h2>٢) تطبيق الموظفين <span class="tag">للمبيعات والتشغيل والحسابات والإدارة</span></h2>
+<div class="pkg">app.diziel.staff · 0.2.0 · versionCode 2100</div>
+<p class="desc">نسخة الموبايل من نظام الإدارة: الموظف يشوف مهامه وقسمه وينفّذ إجراءاته من موبايله بدل ما يفتح اللابتوب.</p>
+<h3>بيعمل إيه فعليًا (من الشاشات المبنية)</h3>
+<ul>
+<li><b>الرئيسية</b> — ملخص شغله.</li>
+<li><b>مهامي</b> — المهام المسندة له وميعادها.</li>
+<li><b>الأقسام</b> — كل قسم بمواضيعه (نقلات، عملاء، فواتير…) حسب صلاحية دوره.</li>
+<li><b>إجراءات على الكيانات</b> — فتح أي سجل وتعديله أو إضافة جديد من الموبايل.</li>
+<li><b>الموقع مع الإجراءات</b> — تسجيل موقع مع الإجراء اللي بيعمله.</li>
+<li><b>حسابي</b> والإشعارات وقفل ببصمة.</li>
+</ul>
+<h3>المتطلبات</h3>
+<table>
+<tr><th>نسخة أندرويد</th><td>7.0 وأحدث (minSdk 24)</td></tr>
+<tr><th>حجم الملف</th><td>25,020,930 بايت (≈ 23.9 ميجا)</td></tr>
+<tr><th>المعمارية</th><td>arm64-v8a</td></tr>
+<tr><th>الأذونات اللي بيطلبها</th><td><code>INTERNET</code> · <code>POST_NOTIFICATIONS</code> · <code>USE_BIOMETRIC</code> و<code>USE_FINGERPRINT</code> · <code>WAKE_LOCK</code> · <code>ACCESS_NETWORK_STATE</code> · <code>VIBRATE</code> · استقبال إشعارات جوجل — <b>ومش بيطلب موقع</b> في النسخة المبنيّة دي</td></tr>
+<tr><th>محتاج نت؟</th><td><b>أيوه</b> — البيانات كلها من السيرفر. الحساب بيتعمل من الإدارة مش من التطبيق.</td></tr>
+</table>
+<span class="dl">التطبيقات بتتنزّل من جوجل بلاي.</span>
+</div>
+
+<div class="app">
+<h2>٣) تطبيق الشريك <span class="tag">للسائق وصاحب العربية والوكيل</span></h2>
+<div class="pkg">app.diziel.partner · 0.2.0 · versionCode 2101</div>
+<p class="desc">اللي بينفّذ النقل: يستلم الرحلة، يحدّث مرحلتها، يبعت موقعه، ويرفع إثبات التسليم. وصاحب العربية والوكيل بيديروا عربياتهم من نفس التطبيق.</p>
+<h3>بيعمل إيه فعليًا (من الشاشات المبنية)</h3>
+<ul>
+<li><b>رحلتي</b> (للسائق) — مراحل الرحلة وتحديث المرحلة خطوة بخطوة.</li>
+<li><b>الخريطة</b> (لصاحب العربية والوكيل) — نظرة على الشغل.</li>
+<li><b>مشاركة الموقع</b> — زر «جاهز للشغل» و«وقّف»، وبيشتغل كخدمة في الخلفية.</li>
+<li><b>تصوير إثبات</b> — تصوير إثبات التسليم/الاستلام.</li>
+<li><b>فلوسي</b> — حسابه ومستحقاته.</li>
+<li><b>المستندات المطلوبة</b> — رفع رخصته ومستنداته، والتطبيق بيوريه اللي منتهي واللي قرب ينتهي.</li>
+<li><b>الموظفين والصلاحيات</b> — للوكيل/صاحب الشغل: يدير اللي بيشتغل معاه.</li>
+<li><b>شغل بلا نت</b> — بيعرض آخر شكل محفوظ للرحلة، وتحديث المرحلة وإرسال الموقع بيستنوا النت يرجع.</li>
+</ul>
+<h3>المتطلبات</h3>
+<table>
+<tr><th>نسخة أندرويد</th><td>7.0 وأحدث (minSdk 24)</td></tr>
+<tr><th>حجم الملف</th><td>27,059,242 بايت (≈ 25.8 ميجا)</td></tr>
+<tr><th>المعمارية</th><td>arm64-v8a</td></tr>
+<tr><th>الأذونات اللي بيطلبها</th><td><code>INTERNET</code> · <code>ACCESS_FINE_LOCATION</code> و<code>ACCESS_COARSE_LOCATION</code> (الموقع — ضروري للتتبع) · <code>FOREGROUND_SERVICE</code> و<code>FOREGROUND_SERVICE_LOCATION</code> (تتبع أثناء ما التطبيق في الخلفية) · <code>REQUEST_IGNORE_BATTERY_OPTIMIZATIONS</code> · <code>POST_NOTIFICATIONS</code> · <code>USE_BIOMETRIC</code> و<code>USE_FINGERPRINT</code> · <code>WAKE_LOCK</code> · <code>ACCESS_NETWORK_STATE</code> · <code>VIBRATE</code></td></tr>
+<tr><th>محتاج نت؟</th><td><b>جزئيًا</b> — بيشتغل ويعرض آخر نسخة محفوظة من غير نت، لكن تحديث المرحلة وإرسال الموقع لازم نت.</td></tr>
+</table>
+<span class="dl">التطبيقات بتتنزّل من جوجل بلاي.</span>
+</div>
+
+<h2 style="font-size:16px;margin:26px 0 8px">مقارنة سريعة</h2>
+<table class="cmp">
+<tr><th>البند</th><th>العميل</th><th>الموظفين</th><th>الشريك</th></tr>
+<tr><td>اسم الحزمة</td><td><code>app.diziel.client</code></td><td><code>app.diziel.staff</code></td><td><code>app.diziel.partner</code></td></tr>
+<tr><td>الحجم</td><td>25.4 ميجا</td><td>23.9 ميجا</td><td>25.8 ميجا</td></tr>
+<tr><td>أندرويد</td><td>7.0+</td><td>7.0+</td><td>7.0+</td></tr>
+<tr><td>موقع في الخلفية</td><td>لأ</td><td>لأ</td><td><b>أيوه</b></td></tr>
+<tr><td>بصمة إصبع</td><td>أيوه</td><td>أيوه</td><td>أيوه</td></tr>
+<tr><td>إشعارات</td><td>أيوه</td><td>أيوه</td><td>أيوه</td></tr>
+<tr><td>يشتغل بلا نت</td><td>لأ</td><td>لأ</td><td><b>جزئيًا</b></td></tr>
+</table>
+
+<div class="note" style="margin-top:22px"><b>اللي مش موجود في النسخة دي (متفقولة مش مبنية):</b> مفيش نسخة iPhone — التلاتة أندرويد بس. مفيش نسخة armeabi-v7a ولا x86 مرفوعة هنا (المرفوع arm64 بس). ومفيش نشر على Google Play لحد دلوقتي — التنزيل من اللينكات دي مباشرة.</div>
+
+<footer>الأرقام دي مقروءة من ملفات الـAPK نفسها (اسم الحزمة · versionCode · minSdk · targetSdk · الأذونات · المعمارية) ومن كود التطبيقات في المستودع. آخر تحديث: 2026-12-12.</footer>
+</div>
+</html>

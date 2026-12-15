@@ -1115,6 +1115,18 @@ async function apiInner(req, res, url) {
   // المستندات التعاقدية: نسخ + مراجعة محامٍ + دفعات + بوابة إصدار (2026-12-15)
   if (await require('./contractdocs').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
   // رخصة العربية: رفع من الوكيل/المالك واعتماد من التشغيل (2026-12-15)
+  // 2026-12-15: الصفحات التوثيقية كانت تحت /downloads/ (مسار عام). بقت هنا بجلسة موظفين بس.
+  if (method === 'GET' && p[0] === 'static-docs' && p[1]) {
+    const uu = getUser(req); if (!uu) throw forbid('سجّل الدخول');
+    if (uu.role === 'portal' || uu.role === 'driver') throw forbid('الصفحة دي للموظفين');
+    const MAP = { 'uploads-log': 'uploads-log.html', 'apps': 'apps.html' };
+    const fn = MAP[String(p[1])]; if (!fn) throw nf();
+    const fp = require('node:path').join(__dirname, 'docs', 'static', fn);
+    let body = null; try { body = fs.readFileSync(fp, 'utf8'); } catch (e) { body = null; }
+    if (body == null) throw nf();
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff' });
+    return res.end(body), true;
+  }
   if (await require('./trucklicence').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
   if (await require('./truckauthority').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
   if (await require('./entrypermits').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
