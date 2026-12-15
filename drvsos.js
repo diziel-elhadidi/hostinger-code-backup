@@ -195,7 +195,14 @@ function mine(u, driverCode) {
   ensure();
   const rows = D.db.prepare('SELECT * FROM driver_sos WHERE driver=? ORDER BY id DESC LIMIT 10').all(String(driverCode || ''));
   const open = rows.find(r => r.status !== 'closed') || null;
-  const view = (r) => ({ code: r.code, status: r.status, status_ar: STATUS[r.status] || r.status, op: r.op || null, incident: r.incident || null,
+  const roleAr = (rc) => { try { return require('./meta').ROLES[rc] || rc; } catch (e) { return rc; } };
+  const handlerOf = (r) => {   // 2026-12-15: الاسم والدور حقول منفصلة — التطبيق بيترجم الدور حسب لغة الواجهة
+    if (!r || !r.ack_by) return { name: null, role: null, text: null };
+    let name = String(r.ack_by), role = null;
+    try { const au = D.db.prepare('SELECT name, role FROM users WHERE username=?').get(String(r.ack_by)); if (au) { name = au.name || String(r.ack_by); role = au.role || null; } } catch (e) {}
+    return { name: name, role: role, text: name + (role ? ' · ' + roleAr(role) : '') };
+  };
+  const view = (r) => Object.assign({ handled_by_name: handlerOf(r).name, handled_by_role: handlerOf(r).role, handled_by: handlerOf(r).text }, { code: r.code, status: r.status, status_ar: STATUS[r.status] || r.status, op: r.op || null, incident: r.incident || null,
     device_at: r.device_at, arrived_at: r.arrived_at, late: !!r.late, late_by_seconds: r.late_by_seconds || 0,
     lat: r.last_lat || r.lat, lng: r.last_lng || r.lng, last_point_at: r.last_point_at, points: r.points_count || 0,
     ack_by: r.ack_by || null, ack_at: r.ack_at || null, escalated_at: r.escalated_at || null, closed_at: r.closed_at || null });
