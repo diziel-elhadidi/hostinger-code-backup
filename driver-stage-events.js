@@ -428,11 +428,11 @@ async function route(ctx) {
     const reason = String(b.reason || '').trim();
     if (!code) throw bad('اكتب كود الرحلة');
     if (PHOTO_STAGES.indexOf(stage) < 0) throw bad('التجاوز للمراحل اللي ليها متطلبات بس: ' + PHOTO_STAGES.join(' / '));
-    if (reason.length < OVERRIDE_MIN_REASON) throw bad('سبب التجاوز إجباري (' + OVERRIDE_MIN_REASON + ' حرف على الأقل) وبيتسجل في سجل التدقيق');
+    if (reason.length < OVERRIDE_MIN_REASON) { const e = bad('سبب التجاوز إجباري (' + OVERRIDE_MIN_REASON + ' حرف على الأقل) وبيتسجل في سجل التدقيق'); e.code = 'OVERRIDE_REASON_SHORT'; throw e; }
     const o = D.db.prepare('SELECT code, status, stage_override_stages FROM operations WHERE code=?').get(code);
     if (!o) throw nf('الرحلة غير موجودة');
-    if (String(o.status || '') === 'مقفلة مالياً') throw bad('النقلة مقفولة مالياً — مفيش تجاوز');
-    if (!isActive(D.db, code)) throw bad('الرحلة دي مش على مسار أحداث المراحل — التجاوز للمسار الجديد بس');
+    if (String(o.status || '') === 'مقفلة مالياً') { const e = bad('النقلة مقفولة مالياً — مفيش تجاوز. لو محتاج تعديل، لازم التشغيل يفتح القفل أول.'); e.code = 'OVERRIDE_CLOSED_TRIP'; throw e; }
+    if (!isActive(D.db, code)) { const e = bad('الرحلة دي مش على مسار أحداث المراحل — التجاوز للمسار الجديد بس'); e.code = 'OVERRIDE_NOT_ACTIVE'; throw e; }
     const stamp = new Date().toISOString();
     const list = String(o.stage_override_stages || '').split(',').map((x) => x.trim()).filter(Boolean);
     if (list.indexOf(stage) < 0) list.push(stage);
