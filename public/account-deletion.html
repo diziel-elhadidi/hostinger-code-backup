@@ -140,7 +140,8 @@ footer a{color:var(--link)}
     if(code.length!==6){say('الكود ٦ أرقام.',false);return;}
     post('/api/account-deletion-request/verify',{contact:contact,code:code,note:(document.getElementById('dnote').value||'').trim()}).then(function(r){
       if(r.s!==200){say((r.j&&r.j.error)||'الكود غلط أو منتهي.',false);return;}
-      say('اتسجّل طلبك رقم '+r.j.id+'. التنفيذ بعد ٣٠ يوم من تاريخ الطلب، وهنبلغك قبلها بـ٣ أيام.',true);
+      var bl=(r.j&&r.j.blocks)||[];
+      say('اتسجّل طلبك رقم '+r.j.id+'. التنفيذ بعد ٣٠ يوم من تاريخ الطلب، وهنبلغك قبلها بـ٣ أيام.'+(bl.length?' ملاحظة: فيه التزامات مفتوحة على الحساب ('+bl.map(function(x){return x.why+' ('+x.n+')';}).join(' · ')+')، والتنفيذ بيتوقف لحد ما تتقفل. البيانات المالية بتفضل محفوظة زي ما هي.':''),true);
       step2.style.display='none';
     }).catch(function(){say('مشكلة في الاتصال. حاول تاني.',false);});
   };

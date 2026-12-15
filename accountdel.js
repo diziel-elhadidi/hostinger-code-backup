@@ -55,6 +55,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       return send(res, 200, { ok: true, id: r.id, slot, approvals: [before.appr1 || (slot === 'appr1' ? u.username : null), before.appr2 || (slot === 'appr2' ? u.username : null)].filter(Boolean) }), true;
     }
     if (method === 'POST' && p[1] === 'execute') {
+      if (!(String(u.role || '') === 'admin' || u.id === 4)) throw forbid('تنفيذ حذف الحساب للمالك أو مدير النظام بس — المدير التنفيذي بيشوف الطابور من غير تنفيذ.');   // قرار محمد 2026-12-14
       const b = await readBody(req, 4096);
       const r = D.db.prepare('SELECT * FROM account_delete_requests WHERE id=?').get(Number(b.id) || 0);
       if (!r) throw bad('مفيش طلب بالرقم ده.');
@@ -81,6 +82,39 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     if (method === 'GET' && p[1] === 'backup-test') { const f = backupNow('manual-test'); return send(res, 200, { ok: true, file: path.basename(f), bytes: fs.statSync(f).size }), true; }
     throw bad('مسار غير معروف.');
   }
+  if (p[0] === 'account-deletion-self') {   // 2026-12-15 (متطلب جوجل بلاي): مسار حذف واحد لكل الأدوار — سواق/وكيل/متقدّم/موظف. الأطراف من بوابة الأطراف.
+    ensure();
+    if (method !== 'POST') throw bad('POST بس');
+    if (!u) throw new HttpErr(401, 'سجّل الدخول الأول.');
+    if (String(u.role || '') === 'portal') throw bad('حساب الأطراف بيطلب الحذف من بوابته: «حسابي وخروج» ← «حذف حسابي».');
+    const b = (await readBody(req, 4096)) || {};
+    if (String(b.confirm || '').trim() !== 'حذف') throw bad('للتأكيد اكتب كلمة «حذف» في الخانة.');
+    const t = targetOf(u.id);
+    if (!t) throw bad('مش لاقيين الحساب.');
+    if (t.user.id === 4) throw forbid('حساب المالك محمي — مش بيتمسح من هنا.');
+    const ADel = require('./account-delete');
+    let blocks = []; try { blocks = ADel.blocked(t.kind, t.code) || []; } catch (e) { blocks = []; }
+    const dup = D.db.prepare("SELECT id, due_at FROM account_delete_requests WHERE user_id=? AND executed_at IS NULL AND status IN ('جديد','بانتظار التنفيذ') ORDER BY id DESC LIMIT 1").get(u.id);
+    if (dup) return send(res, 200, { ok: true, id: dup.id, due_at: dup.due_at, existing: true, blocks }), true;
+    if (blocks.length) {   // الحذف بيتوقف والبديل بيتشرح — مش بنسجّل طلب مستحيل التنفيذ
+      try { require('./actionlog').log({ action: 'account_delete_blocked_request', entity: 'users', entity_id: String(u.id), detail: JSON.stringify(blocks).slice(0, 400), ok: 0, username: u.username, role: u.role, surface: 'self', ip: ip || '-' }); } catch (e) {}
+      D.audit(u.username, 'account_delete_blocked_request', 'users', u.username, { blocks });
+      let S = {}; try { S = D.getSettings() || {}; } catch (e) { S = {}; }
+      const line = S.emergency_whatsapp || S.company_phone || S.company_whatsapp || '';
+      return send(res, 409, { ok: false, blocked: true, blocks, alternative: 'الحذف بيتوقف لحد ما الالتزامات دي تتقفل: ' + blocks.map(x => x.why + ' (' + x.n + ')').join(' · ') + '. البيانات المالية نفسها مش بتتمسح لأن القانون بيلزمنا نحتفظ بيها. كلّم العمليات أو الحسابات يقفلوا الالتزامات، وبعدها اطلب الحذف تاني' + (line ? ' — أو كلّمنا على ' + line : '') + '.' }), true;
+    }
+    const now = D.now();
+    const due = plusDays(now, DUE_DAYS);
+    const id = Number(D.db.prepare('INSERT INTO account_delete_requests(user_id,username,party,status,note,at,source,contact,due_at,verified_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+      .run(u.id, u.username, u.party || '', 'بانتظار التنفيذ', String(b.note || '').trim().slice(0, 300), now, 'self', mask(u.phone || u.email || u.username), due, now).lastInsertRowid);
+    try { D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id); } catch (e) {}   // خروج من كل الأجهزة — الحساب نفسه شغال لحد التنفيذ
+    try {
+      require('./actionlog').log({ action: 'account_delete_request', entity: 'users', entity_id: String(u.id), before: { active: u.active, party: u.party || null, username: u.username }, after: { request: id, source: 'self', target: t.kind + ':' + t.code, due_at: due }, detail: 'طلب حذف من داخل التطبيق — الحساب فضل شغال لحد التنفيذ', username: u.username, role: u.role, surface: 'self', ip: ip || '-', request_id: 'accdel-' + id });
+    } catch (e) {}
+    D.audit(u.username, 'account_delete_request', 'users', u.username, { request: id, source: 'self', target: t.kind + ':' + t.code, due_at: due });
+    notifyManagers('طلب حذف حساب', `${u.name || u.username} (${u.username} · ${t.kind}:${t.code}) طلب حذف حسابه من التطبيق. التنفيذ بعد ٣٠ يوم (${String(due).slice(0, 10)}) بموافقتين.`, '/staff/#/acctdel');
+    return send(res, 200, { ok: true, id, due_at: due, target: t.kind + ':' + t.code }), true;
+  }
   if (p[0] !== 'account-deletion-request') return false;
   ensure();
   if (method !== 'POST') throw bad('POST بس');
@@ -98,11 +132,12 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     const dup = D.db.prepare("SELECT id FROM account_delete_requests WHERE user_id=? AND status IN ('جديد','بانتظار التنفيذ') ORDER BY id DESC LIMIT 1").get(uu.id);
     if (dup) return send(res, 200, { ok: true, id: dup.id, already: true }), true;
     const party = String(uu.party || '');
+    let blocks = []; try { const _t = targetOf(uu.id); if (_t) blocks = require('./account-delete').blocked(_t.kind, _t.code) || []; } catch (e) { blocks = []; }
     const id = Number(D.db.prepare('INSERT INTO account_delete_requests (user_id,username,party,status,note,at,source,contact,due_at,verified_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
       .run(uu.id, uu.username, party, 'بانتظار التنفيذ', String(b.note || '').trim().slice(0, 300), now, 'web', mask(contact), plusDays(now, DUE_DAYS), now).lastInsertRowid);
     D.audit(uu.username, 'account_delete_request', 'users', uu.username, { request: id, source: 'web', due_at: plusDays(now, DUE_DAYS) });
-    notifyManagers('طلب حذف حساب من الموقع', `الحساب ${uu.username} طلب حذف حسابه من صفحة الحذف. التنفيذ التلقائي بعد ٣٠ يوم (${plusDays(now, DUE_DAYS).slice(0, 10)}).`, '/staff/#/users');
-    return send(res, 200, { ok: true, id, due_at: plusDays(now, DUE_DAYS) }), true;
+    notifyManagers('طلب حذف حساب من الموقع', `الحساب ${uu.username} طلب حذف حسابه من صفحة الحذف. التنفيذ التلقائي بعد ٣٠ يوم (${plusDays(now, DUE_DAYS).slice(0, 10)}).`, '/staff/#/acctdel');
+    return send(res, 200, { ok: true, id, due_at: plusDays(now, DUE_DAYS), blocks }), true;
   }
 
   // الخطوة ١ — إرسال الكود (رد واحد سواء الحساب موجود أو لأ)
