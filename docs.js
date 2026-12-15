@@ -47,7 +47,7 @@ function listFor(who) {
     const trailers = c.R.trailers.filter(t => t.supplier === who.code || t.owner === who.code || trucks.some(k => k.trailer === t.code));
     for (const t of trailers) push(`المقطورة ${t.plate || t.code}`, rows('trailers', [t.code]));
     const drv = new Set([...(c.maps.supDrivers.get(who.code) || []), ...trips.map(o => o.driver)]);
-    for (const code of drv) { const d = c.maps.drv.get(code); if (d) push(`السواق ${d.name || code}`, rows('drivers', [code]), (a) => !SENSITIVE_DRIVER.includes(a.kind)); }
+    for (const code of drv) { const d = c.maps.drv.get(code); if (d) push('السواق ' + (require('./notifytext').cleanName(d.name || '') || 'سواق'), rows('drivers', [code]), (a) => !SENSITIVE_DRIVER.includes(a.kind)); }
   }
   // رحلاتي
   for (const o of trips.slice(0, 60)) {
