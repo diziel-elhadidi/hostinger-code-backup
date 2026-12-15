@@ -403,12 +403,19 @@ function stageTimesFor(db, tripCode) {
 }
 
 // تفعيل المسار الجديد على رحلة: مفتاح عام في settings (stage_events_default، الافتراضي مقفول، المالك بس) أو عمود الرحلة stage_events_on
+// 2026-12-15 (main، تنفيذ قرار محمد «سيبهم»): الإعداد العام بيتقرا وقت إنشاء النقلة بس.
+// المصدر الوحيد لتفعيل نقلة هو عمودها stage_events_on — عشان فتح الإعداد ما يشغّلش الـ٢٥٧ القديمة.
+function defaultOn(db) {
+  const r = db.prepare('SELECT v FROM settings WHERE k = ?').get('stage_events_default');
+  if (!r) return false;
+  let v = r.v;
+  try { v = JSON.parse(v); } catch (e) { console.error('dse default flag parse: ' + (e && e.message)); }
+  return v === true || v === 'on' || v === 1 || v === '1';
+}
+
 function isActive(db, tripCode) {
-  try {
-    const r = db.prepare('SELECT v FROM settings WHERE k = ?').get('stage_events_default'); let v = r ? r.v : null; try { v = JSON.parse(v); } catch (e) { console.error('dse default flag parse: ' + (e && e.message)); }
-    if (v === true || v === 'on' || v === 1 || v === '1') return true;
-    const o = db.prepare('SELECT stage_events_on FROM operations WHERE code = ?').get(String(tripCode)); return !!(o && Number(o.stage_events_on) === 1);
-  } catch (e) { return false; }
+  const o = db.prepare('SELECT stage_events_on FROM operations WHERE code = ?').get(String(tripCode));
+  return !!(o && Number(o.stage_events_on) === 1);
 }
 
 // مسار الأدمن: POST /api/stage-events/activate { code, on } بيضبط operations.stage_events_on على رحلة (أدمن أو مدير تنفيذي بس)
@@ -465,12 +472,18 @@ async function route(ctx) {
   if (method === 'POST' && p[1] === 'activate') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid('تفعيل أحداث المراحل للأدمن والمدير التنفيذي بس');
     const b = (await readBody(req, 4000)) || {}; const code = String(b.code || '').trim(); if (!code) throw bad('اكتب كود الرحلة');
+    // 2026-12-15 (main): التفعيل اليدوي لنقلة بعينها استثناء صريح لقرار «القديمة تفضل زي ما هي» —
+    // لازم سبب مكتوب وسطر تدقيق، مش زرار عادي يتداس بالغلط.
+    const reason = String(b.reason || '').trim();
+    if (reason.length < 10) throw bad('سبب تفعيل أو إلغاء المسار على نقلة موجودة إجباري (١٠ أحرف على الأقل) — بيتسجل في سجل التدقيق');
     const o = D.db.prepare('SELECT code, status, stage_events_on FROM operations WHERE code=?').get(code); if (!o) throw nf('الرحلة غير موجودة');
+    if (['مقفلة مالياً', 'ملغاة'].indexOf(String(o.status || '')) >= 0) throw bad('النقلة ' + String(o.status || '') + ' — مفيش تغيير مسار عليها');
     const on = b.on === false || b.on === 0 || b.on === '0' ? 0 : 1;
     D.update('operations', code, { stage_events_on: on }, u.username);
+    try { D.audit(u.username || '', on ? 'stage_events_activate' : 'stage_events_deactivate', 'operations', code, { reason: reason.slice(0, 300), before: Number(o.stage_events_on || 0) }); } catch (e) { console.error('dse activate audit ' + code + ': ' + (e && e.message)); }
     return send(res, 200, { ok: true, code, stage_events_on: on, before: Number(o.stage_events_on || 0) }), true;
   }
   throw nf();
 }
 
-module.exports = { route, isActive, SLOT_CAP, PHOTO_STAGES, STAGES, STAGE_AR, ensureSchema, handleStageEvent, handleStageTimes, stageTimes, stageTimesFor, stageExtras, OVERRIDE_ROLES, OVERRIDE_MIN_REASON, SKEW_WARN_S, COVERAGE_SQL };
+module.exports = { route, isActive, defaultOn, SLOT_CAP, PHOTO_STAGES, STAGES, STAGE_AR, ensureSchema, handleStageEvent, handleStageTimes, stageTimes, stageTimesFor, stageExtras, OVERRIDE_ROLES, OVERRIDE_MIN_REASON, SKEW_WARN_S, COVERAGE_SQL };
