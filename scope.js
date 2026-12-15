@@ -84,7 +84,7 @@ const EXTRULES = {   // ملكية الطرف لحسابات البوابة — 
   leads() { return false; },
   offers(x, u) { return [x.client, x.supplier].includes(ownParty(u)); },
   operations(x, u) { return opMine(x, ownParty(u)); },
-  trucks(x, u) { return [x.supplier, x.owner1, x.owner2].includes(ownParty(u)); },
+  trucks(x, u) { const p = ownParty(u); return !!p && (x.supplier === p || require('./linking').ownsTruck(x.code, p)); },   // 2026-12-15: الملكية من مصدر واحد
   trailers(x, u) { return [x.supplier, x.owner].includes(ownParty(u)); },
   drivers(x, u) { return [String(x.code), x.supplier].includes(ownParty(u)); },
   custody(x, u) { return x.party === ownParty(u); },
