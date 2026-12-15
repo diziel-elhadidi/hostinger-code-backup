@@ -3,6 +3,10 @@ const fs = require('node:fs'); const path = require('node:path'); const crypto =
 const { DatabaseSync } = require('node:sqlite');
 const M = require('./meta');
 
+// اللي شغّال على القاعدة. السكربتات بتمرر DZ_ACTOR=<agent-id> عشان أثر التدقيق
+// يقول مين عمل الحذف/التعديل بدل system:sql المجهول. فاضي = السلوك القديم زي ما هو.
+const ACTOR = (process.env.DZ_ACTOR || '').trim();
+
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 // حارس 2026-12-12 (أمر main): قاعدة بيانات تحت /tmp = رفض صريح بدل قاعدة ظل صامتة.
 if (path.resolve(DATA_DIR) === '/tmp' || path.resolve(DATA_DIR).startsWith('/tmp/')) {
@@ -859,7 +863,7 @@ function _snapAll(tbl, where, args, src, reason) {
     if (!rows.length) break;
     for (const r of rows) {
       AL2.snapDeleted(tbl, r, src || 'sql');
-      try { AL2.log({ action: 'delete', entity: tbl, entity_id: _rowKey(tbl, r), before: r, detail: String(reason || 'حذف بـSQL مباشر').slice(0, 200), username: 'system:' + (src || 'sql'), role: 'system', surface: 'script', ip: '-', request_id: (src || 'sql') + '-' + tbl + '-' + Date.now().toString(36) }); } catch (e) { }
+      try { AL2.log({ action: 'delete', entity: tbl, entity_id: _rowKey(tbl, r), before: r, detail: String(reason || 'حذف بـSQL مباشر').slice(0, 200), username: ACTOR ? 'agent:' + ACTOR : 'system:' + (src || 'sql'), role: ACTOR ? 'agent' : 'system', surface: 'script', ip: '-', request_id: (src || 'sql') + '-' + tbl + '-' + Date.now().toString(36) }); } catch (e) { }
     }
     total += rows.length; off += rows.length;
     if (rows.length < CH) break;
