@@ -2860,6 +2860,8 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     const code = D.tx(() => { if (ntl) out.trailer = D.insert('trailers', ntl, u.username); const c = D.insert(e, out, u.username); if (after) after(c);
       // 2026-12-15 18:20 (main): تثبيت سماحية الميزان جوّه نفس معاملة الإنشاء — فشله يوقف الإنشاء (rollback)، مش يتسجل ويكمّل
       if (e === 'operations') require('./weighmatch').freezeTol(c, u.username, { inTx: true });
+      // 2026-12-15 (main): لو مفتاح المسار الجديد مفتوح، النقلة الجديدة تتولد عليه من أول لحظة — جوّه نفس المعاملة.
+      if (e === 'operations' && require('./driver-stage-events').defaultOn(D.db)) D.db.prepare('UPDATE operations SET stage_events_on=1 WHERE code=?').run(c);
       if (cust) { const pc = prepare('custody', Object.assign({ date: K.todayISO() }, cust, { operation: c }), u, null); custOut = pc.out; custCode = D.insert('custody', pc.out, u.username); if (pc.after) pc.after(custCode); } if (ntl) D.audit(u.username, 'trailer_new', 'trailers', out.trailer, { truck: c, plate: ntl.plate }); return c; });
     if (e === 'trucks') NT.newTruck(code, out.plate || full.plate || '', u);
     if (e === 'tasks') NT.taskAssigned(code, out, u);   // المرحلة ١: إشعار المكلّف بالمهمة
