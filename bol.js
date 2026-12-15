@@ -13,6 +13,10 @@ const D = require('./db');   // 2026-12-11: كتلة TEST-FILTER استخدمت 
 
 // 2026-12-07 (قرار المالك): حقول المستلم على النقلة — اسم / تليفون / الصفة (مسؤول). البوليصة بتطبعها في «تسليم البضاعة».
 function migrateReceiverCols() {
+  // 2026-12-15 (مواصفة التأمين): أعمدة إضافة فقط — NULL على كل الصفوف القديمة، مفيش تعبئة تقديرية
+  for (const c of ['declared_value REAL', 'insurance TEXT', 'waiver_signed TEXT', 'waiver_by TEXT', 'waiver_doc TEXT']) {
+    try { db.exec('ALTER TABLE operations ADD COLUMN ' + c); } catch (e) {}
+  }
   for (const c of ['receiver_name TEXT', 'receiver_phone TEXT', 'receiver_contact TEXT']) {
     try { db.exec('ALTER TABLE operations ADD COLUMN ' + c); } catch (e) {}
   }
@@ -656,7 +660,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   const opCls = (P.operator && P.operator.supplier_class) || null;   // تصنيف المورد: عام / فرد / null
 
   secs.push(section(N(), 'الأطراف', `<table class="t">
-    ${row2('الشاحن (العميل)', `<b>${esc(P.shipper && P.shipper.name)}</b><br>الرقم الضريبي: ${esc(P.shipper && P.shipper.tax || '—')}<br>المسؤول: ${esc(P.shipper && P.shipper.contact || '—')} · الهاتف: ${esc(P.shipper && P.shipper.phone || '—')}`,
+    ${row2('الشاحن (العميل)', copyKey === 'carrier' ? `<span dir="ltr">${esc((P.shipper && P.shipper.code) || '—')}</span>` : `<b>${esc(P.shipper && P.shipper.name)}</b><br>الرقم الضريبي: ${esc(P.shipper && P.shipper.tax || '—')}<br>المسؤول: ${esc(P.shipper && P.shipper.contact || '—')} · الهاتف: ${esc(P.shipper && P.shipper.phone || '—')}`,
       'المستلم', `<b>${esc(P.receiver && P.receiver.name)}</b><br>ميعاد التسليم: ${esc(P.receiver && P.receiver.due || '—')}<br>المسؤول: ${esc(P.receiver && P.receiver.contact || '—')} · الهاتف: ${esc(P.receiver && P.receiver.phone || '—')}`)}
     ${row2('الوسيط', `<b>${esc(P.broker && P.broker.name)}</b><br>سجل تجاري: ${esc(P.broker && P.broker.reg || '—')} · ترخيص: ${esc(P.broker && P.broker.license || '—')}<br>المسؤول: ${esc(P.broker && P.broker.contact || '—')} · الهاتف: ${esc(P.broker && P.broker.phone || '—')}`,
       'الجهة المشغّلة (المسؤولة عن النقل)', `<b>${esc(P.operator && P.operator.name)}</b>${opCls === 'فرد' ? '' : ((P.operator && P.operator.tax_no) ? `<br>الرقم الضريبي: ${esc(P.operator.tax_no)}` : '') + ((P.operator && P.operator.transport_license) ? `<br>رخصة النقل البري: ${esc(P.operator.transport_license)}` : '')}`)}
@@ -678,11 +682,27 @@ function printHtmlRaw(bol, copyKey, opts) {
       <div class="muted small">المراحل بتتسجل من الشغل نفسه (تطبيق السائق والتشغيل). «تقريبي» = الوقت متسحب من سجل التدقيق مش من جهاز.</div>`));
   }
 
-  secs.push(section(N(), 'الشحنة', `<table class="t">
-    ${row2('النوع', esc(CG.type || '—'), 'العدد', esc(CG.count || '—'))}
-    ${row2('الوزن', esc(CG.weight || '—'), 'القيمة المعلنة', CG.declared_value != null ? num(CG.declared_value) + ' ج.م' : '—')}
-    ${row2('التأمين', esc(CG.insurance || 'مفيش'), 'اشتراطات', esc(CG.requirements || '—'))}
-  </table>`));
+  // 2026-12-15 (قرار main): قسم الشحنة per-copy بقايمة بيضاء — الحقل اللي مش في القايمة مايتطبعش حتى لو مليان
+  const CARGO_WHITE = {
+    client: ['type', 'count', 'weight', 'declared_value', 'insurance', 'requirements'],
+    consignee: ['type', 'count', 'weight'],
+    carrier: ['type', 'count', 'weight'],
+  };
+  const _cw = CARGO_WHITE[copyKey] || CARGO_WHITE.carrier;
+  const _cargoPairs = [
+    ['type', 'النوع', esc(CG.type || '—')],
+    ['count', 'العدد', esc(CG.count || '—')],
+    ['weight', 'الوزن', esc(CG.weight || '—')],
+    ['declared_value', 'القيمة المعلنة', CG.declared_value != null ? num(CG.declared_value) + ' ج.م' : '—'],
+    ['insurance', 'التأمين', esc(CG.insurance || 'مفيش')],
+    ['requirements', 'اشتراطات', esc(CG.requirements || '—')],
+  ].filter((x) => _cw.includes(x[0]));
+  const _cargoRows = [];
+  for (let _i = 0; _i < _cargoPairs.length; _i += 2) {
+    const _a = _cargoPairs[_i], _b = _cargoPairs[_i + 1];
+    _cargoRows.push(_b ? row2(_a[1], _a[2], _b[1], _b[2]) : row2(_a[1], _a[2], '', ''));
+  }
+  secs.push(section(N(), 'الشحنة', `<table class="t">${_cargoRows.join('')}</table>`));
 
   secs.push(section(N(), 'العربية والسائق', `<table class="t">
     ${row2('النوع', esc(T.type || '—'), 'اللوحة', `${esc(T.plate || '—')} · المقطورة: ${esc(T.trailer || '—')}`)}
