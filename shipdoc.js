@@ -48,20 +48,22 @@ function forShipment(c, o) {
   const tLic = attOf('trucks', o.truck, TRK_LICENSE_KINDS), tIns = attOf('trucks', o.truck, TRK_INS_KINDS);
   out.driver = {
     code: o.driver || '',
-    national_id: { has_file: !!dNid, file: dNid ? base + 'driver_national_id' : null },
-    license: { no: d.license_no || null, exp: d.license_exp || null, status: d.license_status || '', state: drvLic, has_file: !!dLic, file: dLic ? base + 'driver_license' : null },
+    national_id: { has_file: !!dNid, file: null },
+    license: { no: d.license_no || null, exp: d.license_exp || null, status: d.license_status || '', state: drvLic, has_file: !!dLic, file: null },
     docs_status: ROLL([drvLic, dNid ? 'ok' : 'missing'])
   };
   out.truck = {
     code: o.truck || '',
-    license: { no: null, exp: t.head_exp || null, status: t.license_status || '', state: trkLic, has_file: !!tLic, file: tLic ? base + 'truck_license' : null },
-    insurance: { exp: t.insurance_exp || null, state: trkIns, has_file: !!tIns, file: tIns ? base + 'truck_insurance' : null },
+    license: { no: null, exp: t.head_exp || null, status: t.license_status || '', state: trkLic, has_file: !!tLic, file: null },
+    insurance: { exp: t.insurance_exp || null, state: trkIns, has_file: !!tIns, file: null },
     docs_status: ROLL([trkLic, trkIns])
   };
   return out;
 }
 
 function serve({ u, opCode, key, req, res, bad, nf }) {
+  // 2026-12-15 (قرار محمد): مفيش رابط مباشر لأي مستند — كل فتح من المسار المحكوم في docacl.js
+  throw Object.assign(new Error('المستندات بتتفتح من مسار محكوم: اطلبها بسبب مكتوب والموافقة عليها.'), { status: 409 });
   const P = require('./portal');
   const view = P.oneShipment(u, String(opCode || '')); if (!view) throw Object.assign(new Error('الرحلة غير موجودة'), { status: 404 });
   const c = K.computeAll(); const o = (c.R.operations || []).find(r => String(r.code) === String(opCode)); if (!o) throw Object.assign(new Error('الرحلة غير موجودة'), { status: 404 });
