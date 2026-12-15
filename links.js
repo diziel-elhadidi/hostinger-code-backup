@@ -21,6 +21,31 @@ const rowView = (r, side) => {
   const other = side === 'agent' ? pa : ag;
   return { id: r.id, status: r.status, status_label: ST[r.status] || r.status, other_name: other ? require('./notifytext').cleanName(other.name || '') : '', other_code: other ? other.code : '', initiated_by: r.initiated_by, mine: r.initiated_by === side, note: r.note || '', created_at: r.created_at, decided_at: r.decided_at || null, can_decide: r.status === 'pending' && r.initiated_by !== side, can_end: r.status === 'active' };
 };
+
+// 2026-12-15 (قرار main): العلاقة بالوكيل تتقرا من جداول الربط، مش من العمود النصي.
+// trucks.agent و drivers.agent فيهم أسماء أشخاص — أي مقارنة بكود وكيل عليهم عمرها ما تنجح.
+const AGENT_LINK_ST = ['نشط', 'مطلوب'];
+function agentTruckSet(agentCode) {
+  const out = new Set(); const c = String(agentCode || '').trim();
+  if (!c) return out;
+  try { for (const r of D.db.prepare('SELECT truck,status FROM truck_agent_links WHERE agent_party=?').all(c)) { if (AGENT_LINK_ST.includes(String(r.status || ''))) out.add(String(r.truck)); } } catch (e) {}
+  return out;
+}
+function agentPartySet(agentCode) {
+  const out = new Set(); const trucks = agentTruckSet(agentCode);
+  for (const code of trucks) {
+    try { const t = D.db.prepare('SELECT supplier,owner1,owner2 FROM trucks WHERE code=?').get(String(code)); if (!t) continue; for (const x of [t.supplier, t.owner1, t.owner2]) if (x) out.add(String(x)); } catch (e) {}
+  }
+  return out;
+}
+function agentDriverSet(agentCode) {
+  const out = new Set(); const trucks = agentTruckSet(agentCode);
+  for (const code of trucks) {
+    try { for (const r of D.db.prepare("SELECT driver FROM driver_links WHERE truck=? AND status='active'").all(String(code))) { if (r.driver) out.add(String(r.driver)); } } catch (e) {}
+  }
+  return out;
+}
+
 const listFor = (side, code) => D.db.prepare(`SELECT * FROM agent_owner_links WHERE ${side === 'agent' ? 'agent' : 'party'}=? ORDER BY id DESC LIMIT 200`).all(code).map(r => rowView(r, side));
 
 // side: 'agent' (الوكيل بيدعو مالك بالموبايل) أو 'owner' (المالك بيدعو وكيل بالموبايل أو الكود)
@@ -56,7 +81,7 @@ function act({ side, code, id, action, bad, nf }) {
 // علاقة مفعّلة بين وكيل ومالك (للخطوات الجاية: السعر وتغيير الوكيل والتتبع)
 const isLinked = (agent, party) => !!D.db.prepare("SELECT 1 FROM agent_owner_links WHERE agent=? AND party=? AND status='active'").get(agent, party);
 
-module.exports = { invite, act, listFor, isLinked, ST };
+module.exports = { invite, act, listFor, isLinked, ST, agentTruckSet, agentPartySet, agentDriverSet };
 
 // ---------- تعيين وكيل لكل عربية (خطوة B1) ----------
 // المالك يعيّن لكل عربية وكيل واحد من وكلائه المفعّلين، والوكيل يأكّد. تغيير الوكيل بعد التأكيد بمسار طلب التغيير (خطوة C).
@@ -68,7 +93,7 @@ function resolveOwnerParty({ agentCode, phone, name, user, bad }) {
   const k = ID.phoneKey(phone); if (!k) throw bad('اكتب رقم موبايل المالك صح');
   const mine = ownParty(agentCode);
   const rows = D.db.prepare('SELECT * FROM parties WHERE 1=1' + D.noTest('parties')).all().filter(p => SUP_TYPES.includes(p.type) && p.phone && ID.phoneKey(p.phone) === k);
-  const hit = rows.find(p => p.code === mine || p.agent === agentCode || isLinked(agentCode, p.code));
+  const hit = rows.find(p => p.code === mine || isLinked(agentCode, p.code));
   if (hit) return { code: hit.code, name: hit.name || name || phone };
   const code = D.insert('parties', { type: 'مالك فرد', name: name || `مالك ${phone}`, phone, status: 'نشط', approval: 'بانتظار الاعتماد', agent: agentCode, source: 'تطبيق', notes: `مالك سجّله الوكيل ${agentCode}` }, user || 'system');
   return { code, name: name || `مالك ${phone}` };

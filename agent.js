@@ -45,7 +45,9 @@ function createFromSignup(s, user, b, admin, bad) {
 // ---------- الأرقام: مين سجّله الوكيل، نقلاتهم، والعمولة المستحقة ----------
 const done = (o) => AP.isApproved(o) && K.FIN_OP.has(o.status) && (+o._pod > 0);   // نقلة اتسلّمت ومعتمدة وعليها إثبات تسليم مرفوع (p54h37: العمولة بإثبات التسليم فقط)
 function stats(c, a) {
-  const drivers = c.R.drivers.filter(x => x.agent === a.code), parties = c.R.parties.filter(x => x.agent === a.code && SUP_TYPES.includes(x.type));
+  // 2026-12-15: العلاقة من جداول الربط (كود بكود) — مش من العمود النصي
+  const _Lk = require('./links'); const _dset = _Lk.agentDriverSet(a.code), _pset = _Lk.agentPartySet(a.code);
+  const drivers = c.R.drivers.filter(x => _dset.has(String(x.code))), parties = c.R.parties.filter(x => _pset.has(String(x.code)) && SUP_TYPES.includes(x.type));
   const dset = new Set(drivers.map(x => x.code)), pset = new Set(parties.map(x => x.code)); const pct = +a.trip_pct || 0, fee = +a.reg_fee || 0;
   const ops = c.R.operations.filter(o => !K.TEST_FLAG(o) && done(o) && (dset.has(o.driver) || pset.has(o.supplier))).sort((x, y) => (y.delivery_date || y.start_date || '').localeCompare(x.delivery_date || x.start_date || '') || y.id - x.id);
   const trips = ops.map(o => { const egp = o.s_cur === M.BASE_CUR && o.supplier_price != null; const value = egp ? r2(o.supplier_price) : null;
@@ -159,9 +161,10 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     }
     if (p[1] === 'docs') {
       const c = K.computeAll(); const docsMod = require('./docs');
-      const drivers = c.R.drivers.filter(x => x.agent === a.code), parties = c.R.parties.filter(x => x.agent === a.code && SUP_TYPES.includes(x.type));
+      const _Lk2 = require('./links'); const _dset2 = _Lk2.agentDriverSet(a.code), _pset2 = _Lk2.agentPartySet(a.code);
+      const drivers = c.R.drivers.filter(x => _dset2.has(String(x.code))), parties = c.R.parties.filter(x => _pset2.has(String(x.code)) && SUP_TYPES.includes(x.type));
       const dset = new Set(drivers.map(x => x.code)), pset = new Set(parties.map(x => x.code));
-      const myOps = c.R.operations.filter(o => !K.TEST_FLAG(o) && AP.isApproved(o) && o.status !== 'ملغاة' && (dset.has(o.driver) || pset.has(o.supplier))).map(o => o.code);
+      const myOps = c.R.operations.filter(o => (!K.TEST_FLAG(o) || !!a.is_test) && AP.isApproved(o) && o.status !== 'ملغاة' && (dset.has(o.driver) || pset.has(o.supplier))).map(o => o.code);
       if (method === 'GET' && !p[2]) {
         if (!myOps.length) return send(res, 200, { docs: [] }), true;
         const rows = D.db.prepare(`SELECT id, entity, ref_code, kind, name, size, note, created_at FROM attachments WHERE entity='operations' AND ref_code IN (${myOps.map(() => '?').join(',')}) ORDER BY id DESC LIMIT 200`).all(...myOps).filter(x => docsMod.SHIPMENT_KINDS.includes(x.kind));
