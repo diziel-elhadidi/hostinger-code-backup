@@ -254,7 +254,9 @@ function adminChangeRoutes(ctx) {
 async function route(ctx) {
   const { p, u } = ctx; if (!u) return false;
   ensureTables();
-  if (p[0] === 'agent' && u.role === 'agent' && AGENT_CLAIM.includes(p[1])) return agentRoutes(ctx);
+  // 2026-12-15 (عطل حقيقي): كان الشرط role='agent' بس — فوكيل حسابه طرف «مورد» (role=portal) كان بياخد 403/404 على كل مسارات الوكيل
+  const _isAgentAcct = (() => { if (u.role === 'agent') return true; if (u.role !== 'portal') return false; try { return !!D.db.prepare('SELECT 1 AS x FROM agents WHERE own_party=? OR code=? OR user_id=? LIMIT 1').get(String(u.party || ''), String(u.party || ''), u.id); } catch (e) { return false; } })();
+  if (p[0] === 'agent' && _isAgentAcct && AGENT_CLAIM.includes(p[1])) return agentRoutes(ctx);
   if (portalClaims(p) && u.role === 'portal') return portalRoutes(ctx);
   if (p[0] === 'driver' && (p[1] === 'car-account' || p[1] === 'car-entries')) return carRoutes(ctx);
   if ((p[0] === 'driver' || p[0] === 'agent' || p[0] === 'portal') && p[1] === 'repair-payments') return repairRoutes(ctx);
