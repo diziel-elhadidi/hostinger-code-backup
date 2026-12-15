@@ -6,15 +6,22 @@
    القيمة: من عرض النقلة لو أكبر من صفر، وإلا صفر (مفيش افتراضي).
    الاستخدام: node backfill-weigh-tol.js [--dry] */
 "use strict";
-const D = require("./db");
-// الأعمدة بتتضاف هنا — لازم قبل أي قراءة أو كتابة
-require("./weighmatch").ensure();
+// فتح القاعدة والـmigration في try واحدة: أي فشل بيوقف السكربت قبل أي كتابة.
+let D = null;
+try {
+  D = require("./db");
+  require("./weighmatch").ensure();
+} catch (e) {
+  console.error("BACKFILL ABORTED: migration failed — " + String((e && e.message) || e));
+  process.exit(2);
+}
 const DRY = process.argv.indexOf("--dry") >= 0;
 const CLOSED = ["مقفلة مالياً", "ملغاة"];
+const DELIVERED = "تم التسليم";
 const at = D.now();
 const by = "backfill:deploy";
 const rows = D.db.prepare("SELECT code, offer, status, weigh_tol, weigh_tol_frozen_at FROM operations ORDER BY id").all();
-const out = { scanned: rows.length, frozen: 0, skipped_closed: 0, filled: 0, offer_null: 0, errors: [] };
+const out = { scanned: rows.length, frozen: 0, skipped_closed: 0, filled: 0, offer_null: 0, filled_zero: 0, filled_zero_open: 0, filled_open: 0, errors: [] };
 let dryStop = false;
 const setTol = D.db.prepare("UPDATE operations SET weigh_tol=?, weigh_tol_frozen_at=?, weigh_tol_frozen_by=? WHERE code=? AND weigh_tol_frozen_at IS NULL");
 try {
@@ -26,6 +33,9 @@ D.tx(() => {
     const raw = of ? Number(of.weigh_tol) : NaN;
     const val = Number.isFinite(raw) && raw > 0 ? raw : 0;
     if (!(Number.isFinite(raw) && raw > 0)) out.offer_null++;
+    const isOpen = CLOSED.indexOf(String(r.status || "")) < 0 && String(r.status || "") !== DELIVERED;
+    if (isOpen) out.filled_open++;
+    if (val === 0) { out.filled_zero++; if (isOpen) out.filled_zero_open++; }
     if (DRY) { out.filled++; continue; }
     const res = setTol.run(val, at, by, r.code);
     if (res && res.changes) {
