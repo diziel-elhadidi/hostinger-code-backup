@@ -477,7 +477,7 @@ async function route(ctx) {
 
   if (method === 'POST' && p[1] === 'activate') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid('تفعيل أحداث المراحل للأدمن والمدير التنفيذي بس');
-    const b = (await readBody(req, 4000)) || {}; const code = String(b.code || '').trim(); if (!code) throw bad('اكتب كود الرحلة');
+    const b = (await readBody(req, 4000)) || {}; const code = String(b.code || '').trim().toUpperCase(); if (!code) throw bad('اكتب كود الرحلة');
     // 2026-12-15 (main): التفعيل اليدوي لنقلة بعينها استثناء صريح لقرار «القديمة تفضل زي ما هي» —
     // لازم سبب مكتوب وسطر تدقيق، مش زرار عادي يتداس بالغلط.
     const reason = String(b.reason || '').trim();
@@ -488,10 +488,11 @@ async function route(ctx) {
     // 2026-12-15 (main): التفعيل وسطر التدقيق في معاملة واحدة — لو التدقيق فشل، مفيش تفعيل.
     D.tx(() => {
       // 2026-12-15 (main، مراجعة): UPDATE خام بدل D.update — مسار التفعيل ما يعتمدش على أي معاملة جوّه D.update.
-      D.db.prepare('UPDATE operations SET stage_events_on=? WHERE code=?').run(on, code);
+      const _up = D.db.prepare('UPDATE operations SET stage_events_on=? WHERE code=?').run(on, code);
+      if (!_up || !_up.changes) throw nf('الرحلة غير موجودة');
       // إلغاء كاش الإصدار: D.update كان بينادي bump، والـUPDATE الخام لازم يناديه بنفسه.
       D.bump();
-      D.audit(u.username || '', on ? 'stage_events_activate' : 'stage_events_deactivate', 'operations', code, { reason: reason.slice(0, 300), before: Number(o.stage_events_on || 0) });
+      D.audit(u.username || '', on ? 'stage_events_activate' : 'stage_events_deactivate', 'operations', code, { reason: reason.slice(0, 300), before: Number(o.stage_events_on || 0), after: on });
     });
     return send(res, 200, { ok: true, code, stage_events_on: on, before: Number(o.stage_events_on || 0) }), true;
   }
