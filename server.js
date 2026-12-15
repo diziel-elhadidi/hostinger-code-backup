@@ -49,6 +49,7 @@ const AUTO_CREATORS = new Set(['system','instinct','النظام','EM-097']);
 const isAutoCreated = (v) => { const s = String(v || '').trim(); return AUTO_CREATORS.has(s) || /وكيل/.test(s) || /instinct/i.test(s) || /^agent/i.test(s) || /مولّد آلي/.test(s); };
 let _awLogged = false;
 function awLogOnce(e) { if (_awLogged) return; _awLogged = true; try { console.error('adminwatch:', (e && e.message) || e); } catch (x) {} }
+function settingsView(S) { return { company_name: S0.company_name, emergency_whatsapp: S0.emergency_whatsapp || S0.company_phone || '' }; }   // 2026-12-15: مصدر واحد لشكل الإعدادات — بيستخدمه meta وGET /api/settings
 const lists = () => Object.assign({}, M.FIXED, D.getSettings().lists, { std_body: CG.stdBodyNames(), axle_cfg: (() => { try { return require('./axleload').optionNames(); } catch (e) { return []; } })() });   // 2026-12-15: تكوينات المحاور من جدولها   // h53b: الأنواع القياسية من جدول أنواع المقطورات (مصدر واحد)
 function optsOf(f) { return Array.isArray(f.opts) ? f.opts : (f.opts ? lists()[f.opts] : null); }
 function parseCookies(h) { const o = {}; (h || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }); return o; }
@@ -151,8 +152,7 @@ function wrongApp(req, u) {
   const a = acctArea(u); return a.ok.includes(area) ? null : { error: 'الحساب ده مش على التطبيق ده. افتح تطبيقك الصح.', wrong_app: true, app: a.home };
 }
 function metaFor(u) {
-  const mapCfg = (S0) => ({ tile_url: S0.tile_url || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', tile_attribution: S0.tile_attribution || '© OpenStreetMap', tile_max_zoom: +S0.tile_max_zoom || 19 });   // p54h46
-  if ([PT.ROLE, DR.ROLE, OB.ROLE, AG.ROLE].includes(u.role)) {   // حسابات خارجية: أقل قدر من البيانات
+  const mapCfg = (S0) => ({ tile_url: S0.tile_url || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', tile_attribution: S0.tile_attribution || '© OpenStreetMap', tile_max_zoosettingsView(S)) {   // حسابات خارجية: أقل قدر من البيانات
     const S0 = D.getSettings(); const base = { entities: {}, settings: { company_name: S0.company_name, emergency_whatsapp: S0.emergency_whatsapp || S0.company_phone || '' }, features: EX.FEATURES, map: mapCfg(S0) }; base.settings.brand_name = S0.brand_name || S0.company_name; const usr = { username: u.username, name: u.name, role: u.role, must_change: !!u.must_change, prefs: prefsOf(u), twofa_info: EX.FEATURES.twofa ? require('./otp').info(u.id) : null };
     if (u.role === PT.ROLE) { const pa = D.getRow('parties', u.party || ''); const kind = pa ? PT.kindOf(pa) : 'client'; return Object.assign(base, { portal: true, app: kind === 'client' ? 'client' : 'supplier', /* crtypes-consume */ lists: kind === 'client' ? { client_report_types: (D.getSettings().lists || {}).client_report_types || M.DEFAULT_LISTS.client_report_types } : { incident_types: (D.getSettings().lists || {}).incident_types || [] }, user: Object.assign(usr, { role_name: 'حساب طرف', party: u.party, kind }) }); }
     if (u.role === DR.ROLE) return Object.assign(base, { driver: true, app: 'driver', user: Object.assign(usr, { role_name: 'سائق', driver: u.party, phone_verified: !!u.phone_verified, phone_masked: require('./codes').pvState(u).phone, pv_locked: require('./codes').pvLocked(u), pv_grace: require('./codes').pvGraceOf(u) }) });
@@ -2130,6 +2130,11 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
         try { D.audit(u.username, 'money_settings_denied', 'settings', hitKeys.join(','), { role: u.role }); } catch (e) {}
         throw forbid('الأرقام المالية للمالك فقط: ' + hitKeys.join(' · '));
       }
+    }
+    if (p[0] === 'settings' && method === 'GET') {   // 2026-12-15 (قرار محمد): قراءة الإعدادات بنفس محتوى meta — للمالك والأدمن
+      if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('قراءة الإعدادات للمالك أو الأدمن فقط');
+      const _S = D.getSettings() || {};
+      return send(res, 200, { settings: settingsView(_S), lists: lists() });
     }
     const numIn = (raw) => (typeof raw === 'number' || (typeof raw === 'string' && raw.trim() !== '')) && Number.isFinite(+raw) ? +raw : NaN;
     if ('fine_base_mode' in b) { const _fm = String(b.fine_base_mode || ''); if (require('./axleload').FINE_BASE_MODES.indexOf(_fm) < 0) throw bad('أساس الغرامة لازم يكون over_legal أو over_grace'); if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('أساس حساب الغرامة للمالك أو الأدمن فقط'); D.setSetting('fine_base_mode', _fm); }   // 2026-12-15 (قرار محمد): أساس الغرامة إعداد مش كود   // الخانة الفارغة ليست صفراً
