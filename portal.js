@@ -458,7 +458,7 @@ function home(u) {
   if (kind === 'supplier' && perms.quote) { out.quotes = require('./quotes').forSupplier(c, p.code, true); out.summary.quotes_open = out.quotes.filter(q => q.status === 'بانتظار الرد' && q.open).length; }
   if ((kind === 'supplier' || kind === 'owner') && !perms.fleet) out.lists = { truck_types: (S.lists && S.lists.truck_types) || M.DEFAULT_LISTS.truck_types };   // 2026-12-09: الأنواع توصل حتى بدون صلاحية أسطول، عشان الشاشة توضح السبب بدل قايمة فاضية
   if ((kind === 'supplier' || kind === 'owner') && perms.fleet) out.lists = { truck_types: S.lists.truck_types, brands: S.lists.brands, license_classes: S.lists.license_classes, std_body: S.lists.std_body || M.DEFAULT_LISTS.std_body, trailer_types: S.lists.trailer_types || M.DEFAULT_LISTS.trailer_types };
-  if (kind === 'client') out.lists = { truck_types: (S.lists && S.lists.truck_types) || [], truck_type_specs: (S.lists && S.lists.truck_type_specs) || M.DEFAULT_LISTS.truck_type_specs || {}, transport_types: (S.lists && S.lists.transport_types) || M.DEFAULT_LISTS.transport_types || [], payment_methods: payMethodsFor(u), calc_units: M.CALCS, dropdowns: uiLists(), cargo_types: D.db.prepare('SELECT code,name_ar AS name FROM cargo_types WHERE active=1 ORDER BY sort, code').all(), cargo_safety: (() => { try { return D.db.prepare('SELECT code,name_ar AS name FROM cargo_safety WHERE active=1 ORDER BY sort, code').all(); } catch (e) { return []; } })() };   // 2026-12-06: أنواع النقل وطرق الدفع — والدفع حسب صلاحية الحساب (قرار محمد)
+  if (kind === 'client') out.lists = { truck_types: (S.lists && S.lists.truck_types) || [], truck_type_specs: M.truckSpecs(S.lists), transport_types: (S.lists && S.lists.transport_types) || M.DEFAULT_LISTS.transport_types || [], payment_methods: payMethodsFor(u), calc_units: M.CALCS, dropdowns: uiLists(), cargo_types: D.db.prepare('SELECT code,name_ar AS name FROM cargo_types WHERE active=1 ORDER BY sort, code').all(), cargo_safety: (() => { try { return D.db.prepare('SELECT code,name_ar AS name FROM cargo_safety WHERE active=1 ORDER BY sort, code').all(); } catch (e) { return []; } })() };   // 2026-12-06: أنواع النقل وطرق الدفع — والدفع حسب صلاحية الحساب (قرار محمد)
   if (kind === 'client') { const _lp = Number(String(S.late_penalty_pct || '').replace('%','')) || null, _ep = Number(String(S.easykash_pct || '').replace('%','')) || null; out.pay_cfg = { late_penalty_pct: _lp, easykash_pct: _ep }; }   // 2026-12-07 (74450760): النسب من الإعدادات
   if (kind === 'client') { let up = {}; try { up = u.prefs ? JSON.parse(u.prefs) : {}; } catch (e) { up = {}; } const okPm = payMethodsFor(u); out.pay_method = (up.pay_method && okPm.includes(up.pay_method)) ? up.pay_method : null; }   // 2026-12-06: الطريقة المحفوظة بس لو لسه مسموحة للحساب
   if (kind === 'client') out.requests = c.R.offers.filter(f => f.client === p.code && (!K.TEST_FLAG(f) || (D.isTestEnv() && K.TEST_FLAG(p)))   /* TEST-FILTER: نفس القرار — بيئة التيست بس */)   /* testparty-sees-own: على تيست كل الصفوف موسومة، فكان العميل بيشوف صفر طلبات */.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
@@ -608,13 +608,13 @@ function ensureLoadCols() {
 function loadGuard(truckType, cargoTon, b, u, bad) {
   ensureLoadCols();
   const S = D.getSettings();
-  const specs = (S.lists && S.lists.truck_type_specs) || M.DEFAULT_LISTS.truck_type_specs || {};
+  const specs = M.truckSpecs(S.lists);
   const sp = specs[String(truckType || '').trim()];
-  const gross = sp && Number(sp.max_gross_ton) > 0 ? Number(sp.max_gross_ton) : null;
-  const tare = sp && Number(sp.tare_ton_default) > 0 ? Number(sp.tare_ton_default) : null;
+  const gross = sp && Number(sp.gross_max_ton) > 0 ? Number(sp.gross_max_ton) : null;
+  const tare = sp && Number(sp.empty_ton) > 0 ? Number(sp.empty_ton) : null;
   const load = Number(cargoTon) || 0;
-  if (!gross || !tare || !(load > 0)) return null;
-  const allowed = Math.round((gross - tare) * 100) / 100;
+  if (!(load > 0)) return null;
+  const allowed = sp && sp.max_load_ton != null ? Number(sp.max_load_ton) : null;
   if (!(allowed > 0)) return null;
   const over = Math.round((load - allowed) / allowed * 10000) / 100;
   const tol = Number(S.load_tolerance_pct == null ? 30 : S.load_tolerance_pct);
