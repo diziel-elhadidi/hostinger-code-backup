@@ -411,8 +411,8 @@ function en(msg) {
   const s = String(msg == null ? '' : msg).trim();
   if (!s) return null;
   if (IDX[s]) return IDX[s];
-  for (const k of KEYS) { if (s.length > k.length && s.startsWith(k)) { const v = IDX[k], rest = s.slice(k.length); return /\s$/.test(v) ? v + rest.replace(/^\s+/, '') : v + rest; } }
-  for (const [re, fn] of TPL) { const m = re.exec(s); if (m) return fn(m); }
+  for (const k of KEYS) { if (s.length > k.length && s.startsWith(k)) { const v = IDX[k], rest = s.slice(k.length); const out = /\s$/.test(v) ? v + rest.replace(/^\s+/, '') : v + rest; if (!/[\u0600-\u06FF]/.test(out)) return out; } }   // 2026-12-15: لو الباقي عربي، دي مش ترجمة
+  for (const [re, fn] of TPL) { const m = re.exec(s); if (m) { const v = fn(m); if (!/[\u0600-\u06FF]/.test(String(v || ''))) return v; } }   // 2026-12-15: ترجمة فيها عربي = مش ترجمة
   missLog(s);
   return null;
 }
