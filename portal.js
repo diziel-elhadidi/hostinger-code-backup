@@ -1744,7 +1744,6 @@ async function route(ctx) {
       D.audit(u.username, 'contact_wa_open', 'operations', o.code, {});
       res.writeHead(302, { Location: href, 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end();
     }
-    if (p[1] === 'shipment' && p[2] && p[3] === 'doc' && p[4] && method === 'GET') { require('./shipdoc').serve({ u, opCode: p[2], key: p[4], req, res, bad, nf }); return true; }   // مستند للعميل على نقلته بس + audit
     if (p[1] === 'shipment' && p[2]) { const s = oneShipment(u, p[2]); if (!s) throw nf('الرحلة غير موجودة'); return send(res, 200, s), true; }
     if (p[1] === 'order' && p[2]) { const o = orderView(u, p[2]); if (!o) throw nf('الطلب غير موجود'); return send(res, 200, o), true; }
     if (p[1] === 'team') { const x = context(u); if (!x) throw nf(); if (!x.perms.owner) throw forbid('إدارة موظفي المؤسسة للشخص المفوَّض فقط');

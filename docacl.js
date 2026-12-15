@@ -10,7 +10,7 @@
 const D = require('./db');
 const NT = require('./notify');
 
-const LICENSE_KINDS = ['رخصة قيادة', 'رخصة عربية', 'رخصة مقطورة'];
+const LICENSE_KINDS = ['رخصة قيادة', 'رخصة عربية', 'رخصة مقطورة', 'driver_national_id', 'بطاقة الرقم القومي', 'صورة الرقم القومي', 'صورة البطاقة', 'الرقم القومي'];   // 2026-12-15 (قرار محمد): صورة الرقم القومي بقت مستند محكوم زي الرخصة
 const CAP_HOURS = 72, DEF_HOURS = 24;
 const isLic = (a) => !!a && LICENSE_KINDS.includes(String(a.kind || ''));
 const isAdmin = (u) => u.role === 'admin' || require('./itperms').isOwner(u);
@@ -65,8 +65,7 @@ function legacyGate({ u, a, ip, forbid, send, res }) {
   const ow = ownerOf(a);
   const mine = !!ow.driver && ow.driver === driverCodeOf(u);
   if (isAdmin(u) || mine) {
-    send(res, 501, { error: 'العارض المحمي لسه مش متفعّل. الرخصة مش هتتفتح من غير العلامة — استنى مرحلة العارض.', locked: true });
-    return true;
+    return sendMarked({ res, u, a, requestId: 'legacy-' + a.id, send, reply: (code, obj) => send(res, code, obj) });   // 2026-12-15: العارض اتفعّل — الملف بيرجع مختوم باسم اللي فتحه ووقته
   }
   logRow({ user_id: u.id, role: u.role, attachment_id: a.id, owner_ref: ow.ref, action: 'denied', platform: String(u.role || ''), ip: ip || null });
   throw forbid('الرخصة دي محتاجة طلب موافقة. اطلبها من شاشة الرحلات وهيتبعت للإدارة.');
@@ -152,7 +151,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
       const b = await readBody(req);
       if (act === 'approve') {
         if (r.status !== 'pending') throw bad('الطلب مش معلق');
-        const hours = Math.min(CAP_HOURS, Math.max(1, Math.round(+(b.hours || DEF_HOURS))));
+        const hours = Math.min(CAP_HOURS, Math.max(1, Math.round(+(b.hours || CAP_HOURS))));   // 2026-12-15 (قرار محمد): المدة = مدة النقلة، والـ72 ساعة سقف احتياطي بس
         const exp = D.db.prepare("SELECT datetime('now', ?) e").get('+' + hours + ' hours').e;
         D.db.prepare("UPDATE document_access_requests SET status='approved', decided_by=?, decided_at=datetime('now'), decision_note=?, expires_at=? WHERE id=?").run(u.id, b.note ? String(b.note).slice(0, 300) : null, exp, id);
         logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'approved', ip });
@@ -199,6 +198,8 @@ async function route({ req, res, p, method, u, send, readBody, bad, nf, forbid }
     }
     const op = D.db.prepare('SELECT status FROM operations WHERE id=?' + D.noTest('operations')).get(r.operation_id);
     if (op && op.status === 'ملغاة') { logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'denied', ip }); throw forbid('النقلة ملغية'); }
+    // 2026-12-15 (قرار محمد): الإذن بيقفل لوحده أول ما النقلة تقفل — مش مؤقت ثابت
+    if (op && (require('./meta').CLOSED_STAGES || []).includes(String(op.status || ''))) { D.db.prepare("UPDATE document_access_requests SET status='expired' WHERE id=?").run(id); logRow({ request_id: id, user_id: u.id, role: u.role, attachment_id: r.attachment_id, action: 'trip_closed', ip }); throw forbid('النقلة خلصت — الإذن اتقفل. اطلب المستند تاني بسبب وموافقة جديدة.'); }
     const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(r.attachment_id);
     if (!a) { logRow({ request_id: id, user_id: u.id, role: u.role, action: 'corrupt', ip }); return reply(422, { error: 'المستند مش موجود — أعد الرفع' }); }
     const fs = require('node:fs'), px = require('node:path');
