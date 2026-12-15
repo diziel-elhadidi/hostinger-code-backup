@@ -126,7 +126,7 @@ function typeCovered(name, S) {
   return types.indexOf(t) >= 0 && NO_LIMIT_EXEMPT.indexOf(t) < 0;
 }
 
-function limitCheck(opCode) {
+function _limitCheck(opCode) {
   const o = opOf(opCode); if (!o) return null;
   const t = totals(opCode);
   const loadKg = t.load_kg; if (!(loadKg > 0)) return { ok: true, band: 'no_weight', blocked: false, why: 'مفيش وزن تحميل مسجّل لسه.', why_en: 'No load weight recorded yet.' };
@@ -166,6 +166,35 @@ function limitCheck(opCode) {
   return { ok: !(overKg > 0), band, blocked: band === 'block', verified: true, basis: 'gross_vehicle_weight', allowed_basis: L.basis_src, axle_config: L.axle_config, is_light: L.is_light,
     load_kg: loadKg, empty_kg: L.empty_kg, gross_kg: grossKg, gross_allowed_kg: L.gross_kg, allowed_kg: allowedKg, max_allowed_kg: maxKg,
     over_kg: overKg, over_pct: overPct, over_tons: overTons, free_tons: freeTons, paid_tons: paidTons, fee_egp: fee, fee_per_ton: feePerTon, tolerance_pct: tolPct, free_pct: freePct, message, message_en: messageEn };
+}
+
+// 2026-12-15 (قرار main): بوابة المستندات — العربية اللي مستنداتها ناقصة تطلع verified:false دايمًا،
+// والنقلة الحقيقية (مش تيست) تتقفل. التحذير لوحده مرفوض: وزن مبني على رخصة مش موجودة مش وزن متحقق منه.
+function limitCheck(opCode) {
+  const r = _limitCheck(opCode);
+  try {
+    const o = opOf(opCode) || {};
+    const G = require('./docsgate');
+    const st = G.stateOf(o.truck);
+    if (r && st.status_code !== 'doc_ok') {
+      const isTest = Number(o.is_test || 0) === 1;
+      r.docs = st;
+      r.docs_incomplete = true;
+      r.docs_status_code = st.status_code;
+      r.docs_label = st.label;
+      r.verified = false;
+      if (!isTest) { r.ok = false; r.blocked = true; r.band = 'docs_incomplete'; }
+      const why = st.status_code === 'no_doc'
+        ? 'مفيش مستند رخصة مرفوع للعربية — الوزن مش متحقق منه.'
+        : 'مستند الرخصة مرفوع بس بياناتها ناقصة (' + st.missing_fields.map((f) => f.ar).join('، ') + ') — الوزن مش متحقق منه.';
+      const whyEn = st.status_code === 'no_doc'
+        ? 'No vehicle licence document on file, so the weight is unverified.'
+        : 'The licence document is on file but its data is incomplete (' + st.missing_fields.map((f) => f.en).join(', ') + '), so the weight is unverified.';
+      r.message = (r.message ? r.message + ' ' : '') + why + (isTest ? ' (حساب تجريبي: تنبيه مش قفل)' : ' النقلة مقفولة لحد ما المستند وبياناته يكتملوا.');
+      r.message_en = (r.message_en ? r.message_en + ' ' : '') + whyEn + (isTest ? ' (test account: warning only)' : ' The trip is blocked until the document and its data are complete.');
+    }
+  } catch (e) { }
+  return r;
 }
 
 // اقتراح العميل لوزن تاني
