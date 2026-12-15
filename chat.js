@@ -573,7 +573,7 @@ async function route(ctx) {
     const at = D.now();
     const ins = D.db.prepare("INSERT INTO trip_chat(op,user_id,username,role,body,redacted,quick,kind,created_at) VALUES(?,?,?,?,?,?,0,'img',?)").run(o.code, u.id, String(u.username || ''), who.role, up.name, ocrHits ? 1 : 0, at);
     const id = Number(ins.lastInsertRowid);
-    const ins2 = D.db.prepare('INSERT INTO trip_chat_files(chat_id,op,stored,thumb,mime,size,created_at,sha256) VALUES(?,?,?,?,?,?,?,?)').run(id, o.code, up.stored, thumb, up.mime, up.size, D.now(), _sha, at);
+    const ins2 = D.db.prepare('INSERT INTO trip_chat_files(chat_id,op,stored,thumb,mime,size,created_at,sha256) VALUES(?,?,?,?,?,?,?,?)').run(id, o.code, up.stored, thumb, up.mime, up.size, at, _sha);
     const fid = Number(ins2.lastInsertRowid);
     try { D.audit(u.username, 'chat_img', 'operations', o.code, { id, size: up.size, mime: up.mime, thumb: !!thumb, ocr, ocrHits }); } catch (e) {}
     markRead(o.code, u.id, id);
