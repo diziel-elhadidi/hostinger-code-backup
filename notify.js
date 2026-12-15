@@ -58,6 +58,12 @@ async function push(sub, data) {
   return false;
 }
 
+// 2026-12-15 (قرار محمد): كل إشعار لازم يبقى معاه نوع الكيان وكوده عشان الضغط عليه يفتح الشاشة الصح.
+const REF_TYPES = [[/\/operations?|\/trips?|\/tracking|\/opsboard/, 'trip'], [/\/requests?|\/offers|\/approvals/, 'order'], [/chat|messages|conversation/, 'chat'], [/contracts?/, 'contract'], [/documents?|\/docs|library|bol/, 'doc']];
+function typeFromUrl(u) { const t = String(u || '').toLowerCase(); for (const [re, ty] of REF_TYPES) if (re.test(t)) return ty; return null; }
+function codeFromTag(t) { const m = String(t || '').match(/(ORD|OP|OC|OCR|BOL|DZL)-[0-9]{4}-[0-9]{3,6}/i); return m ? m[0].toUpperCase() : null; }
+function codeFromUrl(u) { const m = String(u || '').match(/(ORD|OP|OC|OCR|BOL|DZL)-[0-9]{4}-[0-9]{3,6}/i); return m ? m[0].toUpperCase() : null; }
+
 // يسجّل الإشعار لكل مستخدم ويبعته لأجهزته. الإرسال للأجهزة في الخلفية: أي عطل فيه ما يأثرش على العملية نفسها.
 function notify(userIds, n) {
   let ids = [...new Set((userIds || []).map(Number).filter(Boolean))];
@@ -66,9 +72,12 @@ function notify(userIds, n) {
   const title = String(n.title || '').slice(0, 90), body = String(n.body || '').slice(0, 220), url = String(n.url || '/').slice(0, 200), tag = n.tag ? String(n.tag).slice(0, 60) : null;
   const kind = n.kind ? String(n.kind).slice(0, 30) : null, rt = n.ref_type ? String(n.ref_type).slice(0, 30) : null, rc = n.ref_code ? String(n.ref_code).slice(0, 40) : null;
   const ins = D.db.prepare('INSERT INTO notifications(user_id,title,body,url,tag,at,kind,ref_type,ref_code) VALUES(?,?,?,?,?,?,?,?,?)'); for (const id of ids) ins.run(id, title, body, url, tag, now, kind, rt, rc);
+  const dtype = rt || typeFromUrl(url) || (kind || null);   // نوع الكيان: order/trip/chat/contract/doc
+  const dcode = rc || codeFromTag(tag) || codeFromUrl(url) || null;   // كود الكيان: ORD-… / OP-… / OC-…
+  const payload = { title, body, url, tag, type: dtype, code: dcode, kind };
   const subs = D.db.prepare(`SELECT * FROM push_subs WHERE user_id IN (${ids.map(() => '?').join(',')})`).all(...ids);
-  if (subs.length) setImmediate(() => { for (const s of subs) push(s, { title, body, url, tag }).catch(() => {}); });
-  try { FCM.push(ids, { title, body, url, tag }); } catch (e) { console.error('fcm push:', e && e.message); }
+  if (subs.length) setImmediate(() => { for (const s of subs) push(s, payload).catch(() => {}); });
+  try { FCM.push(ids, payload); } catch (e) { console.error('fcm push:', e && e.message); }
   if (Math.random() < 0.05) try { D.db.prepare("DELETE FROM notifications WHERE at < ?").run(new Date(Date.now() - 90 * 864e5).toISOString()); } catch {}   // الإشعارات الأقدم من 90 يوم
   return ids.length;
 }
