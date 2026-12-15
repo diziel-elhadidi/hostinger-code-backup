@@ -1,0 +1,114 @@
+'use strict';
+// 2026-12-15 (قرار محمد عبر Main): كشف الشريك/المالك — GET /api/partner/balances و GET /api/partner/statement?cur=
+// الأساس: ملكية العربية من دالة واحدة (linking.ownerTruckSet) = جدول الربط truck_owner_links + الأعمدة القديمة.
+// النقلة بتتحسب مرة واحدة بالـop code: لو نفس المالك طالع كطرف مورد على نفس النقلة، السطر واحد والأدوار جواه —
+//   والقيود اليدوية بتتقرا بس لما المالك مش هو المورد على النقلة (وإلا يبقى حساب مرتين لنفس الفلوس).
+const D = require('./db'); const K = require('./compute'); const LK = require('./linking');
+const BASE = () => String(K.BASE || 'EGP');
+const num = (v) => { const n = Number(String(v == null ? 0 : v).replace(/[^\d.\-]/g, '')); return Number.isFinite(n) ? n : 0; };
+const r2 = (v) => Math.round(num(v) * 100) / 100;
+const ADMINS = ['admin', 'executive'];
+
+// مين بيشوف كشف مين: المالك نفسه · مدير مدفوعات مفوّض (عربياته المفوّض عليها بس) · الإدارة بـ?owner=
+function scopeFor(u, ownerQ) {
+  const role = String((u && u.role) || '');
+  const want = String(ownerQ || '').trim();
+  if (want) {
+    if (!ADMINS.includes(role)) throw Object.assign(new Error('كشف مالك تاني للإدارة بس'), { status: 403 });
+    return { owner: want, trucks: [...LK.ownerTruckSet(want)], manager: false, as: 'admin' };
+  }
+  const mine = String((u && u.party) || '').trim();
+  const own = mine ? LK.ownerTruckSet(mine) : new Set();
+  if (own.size) return { owner: mine, trucks: [...own], manager: false, as: 'owner' };
+  const tks = new Set();
+  try {
+    for (const r of D.db.prepare("SELECT truck, scope FROM truck_manager_links WHERE status='نشط' AND (manager_user_id=? OR (manager_party IS NOT NULL AND manager_party=?))").all(Number((u && u.id) || 0), mine)) {
+      if (r && r.truck && (r.scope === 'payments' || r.scope === 'both')) tks.add(String(r.truck));
+    }
+  } catch (e) {}
+  if (!tks.size) throw Object.assign(new Error('مفيش عربيات ملكك ولا تفويض مدفوعات على عربية'), { status: 403 });
+  return { owner: '', trucks: [...tks], manager: true, as: 'manager' };
+}
+
+// سطور الكشف: نقلة واحدة = سطر واحد لكل عملة
+function buildLines(scope) {
+  const c = K.computeAll();
+  const trucks = new Set(scope.trucks.map(String));
+  const owner = String(scope.owner || '');
+  const ops = (c.R.operations || []).filter(o => trucks.has(String(o.truck || '')));
+  const byKey = new Map();
+  const mk = (code, cur) => {
+    const k = code + '|' + cur;
+    if (!byKey.has(k)) byKey.set(k, { operation: code, cur, date: '', truck: '', from: '', to: '', status: '', roles: [], due: 0, paid: 0, pending: false, supplier_side: false });
+    return byKey.get(k);
+  };
+  for (const o of ops) {
+    const cur = String(o.s_cur || BASE());
+    const l = mk(String(o.code), cur);
+    l.date = o.start_date || o.date || ''; l.truck = String(o.truck || ''); l.from = o.from_place || ''; l.to = o.to_place || ''; l.status = o.status || '';
+    if (!l.roles.includes('مالك')) l.roles.push('مالك');
+    if (owner && String(o.supplier || '') === owner) {   // المالك هو المورد على النقلة: الفاتورة والمدفوع من سطر المورد
+      if (!l.roles.includes('مورد')) l.roles.push('مورد');
+      l.supplier_side = true; l.due = r2(l.due + num(o.sinv)); l.paid = r2(l.paid + num(o.samt)); l.pending = !o._spay;
+    }
+  }
+  for (const r of (c.R.ledger || [])) {
+    if (!owner || String(r.party || '') !== owner || r._void || r.merged) continue;
+    const code = String(r.operation || ''); if (!code) continue;
+    const op = ops.find(o => String(o.code) === code); if (!op) continue;
+    if (String(op.supplier || '') === owner) continue;
+    const l = mk(code, String(r.cur || BASE()));
+    if (!l.roles.includes('مالك')) l.roles.push('مالك');
+    l.date = l.date || r.date || ''; l.truck = l.truck || String(op.truck || '');
+    l.due = r2(l.due + num(r.invoice)); l.paid = r2(l.paid + num(r.payment));
+  }
+  const lines = [...byKey.values()].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || a.operation.localeCompare(b.operation));
+  const bal = {};
+  for (const l of lines) { bal[l.cur] = r2((bal[l.cur] || 0) + l.due - l.paid); l.balance = bal[l.cur]; l.state = (l.due || l.paid) ? (l.pending ? 'تحت التسوية' : 'مسجل') : 'مفيش قيد'; }
+  return { lines, ops };
+}
+
+function totalsOf(lines) {
+  const by = new Map();
+  for (const l of lines) {
+    const t = by.get(l.cur) || { cur: l.cur, due: 0, paid: 0, balance: 0, ops: 0, no_posting: 0 };
+    t.due = r2(t.due + l.due); t.paid = r2(t.paid + l.paid); t.balance = r2(t.due - t.paid); t.ops++;
+    if (!l.due && !l.paid) t.no_posting++;
+    by.set(l.cur, t);
+  }
+  return [...by.values()];
+}
+
+function trucksInfo(scope) {
+  let c = null; try { c = K.computeAll(); } catch (e) { c = null; }
+  const out = [];
+  for (const code of scope.trucks) {
+    const t = (c && c.maps.trk.get(String(code))) || {};
+    let share = 100;
+    try { const r = D.db.prepare("SELECT share_pct FROM truck_owner_links WHERE truck=? AND owner_party=? AND status='نشط'").get(String(code), String(scope.owner || '')); if (r && r.share_pct != null) share = Number(r.share_pct); } catch (e) {}
+    out.push({ code: String(code), plate: t.head_plate || '', status: t.status || '', share_pct: share, owner_party: scope.owner || '' });
+  }
+  return out;
+}
+
+async function route({ req, res, p, method, send, bad, forbid, nf, u }) {
+  if (p[0] !== 'partner') return false;
+  if (!u) throw Object.assign(new Error('سجّل الدخول الأول.'), { status: 401 });
+  const qs = new URLSearchParams(String(req.url || '').split('?')[1] || '');
+  const scope = scopeFor(u, qs.get('owner'));
+  const name = (() => { try { const r = D.getRow('parties', scope.owner); return r ? (r.name || '') : ''; } catch (e) { return ''; } })();
+  if (method === 'GET' && p[1] === 'balances') {
+    const { lines } = buildLines(scope);
+    return send(res, 200, { ok: true, as: scope.as, manager: scope.manager, owner: { code: scope.owner || null, name }, trucks: trucksInfo(scope), currencies: totalsOf(lines), ops: lines.length, as_of: K.todayISO ? K.todayISO() : null }), true;
+  }
+  if (method === 'GET' && p[1] === 'statement') {
+    const cur = String(qs.get('cur') || BASE()).toUpperCase();
+    const { lines } = buildLines(scope);
+    const mine = lines.filter(l => l.cur === cur);
+    const t = totalsOf(mine)[0] || { cur, due: 0, paid: 0, balance: 0, ops: 0, no_posting: 0 };
+    return send(res, 200, { ok: true, as: scope.as, manager: scope.manager, owner: { code: scope.owner || null, name }, currency: cur, currencies: totalsOf(lines), trucks: trucksInfo(scope), lines: mine, totals: t }), true;
+  }
+  throw bad('مسار غير معروف.');
+}
+
+module.exports = { route, scopeFor, buildLines, totalsOf };

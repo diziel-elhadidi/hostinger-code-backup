@@ -262,6 +262,21 @@ function ownersOfTruck(truck) {
   try { D.db.prepare("SELECT owner_party FROM truck_owner_links WHERE truck=? AND status='نشط'").all(truck).forEach(r => { if (r.owner_party) out.add(r.owner_party); }); } catch (e) {}
   return [...out];
 }
+// 2026-12-15 (قرار محمد): مصدر واحد لملكية العربية — جدول الربط (truck_owner_links) + الأعمدة القديمة owner1/owner2.
+// كل مسار مالك بيعدي من هنا: مفيش مقارنة مباشرة بـowner1/owner2 برّه الدالتين دول.
+function ownerTruckSet(ownerParty) {
+  const p = String(ownerParty || '').trim(); const out = new Set();
+  if (!p) return out;
+  try { for (const r of D.db.prepare("SELECT truck FROM truck_owner_links WHERE owner_party=? AND status='نشط'").all(p)) if (r && r.truck) out.add(String(r.truck)); } catch (e) {}
+  try { for (const r of D.db.prepare('SELECT code FROM trucks WHERE owner1=? OR owner2=?').all(p, p)) if (r && r.code) out.add(String(r.code)); } catch (e) {}
+  return out;
+}
+function ownsTruck(truck, ownerParty) {
+  const p = String(ownerParty || '').trim(), k = String(truck || '').trim();
+  if (!p || !k) return false;
+  try { if (D.db.prepare("SELECT 1 FROM truck_owner_links WHERE truck=? AND owner_party=? AND status='نشط' LIMIT 1").get(k, p)) return true; } catch (e) {}
+  const t = truckOf(k) || {}; return t.owner1 === p || t.owner2 === p;
+}
 function isOwnerOf(truck, user) {
   if (!user) return false;
   if (['admin', 'executive'].includes(String(user.role || ''))) return true;
@@ -548,4 +563,4 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
   throw bad('مسار غير معروف.');
 }
 
-module.exports = { activeAgentOf, agentOwners, route, ensure, netBetween, requestLink, decideLink, endLink, myLinks, allLinks, agentChangeRequest, agentChangeDecide, createSettlement, signSettlement, linkDoc, docsOf, grantManager, revokeManager, ownersOfTruck, isOwnerOf, isRealOwner, managerScopes, canManage, canApprovePayment, selfDriverLink, driverCodeOf };
+module.exports = { activeAgentOf, agentOwners, route, ensure, netBetween, requestLink, decideLink, endLink, myLinks, allLinks, agentChangeRequest, agentChangeDecide, createSettlement, signSettlement, linkDoc, docsOf, grantManager, revokeManager, ownersOfTruck, ownerTruckSet, ownsTruck, isOwnerOf, isRealOwner, managerScopes, canManage, canApprovePayment, selfDriverLink, driverCodeOf };
