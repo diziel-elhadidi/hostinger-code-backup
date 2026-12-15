@@ -191,9 +191,12 @@ function autoOkCheck(db, trip, stage) {
   }
   const CU_STAGES = ['before_move', 'after_load'];
   try {
-    const cu = db.prepare("SELECT id, status FROM custody WHERE operation=? AND COALESCE(confirm, '') <> ?").all(code, 'مؤكدة');
+    const cu = db.prepare("SELECT id, review FROM custody WHERE operation=? AND COALESCE(void,0)=0 AND COALESCE(review, ?) <> ?").all(code, "", "معتمد");
     if (cu.length && CU_STAGES.indexOf(String(stage || '')) < 0) reasons.push('عهدة غير مؤكدة وبتتحسم في مرحلة غير مسموحة');
-  } catch (e) { console.error('dse custody check ' + code + ': ' + (e && e.message)); }
+  } catch (e) {
+    // 2026-12-15 (main): فشل قراءة العهدة ما يعدّيش الفحص — البوابة تفشل مقفولة.
+    return { ok: false, reasons: ['custody_check_failed: ' + String((e && e.message) || e)] };
+  }
   return { ok: reasons.length === 0, reasons: reasons };
 }
 
@@ -298,7 +301,9 @@ function handleStageEvent(db, body, opts) {
   /* 2026-12-15 (main): نتيجة المرحلة — لو الشرط اتحقق بنسجل قفل تلقائي بمعرّف ثابت،
      ولو ما اتحققش بنكتب السبب على النقلة وبتدخل قايمة «واقف ومحتاج قرار»، ومش بتتحسب منجزة. */
   let autoOk = null;
-  if (kind === 'stage' && action === 'ok' && !deduped) {
+  // 2026-12-15 (main): الفحص للمراحل اللي ليها متطلبات بس (load_end/unload_end).
+  // المراحل التانية (arrive_load/arrive_drop/...) بتتقفل عادي من غير ما تحط علَم مراجعة على النقلة.
+  if (kind === 'stage' && action === 'ok' && !deduped && PHOTO_STAGES.indexOf(stage) >= 0) {
     try {
       ensureReviewCols(db);
       const chk = autoOkCheck(db, trip, stage);
