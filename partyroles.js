@@ -36,7 +36,7 @@ function listFor(u) {
   const own = partyOf(u.party);
   if (own) push(own.code, partyRoleOf(own), own.name);
   // نفس رقم الموبايل = نفس الشخص بأدوار تانية
-  const ph = digits(u.phone);
+  const ph = digits(((() => { try { return (D.db.prepare('SELECT phone FROM users WHERE id=?').get(u.id) || {}).phone; } catch (e) { return null; } })()) || u.phone);   // 2026-12-15: رقم الموبايل من users (مش موجود في كائن الجلسة)
   if (ph && ph.length >= 8) {
     try {
       for (const p of D.db.prepare('SELECT code,name,type,phone,phone2 FROM parties WHERE COALESCE(is_archived,0)=0').all()) {
