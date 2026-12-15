@@ -343,7 +343,7 @@ async function route(ctx) {
   if (p[0] === 'party360' && p[1] && method === 'GET') { const out = partyOverview(p[1], u, visibleRow, canSeeFin); if (!out) throw nf('الطرف غير موجود'); return send(res, 200, out), true; }
 
   // ---- التحقق بخطوتين (إعداد / تفعيل / إيقاف) ----
-  if (p[0] === '2fa' && FEATURES.twofa) {
+  if (p[0] === '2fa' && (FEATURES.twofa || (u && require('./otp').enforced(u.id)))) {
     const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(u.id); const OTP = require('./otp'); const required = !!D.getSettings().require_2fa || OTP.staffRole(row.role);
     if (method === 'GET') return send(res, 200, { username: row.username, enabled: !!row.totp_enabled, required, enforced: OTP.enforced(u.id), grace_until: OTP.graceOf(u.id), last_used: row.totp_last || null, last_used_at: row.totp_last ? new Date(Number(row.totp_last) * 30000).toISOString() : null, deadline: OTP.TWOFA_DEADLINE ? OTP.TWOFA_DEADLINE() : null, recovery_left: (() => { try { return JSON.parse(row.totp_recovery || '[]').length; } catch { return 0; } })() }), true;
     const b = await readBody(req);
