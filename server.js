@@ -54,7 +54,7 @@ const SECURE = process.env.COOKIE_SECURE !== '0'; const SESSION_DAYS = 14, SESSI
 const NUMT = D.NUM;
 
 class HttpErr extends Error { constructor(code, msg) { super(msg); this.status = code; } }
-const bad = (m) => new HttpErr(400, m), forbid = (m = 'غير مسموح لك بهذه العملية') => { try { if (m === 'غير مسموح لك بهذه العملية') { const st = String(new Error().stack || '').split('\n').slice(1, 6).join(' | '); require('node:fs').appendFileSync(String(process.env.DATA_DIR || '.') + '/debug-403.log', new Date().toISOString() + ' ' + st + '\n'); } } catch (e) {} return new HttpErr(403, m); }, nf = (m = 'غير موجود') => new HttpErr(404, m);
+const bad = (m) => new HttpErr(400, m), forbid = (m = 'غير مسموح لك بهذه العملية') => new HttpErr(403, m), nf = (m = 'غير موجود') => new HttpErr(404, m);
 
 // ---------- helpers ----------
 // من برود 2026-12-07: عدادات شاشة المهام
@@ -1546,7 +1546,9 @@ async function apiInner(req, res, url) {
   }
   const CAR_SELF = (q) => q[0] === 'driver' && ['car-account', 'car-entries', 'repair-payments'].includes(q[1]);   // 2026-12-07: تطبيق الموبايل بينادي driver/* للوكيل وللمالك كمان
   const carOwner = u.role === PT.ROLE && CAR_SELF(p) && (() => { const pa = D.getRow('parties', u.party || ''); return !!pa && ['owner', 'supplier'].includes(PT.kindOf(pa)); })();   // مالك فرد: حسابه على عربيته هو، والعميل والمورد ما بيدخلوش من هنا
-  if (u.role === PT.ROLE && !['password', 'portal', 'twoway', 'assist', 'doc-requests', 'doc-view', '2fa', 'deficit', 'prayer', 'legal'].includes(p[0]) && !(p[0] === 'driver' && u.role === 'portal' && D.db.prepare('SELECT 1 FROM drivers WHERE user_id=?').get(u.id)) && !carOwner) throw forbid();   // حساب الطرف لا يصل إلا لمسارات البوابة — ماعدا وضع السائق لمالك مربوط بسجل سائق (p54h41)
+  // 2026-12-15 (عطل حقيقي): حساب طرف بيشتغل وكيل كان بياخد 403 على /api/agent/* — البوابة كانت بتسمح بمسارات البوابة بس
+  const _agentAcct = (() => { if (u.role !== PT.ROLE) return false; try { return !!D.db.prepare('SELECT 1 AS x FROM agents WHERE own_party=? OR code=? OR user_id=? LIMIT 1').get(String(u.party || ''), String(u.party || ''), u.id); } catch (e) { return false; } })();
+  if (u.role === PT.ROLE && !(_agentAcct && p[0] === 'agent') && !['password', 'portal', 'twoway', 'assist', 'doc-requests', 'doc-view', '2fa', 'deficit', 'prayer', 'legal'].includes(p[0]) && !(p[0] === 'driver' && u.role === 'portal' && D.db.prepare('SELECT 1 FROM drivers WHERE user_id=?').get(u.id)) && !carOwner) throw forbid();   // حساب الطرف لا يصل إلا لمسارات البوابة — ماعدا وضع السائق لمالك مربوط بسجل سائق (p54h41)
   if (u.role === DR.ROLE && !['password', 'driver', 'twoway', 'assist', 'doc-requests', 'doc-view', 'phone-verify', 'prayer', 'legal'].includes(p[0])) throw forbid();   // p54h48: المساعد متاح لتطبيق السائق — حساب السائق لا يصل لغيره
   if (u.role === OB.ROLE && !['password', 'me', 'legal', '2fa'].includes(p[0])) throw forbid('حسابك لسه بانتظار مراجعة الشركة. هيتفعّل أول ما يتراجع.');       // حساب تحت المراجعة: بياناته ومستنداته والنصوص القانونية فقط
   if (u.role === AG.ROLE && !['password', 'agent', 'legal'].includes(p[0]) && !CAR_SELF(p)) throw forbid();    // وكيل ديزل: صفحته بس
