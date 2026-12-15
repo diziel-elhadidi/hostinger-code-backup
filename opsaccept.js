@@ -119,6 +119,16 @@ function userIdsByName(names) {
 }
 function mergeIds() { const out = new Set(); for (let k = 0; k < arguments.length; k++) for (const id of (arguments[k] || [])) if (id) out.add(id); return [...out]; }
 
+// 2026-12-15 (قرار محمد عبر Main): العميل بيتبعتله إشعار رفض بصياغة محايدة — مفيش سبب ومفيش وعد بعربية تانية
+function clientOf(opCode) {
+  try { const o = D.db.prepare('SELECT offer FROM operations WHERE code=?').get(String(opCode || '')); if (!o || !o.offer) return '';
+    const f = D.db.prepare('SELECT client FROM offers WHERE code=?').get(String(o.offer)); return (f && f.client) || ''; } catch (e) { return ''; }
+}
+function notifyClientRefused(code) {
+  const cl = clientOf(code); if (!cl) return;
+  notifyUsers(require('./notify').party(cl), { title: 'تحديث على رحلتك', body: 'مش قادرين ننفذ الرحلة دي دلوقتي', url: '/client/#/trips', tag: 'oprefused-cl-' + code, type: 'trip', kind: 'op_refused', ref_type: 'trip', ref_code: code });
+}
+
 // موافقة/رفض المالك (من بوابة المورد أو المالك)
 function decideOwner(u, partyCode, opCode, ok, note) {
   const o = get(opCode);
@@ -143,6 +153,7 @@ function decideOwner(u, partyCode, opCode, ok, note) {
   } else {
     notifyUsers(staffIds(['ops_mgr', 'operations', 'admin']), { title: 'المالك رفض رحلة', body: o.code + ' — ' + why, url: '/staff/#/operations/' + encodeURIComponent(o.code), tag: 'oprej-' + o.code });
     notifyUsers(mergeIds(driverUserIds(o.driver), userIdsByName([o.assigned_by])).filter((id) => id !== u.id), { title: 'المالك رفض الرحلة', body: o.code + ' — ' + why, url: '/driver/#/home', tag: 'oprej-drv-' + o.code, type: 'trip', kind: 'op_refused', ref_type: 'trip', ref_code: o.code });
+    notifyClientRefused(o.code);
   }
   return { ok: true, state: ok ? 'pending_driver' : 'rejected_owner', at };
 }
@@ -169,6 +180,7 @@ function decideDriver(u, driverCode, opCode, ok, note) {
   } else {
     notifyUsers(staffIds(['ops_mgr', 'operations', 'admin']), { title: 'السواق رفض رحلة', body: o.code + ' — ' + why, url: '/staff/#/operations/' + encodeURIComponent(o.code), tag: 'oprej-' + o.code });
     notifyUsers(mergeIds(sideUserIds(o.truck), userIdsByName([o.assigned_by])).filter((id) => id !== u.id), { title: 'السواق رفض الرحلة', body: o.code + ' — ' + why, url: '/supplier/#/trips', tag: 'oprej-side-' + o.code, type: 'trip', kind: 'op_refused', ref_type: 'trip', ref_code: o.code });
+    notifyClientRefused(o.code);
   }
   return { ok: true, state: ok ? 'accepted' : 'rejected_driver', at };
 }
