@@ -18,6 +18,7 @@ const fs = require('node:fs'); const path = require('node:path'); const { spawnS
 
 const MAX_LEN = 1000;
 const ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
+const LABEL_EN = { driver: 'Driver', client: 'Client', ops: 'Operations', sales: 'Sales', agent: 'Agent', system: 'System' };
 const LABEL = { driver: 'السائق', client: 'العميل', ops: 'الأوبريشن', sales: 'المبيعات', agent: 'الوكيل', system: 'النظام' };
 // أزرار الرد السريع (قرار Main 2026-12-08): نص بس — مش بتغيّر حالة الرحلة ولا بتسجل استلام. التسليم بإيد الأوبريشن.
 const QUICK = { driver: ['وصلت', 'مستني', 'تأخير'], client: ['استلمت الشحنة', 'فيه مشكلة'] };
@@ -525,7 +526,7 @@ async function route(ctx) {
       const id = Number(ins.lastInsertRowid);
       gMarkRead(g, u.id, id);
       const others = grpMembers(g.id).filter((m) => m.user_id !== u.id).map((m) => m.user_id);
-      if (others.length) NT.safe(() => NT.notify(others, { title: g.name + ' — ' + o.code, body: (LABEL[myRole || who.role] || '') + ': ' + sc.body.slice(0, 80), url: '/chat.html?op=' + encodeURIComponent(o.code) + '&g=' + g.id, tag: 'tripchatg-' + g.id }));
+      if (others.length) NT.safe(() => NT.notify(others, { title: g.name + ' — ' + o.code, title_en: 'New message in a trip group — ' + o.code, body: (LABEL[myRole || who.role] || '') + ': ' + sc.body.slice(0, 80), body_en: (LABEL_EN[myRole || who.role] || '') + ': ' + sc.body.slice(0, 80), url: '/chat.html?op=' + encodeURIComponent(o.code) + '&g=' + g.id, tag: 'tripchatg-' + g.id }));
       try { D.audit(u.username, 'chat_group_send', 'operations', o.code, { gid: g.id, id, redacted: !!sc.redacted }); } catch (e) {}
       return send(res, 200, { ok: true, id, at, redacted: !!sc.redacted, body: sc.body }), true;
     }
@@ -572,7 +573,7 @@ async function route(ctx) {
     try { D.audit(u.username, 'chat_img', 'operations', o.code, { id, size: up.size, mime: up.mime, thumb: !!thumb, ocr, ocrHits }); } catch (e) {}
     markRead(o.code, u.id, id);
     const ids = participants(o).filter((x) => x.id !== u.id).map((x) => x.id);
-    if (ids.length) NT.safe(() => NT.notify(ids, { title: 'صورة في محادثة رحلة ' + o.code, body: (LABEL[who.role] || '') + ': صورة جديدة', url: '/chat.html?op=' + encodeURIComponent(o.code), tag: 'tripchat-' + o.code }));
+    if (ids.length) NT.safe(() => NT.notify(ids, { title: 'صورة في محادثة رحلة ' + o.code, title_en: 'Photo in trip chat ' + o.code, body: (LABEL[who.role] || '') + ': صورة جديدة', body_en: (LABEL_EN[who.role] || '') + ': new photo', url: '/chat.html?op=' + encodeURIComponent(o.code), tag: 'tripchat-' + o.code }));
     return send(res, 200, { ok: true, id, at, kind: 'img', img: { id: fid, url: '/api/chat/file/' + fid, orig_url: '/api/chat/file/' + fid + '?orig=1', mime: up.mime, size: up.size }, compressed: !!thumb, ocr, ocr_redacted: ocrRedacted }), true;
   }
 
@@ -593,7 +594,7 @@ async function route(ctx) {
     const ids = participants(o).filter((x) => x.id !== u.id).map((x) => x.id);
     if (ids.length) {
       const preview = sc.body.length > 90 ? sc.body.slice(0, 90) + '…' : sc.body;
-      NT.safe(() => NT.notify(ids, { title: 'رسالة جديدة — رحلة ' + o.code, body: (LABEL[who.role] || '') + ': ' + preview, url: '/chat.html?op=' + encodeURIComponent(o.code), tag: 'tripchat-' + o.code }));
+      NT.safe(() => NT.notify(ids, { title: 'رسالة جديدة — رحلة ' + o.code, title_en: 'New message — trip ' + o.code, body: (LABEL[who.role] || '') + ': ' + preview, body_en: (LABEL_EN[who.role] || '') + ': ' + preview, url: '/chat.html?op=' + encodeURIComponent(o.code), tag: 'tripchat-' + o.code }));
     }
     return send(res, 200, { ok: true, id, at, body: sc.body, redacted: sc.redacted, warn: sc.redacted ? 'الأرقام والروابط بتتحجب في المحادثة — الرسالة اتحفظت من غيرها.' : null }), true;
   }

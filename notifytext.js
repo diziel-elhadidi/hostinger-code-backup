@@ -1,0 +1,92 @@
+'use strict';
+// notifytext.js — 2026-12-15 (قرار محمد): أي نص بيتبعت من السيرفر للتطبيق = عربي + إنجليزي.
+// الطريقة: قاموس عبارات مرتب من الأطول للأقصر + إعادة تركيب. لو النص لسه فيه حروف عربية بعد الترجمة،
+// الدالة بترجّع null (يعني «مش مترجم») وبنسجّل الحالة عشان نضيفها — مش بنبعت إنجليزي مزيّف.
+const MAP = [
+  ['رسالة جديدة — رحلة', 'New message — trip'],
+  ['صورة في محادثة رحلة', 'Photo in trip chat'],
+  ['قناة الرحلة', 'Trip channel'],
+  ['قناة العميل والوكيل', 'Client & agent channel'],
+  ['طلب ربط عربية', 'Truck link request'],
+  ['طلب ربط', 'Link request'],
+  ['طلب ربط من وكيل', 'Link invitation from an agent'],
+  ['تمت الموافقة على طلب الربط', 'Link request approved'],
+  ['طلب الربط اترفض', 'Link request rejected'],
+  ['الشركة وافقت', 'Company approved'],
+  ['الشركة رفضت', 'Company rejected'],
+  ['سجلك اتعتمد', 'Your record was approved'],
+  ['سجلك اترفض', 'Your record was rejected'],
+  ['تمت الموافقة على فتح رخصة', 'Licence access approved'],
+  ['طلب الرخصة اترفض', 'Licence request rejected'],
+  ['تم سحب إذن فتح الرخصة', 'Licence access revoked'],
+  ['طلب فتح رخصة', 'Licence access request'],
+  ['طلب على رخصة غير مرفوعة', 'Request on a missing licence'],
+  ['مستند جديد على الرحلة', 'New document on the trip'],
+  ['السائق رفع', 'Driver uploaded'],
+  ['اتسجل وزن تحميل', 'Load weight recorded'],
+  ['اتسجل وزن تفريغ', 'Unload weight recorded'],
+  ['العميل اعترض على الوزن واقترح', 'Client disputed the weight and proposed'],
+  ['السواق قبل الاقتراح', 'Driver accepted the proposal'],
+  ['السواق رفض الاقتراح', 'Driver rejected the proposal'],
+  ['علامة عطلة', 'Dwell mark'],
+  ['العطلة', 'dwell'],
+  ['بندور على شاحنة', 'Looking for a truck'],
+  ['طلبك وصل', 'Your request arrived'],
+  ['طلبك اتوافق', 'Your request was approved'],
+  ['طلبك اترفض', 'Your request was rejected'],
+  ['طلبك اتلغى', 'Your request was cancelled'],
+  ['عقدك اتسعّر', 'Your contract was priced'],
+  ['عقدك اترفض', 'Your contract was rejected'],
+  ['اتغيرت حالة النقلة', 'Trip status changed'],
+  ['النقلة اتلغت', 'Trip cancelled'],
+  ['إصدار بوليصة', 'Bill of lading issued'],
+  ['البوليصة', 'bill of lading'],
+  ['السائق', 'Driver'],
+  ['العميل', 'Client'],
+  ['الأوبريشن', 'Operations'],
+  ['المبيعات', 'Sales'],
+  ['الوكيل', 'Agent'],
+  ['النظام', 'System'],
+  ['الوزن المعتمد بقى', 'effective weight is now'],
+  ['الوزن الأصلي هو المعتمد', 'the original weight stands'],
+  ['الخطوة الجاية', 'Next step'],
+  ['رحلة', 'trip'],
+  ['النقلة', 'trip'],
+  ['صافي', 'net'],
+  ['إجمالي', 'total'],
+  ['طن', 't'],
+  ['جنيه', 'EGP'],
+  ['صورة جديدة', 'new photo'],
+  ['صورة', 'photo'],
+  ['الطلب', 'request'],
+  ['اتوافق عليه', 'was approved'],
+  ['اترفض', 'was rejected'],
+  ['اتسحب', 'was revoked'],
+  ['اتلغى', 'was cancelled'],
+  ['مفيش حاجة مطلوبة منك', 'no action needed from you'],
+  ['بعت لك دعوة ربط مع وكالته', 'invited you to link with their agency'],
+  ['محتاج مراجعة', 'needs review'],
+  ['تم التحميل', 'loaded'],
+  ['في الطريق', 'in transit'],
+  ['تم التسليم', 'delivered'],
+  ['جاري التنفيذ', 'in progress'],
+  ['ساعة', 'h'],
+  ['دقيقة', 'min'],
+  ['الساعة', 'at'],
+  ['من', 'from'],
+  ['إلى', 'to'],
+  ['على', 'on'],
+  ['و', 'and'],
+  ['—', '—'],
+];
+const AR = /[\u0600-\u06FF]/;
+function en(text) {
+  const src = String(text == null ? '' : text).trim();
+  if (!src) return '';
+  if (!AR.test(src)) return src;
+  let out = src;
+  for (const [ar, e] of MAP) { if (out.indexOf(ar) >= 0) out = out.split(ar).join(' ' + e + ' '); }
+  out = out.replace(/\s{2,}/g, ' ').replace(/\s+([،.:;!?])/g, '$1').trim();
+  return AR.test(out) ? null : out;
+}
+module.exports = { en, MAP };
