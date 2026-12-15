@@ -151,9 +151,11 @@ function gateOp(full, u, bad) {
   if (!full || !full.truck) return null;
   const cfg = ofTruck(full.truck); if (!cfg) return null;
   const _tk = (() => { try { return D.getRow('trucks', String(full.truck)); } catch (e) { return null; } })();
-  const _pl = _tk && Number(_tk.payload_tons) > 0 ? Number(_tk.payload_tons) : null;
+  // الحد الإجمالي من الرخصة (كجم ← طن). payload_tons حمولة مش حد إجمالي — مينفعش تتحط مكان الحد.
+  const _pl = _tk && Number(_tk.gross_kg) > 0 ? Number(_tk.gross_kg) / 1000 : null;
+  const _tare = _tk && Number(_tk.empty_kg) > 0 ? Number(_tk.empty_kg) / 1000 : null;
   const w = full.tons != null && full.tons !== '' ? full.tons : full.load_weight;
-  const c = check(cfg, w, _pl); if (!c) return null;
+  const c = check(cfg, w, _pl, _tare); if (!c) return null;
   const who = (u && u.username) || 'system';
   if (c.band === 'block') {
     try { D.audit(who, 'axle_overload_block', 'operations', full.code || '', { truck: full.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { }
@@ -167,8 +169,9 @@ function gateWeigh(op, weight, me, bad) {
   if (!op || !op.truck) return null;
   const cfg = ofTruck(op.truck); if (!cfg) return null;
   const _tk = (() => { try { return D.getRow('trucks', String(op.truck)); } catch (e) { return null; } })();
-  const _pl = _tk && Number(_tk.payload_tons) > 0 ? Number(_tk.payload_tons) : null;
-  const c = check(cfg, weight, _pl); if (!c) return null;
+  const _pl = _tk && Number(_tk.gross_kg) > 0 ? Number(_tk.gross_kg) / 1000 : null;
+  const _tare = _tk && Number(_tk.empty_kg) > 0 ? Number(_tk.empty_kg) / 1000 : null;
+  const c = check(cfg, weight, _pl, _tare); if (!c) return null;
   if (c.band === 'block') {
     try { D.audit(me, 'axle_overload_block', 'operations', op.code || '', { side: 'weigh', truck: op.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { }
     throw bad('وزن ' + c.weight + ' طن فوق الحد القانوني للعربية (' + c.limit + ' طن) بـ' + c.pct + '% — فوق ' + PARAMS.block_pct.value + '% ممنوع التحميل. نزّل الوزن لحد ' + c.limit_after_allowance + ' طن أو غيّر العربية.');
@@ -201,9 +204,25 @@ function payloadFor(row) {
   const allowed = Math.round(per.reduce((a, b) => a + Math.max(0, b), 0) * 100) / 100;
   return { payload_allowed: Math.max(0, allowed), tare_tons: t.tons, tare_source: t.source, tare_estimate: t.estimate, axle_payload: per, impossible: limit <= t.tons };
 }
+
+// عدّاد تغطية بيانات الأسطول (2026-12-15، طلب محمد): كام عربية من كام بياناتها كاملة للتحقق من الحد.
+// بيتحسب من القاعدة في كل نداء — بيتحدّث لوحده مع أي تعديل على كارت العربية.
+function coverage() {
+  try {
+    const q = (s) => D.db.prepare(s).get().c;
+    const total = q("SELECT COUNT(*) c FROM trucks WHERE COALESCE(is_archived,0)=0");
+    const cfg = q("SELECT COUNT(*) c FROM trucks WHERE COALESCE(is_archived,0)=0 AND axle_config IS NOT NULL AND axle_config <> ''");
+    const gross = q("SELECT COUNT(*) c FROM trucks WHERE COALESCE(is_archived,0)=0 AND gross_kg > 0");
+    const empty = q("SELECT COUNT(*) c FROM trucks WHERE COALESCE(is_archived,0)=0 AND empty_kg > 0");
+    const ready = q("SELECT COUNT(*) c FROM trucks WHERE COALESCE(is_archived,0)=0 AND empty_kg > 0 AND ((axle_config IS NOT NULL AND axle_config <> '') OR gross_kg > 0)");
+    const missing = Math.max(0, total - ready);
+    return { total, with_axle_config: cfg, with_gross_kg: gross, with_empty_kg: empty, ready, missing, pct: total ? Math.round((ready / total) * 1000) / 10 : 0, at: D.now() };
+  } catch (e) { return { total: 0, ready: 0, missing: 0, pct: 0, error: String(e && e.message || e).slice(0, 80) }; }
+}
+
 function meta() {
   const params = Object.fromEntries(Object.entries(PARAMS).map(([k, v]) => [k, { value: v.value, source: v.source, read_at: v.read_at, note: v.note }]));
-  return { fine_base_mode: fineBaseMode(), configs: all().map(r => ({ code: r.code, seq: r.seq, title: r.title, vehicle: r.vehicle, axles: r.axles, count: r.axle_count, tons: r.printed_tons, effective: r.effective_tons, provisional: !!r.provisional, physical_axles: physicalAxles(r.axles), payload_allowed: payloadFor(r).payload_allowed, limit_after_allowance: Math.round((r.effective_tons != null ? r.effective_tons : r.printed_tons) * (1 + PARAMS.allow_pct.value / 100) * 100) / 100, tare_tons: payloadFor(r).tare_tons, tare_source: payloadFor(r).tare_source, tare_estimate: payloadFor(r).tare_estimate, axle_payload: payloadFor(r).axle_payload, impossible: payloadFor(r).impossible, sum: r.axle_sum, verified: !!r.verified, note: r.note })), ladder: LADDER, rules: RULES, source: 'ملحق (أ) — بيان الحمولات المسموح المرور بها على شبكة الطرق والكباري', source_url: SOURCE_URL, source_read_at: SOURCE_READ_AT, params };
+  return { fine_base_mode: fineBaseMode(), coverage: coverage(), configs: all().map(r => ({ code: r.code, seq: r.seq, title: r.title, vehicle: r.vehicle, axles: r.axles, count: r.axle_count, tons: r.printed_tons, effective: r.effective_tons, provisional: !!r.provisional, physical_axles: physicalAxles(r.axles), payload_allowed: payloadFor(r).payload_allowed, limit_after_allowance: Math.round((r.effective_tons != null ? r.effective_tons : r.printed_tons) * (1 + PARAMS.allow_pct.value / 100) * 100) / 100, tare_tons: payloadFor(r).tare_tons, tare_source: payloadFor(r).tare_source, tare_estimate: payloadFor(r).tare_estimate, axle_payload: payloadFor(r).axle_payload, impossible: payloadFor(r).impossible, sum: r.axle_sum, verified: !!r.verified, note: r.note })), ladder: LADDER, rules: RULES, source: 'ملحق (أ) — بيان الحمولات المسموح المرور بها على شبكة الطرق والكباري', source_url: SOURCE_URL, source_read_at: SOURCE_READ_AT, params };
 }
 
 async function route(ctx) {
@@ -215,4 +234,4 @@ async function route(ctx) {
   return true;
 }
 
-module.exports = { PARAMS, FINE_BASE, FINE_BASE_KEY, FINE_BASE_MODES, fineBaseMode, assess, check, optionNames,  ensure, all, labels, resolve, ofTruck, check, gateOp, gateWeigh, meta, route, LADDER, RULES, seqText, SEED };
+module.exports = { PARAMS, FINE_BASE, FINE_BASE_KEY, FINE_BASE_MODES, fineBaseMode, assess, check, coverage, optionNames,  ensure, all, labels, resolve, ofTruck, check, gateOp, gateWeigh, meta, route, LADDER, RULES, seqText, SEED };

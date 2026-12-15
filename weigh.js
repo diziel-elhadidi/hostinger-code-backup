@@ -120,6 +120,12 @@ function legalLimit(o, S, M) {
   return { gross_kg: gross, empty_kg: empty, basis_src: src, axle_config: cfg, type_name: typeName, is_light: light, has_spec_gross: !!(sp && Number(sp.gross_kg) > 0) };
 }
 
+function typeCovered(name, S) {
+  const t = String(name || '').trim();
+  const types = (S && S.lists && S.lists.truck_types) || [];
+  return types.indexOf(t) >= 0 && NO_LIMIT_EXEMPT.indexOf(t) < 0;
+}
+
 function limitCheck(opCode) {
   const o = opOf(opCode); if (!o) return null;
   const t = totals(opCode);
@@ -128,12 +134,17 @@ function limitCheck(opCode) {
   const M = require('./meta');
   const L = legalLimit(o, S, M);
   const truckTxt = L.type_name ? ' (' + L.type_name + ')' : '';
-  if (!L.gross_kg) return { ok: false, band: 'no_legal_limit', blocked: true, basis: 'no_legal_limit', allowed_basis: null, load_kg: loadKg,
-    message: 'مفيش حد قانوني معروف للعربية دي' + truckTxt + '. مش هنقول إن الوزن سليم من غير حد. اختار تركيبة المحاور من «أسطولي» أو سجّل الوزن الإجمالي من الرخصة.',
-    message_en: 'No legal weight limit is known for this truck. Set the axle configuration in My Fleet or record the licence gross weight; the load cannot be approved without a limit.' };
-  if (!(L.empty_kg > 0)) return { ok: false, band: 'no_tare', blocked: true, basis: 'no_tare', allowed_basis: L.basis_src, load_kg: loadKg, allowed_kg: null, gross_allowed_kg: L.gross_kg,
-    message: 'الوزن الإجمالي المسموح ' + r2(L.gross_kg / 1000) + ' طن، بس الوزن الفارغ للعربية مش مسجّل — من غير الفارغ مش بنعرف الحمولة المسموحة. سجّل الوزن الفارغ في «أسطولي».',
-    message_en: 'The gross limit is ' + r2(L.gross_kg / 1000) + ' t, but the truck empty weight is missing, so the allowed cargo cannot be computed. Record the empty weight in My Fleet.' };
+  const known = typeCovered(L.type_name, S);
+  const missing = [];
+  if (!L.gross_kg) missing.push('axle_config');
+  if (!(L.empty_kg > 0)) missing.push('empty_kg');
+  // (أ) نوع مش معروف للنظام = عيب كود → قفل. (ب) عربية معروفة وناقصة داتا = الفعل ماشي، بس مفيش «قانوني» ولا غرامة.
+  if (!known) return { ok: false, band: 'no_legal_limit', blocked: true, verified: false, basis: 'no_legal_limit', allowed_basis: null, load_kg: loadKg, missing: missing,
+    message: 'النوع «' + (L.type_name || 'غير محدد') + '» مش معرّف بحد قانوني في النظام' + truckTxt + '. مش هنقول إن الوزن سليم من غير حد. راجع نوع العربية أو اختار تركيبة المحاور.',
+    message_en: 'This truck type has no legal limit defined in the system, so the load cannot be approved. Review the truck type or set an axle configuration.' };
+  if (missing.length) return { ok: true, band: 'unverified', blocked: false, verified: false, basis: 'incomplete_data', allowed_basis: L.basis_src, load_kg: loadKg, missing: missing, fee_egp: 0,
+    message: 'مش قادرين نتحقق من الحد — بيانات العربية ناقصة (' + (missing.indexOf('axle_config') >= 0 ? 'تركيبة المحاور' : '') + (missing.length === 2 ? ' و' : '') + (missing.indexOf('empty_kg') >= 0 ? 'الوزن الفارغ' : '') + '). سجّلهم من «أسطولي» عشان المقارنة تشتغل. مفيش غرامة محسوبة على وزن غير متحقق منه.',
+    message_en: 'The limit cannot be verified because the truck data is incomplete (' + (missing.indexOf('axle_config') >= 0 ? 'axle configuration' : '') + (missing.length === 2 ? ' and ' : '') + (missing.indexOf('empty_kg') >= 0 ? 'empty weight' : '') + '). Record them in My Fleet so the comparison works. No fee is computed on an unverified weight.' };
   // محرّك واحد: axleload.assess هو اللي بيحدد السلّم والغرامة. مفيش حساب تاني هنا.
   const AX = require('./axleload');
   const grossKg = r2(L.empty_kg + loadKg);
@@ -152,7 +163,7 @@ function limitCheck(opCode) {
   else if (band === 'grace') { message = head + ' — زيادة ' + overPct + '% لحد ' + freePct + '%: مسموح بدون غرامة.'; messageEn = 'Gross over the limit by ' + overPct + '%, within the ' + freePct + '% free band: allowed with no fee.'; }
   else if (band === 'fine') { message = head + ' — زيادة ' + overPct + '%. المستحق ' + feePerTon + ' جنيه × ' + paidTons + ' طن = ' + fee + ' جنيه. ادفع الفرق أو قلّل الحمولة.'; messageEn = 'Gross over the limit by ' + overPct + '%. Fee ' + feePerTon + ' EGP x ' + paidTons + ' t = ' + fee + ' EGP. Pay the difference or reduce the load.'; }
   else { message = head + ' — زيادة ' + overPct + '% فوق السقف المسموح (' + tolPct + '%): ممنوع التحرك. قلّل الحمولة أو قسّمها على عربية تانية.'; messageEn = 'Gross over the limit by ' + overPct + '%, above the ' + tolPct + '% ceiling: not allowed to move. Reduce the load or split it across trucks.'; }
-  return { ok: !(overKg > 0), band, blocked: band === 'block', basis: 'gross_vehicle_weight', allowed_basis: L.basis_src, axle_config: L.axle_config, is_light: L.is_light,
+  return { ok: !(overKg > 0), band, blocked: band === 'block', verified: true, basis: 'gross_vehicle_weight', allowed_basis: L.basis_src, axle_config: L.axle_config, is_light: L.is_light,
     load_kg: loadKg, empty_kg: L.empty_kg, gross_kg: grossKg, gross_allowed_kg: L.gross_kg, allowed_kg: allowedKg, max_allowed_kg: maxKg,
     over_kg: overKg, over_pct: overPct, over_tons: overTons, free_tons: freeTons, paid_tons: paidTons, fee_egp: fee, fee_per_ton: feePerTon, tolerance_pct: tolPct, free_pct: freePct, message, message_en: messageEn };
 }
@@ -231,4 +242,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { ensure, route, addPart, totals, syncTicket, limitCheck, propose, driverDecide, ticketOf, partsOf, SIDES, legalLimit, LIGHT_TYPES, NO_LIMIT_EXEMPT };
+module.exports = { ensure, route, addPart, totals, syncTicket, limitCheck, propose, driverDecide, ticketOf, partsOf, SIDES, legalLimit, LIGHT_TYPES, NO_LIMIT_EXEMPT, typeCovered };
