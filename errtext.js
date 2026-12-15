@@ -360,6 +360,13 @@ const MAP = {
 };
 const IDX = {};
 for (const k of Object.keys(MAP)) { const kt = k.trim(); let v = MAP[k]; if (/[\s:]$/.test(k) && !/\s$/.test(v)) v = v + ' '; IDX[kt] = v; }   // 2026-12-15: توحيد المسافات — الرسائل بتتبني بـtemplate literals فالمسافة الأخيرة بتضيع
+// 2026-12-15: رسائل الحمولة مركّبة بأرقام — قوالب مش مفاتيح ثابتة
+const TPL = [
+  [/^الحمولة ([0-9.]+) طن للعربية، والمسموح لنوع «(.+?)» ([0-9.]+) طن \(وزن إجمالي على المحاور ([0-9.]+) − وزن فارغ ([0-9.]+)\) — أقصى تجاوز مدفوع ([0-9.]+)% = ([0-9.]+) طن، وفوق كده ممنوع من الكباري\. قلّل الحمولة أو زوّد عدد العربيات\.$/,
+    (m) => 'The load is ' + m[1] + ' tons per truck, while the allowed for type «' + m[2] + '» is ' + m[3] + ' tons (gross on axles ' + m[4] + ' − empty weight ' + m[5] + ') — the maximum paid overage is ' + m[6] + '% = ' + m[7] + ' tons; above that bridges are prohibited. Reduce the load or add more trucks.'],
+  [/^الحمولة أعلى من المسموح لنوع «(.+?)» بـ([0-9.]+)% \(([0-9.]+) من ([0-9.]+) طن\)(.*)$/,
+    (m) => 'The load is above the allowed for type «' + m[1] + '» by ' + m[2] + '% (' + m[3] + ' of ' + m[4] + ' tons)' + String(m[5] || '').replace(/^\s*—\s*/, ' — ').replace('مسموح لحد', 'allowed up to').replace('بتأكيد صريح', 'with explicit confirmation').replace('وفوق', 'and above').replace('بيتحسب', 'is charged').replace('ج عن كل طن زايد', ' EGP per extra ton').replace('أكّد الزيادة (load_confirm=true) أو قلّل الحمولة', 'Confirm the increase (load_confirm=true) or reduce the load').replace(/\.\s*$/, '.')]
+];
 const KEYS = Object.keys(IDX).sort((a, b) => b.length - a.length);
 let _miss = 0;
 function missLog(msg) {
@@ -371,6 +378,7 @@ function en(msg) {
   if (!s) return null;
   if (IDX[s]) return IDX[s];
   for (const k of KEYS) { if (s.length > k.length && s.startsWith(k)) { const v = IDX[k], rest = s.slice(k.length); return /\s$/.test(v) ? v + rest.replace(/^\s+/, '') : v + rest; } }
+  for (const [re, fn] of TPL) { const m = re.exec(s); if (m) return fn(m); }
   missLog(s);
   return null;
 }
