@@ -606,6 +606,7 @@ function remove(e, code, user) { let _delRow = null; try { _delRow = db.prepare(
   db.prepare(`DELETE FROM "${e}" WHERE code=?`).run(code); bump(); audit(user, 'delete', e, code); alog({ action: 'delete', entity: e, entity_id: code, username: (user && typeof user === 'object') ? (user.username || user.name || null) : (user || null), before: _delRow }); }   // 2026-12-14: الحذف كان بيتسجل من غير اسم — بقى ياخد المستخدم زي الإنشاء
 let _txDepth = 0; const _pendingQ = [];
 function flushPending() { while (_pendingQ.length) { const q = _pendingQ.shift(); try { pendingApproval(q.e, q.code, q.patch, q.user, q.st, q.fields); } catch (e) { } } }
+// 2026-12-15 (درس مدفوع): أي سكربت بيكتب صفوف بـSQL مباشر لازم ينادي D.bump() بعد الكتابة — وإلا نسخة البيانات المحسوبة في ذاكرة السيرفر تفضل قديمة والشاشات ماتشوفش الصفوف الجديدة.
 function tx(fn) { db.exec('BEGIN'); _txDepth++; try { const r = fn(); db.exec('COMMIT'); return r; } catch (err) { db.exec('ROLLBACK'); bump(); try { flushPending(); } catch (e) { } throw err; } finally { _txDepth--; } }
 
 function backup(force) {
