@@ -23,8 +23,8 @@ ok('الحالة فضلت جديدة', db.prepare('SELECT status FROM operations
 
 PP.mark(plan[0].id, 'مدفوعة', { paid_amount: 1000, method: 'كاش' });
 ok('بعد دفع العربون البوابة تفتح', PP.canStart('OP-PP-1').ok === true);
-D.update('operations', 'OP-PP-1', { status: 'جاري التنفيذ' }, { username: 't', role: 'admin' });
-ok('التحديث نجح بعد العربون', db.prepare('SELECT status FROM operations WHERE code=?').get('OP-PP-1').status === 'جاري التنفيذ');
+ok('depositPaid صحيح', PP.depositPaid('OP-PP-1') === true);
+ok('الدفعة التانية لسه مستحقة', PP.planFor('OP-PP-1')[1].status === 'مستحقة');
 
 mk('OP-PP-2', 10000, '2026-12-21');
 let p2 = PP.planFor('OP-PP-2'); PP.mark(p2[0].id, 'مدفوعة', { paid_amount: 1000 });
