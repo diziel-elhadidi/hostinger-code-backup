@@ -121,7 +121,10 @@ function count(u) { if (!READERS.includes(u.role)) return 0; const now = D.now()
   const SCq = require('./scope'); const cq = K.computeAll(); let n = 0; for (const [code, qs] of byOf) { if (!SCq.see('offers', cq.maps.off.get(code), u, cq)) continue; const dec = !mk.has(code) && qs.some(q => q.status === ST.replied) && !qs.some(q => q.status === ST.accepted); if (dec || qs.some(q => isLate(q, now)) || qs.some(q => q.status === ST.withdrawn && !q.client_notified_at)) n++; } return n; }
 
 function offerOrThrow(c, code, bad, nf) { const f = c.maps.off.get(code); if (!f) throw nf('الطلب غير موجود'); if (!AP.isApproved(f)) throw bad(`الطلب ${f.code} لسه مستني موافقة الإدارة`); if (OFFER_CLOSED.includes(f.status)) throw bad(`الطلب ${f.code} ${f.status} ولا يقبل عروض أسعار`); return f; }
-const okSupplier = (sp) => !!sp && sp.type === 'مورد' && AP.isApproved(sp) && sp.status !== 'غير نشط';
+// A1 (قرار محمد 2026-12-16): الملاك بيدخلوا بركة عروض الأسعار زي الموردين — التسعير على الطلب لكل طرف، قبل أي عربية.
+const OWNER_TYPE = 'مالك فرد';
+const okSupplier = (sp) => !!sp && (sp.type === 'مورد' || sp.type === OWNER_TYPE) && AP.isApproved(sp) && sp.status !== 'غير نشط';
+const ownsTruckRow = (t, code) => !!t && (String(t.owner1 || '') === String(code) || String(t.owner2 || '') === String(code));
 
 function candidates(code, u, bad, nf) {
   const c = K.computeAll(); const f = offerOrThrow(c, code, bad, nf); const now = D.now(); const rows = all(); const mine = new Map(rows.filter(q => q.offer === code && q.status !== ST.void).map(q => [q.supplier, q.status]));
@@ -130,10 +133,10 @@ function candidates(code, u, bad, nf) {
   const busy = new Set(c.R.operations.filter(o => ['جاري التنفيذ', 'تم التحميل', 'في الطريق'].includes(o.status)).map(o => o.truck));
   const reqTons = K.N(f.tons);
   const out = c.R.parties.filter(okSupplier).map(sp => {
-    const trucks = c.R.trucks.filter(t => t.supplier === sp.code && AP.isApproved(t) && !['في صيانة', 'خارج الخدمة'].includes(t.status));
+    const trucks = c.R.trucks.filter(t => (t.supplier === sp.code || ownsTruckRow(t, sp.code)) && AP.isApproved(t) && !['في صيانة', 'خارج الخدمة'].includes(t.status));
     const free = trucks.filter(t => !busy.has(t.code) && t.license_status !== 'منتهي');
     const matched = free.filter(t => !reqTons || !K.N(t.tons) || K.N(t.tons) >= reqTons);
-    const ops = c.R.operations.filter(o => o.supplier === sp.code && o.status !== 'ملغاة');
+    const ops = c.R.operations.filter(o => o.status !== 'ملغاة' && (o.supplier === sp.code || ownsTruckRow(c.maps.trk.get(o.truck), sp.code)));
     const same = ops.filter(o => norm(o.from_place) === from && norm(o.to_place) === to).sort((a, b) => (b.start_date || '').localeCompare(a.start_date || ''));
     const addr = norm(sp.address || '');
     const prox = !!(from && addr && (addr.includes(from) || from.includes(addr)));
@@ -448,4 +451,4 @@ function priceGuard(full, of0, S, bad) {
   if (Math.abs(total - ref) > Math.max(ref * 0.01, 100)) throw bad('الإجمالي مش مطابق للعرض: ' + shown + '. لو ده الإجمالي اكتب سعر الوحدة بداله.');
 }
 
-module.exports = { priceGuard, caps, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS };
+module.exports = { okSupplier, candidates, priceGuard, caps, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS };

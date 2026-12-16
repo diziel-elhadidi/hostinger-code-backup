@@ -89,6 +89,14 @@ function warningsFor(patch, cur) {
   return out;
 }
 
+// S20: مستند الرخصة مبيتحفظش من غير تاريخ انتهاء — صورة بلا تاريخ = استيراد صامت
+function expiryProblem(row, truck) {
+  const raw = String((row && row.head_exp) || '').slice(0, 10).trim();
+  if (raw) return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? null : 'تاريخ انتهاء الرخصة لازم يكون بصيغة YYYY-MM-DD';
+  const has = String((truck && truck.head_exp) || '').slice(0, 10).trim();
+  return has ? null : 'تاريخ انتهاء الرخصة مطلوب مع مستند الرخصة (head_exp)';
+}
+
 function write(code, patch, u, source) {
   const now = new Date().toISOString();
   const sets = [];
@@ -187,6 +195,8 @@ async function route(ctx) {
       const v = validate(r);
       if (v.errs.length) { res1.invalid++; res1.errors.push({ row: label, code: code, why: v.errs.join(' · ') }); continue; }
       if (!Object.keys(v.patch).length) { res1.invalid++; res1.errors.push({ row: label, code: code, why: 'الصف فاضي' }); continue; }
+      const _xp = expiryProblem(r, t);
+      if (_xp) { res1.invalid++; res1.errors.push({ row: label, code: code, why: _xp }); continue; }
       const hasData = Number(t.gross_kg) > 0 && Number(t.empty_kg) > 0;
       if (hasData && !force) { res1.skipped_existing++; continue; }
       if (r.drive_file_id) { try { D.db.prepare('UPDATE trucks SET license_drive_file_id=? WHERE code=?').run(String(r.drive_file_id), code); } catch (e) { } }
@@ -206,6 +216,8 @@ async function route(ctx) {
     const t = rowOf(p[1]);
     if (!t) throw nf('العربية غير موجودة');
     const b = (await readBody(req, 12e6)) || {};
+    const _xpDoc = expiryProblem(b, t);
+    if (_xpDoc) throw bad(_xpDoc + ' — المستند مبيتحفظش من غير تاريخ انتهاء.');
     const UP = require('./uploads');
     const EX = require('./extras');
     const DG = require('./docsgate');
@@ -217,6 +229,8 @@ async function route(ctx) {
     const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']);
     const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,sha256) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run('trucks', t.code, kind, f.name, f.mime, f.size, f.stored, String(b.note || '').trim().slice(0, 200) || 'رفع من شاشة إدخال الرخصة', D.now(), u.username, sha || null).lastInsertRowid);
     try { UP.remember(sha, t.code, 'trucks', t.code, id); } catch (e) { }
+    const _he = String(b.head_exp || '').slice(0, 10).trim();
+    if (_he) { try { D.db.prepare('UPDATE trucks SET head_exp=?, head_exp_source=?, updated_at=?, updated_by=? WHERE code=?').run(_he, 'license_doc', D.now(), u.username, t.code); D.bump(); } catch (e) {} }
     D.audit(u.username, 'truck_license_doc', 'trucks', t.code, { id: id, kind: kind, name: f.name, sha256: sha || null });
     return send(res, 200, { ok: true, id: id, kind: kind, name: f.name, docs: DG.stateOf(t.code) }), true;
   }
@@ -241,6 +255,8 @@ async function route(ctx) {
       try {
         const kind = UP.CANON[String(r.kind || 'رخصة عربية')] || 'رخصة عربية';
         UP.checkExt(r.name, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf'], bad);
+        const _xpIng = expiryProblem(r, rowOf(code) || null);
+        if (_xpIng) { out.invalid++; out.errors.push({ row: label, why: _xpIng }); continue; }
         const sha = UP.hashOfB64(r.data);
         if (sha) { const dup = UP.findByHash(sha, code); if (dup && dup.attachment_id) { out.duplicate++; continue; } }
         const f = EX.storeUpload(r.name, r.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']);
@@ -257,4 +273,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { route, expectedLimit, validate, ENTER_ROLES, APPROVE_ROLES };
+module.exports = { route, expectedLimit, validate, expiryProblem, ENTER_ROLES, APPROVE_ROLES };
