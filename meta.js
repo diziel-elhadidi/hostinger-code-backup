@@ -159,11 +159,13 @@ const DET_WAIT = 'بانتظار الاعتماد', DET_OK = 'معتمدة', DET
 // القيم الافتراضية هنا، وتتغير من الإعدادات (det_hourly). نظام الأيام القديم شغال زي ما هو لو اتسجلت أيام مش ساعات.
 const TRUCK_MIN_TONS_DEFAULT = { 'ترلة': 30, 'جامبو': 0 };   // 2026-12-07 (محمد): الحد الأدنى للفوترة لكل نوع عربية — ترلة 30 طن
 function truckMinTons(truckType, S) {
-  let map = TRUCK_MIN_TONS_DEFAULT;
-  try { const v = S && S.truck_type_min_tons; if (v && typeof v === 'object') map = v; } catch (e) {}
+  let map = null;
+  try { const v = S && S.truck_type_min_tons; if (v && typeof v === 'object' && Object.keys(v).length) map = v; } catch (e) {}
   const t = String(truckType || ''); let best = 0;
-  for (const k of Object.keys(map || {})) if (k && t.indexOf(k) >= 0) { const n = +map[k]; if (Number.isFinite(n) && n > best) best = n; }
-  return best;
+  if (map) { for (const k of Object.keys(map)) if (k && t.indexOf(k) >= 0) { const n = +map[k]; if (Number.isFinite(n) && n > best) best = n; } }
+  if (best > 0) return best;
+  const cap = require('./truckcap').capacityTon(t, null);
+  return cap > 0 ? cap : 0;
 }
 // الكمية المحتسبة في السعر: بالوزن، لو الحمولة أقل من الحد الأدنى لنوع العربية تُحاسب على الحد الأدنى
 // 2026-12-13 (محمد): الكمية بالوحدة المختارة — طن بيرجع لنفس الحساب القديم بالحرف، والباقي بيدور على مصدره
