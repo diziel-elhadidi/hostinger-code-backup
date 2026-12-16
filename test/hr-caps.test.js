@@ -32,5 +32,17 @@ ok('١١ المالك يعدّل بيانات الرواتب', caps(uOwner20).pa
 ok('١٢ المحاسب مش شايف المرتبات', caps({ role: 'accountant', employee: 'EM-1' }).pay === false);
 ok('١٣ أدمن غير مالك مش شايف المرتبات', caps(uAdmin20).pay === false);
 ok('١٤ أدمن غير مالك مش بيعدّل الرواتب', caps(uAdmin20).pay_set === false);
+// قرار 2026-12-16: pay_viewers — المرتبات وقايمة الموظفين لحسابات بعينها من غير صفة المالك
+D.setSetting('pay_viewers', ['melhadidi', 'melhadidi93@gmail.com']);
+const uPv = { id: 601, username: 'melhadidi', role: 'admin' };
+const uPv2 = { id: 602, username: 'melhadidi93@gmail.com', role: 'admin' };
+const uPlain = { id: 603, username: 'someone', role: 'admin' };
+ok('١٥ الحساب في pay_viewers بيشوف المرتبات', caps(uPv).pay === true);
+ok('١٦ الحساب في pay_viewers بيعدّل الرواتب', caps(uPv).pay_set === true);
+ok('١٧ الحساب في pay_viewers بيشوف قايمة الموظفين', caps(uPv).team === true);
+ok('١٨ التاني في القايمة زي الأول', caps(uPv2).pay === true && caps(uPv2).team === true);
+ok('١٩ أدمن بره القايمة مش شايف المرتبات', caps(uPlain).pay === false);
+ok('٢٠ المحاسب لسه مش شايف المرتبات', caps({ role: 'accountant', username: 'accz' }).pay === false);
+ok('٢١ اللي في pay_viewers مش مالك — باقي الشاشات زي ما هي', require('../backupx').isOwner(uPv) === false);
 if (fail.length) { console.error('FAIL\n' + fail.join('\n')); process.exit(1); }
-console.log('OK hr-caps 14 checks');
+console.log('OK hr-caps 21 checks');
