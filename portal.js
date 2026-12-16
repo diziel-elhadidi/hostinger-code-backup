@@ -1685,6 +1685,16 @@ async function route(ctx) {
         D.tx(() => { D.db.prepare('UPDATE trucks SET expense_cap=?, updated_at=?, updated_by=? WHERE code=?').run(valC, D.now(), u.username, tk.code); D.audit(u.username, 'truck_expense_cap', 'trucks', tk.code, { cap: valC, old: oldC }); });
         D.bump(); return send(res, 200, { ok: true, truck: tk.code, cap: valC }), true;
       }
+      if (p[1] === 'trucks' && p[2] && p[3] === 'status' && (kind === 'supplier' || kind === 'owner')) {   // قرار 154711084 #6 (2026-12-16): صاحب العربية يعلّم عربيته جاهزة/في صيانة/خارج الخدمة
+        const tkS = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tkS) throw nf('العربية غير موجودة');
+        const mineS = require('./linking').ownsTruck(tkS.code, party.code) || require('./truckmanagers').isManager(tkS.code, party.code);
+        if (!mineS) throw nf('العربية مش موجودة');
+        const listS = ((D.getSettings() || {}).lists || {}).truck_status || M.DEFAULT_LISTS.truck_status;
+        const valS = String(b.status || '').trim();
+        if (!listS.includes(valS)) throw bad('الحالة لازم تكون واحدة من: ' + listS.join(' · '));
+        D.tx(() => { D.db.prepare('UPDATE trucks SET status=?, updated_at=?, updated_by=? WHERE code=?').run(valS, D.now(), u.username, tkS.code); D.audit(u.username, 'truck_status_portal', 'trucks', tkS.code, { status: valS, old: tkS.status || null }); });
+        D.bump(); return send(res, 200, { ok: true, truck: tkS.code, status: valS }), true;
+      }
       if (p[1] === 'trucks' && p[2] && p[3] === 'expenses' && (kind === 'supplier' || kind === 'owner')) {   // مصروف/صيانة على العربية من البوابة (2026-12-08)
         if (kind === 'supplier' && !x.perms.fleet) throw forbid('تسجيل مصروفات العربيات محتاج صلاحية الأسطول.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
