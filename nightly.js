@@ -126,10 +126,18 @@ function pruneAutoTasks() {   // 2026-12-14: تقليم المهام الآلي�
 // 2026-12-16 (أمر main): نسخة يومية للقاعدة **المخدومة** — VACUUM INTO + فحص سلامة + حارس القاعدة الغلط + ضغط + تقليم.
 // ليه هنا: مفيش cron على الاستضافة (مفيش crontab/crond)، فالمجدول الوحيد المضمون هو نبض التطبيق.
 function servedDbCopy() {
+  // 2026-12-16 20:05 EET (أمر main): النسخ الاحتياطي متوقف على شجرة التيست. النسخة اليومية المشفّرة بتتعمل من الداشبورد.
+  // الشجرة دي شايلة قاعدة برود حقيقية، فأي نسخة محلية هنا = نسخة برود زيادة بلا سبب. التطبيق نفسه بيفضل شغال.
+  return { skipped: true, day: cairo().day, file: "disabled-test-tree", disabled: "test-tree served_db_copy disabled by owner order 2026-12-16T20:05+02:00" };
   const zlib = require('node:zlib');
   const SRC = path.join(D.DATA_DIR, 'app.db');
   // 2026-12-16 (قرار main): مسار مطلق تحت DATA_DIR — مش معتمد على HOME
   const DIR = path.join(D.DATA_DIR, 'served-copies');
+  // 2026-12-16 (قرار main): تقليم النسخ النصية المتروكة — آخر 3 بس
+  try {
+    const _pl = fs.readdirSync(DIR).filter((f) => /^app-\d{8}-\d{6}\.db$/.test(f)).sort();
+    for (const f of _pl.slice(0, -3)) { try { fs.unlinkSync(path.join(DIR, f)); } catch (e) {} }
+  } catch (e) {}
   // 2026-12-16 (قرار main): لو النهاردة اتعملت نسخة خلاص مانكررهاش — كل restart كان بيعمل نسخة زيادة
   try {
     const st = JSON.parse(fs.readFileSync(path.join(D.DATA_DIR, 'served-db-copy.state.json'), 'utf8'));
@@ -141,6 +149,8 @@ function servedDbCopy() {
   const { DatabaseSync } = require('node:sqlite');
   const s = new DatabaseSync(SRC, { readOnly: true });
   try { s.exec("VACUUM INTO '" + base.replace(/'/g, "''") + "'"); } finally { s.close(); }
+  try { fs.chmodSync(base, 0o600); } catch (e) {}
+  try {
   let out = {};
   const b = new DatabaseSync(base, { readOnly: true });
   try {
@@ -169,6 +179,10 @@ function servedDbCopy() {
   const rec = Object.assign({ day: cairo().day, file: path.basename(file), enc: 'aes-256-gcm', gz: blob.length, raw, sha256: sha, at: new Date().toISOString() }, out);
   try { fs.writeFileSync(path.join(D.DATA_DIR, 'served-db-copy.state.json'), JSON.stringify(rec), { mode: 0o600 }); } catch (e) {}
   return rec;
+  } finally {
+    // 2026-12-16 (أمر main): النسخة النصية ممنوع تفضل على القرص لو التشفير فشل — الحذف في finally
+    try { if (fs.existsSync(base)) fs.unlinkSync(base); } catch (e) {}
+  }
 }
 // 2026-12-16 (قرار main): تشفير النسخة بنفس مفتاح الليلي (DATA_DIR/keys/bk.key) — AES-256-GCM
 // الصيغة: 'DZENC1' + iv(12) + tag(16) + ciphertext — نفس بناء seal/unseal فوق بس بترويسة تمييز للملف
@@ -202,6 +216,8 @@ function tick(src) {
   try { const _ir = cairo().day; if (imgDay !== _ir) { imgDay = _ir; const _o = imgRetention(); if (_o) D.audit('النظام', 'img_retention_run', 'attachments', String(_o.due || _o.deleted || 0), { dry_run: !!_o.dry_run, due: _o.due, due_mb: _o.due_mb, deleted: _o.deleted, freed_mb: _o.freed_mb, keep_days: _o.keep_days, mode: _o.mode }); } } catch (e) { try { D.audit('النظام', 'img_retention_error', 'attachments', 'tick', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
   // 2026-12-16: نسخة القاعدة المخدومة — مرة كل يوم، معزولة تمامًا عن نسخة التطبيق
   try { const _sd = cairo().day; if (servedDay !== _sd) { servedDay = _sd; const _o = servedDbCopy(); if (_o && _o.skipped) { D.audit('النظام', 'served_db_copy_skip', 'settings', _o.file, { day: _o.day }); } else { D.audit('النظام', 'served_db_copy', 'settings', _o.file, { integrity: _o.integrity, tables: _o.tables, operations: _o.operations, gz: _o.gz }); } } } catch (e) { try { D.audit('النظام', 'served_db_copy_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 200) }); } catch (e2) {} }
+  // 2026-12-16 (أمر main): تحرير حجوزات الائتمان المنتهية/الملغية — مكمتة، تشغيل متكرر = صفر
+  try { require('./credit-holds').sweepAll(); } catch (e) {}
   try { D.db.prepare('UPDATE backup_auto SET last_tick_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
   try { const a = alertState(), cd = cairo().day; if (a && alertDay !== cd) { alertDay = cd; D.audit('النظام', 'backup_alert', 'settings', 'nightly', { level: a.level, msg: a.msg }); } } catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); }
   try { const _r0 = row(); require('./fullarch').maybeRun({ nightlyRunning: running, nightlyOkDay: _r0 && _r0.last_ok ? _r0.last_day : null, log: (a, d, x) => { try { D.audit('النظام', a, 'settings', d || 'fullarch', x || {}); } catch (e) {} } }); } catch (e) { try { D.audit('النظام', 'fullarch_hook_error', 'settings', 'fullarch', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }   // 2026-12-14: أرشيف كامل بعد نجاح الليلي — معزول تمامًا عن نسخة التطبيق
