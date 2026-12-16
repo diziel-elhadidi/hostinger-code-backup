@@ -51,7 +51,7 @@ try { require('./combination').ensure(); } catch (e) { console.error('combinatio
 // 2026-12-15 17:54 (main، رسالة «ضيف TM.ensure() وقت البوت» + مراجعة مستقلة): الجداول اللي كانت بتتعمل كسول بتتوجد وقت البوت.
 // جدول جديد على برود (truck_managers): أي فشل في إنشائه = البوت ما يقلعش، والترانزاكشن بترجع كل حاجة.
 // جداول موجودة أصلًا: التسامح صريح — سطر لوج ونكمّل، مش exit.
-{ const _newEns = [['truck_managers', () => require('./truckmanagers').ensure()]];
+{ const _newEns = [['truck_managers', () => require('./truckmanagers').ensure()], ['offer_price_approvals', () => require('./priceapprove').ensure()]];
   const _oldEns = [['driver_stage_events', () => require('./driver-stage-events').ensureSchema(D.db)], ['weighmatch', () => require('./weighmatch').ensure()]];
   try {
     D.tx(() => {
@@ -223,6 +223,7 @@ function visibleRow(e, row, u) {
   const def = M.entities[e]; const out = {};
   for (const f of def.fields) { if (f.hidden || (f.fin && !finRead(u, f)) || (f.not && f.not.includes(u.role))) continue; out[f.k] = row[f.k] ?? null; }
   if (e === 'operations') { const AK = ['owner_ok', 'owner_ok_at', 'owner_ok_by', 'owner_ok_note', 'driver_ok', 'driver_ok_at', 'driver_ok_by', 'driver_ok_note']; for (const k of AK) if (!(k in out)) out[k] = row[k] ?? null; }   // أعمدة موافقة المالك/قبول السواق: قراءة بس — مش في meta.js عشان متبقاش قابلة للكتابة من راوت التعديل العام
+  if (e === 'offers') { try { out.price_approved = require('./priceapprove').stateOf(row); } catch (e2) {} }
   if (e === 'offers' && row.pay_schedule) out.pay_schedule = row.pay_schedule;   // 2026-12-11 (EX-000057): جدول السداد يوصل للشاشة
   if (row.nid_placeholder) out.nid_placeholder = 1;   // علم الرقم القومي المؤقت لازم يوصل للشاشة (2026-12-09)
   out.id = row.id; if (row.is_test === 1) out.is_test = 1; if (def.rowScoped) out.created_by = row.created_by || null; if (e === 'tasks') { if (out.status === 'منفذ') out.status = 'مكتملة'; out.scope = String(out.kind || '') === 'وظيفة دور' ? 'فريق AI' : 'شغل'; }
@@ -1833,6 +1834,7 @@ async function apiInner(req, res, url) {
   if (await require('./fleet').route(ctx)) return;   // متابعة العربيات (قرار محمد 2026-12-13)
   // مدراء العربية: المالك + الوكلاء اللي بيضيفهم (قرار محمد 2026-12-15)
   if (await require('./truckmanagers').route(ctx)) return;
+  if (await require('./priceapprove').route(ctx)) return;   // A1: موافقة مدير الحساب على سعر العميل قبل البث للملاك
   // رادار العربيات الفاضية (قرار محمد 2026-12-15)
   if (await require('./radar').route(ctx)) return;
   if (await require('./twofa').route(ctx)) return;
