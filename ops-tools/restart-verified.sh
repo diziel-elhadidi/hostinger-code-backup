@@ -29,6 +29,16 @@ for i in $(seq 1 40); do
   fi
 done
 CODE=$(curl -s -m 10 -o /dev/null -w '%{http_code}' "$URL")
+# 2026-12-16 (قرار main): بيئة التيست محمية ببوابة، فـ401 معناه التطبيق قايم والميدلوير بيردّ — مش تطبيق واقع.
+# شرط النجاح: 200، أو 401 بشرط إن بوابة التيست نفسها بتردّ (تطبيق عطلان مش بيردّ 401).
+GATE_OK=0
+if [ "$CODE" = "401" ] && [ "$APP" = "test" ]; then
+  GK=$(cat "$HOME/domains/test.diziel.app/nodejs/.testgate-token" 2>/dev/null | tr -d '\n')
+  if [ -n "$GK" ]; then
+    GC=$(curl -s -m 8 -o /dev/null -w '%{http_code}' "https://test.diziel.app/__gate?k=$GK" 2>/dev/null || echo 000)
+    case "$GC" in 200|302) GATE_OK=1;; esac
+  fi
+fi
 # 2026-12-15 (قرار محمد): كل إقلاع يتسجّل — مين ناداه، ومن أي pid لأي pid
 SRC="${RESTART_SRC:-}"
 if [ -z "$SRC" ]; then
@@ -41,7 +51,7 @@ if [ -z "$SRC" ]; then
   esac
 fi
 printf '%s src=%s old=%s new=%s http=%s app=%s\n' "$(date -u +%FT%TZ)" "$SRC" "${PID0:-none}" "${PID1:-none}" "$CODE" "$APP" >> "$HOME/private-backups-diziel/restart.log" 2>/dev/null || true
-if [ -n "$PID1" ] && [ "$PID1" != "$PID0" ] && [ "${ATE:-0}" -ge "$T0E" ] && [ "$CODE" = "200" ]; then
-  echo "RESTART_VERIFIED app=$APP old=$PID0 new=$PID1 at=$AT http=200"; exit 0
+if [ -n "$PID1" ] && [ "$PID1" != "$PID0" ] && [ "${ATE:-0}" -ge "$T0E" ] && { [ "$CODE" = "200" ] || [ "$GATE_OK" = "1" ]; }; then
+  echo "RESTART_VERIFIED app=$APP old=$PID0 new=$PID1 at=$AT http=$CODE gate=$GATE_OK"; exit 0
 fi
 echo "RESTART_FAILED app=$APP old=$PID0 new=${PID1:-none} at=${AT:-none} http=$CODE"; exit 1
