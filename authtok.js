@@ -8,7 +8,7 @@ const ACCESS_MIN = 30, REFRESH_DAYS = 60;
 const rnd = (n) => crypto.randomBytes(n).toString('hex');
 
 function ensure() {
-  D.db.exec("CREATE TABLE IF NOT EXISTS auth_tokens (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, hash TEXT UNIQUE, kind TEXT, expires TEXT, revoked_at TEXT, replaced_by TEXT, device TEXT, created TEXT, last_used TEXT)");
+  D.db.exec("CREATE TABLE IF NOT EXISTS auth_tokens (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, hash TEXT UNIQUE, kind TEXT, expires TEXT, revoked_at TEXT, replaced_by TEXT, device TEXT, created_at TEXT, last_used TEXT)");
   D.db.exec("CREATE INDEX IF NOT EXISTS auth_tokens_user ON auth_tokens(user_id, kind)");
 }
 // توكن وصول = صف جلسة عادي في sessions، فكل مسارات getUser بتشتغل بيه زي الكوكي بالحرف
@@ -20,7 +20,7 @@ function accessToken(userId, device) {
 function mintRefresh(userId, device) {
   ensure();
   const tok = rnd(48), exp = iso(Date.now() + REFRESH_DAYS * 864e5);
-  D.db.prepare('INSERT INTO auth_tokens(user_id,hash,kind,expires,device,created) VALUES(?,?,?,?,?,?)').run(userId, H(tok), 'refresh', exp, String(device || '').slice(0, 64), iso(Date.now()));
+  D.db.prepare('INSERT INTO auth_tokens(user_id,hash,kind,expires,device,created_at) VALUES(?,?,?,?,?,?)').run(userId, H(tok), 'refresh', exp, String(device || '').slice(0, 64), iso(Date.now()));
   return tok;
 }
 // التبديل: القديم يتلغى ويكتبله replaced_by، والجديد يتولد. مفيش BEGIN (node:sqlite ما بيدعمش تداخل) — الترتيب آمن لو حصل فشل نص الطريق
@@ -32,7 +32,7 @@ function rotate(token, device) {
   if (row.revoked_at) return { err: 'revoked', user_id: row.user_id };
   if (!(Date.parse(row.expires) > Date.now())) return { err: 'expired', user_id: row.user_id };
   const nw = rnd(48), exp = iso(Date.now() + REFRESH_DAYS * 864e5), now = iso(Date.now());
-  const ins = D.db.prepare('INSERT INTO auth_tokens(user_id,hash,kind,expires,device,created) VALUES(?,?,?,?,?,?)').run(row.user_id, H(nw), 'refresh', exp, String(device || row.device || '').slice(0, 64), now);
+  const ins = D.db.prepare('INSERT INTO auth_tokens(user_id,hash,kind,expires,device,created_at) VALUES(?,?,?,?,?,?)').run(row.user_id, H(nw), 'refresh', exp, String(device || row.device || '').slice(0, 64), now);
   D.db.prepare('UPDATE auth_tokens SET revoked_at=?, replaced_by=?, last_used=? WHERE id=?').run(now, String(ins.lastInsertRowid), now, row.id);
   const acc = accessToken(row.user_id, device);
   return { user_id: row.user_id, refresh_token: nw, access_token: acc.token, access_expires: acc.expires };
