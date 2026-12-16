@@ -4,6 +4,7 @@
 -- المصدر: dashboard.diziel.app/ops-data/app.db — قراءة فقط
 -- الاستخدام: قاعدة فاضية → نفس الشكل بالظبط. آمن يتشغّل أكتر من مرة.
 -- 399 جدول · 4857 عمود · 189 فهرس · 78 مشغّل · 2 view
+-- زيادة عن اللقطة: auth_tokens.replaced_by و auth_tokens.last_used (قرار محمد 2026-12-16) → 4859 عمود
 -- الفروق المعروفة بين التيست وبرود: KNOWN-DELTA-test-vs-prod-20261216.md
 -- ============================================================
 PRAGMA foreign_keys=OFF;
@@ -170,7 +171,9 @@ CREATE TABLE IF NOT EXISTS attachments (id INTEGER PRIMARY KEY AUTOINCREMENT, en
 -- table: audit
 CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, user TEXT, action TEXT, entity TEXT, code TEXT, detail TEXT, ip TEXT);
 -- table: auth_tokens
-CREATE TABLE IF NOT EXISTS auth_tokens(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, hash TEXT, kind TEXT, expires TEXT, revoked_at TEXT, device TEXT, created_at TEXT);
+-- 2026-12-16 (قرار محمد، الخيار ١): replaced_by و last_used زيادة عن لقطة برود — الكود (authtok.js) بيكتب فيهم.
+-- على قاعدة موجودة الجدول مش بيتعدّل من هنا: العمودين بيتضافوا بـ schema/migrations/2026-12-16-auth_tokens-columns.sql
+CREATE TABLE IF NOT EXISTS auth_tokens(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, hash TEXT, kind TEXT, expires TEXT, revoked_at TEXT, device TEXT, created_at TEXT, replaced_by TEXT, last_used TEXT);
 -- table: auto_log
 CREATE TABLE IF NOT EXISTS auto_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, rule TEXT NOT NULL, ok INTEGER, sent INTEGER DEFAULT 0, detail TEXT, test INTEGER DEFAULT 0);
 -- table: auto_rules
