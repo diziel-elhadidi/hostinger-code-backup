@@ -18,6 +18,8 @@ const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
 const DATA = path.join(DRILL_ROOT, 'restore-drill-doctest-' + Math.random().toString(36).slice(2, 8));
 if (!ROOT.startsWith(DRILL_ROOT + '/')) { console.log('SKIP: شغّل الاختبار من نسخة الكود جوه ' + DRILL_ROOT + ' (مش من ' + ROOT + ')'); process.exit(2); }
 fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(path.join(DATA, '.drill'), '');
+// 2026-12-16: التنضيف كان على مسار النجاح بس — أي فشل (زي 401 بوابة التيست) كان بيسيب مجلد ٦ ميجا. ده بيضمن المسح على أي خروج.
+process.on('exit', () => { try { fs.rmSync(DATA, { recursive: true, force: true }); } catch (e) {} });
 const PW = 'testpass123';
 
 let pass = 0, fail = 0;

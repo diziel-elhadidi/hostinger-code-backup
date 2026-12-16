@@ -76,7 +76,7 @@ function view(q, c, u, now) {
   return r;
 }
 const supHead = (f) => Object.assign(offerHead(f, null), { det_terms: f.det_terms_s || '', det_rate_s: f.det_rate_s ?? null });   // رسالة الطلب للمورد: الشرط وسعر يوم العطلة للمورد
-const offerHead = (f, u) => { const o = { code: f.code, from_place: f.from_place || '', to_place: f.to_place || '', cargo: f.cargo || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, status: f.status, client_name: f.client_name || '', date: f.date, market: f.market === 'نعم', det_terms: f.det_terms || '', calc: f.calc || '', calc_terms: f.calc_terms || '', unit: f.unit || 'طن', unit_review: f.unit_review ? true : false   /* 2026-12-13: الوحدة مع السعر في العرض */, currency: K.curOf(f.currency), s_currency: K.curOf(f.s_currency) }; if (u && seeC(u)) { o.price = f.price ?? null; o.unit_price = f.unit_price ?? null; o.commission = commOf(f); o.det_rate = f.det_rate ?? null; } if (u && seeS(u)) { o.det_rate_s = f.det_rate_s ?? null; o.det_terms_s = f.det_terms_s || ''; } return o; };
+const offerHead = (f, u) => { const o = { pa: (() => { try { return require('./priceapprove').stateOf(f); } catch (e) { return null; } })(), code: f.code, from_place: f.from_place || '', to_place: f.to_place || '', cargo: f.cargo || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, status: f.status, client_name: f.client_name || '', date: f.date, market: f.market === 'نعم', det_terms: f.det_terms || '', calc: f.calc || '', calc_terms: f.calc_terms || '', unit: f.unit || 'طن', unit_review: f.unit_review ? true : false   /* 2026-12-13: الوحدة مع السعر في العرض */, currency: K.curOf(f.currency), s_currency: K.curOf(f.s_currency) }; if (u && seeC(u)) { o.price = f.price ?? null; o.unit_price = f.unit_price ?? null; o.commission = commOf(f); o.det_rate = f.det_rate ?? null; } if (u && seeS(u)) { o.det_rate_s = f.det_rate_s ?? null; o.det_terms_s = f.det_terms_s || ''; } return o; };
 
 function summary(rows, of_, u, now) {
   const live = rows.filter(q => q.status !== ST.void); const priced = live.filter(q => PRICED.includes(q.status) && q.price != null); const acc = live.filter(q => q.status === ST.accepted); const market = !!of_ && of_.market === 'نعم';
@@ -387,6 +387,8 @@ async function route(ctx) {
     // A1 (قرار محمد 2026-12-16): المالك بيدخل البث بس لو عنده عربية مطابقة للطلب (نفس منطق matched_trucks).
     // المورد بيفضل على السلوك القديم: عنده أي عربية متاحة = بيتنشر له.
     if (publish) {
+      // A1 (قرار محمد 2026-12-16): سعر العميل مايتنشرش للملاك قبل موافقة مدير الحساب
+      require('./priceapprove').requireApproved(f, bad);
       const _pool = publishPool(candidates(f.code, u, bad, nf).suppliers);
       codes = _pool.map(s => s.code).slice(0, MAX_PUBLISH);
       if (!codes.length) throw bad('مفيش موردين معتمدين عندهم شاحنات متاحة للنشر');
