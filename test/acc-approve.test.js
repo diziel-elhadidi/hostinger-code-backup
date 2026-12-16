@@ -75,6 +75,12 @@ ok('١٩ وجود مدير حسابات نشط بيمنع المالك', PA.canA
 D.db.prepare('UPDATE users SET active=0 WHERE id=302').run();
 ok('٢٠ رجوع المالك لما المدير يتوقف', PA.canApprove(uOwner) === true);
 
+// ٢٢-٢٣ (قرار محمد 154711084): مدير الحسابات يقرا العروض — والمحاسب العادي لأ
+const SC = require('../scope');
+const OFFROW = { code: 'OF-AC1', client: 'CL-AC', status: 'جديد' };
+ok('٢٢ مدير الحسابات يشوف العرض', SC.see('offers', OFFROW, { id: 256, role: 'acc_mgr', role_full: 'acc_mgr' }, {}) === true);
+ok('٢٣ المحاسب العادي لسه مش شايف العرض', SC.see('offers', OFFROW, { id: 244, role: 'accountant', role_full: 'accountant' }, {}) === false);
+
 (async () => {
   const sent = [];
   const forbid = (m) => { const e = new Error(m); e.status = 403; return e; };
@@ -88,5 +94,5 @@ ok('٢٠ رجوع المالك لما المدير يتوقف', PA.canApprove(uO
   const ctxO = mk(uOwner); ctxO.send = (r, st, b) => { sent2.push({ st, b }); return true; };
   try { await PA.route(ctxO); ok('٢١ المسار بيقبل المالك 200', sent2.length === 1 && sent2[0].st === 200, JSON.stringify(sent2[0] && sent2[0].st)); } catch (e) { ok('٢١ المسار بيقبل المالك 200', false, e.message); }
   if (fail.length) { console.error('FAIL\n' + fail.join('\n')); process.exit(1); }
-  console.log('OK acc-approve 21 checks');
+  console.log('OK acc-approve 23 checks');
 })();

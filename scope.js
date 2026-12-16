@@ -58,7 +58,8 @@ const RULES = {
   },
   leads(l, u) { return u.role === 'sales' && (u.lead || (!!emp(u) && l.sales_emp === emp(u)) || mine(l, u)); },
   offers(f, u, c) {
-    if (u.role === 'fin_mgr') return true;   // 2026-12-07: المدير المالي بيشوف الطلبات بأسعارها
+    if (u.role === 'fin_mgr') return true;
+    if (String(u.role_full || '') === 'acc_mgr') return true;   // قرار محمد 154711084 (2026-12-16): قراءة العروض مفتوحة لمدير الحسابات — بلاها ميقدرش يشوف السعر اللي بيوافق عليه   // 2026-12-07: المدير المالي بيشوف الطلبات بأسعارها
     if (u.role === 'operations') return true;                                             // أوامر الشغل وطلبات عروض الموردين (من غير أسعار العميل)
     if (u.role === 'sales') return mine(f, u) || (f.client ? see('parties', c.maps.par.get(f.client), u, c) : !!f.lead && see('leads', c.maps.lead.get(f.lead), u, c));
     return false;
