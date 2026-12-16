@@ -12,7 +12,7 @@ const TH = {
   backup_ok_days: 2, backup_warn_days: 7,
   procs_max: 3, db_warn_ms: 800
 };
-const PUBLIC_KEYS = ['status', 'free_pct', 'free_gb', 'total_gb', 'sys_avail_pct', 'rss_mb', 'heap_pct', 'ms', 'age_days', 'count', 'db_mb', 'index_bytes', 'ops'];
+const PUBLIC_KEYS = ['status', 'free_pct', 'free_gb', 'used_gb', 'quota_gb', 'measured_at', 'total_gb', 'sys_avail_pct', 'rss_mb', 'heap_pct', 'ms', 'age_days', 'count', 'db_mb', 'index_bytes', 'ops'];
 
 function lvl(ok, warn) { return ok ? 'ok' : (warn ? 'warn' : 'down'); }
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -26,6 +26,58 @@ function diskCheck(dir) {
   } catch (e) { return { status: 'down', error: 'statfs: ' + ((e && e.message) || e), path: dir }; }
 }
 
+const { spawn } = require('node:child_process');
+// كوتا الحساب: statfs بيشوف الفاييل سيستم (21 تيرا) ومش شايف حد الحساب على Hostinger.
+// الحد الحقيقي ضرب يوم 2026-12-15 عند 102 جيجا والأرشيف فشل بـ"Disk quota exceeded" وهو لسه بيقول 9.6 تيرا فاضية.
+// الحساب بـdu في الخلفية، مرة كل ساعة كحد أقصى، وعمره ما بيتحسب على مسار الطلب.
+const QUOTA_GB = 102, QUOTA_WARN_GB = 80, QUOTA_DOWN_GB = 92;
+// إعادة قياس كل ساعة في الخلفية
+const QUOTA_REFRESH_MS = 60 * 60 * 1000;
+// 2026-12-15 18:08 (main): حد التقادم لازم يبقى أكبر من دورة إعادة القياس،
+// وإلا نص كل ساعة الصفحة تقول degraded والاستخدام ٢٠٪. ٧٥ دقيقة = ساعة + ربع ساعة سماحية.
+const QUOTA_STALE_MS = 75 * 60 * 1000;
+let _q = { used: null, at: 0, busy: false, loaded: false };
+const quotaStateFile = (dataDir) => path.join(dataDir || __dirname, 'quota-state.json');
+// آخر قيمة محفوظة: restart مايخلّيش الحالة تنزل لتحذير
+function quotaLoad(dataDir) {
+  if (_q.loaded) return; _q.loaded = true;
+  try {
+    const j = JSON.parse(fs.readFileSync(quotaStateFile(dataDir), 'utf8'));
+    if (j && typeof j.used === 'number' && j.used > 0) { _q.used = j.used; _q.at = Number(j.at) || 0; }
+  } catch (e) { /* أول مرة: مفيش ملف */ }
+}
+function quotaRefresh(home, dataDir) {
+  if (_q.busy) return; _q.busy = true;
+  try {
+    // 2026-12-15 18:08 (main): مجلدات الحفر المؤقتة مستبعدة — وجودها وقت القياس بيدي رقم كاذب
+    const p = spawn('du', ['-sk', '--max-depth=0', '--exclude=restore-drill-*', home], { stdio: ['ignore', 'pipe', 'ignore'] });
+    let out = '';
+    p.stdout.on('data', (b) => { out += b; });
+    p.on('close', () => {
+      const kb = parseInt(String(out).trim().split(/\s+/)[0], 10);
+      if (kb > 0) {
+        _q.used = kb / 1048576; _q.at = Date.now();
+        try { fs.writeFileSync(quotaStateFile(dataDir), JSON.stringify({ used: _q.used, at: _q.at })); } catch (e) {}
+      }
+      _q.busy = false;
+    });
+    p.on('error', () => { _q.busy = false; });
+  } catch (e) { _q.busy = false; }
+}
+const acctHome = (h) => String(h || '').replace(/\/domains\/[^\/]+$/, '') || String(h || '');
+function quotaCheck(home, dataDir) {
+  try {
+    quotaLoad(dataDir);
+    const age = _q.at ? Date.now() - _q.at : Infinity;
+    if (age > QUOTA_REFRESH_MS) quotaRefresh(acctHome(home), dataDir);
+    if (!_q.used) return { status: 'checking', note: 'كوتا الحساب: أول قياس لسه بيدور', quota_gb: QUOTA_GB };
+    const used = r1(_q.used), free = r1(Math.max(0, QUOTA_GB - _q.used));
+    const base = { used_gb: used, free_gb: free, quota_gb: QUOTA_GB, measured_at: new Date(_q.at).toISOString() };
+    // 2026-12-15 18:08 (main): القياس القديم معناه «مش عارف» مش «فيه مشكلة» — unknown مش warn
+    if (age > QUOTA_STALE_MS) return Object.assign({ status: 'unknown', note: 'كوتا الحساب: القياس واقف من ' + Math.round(age / 60000) + ' دقيقة — الحالة مش معروفة' }, base);
+    return Object.assign({ status: lvl(used < QUOTA_WARN_GB, used < QUOTA_DOWN_GB) }, base);
+  } catch (e) { return { status: 'warn', error: 'quota: ' + ((e && e.message) || e), quota_gb: QUOTA_GB }; }
+}
 function memCheck() {
   const mu = process.memoryUsage();
   let total = null, avail = null;
@@ -93,10 +145,26 @@ function procsCheck(appDir) {
 
 function orphansCheck(D) {
   try {
-    const rows = D.db.prepare("SELECT u.party AS code, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party) GROUP BY u.party ORDER BY accounts DESC").all();
+    // 2026-12-15: حساب السواق بيحمل كود السواق في users.party (driver.js: myDriver = u.party)، والكود ده مكانه جدول drivers مش parties.
+    let rows;
+    try {
+      rows = D.db.prepare("SELECT u.party AS code, u.role AS role, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party) AND NOT (u.role='driver' AND EXISTS (SELECT 1 FROM drivers d WHERE d.code=u.party)) GROUP BY u.party, u.role ORDER BY accounts DESC").all();
+    } catch (e) {
+      rows = D.db.prepare("SELECT u.party AS code, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party) GROUP BY u.party ORDER BY accounts DESC").all();
+    }
     const offers = D.db.prepare("SELECT COUNT(*) AS n FROM offers o WHERE COALESCE(o.client,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=o.client)").get().n;
     return { status: (rows.length || offers) ? 'warn' : 'up', orphan_party_codes: rows.length, accounts: rows.reduce((z, r) => z + Number(r.accounts || 0), 0), orphan_offer_clients: offers, codes: rows };
   } catch (e) { return { status: 'warn', error: 'orphans: ' + (e && e.message) }; }
+}
+
+// M19 (خطة الإصلاحات): متغيرات الاختبار اللي بتخفف إعادة كلمة المرور للإجراءات الحساسة ماينفعش تبقى موجودة خارج بيئة التيست.
+// server.js بيتجاهلها أصلًا خارج مضيف التيست (FAST_LOGIN)، بس وجودها في بيئة غير تيست علامة غلط إعداد — بنبلّغ بيها بدل ما نسكت.
+function testBypassCheck(env) {
+  env = env || process.env;
+  const present = ['DIZIEL_TEST_FAST_LOGIN', 'DIZIEL_TEST_STEPUP'].filter((k) => env[k] !== undefined && env[k] !== '');
+  const isTestHost = /test\.diziel\.app/i.test(String(env.LSNODE_ROOT || '') + ' ' + String(env.DATA_DIR || ''));
+  if (present.length && !isTestHost) return { status: 'warn', note: 'متغير اختبار موجود خارج بيئة التيست: ' + present.join(' · ') + ' — شيله من إعدادات السيرفر', vars: present };
+  return { status: 'ok' };
 }
 
 function collect(ctx) {
@@ -104,11 +172,13 @@ function collect(ctx) {
   const run = (k, fn) => { try { checks[k] = fn(); } catch (e) { checks[k] = { status: 'down', error: k + ': ' + ((e && e.message) || e) }; } };
   run('db', () => dbCheck(ctx.D));
   run('disk', () => diskCheck(ctx.D.DATA_DIR));
+  run('quota', () => quotaCheck(process.env.HOME || ctx.appDir, ctx.D && ctx.D.DATA_DIR));
   run('memory', () => memCheck());
   run('files', () => filesCheck(ctx.PUB));
   run('backup', () => backupCheck(ctx.D));
   run('procs', () => procsCheck(ctx.appDir));
   run('orphans', () => orphansCheck(ctx.D));
+  run('test_bypass_env', () => testBypassCheck());
   return { at: Date.now(), checks };
 }
 
@@ -132,4 +202,4 @@ function serve(ctx) {
   return true;
 }
 
-module.exports = { serve, collect, TH, CACHE_MS, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck } };
+module.exports = { serve, collect, TH, CACHE_MS, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck, testBypassCheck } };

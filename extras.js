@@ -27,9 +27,9 @@ const MAGIC = {
 // حفظ ملف مرفوع بعد التحقق من نوعه وحجمه وتوقيعه. only: قائمة امتدادات مسموحة (اختياري).
 function storeUpload(rawName, data, bad, only) {
   const name = path.basename(String(rawName || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')).slice(0, 150); const ext = path.extname(name).toLowerCase();
-  if (!name || !TYPES[ext] || (only && !only.includes(ext))) throw bad(only ? 'نوع الملف غير مسموح. المسموح: صورة (JPG / PNG) أو PDF' : 'نوع الملف غير مسموح. المسموح: PDF، صور (JPG / PNG / WEBP / GIF)، Word، Excel، نص');
-  const buf = Buffer.from(String(data || '').replace(/^data:[^,]*,/, ''), 'base64'); if (!buf.length) throw bad('الملف فارغ'); if (buf.length > MAX_FILE) throw bad('حجم الملف أكبر من 8 ميجا');
-  if (!MAGIC[ext](buf)) throw bad('محتوى الملف لا يطابق امتداده');
+  if (!name || !TYPES[ext] || (only && !only.includes(ext))) { const e = bad(only ? 'نوع الملف غير مسموح. المسموح: صورة (JPG / PNG) أو PDF' : 'نوع الملف غير مسموح. المسموح: PDF، صور (JPG / PNG / WEBP / GIF)، Word، Excel، نص'); e.code = 'FILE_TYPE_NOT_ALLOWED'; throw e; }
+  const buf = Buffer.from(String(data || '').replace(/^data:[^,]*,/, ''), 'base64'); if (!buf.length) { const e = bad('الملف فارغ'); e.code = 'FILE_EMPTY'; throw e; } if (buf.length > MAX_FILE) { const e = bad('حجم الملف أكبر من 8 ميجا'); e.code = 'FILE_TOO_LARGE'; throw e; }
+  if (!MAGIC[ext](buf)) { const e = bad('محتوى الملف لا يطابق امتداده'); e.code = 'FILE_TYPE_MISMATCH'; throw e; }
   const stored = crypto.randomBytes(16).toString('hex') + ext; fs.mkdirSync(FILES_DIR, { recursive: true }); fs.writeFileSync(path.join(FILES_DIR, stored), buf, { mode: 0o600 });
   return { name, ext, mime: TYPES[ext], size: buf.length, stored };
 }
@@ -149,13 +149,14 @@ function check2fa(userRow, code) {
 function partyOverview(pcode, u, visibleRow, canSeeFin) {
   const c = K.computeAll(); const pa = c.maps.par.get(pcode); if (!pa || !canSeeRow('parties', pa, u)) return null; const fin = canSeeFin(u); const R = c.R; const code = pa.code;
   const can = (e) => M.entities[e].read.includes(u.role); const vis = (e, rows) => can(e) ? rows.filter(r => canSeeRow(e, r, u)).map(r => visibleRow(e, r, u)) : [];
+  const mineOwnE = require('./linking').ownerTruckSet(code);
   const ops = !can('operations') ? [] : R.operations.filter(o => (o.client === code || o.supplier === code || o._o1 === code || o._o2 === code || o.broker === code) && canSeeRow('operations', o, u)).sort((a, b) => (b.start_date || '').localeCompare(a.start_date || ''));
   return { party: visibleRow('parties', pa, u), is_client: pa.type.startsWith('عميل'), last_op: pa.last_op,
     health: fin && pa._health ? { score: pa.health, label: pa.health_label, factors: pa._health } : null,
     rating: require('./rating').viewOf(pa, fin),
     offers: vis('offers', R.offers.filter(o => o.client === code).sort((a, b) => (b.date || '').localeCompare(a.date || ''))).slice(0, 50),
     operations: vis('operations', ops).slice(0, 100), ops_total: ops.length, ops_active: ops.filter(o => ['جاري التنفيذ', 'تم التحميل', 'في الطريق'].includes(o.status)).length,
-    trucks: vis('trucks', R.trucks.filter(t => t.supplier === code || t.owner1 === code || t.owner2 === code)), drivers: vis('drivers', R.drivers.filter(d => (c.maps.supDrivers.get(code) || new Set()).has(d.code))),
+    trucks: vis('trucks', R.trucks.filter(t => t.supplier === code || mineOwnE.has(t.code))), drivers: vis('drivers', R.drivers.filter(d => (c.maps.supDrivers.get(code) || new Set()).has(d.code))),
     interactions: can('interactions') ? vis('interactions', R.interactions.filter(i => i.party === code).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id)).slice(0, 30) : null,
     tasks: vis('tasks', R.tasks.filter(t => t.related === code)).slice(0, 30),
     statement: (M.FINANCE.includes(u.role) || u.role === 'sales') ? K.statement(code).lines.slice(-12) : null,
@@ -192,6 +193,7 @@ async function route(ctx) {
     }
     if (method === 'GET' && p[1] && p[2] === 'file') {
       const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[1]); if (!a) throw nf(); access(a.entity, a.ref_code); if (!seeAtt(a)) throw nf();
+      if (require('./docacl').legacyGate({ u, a, ip: (req.socket && req.socket.remoteAddress) || null, forbid, send, res })) return true;   // 2026-12-15: مفيش ملف رخصة خام من أي مسار — حتى الأوبريشن
       const full = path.join(FILES_DIR, a.stored); if (!fs.existsSync(full)) throw nf('الملف غير موجود على الخادم');
       const ext = path.extname(a.name).toLowerCase(); const dl = url.searchParams.get('dl') === '1' || !INLINE.has(ext);
       res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Content-Length': fs.statSync(full).size, 'Content-Disposition': `${dl ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(a.name)}`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store', 'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; object-src 'self'" });
@@ -202,6 +204,7 @@ async function route(ctx) {
     if (method === 'GET' && p[1] && p[2] === 'page') {
       const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[1]); if (!a) throw nf();
       access(a.entity, a.ref_code); if (!seeAtt(a)) throw nf();
+      if (require('./docacl').legacyGate({ u, a, ip: (req.socket && req.socket.remoteAddress) || null, forbid, send, res })) return true;   // 2026-12-15: معاينة الصفحة كمان مختومة
       const full = path.join(FILES_DIR, path.basename(String(a.stored || '')));
       if (!fs.existsSync(full)) throw nf('الملف غير موجود على الخادم');
       const ext = path.extname(a.name).toLowerCase();
@@ -255,17 +258,25 @@ async function route(ctx) {
       }
       const name = path.basename(String(b.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')).slice(0, 150); const ext = path.extname(name).toLowerCase();
       if (!name || !TYPES[ext]) throw bad('نوع الملف غير مسموح. المسموح: PDF، صور (JPG / PNG / WEBP / GIF)، Word، Excel، نص');
-      const buf = Buffer.from(String(b.data || '').replace(/^data:[^,]*,/, ''), 'base64'); if (!buf.length) throw bad('الملف فارغ'); if (buf.length > MAX_FILE) throw bad('حجم الملف أكبر من 8 ميجا');
-      if (!MAGIC[ext](buf)) throw bad('محتوى الملف لا يطابق امتداده');
-      const kind = portalAttach ? 'صورة' : (M.FIXED.attach_kinds.includes(b.kind) ? b.kind : 'أخرى');
+      const buf = Buffer.from(String(b.data || '').replace(/^data:[^,]*,/, ''), 'base64'); if (!buf.length) { const e = bad('الملف فارغ'); e.code = 'FILE_EMPTY'; throw e; } if (buf.length > MAX_FILE) { const e = bad('حجم الملف أكبر من 8 ميجا'); e.code = 'FILE_TOO_LARGE'; throw e; }
+      if (!MAGIC[ext](buf)) { const e = bad('محتوى الملف لا يطابق امتداده'); e.code = 'FILE_TYPE_MISMATCH'; throw e; }
+      let kind;
+      if (portalAttach) kind = 'صورة';
+      else {
+        const _UP = require('./uploads');
+        kind = _UP.canonKind(b.kind, M.FIXED.attach_kinds);
+        if (!kind) { const er = bad('نوع المرفق غير معروف: «' + String(b.kind || '') + '». اختار نوع من القايمة.'); er.code = 'KIND_NOT_ALLOWED'; er.en = 'Unknown attachment type: "' + String(b.kind || '') + '". Choose one from the list.'; throw er; }
+      }
       if (portalAttach && !['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) throw bad('صور البضاعة: JPG أو PNG أو WEBP بس');
+      // 2026-12-15 (قرار محمد): كل صورة تقول جاية منين. الرخص والتأمين كاميرا بس — والرفض على السيرفر مش الشاشة.
+      const SRC = require('./imgsrc'); const _sm = SRC.meta(b); SRC.check(kind, _sm.source);
       // D28: تصريح الموقع — اختياري في العموم، وإجباري عند تأكيد بيانات الشحنة (رفع إثبات التسليم POD) لما المفتاح يتفعّل
       const geoLat = (b.lat != null && b.lat !== '' && Number.isFinite(+b.lat)) ? +b.lat : null; const geoLng = (b.lng != null && b.lng !== '' && Number.isFinite(+b.lng)) ? +b.lng : null;
       let gpsReq = false; try { gpsReq = D.getSettings().gps_required_on_pod === true; } catch (e) { }
       if (gpsReq && String(b.entity || '') === 'operations' && kind === K.POD_KIND && (geoLat == null || geoLng == null)) throw bad('لازم تسجل موقعك قبل تأكيد استلام الشحنة (POD). فعّل الموقع في التطبيق وحاول تاني.');
       const stored = crypto.randomBytes(16).toString('hex') + ext;
       fs.mkdirSync(FILES_DIR, { recursive: true }); fs.writeFileSync(path.join(FILES_DIR, stored), buf, { mode: 0o600 });
-      const id = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run(b.entity, row.code, kind, name, TYPES[ext], buf.length, stored, String(b.note || '').slice(0, 300) || null, D.now(), u.username).lastInsertRowid;
+      const id = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,shot_at,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(b.entity, row.code, kind, name, TYPES[ext], buf.length, stored, String(b.note || '').slice(0, 300) || null, D.now(), u.username, _sm.source, _sm.shot_at, _sm.lat == null ? geoLat : _sm.lat, _sm.lng == null ? geoLng : _sm.lng).lastInsertRowid;
       D.audit(u.username, 'attach', b.entity, row.code, { name, kind, size: buf.length, lat: geoLat, lng: geoLng }); D.bump();
       const _out = { id: Number(id) }; IDM.save(u.id, 'attachments', _ik, _out); return send(res, 200, _out), true;
     }
@@ -332,7 +343,7 @@ async function route(ctx) {
   if (p[0] === 'party360' && p[1] && method === 'GET') { const out = partyOverview(p[1], u, visibleRow, canSeeFin); if (!out) throw nf('الطرف غير موجود'); return send(res, 200, out), true; }
 
   // ---- التحقق بخطوتين (إعداد / تفعيل / إيقاف) ----
-  if (p[0] === '2fa' && FEATURES.twofa) {
+  if (p[0] === '2fa' && (FEATURES.twofa || (u && require('./otp').enforced(u.id)))) {
     const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(u.id); const OTP = require('./otp'); const required = !!D.getSettings().require_2fa || OTP.staffRole(row.role);
     if (method === 'GET') return send(res, 200, { username: row.username, enabled: !!row.totp_enabled, required, enforced: OTP.enforced(u.id), grace_until: OTP.graceOf(u.id), last_used: row.totp_last || null, last_used_at: row.totp_last ? new Date(Number(row.totp_last) * 30000).toISOString() : null, deadline: OTP.TWOFA_DEADLINE ? OTP.TWOFA_DEADLINE() : null, recovery_left: (() => { try { return JSON.parse(row.totp_recovery || '[]').length; } catch { return 0; } })() }), true;
     const b = await readBody(req);

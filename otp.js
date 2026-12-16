@@ -48,7 +48,17 @@ function graceOf(id) {
   if (!r.twofa_grace) { const g = addDays(K.todayISO(), GRACE_DAYS); D.db.prepare('UPDATE users SET twofa_grace=? WHERE id=?').run(g, id); return g; } return r.twofa_grace;
 }
 const enforced = (id) => {
-  if (__paused2fa()) return false; const r = D.db.prepare('SELECT role,totp_enabled FROM users WHERE id=?').get(id); if (!r || !staffRole(r.role) || r.totp_enabled) return false; if (isOwnerId(id)) return false; if (D.getSettings().require_2fa) return K.todayISO() > TWOFA_DEADLINE(); const g = graceOf(id); return !!g && K.todayISO() > g; };
+  const r = D.db.prepare('SELECT role,totp_enabled,twofa_enroll_required,twofa_enroll_set_at,last_login FROM users WHERE id=?').get(id);
+  if (!r) return false;
+  // إلزام تفعيل مصادق لحساب بعينه (قرار محمد 2026-12-15): بيسبق الإيقاف العام وإعفاء المالك،
+  // وبيبدأ من أول دخول بعد التفعيل مش على الجلسة الشغالة
+  if (r.twofa_enroll_required && !r.totp_enabled) {
+    const _set = r.twofa_enroll_set_at ? Date.parse(r.twofa_enroll_set_at) : 0;
+    const _seen = r.last_login ? Date.parse(r.last_login) : 0;
+    if (!_set || (_seen && _seen >= _set)) return true;
+  }
+  if (__paused2fa()) return false;
+  if (!staffRole(r.role) || r.totp_enabled) return false; if (isOwnerId(id)) return false; if (D.getSettings().require_2fa) return K.todayISO() > TWOFA_DEADLINE(); const g = graceOf(id); return !!g && K.todayISO() > g; };
 const info = (id) => { const r = D.db.prepare('SELECT role,totp_enabled FROM users WHERE id=?').get(id); if (!r) return null; const mand = staffRole(r.role) && !__paused2fa(); return { enabled: !!r.totp_enabled, class: mand ? 'mandatory' : 'optional', required: mand, grace_until: (mand && !r.totp_enabled) ? graceOf(id) : null, enforced: enforced(id) }; };
 
 // جهاز موثوق: بعد نجاح كود التطبيق ممكن المستخدم يختار "تذكر الجهاز 30 يوم". الكوكي dtd عشوائي والمخزّن هاش فقط،
@@ -73,5 +83,16 @@ const __demoGate = () => { try { const t = Date.parse(require('fs').readFileSync
 const __demoStaff = (id) => { try { const r = D.db.prepare('SELECT username FROM users WHERE id=?').get(id); return !!(r && r.username === 'demo-staff'); } catch (e) { return false; } };
 module.exports = { trustIssue, trustOk, TRUST_DAYS, issue, verify, mask, staffRole, TTL, GRACE_DAYS,
   graceOf: (id) => __TF.graceOf(id),
-  enforced: (id) => (__paused2fa() ? false : ((__demoGate() && __demoStaff(id)) ? false : enforced(id))),   // 2026-12-11 (EX-000020): الإيقاف المؤقت بيتحترم على المسار الحقيقي — كان بيعدي على twofa.js اللي مابيشوفش twofa_paused
+  enforced: (id) => {
+    // إلزام تفعيل مصادق لحساب بعينه بيسبق الإيقاف العام (قرار محمد 2026-12-15)
+    try {
+      const r = D.db.prepare('SELECT totp_enabled,twofa_enroll_required,twofa_enroll_set_at,last_login FROM users WHERE id=?').get(id);
+      if (r && r.twofa_enroll_required && !r.totp_enabled) {
+        const _s = r.twofa_enroll_set_at ? Date.parse(r.twofa_enroll_set_at) : 0;
+        const _l = r.last_login ? Date.parse(r.last_login) : 0;
+        if (!_s || (_l && _l >= _s)) return true;
+      }
+    } catch (e) { /* الفحص ما يوقفش الدخول */ }
+    return __paused2fa() ? false : ((__demoGate() && __demoStaff(id)) ? false : enforced(id));
+  },   // 2026-12-11 (EX-000020): الإيقاف المؤقت بيتحترم على المسار الحقيقي — كان بيعدي على twofa.js اللي مابيشوفش twofa_paused
   info: (id) => { if (__paused2fa()) { const rr = D.db.prepare('SELECT role,totp_enabled FROM users WHERE id=?').get(id); if (!rr) return null; return { enabled: !!rr.totp_enabled, class: 'optional', required: false, grace_until: null, enforced: false }; } const r = __TF.info(id); return ((__demoGate() && __demoStaff(id) && r) ? Object.assign({}, r, { required: false, class: 'optional', grace_until: null, enforced: false }) : r); } };

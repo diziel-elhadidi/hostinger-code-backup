@@ -7,7 +7,7 @@
 //   POST /api/notify/read       { all:true } أو { id }
 //   POST /api/notify/subscribe  { endpoint, keys:{ p256dh, auth } }     POST /api/notify/unsubscribe { endpoint }
 //   POST /api/notify/test       إشعار تجربة لنفس المستخدم
-const crypto = require('node:crypto'); const D = require('./db');
+const crypto = require('node:crypto'); const os = require('node:os'); const fs = require('node:fs'); const path = require('node:path'); const D = require('./db');
 const FCM = require('./fcm');
 // تفضيلات الإشعارات لكل نوع حدث (تليجرام 67758968): المستخدم يقدر يقفل نوع كامل؛ الافتراضي مفعّل.
 const EVENTS = [
@@ -30,10 +30,34 @@ const CONTACT = process.env.PUSH_CONTACT || 'https://diziel.app';
 const b64u = (b) => Buffer.from(b).toString('base64url'); const unb = (s) => Buffer.from(String(s || ''), 'base64url');
 const hmac = (k, d) => crypto.createHmac('sha256', k).update(d).digest();
 
+const VAPID_DIR = path.join(os.homedir(), 'private-backups-diziel', 'keys');
+const VAPID_FILE = path.join(VAPID_DIR, 'vapid.json');
+// 2026-12-16 (قرار main): المفاتيح في ملف 600 بره الشجرة أولاً، والقاعدة نسخة احتياطية
+function keysFromFile() {
+  try {
+    const j = JSON.parse(fs.readFileSync(VAPID_FILE, 'utf8'));
+    if (j && j.public && j.private && j.private.kty) return { public: String(j.public), jwk: j.private };
+  } catch (e) {}
+  return null;
+}
+function keysToFile(pub, jwk, created) {
+  try {
+    fs.mkdirSync(VAPID_DIR, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(VAPID_FILE, JSON.stringify({ public: pub, private: jwk, created_at: created || D.now() }, null, 0) + '\n', { mode: 0o600 });
+    fs.chmodSync(VAPID_FILE, 0o600);
+  } catch (e) { try { console.error('vapid file write', e.message); } catch (e2) {} }
+}
 function keys() {
+  const f = keysFromFile();
+  if (f) return f;
   let r = D.db.prepare('SELECT * FROM push_keys WHERE id=1').get();
-  if (!r) { const kp = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' }); const jwk = kp.privateKey.export({ format: 'jwk' }); D.db.prepare('INSERT INTO push_keys(id,public,private,created_at) VALUES(1,?,?,?)').run(b64u(Buffer.concat([Buffer.from([4]), unb(jwk.x), unb(jwk.y)])), JSON.stringify(jwk), D.now()); r = D.db.prepare('SELECT * FROM push_keys WHERE id=1').get(); }
-  return { public: r.public, jwk: JSON.parse(r.private) };
+  if (r) { try { const jwk = JSON.parse(r.private); keysToFile(r.public, jwk, r.created_at); return { public: r.public, jwk: jwk }; } catch (e) {} }
+  const kp = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const jwk = kp.privateKey.export({ format: 'jwk' });
+  const pub = b64u(Buffer.concat([Buffer.from([4]), unb(jwk.x), unb(jwk.y)]));
+  D.db.prepare('INSERT INTO push_keys(id,public,private,created_at) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET public=excluded.public, private=excluded.private').run(pub, JSON.stringify(jwk), D.now());
+  keysToFile(pub, jwk, D.now());
+  return { public: pub, jwk: jwk };
 }
 function vapid(aud) { const k = keys(); const input = b64u(JSON.stringify({ typ: 'JWT', alg: 'ES256' })) + '.' + b64u(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: CONTACT }));
   const sig = crypto.sign('sha256', Buffer.from(input), { key: crypto.createPrivateKey({ key: k.jwk, format: 'jwk' }), dsaEncoding: 'ieee-p1363' }); return `vapid t=${input}.${b64u(sig)}, k=${k.public}`; }
@@ -58,17 +82,47 @@ async function push(sub, data) {
   return false;
 }
 
+// 2026-12-15 (قرار محمد): كل إشعار لازم يبقى معاه نوع الكيان وكوده عشان الضغط عليه يفتح الشاشة الصح.
+const REF_TYPES = [[/\/operations?|\/trips?|\/tracking|\/opsboard/, 'trip'], [/\/requests?|\/offers|\/approvals/, 'order'], [/chat|messages|conversation/, 'chat'], [/contracts?/, 'contract'], [/documents?|\/docs|library|bol/, 'doc']];
+function typeFromUrl(u) { const t = String(u || '').toLowerCase(); for (const [re, ty] of REF_TYPES) if (re.test(t)) return ty; return null; }
+function codeFromTag(t) { const m = String(t || '').match(/(ORD|OP|OC|OCR|BOL|DZL)-[0-9]{4}-[0-9]{3,6}/i); return m ? m[0].toUpperCase() : null; }
+function codeFromUrl(u) { const m = String(u || '').match(/(ORD|OP|OC|OCR|BOL|DZL)-[0-9]{4}-[0-9]{3,6}/i); return m ? m[0].toUpperCase() : null; }
+
 // يسجّل الإشعار لكل مستخدم ويبعته لأجهزته. الإرسال للأجهزة في الخلفية: أي عطل فيه ما يأثرش على العملية نفسها.
 function notify(userIds, n) {
   let ids = [...new Set((userIds || []).map(Number).filter(Boolean))];
   if (n && n.type) { const tp = String(n.type).slice(0, 20); ids = ids.filter(id => allowed(id, tp)); }   // تفضيلات الإشعارات: نوع مقفول = مفيش تسجيل ولا push
   if (!ids.length) return 0; const now = D.now();
-  const title = String(n.title || '').slice(0, 90), body = String(n.body || '').slice(0, 220), url = String(n.url || '/').slice(0, 200), tag = n.tag ? String(n.tag).slice(0, 60) : null;
+  // 2026-12-15 (قرار محمد): كل إشعار عربي + إنجليزي. لو الطلب جاي بـAccept-Language: en بنبعت الإنجليزي في title/body.
+  let title = String(n.title || '').slice(0, 90), body = String(n.body || '').slice(0, 220);
+  // 2026-12-15 (عيب من شاشة الإشعارات): التنضيف مركزي — مفتاح داخلي يتحوّل نص مفهوم، كود عربية يتحوّل پليت،
+  // والباقي يتشال. كل نص فيه مشكلة بيتسجل في ops-data/notify-lint.log عشان نعرف مين لسه بيبني نص بكود.
+  try {
+    const T = require('./notifytext');
+    const plateOf = (code) => { try { const t = D.db.prepare('SELECT head_plate FROM trucks WHERE code=?').get(String(code)); return (t && t.head_plate) || ''; } catch (e) { return ''; } };
+    const _rawT = String(title), _rawB = String(body);
+    title = T.sanitize(title, { plateOf }); body = T.sanitize(body, { plateOf });
+    const pr = [...new Set(T.problems(_rawT).concat(T.problems(_rawB)))];
+    if (pr.length) { try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'notify-lint.log'), JSON.stringify({ at: now, problems: pr, kind: n.kind || null, url: url, users: ids.length, title: _rawT.slice(0, 120), body: _rawB.slice(0, 200) }) + '\n', { mode: 0o600 }); } catch (e) {} }
+  } catch (e) {}
+
+  const url = String(n.url || '/').slice(0, 200), tag = n.tag ? String(n.tag).slice(0, 60) : null;
+  let titleEn = n.title_en ? String(n.title_en).slice(0, 90) : null, bodyEn = n.body_en ? String(n.body_en).slice(0, 220) : null;
+  try { const T = require('./notifytext'); if (!titleEn) titleEn = T.en(title); if (!bodyEn) bodyEn = T.en(body); } catch (e) {}
+  let _lang = 'ar'; try { _lang = (require('./db').reqCtx.getStore() || {}).lang || 'ar'; } catch (e) { _lang = 'ar'; }
+  if (_lang === 'en') { if (titleEn) title = titleEn; if (bodyEn) body = bodyEn; }
   const kind = n.kind ? String(n.kind).slice(0, 30) : null, rt = n.ref_type ? String(n.ref_type).slice(0, 30) : null, rc = n.ref_code ? String(n.ref_code).slice(0, 40) : null;
-  const ins = D.db.prepare('INSERT INTO notifications(user_id,title,body,url,tag,at,kind,ref_type,ref_code) VALUES(?,?,?,?,?,?,?,?,?)'); for (const id of ids) ins.run(id, title, body, url, tag, now, kind, rt, rc);
+  try { const _c = D.db.prepare('PRAGMA table_info(notifications)').all().map((r) => r.name);
+    if (_c.indexOf('title_en') < 0) D.db.exec("ALTER TABLE notifications ADD COLUMN title_en TEXT NOT NULL DEFAULT ''");
+    if (_c.indexOf('body_en') < 0) D.db.exec("ALTER TABLE notifications ADD COLUMN body_en TEXT NOT NULL DEFAULT ''"); } catch (e) {}
+  const ins = D.db.prepare('INSERT INTO notifications(user_id,title,body,title_en,body_en,url,tag,at,kind,ref_type,ref_code) VALUES(?,?,?,?,?,?,?,?,?,?,?)'); for (const id of ids) ins.run(id, title, body, titleEn || '', bodyEn || '', url, tag, now, kind, rt, rc);
+  const dtype = rt || typeFromUrl(url) || (kind || null);   // نوع الكيان: order/trip/chat/contract/doc
+  const dcode = rc || codeFromTag(tag) || codeFromUrl(url) || null;   // كود الكيان: ORD-… / OP-… / OC-…
+  // التاريخ ISO في حقل مستقل — العميل هو اللي بينسّقه
+  const payload = { title, body, title_en: titleEn || null, body_en: bodyEn || null, lang: _lang, url, tag, type: dtype, code: dcode, kind, at: now };
   const subs = D.db.prepare(`SELECT * FROM push_subs WHERE user_id IN (${ids.map(() => '?').join(',')})`).all(...ids);
-  if (subs.length) setImmediate(() => { for (const s of subs) push(s, { title, body, url, tag }).catch(() => {}); });
-  try { FCM.push(ids, { title, body, url, tag }); } catch (e) { console.error('fcm push:', e && e.message); }
+  if (subs.length) setImmediate(() => { for (const s of subs) push(s, payload).catch(() => {}); });
+  try { FCM.push(ids, payload); } catch (e) { console.error('fcm push:', e && e.message); }
   if (Math.random() < 0.05) try { D.db.prepare("DELETE FROM notifications WHERE at < ?").run(new Date(Date.now() - 90 * 864e5).toISOString()); } catch {}   // الإشعارات الأقدم من 90 يوم
   return ids.length;
 }
@@ -86,10 +140,13 @@ async function route(ctx) {
   if (method === 'GET') { if (p[1] === 'count') return send(res, 200, { unread: unread(u) }), true;
     // المرحلة ١: قايمة صفحة الإشعارات — فلتر غير المقروء + ترقيم بسيط بـ before (id)
     if (p[1] === 'list') { const q = new URL(req.url, 'http://x').searchParams; const lim = Math.min(200, Math.max(1, parseInt(q.get('limit'), 10) || 100)); const before = parseInt(q.get('before'), 10) || 0; const un = q.get('unread') === '1';
-      const rows = D.db.prepare(`SELECT id,title,body,url,at,read_at,kind,ref_type,ref_code FROM notifications WHERE user_id=?${un ? ' AND read_at IS NULL' : ''}${before ? ' AND id<?' : ''} ORDER BY id DESC LIMIT ${lim + 1}`).all(...[u.id].concat(before ? [before] : []));
+      const _rows = D.db.prepare(`SELECT id,title,body,title_en,body_en,url,at,read_at,kind,ref_type,ref_code FROM notifications WHERE user_id=?${un ? ' AND read_at IS NULL' : ''}${before ? ' AND id<?' : ''} ORDER BY id DESC LIMIT ${lim + 1}`).all(...[u.id].concat(before ? [before] : []));
+      // 2026-12-15 (قرار محمد): النص بيتبعت {ar,en} — الترجمة مش على العميل
+      const rows = _rows.map((r) => Object.assign({}, r, { title_i18n: { ar: r.title, en: r.title_en || r.title }, body_i18n: { ar: r.body, en: r.body_en || r.body } }));
       const more = rows.length > lim; if (more) rows.pop(); return send(res, 200, { unread: unread(u), items: rows, more }), true; }
     if (p[1]) throw nf();
-    return send(res, 200, { unread: unread(u), items: D.db.prepare('SELECT id,title,body,url,at,read_at,kind,ref_type,ref_code FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 40').all(u.id), push_key: keys().public, devices: D.db.prepare('SELECT COUNT(*) c FROM push_subs WHERE user_id=?').get(u.id).c, fcm: FCM.enabled, fcm_devices: FCM.count(u.id) }), true; }
+    const _last = D.db.prepare('SELECT id,title,body,title_en,body_en,url,at,read_at,kind,ref_type,ref_code FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 40').all(u.id).map((r) => Object.assign({}, r, { title_i18n: { ar: r.title, en: r.title_en || r.title }, body_i18n: { ar: r.body, en: r.body_en || r.body } }));
+    return send(res, 200, { unread: unread(u), items: _last, push_key: keys().public, devices: D.db.prepare('SELECT COUNT(*) c FROM push_subs WHERE user_id=?').get(u.id).c, fcm: FCM.enabled, fcm_devices: FCM.count(u.id) }), true; }
   if (method !== 'POST') throw nf(); const b = await readBody(req);
   if (p[1] === 'read') { const now = D.now(); if (b.all) D.db.prepare('UPDATE notifications SET read_at=? WHERE user_id=? AND read_at IS NULL').run(now, u.id); else D.db.prepare('UPDATE notifications SET read_at=? WHERE user_id=? AND id=? AND read_at IS NULL').run(now, u.id, +b.id || 0); return send(res, 200, { ok: true, unread: unread(u) }), true; }
   if (p[1] === 'subscribe') { const ep = String(b.endpoint || ''); const k = b.keys || {}; if (ep.length > 1000 || !endpointOk(ep)) throw bad('عنوان الإشعارات غير مدعوم'); if (unb(k.p256dh).length !== 65 || unb(k.auth).length < 16 || unb(k.auth).length > 32) throw bad('بيانات الاشتراك غير صحيحة');
@@ -125,6 +182,26 @@ function driverAssigned(code, o, actor) { return safe(() => {
   const from = String((o && o.from_place) || ''), to = String((o && o.to_place) || '');
   const day = String((o && (o.start_date || o.date)) || '').slice(0, 10);
   return notify(ids, { title: 'نقلة جديدة عليك', body: `النقلة ${code}${from ? ' من ' + from : ''}${to ? ' إلى ' + to : ''}${day ? ' — ' + day : ''}. افتح التطبيق للتفاصيل.`, url: '/driver/', tag: 'drv-assign-' + code, type: 'trip', kind: 'trip', ref_type: 'operations', ref_code: code });
+}); }
+// إشعار الشريك (العميل والمورد) بنقلة جديدة أو إسناد سائق — نفس نمط driverAssigned.
+// المستلمون: حسابات البوابة النشطة للطرفين، من غير اللي عمل الحركة نفسه.
+function tripParty(code, o, actor) { return safe(() => {
+  if (!o || !code) return 0;
+  const from = String(o.from_place || ''), to = String(o.to_place || '');
+  const day = String(o.start_date || o.date || '').slice(0, 10);
+  const body = `النقلة ${code}${from ? ' من ' + from : ''}${to ? ' إلى ' + to : ''}${day ? ' — ' + day : ''}.`;
+  const bodyEn = `Trip ${code}${from ? ' from ' + from : ''}${to ? ' to ' + to : ''}${day ? ' — ' + day : ''}.`;
+  let sent = 0;
+  const targets = [[o.client, '/client/#/operations'], [o.supplier, '/supplier/#/operations']];
+  for (const t of targets) {
+    const partyCode = String(t[0] || '').trim();
+    if (!partyCode) continue;
+    let ids = party(partyCode);
+    if (actor && actor.id) ids = ids.filter(id => id !== actor.id);
+    if (!ids.length) continue;
+    sent += notify(ids, { title: 'نقلة جديدة', title_en: 'New trip', body, body_en: bodyEn, url: t[1], tag: 'party-trip-' + code, type: 'trip', kind: 'trip', ref_type: 'operations', ref_code: code });
+  }
+  return sent;
 }); }
 const PAY_TYPES = ['تحصيل من عميل', 'سداد لمورد'];
 function payment(code, row, actor) { return safe(() => {
@@ -287,4 +364,6 @@ function offerTask(ev, code, row, actor) { return safe(() => {
   const tk = D.insert('tasks', { title: title.slice(0, 200), assignee, status: 'جديدة', priority, kind: 'مخرج', scope: 'شغل', related: code, party: cli || null, link_state: 'مرتبط تلقائي', details: details.slice(0, 600), requested_by: (actor && actor.username) || 'system', needs_approval: 'لا' }, 'system');
   taskAssigned(tk, { title: title.slice(0, 200), assignee }, null);
   return tk; }); }
-module.exports = { driverAssigned, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM };
+module.exports = { driverAssigned, tripParty, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM };
+// للاختبار فقط
+module.exports.__vapidKeys = keys;

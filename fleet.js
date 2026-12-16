@@ -73,8 +73,10 @@ function timeline(op){
     out.push({at:r.event_at, what:STAGE_NAME[+r.stage]||('مرحلة '+r.stage), key:'stage', params:{stage:+r.stage}, by:r.by_user||null, role:r.by_role||null, approx:!!r.approx, note:r.reason||null}); }catch(e){}
   try{ for(const r of D.db.prepare("SELECT at,user,action,detail FROM audit WHERE entity='operations' AND code=? ORDER BY id").all(op.code)){
     let d={}; try{ d=JSON.parse(r.detail||'{}')||{}; }catch(e){}
-    if(r.action==='update' && d.status) out.push({at:r.at, what:'الحالة: '+d.status, key:'status_changed', params:{status:d.status}, by:r.user||null, role:null, approx:false, note:null});
+    if((r.action==='update'||r.action==='op_cancel') && d.status) out.push({at:r.at, what:'الحالة: '+d.status, key:'status_changed', params:{status:d.status}, by:r.user||null, role:null, approx:false, note:null});
     else if(r.action==='create') out.push({at:r.at, what:'إنشاء الرحلة', key:'created', params:{}, by:r.user||null, role:null, approx:false, note:null}); } }catch(e){}
+  try{ const EV={driver_accept:'السواق قبل الرحلة',driver_reject:'السواق رفض الرحلة',owner_accept:'المالك وافق على الرحلة',owner_reject:'المالك رفض الرحلة',accept:'قبول',reject:'رفض',pod:'إثبات تسليم',close:'إقفال'};
+    for(const r of require('./pflow').listFor({op:op.code, limit:50})) out.push({at:r.at, what:(EV[r.kind]||r.kind), key:'event', params:{kind:r.kind}, by:r.by_user||null, role:r.by_role||null, approx:false, note:r.note||null}); }catch(e){}
   out.sort((a,b)=>(Date.parse(a.at)||0)-(Date.parse(b.at)||0));
   return out.slice(-50);
 }

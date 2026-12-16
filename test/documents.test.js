@@ -9,8 +9,15 @@ const zlib = require('node:zlib');
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = 3800 + Math.floor(Math.random() * 900);
-const BASE = `http://127.0.0.1:${PORT}`;
-const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'docstore-test-'));
+// على استضافة الـSSH ده الاتصال على 127.0.0.1 بيترفض رغم إن السيرفر شغال، فبنجرب العناوين المحلية الأخرى لو الأول فشل
+let BASE = `http://127.0.0.1:${PORT}`;
+const HOSTS = ['127.0.0.1'].concat(Object.values(os.networkInterfaces()).flat().filter((i) => i.family === 'IPv4' && !i.address.startsWith('127.')).map((i) => i.address).slice(0, 3));
+// حارس البيئة (envguard) بيرفض أي بيانات خارج بيئة معروفة، وdb.js بيرفض /tmp. فالاختبار بيشتغل كتدريب (drill):
+// لازم يتشغل من نسخة من الكود جوه domains/test.diziel.app/ والبيانات المؤقتة بتتعمل في restore-drill-<اسم> + ملف .drill.
+const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
+const DATA = path.join(DRILL_ROOT, 'restore-drill-doctest-' + Math.random().toString(36).slice(2, 8));
+if (!ROOT.startsWith(DRILL_ROOT + '/')) { console.log('SKIP: شغّل الاختبار من نسخة الكود جوه ' + DRILL_ROOT + ' (مش من ' + ROOT + ')'); process.exit(2); }
+fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(path.join(DATA, '.drill'), '');
 const PW = 'testpass123';
 
 let pass = 0, fail = 0;
@@ -66,7 +73,8 @@ async function upload(j, name, buf, extra = {}) {
   let up = false;
   for (let i = 0; i < 60; i++) {
     await new Promise((r) => setTimeout(r, 300));
-    try { const r = await fetch(BASE + '/api/health'); if (r.ok) { up = true; break; } } catch {}
+    for (const h of HOSTS) { try { const r = await fetch(`http://${h}:${PORT}/api/health`); if (r.ok) { BASE = `http://${h}:${PORT}`; up = true; break; } } catch {} }
+    if (up) break;
   }
   if (!up) die('السيرفر ما قامش');
 
@@ -75,10 +83,14 @@ async function upload(j, name, buf, extra = {}) {
     const A = jar();
     let r = await call(A, 'POST', '/api/login', { json: { username: 'admin', password: PW } });
     ok(r.status === 200 && (r.data.ok || r.data.user || true), 'login admin', r.data);
+    // بوابة مرجع المهمة (task_ref_guard) بتقفل أي تعديل من غير مهمة. الاختبار بيختبر المستندات مش البوابة، فبنقفلها في قاعدة التدريب المؤقتة بس
+    { const { DatabaseSync } = require('node:sqlite'); const tdb = new DatabaseSync(path.join(DATA, 'app.db')); tdb.exec('PRAGMA busy_timeout=8000'); tdb.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('task_ref_guard','\"off\"')").run();
+      // مستند النقلة بيظهر بس لو النقلة نفسها موجودة وغير تجريبية ولا مؤرشفة (عزل مستندات النقلة)، فبنزرع نقلة WB-1042
+      tdb.prepare("INSERT OR IGNORE INTO operations(code,is_test,is_archived) VALUES('WB-1042',0,0)").run(); tdb.close(); }
 
     console.log('2) الأقسام الافتراضية');
     r = await call(A, 'GET', '/api/documents/sections');
-    ok(r.status === 200 && r.data.sections.length === 9, '9 أقسام', r.data && r.data.sections && r.data.sections.length);
+    ok(r.status === 200 && r.data.sections.length === 10, '10 أقسام', r.data && r.data.sections && r.data.sections.length);
     ok(r.data.sections.some((s) => s.key === 'official' && s.title === 'الورق الرسمي'), 'قسم الورق الرسمي موجود');
     ok(['waybill', 'pod', 'shipment_photos', 'truck_driver'].every((k) => r.data.sections.some((s) => s.key === k)), 'أقسام النقلة موجودة');
     ok(r.data.sections.find((s) => s.key === 'official').upload_roles.join(',') === 'admin,operations', 'الرفع في الورق الرسمي للأدمن والأوبريشن');
@@ -153,7 +165,7 @@ async function upload(j, name, buf, extra = {}) {
     ok(res.status === 401, 'بدون جلسة = 401');
 
     console.log('9) الصلاحيات: مستخدم سيلز');
-    r = await call(A, 'POST', '/api/users', { json: { username: 'sales1', name: 'سيلز تجريبي', role: 'sales', password: 'salespass1', email: 'sales1@example.com', account_password: PW } });
+    r = await call(A, 'POST', '/api/users', { json: { username: 'sales1', name: 'سيلز تجريبي', role: 'sales', password: 'salespass1', email: 'sales1@example.com', phone: '01012345678', account_password: PW } });
     ok(r.status === 200, 'إنشاء مستخدم سيلز', r.data);
     const S = jar();
     r = await call(S, 'POST', '/api/login', { json: { username: 'sales1', password: 'salespass1' } });
@@ -239,7 +251,7 @@ async function upload(j, name, buf, extra = {}) {
     ok(r.status === 403, 'السيلز مايعدّلش في العقود', r.data);
     r = await call(S, 'DELETE', '/api/documents/' + salesInvoice);
     ok(r.status === 403, 'الحذف أدمن بس (السيلز مرفوض)', r.data);
-    r = await call(A, 'POST', '/api/users', { json: { username: 'ops1', name: 'أوبريشن تجريبي', role: 'operations', password: 'opspass1', email: 'ops1@example.com', account_password: PW } });
+    r = await call(A, 'POST', '/api/users', { json: { username: 'ops1', name: 'أوبريشن تجريبي', role: 'operations', password: 'opspass1', email: 'ops1@example.com', phone: '01112345678', account_password: PW } });
     ok(r.status === 200, 'إنشاء مستخدم أوبريشن', r.data);
     const O = jar();
     r = await call(O, 'POST', '/api/login', { json: { username: 'ops1', password: 'opspass1' } });
@@ -259,11 +271,13 @@ async function upload(j, name, buf, extra = {}) {
     ok(r.status === 200 && r.data.doc.shipment_ref === 'WB-9999', 'صورة شحنة برقم بوليصة اتخزنت', r.data && r.data.doc && r.data.doc.shipment_ref);
     const bigPng = Buffer.alloc(33); Buffer.from('89504e470d0a1a0a', 'hex').copy(bigPng, 0);
     bigPng.writeUInt32BE(3000, 16); bigPng.writeUInt32BE(2000, 20);
-    r = await upload(A, 'صورة كبيرة.png', Buffer.concat([bigPng, Buffer.alloc(200, 1)]), { 'x-doc-shipment': 'WB-1' });
-    ok(r.status === 413 && r.data.code === 'image_too_big', 'صورة أكبر من 1600 بكسل مرفوضة', r.data);
+    // قرار محمد 7/12: الأصل بيتخزن بالبايت زي ما اترفع (مفيش رفض بالمقاس)، والمعاينة المضغوطة نسخة إضافية
+    const bigBuf = Buffer.concat([bigPng, Buffer.alloc(200, 1)]);
+    r = await upload(A, 'صورة كبيرة.png', bigBuf, { 'x-doc-shipment': 'WB-1' });
+    ok(r.status === 200 && Number(r.data.doc.orig_size || r.data.doc.size) === bigBuf.length, 'صورة أكبر من 1600 بكسل بتتخزن أصل بالبايت', r.data && r.data.doc && [r.data.doc.size, r.data.doc.orig_size]);
     const heavy = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(500 * 1024, 7)]);
     r = await upload(A, 'صورة تقيلة.jpg', heavy, { 'x-doc-shipment': 'WB-1' });
-    ok(r.status === 413 && r.data.code === 'image_too_big', 'صورة أكبر من 400 كيلو مرفوضة', r.data);
+    ok(r.status === 200 && Number(r.data.doc.orig_size || r.data.doc.size) === heavy.length, 'صورة أكبر من 400 كيلو بتتخزن أصل بالبايت', r.data && r.data.doc && [r.data.doc.size, r.data.doc.orig_size]);
 
     console.log('');
     console.log(`النتيجة: ${pass} نجح، ${fail} فشل`);

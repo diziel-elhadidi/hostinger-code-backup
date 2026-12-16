@@ -91,8 +91,8 @@ function opWarnings(op, today) {
   if (!op.driver) out.push({ kind: 'no_driver', text: 'الشحنة من غير سائق' });
   if (op.driver) {
     const d = D.db.prepare('SELECT code, name, license_exp FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND code=?').get(String(op.driver));
-    if (d && d.license_exp && dayOf(d.license_exp) < (today || new Date().toISOString().slice(0, 10))) out.push({ kind: 'driver_license', text: `رخصة السائق ${d.name || d.code} منتهية (${dayOf(d.license_exp)})` });
-    if (d && !d.license_exp) out.push({ kind: 'driver_license_none', text: `السائق ${d.name || d.code} من غير تاريخ انتهاء رخصة` });
+    if (d && d.license_exp && dayOf(d.license_exp) < (today || new Date().toISOString().slice(0, 10))) out.push({ kind: 'driver_license', text: `رخصة ${require('./notifytext').cleanName(d.name || '') || 'السائق'} منتهية (${dayOf(d.license_exp)})` });
+    if (d && !d.license_exp) out.push({ kind: 'driver_license_none', text: `${require('./notifytext').cleanName(d.name || '') || 'السائق'} من غير تاريخ انتهاء رخصة` });
   }
   const seen = new Set(); for (const code of [...new Set([op.from_place_id, op.to_place_id].filter(Boolean))]) for (const w of placeWarnings(code, today)) { const k = w.kind + '|' + w.text; if (!seen.has(k)) { seen.add(k); out.push(w); } }   // نفس المكان في التحميل والتنزيل = تحذير واحد
   return out;

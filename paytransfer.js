@@ -260,8 +260,8 @@ function reject(u, id, b, bad, nf) {
 }
 
 // ---------- المسارات ----------
-const ACC_ROLES = ['admin', 'executive', 'accountant', 'acc_mgr'];
-const SEE_ROLES = ['admin', 'executive', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'];
+const ACC_ROLES = require('./moneyroles').TRANSFER_APPROVE;
+const SEE_ROLES = require('./moneyroles').TRANSFER_SEE;
 
 function clientPermsOk(u) {
   let p = {};

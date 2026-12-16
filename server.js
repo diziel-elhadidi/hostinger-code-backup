@@ -531,7 +531,7 @@ function prepare(e, input, u, existing, opts = {}) {
   }
   if (e === 'trucks') {
     { try { if (full.head_plate) { const _ps = require('./identity').plateShape(full.head_plate); out.plate_needs_review = _ps.needs_review ? 'نعم' : 'لا'; if (_ps.needs_review) D.audit(u && u.username, 'truck_plate_review', 'trucks', existing ? existing.code : (out.code || ''), { plate: String(full.head_plate), letters: _ps.letters, digits: _ps.digits, other: _ps.other }); } } catch (e0) {} }
-    for (const k of ['head_plate']) { const dup = comp.R.trucks.find(t => t.head_plate && full[k] && t.head_plate.replace(/\s/g, '') === String(full[k]).replace(/\s/g, '') && (!existing || t.code !== existing.code)); if (dup) throw bad(`لوحة الرأس موجودة بالفعل (${dup.code})`); }
+    // S26 (2026-12-16): فحص تكرار اللوحة العام اتشال — القرار الوحيد لتكرار اللوحة عند identity.check (على مستوى المشغّل، 409 PLATE_DUPLICATE_OPERATOR)
     if (full.owner1 && full.owner1 === full.owner2) throw bad('المالك 1 والمالك 2 لازم يكونوا مختلفين');
     // 2026-12-15 (قاعدة محمد): ممنوع تسجيل عربية على مالك من غير تليفون + بطاقة رقم قومي + تطابق اسم الرخصة
     { const _OG = require('./ownergate'); const _g = _OG.checkPayload(full);
@@ -1110,7 +1110,10 @@ async function apiInner(req, res, url) {
       r = EKm.applyCallback({ payload: body, secret, expectedAmount: linkOk ? Number(link.amount) : null, mismatchPolicy: 'flag',
         store: { has: (rf) => !!D.db.prepare('SELECT 1 FROM bol_payments WHERE ref=?').get(rf),
           insert: (row) => { const t = D.now(); D.db.prepare('INSERT INTO bol_payments(bol_id,operation,amount,fee,cur,paid_at,ref,status,payer,in_channel_id,out_channel_id,note,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(row.bol_id, row.operation, row.amount, row.fee == null ? null : row.fee, row.cur, row.paid_at, row.ref, row.status, row.payer, row.in_channel_id, row.out_channel_id, row.note, row.created_by, t); } } });
-    } catch (e) { D.audit('easykash', 'payment_callback_error', 'bol_payments', refStr || null, { code: e && e.code || 'ERR', ip }); return send(res, 200, { ok: false, code: (e && e.code) || 'ERR' }), true; }
+    } catch (e) { D.audit('easykash', 'payment_callback_error', 'bol_payments', refStr || null, { code: e && e.code || 'ERR', ip });
+      // M4 (2026-12-16): callback موقّع ما اتطبقش = 5xx (المزوّد يعيد المحاولة) + تنبيه فوري للمراجعة. 200 بقى للنجاح (أو حالة غير PAID) بس.
+      try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff(['acc_mgr', 'admin', 'executive']), { title: 'دفعة EasyKash موقّعة ما اتطبقتش', body: 'المرجع ' + String(refStr || '—') + ' · الخطأ ' + String((e && e.code) || 'ERR') + ' — راجع الدفعة يدويًا (المزوّد هيعيد المحاولة).', url: '/staff/#/payments', tag: 'ekcb-' + String(refStr || 'x') })); } catch (e2) {}
+      return send(res, 500, { ok: false, code: (e && e.code) || 'ERR', retry: true }), true; }
     if (r && r.applied) {   // callback_alloc: توزيع بالترتيب + تعليم الجزئي. الزيادة عن المتبقي = رصيد دائن للعميل (من غير خصم تلقائي)
           try {
             const bl = parsed ? D.db.prepare('SELECT id,bol_no,snapshot FROM bols WHERE id=?').get(parsed.bolId) : null; let sn = {}; try { sn = JSON.parse((bl && bl.snapshot) || '{}'); } catch (e) { sn = {}; }
@@ -1400,6 +1403,8 @@ async function apiInner(req, res, url) {
     if (p[1] === 'quote' && method === 'POST') {
       if (!staff) { if (!cfg.enabled || !cfg.public_on) throw nf('الحاسبة غير متاحة حالياً'); if (TR.tooMany('quote|' + ip, 40)) throw new HttpErr(429, 'محاولات كثيرة، انتظر دقيقة'); }
       const b = await readBody(req, staff ? 200000 : 5000); const use = staff && EX.isMgr(usr) && b.draft ? PR.clean(b.draft, bad) : cfg;   // الإدارة تجرّب الشرائح قبل الحفظ
+      // S8 (2026-12-16): للعميل (مش الستاف) المسافة بتتحسب من المسار سيرفر-سايد لما المكانين معروفين؛ km اللي جاي من الطلب بيتسجل كمرجع بس ومبيتحسبش بيه.
+      if (!staff && b && b.from && b.to) { try { const _dd = PR.distance(use, b.from, b.to); if (_dd && _dd.km > 0 && b.km !== undefined && b.km !== null && b.km !== '') { b.km_client = b.km; delete b.km; } } catch (e) {} }
       const q = PR.quote(use, b, bad); if (staff) return send(res, 200, q); let upd = null; try { upd = (D.db.prepare("SELECT at FROM audit WHERE action='pricing' ORDER BY id DESC LIMIT 1").get() || {}).at || null; } catch (e) {} return send(res, 200, Object.assign(PR.publicQuote(cfg, q), { updated: upd }));
     }
     if (!usr) throw new HttpErr(401, 'سجّل الدخول'); if (!staff) throw forbid();

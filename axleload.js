@@ -28,9 +28,10 @@ const PARAMS = {
 // أساس الغرامة إعداد في النظام (مش رقم مدفون): over_legal = من أول طن فوق الحد · over_grace = من أول طن فوق السماح المجاني
 const FINE_BASE_KEY = 'fine_base_mode';
 const FINE_BASE_MODES = ['over_legal', 'over_grace'];
-function fineBaseMode() {
-  try { const v = String(D.getSettings()[FINE_BASE_KEY] || 'over_legal'); return FINE_BASE_MODES.indexOf(v) >= 0 ? v : 'over_legal'; } catch (e) { return 'over_legal'; }
-}
+// 2026-12-15 (قرار محمد): الأساس over_legal — كل طن فوق الحد. over_grace اتلغى ومش بيتقرا خلاص.
+// 2026-12-15 (قرار محمد النهائي): الأساس over_legal — الغرامة على كل طن فوق الحد، وإعفاء كامل لو الزيادة ≤ ٥٪.
+// الإعداد القديم fine_base_mode اتلغى ومش بيتقرا — مفيش إعدادين متعارضين في النظام.
+function fineBaseMode() { return 'over_legal'; }
 const FINE_BASE = 'over_legal';   // الافتراضي — القراءة الفعلية من الإعداد في كل حساب
 const LADDER = [
   { band: 'ok', label: 'داخل الحد', note: 'مسموح' },
@@ -97,41 +98,64 @@ function ofTruck(truckCode) {
   try { const t = D.getRow('trucks', String(truckCode || '')); return t ? resolve(t.axle_config) : null; } catch (e) { return null; }
 }
 function seqText(cfg) { return cfg && cfg.axles ? cfg.axles.join(' + ') : ''; }
-function check(cfg, weight, limitOverride) {
-  const w = weight == null || weight === '' ? null : Number(weight);
-  if (!cfg || w == null || !isFinite(w) || w <= 0) return null;
-  const r2 = (n) => Math.round(n * 100) / 100;
-  const limit = Number(limitOverride != null && limitOverride > 0 ? limitOverride : (cfg.effective_tons != null ? cfg.effective_tons : cfg.printed_tons));
-  const allowPct = Number(PARAMS.allow_pct.value), gracePct = Number(PARAMS.grace_pct.value), blockPct = Number(PARAMS.block_pct.value), fee = Number(PARAMS.fine_egp_per_ton.value);
-  const grace_limit = r2(limit * (1 + gracePct / 100));
-  const limit_after_allowance = r2(limit * (1 + allowPct / 100));
-  const blockLimit = r2(limit * (1 + Math.max(blockPct, allowPct) / 100));
-  const excess_over_legal = r2(w - limit);                        // فوق الحد القانوني
-  const excess_over_grace = r2(w - grace_limit);                  // فوق السماح المجاني
-  const _mode = fineBaseMode();
-  const fine_base = _mode === 'over_grace' ? excess_over_grace : excess_over_legal;
-  const pct = r2((w - limit) / limit * 100);
-  let tare = null; try { const p = payloadFor(cfg); tare = p && p.tare_tons != null ? Number(p.tare_tons) : null; } catch (e) { tare = null; }
-  const net_payload = tare == null ? null : r2(limit_after_allowance - tare);
-  const fee_egp = fine_base > 0 ? Math.round(fine_base * fee) : 0;
+// محرّك واحد للسلّم والغرامة (2026-12-15، قرار محمد): الأساس over_legal — الغرامة على كل طن فوق الحد،
+// وإعفاء كامل لو الزيادة ≤ ٥٪. الإعفاء مش شريحة بتتخصم: لو عدّى ٥٪ بيدفع على كل الزيادة.
+// السقف ٣٠٪ (قرار ٤٤٠/٢٠١٩ المنشور) — فوقه منع، مش غرامة.
+function assess(weightKg, limitKg) {
+  const r2 = (n) => Math.round(Number(n || 0) * 100) / 100;
+  const w = Number(weightKg), lim = Number(limitKg);
+  if (!(w > 0) || !(lim > 0)) return null;
+  const allowPct = Number(PARAMS.allow_pct.value), gracePct = Number(PARAMS.grace_pct.value), feePerTon = Number(PARAMS.fine_egp_per_ton.value);
+  const grace_limit_kg = r2(lim * (1 + gracePct / 100));
+  const block_limit_kg = r2(lim * (1 + allowPct / 100));
+  const over_kg = r2(w - lim);
+  const over_pct = Math.round((over_kg / lim) * 10000) / 100;
   let band = 'ok';
-  if (w > blockLimit) band = 'block'; else if (w > grace_limit) band = 'fine'; else if (w > limit) band = 'grace';
-  const msg = band === 'ok' ? 'داخل الحد القانوني (' + limit + ' طن)'
-    : band === 'grace' ? 'زيادة ' + pct + '% عن الحد (' + limit + ' طن) — لحد ' + gracePct + '% مسموح بدون غرامة'
-      : band === 'fine' ? 'زيادة ' + pct + '% عن الحد (' + limit + ' طن) — مسموح لحد ' + allowPct + '% فوق الحد، والغرامة ' + fee_egp + ' جنيه (' + fine_base + ' طن × ' + fee + ')'
-        : 'زيادة ' + pct + '% عن الحد (' + limit + ' طن) — فوق السماح (' + allowPct + '%): ممنوع، دراسة فنية + ضريبة قيمة مضافة على الزيادة + عقوبة تأديبية';
-  return { band, limit, grace_limit, limit_after_allowance, block_limit: blockLimit, allow_pct: allowPct, grace_pct: gracePct, weight: w,
-    excess_over_legal, excess_over_grace, fine_base: fine_base > 0 ? fine_base : 0, fine_base_kind: _mode, fee_egp, fee_per_ton: fee,
-    net_payload, tare_tons: tare, pct, msg: msg + (cfg.verified ? '' : ' (الحد مؤقت — تعارض في المصدر لحد ما يتأكد)'), config: cfg.code, verified: !!cfg.verified, provisional: !cfg.verified };
+  if (over_pct > allowPct) band = 'block'; else if (over_pct > gracePct) band = 'fine'; else if (over_kg > 0) band = 'grace';
+  const over_tons = r2(Math.max(0, over_kg) / 1000);
+  const grace_tons = r2((grace_limit_kg - lim) / 1000);
+  // الأساس over_legal (قرار محمد): الغرامة على كل الزيادة من أول طن فوق الحد — الإعفاء حالة كاملة مش شريحة بتتخصم.
+  const mode = 'over_legal';
+  const fine_tons = band === 'fine' ? over_tons : 0;
+  const fee_egp = band === 'fine' ? Math.round(fine_tons * feePerTon * 100) / 100 : 0;
+  return { band, weight_kg: w, limit_kg: lim, grace_limit_kg, block_limit_kg, over_kg, over_pct, over_tons, grace_tons, fine_tons, fee_egp, fee_per_ton: feePerTon, fine_base: mode, grace_pct: gracePct, allow_pct: allowPct };
+}
+
+function check(cfg, weight, limitOverride, tareTonsOverride) {
+  const cargoT = weight == null || weight === '' ? null : Number(weight);
+  if (!cfg || cargoT == null || !isFinite(cargoT) || cargoT <= 0) return null;
+  const r2 = (n) => Math.round(Number(n || 0) * 100) / 100;
+  const limitT = Number(limitOverride != null && limitOverride > 0 ? limitOverride : (cfg.effective_tons != null ? cfg.effective_tons : cfg.printed_tons));
+  if (!(limitT > 0)) return null;
+  let tareT = tareTonsOverride != null && Number(tareTonsOverride) > 0 ? Number(tareTonsOverride) : null;
+  if (tareT == null) { try { const p = payloadFor(cfg); tareT = p && p.tare_tons != null ? Number(p.tare_tons) : null; } catch (e) { tareT = null; } }
+  const base = { config: cfg.code, verified: !!cfg.verified, provisional: !cfg.verified, limit: limitT, cargo_tons: r2(cargoT), tare_tons: tareT == null ? null : r2(tareT) };
+  if (tareT == null) return Object.assign(base, { band: 'no_tare', gross_tons: null, fee_egp: 0, pct: null, msg: 'مفيش وزن فارغ للعربية — من غير الفارغ مش بنعرف الحمولة المسموحة. سجّل الوزن الفارغ.' });
+  const grossT = r2(tareT + cargoT);
+  const a = assess(Math.round(grossT * 1000), Math.round(limitT * 1000));
+  const msg = a.band === 'ok' ? 'داخل الحد القانوني (' + limitT + ' طن إجمالي، الحمولة المسموحة ' + r2(limitT - tareT) + ' طن)'
+    : a.band === 'grace' ? 'زيادة ' + a.over_pct + '% عن الحد (' + limitT + ' طن) — لحد ' + a.grace_pct + '% مسموح بدون غرامة'
+      : a.band === 'fine' ? 'زيادة ' + a.over_pct + '% عن الحد (' + limitT + ' طن) — الغرامة ' + a.fee_egp + ' جنيه (' + a.over_tons + ' طن × ' + a.fee_per_ton + ')'
+        : 'زيادة ' + a.over_pct + '% عن الحد (' + limitT + ' طن) — فوق السقف المسموح (' + a.allow_pct + '%): ممنوع التحرك، قلّل الحمولة أو غيّر العربية';
+  return Object.assign(base, {
+    band: a.band, gross_tons: grossT, pct: a.over_pct,
+    grace_limit: r2(limitT * (1 + a.grace_pct / 100)), limit_after_allowance: r2(limitT * (1 + a.allow_pct / 100)), block_limit: r2(limitT * (1 + a.allow_pct / 100)),
+    allow_pct: a.allow_pct, grace_pct: a.grace_pct, weight: grossT,
+    excess_over_legal: r2(a.over_kg / 1000), excess_over_grace: r2((a.over_kg - (a.grace_limit_kg - a.limit_kg)) / 1000),
+    fine_base: a.fine_tons, fine_base_kind: a.fine_base, fee_egp: a.fee_egp, fee_per_ton: a.fee_per_ton,
+    net_payload: r2(limitT - tareT), msg: msg + (cfg.verified ? '' : ' (الحد مؤقت — تعارض في المصدر لحد ما يتأكد)')
+  });
 }
 
 function gateOp(full, u, bad) {
   if (!full || !full.truck) return null;
   const cfg = ofTruck(full.truck); if (!cfg) return null;
   const _tk = (() => { try { return D.getRow('trucks', String(full.truck)); } catch (e) { return null; } })();
-  const _pl = _tk && Number(_tk.payload_tons) > 0 ? Number(_tk.payload_tons) : null;
+  // الحد الإجمالي من الرخصة (كجم ← طن). payload_tons حمولة مش حد إجمالي — مينفعش تتحط مكان الحد.
+  const _pl = _tk && Number(_tk.gross_kg) > 0 ? Number(_tk.gross_kg) / 1000 : null;
+  const _tare = _tk && Number(_tk.empty_kg) > 0 ? Number(_tk.empty_kg) / 1000 : null;
   const w = full.tons != null && full.tons !== '' ? full.tons : full.load_weight;
-  const c = check(cfg, w, _pl); if (!c) return null;
+  const c = check(cfg, w, _pl, _tare); if (!c) return null;
   const who = (u && u.username) || 'system';
   if (c.band === 'block') {
     try { D.audit(who, 'axle_overload_block', 'operations', full.code || '', { truck: full.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { }
@@ -145,8 +169,9 @@ function gateWeigh(op, weight, me, bad) {
   if (!op || !op.truck) return null;
   const cfg = ofTruck(op.truck); if (!cfg) return null;
   const _tk = (() => { try { return D.getRow('trucks', String(op.truck)); } catch (e) { return null; } })();
-  const _pl = _tk && Number(_tk.payload_tons) > 0 ? Number(_tk.payload_tons) : null;
-  const c = check(cfg, weight, _pl); if (!c) return null;
+  const _pl = _tk && Number(_tk.gross_kg) > 0 ? Number(_tk.gross_kg) / 1000 : null;
+  const _tare = _tk && Number(_tk.empty_kg) > 0 ? Number(_tk.empty_kg) / 1000 : null;
+  const c = check(cfg, weight, _pl, _tare); if (!c) return null;
   if (c.band === 'block') {
     try { D.audit(me, 'axle_overload_block', 'operations', op.code || '', { side: 'weigh', truck: op.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { }
     throw bad('وزن ' + c.weight + ' طن فوق الحد القانوني للعربية (' + c.limit + ' طن) بـ' + c.pct + '% — فوق ' + PARAMS.block_pct.value + '% ممنوع التحميل. نزّل الوزن لحد ' + c.limit_after_allowance + ' طن أو غيّر العربية.');
@@ -179,9 +204,25 @@ function payloadFor(row) {
   const allowed = Math.round(per.reduce((a, b) => a + Math.max(0, b), 0) * 100) / 100;
   return { payload_allowed: Math.max(0, allowed), tare_tons: t.tons, tare_source: t.source, tare_estimate: t.estimate, axle_payload: per, impossible: limit <= t.tons };
 }
+
+// عدّاد تغطية بيانات الأسطول (2026-12-15، طلب محمد): كام عربية من كام بياناتها كاملة للتحقق من الحد.
+// بيتحسب من القاعدة في كل نداء — بيتحدّث لوحده مع أي تعديل على كارت العربية.
+function coverage() {
+  try {
+    const q = (s) => D.db.prepare(s).get().c;
+    const total = q("SELECT COUNT(*) c FROM trucks WHERE COALESCE(is_archived,0)=0");
+    const cfg = q("SELECT COUNT(*) c FROM trucks WHERE COALESCE(is_archived,0)=0 AND axle_config IS NOT NULL AND axle_config <> ''");
+    const gross = q("SELECT COUNT(*) c FROM trucks WHERE COALESCE(is_archived,0)=0 AND gross_kg > 0");
+    const empty = q("SELECT COUNT(*) c FROM trucks WHERE COALESCE(is_archived,0)=0 AND empty_kg > 0");
+    const ready = q("SELECT COUNT(*) c FROM trucks WHERE COALESCE(is_archived,0)=0 AND empty_kg > 0 AND ((axle_config IS NOT NULL AND axle_config <> '') OR gross_kg > 0)");
+    const missing = Math.max(0, total - ready);
+    return { total, with_axle_config: cfg, with_gross_kg: gross, with_empty_kg: empty, ready, missing, pct: total ? Math.round((ready / total) * 1000) / 10 : 0, at: D.now() };
+  } catch (e) { return { total: 0, ready: 0, missing: 0, pct: 0, error: String(e && e.message || e).slice(0, 80) }; }
+}
+
 function meta() {
   const params = Object.fromEntries(Object.entries(PARAMS).map(([k, v]) => [k, { value: v.value, source: v.source, read_at: v.read_at, note: v.note }]));
-  return { fine_base_mode: fineBaseMode(), configs: all().map(r => ({ code: r.code, seq: r.seq, title: r.title, vehicle: r.vehicle, axles: r.axles, count: r.axle_count, tons: r.printed_tons, effective: r.effective_tons, provisional: !!r.provisional, physical_axles: physicalAxles(r.axles), payload_allowed: payloadFor(r).payload_allowed, limit_after_allowance: Math.round((r.effective_tons != null ? r.effective_tons : r.printed_tons) * (1 + PARAMS.allow_pct.value / 100) * 100) / 100, tare_tons: payloadFor(r).tare_tons, tare_source: payloadFor(r).tare_source, tare_estimate: payloadFor(r).tare_estimate, axle_payload: payloadFor(r).axle_payload, impossible: payloadFor(r).impossible, sum: r.axle_sum, verified: !!r.verified, note: r.note })), ladder: LADDER, rules: RULES, source: 'ملحق (أ) — بيان الحمولات المسموح المرور بها على شبكة الطرق والكباري', source_url: SOURCE_URL, source_read_at: SOURCE_READ_AT, params };
+  return { fine_base_mode: fineBaseMode(), coverage: coverage(), configs: all().map(r => ({ code: r.code, seq: r.seq, title: r.title, vehicle: r.vehicle, axles: r.axles, count: r.axle_count, tons: r.printed_tons, effective: r.effective_tons, provisional: !!r.provisional, physical_axles: physicalAxles(r.axles), payload_allowed: payloadFor(r).payload_allowed, limit_after_allowance: Math.round((r.effective_tons != null ? r.effective_tons : r.printed_tons) * (1 + PARAMS.allow_pct.value / 100) * 100) / 100, tare_tons: payloadFor(r).tare_tons, tare_source: payloadFor(r).tare_source, tare_estimate: payloadFor(r).tare_estimate, axle_payload: payloadFor(r).axle_payload, impossible: payloadFor(r).impossible, sum: r.axle_sum, verified: !!r.verified, note: r.note })), ladder: LADDER, rules: RULES, source: 'ملحق (أ) — بيان الحمولات المسموح المرور بها على شبكة الطرق والكباري', source_url: SOURCE_URL, source_read_at: SOURCE_READ_AT, params };
 }
 
 async function route(ctx) {
@@ -193,4 +234,4 @@ async function route(ctx) {
   return true;
 }
 
-module.exports = { PARAMS, FINE_BASE, FINE_BASE_KEY, FINE_BASE_MODES, fineBaseMode, check, optionNames,  ensure, all, labels, resolve, ofTruck, check, gateOp, gateWeigh, meta, route, LADDER, RULES, seqText, SEED };
+module.exports = { PARAMS, FINE_BASE, FINE_BASE_KEY, FINE_BASE_MODES, fineBaseMode, assess, check, coverage, optionNames,  ensure, all, labels, resolve, ofTruck, check, gateOp, gateWeigh, meta, route, LADDER, RULES, seqText, SEED };

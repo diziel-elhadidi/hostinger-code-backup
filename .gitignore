@@ -28,3 +28,6 @@ __pycache__/
 .tts-cache/
 .deployed-commit
 *.mp4
+# 2026-12-15 (قرار محمد): حزمة التطبيق المبنية 46 ميجا — أرتيفاكت نشر، مش كود. الجيت للكود.
+app-private/
+.testgate-token

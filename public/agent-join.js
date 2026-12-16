@@ -28,7 +28,7 @@
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || 'حصل خطأ، حاول تاني');
       if (j.need_email_otp) {   // مفيش جلسة قبل تأكيد الكود
-        phone = v.phone; otpNote.textContent = 'بعتنالك كود تأكيد على ' + (j.email || v.email) + '. اكتبه هنا لتفعيل الحساب.';
+        phone = v.phone; otpNote.textContent = 'بعتنالك كود تأكيد على ' + (j.email || v.email) + '. اكتبه هنا لتفعيل الحساب. لو الكود مش وصلك خلال دقيقتين، كلّم الشركة.';
         otp.hidden = false; otpCode.focus(); btn.textContent = 'سجّل كوكيل';
         return;
       }

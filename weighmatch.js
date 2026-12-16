@@ -25,7 +25,6 @@ const W = {
 const GATE = new Set([W.WAIT_CLIENT, W.CLIENT_REJ, W.WAIT_OPS, W.OPS_REJ]);   // حالات بتمنع القفل والفاتورة
 const KIND_LOAD = 'تذكرة ميزان — وزن التحميل';
 const KIND_UNLOAD = 'تذكرة ميزان — وزن التفريغ';
-const DEFAULT_TOL = 0.003;      // ٠٫٣٪ = ٩٠ كيلو على ٣٠ طن
 const TOL_MAX = 0.1;            // سقف منطقي ١٠٪ — حماية من غلطة إدخال
 const AUTO_HOURS = 24;
 const OPS_ROLES = ['operations', 'accountant', 'admin', 'executive'];
@@ -49,6 +48,8 @@ function ensure() {
     created_at TEXT, updated_at TEXT)`);
   const add = (tbl, cols) => { try { const have = new Set(D.db.prepare(`PRAGMA table_info("${tbl}")`).all().map(r => r.name));
     for (const c of cols) if (!have.has(c[0])) D.db.exec(`ALTER TABLE "${tbl}" ADD COLUMN "${c[0]}" ${c[1]}`); } catch (e) { console.error('weighmatch alter ' + tbl, e.message); } };
+  // 2026-12-15 18:02 (main): لحظة تثبيت السماحية على النقلة ومين ثبّتها
+  add('operations', [['weigh_tol_frozen_at', 'TEXT'], ['weigh_tol_frozen_by', 'TEXT'], ['weigh_tol_started_by', 'TEXT']]);
   add('operations', [['weigh_state', 'TEXT'], ['weigh_tol', 'REAL'], ['weigh_requested_at', 'TEXT'], ['weigh_client', 'TEXT'], ['weigh_client_at', 'TEXT'], ['weigh_client_by', 'TEXT'], ['weigh_client_note', 'TEXT'], ['weigh_ops', 'TEXT'], ['weigh_ops_at', 'TEXT'], ['weigh_ops_by', 'TEXT'], ['weigh_ops_note', 'TEXT'], ['weigh_auto_at', 'TEXT']]);
   add('offers', [['weigh_tol', 'REAL']]);
   add('operations', [['weigh_skip', 'TEXT'], ['weigh_skip_at', 'TEXT'], ['weigh_skip_by', 'TEXT']]);   // استثناء «مش محتاجة ميزان» بسبب مسجل
@@ -63,18 +64,18 @@ function ensure() {
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     operation TEXT NOT NULL, side TEXT NOT NULL, seq INTEGER,
     gross REAL, tare REAL, net REAL, photo INTEGER, at TEXT, by TEXT, created_at TEXT)`);
-  try { D.db.exec('CREATE INDEX IF NOT EXISTS weigh_parts_op ON weigh_parts(operation, side)'); } catch (e) {}
+  try { D.db.exec('CREATE INDEX IF NOT EXISTS weigh_parts_op ON weigh_parts(operation, side)'); } catch (e) { console.error('weigh index: ' + (e && e.message)); }
   add('weigh_parts', [['mode', 'TEXT']]);
   add('weigh_parts', [['units', 'INTEGER']]);   // عدد الوحدات المسجّل مع كل حتة وزن (اختياري) — قرار محمد ٩ ديسمبر ٢٠٢٦
   add('operations', [['load_units', 'INTEGER'], ['unload_units', 'INTEGER'], ['weigh_basis', 'TEXT']]);   // أساس المطابقة لكل نقلة: وزن / وحدات / الاتنين   // gross = صافي محسوب من قائم/فارغ، net = صافي متسجل من إيصال الميزان
   ready = true;
 }
-try { setImmediate(() => { try { ensure(); } catch (e) { console.error('weighmatch ensure', e.message); } }); } catch (e) {}
+try { setImmediate(() => { try { ensure(); } catch (e) { console.error('weighmatch ensure', e.message); } }); } catch (e) { console.error('weighmatch boot ' + (e && e.message)); }
 
 // النقلة بحقولها المحسوبة (العميل والأسماء جايين من العرض مش من جدول النقلات)
 function opRow(code) {
   const key = String(code || '').trim().toUpperCase();
-  try { const c = K.computeAll(); const o = c.maps.ops.get(key); if (o) return hydrate(o); } catch (e) {}
+  try { const c = K.computeAll(); const o = c.maps.ops.get(key); if (o) return hydrate(o); } catch (e) { console.error('weigh opRow compute fallback ' + key + ': ' + (e && e.message)); }
   const raw = D.db.prepare('SELECT * FROM operations WHERE code=?' + D.noTest('operations')).get(key);
   if (raw) hydrate(raw);
   return raw;
@@ -86,20 +87,27 @@ function hydrate(o) {
     if (o.client && !o.client_name) { const p = D.db.prepare('SELECT name FROM parties WHERE code=?').get(String(o.client)); o.client_name = (p && p.name) || ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     if (o.driver && !o.driver_name) { const d = D.db.prepare('SELECT name FROM drivers WHERE code=?').get(String(o.driver)); o.driver_name = (d && d.name) || ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     if (o.truck && !o.plate) { const t = D.db.prepare('SELECT head_plate FROM trucks WHERE code=?').get(String(o.truck)); o.plate = (t && t.head_plate) || ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
-  } catch (e) {}
+  } catch (e) { console.error('weigh hydrate ' + String(o && o.code) + ': ' + (e && e.message)); }
   return o;
 }
 const tkRow = (code) => D.db.prepare('SELECT * FROM weigh_tickets WHERE operation=?').get(String(code || '').trim().toUpperCase());
-const partsOf = (code, side) => { try { return D.db.prepare('SELECT * FROM weigh_parts WHERE operation=? AND side=? ORDER BY seq, id').all(String(code), side); } catch (e) { return []; } };
+// 2026-12-15 (main): حتت الوزن بيدخل مجموع الصافي وقت الحفظ — فشل القراءة يوقف الحفظ، مش يصفر الوزن.
+const partsOf = (code, side) => {
+  try { return D.db.prepare('SELECT * FROM weigh_parts WHERE operation=? AND side=? ORDER BY seq, id').all(String(code), side); }
+  catch (e) { throw Object.assign(new Error('مش قادر أقرا حتت الوزن للنقلة ' + String(code) + ': ' + String((e && e.message) || e)), { status: 500 }); }
+};
 const sumNet = (code, side) => r2(partsOf(code, side).reduce((a, x) => a + Number(x.net || 0), 0));
 const sumUnits = (code, side) => { const p = partsOf(code, side).filter(x => x.units != null && String(x.units) !== ''); return p.length ? p.reduce((a, x) => a + Number(x.units || 0), 0) : null; };
-const verifyRow = (code) => { try { return D.db.prepare('SELECT * FROM weigh_verify WHERE operation=? ORDER BY id DESC LIMIT 1').get(String(code)) || null; } catch (e) { return null; } };
+const verifyRow = (code) => {
+  try { return D.db.prepare('SELECT * FROM weigh_verify WHERE operation=? ORDER BY id DESC LIMIT 1').get(String(code)) || null; }
+  catch (e) { throw Object.assign(new Error('مش قادر أقرا سجل التحقق للنقلة ' + String(code) + ': ' + String((e && e.message) || e)), { status: 500 }); }
+};
 const offerRow = (code) => (code ? D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(code)) : null);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
 const driverCodeOf = (u) => {   // نفس قاعدة driver.js: حساب السواق طرفه = كود السواق، وحساب البوابة بيتربط عن طريق drivers.user_id
   if (!u) return null;
   if (u.role === 'driver') return String(u.party || '') || null;
   if (u.role !== 'portal') return null;
-  try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : null; } catch (e) { return null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+  try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : null; } catch (e) { console.error('weigh driverCodeOf ' + String(u && u.id) + ': ' + (e && e.message)); return null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
 };
 const isOwner = (u) => { try { return require('./itperms').isOwner(u); } catch (e) { return false; } };
 const isDriverOf = (u, o) => !!u && u.role === 'driver' && String(driverCodeOf(u) || '') === String(o.driver || '');
@@ -113,11 +121,45 @@ const seesOps = (u) => !!u && (OPS_ROLES.includes(u.role) || isOwner(u) || (() =
 // مفتاح البوابة: مدير التشغيل أو الحسابات أو الإدارة أو المالك — كل تغيير بيتسجل في سجل التدقيق باسم مين وامتى
 const canGate = (u) => { if (!u) return false; try { return isOwner(u) || SC.top(u) || SC.moneyBoss(u) || u.role === 'admin' || (OPS_ROLES.includes(u.role) && !!SC.canApprove(u, 'operations', null)); } catch (e) { return false; } };
 
-// نسبة السماح الفعلية للنقلة: من النقلة، وإلا من الطلب، وإلا الافتراضي
+// 2026-12-15 18:02 (main، قرار محمد ١٢:٤٠): السماحية بتتحدد قبل بداية الطلب وبتتثبت على النقلة أول ما تبدأ.
+// بعد التثبيت، تعديل العرض ما بيغيّرش النقلة. الدالة idempotent: أول نداء بس بيكتب.
+function freezeTol(code, by, opts) {
+  ensure();
+  const key = String(code || '').toUpperCase();
+  // 2026-12-15 18:20 (main): التثبيت بيتنفذ جوّه معاملة إنشاء النقلة، فمفيش BEGIN متداخل
+  const inTx = !!(opts && opts.inTx);
+  try {
+    // 2026-12-15 18:12 (main): ذرّي — الشرط في الـUPDATE نفسه، فطلبين متوازيين ما يكتبوش القيمة مرتين.
+    // by = مين بدأ/أنشأ النقلة. ومين اعتمد قيمة السماحية بيتسجل من العرض (العميل صاحب الطلب).
+    const row = D.db.prepare('SELECT code, offer, weigh_tol, weigh_tol_frozen_at FROM operations WHERE code=?').get(key);
+    if (!row || row.weigh_tol_frozen_at) return null;
+    const of_ = offerRow(row.offer);
+    const t = nn(row.weigh_tol), t2 = nn(of_ && of_.weigh_tol);
+    const val = t != null && t > 0 ? t : (t2 != null && t2 > 0 ? t2 : 0);
+    // 2026-12-15 (main، مراجعة): العميل مش هو اللي كتب الرقم — بنسجل مين كتب قيمة العرض فعلًا،
+    // ومفيش عمود بيقول «العميل اعتمد» من غير صف موافقة حقيقي.
+    const approvedBy = String((of_ && (of_.updated_by || of_.created_by)) || '') || null;
+    const at = D.now();
+    let changed = 0;
+    const apply = () => {
+      const r = D.db.prepare('UPDATE operations SET weigh_tol=?, weigh_tol_frozen_at=?, weigh_tol_frozen_by=?, weigh_tol_started_by=? WHERE code=? AND weigh_tol_frozen_at IS NULL').run(val, at, approvedBy, String(by || 'system'), key);
+      changed = (r && r.changes) || 0;
+      // 2026-12-15 18:20 (main): فشل التدقيق ما بيتبلعش — التثبيت كله يفشل ويتعمل rollback
+      if (changed) D.audit(String(by || 'system'), 'weigh_tol_frozen', 'operations', key, { tol: val, offer: row.offer || null, written_by: approvedBy });
+    };
+    if (inTx) apply(); else D.tx(apply);
+    return changed ? { tol: val, at: at, approved_by: approvedBy, started_by: String(by || 'system') } : null;
+  } catch (e) { throw Object.assign(new Error('مش قادر أثبت سماحية النقلة ' + key + ': ' + (e && e.message ? e.message : e)), { status: 500 }); }
+}
+
+// نسبة السماح الفعلية للنقلة: من التثبيت، وإلا من العرض، وإلا صفر (مفيش افتراضي)
 function tolOf(o) {
+  // 2026-12-15 18:12 (main): مصدر واحد للسماحية = القيمة المثبتة على النقلة. التذكرة والبوابة بيقروا من هنا.
+  // لو النقلة متثبتة، الرقم المثبت هو المرجع حتى لو صفر، ومفيش رجوع للعرض أبدًا.
+  if (o && o.weigh_tol_frozen_at) { const tf = nn(o.weigh_tol); return tf != null ? tf : 0; }
   const t = nn(o && o.weigh_tol); if (t != null && t > 0) return t;
   const of_ = offerRow(o && o.offer); const t2 = nn(of_ && of_.weigh_tol);
-  return t2 != null && t2 > 0 ? t2 : DEFAULT_TOL;
+  return t2 != null && t2 > 0 ? t2 : 0;
 }
 const BASIS = ['وزن', 'وحدات', 'الاتنين'];
 function basisOf(o) { const b = o && o.weigh_basis ? String(o.weigh_basis) : ''; return BASIS.includes(b) ? b : 'الاتنين'; }
@@ -223,9 +265,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
 
   // مفتاح مطابقة الميزان (الافتراضي العام): قراءة للكل، وفتح/قفل لمن له صلاحية — وكل تغيير بيتسجل في سجل التدقيق
   if (p[1] === 'gate' && method === 'GET') {
-    let on = false; try { on = D.getSettings().weigh_gate === true; } catch (e) {}
+    let on = false; try { on = D.getSettings().weigh_gate === true; } catch (e) { console.error('weigh gate read: ' + (e && e.message)); }
     let history = [];
-    try { history = D.db.prepare("SELECT at,user,action,detail FROM audit WHERE action IN ('weigh_gate_on','weigh_gate_off') ORDER BY id DESC LIMIT 6").all().map(r => ({ at: r.at, user: r.user, on: /_on$/.test(String(r.action)), note: (() => { try { return JSON.parse(r.detail || '{}').note || ''; } catch (e) { return ''; } })() })); } catch (e) {}
+    try { history = D.db.prepare("SELECT at,user,action,detail FROM audit WHERE action IN ('weigh_gate_on','weigh_gate_off') ORDER BY id DESC LIMIT 6").all().map(r => ({ at: r.at, user: r.user, on: /_on$/.test(String(r.action)), note: (() => { try { return JSON.parse(r.detail || '{}').note || ''; } catch (e) { return ''; } })() })); } catch (e) { console.error('weigh gate history: ' + (e && e.message)); }
     return send(res, 200, { on, can: canGate(u), history }), true;
   }
   if (p[1] === 'gate' && method === 'POST') {
@@ -332,7 +374,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     });
     // تغيير كمية بعد قرار سابق بيرجّع التذكرة للبداية (لازم يتطلب تأكيد وموافقة من جديد)
     const st = o.weigh_state || '';
-    if ([W.CLIENT_REJ, W.WAIT_OPS, W.OPS_REJ, W.OK, W.OPS_OK, W.AUTO].includes(st)) {
+    if ([W.WAIT_CLIENT, W.CLIENT_REJ, W.WAIT_OPS, W.OPS_REJ, W.OK, W.OPS_OK, W.AUTO].includes(st)) {
       setState(o, { weigh_state: '', weigh_requested_at: null, weigh_client: null, weigh_client_at: null, weigh_client_by: null, weigh_client_note: null, weigh_ops: null, weigh_ops_at: null, weigh_ops_by: null, weigh_ops_note: null, weigh_auto_at: null }, me, 'weigh_reset_after_edit', { from: st, side, part: partId, net: v, sum });
     }
     const fresh = opRow(o.code);
@@ -438,6 +480,11 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const st = o.weigh_state || '';
     if ([W.OK, W.OPS_OK, W.AUTO].includes(st)) throw bad('التذكرة اتأكدت خلاص (' + st + ')');
     setState(o, { weigh_state: W.WAIT_CLIENT, weigh_requested_at: D.now(), weigh_tol: tolOf(o) }, me, 'weigh_request', { load: d.load, unload: d.unload, diff: d.diff, allowed: d.allowed, out: d.out });
+    // 2026-12-15 (main، مراجعة): بنحفظ الفرق المعتمد على التذكرة — البوابة بتقارنه بالفرق الحالي
+    // عشان موافقة على فرق قديم ما تقفلش فرق جديد.
+    // 2026-12-15 (main): لو الكتابة فشلت، الفحص في البوابة بيبقى معطّل — فالطلب كله يفشل.
+    try { D.db.prepare('UPDATE weigh_tickets SET weight_diff=?, allowed=?, requested_at=? WHERE operation=?').run(d.diff, d.allowed, D.now(), o.code); }
+    catch (e) { throw Object.assign(new Error('مش قادر أحفظ الفرق المعتمد على التذكرة: ' + String((e && e.message) || e)), { status: 500 }); }
     NT.safe(() => NT.notify(NT.party(o.client), { title: 'تأكيد كمية رحلتك', body: `النقلة ${o.code}: التحميل ${d.load} طن، التفريغ ${d.unload} طن.${unitsNote(d)} أكّد الكميتين على شاشة الرحلتك.`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code }));
     return send(res, 200, { ok: true, ticket: view(u, opRow(o.code)) }), true;
   }
@@ -499,7 +546,23 @@ function autoLock(nowMs) {
     const at = Date.parse(o.weigh_requested_at); if (!Number.isFinite(at)) continue;
     const hours = (nowMs - at) / 3600000; if (hours < AUTO_HOURS) continue;
     if (o.weigh_skip) continue;                                               // النقلة معلّمة «مش محتاجة ميزان»
-    const d = diffOf(o); if (d.out !== false) continue;                       // مش جوّه السماح (أو ناقص بيانات) → مفيش قفل تلقائي
+    const d = diffOf(o);
+    // 2026-12-15 (main، مراجعة): العميل الساكت ممنوع يعلّق التذكرة للأبد.
+    // بعد المهلة، الفرق اللي بره السماح بيتحوّل لموافقة التشغيل بدل ما يفضل مستني عميل مش هيرد.
+    if (d.out === true) {
+      const stampT = new Date(nowMs).toISOString();
+      try {
+        D.tx(() => {
+          D.update('operations', o.code, { weigh_state: W.WAIT_OPS }, 'النظام (مهلة العميل)');
+          D.audit('النظام (مهلة العميل)', 'weigh_client_timeout', 'operations', o.code, { after_hours: Math.round(hours), load: d.load, unload: d.unload, diff: d.diff, allowed: d.allowed, tol: d.tol });
+        });
+        done.push(o.code);
+        NT.safe(() => NT.notify(NT.staffExact(['operations', 'accountant', 'admin']), { title: 'العميل ما ردش — الفرق محتاج قرار التشغيل', body: `النقلة ${o.code}: الفرق ${d.diff} طن بره السماح (${d.allowed} طن) والعميل ما ردش بعد ${Math.round(hours)} ساعة. القرار للتشغيل.`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code }));
+      } catch (e) { console.error('weigh client timeout ' + o.code, e && e.message); }
+      continue;
+    }
+    // ناقص بيانات → مفيش قفل تلقائي
+    if (d.out !== false) continue;
     if (o.status !== 'تم التسليم') continue;                                   // القفل المالي بعد التسليم بس
     // بنود معلّقة تانية (غير مطابقة الكميات) بتمنع القفل برضه
     let other = []; try { other = K.pendingItems(o).filter(x => x.key !== 'weigh'); } catch (e) { other = []; }
@@ -518,12 +581,35 @@ function autoLock(nowMs) {
   }
   return done;
 }
+/* 2026-12-15 (main): المرحلة اللي ما اتحققتش شروطها بتدخل «واقف ومحتاج قرار»،
+   ولو عدّت ٣٠ دقيقة من غير ما حد يبص عليها بيتبعت إشعار للتشغيل مرة واحدة. */
+const REVIEW_NOTIFY_MIN = 30;
+function notifyStaleReviews(nowMs) {
+  ensure();
+  const cols = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((r) => r.name));
+  if (!cols.has('stage_review_reason') || !cols.has('stage_review_notified_at')) return [];
+  const rows = D.db.prepare("SELECT code, stage_review_reason, stage_review_at FROM operations WHERE stage_review_reason IS NOT NULL AND stage_review_notified_at IS NULL").all();
+  const sent = [];
+  for (const o of rows) {
+    const at = Date.parse(o.stage_review_at || ''); if (!Number.isFinite(at)) continue;
+    const mins = (nowMs - at) / 60000; if (mins < REVIEW_NOTIFY_MIN) continue;
+    const stamp = new Date(nowMs).toISOString();
+    try {
+      D.db.prepare('UPDATE operations SET stage_review_notified_at=? WHERE code=?').run(stamp, o.code);
+      D.audit('النظام (مراجعة مرحلة)', 'stage_review_notified', 'operations', o.code, { after_minutes: Math.round(mins), reason: String(o.stage_review_reason || '').slice(0, 300) });
+      sent.push(o.code);
+      NT.safe(() => NT.notify(NT.staffExact(['operations', 'accountant', 'admin']), { title: 'مرحلة محتاجة قرار من ٣٠ دقيقة', body: `النقلة ${o.code}: ${String(o.stage_review_reason || '').slice(0, 160)}`, url: '/weigh/?code=' + o.code, tag: 'stage-review-' + o.code }));
+    } catch (e) { console.error('stage review notify ' + o.code, e && e.message); }
+  }
+  return sent;
+}
 let timer = null;
 function start() {
   if (timer) return;
-  const run = () => { try { autoLock(Date.now()); } catch (e) { console.error('weighmatch tick', e && e.message); } };
+  const run = () => { try { autoLock(Date.now()); } catch (e) { console.error('weighmatch tick', e && e.message); }
+    try { notifyStaleReviews(Date.now()); } catch (e) { console.error('weighmatch review tick', e && e.message); } };
   setTimeout(run, 90 * 1000).unref ? setTimeout(run, 90 * 1000).unref() : null;
   timer = setInterval(run, 10 * 60 * 1000); if (timer.unref) timer.unref();
 }
 
-module.exports = { route, start, autoLock, ensure, W, GATE, KIND_LOAD, KIND_UNLOAD, DEFAULT_TOL, TOL_MAX, AUTO_HOURS, tolOf, diffOf };
+module.exports = { route, start, autoLock, notifyStaleReviews, REVIEW_NOTIFY_MIN, ensure, freezeTol, W, GATE, KIND_LOAD, KIND_UNLOAD, TOL_MAX, AUTO_HOURS, tolOf, diffOf };
