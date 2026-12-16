@@ -298,8 +298,29 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     // قرار محمد (S3): الدفع المبكر مسموح — بيتسجل بتاريخ السيرفر وتاريخ الاستحقاق للعلم بس (مفيش رفض قبل الاستحقاق)
     const fee = lateFee({ amount: s.amount, dueDate: s.due_date, paidDate: paidOn, pctMonthly: plan.late_fee_pct, graceDays: plan.late_fee_grace });
     D.db.prepare("UPDATE installment_schedule SET status='مسدد', paid_at=?, paid_amount=?, paid_by=?, late_fee=? WHERE plan=? AND seq=?").run(paidOn, s.amount, u.username, fee, plan.code, seq);
+    /* M8 (قرار main): غرامة التأخير بتتحصل كفاتورة عميل مربوطة بالخطة والقسط — الضريبة من الفاتورة الأصلية، وبتتسجل على الفاتورة وقت الإنشاء، ومفيش تحصيل مزدوج */
+    let feeInv = null;
+    if (+fee > 0) {
+      const _ref = plan.code + '#' + seq;
+      const _dup = D.db.prepare("SELECT code FROM ledger WHERE type='فاتورة عميل' AND ref_no=? AND party=?").get(_ref, plan.customer);
+      if (!_dup) {
+        let _rate = null;
+        try { const _orig = plan.invoice_no ? D.db.prepare("SELECT vat_rate FROM ledger WHERE code=? AND type='فاتورة عميل'").get(String(plan.invoice_no)) : null;
+          if (_orig && _orig.vat_rate != null && _orig.vat_rate !== '') _rate = +_orig.vat_rate; } catch (e) { }
+        if (_rate == null) { try { const _sv = D.getSettings().installments_late_fee_vat; _rate = (_sv == null || _sv === '') ? 14 : +_sv; } catch (e) { _rate = 14; } }
+        if (!isFinite(_rate) || _rate < 0) _rate = 0;
+        const _vat = Math.round(+fee * _rate) / 100;
+        const _total = Math.round((+fee + _vat) * 100) / 100;
+        feeInv = D.insert('ledger', {
+          date: paidOn, type: 'فاتورة عميل', party: plan.customer, operation: plan.operation || null,
+          net: +fee, vat_rate: _rate, vat: _vat, total: _total, currency: (plan.currency || 'EGP'),
+          ref_no: _ref, notes: ('غرامة تأخير على القسط ' + seq + ' من خطة التقسيط ' + plan.code + ' — اتسدد في ' + paidOn).slice(0, 400),
+        }, u.username);
+        D.audit(u.username, 'installment_late_fee_invoice', 'ledger', feeInv, { plan: plan.code, seq, fee: +fee, vat_rate: _rate, vat: _vat, total: _total });
+      }
+    }
     D.audit(u.username, 'installment_paid', 'installment_schedule', plan.code + '#' + seq, { amount: s.amount, late_fee: fee, paid_on: paidOn, plan_status: plan.status });   // 2026-12-09: سطر تدقيق لكل سداد
-    return send(res, 200, { seq, paid_on: paidOn, late_fee: fee, paid_by: u.username }), true;
+    return send(res, 200, { seq, paid_on: paidOn, late_fee: fee, late_fee_invoice: feeInv, paid_by: u.username }), true;
   }
 
   return false;
