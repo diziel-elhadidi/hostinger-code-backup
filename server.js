@@ -3006,7 +3006,14 @@ const assetV = (() => { let v = null, done = false; return () => {
   try { v = _c.createHash('sha1').update(['app.js', 'style.css', 'sw.js'].map((n) => _h(path.join('public', n)) || '').join('|')).digest('hex').slice(0, 10); return v; } catch { return null; }
 }; })();
 function serveStatic(req, res, url) {
-  const pth = url.pathname; const seg = pth.split('/')[1];
+  let pth = url.pathname; const seg = pth.split('/')[1];
+  // 2026-12-16: أسماء ملفات التطبيقات القديمة فيها '+' قبل رقم البيلد، وأي طرف في السكة
+  // بيحوّله %2B فيرجع 404 على الموبايل. الأسماء الجديدة بـ'-'، والقديم بيرجع يشتغل من
+  // نفس الملف (alias) — مفيش نسخ ولا rename.
+  if (pth.indexOf('/download/apk/') === 0 && /-\d+\.(apk|aab)$/.test(pth)) {
+    const alt = pth.replace(/-(\d+)\.(apk|aab)$/, '+$1.$2');
+    try { if (fs.existsSync(path.join(PUB, alt))) pth = alt; } catch (e) {}
+  }
   // EX-135 (2026-12-12): قراءة ملف بترمي (ELOOP/EACCES/ENOENT) مايصحّش تكسر العملية — 404 نضيف
   const sendFile = (p, hdrs) => {
     let body = null; try { body = fs.readFileSync(p, 'utf8'); } catch (e) { body = null; }
