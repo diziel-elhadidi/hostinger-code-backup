@@ -488,6 +488,16 @@ function _fillNames(e, obj, cur) {
   if (c.en && !en && outEn) obj = Object.assign({}, obj, { name_en: outEn });
   return obj;
 }
+// 2026-12-16 (قرار محمد عبر main): هل اللي بيُنشئ السجل حساب تيست؟
+function creatorIsTest(user) {
+  try {
+    const un = String((user && typeof user === 'object') ? (user.username || '') : (user || '')).trim();
+    if (!un) return false;
+    if (/^test\./i.test(un)) return true;
+    const r = db.prepare('SELECT is_test FROM users WHERE username=?').get(un);
+    return !!(r && r.is_test);
+  } catch (e) { return false; }
+}
 function insert(e, obj, user) {
   { if (!db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'track_no')) db.exec('ALTER TABLE offers ADD COLUMN track_no TEXT'); }   // 2026-12-15: العمود كان ناقص فكل إصدار رقم تتبع كان بيفشل بصمت
   if (e === 'tasks' && obj.status === 'منفذ') obj = Object.assign({}, obj, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
@@ -499,7 +509,8 @@ function insert(e, obj, user) {
   const fs_ = stored(e).filter(f => !SYS.includes(f.k)); const code = nextCode(e, obj);
   const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
   const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];
-  if (TEST_ENTITIES.includes(e)) { cols.push('is_test'); vals.push(obj.is_test != null ? (obj.is_test ? 1 : 0) : (isTestEnv() ? 1 : 0)); }   // أي سجل جديد من بيئة test بيتوسم تلقائياً
+  // أي سجل جديد من بيئة test أو من حساب تيست بيتوسم تلقائياً
+  if (TEST_ENTITIES.includes(e) || hasTestCol(e)) { cols.push('is_test'); vals.push(obj.is_test != null ? (obj.is_test ? 1 : 0) : ((isTestEnv() || creatorIsTest(user)) ? 1 : 0)); }
   db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals);
   // موافقة محمد (71568714): كل طلب جديد = مهمة لمسؤول العمليات، مربوطة برقم الطلب (كل مسارات الإنشاء بتعدي من هنا)
   if (e === 'offers' && String(obj.status || 'جديد') === 'جديد') { try { require('./notify').offerTask('new', code, Object.assign({}, obj, { code }), { username: user }); } catch (err) { console.error('offerTask:', err && err.message); } }
@@ -590,6 +601,8 @@ function update(e, code, patch, user) {
   if (e === 'offers' && patch && 'status' in patch) { try { _prevStatus = (db.prepare('SELECT status FROM offers WHERE code=?').get(code) || {}).status || null; } catch (err) { _prevStatus = null; } }
   if (e === 'tasks' && patch.status === 'منفذ') patch = Object.assign({}, patch, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
   patch = Object.assign({}, patch); for (const _k of ['code', 'created_at', 'created_by', 'updated_at', 'updated_by']) delete patch[_k];
+  // 2026-12-16 (قرار محمد عبر main): is_test مش بيتغير من الشاشات — مساره الوحيد setTestFlag
+  delete patch.is_test;
   if (e === 'users' && String(patch.party || '').trim()) { const _pc = String(patch.party).trim(); let _ok = true; try { _ok = !!db.prepare('SELECT 1 FROM parties WHERE code=?').get(_pc); } catch (err) { _ok = true; } if (!_ok) throw Object.assign(new Error('كود الطرف «' + _pc + '» مش موجود في جدول الأطراف — اعمل الطرف الأول قبل ربط الحساب.'), { status: 400 }); }   // db-syscols: أعمدة النظام مش بتتكتب من التعديل
   if (e === 'operations' && patch && 'c_rate' in patch) patch.priced_by = 'manual';   // تعديل السعر بإيد = manual مش agreement
   let _beforeRow0 = null; try { _beforeRow0 = db.prepare(`SELECT * FROM "${e}" WHERE code=?`).get(code) || null; } catch (err) { _beforeRow0 = null; }
@@ -800,7 +813,19 @@ db.prepare = function (sql) {
 const testFilterStats = () => Object.assign({}, _tfStats, { on: testFilterOn(), cache: _filterCache.size, columns: TEST_FILTER_TABLES.map((t) => t + '=' + (tableHasIsTest(t) ? 'yes' : 'no')).join(' ') });
 
 const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);   // DEV-302: حركات التدقيق اللي بتغيّر حالة النقلة
-module.exports = { secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
+// 2026-12-16 (قرار محمد عبر main): المسار الوحيد المسموح لتغيير is_test — دالة واحدة بتتحقق وبتسجل في التدقيق
+function setTestFlag(e, code, flag, user) {
+  if (!TEST_ENTITIES.includes(e) && !hasTestCol(e)) throw new Error('entity مش من كيانات التيست: ' + e);
+  const v = (flag === true || flag === 1 || flag === '1') ? 1 : 0;
+  const row = db.prepare('SELECT code, is_test FROM "' + e + '" WHERE code=?').get(String(code || ''));
+  if (!row) throw new Error('مفيش سجل بالكود ده في ' + e + ': ' + code);
+  db.prepare('UPDATE "' + e + '" SET is_test=?, updated_at=?, updated_by=? WHERE code=?').run(v, now(), String(user || 'system'), String(code));
+  audit(user || 'system', 'is_test_set', e, String(code), { before: row.is_test == null ? null : Number(row.is_test), after: v });
+  alog({ action: 'is_test_set', entity: e, entity_id: String(code), before: { is_test: row.is_test }, after: { is_test: v }, username: String(user || 'system') });
+  return { ok: true, entity: e, code: String(code), before: row.is_test == null ? null : Number(row.is_test), after: v };
+}
+
+module.exports = { secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, setTestFlag, isTestEnv, ensureTestColumns, isTestRow, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
 
 // فلتر صفوف التيست المولّد من جدول العلامات (2026-12-11) — أي جدول فيه علامة بيتفلتر لوحده
 // OPS_READONLY_20261214 (أمر main): الداشبورد يقرا قاعدة الأوبس الحية — قراءة بس.
