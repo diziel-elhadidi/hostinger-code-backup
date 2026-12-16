@@ -250,6 +250,7 @@ function buildSnapshot(trip, extra) {
       if (own.distance_km == null && trip.distance_km != null && String(trip.distance_km).trim() !== '') _distFromOffer = true; }
   } catch (e) {}
   const missing = [];
+  const warns = [];
   const look = (table, code) => {
     if (!code) return null;
     if (extra[table]) return extra[table];
@@ -273,14 +274,14 @@ function buildSnapshot(trip, extra) {
   const placeText = (txt, id) => { const t = String(txt == null ? '' : txt).trim(); if (t) return placeNameOf(t) || t; return placeNameOf(id); };
 
   const C = require('./compute').supplierTotal(trip);   // EX-000032: الإجمالي الصح مش سعر الوحدة
-  if (C == null) missing.push('money.C (سعر الجهة المشغلة)');
+  if (C == null) { warns.push('سعر الجهة المشغلة (money.C) مش مسجل — البوليصة بتطبع «غير محدد»'); }
   const r2m = (x) => Math.round(x * 100) / 100;
   const det = +trip.c_det || 0, ovn = +trip.c_overnight || 0, permits = +trip.c_road || 0;   // 2026-12-09 (F2): رسوم الطريق من c_road المحسوب بدل permits_cost
   // 2026-12-09 (F1): permits_cost مش موجود في meta/db — شيلناه من قايمة الناقص لحد ما الحقل يتعمل فعلًا
   // 2026-12-07 (قرار المالك): نسخة العميل بالسعر المتفق عليه في العرض (c_rate / offers.price) — مش محسوب من سعر المورد.
   // النولون = السعر/0.93 والإدارية 3% والهامش: حسابات داخلية للنظام فقط، ما تتطبعش على نسخة العميل ولا المشغّلة.
   const cRate = (trip.c_rate != null && trip.c_rate !== '') ? +trip.c_rate : ((trip.price != null && trip.price !== '') ? +trip.price : null);
-  if (cRate == null) missing.push('money.c_rate (السعر المتفق عليه مع العميل — من العرض)');
+  if (cRate == null) { warns.push('سعر العميل (money.c_rate) مش مسجل — البوليصة بتطبع «غير محدد»'); }
   // 2026-12-11 (EX-000030): تحذير خسارة — سعر المورد أعلى من سعر العميل. بيتحسب على الإجمالي لو موجود، وعلى سعر الوحدة لو لأ.
   try {
     const _sp = trip.supplier_price != null ? +trip.supplier_price : null;
@@ -380,7 +381,7 @@ function buildSnapshot(trip, extra) {
       client_decision: trip.det_client || null,
     },
     money: {
-      currency: trip.c_cur || 'جنيه', C: C, detention: det, overnight: ovn, permits: permits,
+      currency: trip.c_cur || (function () { try { const r = db.prepare("SELECT v FROM settings WHERE k='base_currency'").get(); const v = r ? String(r.v).replace(/^\"|\"$/g, '') : ''; return v || 'جنيه'; } catch (e) { return 'جنيه'; } })(), C: (C == null ? 'غير محدد' : C), detention: det, overnight: ovn, permits: permits,
       client_base: (trip.client_price != null && +trip.client_price > 0) ? r2m(+trip.client_price) : cRate, offer_code: trip.offer || null,   // 2026-12-09 (F2b): القيمة المطبوعة = إجمالي النقل (سعر الطن × الكمية) مش سعر الطن لوحده      // السعر المتفق عليه مع العميل (من العرض) — ده اللي بيتطبع
       vat_rate: vatRate, vat_recorded: vatRecorded, vat: vat, vat_base_mode: (trip.vat_base_mode || 'value'), vat_base_amt: (trip.vat_base_amt != null ? r2m(+trip.vat_base_amt) : null), vat_base_missing: !!trip._vat_base_missing,
       client_prevat: clientPreVat, client_total: clientTotal, supplier_total: suppTotal, expenses_customer: expC, expenses_company: expCo,
@@ -406,6 +407,7 @@ function buildSnapshot(trip, extra) {
   // p76 (2026-12-04): الشرط ده كان بيتضاف دايمًا فمستحيل يتقفل. نفس المطلوب بيتحقق فعليًا في gateReasons
   // من الإعدادات (company_tax_id + company_cr) — فاتشال من هنا عشان ميبقاش مكرر ومستحيل.
   snap.missing = missing;
+  snap.warnings = (snap.warnings || []).concat(warns);
   // 2026-12-14 (طلب محمد عبر main): فصل اللي بيوقف الإصدار عن البنود التعريفية.
   // الخمسة دول اتضافوا 2026-12-04 كبنود مستقبلية واتشالوا من قايمة المنع 2026-12-09 (الحقول مش موجودة في meta/db)،
   // فمكانهم في الكتالوج للعرض بس — عمرهم ما وقفوا إصدار، وبيظهروا دلوقتي كبنود تعريفية مش كأخطاء.
