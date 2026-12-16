@@ -418,14 +418,14 @@ function demurrageDefaultsText(cfg) {
 // حمولة العربية: من إعدادات «الحد الأدنى للفوترة» لكل نوع، وإلا الوزن الأساسي للجدول
 function capKey(s) { return String(s || '').trim().toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' '); }
 function capacityOf(cfg, label) {
-  const k = capKey(label);
-  const pick = (map) => { for (const key of Object.keys(map || {})) if (k && capKey(key) === k) { const n = +map[key]; if (Number.isFinite(n) && n > 0) return n; } return 0; };
-  // 2026-12-10 (محمد): الترتيب — الحمل المسموح من إعداد التسعير، وإلا الحد الأدنى للفوترة، وإلا الوزن الأساسي للجدول
-  const fromCfg = pick((cfg || {}).truck_cap); if (fromCfg > 0) return fromCfg;
-  let map = {}; try { const v = D.getSettings().truck_type_min_tons; if (v && typeof v === 'object') map = v; } catch (e) {}
-  const fromMin = pick(map); if (fromMin > 0) return fromMin;
-  const b = +((cfg || {}).base_tons); return b > 0 ? b : 30;
+  // H11: نفس مصدر الحقيقة بتاع الفاتورة (meta.minTonsFor). الحمل من truck_cap لو متحدد صراحة، وإلا الحد الأدنى للنوع. مفيش base_tons=30 كـfallback: النوع غير التريلا = 0 (يعني الفعلي).
+  const M2 = require('./meta'); const k = M2.canonType(label);
+  const fromCfg = (() => { const map = (cfg || {}).truck_cap || {}; for (const key of Object.keys(map)) if (k && M2.canonType(key) === k) { const n = +map[key]; if (Number.isFinite(n) && n > 0) return n; } return 0; })();
+  if (fromCfg > 0) return fromCfg;
+  let S = {}; try { S = D.getSettings(); } catch (e) {}
+  return M2.minTonsFor(label, S).min;
 }
+function knownTruckType(label) { let S = {}; try { S = D.getSettings(); } catch (e) {} return require('./meta').minTonsFor(label, S).known; }
 
 // ---------- الحساب ----------
 const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
@@ -444,6 +444,7 @@ function quote(cfg, input, bad) {
   const picked = {}; let special = null;
   for (const f of cfg.factors || []) { let ix = 0; if (f.ask && choices[f.id] !== undefined) { ix = Math.trunc(+choices[f.id]); if (!(ix >= 0 && ix < f.options.length)) throw bad(`${f.name}: اختيار غير صحيح`); } picked[f.id] = ix; const o = f.options[ix]; if (o && o.off) throw bad(`${f.name}: «${o.label}» مش متاح دلوقتي — اختار نوع تاني`); if (o.mode && !special) special = o; }
   const _tkf = (cfg.factors || []).find(f => f.id === 'truck') || {}; const _tLabel = _tkf.options ? String((_tkf.options[picked.truck] || {}).label || '') : '';
+  if (_tLabel && !knownTruckType(_tLabel)) throw bad(`نوع السيارة (${_tLabel}) مش معروف — مش هنسعّره على حد أدنى مفترض`);
   const cap = capacityOf(cfg, _tLabel); const trucks = cap > 0 ? Math.max(1, Math.ceil(tons / cap)) : 1;
   // 2026-12-10 (Main): الحمولة المرخصة للعربية نفسها (لو النقلة متعينة على عربية) هي المرجع الأول للتنبيه — أدق من أي جدول
   let _licTons = 0, _licCode = '';
@@ -557,4 +558,4 @@ try { const PX = require('./places-extra');
 } catch (e) { /* مايوقفش التحميل */ }
 
 
-module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, capacityOf, demurrageOf, demurrageTerms, demurrageDefaultsText, dtRuleFor, PLACES, ROUND_STEPS };
+module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, capacityOf, knownTruckType, demurrageOf, demurrageTerms, demurrageDefaultsText, dtRuleFor, PLACES, ROUND_STEPS };
