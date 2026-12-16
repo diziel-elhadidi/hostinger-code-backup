@@ -37,7 +37,7 @@ async function parseLink(raw) { const r = await resolveLink(raw); if (!r) return
   return null; }
 
 const READ = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'];   // 7 ديسمبر: المحاسب شغال على الأماكن، لكن المقر والفروع مقفول عليه تحت
-const WRITE = ['admin', 'executive', 'operations', 'data'];
+const WRITE = ['admin', 'executive', 'operations'];
 const DEL = ['admin', 'executive'];
 const KINDS = ['تحميل', 'تنزيل', 'تحميل وتنزيل'];
 const SITE_TYPES = ['مقر رئيسي', 'فرع', 'موقع تحميل/تنزيل'];
