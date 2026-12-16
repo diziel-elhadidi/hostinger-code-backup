@@ -4,6 +4,26 @@
 process.env.DATA_DIR = process.env.DATA_DIR || (process.env.HOME + '/domains/test.diziel.app/ops-data');
 const P = require('../pricing'), M = require('../meta'), D = require('../db');
 const bad = (m) => { const e = new Error(m); e.status = 400; return e; };
+/* قرار main 2026-12-16: الاختبار يزرع الحد الأدنى اللي بيحتاجه في قاعدته هو — مش يتخطى نفسه.
+   المطلوب: جدول المسافات + زوج أماكن حقيقي > ١٠٠ كم. إعدادات التسعير بتيجي من الافتراضي في pricing.defaults(). */
+try {
+  D.db.exec(`CREATE TABLE IF NOT EXISTS place_distances (a_code TEXT NOT NULL, b_code TEXT NOT NULL, km REAL, minutes REAL, source TEXT, computed_at TEXT, PRIMARY KEY (a_code, b_code))`);
+  for (const c of ['minutes', 'duration_min', 'truck_empty_min', 'truck_loaded_min']) { try { D.db.exec('ALTER TABLE place_distances ADD COLUMN ' + c + ' REAL'); } catch (e) {} }
+  const pairs = [['CTY-001', 'CTY-003', 220], ['CTY-001', 'CTY-018', 380], ['CTY-003', 'CTY-004', 205]];
+  const ins = D.db.prepare('INSERT OR REPLACE INTO place_distances(a_code,b_code,km,minutes,source,computed_at) VALUES(?,?,?,?,?,?)');
+  for (const [a, b, km] of pairs) { const mins = Math.round(km / 70 * 60); ins.run(a, b, km, mins, 'h11-seed', new Date().toISOString()); ins.run(b, a, km, mins, 'h11-seed', new Date().toISOString()); }
+  const n = D.db.prepare('SELECT COUNT(*) c FROM place_distances').get().c;
+  if (n < 6) fail.push('تعذر تجهيز مسافات الاختبار — ' + n + ' صف بس');
+} catch (e) { fail.push('تجهيز مسافات الاختبار فشل: ' + (e && e.message)); }
+/* الاعتماد التالت: قائمة أنواع العربيات بتيجي من settings.lists.truck_types — قاعدة فاضية = «تريلا» بس. */
+try {
+  const cur = D.getSettings().lists || {};
+  const need = ['تريلا فرش (سطحة)', 'جامبو', 'فرداني', 'دينا'];
+  const have = Array.isArray(cur.truck_types) ? cur.truck_types : [];
+  const merged = need.concat(have.filter((t) => !need.includes(t)));
+  if (have.length !== merged.length || need.some((t) => !have.includes(t))) D.setSetting('lists', Object.assign({}, cur, { truck_types: merged }));
+  if (!(D.getSettings().lists.truck_types || []).includes('دينا')) fail.push('تعذر تجهيز أنواع العربيات في إعدادات الاختبار');
+} catch (e) { fail.push('تجهيز أنواع العربيات فشل: ' + (e && e.message)); }
 const cfg = P.get(), S = D.getSettings();
 const fail = [], rows = [];
 const priced = ['تريلا فرش (سطحة)', 'جامبو', 'فرداني', 'دينا'];
