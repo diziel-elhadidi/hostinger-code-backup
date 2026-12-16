@@ -257,9 +257,14 @@ function joinMarket(c, code) {
 function forSupplier(c, code, markSeen) {
   try { joinMarket(c, code); } catch (e) { console.error('joinMarket', e.message); }
   const now = D.now(); const rows = D.db.prepare('SELECT * FROM supplier_quotes WHERE supplier=? ORDER BY id DESC LIMIT 80').all(code);
+  // قرار 154711084 (2026-12-16): عروض الملاك تظهر للمالك بعد اعتماد سعر العميل بس — المورد زي ما هو.
+  const _par5 = (() => { try { return c.maps.par.get(code); } catch (e) { return null; } })();
+  const _owner5 = !!_par5 && String(_par5.type || '') === 'مالك فرد';
+  let _approved5 = null;
+  if (_owner5) { const _PA5 = require('./priceapprove'); _approved5 = new Set(rows.filter(q => { const f = c.maps.off.get(q.offer); return f && _PA5.stateOf(f).approved; }).map(q => q.offer)); }
   if (markSeen && rows.some(q => !q.seen_at && q.status === ST.wait)) D.db.prepare('UPDATE supplier_quotes SET seen_at=? WHERE supplier=? AND seen_at IS NULL AND status=?').run(now, code, ST.wait);
   D.bump();   // D21: كتابة SQL مباشرة لازم تبطل كاش compute
-  return rows.filter(q => q.status !== ST.void || q.replied_at).map(q => { const f = c.maps.off.get(q.offer) || {}; const open = OPEN.includes(q.status) && !OFFER_CLOSED.includes(f.status);
+  return rows.filter(q => (q.status !== ST.void || q.replied_at) && (!_approved5 || _approved5.has(q.offer))).map(q => { const f = c.maps.off.get(q.offer) || {}; const open = OPEN.includes(q.status) && !OFFER_CLOSED.includes(f.status);
     return { code: q.code, currency: K.curOf(f.s_currency), state: S_STATE[q.status] || q.status, status: q.status, open, late: isLate(q, now), requested_at: q.requested_at, deadline: q.deadline || null, from_place: f.from_place || '', to_place: f.to_place || '', cargo: f.cargo || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, note_out: q.note_out || '', det: f.det_terms_s ? { terms: f.det_terms_s, rate: f.det_rate_s ?? null } : null, calc: f.calc_terms ? { terms: f.calc_terms } : null,
       target: open && q.target > 0 ? q.target : null, agreed: !!q.agreed, price: q.price ?? null, basis: q.basis || null, trucks: q.trucks ?? null, take: q.status === ST.accepted ? q.take ?? null : null, available_date: q.available_date || null, valid_until: q.valid_until || null, client_counter: q.client_counter ?? null, counter_at: q.counter_at || null, can_agree: q.status === ST.replied && q.client_counter > 0, note: q.note || '', replied_at: q.replied_at || null, accepted_at: q.accepted_at || null, cancel_until: q.status === ST.accepted ? q.cancel_until || null : null, can_withdraw: q.status === ST.accepted && !!q.cancel_until && q.cancel_until > now }; });
 }
