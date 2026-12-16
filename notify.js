@@ -7,7 +7,7 @@
 //   POST /api/notify/read       { all:true } أو { id }
 //   POST /api/notify/subscribe  { endpoint, keys:{ p256dh, auth } }     POST /api/notify/unsubscribe { endpoint }
 //   POST /api/notify/test       إشعار تجربة لنفس المستخدم
-const crypto = require('node:crypto'); const D = require('./db');
+const crypto = require('node:crypto'); const os = require('node:os'); const fs = require('node:fs'); const path = require('node:path'); const D = require('./db');
 const FCM = require('./fcm');
 // تفضيلات الإشعارات لكل نوع حدث (تليجرام 67758968): المستخدم يقدر يقفل نوع كامل؛ الافتراضي مفعّل.
 const EVENTS = [
@@ -30,10 +30,34 @@ const CONTACT = process.env.PUSH_CONTACT || 'https://diziel.app';
 const b64u = (b) => Buffer.from(b).toString('base64url'); const unb = (s) => Buffer.from(String(s || ''), 'base64url');
 const hmac = (k, d) => crypto.createHmac('sha256', k).update(d).digest();
 
+const VAPID_DIR = path.join(os.homedir(), 'private-backups-diziel', 'keys');
+const VAPID_FILE = path.join(VAPID_DIR, 'vapid.json');
+// 2026-12-16 (قرار main): المفاتيح في ملف 600 بره الشجرة أولاً، والقاعدة نسخة احتياطية
+function keysFromFile() {
+  try {
+    const j = JSON.parse(fs.readFileSync(VAPID_FILE, 'utf8'));
+    if (j && j.public && j.private && j.private.kty) return { public: String(j.public), jwk: j.private };
+  } catch (e) {}
+  return null;
+}
+function keysToFile(pub, jwk, created) {
+  try {
+    fs.mkdirSync(VAPID_DIR, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(VAPID_FILE, JSON.stringify({ public: pub, private: jwk, created_at: created || D.now() }, null, 0) + '\n', { mode: 0o600 });
+    fs.chmodSync(VAPID_FILE, 0o600);
+  } catch (e) { try { console.error('vapid file write', e.message); } catch (e2) {} }
+}
 function keys() {
+  const f = keysFromFile();
+  if (f) return f;
   let r = D.db.prepare('SELECT * FROM push_keys WHERE id=1').get();
-  if (!r) { const kp = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' }); const jwk = kp.privateKey.export({ format: 'jwk' }); D.db.prepare('INSERT INTO push_keys(id,public,private,created_at) VALUES(1,?,?,?)').run(b64u(Buffer.concat([Buffer.from([4]), unb(jwk.x), unb(jwk.y)])), JSON.stringify(jwk), D.now()); r = D.db.prepare('SELECT * FROM push_keys WHERE id=1').get(); }
-  return { public: r.public, jwk: JSON.parse(r.private) };
+  if (r) { try { const jwk = JSON.parse(r.private); keysToFile(r.public, jwk, r.created_at); return { public: r.public, jwk: jwk }; } catch (e) {} }
+  const kp = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const jwk = kp.privateKey.export({ format: 'jwk' });
+  const pub = b64u(Buffer.concat([Buffer.from([4]), unb(jwk.x), unb(jwk.y)]));
+  D.db.prepare('INSERT INTO push_keys(id,public,private,created_at) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET public=excluded.public, private=excluded.private').run(pub, JSON.stringify(jwk), D.now());
+  keysToFile(pub, jwk, D.now());
+  return { public: pub, jwk: jwk };
 }
 function vapid(aud) { const k = keys(); const input = b64u(JSON.stringify({ typ: 'JWT', alg: 'ES256' })) + '.' + b64u(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: CONTACT }));
   const sig = crypto.sign('sha256', Buffer.from(input), { key: crypto.createPrivateKey({ key: k.jwk, format: 'jwk' }), dsaEncoding: 'ieee-p1363' }); return `vapid t=${input}.${b64u(sig)}, k=${k.public}`; }
@@ -341,3 +365,5 @@ function offerTask(ev, code, row, actor) { return safe(() => {
   taskAssigned(tk, { title: title.slice(0, 200), assignee }, null);
   return tk; }); }
 module.exports = { driverAssigned, tripParty, noLoginTasks, noLoginDaily, offerTask, opsEmployee, EVENTS, prefsOf, setPref, allowed, opDual, tripStage, payment, taskAssigned, paymentVoid, settled, shortAsk, shortFlow, incident, incidentClosed, newDriver, taskFlow, expenseAsk, expenseFlow, custodyFlow, rentFlow, newUser, newTruck, staffExact, route, notify, staff, party, safe, unread, keys, fcm: FCM };
+// للاختبار فقط
+module.exports.__vapidKeys = keys;
