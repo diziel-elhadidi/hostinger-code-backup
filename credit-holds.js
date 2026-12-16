@@ -90,8 +90,18 @@ function beforeOfferChange(h, old, patch, actor) {
     D.audit(actor, action, 'offers', h.offer, { party: h.party, amount, change: extra, agreed: agreed(next), hold_expires_at: h.hold_expires_at });
   }
 }
+function onArchive(offer, on, actor) {
+  const h = byOffer(offer);
+  if (!h) return false;
+  const old = D.db.prepare('SELECT * FROM offers WHERE code=?').get(offer);
+  if (!old) return false;
+  if (on) { release(h.offer_id, 'archived', actor, D.now()); return true; }
+  if (h.release_reason !== 'archived') return false;
+  beforeOfferChange(h, { ...old, is_archived: 1 }, { is_archived: 0 }, actor);
+  return true;
+}
 function sweepAll() {
   if (!exists()) return 0;
   return D.tx(() => D.db.prepare('SELECT DISTINCT party FROM api_credit_holds WHERE released_at IS NULL').all().reduce((n,r) => n + sweep(r.party),0), 'immediate');
 }
-module.exports = { ensure, byOffer, insert, release, sweep, sweepAll, extraOpen, remainingFor, coverage, affects, beforeOfferChange, fail, agreed, terminal, money };
+module.exports = { ensure, byOffer, insert, release, sweep, sweepAll, onArchive, extraOpen, remainingFor, coverage, affects, beforeOfferChange, fail, agreed, terminal, money };
