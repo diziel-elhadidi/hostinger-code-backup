@@ -14,7 +14,7 @@ function ensure() {
 // توكن وصول = صف جلسة عادي في sessions، فكل مسارات getUser بتشتغل بيه زي الكوكي بالحرف
 function accessToken(userId, device) {
   const tok = rnd(32), exp = iso(Date.now() + ACCESS_MIN * 60000), now = iso(Date.now());
-  D.db.prepare('INSERT INTO sessions(token,user_id,expires,created,last_seen,demo) VALUES(?,?,?,?,?,0)').run(tok, userId, exp, now, now);
+  D.db.prepare('INSERT INTO sessions(token,user_id,expires,created,last_seen,demo) VALUES(?,?,?,?,?,0)').run(D.th(tok), userId, exp, now, now);   /* M17: هاش مش خام */
   return { token: tok, expires: exp };
 }
 function mintRefresh(userId, device) {
