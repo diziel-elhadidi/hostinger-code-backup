@@ -9849,6 +9849,7 @@ async function truckFile(code) {
     sec('الرخصة والتأمين', h('div', {},
       row('بداية الترخيص', t.license_start ? fmtDate(t.license_start) : ''), row('نهاية الترخيص', t.head_exp ? fmtDate(t.head_exp) : ''),
       h('div', { class: 'det-line' }, h('span', { class: 'muted' }, 'ترخيص الرأس: '), expChip(t.head_exp)),
+      (!t.head_exp || String(t.head_exp).slice(0, 10) < new Date().toISOString().slice(0, 10)) ? h('div', { class: 'det-line', style: 'color:#b3261e;font-weight:700' }, '⚠ تاريخ رخصة العربية ' + (t.head_exp ? 'منتهي' : 'ناقص') + ' — البوليصة هتطبع بتحذير، مش بمنع') : null,
       h('div', { class: 'det-line' }, h('span', { class: 'muted' }, 'التأمين: '), expChip(t.insurance_exp)))),
     sec('التشغيل والأمان', h('div', {},
       row('بيشتغل في', (t.work_areas && t.work_areas.length) ? t.work_areas.join('، ') : ''),
