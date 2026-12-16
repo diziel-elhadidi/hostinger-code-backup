@@ -60,6 +60,7 @@ function invite({ side, agentCode, partyCode, target, note, bad }) {
   const dup = D.db.prepare("SELECT 1 FROM agent_owner_links WHERE agent=? AND party=? AND status IN ('pending','active')").get(ag.code, pa.code); if (dup) throw bad('فيه دعوة أو علاقة قائمة بالفعل بينكم.');
   const mine = D.db.prepare("SELECT COUNT(*) n FROM agent_owner_links WHERE status='pending' AND initiated_by=? AND " + (side === 'agent' ? 'agent' : 'party') + '=?').get(side, side === 'agent' ? ag.code : pa.code).n; if (mine >= MAX_PENDING) throw bad('عندك دعوات كتير مستنية رد.');
   const id = D.db.prepare('INSERT INTO agent_owner_links(agent,party,initiated_by,status,note,created_at) VALUES(?,?,?,?,?,?)').run(ag.code, pa.code, side, 'pending', clip(note, 200) || null, D.now()).lastInsertRowid;
+  try { require('./scope').clearPartyCache(); } catch (e) {}
   D.audit(side === 'agent' ? ag.code : pa.code, 'link_invite', 'agent_owner_links', String(id), { agent: ag.code, party: pa.code });
   notifyOther(side, ag, pa, 'دعوة جديدة', side === 'agent' ? `الوكيل ${ag.name} بيدعوك للتعامل معاه. ادخل على حسابك وردّ.` : `${pa.name} بيدعوك للتعامل معاه. ادخل على حسابك وردّ.`);
   return { id };
@@ -78,6 +79,7 @@ function act({ side, code, id, action, bad, nf }) {
   } else if (action === 'end') { if (r.status !== 'active') throw bad('العلاقة مش مفعّلة.'); S.assertMove('agent_owner_links', r.status, 'ended', undefined, bad); if (!upd('ended')) throw bad('العلاقة مش مفعّلة.'); }
   else throw nf();
   const ag = D.db.prepare('SELECT * FROM agents WHERE code=?').get(r.agent), pa = D.getRow('parties', r.party);
+  try { require('./scope').clearPartyCache(); } catch (e) {}   // A1: تفويض اتغيّر — كاش أطراف الوكيل يتمسح فورًا
   D.audit(code, 'link_' + action, 'agent_owner_links', String(r.id), { agent: r.agent, party: r.party });
   if (ag && pa) notifyOther(side, ag, pa, action === 'accept' ? 'تم قبول الدعوة' : action === 'reject' ? 'تم رفض الدعوة' : 'انتهت العلاقة', `${side === 'agent' ? ag.name : pa.name} ${action === 'accept' ? 'قبل دعوتك' : action === 'reject' ? 'رفض دعوتك' : 'أنهى التعامل معاك'}.`);
   return { ok: true };
