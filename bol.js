@@ -76,6 +76,8 @@ migrateReceiverCols();
 migrateOfferCols();
 migrateCargoTypeCols();
 try { db.exec('ALTER TABLE bol_signatures ADD COLUMN driver_code TEXT'); } catch (e) {}
+/* M11 (قرار main): كل توقيع بيتكتب فوقه بيتحفظ في سجل — مش يضيع. */
+try { db.exec('CREATE TABLE IF NOT EXISTS bol_signature_history (id INTEGER PRIMARY KEY AUTOINCREMENT, bol_id INTEGER, version INTEGER, role TEXT, signer_name TEXT, method TEXT, signed_at TEXT, driver_code TEXT, replaced_at TEXT, replaced_by TEXT)'); } catch (e) {}
 
 const now = () => new Date().toISOString();
 const pad = (n, w) => String(n).padStart(w, '0');
@@ -171,6 +173,8 @@ function sign(id, { role, signerName, method }, username) {
   const b = db.prepare('SELECT * FROM bols WHERE id=?').get(id);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   if (!b) return null;
   if (!['shipper', 'driver', 'receiver', 'delegate'].includes(role)) throw new Error('BAD_ROLE');   // delegate = المندوب (اختياري — قرار محمد 2026-12-12)
+  { const prev = db.prepare('SELECT * FROM bol_signatures WHERE bol_id=? AND version=? AND role=?').get(id, b.version, role);
+    if (prev) { try { db.prepare('INSERT INTO bol_signature_history(bol_id,version,role,signer_name,method,signed_at,driver_code,replaced_at,replaced_by) VALUES(?,?,?,?,?,?,?,?,?)').run(prev.bol_id, prev.version, prev.role, prev.signer_name, prev.method, prev.signed_at, prev.driver_code || null, now(), username || null); } catch (e) {} } }
   db.prepare(`INSERT INTO bol_signatures(bol_id,version,role,signer_name,method,signed_at) VALUES(?,?,?,?,?,?)
     ON CONFLICT(bol_id,version,role) DO UPDATE SET signer_name=excluded.signer_name, method=excluded.method, signed_at=excluded.signed_at`)
     .run(id, b.version, role, signerName, method, now());
