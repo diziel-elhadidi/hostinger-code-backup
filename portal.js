@@ -484,7 +484,7 @@ function home(u) {
     });
     out.invites = invRows.map(i => ({ id: i.id, driver: i.driver, driver_name: maskName(i.driver_name || i.driver), phone_available: !!i.driver_phone, status: i.status, note: i.note || '', created_at: i.created_at, decided_at: i.decided_at || null }));
   }
-  if (kind === 'supplier' && perms.quote) { out.quotes = require('./quotes').forSupplier(c, p.code, true); out.summary.quotes_open = out.quotes.filter(q => q.status === 'بانتظار الرد' && q.open).length; }
+  if ((kind === 'supplier' || kind === 'owner') && perms.quote) { out.quotes = require('./quotes').forSupplier(c, p.code, true); out.summary.quotes_open = out.quotes.filter(q => q.status === 'بانتظار الرد' && q.open).length; }
   if ((kind === 'supplier' || kind === 'owner') && !perms.fleet) out.lists = { truck_types: (S.lists && S.lists.truck_types) || M.DEFAULT_LISTS.truck_types };   // 2026-12-09: الأنواع توصل حتى بدون صلاحية أسطول، عشان الشاشة توضح السبب بدل قايمة فاضية
   if ((kind === 'supplier' || kind === 'owner') && perms.fleet) out.lists = { truck_types: S.lists.truck_types, brands: S.lists.brands, license_classes: S.lists.license_classes, std_body: S.lists.std_body || M.DEFAULT_LISTS.std_body, trailer_types: S.lists.trailer_types || M.DEFAULT_LISTS.trailer_types };
   if (kind === 'client') out.lists = { truck_types: (S.lists && S.lists.truck_types) || [], truck_type_specs: M.truckSpecs(S.lists), transport_types: (S.lists && S.lists.transport_types) || M.DEFAULT_LISTS.transport_types || [], payment_methods: payMethodsFor(u), calc_units: M.CALCS, dropdowns: uiLists(), cargo_types: D.db.prepare('SELECT code,name_ar AS name FROM cargo_types WHERE active=1 ORDER BY sort, code').all(), cargo_safety: (() => { try { return D.db.prepare('SELECT code,name_ar AS name FROM cargo_safety WHERE active=1 ORDER BY sort, code').all(); } catch (e) { return []; } })() };   // 2026-12-06: أنواع النقل وطرق الدفع — والدفع حسب صلاحية الحساب (قرار محمد)
@@ -1662,7 +1662,7 @@ async function route(ctx) {
         const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS, ...M.MONEY]), { title: 'عميل رفع إيصال تحويل', body: `${party.name} • ${text}. راجع الإيصال وسجّل الدفعة.`, url: '/staff/#/parties/' + party.code, tag: 'pay-' + id }));
         return send(res, 200, { ok: true, id }), true;
       }
-      if (p[1] === 'quotes' && p[2] && kind === 'supplier') return send(res, 200, require('./quotes').portalReply(ctx, x, p[2], b)), true;   // المورد يرد على طلب عرض سعر
+      if (p[1] === 'quotes' && p[2] && (kind === 'supplier' || kind === 'owner')) return send(res, 200, require('./quotes').portalReply(ctx, x, p[2], b)), true;   // المورد يرد على طلب عرض سعر
       if (['trucks', 'drivers'].includes(p[1]) && kind === 'supplier' && !x.perms.fleet) throw forbid('حسابك مالوش صلاحية إضافة شاحنات أو سائقين. كلّم الشخص المفوَّض في مؤسستك.');
       if (p[1] === 'fuel' && p[2] && (kind === 'supplier' || kind === 'owner')) {   // وحدة الوقود (2026-12-09)
         const FX = { bad, forbid, nf, prepare: ctx.prepare, perms: x.perms };

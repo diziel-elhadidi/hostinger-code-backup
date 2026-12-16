@@ -94,10 +94,50 @@ const isExt = (u) => !!u && u.id != null && EXT_ROLES.includes(u.role);
 const ownParty = (u) => String((u && u.party) || '');
 const opOf = (c, code) => (c && c.maps && c.maps.ops ? c.maps.ops.get(code) : (c && c.R ? (c.R.operations || []).find(o => o.code === code) : null));
 const opMine = (o, p) => !!o && !!p && [o.client, o.supplier, o.broker, o.driver].includes(p);
+// A1 (قرار محمد 2026-12-16): أطراف الحساب = طرفه + الأطراف اللي وكيله النشط عليها (agent_owner_links).
+// كاش 60 ثانية بالمستخدم — من غير كاش، كل صف عرض بيسأل القاعدة.
+const _partyCache = new Map();
+function clearPartyCache() { _partyCache.clear(); _quotedCache.clear(); }
+function partiesOf(u) {
+  const key = String((u && u.id) || '') + '|' + String((u && u.party) || '');
+  const hit = _partyCache.get(key);
+  if (hit && Date.now() - hit.at < 60000) return hit.set;
+  const set = new Set();
+  const own = String((u && u.party) || '');
+  if (own) set.add(own);
+  if (own) { try { for (const r of D.db.prepare("SELECT party FROM agent_owner_links WHERE status='active' AND agent=?").all(own)) if (r && r.party) set.add(String(r.party)); } catch (e) {} }
+  _partyCache.set(key, { at: Date.now(), set });
+  return set;
+}
+// العروض اللي طرفه (أو طرف وكيله) اتبعت له عرض سعر عليها — دي بوابته للعرض وللتسعير.
+const _quotedCache = new Map();
+function quotedOffers(u) {
+  const ps = partiesOf(u);
+  const key = String((u && u.id) || '') + '|' + [...ps].sort().join(',');
+  const hit = _quotedCache.get(key);
+  if (hit && Date.now() - hit.at < 60000) return hit.set;
+  const set = new Set();
+  const list = [...ps];
+  if (list.length) {
+    try {
+      const qs = D.db.prepare('SELECT DISTINCT offer FROM supplier_quotes WHERE supplier IN (' + list.map(() => '?').join(',') + ") AND COALESCE(status,'')<>'ملغى'").all(...list);
+      for (const r of qs) if (r && r.offer) set.add(String(r.offer));
+    } catch (e) {}
+  }
+  _quotedCache.set(key, { at: Date.now(), set });
+  return set;
+}
+// هل الحساب ده يشوف العرض ده؟ طرفه/طرف وكيله على العرض، أو اتبعت له عرض سعر عليه.
+function canSeeOfferAsParty(u, row) {
+  if (!u || !row) return false;
+  const ps = partiesOf(u);
+  if ([row.client, row.supplier].some(v => v && ps.has(String(v)))) return true;
+  return quotedOffers(u).has(String(row.code || ''));
+}
 const EXTRULES = {   // ملكية الطرف لحسابات البوابة — الافتراضي رفض
   parties(x, u) { return String(x.code) === ownParty(u); },
   leads() { return false; },
-  offers(x, u) { return [x.client, x.supplier].includes(ownParty(u)); },
+  offers(x, u) { return canSeeOfferAsParty(u, x); },
   operations(x, u) { return opMine(x, ownParty(u)); },
   trucks(x, u) { const p = ownParty(u); return !!p && (x.supplier === p || require('./linking').ownsTruck(x.code, p)); },   // 2026-12-15: الملكية من مصدر واحد
   trailers(x, u) { return [x.supplier, x.owner].includes(ownParty(u)); },
@@ -171,4 +211,4 @@ function scopedR(u, c) {
   return out;
 }
 
-module.exports = { testAllowed, norm, see, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, LEAD, reviewerSee: (e, u) => require('./moneyroles').reviewerSee(e, u) };
+module.exports = { testAllowed, norm, see, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, partiesOf, quotedOffers, canSeeOfferAsParty, clearPartyCache, LEAD, reviewerSee: (e, u) => require('./moneyroles').reviewerSee(e, u) };
