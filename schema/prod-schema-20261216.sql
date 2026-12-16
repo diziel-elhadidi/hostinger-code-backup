@@ -4,7 +4,8 @@
 -- المصدر: dashboard.diziel.app/ops-data/app.db — قراءة فقط
 -- الاستخدام: قاعدة فاضية → نفس الشكل بالظبط. آمن يتشغّل أكتر من مرة.
 -- 399 جدول · 4857 عمود · 189 فهرس · 78 مشغّل · 2 view
--- زيادة عن اللقطة: auth_tokens.replaced_by و auth_tokens.last_used (قرار محمد 2026-12-16) → 4859 عمود
+-- زيادة عن اللقطة (قرارات محمد 2026-12-16): auth_tokens.replaced_by و last_used، trucks.license_exp،
+--   external_trips.from_place و to_place و trip_scope و tons → 4864 عمود
 -- الفروق المعروفة بين التيست وبرود: KNOWN-DELTA-test-vs-prod-20261216.md
 -- ============================================================
 PRAGMA foreign_keys=OFF;
@@ -924,7 +925,8 @@ CREATE TABLE IF NOT EXISTS entry_permits (
 -- table: expenses
 CREATE TABLE IF NOT EXISTS "expenses" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, "date" TEXT,"category" TEXT,"amount" REAL,"method" TEXT,"payee" TEXT,"truck" TEXT,"details" TEXT,"status" TEXT,"requested_by" TEXT,"decided_by" TEXT,"decided_at" TEXT,"decision_note" TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT, is_test INTEGER NOT NULL DEFAULT 0, "ref_no" TEXT, "pay_proof" TEXT, "pay_by" TEXT, "pay_at" TEXT);
 -- table: external_trips
-CREATE TABLE IF NOT EXISTS external_trips (id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT, kind TEXT, by_party TEXT, start_date TEXT, price REAL, status TEXT, created_at TEXT);
+-- 2026-12-16 (قرار محمد): from_place, to_place, trip_scope, tons زيادة عن لقطة برود — بيكتبهم external.js. القواعد الموجودة: migrations/2026-12-16-external_trips-places-tons.sql
+CREATE TABLE IF NOT EXISTS external_trips (id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT, kind TEXT, by_party TEXT, start_date TEXT, price REAL, status TEXT, created_at TEXT, from_place TEXT, to_place TEXT, trip_scope TEXT, tons REAL);
 -- table: feature_advisor
 CREATE TABLE IF NOT EXISTS feature_advisor(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1937,7 +1939,8 @@ CREATE TABLE IF NOT EXISTS truck_poa (
     created_at TEXT,
     created_by TEXT);
 -- table: trucks
-CREATE TABLE IF NOT EXISTS "trucks" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, "head_plate" TEXT,"trailer" TEXT,"type" TEXT,"status" TEXT,"brand" TEXT,"model" TEXT,"year" REAL,"color" TEXT,"chassis" TEXT,"motor" TEXT,"tons" REAL,"axles" REAL,"len_m" REAL,"width_m" REAL,"height_m" REAL,"owner1" TEXT,"owner2" TEXT,"supplier" TEXT,"ops_emp" TEXT,"license_unit" TEXT,"head_exp" TEXT,"insurance_exp" TEXT,"gps" TEXT,"gps_no" TEXT,"join_date" TEXT,"notes" TEXT,"approval" TEXT,"approval_by" TEXT,"approval_at" TEXT,"approval_note" TEXT,"source" TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT, is_test INTEGER NOT NULL DEFAULT 0, "eq_salab" REAL, "eq_tarp" REAL, "eq_chains" REAL, "agent" TEXT, "body_type" TEXT, "base_place" TEXT, "owner_phone" TEXT, "owner_name" TEXT, "traffic_dept" TEXT, "license_start" TEXT, "license_owner_name" TEXT, "poa_state" TEXT, "cool_brand" TEXT, "cool_no" TEXT, "work_areas" TEXT, "safety" TEXT, "expense_cap" REAL, "is_archived" INTEGER DEFAULT 0, plate_needs_review TEXT, axle_config TEXT, "tare_tons" REAL, "payload_tons" REAL, "body_other" TEXT, empty_weight_ton REAL, "empty_kg" REAL, "gross_kg" REAL, "rated_capacity_ton" REAL, "needs_review" INTEGER DEFAULT 0, "head_exp_source" TEXT, "license_entered_by" TEXT, "license_entered_at" TEXT, "license_source" TEXT, "license_approved_by" TEXT, "license_approved_at" TEXT, "license_drive_file_id" TEXT);
+-- 2026-12-16 (قرار محمد): "license_exp" زيادة عن لقطة برود — بتكتبه شاشة رفع الرخصة (licinput.js). القواعد الموجودة: migrations/2026-12-16-trucks-license_exp.sql
+CREATE TABLE IF NOT EXISTS "trucks" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, "head_plate" TEXT,"trailer" TEXT,"type" TEXT,"status" TEXT,"brand" TEXT,"model" TEXT,"year" REAL,"color" TEXT,"chassis" TEXT,"motor" TEXT,"tons" REAL,"axles" REAL,"len_m" REAL,"width_m" REAL,"height_m" REAL,"owner1" TEXT,"owner2" TEXT,"supplier" TEXT,"ops_emp" TEXT,"license_unit" TEXT,"head_exp" TEXT,"insurance_exp" TEXT,"gps" TEXT,"gps_no" TEXT,"join_date" TEXT,"notes" TEXT,"approval" TEXT,"approval_by" TEXT,"approval_at" TEXT,"approval_note" TEXT,"source" TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT, is_test INTEGER NOT NULL DEFAULT 0, "eq_salab" REAL, "eq_tarp" REAL, "eq_chains" REAL, "agent" TEXT, "body_type" TEXT, "base_place" TEXT, "owner_phone" TEXT, "owner_name" TEXT, "traffic_dept" TEXT, "license_start" TEXT, "license_owner_name" TEXT, "poa_state" TEXT, "cool_brand" TEXT, "cool_no" TEXT, "work_areas" TEXT, "safety" TEXT, "expense_cap" REAL, "is_archived" INTEGER DEFAULT 0, plate_needs_review TEXT, axle_config TEXT, "tare_tons" REAL, "payload_tons" REAL, "body_other" TEXT, empty_weight_ton REAL, "empty_kg" REAL, "gross_kg" REAL, "rated_capacity_ton" REAL, "needs_review" INTEGER DEFAULT 0, "head_exp_source" TEXT, "license_entered_by" TEXT, "license_entered_at" TEXT, "license_source" TEXT, "license_approved_by" TEXT, "license_approved_at" TEXT, "license_drive_file_id" TEXT, license_exp TEXT);
 -- table: trusted_devices
 CREATE TABLE IF NOT EXISTS trusted_devices (hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, fp TEXT NOT NULL, expires INTEGER NOT NULL);
 -- table: ui_lists
