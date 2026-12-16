@@ -447,8 +447,7 @@ const TEST_ENTITIES = ['parties', 'drivers', 'trucks', 'offers', 'operations', '
 /* S12 (قرار main): تيست بس لما الإشارتين يتفقوا — اسم البيئة والمسار. أي اختلاف = false (الفلتر شغال). */
 function isTestEnvOf(envName, dataDir) {
   const n = String(envName == null ? '' : envName).trim().toLowerCase();
-  const pathTest = /(^|[\/.-])test([\/.-]|$)/i.test(String(dataDir == null ? '' : dataDir));
-  if (!n) return pathTest;
+  const pathTest = path.resolve(String(dataDir || '.')).split(path.sep).includes('test.diziel.app');
   return n === 'test' && pathTest;
 }
 /* H13: كاش قصير لـisTestEnv — كانت بتقرا كل الإعدادات (٦٠١٥ نداء لكل /api/home). الإبطال فوري عند أي كتابة. */
