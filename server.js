@@ -3412,6 +3412,7 @@ async function handle(req, res) {
 const server = http.createServer(handle);
 let _bgStarted = false;   // D38-fix: التعريف قبل أي نداء (كان بيوقع التشغيل المباشر)
 if (require.main === module) {
+  require('./authtok').checkColumns();   // 2026-12-16 (قرار محمد): عمود ناقص = التشغيل يقف برسالة واضحة
   const pw = D.ensureAdmin(); require('./hr').backfill();   // كل مستخدم ليه موظف
   if (pw) { const pf = path.join(D.DATA_DIR, 'admin-initial-password.txt'); try { fs.writeFileSync(pf, 'admin\n' + pw + '\n', { mode: 0o600 }); console.log(`\n=== تم إنشاء مستخدم admin ===\nكلمة المرور مش هتتطبع في اللوج. اتحفظت في: ${pf} — اقرأها وامسح الملف.\n`); } catch (e) { console.log('\n=== تم إنشاء مستخدم admin ===\nمقدرناش نكتب ملف كلمة المرور. عيّن كلمة مرور من لينك تعيين.\n'); } }
   server.listen(PORT, () => console.log(`Server on :${PORT}  data=${D.DATA_DIR}`));
