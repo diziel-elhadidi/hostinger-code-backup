@@ -96,6 +96,7 @@ let adDay = '';   // 2026-12-14: جوب حذف الحسابات — مرة كل 
 let imgDay = '';   // 2026-12-15: احتفاظ الصور — مرة كل يوم
 // 2026-12-15: فحص عزل بيانات الوكلاء — مرة كل يوم
 let isoDay = '';
+let servedDay = '';   // 2026-12-16: نسخة يومية للقاعدة المخدومة (VACUUM INTO) — مرة كل يوم بتاريخ القاهرة
 const LOG_MAX = 10 * 1024 * 1024;   // سقف 10 ميجا لكل لوج + نسخة واحدة قديمة (copytruncate)
 function rotateLogs() {
   const out = [];
@@ -121,6 +122,43 @@ function pruneAutoTasks() {   // 2026-12-14: تقليم المهام الآلي�
   try { D.audit('النظام', 'auto_tasks_archived', 'tasks', String(list.length), { codes: list.map((r) => r.code).slice(0, 50), cut: cut }); } catch (e) {}
   return { ok: true, archived: list.length, codes: list.map((r) => r.code), cut: cut };
 }
+// 2026-12-16 (أمر main): نسخة يومية للقاعدة **المخدومة** — VACUUM INTO + فحص سلامة + حارس القاعدة الغلط + ضغط + تقليم.
+// ليه هنا: مفيش cron على الاستضافة (مفيش crontab/crond)، فالمجدول الوحيد المضمون هو نبض التطبيق.
+function servedDbCopy() {
+  const os = require('node:os'), zlib = require('node:zlib');
+  const SRC = path.join(D.DATA_DIR, 'app.db');                       // DATA_DIR = ops-data بتاعة الدومين المخدوم
+  const DIR = path.join(os.homedir(), 'backups', 'served');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);   // YYYYMMDD-HHMMSS
+  const base = path.join(DIR, 'app-' + stamp + '.db');
+  fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
+  const { DatabaseSync } = require('node:sqlite');
+  const s = new DatabaseSync(SRC, { readOnly: true });
+  try { s.exec("VACUUM INTO '" + base.replace(/'/g, "''") + "'"); } finally { s.close(); }
+  let out = {};
+  const b = new DatabaseSync(base, { readOnly: true });
+  try {
+    const ic = b.prepare('PRAGMA integrity_check').get();
+    const t = b.prepare("SELECT count(*) c FROM sqlite_master WHERE type='table'").get().c;
+    const q = (n) => { try { return b.prepare('SELECT count(*) c FROM "' + n + '"').get().c; } catch (e) { return -1; } };
+    out = { integrity: String(Object.values(ic)[0]), tables: t, users: q('users'), parties: q('parties'), operations: q('operations') };
+  } finally { b.close(); }
+  if (out.integrity !== 'ok') { try { fs.unlinkSync(base); } catch (e) {} throw new Error('served-db integrity=' + out.integrity); }
+  // حارس 2026-12-16: القاعدة المتقاعدة فيها 585 عملية — أي رقم فوق 500 معناه بنقرا المسار الغلط
+  if (out.operations >= 500 || out.operations < 0) { try { fs.unlinkSync(base); } catch (e) {} throw new Error('served-db wrong-db operations=' + out.operations); }
+  const raw = fs.statSync(base).size;
+  const gz = zlib.gzipSync(fs.readFileSync(base), { level: 9 });
+  fs.writeFileSync(base + '.gz', gz, { mode: 0o600 }); try { fs.unlinkSync(base); } catch (e) {}
+  // تقليم: آخر 7 أيام + أول نسخة في كل شهر
+  try {
+    const fl = fs.readdirSync(DIR).filter((f) => /^app-\d{8}-\d{6}\.db\.gz$/.test(f)).sort();
+    const keep = new Set(fl.slice(-7));
+    for (const m of new Set(fl.map((f) => f.slice(4, 10)))) { const first = fl.find((f) => f.slice(4, 10) === m); if (first) keep.add(first); }
+    for (const f of fl) if (!keep.has(f)) { try { fs.unlinkSync(path.join(DIR, f)); } catch (e) {} }
+  } catch (e) {}
+  const rec = Object.assign({ day: cairo().day, file: path.basename(base) + '.gz', gz: gz.length, raw, at: new Date().toISOString() }, out);
+  try { fs.writeFileSync(path.join(D.DATA_DIR, 'served-db-copy.state.json'), JSON.stringify(rec), { mode: 0o600 }); } catch (e) {}
+  return rec;
+}
 function tick(src) {
   // 2026-12-14 (main): نبض ساعة للفحص المالي — fin_audit بيتكتب بالـtriggers، فغياب الصفوف مش دليل إن المسار حي.
   try {
@@ -135,6 +173,8 @@ function tick(src) {
   // 2026-12-15 (قرار محمد): احتفاظ الصور — مرة واحدة في اليوم، dry-run افتراضيًا
   try { const _is = cairo().day; if (isoDay !== _is) { isoDay = _is; try { require('./agentiso').check(); } catch (e) { } } } catch (e) { }
   try { const _ir = cairo().day; if (imgDay !== _ir) { imgDay = _ir; const _o = imgRetention(); if (_o) D.audit('النظام', 'img_retention_run', 'attachments', String(_o.due || _o.deleted || 0), { dry_run: !!_o.dry_run, due: _o.due, due_mb: _o.due_mb, deleted: _o.deleted, freed_mb: _o.freed_mb, keep_days: _o.keep_days, mode: _o.mode }); } } catch (e) { try { D.audit('النظام', 'img_retention_error', 'attachments', 'tick', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
+  // 2026-12-16: نسخة القاعدة المخدومة — مرة كل يوم، معزولة تمامًا عن نسخة التطبيق
+  try { const _sd = cairo().day; if (servedDay !== _sd) { servedDay = _sd; const _o = servedDbCopy(); D.audit('النظام', 'served_db_copy', 'settings', _o.file, { integrity: _o.integrity, tables: _o.tables, operations: _o.operations, gz: _o.gz }); } } catch (e) { try { D.audit('النظام', 'served_db_copy_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 200) }); } catch (e2) {} }
   try { D.db.prepare('UPDATE backup_auto SET last_tick_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
   try { const a = alertState(), cd = cairo().day; if (a && alertDay !== cd) { alertDay = cd; D.audit('النظام', 'backup_alert', 'settings', 'nightly', { level: a.level, msg: a.msg }); } } catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); }
   try { const _r0 = row(); require('./fullarch').maybeRun({ nightlyRunning: running, nightlyOkDay: _r0 && _r0.last_ok ? _r0.last_day : null, log: (a, d, x) => { try { D.audit('النظام', a, 'settings', d || 'fullarch', x || {}); } catch (e) {} } }); } catch (e) { try { D.audit('النظام', 'fullarch_hook_error', 'settings', 'fullarch', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }   // 2026-12-14: أرشيف كامل بعد نجاح الليلي — معزول تمامًا عن نسخة التطبيق
@@ -162,4 +202,4 @@ async function tickApi(req, res, send, readBody, ip) {   // endpoint الكرو�
   catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { src: 'cron', err: String(e && e.message || e).slice(0, 160) }); return send(res, 500, { error: 'تعذر فحص النسخة: ' + String(e && e.message || e).slice(0, 120) }); }
 }
 const password = () => { const r = row(); try { return r && r.pw_enc ? unseal(r.pw_enc) : null; } catch { return null; } };
-module.exports = { sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, password, info, setup, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
+module.exports = { servedDbCopy, sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, password, info, setup, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
