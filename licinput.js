@@ -8,7 +8,8 @@ const ID = require('./identity');
 const M = require('./meta');
 
 const ENTER_ROLES = ['admin', 'executive', 'operations'];   // M28 (قرار محمد): مسؤول البيانات قراءة وتصدير بس — مفيش إدخال/استيراد تراخيص
-const APPROVE_ROLES = ['admin', 'executive'];
+// 2026-12-17 (قرار محمد): مدير التشغيل (ops_mgr بيتحوّل لـoperations جوه الجلسة) يعتمد في الطابور. ops_mgr مش بيتضاف بالاسم لأنه مش بيوصل للسيرفر كده.
+const APPROVE_ROLES = ['admin', 'executive', 'operations'];
 
 function lists() {
   try { const S = D.getSettings() || {}; return S.lists || M.DEFAULT_LISTS || {}; } catch (e) { return M.DEFAULT_LISTS || {}; }

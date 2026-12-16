@@ -114,4 +114,13 @@ function enforce() {
   try { const S = D.getSettings() || {}; return S.docs_gate_enforce === true; } catch (e) { return false; }
 }
 
+// 2026-12-17 (قرار محمد): أعمدة التأمين وصورة السواق — فحص عند التشغيل بدل ALTER صامت (نفس قاعدة auth_tokens).
+const NEED_COLS = ['insurance_doc_id', 'driver_photo_state', 'driver_photo_note'];
+function checkColumns(db) {
+  const d = db || D.db;
+  const have = new Set(d.prepare("SELECT name FROM pragma_table_info('trucks')").all().map((r) => r.name));
+  const miss = NEED_COLS.filter((c) => !have.has(c));
+  if (miss.length) throw new Error('trucks ناقصه أعمدة: ' + miss.join(', ') + ' — شغّل schema/migrations/2026-12-17-trucks-insurance-driverphoto.sql على القاعدة قبل التشغيل');
+  return true;
+}
 module.exports = { stateOf, stateFrom, loadAll, requiredFor, missingFields, LABELS, FIELDS, DEFAULT_REQUIRED, enforce, expiryOf };
