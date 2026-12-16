@@ -231,9 +231,11 @@ function verifyPublic(code) {
 // الترتيب ثابت، والنص هو نفسه اللي بيتحط في snapshot.missing، فالمطابقة بالحرف.
 const BOL_SUPER = ['admin'];   // p79: تجاوز قفل الطباعة للسوبر أدمن بس
 // bol-issue-flow (قرار محمد ١٠ ديسمبر): الإصدار خطوة في مسار العملية — التشغيل يصدر، والحصر كان بيمنع ٣٨٧ رحلة من القفل
-const BOL_ISSUE_ROLES = ['admin', 'executive', 'operations', 'ops_mgr'];
-const BOL_MANUAL_ROLES = ['admin', 'executive', 'ops_mgr'];   /* M13: تجاوز بوابة الطباعة بالإصدار اليدوي للمديرين بس */
-const BOL_TERMS_ROLES = ['admin', 'executive'];   // إقرار نموذج الشروط مرة واحدة — للمالك/الإدارة
+// 2026-12-16: القرار بقى من moneydocs — caps لو فيه صف صريح، وإلا نفس القوايم القديمة بالحرف.
+const MD = require('./moneydocs');
+const BOL_ISSUE_ROLES = { includes: (r) => MD.allows({ role: r }, 'bol', 'create') };
+const BOL_MANUAL_ROLES = { includes: (r) => MD.allows({ role: r }, 'bol', 'manual') };   /* M13: تجاوز بوابة الطباعة بالإصدار اليدوي للمديرين بس */
+const BOL_TERMS_ROLES = { includes: (r) => MD.allows({ role: r }, 'bol', 'terms') };   // إقرار نموذج الشروط مرة واحدة — للمالك/الإدارة
 function termsReview() { try { const r = db.prepare("SELECT v FROM settings WHERE k='bol_terms_review'").get(); if (!r) return { approved: false }; const v = JSON.parse(r.v); return (v && typeof v === 'object') ? v : { approved: false }; } catch (e) { return { approved: false }; } }
 const BOL_SIGN_ROLES = ['admin', 'executive', 'operations', 'ops_mgr', 'fleet_mgr'];   // قرار محمد 2026-12-12: توقيع المندوب حركة اختيارية جوه التطبيق، مش بوابة قبل الإصدار
 const BOL_COND = [
