@@ -1420,7 +1420,8 @@ async function apiInner(req, res, url) {
   if (p[0] === 'login' && method === 'POST') {
     const b = await readBody(req); const raw = String(b.username || '').trim().toLowerCase().slice(0, 120); const un = OB.phoneNorm(raw) || raw;   // رقم الموبايل يُقبل بأي صيغة
     if (throttled(ip, un)) { note429(ip, un, 'login'); throw new HttpErr(429, 'محاولات كثيرة، حاول بعد 15 دقيقة'); }
-    const DV = require('./devices'); let trustCk = null; let u = D.db.prepare('SELECT * FROM users WHERE lower(username)=lower(?)').get(un);   // H8: مقارنة غير حساسة للحالة (فهرس users_username_lower_uq) — من غير UPDATE على أي اسم موجود
+    // H8: مقارنة غير حساسة للحالة (فهرس users_username_lower_uq) — من غير UPDATE على أي اسم موجود
+    const DV = require('./devices'); let trustCk = null; let u = D.db.prepare('SELECT * FROM users WHERE lower(username)=lower(?)').get(un);
     // p54h28: الدخول برقم الموبايل لحسابات البوابة (اسمها cd-004 مثلًا): لو مفيش username بالرقم، دوّر على users.phone ثم parties.phone (للحساب اللي رقمه فاضي). الرد دايمًا عام، والتكرار بيتكشف بعد صحة كلمة المرور بس
     let dupPhone = false;
     if (!u && OB.phoneNorm(raw)) {
@@ -1488,7 +1489,8 @@ async function apiInner(req, res, url) {
     try { require('./adminwatch').onLogin(u, req).catch(() => {}); } catch (e) { awLogOnce(e); }
     const sck = newSession(u.id, EXT_ROLES_CK.includes(u.role) ? 'csid' : 'sid', DV.validDid(didOld) ? SESSION_DAYS_KNOWN : SESSION_DAYS); DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip); const cks = [sck]; if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}`); if (trustCk) cks.push(trustCk);
     // 2026-12-16: الفشل هنا كان بيتبلع ويرجّع null بصمت — عطل فضل مستخبي أسابيع. دلوقتي بيتسجل في audit واللوج.
-    const _rt = (() => { try { return require('./authtok').mintRefresh(u.id, did); } catch (e) { const _m = String((e && e.message) || e).slice(0, 200); try { D.audit(u.username, 'auth_refresh_mint_fail', 'auth_tokens', _m); } catch (e2) {} console.error('auth_mint_refresh_failed ' + u.username + ': ' + _m); return null; } })();   // 2026-12-13: توكن تحديث للجهاز
+    // 2026-12-13: توكن تحديث للجهاز
+    const _rt = (() => { try { return require('./authtok').mintRefresh(u.id, did); } catch (e) { const _m = String((e && e.message) || e).slice(0, 200); try { D.audit(u.username, 'auth_refresh_mint_fail', 'auth_tokens', _m); } catch (e2) {} console.error('auth_mint_refresh_failed ' + u.username + ': ' + _m); return null; } })();
     return send(res, 200, { ok: true, refresh_token: _rt, token_type: 'Bearer', expires_in: 1800 }, { 'Set-Cookie': cks });
   }
   if (await require('./intake').route({ req, res, p, method, send, readBody })) return;   // 2026-12-13: استقبال رسائل تيليجرام (X-Intake-Key)

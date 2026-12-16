@@ -5,7 +5,8 @@
 
 const D = require('./db');
 
-const WRITE_ROLES = ['admin', 'executive', 'operations'];   // مين يعدّل بند
+// مين يعدّل بند
+const WRITE_ROLES = ['admin', 'executive', 'operations'];
 const REVIEW_ROLES = ['admin', 'executive', 'reviewer'];            // مين يسجل مراجعة
 const EXTERNAL_ROLES = ['portal', 'driver', 'agent', 'applicant'];  // حسابات برّه: ممنوعة
 const STATUS = ['شغال', 'مفتوح', 'موقوف على طرف خارجي', 'موقوف على قرار محمد', 'خلص'];
