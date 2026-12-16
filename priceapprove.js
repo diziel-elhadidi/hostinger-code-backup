@@ -10,7 +10,9 @@ const ROLES = ['acc_mgr'];
 const activeAccMgrs = () => { try { return D.db.prepare("SELECT count(*) n FROM users WHERE lower(trim(role))='acc_mgr' AND active=1").get().n || 0; } catch (e) { return 0; } };
 const isOwnerApprover = (u) => { try { return require('./backupx').isOwner(u) === true; } catch (e) { return false; } };
 // acc_mgr بيتطبع لـaccountant في view — فبنفحص الدور المسجّل (role_full) كمان
-const canApprove = (u) => { if (!u) return false; const r = require('./roles').view(u); const full = String(r.role_full || r.role || ''), base = String(r.role || ''); if (ROLES.includes(full) || ROLES.includes(base)) return true; if (activeAccMgrs() > 0) return false; return isOwnerApprover(u); };
+// 2026-12-17 (قرار محمد): الشريك بيدخل لوحده بمفتاح approve_price الصريح — منحة من المالك، مش مستوى «إدارة».
+const isPartnerApprover = (u) => { try { const r = require('./roles').view(u); const base = String(r.role || ''); return base === 'partner_owner' && require('./partnergrants').approves(u, 'approve_price'); } catch (e) { return false; } };
+const canApprove = (u) => { if (!u) return false; if (isPartnerApprover(u)) return true; const r = require('./roles').view(u); const full = String(r.role_full || r.role || ''), base = String(r.role || ''); if (ROLES.includes(full) || ROLES.includes(base)) return true; if (activeAccMgrs() > 0) return false; return isOwnerApprover(u); };
 
 function ensure() {
   D.db.exec('CREATE TABLE IF NOT EXISTS offer_price_approvals(id INTEGER PRIMARY KEY AUTOINCREMENT, offer TEXT NOT NULL, price REAL, unit_price REAL, by TEXT, at TEXT, note TEXT, revoked_at TEXT, revoked_by TEXT)');
@@ -59,11 +61,15 @@ async function route(ctx) {
     return send(res, 200, { ok: true, offer: f.code, state: stateOf(f) }), true;
   }
   if (method !== 'POST') throw nf();
-  if (!canApprove(u)) throw forbid('موافقة سعر العميل لمدير الحسابات، ولو مفيش مدير حسابات نشط فالمالك.');
+  if (!canApprove(u)) {
+    const _r = require('./roles').view(u); const _base = String(_r.role || '');
+    if (_base === 'partner_owner') throw forbid('الاعتماد مش من صلاحيتك — المالك لسه ما منحكش «اعتماد سعر العميل».');
+    throw forbid('موافقة سعر العميل لمدير الحسابات، ولو مفيش مدير حسابات نشط فالمالك.');
+  }
   const f0 = D.db.prepare('SELECT code FROM offers WHERE code=?').get(String(p[1] || ''));
   if (!f0) throw nf('الطلب غير موجود');
   const b = (await readBody(req)) || {};
   return send(res, 200, { ok: true, offer: f0.code, state: approve(f0.code, u, b.note) }), true;
 }
 
-module.exports = { ensure, stateOf, approve, requireApproved, canApprove, route, ROLES };
+module.exports = { ensure, stateOf, approve, requireApproved, canApprove, isPartnerApprover, route, ROLES };
