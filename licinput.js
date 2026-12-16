@@ -168,7 +168,7 @@ async function route(ctx) {
 
   // اعتماد بيانات الرخصة — لمحمد أو صلاحية محددة بس
   if (method === 'POST' && p[0] === 'trucks' && p[1] && p[2] === 'license' && p[3] === 'approve') {
-    if (APPROVE_ROLES.indexOf(role) < 0) throw forbid('اعتماد بيانات الرخصة للأدمن والتنفيذي بس.');
+    if (APPROVE_ROLES.indexOf(role) < 0) throw forbid('اعتماد بيانات الرخصة للأدمن والتنفيذي ومدير التشغيل بس.');
     const t = rowOf(p[1]);
     if (!t) throw nf('العربية غير موجودة');
     const DG = require('./docsgate');
