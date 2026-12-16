@@ -7131,7 +7131,7 @@ function mdEsc(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').rep
 function mdInline(s) {
   return s.replace(/`([^`]+)`/g, '<code style="background:rgba(255,255,255,.08);padding:1px 5px;border-radius:5px;font-size:.92em">$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, txt, href) => { const u = String(href || '').trim(); if (!/^(https?:\/\/|mailto:|tel:|\/|#|\.)/i.test(u)) return mdEsc(txt); return '<a href="' + mdEsc(u) + '" target="_blank" rel="noopener noreferrer">' + mdEsc(txt) + '</a>'; });
 }
 function mdToHtml(md) {
   const lines = String(md || '').replace(/\r/g, '').split('\n');
