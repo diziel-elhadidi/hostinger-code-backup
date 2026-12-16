@@ -297,3 +297,10 @@
 | — | 114 | test فقط | البلاغ العام: صفحة /report (بدون تسجيل دخول) + POST /api/public/report (rate limit 8/ساعة لكل IP + honeypot + صور لحد 5 × 8 ميجا) → جدول public_reports بحالة «جديد» + مرفقات في attachments. صندوق مراجعة للموظفين على /staff/reports: اعتماد يحوّل لنزاع في incidents (اتجرب: RP-0001 ← IC-191)، أو رفض. ملفات: report.js + public/report.html + public/report.js + public/staff-reports.html + public/staff-reports.js. نسخة server.js قبل: server.js.bak-rep-*. | |
 | — | 113 | test فقط | places.js: (1) resolveLink بيستخرج أول URL من النص بـ regex بدل آخر كلمة، وبيشيل ترقيم ملزوق، ولو اللينك مقطوع عند مسافة بيكمّل باقي الكلمات %20 لو المسار جوه /place/؛ (2) nameOf بيقص عند & وبيشيل الفواصل/المسافات الزايدة قبل Nominatim. باك أب: ~/backups/test-places-pre-spacefix-20261205.js و places.js.bak2-*. اتأكد: لينك فيه مسافة ← اسم كامل، /place/ بفاصلة ← إحداثيات approx، المختصر ← زي ما هو. | |
 | — | 112 | test فقط | مستخدم تجريبي tst.driver.dr001 (دور driver، party=DR-001، بدون كلمة سر) + جلسة ops-verify-drv لتصوير فيديو استلام شحنة. جُرّب POST /api/driver/status على OP-2026-549: جاري التنفيذ ← تم التحميل (200) ثم أُرجعت لجاري التنفيذ مباشرة في الـDB. نسخة قبل: ~/backups/test-pre-drvuser-20261205.db. لا شيء على اللايف. | |
+
+## 2026-12-17 — تنضيف المساحة (١٤٫٧ جيجا) + حادثة تحويل
+
+- اتمسح: `_archived-test.diziel.app` · `_archived-ops.diziel.app` · `b15-h11tree` · `b14-h8tree` · `guard2` · `nodejs-backup-predeploy-20261208-0204.zip` · `old-site-20261204.tar.gz` · `apk-removed-20261213T111220Z` · ٣ لقطات `ops-data` قديمة · `new.diziel.app`.
+- **حادثة:** مسح `new.diziel.app` كسر تحويل 301 إلى `diziel.com` (التحويل كان من المجلد نفسه، مش من اللوحة) — رجع 404 لدقائق، واتصلح فورًا بـ`public_html/.htaccess` فيه `RedirectMatch 301 ^/ https://diziel.com/`، واتأكد رجوع 301.
+- **الدرس:** قبل مسح أي مجلد، لازم فحص HTTP للدومين قبل وبعد، ومقارنة سلوكه مش بس وجود ملفات.
+- سُيِّب `grey-loris-278108.hostingersite.com` (٥٦ كيلو) لأنه بيرجّع 200 «Coming soon».
