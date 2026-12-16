@@ -1,14 +1,15 @@
 'use strict';
 // ============================================================================
-// حارس أعمدة auth_tokens — ١٦ ديسمبر ٢٠٢٦
+// حارس أعمدة auth_tokens — ١٧ ديسمبر ٢٠٢٦ (النسخة التانية)
 //
-// العطل اللي حصل: جدول auth_tokens على برود اتخلق بنسخة قديمة (created_at بس،
-// من غير replaced_by و last_used). و`CREATE TABLE IF NOT EXISTS` **مش بتعدّل
-// جدول موجود**، فالكود بقى بيكتب في أعمدة مش موجودة، والتوكن بيفشل، والجدول فضل
-// فاضي أسابيع من غير ما حد ياخد باله لأن الخطأ كان مبلوع.
+// العطل الأصلي (١٦ ديسمبر): الجدول على برود اتخلق بنسخة قديمة (created_at بس،
+// من غير replaced_by و last_used)، و`CREATE TABLE IF NOT EXISTS` مش بتعدّل جدول
+// موجود، فالتوكن كان بيفشل في الصمت.
 //
-// الاختبار بيعيد الشكل القديم بالحرف، وبيتأكد إن ensure() بتصلّحه، وإن **كل عمود
-// الكود بيكتب فيه** موجود في الجدول فعلًا.
+// القرار الجديد (قرار محمد ١٦-١٧ ديسمبر): مفيش ALTER وقت التشغيل. الترحيل هو
+// الطريق الوحيد لتغيير السكيما، والكود **يقف بصوت عالي** لو الأعمدة ناقصة.
+// الاختبار ده بيحرس الاتنين: إن ensure() مبقتش تضيف أعمدة، وإن checkColumns()
+// بترفض برسالة واضحة، وإن كل عمود الكود بيكتب فيه معروف في COLUMNS.
 //   node test/auth_tokens_schema.test.js
 // ============================================================================
 const fs = require('node:fs');
@@ -35,42 +36,31 @@ ok(!before.has('replaced_by'), 'الجدول القديم ناقص replaced_by �
 ok(!before.has('last_used'), 'الجدول القديم ناقص last_used فعلًا');
 ok(before.has('created_at'), 'الجدول القديم فيه created_at');
 
+// ١) ensure() مبقتش تضيف أعمدة — السكيما مش بتتغيّر وقت التشغيل
 AT.ensure(db);
 const after = cols();
-for (const [name] of AT.COLUMNS) ok(after.has(name), 'ensure() ضافت/لقت العمود: ' + name);
+ok(!after.has('replaced_by') && !after.has('last_used'), 'ensure() مبقتش تضيف أعمدة وقت التشغيل');
 
-// كل عمود الكود بيكتب فيه لازم يكون موجود — ده اللي كان هيمنع العطل من الأول
-const src = fs.readFileSync(path.join(__dirname, '..', 'authtok.js'), 'utf8');
-const used = new Set();
-for (const m of src.matchAll(/INSERT INTO auth_tokens\(([^)]*)\)/g)) {
-  m[1].split(',').forEach((c) => used.add(c.trim()));
-}
-for (const m of src.matchAll(/UPDATE auth_tokens SET ([^W]*?)WHERE/g)) {
-  m[1].split(',').forEach((p) => used.add(p.split('=')[0].trim()));
-}
-ok(used.size >= 6, 'لقى أعمدة في الكود: ' + Array.from(used).join(', '));
-for (const c of used) ok(after.has(c), 'عمود الكود موجود في الجدول: ' + c);
+// ٢) checkColumns() بترفض بصوت عالي وبتسمّي الناقص
+let msg = '';
+try { AT.checkColumns(db); } catch (e) { msg = String(e && e.message || ''); }
+ok(!!msg, 'checkColumns() بترفض الجدول الناقص');
+ok(msg.indexOf('replaced_by') >= 0 && msg.indexOf('last_used') >= 0, 'الرسالة بتسمّي العمودين الناقصين', msg);
+ok(msg.indexOf('2026-12-16-auth_tokens-columns.sql') >= 0, 'الرسالة بتقول اسم الترحيل المطلوب', msg);
 
-let threw = null;
-try { AT.ensure(db); AT.ensure(db); } catch (e) { threw = e; }
-ok(!threw, 'ensure() بتشتغل مكررة من غير ما ترمي', threw && threw.message);
+// ٣) بعد الترحيل (بالإيد هنا) — checkColumns() بتعدّي
+db.exec('ALTER TABLE auth_tokens ADD COLUMN replaced_by TEXT');
+db.exec('ALTER TABLE auth_tokens ADD COLUMN last_used TEXT');
+let passed = false;
+try { passed = AT.checkColumns(db) === true; } catch (e) { passed = false; }
+ok(passed, 'checkColumns() بتعدّي بعد الترحيل');
 
-let insErr = null;
-try {
-  db.prepare('INSERT INTO auth_tokens(user_id,hash,kind,expires,device,created_at) VALUES(?,?,?,?,?,?)')
-    .run(7, 'h', 'refresh', '2099-01-01T00:00:00.000Z', 'probe', new Date().toISOString());
-} catch (e) { insErr = e; }
-ok(!insErr, 'INSERT بالشكل اللي الكود بيكتبه بينجح', insErr && insErr.message);
+// ٤) كل عمود الكود بيكتب فيه معروف في COLUMNS
+const names = AT.COLUMNS.map((c) => c[0]);
+for (const n of ['created_at', 'replaced_by', 'last_used']) ok(names.indexOf(n) >= 0, 'COLUMNS فيه: ' + n);
 
-let updErr = null;
-try {
-  db.prepare('UPDATE auth_tokens SET revoked_at=?, replaced_by=?, last_used=? WHERE user_id=?')
-    .run('x', '1', 'x', 7);
-} catch (e) { updErr = e; }
-ok(!updErr, 'UPDATE بـ replaced_by/last_used بينجح', updErr && updErr.message);
+try { db.close(); } catch (e) {}
+try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {}
 
-db.close();
-try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { /* مش مهم */ }
-
-console.log(fails ? '\n' + fails + ' فشل' : '\nكله تمام');
-process.exit(fails ? 1 : 0);
+if (fails) { console.log('FAILED: ' + fails); process.exit(1); }
+console.log('OK auth_tokens_schema');

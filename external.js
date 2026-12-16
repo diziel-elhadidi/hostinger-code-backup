@@ -30,6 +30,11 @@ function create({ kind, byCode, body, bad, nf }) {
   const comp = K.computeAll(); const t = comp.maps.trk.get(String(body.truck || '').trim()); if (!truckAllowed(kind, byCode, t)) throw nf('العربية دي مش تابعة لك');
   if (t.approval && t.approval !== 'معتمد') throw bad('العربية لسه مش معتمدة من الإدارة.');
   if (t.license_status === 'منتهي' || t.license_status === 'غير مسجل') throw bad('ما ينفعش رحلة لعربية تراخيصها منتهية أو غير مسجلة. جدّدها الأول.');
+  // 2026-12-17 (قرار محمد): التسجيل الذاتي — العربية ما تبقاش قابلة للتشغيل قبل رخصة + تأمين + صورة وش السواق، والرسالة بتقول الناقص بالاسم.
+  { const _miss = [];
+    if (!t.insurance_doc_id) _miss.push('صورة التأمين');
+    if (String(t.driver_photo_state || '') !== 'approved') _miss.push('صورة وش السواق');
+    if (_miss.length) throw bad('العربية مش جاهزة للتشغيل — ناقص: ' + _miss.join(' · ') + '. ارفعهم من صفحة العربية وهيتراجعوا قبل التشغيل.'); }
   const from = clip(body.from_place, 80), to = clip(body.to_place, 80); if (from.length < 2 || to.length < 2) throw bad('اكتب نقطة التحميل ووجهة التسليم.');
   // 2026-12-17 (قرار محمد): كان `DEFAULT_LISTS.trip_scopes` مش موجودة ⇒ TypeError ⇒ 500 لكل POST، ولو اتوجدت كان أي نطاق غلط بيرجع «داخلي» في سكوت. بقى رفض برسالة فيها المسموح.
   const scopes = M.tripScopes((D.getSettings() || {}).lists || {});
