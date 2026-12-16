@@ -96,7 +96,8 @@ let adDay = '';   // 2026-12-14: جوب حذف الحسابات — مرة كل 
 let imgDay = '';   // 2026-12-15: احتفاظ الصور — مرة كل يوم
 // 2026-12-15: فحص عزل بيانات الوكلاء — مرة كل يوم
 let isoDay = '';
-let servedDay = '';   // 2026-12-16: نسخة يومية للقاعدة المخدومة (VACUUM INTO) — مرة كل يوم بتاريخ القاهرة
+// 2026-12-16: نسخة يومية للقاعدة المخدومة (VACUUM INTO) — مرة كل يوم بتاريخ القاهرة
+let servedDay = '';
 const LOG_MAX = 10 * 1024 * 1024;   // سقف 10 ميجا لكل لوج + نسخة واحدة قديمة (copytruncate)
 function rotateLogs() {
   const out = [];
@@ -125,10 +126,11 @@ function pruneAutoTasks() {   // 2026-12-14: تقليم المهام الآلي�
 // 2026-12-16 (أمر main): نسخة يومية للقاعدة **المخدومة** — VACUUM INTO + فحص سلامة + حارس القاعدة الغلط + ضغط + تقليم.
 // ليه هنا: مفيش cron على الاستضافة (مفيش crontab/crond)، فالمجدول الوحيد المضمون هو نبض التطبيق.
 function servedDbCopy() {
-  const os = require('node:os'), zlib = require('node:zlib');
-  const SRC = path.join(D.DATA_DIR, 'app.db');                       // DATA_DIR = ops-data بتاعة الدومين المخدوم
-  const DIR = path.join(os.homedir(), 'backups', 'served');
-  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);   // YYYYMMDD-HHMMSS
+  const zlib = require('node:zlib');
+  const SRC = path.join(D.DATA_DIR, 'app.db');
+  // 2026-12-16 (قرار main): مسار مطلق تحت DATA_DIR — مش معتمد على HOME
+  const DIR = path.join(D.DATA_DIR, 'served-copies');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
   const base = path.join(DIR, 'app-' + stamp + '.db');
   fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
   const { DatabaseSync } = require('node:sqlite');
@@ -143,22 +145,42 @@ function servedDbCopy() {
     out = { integrity: String(Object.values(ic)[0]), tables: t, users: q('users'), parties: q('parties'), operations: q('operations') };
   } finally { b.close(); }
   if (out.integrity !== 'ok') { try { fs.unlinkSync(base); } catch (e) {} throw new Error('served-db integrity=' + out.integrity); }
-  // حارس 2026-12-16: القاعدة المتقاعدة فيها 585 عملية — أي رقم فوق 500 معناه بنقرا المسار الغلط
-  if (out.operations >= 500 || out.operations < 0) { try { fs.unlinkSync(base); } catch (e) {} throw new Error('served-db wrong-db operations=' + out.operations); }
+  // 2026-12-16 (قرار main): حارس بنيوي ثابت — المخدومة 400 جدول والمتقاعدة 338، فالحد 350
+  if (out.tables < 350 || out.tables < 0) { try { fs.unlinkSync(base); } catch (e) {} throw new Error('served-db wrong-db tables=' + out.tables); }
   const raw = fs.statSync(base).size;
   const gz = zlib.gzipSync(fs.readFileSync(base), { level: 9 });
-  fs.writeFileSync(base + '.gz', gz, { mode: 0o600 }); try { fs.unlinkSync(base); } catch (e) {}
-  // تقليم: آخر 7 أيام + أول نسخة في كل شهر
+  const blob = dzSeal(gz);
+  const file = base + '.gz.enc';
+  fs.writeFileSync(file, blob, { mode: 0o600 });
+  try { fs.unlinkSync(base); } catch (e) {}
+  const sha = crypto.createHash('sha256').update(blob).digest('hex');
+  // تقليم: آخر 7 نسخ + أول نسخة في كل شهر
   try {
-    const fl = fs.readdirSync(DIR).filter((f) => /^app-\d{8}-\d{6}\.db\.gz$/.test(f)).sort();
+    const fl = fs.readdirSync(DIR).filter((f) => /^app-\d{8}-\d{6}\.db\.gz\.enc$/.test(f)).sort();
     const keep = new Set(fl.slice(-7));
     for (const m of new Set(fl.map((f) => f.slice(4, 10)))) { const first = fl.find((f) => f.slice(4, 10) === m); if (first) keep.add(first); }
     for (const f of fl) if (!keep.has(f)) { try { fs.unlinkSync(path.join(DIR, f)); } catch (e) {} }
   } catch (e) {}
-  const rec = Object.assign({ day: cairo().day, file: path.basename(base) + '.gz', gz: gz.length, raw, at: new Date().toISOString() }, out);
+  const rec = Object.assign({ day: cairo().day, file: path.basename(file), enc: 'aes-256-gcm', gz: blob.length, raw, sha256: sha, at: new Date().toISOString() }, out);
   try { fs.writeFileSync(path.join(D.DATA_DIR, 'served-db-copy.state.json'), JSON.stringify(rec), { mode: 0o600 }); } catch (e) {}
   return rec;
 }
+// 2026-12-16 (قرار main): تشفير النسخة بنفس مفتاح الليلي (DATA_DIR/keys/bk.key) — AES-256-GCM
+// الصيغة: 'DZENC1' + iv(12) + tag(16) + ciphertext — نفس بناء seal/unseal فوق بس بترويسة تمييز للملف
+function dzSeal(buf) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', key(), iv);
+  const ct = Buffer.concat([c.update(buf), c.final()]);
+  return Buffer.concat([Buffer.from('DZENC1', 'utf8'), iv, c.getAuthTag(), ct]);
+}
+function dzOpen(blob) {
+  const b = Buffer.from(blob);
+  if (b.length < 40 || b.subarray(0, 6).toString('utf8') !== 'DZENC1') throw new Error('served-db: bad magic');
+  const d = crypto.createDecipheriv('aes-256-gcm', key(), b.subarray(6, 18));
+  d.setAuthTag(b.subarray(18, 34));
+  return Buffer.concat([d.update(b.subarray(34)), d.final()]);
+}
+
 function tick(src) {
   // 2026-12-14 (main): نبض ساعة للفحص المالي — fin_audit بيتكتب بالـtriggers، فغياب الصفوف مش دليل إن المسار حي.
   try {
@@ -202,4 +224,4 @@ async function tickApi(req, res, send, readBody, ip) {   // endpoint الكرو�
   catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { src: 'cron', err: String(e && e.message || e).slice(0, 160) }); return send(res, 500, { error: 'تعذر فحص النسخة: ' + String(e && e.message || e).slice(0, 120) }); }
 }
 const password = () => { const r = row(); try { return r && r.pw_enc ? unseal(r.pw_enc) : null; } catch { return null; } };
-module.exports = { servedDbCopy, sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, password, info, setup, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
+module.exports = { servedDbCopy, dzOpen, sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, password, info, setup, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
