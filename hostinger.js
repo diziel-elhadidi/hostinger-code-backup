@@ -30,6 +30,7 @@ const { server } = require('./server');
 const PORT = +process.env.PORT || 3000;
 
 require('./authtok').checkColumns();   // 2026-12-16 (قرار محمد): عمود ناقص = التشغيل يقف برسالة واضحة، مش ALTER صامت
+require('./docsgate').checkColumns();   // 2026-12-17 (قرار محمد): أعمدة التأمين وصورة السواق — الترحيل بس
 const pw = D.ensureAdmin();
 require('./hr').backfill();   // كل مستخدم ليه سجل موظف (المستخدمين القدام بياخدوا موظف مرة واحدة)
 if (pw) console.log(`\n=== تم إنشاء مستخدم admin ===\nكلمة المرور: ${pw}\n(غيّرها بعد أول دخول)\n`);
