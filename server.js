@@ -214,7 +214,7 @@ function noteFail(ip, un) { for (const k of [ip + '|' + un, ip]) { const r = fai
 
 // ---------- field-level visibility / validation ----------
 const SC = require('./scope'); const HR = require('./hr');
-const canSeeFin = (u) => (M.PRICING || M.FINANCE).includes(u.role);   // 2026-12-07: الأسعار للمدير المالي والسيلز، مش للمحاسب
+const canSeeFin = (u) => (M.PRICING || M.FINANCE).includes(u.role) || String(u.role_full || '') === 'acc_mgr' || u.role === 'acc_mgr';   // 2026-12-16: مدير الحسابات بيشوف السعر اللي بيوافق عليه (قرار 154711084)   // 2026-12-07: الأسعار للمدير المالي والسيلز، مش للمحاسب
 const finSee = (u, f) => canSeeFin(u) || (!!f.see && f.see.includes(u.role));   // حقل مالي يراه دور إضافي (أسعار المورد للأوبريشن)
 // D25 (قرار Main 2026-12-09): أي دور بيقرر بلاغ عجز لازم يقرأ المبالغ اللي بيقررها. قراءة بس — مسار الكتابة (finSee) ما اتغيرش.
 const shortageDecider = (u) => !!u && (u.role === 'admin' || u.role === 'accountant');
@@ -2832,7 +2832,11 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   // 2026-12-15 (قرار محمد): المراجع المستقل ممنوع من الكيانات المالية الستة بالكامل — والقراءة زي الكتابة
   if (u.role === 'reviewer' && require('./moneyroles').blocksReviewer(e)) { try { D.audit(u.username, 'reviewer_money_denied', e, '', { path: 'server' }); } catch (er) {} throw forbid('حساب المراجع المستقل مالوش وصول للكيانات المالية'); }
   // 2026-12-07 (إجابة محمد): رسالة صلاحية واضحة بدل ما تبان كأنها صفحة ناقصة
-  if (!RL.allows(u, def, 'read') && !(method === 'PUT' && RL.allows(u, def, 'update'))) throw forbid(method === 'GET' ? 'الشاشة دي مش من صلاحيتك' : 'غير مسموح لك بهذه العملية');
+  // قرار محمد 154711084 (2026-12-16): مدير الحسابات (acc_mgr) يقرا العروض بأسعارها — عشان يقدر يوافق على سعر العميل.
+  // استثناء صريح ومحصور: كيان العروض + القراءة بس. مش بيتوسّع لغيره — sales_mgr/ops_mgr/fleet_mgr ما ليهمش أي صلاحية جديدة،
+  // ونظام caps مش مفعّل (perm_by_role_full مقفول). عشان كده قاعدة roles.allows نفسها ما اتلمستش وثابت h12seed فضل زي ما هو.
+  const accMgrOffersRead = (e === 'offers' && method === 'GET' && String(u.role_full || u.role || '') === 'acc_mgr');
+  if (!accMgrOffersRead && !RL.allows(u, def, 'read') && !(method === 'PUT' && RL.allows(u, def, 'update'))) throw forbid(method === 'GET' ? 'الشاشة دي مش من صلاحيتك' : 'غير مسموح لك بهذه العملية');
   const comp = K.computeAll();
   const hideRow = (r) => !EX.canSeeRow(e, r, u);
   const arch = new Set(D.db.prepare('SELECT ref_code c FROM archived WHERE ref_e=?').all(e).map(x => x.c)); const withArch = (r, v) => (arch.has(r.code) ? Object.assign(v, { _arch: 1 }) : v);   // _arch: السجل مؤرشف
