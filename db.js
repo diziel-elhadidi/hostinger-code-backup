@@ -543,6 +543,8 @@ function insert(e, obj, user) {
   // رقم تتبع مقروء لكل طلب (قرار محمد 2026-12-13): YYMM-0001
   if (e === 'offers' && !obj.track_no) { const _pre = (String(obj.date || now()).slice(0, 7).replace('-', '').slice(2) || '2612'); const _mx = db.prepare("SELECT COALESCE(MAX(CAST(substr(track_no,6) AS INTEGER)),0) m FROM offers WHERE track_no LIKE ?").get(_pre + '-%').m; obj = Object.assign({}, obj, { track_no: _pre + '-' + String(_mx + 1).padStart(4, '0') }); }   // 2026-12-15: رقم التتبع إجباري — الـcatch اللي كان بياكل الخطأ اتشال
   if (e === 'users' && obj && String(obj.party || '').trim()) { const _pc = String(obj.party).trim(); let _ok = true; try { _ok = !!db.prepare('SELECT 1 FROM parties WHERE code=?').get(_pc); } catch (err) { _ok = true; } if (!_ok) throw Object.assign(new Error('كود الطرف «' + _pc + '» مش موجود في جدول الأطراف — اعمل الطرف الأول قبل ربط الحساب.'), { status: 400 }); }
+  /* M18: نسبة الضريبة على النقلة بتتثبت وقت الإنشاء من الإعدادات — أي مسار بيكتب نقلة من غير نسبة (زي الـAPI) بياخدها هنا */
+  if (e === 'operations' && (obj.c_vat_rate == null || obj.c_vat_rate === '')) { try { obj = Object.assign({}, obj, { c_vat_rate: +getSettings().vat_rate || 0 }); } catch (err) { } }
   const fs_ = stored(e).filter(f => !SYS.includes(f.k)); const code = nextCode(e, obj);
   const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
   const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];
