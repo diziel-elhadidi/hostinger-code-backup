@@ -75,4 +75,11 @@ function isUnknown(u) {
   if (isReviewer(v)) return false;
   return !KNOWN.has(clean(v.role_full || '')) && !KNOWN.has(clean(v.role || ''));
 }
-module.exports = { normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown };
+// H12 (القرار أ): الصلاحيات من الدور الأصلي (role_full) لمدير القسم، والدور المحوَّل (role) للسلوك التشغيلي بس.
+// متحكّم فيه بإعداد perm_by_role_full (الافتراضي مقفول): الباتش يتطبق قبل تمريرة المنح من غير ما يغيّر حاجة، ويتفعّل بعد المنح.
+function gateOn() { try { return require('./db').getSettings().perm_by_role_full === true; } catch (e) { return false; } }
+function gateRole(u, on) {
+  const v = view(u); if (!v) return '';
+  return (v.lead && (on === undefined ? gateOn() : on)) ? clean(v.role_full) : v.role;
+}
+module.exports = { gateRole, gateOn, normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown };
