@@ -36,9 +36,21 @@ const CANON = { plate: canonPlate, phone: canonPhone, id: canonId, email: (v) =>
 // القواعد: كل مجموعة حقول بتتقارن ببعضها في كل سجلات الكيان (والسجل نفسه).
 //   also: كيانات تانية بيتقارن بيها نفس الرقم (عميل محتمل لنفس رقم عميل موجود مثلاً)
 //   when: شرط على السجل عشان يدخل المقارنة
-const COMPANY = (r) => r.type !== 'مالك فرد';
+// 2026-12-15 (قرار main): الشركة تتقرا من owner_class الأول (فرد/قاصر/ورثة/غامض = شخص، جهة = شركة)،
+// وبعدها من النوع. ورثة وقاصر مش شركة، وجهة شركة، حتى لو النوع اتسع في القايمة.
+const PERSON_CLASSES = ['فرد', 'قاصر', 'ورثة', 'غامض'];
+const COMPANY = (r) => {
+  const oc = String((r && r.owner_class) || '').trim();
+  if (oc) return !PERSON_CLASSES.includes(oc);
+  return !['مالك فرد', 'ورثة', 'قاصر'].includes(String(r.type || '').trim());
+};
+// S14 (2026-12-16): تفرّد اللوحة على مستوى «المشغّل» مش النظام كله. المشغّل = نفس تعبير own في S6/links.js ownTrucks:
+// الطرف اللي العربية بتظهر عنده في «عربياتي» (supplier أو owner1 أو owner2). نفس اللوحة عند مشغّلين مختلفين مسموحة.
+// عربية من غير أي مشغّل بتتقارن بغيرها من غير مشغّل (fail closed) — مش بتعدّي من غير فحص.
+const operatorsOf = (r) => new Set([r && r.supplier, r && r.owner1, r && r.owner2].map(x => String(x == null ? '' : x).trim()).filter(Boolean));
+const sameOperator = (a, b) => { const x = operatorsOf(a), y = operatorsOf(b); if (!x.size && !y.size) return true; for (const k of x) if (y.has(k)) return true; return false; };
 const RULES = {
-  trucks: [{ fields: ['head_plate'], kind: 'plate', what: 'لوحة القاطرة' }, { fields: ['chassis'], kind: 'id', what: 'رقم الشاسيه' }, { fields: ['motor'], kind: 'id', what: 'رقم الموتور' }, { fields: ['gps_no'], kind: 'id', what: 'رقم جهاز التتبع' }],
+  trucks: [{ fields: ['head_plate'], kind: 'plate', what: 'لوحة القاطرة', perOp: true }, { fields: ['chassis'], kind: 'id', what: 'رقم الشاسيه' }, { fields: ['motor'], kind: 'id', what: 'رقم الموتور' }, { fields: ['gps_no'], kind: 'id', what: 'رقم جهاز التتبع' }],
   trailers: [{ fields: ['plate'], kind: 'plate', what: 'لوحة المقطورة' }, { fields: ['chassis'], kind: 'id', what: 'رقم شاسيه المقطورة' }],
   parties: [{ fields: ['phone', 'phone2'], kind: 'phone', what: 'رقم التليفون', also: [['leads', ['phone'], (r) => !r.client]] }, { fields: ['national_id'], kind: 'id', what: 'الرقم القومي / السجل التجاري' }, { fields: ['name'], kind: 'name', what: 'الاسم', when: COMPANY }],
   drivers: [{ fields: ['phone', 'phone2'], kind: 'phone', what: 'رقم التليفون' }, { fields: ['national_id'], kind: 'id', what: 'الرقم القومي' }, { fields: ['license_no'], kind: 'id', what: 'رقم رخصة القيادة' }],
@@ -65,7 +77,9 @@ function check(e, full, existing, comp, bad, opts = {}) {
     for (const [k, kk] of fresh) for (const [pe, pf, pw] of pools) for (const r of comp.R[pe] || []) {
       if (pe === e && existing && r.code === existing.code) continue; if (opts.skip && opts.skip[pe] === r.code) continue; if (pw && !pw(r)) continue;
       if (pf.some(f => r[f] != null && r[f] !== '' && key(r[f]) === kk)) {
+        if (rule.perOp && pe === e && !sameOperator(full, r)) continue;   // S14: نفس اللوحة عند مشغّل تاني مسموحة
         const hint = pe === 'leads' && e === 'parties' ? ' حوّل العميل المحتمل لعميل من صفحته بدل ما تضيفه من جديد.' : pe === 'parties' && e === 'leads' ? ' ده عميل مسجّل بالفعل.' : '';
+        if (rule.perOp && pe === e) { const ce = bad(`رقم اللوحة مسجل عند نفس المشغّل: ${rule.what} (${full[k]}) موجودة في ${labelOf(pe, r)}.`); ce.status = 409; ce.plateConflict = { plate: String(full[k]), existing: r.code }; throw ce; }   // S14: 409
         throw bad(`${rule.what} (${full[k]}) مسجّل بالفعل في ${labelOf(pe, r)}.${hint}`);
       }
     }
@@ -77,7 +91,8 @@ function duplicates(comp) {
   for (const [e, rules] of Object.entries(RULES)) for (const rule of rules) {
     const key = KEY[rule.kind]; const groups = new Map();
     for (const r of comp.R[e] || []) { if (rule.when && !rule.when(r)) continue; const ks = new Set(rule.fields.map(f => r[f] == null || r[f] === '' ? '' : key(r[f])).filter(Boolean));
-      for (const kk of ks) (groups.get(kk) || groups.set(kk, []).get(kk)).push({ code: r.code, label: r.name || r.head_plate || r.plate || r.code, value: rule.fields.map(f => r[f]).filter(Boolean).join(' / ') }); }
+      const ops = rule.perOp && e === 'trucks' ? [...operatorsOf(r)] : [''];   // S14: التقرير بالمشغّل مش بالنظام كله
+      for (const kk0 of ks) for (const op of (ops.length ? ops : ['(بلا مشغّل)'])) { const kk = rule.perOp ? op + '|' + kk0 : kk0; (groups.get(kk) || groups.set(kk, []).get(kk)).push({ code: r.code, label: r.name || r.head_plate || r.plate || r.code, value: rule.fields.map(f => r[f]).filter(Boolean).join(' / ') }); } }
     for (const [, rows] of groups) if (rows.length > 1) out.push({ entity: e, what: rule.what, rows });
   }
   return out;
@@ -108,4 +123,4 @@ function plateShape(plate) {
   return { ok, letters, digits, other, needs_review: !ok };
 }
 
-module.exports = { plateShape, normText, phoneKey, plateKey, canonPlate, canonPhone, canonize, check, duplicates, migrate, RULES };
+module.exports = { plateShape, normText, phoneKey, plateKey, canonPlate, canonPhone, canonize, check, duplicates, migrate, RULES, COMPANY };
