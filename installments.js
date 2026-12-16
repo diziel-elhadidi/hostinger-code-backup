@@ -313,10 +313,10 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         const _total = Math.round((+fee + _vat) * 100) / 100;
         feeInv = D.insert('ledger', {
           date: paidOn, type: 'فاتورة عميل', party: plan.customer, operation: plan.operation || null,
-          net: +fee, vat_rate: _rate, vat: _vat, total: _total, currency: (plan.currency || 'EGP'),
+          net: +fee, vat_rate: _rate, currency: (plan.currency || 'EGP'),
           ref_no: _ref, notes: ('غرامة تأخير على القسط ' + seq + ' من خطة التقسيط ' + plan.code + ' — اتسدد في ' + paidOn).slice(0, 400),
         }, u.username);
-        D.audit(u.username, 'installment_late_fee_invoice', 'ledger', feeInv, { plan: plan.code, seq, fee: +fee, vat_rate: _rate, vat: _vat, total: _total });
+        D.audit(u.username, 'installment_late_fee_invoice', 'ledger', feeInv, { plan: plan.code, seq, fee: +fee, vat_rate: _rate, vat: _vat, total: _total });   /* vat/total محسوبين للتدقيق — جدول ledger فيه net وvat_rate بس */
       }
     }
     D.audit(u.username, 'installment_paid', 'installment_schedule', plan.code + '#' + seq, { amount: s.amount, late_fee: fee, paid_on: paidOn, plan_status: plan.status });   // 2026-12-09: سطر تدقيق لكل سداد
