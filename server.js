@@ -407,11 +407,10 @@ function prepare(e, input, u, existing, opts = {}) {
     }
   }
   if (e === 'leads' && !existing && !out.sales_emp && u && u.employee) out.sales_emp = u.employee;
-  if (!existing && ['drivers', 'parties'].includes(e)) {   // تتبع المستقطب: المصدر مش بيتسيب فاضي، والمستخدم اللي سجّل بيتسجل لوحده
-    if (!String(out.acquired_source || '').trim()) out.acquired_source = 'مباشر';
-    if (!String(out.acquired_at || '').trim()) out.acquired_at = K.todayISO();
-    if (u && u.username) out.acquired_by_user = u.username;
-  }   // موظف السيلز مش إجباري: لو فاضي بياخد موظف المستخدم اللي بيسجّل
+  if (!existing && ['drivers', 'parties'].includes(e)) {   // 2026-12-16 (قرار محمد): موظف بيسجّل = المستقطب والمصدر إجباري؛ ذاتي = «غير معروف» مش «مباشر»
+    const _acqErr = require('./acquire').resolve({ out, u });
+    if (_acqErr) throw bad(_acqErr);
+  }
   ID.canonize(e, out);   // شكل واحد للوحات والموبايلات قبل الحفظ
   if (out.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(out.email)) throw bad('الإيميل: الشكل مش صحيح (مثال: name@company.com)');
   const full = Object.assign({}, existing || {}, out);
