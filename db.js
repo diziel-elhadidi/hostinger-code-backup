@@ -671,6 +671,18 @@ function diffAudit(e, code, before, patch, user) {   // 2026-12-13 (محمد): �
   try { emitAlerts(e, code, out, st, user); } catch (err) { }
 }
 function update(e, code, patch, user) {
+  // 2026-12-17 (قرار محمد): النقلة ماتتحركش من غير عربون ١٠٪. البوابة بتشتغل بس عند
+  // الانتقال من حالة غير شغالة لحالة شغالة، عشان التعديلات على نقلات شغالة بالفعل ماتتقفلش.
+  if (e === 'operations' && patch && patch.status) {
+    try {
+      const _cur = db.prepare('SELECT status FROM operations WHERE code=?').get(code);
+      const _ACT = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
+      if (_cur && _ACT.includes(String(patch.status)) && !_ACT.includes(String(_cur.status || ''))) {
+        const _g = require('./payplan').canStart(code);
+        if (!_g.ok) throw Object.assign(new Error(_g.why), { status: 402, paygate: true });
+      }
+    } catch (_e) { if (_e && _e.paygate) throw _e; }
+  }
   const Holds = e === 'offers' ? require('./credit-holds') : null;
   const creditHold = Holds && Holds.affects(patch) ? Holds.byOffer(code) : null;
   if (creditHold && !db.isTransaction) return tx(() => update(e, code, patch, user), 'immediate');

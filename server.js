@@ -1178,6 +1178,7 @@ async function apiInner(req, res, url) {
   if (await require('./intlprice').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, ip })) return;
   if (await require('./followups').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid })) return;   // شاشة المتابعات (بند محمد 92447053)
   if (await require('./leadform').route({ req, res, p, method, send, readBody, bad, forbid, ip })) return;
+  if (await require('./payplan').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid })) return;   // خطة السداد ١٠/٥٠/٤٠ + بوابة العربون (قرار محمد 2026-12-17)
   if (await require('./report').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, ip })) return;   // البلاغ العام: /report بدون تسجيل دخول + صندوق مراجعة للموظفين   // طلب عرض سعر من صفحة /quote (إيميلات الحملة)   // أسعار النقل الدولي من الشيت + الحجز من الموقع   // أرقام الموقع الحقيقية + عدّاد الاستخدام
   if (await require('./ctrtpl').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // قوالب بنود العقد + قرارات البنود
   if (await require('./ccontract').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
