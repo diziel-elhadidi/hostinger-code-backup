@@ -158,13 +158,21 @@ const DET_WAIT = 'بانتظار الاعتماد', DET_OK = 'معتمدة', DET
 //   • بعد band2_end بيات بسعر night لكل 24 ساعة بدأت. عطلة العميل = عطلة العربية × (1 + الإدارية) ÷ (1 − العمولة) زي النقلة.
 // القيم الافتراضية هنا، وتتغير من الإعدادات (det_hourly). نظام الأيام القديم شغال زي ما هو لو اتسجلت أيام مش ساعات.
 const TRUCK_MIN_TONS_DEFAULT = { 'ترلة': 30, 'جامبو': 0 };   // 2026-12-07 (محمد): الحد الأدنى للفوترة لكل نوع عربية — ترلة 30 طن
-function truckMinTons(truckType, S) {
+// H11: مصدر حقيقة واحد لنوع العربية → الحد الأدنى للفوترة/الحمل. مطابقة واحدة بتطبيع واحد (ترلة/تريلا/تريلة = تريلا) لـmeta وpricing.
+// القاعدة (محمد، متغيّرتش): ترلة/تريلا ٣٠ طن حد أدنى، أي نوع تاني بيتحاسب على الفعلي. known=false لنوع مش في قايمة الأنواع ومش في الإعداد.
+function canonType(s) { return String(s || '').trim().toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').replace(/^(ترله|تريله|تريلا|ترلا)(?=\s|$)/, 'تريلا'); }
+function minTonsFor(truckType, S) {
   let map = TRUCK_MIN_TONS_DEFAULT;
   try { const v = S && S.truck_type_min_tons; if (v && typeof v === 'object') map = v; } catch (e) {}
-  const t = String(truckType || ''); let best = 0;
-  for (const k of Object.keys(map || {})) if (k && t.indexOf(k) >= 0) { const n = +map[k]; if (Number.isFinite(n) && n > best) best = n; }
-  return best;
+  const c = canonType(truckType); if (!c) return { known: false, min: 0 };
+  const cm = {}; for (const k of Object.keys(map || {})) { const n = +map[k]; const ck = canonType(k); if (ck && Number.isFinite(n) && n >= 0) cm[ck] = Math.max(cm[ck] || 0, n); }
+  let min = 0, hit = false;
+  for (const k of Object.keys(cm)) if (c === k || (' ' + c + ' ').indexOf(' ' + k + ' ') >= 0) { hit = true; if (cm[k] > min) min = cm[k]; }
+  let tl = DEFAULT_LISTS.truck_types; try { if (S && S.lists && Array.isArray(S.lists.truck_types) && S.lists.truck_types.length) tl = S.lists.truck_types; } catch (e) {}
+  const known = hit || tl.some((t) => canonType(t) === c);
+  return { known, min };
 }
+function truckMinTons(truckType, S) { return minTonsFor(truckType, S).min; }
 // الكمية المحتسبة في السعر: بالوزن، لو الحمولة أقل من الحد الأدنى لنوع العربية تُحاسب على الحد الأدنى
 // 2026-12-13 (محمد): الكمية بالوحدة المختارة — طن بيرجع لنفس الحساب القديم بالحرف، والباقي بيدور على مصدره
 function qtyInUnit(f, unit, S) {
@@ -564,4 +572,4 @@ function truckSpecs(lists) {
   }
   return out;
 }
-module.exports = { truckSpecs, truckMinTons, billableQty, qtyInUnit, detBlockCharge, TRUCK_MIN_TONS_DEFAULT, quoteMarkup, DET_KINDS, DET_HOURLY, DET_CWAIT, DET_CNO, DETC_WAIT, DETC_OK, DETC_NO, detKindOf, detProfileError, detProfileClean, detHourly, detHoursAmount, detHourlyError, BASE_CUR, WHT_C, WHT_S, WHT_TYPES, PAY_C, PAY_S, TAX_VAT, TAX_WHT, TAX_SETTLE, VAT_YES, VAT_NO, VAT_OPEN, CYCLE_MONTH, CYCLE_ONCE, BILL_CYCLES, RENT_CALCS, RB_WAIT, RB_OK, RB_NO, RB_VOID, RENT_DUE, RENT_WAIT, RENT_OK, RENT_NONE, CALCS, CALC_LUMP, CALC_UNIT, QTY_NONE, QTY_WAIT, QTY_OK, QTY_NO, DEALS, DET_PLACES, DET_WAIT, DET_OK, DET_NO, LEAD, BASE_ROLES, DEPTS, MONEY, PRICING, FIN_ATTACH_KINDS, APPROVAL_BADGE, FOLLOW_BADGE, CLOSED_STAGES, MANAGERS, ATTACH_ENTITIES, ROLES, ALL, FINANCE, PARTY_TYPES, FIXED, DEFAULT_LISTS, DEFAULT_SETTINGS, LOAD_CATS, entities };
+module.exports = { truckSpecs, truckMinTons, minTonsFor, canonType, billableQty, qtyInUnit, detBlockCharge, TRUCK_MIN_TONS_DEFAULT, quoteMarkup, DET_KINDS, DET_HOURLY, DET_CWAIT, DET_CNO, DETC_WAIT, DETC_OK, DETC_NO, detKindOf, detProfileError, detProfileClean, detHourly, detHoursAmount, detHourlyError, BASE_CUR, WHT_C, WHT_S, WHT_TYPES, PAY_C, PAY_S, TAX_VAT, TAX_WHT, TAX_SETTLE, VAT_YES, VAT_NO, VAT_OPEN, CYCLE_MONTH, CYCLE_ONCE, BILL_CYCLES, RENT_CALCS, RB_WAIT, RB_OK, RB_NO, RB_VOID, RENT_DUE, RENT_WAIT, RENT_OK, RENT_NONE, CALCS, CALC_LUMP, CALC_UNIT, QTY_NONE, QTY_WAIT, QTY_OK, QTY_NO, DEALS, DET_PLACES, DET_WAIT, DET_OK, DET_NO, LEAD, BASE_ROLES, DEPTS, MONEY, PRICING, FIN_ATTACH_KINDS, APPROVAL_BADGE, FOLLOW_BADGE, CLOSED_STAGES, MANAGERS, ATTACH_ENTITIES, ROLES, ALL, FINANCE, PARTY_TYPES, FIXED, DEFAULT_LISTS, DEFAULT_SETTINGS, LOAD_CATS, entities };
