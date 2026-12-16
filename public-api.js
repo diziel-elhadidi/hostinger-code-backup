@@ -252,7 +252,17 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const tons = b.tons == null || b.tons === '' ? null : +b.tons; if (tons !== null && !(tons > 0 && tons < 1000)) throw bad('الحمولة بالطن: رقم صحيح.');
       const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.start_date || '')) ? b.start_date : D.now().slice(0, 10);
       // أمر شغل (عرض) بحالة «جديد» + نقلة مرتبطة «جاري التنفيذ» — نفس مسار التحويل الداخلي
-      const offerCode = D.insert('offers', { date, client: k.party, from_place: from, to_place: to, cargo: clip(b.cargo, 120) || null, tons, status: 'جديد', notes: clip(b.notes, 300) || null, source: 'api' }, 'api:' + k.name);
+      const offerCode = D.insert('offers', { date, client: k.party, from_place: from, to_place: to, cargo: clip(b.cargo, 120) || null, tons, status: 'جديد', notes: clip(b.notes, 300) || null, pay_terms: clip(b.pay_terms, 40) || null, source: 'api' }, 'api:' + k.name);
+      /* M2 (قرار main): نفس بوابة حد الائتمان اللي على مسار الفورم — قبل ما النقلة تتكتب */
+      { let _cg = null; try { _cg = require('./credit-gate').check(offerCode); } catch (e) { _cg = null; }
+        if (_cg && _cg.ok && (_cg.blocked || _cg.over)) {
+          const _why = _cg.blocked === 'zero_limit' ? ('حد ائتمان العميل صفر — مفيش ائتمان متاح. ارفع الحد أو ابعت pay_terms للدفع عند التسليم/الكاش.')
+            : _cg.blocked === 'terms_unknown' ? 'حالة الدفع مش محددة على الشحنة — ابعت pay_terms (مثال: عند التسليم) أو خليها على حساب بحد ائتمان متاح.'
+            : ('قيمة الشحنة ' + _cg.order + ' فوق الحد المتاح (المفتوح ' + _cg.open + ' + الجديد ' + _cg.order + ' من حد ' + _cg.limit + ').');
+          try { D.audit('api:' + k.name, 'credit_block', 'offers', offerCode, { open: _cg.open, order: _cg.order, after: _cg.after, limit: _cg.limit, terms: _cg.terms, via: 'api', why: _cg.blocked || 'over' }); } catch (e) {}
+          try { D.remove('offers', offerCode); } catch (e) {}
+          throw new HttpErr(402, _why);
+        } }
       const opCode = D.insert('operations', { offer: offerCode, start_date: date, delivery_date: /^\d{4}-\d{2}-\d{2}$/.test(String(b.delivery_date || '')) ? b.delivery_date : null, cargo: clip(b.cargo, 120) || null, tons, status: 'جاري التنفيذ', notes: clip(b.notes, 300) || null, source: 'api' }, 'api:' + k.name);
       try { require('./stages').rec(opCode, 1, { user: 'api:' + k.name, role: 'api', reason: 'إنشاء نقلة من الـAPI' }); } catch (e) {}
       const resp = { code: opCode, offer: offerCode, status: 'جاري التنفيذ' };
