@@ -90,13 +90,15 @@ const isOwner20 = (u) => { try { return require('./backupx').isOwner(u) === true
 const paySet = (u) => isOwner20(u);
 const empRow = (code) => code ? D.getRow('employees', code) : null;
 const leadOf = (u, e) => !!u.lead && !!e && EMP_DEPT[e.role] === u.role;      // مدير القسم: موظفين قسمه
-const hrOff = (u) => !!u.hr_officer;                                          // مسؤول شؤون الموظفين: كل الموظفين (من غير الرواتب)
+const hrOff = (u) => !!u.hr_officer;
+// قرار 154711084 #15/#20 (2026-12-16): المدير المالي بيشوف الموظفين وحضور فريقه، مش مرتباتهم — استثناء صريح زي hrOff
+const finMgrTeam = (u) => String(u.role || '') === 'fin_mgr';                                          // مسؤول شؤون الموظفين: كل الموظفين (من غير الرواتب)
 const manages = (u, e) => top(u) || hrOff(u) || leadOf(u, e);
 const canView = (u, e) => !!e && (manages(u, e) || fin(u) || u.employee === e.code);
 const canPayView = (u, e) => !!e && (isOwner20(u) || u.employee === e.code);
 function caps(u) {
   if (!u || !M.ALL.includes(u.role)) return null;   // H12
-  return { self: !!u.employee, pay: isOwner20(u), pay_set: paySet(u), void: u.role === 'admin', team: top(u) || hrOff(u) || !!u.lead, approve: top(u) || hrOff(u) || !!u.lead, officer: hrOff(u), adj: ADJ, comm: COMM, leave_kinds: LEAVE_KINDS };
+  return { self: !!u.employee, pay: isOwner20(u), pay_set: paySet(u), void: u.role === 'admin', team: top(u) || hrOff(u) || !!u.lead || finMgrTeam(u), approve: top(u) || hrOff(u) || !!u.lead, officer: hrOff(u), adj: ADJ, comm: COMM, leave_kinds: LEAVE_KINDS };
 }
 
 // ---------- كل مستخدم ليه موظف ----------
