@@ -381,7 +381,7 @@ function buildSnapshot(trip, extra) {
       client_decision: trip.det_client || null,
     },
     money: {
-      currency: trip.c_cur || (function () { try { const r = db.prepare("SELECT v FROM settings WHERE k='base_currency'").get(); const v = r ? String(r.v).replace(/^\"|\"$/g, '') : ''; return v || 'جنيه'; } catch (e) { return 'جنيه'; } })(), C: (C == null ? 'غير محدد' : C), detention: det, overnight: ovn, permits: permits,
+      currency: trip.c_cur || (function () { try { const r = db.prepare("SELECT v FROM settings WHERE k='base_currency'").get(); const v = r ? String(r.v).replace(/^\"|\"$/g, '') : ''; return v || 'جنيه'; } catch (e) { return 'جنيه'; } })(), supplier_currency: trip.s_cur || (function () { try { const r = db.prepare("SELECT v FROM settings WHERE k='base_currency'").get(); const v = r ? String(r.v).replace(/^\"|\"$/g, '') : ''; return v || 'جنيه'; } catch (e) { return 'جنيه'; } })(), C: (C == null ? 'غير محدد' : C), detention: det, overnight: ovn, permits: permits,
       client_base: (trip.client_price != null && +trip.client_price > 0) ? r2m(+trip.client_price) : cRate, offer_code: trip.offer || null,   // 2026-12-09 (F2b): القيمة المطبوعة = إجمالي النقل (سعر الطن × الكمية) مش سعر الطن لوحده      // السعر المتفق عليه مع العميل (من العرض) — ده اللي بيتطبع
       vat_rate: vatRate, vat_recorded: vatRecorded, vat: vat, vat_base_mode: (trip.vat_base_mode || 'value'), vat_base_amt: (trip.vat_base_amt != null ? r2m(+trip.vat_base_amt) : null), vat_base_missing: !!trip._vat_base_missing,
       client_prevat: clientPreVat, client_total: clientTotal, supplier_total: suppTotal, expenses_customer: expC, expenses_company: expCo,
