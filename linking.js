@@ -705,7 +705,12 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
   if (method === 'POST' && p[1] === 'settlement' && !p[2]) {
     const b = await body();
     if (!b.truck) throw bad('حدد العربية');
-    return send(res, 200, createSettlement({ truck: b.truck, agent_change_id: b.agent_change_id, amount: b.amount, currency: b.currency, note: b.note, user: u, ip })), true;
+    // M20: نفس Idempotency-Key من نفس المستخدم = نفس المخالصة (إعادة بعد قطع النت مفيهاش مخالصة تانية)
+    const _IDM = require('./idem'); const _ik = _IDM.keyOf(req); const _pr = _ik ? _IDM.prior(u.id, 'links/settlement', _ik) : null;
+    if (_pr) return send(res, 200, _IDM.replay(_pr)), true;
+    const _out = createSettlement({ truck: b.truck, agent_change_id: b.agent_change_id, amount: b.amount, currency: b.currency, note: b.note, user: u, ip });
+    if (_ik) { try { _IDM.save(u.id, 'links/settlement', _ik, _out); } catch (e) {} }
+    return send(res, 200, _out), true;
   }
   if (method === 'POST' && p[1] === 'settlement' && p[2] === 'sign') {
     const b = await body();

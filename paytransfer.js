@@ -306,7 +306,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (method === 'GET' && p[2] === 'list') return send(res, 200, { rows: mine(u.party), enabled: enabled() }), true;
     if (method === 'POST' && !p[2]) {
       const b = await readBody(req, 12e6);
-      return send(res, 200, create(u, u.party, b, bad, forbid, nf)), true;
+      // M20: نفس Idempotency-Key من نفس العميل = نفس التحويل (من غير تحويل/إيصال تاني)
+      const _IDM = require('./idem'); const _ik = _IDM.keyOf(req); const _pr = _ik ? _IDM.prior(u.id, 'portal/transfer', _ik) : null;
+      if (_pr) return send(res, 200, _IDM.replay(_pr)), true;
+      const _out = create(u, u.party, b, bad, forbid, nf);
+      if (_ik) { try { _IDM.save(u.id, 'portal/transfer', _ik, _out); } catch (e) {} }
+      return send(res, 200, _out), true;
     }
     throw nf();
   }
