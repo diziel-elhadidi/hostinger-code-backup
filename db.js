@@ -387,6 +387,19 @@ function bump() {
 
 // ---------- passwords / users ----------
 function hashPw(pw, salt = crypto.randomBytes(16).toString('hex')) { return { salt, hash: crypto.scryptSync(pw, salt, 32).toString('hex') }; }
+/* M17: الجلسات بتتخزن بهاش. th(t) = مفتاح التخزين، وsessionRow بيقبل القديم الخام مرة واحدة ويحوّله. */
+function th(t) { try { return 'h:' + crypto.createHash('sha256').update(String(t == null ? '' : t)).digest('hex'); } catch (e) { return 'h:'; } }
+function sessionRow(t) {
+  if (!t) return null;
+  const k = th(t);
+  try { const r = db.prepare('SELECT user_id, expires, token FROM sessions WHERE token=?').get(k); if (r) return r; } catch (e) { }
+  try {
+    const raw = db.prepare('SELECT user_id, expires, token FROM sessions WHERE token=?').get(String(t));
+    if (!raw) return null;
+    try { db.prepare('UPDATE sessions SET token=? WHERE token=?').run(k, String(t)); } catch (e) { return raw; }
+    return { user_id: raw.user_id, expires: raw.expires, token: k };
+  } catch (e) { return null; }
+}
 function checkPw(pw, salt, hash) { const a = Buffer.from(crypto.scryptSync(pw, salt, 32).toString('hex')); const b = Buffer.from(hash); return a.length === b.length && crypto.timingSafeEqual(a, b); }
 // بوابة الدخول السريع للاختبار — نفس شرط server.js بالظبط (2026-12-09)
 const FAST_LOGIN = () => process.env.DIZIEL_TEST_FAST_LOGIN === '1'
@@ -841,7 +854,7 @@ function setTestFlag(e, code, flag, user) {
   return { ok: true, entity: e, code: String(code), before: row.is_test == null ? null : Number(row.is_test), after: v };
 }
 
-module.exports = { secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, setTestFlag, creatorIsTest, isTestEnv, ensureTestColumns, isTestRow, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
+module.exports = { th, sessionRow, secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, NUM, DATA_DIR, TEST_ENTITIES, setTestFlag, creatorIsTest, isTestEnv, ensureTestColumns, isTestRow, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
 
 // فلتر صفوف التيست المولّد من جدول العلامات (2026-12-11) — أي جدول فيه علامة بيتفلتر لوحده
 // OPS_READONLY_20261214 (أمر main): الداشبورد يقرا قاعدة الأوبس الحية — قراءة بس.
