@@ -5,7 +5,7 @@
 -- الاستخدام: قاعدة فاضية → نفس الشكل بالظبط. آمن يتشغّل أكتر من مرة.
 -- 399 جدول · 4857 عمود · 189 فهرس · 78 مشغّل · 2 view
 -- زيادة عن اللقطة (قرارات محمد 2026-12-16): auth_tokens.replaced_by و last_used، trucks.license_exp،
---   external_trips.from_place و to_place و trip_scope و tons → 4864 عمود
+--   external_trips: ١٨ عمود (from_place, to_place, trip_scope, tons + ١٤) → 4878 عمود
 -- الفروق المعروفة بين التيست وبرود: KNOWN-DELTA-test-vs-prod-20261216.md
 -- ============================================================
 PRAGMA foreign_keys=OFF;
@@ -925,8 +925,8 @@ CREATE TABLE IF NOT EXISTS entry_permits (
 -- table: expenses
 CREATE TABLE IF NOT EXISTS "expenses" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, "date" TEXT,"category" TEXT,"amount" REAL,"method" TEXT,"payee" TEXT,"truck" TEXT,"details" TEXT,"status" TEXT,"requested_by" TEXT,"decided_by" TEXT,"decided_at" TEXT,"decision_note" TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT, is_test INTEGER NOT NULL DEFAULT 0, "ref_no" TEXT, "pay_proof" TEXT, "pay_by" TEXT, "pay_at" TEXT);
 -- table: external_trips
--- 2026-12-16 (قرار محمد): from_place, to_place, trip_scope, tons زيادة عن لقطة برود — بيكتبهم external.js. القواعد الموجودة: migrations/2026-12-16-external_trips-places-tons.sql
-CREATE TABLE IF NOT EXISTS external_trips (id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT, kind TEXT, by_party TEXT, start_date TEXT, price REAL, status TEXT, created_at TEXT, from_place TEXT, to_place TEXT, trip_scope TEXT, tons REAL);
+-- 2026-12-16 (قرار محمد): ١٨ عمود زيادة عن لقطة برود (الأماكن والحمولة + ١٤ عمود بيكتبهم تسجيل الرحلة والموافقة) — كلهم بيكتبهم external.js. القواعد الموجودة: migrations/2026-12-16-external_trips-columns.sql
+CREATE TABLE IF NOT EXISTS external_trips (id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT, kind TEXT, by_party TEXT, start_date TEXT, price REAL, status TEXT, created_at TEXT, from_place TEXT, to_place TEXT, trip_scope TEXT, tons REAL, code TEXT, plate TEXT, driver_name TEXT, driver_phone TEXT, cargo TEXT, cargo_type TEXT, currency TEXT, ack_text TEXT, ack_at TEXT, notes TEXT, approved_by TEXT, approved_at TEXT, reject_reason TEXT, done_at TEXT);
 -- table: feature_advisor
 CREATE TABLE IF NOT EXISTS feature_advisor(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
