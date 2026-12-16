@@ -391,6 +391,10 @@ const uploadRolesOf = (key) => { const s = sectionOf(key); return s ? String(s.u
 const canUploadSec = (u, key) => !!u && (u.role === 'admin' || uploadRolesOf(key).includes(u.role));
 const canDeleteDoc = (u) => !!u && u.role === 'admin';   // الحذف أدمن بس في كل الأقسام
 const visibleSections = (u) => sections().filter((s) => canSection(u, s.key)).map((s) => s.key);
+/* M15: التكرار يرجّع مستند بس لو المستخدم شايف قسمه دلوقتي — كونك رفعته قبل كده مش صلاحية قراءة */
+const dupFor = (rows, u) => (rows || []).find((d) => canSection(u, d.section)) || null;
+/* M15: سجل الوصول بيتقرا من مدير النظام، أو من اللي رفع المستند بشرط إنه لسه شايف قسمه */
+const canReadAccessLog = (u, d) => !!u && (u.role === 'admin' || (!!d && d.uploaded_by === u.username && canSection(u, d.section)));
 
 const normIp = (ip) => String(ip || '').replace(/^::ffff:/, '').replace(/^::1$/, '127.0.0.1');
 function logAccess({ docId, action, u, ip, detail, kind }) {
@@ -584,7 +588,7 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
   // نفس الملف بالظبط؟ نرجّع الموجود بدل التكرار
   const dupAll = D.db.prepare('SELECT * FROM documents WHERE sha256=? AND deleted_at IS NULL').all(sha);   /* M15: كل النسخ بنفس البصمة — بنختار اللي المستخدم شايفه */
   /* M15 (قرار main): التكرار بيرجّع المستند الموجود بس لو المستخدم شايف قسمه أو هو اللي رفعه — غير كده الملف بيتسجل مستند جديد في قسمه هو */
-  const dup = (dupAll || []).find((d) => String(d.uploaded_by || '') === String(u.username) || canSection(u, d.section)) || null;
+  const dup = dupFor(dupAll, u);
   if (dup) { try { fs.unlinkSync(dest); } catch {} return send(res, 200, { ok: true, duplicate: true, doc: row(dup) }), true; }
   const desc = dec(req.headers['x-doc-desc']).trim().slice(0, MAX_DESC) || null;
   const tags = cleanTags(dec(req.headers['x-doc-tags']));
@@ -812,7 +816,7 @@ async function route(ctx) {
     const docId = +url.searchParams.get('doc_id') || 0;
     if (docId) {
       const d = getDoc(docId); if (!d) throw nf();
-      if (!isAdmin && d.uploaded_by !== u.username) throw forbid('سجل الوصول لمدير النظام أو للي رفع المستند');
+      if (!canReadAccessLog(u, d)) throw forbid('سجل الوصول لمدير النظام أو للي رفع المستند في قسم شايفه');
       const rows = D.db.prepare('SELECT id,doc_id,action,actor,actor_name,actor_kind,ip,detail,at FROM document_access WHERE doc_id=? ORDER BY id DESC LIMIT 200').all(docId);
       return send(res, 200, { rows }), true;
     }
@@ -1184,4 +1188,4 @@ async function agentRoute(ctx) {
   return send(res, 404, { error: 'مسار غير معروف. المسارات: ping, search, list, doc/:id, doc/:id/file' }), true;
 }
 
-module.exports = { route, agentRoute, classify, canSection, canUploadSec, canDeleteDoc, uploadRolesOf, visibleSections, sections, DIR, LIMIT_NORMAL, LIMIT_VIDEO, MAX_IMG_SIDE, MAX_IMG_BYTES, KIND_LABEL, PRESETS, PRESET_KEYS, fieldsOf, suggestionOf, runSuggest, extract: EX.extract, FIELD_KEYS, ocrStatus: OCR.status };
+module.exports = { route, agentRoute, classify, dupFor, canReadAccessLog, canSection, canUploadSec, canDeleteDoc, uploadRolesOf, visibleSections, sections, DIR, LIMIT_NORMAL, LIMIT_VIDEO, MAX_IMG_SIDE, MAX_IMG_BYTES, KIND_LABEL, PRESETS, PRESET_KEYS, fieldsOf, suggestionOf, runSuggest, extract: EX.extract, FIELD_KEYS, ocrStatus: OCR.status };
