@@ -4,7 +4,10 @@
 // الأنواع: شروط الاستخدام، سياسة الخصوصية، موافقة السائق على مشاركة بياناته، إقرار الرحلات الخارجية. الجمهور: الكل أو عميل أو مورد/مالك أو سائق أو وكيل أو موظف.
 const D = require('./db'); const M = require('./meta');
 
-const KINDS = { terms: 'شروط الاستخدام', privacy: 'سياسة الخصوصية', driver_consent: 'موافقة السائق على مشاركة بياناته', external_ack: 'إقرار الرحلات الخارجية' };
+const KINDS = { terms: 'شروط الاستخدام', privacy: 'سياسة الخصوصية', driver_consent: 'موافقة السائق على مشاركة بياناته', external_ack: 'إقرار الرحلات الخارجية',
+  // 2026-12-17 (قرار محمد): عقد لكل نوع مستخدم تحت «الشروط والأحكام» و«الامتثال القانوني»
+  role_contract_client: 'عقد العميل', role_contract_driver: 'عقد السواق', role_contract_owner: 'عقد مالك العربية',
+  role_contract_agent: 'عقد الوكيل', role_contract_staff: 'عقد الموظف' };
 const AUD = { all: 'الكل', client: 'العملاء', supplier: 'الموردين والملاك', driver: 'السائقين', agent: 'الوكلاء', staff: 'الموظفين' };
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const ST = { draft: 'مسودة', published: 'منشور', superseded: 'نسخة قديمة' };
