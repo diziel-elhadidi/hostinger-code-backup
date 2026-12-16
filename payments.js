@@ -143,7 +143,10 @@ module.exports = function createPayments(D) {
     const scope = dueOf(o);
     if (scope.due == null) throw fail(400, 'مفيش مستحق محسوب');
     const paid = paidOn(scope);
-    return { cur: scope.cur, due: scope.due, paid, remaining: r2(scope.due - paid) };
+    const remaining = r2(scope.due - paid);
+    // قرار محمد (S2ج): «مدفوعة» ممنوعة إلا لما مجموع المدفوع ≥ المستحق؛ الجزئي مسموح بحالة «مدفوعة جزئيًا» والباقي ظاهر
+    const state = paid >= scope.due - 0.01 ? 'مدفوعة' : (paid > 0 ? 'مدفوعة جزئيًا' : 'غير مدفوعة');
+    return { cur: scope.cur, due: scope.due, paid, remaining, state };
   }
 
   return { KINDS, STATUSES, channels, addChannel, updateChannel, addPayment, listPayments, summary };
