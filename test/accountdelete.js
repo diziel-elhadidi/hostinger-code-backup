@@ -183,6 +183,24 @@ ok('رحلة جارية بتمنع الحذف', b.length > 0 && /رحلة/.test(
 const rb = deleteAccount('client', 'CD-9003', { by: 'self' });
 ok('الحذف اترفض والصف فضل', rb.ok === false && db.prepare('SELECT 1 FROM parties WHERE code=?').get('CD-9003') != null);
 
+// 6.ب) الرسالة المكتوبة للعميل — قرار محمد 2026-12-17: «مفيش حذف وفيه نقلة شغالة، والرفض برسالة واضحة»
+ok('رسالة النقلة الشغالة مكتوبة للعميل', b.length > 0 && /نقلة شغالة/.test(String(b[0].msg || '')), String((b[0] || {}).msg || ''));
+
+// 7) المانع: مديونية — «مفيش حذف وعليه أي مديونية»
+if (!hasTable('invoices')) db.exec("CREATE TABLE invoices (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_no TEXT UNIQUE NOT NULL, op_code TEXT, party_code TEXT, party_name TEXT, issue_date TEXT NOT NULL, due_date TEXT, currency TEXT, subtotal REAL NOT NULL DEFAULT 0, vat_rate REAL NOT NULL DEFAULT 0, vat_amount REAL NOT NULL DEFAULT 0, total REAL NOT NULL DEFAULT 0, status TEXT NOT NULL, notes TEXT, is_test INTEGER DEFAULT 0, created_at TEXT NOT NULL)");
+if (!hasTable('invoice_payments')) db.exec("CREATE TABLE invoice_payments (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_no TEXT NOT NULL, at TEXT NOT NULL, amount REAL NOT NULL, currency TEXT, method TEXT, reference TEXT, note TEXT, received_by TEXT)");
+ins('parties', { code: 'CD-9004', name: 'مديون ' + TOK, type: 'عميل مباشر', status: 'نشط', phone: '0167' + TOK });
+ins('invoices', { invoice_no: 'INV-9004', party_code: 'CD-9004', status: 'صادرة', total: 5000, subtotal: 5000, vat_rate: 0, vat_amount: 0, issue_date: '2026-12-01', created_at: '2026-12-01T00:00:00Z' });
+const bd = blocked('client', 'CD-9004');
+ok('مديونية بتمنع الحذف', bd.some((x) => x.kind === 'debt' && +x.amount === 5000), JSON.stringify(bd));
+ok('رسالة المديونية فيها المبلغ', bd.some((x) => /5,000/.test(String(x.msg || ''))), JSON.stringify(bd.map((x) => x.msg)));
+const rd4 = deleteAccount('client', 'CD-9004', { by: 'self' });
+ok('الحذف اترفض والصف فضل (مديونية)', rd4.ok === false && db.prepare('SELECT 1 FROM parties WHERE code=?').get('CD-9004') != null);
+// 7.ب) بعد السداد المانع بيروح والحذف يمشي
+ins('invoice_payments', { invoice_no: 'INV-9004', at: '2026-12-17T00:00:00Z', amount: 5000 });
+const bd2 = blocked('client', 'CD-9004');
+ok('بعد السداد مفيش مانع دين', !bd2.some((x) => x.kind === 'debt'), JSON.stringify(bd2));
+
 // ---------- التقرير ----------
 const sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
 console.log('\nتمسح: ' + sum(r.deleted) + ' صف في ' + Object.keys(r.deleted).length + ' جدول  ' + JSON.stringify(r.deleted));
