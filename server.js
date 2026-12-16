@@ -1478,7 +1478,11 @@ async function apiInner(req, res, url) {
       if (!CH.available(u)) {   // الإيميل مش متاح: الأدمن ما يتقفلش (باسورد + تطبيق التوثيق)، باقي الموظفين يتوقفوا بتنبيه، وملاذ الطوارئ متغير بيئة على السيرفر
         if (process.env.DIZIEL_BREAKGLASS === '1') D.audit(u.username, 'login_otp_breakglass', 'users', u.username, { why: CH.why(u) });
         else if (u.role === 'admin') D.audit(u.username, 'login_otp_skipped', 'users', u.username, { why: CH.why(u), admin: true });
-        else if (needsEmailCode) { D.audit(u.username, 'login_otp_blocked', 'users', u.username, { why: CH.why(u), no_email: true }); throw new HttpErr(403, 'حسابك محتاج إيميل مسجّل عشان تدخل. اطلب من الشركة تضيف إيميلك على الحساب، وبعدها هيوصلك كود دخول على الإيميل.'); }   // قرار محمد 110220055: مفيش دخول من غير كود
+        else if (needsEmailCode) {   // S27: رسالتين مختلفتين — الإيميل فعلًا مش مسجّل/موثّق، أو الإيميل سليم والقناة اللي بتبعت الكود واقفة (ممنوع الرسالة المضللة للحالة التانية)
+          const _emOk = ML.EMAIL_RE.test(em) && String(u.email_verified) !== '0', _why = CH.why(u);
+          if (!_emOk) { D.audit(u.username, 'login_otp_blocked', 'users', u.username, { why: 'no_email', no_email: true }); const _e1 = new HttpErr(403, 'حسابك محتاج إيميل مسجّل عشان تدخل. اطلب من الشركة تضيف إيميلك على الحساب، وبعدها هيوصلك كود دخول على الإيميل.'); _e1.code = 'LOGIN_EMAIL_MISSING'; throw _e1; }
+          D.audit(u.username, 'login_otp_blocked', 'users', u.username, { why: _why, channel_down: true });
+          const _e2 = new HttpErr(403, 'مش قادرين نبعت كود الدخول دلوقتي — قناة الإرسال واقفة (' + _why + '). إيميلك مسجّل وسليم؛ بلّغ الشركة تشغّل قناة الإرسال وجرّب تاني.'); _e2.code = 'LOGIN_OTP_CHANNEL_DOWN'; throw _e2; }   // قرار محمد 110220055: مفيش دخول من غير كود
         else { D.audit(u.username, 'login_otp_blocked', 'users', u.username, { why: CH.why(u) }); throw new HttpErr(403, 'الدخول محتاج كود بالإيميل ومش متاح لحسابك. كلم مدير النظام يظبط الإيميل أو يفعّل تطبيق التوثيق.'); } }
       else if (!b.otp) { let passAdmin = false;
         // 2026-12-15: عنوان مش بيستلم = مفيش كود هيوصل. الرد هنا بعد كلمة مرور صحيحة، فمفيش أي كشف لحساب حد.
