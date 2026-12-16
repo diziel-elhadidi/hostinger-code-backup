@@ -582,9 +582,10 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
   try { fs.renameSync(got.tmp, dest); } catch (e) { cleanup(); throw e; }
   try { fs.chmodSync(dest, 0o600); } catch {}
   // نفس الملف بالظبط؟ نرجّع الموجود بدل التكرار
-  const dup = D.db.prepare('SELECT * FROM documents WHERE sha256=? AND deleted_at IS NULL').get(sha);
+  const dupAll = D.db.prepare('SELECT * FROM documents WHERE sha256=? AND deleted_at IS NULL').all(sha);   /* M15: كل النسخ بنفس البصمة — بنختار اللي المستخدم شايفه */
   /* M15 (قرار main): التكرار بيرجّع المستند الموجود بس لو المستخدم شايف قسمه أو هو اللي رفعه — غير كده الملف بيتسجل مستند جديد في قسمه هو */
-  if (dup && (String(dup.uploaded_by || '') === String(u.username) || canSection(u, dup.section))) { try { fs.unlinkSync(dest); } catch {} return send(res, 200, { ok: true, duplicate: true, doc: row(dup) }), true; }
+  const dup = (dupAll || []).find((d) => String(d.uploaded_by || '') === String(u.username) || canSection(u, d.section)) || null;
+  if (dup) { try { fs.unlinkSync(dest); } catch {} return send(res, 200, { ok: true, duplicate: true, doc: row(dup) }), true; }
   const desc = dec(req.headers['x-doc-desc']).trim().slice(0, MAX_DESC) || null;
   const tags = cleanTags(dec(req.headers['x-doc-tags']));
   const info = D.db.prepare(`INSERT INTO documents(code,name,mime,ext,kind,size,stored,sha256,orig_stored,orig_sha256,orig_size,orig_mime,orig_ext,orig_name,section,section_by,shipment_ref,classify_note,description,tags,visible_roles,uploaded_by,uploaded_by_name,uploaded_at,updated_at)
