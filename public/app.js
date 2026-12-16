@@ -6843,7 +6843,7 @@ async function opPlacesBox(main, opCode) {
 
 
 // ---------- h52: أنواع البضاعة والمقطورات (قايمة قابلة للتعديل، مش ثابتة في الكود) ----------
-const CT_CANWRITE = ['admin', 'executive', 'operations', 'data'];
+const CT_CANWRITE = ['admin', 'executive', 'operations'];
 // حالة النوع: واضحة بالعين — مفعّل أخضر بعلامة صح، وموقوف رمادي بعلامة إيقاف
 const ctState = (r) => r.active
   ? h('span', { style: 'display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:14px;background:#E6F4EA;color:#137333;font-weight:700;font-size:14px;white-space:nowrap' }, '✓ متاح')
