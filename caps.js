@@ -29,7 +29,7 @@ const ACTIONS = ['view', 'edit', 'approve'];
 function registry() {
   const out = [];
   try {
-    for (const k of Object.keys(M.entities || {})) for (const a of [...ACTIONS, 'create']) out.push({ cap: `screen:${k}:${a}`, label: `${(M.entities[k] || {}).title || k} — ${a}`, group: 'شاشات' });
+    for (const k of Object.keys(M.entities || {})) for (const a of [...ACTIONS, 'create', 'delete']) out.push({ cap: `screen:${k}:${a}`, label: `${(M.entities[k] || {}).title || k} — ${a}`, group: 'شاشات' });
   } catch (e) {}
   try {
     const IT = require('./itperms');

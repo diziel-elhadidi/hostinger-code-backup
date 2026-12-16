@@ -5,7 +5,7 @@
 const D = require('./db');
 
 const ACTIONS = ['view', 'edit', 'approve'];   // دول اللي «*» بيتفك ليهم
-const GRANTABLE = [...ACTIONS, 'create'];           // create بتتمنح بالاسم بس — مش جوه «*»
+const GRANTABLE = [...ACTIONS, 'create', 'delete'];           // create بتتمنح بالاسم بس — مش جوه «*»
 
 function ensure() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS perm_grant (
