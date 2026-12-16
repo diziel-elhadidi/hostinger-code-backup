@@ -16,10 +16,8 @@ const COLUMNS = [['created_at', 'TEXT'], ['replaced_by', 'TEXT'], ['last_used', 
 function ensure(db) {
   const d = db || D.db;
   d.exec("CREATE TABLE IF NOT EXISTS auth_tokens (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, hash TEXT UNIQUE, kind TEXT, expires TEXT, revoked_at TEXT, replaced_by TEXT, device TEXT, created_at TEXT, last_used TEXT)");
-  try {
-    const have = new Set(d.prepare('PRAGMA table_info(auth_tokens)').all().map((r) => String(r.name)));
-    for (const [name, type] of COLUMNS) if (!have.has(name)) d.exec('ALTER TABLE auth_tokens ADD COLUMN ' + name + ' ' + type);
-  } catch (e) { /* الجدول لسه بيتعمل في نفس اللحظة — المحاولة الجاية تكمل */ }
+  // 2026-12-16 (قرار محمد): مفيش إضافة أعمدة وقت التشغيل. الأعمدة الناقصة على قاعدة موجودة بتيجي من
+  // schema/migrations/2026-12-16-auth_tokens-columns.sql بس — لو ناقصة، الدخول بيسجّل auth_refresh_mint_fail بصوت عالي.
   d.exec("CREATE INDEX IF NOT EXISTS auth_tokens_user ON auth_tokens(user_id, kind)");
 }
 // توكن وصول = صف جلسة عادي في sessions، فكل مسارات getUser بتشتغل بيه زي الكوكي بالحرف
@@ -61,4 +59,13 @@ function activeCount(userId) {
   ensure();
   return D.db.prepare("SELECT COUNT(*) c FROM auth_tokens WHERE user_id=? AND kind='refresh' AND revoked_at IS NULL AND expires > ?").get(userId, iso(Date.now())).c;
 }
-module.exports = { ensure, COLUMNS, mintRefresh, rotate, revokeAll, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, H };
+// 2026-12-16 (قرار محمد): فحص عند التشغيل بدل الـALTER الصامت. الترحيل هو الطريق الوحيد لتغيير السكيما:
+// لو عمود ناقص، التشغيل بيقف برسالة واضحة بدل ما الدخول يفشل في الصمت.
+function checkColumns(db) {
+  const d = db || D.db; ensure(d);
+  const have = new Set(d.prepare("SELECT name FROM pragma_table_info('auth_tokens')").all().map((r) => r.name));
+  const miss = COLUMNS.map((c) => c[0]).filter((c) => !have.has(c));
+  if (miss.length) throw new Error('auth_tokens ناقصه أعمدة: ' + miss.join(', ') + ' — شغّل schema/migrations/2026-12-16-auth_tokens-columns.sql على القاعدة قبل التشغيل');
+  return true;
+}
+module.exports = { ensure, checkColumns, COLUMNS, mintRefresh, rotate, revokeAll, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, H };
