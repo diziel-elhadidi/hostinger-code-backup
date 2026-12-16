@@ -80,6 +80,13 @@ const RULES = {
     return false;
   },
   shortages(x, u, c) { return mine(x, u) || see('operations', c.maps.ops.get(x.operation), u, c); },
+  // قرار 154711084 #13 (2026-12-16): المصروف العام (بلا عربية) للمالك والمحاسب بس — المصروف المربوط بعربية زي ما هو.
+  expenses(x, u) {
+    if (String((x && x.truck) || '').trim() !== '') return true;
+    const rv = String(u.role_full || u.role || '');
+    if (rv === 'accountant' || rv === 'acc_mgr') return true;
+    try { return require('./backupx').isOwner(u) === true; } catch (e) { return false; }
+  },
   // incidents-visible-all (قرار محمد 2026-12-10 عبر Main): النزاع حادث لازم يتشاف من كل دور عنده صلاحية قراءة النزاعات، مش يتخبى عن اللي اتبلّغ بيه. حقول الفلوس بتفضل مقنّنة بـfin
   incidents(x, u, c) { return mine(x, u) || (require('./roles').allows(u, M.entities.incidents, 'read')); },
   custody(x, u) { return M.FINANCE.includes(u.role) || mine(x, u); },
