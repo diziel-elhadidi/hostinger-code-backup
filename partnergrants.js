@@ -36,6 +36,9 @@ const SENSITIVE = {
   client_phones: 'تليفونات العملاء',
   bank_accounts: 'الحسابات البنكية',
   export: 'التنزيل والتصدير',
+  // قرار محمد 2026-12-17: الاعتماد المالي مفتاح صريح لوحده، مش مستوى «إدارة» — مطفّي افتراضيًا لكل شريك، والمالك يولّعه لوحده.
+  approve_price: 'اعتماد سعر العميل',
+  approve_expense: 'اعتماد المصروف',
 };
 const LEVELS = { none: 'بدون', view: 'مشاهدة', manage: 'إدارة' };
 const CLIENT_TYPES = ['عميل مباشر', 'عميل باطن'];
@@ -65,6 +68,19 @@ const ROUTES = {
 const PROFIT_KEYS = new Set(['margin', 'exp_profit', 'commission', 'commission_pct', 'commission_amt', 'ins_margin', 'capital', 'profit', 'net_profit', 'quote_commission']);
 const PHONE_KEYS = new Set(['phone', 'phone2']);
 const BANK_KEYS = new Set(['bank', 'bank_name', 'bank_account', 'iban', 'wallet']);
+
+// 2026-12-17 (قرار محمد): هل الشريك ممنوح له مفتاح اعتماد معيّن؟ مطفّي افتراضيًا، وفشل مقفول.
+function approves(u, key) {
+  try {
+    if (!u || !key) return false;
+    const r = D.db.prepare('SELECT suspended, expires_at, sensitive FROM partner_grants WHERE user_id=?').get(+u.id);
+    if (!r || r.suspended) return false;
+    if (r.expires_at && +r.expires_at < Date.now()) return false;
+    let s = {};
+    try { s = JSON.parse(r.sensitive || '{}') || {}; } catch (e) { s = {}; }
+    return s[key] === true;
+  } catch (e) { return false; }
+}
 
 const defaults = () => ({ sections: { dashboard: 'view' }, sensitive: {}, fin_manage: 0 });   // الافتراضي المعتمد: مشاهدة لوحة التحكم فقط
 
