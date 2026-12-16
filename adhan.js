@@ -20,7 +20,8 @@ function get(u) {
   for (const k in DEF) o[k] = (p['pr_' + k] === undefined || p['pr_' + k] === null) ? DEF[k] : p['pr_' + k];
   o.on = !!o.on; o.snd = !!o.snd;
   o.before = Math.max(0, Math.min(60, Number(o.before) || 0));
-  o.tz = Math.max(-720, Math.min(840, Number(o.tz) || 0));
+  // 2026-12-16: قيمة برّه المدى تترفض والافتراضي القاهرة
+  o.tz = (isFinite(Number(o.tz)) && Number(o.tz) >= -720 && Number(o.tz) <= 840) ? Number(o.tz) : DEF.tz;
   o.lat = Number(o.lat); o.lng = Number(o.lng);
   if (!isFinite(o.lat) || Math.abs(o.lat) > 90) o.lat = DEF.lat;
   if (!isFinite(o.lng) || Math.abs(o.lng) > 180) o.lng = DEF.lng;
@@ -28,7 +29,11 @@ function get(u) {
 }
 function save(u, patch) {
   const p = raw(u);
-  for (const k of ['on', 'snd', 'before', 'lat', 'lng', 'tz', 'city']) if (patch[k] !== undefined) p['pr_' + k] = patch[k];
+  for (const k of ['on', 'snd', 'before', 'lat', 'lng', 'tz', 'city']) {
+    if (patch[k] === undefined) continue;
+    if (k === 'tz') { const v = Number(patch[k]); if (!isFinite(v) || v < -720 || v > 840) continue; p['pr_tz'] = v; continue; }
+    p['pr_' + k] = patch[k];
+  }
   D.db.prepare('UPDATE users SET prefs=? WHERE id=?').run(JSON.stringify(p), u.id);
   return get(Object.assign({}, u, { prefs: JSON.stringify(p) }));
 }
