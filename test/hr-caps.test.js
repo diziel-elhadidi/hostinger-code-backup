@@ -14,7 +14,7 @@ ok('٢ مدير التشغيل (operations + lead) لسه شايف القايم�
 ok('٣ مدير الأسطول (data + lead) لسه شايف القايمة', caps({ role: 'data', lead: true }).team === true);
 ok('٤ مدير الحسابات (accountant + lead) لسه شايف القايمة', caps({ role: 'accountant', lead: true }).team === true);
 ok('٥ المحاسب العادي مش شايف القايمة', caps({ role: 'accountant' }).team === false);
-ok('٦ المدير المالي مش شايف القايمة', caps({ role: 'fin_mgr' }).team === false);
+ok('٦ المدير المالي شايف القايمة بس مش المرتبات', caps({ role: 'fin_mgr' }).team === true && caps({ role: 'fin_mgr' }).pay === false, JSON.stringify(caps({ role: 'fin_mgr' })));
 ok('٧ الأدمن لسه شايف القايمة', caps({ role: 'admin' }).team === true);
 ok('٨ المحاسب لسه شايف حضوره لنفسه', caps({ role: 'accountant', employee: 'EM-1' }).self === true);
 ok('٩ مسؤول شؤون الموظفين لسه شايف القايمة', caps({ role: 'accountant', hr_officer: true }).team === true);
