@@ -123,4 +123,4 @@ function checkColumns(db) {
   if (miss.length) throw new Error('trucks ناقصه أعمدة: ' + miss.join(', ') + ' — شغّل schema/migrations/2026-12-17-trucks-insurance-driverphoto.sql على القاعدة قبل التشغيل');
   return true;
 }
-module.exports = { stateOf, stateFrom, loadAll, requiredFor, missingFields, LABELS, FIELDS, DEFAULT_REQUIRED, enforce, expiryOf };
+module.exports = { stateOf, stateFrom, loadAll, requiredFor, missingFields, LABELS, FIELDS, DEFAULT_REQUIRED, enforce, expiryOf, checkColumns };

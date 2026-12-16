@@ -939,6 +939,13 @@ async function route(ctx) {
       }
       return send(res, 200, requestView(f, xq.perms, xq.c, xq.p.code)), true;
     }
+    // 2026-12-17 (قرار محمد): الرحلات الخارجية من البوابة — المالك/المورد يشوف رحلاته الخارجية هو بس. external.listFor بيفلتر بالطرف.
+    if (method === 'GET' && p[1] === 'external-trips' && !p[2]) {
+      const xe = context(u); if (!xe) throw nf('الطرف المرتبط بالحساب غير موجود');
+      if (xe.kind !== 'supplier' && xe.kind !== 'owner') throw forbid('الرحلات الخارجية من حساب المالك أو المورد بس');
+      const EX = require('./external'); const cf = EX.cfg();
+      return send(res, 200, { enabled: cf.enabled, ack: cf.ack, trip_scopes: M.tripScopes((D.getSettings() || {}).lists || {}), trips: EX.listFor('owner', xe.p.code) }), true;
+    }
     // entry-permits-read: العميل يشوف تصاريح الدخول اللي على نقلاته هو بس
     if (method === 'GET' && p[1] === 'entry-permits' && !p[2]) {
       const xg = context(u); if (!xg) throw nf('الطرف المرتبط بالحساب غير موجود');
@@ -951,6 +958,15 @@ async function route(ctx) {
     if (method === 'POST' || (method === 'PUT' && ((p[1] === 'team' && p[2]) || (p[1] === 'requests' && p[2] && !p[3])))) {
       const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب غير موجود'); const { c, p: party, kind } = x; const b = await readBody(req, ['payments', 'reports'].includes(p[1]) ? 12e6 : (p[1] === 'requests' ? 13e6 : undefined)); const pick = (keys) => Object.fromEntries(keys.filter(k => b[k] != null && b[k] !== '').map(k => [k, b[k]]));
       // ---- تصاريح الدخول (2026-12-14 — قرار محمد): العميل يطلع تصريح دخول لسواق وعربية على نقلة بعينها ----
+      // 2026-12-17 (قرار محمد): إنشاء رحلة خارجية من البوابة — external.create كان مفيش مسار HTTP بينادي عليه.
+      // المالك/المورد على عربياته هو بس (truckAllowed جوه create)، والمورد محتاج صلاحية الأسطول زي مصروفات العربيات.
+      if (p[1] === 'external-trips' && (kind === 'supplier' || kind === 'owner')) {
+        if (kind === 'supplier' && !x.perms.fleet) throw forbid('الرحلات الخارجية محتاجة صلاحية الأسطول.');
+        const EX = require('./external');
+        if (!p[2]) { const r = EX.create({ kind: 'owner', byCode: party.code, body: b, bad, nf }); D.bump(); return send(res, 200, r), true; }
+        if (p[2] && (p[3] === 'cancel' || p[3] === 'complete') && !p[4]) { const r = EX.submitterAct({ kind: 'owner', byCode: party.code, id: p[2], action: p[3], bad, nf }); D.bump(); return send(res, 200, r), true; }
+        throw nf();
+      }
       if (p[1] === 'entry-permits' && kind === 'client' && !p[2]) {
         const EP = require('./entrypermits');
         const opc = String(b.op_code || b.op || '').trim();
