@@ -51,7 +51,7 @@ try { require('./combination').ensure(); } catch (e) { console.error('combinatio
 // 2026-12-15 17:54 (main، رسالة «ضيف TM.ensure() وقت البوت» + مراجعة مستقلة): الجداول اللي كانت بتتعمل كسول بتتوجد وقت البوت.
 // جدول جديد على برود (truck_managers): أي فشل في إنشائه = البوت ما يقلعش، والترانزاكشن بترجع كل حاجة.
 // جداول موجودة أصلًا: التسامح صريح — سطر لوج ونكمّل، مش exit.
-{ const _newEns = [['truck_managers', () => require('./truckmanagers').ensure()]];
+{ const _newEns = [['truck_managers', () => require('./truckmanagers').ensure()], ['offer_price_approvals', () => require('./priceapprove').ensure()]];
   const _oldEns = [['driver_stage_events', () => require('./driver-stage-events').ensureSchema(D.db)], ['weighmatch', () => require('./weighmatch').ensure()]];
   try {
     D.tx(() => {
@@ -214,7 +214,7 @@ function noteFail(ip, un) { for (const k of [ip + '|' + un, ip]) { const r = fai
 
 // ---------- field-level visibility / validation ----------
 const SC = require('./scope'); const HR = require('./hr');
-const canSeeFin = (u) => (M.PRICING || M.FINANCE).includes(u.role);   // 2026-12-07: الأسعار للمدير المالي والسيلز، مش للمحاسب
+const canSeeFin = (u) => (M.PRICING || M.FINANCE).includes(u.role) || String(u.role_full || '') === 'acc_mgr' || u.role === 'acc_mgr';   // 2026-12-16: مدير الحسابات بيشوف السعر اللي بيوافق عليه (قرار 154711084)   // 2026-12-07: الأسعار للمدير المالي والسيلز، مش للمحاسب
 const finSee = (u, f) => canSeeFin(u) || (!!f.see && f.see.includes(u.role));   // حقل مالي يراه دور إضافي (أسعار المورد للأوبريشن)
 // D25 (قرار Main 2026-12-09): أي دور بيقرر بلاغ عجز لازم يقرأ المبالغ اللي بيقررها. قراءة بس — مسار الكتابة (finSee) ما اتغيرش.
 const shortageDecider = (u) => !!u && (u.role === 'admin' || u.role === 'accountant');
@@ -223,6 +223,7 @@ function visibleRow(e, row, u) {
   const def = M.entities[e]; const out = {};
   for (const f of def.fields) { if (f.hidden || (f.fin && !finRead(u, f)) || (f.not && f.not.includes(u.role))) continue; out[f.k] = row[f.k] ?? null; }
   if (e === 'operations') { const AK = ['owner_ok', 'owner_ok_at', 'owner_ok_by', 'owner_ok_note', 'driver_ok', 'driver_ok_at', 'driver_ok_by', 'driver_ok_note']; for (const k of AK) if (!(k in out)) out[k] = row[k] ?? null; }   // أعمدة موافقة المالك/قبول السواق: قراءة بس — مش في meta.js عشان متبقاش قابلة للكتابة من راوت التعديل العام
+  if (e === 'offers') { try { out.price_approved = require('./priceapprove').stateOf(row); } catch (e2) {} }
   if (e === 'offers' && row.pay_schedule) out.pay_schedule = row.pay_schedule;   // 2026-12-11 (EX-000057): جدول السداد يوصل للشاشة
   if (row.nid_placeholder) out.nid_placeholder = 1;   // علم الرقم القومي المؤقت لازم يوصل للشاشة (2026-12-09)
   out.id = row.id; if (row.is_test === 1) out.is_test = 1; if (def.rowScoped) out.created_by = row.created_by || null; if (e === 'tasks') { if (out.status === 'منفذ') out.status = 'مكتملة'; out.scope = String(out.kind || '') === 'وظيفة دور' ? 'فريق AI' : 'شغل'; }
@@ -338,7 +339,18 @@ function creditGate(u, out, b, bad, opts) {   // credit-gate (2026-12-10): بو�
   opts = opts || {};
   let client = out && out.client ? out.client : null; let ofRow = null;
   if (!client && out && out.offer) { try { ofRow = D.getRow('offers', out.offer); } catch (e) {} client = ofRow && ofRow.client; }
-  if (!client) return;
+  // M1 (خطة الإصلاحات، 2026-12-16): طلب من غير عميل = مفيش حد ائتماني يتحسب عليه، فبيترفض بدل ما يعدي.
+  // النقلة اللي من غير عرض أصلًا مالهاش عميل في الداتا، فبتفضل زي ما هي — الرفض على العرض واللي مربوط بعرض.
+  if (!client) {
+    const _CG0 = require('./credit-gate');
+    if (_CG0.mode() === 'off') return;
+    const _ent = String((opts && opts.entity) || '');
+    if (_ent === 'offers' || (out && out.offer)) {
+      try { D.audit((u && u.username) || 'system', 'credit_gate_no_client', _ent || 'offers', '', { offer: (out && out.offer) || null }); } catch (e) {}
+      throw bad('مش قادرين نحسب الحد الائتماني: مفيش عميل على الطلب. اختار العميل الأول وبعدين احفظ.');
+    }
+    return;
+  }
   const CG = require('./credit-gate');
   let ev = null;
   /* M2: النقلة اللي جوه طلب محجوز مش بتتحسب مرتين على الحد */
@@ -666,6 +678,9 @@ function prepare(e, input, u, existing, opts = {}) {
         throw bad(_who ? `النقلة ${existing.code} مستنية اعتماد ${_who} — مينفعش تبدأ تنفيذ قبل ما الاعتماد يكتمل.` : `النقلة ${existing.code} لسه مستنية اعتماد الإدارة، ومش هتتحرك قبلها.`); }
       if (existing && ['تم التحميل', 'في الطريق'].includes(to)) { const _oa = require('./opsaccept'); const _st = _oa.stateOf(existing); if (_st !== 'accepted') throw forbid(_st === 'pending_owner' ? 'الرحلة مستنية موافقة مالك الشاحنة — مالك العربية يوافق من بوابته وبعدها السواق يقبل.' : _st === 'pending_driver' ? 'الرحلة مستنية قبول السائق من تطبيق السواق — العميل والمالك وافقوا خلاص.' : 'الرحلة ' + _oa.label(_st) + ' — مينفعش تبدأ.'); }   // موافقة المالك وقبول السواق قبل البدء (قرار محمد 2026-12-07)
       if (existing && ['تم التحميل', 'في الطريق'].includes(to) && r !== 'admin') throw forbid('بدء الرحلة وتحريكها للسائق من تطبيقه أو لمدير النظام فقط');
+      // 2026-12-16 (main): نفس بوابة القبول على التسليم — قرار محمد 2026-12-07 «مافيش طرف سلب يتفك ولا بضاعة تنزل إلا وصاحب العربية واخد حقه».
+      // قبل كده كانت البوابة على بدء الرحلة بس، فالتسليم المباشر كان بيتخطى موافقة المالك وقبول السواق بالكامل.
+      if (existing && to === 'تم التسليم') { const _oa2 = require('./opsaccept'); const _st2 = _oa2.stateOf(existing); if (_st2 !== 'accepted') throw forbid(_st2 === 'pending_owner' ? 'مينفعش تأكيد التسليم قبل موافقة مالك الشاحنة — مالك العربية يوافق من بوابته، وبعدها السواق يقبل الرحلة. اطلب من المالك الموافقة الأول.' : _st2 === 'pending_driver' ? 'مينفعش تأكيد التسليم قبل قبول السائق للرحلة من تطبيقه — الرحلة لسه على السواق.' : 'مينفعش تأكيد التسليم: ' + _oa2.label(_st2) + '.'); }
       if (existing && to === 'تم التحميل') { const _lp = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(existing.code).c; if (!_lp) throw bad('مفيش تحميل من غير صورة: ارفع صورة الشحنة وهي بتتحمل (نوع المرفق «صور التحميل») وبعدها سجّل المرحلة.'); }   // 2026-12-13 (محمد)
       if (existing && to === 'تم التسليم' && r !== 'accountant' && !(r === 'admin' && String(input.deliver_override || '').trim().length >= 5)) throw forbid(r === 'admin' ? 'تأكيد التسليم من مدير النظام محتاج سبب مكتوب (5 أحرف على الأقل) في (deliver_override)' : 'تأكيد التسليم يتم من السائق في تطبيقه أو من الحسابات');   // PH-07-F19: السوبر أدمن يتخطى بسبب مكتوب ومسجّل
       if (existing && to === 'تم التسليم' && r === 'admin') { const prevA = after; const why0 = String(input.deliver_override).trim(); after = (code) => { if (prevA) prevA(code); D.audit(u.username, 'op_admin_deliver', 'operations', existing.code, { from: existing.status, reason: why0.slice(0, 300) }); }; }
@@ -1351,7 +1366,7 @@ async function apiInner(req, res, url) {
     return send(res, 200, { ok: true, kind: L.kind, kind_ar: IV.KINDS_AR[L.kind] || L.kind, campaign: cc ? cc.name : '', company: S.brand_name || S.company_name || 'ديزل', used: !!L.signup_at }), true;
   }
   if (p[0] === 'public' && p[1] === 'places' && p[2] === 'crossings' && method === 'GET') { const GC = require('./geocatalog'); return send(res, 200, { crossings: GC.crossings().map(x => ({ code: x.code, name: x.name, lat: +x.lat, lng: +x.lng, source: x.source })), crossings_i18n: GC.crossings().map(x => Object.assign(require('./i18n').pair(require('./i18n').T.crossings, x.name), { geo_code: x.code })) }), true; }   // 2026-12-14: المعابر الأربعة للتطبيق
-  // 2026-12-16 (قرار محمد): u هنا كانت بتتقرا قبل تعريفها (const u تحت في نفس الدالة) → ReferenceError و500 للكل. نفس الحارس (admin) بمستخدم الطلب.
+  // 2026-12-16 (قرار محمد): u هنا كانت بتتقرا قبل تعريفها (مفيش u في نطاق apiInner) → ReferenceError و500. نفس الحارس (admin) بمستخدم الطلب.
   if (p[0] === 'deleted-rows') { const u = getUser(req);
   if (p[0] === 'deleted-rows' && method === 'GET' && u && u.role === 'admin') {   // 2026-12-15: لقطات الحذف — عرض
     const rows = D.db.prepare('SELECT id,at,tbl,code,substr(row_json,1,400) AS head,src FROM deleted_rows ORDER BY id DESC LIMIT 200').all();
@@ -1821,6 +1836,7 @@ async function apiInner(req, res, url) {
   if (await require('./fleet').route(ctx)) return;   // متابعة العربيات (قرار محمد 2026-12-13)
   // مدراء العربية: المالك + الوكلاء اللي بيضيفهم (قرار محمد 2026-12-15)
   if (await require('./truckmanagers').route(ctx)) return;
+  if (await require('./priceapprove').route(ctx)) return;   // A1: موافقة مدير الحساب على سعر العميل قبل البث للملاك
   // رادار العربيات الفاضية (قرار محمد 2026-12-15)
   if (await require('./radar').route(ctx)) return;
   if (await require('./twofa').route(ctx)) return;
@@ -2818,7 +2834,11 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   // 2026-12-15 (قرار محمد): المراجع المستقل ممنوع من الكيانات المالية الستة بالكامل — والقراءة زي الكتابة
   if (u.role === 'reviewer' && require('./moneyroles').blocksReviewer(e)) { try { D.audit(u.username, 'reviewer_money_denied', e, '', { path: 'server' }); } catch (er) {} throw forbid('حساب المراجع المستقل مالوش وصول للكيانات المالية'); }
   // 2026-12-07 (إجابة محمد): رسالة صلاحية واضحة بدل ما تبان كأنها صفحة ناقصة
-  if (!RL.allows(u, def, 'read') && !(method === 'PUT' && RL.allows(u, def, 'update'))) throw forbid(method === 'GET' ? 'الشاشة دي مش من صلاحيتك' : 'غير مسموح لك بهذه العملية');
+  // قرار محمد 154711084 (2026-12-16): مدير الحسابات (acc_mgr) يقرا العروض بأسعارها — عشان يقدر يوافق على سعر العميل.
+  // استثناء صريح ومحصور: كيان العروض + القراءة بس. مش بيتوسّع لغيره — sales_mgr/ops_mgr/fleet_mgr ما ليهمش أي صلاحية جديدة،
+  // ونظام caps مش مفعّل (perm_by_role_full مقفول). عشان كده قاعدة roles.allows نفسها ما اتلمستش وثابت h12seed فضل زي ما هو.
+  const accMgrOffersRead = (e === 'offers' && method === 'GET' && String(u.role_full || u.role || '') === 'acc_mgr');
+  if (!accMgrOffersRead && !RL.allows(u, def, 'read') && !(method === 'PUT' && RL.allows(u, def, 'update'))) throw forbid(method === 'GET' ? 'الشاشة دي مش من صلاحيتك' : 'غير مسموح لك بهذه العملية');
   const comp = K.computeAll();
   const hideRow = (r) => !EX.canSeeRow(e, r, u);
   const arch = new Set(D.db.prepare('SELECT ref_code c FROM archived WHERE ref_e=?').all(e).map(x => x.c)); const withArch = (r, v) => (arch.has(r.code) ? Object.assign(v, { _arch: 1 }) : v);   // _arch: السجل مؤرشف
@@ -2906,7 +2926,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
       if (_tr) { const _g = require('./truckauthority').gateFor(u, _tr); if (!_g.ok) throw forbid(_g.reason); }
     }
     reqPlaces(e, out);
-    if (e === 'offers' || e === 'operations') creditGate(u, out, b, bad);   // credit-gate: عرض ونقلة
+    if (e === 'offers' || e === 'operations') creditGate(u, out, b, bad, { entity: e });   // credit-gate: عرض ونقلة
     const ntl = e === 'trucks' ? newTrailerFor(b, u, full) : null; let custOut = null, custCode = null;
     const code = D.tx(() => { if (ntl) out.trailer = D.insert('trailers', ntl, u.username); const c = D.insert(e, out, u.username); if (after) after(c);
       // 2026-12-15 18:20 (main): تثبيت سماحية الميزان جوّه نفس معاملة الإنشاء — فشله يوقف الإنشاء (rollback)، مش يتسجل ويكمّل

@@ -2,6 +2,7 @@
 // M1 (ثابت): بوابة حد الائتمان — فشل حساب الحد = null (منع)، والحد صفر يمنع الأجل، والكاش يعدّي.
 // الاختبار على credit-gate.evaluate نفسه بـstub لـcomputeAll (مش بيلمس القاعدة).
 process.env.DATA_DIR = process.env.DATA_DIR || (process.env.HOME + '/domains/test.diziel.app/ops-data');
+const fs = require('fs'), path = require('path');
 const fail = [];
 const K = require('../compute');
 const CG = require('../credit-gate');
@@ -20,5 +21,10 @@ K.computeAll = () => { throw new Error('compute failed'); };
 ev = CG.evaluate('C-ZERO', 5000, { payTerms: 'بعد التفريغ' });
 if (ev !== null) fail.push('فشل computeAll لازم يرجّع null (منع مش عدّي)');
 K.computeAll = orig;
+// M1 (2026-12-16): الراوت نفسه — عرض من غير عميل بيترفض بدل ما يعدي
+const SRV = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+if (/if \(!client\) return;/.test(SRV)) fail.push('server.js لسه بيعدّي طلب من غير عميل');
+if (!/credit_gate_no_client/.test(SRV)) fail.push('مفيش رفض مسجّل لطلب من غير عميل');
+if (!/creditGate\(u, out, b, bad, \{ entity: e \}\)/.test(SRV)) fail.push('الراوت مش بيبلّغ البوابة بنوع الكيان');
 if (fail.length) { console.error('FAIL\n' + fail.join('\n')); process.exit(1); }
-console.log('OK m1 4 checks');
+console.log('OK m1 7 checks');
