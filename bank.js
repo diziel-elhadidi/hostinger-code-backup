@@ -148,6 +148,18 @@ function setMatch(lineId, kind, ref, amount, u, type) {
   const l = D.db.prepare('SELECT * FROM bank_statement_lines WHERE id=?').get(+lineId);
   if (!l) throw err(404, 'السطر مش موجود');
   if (l.match_status === 'settled') throw err(400, 'السطر متسوّى بقيد — مينفعش يتربط بحركة تانية');
+  /* M9 (قرار main): الربط اليدوي بيتحقق — نوع معروف، والحركة موجودة فعلًا، والمبلغ مش أكبر من سطر الكشف */
+  { const KINDS = { ledger: 'ledger', invoice: 'ledger', invoices: 'ledger', operation: 'operations', operations: 'operations', installment: 'installment_plans', installments: 'installment_plans', expense: 'expenses', custody: 'custody', rent_bill: 'rent_bills', rent_bills: 'rent_bills' };
+    const kk = KINDS[String(kind || '').toLowerCase()];
+    if (!kk) throw err(400, 'نوع الحركة «' + String(kind || '') + '» مش معروف — اختار من: ' + Object.keys(KINDS).join(' · '));
+    const r = String(ref || '').trim(); if (!r) throw err(400, 'اكتب كود الحركة اللي هتربطها بالسطر.');
+    const found = D.db.prepare('SELECT code FROM "' + kk + '" WHERE code=?').get(r);
+    if (!found) throw err(404, 'الحركة ' + r + ' مش موجودة في ' + kk + ' — مفيش ربط على كود وهمي.');
+    const lineAmt = Math.abs(N(l.debit) || N(l.credit));
+    const amt = r2(amount == null || amount === '' ? lineAmt : amount);
+    if (!(amt > 0)) throw err(400, 'المبلغ لازم أكبر من صفر.');
+    if (lineAmt > 0 && amt > lineAmt + 0.01) throw err(400, 'المبلغ المربوط (' + amt + ') أكبر من مبلغ سطر الكشف (' + lineAmt + ').');
+    kind = kk; ref = r; amount = amt; }
   D.db.prepare("UPDATE bank_statement_lines SET match_status='matched', match_type=?, matched_kind=?, matched_ref=?, matched_amount=?, matched_by=?, matched_at=? WHERE id=?").run(type || 'manual', kind, ref, r2(amount), (u && u.username) || null, nowISO(), l.id);
   logAct('match', 'bank_statement_lines', lineRef(l), { after: { matched: kind + '|' + ref, amount: r2(amount) } });
   return D.db.prepare('SELECT * FROM bank_statement_lines WHERE id=?').get(l.id);
@@ -170,7 +182,13 @@ function settle(lineId, u, body) {
   const st = D.db.prepare('SELECT * FROM bank_statements WHERE id=?').get(l.statement_id);
   const acc = D.db.prepare('SELECT * FROM bank_accounts WHERE id=?').get(st.account_id);
   const bankCode = (acc && acc.gl_account) || '1020';
-  const contra = String((body && body.contra_account) || '7000').trim();
+  const contra = String((body && body.contra_account) || '').trim();   /* M10: الحساب المقابل من الطلب بس بعد التحقق — مفيش افتراضي صامت */
+  if (!contra) throw err(400, 'اختار الحساب المقابل للتسوية (contra_account) — مفيش حساب افتراضي.');
+  { const ga = D.db.prepare('SELECT code,name,is_bank,active FROM gl_accounts WHERE code=?').get(contra);
+    if (!ga) throw err(400, 'الحساب المقابل ' + contra + ' مش موجود في شجرة الحسابات.');
+    if (!ga.active) throw err(400, 'الحساب المقابل ' + contra + ' مقفول.');
+    if (+ga.is_bank === 1) throw err(400, 'الحساب المقابل ' + contra + ' حساب بنكي — التسوية بتربط البنك بحساب تاني.');
+    if (String(contra) === String(bankCode)) throw err(400, 'الحساب المقابل مايكونش نفس الحساب البنكي.'); }
   const amt = r2(Math.abs(N(l.debit) || N(l.credit)));
   if (!amt) throw err(400, 'السطر مفيهوش مبلغ');
   const isIn = !!N(l.debit);
