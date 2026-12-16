@@ -93,7 +93,7 @@ const manages = (u, e) => top(u) || hrOff(u) || leadOf(u, e);
 const canView = (u, e) => !!e && (manages(u, e) || fin(u) || u.employee === e.code);
 const canPayView = (u, e) => !!e && (fin(u) || u.employee === e.code);
 function caps(u) {
-  if (!u || !M.ALL.includes(u.role)) return null;
+  if (!u || !M.ALL.includes(require('./roles').gateRole(u))) return null;   // H12
   return { self: !!u.employee, pay: fin(u), pay_set: paySet(u), void: u.role === 'admin', team: top(u) || hrOff(u) || !!u.lead || fin(u), approve: top(u) || hrOff(u) || !!u.lead, officer: hrOff(u), adj: ADJ, comm: COMM, leave_kinds: LEAVE_KINDS };
 }
 
@@ -182,7 +182,7 @@ function geo(b, bad) {
 
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx; if (p[0] !== 'hr') return false;
-  if (!M.ALL.includes(u.role) && !require('./perms').can(u, 'employees', 'view')) throw forbid();
+  if (!M.ALL.includes(require('./roles').gateRole(u)) && !require('./perms').can(u, 'employees', 'view')) throw forbid();   // H12
   const q = url.searchParams; const me = u.employee && empRow(u.employee) ? u.employee : null;
   const body = method === 'GET' ? {} : await readBody(req);
   const need = (e) => { if (!e) throw nf('الموظف غير موجود'); return e; };
