@@ -61,11 +61,15 @@ const validDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
 const addDays = (iso, n) => { const t = Date.parse(iso + 'T00:00:00Z'); return isNaN(t) ? null : new Date(t + n * 864e5).toISOString().slice(0, 10); };
 const parseTags = (v) => { try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; } catch (e) { return []; } };
 
-function tripOf(code) {
+function tripOf(code, u) {
   const c = String(code || '').trim();
   if (!c) return null;
-  return D.db.prepare(`SELECT o.code, o.status, o.driver, o.delivery_date, o.start_date, o.client_ok, f.client AS client, f.code AS offer
-    FROM operations o LEFT JOIN offers f ON f.code = o.offer WHERE o.code = ?${D.noTest('operations', 'o')}`).get(c) || null;
+  const row = D.db.prepare(`SELECT o.code, o.status, o.driver, o.delivery_date, o.start_date, o.client_ok, o.is_test, f.client AS client, f.code AS offer
+    FROM operations o LEFT JOIN offers f ON f.code = o.offer WHERE o.code = ?`).get(c) || null;
+  /* بند ٨: صفوف التيست بتتشال بنفس قاعدة باقي المسارات — مش فلتر ثابت بيمنع الرحلة دي على طول */
+  if (!row) return null;
+  if (row.is_test === 1 && !require('./scope').testAllowed(u)) return null;
+  return row;
 }
 const driverRow = (code) => { try { return D.db.prepare('SELECT code,name,driver_code,display_handle FROM drivers WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } };
 const partyRow = (code) => { try { return D.db.prepare('SELECT code,name,type FROM parties WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } };
@@ -96,7 +100,7 @@ const rateeOf = (t, side) => side === 'client' ? String(t.driver || '') : String
 // ---------- حالة التقييم على رحلة ----------
 function state(u, code) {
   ready();
-  const t = tripOf(code); if (!t) return null;
+  const t = tripOf(code, u); if (!t) return null;
   const me = sideOf(u);
   const rows = D.db.prepare('SELECT * FROM trip_ratings WHERE operation=?').all(t.code);
   const mine = me ? rows.find(r => r.side === me.side) || null : null;
@@ -129,7 +133,7 @@ function submit(u, body, req) {
   const note = String((body && body.note) || '').replace(/\s+/g, ' ').trim().slice(0, MAX_NOTE);
   const tags = Array.isArray(body && body.tags) ? [...new Set(body.tags.map(x => String(x || '').trim()).filter(Boolean))].slice(0, MAX_TAGS) : [];
   const me = sideOf(u); if (!me) { const e = new Error('التقييم من تطبيق العميل أو تطبيق السواق'); e.status = 403; throw e; }
-  const t = tripOf(code); if (!t) { const e = new Error('الرحلة غير موجودة'); e.status = 404; throw e; }
+  const t = tripOf(code, u); if (!t) { const e = new Error('الرحلة غير موجودة'); e.status = 404; throw e; }
   const allowed = me.side === 'client' ? String(t.client || '') === me.code : String(t.driver || '') === me.code;
   if (!allowed) { const e = new Error('الرحلة دي مش على حسابك'); e.status = 403; throw e; }
   if (!isDelivered(t)) { const e = new Error('التقييم يفتح بعد تسليم الرحلة'); e.status = 400; throw e; }

@@ -171,4 +171,4 @@ function scopedR(u, c) {
   return out;
 }
 
-module.exports = { norm, see, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, LEAD, reviewerSee: (e, u) => require('./moneyroles').reviewerSee(e, u) };
+module.exports = { testAllowed, norm, see, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, LEAD, reviewerSee: (e, u) => require('./moneyroles').reviewerSee(e, u) };
