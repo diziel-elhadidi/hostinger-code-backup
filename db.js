@@ -174,6 +174,10 @@ function migrate() {
   if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bol_payments'").get()) { const bp = new Set(db.prepare('PRAGMA table_info(bol_payments)').all().map(r => r.name)); if (!bp.has('fee')) db.exec('ALTER TABLE bol_payments ADD COLUMN fee REAL'); }
   if (!db.prepare('PRAGMA table_info(drivers)').all().some(r => r.name === 'user_id')) db.exec('ALTER TABLE drivers ADD COLUMN user_id INTEGER');
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS drivers_user_uq ON drivers(user_id) WHERE user_id IS NOT NULL');
+  // H8: فهرس فريد على lower(username) و lower(email) — بدون COLLATE NOCASE وبدون triggers. لو فيه تصادم موجود الفهرس مش بيتعمل (والأسماء بتتبلّغ في اللوج) بدل ما الإقلاع يقع.
+  for (const [nm, col, w] of [['users_username_lower_uq', 'lower(username)', ''], ['users_email_lower_uq', 'lower(email)', " WHERE email IS NOT NULL AND email <> ''"]]) {
+    try { db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ' + nm + ' ON users(' + col + ')' + w); } catch (e) { console.error('H8 index ' + nm + ' skipped:', e.message); }
+  }
   if (!db.prepare('PRAGMA table_info(signups)').all().some(r => r.name === 'marketing_ok')) db.exec('ALTER TABLE signups ADD COLUMN marketing_ok INTEGER DEFAULT 0; ALTER TABLE signups ADD COLUMN marketing_at TEXT');   // PH-01-F03: موافقة تسويقية اختيارية، مش مفعّلة افتراضيًا
   // p83: تتبع المصدر على التسجيلات (أعمدة جديدة فقط)
   { const hs = new Set(db.prepare('PRAGMA table_info(signups)').all().map(r => r.name)); for (const c of ['src_channel', 'referrer', 'utm', 'heard_from']) if (!hs.has(c)) db.exec(`ALTER TABLE signups ADD COLUMN ${c} TEXT`); }
