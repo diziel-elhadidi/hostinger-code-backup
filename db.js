@@ -534,7 +534,10 @@ function pendingApproval(e, code, patch, user, st, fields) {
   try { db.exec("CREATE TABLE IF NOT EXISTS edit_approvals(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, entity TEXT, code TEXT, user TEXT, task_ref TEXT, patch_json TEXT, fields TEXT, status TEXT, approved_by TEXT, approved_at TEXT)"); } catch (err) {}
   const r = db.prepare('INSERT INTO edit_approvals(at,entity,code,user,task_ref,patch_json,fields,status,reason) VALUES(?,?,?,?,?,?,?,?,?)')
     .run(now(), e, code, user || '-', (st && st.task_ref) || null, JSON.stringify(patch), (fields || []).join(','), 'معلق', (st && st.reason) || null);
-  return Number(r.lastInsertRowid);
+  const _id = Number(r.lastInsertRowid);
+  /* أربع عيون (قرار main): إشعار المديرين بطلب تعديل معلق — اللي طلبه ما يقدرش يعتمده */
+  try { const NT = require('./notify'); if (NT && NT.safe && NT.staffExact) NT.safe(() => { const ids = NT.staffExact(['acc_mgr', 'admin', 'executive']); if (ids.length) NT.notify(ids, { title: 'تعديل محتاج موافقة (أربع عيون)', body: (user || '-') + ' طلب تعديل ' + (fields || []).join('، ') + ' على ' + e + ' ' + code + '. الطلب رقم ' + _id + ' — محتاج موافقة مستخدم تاني.', url: '/staff/#/foureyes', tag: 'four-eyes-' + _id }); }); } catch (err) { }
+  return _id;
 }
 function applyApproved(id, approver) {
   const r = db.prepare('SELECT * FROM edit_approvals WHERE id=?').get(Number(id));
