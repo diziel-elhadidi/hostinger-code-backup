@@ -239,6 +239,23 @@ const BOL_COND = [
   'parties.broker.tax_no/commercial_reg (بيانات الوسيط)',
   'truck.driver.phone',
 ];
+// S19 (قرار محمد): الجهة المشغّلة على البوليصة = الوكيل لو موجود، وإلا المالك. مورد النقلة احتياطي بس.
+// نفس ترتيب agentroom: truck_agent_links النشط ثم truck_agents المفعّل. بترجع null لو مفيش لا وكيل ولا مالك.
+function operatorOf(truck) {
+  if (!truck) return null;
+  const one = (sql, a) => { try { return db.prepare(sql).get(a) || null; } catch (e) { return null; } };
+  const party = (c) => (c ? one('SELECT * FROM parties WHERE code=?', String(c)) : null);
+  const code = String(truck.code || '');
+  const link = one("SELECT agent_party FROM truck_agent_links WHERE truck=? AND status IN ('نشط','active') ORDER BY id DESC", code);
+  const lp = link && party(link.agent_party);
+  if (lp && lp.name) return { kind: 'agent', code: lp.code, name: lp.name, row: lp };
+  const ta = one("SELECT agent FROM truck_agents WHERE truck=? AND status='active' ORDER BY id DESC", code);
+  const ag = ta && ta.agent ? one('SELECT code,name FROM agents WHERE code=?', String(ta.agent)) : null;
+  if (ag && ag.name) return { kind: 'agent', code: ag.code, name: ag.name, row: null };
+  const op = party(truck.owner1);
+  if (op && op.name) return { kind: 'owner', code: op.code, name: op.name, row: op };
+  return truck.owner_name ? { kind: 'owner', code: null, name: String(truck.owner_name), row: null } : null;
+}
 function buildSnapshot(trip, extra) {
   extra = extra || {};
   // 2026-12-07: جدول operations مفيهوش client / from_place / to_place / cargo — دي على العرض المرتبط (offers).
@@ -263,6 +280,8 @@ function buildSnapshot(trip, extra) {
   if (!trip.supplier && trip.supplier_snap) trip.supplier = trip.supplier_snap;
   const driver = look('drivers', trip.driver);
   const truck = look('trucks', trip.truck);
+  const opr = operatorOf(truck);
+  const oprRow = opr ? opr.row : supplier;
   const agent = truck && truck.agent ? (() => { try { return db.prepare('SELECT * FROM agents WHERE code=?').get(String(truck.agent)); } catch (e) { return null; } })() : null;
   const setv = (k) => { try { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); if (!r || r.v == null) return null; let v = r.v; try { v = JSON.parse(r.v); } catch (e) {} return v == null ? null : (String(v).trim() || null); } catch (e) { return null; } };
   const brTax = setv('company_tax_id'), brCr = setv('company_cr');
@@ -321,7 +340,7 @@ function buildSnapshot(trip, extra) {
         phone: trip.receiver_phone || null, delivery_date: trip.delivery_date || null,
       },
       broker: { name: 'شركة الشبكة العنكبوتية للنقل البري (ديزل)', tax_no: brTax, commercial_reg: brCr, emergency: '01000192313', ops_contact: trip.ops_emp_name || null },
-      operator: { code: trip.supplier || null, name: req(trip.supplier_name || (supplier && supplier.name) || (trip.supplier_snap && !supplier ? trip.supplier_snap : null), 'parties.operator.name'), supplier_class: (supplier && supplier.supplier_class) || null, tax_no: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.tax_no) || null), transport_license: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.transport_license) || null) },
+      operator: { code: opr ? opr.code : (trip.supplier || null), name: req((opr && opr.name) || trip.supplier_name || (supplier && supplier.name) || (trip.supplier_snap && !supplier ? trip.supplier_snap : null), 'parties.operator.name'), source: opr ? opr.kind : 'supplier', supplier_class: (oprRow && oprRow.supplier_class) || null, tax_no: (oprRow && oprRow.supplier_class === 'فرد') ? null : ((oprRow && oprRow.tax_no) || null), transport_license: (oprRow && oprRow.supplier_class === 'فرد') ? null : ((oprRow && oprRow.transport_license) || null) },
     },
     route: {
       from_place: req(placeText(trip.from_place, trip.from_place_id), 'route.from_place'), to_place: req(placeText(trip.to_place, trip.to_place_id), 'route.to_place'),
@@ -407,6 +426,8 @@ function buildSnapshot(trip, extra) {
   // p76 (2026-12-04): الشرط ده كان بيتضاف دايمًا فمستحيل يتقفل. نفس المطلوب بيتحقق فعليًا في gateReasons
   // من الإعدادات (company_tax_id + company_cr) — فاتشال من هنا عشان ميبقاش مكرر ومستحيل.
   snap.missing = missing;
+  if (opr && opr.kind === 'owner') warns.push('الجهة المشغّلة: مفيش وكيل على العربية — مطبوع اسم المالك');
+  if (!opr) warns.push('العربية من غير وكيل ولا مالك مسجل — الجهة المشغّلة من مورد النقلة');
   snap.warnings = (snap.warnings || []).concat(warns);
   // 2026-12-14 (طلب محمد عبر main): فصل اللي بيوقف الإصدار عن البنود التعريفية.
   // الخمسة دول اتضافوا 2026-12-04 كبنود مستقبلية واتشالوا من قايمة المنع 2026-12-09 (الحقول مش موجودة في meta/db)،
@@ -1110,7 +1131,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     try { for (const r of db.prepare("SELECT k,v FROM settings WHERE k IN ('company_tax_id','company_cr','bol_vat_base_ready')").all()) { try { st[r.k] = JSON.parse(r.v); } catch { st[r.k] = r.v; } } } catch {}
     const snap = buildSnapshot(trip, {});
     try { global.__dzLossWarn = false; const _sp = trip.supplier_price != null ? +trip.supplier_price : null, _cp = trip.client_price != null ? +trip.client_price : null, _sr = trip.s_rate != null ? +trip.s_rate : null, _cr3 = trip.c_rate != null ? +trip.c_rate : (trip.price != null ? +trip.price : null);
-      if ((_sp != null && _cp != null && _sp > _cp) || (_sp == null && _sr != null && _cr3 != null && _sr > _cr3)) snap.warnings = ['⚠ سعر المورد أعلى من سعر العميل — النقلة خسرانة (تحذير، مش منع)']; } catch (e) {}
+      if ((_sp != null && _cp != null && _sp > _cp) || (_sp == null && _sr != null && _cr3 != null && _sr > _cr3)) snap.warnings = [...(snap.warnings || []), '⚠ سعر المورد أعلى من سعر العميل — النقلة خسرانة (تحذير، مش منع)']; } catch (e) {}
     const _tr = termsReview();   // bol-issue-flow: إقرار واحد على نموذج الشروط بدل شرط على كل رحلة
     const _gopts = { lawyer_draft: !_tr.approved, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base: (st.bol_vat_base_ready === true) ? true : vatBaseCheck(snap, opCode) };
     const reasons = gateReasons(snap, _gopts);
