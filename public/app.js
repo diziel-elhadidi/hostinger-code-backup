@@ -7128,10 +7128,12 @@ async function opsLogView(root) {
 
 // ---------- تاب «التوثيق»: ملفات docs/*.md من السيرفر (GET /api/docs) ببحث على مستوى كل المستندات ----------
 function mdEsc(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+/* L4: قيمة الـhref بتتحط جوه خاصية بين علامتي تنصيص — الترميز لازم يشمل علامة التنصيص نفسها، مش بس & < > */
+function mdAttr(x) { return String(x == null ? '' : x).replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function mdInline(s) {
   return s.replace(/`([^`]+)`/g, '<code style="background:rgba(255,255,255,.08);padding:1px 5px;border-radius:5px;font-size:.92em">$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, txt, href) => { const u = String(href || '').trim(); if (!/^(https?:\/\/|mailto:|tel:|\/|#|\.)/i.test(u)) return mdEsc(txt); return '<a href="' + mdEsc(u) + '" target="_blank" rel="noopener noreferrer">' + mdEsc(txt) + '</a>'; });
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, txt, href) => { const u = String(href || '').trim(); if (!/^(https?:\/\/|mailto:|tel:|\/|#|\.)/i.test(u)) return txt; return '<a href="' + mdAttr(u) + '" target="_blank" rel="noopener noreferrer">' + txt + '</a>'; });
 }
 function mdToHtml(md) {
   const lines = String(md || '').replace(/\r/g, '').split('\n');
