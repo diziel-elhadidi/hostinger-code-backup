@@ -7,7 +7,7 @@
 // جدول موجود**، فالكود بقى بيكتب في أعمدة مش موجودة، والتوكن بيفشل، والجدول فضل
 // فاضي أسابيع من غير ما حد ياخد باله لأن الخطأ كان مبلوع.
 //
-// الاختبار بيعيد الشكل القديم بالحرف، وبيتأكد إن ensure() بتصلّحه، وإن **كل عمود
+// الاختبار بيعيد الشكل القديم بالحرف، وبيتأكد إن ensure() ما بتلمسوش وإن ملف الترحيل بيكمّله، وإن **كل عمود
 // الكود بيكتب فيه** موجود في الجدول فعلًا.
 //   node test/auth_tokens_schema.test.js
 // ============================================================================
@@ -35,9 +35,19 @@ ok(!before.has('replaced_by'), 'الجدول القديم ناقص replaced_by �
 ok(!before.has('last_used'), 'الجدول القديم ناقص last_used فعلًا');
 ok(before.has('created_at'), 'الجدول القديم فيه created_at');
 
+// 2026-12-16 (قرار محمد): ensure() مبقتش بتضيف أعمدة. الشكل بيتغيّر بالترحيل بس.
 AT.ensure(db);
+const mid = cols();
+ok(mid.size === before.size && !mid.has('replaced_by'), 'ensure() ما لمستش أعمدة الجدول الموجود');
+
+// الترحيل نفسه: ملف القواعد الموجودة بيكمّل الجدول القديم
+db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema', 'migrations', '2026-12-16-auth_tokens-columns.sql'), 'utf8'));
 const after = cols();
-for (const [name] of AT.COLUMNS) ok(after.has(name), 'ensure() ضافت/لقت العمود: ' + name);
+for (const [name] of AT.COLUMNS) ok(after.has(name), 'ملف الترحيل ضاف/لقى العمود: ' + name);
+
+// ملف المخطط (قاعدة فاضية) فيه نفس الأعمدة
+const snap = fs.readFileSync(path.join(__dirname, '..', 'schema', 'prod-schema-20261216.sql'), 'utf8').match(/CREATE TABLE IF NOT EXISTS auth_tokens\(([^;]*)\);/);
+for (const [name] of AT.COLUMNS) ok(!!snap && new RegExp('\\b' + name + '\\b').test(snap[1]), 'ملف المخطط فيه العمود: ' + name);
 
 // كل عمود الكود بيكتب فيه لازم يكون موجود — ده اللي كان هيمنع العطل من الأول
 const src = fs.readFileSync(path.join(__dirname, '..', 'authtok.js'), 'utf8');
