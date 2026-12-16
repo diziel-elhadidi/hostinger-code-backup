@@ -410,7 +410,8 @@ F('join_date','تاريخ الانضمام','date',{group:'more'}), F('address',
       F('load_weight','وزن التحميل (طن)','number',{group:'docs',edit:['admin','executive','operations','accountant']}), F('unload_weight','وزن التفريغ (طن)','number',{group:'docs',edit:['admin','executive','operations','accountant']}), C('weight_diff','فرق الوزن (العجز)','number',{group:'docs'}),
       C('cash','الربح النقدي (محصّل − مسدد − مصاريف)','money',{fin:true}), C('flag','تنبيه','text',{badBad:true}), F('notes','ملاحظات','textarea'),
       // لقطة لمورد وملاك الشاحنة وقت فتح العملية (داخلية): تغيير مورد الشاحنة لاحقاً لا ينقل العمليات القديمة للمورد الجديد
-      F('supplier_snap','مورد الشاحنة وقت التنفيذ','text',{noform:true,hidden:true}), F('owner1_snap','المالك 1 وقت التنفيذ','text',{noform:true,hidden:true}), F('owner2_snap','المالك 2 وقت التنفيذ','text',{noform:true,hidden:true}), ...approvalFields(null) ],
+      F('supplier_snap','مورد الشاحنة وقت التنفيذ','text',{noform:true,hidden:true}), F('owner1_snap','المالك 1 وقت التنفيذ','text',{noform:true,hidden:true}), F('owner2_snap','المالك 2 وقت التنفيذ','text',{noform:true,hidden:true}), ...approvalFields(null) ,
+      C('missing_doc','مستند ناقص','text',Object.assign({noform:true,filter:'select'},badge({'ناقص':G.bad}))), C('missing_doc_why','المستند الناقص — النوع والمرحلة والسبب','text',{noform:true,nosheet:true,w:260})],
     groups:{ cl:'تفاصيل حساب العميل', sp:'تفاصيل حساب المورد', det:'العطلات', docs:'الأذون والمقطورة' }, hiddenGroups:['cl','sp','det','docs'],
     badge_status:{ 'جاري التنفيذ':G.info,'تم التحميل':G.warn,'في الطريق':G.bad,'تم التسليم':G.ok,'مقفلة مالياً':'#A9D08E','ملغاة':'#BFBFBF' } },
 

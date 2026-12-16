@@ -116,6 +116,7 @@ function computeAll() {
   // الرقم القومي المؤقت: علم واضح لكل صف عشان الشاشات والمستندات تفرّقه عن الحقيقي
   try { const NG = require('./nidguard'); for (const _e of ['drivers', 'persons', 'employees']) for (const r of (R[_e] || [])) r.nid_placeholder = NG.isPh(r) ? 1 : 0; } catch (e) { console.error('compute nid flag: ' + (e && e.message)); }
   for (const _e of ['drivers', 'trucks', 'operations', 'offers', 'leads']) if (Array.isArray(R[_e])) R[_e] = R[_e].filter((r) => !r.is_archived);
+  try { require('./docflag').decorate(R.operations); } catch (e) { console.error('docflag decorate: ' + (e && e.message)); }   // 2026-12-16: فلاج «مستند ناقص» على النقلة
 
   // ---- ledger ----
   for (const r of R.ledger) {

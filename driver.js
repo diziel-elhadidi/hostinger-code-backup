@@ -113,6 +113,21 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       IDM.save(u.id, 'driver/sos', _ik, out);
       return send(res, 200, out), true;
     }
+    // 2026-12-16 (قرار محمد عبر Main): السواق بيعلّم النقلة إن مستند مرحلة ناقص — العمليات تشوفها شارة، والفلاج بيختفي أول ما الإثبات يترفع
+    if (p[1] === 'stage-flag' && method === 'POST') {
+      const IDM = require('./idem'); const b = (await readBody(req, 8000)) || {};
+      const _ik = IDM.keyOf(req) || String(b.client_event_id || '').trim().slice(0, 120);
+      if (_ik) { const _pr = IDM.prior(u.id, 'driver/stage-flag', _ik); if (_pr) return send(res, 200, IDM.replay(_pr)), true; }
+      const _code = String(b.code || '').trim(); if (!_code) throw bad('اكتب كود النقلة');
+      const _o = (ops || []).find((o) => String(o.code) === _code) || D.db.prepare('SELECT code, driver, status FROM operations WHERE code=?').get(_code);
+      if (!_o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي».');
+      if (String(_o.driver || '') !== String(d.code)) throw forbid('النقلة دي مش على حسابك.');
+      const reason = String(b.reason || '').trim(); if (reason.length < 3) throw bad('اكتب سبب المستند الناقص (3 حروف على الأقل)');
+      const out = require('./docflag').set(_code, { kind: b.kind, stage: b.stage, reason: reason, by: u.username });
+      try { D.audit(u.username, 'stage_flag', 'operations', _code, { kind: out.kind, stage: out.stage, reason: reason }); } catch (e) {}
+      if (_ik) IDM.save(u.id, 'driver/stage-flag', _ik, out);
+      return send(res, 200, out), true;
+    }
     if (p[1] === 'money' && method === 'GET') {   // «فلوسي»: العهدة والإكرامية من بنود الرحلات الحقيقية — مفيش أرقام ثابتة ولا «تجريبي»
       const r2 = (n) => Math.round((+n || 0) * 100) / 100;
       const done = ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status)).slice(0, 40);
