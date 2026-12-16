@@ -19,5 +19,18 @@ ok('٧ الأدمن لسه شايف القايمة', caps({ role: 'admin' }).tea
 ok('٨ المحاسب لسه شايف حضوره لنفسه', caps({ role: 'accountant', employee: 'EM-1' }).self === true);
 ok('٩ مسؤول شؤون الموظفين لسه شايف القايمة', caps({ role: 'accountant', hr_officer: true }).team === true);
 
+// #٢٠ (قرار 154711084): المرتبات للمالك بس
+const D = require('../db');
+const ins = (t2, o) => { const have = new Set(D.db.prepare('PRAGMA table_info("' + t2 + '")').all().map(r => r.name)); const k = Object.keys(o).filter(x => have.has(x)); if (!k.length) return null; return D.db.prepare('INSERT INTO "' + t2 + '" (' + k.map(x => '"' + x + '"').join(',') + ') VALUES (' + k.map(() => '?').join(',') + ')').run(...k.map(x => o[x])); };
+ins('users', { id: 401, username: 'ownerx', name: 'المالك', role: 'admin', active: 1 });
+ins('users', { id: 402, username: 'adminx', name: 'أدمن عادي', role: 'admin', active: 1 });
+ins('owner_accounts', { username: 'ownerx', decision_txt: 'اختبار', set_by: 'test', at: new Date().toISOString() });
+const uOwner20 = { id: 401, username: 'ownerx', role: 'admin' };
+const uAdmin20 = { id: 402, username: 'adminx', role: 'admin' };
+ok('١٠ المالك يشوف المرتبات', caps(uOwner20).pay === true);
+ok('١١ المالك يعدّل بيانات الرواتب', caps(uOwner20).pay_set === true);
+ok('١٢ المحاسب مش شايف المرتبات', caps({ role: 'accountant', employee: 'EM-1' }).pay === false);
+ok('١٣ أدمن غير مالك مش شايف المرتبات', caps(uAdmin20).pay === false);
+ok('١٤ أدمن غير مالك مش بيعدّل الرواتب', caps(uAdmin20).pay_set === false);
 if (fail.length) { console.error('FAIL\n' + fail.join('\n')); process.exit(1); }
-console.log('OK hr-caps 9 checks');
+console.log('OK hr-caps 14 checks');
