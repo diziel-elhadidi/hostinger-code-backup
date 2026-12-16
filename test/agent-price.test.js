@@ -59,5 +59,13 @@ D.db.prepare("UPDATE agent_owner_links SET status='ended' WHERE agent='AG-1' AND
 SC.clearPartyCache();
 ok('١٠ بعد سحب التفويض: مفيش رؤية', SC.see('offers', A, uAgent) === false);
 
+// ١١-١٢ (قرار 154711084 #8): الوكيل يشوف عربيات الأطراف المفوَّض عليها بس
+D.db.prepare("UPDATE agent_owner_links SET status='active' WHERE agent='AG-1' AND party='OW-A'").run();
+SC.clearPartyCache();
+ins('trucks', { code: 'TR-AG1', head_plate: 'TR-AG1', status: 'متاحة', approval: 'معتمد', tons: 30, owner1: 'OW-A', is_archived: 0 });
+ins('trucks', { code: 'TR-AG2', head_plate: 'TR-AG2', status: 'متاحة', approval: 'معتمد', tons: 30, owner1: 'OW-B', is_archived: 0 });
+D.bump();
+ok('١١ الوكيل يشوف عربية المالك المفوَّض', SC.see('trucks', { code: 'TR-AG1', supplier: null, owner1: 'OW-A' }, uAgent) === true);
+ok('١٢ الوكيل مش شايف عربية مالك تاني', SC.see('trucks', { code: 'TR-AG2', supplier: null, owner1: 'OW-B' }, uAgent) === false);
 if (fail.length) { console.error('FAIL\n' + fail.join('\n')); process.exit(1); }
-console.log('OK agent-price 10 checks');
+console.log('OK agent-price 12 checks');
