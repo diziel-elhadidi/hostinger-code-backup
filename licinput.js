@@ -10,6 +10,8 @@ const M = require('./meta');
 const ENTER_ROLES = ['admin', 'executive', 'operations'];   // M28 (قرار محمد): مسؤول البيانات قراءة وتصدير بس — مفيش إدخال/استيراد تراخيص
 // 2026-12-17 (قرار محمد): مدير التشغيل (ops_mgr بيتحوّل لـoperations جوه الجلسة) يعتمد في الطابور. ops_mgr مش بيتضاف بالاسم لأنه مش بيوصل للسيرفر كده.
 const APPROVE_ROLES = ['admin', 'executive', 'operations'];
+// 2026-12-17 (قرار محمد): الرفض لازم سبب من قايمة — مش «مرفوض» صامت، وإعادة الرفع مسموحة دايماً.
+const REJECT_REASONS = ['صورة غير واضحة', 'بيانات الرخصة مش مطابقة', 'الرخصة منتهية', 'التأمين منتهي', 'صورة الوش مش واضحة', 'مستند ناقص'];
 
 function lists() {
   try { const S = D.getSettings() || {}; return S.lists || M.DEFAULT_LISTS || {}; } catch (e) { return M.DEFAULT_LISTS || {}; }
@@ -167,6 +169,19 @@ async function route(ctx) {
   }
 
   // اعتماد بيانات الرخصة — لمحمد أو صلاحية محددة بس
+  if (method === 'POST' && p[0] === 'trucks' && p[1] && p[2] === 'license' && p[3] === 'reject') {   // 2026-12-17 (قرار محمد): رفض بسبب مكتوب من قايمة
+    const role = String(u.role || '');
+    if (APPROVE_ROLES.indexOf(role) < 0) throw forbid('رفض الرخصة للأدمن والتنفيذي ومدير التشغيل بس.');
+    const t = rowOf(p[1]); if (!t) throw nf('العربية مش موجودة');
+    const b = (await readBody(req)) || {};
+    const why = String(b.reason || '').trim();
+    if (REJECT_REASONS.indexOf(why) < 0) throw bad('اختار سبب رفض من القايمة: ' + REJECT_REASONS.join(' · '));
+    D.db.prepare('UPDATE trucks SET license_approved_by=NULL, license_approved_at=NULL, approval_note=?, updated_at=?, updated_by=? WHERE code=?').run(why, D.now(), u.username, t.code);
+    try { D.bump(); } catch (e) {}
+    require('./actionlog').log({ action: 'truck_license_reject', entity: 'trucks', entity_id: String(t.code), item_code: t.code, before: { approved_at: t.license_approved_at || null }, after: { reason: why }, detail: 'رفض بيانات الرخصة: ' + why, username: u.username, role: role, surface: 'staff' });
+    D.audit(u.username, 'truck_license_reject', 'trucks', t.code, { reason: why });
+    return send(res, 200, { ok: true, code: t.code, reason: why, reasons: REJECT_REASONS }), true;
+  }
   if (method === 'POST' && p[0] === 'trucks' && p[1] && p[2] === 'license' && p[3] === 'approve') {
     if (APPROVE_ROLES.indexOf(role) < 0) throw forbid('اعتماد بيانات الرخصة للأدمن والتنفيذي ومدير التشغيل بس.');
     const t = rowOf(p[1]);
@@ -280,4 +295,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { route, expectedLimit, validate, write, expiryProblem, ENTER_ROLES, APPROVE_ROLES };
+module.exports = { route, expectedLimit, validate, write, expiryProblem, ENTER_ROLES, APPROVE_ROLES, REJECT_REASONS };
