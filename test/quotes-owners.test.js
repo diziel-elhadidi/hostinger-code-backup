@@ -51,5 +51,16 @@ if (cand) {
   ok('عربيات المورد اتطابقت', sup.trucks === 1, 'trucks=' + sup.trucks);
   ok('عربيات المالك اتطابقت بـowner1', own.trucks === 1, 'trucks=' + own.trucks);
 }
+// فلتر البث: المالك لازم يكون عنده عربية مطابقة، والمورد بعربية متاحة
+const pool = Q.publishPool([
+  { code: 'OW-Q1', owner: true, matched_trucks: 1, trucks: 1, trucks_free: 1 },
+  { code: 'OW-Q2', owner: true, matched_trucks: 0, trucks: 1, trucks_free: 1 },
+  { code: 'SUP-Q1', owner: false, matched_trucks: 0, trucks: 1, trucks_free: 1 },
+  { code: 'SUP-Q2', owner: false, matched_trucks: 0, trucks: 0, trucks_free: 0 },
+]).map(x => x.code);
+ok('مالك بعربية مطابقة داخل البث', pool.includes('OW-Q1'), pool.join(','));
+ok('مالك من غير عربية مطابقة بره البث', !pool.includes('OW-Q2'), pool.join(','));
+ok('مورد بعربية متاحة داخل البث (صفر تراجع)', pool.includes('SUP-Q1'), pool.join(','));
+ok('مورد من غير عربيات بره البث', !pool.includes('SUP-Q2'), pool.join(','));
 if (fail.length) { console.error('FAIL\n' + fail.join('\n')); process.exit(1); }
-console.log('OK quotes-owners 10 checks');
+console.log('OK quotes-owners 14 checks');
