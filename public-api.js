@@ -251,8 +251,15 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (from.length < 2 || to.length < 2) throw bad('اكتب نقطة التحميل ووجهة التسليم.');
       const tons = b.tons == null || b.tons === '' ? null : +b.tons; if (tons !== null && !(tons > 0 && tons < 1000)) throw bad('الحمولة بالطن: رقم صحيح.');
       const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.start_date || '')) ? b.start_date : D.now().slice(0, 10);
+      /* M2ب (قرار main): الشحنة بتتسعّر بـpricing.quote — القيمة دي هي اللي بوابة الائتمان بتقارنها. تسعير فاشل = رفض بسبب واضح، مفيش شحنة بقيمة مجهولة. */
+      const truckType = clip(b.truck_type, 60);
+      if (!truckType) throw bad('اكتب نوع العربية (truck_type) — التسعير بيحتاجه.');
+      let _q = null;
+      try { const PR = require('./pricing'); _q = PR.quote(PR.get(), { from: from, to: to, tons: tons || 0, truck_type: truckType }, (m) => { throw new Error(m); }); }
+      catch (e) { throw new HttpErr(422, 'مش قادر أسعّر الشحنة: ' + ((e && e.message) || 'سبب غير معروف')); }
+      if (!_q || !(_q.price > 0)) throw new HttpErr(422, 'مش قادر أسعّر الشحنة — السعر طلع صفر أو غير معروف.');
       // أمر شغل (عرض) بحالة «جديد» + نقلة مرتبطة «جاري التنفيذ» — نفس مسار التحويل الداخلي
-      const offerCode = D.insert('offers', { date, client: k.party, from_place: from, to_place: to, cargo: clip(b.cargo, 120) || null, tons, status: 'جديد', notes: clip(b.notes, 300) || null, pay_terms: clip(b.pay_terms, 40) || null, source: 'api' }, 'api:' + k.name);
+      const offerCode = D.insert('offers', { date, client: k.party, from_place: from, to_place: to, cargo: clip(b.cargo, 120) || null, tons, price: _q.price, trucks_needed: _q.trucks, status: 'جديد', notes: clip(b.notes, 300) || null, pay_terms: clip(b.pay_terms, 40) || null, source: 'api' }, 'api:' + k.name);
       /* M2 (قرار main): نفس بوابة حد الائتمان اللي على مسار الفورم — قبل ما النقلة تتكتب */
       { let _cg = null; try { _cg = require('./credit-gate').check(offerCode); } catch (e) { _cg = null; }
         if (_cg && _cg.ok && (_cg.blocked || _cg.over)) {
