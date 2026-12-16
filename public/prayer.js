@@ -126,7 +126,7 @@
     var jd = utc0 / 86400000 + 2440587.5;
     var sp = sunPos(jd);
     var dhuhrUT = 12 - sp.eqt - lng / 15;      // بالساعات UTC
-    var out = [], mk = function (h) { return new Date(Math.ceil((utc0 + h * 3600000) / 60000) * 60000); };   // لأعلى دقيقة: الوقت ما يبقاش قبل الأذان أبدًا (مطابق للجداول المنشورة)
+    var out = [], mk = function (h) { return new Date(Math.ceil((utc0 + (h + tzd / 60) * 3600000) / 60000) * 60000); };   /* إصلاح 2026-12-16: h ساعة UTC مطلقة — لازم تتحول لتوقيت الحساب قبل الإضافة على منتصف الليل المحلي */   // لأعلى دقيقة: الوقت ما يبقاش قبل الأذان أبدًا (مطابق للجداول المنشورة)
     var tFajr = hourAngle(19.5, lat, sp.dec);  // الهيئة المصرية العامة للمساحة
     var tIsha = hourAngle(17.5, lat, sp.dec);
     var tRise = hourAngle(0.833, lat, sp.dec);
