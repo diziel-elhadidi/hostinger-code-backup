@@ -341,7 +341,9 @@ function creditGate(u, out, b, bad, opts) {   // credit-gate (2026-12-10): بو�
   if (!client) return;
   const CG = require('./credit-gate');
   let ev = null;
-  try { ev = CG.evaluate(client, ofRow ? CG.tripValue(out, ofRow) : CG.orderValue(out), { payTerms: out.pay_terms || (ofRow && ofRow.pay_terms) }); } catch (e) { ev = null; try { D.audit(u && u.username || 'system', 'credit_gate_error', 'parties', client, { msg: String(e && e.message || e).slice(0, 200) }); } catch (e2) {} }
+  /* M2: النقلة اللي جوه طلب محجوز مش بتتحسب مرتين على الحد */
+  const holdOffer = (out && out.offer) ? String(out.offer) : null;
+  try { ev = CG.evaluate(client, ofRow ? CG.tripValue(out, ofRow) : CG.orderValue(out), { payTerms: out.pay_terms || (ofRow && ofRow.pay_terms), excludeHold: holdOffer }); } catch (e) { ev = null; try { D.audit(u && u.username || 'system', 'credit_gate_error', 'parties', client, { msg: String(e && e.message || e).slice(0, 200) }); } catch (e2) {} }
   // قرار محمد 2026-12-16: فشل حساب الحد = منع، مش عدّي. مفتاح الإيقاف (mode=off) هو الوحيد اللي بيعدّي.
   if (!ev) {
     if (CG.mode() === 'off') return;

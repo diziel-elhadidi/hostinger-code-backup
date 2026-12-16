@@ -19,7 +19,7 @@ function check(offerCode) {
   const p = (R.parties || []).find((x) => x.code === f.client);
   if (!p) return { ok: false, why: 'client_not_found', client: f.client };
   const limit = N(p.credit_limit);
-  const open = r2(N(p.balance) + N(p.open_wo_value));
+  const open = r2(N(p.balance) + N(p.open_wo_value) + require('./credit-holds').extraOpen(R, f.client, D.now(), offerCode));
   const trucks = N(f.trucks_needed) > 0 ? N(f.trucks_needed) : 1;
   let perTruck = null;
   if (OC) { try { perTruck = OC.estimate(f.code).price; } catch (e) {} }
@@ -63,7 +63,7 @@ function evaluate(clientCode, value, opts) {
   const p = (R.parties || []).find((x) => x.code === clientCode);
   if (!p) return null;
   const limit = N(p.credit_limit);
-  const open = r2(N(p.balance) + N(p.open_wo_value));
+  const open = r2(N(p.balance) + N(p.open_wo_value) + require('./credit-holds').extraOpen(R, clientCode, D.now(), opts && opts.excludeHold));
   const order = r2(N(value));
   const after = r2(open + order);
   const terms = termsClass(opts && opts.payTerms);
@@ -82,4 +82,4 @@ function evaluate(clientCode, value, opts) {
 
 // وضع البوابة: block (افتراضي) بيوقف العملية، warn بيسجل تنبيه بس ويسيب العملية تعدي، off بيقفلها
 function mode() { const m = String(process.env.CREDIT_GATE_MODE || 'block').trim().toLowerCase(); return (m === 'warn' || m === 'off') ? m : 'block'; }
-module.exports = { check, orderValue, tripValue, evaluate, mode };
+module.exports = { check, orderValue, tripValue, evaluate, mode, termsClass };

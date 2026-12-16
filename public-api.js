@@ -260,25 +260,54 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       let _q = null;
       try { const PR = require('./pricing'); _q = PR.quote(PR.get(), { from: from, to: to, tons: tons || 0, truck_type: truckType }, (m) => { throw new Error(m); }); }
       catch (e) { try { D.db.prepare('DELETE FROM api_idem WHERE key_id=? AND idem_key=?').run(k.id, idem); } catch (e0) { } throw new HttpErr(422, 'مش قادر أسعّر الشحنة: ' + ((e && e.message) || 'سبب غير معروف')); }
-      if (!_q || !(_q.price > 0)) { try { D.db.prepare('DELETE FROM api_idem WHERE key_id=? AND idem_key=?').run(k.id, idem); } catch (e0) { } throw new HttpErr(422, 'مش قادر أسعّر الشحنة — السعر طلع صفر أو غير معروف.'); }
-      // أمر شغل (عرض) بحالة «جديد» + نقلة مرتبطة «جاري التنفيذ» — نفس مسار التحويل الداخلي
-      let _m3Reserved = true;   /* M3: لو الإنشاء فشل بنشيل الحجز عشان إعادة المحاولة تشتغل */
-      const offerCode = D.insert('offers', { date, client: k.party, from_place: from, to_place: to, cargo: clip(b.cargo, 120) || null, tons, price: _q.price, trucks_needed: _q.trucks, status: 'جديد', notes: clip(b.notes, 300) || null, pay_terms: clip(b.pay_terms, 40) || null, source: 'api' }, 'api:' + k.name);
-      /* M2 (قرار main): نفس بوابة حد الائتمان اللي على مسار الفورم — قبل ما النقلة تتكتب */
-      { let _cg = null; try { _cg = require('./credit-gate').check(offerCode); } catch (e) { _cg = null; }
-        if (_cg && _cg.ok && (_cg.blocked || _cg.over)) {
-          const _why = _cg.blocked === 'zero_limit' ? ('حد ائتمان العميل صفر — مفيش ائتمان متاح. ارفع الحد أو ابعت pay_terms للدفع عند التسليم/الكاش.')
-            : _cg.blocked === 'terms_unknown' ? 'حالة الدفع مش محددة على الشحنة — ابعت pay_terms (مثال: عند التسليم) أو خليها على حساب بحد ائتمان متاح.'
-            : ('قيمة الشحنة ' + _cg.order + ' فوق الحد المتاح (المفتوح ' + _cg.open + ' + الجديد ' + _cg.order + ' من حد ' + _cg.limit + ').');
-          try { D.audit('api:' + k.name, 'credit_block', 'offers', offerCode, { open: _cg.open, order: _cg.order, after: _cg.after, limit: _cg.limit, terms: _cg.terms, via: 'api', why: _cg.blocked || 'over' }); } catch (e) {}
-          try { D.remove('offers', offerCode); } catch (e) {}
-          try { D.db.prepare('DELETE FROM api_idem WHERE key_id=? AND idem_key=?').run(k.id, idem); } catch (e0) { }
-          throw new HttpErr(402, _why);
-        } }
-      const opCode = D.insert('operations', { offer: offerCode, start_date: date, delivery_date: /^\d{4}-\d{2}-\d{2}$/.test(String(b.delivery_date || '')) ? b.delivery_date : null, cargo: clip(b.cargo, 120) || null, tons, status: 'جاري التنفيذ', notes: clip(b.notes, 300) || null, source: 'api' }, 'api:' + k.name);
-      try { require('./stages').rec(opCode, 1, { user: 'api:' + k.name, role: 'api', reason: 'إنشاء نقلة من الـAPI' }); } catch (e) {}
-      const resp = { code: opCode, offer: offerCode, status: 'جاري التنفيذ' };
-      D.db.prepare('UPDATE api_idem SET response=?, at=? WHERE key_id=? AND idem_key=?').run(JSON.stringify(resp), D.now(), k.id, idem);   /* M3: استكمال الحجز بنفس الصف */
+      if (!_q || !Number.isFinite(_q.price) || !(_q.price > 0) || !Number.isInteger(_q.trucks) || _q.trucks < 1) { try { D.db.prepare('DELETE FROM api_idem WHERE key_id=? AND idem_key=?').run(k.id, idem); } catch (e0) { } throw new HttpErr(422, 'مش قادر أسعّر الشحنة — السعر طلع صفر أو غير معروف.'); }
+      /* M2: اقفل قبل أي كتابة للنقلة أو العرض لو التقييم مش صالح. السعر هنا إجمالي الشحنة. */
+      const payTerms = clip(b.pay_terms, 40);
+      const H = require('./credit-holds'); H.ensure();
+      let resp;
+      try {
+        resp = D.tx(() => D.deferNotifications(() => {
+          const at = D.now();
+          H.sweep(k.party, at);
+          let cg = null, why = '', message = '', status = 402;
+          if (!payTerms) {
+            why = 'terms_unknown';
+            message = 'حالة الدفع مش محددة على الشحنة. ابعت pay_terms (مثال: عند التسليم).';
+          } else {
+            try { cg = require('./credit-gate').evaluate(k.party, _q.price, { payTerms }); } catch (e) { }
+            if (!cg || cg.ok !== true) {
+              status = 503;
+              why = 'credit_unavailable';
+              message = 'تعذر التحقق من حد الائتمان. أعد المحاولة بعد قليل.';
+            } else if (cg.over || (cg.terms !== 'cash' && !(cg.limit > 0))) {
+              why = cg.limit > 0 ? 'over' : 'zero_limit';
+              message = cg.limit > 0
+                ? 'قيمة الشحنة ' + cg.order + ' فوق الحد المتاح (المفتوح ' + cg.open + ' + الجديد ' + cg.order + ' من حد ' + cg.limit + ').'
+                : 'حد ائتمان العميل صفر. ارفع الحد أو ابعت شروط الدفع عند التسليم أو الكاش.';
+            }
+          }
+          if (why) {
+            const e = new HttpErr(status, message);
+            e.creditAudit = { ...(cg ? { open: cg.open, after: cg.after, limit: cg.limit, terms: cg.terms } : {}), order: _q.price, via: 'api', why };
+            throw e;
+          }
+          const who = 'api:' + k.name;
+          /* price في العروض سعر عربية واحدة، والواجهة بتحسب الإجمالي من العدد. */
+          const offerCode = D.insert('offers', { date, client: k.party, from_place: from, to_place: to, cargo: clip(b.cargo, 120) || null, tons, price: _q.price / _q.trucks, trucks_needed: _q.trucks, status: 'جديد', notes: clip(b.notes, 300) || null, pay_terms: payTerms, source: 'api' }, who);
+          H.insert({ offer: offerCode, party: k.party, amount: cg.terms === 'cash' ? 0 : _q.price, pickup: (b.start_date ? date : null), createdAt: at, settings: D.getSettings() }, who);
+          const opCode = D.insert('operations', { offer: offerCode, start_date: date, delivery_date: /^\d{4}-\d{2}-\d{2}$/.test(String(b.delivery_date || '')) ? b.delivery_date : null, cargo: clip(b.cargo, 120) || null, tons, status: 'جاري التنفيذ', notes: clip(b.notes, 300) || null, source: 'api' }, who);
+          try { require('./stages').rec(opCode, 1, { user: who, role: 'api', reason: 'إنشاء نقلة من الـAPI' }); } catch (e) {}
+          const out = { code: opCode, offer: offerCode, status: 'جاري التنفيذ' };
+          D.db.prepare('UPDATE api_idem SET response=?, at=? WHERE key_id=? AND idem_key=?').run(JSON.stringify(out), D.now(), k.id, idem);
+          return out;
+        }), 'immediate');
+      } catch (e) {
+        if (e.creditAudit) { try { D.audit('api:' + k.name, 'credit_block', 'parties', k.party, e.creditAudit); } catch (e0) { } }
+        D.db.prepare('DELETE FROM api_idem WHERE key_id=? AND idem_key=? AND response=?').run(k.id, idem, '{"pending":true}');
+        if (e.status >= 400 && e.status < 600 && !(e instanceof HttpErr)) throw new HttpErr(e.status, e.message);
+        throw e;
+      }
+      const opCode = resp.code;
       const row = D.db.prepare(`${OP_SEL} WHERE o.code=?${D.noTest('operations', 'o')}`).get(opCode);
       emit('shipment.created', { client: k.party }, row ? pick(row, OP_LIST) : resp);
       return done(200, resp), true;
