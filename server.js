@@ -410,6 +410,11 @@ function prepare(e, input, u, existing, opts = {}) {
     const _g = require('./drvgate').gate(full, comp);
     if (!_g.ok) throw bad('مش هتبدأ النقلة: ' + _g.why.join(' · '));
   }
+  // 2026-12-16 (قرار محمد عبر Main): التأشيرة توقف بدء النقلة الدولية بس — إنشاء الطلب وإسناد السواق من غيرها عادي.
+  if (e === 'operations' && full.driver && require('./drvgate').TRIP_ACTIVE.includes(String(full.status || (existing ? existing.status : 'جاري التنفيذ'))) && (!existing || existing.status !== full.status || existing.driver !== full.driver)) {
+    const _v = require('./drvgate').startCheck(full);
+    if (!_v.ok) throw bad('مش هتبدأ النقلة: ' + _v.why.join(' · '));
+  }
   // 2026-12-11 (EX-000054 · قرار محمد): رخصة السواق إجبارية مهما كان مفتاح drvgate.
   // البوابة الكاملة (وش + رقم قومي + حساب) بتفضل على المفتاح، لكن انتهاء الرخصة/غيابها مبيستناش مفتاح.
   if (e === 'operations' && full.driver && K.ACTIVE.has(String(full.status || (existing ? existing.status : 'جاري التنفيذ'))) && (!existing || existing.driver !== full.driver)) {

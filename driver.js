@@ -12,6 +12,13 @@ const myDriver = (u) => { if (!u) return null; if (u.role === ROLE) return u.par
 // مستندات اختيارية للسواقين (قرار محمد 5 ديسمبر 2026): بتتطلب من كل السواقين، لكن مفيش حاجة بتتقفل لو ناقصة
 const OPT_DOCS = ['شهادة تحليل مخدرات', 'فيش جنائي', 'تصريح دخول', 'تأشيرة'];
 const DOC_KINDS = ['رخصة قيادة', 'بطاقة / سجل تجاري', 'صورة', ...OPT_DOCS];
+// 2026-12-16 (قرار محمد عبر Main): التأشيرة مطلوبة للنقل الدولي بس (بتوقف بدء النقلة)، وتحليل المخدرات اختياري وبيرفع درجة التوثيق.
+//   الميتا بتتبعت للشاشة عشان العلامات تظهر على النوعين من غير ما الشاشة تعرف الأسماء بنفسها.
+const DOC_META = {
+  'تأشيرة': { required_for_intl: true, boosts_rating: false, tag: 'مطلوب للدولي' },
+  'شهادة تحليل مخدرات': { required_for_intl: false, boosts_rating: true, tag: 'اختياري — بيرفع التوثيق' }
+};
+const docMeta = (k) => DOC_META[k] || { required_for_intl: false, boosts_rating: false, tag: 'اختياري' };
 for (const [c, ty] of [['expiry', 'TEXT'], ['review', 'TEXT'], ['review_by', 'TEXT'], ['review_at', 'TEXT'], ['review_note', 'TEXT']]) if (!D.db.prepare('PRAGMA table_info(attachments)').all().some(x => x.name === c)) D.db.exec(`ALTER TABLE attachments ADD COLUMN ${c} ${ty}`);
 const alertDays = () => { const a = Number(K.computeAll().S.alert_days); return Number.isFinite(a) ? a : 30; };
 const dayDiff = (iso) => Math.floor((Date.parse(iso + 'T00:00:00Z') - Date.parse(K.todayISO() + 'T00:00:00Z')) / 864e5);
@@ -19,7 +26,7 @@ const expState = (iso, ad) => { if (!iso) return 'none'; const n = dayDiff(iso);
 const okDate = (v) => { const s = String(v || '').trim(); if (!s) return ''; if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || isNaN(Date.parse(s + 'T00:00:00Z')) || s < '2000-01-01' || s > '2100-12-31') return null; return s; };
 const docOut = (r, ad) => ({ id: r.id, kind: r.kind, name: r.name, created_at: r.created_at, created_by: r.created_by, expiry: r.expiry || null, state: expState(r.expiry, ad), days: r.expiry ? dayDiff(r.expiry) : null, review: r.review || null, review_note: r.review_note || '', review_by: r.review_by || null, review_at: r.review_at || null });
 const drvDocs = (code) => D.db.prepare("SELECT id,kind,name,mime,size,created_at,created_by,expiry,review,review_by,review_at,review_note FROM attachments WHERE entity='drivers' AND ref_code=? ORDER BY id DESC").all(String(code || ''));
-const optItems = (code) => { const ad = alertDays(); const all = drvDocs(code); return OPT_DOCS.map(k => { const r = all.find(x => x.kind === k); return { kind: k, optional: true, doc: r ? docOut(r, ad) : null }; }); };
+const optItems = (code) => { const ad = alertDays(); const all = drvDocs(code); return OPT_DOCS.map(k => { const r = all.find(x => x.kind === k); return { kind: k, optional: !docMeta(k).required_for_intl, meta: docMeta(k), doc: r ? docOut(r, ad) : null }; }); };
 const STAGES = ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم'];
 const SG = require('./stages');   // 2026-12-14: مراحل الرحلة ١٥ — أزرار السواق الخمسة تيجي من هنا
 // PH-19 (بطاقتا 2 و7، قرار Main): «في الطريق» مش بيتفتح للسائق لو للرحلة عهدة وما أكدش استلامها. التأكيد = custody-confirm بمرحلة «قبل التحرك» أو «بعد التحميل».
@@ -189,7 +196,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const patch = { status: to }; if (to === 'تم التسليم' && !cur.delivery_date) patch.delivery_date = K.todayISO();
       D.tx(() => D.update('operations', cur.code, patch, u.username)); try { require('./stages').rec(cur.code, { 'تم التحميل': 8, 'في الطريق': 10, 'تم التسليم': 13 }[to], { user: u.username, role: u.role }); } catch (e) { console.error('stage rec', e.message); } require('./notify').tripStage(cur.code, to, u); const _tv = tripView(c, Object.assign({}, cur, { status: to })); const _out = { ok: true, status: to, stage_no: _tv.stage_no, stage_index: _tv.stage_index, driver_stages: _tv.driver_stages }; IDM.save(u.id, 'driver/status', _ik, _out); return send(res, 200, _out), true;
     }
-    if (p[1] === 'profile-docs' && method === 'GET') return send(res, 200, { docs: drvDocs(d.code).map(r => Object.assign(r, { state: expState(r.expiry, alertDays()) })), kinds: DOC_KINDS, optional_kinds: OPT_DOCS, items: optItems(d.code) }), true;
+    if (p[1] === 'profile-docs' && method === 'GET') return send(res, 200, { docs: drvDocs(d.code).map(r => Object.assign(r, { state: expState(r.expiry, alertDays()) })), kinds: DOC_KINDS, optional_kinds: OPT_DOCS, kinds_meta: DOC_KINDS.map(k => Object.assign({ kind: k }, docMeta(k))), items: optItems(d.code) }), true;
     if (p[1] === 'profile-docs' && method === 'POST') {   // رفع/استبدال مستند لسجل السائق (مسار منفصل عن مستندات الرحلات) (نفس جدول مرفقات السائق، والقديم يفضل سجل)
       if (TR.tooMany('drvdocs|' + u.id, 12)) throw bad('محاولات كتير. استنى دقيقة وجرّب تاني.');
       const b = await readBody(req, 12e6);
@@ -438,7 +445,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         const rows = D.db.prepare("SELECT id,ref_code,kind,name,created_at,created_by,expiry,review,review_by,review_at,review_note FROM attachments WHERE entity='drivers' AND kind IN (" + OPT_DOCS.map(() => '?').join(',') + ') ORDER BY id DESC').all(...OPT_DOCS);
         const latest = new Map(); for (const r of rows) { const k = r.ref_code + '|' + r.kind; if (!latest.has(k)) latest.set(k, r.id); }
         const byId = new Map(rows.map(r => [r.id, r]));
-        return send(res, 200, { kinds: OPT_DOCS, alert_days: ad, drivers: list.map(d => ({ code: d.code, name: d.name || d.code, phone: d.phone || '', items: OPT_DOCS.map(k => { const id = latest.get(d.code + '|' + k); return { kind: k, optional: true, doc: id ? docOut(byId.get(id), ad) : null }; }) })) }), true;
+        return send(res, 200, { kinds: OPT_DOCS, kinds_meta: OPT_DOCS.map(k => Object.assign({ kind: k }, docMeta(k))), alert_days: ad, drivers: list.map(d => ({ code: d.code, name: d.name || d.code, phone: d.phone || '', items: OPT_DOCS.map(k => { const id = latest.get(d.code + '|' + k); return { kind: k, optional: !docMeta(k).required_for_intl, meta: docMeta(k), doc: id ? docOut(byId.get(id), ad) : null }; }) })) }), true;
       }
       if (method === 'POST' && p[2] && p[3] === 'expiry') {   // الموظف يسجّل أو يعدّل تاريخ انتهاء المستند (يغذي التنبيه الأصفر/الأحمر)
         const b = await readBody(req); const a = D.db.prepare("SELECT * FROM attachments WHERE id=? AND entity='drivers'").get(+p[2]); if (!a || !OPT_DOCS.includes(a.kind)) throw nf('المستند غير موجود');
