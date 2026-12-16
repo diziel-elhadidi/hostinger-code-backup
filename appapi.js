@@ -105,7 +105,8 @@ function fleetView(a) {
   } catch (e) { console.error('fleet links:', e && e.message); }
   const extra = D.db.prepare("SELECT * FROM trucks WHERE 1=1" + D.noTest('trucks') + " AND agent=? AND owner_phone IS NOT NULL AND owner_phone<>''").all(a.code).filter(t => !seen.has(t.code));
   const ownRows = L.ownTrucks(a.code).map(x => one(x));
-  const managedRows = [...managed.map(r => one(r.truck, (partyRow(r.party) || {}).name || '')), ...extra.map(t => one(t.code, t.owner_name || ''))];
+  const _ownSet = new Set(ownRows.map(r => String(r.code)));   // S6: العربية اللي باسم الوكيل تفضل في «عربياتي» وتتشال من «بديرها لملّاك» (الفلتر في الـview بس)
+  const managedRows = [...managed.filter(r => !_ownSet.has(String(r.truck))).map(r => one(r.truck, (partyRow(r.party) || {}).name || '')), ...extra.filter(t => !_ownSet.has(String(t.code))).map(t => one(t.code, t.owner_name || ''))];
   return { own_party: ownCode, own: ownRows, managed: managedRows, own_count: ownRows.length, managed_count: managedRows.length, axle_configs: Object.keys(_CAT).map((k) => ({ code: k, title: _CAT[k].title || k, tons: _CAT[k].printed_tons != null ? _CAT[k].printed_tons : _CAT[k].tons, axles: _CAT[k].axles })), axle_config_mismatch_count: (() => { try { return _TL.mismatchCount(); } catch (e) { return null; } })(), note: 'عربياتك الخاصة بتتسجّل على حسابك كمورد، والباقي بتديره لملّاك.' };
 }
 
