@@ -112,7 +112,7 @@ const driverCodeOf = (u) => {   // نفس قاعدة driver.js: حساب الس�
 const isOwner = (u) => { try { return require('./itperms').isOwner(u); } catch (e) { return false; } };
 const isDriverOf = (u, o) => !!u && u.role === 'driver' && String(driverCodeOf(u) || '') === String(o.driver || '');
 const isClientOf = (u, o) => { if (!u || u.role !== PT.ROLE) return false; const p = D.db.prepare('SELECT * FROM parties WHERE code=?').get(String(u.party || '')); return !!p && PT.kindOf(p) === 'client' && !!u.party && clientOf(o) === String(u.party); };   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
-const isStaff = (u) => !!u && ((M.entities.operations.read || []).includes(u.role) || isOwner(u));
+const isStaff = (u) => !!u && (require('./roles').allows(u, M.entities.operations, 'read') || isOwner(u));
 // نفس قاعدة التطبيق في اعتماد مراجعة الكميات (server.js: qtyBoss = SC.canApprove || SC.moneyBoss) + الإدارة العليا والمالك
 const canOpsDecide = (u, o) => { if (!u) return false; try { if (isOwner(u) || SC.top(u) || SC.moneyBoss(u)) return true; return !!o && !!SC.canApprove(u, 'operations', o); } catch (e) { return false; } };
 // كود العميل: من النقلة، وإلا من العرض (عمود client مش موجود في جدول operations)

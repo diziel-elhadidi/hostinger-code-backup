@@ -126,7 +126,7 @@ function match(offerCode, u, canSeeFin, url_all) {
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf, canSeeFin } = ctx;
   if (p[0] === 'match' && method === 'GET') {
-    if (!M.entities.operations.create.includes(u.role)) throw forbid('ترشيح السيارات لمن يفتح العمليات');
+    if (!require('./roles').allows(u, M.entities.operations, 'create')) throw forbid('ترشيح السيارات لمن يفتح العمليات');
     const r = match(String(url.searchParams.get('offer') || ''), u, canSeeFin, url.searchParams.get('all') === '1'); if (!r) throw nf('الطلب غير موجود'); return send(res, 200, r), true;
   }
   if (p[0] === 'custody' && p[1] && p[2] === 'void' && method === 'POST') {

@@ -102,7 +102,7 @@ function summary(o, c, u) {
 }
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
   if (p[0] !== 'tracking') return false; const SC = require('./scope');
-  const def = M.entities.operations; if (!def.read.includes(u.role)) throw forbid(); const canManage = (def.editDefault || def.update).includes(u.role);
+  const def = M.entities.operations; if (!require('./roles').allows(u, def, 'read')) throw forbid(); const canManage = require('./roles').allows(u, def, 'update');
   const c = K.computeAll();
   if (method === 'GET' && !p[1]) {
     const rows = c.R.operations.filter(o => ACTIVE.includes(o.status) && (!o.approval || o.approval === 'معتمد') && SC.see('operations', o, u, c)).map(o => summary(o, c, u));

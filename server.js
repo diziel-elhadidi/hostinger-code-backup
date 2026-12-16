@@ -260,9 +260,9 @@ function metaFor(u) {
   if (u.role === PG.ROLE) return PG.meta(u, prefsOf(u), optsOf);   // شريك الشركة: الشاشات والأعلام من منح المالك فقط (قرار 50289457/50300692، p54h18)
   const L = lists(); const S = D.getSettings(); const ents = {};
   for (const [k, def] of Object.entries(M.entities)) {
-    if (!def.read.includes(RL.gateRole(u)) && !(RL.gateOn() && require('./perms').can(u, k, 'view'))) continue;   // H12
+    if (!RL.allows(u, def, 'read')) continue;   // H12
     ents[k] = { title: def.title, groups: def.groups || {}, hiddenGroups: def.hiddenGroups || [], badge_status: def.badge_status || {}, defaultSort: def.defaultSort || 'code', system: !!def.system,
-      can: { create: def.create.includes(RL.gateRole(u)), update: def.update.includes(RL.gateRole(u)) || (RL.gateOn() && def.update.includes(u.role) && require('./perms').can(u, k, 'edit')), del: def.del.includes(RL.gateRole(u)) },
+      can: { create: RL.allows(u, def, 'create'), update: RL.allows(u, def, 'update'), del: RL.allows(u, def, 'del') },
       fields: def.fields.filter(f => !f.hidden && !(f.fin && !finRead(u, f)) && !(f.not && f.not.includes(u.role))).map(f => ({ k: f.k, l: f.l, t: f.t, computed: !!f.computed, req: !!f.req, reqNew: !!f.reqNew, auto: !!f.auto, group: f.group || null, filter: f.filter || null, badge: f.badge || null, badBad: !!f.badBad, ref: f.ref || null, free: !!f.free, refTypes: f.refTypes || null, refRoles: f.refRoles || null, def: f.def ?? null, hint: f.hint || null, cur: f.cur || null, lock: !!f.lockAfterCreate, imm: !!f.imm, noform: !!f.noform, fin: !!f.fin, opts: optsOf(f), dep: f.dep || null, w: f.w || null,
         editable: !f.computed && !f.auto && (f.edit || def.editDefault || def.update).includes(u.role) })) };
   }
@@ -311,7 +311,7 @@ function trailerRef(v, comp) { if (comp.maps.trl.get(v)) return v; const k = ID.
 const NEW_TRAILER = ['plate', 'type', 'tons', 'axles', 'chassis', 'year', 'len_m', 'width_m', 'height_m', 'license_exp', 'insurance_exp', 'owner', 'notes'];
 function newTrailerFor(b, u, truck, opts) {
   const nt = b.new_trailer; if (!nt || typeof nt !== 'object') return null;
-  if (!M.entities.trailers.create.includes(u.role)) throw forbid('تسجيل المقطورات لقسم الموردين والأسطول والإدارة');
+  if (!require('./roles').allows(u, M.entities.trailers, 'create')) throw forbid('تسجيل المقطورات لقسم الموردين والأسطول والإدارة');
   if (b.trailer) throw bad('اختار مقطورة مسجّلة أو سجّل مقطورة جديدة، مش الاتنين مع بعض');
   const inp = { supplier: truck.supplier, owner: truck.owner1 || null }; for (const k of NEW_TRAILER) if (nt[k] != null && nt[k] !== '') inp[k] = nt[k];
   return prepare('trailers', inp, u, null, opts || {}).out;
@@ -922,7 +922,7 @@ function dashboardFor(u, url) {
   const _sq = url && url.searchParams.get('show_test'); const showTest = u.role === 'admin' && (_sq === '1' || (_sq == null && demoPrefFor(u).on));   // بيانات الاختبار مستثناة افتراضياً، ومدير النظام بس يقدر يعرضها
   const sp = url && url.searchParams; const d = K.dashboard(SC.top(u) ? null : SC.scopedR(u), { showTest, period: sp ? { range: sp.get('range'), from: sp.get('from'), to: sp.get('to') } : null }); if (!SC.top(u)) delete d.employees; if (!EX.isFin(u)) delete d.expenses; if (!canSeeFin(u) && d.period) for (const k of ['revenue_recognized', 'revenue_deferred', 'costs', 'net_profit']) delete d.period[k]; else if (!EX.isFin(u) && d.period) for (const k of ['costs', 'net_profit']) delete d.period[k]; if (!canSeeFin(u)) { delete d.finance; delete d.top_balances; delete d.payment_methods; if (d.crm) delete d.crm.pipeline_value; }
   if (u.role === 'sales' && d.finance) { const fx = (d.finance.fx || []).map(x => ({ cur: x.cur, sales: x.sales, receivable: x.receivable })).filter(x => x.sales || x.receivable); d.finance = Object.fromEntries(['sales', 'invoiced_clients', 'receivable', 'overdue_clients', 'client_credits', 'over_credit', 'warn_credit'].filter(k => k in d.finance).map(k => [k, d.finance[k]])); d.finance.fx = fx; }   // السيلز: جانب العميل فقط، بالجنيه وبكل عملة
-  const rl = M.entities.leads.read.includes(u.role), ri = M.entities.interactions.read.includes(u.role);
+  const rl = require('./roles').allows(u, M.entities.leads, 'read'), ri = require('./roles').allows(u, M.entities.interactions, 'read');
   if (!ri && !rl) delete d.crm; else if (!rl) { d.crm = { idle_clients: d.crm.idle_clients, followups: d.crm.followups.filter(x => x.kind === 'عميل'), overdue: d.crm.followups.filter(x => x.kind === 'عميل' && x.status === 'متأخرة').length, today: d.crm.followups.filter(x => x.kind === 'عميل' && x.status === 'اليوم').length }; }
   return d;
 }
@@ -1902,18 +1902,18 @@ async function apiInner(req, res, url) {
     return send(res, 200, { pending: pend, closedNoProof: closed, late, counts: { pending: pend.length, closedNoProof: closed.length, late: late.length } }), true;
   }
   if (p[0] === 'pills' && method === 'GET') {
-    const c = K.computeAll(); const E = M.entities; const can = (e) => !!E[e] && E[e].read.includes(u.role); const arch = (e) => new Set(D.db.prepare('SELECT ref_code c FROM archived WHERE ref_e=?').all(e).map(x => x.c)); const rows = (e) => { if (!can(e)) return null; const ar = arch(e); return c.R[e].filter(r => !ar.has(r.code) && !r.is_archived && r.is_test !== 1 && EX.canSeeRow(e, r, u)); }; const out = {};   // المؤرشف مش بيدخل في أرقام القايمة الجانبية
+    const c = K.computeAll(); const E = M.entities; const can = (e) => !!E[e] && require('./roles').allows(u, E[e], 'read'); const arch = (e) => new Set(D.db.prepare('SELECT ref_code c FROM archived WHERE ref_e=?').all(e).map(x => x.c)); const rows = (e) => { if (!can(e)) return null; const ar = arch(e); return c.R[e].filter(r => !ar.has(r.code) && !r.is_archived && r.is_test !== 1 && EX.canSeeRow(e, r, u)); }; const out = {};   // المؤرشف مش بيدخل في أرقام القايمة الجانبية
     const boss = SC.moneyBoss(u), appr = SC.approves(u), mgr = EX.isMgr(u), apOps = !!(appr && (appr.all || appr.operations)); const cnt = (e, f) => { const l = rows(e); return l ? l.filter(f).length : null; }; const put = (k, v) => { if (v != null) out[k] = v; };
     put('supplier_change_requests', cnt('supplier_change_requests', r => r.status === 'قيد المراجعة'));
     put('tasks', cnt('tasks', x => (!!u.employee && x.assignee === u.employee && ['جديدة', 'قيد التنفيذ'].includes(x.status)) || (x.status === 'بانتظار الاعتماد' && (mgr || (x.created_by === u.username && x.assignee !== u.employee)))));
     if (appr) out.approvals = AP.count(u);
     if (SC.top(u) || u.lead || u.hr_officer) { const n = HR.pendingCount(u); if (n) out.leaves = n; }   // طلبات إجازة مستنية موافقته
     if (QT.caps(u)) out.quotes = QT.count(u);
-    if (can('offers') && can('operations') && E.operations.create.includes(u.role)) { const by = new Map(); for (const o of rows('operations')) by.set(o.offer, (by.get(o.offer) || 0) + 1);
+    if (can('offers') && can('operations') && require('./roles').allows(u, E.operations, 'create')) { const by = new Map(); for (const o of rows('operations')) by.set(o.offer, (by.get(o.offer) || 0) + 1);
       out.workorders = rows('offers').filter(f => f.status === 'تم الاتفاق' && (f.approval || 'معتمد') === 'معتمد' && (+f.trucks_needed > 0 ? +f.trucks_needed : 1) > Math.max(by.get(f.code) || 0, +f.ops_count || 0)).length; }
     if (boss) put('custody', cnt('custody', x => x.state === 'بانتظار الاعتماد'));
     if (can('operations') && (boss || apOps)) { const ops = rows('operations'); out.operations = (boss ? ops.filter(o => o.settle_status === 'جاهز للتسوية').length : 0) + (apOps ? ops.filter(o => o.det_status === 'بانتظار الاعتماد').length : 0) + ops.filter(o => o._qty_wait).length; }
-    if (can('rent_bills')) { const n = (boss ? cnt('rent_bills', x => x.state === M.RB_WAIT) : 0) + (E.rent_bills.create.includes(u.role) && can('operations') ? rows('operations').filter(o => o.rent_status === M.RENT_DUE).length : 0); put('rent_bills', n); }
+    if (can('rent_bills')) { const n = (boss ? cnt('rent_bills', x => x.state === M.RB_WAIT) : 0) + (require('./roles').allows(u, E.rent_bills, 'create') && can('operations') ? rows('operations').filter(o => o.rent_status === M.RENT_DUE).length : 0); put('rent_bills', n); }
     if (boss) { put('expenses', cnt('expenses', x => x.status === 'بانتظار الاعتماد')); put('shortages', cnt('shortages', x => x.status === 'بانتظار القرار')); }
     if (mgr) put('incidents', cnt('incidents', x => !['تم الحل', 'مغلق بدون حل'].includes(x.status)));
     return send(res, 200, out);
@@ -2206,7 +2206,7 @@ async function apiInner(req, res, url) {
     const b = await readBody(req); const nm = String(b.name || '').replace(/[^\w.\u0600-\u06FF -]/g, '').slice(0, 80); D.audit(u.username, 'export_csv', 'export', nm || 'csv', { role: u.role, rows: Math.max(0, Math.trunc(+b.rows) || 0), range: String(b.range || '').slice(0, 60) }); return send(res, 200, { ok: true });
   }
   if (p[0] === 'insurance-approval' && method === 'POST') {   // اعتماد معالجة تأمين البضاعة: مرة واحدة من المحاسب القانوني (محاسب أو مدير النظام)، وبعدها بيتطبق في الفواتير والقيود
-    if (!(M.entities.tax_payments.update || []).includes(u.role)) throw forbid('اعتماد التأمين لنفس أدوار القرارات الضريبية والمحاسبية في مصفوفة الصلاحيات (سداد الضرايب: تعديل)');   // بيتربط بالمصفوفة الموجودة (perms.js)، مش مصفوفة جديدة
+    if (!require('./roles').allows(u, M.entities.tax_payments, 'update')) throw forbid('اعتماد التأمين لنفس أدوار القرارات الضريبية والمحاسبية في مصفوفة الصلاحيات (سداد الضرايب: تعديل)');   // بيتربط بالمصفوفة الموجودة (perms.js)، مش مصفوفة جديدة
     const b = await readBody(req); const cur = D.getSettings().insurance_approval; if (cur && cur.ok) throw bad('معالجة التأمين معتمدة بالفعل من ' + cur.by);
     D.setSetting('insurance_approval', { ok: true, by: u.name || u.username, at: D.now(), note: String(b.note || '').slice(0, 300) }); D.bump(); D.audit(u.username, 'insurance_approve', 'settings', 'insurance', { note: String(b.note || '').slice(0, 300) }); return send(res, 200, { ok: true });
   }
@@ -2451,7 +2451,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     { const _afterSnap = JSON.stringify(D.getSettings()); if (_afterSnap === _beforeSnap) return send(res, 200, { ok: true, changed: false, note: 'مفيش أي إعداد اتغير — مفيش حاجة اتحفظت.' }); }
     D.audit(u.username, 'settings', 'settings', '', b); return send(res, 200, { ok: true, changed: true });
   }
-  if (p[0] === 'audit') { const q = url.searchParams; if (u.role !== 'admin' && u.role !== 'reviewer' && !(q.get('code') && EX.isMgr(u) && M.entities[q.get('entity')] && M.entities[q.get('entity')].read.includes(u.role))) throw forbid('سجل التدقيق لمدير النظام فقط'); if (u.role === 'admin' && !(q.get('code') && q.get('entity'))) ITG('actlog'); const _w = [], _a = [];   // 2026-12-13: فلاتر السجل — فترة + مستخدم + إجراء + كيان/كود
+  if (p[0] === 'audit') { const q = url.searchParams; if (u.role !== 'admin' && u.role !== 'reviewer' && !(q.get('code') && EX.isMgr(u) && M.entities[q.get('entity')] && require('./roles').allows(u, M.entities[q.get('entity')], 'read'))) throw forbid('سجل التدقيق لمدير النظام فقط'); if (u.role === 'admin' && !(q.get('code') && q.get('entity'))) ITG('actlog'); const _w = [], _a = [];   // 2026-12-13: فلاتر السجل — فترة + مستخدم + إجراء + كيان/كود
   if (q.get('code')) { _w.push('entity=?', 'code=?'); _a.push(q.get('entity'), q.get('code')); }
   if (q.get('entity') && !q.get('code')) { _w.push('entity=?'); _a.push(q.get('entity')); }
   if (q.get('user')) { _w.push('user=?'); _a.push(String(q.get('user'))); }
@@ -2495,10 +2495,10 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
 
   // ---- supplier change requests (custom) ----
   if (p[0] === 'supplier_change_requests') {
-    const def = M.entities.supplier_change_requests; if (!def.read.includes(u.role)) throw forbid();
+    const def = M.entities.supplier_change_requests; if (!require('./roles').allows(u, def, 'read')) throw forbid();
     if (method === 'GET') { const _rows = K.computeAll().R.supplier_change_requests.filter(r => EX.canSeeRow('supplier_change_requests', r, u)).map(r => visibleRow('supplier_change_requests', r, u)); if (!_rows.length && typeof D.sampleRows === 'function') { const _s = D.sampleRows('supplier_change_requests'); if (_s && _s.length) return send(res, 200, _s.map((r) => Object.assign({}, r, { _sample: 1 })), { 'X-Sample': '1' }); } return send(res, 200, _rows); }
     if (method === 'POST' && !p[1]) {
-      if (!def.create.includes(u.role)) throw forbid(); const b = await readBody(req); const c = K.computeAll(); const t = c.maps.trk.get(b.truck); if (!t) throw bad('الشاحنة غير موجودة');
+      if (!require('./roles').allows(u, def, 'create')) throw forbid(); const b = await readBody(req); const c = K.computeAll(); const t = c.maps.trk.get(b.truck); if (!t) throw bad('الشاحنة غير موجودة');
       const ns = c.maps.par.get(b.new_supplier); if (!ns || ns.type !== 'مورد') throw bad('المورد الجديد غير صحيح'); if (!AP.isApproved(ns)) throw bad('المورد الجديد لسه مش معتمد من الإدارة'); if (ns.code === t.supplier) throw bad('هذا هو المورد الحالي بالفعل'); if (!String(b.reason || '').trim()) throw bad('اكتب سبب التغيير');
       if (c.R.supplier_change_requests.some(r => r.truck === t.code && r.status === 'قيد المراجعة')) throw bad('يوجد طلب قيد المراجعة لهذه الشاحنة بالفعل');
       const code = D.insert('supplier_change_requests', { truck: t.code, new_supplier: ns.code, reason: b.reason.trim(), status: 'قيد المراجعة', requested_by: u.name || u.username, old_supplier: t.supplier }, u.username); return send(res, 200, { code });
@@ -2514,7 +2514,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
 
   // ---- CRM: تحويل عميل محتمل إلى عميل ----
   if (p[0] === 'leads' && p[1] && p[2] === 'convert' && method === 'POST') {
-    if (!M.entities.leads.update.includes(u.role) || !M.entities.parties.create.includes(u.role)) throw forbid();
+    if (!require('./roles').allows(u, M.entities.leads, 'update') || !require('./roles').allows(u, M.entities.parties, 'create')) throw forbid();
     const b = await readBody(req); if (!['عميل مباشر', 'عميل باطن'].includes(b.type)) throw bad('اختر نوع العميل (مباشر أو باطن)');
     const ex = D.getRow('leads', p[1]); if (!ex || !SC.seeRow('leads', ex, u)) throw nf(); if (ex.client) throw bad(`تم تحويله بالفعل إلى ${ex.client}`); if (ex.stage === 'مفقودة') throw bad('هذا العميل المحتمل مصنّف (مفقودة)، غيّر المرحلة أولاً');
     const code = leadToClient(ex, b.type, u);
@@ -2523,10 +2523,10 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
 
   // ---- سجل التفاوض على سعر العرض ----
   if (p[0] === 'offers' && p[1] && p[2] === 'prices') {
-    const def = M.entities.offers; if (!def.read.includes(u.role) || !canSeeFin(u)) throw forbid(); const of_ = D.getRow('offers', p[1]); if (!of_ || !SC.seeRow('offers', of_, u)) throw nf('العرض غير موجود');
+    const def = M.entities.offers; if (!require('./roles').allows(u, def, 'read') || !canSeeFin(u)) throw forbid(); const of_ = D.getRow('offers', p[1]); if (!of_ || !SC.seeRow('offers', of_, u)) throw nf('العرض غير موجود');
     if (method === 'GET') return send(res, 200, D.db.prepare('SELECT id,price,side,channel,reason,final,by_name,at FROM offer_prices WHERE offer=? ORDER BY id').all(of_.code));
     if (method === 'POST') {   // رد العميل بسعر مقابل: يتسجل في السجل ولا يغيّر سعر العرض
-      if (!def.update.includes(u.role)) throw forbid(); const b = await readBody(req); const price = coerce({ t: 'money', l: 'السعر' }, b.price); if (!(price > 0)) throw bad('اكتب السعر اللي طلبه العميل');
+      if (!require('./roles').allows(u, def, 'update')) throw forbid(); const b = await readBody(req); const price = coerce({ t: 'money', l: 'السعر' }, b.price); if (!(price > 0)) throw bad('اكتب السعر اللي طلبه العميل');
       const channel = b.channel ? String(b.channel) : null; if (channel && !M.FIXED.contact_types.includes(channel)) throw bad('وسيلة التواصل غير صحيحة');
       D.tx(() => { logPrice(of_.code, { price, side: 'رد العميل', channel, reason: String(b.reason || '').trim().slice(0, 300) }, u); D.audit(u.username, 'price_counter', 'offers', of_.code, { price, channel }); });
       return send(res, 200, { ok: true });
@@ -2536,7 +2536,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
 
   // ---- مراحل الرحلة (Timeline): أحداث الرحلة من سجل التدقيق، من غير مبالغ — لأي حد يقدر يشوف العمليات ----
   if (p[0] === 'operations' && p[1] === 'export' && method === 'GET') {   // 2026-12-09: تصدير النقلات CSV — المسار كان بيرجع 404
-    if (!M.entities.operations.read.includes(u.role)) throw forbid();
+    if (!require('./roles').allows(u, M.entities.operations, 'read')) throw forbid();
     const c = K.computeAll(); const allowed = new Set(c.R.operations.filter(o => EX.canSeeRow('operations', o, u)).map(o => o.code));
     const q = String(url.searchParams.get('q') || '').trim().toLowerCase();
     const st = String(url.searchParams.get('status') || '').trim();
@@ -2554,7 +2554,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     return res.end(csv), true;
   }
   if (p[0] === 'operations' && p[1] && p[2] === 'events' && method === 'GET') {
-    if (!M.entities.operations.read.includes(u.role)) throw forbid(); const o = D.getRow('operations', p[1]); if (!o || !SC.seeRow('operations', o, u)) throw nf('العملية غير موجودة');
+    if (!require('./roles').allows(u, M.entities.operations, 'read')) throw forbid(); const o = D.getRow('operations', p[1]); if (!o || !SC.seeRow('operations', o, u)) throw nf('العملية غير موجودة');
     const names = new Map(D.db.prepare('SELECT username, name FROM users').all().map(r => [r.username, r.name || r.username]));
     const like = '%"operation":"' + o.code.replace(/[%_"]/g, '') + '"%';
     const rows = D.db.prepare("SELECT at, user, action, entity, code, detail FROM audit WHERE (entity='operations' AND code=?) OR (entity IN ('custody','shortages','incidents') AND detail LIKE ?) ORDER BY id").all(o.code, like);
@@ -2594,7 +2594,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   //   POST /api/operations/<code>/detention            { load_days, unload_days, note }  أو  { load_hours, unload_hours, note } (بالساعات، لازم det_kind على النقلة)
   //   POST /api/operations/<code>/detention/approve    |  /reject { note }
   if (p[0] === 'operations' && p[1] && p[2] === 'detention' && method === 'POST') {
-    const c = K.computeAll(); const o = c.maps.ops.get(p[1]); if (!o || !SC.see('operations', o, u, c) || !M.entities.operations.read.includes(u.role)) throw nf('العملية غير موجودة'); const b = await readBody(req); const who = u.name || u.username; const boss = SC.canApprove(u, 'operations', o);
+    const c = K.computeAll(); const o = c.maps.ops.get(p[1]); if (!o || !SC.see('operations', o, u, c) || !require('./roles').allows(u, M.entities.operations, 'read')) throw nf('العملية غير موجودة'); const b = await readBody(req); const who = u.name || u.username; const boss = SC.canApprove(u, 'operations', o);
     if (!AP.isApproved(o)) throw bad(`النقلة ${o.code} لسه مستنية موافقة الإدارة`); if (o.status === 'ملغاة') throw bad(`النقلة ${o.code} ملغاة`); if (o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو فيه تصحيح.`);
     if (o._settled) throw bad(`النقلة ${o.code} معتمدة للصرف وحساب المورد عليها اتقفل. الإدارة تلغي اعتماد التسوية أولاً.`);
     // تثبيت مبلغ العطلة بالساعات وأسعارها على النقلة وقت الاعتماد
@@ -2643,7 +2643,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   // ---- الكمية الفعلية بعد التحميل: التسجيل من خانة (الوزن / العدد الفعلي) على النقلة، والاعتماد أو الرفض هنا ----
   //   POST /api/operations/<code>/quantity/approve  |  /reject { note }
   if (p[0] === 'operations' && p[1] && p[2] === 'quantity' && ['approve', 'reject'].includes(p[3]) && method === 'POST') {
-    const c = K.computeAll(); const o = c.maps.ops.get(p[1]); if (!o || !SC.see('operations', o, u, c) || !M.entities.operations.read.includes(u.role)) throw nf('العملية غير موجودة'); const b = await readBody(req); const who = u.name || u.username; const ok = p[3] === 'approve';
+    const c = K.computeAll(); const o = c.maps.ops.get(p[1]); if (!o || !SC.see('operations', o, u, c) || !require('./roles').allows(u, M.entities.operations, 'read')) throw nf('العملية غير موجودة'); const b = await readBody(req); const who = u.name || u.username; const ok = p[3] === 'approve';
     if (!qtyBoss(u, o)) throw forbid('اعتماد الكمية الفعلية لمدير التشغيل أو مدير الحسابات أو الإدارة'); if (!o._qty_wait) throw bad('مفيش كمية بانتظار الاعتماد على النقلة دي');
     if (o._settled) throw bad(`النقلة ${o.code} معتمدة للصرف وحساب المورد عليها اتقفل. الإدارة تلغي اعتماد التسوية أولاً.`);
     const note = String(b.note || '').trim().slice(0, 300); if (!ok && !note) throw bad('اكتب سبب الرفض'); const unit = K.calcUnit(o);
@@ -2752,7 +2752,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
 
   // ---- الأرشيف: السجل المؤرشف بيختفي من القوايم (ويتشاف من زرار الأرشيف)، لمدير النظام والمديرين ----
   if (p[0] === 'archive' && method === 'POST') { const b = await readBody(req); const ae = M.entities[b.e]; const code = String(b.code || '');
-    if (!ae || ae.custom || !ae.read.includes(u.role)) throw forbid(); if (u.role !== 'admin' && !EX.isMgr(u)) throw forbid('الأرشفة لمدير النظام والمديرين بس'); if (!D.getRow(b.e, code)) throw nf();
+    if (!ae || ae.custom || !require('./roles').allows(u, ae, 'read')) throw forbid(); if (u.role !== 'admin' && !EX.isMgr(u)) throw forbid('الأرشفة لمدير النظام والمديرين بس'); if (!D.getRow(b.e, code)) throw nf();
     if (b.on === false) D.db.prepare('DELETE FROM archived WHERE ref_e=? AND ref_code=?').run(b.e, code); else D.db.prepare('INSERT OR REPLACE INTO archived(ref_e,ref_code,at,by) VALUES(?,?,?,?)').run(b.e, code, new Date().toISOString(), u.name || u.username);
     try { D.db.prepare('UPDATE "' + b.e + '" SET is_archived=? WHERE code=?').run(b.on === false ? 0 : 1, code); } catch (err) { }   // نفس الزرار بيظبط عمود الأرشيف كمان
     D.audit(u.username, b.on === false ? 'unarchive' : 'archive', b.e, code, {}); D.bump(); return send(res, 200, { ok: true }), true; }
@@ -2766,12 +2766,12 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   { const mod = p[0] === 'bol' ? EXT_BOL : p[0] === 'place-profiles' ? EXT_PLACEPROF : p[0] === 'deficit' ? EXT_DEFICIT : p[0] === 'invoices' ? EXT_INV : null;
     if (mod && await mod.route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, HttpErr })) return; }
   if (p[0] === 'tasks' && p[1] === 'no-login' && method === 'GET') {   // المهام المسندة لأكواد موظفين من غير حساب دخول — ورا فلتر الإشعار المجمّع
-    if (!M.entities.tasks.read.includes(u.role)) throw forbid();
+    if (!require('./roles').allows(u, M.entities.tasks, 'read')) throw forbid();
     const list = require('./notify').noLoginTasks();
     return send(res, 200, { count: list.length, codes: list.map((x) => x.code), tasks: list });
   }
   if (p[0] === 'offers' && p[1] && p[2] === 'expenses' && method === 'GET') {   // 2026-12-07: مصروفات الطلب (request_expenses) للستاف — قايمة + إجمالي على العميل وعلى الشركة
-    const dO = M.entities.offers; if (!dO.read.includes(u.role)) throw forbid(); const of_ = D.getRow('offers', p[1]); if (!of_ || !SC.seeRow('offers', of_, u)) throw nf('العرض غير موجود');
+    const dO = M.entities.offers; if (!require('./roles').allows(u, dO, 'read')) throw forbid(); const of_ = D.getRow('offers', p[1]); if (!of_ || !SC.seeRow('offers', of_, u)) throw nf('العرض غير موجود');
     let rows = []; try { rows = D.db.prepare('SELECT kind,bearer,amount,created_at FROM request_expenses WHERE offer_code=? ORDER BY id').all(of_.code); } catch (e) { rows = []; }
     const r2 = (x) => Math.round(x * 100) / 100;
     const onC = r2(rows.filter((r) => (r.bearer || 'customer') !== 'company').reduce((s, r) => s + (+r.amount || 0), 0));
@@ -2779,7 +2779,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     return send(res, 200, { rows, customer: onC, company: onCo, total: r2(onC + onCo) });
   }
   if (p[0] === 'drvgate' && p[1] === 'check' && method === 'GET') {   // 2026-12-09: فحص بوابة السواق من الشاشة (قراءة فقط) — بيثبت إن الرقم المؤقت بيعدّي على تيست وبس
-    if (!M.entities.drivers.read.includes(u.role) && !require('./perms').can(u, 'drivers', 'view')) throw forbid('الشاشة دي مش من صلاحيتك');
+    if (!require('./roles').allows(u, M.entities.drivers, 'read') && !require('./perms').can(u, 'drivers', 'view')) throw forbid('الشاشة دي مش من صلاحيتك');
     const code = String(url.searchParams.get('driver') || '').trim();
     const cc = K.computeAll(); const d = cc.maps.drv.get(code);
     if (!d) throw nf('السواق غير موجود');
@@ -2787,7 +2787,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     return send(res, 200, { driver: code, name: d.name || '', ok: !!g.ok, missing: g.missing, why: g.why, is_test: !!NG.IS_TEST, allows_placeholder: !!NG.allowsPlaceholder(), nid_placeholder: NG.isPh(d) ? 1 : 0, nid_shown: NG.shown(d), license_exp: d.license_exp || '', face: !!(String(d.face_ref_doc || '').trim() && String(d.face_ref_approved || '').trim()), gate_on: !!DG.applies(code) });
   }
   if (p[0] === 'operations' && p[1] === 'today' && method === 'GET') {   // كارت الموبايل: نقلات النهاردة بحقول قليلة من غير computeAll للصفوف (قرار Main 2026-12-10)
-    if (!M.entities.operations.read.includes(u.role)) throw forbid();
+    if (!require('./roles').allows(u, M.entities.operations, 'read')) throw forbid();
     const c = K.computeAll();
     const allowed = new Set(c.R.operations.filter(o => EX.canSeeRow('operations', o, u)).map(o => o.code));
     const rows = D.db.prepare("SELECT o.code, o.status, COALESCE(f.from_place,'') AS from_place, COALESCE(f.to_place,'') AS to_place, COALESCE(f.cargo,'') AS cargo, o.tons, o.driver, o.truck FROM operations o LEFT JOIN offers f ON f.code = o.offer WHERE o.start_date = ? ORDER BY o.id DESC").all(K.todayISO()).filter(r => allowed.has(r.code));
@@ -2797,7 +2797,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   // 2026-12-15 (قرار محمد): المراجع المستقل ممنوع من الكيانات المالية الستة بالكامل — والقراءة زي الكتابة
   if (u.role === 'reviewer' && require('./moneyroles').blocksReviewer(e)) { try { D.audit(u.username, 'reviewer_money_denied', e, '', { path: 'server' }); } catch (er) {} throw forbid('حساب المراجع المستقل مالوش وصول للكيانات المالية'); }
   // 2026-12-07 (إجابة محمد): رسالة صلاحية واضحة بدل ما تبان كأنها صفحة ناقصة
-  if (!def.read.includes(RL.gateRole(u)) && !(RL.gateOn() && (method === 'GET' || method === 'PUT') && require('./perms').can(u, e, method === 'PUT' ? 'edit' : 'view'))) throw forbid(method === 'GET' ? 'الشاشة دي مش من صلاحيتك' : 'غير مسموح لك بهذه العملية');
+  if (!RL.allows(u, def, 'read') && !(method === 'PUT' && RL.allows(u, def, 'update'))) throw forbid(method === 'GET' ? 'الشاشة دي مش من صلاحيتك' : 'غير مسموح لك بهذه العملية');
   const comp = K.computeAll();
   const hideRow = (r) => !EX.canSeeRow(e, r, u);
   const arch = new Set(D.db.prepare('SELECT ref_code c FROM archived WHERE ref_e=?').all(e).map(x => x.c)); const withArch = (r, v) => (arch.has(r.code) ? Object.assign(v, { _arch: 1 }) : v);   // _arch: السجل مؤرشف
@@ -2813,7 +2813,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     return send(res, 200, LS.applyList(rows, def, url.searchParams));
   }
   if (method === 'GET' && p[1] === 'template.xlsx') {
-    if (!def.create.includes(u.role) || def.system) throw forbid();
+    if (!require('./roles').allows(u, def, 'create') || def.system) throw forbid();
     const IP = require('./intlprice');
     const inFields = def.fields.filter(f => !f.computed && !f.auto && !f.noform && !f.hidden && !(f.fin && !finSee(u, f)) && !(f.not && f.not.includes(u.role)));
     const SAMPLES = {
@@ -2827,7 +2827,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   }
   if (method === 'GET' && p[1]) { const r = comp.R[e].find(x => x.code === p[1]); if (!r || hideRow(r)) throw nf(); return send(res, 200, withArch(r, visibleRow(e, r, u))); }
   if (method === 'POST' && p[1] === 'import') {
-    if (!def.create.includes(u.role) || def.system) throw forbid(); const b = await readBody(req, 10e6);
+    if (!require('./roles').allows(u, def, 'create') || def.system) throw forbid(); const b = await readBody(req, 10e6);
     const inFields = def.fields.filter(f => !f.computed && !f.auto && !f.noform);
     let rows = Array.isArray(b.rows) ? b.rows : null, unknown = [];
     if (!rows && (b.data || b.text)) {
@@ -2869,10 +2869,10 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     return send(res, 200, report);
   }
   if (method === 'POST') {
-    if (!def.create.includes(u.role) || def.system) throw forbid(); const b = await readBody(req);
+    if (!require('./roles').allows(u, def, 'create') || def.system) throw forbid(); const b = await readBody(req);
     // PH-07-F16: عهدة تتسجل مع فتح النقلة في نفس المعاملة. لو العهدة فشلت، النقلة ما تتفتحش (مفيش نقلة ومفيش عهدة معلّقة)
     const cust = e === 'operations' && b.custody_new && typeof b.custody_new === 'object' ? b.custody_new : null; if (e === 'operations') delete b.custody_new;
-    if (cust && !M.entities.custody.create.includes(u.role)) throw forbid('لا تملك صلاحية تسجيل العهدة');
+    if (cust && !require('./roles').allows(u, M.entities.custody, 'create')) throw forbid('لا تملك صلاحية تسجيل العهدة');
     if (e === 'operations' && b && b.offer) {   // 2026-12-10: مفيش نقلة على عرض لسه مااتفقش عليه
       const _of = K.computeAll().maps.off.get(String(b.offer)); if (!_of) throw bad('العرض مش موجود.');
       if (String(_of.status) !== 'تم الاتفاق' && String(_of.source || '') !== 'api') throw bad('مينفعش تفتح نقلة على عرض حالته «' + _of.status + '» — العرض لازم يكون «تم الاتفاق» الأول.');
@@ -2919,7 +2919,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   if (method === 'PUT' && p[1]) {
     const ex = D.getRow(e, p[1]);
     let b;
-    if (!def.update.includes(u.role)) {
+    if (!require('./roles').allows(u, def, 'update')) {
       // 2026-12-12 (EX-092): تحويل طلب معتمد لأمر شغل من مدير التشغيل — مسار ضيق بدل توسيع offers.update
       if (!(e === 'offers' && u.role === 'operations')) throw forbid();
       if (!ex || hideRow(ex)) throw nf();
@@ -2928,7 +2928,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
       const _ks = Object.keys(b || {});
       if (_ks.length !== 1 || b.status !== 'تم الاتفاق') throw forbid('مدير التشغيل يقدر يعمل خطوة واحدة بس على الطلب: تحويله لأمر شغل بعد الاعتماد.');
     } else { if (!ex || hideRow(ex)) throw nf(); b = await readBody(req); }
-    let conv = null; if (e === 'leads' && b.stage === 'تم الفوز' && !ex.client) { if (!M.entities.parties.create.includes(u.role)) throw forbid('تحويل العميل المحتمل لعميل محتاج صلاحية تسجيل العملاء'); if (ex.stage === 'مفقودة' && !('stage' in b)) throw bad('غيّر المرحلة أولاً'); conv = ['عميل مباشر', 'عميل باطن'].includes(b.client_type) ? b.client_type : 'عميل مباشر'; delete b.stage; }   // التحويل لعميل تلقائي لما المرحلة تبقى (تم الفوز)
+    let conv = null; if (e === 'leads' && b.stage === 'تم الفوز' && !ex.client) { if (!require('./roles').allows(u, M.entities.parties, 'create')) throw forbid('تحويل العميل المحتمل لعميل محتاج صلاحية تسجيل العملاء'); if (ex.stage === 'مفقودة' && !('stage' in b)) throw bad('غيّر المرحلة أولاً'); conv = ['عميل مباشر', 'عميل باطن'].includes(b.client_type) ? b.client_type : 'عميل مباشر'; delete b.stage; }   // التحويل لعميل تلقائي لما المرحلة تبقى (تم الفوز)
     delete b.client_type; const { out, after } = prepare(e, b, u, ex);
     const patch = {}; for (const k of Object.keys(out)) if (String(ex[k] ?? '') !== String(out[k] ?? '')) patch[k] = out[k];
     if (e === 'tasks') { const _g = TRV.guard(ex, patch, u); if (_g) throw new HttpErr(_g.status, _g.message); }   // 409: المراجع مش صاحب المهمة
@@ -2979,7 +2979,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     // السجلات المالية والتشغيلية لا تُحذف: تُلغى بسبب وتفضل في السجل
     if (e === 'ledger') throw bad('القيود المالية لا تُحذف. استخدم (إلغاء القيد) مع كتابة السبب، والقيد يفضل ظاهر في السجل.');
     if (e === 'operations') throw bad('العمليات لا تُحذف. غيّر الحالة إلى (ملغاة) مع كتابة سبب الإلغاء.');
-    if (!def.del.length) throw forbid('الحذف مقفول بقرار المالك (110220055) — استخدم الإلغاء أو التعطيل بدل الحذف'); if (!def.del.includes(u.role)) throw forbid('الحذف لمدير النظام فقط'); const ex = D.getRow(e, p[1]); if (!ex) throw nf();
+    if (!def.del.length) throw forbid('الحذف مقفول بقرار المالك (110220055) — استخدم الإلغاء أو التعطيل بدل الحذف'); if (!require('./roles').allows(u, def, 'del')) throw forbid('الحذف لمدير النظام فقط'); const ex = D.getRow(e, p[1]); if (!ex) throw nf();
     if (e === 'expenses' && ex.status === 'معتمد') throw bad('المصروف المعتمد لا يُحذف. استخدم (إلغاء المصروف) مع كتابة السبب.');
     if (e === 'offers' && D.db.prepare('SELECT COUNT(*) c FROM supplier_quotes WHERE offer=?').get(p[1]).c) throw bad('لا يمكن حذف طلب عليه عروض أسعار موردين. غيّر حالته إلى (ملغي) بدلاً من الحذف.');
     if (e === 'parties' && D.db.prepare('SELECT COUNT(*) c FROM supplier_quotes WHERE supplier=?').get(p[1]).c) throw bad('لا يمكن الحذف: المورد عليه عروض أسعار مسجّلة. غيّر الحالة إلى غير نشط بدلاً من الحذف.');
