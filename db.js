@@ -635,7 +635,7 @@ function update(e, code, patch, user) {
       if (!_st0.approved_by) {
         const gs = getSettings() || {}; const pctThr = Number(gs.edit_approval_pct || 5), amtThr = Number(gs.edit_approval_amount || 50000);
         const bad = chMoney.filter(k => { const b = Number(row[k]), a = Number(patch[k]); if (!isFinite(a)) return false; if (!isFinite(b) || b === 0) return Math.abs(a) >= amtThr; return (Math.abs((a - b) / b) * 100) > pctThr || Math.abs(a - b) >= amtThr; });
-        if (bad.length) { const q = { e: e, code: code, patch: patch, user: user, st: _st0, fields: bad }; let id = null; if (_txDepth > 0) { _pendingQ.push(q); } else { id = pendingApproval(e, code, patch, user, _st0, bad); } const er = new Error('التعديل ده محتاج موافقة مستخدم تاني قبل التطبيق (فرق أكبر من ' + pctThr + '% أو ' + amtThr + '). الطلب رقم ' + id + ' مستني موافقة.'); er.status = 409; er.extra = { need_four_eyes: true, approval_id: id, fields: bad }; throw er; }
+        if (bad.length) { const q = { e: e, code: code, patch: patch, user: user, st: _st0, fields: bad }; let id = null; if (_txDepth > 0) { _pendingQ.push(q); } else { id = pendingApproval(e, code, patch, user, _st0, bad); } const er = new Error('التعديل ده محتاج موافقة مستخدم تاني قبل التطبيق (فرق أكبر من ' + pctThr + '% أو ' + amtThr + '). الطلب رقم ' + id + ' مستني موافقة.'); er.status = 409; er.extra = { need_four_eyes: true, approval_id: id, fields: bad, entity: e, code: code, user: user }; throw er; }
       }
     } }
   const sets = keys.map(k => `"${k}"=?`).join(',') + ',updated_at=?,updated_by=?';
@@ -657,9 +657,12 @@ function remove(e, code, user) { let _delRow = null; try { _delRow = db.prepare(
   try { if (_delRow) require('./actionlog').snapDeleted(e, _delRow, 'remove'); } catch (err) { }
   db.prepare(`DELETE FROM "${e}" WHERE code=?`).run(code); bump(); audit(user, 'delete', e, code); alog({ action: 'delete', entity: e, entity_id: code, username: (user && typeof user === 'object') ? (user.username || user.name || null) : (user || null), before: _delRow }); }   // 2026-12-14: الحذف كان بيتسجل من غير اسم — بقى ياخد المستخدم زي الإنشاء
 let _txDepth = 0; const _pendingQ = [];
-function flushPending() { while (_pendingQ.length) { const q = _pendingQ.shift(); try { pendingApproval(q.e, q.code, q.patch, q.user, q.st, q.fields); } catch (e) { } } }
+const _flushed = [];
+function flushPending() { while (_pendingQ.length) { const q = _pendingQ.shift(); try { q._id = pendingApproval(q.e, q.code, q.patch, q.user, q.st, q.fields); _flushed.push(q); if (_flushed.length > 50) _flushed.shift(); } catch (e) { } } }
+/* أربع عيون (قرار main): الطلب بيتعمل بعد الـROLLBACK، فالـid مكنش موجود وقت بناء الخطأ — بنلحقه بالخطأ هنا */
+function _attachApprovalId(err) { try { if (!(err && err.extra && err.extra.need_four_eyes) || err.extra.approval_id != null) return; const x = _flushed.slice().reverse().find(q => !q._used && q.e === err.extra.entity && String(q.code || '') === String(err.extra.code || '') && String(q.user || '') === String(err.extra.user || '')); if (!x) return; x._used = 1; err.extra.approval_id = x._id; if (x._id != null) err.message = String(err.message).replace('الطلب رقم null', 'الطلب رقم ' + x._id); } catch (e) { } }
 // 2026-12-15 (درس مدفوع): أي سكربت بيكتب صفوف بـSQL مباشر لازم ينادي D.bump() بعد الكتابة — الإصدار بقى في القاعدة (settings.data_version) فالنداء بيلغي كاش كل الـworkers الحية، مش اللي ناداه بس.
-function tx(fn) { db.exec('BEGIN'); _txDepth++; try { const r = fn(); db.exec('COMMIT'); return r; } catch (err) { db.exec('ROLLBACK'); bump(); try { flushPending(); } catch (e) { } throw err; } finally { _txDepth--; } }
+function tx(fn) { db.exec('BEGIN'); _txDepth++; try { const r = fn(); db.exec('COMMIT'); return r; } catch (err) { db.exec('ROLLBACK'); bump(); try { flushPending(); } catch (e) { } _attachApprovalId(err); throw err; } finally { _txDepth--; } }
 
 function backup(force) {
   try {
