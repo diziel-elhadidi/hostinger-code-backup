@@ -59,4 +59,13 @@ function activeCount(userId) {
   ensure();
   return D.db.prepare("SELECT COUNT(*) c FROM auth_tokens WHERE user_id=? AND kind='refresh' AND revoked_at IS NULL AND expires > ?").get(userId, iso(Date.now())).c;
 }
-module.exports = { ensure, COLUMNS, mintRefresh, rotate, revokeAll, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, H };
+// 2026-12-16 (قرار محمد): فحص عند التشغيل بدل الـALTER الصامت. الترحيل هو الطريق الوحيد لتغيير السكيما:
+// لو عمود ناقص، التشغيل بيقف برسالة واضحة بدل ما الدخول يفشل في الصمت.
+function checkColumns(db) {
+  const d = db || D.db; ensure(d);
+  const have = new Set(d.prepare("SELECT name FROM pragma_table_info('auth_tokens')").all().map((r) => r.name));
+  const miss = COLUMNS.map((c) => c[0]).filter((c) => !have.has(c));
+  if (miss.length) throw new Error('auth_tokens ناقصه أعمدة: ' + miss.join(', ') + ' — شغّل schema/migrations/2026-12-16-auth_tokens-columns.sql على القاعدة قبل التشغيل');
+  return true;
+}
+module.exports = { ensure, checkColumns, COLUMNS, mintRefresh, rotate, revokeAll, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, H };

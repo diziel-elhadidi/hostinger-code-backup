@@ -40,10 +40,18 @@ AT.ensure(db);
 const mid = cols();
 ok(mid.size === before.size && !mid.has('replaced_by'), 'ensure() ما لمستش أعمدة الجدول الموجود');
 
+// 2026-12-16 (قرار محمد): فحص التشغيل لازم يرمي برسالة واضحة على الشكل القديم
+let ckErr = null; try { AT.checkColumns(db); } catch (e) { ckErr = e; }
+ok(!!ckErr && /replaced_by/.test(ckErr.message) && /last_used/.test(ckErr.message) && /2026-12-16-auth_tokens-columns\.sql/.test(ckErr.message), 'checkColumns() بيرمي على الشكل القديم ويسمّي الأعمدة والترحيل', ckErr && ckErr.message);
+ok(cols().size === before.size, 'checkColumns() ما ضافتش أعمدة');
+
 // الترحيل نفسه: ملف القواعد الموجودة بيكمّل الجدول القديم
 db.exec(fs.readFileSync(path.join(__dirname, '..', 'schema', 'migrations', '2026-12-16-auth_tokens-columns.sql'), 'utf8'));
 const after = cols();
 for (const [name] of AT.COLUMNS) ok(after.has(name), 'ملف الترحيل ضاف/لقى العمود: ' + name);
+let ck2 = null; try { AT.checkColumns(db); } catch (e) { ck2 = e; }
+ok(!ck2, 'checkColumns() بيعدّي بعد الترحيل', ck2 && ck2.message);
+{ const fresh = new DatabaseSync(':memory:'); let e3 = null; try { AT.checkColumns(fresh); } catch (e) { e3 = e; } ok(!e3, 'checkColumns() بيعدّي على قاعدة فاضية (ensure بيعمل الجدول كامل)', e3 && e3.message); fresh.close(); }
 
 // ملف المخطط (قاعدة فاضية) فيه نفس الأعمدة
 const snap = fs.readFileSync(path.join(__dirname, '..', 'schema', 'prod-schema-20261216.sql'), 'utf8').match(/CREATE TABLE IF NOT EXISTS auth_tokens\(([^;]*)\);/);
