@@ -335,7 +335,13 @@ function creditGate(u, out, b, bad, opts) {   // credit-gate (2026-12-10): بو�
   const CG = require('./credit-gate');
   let ev = null;
   try { ev = CG.evaluate(client, ofRow ? CG.tripValue(out, ofRow) : CG.orderValue(out), { payTerms: out.pay_terms || (ofRow && ofRow.pay_terms) }); } catch (e) { ev = null; try { D.audit(u && u.username || 'system', 'credit_gate_error', 'parties', client, { msg: String(e && e.message || e).slice(0, 200) }); } catch (e2) {} }
-  if (!ev || !ev.over) return;
+  // قرار محمد 2026-12-16: فشل حساب الحد = منع، مش عدّي. مفتاح الإيقاف (mode=off) هو الوحيد اللي بيعدّي.
+  if (!ev) {
+    if (CG.mode() === 'off') return;
+    try { D.audit(u && u.username || 'system', 'credit_gate_failed', 'parties', client, {}); } catch (e) {}
+    throw bad('تعذر حساب حد الائتمان للعميل ' + client + ' — الطلب متوقف. راجع بيانات العميل (الحد/الرصيد) أو جرّب تاني.');
+  }
+  if (!ev.over) return;
   const _gm = CG.mode();
   if (_gm === 'off') return;
   if (_gm === 'warn') { try { D.audit(u && u.username || 'system', 'credit_warn', 'parties', client, { open: ev.open, order: ev.order, after: ev.after, limit: ev.limit, at: D.now() }); } catch (e) {} return; }
@@ -2221,7 +2227,8 @@ async function apiInner(req, res, url) {
   if (p[0] === 'payments') {
     if (!['admin', 'executive', 'accountant', 'acc_mgr'].includes(u.role)) throw forbid('الدفعات للمحاسبة والإدارة بس');   // GAP-01: نفس أدوار المصفوفة المالية، والحسابات الخارجية ممنوعة
     if (method === 'GET' && !p[1]) { const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams); return send(res, 200, { payments: PAY.listPayments(q) }); }
-    if (method === 'POST' && !p[1]) { const b = await readBody(req); const r = PAY.addPayment(u, b); D.bump(); return send(res, 200, r); }
+    // موجة ١: نفس مفتاح التكرار = 409
+    if (method === 'POST' && !p[1]) { const b = await readBody(req); const _IDM = require('./idem'); const _k = _IDM.keyOf(req); const r = _k ? D.tx(() => _IDM.once(_k, 'payment', () => PAY.addPayment(u, b))) : PAY.addPayment(u, b); D.bump(); return send(res, 200, r); }
     if (method === 'GET' && p[1] === 'summary') { const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams); return send(res, 200, PAY.summary({ operation: q.operation, bol_id: q.bol_id, cur: q.cur, due: q.due })); }
     throw nf();
   }
@@ -2238,6 +2245,8 @@ async function apiInner(req, res, url) {
   }
   if (p[0] === 'devicepos' && method === 'POST') {   // الجهاز بيسجل موقعه هو، مش موقع حد تاني
     const b = await readBody(req);
+    // موجة ١: حد ٦٠ طلب/دقيقة
+    if (rateHit('devpos|' + u.id, 60)) { D.audit(u.username, 'rate_limited', 'device_locs', String(u.id), { cls: 'devpos' }); throw new HttpErr(429, 'طلبات مواقع كتير في وقت قصير. المشاركة هتشتغل لوحدها بعد دقيقة.'); }
     const dv = require('./devices'), did = parseCookies(req.headers.cookie).did;
     if (!dv.validDid(did)) throw bad('جهاز غير معروف');
     // p86: نقطة واحدة (lat/lng) أو دفعة points (٣٠ نقطة بحد أقصى) — الوقت من السيرفر لو الجهاز بعت وقت مش منطقي
@@ -3378,7 +3387,7 @@ try { require('./licalert').start(); log('licalert: started'); } catch (e) { log
   try { setInterval(() => { require('./payreview').tick().catch(() => {}); }, 15 * 60 * 1000).unref(); log('payreview: timer'); } catch (e) { log('payreview ERR ' + e.message); }
   try { const _sos = () => { try { const r = require('./drvsos').sweep(); if (r.stage1.length || r.stage2.length || r.stale.length) log('sos sweep ' + JSON.stringify(r)); } catch (e) { log('sos sweep ERR ' + e.message); } }; setTimeout(_sos, 20000).unref(); setInterval(_sos, 60000).unref(); log('drvsos: timer'); } catch (e) { log('drvsos ERR ' + e.message); }
 }
-startBackground();
+if (process.env.DZ_STAGING_NO_JOBS !== '1') startBackground();
 module.exports = { server };
 
 // 2026-12-06 (تليجرام 67459358): تنضيف مسودات طلبات النقل الأقدم من 7 أيام — مرة بعد التشغيل وكل 24 ساعة
