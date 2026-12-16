@@ -1351,6 +1351,8 @@ async function apiInner(req, res, url) {
     return send(res, 200, { ok: true, kind: L.kind, kind_ar: IV.KINDS_AR[L.kind] || L.kind, campaign: cc ? cc.name : '', company: S.brand_name || S.company_name || 'ديزل', used: !!L.signup_at }), true;
   }
   if (p[0] === 'public' && p[1] === 'places' && p[2] === 'crossings' && method === 'GET') { const GC = require('./geocatalog'); return send(res, 200, { crossings: GC.crossings().map(x => ({ code: x.code, name: x.name, lat: +x.lat, lng: +x.lng, source: x.source })), crossings_i18n: GC.crossings().map(x => Object.assign(require('./i18n').pair(require('./i18n').T.crossings, x.name), { geo_code: x.code })) }), true; }   // 2026-12-14: المعابر الأربعة للتطبيق
+  // 2026-12-16 (قرار محمد): u هنا كانت بتتقرا قبل تعريفها (const u تحت في نفس الدالة) → ReferenceError و500 للكل. نفس الحارس (admin) بمستخدم الطلب.
+  if (p[0] === 'deleted-rows') { const u = getUser(req);
   if (p[0] === 'deleted-rows' && method === 'GET' && u && u.role === 'admin') {   // 2026-12-15: لقطات الحذف — عرض
     const rows = D.db.prepare('SELECT id,at,tbl,code,substr(row_json,1,400) AS head,src FROM deleted_rows ORDER BY id DESC LIMIT 200').all();
     return send(res, 200, { rows, count: rows.length }), true;
@@ -1358,7 +1360,7 @@ async function apiInner(req, res, url) {
   if (p[0] === 'deleted-rows' && p[1] === 'restore' && method === 'POST' && u && u.role === 'admin') {   // استرجاع صف محذوف
     const b = await readBody(req);
     return send(res, 200, require('./actionlog').restoreDeleted(b.id, u, clientIp(req))), true;
-  }
+  } }
   if (await require('./combination').route({ req, res, p, method, send, readBody, u: getUser(req), ip: clientIp(req) })) return;   // 2026-12-15: تشكيلة الرحلة (فك/ربط قاطرة ومقطورة)
   if (await require('./linking').route({ req, res, p, method, send, readBody, bad, forbid, nf, HttpErr, u: getUser(req), ip: clientIp(req) })) return;   // 2026-12-15: طبقة الربط
   if (await require('./partneracct').route({ req, res, p, method, send, bad, forbid, nf, u: getUser(req) })) return;   // 2026-12-15: كشف الشريك/المالك — /api/partner/balances و /api/partner/statement
