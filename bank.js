@@ -148,17 +148,25 @@ function setMatch(lineId, kind, ref, amount, u, type) {
   const l = D.db.prepare('SELECT * FROM bank_statement_lines WHERE id=?').get(+lineId);
   if (!l) throw err(404, 'السطر مش موجود');
   if (l.match_status === 'settled') throw err(400, 'السطر متسوّى بقيد — مينفعش يتربط بحركة تانية');
-  /* M9 (قرار main): الربط اليدوي بيتحقق — نوع معروف، والحركة موجودة فعلًا، والمبلغ مش أكبر من سطر الكشف */
-  { const KINDS = { ledger: 'ledger', invoice: 'ledger', invoices: 'ledger', operation: 'operations', operations: 'operations', installment: 'installment_plans', installments: 'installment_plans', expense: 'expenses', custody: 'custody', rent_bill: 'rent_bills', rent_bills: 'rent_bills' };
-    const kk = KINDS[String(kind || '').toLowerCase()];
-    if (!kk) throw err(400, 'نوع الحركة «' + String(kind || '') + '» مش معروف — اختار من: ' + Object.keys(KINDS).join(' · '));
+  /* M9 (قرار main): الربط بيتحقق من قائمة الحركات المسموحة — النوع والاتجاه والعملة، والحركة مش مربوطة بسطر تاني */
+  { const ALIAS = { ledger: 'ledger', invoice: 'invoice_payment', invoices: 'invoice_payment', invoice_payment: 'invoice_payment', gl: 'gl_entry', gl_entry: 'gl_entry', operation: 'operations', operations: 'operations', installment: 'installment_plans', installments: 'installment_plans' };
+    const kk = ALIAS[String(kind || '').toLowerCase()];
+    if (!kk) throw err(400, 'نوع الحركة «' + String(kind || '') + '» مش معروف.');
     const r = String(ref || '').trim(); if (!r) throw err(400, 'اكتب كود الحركة اللي هتربطها بالسطر.');
-    const found = D.db.prepare('SELECT code FROM "' + kk + '" WHERE code=?').get(r);
-    if (!found) throw err(404, 'الحركة ' + r + ' مش موجودة في ' + kk + ' — مفيش ربط على كود وهمي.');
+    const cand = cashMovements({ showTest: true }).find((c) => c.kind === kk && String(c.ref) === r) || null;
+    if (!cand) throw err(404, 'الحركة ' + r + ' مش ضمن حركات النظام المتاحة للمطابقة.');
+    if (matchedRefs().has(kk + '|' + r)) throw err(400, 'الحركة ' + r + ' مربوطة بسطر كشف تاني بالفعل — افك ربطها الأول.');
+    const st = D.db.prepare('SELECT * FROM bank_statements WHERE id=?').get(l.statement_id) || null;
+    const acc = st ? (D.db.prepare('SELECT * FROM bank_accounts WHERE id=?').get(st.account_id) || null) : null;
+    const accCur = K.curOf((acc && acc.currency) || BASE);
+    if (String(cand.cur || BASE) !== accCur) throw err(400, 'عملة الحركة (' + (cand.cur || BASE) + ') مش عملة الحساب البنكي (' + accCur + ') — مفيش مطابقة بين عملتين.');
+    const dir = N(l.debit) ? 'in' : 'out';
+    if (cand.dir !== dir) throw err(400, 'اتجاه الحركة (' + (cand.dir === 'in' ? 'داخل' : 'خارج') + ') مش اتجاه سطر الكشف (' + (dir === 'in' ? 'داخل' : 'خارج') + ').');
     const lineAmt = Math.abs(N(l.debit) || N(l.credit));
     const amt = r2(amount == null || amount === '' ? lineAmt : amount);
     if (!(amt > 0)) throw err(400, 'المبلغ لازم أكبر من صفر.');
     if (lineAmt > 0 && amt > lineAmt + 0.01) throw err(400, 'المبلغ المربوط (' + amt + ') أكبر من مبلغ سطر الكشف (' + lineAmt + ').');
+    if (amt > r2(cand.amount) + 0.01) throw err(400, 'المبلغ المربوط (' + amt + ') أكبر من مبلغ الحركة نفسها (' + r2(cand.amount) + ').');
     kind = kk; ref = r; amount = amt; }
   D.db.prepare("UPDATE bank_statement_lines SET match_status='matched', match_type=?, matched_kind=?, matched_ref=?, matched_amount=?, matched_by=?, matched_at=? WHERE id=?").run(type || 'manual', kind, ref, r2(amount), (u && u.username) || null, nowISO(), l.id);
   logAct('match', 'bank_statement_lines', lineRef(l), { after: { matched: kind + '|' + ref, amount: r2(amount) } });
@@ -237,4 +245,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   return false;
 }
 
-module.exports = { ensure, route, cashMovements, statementView, createStatement, autoMatch, settle, summary };
+module.exports = { setMatch, unmatch, ensure, route, cashMovements, statementView, createStatement, autoMatch, settle, summary };
