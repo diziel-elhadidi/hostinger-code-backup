@@ -334,13 +334,45 @@ try { db.prepare("UPDATE leads SET tag='نقل دولي' WHERE source='المو�
 db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run('schema_ver', JSON.stringify(SCHEMA_VER));
 
 // ---------- settings ----------
+// 2026-12-16 (قرار main): كاش للإعدادات — كانت بتتقري من القاعدة في كل نداء (0.414 مللي/نداء مقاس).
+// التصفير مش يدوي: أي كتابة على جدول settings من أي موديول بتصفّر الكاش (تحت)، وكذلك setSetting.
+// اللي بيترجع دايمًا نسخة (structuredClone) عشان مفيش مستدعي يقدر يلوّث الكاش بتعديل في مكانه.
+var _SETTINGS_CACHE = null;   // var مش let: getSettings() بتتنادى من migrate() قبل السطر ده (TDZ)
+var _SETTINGS_DEEP = [];      // مفاتيح قيمتها كائن/مصفوفة — هي الوحيدة اللي محتاجة نسخة عميقة
+function _settingsCopy(src) {
+  const out = Object.assign({}, src);
+  for (const k of _SETTINGS_DEEP) out[k] = structuredClone(src[k]);
+  return out;
+}
 function getSettings() {
+  if (_SETTINGS_CACHE) return _settingsCopy(_SETTINGS_CACHE);
   const out = Object.assign({}, M.DEFAULT_SETTINGS, { lists: JSON.parse(JSON.stringify(M.DEFAULT_LISTS)) });
   for (const r of db.prepare('SELECT k,v FROM settings').all()) { try { out[r.k] = JSON.parse(r.v); } catch { out[r.k] = r.v; } }
   // قوائم جديدة تُضاف في إصدار لاحق تظهر بقيمها الافتراضية حتى لو سبق حفظ القوائم
   out.lists = Object.assign(JSON.parse(JSON.stringify(M.DEFAULT_LISTS)), out.lists || {});
-  return out;
+  _SETTINGS_DEEP = Object.keys(out).filter((k) => out[k] !== null && typeof out[k] === "object");
+  _SETTINGS_CACHE = out;
+  return _settingsCopy(out);
 }
+// أي كتابة على settings بتصفّر الكاش — من أي موديول، من غير ما نلزم كل كاتب يفتكر.
+try {
+  const _prep = db.prepare.bind(db);
+  db.prepare = function (sql) {
+    const st = _prep(sql);
+    if (st && typeof sql === 'string' && /settings/i.test(sql) && /(insert|replace|update|delete)/i.test(sql)) {
+      try {
+        const _run = st.run.bind(st);
+        st.run = function (...a) { _SETTINGS_CACHE = null; return _run(...a); };
+      } catch (e) {}
+    }
+    return st;
+  };
+  const _exec = db.exec.bind(db);
+  db.exec = function (sql) {
+    if (typeof sql === 'string' && /settings/i.test(sql) && /(insert|replace|update|delete)/i.test(sql)) _SETTINGS_CACHE = null;
+    return _exec(sql);
+  };
+} catch (e) {}
 // 2026-12-10: كل كتابة إعداد بتتسجل في audit — اسم المفتاح + القيمة القديمة + الجديدة + الحساب.
 // المفاتيح الحساسة (سر/باسورد/توكن/مفتاح) بتتسجل «محجوب» بالأطوال بس، مش القيمة.
 const SECRET_SETTING_RE = /(secret|pass|passwd|token|api_?key|hmac|private|credential|otp|totp|card)/i;
