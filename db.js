@@ -350,6 +350,7 @@ function setSetting(k, v, user) {
   let oldRaw = null; try { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); oldRaw = r ? r.v : null; } catch (e) { oldRaw = null; }
   const nv = JSON.stringify(v);
   db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, nv);
+  _isTestCache = { v: null, at: 0 };
   bump();
   try {
     const parse = (s) => { if (s == null) return null; try { return JSON.parse(s); } catch (e) { return s; } };
@@ -383,6 +384,7 @@ function bump() {
   } catch (e) { /* الكتابة ما توقفش العملية اللي طلبتها */ }
   // القراءة الجاية تقرا من القاعدة
   _verCache = { v: 0, at: 0 };
+  _isTestCache = { v: null, at: 0 };
 }
 
 // ---------- passwords / users ----------
@@ -449,7 +451,13 @@ function isTestEnvOf(envName, dataDir) {
   if (!n) return pathTest;
   return n === 'test' && pathTest;
 }
-function isTestEnv() { let n = ''; try { n = String((getSettings() || {}).env_name || '').trim(); } catch {} return isTestEnvOf(n, DATA_DIR); }
+/* H13: كاش قصير لـisTestEnv — كانت بتقرا كل الإعدادات (٦٠١٥ نداء لكل /api/home). الإبطال فوري عند أي كتابة. */
+let _isTestCache = { v: null, at: 0 };
+function isTestEnv() {
+  if (_isTestCache.v !== null && (Date.now() - _isTestCache.at) < 1000) return _isTestCache.v;
+  let n = ''; try { n = String((getSettings() || {}).env_name || '').trim(); } catch { }
+  const r = isTestEnvOf(n, DATA_DIR); _isTestCache = { v: r, at: Date.now() }; return r;
+}
 function ensureTestColumns() { for (const e of TEST_ENTITIES) { try { const cols = new Set(db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name)); if (!cols.has('is_test')) db.exec(`ALTER TABLE "${e}" ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0`); } catch {} } }
 function isTestRow(e, code) { if (!TEST_ENTITIES.includes(e) || !code) return false; try { const r = db.prepare(`SELECT is_test FROM "${e}" WHERE code=?`).get(code); return !!(r && r.is_test); } catch { return false; } }
 // ---- TEST-VIEW: D.noTest(table, alias) → " AND COALESCE(a.is_test,0)=0 " (منقولة من ops db.js:360-362، ١١ ديسمبر) ----
