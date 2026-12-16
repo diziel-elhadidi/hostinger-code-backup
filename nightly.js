@@ -130,6 +130,11 @@ function servedDbCopy() {
   const SRC = path.join(D.DATA_DIR, 'app.db');
   // 2026-12-16 (قرار main): مسار مطلق تحت DATA_DIR — مش معتمد على HOME
   const DIR = path.join(D.DATA_DIR, 'served-copies');
+  // 2026-12-16 (قرار main): لو النهاردة اتعملت نسخة خلاص مانكررهاش — كل restart كان بيعمل نسخة زيادة
+  try {
+    const st = JSON.parse(fs.readFileSync(path.join(D.DATA_DIR, 'served-db-copy.state.json'), 'utf8'));
+    if (st && st.day === cairo().day && st.integrity === 'ok' && st.file) return { skipped: true, day: st.day, file: st.file, tables: st.tables, operations: st.operations, integrity: st.integrity };
+  } catch (e) {}
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
   const base = path.join(DIR, 'app-' + stamp + '.db');
   fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
@@ -196,7 +201,7 @@ function tick(src) {
   try { const _is = cairo().day; if (isoDay !== _is) { isoDay = _is; try { require('./agentiso').check(); } catch (e) { } } } catch (e) { }
   try { const _ir = cairo().day; if (imgDay !== _ir) { imgDay = _ir; const _o = imgRetention(); if (_o) D.audit('النظام', 'img_retention_run', 'attachments', String(_o.due || _o.deleted || 0), { dry_run: !!_o.dry_run, due: _o.due, due_mb: _o.due_mb, deleted: _o.deleted, freed_mb: _o.freed_mb, keep_days: _o.keep_days, mode: _o.mode }); } } catch (e) { try { D.audit('النظام', 'img_retention_error', 'attachments', 'tick', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
   // 2026-12-16: نسخة القاعدة المخدومة — مرة كل يوم، معزولة تمامًا عن نسخة التطبيق
-  try { const _sd = cairo().day; if (servedDay !== _sd) { servedDay = _sd; const _o = servedDbCopy(); D.audit('النظام', 'served_db_copy', 'settings', _o.file, { integrity: _o.integrity, tables: _o.tables, operations: _o.operations, gz: _o.gz }); } } catch (e) { try { D.audit('النظام', 'served_db_copy_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 200) }); } catch (e2) {} }
+  try { const _sd = cairo().day; if (servedDay !== _sd) { servedDay = _sd; const _o = servedDbCopy(); if (_o && _o.skipped) { D.audit('النظام', 'served_db_copy_skip', 'settings', _o.file, { day: _o.day }); } else { D.audit('النظام', 'served_db_copy', 'settings', _o.file, { integrity: _o.integrity, tables: _o.tables, operations: _o.operations, gz: _o.gz }); } } } catch (e) { try { D.audit('النظام', 'served_db_copy_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 200) }); } catch (e2) {} }
   try { D.db.prepare('UPDATE backup_auto SET last_tick_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
   try { const a = alertState(), cd = cairo().day; if (a && alertDay !== cd) { alertDay = cd; D.audit('النظام', 'backup_alert', 'settings', 'nightly', { level: a.level, msg: a.msg }); } } catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); }
   try { const _r0 = row(); require('./fullarch').maybeRun({ nightlyRunning: running, nightlyOkDay: _r0 && _r0.last_ok ? _r0.last_day : null, log: (a, d, x) => { try { D.audit('النظام', a, 'settings', d || 'fullarch', x || {}); } catch (e) {} } }); } catch (e) { try { D.audit('النظام', 'fullarch_hook_error', 'settings', 'fullarch', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }   // 2026-12-14: أرشيف كامل بعد نجاح الليلي — معزول تمامًا عن نسخة التطبيق
