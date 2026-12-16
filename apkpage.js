@@ -228,7 +228,7 @@ async function uploadFile({ req, actor }) {
   if (!version) throw Object.assign(new Error('version مطلوب'), { status: 400 });
   const ext = String(q.get('ext') || q.get('type') || 'apk').toLowerCase() === 'aab' ? 'aab' : 'apk';
   const dir = path.join(ROOT, key); fs.mkdirSync(dir, { recursive: true });
-  const fname = key + '-' + version.replace(/[^0-9A-Za-z._-]/g, '_') + (q.get('build') ? '+' + String(q.get('build')).replace(/[^0-9]/g, '') : '') + '.' + ext;
+  const fname = key + '-' + version.replace(/[^0-9A-Za-z._-]/g, '_') + (q.get('build') ? '-' + String(q.get('build')).replace(/[^0-9]/g, '') : '') + '.' + ext;
   const dest = path.join(dir, fname);
   const r = await readRawToFile(req, dest, MAX_UPLOAD);
   return insertRow({ app_key: key, version, build_number: q.get('build'), file_path: '/download/apk/' + key + '/' + fname, size_bytes: r.size, sha256: r.sha256, notes: (q.get('notes') || null), ext }, actor || '');
