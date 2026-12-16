@@ -431,11 +431,12 @@ function buildSnapshot(trip, extra) {
   if (snap.route.distance_km == null) missing.push('route.distance_km');   // بعد الـfallback على km_loaded + km_empty
   // 2026-12-09 (F1): declared_value مش موجود في meta/db — اتشال من الناقص
   // 2026-12-09 (F1): cargo_requirements مش موجود في meta/db — اتشال من الناقص
-  // قرار محمد ١٠ ديسمبر ٢٠٢٦: رخصة العربية وانتهاؤها خرجوا من شروط القفل — صفر من ٥٧٣ عربية على برود عندها license_unit،
-  // وحقل فاضي على الأسطول مش سبب يمنع شحنة تتحرك. لو موجودين بيطبعوا في «بيانات العربية»، ولو فاضيين السطر ما يطبعش خالص.
-  // قرار Main ١٠ ديسمبر ٢٠٢٦: head_exp يفضل شرط قفل — ٥٤٠ من ٥٤٠ عربية على برود عندها التاريخ، وصفر منتهي النهاردة
-  /* S20 (قرار main): تاريخ رخصة العربية مبقاش شرط قفل — تحذير واضح على البوليصة بدل المنع */
-  if (!(truck && truck.head_exp) || String(truck.head_exp).slice(0, 10) < now().slice(0, 10)) warns.push(!(truck && truck.head_exp) ? 'تاريخ رخصة العربية ناقص — البوليصة طالعة من غير تاريخ ترخيص' : ('رخصة العربية منتهية (' + String(truck.head_exp).slice(0, 10) + ') — البوليصة طالعة برخصة منتهية'));
+  // S20 (خطة الإصلاحات، قرار main 2026-12-16): رخصة العربية شرط قفل تاني — التغيير اللي حوّلها تحذير اترجع.
+  // license_unit لسه مش شرط (قرار محمد ١٠ ديسمبر: حقل فاضي على الأسطول مش سبب يمنع شحنة)، لكن head_exp نفسه شرط:
+  // نفس اللي licgate.js بيفرضه عند الإسناد (licgate.js:54)، والبوابة هنا بتقفل الإصدار مش بس تنبّه.
+  const _he = String((truck && truck.head_exp) || '').slice(0, 10);
+  if (!_he) missing.push('truck.head_exp (تاريخ انتهاء رخصة العربية)');
+  else if (_he < now().slice(0, 10)) missing.push('truck.head_exp (رخصة العربية منتهية ' + _he + ')');
   // p79: شرط 16 يتضاف بس لو بيانات الوسيط ناقصة فعلاً (قبل كده كانت null ثابتة فمستحيل يتقفل)
   if (!brTax || !brCr) missing.push('parties.broker.tax_no/commercial_reg (بيانات الوسيط)');
   if (!(driver && driver.phone)) missing.push('truck.driver.phone');

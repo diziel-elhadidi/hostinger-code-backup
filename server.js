@@ -338,7 +338,18 @@ function creditGate(u, out, b, bad, opts) {   // credit-gate (2026-12-10): بو�
   opts = opts || {};
   let client = out && out.client ? out.client : null; let ofRow = null;
   if (!client && out && out.offer) { try { ofRow = D.getRow('offers', out.offer); } catch (e) {} client = ofRow && ofRow.client; }
-  if (!client) return;
+  // M1 (خطة الإصلاحات، 2026-12-16): طلب من غير عميل = مفيش حد ائتماني يتحسب عليه، فبيترفض بدل ما يعدي.
+  // النقلة اللي من غير عرض أصلًا مالهاش عميل في الداتا، فبتفضل زي ما هي — الرفض على العرض واللي مربوط بعرض.
+  if (!client) {
+    const _CG0 = require('./credit-gate');
+    if (_CG0.mode() === 'off') return;
+    const _ent = String((opts && opts.entity) || '');
+    if (_ent === 'offers' || (out && out.offer)) {
+      try { D.audit((u && u.username) || 'system', 'credit_gate_no_client', _ent || 'offers', '', { offer: (out && out.offer) || null }); } catch (e) {}
+      throw bad('مش قادرين نحسب الحد الائتماني: مفيش عميل على الطلب. اختار العميل الأول وبعدين احفظ.');
+    }
+    return;
+  }
   const CG = require('./credit-gate');
   let ev = null;
   /* M2: النقلة اللي جوه طلب محجوز مش بتتحسب مرتين على الحد */
@@ -2907,7 +2918,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
       if (_tr) { const _g = require('./truckauthority').gateFor(u, _tr); if (!_g.ok) throw forbid(_g.reason); }
     }
     reqPlaces(e, out);
-    if (e === 'offers' || e === 'operations') creditGate(u, out, b, bad);   // credit-gate: عرض ونقلة
+    if (e === 'offers' || e === 'operations') creditGate(u, out, b, bad, { entity: e });   // credit-gate: عرض ونقلة
     const ntl = e === 'trucks' ? newTrailerFor(b, u, full) : null; let custOut = null, custCode = null;
     const code = D.tx(() => { if (ntl) out.trailer = D.insert('trailers', ntl, u.username); const c = D.insert(e, out, u.username); if (after) after(c);
       // 2026-12-15 18:20 (main): تثبيت سماحية الميزان جوّه نفس معاملة الإنشاء — فشله يوقف الإنشاء (rollback)، مش يتسجل ويكمّل
