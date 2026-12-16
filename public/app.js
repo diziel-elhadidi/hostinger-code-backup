@@ -1459,6 +1459,7 @@ async function route() {
           const e = num(r.current.empty_kg, 'الفارغ كجم');
           const ax = num(r.current.axles, 'المحاور');
           const ac = h('input', { placeholder: 'تركيبة المحاور (A01)', value: r.current.axle_config || '', style: 'width:150px' });
+          const lx = h('input', { type: 'date', title: 'انتهاء رخصة العربية', value: r.current.license_exp || '', style: 'width:150px' });
           const exp = h('span', { class: 'muted' }, r.expected && r.expected.gross_kg ? 'الحد المتوقع للنوع: ' + r.expected.gross_kg + ' كجم' + (r.expected.empty_kg ? ' · الفارغ المعتاد ' + r.expected.empty_kg : '') + (r.expected.needs_confirm ? ' (محتاج تأكيد)' : '') : 'مفيش رقم متوقع للنوع ده');
           const save = h('button', { class: 'btn sm', onclick: async () => {
             const body = {};
@@ -1467,6 +1468,7 @@ async function route() {
             if (e.value !== '') body.empty_kg = +e.value;
             if (ax.value !== '') body.axles = +ax.value;
             if (ac.value.trim()) body.axle_config = ac.value.trim();
+            if (lx.value) body.license_exp = lx.value;
             try { const res = await api('trucks/' + encodeURIComponent(r.code) + '/license', { method: 'POST', body: body }); toast('اتحفظ ' + r.code + (res.warnings && res.warnings.length ? ' — ' + res.warnings.map((w) => w.ar).join(' · ') : '')); draw(); } catch (err) { toast(tr(err.message), true); }
           } }, 'حفظ');
           const docIn = h('input', { type: 'file', accept: '.jpg,.jpeg,.png,.webp,.heic,.pdf', style: 'display:none', onchange: async () => {
@@ -1483,7 +1485,7 @@ async function route() {
           } }, 'اعتماد') : null;
           return h('div', { class: 'card', style: 'margin:8px 0;padding:8px' },
             h('div', {}, h('b', {}, r.plate || r.code), ' ', h('small', { class: 'muted', dir: 'ltr' }, r.code), ' · ', r.owner_name || 'بلا مالك', ' · ', h('span', { class: 'muted' }, r.trips + ' نقلة'), ' ', stBadge(r.status_code, r.status_label), ' ', r.approved ? h('span', { class: 'chip' }, 'معتمد') : null),
-            h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px' }, sel, g, e, ax, ac, save, appr, docBtn, docIn),
+            h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px' }, sel, g, e, ax, ac, lx, save, appr, docBtn, docIn),
             h('div', { style: 'margin-top:4px' }, exp),
             (r.missing_fields && r.missing_fields.length ? h('div', { class: 'muted' }, 'الناقص: ' + r.missing_fields.map((f) => f.label.ar).join('، ')) : null));
         }));
