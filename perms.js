@@ -4,7 +4,8 @@
 // الشاشة اللي مش في الجدول = مقفولة، وبتظهر في تقرير «شاشات غير مسجلة» بدل ما تختفي بصمت.
 const D = require('./db');
 
-const ACTIONS = ['view', 'edit', 'approve'];
+const ACTIONS = ['view', 'edit', 'approve'];   // دول اللي «*» بيتفك ليهم
+const GRANTABLE = [...ACTIONS, 'create'];           // create بتتمنح بالاسم بس — مش جوه «*»
 
 function ensure() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS perm_grant (
@@ -45,7 +46,7 @@ function grant({ actor, username, screen, action, to_at, reason }) {
   if (!isOwner(actor)) { const e = new Error('منح الصلاحيات بإيد المالك وحده.'); e.status = 403; e.code = 'PERM_OWNER_ONLY'; throw e; }
   const un = String(username || '').trim().toLowerCase(); if (!un) { const e = new Error('الحساب مطلوب'); e.status = 400; throw e; }
   const sc = String(screen || '').trim(); if (!sc) { const e = new Error('الشاشة مطلوبة'); e.status = 400; throw e; }
-  const act = ACTIONS.includes(String(action || '').toLowerCase()) ? String(action).toLowerCase() : '*';
+  const act = GRANTABLE.includes(String(action || '').toLowerCase()) ? String(action).toLowerCase() : '*';
   D.db.prepare('UPDATE perm_grant SET revoked_at=? WHERE revoked_at IS NULL AND kind=? AND lower(username)=? AND screen=? AND action=?')
     .run(new Date().toISOString(), 'delegate', un, sc, act);
   D.db.prepare(`INSERT INTO perm_grant(kind,username,screen,action,from_at,to_at,granted_by,granted_at,reason)
