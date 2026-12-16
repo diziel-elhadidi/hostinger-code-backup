@@ -140,7 +140,11 @@ const EXTRULES = {   // ملكية الطرف لحسابات البوابة — 
   leads() { return false; },
   offers(x, u) { return canSeeOfferAsParty(u, x); },
   operations(x, u) { return opMine(x, ownParty(u)); },
-  trucks(x, u) { const p = ownParty(u); return !!p && (x.supplier === p || require('./linking').ownsTruck(x.code, p)); },   // 2026-12-15: الملكية من مصدر واحد
+  trucks(x, u) {   // قرار 154711084 #8 (2026-12-16): الوكيل يشوف عربيات الأطراف اللي وكيلها بس — partiesOf فيها طرفه + الملاك المفوَّضين عليه
+    const ps = partiesOf(u); if (!ps.size) return false;
+    for (const p of ps) if (x.supplier === p || require('./linking').ownsTruck(x.code, p)) return true;
+    return false;
+  },   // 2026-12-15: الملكية من مصدر واحد
   trailers(x, u) { return [x.supplier, x.owner].includes(ownParty(u)); },
   drivers(x, u) { return [String(x.code), x.supplier].includes(ownParty(u)); },
   custody(x, u) { return x.party === ownParty(u); },
