@@ -171,8 +171,8 @@ async function smoke() {
     if (u) {
       const tok = require('crypto').randomBytes(24).toString('hex');
       D.db.prepare('INSERT INTO sessions(token,user_id,expires,created,last_seen,demo) VALUES(?,?,?,?,?,0)')
-        .run(tok, u.id, Date.now() + 10 * 60 * 1000, new Date().toISOString(), new Date().toISOString());
-      probe = { token: tok, user: u.username };
+        .run(D.th(tok), u.id, Date.now() + 10 * 60 * 1000, new Date().toISOString(), new Date().toISOString());
+      probe = { token: D.th(tok), user: u.username };
       for (const u2 of ['/api/operations', '/api/drivers', '/api/trucks', '/api/parties', '/api/me']) res.push(await httpProbe(base + u2, 'sid=' + tok));
     }
   } catch (e) { res.push({ url: 'probe-session', code: 0, sample: 'session: ' + e.message }); }
