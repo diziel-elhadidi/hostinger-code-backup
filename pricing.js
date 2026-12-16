@@ -417,14 +417,11 @@ function demurrageDefaultsText(cfg) {
 
 // حمولة العربية: من إعدادات «الحد الأدنى للفوترة» لكل نوع، وإلا الوزن الأساسي للجدول
 function capKey(s) { return String(s || '').trim().toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' '); }
-function capacityOf(cfg, label) {
-  const k = capKey(label);
-  const pick = (map) => { for (const key of Object.keys(map || {})) if (k && capKey(key) === k) { const n = +map[key]; if (Number.isFinite(n) && n > 0) return n; } return 0; };
-  // 2026-12-10 (محمد): الترتيب — الحمل المسموح من إعداد التسعير، وإلا الحد الأدنى للفوترة، وإلا الوزن الأساسي للجدول
-  const fromCfg = pick((cfg || {}).truck_cap); if (fromCfg > 0) return fromCfg;
-  let map = {}; try { const v = D.getSettings().truck_type_min_tons; if (v && typeof v === 'object') map = v; } catch (e) {}
-  const fromMin = pick(map); if (fromMin > 0) return fromMin;
-  const b = +((cfg || {}).base_tons); return b > 0 ? b : 30;
+function capacityOf(cfg, label, opts) {
+  // H11 (قرار main 2026-12-16): مصدر واحد للحمل — نوع العربية من truckcap.js. مفيش override من الإعدادات ولا base_tons.
+  // النوع المش مسعّر (رأس · نقل ربع) أو المجهول بيرجع 0، والنداء بيرفض.
+  const cap = require('./truckcap').capacityTon(label, opts || null);
+  return cap > 0 ? cap : 0;
 }
 
 // ---------- الحساب ----------
@@ -440,14 +437,20 @@ function quote(cfg, input, bad) {
   const choices = input.choices && typeof input.choices === 'object' ? input.choices : {};
   // 2026-12-10: نقدر نبعت نوع العربية بالاسم (من شاشة النقلة) بدل رقم الاختيار — نفس النتيجة، والواجهة متبعتش أرقام
   if (input.truck_type && choices.truck === undefined) { const _tf0 = (cfg.factors || []).find(f => f.id === 'truck'); const _nm0 = (x) => String(x || '').trim();
-    const _ix0 = _tf0 ? (_tf0.options || []).findIndex(o => _nm0(o.label) === _nm0(input.truck_type)) : -1; if (_ix0 >= 0) choices.truck = _ix0; }
+    const _ix0 = _tf0 ? (_tf0.options || []).findIndex(o => _nm0(o.label) === _nm0(input.truck_type)) : -1;
+    if (_ix0 < 0) throw bad('نوع العربية «' + String(input.truck_type) + '» مش في قائمة التسعير — اختار نوع مسعّر من القائمة.');
+    choices.truck = _ix0; }
   const picked = {}; let special = null;
   for (const f of cfg.factors || []) { let ix = 0; if (f.ask && choices[f.id] !== undefined) { ix = Math.trunc(+choices[f.id]); if (!(ix >= 0 && ix < f.options.length)) throw bad(`${f.name}: اختيار غير صحيح`); } picked[f.id] = ix; const o = f.options[ix]; if (o && o.off) throw bad(`${f.name}: «${o.label}» مش متاح دلوقتي — اختار نوع تاني`); if (o.mode && !special) special = o; }
   const _tkf = (cfg.factors || []).find(f => f.id === 'truck') || {}; const _tLabel = _tkf.options ? String((_tkf.options[picked.truck] || {}).label || '') : '';
-  const cap = capacityOf(cfg, _tLabel); const trucks = cap > 0 ? Math.max(1, Math.ceil(tons / cap)) : 1;
+  let _rated = 0;
+  if (input.truck) { try { const _tr0 = D.getRow('trucks', String(input.truck)); _rated = require('./truckcap').ratedOf(_tr0); } catch (e) {} }
+  const cap = _rated > 0 ? _rated : capacityOf(cfg, _tLabel);
+  if (!(cap > 0)) throw bad('نوع العربية «' + String(_tLabel || input.truck_type || input.truck || '') + '» مش مسعّر — اختار نوع من القائمة المسعّرة.');
+  const trucks = Math.max(1, Math.ceil(tons / cap));
   // 2026-12-10 (Main): الحمولة المرخصة للعربية نفسها (لو النقلة متعينة على عربية) هي المرجع الأول للتنبيه — أدق من أي جدول
   let _licTons = 0, _licCode = '';
-  if (input.truck) { try { const _tr = D.getRow('trucks', String(input.truck)); if (_tr && +_tr.tons > 0) { _licTons = +_tr.tons; _licCode = String(_tr.code || input.truck); } } catch (e) {} }   // 2026-12-09: حمولة أكبر من العربية = أكتر من عربية
+  if (input.truck) { try { const _tr = D.getRow('trucks', String(input.truck)); const _capT = require('./truckcap').ratedOf(_tr); if (_capT > 0) { _licTons = _capT; _licCode = String(_tr.code || input.truck); } } catch (e) {} }   // 2026-12-09: حمولة أكبر من العربية = أكتر من عربية
   if (special && special.mode === 'ask') return { from, to, km: kmIn, km_charged: km, km_exact: exact, km_auto: auto, tons, on_request: true, label: special.label, picked, note: 'السعر بيتحدد بعد معاينة الحمولة والطريق. ابعتلنا التفاصيل على واتساب وهنرد عليك بسرعة.' };
   let prev = 0, perTon = 0, price, base; const slabs = [];
   if (special && special.mode === 'm3') { const m3 = r2(tons / special.density); if (m3 > special.cap) throw bad(`الحمولة (${m3} متر مكعب تقريباً) أكبر من سعة ${special.label} (${special.cap} متر = حوالي ${r2(special.cap * special.density)} طن). اختار عربية أكبر أو قسّمها على أكتر من نقلة.`);
