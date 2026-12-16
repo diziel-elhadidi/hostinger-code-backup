@@ -244,19 +244,28 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (p[1] === 'shipments' && method === 'POST' && !p[2]) {
       const k = kauth('write:shipments'); if (k.side !== 'client') throw new HttpErr(403, 'إنشاء الشحنات لمفاتيح العملاء بس في v1');
       const idem = clip(req.headers['idempotency-key'], 120); if (!idem) throw bad('هيدر Idempotency-Key مطلوب لأي عملية إنشاء.');
-      const prev = D.db.prepare('SELECT response FROM api_idem WHERE key_id=? AND idem_key=?').get(k.id, idem);
-      if (prev) return done(200, JSON.parse(prev.response), { 'X-Idempotent-Replay': '1' }), true;
+      /* M3: الرد المحفوظ بيرجع ٢٠٠ بس لو العملية خلصت فعلًا. الحجز اللي لسه شغال بيرجع ٤٠٩، والحجز الميت بيتاخد بدل منه */
+      const IDEM_STALE_MS = 120000;
+      const prev = D.db.prepare('SELECT response, at FROM api_idem WHERE key_id=? AND idem_key=?').get(k.id, idem);
+      if (prev) {
+        let j = null; try { j = JSON.parse(prev.response); } catch (e) { j = null; }
+        if (j && !j.pending) return done(200, j, { 'X-Idempotent-Replay': '1' }), true;
+        const atMs = Date.parse(String(prev.at || ''));
+        if (j && Number.isFinite(atMs) && Date.now() - atMs < IDEM_STALE_MS) throw new HttpErr(409, 'طلب تاني بنفس Idempotency-Key لسه بيتنفذ — استنى واستعلم بنفس المفتاح.');
+        D.db.prepare('DELETE FROM api_idem WHERE key_id=? AND idem_key=? AND response=?').run(k.id, idem, prev.response);
+      }
+      const dropIdem = () => { try { D.db.prepare('DELETE FROM api_idem WHERE key_id=? AND idem_key=? AND response=?').run(k.id, idem, '{"pending":true}'); } catch (e0) { } };
       /* M3 (قرار main): حجز المفتاح قبل الإنشاء — طلبين متزامنين بنفس المفتاح: واحد بس بيكمّل، والتاني بيرجع نفس الرد */
       try { D.db.prepare('INSERT INTO api_idem(key_id,idem_key,endpoint,response,at) VALUES(?,?,?,?,?)').run(k.id, idem, endpoint, '{"pending":true}', D.now()); }
       catch (e) { const p2 = D.db.prepare('SELECT response FROM api_idem WHERE key_id=? AND idem_key=?').get(k.id, idem); if (p2) { let j = null; try { j = JSON.parse(p2.response); } catch (e2) { j = null; } if (j && !j.pending) return done(200, j, { 'X-Idempotent-Replay': '1' }), true; } throw new HttpErr(409, 'طلب تاني بنفس Idempotency-Key لسه بيتنفذ — استنى واستعلم بنفس المفتاح.'); }
-      const b = await readBody(req, 50000);
+      let b = null; try { b = await readBody(req, 50000); } catch (e) { dropIdem(); throw e; }
       const from = clip(b.from_place, 80), to = clip(b.to_place, 80);
-      if (from.length < 2 || to.length < 2) throw bad('اكتب نقطة التحميل ووجهة التسليم.');
-      const tons = b.tons == null || b.tons === '' ? null : +b.tons; if (tons !== null && !(tons > 0 && tons < 1000)) throw bad('الحمولة بالطن: رقم صحيح.');
+      if (from.length < 2 || to.length < 2) { dropIdem(); throw bad('اكتب نقطة التحميل ووجهة التسليم.'); }
+      const tons = b.tons == null || b.tons === '' ? null : +b.tons; if (tons !== null && !(tons > 0 && tons < 1000)) { dropIdem(); throw bad('الحمولة بالطن: رقم صحيح.'); }
       const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.start_date || '')) ? b.start_date : D.now().slice(0, 10);
       /* M2ب (قرار main): الشحنة بتتسعّر بـpricing.quote — القيمة دي هي اللي بوابة الائتمان بتقارنها. تسعير فاشل = رفض بسبب واضح، مفيش شحنة بقيمة مجهولة. */
       const truckType = clip(b.truck_type, 60);
-      if (!truckType) throw bad('اكتب نوع العربية (truck_type) — التسعير بيحتاجه.');
+      if (!truckType) { dropIdem(); throw bad('اكتب نوع العربية (truck_type) — التسعير بيحتاجه.'); }
       let _q = null;
       try { const PR = require('./pricing'); _q = PR.quote(PR.get(), { from: from, to: to, tons: tons || 0, truck_type: truckType }, (m) => { throw new Error(m); }); }
       catch (e) { try { D.db.prepare('DELETE FROM api_idem WHERE key_id=? AND idem_key=?').run(k.id, idem); } catch (e0) { } throw new HttpErr(422, 'مش قادر أسعّر الشحنة: ' + ((e && e.message) || 'سبب غير معروف')); }
@@ -303,7 +312,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         }), 'immediate');
       } catch (e) {
         if (e.creditAudit) { try { D.audit('api:' + k.name, 'credit_block', 'parties', k.party, e.creditAudit); } catch (e0) { } }
-        D.db.prepare('DELETE FROM api_idem WHERE key_id=? AND idem_key=? AND response=?').run(k.id, idem, '{"pending":true}');
+        dropIdem();
         if (e.status >= 400 && e.status < 600 && !(e instanceof HttpErr)) throw new HttpErr(e.status, e.message);
         throw e;
       }
