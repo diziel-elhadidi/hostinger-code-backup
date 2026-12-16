@@ -76,7 +76,7 @@ function view(q, c, u, now) {
   return r;
 }
 const supHead = (f) => Object.assign(offerHead(f, null), { det_terms: f.det_terms_s || '', det_rate_s: f.det_rate_s ?? null });   // رسالة الطلب للمورد: الشرط وسعر يوم العطلة للمورد
-const offerHead = (f, u) => { const o = { code: f.code, from_place: f.from_place || '', to_place: f.to_place || '', cargo: f.cargo || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, status: f.status, client_name: f.client_name || '', date: f.date, market: f.market === 'نعم', det_terms: f.det_terms || '', calc: f.calc || '', calc_terms: f.calc_terms || '', unit: f.unit || 'طن', unit_review: f.unit_review ? true : false   /* 2026-12-13: الوحدة مع السعر في العرض */, currency: K.curOf(f.currency), s_currency: K.curOf(f.s_currency) }; if (u && seeC(u)) { o.price = f.price ?? null; o.unit_price = f.unit_price ?? null; o.commission = commOf(f); o.det_rate = f.det_rate ?? null; } if (u && seeS(u)) { o.det_rate_s = f.det_rate_s ?? null; o.det_terms_s = f.det_terms_s || ''; } return o; };
+const offerHead = (f, u) => { const o = { pa: (() => { try { return require('./priceapprove').stateOf(f); } catch (e) { return null; } })(), code: f.code, from_place: f.from_place || '', to_place: f.to_place || '', cargo: f.cargo || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, status: f.status, client_name: f.client_name || '', date: f.date, market: f.market === 'نعم', det_terms: f.det_terms || '', calc: f.calc || '', calc_terms: f.calc_terms || '', unit: f.unit || 'طن', unit_review: f.unit_review ? true : false   /* 2026-12-13: الوحدة مع السعر في العرض */, currency: K.curOf(f.currency), s_currency: K.curOf(f.s_currency) }; if (u && seeC(u)) { o.price = f.price ?? null; o.unit_price = f.unit_price ?? null; o.commission = commOf(f); o.det_rate = f.det_rate ?? null; } if (u && seeS(u)) { o.det_rate_s = f.det_rate_s ?? null; o.det_terms_s = f.det_terms_s || ''; } return o; };
 
 function summary(rows, of_, u, now) {
   const live = rows.filter(q => q.status !== ST.void); const priced = live.filter(q => PRICED.includes(q.status) && q.price != null); const acc = live.filter(q => q.status === ST.accepted); const market = !!of_ && of_.market === 'نعم';
@@ -121,7 +121,12 @@ function count(u) { if (!READERS.includes(u.role)) return 0; const now = D.now()
   const SCq = require('./scope'); const cq = K.computeAll(); let n = 0; for (const [code, qs] of byOf) { if (!SCq.see('offers', cq.maps.off.get(code), u, cq)) continue; const dec = !mk.has(code) && qs.some(q => q.status === ST.replied) && !qs.some(q => q.status === ST.accepted); if (dec || qs.some(q => isLate(q, now)) || qs.some(q => q.status === ST.withdrawn && !q.client_notified_at)) n++; } return n; }
 
 function offerOrThrow(c, code, bad, nf) { const f = c.maps.off.get(code); if (!f) throw nf('الطلب غير موجود'); if (!AP.isApproved(f)) throw bad(`الطلب ${f.code} لسه مستني موافقة الإدارة`); if (OFFER_CLOSED.includes(f.status)) throw bad(`الطلب ${f.code} ${f.status} ولا يقبل عروض أسعار`); return f; }
-const okSupplier = (sp) => !!sp && sp.type === 'مورد' && AP.isApproved(sp) && sp.status !== 'غير نشط';
+// A1 (قرار محمد 2026-12-16): الملاك بيدخلوا بركة عروض الأسعار زي الموردين — التسعير على الطلب لكل طرف، قبل أي عربية.
+const OWNER_TYPE = 'مالك فرد';
+const okSupplier = (sp) => !!sp && (sp.type === 'مورد' || sp.type === OWNER_TYPE) && AP.isApproved(sp) && sp.status !== 'غير نشط';
+const ownsTruckRow = (t, code) => !!t && (String(t.owner1 || '') === String(code) || String(t.owner2 || '') === String(code));
+// مين بيتنشر له الطلب: المالك بعربية مطابقة للطلب، والمورد بعربية متاحة (سلوك الموردين زي ما هو).
+const publishPool = (list) => (list || []).filter(s => (s.owner ? s.matched_trucks > 0 : (s.trucks_free > 0 || s.trucks > 0)));
 
 function candidates(code, u, bad, nf) {
   const c = K.computeAll(); const f = offerOrThrow(c, code, bad, nf); const now = D.now(); const rows = all(); const mine = new Map(rows.filter(q => q.offer === code && q.status !== ST.void).map(q => [q.supplier, q.status]));
@@ -130,15 +135,15 @@ function candidates(code, u, bad, nf) {
   const busy = new Set(c.R.operations.filter(o => ['جاري التنفيذ', 'تم التحميل', 'في الطريق'].includes(o.status)).map(o => o.truck));
   const reqTons = K.N(f.tons);
   const out = c.R.parties.filter(okSupplier).map(sp => {
-    const trucks = c.R.trucks.filter(t => t.supplier === sp.code && AP.isApproved(t) && !['في صيانة', 'خارج الخدمة'].includes(t.status));
+    const trucks = c.R.trucks.filter(t => (t.supplier === sp.code || ownsTruckRow(t, sp.code)) && AP.isApproved(t) && !['في صيانة', 'خارج الخدمة'].includes(t.status));
     const free = trucks.filter(t => !busy.has(t.code) && t.license_status !== 'منتهي');
     const matched = free.filter(t => !reqTons || !K.N(t.tons) || K.N(t.tons) >= reqTons);
-    const ops = c.R.operations.filter(o => o.supplier === sp.code && o.status !== 'ملغاة');
+    const ops = c.R.operations.filter(o => o.status !== 'ملغاة' && (o.supplier === sp.code || ownsTruckRow(c.maps.trk.get(o.truck), sp.code)));
     const same = ops.filter(o => norm(o.from_place) === from && norm(o.to_place) === to).sort((a, b) => (b.start_date || '').localeCompare(a.start_date || ''));
     const addr = norm(sp.address || '');
     const prox = !!(from && addr && (addr.includes(from) || from.includes(addr)));
     const st = stats.get(sp.code);
-    const r = { code: sp.code, name: sp.name, phone: sp.phone || '', address: sp.address || '', power: sp.power ?? 0, prox, trucks: trucks.length, trucks_free: free.length, matched_trucks: matched.length, trips: ops.length, route_trips: same.length, has_account: acc.has(sp.code), asked: mine.get(sp.code) || null, response_rate: st ? st.response_rate : null, avg_hours: st ? st.avg_hours : null };
+    const r = { code: sp.code, name: sp.name, phone: sp.phone || '', address: sp.address || '', power: sp.power ?? 0, prox, owner: sp.type === OWNER_TYPE, trucks: trucks.length, trucks_free: free.length, matched_trucks: matched.length, trips: ops.length, route_trips: same.length, has_account: acc.has(sp.code), asked: mine.get(sp.code) || null, response_rate: st ? st.response_rate : null, avg_hours: st ? st.avg_hours : null };
     if (seeS(u) && same.length && same[0].supplier_price != null) r.last_route = { total: same[0].supplier_price, date: same[0].start_date }; return r; });
   out.sort((a, b) => (!!a.asked - !!b.asked) || ((b.matched_trucks > 0) - (a.matched_trucks > 0)) || ((b.prox ? 1 : 0) - (a.prox ? 1 : 0)) || ((b.power || 0) - (a.power || 0)) || (b.route_trips - a.route_trips) || (b.trucks_free - a.trucks_free) || (b.trips - a.trips) || a.name.localeCompare(b.name));
   return { offer: offerHead(f, u), suppliers: out, max: MAX_PER_OFFER, publishable: out.filter(x => !x.asked && x.trucks > 0).length };
@@ -252,9 +257,14 @@ function joinMarket(c, code) {
 function forSupplier(c, code, markSeen) {
   try { joinMarket(c, code); } catch (e) { console.error('joinMarket', e.message); }
   const now = D.now(); const rows = D.db.prepare('SELECT * FROM supplier_quotes WHERE supplier=? ORDER BY id DESC LIMIT 80').all(code);
+  // قرار 154711084 (2026-12-16): عروض الملاك تظهر للمالك بعد اعتماد سعر العميل بس — المورد زي ما هو.
+  const _par5 = (() => { try { return c.maps.par.get(code); } catch (e) { return null; } })();
+  const _owner5 = !!_par5 && String(_par5.type || '') === 'مالك فرد';
+  let _approved5 = null;
+  if (_owner5) { const _PA5 = require('./priceapprove'); _approved5 = new Set(rows.filter(q => { const f = c.maps.off.get(q.offer); return f && _PA5.stateOf(f).approved; }).map(q => q.offer)); }
   if (markSeen && rows.some(q => !q.seen_at && q.status === ST.wait)) D.db.prepare('UPDATE supplier_quotes SET seen_at=? WHERE supplier=? AND seen_at IS NULL AND status=?').run(now, code, ST.wait);
   D.bump();   // D21: كتابة SQL مباشرة لازم تبطل كاش compute
-  return rows.filter(q => q.status !== ST.void || q.replied_at).map(q => { const f = c.maps.off.get(q.offer) || {}; const open = OPEN.includes(q.status) && !OFFER_CLOSED.includes(f.status);
+  return rows.filter(q => (q.status !== ST.void || q.replied_at) && (!_approved5 || _approved5.has(q.offer))).map(q => { const f = c.maps.off.get(q.offer) || {}; const open = OPEN.includes(q.status) && !OFFER_CLOSED.includes(f.status);
     return { code: q.code, currency: K.curOf(f.s_currency), state: S_STATE[q.status] || q.status, status: q.status, open, late: isLate(q, now), requested_at: q.requested_at, deadline: q.deadline || null, from_place: f.from_place || '', to_place: f.to_place || '', cargo: f.cargo || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, note_out: q.note_out || '', det: f.det_terms_s ? { terms: f.det_terms_s, rate: f.det_rate_s ?? null } : null, calc: f.calc_terms ? { terms: f.calc_terms } : null,
       target: open && q.target > 0 ? q.target : null, agreed: !!q.agreed, price: q.price ?? null, basis: q.basis || null, trucks: q.trucks ?? null, take: q.status === ST.accepted ? q.take ?? null : null, available_date: q.available_date || null, valid_until: q.valid_until || null, client_counter: q.client_counter ?? null, counter_at: q.counter_at || null, can_agree: q.status === ST.replied && q.client_counter > 0, note: q.note || '', replied_at: q.replied_at || null, accepted_at: q.accepted_at || null, cancel_until: q.status === ST.accepted ? q.cancel_until || null : null, can_withdraw: q.status === ST.accepted && !!q.cancel_until && q.cancel_until > now }; });
 }
@@ -379,7 +389,15 @@ async function route(ctx) {
     const f = offerOrThrow(c, String(b.offer || ''), bad, nf); if (!String(f.from_place || '').trim() || !String(f.to_place || '').trim()) throw bad('اكتب مكان التحميل والتسليم في الطلب قبل ما تطلب عروض');
     const publish = p[1] === 'publish'; if (publish && !sameCur(f)) throw bad('عملة حساب العميل في الطلب غير عملة حساب المورد. النشر لكل الموردين واختيار العميل من تطبيقه للطلبات اللي بعملة واحدة: اطلب عروض من موردين محددين وسعّر العميل من الطلب.'); const deadline = deadlineOf(b, bad) || new Date(Date.now() + 24 * 3600000).toISOString();   // بند ٣: أي عرض جديد بياخد ميعاد رد افتراضي ٢٤ ساعة
     const target = targetOf(b, bad); const note = String(b.note || '').trim().slice(0, 300); let codes;
-    if (publish) { const ranked = candidates(f.code, u, bad, nf).suppliers.filter(s => s.trucks_free > 0 || s.trucks > 0); codes = ranked.map(s => s.code).slice(0, MAX_PUBLISH); if (!codes.length) throw bad('مفيش موردين معتمدين عندهم شاحنات متاحة للنشر'); }
+    // A1 (قرار محمد 2026-12-16): المالك بيدخل البث بس لو عنده عربية مطابقة للطلب (نفس منطق matched_trucks).
+    // المورد بيفضل على السلوك القديم: عنده أي عربية متاحة = بيتنشر له.
+    if (publish) {
+      // A1 (قرار محمد 2026-12-16): سعر العميل مايتنشرش للملاك قبل موافقة مدير الحساب
+      require('./priceapprove').requireApproved(f, bad);
+      const _pool = publishPool(candidates(f.code, u, bad, nf).suppliers);
+      codes = _pool.map(s => s.code).slice(0, MAX_PUBLISH);
+      if (!codes.length) throw bad('مفيش موردين معتمدين عندهم شاحنات متاحة للنشر');
+    }
     else { codes = [...new Set((Array.isArray(b.suppliers) ? b.suppliers : []).map(String))]; if (!codes.length) throw bad('اختار مورد واحد على الأقل'); const existing = byOffer(f.code).filter(q => q.status !== ST.void);
       if (existing.length + codes.length > MAX_PER_OFFER + existing.filter(q => codes.includes(q.supplier)).length) throw bad(`الحد الأقصى ${MAX_PER_OFFER} مورد للطلب الواحد. استخدم (انشر لكل الموردين) لو عايز أكتر.`);
       for (const sc of codes) if (!okSupplier(c.maps.par.get(sc))) throw bad(`${sc}: مش مورد معتمد ونشط`); }
@@ -448,4 +466,4 @@ function priceGuard(full, of0, S, bad) {
   if (Math.abs(total - ref) > Math.max(ref * 0.01, 100)) throw bad('الإجمالي مش مطابق للعرض: ' + shown + '. لو ده الإجمالي اكتب سعر الوحدة بداله.');
 }
 
-module.exports = { priceGuard, caps, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS };
+module.exports = { okSupplier, publishPool, candidates, priceGuard, caps, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS };

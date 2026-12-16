@@ -56,7 +56,8 @@ function trackSignup(uid, b, req) {
   } catch { /* التتبع ما يوقفش التسجيل */ }
 }
 function createApplicant({ kind, name, phone, username, salt, hash, email, google_sub, contact, address, note, trucks_count, ip, agent, marketing, client_class, supplier_class, ref_code, bad, HttpErr }) {
-  return D.tx(() => {
+    username = String(username == null ? '' : username).trim().toLowerCase();   // 2026-12-16 (main): الاسم يتخزن lowercase عند الإنشاء — الدخول بيطابق lowercase فحروف كبيرة كانت بتقفل الحساب من أول يوم
+return D.tx(() => {
     const uid = Number(D.db.prepare('INSERT INTO users(username,name,role,salt,hash,perms,phone,email,google_sub,active,must_change,created_at) VALUES(?,?,?,?,?,?,?,?,?,1,0,?)').run(username, name, ROLE, salt || null, hash || null, JSON.stringify({ kind }), phone || null, email || null, google_sub || null, D.now()).lastInsertRowid);
     const RF = require('./referral'); RF.myCode(uid);   // 2026-12-11: كود الحساب نفسه بيتولد مع إنشاء الحساب
     if (ref_code) RF.attach(uid, { code: ref_code, kind, phone, ip, bad, HttpErr });   // الكود اللي جاب الحساب بيتحفظ على الحساب نفسه — كود غلط = المعاملة كلها بترجع
@@ -340,4 +341,4 @@ async function route(ctx) {
 function listRow(s) { const docs = docsOf(s.id); return Object.assign(signupView(s), { docs_total: docs.length, docs_uploaded: docs.filter(d => d.stored).length, docs_approved: docs.filter(d => d.status === DOC.ok).length, docs_waiting: docs.filter(d => d.status === DOC.up).length }); }
 const pendingList = () => D.db.prepare('SELECT * FROM signups WHERE status=? ORDER BY id').all(ST.pending).map(listRow);
 
-module.exports = { DEFAULT_DOCS, route, publicRoute, loginBlockReason, phoneNorm, kindOfUser, signupOf, pendingList, ROLE, KINDS, ST, DOC, _setKeyFetcher: (f) => { fetchKeys = f; jwks = { at: 0, keys: [] }; } };
+module.exports = { DEFAULT_DOCS, route, publicRoute, loginBlockReason, phoneNorm, kindOfUser, signupOf, pendingList, createApplicant, ROLE, KINDS, ST, DOC, _setKeyFetcher: (f) => { fetchKeys = f; jwks = { at: 0, keys: [] }; } };

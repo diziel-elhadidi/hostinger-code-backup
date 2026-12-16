@@ -7,7 +7,7 @@ const D = require('./db');
 try { D.db.exec('CREATE TABLE IF NOT EXISTS cargo_trucks (cargo TEXT NOT NULL, truck TEXT NOT NULL, PRIMARY KEY(cargo,truck))'); } catch (e) {}
 
 const READ = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'];
-const WRITE = ['admin', 'executive', 'operations', 'data'];
+const WRITE = ['admin', 'executive', 'operations'];
 
 const SEED_TRAILERS = [
   ['REEFER', 'مبردة', 'Reefer'], ['TANKER', 'صهريج', 'Tanker'], ['OPEN', 'مفتوحة', 'Open'], ['CURTAIN', 'ستائر', 'Curtain-side'],
