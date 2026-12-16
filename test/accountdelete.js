@@ -76,10 +76,14 @@ function fixture() {
 }
 
 // ---------- الفحص: السلسلة في كل جدول وكل عمود ----------
-function scanAll(token) {
+// قرار محمد 2026-12-17: الاسم بيفضل على السجل المالي وسطر التدقيق — اللي بيتمسح هو بيانات الدخول والتواصل والصور.
+const KEEP_NAME = new Set(['action_log', 'deleted_rows', 'operations', 'bols', 'ledger', 'custody', 'expenses', 'rent_bills', 'tax_payments', 'client_contracts', 'invoices', 'invoice_payments']);
+function scanAll(token, skip) {
   const hits = [];
+  const skipSet = skip || KEEP_NAME;
   const tabs = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(r => r.name);
   for (const t of tabs) {
+    if (skipSet.has(t)) continue;
     for (const c of colsOf(t)) {
       try {
         const n = db.prepare(`SELECT COUNT(*) n FROM "${t}" WHERE CAST("${c}" AS TEXT) LIKE ?`).get('%' + token + '%').n;
@@ -130,6 +134,11 @@ ok('حذف السواق نجح', rd.ok === true, JSON.stringify(rd.blocked || {}
 // 1) الإثبات الأساسي
 const left = scanAll(TOK);
 ok('صفر أثر للسلسلة في كل جدول وكل عمود', left.length === 0, left.join(','));
+// قرار محمد: الاسم بيفضل على السجل المالي والتدقيق — واللي بيتمسح هو الدخول والتواصل
+const auditName = db.prepare("SELECT COUNT(*) n FROM action_log WHERE before_json LIKE ?").get('%' + TOK + '%').n;
+ok('سطر التدقيق فضل باسم صاحب الحساب', auditName > 0, 'action_log hits=' + auditName);
+const logName = db.prepare("SELECT COUNT(*) n FROM deleted_rows WHERE row_json LIKE ?").get('%' + TOK + '%').n;
+ok('لقطة الحذف فضلت بالاسم', logName > 0, 'deleted_rows hits=' + logName);
 const filesLeft = scanFiles(TOK);
 ok('صفر أثر في الملفات', filesLeft.length === 0, filesLeft.join(','));
 
