@@ -73,8 +73,11 @@ function sha256Of(full) {
 }
 function diskState(r) {
   if (!r) return { ok: false, why: 'no_build' };
-  const full = fullOf(r.file_path);
+  let full = fullOf(r.file_path);
   if (!full.startsWith(PUB)) return { ok: false, why: 'bad_path' };
+  // 2026-12-16: الملفات القديمة اسمها فيه '+' قبل رقم البيلد. السجل بقى بـ'-'، وده بيرجّع
+  // الملف القديم يتحسب موجود (alias) بدل ما الصفحة تخفي زرار التحميل.
+  if (!fs.existsSync(full)) { const alt = full.replace(/-(\d+)\.(apk|aab)$/, '+$1.$2'); if (alt !== full && fs.existsSync(alt)) full = alt; }
   if (!fs.existsSync(full)) return { ok: false, why: 'missing' };
   const st = fs.statSync(full);
   if (r.size_bytes && +r.size_bytes !== st.size) return { ok: false, why: 'size_mismatch', disk_size: st.size, want_size: +r.size_bytes };
