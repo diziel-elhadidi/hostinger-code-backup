@@ -13,7 +13,7 @@ const DEFAULT = {
   },
   bol: {
     view: ['admin', 'executive', 'operations', 'ops_mgr'],
-    create: ['admin', 'executive', 'operations', 'ops_mgr'],
+    issue: ['admin', 'executive', 'operations', 'ops_mgr'],
     manual: ['admin', 'executive', 'ops_mgr'],
     terms: ['admin', 'executive'],
   },
