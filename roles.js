@@ -77,18 +77,38 @@ function isUnknown(u) {
 }
 // H12 (القرار أ): الصلاحيات من الدور الأصلي (role_full) لمدير القسم، والدور المحوَّل (role) للسلوك التشغيلي بس.
 // متحكّم فيه بإعداد perm_by_role_full (الافتراضي مقفول): الباتش يتطبق قبل تمريرة المنح من غير ما يغيّر حاجة، ويتفعّل بعد المنح.
-function gateOn() { try { return require('./db').getSettings().perm_by_role_full === true; } catch (e) { return false; } }
+// allows() بتتنادى لكل صف في شوية أماكن — الإعدادات ومنح الحساب بتتقرا مرة واحدة للطلب (بتتخزن على reqCtx).
+function gateCtx() {
+  let st = null; try { st = require('./db').reqCtx.getStore() || null; } catch (e) {}
+  if (st && st._h12) return st._h12;
+  let s = {}; try { s = require('./db').getSettings() || {}; } catch (e) {}
+  const c = { on: s.perm_by_role_full === true, seeded: s.perm_caps_seeded === true, caps: new Map() };
+  if (st) st._h12 = c;
+  return c;
+}
+function gateOn() { return gateCtx().on; }
 function gateRole(u, on) {
   const v = view(u); if (!v) return '';
   return (v.lead && (on === undefined ? gateOn() : on)) ? clean(v.role_full) : v.role;
 }
-// H12: الحارس الوحيد لصلاحيات الكيانات. مقفول = نفس السلوك القديم. شغّال = مدير القسم بدوره الكامل، والمنحة بتفتح العرض (read) أو التعديل (update) بس — الإنشاء بمنحة create، والحذف مفيش ليه منحة.
+// H12: الحارس الوحيد لصلاحيات الكيانات.
+// الإعداد مقفول، أو المنح لسه ما اتولّدتش (perm_caps_seeded): قوايم meta.js بالدور المحوَّل — سلوك النهاردة.
+// الإعداد شغّال والمنح متولّدة: جدول caps بس — صف للدور (role:<الدور>) أو للحساب. مفيش استثناء للمالك/مدير النظام هنا:
+// القوايم نفسها هي اللي بتقفل عليهم حاجات (زي الحذف)، فالتوليد بينقلها زي ما هي.
+const CAP_OF = { read: 'view', create: 'create', update: 'edit', del: 'delete' };
+function roleKey(v) { const c = clean(v.role_full || v.role); return AMAP.get(c) || c; }
 function allows(u, def, action) {
-  const list = (def && def[action]) || []; const on = gateOn();
-  if (list.includes(gateRole(u, on))) return true;
-  const v = view(u); if (!on || !v || !v.lead) return false;
-  const cap = action === 'read' ? 'view' : action === 'update' ? 'edit' : action === 'create' ? 'create' : null; if (!cap) return false;
+  const v = view(u); if (!v || !def) return false;
+  const g = gateCtx(); if (!g.on || !g.seeded) return (def[action] || []).includes(v.role);
   const E = require('./meta').entities; const k = Object.keys(E).find(x => E[x] === def);
-  return !!k && require('./perms').can(u, k, cap);
+  if (!k || !CAP_OF[action]) return false;
+  const role = 'role:' + roleKey(v), who = String(v.username || '').toLowerCase();
+  let set = g.caps.get(role + '|' + who);
+  if (!set) {
+    set = new Set(require('./db').db.prepare('SELECT cap FROM caps WHERE subject IN (?,?) AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?)')
+      .all(role, who, new Date().toISOString()).map((r) => r.cap));
+    g.caps.set(role + '|' + who, set);
+  }
+  return set.has('screen:' + k + ':' + CAP_OF[action]);
 }
 module.exports = { allows, gateRole, gateOn, normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown };
