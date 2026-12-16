@@ -907,12 +907,12 @@ function printHtmlRaw(bol, copyKey, opts) {
   const TST_BAR = isTestDoc ? '<div class="tst-bar">بيانات اختبار — غير صالحة للشحن</div>' : '';
   const TST_WM = isTestDoc ? '<div class="tst-wm"><span>بيانات اختبار</span></div>' : '';
   const tstify = (h) => isTestDoc ? h.replace('<div class="page" style="', '<div class="page tst" style="').replace(/(<div class="page tst"[^>]*>)/, '$1' + TST_BAR + TST_WM) : h;
-  return `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${esc(bol.bol_no)} — ${esc(C.chip)}</title><style>
+  return `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(bol.bol_no)} — ${esc(C.chip)}</title><style>
   @font-face{font-family:Cairo;src:url('${opts.fontPath || '/fonts'}/Cairo-400-arabic.woff2') format('woff2');font-weight:400}
   @font-face{font-family:Cairo;src:url('${opts.fontPath || '/fonts'}/Cairo-700-arabic.woff2') format('woff2');font-weight:700}
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:Cairo,sans-serif;color:#1f2a44;font-size:10.4px;background:#e8eaf0}
-  .page{width:210mm;height:290mm;background:#fff;border:2.5px solid;border-radius:3mm;margin:6mm auto;padding:0 0 12mm;position:relative;overflow:hidden}
+  .page{width:210mm;height:290mm;background:#fff;border:2.5px solid;border-radius:3mm;margin:6mm auto;padding:0 0 12mm;position:relative;overflow:hidden;-webkit-user-select:none;user-select:none}
   .strip{padding:1.8mm 6mm;font-weight:700;font-size:11.5px;display:flex;justify-content:space-between;align-items:center}
   .strip-note{font-size:10px;font-weight:400}
   .head{display:flex;gap:5mm;padding:2.2mm 6mm;align-items:flex-start}
@@ -961,6 +961,18 @@ function printHtmlRaw(bol, copyKey, opts) {
   .pbar{max-width:210mm;margin:3mm auto 0;display:flex;gap:8px;justify-content:flex-start;direction:rtl}
   .pbar button{background:#1B2A31;color:#fff;border:0;border-radius:6px;padding:9px 16px;font:600 14px system-ui,sans-serif;cursor:pointer}
   .pbar span{align-self:center;color:#555;font:12px system-ui,sans-serif}
+  @media screen{
+    body{-webkit-user-select:none;user-select:none}
+  }
+  @media screen and (max-width:900px){
+    .page{width:auto;height:auto;min-height:0;margin:2mm;border-radius:2mm;padding:0 0 6mm;overflow:visible}
+    .terms{column-count:1}
+    table.t{width:calc(100% - 6mm);margin:1.1mm 3mm}
+    .sec{margin:.85mm 3mm}
+    .p2head{padding:1.3mm 3mm}
+    .foot{position:static;margin:2mm 3mm 0}
+    .pbar{max-width:none;margin:2mm;justify-content:center}
+  }
   @media print{
     body{background:#fff;font-size:9.6px}
     .page{margin:0;border-radius:0;border-width:0}
