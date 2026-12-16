@@ -21,7 +21,7 @@ function view(r, admin) {
   return v;
 }
 function truckAllowed(kind, byCode, t) {
-  if (!t) return false; if (kind === 'owner') return t.supplier === byCode || t.owner1 === byCode || t.owner2 === byCode;
+  if (!t) return false; if (kind === 'owner') return t.supplier === byCode || require('./linking').ownsTruck(t.code, byCode);   // 2026-12-15: الملكية من مصدر واحد
   return require('./links').fleetOf(byCode).includes(t.code);   // عربيات الوكيل الخاصة واللي بيديرها
 }
 function create({ kind, byCode, body, bad, nf }) {

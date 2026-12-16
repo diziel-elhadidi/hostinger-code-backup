@@ -21,6 +21,7 @@ const WHY = {
   license: 'رخصة السواق منتهية أو مش مسجّلة',
   nid: 'الرقم القومي مش مسجّل (14 رقم)',
   face: 'مفيش صورة وش معتمدة — السواق يرفع صورته من مستنداته والأدمن يعتمدها',
+  visa: 'تأشيرة معتمدة سارية مطلوبة للنقل الدولي — السواق يرفعها من مستنداته والأدمن يعتمدها بتاريخ انتهاء',
 };
 // مطابقة الوش الآلية — مؤجلة بقرار محمد. null = مش متاحة؛ البوابة بتعتمد على الصورة المرجعية المعتمدة.
 function faceMatch(_selfieDoc, _refDoc) { return null; }
@@ -36,7 +37,42 @@ function faceDoc(d) {
   if (String(d.face_ref_doc || '').trim() && String(d.face_ref_approved || '').trim()) return { id: d.face_ref_doc, kind: 'legacy' };
   return null;
 }
-function gate(o, c) {
+// 2026-12-16 (قرار محمد عبر Main): التأشيرة توقف بدء النقلة بس — مش إنشاء الطلب ولا إسناد السواق.
+//   النقلة دولية لو النوع «نقل دولي» أو فيه دولة/منفذ جمركي على العرض أو النقلة.
+//   التأشيرة المعتمدة لازم تكون سارية في تاريخ بدء النقلة، وتاريخ الانتهاء لازم يكون مسجّل (من غير تاريخ مفيش إثبات إنها سارية).
+const INTL_TYPE = 'نقل دولي';
+const VISA_KIND = 'تأشيرة';
+function isIntl(o) {
+  if (!o) return false;
+  let f = {};
+  try { if (o.offer) f = D.getRow('offers', String(o.offer)) || {}; } catch (e) { f = {}; }
+  const tt = String(o.trip_type || f.trip_type || '').trim();
+  const country = String(o.country || f.country || '').trim();
+  const port = String(o.customs_port || f.customs_port || '').trim();
+  return tt === INTL_TYPE || !!country || !!port;
+}
+function visaDoc(o) {
+  const drv = String((o && o.driver) || '').trim(); if (!drv) return null;
+  const start = String((o && o.start_date) || '').slice(0, 10);
+  const need = /^\d{4}-\d{2}-\d{2}$/.test(start) ? start : today();
+  try {
+    const rows = D.db.prepare("SELECT id, expiry, review FROM attachments WHERE entity='drivers' AND ref_code=? AND kind=? ORDER BY id DESC").all(drv, VISA_KIND);
+    for (const r of rows) {
+      if (String(r.review || '') !== 'معتمد') continue;
+      const ex = String(r.expiry || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(ex) || ex < need) continue;
+      return r;
+    }
+  } catch (e) { return null; }
+  return null;
+}
+function startCheck(o) {
+  if (!isIntl(o)) return { ok: true, intl: false, why: [] };
+  const v = visaDoc(o);
+  if (v) return { ok: true, intl: true, doc: v.id, expiry: String(v.expiry || '').slice(0, 10), why: [] };
+  return { ok: false, intl: true, why: [WHY.visa] };
+}
+function gate(o, c, opts) {
   const cc = c || require('./compute').computeAll();
   const d = o && o.driver ? cc.maps.drv.get(String(o.driver)) : null;
   const missing = [];
@@ -48,10 +84,11 @@ function gate(o, c) {
     { const NG = require('./nidguard'); const nid = String(d.national_id || '').replace(/\s/g, ''); if (!/^\d{14}$/.test(nid) || (NG.isPh(d) && !NG.allowsPlaceholder())) missing.push('nid'); }   // 2026-12-09: الرقم المؤقت يعدّي على تيست بس
     if (!faceDoc(d)) missing.push('face');
   }
+  if (opts && opts.start && isIntl(o) && !visaDoc(o)) missing.push('visa');
   return { ok: missing.length === 0, missing, why: missing.map((k) => WHY[k]), driver: d || null };
 }
 function assert(o, c) {
-  const g = gate(o, c);
+  const g = gate(o, c, { start: true });
   if (!g.ok) { const e = new Error('النقلة مش هتبدأ قبل التحقق: ' + g.why.join(' · ')); e.status = 400; e.gate = g; throw e; }
   return g;
 }
@@ -80,4 +117,4 @@ function applies(driver) {
   if (!list.length) return true;
   return list.includes(String(driver || ''));
 }
-module.exports = { gate, assert, logStart, faceMatch, applies, cfg, TRIP_ACTIVE, WHY };
+module.exports = { gate, assert, logStart, faceMatch, applies, cfg, TRIP_ACTIVE, WHY, isIntl, visaDoc, startCheck };

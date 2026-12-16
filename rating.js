@@ -3,7 +3,7 @@
 //   العامل اللي مفيش عليه بيانات كفاية بيتشال من المتوسط (مش بيتحسب صفر)، واللي مالوش أي حركة بيفضل من غير تقييم.
 //   العميل : السداد 35 + حجم الشغل 20 + تحويل العروض 15 + الاستمرارية 10 + المشاكل 10 + تعطيل السيارات 10
 //   المورد : الالتزام بالميعاد 30 + القدرة (شاحنات وسائقين جاهزين) 20 + المشاكل 20 + الرد على طلبات الأسعار 15 + إثبات التسليم 15
-//   السائق : الالتزام بالميعاد 35 + المشاكل 25 + الخبرة معانا 15 + إثبات التسليم 15 + الرخصة 10
+//   السائق : الالتزام بالميعاد 35 + المشاكل 25 + الخبرة معانا 15 + إثبات التسليم 15 + الرخصة 7 + تحليل المخدرات 5 (اختياري: بيرفع التوثيق، واللي مش رافعه بيتشال من المتوسط)
 //   GET /api/rating?kind=clients|suppliers|drivers[&code=]
 const M = require('./meta'); const D = require('./db');
 const LABEL = (s) => s == null ? '' : s >= 80 ? 'قوي' : s >= 60 ? 'جيد' : s >= 40 ? 'متوسط' : 'ضعيف';
@@ -28,6 +28,18 @@ function fill(c, h) {
   const trucksBy = new Map(); for (const t of R.trucks) if (t.supplier) (trucksBy.get(t.supplier) || trucksBy.set(t.supplier, []).get(t.supplier)).push(t);
     const onTime = (list) => { const f = list.filter(o => o._fin && o._due && (o.on_time === 'نعم' || o.on_time === 'لا')); return { n: f.length, ok: f.filter(o => o.on_time === 'نعم').length }; };
   const podOf = (list) => { const f = list.filter(o => o._fin && o._due); return { n: f.length, ok: f.filter(o => o._pod > 0).length }; };
+  // 2026-12-16 (قرار محمد عبر Main): تحليل المخدرات اختياري — الشهادة المعتمدة السارية بترفع درجة توثيق السواق،
+  //   واللي مش رافعها العامل بيتشال من المتوسط (مش بيتحسب صفر). شهادة منتهية أو مرفوضة أو من غير تاريخ = مش محسوبة.
+  const drugOk = new Map();
+  try {
+    const t0 = today;
+    for (const r of D.db.prepare("SELECT ref_code, expiry, review FROM attachments WHERE entity='drivers' AND kind='شهادة تحليل مخدرات'").all()) {
+      if (String(r.review || '') !== 'معتمد') continue;
+      const ex = String(r.expiry || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(ex) || ex < t0) continue;
+      const k = String(r.ref_code || ''); if (k && (!drugOk.has(k) || ex > drugOk.get(k))) drugOk.set(k, ex);
+    }
+  } catch (e) {}
   const set = (x, r) => { x.power = r.score; x.power_label = r.label; x._power = r.score == null ? null : r; };
   for (const p of R.parties) {
     const fac = [];
@@ -68,7 +80,8 @@ function fill(c, h) {
 
     const done = mine.filter(o => o._fin).length; fac.push({ k: 'experience', l: 'الخبرة معانا', w: 15, v: steps(done, [[30, 100], [15, 85], [6, 70], [2, 50], [1, 35]]), why: `${done} نقلة مسلّمة` });
     const pd = podOf(mine); if (pd.n) fac.push({ k: 'pod', l: 'إثبات التسليم', w: 15, v: pct(pd.ok, pd.n), why: `إثبات التسليم مرفوع على ${pd.ok} نقلة من ${pd.n}` });
-    fac.push({ k: 'license', l: 'رخصة القيادة', w: 10, v: d.license_status === 'سارية' ? 100 : d.license_status === 'تنتهي قريباً' ? 60 : d.license_status === 'منتهية' ? 0 : 40, why: 'الرخصة: ' + (d.license_status || 'غير مسجل') });
+    fac.push({ k: 'license', l: 'رخصة القيادة', w: 7, v: d.license_status === 'سارية' ? 100 : d.license_status === 'تنتهي قريباً' ? 60 : d.license_status === 'منتهية' ? 0 : 40, why: 'الرخصة: ' + (d.license_status || 'غير مسجل') });
+    if (drugOk.has(String(d.code || ''))) fac.push({ k: 'drug', l: 'تحليل المخدرات', w: 5, v: 100, why: 'شهادة تحليل مخدرات معتمدة سارية حتى ' + drugOk.get(String(d.code || '')) });
     set(d, finish(fac));
   }
 }

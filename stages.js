@@ -29,11 +29,11 @@ function rec(op, stage, o) { o = o || {}; const t = D.now(); const at = o.event_
   D.audit(o.user || 'system', 'stage_event', 'operations', op, { stage, name: NAMES[stage], event_at: at, reason: o.reason || undefined }); }
 // مرحلة الإسناد (٤) بتتسجل أول ما النقلة يبقى عليها عربية وسواق — مش دوسة يدوية
 function ensureAssigned(code) { try {
-  const o = D.db.prepare('SELECT code,driver,truck,assigned_at FROM operations WHERE code=?').get(String(code || '')); if (!o) return false;
+  const o = D.db.prepare('SELECT code,driver,truck,assigned_at,assigned_by FROM operations WHERE code=?').get(String(code || '')); if (!o) return false;
   if (!(String(o.driver || '').trim() && String(o.truck || '').trim())) return false;
   if (has(code, NUM.ASSIGN)) return false;
   if (!has(code, NUM.ACCEPT)) rec(code, NUM.ACCEPT, { user: 'system', role: 'system', approx: 1, reason: 'مكمّلة تلقائياً' });
-  rec(code, NUM.ASSIGN, { user: 'system', role: 'system', event_at: o.assigned_at || undefined, approx: o.assigned_at ? 0 : 1, reason: 'إسناد العربية والسواق' });
+  rec(code, NUM.ASSIGN, { user: o.assigned_by || 'system', role: o.assigned_by ? 'staff' : 'system', event_at: o.assigned_at || undefined, approx: o.assigned_at ? 0 : 1, reason: 'إسناد العربية والسواق' });
   return true;
 } catch (e) { return false; } }
 // تعبئة تقريبية من audit للنقلات القديمة (وقت التسجيل مش الفعلي، معلّمة approx)
@@ -65,6 +65,8 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     ensureAssigned(o.code);
     if (has(o.code, st)) return send(res, 200, { ok: true, dup: true, stages: view(o.code) }), true;
     if (!has(o.code, PREV[st])) throw bad(`لازم تسجّل «${NAMES[PREV[st]]}» الأول.`);
+    // قرار محمد 2026-12-15: مفيش تحميل من غير توقيع السواق على إقرار التضامن (البوابة بإعداد bol_driver_joint_sig_gate)
+    if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); }
     const at = goodTime(b.event_at || new Date().toISOString(), false); if (!at) throw bad('وقت الحدث غير صالح أو أقدم من ساعة. حدّث الصفحة.');
     const to = STATUS_OF[st];
     D.tx(() => {
@@ -86,6 +88,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const back = !!b.event_at; const why = String(b.reason || '').trim(); if (back && why.length < 3) throw bad('اكتب سبب التسجيل بأثر رجعي.');
     const at = b.event_at ? goodTime(b.event_at, true) : new Date().toISOString(); if (!at) throw bad('وقت الحدث غير صالح.');
     if (st !== NUM.ASSIGN && st > 2 && !has(o.code, PREV[st])) throw bad(`لازم «${NAMES[PREV[st]]}» تتسجل الأول.`); if (has(o.code, st)) throw bad('المرحلة دي متسجلة بالفعل.');
+    if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); }
     D.tx(() => rec(o.code, st, { user: u.username, role: u.role, event_at: at, reason: why || null })); D.bump(); return send(res, 200, { ok: true, stages: view(o.code) }), true; }
   return false; }
 module.exports = { route, rec, has, view, backfill, ensureAssigned, stageNoOf, NAMES, NUM, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };

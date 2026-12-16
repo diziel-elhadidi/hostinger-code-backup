@@ -226,7 +226,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (method === 'GET' && p[1] === 'lookups') {
       kauth('read:lookups');
       const S = D.getSettings(); const cargo = D.db.prepare('SELECT code,name_ar,name_en FROM cargo_types WHERE active=1 ORDER BY sort,id').all();
-      return done(200, { operation_statuses: OP_STATUS, offer_statuses: ['جديد', 'قيد التسعير', 'مرسل للعميل', 'تفاوض', 'تم الاتفاق', 'مرفوض', 'ملغي'], truck_types: (S.lists && S.lists.truck_types) || [], cargo_types: cargo, payment_types_client: CLIENT_TX, payment_types_supplier: SUPPLIER_TX }), true;
+      return done(200, { operation_statuses: OP_STATUS, offer_statuses: ['جديد', 'قيد التسعير', 'مرسل للعميل', 'تفاوض', 'تم الاتفاق', 'مرفوض', 'ملغي'], truck_types: (S.lists && S.lists.truck_types) || [], truck_type_specs: (S.lists && S.lists.truck_type_specs) || require('./meta').DEFAULT_LISTS.truck_type_specs || {}, cargo_types: cargo, payment_types_client: CLIENT_TX, payment_types_supplier: SUPPLIER_TX }), true;
     }
 
     if (p[1] === 'shipments' && method === 'GET' && !p[2]) {

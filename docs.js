@@ -32,34 +32,58 @@ function tripsOf(c, who) {   // الرحلات المعتمدة اللي الط�
 }
 
 // القائمة كلها: [{ id, group, kind, name, note, at, size }] مع اسم المجموعة اللي هتظهر في التطبيق
+// اسم المكان من جدول الأماكن (الكود PL-xxx لو لقاه، وإلا القيمة زي ما هي)
+const placeNm = (v) => { const x = String(v || '').trim(); if (!x) return ''; try { const r = D.db.prepare('SELECT name FROM places WHERE code=?').get(x); return (r && r.name) ? String(r.name) : x; } catch (e) { return x; } };
 function listFor(who) {
   const c = K.computeAll(); const out = []; const seen = new Set();
-  const push = (group, list, filter) => { for (const a of list) { if (filter && !filter(a)) continue; if (seen.has(a.id)) continue; seen.add(a.id); out.push({ id: a.id, group, kind: a.kind || KIND.other, name: a.name, note: a.note || '', at: a.created_at, size: a.size || null }); } };
+  const push = (group, list, filter) => { for (const a of list) { if (filter && !filter(a)) continue; if (seen.has(a.id)) continue; seen.add(a.id); out.push({ id: a.id, group, kind: a.kind || KIND.other, name: a.name, note: a.note || '', at: a.created_at, size: a.size || null, entity: a.entity || null, ref_code: a.ref_code || null }); } };   // 2026-12-15: العارض محتاج السجل المرجعي عشان يطبق المصفوفة على القايمة
   const trips = tripsOf(c, who);
   // ملفي أنا
   if (who.kind === 'driver') push('مستنداتي', rows('drivers', [who.code]));
   else push('مستنداتي', rows('parties', [who.code]).filter(a => a.kind !== 'إيصال تحويل من العميل' || who.kind === 'client'));
   // أسطولي (صاحب العربية)
   if (who.kind === 'supplier' || who.kind === 'owner') {
-    const trucks = c.R.trucks.filter(t => who.kind === 'supplier' ? t.supplier === who.code : (t.owner1 === who.code || t.owner2 === who.code));
+    const mineOwnD = require('./linking').ownerTruckSet(who.code);
+    const trucks = c.R.trucks.filter(t => who.kind === 'supplier' ? t.supplier === who.code : mineOwnD.has(t.code));
     for (const t of trucks) push(`العربية ${t.head_plate || t.code}`, rows('trucks', [t.code]));
     const trailers = c.R.trailers.filter(t => t.supplier === who.code || t.owner === who.code || trucks.some(k => k.trailer === t.code));
     for (const t of trailers) push(`المقطورة ${t.plate || t.code}`, rows('trailers', [t.code]));
     const drv = new Set([...(c.maps.supDrivers.get(who.code) || []), ...trips.map(o => o.driver)]);
-    for (const code of drv) { const d = c.maps.drv.get(code); if (d) push(`السواق ${d.name || code}`, rows('drivers', [code]), (a) => !SENSITIVE_DRIVER.includes(a.kind)); }
+    for (const code of drv) { const d = c.maps.drv.get(code); if (d) push('السواق ' + (require('./notifytext').cleanName(d.name || '') || 'سواق'), rows('drivers', [code]), (a) => !SENSITIVE_DRIVER.includes(a.kind)); }
   }
   // رحلاتي
   for (const o of trips.slice(0, 60)) {
-    const label = `رحلة ${o.code} • ${o.from_place || ''} ← ${o.to_place || ''}`;
+    // 2026-12-15 (قرار محمد): النص من الأماكن مش من الكود. الكود في group_code، والنص في group_label {ar,en}.
+    const _from = placeNm(o.from_place), _to = placeNm(o.to_place);
+    const label = 'رحلة ' + (_from || '—') + ' ← ' + (_to || '—');
+    const label_en = 'Trip ' + (_from || '—') + ' → ' + (_to || '—');
+    const groupMeta = { group_code: o.code, group_label: { ar: label, en: label_en } };
     push(label, only(rows('operations', [o.code]), SHIPMENT_KINDS));
     if (who.kind === 'supplier' || who.kind === 'owner') { push(label, rows('trucks', [o.truck])); push(label, rows('trailers', [o.trailer_code || o.trailer])); }   // عربية الرحلة حتى لو مسجّلة على حد تاني
     if (who.kind === 'client' || who.kind === 'driver') {
-      push(label, rows('trucks', [o.truck]), (a) => a.kind === KIND.photo || isVehicleLicense(a));
-      push(label, rows('trailers', [o.trailer_code || o.trailer]), (a) => a.kind === KIND.photo || isVehicleLicense(a));
+      push(label, rows('trucks', [o.truck]), (a) => a.kind === KIND.photo || LIC_KINDS.includes(String(a.kind || '')) || isVehicleLicense(a));
+      push(label, rows('trailers', [o.trailer_code || o.trailer]), (a) => a.kind === KIND.photo || LIC_KINDS.includes(String(a.kind || '')) || isVehicleLicense(a));
     }
-    if (who.kind === 'client' && o.driver) push(label, rows('drivers', [o.driver]), isDriverLicense);
-    if (who.kind === 'driver' && o.offer) push(label, rows('offers', [o.offer]), (a) => a.kind === KIND.photo);   // قرار محمد 2026-12-13: السواق يشوف صور البضاعة اللي العميل صوّرها
+    // 2026-12-15 (قرار محمد): العميل يشوف رخصة السواق والرقم القومي طول الرحلة بس — الفلتر النهائي مصفوفة العارض
+    if (who.kind === 'client' && o.driver) push(label, rows('drivers', [o.driver]), (a) => LIC_KINDS.includes(String(a.kind || '')) || isDriverLicense(a));
+    if (who.kind === 'driver' && o.offer) push(label, rows('offers', [o.offer]), (a) => a.kind === KIND.photo);
+    try {
+      const bls = D.db.prepare("SELECT bol_no, op_code, status, issued_at FROM bols WHERE op_code=? AND status='valid'").all(o.code);
+      for (const b of bls) {
+        if (seen.has('bol:' + b.bol_no)) continue; seen.add('bol:' + b.bol_no);
+        out.push(Object.assign({ id: 'bol:' + b.bol_no, group: label, kind: 'bol', name: 'بوليصة شحن ' + b.bol_no, bol_no: b.bol_no, op_code: b.op_code, date: String(b.issued_at || '').slice(0, 10), url: '/api/portal/bols/' + encodeURIComponent(b.bol_no) + '/print', protected: true }, groupMeta));
+      }
+    } catch (e) { }   // قرار محمد 2026-12-13: السواق يشوف صور البضاعة اللي العميل صوّرها
   }
+  // 2026-12-15 (قرار محمد): كل عنصر في مجموعة رحلة بياخد كود الرحلة والنص {ar,en} — النص من الأماكن مش من الكود
+  const _tripMeta = new Map();
+  for (const o of trips.slice(0, 60)) {
+    const _f = placeNm(o.from_place), _t = placeNm(o.to_place);
+    const _ar = 'رحلة ' + (_f || '—') + ' ← ' + (_t || '—');
+    // 2026-12-15: الشاشة تعرض المسار (من/إلى) مش كود المكان: الاسم من جدول الأماكن، والكود جنبه
+    _tripMeta.set(_ar, { from_place: _f, to_place: _t, from_place_code: String(o.from_place || '').trim() || null, to_place_code: String(o.to_place || '').trim() || null, group_code: o.code, group_label: { ar: _ar, en: 'Trip ' + (_f || '—') + ' → ' + (_t || '—') } });
+  }
+  for (const _it of out) { const _m = _tripMeta.get(_it.group); if (_m) Object.assign(_it, _m); }
   return out;
 }
 
@@ -70,7 +94,7 @@ function visibleDocs(who, u) {
   const list = listFor(who);
   if (!u || u.role === 'admin' || require('./itperms').isOwner(u)) return list;
   const ok = new Set(D.db.prepare("SELECT attachment_id FROM document_access_requests WHERE requester_id=? AND status='approved' AND (expires_at IS NULL OR expires_at>datetime('now'))").all(u.id).map(r => r.attachment_id));
-  return list.filter(a => !LIC_KINDS.includes(String(a.kind || '')) || ok.has(a.id));
+  return list.filter(a => !LIC_KINDS.includes(String(a.kind || '')) || ok.has(a.id) || require('./docacl').canViewDoc(a, u).ok);   // 2026-12-15 (قرار محمد): القايمة تتبع نفس مصفوفة العارض
 }
 
 function partyWho(u) { const PT = require('./portal'); const c = K.computeAll(); const p = c.maps.par.get(u.party); return p ? { kind: PT.kindOf(p), code: p.code } : null; }
@@ -87,14 +111,20 @@ async function route(ctx) {
   if (!who) throw forbid('المستندات لحسابات الأطراف والسواقين');
   // السواق يرفع من رحلته: صور الشحنة، والبوليصة، وإيصالات مصروفات الطريق
   if (method === 'POST' && isDriver && !p[2]) {
-    const TR = require('./track'); if (TR.tooMany('drvdoc|' + u.id, 20)) throw bad('محاولات كتير، استنى دقيقة');
-    const b = await readBody(req, 12e6); const kinds = [KIND.road, KIND.photo, KIND.waybill, KIND.pod]; const kind = kinds.includes(b.kind) ? b.kind : null; if (!kind) throw bad('اختار نوع المستند');
+    const TR = require('./track'); if (TR.tooMany('drvdoc|' + u.id, 60)) { const e = new Error('محاولات كتير على رفع المستندات. استنى دقيقة وجرّب تاني.'); e.status = 429; e.code = 'RATE_LIMITED'; e.en = 'Too many document uploads. Wait a minute and try again.'; throw e; }
+    const b = await readBody(req, 12e6); const kinds = [KIND.road, KIND.photo, KIND.waybill, KIND.pod]; const kind = kinds.includes(b.kind) ? b.kind : null; if (!kind) { const e = bad('اختار نوع المستند. المسموح: ' + kinds.join(' / ')); e.code = 'KIND_NOT_ALLOWED'; e.en = 'Choose a document type. Allowed: Road expenses / Photo / Waybill / Proof of delivery (POD).'; throw e; }
     const o = tripsOf(K.computeAll(), who).find(x => x.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
     if (o._settled) throw bad('حساب الرحلة اتقفل');
-    const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']); const note = String(b.note || '').trim().slice(0, 200);
+    const SRC = require('./imgsrc'); const _sm = SRC.meta(b); SRC.check(kind, _sm.source);
+    const UP = require('./uploads'); UP.checkExt(b.name, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf'], bad); const _sha = UP.hashOfB64(b.data);
+    const _dup = _sha ? UP.findByHash(_sha, o.code) : null;
+    if (_dup && _dup.attachment_id) return send(res, 200, { ok: true, id: _dup.attachment_id, duplicate: true, sha256: _sha, message: 'المستند ده مرفوع قبل كده على نفس النقلة — استخدمنا نفس المرفق.' }), true;
+    const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']); const note = String(b.note || '').trim().slice(0, 200);
+    try { SRC.checkSize(require('node:path').join(EX.FILES_DIR, f.stored), f.size, kind, false); } catch (e) { try { require('node:fs').unlinkSync(require('node:path').join(EX.FILES_DIR, f.stored)); } catch (e2) {} throw e; }
     const amount = kind === KIND.road ? Number(b.amount) : null; const text = [kind === KIND.road && amount > 0 ? `المبلغ ${amount} ج.م` : '', note].filter(Boolean).join(' • ') || 'من تطبيق السائق';
-    const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, kind, f.name, f.mime, f.size, f.stored, text, D.now(), u.username).lastInsertRowid);
-    D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind, note: text }); D.bump();
+    const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,shot_at,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, kind, f.name, f.mime, f.size, f.stored, text, D.now(), u.username, _sm.source, _sm.shot_at, _sm.lat, _sm.lng).lastInsertRowid);
+    try { UP.remember(_sha, o.code, 'operations', o.code, id); D.db.prepare('UPDATE attachments SET sha256=? WHERE id=?').run(_sha, id); } catch (e) {}
+    D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind, note: text, source: _sm.source, sha256: _sha }); D.bump();
     if ([KIND.waybill, KIND.pod, KIND.photo].includes(kind)) {
       const NT = require('./notify');
       NT.safe(() => {
@@ -107,13 +137,13 @@ async function route(ctx) {
             if (ag) ids.add(ag.user_id);
           }
         }
-        NT.notify([...ids], { title: 'مستند جديد على الرحلة', body: `السائق رفع (${kind}) على الرحلة ${o.code}.`, tag: 'doc-' + o.code + '-' + id });
+        NT.notify([...ids], { title: 'مستند جديد على الرحلة', title_en: 'New document on the trip', body: `السائق رفع (${kind}) على الرحلة ${o.code}.`, body_en: `Driver uploaded (${kind}) on trip ${o.code}.`, tag: 'doc-' + o.code + '-' + id });
       });
     }
     return send(res, 200, { ok: true, id }), true;
   }
   if (method === 'POST' && isPortal && !p[2]) {   // 2026-12-06: الطرف يرفع مستند على ملفه هو (بيظهر في «مستنداتي»)
-    const TR = require('./track'); if (TR.tooMany('pdoc|' + u.id, 20)) throw bad('محاولات كتير، استنى دقيقة وجرب تاني');
+    const TR = require('./track'); if (TR.tooMany('pdoc|' + u.id, 60)) { const e = new Error('محاولات كتير على رفع المستندات. استنى دقيقة وجرّب تاني.'); e.status = 429; e.code = 'RATE_LIMITED'; e.en = 'Too many document uploads. Wait a minute and try again.'; throw e; }
     const b = await readBody(req, 9e6);
     // قرار محمد 2026-12-13: صور البضاعة اللي العميل بيصوّرها تتربط بالطلب نفسه (كود الطلب في b.code)، مش بملف الطرف
     const ocode = String(b.code || '').trim().toUpperCase();
@@ -130,7 +160,7 @@ async function route(ctx) {
       if (_already >= 6) throw bad('الحد الأقصى ٦ صور للطلب. امسح صورة قديمة قبل ما ترفع غيرها.');
     }
     if (kind === KIND.photo) { const _raw = String(b.data || ''); const _b64 = _raw.includes(',') ? _raw.slice(_raw.indexOf(',') + 1) : _raw; const _bytes = Math.floor(_b64.length * 3 / 4) - (_b64.endsWith('==') ? 2 : _b64.endsWith('=') ? 1 : 0); if (_bytes > 5 * 1024 * 1024) throw bad('حجم الصورة أكبر من ٥ ميجا. اضغطها قبل الرفع.'); }
-    const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
+    const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']);
     const note = String(b.note || '').trim().slice(0, 200) || 'مرفوع من تطبيق العميل';
     const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run(ent, ref, kind, f.name, f.mime, f.size, f.stored, note, D.now(), u.username).lastInsertRowid);
     D.audit(u.username, 'portal_doc_upload', ent, ref, { id, name: f.name, kind });

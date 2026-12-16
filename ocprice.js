@@ -19,6 +19,14 @@ function applyOnCreate(code) {
   const f = D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(o.offer));
   if (!f || !f.open_contract) { try { D.db.prepare("UPDATE operations SET priced_by='standard' WHERE code=? AND (priced_by IS NULL OR priced_by='')").run(code); } catch (e) {} return null; }
   const OC = require('./opencontracts');
+  // 2026-12-15 (قرار محمد): العقد المقفل بإخطار أو الموقوف مبيتسعرش بالاتفاق — النقلة بترجع للسعر العادي بأثر واضح
+  let ocRow = null;
+  try { ocRow = D.db.prepare('SELECT code,status FROM open_contracts WHERE UPPER(code)=?').get(String(f.open_contract).toUpperCase()); } catch (e) { ocRow = null; }
+  if (!ocRow || ocRow.status !== 'active') {
+    try { D.db.prepare("UPDATE operations SET priced_by='standard' WHERE code=?").run(code); D.bump(); } catch (e) {}
+    try { D.audit('system', 'oc_price_blocked', 'operations', code, { contract: f.open_contract, status: ocRow ? ocRow.status : 'missing' }); } catch (e) {}
+    return { priced_by: 'standard', blocked: true, status: ocRow ? ocRow.status : 'missing' };
+  }
   const rate = OC.rateFor(f.open_contract, { from: f.from_place, to: f.to_place, truck_type: f.truck_type, date: o.start_date || new Date().toISOString().slice(0, 10) });
   if (!rate) {
     try { D.db.prepare("UPDATE operations SET priced_by='standard' WHERE code=?").run(code); D.bump(); } catch (e) {}

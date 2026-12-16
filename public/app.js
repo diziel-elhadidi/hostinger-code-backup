@@ -8622,8 +8622,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const needsLen = () => { let s = ''; try { s = ' ' + String((w.truck_type && w.truck_type.value) || '') + ' ' + String((tDescSel && tDescSel.value) || ''); } catch (e) {} return /جامبو|جابو|ترلة|ترلا|تريلا|براد|مبردة|مبرد|مجمد/.test(s); };   // PH-REQMSG: الطول شرطي — بس للأنواع اللي بيفرق فيها
   const missMsg = (a) => { const veh = a.filter((x) => x === 'طول الشاحنة'), rest = a.filter((x) => x !== 'طول الشاحنة'); let s = 'لازم تكمل: ' + rest.join('، '); if (veh.length) s += (rest.length ? '\n' : '') + 'مطلوب لنوع المركبة المختار: ' + veh.join('، '); return s; };   // PH-REQMSG
   const pdate = h('input', { type: 'text', placeholder: 'يوم/شهر/سنة', inputmode: 'numeric', autocomplete: 'off', maxlength: 10 }), ptime = h('input', { type: 'time' });
-  const isoDate = (v) => { const m = String(v || '').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/); if (!m) return ''; const d = +m[1], mo = +m[2], y = +m[3]; const dt = new Date(Date.UTC(y, mo - 1, d)); return (dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d) ? y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0') : ''; };
-  const whenBox = h('div', { style: 'display:none' }, fld('pickup_date', 'تاريخ التحميل *', pdate, false, 'يوم/شهر/سنة، مثال: 25/12/2026'), fld('pickup_time', 'وقت التحميل *', ptime));   // 2026-12-07 (محمد): تاريخ وبعده ساعة
+  // W13 (2026-12-16): بيقبل يوم/شهر/سنة (و - و .) **و** سنة-شهر-يوم (ISO، 2026-12-18 أو 2026/12/18) وأرقام عربي/هندي، والقيمة اللي بتروح للسيرفر دايمًا ISO. أي صيغة غير مفهومة بترجّع '' والرسالة بتتعرض صريحة.
+  const isoDate = (v) => { const t = String(v || '').trim().replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660).replace(/[\u06f0-\u06f9]/g, (d) => d.charCodeAt(0) - 0x6f0); let y, mo, d; let m = t.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/); if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; } else { m = t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/); if (!m) return ''; d = +m[1]; mo = +m[2]; y = +m[3]; } const dt = new Date(Date.UTC(y, mo - 1, d)); return (dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d) ? y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0') : ''; };
+  const whenBox = h('div', { style: 'display:none' }, fld('pickup_date', 'تاريخ التحميل *', pdate, false, 'يوم/شهر/سنة (25/12/2026) أو 2026-12-25'), fld('pickup_time', 'وقت التحميل *', ptime));   // 2026-12-07 (محمد): تاريخ وبعده ساعة
   const modeSeg = h('div', { class: 'dz-seg2' },
     h('button', { type: 'button', class: 'dz-s2b', 'data-v': 'حجز الآن', onclick: (e) => { e.preventDefault(); mode.value = 'حجز الآن'; mode.onchange(); } }, 'حجز الآن'),
     h('button', { type: 'button', class: 'dz-s2b', 'data-v': 'حجز مسبق', onclick: (e) => { e.preventDefault(); mode.value = 'حجز مسبق'; mode.onchange(); } }, 'حجز مسبق'));   // 2026-12-07 (محمد): اختيار صغير من اتنين
@@ -8961,14 +8962,17 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   creditKind.onchange = () => { const on = !!creditKind.value; creditWrap.style.display = on ? '' : 'none'; penNote.style.display = on ? '' : 'none'; };
   const payBlock = h('div', {},
     h('div', { class: 'dz-sec-h' }, 'الدفع'),
-    h('div', { class: 'grid g2' }, fld('custody_amount', 'قيمة عهدة عند التحميل (ج.م)', custodyIn, false, 'اللي هيتدفع وقت التحميل. سيبها فاضية لو مفيش عهدة.')),
-    h('div', { class: 'grid g2' }, fld('settle_amount', 'التصفية عند التفريغ (ج.م)', settleIn, false, 'اللي اتدفع فعلاً عند التفريغ — ممكن يساوي الباقي أو أقل.')),
+// W11/A4 (2026-12-16): الحقل اتشال من الفورم بقرار محمد — السيرفر بيرفضه (بند A4). يترجع لما السيرفر يقبله.
+//     h('div', { class: 'grid g2' }, fld('custody_amount', 'قيمة عهدة عند التحميل (ج.م)', custodyIn, false, 'اللي هيتدفع وقت التحميل. سيبها فاضية لو مفيش عهدة.')),
+// W11/A4 (2026-12-16): الحقل اتشال من الفورم بقرار محمد — السيرفر بيرفضه (بند A4). يترجع لما السيرفر يقبله.
+//     h('div', { class: 'grid g2' }, fld('settle_amount', 'التصفية عند التفريغ (ج.م)', settleIn, false, 'اللي اتدفع فعلاً عند التفريغ — ممكن يساوي الباقي أو أقل.')),
     h('div', { class: 'grid g2' },
       h('div', { class: 'field' }, h('label', {}, 'إجمالي عند التحميل'), payLoadEl),
       h('div', { class: 'field' }, h('label', {}, 'الباقي عند التفريغ'), payRestEl)),
     payExpEl,
     h('div', { style: 'font-size:12px;line-height:1.6;margin:2px 0 8px;color:#5b6b7b;background:rgba(11,34,64,.05);border-radius:8px;padding:7px 9px' }, 'قاعدة النقل المحلي: التصفية قبل تفريغ الشحنة، وبعد تسليم ما يفيد أن البضاعة سليمة.'),
-    fld('pay_notes', 'ملاحظات الدفع', payNotesIn, true),
+// W11/A4 (2026-12-16): الحقل اتشال من الفورم بقرار محمد — السيرفر بيرفضه (بند A4). يترجع لما السيرفر يقبله.
+//     fld('pay_notes', 'ملاحظات الدفع', payNotesIn, true),
     null);   // 2026-12-07 (محمد — 74545392): الآجل/القسط وميعاد الصرف اتنقلوا للستاف بس
   custodyIn.addEventListener('input', paintPay); settleIn.addEventListener('input', paintPay); counterIn.addEventListener('input', paintPay);
   const _payTick = setInterval(() => { if (!document.body.contains(payBlock)) { clearInterval(_payTick); return; } paintPay(); }, 1200);
@@ -9268,7 +9272,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const miss = [];
     if (n === 1) {
       if (!modePicked()) miss.push('الميعاد');   // PH-REQMSG
-      if (mode.value === 'حجز مسبق') { if (!pdate.value) miss.push('تاريخ التحميل'); else if (!isoDate(pdate.value)) miss.push('تاريخ التحميل (يوم/شهر/سنة)'); if (!ptime.value) miss.push('وقت التحميل'); }
+      if (mode.value === 'حجز مسبق') { if (!pdate.value) miss.push('تاريخ التحميل'); else if (!isoDate(pdate.value)) miss.push('تاريخ التحميل مش مفهوم — اكتبه يوم/شهر/سنة (25/12/2026) أو 2026-12-25'); if (!ptime.value) miss.push('وقت التحميل'); }
       if (!w.truck_type.value) miss.push('محلي/دولي ونوع الشاحنة');
       for (const f of TYPE_FIELDS(tDescSel && tDescSel.value)) if (f.req && !tfVal(f)) miss.push(String(f.l).replace(' *', ''));
       if (!w.truck_desc.value.trim()) miss.push('وصف الشاحنة');
@@ -9315,7 +9319,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const back = () => { step--; snapshot(); render(); const mbx = modalEl && modalEl.querySelector('.modal-b'); if (mbx) mbx.scrollTop = 0; };
   const send = async () => {
     { for (const n of [1, 2]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); return; } } }   // PH-REQMSG
-    if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل لازم يكون يوم/شهر/سنة صحيح، مثال: 25/12/2026'; return; }
+    if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل مش مفهوم — اكتبه يوم/شهر/سنة (مثال 25/12/2026) أو 2026-12-25'; return; }
     const b = { pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: w.truck_type.value, from_place: w.from_place.value.trim(), to_place: w.to_place.value.trim(), calc: calcFromUnit(), tons: +tons.value, trucks_needed: 1, from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
     {   // 2026-12-07 (محمد): وحدة الحساب والعدد والوزن والبالتات وأساس السعر وسعر الوحدة والشروط الخاصة
       b.unit = String(unitSel.value || '');
@@ -9352,7 +9356,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (w.pay_method.value) b.pay_method = w.pay_method.value;
     b.pay_terms = ptCode(); if (b.pay_terms === 'advance') b.advance_pct = String(toN(advIn.value)); if (b.pay_terms === 'credit') b.credit_days = String(toN(credIn.value));
     { const exs = expRows.map((r) => { const k = String(r.kind.value || ''); return { kind: k, bearer: k === 'شامل' ? 'company' : 'customer', amount: Math.round((+r.amt.value || 0) * 100) / 100 }; }).filter((x) => x.kind && (x.amount > 0 || x.bearer === 'company')); if (exs.length) { b.expenses = exs; b.expense_bearer = exs.some((x) => x.bearer === 'company') ? 'company' : 'customer'; } }
-    b.custody_amount = payNum(custodyIn); b.settle_amount = payNum(settleIn); b.pay_notes = String(payNotesIn.value || '').trim();
+    // W11 (2026-12-16): custody_amount / settle_amount / pay_notes مش حقول طلب — السيرفر بيرفضها («حقول مش معروفة في الطلب») فكان الإرسال مستحيل. اتشالوا من جسم الطلب.
     if (CRED_OK && creditKind.value) { b.credit_kind = creditKind.value; b.pay_due_date = String(payDue.value || ''); }   // آجل/قسط للعميل الموثوق بس
 
     b.ins_type = w.ins_type.value === 'مؤمن' ? 'insured' : 'uninsured'; if (b.ins_type === 'insured') b.cargo_value = String(cvIn.value).replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660);
@@ -9363,8 +9367,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     }
     if (pts.from && pts.from.desc) b.from_desc = pts.from.desc;
     if (pts.to && pts.to.desc) b.to_desc = pts.to.desc;
-    if (pts.from && pts.from.name) b.from_point_name = pts.from.name;
-    if (pts.to && pts.to.name) b.to_point_name = pts.to.name;
+    // W11: from_point_name / to_point_name اتشالوا من جسم الطلب لنفس السبب (العنوان بيروح في from_desc / to_desc).
     { if (road) { b.distance_km = road.km; b.distance_kind = road.kind; } else { const dk = distKm(); if (dk != null) { b.distance_km = dk; b.distance_kind = 'straight'; } } }
     if (draftCode) b.code = draftCode;   // بنكمّل المسودة نفسها
     {   // 2026-12-07 (محمد): النوع اللي العميل كتبه في «أخرى» بيتحفظ زي أي نوع

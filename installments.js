@@ -291,7 +291,11 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     const s = D.db.prepare('SELECT * FROM installment_schedule WHERE plan=? AND seq=?').get(plan.code, seq);
     if (!s) throw nf(t('installments.installment_not_found'));
     if (s.status === 'مسدد') throw bad(t('installments.installment_already_paid'));
-    const paidOn = String(b.date || todayISO()).slice(0, 10);
+    // التاريخ من ساعة السيرفر (مش من الطلب)
+    const paidOn = todayISO();
+    const asked = String(b.date || '').slice(0, 10);
+    if (asked && asked > paidOn) throw bad('تاريخ السداد في المستقبل — بيتسجل بتاريخ النهاردة (' + paidOn + ').');
+    if (asked && asked < String(s.due_date || '').slice(0, 10)) throw bad('تاريخ السداد قبل استحقاق القسط (' + s.due_date + ').');
     const fee = lateFee({ amount: s.amount, dueDate: s.due_date, paidDate: paidOn, pctMonthly: plan.late_fee_pct, graceDays: plan.late_fee_grace });
     D.db.prepare("UPDATE installment_schedule SET status='مسدد', paid_at=?, paid_amount=?, paid_by=?, late_fee=? WHERE plan=? AND seq=?").run(paidOn, s.amount, u.username, fee, plan.code, seq);
     D.audit(u.username, 'installment_paid', 'installment_schedule', plan.code + '#' + seq, { amount: s.amount, late_fee: fee, paid_on: paidOn, plan_status: plan.status });   // 2026-12-09: سطر تدقيق لكل سداد

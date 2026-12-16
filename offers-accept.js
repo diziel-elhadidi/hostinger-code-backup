@@ -67,6 +67,11 @@ async function route(ctx) {
     if (isBelow) deny('offers_accept_below_cost_override', 'override', { price: g.price, cost: g.cost, src: g.src, reason: whyBelow });
     // 2026-12-10 (البند ٣): حد الائتمان — الطلب اللي هيعدّي الحد محتاج موافقة مكتوبة وبتتسجل
     let cg = null; try { cg = require('./credit-gate').check(code); } catch (e) {}
+    // H3: حد صفر مع دفع بالأجل، أو حالة دفع مش محددة = رفض صريح (مفيش override بسبب مكتوب)
+    if (cg && cg.ok && cg.blocked) {
+      deny('offers_accept_credit_blocked', cg.blocked, { limit: cg.limit, terms: cg.terms });
+      throw bad(cg.msg);
+    }
     const isOver = !!(cg && cg.ok && cg.over);
     if (isOver && whyBelow.length < 5) {
       deny('offers_accept_credit_over', 'credit_over', { limit: cg.limit, open: cg.open, order: cg.order, after: cg.after, ratio: cg.ratio });
