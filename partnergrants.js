@@ -257,4 +257,4 @@ function meta(u, prefs, optsOf) {
   };
 }
 
-module.exports = { ROLE, DAYS, SECTIONS, SENSITIVE, LEVELS, rowFor, ensureRow, loginBlockReason, list, save, suspend, gate, redact, wrapRes, meta };
+module.exports = { ROLE, DAYS, SECTIONS, SENSITIVE, LEVELS, rowFor, ensureRow, loginBlockReason, list, save, suspend, gate, redact, wrapRes, meta, approves };   // 2026-12-17: approves كانت معرّفة ومش مصدّرة — مفتاح اعتماد الشريك كان ميت

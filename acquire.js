@@ -93,7 +93,8 @@ function resolve({ out, u }) {
     else out.source_unknown = (src === UNKNOWN) ? 1 : 0;
   }
   if (!String(out.acquired_at || '').trim()) {
-    try { out.acquired_at = require('./k').todayISO(); } catch (e) { out.acquired_at = new Date().toISOString().slice(0, 10); }
+    // 2026-12-17 (قرار main): كان بينادي ./k وهو مش موجود، فبيسقط على تاريخ UTC — والقاهرة UTC+2 فبين ١٠ م و١٢ م التاريخ بيبقى يوم غلط
+    try { out.acquired_at = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (e) { out.acquired_at = new Date().toISOString().slice(0, 10); }
   }
   if (u && u.username) out.acquired_by_user = u.username;
   return null;
