@@ -358,6 +358,7 @@ function creditGate(u, out, b, bad, opts) {   // credit-gate (2026-12-10): بو�
     D.audit(u.username, 'credit_override', 'parties', client, { open: ev.open, order: ev.order, after: ev.after, limit: ev.limit, reason: why.slice(0, 200), at: D.now() });
     return;
   }
+  try { D.audit(u && u.username || 'system', 'credit_block', 'parties', client, { open: ev.open, order: ev.order, after: ev.after, limit: ev.limit, terms: ev.terms || null, blocked: ev.blocked || null, via: 'form' }); } catch (e) {}
   throw bad('الحد الائتماني: ' + ev.msg);
 }
 // 2026-12-11 (قرار محمد 94444938): مكان التحميل والتفريغ إجباريين في الطلب اليدوي (offers) — مش في طلبات البوابة
