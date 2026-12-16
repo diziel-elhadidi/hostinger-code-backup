@@ -466,6 +466,8 @@ function prepare(e, input, u, existing, opts = {}) {
       const prevAfter = after; after = (code) => { if (prevAfter) prevAfter(code); D.update('trucks', other.code, { trailer: null }, u.username); D.audit(u.username, 'trailer_move', 'trailers', out.trailer, { from: other.code, to: code }); }; }
   }
   // طريقة الحساب والكمية المتفق عليها: بتتاخد من العرض (أمر الشغل) وقت فتح النقلة. تغيير العرض بعدين لا يغيّر النقلات القديمة
+  /* M18 (قرار main): نسبة الضريبة بتتثبت على النقلة وقت الإنشاء — تغيير الإعداد بعدين مايغيّرش فواتير قديمة */
+  if (e === 'operations' && !existing && (out.c_vat_rate == null || out.c_vat_rate === '')) { try { out.c_vat_rate = +D.getSettings().vat_rate || 0; } catch (e2) { } }
   if (e === 'operations' && !existing) { const of9 = comp.maps.off.get(full.offer); if (of9) { if (!full.c_cur && of9.currency !== M.BASE_CUR) out.c_cur = full.c_cur = of9.currency; if (!full.s_cur && of9.s_currency !== M.BASE_CUR) out.s_cur = full.s_cur = of9.s_currency; if (!full.k_cur && of9.comm_currency !== K.curOf(full.c_cur)) out.k_cur = full.k_cur = of9.comm_currency; } }   // العملات من العرض (الفاضي = جنيه)
   if (e === 'operations' && !existing) { const of0 = comp.maps.off.get(full.offer); if (of0) {
     if (of0.has_custody === 'نعم' && !('has_custody' in input)) out.has_custody = full.has_custody = 'نعم';
