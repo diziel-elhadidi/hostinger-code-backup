@@ -171,14 +171,14 @@ const dzFold = (s) => dzNorm(s).replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").
 const dzFlat = (s) => dzFold(s).replace(/[\s\-_.\/\\]/g, "");
 function dzHas(v, q) { const n = dzFold(q), nf = dzFlat(q); if (nf.length < 2) return false; return dzFold(v).includes(n) || dzFlat(v).includes(nf); }
 function dzRank(code, q) { const n = dzFold(q), c = dzFold(code); if (c === n) return 0; if (c.startsWith(n)) return 1; if (c.includes(n)) return 2; return 3; }
-function dzCanSee(u, M, entity, roles) { const def = M && M.entities ? M.entities[entity] : null; if (def && Array.isArray(def.read) && def.read.length) return def.read.includes(u.role); return (roles || []).includes(u.role); }
+function dzCanSee(u, M, entity, roles) { const def = M && M.entities ? M.entities[entity] : null; if (def && Array.isArray(def.read) && def.read.length) return require('./roles').allows(u, def, 'read'); return (roles || []).includes(u.role); }
 
 function search(u, q, comp, M) {
   const qq = String(q || '').trim();
   if (qq.length < 2) return { q: qq, groups: [] };
   const groups = []; const SCs = require('./scope');   // فحص الصف نفسه فوق صلاحية الشاشة (طلب محمد 65776260)
   for (const e of Object.keys(LABEL)) {
-    const def = M.entities[e]; if (!def || !(def.read || []).includes(u.role)) continue;   // نفس صلاحيات الشاشة
+    const def = M.entities[e]; if (!def || !require('./roles').allows(u, def, 'read')) continue;   // نفس صلاحيات الشاشة
     const rows = (comp.R[e] || []).filter(r => !r._arch && !r._deleted && SCs.see(e, r, u, comp));   // البحث ما يرجّعش سجل مش من حق المستخدم
     const hits = rows.filter(r => (def.fields || []).some(f => matchField({ t: 'text' }, r[f.k], qq) || dzHas(r[f.k], qq)))
       .sort((a, b) => dzRank(a && a.code, qq) - dzRank(b && b.code, qq)).slice(0, 8);
@@ -261,7 +261,7 @@ async function route(ctx) {
     const keys = String(url.searchParams.get('keys') || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 12);
     const out = {};
     for (const k of keys) {
-      const def = ctx.M.entities[k]; if (!def || def.custom || !(def.read || []).includes(u.role)) continue;
+      const def = ctx.M.entities[k]; if (!def || def.custom || !require('./roles').allows(u, def, 'read')) continue;
       out[k] = (ctx.comp.R[k] || []).filter(r => !ctx.hideRow(k, r)).map(r => ctx.visibleRow(k, r, u));
     }
     return send(res, 200, out), true;

@@ -150,7 +150,7 @@ async function serve(p, method, u, req, res, ctx) {
   }
   if (p[0] === 'operations' && p[1] && p[2] === 'pod-code' && method === 'POST') {   // توليد كود ٤ أرقام للتسليم — التشغيل/المحاسبة بس، والسواق ما بيشوفهوش
     const o = K.computeAll().maps.ops.get(p[1]); if (!o) throw nf('العملية غير موجودة');
-    if (!(M.FINANCE.includes(u.role) || M.entities.operations.update.includes(u.role))) throw forbid('كود التسليم لفريق التشغيل والمحاسبة');
+    if (!(M.FINANCE.includes(u.role) || require('./roles').allows(u, M.entities.operations, 'update'))) throw forbid('كود التسليم لفريق التشغيل والمحاسبة');
     try { return send(res, 200, issueCode(u, p[1])), true; }
     catch (e) { throw bad(String((e && e.message) || 'تعذر توليد الكود')); }
   }
@@ -158,7 +158,7 @@ async function serve(p, method, u, req, res, ctx) {
     const o = K.computeAll().maps.ops.get(p[1]); if (!o) throw nf('العملية غير موجودة');
     const isDrv = u.role === 'driver';
     if (isDrv) { const dr = require('./driver'); if (typeof dr.ownsOp === 'function' && !dr.ownsOp(u, o)) throw forbid('الإثبات بيتسجل على رحلة السواق بس'); }
-    else if (!M.entities.operations.update.includes(u.role)) throw forbid('الإثبات البديل للسواق المسؤول أو فريق التشغيل');
+    else if (!require('./roles').allows(u, M.entities.operations, 'update')) throw forbid('الإثبات البديل للسواق المسؤول أو فريق التشغيل');
     const b = await readBody(req);
     try {
       const kd = String(b.kind || '');

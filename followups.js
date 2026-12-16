@@ -4,9 +4,9 @@
 const D = require('./db');
 const M = require('./meta');
 const OPS = (M.entities && M.entities.operations) || { read: [], create: [], update: [] };
-const CAN_READ = (u) => !!u && (OPS.read || []).includes(u.role);
-const CAN_CREATE = (u) => !!u && (OPS.create || []).includes(u.role);
-const CAN_UPDATE = (u) => !!u && (OPS.update || []).includes(u.role);
+const CAN_READ = (u) => !!u && require('./roles').allows(u, OPS, 'read');
+const CAN_CREATE = (u) => !!u && require('./roles').allows(u, OPS, 'create');
+const CAN_UPDATE = (u) => !!u && require('./roles').allows(u, OPS, 'update');
 const STATUSES = ['مفتوح', 'مستني رد', 'متعطل', 'مقفول'];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const now = () => new Date().toISOString();

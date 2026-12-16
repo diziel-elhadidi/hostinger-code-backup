@@ -13,8 +13,8 @@ for (const [full, base] of cases) {
 }
 for (const r of ['operations', 'accountant', 'data', 'sales', 'admin', 'executive']) { if (R.gateRole(mk(r), true) !== r) fail.push('غير مدير اتأثر: ' + r); }
 if (M.ALL.includes('ops_mgr') || M.ALL.includes('acc_mgr')) fail.push('M.ALL فيه دور مدير قسم');
-const sv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8'); if ((sv.match(/RL\.gateRole\(u\)/g) || []).length < 5) fail.push('server.js مش مستعمل gateRole في المتوقع');
-for (const f of ['hr.js', 'driver.js', 'rent.js', 'external.js']) if (!/gateRole\(u\)/.test(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'))) fail.push(f + ' بدون gateRole');
-if (!/method === 'PUT' \? 'edit' : 'view'/.test(sv) || !/require\('\.\/perms'\)\.can\(u, k, 'edit'\)/.test(sv)) fail.push('منحة edit مش بتفتح التعديل');
+for (const f of ['hr.js', 'driver.js', 'external.js']) if (!/gateRole\(u\)/.test(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'))) fail.push(f + ' بدون gateRole');
+const _src = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8');
+if (!_src('rent.js').includes("allows(u, M.entities.rent_bills, 'read')") || !_src('server.js').includes("RL.allows(u, def, 'read')")) fail.push('الحارس مش مستعمل');
 console.log('مدير القسم | الدور المحوَّل | كيانات كان بيشوفها | بعد (من غير منح)'); for (const r of rows) console.log(r.join(' | '));
 if (fail.length) { console.error('FAIL\n' + fail.join('\n')); process.exit(1); } console.log('OK h12 gateRole + guards');

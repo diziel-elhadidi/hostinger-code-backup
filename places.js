@@ -113,10 +113,10 @@ function canSeeOpDocs(u, op) {
 
 
 // ===== شاشة المقر/الفروع: كل الأرقام من مفاتيح حقيقية (الشاحنة.base_place / المهمة.place_id / العملية.from_place_id,to_place_id / العهدة ← العملية) =====
-const sees = (u, e, row) => { const d = M.entities[e]; return !!d && d.read.includes(u.role) && EX.canSeeRow(e, row, u); };
+const sees = (u, e, row) => { const d = M.entities[e]; return !!d && require('./roles').allows(u, d, 'read') && EX.canSeeRow(e, row, u); };
 function hubData(u) {
   const R = K.computeAll().R; const places = D.db.prepare('SELECT * FROM places WHERE 1=1' + D.noTest('places') + ' ORDER BY CASE site_type WHEN \'مقر رئيسي\' THEN 0 WHEN \'فرع\' THEN 1 ELSE 2 END, code').all();   // TEST-FILTER: نفس السبب
-  const can = (e) => !!M.entities[e] && M.entities[e].read.includes(u.role);
+  const can = (e) => !!M.entities[e] && require('./roles').allows(u, M.entities[e], 'read');
   const trucks = can('trucks') ? R.trucks.filter(t => t.base_place) : [];
   const tasks = can('tasks') ? R.tasks.filter(t => t.place_id && sees(u, 'tasks', t)) : [];
   const ops = can('operations') ? R.operations.filter(o => o.from_place_id || o.to_place_id) : [];
@@ -246,7 +246,7 @@ async function route(ctx) {
   if (method === 'POST' && p[1] && p[2] === 'link') {   // ربط شاحنة (base_place) أو مهمة (place_id) بمكان، أو فكّه
     const r = placeOf(p[1]); if (!r) throw nf('المكان غير موجود');
     const e = String(body.entity || ''); if (!['trucks', 'tasks'].includes(e)) throw bad('الربط للشاحنات والمهام فقط');
-    if (!M.entities[e].update.includes(u.role) && !canWrite(u)) throw forbid('مالكش صلاحية الربط');
+    if (!require('./roles').allows(u, M.entities[e], 'update') && !canWrite(u)) throw forbid('مالكش صلاحية الربط');
     const col = e === 'trucks' ? 'base_place' : 'place_id'; const row = K.computeAll().R[e].find(x => x.code === String(body.code || '')); if (!row) throw nf('السجل غير موجود');
     if (!EX.canSeeRow(e, row, u)) throw forbid('مالكش صلاحية على السجل ده');
     if (e === 'tasks' && !(EX.isMgr(u) || row.created_by === u.username || (!!u.employee && row.assignee === u.employee))) throw forbid('ربط المهمة لمن كلّف بها أو المكلّف أو الإدارة');

@@ -80,7 +80,7 @@ const RULES = {
   },
   shortages(x, u, c) { return mine(x, u) || see('operations', c.maps.ops.get(x.operation), u, c); },
   // incidents-visible-all (قرار محمد 2026-12-10 عبر Main): النزاع حادث لازم يتشاف من كل دور عنده صلاحية قراءة النزاعات، مش يتخبى عن اللي اتبلّغ بيه. حقول الفلوس بتفضل مقنّنة بـfin
-  incidents(x, u, c) { return mine(x, u) || ((M.entities.incidents.read || []).includes(u.role)); },
+  incidents(x, u, c) { return mine(x, u) || (require('./roles').allows(u, M.entities.incidents, 'read')); },
   custody(x, u) { return M.FINANCE.includes(u.role) || mine(x, u); },
   rent_bills(x, u, c) { return M.FINANCE.includes(u.role) || mine(x, u) || see('operations', c.maps.ops.get(x.operation), u, c); },   // فواتير الإيجار: الحسابات كلها، والتشغيل فواتير نقلاته
   ledger(x, u) { return M.FINANCE.includes(u.role); },
@@ -165,7 +165,7 @@ function scopedR(u, c) {
   for (const e of Object.keys(c.R)) {
     const def = M.entities[e];
     if (ROLES.isUnknown(u)) { out[e] = []; continue; }
-    if (def && !def.read.includes(u.role) && !ROLES.isReviewer(u)) { out[e] = []; continue; }
+    if (def && !require('./roles').allows(u, def, 'read') && !ROLES.isReviewer(u)) { out[e] = []; continue; }
     out[e] = c.R[e].filter(r => (testAllowed(u) || !K.TEST_FLAG(r)) && (top(u) ? true : see(e, r, u, c)));
   }
   return out;

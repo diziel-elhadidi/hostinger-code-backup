@@ -272,7 +272,7 @@ function staffCan(u, kind) {
   try {
     const M = require('./meta'); const E = M.entities;
     const ent = kind === 'drivers' ? E.drivers : E.parties;
-    return !!(u && ent && Array.isArray(ent.read) && ent.read.includes(u.role));
+    return !!(u && ent && Array.isArray(ent.read) && require('./roles').allows(u, ent, 'read'));
   } catch (e) { return false; }
 }
 

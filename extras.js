@@ -71,7 +71,7 @@ function canSeeRow(e, row, u) {
     const rel = String(row.related || ''); const i = rel.indexOf('/'); const ent = i > 0 ? rel.slice(0, i) : ''; const code = i > 0 ? rel.slice(i + 1) : '';
     if (!ent || !code) return true;   // مفيش مصدر محدد: الدور كفاية
     const def = M.entities[ent]; if (!def) return true;
-    if (!(def.read || []).includes(u.role)) return false;   // ممنوع يشوف الكيان أصلًا → المهمة كمان
+    if (!require('./roles').allows(u, def, 'read')) return false;   // ممنوع يشوف الكيان أصلًا → المهمة كمان
     let src = null; try { src = D.getRow(ent, code); } catch (err) { return true; }
     return src ? canSeeRow(ent, src, u) : true;   // نفس قاعدة رؤية المصدر
   }
@@ -148,7 +148,7 @@ function check2fa(userRow, code) {
 // كل ما يخص طرفاً واحداً حسب صلاحيات المستخدم (تستخدمها صفحة الطرف والمساعد)
 function partyOverview(pcode, u, visibleRow, canSeeFin) {
   const c = K.computeAll(); const pa = c.maps.par.get(pcode); if (!pa || !canSeeRow('parties', pa, u)) return null; const fin = canSeeFin(u); const R = c.R; const code = pa.code;
-  const can = (e) => M.entities[e].read.includes(u.role); const vis = (e, rows) => can(e) ? rows.filter(r => canSeeRow(e, r, u)).map(r => visibleRow(e, r, u)) : [];
+  const can = (e) => require('./roles').allows(u, M.entities[e], 'read'); const vis = (e, rows) => can(e) ? rows.filter(r => canSeeRow(e, r, u)).map(r => visibleRow(e, r, u)) : [];
   const mineOwnE = require('./linking').ownerTruckSet(code);
   const ops = !can('operations') ? [] : R.operations.filter(o => (o.client === code || o.supplier === code || o._o1 === code || o._o2 === code || o.broker === code) && canSeeRow('operations', o, u)).sort((a, b) => (b.start_date || '').localeCompare(a.start_date || ''));
   return { party: visibleRow('parties', pa, u), is_client: pa.type.startsWith('عميل'), last_op: pa.last_op,
@@ -181,7 +181,7 @@ async function route(ctx) {
   // ---- المرفقات ----
   if (p[0] === 'attachments') {
     const access = (entity, code) => {
-      if (!M.ATTACH_ENTITIES.includes(entity)) throw bad('نوع السجل لا يقبل مرفقات'); const def = M.entities[entity]; if (!def.read.includes(u.role)) throw forbid();
+      if (!M.ATTACH_ENTITIES.includes(entity)) throw bad('نوع السجل لا يقبل مرفقات'); const def = M.entities[entity]; if (!require('./roles').allows(u, def, 'read')) throw forbid();
       const row = rowOf(entity, code); if (!row || !canSeeRow(entity, row, u)) throw nf('السجل غير موجود'); return { def, row };
     };
     // المرفقات اللي فيها أرقام (فاتورة / إيصال / عقد) يراها من يرى الماليات فقط، ومن رفعها
@@ -254,7 +254,7 @@ async function route(ctx) {
         def = M.entities[ent]; row = r0;
       } else {
         const acc = access(String(b.entity || ''), String(b.code || '')); def = acc.def; row = acc.row;
-        if (!(def.update.includes(u.role) || def.create.includes(u.role))) throw forbid('لا تملك صلاحية إضافة مرفقات لهذا السجل');
+        if (!(require('./roles').allows(u, def, 'update') || require('./roles').allows(u, def, 'create'))) throw forbid('لا تملك صلاحية إضافة مرفقات لهذا السجل');
       }
       const name = path.basename(String(b.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')).slice(0, 150); const ext = path.extname(name).toLowerCase();
       if (!name || !TYPES[ext]) throw bad('نوع الملف غير مسموح. المسموح: PDF، صور (JPG / PNG / WEBP / GIF)، Word، Excel، نص');

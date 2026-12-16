@@ -205,7 +205,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   if (p[1] === 'plans' && p.length === 2 && method === 'POST') {
     if (!C.enabled) throw forbid(t('installments.disabled'));
     // 2026-12-10: إنشاء المسودة للمالية أو فريق التشغيل بس — مش أي مستخدم مسجّل
-    if (!(M.FINANCE.includes(u.role) || M.entities.operations.update.includes(u.role))) throw forbid('إنشاء خطة تقسيط للمالية أو فريق التشغيل');
+    if (!(M.FINANCE.includes(u.role) || require('./roles').allows(u, M.entities.operations, 'update'))) throw forbid('إنشاء خطة تقسيط للمالية أو فريق التشغيل');
     const b = await readBody(req);
     const customer = String(b.customer || '').trim();
     if (!customer) throw bad(t('installments.customer_required'));

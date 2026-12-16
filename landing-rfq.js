@@ -346,7 +346,7 @@ async function staffRoute(ctx) {
   const { req, res, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] !== 'visitor' || !u) return false;
   const SC = require('./scope'); const M = require('./meta');
-  const canRead = M.entities.leads.read.includes(u.role) || u.role === 'sales_mgr';
+  const canRead = require('./roles').allows(u, M.entities.leads, 'read') || u.role === 'sales_mgr';
   if (!canRead) throw forbid();
   if (p[1] === 'inbox' && method === 'GET') {
     let rows = [];

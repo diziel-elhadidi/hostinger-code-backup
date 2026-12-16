@@ -11,7 +11,7 @@ const ENT = { leads: { title: 'فرصة', owner: 'sales_emp', url: (c) => '/staf
 const KINDS = ['مكالمة', 'اجتماع', 'زيارة', 'متابعة', 'إرسال عرض سعر', 'ملاحظة'];
 const MGR = ['admin', 'executive'];
 const clean = (s, n) => String(s == null ? '' : s).replace(/\s+$/g, '').slice(0, n);
-const canSee = (u, e) => { const ent = M.entities[e]; return !!ent && (ent.read || []).includes(u.role); };
+const canSee = (u, e) => { const ent = M.entities[e]; return !!ent && require('./roles').allows(u, ent, 'read'); };
 const userOfEmp = (emp) => { if (!emp) return null; const r = D.db.prepare('SELECT id FROM users WHERE employee=? AND active=1').get(emp); return r ? r.id : null; };
 function list(e, code) {
   return D.db.prepare('SELECT a.*, u.name AS to_name FROM activities a LEFT JOIN users u ON u.id=a.remind_to WHERE a.ref_e=? AND a.ref_code=? ORDER BY a.id DESC LIMIT 200').all(e, code);

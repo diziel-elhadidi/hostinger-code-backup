@@ -82,4 +82,13 @@ function gateRole(u, on) {
   const v = view(u); if (!v) return '';
   return (v.lead && (on === undefined ? gateOn() : on)) ? clean(v.role_full) : v.role;
 }
-module.exports = { gateRole, gateOn, normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown };
+// H12: الحارس الوحيد لصلاحيات الكيانات. مقفول = نفس السلوك القديم. شغّال = مدير القسم بدوره الكامل، والمنحة بتفتح العرض (read) أو التعديل (update) بس — الإنشاء والحذف مفيش منحة ليهم.
+function allows(u, def, action) {
+  const list = (def && def[action]) || []; const on = gateOn();
+  if (list.includes(gateRole(u, on))) return true;
+  const v = view(u); if (!on || !v || !v.lead) return false;
+  const cap = action === 'read' ? 'view' : action === 'update' ? 'edit' : null; if (!cap) return false;
+  const E = require('./meta').entities; const k = Object.keys(E).find(x => E[x] === def);
+  return !!k && require('./perms').can(u, k, cap);
+}
+module.exports = { allows, gateRole, gateOn, normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown };
