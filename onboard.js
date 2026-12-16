@@ -190,6 +190,7 @@ function convert(s, b, admin, bad) {
   }
   if (!user) throw bad('حساب المتقدّم غير موجود');
   const stamp = { approval: 'معتمد', approval_by: admin.name || admin.username, approval_at: K.todayISO(), source: 'تطبيق' }; let ref, attachTo = null;
+  const acq = require('./acquire').fromSignup(s);   // 2026-12-16 (قرار محمد): التسجيل الذاتي مصدره من الطلب — «غير معروف» لو مفيش، مش «مباشر»
   if (s.kind === 'client' || s.kind === 'supplier') {
     const allowed = s.kind === 'client' ? ['عميل مباشر', 'عميل باطن'] : ['مورد', 'مالك فرد', 'بروكر']; const type = allowed.includes(b.type) ? b.type : allowed[0];
     let sclass = null;   // م٢: تصنيف المورد (عام/فرد) — إجباري لما النوع «مورد»
@@ -205,7 +206,7 @@ function convert(s, b, admin, bad) {
         D.audit(admin.username, 'signup_link_override', 'signups', String(s.id), { party: p.code, party_phone: p.phone || null, account_phone: s.phone || null, reason: why.slice(0, 300) });
       }
       ref = p.code; if (p.type === 'مورد' && !p.supplier_class) { if (!sclass) throw bad('اختار تصنيف المورد (عام / فرد) قبل التفعيل — نوع الطرف «مورد»'); D.update('parties', p.code, { supplier_class: sclass }, admin.username); } if (p.approval !== 'معتمد') D.update('parties', p.code, stamp, admin.username);
-    } else { if (s.kind === 'supplier' && type === 'مورد' && !sclass) throw bad('اختار تصنيف المورد (عام / فرد) قبل التفعيل — نوع الطرف «مورد»'); const np = Object.assign({ name: s.name, type, supplier_class: s.kind === 'supplier' && type === 'مورد' ? sclass : undefined, phone: s.phone, contact: s.contact || null, address: s.address || null, reg_date: K.todayISO(), status: 'نشط', tax_class: s.kind === 'client' && s.client_class === 'فرد' ? 'فرد' : undefined, sales_emp: sales, notes: s.note || null }, stamp); ID.canonize('parties', np); ID.check('parties', np, null, c, (m) => bad(m + ' لو هو نفس الطرف اربطه بيه من خانة (ربط بطرف مسجّل).'));
+    } else { if (s.kind === 'supplier' && type === 'مورد' && !sclass) throw bad('اختار تصنيف المورد (عام / فرد) قبل التفعيل — نوع الطرف «مورد»'); const np = Object.assign({ name: s.name, type, supplier_class: s.kind === 'supplier' && type === 'مورد' ? sclass : undefined, phone: s.phone, contact: s.contact || null, address: s.address || null, reg_date: K.todayISO(), status: 'نشط', tax_class: s.kind === 'client' && s.client_class === 'فرد' ? 'فرد' : undefined, sales_emp: sales, notes: s.note || null }, stamp, acq); ID.canonize('parties', np); ID.check('parties', np, null, c, (m) => bad(m + ' لو هو نفس الطرف اربطه بيه من خانة (ربط بطرف مسجّل).'));
       ref = D.insert('parties', np, admin.username); }
     const _pperms = type === 'مالك فرد' ? JSON.stringify({ accounts: true, driver_phone: true, map: true }) : PORTAL_PERMS;   // 2026-12-15 (قرار محمد): المالك لازم يشوف فلوسه — كشفه هو بس
     D.db.prepare('UPDATE users SET role=?, party=?, perms=? WHERE id=?').run('portal', ref, _pperms, user.id); attachTo = ['parties', ref];
@@ -218,7 +219,7 @@ function convert(s, b, admin, bad) {
   } else if (s.kind === 'driver') {
     if (b.driver) { const d = c.maps.drv.get(String(b.driver)); if (!d) throw bad('السائق المختار غير موجود'); if (D.db.prepare("SELECT 1 FROM users WHERE role='driver' AND party=?").get(d.code)) throw bad(`السائق ${d.code} له حساب تطبيق بالفعل`); ref = d.code; if (d.approval !== 'معتمد') D.update('drivers', d.code, stamp, admin.username); }
     else {   // سائق جديد: سجل مستقل، مش تابع لمورد
-      const nd = Object.assign({ name: s.name, phone: s.phone, status: 'نشط', address: s.address || null, join_date: K.todayISO(), notes: s.note || null }, stamp); ID.canonize('drivers', nd); ID.check('drivers', nd, null, c, (m) => bad(m + ' لو هو نفس السائق اربطه بيه من خانة (ربط بسائق مسجّل).'));
+      const nd = Object.assign({ name: s.name, phone: s.phone, status: 'نشط', address: s.address || null, join_date: K.todayISO(), notes: s.note || null }, stamp, acq); ID.canonize('drivers', nd); ID.check('drivers', nd, null, c, (m) => bad(m + ' لو هو نفس السائق اربطه بيه من خانة (ربط بسائق مسجّل).'));
       ref = D.insert('drivers', nd, admin.username); }
     D.db.prepare('UPDATE users SET role=?, party=?, perms=NULL WHERE id=?').run('driver', ref, user.id); attachTo = ['drivers', ref];
     if (s.agent) D.db.prepare('UPDATE drivers SET agent=? WHERE code=? AND agent IS NULL').run(s.agent, ref);

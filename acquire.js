@@ -3,14 +3,17 @@
 // من أنهي مصدر، وامتى، ومستخدم أنهي حساب سجّله. المصدر مش بيتسيب فاضي أبدًا: الافتراضي «مباشر».
 const D = require('./db');
 const TABLES = ['drivers', 'parties'];
-const COLS = [['acquired_by', 'TEXT'], ['acquired_source', 'TEXT'], ['acquired_at', 'TEXT'], ['acquired_by_user', 'TEXT']];
+const COLS = [['acquired_by', 'TEXT'], ['acquired_source', 'TEXT'], ['acquired_at', 'TEXT'], ['acquired_by_user', 'TEXT'], ['source_unknown', 'INTEGER']];
 for (const t of TABLES) {
   try {
     const have = new Set(D.db.prepare('PRAGMA table_info(' + t + ')').all().map((r) => r.name));
     for (const [c, ty] of COLS) if (!have.has(c)) D.db.exec('ALTER TABLE ' + t + ' ADD COLUMN ' + c + ' ' + ty);
   } catch (e) { /* الجدول مش موجود */ }
 }
-const SOURCES = ['مباشر', 'كود حملة', 'ترشيح', 'تليفون', 'معرض'];
+// 2026-12-16 (قرار محمد عبر Main): «غير معروف» مصدر قائم بذاته — مش «مباشر».
+// الفرق بين «حد قال إنه مباشر» و«محدش سأل» هو اللي التقرير لازم يوريه، وميصحّ يمسحه default.
+const UNKNOWN = 'غير معروف';
+const SOURCES = ['مباشر', 'كود حملة', 'ترشيح', 'تليفون', 'معرض', UNKNOWN];
 // تقرير لكل مستقطب: كام سجل جاب، من أنهي مصدر، وكام لسه نشط. الفلترة بالتاريخ اختيارية.
 async function route(ctx) {
   const { res, url, p, method, u, send, forbid } = ctx;
@@ -29,14 +32,22 @@ async function route(ctx) {
     g.total++;
     const act = !r.is_archived && String(r.status || '') !== 'غير نشط';
     if (act) g.active++;
-    const src = String(r.acquired_source || '').trim() || 'مباشر';
+    const src = String(r.acquired_source || '').trim() || UNKNOWN;
     g.sources[src] = (g.sources[src] || 0) + 1;
     const kk = r.kind; g.kinds[kk] = (g.kinds[kk] || 0) + 1;
     if (String(r.acquired_at || '') > g.last) g.last = String(r.acquired_at || '');
     by.set(k, g);
   }
   const rows = [...by.values()].sort((a, b) => b.total - a.total || String(a.by).localeCompare(String(b.by), 'ar'));
-  const totals = { all: all.length, active: all.filter((r) => !r.is_archived && String(r.status || '') !== 'غير نشط').length, bys: rows.length };
+  const act = (r) => !r.is_archived && String(r.status || '') !== 'غير نشط';
+  const totals = {
+    all: all.length,
+    active: all.filter(act).length,
+    bys: rows.length,
+    direct: all.filter((r) => String(r.acquired_source || '').trim() === 'مباشر').length,
+    unknown: all.filter((r) => { const v = String(r.acquired_source || '').trim(); return !v || v === UNKNOWN; }).length,
+    noAcquirer: all.filter((r) => !String(r.acquired_by || '').trim()).length,
+  };
   return send(res, 200, { rows, totals, from, to, sources: SOURCES }), true;
 }
 // اقتراحات خانة المستقطب: أسماء الموظفين + الأسماء المستخدمة قبل كده، مع تجميع المتشابه (نفس الاسم بكتابة مختلفة)
@@ -62,4 +73,64 @@ async function route2(ctx) {
   const match = (x) => !q || normName(x).includes(q);
   return send(res, 200, { names: names.filter((n) => match(n.name)), employees: employees.filter(match).slice(0, 200) }), true;
 }
-module.exports = { TABLES, SOURCES, COLS, route, route2, normName };
+// قاعدة التسجيل (قرار محمد 2026-12-16 عبر Main):
+//  • تسجيل من موظف (تسويق/وكيل/أدمن...): acquired_by + acquired_source إجباري — بنرفض التسجيل.
+//    فيه بني آدم بيسأل، فمفيش سبب لسجل من غير مستقطب.
+//  • تسجيل ذاتي من التطبيق/الموقع: مايترفضش أبدًا. لو فيه كود حملة/لينك بياخده،
+//    ولو مفيش: «غير معروف» + source_unknown=1. مفيش «مباشر» أعمى.
+// بيرجّع نص الخطأ، أو null لو تمام.
+function resolve({ out, u }) {
+  let staff = false;
+  try { const M = require('./meta'); staff = !!(u && u.role && Object.keys(M.ROLES).includes(u.role)); } catch (e) { staff = false; }
+  const by = String(out.acquired_by || '').trim();
+  const src = String(out.acquired_source || '').trim();
+  if (staff) {
+    if (!by) return 'مين جاب السجل (المستقطب) مطلوب: التسجيل من موظف مايتمش من غير اسم اللي جابه.';
+    if (!src) return 'مصدر التسجيل مطلوب: اختار مصدر من القائمة.';
+    out.source_unknown = 0;
+  } else {
+    if (!src) { out.acquired_source = UNKNOWN; out.source_unknown = 1; }
+    else out.source_unknown = (src === UNKNOWN) ? 1 : 0;
+  }
+  if (!String(out.acquired_at || '').trim()) {
+    try { out.acquired_at = require('./k').todayISO(); } catch (e) { out.acquired_at = new Date().toISOString().slice(0, 10); }
+  }
+  if (u && u.username) out.acquired_by_user = u.username;
+  return null;
+}
+
+// تسجيل ذاتي اتوافق عليه: المصدر بييجي من الطلب نفسه — كود وكيل = «ترشيح»،
+// مصدر حملة (utm) = «كود حملة»، وإلا «غير معروف». مبنخترعش مستقطب.
+function fromSignup(s) {
+  let utm = {}; try { utm = JSON.parse(s.utm || '{}') || {}; } catch (e) { utm = {}; }
+  let src = UNKNOWN, unknown = 1;
+  if (String(s.agent || '').trim()) { src = 'ترشيح'; unknown = 0; }
+  else if (String(utm.source || '').trim()) { src = 'كود حملة'; unknown = 0; }
+  return {
+    acquired_source: src,
+    source_unknown: unknown,
+    acquired_at: String(s.created_at || '').slice(0, 10) || new Date().toISOString().slice(0, 10),
+    acquired_by_user: '',
+  };
+}
+
+// backfill لمرة واحدة: الصفوف القديمة اللي مصدرها فاضي بتبقى «غير معروف» — مش «مباشر».
+// مبنخترعش مستقطب ومبنسمّيش حد مباشر من غير دليل.
+function backfillUnknown() {
+  try {
+    const st = D.getSettings();
+    if (st && st.acq_unknown_backfill_20261216) return 0;
+    let n = 0;
+    for (const t of TABLES) {
+      try {
+        const r = D.db.prepare('UPDATE "' + t + '" SET acquired_source=?, source_unknown=1 WHERE acquired_source IS NULL OR TRIM(acquired_source)=?').run(UNKNOWN, '');
+        n += Number(r.changes || 0);
+      } catch (e) { /* الجدول مش موجود */ }
+    }
+    try { D.setSetting('acq_unknown_backfill_20261216', D.now()); } catch (e) {}
+    return n;
+  } catch (e) { return 0; }
+}
+
+module.exports = { TABLES, SOURCES, COLS, UNKNOWN, route, route2, normName, resolve, fromSignup, backfillUnknown };
+try { backfillUnknown(); } catch (e) {}
