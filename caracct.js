@@ -42,7 +42,14 @@ function summary({ side, code, truck, from, to }) {
 const entryView = (e, side, code) => ({ id: e.id, truck: e.truck, kind: e.kind, category: e.category, amount: e.amount, date: e.date, note: e.note || '', by: e.by_kind, mine: e.by_kind === side, created_at: e.created_at, can_void: side === 'owner' || (e.by_kind === 'agent' && e.by_code === code) });
 function list({ side, code, truck, from, to }) {
   const mine = new Set(trucksOf(side, code).map(t => t.code)); if (truck && !mine.has(truck)) return null;
-  const rows = D.db.prepare('SELECT * FROM car_entries WHERE void=0 AND date BETWEEN ? AND ? ORDER BY date DESC, id DESC LIMIT 500').all(from || '0000-01-01', to || '9999-12-31').filter(e => mine.has(e.truck) && (!truck || e.truck === truck));
+  /* M14 (قرار main): الفلترة في SQL قبل الحد — كان بياخد ٥٠٠ صف على مستوى كل العربيات وبعدين يفلتر، فحساب العربية كان بيتقطع */
+  const _mine = Array.from(mine); if (!_mine.length) return [];
+  const _ph = _mine.map(() => '?').join(',');
+  const _args = [from || '0000-01-01', to || '9999-12-31'].concat(_mine);
+  let _sql = 'SELECT * FROM car_entries WHERE void=0 AND date BETWEEN ? AND ? AND truck IN (' + _ph + ')';
+  if (truck) { _sql += ' AND truck=?'; _args.push(truck); }
+  _sql += ' ORDER BY date DESC, id DESC LIMIT 500';
+  const rows = D.db.prepare(_sql).all(..._args);
   return rows.map(e => entryView(e, side, code));
 }
 function add({ side, code, body, bad, nf }) {
