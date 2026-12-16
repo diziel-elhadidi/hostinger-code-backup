@@ -94,7 +94,7 @@ const canView = (u, e) => !!e && (manages(u, e) || fin(u) || u.employee === e.co
 const canPayView = (u, e) => !!e && (fin(u) || u.employee === e.code);
 function caps(u) {
   if (!u || !M.ALL.includes(u.role)) return null;   // H12
-  return { self: !!u.employee, pay: fin(u), pay_set: paySet(u), void: u.role === 'admin', team: top(u) || hrOff(u) || !!u.lead || fin(u), approve: top(u) || hrOff(u) || !!u.lead, officer: hrOff(u), adj: ADJ, comm: COMM, leave_kinds: LEAVE_KINDS };
+  return { self: !!u.employee, pay: fin(u), pay_set: paySet(u), void: u.role === 'admin', team: top(u) || hrOff(u) || !!u.lead, approve: top(u) || hrOff(u) || !!u.lead, officer: hrOff(u), adj: ADJ, comm: COMM, leave_kinds: LEAVE_KINDS };
 }
 
 // ---------- كل مستخدم ليه موظف ----------
