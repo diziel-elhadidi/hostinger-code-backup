@@ -1,34 +1,48 @@
 'use strict';
-// 2026-12-16 (قرار محمد عبر Main): فلاج «مستند ناقص» على النقلة.
-//   السواق لما يكمّل مرحلة وهو مش رافع الإثبات، التطبيق بيعلّم النقلة: نوع المستند + المرحلة + السبب + الوقت.
-//   الأوبريشن بيشوفها شارة على النقلة في شاشة العمليات، والفلاج بيختفي أول ما الإثبات يترفع.
-//   الحساب وقتي (قراءة بس): الصف في الداتابيز بيفضل علامة، ولو الإثبات موجود الفلاج مبيظهرش — مفيش كتابة جوه أي قراءة.
+// 2026-12-16 (قرار محمد عبر Main): فلاج «مستند ناقص» على النقلة — قايمة مش مستند واحد.
+//   نقلة واحدة ممكن تفقد أكتر من مستند في مراحل مختلفة، فكل مستند صف في جدول op_missing_docs.
+//   الفلاج بيتشال لكل نوع لوحده أول ما مرفق من نفس النوع يترفع للنقلة (فحص وقت الحساب — قراءة بس).
+//   idempotency: client_event_id فريد، وإعادة نفس المفتاح بترجع نفس الرد المحفوظ بالحرف.
 const D = require('./db');
-const COLS = [['missing_doc', 'TEXT'], ['missing_doc_kind', 'TEXT'], ['missing_doc_stage', 'TEXT'], ['missing_doc_reason', 'TEXT'], ['missing_doc_at', 'TEXT'], ['missing_doc_by', 'TEXT']];
+const TABLE = 'op_missing_docs';
 function ensureSchema() {
-  const have = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((r) => r.name));
-  for (const [c, t] of COLS) if (!have.has(c)) D.db.exec('ALTER TABLE operations ADD COLUMN ' + c + ' ' + t);
+  D.db.exec('CREATE TABLE IF NOT EXISTS ' + TABLE + ' ('
+    + 'id INTEGER PRIMARY KEY AUTOINCREMENT, '
+    + 'op TEXT NOT NULL, kind TEXT NOT NULL, stage TEXT, reason TEXT, '
+    + 'at TEXT NOT NULL, by TEXT, client_event_id TEXT UNIQUE, resp TEXT, resolved_at TEXT)');
+  D.db.exec('CREATE INDEX IF NOT EXISTS ' + TABLE + '_op ON ' + TABLE + '(op, kind)');
 }
 ensureSchema();
 const KINDS = ['صور التحميل', 'بوليصة موقّعة', 'صور التسليم', 'صورة', 'مستند'];
 const clip = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
-function proof(code, kind) {
-  try { return !!D.db.prepare("SELECT 1 AS x FROM attachments WHERE entity='operations' AND ref_code=? AND kind=? LIMIT 1").get(String(code || ''), String(kind || '')); } catch (e) { return false; }
+function proofSet() {
+  const s = new Set();
+  try { for (const r of D.db.prepare("SELECT ref_code, kind FROM attachments WHERE entity='operations'").all()) s.add(String(r.ref_code) + '|' + String(r.kind)); } catch (e) {}
+  return s;
 }
-function view(row) {
-  if (!row || !row.missing_doc) return null;
-  if (proof(row.code, row.missing_doc_kind)) return null;
-  return { kind: row.missing_doc_kind || '', stage: row.missing_doc_stage || '', reason: row.missing_doc_reason || '', at: row.missing_doc_at || '', by: row.missing_doc_by || '' };
+function activeMap() {
+  const ps = proofSet(); const m = new Map();
+  try {
+    for (const r of D.db.prepare('SELECT op, kind, stage, reason, at, by FROM ' + TABLE + ' WHERE resolved_at IS NULL ORDER BY id').all()) {
+      if (ps.has(String(r.op) + '|' + String(r.kind))) continue;
+      const k = String(r.op); if (!m.has(k)) m.set(k, []);
+      m.get(k).push({ kind: r.kind, stage: r.stage || '', reason: r.reason || '', at: r.at || '', by: r.by || '' });
+    }
+  } catch (e) {}
+  return m;
 }
+function view(code) { return activeMap().get(String(code || '')) || []; }
 function decorate(rows) {
+  const m = activeMap();
   for (const r of (rows || [])) {
-    const f = view(r);
-    r.missing_doc = f ? 'ناقص' : '';
-    r.missing_doc_kind = f ? f.kind : '';
-    r.missing_doc_stage = f ? f.stage : '';
-    r.missing_doc_reason = f ? f.reason : '';
-    r.missing_doc_at = f ? f.at : '';
-    r.missing_doc_why = f ? [f.kind, f.stage, f.reason].filter(Boolean).join(' · ') : '';
+    const list = m.get(String(r.code)) || [];
+    r.missing_doc = list.length ? ('ناقص' + (list.length > 1 ? ' (' + list.length + ')' : '')) : '';
+    r.missing_doc_count = list.length;
+    r.missing_doc_why = list.map((f) => [f.kind, f.stage, f.reason].filter(Boolean).join(' · ')).join(' | ');
+    r.missing_doc_kind = list.length ? list[0].kind : '';
+    r.missing_doc_stage = list.length ? list[0].stage : '';
+    r.missing_doc_reason = list.length ? list[0].reason : '';
+    r.missing_doc_at = list.length ? list[0].at : '';
   }
   return rows;
 }
@@ -36,19 +50,39 @@ function set(code, o) {
   o = o || {};
   const op = D.db.prepare('SELECT code, status, driver FROM operations WHERE code=?').get(String(code || ''));
   if (!op) { const e = new Error('النقلة غير موجودة'); e.status = 404; throw e; }
+  const ceid = clip(o.client_event_id, 120) || null;
+  if (ceid) {
+    const prev = D.db.prepare('SELECT resp FROM ' + TABLE + ' WHERE client_event_id=?').get(ceid);
+    if (prev && prev.resp) { try { return Object.assign(JSON.parse(prev.resp), { idempotent_replay: true }); } catch (e) {} }
+  }
   const kind = clip(o.kind, 60) || 'مستند';
-  if (proof(op.code, kind)) return { ok: true, code: op.code, kind: kind, already_resolved: true, missing_document: null };
+  if (proofSet().has(String(op.code) + '|' + kind)) return { ok: true, code: op.code, kind: kind, already_resolved: true, count: 0, missing_documents: [] };
   const stage = clip(o.stage, 60) || String(op.status || '');
   const reason = clip(o.reason, 300);
   const by = clip(o.by, 60);
   const at = D.now();
-  D.db.prepare('UPDATE operations SET missing_doc=?, missing_doc_kind=?, missing_doc_stage=?, missing_doc_reason=?, missing_doc_at=?, missing_doc_by=? WHERE code=?').run('1', kind, stage, reason || null, at, by || null, op.code);
+  const cur = D.db.prepare('SELECT id FROM ' + TABLE + ' WHERE op=? AND kind=? AND resolved_at IS NULL').get(op.code, kind);
+  let id;
+  if (cur) {
+    D.db.prepare('UPDATE ' + TABLE + ' SET stage=?, reason=?, at=?, by=?, client_event_id=COALESCE(?, client_event_id) WHERE id=?').run(stage, reason || null, at, by || null, ceid, cur.id);
+    id = cur.id;
+  } else {
+    const r = D.db.prepare('INSERT INTO ' + TABLE + '(op,kind,stage,reason,at,by,client_event_id) VALUES(?,?,?,?,?,?,?)').run(op.code, kind, stage, reason || null, at, by || null, ceid);
+    id = Number(r.lastInsertRowid);
+  }
+  const list = view(op.code);
+  const out = { ok: true, code: op.code, kind: kind, stage: stage, reason: reason, at: at, by: by, count: list.length, missing_documents: list };
+  if (ceid) { try { D.db.prepare('UPDATE ' + TABLE + ' SET resp=? WHERE id=?').run(JSON.stringify(out), id); } catch (e) {} }
   try { D.bump(); } catch (e) {}
-  return { ok: true, code: op.code, kind: kind, stage: stage, reason: reason, at: at, by: by, missing_document: { kind: kind, stage: stage, reason: reason, at: at } };
+  return out;
 }
-function clear(code, by) {
-  const r = D.db.prepare("UPDATE operations SET missing_doc=NULL, missing_doc_kind=NULL, missing_doc_stage=NULL, missing_doc_reason=NULL, missing_doc_at=NULL, missing_doc_by=NULL WHERE code=? AND missing_doc IS NOT NULL").run(String(code || ''));
+function clear(code, o) {
+  o = o || {};
+  const op = String(code || ''); const kind = clip(o.kind, 60);
+  const r = kind
+    ? D.db.prepare('UPDATE ' + TABLE + ' SET resolved_at=? WHERE op=? AND kind=? AND resolved_at IS NULL').run(D.now(), op, kind)
+    : D.db.prepare('UPDATE ' + TABLE + ' SET resolved_at=? WHERE op=? AND resolved_at IS NULL').run(D.now(), op);
   if (r.changes) { try { D.bump(); } catch (e) {} }
-  return { ok: true, code: String(code || ''), cleared: r.changes, by: clip(by, 60) };
+  return { ok: true, code: op, kind: kind || null, cleared: r.changes, by: clip(o.by, 60), remaining: view(op).length };
 }
-module.exports = { ensureSchema, set, clear, view, decorate, proof, KINDS };
+module.exports = { ensureSchema, set, clear, view, decorate, proofSet, KINDS, TABLE };

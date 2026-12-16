@@ -411,7 +411,7 @@ F('join_date','تاريخ الانضمام','date',{group:'more'}), F('address',
       C('cash','الربح النقدي (محصّل − مسدد − مصاريف)','money',{fin:true}), C('flag','تنبيه','text',{badBad:true}), F('notes','ملاحظات','textarea'),
       // لقطة لمورد وملاك الشاحنة وقت فتح العملية (داخلية): تغيير مورد الشاحنة لاحقاً لا ينقل العمليات القديمة للمورد الجديد
       F('supplier_snap','مورد الشاحنة وقت التنفيذ','text',{noform:true,hidden:true}), F('owner1_snap','المالك 1 وقت التنفيذ','text',{noform:true,hidden:true}), F('owner2_snap','المالك 2 وقت التنفيذ','text',{noform:true,hidden:true}), ...approvalFields(null) ,
-      C('missing_doc','مستند ناقص','text',Object.assign({noform:true,filter:'select'},badge({'ناقص':G.bad}))), C('missing_doc_why','المستند الناقص — النوع والمرحلة والسبب','text',{noform:true,nosheet:true,w:260})],
+      C('missing_doc','مستند ناقص','text',{noform:true,filter:'select',badBad:true}), C('missing_doc_why','المستندات الناقصة — النوع والمرحلة والسبب','text',{noform:true,nosheet:true,w:300})],
     groups:{ cl:'تفاصيل حساب العميل', sp:'تفاصيل حساب المورد', det:'العطلات', docs:'الأذون والمقطورة' }, hiddenGroups:['cl','sp','det','docs'],
     badge_status:{ 'جاري التنفيذ':G.info,'تم التحميل':G.warn,'في الطريق':G.bad,'تم التسليم':G.ok,'مقفلة مالياً':'#A9D08E','ملغاة':'#BFBFBF' } },
 

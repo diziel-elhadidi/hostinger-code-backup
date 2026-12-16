@@ -123,7 +123,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (!_o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي».');
       if (String(_o.driver || '') !== String(d.code)) throw forbid('النقلة دي مش على حسابك.');
       const reason = String(b.reason || '').trim(); if (reason.length < 3) throw bad('اكتب سبب المستند الناقص (3 حروف على الأقل)');
-      const out = require('./docflag').set(_code, { kind: b.kind, stage: b.stage, reason: reason, by: u.username });
+      const out = require('./docflag').set(_code, { kind: b.kind, stage: b.stage, reason: reason, by: u.username, client_event_id: b.client_event_id || _ik });
       try { D.audit(u.username, 'stage_flag', 'operations', _code, { kind: out.kind, stage: out.stage, reason: reason }); } catch (e) {}
       if (_ik) IDM.save(u.id, 'driver/stage-flag', _ik, out);
       return send(res, 200, out), true;
