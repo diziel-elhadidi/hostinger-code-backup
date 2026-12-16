@@ -62,5 +62,16 @@ ok('مالك بعربية مطابقة داخل البث', pool.includes('OW-Q1'
 ok('مالك من غير عربية مطابقة بره البث', !pool.includes('OW-Q2'), pool.join(','));
 ok('مورد بعربية متاحة داخل البث (صفر تراجع)', pool.includes('SUP-Q1'), pool.join(','));
 ok('مورد من غير عربيات بره البث', !pool.includes('SUP-Q2'), pool.join(','));
+// ١٥-١٦ (قرار 154711084): عروض الملاك تظهر بعد اعتماد سعر العميل بس
+{
+  const PA5 = require('../priceapprove');
+  ins('supplier_quotes', { code: 'SQ-OW1', offer: 'OF-Q1', supplier: 'OW-Q1', status: 'بانتظار الرد', requested_at: K.todayISO() });
+  const b5 = Q.forSupplier(K.computeAll(), 'OW-Q1', false).map(x => x.code);
+  ok('عرض المالك مخفي قبل الاعتماد', !b5.includes('SQ-OW1'), b5.join(','));
+  D.db.prepare('UPDATE offers SET price=?, unit_price=? WHERE code=?').run(20000, 1000, 'OF-Q1');
+  PA5.approve('OF-Q1', { id: 1, username: 'accmgr1', role: 'acc_mgr' }, 'فحص');
+  const a5 = Q.forSupplier(K.computeAll(), 'OW-Q1', false).map(x => x.code);
+  ok('عرض المالك بيظهر بعد الاعتماد', a5.includes('SQ-OW1'), a5.join(','));
+}
 if (fail.length) { console.error('FAIL\n' + fail.join('\n')); process.exit(1); }
-console.log('OK quotes-owners 14 checks');
+console.log('OK quotes-owners 16 checks');
