@@ -15,5 +15,6 @@ for (const r of ['operations', 'accountant', 'data', 'sales', 'admin', 'executiv
 if (M.ALL.includes('ops_mgr') || M.ALL.includes('acc_mgr')) fail.push('M.ALL فيه دور مدير قسم');
 const sv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8'); if ((sv.match(/RL\.gateRole\(u\)/g) || []).length < 5) fail.push('server.js مش مستعمل gateRole في المتوقع');
 for (const f of ['hr.js', 'driver.js', 'rent.js', 'external.js']) if (!/gateRole\(u\)/.test(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'))) fail.push(f + ' بدون gateRole');
+if (!/method === 'PUT' \? 'edit' : 'view'/.test(sv) || !/require\('\.\/perms'\)\.can\(u, k, 'edit'\)/.test(sv)) fail.push('منحة edit مش بتفتح التعديل');
 console.log('مدير القسم | الدور المحوَّل | كيانات كان بيشوفها | بعد (من غير منح)'); for (const r of rows) console.log(r.join(' | '));
 if (fail.length) { console.error('FAIL\n' + fail.join('\n')); process.exit(1); } console.log('OK h12 gateRole + guards');
