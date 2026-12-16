@@ -55,7 +55,7 @@ async function route(ctx) {
     if (!require('./roles').allows(u, M.entities.rent_bills, 'read')) throw forbid();   // H12 const c = K.computeAll(); const o = c.maps.ops.get(p[1]); if (!o || !SC.see('operations', o, u, c)) throw nf('العملية غير موجودة');
     const open = o._periodic && AP.isApproved(o) && !['ملغاة', 'مقفلة مالياً'].includes(o.status);
     return send(res, 200, { operation: o.code, periodic: !!o._periodic, calc: o.calc || '', unit: K.calcUnit(o), plan: o.qty_plan ?? null, billed: o.rent_billed ?? 0, status: o.rent_status || '', until: o.rent_until || null,
-      bills: o._rent_all.filter(b => SC.see('rent_bills', b, u, c)).map(b => view(b, u, visibleRow)), next: open && o._rent_next ? o._rent_next : null, can: { record: open && RECORD.includes(u.role), approve: SC.moneyBoss(u) } }), true;
+      bills: o._rent_all.filter(b => SC.see('rent_bills', b, u, c)).map(b => view(b, u, visibleRow)), next: open && o._rent_next ? o._rent_next : null, can: { record: open && require('./roles').allows(u, M.entities.rent_bills, 'create'), approve: SC.moneyBoss(u) } }), true;
   }
   if (p[0] === 'rent_bills' && p[1] && ['approve', 'reject', 'void'].includes(p[2]) && method === 'POST') {
     try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١ مالي)

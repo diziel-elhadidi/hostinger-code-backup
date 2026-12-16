@@ -1,0 +1,20 @@
+'use strict';
+// H12: منحة create — perms.grant/caps/allows الحقيقيين على قاعدة في الذاكرة. create مابتتفكش لـ'*'، و'*' مابتديش create.
+const path = require('path'); const { DatabaseSync } = require('node:sqlite'); const fail = [];
+const stub = (f, x) => { const p = require.resolve(path.join(__dirname, '..', f)); require.cache[p] = { id: p, filename: p, loaded: true, exports: x }; };
+const db = new DatabaseSync(':memory:');
+db.exec('CREATE TABLE caps(id INTEGER PRIMARY KEY, subject TEXT, cap TEXT, granted_by TEXT, granted_at TEXT, expires_at TEXT, note TEXT, revoked_at TEXT, revoked_by TEXT)');
+stub('db.js', { db, getSettings: () => ({ perm_by_role_full: true }), audit: () => {}, bump: () => {} });
+stub('backupx.js', { ownerNames: () => ['owner'] });
+const R = require('../roles'), P = require('../perms'), E = require('../meta').entities;
+const sess = (full, un) => { const n = R.normalizeRole(full); return { username: un, role: n.role, lead: n.lead, role_full: full }; };
+const ops = sess('ops_mgr', 'ops1'), owner = { username: 'owner' };
+const t = (label, got, want) => { if (got !== want) fail.push(label + ' = ' + got); };
+t('قبل المنحة', R.allows(ops, E.operations, 'create'), false);
+t('action المحفوظ', P.grant({ actor: owner, username: 'ops1', screen: 'operations', action: 'create' }).action, 'create');
+t('بعد المنحة', R.allows(ops, E.operations, 'create'), true);
+for (const a of ['view', 'edit', 'approve']) t('create ما ادتش ' + a, P.can(ops, 'operations', a), false);
+P.revoke({ actor: owner, username: 'ops1', screen: 'operations', action: 'create' }); t('بعد السحب', R.allows(ops, E.operations, 'create'), false);
+P.grant({ actor: owner, username: 'ops1', screen: 'drivers', action: '*' }); t('* من غير create', R.allows(ops, E.drivers, 'create'), false);
+t('del', R.allows(ops, E.operations, 'del'), false);
+if (fail.length) { console.error('FAIL\n' + fail.join('\n')); process.exit(1); } console.log('OK h12create');
