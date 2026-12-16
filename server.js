@@ -3158,7 +3158,8 @@ function serveStatic(req, res, url) {
         return res.end('<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><title>محتاج تسجيل دخول</title><body style="font-family:system-ui;padding:40px;text-align:center">سجّل الدخول الأول.</body></html>');
       }
     } }
-  if (!full.startsWith(PUB) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
+  if (full !== PUB && !full.startsWith(PUB + path.sep)) { res.writeHead(404); return res.end('Not found'); }
+  if (!fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(404); return res.end('Not found'); }   /* L1: فحص البادئة بفاصل مجلد — من غير path.sep أي مسار شقيقه بيبدأ بنفس نص PUB بيعدّي */
   if (f === '/sw.js') {   // اسم كاش عامل الخدمة يتغيّر مع كل نشر: يمنع تقديم أصول قديمة (بلوك أبيض في الدارك مود)
     const swSrc = fs.readFileSync(full, 'utf8').replace(/ops-shell-[a-z0-9]+/, 'ops-shell-' + (assetV() || 'dev'));
     res.writeHead(200, Object.assign(SEC(driver), { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' }));
