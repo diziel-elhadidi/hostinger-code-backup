@@ -123,7 +123,8 @@ function sessUser(t) {
   if (!r || !r.active) return null;
   { const exp = typeof r.expires === 'number' ? r.expires : Date.parse(r.expires); if (!(exp > Date.now())) return null; }   // 2026-12-11: expires كان ممكن يكون نص -> المقارنة بترجع NaN والجلسة تعيش للأبد
   if ((r.p_id && r.p_status !== 'نشط') || (r.d_id && r.d_status !== 'نشط')) return null;   // 2026-12-10: وقف الحساب = وقف الدخول (whitelist)
-  r.token = _s.token || t; return r;
+  try { r.token = D.upgradeSession(t, _s); } catch (e) { return null; }
+  return r.token ? r : null;
 }
 // 2026-12-13: سبب رفض الجلسة — عشان التطبيق يفرّق بين «الجلسة باطلة» و«401 عابر».
 function sessWhy(t) {
@@ -1682,7 +1683,7 @@ async function apiInner(req, res, url) {
     const ck = parseCookies(req.headers.cookie);
     const toks = [ck.sid, ck.csid].filter(Boolean);
     const _lu = toks.map((t) => { try { return sessUser(t); } catch (e) { return null; } }).filter(Boolean)[0];   // 2026-12-13: الخروج يلغي توكنات التحديث كمان
-    if (toks.length) { const q = 'DELETE FROM sessions WHERE token IN (' + toks.map(() => '?').join(',') + ')'; D.db.prepare(q).run(...toks); }
+    for (const t of toks) { const row = D.sessionRow(t); if (row) D.db.prepare('DELETE FROM sessions WHERE token=?').run(row.token); }
     if (_lu) { try { require('./authtok').revokeAll(_lu.id); } catch (e) {} }
     const clear = ['sid', 'csid'].filter((n) => ck[n]).map((n) => `${n}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`);
     return send(res, 200, { ok: true }, clear.length ? { 'Set-Cookie': clear } : {});

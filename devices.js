@@ -75,7 +75,7 @@ function otherAccount(userId, did) {   // p54h20 (قرار مؤقت 51764987): �
   const r = D.db.prepare('SELECT s.user_id, u.username FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.did=? AND s.expires>? ORDER BY s.created ASC LIMIT 1').get(did, Date.now());
   return r && r.user_id !== userId ? r.username : null;
 }
-function tag(token, did, ua, ip) { D.db.prepare('UPDATE sessions SET did=?, ua=?, ip=?, created=?, last_seen=? WHERE token=?').run(did, String(ua || '').slice(0, 300), String(ip || '').slice(0, 45), Date.now(), Date.now(), token); seen(token, did, ua); }
+function tag(token, did, ua, ip) { const s = D.sessionRow(token); if (!s) return; token = s.token; D.db.prepare('UPDATE sessions SET did=?, ua=?, ip=?, created=?, last_seen=? WHERE token=?').run(did, String(ua || '').slice(0, 300), String(ip || '').slice(0, 45), Date.now(), Date.now(), token); seen(token, did, ua); }
 // المنصات اللي الحساب دخل منها (طلب المالك 51051821 و51052633 عبر Main): متصفح كمبيوتر، متصفح موبايل، تطبيق WebView، تطبيق أصلي. بتتسجل عند كل دخول، وبطاقة حالة الأمان بتقراها
 D.db.exec('CREATE TABLE IF NOT EXISTS device_platforms (user_id INTEGER NOT NULL, platform TEXT NOT NULL, did TEXT, ua TEXT, first_seen INTEGER, last_seen INTEGER, n INTEGER DEFAULT 1, PRIMARY KEY(user_id, platform))');
 function platformOf(ua) { ua = String(ua || ''); if (/^Dart\//i.test(ua) || /dart:io/i.test(ua)) return 'native'; if (/DizielNative\//i.test(ua)) return 'native'; if (/DizielApp\/|; wv\)|\bwv\b/i.test(ua) || (/(iPhone|iPad|iPod)/i.test(ua) && /AppleWebKit/i.test(ua) && !/Safari\//i.test(ua))) return 'webview'; if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return 'mobile_web'; return ua ? 'desktop' : ''; }
