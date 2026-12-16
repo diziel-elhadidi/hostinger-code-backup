@@ -173,11 +173,19 @@ function sign(id, { role, signerName, method }, username) {
   const b = db.prepare('SELECT * FROM bols WHERE id=?').get(id);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
   if (!b) return null;
   if (!['shipper', 'driver', 'receiver', 'delegate'].includes(role)) throw new Error('BAD_ROLE');   // delegate = المندوب (اختياري — قرار محمد 2026-12-12)
-  { const prev = db.prepare('SELECT * FROM bol_signatures WHERE bol_id=? AND version=? AND role=?').get(id, b.version, role);
-    if (prev) { try { db.prepare('INSERT INTO bol_signature_history(bol_id,version,role,signer_name,method,signed_at,driver_code,replaced_at,replaced_by) VALUES(?,?,?,?,?,?,?,?,?)').run(prev.bol_id, prev.version, prev.role, prev.signer_name, prev.method, prev.signed_at, prev.driver_code || null, now(), username || null); } catch (e) {} } }
-  db.prepare(`INSERT INTO bol_signatures(bol_id,version,role,signer_name,method,signed_at) VALUES(?,?,?,?,?,?)
-    ON CONFLICT(bol_id,version,role) DO UPDATE SET signer_name=excluded.signer_name, method=excluded.method, signed_at=excluded.signed_at`)
-    .run(id, b.version, role, signerName, method, now());
+  /* M11 (قرار main): أرشفة التوقيع القديم وكتابة الجديد حاجة واحدة — لو الأرشفة فشلت مفيش كتابة، ولو الكتابة فشلت مفيش أرشفة معلقة */
+  const prev = db.prepare('SELECT * FROM bol_signatures WHERE bol_id=? AND version=? AND role=?').get(id, b.version, role);
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if (prev) db.prepare('INSERT INTO bol_signature_history(bol_id,version,role,signer_name,method,signed_at,driver_code,replaced_at,replaced_by) VALUES(?,?,?,?,?,?,?,?,?)').run(prev.bol_id, prev.version, prev.role, prev.signer_name || null, prev.method || null, prev.signed_at || null, prev.driver_code || null, now(), username || null);
+    db.prepare(`INSERT INTO bol_signatures(bol_id,version,role,signer_name,method,signed_at) VALUES(?,?,?,?,?,?)
+      ON CONFLICT(bol_id,version,role) DO UPDATE SET signer_name=excluded.signer_name, method=excluded.method, signed_at=excluded.signed_at`)
+      .run(id, b.version, role, signerName, method, now());
+    db.exec('COMMIT');
+  } catch (e) {
+    try { db.exec('ROLLBACK'); } catch (e2) { }
+    throw e;
+  }
   if (role === 'driver') {
     let dc = null;
     try { const sn = typeof b.snapshot === 'string' ? JSON.parse(b.snapshot) : b.snapshot; dc = sn && sn.truck && sn.truck.driver ? String(sn.truck.driver) : null; } catch (e) {}
