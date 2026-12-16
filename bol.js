@@ -739,6 +739,9 @@ function printHtmlRaw(bol, copyKey, opts) {
   const isTestDoc = !!bol.is_test || !!(s && (s.is_test === 1 || s.is_test === true || (s.trip && (s.trip.is_test === 1 || s.trip.is_test === true))));
 
   // ترقيم الأقسام ديناميكي: المستلم بلا قسم أجرة فالترقيم يفضل متسلسل
+  /* S20 (قرار main): التنبيهات اللي في الـsnapshot لازم تطلع مطبوعة كمان — مش على الشاشة بس */
+  const _warnList = (Array.isArray(s.warnings) ? s.warnings : []).map((w) => String(w == null ? '' : w).trim()).filter(Boolean);
+  const warnHtml = () => _warnList.length ? '<div style="border:1px solid #b3261e;background:#fdecea;color:#7a1710;padding:6px 10px;margin:0 0 8px;font-size:10.5px;line-height:1.6;border-radius:4px"><b>⚠ تنبيهات وقت الإصدار (مش مانعة للطباعة):</b><ul style="margin:4px 0 0;padding-inline-start:18px">' + _warnList.map((w) => '<li>' + esc(w) + '</li>').join('') + '</ul></div>' : '';
   let sn = 0; const N = () => ++sn;
   const secs = [];
   const opCls = (P.operator && P.operator.supplier_class) || null;   // تصنيف المورد: عام / فرد / null
@@ -1002,7 +1005,7 @@ ${gatePrintCss}
   .tst-wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:11}
   .tst-wm span{transform:rotate(-28deg);font-size:58px;font-weight:700;color:#B00020;opacity:.10;white-space:nowrap}
   @page{size:A4;margin:0}
-  </style></head><body><div class="pbar screen-only"><button type="button" onclick="window.print()">طباعة / حفظ PDF</button><span>من نافذة الطباعة اختار «حفظ كـ PDF» — مقاس A4</span></div>${gateHtml}${gatePrint}${tstify(page1)}${tstify(page2)}</body></html>`;
+  </style></head><body><div class="pbar screen-only"><button type="button" onclick="window.print()">طباعة / حفظ PDF</button><span>من نافذة الطباعة اختار «حفظ كـ PDF» — مقاس A4</span></div>${gateHtml}${gatePrint}${warnHtml()}${tstify(page1)}${tstify(page2)}</body></html>`;
 }
 
 // ==== 2026-12-07: مراحل الرحلة + المدفوعات + تأكيد الأطراف + صفحة التتبع العامة (اللي بيفتحها الـQR) ====
