@@ -99,22 +99,37 @@ function blocked(kind, code) {
   const q = (sql, ...a) => { try { return db.prepare(sql).get(...a).n || 0; } catch (e) { return 0; } };
   const c = context(kind, code);
   const ops = (col, val) => q(`SELECT COUNT(*) n FROM operations WHERE "${col}"=? AND status IN ('${ACTIVE_OPS.join("','")}')`, val);
-  if (c.driver) { const n = ops('driver', c.driver); if (n) out.push({ why: 'رحلة جارية كسواق', n }); }
+  // قرار محمد 2026-12-17: مفيش حذف وعليه مديونية، ومفيش حذف وفيه نقلة شغالة — والرفض برسالة مكتوبة للعميل نفسه.
+  const tripMsg = (n) => 'عندك ' + n + ' نقلة شغالة على الحساب. الحذف بيستنى لحد ما النقلة تخلص وتتسلّم، وبعدها اطلب الحذف تاني.';
+  if (c.driver) { const n = ops('driver', c.driver); if (n) out.push({ why: 'رحلة جارية كسواق', n, kind: 'trip', msg: tripMsg(n) }); }
   if (c.party) {
     const n1 = q(`SELECT COUNT(*) n FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE (f.client=? OR o.supplier_snap=? OR o.owner1_snap=? OR o.owner2_snap=?) AND o.status IN ('${ACTIVE_OPS.join("','")}')`, c.party, c.party, c.party, c.party);
-    if (n1) out.push({ why: 'رحلة جارية على الطرف', n: n1 });
+    if (n1) out.push({ why: 'رحلة جارية على الطرف', n: n1, kind: 'trip', msg: tripMsg(n1) });
     const n2 = q("SELECT COUNT(*) n FROM custody WHERE party=? AND (review IS NULL OR review='' OR review='بانتظار الاعتماد')", c.party);
-    if (n2) out.push({ why: 'عهدة معلّقة', n: n2 });
-    if (hasTable('incidents')) { const n3 = q("SELECT COUNT(*) n FROM incidents WHERE (party=? OR owner=?) AND COALESCE(status,'') NOT IN ('مغلق','مقفول','منتهي')", c.party, c.party); if (n3) out.push({ why: 'نزاع مفتوح', n: n3 }); }
-    if (hasTable('shortages')) { const n4 = q("SELECT COUNT(*) n FROM shortages WHERE party=? AND COALESCE(decision,'')=''", c.party); if (n4) out.push({ why: 'عجز بانتظار قرار', n: n4 }); }
+    if (n2) out.push({ why: 'عهدة معلّقة', n: n2, kind: 'custody', msg: 'عليك عهدة معلّقة (' + n2 + ') لازم تتقفل وتتراجع الأول.' });
+    if (hasTable('incidents')) { const n3 = q("SELECT COUNT(*) n FROM incidents WHERE (party=? OR owner=?) AND COALESCE(status,'') NOT IN ('مغلق','مقفول','منتهي')", c.party, c.party); if (n3) out.push({ why: 'نزاع مفتوح', n: n3, kind: 'dispute', msg: 'فيه نزاع مفتوح (' + n3 + ') لازم يتقفل الأول.' }); }
+    if (hasTable('shortages')) { const n4 = q("SELECT COUNT(*) n FROM shortages WHERE party=? AND COALESCE(decision,'')=''", c.party); if (n4) out.push({ why: 'عجز بانتظار قرار', n: n4, kind: 'debt', msg: 'فيه عجز بانتظار قرار (' + n4 + ') لازم يتحدد ويتسدد الأول.' }); }
   }
   // 2026-12-15 (متطلب جوجل بلاي + قرار محمد): مستحقات مالية مفتوحة توقف الحذف — البيانات المالية نفسها مش بتتمسح، بس الحساب مايتقفلش وفيه فلوس عليه أو له
   if (c.party) {
-    const nInv = q("SELECT COUNT(*) n FROM invoices WHERE party_code=? AND status='صادرة' AND (COALESCE(total,0) - COALESCE((SELECT SUM(amount) FROM invoice_payments WHERE invoice_no=invoices.invoice_no),0)) > 0.009", c.party);
-    if (nInv) out.push({ why: 'فواتير غير مسددة', n: nInv });
+    const inv = (() => {
+      try {
+        return db.prepare("SELECT COUNT(*) n, COALESCE(SUM(COALESCE(total,0) - COALESCE((SELECT SUM(amount) FROM invoice_payments WHERE invoice_no=invoices.invoice_no),0)),0) amt FROM invoices WHERE party_code=? AND status='صادرة' AND (COALESCE(total,0) - COALESCE((SELECT SUM(amount) FROM invoice_payments WHERE invoice_no=invoices.invoice_no),0)) > 0.01").get(c.party) || { n: 0, amt: 0 };
+      } catch (e) { return { n: q("SELECT COUNT(*) n FROM invoices WHERE party_code=? AND status='صادرة'", c.party), amt: 0 }; }
+    })();
+    if (inv.n) {
+      const amt = Math.round((+inv.amt || 0) * 100) / 100;
+      out.push({ why: 'فواتير غير مسددة', n: inv.n, amount: amt, kind: 'debt', msg: 'عليك فواتير غير مسددة بمبلغ ' + amt.toLocaleString('en-US') + ' جنيه (' + inv.n + ' فاتورة). سدّدها الأول، وبعدها اطلب الحذف تاني.' });
+    }
   }
-  if (c.agent) { const nAg = q("SELECT COUNT(*) n FROM settlements WHERE agent_party=? AND COALESCE(status,'')<>'مخالصة'", c.agent); if (nAg) out.push({ why: 'مستحقات وكيل غير مخالصة', n: nAg }); }
+  if (c.agent) { const nAg = q("SELECT COUNT(*) n FROM settlements WHERE agent_party=? AND COALESCE(status,'')<>'مخالصة'", c.agent); if (nAg) out.push({ why: 'مستحقات وكيل غير مخالصة', n: nAg, kind: 'debt', msg: 'فيه مستحقات غير مخالصة (' + nAg + ') لازم تتسوى الأول.' }); }
   return out;
+}
+
+// نص الرفض اللي بيتقال للعميل — جملة واحدة مفهومة لكل مانع
+function blockMessage(blocks) {
+  const a = (blocks || []).map((b) => b && (b.msg || b.why)).filter(Boolean);
+  return a.length ? a.join(' ') : '';
 }
 
 // ---------- 3) التنفيذ ----------
@@ -228,4 +243,4 @@ function deleteAccount(kind, code, opts) {
   return res;
 }
 
-module.exports = { deleteAccount, blocked, context, plan, TOMB };
+module.exports = { deleteAccount, blocked, blockMessage, context, plan, TOMB };

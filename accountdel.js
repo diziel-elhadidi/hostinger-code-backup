@@ -60,7 +60,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       const r = D.db.prepare('SELECT * FROM account_delete_requests WHERE id=?').get(Number(b.id) || 0);
       if (!r) throw bad('مفيش طلب بالرقم ده.');
       const res1 = executeOne(r, u.username, {});
-      if (!res1.ok) return send(res, 409, { ok: false, why: res1.why, blocks: res1.blocks || null }), true;
+      if (!res1.ok) return send(res, 409, { ok: false, why: AD.blockMessage(res1.blocks) || res1.why, raw_why: res1.why, blocks: res1.blocks || null }), true;
       return send(res, 200, { ok: true, id: res1.id, kind: res1.kind, code: res1.code, backup: path.basename(res1.backup), users: res1.users, deleted: res1.deleted }), true;
     }
     if (method === 'POST' && p[1] === 'cancel') {
@@ -101,7 +101,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       D.audit(u.username, 'account_delete_blocked_request', 'users', u.username, { blocks });
       let S = {}; try { S = D.getSettings() || {}; } catch (e) { S = {}; }
       const line = S.emergency_whatsapp || S.company_phone || S.company_whatsapp || '';
-      return send(res, 409, { ok: false, blocked: true, blocks, alternative: 'الحذف بيتوقف لحد ما الالتزامات دي تتقفل: ' + blocks.map(x => x.why + ' (' + x.n + ')').join(' · ') + '. البيانات المالية نفسها مش بتتمسح لأن القانون بيلزمنا نحتفظ بيها. كلّم العمليات أو الحسابات يقفلوا الالتزامات، وبعدها اطلب الحذف تاني' + (line ? ' — أو كلّمنا على ' + line : '') + '.' }), true;
+      return send(res, 409, { ok: false, blocked: true, blocks, messages: blocks.map(x => x.msg || x.why), alternative: AD.blockMessage(blocks) + ' البيانات المالية نفسها مش بتتمسح لأن القانون بيلزمنا نحتفظ بيها. كلّم العمليات أو الحسابات يقفلوا الالتزامات، وبعدها اطلب الحذف تاني' + (line ? ' — أو كلّمنا على ' + line : '') + '.' }), true;
     }
     const now = D.now();
     const due = plusDays(now, DUE_DAYS);
