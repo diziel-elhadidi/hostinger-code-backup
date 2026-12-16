@@ -1,5 +1,7 @@
 /* English catalog — keys are the Arabic source text, {} = placeholder */
 window.I18N_EN={
+"انتهاء رخصة العربية":"Truck licence expiry",
+"تاريخ انتهاء الرخصة لازم يكون YYYY-MM-DD":"Licence expiry must be YYYY-MM-DD",
 "طلبات عقود":"Contract requests",
 "طلبات عقود التشغيل":"Operating contract requests",
 "العميل بيطلب — وفريق ديزل يحوّلها عقد بسعر وشروط":"The client requests — Dizel turns it into a contract with price and terms",

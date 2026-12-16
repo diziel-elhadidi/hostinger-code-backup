@@ -64,6 +64,12 @@ function validate(b) {
     if (!(v >= 1 && v <= 12)) errs.push('عدد المحاور لازم بين ١ و١٢');
     else out.axles = Math.round(v);
   }
+  // 2026-12-16 (قرار محمد): انتهاء رخصة العربية — العمود trucks.license_exp نازل بترحيل، والشاشة دي هي اللي بتكتب فيه
+  if (b.license_exp !== undefined && b.license_exp !== null && String(b.license_exp).trim() !== '') {
+    const v = String(b.license_exp).trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(Date.parse(v))) errs.push('تاريخ انتهاء الرخصة لازم يكون YYYY-MM-DD');
+    else out.license_exp = v;
+  }
   if (out.gross_kg && out.empty_kg && out.empty_kg >= out.gross_kg) errs.push('الوزن الفارغ لازم أقل من الإجمالي');
   if (b.axle_config !== undefined && b.axle_config !== null) {
     const v = String(b.axle_config).trim();
@@ -77,7 +83,7 @@ function validate(b) {
 }
 
 function snapshot(t) {
-  return { type: t.type || '', gross_kg: t.gross_kg == null ? null : Number(t.gross_kg), empty_kg: t.empty_kg == null ? null : Number(t.empty_kg), axles: t.axles == null ? null : Number(t.axles), axle_config: t.axle_config || '' };
+  return { type: t.type || '', gross_kg: t.gross_kg == null ? null : Number(t.gross_kg), empty_kg: t.empty_kg == null ? null : Number(t.empty_kg), axles: t.axles == null ? null : Number(t.axles), axle_config: t.axle_config || '', license_exp: t.license_exp || null };
 }
 
 function warningsFor(patch, cur) {
@@ -101,7 +107,7 @@ function write(code, patch, u, source) {
   const now = new Date().toISOString();
   const sets = [];
   const vals = [];
-  for (const k of ['type', 'gross_kg', 'empty_kg', 'axles', 'axle_config']) if (patch[k] !== undefined) { sets.push(k + '=?'); vals.push(patch[k]); }
+  for (const k of ['type', 'gross_kg', 'empty_kg', 'axles', 'axle_config', 'license_exp']) if (patch[k] !== undefined) { sets.push(k + '=?'); vals.push(patch[k]); }
   if (!sets.length) return 0;
   sets.push('license_entered_by=?', 'license_entered_at=?', 'license_source=?', 'updated_at=?', 'updated_by=?');
   vals.push(u.username || 'system', now, source || 'manual', now, u.username || 'system');
@@ -134,7 +140,7 @@ async function route(ctx) {
         owner_name: t.owner1 ? (pn.get(String(t.owner1)) || '') : (t.owner_name || ''),
         trips: Number(t.trips || 0), status_code: st.status_code, status_label: st.label,
         missing_docs: st.missing_docs, missing_fields: st.missing_fields.map((f) => ({ k: f.k, label: { ar: f.ar, en: f.en } })),
-        current: { type: t.type || '', gross_kg: t.gross_kg == null ? null : Number(t.gross_kg), empty_kg: t.empty_kg == null ? null : Number(t.empty_kg), axles: t.axles == null ? null : Number(t.axles), axle_config: t.axle_config || '' },
+        current: { type: t.type || '', gross_kg: t.gross_kg == null ? null : Number(t.gross_kg), empty_kg: t.empty_kg == null ? null : Number(t.empty_kg), axles: t.axles == null ? null : Number(t.axles), axle_config: t.axle_config || '', license_exp: t.license_exp || null },
         expected: expectedLimit(t.type, t.axles),
         approved: !!t.license_approved_at
       });
@@ -273,4 +279,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { route, expectedLimit, validate, expiryProblem, ENTER_ROLES, APPROVE_ROLES };
+module.exports = { route, expectedLimit, validate, write, expiryProblem, ENTER_ROLES, APPROVE_ROLES };
