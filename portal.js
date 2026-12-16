@@ -1576,7 +1576,9 @@ async function route(ctx) {
         if (o._settled) throw bad('التسوية معتمدة بالفعل — مفيش حاجة تتوافق عليها');
         if (o.status !== 'تم التسليم') throw bad('الموافقة على التسوية بتتفتح بعد تسليم الشحنة');
         const ok = b.ok === true; const note = String(b.note || '').trim().slice(0, 300); if (!ok && !note) throw bad('اكتب سبب عدم الموافقة');
-        D.tx(() => { D.update('operations', o.code, { settle_client_ok: ok ? 'موافق' : 'مرفوض', settle_client_at: D.now(), settle_client_by: u.name || u.username, settle_client_note: ok ? null : note }, u.username); D.audit(u.username, ok ? 'client_settle_ok' : 'client_settle_reject', 'operations', o.code, { note: note || undefined }); });
+        // موجة ١: نفس المفتاح = قرار تسوية واحد
+        const _IDMs = require('./idem'); const _iks = _IDMs.keyOf(req);
+        D.tx(() => _IDMs.once(_iks, 'portal/settle', () => { D.update('operations', o.code, { settle_client_ok: ok ? 'موافق' : 'مرفوض', settle_client_at: D.now(), settle_client_by: u.name || u.username, settle_client_note: ok ? null : note }, u.username); D.audit(u.username, ok ? 'client_settle_ok' : 'client_settle_reject', 'operations', o.code, { note: note || undefined }); }));
         const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff(['operations', 'admin', 'executive', 'accountant']), { title: ok ? 'العميل وافق على التسوية' : 'العميل رفض التسوية', body: `${party.name} ${ok ? 'وافق على' : 'رفض'} تسوية الرحلة ${o.code}${ok ? '' : ': ' + note}`, url: '/ops/#/operations/' + o.code, tag: 'setok-' + o.code }));
         return send(res, 200, { ok: true }), true;
       }
@@ -1652,7 +1654,9 @@ async function route(ctx) {
           } }
         const EX = require('./extras'); const fl = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']); const note = String(b.note || '').trim().slice(0, 200);
         const text = `المبلغ ${amount} ج.م • ${method}${ref ? ' • ' + ref : ''}${note ? ' • ' + note : ''}`;
-        const id = D.tx(() => { const r = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('parties', party.code, PAY_KIND, fl.name, fl.mime, fl.size, fl.stored, text, D.now(), u.username); D.audit(u.username, 'attach', 'parties', party.code, { name: fl.name, kind: PAY_KIND, amount, method, ref: ref || undefined }); return Number(r.lastInsertRowid); }); D.bump();
+        // موجة ١: نفس مفتاح التكرار = مرفق واحد مش اتنين
+        const _IDMp = require('./idem'); const _ikp = _IDMp.keyOf(req);
+        const id = D.tx(() => _IDMp.once(_ikp, 'portal/payment', () => { const r = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('parties', party.code, PAY_KIND, fl.name, fl.mime, fl.size, fl.stored, text, D.now(), u.username); D.audit(u.username, 'attach', 'parties', party.code, { name: fl.name, kind: PAY_KIND, amount, method, ref: ref || undefined }); return Number(r.lastInsertRowid); })); D.bump();
         const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS, ...M.MONEY]), { title: 'عميل رفع إيصال تحويل', body: `${party.name} • ${text}. راجع الإيصال وسجّل الدفعة.`, url: '/staff/#/parties/' + party.code, tag: 'pay-' + id }));
         return send(res, 200, { ok: true, id }), true;
       }

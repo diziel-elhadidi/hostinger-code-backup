@@ -173,6 +173,10 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       // 2026-12-15: الرحلة على مسار الأحداث الجديد = مرحلة واحدة بتكتب عليها. الطلبات القديمة والطابور القديم بيتصدّوا بكود ثابت عشان التطبيق يسيبها.
       if (cur) { try { if (require('./driver-stage-events').isActive(D.db, cur.code)) return send(res, 409, { error: 'الرحلة دي على مسار الأحداث الجديد في التطبيق. حدّث التطبيق وسجّل المراحل من الشاشة الجديدة.', error_en: 'This trip uses the new stage-event flow. Update the app and record stages from the new screen.', code: 'STAGE_EVENTS_ACTIVE' }), true; } catch (e) {} }
       if (!cur) throw bad('لا توجد رحلة جارية'); const b = await readBody(req); const i = STAGES.indexOf(cur.status); const to = STAGES[i + 1];
+      // موجة ١: المرحلة بتتغيّر على النقلة اللي في إيد السواق بس — كود غلط = رفض
+      const asked = String(b.code || '').trim();
+      if (asked && asked !== String(cur.code)) throw bad('الرحلة اللي في إيدك اتغيّرت. حدّث الصفحة.');
+      if (!asked) { try { D.audit(u.username, 'stage_no_code', 'operations', cur.code, null); } catch (e) {} }
       if (!to || b.to !== to) throw bad('تغيّرت حالة الرحلة من مكان آخر. حدّث الصفحة.');
       if (to === 'تم التحميل') { const _lp = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(cur.code).c; if (!_lp) throw bad('قبل ما تسجّل التحميل: صوّر الشحنة وهي بتتحمل — صورة واحدة كفاية. من زرار «صورة التحميل» في الرحلة، وبعدها اضغط تم التحميل.'); }   // 2026-12-13 (محمد): صورة التحميل إجبارية
       // EX-098 (2026-12-12): المراحل مش بتعدي قبل قبول السواق وموافقة مالك الشاحنة — نفس بوابة opsaccept
@@ -271,9 +275,17 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (p[1] === 'weights' && method === 'POST') {
       const b = await readBody(req); const o = ops.find(x2 => x2.code === String(b.code || '')) || cur; if (!o) throw nf('الرحلة غير موجودة');
       const patch = {};
+      // موجة ١: وزن السواق ميتقبلش من غير مستند ميزان على النقلة
+      const tk = (() => { try { return D.db.prepare('SELECT * FROM weigh_tickets WHERE operation=?').get(String(o.code).trim().toUpperCase()); } catch (e) { return null; } })();
+      const hasPhoto = (side) => {
+        if (tk && tk[side + '_photo']) return true;
+        try { return !!D.db.prepare('SELECT 1 FROM weigh_parts WHERE operation=? AND side=? AND photo IS NOT NULL LIMIT 1').get(String(o.code), side); } catch (e) { return false; }
+      };
       if (b.load_weight != null && b.load_weight !== '') { const v = +b.load_weight; if (!(v > 0 && v <= 500)) throw bad('وزن التحميل غير صحيح'); patch.load_weight = K.round2(v); }
       if (b.unload_weight != null && b.unload_weight !== '') { const v = +b.unload_weight; if (!(v >= 0 && v <= 500)) throw bad('وزن التفريغ غير صحيح'); patch.unload_weight = K.round2(v); }
       if (!Object.keys(patch).length) throw bad('اكتب وزن التحميل أو وزن التفريغ');
+      if (patch.load_weight != null && !hasPhoto('load')) throw bad('وزن التحميل محتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.');
+      if (patch.unload_weight != null && !hasPhoto('unload')) throw bad('وزن التفريغ محتاج صورة تذكرة الميزان الأول — صوّر التذكرة من شاشة الوزن، وبعدها سجّل الرقم.');
       const lw = patch.load_weight ?? o.load_weight, uw = patch.unload_weight ?? o.unload_weight;
       const diff = lw != null && uw != null ? K.round2(K.N(lw) - K.N(uw)) : null;
       D.tx(() => { D.update('operations', o.code, patch, u.username); D.audit(u.username, 'driver_weights', 'operations', o.code, Object.assign({}, patch, diff != null ? { diff } : {})); });

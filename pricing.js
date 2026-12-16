@@ -3,7 +3,7 @@
 //   سعر الطن          = مجموع (كيلومترات كل شريحة × سعر الشريحة للطن/كم)
 //   السعر الأساسي     = سعر الطن × الوزن الأساسي (الوزن الأقل منه يتحاسب كالأساسي)
 //   معامل الوزن       = 1 + مجموع (الأطنان فوق الأساسي في كل شريحة وزن × نسبة الشريحة)
-//   معامل السولار     = 1 + نسبة السولار من التكلفة × (السعر الحالي ÷ السعر المرجعي − 1)
+//   معامل السولار     = السعر الحالي ÷ السعر المرجعي (قرار محمد ١٦ ديسمبر ٢٠٢٦: بيتطبق على السعر كله، مش على نسبة منه)
 //   السعر الاسترشادي  = السعر الأساسي × معامل الوزن × معامل السولار × باقي المعاملات + الإضافات الثابتة
 // كل الأرقام تتعدّل من صفحة (التسعير) داخل النظام، والحاسبة العامة على الموقع تستخدم نفس الدالة.
 const D = require('./db');
@@ -99,7 +99,7 @@ function defaults() {
     tiers: [{ upto: 100, rate: 3 }, { upto: 200, rate: 2 }, { upto: 500, rate: 1 }, { upto: null, rate: 0.75 }],   // جدول 380 (قرار محمد 2026-12-10): ٣ حتى ١٠٠ · ٢ حتى ٢٠٠ · ١ حتى ٥٠٠ · ٠٫٧٥ بعد كده
     weight_tiers: [{ upto: null, pct: 0.0075 }],
     weight_floor: { on: true, t1_tons: 30, t1_egp: 5000, t2_tons: 50, t2_egp: 6250, step_tons: 5, step_egp: 250 },   // جدول 380: ٣٠ طن = ٥٬٠٠٠ · ٥٠ طن = ٦٬٢٥٠ · +٢٥٠ لكل ٥ طن فوق الـ٥٠
-    fuel: { on: true, price: 22.5, base: 0, current: 0, share: 0.35 },
+    fuel: { on: true, price: 22.5, base: 0, current: 0 },
     factors: [
       { id: 'truck', name: 'نوع السيارة', ask: true, options: (types.length ? types : ['تريلا']).map(t => ({ label: t, mult: 1, add: 0 })) },
       { id: 'road', name: 'حالة الطريق', ask: false, options: [{ label: 'طريق عادي', mult: 1, add: 0 }] },
@@ -525,8 +525,9 @@ function quote(cfg, input, bad) {
   // ---- العملة: الشحن الدولي بعملة كل دولة (سعر الصرف من الإعدادات أو من الطلب) ----
   const cur = String(input.currency || '').trim().toUpperCase().slice(0, 4);
   if (cur && cur !== 'EGP') {
-    const rate = +input.fx_rate > 0 ? +input.fx_rate : +((cfg.fx || {})[cur] || 0);
-    if (!(rate > 0)) throw bad(`مفيش سعر صرف للعملة ${cur}. اكتبه في الإعدادات أو في الخانة.`);
+    // موجة ١: سعر الصرف من الإعدادات بس — مش من الطلب
+    const rate = +((cfg.fx || {})[cur] || 0);
+    if (!(rate > 0)) throw bad(`مفيش سعر صرف للعملة ${cur} في الإعدادات. ضيفه من شاشة التسعير الأول.`);
     out.currency = cur; out.fx_rate = rate; out.price_fx = r2(total / rate); out.per_ton_fx = r2(total / rate / tons); if (out.margin && out.margin.egp != null) out.margin.egp_fx = r2(out.margin.egp / rate);
   } else { out.currency = 'EGP'; out.fx_rate = 1; out.price_fx = total; out.per_ton_fx = r2(total / tons); }
   // ---- العطلة (demurrage): من وقت التحميل والتفريغ الفعليين لو موجودين ----
