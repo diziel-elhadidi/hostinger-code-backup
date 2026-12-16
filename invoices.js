@@ -322,7 +322,7 @@ th{background:#eef2f6}
 
 // ---------- الراوتر ----------
 async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }) {
-  const canSee = (user) => !!user && ['admin', 'executive', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'].includes(user.role);
+  const canSee = (user) => require('./moneydocs').allows(user, 'invoices', 'view');   // 2026-12-16: القرار من moneydocs (caps لو فيه صف صريح، وإلا نفس القايمة القديمة)
   if (method === 'GET' && (!p[1] || p[1] === 'list')) {
     if (!canSee(u)) throw forbid('الفواتير للمحاسب والإدارة والتشغيل بس');
     const q = String(new URL(req.url, 'https://x').searchParams.get('q') || '').trim();

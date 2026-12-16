@@ -111,4 +111,5 @@ function allows(u, def, action) {
   }
   return set.has('screen:' + k + ':' + CAP_OF[action]);
 }
-module.exports = { allows, gateRole, gateOn, normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown };
+function subjectOf(u) { try { const v = view(u); return v ? ('role:' + roleKey(v)) : ''; } catch (e) { return ''; } }
+module.exports = { allows, subjectOf, gateRole, gateOn, normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown };
