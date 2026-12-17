@@ -265,6 +265,16 @@ function skip(name, why) { results.push({ name, pass: true, skip: true, extra: w
   ok('سجل التدقيق مش موجود → الدفعة مرفوضة', r6.status >= 400, 'status=' + r6.status + ' ' + (r6.error || ''));
   ok('ومفيش صف دفعة اتكتب', c6 === 0, 'rows=' + c6);
 
+  // ===== clientPermsOk: صلاحية صريحة مش افتراضية =====
+  console.log('== clientPermsOk: صلاحية صريحة ==');
+  const PT = require('../paytransfer');
+  const pu = (perms) => ({ username: 'x', party: 'CD-001', perms: JSON.stringify(perms) });
+  ok('accounts=true → بيعدّي', PT.clientPermsOk(pu({ accounts: true })) === true);
+  ok('member=true من غير accounts → بيترفض', PT.clientPermsOk(pu({ member: true })) === false);
+  ok('member=true و accounts=false → بيترفض', PT.clientPermsOk(pu({ member: true, accounts: false })) === false);
+  ok('owner=true → بيعدّي', PT.clientPermsOk(pu({ owner: true })) === true);
+  ok('غير عضو من غير perms → بيعدّي (سلوك برود القديم، متعمّد ومقيس)', PT.clientPermsOk({ username: 'y', party: 'CD-002', perms: '' }) === true);
+
   const bad = results.filter((x) => !x.pass && !x.skip);
   const sk = results.filter((x) => x.skip);
   const ran = results.length - sk.length;
