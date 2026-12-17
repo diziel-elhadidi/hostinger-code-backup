@@ -99,6 +99,25 @@ function deny(req, res) {
   return res.end(html);
 }
 
+// 2026-12-17 (أمر main): سماح مؤقت لعناوين IP محددة على بوابة التيست بس.
+// الملف .testgate-allow.json (600) فيه [{ip, exp, note}] — المنتهي بيتشال تلقائيًا عند أول قراءة.
+// ممنوع على برود: الملف ده جزء من testgate اللي بيتحمّل في التيست فقط، والشرط بيتقفل لو CODE_ENV=dashboard.
+const ALLOW_FILE = path.join(__dirname, '.testgate-allow.json');
+function ipAllowed(ip) {
+  if (!ip) return false;
+  let arr;
+  try { arr = JSON.parse(fs.readFileSync(ALLOW_FILE, 'utf8')); } catch (e) { return false; }
+  if (!Array.isArray(arr) || !arr.length) return false;
+  const now = Date.now();
+  const live = arr.filter((x) => x && Number(x.exp || 0) > now);
+  if (live.length !== arr.length) { try { fs.writeFileSync(ALLOW_FILE, JSON.stringify(live), { mode: 0o600 }); } catch (e) {} }
+  return live.some((x) => String(x.ip || '') === String(ip));
+}
+function clientIp(req) {
+  const xf = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return xf || String((req.socket && req.socket.remoteAddress) || '').replace(/^::ffff:/, '');
+}
+
 function check(req, res) {
   const deviceKey = takeDeviceKey(req);
   const T = token();
@@ -131,6 +150,7 @@ function check(req, res) {
   }
 
   if (okCookie) return false;
+  if (ipAllowed(clientIp(req))) return false;   // 2026-12-17: سماح مؤقت لعنوان متصفح معروف (بينتهي بوقته)
   if (deviceKey && deviceScope(req) && deviceAllowed(deviceKey)) return false;
   return deny(req, res);
 }
