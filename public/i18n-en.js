@@ -6105,8 +6105,9 @@ window.I18N_EN={
 "terms.role_broker":"Diziel is an electronic brokerage platform connecting shippers with licensed transport providers. Diziel is not a carrier or a freight forwarder, does not own or operate vehicles, and does not take possession of the goods at any stage.",
 "terms.contract_party":"The carriage contract is concluded directly between the shipper and the selected carrier. Diziel is a third party to performance, and its role is limited to brokerage, documentation and administrative follow-up.",
 "terms.liability_cap":"Diziel's liability shall in all cases be limited to the brokerage commission due for the trip in dispute, and shall not extend to the value of the goods, consequential loss or loss of profit. Diziel is not liable for the acts or negligence of the carrier, the driver or any other party.",
-"terms.carrier_duty":"The carrier alone is responsible for the integrity of the goods from loading until delivery, and for its obligations toward official authorities, licences and insurance.",
+"terms.carrier_duty":"The carrier, as defined above, alone is responsible for the integrity of the goods from loading until delivery, and for its obligations toward official authorities, licences and insurance.",
 "terms.shipper_warranty":"The shipper warrants the accuracy of the data it enters (weight, nature, value, packaging) and that it has not concealed a hazardous or prohibited nature. The shipper alone bears the consequences of any breach.",
 "terms.complaints":"Any objection concerning the goods or delay must be submitted to Diziel in writing within 7 days of delivery and shall be directed to the carrier. Diziel's role is to relay and document the complaint, not to adjudicate it.",
-"terms.governing_law":"The relationship is governed by the laws of Egypt, and the Egyptian courts have jurisdiction over any dispute."
+"terms.governing_law":"The relationship is governed by the laws of Egypt, and the Egyptian courts have jurisdiction over any dispute.",
+"terms.definitions":"Definitions: the carrier is the licensed transport company or vehicle owner that contracts to perform the carriage, including its driver and anyone acting on its behalf. The shipper is the party requesting carriage. Diziel is the broker between them."
 };
