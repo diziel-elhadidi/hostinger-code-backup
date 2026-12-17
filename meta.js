@@ -50,6 +50,8 @@ const FIXED = {
   advisor_deadline_status: ['محتاج مراجعة','نشط','تم التنبيه','منتهي'],
 };
 const DEFAULT_LISTS = {
+  // 2026-12-17: نطاق الرحلة الخارجية — external.js:34 بيقرا القايمة دي، ومن غيرها إضافة رحلة خارجية بترد 500.
+  trip_scopes: ['داخلي', 'دولي', 'رفح'],
   // 2026-12-14: قوايم شاشة الطلب في التطبيقات — نفس القيم الافتراضية اللي في order_options.dart
   cargo_kinds: ['جاف','مبرد','مجمد'],
   qty_units: ['طن','متر مكعب','متر طولي','عدد','كيلو'],   // 2026-12-14: وحدات الكمية في شاشة الطلب   // 2026-12-14: أنواع البضاعة الفرعية (شاشة الطلب)
@@ -563,4 +565,10 @@ function truckSpecs(lists) {
   }
   return out;
 }
-module.exports = { truckSpecs, truckMinTons, billableQty, qtyInUnit, detBlockCharge, TRUCK_MIN_TONS_DEFAULT, quoteMarkup, DET_KINDS, DET_HOURLY, DET_CWAIT, DET_CNO, DETC_WAIT, DETC_OK, DETC_NO, detKindOf, detProfileError, detProfileClean, detHourly, detHoursAmount, detHourlyError, BASE_CUR, WHT_C, WHT_S, WHT_TYPES, PAY_C, PAY_S, TAX_VAT, TAX_WHT, TAX_SETTLE, VAT_YES, VAT_NO, VAT_OPEN, CYCLE_MONTH, CYCLE_ONCE, BILL_CYCLES, RENT_CALCS, RB_WAIT, RB_OK, RB_NO, RB_VOID, RENT_DUE, RENT_WAIT, RENT_OK, RENT_NONE, CALCS, CALC_LUMP, CALC_UNIT, QTY_NONE, QTY_WAIT, QTY_OK, QTY_NO, DEALS, DET_PLACES, DET_WAIT, DET_OK, DET_NO, LEAD, BASE_ROLES, DEPTS, MONEY, PRICING, FIN_ATTACH_KINDS, APPROVAL_BADGE, FOLLOW_BADGE, CLOSED_STAGES, MANAGERS, ATTACH_ENTITIES, ROLES, ALL, FINANCE, PARTY_TYPES, FIXED, DEFAULT_LISTS, DEFAULT_SETTINGS, LOAD_CATS, entities };
+// 2026-12-17: نطاق النقلة — من الإعدادات لو المستخدم زوّد نطاق، والقايمة الافتراضية هي الاحتياطي
+function tripScopes(lists) {
+  const src = (lists && Array.isArray(lists.trip_scopes) && lists.trip_scopes.length) ? lists.trip_scopes : DEFAULT_LISTS.trip_scopes;
+  return Array.isArray(src) ? src.slice() : [];
+}
+
+module.exports = { tripScopes, truckSpecs, truckMinTons, billableQty, qtyInUnit, detBlockCharge, TRUCK_MIN_TONS_DEFAULT, quoteMarkup, DET_KINDS, DET_HOURLY, DET_CWAIT, DET_CNO, DETC_WAIT, DETC_OK, DETC_NO, detKindOf, detProfileError, detProfileClean, detHourly, detHoursAmount, detHourlyError, BASE_CUR, WHT_C, WHT_S, WHT_TYPES, PAY_C, PAY_S, TAX_VAT, TAX_WHT, TAX_SETTLE, VAT_YES, VAT_NO, VAT_OPEN, CYCLE_MONTH, CYCLE_ONCE, BILL_CYCLES, RENT_CALCS, RB_WAIT, RB_OK, RB_NO, RB_VOID, RENT_DUE, RENT_WAIT, RENT_OK, RENT_NONE, CALCS, CALC_LUMP, CALC_UNIT, QTY_NONE, QTY_WAIT, QTY_OK, QTY_NO, DEALS, DET_PLACES, DET_WAIT, DET_OK, DET_NO, LEAD, BASE_ROLES, DEPTS, MONEY, PRICING, FIN_ATTACH_KINDS, APPROVAL_BADGE, FOLLOW_BADGE, CLOSED_STAGES, MANAGERS, ATTACH_ENTITIES, ROLES, ALL, FINANCE, PARTY_TYPES, FIXED, DEFAULT_LISTS, DEFAULT_SETTINGS, LOAD_CATS, entities };

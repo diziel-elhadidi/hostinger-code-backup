@@ -31,7 +31,11 @@ function create({ kind, byCode, body, bad, nf }) {
   if (t.approval && t.approval !== 'معتمد') throw bad('العربية لسه مش معتمدة من الإدارة.');
   if (t.license_status === 'منتهي' || t.license_status === 'غير مسجل') throw bad('ما ينفعش رحلة لعربية تراخيصها منتهية أو غير مسجلة. جدّدها الأول.');
   const from = clip(body.from_place, 80), to = clip(body.to_place, 80); if (from.length < 2 || to.length < 2) throw bad('اكتب نقطة التحميل ووجهة التسليم.');
-  const scope = M.DEFAULT_LISTS.trip_scopes.includes(body.trip_scope) ? body.trip_scope : 'داخلي';
+  // 2026-12-17: القايمة كانت ناقصة في meta.js ⇒ TypeError ⇒ 500 لكل POST؛ وبعد ما تتوجد، النطاق الغلط كان بيرجع «داخلي» في سكوت. بقى رفض برسالة فيها المسموح.
+  const scopes = M.tripScopes((D.getSettings() || {}).lists || {});
+  const rawScope = String(body.trip_scope == null ? '' : body.trip_scope).trim();
+  const scope = rawScope || (scopes.indexOf('داخلي') >= 0 ? 'داخلي' : (scopes[0] || 'داخلي'));
+  if (scopes.length && scopes.indexOf(scope) < 0) throw bad('نطاق النقلة «' + clip(rawScope, 40) + '» مش معروف — المسموح: ' + scopes.join(' · '));
   const tons = body.tons === undefined || body.tons === '' || body.tons === null ? null : +body.tons; if (tons !== null && !(tons > 0 && tons < 1000)) throw bad('الحمولة بالطن: رقم صحيح.');
   const price = body.price === undefined || body.price === '' || body.price === null ? null : +body.price; if (price !== null && !(price >= 0 && price < 1e9)) throw bad('السعر: رقم صحيح.');
   let dname = clip(body.driver_name, 80), dphone = clip(body.driver_phone, 20); const dcode = clip(body.driver, 20); if (dcode) { const d = comp.maps.drv.get(dcode); if (d) { dname = dname || d.name; dphone = dphone || d.phone || ''; } }
