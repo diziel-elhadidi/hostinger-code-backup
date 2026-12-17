@@ -1372,7 +1372,11 @@ async function apiInner(req, res, url) {
   }
   if (p[0] === 'webauthn' && method === 'POST' && /^(?:login-|client-error$)/.test(String(p[1] || ''))) { if (await require('./webauthn').publicRoute({ req, res, p, method, send, readBody, HttpErr, ip, newSession, ckNameFor, SESSION_DAYS, SESSION_DAYS_KNOWN })) return; }   /* 2026-12-12: دخول بالبصمة (passkey) — عام، وكلمة المرور تفضل البديل */
   if (method !== 'GET' && req.headers['x-requested-with'] !== 'app' && !req.headers['x-api-key'] && !req.headers['authorization']) throw forbid('طلب غير صالح');   // 2026-12-15: الهيدر للكوكي بس — طلبات مفتاح API مش بكوكي
-  const staffGoogle = async (g, b) => {   // دخول موظف/مالك بجوجل: إيميل @diziel.app مؤكد من جوجل ومطابق للمسجل على الحساب. أي إيميل غير مسجل يترفض. شروط الجهاز والتحقق بخطوتين زي الدخول العادي
+  // بند 453: DEC-051 (الشرط الأصلي) كان بيحصر الدخول بجوجل على إيميل @diziel.app مؤكد ومطابق لحساب موظف واحد.
+  // DEC-054 (لاحق لـDEC-051) ألغى شرط النطاق: أي إيميل جوجل مؤكد مسموح بمجرد إنه مسجل صراحة على حساب موظف/مالك واحد
+  // بس (قائمة سماح لكل حساب) — بدون اشتراط دومين ولا hd. الشرط التاني تحت (rows.length) هو الحاكم فعليًا؛
+  // `dom`/`staff_google_domain` باقي بس عشان رسالة أوضح لمّا إيميل شركة يبقى مش مسجل على حد (مش بوابة دخول).
+  const staffGoogle = async (g, b) => {   // دخول موظف/مالك بجوجل: أي إيميل جوجل مؤكد ومطابق للمسجل على حساب موظف واحد. أي إيميل غير مسجل يترفض. شروط الجهاز والتحقق بخطوتين زي الدخول العادي
     const dom = String(D.getSettings().staff_google_domain || 'diziel.app').toLowerCase(); const em = String(g.email || '').toLowerCase();
     const rows = D.db.prepare("SELECT * FROM users WHERE LOWER(TRIM(email))=? AND role NOT IN ('portal','driver','applicant','agent')").all(em);
     if (!rows.length) {   // مفيش حساب بالإيميل ده
