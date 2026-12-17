@@ -1459,7 +1459,9 @@ async function apiInner(req, res, url) {
     // حساب مراجعة (Google Play): معفي من شرط الإيميل وكود الإيميل — يتشال بعد انتهاء مراجعة جوجل (~/review-accounts-20261209)
     // 2026-12-17 (قرار محمد عبر main): الأدوار العليا (admin · executive · المالك) مش بتتقفل لو إيميلها مش متسجل —
   // بيتحذّر ويُسجّل. باقي الموظفين بيتقفلوا زي ما هم.
-  const _highNoEmail = (() => { try { const _r = String(u.role || ''); if (_r === 'admin' || _r === 'executive') return true; return require('./backupx').ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return String(u.role || '') === 'admin'; } })();
+  // 2026-12-17 (بند 150): الاستثناء بقى لحساب المالك بس — admin وexecutive مش فوق بوابة الإيميل. الطريق البديل هو كود الطوارئ (بند 123).
+  const _isOwner = (() => { try { return require('./backupx').ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return false; } })();
+  const _highNoEmail = _isOwner;
   let _emailWarn = false;
   const _emgPass = !!(b && b.emergency_code && _emgOK(u, b.emergency_code, ip));   // بند 123: كود الطوارئ بديل كود الإيميل
   if (OTPm.staffRole(u.role) && _highNoEmail && !String(u.email || '').trim()) { _emailWarn = true; try { D.audit(u.username, 'login_no_email_warn', 'users', u.username, { role: u.role }); } catch (e) {} }
@@ -1486,7 +1488,7 @@ async function apiInner(req, res, url) {
       if (_emgPass) { otpVerified = true; }
       else if (!CH.available(u)) {   // الإيميل مش متاح: الأدمن ما يتقفلش (باسورد + تطبيق التوثيق)، باقي الموظفين يتوقفوا بتنبيه، وملاذ الطوارئ متغير بيئة على السيرفر
         if (process.env.DIZIEL_BREAKGLASS === '1') D.audit(u.username, 'login_otp_breakglass', 'users', u.username, { why: CH.why(u) });
-        else if (u.role === 'admin') D.audit(u.username, 'login_otp_skipped', 'users', u.username, { why: CH.why(u), admin: true });
+        else if (_isOwner) D.audit(u.username, 'login_otp_skipped', 'users', u.username, { why: CH.why(u), owner: true });
         else if (needsEmailCode) { D.audit(u.username, 'login_otp_blocked', 'users', u.username, { why: CH.why(u), no_email: true }); throw new HttpErr(403, 'حسابك محتاج إيميل مسجّل عشان تدخل. اطلب من الشركة تضيف إيميلك على الحساب، وبعدها هيوصلك كود دخول على الإيميل.'); }   // قرار محمد 110220055: مفيش دخول من غير كود
         else { D.audit(u.username, 'login_otp_blocked', 'users', u.username, { why: CH.why(u) }); throw new HttpErr(403, 'الدخول محتاج كود بالإيميل ومش متاح لحسابك. كلم مدير النظام يظبط الإيميل أو يفعّل تطبيق التوثيق.'); } }
       else if (!b.otp) { let passAdmin = false;
