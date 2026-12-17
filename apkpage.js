@@ -5,6 +5,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const D = require('./db');
+// 2026-12-15: مولّد QR محلي (MIT) — الكود بيتولّد من نفس لينك التحميل، مفيش صورة من موقع تاني
+const QRLIB = require('./vendor/qrcode');
+const ORIGIN = 'https://dashboard.diziel.app';
 
 const PUB = path.join(__dirname, 'public');
 const ROOT = path.join(PUB, 'download', 'apk');
@@ -31,6 +34,27 @@ const mb = (n, L) => (Number(n || 0) / 1048576).toFixed(1) + (L === 'ar' ? ' م�
 const day = (s) => { const t = String(s || '').slice(0, 10); return t || '—'; };
 const fullOf = (rel) => path.join(PUB, String(rel || '').replace(/^\/+/, ''));
 
+// ---------- QR: بيتولّد من نفس لينك التحميل، SVG جوّه الصفحة ----------
+// فشل التوليد ما يكسرش الصفحة: بترجع فاضي والكارت بيتعرض بزرار التحميل بس.
+function qrSvg(text, px) {
+  try {
+    const q = QRLIB(0, 'M');
+    q.addData(String(text));
+    q.make();
+    const n = q.getModuleCount();
+    const m = 4;
+    const total = n + m * 2;
+    let d = '';
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (q.isDark(r, c)) d += 'M' + (c + m) + ' ' + (r + m) + 'h1v1h-1z';
+      }
+    }
+    const size = px || 124;
+    return '<svg class="qr" viewBox="0 0 ' + total + ' ' + total + '" width="' + size + '" height="' + size + '" shape-rendering="crispEdges" role="img" aria-label="QR"><rect width="' + total + '" height="' + total + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+  } catch (e) { return ''; }
+}
+
 // ---------- 2026-12-15 (قرار محمد): الملف على الديسك هو مصدر الحقيقة ----------
 // مفيش زرار لملف مش موجود. الحجم والـSHA لازم يطابقوا الجدول، وإلا النسخة «مش متاحة حاليًا».
 const _shaCache = new Map();
@@ -49,8 +73,11 @@ function sha256Of(full) {
 }
 function diskState(r) {
   if (!r) return { ok: false, why: 'no_build' };
-  const full = fullOf(r.file_path);
+  let full = fullOf(r.file_path);
   if (!full.startsWith(PUB)) return { ok: false, why: 'bad_path' };
+  // 2026-12-16: الملفات القديمة اسمها فيه '+' قبل رقم البيلد. السجل بقى بـ'-'، وده بيرجّع
+  // الملف القديم يتحسب موجود (alias) بدل ما الصفحة تخفي زرار التحميل.
+  if (!fs.existsSync(full)) { const alt = full.replace(/-(\d+)\.(apk|aab)$/, '+$1.$2'); if (alt !== full && fs.existsSync(alt)) full = alt; }
   if (!fs.existsSync(full)) return { ok: false, why: 'missing' };
   const st = fs.statSync(full);
   if (r.size_bytes && +r.size_bytes !== st.size) return { ok: false, why: 'size_mismatch', disk_size: st.size, want_size: +r.size_bytes };
@@ -111,18 +138,18 @@ const TXT = {
     latest: 'آخر نسخة', build: 'بناء', built: 'تاريخ البناء', size: 'الحجم', dl: 'تحميل APK', sha: 'بصمة الملف (SHA-256)',
     prev: 'النسخ السابقة', none: 'قريب', noneSub: 'التطبيق ده لسه مش منشور — مش هتلاقي زرار تحميل وهمي هنا.',
     gone: 'النسخة دي مش متاحة حاليًا', goneSub: 'الملف مش مطابق للسجل على السيرفر، فمش بنعرض زرار بيوصل لصفحة مش موجودة.',
-    playOff: 'لسه مش على Google Play — التحميل من هنا مباشر.', playOn: 'متاح على Google Play',
+    playOff: 'لسه مش على Google Play — التحميل من هنا مباشر.', playOn: 'متاح على Google Play', qrCap: 'صوّر الكود من تليفونك — ينزّل على طول',
     site: 'الموقع', toggle: 'English',
-    footer: 'ملفات APK لأجهزة أندرويد فقط. لو التطبيق مش بيقبل التثبيت، اسمح بـ«التثبيت من مصادر غير معروفة» من إعدادات الجهاز.',
+    footer: 'ملفات APK لأجهزة أندرويد فقط. لو التطبيق مش بيفتح، اتأكد إنك سمحت بالتثبيت من مصادر غير المتجر.',
     apps: { client: ['تطبيق العميل', 'اطلب نقل، تابع الشحنة، واستلم إثبات التسليم من موبايلك.'], partner: ['تطبيق التشغيل (السواق والشريك)', 'تطبيق واحد للسواق والشريك: استلم النقلات، سجّل التحميل والتسليم، وارفع الإثبات، وتابع عربياتك ومستحقاتك.'], staff: ['تطبيق الموظفين', 'شاشات التشغيل والمراجعة والموافقات لفريق ديزل.'] } },
   en: { title: 'Download Diziel apps', desc: 'Download the latest Diziel apps for client, driver, partner and staff — direct APK, no sign-in needed.',
     h1: 'Download Diziel apps', lead: 'The latest build of each app, straight as an APK. No sign-in needed.',
     latest: 'Latest version', build: 'build', built: 'Built', size: 'Size', dl: 'Download APK', sha: 'File fingerprint (SHA-256)',
     prev: 'Previous versions', none: 'Coming soon', noneSub: 'This app is not published yet — no fake download button here.',
     gone: 'This build is not available right now', goneSub: 'The file does not match the server record, so we do not show a button that leads nowhere.',
-    playOff: 'Not on Google Play yet — direct download only.', playOn: 'Available on Google Play',
+    playOff: 'Not on Google Play yet — direct download only.', playOn: 'Available on Google Play', qrCap: 'Scan with your phone to install',
     site: 'Website', toggle: 'العربية',
-    footer: 'APK is for Android devices only. If your phone refuses to install it, allow "Install from unknown sources" in the device settings.',
+    footer: 'APK is for Android devices only. If the app will not open, make sure you allowed installing from sources other than the store.',
     apps: { client: ['Client app', 'Book a move, track the shipment, and get the delivery proof on your phone.'], partner: ['Operations app (driver & partner)', 'One app for drivers and partners: take trips, log loading and delivery, upload the proof, and follow your trucks and dues.'], staff: ['Staff app', 'Operations, review and approval screens for the Diziel team.'] } },
 };
 
@@ -136,6 +163,7 @@ function page(lang, req) {
     const bl = (T.apps[a.key] || [a.name, a.blurb])[1];
     const v = a.latest;
     const iconBox = a.icon ? '<img src="' + esc(a.icon) + '?v=' + encodeURIComponent(String(v && v.built_at || '')) + '" alt="" width="56" height="56" loading="lazy">' : '<div class="noicon">' + esc(String(nm).replace(/^تطبيق\s*/, '').slice(0, 2)) + '</div>';
+    const qrs = v && v.available && v.url ? qrSvg(ORIGIN + v.url) : '';
     let body;
     if (!v) {
       body = '<p class="soon"><b>' + T.none + '</b> <span class="muted">' + esc(T.noneSub) + '</span></p>';
@@ -146,8 +174,9 @@ function page(lang, req) {
         '<div><dt>' + T.latest + '</dt><dd>' + esc(v.version) + (v.build_number ? ' <span class="muted">(' + T.build + ' ' + esc(v.build_number) + ')</span>' : '') + '</dd></div>' +
         '<div><dt>' + T.built + '</dt><dd>' + esc(day(v.built_at)) + '</dd></div>' +
         '<div><dt>' + T.size + '</dt><dd>' + esc(mb(v.size_bytes, L)) + '</dd></div></dl>' +
-        '<a class="btn" href="' + esc(v.url) + '" download>' + T.dl + '</a>' +
-        (a.play && a.play.on && a.play.url ? ' <a class="btn ghost" href="' + esc(a.play.url) + '" target="_blank" rel="noopener">' + T.playOn + '</a>' : '<p class="store">' + T.playOff + '</p>') +
+        '<div class="dlrow"><div class="dlcol"><a class="btn" href="' + esc(v.url) + '" download>' + T.dl + '</a>' +
+        (a.play && a.play.on && a.play.url ? ' <a class="btn ghost" href="' + esc(a.play.url) + '" target="_blank" rel="noopener">' + T.playOn + '</a>' : '<p class="store">' + T.playOff + '</p>') + '</div>' +
+        (qrs ? '<div class="qrbox">' + qrs + '<p class="qrcap">' + esc(T.qrCap) + '</p></div>' : '') + '</div>' +
         (v.sha256 ? '<p class="sha"><span>' + T.sha + '</span> <code dir="ltr" title="' + esc(v.sha256) + '">' + esc(v.sha256.slice(0, 16)) + '…</code></p>' : '') +
         (a.previous.length ? '<details class="prev"><summary>' + T.prev + ' (' + a.previous.length + ')</summary><ul>' +
           a.previous.map((x) => '<li><a href="' + esc(x.url) + '" download>' + esc(x.version) + (x.build_number ? ' (' + T.build + ' ' + esc(x.build_number) + ')' : '') + '</a><span class="muted"> · ' + esc(day(x.built_at)) + ' · ' + esc(mb(x.size_bytes, L)) + '</span></li>').join('') +
@@ -157,7 +186,7 @@ function page(lang, req) {
   };
   return P.shell({
     lang: L, req: req || { url: '/download' }, title: T.title + ' | Diziel - ديزل', desc: T.desc,
-    css: P.BASE_CSS + '.noicon{width:56px;height:56px;border-radius:14px;background:#123a4d;color:#fff;display:flex;align-items:center;justify-content:center;font:700 18px system-ui;flex:0 0 auto}.soon{margin:10px 0 0}.store{margin:8px 0 0;font-size:13px;color:#8a5a00}.sha{margin:8px 0 0;font-size:12px;color:#5b6b7c}.sha code{background:#f2f6fb;padding:2px 6px;border-radius:6px}',
+    css: P.BASE_CSS + '.dlrow{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:14px}.dlcol{min-width:0}.qrbox{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}.qr{display:block;border:1px solid var(--rule);border-radius:12px;padding:8px;background:#fff}.qrcap{margin:0;font-size:12.5px;color:var(--muted);max-width:150px;text-align:center;line-height:1.5}@media(max-width:560px){.dlrow{justify-content:center}.dlcol{text-align:center}}' + '.noicon{width:56px;height:56px;border-radius:14px;background:#123a4d;color:#fff;display:flex;align-items:center;justify-content:center;font:700 18px system-ui;flex:0 0 auto}.soon{margin:10px 0 0}.store{margin:8px 0 0;font-size:13px;color:#8a5a00}.sha{margin:8px 0 0;font-size:12px;color:#5b6b7c}.sha code{background:#f2f6fb;padding:2px 6px;border-radius:6px}',
     siteLabel: T.site, toggleLabel: T.toggle,
     body: '<h1>' + T.h1 + '</h1><p class="lead">' + T.lead + '</p>' + R.apps.map(card).join(''),
     footer: T.footer,
@@ -202,7 +231,7 @@ async function uploadFile({ req, actor }) {
   if (!version) throw Object.assign(new Error('version مطلوب'), { status: 400 });
   const ext = String(q.get('ext') || q.get('type') || 'apk').toLowerCase() === 'aab' ? 'aab' : 'apk';
   const dir = path.join(ROOT, key); fs.mkdirSync(dir, { recursive: true });
-  const fname = key + '-' + version.replace(/[^0-9A-Za-z._-]/g, '_') + (q.get('build') ? '+' + String(q.get('build')).replace(/[^0-9]/g, '') : '') + '.' + ext;
+  const fname = key + '-' + version.replace(/[^0-9A-Za-z._-]/g, '_') + (q.get('build') ? '-' + String(q.get('build')).replace(/[^0-9]/g, '') : '') + '.' + ext;
   const dest = path.join(dir, fname);
   const r = await readRawToFile(req, dest, MAX_UPLOAD);
   return insertRow({ app_key: key, version, build_number: q.get('build'), file_path: '/download/apk/' + key + '/' + fname, size_bytes: r.size, sha256: r.sha256, notes: (q.get('notes') || null), ext }, actor || '');

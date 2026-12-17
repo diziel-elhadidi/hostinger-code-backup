@@ -161,7 +161,7 @@ function create(o) {
   const row = D.db.prepare('SELECT * FROM driver_sos WHERE id=?').get(sosId);
   if (!test && T.ids.length) {
     try {
-      sent = require('./notify').notify(T.ids, { title: '🚨 ' + title, body: (d.name || d.code) + (cur ? ' · ' + cur.code : ' · بدون رحلة') + ' · ' + code + (late ? ' · وصل متأخر' : '') + (hasGeo ? ' · موقع مباشر' : ''), url: '/staff/#/sos/' + encodeURIComponent(code), tag: 'sos-' + code });
+      sent = require('./notify').notify(T.ids, { title: '🚨 ' + title, body: (require('./notifytext').cleanName(d.name || '') || 'سواق') + (cur ? ' · ' + require('./notifytext').tripLabel(cur).ar : ' · بدون رحلة') + ' · ' + code + (late ? ' · وصل متأخر' : '') + (hasGeo ? ' · موقع مباشر' : ''), url: '/staff/#/sos/' + encodeURIComponent(code), tag: 'sos-' + code });
     } catch (e) { console.error('sos notify:', e && e.message); }
   }
 
@@ -218,7 +218,7 @@ function ack(code, user) {
   const now = iso(Date.now());
   D.db.prepare("UPDATE driver_sos SET ack_by=?,ack_at=?,status=CASE WHEN status='open' THEN 'acked' ELSE status END WHERE id=?").run(String((user && user.username) || 'system'), now, r.id);
   logAct('sos_ack', r.driver, r, { by: (user && user.username) || 'system', role: (user && user.role) || 'staff', surface: 'dashboard', detail: 'رد على تنبيه الطوارئ ' + r.code + ' خلال ' + Math.round((Date.parse(now) - Date.parse(r.arrived_at)) / 1000) + ' ثانية' });
-  try { require('./notify').notify(escalateTargets(), { title: 'اترد على استغاثة ' + r.code, body: 'غرفة التشغيل ردت على التنبيه — مفيش تصعيد.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosack-' + r.code }); } catch (e) { }
+  try { require('./notify').notify(escalateTargets(), { title: 'اترد على استغاثة' + (r.op ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: 'غرفة التشغيل ردت على التنبيه — مفيش تصعيد.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosack-' + r.code }); } catch (e) { }
   return { ok: true, code: r.code, ack_by: (user && user.username) || 'system', ack_at: now };
 }
 
@@ -231,7 +231,7 @@ function close(code, user, note) {
   D.db.prepare("UPDATE driver_sos SET status='closed',closed_by=?,closed_at=?,close_note=? WHERE id=?").run(String((user && user.username) || 'system'), now, why || null, r.id);
   if (r.incident) { try { D.update('incidents', r.incident, { status: 'مغلق', closed_by: (user && user.username) || 'system', closed_at: now, resolution: why || 'اتقفل من شاشة الطوارئ' }, (user && user.username) || 'system'); } catch (e) { console.error('sos incident close:', e && e.message); } }
   logAct('sos_close', r.driver, Object.assign({}, r, { status: 'closed' }), { by: (user && user.username) || 'system', role: (user && user.role) || 'staff', surface: 'dashboard', detail: 'إقفال تنبيه الطوارئ ' + r.code + (why ? ' — ' + why : '') + ' (بعد ' + Math.round((Date.parse(now) - Date.parse(r.arrived_at)) / 60000) + ' دقيقة)' });
-  try { const N = require('./notify'); const ids = targets(r.truck, false).ids; if (ids.length) N.notify(ids, { title: 'اتقفل تنبيه طوارئ ' + r.code, body: (r.driver_name || r.driver) + (r.op ? ' · ' + r.op : '') + (why ? ' · ' + why : ''), url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosclose-' + r.code }); } catch (e) { }
+  try { const N = require('./notify'); const ids = targets(r.truck, false).ids; if (ids.length) N.notify(ids, { title: 'اتقفل تنبيه طوارئ' + (r.op ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: (require('./notifytext').cleanName(r.driver_name || '') || 'سواق') + (r.op ? ' · ' + require('./notifytext').tripLabelByCode(r.op).ar : '') + (why ? ' · ' + why : ''), url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosclose-' + r.code }); } catch (e) { }
   return { ok: true, code: r.code, closed_at: now, closed_by: (user && user.username) || 'system' };
 }
 
@@ -251,7 +251,7 @@ function sweep() {
       const cli = clientOf(r.op);
       const cliIds = cli ? require('./notify').party(cli) : [];
       let sent = 0;
-      try { if (!r.is_test && ids.length) sent = require('./notify').notify(ids, { title: '⬆️ استغاثة بلا رد ' + r.code, body: (r.driver_name || r.driver) + (r.op ? ' · ' + r.op : '') + ' — مفيش رد خلال ' + Math.round(ageSec) + ' ثانية. محتاج تدخل فوري.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sos1-' + r.code }); } catch (e) { }
+      try { if (!r.is_test && ids.length) sent = require('./notify').notify(ids, { title: '⬆️ استغاثة بلا رد' + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: (require('./notifytext').cleanName(r.driver_name || '') || 'سواق') + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' · ' + require('./notifytext').tripLabelByCode(r.op).ar : '') + ' — مفيش رد خلال ' + Math.round(ageSec) + ' ثانية. محتاج تدخل فوري.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sos1-' + r.code }); } catch (e) { }
       try { if (!r.is_test && cliIds.length) require('./notify').notify(cliIds, { title: 'تنبيه على شحنتك ' + (r.op || ''), body: 'في تنبيه طوارئ على الشحنة ' + (r.op || '') + ' ومفيش رد من الشركة لحد دلوقتي. الشركة بتتابع.', url: '/client/#/shipment/' + encodeURIComponent(r.op || ''), tag: 'soscli-' + r.code }); } catch (e) { }
       D.db.prepare("UPDATE driver_sos SET escalated_at=? WHERE id=?").run(now, r.id);
       const line = '[' + now + '] تصعيد ١ — بلا رد ' + ageSec + ' ثانية · اتبعت لـ' + (ids.length) + ' من الإدارة/المالك' + (cliIds.length ? ' + عميل ' + cli : '') + ' · إشعارات مرسلة ' + sent;
@@ -264,7 +264,7 @@ function sweep() {
       const now = iso(nowMs);
       const ids = escalateTargets();
       let sent = 0;
-      try { if (!r.is_test && ids.length) sent = require('./notify').notify(ids, { title: '🚨 حرجة: استغاثة بلا رد ' + r.code, body: (r.driver_name || r.driver) + (r.op ? ' · ' + r.op : '') + ' — ' + Math.round(ageSec) + ' ثانية بلا رد. الحادث اتصعّد لحرج.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sos2-' + r.code }); } catch (e) { }
+      try { if (!r.is_test && ids.length) sent = require('./notify').notify(ids, { title: '🚨 حرجة: استغاثة بلا رد' + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: (require('./notifytext').cleanName(r.driver_name || '') || 'سواق') + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' · ' + require('./notifytext').tripLabelByCode(r.op).ar : '') + ' — ' + Math.round(ageSec) + ' ثانية بلا رد. الحادث اتصعّد لحرج.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sos2-' + r.code }); } catch (e) { }
       D.db.prepare("UPDATE driver_sos SET status='critical', escalated2_at=? WHERE id=?").run(now, r.id);
       const line = '[' + now + '] تصعيد ٢ — الحالة حرجة بعد ' + ageSec + ' ثانية بلا رد · اتبعت لـ' + ids.length + ' · إشعارات مرسلة ' + sent;
       incidentNote(r.incident, line);
@@ -277,7 +277,7 @@ function sweep() {
     if (staleMin >= STALE_POINT_MINUTES && !r.stale_notified_at) {
       const now = iso(nowMs);
       D.db.prepare('UPDATE driver_sos SET stale_notified_at=? WHERE id=?').run(now, r.id);
-      try { const ids = require('./notify').staff(['operations', 'ops_mgr']); if (!r.is_test && ids.length) require('./notify').notify(ids, { title: 'موقع التنبيه ' + r.code + ' واقف', body: 'مفيش إحداثيات جديدة من ' + Math.round(staleMin) + ' دقيقة — اتصل بالسواق.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosstale-' + r.code }); } catch (e) { }
+      try { const ids = require('./notify').staff(['operations', 'ops_mgr']); if (!r.is_test && ids.length) require('./notify').notify(ids, { title: 'موقع التنبيه واقف' + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: 'مفيش إحداثيات جديدة من ' + Math.round(staleMin) + ' دقيقة — اتصل بالسواق.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sosstale-' + r.code }); } catch (e) { }
       out.stale.push(r.code);
     }
   }

@@ -17,7 +17,22 @@ const TOP = M.MANAGERS;                                // مدير النظام 
 const STAFF = new Set(M.ALL);
 const isClient = (p) => !!p && String(p.type || '').startsWith('عميل');
 // المستخدم بعد التطبيع: role = دور القسم الأساسي، lead = مدير قسم، role_full = الدور المسجّل
-function norm(r) { if (!r) return r; r.role_full = r.role_full || r.role; const _n = ROLES.normalizeRole(r.role); r.role = _n.role; r.lead = _n.lead; return r; }
+let _normWarned = false;
+function norm(r) {
+  if (!r) return r;
+  r.role_full = r.role_full || r.role;
+  // 2026-12-15: normalizeRole اختفت من roles.js في بناء واحد → getUser رمى استثناء → كل طلب مصادَق رجع 500 لمدة ٢٨ ثانية.
+  // المصادقة مايصحّش تسقط عشان دالة مساعدة ناقصة: نطبع الدور زي ما هو، ونسجل مرة واحدة.
+  let _n = null;
+  try { if (typeof ROLES.normalizeRole === 'function') _n = ROLES.normalizeRole(r.role); }
+  catch (e) { _n = null; }
+  if (!_n) {
+    if (!_normWarned) { _normWarned = true; try { console.error('[scope] ROLES.normalizeRole مش موجودة — الدور بيتطبع زي ما هو'); } catch (x) {} }
+    _n = { role: r.role, lead: false };
+  }
+  r.role = _n.role; r.lead = _n.lead;
+  return r;
+}
 const rolesWithLeads = (roles) => [...new Set(roles.flatMap(r => [r, ...Object.keys(LEAD).filter(k => LEAD[k] === r)]))];
 const top = (u) => TOP.includes(ROLES.view(u).role);
 const sys = (u) => { if (!u || u.id == null) return true; if (ROLES.isUnknown(u)) return false; return !STAFF.has(ROLES.view(u).role); };          // حساب نظام (تطبيق عميل / مورد) أو دور خارجي: لا يُقيَّد هنا
@@ -84,7 +99,7 @@ const EXTRULES = {   // ملكية الطرف لحسابات البوابة — 
   leads() { return false; },
   offers(x, u) { return [x.client, x.supplier].includes(ownParty(u)); },
   operations(x, u) { return opMine(x, ownParty(u)); },
-  trucks(x, u) { return [x.supplier, x.owner1, x.owner2].includes(ownParty(u)); },
+  trucks(x, u) { const p = ownParty(u); return !!p && (x.supplier === p || require('./linking').ownsTruck(x.code, p)); },   // 2026-12-15: الملكية من مصدر واحد
   trailers(x, u) { return [x.supplier, x.owner].includes(ownParty(u)); },
   drivers(x, u) { return [String(x.code), x.supplier].includes(ownParty(u)); },
   custody(x, u) { return x.party === ownParty(u); },
@@ -156,4 +171,4 @@ function scopedR(u, c) {
   return out;
 }
 
-module.exports = { norm, see, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, LEAD };
+module.exports = { norm, see, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, LEAD, reviewerSee: (e, u) => require('./moneyroles').reviewerSee(e, u) };

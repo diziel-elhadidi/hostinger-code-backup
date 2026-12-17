@@ -8,6 +8,7 @@ function ensure() {
   const cols = ['closed_by TEXT', 'closed_at TEXT', 'proof_doc_id INTEGER', 'proof_by_role TEXT', 'proof_at TEXT', 'proof_source TEXT', 'dispute_open INTEGER DEFAULT 0', 'dispute_deadline TEXT'];
   for (const c of cols) { try { D.db.exec('ALTER TABLE operations ADD COLUMN ' + c); } catch (e) { /* موجود */ } }
   try { D.db.exec("CREATE TABLE IF NOT EXISTS shipment_events(id INTEGER PRIMARY KEY AUTOINCREMENT, op_code TEXT, at TEXT, kind TEXT, by_role TEXT, by_user TEXT, doc_id INTEGER, note TEXT, source TEXT)"); } catch (e) {}
+  for (const c of ['truck TEXT', 'driver TEXT']) { try { D.db.exec('ALTER TABLE shipment_events ADD COLUMN ' + c); } catch (e) { /* موجود */ } }
 }
 
 function state(opCode) {
@@ -22,7 +23,22 @@ function state(opCode) {
 }
 
 function event(opCode, kind, byRole, byUser, docId, note, source) {
-  try { D.db.prepare('INSERT INTO shipment_events(op_code,at,kind,by_role,by_user,doc_id,note,source) VALUES(?,?,?,?,?,?,?,?)').run(String(opCode), iso(), kind, byRole || '', byUser || '', docId || null, String(note || '').slice(0, 300), source || ''); } catch (e) {}
+  ensure();
+  let tk = null, dv = null;
+  try { const o = D.db.prepare('SELECT truck, driver FROM operations WHERE code=?').get(String(opCode)); if (o) { tk = o.truck || null; dv = o.driver || null; } } catch (e) { tk = null; dv = null; }
+  try { D.db.prepare('INSERT INTO shipment_events(op_code,at,kind,by_role,by_user,doc_id,note,source,truck,driver) VALUES(?,?,?,?,?,?,?,?,?,?)').run(String(opCode), iso(), kind, byRole || '', byUser || '', docId || null, String(note || '').slice(0, 300), source || '', tk, dv); } catch (e) { /* السجل ما يوقّعش العملية */ }
+}
+// قراءة السجل: للرحلة، أو للعربية، أو للسواق. العربية والسواق بيتختموا وقت الحدث نفسه،
+// فلو الرحلة اتغيّر سواقها بعدين الحدث القديم يفضل منسوب للي كان وقتها.
+function listFor(q) {
+  ensure();
+  const w = [], v = [];
+  if (q && q.op) { w.push('op_code=?'); v.push(String(q.op)); }
+  if (q && q.truck) { w.push('truck=?'); v.push(String(q.truck)); }
+  if (q && q.driver) { w.push('driver=?'); v.push(String(q.driver)); }
+  if (!w.length) return [];
+  const lim = Math.min(200, Math.max(1, +(q && q.limit) || 50));
+  try { return D.db.prepare('SELECT op_code, at, kind, by_role, by_user, note, source, truck, driver FROM shipment_events WHERE ' + w.join(' AND ') + ' ORDER BY id DESC LIMIT ' + lim).all(...v); } catch (e) { return []; }
 }
 
 // ١) قبول/رفض — لازم النقلة تكون مسندة للشريك ده (الفلاتر بتحصل قبل النداء في portal.js)
@@ -70,4 +86,4 @@ function close(op, byRole, byUser, docId, note) {
   return { ok: true, status: op.status };
 }
 
-module.exports = { ensure, state, accept, pod, close, event };
+module.exports = { ensure, state, accept, pod, close, event, listFor };

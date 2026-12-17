@@ -37,6 +37,8 @@ const D = {
 
 // ---------- بيانات كشوف الحساب (بديل compute.statement) ----------
 const TODAY = '2026-12-07';
+// عملة الأساس من الكود نفسه (EGP) مش حرفية: الاختبار لازم يمشي مع اللي السيرفر بيستعمله
+const BASEC = require('../meta').BASE_CUR || 'جنيه';
 const ST = {
   'CD-001': [
     { code: 'OP-1', date: '2026-11-20', invoice: 10000, payment: null, due: '2026-12-20' },
@@ -70,20 +72,20 @@ const PARTIES = [
 const N = (v) => (v === null || v === undefined || v === '' || Number.isNaN(+v)) ? 0 : +v;
 const r2 = (n) => Math.round((+n || 0) * 100) / 100;
 const K = {
-  BASE: 'جنيه', todayISO: () => TODAY, N, round2: r2,
+  BASE: BASEC, todayISO: () => TODAY, N, round2: r2,
   computeAll: () => ({ R: { parties: PARTIES }, today: TODAY }),
-  statement: (code, cur) => { const lines = ST[code]; return lines && cur === 'جنيه' ? { currency: 'جنيه', lines } : null; },
+  statement: (code, cur) => { const lines = ST[code]; return lines && cur === BASEC ? { currency: BASEC, lines } : null; },
 };
 const cashbook = () => ({ closing: 100000 });
 
 // ---------- ١) مستحقات: فاتورة ناقص دفعات، والدفعة على الأقدم ----------
 console.log('\n== ١) قراءة المستحقات ==');
-const open2 = CP.openLines(K, 'CD-002', 'جنيه');
+const open2 = CP.openLines(K, 'CD-002', BASEC);
 eq(open2.length, 2, 'عميل عليه فاتورتين: باقي ٢ سطور');
 eq(open2[0].amount, 2000, 'الدفعة ١٠٠٠ اتخصمت من أقدم فاتورة (٣٠٠٠ → ٢٠٠٠)');
 eq(open2[1].amount, 5000, 'الفاتورة التانية زي ما هي');
-eq(CP.openLines(K, 'CD-001', 'جنيه')[0].amount, 6000, 'فاتورة ١٠٠٠٠ ناقص دفعة ٤٠٠٠ = ٦٠٠٠');
-eq(CP.openLines(K, 'OW-001', 'جنيه').length, 0, 'طرف من غير كشف ما بيدخلش');
+eq(CP.openLines(K, 'CD-001', BASEC)[0].amount, 6000, 'فاتورة ١٠٠٠٠ ناقص دفعة ٤٠٠٠ = ٦٠٠٠');
+eq(CP.openLines(K, 'OW-001', BASEC).length, 0, 'طرف من غير كشف ما بيدخلش');
 
 // ---------- ٢) المصروفات المتكررة ----------
 console.log('\n== ٢) متوسط المصروفات المتكررة ==');

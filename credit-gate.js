@@ -5,6 +5,10 @@ const D = require('./db');
 const K = require('./compute');
 let OC = null; try { OC = require('./offer-cost'); } catch (e) { OC = null; }   // اختياري: لو الملف مش موجود، التقدير بيرجع لسعر العرض
 const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
+// قرار محمد 2026-12-16: حد الائتمان صفر = ممنوع البيع بالأجل. الحد بيترفع بعد التوثيق والتقييم.
+// الكاش/الدفع عند التسليم مش بيع بالأجل فمش بيتقفل بالسقف (نفس قاعدة invoices.js EX-105).
+const CASH_TERMS = ['immediate', 'on_delivery', 'advance', 'cash', 'فوري', 'كاش', 'نقدي', 'عند التسليم', 'دفع عند التسليم', 'بعد التفريغ'];
+function termsClass(v) { const s = String(v == null ? '' : v).trim(); if (!s) return 'unknown'; return CASH_TERMS.includes(s) ? 'cash' : 'credit'; }
 const r2 = (v) => Math.round(v * 100) / 100;
 
 function check(offerCode) {
@@ -47,7 +51,7 @@ function tripValue(op, offerRow) {
   return r2(Math.max(0, v - wq));   // العرض المقبول محسوب أصلاً في open_wo_value — منحسبش قيمته مرتين
 }
 // تقييم عام: بيرجّع الأرقام والرسالة، ومش بيرمي
-function evaluate(clientCode, value) {
+function evaluate(clientCode, value, opts) {
   let R;
   try { const c = K.computeAll(); R = c.R || c; } catch (e) { return null; }
   const p = (R.parties || []).find((x) => x.code === clientCode);
@@ -56,9 +60,18 @@ function evaluate(clientCode, value) {
   const open = r2(N(p.balance) + N(p.open_wo_value));
   const order = r2(N(value));
   const after = r2(open + order);
-  const over = limit > 0 && after > limit;
-  const msg = 'العميل ' + (p.name || clientCode) + ' بعده الالتزام ده هيبقى عليه ' + after.toLocaleString('en-US') + ' على حد ائتمان ' + limit.toLocaleString('en-US') + ' (×' + (limit > 0 ? Math.round(after / limit * 100) / 100 : '-') + ') — المفتوح دلوقتي ' + open.toLocaleString('en-US') + ' والالتزام الجديد ' + order.toLocaleString('en-US') + '.';
-  return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over, msg, status: p.credit_status || null };
+  const terms = termsClass(opts && opts.payTerms);
+  // بيع كاش/عند التسليم: مفيش ائتمان، السقف مش بيمنعه
+  if (terms === 'cash') {
+    return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: false, terms,
+      msg: 'العميل ' + (p.name || clientCode) + ' بيدفع ' + String((opts && opts.payTerms) || '') + ' — مفيش ائتمان على الطلب ده.', status: p.credit_status || null };
+  }
+  // الحد > 0: اسمح لحد الحد. الحد = 0 (أو مش متسجل): ممنوع أي بيع بالأجل.
+  const over = limit > 0 ? after > limit : order > 0;
+  const msg = limit > 0
+    ? 'العميل ' + (p.name || clientCode) + ' بعده الالتزام ده هيبقى عليه ' + after.toLocaleString('en-US') + ' على حد ائتمان ' + limit.toLocaleString('en-US') + ' (×' + (Math.round(after / limit * 100) / 100) + ').'
+    : 'حد ائتمان العميل ' + (p.name || clientCode) + ' صفر — البيع بالأجل ممنوع. وثّق بياناته وقيّمه وارفع حده الأول، أو خلّي الدفع كاش/عند التسليم.';
+  return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over, msg, terms, status: p.credit_status || null };
 }
 
 // وضع البوابة: block (افتراضي) بيوقف العملية، warn بيسجل تنبيه بس ويسيب العملية تعدي، off بيقفلها

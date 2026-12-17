@@ -96,11 +96,14 @@ const CREDIT_WARN = 0.7;
 function vatBaseFor(serviceCode) {
   let map = setting('vat_base_by_service');
   for (let i = 0; i < 3 && typeof map === 'string'; i++) { try { map = JSON.parse(map); } catch (e) { map = null; break; } }
-  if (!map || typeof map !== 'object') return { set: false, base: null };
-  const v = String(map[serviceCode] || '').trim().toLowerCase();
-  if (!v) return { set: false, base: null };
-  if (!['total', 'commission', 'exempt'].includes(v)) return { set: false, base: null, invalid: v };
-  return { set: true, base: v };
+  // 2026-12-16 (قرار محمد): أي نوع خدمة مش في الماب بياخد total افتراضيًا، والاستثناء الوحيد هو exempt صريح.
+  if (!map || typeof map !== 'object') return { set: true, base: 'total', defaulted: 'no_map' };
+  const has = Object.prototype.hasOwnProperty.call(map, serviceCode);
+  const v = has ? String(map[serviceCode] || '').trim().toLowerCase() : '';
+  if (v === 'exempt') return { set: true, base: 'exempt' };
+  if (v === 'commission') return { set: true, base: 'commission' };
+  if (v === 'total') return { set: true, base: 'total' };
+  return { set: true, base: 'total', defaulted: has ? 'invalid_value' : 'missing_key', invalid: has ? v : null };
 }   // نفس نسبة credit_warn الموجودة في الإعدادات
 
 function settings() { try { return D.getSettings() || {}; } catch (e) { return {}; } }
@@ -232,6 +235,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   }
   const serviceCode = String(o.c_calc || o.calc || 'trip_lump').trim() || 'trip_lump';
   const vb = vatBaseFor(serviceCode);
+  if (vb.defaulted) { try { audit(user, 'vat_base_default', 'invoices', serviceCode, { reason: vb.defaulted, invalid: vb.invalid || null, base: vb.base, op: opCode }); } catch (e) {} }
   // 2026-12-12 (قرار محمد): الوعاء بيتحفظ على الفاتورة وقت الإصدار — الإعداد العام للفواتير الجديدة بس،
   // والفاتورة الصادرة معناها ما يتغيّرش لو الإعداد اتغيّر بعد كده.
   const vatBase = vb.set ? vb.base : 'undetermined';

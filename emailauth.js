@@ -27,9 +27,11 @@ async function deliver(u, code, subject) {
   // على التيست: الكود بيتكتب في ملف السجل (عشان الاختبار الآلي) وكمان بيتبعت إيميل حقيقي — ملف السجل ما بيمنعش الإرسال
   const echo = process.env.DIZIEL_OTP_ECHO_FILE; let logged = false;
   if (echo) { try { fs.appendFileSync(echo, `${u.username} ${u.email || ''} ${code}\n`); logged = true; } catch (e) { } }
+  const em = String(u.email || '').trim();
+  // 2026-12-15: عنوان مستحيل توصّله ≠ فشل إرسال. الحالة منفصلة وبتتسجل، والرد للمستخدم يفضل عام (مفيش تسريب لوجود حساب).
+  if (em && !ML.deliverable(em)) { try { D.audit(u.username, 'otp_email_blocked', 'users', u.username, { email: em }); } catch (e) { } return logged ? 'echo' : 'blocked'; }
   let mailed = false;
   try {
-    const em = String(u.email || '').trim();
     if (ML.config() && ML.EMAIL_RE.test(em)) {
       const m = ML.render(subject, [`كود التحقق: ${code}`, 'الكود صالح 10 دقايق ويُستخدم مرة واحدة.', 'لو ما طلبتش الكود تجاهل الرسالة.']);
       const r = await ML.send([{ to: em, subject, text: m.text, html: m.html }]); mailed = !!(r && r.sent);

@@ -42,8 +42,8 @@ function driverIssue(code, today) {
   const d = driverOf(code);
   if (!d) return { kind: 'driver', code: String(code), field: 'license_exp', days: null, msg: `الناقل ${code} مش موجود في سجل السواقين` };
   const dl = daysLeft(d.license_exp, today), name = driverName(d);
-  if (dl === null) return { kind: 'driver', code: d.code, field: 'license_exp', days: null, msg: `رخصة الناقل ${d.code}${name ? ' (' + name + ')' : ''} مش مسجّلة — الترخيص الفاضي = غير مرخص` };
-  if (dl < 0) return { kind: 'driver', code: d.code, field: 'license_exp', days: dl, msg: `رخصة الناقل ${d.code}${name ? ' (' + name + ')' : ''} منتهية من ${-dl} يوم (${isoDate(d.license_exp)})` };
+  if (dl === null) return { kind: 'driver', code: d.code, field: 'license_exp', days: null, msg: `رخصة ${name || 'السواق'} مش مسجّلة — الترخيص الفاضي = غير مرخص` };
+  if (dl < 0) return { kind: 'driver', code: d.code, field: 'license_exp', days: dl, msg: `رخصة ${name || 'السواق'} منتهية من ${-dl} يوم (${isoDate(d.license_exp)})` };
   return null;
 }
 // فحص عربية واحدة: ترخيص + تأمين
@@ -53,8 +53,8 @@ function truckIssues(code, today) {
   const out = [];
   for (const [field, label] of [['head_exp', 'ترخيص العربية'], ['insurance_exp', 'تأمين العربية']]) {
     const dl = daysLeft(t[field], today), plate = String(t.head_plate || '').trim();
-    if (dl === null) out.push({ kind: 'truck', code: t.code, field, days: null, msg: `${label} ${t.code}${plate ? ' (' + plate + ')' : ''} مش مسجّل — الترخيص الفاضي = غير مرخص` });
-    else if (dl < 0) out.push({ kind: 'truck', code: t.code, field, days: dl, msg: `${label} ${t.code}${plate ? ' (' + plate + ')' : ''} منتهي من ${-dl} يوم (${isoDate(t[field])})` });
+    if (dl === null) out.push({ kind: 'truck', code: t.code, field, days: null, msg: `${label} ${plate || t.code} مش مسجّل — الترخيص الفاضي = غير مرخص` });
+    else if (dl < 0) out.push({ kind: 'truck', code: t.code, field, days: dl, msg: `${label} ${plate || t.code} منتهي من ${-dl} يوم (${isoDate(t[field])})` });
   }
   return out;
 }

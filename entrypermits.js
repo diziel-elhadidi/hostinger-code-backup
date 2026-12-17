@@ -111,7 +111,7 @@ function notifyDriver(o, code, site) {
   try {
     const u = D.db.prepare('SELECT user_id FROM drivers WHERE code=?').get(String(o.driver || ''));
     if (!u || !u.user_id) return;
-    require('./notify').notify([u.user_id], { title: 'تصريح دخول لرحلة ' + o.code, body: 'العميل أصدر تصريح دخول رقم ' + code + ' لجهة ' + site + '. اعرضه عند الدخول.', url: '/driver/#/trip/' + o.code, tag: 'ep-' + code, kind: 'entry_permit', ref_type: 'operations', ref_code: o.code });
+    require('./notify').notify([u.user_id], { title: 'تصريح دخول' + (require('./notifytext').tripLabel(o).has_route ? ' — ' + require('./notifytext').tripLabel(o).ar : ''), body: 'العميل أصدر تصريح دخول رقم ' + code + ' لجهة ' + site + '. اعرضه عند الدخول.', url: '/driver/#/trip/' + o.code, tag: 'ep-' + code, kind: 'entry_permit', ref_type: 'operations', ref_code: o.code });
   } catch (e) { console.error('entryPermit notify:', e && e.message); }
 }
 

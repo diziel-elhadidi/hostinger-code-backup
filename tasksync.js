@@ -31,7 +31,7 @@ function collect(db) {
   try {
     const rows = db.prepare("SELECT code,status,start_date,driver,truck,offer FROM operations WHERE 1=1" + require('./db').noTest('operations') + " AND status IN (" + OPEN_OPS.map(() => '?').join(',') + ") AND (is_test IS NULL OR is_test = 0)").all(...OPEN_OPS);
     for (const r of rows) add('op:' + r.code, {
-      title: 'متابعة الرحلة ' + r.code + ' — ' + r.status,
+      title: 'متابعة الرحلة' + (require('./notifytext').tripLabelByCode(r.code).has_route ? ' ' + require('./notifytext').tripLabelByCode(r.code).ar : '') + ' — ' + r.status,
       assignee: ROLE_OPS, due: r.start_date || null,
       priority: r.status === 'في الطريق' ? 'عالية' : 'متوسطة',
       related: 'operations/' + r.code,
@@ -43,7 +43,7 @@ function collect(db) {
   if (INCLUDE_INCIDENTS) try {
     const rows = db.prepare("SELECT code,title,owner,date,severity,operation,status FROM incidents WHERE (status IS NULL OR status NOT IN (" + CLOSED_INC.map(() => '?').join(',') + ")) AND (date IS NULL OR date(date) >= date('now', ?))").all(...CLOSED_INC, '-' + INCIDENT_MAX_AGE_DAYS + ' day');
     for (const r of rows) add('inc:' + r.code, {
-      title: '[' + r.code + '] حل ' + (r.title || 'نزاع') + ' — ' + (r.status || 'مفتوح'),
+      title: 'حل ' + (r.title || 'نزاع') + ' — ' + (r.status || 'مفتوح'),
       assignee: ROLE_OPS, due: r.date || null,
       priority: /عالي|خطير|كبير/.test(String(r.severity || '')) ? 'عالية' : 'متوسطة',
       related: 'incidents/' + r.code,
@@ -55,7 +55,7 @@ function collect(db) {
   try {
     const rows = db.prepare('SELECT code,date,status,operation,qty,details FROM shortages WHERE status IS NULL OR status NOT IN (' + CLOSED_SH.map(() => '?').join(',') + ')').all(...CLOSED_SH);
     for (const r of rows) add('sh:' + r.code, {
-      title: '[' + r.code + '] تسوية عجز' + (r.operation ? ' — رحلة ' + r.operation : ''),
+      title: 'تسوية عجز' + (r.operation && require('./notifytext').tripLabelByCode(r.operation).has_route ? ' — ' + require('./notifytext').tripLabelByCode(r.operation).ar : ''),
       assignee: ROLE_ACC, due: r.date || null, priority: 'عالية',
       related: 'shortages/' + r.code,
       details: 'الكمية: ' + (r.qty == null ? '—' : r.qty) + ' · الحالة: ' + (r.status || 'مفتوح') + (r.details ? ' · ' + String(r.details).slice(0, 80) : ''),
