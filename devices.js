@@ -28,7 +28,7 @@ function ownerGate(u, did, ua, ip) {   // null = مسموح · { action, ok:true
   if (row) {
     if (row.status === 'approved') { D.db.prepare('UPDATE registered_devices SET last_seen=?, ua=?, ip=? WHERE user_id=? AND did=?').run(t, String(ua || '').slice(0, 300), String(ip || '').slice(0, 45), u.id, did); return null; }
     if (row.status === 'pending') { D.db.prepare('UPDATE registered_devices SET attempts=attempts+1, last_seen=?, ip=? WHERE user_id=? AND did=?').run(t, String(ip || '').slice(0, 45), u.id, did); return { action: 'login_owner_device_pending', msg: 'الجهاز ده لسه مستني موافقتك. افتح «أجهزتي» من جهازك المسجل ووافق عليه الأول.' }; }
-    return { action: 'login_owner_device_revoked', msg: 'تسجيل الجهاز ده اتلغى. ادخل من جهاز مسجل ووافق عليه من جديد من «أجهزتي».' };
+    return { action: 'login_owner_device_revoked', msg: 'أُلغي تسجيل هذا الجهاز. ادخل من جهاز مسجَّل ووافق عليه من جديد من «أجهزتي».' };
   }
   expireStale(u.id);
   // DF-014 (قرار المالك 7 ديسمبر): نفس الـIP ونفس المتصفح = نفس الجهاز. مفيش صف جديد لكل محاولة ناقصة،
@@ -36,7 +36,7 @@ function ownerGate(u, did, ua, ip) {   // null = مسموح · { action, ok:true
   const ip45 = String(ip || '').slice(0, 45), lb = label(ua);
   const twin = D.db.prepare("SELECT did FROM registered_devices WHERE user_id=? AND status='pending' AND COALESCE(ip,'')=? AND COALESCE(label,'')=? ORDER BY COALESCE(last_seen,0) DESC LIMIT 1").get(u.id, ip45, lb);
   if (twin) { D.db.prepare('UPDATE registered_devices SET attempts=COALESCE(attempts,0)+1, last_seen=? WHERE user_id=? AND did=?').run(t, u.id, twin.did);
-    return { action: 'login_owner_device_pending', msg: 'الجهاز ده لسه مستني موافقتك. افتح «أجهزتي» من جهازك المسجل ووافق عليه الأول.' }; }
+    return { action: 'login_owner_device_pending', msg: 'هذا الجهاز ما زال في انتظار موافقتك. افتح «أجهزتي» من جهازك المسجَّل ووافق عليه أولًا.' }; }
   const has = !!D.db.prepare("SELECT 1 FROM registered_devices WHERE user_id=? AND status='approved' LIMIT 1").get(u.id);
   D.db.prepare('INSERT INTO registered_devices(user_id,did,label,ua,ip,first_seen,last_seen,status,approved_by,approved_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,did) DO NOTHING').run(u.id, did, lb, String(ua || '').slice(0, 300), ip45, t, t, has ? 'pending' : 'approved', has ? null : 'تلقائي: أول جهاز', has ? null : t);
   if (!has) return { action: 'owner_device_first', ok: true };
@@ -46,7 +46,7 @@ function ownerGate(u, did, ua, ip) {   // null = مسموح · { action, ok:true
   const liveSession = !!D.db.prepare('SELECT 1 FROM sessions WHERE user_id=? AND expires>?').get(u.id, t);
   const notify = !approvedIps.has(ip45) && !liveSession;
   const sameNet = approvedIps.has(ip45);
-  return { action: 'login_owner_new_device', notify, msg: notify ? 'جهاز جديد طلب يدخل حسابك ومستني موافقتك. لو ده انت: افتح «أجهزتي» من جهازك المسجل ووافق عليه. لو مش انت: غيّر كلمة السر فورًا.' : (sameNet ? 'جهاز جديد طلب يدخل حسابك من نفس شبكتك — محتاج موافقة من «أجهزتي».' : 'جهاز جديد طلب يدخل حسابك — محتاج موافقة من «أجهزتي».') };
+  return { action: 'login_owner_new_device', notify, msg: notify ? 'طلب جهاز جديد الدخول إلى حسابك وهو في انتظار موافقتك. فإن كنت أنت: افتح «أجهزتي» من جهازك المسجَّل ووافق عليه. وإن لم تكن أنت: غيّر كلمة السر فورًا.' : (sameNet ? 'جهاز جديد طلب يدخل حسابك من نفس شبكتك — محتاج موافقة من «أجهزتي».' : 'جهاز جديد طلب يدخل حسابك — محتاج موافقة من «أجهزتي».') };
 }
 function regList(userId, curDid) {
   expireStale(userId);

@@ -168,7 +168,7 @@ async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] !== 'deficit') return false;
   const x = ctxOf(u);
-  if (!x.staff && !x.party) throw forbid('الشاشة دي للستاف وللعملاء والموردين المسجلين بس');
+  if (!x.staff && !x.party) throw forbid('هذه الشاشة للموظفين والعملاء والموردين المسجَّلين فقط');
   const part = p[1] || '';
 
   if (method === 'GET' && !part) {
@@ -199,7 +199,7 @@ async function route(ctx) {
     if (!COMPLAINT_TYPES.includes(type)) type = x.kind === 'supplier' ? 'شكوى مورد' : 'شكوى عميل';
     const op = String(b.operation || '').trim() || null;
     if (op) { const o = K.computeAll().maps.ops.get(op); if (!o) throw bad('كود النقلة غير موجود');
-      if (x.party) { const own = x.kind === 'client' ? o.client === x.party.code : (o.supplier === x.party.code || o.owner1 === x.party.code || o.owner2 === x.party.code); if (!own) throw forbid('النقلة دي مش تابعة لحسابك'); } }
+      if (x.party) { const own = x.kind === 'client' ? o.client === x.party.code : (o.supplier === x.party.code || o.owner1 === x.party.code || o.owner2 === x.party.code); if (!own) throw forbid('هذه النقلة ليست تابعة لحسابك'); } }
     const code = D.insert('incidents', { date: K.todayISO(), type, severity: 'متوسط', status: 'مفتوح', title, operation: op,
       party: x.party ? x.party.code : (String(b.party || '').trim() || null), details, reported_by: (x.staff ? 'من شاشة العجز: ' : 'من التطبيق: ') + who(u) }, u.username);
     notifyRoles(['admin', 'executive', 'accountant', 'operations'], { title: 'شكوى جديدة: ' + title, body: title + (x.party ? ' — ' + x.party.name : ''), url: '/staff/#/deficit', tag: 'cmp-' + code });
@@ -209,7 +209,7 @@ async function route(ctx) {
   if (part === 'complaints' && p[2] && method === 'POST') {
     if (!x.staff) throw forbid('تحديث الشكاوي للستاف بس');
     const r = D.getRow('incidents', p[2]); if (!r) throw nf('الشكوى غير موجودة');
-    if (!COMPLAINT_TYPES.includes(r.type)) throw bad('السجل ده مش شكوى — عدّله من شاشة النزاعات والحوادث');
+    if (!COMPLAINT_TYPES.includes(r.type)) throw bad('هذا السجل ليس شكوى — عدّله من شاشة النزاعات والحوادث');
     const b = await readBody(req); const patch = {};
     if (b.status) {
       if (!M.FIXED.incident_status.includes(b.status)) throw bad('حالة غير معروفة');
@@ -219,7 +219,7 @@ async function route(ctx) {
       patch.status = b.status;
     }
     if (b.resolution && !patch.resolution) patch.resolution = String(b.resolution).trim().slice(0, 2000);
-    if (!Object.keys(patch).length) throw bad('مفيش تغيير');
+    if (!Object.keys(patch).length) throw bad('لا يوجد تغيير');
     D.update('incidents', r.code, patch, u.username);
     return send(res, 200, { ok: true }), true;
   }
@@ -251,7 +251,7 @@ async function route(ctx) {
       if (b.status !== 'جديد' && b.status !== 'قيد المراجعة') { patch.owner = who(u); patch.responded_at = K.todayISO(); }
     }
     if (b.response) { patch.response = String(b.response).trim().slice(0, 2000); if (!patch.responded_at) { patch.responded_at = K.todayISO(); patch.owner = who(u); } }
-    if (!Object.keys(patch).length) throw bad('مفيش تغيير');
+    if (!Object.keys(patch).length) throw bad('لا يوجد تغيير');
     const cols = Object.keys(patch);
     D.db.prepare(`UPDATE suggestions SET ${cols.map((k) => `"${k}"=?`).join(',')}, updated_at=? WHERE code=?`).run(...cols.map((k) => patch[k]), D.now(), r.code);
     D.bump(); D.audit(u.username, 'update', 'suggestions', r.code, patch);
