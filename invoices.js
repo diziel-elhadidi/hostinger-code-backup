@@ -230,16 +230,16 @@ function payTermsOf(o) {
 }
 function createFromOp({ opCode, dueDays, user, notes }) {
   const o = computedOp(opCode);
-  if (!o) { const e = new Error('النقلة غير موجودة أو مش محسوبة'); e.status = 404; throw e; }
+  if (!o) { const e = new Error('النقلة غير موجودة أو غير محسوبة'); e.status = 404; throw e; }
   const dup = db.prepare("SELECT invoice_no FROM invoices WHERE op_code=? AND status='صادرة'").get(opCode);
-  if (dup) { const e = new Error('فيه فاتورة صادرة بالفعل للنقلة دي: ' + dup.invoice_no); e.status = 409; e.invoice_no = dup.invoice_no; throw e; }
+  if (dup) { const e = new Error('توجد فاتورة صادرة بالفعل لهذه النقلة: ' + dup.invoice_no); e.status = 409; e.invoice_no = dup.invoice_no; throw e; }
   const { currency, subtotal, lines } = linesFor(o);
-  if (!lines.length || subtotal <= 0) { const e = new Error('النقلة مفيهاش مبلغ عميل محسوب — الفاتورة مش هتتولد على رقم مش موجود'); e.status = 400; throw e; }
+  if (!lines.length || subtotal <= 0) { const e = new Error('النقلة ليس فيها مبلغ عميل محسوب — لن تُولَّد الفاتورة على رقم غير موجود'); e.status = 400; throw e; }
   // EX-105 (قرار محمد 2026-12-12): السقف أداة إدارية للعميل الآجل بس. الكاش/الدفع عند التسليم مش محتاج سقف،
   // وطريقة الدفع لو مش مسجلة أو مش مفهومة: نقف ونسأل — مش نعدّي.
   const _terms = payTermsOf(o);
   if (_terms === 'unknown') {
-    const e = new Error('طريقة الدفع مش مسجلة على النقلة ولا على العميل «' + (o.client || '') + '» — حدّدها (كاش/عند التسليم أو آجل) قبل إصدار الفاتورة.');
+    const e = new Error('طريقة الدفع غير مسجَّلة على النقلة ولا على العميل «' + (o.client || '') + '» — حدّدها (كاش/عند التسليم أو آجل) قبل إصدار الفاتورة.');
     e.status = 400; throw e;
   }
   const cr = _terms === 'cash' ? { block: false, cash: true } : creditCheck(o.client, subtotal);
@@ -247,7 +247,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     const who = 'السقف بيتفتح بقرار من المحاسب أو مدير الحسابات أو مدير النظام (POST /api/invoices/limits).';
     const e = new Error(cr.limit > 0
       ? 'سقف الائتمان اتعدّى: المستحق الحالي ' + cr.outstanding + ' + الفاتورة ' + subtotal + ' = ' + cr.after + ' مقابل سقف ' + cr.limit + ' ' + cr.currency + '. ' + who
-      : 'العميل ' + (o.client || '') + ' سقفه الافتراضي ٠ — مفيش استلاف ولا تقسيط قبل ما حد يفتحله سقف. ' + who);
+      : 'العميل ' + (o.client || '') + ' سقفه الافتراضي ٠ — لا استلاف ولا تقسيط قبل أن يفتح له أحد سقفًا. ' + who);
     e.status = 409; e.credit = cr; throw e;
   }
   const serviceCode = String(o.c_calc || o.calc || 'trip_lump').trim() || 'trip_lump';
@@ -432,7 +432,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
     const reason = String((b && b.reason) || '').trim();
     if (reason.length < 10) throw bad('سبب الإلغاء مكتوب إلزامي (١٠ حروف على الأقل)');
     const open = db.prepare("SELECT * FROM invoice_payment_voids WHERE payment_id=? AND status='معلق'").get(Number(pay.id));
-    if (open) throw bad('فيه طلب إلغاء معلق على الدفعة دي (# ' + open.id + ')');
+    if (open) throw bad('يوجد طلب إلغاء معلَّق على هذه الدفعة (# ' + open.id + ')');
     let vid = 0;
     D.tx(() => {   // 2026-12-17 (ملاحظة #٦): الطلب وسطر التدقيق في معاملة واحدة
       const r = db.prepare("INSERT INTO invoice_payment_voids(payment_id,invoice_no,reason,status,requested_by,requested_at) VALUES(?,?,?,'معلق',?,?)")
@@ -450,7 +450,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
     const pay = db.prepare('SELECT * FROM invoice_payments WHERE id=? AND invoice_no=?').get(Number(p[3]), no);
     if (!pay) throw nf('الدفعة غير موجودة');
     const v = db.prepare("SELECT * FROM invoice_payment_voids WHERE payment_id=? AND invoice_no=? AND status='معلق' ORDER BY id DESC LIMIT 1").get(Number(pay.id), no);
-    if (!v) throw nf('مفيش طلب إلغاء معلق على الدفعة دي');
+    if (!v) throw nf('لا يوجد طلب إلغاء معلَّق على هذه الدفعة');
     if (String(v.requested_by || '').toLowerCase() === String(u.username || '').toLowerCase()) throw forbid('الأربع عيون: اللي طلب الإلغاء مش هو اللي يعتمده');
     const b = await readBody(req);
     const action = String((b && b.action) || 'اعتماد').trim();

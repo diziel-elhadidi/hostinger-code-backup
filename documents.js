@@ -982,7 +982,7 @@ async function route(ctx) {
       const pv = String(url.searchParams.get('preset') || '').trim();
       if (pv) {
         const v = D.db.prepare('SELECT * FROM document_variants WHERE doc_id=? AND preset=?').get(d.id, pv);
-        if (!v) return send(res, 404, { error: 'مفيش نسخة بالمقاس ده لسه. ولّدها من شاشة المستند.' }), true;
+        if (!v) return send(res, 404, { error: 'لا توجد نسخة بهذا المقاس بعد. ولّدها من شاشة المستند.' }), true;
         logAccess({ docId: d.id, action: 'preset_view', u, ip, detail: pv });
         return sendFile(req, res, { stored: v.stored, ext: v.ext, name: String(d.name || 'image').replace(/\.[^.]+$/, '') + '-' + pv + v.ext }, url, true), true;
       }
@@ -1008,7 +1008,7 @@ async function route(ctx) {
       }
       if (p[2] === 'fields') {
         if (method === 'GET') return send(res, 200, { doc_id: d.id, fields: fieldsOf(d.id) }), true;
-        if (!canUploadSec(u, d.section)) throw forbid('الموافقة على بيانات المستند في القسم ده للأدمن والأوبريشن بس.');
+        if (!canUploadSec(u, d.section)) throw forbid('الموافقة على بيانات المستند في هذا القسم للأدمن والتشغيل فقط.');
         if (method === 'DELETE' && p[3]) {
           const k = String(p[3]);
           D.db.prepare('DELETE FROM document_fields WHERE doc_id=? AND key=?').run(d.id, k);
@@ -1018,9 +1018,9 @@ async function route(ctx) {
         }
         if (method === 'POST') {
           const b = await readBody(req);
-          if (b.approved !== true) throw bad('مفيش حقل بيتحفظ من غير موافقتك. راجع الحقول وبعدين ابعت approved:true.');
+          if (b.approved !== true) throw bad('لا يُحفظ أي حقل دون موافقتك. راجع الحقول ثم أرسل approved:true.');
           const list = Array.isArray(b.fields) ? b.fields : [];
-          if (!list.length) throw bad('مفيش حقول موافق عليها.');
+          if (!list.length) throw bad('لا توجد حقول موافَق عليها.');
           const sug = suggestionOf(d.id);
           const sugByKey = new Map((sug.fields || []).map((f) => [f.key, f]));
           const clean = [];
@@ -1042,7 +1042,7 @@ async function route(ctx) {
               : (s.source || 'manual');
             clean.push({ key, value, conf: s.confidence != null ? s.confidence : null, ev: s.evidence || null, src, ocrConf: s.confidence != null && s.source === 'ocr' ? s.confidence : null });
           }
-          if (!clean.length) throw bad('مفيش حقول بقيمة.');
+          if (!clean.length) throw bad('لا توجد حقول بقيمة.');
           // القاعدة ٢ (قرار محمد 2026-12-11): رخصة بتنتهي خلال ٣٠ يوم = تحذير + إقرار، والحفظ مسموح بعد الإقرار.
           {
             const exp = clean.find((x) => x.key === 'expiry_date');
@@ -1080,13 +1080,13 @@ async function route(ctx) {
     }
     if (method === 'PATCH') {
       const b = await readBody(req);
-      if (!canSection(u, d.section)) throw forbid('مش مسموح لك تعدّل المستند ده');
-      if (!canUploadSec(u, d.section)) throw forbid('التعديل في القسم ده للأدمن والأوبريشن بس.', 403);
+      if (!canSection(u, d.section)) throw forbid('غير مسموح لك بتعديل هذا المستند');
+      if (!canUploadSec(u, d.section)) throw forbid('التعديل في هذا القسم للأدمن والتشغيل فقط.', 403);
       const patch = {};
       if (b.section !== undefined) {
         if (!sectionOf(String(b.section))) throw bad('القسم غير معروف');
-        if (!canSection(u, String(b.section))) throw forbid('مش مسموح لك تحوّل المستند للقسم ده');
-        if (!canUploadSec(u, String(b.section))) throw forbid('الرفع في القسم ده للأدمن والأوبريشن بس.');
+        if (!canSection(u, String(b.section))) throw forbid('غير مسموح لك بتحويل المستند إلى هذا القسم');
+        if (!canUploadSec(u, String(b.section))) throw forbid('الرفع في هذا القسم للأدمن والتشغيل فقط.');
         patch.section = String(b.section); patch.section_by = 'user'; patch.visible_roles = rolesOf(patch.section).join(',');
       }
       if (b.name !== undefined) { const n = path.basename(String(b.name).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')).trim().slice(0, 180); if (!n) throw bad('اسم المستند فاضي'); patch.name = n; }
@@ -1097,7 +1097,7 @@ async function route(ctx) {
         const k = d.kind, sec = patch.section || d.section, ref = patch.shipment_ref !== undefined ? patch.shipment_ref : d.shipment_ref;
         if (MEDIA_KINDS.includes(k) && !ref && !MEDIA_OK_SECTIONS.includes(sec)) throw bad(ERR_MEDIA_POLICY);
       }
-      if (!Object.keys(patch).length) throw bad('مفيش حاجة للتعديل');
+      if (!Object.keys(patch).length) throw bad('لا يوجد ما يُعدَّل');
       patch.updated_at = now();
       const keys = Object.keys(patch);
       D.db.prepare(`UPDATE documents SET ${keys.map((k) => k + '=?').join(',')} WHERE id=?`).run(...keys.map((k) => patch[k]), d.id);
@@ -1169,7 +1169,7 @@ async function agentRoute(ctx) {
       else if (cands.length > 1) return send(res, 300, { error: 'أكتر من مستند بنفس الاسم. اختار بالـ id.', candidates: cands.map((r) => ({ id: r.id, code: r.code, name: r.name, section: r.section, uploaded_at: r.uploaded_at })) }), true;
     }
     if (!d) return send(res, 404, { error: 'المستند غير موجود.' }), true;
-    if (!scope.includes(d.section)) return send(res, 403, { error: 'التوكن ده مالوش صلاحية على قسم «' + ((sectionOf(d.section) || {}).title || d.section) + '».' }), true;
+    if (!scope.includes(d.section)) return send(res, 403, { error: 'هذا التوكن ليس له صلاحية على قسم «' + ((sectionOf(d.section) || {}).title || d.section) + '».' }), true;
     if (p[3] === 'file') {
       logAccess({ docId: d.id, action: 'agent_download', u: actor, ip, kind: 'agent', detail: d.name });
       return sendFile(req, res, d, url, url.searchParams.get('dl') !== '1'), true;

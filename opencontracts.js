@@ -107,14 +107,14 @@ function rateFor(code, { from, to, truck_type, date } = {}) {
 function priceForOp(opCode, c) {
   const cc = c || K.computeAll();
   const o = (cc.R.operations || []).find((x) => U(x.code) === U(opCode));
-  if (!o) return { ok: false, error: 'النقلة مش موجودة' };
+  if (!o) return { ok: false, error: 'النقلة غير موجودة' };
   const f = (cc.R.offers || []).find((x) => U(x.code) === U(o.offer)) || {};
   const contract = f.open_contract || null;
   const base = { ok: true, op: o.code, offer: o.offer || null, contract, current_price: o.client_price == null ? null : o.client_price };
-  if (!contract) return Object.assign(base, { priced_by: 'standard', reason: 'مفيش عقد مفتوح على الطلب' });
+  if (!contract) return Object.assign(base, { priced_by: 'standard', reason: 'لا يوجد عقد مفتوح على الطلب' });
   const trk = o.truck ? cc.maps.trk.get(o.truck) : null;
   const r = rateFor(contract, { from: o.from_place || f.from_place, to: o.to_place || f.to_place, truck_type: (trk && trk.type) || f.truck_type, date: o.start_date });
-  if (!r) return Object.assign(base, { priced_by: 'standard', reason: 'مفيش بند سعر متفق عليه للخط/نوع العربية ساري في تاريخ التحميل' });
+  if (!r) return Object.assign(base, { priced_by: 'standard', reason: 'لا يوجد بند سعر متفق عليه للخط أو نوع الشاحنة ساري في تاريخ التحميل' });
   const qty = Number(o._qc != null ? o._qc : (o.qty || 1)) || 1;
   const price = r.unit === 'ton' ? Math.round(Number(r.price) * qty * 100) / 100 : Number(r.price);
   return Object.assign(base, { priced_by: 'agreement', rate_id: r.id, unit: r.unit, unit_price: r.price, quantity: qty, price, rate: { from_place: r.from_place, to_place: r.to_place, truck_type: r.truck_type, from_date: r.from_date } });
@@ -134,7 +134,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
 
   if (method === 'GET' && !code) {
     if (isClient) {   // 2026-12-15 (قرار محمد): عقود العميل هو بس، بأرقامه هو — مفيش تكلفة ولا هامش ولا مفوتر داخلي
-      if (!myParty) throw forbid('الحساب مش مربوط بطرف');
+      if (!myParty) throw forbid('الحساب غير مرتبط بطرف');
       const mine = D.db.prepare('SELECT * FROM open_contracts WHERE UPPER(client)=? ORDER BY (status=?) DESC, id DESC LIMIT 100').all(myParty, CLOSED);
       const cc = K.computeAll();
       const cnt0 = (s) => mine.filter((r) => r.status === s).length;
@@ -148,9 +148,9 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
   }
 
   if (method === 'GET' && code && !p[2]) {
-    const r = row(code); if (!r) throw nf('العقد مش موجود');
+    const r = row(code); if (!r) throw nf('العقد غير موجود');
     if (isClient) {   // العميل: عقده هو بس + بنود السعر المتفق عليها
-      if (!mineRow(r)) throw nf('العقد مش موجود');
+      if (!mineRow(r)) throw nf('العقد غير موجود');
       return send(res, 200, Object.assign(clientView(K.computeAll(), r), { rates: ratesOf(r.code) })), true;
     }
     const c = K.computeAll();
@@ -160,7 +160,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
   if (method === 'POST' && !code) {
     need(); const b = await readBody(req);
     const client = clip(b.client, 40); if (!client) throw bad('كود العميل مطلوب');
-    if (!D.db.prepare('SELECT 1 FROM parties WHERE UPPER(code)=?').get(U(client))) throw bad('كود العميل مش موجود: ' + client);
+    if (!D.db.prepare('SELECT 1 FROM parties WHERE UPPER(code)=?').get(U(client))) throw bad('كود العميل غير موجود: ' + client);
     const start = clip(b.start_date, 10) || new Date().toISOString().slice(0, 10);
     if (!isDate(start)) throw bad('تاريخ البداية لازم يكون YYYY-MM-DD');
     const nd = b.notice_days == null || b.notice_days === '' ? 0 : Number(b.notice_days);
@@ -177,7 +177,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
   }
 
   if ((method === 'PUT' || method === 'POST') && code && !p[2]) {
-    need(); const r = row(code); if (!r) throw nf('العقد مش موجود');
+    need(); const r = row(code); if (!r) throw nf('العقد غير موجود');
     const b = await readBody(req);
     if (String(b.status || '') === CLOSED || String(b.status || '') === 'مقفل بإخطار') throw bad('الإغلاق بإخطار بس: ابعت POST /api/open-contracts/' + r.code + '/close ومعاك notice_date و notice_reason و notice_by. مينفعش تغيّر الحالة لـ«' + LABEL[CLOSED] + '» من مسار التعديل.');
     const out = {
@@ -203,7 +203,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
 
   // ---- الإغلاق بإخطار إجباري: التاريخ + السبب + مين أخطر ----
   if (method === 'POST' && code && p[2] === 'close') {
-    need(); const r = row(code); if (!r) throw nf('العقد مش موجود');
+    need(); const r = row(code); if (!r) throw nf('العقد غير موجود');
     if (r.status === CLOSED) throw bad('العقد مقفول بإخطار بالفعل بتاريخ ' + (r.notice_date || '') + '.');
     const b = await readBody(req);
     const nd = clip(b.notice_date, 10), nr = clip(b.notice_reason, 300), nb = clip(b.notice_by, 80);
@@ -222,9 +222,9 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
 
   // ---- ربط طلب بالعقد / فك الربط ----
   if (method === 'POST' && code && (p[2] === 'link' || p[2] === 'unlink')) {
-    need(); const r = row(code); if (!r) throw nf('العقد مش موجود');
+    need(); const r = row(code); if (!r) throw nf('العقد غير موجود');
     const b = await readBody(req); const oc = clip(b.offer || b.code_offer, 40); if (!oc) throw bad('كود الطلب مطلوب');
-    if (!D.db.prepare('SELECT 1 FROM offers WHERE UPPER(code)=?').get(U(oc))) throw bad('الطلب مش موجود: ' + oc);
+    if (!D.db.prepare('SELECT 1 FROM offers WHERE UPPER(code)=?').get(U(oc))) throw bad('الطلب غير موجود: ' + oc);
     const val = p[2] === 'link' ? r.code : null;
     const prevOffer = D.db.prepare('SELECT code,open_contract FROM offers WHERE UPPER(code)=?').get(U(oc)) || {};
     D.db.prepare('UPDATE offers SET open_contract=?, updated_at=?, updated_by=? WHERE UPPER(code)=?').run(val, new Date().toISOString(), u.username, U(oc));
@@ -236,13 +236,13 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
   // ---- بنود السعر المتفق عليها ----
   if (method === 'GET' && code && p[2] === 'rates' && !p[3]) {
     if (isClient) {
-      const rc = row(code); if (!mineRow(rc)) throw nf('العقد مش موجود');
+      const rc = row(code); if (!mineRow(rc)) throw nf('العقد غير موجود');
       return send(res, 200, { rows: ratesOf(rc.code), contract: { code: rc.code, status: rc.status } }), true;
     }
     return send(res, 200, { rows: ratesOf(code), units: UNITS, contract: row(code) }), true;
   }
   if (method === 'POST' && code && p[2] === 'rates' && !p[3]) {
-    need(); const r = row(code); if (!r) throw nf('العقد مش موجود');
+    need(); const r = row(code); if (!r) throw nf('العقد غير موجود');
     const b = await readBody(req);
     const unit = UNITS.includes(String(b.unit || 'ton')) ? String(b.unit || 'ton') : 'ton';
     const price = Number(b.price);
@@ -258,9 +258,9 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     return send(res, 200, { ok: true, id: ins.lastInsertRowid, rows: ratesOf(r.code) }), true;
   }
   if ((method === 'PUT' || method === 'POST') && code && p[2] === 'rates' && p[3]) {
-    need(); const r = row(code); if (!r) throw nf('العقد مش موجود');
+    need(); const r = row(code); if (!r) throw nf('العقد غير موجود');
     const cur = D.db.prepare('SELECT * FROM open_contract_rates WHERE id=? AND UPPER(contract)=?').get(Number(p[3]), U(r.code));
-    if (!cur) throw nf('البند مش موجود');
+    if (!cur) throw nf('البند غير موجود');
     const b = await readBody(req);
     const newPrice = b.price != null && b.price !== '' ? Number(b.price) : null;
     const newFrom = clip(b.from_date, 10) || null;
