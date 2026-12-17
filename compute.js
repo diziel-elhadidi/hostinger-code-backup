@@ -303,7 +303,9 @@ function computeAll() {
       const _cf = +o.cancel_fee || 0;
       o.cancel_fee_state = !_moved ? 'غير مستحقة' : (_cf > 0 ? 'مستحقة' : 'مستحقة — القيمة لسه ما اتحددتش'); }
     { const _km = +o.distance_km || 0, _hh = +o.trip_hours || 0; const _tt = ttOf.get(o.code) || '';
-      const _tf = (S.truck_type_factor && Number.isFinite(+S.truck_type_factor[_tt])) ? +S.truck_type_factor[_tt] : 1;
+      const _hasTf = !!(S.truck_type_factor && Number.isFinite(+S.truck_type_factor[_tt]));
+      const _tf = _hasTf ? +S.truck_type_factor[_tt] : 1;
+      o.calc_price_state = !_tt ? 'نوع غير محدد — السعر غير مؤكد' : (_hasTf ? '' : 'نوع غير مسعر — السعر غير مؤكد');
       const _k = (S.pricing_factor != null && Number.isFinite(+S.pricing_factor)) ? +S.pricing_factor : 1;
       o.calc_price = Math.round(_km * _hh * _tf * _k * 100) / 100;
       o.calc_price_formula = _km + ' كم × ' + _hh + ' ساعة × ' + _tf + ' (' + (_tt || 'نوع غير محدد') + ') × ' + _k; } o.client_ok_state = o._client_ok ? 'موافق' : 'ناقص موافقة العميل'; o.pod = o._pod ? `مرفوع (${o._pod})` : (o._fin ? 'ناقص' : '');
