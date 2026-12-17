@@ -3360,7 +3360,16 @@ function dzGateOpen(){ try { const s=require('fs').readFileSync(require('path').
 
 // EX-133 (2026-12-12): شاشات الستاف مش عامة. بوابة العرض المفتوحة بتخلي التوكن فاضي فكانت بتتسلم للكل.
 function staffGateOk(req){ try { const GT = dzGateOpen() ? '' : process.env.DZOPS_TOKEN; const ck = String(req.headers.cookie || ''); if (GT && ck.split(';').map(x => x.trim()).indexOf('dzops=' + GT) >= 0) return true; const u = sessUser(parseCookies(ck).sid); if (u && require('./otp').staffRole(u.role)) return true; } catch (e) {} return false; }
+let _ownerRecoveryRoute;
 async function handle(req, res) {
+  if (/^\/owner-recovery(?:[/?]|$)/.test(String(req.url || ''))) {
+    try {
+      _ownerRecoveryRoute ||= require('./owner-recovery-integration').serverRoute({ D, readBody });
+      if (await _ownerRecoveryRoute(req, res)) return;
+    } catch (err) {
+      return send(res, 503, { error: 'الاسترجاع غير متاح دلوقتي.' });
+    }
+  }
   try { if (TILEDARK && TILEDARK.tryServe(req, res)) return; } catch (e) { console.error('tiledark:', e && e.message); }   // 2026-12-12 (test): /tiles/dark/z/x/y.png
   { const _pu0 = String(req.url || '/').split('?')[0];   // 2026-12-11: /supplier/ و/driver/ كانوا 404 — الكود نفسه بيبعت الناس عليهم (quotes.js:64، guide.js:27-40). التحويل قبل بوابة النسخة التجريبية عشان يبان من بره؛ الوجهة نفسها لسه محمية بالبوابة
     // 2026-12-15 (main): /driver/ كان بيروح على /app/partner/ اللي 404 — بقى يروح لصفحة التحميل
