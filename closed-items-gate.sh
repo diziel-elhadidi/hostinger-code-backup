@@ -37,9 +37,11 @@ check "بند 443: bkconfirm في server.js (confirm route + verifyCode استد
 check "بند 454: تسمية جهاز الوكيل في devices.js" 1 "$([ "$(grep -c "جهاز الوكيل" devices.js)" -ge 1 ] && echo 1 || echo 0)"
 check "بند 454: isAgent ممرّر لـownerGate في server.js (مرتين: دخول عادي + جوجل)" 1 "$([ "$(grep -c "ownerGate(u, did, req.headers\['user-agent'\], ip, String((b && b.device_code) || ''), String(req.headers\['x-actor'\]" server.js)" -ge 2 ] && echo 1 || echo 0)"
 check "بند 455: وسيط شحن بري في وصف صفحة الهبوط (seo.js homeHtml)" 1 "$([ "$(grep -c "وسيط شحن بري" seo.js)" -ge 1 ] && echo 1 || echo 0)"
+check "بند 460: selfDriverLink + راوت links/driver/self موجودين (linking.js)" 1 "$([ "$(grep -c "selfDriverLink" linking.js)" -ge 2 ] && echo 1 || echo 0)"
+check "بند 461: canSee في agent.js مقصورة على admin/executive بس" 1 "$([ "$(grep -c "u.role === 'admin' || u.role === 'executive'" agent.js)" -ge 1 ] && echo 1 || echo 0)"
 
 echo "== node -c على كل الملفات المعدّلة/الجديدة =="
-for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js; do
+for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js; do
   if node -c "$f" >/dev/null 2>&1; then echo "  OK   node -c $f"; else echo "  FAIL node -c $f"; FAIL=1; fi
 done
 
