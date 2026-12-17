@@ -866,7 +866,7 @@ async function route(ctx) {
       return send(res, 200, { ok: true }), true;
     }
     if (method === 'POST' && p[1] === 'me' && p[2] === 'logout-all') {   // خروج من كل الأجهزة ما عدا الجلسة الحالية
-      const n = D.db.prepare('DELETE FROM sessions WHERE user_id=? AND token<>?').run(u.id, u.token).changes; require('./authtok').revokeAll(u.id);
+      const n = D.db.prepare('DELETE FROM sessions WHERE user_id=? AND token<>?').run(u.id, u.token).changes; { const AT = require('./authtok'); const did = (String(req.headers.cookie || '').match(/(?:^|;\s*)did=([^;]+)/) || [])[1]; AT.revokeAllExcept(u.id, AT.currentRefreshId(u.id, did)); }
       D.audit(u.username, 'portal_logout_all', 'users', u.username, { n });
       return send(res, 200, { ok: true, n }), true;
     }

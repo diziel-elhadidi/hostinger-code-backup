@@ -58,6 +58,18 @@ function revokeAll(userId) {
   ensure();
   return D.db.prepare('UPDATE auth_tokens SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL').run(iso(Date.now()), userId).changes;
 }
+// توكن التجديد بتاع الجهاز اللي بيعمل الطلب (device = كوكي did وقت إصداره). من غير did مفيش حاجة تتساب.
+function currentRefreshId(userId, device) {
+  ensure();
+  const dv = String(device || '').slice(0, 64); if (!dv) return 0;
+  const r = D.db.prepare("SELECT id FROM auth_tokens WHERE user_id=? AND kind='refresh' AND device=? AND revoked_at IS NULL ORDER BY id DESC LIMIT 1").get(userId, dv);
+  return r ? r.id : 0;
+}
+// «خروج من باقي الأجهزة» و«تغيير الباسورد»: الجهاز الحالي يفضل داخل
+function revokeAllExcept(userId, keepTokenId) {
+  ensure();
+  return D.db.prepare('UPDATE auth_tokens SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL AND id<>?').run(iso(Date.now()), userId, Number(keepTokenId) || 0).changes;
+}
 function revokeOne(token) {
   ensure();
   const t = String(token || '').trim(); if (!t) return 0;
@@ -76,4 +88,4 @@ function checkColumns(db) {
   if (miss.length) throw new Error('auth_tokens ناقصه أعمدة: ' + miss.join(', ') + ' — شغّل schema/migrations/2026-12-16-auth_tokens-columns.sql على القاعدة قبل التشغيل');
   return true;
 }
-module.exports = { endSessions, ensure, checkColumns, COLUMNS, mintRefresh, rotate, revokeAll, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, H };
+module.exports = { endSessions, ensure, checkColumns, COLUMNS, mintRefresh, rotate, revokeAll, revokeAllExcept, currentRefreshId, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, H };
