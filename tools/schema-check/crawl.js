@@ -7,6 +7,14 @@
 //  - كل خطوة بتتطبع STEP على stderr، وكل 50 مسار سطر تقدم.
 //  - مفيش اعتماد على إن السيرفر يقفل: الخروج بـprocess.exit صريح.
 // كودات الخروج: 0 خلص · 3 المهلة الكلية · 4 السيرفر ما قامش (listen) · 5 login فشل
+// v3: طريقة الوصول للسيرفر — CRAWL_TRANSPORT:
+//   inproc (افتراضي) — مفيش سوكيت خالص: http.request بـcreateConnection على Duplex في الذاكرة، والسيرفر بياخده بـserver.emit('connection').
+//                      نفس handle بتاع التطبيق بالحرف، بس من غير TCP ولا بروكسي. ده اللي بيقيس الشجرة.
+//   unix             — سوكيت ملف (DATA_DIR/crawl-<pid>.sock).
+//   tcp              — 127.0.0.1:<بورت عشوائي> (سلوك v2).
+// CRAWL_BASE_URL=https://test.diziel.app — خيار مش بديل: بيضرب على المنشور مش على الشجرة. محتاج CRAWL_COOKIE (كوكي جلسة admin + dzgate)،
+//   ومبيحمّلش db.js ولا server.js خالص.
+// CRAWL_TRACE=1 — سطر لكل طلب وصل للتطبيق (IN) ولكل رد خرج (OUT)، وعند أي مهلة: الـhandles المفتوحة.
 const [codeDir, dataDir, routesF, outF] = process.argv.slice(2);
 const fs = require('fs'), path = require('path'), http = require('http'), crypto = require('crypto');
 process.env.DATA_DIR = dataDir; process.env.DZ_STAGING_NO_JOBS = '1'; process.env.TZ = 'Africa/Cairo';
@@ -21,20 +29,38 @@ process.on('exit', c => process.stderr.write('EXIT ' + c + ' step=' + step + ' a
 const res = {}; let lg = { status: 0, body: '' }, list = [], timeouts = 0;
 function dump(partial) { try { fs.writeFileSync(outF, JSON.stringify({ login: { status: lg.status, body: String(lg.body || '').slice(0, 200) }, count: list.length, done: Object.keys(res).length, partial: !!partial, step, waiting_on: partial ? (global.__p3cur || null) : null, timeouts, routes: res, schemaErrors: errs, blocked: [...new Set(global.__p3blocked || [])], ms: Date.now() - t0 })); } catch (e) { process.stderr.write('dump failed ' + e.message + '\n'); } }
 const hard = setTimeout(() => { process.stderr.write('TOTAL TIMEOUT ' + TOTAL_MS + 'ms — step=' + step + ' waiting_on=' + (global.__p3cur || '-') + ' done=' + Object.keys(res).length + '/' + list.length + '\n'); dump(true); process.exit(3); }, TOTAL_MS);
-const D = require(path.join(codeDir, 'db.js'));
-_st('db loaded'); D.setSetting('twofa_gate_off', '1');
-D.ensureAdmin(); _st('admin');
-const { server } = require(path.join(codeDir, 'server.js')); _st('server loaded');
+const BASE = String(process.env.CRAWL_BASE_URL || '').replace(/\/+$/, ''); const TRANSPORT = BASE ? 'url' : (process.env.CRAWL_TRANSPORT || 'inproc'); const TRACE = process.env.CRAWL_TRACE === '1';
+let server = null;
+if (!BASE) {
+  const D = require(path.join(codeDir, 'db.js'));
+  _st('db loaded'); D.setSetting('twofa_gate_off', '1');
+  D.ensureAdmin(); _st('admin');
+  server = require(path.join(codeDir, 'server.js')).server; _st('server loaded transport=' + TRANSPORT);
+  if (TRACE) server.prependListener('request', (rq, rs) => { const t = Date.now(); process.stderr.write('IN  ' + rq.method + ' ' + rq.url + '\n'); rs.on('finish', () => process.stderr.write('OUT ' + rs.statusCode + ' ' + rq.url + ' ' + (Date.now() - t) + 'ms\n')); });
+}
 const M = require(path.join(codeDir, 'meta.js'));
 const routes = new Set(fs.readFileSync(routesF, 'utf8').split(/\r?\n/).filter(Boolean));
 for (const e of Object.keys(M.entities || {})) { routes.add(e); routes.add(e + '/1'); }
 list = [...routes].sort();
-function call(port, method, p, cookie, body) {
+const { Duplex } = require('stream'); const https = require('https');
+function duplexPair() {   // سوكيت وهمي في الذاكرة: اللي بيتكتب في طرف بيتقري من التاني
+  const mk = () => { const d = new Duplex({ read() {}, write(c, e, cb) { d._peer.push(c); cb(); }, final(cb) { d._peer.push(null); cb(); } });
+    Object.assign(d, { remoteAddress: '127.0.0.1', remotePort: 1, localAddress: '127.0.0.1', localPort: 0, encrypted: false, setTimeout() { return d; }, setNoDelay() { return d; }, setKeepAlive() { return d; }, ref() { return d; }, unref() { return d; }, address() { return { address: '127.0.0.1', port: 0, family: 'IPv4' }; } }); return d; };
+  const a = mk(), b = mk(); a._peer = b; b._peer = a; return [a, b]; }
+let ADDR = null;   // {port} أو {socketPath}
+function call(_unused, method, p, cookie, body) {
   return new Promise(r => {
     let done = false; const fin = (x) => { if (!done) { done = true; clearTimeout(tm); r(x); } };
     const data = body ? JSON.stringify(body) : null;
-    const q = http.request({ host: '127.0.0.1', port, method, agent: false, path: '/api/' + p.split('/').map(encodeURIComponent).join('/'), headers: { 'content-type': 'application/json', 'x-requested-with': 'app', connection: 'close', ...(cookie ? { cookie } : {}), ...(data ? { 'content-length': Buffer.byteLength(data) } : {}) } }, res2 => { let b = ''; res2.on('data', c => b += c); res2.on('end', () => fin({ status: res2.statusCode, headers: res2.headers, body: b })); res2.on('error', e => fin({ status: 0, headers: {}, body: 'ERR ' + e.message })); });
-    const tm = setTimeout(() => { timeouts++; process.stderr.write('REQ TIMEOUT ' + method + ' ' + p + ' ' + REQ_MS + 'ms\n'); try { q.destroy(); } catch (e) {} fin({ status: 0, headers: {}, body: 'TIMEOUT ' + REQ_MS + 'ms' }); }, REQ_MS);
+    const headers = { 'content-type': 'application/json', 'x-requested-with': 'app', connection: 'close', ...(cookie ? { cookie } : {}), ...(data ? { 'content-length': Buffer.byteLength(data) } : {}) };
+    const pth = '/api/' + p.split('/').map(encodeURIComponent).join('/');
+    const onRes = (res2) => { let b = ''; res2.on('data', c => b += c); res2.on('end', () => fin({ status: res2.statusCode, headers: res2.headers, body: b })); res2.on('error', e => fin({ status: 0, headers: {}, body: 'ERR ' + e.message })); };
+    let q;
+    if (TRANSPORT === 'url') { const u = new URL(BASE + pth); q = (u.protocol === 'https:' ? https : http).request(u, { method, headers, agent: false }, onRes); }
+    else if (TRANSPORT === 'inproc') { q = http.request({ method, path: pth, headers, host: '127.0.0.1', createConnection: () => { const [cli, srv] = duplexPair(); server.emit('connection', srv); return cli; } }, onRes); }
+    else if (TRANSPORT === 'unix') q = http.request({ socketPath: ADDR.socketPath, method, path: pth, headers, agent: false }, onRes);
+    else q = http.request({ host: '127.0.0.1', port: ADDR.port, method, path: pth, headers, agent: false }, onRes);
+    const tm = setTimeout(() => { timeouts++; process.stderr.write('REQ TIMEOUT ' + method + ' ' + p + ' ' + REQ_MS + 'ms\n'); if (TRACE) { try { const hs = (process._getActiveHandles ? process._getActiveHandles() : []).map(h => (h && h.constructor && h.constructor.name) || typeof h); const rq = (process._getActiveRequests ? process._getActiveRequests() : []).map(h => (h && h.constructor && h.constructor.name) || typeof h); process.stderr.write('  handles: ' + JSON.stringify(hs) + '\n  requests: ' + JSON.stringify(rq) + '\n'); } catch (e) {} } try { q.destroy(); } catch (e) {} fin({ status: 0, headers: {}, body: 'TIMEOUT ' + REQ_MS + 'ms' }); }, REQ_MS);
     q.on('error', e => fin({ status: 0, headers: {}, body: 'ERR ' + e.message }));
     if (data) q.write(data); q.end();
   });
@@ -42,20 +68,26 @@ function call(port, method, p, cookie, body) {
 function summ(b) { let j; try { j = JSON.parse(b); } catch (e) { return { kind: 'text', len: b.length, hash: crypto.createHash('md5').update(b.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z?/g, 'T')).digest('hex').slice(0, 8) }; }
   const keys = Array.isArray(j) ? 'array' : Object.keys(j || {}).sort().join(','); const err = j && typeof j === 'object' && !Array.isArray(j) ? j.error : undefined; return { kind: 'json', keys, len: Array.isArray(j) ? j.length : undefined, error: err }; }
 const lt = setTimeout(() => { process.stderr.write('LISTEN TIMEOUT — server.listen ما نادتش الـcallback في 30 ثانية\n'); dump(true); process.exit(4); }, 30000);
-server.on('error', e => { process.stderr.write('SERVER ERROR ' + e.message + '\n'); dump(true); process.exit(4); });
-server.listen(0, '127.0.0.1', async () => {
-  clearTimeout(lt); const port = server.address().port; _st('listening :' + port);
+if (server) server.on('error', e => { process.stderr.write('SERVER ERROR ' + e.message + '\n'); dump(true); process.exit(4); });
+const ready = (fn) => { if (TRANSPORT === 'url' || TRANSPORT === 'inproc') return setImmediate(fn);
+  if (TRANSPORT === 'unix') { const sp = path.join(dataDir, 'crawl-' + process.pid + '.sock'); try { fs.unlinkSync(sp); } catch (e) {} process.on('exit', () => { try { fs.unlinkSync(sp); } catch (e) {} }); return server.listen(sp, () => { ADDR = { socketPath: sp }; fn(); }); }
+  return server.listen(0, '127.0.0.1', () => { ADDR = { port: server.address().port }; fn(); }); };
+ready(async () => {
+  clearTimeout(lt); _st('ready ' + TRANSPORT + (ADDR ? ' ' + JSON.stringify(ADDR) : '') + (BASE ? ' ' + BASE : ''));
+  const port = null;
   global.__p3cur = 'health'; const h = await call(port, 'GET', 'health', null); _st('health ' + h.status);
-  let T = ''; try { T = fs.readFileSync(path.join(codeDir, '.testgate-token'), 'utf8').trim(); } catch (e) {} const gate = T ? 'dzgate=' + crypto.createHmac('sha256', T).update('diziel-test-gate-v1').digest('hex') : '';
-  global.__p3cur = 'login'; lg = await call(port, 'POST', 'login', gate, { username: 'admin', password: process.env.ADMIN_PASSWORD }); _st('login ' + lg.status);
+  let T = ''; if (!BASE) try { T = fs.readFileSync(path.join(codeDir, '.testgate-token'), 'utf8').trim(); } catch (e) {} const gate = T ? 'dzgate=' + crypto.createHmac('sha256', T).update('diziel-test-gate-v1').digest('hex') : '';
+  if (BASE) { lg = { status: 200, headers: { 'set-cookie': [] }, body: 'CRAWL_COOKIE' }; if (!process.env.CRAWL_COOKIE) { process.stderr.write('CRAWL_BASE_URL محتاج CRAWL_COOKIE (جلسة admin + dzgate)\n'); process.exit(5); } }
+  else { global.__p3cur = 'login'; lg = await call(port, 'POST', 'login', gate, { username: 'admin', password: process.env.ADMIN_PASSWORD }); }
+  _st('login ' + lg.status);
   if (lg.status !== 200) { process.stderr.write('LOGIN FAILED ' + lg.status + ' ' + String(lg.body).slice(0, 200) + '\n'); dump(true); process.exit(5); }
-  const sc = (lg.headers && lg.headers['set-cookie']) || []; const cookie = [gate, ...sc.map(x => x.split(';')[0])].filter(Boolean).join('; ');
+  const sc = (lg.headers && lg.headers['set-cookie']) || []; const cookie = BASE ? process.env.CRAWL_COOKIE : [gate, ...sc.map(x => x.split(';')[0])].filter(Boolean).join('; ');
   _st('routes 0/' + list.length);
   let i = 0;
   for (const r of list) { global.__p3cur = r; const a = await call(port, 'GET', r, cookie); const s = summ(a.body); if (SCH.test(a.body)) errs.push({ at: r, msg: a.body.slice(0, 300) }); res[r] = { status: a.status, ...s }; if (++i % 50 === 0) process.stderr.write('PROGRESS ' + i + '/' + list.length + ' +' + (Date.now() - t0) + 'ms\n'); }
   global.__p3cur = 'done'; _st('routes done');
   dump(false); clearTimeout(hard);
   process.stderr.write('DONE login ' + lg.status + ' routes ' + list.length + ' timeouts ' + timeouts + ' schemaErrors ' + errs.length + ' ms ' + (Date.now() - t0) + '\n');
-  try { server.close(); if (server.closeAllConnections) server.closeAllConnections(); } catch (e) {}
+  try { if (server && server.listening) { server.close(); if (server.closeAllConnections) server.closeAllConnections(); } } catch (e) {}
   setTimeout(() => process.exit(0), 300);
 });
