@@ -42,6 +42,10 @@ function rotate(token, device) {
   if (!row) return { err: 'invalid' };
   if (row.revoked_at) return { err: 'revoked', user_id: row.user_id };
   if (!(Date.parse(row.expires) > Date.now())) return { err: 'expired', user_id: row.user_id };
+  // 2026-12-17 (بند 479): الحساب المعطّل أو المحذوف مش بيعمل جلسة جديدة — حتى لو توكن التحديث نفسه لسه صالح.
+  // قبل كده: تعطيل الحساب كان بيمسح sessions بس، وتوكن التحديث يفضل شغال ويطلّع access token جديد.
+  try { const u = D.db.prepare('SELECT active FROM users WHERE id=?').get(row.user_id);
+    if (!u || !u.active) { revokeAll(row.user_id); return { err: 'inactive', user_id: row.user_id }; } } catch (e) {}
   const nw = rnd(48), exp = iso(Date.now() + REFRESH_DAYS * 864e5), now = iso(Date.now());
   const ins = D.db.prepare('INSERT INTO auth_tokens(user_id,hash,kind,expires,device,created_at) VALUES(?,?,?,?,?,?)').run(row.user_id, H(nw), 'refresh', exp, String(device || row.device || '').slice(0, 64), now);
   D.db.prepare('UPDATE auth_tokens SET revoked_at=?, replaced_by=?, last_used=? WHERE id=?').run(now, String(ins.lastInsertRowid), now, row.id);
