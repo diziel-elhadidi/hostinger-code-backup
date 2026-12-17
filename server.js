@@ -3414,10 +3414,12 @@ async function handle(req, res) {
       const fs2 = require('node:fs'), path2 = require('node:path');
       const f = path2.join(D.DATA_DIR, 'api-errors.log');
       try { const st = fs2.statSync(f); if (st.size > 2 * 1024 * 1024) fs2.renameSync(f, f + '.1'); } catch (e0) { }
+      const _ref = 'E' + Date.now().toString(36).toUpperCase().slice(-6) + Math.floor(Math.random() * 1296).toString(36).toUpperCase().padStart(2, '0');
+      try { console.error('[api500] ref=' + _ref); } catch (e4) { }
       const _u = (() => { try { return getUser(req); } catch (e1) { return null; } })();
-      fs2.appendFileSync(f, JSON.stringify({ at: new Date().toISOString(), method: req.method, url: req.url, user: (_u && _u.username) || null, role: (_u && _u.role) || null, msg: err && err.message, stack: String((err && err.stack) || '').split('\n').slice(0, 8) }) + '\n');
+      fs2.appendFileSync(f, JSON.stringify({ ref: _ref, at: new Date().toISOString(), method: req.method, url: req.url, user: (_u && _u.username) || null, role: (_u && _u.role) || null, msg: err && err.message, stack: String((err && err.stack) || '').split('\n').slice(0, 8) }) + '\n');
     } catch (e3) { }
-    send(res, 500, { error: 'خطأ داخلي في الخادم' });
+    send(res, 500, { error: 'خطأ داخلي. المرجع: ' + _ref, error_en: 'Internal error. Reference: ' + _ref, ref: _ref });
   }
 }
 const server = http.createServer(handle);
