@@ -40,11 +40,16 @@ check "بند 455: وسيط شحن بري في وصف صفحة الهبوط (seo
 check "بند 460: selfDriverLink + راوت links/driver/self موجودين (linking.js)" 1 "$([ "$(grep -c "selfDriverLink" linking.js)" -ge 2 ] && echo 1 || echo 0)"
 check "بند 461: canSee في agent.js مقصورة على admin/executive بس" 1 "$([ "$(grep -c "u.role === 'admin' || u.role === 'executive'" agent.js)" -ge 1 ] && echo 1 || echo 0)"
 check "بند 453: DEC-051/DEC-054 مسجّلين جنب staffGoogle في server.js" 1 "$([ "$(grep -c "بند 453" server.js)" -ge 1 ] && echo 1 || echo 0)"
+check "بند 437: تحقق الهاشات الثلاثي في ops-tools/deploy.sh" 1 "$([ "$(grep -c "بند 437" ops-tools/deploy.sh)" -ge 1 ] && echo 1 || echo 0)"
+check "بند 438/439: صفوف p54h18/p54h19 موثّقة في sysdec.js" 1 "$([ "$(grep -c "بند 438/439" sysdec.js)" -ge 1 ] && echo 1 || echo 0)"
+check "بند 448: ترقيم باتشات الترجمة موثّق في sysdec.js" 1 "$([ "$(grep -c "بند 448" sysdec.js)" -ge 1 ] && echo 1 || echo 0)"
+check "بند 448: نفس التوثيق في public/app.js جنب p54h22" 1 "$([ "$(grep -c "بند 448" public/app.js)" -ge 1 ] && echo 1 || echo 0)"
 
 echo "== node -c على كل الملفات المعدّلة/الجديدة =="
-for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js; do
+for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js; do
   if node -c "$f" >/dev/null 2>&1; then echo "  OK   node -c $f"; else echo "  FAIL node -c $f"; FAIL=1; fi
 done
+if bash -n ops-tools/deploy.sh >/dev/null 2>&1; then echo "  OK   bash -n ops-tools/deploy.sh"; else echo "  FAIL bash -n ops-tools/deploy.sh"; FAIL=1; fi
 
 echo
 if [ "$FAIL" -eq 0 ]; then echo "GATE: PASS"; exit 0; else echo "GATE: FAIL"; exit 1; fi

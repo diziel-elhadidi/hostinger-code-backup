@@ -5,6 +5,14 @@ const D = require('./db');
 D.db.exec('CREATE TABLE IF NOT EXISTS sys_decisions (id INTEGER PRIMARY KEY AUTOINCREMENT, decided_on TEXT NOT NULL, msg_no TEXT, source TEXT NOT NULL, title TEXT NOT NULL UNIQUE, details TEXT, area TEXT, patch TEXT, status TEXT NOT NULL DEFAULT \'ساري\', superseded_by INTEGER, created_by TEXT, created_at TEXT)');
 const now = () => new Date().toISOString();
 const O = 'المالك (عبر المدير)';
+// بند 438/439: صفوف p54h18 (أول عنصر تحت) وp54h19 (تاني عنصر) موجودين هنا بالفعل
+// بتاريخ النشر وتأكيد التحقق بالهاشات (9/9 لـp54h18، bf506fd0 لـp54h19) — ده سجل
+// النشر الموثّق لهما، زي ما طلب بند 438/439.
+// بند 448: صف "إعادة ترقيم باتشات برنامج الترجمة" تحت (area='الترجمة', patch='p54h22')
+// هو قرار الترقيم النهائي (p54h22=محرك الترجمة، p54h23=لوحة الترجمة، p54h24=باقي
+// السيرفر). لا يوجد في أي كود حي (خارج backups/) أي استخدام لـp54h22 بالمعنى القديم
+// (ترحيل الداشبورد) ولا أي استخدام لـp54h23/p54h24 يتعارض مع الترقيم ده — الترقيم
+// مظبوط ومفيش تعارض.
 const SEED = [
   ['2026-12-03', 'بدون رقم: تقرير المدير للنشر', 'p54h18 اتنشر على dashboard.diziel.app وتحقق بالهاشات 9/9 (دور شريك الشركة + صلاحيات IT + شارات الثقة وتأكيد الجهاز)', 'النشر', 'p54h18'],
   ['2026-12-03', 'بدون رقم: تقرير المدير للنشر (تحقق bf506fd0)', 'p54h19 اتنشر على dashboard.diziel.app وتحقق بالهاش من المدير (بنوده: دور شريك الشركة وصلاحياته، صلاحيات IT، شارات الثقة، تأكيد الجهاز)', 'النشر', 'p54h19'],
