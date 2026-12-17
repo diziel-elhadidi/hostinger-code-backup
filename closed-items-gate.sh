@@ -34,6 +34,8 @@ check "بند 433: fintestkey في server.js (meta+route+cachekey)" 1 "$([ "$(gr
 echo
 check "بند 443: bkconfirm.js موجود" 1 "$([ -f bkconfirm.js ] && echo 1 || echo 0)"
 check "بند 443: bkconfirm في server.js (confirm route + verifyCode استدعاءات)" 1 "$([ "$(grep -c "bkconfirm" server.js)" -ge 3 ] && echo 1 || echo 0)"
+check "بند 454: تسمية جهاز الوكيل في devices.js" 1 "$([ "$(grep -c "جهاز الوكيل" devices.js)" -ge 1 ] && echo 1 || echo 0)"
+check "بند 454: isAgent ممرّر لـownerGate في server.js (مرتين: دخول عادي + جوجل)" 1 "$([ "$(grep -c "ownerGate(u, did, req.headers\['user-agent'\], ip, String((b && b.device_code) || ''), String(req.headers\['x-actor'\]" server.js)" -ge 2 ] && echo 1 || echo 0)"
 
 echo "== node -c على كل الملفات المعدّلة/الجديدة =="
 for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js; do
