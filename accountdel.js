@@ -108,6 +108,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     const id = Number(D.db.prepare('INSERT INTO account_delete_requests(user_id,username,party,status,note,at,source,contact,due_at,verified_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
       .run(u.id, u.username, u.party || '', 'بانتظار التنفيذ', String(b.note || '').trim().slice(0, 300), now, 'self', mask(u.phone || u.email || u.username), due, now).lastInsertRowid);
     try { D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id); } catch (e) {}   // خروج من كل الأجهزة — الحساب نفسه شغال لحد التنفيذ
+    try { require('./fcm').remove(u.id); } catch (e) { console.error('accountdel fcm remove:', e && e.message); }   // توكنات الإشعارات مع الجلسات
     try {
       require('./actionlog').log({ action: 'account_delete_request', entity: 'users', entity_id: String(u.id), before: { active: u.active, party: u.party || null, username: u.username }, after: { request: id, source: 'self', target: t.kind + ':' + t.code, due_at: due }, detail: 'طلب حذف من داخل التطبيق — الحساب فضل شغال لحد التنفيذ', username: u.username, role: u.role, surface: 'self', ip: ip || '-', request_id: 'accdel-' + id });
     } catch (e) {}
