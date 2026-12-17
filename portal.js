@@ -40,7 +40,6 @@ const TT_I18N = {
   'ونش / رافعة': ['TT_CRANE', 'Crane / recovery truck'],
   'أخرى': ['TT_OTHER', 'Other'],
   'رأس': ['TT_TRACTOR', 'Tractor unit'],
-  'ديل': ['TT_TRAILER', 'Trailer'],
   'فرداني': ['TT_SINGLE', 'Single-unit truck'],
 };
 const truckTypesI18n = (list) => (Array.isArray(list) ? list : []).map((x) => {
