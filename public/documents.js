@@ -430,9 +430,9 @@
       const d = st.data;
       if (!d) { body.append(el('div', { class: 'dz-doc-empty' }, 'جاري التحميل…')); return; }
       if (!d.rows.length) {
-        const msg = st.fav ? 'مفيش صور في المفضلة لسه. اضغط النجمة على أي صورة عشان تفضل هنا.'
-          : st.tag ? 'مفيش صور بالوسم ده.'
-          : st.q ? 'مفيش نتائج للبحث ده.'
+        const msg = st.fav ? 'لا توجد صور في المفضلة بعد. اضغط النجمة على أي صورة لتبقى هنا.'
+          : st.tag ? 'لا توجد صور بهذا الوسم.'
+          : st.q ? 'لا توجد نتائج لهذا البحث.'
           : 'المستودع فاضي. ابدأ برفع أول ملف.';
         body.append(el('div', { class: 'dz-doc-empty' }, msg));
         return;
@@ -472,7 +472,7 @@
       }
       host.append(el('div', { style: 'display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 0 4px' },
         el('b', {}, 'البيانات المقترحة'),
-        el('span', { class: 'muted', style: 'font-size:12px' }, 'القراءة الآلية بتقترح بس — مفيش حقل بيتحفظ غير لما توافق')));
+        el('span', { class: 'muted', style: 'font-size:12px' }, 'القراءة الآلية تقترح فقط — ولا يُحفظ أي حقل إلا بموافقتك')));
       const items = s.fields || [];
       const rows = new Map();
       const list = el('div', {});
@@ -488,7 +488,7 @@
       };
       const syncAck = () => { const n = nearExpiry(); ackBox.style.display = n ? 'flex' : 'none'; if (!n) ackChk.checked = false; };
       if (!items.length) {
-        list.append(el('div', { class: 'muted', style: 'font-size:13px' }, s.status === 'none' ? 'لسه ما اتقراش. اضغط «اقرأ المستند».' : 'مفيش حقول واضحة في النص. اكتبها بإيدك من «تعديل البيانات».'));
+        list.append(el('div', { class: 'muted', style: 'font-size:13px' }, s.status === 'none' ? 'لم تُقرأ بعد. اضغط «اقرأ المستند».' : 'لا توجد حقول واضحة في النص. اكتبها بيدك من «تعديل البيانات».'));
       }
       for (const f of items) {
         const manual = !!f.needs_manual;
@@ -508,8 +508,8 @@
           inp,
           el('span', { class: 'dz-doc-badge', style: `color:${b.c};background:${b.b}` }, b.t),
           el('span', { class: 'muted', style: 'font-size:11px' }, confWord(f.confidence || 0)),
-          fromOcr && f.value ? el('span', { class: 'dz-doc-hint' }, 'اللي اتقرا: ' + f.value + ' — ده تلميح مش قيمة. راجعه في الصورة واكتب الصح.') : null,
-          fromOcr && f.value ? el('button', { class: 'btn ghost', style: 'font-size:11px;padding:2px 8px', onclick: () => { inp.value = String(f.value); inp.focus(); } }, 'انقل اللي اتقرا للخانة') : null,
+          fromOcr && f.value ? el('span', { class: 'dz-doc-hint' }, 'ما قُرئ: ' + f.value + ' — هذا تلميح لا قيمة. راجعه في الصورة واكتب الصحيح.') : null,
+          fromOcr && f.value ? el('button', { class: 'btn ghost', style: 'font-size:11px;padding:2px 8px', onclick: () => { inp.value = String(f.value); inp.focus(); } }, 'انقل ما قُرئ إلى الخانة') : null,
           f.evidence ? el('span', { class: 'muted', 'data-noi18n': '1', style: 'font-size:11px;flex-basis:100%' }, 'من الورقة: ' + f.evidence) : null));
       }
       list.append(ackBox);
@@ -526,7 +526,7 @@
         try {
           const r = await api('documents/' + full.id + '/suggest', { method: 'POST' });
           if (r && r.reading) toast('بنقرا الصفحات… الاستمارة هتتحدّث لوحدها');
-          else if (r && r.needs_ocr) toast(r.message || 'الملف ده محتاج قراءة صور ولسه مش مفعّلة', true);
+          else if (r && r.needs_ocr) toast(r.message || 'هذا الملف يحتاج قراءة صور، وهي غير مفعَّلة بعد', true);
           renderFields(host, full, canEdit);
         } catch (e) { toast(e.message || String(e), true); }
       } }, 'اقرأ المستند')];
@@ -534,10 +534,10 @@
         const chosen = [...rows.entries()].filter(([, v]) => v.chk.checked && String(v.inp.value).trim()).map(([k, v]) => ({ key: k, value: String(v.inp.value).trim(), checked: true }));
         if (!chosen.length) return toast('اختار حقل واحد على الأقل', true);
         const near = nearExpiry();
-        if (near && !ackChk.checked) return toast('التاريخ ده بينتهي خلال ' + near.days + ' يوم — علّم على الإقرار اللي تحت الحقول قبل الحفظ.', true);
+        if (near && !ackChk.checked) return toast('هذا التاريخ ينتهي خلال ' + near.days + ' يومًا — علّم على الإقرار أدناه الحقول قبل الحفظ.', true);
         try {
           await api('documents/' + full.id + '/fields', { method: 'POST', body: { approved: true, fields: chosen, expiry_ack: !!ackChk.checked } });
-          toast('اتحفظت الحقول اللي وافقت عليها');
+          toast('حُفظت الحقول التي وافقت عليها');
           renderFields(host, full, canEdit);
         } catch (e) { toast(e.message || String(e), true); }
       } }, 'احفظ اللي وافقت عليه'));
