@@ -859,6 +859,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     <div class="p2head">${esc(bol.bol_no)} · ${esc(C.label)} · تابع لصفحة ١</div>
     <div class="sec"><div class="sec-h">الشروط وبنود الاتفاق</div>
       <div class="agree">الاتفاق: <b dir="ltr">${esc(C.agr)}</b> (${copyKey === 'carrier' ? 'الجهة المشغّلة' : 'العميل'}) · وافق عليه: ${esc(opts.agr_by || '—')} · الوقت: ${dtm(opts.agr_at)} · الطريقة: ${esc(opts.agr_method || 'كود على الإيميل')}</div>
+      ${s.terms_version ? `<div class="agree">إصدار الشروط الساري على هذه النقلة: <b dir="ltr">v${esc(s.terms_version)}</b>${s.terms_version_date ? ' بتاريخ <b dir="ltr">' + esc(s.terms_version_date) + '</b>' : ''} — بند ١٥ (الشروط والأحكام)</div>` : ''}
       <div class="terms">${terms.map((t, i) => `<div class="term"><b>${i + 1}. ${esc(t[0])}</b><p>${esc(t[1])}</p></div>`).join('')}</div>
     </div>
     <div class="sec"><div class="sec-h">بيانات الوسيط</div><table class="t">${row2('الاسم', 'شركة الشبكة العنكبوتية للنقل البري', 'العلامة التجارية', 'ديزل Diziel')}</table></div>
