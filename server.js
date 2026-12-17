@@ -3258,6 +3258,8 @@ function serveStatic(req, res, url) {
   if (/^\/(partner|owner)(\/|$)/.test(pth)) { res.writeHead(301, { Location: pth.indexOf('/owner') === 0 ? '/supplier/' : '/app/partner/' }); return res.end(); }   // 2026-12-09: /partner/ → تطبيق الشريك، /owner/ → بوابة المورد/المالك   // إعادة توجيه: /app/agency/ → /app/partner/
   const webapp = /^\/app\/(client-web|client|partner|staff|staff-next|driver)(\/|$)/.exec(pth); if (webapp && pth === '/app/' + webapp[1]) { res.writeHead(302, { Location: pth + '/' }); return res.end(); }
   const appVFile = /^\/app\.[a-f0-9]{6,40}\.js$/.test(pth);   // 2026-12-07: اسم ملف فيه رقم النسخة -> كاش طويل على الـCDN
+  // 2026-12-17 (بند 496 — الموانع): /privacy و/en/privacy بيوصلوا فعليًا لـpublic/privacy.html وpublic/en/privacy.html
+  // (سياسة كاملة ٢٦٢/١٧٣ سطر فيها قسم ٩ "مدة الاحتفاظ" منفَّذ في retention.js — بند 490). مفيش "جاري التجهيز للنشر" في الشجرة.
   let f = appVFile ? '/app.js' : driver ? '/track.html' : pth === '/' ? '/index.html' : pth === '/quote' ? '/quote.html' : pth === '/privacy' ? '/privacy.html' : pth === '/en/privacy' ? '/en/privacy.html' : pth === '/en/privacy/' ? '/en/privacy.html' : pth === '/report' ? '/report.html' : pth === '/weigh' || pth === '/weigh/' ? '/weigh/index.html' : pth === '/fuel' || pth === '/fuel/' ? '/fuel/index.html' : pth === '/staff/reports' ? '/staff-reports.html' : pth === '/persons' ? '/persons.html' : webapp && !/\.[a-z0-9]+$/i.test(pth) ? pth.replace(/\/$/, '') + '/index.html' : pth; const full = path.normalize(path.join(PUB, f));
   // 2026-12-11: منع تحميل أي نسخة احتياطية/لوج حتى لو موجودة على الديسك — الفحص قبل أي قراءة، وبعد فك الترميز
   { let dec = String(f); try { dec = decodeURIComponent(dec); } catch (e) {}
