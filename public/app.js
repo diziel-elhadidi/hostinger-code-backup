@@ -4230,6 +4230,7 @@ function pageSettings(main) {
     h('h4', { class: 'set-h' }, 'أنواع النقل (شاشة الطلب في التطبيق)'),
     h('p', { class: 'muted' }, 'أسماء أنواع النقل اللي بتظهر في شاشة الطلب — سطر لكل نوع، من غير أنواع فرعية. لو مسحت كل الأنواع، التطبيق بيرجع للافتراضي اللي جواه.'),
     h('div', { class: 'panel' }, ttBox),
+    isAdmin ? bgPanel() : null,
     h('h4', { class: 'set-h' }, 'شرائح الوزن (شاشة الطلب في التطبيق)'),
     h('p', { class: 'muted' }, 'كل شريحة: اسم بيظهر للمستخدم + الحمولة بالطن اللي بتتحط في الطلب لما يختارها. الترتيب بيتظبط تلقائيًا بالطن. لو مسحت كل الشرائح، التطبيق بيرجع للشرائح الافتراضية اللي جواه.'),
     h('div', { class: 'panel' }, wrBox), err,
@@ -4263,6 +4264,25 @@ function finTestKeyPanel() {
     box.appendChild(h('div', { class: 'bar' },
       !cur.active ? h('button', { class: 'btn sm', onclick: async () => { try { await api('fin-test-key/activate', { method: 'POST' }); S.meta = await api('meta'); toast('اتفعّل لمدة ساعة'); finKeyBanner(); render(); } catch (e) { toast(tr(e.message)); } } }, 'تفعيل لمدة ساعة') : null,
       cur.active ? h('button', { class: 'btn ghost sm', onclick: async () => { try { await api('fin-test-key/deactivate', { method: 'POST' }); S.meta = await api('meta'); toast('اتقفل'); finKeyBanner(); render(); } catch (e) { toast(tr(e.message)); } } }, 'إيقاف الآن') : null));
+  };
+  render(); return box;
+}
+// بند 340 (الموانع): مفتاح طوارئ مؤقت لعطل البريد — بديل آمن عن تعطيل staff_login_otp للأبد.
+// بيسمح لكل الموظفين (مش الأدمن بس) يدخلوا من غير كود الإيميل، لحد الوقت المحدد بس (أقصاه 6 ساعات)، ومسجّل في التدقيق.
+function bgPanel() {
+  const box = h('div', { class: 'panel' });
+  const render = () => {
+    const until = S.meta.settings.otp_breakglass_until || '';
+    const active = until && Date.parse(until) > Date.now();
+    const hrs = h('input', { class: 'numin', type: 'number', min: '1', max: '6', step: '1', value: '2' });
+    box.replaceChildren(
+      h('h4', { class: 'set-h' }, 'مفتاح طوارئ: دخول الموظفين من غير كود الإيميل'),
+      h('p', { class: 'muted' }, 'استخدمه بس لو البريد واقع وموظفين من غير تطبيق توثيق مش قادرين يدخلوا. بيتسجل في سجل التدقيق، وبيقفل لوحده بعد المدة.'),
+      active ? h('p', { class: 'err', style: 'padding:6px;border-radius:6px' }, 'شغال لحد ' + new Date(until).toLocaleString('ar-EG')) : null,
+      h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' },
+        !active ? h('label', {}, 'المدة (ساعة): ') : null, !active ? hrs : null,
+        !active ? h('button', { class: 'btn sm', onclick: async () => { try { const n = Math.min(6, Math.max(1, Math.trunc(+hrs.value || 2))); const iso = new Date(Date.now() + n * 3600 * 1000).toISOString(); await api('settings', { method: 'PUT', body: { otp_breakglass_until: iso } }); S.meta = await api('meta'); toast('اتفعّل لمدة ' + n + ' ساعة'); render(); } catch (e) { toast(tr(e.message), true); } } }, 'تفعيل') : null,
+        active ? h('button', { class: 'btn ghost sm', onclick: async () => { try { await api('settings', { method: 'PUT', body: { otp_breakglass_until: '' } }); S.meta = await api('meta'); toast('اتقفل'); render(); } catch (e) { toast(tr(e.message), true); } } }, 'إيقاف الآن') : null));
   };
   render(); return box;
 }
