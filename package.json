@@ -1,10 +1,18 @@
 {
   "name": "operations-system",
   "version": "1.0.0",
+  "private": true,
   "description": "نظام إدارة العمليات والعملاء والموردين والشاحنات والحسابات",
   "main": "server.js",
-  "scripts": { "start": "node server.js", "test": "node test/run-all.js" },
-  "engines": { "node": ">=22.13" },
-  "license": "UNLICENSED",
-  "private": true
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/run-all.js"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "13.3.3"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "UNLICENSED"
 }
