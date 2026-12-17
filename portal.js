@@ -722,6 +722,7 @@ function assignOp(xa, u, o, ba) {
   const mineD = (xa.c.maps.supDrivers.get(xa.p.code) || new Set()).has(dcode) || !!D.db.prepare('SELECT 1 FROM driver_invites WHERE party=? AND driver=?').get(xa.p.code, dcode) || !!D.db.prepare('SELECT 1 FROM driver_links WHERE party=? AND driver=?').get(xa.p.code, dcode) || !!D.db.prepare('SELECT 1 FROM drivers WHERE code=? AND agent=?').get(dcode, xa.p.code);
   if (!mineD) throw forbid('السواق ده مش على حسابك');
   if (!AP.isApproved(dr)) throw bad('السواق مش معتمد من الإدارة');
+  try { require('./assigngate').assertAssign(dcode); } catch (_ag) { if (_ag && _ag.status === 400) throw bad(_ag.message); throw _ag; }   // 2026-12-17 (أمر محمد): نفس بوابة الإسناد — المسار ده بيكتب على النقلة من غير ما يعدي على server.js
   if (String(o.truck || '') === tk.code && String(o.driver || '') === dcode) return send(res, 200, { ok: true, unchanged: true, truck: tk.code, driver: dcode }), true;
   const oldA = { truck: o.truck || null, driver: o.driver || null };
   const atA = D.now();

@@ -409,26 +409,13 @@ function prepare(e, input, u, existing, opts = {}) {
   ID.canonize(e, out);   // شكل واحد للوحات والموبايلات قبل الحفظ
   if (out.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(out.email)) throw bad('الإيميل: الشكل مش صحيح (مثال: name@company.com)');
   const full = Object.assign({}, existing || {}, out);
-  // 2026-12-08 (قرار محمد): مفيش نقلة تبدأ قبل تحقق كامل من السواق (رخصة + رقم قومي + صورة وش معتمدة + حساب شغال)
-  if (e === 'operations' && full.driver && require('./drvgate').applies(full.driver) && require('./drvgate').TRIP_ACTIVE.includes(String(full.status || (existing ? existing.status : 'جاري التنفيذ'))) && (!existing || existing.status !== full.status || existing.driver !== full.driver)) {
-    const _g = require('./drvgate').gate(full, comp);
-    if (!_g.ok) throw bad('مش هتبدأ النقلة: ' + _g.why.join(' · '));
-  }
-  // 2026-12-11 (EX-000054 · قرار محمد): رخصة السواق إجبارية مهما كان مفتاح drvgate.
-  // البوابة الكاملة (وش + رقم قومي + حساب) بتفضل على المفتاح، لكن انتهاء الرخصة/غيابها مبيستناش مفتاح.
-  if (e === 'operations' && full.driver && K.ACTIVE.has(String(full.status || (existing ? existing.status : 'جاري التنفيذ'))) && (!existing || existing.driver !== full.driver)) {
-    const _d2 = comp.maps && comp.maps.drv ? comp.maps.drv.get(full.driver) : null;
-    if (_d2) {
-      const _exp = String(_d2.license_exp || '').slice(0, 10);
-      const _today = K.todayISO ? K.todayISO() : new Date().toISOString().slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(_exp) || _exp < _today) throw bad('مينفعش تسند الرحلة للسواق ' + full.driver + ' — رخصته ' + (_exp ? 'منتهية (' + _exp + ')' : 'غير مسجلة') + '. سجّل رخصة سارية الأول (قاعدة الرخصة إجبارية).');
-    }
-  }
-  // 2026-12-09: مفيش إسناد سواق رخصته منتهية أو غير مسجلة — نفس حراسة ترخيص الشاحنة، ومستقلة عن بوابة السواق
-  if (e === 'operations' && full.driver && K.ACTIVE.has(String(full.status || (existing ? existing.status : 'جاري التنفيذ'))) && (!existing || existing.driver !== full.driver)) {
-    const _dv = comp.maps && comp.maps.drv ? comp.maps.drv.get(full.driver) : null;
-    if (!_dv) throw bad('كود السواق غير موجود: ' + full.driver);
-    if (['منتهية', 'غير مسجل'].includes(_dv.license_status)) throw bad('مينفعش تسند الرحلة للسواق ' + full.driver + ' (رخصته ' + _dv.license_status + '). سجّل رخصة سارية الأول.');
+  // 2026-12-17 (أمر محمد عبر Main): مفيش إسناد سواق لأي نقلة إلا لو التلاتة موجودين ومتحققين مع بعض —
+  // رخصة قيادة بتاريخ انتهاء ساري + رقم قومي ١٤ رقم سليم + صورة وش معتمدة من الأدمن.
+  // البوابة على مسار الحفظ نفسه (مش الشاشة)، فبترفض أي حد بينادي الحفظ من بره الشاشة،
+  // ومستقلة عن مفتاح drvgate (المفتاح بقى للعرض بس). الرسالة بتقول الناقص بالاسم. التفاصيل في assigngate.js
+  if (e === 'operations' && String(full.driver || '').trim() && (!existing || String(existing.driver || '') !== String(full.driver))) {
+    try { require('./assigngate').assertAssign(full.driver, { today: K.todayISO() }); }
+    catch (_ag) { if (_ag && _ag.status === 400) throw bad(_ag.message); throw _ag; }
   }
   // 2026-12-09: نقطة التحميل ونقطة التفريغ ما يبقوش نفس المكان (في الطلب والنقلة)
   if (e === 'offers' && !String(full.from_place || '').trim()) throw bad('مكان التحميل مطلوب — اكتبه قبل الحفظ');
@@ -2775,6 +2762,19 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if (!d) throw nf('السواق غير موجود');
     const NG = require('./nidguard'); const DG = require('./drvgate'); const g = DG.gate({ driver: code }, cc);
     return send(res, 200, { driver: code, name: d.name || '', ok: !!g.ok, missing: g.missing, why: g.why, is_test: !!NG.IS_TEST, allows_placeholder: !!NG.allowsPlaceholder(), nid_placeholder: NG.isPh(d) ? 1 : 0, nid_shown: NG.shown(d), license_exp: d.license_exp || '', face: !!(String(d.face_ref_doc || '').trim() && String(d.face_ref_approved || '').trim()), gate_on: !!DG.applies(code) });
+  }
+  if (p[0] === 'assign-gate' && p[1] === 'report' && method === 'GET') {   // 2026-12-17: شاشة بوابة الإسناد — كل سواق وحالته في التلاتة (رخصة · رقم قومي · صورة وش) والناقص عنده
+    if (!M.entities.drivers.read.includes(u.role) && !require('./perms').can(u, 'drivers', 'view')) throw forbid('الشاشة دي مش من صلاحيتك');
+    const _agr = require('./assigngate').report({ today: K.todayISO(), all: url.searchParams.get('blocked') !== '1' });
+    return send(res, 200, _agr);
+  }
+  if (p[0] === 'assign-gate' && p[1] === 'check' && method === 'GET') {   // فحص سواق واحد قبل الإسناد — نفس دالة البوابة اللي بترفض الحفظ
+    if (!M.entities.drivers.read.includes(u.role) && !require('./perms').can(u, 'drivers', 'view')) throw forbid('الشاشة دي مش من صلاحيتك');
+    const _agc = String(url.searchParams.get('driver') || '').trim();
+    if (!_agc) throw bad('اكتب كود السواق');
+    const _AG = require('./assigngate'); const _agr2 = _AG.check(_agc, { today: K.todayISO() });
+    if (!_agr2.driver) throw nf('السواق غير موجود');
+    return send(res, 200, { driver: _agr2.code, name: _agr2.name, ok: _agr2.ok, missing: _agr2.missing, missing_labels: _agr2.missing.map((k) => _AG.WHY[k]), detail: _agr2.detail, message: _agr2.message, license: _agr2.license, nid: _agr2.nid, face: _agr2.face });
   }
   if (p[0] === 'operations' && p[1] === 'today' && method === 'GET') {   // كارت الموبايل: نقلات النهاردة بحقول قليلة من غير computeAll للصفوف (قرار Main 2026-12-10)
     if (!M.entities.operations.read.includes(u.role)) throw forbid();
