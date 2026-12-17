@@ -91,9 +91,15 @@ check "بند 465: تسجيل أسماء أسرار ETA في خزنة secrets.js
 check "بند 465: فاتورة ملغاة توقف قبل أي بناء (حراسة دفاعية)" 1 "$(grep -c "invoice_cancelled" invoices.js)"
 check "بند 465: تتبع منطقي (patches/trace-465.js) عدّى" 1 "$(node patches/trace-465.js > /dev/null 2>&1 && echo 1 || echo 0)"
 check "بند 465: الموديول النقي eta-invoice-service.js self-test لسه عدّي (ما اتلمسش منطقه)" 1 "$(node eta-invoice-service.js > /dev/null 2>&1 && echo 1 || echo 0)"
+check "بند 459: توثيق دليل منع عمولة الوكيل قبل إثبات التسليم في agent.js" 1 "$(grep -c "بند 459 (دليل ملف:سطر" agent.js)"
+check "بند 30: توثيق دليل شاشة التحميل/CSS الحرج في public/app.js" 1 "$(grep -c "بند 30 (دليل ملف:سطر" public/app.js)"
+check "بند 40: توثيق دليل إظهار سبب فشل الحفظ في public/app.js" 1 "$(grep -c "بند 40 (دليل ملف:سطر" public/app.js)"
+check "بند 44: توثيق دليل رسالة صلاحية الموقع في public/app.js" 1 "$(grep -c "بند 44 (دليل ملف:سطر" public/app.js)"
+check "بند 45: خيار «بدون مهلة» الوهمي اتشال من public/app.js" 0 "$(grep -c "\['', 'بدون مهلة'\]" public/app.js)"
+check "بنود 30/40/44/45: تتبع منطقي (patches/trace-30-40-44-45.js) عدّى" 1 "$(node patches/trace-30-40-44-45.js > /dev/null 2>&1 && echo 1 || echo 0)"
 
 echo "== node -c على كل الملفات المعدّلة/الجديدة =="
-for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js otp.js channels.js patches/trace-338-339-340-341.js caracct.js devices.js driver.js drvgate.js licgate.js patches/trace-384-495.js portal.js offers-accept.js patches/trace-168.js patches/trace-408.js patches/trace-419-411.js cargo.js patches/trace-194.js invoices.js eta-invoice-service.js patches/trace-465.js; do
+for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js otp.js channels.js patches/trace-338-339-340-341.js caracct.js devices.js driver.js drvgate.js licgate.js patches/trace-384-495.js portal.js offers-accept.js patches/trace-168.js patches/trace-408.js patches/trace-419-411.js cargo.js patches/trace-194.js invoices.js eta-invoice-service.js patches/trace-465.js quotes.js patches/trace-30-40-44-45.js; do
   if node -c "$f" >/dev/null 2>&1; then echo "  OK   node -c $f"; else echo "  FAIL node -c $f"; FAIL=1; fi
 done
 if bash -n ops-tools/deploy.sh >/dev/null 2>&1; then echo "  OK   bash -n ops-tools/deploy.sh"; else echo "  FAIL bash -n ops-tools/deploy.sh"; FAIL=1; fi
