@@ -87,7 +87,7 @@ function validate(body, u, cur, H) {
   const keys = Object.keys(body);
   const extra = keys.filter((k) => !FIELDS.includes(k));
   if (extra.length) throw new H(400, 'حقول غير مسموحة: ' + extra.join(', '));
-  if (!keys.length) throw new H(400, 'مفيش أي تغيير في الطلب');
+  if (!keys.length) throw new H(400, 'لا يوجد أي تغيير في الطلب');
   const out = {};
   if ('status' in body) { const v = clean(body.status, 40); if (!STATUS.includes(v)) throw new H(400, 'حالة غير معروفة'); out.status = v; }
   if ('owner' in body) { const v = clean(body.owner, 60); if (!OWNERS.includes(v)) throw new H(400, 'مسؤول غير معروف'); out.owner = v; }
@@ -140,7 +140,7 @@ async function route(ctx) {
       const body = await readBody(req, 64 * 1024);
       const patch = validate(body, u, cur, H);
       const sets = Object.keys(patch);
-      if (!sets.length) throw new H(400, 'مفيش أي تغيير');
+      if (!sets.length) throw new H(400, 'لا يوجد أي تغيير');
       const actor = String(u.username || u.name || 'unknown').slice(0, 80);   // الفاعل من الجلسة
       try {
         tx(() => {

@@ -22,7 +22,7 @@ function build(c) {
     const d = c.maps.drv.get(code); if (!d || TEST(d)) continue;
     const miss = [];
     const dl = String(d.license_exp || '').slice(0, 10);
-    if (!isDate(dl) || dl < t) miss.push({ key: 'license', label: 'رخصة منتهية/مش مسجلة' });
+    if (!isDate(dl) || dl < t) miss.push({ key: 'license', label: 'رخصة منتهية/غير مسجَّلة' });
     const nid = String(d.national_id || '').replace(/\s/g, '');
     if (!/^\d{14}$/.test(nid)) miss.push({ key: 'nid', label: 'الرقم القومي مش مسجل' });
     if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim()) miss.push({ key: 'face', label: 'مفيش صورة وش معتمدة' });
@@ -35,7 +35,7 @@ function build(c) {
     const k = c.maps.trk.get(code); if (!k || TEST(k)) continue;
     const miss = [];
     const he = String(k.head_exp || '').slice(0, 10);
-    if (!isDate(he) || he < t) miss.push({ key: 'truck_license', label: 'ترخيص المركبة منتهي/مش مسجل' });
+    if (!isDate(he) || he < t) miss.push({ key: 'truck_license', label: 'ترخيص المركبة منتهٍ/غير مسجَّل' });
     if (k.approval && k.approval !== 'معتمد') miss.push({ key: 'approval', label: 'بيانات مش معتمدة' });
     if (miss.length) trucks.push({ code, plate: k.head_plate || '', type: k.type || '', head_exp: k.head_exp || null, trips, missing: miss.map((m) => m.key), missing_labels: miss.map((m) => m.label) });
   }
