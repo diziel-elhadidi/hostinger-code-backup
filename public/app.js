@@ -505,6 +505,8 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
     h('button', { class: 'btn ghost', onclick: () => showSignup(SITE ? 'client' : (APP === 'driver' || APP === 'supplier' ? APP : 'client')) }, SITE ? 'اطلب رحلة / إنشاء حساب' : 'إنشاء حساب جديد'), (SITE || APP === 'driver') ? null : installButton(), h('div', { id: 'sos', class: 'sos' }))), true);
   publicInfo().then(j => { const box = $('#sos'); if (box) { box.replaceChildren(); if (!SITE && typeof note !== 'string' && j.brand_name && $('#co-name')) $('#co-name').textContent = tr(j.brand_name); if (j.emergency_whatsapp) box.append(waButton(j.emergency_whatsapp, 'للطوارئ: تواصل معنا على واتساب', 'طوارئ - نظام العمليات: ')); } const googleBox = $('#google-login'); if (googleBox && j.google_client_id && !googleBox.querySelector('.or')) { googleBox.append(h('div', { class: 'or', style: 'margin:0 0 8px' }, SITE ? 'أو تسجيل الدخول باستخدام جوجل' : 'أو الدخول بجوجل (للموظفين بإيميل مسجل على حسابهم)')); googleButton(googleBox, j.google_client_id, null, $('#google-login')?.closest('.login')?.querySelector('.err')); } });
 }
+// كلمة تأكيد حذف الحساب تتبع لغة الواجهة: delete في الإنجليزي و«حذف» في العربي
+const delWord = () => (L10N.lang === 'en' ? 'delete' : 'حذف');
 // ---------- واتساب ----------
 function waNum(v) { let d = arDigits(v).replace(/[^\d]/g, ''); if (d.startsWith('00')) d = d.slice(2); if (/^01\d{9}$/.test(d)) d = '2' + d; return /^\d{10,15}$/.test(d) ? d : ''; }
 function waLink(num, text) { const n = waNum(num); return n ? `https://wa.me/${n}${text ? '?text=' + encodeURIComponent(text) : ''}` : ''; }
@@ -1070,11 +1072,11 @@ function deleteMyAccount() {
   const box = h('div', {},
     h('p', {}, 'طلب حذف حسابك نهائيًا. بنسجّل الطلب، وبنخرجك من كل الأجهزة. الحساب بيفضل شغال لحد يوم التنفيذ (٣٠ يوم)، وتقدر تلغي الطلب قبل التاريخ ده بالتواصل معانا.'),
     h('p', { class: 'muted' }, 'اللي بيتمسح: بياناتك الشخصية، ومستنداتك، وأجهزتك، وجلساتك. اللي بيفضل: الفواتير وبوالص النقل والسجلات المحاسبية للمدة اللي القانون بيلزمنا بيها.'),
-    h('div', { class: 'field' }, h('label', {}, 'للتأكيد اكتب كلمة «حذف»'), (S._delIn = h('input', { type: 'text', autocomplete: 'off' }))),
+    h('div', { class: 'field' }, h('label', {}, 'للتأكيد اكتب كلمة «' + delWord() + '»'), (S._delIn = h('input', { type: 'text', autocomplete: 'off' }))),
     (S._delErr = h('div', { class: 'err', style: 'line-height:1.7' })));
   modal('حذف حسابي', box, [h('button', { class: 'btn danger', onclick: async () => {
     S._delErr.textContent = '';
-    if (String(S._delIn.value).trim() !== 'حذف') { S._delErr.textContent = 'اكتب كلمة «حذف» في الخانة للتأكيد.'; return; }
+    if (String(S._delIn.value).trim().toLowerCase() !== delWord()) { S._delErr.textContent = 'اكتب كلمة «' + delWord() + '» في الخانة للتأكيد.'; return; }
     try {
       const r = await api('account-deletion-self', { method: 'POST', body: { confirm: 'حذف' } });
       closeModal();
