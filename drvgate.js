@@ -21,6 +21,10 @@ const WHY = {
   license: 'رخصة السائق منتهية أو غير مسجَّلة',
   nid: 'الرقم القومي غير مسجَّل (١٤ رقمًا)',
   face: 'لا توجد صورة وجه معتمدة — يرفع السائق صورته من مستنداته ويعتمدها الأدمن',
+  // بند 384 (الموانع): رخصة + سجل + تأمين — التحقق على ديزل قبل أول نقلة. الرخصة متحققة فوق (license_exp)،
+  // دول الاتنين الباقيين: مستند السجل التجاري ومستند التأمين لازم يبقوا مرفوعين ومعتمدين من الأدمن.
+  registry: 'لا يوجد سجل تجاري/بطاقة معتمد — يرفعه السواق من مستنداته ويعتمده الأدمن',
+  insurance: 'لا يوجد تأمين معتمد — يرفعه السواق من مستنداته ويعتمده الأدمن',
 };
 // مطابقة الوش الآلية — مؤجلة بقرار محمد. null = مش متاحة؛ البوابة بتعتمد على الصورة المرجعية المعتمدة.
 function faceMatch(_selfieDoc, _refDoc) { return null; }
@@ -36,6 +40,15 @@ function faceDoc(d) {
   if (String(d.face_ref_doc || '').trim() && String(d.face_ref_approved || '').trim()) return { id: d.face_ref_doc, kind: 'legacy' };
   return null;
 }
+// بند 384/495 (الموانع): نفس أسلوب faceDoc فوق — مستند معتمد من نوع معيّن. بيتفعّل بعد إصلاح بند 495
+// (driver.js REVIEW_DOCS) اللي خلى "بطاقة / سجل تجاري" و"تأمين" قابلين للاعتماد فعليًا من الأدمن.
+function approvedDoc(d, kinds) {
+  if (!d) return null;
+  try {
+    const row = D.db.prepare("SELECT id, kind FROM attachments WHERE entity='drivers' AND ref_code=? AND kind IN (" + kinds.map(() => '?').join(',') + ") AND COALESCE(review,'')='معتمد' ORDER BY id DESC LIMIT 1").get(String(d.code || ''), ...kinds);
+    return row || null;
+  } catch (e) { return null; }
+}
 function gate(o, c) {
   const cc = c || require('./compute').computeAll();
   const d = o && o.driver ? cc.maps.drv.get(String(o.driver)) : null;
@@ -47,6 +60,8 @@ function gate(o, c) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(exp) || exp < today()) missing.push('license');
     { const NG = require('./nidguard'); const nid = String(d.national_id || '').replace(/\s/g, ''); if (!/^\d{14}$/.test(nid) || (NG.isPh(d) && !NG.allowsPlaceholder())) missing.push('nid'); }   // 2026-12-09: الرقم المؤقت يعدّي على تيست بس
     if (!faceDoc(d)) missing.push('face');
+    if (!approvedDoc(d, ['بطاقة / سجل تجاري'])) missing.push('registry');   // بند 384: سجل تجاري/بطاقة معتمد
+    if (!approvedDoc(d, ['تأمين'])) missing.push('insurance');   // بند 384: تأمين معتمد
   }
   return { ok: missing.length === 0, missing, why: missing.map((k) => WHY[k]), driver: d || null };
 }

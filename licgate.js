@@ -155,6 +155,13 @@ function docsIssues(truckCode, driverCode) {
     let r = null;
     try { r = D.db.prepare('SELECT face_ref_doc,face_ref_approved FROM drivers WHERE code=?').get(d); } catch (e) { r = null; }
     if (!r || !String(r.face_ref_doc || '').trim() || !String(r.face_ref_approved || '').trim()) out.push({ kind: 'driver', code: d, field: 'doc_face', msg: 'السواق ' + d + ': صورة وش السواق مش مرفوعة ومعتمدة' });
+    // بند 384 (الموانع — إغلاق): سجل سواق الناقل مكتمل قبل أول نقلة = رخصة (فوق، driverIssue license_exp) + سجل
+    // تجاري + تأمين، والتحقق على ديزل (موظف بيعتمد من driver-accounts/docs، بعد إصلاح بند 495 في driver.js
+    // اللي خلّى النوعين دول قابلين للاعتماد أصلاً). نفس بوابة docsgate.enforce() فوق — مفيش قفل مفاجئ على
+    // القائم، بيتفعّل بقرار المالك زي باقي بوابة المستندات التلاتة.
+    const hasApproved = (kind) => { try { return !!D.db.prepare("SELECT 1 FROM attachments WHERE entity='drivers' AND ref_code=? AND kind=? AND COALESCE(review,'')='معتمد' LIMIT 1").get(d, kind); } catch (e) { return false; } };
+    if (!hasApproved('بطاقة / سجل تجاري')) out.push({ kind: 'driver', code: d, field: 'doc_registry', msg: 'السواق ' + d + ': مستند السجل التجاري/البطاقة مش مرفوع ومعتمد' });
+    if (!hasApproved('تأمين')) out.push({ kind: 'driver', code: d, field: 'doc_insurance', msg: 'السواق ' + d + ': مستند التأمين مش مرفوع ومعتمد' });
   }
   return out;
 }
