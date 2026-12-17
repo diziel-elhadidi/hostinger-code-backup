@@ -2277,6 +2277,33 @@ async function apiInner(req, res, url) {
       .filter((r) => r.length >= 4 && r[0] !== '#' && !/^[-: ]+$/.test(r[0]));
     return send(res, 200, { md, rows, mtime: fsx.statSync(f).mtime.toISOString() });
   }
+  // ===== فحص الاتساق: قراءة من قاعدة الداشبورد (مزامنة من الشيت) — 2026-12-17
+  if (p[0] === 'consistency' && method === 'GET') {
+    const internal = require('./itperms').isOwner(u) || ['admin', 'executive', 'reviewer', 'data'].includes(u.role);
+    if (!internal) throw forbid('شاشة فحص الاتساق للفريق بس');
+    const qs = new URL(req.url, 'http://x').searchParams;
+    let sync = null;
+    try { sync = D.db.prepare('SELECT last_ok_at, last_fail_at, last_error, rows, source FROM consistency_sync WHERE id=1').get() || null; } catch (e) { sync = null; }
+    const ageH = sync && sync.last_ok_at ? (Date.now() - Date.parse(sync.last_ok_at)) / 36e5 : null;
+    const stale = ageH == null || !(ageH < 6);
+    const meta = { available: !stale && !!sync, last_ok_at: sync ? sync.last_ok_at : null, last_fail_at: sync ? sync.last_fail_at : null, rows: sync ? sync.rows : 0, source: sync ? sync.source : null };
+    if (stale) return send(res, 200, { meta, findings: [], kinds: [], statuses: [], counts: {} });
+    let rows = [];
+    try { rows = D.db.prepare('SELECT id, kind, tab, row_ref, item_no, problem, evidence, verdict, fix, unverified, status, updated_at FROM consistency_findings ORDER BY kind, CAST(item_no AS INTEGER), id').all(); } catch (e) { return send(res, 200, { meta: Object.assign({}, meta, { available: false }), findings: [], kinds: [], statuses: [], counts: {} }); }
+    const kinds = [...new Set(rows.map((r) => r.kind))];
+    const statuses = [...new Set(rows.map((r) => r.status))];
+    const fk = qs.get('kind') || '', fsx = qs.get('status') || '';
+    if (fk) rows = rows.filter((r) => r.kind === fk);
+    if (fsx) rows = rows.filter((r) => r.status === fsx);
+    if (p[1] === 'export') {
+      const head = ['النوع', 'التاب', 'الصف', 'رقم البند', 'المشكلة', 'الدليل', 'الحكم', 'الإصلاح', 'دليل مش متحقق', 'الحالة'];
+      const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      const csv = '\ufeff' + [head.map(esc).join(',')].concat(rows.map((r) => [r.kind, r.tab, r.row_ref, r.item_no, r.problem, r.evidence, r.verdict, r.fix, r.unverified, r.status].map(esc).join(','))).join('\r\n');
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="consistency.csv"', 'Cache-Control': 'no-store' });
+      return res.end(csv);
+    }
+    return send(res, 200, { meta, findings: rows, kinds, statuses, counts: rows.reduce((a, r) => (a[r.kind] = (a[r.kind] || 0) + 1, a), {}) });
+  }
   // ===== التوثيق: ملفات docs/*.md (قراءة بس) — تاب «التوثيق» في الداشبورد (2026-12-07)
   if (p[0] === 'docs' && method === 'GET') {
     if (u.role === 'portal' || u.role === 'driver') throw forbid('التوثيق لفريق العمل بس');
