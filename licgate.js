@@ -4,7 +4,7 @@
 //   • الترخيص الفاضي = غير مرخص (مش «مفيش بيانات»).
 //   • مفيش تجاوز لأي دور — حتى مدير النظام.
 //   • قايمة سماح تلقائية: أي سواق عنده نقلة في آخر ٣٠ يوم يعدّي من غير رخصة (بتتحسب كل يوم من operations).
-//   • مهلة ١٤ يوم لأي سواق جديد من تاريخ تسجيله، وبعدها يتقفل لوحده.
+//   • مهلة ٧ أيام لأي سواق جديد من تاريخ تسجيله (اللي سجّل قبل ١٧-١٢-٢٠٢٦ مهلته ١٤)، وبعدها يتقفل لوحده.
 //   • الباقي اللي برّا الاتنين: مفيش رخصة = مفيش نقلة.
 //   • إشعارات: ٣٠/١٥/٧/١ قبل انتهاء الرخصة + ٣/١/انتهاء لمهلة السواق الجديد، مرة واحدة في اليوم لكل كيان.
 //   • تقرير شفافية: مين في القايمة وليه، ومين عنده مهلة وامتى تخلص.
@@ -13,7 +13,9 @@ const D = require('./db');
 const TZ = 'Africa/Cairo';
 const ALERT_DAYS = [30, 15, 7, 1];      // إشعارات انتهاء الرخصة نفسها
 const AUTO_TRIP_DAYS = 30;              // نقلة في آخر ٣٠ يوم = في القايمة تلقائيًا
-const GRACE_DAYS = 14;                  // مهلة السواق الجديد من تاريخ التسجيل
+const GRACE_DAYS = 7;                   // مهلة السواق الجديد من تاريخ التسجيل (قرار ١٧-١٢، كانت ١٤)
+const GRACE7_FROM = '2026-12-17';       // اللي سجّل قبل القرار مهلته ١٤ زي ما هي — «متقفلش على حد شغال دلوقتي»
+const GRACE_DAYS_BEFORE = 14;
 const GRACE_ALERT_DAYS = [3, 1];        // تنبيه قبل نهاية المهلة (و ٠ = آخر يوم)
 const STAFF = ['admin', 'ops_mgr', 'executive'];
 
@@ -97,13 +99,13 @@ function autoSet(today, lastMap) {
   for (const [code, last] of m) if (last >= from && last <= day) out.set(code, last);
   return out;
 }
-// مهلة السواق الجديد: من تاريخ التسجيل لحد ١٤ يوم
+// مهلة السواق الجديد: من تاريخ التسجيل ٧ أيام (أو ١٤ للمسجّل قبل GRACE7_FROM)
 function graceOf(code, today) {
   const d = driverOf(code);
   if (!d) return null;
   const start = isoDate(d.created_at);
   if (!isDay(start)) return null;
-  const end = addDays(start, GRACE_DAYS), left = daysLeft(end, today || cairoToday());
+  const end = addDays(start, start < GRACE7_FROM ? GRACE_DAYS_BEFORE : GRACE_DAYS), left = daysLeft(end, today || cairoToday());
   return { start, end, days_left: left, active: left >= 0 };
 }
 
@@ -126,11 +128,23 @@ function check(o) {
       }
     }
   }
-  if (tcode) { if (manual.has(tcode)) waived.push({ kind: 'truck', code: tcode, why: 'manual', reason: 'في قايمة السماح اليدوية' }); else for (const i of truckIssues(tcode, today)) issues.push(i); }
+  if (tcode) {   // ترخيص العربية: صفر سماح — الاستثناء الوحيد القايمة اليدوية، وبيتحسب استثناء بس لو فيه مشكلة فعلية
+    const ti = truckIssues(tcode, today);
+    if (ti.length && manual.has(tcode)) waived.push({ kind: 'truck', code: tcode, why: 'manual', reason: 'في قايمة السماح اليدوية — ' + ti.map((x) => x.msg).join(' · ') });
+    else issues.push(...ti);
+  }
   if (tcode) {   // 2026-12-10 (بند ٢): رخصة النقل البري للناقل — شرط واحد هنا مش في server.js
     try { const _tr = D.db.prepare('SELECT supplier FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND code=?').get(tcode); const _sp = _tr && _tr.supplier ? D.db.prepare('SELECT * FROM parties WHERE code=?').get(_tr.supplier) : null; const _cg = carrier(_sp); if (!_cg.ok) issues.push({ kind: 'carrier', code: (_sp && _sp.code) || '', msg: _cg.why }); } catch (e) {}
   }
   return { ok: issues.length === 0, issues, today, driver: dcode || null, truck: tcode || null, waived, allow_count: auto.size + manual.size };
+}
+// قرار ١٧-١٢: كل استخدام لاستثناء ترخيص بيتكتب سطر في action_log باسم السواق والسبب. بيتنادى وقت فتح النقلة بس (مش مع الفحص).
+function logWaivers(r, opCode, username) {
+  for (const w of (r && r.waived) || []) {
+    const d = r.driver ? driverOf(r.driver) : null, who = driverName(d) || r.driver || 'من غير سواق';
+    require('./actionlog').log({ action: 'override', entity: 'operations', entity_id: opCode, username, item_code: w.code,
+      detail: `استثناء ترخيص (${w.kind === 'truck' ? 'عربية ' + w.code : 'رخصة'}) — السواق: ${who} — السبب: ${w.reason}` });
+  }
 }
 function assert(o) {
   const r = check(o);
@@ -241,7 +255,7 @@ function tick() {
 }
 function start() { setTimeout(tick, 25000).unref(); setInterval(tick, 60 * 1000).unref(); }
 
-module.exports = { check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
+module.exports = { logWaivers, GRACE7_FROM, check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
 
 // ===== بوابة الناقل المورد (بند ٢ — وكيل تاني، نفس اسم الملف): الطرف المورد اللي تصنيفه «عام» لازم رخصة نقل بري سارية =====
 // نفس منطق النسخة التانية بالحرف: تاريخ فاضي = مش مقفول (بيظهر في تقرير النواقص)، تاريخ عدّى = مقفول.
