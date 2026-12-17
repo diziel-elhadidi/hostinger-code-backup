@@ -2247,7 +2247,7 @@ async function route(ctx) {
     // صلاحيات يحددها موظف الشركة: تحافظ على علامات الحساب (موظف مؤسسة / بانتظار الموافقة)
     const cleanPerms = (x, cur) => { const c0 = cur || {}; const o = { accounts: !!(x && x.accounts), driver_phone: !!(x && x.driver_phone), map: !!(x && x.map) };
       for (const k of ['request', 'approve_truck', 'fleet', 'quote', 'offers']) o[k] = !!(x && x[k]);
-      o.owner = c0.member ? false : !!(x && x.owner); for (const k of ['member', 'pending', 'rejected', 'by']) if (c0[k] !== undefined) o[k] = c0[k]; return JSON.stringify(o); };
+      o.owner = c0.member ? false : !!(x && x.owner); for (const k of ['trusted', 'fuel_wallet']) { const v = x && k in x ? !!x[k] : c0[k]; if (v !== undefined) o[k] = v; } for (const k of ['member', 'pending', 'rejected', 'by']) if (c0[k] !== undefined) o[k] = c0[k]; return JSON.stringify(o); };
     if (method === 'POST' && !p[1]) {
       const party = D.getRow('parties', String(b.party || '')); if (!party) throw bad('الطرف غير موجود'); if (party.status === 'غير نشط') throw bad('الطرف غير نشط'); if (!AP.isApproved(party)) throw bad('الطرف لسه مستني موافقة الإدارة');
       const em = String(b.email || '').trim().toLowerCase();   // قرار محمد 110220055: إيميل إجباري — الكود بيتبعت عليه عند الدخول
