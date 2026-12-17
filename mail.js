@@ -121,9 +121,20 @@ async function send(mails, cfg) {
   if (err) mailDown(err);
   return { sent, err, ids, last, skipped };
 }
-// قالب بسيط عربي من اليمين للشمال
+// قالب بسيط عربي من اليمين للشمال، أو إنجليزي من الشمال لليمين (بند 444: كل عميل بلغته)
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
-function render(title, lines, link, linkLabel) {
+// بند 444: لغة البريد المرسل لحساب (عميل/مورد/سواق/موظف) من prefs.lang المحفوظ (PREFS.lang في server.js)، والعربي افتراضي
+function langOf(u) { try { const p = JSON.parse((u && u.prefs) || '{}') || {}; return p.lang === 'en' ? 'en' : 'ar'; } catch (e) { return 'ar'; } }
+function render(title, lines, link, linkLabel, opts) {
+  const lang = (opts && opts.lang === 'en') ? 'en' : 'ar';
+  if (lang === 'en') {
+    const text = [title, '', ...lines, '', link ? `${linkLabel || 'Open system'}: ${link}` : ''].join('\n');
+    const html = `<!doctype html><html dir="ltr" lang="en"><body style="margin:0;background:#F2F5F7;font-family:Tahoma,Arial,sans-serif;color:#0A2230"><div style="max-width:560px;margin:24px auto;background:#fff;border-radius:12px;padding:24px;border:1px solid #DAE2E6">`
+      + `<h2 style="margin:0 0 14px;font-size:18px">${esc(title)}</h2>${lines.map(l => `<p style="margin:6px 0;font-size:14px;line-height:1.7">${esc(l)}</p>`).join('')}`
+      + (link ? `<p style="margin:20px 0 0"><a href="${esc(link)}" style="background:#0A2230;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-size:14px;display:inline-block">${esc(linkLabel || 'Open system')}</a></p>` : '')
+      + `<p style="margin:22px 0 0;font-size:12px;color:#566B76">Automated message from the Diziel system.</p></div></body></html>`;
+    return { text, html };
+  }
   const text = [title, '', ...lines, '', link ? `${linkLabel || 'افتح النظام'}: ${link}` : ''].join('\n');
   const html = `<!doctype html><html dir="rtl" lang="ar"><body style="margin:0;background:#F2F5F7;font-family:Tahoma,Arial,sans-serif;color:#0A2230"><div style="max-width:560px;margin:24px auto;background:#fff;border-radius:12px;padding:24px;border:1px solid #DAE2E6">`
     + `<h2 style="margin:0 0 14px;font-size:18px">${esc(title)}</h2>${lines.map(l => `<p style="margin:6px 0;font-size:14px;line-height:1.7">${esc(l)}</p>`).join('')}`
@@ -131,4 +142,4 @@ function render(title, lines, link, linkLabel) {
     + `<p style="margin:22px 0 0;font-size:12px;color:#566B76">رسالة تلقائية من نظام ديزل.</p></div></body></html>`;
   return { text, html };
 }
-module.exports = { mailDown, config, save, clear, publicCfg, validate, send, render, EMAIL_RE, deliverable, suppress, unsuppress, loadSupp, suppressedList, blockedDomains, domainOf };
+module.exports = { mailDown, config, save, clear, publicCfg, validate, send, render, langOf, EMAIL_RE, deliverable, suppress, unsuppress, loadSupp, suppressedList, blockedDomains, domainOf };
