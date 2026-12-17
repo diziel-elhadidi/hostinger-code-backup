@@ -60,7 +60,7 @@ function rows() {
       party_credit_days: r.party_credit_days == null ? null : num(r.party_credit_days),
       delivered_on: day(r.delivery_date) || null,
       op_status: r.op_status || '',
-      why: day(r.delivery_date) ? 'مفيش أيام سماح على الطلب ولا على كارت العميل' : 'الشحنة لسه متسلمتش ومفيش ميعاد مكتوب'
+      why: day(r.delivery_date) ? 'لا توجد أيام سماح على الطلب ولا على كارت العميل' : 'لم تُسلَّم الشحنة ولا يوجد موعد مكتوب'
     });
   }
   out.sort((a, b) => b.remaining - a.remaining);
@@ -72,7 +72,7 @@ async function route(ctx) {
   if (!p || p[0] !== 'dueswatch') return false;
   const forbid = ctx.forbid || ((m) => { const e = new Error(m || 'ممنوع'); e.status = 403; return e; });
   const nf = ctx.nf || ((m) => { const e = new Error(m || 'غير موجود'); e.status = 404; return e; });
-  if (!allowed(u)) throw forbid('القايمة دي للحسابات والإدارة والمبيعات بس');
+  if (!allowed(u)) throw forbid('هذه القائمة للحسابات والإدارة والمبيعات فقط');
   if (p[1] === 'missing' && !p[2] && method === 'GET') {
     const list = rows();
     const sum = list.reduce((z, r) => z + num(r.remaining), 0);

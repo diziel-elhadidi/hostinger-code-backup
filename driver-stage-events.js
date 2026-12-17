@@ -451,12 +451,12 @@ async function route(ctx) {
     if (['مقفلة مالياً', 'ملغاة'].indexOf(String(o.status || '')) >= 0) { const e = bad('النقلة ' + String(o.status || '') + ' — لا يوجد تجاوز عليها.'); e.code = 'OVERRIDE_CLOSED_TRIP'; throw e; }
     if (!isActive(D.db, code)) { const e = bad('هذه الرحلة ليست على مسار أحداث المراحل — التجاوز للمسار الجديد فقط'); e.code = 'OVERRIDE_NOT_ACTIVE'; throw e; }
     const already = D.db.prepare('SELECT id FROM stage_overrides WHERE trip_code=? AND stage=?').get(code, stage);
-    if (already) { const e = bad('المرحلة دي اتجاوزت خلاص — مفيش تجاوز تاني'); e.code = 'OVERRIDE_EXISTS'; throw e; }
+    if (already) { const e = bad('تم تجاوز هذه المرحلة بالفعل — لا تجاوز آخر'); e.code = 'OVERRIDE_EXISTS'; throw e; }
     // 2026-12-15 (main، مراجعة): التجاوز لمرحلة ناقصة فعلًا بس — مش علَم على مرحلة مكتملة.
     const ex0 = stageExtras(D.db, code);
     // 2026-12-15 (main، مراجعة): الحجب مش صور بس — سبب المراجعة (حتت وزن/وحدات/عهدة) بيحجب المرحلة كمان.
     const blocked = !!ex0.incomplete[stage] || (String(o.stage_review_stage || '') === stage && !!o.stage_review_reason);
-    if (!blocked) { const e = bad('المرحلة دي مش محجوبة — مفيش حاجة تتجاوز عليها'); e.code = 'OVERRIDE_STAGE_COMPLETE'; throw e; }
+    if (!blocked) { const e = bad('هذه المرحلة غير محجوبة — لا يوجد ما يُتجاوز'); e.code = 'OVERRIDE_STAGE_COMPLETE'; throw e; }
     const stamp = D.now();
     const list = String(o.stage_override_stages || '').split(',').map((x) => x.trim()).filter(Boolean);
     if (list.indexOf(stage) < 0) list.push(stage);
@@ -471,7 +471,7 @@ async function route(ctx) {
         .run('override:' + code + ':' + stage, code, stage, 'stage', 'ok', stamp, stamp, 0, 'النظام (تجاوز إداري)', null, JSON.stringify({ override: true, by: u.username || '', role: u.role || '', reason: reason.slice(0, 300) }));
       D.audit(u.username || '', 'stage_override', 'operations', code, { stage: stage, reason: reason.slice(0, 300), role: u.role || '' });
     });
-    if (!added) { const e = bad('المرحلة دي اتجاوزت خلاص — مفيش تجاوز تاني'); e.code = 'OVERRIDE_EXISTS'; throw e; }
+    if (!added) { const e = bad('تم تجاوز هذه المرحلة بالفعل — لا تجاوز آخر'); e.code = 'OVERRIDE_EXISTS'; throw e; }
     return send(res, 200, { ok: true, stage: stage, at: stamp, by: u.username || '', stages: list, extras: stageExtras(D.db, code) }), true;
   }
 
@@ -483,7 +483,7 @@ async function route(ctx) {
     const reason = String(b.reason || '').trim();
     if (reason.length < 10) throw bad('سبب تفعيل أو إلغاء المسار على نقلة موجودة إجباري (١٠ أحرف على الأقل) — بيتسجل في سجل التدقيق');
     const o = D.db.prepare('SELECT code, status, stage_events_on FROM operations WHERE code=?').get(code); if (!o) throw nf('الرحلة غير موجودة');
-    if (['مقفلة مالياً', 'ملغاة'].indexOf(String(o.status || '')) >= 0) throw bad('النقلة ' + String(o.status || '') + ' — مفيش تغيير مسار عليها');
+    if (['مقفلة مالياً', 'ملغاة'].indexOf(String(o.status || '')) >= 0) throw bad('النقلة ' + String(o.status || '') + ' — لا يوجد تغيير مسار عليها');
     const on = b.on === false || b.on === 0 || b.on === '0' ? 0 : 1;
     // 2026-12-15 (main): التفعيل وسطر التدقيق في معاملة واحدة — لو التدقيق فشل، مفيش تفعيل.
     D.tx(() => {
