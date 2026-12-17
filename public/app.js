@@ -4068,7 +4068,7 @@ async function pageFaceApprovals(main) {
       h('tbody', {}, (d.rows || []).map(r => h('tr', {}, h('td', {}, r.code), h('td', {}, r.name || ''), h('td', { dir: 'ltr' }, r.phone || '—'), h('td', {}, stBadge(r)), h('td', { dir: 'ltr' }, r.face_ref_doc || '—'), h('td', {}, r.face_ref_approved || '—'), h('td', {}, r.face_ref_note || ''), h('td', {}, rowActs(r)))))));
     main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'اعتماد صور الوجه'), h('span', { class: 'sp' }),
       h('a', { class: 'btn ghost', href: '#/documents' }, 'مستودع المستندات')),
-      h('div', { class: 'panel' }, h('div', { class: 'muted', style: 'margin-bottom:8px' }, d.gate ? 'بوابة التحقق من السواق: شغالة على الجهاز ده.' : 'بوابة التحقق من السواق: مقفولة (المفتاح من الإعدادات).', ' الصورة المرجعية بتتخزن في مستودع المستندات، والاعتماد بيسجل مين اعتمد وامتى.'),
+      h('div', { class: 'panel' }, h('div', { class: 'muted', style: 'margin-bottom:8px' }, 'بوابة التحقق من السواق: ' + (d.gate_note || (d.gate ? 'شغالة على الجهاز ده.' : 'مقفولة (المفتاح من الإعدادات).')), ' الصورة المرجعية بتتخزن في مستودع المستندات، والاعتماد بيسجل مين اعتمد وامتى.'),
         h('div', { class: 'chips', style: 'margin-bottom:8px' }, chip('', 'الكل', c.all), chip('none', 'مفيش صورة', c.none), chip('pending', 'مستنية اعتماد', c.pending), chip('approved', 'معتمدة', c.approved))),
       (d.rows && d.rows.length) ? tbl : h('div', { class: 'muted' }, 'مفيش سواقين في الحالة دي.'));
   };
