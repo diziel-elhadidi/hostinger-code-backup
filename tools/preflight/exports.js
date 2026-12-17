@@ -28,7 +28,8 @@ const out = (s) => process.stdout.write(s + '\n');
 const SKIP = new Set(['node_modules', '.git', 'public', 'incoming']);
 function walk(d, acc) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (SKIP.has(e.name)) continue; const p = path.join(d, e.name); if (e.isDirectory()) walk(p, acc); else if (e.name.endsWith('.js')) acc.push(p); } return acc; }
 if (PUBLIC) {   // تقرير بس: روابط محلية مكسورة جوه public/ (html src/href + import في js). مش بوابة: الخروج 0 دايمًا.
-  const pub = path.join(codeDir, 'public'); const all = []; (function w(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p2 = path.join(d, e.name); if (e.isDirectory()) w(p2); else all.push(p2); } })(pub);
+  const pub = path.join(codeDir, 'public'); const all = []; const PUB_SKIP = /^site-preview/;   // نسخ الموقع الستاتيك: مساراتها على جذر تاني (قرار محمد 2026-12-17)
+  (function w(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (d === pub && PUB_SKIP.test(e.name)) continue; const p2 = path.join(d, e.name); if (e.isDirectory()) w(p2); else all.push(p2); } })(pub);
   const exists = (p2) => { try { fs.statSync(p2); return true; } catch (e) { try { fs.lstatSync(p2); return 'link'; } catch (e2) { return false; } } };
   const bad = []; let refs = 0, links = 0;
   const check = (file, line, ref) => { let r = ref.split('#')[0].split('?')[0]; if (!r || /^(https?:|data:|mailto:|tel:|blob:|javascript:|\/\/|\/api\/|\/t\/|\/__)/i.test(r) || /[${}<>]/.test(r)) return;
@@ -41,7 +42,7 @@ if (PUBLIC) {   // تقرير بس: روابط محلية مكسورة جوه pu
     if (/\.m?js$/.test(f)) for (const m of t.matchAll(/(?:\bimport\s*(?:[\w*{}\s,]+from\s*)?|\bimport\s*\()\s*["'](\.{0,2}\/[^"']+)["']/g)) check(f, ln(m.index), m[1]);
     if (f.endsWith('.css')) for (const m of t.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) check(f, ln(m.index), m[1]); }
   for (const b of bad) out('public_broken  ' + b);
-  out(''); out('mode=public files=' + all.length + ' local_refs=' + refs + ' symlinks_unresolved=' + links); out('PUBLIC REPORT ' + bad.length + ' broken (تقرير بس — مش بوابة)'); process.exit(0);
+  out(''); out('mode=public (من غير public/site-preview*) files=' + all.length + ' local_refs=' + refs + ' symlinks_unresolved=' + links); out('PUBLIC REPORT ' + bad.length + ' broken (تقرير بس — مش بوابة)'); process.exit(0);
 }
 const files = walk(codeDir, []);
 const rel = (p) => path.relative(codeDir, p).split(path.sep).join('/');
@@ -85,7 +86,13 @@ function staticExports(file, stack = new Set()) {
     if (t.startsWith('...')) { const r = /^\.\.\.\s*require\(\s*(['"])(\.{1,2}\/[^'"]+)\1\s*\)\s*$/.exec(t); const f2 = r && resolveLocal(file, r[2]); if (f2) { const sub = staticExports(f2, stack); if (sub.opaque) opaque = true; else sub.names.forEach((n) => names.add(n)); } else opaque = true; continue; }
     const m = /^(?:async\s+)?(?:get\s+|set\s+)?\*?\s*(?:(['"])([^'"]+)\1|([A-Za-z_$][\w$]*)|\[)/.exec(t); if (!m) { opaque = true; continue; } if (t.startsWith('[')) { opaque = true; continue; } names.add(m[2] || m[3]); } };
   for (const m of src.matchAll(/module\.exports\s*=\s*(?=\{)/g)) { const b = braceBody(src, m.index + m[0].length); if (b == null) opaque = true; else { take(b); sawObj = true; } }
-  for (const m of src.matchAll(/module\.exports\s*=(?!=)\s*(?=[^\s{])/g)) { if (!/^module\.exports\s*=\s*module\.exports/.test(src.slice(m.index))) opaque = true; }
+  // module.exports = <اسم دالة/متغير> (زي demomode.js: module.exports = install): الأسماء = اللي بيتحط على module.exports.x أو على <الاسم>.x
+  //   + خصائص الدوال الأساسية. أي شكل تاني (module.exports = function(){} / class / factory()) يفضل opaque.
+  for (const m of src.matchAll(/module\.exports\s*=(?!=)\s*(?=[^\s{])/g)) { const rest = src.slice(m.index + m[0].length);
+    if (/^module\.exports\b/.test(rest)) continue;
+    const id = /^([A-Za-z_$][\w$]*)\s*[;\n]/.exec(rest); const decl = id && new RegExp('(?:function\\s+' + id[1] + '\\s*\\(|(?:const|let|var)\\s+' + id[1] + '\\s*=\\s*(?:async\\s*)?(?:function\\b|\\([^)]*\\)\\s*=>|[A-Za-z_$][\\w$]*\\s*=>))').test(src);
+    if (!decl) { opaque = true; continue; }
+    sawObj = true; for (const a of src.matchAll(new RegExp('\\b' + id[1] + '\\.([A-Za-z_$][\\w$]*)\\s*=(?!=)', 'g'))) names.add(a[1]); }
   for (const m of src.matchAll(/Object\.assign\(\s*module\.exports\s*,\s*(?=\{)/g)) { const b = braceBody(src, m.index + m[0].length); if (b == null) opaque = true; else { take(b); sawObj = true; } }
   for (const m of src.matchAll(/(?:module\.)?exports\.([A-Za-z_$][\w$]*)\s*=(?!=)/g)) names.add(m[1]);
   for (const m of src.matchAll(/(?:module\.)?exports\[['"]([^'"]+)['"]\]\s*=(?!=)/g)) names.add(m[1]);
@@ -94,7 +101,7 @@ function staticExports(file, stack = new Set()) {
 }
 const loaded = new Map(); const loadErr = []; let opaqueUses = 0; const opaqueMods = new Set();
 const quiet = () => { const o = {}; for (const k of ['log', 'warn', 'error', 'info']) { o[k] = console[k]; console[k] = () => {}; } return () => Object.assign(console, o); };
-const builtinsOK = new Set(['toString', 'hasOwnProperty', 'constructor', 'call', 'apply', 'bind', 'length', 'name', 'prototype']);
+const builtinsOK = new Set(['toString', 'hasOwnProperty', 'constructor', 'call', 'apply', 'bind', 'length', 'name', 'prototype']);   // خصائص أي دالة/كائن
 const seen = new Set();
 for (const u of exportUses) {
   if (builtinsOK.has(u.name)) continue; let has;
