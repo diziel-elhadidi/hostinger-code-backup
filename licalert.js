@@ -15,7 +15,9 @@ function tick() {
   for (const t of c.R.trucks) {
     if (String(t.status || '') === 'خارج الخدمة') continue;
     out.scanned++;
-    const dl = t.days_left, exp = String(t.nearest_exp || '').slice(0, 10);
+    // بند 498: سجل القاطرة لا يعيد تنبيه نفس رخصة المقطورة.
+    const ownExpiry = [t.head_exp, t.insurance_exp].filter(v => v != null && String(v).trim() !== '').sort()[0] || null;
+    const dl = ownExpiry ? LG.daysLeft(ownExpiry) : null, exp = ownExpiry ? String(ownExpiry).slice(0, 10) : '';
     if (dl == null || !MS.includes(dl)) continue;
     items.push({ sig: `trk:${t.code}:${exp}:${dl}`, title: `ترخيص شاحنة ينتهي بعد ${dl} يوم`, body: `${t.code}${t.head_plate ? ' (' + t.head_plate + ')' : ''} — ينتهي ${exp}. مفيش مهلة سماح: بعد التاريخ ده الشاحنة ما تتسندش لنقلة.`, url: '/staff/#/trucks/' + encodeURIComponent(t.code) });
   }
