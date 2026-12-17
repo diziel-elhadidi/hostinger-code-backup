@@ -1547,11 +1547,16 @@ async function apiInner(req, res, url) {
       if (!OTPm.verify(u, b.new_email_otp, OTPm.bindOf(req))) { noteFail(ip, un); D.audit(u.username, 'login_email_add_fail', 'users', u.username); return sendL(401, { error: 'الكود غلط أو منتهي. ابعت كود جديد وجرّب تاني.', need_staff_email: true, need_email_otp2: true }); }
       D.db.prepare('UPDATE users SET email=? WHERE id=?').run(emNew, u.id); u.email = emNew; justAddedEmail = true; D.audit(u.username, 'login_email_added', 'users', u.username);
     }
-    let otpVerified = false;   // p54h20 (51835528): «ثق بالجهاز ده» لكود الإيميل زي تطبيق التوثيق — الجهاز الموثوق يتخطى الكود
+    let otpVerified = false;
+    const _isOwner = (() => { try { return require('./backupx').ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return false; } })();   // توافق برود: تخطي المالك مسجّل باسمه   // p54h20 (51835528): «ثق بالجهاز ده» لكود الإيميل زي تطبيق التوثيق — الجهاز الموثوق يتخطى الكود
     if (!justAddedEmail && !u.review_account && (needsEmailCode && D.getSettings().portal_login_otp !== false || isStaffEmail) && !FAST_LOGIN() && !OTPm.trustOk(u, parseCookies(req.headers.cookie).dtd)) {   // كود دخول بالإيميل (بوابة + موظفين من غير تطبيق توثيق). الكود بيتبعت بس، مش بيظهر في الشاشة أبدًا
       const OTP = OTPm, CH = require('./channels').active(), ML = require('./mail'), em = String(u.email || '').trim();
-      if (!CH.available(u)) {   // الإيميل مش متاح: الأدمن ما يتقفلش (باسورد + تطبيق التوثيق)، باقي الموظفين يتوقفوا بتنبيه، وملاذ الطوارئ متغير بيئة على السيرفر
-        if (needsEmailCode) {   // S27: رسالتين مختلفتين — الإيميل فعلًا مش مسجّل/موثّق، أو الإيميل سليم والقناة اللي بتبعت الكود واقفة (ممنوع الرسالة المضللة للحالة التانية)
+      if (!CH.available(u)) {
+      // توافق مع برود (بند 123): ملاذ الطوارئ بمتغير بيئة، وتخطي المالك مسجّل باسمه، قبل رسائل المنع.
+      if (process.env.DIZIEL_BREAKGLASS === '1') { D.audit(u.username, 'login_otp_breakglass', 'users', u.username, { why: CH.why(u) }); }
+      else if (_isOwner) { D.audit(u.username, 'login_otp_skipped', 'users', u.username, { why: CH.why(u), owner: true }); }
+   // الإيميل مش متاح: الأدمن ما يتقفلش (باسورد + تطبيق التوثيق)، باقي الموظفين يتوقفوا بتنبيه، وملاذ الطوارئ متغير بيئة على السيرفر
+        else if (needsEmailCode) {   // S27: رسالتين مختلفتين — الإيميل فعلًا مش مسجّل/موثّق، أو الإيميل سليم والقناة اللي بتبعت الكود واقفة (ممنوع الرسالة المضللة للحالة التانية)
           const _emOk = ML.EMAIL_RE.test(em) && String(u.email_verified) !== '0', _why = CH.why(u);
           if (!_emOk) { D.audit(u.username, 'login_otp_blocked', 'users', u.username, { why: 'no_email', no_email: true }); const _e1 = new HttpErr(403, 'حسابك محتاج إيميل مسجّل عشان تدخل. اطلب من الشركة تضيف إيميلك على الحساب، وبعدها هيوصلك كود دخول على الإيميل.'); _e1.code = 'LOGIN_EMAIL_MISSING'; throw _e1; }
           D.audit(u.username, 'login_otp_blocked', 'users', u.username, { why: _why, channel_down: true });
