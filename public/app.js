@@ -170,7 +170,9 @@ const PREF = (() => { try { return JSON.parse(localStorage.getItem('dz-prefs') |
 const savePref = (k, v) => { PREF[k] = v; try { localStorage.setItem('dz-prefs', JSON.stringify(PREF)); } catch {} };
 // 2026-12-15 (قرار محمد): اسم المكان بيتعرض بلغة المستخدم، ويرجع للعربي لو الإنجليزي فاضي
 const dispName = (r) => (L10N.lang === 'en' && r && String(r.name_en || '').trim()) ? String(r.name_en).trim() : (r ? String(r.name || '') : '');
-const L10N = { lang: PREF.lang === 'en' ? 'en' : 'ar', dict: null, idx: null, memo: new Map(), miss: new Set(), ready: null };
+// بند 445: أول زيارة من غير تفضيل محفوظ (PREF.lang فاضي) → اللغة تلقائية حسب لغة المتصفح. بعد أول اختيار يدوي (setLang) بيتحفظ في PREF.lang ويبقى هو الحاكم دايمًا
+const browserLang = () => { try { const ls = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || '']; return ls.some((l) => /^ar\b/i.test(l)) ? 'ar' : (ls.some((l) => /^en\b/i.test(l)) ? 'en' : 'ar'); } catch (e) { return 'ar'; } };
+const L10N = { lang: (PREF.lang === 'en' || PREF.lang === 'ar') ? PREF.lang : browserLang(), dict: null, idx: null, memo: new Map(), miss: new Set(), ready: null };
 Object.defineProperty(window, '__l10nMiss', { get: () => [...L10N.miss] });   // p54h22: عداد المفاتيح الناقصة للفحص الآلي (قراءة فقط)
 const AR_RE = /[؀-ۿ]/;
 const ASSET_V = (() => { try { return new URL(document.currentScript.src).searchParams.get('v') || ''; } catch { return ''; } })();
