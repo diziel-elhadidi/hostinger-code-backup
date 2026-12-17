@@ -66,7 +66,8 @@ function stats(c, a) {
 }
 const pendingSignups = (code) => D.db.prepare('SELECT id,kind,name,status,created_at FROM signups WHERE 1=1' + D.noTest('signups') + ' AND agent=? ORDER BY id DESC LIMIT 100').all(code).map(s => ({ id: s.id, kind: s.kind === 'driver' ? 'سائق' : 'مورد / مالك', name: s.name, status: s.status, created_at: s.created_at }));
 const agentView = (a) => ({ code: a.code, name: a.name, phone: a.phone || '', area: a.area || '', track: a.track || '', status: a.status, reg_fee: +a.reg_fee || 0, trip_pct: +a.trip_pct || 0, join_date: a.join_date || '', notes: a.notes || '', license_no: a.license_no || '', license_issue: a.license_issue || '', license_exp: a.license_exp || '' });
-const canSee = (u) => EX.isMgr(u) || M.FINANCE.includes(u.role) || u.role === 'data';
+// بند 461 (2026-12-17): /api/agents للأدمن والتنفيذي بس — كانت مفتوحة لأي مدير أو حساب مالي أو data
+const canSee = (u) => u.role === 'admin' || u.role === 'executive';
 const moneySee = (u) => u.role === 'admin' || u.role === 'executive';   // p54h38: الأرصدة والعمولات والموبايل للأدمن والتنفيذي بس
 const agentLite = (a) => ({ code: a.code, name: a.name, track: a.track || '', status: a.status });   // أي دور تاني: الكود والاسم والحالة بس
 const canPay = (u) => EX.isMgr(u) || M.FINANCE.includes(u.role);
