@@ -126,7 +126,7 @@ function pruneAutoTasks() {   // 2026-12-14: تقليم المهام الآلي�
 // 2026-12-16 (أمر main): نسخة يومية للقاعدة **المخدومة** — VACUUM INTO + فحص سلامة + حارس القاعدة الغلط + ضغط + تقليم.
 // ليه هنا: مفيش cron على الاستضافة (مفيش crontab/crond)، فالمجدول الوحيد المضمون هو نبض التطبيق.
 function servedDbCopy() {
-  // 2026-12-17 (أمر محمد عبر main): القفل اتشال — التست بقى له قاعدة ومفتاح خاصين، والنسخة اليومية مطلوبة له.
+  // 2026-12-17 (أمر محمد عبر main): القفل اتشال — التست بقى له قاعدة ومفتاح خاصين (bk.key جديد + كلمة سر متخزنة في الخزنة)، والنسخة اليومية مطلوبة له.
   const zlib = require('node:zlib');
   const SRC = path.join(D.DATA_DIR, 'app.db');
   // 2026-12-16 (قرار main): مسار مطلق تحت DATA_DIR — مش معتمد على HOME
@@ -198,6 +198,21 @@ function dzOpen(blob) {
   return Buffer.concat([d.update(b.subarray(34)), d.final()]);
 }
 
+let _pulseDay = '';
+function servedCopyPulse() {   // 2026-12-17 (أمر main): نبضة النسخة اليومية — تشتغل حتى مع DZ_STAGING_NO_JOBS=1، ومربوطة بمفتاح إعداد served_copy_pulse (مفعّلة افتراضيًا).
+  try {
+    let on = true; try { const s = D.getSettings(); if (s && s.served_copy_pulse === false) on = false; } catch (e) {}
+    if (!on) return { off: true };
+    const d = cairo().day; if (_pulseDay === d) return { done: true, day: d };
+    const r = servedDbCopy();
+    _pulseDay = d;
+    try { D.audit('النظام', (r && r.skipped) ? 'served_db_copy_skip' : 'served_db_copy', 'settings', (r && r.file) || 'pulse', r || {}); } catch (e) {}
+    return r;
+  } catch (e) {
+    try { D.audit('النظام', 'served_db_copy_error', 'settings', 'pulse', { err: String(e && e.message || e).slice(0, 200) }); } catch (e2) {}
+    return { error: String(e && e.message || e) };
+  }
+}
 function tick(src) {
   // 2026-12-14 (main): نبض ساعة للفحص المالي — fin_audit بيتكتب بالـtriggers، فغياب الصفوف مش دليل إن المسار حي.
   try {
@@ -243,4 +258,4 @@ async function tickApi(req, res, send, readBody, ip) {   // endpoint الكرو�
   catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { src: 'cron', err: String(e && e.message || e).slice(0, 160) }); return send(res, 500, { error: 'تعذر فحص النسخة: ' + String(e && e.message || e).slice(0, 120) }); }
 }
 const password = () => { const r = row(); try { return r && r.pw_enc ? unseal(r.pw_enc) : null; } catch { return null; } };
-module.exports = { servedDbCopy, dzOpen, sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, password, info, setup, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
+module.exports = { servedCopyPulse, servedDbCopy, dzOpen, sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, password, info, setup, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
