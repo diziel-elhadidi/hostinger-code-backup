@@ -8,7 +8,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-function homeDir(env) { const e = env || process.env; return e.HOME || require('node:os').homedir(); }
+// 2026-12-17: مكان المخزن مايتحددش من $HOME — تطبيقات هاستنجر بتشتغل بـHOME مساوي مجلد الدومين نفسه،
+// فالمفتاح كان ممكن يتكتب في مكان مختلف حسب مين شغّل الكود. os.homedir() بيقرا من /etc/passwd (ثابت).
+function homeDir(env) { const e = env || process.env; if (e.DIZIEL_HOME) return e.DIZIEL_HOME;
+  try { const h = require('node:os').userInfo().homedir; if (h) return h; } catch (_) {}   // getpwuid — مش $HOME
+  return require('node:os').homedir(); }
 
 // وسم البيئة من مسار البيانات نفسه — مش من متغير يقدر أي كود يزوّره.
 function envTag(dataDir) {
