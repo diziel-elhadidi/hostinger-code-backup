@@ -1,5 +1,5 @@
 'use strict';
-// 2026-12-17: رابط إشعار الطلب لازم يشيل كود الطلب — /client/#/requests/<code>
+// 2026-12-17: رابط إشعار الطلب لازم يشيل كود الطلب — /client/#/order/<code>
 // (كلود جرّب #/request الأول وطلع غلط). الاختبار بيمسك الـpayload قبل ما يتبعت.
 const H = require('./_harness');
 H.prepare('notifylink');
@@ -25,13 +25,13 @@ const code = typeof OF === 'string' ? OF : OF.code;
 const find = (pref) => cap.filter((x) => String((x && x.tag) || '').startsWith(pref)).pop();
 const p1 = find('req-in-');
 ok(!!p1, 'إشعار «طلبك وصل» اتبعت', cap.map((x) => x && x.tag));
-ok(!!p1 && p1.url === '/client/#/requests/' + code, 'الرابط فيه كود الطلب', p1 && p1.url);
+ok(!!p1 && p1.url === '/client/#/order/' + code, 'الرابط فيه كود الطلب', p1 && p1.url);
 ok(!!p1 && p1.tag === 'req-in-' + code, 'الـtag فيه الكود', p1 && p1.tag);
 
 D.update('offers', code, { status: 'تم الاتفاق' }, 'test');
 const p2 = find('req-truck-');
 ok(!!p2, 'إشعار «بندور على شاحنة» اتبعت', cap.map((x) => x && x.tag));
-ok(!!p2 && p2.url === '/client/#/requests/' + code, 'رابط تغيير الحالة فيه الكود', p2 && p2.url);
+ok(!!p2 && p2.url === '/client/#/order/' + code, 'رابط تغيير الحالة فيه الكود', p2 && p2.url);
 
 NT.notify = orig;
 console.log(fails ? 'FAILED ' + fails : 'OK');
