@@ -25,7 +25,7 @@ function scrubbed() {   // لقطة متماسكة + شيل الأسرار
 }
 const { encrypt, decrypt } = require('./bkcrypto');
 const stamp = () => { const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()).reduce((o, x) => (o[x.type] = x.value, o), {}); return `${f.year}-${f.month}-${f.day}-${f.hour === '24' ? '00' : f.hour}${f.minute}`; };   // بتوقيت القاهرة: 2026-12-02-2136
-const { encryptZip } = require('./zipaes'); const NAME_RE = /^[Dd]iziel-backup-(auto-|safety-|landing-)?[\d-]+\.(dzbk|zip)$/, MAN_RE = /^[Dd]iziel-backup-[\d-]+\.(dzbk|zip)$/;
+const { encryptZip } = require('./zipaes'); const ZIP_WARN = 'تحذير: صيغة zip تستخدم PBKDF2 بـ1000 دورة (مواصفة WinZip) — الحماية تعتمد على قوة كلمة السر وحدها. الصيغة الموصى بها dzbk (scrypt).'; const NAME_RE = /^[Dd]iziel-backup-(auto-|safety-|landing-)?[\d-]+\.(dzbk|zip)$/, MAN_RE = /^[Dd]iziel-backup-[\d-]+\.(dzbk|zip)$/;
 const placeOf = (dest, ok, name) => !ok || !name ? null : (dest === 'server' || /^(safety)$/.test(dest) ? 'على السيرفر فقط (مجلد النسخ المحمي)، لا على جهازك' : null);   // المكان بيظهر في سجل النسخ (طلب المالك 51255264 عبر Main)
 const log = (user, dest, ok, bytes, sha, note, name, counts, fp) => D.db.prepare('INSERT INTO backup_log(ts,user,dest,bytes,sha,ok,note,name,counts,place,fp) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(new Date().toISOString(), user, dest, bytes || null, sha || null, ok ? 1 : 0, note || null, name || null, counts ? JSON.stringify(counts) : null, placeOf(dest, ok, name), fp || null);
 // بصمة المحتوى: هاش لصفوف الجداول الفعلية (من غير الجلسات والتدقيق وسجلات النسخ وأجهزة الدخول). لأن الملف المشفر بيتغير كل مرة (ملح عشوائي) فالمقارنة بتتم على المحتوى. قرار المالك 51265574 عبر Main: ممنوع تكرار نسخة مطابقة
@@ -67,7 +67,7 @@ function setOwner(user, b, bad, nf, on) {   // تعليم/إلغاء حساب ا
 const COUNT_T = [['operations', 'عمليات'], ['ledger', 'قيود'], ['expenses', 'مصروفات'], ['parties', 'أطراف'], ['leads', 'عملاء محتملين'], ['users', 'مستخدمين'], ['trucks', 'شاحنات'], ['drivers', 'سائقين'], ['employees', 'موظفين'], ['attachments', 'مرفقات']];
 function counts() { const o = {}; for (const [t, l] of COUNT_T) { try { o[l] = D.db.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n; } catch {} } return o; }
 let last = 0;
-async function run(user, dest, pw) {   // بيرجع { ok, name, buf? } أو { ok:false, error }
+async function run(user, dest, pw, opts = {}) {   // بيرجع { ok, name, buf? } أو { ok:false, error } · opts.format = 'dzbk' (افتراضي) | 'zip'
   if (!DESTS[dest] || !DESTS[dest].on) return { ok: false, error: 'هذه الوجهة مجهَّزة ومقفولة حاليًا' };
   if (String(pw || '').length < MIN_PW) return { ok: false, error: `كلمة سر النسخة لازم ${MIN_PW} حرف على الأقل. احتفظ بيها في مكان آمن: لو ضاعت النسخة مش هتتفتح أبدًا.` };
   const fp = (() => { try { return fingerprint(); } catch { return null; } })(), dup = fp && (dest === 'server' || dest === 'download') ? findDup(fp, dest) : null;
@@ -75,9 +75,14 @@ async function run(user, dest, pw) {   // بيرجع { ok, name, buf? } أو { o
   if (Date.now() - last < 60000) return { ok: false, error: 'استنى دقيقة بين كل نسخة والتانية' };
   last = Date.now();
   try {
-    const cnt = counts(), raw = scrubbed(), base = `Diziel-backup-${stamp()}`, enc = encryptZip(base + '.db', raw, pw), sha = crypto.createHash('sha256').update(enc).digest('hex'), name = base + '.zip';   // ملف واحد ZIP مشفر AES-256 يفتح بـ 7-Zip (طلب المالك 50722111)
+    // بند 344 (2026-12-17): الافتراضي dzbk — scrypt (N=2^15,r=8,p=1) + AES-256-GCM. الـzip بقى تصدير صريح مع تحذير.
+    const cnt = counts(), raw = scrubbed(), base = `Diziel-backup-${stamp()}`, fmt = String(opts.format || 'dzbk').toLowerCase() === 'zip' ? 'zip' : 'dzbk';
+    const enc = fmt === 'zip' ? encryptZip(base + '.db', raw, pw) : encrypt(raw, pw);
+    const name = base + '.' + fmt, sha = crypto.createHash('sha256').update(enc).digest('hex');
+    const warn = fmt === 'zip' ? ZIP_WARN : null;
     if (dest === 'server' || dest === 'download') { fs.mkdirSync(DIR, { recursive: true, mode: 0o700 }); fs.writeFileSync(path.join(DIR, name), enc, { mode: 0o600 }); const all = fs.readdirSync(DIR).filter(f => MAN_RE.test(f)).sort((a, b) => fs.statSync(path.join(DIR, a)).mtimeMs - fs.statSync(path.join(DIR, b)).mtimeMs); for (const f of all.slice(0, Math.max(0, all.length - KEEP))) { try { require('./actionlog').purgeFileSafe(path.join(DIR, f), 'دوران النسخ — الاحتفاظ بآخر ١٤', { by: 'system', role: 'system' }); } catch {} } }
-    log(user, dest, true, enc.length, sha, 'إصدار ' + VERSION + ' · server.js ' + ((releaseFiles().find(x => x.name === 'server.js') || {}).sha || '').slice(0, 8) + ' · app.js ' + ((releaseFiles().find(x => x.name === 'public/app.js') || {}).sha || '').slice(0, 8), name, cnt, fp); D.audit(user, 'backup_run', 'settings', dest, { bytes: enc.length, name, sha }); return { ok: true, name, sha, bytes: enc.length, buf: dest === 'download' ? enc : null };
+    if (warn) { try { D.audit(user, 'backup_zip_export_warning', 'settings', name, { dest, reason: 'zip=PBKDF2-1000' }); } catch (e) {} }
+    log(user, dest, true, enc.length, sha, 'إصدار ' + VERSION + ' · server.js ' + ((releaseFiles().find(x => x.name === 'server.js') || {}).sha || '').slice(0, 8) + ' · app.js ' + ((releaseFiles().find(x => x.name === 'public/app.js') || {}).sha || '').slice(0, 8), name, cnt, fp); D.audit(user, 'backup_run', 'settings', dest, { bytes: enc.length, name, sha, format: fmt }); return { ok: true, name, sha, bytes: enc.length, format: fmt, warning: warn, buf: dest === 'download' ? enc : null };
   } catch (e) { log(user, dest, false, 0, '', String(e.message).slice(0, 200)); return { ok: false, error: 'فشل عمل النسخة: ' + String(e.message).slice(0, 120) }; }
 }
 
