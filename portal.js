@@ -429,11 +429,12 @@ function cargoInfo(f) {
   const codes = String(f.cargo_codes || '').split(',').map((x) => x.trim()).filter(Boolean);
   const other = String(f.cargo_type_other || '').trim();
   let code = codes[0] || null; if (!code && other) code = 'other';
-  let label = '';
-  if (code === 'other') label = other || String(f.cargo || '').trim() || 'أخرى';
-  else if (code) { try { const r = D.db.prepare('SELECT name_ar FROM cargo_types WHERE code=?').get(code); label = r ? r.name_ar : code; } catch (e) { label = code; } }
-  else label = String(f.cargo || '').trim();
-  return { cargo_type: code, cargo_type_other: other || null, cargo_type_label: label || null };
+  let label = '', labelEn = '';
+  if (code === 'other') { label = other || String(f.cargo || '').trim() || 'أخرى'; labelEn = ''; }
+  else if (code) { try { const r = D.db.prepare('SELECT name_ar, name_en FROM cargo_types WHERE code=?').get(code); label = r ? r.name_ar : code; labelEn = (r && r.name_en) ? r.name_en : ''; } catch (e) { label = code; } }
+  else { label = String(f.cargo || '').trim(); labelEn = ''; }
+  // 2026-12-17 (قرار محمد): وصف البضاعة بلغتين — التطبيق يختار، والنص الحر مالوش مقابل إنجليزي فبيرجع فاضي.
+  return { cargo_type: code, cargo_type_other: other || null, cargo_type_label: label || null, cargo_type_label_en: labelEn || null };
 }
 function requestView(f, perms, c, owner) {
   const st = f.status === 'مسودة' ? 'مسودة' : f.approval === AP.PENDING ? 'بانتظار موافقة الشركة' : f.approval === AP.NO ? 'مرفوض' : (REQ_STATE[f.status] || f.status);   // 2026-12-06: المسودة حالتها مسودة مش بانتظار الموافقة
@@ -779,7 +780,7 @@ async function route(ctx) {
     try {
       const hit = require('./partyroles').setActive(u, b.party, b.party_role);
       const v = require('./partyroles').view(u);
-      return send(res, 200, { ok: true, active_party: v.active_party, party_role: hit.party_role, kind: hit.kind, party: { code: hit.party, name: hit.name }, roles: v.roles, message: 'بقى الدور النشط: ' + hit.name + '. الشاشات هتتغير على الدور ده، وترجع لأي دور تاني من نفس الزرار.' }), true;
+      return send(res, 200, { ok: true, active_party: v.active_party, party_role: hit.party_role, kind: hit.kind, party: { code: hit.party, name: hit.name, name_en: (hit.name_en || hit.name || '') }, roles: v.roles, message: 'بقى الدور النشط: ' + hit.name + '. الشاشات هتتغير على الدور ده، وترجع لأي دور تاني من نفس الزرار.' }), true;
     } catch (e) { if (e.status === 403) throw forbid(e.message); throw bad(e.message); }
   }
 
