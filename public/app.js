@@ -286,12 +286,11 @@ function fsCard() {
     h('div', { class: 'fsp-row' }, h('span', {}, 'تسجيل الحضور'), hrClock()));
 }
 try { fsApply(); } catch (e) {}
-// 2026-12-17 (قرار ٦٧): التنبيه الصوتي — بيتقفل من الإعدادات، ويفضل على الحساب (users.prefs.sound)
+// 2026-12-17 (قرار ٦٧): التنبيه الصوتي — بيتقفل من شاشة الإعدادات، وتفضيله محفوظ على الجهاز (dz_snd) مش إعداد سيرفر
 function soundToggle() {
   const on = localStorage.getItem('dz_snd') !== 'off';
   const set = async (v) => {
     try { if (v) localStorage.removeItem('dz_snd'); else localStorage.setItem('dz_snd', 'off'); } catch (e) {}
-    try { await api('prefs', { method: 'PUT', body: { sound: v ? 'on' : 'off' } }); } catch (e) {}
     toast(v ? 'التنبيه الصوتي اتفعّل' : 'التنبيه الصوتي اتقفل');
     if (v) { try { truckSound(true); } catch (e) {} }
     document.querySelectorAll('.seg.snd button').forEach((b, i) => b.classList.toggle('on', (i === 0) === v));
@@ -548,7 +547,8 @@ const ADMIN_NAV = [['devdocs', 'الخطط'], ['agents', 'وكلاء ديزل'],
 const PARTY_VIEWS = { clients: { title: 'العملاء', is: (t) => String(t || '').startsWith('عميل') }, suppliers: { title: 'الملاك والوكلاء والبروكر', is: (t) => !String(t || '').startsWith('عميل') },
   // 2026-12-17 (قرار ٤٤): تقسيم قايمة الموردين لمورد عام ومورد فرد على أساس parties.supplier_class
   sup_public: { title: 'مورد عام', is: (t) => String(t || '') === 'مورد', row: (r) => String(r.supplier_class || '') === 'عام' },
-  sup_indiv: { title: 'مورد فرد', is: (t) => String(t || '') === 'مورد', row: (r) => String(r.supplier_class || '') === 'فرد' } };
+  sup_indiv: { title: 'مورد فرد', is: (t) => String(t || '') === 'مورد', row: (r) => String(r.supplier_class || '') === 'فرد' },
+  sup_none: { title: 'بدون تصنيف', is: (t) => String(t || '') === 'مورد', row: (r) => !String(r.supplier_class || '').trim() } };   // 2026-12-17: الموردين القدام بدون تصنيف يبانوا لحد ما يتصنفوا
 // هل المستخدم يعتمد السجل ده؟ الإدارة العليا تعتمد الكل، ومدير القسم يعتمد شغل قسمه
 const canApproveUI = (key, row) => { const ap = S.meta.user.approves; if (!ap) return false; if (ap.all) return true; const v = ap[key]; if (!v) return false; if (key !== 'parties') return true; const cl = String((row && row.type) || '').startsWith('عميل'); return v === 'clients' ? cl : !cl; };
 const partyNav = (type) => PARTY_VIEWS.clients.is(type) ? 'clients' : 'suppliers';
@@ -1610,7 +1610,7 @@ async function route() {
     else if (k === 'itperms' && S.meta.user.is_owner) await pageItPerms(main);
     else if (k === 'partners' && S.meta.user.is_owner) await pagePartners(main);
     else if (k === 'supplier_change_requests') await pageRequests(main);
-    else if (PARTY_VIEWS[k] && S.meta.entities.parties && ((S.meta.user.party_sides || []).includes(k) || (['sup_public', 'sup_indiv'].includes(k) && (S.meta.user.party_sides || []).includes('suppliers')))) await pageEntity(main, 'parties', parts[1], k);
+    else if (PARTY_VIEWS[k] && S.meta.entities.parties && ((S.meta.user.party_sides || []).includes(k) || (['sup_public', 'sup_indiv', 'sup_none'].includes(k) && (S.meta.user.party_sides || []).includes('suppliers')))) await pageEntity(main, 'parties', parts[1], k);
     else if (k === 'places') await pagePlaces(main);   // h49
     else if (k === 'placeshub') await pagePlacesHub(main); else if (k === 'decisions') { if (typeof window.pageDecisions === 'function') await window.pageDecisions(main); else main.append(h('p', { class: 'err' }, 'شاشة القرارات مش متحمّلة.')); }
     else if (k === 'liccalc' && ['admin', 'executive'].includes(S.meta.user.role)) { if (typeof window.pageLicCalc === 'function') await window.pageLicCalc(main); else main.append(h('p', { class: 'err' }, 'شاشة حاسبة التراخيص مش متحمّلة.')); }
@@ -1670,7 +1670,6 @@ async function boot() {
   try { S.meta = await api('meta'); try { twofaWarn(); } catch (e) { } } catch (e0) { if (e0 && e0.data && e0.data.wrong_app && e0.data.app && e0.data.app !== APP) { location.replace('/' + e0.data.app + '/'); return; } throw e0; }   // مش بنمسح الجلسة: بنحوّل للتطبيق الصح
   invalidate(); const m = S.meta; const after = S.after; S.after = null;
   const up = (m.user && m.user.prefs) || {}; if (up.theme && !PREF.theme && up.theme !== THEME.pref) setTheme(up.theme, false);   /* dz-flash: تفضيل الجهاز يكسب عشان الثيم يتحط قبل أول فريم؛ تفضيل السيرفر للجهاز الجديد بس */ else if (!up.theme && PREF.theme) api('prefs', { method: 'PUT', body: { theme: THEME.pref } }).catch(() => {});
-  try { const _s = ((m.user && m.user.prefs) || {}).sound; if (_s === 'off') localStorage.setItem('dz_snd', 'off'); else if (_s === 'on') localStorage.removeItem('dz_snd'); } catch (e) {}   /* قرار ٦٧: صوت الحساب */
   if (up.lang && up.lang !== L10N.lang) { savePref('lang', up.lang); location.reload(); return; } if (!up.lang && PREF.lang) api('prefs', { method: 'PUT', body: { lang: L10N.lang } }).catch(() => {});
   // كل حساب يفتح في مكانه: الموظف في /staff والسائق في /driver، والعميل والمورد يفضلوا في الموقع أو في تطبيقهم
   const to = SITE ? (!m.applicant && (m.app === 'staff' || m.app === 'driver' || m.app === 'agent') ? m.app : '') : (m.app && m.app !== APP ? m.app : '');
@@ -2438,8 +2437,8 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     const search = h('input', { type: 'search', placeholder: 'بحث في كل البيانات…', value: ui.search, oninput: (e) => { ui.search = e.target.value; clearTimeout(ui.t); ui.t = setTimeout(() => { apply(); const s = $('input[type=search]'); if (s) { const pos = e.target.selectionStart; s.focus(); s.setSelectionRange(pos, pos); } }, 300); } });
     main.replaceChildren(
       h('div', { class: 'head' }, h('h2', {}, pv ? pv.title : (accTabs(key) && key === 'ledger') ? 'الحسابات' : ent.title),
-        (navKey === 'suppliers' || navKey === 'sup_public' || navKey === 'sup_indiv') ? h('div', { class: 'seg', role: 'group', 'aria-label': 'تصنيف المورد' },
-          [['suppliers', 'الكل'], ['sup_public', 'مورد عام'], ['sup_indiv', 'مورد فرد']].map(([k, t]) => h('a', { class: 'btn ghost sm' + (navKey === k ? ' on' : ''), href: '#/' + k }, t))) : null, all.some(r => r.sample) ? dzSampleBadge() : null, BOARDS[key] ? viewTabs(ui, draw, reload) : null, BOARD_CFG[key] && !BOARDS[key] ? h('a', { class: 'btn ghost', href: BOARD_HASH(key) }, 'عرض كانبان') : null, h('span', { class: 'sp' }), orderCtl(key, ui, rows, draw),
+        (navKey === 'suppliers' || navKey === 'sup_public' || navKey === 'sup_indiv' || navKey === 'sup_none') ? h('div', { class: 'seg', role: 'group', 'aria-label': 'تصنيف المورد' },
+          [['suppliers', 'الكل'], ['sup_public', 'مورد عام'], ['sup_indiv', 'مورد فرد'], ['sup_none', 'بدون تصنيف']].map(([k, t]) => h('a', { class: 'btn ghost sm' + (navKey === k ? ' on' : ''), href: '#/' + k }, t))) : null, all.some(r => r.sample) ? dzSampleBadge() : null, BOARDS[key] ? viewTabs(ui, draw, reload) : null, BOARD_CFG[key] && !BOARDS[key] ? h('a', { class: 'btn ghost', href: BOARD_HASH(key) }, 'عرض كانبان') : null, h('span', { class: 'sp' }), orderCtl(key, ui, rows, draw),
         ent.can.create && !ent.system ? [h('button', { class: 'btn', onclick: () => openForm(null) }, '+ جديد'), h('button', { class: 'btn ghost', onclick: () => importSheet() }, 'استيراد Excel / CSV')] : null,
         h('button', { class: 'btn ghost', onclick: () => exportCsv(v.list, v.cols) }, 'تصدير CSV'), ent.system ? null : h('button', { class: 'btn ghost', onclick: () => colsDialog() }, 'الأعمدة'), archTgl(), advFilterCtl(), savedFiltersCtl(),
         listHasFilter(ui) || ui.quick ? h('button', { class: 'btn ghost', onclick: () => { ui.filters = {}; ui.search = ''; ui.quick = ''; ui.late = false; ui.adv = null; ui.page = 0; listSyncUrl(key, ui, navKey); reload(); } }, 'مسح الفلاتر') : null),
