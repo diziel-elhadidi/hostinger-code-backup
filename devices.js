@@ -13,21 +13,26 @@ if (!D.db.prepare('PRAGMA table_info(registered_devices)').all().some(c => c.nam
 if (!D.db.prepare('PRAGMA table_info(registered_devices)').all().some(c => c.name === 'confirmed_at')) D.db.exec('ALTER TABLE registered_devices ADD COLUMN confirmed_at INTEGER');
 // p54h19 (بند ب/د): عداد محاولات على صف الجهاز بدل صفوف مكررة + انتهاء تلقائي للطلبات المستنية بعد 7 أيام
 if (!D.db.prepare('PRAGMA table_info(registered_devices)').all().some(c => c.name === 'attempts')) D.db.exec('ALTER TABLE registered_devices ADD COLUMN attempts INTEGER NOT NULL DEFAULT 1');
+// بند 348 (2026-12-17): كود تأكيد أول جهاز للمالك — بيتخزن على صف الجهاز نفسه
+if (!D.db.prepare('PRAGMA table_info(registered_devices)').all().some(c => c.name === 'dev_code')) D.db.exec('ALTER TABLE registered_devices ADD COLUMN dev_code TEXT');
+if (!D.db.prepare('PRAGMA table_info(registered_devices)').all().some(c => c.name === 'dev_code_exp')) D.db.exec('ALTER TABLE registered_devices ADD COLUMN dev_code_exp INTEGER');
 const PENDING_TTL = 7 * 86400e3;
 function expireStale(userId) {   // الطلبات المستنية الأقدم من 7 أيام بتتمسح (ومعها جلساتها لو وجدت)
   const old = D.db.prepare("SELECT did FROM registered_devices WHERE user_id=? AND status='pending' AND COALESCE(first_seen,0) < ?").all(userId, Date.now() - PENDING_TTL);
   for (const r of old) { D.db.prepare('DELETE FROM registered_devices WHERE user_id=? AND did=?').run(userId, r.did); D.db.prepare('DELETE FROM sessions WHERE user_id=? AND did=?').run(userId, r.did); }
   return old.length;
 }
-function ownerGate(u, did, ua, ip) {   // null = مسموح · { action, ok:true } = مسموح مع تسجيل · { action, msg, notify } = مرفوض
+function ownerGate(u, did, ua, ip, code) {   // null = مسموح · { action, ok:true } = مسموح مع تسجيل · { action, msg, notify } = مرفوض
   if (process.env.DIZIEL_OWNER_DEVICES === '0') return null;
   // TEST_OWNER_BYPASS (2026-12-12، أمر الأب EX-069): تطبيق الموبايل مش بيحفظ did فكل محاولة جهاز جديد. التيست بس، وحساب المالك بس.
   try { if (D.isTestEnv() && String(u.username || '').toLowerCase() === 'elhadidi') return null; } catch (e) {}
   if (!require('./backupx').ownerNames().includes(String(u.username).toLowerCase())) return null;
-  const t = Date.now(); const row = D.db.prepare('SELECT status FROM registered_devices WHERE user_id=? AND did=?').get(u.id, did);
+  const t = Date.now(); const row = D.db.prepare('SELECT status, dev_code, dev_code_exp FROM registered_devices WHERE user_id=? AND did=?').get(u.id, did);
   if (row) {
     if (row.status === 'approved') { D.db.prepare('UPDATE registered_devices SET last_seen=?, ua=?, ip=? WHERE user_id=? AND did=?').run(t, String(ua || '').slice(0, 300), String(ip || '').slice(0, 45), u.id, did); return null; }
-    if (row.status === 'pending') { D.db.prepare('UPDATE registered_devices SET attempts=attempts+1, last_seen=?, ip=? WHERE user_id=? AND did=?').run(t, String(ip || '').slice(0, 45), u.id, did); return { action: 'login_owner_device_pending', msg: 'الجهاز ده لسه مستني موافقتك. افتح «أجهزتي» من جهازك المسجل ووافق عليه الأول.' }; }
+    if (row.status === 'pending') { D.db.prepare('UPDATE registered_devices SET attempts=attempts+1, last_seen=?, ip=? WHERE user_id=? AND did=?').run(t, String(ip || '').slice(0, 45), u.id, did);
+      if (verifyDeviceCode(u.id, did, code)) { D.audit(u.username, 'owner_device_first_confirmed', 'users', u.username); return null; }   // بند 348: الكود الصح بيعتمد الجهاز
+      return { action: 'login_owner_device_pending', need_device_code: !!(row.dev_code && row.dev_code_exp > t), msg: 'الجهاز ده لسه مستني موافقتك. افتح «أجهزتي» من جهازك المسجل ووافق عليه الأول.' }; }
     return { action: 'login_owner_device_revoked', msg: 'أُلغي تسجيل هذا الجهاز. ادخل من جهاز مسجَّل ووافق عليه من جديد من «أجهزتي».' };
   }
   expireStale(u.id);
@@ -38,8 +43,19 @@ function ownerGate(u, did, ua, ip) {   // null = مسموح · { action, ok:true
   if (twin) { D.db.prepare('UPDATE registered_devices SET attempts=COALESCE(attempts,0)+1, last_seen=? WHERE user_id=? AND did=?').run(t, u.id, twin.did);
     return { action: 'login_owner_device_pending', msg: 'هذا الجهاز ما زال في انتظار موافقتك. افتح «أجهزتي» من جهازك المسجَّل ووافق عليه أولًا.' }; }
   const has = !!D.db.prepare("SELECT 1 FROM registered_devices WHERE user_id=? AND status='approved' LIMIT 1").get(u.id);
-  D.db.prepare('INSERT INTO registered_devices(user_id,did,label,ua,ip,first_seen,last_seen,status,approved_by,approved_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,did) DO NOTHING').run(u.id, did, lb, String(ua || '').slice(0, 300), ip45, t, t, has ? 'pending' : 'approved', has ? null : 'تلقائي: أول جهاز', has ? null : t);
-  if (!has) return { action: 'owner_device_first', ok: true };
+  // بند 348 (2026-12-17، قرار محمد عبر main): أول جهاز للمالك مبيتعتمدش تلقائيًا — يتسجل معلّق ويتطلب كود على إيميل الحساب.
+  // لو الحساب مالوش إيميل مسجل: يعدّي مع سطر تحذير في التدقيق، عشان ما نقفلش المالك بره النظام.
+  if (!has) {
+    const _mail = String(u.email || '').trim();
+    if (!_mail || !require('./mail').EMAIL_RE.test(_mail)) {
+      D.db.prepare('INSERT INTO registered_devices(user_id,did,label,ua,ip,first_seen,last_seen,status,approved_by,approved_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,did) DO NOTHING').run(u.id, did, lb, String(ua || '').slice(0, 300), ip45, t, t, 'approved', 'تلقائي: أول جهاز (بلا إيميل)', t);
+      return { action: 'owner_device_first_noemail', ok: true };
+    }
+    const _code = String(Math.floor(100000 + Math.random() * 900000));
+    D.db.prepare('INSERT INTO registered_devices(user_id,did,label,ua,ip,first_seen,last_seen,status,approved_by,approved_at,dev_code,dev_code_exp) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,did) DO UPDATE SET dev_code=excluded.dev_code, dev_code_exp=excluded.dev_code_exp').run(u.id, did, lb, String(ua || '').slice(0, 300), ip45, t, t, 'pending', null, null, _code, t + 15 * 60e3);
+    try { require('./mail').send([{ to: _mail, subject: 'كود تأكيد أول جهاز لحسابك', text: 'ده أول جهاز يدخل حسابك على ديزل. كود التأكيد: ' + _code + '\nالكود صالح 15 دقيقة. لو مش أنت اللي بتحاول تدخل، غيّر كلمة السر فورًا.' }]).catch(() => {}); } catch (e) { console.error('device code mail', e && e.message); }
+    return { action: 'owner_device_first_code', need_device_code: true, msg: 'ده أول جهاز يدخل حساب المالك، فمحتاج تأكيد. بعتنا كود من ٦ أرقام على إيميل حسابك — اكتبه عشان ندخّلك.' };
+  }
   // DF-013 (قرار المالك 7 ديسمبر): التنبيه يتبعت بس لو الجهاز من شبكة مختلفة عن أجهزة المالك المُرخّصة
   // ومفيش جلسة سارية للمالك. الصف بيتسجل والجهاز بيفضل محجوز لحد الموافقة في كل الحالات.
   const approvedIps = new Set(D.db.prepare("SELECT ip FROM registered_devices WHERE user_id=? AND status='approved'").all(u.id).map(r => String(r.ip || '')));
@@ -98,4 +114,15 @@ function block(userId, id, curToken, by) {
   try { D.db.prepare('DELETE FROM trusted_devices WHERE user_id=?').run(userId); } catch { /* الجدول بيتنشأ مع otp.js */ } return true;
 }
 function unblock(userId, id) { const b = D.db.prepare('SELECT did FROM blocked_devices WHERE user_id=?').all(userId).find(x => sid(x.did) === id); if (!b) return false; D.db.prepare('DELETE FROM blocked_devices WHERE user_id=? AND did=?').run(userId, b.did); return true; }
-module.exports = { newDid, validDid, isBlocked, otherAccount, tag, touch, list, revoke, block, unblock, ownerGate, regList, regApprove, regReject, regRevoke, regConfirm };
+
+// بند 348: التحقق من كود أول جهاز — بيستهلك الكود عند النجاح وبيعتمد الجهاز
+function verifyDeviceCode(userId, did, code) {
+  const c = String(code || '').replace(/\D/g, '');
+  if (!c || c.length !== 6) return false;
+  const r = D.db.prepare('SELECT dev_code, dev_code_exp FROM registered_devices WHERE user_id=? AND did=?').get(userId, did);
+  if (!r || !r.dev_code || !r.dev_code_exp || r.dev_code_exp < Date.now()) return false;
+  if (String(r.dev_code) !== c) return false;
+  D.db.prepare("UPDATE registered_devices SET status='approved', approved_by=?, approved_at=?, confirmed=1, confirmed_at=?, dev_code=NULL, dev_code_exp=NULL, last_seen=? WHERE user_id=? AND did=?").run('كود إيميل (أول جهاز)', Date.now(), Date.now(), Date.now(), userId, did);
+  return true;
+}
+module.exports = { verifyDeviceCode, newDid, validDid, isBlocked, otherAccount, tag, touch, list, revoke, block, unblock, ownerGate, regList, regApprove, regReject, regRevoke, regConfirm };
