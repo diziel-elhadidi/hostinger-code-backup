@@ -119,7 +119,7 @@ function optsOf(f) { return Array.isArray(f.opts) ? f.opts : (f.opts ? lists()[f
 function parseCookies(h) { const o = {}; (h || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }); return o; }
 function sessUser(t) {
   if (!t) return null;
-  const _s = D.sessionRow(t); if (!_s) return null; const r = D.db.prepare('SELECT u.id,u.username,u.name,u.role,u.employee,u.active,u.totp_enabled,u.party,u.perms,u.must_change,u.prefs,u.hr_officer,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM users u LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE u.id=?').get(_s.user_id); if (r) r.expires = _s.expires;
+  const _s = D.sessionRow(t); if (!_s) return null; const r = D.db.prepare('SELECT u.id,u.created_at,u.username,u.name,u.role,u.employee,u.active,u.totp_enabled,u.party,u.perms,u.must_change,u.prefs,u.hr_officer,p.id AS p_id,p.status AS p_status,d.id AS d_id,d.status AS d_status FROM users u LEFT JOIN parties p ON p.code=u.party LEFT JOIN drivers d ON d.user_id=u.id WHERE u.id=?').get(_s.user_id); if (r) r.expires = _s.expires;
   if (!r || !r.active) return null;
   { const exp = typeof r.expires === 'number' ? r.expires : Date.parse(r.expires); if (!(exp > Date.now())) return null; }   // 2026-12-11: expires كان ممكن يكون نص -> المقارنة بترجع NaN والجلسة تعيش للأبد
   if ((r.p_id && r.p_status !== 'نشط') || (r.d_id && r.d_status !== 'نشط')) return null;   // 2026-12-10: وقف الحساب = وقف الدخول (whitelist)
