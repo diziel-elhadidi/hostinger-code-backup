@@ -16,7 +16,7 @@ function rateFor(partner, type){
   let row=null;
   try{ if(partner) row=D.db.prepare("SELECT * FROM detention_rates WHERE scope='partner' AND ref=?").get(partner); }catch(e){}
   if(!row && type){ try{ row=D.db.prepare("SELECT * FROM detention_rates WHERE scope='truck_type' AND ref=?").get(type); }catch(e){} }
-  const amt=+setv('det_rate_amount',0), unit=String(setv('det_rate_unit','6 ساعات')), free=+setv('det_free_hours_load',6), bearer=setv('det_rate_bearer','العميل');
+  const amt=+setv('det_rate_amount',0), unit=String(setv('det_rate_unit','٦ ساعات')), free=+setv('det_free_hours_load',6), bearer=setv('det_rate_bearer','العميل');
   const unitH=(String(unit).match(/(\d+)/)||[])[1];
   if(row) return {per_block:+row.per_block||0, block_hours:+row.block_hours||(unitH?+unitH:6), currency:row.currency||'EGP', free_hours:row.free_hours==null?(free||0):+row.free_hours, bearer:row.bearer||bearer, source:row.scope+':'+row.ref};
   return {per_block:amt, block_hours:unitH?+unitH:6, currency:'EGP', free_hours:free||0, bearer, source:'settings'};
@@ -129,7 +129,7 @@ async function route(ctx){
       const trip=String(url.searchParams.get('trip')||url.searchParams.get('code')||'').trim();
       if(!trip) throw bad('اكتب رقم الرحلة أو اللوحة');
       const o=mine.find(x=>norm(x.code)===norm(trip)||norm(x.truck)===norm(trip));
-      if(!o) throw nf('الرحلة مش على حسابك');
+      if(!o) throw nf('الرحلة ليست على حسابك');
       const pts=pathOf(o.code, url.searchParams.get('points'), url.searchParams.get('hours'));
       return send(res,200,{ok:true,trip:o.code,truck:o.truck||null,count:pts.length,points:pts,generated_at:new Date().toISOString()}), true;
     }
