@@ -98,7 +98,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     const name = clip(b.name, 120); if (name.length < 3) throw bad('اكتب الاسم كاملاً');
     const phone = phoneNorm(b.phone); if (!phone) throw bad('رقم الموبايل غير صحيح. اكتبه 11 رقم، مثال: 01012345678');
     const noPw = kind === 'supplier' && !b.password;   // قرار ٤ ديسمبر: طلب انضمام من غير باسورد، ومفيش حساب لحد ما الإدارة توافق
-    if (!noPw && String(b.password || '').length < 8) throw bad('كلمة المرور 8 أحرف على الأقل');
+    if (!noPw && String(b.password || '').length < 16) throw bad('كلمة المرور 16 حرف على الأقل');
     if (D.db.prepare('SELECT 1 FROM users WHERE username=? OR phone=?').get(phone, phone)) throw bad('الرقم ده له حساب بالفعل. سجّل الدخول، ولو نسيت كلمة المرور تواصل معنا.');
     if (noPw && D.db.prepare('SELECT 1 FROM signups WHERE kind=? AND phone=? AND status=?').get('supplier', phone, ST.pending)) throw bad('فيه طلب انضمام بنفس الرقم مستني المراجعة بالفعل. هنتواصل معاك.');
     if (D.db.prepare('SELECT COUNT(*) c FROM signups WHERE status=?').get(ST.pending).c > 500) throw new HttpErr(429, 'التسجيل متوقف مؤقتاً. تواصل معنا على الواتساب.');
