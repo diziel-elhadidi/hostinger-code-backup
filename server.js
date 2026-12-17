@@ -1554,7 +1554,7 @@ async function apiInner(req, res, url) {
       if (otpVerified && u.role === 'applicant' && !u.email_verified) { try { D.db.prepare('UPDATE users SET email_verified=1 WHERE id=?').run(u.id); D.audit(u.username, 'signup_email_verified', 'users', u.username); } catch (e) {} }   // كود التسجيل اللي اتأكد فعلاً = الإيميل متحقق
     }
     if (otpVerified && b.remember && !trustCk) trustCk = OTPm.trustIssue(u, SECURE);
-    if (EX.FEATURES.twofa && !u.totp_enabled) require('./otp').graceOf(u.id);   // بداية مهلة الـ7 أيام للموظف
+    if (EX.FEATURES.twofa && !u.totp_enabled) require('./otp').graceOf(u.id);   // المهلة الفعلية من سياسة التحقق، وليست رقمًا ثابتًا
     fails.delete(ip + '|' + un); fails.delete(ip); D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username);   // 2026-12-15: نجاح = تصفير عدّاد الـIP كمان (كان بيتصفّر للمستخدم بس)
     // adminwatch (2026-12-11): مراقبة حساب الطوارئ — لو الملف مش موجود أو رمى استثناء، الدخول يكمل والخطأ يتسجل مرة واحدة في اللوج
     try {
