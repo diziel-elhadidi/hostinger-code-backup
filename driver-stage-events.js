@@ -255,6 +255,13 @@ function handleStageEvent(db, body, opts) {
   if (kind === 'stage' && body.payload && (body.payload.data || body.payload.sha256)) {
     return bad('الصورة تتبعت في طلب صورة منفصل (kind=photo)، مش مع حدث المرحلة');
   }
+  // بند 494 (2026-12-17): نفس الحاجز على مسار الأحداث الجديد (مرحلة load_end = «تم التحميل»)
+  if (kind === 'stage' && action === 'ok' && stage === 'load_end') {
+    const _op = db.prepare('SELECT * FROM operations WHERE code = ?').get(trip);
+    if (_op && require('./compute').clientTotal(_op) == null) {
+      return { status: 409, json: { ok: false, code: 'CLIENT_PRICE_MISSING', error: 'سعر العميل مش محسوب على الرحلة دي. مش هينفع تتسجل «تم التحميل» قبل ما التسعير يتحدد.', error_en: 'Client price is not set for this trip.', stage_times: stageTimes(db, trip) } };
+    }
+  }
   if (kind === 'stage' && action === 'ok' && PHOTO_STAGES.indexOf(stage) >= 0) {
     const ex0 = stageExtras(db, trip);
     const pc0 = ex0.photo_counts[stage] || {};
