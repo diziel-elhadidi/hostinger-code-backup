@@ -9,11 +9,13 @@
 const fs = require('node:fs'); const path = require('node:path'); const crypto = require('node:crypto'); const zlib = require('node:zlib'); const { DatabaseSync } = require('node:sqlite');
 const D = require('./db');
 
-const KEY_FILE = path.join(D.DATA_DIR, 'backup-sync.key');
+const _KV = require('./keyvault');
+// بند 347 (2026-12-17): المفاتيح برّه DATA_DIR — القراءة بتقع على القديم لحد الترحيل.
+const KEY_FILE = _KV.resolveRead(D.DATA_DIR, 'backup-sync.key', 'backup-sync.key').path;
 // 2026-12-11: تشفير النسخة على السيرفر قبل ما تطلع — مفتاح مستقل عن مفتاح السحب، ومايتطبعش في أي رسالة
 // تنبيه صريح (أمر main 09:33Z): الملف ده مفتاح أرشيف المزامنة (DZENC1) وبس — مش مفتاح كلمة سر النسخة الليلية.
 // كلمة سر النسخة الليلية بتتقفل وتتفك في nightly.js بمفتاح <DATA_DIR>/keys/bk.key وبس، ومفيش أي مسار تاني ليها.
-const DRIVESYNC_ARCHIVE_KEY_FILE = path.join(D.DATA_DIR, 'backup-enc.key');
+const DRIVESYNC_ARCHIVE_KEY_FILE = _KV.resolveRead(D.DATA_DIR, 'backup-enc.key', 'backup-enc.key').path;
 function getEncKey(create) {
   try { const b = Buffer.from(fs.readFileSync(DRIVESYNC_ARCHIVE_KEY_FILE, 'utf8').trim(), 'base64'); if (b.length === 32) return b; } catch {}
   if (!create) return null;

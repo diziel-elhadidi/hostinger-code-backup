@@ -98,7 +98,7 @@ async function route({ req, res, p, method, send, readBody, bad, HttpErr, ip, ne
     const did = DV.validDid(didOld) ? didOld : DV.newDid();
     const cks = [];
     if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${process.env.COOKIE_SECURE === '1' ? '; Secure' : ''}`);
-    if (DV.isBlocked(u.id, did)) throw new HttpErr(403, 'الجهاز ده محظور من حسابك. تواصل مع الإدارة.');
+    { const G = require('./guards').loginGuard(u, { did, ua: req.headers['user-agent'], ip, req }); if (G && G.status) throw new HttpErr(G.status, G.msg); }   // بند 477: الحارس الواحد
     D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id);
     D.audit(u.username, 'login_email_ok', 'users', u.username);
     const sck = newSession(u.id); cks.push(sck); DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip);

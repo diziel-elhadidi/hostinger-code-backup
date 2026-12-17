@@ -55,7 +55,9 @@ function roleAllowed(row, cap) {
   const list = Array.isArray(S[key]) ? S[key] : def;
   // 2026-12-10: الدور المطبَّع مش الخام — acc_mgr بيتحوّل accountant+lead، وops_mgr بيتحوّل operations+lead
   let nr = row; try { nr = require('./scope').norm(Object.assign({}, row)); } catch (e) { nr = row; }
-  return list.includes(String(nr.role || '')) || list.includes(String(nr.role_full || ''));
+  if (list.includes(String(nr.role || '')) || list.includes(String(nr.role_full || ''))) return true;
+  // 2026-12-17 (قرار محمد): المنح المالي المسجّل في perm_grant بيفتح القدرة — مش استثناء في الكود.
+  try { const g = D.db.prepare("SELECT 1 FROM perm_grant WHERE LOWER(username)=LOWER(?) AND kind='money' AND (screen=? OR screen='*') AND action IN ('approve','*') AND revoked_at IS NULL AND (from_at IS NULL OR from_at<=date('now')) AND (to_at IS NULL OR to_at>=date('now')) LIMIT 1").get(row.username, cap === 'payments' ? 'ledger' : cap); return !!g; } catch (e) { return false; }
 }
 
 function permitRow(username, cap) {

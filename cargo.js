@@ -5,6 +5,33 @@
 //   - GET /api/catalog عام (قراءة بس، من غير أي بيانات داخلية) لصفحة الهبوط.
 const D = require('./db');
 try { D.db.exec('CREATE TABLE IF NOT EXISTS cargo_trucks (cargo TEXT NOT NULL, truck TEXT NOT NULL, PRIMARY KEY(cargo,truck))'); } catch (e) {}
+// 2026-12-17 (قرار محمد عبر main — بند 194): ربط نوع البضاعة بمتطلبات السلامة، وكل القيم قابلة للتعديل من الإعدادات.
+try { D.db.exec('CREATE TABLE IF NOT EXISTS cargo_safety_rules (cargo TEXT NOT NULL, safety TEXT NOT NULL, PRIMARY KEY(cargo,safety))'); } catch (e) {}
+try { const c = D.db.prepare('PRAGMA table_info(cargo_safety)').all().map((r) => r.name); if (!c.includes('name_en')) D.db.exec('ALTER TABLE cargo_safety ADD COLUMN name_en TEXT'); } catch (e) {}
+const SEED_SAFETY = {
+  GENERAL: [], DRYFOOD: ['COVER'], CHILLED: ['TEMP'], FROZEN: ['TEMP'], BEVERAGES: [], CONSTRUCTION: ['SECURING'],
+  CEMENT: ['COVER'], BULK: ['COVER'], STEEL: ['SECURING'], LIQUIDCHEM: ['ADR', 'MSDS'], OILS: ['ADR', 'MSDS'],
+  FERTILIZER: ['COVER'], CONTAINERS: ['SECURING'], HAZMAT: ['ADR', 'ESCORT', 'MSDS'], FRAGILE_GOODS: ['FRAGILE'],
+};
+const SAFETY_EN = { NONE: 'No special requirements', SECURING: 'Load securing (straps / chains)', COVER: 'Cover (tarpaulin / sheet)', TEMP: 'Temperature control (chilled / frozen)', VENT: 'Ventilation', FRAGILE: 'Fragile / special handling', MSDS: 'Material safety data sheet (MSDS)', ADR: 'ADR licence & hazardous placards', ESCORT: 'Security escort', INSURED: 'Cargo insurance', OTHER: 'Other' };
+function seedSafety() {
+  try {
+    const n = D.db.prepare('SELECT COUNT(*) c FROM cargo_safety_rules').get().c;
+    if (!n) for (const k of Object.keys(SEED_SAFETY)) for (const s of SEED_SAFETY[k]) {
+      if (D.db.prepare('SELECT 1 FROM cargo_types WHERE code=?').get(k)) D.db.prepare('INSERT OR IGNORE INTO cargo_safety_rules(cargo,safety) VALUES(?,?)').run(k, s);
+    }
+    const up = D.db.prepare('UPDATE cargo_safety SET name_en=? WHERE code=? AND (name_en IS NULL OR name_en=\'\')');
+    for (const k of Object.keys(SAFETY_EN)) up.run(SAFETY_EN[k], k);
+  } catch (e) {}
+}
+seedSafety();
+// المتطلبات المطلوبة لنوع بضاعة (أو لأكتر من نوع)
+function safetyFor(codes) {
+  const out = new Set(); const list = Array.isArray(codes) ? codes : String(codes || '').split(',');
+  for (const c of list) { const k = String(c || '').trim().toUpperCase(); if (!k) continue; try { for (const r of D.db.prepare('SELECT safety FROM cargo_safety_rules WHERE cargo=?').all(k)) out.add(String(r.safety)); } catch (e) {} }
+  return [...out];
+}
+
 
 const READ = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'];
 const WRITE = ['admin', 'executive', 'operations'];
@@ -75,6 +102,8 @@ const codeOfBody = (txt) => {
 };
 const bodyNameOf = (code) => { const t = trailerList(true).find(x => x.code === code); return t ? t.name_ar : ''; };
 const stdBodyNames = () => trailerList(true).map(t => t.name_ar);
+// 2026-12-17: نفس القايمة بالعربي والإنجليزي — الواجهة الإنجليزية كانت بتعرض «ديل/فرداني/رأس» عربي
+const stdBodyI18n = () => trailerList(true).map((t) => ({ code: t.code, name_ar: t.name_ar, name_en: t.name_en || t.name_ar }));
 const publicCatalog = () => ({ cargo: cargoList(false).map(c => ({ code: c.code, ar: c.name_ar, en: c.name_en, desc: c.descr || '' })), trailers: trailerList(false).map(t => ({ code: t.code, ar: t.name_ar, en: t.name_en })) });
 
 async function route(ctx) {
@@ -117,4 +146,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { route, seedIfEmpty, publicCatalog, cargoList, trailerList, mapOf, truckMap, trucksOf, bodyCode, codeOfBody, bodyNameOf, stdBodyNames, SEED_CARGO, SEED_TRAILERS };
+module.exports = { route, seedIfEmpty, publicCatalog, cargoList, trailerList, mapOf, truckMap, trucksOf, bodyCode, codeOfBody, bodyNameOf, stdBodyNames, stdBodyI18n, SEED_CARGO, SEED_TRAILERS, safetyFor, SEED_SAFETY };

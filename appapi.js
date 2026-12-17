@@ -149,7 +149,8 @@ async function agentRoutes(ctx) {
       const cleanName = (name, code) => { let n = String(name || '').trim(); const c = String(code || '').trim(); if (!n) return ''; if (c) { n = n.split(c).join(' '); } n = n.replace(/[\u2014\u2013\-|·•]+\s*$/g, '').replace(/\s{2,}/g, ' ').trim(); return n; };
       const nameOf = (code) => { const c = String(code || ''); if (!c) return ''; try { const p = D.getRow('parties', c); return cleanName(p && p.name, c); } catch (e) { return ''; } };
       const ownerOf = (truck) => { try { const os = LK.ownersOfTruck(truck) || []; if (os.length) return String(os[0]); const t = D.getRow('trucks', truck) || {}; return String(t.supplier || t.owner1 || ''); } catch (e) { return ''; } };
-      const enrich = (row) => { const oc = ownerOf(row.truck); return Object.assign({}, row, { owner_code: oc || null, owner_name: nameOf(oc) || null }); };
+      const _enOf = (code) => { try { const p = D.getRow('parties', String(code || '')); return p ? require('./names').disp(p, 'en') : null; } catch (e) { return null; } };
+      const enrich = (row) => { const oc = ownerOf(row.truck); return Object.assign({}, row, { owner_code: oc || null, owner_name: nameOf(oc) || null, owner_name_en: _enOf(oc) || null }); };
       const all = L.truckAgentsFor('agent', a.code).map(r => Object.assign({}, r, { status: TA_CODE[r.status] || r.status, status_label: TA_LABEL[TA_CODE[r.status] || r.status] || { ar: r.status_label || '', en: '' } }));
       const pending = all.filter(r => r.status === 'pending');
       const rejected = all.filter(r => r.status === 'rejected' || r.status === 'ended');

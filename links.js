@@ -143,7 +143,13 @@ function decideAssign({ agentCode, id, action, bad, nf }) {
 }
 const trucksView = (rows, side) => rows.map(r => { const t = D.getRow('trucks', r.truck) || {}; const ag = D.db.prepare('SELECT name FROM agents WHERE code=?').get(r.agent); const pa = D.getRow('parties', r.party);
   return { id: r.id, truck: r.truck, plate: t.head_plate || '', type: t.type || '', status: r.status, status_label: TA[r.status], other_name: side === 'agent' ? (pa ? pa.name : '') : (ag ? ag.name : ''), created_at: r.created_at, can_decide: side === 'agent' && r.status === 'pending' }; });
-const truckAgentsFor = (side, code) => trucksView(D.db.prepare(`SELECT * FROM truck_agents WHERE ${side === 'agent' ? 'agent' : 'party'}=? ORDER BY id DESC LIMIT 300`).all(code), side);
+// 2026-12-17 (قرار محمد عبر main): صف واحد لكل عربية — الأحدث بالـid، والتاريخ كله يفضل في الجدول
+const truckAgentsFor = (side, code) => {
+  const rows = D.db.prepare(`SELECT * FROM truck_agents WHERE ${side === 'agent' ? 'agent' : 'party'}=? ORDER BY id DESC LIMIT 300`).all(code);
+  const seen = new Set(); const one = [];
+  for (const r of rows) { const k = String(r.truck); if (seen.has(k)) continue; seen.add(k); one.push(r); }
+  return trucksView(one, side);
+};
 // عربيات وكيل (المفعّلة بس) — للتتبع والتسعير في الخطوات الجاية
 // عربيات الوكيل الخاصة (باسمه) = العربيات اللي على طرف المورد المربوط بيه (agents.own_party). غير العربيات اللي بيديرها لملّاك تانيين (truck_agents).
 const ownParty = (agentCode) => { const a = D.db.prepare('SELECT own_party FROM agents WHERE code=?').get(agentCode); return a && a.own_party ? a.own_party : null; };

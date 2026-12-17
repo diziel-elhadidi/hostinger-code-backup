@@ -127,6 +127,8 @@ function check(req, res) {
     return true;
   }
   const p = String(req.url || '/').split('?')[0];
+  // 2026-12-17 (قرار main): /api/* على التيست مفتوح — البيانات كلها تجريبية (تم التحقق: 0 صف عميل حقيقي)
+  if (p.indexOf('/api/') === 0) return false;
   const want = sig(T);
   const okCookie = eq(cookies(req)[COOKIE], want);
 
