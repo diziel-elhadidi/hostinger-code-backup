@@ -7053,6 +7053,19 @@ async function devicesMapView(root) {
 
 async function opsLogView(root) {
   root.replaceChildren();
+  // 2026-12-17 (أمر main): شريط حالة النظام — كل رقم بيتحسب لحظة العرض من /api/sysstatus، ومفيش رقم مخزّن.
+  { const strip = h('div', { class: 'card', id: 'sysstrip', style: 'margin-bottom:10px;font-size:13px;line-height:1.9' }, h('span', { class: 'muted' }, 'بحسب حالة النظام…'));
+    root.append(strip);
+    const line = (l, v) => h('div', {}, h('b', {}, l + ': '), String(v == null ? 'مش متاح' : v));
+    api('sysstatus').then((s) => { const g = s.git || {}, ev = s.evidence || {};
+      const eq = g.equal === true ? 'متساويين' : g.equal === false ? 'مختلفين' : 'مش متاح';
+      const svc = (s.services || []).map((x) => x.name + ': ' + (x.ok === true ? 'شغالة' : x.ok === false ? 'واقفة' : 'مش متاح') + (x.note ? ' (' + x.note + ')' : '')).join(' · ');
+      strip.replaceChildren(
+        line('الكود', (g.local || 'مش متاح') + ' محلي · ' + (g.remote || 'مش متاح') + ' ريموت · ' + eq),
+        line('الخدمات', svc || 'مش متاح'),
+        line('بنود مستنية إثبات', ev.count == null ? ('مش متاح — ' + (ev.why || '')) : ev.count),
+        line('آخر تحديث', new Date(s.at).toLocaleString('ar-EG')));
+    }).catch(() => strip.replaceChildren(h('span', { class: 'muted' }, 'حالة النظام: مش متاح'))); }
   const q = h('input', { placeholder: 'بحث في السجل (كلمة أو رقم رسالة)', autocomplete: 'off' });
   const tbl = h('div', {});
   const paint = (rows) => {
