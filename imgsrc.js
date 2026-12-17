@@ -47,6 +47,14 @@ function cameraOnly(kind) { return CAMERA_ONLY.test(String(kind || '')); }
 const { spawnSync } = require('node:child_process');
 const pathm = require('node:path');
 function exifInfo(abs) {
+  // 2026-12-17 (بند: PHOTO_NO_EXIF دايماً): GraphicsMagick 1.3.38 مش بيطبع سطور exif:Make في -verbose،
+  // فبنقرا بالقيم المباشرة الأول، ونسيب تحليل -verbose احتياطي لو المخرج فاضي.
+  try {
+    const r2 = spawnSync('/usr/bin/gm', ['identify', '-format', '%[EXIF:Make]|%[EXIF:Model]|%[EXIF:DateTimeOriginal]', abs], { timeout: 20000 });
+    const parts = String((r2 && r2.stdout) || '').trim().split('|').map((x) => { const t = String(x || '').trim(); return t ? t : null; });
+    const mk = parts[0] || null, md = parts[1] || null, dt2 = parts[2] || null;
+    if (mk || md || dt2) return { has: true, make: mk, model: md, dt: dt2 };
+  } catch (e) { /* الاحتياط تحت */ }
   try {
     const r = spawnSync('/usr/bin/gm', ['identify', '-verbose', abs], { timeout: 20000 });
     const out = String((r && r.stdout) || '');
