@@ -116,10 +116,26 @@ function enforce() {
 
 // 2026-12-17 (قرار محمد): أعمدة التأمين وصورة السواق — فحص عند التشغيل بدل ALTER صامت (نفس قاعدة auth_tokens).
 const NEED_COLS = ['insurance_doc_id', 'driver_photo_state', 'driver_photo_note'];
+// 2026-12-17 (أمر main): قاعدة التدريب الفاضية بتتبني من غير الميجريشن، فالسيرفر ماكانش بيقوم
+// في الاختبارات. في وضع التدريب بس (restore-drill + .drill) بنضيف الأعمدة بنفس تعريف الميجريشن.
+// على أي قاعدة تانية السلوك زي ما هو: رمي صريح.
+const DRILL_TYPES = { insurance_doc_id: 'INTEGER', driver_photo_state: 'TEXT', driver_photo_note: 'TEXT' };
+function isDrillDb() {
+  try {
+    const dd = String(process.env.DATA_DIR || '');
+    if (!dd || dd.indexOf('restore-drill') < 0) return false;
+    return require('fs').existsSync(require('path').join(dd, '.drill'));
+  } catch (e) { return false; }
+}
 function checkColumns(db) {
   const d = db || D.db;
-  const have = new Set(d.prepare("SELECT name FROM pragma_table_info('trucks')").all().map((r) => r.name));
-  const miss = NEED_COLS.filter((c) => !have.has(c));
+  let have = new Set(d.prepare("SELECT name FROM pragma_table_info('trucks')").all().map((r) => r.name));
+  let miss = NEED_COLS.filter((c) => !have.has(c));
+  if (miss.length && isDrillDb()) {
+    for (const c of miss) { try { d.prepare('ALTER TABLE trucks ADD COLUMN ' + c + ' ' + DRILL_TYPES[c]).run(); } catch (e) {} }
+    have = new Set(d.prepare("SELECT name FROM pragma_table_info('trucks')").all().map((r) => r.name));
+    miss = NEED_COLS.filter((c) => !have.has(c));
+  }
   if (miss.length) throw new Error('trucks ناقصه أعمدة: ' + miss.join(', ') + ' — شغّل schema/migrations/2026-12-17-trucks-insurance-driverphoto.sql على القاعدة قبل التشغيل');
   return true;
 }
