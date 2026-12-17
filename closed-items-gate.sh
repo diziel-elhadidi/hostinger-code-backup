@@ -58,9 +58,10 @@ check "بند 512: حساب العربية الخاص (caracct.js) موثّق" 1
 check "مراجعة الشروط (بند ١٥): رقم إصدار الشروط يتطبع على البوليصة" 1 "$([ "$(grep -c "إصدار الشروط الساري على هذه النقلة" bol.js)" -ge 1 ] && echo 1 || echo 0)"
 check "مراجعة الشروط (بند ١٧): عنوان ديناميكي في صفحات site-preview" 1 "$([ "$(grep -c "نفس منطق الاستبدال الديناميكي" server.js)" -ge 1 ] && echo 1 || echo 0)"
 check "ملفات site-preview خالية من العنوان القديم المطبوع حرفيًا" 1 "$([ "$(grep -rl "جامعة الدول العربية، المهندسين" public/site-preview public/site-preview-v1 2>/dev/null | wc -l)" -eq 0 ] && echo 1 || echo 0)"
+check "بند 348: كود تأكيد أول جهاز للمالك (devices.js) موثّق" 1 "$([ "$(grep -c "بند 348 (الموانع" devices.js)" -ge 1 ] && echo 1 || echo 0)"
 
 echo "== node -c على كل الملفات المعدّلة/الجديدة =="
-for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js otp.js channels.js patches/trace-338-339-340-341.js caracct.js; do
+for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js otp.js channels.js patches/trace-338-339-340-341.js caracct.js devices.js; do
   if node -c "$f" >/dev/null 2>&1; then echo "  OK   node -c $f"; else echo "  FAIL node -c $f"; FAIL=1; fi
 done
 if bash -n ops-tools/deploy.sh >/dev/null 2>&1; then echo "  OK   bash -n ops-tools/deploy.sh"; else echo "  FAIL bash -n ops-tools/deploy.sh"; FAIL=1; fi
