@@ -313,6 +313,11 @@ function buildSnapshot(trip, extra) {
   const snap = {
     meta: { generated_at: now(), terms: { client: 'AGR-C-v3', supplier: 'AGR-S-v2' }, lawyer_draft: true },
     client_no: String(trip.client_bol_no || '').trim() || null,   // CH-019: رقم بوليصة العميل — اختياري، مبيوقفش الإصدار
+    // بند 419: الشروط الخاصة على الطلب (special_terms) — كانت متخزنة ومتوعود إنها «بتتطبع على عرض السعر»
+    // بس مش مطبوعة في أي مكان فعليًا. بند 411: صياغة العطلة القاطعة (مدة مجانية + سعر + مين يتحملها) —
+    // نفس القصة: det_rate/det_bearer/det_on متخزنين بس مش مطبوعين على البوليصة.
+    special_terms: String(trip.special_terms || '').trim() || null,
+    det_clause: (trip.det_rate != null && +trip.det_rate > 0) ? { on: trip.det_on || null, free_load: trip.det_free_load != null ? +trip.det_free_load : null, free_unload: trip.det_free_unload != null ? +trip.det_free_unload : null, rate: +trip.det_rate, bearer: trip.det_bearer || null } : null,
     parties: {
       shipper: { code: trip.client || null, name: req(trip.client_name || (client && client.name), 'parties.shipper.name'), tax_no: (client && client.tax_no) || null, phone: (client && client.phone) || null, contact: (client && client.contact) || null, address: (client && client.address) || null },
       receiver: {
@@ -860,6 +865,8 @@ function printHtmlRaw(bol, copyKey, opts) {
     <div class="sec"><div class="sec-h">الشروط وبنود الاتفاق</div>
       <div class="agree">الاتفاق: <b dir="ltr">${esc(C.agr)}</b> (${copyKey === 'carrier' ? 'الجهة المشغّلة' : 'العميل'}) · وافق عليه: ${esc(opts.agr_by || '—')} · الوقت: ${dtm(opts.agr_at)} · الطريقة: ${esc(opts.agr_method || 'كود على الإيميل')}</div>
       ${s.terms_version ? `<div class="agree">إصدار الشروط الساري على هذه النقلة: <b dir="ltr">v${esc(s.terms_version)}</b>${s.terms_version_date ? ' بتاريخ <b dir="ltr">' + esc(s.terms_version_date) + '</b>' : ''} — بند ١٥ (الشروط والأحكام)</div>` : ''}
+      ${s.special_terms ? `<div class="agree">شروط خاصة على هذا الطلب: <b>${esc(s.special_terms)}</b></div>` : ''}
+      ${s.det_clause ? `<div class="agree">بند العطلة: أيام سماح ${esc(s.det_clause.free_load != null ? s.det_clause.free_load : '—')} (تحميل) / ${esc(s.det_clause.free_unload != null ? s.det_clause.free_unload : '—')} (تعتيق) — بعدها <b dir="ltr">${esc(s.det_clause.rate)}</b> لكل يوم (كسر اليوم بيُحسب يوم كامل)، يتحملها <b>${esc(s.det_clause.bearer || '—')}</b>${s.det_clause.on ? ' — تُحتسب في: ' + esc(s.det_clause.on) : ''}.</div>` : ''}
       <div class="terms">${terms.map((t, i) => `<div class="term"><b>${i + 1}. ${esc(t[0])}</b><p>${esc(t[1])}</p></div>`).join('')}</div>
     </div>
     <div class="sec"><div class="sec-h">بيانات الوسيط</div><table class="t">${row2('الاسم', 'شركة الشبكة العنكبوتية للنقل البري', 'العلامة التجارية', 'ديزل Diziel')}</table></div>

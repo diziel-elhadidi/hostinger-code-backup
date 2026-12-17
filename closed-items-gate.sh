@@ -73,9 +73,13 @@ check "بند 408: عمودي data_confirmed_at/by (migration) في portal.js" 4
 check "بند 408: مسار العميل confirm-data في portal.js" 1 "$(grep -c "confirm-data" portal.js)"
 check "بند 408: حارس server.js على data_confirm_enforce" 3 "$(grep -c "data_confirm_enforce" server.js)"
 check "بند 408: تتبع منطقي (patches/trace-408.js) عدّى" 1 "$(node patches/trace-408.js > /dev/null 2>&1 && echo 1 || echo 0)"
+check "بند 419: special_terms مطبوعة في bol.js" 1 "$(grep -c "s.special_terms" bol.js)"
+check "بند 419: special_terms ظاهرة للعميل في portal.js (عرض السعر)" 1 "$(grep -c "special_terms: f.special_terms" portal.js)"
+check "بند 411: det_clause مطبوع في bol.js" 1 "$(grep -c "s.det_clause" bol.js)"
+check "بند 419/411: تتبع منطقي (patches/trace-419-411.js) عدّى" 1 "$(node patches/trace-419-411.js > /dev/null 2>&1 && echo 1 || echo 0)"
 
 echo "== node -c على كل الملفات المعدّلة/الجديدة =="
-for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js otp.js channels.js patches/trace-338-339-340-341.js caracct.js devices.js driver.js drvgate.js licgate.js patches/trace-384-495.js portal.js offers-accept.js patches/trace-168.js patches/trace-408.js; do
+for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js otp.js channels.js patches/trace-338-339-340-341.js caracct.js devices.js driver.js drvgate.js licgate.js patches/trace-384-495.js portal.js offers-accept.js patches/trace-168.js patches/trace-408.js patches/trace-419-411.js; do
   if node -c "$f" >/dev/null 2>&1; then echo "  OK   node -c $f"; else echo "  FAIL node -c $f"; FAIL=1; fi
 done
 if bash -n ops-tools/deploy.sh >/dev/null 2>&1; then echo "  OK   bash -n ops-tools/deploy.sh"; else echo "  FAIL bash -n ops-tools/deploy.sh"; FAIL=1; fi
