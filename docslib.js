@@ -31,7 +31,7 @@ function create(u, b, taskRef) {
   const category = String(b.category || '').trim().slice(0, 80) || 'عام';
   const content = String(b.content || '');
   if (!code || !title) throw Object.assign(new Error('الكود والعنوان مطلوبين'), { status: 400 });
-  if (get(code)) throw Object.assign(new Error('فيه مستند بالكود ده'), { status: 409 });
+  if (get(code)) throw Object.assign(new Error('يوجد مستند بهذا الكود'), { status: 409 });
   D.db.prepare('INSERT INTO docs(code,title,category,content,version,status,created_at,updated_at,updated_by) VALUES(?,?,?,?,1,?,?,?,?)')
     .run(code, title, category, content, String(b.status || 'مسودة'), iso(), iso(), String(u.username || ''));
   log(u, code, [{ f: 'title', before: '', after: title, kind: 'text' }, { f: 'category', before: '', after: category, kind: 'text' }], b.reason, taskRef);
@@ -42,7 +42,7 @@ function update(u, code, b, taskRef) {
   ensure();
   if (!isWriter(u)) throw Object.assign(new Error('الكتابة في المستندات للمالك والمدير بس'), { status: 403 });
   const cur = get(code);
-  if (!cur) throw Object.assign(new Error('المستند مش موجود'), { status: 404 });
+  if (!cur) throw Object.assign(new Error('المستند غير موجود'), { status: 404 });
   const fields = [];
   const next = { title: cur.title, category: cur.category, content: cur.content, status: cur.status };
   for (const k of ['title', 'category', 'content', 'status']) {
