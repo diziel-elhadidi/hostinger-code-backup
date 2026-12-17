@@ -1357,10 +1357,36 @@ async function pageAxleLoads(main) {
     axMiss.length ? axMissTbl : h('p', { class: 'muted' }, 'كل الشاحنات عندها بيانات.'));
   const ladTbl = h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['الحالة', 'الحد', 'اللي بيحصل'].map(x => h('th', {}, x)))),
     h('tbody', {}, lad.map(l => h('tr', {}, h('td', {}, l.label), h('td', {}, l.band === 'ok' ? 'الوزن لحد الحد' : l.band === 'grace' ? 'من الحد لحد +5%' : l.band === 'fine' ? 'من +5% لحد +25%' : 'أكتر من +25%'), h('td', {}, l.note)))));
+  // بند 38 (قرار محمد 2026-12-17): شاشة تعديل جدول الحمولات — كل محور رقم أكبر من صفر، والخانة الفاضية مرفوضة
+  const canEditAxle = ['admin', 'executive'].includes(String((S.meta && S.meta.user && S.meta.user.role) || ''));
+  const eSel = h('select', { 'aria-label': 'تكوين للتعديل' }, cfgs.map((c) => h('option', { value: c.code }, c.code + ' — ' + (c.title || ''))));
+  const eAx = h('input', { type: 'text', dir: 'ltr', placeholder: '7 + 13 + 13', style: 'width:200px', 'aria-label': 'حدود المحاور بالطن' });
+  const eTon = h('input', { type: 'number', min: '1', step: '1', placeholder: 'الحد المطبوع (طن)', style: 'width:150px', 'aria-label': 'الحد المطبوع' });
+  const eErr = h('div', { class: 'err' });
+  const fillEdit = () => { const c = cfgs.find((x) => x.code === eSel.value); if (!c) return; eAx.value = (c.axles || []).join(' + '); eTon.value = (c.effective != null ? c.effective : c.tons) || ''; };
+  eSel.addEventListener('change', fillEdit);
+  const saveAxle = async () => {
+    eErr.textContent = '';
+    const parts = String(eAx.value || '').split(/[+,،]/).map((x) => x.trim());
+    if (parts.some((x) => x === '')) { eErr.textContent = 'فيه خانة محور فاضية — اكتب حد قانوني لكل محور. الحفظ اترفض.'; return; }
+    const axles = parts.map((x) => Number(x));
+    if (axles.some((x) => !isFinite(x) || x <= 0)) { eErr.textContent = 'كل محور لازم رقم أكبر من صفر. الحفظ اترفض.'; return; }
+    try {
+      await api('axle-configs/' + encodeURIComponent(eSel.value), { method: 'POST', body: { axles: axles, printed_tons: eTon.value } });
+      toast('اتحفظ على ' + eSel.value); route();
+    } catch (e) { eErr.textContent = e.message; }
+  };
+  const axleEditor = h('div', { class: 'panel', style: 'margin:8px 0' },
+    h('h4', {}, 'تعديل جدول الحمولات القانونية'),
+    h('p', { class: 'muted' }, 'كل محور لازم رقم أكبر من صفر — الصفر أو الخانة الفاضية بيترفضوا على السيرفر كمان. التعديل للإدارة بس.'),
+    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, eSel, eAx, eTon,
+      canEditAxle ? h('button', { class: 'btn gold', onclick: saveAxle }, 'حفظ') : h('span', { class: 'muted' }, 'للعرض بس — التعديل للإدارة')),
+    eErr);
+  fillEdit();
   main.append(h('h2', {}, 'حدود الحمولة القانونية — ملحق (أ)'),
     h('p', { class: 'muted' }, 'المصدر: ' + (d.source || 'ملحق (أ)') + (d.source_url ? ' — ' + d.source_url : '') + (d.source_read_at ? ' — قراءة ' + d.source_read_at : '') + '. الحد القانوني بيتحدد تلقائيًا من تكوين محاور الشاحنة، والحد القانوني بيتحدد تلقائيًا من تكوين محاور الشاحنة — مفيش رقم حمولة مكتوب بإيد.'),
     h('div', { class: 'info', style: 'margin:8px 0' }, 'شاحنات مسجّلة بتكوين محاور: ' + withCfg + ' من ' + trucks.length + '. اللي مالوش تكوين، حده القانوني مش معروف والنظام بيقولها صريحة بدل ما يخمّن.'),
-    bands, calculator, h('h3', {}, 'الجدول (13 تكوين)'), tbl, axPayBlock,
+    bands, axleEditor, calculator, h('h3', {}, 'الجدول (13 تكوين)'), tbl, axPayBlock,
     conflicts.length ? h('div', { class: 'err', style: 'margin:8px 0;padding:10px;border:2px solid #b00020;border-radius:8px' }, h('b', {}, 'تعارض مسجّل في الصورة: '), conflicts.map(c => h('div', {}, c.code + ': ' + c.note))) : null,
     h('h3', {}, 'شروط الملحق'), h('ul', {}, rules.map(r => h('li', {}, r))),
     h('h3', {}, 'سلّم العقوبات'), ladTbl,
