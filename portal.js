@@ -1124,7 +1124,7 @@ async function route(ctx) {
         if ('name' in b && String(b.name).trim().length >= 3) { D.db.prepare('UPDATE users SET name=? WHERE id=?').run(String(b.name).trim().slice(0, 80), t.id); log.name = true; }
         if ('perms' in b) { const np = teamPerms(b.perms, cur); D.db.prepare('UPDATE users SET perms=? WHERE id=?').run(JSON.stringify(np), t.id); log.perms = np; }
         if ('active' in b) { if (b.active && cur.pending) throw bad('الحساب لسه مستني موافقة الشركة'); if (b.active && cur.rejected) throw bad('الشركة رفضت الحساب ده. تواصل مع الشركة.'); D.db.prepare('UPDATE users SET active=? WHERE id=?').run(b.active ? 1 : 0, t.id); if (!b.active) D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(t.id); log.active = !!b.active; }
-        if (b.reset) { const pw = tempPassword(); const hh = D.hashPw(pw); D.db.prepare('UPDATE users SET salt=?, hash=?, must_change=1 WHERE id=?').run(hh.salt, hh.hash, t.id); D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(t.id); out.password = pw; out.username = t.username; log.reset = true; }
+        if (b.reset) { const pw = tempPassword(); const hh = D.hashPw(pw); D.db.prepare('UPDATE users SET salt=?, hash=?, must_change=1 WHERE id=?').run(hh.salt, hh.hash, t.id); require('./authtok').endSessions(t.id); out.password = pw; out.username = t.username; log.reset = true; }
         D.audit(u.username, 'team_update', 'parties', party.code, Object.assign({ username: t.username }, log)); D.bump();
         return send(res, 200, out), true;
       }
@@ -2276,7 +2276,7 @@ async function route(ctx) {
         else { const note = String(b.note || '').trim().slice(0, 300); if (!note) throw bad('اكتب سبب الرفض'); delete cur.pending; cur.rejected = true; cur.reject_note = note; D.db.prepare('UPDATE users SET perms=?, active=0 WHERE id=?').run(JSON.stringify(cur), t.id); log.rejected = note; }
         D.bump(); }
       if ('active' in b && !('approve' in b)) { if (b.active && rawPerms(D.db.prepare('SELECT * FROM users WHERE id=?').get(t.id)).pending) throw bad('الحساب مستني الموافقة. استخدم زر (اعتماد الحساب).'); D.db.prepare('UPDATE users SET active=? WHERE id=?').run(b.active ? 1 : 0, t.id); if (!b.active) D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(t.id); log.active = !!b.active; }
-      if (b.reset) { const pw = tempPassword(); const h = D.hashPw(pw); D.db.prepare('UPDATE users SET salt=?, hash=?, must_change=1 WHERE id=?').run(h.salt, h.hash, t.id); D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(t.id); out.password = pw; out.username = t.username; log.reset = true; }
+      if (b.reset) { const pw = tempPassword(); const h = D.hashPw(pw); D.db.prepare('UPDATE users SET salt=?, hash=?, must_change=1 WHERE id=?').run(h.salt, h.hash, t.id); require('./authtok').endSessions(t.id); out.password = pw; out.username = t.username; log.reset = true; }
       D.audit(u.username, 'portal_account_update', 'parties', t.party, Object.assign({ username: t.username }, log));
       return send(res, 200, out), true;
     }

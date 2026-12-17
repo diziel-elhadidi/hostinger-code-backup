@@ -52,6 +52,12 @@ function rotate(token, device) {
   const acc = accessToken(row.user_id, device);
   return { user_id: row.user_id, refresh_token: nw, access_token: acc.token, access_expires: acc.expires };
 }
+// بند 479 (2026-12-17): أي مسار بيسدّ جلسات حساب لازم يلغي توكنات التحديث معاها في نفس اللحظة.
+function endSessions(userId) {
+  const r = D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(userId);
+  revokeAll(userId);
+  return r;
+}
 function revokeAll(userId) {
   ensure();
   return D.db.prepare('UPDATE auth_tokens SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL').run(iso(Date.now()), userId).changes;
@@ -65,4 +71,4 @@ function activeCount(userId) {
   ensure();
   return D.db.prepare("SELECT COUNT(*) c FROM auth_tokens WHERE user_id=? AND kind='refresh' AND revoked_at IS NULL AND expires > ?").get(userId, iso(Date.now())).c;
 }
-module.exports = { ensure, COLUMNS, mintRefresh, rotate, revokeAll, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, H };
+module.exports = { ensure, COLUMNS, mintRefresh, rotate, endSessions, revokeAll, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, H };
