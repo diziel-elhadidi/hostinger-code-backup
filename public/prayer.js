@@ -299,7 +299,7 @@
         if (tm) tm.style.display = 'none';
       } else {
         if (nm) { nm.style.display = ''; nm.textContent = nx ? nx.name : 'مواقيت الصلاة'; }
-        if (tm) { tm.style.display = ''; tm.textContent = nx ? fmtLeft(nx.date.getTime() - Date.now()) : ''; }
+        if (tm) { tm.style.display = ''; tm.textContent = nx ? 'بعد ' + fmtLeft(nx.date.getTime() - Date.now()) : ''; }   // 2026-12-17: «بعد» عشان الشارة ما تتقراش زي وقت صلاة
         var left = nx ? nx.date.getTime() - Date.now() : 1e9;
         chip.classList.toggle('soon', left < 30 * 60000);
       }
