@@ -63,6 +63,8 @@ function migrate() {
     if (!h2.has('country')) { db.exec("ALTER TABLE \"places\" ADD COLUMN \"country\" TEXT DEFAULT 'EG'"); db.exec("UPDATE \"places\" SET country='EG' WHERE COALESCE(country,'')=''"); } }
   // p82: وصف اختياري لنوع المقطورة (عمود جديد فقط)
   if (hasTbl('trailer_types')) { const ht = new Set(db.prepare('PRAGMA table_info("trailer_types")').all().map(r => r.name)); if (!ht.has('descr')) db.exec('ALTER TABLE "trailer_types" ADD COLUMN "descr" TEXT'); }
+  // 2026-12-17 (أمر main): مرفقات الإثبات تتعلم — العمود في الجدول وفي مسار الترحيل مع بعض
+  if (hasTbl('attachments')) { const hatt = new Set(db.prepare('PRAGMA table_info("attachments")').all().map(r => r.name)); if (!hatt.has('is_test')) db.exec('ALTER TABLE "attachments" ADD COLUMN "is_test" INTEGER DEFAULT 0'); }
   // p-hq: نوع المكان (مقر رئيسي / فرع / موقع) والمنطقة — أعمدة جديدة على جدول الأماكن (آمن للتكرار)
   if (hasTbl('places')) { const hp = new Set(db.prepare('PRAGMA table_info("places")').all().map(r => r.name));
     for (const c of ['site_type', 'region']) if (!hp.has(c)) db.exec(`ALTER TABLE "places" ADD COLUMN "${c}" TEXT`); }
@@ -95,7 +97,7 @@ function migrate() {
     CREATE INDEX IF NOT EXISTS audit_ix ON audit(entity, code);
     CREATE INDEX IF NOT EXISTS ledger_party ON ledger(party);
     CREATE INDEX IF NOT EXISTS ops_truck ON operations(truck);
-    CREATE TABLE IF NOT EXISTS attachments (id INTEGER PRIMARY KEY AUTOINCREMENT, entity TEXT NOT NULL, ref_code TEXT NOT NULL, kind TEXT, name TEXT NOT NULL, mime TEXT, size INTEGER, stored TEXT NOT NULL, note TEXT, created_at TEXT, created_by TEXT);
+    CREATE TABLE IF NOT EXISTS attachments (id INTEGER PRIMARY KEY AUTOINCREMENT, entity TEXT NOT NULL, ref_code TEXT NOT NULL, kind TEXT, name TEXT NOT NULL, mime TEXT, size INTEGER, stored TEXT NOT NULL, note TEXT, created_at TEXT, created_by TEXT, is_test INTEGER DEFAULT 0);
     CREATE INDEX IF NOT EXISTS att_ref ON attachments(entity, ref_code);
     CREATE TABLE IF NOT EXISTS places (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE NOT NULL, name TEXT NOT NULL, kind TEXT, lat REAL, lng REAL, addr_desc TEXT, contact_name TEXT, contact_phone TEXT, work_hours TEXT, notes TEXT, active INTEGER DEFAULT 1, site_type TEXT, region TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT);
     CREATE TABLE IF NOT EXISTS place_docs (id INTEGER PRIMARY KEY AUTOINCREMENT, place TEXT NOT NULL, kind TEXT, number TEXT, issuer TEXT, issued_at TEXT, expires_at TEXT, name TEXT NOT NULL, mime TEXT, size INTEGER, stored TEXT NOT NULL, note TEXT, created_at TEXT, created_by TEXT);
