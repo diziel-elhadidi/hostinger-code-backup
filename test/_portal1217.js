@@ -24,6 +24,7 @@ module.exports = function run(body) {
     try { process.env.DZ_TEST_GATE_KEY = process.env.DZ_TEST_GATE_KEY || fs.readFileSync(path.join(__dirname, '..', '.testgate-token'), 'utf8').trim(); } catch (e) {}
     await H.openGate(call);
     D.setSetting('portal_login_otp', false);
+    D.setSetting('task_ref_guard', 'off');   // 2026-12-17: الاختبارات بتختبر المسار مش حارس المهمة
     const PT = D.insert('parties', { name: 'عميل اختبار 1217', type: 'عميل مباشر', phone: '01000000017', approval: 'معتمد' }, 'test');
     const party = typeof PT === 'string' ? PT : PT.code;
     D.db.prepare("UPDATE parties SET status='نشط', contact='مسؤول', address='عنوان قديم' WHERE code=?").run(party);
