@@ -65,6 +65,17 @@ function ensure() {
     for (const c of ['requested_by_name', 'requested_by_type']) if (!lrc.has(c)) D.db.exec(`ALTER TABLE link_requests ADD COLUMN ${c} TEXT`);
   } catch (e) {}
   ready = true;
+  // بند 47: ربط السائق بالمورد في الإسناد — أي ربط نشط بياخد مورد العربية لو السائق مش عليه مورد
+  try {
+    D.db.exec(`CREATE TRIGGER IF NOT EXISTS driver_supplier_from_truck_ins AFTER INSERT ON driver_links
+      WHEN NEW.status='active' AND (SELECT COALESCE(supplier,'') FROM trucks WHERE code=NEW.truck) <> ''
+      BEGIN UPDATE drivers SET supplier=(SELECT supplier FROM trucks WHERE code=NEW.truck)
+        WHERE code=NEW.driver AND COALESCE(supplier,'')=''; END`);
+    D.db.exec(`CREATE TRIGGER IF NOT EXISTS driver_supplier_from_truck_upd AFTER UPDATE OF status ON driver_links
+      WHEN NEW.status='active' AND (SELECT COALESCE(supplier,'') FROM trucks WHERE code=NEW.truck) <> ''
+      BEGIN UPDATE drivers SET supplier=(SELECT supplier FROM trucks WHERE code=NEW.truck)
+        WHERE code=NEW.driver AND COALESCE(supplier,'')=''; END`);
+  } catch (e) { console.error('linking driver_supplier trigger: ' + (e && e.message)); }
 }
 
 const now = () => D.now();
