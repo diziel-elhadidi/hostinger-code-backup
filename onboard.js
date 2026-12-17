@@ -127,7 +127,17 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     const urow = D.db.prepare('SELECT * FROM users WHERE id=?').get(uid);
     const rr = await require('./emailauth').issueAndDeliver(urow, 'كود تأكيد الحساب — ديزل', require('./otp').bindOf(req).did); const via = rr.via;
     D.audit(phone, 'signup_otp', 'signups', String(uid), { email, via });
-    if (via === 'failed') throw new HttpErr(503, 'تعذر إرسال كود التحقق. حاول بعد شوية أو تواصل معنا على الواتساب.');
+    if (via === 'failed') {
+      // 2026-12-17 (أمر main): مفيش حساب يتخلق قبل ما الإرسال ينجح. الإرسال فشل ⇒ نرجّع كل اللي اتعمل في الطلب ده.
+      // الشرط على الدور applicant بس — أي حساب تاني ما يتمسحش بالغلط.
+      try {
+        D.db.prepare('DELETE FROM login_otp WHERE user_id=?').run(uid);
+        D.db.prepare('DELETE FROM signups WHERE user_id=?').run(uid);
+        D.db.prepare("DELETE FROM users WHERE id=? AND role='applicant'").run(uid);
+        D.audit(phone, 'signup_rollback_send_failed', 'signups', String(uid), { email, reason: 'otp_send_failed', kind });
+      } catch (e) {}
+      throw new HttpErr(503, 'تعذر إرسال كود التحقق. حاول بعد شوية أو تواصل معنا على الواتساب.');
+    }
     return send(res, 200, { ok: true, need_email_otp: true, email: require('./otp').mask(email), phone }, rr.cookie ? { 'Set-Cookie': rr.cookie } : undefined), true;   // مفيش جلسة قبل تأكيد الكود
   }
   if (method === 'POST' && (p[0] === 'google' || (p[0] === 'login' && p[1] === 'google'))) {   // 2026-12-09: /api/login/google نفس مسار /api/google (بند تسجيل الدخول بجوجل)
