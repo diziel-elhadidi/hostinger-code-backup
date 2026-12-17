@@ -62,7 +62,7 @@ const routeTxt = (f) => { const T = require('./notifytext'); return (T.placeName
 const loadTxt = (f) => [f.cargo, +f.tons > 0 ? f.tons + ' طن' : '', need(f) > 1 ? need(f) + ' شاحنة' : ''].filter(Boolean).join(' • ');
 const egp = (v, f) => Number(v).toLocaleString('en-US') + ' ' + K.curOf(f && f.currency), egpS = (v, f) => Number(v).toLocaleString('en-US') + ' ' + K.curOf(f && f.s_currency);   // المبلغ بعملة حساب العميل / المورد في الطلب
 const toSupplier = (code, n) => NT.safe(() => NT.notify(NT.party(code, 'quote'), Object.assign({ url: '/supplier/#/quotes' }, n)));
-const toClient = (f, n) => NT.safe(() => NT.notify(NT.party(f.client, 'offers'), Object.assign({ url: '/client/#/offers', type: 'offers' }, n)));
+const toClient = (f, n) => NT.safe(() => NT.notify(NT.party(f.client, 'offers'), Object.assign({ url: '/client/#/order/' + encodeURIComponent(f.code), type: 'offers' }, n)));
 const toStaff = (roles, f, n, exceptUser) => NT.safe(() => NT.notify(NT.staff(roles).filter(id => !exceptUser || id !== exceptUser.id), Object.assign({ url: '/staff/#/offers/' + encodeURIComponent(f.code) }, n)));
 const set = (code, patch) => { const ks = Object.keys(patch); D.db.prepare(`UPDATE supplier_quotes SET ${ks.map(k => `"${k}"=?`).join(',')} WHERE code=?`).run(...ks.map(k => patch[k]), code); D.bump(); };
 
@@ -466,4 +466,4 @@ function priceGuard(full, of0, S, bad) {
   if (Math.abs(total - ref) > Math.max(ref * 0.01, 100)) throw bad('الإجمالي مش مطابق للعرض: ' + shown + '. لو ده الإجمالي اكتب سعر الوحدة بداله.');
 }
 
-module.exports = { okSupplier, publishPool, candidates, priceGuard, caps, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS };
+module.exports = { toClient, okSupplier, publishPool, candidates, priceGuard, caps, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS };
