@@ -22,7 +22,7 @@ const KIND = 'عرض سعر للعميل', KIND_OK = 'عرض سعر مقبول';
 const WRITE = ['admin', 'executive', 'sales'];
 const READ = [...WRITE];   // 2026-12-07 (إجابة محمد): المحاسب مش بيشوف عروض أسعار العملاء
 const BRANDS = {
-  SNT: { prefix: 'SNT-Q', label: 'SNT', name: 'الشبكة العنكبوتية للنقل البري', short: 'SNT', en: 'Spider Network Transportation', phone: '010 0019 2313', slogan: 'بأمان .. نوصل لأبعد نقطة' },
+  SNT: { prefix: 'SNT-Q', label: 'SNT', name: 'الشبكة العنكبوتية للنقل البري', short: 'SNT', en: 'Spider Network Transportian', phone: '010 0019 2313', slogan: 'بأمان .. نوصل لأبعد نقطة' },
   DZ: { prefix: 'DZ-Q', label: 'ديزل', name: 'ديزل', short: 'Diziel', en: 'Diziel Land Transport', phone: '', slogan: 'نقل بري ونقل ثقيل' },
 };
 // بيانات البراند وقت العرض: ديزل بياخد الاسم والتليفون من إعدادات الشركة
