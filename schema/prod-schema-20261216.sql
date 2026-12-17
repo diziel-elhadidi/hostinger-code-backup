@@ -1,9 +1,9 @@
 -- ============================================================
 -- Diziel — شكل قاعدة البيانات الكامل (لقطة برود)
--- الإصدار: 2026-12-16.1
+-- الإصدار: 2026-12-17.1 (2026-12-16.1 + أعمدة trucks التلاتة اللي اتضافت بإيد على برود 17-12 ٠٢:٥٠–٠٣:١٢ القاهرة)
 -- المصدر: dashboard.diziel.app/ops-data/app.db — قراءة فقط
 -- الاستخدام: قاعدة فاضية → نفس الشكل بالظبط. آمن يتشغّل أكتر من مرة.
--- 399 جدول · 4857 عمود · 189 فهرس · 78 مشغّل · 2 view
+-- 399 جدول · 4860 عمود · 189 فهرس · 78 مشغّل · 2 view
 -- الفروق المعروفة بين التيست وبرود: KNOWN-DELTA-test-vs-prod-20261216.md
 -- ============================================================
 PRAGMA foreign_keys=OFF;
@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS schema_version (
   source     TEXT
 );
 INSERT OR IGNORE INTO schema_version (id, version, applied_at, source)
-  VALUES (1, '2026-12-16.1', datetime('now'), 'prod snapshot');
+  VALUES (1, '2026-12-17.1', datetime('now'), 'prod snapshot');
 PRAGMA foreign_keys=OFF;
 -- table: _ctx
 CREATE TABLE IF NOT EXISTS _ctx (id INTEGER PRIMARY KEY CHECK (id=1), user_code TEXT, at TEXT);
@@ -1934,7 +1934,7 @@ CREATE TABLE IF NOT EXISTS truck_poa (
     created_at TEXT,
     created_by TEXT);
 -- table: trucks
-CREATE TABLE IF NOT EXISTS "trucks" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, "head_plate" TEXT,"trailer" TEXT,"type" TEXT,"status" TEXT,"brand" TEXT,"model" TEXT,"year" REAL,"color" TEXT,"chassis" TEXT,"motor" TEXT,"tons" REAL,"axles" REAL,"len_m" REAL,"width_m" REAL,"height_m" REAL,"owner1" TEXT,"owner2" TEXT,"supplier" TEXT,"ops_emp" TEXT,"license_unit" TEXT,"head_exp" TEXT,"insurance_exp" TEXT,"gps" TEXT,"gps_no" TEXT,"join_date" TEXT,"notes" TEXT,"approval" TEXT,"approval_by" TEXT,"approval_at" TEXT,"approval_note" TEXT,"source" TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT, is_test INTEGER NOT NULL DEFAULT 0, "eq_salab" REAL, "eq_tarp" REAL, "eq_chains" REAL, "agent" TEXT, "body_type" TEXT, "base_place" TEXT, "owner_phone" TEXT, "owner_name" TEXT, "traffic_dept" TEXT, "license_start" TEXT, "license_owner_name" TEXT, "poa_state" TEXT, "cool_brand" TEXT, "cool_no" TEXT, "work_areas" TEXT, "safety" TEXT, "expense_cap" REAL, "is_archived" INTEGER DEFAULT 0, plate_needs_review TEXT, axle_config TEXT, "tare_tons" REAL, "payload_tons" REAL, "body_other" TEXT, empty_weight_ton REAL, "empty_kg" REAL, "gross_kg" REAL, "rated_capacity_ton" REAL, "needs_review" INTEGER DEFAULT 0, "head_exp_source" TEXT, "license_entered_by" TEXT, "license_entered_at" TEXT, "license_source" TEXT, "license_approved_by" TEXT, "license_approved_at" TEXT, "license_drive_file_id" TEXT);
+CREATE TABLE IF NOT EXISTS "trucks" (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, "head_plate" TEXT,"trailer" TEXT,"type" TEXT,"status" TEXT,"brand" TEXT,"model" TEXT,"year" REAL,"color" TEXT,"chassis" TEXT,"motor" TEXT,"tons" REAL,"axles" REAL,"len_m" REAL,"width_m" REAL,"height_m" REAL,"owner1" TEXT,"owner2" TEXT,"supplier" TEXT,"ops_emp" TEXT,"license_unit" TEXT,"head_exp" TEXT,"insurance_exp" TEXT,"gps" TEXT,"gps_no" TEXT,"join_date" TEXT,"notes" TEXT,"approval" TEXT,"approval_by" TEXT,"approval_at" TEXT,"approval_note" TEXT,"source" TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT, is_test INTEGER NOT NULL DEFAULT 0, "eq_salab" REAL, "eq_tarp" REAL, "eq_chains" REAL, "agent" TEXT, "body_type" TEXT, "base_place" TEXT, "owner_phone" TEXT, "owner_name" TEXT, "traffic_dept" TEXT, "license_start" TEXT, "license_owner_name" TEXT, "poa_state" TEXT, "cool_brand" TEXT, "cool_no" TEXT, "work_areas" TEXT, "safety" TEXT, "expense_cap" REAL, "is_archived" INTEGER DEFAULT 0, plate_needs_review TEXT, axle_config TEXT, "tare_tons" REAL, "payload_tons" REAL, "body_other" TEXT, empty_weight_ton REAL, "empty_kg" REAL, "gross_kg" REAL, "rated_capacity_ton" REAL, "needs_review" INTEGER DEFAULT 0, "head_exp_source" TEXT, "license_entered_by" TEXT, "license_entered_at" TEXT, "license_source" TEXT, "license_approved_by" TEXT, "license_approved_at" TEXT, "license_drive_file_id" TEXT, insurance_doc_id INTEGER, driver_photo_state TEXT, driver_photo_note TEXT);
 -- table: trusted_devices
 CREATE TABLE IF NOT EXISTS trusted_devices (hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, fp TEXT NOT NULL, expires INTEGER NOT NULL);
 -- table: ui_lists
