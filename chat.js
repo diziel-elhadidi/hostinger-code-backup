@@ -470,7 +470,7 @@ async function route(ctx) {
   }
   if (p[2] === 'groups' && method === 'POST') {
     if (who.role !== 'ops' && who.role !== 'staff') throw forbid('إنشاء الجروب من الأوبريشن');
-    if (ACTIVE.indexOf(String(o.status)) < 0) throw bad('النقلة مش مفتوحة — مينفعش يبدأ جروب عليها');
+    if (ACTIVE.indexOf(String(o.status)) < 0) throw bad('النقلة غير مفتوحة — لا يمكن بدء مجموعة عليها');
     let b = {}; try { b = (await readBody(req, 4000)) || {}; } catch (e) { throw bad('الطلب غير صالح'); }
     const want = Array.isArray(b.parties) && b.parties.length ? b.parties.map(String) : ['driver', 'client', 'ops'];
     const ps = participants(o).filter((x) => want.indexOf(x.role) >= 0);
@@ -501,7 +501,7 @@ async function route(ctx) {
       const pushUsers = (partyCode, role) => { if (!partyCode) return; try { D.db.prepare('SELECT id FROM users WHERE active=1 AND party=?').all(String(partyCode)).forEach((r) => ids.push({ id: r.id, role })); } catch (e) {} };
       if (want.indexOf('owner') >= 0) { try { require('./linking').ownersOfTruck(o.truck).forEach((pc) => pushUsers(pc, 'owner')); } catch (e) {} }
       if (want.indexOf('agent') >= 0) { try { pushUsers(require('./linking').activeAgentOf(o.truck), 'agent'); } catch (e) {} }
-      if (!ids.length) throw bad('مفيش حساب مستخدم للمالك أو الوكيل على العربية دي');
+      if (!ids.length) throw bad('لا يوجد حساب مستخدم للمالك أو الوكيل على هذه الشاحنة');
       const at = D.now(); let added = 0, skipped = 0;
       const stm = D.db.prepare('INSERT INTO trip_chat_group_members(group_id,user_id,role,added_at) VALUES(?,?,?,?) ON CONFLICT(group_id,user_id) DO NOTHING');
       for (const m of ids) { try { const r = stm.run(g.id, m.id, m.role, at); if (r.changes) added++; else skipped++; } catch (e) {} }
@@ -519,7 +519,7 @@ async function route(ctx) {
       return send(res, 200, Object.assign({ ok: true }, r)), true;
     }
     if (method === 'POST' && !p[4]) {
-      if (!open) throw bad('الجروب اتقفل — النقلة خلصت، مفيش رسايل جديدة');
+      if (!open) throw bad('أُغلقت المجموعة — انتهت النقلة، فلا رسائل جديدة');
       let b = {}; try { b = (await readBody(req, 4000)) || {}; } catch (e) { throw bad('الطلب غير صالح'); }
       const sc = scrub(b.body);
       if (!sc.body) throw bad('الرسالة فاضية');
@@ -550,13 +550,13 @@ async function route(ctx) {
 
   // POST /api/chat/<op>/img  { name, data(base64) } — صورة كدليل (الأصل محفوظ + نسخة مضغوطة للعرض)
   if (p[2] === 'img' && method === 'POST') {
-    let b = {}; try { b = (await readBody(req, 12e6)) || {}; } catch (e) { throw bad('الصورة كبيرة — الحد 8 ميجا'); }
+    let b = {}; try { b = (await readBody(req, 12e6)) || {}; } catch (e) { throw bad('الصورة كبيرة — الحد ٨ ميجابايت'); }
     const _SRC = require('./imgsrc'); const _sm = _SRC.meta(b);   // حدود صور المحادثة بتتطبق بعد الحفظ (تحت)
     const _UP = require('./uploads'); _UP.checkExt(String(b.name || 'photo.jpg'), ['.jpg', '.jpeg', '.png', '.webp', '.heic'], bad);
     const _sha = _UP.hashOfB64(b.data);
     // 2026-12-15 (عيب: ٣ نسخ في نفس الثانية): الفحص لوحده مش كفاية — لازم حجز ذرّي قبل الحفظ
-    if (_sha) { const _d = _UP.findByHash(_sha, o.code); if (_d && _d.attachment_id) { try { D.audit(u.username, 'chat_img_duplicate', 'operations', o.code, { sha256: _sha, kept: _d.attachment_id, why: 'same_sha_same_trip' }); } catch (e) { } return send(res, 200, { ok: true, duplicate: true, sha256: _sha, id: _d.attachment_id, message: 'الصورة دي مبعوتة قبل كده في نفس المحادثة — مفيش نسخة تانية.' }), true; }
-      if (!_UP.claim(_sha, o.code, 'chat', o.code)) { const _d2 = _UP.findByHash(_sha, o.code); try { D.audit(u.username, 'chat_img_duplicate', 'operations', o.code, { sha256: _sha, kept: _d2 && _d2.attachment_id ? _d2.attachment_id : null, why: 'claim_race' }); } catch (e) { } return send(res, 200, { ok: true, duplicate: true, sha256: _sha, id: _d2 && _d2.attachment_id ? _d2.attachment_id : null, message: 'الصورة دي مبعوتة قبل كده في نفس المحادثة — مفيش نسخة تانية.' }), true; } }
+    if (_sha) { const _d = _UP.findByHash(_sha, o.code); if (_d && _d.attachment_id) { try { D.audit(u.username, 'chat_img_duplicate', 'operations', o.code, { sha256: _sha, kept: _d.attachment_id, why: 'same_sha_same_trip' }); } catch (e) { } return send(res, 200, { ok: true, duplicate: true, sha256: _sha, id: _d.attachment_id, message: 'هذه الصورة أُرسلت من قبل في المحادثة نفسها — لا نسخة أخرى.' }), true; }
+      if (!_UP.claim(_sha, o.code, 'chat', o.code)) { const _d2 = _UP.findByHash(_sha, o.code); try { D.audit(u.username, 'chat_img_duplicate', 'operations', o.code, { sha256: _sha, kept: _d2 && _d2.attachment_id ? _d2.attachment_id : null, why: 'claim_race' }); } catch (e) { } return send(res, 200, { ok: true, duplicate: true, sha256: _sha, id: _d2 && _d2.attachment_id ? _d2.attachment_id : null, message: 'هذه الصورة أُرسلت من قبل في المحادثة نفسها — لا نسخة أخرى.' }), true; } }
     let up = null; try { up = EX.storeUpload(String(b.name || 'photo.jpg'), b.data, bad, ['.jpg', '.jpeg', '.png', '.webp']); } catch (e) { if (_sha) _UP.release(_sha, o.code); throw e; }
     try { _SRC.checkSize(require('node:path').join(EX.FILES_DIR, up.stored), up.size, 'chat', true); } catch (e) { if (_sha) _UP.release(_sha, o.code); try { require('node:fs').unlinkSync(require('node:path').join(EX.FILES_DIR, up.stored)); } catch (e2) {} throw e; }   // 2026-12-15: حد صور المحادثة
     // بعد الحجز: أي فشل تحت بيحرّر البصمة عشان إعادة المحاولة تشتغل

@@ -30,7 +30,7 @@ function driverCodeOf(user) { try { const r = D.db.prepare('SELECT code FROM dri
 
 // مين يقدر يربط/يفك: مالك القاطرة، أو مدير رحلات مفوّض منها. مفيش سواق، مفيش سلسلة تفويض.
 function canAttach(tractor, user) {
-  if (!user) return { ok: false, why: 'مفيش حساب' };
+  if (!user) return { ok: false, why: 'لا يوجد حساب' };
   const LK = require('./linking');
   if (LK.isRealOwner(tractor, user)) return { ok: true, as: 'owner' };
   if (LK.canManage(tractor, user, 'trips')) return { ok: true, as: 'trips_manager' };
@@ -41,10 +41,10 @@ function history(trip) { ensure(); return D.db.prepare('SELECT * FROM trip_combi
 
 function attach({ trip, tractor, trailer, note, user, ip }) {
   ensure();
-  const t = tripOf(trip); if (!t) throw bad('الرحلة مش موجودة', 404);
-  const tr = truckOf(tractor); if (!tr) throw bad('القاطرة مش موجودة', 404);
+  const t = tripOf(trip); if (!t) throw bad('الرحلة غير موجودة', 404);
+  const tr = truckOf(tractor); if (!tr) throw bad('القاطرة غير موجودة', 404);
   const tl = trailer ? trailerOf(trailer) : null;
-  if (trailer && !tl) throw bad('المقطورة مش موجودة', 404);
+  if (trailer && !tl) throw bad('المقطورة غير موجودة', 404);
   const perm = canAttach(tractor, user);
   if (!perm.ok) throw bad(perm.why, 403);
   const at = now();
@@ -70,8 +70,8 @@ function detach({ trip, id, reason, user, ip }) {
   let row = null;
   if (id) row = D.db.prepare('SELECT * FROM trip_combination WHERE id=?').get(Number(id) || 0);
   else if (trip) row = current(trip);
-  if (!row) throw bad('مفيش تشكيلة مفتوحة للرحلة دي', 404);
-  if (row.detached_at) throw bad('التشكيلة دي متقفلة بالفعل', 400);
+  if (!row) throw bad('لا توجد تشكيلة مفتوحة لهذه الرحلة', 404);
+  if (row.detached_at) throw bad('هذه التشكيلة مقفلة بالفعل', 400);
   const perm = canAttach(row.tractor, user);
   if (!perm.ok) throw bad(perm.why, 403);
   const at = now();
@@ -87,7 +87,7 @@ async function route({ req, res, p, method, send, readBody, u, ip }) {
     const qs = new URLSearchParams(String(req.url || '').split('?')[1] || '');
     const trip = String(qs.get('trip') || '').trim();
     if (!trip) throw Object.assign(new Error('حدد الرحلة'), { status: 400 });
-    const t = tripOf(trip); if (!t) throw nf('الرحلة مش موجودة');
+    const t = tripOf(trip); if (!t) throw nf('الرحلة غير موجودة');
     // السواق يشوف تشكيلة رحلته بس — مش أي رحلة
     const dc = driverCodeOf(u);
     const LK = require('./linking');

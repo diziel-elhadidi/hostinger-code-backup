@@ -24,13 +24,13 @@ function getRecentHistory(turns) { return D.db.prepare('SELECT role, text FROM c
 function appendHistory(role, text) { D.db.prepare('INSERT INTO chat_history(role,text,at) VALUES(?,?,?)').run(role, text, D.now()); }
 
 async function generateReply(history, newMessage) {
-  const key = GEMINI_KEY(); if (!key) return 'مفيش مفتاح Gemini متظبط للشات ده دلوقتي.';
+  const key = GEMINI_KEY(); if (!key) return 'لا يوجد مفتاح Gemini مهيأ لهذه المحادثة الآن.';
   const contents = history.map((h) => ({ role: h.role === 'assistant' ? 'model' : 'user', parts: [{ text: h.text }] })).concat([{ role: 'user', parts: [{ text: newMessage }] }]);
   try {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${key}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ system_instruction: { parts: [{ text: SYSTEM_INSTRUCTION }] }, contents, generationConfig: { temperature: 0.4 } }) });
-    if (!r.ok) return 'معلش، حصل عطل في الاتصال بالذكاء الاصطناعي — جرّب تاني كمان شوية.';
+    if (!r.ok) return 'عذرًا، حدث عطل في الاتصال بالذكاء الاصطناعي — حاول مرة أخرى بعد قليل.';
     const j = await r.json(); return (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0] && j.candidates[0].content.parts[0].text || '').trim() || 'معلش، مقدرتش أرد على ده.';
-  } catch { return 'معلش، حصل عطل في الاتصال بالذكاء الاصطناعي — جرّب تاني كمان شوية.'; }
+  } catch { return 'عذرًا، حدث عطل في الاتصال بالذكاء الاصطناعي — حاول مرة أخرى بعد قليل.'; }
 }
 
 async function handleMessage(msg) {

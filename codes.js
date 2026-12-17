@@ -33,7 +33,7 @@ const pretty = (c) => { const x = norm(c); return /^[A-Z]{3}\d{4,}[A-Z0-9]{6}$/.
 // منع التخمين: محاولات التحقق بتتحدد بالـ IP وبالرقم
 const hits = new Map();
 function limited(key, max, ms) { const now = Date.now(); let r = hits.get(key); if (!r || now - r.t > ms) { r = { n: 0, t: now }; hits.set(key, r); } r.n++; if (hits.size > 5000) for (const [k, v] of hits) if (now - v.t > 3600000) hits.delete(k); return r.n > max; }
-const GENERIC = 'الكود غير صحيح أو منتهي أو مش مخصص لرقمك. اطلب كود جديد من الشركة.';
+const GENERIC = 'الكود غير صحيح أو منتهٍ أو غير مخصَّص لرقمك. اطلب كودًا جديدًا من الشركة.';
 
 const row = (id) => D.db.prepare('SELECT * FROM referral_codes WHERE id=?').get(id);
 const expired = (r) => r.status === 'issued' && new Date(r.expires_at).getTime() <= Date.now();
@@ -42,8 +42,8 @@ const view = (r) => ({ id: r.id, code: pretty(r.code), kind: r.kind, kind_name: 
 // ---- إصدار كود (للموظفين فقط، المنادي بيتأكد من الصلاحية) ----
 function issue({ kind, phone, agent, by, note, bad }) {
   if (!KINDS[kind]) throw bad('اختار نوع الحساب');
-  if (!phone) throw bad('رقم الموبايل غير صحيح. اكتبه 11 رقم، مثال: 01012345678');
-  if (D.db.prepare('SELECT 1 FROM users WHERE username=? OR phone=?').get(phone, phone)) throw bad('الرقم ده له حساب بالفعل');
+  if (!phone) throw bad('رقم الهاتف غير صحيح. اكتبه ١١ رقمًا، مثال: 01012345678');
+  if (D.db.prepare('SELECT 1 FROM users WHERE username=? OR phone=?').get(phone, phone)) throw bad('هذا الرقم له حساب بالفعل');
   const ttl = ttlMin(); const cap = Math.max(1, num(D.getSettings().referral_issue_max_per_hour, 20));
   const recent = D.db.prepare('SELECT COUNT(*) c FROM referral_codes WHERE issued_by=? AND issued_at>?').get(by, new Date(Date.now() - 3600000).toISOString()).c;
   if (recent >= cap) { const e = bad('وصلت للحد الأقصى لإصدار الأكواد في الساعة (' + cap + '). لو محتاج أكتر كلّم مدير النظام.'); e.capHit = true; if (typeof module.exports.onCap === 'function') module.exports.onCap(by, cap); throw e; }   // حماية من حساب موظف مخترق بيصدر أكواد بالجملة
@@ -111,7 +111,7 @@ function pvState(u) {
 }
 function pvRequest(u) {
   const phone = pvPhone(u);
-  if (!phone || phone.length < 10) throw new Error('مفيش رقم موبايل مسجل على حسابك. كلّم الإدارة تسجّله الأول.');
+  if (!phone || phone.length < 10) throw new Error('لا يوجد رقم هاتف مسجَّل على حسابك. تواصل مع الإدارة لتسجيله أولًا.');
   const st = pvState(u); if (st.verified) return { ok: true, already: true, state: st };
   const now = Date.now(); const r = pvRow(u.id);
   if (r && now - (r.requested_at || 0) < PV.COOLDOWN) return { ok: true, cooldown: Math.ceil((PV.COOLDOWN - (now - (r.requested_at || 0))) / 1000), state: st };
@@ -127,9 +127,9 @@ function pvWhatsapp(u, phone, code, exp) {
 }
 function pvGenerate(userId, by) {
   const u = D.db.prepare('SELECT id,username,name,phone,role,active,phone_verified FROM users WHERE id=?').get(+userId);
-  if (!u || !u.active) throw new Error('الحساب مش موجود أو معطّل');
-  if (u.role !== 'driver') throw new Error('تأكيد الرقم لحسابات السواقين بس دلوقتي');
-  const phone = pvPhone(u); if (!phone || phone.length < 10) throw new Error('مفيش رقم مسجّل على الحساب ده');
+  if (!u || !u.active) throw new Error('الحساب غير موجود أو معطَّل');
+  if (u.role !== 'driver') throw new Error('تأكيد الرقم لحسابات السائقين فقط الآن');
+  const phone = pvPhone(u); if (!phone || phone.length < 10) throw new Error('لا يوجد رقم مسجَّل على هذا الحساب');
   if (u.phone_verified) throw new Error('رقم السواق متأكد بالفعل');
   const cap = D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='phone_verify_code_gen' AND at>?").get(new Date(Date.now() - 3600000).toISOString()).c;
   if (cap >= PV.GEN_CAP_HOUR) throw new Error('عدد كبير من توليد الأكواد في ساعة. حاول بعد شوية.');
@@ -149,8 +149,8 @@ function pvConfirm(u, code) {
   const r = pvRow(u.id); const c = String(code || '').replace(/\D/g, '');
   if (!r || r.status !== 'ready' || !r.hash) throw new Error('مفيش كود شغّال. اطلب كود جديد من الشركة.');
   if (!r.expires || Date.now() > r.expires) throw new Error('الكود انتهت صلاحيته. اطلب كود جديد من الشركة.');
-  if ((r.attempts || 0) >= PV.MAX_TRIES) throw new Error('محاولات كتير على الكود ده. اطلب كود جديد.');
-  if (c.length !== 6) throw new Error('اكتب الكود 6 أرقام.');
+  if ((r.attempts || 0) >= PV.MAX_TRIES) throw new Error('محاولات كثيرة على هذا الكود. اطلب كودًا جديدًا.');
+  if (c.length !== 6) throw new Error('اكتب الكود المكوَّن من ٦ أرقام.');
   const a = Buffer.from(pvHash(u, r.phone, c)), b = Buffer.from(r.hash);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) { D.db.prepare('UPDATE phone_verify SET attempts=attempts+1 WHERE user_id=?').run(u.id); D.audit(u.username, 'phone_verify_fail', 'users', u.username, { tries: (r.attempts || 0) + 1 }); throw new Error('الكود غلط. راجع الرسالة وجرّب تاني، أو اطلب كود جديد من الشركة.'); }
   D.db.prepare("UPDATE phone_verify SET status='used', used_at=? WHERE user_id=?").run(Date.now(), u.id);
