@@ -264,9 +264,10 @@ const ACC_ROLES = require('./moneyroles').TRANSFER_APPROVE;
 const SEE_ROLES = require('./moneyroles').TRANSFER_SEE;
 
 function clientPermsOk(u) {
-  let p = {};
-  try { p = JSON.parse(u.perms || '{}') || {}; } catch (e) { p = {}; }
-  return p.accounts === true || (p.member !== true && p.owner !== false);
+  // 2026-12-17: صلاحية واحدة للتطبيق كله (portal.permsOf) بدل نسخة محلية افتراضها «مسموح».
+  // القياس على قاعدة برود: الأربعة حسابات العملاء النشطين كلهم accounts=true أو owner — صفر تغيّر في الوصول.
+  const p = require('./portal').permsOf(u);
+  return p.accounts === true || p.owner === true;
 }
 function isClientParty(u) {
   try { const p = D.db.prepare('SELECT type FROM parties WHERE code=?').get(String(u.party || '')); return !!(p && String(p.type || '').startsWith('عميل')); } catch (e) { return false; }
@@ -342,4 +343,4 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   throw nf();
 }
 
-module.exports = { CHANNELS: DEFAULT_CHANNELS, channels, PENDING, PAID, REJECTED, CFG, route, numbers, pick, ensure, enabled, setEnabled, accounts, saveAccount, opInfo, nextRef, stateOf, create, mine, queue, get, receipt, confirm, reject };
+module.exports = { clientPermsOk, CHANNELS: DEFAULT_CHANNELS, channels, PENDING, PAID, REJECTED, CFG, route, numbers, pick, ensure, enabled, setEnabled, accounts, saveAccount, opInfo, nextRef, stateOf, create, mine, queue, get, receipt, confirm, reject };
