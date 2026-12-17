@@ -193,7 +193,9 @@ function serve(ctx) {
   const status = st.indexOf('down') >= 0 ? 'down' : (st.indexOf('warn') >= 0 ? 'degraded' : 'ok');
   const full = !!(ctx.url && ctx.url.searchParams.get('full') === '1' && ctx.adminOf && ctx.adminOf());
   const out = { ok: status !== 'down', status, ts: new Date(d.at).toISOString(), checks: {} };
-  for (const [k, v] of Object.entries(d.checks)) {
+  // Close the health result for non-staff requests.
+  if (!full && !(ctx.staffOf && ctx.staffOf())) delete out.checks;
+  for (const [k, v] of Object.entries(out.checks ? d.checks : {})) {
     if (full) { out.checks[k] = v; continue; }
     const slim = {}; for (const kk of PUBLIC_KEYS) if (kk in v) slim[kk] = v[kk];
     out.checks[k] = slim;
