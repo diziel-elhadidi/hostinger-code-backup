@@ -395,4 +395,19 @@ function convert(ctx, u, r, b) {
   return send(res, 200, { ok: true, offers: made });
 }
 const caps = (u) => READ.includes(u.role) ? { write: WRITE.includes(u.role) } : null;
-module.exports = { init, route, caps, lookup, priceGate, gateCheck, BRANDS, ST };
+// بند 492 (2026-12-17): حارس السعر اليدوي — ممنوع خصم تحت القاع إلا للتنفيذي أو المالك، وبسبب مكتوب بيتسجل في التدقيق
+const OVERRIDE_ROLES = ['executive'];
+function manualPriceGuard(q, price, u, reason) {
+  let r; try { r = gateCheck(q); } catch (e) { return { ok: true, code: 'GATE_ERROR', message: String((e && e.message) || e) }; }
+  const b = ((r && r.blocks) || []).filter((x) => ['BELOW_FLOOR', 'BELOW_FINAL', 'BELOW_ADMIN'].includes(x.code));
+  if (!b.length) return { ok: true };
+  const m = b[0];
+  const floor = m.floor_price != null ? m.floor_price : (m.min_price != null ? m.min_price : null);
+  const isOwner = (() => { try { return require('./backupx').ownerNames().includes(String((u && u.username) || '').toLowerCase()); } catch (e) { return false; } })();
+  if (!(isOwner || OVERRIDE_ROLES.includes(String((u && u.role) || '')))) {
+    return { ok: false, code: m.code, floor, message: 'السعر ' + price + ' تحت القاع ' + floor + (m.code === 'BELOW_FINAL' ? ' (قائمة نهائية — ممنوع خصم)' : '') + '. الخصم تحت القاع للتنفيذي أو المالك بس، وبسبب مكتوب.' };
+  }
+  if (String(reason || '').trim().length < 10) return { ok: false, code: 'REASON_REQUIRED', floor, message: 'خصم تحت القاع محتاج سبب مكتوب (10 أحرف على الأقل) يتسجل في التدقيق.' };
+  return { ok: true, override: true, code: m.code, floor };
+}
+module.exports = { init, route, caps, lookup, priceGate, gateCheck, manualPriceGuard, BRANDS, ST };
