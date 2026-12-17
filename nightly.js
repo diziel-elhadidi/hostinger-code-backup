@@ -4,7 +4,10 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'); const D = require('./db'), BX = require('./backupx'); const { encryptZip } = require('./zipaes');
 D.db.exec('CREATE TABLE IF NOT EXISTS backup_auto (id INTEGER PRIMARY KEY CHECK (id=1), enabled INTEGER NOT NULL DEFAULT 0, pw_enc TEXT, set_by TEXT, set_at TEXT, last_day TEXT, last_at TEXT, last_ok INTEGER, last_note TEXT)');
 for (const c of ['verify_ok INTEGER','verify_at TEXT','verify_note TEXT','last_success_at TEXT','last_tick_at TEXT','last_attempt_at TEXT']) { try { D.db.exec('ALTER TABLE backup_auto ADD COLUMN ' + c); } catch {} }
-const DAILY = 14, WEEKLY = 8, AUTO_RE = /^Diziel-backup-auto-(\d{4}-\d\d-\d\d)-\d{4}\.zip$/, KEYF = path.join(D.DATA_DIR, 'keys', 'bk.key');
+const DAILY = 14, WEEKLY = 8, AUTO_RE = /^Diziel-backup-auto-(\d{4}-\d\d-\d\d)-\d{4}\.zip$/;
+// بند 347 (2026-12-17): مفتاح ختم كلمة السر بقى برّه DATA_DIR (keyvault) — القراءة بتقع على القديم لحد الترحيل.
+const _KV = require('./keyvault'), _KEYR = _KV.resolveRead(D.DATA_DIR, 'bk.key', path.join('keys', 'bk.key'));
+const KEYF = _KEYR.path;
 function key() {   // مفتاح السيرفر: 32 بايت عشوائي في مجلد منفصل (keys) صلاحياته 700 وبعيد عن مجلد النسخ. مش بيتحط في env عشان تغيير env بيعمل Redeploy
   try { const k = fs.readFileSync(KEYF); if (k.length === 32) return k; } catch {}
   // firstinstall-exception (أمر main 09:32Z): التوليد مسموح فقط لما مفيش كلمة سر مخزنة (تثبيت أول).
