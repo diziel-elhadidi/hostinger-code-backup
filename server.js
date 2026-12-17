@@ -3380,6 +3380,19 @@ function servePreview(req, res, url, dir) {
   const T = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.mp4': 'video/mp4', '.webm': 'video/webm', '.pmtiles': 'application/octet-stream' };
   fs.readFile(f, (e, buf) => {
     if (e) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('404'); }
+    // بند (الموانع — متابعة لأمر main 2026-12-17 على privacy.html/account-deletion.html): نسخ /site-preview و/site-preview-v1
+    // للخصوصية وحذف الحساب كانت ملفات ثابتة قديمة فيها العنوان القديم ("٦٦ شارع جامعة الدول العربية") مطبوع حرفيًا،
+    // وبتتسلم للعامة من غير بوابة (pvExempt). نفس منطق الاستبدال الديناميكي بتاع الصفحات الحقيقية اتطبق هنا كمان.
+    if (/\/(privacy|account-deletion)\/index\.html$/.test(f)) {
+      try {
+        const addr = String((D.getSettings() || {}).company_address || '').trim();
+        let htm = buf.toString('utf8');
+        if (addr) htm = htm.replace(/__ADDR_BLOCK_OPEN__/g, '').replace(/__ADDR_BLOCK_CLOSE__/g, '').replace(/__ADDR__/g, addr);
+        else htm = htm.replace(/__ADDR_BLOCK_OPEN__[\s\S]*?__ADDR_BLOCK_CLOSE__/g, '').replace(/__ADDR__/g, '');
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        return res.end(htm);
+      } catch (e2) {}
+    }
     res.writeHead(200, { 'Content-Type': T[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(buf);
   });
