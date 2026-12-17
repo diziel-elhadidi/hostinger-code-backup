@@ -118,7 +118,7 @@ function defaults() {
       { n: 5, label: '٥ محاور', max_tons: 0, mult: 1, add: 0 }] },
     // 2026-12-17: موديل التكلفة الأرضية — كل معامل هنا بيتعدل من شاشة التسعير، مفيش رقم في الكود
     cost: { on: false, driver_in: true, per_km: [{ upto: null, rate: 0 }], per_trip: 0, per_ton: 0, truck_mult: {},
-      fuel: { l_per_100: {} }, driver: { per_day: 0, km_per_day: 350 }, maint: { per_1000km: 0 }, deprec: { per_km: 0 },
+      fuel: { l_per_100: {}, l_per_100_empty: 0, empty_factor: 0 }, driver: { per_day: 0, km_per_day: 350 }, maint: { per_1000km: 0 }, deprec: { per_km: 0 },
       toll: { per_km: 0, per_trip: 0 }, take_pct: 0, mult: 1, driver_pct: 0, src: '' },
     // 2026-12-17 (موديل محمد عبر main): الأسعار المقترحة للطن — صفوف قابلة للتعديل من الشاشة
     proposal: { tons: 40, jumbo_per_ton: 0, note: '', rows: [] },
@@ -257,7 +257,10 @@ function clean(b, bad) {
     const mt = (bd.maint && typeof bd.maint === 'object') ? bd.maint : (prev.maint || {});
     const dp = (bd.deprec && typeof bd.deprec === 'object') ? bd.deprec : (prev.deprec || {});
     const tl = (bd.toll && typeof bd.toll === 'object') ? bd.toll : (prev.toll || {});
-    out.cost.fuel = { l_per_100: l100 };
+    const fe = (cf && typeof cf === 'object') ? cf : {};
+    out.cost.fuel = { l_per_100: l100,
+      l_per_100_empty: n0(fe.l_per_100_empty, 'لتر/١٠٠كم فاضي', 0, 200),
+      empty_factor: n0(fe.empty_factor, 'معامل الرجوع الفاضي', 0, 2) };
     out.cost.driver = { per_day: n0(dr.per_day, 'يومية السواق', 0, 100000), km_per_day: n0(dr.km_per_day, 'كم في اليوم للسواق', 1, 2000, 350) };
     out.cost.maint = { per_1000km: n0(mt.per_1000km, 'صيانة لكل ١٠٠٠ كم', 0, 1000000) };
     out.cost.deprec = { per_km: n0(dp.per_km, 'إهلاك لكل كم', 0, 100000) };
@@ -382,23 +385,28 @@ function costFloor(cfg, o) {
   const km = Math.max(0, +o.km || 0), truck = String(o.truck || '');
   const diesel = +((cfg.fuel || {}).price) || 0;
   const l100 = +((((c.fuel || {}).l_per_100) || {})[truck]) || 0;
+  const l100e = +(((c.fuel || {}).l_per_100_empty) || 0);
+  const ef = Math.max(0, Math.min(2, +(((c.fuel || {}).empty_factor) || 0)));
   const fuel = r2(km * l100 / 100 * diesel);
+  const fuelEmpty = r2(km * l100e / 100 * diesel * ef);
   const kmDay = +((c.driver || {}).km_per_day) || 350;
   const days = Math.max(1, Math.ceil(km / kmDay));
   const perDay = +((c.driver || {}).per_day) || 0;
   const driver = r2(days * perDay);
-  const maint = r2(km / 1000 * (+((c.maint || {}).per_1000km) || 0));
-  const deprec = r2(km * (+((c.deprec || {}).per_km) || 0));
-  const toll = r2(km * (+((c.toll || {}).per_km) || 0) + (+((c.toll || {}).per_trip) || 0));
+  const _legs = 1 + ef;   // الرجوع الفاضي بيدفع نفس بنود الكيلومترات (صيانة/إهلاك/رسوم) على نفس المسافة
+  const maint = r2(km / 1000 * (+((c.maint || {}).per_1000km) || 0) * _legs);
+  const deprec = r2(km * (+((c.deprec || {}).per_km) || 0) * _legs);
+  const toll = r2((km * (+((c.toll || {}).per_km) || 0) + (+((c.toll || {}).per_trip) || 0)) * _legs);
   const fixed = r2(+(c.per_trip) || 0);
-  const direct = r2(fuel + driver + maint + deprec + toll + fixed);
+  const direct = r2(fuel + fuelEmpty + driver + maint + deprec + toll + fixed);
   const tp = Math.min(0.9, Math.max(0, +(c.take_pct) || 0));
   const mult = (+c.mult > 0) ? +c.mult : (tp > 0 ? +(1 / (1 - tp)).toFixed(4) : 1);   // معامل السعر النهائي (١٫٣٤١ = ١٫١٤ ÷ ٠٫٨٥)
   const floor = r2(direct * mult); const take = r2(floor - direct);
   const dpct = Math.min(0.9, Math.max(0, +(c.driver_pct) || 0));   // السواق نسبة من الناولون، بتتخصم من السعر مش من التكلفة
   const driverCut = r2(floor * dpct); const net = r2(floor - driverCut);
   const lines = [
-    { label: 'سولار', detail: `${km} كم × ${l100} لتر/١٠٠كم × ${diesel} ج`, value: fuel },
+    { label: 'سولار محمل', detail: `${km} كم × ${l100} لتر/١٠٠كم × ${diesel} ج`, value: fuel },
+    { label: 'سولار رجوع فاضي', detail: ef > 0 ? `${km} كم × ${l100e} لتر/١٠٠كم × ${diesel} ج × ${ef}` : 'مقفول', value: fuelEmpty },
     { label: 'سواق', detail: `${days} يوم × ${perDay} ج`, value: driver },
     { label: 'صيانة', detail: `${km} كم`, value: maint },
     { label: 'إهلاك', detail: `${km} كم`, value: deprec },
@@ -407,7 +415,7 @@ function costFloor(cfg, o) {
   if (mult !== 1) lines.push({ label: `× ${mult} (هامش + ضريبة)`, detail: '', value: floor });
   else lines.push({ label: `عمولة/إداري ${+(tp * 100).toFixed(1)}%`, detail: '', value: take });
   if (dpct > 0) lines.push({ label: `نصيب السواق ${+(dpct * 100).toFixed(1)}% من الناولون`, detail: 'بيتخصم من السعر', value: -driverCut });
-  return { on: true, km, truck, l100, diesel, days, lines, direct, take_pct: tp, mult, take, floor, driver_pct: dpct, driver_cut: driverCut, net,
+  return { on: true, km, truck, l100, l100e, empty_factor: ef, diesel, days, lines, direct, take_pct: tp, mult, take, floor, driver_pct: dpct, driver_cut: driverCut, net,
     per_km: km > 0 ? r2(floor / km) : null, per_ton: (+o.tons > 0) ? r2(floor / +o.tons) : null, missing: l100 > 0 ? [] : ['لتر/١٠٠كم للنوع ده'] };
 }
 
