@@ -335,12 +335,12 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
   }
   if (p[1] === 'heartbeat' && method === 'POST') {
     const want = hbToken();
-    if (!want) throw forbid('التوكن لسه ما اتولدش');
+    if (!want) throw forbid('لم يُولَّد التوكن بعد');
     const got = String(req.headers['x-aihq-token'] || '');
     if (!got || got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) throw forbid('توكن غير صحيح');
     const b = await readBody(req);
     const list = Array.isArray(b && b.agents) ? b.agents : [];
-    if (!list.length) throw bad('مفيش وكلاء في الطلب');
+    if (!list.length) throw bad('لا يوجد وكلاء في الطلب');
     const now = new Date().toISOString();
     const up = D.db.prepare("INSERT INTO agent_status(agent_key,name_ar,role,state,current_task,last_heartbeat,updated_by,updated_at,state_label) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(agent_key) DO UPDATE SET name_ar=excluded.name_ar, role=excluded.role, state=excluded.state, current_task=excluded.current_task, last_heartbeat=excluded.last_heartbeat, updated_by=excluded.updated_by, updated_at=excluded.updated_at, state_label=excluded.state_label");
     const delT = D.db.prepare('DELETE FROM agent_todos WHERE agent_key=?');
