@@ -43,16 +43,16 @@ function nextSeq() {
 // كل صف: [التاريخ، رقم الرسالة/المصدر، المصدر، مين قرر، نص القرار، التفاصيل، الأثر، المجال، الحالة، الباتش]
 const SEED = [
   ['2026-12-07', '71988657', 'محمد عبر تيليجرام + تقرير وكيل «وسطاء تأمين للسواقين»', 'محمد',
-    'شراكة مع وسيط تأمين مرخّص — مش تأسيس وساطة تأمين',
+    'شراكة مع وسيط تأمين مرخَّص — لا تأسيس وساطة تأمين',
     'الرد الحرفي: «نعرضه لو نقدر ايه يمنعنا». العرض مسموح تحت ترخيص وسيط مرخّص بعقد بيسمينا قناة تسويق وتوزيع، والوسيط هو اللي بيعقد البوليصة. ممنوع علينا لوحدنا: تحصيل أقساط في حسابنا، إعطاء نصيحة تأمينية، أو تسمية نفسنا وسيط.',
     'مسار التأمين بقى «عرض تحت ترخيص غيرنا»؛ أي تحصيل لازم يروح للوسيط أو شركة التأمين', 'التأمين', 'شغال عليه', ''],
   ['2026-12-07', '72003845', 'محمد عبر تيليجرام', 'محمد',
-    'حساب Google Play Console شركة على نفس الإيميل (مش فردي)',
-    'الرد الحرفي: «حسابنا شركة ع نفس الايميل». ومعاه D-U-N-S وعندنا تطبيق مرفوع قبل كده باسم «diziel app» — لازم الرفع بنفس مفتاح الرفع القديم.',
+    'حساب Google Play Console شركة على البريد نفسه (لا فردي)',
+    'الرد الحرفي: «حسابنا شركة ع نفس الايميل». ومعه D-U-N-S، ولدينا تطبيق مرفوع من قبل باسم «diziel app» — ويجب الرفع بمفتاح الرفع القديم نفسه.',
     'الرفع على جوجل بحساب شركة + D-U-N-S؛ مسار الحساب الفردي (12 تيستر × 14 يوم) مالوش لازمة', 'التطبيقات', 'شغال عليه', ''],
   ['2026-12-07', 'بدون رقم محفوظ (قرار محمد عبر Main)', 'محمد عبر Main', 'محمد',
-    'مستندات السواقين (مخدرات / فيش / تصريح دخول / تأشيرة) اختيارية مش شرط للرحلة',
-    'كل مستند مكتوب جانبه «(اختياري)» في شاشة الموظفين وشاشة السواق، ومكتوب للسواق إنها مش هتأخر رحلته لو ناقصة.',
+    'مستندات السائقين (مخدرات / فيش / تصريح دخول / تأشيرة) اختيارية وليست شرطًا للرحلة',
+    'كل مستند مكتوب بجواره «(اختياري)» في شاشة الموظفين وشاشة السائقين، ومكتوب للسائق إنها لن تؤخر رحلته إن كانت ناقصة.',
     'شاشة مستندات السواقين اتبنت على التيست: عمود لكل مستند + كارت «مستنداتي (اختيارية)»', 'التشغيل', 'اتنفذ', 'v=1cccdcdf6d'],
   ['2026-12-07', 'بدون رقم محفوظ (قرار محمد عبر Main)', 'محمد عبر Main', 'محمد',
     'الدارك مود إجباري على كل شاشات النظام (الفاتح مرفوض)',
@@ -68,11 +68,11 @@ const SEED = [
     'قايمة الوسطاء المرشحين للشراكة بتتفلتر على السجل الرسمي قبل أي كلام تجاري', 'التأمين', 'شغال عليه', ''],
   ['2026-12-07', '72012420', 'محمد عبر تيليجرام', 'محمد',
     'كل قرار وكل مهمة لازم معاها توثيق مسحوب من الشغل الفعلي (ملف / لينك / لقطة / رقم عملية)',
-    'الرد الحرفي: «واعمل توثيق هناك مسحوب بعد ماتتنفذ المهمه أو القرار». التوثيق بيتعلّق على القرار أول ما المهمة تتقفل، مش نص مكتوب بالإيد.',
+    'الرد الحرفي: «واعمل توثيق هناك مسحوب بعد ماتتنفذ المهمه أو القرار». والتوثيق يُعلَّق على القرار أول ما تُقفل المهمة، لا نص مكتوب باليد.',
     'عمود توثيق في الشاشة: عدد الأدلة + «ناقص» بالأحمر لو القرار اتنفذ ومفيش دليل', 'الحوكمة', 'اتنفذ', ''],
   ['2026-12-07', '72013217', 'محمد عبر تيليجرام', 'محمد',
     'كل قرار له رقم متسلسل (DEC-001…) وحالة: مفتوح / شغال عليه / اتنفذ / ملغي',
-    'الرد الحرفي: «يعني القرار ياخد رقم ونعرفه حالته». ولو القرار محتاج تنفيذ بيتحول لمهمة مربوطة برقم القرار.',
+    'الرد الحرفي: «يعني القرار ياخد رقم ونعرفه حالته». وإن كان القرار يحتاج تنفيذًا تحوّل إلى مهمة مرتبطة برقم القرار.',
     'أرقام DEC على كل القرارات (بما فيها الـ141 القديمة) + تحويل القرار لمهمة من نفس الشاشة', 'الحوكمة', 'اتنفذ', ''],
   ['2026-12-07', '72023729', 'محمد عبر تيليجرام', 'محمد',
     'طبقة فحص: أي حاجة غلط أو غير مؤكدة أو حساب مش مربوط تتعلم أحمر بسبب واحد قصير + عدّاد فوق الشاشة',
@@ -82,7 +82,7 @@ const SEED = [
 
 // توثيق حقيقي للقرارات اللي اتنفذت (بيتعلق مرة واحدة لكل قرار)
 const SEED_PROOFS = {
-  'مستندات السواقين (مخدرات / فيش / تصريح دخول / تأشيرة) اختيارية مش شرط للرحلة': [
+  'مستندات السائقين (مخدرات / فيش / تصريح دخول / تأشيرة) اختيارية وليست شرطًا للرحلة': [
     ['link', 'شاشة مستندات السواقين على التيست', 'https://test.diziel.app/staff/#/driverdocs', ''],
     ['note', 'تقرير وكيل الرفع: v=1cccdcdf6d — 5 تعديلات بالـanchor + باك أب قبل التعديل + node --check نضيف', '', 'تقرير وكيل الرفع على تيليجرام (10:10)'],
   ],
@@ -144,23 +144,23 @@ const RULES = [
     sql: "SELECT d.code AS ref, substr(d.title,1,110) AS label FROM sys_decisions d WHERE d.lifecycle='اتنفذ' AND NOT EXISTS(SELECT 1 FROM dec_proofs p WHERE p.dec_code=d.code) ORDER BY d.id DESC",
   },
   {
-    key: 'dec_unconfirmed', name: 'قرار مصدره مش موثق', tbl: 'sys_decisions', field: 'msg_no',
-    cond: "msg_no فاضي أو مكتوب فيه «بدون رقم» / «غير محفوظ»", reason: 'غير مؤكد',
+    key: 'dec_unconfirmed', name: 'قرار مصدره غير موثَّق', tbl: 'sys_decisions', field: 'msg_no',
+    cond: "msg_no فارغ أو مكتوب فيه «بدون رقم» / «غير محفوظ»", reason: 'غير مؤكد',
     sql: "SELECT code AS ref, substr(title,1,110) AS label FROM sys_decisions WHERE msg_no IS NULL OR trim(msg_no)='' OR msg_no LIKE '%بدون%' OR msg_no LIKE '%غير محفوظ%' OR msg_no LIKE '%لا يوجد%' OR msg_no LIKE '%يُراجع%' OR msg_no LIKE '%ي راجع%' ORDER BY id DESC",
   },
   {
     key: 'task_no_account', name: 'مهمة مسندة لكود موظف من غير حساب دخول', tbl: 'tasks', field: 'assignee',
-    cond: 'tasks.assignee فيه كود موظف ومفيش مستخدم نشط مربوط بنفس الكود', reason: 'الحساب مش مربوط',
+    cond: 'tasks.assignee فيه كود موظف ومفيش مستخدم نشط مربوط بنفس الكود', reason: 'الحساب غير مرتبط',
     sql: "SELECT t.code AS ref, substr(t.title,1,80) || ' — ' || t.assignee AS label FROM tasks t WHERE coalesce(t.assignee,'')<>'' AND NOT EXISTS(SELECT 1 FROM users u WHERE u.employee=t.assignee AND u.active=1) ORDER BY t.id DESC",
   },
   {
-    key: 'money_unlinked', name: 'قيد أو مصروف مش مربوط بشغل', tbl: 'expenses / ledger', field: 'truck / ref_no / party / operation',
-    cond: 'مصروف من غير شاحنة ولا رقم مرجع، أو قيد من غير طرف ولا رحلة', reason: 'الحساب مش مربوط بالشغل',
+    key: 'money_unlinked', name: 'قيد أو مصروف غير مرتبط بعمل', tbl: 'expenses / ledger', field: 'truck / ref_no / party / operation',
+    cond: 'مصروف من غير شاحنة ولا رقم مرجع، أو قيد من غير طرف ولا رحلة', reason: 'الحساب غير مرتبط بالعمل',
     sql: "SELECT 'EXP ' || code AS ref, substr(coalesce(details,category,''),1,80) AS label FROM expenses WHERE coalesce(truck,'')='' AND coalesce(ref_no,'')='' UNION ALL SELECT 'TX ' || code, coalesce(type,'') || ' ' || coalesce(net,'') FROM ledger WHERE coalesce(party,'')='' AND coalesce(operation,'')=''",
   },
   {
-    key: 'broken_ref', name: 'مرجع مكسور (بيشاور على سجل مش موجود)', tbl: 'tasks / ledger / drivers / trucks / offers', field: 'party / operation / supplier / client',
-    cond: 'الحقل فيه كود ومفيش صف مطابق في الجدول الأصلي', reason: 'مرجع مكسور',
+    key: 'broken_ref', name: 'مرجع مكسور (يشير إلى سجل غير موجود)', tbl: 'tasks / ledger / drivers / trucks / offers', field: 'party / operation / supplier / client',
+    cond: 'الحقل فيه كود ولا يوجد صف مطابق في الجدول الأصلي', reason: 'مرجع مكسور',
     sql: "SELECT 'مهمة ' || t.code AS ref, 'العميل ' || t.party AS label FROM tasks t WHERE coalesce(t.party,'')<>'' AND NOT EXISTS(SELECT 1 FROM parties p WHERE p.code=t.party) UNION ALL SELECT 'مهمة ' || t.code, 'الرحلة ' || t.operation FROM tasks t WHERE coalesce(t.operation,'')<>'' AND NOT EXISTS(SELECT 1 FROM operations o WHERE o.code=t.operation) UNION ALL SELECT 'قيد ' || l.code, 'الطرف ' || l.party FROM ledger l WHERE coalesce(l.party,'')<>'' AND NOT EXISTS(SELECT 1 FROM parties p WHERE p.code=l.party) UNION ALL SELECT 'سواق ' || d.code, 'المورد ' || d.supplier FROM drivers d WHERE coalesce(d.supplier,'')<>'' AND NOT EXISTS(SELECT 1 FROM parties p WHERE p.code=d.supplier) UNION ALL SELECT 'شاحنة ' || t.code, 'المورد ' || t.supplier FROM trucks t WHERE coalesce(t.supplier,'')<>'' AND NOT EXISTS(SELECT 1 FROM parties p WHERE p.code=t.supplier) UNION ALL SELECT 'عرض ' || o.code, 'العميل ' || o.client FROM offers o WHERE coalesce(o.client,'')<>'' AND NOT EXISTS(SELECT 1 FROM parties p WHERE p.code=o.client) UNION ALL SELECT 'بند مهمة ' || x.task_code, 'القرار ' || x.dec_code FROM dec_tasks x WHERE NOT EXISTS(SELECT 1 FROM tasks t WHERE t.code=x.task_code)",
   },
 ];

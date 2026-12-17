@@ -522,9 +522,9 @@ function pendingApproval(e, code, patch, user, st, fields) {
 }
 function applyApproved(id, approver) {
   const r = db.prepare('SELECT * FROM edit_approvals WHERE id=?').get(Number(id));
-  if (!r) { const er = new Error('طلب الموافقة مش موجود'); er.status = 404; throw er; }
+  if (!r) { const er = new Error('طلب الموافقة غير موجود'); er.status = 404; throw er; }
   if (String(r.status) !== 'معلق') { const er = new Error('الطلب مش معلق (الحالة: ' + r.status + ')'); er.status = 409; throw er; }
-  if (String(r.user) === String(approver)) { const er = new Error('الموافقة لازم من مستخدم تاني غير اللي طلب التعديل'); er.status = 403; throw er; }
+  if (String(r.user) === String(approver)) { const er = new Error('الموافقة يجب أن تكون من مستخدم آخر غير من طلب التعديل'); er.status = 403; throw er; }
   const patch = JSON.parse(r.patch_json || '{}');
   db.prepare('UPDATE edit_approvals SET status=?, approved_by=?, approved_at=? WHERE id=?').run('معتمد', approver, now(), Number(id));
   const st = (() => { try { return reqCtx.getStore(); } catch (err) { return null; } })();
@@ -613,7 +613,7 @@ function update(e, code, patch, user) {
       if (!_st0.approved_by) {
         const gs = getSettings() || {}; const pctThr = Number(gs.edit_approval_pct || 5), amtThr = Number(gs.edit_approval_amount || 50000);
         const bad = chMoney.filter(k => { const b = Number(row[k]), a = Number(patch[k]); if (!isFinite(a)) return false; if (!isFinite(b) || b === 0) return Math.abs(a) >= amtThr; return (Math.abs((a - b) / b) * 100) > pctThr || Math.abs(a - b) >= amtThr; });
-        if (bad.length) { const q = { e: e, code: code, patch: patch, user: user, st: _st0, fields: bad }; let id = null; if (_txDepth > 0) { _pendingQ.push(q); } else { id = pendingApproval(e, code, patch, user, _st0, bad); } const er = new Error('التعديل ده محتاج موافقة مستخدم تاني قبل التطبيق (فرق أكبر من ' + pctThr + '% أو ' + amtThr + '). الطلب رقم ' + id + ' مستني موافقة.'); er.status = 409; er.extra = { need_four_eyes: true, approval_id: id, fields: bad }; throw er; }
+        if (bad.length) { const q = { e: e, code: code, patch: patch, user: user, st: _st0, fields: bad }; let id = null; if (_txDepth > 0) { _pendingQ.push(q); } else { id = pendingApproval(e, code, patch, user, _st0, bad); } const er = new Error('هذا التعديل يحتاج موافقة مستخدم آخر قبل التطبيق (فرق أكبر من ' + pctThr + '% أو ' + amtThr + '). الطلب رقم ' + id + ' مستني موافقة.'); er.status = 409; er.extra = { need_four_eyes: true, approval_id: id, fields: bad }; throw er; }
       }
     } }
   const sets = keys.map(k => `"${k}"=?`).join(',') + ',updated_at=?,updated_by=?';

@@ -64,12 +64,12 @@ function evaluate(clientCode, value, opts) {
   // بيع كاش/عند التسليم: مفيش ائتمان، السقف مش بيمنعه
   if (terms === 'cash') {
     return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: false, terms,
-      msg: 'العميل ' + (p.name || clientCode) + ' بيدفع ' + String((opts && opts.payTerms) || '') + ' — مفيش ائتمان على الطلب ده.', status: p.credit_status || null };
+      msg: 'العميل ' + (p.name || clientCode) + ' بيدفع ' + String((opts && opts.payTerms) || '') + ' — لا يوجد ائتمان على هذا الطلب.', status: p.credit_status || null };
   }
   // الحد > 0: اسمح لحد الحد. الحد = 0 (أو مش متسجل): ممنوع أي بيع بالأجل.
   const over = limit > 0 ? after > limit : order > 0;
   const msg = limit > 0
-    ? 'العميل ' + (p.name || clientCode) + ' بعده الالتزام ده هيبقى عليه ' + after.toLocaleString('en-US') + ' على حد ائتمان ' + limit.toLocaleString('en-US') + ' (×' + (Math.round(after / limit * 100) / 100) + ').'
+    ? 'العميل ' + (p.name || clientCode) + ' بعده سيصبح هذا الالتزام عليه ' + after.toLocaleString('en-US') + ' على حد ائتمان ' + limit.toLocaleString('en-US') + ' (×' + (Math.round(after / limit * 100) / 100) + ').'
     : 'حد ائتمان العميل ' + (p.name || clientCode) + ' صفر — البيع بالأجل ممنوع. وثّق بياناته وقيّمه وارفع حده الأول، أو خلّي الدفع كاش/عند التسليم.';
   return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over, msg, terms, status: p.credit_status || null };
 }

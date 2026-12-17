@@ -11,7 +11,7 @@ const DEFAULT_TERMS = [
   { id: 'permits', title: 'التصاريح', text: 'تصاريح الحمولة والنقل الثقيل وتصاريح الجهات المستلمة على العميل، وتصاريح الشاحنة والسائق على الشركة.' },
   { id: 'fines', title: 'الغرامات والمخالفات', text: 'ما نشأ عن البضاعة أو مستنداتها أو بيانات العميل على العميل، وما نشأ عن الشاحنة أو السائق على الشركة.' },
   { id: 'pay', title: 'السداد', text: 'السداد بالطريقة والمدة المتفق عليها في هذا العقد، والتأخير عن المدة يستوجب إيقاف الخدمة بعد إشعار كتابي.' },
-  { id: 'clientdata', title: 'صحة البيانات', text: 'وصف البضاعة والوزن والكمية والوجهة وبيانات المستلم، وأي غلط فيها مسؤوليته.' },
+  { id: 'clientdata', title: 'صحة البيانات', text: 'وصف البضاعة والوزن والكمية والوجهة وبيانات المستلم، وأي خطأ فيها مسؤولية العميل.' },
   { id: 'packing', title: 'التعبئة والتغليف', text: 'البضاعة تُسلَّم معبأة ومعلّمة بما يناسب النقل، والشركة غير مسؤولة عن تلف ناتج عن سوء التعبئة.' },
   { id: 'prohibited', title: 'البضاعة الممنوعة', text: 'يُحظر أي بضاعة محظورة أو خطرة أو قابلة للاشتعال إلا بتصريح كتابي، والعميل مسؤول قانونيًا وماليًا عنها.' },
   { id: 'docs', title: 'المستندات', text: 'الفواتير وبوليصة التسليم وتصاريح الجهة المستلمة تُوفَّر قبل التحميل.' },
@@ -74,7 +74,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
       if (!name) throw bad('اسم القالب مطلوب');
       const terms = Array.isArray(b.terms) ? b.terms : [];
       const clean = terms.slice(0, 60).map((x, i) => ({ id: clip(x.id, 40) || ('c' + (i + 1)), title: clip(x.title, 160), text: clip(x.text, 2000) })).filter((x) => x.title && x.text);
-      if (!clean.length) throw bad('القالب لازم يكون فيه بند واحد على الأقل بعنوان ونص');
+      if (!clean.length) throw bad('يجب أن يحتوي القالب على بند واحد على الأقل بعنوان ونص');
       const active = b.active === 0 || b.active === false ? 0 : 1;
       const note = clip(b.note, 300) || null;
       const id = b.id ? Math.trunc(+b.id) : null;
@@ -105,7 +105,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     try { votes = JSON.parse(c.clause_votes || '[]') || []; } catch (e) { votes = []; }
     const it = votes.find((x) => String(x.id) === cid);
     if (!it) throw nf('البند غير موجود في العقد');
-    if (it.status !== 'pending') throw bad('البند ده اتحسم بالفعل');
+    if (it.status !== 'pending') throw bad('هذا البند حُسم بالفعل');
     it.status = action === 'accept' ? 'accepted' : 'rejected';
     it.admin_reason = reason;
     it.admin_at = D.now();

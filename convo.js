@@ -83,8 +83,8 @@ function seed(username) {
     ['user', 'text', 'اعرض عليّ شكل المحادثة والقرارات على تيست.', null],
     ['assistant', 'reply', 'صارت الشاشة على تيست: الشريط أعلاه بالـ١٢ قسمًا، والفقاعات، وبطاقة القرار، والإثبات. والردود هنا عيّنة — والمساعد غير موصول بعد.', { quote: 'اعرض عليّ شكل المحادثة والقرارات على تيست', reaction: '❤' }],
     ['assistant', 'decision', '', { code: DECISION, state: 'مفتوح', title: 'شاشة المحادثة والقرارات على تيست — الشريط بالـ١٢ قسم، والظهور من can()' }],
-    ['assistant', 'proof', 'الإثبات بيتسجل لما تنفّذ حاجة.', {}],
-    ['user', 'text', 'تمام، سيبها كده لحد ما أوصّل المساعد.', null]
+    ['assistant', 'proof', 'يُسجَّل الإثبات عندما تنفّذ شيئًا.', {}],
+    ['user', 'text', 'حسنًا، اتركها كذلك حتى أوصل المساعد.', null]
   ];
   const ins = D.db.prepare('INSERT INTO convo_msg(username,side,kind,body,meta,source,created_at) VALUES(?,?,?,?,?,?,?)');
   rows.forEach((r, i) => ins.run(username, r[0], r[1], r[2], r[3] ? JSON.stringify(r[3]) : null, 'seed', iso(now - (rows.length - i) * 60000)));
@@ -124,7 +124,7 @@ function status() {
   const p = provider();
   return { configured: p.configured, provider: p.configured ? p.name : null, model: p.model || null, source: p.from, ready: p.configured && !!p.model, decision: 'EX-000061' };
 }
-const SAMPLE_PREFIX = 'دي عيّنة. المساعد مستني مفتاح المزوّد — أول ما يتحط، الردود تيجي من المزوّد نفسه حرف ورا حرف. ';
+const SAMPLE_PREFIX = 'هذه عيّنة. والمساعد في انتظار مفتاح المزوّد — وأول ما يُضاف تأتي الردود من المزوّد نفسه حرفًا بعد حرف. ';
 function sseHead(res) {
   res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
 }

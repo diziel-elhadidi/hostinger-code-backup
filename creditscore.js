@@ -34,24 +34,24 @@ function facts(code) {
 function score(f, answers) {
   const items = []; const add = (l, got, max, why) => items.push({ l, got, max, why });
   const cls = String(f.p.tax_class || '');
-  add('الرقم القومي أو السجل التجاري', f.identity ? 5 : 0, 5, f.identity ? 'متسجل' : 'مش متسجل');
-  add('رقم التسجيل الضريبي', f.taxNo ? 5 : 0, 5, f.taxNo ? 'متسجل' : 'مش متسجل');
+  add('الرقم القومي أو السجل التجاري', f.identity ? 5 : 0, 5, f.identity ? 'متسجل' : 'غير مسجَّل');
+  add('رقم التسجيل الضريبي', f.taxNo ? 5 : 0, 5, f.taxNo ? 'متسجل' : 'غير مسجَّل');
   add('شكل الكيان', cls === 'شركة' ? 5 : cls ? 3 : 0, 5, cls || 'مش محدد');
   add('مدة التعامل', f.months >= 24 ? 10 : f.months >= 12 ? 7 : f.months >= 6 ? 4 : 0, 10, f.months + ' شهر');
   add('النقلات المنفذة', f.trips >= 50 ? 15 : f.trips >= 20 ? 11 : f.trips >= 5 ? 7 : f.trips >= 1 ? 3 : 0, 15, f.trips + ' نقلة');
-  add('انتظام السداد', f.lateBand === 'none' ? 25 : f.lateBand === '<30' ? 12 : 0, 25, f.lateBand === 'none' ? 'مفيش متأخرات' : 'متأخرات ' + f.overdue.toLocaleString('en-US') + ' (' + f.lateBand + ' يوم)');
+  add('انتظام السداد', f.lateBand === 'none' ? 25 : f.lateBand === '<30' ? 12 : 0, 25, f.lateBand === 'none' ? 'لا توجد متأخرات' : 'متأخرات ' + f.overdue.toLocaleString('en-US') + ' (' + f.lateBand + ' يوم)');
   const missing = [];
   for (const q of QUESTIONS) {
     const o = q.opts.find((x) => x[0] === (answers || {})[q.k]);
     if (!o) missing.push(q.l);
-    add(q.l, o ? o[2] : 0, Math.max(...q.opts.map((x) => x[2])), o ? o[1] : 'لسه ما اتجاوبش');
+    add(q.l, o ? o[2] : 0, Math.max(...q.opts.map((x) => x[2])), o ? o[1] : 'لم يُجَب بعد');
   }
   const total = items.reduce((s, i) => s + i.got, 0);
   const grade = GRADES.find((g) => total >= g.min);
   const stops = [];
-  if (!f.identity) stops.push('مفيش رقم قومي أو سجل تجاري');
-  if (!f.trips) stops.push('عميل جديد: مفيش ولا نقلة منفذة');
-  if (!f.monthly) stops.push('مفيش تحصيل في آخر ٦ شهور');
+  if (!f.identity) stops.push('لا يوجد رقم قومي أو سجل تجاري');
+  if (!f.trips) stops.push('عميل جديد: لا نقلة منفَّذة بعد');
+  if (!f.monthly) stops.push('لا يوجد تحصيل في آخر ٦ شهور');
   if (f.lateBand === '90+') stops.push('متأخرات أكتر من ٩٠ يوم');
   if ((answers || {}).iscore === 'bad') stops.push('استعلام I-Score ضعيف');
   let limit = stops.length || missing.length ? 0 : Math.floor((grade.factor * f.monthly) / 1000) * 1000;
