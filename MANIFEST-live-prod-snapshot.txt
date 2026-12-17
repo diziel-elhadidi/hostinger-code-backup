@@ -1,0 +1,11 @@
+# بصمة ملفات شاشة الداشبورد كما هي على برود — 2026-12-17T13:50:19Z
+65024d8d42c39e46c076649cbb1648588e8f9e5f7574a6bbd91ba9603b8390c9   164 سطر   12005 بايت  2026-12-17 07:38:07  dash.js
+396c0f317b91fb91fc741086e82d0362f3eacbca3a3d37801ec27305b53ab666    60 سطر    3754 بايت  2026-12-17 07:38:07  dashgate.js
+610a5742f05a571bd6f1fc110ac04dabf52a99b8cb9c5128a60a735c03e4617e   147 سطر   11980 بايت  2026-12-12 08:44:55  private/dash.html
+51264c30884f4143bb6fe040b35012c41aedb36b65c8fad8f6150a8becc063f8    73 سطر    5494 بايت  2026-12-12 08:44:55  private/dash-decisions.html
+
+# مسارات السيرفر اللي بتستخدمهم (server.js)
+2052:    if (p[1] === 'now' && method === 'POST') return send(res, 200, await require('./backup-now').handle(u.username,
+3171:  if (req.method === 'GET' && (cleanPth === '/dashboard' || cleanPth === '/dashboard/external')) {   // 2026-12-11:
+3172:    const du = getUser(req); const fp = path.join(__dirname, 'private', 'dash.html');
+3212:  { const PRIV_PAGES = { '/changelog.html': 1, '/docs.html': 1, '/today-mock.html': 1, '/today-mock-en.html': 1, '/
