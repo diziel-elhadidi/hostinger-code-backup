@@ -44,6 +44,8 @@ check "بند 437: تحقق الهاشات الثلاثي في ops-tools/deploy.
 check "بند 438/439: صفوف p54h18/p54h19 موثّقة في sysdec.js" 1 "$([ "$(grep -c "بند 438/439" sysdec.js)" -ge 1 ] && echo 1 || echo 0)"
 check "بند 448: ترقيم باتشات الترجمة موثّق في sysdec.js" 1 "$([ "$(grep -c "بند 448" sysdec.js)" -ge 1 ] && echo 1 || echo 0)"
 check "بند 448: نفس التوثيق في public/app.js جنب p54h22" 1 "$([ "$(grep -c "بند 448" public/app.js)" -ge 1 ] && echo 1 || echo 0)"
+check "بند 123: _emgOK + شريط تنبيهات أمان (sec-alerts) موثقين" 1 "$([ "$(grep -c "بند 123" server.js)" -ge 2 ] && [ "$(grep -c "sec-alerts" server.js)" -ge 1 ] && echo 1 || echo 0)"
+check "بند 150: استثناء المالك بس (_isOwner/_highNoEmail) في server.js" 1 "$([ "$(grep -c "بند 150" server.js)" -ge 1 ] && [ "$(grep -c "_highNoEmail" server.js)" -ge 1 ] && echo 1 || echo 0)"
 
 echo "== node -c على كل الملفات المعدّلة/الجديدة =="
 for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js; do
