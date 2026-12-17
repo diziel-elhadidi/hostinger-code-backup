@@ -75,4 +75,8 @@ function isUnknown(u) {
   if (isReviewer(v)) return false;
   return !KNOWN.has(clean(v.role_full || '')) && !KNOWN.has(clean(v.role || ''));
 }
-module.exports = { normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown };
+// 2026-12-17: role_full مش عمود في users — بيتحسب في view(). أي قراءة مباشرة
+// بترجع undefined وتفشل بصمت. الدالة دي المصدر الوحيد للقراءة.
+const fullRole = (u) => String((u && (u.role_full || u.role)) || '');
+
+module.exports = { fullRole, normalizeRole, view, hasRole, clean, BASE, LEAD, ALIAS, EXT, NAMED, KNOWN, isKnown, isReviewer, isUnknown };

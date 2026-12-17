@@ -24,8 +24,8 @@ const CLOSED = ['تم الحل', 'مغلق بدون حل'];
 D.db.exec(`CREATE TABLE IF NOT EXISTS suggestions (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, date TEXT, party TEXT, party_name TEXT,
   kind TEXT, title TEXT, details TEXT, status TEXT, owner TEXT, response TEXT, responded_at TEXT, created_by TEXT, created_at TEXT, updated_at TEXT)`);
 
-const isStaff = (u) => !!u && (STAFF.includes(u.role) || MGR_FULL.includes(u.role_full));
-const isBoss = (u) => !!u && (u.role === 'admin' || u.role === 'executive' || u.role_full === 'acc_mgr' || u.role_full === 'ops_mgr');
+const isStaff = (u) => !!u && (STAFF.includes(u.role) || MGR_FULL.includes(require('./roles').fullRole(u)));
+const isBoss = (u) => !!u && (u.role === 'admin' || u.role === 'executive' || require('./roles').fullRole(u) === 'acc_mgr' || require('./roles').fullRole(u) === 'ops_mgr');
 const who = (u) => (u && (u.name || u.username)) || '';
 const day = (d) => String(d || '').slice(0, 10);
 function daysSince(d, today) {
