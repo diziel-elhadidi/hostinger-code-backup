@@ -190,7 +190,9 @@ const ckNameFor = (uid) => { const r = D.db.prepare('SELECT role FROM users WHER
 const fails = new Map();
 const rateMap = new Map();   // مفتاح → { n, t } نافذة دقيقة
 function rateHit(k, max) { const now = Date.now(); let r = rateMap.get(k); if (!r || now - r.t >= 60000) { r = { n: 0, t: now }; rateMap.set(k, r); if (rateMap.size > 5000) for (const [kk, v] of rateMap) if (now - v.t >= 60000) rateMap.delete(kk); } r.n++; return r.n > max; }
-const failed = (k, max) => { const r = fails.get(k); return !!r && r.n >= max && Date.now() - r.t < 15 * 60000; };
+// main 2026-12-17: نافذة القفل بقت ساعة بدل 15 دقيقة (نمط 8 محاولات/ساعة يتقفل؛ المحاولة كل 30 دقيقة كانت بتهرب من العدّاد).
+const FAIL_WINDOW_MS = 60 * 60000;
+const failed = (k, max) => { const r = fails.get(k); return !!r && r.n >= max && Date.now() - r.t < FAIL_WINDOW_MS; };
 // 2026-12-15 (قرار محمد): مصر ورا CGNAT — آلاف على نفس الـIP. ٦٠ كان بيقفل شبكة كاملة.
 const IP_FAIL_MAX = 200;   // حد الـIP لوحده في ١٥ دقيقة
 function throttled(ip, un) { return failed(ip + '|' + un, 8) || failed(ip, IP_FAIL_MAX); }
@@ -203,7 +205,9 @@ function note429(ip, un, why) {
     fs2.appendFileSync(f, JSON.stringify({ at: new Date().toISOString(), why, user: String(un || '').slice(0, 40), ip_fails: a.n || 0, user_fails: u.n || 0 }) + '\n');
   } catch (e) {}
 }
-function noteFail(ip, un) { for (const k of [ip + '|' + un, ip]) { const r = fails.get(k) || { n: 0, t: 0 }; if (Date.now() - r.t > 15 * 60000) r.n = 0; r.n++; r.t = Date.now(); fails.set(k, r); } if (fails.size > 5000) for (const [k, v] of fails) if (Date.now() - v.t > 15 * 60000) fails.delete(k); }
+function noteFail(ip, un) { for (const k of [ip + '|' + un, ip]) { const r = fails.get(k) || { n: 0, t: 0 }; if (Date.now() - r.t > FAIL_WINDOW_MS) r.n = 0; r.n++; r.t = Date.now(); fails.set(k, r); } if (fails.size > 5000) for (const [k, v] of fails) if (Date.now() - v.t > FAIL_WINDOW_MS) fails.delete(k); }
+// main 2026-12-17: نسجّل UA والمسار والمنطقة على المحاولة الفاشلة كمان، مش على النجاح بس.
+function failDetail(req, reason) { const h = (req && req.headers) || {}; return { reason, ua: String(h['user-agent'] || '').slice(0, 200), path: '/api/login', area: String(h['x-app-area'] || '').slice(0, 20) }; }
 
 // ---------- field-level visibility / validation ----------
 const SC = require('./scope'); const HR = require('./hr');
@@ -1406,20 +1410,20 @@ async function apiInner(req, res, url) {
   }
   if (p[0] === 'pwreset') {   // «نسيت كلمة المرور» (51997966): عام، بلا جلسة. يرجّع نفس الرد دايمًا (ممنوع تسريب وجود الحساب).
     const PWR = require('./pwreset');
-    if (p[1] === 'request' && method === 'POST') { const b = await readBody(req); const key = String(b.key || '').trim().slice(0, 120); if (throttled(ip, 'pwr:' + key)) throw new HttpErr(429, 'محاولات كثيرة، حاول بعد 15 دقيقة'); const r = await PWR.request(key); return send(res, 200, r); }
+    if (p[1] === 'request' && method === 'POST') { const b = await readBody(req); const key = String(b.key || '').trim().slice(0, 120); if (throttled(ip, 'pwr:' + key)) throw new HttpErr(429, 'محاولات كثيرة، حاول بعد ساعة'); const r = await PWR.request(key); return send(res, 200, r); }
     if (p[1] === 'email-request' && method === 'POST') {   // D8: «ضيف إيميل» للحساب اللي مالوش إيميل — بيتسجل طلب وبيوصل إشعار للإدارة
-      const b = await readBody(req); const key = String(b.key || '').trim().slice(0, 40); if (throttled(ip, 'pwe:' + key)) throw new HttpErr(429, 'محاولات كثيرة، حاول بعد 15 دقيقة');
+      const b = await readBody(req); const key = String(b.key || '').trim().slice(0, 40); if (throttled(ip, 'pwe:' + key)) throw new HttpErr(429, 'محاولات كثيرة، حاول بعد ساعة');
       const r = await PWR.emailRequest(key, b.email, ip);
       if (r && r.notify_admins) { try { NT.safe(() => NT.notify(NT.staffExact(['admin', 'executive']), { title: 'طلب إضافة إيميل لحساب', body: `${r.username} طلب إضافة ${r.email} عشان يسترجع كلمة المرور. ضيفه من شاشة المستخدمين.`, url: '/staff/#/users', tag: 'pwemail-' + r.username })); } catch (e) {} delete r.notify_admins; }
       return send(res, 200, r);
     }
-    if (p[1] === 'verify' && method === 'POST') { const b = await readBody(req); const key = String(b.key || '').trim().slice(0, 120); if (throttled(ip, 'pwr:' + key)) throw new HttpErr(429, 'محاولات كثيرة، حاول بعد 15 دقيقة'); const t = PWR.verify(key, b.code); if (!t) { noteFail(ip, 'pwr:' + key); throw new HttpErr(400, 'الكود غير صحيح أو انتهت صلاحيته'); } return send(res, 200, { reset_token: t }); }
+    if (p[1] === 'verify' && method === 'POST') { const b = await readBody(req); const key = String(b.key || '').trim().slice(0, 120); if (throttled(ip, 'pwr:' + key)) throw new HttpErr(429, 'محاولات كثيرة، حاول بعد ساعة'); const t = PWR.verify(key, b.code); if (!t) { noteFail(ip, 'pwr:' + key); throw new HttpErr(400, 'الكود غير صحيح أو انتهت صلاحيته'); } return send(res, 200, { reset_token: t }); }
     if (p[1] === 'confirm' && method === 'POST') { const b = await readBody(req); const r = await PWR.confirm(b.reset_token, b.password, b.password2); if (r.error) throw new HttpErr(400, r.error); return send(res, 200, { ok: true }); }
     throw nf();
   }
   if (p[0] === 'login' && method === 'POST') {
     const b = await readBody(req); const raw = String(b.username || '').trim().toLowerCase().slice(0, 120); const un = OB.phoneNorm(raw) || raw;   // رقم الموبايل يُقبل بأي صيغة
-    if (throttled(ip, un)) { note429(ip, un, 'login'); throw new HttpErr(429, 'محاولات كثيرة، حاول بعد 15 دقيقة'); }
+    if (throttled(ip, un)) { note429(ip, un, 'login'); throw new HttpErr(429, 'محاولات كثيرة، حاول بعد ساعة'); }
     // H8: مقارنة غير حساسة للحالة (فهرس users_username_lower_uq) — من غير UPDATE على أي اسم موجود
     const DV = require('./devices'); let trustCk = null; let u = D.db.prepare('SELECT * FROM users WHERE lower(username)=lower(?)').get(un);
     // p54h28: الدخول برقم الموبايل لحسابات البوابة (اسمها cd-004 مثلًا): لو مفيش username بالرقم، دوّر على users.phone ثم parties.phone (للحساب اللي رقمه فاضي). الرد دايمًا عام، والتكرار بيتكشف بعد صحة كلمة المرور بس
@@ -1430,8 +1434,8 @@ async function apiInner(req, res, url) {
       if (cand.length === 1) u = cand[0]; else if (cand.length > 1) dupPhone = true;
     }
     if (!u && raw.indexOf('@') > 0) { try { const _em = D.db.prepare('SELECT * FROM users WHERE lower(email)=?').all(raw); if (_em.length === 1) u = _em[0]; } catch (e) {} }   // الدخول بالإيميل كمعرّف (حساب مراجعة Google Play 2026-12-13)
-    if (dupPhone) { noteFail(ip, un); D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), { reason: 'ambiguous_phone' }); throw new HttpErr(409, 'الرقم ده مسجّل على أكتر من حساب. ادخل باسم المستخدم بدل الرقم.'); }
-    if (!u || !u.hash || !D.checkPw(String(b.password || ''), u.salt, u.hash)) { noteFail(ip, un); D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), { reason: !u ? 'no_such_user' : (!u.hash ? 'no_password_set' : 'wrong_password') }); throw new HttpErr(401, 'اسم المستخدم أو كلمة المرور غير صحيحة'); }
+    if (dupPhone) { noteFail(ip, un); D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), failDetail(req, 'ambiguous_phone')); throw new HttpErr(409, 'الرقم ده مسجّل على أكتر من حساب. ادخل باسم المستخدم بدل الرقم.'); }
+    if (!u || !u.hash || !D.checkPw(String(b.password || ''), u.salt, u.hash)) { noteFail(ip, un); D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), failDetail(req, !u ? 'no_such_user' : (!u.hash ? 'no_password_set' : 'wrong_password'))); throw new HttpErr(401, 'اسم المستخدم أو كلمة المرور غير صحيحة'); }
     { const wa = wrongApp(req, u); if (wa) { D.audit(u.username, 'login_wrong_app', 'users', u.username, { area: String(req.headers['x-app-area'] || '').toLowerCase().slice(0, 20) }); return send(res, 403, wa); } }   // مش بنعمل جلسة ولا كود دخول لحساب في تطبيق غلط
     const didOld = parseCookies(req.headers.cookie).did, did = DV.validDid(didOld) ? didOld : DV.newDid(); const didCk = !DV.validDid(didOld) ? `did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}` : null; if (didCk) { try { res.setHeader('Set-Cookie', didCk); } catch (e) {} } const errCk = (e) => { if (didCk) e.ck = didCk; return e; }; const sendL = (st, body, ck2) => { const cks = [didCk, ck2].filter(Boolean); return send(res, st, body, cks.length ? { 'Set-Cookie': cks } : {}); };   // DF-014: هوية الجهاز تتثبت من أول محاولة، نجحت أو فشلت const errCk = (e) => { if (didCk) e.ck = didCk; return e; };   // p54h19 (بند أ): الكوكي بيتثبت من أول رد عشان محاولات نفس الجهاز تتجمع في صف واحد
     if (lockdownOn() && !isLockOwner(u)) { D.audit(u.username, 'login_blocked_lockdown', 'users', u.username); throw errCk(new HttpErr(503, 'النظام في وضع الإغلاق الطارئ حالياً. الدخول متوقف مؤقتاً، تواصل مع الإدارة.')); }
