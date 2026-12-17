@@ -205,6 +205,22 @@ function note429(ip, un, why) {
     fs2.appendFileSync(f, JSON.stringify({ at: new Date().toISOString(), why, user: String(un || '').slice(0, 40), ip_fails: a.n || 0, user_fails: u.n || 0 }) + '\n');
   } catch (e) {}
 }
+// 2026-12-17 (بند 123): كود طوارئ للدخول لما قناة الإيميل تقع — من متغير بيئة، مقارنة ثابتة الزمن، مسجّل في التدقيق، ومحدود المحاولات
+const _emgOK = (u, code, ip) => {
+  try {
+    const c = String(process.env.DIZIEL_EMERGENCY_CODE || '');
+    if (c.length < 16) return false;                        // مقفول تمامًا لو المتغير مش مضبوط أو أقصر من 16
+    if (failed('emg|' + ip, 8) || failed('emg|' + u.username, 8)) return false;
+    const a = Buffer.from(String(code || '')), z = Buffer.from(c);
+    if (a.length !== z.length || !require('node:crypto').timingSafeEqual(a, z)) {
+      noteFail(ip, 'emg:' + u.username);
+      try { D.audit(u.username, 'login_emergency_fail', 'users', u.username, { ip }); } catch (e) {}
+      return false;
+    }
+    try { D.audit(u.username, 'login_emergency_ok', 'users', u.username, { ip }); } catch (e) {}
+    return true;
+  } catch (e) { return false; }
+};
 function noteFail(ip, un) { for (const k of [ip + '|' + un, ip]) { const r = fails.get(k) || { n: 0, t: 0 }; if (Date.now() - r.t > FAIL_WINDOW_MS) r.n = 0; r.n++; r.t = Date.now(); fails.set(k, r); } if (fails.size > 5000) for (const [k, v] of fails) if (Date.now() - v.t > FAIL_WINDOW_MS) fails.delete(k); }
 // main 2026-12-17: نسجّل UA والمسار والمنطقة على المحاولة الفاشلة كمان، مش على النجاح بس.
 function failDetail(req, reason) { const h = (req && req.headers) || {}; return { reason, ua: String(h['user-agent'] || '').slice(0, 200), path: '/api/login', area: String(h['x-app-area'] || '').slice(0, 20) }; }
@@ -1445,8 +1461,9 @@ async function apiInner(req, res, url) {
   // بيتحذّر ويُسجّل. باقي الموظفين بيتقفلوا زي ما هم.
   const _highNoEmail = (() => { try { const _r = String(u.role || ''); if (_r === 'admin' || _r === 'executive') return true; return require('./backupx').ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return String(u.role || '') === 'admin'; } })();
   let _emailWarn = false;
+  const _emgPass = !!(b && b.emergency_code && _emgOK(u, b.emergency_code, ip));   // بند 123: كود الطوارئ بديل كود الإيميل
   if (OTPm.staffRole(u.role) && _highNoEmail && !String(u.email || '').trim()) { _emailWarn = true; try { D.audit(u.username, 'login_no_email_warn', 'users', u.username, { role: u.role }); } catch (e) {} }
-  if (OTPm.staffRole(u.role) && !_highNoEmail && !u.review_account && !String(u.email || '').trim() && !(u.username === 'demo-staff' && dzGateOpen())) {   // 2026-12-11: استثناء عرض تجريبي لحساب واحد مربوط بنافذة dzops-open-until
+  if (OTPm.staffRole(u.role) && !_highNoEmail && !u.review_account && !String(u.email || '').trim() && !(u.username === 'demo-staff' && dzGateOpen()) && !_emgPass) {   // 2026-12-11: استثناء عرض تجريبي لحساب واحد مربوط بنافذة dzops-open-until
       const ML = require('./mail'), emNew = String(b.new_email || '').trim().toLowerCase();
       if (!emNew) { D.audit(u.username, 'login_no_email', 'users', u.username); return sendL(401, { error: 'حسابك محتاج إيميل جوجل (Gmail) عشان تدخل. اكتبه هنا وهنبعت عليه كود تأكيد.', need_staff_email: true }); }
       if (!ML.EMAIL_RE.test(emNew)) return sendL(401, { error: 'اكتب الإيميل صح، مثال: name@gmail.com', need_staff_email: true });
@@ -1466,7 +1483,8 @@ async function apiInner(req, res, url) {
     let otpVerified = false;   // p54h20 (51835528): «ثق بالجهاز ده» لكود الإيميل زي تطبيق التوثيق — الجهاز الموثوق يتخطى الكود
     if (!justAddedEmail && !u.review_account && (needsEmailCode && D.getSettings().portal_login_otp !== false || isStaffEmail) && !FAST_LOGIN() && !OTPm.trustOk(u, parseCookies(req.headers.cookie).dtd)) {   // كود دخول بالإيميل (بوابة + موظفين من غير تطبيق توثيق). الكود بيتبعت بس، مش بيظهر في الشاشة أبدًا
       const OTP = OTPm, CH = require('./channels').active(), ML = require('./mail'), em = String(u.email || '').trim();
-      if (!CH.available(u)) {   // الإيميل مش متاح: الأدمن ما يتقفلش (باسورد + تطبيق التوثيق)، باقي الموظفين يتوقفوا بتنبيه، وملاذ الطوارئ متغير بيئة على السيرفر
+      if (_emgPass) { otpVerified = true; }
+      else if (!CH.available(u)) {   // الإيميل مش متاح: الأدمن ما يتقفلش (باسورد + تطبيق التوثيق)، باقي الموظفين يتوقفوا بتنبيه، وملاذ الطوارئ متغير بيئة على السيرفر
         if (process.env.DIZIEL_BREAKGLASS === '1') D.audit(u.username, 'login_otp_breakglass', 'users', u.username, { why: CH.why(u) });
         else if (u.role === 'admin') D.audit(u.username, 'login_otp_skipped', 'users', u.username, { why: CH.why(u), admin: true });
         else if (needsEmailCode) { D.audit(u.username, 'login_otp_blocked', 'users', u.username, { why: CH.why(u), no_email: true }); throw new HttpErr(403, 'حسابك محتاج إيميل مسجّل عشان تدخل. اطلب من الشركة تضيف إيميلك على الحساب، وبعدها هيوصلك كود دخول على الإيميل.'); }   // قرار محمد 110220055: مفيش دخول من غير كود
