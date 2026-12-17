@@ -62,6 +62,27 @@ function assertNotProdWrite(p) {
   return true;
 }
 
+// ===== بوابة الاختبارات — للتيست فقط (أمر main 2026-12-17) =====
+// المتغير الصريح: DZ_ENVGUARD_TEST_ALLOW=1
+// إيه اللي بتعمله: بتسمح للهارنس بالشغل لما الكود والبيانات الاتنين جوه شجرة التيست
+// (domains/test.diziel.app) حتى لو مجلد البيانات مش ops-data بالظبط (worktree أو drill أو مجلد مؤقت).
+// ممنوع على برود بالكود نفسه: لو مكان الكود أو مكان البيانات جوه ops-data بتاعة برود
+// أو domains/dashboard.diziel.app، البوابة بتتجاهل المتغير وترجع للحارس العادي — يعني بتقفل.
+// ملاحظة: ده استثناء للتشغيل في التيست بس، مش تخفيف للحارس، ومش بيتفعّل في أي بيئة تانية.
+const TEST_ALLOW_ENV = 'DZ_ENVGUARD_TEST_ALLOW';
+const TEST_TREE_ROOT = '/home/u203575446/domains/test.diziel.app';
+const PROD_TREE_ROOTS = [ROOTS.prod, ROOTS.dashboard];
+function inTree(p, root) {
+  const r = realDir(p), rr = realDir(root);
+  return r === rr || r.startsWith(rr + '/');
+}
+function testAllowOn(codeDir, dataDir) {
+  if (String(process.env[TEST_ALLOW_ENV] || '') !== '1') return false;
+  const c = realDir(codeDir), d = realDir(dataDir);
+  for (const pr of PROD_TREE_ROOTS) { if (inTree(c, pr) || inTree(d, pr)) return false; }
+  return inTree(c, TEST_TREE_ROOT) && inTree(d, TEST_TREE_ROOT);
+}
+
 // البيئة اللي الكود نفسه شغال جواها (مش من env — من مكان الملف، عشان مستحيل يتنسي)
 function envOfCode(dir) {
   const d = realDir(dir || __dirname);
@@ -107,6 +128,10 @@ function check(opts) {
     else if (!s.stamp) out.problems.push('القاعدة مفيهاش ختم settings.env_name');
     else if (want && s.stamp !== want) out.problems.push('ختم القاعدة "' + s.stamp + '" مش مطابق للبيئة "' + want + '" — القاعدة دي متنسخة من بيئة تانية');
   }
+  if (testAllowOn(codeDir, dataDir)) {
+    out.testAllow = true;
+    out.problems = out.problems.filter((m) => !/مكان الكود مش معروف كبيئة|مجلد البيانات مش تابع لبيئة معروفة/.test(m));
+  }
   out.ok = out.problems.length === 0;
   return out;
 }
@@ -145,7 +170,7 @@ function copyCheck(src, dst) {
   return res;
 }
 
-module.exports = { ROOTS, DRILL_ROOT, isDrillDir, drillActive, assertNotProdWrite, envOfPath, envOfCode, stampOf, check, assertBoot, copyCheck };
+module.exports = { ROOTS, DRILL_ROOT, testAllowOn, TEST_ALLOW_ENV, isDrillDir, drillActive, assertNotProdWrite, envOfPath, envOfCode, stampOf, check, assertBoot, copyCheck };
 
 if (require.main === module) {
   const cmd = process.argv[2] || 'check';
