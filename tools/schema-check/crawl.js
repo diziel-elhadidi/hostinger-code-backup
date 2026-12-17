@@ -20,14 +20,14 @@ const fs = require('fs'), path = require('path'), http = require('http'), crypto
 process.env.DATA_DIR = dataDir; process.env.DZ_STAGING_NO_JOBS = '1'; process.env.TZ = 'Africa/Cairo';
 process.env.ADMIN_PASSWORD = 'chk-' + crypto.randomBytes(9).toString('hex'); process.env.DIZIEL_TEST_FAST_LOGIN = '1';   // كلمة سر admin بتتغير في النسخة بس (restore-drill)، مش في القاعدة الأصلية
 const REQ_MS = +process.env.CRAWL_REQ_MS || 20000, TOTAL_MS = +process.env.CRAWL_TOTAL_MS || 900000;
-const errs = []; const SCH = /no such (table|column)|has no column named|table \S+ has no column/i;
+const errs = [], bodyText = []; const SCH = /no such (table|column)|has no column named|table \S+ has no column/i;
 for (const k of ['error', 'warn', 'log']) { const o = console[k].bind(console); console[k] = (...a) => { const s = a.map(x => x && x.stack ? x.stack : String(x)).join(' '); if (SCH.test(s)) errs.push({ at: global.__p3cur || 'boot', msg: s.slice(0, 400) }); if (k === 'error') o(...a.map(x => String(x).slice(0, 300))); }; }
 process.on('uncaughtException', e => { process.stderr.write('UNCAUGHT ' + String(e && e.stack || e).slice(0, 800) + '\n'); errs.push({ at: 'uncaught ' + (global.__p3cur || ''), msg: String(e && e.stack || e).slice(0, 400) }); });
 process.on('unhandledRejection', e => { const s = String(e && e.stack || e); if (SCH.test(s)) errs.push({ at: 'rej ' + (global.__p3cur || ''), msg: s.slice(0, 400) }); });
 const t0 = Date.now(); let step = 'boot'; const _st = (m) => { step = m; process.stderr.write('STEP ' + m + ' +' + (Date.now() - t0) + 'ms\n'); };
 process.on('exit', c => process.stderr.write('EXIT ' + c + ' step=' + step + ' at=' + (global.__p3cur || '-') + '\n'));
 const res = {}; let lg = { status: 0, body: '' }, list = [], timeouts = 0;
-function dump(partial) { try { fs.writeFileSync(outF, JSON.stringify({ login: { status: lg.status, body: String(lg.body || '').slice(0, 200) }, count: list.length, done: Object.keys(res).length, partial: !!partial, step, waiting_on: partial ? (global.__p3cur || null) : null, timeouts, routes: res, schemaErrors: errs, blocked: [...new Set(global.__p3blocked || [])], ms: Date.now() - t0 })); } catch (e) { process.stderr.write('dump failed ' + e.message + '\n'); } }
+function dump(partial) { try { fs.writeFileSync(outF, JSON.stringify({ login: { status: lg.status, body: String(lg.body || '').slice(0, 200) }, count: list.length, done: Object.keys(res).length, partial: !!partial, step, waiting_on: partial ? (global.__p3cur || null) : null, timeouts, routes: res, schemaErrors: errs, schemaTextInOkBody: bodyText, blocked: [...new Set(global.__p3blocked || [])], ms: Date.now() - t0 })); } catch (e) { process.stderr.write('dump failed ' + e.message + '\n'); } }
 const hard = setTimeout(() => { process.stderr.write('TOTAL TIMEOUT ' + TOTAL_MS + 'ms — step=' + step + ' waiting_on=' + (global.__p3cur || '-') + ' done=' + Object.keys(res).length + '/' + list.length + '\n'); dump(true); process.exit(3); }, TOTAL_MS);
 const BASE = String(process.env.CRAWL_BASE_URL || '').replace(/\/+$/, ''); const TRANSPORT = BASE ? 'url' : (process.env.CRAWL_TRANSPORT || 'inproc'); const TRACE = process.env.CRAWL_TRACE === '1';
 let server = null;
@@ -84,10 +84,11 @@ ready(async () => {
   const sc = (lg.headers && lg.headers['set-cookie']) || []; const cookie = BASE ? process.env.CRAWL_COOKIE : [gate, ...sc.map(x => x.split(';')[0])].filter(Boolean).join('; ');
   _st('routes 0/' + list.length);
   let i = 0;
-  for (const r of list) { global.__p3cur = r; const a = await call(port, 'GET', r, cookie); const s = summ(a.body); if (SCH.test(a.body)) errs.push({ at: r, msg: a.body.slice(0, 300) }); res[r] = { status: a.status, ...s }; if (++i % 50 === 0) process.stderr.write('PROGRESS ' + i + '/' + list.length + ' +' + (Date.now() - t0) + 'ms\n'); }
+  // v3.1: نص خطأ سكيما جوه رد < 500 (زي سجل قديم مخزّن في auto_log) = تحذير في schemaTextInOkBody، مش schemaErrors
+  for (const r of list) { global.__p3cur = r; const a = await call(port, 'GET', r, cookie); const s = summ(a.body); if (SCH.test(a.body)) { const m = a.body.match(SCH); const hit = { at: r, status: a.status, msg: a.body.slice(Math.max(0, m.index - 120), m.index + 180) }; if (a.status >= 500) errs.push(hit); else bodyText.push(hit); } res[r] = { status: a.status, ...s }; if (++i % 50 === 0) process.stderr.write('PROGRESS ' + i + '/' + list.length + ' +' + (Date.now() - t0) + 'ms\n'); }
   global.__p3cur = 'done'; _st('routes done');
   dump(false); clearTimeout(hard);
-  process.stderr.write('DONE login ' + lg.status + ' routes ' + list.length + ' timeouts ' + timeouts + ' schemaErrors ' + errs.length + ' ms ' + (Date.now() - t0) + '\n');
+  process.stderr.write('DONE login ' + lg.status + ' routes ' + list.length + ' timeouts ' + timeouts + ' schemaErrors ' + errs.length + ' schemaTextInOkBody ' + bodyText.length + ' ms ' + (Date.now() - t0) + '\n');
   try { if (server && server.listening) { server.close(); if (server.closeAllConnections) server.closeAllConnections(); } } catch (e) {}
   setTimeout(() => process.exit(0), 300);
 });
