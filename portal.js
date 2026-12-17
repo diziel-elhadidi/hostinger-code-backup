@@ -1443,6 +1443,8 @@ async function route(ctx) {
           b.ins_type = it; const cvv = Number(String(b.cargo_value == null ? '' : b.cargo_value).replace(/[,\s]/g, ''));
           if (it === 'insured') { if (!(cvv > 0)) throw bad('اكتب القيمة المعلنة للبضاعة للتأمين.'); b.cargo_value = Math.round(cvv * 100) / 100; } else delete b.cargo_value;
         }
+        // بند 413 (2026-12-17 — قرار محمد): شروط الآجل والتقسيط مش من جسم طلب العميل — القيمة من سجل العميل على السيرفر بس
+        delete b.credit_kind; delete b.installment_count; delete b.credit_days;
         {   // ميعاد الدفع إجباري قبل التسعير (محمد 10:00)
           // 2026-12-14 (قرار محمد): ميعاد السداد بيقبل العربي أو الكود، ووسيلة السداد من القايمة، وعدد الأقساط للآجل
           const PT_MAP = { 'فوري': 'immediate', 'بعد التفريغ': 'on_delivery', 'آجل بعدد أيام': 'credit', immediate: 'immediate', advance: 'advance', on_delivery: 'on_delivery', credit: 'credit' };   // فوري = دفع كامل فوري، ومقدم (advance) لسه مقبول للحالات القديمة
@@ -1455,16 +1457,13 @@ async function route(ctx) {
             if (_pmv) { if (!_pms.includes(_pmv) && !payMethodOk(_pmv)) throw bad('وسيلة السداد غير معروفة — اختار من: ' + _pms.join(' · ')); b.pay_method = _pmv; }
             if (pt === 'credit') {
               const _plans = (Array.isArray(_LS.installment_plans) && _LS.installment_plans.length ? _LS.installment_plans : ['2', '3', '4', '6', '12']).map(Number).filter((x) => x > 0);
-              const _ic = Math.trunc(+b.installment_count);
-              if (!(_ic > 0)) throw bad('السداد الآجل: اكتب عدد الأقساط.');
-              if (_plans.length && !_plans.includes(_ic)) throw bad('عدد الأقساط لازم يكون من: ' + _plans.join(' · '));
-              b.installment_count = _ic;
+              b.installment_count = 0;   // بند 413: عدد الأقساط تحدده الشركة، مش العميل
             } else { b.installment_count = 0; } }
           if (pt === 'advance') { const ap = Math.trunc(+b.advance_pct); if (!(ap >= 1 && ap <= 99)) throw bad('نسبة المقدم لازم تكون من 1 لـ99.'); b.advance_pct = ap; } else delete b.advance_pct;
           if (pt === 'credit') {   // 2026-12-08 (بند ١٥ مالي): الآجل لازم عميل معتمد (parties.trusted) قبل ما الطلب يتقبل
             { const tv = party.trusted; const okTrust = (tv === 1 || tv === true || tv === '1' || tv === 'نعم' || tv === 'معتمد');
               if (!okTrust) throw bad('الآجل مش متاح لحسابك لسه: لازم الشركة تعتمد العميل للآجل أولاً. اختار مقدم أو عند التسليم.'); }
-            const cd = Math.trunc(+b.credit_days); if (!(cd >= 1 && cd <= 365)) throw bad('اكتب عدد أيام الآجل (من 1 لـ365).'); b.credit_days = cd; } else delete b.credit_days;
+            const cd = Math.trunc(Number(party.credit_days) || 0); if (!(cd >= 1 && cd <= 365)) throw bad('أيام الآجل مش محددة على حسابك — كلّم الشركة تحدّدها الأول.'); b.credit_days = cd; b.credit_kind = 'آجل'; }
         }
         if (b.note != null && !String(b.notes || '').trim()) b.notes = String(b.note).trim().slice(0, 500);
         { const raw = b.weigh_tol; const wt = (raw == null || String(raw).trim() === '') ? 0.003 : Number(raw); if (!(wt > 0) || wt > 0.1) throw bad('نسبة السماح لازم تكون أكبر من صفر وأقل من 10٪ — مثال: 0.003 = ٠٫٣٪'); b.weigh_tol = wt; }   // 2026-12-10: الافتراضي 0.003 لقيمة العرض (مفيش افتراضي وقت التشغيل — النقلة بتقرا المثبت أو صفر) بدل الإجبارية — الفورم مش بيبعت الحقل   // قرار محمد ٩ ديسمبر ٢٠٢٦
@@ -1578,7 +1577,7 @@ async function route(ctx) {
         if (patch.ins_type != null && !['insured', 'uninsured'].includes(String(patch.ins_type))) delete patch.ins_type;
         if (patch.pay_terms != null) { const _m = { 'فوري': 'immediate', 'بعد التفريغ': 'on_delivery', 'آجل بعدد أيام': 'credit', immediate: 'immediate', advance: 'advance', on_delivery: 'on_delivery', credit: 'credit' }; const _p = _m[String(patch.pay_terms).trim()]; if (_p) patch.pay_terms = _p; else delete patch.pay_terms; }
         if (patch.pay_method != null) { const _LS = D.getSettings().lists || {}; const _pms = Array.isArray(_LS.pay_methods) && _LS.pay_methods.length ? _LS.pay_methods : ['كاش', 'تحويل بنكي', 'إنستاباي', 'محفظة إيزي كاش', 'شيك']; if (!_pms.includes(String(patch.pay_method).trim()) && !payMethodOk(String(patch.pay_method).trim())) throw bad('وسيلة السداد غير معروفة — اختار من: ' + _pms.join(' · ')); patch.pay_method = String(patch.pay_method).trim(); }
-        if ('installment_count' in patch) { const _eff = patch.pay_terms || String((cur && cur.pay_terms) || ''); const _plans = ((D.getSettings().lists || {}).installment_plans || ['2','3','4','6','12']).map(Number).filter(x => x > 0); const _ic = Math.trunc(+patch.installment_count) || 0; if (_eff === 'credit') { if (!(_ic > 0)) throw bad('السداد الآجل: اكتب عدد الأقساط.'); if (_plans.length && !_plans.includes(_ic)) throw bad('عدد الأقساط لازم يكون من: ' + _plans.join(' · ')); patch.installment_count = _ic; } else patch.installment_count = 0; }
+        delete patch.credit_kind; delete patch.credit_days; delete patch.installment_count;   // بند 413: شروط الآجل من سجل العميل بس
         const actor = { role: 'sales', username: u.username, name: u.name };
         const { out } = ctx.prepare('offers', patch, actor, cur, { source: 'تطبيق' });
         {   // 2026-12-15: نفس حد الحمولة على التعديل
