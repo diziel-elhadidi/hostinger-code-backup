@@ -275,6 +275,23 @@ function skip(name, why) { results.push({ name, pass: true, skip: true, extra: w
   ok('owner=true → بيعدّي', PT.clientPermsOk(pu({ owner: true })) === true);
   ok('غير عضو من غير perms → بيعدّي (سلوك برود القديم، متعمّد ومقيس)', PT.clientPermsOk({ username: 'y', party: 'CD-002', perms: '' }) === true);
 
+  // ===== perms.can: الأدمن والفلوس =====
+  console.log('== perms.can: الأدمن بيقرأ ومالكش كتابة فلوس ==');
+  const P2 = require('../perms'); const CAPS = require('../caps');
+  const adm = { username: 'adm-test', role: 'admin' };
+  ok('أدمن يقرأ الفلوس', P2.can(adm, 'expenses', 'view') === true);
+  ok('أدمن يقرأ قائمة الفلوس', P2.can(adm, 'shortages', 'list') === true);
+  ok('أدمن يقرأ شاشة غير مالية', P2.can(adm, 'trucks', 'view') === true);
+  ok('أدمن ما يكتبش مصروف بدون منحة', P2.can(adm, 'expenses', 'update') === false);
+  ok('أدمن ما ينشئش عجز بدون منحة', P2.can(adm, 'shortages', 'create') === false);
+  ok('أدمن ما يعدلش عهدة بدون منحة', P2.can(adm, 'custody', 'update') === false);
+  ok('أدمن يكتب على شاشة غير مالية زي الأول', P2.can(adm, 'trucks', 'update') === true);
+  CAPS.grant({ subject: 'adm-test', cap: 'screen:expenses:update', by: 'test' });
+  ok('أدمن معاه منحة صريحة يكتب مصروف', P2.can(adm, 'expenses', 'update') === true);
+  ok('والمنحة ما فتحتش شاشة تانية', P2.can(adm, 'shortages', 'create') === false);
+  const nonAdm = { username: 'acc-test', role: 'accountant' };
+  ok('محاسب من غير منحة ما يكتبش', P2.can(nonAdm, 'expenses', 'update') === false);
+
   const bad = results.filter((x) => !x.pass && !x.skip);
   const sk = results.filter((x) => x.skip);
   const ran = results.length - sk.length;
