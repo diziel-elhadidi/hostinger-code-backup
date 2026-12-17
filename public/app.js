@@ -674,6 +674,37 @@ function changePw() {
     [h('button', { class: 'btn', onclick: async () => { try { if (n.value.length < 16) { e.textContent = tr('كلمة المرور الجديدة 16 حرف على الأقل'); return; } if (n.value !== n2.value) { e.textContent = tr('تأكيد كلمة المرور مش مطابق للجديدة'); return; } await api('password', { method: 'POST', body: { old: o.value, new: n.value } }); closeModal(); toast('تم تغيير كلمة المرور'); } catch (x) { e.textContent = tr(x.message); } } }, 'حفظ')], 460);
 }
 let modalEl = null;
+// 2026-12-17 (طلب main): خصم العطلة من شاشة النقلة — الرسم قبل وبعد، السبب إجباري، وكل تصفير بيتسجل في audit
+async function dwellDiscountDialog(row) {
+  let d;
+  try { d = await api('ops/' + encodeURIComponent(row.code) + '/dwell'); } catch (e) { toast(tr(e.message), true); return; }
+  const nf2 = (v) => fmtNum(v || 0, Number.isInteger(+(v || 0)) ? 0 : 2);
+  const kind = h('select', { class: 'inp' }, h('option', { value: 'egp' }, 'مبلغ'), h('option', { value: 'pct' }, 'نسبة %'));
+  const val = h('input', { class: 'inp', type: 'number', min: '0', step: '0.01', placeholder: '0' });
+  const why = h('input', { class: 'inp', placeholder: 'السبب (إجباري)' });
+  const err = h('div', { class: 'muted', style: 'color:#c0392b;font-weight:700;margin-top:6px' });
+  const line = (k, v) => h('div', { style: 'display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid #eee' }, h('span', { class: 'muted' }, k), h('b', { dir: 'ltr' }, v));
+  const info = h('div', { style: 'margin-bottom:10px' },
+    line('الرسم قبل الخصم', nf2(d.fee_before_discount)),
+    line('الخصم الحالي', nf2(d.discount_egp) + (d.discount_pct ? ' (' + d.discount_pct + '%)' : '')),
+    line('الرسم بعد الخصم', nf2(d.fee_after_discount)),
+    line('السبب', d.discount_reason || '—'),
+    line('اتعمل بواسطة', (d.discount_by || '—') + (d.discount_at ? ' · ' + fmtDate(d.discount_at) : '')));
+  const body = h('div', {}, info,
+    h('div', { style: 'display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap' },
+      h('label', { class: 'muted' }, 'نوع الخصم'), kind, h('label', { class: 'muted' }, 'القيمة'), val),
+    h('div', { style: 'display:flex;gap:8px;align-items:center;margin-top:8px' }, h('label', { class: 'muted' }, 'السبب'), why),
+    err,
+    h('div', { class: 'muted', style: 'margin-top:8px;font-size:12.5px' }, '١٠٠٪ مسموح (تسامح كامل). كل خصم بيتسجل في سجل التدقيق باسمك ووقته وقيمته قبل وبعد.'));
+  modal('خصم العطلة — ' + row.code, body, [h('button', { class: 'btn gold', onclick: async () => {
+    const v = String(val.value || '').trim();
+    if (!v || !(+v > 0)) { err.textContent = 'اكتب قيمة أكبر من صفر'; return; }
+    if (!why.value.trim()) { err.textContent = 'السبب إجباري'; return; }
+    const b = { discount_reason: why.value.trim() };
+    if (kind.value === 'egp') b.discount_egp = +v; else b.discount_pct = +v;
+    try { await api('ops/' + encodeURIComponent(row.code) + '/dwell-discount', { method: 'POST', body: b }); toast('اتسجل الخصم'); closeModal(); invalidate(); } catch (e) { err.textContent = tr(e.message); }
+  } }, 'حفظ')]);
+}
 function modal(title, body, actions, width) {
   closeOverlay(); modalEl = h('div', { class: 'overlay', onmousedown: (e) => { if (e.target === modalEl) closeModal(); } }, h('div', { class: 'modal', style: width ? `width:min(${width}px,100%)` : '' }, h('h3', {}, title), h('div', { class: 'modal-b' }, body), h('div', { class: 'actions' }, actions || [], h('button', { class: 'btn ghost', onclick: closeModal }, 'إغلاق'))));
   document.body.append(modalEl);
@@ -2649,6 +2680,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     if (!creating && key === 'offers' && me_.sees_prices) acts.push(h('button', { class: 'btn ghost', onclick: () => (row.status === 'تم الاتفاق' ? agreementDoc(row) : sntQuote(row)) }, row.status === 'تم الاتفاق' ? 'طباعة الاتفاقية' : 'طباعة عرض السعر'));
     if (!creating && key === 'offers' && me_.sees_prices && row.price > 0 && !waiting && !['مرفوض', 'ملغي'].includes(row.status)) acts.push(h('button', { class: 'btn ghost', onclick: () => quoteWhatsApp(row) }, 'ابعت العرض واتساب'));
     if (!creating && key === 'parties' && S.meta.entities.ledger) acts.push(h('button', { class: 'btn gold', onclick: () => { closeModal(); location.hash = '#/statement/' + row.code; } }, 'كشف الحساب'));
+    if (!creating && key === 'operations' && ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr'].includes(me_.role)) acts.push(h('button', { class: 'btn ghost', onclick: () => dwellDiscountDialog(row) }, 'خصم العطلة'));
     if (!creating && key === 'leads' && row.client) acts.push(h('button', { class: 'btn gold', onclick: () => { closeModal(); location.hash = '#/party/' + row.client; } }, 'كارت العميل'));
     if (!creating && key === 'trucks' && S.meta.entities.supplier_change_requests?.can.create) acts.push(h('button', { class: 'btn gold', onclick: () => requestSupplierChange(row) }, 'طلب تغيير المورد'));
     if (!creating && key === 'trucks' && !row.trailer && ent.can.update && S.meta.entities.trailers?.can.create) acts.push(h('button', { class: 'btn gold', onclick: () => addTrailerDialog(row) }, '+ إضافة مقطورة'));
