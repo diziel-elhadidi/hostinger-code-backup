@@ -331,7 +331,7 @@ async function route(ctx) {
     }
     if (method === 'POST' && p[2] === 'reject') {
       if (s.status !== ST.pending) throw bad('تم البت في الطلب بالفعل'); const b = await readBody(req); const note = clip(b.note, 300); if (!note) throw bad('اكتب سبب الرفض');
-      D.tx(() => { D.db.prepare('UPDATE signups SET status=?, decided_by=?, decided_at=?, reason=? WHERE id=?').run(ST.no, u.username, D.now(), note, s.id); D.db.prepare('UPDATE users SET active=0 WHERE id=?').run(s.user_id); D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(s.user_id); D.audit(u.username, 'signup_reject', 'signups', String(s.id), { note }); });
+      D.tx(() => { D.db.prepare('UPDATE signups SET status=?, decided_by=?, decided_at=?, reason=? WHERE id=?').run(ST.no, u.username, D.now(), note, s.id); D.db.prepare('UPDATE users SET active=0 WHERE id=?').run(s.user_id); require('./authtok').endSessions(s.user_id); D.audit(u.username, 'signup_reject', 'signups', String(s.id), { note }); });
       return send(res, 200, { ok: true }), true;
     }
     throw nf();
