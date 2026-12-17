@@ -226,9 +226,36 @@ function meta() {
 }
 
 async function route(ctx) {
-  const { p, method, u, send, forbid, res } = ctx;
-  if (!p || p[0] !== 'axle-configs' || method !== 'GET' || !u) return false;
+  const { p, method, u, send, forbid, res, bad, readBody, req } = ctx;
+  if (!p || p[0] !== 'axle-configs' || !u) return false;
   const READ = ['admin', 'executive', 'data', 'operations', 'sales', 'accountant', 'reviewer'];
+  // بند 38 (قرار محمد 2026-12-17): مفيش محور حده صفر. الحفظ بيترفض لو أي محور صفر أو فاضي،
+  // أو الحد المطبوع مش رقم أكبر من صفر — فالطلب بيبقى مستحيل يدخل النظام بحد صفر من الأصل.
+  if (method === 'POST' && p[1]) {
+    if (!['admin', 'executive'].includes(String(u.role || ''))) { throw forbid('تعديل جدول الحمولات القانونية للإدارة بس'); return true; }
+    const code = String(p[1]).trim().toUpperCase();
+    const row = D.db.prepare('SELECT * FROM axle_configs WHERE code=?').get(code);
+    if (!row) { throw bad('تكوين المحاور ' + code + ' مش موجود'); return true; }
+    const b = await readBody(req);
+    const axles = Array.isArray(b && b.axles) ? b.axles.map((x) => Number(x)) : null;
+    if (!axles || !axles.length) { throw bad('لازم محور واحد على الأقل'); return true; }
+    const zero = axles.findIndex((x) => !isFinite(x) || x <= 0);
+    if (zero >= 0) { throw bad('المحور رقم ' + (zero + 1) + ' قيمته صفر أو فاضية — كل محور لازم حد قانوني أكبر من صفر. الحفظ اترفض.'); return true; }
+    const tons = Number(b && b.printed_tons);
+    if (!isFinite(tons) || tons <= 0) { throw bad('الحد المطبوع للتكوين لازم رقم أكبر من صفر — الحفظ اترفض.'); return true; }
+    const sum = axles.reduce((a, x) => a + x, 0);
+    const title = String((b && b.title) || row.title || '').slice(0, 200);
+    const vehicle = String((b && b.vehicle) || row.vehicle || '').slice(0, 120);
+    D.tx(() => {
+      D.db.prepare('UPDATE axle_configs SET axles_json=?, axle_count=?, printed_tons=?, axle_sum=?, title=?, vehicle=?, verified=1, updated_at=? WHERE code=?')
+        .run(JSON.stringify(axles), axles.length, tons, sum, title, vehicle, D.now(), code);
+      D.audit(u.username, 'axle_config_save', 'axle_configs', code, { axles: axles, printed_tons: tons, axle_sum: sum });
+    });
+    _cache = null;
+    send(res, 200, { ok: true, code: code, axles: axles, printed_tons: tons, axle_sum: sum });
+    return true;
+  }
+  if (method !== 'GET') return false;
   if (!READ.includes(u.role)) { forbid('الشاشة دي مش من صلاحيتك'); return true; }
   send(res, 200, meta());
   return true;
