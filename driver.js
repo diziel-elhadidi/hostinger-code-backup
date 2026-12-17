@@ -12,7 +12,12 @@ const myDriver = (u) => { if (!u) return null; if (u.role === ROLE) { const _r =
   const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : null; };   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
 // مستندات اختيارية للسواقين (قرار محمد 5 ديسمبر 2026): بتتطلب من كل السواقين، لكن مفيش حاجة بتتقفل لو ناقصة
 const OPT_DOCS = ['شهادة تحليل مخدرات', 'فيش جنائي', 'تصريح دخول', 'تأشيرة'];
-const DOC_KINDS = ['رخصة قيادة', 'بطاقة / سجل تجاري', 'صورة', ...OPT_DOCS];
+// بند 384/495 (الموانع): «تأمين» بند جديد — جزء من ثلاثية رخصة/سجل/تأمين المطلوبة قبل أول نقلة (drvgate.js).
+const DOC_KINDS = ['رخصة قيادة', 'بطاقة / سجل تجاري', 'تأمين', 'صورة', ...OPT_DOCS];
+// بند 495 (الموانع — إصلاح عيب): شاشة مراجعة الموظفين (driver-accounts/docs) كانت بتسرد وتعتمد OPT_DOCS بس —
+// يعني «رخصة قيادة» و«بطاقة / سجل تجاري» (والتأمين الجديد) كانت بترفع من السواق بس مستحيل تتعتمد أو تترفض
+// (404 "المستند غير موجود" لو حد حاول). REVIEW_DOCS بتضيفهم لشاشة المراجعة الرسمية.
+const REVIEW_DOCS = ['رخصة قيادة', 'بطاقة / سجل تجاري', 'تأمين', ...OPT_DOCS];
 for (const [c, ty] of [['expiry', 'TEXT'], ['review', 'TEXT'], ['review_by', 'TEXT'], ['review_at', 'TEXT'], ['review_note', 'TEXT']]) if (!D.db.prepare('PRAGMA table_info(attachments)').all().some(x => x.name === c)) D.db.exec(`ALTER TABLE attachments ADD COLUMN ${c} ${ty}`);
 const alertDays = () => { const a = Number(K.computeAll().S.alert_days); return Number.isFinite(a) ? a : 30; };
 const dayDiff = (iso) => Math.floor((Date.parse(iso + 'T00:00:00Z') - Date.parse(K.todayISO() + 'T00:00:00Z')) / 864e5);
@@ -196,7 +201,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (p[1] === 'profile-docs' && method === 'POST') {   // رفع/استبدال مستند لسجل السائق (مسار منفصل عن مستندات الرحلات) (نفس جدول مرفقات السائق، والقديم يفضل سجل)
       if (TR.tooMany('drvdocs|' + u.id, 12)) throw bad('محاولات كتير. استنى دقيقة وجرّب تاني.');
       const b = await readBody(req, 12e6);
-      const kind = DOC_KINDS.includes(b.kind) ? b.kind : null; if (!kind) { const e = bad('اختار نوع المستند من القائمة. المسموح: ' + DOC_KINDS.join(' / ')); e.code = 'KIND_NOT_ALLOWED'; e.en = 'Choose a document type from the list. Allowed: Driving licence / ID or commercial register / Photo / Drug test certificate / Criminal record / Entry permit / Visa.'; throw e; }
+      const kind = DOC_KINDS.includes(b.kind) ? b.kind : null; if (!kind) { const e = bad('اختار نوع المستند من القائمة. المسموح: ' + DOC_KINDS.join(' / ')); e.code = 'KIND_NOT_ALLOWED'; e.en = 'Choose a document type from the list. Allowed: Driving licence / ID or commercial register / Insurance / Photo / Drug test certificate / Criminal record / Entry permit / Visa.'; throw e; }
       const expiry = okDate(b.expiry); if (expiry === null) throw bad('تاريخ الانتهاء يجب أن يكون بالشكل ٢٠٢٧-٠٣-٣١');
       const SRC = require('./imgsrc'); const _sm = SRC.meta(b);
       const UP = require('./uploads'); UP.checkExt(b.name, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf'], bad); const _sha = UP.hashOfB64(b.data);
@@ -438,20 +443,20 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (method === 'GET' && !p[2]) {
         const c = K.computeAll(); const ad = alertDays(); const one = url.searchParams.get('driver');
         const list = [...c.maps.drv.values()].filter(d => (!one || d.code === one) && d.status !== 'غير نشط' && SC.see('drivers', d, u));
-        const rows = D.db.prepare("SELECT id,ref_code,kind,name,created_at,created_by,expiry,review,review_by,review_at,review_note FROM attachments WHERE entity='drivers' AND kind IN (" + OPT_DOCS.map(() => '?').join(',') + ') ORDER BY id DESC').all(...OPT_DOCS);
+        const rows = D.db.prepare("SELECT id,ref_code,kind,name,created_at,created_by,expiry,review,review_by,review_at,review_note FROM attachments WHERE entity='drivers' AND kind IN (" + REVIEW_DOCS.map(() => '?').join(',') + ') ORDER BY id DESC').all(...REVIEW_DOCS);
         const latest = new Map(); for (const r of rows) { const k = r.ref_code + '|' + r.kind; if (!latest.has(k)) latest.set(k, r.id); }
         const byId = new Map(rows.map(r => [r.id, r]));
-        return send(res, 200, { kinds: OPT_DOCS, alert_days: ad, drivers: list.map(d => ({ code: d.code, name: d.name || d.code, phone: d.phone || '', items: OPT_DOCS.map(k => { const id = latest.get(d.code + '|' + k); return { kind: k, optional: true, doc: id ? docOut(byId.get(id), ad) : null }; }) })) }), true;
+        return send(res, 200, { kinds: REVIEW_DOCS, alert_days: ad, drivers: list.map(d => ({ code: d.code, name: d.name || d.code, phone: d.phone || '', items: REVIEW_DOCS.map(k => { const id = latest.get(d.code + '|' + k); return { kind: k, optional: OPT_DOCS.includes(k), doc: id ? docOut(byId.get(id), ad) : null }; }) })) }), true;
       }
       if (method === 'POST' && p[2] && p[3] === 'expiry') {   // الموظف يسجّل أو يعدّل تاريخ انتهاء المستند (يغذي التنبيه الأصفر/الأحمر)
-        const b = await readBody(req); const a = D.db.prepare("SELECT * FROM attachments WHERE id=? AND entity='drivers'").get(+p[2]); if (!a || !OPT_DOCS.includes(a.kind)) throw nf('المستند غير موجود');
+        const b = await readBody(req); const a = D.db.prepare("SELECT * FROM attachments WHERE id=? AND entity='drivers'").get(+p[2]); if (!a || !REVIEW_DOCS.includes(a.kind)) throw nf('المستند غير موجود');
         const d = K.computeAll().maps.drv.get(a.ref_code); if (!d || !SC.see('drivers', d, u)) throw nf('المستند غير موجود');
         const ex = okDate(b.expiry); if (ex === null) throw bad('تاريخ الانتهاء يجب أن يكون بالشكل ٢٠٢٧-٠٣-٣١');
         D.tx(() => { D.db.prepare('UPDATE attachments SET expiry=? WHERE id=?').run(ex || null, a.id); D.audit(u.username, 'driver_docs_expiry', 'drivers', a.ref_code, { id: a.id, kind: a.kind, from: a.expiry || null, to: ex || null }); });
         D.bump(); return send(res, 200, { ok: true, expiry: ex || null }), true;
       }
       if (method === 'POST' && p[2] && p[3] === 'review') {
-        const b = await readBody(req); const a = D.db.prepare("SELECT * FROM attachments WHERE id=? AND entity='drivers'").get(+p[2]); if (!a || !OPT_DOCS.includes(a.kind)) throw nf('المستند غير موجود');
+        const b = await readBody(req); const a = D.db.prepare("SELECT * FROM attachments WHERE id=? AND entity='drivers'").get(+p[2]); if (!a || !REVIEW_DOCS.includes(a.kind)) throw nf('المستند غير موجود');
         const d = K.computeAll().maps.drv.get(a.ref_code); if (!d || !SC.see('drivers', d, u)) throw nf('المستند غير موجود');
         const st = b.status === 'ok' ? 'معتمد' : b.status === 'no' ? 'مرفوض' : null; if (!st) throw bad('اختار اعتماد أو رفض');
         const note = String(b.note || '').trim().slice(0, 200); if (st === 'مرفوض' && note.length < 3) throw bad('اكتب سبب الرفض');
