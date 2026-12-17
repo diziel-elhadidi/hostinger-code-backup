@@ -113,14 +113,14 @@ const letters = (s) => (String(s || '').match(/[\u0621-\u064Aa-zA-Z]/g) || []).l
 // اللي بنتحقق منه بنيويًا: الطول، القرن، تاريخ ميلاد حقيقي ومش في المستقبل، وكود محافظة في المدى.
 function checkNationalId(v) {
   const d = toAsciiDigits(String(v || '')).replace(/\D/g, '');
-  if (d.length !== 14) return { ok: false, reason: 'لازم 14 رقم' };
+  if (d.length !== 14) return { ok: false, reason: 'يجب أن يكون ١٤ رقمًا' };
   if (d[0] !== '2' && d[0] !== '3') return { ok: false, reason: 'أول رقم لازم يكون 2 أو 3 (قرن الميلاد)' };
   const y = (d[0] === '2' ? 1900 : 2000) + +d.slice(1, 3);
   const mo = +d.slice(3, 5), da = +d.slice(5, 7);
   if (!okDate(y, mo, da)) return { ok: false, reason: 'تاريخ الميلاد جوّه الرقم غلط' };
   if (y > new Date().getFullYear() - 10) return { ok: false, reason: 'تاريخ الميلاد في المستقبل' };
   const gov = +d.slice(7, 9);
-  if (!(gov >= 1 && gov <= 35) && gov !== 88) return { ok: false, reason: 'كود المحافظة مش في المدى' };
+  if (!(gov >= 1 && gov <= 35) && gov !== 88) return { ok: false, reason: 'كود المحافظة خارج المدى' };
   return { ok: true, birth: iso(y, mo, da), governorate_code: gov };
 }
 
@@ -132,7 +132,7 @@ const VERIFIERS = {
   license_no: (v) => (/^[A-Za-z0-9\-\/]{3,24}$/.test(String(v || '').trim()) && /\d/.test(String(v || '')) ? { ok: true } : { ok: false, reason: 'رقم الرخصة حروف وأرقام من 3 لـ24' }),
   waybill_no: (v) => {
     const s = String(v || '').trim().toUpperCase();
-    return (/^[A-Z]{2,4}[- ]?\d{4,10}$/.test(s) || /^\d{6,12}$/.test(s)) ? { ok: true } : { ok: false, reason: 'رقم البوليصة لازم يكون زي WB-1042 أو 6 لـ12 رقم' };
+    return (/^[A-Z]{2,4}[- ]?\d{4,10}$/.test(s) || /^\d{6,12}$/.test(s)) ? { ok: true } : { ok: false, reason: 'رقم البوليصة يجب أن يكون مثل WB-1042 أو من ٦ إلى ١٢ رقمًا' };
   },
   issue_date: (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && okDate(+String(v).slice(0, 4), +String(v).slice(5, 7), +String(v).slice(8, 10)) ? { ok: true } : { ok: false, reason: 'تاريخ غير صحيح' }),
   expiry_date: (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && okDate(+String(v).slice(0, 4), +String(v).slice(5, 7), +String(v).slice(8, 10)) ? { ok: true } : { ok: false, reason: 'تاريخ غير صحيح' }),
@@ -144,10 +144,10 @@ const VERIFIERS = {
     // القاعدة ٣ (قرار محمد 2026-12-11): الاسم لازم يتكتب بالعربي زي الورقة — اللاتيني بيقفل الحفظ برسالة مخصوصة.
     const s = String(v || '');
     const ar = (s.match(/[\u0621-\u064A]/g) || []).length, la = (s.match(/[A-Za-z]/g) || []).length;
-    if (ar < 3 && la >= 3) return { ok: false, reason: 'الاسم مكتوب بحروف لاتينية — اكتبه بالعربي زي ما هو مكتوب في الورقة' };
-    return letters(s) >= 3 ? { ok: true } : { ok: false, reason: 'الاسم قصير أوي أو مش نص' };
+    if (ar < 3 && la >= 3) return { ok: false, reason: 'الاسم مكتوب بحروف لاتينية — اكتبه بالعربي كما هو مكتوب في الورقة' };
+    return letters(s) >= 3 ? { ok: true } : { ok: false, reason: 'الاسم قصير جدًا أو ليس نصًا' };
   },
-  issuer: (v) => (letters(v) >= 3 ? { ok: true } : { ok: false, reason: 'الجهة قصيرة أوي أو مش نص' }),
+  issuer: (v) => (letters(v) >= 3 ? { ok: true } : { ok: false, reason: 'الجهة قصيرة جدًا أو ليست نصًا' }),
 };
 const verifyField = (key, value) => (VERIFIERS[key] ? VERIFIERS[key](value) : { ok: false, reason: 'حقل غير معروف' });
 

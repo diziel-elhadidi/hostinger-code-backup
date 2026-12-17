@@ -71,7 +71,7 @@ function chunk(type, data) {
 }
 
 function decodePng(buf) {
-  if (!buf.subarray(0, 8).equals(SIG)) throw new Error('مش PNG');
+  if (!buf.subarray(0, 8).equals(SIG)) throw new Error('ليس PNG');
   let i = 8, ihdr = null;
   const idat = [];
   while (i + 8 <= buf.length) {
@@ -84,9 +84,9 @@ function decodePng(buf) {
     i += 12 + len;
   }
   if (!ihdr) throw new Error('PNG من غير IHDR');
-  if (ihdr.bitDepth !== 8 || ihdr.interlace !== 0) throw new Error('PNG مش مدعوم (bitDepth/interlace)');
+  if (ihdr.bitDepth !== 8 || ihdr.interlace !== 0) throw new Error('PNG غير مدعوم (bitDepth/interlace)');
   const ch = { 0: 1, 2: 3, 4: 2, 6: 4 }[ihdr.colorType];
-  if (!ch) throw new Error('نوع ألوان PNG مش مدعوم');
+  if (!ch) throw new Error('نوع ألوان PNG غير مدعوم');
   const raw = zlib.inflateSync(Buffer.concat(idat));
   const { width: w, height: h } = ihdr;
   const stride = w * ch;
@@ -179,7 +179,7 @@ function rotateFile(file, deg) {
     const pr = spawnSync(t.py, ['-c', py, file, out, String(d)], { timeout: 60000, encoding: 'utf8' });
     if (pr.status === 0 && fs.existsSync(out)) return { path: out, rotated: d };
   }
-  return { path: file, rotated: 0, failed: true, reason: 'مفيش أداة تدوير للصور من نوع ' + path.extname(file) };
+  return { path: file, rotated: 0, failed: true, reason: 'لا توجد أداة تدوير للصور من نوع ' + path.extname(file) };
 }
 
 // تصغير الصورة (متوسط بلوك) — بنستخدمه للفحص السريع قبل القراءة الكاملة
@@ -218,7 +218,7 @@ function toPng(file) {
     const pr = spawnSync(t.py, ['-c', py, file, outp], { timeout: 60000, encoding: 'utf8' });
     if (pr.status === 0 && fs.existsSync(outp)) return { path: outp, ok: true };
   }
-  if (!t.convert) return { path: file, ok: false, reason: 'مفيش أداة تحويل صور (magick/convert) للتعامل مع ' + path.extname(file) };
+  if (!t.convert) return { path: file, ok: false, reason: 'لا توجد أداة تحويل صور (magick/convert) للتعامل مع ' + path.extname(file) };
   const out = path.join(TMP, 'conv-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + '.png');
   const r = spawnSync(t.convert, [file, out], { timeout: 60000, encoding: 'utf8' });
   if (r.status === 0 && fs.existsSync(out)) return { path: out, ok: true };
@@ -255,7 +255,7 @@ function renderPdf(file, opts) {
   if (!engine) {
     return {
       ok: false,
-      reason: 'مفيش أداة تحويل PDF لصور على السيرفر: لا pdftoppm (poppler) ولا gs (ghostscript). ركّب واحد منهم.',
+      reason: 'لا توجد أداة تحويل PDF إلى صور على السيرفر: لا pdftoppm (poppler) ولا gs (ghostscript). ركّب واحدًا منهما.',
       pages: [], engine: null,
     };
   }
@@ -289,7 +289,7 @@ function renderPdf(file, opts) {
           pages: [], engine,
         };
       }
-      note = 'gs وقف عند صفحة ' + pg + ' — نهاية المستند أو صفحة مش مقروءة.';
+      note = 'gs وقف عند صفحة ' + pg + ' — نهاية المستند أو صفحة غير مقروءة.';
       break;
     }
     pages.push({ page: pg, path: out });

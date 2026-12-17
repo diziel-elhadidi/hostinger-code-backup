@@ -118,7 +118,7 @@ async function route(ctx) {
     const SRC = require('./imgsrc'); const _sm = SRC.meta(b); SRC.check(kind, _sm.source);
     const UP = require('./uploads'); UP.checkExt(b.name, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf'], bad); const _sha = UP.hashOfB64(b.data);
     const _dup = _sha ? UP.findByHash(_sha, o.code) : null;
-    if (_dup && _dup.attachment_id) return send(res, 200, { ok: true, id: _dup.attachment_id, duplicate: true, sha256: _sha, message: 'المستند ده مرفوع قبل كده على نفس النقلة — استخدمنا نفس المرفق.' }), true;
+    if (_dup && _dup.attachment_id) return send(res, 200, { ok: true, id: _dup.attachment_id, duplicate: true, sha256: _sha, message: 'هذا المستند مرفوع من قبل على النقلة نفسها — استخدمنا المرفق نفسه.' }), true;
     const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']); const note = String(b.note || '').trim().slice(0, 200);
     try { SRC.checkSize(require('node:path').join(EX.FILES_DIR, f.stored), f.size, kind, false); } catch (e) { try { require('node:fs').unlinkSync(require('node:path').join(EX.FILES_DIR, f.stored)); } catch (e2) {} throw e; }
     const amount = kind === KIND.road ? Number(b.amount) : null; const text = [kind === KIND.road && amount > 0 ? `المبلغ ${amount} ج.م` : '', note].filter(Boolean).join(' • ') || 'من تطبيق السائق';
@@ -154,7 +154,7 @@ async function route(ctx) {
       const op = off ? null : (cO.R.operations || []).find(x => String(x.code).toUpperCase() === ocode && String(x.client || '') === who.code);
       if (off) { ent = 'offers'; ref = off.code; kind = KIND.photo; }
       else if (op) { ent = 'operations'; ref = op.code; kind = KIND.photo; }
-      else throw nf('الطلب مش على حسابك');
+      else throw nf('الطلب ليس على حسابك');
       // قرار محمد 2026-12-13: حد أقصى ٦ صور للطلب الواحد
       const _already = D.db.prepare('SELECT COUNT(*) c FROM attachments WHERE entity=? AND ref_code=? AND kind=?').get(ent, ref, KIND.photo).c;
       if (_already >= 6) throw bad('الحد الأقصى ٦ صور للطلب. امسح صورة قديمة قبل ما ترفع غيرها.');

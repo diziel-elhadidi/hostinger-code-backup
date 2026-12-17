@@ -6,7 +6,7 @@
 const D = require('./db');
 
 const LABELS = {
-  no_doc: { ar: 'مفيش مستند', en: 'No document' },
+  no_doc: { ar: 'لا يوجد مستند', en: 'No document' },
   doc_unreadable: { ar: 'مستند موجود والبيانات ناقصة', en: 'Document present, data incomplete' },
   doc_expired: { ar: 'محتاجة مراجعة', en: 'Needs review' },
   doc_ok: { ar: 'المستند والبيانات مكتملة', en: 'Document and data complete' }

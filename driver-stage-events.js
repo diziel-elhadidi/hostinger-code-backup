@@ -33,7 +33,7 @@ const REQUIRED_SLOTS = ['weigh', 'receipts'];
 const NO_REQ_STAGES = ['arrive_load', 'arrive_drop'];
 const SLOT_AR = { cargo: 'صور البضاعة', bol: 'البوليصة', weigh: 'إيصال الميزان', receipts: 'إيصالات الطريق' };
 const SLOT_CAP = { cargo: 6, bol: 3 };
-const REASONS = ['الطريق مقفول','العربية عطلت','الشاحن مش جاهز','المستلم رفض الاستلام','وقفة جمارك','سبب تاني'];
+const REASONS = ['الطريق مقفول','العربية عطلت','الشاحن غير جاهز','المستلم رفض الاستلام','وقفة جمارك','سبب تاني'];
 const KINDS = ['stage', 'problem', 'note', 'photo', 'pod'];
 const STAGE_AR = {
   arrive_load: 'الوصول للتحميل',
@@ -145,7 +145,7 @@ function stageExtras(db, trip) {
 }
 
 function handleStageTimes(db, tripCode) {
-  if (!tripCode) return bad('مفيش كود رحلة');
+  if (!tripCode) return bad('لا يوجد كود رحلة');
   return { status: 200, json: Object.assign({ ok: true, trip_code: tripCode, stage_times: stageTimes(db, String(tripCode)) }, stageExtras(db, String(tripCode))) };
 }
 
@@ -166,12 +166,12 @@ function weighOf(db, trip) {
   // 2026-12-15 18:12 (main، مراجعة مستقلة): فشل مقفول + مصدر واحد للسماحية (weighmatch.tolOf) + سقف TOL_MAX.
   try {
     const o = db.prepare('SELECT load_weight, unload_weight, weigh_tol, weigh_tol_frozen_at, offer, weigh_state FROM operations WHERE code=?').get(String(trip || '').toUpperCase());
-    if (!o) return { error: 'no_operation', message: 'مفيش صف للنقلة في جدول operations' };
+    if (!o) return { error: 'no_operation', message: 'لا يوجد صف للنقلة في جدول operations' };
     const n = (v) => { if (v === null || v === undefined || v === '') return null; const x = Number(v); return Number.isFinite(x) ? x : null; };
     const load = n(o.load_weight), unload = n(o.unload_weight);
     const tol = Number(require('./weighmatch').tolOf(o));
     if (!(tol >= 0 && tol <= TOL_MAX)) return { error: 'tol_invalid', message: 'سماحية النقلة غير منطقية: ' + tol, tol: tol, weigh_state: String(o.weigh_state || '') };
-    if (load == null || unload == null) return { error: 'no_data', message: 'وزن التحميل أو التفريغ مش متسجل', load: load, unload: unload, tol: tol, weigh_state: String(o.weigh_state || '') };
+    if (load == null || unload == null) return { error: 'no_data', message: 'وزن التحميل أو التفريغ غير مسجَّل', load: load, unload: unload, tol: tol, weigh_state: String(o.weigh_state || '') };
     const diff = Math.round((load - unload) * 100) / 100;
     const allowed = Math.round(load * tol * 100) / 100;
     // 2026-12-15 (main، مراجعة): موافقة على فرق قديم ممنوعة تقفل فرق جديد.
@@ -179,7 +179,7 @@ function weighOf(db, trip) {
     // 2026-12-15 (main): فشل قراءة التذكرة ما يسكّتش الفحص — البوابة تفشل مقفولة.
     let tk;
     try { tk = db.prepare('SELECT weight_diff FROM weigh_tickets WHERE operation=?').get(String(trip || '').toUpperCase()); }
-    catch (e) { return { error: 'ticket_check_failed', message: 'مش قادر أقرا تذكرة الميزان: ' + String((e && e.message) || e), tol: tol, weigh_state: String(o.weigh_state || '') }; }
+    catch (e) { return { error: 'ticket_check_failed', message: 'تعذر قراءة تذكرة الميزان: ' + String((e && e.message) || e), tol: tol, weigh_state: String(o.weigh_state || '') }; }
     if (tk && tk.weight_diff != null && Math.abs(Number(tk.weight_diff) - diff) > 1e-9) {
       return { error: 'diff_mismatch', message: 'الفرق المعتمد على التذكرة (' + tk.weight_diff + ') مش مطابق للفرق الحالي (' + diff + ') — التذكرة محتاجة تأكيد جديد', diff: diff, approved_diff: Number(tk.weight_diff), tol: tol, weigh_state: String(o.weigh_state || '') };
     }
@@ -197,16 +197,16 @@ function autoOkCheck(db, trip, stage) {
   const reasons = [];
   const n = (v) => { if (v === null || v === undefined || v === '') return null; const x = Number(v); return Number.isFinite(x) ? x : null; };
   const o = db.prepare('SELECT code, weigh_basis, load_units, unload_units FROM operations WHERE code=?').get(code);
-  if (!o) return { ok: false, reasons: ['النقلة مش موجودة'] };
+  if (!o) return { ok: false, reasons: ['النقلة غير موجودة'] };
   for (const side of ['load', 'unload']) {
     const parts = db.prepare('SELECT net FROM weigh_parts WHERE operation=? AND side=?').all(code, side);
-    if (!parts.length) reasons.push('مفيش حتت وزن مسجلة على ' + (side === 'load' ? 'التحميل' : 'التفريغ'));
-    else if (parts.some((x) => !(n(x.net) > 0))) reasons.push('حتة وزن على ' + (side === 'load' ? 'التحميل' : 'التفريغ') + ' صافيها مش موجب');
+    if (!parts.length) reasons.push('لا توجد حتّات وزن مسجَّلة على ' + (side === 'load' ? 'التحميل' : 'التفريغ'));
+    else if (parts.some((x) => !(n(x.net) > 0))) reasons.push('حتة وزن على ' + (side === 'load' ? 'التحميل' : 'التفريغ') + ' صافيها غير موجب');
   }
   const basis = String(o.weigh_basis || '');
   if (basis === 'وحدات' || basis === 'الاتنين') {
-    if (n(o.load_units) == null) reasons.push('عدد وحدات التحميل مش مسجّل وطريقة الحساب بالوحدات');
-    if (n(o.unload_units) == null) reasons.push('عدد وحدات التفريغ مش مسجّل وطريقة الحساب بالوحدات');
+    if (n(o.load_units) == null) reasons.push('عدد وحدات التحميل غير مسجَّل وطريقة الحساب بالوحدات');
+    if (n(o.unload_units) == null) reasons.push('عدد وحدات التفريغ غير مسجَّل وطريقة الحساب بالوحدات');
   }
   const CU_STAGES = ['before_move', 'after_load'];
   try {
@@ -222,7 +222,7 @@ function autoOkCheck(db, trip, stage) {
 function handleStageEvent(db, body, opts) {
   opts = opts || {};
   const now = opts.now || (() => new Date());
-  if (!body || typeof body !== 'object') return bad('مفيش بيانات في الطلب');
+  if (!body || typeof body !== 'object') return bad('لا توجد بيانات في الطلب');
 
   const ceid = String(body.client_event_id || '').trim();
   const trip = String(body.trip_code || '').trim();
@@ -231,15 +231,15 @@ function handleStageEvent(db, body, opts) {
   const action = String(body.action || '').trim();
   const capturedRaw = String(body.captured_at || '').trim();
 
-  if (!ceid) return bad('الحدث مالوش معرّف (client_event_id) — مش هنستقبله');
-  if (!trip) return bad('الحدث مش مربوط برحلة');
+  if (!ceid) return bad('الحدث بلا معرّف (client_event_id) — لن نستقبله');
+  if (!trip) return bad('الحدث غير مرتبط برحلة');
   if (KINDS.indexOf(kind) < 0) return bad('نوع الحدث غير معروف: ' + kind);
   if (NEEDS_STAGE.indexOf(kind) >= 0 && STAGES.indexOf(stage) < 0) return bad('مرحلة غير معروفة: ' + stage);
   if (ACTIONS.indexOf(action) < 0) return bad('فعل غير معروف: ' + action);
 
   if (kind === 'problem' && REASONS.indexOf(String(body.payload && body.payload.reason || '')) < 0) return bad('سبب المشكلة لازم يكون من القايمة: ' + REASONS.join(' / '));
   const captured = new Date(capturedRaw);
-  if (isNaN(captured)) return bad('وقت الحدث مش صالح');
+  if (isNaN(captured)) return bad('وقت الحدث غير صالح');
   const nowD = now();
   const skewS = Math.round((nowD.getTime() - captured.getTime()) / 1000);
   if (skewS < -24 * 3600) return bad('وقت الحدث في المستقبل بأكتر من يوم — ساعة الموبايل غلط');
@@ -274,7 +274,7 @@ function handleStageEvent(db, body, opts) {
         return { status: 409, json: { ok: false, code: 'WEIGH_WAIT_DECISION', stage: stage, weigh_state: st, state: 'pending_approval', state_ar: 'مستنية موافقة', weigh: w, error: 'المرحلة مستنية قرار على فرق الكمية (الحالة: ' + st + '). التشغيل يقرر من شاشة الكمية، وبعدها المرحلة تتقفل.' } };
       }
       if (!w || w.error) {
-        return { status: 409, json: { ok: false, code: 'WEIGH_CHECK_FAILED', stage: stage, reason: (w && w.error) || 'unknown', weigh: w || null, error: 'مش قادر أتحقق من فرق الكمية (' + ((w && w.message) || 'سبب غير معروف') + ') — المرحلة مش هتقفل من غير تحقق.' } };
+        return { status: 409, json: { ok: false, code: 'WEIGH_CHECK_FAILED', stage: stage, reason: (w && w.error) || 'unknown', weigh: w || null, error: 'تعذر التحقق من فرق الكمية (' + ((w && w.message) || 'سبب غير معروف') + ') — المرحلة مش هتقفل من غير تحقق.' } };
       }
       if (w.out === true && !decided) {
         return { status: 409, json: { ok: false, code: 'WEIGH_OUT_OF_TOLERANCE', stage: stage, state: 'pending_approval', state_ar: 'مستنية موافقة', weigh: w, error: 'فرق الكمية ' + w.diff + ' كجم والمسموح ' + w.allowed + ' كجم (السماحية ' + Math.round(w.tol * 100000) / 1000 + '%). السواق يفتح تذكرة ميزان من شاشة الكمية، العميل يأكد، والتشغيل يقرر.' } };
@@ -298,7 +298,7 @@ function handleStageEvent(db, body, opts) {
     const meta = { slot: slot, name: body.payload.name || null, mime: body.payload.mime || null, size: buf.length, sha256: sha };
     if (typeof opts.saveFile === 'function') {
       try { meta.stored_as = opts.saveFile(meta, buf) || null; }
-      catch (e) { return bad('مش قادر أحفظ الملف: ' + (e && e.message ? e.message : '')); }
+      catch (e) { return bad('تعذر حفظ الملف: ' + (e && e.message ? e.message : '')); }
     }
     payloadForDb = meta;
   }
@@ -444,12 +444,12 @@ async function route(ctx) {
     const stage = String(b.stage || '').trim();
     const reason = String(b.reason || '').trim();
     if (!code) throw bad('اكتب كود الرحلة');
-    if (PHOTO_STAGES.indexOf(stage) < 0) throw bad('التجاوز للمراحل اللي ليها متطلبات بس: ' + PHOTO_STAGES.join(' / '));
+    if (PHOTO_STAGES.indexOf(stage) < 0) throw bad('التجاوز للمراحل التي لها متطلبات فقط: ' + PHOTO_STAGES.join(' / '));
     if (reason.length < OVERRIDE_MIN_REASON) { const e = bad('سبب التجاوز إجباري (' + OVERRIDE_MIN_REASON + ' حرف على الأقل) وبيتسجل في سجل التدقيق'); e.code = 'OVERRIDE_REASON_SHORT'; throw e; }
     const o = D.db.prepare('SELECT code, status, stage_override_stages, stage_review_reason, stage_review_stage FROM operations WHERE code=?').get(code);
     if (!o) throw nf('الرحلة غير موجودة');
-    if (['مقفلة مالياً', 'ملغاة'].indexOf(String(o.status || '')) >= 0) { const e = bad('النقلة ' + String(o.status || '') + ' — مفيش تجاوز عليها.'); e.code = 'OVERRIDE_CLOSED_TRIP'; throw e; }
-    if (!isActive(D.db, code)) { const e = bad('الرحلة دي مش على مسار أحداث المراحل — التجاوز للمسار الجديد بس'); e.code = 'OVERRIDE_NOT_ACTIVE'; throw e; }
+    if (['مقفلة مالياً', 'ملغاة'].indexOf(String(o.status || '')) >= 0) { const e = bad('النقلة ' + String(o.status || '') + ' — لا يوجد تجاوز عليها.'); e.code = 'OVERRIDE_CLOSED_TRIP'; throw e; }
+    if (!isActive(D.db, code)) { const e = bad('هذه الرحلة ليست على مسار أحداث المراحل — التجاوز للمسار الجديد فقط'); e.code = 'OVERRIDE_NOT_ACTIVE'; throw e; }
     const already = D.db.prepare('SELECT id FROM stage_overrides WHERE trip_code=? AND stage=?').get(code, stage);
     if (already) { const e = bad('المرحلة دي اتجاوزت خلاص — مفيش تجاوز تاني'); e.code = 'OVERRIDE_EXISTS'; throw e; }
     // 2026-12-15 (main، مراجعة): التجاوز لمرحلة ناقصة فعلًا بس — مش علَم على مرحلة مكتملة.
