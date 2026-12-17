@@ -83,9 +83,17 @@ check "بند 194 (FM-30): تتبع منطقي (patches/trace-194.js) عدّى" 
 check "بند 9 (باتش 25): توثيق دليل قفل التسليم وأمر الشغل في server.js" 1 "$(grep -c "بند 9 (باتش 25" server.js)"
 check "بند 62: توثيق دليل كانبان العمليات في public/app.js" 1 "$(grep -c "بند 62 (دليل ملف:سطر" public/app.js)"
 check "بندين 510/511: توثيق دليل نص وسيط-مش-ناقل في meta.js" 1 "$(grep -c "بندين 510/511" meta.js)"
+check "بند 465: eta-invoice-service.js متربط في invoices.js (require)" 1 "$(grep -c "require('./eta-invoice-service')" invoices.js)"
+check "بند 465: القفل الرئيسي eta_enabled قبل أي بناء/تسجيل" 3 "$(grep -c "eta_enabled=false" invoices.js)"
+check "بند 465: الأقفال التلاتة (eta_enabled/ETA_DRY_RUN/ETA_LIVE_SEND_CONFIRMED) مضافة لـ KNOWN في server.js" 2 "$(grep -c "'eta_enabled'\|'ETA_DRY_RUN'\|'ETA_LIVE_SEND_CONFIRMED'" server.js)"
+check "بند 465: مفاتيح ETA_SELLER_*/ETA_MODE للمالك/الإدارة فقط في server.js" 1 "$(grep -c "وضع الفاتورة الإلكترونية (ETA) للمالك فقط" server.js)"
+check "بند 465: تسجيل أسماء أسرار ETA في خزنة secrets.js (من غير قيمة)" 1 "$(grep -c "SEC.register('ETA_CLIENT" invoices.js)"
+check "بند 465: فاتورة ملغاة توقف قبل أي بناء (حراسة دفاعية)" 1 "$(grep -c "invoice_cancelled" invoices.js)"
+check "بند 465: تتبع منطقي (patches/trace-465.js) عدّى" 1 "$(node patches/trace-465.js > /dev/null 2>&1 && echo 1 || echo 0)"
+check "بند 465: الموديول النقي eta-invoice-service.js self-test لسه عدّي (ما اتلمسش منطقه)" 1 "$(node eta-invoice-service.js > /dev/null 2>&1 && echo 1 || echo 0)"
 
 echo "== node -c على كل الملفات المعدّلة/الجديدة =="
-for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js otp.js channels.js patches/trace-338-339-340-341.js caracct.js devices.js driver.js drvgate.js licgate.js patches/trace-384-495.js portal.js offers-accept.js patches/trace-168.js patches/trace-408.js patches/trace-419-411.js cargo.js patches/trace-194.js; do
+for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js otp.js channels.js patches/trace-338-339-340-341.js caracct.js devices.js driver.js drvgate.js licgate.js patches/trace-384-495.js portal.js offers-accept.js patches/trace-168.js patches/trace-408.js patches/trace-419-411.js cargo.js patches/trace-194.js invoices.js eta-invoice-service.js patches/trace-465.js; do
   if node -c "$f" >/dev/null 2>&1; then echo "  OK   node -c $f"; else echo "  FAIL node -c $f"; FAIL=1; fi
 done
 if bash -n ops-tools/deploy.sh >/dev/null 2>&1; then echo "  OK   bash -n ops-tools/deploy.sh"; else echo "  FAIL bash -n ops-tools/deploy.sh"; FAIL=1; fi
