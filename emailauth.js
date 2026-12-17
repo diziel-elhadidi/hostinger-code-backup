@@ -41,7 +41,7 @@ async function deliver(u, code, subject) {
   return null;
 }
 // 2026-12-09: issue() بيرجّع {code,cookie}. الكائن كله كان بيتحط في القالب فيطلع [object Object]، والكوكي (nonce) كان بيضيع فالتحقق مستحيل ينجح
-async function issueAndDeliver(u, subject, did) { const oc = OTP.issue(u, did); if (!oc) return { via: 'cooldown', cookie: null }; const via = await deliver(u, oc.code, subject); return { via: via || 'failed', cookie: oc.cookie || null }; }
+async function issueAndDeliver(u, subject, did) { const oc = OTP.issue(u, did); if (!oc || oc.limited) return { via: 'cooldown', cookie: null }; const via = await deliver(u, oc.code, subject); return { via: via || 'failed', cookie: oc.cookie || null }; }
 const userByEmail = (email) => okMail(email) ? D.db.prepare('SELECT * FROM users WHERE lower(email)=?').get(norm(email)) : null;
 const userByPhone = (phone) => { const p = String(phone || '').replace(/[^\d]/g, ''); return p ? D.db.prepare('SELECT * FROM users WHERE username=? OR phone=?').get(p, p) : null; };
 const maskEmail = (e) => OTP.mask(e);
@@ -98,7 +98,7 @@ async function route({ req, res, p, method, send, readBody, bad, HttpErr, ip, ne
     const did = DV.validDid(didOld) ? didOld : DV.newDid();
     const cks = [];
     if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${process.env.COOKIE_SECURE === '1' ? '; Secure' : ''}`);
-    if (DV.isBlocked(u.id, did)) throw new HttpErr(403, 'الجهاز ده محظور من حسابك. تواصل مع الإدارة.');
+    { const G = require('./guards').loginGuard(u, { did, ua: req.headers['user-agent'], ip, req }); if (G && G.status) throw new HttpErr(G.status, G.msg); }   // بند 477: الحارس الواحد
     D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id);
     D.audit(u.username, 'login_email_ok', 'users', u.username);
     const sck = newSession(u.id); cks.push(sck); DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip);
