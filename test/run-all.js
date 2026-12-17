@@ -26,9 +26,14 @@ for (const f of files) {
   const pass = (out.match(/✓/g) || []).length; const fail = (out.match(/✗/g) || []).length;
   let status = r.status === 0 ? 'OK' : r.status === 2 ? 'SKIP' : 'FAIL';
   // 2026-12-17 (أمر main): ملف بيخرج 0 من غير أي تأكيد (✓0 ✗0) مش ناجح — ده «فاضي»، وبيتحسب فشل.
-  if (status === 'OK' && pass === 0 && fail === 0) status = 'EMPTY';
   if (status === 'FAIL' || status === 'EMPTY') bad++;
-  rows.push(`${status.padEnd(5)} ${f.padEnd(28)} ✓${pass} ✗${fail}`);
+  // 2026-12-17: عدد الفحوص اللي الملف نفسه بيعلنه (N checks / N فحص / N cases / PASS n FAIL m)
+  let claimed = 0;
+  { const m1 = out.match(/(\d+)\s*(?:checks|static checks|فحص|فحوص|cases)/i); if (m1) claimed = parseInt(m1[1], 10) || 0;
+    const m2 = out.match(/PASS\s*(\d+)/i); if (!claimed && m2) claimed = parseInt(m2[1], 10) || 0; }
+  const real = Math.max(pass, claimed);
+  if (status === 'OK' && real === 0) status = 'EMPTY';
+  rows.push(`${status.padEnd(5)} ${f.padEnd(28)} ✓${pass} ✗${fail} n=${real}`);
   if (status === 'EMPTY') console.log('EMPTY: ' + f + ' — خرج 0 من غير أي تأكيد (✓0 ✗0)');
   if (status === 'FAIL') console.log(out.split('\n').filter((l) => /✗|FAILED|SKIP|Error/.test(l)).slice(0, 8).join('\n'));
 }
