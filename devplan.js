@@ -45,7 +45,7 @@ if (!D.db.prepare('PRAGMA table_info(dev_plan)').all().some(c => c.name === 'pla
 if (!D.db.prepare('SELECT 1 FROM dev_plans WHERE id=1').get()) { D.db.prepare("INSERT INTO dev_plans(id,name,kind,dept,note,created_by,created_at) VALUES(1,'خطة تطوير النظام','system',NULL,'تطوير النظام نفسه: الرفعات والباتشات والتطبيق','النظام',?)").run(new Date().toISOString());
   [[1, 'الرفعة الأولى'], [2, 'باقي بنود النظام الداخلي'], [3, 'التطبيق (الموبايل)']].forEach(([n, nm]) => D.db.prepare('INSERT OR IGNORE INTO dev_plan_phases(plan_id,no,name) VALUES(1,?,?)').run(n, nm)); }
 const KINDS = ['شخص', 'ذكاء اصطناعي', '—'];
-const list = () => { const pc = proofCounts(); const t0 = new Date().toISOString().slice(0, 10); return D.db.prepare('SELECT * FROM dev_plan ORDER BY id').all().map(DD.withPct).map(r => { const pr = pc[r.id] || { n: 0, ok: 0 }, done = /^(منفذ|تم الرفع)$/.test(r.status || ''); let pe = r.pct_eff; if (!r.pct_set && done) pe = pr.n === 0 ? 50 : (pr.ok >= pr.n ? 100 : 80); return Object.assign(r, { proofs: pr.n || 0, proofs_ok: pr.ok || 0, pct_eff: pe, proof_based: !r.pct_set && done, _late: !!(r.due && r.due < t0 && !done), _nodate: !r.due }); }); };   // p57: النسبة من الإثبات مش من الحالة
+const list = () => { const pc = proofCounts(); const t0 = new Date().toISOString().slice(0, 10); return D.db.prepare('SELECT * FROM dev_plan ORDER BY id').all().map(DD.withPct).map(r => { const pr = pc[r.id] || { n: 0, ok: 0 }, done = /^(منفذ|تم الرفع|مش محتاج كود)$/.test(r.status || ''); let pe = r.pct_eff; if (!r.pct_set && done) pe = pr.n === 0 ? 50 : (pr.ok >= pr.n ? 100 : 80); return Object.assign(r, { proofs: pr.n || 0, proofs_ok: pr.ok || 0, pct_eff: pe, proof_based: !r.pct_set && done, _late: !!(r.due && r.due < t0 && !done), _nodate: !r.due }); }); };   // p57: النسبة من الإثبات مش من الحالة
 function save(b, by, bad) {
   const title = String(b.title || '').trim().slice(0, 200), status = String(b.status || '').trim().slice(0, 40), owner = String(b.owner || '').trim().slice(0, 80), kind = KINDS.includes(b.owner_kind) ? b.owner_kind : '—', note = String(b.note || '').slice(0, 600), ref = String(b.ref || '').slice(0, 60);
   if (!title) throw bad('اكتب اسم البند'); if (!status) throw bad('اكتب الحالة'); if (!owner) throw bad('اكتب مين الشغال عليه');
@@ -266,8 +266,8 @@ function opsRoom() {
   ].filter(x => x.show === undefined ? x.n === 0 : x.show).slice(0, 5);
   const gates = GATES.map(([k, name, hint]) => {
     const rs = items.filter(r => gateOf(r) === k);
-    const done = rs.filter(r => /^(منفذ|تم الرفع|تم من الوكيل|معتمد)$/.test(r.status || '')).length;
-    const open = rs.filter(r => !/^(منفذ|تم الرفع|تم من الوكيل|معتمد)$/.test(r.status || '')).sort((a, b) => (a.phase || 0) - (b.phase || 0));
+    const done = rs.filter(r => /^(منفذ|تم الرفع|تم من الوكيل|معتمد|مش محتاج كود)$/.test(r.status || '')).length;
+    const open = rs.filter(r => !/^(منفذ|تم الرفع|تم من الوكيل|معتمد|مش محتاج كود)$/.test(r.status || '')).sort((a, b) => (a.phase || 0) - (b.phase || 0));
     return { key: k, name, hint, n: rs.length, done, pct: rs.length ? Math.round(100 * done / rs.length) : 0,
       note: (k === 'run' && !realTrips) ? (rs.filter(r => r.status === 'تم من الوكيل').length + ' مخرجات ورقية، ' + realTrips + ' نقلة') : null,
       stuck: open.slice(0, 3).map(r => ({ id: r.id, code: 'PL-' + String(r.id).padStart(4, '0'), title: r.title, status: r.status, due: r.due || null })) };
