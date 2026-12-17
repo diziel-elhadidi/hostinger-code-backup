@@ -2,6 +2,7 @@
 // كود الدخول مربوط بجهاز المحاولة: كوكي dzo (متصفح) أو نفس did (تطبيق) · ٥ دقايق · ٥ محاولات
 const H = require('./_harness'); H.prepare('otpbind'); process.env.COOKIE_SECURE = '0';
 const D = require('../db'), crypto = require('node:crypto'), fs = require('node:fs'), path = require('node:path');
+require('../otp');   // 2026-12-17: لازم نحمّل otp عشان جدول login_otp يتعمل قبل الاختبار
 const { server } = require('../server');
 let code = '', mins = 0, fails = 0;
 require('../channels').active = () => ({ id: 'test', available: () => true, why: () => '', send: async (u, c, m) => { code = String(c); mins = m; return true; } });
