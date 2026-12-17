@@ -96,22 +96,36 @@ function context(kind, code) {
 // ---------- 2) الموانع ----------
 function blocked(kind, code) {
   const out = [];
-  const q = (sql, ...a) => { try { return db.prepare(sql).get(...a).n || 0; } catch (e) { return 0; } };
+  // 2026-12-17 (main): الاستعلام اللي بيقع مش «صفر موانع» — بيرمي، واللي بينادي بيقفل (fail-closed).
+  const q = (sql, ...a) => { const r = db.prepare(sql).get(...a); return (r && r.n) || 0; };
   const c = context(kind, code);
   const ops = (col, val) => q(`SELECT COUNT(*) n FROM operations WHERE "${col}"=? AND status IN ('${ACTIVE_OPS.join("','")}')`, val);
   if (c.driver) { const n = ops('driver', c.driver); if (n) out.push({ why: 'رحلة جارية كسواق', n }); }
   if (c.party) {
     const n1 = q(`SELECT COUNT(*) n FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE (f.client=? OR o.supplier_snap=? OR o.owner1_snap=? OR o.owner2_snap=?) AND o.status IN ('${ACTIVE_OPS.join("','")}')`, c.party, c.party, c.party, c.party);
-    if (n1) out.push({ why: 'رحلة جارية على الطرف', n: n1 });
-    const n2 = q("SELECT COUNT(*) n FROM custody WHERE party=? AND (review IS NULL OR review='' OR review='بانتظار الاعتماد')", c.party);
-    if (n2) out.push({ why: 'عهدة معلّقة', n: n2 });
-    if (hasTable('incidents')) { const n3 = q("SELECT COUNT(*) n FROM incidents WHERE (party=? OR owner=?) AND COALESCE(status,'') NOT IN ('مغلق','مقفول','منتهي')", c.party, c.party); if (n3) out.push({ why: 'نزاع مفتوح', n: n3 }); }
-    if (hasTable('shortages')) { const n4 = q("SELECT COUNT(*) n FROM shortages WHERE party=? AND COALESCE(decision,'')=''", c.party); if (n4) out.push({ why: 'عجز بانتظار قرار', n: n4 }); }
+    if (n1) out.push({ why: 'رحلة جارية على الطرف', n: n1, kind: 'trip', msg: tripMsg(n1) });
+    // 2026-12-17 (main): custody ملهاش عمود party — الربط بالعملية. قبل كده الاستعلام كان بيرمي و«صفر» كان بيخفي العهدة.
+    const n2 = q(`SELECT COUNT(*) n FROM custody cu JOIN operations o ON o.code=cu.operation
+      WHERE (o.supplier_snap=? OR o.owner1_snap=? OR o.owner2_snap=? OR o.offer IN (SELECT code FROM offers WHERE client=?))
+        AND COALESCE(cu.void,'')<>'نعم' AND (cu.review IS NULL OR cu.review='' OR cu.review='بانتظار الاعتماد')`, c.party, c.party, c.party, c.party);
+    if (n2) out.push({ why: 'عهدة معلّقة', n: n2, kind: 'custody', msg: 'عليك عهدة معلّقة (' + n2 + ') لازم تتقفل وتتراجع الأول.' });
+    if (hasTable('incidents')) { const n3 = q("SELECT COUNT(*) n FROM incidents WHERE (party=? OR owner=?) AND COALESCE(status,'') NOT IN ('مغلق','مقفول','منتهي')", c.party, c.party); if (n3) out.push({ why: 'نزاع مفتوح', n: n3, kind: 'dispute', msg: 'فيه نزاع مفتوح (' + n3 + ') لازم يتقفل الأول.' }); }
+    if (hasTable('shortages')) { const n4 = q(`SELECT COUNT(*) n FROM shortages s JOIN operations o ON o.code=s.operation
+      WHERE (o.supplier_snap=? OR o.owner1_snap=? OR o.owner2_snap=? OR o.offer IN (SELECT code FROM offers WHERE client=?)) AND COALESCE(s.status,'') NOT IN ('مغلق','مقفول','منتهي')`, c.party, c.party, c.party, c.party); if (n4) out.push({ why: 'عجز بانتظار قرار', n: n4, kind: 'debt', msg: 'فيه عجز بانتظار قرار (' + n4 + ') لازم يتحدد ويتسدد الأول.' }); }
   }
   // 2026-12-15 (متطلب جوجل بلاي + قرار محمد): مستحقات مالية مفتوحة توقف الحذف — البيانات المالية نفسها مش بتتمسح، بس الحساب مايتقفلش وفيه فلوس عليه أو له
   if (c.party) {
-    const nInv = q("SELECT COUNT(*) n FROM invoices WHERE party_code=? AND status='صادرة' AND (COALESCE(total,0) - COALESCE((SELECT SUM(amount) FROM invoice_payments WHERE invoice_no=invoices.invoice_no),0)) > 0.009", c.party);
-    if (nInv) out.push({ why: 'فواتير غير مسددة', n: nInv });
+    const inv = (() => {
+      try {
+        return db.prepare("SELECT COUNT(*) n, COALESCE(SUM(COALESCE(total,0) - COALESCE((SELECT SUM(amount) FROM invoice_payments WHERE invoice_no=invoices.invoice_no),0)),0) amt FROM invoices WHERE party_code=? AND status='صادرة' AND (COALESCE(total,0) - COALESCE((SELECT SUM(amount) FROM invoice_payments WHERE invoice_no=invoices.invoice_no),0)) > 0.01").get(c.party) || { n: 0, amt: 0 };
+      } catch (e) {   // 2026-12-17 (main): البديل كمان بيرمي — مفيش «صفر» وهمي على فلوس
+        const r2 = db.prepare("SELECT COUNT(*) n FROM invoices WHERE party_code=? AND status='صادرة'").get(c.party);
+        return { n: (r2 && r2.n) || 0, amt: 0 }; }
+    })();
+    if (inv.n) {
+      const amt = Math.round((+inv.amt || 0) * 100) / 100;
+      out.push({ why: 'فواتير غير مسددة', n: inv.n, amount: amt, kind: 'debt', msg: 'عليك فواتير غير مسددة بمبلغ ' + amt.toLocaleString('en-US') + ' جنيه (' + inv.n + ' فاتورة). سدّدها الأول، وبعدها اطلب الحذف تاني.' });
+    }
   }
   if (c.agent) { const nAg = q("SELECT COUNT(*) n FROM settlements WHERE agent_party=? AND COALESCE(status,'')<>'مخالصة'", c.agent); if (nAg) out.push({ why: 'مستحقات وكيل غير مخالصة', n: nAg }); }
   return out;
@@ -142,7 +156,12 @@ function plan(c) {
 function deleteAccount(kind, code, opts) {
   opts = opts || {};
   const c = context(kind, code);
-  const blocks = blocked(kind, code);
+  let blocks = [];
+  try { blocks = blocked(kind, code); } catch (e) {
+    // 2026-12-17 (main): فشل الفحص ≠ مفيش موانع — بنرفض الحذف
+    try { require('./actionlog').log({ action: 'account_delete_check_failed', entity: 'users', entity_id: String(c.code || code || ''), detail: String((e && e.message) || e).slice(0, 300), ok: 0, surface: 'job', ip: '-' }); } catch (e2) {}
+    return { ok: false, check_failed: true, blocked: [{ why: 'تعذر التحقق', kind: 'check', msg: 'تعذر التحقق من الحساب دلوقتي، جرّب بعد شوية' }], kind, code: c.code };
+  }
   if (blocks.length && !opts.force) return { ok: false, blocked: blocks, kind, code: c.code };
   const res = { ok: true, kind, code: c.code, deleted: {}, anonymized: {}, scrubbed: 0, files: 0, users: 0 };
 

@@ -93,7 +93,13 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     if (!t) throw bad('مش لاقيين الحساب.');
     if (isOwnerU(t.user) || t.user.id === 4) throw forbid('حساب المالك محمي — مش بيتمسح من هنا.');
     const ADel = require('./account-delete');
-    let blocks = []; try { blocks = ADel.blocked(t.kind, t.code) || []; } catch (e) { blocks = []; }
+    let blocks = [], _chk = null;
+    try { blocks = ADel.blocked(t.kind, t.code) || []; } catch (e) { _chk = e; blocks = []; }
+    if (_chk) {   // 2026-12-17 (main): fail-closed — الفحص اللي بيقع مش معناه إن الحساب سليم
+      try { require('./actionlog').log({ action: 'account_delete_check_failed', entity: 'users', entity_id: String(u.id), detail: String((_chk && _chk.message) || _chk).slice(0, 300), ok: 0, username: u.username, role: u.role, surface: 'self', ip: ip || '-' }); } catch (e) {}
+      D.audit(u.username, 'account_delete_check_failed', 'users', u.username, { surface: 'self' });
+      return send(res, 503, { ok: false, blocked: true, check_failed: true, error: 'تعذر التحقق من الحساب دلوقتي، جرّب بعد شوية' }), true;
+    }
     const dup = D.db.prepare("SELECT id, due_at FROM account_delete_requests WHERE user_id=? AND executed_at IS NULL AND status IN ('جديد','بانتظار التنفيذ') ORDER BY id DESC LIMIT 1").get(u.id);
     if (dup) return send(res, 200, { ok: true, id: dup.id, due_at: dup.due_at, existing: true, blocks }), true;
     if (blocks.length) {   // الحذف بيتوقف والبديل بيتشرح — مش بنسجّل طلب مستحيل التنفيذ
@@ -108,6 +114,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     const id = Number(D.db.prepare('INSERT INTO account_delete_requests(user_id,username,party,status,note,at,source,contact,due_at,verified_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
       .run(u.id, u.username, u.party || '', 'بانتظار التنفيذ', String(b.note || '').trim().slice(0, 300), now, 'self', mask(u.phone || u.email || u.username), due, now).lastInsertRowid);
     try { D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id); } catch (e) {}   // خروج من كل الأجهزة — الحساب نفسه شغال لحد التنفيذ
+    try { require('./fcm').remove(u.id); } catch (e) { console.error('accountdel fcm remove:', e && e.message); }   // توكنات الإشعارات مع الجلسات
     try {
       require('./actionlog').log({ action: 'account_delete_request', entity: 'users', entity_id: String(u.id), before: { active: u.active, party: u.party || null, username: u.username }, after: { request: id, source: 'self', target: t.kind + ':' + t.code, due_at: due }, detail: 'طلب حذف من داخل التطبيق — الحساب فضل شغال لحد التنفيذ', username: u.username, role: u.role, surface: 'self', ip: ip || '-', request_id: 'accdel-' + id });
     } catch (e) {}
@@ -127,12 +134,25 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
   if (p[1] === 'verify') {
     const code = String(b.code || '').replace(/\D/g, '');
     if (code.length !== 6) throw bad('اكتب الكود السداسي.');
-    if (!uu || !OTP.verify(uu, code)) { if (uu) D.audit(uu.username, 'account_delete_otp_fail', 'users', uu.username, { ip }); return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.' }), true; }
+    if (!uu || !OTP.verify(uu, code, OTP.bindOf(req))) { if (uu) D.audit(uu.username, 'account_delete_otp_fail', 'users', uu.username, { ip }); return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.' }), true; }
     const now = D.now();
     const dup = D.db.prepare("SELECT id FROM account_delete_requests WHERE user_id=? AND status IN ('جديد','بانتظار التنفيذ') ORDER BY id DESC LIMIT 1").get(uu.id);
     if (dup) return send(res, 200, { ok: true, id: dup.id, already: true }), true;
     const party = String(uu.party || '');
-    let blocks = []; try { const _t = targetOf(uu.id); if (_t) blocks = require('./account-delete').blocked(_t.kind, _t.code) || []; } catch (e) { blocks = []; }
+    let blocks = [], _chk = null;
+    try { const _t = targetOf(uu.id); if (_t) blocks = require('./account-delete').blocked(_t.kind, _t.code) || []; } catch (e) { _chk = e; blocks = []; }
+    if (_chk) {   // 2026-12-17 (main): fail-closed على مسار الويب كمان
+      try { require('./actionlog').log({ action: 'account_delete_check_failed', entity: 'users', entity_id: String(uu.id), detail: String((_chk && _chk.message) || _chk).slice(0, 300), ok: 0, username: uu.username, role: uu.role, surface: 'web', ip: ip || '-' }); } catch (e) {}
+      D.audit(uu.username, 'account_delete_check_failed', 'users', uu.username, { surface: 'web' });
+      return send(res, 503, { ok: false, blocked: true, check_failed: true, error: 'تعذر التحقق من الحساب دلوقتي، جرّب بعد شوية' }), true;
+    }
+    // قرار محمد 2026-12-17: الرفض لازم يوصل للعميل قبل أي خروج — مفيش طلب بيتسجل وهو مستحيل التنفيذ.
+    if (blocks.length) {
+      const ADm = require('./account-delete');
+      try { require('./actionlog').log({ action: 'account_delete_blocked_request', entity: 'users', entity_id: String(uu.id), detail: JSON.stringify(blocks).slice(0, 400), ok: 0, username: uu.username, role: uu.role, surface: 'web', ip: ip || '-' }); } catch (e) {}
+      D.audit(uu.username, 'account_delete_blocked_request', 'users', uu.username, { blocks, surface: 'web' });
+      return send(res, 409, { ok: false, blocked: true, blocks, messages: blocks.map((x) => x.msg || x.why), error: ADm.blockMessage(blocks) || 'الحذف متوقف مؤقتًا.' }), true;
+    }
     const id = Number(D.db.prepare('INSERT INTO account_delete_requests (user_id,username,party,status,note,at,source,contact,due_at,verified_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
       .run(uu.id, uu.username, party, 'بانتظار التنفيذ', String(b.note || '').trim().slice(0, 300), now, 'web', mask(contact), plusDays(now, DUE_DAYS), now).lastInsertRowid);
     D.audit(uu.username, 'account_delete_request', 'users', uu.username, { request: id, source: 'web', due_at: plusDays(now, DUE_DAYS) });
@@ -146,6 +166,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
   const rr = await EA.issueAndDeliver(uu, 'كود تأكيد حذف الحساب — ديزل');
   if (rr.via === 'cooldown') return send(res, 200, { ok: true, need_code: true, contact: mask(uu.email), cooldown: true }), true;
   if (rr.via === 'failed') throw new HttpErr(503, 'تعذر إرسال الكود. حاول بعد شوية.');
+  if (rr.cookie) res.setHeader('Set-Cookie', rr.cookie);
   return send(res, 200, { ok: true, need_code: true, contact: mask(uu.email) }), true;
 }
 
@@ -277,7 +298,7 @@ function staffList() {
   return rows.map((r) => {
     const t = targetOf(r.user_id);
     let blocks = [];
-    try { if (t) blocks = AD.blocked(t.kind, t.code) || []; } catch (e) { blocks = []; }
+    try { if (t) blocks = AD.blocked(t.kind, t.code) || []; } catch (e) { blocks = [{ why: 'فحص غير متاح', kind: 'check', msg: 'تعذر فحص الحساب دلوقتي' }]; }
     return Object.assign({}, r, {
       target: t ? t.kind + ':' + t.code : null,
       due_passed: r.due_at ? Date.parse(r.due_at) <= Date.now() : false,
