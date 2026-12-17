@@ -109,17 +109,15 @@ function settings() { try { return D.getSettings() || {}; } catch (e) { return {
 function setting(k) { const s = settings(); return s[k] == null ? null : s[k]; }
 
 function nextNo(prefix, scope) {
-  const row = db.prepare('SELECT last_no FROM invoice_counters WHERE scope=?').get(scope);
-  const next = (row ? row.last_no : 0) + 1;
-  db.prepare('INSERT INTO invoice_counters(scope,last_no) VALUES(?,?) ON CONFLICT(scope) DO UPDATE SET last_no=excluded.last_no').run(scope, next);
-  return prefix + String(next).padStart(6, '0');
+  // 2026-12-17 (ملاحظة #٧): الرقم بيتخصص في جملة واحدة ذرية — مفيش قراءة-ثم-كتابة ولا رقم بيتحرق.
+  const n = require('./moneyatomic').nextCounter(db, scope);
+  return prefix + String(n).padStart(6, '0');
 }
 
 function audit(user, action, code, detail) {
-  try {
-    db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)')
-      .run(now(), user || 'system', action, 'invoices', code, JSON.stringify(detail || {}), null);
-  } catch (e) { /* التدقيق مش بيمنع العملية */ }
+  // 2026-12-17 (ملاحظة #٦): التدقيق جزء من العملية المالية. لو فشل، الكتابة ما تتمش (كان بيبلع الخطأ ويكمّل).
+  db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)')
+    .run(now(), user || 'system', action, 'invoices', code, JSON.stringify(detail || {}), null);
 }
 
 // ---------- قراءة النقلة المحسوبة ----------
@@ -268,7 +266,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   const issue = now().slice(0, 10);
   const due = dueDays != null && dueDays !== '' ? new Date(Date.now() + (N(dueDays) * 86400000)).toISOString().slice(0, 10) : null;
   let invNo = null;
-  D.tx(() => {
+  D.tx(() => {   // 2026-12-17 (ملاحظة #٧): IMMEDIATE عشان تخصيص الرقم والكتابة ما يتداخلوش
     invNo = nextNo('INV-' + issue.slice(0, 4) + '-', 'inv-' + issue.slice(0, 4));
     db.prepare(`INSERT INTO invoices(invoice_no,op_code,party_code,party_name,issue_date,due_date,currency,subtotal,vat_rate,vat_amount,total,status,notes,is_test,eta_status,vat_base,created_by,created_at)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(invNo, opCode, o.client || null, o.client_name || null, issue, due, currency,
@@ -281,7 +279,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
         .run(invNo, n, l.description, l.qty, l.unit, l.unit_price, l.line_total);
     }
     audit(user, 'invoice_issue', invNo, { op_code: opCode, total, service_code: serviceCode, vat_base: vatBase });
-  });
+  }, 'immediate');
   return { invoice_no: invNo, credit: cr };
 }
 
@@ -435,10 +433,13 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
     if (reason.length < 10) throw bad('سبب الإلغاء مكتوب إلزامي (١٠ حروف على الأقل)');
     const open = db.prepare("SELECT * FROM invoice_payment_voids WHERE payment_id=? AND status='معلق'").get(Number(pay.id));
     if (open) throw bad('فيه طلب إلغاء معلق على الدفعة دي (# ' + open.id + ')');
-    const r = db.prepare("INSERT INTO invoice_payment_voids(payment_id,invoice_no,reason,status,requested_by,requested_at) VALUES(?,?,?,'معلق',?,?)")
-      .run(Number(pay.id), no, reason.slice(0, 500), u.username, now());
-    const vid = Number(r.lastInsertRowid);
-    audit(u.username, 'invoice_payment_void_request', no, { payment_id: Number(pay.id), void_id: vid, amount: N(pay.amount), reason: reason.slice(0, 200) });
+    let vid = 0;
+    D.tx(() => {   // 2026-12-17 (ملاحظة #٦): الطلب وسطر التدقيق في معاملة واحدة
+      const r = db.prepare("INSERT INTO invoice_payment_voids(payment_id,invoice_no,reason,status,requested_by,requested_at) VALUES(?,?,?,'معلق',?,?)")
+        .run(Number(pay.id), no, reason.slice(0, 500), u.username, now());
+      vid = Number(r.lastInsertRowid);
+      audit(u.username, 'invoice_payment_void_request', no, { payment_id: Number(pay.id), void_id: vid, amount: N(pay.amount), reason: reason.slice(0, 200) });
+    }, 'immediate');
     send(res, 200, { ok: true, void_id: vid, payment_id: Number(pay.id), status: 'معلق', needs_approval: true });
     return true;
   }

@@ -172,10 +172,10 @@ function create(u, partyCode, b, bad, forbid, nf) {
     const r = D.db.prepare(`INSERT INTO client_transfers(operation,party,amount,cur,channel,ref_no,transfer_ref,status,note,receipt_name,receipt_mime,receipt_size,receipt_stored,pay_number_id,pay_number,created_by,created_at)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(info.operation, partyCode, amount, 'EGP', channel, refNo, ref, PENDING, note || null, file.name, file.mime, file.size, file.stored, picked.id, picked.address || picked.account_no || picked.iban || '', u.username, now);
     id = Number(r.lastInsertRowid);
-    const uu = usedOf(picked);
-    D.db.prepare('UPDATE pay_transfer_accounts SET used_today=?,used_today_date=?,used_month=?,used_month_key=? WHERE id=?').run(uu.today + amount, dayKey(), uu.month + amount, monthKey(), picked.id);
+    // 2026-12-17 (ملاحظة #٨): زيادة تراكمية ذرية بدل حساب القيمة المطلقة — تحويلين متزامنين ما يضيّعوش بعض.
+    require('./moneyatomic').addUsage(D.db, picked.id, amount, dayKey(), monthKey());
     D.audit(u.username, 'client_transfer', 'client_transfers', String(id), { operation: info.operation, amount, channel, ref: refNo, transfer_ref: ref, number_tail: String(picked.address || picked.account_no || picked.iban || '').slice(-4) });
-  });
+  }, 'immediate');
   D.bump();
   return { id, operation: info.operation, amount, channel, transfer_ref: ref, status: PENDING, due: info.due, match: Math.abs(amount - info.due) <= EPS, pay_number: picked ? (picked.address || picked.account_no || picked.iban || '') : '' };
 }
