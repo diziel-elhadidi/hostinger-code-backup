@@ -119,16 +119,16 @@ async function route(ctx) {
     if (process.env.DZ_ROOM_PREVIEW !== '1' || !st || (st.role !== 'admin' && st.role !== 'owner')) throw forbid('المعاينة دي للأدمن على بيئة التيست بس');
     x = scopeFor(String(asCode).trim().toUpperCase());
     preview = !!x;
-    if (!x) throw forbid('مفيش عميل بالكود ده');
+    if (!x) throw forbid('لا يوجد عميل بهذا الكود');
   }
-  if (!x) throw forbid('الشاشة دي لحساب عميل');
+  if (!x) throw forbid('هذه الشاشة لحساب عميل');
   const money = !!x.perms.accounts;
 
   // بوليصة واحدة: المحتوى بس، ومن غير أي رقم مورد أو هامش
   if (p[2] === 'bol' && p[3]) {
     const no = decodeURIComponent(String(p[3]));
     const b = safe('SELECT bol_no,op_code,version,status,issued_at,lawyer_draft,snapshot FROM bols WHERE bol_no=? ORDER BY version DESC LIMIT 1', no)[0];
-    if (!b) throw nf('البوليصة مش موجودة على حسابك');
+    if (!b) throw nf('البوليصة غير موجودة على حسابك');
     // ملكية البوليصة: النقلة بتاعة العميل ده (سواء النقلة حية أو في الأرشيف)
     const own = safe('SELECT f.client, o.is_archived FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?' + D.noTest('operations', 'o'), b.op_code)[0];
     if (!own || String(own.client || '').toUpperCase() !== String(x.p.code || '').toUpperCase()) throw nf('البوليصة مش موجودة على حسابك');

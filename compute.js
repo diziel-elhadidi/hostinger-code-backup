@@ -291,17 +291,17 @@ function computeAll() {
     o.approval = o.approval || 'معتمد'; o._due = o.approval === 'معتمد' && o.status !== 'ملغاة';      // لا مستحقات على عملية معلّقة أو ملغاة
     o._fin = FIN_OP.has(o.status);
     // ---- استحقاق المورد: لا يصبح مستحقاً للصرف إلا بعد التسليم + إثبات التسليم + اعتماد التسوية من الحسابات ----
-    o._pod = pods.get(o.code) || 0; { const _sc = String(o.trip_scope || '').trim(); o.scope = _sc || ''; if (_sc === 'دولي' || _sc === 'رفح') { o.scope_warn = !String(o.to_place_id || '').trim() ? 'النطاق «' + _sc + '» مكتوب بإيد ومش مبني على مكان وجهة — اربط النقلة بمكان الوجهة عشان النطاق يبقى محسوب.' : null; } else o.scope_warn = null; } { const _ds = drvSess.get(o.code); if (_ds) { const _mv = Number(_ds.moving_sec) || 0, _gp = Number(_ds.unknown_gap_minutes) || 0; o.drv_moving_h = +( _mv / 3600).toFixed(2); o.drv_gap_h = +(_gp / 60).toFixed(2); o.drv_eff_h = +((_mv + _gp * 60) / 3600).toFixed(2); o.drv_session_status = _ds.status; o.drv_session_started = _ds.started_at; o.drv_over12 = _mv >= 12 * 3600; } } o._load_photos = loadPhotos.get(o.code) || 0; o._bol = validBols.has(o.code) ? 1 : 0; o.bol_state = o._bol ? 'صادرة وسارية' : 'مش صادرة'; o.waybill_status = o._bol ? 'صادرة وسارية' : 'مش صادرة'; o._owner_ok = ([o._o1, o._o2].filter(Boolean).length && [o._o1, o._o2].some((c) => payOwners.has(c))) ? 1 : 0; o.owner_pay_state = o._owner_ok ? 'حساب معتمد' : 'ناقص حساب معتمد'; { const _scOk = (String(o.settle_client_ok || '') === 'موافق' && o.settle_client_at && o.settle_client_by);   // D24: موافقة الصرف مستقلة عن موافقة السيارة
+    o._pod = pods.get(o.code) || 0; { const _sc = String(o.trip_scope || '').trim(); o.scope = _sc || ''; if (_sc === 'دولي' || _sc === 'رفح') { o.scope_warn = !String(o.to_place_id || '').trim() ? 'النطاق «' + _sc + '» مكتوب بإيد ومش مبني على مكان وجهة — اربط النقلة بمكان الوجهة عشان النطاق يبقى محسوب.' : null; } else o.scope_warn = null; } { const _ds = drvSess.get(o.code); if (_ds) { const _mv = Number(_ds.moving_sec) || 0, _gp = Number(_ds.unknown_gap_minutes) || 0; o.drv_moving_h = +( _mv / 3600).toFixed(2); o.drv_gap_h = +(_gp / 60).toFixed(2); o.drv_eff_h = +((_mv + _gp * 60) / 3600).toFixed(2); o.drv_session_status = _ds.status; o.drv_session_started = _ds.started_at; o.drv_over12 = _mv >= 12 * 3600; } } o._load_photos = loadPhotos.get(o.code) || 0; o._bol = validBols.has(o.code) ? 1 : 0; o.bol_state = o._bol ? 'صادرة وسارية' : 'غير صادرة'; o.waybill_status = o._bol ? 'صادرة وسارية' : 'مش صادرة'; o._owner_ok = ([o._o1, o._o2].filter(Boolean).length && [o._o1, o._o2].some((c) => payOwners.has(c))) ? 1 : 0; o.owner_pay_state = o._owner_ok ? 'حساب معتمد' : 'ناقص حساب معتمد'; { const _scOk = (String(o.settle_client_ok || '') === 'موافق' && o.settle_client_at && o.settle_client_by);   // D24: موافقة الصرف مستقلة عن موافقة السيارة
       // EX-117 (2026-12-12): موافقة الصرف لازم تكون موافقة تسوية مسجلة — مفيش مفتاح إلغاء،
       // وموافقة «حجز العربية» (client_ok) مش بديل عنها.
       o._client_ok = _scOk ? 1 : 0; }
     { const _mt = movedAt.get(o.code) || null;
       const _moved = !!_mt || ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً'].includes(String(o.status || ''));
       o.moved_at = _mt;
-      o.cancel_fee_basis = !_moved ? 'قبل تحرك الشاحنة — مفيش رسوم إلغاء'
+      o.cancel_fee_basis = !_moved ? 'قبل تحرك الشاحنة — لا رسوم إلغاء'
         : ('بعد تحرك الشاحنة' + (_mt ? ' (' + String(_mt).slice(0, 16).replace('T', ' ') + ')' : ' (الحالة: ' + String(o.status || '') + ')'));
       const _cf = +o.cancel_fee || 0;
-      o.cancel_fee_state = !_moved ? 'غير مستحقة' : (_cf > 0 ? 'مستحقة' : 'مستحقة — القيمة لسه ما اتحددتش'); }
+      o.cancel_fee_state = !_moved ? 'غير مستحقة' : (_cf > 0 ? 'مستحقة' : 'مستحقة — لم تُحدَّد القيمة بعد'); }
     { const _km = +o.distance_km || 0, _hh = +o.trip_hours || 0; const _tt = ttOf.get(o.code) || '';
       const _hasTf = !!(S.truck_type_factor && Number.isFinite(+S.truck_type_factor[_tt]));
       const _tf = _hasTf ? +S.truck_type_factor[_tt] : 1;
@@ -459,9 +459,9 @@ function computeAll() {
       if (l.stage !== 'جديدة' && !l.contacts_count) bad(`مرحلتها (${l.stage}) ومفيش ولا تواصل متسجل: سجّله من زرار (تسجيل تواصل)، التعليق مش بيتحسب تواصل. أو رجّعها (جديدة)`);
       if (l.stage === 'جديدة' && l.days_idle > 3) bad(`جديدة ومحدش كلمها من ${l.days_idle} يوم`);
       if (l.followup_status === 'متأخرة' || /فات/.test(l.next_reminder || '')) bad('ميعاد المتابعة فات');
-      else if (l.contacts_count && !l.next_followup && !l.next_reminder) bad('مفيش ميعاد متابعة جاي: حدد ميعاد أو تذكير');
+      else if (l.contacts_count && !l.next_followup && !l.next_reminder) bad('لا يوجد موعد متابعة قادم: حدّد موعدًا أو تذكيرًا');
       if (DEAD.test(`${l.notes || ''} ${l.reason || ''}`)) bad('الملاحظات بتقول إنها مش فرصة (رقم غلط أو مش محتاجين نقل): اقفلها (مفقودة)');
-      if (['اجتماع ومعاينة', 'تم إرسال العرض', 'قيد التفاوض'].includes(l.stage) && !N(l.expected_trucks) && !N(l.expected_value)) warn('مفيش حجم متوقع (عدد شاحنات أو قيمة شهرية)');
+      if (['اجتماع ومعاينة', 'تم إرسال العرض', 'قيد التفاوض'].includes(l.stage) && !N(l.expected_trucks) && !N(l.expected_value)) warn('لا يوجد حجم متوقع (عدد شاحنات أو قيمة شهرية)');
     }
     if (l.stage === 'مفقودة' && String(l.reason || '').trim().length < 4) bad('سبب الخسارة مش واضح');
     if (l.stage === 'تم الفوز' && !offFor.has(l.client) && !offFor.has(l.code)) bad('اتحوّلت لعميل من غير عرض سعر');
