@@ -797,7 +797,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if (full.status !== 'ملغاة' && full.c_rate != null && full.s_rate != null && K.curOf(full.c_cur) === K.curOf(full.s_cur) && (!full.s_calc || full.s_calc === full.calc)) {
       const qtyC = K.calcBasis(full) ? (+full.qty_plan || +full.tons || 1) : 1;
       const cTot = (+full.c_rate || 0) * qtyC + (+full.c_overnight || 0) + (+full.c_road || 0) + (+full.commission || 0);
-      const sTot = (+full.s_rate || 0) * qtyC + (+full.s_overnight || 0) + (+full.s_road || 0) + (+full.s_tip || 0) + (+full.other_costs || 0);
+      const sTot = (+full.s_rate || 0) * qtyC + (+full.s_overnight || 0) + (+full.s_road || 0) + (+full.other_costs || 0);   // 2026-12-17: الإكرامية مش تكلفة على الشركة
       if (sTot > cTot && cTot > 0) {
         if (!SC.moneyBoss(u)) throw forbid('تحذير حماية: تكلفة المالك والعمليات أعلى من سعر العميل (خسارة). اعتماد أي نقلة بخسارة يتطلب مدير الحسابات أو مدير النظام.');
         const prevAfter = after; after = (code) => { if (prevAfter) prevAfter(code); D.audit(u.username, 'loss_override', 'operations', code, { client_est: cTot, supplier_est: sTot }); };
