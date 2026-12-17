@@ -184,7 +184,7 @@ async function route(ctx) {
   // العميل: /api/portal/ops/<op>/dwell  و  /dwell-ack
   if (p[0] === 'portal' && p[1] === 'ops' && p[2] && (p[3] === 'dwell' || p[3] === 'dwell-ack')) {
     const o = opRow(p[2]); if (!o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.');
-    if (!clientOwns(u, o)) throw forbid('النقلة دي مش على حسابك. افتح «رحلاتي» واختار نقلة من القايمة.');
+    if (!clientOwns(u, o)) throw forbid('هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.');
     if (p[3] === 'dwell' && method === 'GET') return send(res, 200, view(o)), true;
     if (p[3] === 'dwell-ack' && method === 'POST') {
       const b = (await readBody(req, 4000)) || {};
@@ -201,14 +201,14 @@ function applyDiscount({ op, egp, pct, reason, user, ip }) {
   const o = opRow(op); if (!o) { const e = new Error('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.'); e.status = 404; throw e; }
   const hasEgp = egp != null && String(egp).trim() !== '';
   const hasPct = pct != null && String(pct).trim() !== '';
-  if (hasEgp && hasPct) { const e = new Error('اختار واحد بس: مبلغ (discount_egp) أو نسبة (discount_pct) — مش الاتنين مع بعض.'); e.status = 400; throw e; }
+  if (hasEgp && hasPct) { const e = new Error('اختر واحدًا فقط: مبلغًا (discount_egp) أو نسبة (discount_pct) — لا الاثنين معًا.'); e.status = 400; throw e; }
   if (!hasEgp && !hasPct) { const e = new Error('اكتب مبلغ الخصم (discount_egp) أو نسبته (discount_pct)، وبعدها ابعت تاني.'); e.status = 400; throw e; }
   const why = String(reason || '').trim();
   if (!why) { const e = new Error('السبب إجباري مع أي خصم. اكتب discount_reason وابعت تاني.'); e.status = 400; throw e; }
   const vE = hasEgp ? Number(String(egp).replace(/[,\s]/g, '')) : null;
   const vP = hasPct ? Number(String(pct).replace(/[,\s]/g, '')) : null;
-  if (hasEgp && (!(vE > 0) || vE > 1e7)) { const e = new Error('مبلغ الخصم لازم أكبر من صفر وأقل من 10 مليون — عدّله وابعت تاني.'); e.status = 400; throw e; }
-  if (hasPct && (!(vP > 0) || vP > 100)) { const e = new Error('نسبة الخصم لازم بين 1 و100 — عدّلها وابعت تاني.'); e.status = 400; throw e; }
+  if (hasEgp && (!(vE > 0) || vE > 1e7)) { const e = new Error('مبلغ الخصم يجب أن يكون أكبر من صفر وأقل من ١٠ ملايين — عدّله وأرسل مرة أخرى.'); e.status = 400; throw e; }
+  if (hasPct && (!(vP > 0) || vP > 100)) { const e = new Error('نسبة الخصم يجب أن تكون بين ١ و١٠٠ — عدّلها وأرسل مرة أخرى.'); e.status = 400; throw e; }
   const before = compute(o);
   const at = now();
   D.db.prepare('UPDATE operations SET dwell_discount_egp=?, dwell_discount_pct=?, dwell_discount_reason=?, dwell_discount_by=?, dwell_discount_at=? WHERE code=?')

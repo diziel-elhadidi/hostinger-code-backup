@@ -32,7 +32,7 @@ async function deliver(u, code, subject) {
   let mailed = false;
   try {
     if (ML.config() && ML.EMAIL_RE.test(em)) {
-      const m = ML.render(subject, [`كود التحقق: ${code}`, 'الكود صالح 5 دقايق ويُستخدم مرة واحدة.', 'لو ما طلبتش الكود تجاهل الرسالة.']);
+      const m = ML.render(subject, [`كود التحقق: ${code}`, 'الكود صالح ٥ دقائق ويُستخدم مرة واحدة.', 'لو ما طلبتش الكود تجاهل الرسالة.']);
       const r = await ML.send([{ to: em, subject, text: m.text, html: m.html }]); mailed = !!(r && r.sent);
     }
   } catch (e) { mailed = false; }
@@ -52,9 +52,9 @@ async function route({ req, res, p, method, send, readBody, bad, HttpErr, ip, ne
     if (limited('sv|' + ip, 60, 3600000)) throw new HttpErr(429, 'محاولات كثيرة. حاول بعد شوية.');
     const b = await readBody(req);
     const u = userByPhone(b.phone) || userByEmail(b.email);
-    if (!u) throw bad('مفيش حساب بالبيانات دي. ابدأ التسجيل من الأول.');
+    if (!u) throw bad('لا يوجد حساب بهذه البيانات. ابدأ التسجيل من الأول.');
     if (!u.active) throw new HttpErr(403, 'الحساب معطّل. تواصل مع الشركة.');
-    if (u.role !== require('./onboard').ROLE) throw bad('الحساب ده متأكد بالفعل — سجّل الدخول بكود الإيميل.');
+    if (u.role !== require('./onboard').ROLE) throw bad('هذا الحساب مؤكَّد بالفعل — سجّل الدخول بكود البريد.');
     if (!OTP.verify(u, digits(b.code), OTP.bindOf(req))) { D.audit(u.username, 'signup_otp_fail', 'users', u.username); return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.', need_email_otp: true }), true; }
     D.db.prepare('UPDATE users SET email_verified=1, last_login=? WHERE id=?').run(D.now(), u.id);
     D.audit(u.username, 'signup_email_verified', 'users', u.username);
@@ -64,7 +64,7 @@ async function route({ req, res, p, method, send, readBody, bad, HttpErr, ip, ne
   if (p[0] === 'signup' && p[1] === 'resend' && !p[2] && method === 'POST') {
     if (limited('sr|' + ip, 20, 3600000)) throw new HttpErr(429, 'محاولات كثيرة. حاول بعد شوية.');
     const b = await readBody(req); const u = userByPhone(b.phone) || userByEmail(b.email);
-    if (!u || !u.active || u.role !== require('./onboard').ROLE) throw bad('مفيش تسجيل مستني تأكيد بالبيانات دي.');
+    if (!u || !u.active || u.role !== require('./onboard').ROLE) throw bad('لا يوجد تسجيل في انتظار تأكيد بهذه البيانات.');
     const rr = await issueAndDeliver(u, 'كود تأكيد الحساب — ديزل', OTP.bindOf(req).did); const via = rr.via;
     if (via === 'cooldown') return send(res, 200, { ok: true, need_email_otp: true, email: maskEmail(u.email), cooldown: true }), true;
     if (via === 'failed') throw new HttpErr(503, 'تعذر إرسال الكود. حاول بعد شوية.');
@@ -90,7 +90,7 @@ async function route({ req, res, p, method, send, readBody, bad, HttpErr, ip, ne
     if (!u || !u.active) return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.', need_email_otp: true }), true;
     if (!OTP.verify(u, digits(b.code), OTP.bindOf(req))) { D.audit(u.username, 'login_email_otp_fail', 'users', u.username); return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.', need_email_otp: true }), true; }
     if (EX.FEATURES.twofa && u.totp_enabled) {
-      if (!b.code2fa) return send(res, 401, { error: 'أدخل كود تطبيق الأكواد كمان', need2fa: true }), true;
+      if (!b.code2fa) return send(res, 401, { error: 'أدخل كود تطبيق الأكواد أيضًا', need2fa: true }), true;
       if (!EX.check2fa(u, String(b.code2fa))) { D.audit(u.username, 'login_2fa_fail', 'users', u.username); return send(res, 401, { error: 'كود تطبيق الأكواد غير صحيح', need2fa: true }), true; }
     }
     const DV = require('./devices');
@@ -98,7 +98,7 @@ async function route({ req, res, p, method, send, readBody, bad, HttpErr, ip, ne
     const did = DV.validDid(didOld) ? didOld : DV.newDid();
     const cks = [];
     if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${process.env.COOKIE_SECURE === '1' ? '; Secure' : ''}`);
-    if (DV.isBlocked(u.id, did)) throw new HttpErr(403, 'الجهاز ده محظور من حسابك. تواصل مع الإدارة.');
+    if (DV.isBlocked(u.id, did)) throw new HttpErr(403, 'هذا الجهاز محظور من حسابك. تواصل مع الإدارة.');
     D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id);
     D.audit(u.username, 'login_email_ok', 'users', u.username);
     const sck = newSession(u.id); cks.push(sck); DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip);

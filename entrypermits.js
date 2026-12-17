@@ -53,7 +53,7 @@ function ofOp(opCode) {
 function checks(opCode, c) {
   const cc = c || K.computeAll();
   const o = (cc.R.operations || []).find((x) => U(x.code) === U(opCode));
-  if (!o) return { ok: false, blockers: ['النقلة مش موجودة'], warnings: [], op: null };
+  if (!o) return { ok: false, blockers: ['النقلة غير موجودة'], warnings: [], op: null };
   const blockers = [], warnings = [];
   if (!String(o.driver || '').trim()) blockers.push('مفيش سواق مسند للنقلة');
   if (!String(o.truck || '').trim()) blockers.push('مفيش عربية مسندة للنقلة');
@@ -63,16 +63,16 @@ function checks(opCode, c) {
   if (o.truck && !t) blockers.push('كود العربية غير موجود');
   if (d) {
     const dl = String(d.license_exp || '').slice(0, 10);
-    if (!isDate(dl) || dl < today()) blockers.push('رخصة السواق منتهية أو مش مسجلة');
+    if (!isDate(dl) || dl < today()) blockers.push('رخصة السائق منتهية أو غير مسجَّلة');
     const nid = String(d.national_id || '').replace(/\s/g, '');
-    if (!/^\d{14}$/.test(nid)) blockers.push('الرقم القومي للسواق مش مسجل (14 رقم)');
+    if (!/^\d{14}$/.test(nid)) blockers.push('الرقم القومي للسائق غير مسجَّل (١٤ رقمًا)');
     if (String(d.status || '').trim() === 'غير نشط') warnings.push('حساب السواق موقوف/غير نشط');
     if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim()) warnings.push('مفيش صورة وش مرجعية معتمدة للسواق');
     if (d.approval && d.approval !== 'معتمد') warnings.push('بيانات السواق مش معتمدة (' + (d.approval || '') + ')');
   }
   if (t) {
     const he = String(t.head_exp || '').slice(0, 10);
-    if (!isDate(he) || he < today()) blockers.push('ترخيص المركبة منتهي أو مش مسجل');
+    if (!isDate(he) || he < today()) blockers.push('ترخيص المركبة منتهٍ أو غير مسجَّل');
     if (t.approval && t.approval !== 'معتمد') warnings.push('بيانات العربية مش معتمدة (' + (t.approval || '') + ')');
   }
   return { ok: blockers.length === 0, blockers, warnings, op: o, driver: d, truck: t };
@@ -93,7 +93,7 @@ function issue(opCode, { site_name, by, role, c, isTest } = {}) {
   if (ex && stateOf(ex) === 'active') return { ok: true, existing: true, warnings: chk.warnings, permit: view(ex) };
   const site = siteOf(o, c);
   const nm = clip(site_name, 160) || site.name;
-  if (!nm) return { ok: false, blockers: ['جهة التحميل مش معروفة للنقلة — اكتبها.'], warnings: chk.warnings };
+  if (!nm) return { ok: false, blockers: ['جهة التحميل غير معروفة للنقلة — اكتبها.'], warnings: chk.warnings };
   const now = new Date().toISOString();
   const from = today();
   const untilDay = isDate(String(o.delivery_date || '').slice(0, 10)) ? String(o.delivery_date).slice(0, 10) : (isDate(String(o.start_date || '').slice(0, 10)) ? String(o.start_date).slice(0, 10) : from);
@@ -118,7 +118,7 @@ function notifyDriver(o, code, site) {
 const STARTED = ['تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً'];   // بداية النقلة = التحميل بدأ فعلًا، مش مجرد إسناد سواق
 function cancel(code, { by, role, reason, c } = {}) {
   ensure();
-  const r = row(code); if (!r) throw Object.assign(new Error('التصريح مش موجود'), { status: 404 });
+  const r = row(code); if (!r) throw Object.assign(new Error('التصريح غير موجود'), { status: 404 });
   if (r.status === 'cancelled') throw Object.assign(new Error('التصريح ملغي بالفعل بتاريخ ' + (r.cancelled_at || '')), { status: 409 });
   const cc = c || K.computeAll();
   const o = (cc.R.operations || []).find((x) => U(x.code) === U(r.op_code)) || {};
