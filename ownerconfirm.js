@@ -104,7 +104,7 @@ function createPayGate(deps) {
   function confirm({ entity, entityId, user, role, note, firstSigners, approveRoles }) {
     checkEntity(entity);
     ensure();
-    const row = db.prepare('SELECT * FROM money_confirms WHERE entity=? AND entity_id=?').get(String(entity), String(entityId));
+    const row = db.prepare('SELECT * FROM money_confirms WHERE entity=? AND entity_id=? AND COALESCE(is_test,0)=0').get(String(entity), String(entityId));
     if (!row) return { ok: false, reason: 'no_request', msg: 'مفيش طلب تأكيد تاني على الحركة دي.' };
     if (row.confirmed_by) return { ok: false, reason: 'already_confirmed', msg: 'الحركة دي اتأكدت بالفعل (' + row.confirmed_by + ').' };
     const allow = Array.isArray(approveRoles) && approveRoles.length ? approveRoles : rolesFor(entity);
@@ -122,7 +122,7 @@ function createPayGate(deps) {
 
   function stateOf(entity, entityId) {
     ensure();
-    const row = db.prepare('SELECT * FROM money_confirms WHERE entity=? AND entity_id=?').get(String(entity), String(entityId));
+    const row = db.prepare('SELECT * FROM money_confirms WHERE entity=? AND entity_id=? AND COALESCE(is_test,0)=0').get(String(entity), String(entityId));
     if (!row) return { requested: false, confirmed: false };
     return { requested: true, confirmed: !!row.confirmed_by, confirmed_by: row.confirmed_by || null, confirmed_at: row.confirmed_at || null, reason: row.reason || null, amount: row.amount, cur: row.cur };
   }
@@ -134,7 +134,7 @@ function createPayGate(deps) {
   function cancel({ entity, entityId, user, why }) {
     checkEntity(entity);
     ensure();
-    const row = db.prepare('SELECT * FROM money_confirms WHERE entity=? AND entity_id=?').get(String(entity), String(entityId));
+    const row = db.prepare('SELECT * FROM money_confirms WHERE entity=? AND entity_id=? AND COALESCE(is_test,0)=0').get(String(entity), String(entityId));
     if (!row) return { ok: true, cancelled: false, reason: 'no_request' };
     if (row.confirmed_by) return { ok: false, reason: 'already_confirmed', msg: 'الحركة اتأكدت بالفعل — الإلغاء مش مسموح.' };
     db.prepare('DELETE FROM money_confirms WHERE id=?').run(row.id);
