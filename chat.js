@@ -105,7 +105,7 @@ function access(u, code, c) {
   if (who.role === 'client' && o.client === who.code && AP.isApproved(o)) return { who, o, label: LABEL.client };
   if (who.role === 'ops') {   // 2026-12-08: الأوبريشن على النقلات المكلّف عليها بس (التكليف على الشاحنة)
     const emp = String(u.employee || '');
-    const lead = !!(u.lead || u.role_full === 'ops_mgr');
+    const lead = !!(u.lead || require('./roles').fullRole(u) === 'ops_mgr');
     let tOps = ''; try { const t = D.db.prepare('SELECT ops_emp FROM trucks WHERE code=?').get(String(o.truck || '')); tOps = t && t.ops_emp ? String(t.ops_emp) : ''; } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
     const creator = String(o.created_by || '') === String(u.username || '');
     if (lead || creator || !tOps || (emp && tOps === emp)) return { who, o, label: LABEL.ops };

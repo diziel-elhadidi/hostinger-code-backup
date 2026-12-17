@@ -55,7 +55,7 @@ function roleAllowed(row, cap) {
   const list = Array.isArray(S[key]) ? S[key] : def;
   // 2026-12-10: الدور المطبَّع مش الخام — acc_mgr بيتحوّل accountant+lead، وops_mgr بيتحوّل operations+lead
   let nr = row; try { nr = require('./scope').norm(Object.assign({}, row)); } catch (e) { nr = row; }
-  return list.includes(String(nr.role || '')) || list.includes(String(nr.role_full || ''));
+  return list.includes(String(nr.role || '')) || list.includes(require('./roles').fullRole(nr));
 }
 
 function permitRow(username, cap) {
