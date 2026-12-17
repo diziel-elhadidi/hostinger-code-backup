@@ -1770,6 +1770,7 @@ async function apiInner(req, res, url) {
   if (await require('./share').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, HttpErr, ip: clientIp(req) })) return;   // 2026-12-15 (عقد المشاركة): share/start · ping · stop · mine · live   // 2026-12-15: تنبيهات طوارئ السواقين (داشبورد: /api/sos)   // RB-1 (2026-12-12): الإبلاغ عن رسالة + حجب مستخدم في محادثة الرحلة (تيست)
   if (await NT.route({ req, res, p, method, u, send, readBody, bad, nf })) return;   // الإشعارات لكل أنواع الحسابات
   if (await require('./adhan').route({ req, res, p, method, u, send, readBody, bad })) return;   // مواقيت الصلاة: تفضيلات + اختبار (2026-12-07)
+  if (await require('./truckmaint').route({ req, res, p, method, u, send, readBody, bad })) return;   // بند 197: صيانة العربية بالكيلومترات — GET/POST /api/maint/<code>
   if (await require('./guide').route({ req, res, url, p, method, u, send, readBody, bad })) return;   // لوحة الدليل التفاعلي لكل الأدوار
   if (await require('./tour').route({ req, res, url, p, method, u, send, readBody, bad })) return;   // الجولات التفاعلية
   if (await require('./social').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, prepare })) return;   // توثيق صفحات التواصل: أي مستخدم مسجّل، قبل بوابات الأدوار

@@ -281,6 +281,43 @@ async function route(ctx) {
     }
     throw nf();
   }
+  // ---- تقارير الموظفين (بند 240): ملخص الحضور + أرصدة الإجازات + إجماليات المرتبات لشاشة «التقارير» ----
+  if (p[1] === 'reports' && method === 'GET') {
+    if (!(team(u) && (top(u) || hrOff(u) || fin(u) || !!u.lead))) throw forbid('تقارير الموظفين لفريق الموارد البشرية والمالية');
+    const nextMonth = (m) => { const [y, mo] = m.split('-').map(Number); return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`; };
+    const from = isDate(q.get('from')) ? q.get('from') : curMonth() + '-01';
+    const to = isDate(q.get('to')) ? q.get('to') : K.todayISO();
+    if (dayN(to) < dayN(from)) throw bad('تاريخ النهاية قبل تاريخ البداية');
+    const year = from.slice(0, 4), seen = new Set();
+    const emps = D.allRows('employees').filter(e => canView(u, e) && !seen.has(e.code) && seen.add(e.code));
+    const attendance = emps.map(e => {
+      const rows = db.prepare('SELECT * FROM hr_attendance WHERE emp=? AND day>=? AND day<=? ORDER BY day').all(e.code, from, to);
+      let minutes = 0; for (const r of rows) if (r.out_at) minutes += Math.max(0, Math.round((Date.parse(r.out_at) - Date.parse(r.in_at)) / 60000));
+      return { emp: e.code, name: e.name, role: e.role, days: rows.length, late: rows.filter(r => Number(r.late_min) > 0).length, early: rows.filter(r => Number(r.early_min) > 0).length, open_out: rows.filter(r => !r.out_at).length, hours: Math.round(minutes / 6) / 10 };
+    });
+    const leaves = emps.map(e => {
+      const p0 = payOf(e.code); const ent = p0.leave_days != null && Number.isFinite(Number(p0.leave_days)) ? Number(p0.leave_days) : leaveDefault();
+      const by = {}; for (const k of LEAVE_KINDS) by[k] = 0;
+      for (const r of db.prepare('SELECT kind, SUM(days) d FROM hr_leaves WHERE emp=? AND status=? AND from_date<=? AND to_date>=? GROUP BY kind').all(e.code, L_OK, year + '-12-31', year + '-01-01')) by[r.kind] = round2(Number(r.d) || 0);
+      return { emp: e.code, name: e.name, entitlement: ent, used: by, remaining: round2(ent - (by['سنوية'] || 0)) };
+    });
+    const payroll = []; for (let m = from.slice(0, 7); m <= to.slice(0, 7); m = nextMonth(m)) { const r = db.prepare('SELECT COUNT(*) n, SUM(net) s FROM hr_payroll WHERE month=? AND status=?').get(m, P_OK); payroll.push({ month: m, posted: Number(r.n) || 0, net: round2(Number(r.s) || 0) }); }
+    return send(res, 200, { from, to, attendance, leaves, payroll }), true;
+  }
+  // ---- شاشة إدارة الموارد البشرية (بند 242): المواقع والورديات والتعيينات + أعلام الموارد البشرية + المعلّق ----
+  if (p[1] === 'admin' && method === 'GET') {
+    if (!top(u)) throw forbid('شاشة إدارة الموارد البشرية للإدارة العليا فقط');
+    const users = db.prepare("SELECT username,name,role,active,employee,hr_officer FROM users WHERE role NOT IN ('portal','driver','applicant') ORDER BY username").all()
+      .map(x => ({ username: x.username, name: x.name, role: x.role, active: !!x.active, employee: x.employee || null, hr_officer: !!x.hr_officer }));
+    return send(res, 200, {
+      sites: db.prepare('SELECT * FROM hr_sites ORDER BY id').all(),
+      shifts: db.prepare('SELECT * FROM hr_shifts ORDER BY id').all(),
+      assign: db.prepare('SELECT emp,shift_id,site_ids FROM hr_assign').all().map(a => ({ emp: a.emp, shift_id: a.shift_id || null, site_ids: idsOf(a.site_ids) })),
+      settings: { leave_days_default: leaveDefault(), leave_casual_max_days: casualCapDays() },
+      employees: db.prepare('SELECT code,name,role,status FROM employees ORDER BY code').all(),
+      users, pending_leaves: pendingCount(u),
+    }), true;
+  }
   // ---- مواقع وشيفتات الحضور وتعيين الموظفين (الإدارة العليا ومسؤول شؤون الموظفين) ----
   if (p[1] === 'setup') {
     if (!(top(u) || hrOff(u))) throw forbid();
