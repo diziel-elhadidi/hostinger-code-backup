@@ -12374,7 +12374,7 @@ async function pagePricing(main, preset) {
         h('td', {}, inp(r, 'to', { text: true, label: `الصف ${i + 1}: إلى` })),
         h('td', {}, inp(r, 'km', { label: `الصف ${i + 1}: كم` })),
         h('td', {}, inp(r, 'per_ton', { label: `الصف ${i + 1}: سعر الطن`, redraw: drawProp })),
-        h('td', { class: 'num' }, pcMoney(Math.round((+r.per_ton || 0) * tons))),
+        h('td', { class: 'num', style: 'white-space:nowrap' }, pcMoney(Math.round((+r.per_ton || 0) * tons))),
         h('td', {}, rm(p.rows, i, drawProp, 'حذف الصف'))))),
       add('صف', () => { p.rows.push({ from: '', to: '', km: 0, per_ton: 0 }); touch(); drawProp(); }));
   };
