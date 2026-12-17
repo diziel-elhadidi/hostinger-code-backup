@@ -3168,6 +3168,17 @@ function serveStatic(req, res, url) {
       }
     } }
   if (!full.startsWith(PUB) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
+  if (f === '/privacy.html' || f === '/account-deletion.html' || f === '/account-deletion-en.html') {
+    // 2026-12-17 (أمر main): العنوان من الإعدادات company_address — ولو فاضي مفيش عنوان خالص بدل عنوان قديم مطبوع.
+    try {
+      const addr = String((D.getSettings() || {}).company_address || '').trim();
+      let htm = fs.readFileSync(full, 'utf8');
+      if (addr) { htm = htm.replace(/__ADDR_BLOCK_OPEN__/g, '').replace(/__ADDR_BLOCK_CLOSE__/g, '').replace(/__ADDR__/g, addr); }
+      else { htm = htm.replace(/__ADDR_BLOCK_OPEN__[\s\S]*?__ADDR_BLOCK_CLOSE__/g, '').replace(/__ADDR__/g, ''); }
+      res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' }));
+      return res.end(htm);
+    } catch (e) { }
+  }
   if (f === '/sw.js') {   // اسم كاش عامل الخدمة يتغيّر مع كل نشر: يمنع تقديم أصول قديمة (بلوك أبيض في الدارك مود)
     const swSrc = fs.readFileSync(full, 'utf8').replace(/ops-shell-[a-z0-9]+/, 'ops-shell-' + (assetV() || 'dev'));
     res.writeHead(200, Object.assign(SEC(driver), { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' }));
