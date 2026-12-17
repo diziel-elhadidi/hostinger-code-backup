@@ -1437,13 +1437,13 @@ async function apiInner(req, res, url) {
   if (p[0] === 'pricing') {
     const cfg = PR.get(); const usr = getUser(req); const staff = !!usr && !usr.must_change && ![PT.ROLE, DR.ROLE, OB.ROLE, AG.ROLE].includes(usr.role) && canSeeFin(usr);
     if (usr && usr.role === 'accountant' && !p[1]) throw forbid('شاشة التسعير مش من شغل الحسابات');   // 7 ديسمبر: قفل شاشة التسعير على المحاسب (الحاسبة العامة شغالة)
-    if (p[1] === 'options' && method === 'GET') return send(res, 200, PR.publicOptions(cfg));
+    if (p[1] === 'options' && method === 'GET') return send(res, 200, PR.publicOptions(cfg, { staff }));
     if (p[1] === 'quote' && method === 'POST') {
       if (!staff) { if (!cfg.enabled || !cfg.public_on) throw nf('الحاسبة غير متاحة حالياً'); if (TR.tooMany('quote|' + ip, 40)) throw new HttpErr(429, 'محاولات كثيرة، انتظر دقيقة'); }
       const b = await readBody(req, staff ? 200000 : 5000); const use = staff && EX.isMgr(usr) && b.draft ? PR.clean(b.draft, bad) : cfg;   // الإدارة تجرّب الشرائح قبل الحفظ
       // S8 (2026-12-16): للعميل (مش الستاف) المسافة بتتحسب من المسار سيرفر-سايد لما المكانين معروفين؛ km اللي جاي من الطلب بيتسجل كمرجع بس ومبيتحسبش بيه.
       if (!staff && b && b.from && b.to) { try { const _dd = PR.distance(use, b.from, b.to); if (_dd && _dd.km > 0 && b.km !== undefined && b.km !== null && b.km !== '') { b.km_client = b.km; delete b.km; } } catch (e) {} }
-      const q = PR.quote(use, b, bad); if (staff) return send(res, 200, q); let upd = null; try { upd = (D.db.prepare("SELECT at FROM audit WHERE action='pricing' ORDER BY id DESC LIMIT 1").get() || {}).at || null; } catch (e) {} return send(res, 200, Object.assign(PR.publicQuote(cfg, q), { updated: upd }));
+      const q = PR.quote(use, b, bad, { staff }); if (staff) return send(res, 200, q); let upd = null; try { upd = (D.db.prepare("SELECT at FROM audit WHERE action='pricing' ORDER BY id DESC LIMIT 1").get() || {}).at || null; } catch (e) {} return send(res, 200, Object.assign(PR.publicQuote(cfg, q), { updated: upd }));
     }
     if (!usr) throw new HttpErr(401, 'سجّل الدخول'); if (!staff) throw forbid();
     if (!p[1] && method === 'GET') return send(res, 200, { config: cfg, places: PR.placeNames(cfg), round_steps: PR.ROUND_STEPS, can_edit: EX.isMgr(usr) });
