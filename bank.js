@@ -79,7 +79,7 @@ function daysDiff(a, b) {
 function autoMatch(statementId, u) {
   ensure();
   const st = D.db.prepare('SELECT * FROM bank_statements WHERE id=?').get(+statementId);
-  if (!st) throw err(404, 'الكشف مش موجود');
+  if (!st) throw err(404, 'الكشف غير موجود');
   const used = matchedRefs();
   const cands = cashMovements({ showTest: true }).filter((c) => !used.has(c.kind + '|' + c.ref));
   const lines = D.db.prepare("SELECT * FROM bank_statement_lines WHERE statement_id=? AND match_status='unmatched' ORDER BY seq").all(st.id);
@@ -146,7 +146,7 @@ function createStatement(body, u) {
 
 function setMatch(lineId, kind, ref, amount, u, type) {
   const l = D.db.prepare('SELECT * FROM bank_statement_lines WHERE id=?').get(+lineId);
-  if (!l) throw err(404, 'السطر مش موجود');
+  if (!l) throw err(404, 'السطر غير موجود');
   if (l.match_status === 'settled') throw err(400, 'السطر متسوّى بقيد — مينفعش يتربط بحركة تانية');
   D.db.prepare("UPDATE bank_statement_lines SET match_status='matched', match_type=?, matched_kind=?, matched_ref=?, matched_amount=?, matched_by=?, matched_at=? WHERE id=?").run(type || 'manual', kind, ref, r2(amount), (u && u.username) || null, nowISO(), l.id);
   logAct('match', 'bank_statement_lines', lineRef(l), { after: { matched: kind + '|' + ref, amount: r2(amount) } });
@@ -155,7 +155,7 @@ function setMatch(lineId, kind, ref, amount, u, type) {
 
 function unmatch(lineId, u) {
   const l = D.db.prepare('SELECT * FROM bank_statement_lines WHERE id=?').get(+lineId);
-  if (!l) throw err(404, 'السطر مش موجود');
+  if (!l) throw err(404, 'السطر غير موجود');
   if (l.match_status === 'settled') throw err(400, 'السطر متسوّى بقيد — اعكس القيد الأول');
   D.db.prepare("UPDATE bank_statement_lines SET match_status='unmatched', match_type=NULL, matched_kind=NULL, matched_ref=NULL, matched_amount=NULL, matched_by=?, matched_at=? WHERE id=?").run((u && u.username) || null, nowISO(), l.id);
   logAct('unmatch', 'bank_statement_lines', lineRef(l), { before: { matched: l.matched_kind + '|' + l.matched_ref } });
@@ -165,7 +165,7 @@ function unmatch(lineId, u) {
 function settle(lineId, u, body) {
   ensure();
   const l = D.db.prepare('SELECT * FROM bank_statement_lines WHERE id=?').get(+lineId);
-  if (!l) throw err(404, 'السطر مش موجود');
+  if (!l) throw err(404, 'السطر غير موجود');
   if (l.match_status === 'settled') throw err(400, 'السطر متسوّى بالفعل');
   const st = D.db.prepare('SELECT * FROM bank_statements WHERE id=?').get(l.statement_id);
   const acc = D.db.prepare('SELECT * FROM bank_accounts WHERE id=?').get(st.account_id);

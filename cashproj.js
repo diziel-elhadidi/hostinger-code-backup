@@ -113,7 +113,7 @@ function cleanItem(b) {
     active: b.active === false || b.active === 0 || b.active === '0' ? 0 : 1,
   };
   if (!KINDS.includes(o.kind)) return { error: 'نوع البند لازم يكون إيراد أو التزام' };
-  if (!BUCKETS.includes(o.bucket)) return { error: 'تصنيف البند مش معروف' };
+  if (!BUCKETS.includes(o.bucket)) return { error: 'تصنيف البند غير معروف' };
   if (!FREQS.includes(o.freq)) return { error: 'التكرار لازم يكون شهري أو ربع سنوي أو مرة واحدة' };
   if (!o.title) return { error: 'اكتب اسم البند' };
   if (!(o.amount > 0)) return { error: 'المبلغ لازم يكون أكبر من صفر' };
@@ -131,7 +131,7 @@ function saveItem(D, body, user) {
   const id = body && body.id ? +body.id : 0;
   if (id) {
     const old = D.db.prepare('SELECT id FROM cash_plan_items WHERE id=?').get(id);
-    if (!old) throw new Error('البند مش موجود');
+    if (!old) throw new Error('البند غير موجود');
     D.db.prepare(`UPDATE cash_plan_items SET kind=?,bucket=?,title=?,party=?,amount=?,cur=?,freq=?,start_month=?,end_month=?,day=?,notes=?,active=?,updated_at=?,updated_by=? WHERE id=?`)
       .run(item.kind, item.bucket, item.title, item.party, item.amount, item.cur, item.freq, item.start_month, item.end_month, item.day, item.notes, item.active, now, user, id);
     D.audit(user, 'cash_plan_edit', 'cash_plan', String(id), { title: item.title, amount: item.amount });
@@ -149,7 +149,7 @@ function saveItem(D, body, user) {
 function deleteItem(D, id, user) {
   ensure(D.db);
   const row = D.db.prepare('SELECT * FROM cash_plan_items WHERE id=?').get(+id);
-  if (!row) throw new Error('البند مش موجود');
+  if (!row) throw new Error('البند غير موجود');
   D.db.prepare('DELETE FROM cash_plan_items WHERE id=?').run(+id);
   D.audit(user, 'cash_plan_delete', 'cash_plan', String(id), { title: row.title, amount: row.amount });
   try { D.bump(); } catch {}
@@ -272,7 +272,7 @@ function computePlan(deps, opts) {
 
   // ٣) المصروفات المتكررة (متوسط آخر ٦ شهور)
   const bl = (st.baseline !== false && o.baseline !== false) ? baseline(D, K, { window: st.window, include_test: st.include_test }) : { monthly: 0, lines: [], months_div: 0, from: null, to: null, window: st.window };
-  if (bl.monthly > 0 && !bl.lines.length) notes.push('مفيش مصروفات معتمدة كفاية لحساب متوسط المصروفات المتكررة.');
+  if (bl.monthly > 0 && !bl.lines.length) notes.push('لا توجد مصروفات معتمدة كافية لحساب متوسط المصروفات المتكررة.');
 
   // ٤) البنود اليدوية
   const items = listItems(D);
@@ -409,12 +409,12 @@ function report(depsIn) {
   for (const r of plan.rows) {
     if (Math.abs((r.revenue - r.obligations) - r.net) > 0.011) bad.push('صافي غلط في ' + r.month);
     if (Math.abs(r.fixed - (r.baseline + r.manual_fixed)) > 0.011) bad.push('عمود المصروفات الثابتة غلط في ' + r.month);
-    if (Math.abs(r.revenue - (r.collect + r.manual_income)) > 0.011) bad.push('الإيراد مش مجموع مصادره في ' + r.month);
-    if (Math.abs(r.obligations - (r.payables + r.manual_obligations + r.baseline)) > 0.011) bad.push('الالتزامات مش مجموع مصادرها في ' + r.month);
+    if (Math.abs(r.revenue - (r.collect + r.manual_income)) > 0.011) bad.push('الإيراد لم تُجمع مصادره في ' + r.month);
+    if (Math.abs(r.obligations - (r.payables + r.manual_obligations + r.baseline)) > 0.011) bad.push('الالتزامات لم تُجمع مصادرها في ' + r.month);
   }
   let run = plan.opening_cash;
   for (const r of plan.rows) { run = Math.round((run + r.net) * 100) / 100; if (Math.abs(run - r.balance) > 0.011) bad.push('الرصيد التراكمي مقطوع في ' + r.month); }
-  if (Math.abs(plan.totals.net - plan.rows.reduce((s, r) => s + r.net, 0)) > 0.011) bad.push('إجمالي الصافي مش مجموع الشهور');
+  if (Math.abs(plan.totals.net - plan.rows.reduce((s, r) => s + r.net, 0)) > 0.011) bad.push('إجمالي الصافي لا يساوي مجموع الشهور');
 
   // مقارنة مع شاشة أعمار المديونيات (نفس الأساس: كل العملاء، الجنيه)
   let agingTotal = null, agingCompared = false;
@@ -424,7 +424,7 @@ function report(depsIn) {
     const diff = K.round2(mine - agingTotal);
     lines.push('مقارنة شاشة الأعمار: عندي ' + fmt(mine) + ' · الشاشة ' + fmt(agingTotal) + ' · الفرق ' + fmt(diff));
     agingCompared = true;
-    if (Math.abs(diff) > 0.05) bad.push('إجمالي مستحقات العملاء مش مطابق لشاشة الأعمار (فرق ' + fmt(diff) + ')');
+    if (Math.abs(diff) > 0.05) bad.push('إجمالي مستحقات العملاء غير مطابق لشاشة الأعمار (فرق ' + fmt(diff) + ')');
   }
   lines.push('');
   const good = '✓ الحساب مظبوط: الصافي = إيراد − التزام في كل شهر، وكل شهر = مجموع مصادره، والرصيد التراكمي متسلسل' + (agingCompared ? '، وإجمالي مستحقات العملاء مطابق لشاشة أعمار المديونيات' : '') + '.';
