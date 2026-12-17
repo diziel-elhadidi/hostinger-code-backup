@@ -135,7 +135,9 @@ function servedDbCopy() {
     const st = JSON.parse(fs.readFileSync(path.join(D.DATA_DIR, 'served-db-copy.state.json'), 'utf8'));
     if (st && st.day === cairo().day && st.integrity === 'ok' && st.file) return { skipped: true, day: st.day, file: st.file, tables: st.tables, operations: st.operations, integrity: st.integrity };
   } catch (e) {}
-  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+  // 2026-12-17 (أمر main): الاسم بتاريخ القاهرة — الاسم القديم كان بتاريخ UTC فنسخة ١٧ ديسمبر اسمها 20261216 وبتدوّر ناقصة وهي موجودة.
+  const _cz = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).reduce((o, x) => (o[x.type] = x.value, o), {});
+  const stamp = `${_cz.year}${_cz.month}${_cz.day}-${_cz.hour}${_cz.minute}${_cz.second}`;
   const base = path.join(DIR, 'app-' + stamp + '.db');
   fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
   const { DatabaseSync } = require('node:sqlite');
