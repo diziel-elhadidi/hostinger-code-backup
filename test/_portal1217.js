@@ -1,0 +1,37 @@
+'use strict';
+// _portal1217.js — تجهيز مشترك: سيرفر في-العملية على DATA_DIR تدريب + عميل بوابة وهمي + نداءات بهيدرز التطبيق. مفيش أي نداء خارجي.
+const H = require('./_harness');
+H.prepare('portal1217');
+process.env.COOKIE_SECURE = '0';
+const D = require('../db');
+const { server } = require('../server');
+const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
+module.exports = function run(body) {
+  let fails = 0; const ok = (c, m, got) => { console.log((c ? '✓ ' : '✗ ') + m + (c ? '' : ' — ' + JSON.stringify(got))); if (!c) fails++; };
+  const jar = {}; let base = '';
+  async function call(method, p, data) {
+    const cookie = Object.entries(jar).map(([k, v]) => k + '=' + v).join('; ');
+    const r = await fetch(base + p, { method, redirect: 'manual', headers: { 'X-Requested-With': 'app', 'X-App-Area': 'client', 'Content-Type': 'application/json', cookie: H.withGate(cookie) }, body: data && method !== 'GET' ? JSON.stringify(data) : undefined });
+    for (const c of r.headers.getSetCookie()) { const [kv] = c.split(';'); const i = kv.indexOf('='); jar[kv.slice(0, i)] = kv.slice(i + 1); }
+    const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {}
+    return { status: r.status, j, headers: { 'set-cookie': r.headers.getSetCookie() } };
+  }
+  (async () => {
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    base = 'http://127.0.0.1:' + server.address().port;
+    // بوابة التيست: أول نداء بيولّد مفتاح نسخة الكود دي لو مش موجود. DZ_TEST_GATE_KEY/COOKIE من البيئة ليهم الأولوية.
+    await call('GET', '/__gate');
+    try { process.env.DZ_TEST_GATE_KEY = process.env.DZ_TEST_GATE_KEY || fs.readFileSync(path.join(__dirname, '..', '.testgate-token'), 'utf8').trim(); } catch (e) {}
+    await H.openGate(call);
+    D.setSetting('portal_login_otp', false);
+    const PT = D.insert('parties', { name: 'عميل اختبار 1217', type: 'عميل مباشر', phone: '01000000017', approval: 'معتمد' }, 'test');
+    const party = typeof PT === 'string' ? PT : PT.code;
+    D.db.prepare("UPDATE parties SET status='نشط', contact='مسؤول', address='عنوان قديم' WHERE code=?").run(party);
+    const pw = 'Qa!' + crypto.randomBytes(9).toString('base64url'); const h = D.hashPw(pw);
+    const uid = Number(D.db.prepare("INSERT INTO users(username,name,role,salt,hash,party,perms,must_change,active,created_at,email,phone) VALUES('qa-1217','عميل اختبار','portal',?,?,?,'{}',0,1,?,'qa1217@example.com','01000000017')").run(h.salt, h.hash, party, D.now()).lastInsertRowid);
+    ok((await call('POST', '/api/login', { username: 'qa-1217', password: pw, remember: 1 })).status === 200, 'دخول العميل');
+    await body({ D, call, ok, jar, party, uid, pw });
+    console.log(fails ? 'FAILED ' + fails : 'OK');
+    server.close(); process.exit(fails ? 1 : 0);
+  })().catch((e) => { console.log('✗ ' + (e && e.stack || e)); process.exit(1); });
+};
