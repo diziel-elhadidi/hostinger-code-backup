@@ -5,12 +5,11 @@
 // مفيش أي إرسال للمصلحة (ETA): الحالة بتتسجل محليًا، والإرسال مقفول على ETA_MODE=live + مفاتيح موجودة، ومحدش بينداه.
 
 const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
-
+// 2026-12-17 (بند ٣): اتصال واحد للتطبيق كله. قبل كده الملف ده كان بيفتح اتصال SQLite تاني على نفس الملف،
+// وكل كتابة فلوس كانت بتتم جوّه D.tx على الاتصال التاني — فالـROLLBACK ما كانش بيرجّعها.
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-const db = new DatabaseSync(path.join(DATA_DIR, 'app.db'));
-db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
 const D = require('./db');
+const db = D.db;   // الـPRAGMA (WAL / foreign_keys / busy_timeout) بيتظبط في db.js بنفس القيم.
 
 const now = () => new Date().toISOString();
 const r2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
@@ -160,8 +159,28 @@ function linesFor(o) {
   return { currency: cur, subtotal, lines };
 }
 
+// 2026-12-17 (بند ٤ + ٥): إلغاء دفعة باعتماد مزدوج + مفتاح منع التكرار. الإضافة تراكمية — مفيش مسح ولا تعديل بيانات.
+let _voidMig = false;
+function migrateVoids() {
+  if (_voidMig) return;
+  try {
+    // سطر action_log جزء من الإلغاء — لازم الجدول يكون موجود قبل ما نعتمد عليه.
+    try { require('./actionlog').ensure(); } catch (e2) {}
+    const cols = db.prepare('PRAGMA table_info(invoice_payments)').all().map((c) => c.name);
+    if (!cols.length) return;
+    if (!cols.includes('voided_at')) db.exec('ALTER TABLE invoice_payments ADD COLUMN voided_at TEXT');
+    if (!cols.includes('voided_by')) db.exec('ALTER TABLE invoice_payments ADD COLUMN voided_by TEXT');
+    if (!cols.includes('void_reason')) db.exec('ALTER TABLE invoice_payments ADD COLUMN void_reason TEXT');
+    if (!cols.includes('idem_key')) db.exec('ALTER TABLE invoice_payments ADD COLUMN idem_key TEXT');
+    db.exec("CREATE UNIQUE INDEX IF NOT EXISTS ux_inv_pay_idem ON invoice_payments(invoice_no, idem_key) WHERE idem_key IS NOT NULL");
+    db.exec("CREATE TABLE IF NOT EXISTS invoice_payment_voids (id INTEGER PRIMARY KEY AUTOINCREMENT, payment_id INTEGER NOT NULL, invoice_no TEXT NOT NULL, reason TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'معلق', requested_by TEXT, requested_at TEXT, decided_by TEXT, decided_at TEXT, decision_note TEXT)");
+    _voidMig = true;
+  } catch (e) { console.error('migrateVoids:', e && e.message); }
+}
+migrateVoids();
+
 function paidOf(invoiceNo) {
-  const r = db.prepare('SELECT COALESCE(SUM(amount),0) s FROM invoice_payments WHERE invoice_no=?').get(invoiceNo);
+  const r = db.prepare("SELECT COALESCE(SUM(amount),0) s FROM invoice_payments WHERE invoice_no=? AND COALESCE(voided_at,'')=''").get(invoiceNo);
   return r2(r ? r.s : 0);
 }
 function outstandingOf(inv) { return r2(N(inv.total) - paidOf(inv.invoice_no)); }
@@ -390,7 +409,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
     return true;
   }
   if (method === 'POST' && p[1] === 'from-op') {
-    if (!canSee(u)) throw forbid('إصدار الفاتورة للمحاسب والإدارة والتشغيل بس');
+    if (!require('./moneydocs').allows(u, 'invoices', 'create')) throw forbid('إصدار الفاتورة للمحاسب والإدارة والتشغيل بس');
     const b = await readBody(req);
     const opCode = String((b && b.op_code) || '').trim();
     if (!opCode) throw bad('op_code مطلوب');
@@ -416,25 +435,99 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
     res.end(printHtml(inv));
     return true;
   }
-  if (p[1] && p[2] === 'payments' && method === 'POST') {
-    if (!canSee(u)) throw forbid('تسجيل الدفعة للمحاسب والإدارة بس');
+  if (p[1] && p[2] === 'payments' && !p[3] && method === 'POST') {
+    // 2026-12-17 (بند ١): صلاحية تسجيل الدفعة مالهاش علاقة بصلاحية العرض — operations/ops_mgr بيشوفوا ومش بيسجلوا.
+    if (!require('./moneydocs').allows(u, 'invoices', 'pay')) throw forbid('تسجيل الدفعة اعتماد مالي — للمحاسب ومدير الحسابات والإدارة');
+    migrateVoids();
     const inv = db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(decodeURIComponent(p[1]));
     if (!inv) throw nf('الفاتورة غير موجودة');
     const b = await readBody(req);
     const amount = r2(N(b && b.amount));
     if (!(amount > 0)) throw bad('المبلغ لازم يكون أكبر من صفر');
-    const out = outstandingOf(inv);
-    if (amount > out + 0.005) { send(res, 400, { error: 'المبلغ أكبر من المتبقي على الفاتورة (' + out + ' ' + inv.currency + ')', code: 'OVERPAY', outstanding: out }); return true; }
+    const idem = String((b && b.idempotency_key) || '').trim().slice(0, 120) || null;
+    if (idem) {
+      const dup = db.prepare('SELECT * FROM invoice_payments WHERE invoice_no=? AND idem_key=?').get(inv.invoice_no, idem);
+      if (dup) { send(res, 200, { ok: true, duplicate: true, payment_id: Number(dup.id), invoice_no: inv.invoice_no, paid: paidOf(inv.invoice_no), outstanding: outstandingOf(inv) }); return true; }
+    }
     let id = null;
-    D.tx(() => {
-      const r = db.prepare('INSERT INTO invoice_payments(invoice_no,at,amount,currency,method,reference,note,received_by) VALUES(?,?,?,?,?,?,?,?)')
-        .run(inv.invoice_no, now(), amount, inv.currency, String((b && b.method) || '').slice(0, 40) || null, String((b && b.reference) || '').slice(0, 80) || null, String((b && b.note) || '').slice(0, 200) || null, u.username);
-      id = Number(r.lastInsertRowid);
-      const left = r2(out - amount);
-      if (left <= 0.005) db.prepare("UPDATE invoices SET status='مدفوعة' WHERE invoice_no=?").run(inv.invoice_no);
-      audit(u.username, 'invoice_payment', inv.invoice_no, { amount, left });
-    });
+    try {
+      // 2026-12-17 (بند ٥): الفحص والكتابة في نفس المعاملة بـBEGIN IMMEDIATE — نداءين متزامنين = دفعة واحدة.
+      D.tx(() => {
+        const cur = outstandingOf(db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(inv.invoice_no));
+        if (amount > cur + 0.005) { const e = new Error('المبلغ أكبر من المتبقي على الفاتورة (' + cur + ' ' + (inv.currency || '') + ')'); e.status = 400; e.code = 'OVERPAY'; e.outstanding = cur; throw e; }
+        const r = db.prepare('INSERT INTO invoice_payments(invoice_no,at,amount,currency,method,reference,note,received_by,idem_key) VALUES(?,?,?,?,?,?,?,?,?)')
+          .run(inv.invoice_no, now(), amount, inv.currency, String((b && b.method) || '').slice(0, 40) || null, String((b && b.reference) || '').slice(0, 80) || null, String((b && b.note) || '').slice(0, 200) || null, u.username, idem);
+        id = Number(r.lastInsertRowid);
+        const left = r2(cur - amount);
+        if (left <= 0.005) db.prepare("UPDATE invoices SET status='مدفوعة' WHERE invoice_no=?").run(inv.invoice_no);
+        else db.prepare("UPDATE invoices SET status='صادرة' WHERE invoice_no=? AND status='مدفوعة'").run(inv.invoice_no);
+        audit(u.username, 'invoice_payment', inv.invoice_no, { amount, left, payment_id: id, idem_key: idem });
+      }, 'immediate');
+    } catch (e) {
+      if (e && e.code === 'OVERPAY') { send(res, 400, { error: e.message, code: 'OVERPAY', outstanding: e.outstanding }); return true; }
+      if (e && /UNIQUE/i.test(String(e.message || '')) && idem) {
+        const dup = db.prepare('SELECT * FROM invoice_payments WHERE invoice_no=? AND idem_key=?').get(inv.invoice_no, idem);
+        if (dup) { send(res, 200, { ok: true, duplicate: true, payment_id: Number(dup.id), invoice_no: inv.invoice_no, paid: paidOf(inv.invoice_no), outstanding: outstandingOf(inv) }); return true; }
+      }
+      throw e;
+    }
     send(res, 200, { ok: true, payment_id: id, invoice_no: inv.invoice_no, paid: paidOf(inv.invoice_no), outstanding: outstandingOf(inv) });
+    return true;
+  }
+  // 2026-12-17 (بند ٤): إلغاء دفعة — مفيش حذف أبدًا. سبب مكتوب + اعتماد من مستخدم تاني + سطر في action_log.
+  if (p[1] && p[2] === 'payments' && p[3] && p[4] === 'void' && !p[5] && method === 'POST') {
+    if (!require('./moneydocs').allows(u, 'invoices', 'pay')) throw forbid('طلب إلغاء دفعة اعتماد مالي — للمحاسب ومدير الحسابات والإدارة');
+    migrateVoids();
+    const no = decodeURIComponent(p[1]);
+    const pay = db.prepare('SELECT * FROM invoice_payments WHERE id=? AND invoice_no=?').get(Number(p[3]), no);
+    if (!pay) throw nf('الدفعة غير موجودة');
+    if (String(pay.voided_at || '')) throw bad('الدفعة ملغية بالفعل — ' + pay.voided_at);
+    const b = await readBody(req);
+    const reason = String((b && b.reason) || '').trim();
+    if (reason.length < 10) throw bad('سبب الإلغاء مكتوب إلزامي (١٠ حروف على الأقل)');
+    const open = db.prepare("SELECT * FROM invoice_payment_voids WHERE payment_id=? AND status='معلق'").get(Number(pay.id));
+    if (open) throw bad('فيه طلب إلغاء معلق على الدفعة دي (# ' + open.id + ')');
+    const r = db.prepare("INSERT INTO invoice_payment_voids(payment_id,invoice_no,reason,status,requested_by,requested_at) VALUES(?,?,?,'معلق',?,?)")
+      .run(Number(pay.id), no, reason.slice(0, 500), u.username, now());
+    const vid = Number(r.lastInsertRowid);
+    audit(u.username, 'invoice_payment_void_request', no, { payment_id: Number(pay.id), void_id: vid, amount: N(pay.amount), reason: reason.slice(0, 200) });
+    send(res, 200, { ok: true, void_id: vid, payment_id: Number(pay.id), status: 'معلق', needs_approval: true });
+    return true;
+  }
+  if (p[1] && p[2] === 'payments' && p[3] && p[4] === 'void' && p[5] === 'decide' && method === 'POST') {
+    if (!require('./moneydocs').allows(u, 'invoices', 'pay')) throw forbid('اعتماد إلغاء الدفعة اعتماد مالي — للمحاسب ومدير الحسابات والإدارة');
+    migrateVoids();
+    const no = decodeURIComponent(p[1]);
+    const pay = db.prepare('SELECT * FROM invoice_payments WHERE id=? AND invoice_no=?').get(Number(p[3]), no);
+    if (!pay) throw nf('الدفعة غير موجودة');
+    const v = db.prepare("SELECT * FROM invoice_payment_voids WHERE payment_id=? AND invoice_no=? AND status='معلق' ORDER BY id DESC LIMIT 1").get(Number(pay.id), no);
+    if (!v) throw nf('مفيش طلب إلغاء معلق على الدفعة دي');
+    if (String(v.requested_by || '').toLowerCase() === String(u.username || '').toLowerCase()) throw forbid('الأربع عيون: اللي طلب الإلغاء مش هو اللي يعتمده');
+    const b = await readBody(req);
+    const action = String((b && b.action) || 'اعتماد').trim();
+    if (['اعتماد', 'رفض'].indexOf(action) < 0) throw bad('القرار «اعتماد» أو «رفض»');
+    const note = String((b && b.note) || '').slice(0, 300) || null;
+    let out = null;
+    D.tx(() => {
+      db.prepare('UPDATE invoice_payment_voids SET status=?, decided_by=?, decided_at=?, decision_note=? WHERE id=?')
+        .run(action === 'رفض' ? 'مرفوض' : 'معتمد', u.username, now(), note, v.id);
+      if (action !== 'رفض') {
+        if (String(pay.voided_at || '')) throw bad('الدفعة ملغية بالفعل');
+        db.prepare('UPDATE invoice_payments SET voided_at=?, voided_by=?, void_reason=? WHERE id=?')
+          .run(now(), u.username, String(v.reason || '').slice(0, 300), Number(pay.id));
+        const left = outstandingOf(db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(no));
+        db.prepare("UPDATE invoices SET status='صادرة' WHERE invoice_no=? AND status='مدفوعة'").run(no);
+        // سطر سجل الحركة جوّه نفس المعاملة: لو مكاتبش، الإلغاء ما بيحصلش.
+        db.prepare('INSERT INTO action_log (at,username,role,surface,action,entity,entity_id,item_code,before_json,after_json,detail,ok) VALUES (?,?,?,?,?,?,?,?,?,?,?,1)')
+          .run(now(), u.username, String((u && u.role) || ''), 'invoices', 'invoice_payment_void', 'invoice_payments', String(pay.id), no,
+            JSON.stringify({ amount: N(pay.amount), received_by: pay.received_by || null, received_at: pay.at || null }),
+            JSON.stringify({ voided_at: now(), voided_by: u.username, outstanding: left }),
+            'سبب الإلغاء: ' + String(v.reason || '').slice(0, 200) + (note ? ' | ملاحظة الاعتماد: ' + note : ''));
+        out = { voided_payment_id: Number(pay.id), amount: N(pay.amount), outstanding: left, void_id: v.id };
+      }
+      audit(u.username, action === 'رفض' ? 'invoice_payment_void_reject' : 'invoice_payment_void_approve', no, { payment_id: Number(pay.id), void_id: v.id, amount: N(pay.amount), note: note });
+    }, 'immediate');
+    send(res, 200, Object.assign({ ok: true, status: action === 'رفض' ? 'مرفوض' : 'معتمد', void_id: v.id }, out || {}));
     return true;
   }
   // بند إضافي / خصم على الفاتورة — طلب واعتماد وسجل
@@ -453,6 +546,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
       return true;
     }
     if (method === 'POST' && !p[3]) {
+      // 2026-12-17 (قرار main): التشغيل بيفضل يقدّم الطلب، بس ميعتمدهوش وميتنفذش على إيده.
       if (!require('./moneydocs').allows(u, 'invoices', 'create')) throw forbid('طلب الخصم/البند الإضافي للمحاسب والإدارة والتشغيل بس');
       const b = await readBody(req);
       const kind = String((b && b.kind) || '').trim();
@@ -463,7 +557,8 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
       if (reason.length < 10) throw bad('مبرر مكتوب إلزامي (١٠ حروف على الأقل) — تعديل من غير سبب مرفوض');
       if (String(inv.status || '') === 'ملغية') throw bad('الفاتورة ملغية — مفيش تعديل عليها');
       if (kind === 'خصم' && amount > N(inv.total)) throw bad('الخصم أكبر من إجمالي الفاتورة (' + N(inv.total) + ' ' + (inv.currency || '') + ')');
-      const need = adjNeedsApproval(inv, amount);
+      const canApply = require('./moneydocs').allows(u, 'invoices', 'adjust');
+      const need = adjNeedsApproval(inv, amount) || !canApply;   // اللي مش مالي: طلبه دايماً معلق، حتى لو المبلغ تحت الحد
       let id = null, applied = null;
       D.tx(() => {
         const r = db.prepare('INSERT INTO invoice_adjustments(invoice_no,kind,amount,reason,status,needs_approval,requested_by,requested_at,is_test) VALUES(?,?,?,?,?,?,?,?,?)')
@@ -476,7 +571,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
       return true;
     }
     if (method === 'POST' && p[3] && p[4] === 'decide') {
-      if (!canSee(u)) throw forbid('اعتماد تعديلات الفواتير اعتماد مالي — للمحاسب والإدارة');
+      if (!require('./moneydocs').allows(u, 'invoices', 'adjust')) throw forbid('اعتماد تعديلات الفواتير اعتماد مالي — للمحاسب والإدارة');
       if (ADJ_APPROVERS.indexOf(String(u.role || '')) < 0) throw forbid('اعتماد الخصم/البند الإضافي اعتماد مالي — للمحاسب ومدير الحسابات والإدارة بس');
       const adj = db.prepare('SELECT * FROM invoice_adjustments WHERE id=? AND invoice_no=?').get(Number(p[3]), no);
       if (!adj) throw nf('التعديل غير موجود');

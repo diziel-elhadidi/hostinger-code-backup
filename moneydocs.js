@@ -10,6 +10,10 @@ const DEFAULT = {
   invoices: {
     view: ['admin', 'executive', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'],
     create: ['admin', 'executive', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'],
+    // 2026-12-17 (بند ١ في بوابة النزول): الكتابة على الفلوس ليها capability لوحدها، مش «العرض».
+    // التشغيل بيفضل يشوف الفواتير ويصدرها من النقلات، لكن تسجيل دفعة أو تعديل إجمالي فاتورة للمالية بس.
+    pay: ['admin', 'executive', 'accountant', 'acc_mgr'],
+    adjust: ['admin', 'executive', 'accountant', 'acc_mgr'],
   },
   bol: {
     view: ['admin', 'executive', 'operations', 'ops_mgr'],
