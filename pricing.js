@@ -486,20 +486,12 @@ function quote(cfg, input, bad) {
   if (!(special && special.mode === 'km')) { const _flU = floorFor(cfg, cap); const _fl = _flU * trucks; if (_fl > 0 && price < _fl) { price = _fl; lines.push({ label: 'أرضية الوزن (حد أدنى)', detail: `${r2(tons)} طن`, value: r2(price) }); } }   // 2026-12-10: أرضية الوزن للطن — الجامبو بالكيلومتر مش داخل فيها   // جدول 380: الأرضية حد أدنى — مش بتتضاف
   if (cfg.min_price > 0 && price < cfg.min_price) { price = cfg.min_price; lines.push({ label: 'أقل سعر للرحلة', detail: '', value: r2(price) }); }
   // ---- المحور / الحد المسموح / نسبة الزيادة (كلها من الإعدادات) ----
-  const policy = cfg.policy || {}; let axleN = null, axleRow = null;
-  if (input.axles !== undefined && input.axles !== null && input.axles !== '') {
-    axleN = Math.trunc(+input.axles);
-    if (!(axleN >= 1 && axleN <= 12)) throw bad('عدد المحاور: اكتب رقم من 1 لـ 12');
-    axleRow = ((cfg.axles || {}).options || []).find(o => +o.n === axleN) || null;
-    if ((cfg.axles || {}).on && !axleRow) throw bad(`عدد المحاور (${axleN}) مش متعرّف في الإعدادات. اختار من القائمة أو ضيفه في شاشة الإعدادات.`);
-    if (axleRow) {
-      if (+axleRow.mult !== 1) { price *= +axleRow.mult; lines.push({ label: `المحور: ${axleRow.label}`, detail: `× ${axleRow.mult}`, value: r2(price) }); }
-      if (+axleRow.add) { price += +axleRow.add; lines.push({ label: `المحور: ${axleRow.label}`, detail: `${+axleRow.add > 0 ? '+' : '−'} ${Math.abs(+axleRow.add)} جنيه`, value: r2(price) }); }
-    }
-  }
-  const maxTons = (axleRow && +axleRow.max_tons > 0) ? +axleRow.max_tons : (+policy.max_weight_tons > 0 ? +policy.max_weight_tons : 0);
+  // بند ٣٨ (قرار محمد ١٧-١٢): العميل بيدخل الحمولة بالطن بس، والمحاور تفصيلة داخلية. axles من API/عميل قديم مابتدخلش في السعر ولا السعة.
+  const policy = cfg.policy || {};
+  const sentAxles = input.axles !== undefined && input.axles !== null && input.axles !== '' ? String(input.axles).slice(0, 10) : null;
+  const maxTons = +policy.max_weight_tons > 0 ? +policy.max_weight_tons : 0;
   if (maxTons > 0 && tons > maxTons) {
-    const over = r2(tons - maxTons), why = axleRow ? ` لـ${axleRow.label}` : '';
+    const over = r2(tons - maxTons), why = '';
     if (policy.block_over) throw bad(`الوزن ${r2(tons)} طن أكبر من الحد المسموح ${maxTons} طن${why}. قلّل الحمولة أو غيّر العربية.`);
     if (+policy.over_limit_pct > 0) { const f = 1 + over * +policy.over_limit_pct; price *= f; lines.push({ label: `زيادة فوق الحد المسموح (${over} طن)`, detail: `× ${+f.toFixed(4)}`, value: r2(price) }); }
     if (+policy.over_limit_egp > 0) { const amt = over * +policy.over_limit_egp; price += amt; lines.push({ label: `رسم الأوزان فوق الحد (${over} طن × ${policy.over_limit_egp})`, detail: `+ ${r2(amt)} جنيه`, value: r2(price) }); }
@@ -510,7 +502,7 @@ function quote(cfg, input, bad) {
   // 2026-12-10 (محمد): تنبيه — مش منع — الحمل المسموح بيتحدد بعدد المحاور الأول (قانوني)، وإلا سعة نوع العربية
   { // الترتيب (قرار Main): الحمولة المرخصة للعربية ← الحد بعدد المحاور ← سعة نوع العربية
     const _ref = _licTons > 0 ? { tons: _licTons, label: ('العربية ' + (_licCode || input.truck)), basis: 'license', why: 'الحمولة المرخصة' }
-              : (maxTons > 0 ? { tons: maxTons, label: (axleRow ? axleRow.label : `${axleN} محور`), basis: 'axles', why: 'الحد المسموح' }
+              : (maxTons > 0 && maxTons < cap ? { tons: maxTons, label: (_tLabel || 'العربية'), basis: 'policy', why: 'الحد المسموح' }
               : (cap > 0 ? { tons: cap, label: (_tLabel || 'العربية'), basis: 'truck', why: 'الحمل المسموح' } : null));
     if (_ref && tons > _ref.tons) { const _need = Math.max(1, Math.ceil(tons / _ref.tons));
       out.over_capacity = { tons: r2(tons), cap: r2(_ref.tons), trucks, need: _need, label: _ref.label, basis: _ref.basis };
@@ -520,7 +512,13 @@ function quote(cfg, input, bad) {
   const truckLabel = ((((cfg.factors || []).find(f => f.id === 'truck') || {}).options) || [])[picked.truck] ? (cfg.factors.find(f => f.id === 'truck').options[picked.truck].label) : '';
   const cost = costOf(cfg, { km, tons, truck: truckLabel });
   const mg = (cfg.margin || {}); const minPct = +mg.min_pct || 0;
-  out.truck = truckLabel; out.axles = axleN; out.axle_label = axleRow ? axleRow.label : ''; out.max_tons = maxTons || 0;
+  out.truck = truckLabel; out.axles = null; out.axle_label = ''; out.max_tons = maxTons || 0;
+  if (sentAxles !== null) {   // مش صامت: بنقول إنها اتجاهلت، ولو الحمولة فوق أكبر حد محاور معروف (الصف اللي حده 0 = «مش متقرر» ومابيتحسبش)
+    const known = [...(((cfg.axles || {}).options) || []).map(o => +o.max_tons), ...(() => { try { const AX = require('./axleload'); if (!AX.all().length) AX.ensure(); return AX.all().map(x => +x.printed_tons); } catch (e) { return []; } })()].filter(v => v > 0);
+    const maxKnown = known.length ? Math.max(...known) : 0, overKnown = maxKnown > 0 && tons > maxKnown;
+    out.axles_ignored = { sent: sentAxles, max_known: maxKnown, over_max_known: overKnown };
+    if (overKnown) out.warn = [out.warn, `الحمولة ${r2(tons)} طن أكبر من أقصى حمل معروف لأي تكوين محاور (${r2(maxKnown)} طن)، وعدد المحاور المبعوت ما اتحسبش.`].filter(Boolean).join(' ');
+  }
   out.cost = cost;
   if (cost.on) { const egp = r2(total - cost.total); const pct = total > 0 ? +(egp / total).toFixed(4) : 0;
     out.margin = { egp, pct, min_pct: minPct, flag: pct < minPct ? 'red' : 'ok' }; }
@@ -547,7 +545,7 @@ function quote(cfg, input, bad) {
 function publicOptions(cfg) {
   if (!cfg.enabled || !cfg.public_on) return { enabled: false };
   return { enabled: true, places: placeNames(cfg), asks: (cfg.factors || []).filter(f => f.ask && f.options.length > 1).map(f => ({ id: f.id, name: f.name, options: f.options.map(o => o.label), off: f.options.map(o => !!o.off), modes: f.options.map(o => o.mode === 'm3' ? { mode: 'm3', cap: o.cap, density: o.density } : o.mode === 'ask' ? { mode: 'ask' } : null) })), base_tons: cfg.base_tons, min_km: cfg.min_km, note: cfg.note || '',
-    axles: (cfg.axles && cfg.axles.on ? (cfg.axles.options || []).filter(o => +o.max_tons > 0).map(o => +o.n) : []),
+    axles: [],   // بند ٣٨: مفيش سؤال محاور للعميل
     tariff: null };
 }
 function publicQuote(cfg, q) { if (q.on_request) return q; const o = { from: q.from, to: q.to, km: q.km, km_charged: q.km_charged, km_exact: q.km_exact, km_auto: q.km_auto, tons: q.tons, tons_charged: q.tons_charged, trucks: q.trucks || 1, truck_capacity: q.truck_capacity || null, price: q.price, per_ton: q.per_ton, note: q.note }; if (q.low !== undefined) { o.low = q.low; o.high = q.high; } if (q.demurrage_terms) o.demurrage_terms = q.demurrage_terms; if (q.demurrage && q.demurrage.on && q.demurrage.amount != null) o.demurrage = { label: q.demurrage.label, hours: q.demurrage.hours, free_hours: q.demurrage.free_hours, amount: q.demurrage.amount, currency: q.demurrage.currency, provisional: !!q.demurrage.provisional }; return o; }   // 2026-12-05 (قرار محمد 64443656/64524741): العامة تشوف سعر واحد بس، من غير شرائح ولا تفاصيل
