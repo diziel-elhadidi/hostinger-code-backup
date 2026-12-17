@@ -48,8 +48,21 @@ const _pkCache = new Map();
 const partyKindOf = (code) => { const k = String(code || ''); if (!k) return null; if (_pkCache.has(k)) return _pkCache.get(k);
   let v = null; try { const r = D.getRow('parties', k); v = r ? kindOf(r) : null; } catch (e) { v = null; }
   if (_pkCache.size > 500) _pkCache.clear(); _pkCache.set(k, v); return v; };
-const permsOf = (u) => { const p = rawPerms(u); const member = p.member === true; const on = (k) => member ? p[k] === true : p[k] !== false;
-  return { accounts: member ? p.accounts === true : p.accounts !== false, driver_phone: p.driver_phone !== false, map: p.map !== false, request: on('request'), approve_truck: on('approve_truck'), fleet: on('fleet'), quote: on('quote'), offers: on('offers'), owner: !member && p.owner !== false, trusted: p.trusted === true || p.trusted === 1 || p.trusted === '1' || p.trusted === 'نعم', member, pending: p.pending === true }; };
+const permsOf = (u) => { const p = rawPerms(u); const member = p.member === true; const old = !member && _legacy.has(accKey(u)); const on = (k) => old ? p[k] !== false : p[k] === true || (member && (k === 'driver_phone' || k === 'map') && p[k] !== false && _legacy.has(accKey(u)));   // بند ٣٧: مقفولة افتراضيًا لكل حساب، والفتح بإذن صريح
+  return { accounts: on('accounts'), driver_phone: on('driver_phone'), map: on('map'), request: on('request'), approve_truck: on('approve_truck'), fleet: on('fleet'), quote: on('quote'), offers: on('offers'), owner: !member && on('owner'), trusted: p.trusted === true || p.trusted === 1 || p.trusted === '1' || p.trusted === 'نعم', member, pending: p.pending === true }; };
+// بند ٣٧: الحسابات الموجودة وقت أول تشغيل بتفضل على قاعدتها القديمة (الناقص = مفتوح) من غير ما صفها يتلمس، لحد ما تتراجع واحد واحد.
+// القايمة id|created_at. أي حساب مش فيها = مقفول افتراضيًا. مفيش try: لو فشل الأحسن السيرفر مايقومش من إن العملاء يتقفلوا.
+const LEGACY_KEY = 'portal_perms_legacy_ids';
+const accKey = (u) => u.id + '|' + (u.created_at || '');
+let _legacy = null;
+function snapshotLegacy() {
+  if (!D.db.prepare('SELECT 1 FROM settings WHERE k=?').get(LEGACY_KEY)) {
+    const rows = D.db.prepare('SELECT id, created_at FROM users WHERE role=?').all('portal');
+    D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?)').run(LEGACY_KEY, JSON.stringify(rows.map(accKey)));
+  }
+  _legacy = new Set(JSON.parse(D.db.prepare('SELECT v FROM settings WHERE k=?').get(LEGACY_KEY).v));
+}
+snapshotLegacy();
 const MAX_TEAM = 15;
 // 2026-12-06 (قرار محمد — تليجرام 67072280): قرار العميل على البوليصة (موافقة/اعتراض) في جدول حقيقي + أثر في audit
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS bol_decisions (id INTEGER PRIMARY KEY AUTOINCREMENT, bol_no TEXT NOT NULL, version INTEGER NOT NULL, decision TEXT NOT NULL, reason TEXT, user_id INTEGER, username TEXT, party TEXT, at TEXT NOT NULL, UNIQUE(bol_no, version))").run(); } catch (e) {}
@@ -884,7 +897,7 @@ async function route(ctx) {
     }
     if (method === 'POST' && p[1] === 'account' && p[2] === 'delete') {   // 2026-12-15 (قرار main): مسار واحد للحذف — طلب في نفس الطابور، والحساب يفضل شغال لحد التنفيذ
       const x = context(u); if (!x) throw nf('الطرف المرتبط بالحساب غير موجود');
-      if (!x.perms.owner) throw forbid('حذف الحساب لصاحب الحساب بس. كلّم الشخص المفوَّض في مؤسستك.');
+      if (x.perms.member) throw forbid('حذف الحساب لصاحب الحساب بس. كلّم الشخص المفوَّض في مؤسستك.');
       const b = await readBody(req);
       if (String(b.confirm || '').trim() !== 'حذف') throw bad('للتأكيد اكتب كلمة «حذف» في الخانة.');
       const AD = require('./accountdel'); AD.ensure();
@@ -2247,9 +2260,9 @@ async function route(ctx) {
       return send(res, 200, { accounts: rows.map(r => Object.assign(accRow(r), { party: r.party })), perm_labels: Object.fromEntries(keys.map(k => [k, PERM_LABELS[k]])), perm_labels_i18n: Object.fromEntries(keys.map(k => { const _i = require('./i18n').permsI18n()[k] || {}; return [k, { code: _i.code || k, ar: PERM_LABELS[k], en: _i.en || PERM_LABELS[k] }]; })) }), true; }
     const b = await readBody(req);
     // صلاحيات يحددها موظف الشركة: تحافظ على علامات الحساب (موظف مؤسسة / بانتظار الموافقة)
-    const cleanPerms = (x, cur) => { const c0 = cur || {}; const o = { accounts: !!(x && x.accounts), driver_phone: !(x && x.driver_phone === false), map: !(x && x.map === false) };
-      for (const k of ['request', 'approve_truck', 'fleet']) o[k] = c0.member ? !!(x && x[k]) : !(x && x[k] === false);
-      o.owner = c0.member ? false : !(x && x.owner === false); for (const k of ['member', 'pending', 'rejected', 'by']) if (c0[k] !== undefined) o[k] = c0[k]; return JSON.stringify(o); };
+    const cleanPerms = (x, cur) => { const c0 = cur || {}; const o = { accounts: !!(x && x.accounts), driver_phone: !!(x && x.driver_phone), map: !!(x && x.map) };
+      for (const k of ['request', 'approve_truck', 'fleet', 'quote', 'offers']) o[k] = !!(x && x[k]);
+      o.owner = c0.member ? false : !!(x && x.owner); for (const k of ['member', 'pending', 'rejected', 'by']) if (c0[k] !== undefined) o[k] = c0[k]; return JSON.stringify(o); };
     if (method === 'POST' && !p[1]) {
       const party = D.getRow('parties', String(b.party || '')); if (!party) throw bad('الطرف غير موجود'); if (party.status === 'غير نشط') throw bad('الطرف غير نشط'); if (!AP.isApproved(party)) throw bad('الطرف لسه مستني موافقة الإدارة');
       const em = String(b.email || '').trim().toLowerCase();   // قرار محمد 110220055: إيميل إجباري — الكود بيتبعت عليه عند الدخول
@@ -2280,7 +2293,7 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, loginBlockReason, teamPending, assignOp, context };
+module.exports = { route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, loginBlockReason, teamPending, assignOp, context, snapshotLegacy };
 
 // ---- 2026-12-07 (محمد): قوايم صفحة الطلب بتتاخد من شيت «قوائم منسدله» (diziel.xlsx) ومتخزنة في الداتابيز مش في الكود ----
 const UI_LISTS = {

@@ -7459,9 +7459,9 @@ function portalAccountsBox(p) {
       [waButton(p.phone, 'إرسال على واتساب', msg) || h('a', { class: 'btn wa', href: 'https://wa.me/?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, 'إرسال على واتساب'), h('button', { class: 'btn ghost', onclick: () => copyText(msg) }, 'نسخ البيانات')], 620);
   };
   const permBoxes = (cur, onchange, member) => permKeys.filter(k => !(member && k === 'owner')).map(k => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: !!cur[k], 'data-k': k, onchange }), ' ' + (labels[k] || k)));
-  const readPerms = (root) => { const o = { accounts: false, driver_phone: true, map: true }; root.querySelectorAll('input[data-k]').forEach(i => { o[i.getAttribute('data-k')] = i.checked; }); return o; };
+  const readPerms = (root) => { const o = {}; root.querySelectorAll('input[data-k]').forEach(i => { o[i.getAttribute('data-k')] = i.checked; }); return o; };
   const create = () => {
-    const nm = h('input', { value: p.contact || p.name }), err = h('div', { class: 'err' }), pr = h('div', { class: 'chks' }, permBoxes({ owner: true, accounts: false, driver_phone: true, map: true, request: true, approve_truck: true, fleet: true }));
+    const nm = h('input', { value: p.contact || p.name }), err = h('div', { class: 'err' }), pr = h('div', { class: 'chks' }, permBoxes({}));   // بند ٣٧: الحساب الجديد يبدأ مقفول
     modal('حساب دخول جديد — ' + p.name, h('div', {}, h('p', { class: 'muted' }, 'الحساب ده يخلّي الطرف يدخل من نفس رابط النظام ويشوف بياناته هو بس.'), h('div', { class: 'field' }, h('label', {}, 'اسم صاحب الحساب'), nm), h('div', { class: 'field' }, h('label', {}, 'الصلاحيات'), pr), err),
       [h('button', { class: 'btn', onclick: async () => { try { const c = await api('portal-accounts', { method: 'POST', body: { party: p.code, name: nm.value, perms: readPerms(pr) } }); refresh(); showCreds(c, true); } catch (e) { err.textContent = tr(e.message); } } }, 'إنشاء الحساب')], 560);
   };
