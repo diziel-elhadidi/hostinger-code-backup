@@ -432,7 +432,7 @@ function cargoInfo(f) {
   let label = '', labelEn = '';
   if (code === 'other') { label = other || String(f.cargo || '').trim() || 'أخرى'; labelEn = ''; }
   else if (code) { try { const r = D.db.prepare('SELECT name_ar, name_en FROM cargo_types WHERE code=?').get(code); label = r ? r.name_ar : code; labelEn = (r && r.name_en) ? r.name_en : ''; } catch (e) { label = code; } }
-  else { label = String(f.cargo || '').trim(); labelEn = ''; }
+  else { label = String(f.cargo || '').trim(); try { const r2 = D.db.prepare('SELECT name_en FROM cargo_types WHERE name_ar=? AND active=1').get(label); labelEn = (r2 && r2.name_en) ? r2.name_en : ''; } catch (e) { labelEn = ''; } }   // 2026-12-17: صفوف قديمة بنص حر — بنطابق النص العربي على قاموس cargo_types
   // 2026-12-17 (قرار محمد): وصف البضاعة بلغتين — التطبيق يختار، والنص الحر مالوش مقابل إنجليزي فبيرجع فاضي.
   return { cargo_type: code, cargo_type_other: other || null, cargo_type_label: label || null, cargo_type_label_en: labelEn || null };
 }
