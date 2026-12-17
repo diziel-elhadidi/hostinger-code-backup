@@ -1010,7 +1010,7 @@ async function apiInner(req, res, url) {
   {   // perm-shadow (2026-12-12): تسجيل مين بيوصل راوتات صف (أ) وهل can() هتسمح له — بدون أي تغيير في السلوك
     try { const _pu = getUser(req); if (_pu) require('./permshadow').note(p, method, _pu); } catch (e) {}
   }
-  if (p[0] === 'health') return require('./health').serve({ req, res, send, url, D, PUB, appDir: __dirname, adminOf: () => { try { const u = getUser(req); return !!(u && u.role === 'admin'); } catch (e) { return false; } } });
+  if (p[0] === 'health') return require('./health').serve({ req, res, send, url, D, PUB, appDir: __dirname, staffOf: () => isStaffReq(req), adminOf: () => { try { const u = getUser(req); return !!(u && u.role === 'admin'); } catch (e) { return false; } } });
   // 2026-12-15 (قرار main): قايمة واحدة لكل عربية ناقصة مستندات أو بيانات رخصة — مرتبة بالنقلات الفعلية الأول.
   // status_code تلات حالات: no_doc / doc_unreadable / doc_ok (الحالة من docsgate، مفيش حساب تاني هنا).
   if (method === 'GET' && p[0] === 'trucks' && p[1] === 'missing-docs') {
@@ -1574,7 +1574,8 @@ async function apiInner(req, res, url) {
       else if (_exc) { _logw('admin_exception', _ps, { method, name: _exc.name, expires_at: _exc.expires_at, approved_by: _exc.approved_by || null, reason: _exc.reason || null }); }
       else {
         let _mode = 'on'; try { const r = D.db.prepare("SELECT v FROM settings WHERE k='task_ref_guard'").get(); const v = r ? String(r.v).replace(/^\"|\"$/g,'') : 'on'; _mode = ['on','log','off'].includes(v) ? v : 'on'; } catch (e) {}
-        if (_mode !== 'off') { try {
+        // بند ٤٧ (قرار أ): المهمة الآلية وحارسها للموظفين بس — كتابة الحساب الخارجي ما بتعملش صف في المهام
+        if (_mode !== 'off' && !EXT_ROLES_CK.includes(String(u.role))) { try {
           if (_ref) {   // 2026-12-14 (إصلاح عيب): مرجع مهمة مقفولة أو مش موجود جاي من الواجهة ما يرفضش الحفظ — بنستبدله بمهمة آلية جديدة
             try { const _chk0 = D.getRow('tasks', _ref); if (!_chk0 || !['جديدة','قيد التنفيذ','بانتظار الاعتماد'].includes(String(_chk0.status || ''))) { try { _logw('task_ref_stale', _ref, { why: _chk0 ? 'closed' : 'not_found', status: _chk0 ? _chk0.status : null, path: _ps }); } catch (e0) {} _ref = ''; _autoRef = ''; } } catch (e0) {}
           }
@@ -3024,7 +3025,23 @@ const assetV = (() => { let v = null, done = false; return () => {
   } catch {}
   try { v = _c.createHash('sha1').update(['app.js', 'style.css', 'sw.js'].map((n) => _h(path.join('public', n)) || '').join('|')).digest('hex').slice(0, 10); return v; } catch { return null; }
 }; })();
+// بند ٤٧ (محور ١): ملفات النقطة (.htaccess وأخواتها) ونسخ -backup ماتتقدّمش. .well-known مستثنى.
+function hiddenPath(req, res, url) {
+  let d = url.pathname; try { d = decodeURIComponent(d); } catch (e) {}
+  if (!/(^|\/)\.(?!well-known(\/|$))/.test(d) && !/-backup-\d{6,}[^\/]*$/i.test(d)) return false;
+  res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Not found'); return true;
+}
+// بند ٤٧ (قرار ج): ملفات داخلية ماتتقدّمش غير بجلسة موظفين. share.html وreport.html شاشات عامة، مش هنا.
+const INTERNAL_PATH = /^\/(agents-roster\.json|aihq-agents\.json|plan4\.html|proto\/client\.html|partner-preview\/flutter\.js\.map|site-preview(-v1)?\/hq(\/.*)?)$/i;
+function isStaffReq(req) { try { const u = getUser(req); return !!u && !EXT_ROLES_CK.includes(String(u.role)); } catch (e) { return false; } }
+function internalPath(req, res, url) {
+  let d = url.pathname; try { d = decodeURIComponent(d); } catch (e) {}
+  d = path.posix.normalize(d.replace(/\\/g, '/'));
+  if (!INTERNAL_PATH.test(d) || isStaffReq(req)) return false;
+  res.writeHead(401, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); res.end('سجّل الدخول الأول.'); return true;
+}
 function serveStatic(req, res, url) {
+  if (hiddenPath(req, res, url) || internalPath(req, res, url)) return;
   let pth = url.pathname; const seg = pth.split('/')[1];
   // 2026-12-16: أسماء ملفات التطبيقات القديمة فيها '+' قبل رقم البيلد، وأي طرف في السكة
   // بيحوّله %2B فيرجع 404 على الموبايل. الأسماء الجديدة بـ'-'، والقديم بيرجع يشتغل من
@@ -3327,8 +3344,8 @@ async function handle(req, res) {
     } catch (e) { return ssoFail(500, 'تعذر إكمال الدخول الموحد.'); }
   }
   if (require('./paylink').publicRoute({ req, res, url })) return;   // صفحة نتيجة الدفع (عامة بالتوكن، من غير جلسة)
-  if (url.pathname === '/site-preview' || url.pathname.startsWith('/site-preview/')) { servePreview(req, res, url, 'site-preview'); return; }   // معاينة صفحة الهبوط (test بس)
-  if (url.pathname === '/site-preview-v1' || url.pathname.startsWith('/site-preview-v1/')) { servePreview(req, res, url, 'site-preview-v1'); return; }   // نفس المعاينة على مسار جديد غير متكاش
+  if (url.pathname === '/site-preview' || url.pathname.startsWith('/site-preview/')) { if (!hiddenPath(req, res, url) && !internalPath(req, res, url)) servePreview(req, res, url, 'site-preview'); return; }   // معاينة صفحة الهبوط (test بس)
+  if (url.pathname === '/site-preview-v1' || url.pathname.startsWith('/site-preview-v1/')) { if (!hiddenPath(req, res, url) && !internalPath(req, res, url)) servePreview(req, res, url, 'site-preview-v1'); return; }   // نفس المعاينة على مسار جديد غير متكاش
   if (url.pathname === '/guide' || url.pathname.startsWith('/guide/')) { servePreview(req, res, url, 'guide'); return; }
   if (url.pathname === '/preview' || url.pathname.startsWith('/preview/')) { servePreview(req, res, url, 'preview'); return; }   // معاينة صفحة الهبوط: مجلد ثابت public/preview (طلب Main 2026-12-08)   // الدليل التفاعلي (test)
   try { if (url.pathname.startsWith('/api/')) { let _st = url.searchParams.get('show_test'); if (_st == null) { try { const _u0 = getUser(req); if (_u0 && _u0.role === 'admin') _st = demoPrefFor(_u0).on ? '1' : '0'; } catch (e0) { } } await D.reqCtx.run({ ip: clientIp(req), show_test: _st === '1', lang: /^en/i.test(String(req.headers['accept-language'] || '')) ? 'en' : 'ar', surface: (url.pathname.split('/').filter(Boolean)[0] || 'root'), rid: String(req.headers['x-request-id'] || '') || null }, () => api(req, res, url)); } else if (!(await MCP.route({ req, res, url, dispatch: handle, ip: clientIp(req) }))) serveStatic(req, res, url); }
