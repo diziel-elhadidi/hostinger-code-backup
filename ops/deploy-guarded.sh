@@ -9,6 +9,7 @@ LOG=/home/u203575446/private-backups-diziel/deploy.log
 SPAWNLOG=/home/u203575446/private-backups-diziel/spawn.log
 RST=/home/u203575446/private-backups-diziel/tools/restart-verified.sh
 SLOG=/home/u203575446/domains/dashboard.diziel.app/ops-data/startup.log
+HB=/home/u203575446/domains/dashboard.diziel.app/hbuilds   # مؤشر النشر: نفس الملف اللي rollback.sh بيقراه
 cd "$TREE" || exit 2
 TARGET=$(git rev-parse --short HEAD)
 echo "== $(date -u +%Y-%m-%dT%H:%M:%SZ) deploy base=$BASE target=$TARGET" >> "$SPAWNLOG"
@@ -45,5 +46,8 @@ done
 
 C=000; for k in $(seq 1 "$WAIT"); do C=$(curl -s -o /dev/null -m 3 -w '%{http_code}' https://dashboard.diziel.app/api/health); [ "$C" = "200" ] && break; sleep 1; done
 if [ "$C" != "200" ]; then fail_closed "health_$C"; fi
+FULL=$(git rev-parse HEAD)
+printf '%s\n' "$FULL" > "$HB/.deployed_sha.tmp" && chmod 644 "$HB/.deployed_sha.tmp" && mv -f "$HB/.deployed_sha.tmp" "$HB/.deployed_sha"
+[ "$(cat "$HB/.deployed_sha" 2>/dev/null)" = "$FULL" ] || fail_closed "deployed_sha_write"
 printf '%s\n' "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET | base=$BASE | what=نشر بالغلاف المحروس | verify=pid جديد بعد ${I}ث · health 200 · restart_rc=$RC | rollback=git reset --hard $BASE + restart" >> "$LOG"
 echo "DEPLOY_OK commit=$TARGET new_pid_after=${I}s health=200"
