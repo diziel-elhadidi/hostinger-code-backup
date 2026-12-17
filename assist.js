@@ -222,9 +222,9 @@ const G = [
   { id: 'attach', g: 'عام', t: 'أرفع مستند (ترخيص، عقد، بوليصة، إيصال)', kw: ['مرفق', 'ارفع', 'مستند', 'صوره', 'ملف', 'بوليصه', 'عقد'], need: () => true,
     steps: () => ['افتح السجل الذي يخصه المستند: شاحنة، أو سائق، أو طرف، أو عملية، أو عرض، أو مصروف، أو مهمة.', 'انزل لقسم "المرفقات" أسفل البطاقة.', 'اختر نوع المستند، ثم "Choose File" واختر الملف، واضغط "رفع".', 'المسموح: PDF وصور وWord وExcel، حتى ٨ ميجابايت للملف.', 'اضغط على اسم الملف لفتحه، و"تنزيل" لحفظه.'], checks: () => [], go: null },
   { id: 'add_user', g: 'عام', t: 'أضيف مستخدم جديد للنظام', kw: ['مستخدم', 'يوزر', 'حساب جديد', 'صلاحيه', 'باسورد'], need: (x) => x.u.role === 'admin',
-    steps: () => ['سجّل الشخص كموظف أولاً من صفحة "الموظفين" (لو مش مسجّل).', 'افتح "المستخدمين" واضغط "+ مستخدم".', 'اكتب اسم المستخدم بالإنجليزي، واختر الدور (سيلز، أوبريشن، محاسب، مسؤول بيانات…). الدور هو اللي يحدد يشوف إيه ويعدّل إيه.', 'اكتب كلمة مرور مؤقتة (8 أحرف على الأقل) واطلب منه يغيّرها بعد أول دخول.', 'اختر "الموظف المرتبط" عشان مهامه تظهر في حسابه.'], checks: () => [], go: { label: 'فتح المستخدمين', link: '#/users' } },
+    steps: () => ['سجّل الشخص موظفًا أولًا من صفحة «الموظفين» (إن لم يكن مسجَّلًا).', 'افتح "المستخدمين" واضغط "+ مستخدم".', 'اكتب اسم المستخدم بالإنجليزية، واختر الدور (مبيعات، تشغيل، محاسب، مسؤول بيانات…). والدور هو الذي يحدد ما يراه وما يعدّله.', 'اكتب كلمة مرور مؤقتة (٨ أحرف على الأقل) واطلب منه تغييرها بعد أول دخول.', 'اختر «الموظف المرتبط» لتظهر مهامه في حسابه.'], checks: () => [], go: { label: 'فتح المستخدمين', link: '#/users' } },
   { id: 'sheet', g: 'عام', t: 'أحدّث جوجل شيت بآخر بيانات', kw: ['شيت', 'جوجل', 'اكسل', 'sheet'], need: () => true,
-    steps: () => ['الشيت بيتحدث لوحده من النظام كل 10 دقائق.', 'للتحديث فوراً: افتح الشيت ومن القائمة أعلاه اختر "نظام العمليات" ثم "تحديث الآن".', 'لا تكتب في تبويبات البيانات بالشيت. الإدخال من النظام فقط، وأي كتابة يدوية هناك تُستبدل.', 'الحسابات والأسعار والمهام والمصروفات لا تنزل في الشيت.'], checks: () => [], go: null },
+    steps: () => ['يتحدّث الشيت تلقائيًا من النظام كل ١٠ دقائق.', 'للتحديث فوراً: افتح الشيت ومن القائمة أعلاه اختر "نظام العمليات" ثم "تحديث الآن".', 'لا تكتب في تبويبات البيانات بالشيت. الإدخال من النظام فقط، وأي كتابة يدوية هناك تُستبدل.', 'الحسابات والأسعار والمهام والمصروفات لا تنزل في الشيت.'], checks: () => [], go: null },
 ];
 
 // ---------- مطابقة سؤال مكتوب بالأسئلة والأدلة ----------
@@ -242,32 +242,32 @@ const myOps = (code) => { try { return D.db.prepare('SELECT * FROM operations WH
 const partyOps = (code) => { try { return D.db.prepare('SELECT * FROM operations WHERE (client=? OR supplier=?)' + D.noTest('operations') + ' ORDER BY id DESC LIMIT 100').all(String(code || ''), String(code || '')); } catch { return []; } };
 const QD = [
   { id: 'd_ops_today', g: 'شغلي النهاردة', q: 'كام شحنة ليا النهاردة؟', kw: ['كام شحنه ليا', 'شحناتي النهارده', 'شغلي النهارده', 'رحلاتي'], need: (x) => x.u.role === 'driver',
-    run: (x) => { const d = drvOf(x.u); if (!d) return { columns: [], rows: [], empty: 'مفيش سجل سائق مربوط بحسابك — كلّم الإدارة تربطه.' };
+    run: (x) => { const d = drvOf(x.u); if (!d) return { columns: [], rows: [], empty: 'لا يوجد سجل سائق مرتبط بحسابك — تواصل مع الإدارة لتربطه.' };
       const t = new Date().toISOString().slice(0, 10); const L = myOps(d.code).filter(o => String(o.start_date || '').slice(0, 10) === t);
       return { columns: ['النقلة', 'العميل', 'من ← إلى', 'الحالة'], rows: L.map(o => row([o.code, o.client_name, `${o.from_place || ''} ← ${o.to_place || ''}`, o.status])), empty: 'مفيش شحنات ليك النهاردة', note: `عدد شحنات النهاردة ${L.length}` }; } },
   { id: 'd_docs', g: 'شغلي النهاردة', q: 'إيه المستندات الناقصة عندي؟', kw: ['مستندات ناقصه', 'ناقص عندي', 'مستنداتي', 'ورقي'], need: (x) => x.u.role === 'driver',
-    run: (x) => { const d = drvOf(x.u); if (!d) return { columns: [], rows: [], empty: 'مفيش سجل سائق مربوط بحسابك.' };
+    run: (x) => { const d = drvOf(x.u); if (!d) return { columns: [], rows: [], empty: 'لا يوجد سجل سائق مرتبط بحسابك.' };
       const miss = [!/^\d{14}$/.test(String(d.national_id || '').trim()) && 'الرقم القومي (14 رقم)', !String(d.license_no || '').trim() && 'رقم رخصة القيادة', !d.license_exp && 'تاريخ انتهاء الرخصة'].filter(Boolean);
       let have = []; try { have = D.db.prepare("SELECT kind FROM attachments WHERE entity='drivers' AND ref_code=?").all(d.code).map(r => r.kind); } catch {}
       return { columns: ['المطلوب', 'الحالة'], rows: [...miss.map(k => row([k, 'ناقص'])), ...have.map(k => row([k, 'مرفوع']))], empty: 'مفيش نواقص في بياناتك ومستنداتك', note: miss.length ? `ناقص ${miss.length} — ارفعهم من «مستنداتي»` : `المرفوع ${have.length} مستند` }; } },
-  { id: 'd_next', g: 'شغلي النهاردة', q: 'إيه الخطوة اللي بعدها في الرحلة؟', kw: ['الخطوه اللي بعدها', 'اعمل ايه بعد كده', 'الخطوه الجايه', 'الخطوة التالية'], need: (x) => x.u.role === 'driver',
-    run: (x) => { const d = drvOf(x.u); if (!d) return { columns: [], rows: [], empty: 'مفيش سجل سائق مربوط بحسابك.' };
-      const o = myOps(d.code).find(o => ACTIVE.includes(o.status)); if (!o) return { columns: [], rows: [], empty: 'مفيش رحلة جارية دلوقتي' };
+  { id: 'd_next', g: 'شغلي النهاردة', q: 'ما الخطوة التالية في الرحلة؟', kw: ['الخطوه اللي بعدها', 'ما الذي أفعله بعد ذلك', 'الخطوه الجايه', 'الخطوة التالية'], need: (x) => x.u.role === 'driver',
+    run: (x) => { const d = drvOf(x.u); if (!d) return { columns: [], rows: [], empty: 'لا يوجد سجل سائق مرتبط بحسابك.' };
+      const o = myOps(d.code).find(o => ACTIVE.includes(o.status)); if (!o) return { columns: [], rows: [], empty: 'لا توجد رحلة جارية الآن' };
       const step = o.status === 'جاري التنفيذ' ? 'اضغط «تم التحميل» لما تشيل الحمولة' : o.status === 'تم التحميل' ? 'اضغط «في الطريق» لما تتحرك' : 'ارفع إثبات التسليم (صورة) واضغط «تم التسليم»';
-      return { columns: ['النقلة', 'الحالة', 'الخطوة اللي بعدها'], rows: [row([o.code, o.status, step])], empty: '' }; } },
+      return { columns: ['النقلة', 'الحالة', 'الخطوة التالية'], rows: [row([o.code, o.status, step])], empty: '' }; } },
   { id: 'd_client', g: 'شغلي النهاردة', q: 'رقم العميل إيه؟', kw: ['رقم العميل', 'تليفون العميل', 'كلم مين', 'نمره العميل'], need: (x) => x.u.role === 'driver',
-    run: (x) => { const d = drvOf(x.u); const o = d ? myOps(d.code).find(o => ACTIVE.includes(o.status)) : null; if (!o) return { columns: [], rows: [], empty: 'مفيش رحلة جارية عشان أطلع منها بيانات العميل' };
+    run: (x) => { const d = drvOf(x.u); const o = d ? myOps(d.code).find(o => ACTIVE.includes(o.status)) : null; if (!o) return { columns: [], rows: [], empty: 'لا توجد رحلة جارية لأستخرج منها بيانات العميل' };
       let p = null; try { p = D.db.prepare('SELECT name, phone, phone2 FROM parties WHERE 1=1' + D.noTest('parties') + ' AND code=?').get(String(o.client || '')); } catch {}
       return p ? { columns: ['العميل', 'الموبايل', 'موبايل تاني'], rows: [row([p.name, p.phone, p.phone2 || ''])], empty: '' }
-               : { columns: [], rows: [], empty: 'مفيش بيانات تليفون مسجلة للعميل ده — كلّم الأوبريشن' }; } },
+               : { columns: [], rows: [], empty: 'لا توجد بيانات هاتف مسجَّلة لهذا العميل — تواصل مع التشغيل' }; } },
   { id: 'd_place_docs', g: 'شغلي النهاردة', q: 'إيه التصاريح المطلوبة لمكان التحميل بتاعي؟', kw: ['التصاريح', 'تصاريح المكان', 'مستندات المكان', 'مكان التحميل'], need: (x) => x.u.role === 'driver',   // p54h49
     run: (x) => { const d = drvOf(x.u); const o = d ? myOps(d.code).find(o => ACTIVE.includes(o.status)) : null;
       const code = o && o.from_place_id ? String(o.from_place_id) : ''; if (!code) return { columns: [], rows: [], empty: 'مفيش مكان تحميل مسجل على رحلتك الحالية' };
-      const p = PLC.placeOf(code); if (!p) return { columns: [], rows: [], empty: 'المكان مش مسجل في الأماكن' };
+      const p = PLC.placeOf(code); if (!p) return { columns: [], rows: [], empty: 'المكان غير مسجَّل في الأماكن' };
       const docs = PLC.docsOf(code);
       return { columns: ['المستند', 'الرقم', 'ينتهي', 'الحالة'], rows: docs.map(dd => row([dd.kind || '', dd.number || '', dmy(dd.expires_at), dd.state])), empty: 'المكان مفيهوش مستندات مسجلة — كلّم المكتب', note: p.name || code }; } },
   { id: 'd_license', g: 'شغلي النهاردة', q: 'كام يوم باقي على الترخيص؟', kw: ['الترخيص', 'الرخصه', 'باقي كام يوم', 'انتهاء الرخصه'], need: (x) => x.u.role === 'driver',
-    run: (x) => { const d = drvOf(x.u); if (!d || !d.license_exp) return { columns: [], rows: [], empty: 'مفيش تاريخ انتهاء رخصة مسجل — كلّم الإدارة.' };
+    run: (x) => { const d = drvOf(x.u); if (!d || !d.license_exp) return { columns: [], rows: [], empty: 'لا يوجد تاريخ انتهاء رخصة مسجَّل — تواصل مع الإدارة.' };
       const days = Math.round((Date.parse(String(d.license_exp).slice(0, 10)) - Date.parse(new Date().toISOString().slice(0, 10))) / 86400000);
       return { columns: ['انتهاء الرخصة', 'الباقي'], rows: [row([dmy(d.license_exp), days >= 0 ? `${days} يوم` : `منتهية من ${Math.abs(days)} يوم`])], empty: '', note: days < 0 ? 'الرخصة منتهية — لازم تجديد قبل أي رحلة' : null }; } },
 ];
@@ -275,12 +275,12 @@ const QP = [
   { id: 'p_shipment', g: 'شحناتي', q: 'شحنتي فين دلوقتي؟', kw: ['شحنتي فين', 'فين الشحنه', 'وصلت فين', 'شحنتى'], need: (x) => x.u.role === 'portal',
     run: (x) => { const L = partyOps(x.u.party); const act = L.filter(o => ACTIVE.includes(o.status)); const pick = act.length ? act : L.slice(0, 5);
       return { columns: ['النقلة', 'من ← إلى', 'الحالة', 'آخر تحديث'], rows: pick.map(o => row([o.code, `${o.from_place || ''} ← ${o.to_place || ''}`, o.status, dmy(String(o.updated_at || o.created_at || '').slice(0, 10))], '#/shipment/' + encodeURIComponent(o.code))), empty: 'مفيش شحنات على حسابك' }; } },
-  { id: 'p_lastupd', g: 'شحناتي', q: 'إمتى آخر تحديث للشحنة؟', kw: ['اخر تحديث', 'اخر حركه', 'اتحدثت امتي'], need: (x) => x.u.role === 'portal',
-    run: (x) => { const L = partyOps(x.u.party); const o = L.find(o => ACTIVE.includes(o.status)); if (!o) return { columns: [], rows: [], empty: 'مفيش شحنة جارية على حسابك دلوقتي' };
+  { id: 'p_lastupd', g: 'شحناتي', q: 'إمتى آخر تحديث للشحنة؟', kw: ['اخر تحديث', 'آخر حركة', 'اتحدثت امتي'], need: (x) => x.u.role === 'portal',
+    run: (x) => { const L = partyOps(x.u.party); const o = L.find(o => ACTIVE.includes(o.status)); if (!o) return { columns: [], rows: [], empty: 'لا توجد شحنة جارية على حسابك الآن' };
       return { columns: ['النقلة', 'الحالة', 'آخر تحديث'], rows: [row([o.code, o.status, dmy(String(o.updated_at || o.created_at || '').slice(0, 10))], '#/shipment/' + encodeURIComponent(o.code))], empty: '' }; } },
   { id: 'p_invoices', g: 'حسابي', q: 'كام فاتورة عليّ؟', kw: ['فاتوره', 'فواتير', 'مستحقات', 'عليا كام'], need: (x) => x.u.role === 'portal',
     run: (x) => { const L = partyOps(x.u.party).filter(o => o.approval === 'معتمد' && o.settled !== 'نعم');
-      return { columns: ['النقلة', 'الحالة', 'القيمة'], rows: L.map(o => row([o.code, o.status, money(o.c_total)], '#/shipment/' + encodeURIComponent(o.code))), empty: 'مفيش فواتير مفتوحة على حسابك', note: L.length ? `عدد الفواتير المفتوحة ${L.length} — التفاصيل في شاشة حسابي` : null }; } },
+      return { columns: ['النقلة', 'الحالة', 'القيمة'], rows: L.map(o => row([o.code, o.status, money(o.c_total)], '#/shipment/' + encodeURIComponent(o.code))), empty: 'لا توجد فواتير مفتوحة على حسابك', note: L.length ? `عدد الفواتير المفتوحة ${L.length} — التفاصيل في شاشة حسابي` : null }; } },
   { id: 'p_docs', g: 'حسابي', q: 'إيه المستندات الناقصة مني؟', kw: ['مستندات ناقصه', 'ناقص مني', 'مستنداتي', 'ورقي'], need: (x) => x.u.role === 'portal',
     run: (x) => { let have = []; try { have = D.db.prepare("SELECT DISTINCT kind FROM attachments WHERE entity='parties' AND ref_code=?").all(String(x.u.party || '')).map(r => r.kind); } catch {}
       return { columns: ['المستند', 'الحالة'], rows: have.map(k => row([k, 'مرفوع'])), empty: 'مفيش مستندات مرفوعة على حسابك — ارفعها من شاشة حسابي', note: `المرفوع ${have.length} مستند` }; } },
@@ -289,7 +289,7 @@ const GD = [
   { id: 'd_share', g: 'شغلي النهاردة', t: 'أشارك موقعي في الرحلة', kw: ['شارك موقعي', 'مشاركه الموقع', 'اللوكيشن'], need: (x) => x.u.role === 'driver',
     steps: () => ['افتح الرحلة الجارية من الشاشة الرئيسية.', 'اضغط «ابدأ مشاركة الموقع» ووافق على إذن الموقع.', 'سيب الصفحة مفتوحة طول الرحلة — لو قفلتها المشاركة بتقف.', 'المشاركة بتقف لوحدها لما الرحلة تتسلم.'], checks: () => [], go: { label: 'فتح رحلتي', link: '#/home' } },
   { id: 'd_pod', g: 'شغلي النهاردة', t: 'أرفع إثبات التسليم', kw: ['اثبات التسليم', 'pod', 'صورة التسليم', 'استلام'], need: (x) => x.u.role === 'driver',
-    steps: () => ['افتح الرحلة من الشاشة الرئيسية.', 'اضغط «رفع إثبات التسليم» وصوّر الورقة الموقّعة.', 'بعد الرفع اضغط «تم التسليم».', 'لو الصورة مش واضحة الأوبريشن هيرفضها وترفع غيرها.'], checks: () => [], go: { label: 'فتح رحلتي', link: '#/home' } },
+    steps: () => ['افتح الرحلة من الشاشة الرئيسية.', 'اضغط «رفع إثبات التسليم» وصوّر الورقة الموقّعة.', 'بعد الرفع اضغط «تم التسليم».', 'إن كانت الصورة غير واضحة فسيرفضها التشغيل وترفع غيرها.'], checks: () => [], go: { label: 'فتح رحلتي', link: '#/home' } },
 ];
 const GP = [
   { id: 'p_track', g: 'شحناتي', t: 'أتابع شحنتي على الخريطة', kw: ['اتابع', 'الخريطه', 'فين الشاحنه', 'تتبع'], need: (x) => x.u.role === 'portal',

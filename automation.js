@@ -61,7 +61,7 @@ async function deliver(k, channels, msgs) {
     }
   }
   let sent = 0, err = null, skipped = 0;
-  if (mails.length) { if (!ML.config()) err = 'الإيميل مش متظبط'; else try { ({ sent, err, skipped } = await ML.send(mails)); } catch (e) { err = e.message; } }
+  if (mails.length) { if (!ML.config()) err = 'البريد غير مهيأ'; else try { ({ sent, err, skipped } = await ML.send(mails)); } catch (e) { err = e.message; } }
   return { push, mail: sent, mailWanted: mails.length + blocked + skipped, mailBlocked: blocked + skipped, err };
 }
 
@@ -90,7 +90,7 @@ const BUILD = {
   tasks: (u) => [fromAlerts(u, 'المهام', a => a.level === 'bad', (it) => `عندك ${it.length} مهمة متأخرة`, '/staff/#/tasks')],
   backup(u) { const s = require('./backup').status(); if (!s.configured) return [];
     const h = s.last_ack ? Math.round((Date.now() - Date.parse(s.last_ack)) / 3600e3) : null; if (h != null && h < BACKUP_HOURS) return [];
-    return [{ user: u, title: 'تنبيه: الباك أب على جوجل درايف واقف', lines: [h == null ? 'لسه ما اتحفظتش ولا نسخة على درايف' : `آخر نسخة اتحفظت من ${h} ساعة`, 'اتأكد إن سكريبت جوجل درايف شغال'], url: '/staff/#/settings' }]; },
+    return [{ user: u, title: 'تنبيه: الباك أب على جوجل درايف واقف', lines: [h == null ? 'لم تُحفظ نسخة على درايف بعد' : `آخر نسخة اتحفظت من ${h} ساعة`, 'اتأكد إن سكريبت جوجل درايف شغال'], url: '/staff/#/settings' }]; },
 };
 // الأحداث: كل حدث ليه مرجع (ref) بيتسجّل أول ما يتبعت
 const AP_ = () => require('./approve');
@@ -109,7 +109,7 @@ function baseline(k) { const E = EVENTS[k]; if (!E) return; const ins = D.db.pre
 async function runScheduled(k, onlyUser) {
   const c = cfgOf(k); const users = onlyUser ? [onlyUser] : usersOfRoles(c.roles); const msgs = [];
   for (const u of users) { try { for (const m of BUILD[k](u) || []) if (m) msgs.push(m); } catch (e) { console.error('automation', k, e && e.message); } }
-  if (!msgs.length) return { ok: true, sent: 0, msg: onlyUser ? 'مفيش حاجة تتبعت ليك دلوقتي (مفيش بيانات تخصك في القاعدة دي)' : 'مفيش حاجة تتبعت' };
+  if (!msgs.length) return { ok: true, sent: 0, msg: onlyUser ? 'لا يوجد ما يُرسل إليك الآن (لا توجد بيانات تخصك في هذه القاعدة)' : 'مفيش حاجة تتبعت' };
   const r = await deliver(k, c.channels, msgs); return summary(r, msgs.length);
 }
 function summary(r, n) { const parts = []; if (r.push) parts.push(`${r.push} إشعار`); if (r.mailWanted) parts.push(`${r.mail} من ${r.mailWanted} إيميل`); if (r.mailBlocked) parts.push(`${r.mailBlocked} عنوان مش بيستلم`); const sent = r.push + r.mail;
@@ -171,8 +171,8 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const b = await readBody(req);
     if (method === 'PUT') { let c; try { c = ML.validate(b, ML.config()); } catch (e) { throw bad(e.message); } ML.save(c); D.audit(u.username, 'mail_set', 'settings', 'smtp', { host: c.host, user: c.user }); return send(res, 200, { ok: true, mail: ML.publicCfg() }), true; }
     if (method === 'POST' && p[1] === 'test') { const to = String(b.to || u.email || '').trim(); if (!ML.EMAIL_RE.test(to)) throw bad('اكتب إيميل تبعتله التجربة');
-      const r = ML.render('إيميل تجربة من نظام ديزل', ['لو الرسالة دي وصلتك، يبقى إعدادات الإيميل في الأتمتة شغالة.'], siteUrl() + '/staff/#/automation');
-      try { const x = await ML.send([{ to, subject: 'إيميل تجربة من نظام ديزل', text: r.text, html: r.html }]); if (!x.sent) throw new Error(x.skipped ? 'العنوان ده محظور (دومين اختبار أو اتسجل إنه ارتد) فمفيش رسالة اتبعتت. ارفع الحظر من قايمة العناوين الموقوفة الأول.' : (x.err || 'ما اتبعتش')); } catch (e) { throw bad(e.message); }
+      const r = ML.render('إيميل تجربة من نظام ديزل', ['إن وصلتك هذه الرسالة فإعدادات البريد في الأتمتة عاملة.'], siteUrl() + '/staff/#/automation');
+      try { const x = await ML.send([{ to, subject: 'إيميل تجربة من نظام ديزل', text: r.text, html: r.html }]); if (!x.sent) throw new Error(x.skipped ? 'هذا العنوان محظور (دومين اختبار أو سُجّل أنه ارتد) فلم تُرسل رسالة. وارفع الحظر من قائمة العناوين الموقوفة أولًا.' : (x.err || 'ما اتبعتش')); } catch (e) { throw bad(e.message); }
       return send(res, 200, { ok: true }), true; }
     if (method === 'POST' && p[1] === 'suppress') { const to = String(b.to || '').trim(); if (!ML.EMAIL_RE.test(to)) throw bad('اكتب الإيميل اللي هيوقف');
       const days = Math.min(Math.max(+b.days || 30, 1), 365); ML.suppress(to, 'admin: ' + String(b.why || '').slice(0, 80), days); D.audit(u.username, 'mail_suppress', 'settings', 'mail', { to, days });
@@ -200,9 +200,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (def.kind === 'event') { const E = EVENTS[k]; const it = E.items().slice(-1)[0]; if (!it) return send(res, 200, { ok: true, sent: 0, msg: 'مفيش رحلة مناسبة نجرّب عليها دلوقتي' }), true;
       const msgs = E.msgs(it).slice(0, 1).map(m => Object.assign(m, { user: me, title: '[تجربة] ' + m.title })); if (!msgs.length) msgs.push(Object.assign({ user: me, title: '[تجربة] ' + def.title, lines: [`${it.code}: مفيش حساب مربوط يستلم الرسالة دي`], url: '/staff/' }));
       r = summary(await deliver(k, cfgOf(k).channels, msgs), 1); }
-    else if (k === 'backup') { const s = require('./backup').status(); const msgs = [{ user: me, title: '[تجربة] تنبيه الباك أب', lines: [s.configured ? (s.last_ack ? `آخر نسخة على درايف: ${s.last_ack.slice(0, 16).replace('T', ' ')}` : 'لسه مفيش نسخة على درايف') : 'الباك أب على درايف مش متظبط لسه'], url: '/staff/#/settings' }]; r = summary(await deliver(k, cfgOf(k).channels, msgs), 1); }
+    else if (k === 'backup') { const s = require('./backup').status(); const msgs = [{ user: me, title: '[تجربة] تنبيه الباك أب', lines: [s.configured ? (s.last_ack ? `آخر نسخة على درايف: ${s.last_ack.slice(0, 16).replace('T', ' ')}` : 'لسه مفيش نسخة على درايف') : 'النسخ الاحتياطي على درايف غير مهيأ بعد'], url: '/staff/#/settings' }]; r = summary(await deliver(k, cfgOf(k).channels, msgs), 1); }
     else { const msgs = []; for (const m of BUILD[k](me) || []) if (m) msgs.push(Object.assign(m, { title: '[تجربة] ' + m.title }));
-      r = msgs.length ? summary(await deliver(k, cfgOf(k).channels, msgs), msgs.length) : { ok: true, sent: 0, msg: 'مفيش بيانات تخصك في القاعدة دي دلوقتي، فمفيش رسالة اتبعتت' }; }
+      r = msgs.length ? summary(await deliver(k, cfgOf(k).channels, msgs), msgs.length) : { ok: true, sent: 0, msg: 'لا توجد بيانات تخصك في هذه القاعدة الآن، فلم تُرسل رسالة' }; }
     log(k, r.ok, r.sent, '[تجربة] ' + r.msg, true); return send(res, 200, r), true;
   }
   throw nf();
