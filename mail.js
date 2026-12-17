@@ -81,6 +81,22 @@ function session(c) {
   });
 }
 // mails: [{ to, subject, text, html }] كلهم في اتصال واحد. بيرجع عدد اللي اتبعت + أول خطأ
+
+// 2026-12-17 (قرار محمد عبر main، بند ٣): تنبيه للمالك لما بريد الإرسال يقع — إشعار داخل النظام + سطر تدقيق،
+// مرة كل ٦ ساعات عشان ما يغرقش. مفيش مسار إرسال بديل بالتصميم (الملاذ يدوي بقرار مدير النظام).
+let _mailDownAt = 0;
+function mailDown(reason) {
+  const now = Date.now();
+  if (now - _mailDownAt < 6 * 3600 * 1000) return;
+  _mailDownAt = now;
+  const why = String(reason == null ? '' : reason).slice(0, 160);
+  try { D.audit('النظام', 'mail_down', 'settings', 'smtp', { reason: why }); } catch (e) {}
+  try {
+    const N = require('./notify');
+    const ids = N.staff(['admin']) || [];
+    if (ids.length) N.notify(ids, { title: 'بريد الإرسال واقع', body: 'إرسال الإيميل من النظام فشل: ' + why + ' — أكواد الدخول على الإيميل مش هتوصل لحد ما يتصلح.', type: 'mail_down', kind: 'mail_down', tag: 'mail_down:' + new Date().toISOString().slice(0, 13) });
+  } catch (e) {}
+}
 async function send(mails, cfg) {
   const c = cfg || config(); if (!c) throw new Error('الإيميل مش متظبط');
   const all = mails || [];
@@ -88,7 +104,8 @@ async function send(mails, cfg) {
   const skipped = all.length - list.length;
   if (skipped) for (const m of all) if (!deliverable(m.to)) skippedNote(m.to);
   if (!list.length) return { sent: 0, err: null, skipped, ids: [], last: null };
-  const s = await session(c); let sent = 0, err = null; const ids = []; let last = null;
+  let s; try { s = await session(c); } catch (e) { mailDown("تعذر فتح جلسة SMTP: " + ((e && e.message) || e)); throw e; }
+  let sent = 0, err = null; const ids = []; let last = null;
   try {
     for (const m of list) {
       let stage = 'mail';
@@ -101,6 +118,7 @@ async function send(mails, cfg) {
         try { await s.cmd('RSET', 250); } catch { break; } }
     }
   } finally { s.end(); }
+  if (err) mailDown(err);
   return { sent, err, ids, last, skipped };
 }
 // قالب بسيط عربي من اليمين للشمال
@@ -113,4 +131,4 @@ function render(title, lines, link, linkLabel) {
     + `<p style="margin:22px 0 0;font-size:12px;color:#566B76">رسالة تلقائية من نظام ديزل.</p></div></body></html>`;
   return { text, html };
 }
-module.exports = { config, save, clear, publicCfg, validate, send, render, EMAIL_RE, deliverable, suppress, unsuppress, loadSupp, suppressedList, blockedDomains, domainOf };
+module.exports = { mailDown, config, save, clear, publicCfg, validate, send, render, EMAIL_RE, deliverable, suppress, unsuppress, loadSupp, suppressedList, blockedDomains, domainOf };

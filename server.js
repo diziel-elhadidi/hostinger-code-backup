@@ -1435,7 +1435,12 @@ async function apiInner(req, res, url) {
     // قرار المالك 51845370: الموظف لازم يضيف إيميل جوجل — مفيش مهلة، الدخول مقفول لحد ما يضيفه ويتأكد منه بكود (استثناء admin عشان حساب المالك ما يتقفلش)
     let justAddedEmail = false;
     // حساب مراجعة (Google Play): معفي من شرط الإيميل وكود الإيميل — يتشال بعد انتهاء مراجعة جوجل (~/review-accounts-20261209)
-    if (OTPm.staffRole(u.role) && u.role !== 'admin' && !u.review_account && !String(u.email || '').trim() && !(u.username === 'demo-staff' && dzGateOpen())) {   // 2026-12-11: استثناء عرض تجريبي لحساب واحد مربوط بنافذة dzops-open-until
+    // 2026-12-17 (قرار محمد عبر main): الأدوار العليا (admin · executive · المالك) مش بتتقفل لو إيميلها مش متسجل —
+  // بيتحذّر ويُسجّل. باقي الموظفين بيتقفلوا زي ما هم.
+  const _highNoEmail = (() => { try { const _r = String(u.role || ''); if (_r === 'admin' || _r === 'executive') return true; return require('./backupx').ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return String(u.role || '') === 'admin'; } })();
+  let _emailWarn = false;
+  if (OTPm.staffRole(u.role) && _highNoEmail && !String(u.email || '').trim()) { _emailWarn = true; try { D.audit(u.username, 'login_no_email_warn', 'users', u.username, { role: u.role }); } catch (e) {} }
+  if (OTPm.staffRole(u.role) && !_highNoEmail && !u.review_account && !String(u.email || '').trim() && !(u.username === 'demo-staff' && dzGateOpen())) {   // 2026-12-11: استثناء عرض تجريبي لحساب واحد مربوط بنافذة dzops-open-until
       const ML = require('./mail'), emNew = String(b.new_email || '').trim().toLowerCase();
       if (!emNew) { D.audit(u.username, 'login_no_email', 'users', u.username); return sendL(401, { error: 'حسابك محتاج إيميل جوجل (Gmail) عشان تدخل. اكتبه هنا وهنبعت عليه كود تأكيد.', need_staff_email: true }); }
       if (!ML.EMAIL_RE.test(emNew)) return sendL(401, { error: 'اكتب الإيميل صح، مثال: name@gmail.com', need_staff_email: true });
@@ -1482,7 +1487,7 @@ async function apiInner(req, res, url) {
     // 2026-12-16: الفشل هنا كان بيتبلع ويرجّع null بصمت — عطل فضل مستخبي أسابيع. دلوقتي بيتسجل في audit واللوج.
     // 2026-12-13: توكن تحديث للجهاز
     const _rt = (() => { try { return require('./authtok').mintRefresh(u.id, did); } catch (e) { const _m = String((e && e.message) || e).slice(0, 200); try { D.audit(u.username, 'auth_refresh_mint_fail', 'auth_tokens', _m); } catch (e2) {} console.error('auth_mint_refresh_failed ' + u.username + ': ' + _m); return null; } })();
-    return send(res, 200, { ok: true, refresh_token: _rt, token_type: 'Bearer', expires_in: 1800 }, { 'Set-Cookie': cks });
+    return send(res, 200, Object.assign({ ok: true, refresh_token: _rt, token_type: 'Bearer', expires_in: 1800 }, _emailWarn ? { email_missing: true, email_missing_msg: 'إيميل حسابك مش متسجل، مش هتقدر تستقبل كود دخول' } : {}), { 'Set-Cookie': cks });
   }
   if (await require('./intake').route({ req, res, p, method, send, readBody })) return;   // 2026-12-13: استقبال رسائل تيليجرام (X-Intake-Key)
   if (p[0] === 'catalog') {   // h51b: قايمة البضائع للصفحة العامة — قراءة بس، ومحدودة بالـIP زي أي مسار على الإنترنت
