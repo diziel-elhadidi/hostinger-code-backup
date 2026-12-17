@@ -46,7 +46,7 @@ const TT_I18N = {
 const truckTypesI18n = (list) => (Array.isArray(list) ? list : []).map((x) => {
   const ar = typeof x === 'string' ? x : String((x && (x.name || x.label)) || '');
   const m = TT_I18N[ar] || null;
-  return { code: m ? m[0] : null, ar, en: m ? m[1] : null };
+  return { code: m ? m[0] : null, ar, en: m ? m[1] : null, name_ar: ar, name_en: m ? m[1] : null };   // 2026-12-17: نفس المفاتيح اللي الستاف بتستقبلها (name_ar/name_en) مع الحفاظ على ar/en
 });
 const STATUS_CODES = { 'جاري التنفيذ': 'IN_PROGRESS', 'تم التحميل': 'LOADED', 'في الطريق': 'IN_TRANSIT', 'تم التسليم': 'DELIVERED', 'مقفلة مالياً': 'SETTLED', 'ملغاة': 'CANCELLED', 'جديد': 'NEW', 'مقبول': 'ACCEPTED' };
 const statusCode = (st) => STATUS_CODES[String(st || '')] || null;
