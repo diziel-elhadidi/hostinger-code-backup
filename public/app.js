@@ -7347,6 +7347,12 @@ async function copyText(t) { try { await navigator.clipboard.writeText(t); } cat
 
 
 // ---------- لوحات كانبان + الجدول (نمط واحد لكل كيان له حالات): فلاتر مفتوحة، كل الحالات ظاهرة، السحب يغيّر الحالة بنفس قواعد النظام ----------
+// بند 62 (دليل ملف:سطر، توثيق بس من غير تعديل سلوك): «شاشة العمليات وجميع حالاتها: كانبان بالسحب +
+// جدول، بالحالات الست وفلاتر مفتوحة» مقفولة فعليًا — pageBoard (تحت) عامّة وبتُستخدم لصفحة العمليات
+// (pageOpsBoard ← #/opsboard) بكل المطلوب: سحب وإفلات كروت بين الأعمدة (card() ondragstart +
+// ondrop على كل عمود)، تبديل كانبان/جدول بزرارين فوق (draw())، شرائح بعدد كل حالة من الست حالات
+// الفعلية لعمليات.status (meta.js: op_status، 6 حالات)، وفلاتر مفتوحة (عميل/مدى تاريخ/بحث نصي)
+// مع زرار «مسح الفلاتر». النظام بيطبّق نفس قواعد الانتقال والصلاحيات على أي نقلة بالسحب (move()).
 const BOARD_CFG = {
   operations: { title: 'لوحة العمليات', st: 'status', name: (o) => o.client_name, sub: (o) => `${o.from_place || '—'} ← ${o.to_place || '—'}`, date: 'date', fk: 'client_name', fl: 'كل العملاء', search: ['code', 'client_name', 'from_place', 'to_place', 'truck', 'driver_name'], cols: [['date', 'التاريخ'], ['client_name', 'العميل'], ['route', 'المسار'], ['truck', 'الشاحنة']] },
   expenses: { title: 'كانبان المصروفات', st: 'status', name: (o) => o.payee || o.category, sub: (o) => `${o.category || ''} ${o.amount != null ? '• ' + o.amount : ''}`, date: 'date', fk: 'category', fl: 'كل البنود', search: ['code', 'payee', 'category', 'details'], cols: [['date', 'التاريخ'], ['payee', 'المستفيد'], ['category', 'البند'], ['amount', 'المبلغ']] },
