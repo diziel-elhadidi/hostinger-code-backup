@@ -309,7 +309,7 @@ function bidiNums(root) {
     n.nodeValue = t.replace(BIDI_PCT_RE, function (mm) { return "⁦" + mm + "⁩"; });
   }
 }
-const fmtNum = (v, d = 0) => v == null || v === '' ? '' : (Number(v) < 0 ? '\u200E' : '') + Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: 2 });   // علامة السالب تفضل قبل الرقم في النص العربي
+const fmtNum = (v, d = 0) => v == null || v === '' ? '' : (Number(v) < 0 ? '\u200E' : '') + Number(v).toLocaleString(L10N.lang === 'en' ? 'en-US' : 'ar-EG', { minimumFractionDigits: d, maximumFractionDigits: 2 });   // PH-10-F10: الأرقام حسب لغة الواجهة (عربي: ar-EG، إنجليزي: en-US) — علامة السالب تفضل قبل الرقم في النص العربي
 // رقم مختصر للوحة والكروت والجداول الضيقة (قرار المالك 53106112 عبر Main): 1.23م / 1.2ألف. الرقم الكامل يفضل في title وفي الفواتير والكشوف والمطبوع وCSV
 const fmtShort = (v) => { if (v == null || v === '' || isNaN(Number(v))) return v == null ? '' : String(v); const n = Number(v), a = Math.abs(n), en = L10N.lang === 'en', sg = n < 0 ? '\u200E-' : '', t = (x, d) => String(+x.toFixed(d));
   if (a >= 1e9) return sg + t(a / 1e9, 2) + (en ? 'B' : 'مليار'); if (a >= 1e6) return sg + t(a / 1e6, 2) + (en ? 'M' : 'م'); if (a >= 1e3) return sg + t(a / 1e3, 1) + (en ? 'K' : 'ألف'); return fmtNum(n, 0); };
@@ -317,7 +317,7 @@ const p2 = (n) => String(n).padStart(2, '0');
 // التاريخ فقط (2026-10-31) يُعرض كما هو. الوقت الكامل (ISO) يُعرض بتوقيت الجهاز، لا بتوقيت UTC
 const DZ_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 // صيغة واحدة للتواريخ في كل الشاشات: «7 ديسمبر 2026». الأرقام لاتينية، والشهر عربي.
-const fmtDate = (v) => { if (!v) return ''; const t = String(v); let d = null; if (t.length > 10 && t.includes('T')) d = new Date(t); else if (/^\d{4}-\d{2}-\d{2}/.test(t)) d = new Date(t.slice(0, 10) + 'T00:00'); if (d && !Number.isNaN(d.getTime())) { if (typeof L10N !== 'undefined' && L10N && L10N.lang === 'en') return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; return `${d.getDate()} ${DZ_MONTHS[d.getMonth()]} ${d.getFullYear()}`; } return t.slice(0, 10).split('-').reverse().join('/'); };
+const fmtDate = (v) => { if (!v) return ''; const t = String(v); let d = null; if (t.length > 10 && t.includes('T')) d = new Date(t); else if (/^\d{4}-\d{2}-\d{2}/.test(t)) d = new Date(t.slice(0, 10) + 'T00:00'); if (d && !Number.isNaN(d.getTime())) { if (typeof L10N !== 'undefined' && L10N && L10N.lang === 'en') return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; return `${d.getDate().toLocaleString('ar-EG')} ${DZ_MONTHS[d.getMonth()]} ${d.getFullYear().toLocaleString('ar-EG')}`; } return t.slice(0, 10).split('-').reverse().join('/'); };
 const fmtDT = (v) => { const d = new Date(v); return !v || Number.isNaN(d.getTime()) ? String(v || '') : `${fmtDate(v)} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 const fmtCairo = (v) => { if (!v) return ''; const t = String(v).trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t.split('-').reverse().join('/'); const naive = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(t) && !/(Z|[+-]\d{2}:?\d{2})$/.test(t); const d = new Date(naive ? t.replace(' ', 'T') + 'Z' : t); if (Number.isNaN(d.getTime())) return t.slice(0, 16); return new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d).replace(',', ''); };   // توقيت القاهرة dd/mm/yyyy HH:MM — أرقام لاتينية دايمًا
 const arDigits = (v) => String(v == null ? '' : v).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));   // الأرقام العربية تُقرأ كأرقام عادية
@@ -975,13 +975,15 @@ function legalGate(pending) {
 }
 
 // ---------- المشاركة الحية (2026-12-15، عقد المشاركة): تقرا share/mine، وزر مشاركة/إيقاف فوري ----------
+// PH-11-F01: رسالة واحدة لرفض إذن الموقع (code 1) في كل الأماكن — مفيش نسخ مكررة بصيغ مختلفة
+const GEO_DENIED_MSG = 'لازم تسمح للنظام يعرف موقعك (اللوكيشن) عشان يسجّل الحضور والانصراف. فعّله من إعدادات المتصفح وجرّب تاني.';
 function geoNow() {
   return new Promise((ok) => {
     try {
       if (!navigator.geolocation) return ok({ error: 'المتصفح ده مش بيدعم تحديد الموقع.' });
       navigator.geolocation.getCurrentPosition(
         (pos) => ok({ lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy != null ? Math.round(pos.coords.accuracy) : null }),
-        (err) => ok({ error: err && err.code === 1 ? 'لازم تسمح للمتصفح بالوصول لموقعك عشان تشارك.' : 'مقدرناش نجيب موقعك دلوقتي.' }),
+        (err) => ok({ error: err && err.code === 1 ? GEO_DENIED_MSG : 'مقدرناش نجيب موقعك دلوقتي.' }),
         { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
     } catch (e) { ok({ error: 'مقدرناش نجيب موقعك.' }); }
   });
@@ -3216,7 +3218,7 @@ const thd = (cols) => h('thead', {}, h('tr', {}, cols.filter(x => x != null).map
 const money2 = (v) => fmtNum(v, Number.isInteger(+v) ? 0 : 2);
 function getPos() {
   return new Promise((ok, no) => { if (!navigator.geolocation) return no(new Error('هذا المتصفح لا يدعم تحديد الموقع. افتح النظام من الموبايل أو من متصفح آخر.'));
-    navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0) }), (e) => no(new Error(e.code === 1 ? 'لازم تسمح للنظام يعرف موقعك (اللوكيشن) عشان يسجّل الحضور والانصراف. فعّله من إعدادات المتصفح وجرّب تاني.' : 'تعذر تحديد موقعك. اتأكد إن اللوكيشن شغال وجرّب تاني.')), { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }); });
+    navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0) }), (e) => no(new Error(e.code === 1 ? GEO_DENIED_MSG : 'تعذر تحديد موقعك. اتأكد إن اللوكيشن شغال وجرّب تاني.')), { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }); });
 }
 async function hrMeLoad(force) { if (!force && S.hrMe && S.hrMe._who === S.meta.user.username && Date.now() - S.hrMe._at < 60000) return S.hrMe; const me = await api('hr/me'); me._at = Date.now(); me._who = S.meta.user.username; S.hrMe = me; return me; }
 async function hrPunch(kind) { toast('جاري تحديد موقعك…'); const pos = await getPos(); const r = await api('hr/' + kind, { method: 'POST', body: pos }); S.hrMe = null; toast(kind === 'checkin' ? 'تم تسجيل الحضور' : 'تم تسجيل الانصراف' + (r.hours != null ? ` — ${r.hours} ساعة` : '')); route(); }
@@ -4440,12 +4442,25 @@ async function pageNotifications(main) {
   const list = h('div', {}); const moreBtn = h('button', { class: 'btn ghost sm', style: 'margin-top:10px' }, 'الأقدم'); const cnt = h('small', { class: 'muted' });
   const mark = async (x) => { try { const r = await api('notify/read', { method: 'POST', body: { id: x.id } }); NTF.unread = r.unread; ntfBadge(); x.read_at = x.read_at || new Date().toISOString(); draw(); } catch (e) { fail(e); } };
   const openIt = async (x) => { if (!x.read_at) await mark(x); if (x.url) goUrl(x.url); };
-  const row = (x) => h('div', { style: 'padding:10px 4px;border-bottom:1px solid var(--line,#e5e5e5)' + (x.read_at ? '' : ';background:rgba(74,179,203,.12)') },
+  // PH-06-F09: إسناد موظف أوبريشن مباشرة من التنبيه — من غير فتح المهمة. بتنادي نفس API تحديث المهمة الموجود (PUT tasks/:code)، من غير أي لمس لـ opsEmployee() في notify.js
+  let opsEmpsP = null;
+  const opsAssignBox = (code) => {
+    const sel = h('select', { style: 'max-width:180px' }, h('option', { value: '' }, 'إسناد لموظف أوبريشن…'));
+    const btn = h('button', { class: 'btn sm ghost', disabled: true }, 'إسناد');
+    (opsEmpsP || (opsEmpsP = load('employees').catch(() => []))).then((E) => {
+      (E || []).filter(e => e.role === 'أوبريشن' && (!('status' in e) || ['', 'نشط', 'فعال'].includes(e.status))).forEach(e => sel.append(h('option', { value: e.code }, e.name || e.code)));
+    });
+    sel.addEventListener('change', () => { btn.disabled = !sel.value; });
+    btn.addEventListener('click', async () => { if (!sel.value) return; try { await api('tasks/' + encodeURIComponent(code), { method: 'PUT', body: { assignee: sel.value } }); toast('تم الإسناد'); } catch (e) { toast(tr(e.message), true); } });
+    return h('div', { style: 'display:flex;gap:6px;align-items:center;flex-wrap:wrap' }, sel, btn);
+  };
+  const row = (x) => { const tkm = /\/#\/tasks\/([^/?#]+)/.exec(String(x.url || '')); return h('div', { style: 'padding:10px 4px;border-bottom:1px solid var(--line,#e5e5e5)' + (x.read_at ? '' : ';background:rgba(74,179,203,.12)') },
     h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, h('b', {}, x.title || 'إشعار'), x.read_at ? null : h('span', { class: 'badge', style: 'background:#4AB3CB' }, 'جديد'), h('span', { class: 'sp', style: 'flex:1' }), h('small', { class: 'muted' }, fmtDT(x.at))),
     h('div', { style: 'white-space:normal;margin:4px 0 6px' }, x.body || ''),
-    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
+    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px' },
       x.url ? h('button', { class: 'btn sm', onclick: () => openIt(x) }, 'فتح') : null,
-      x.read_at ? null : h('button', { class: 'btn sm ghost', onclick: () => mark(x) }, 'علّم كمقروء')));
+      x.read_at ? null : h('button', { class: 'btn sm ghost', onclick: () => mark(x) }, 'علّم كمقروء')),
+    tkm ? opsAssignBox(decodeURIComponent(tkm[1])) : null); };
   const draw = () => { cnt.textContent = items.length + (only ? ' إشعار غير مقروء' : ' إشعار'); list.replaceChildren(...(items.length ? items.map(row) : [h('p', { class: 'muted' }, 'مفيش إشعارات هنا.')])); moreBtn.hidden = !before; };
   const load = async (reset) => { try { const d = await api('notify/list?unread=' + only + '&limit=100' + (reset || !before ? '' : '&before=' + before)); NTF.unread = d.unread; ntfBadge(); items = reset ? (d.items || []) : items.concat(d.items || []); before = d.more && items.length ? items[items.length - 1].id : 0; draw(); } catch (e) { fail(e); } };
   const seg = (lbl, v) => h('button', { class: 'btn sm' + (only === v ? '' : ' ghost'), onclick: () => { if (only === v) return; only = v; before = 0; load(true); } }, lbl);
@@ -4831,7 +4846,7 @@ function quotesBox(row, onPrice) {
       if (['مقبول', 'غير مختار'].includes(q.status) && d.can.reopen && !d.closed) a.push(btn('تراجع', 'ghost', async () => { const n = await askText('سبب التراجع عن القرار:', '', { required: true }); if (n) post(`quotes/${q.code}/reopen`, { note: n }, 'رجع العرض للمقارنة'); }));
       return a; };
     const tg = (q) => sp && q.target && ['بانتظار الرد', 'تم الرد', 'اعتذر'].includes(q.status) ? (q.agreed ? 'قبل السعر المعروض' : `معروض عليه ${fmtNum(q.target)}`) : '';
-    const under = (q) => q.status === 'بانتظار الرد' ? [tg(q), q.seen_at ? 'فتح الطلب' : 'لسه ما فتحش الطلب', (q.deadline ? leftTxt(q.deadline) : 'بدون مهلة'), q.reminders ? `اتفكّر ${q.reminders} مرة` : ''].filter(Boolean).join(' • ') : ['تم الرد', 'اعتذر'].includes(q.status) ? tg(q)
+    const under = (q) => q.status === 'بانتظار الرد' ? [tg(q), q.seen_at ? 'فتح الطلب' : 'لسه ما فتحش الطلب', (q.deadline ? leftTxt(q.deadline) : 'بدون مهلة للرد'), q.reminders ? `اتفكّر ${q.reminders} مرة` : ''].filter(Boolean).join(' • ') : ['تم الرد', 'اعتذر'].includes(q.status) ? tg(q)
       : q.status === 'مقبول' ? [q.via_accept === 'العميل' ? 'اختاره العميل' : 'قبلته الشركة', q.take ? `${q.take} شاحنة` : '', q.can_withdraw ? `المورد يقدر ينسحب لحد ${fmtDT(q.cancel_until).slice(-5)}` : 'ملزم للمورد'].filter(Boolean).join(' • ')
       : q.status === 'انسحب المورد' ? [fmtDT(q.withdrawn_at), q.withdraw_note].filter(Boolean).join(' • ') : '';
     const cs = d.offer && d.offer.s_currency !== BASE_CUR && d.offer.s_currency ? ` (${d.offer.s_currency})` : '', cc = d.offer && d.offer.currency !== BASE_CUR && d.offer.currency ? ` (${d.offer.currency})` : '';   // عملة حساب المورد / العميل في الطلب
@@ -11209,6 +11224,7 @@ function siteDock(pub) {
   const it = (ic, t, fn) => h('button', { type: 'button', onclick: fn }, icon(ic, 22), h('span', {}, t));
   const num = pub && (pub.emergency_whatsapp || pub.company_phone); const wa = num ? waLink(num, `استفسار من موقع ${brand()}: `) : ''; const tel = pub && pub.company_phone ? telHref(pub.company_phone) : '';
   return h('nav', { class: 'lx-dock', 'aria-label': 'اختصارات' }, it(NAV_IC.pricing, 'احسب السعر', () => siteGo('calc')), it(IC.pin, 'تتبع شحنة', () => siteGo('track')),
+    tel ? h('a', { href: tel }, icon(IC.phone, 22), h('span', {}, 'اتصال')) : null,
     wa ? h('a', { href: wa, target: '_blank', rel: 'noopener' }, icon(IC.chat, 22), h('span', {}, 'واتساب')) : null, S.account ? it(IC.user, 'حسابي', openAccount) : it(IC.user, 'دخول', () => showLogin()));
 }
 // شاشات الدخول والتسجيل: داخل إطار الموقع على الرابط الرئيسي، ومستقلة داخل التطبيقات
