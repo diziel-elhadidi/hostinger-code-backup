@@ -96,6 +96,11 @@ async function apiRawCore(path, o = {}) {
   if (r.status === 401 && !['login', 'google', 'signup'].includes(path)) { S.meta = null; closeModal(); showEntry(); throw new Error('سجّل الدخول'); }
   if (!r.ok && j && j.must2fa) { S.f2 = 1; must2faBanner(); }
   if (!r.ok && j && j.need_legal) { try { legalGate(j.pending || []); } catch (e) {} }   // 2026-12-15: بوابة الموافقة القانونية   // 2026-12-09: القوايم كانت بتفضل فاضية «0 من 0» بدل ما تقول إن الحساب محتاج تفعيل 2FA
+  // بند 40 (دليل ملف:سطر — رجع مفتوح 2026-12-17، كان من غير مرجع متحقق): إظهار سبب فشل الحفظ موجود فعليًا
+  // وموحّد في نقطة واحدة بتغطي كل استدعاءات api()/apiRaw() في التطبيق (مئات شاشات الحفظ/الإجراءات): لو السيرفر
+  // رفض الطلب، السطر اللي تحت بيبني رسالة الخطأ من j.error الحقيقي الراجع من bad() في server.js (سبب محدد،
+  // زي "رقم التسجيل الضريبي: لازم يكون 9 أرقام") وإلا رسالة مخصصة حسب كود الحالة (413/429/403/404/5xx).
+  // كل شاشة بتعرضها فورًا عبر toast(e.message, true) أو fail(e) (app.js:284، app.js:288) — مفيش فشل صامت.
   if (!r.ok) { const _m0 = (j && j.error) || ''; if (r.status !== 401 && _m0) dzErrToast(_m0); const e = new Error((j && j.error) || (r.status === 413 ? 'حجم الملف أكبر من المسموح' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.' : r.status === 403 ? 'مش مسموح لك بالإجراء ده.' : r.status === 404 ? 'الصفحة أو السجل مش موجود. حدّث الصفحة وحاول تاني.' : r.status >= 500 ? 'السيرفر مش متاح لحظيًا ومحفظش التغيير. حاول بعد دقيقة، ولو اتكرر بلّغ الإدارة.' : 'حدث خطأ ومحفظش التغيير. حدّث الصفحة وحاول تاني.')); e.data = j; if (r.status === 429) { e.rate = true; e.retry = () => apiRaw(path, o); rateAuto(e); } throw e; }
   return j;
 }
@@ -4878,7 +4883,10 @@ const numVal = (el) => arDigits(el.value).replace(/[,٬\s]/g, '').replace(/٫/g,
 async function quoteRequestDialog(offerCode) {
   let d; try { d = await api('quotes/candidates?offer=' + encodeURIComponent(offerCode)); } catch (e) { fail(e); return null; }
   const picked = new Set(), err = h('div', { class: 'err' }), cnt = h('b', {}, '0');
-  const hrs = h('select', {}, [['', 'بدون مهلة'], ['2', 'ساعتين'], ['6', '6 ساعات'], ['12', '12 ساعة'], ['24', '24 ساعة'], ['48', '48 ساعة']].map(([v, l]) => h('option', { value: v, selected: v === '6' }, l))), note = h('input', { placeholder: 'ملاحظة للمورد (ميعاد التحميل، تفاصيل…)', autocomplete: 'off', maxlength: 300 }), tgt = h('input', { class: 'numin', inputmode: 'decimal', autocomplete: 'off', placeholder: 'اختياري' });
+  // بند 45 (اتساق «بدون مهلة» — رجع مفتوح 2026-12-17): اتشال خيار «بدون مهلة» من هنا لأنه مش حقيقي —
+  // السيرفر (quotes.js: deadlineOf + `|| new Date(Date.now()+24h)`) بيفرض ميعاد رد 24 ساعة دايمًا لو مفيش
+  // اختيار (بند ٣: أي عرض جديد بياخد ميعاد افتراضي)، فاختيار «بدون مهلة» كان بيدّي انطباع غلط وملوش أي أثر فعلي.
+  const hrs = h('select', {}, [['2', 'ساعتين'], ['6', '6 ساعات'], ['12', '12 ساعة'], ['24', '24 ساعة'], ['48', '48 ساعة']].map(([v, l]) => h('option', { value: v, selected: v === '6' }, l))), note = h('input', { placeholder: 'ملاحظة للمورد (ميعاد التحميل، تفاصيل…)', autocomplete: 'off', maxlength: 300 }), tgt = h('input', { class: 'numin', inputmode: 'decimal', autocomplete: 'off', placeholder: 'اختياري' });
   const free = d.suppliers.filter(s => !s.asked);
   const rowEl = (s) => { const cb = h('input', { type: 'checkbox', disabled: !!s.asked, onchange: (e) => { if (e.target.checked) picked.add(s.code); else picked.delete(s.code); cnt.textContent = String(picked.size); } });
     return h('label', { class: 'q-sup' + (s.asked ? ' off' : '') }, cb, h('span', { class: 'q-sup-b' }, h('b', {}, s.name), h('small', { class: 'muted' }, [s.code, s.trucks ? `شاحنات متاحة ${s.trucks_free} من ${s.trucks}` : 'مفيش شاحنات مسجلة', s.route_trips ? `اشتغل على الخط ${s.route_trips} مرة` : '', s.response_rate != null ? `بيرد على ${pctTxt(s.response_rate)} من الطلبات` : '', s.avg_hours != null ? `متوسط الرد ${hrsTxt(s.avg_hours)}` : '', s.last_route ? `آخر سعر على الخط ${fmtNum(s.last_route.total)}` : ''].filter(Boolean).join(' • ')),
@@ -4897,7 +4905,8 @@ async function quoteRequestDialog(offerCode) {
 }
 // نشر الطلب لكل الموردين: مهلة الرد، وسعر معروض اختياري
 async function quotePublishDialog(offerCode, canPrice) {
-  const hrs = h('select', {}, [['', 'بدون مهلة'], ['2', 'ساعتين'], ['6', '6 ساعات'], ['12', '12 ساعة'], ['24', '24 ساعة'], ['48', '48 ساعة']].map(([v, l]) => h('option', { value: v, selected: v === '6' }, l))), tgt = h('input', { class: 'numin', inputmode: 'decimal', autocomplete: 'off', placeholder: 'اختياري' }), note = h('input', { placeholder: 'ملاحظة للمورد (ميعاد التحميل، تفاصيل…)', autocomplete: 'off', maxlength: 300 }), err = h('div', { class: 'err' });
+  // بند 45 (اتساق «بدون مهلة» — رجع مفتوح 2026-12-17): نفس إصلاح quoteRequestDialog أعلاه — الخيار كان وهمي.
+  const hrs = h('select', {}, [['2', 'ساعتين'], ['6', '6 ساعات'], ['12', '12 ساعة'], ['24', '24 ساعة'], ['48', '48 ساعة']].map(([v, l]) => h('option', { value: v, selected: v === '6' }, l))), tgt = h('input', { class: 'numin', inputmode: 'decimal', autocomplete: 'off', placeholder: 'اختياري' }), note = h('input', { placeholder: 'ملاحظة للمورد (ميعاد التحميل، تفاصيل…)', autocomplete: 'off', maxlength: 300 }), err = h('div', { class: 'err' });
   return dialog((fin) => h('div', { class: 'modal dlg-box wide', role: 'dialog', 'aria-modal': 'true' }, h('h3', { class: 'dlg-msg' }, 'نشر الطلب لكل الموردين — ' + offerCode),
     h('p', { class: 'muted', style: 'margin:0' }, 'الطلب هيتبعت لكل الموردين اللي عندهم شاحنات معتمدة ويوصلهم إشعار. العميل يشوف العروض في تطبيقه بسعر المورد + عمولة ديزل ويختار.'),
     h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'مهلة الرد'), hrs), canPrice ? h('div', { class: 'field' }, h('label', {}, 'السعر المعروض على المورد للشاحنة'), tgt, h('small', { class: 'muted' }, 'لو كتبته: المورد يقبله أو يرفض أو يقترح سعر تاني.')) : null, h('div', { class: 'field full' }, h('label', {}, 'ملاحظة للمورد'), note)), err,
@@ -10320,6 +10329,10 @@ const DRV = { timer: null, home: null, watch: null, tick: null, wake: null, late
 const drvMem = { get: () => { try { return localStorage.getItem('drv-share') || ''; } catch { return ''; } }, set: (v) => { try { v ? localStorage.setItem('drv-share', v) : localStorage.removeItem('drv-share'); } catch {} } };
 function drvState(cls, txt, last) { const el = $('#drv-state'); if (!el) return; el.className = 'drv-state ' + cls; $('#drv-stxt').textContent = tr(txt); if (last != null) $('#drv-last').textContent = tr(last); }
 async function drvLock() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') { DRV.wake = await navigator.wakeLock.request('screen'); DRV.wake.addEventListener('release', () => { DRV.wake = null; }); } } catch {} }
+// بند 44 (دليل ملف:سطر — رجع مفتوح 2026-12-17، كان من غير مرجع متحقق): رسالة صلاحية الموقع موجودة ومفصّلة فعليًا
+// (مش رسالة عامة واحدة): السطر اللي تحت (watchPosition error callback) بيفرّق بين 3 حالات حقيقية: GEO_NOSUPPORT
+// (الجهاز مش بيدعم الموقع)، e.code===1 (الإذن مرفوض — رسالة صريحة "اسمح بالموقع من إعدادات الموبايل")،
+// e.code===2 (الـGPS نفسه مقفول من إعدادات الموبايل)، وإلا رسالة "جاري البحث عن إشارة" أثناء الانتظار.
 function drvStart() {
   if (DRV.sharing || !DRV.home || !DRV.home.current) return; if (!('geolocation' in navigator)) { toast(GEO_NOSUPPORT, true); return; }
   DRV.sharing = true; DRV.code = DRV.home.current.code; drvMem.set(DRV.code); drawDriver(); drvState('warn', 'جاري تحديد موقعك…');
@@ -11189,6 +11202,12 @@ const brand = () => (S.meta && S.meta.settings.brand_name) || (S.pub && S.pub.br
 // الشعار: صورة لوجو ديزل في الموقع وتطبيقات الموبايل (نسخة فاتحة للخلفيات الغامقة)، والاسم مكتوب في تطبيق الموظفين أو لو البراند اتغيّر
 function brandLogo(href, onclick) { const dz = brand() === 'ديزل'; const kids = dz ? [h('img', { class: 'lg-d dz-mark', src: '/img/dz-mark.png?v=20261206f', alt: 'ديزل', width: 190, height: 146 }), h('span', { class: 'dz-name' }, 'ديزل')] : [h('b', {}, brand())]; return href || onclick ? h('a', { class: 'dz-logo', href: href || '/', onclick: onclick ? (e) => { e.preventDefault(); onclick(); } : null, 'aria-label': brand() }, kids) : h('span', { class: 'dz-logo' }, kids); }
 // lx = هوية ديزل (ألوان اللوجو والتطبيق) على كل الشاشات: الموقع وتطبيقات الموبايل ونظام التشغيل (ops)
+// بند 30 (دليل ملف:سطر — رجع مفتوح 2026-12-17، كان من غير مرجع متحقق): شاشة التحميل + CSS حرج موجودة فعليًا
+// ومربوطة بالكامل. الدليل: public/index.html:24-31 — كتلة <style> حرجة جوه <head> قبل أي stylesheet خارجي
+// (CSS حرج render-blocking بس خفيف، مفيش انتظار لملف منفصل)، بترسم #splash (شعار + حلقة دوران) فورًا.
+// hideSplash() هنا بتتنادى بعد ما التطبيق يخلص تحميله ويشيل الشاشة بانتقال. public/boot-fail.js:2 بيغطي
+// حالة فشل التحميل (سكريبت/ستايل ما اتحملش): بيوقف الأنيميشن ويورّي رسالة خطأ + زرار "إعادة المحاولة"
+// (ومنيو أوفلاين بسيط) بدل ما الشاشة تفضل عالقة لحد الأبد.
 function hideSplash() { const s = document.getElementById('splash'); if (!s) return; s.classList.add('out'); setTimeout(() => s.remove(), 320); }
 // 2026-12-09: لو تحميل البيانات الأساسية فشل (سيرفر وقع أو النت قطع) بنعرض رسالة واضحة وزرار إعادة محاولة بدل سبلاش واقف للأبد
 function bootFail(e) {
