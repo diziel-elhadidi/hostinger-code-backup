@@ -16,7 +16,7 @@ const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const defaults = () => { const S = D.getSettings(); const f = +S.agent_reg_fee, t = +S.agent_trip_pct; return { reg_fee: Number.isFinite(f) && f >= 0 ? f : DEF.reg_fee, trip_pct: Number.isFinite(t) && t >= 0 ? t : DEF.trip_pct }; };
 const money = (v, bad, l) => { const n = +v; if (!Number.isFinite(n) || n < 0 || n > 1e7) throw bad(l + ': رقم غير صحيح'); return r2(n); };
-const pctOk = (v, bad) => { const n = +v; if (!Number.isFinite(n) || n < 0 || n > 50) throw bad('نسبة النقلات: من 0 إلى 50%'); return r2(n); };
+const pctOk = (v, bad) => { const n = +v; if (!Number.isFinite(n) || n < 0 || n > 50) throw bad('نسبة النقلات: من ٠ إلى ٥٠٪'); return r2(n); };
 
 const byCode = (code) => D.db.prepare('SELECT * FROM agents WHERE code=?').get(String(code || ''));
 const activeAgent = (code) => { const a = byCode(code); return a && a.status === ST.on ? a : null; };
@@ -104,7 +104,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const d = c.R.drivers.find(dr => dr.code.toUpperCase() === q.toUpperCase() || (ph && OB.phoneNorm(dr.phone) === ph));
       if (!d) throw nf('السائق غير مسجّل. السائق يسجّل نفسه أولاً ثم أرسل له دعوة ربط.');
       if (!AP.isApproved(d) || d.status === 'غير نشط') throw bad('حساب السائق غير نشط أو بانتظار اعتماد الإدارة');
-      if (D.db.prepare("SELECT 1 FROM driver_invites WHERE agent=? AND driver=? AND status='بانتظار الرد'").get(a.code, d.code)) throw bad('فيه دعوة ربط مفتوحة للسائق ده بالفعل');
+      if (D.db.prepare("SELECT 1 FROM driver_invites WHERE agent=? AND driver=? AND status='بانتظار الرد'").get(a.code, d.code)) throw bad('توجد دعوة ربط مفتوحة لهذا السائق بالفعل');
       const note = String(b.note || '').trim().slice(0, 200) || null;
       const id = Number(D.db.prepare("INSERT INTO driver_invites(agent,driver,status,note,created_at,created_by) VALUES(?,?,'بانتظار الرد',?,?,?)").run(a.code, d.code, note, D.now(), u.username).lastInsertRowid);
       D.audit(u.username, 'driver_invite', 'drivers', d.code, { agent: a.code, id });
@@ -123,7 +123,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const b = await readBody(req);
       const name = String(b.name || '').trim().slice(0, 80), phone = String(b.phone || '').replace(/[^\d+]/g, '');
       if (name.length < 3) throw bad('اكتب اسم السائق');
-      if (!/^0?1\d{9}$/.test(phone)) throw bad('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01');
+      if (!/^0?1\d{9}$/.test(phone)) throw bad('رقم الهاتف يجب أن يكون ١١ رقمًا ويبدأ بـ 01');
       const ph = phone.startsWith('0') ? phone : '0' + phone;
       const c = K.computeAll();
       if (c.R.drivers.some(x => String(x.phone || '').replace(/\D/g, '').slice(-10) === ph.slice(-10))) throw bad('فيه سائق مسجّل بنفس الموبايل');
@@ -136,7 +136,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (p[1] === 'drivers' && p[2] && p[3] === 'status' && method === 'POST') {
       const code = String(p[2]); const b = await readBody(req);
       const d = D.db.prepare('SELECT code, name, status, agent FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND code=?').get(code);
-      if (!d) throw nf('السائق غير موجود'); if (d.agent !== a.code) throw forbid('السائق ده مش على وكالتك');
+      if (!d) throw nf('السائق غير موجود'); if (d.agent !== a.code) throw forbid('هذا السائق ليس على وكالتك');
       const on = !!b.active; const st = on ? 'نشط' : 'غير نشط';
       if (d.status === st) return send(res, 200, { ok: true, status: st }), true;
       D.tx(() => { D.db.prepare('UPDATE drivers SET status=?, updated_at=?, updated_by=? WHERE code=?').run(st, D.now(), u.username, code);
@@ -146,7 +146,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (p[1] === 'drivers' && p[2] && p[3] === 'docs') {
       const code = String(p[2]);
       const d = D.db.prepare('SELECT code, agent FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND code=?').get(code);
-      if (!d || d.agent !== a.code) throw nf('السائق مش على وكالتك');
+      if (!d || d.agent !== a.code) throw nf('السائق ليس على وكالتك');
       if (method === 'GET') {
         const rows = D.db.prepare("SELECT id, kind, name, size, note, created_at FROM attachments WHERE entity='drivers' AND ref_code=? ORDER BY id DESC LIMIT 100").all(code);
         return send(res, 200, { docs: rows }), true;
@@ -229,7 +229,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (method === 'POST') { if (row.agent && row.agent !== a.code) throw require('./msgs').err('AGENT_TRUCK_LINKED_OTHER', { code: row.code, agent: row.agent }, bad); D.db.prepare(`UPDATE "${ent}" SET agent=? WHERE code=?`).run(a.code, row.code); }
     let reason = null;
     if (method === 'DELETE') {   // الفصل لازم سبب مكتوب + يتسجل مين عمله وامتى (زي إيقاف التحقق بخطوتين)
-      if (row.agent !== a.code) throw bad('السجل مش مربوط بالوكيل ده');
+      if (row.agent !== a.code) throw bad('السجل غير مرتبط بهذا الوكيل');
       reason = clip(b.reason || '', 300).trim();
       if (reason.length < 4) throw bad('اكتب سبب فك الربط — بيتسجل في سجل التدقيق باسمك ووقت الفك');
       D.db.prepare(`UPDATE "${ent}" SET agent=NULL WHERE code=?`).run(row.code);

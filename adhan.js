@@ -221,7 +221,7 @@ async function route(c) {
     if (!c.u) throw bad('سجّل الدخول الأول');
     const hit = recFile(p[2]);
     if (!hit) throw bad('القارئ غير معروف');
-    if (!fs.existsSync(hit.file)) { c.res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' }); c.res.end(JSON.stringify({ error: 'ملف القارئ مش متاح على السيرفر دلوقتي', error_en: 'This reciter file is not available on the server yet', code: 'RECITER_FILE_MISSING' })); return true; }
+    if (!fs.existsSync(hit.file)) { c.res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' }); c.res.end(JSON.stringify({ error: 'ملف القارئ غير متاح على السيرفر الآن', error_en: 'This reciter file is not available on the server yet', code: 'RECITER_FILE_MISSING' })); return true; }
     sendRec(c.req, c.res, hit.file, hit.rec);
     return true;
   }

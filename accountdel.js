@@ -42,11 +42,11 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     if (method === 'POST' && p[1] === 'approve') {
       const b = await readBody(req, 4096);
       const r = D.db.prepare('SELECT * FROM account_delete_requests WHERE id=?').get(Number(b.id) || 0);
-      if (!r) throw bad('مفيش طلب بالرقم ده.');
-      if (r.executed_at) throw bad('الطلب ده اتنفّذ بالفعل.');
+      if (!r) throw bad('لا يوجد طلب بهذا الرقم.');
+      if (r.executed_at) throw bad('نُفِّذ هذا الطلب بالفعل.');
       if (String(r.appr1 || '') === String(u.username) || String(r.appr2 || '') === String(u.username)) throw bad('انت وافقت على الطلب ده بالفعل — الموافقة التانية لازم تكون من موظف تاني.');
       const slot = !r.appr1 ? 'appr1' : (!r.appr2 ? 'appr2' : null);
-      if (!slot) throw bad('الطلب ده عنده موافقتين خلاص.');
+      if (!slot) throw bad('هذا الطلب لديه موافقتان بالفعل.');
       const before = { appr1: r.appr1, appr2: r.appr2 };
       D.db.prepare('UPDATE account_delete_requests SET ' + slot + '=?, ' + slot + '_at=? WHERE id=?').run(u.username, D.now(), r.id);
       const after = {}; after[slot] = u.username;
@@ -58,7 +58,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       if (!(String(u.role || '') === 'admin' || isOwnerU(u))) throw forbid('تنفيذ حذف الحساب للمالك أو مدير النظام بس — المدير التنفيذي بيشوف الطابور من غير تنفيذ.');   // قرار محمد 2026-12-14
       const b = await readBody(req, 4096);
       const r = D.db.prepare('SELECT * FROM account_delete_requests WHERE id=?').get(Number(b.id) || 0);
-      if (!r) throw bad('مفيش طلب بالرقم ده.');
+      if (!r) throw bad('لا يوجد طلب بهذا الرقم.');
       const res1 = executeOne(r, u.username, {});
       if (!res1.ok) return send(res, 409, { ok: false, why: res1.why, blocks: res1.blocks || null }), true;
       return send(res, 200, { ok: true, id: res1.id, kind: res1.kind, code: res1.code, backup: path.basename(res1.backup), users: res1.users, deleted: res1.deleted }), true;
@@ -66,7 +66,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     if (method === 'POST' && p[1] === 'cancel') {
       const b = await readBody(req, 4096);
       const r = D.db.prepare('SELECT * FROM account_delete_requests WHERE id=?').get(Number(b.id) || 0);
-      if (!r) throw bad('مفيش طلب بالرقم ده.');
+      if (!r) throw bad('لا يوجد طلب بهذا الرقم.');
       if (r.executed_at) throw bad('الطلب اتنفّذ بالفعل — مينفعش يتلغي.');
       if (r.status === 'ملغي') throw bad('الطلب ملغي بالفعل.');
       D.db.prepare("UPDATE account_delete_requests SET status='ملغي' WHERE id=?").run(r.id);
@@ -90,8 +90,8 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     const b = (await readBody(req, 4096)) || {};
     if (String(b.confirm || '').trim() !== 'حذف') throw bad('للتأكيد اكتب كلمة «حذف» في الخانة.');
     const t = targetOf(u.id);
-    if (!t) throw bad('مش لاقيين الحساب.');
-    if (isOwnerU(t.user) || t.user.id === 4) throw forbid('حساب المالك محمي — مش بيتمسح من هنا.');
+    if (!t) throw bad('تعذر العثور على الحساب.');
+    if (isOwnerU(t.user) || t.user.id === 4) throw forbid('حساب المالك محمي — لا يُحذف من هنا.');
     const ADel = require('./account-delete');
     let blocks = [], _chk = null;
     try { blocks = ADel.blocked(t.kind, t.code) || []; } catch (e) { _chk = e; blocks = []; }
@@ -107,7 +107,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       D.audit(u.username, 'account_delete_blocked_request', 'users', u.username, { blocks });
       let S = {}; try { S = D.getSettings() || {}; } catch (e) { S = {}; }
       const line = S.emergency_whatsapp || S.company_phone || S.company_whatsapp || '';
-      return send(res, 409, { ok: false, blocked: true, blocks, alternative: 'الحذف بيتوقف لحد ما الالتزامات دي تتقفل: ' + blocks.map(x => x.why + ' (' + x.n + ')').join(' · ') + '. البيانات المالية نفسها مش بتتمسح لأن القانون بيلزمنا نحتفظ بيها. كلّم العمليات أو الحسابات يقفلوا الالتزامات، وبعدها اطلب الحذف تاني' + (line ? ' — أو كلّمنا على ' + line : '') + '.' }), true;
+      return send(res, 409, { ok: false, blocked: true, blocks, alternative: 'يتوقف الحذف حتى تُقفل هذه الالتزامات: ' + blocks.map(x => x.why + ' (' + x.n + ')').join(' · ') + '. والبيانات المالية نفسها لا تُحذف لأن القانون يُلزمنا بالاحتفاظ بها. تواصل مع التشغيل أو الحسابات لإقفال الالتزامات، ثم اطلب الحذف مرة أخرى' + (line ? ' — أو كلّمنا على ' + line : '') + '.' }), true;
     }
     const now = D.now();
     const due = plusDays(now, DUE_DAYS);
@@ -162,7 +162,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
 
   // الخطوة ١ — إرسال الكود (رد واحد سواء الحساب موجود أو لأ)
   if (!uu || !uu.active) return send(res, 200, { ok: true, need_code: true, contact: mask(contact) }), true;
-  if (!uu.email) return send(res, 200, { ok: true, need_code: false, manual: true, message: 'مفيش إيميل مسجّل على الحساب. ابعت طلبك من الإيميل أو الواتساب المسجّل في حسابك.' }), true;
+  if (!uu.email) return send(res, 200, { ok: true, need_code: false, manual: true, message: 'لا يوجد بريد مسجَّل على الحساب. أرسل طلبك من البريد أو واتساب المسجَّل في حسابك.' }), true;
   const rr = await EA.issueAndDeliver(uu, 'كود تأكيد حذف الحساب — ديزل');
   if (rr.via === 'cooldown') return send(res, 200, { ok: true, need_code: true, contact: mask(uu.email), cooldown: true }), true;
   if (rr.via === 'failed') throw new HttpErr(503, 'تعذر إرسال الكود. حاول بعد شوية.');
@@ -221,7 +221,7 @@ function warnIfDue(r) {
     if (!u || !u.email) return false;
     const ML = require('./mail');
     const day = String(r.due_at).slice(0, 10);
-    const text = 'طلبك بحذف حسابك في ديزل مسجّل عندنا وهيتنفّذ يوم ' + day + '.\n\nلو غيّرت رأيك، رد على الإيميل ده أو كلّمنا قبل التاريخ ده وهنلغي الطلب. بعد التنفيذ مش بنقدر نرجّع الحساب، بس السجلات المالية بتفضل زي ما هي (من غير بياناتك الشخصية).\n\nديزل';
+    const text = 'طلبك بحذف حسابك في ديزل مسجّل عندنا وهيتنفّذ يوم ' + day + '.\n\nإن غيّرت رأيك، فرد على هذا البريد أو تواصل معنا قبل هذا التاريخ وسنلغي الطلب. وبعد التنفيذ لا نستطيع إرجاع الحساب، لكن السجلات المالية تبقى كما هي (دون بياناتك الشخصية).\n\nديزل';
     Promise.resolve(ML.send([{ to: u.email, subject: 'تنبيه: حذف حسابك في ديزل يوم ' + day, text }]))
       .then((x) => { if (!x || !x.sent) { try { D.audit('system', 'account_delete_warn_blocked', 'users', u.id, { email: u.email, skipped: (x && x.skipped) || 0, err: (x && x.err) || null }); } catch (e) { } } })
       .catch(() => {});

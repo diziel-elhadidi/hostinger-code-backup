@@ -44,7 +44,7 @@ function reportText(rep) {
   L.push('');
   L.push('اتقفل النهاردة: ' + rep.closed_today + ' مهمة');
   L.push('اتفتح النهاردة: ' + rep.opened_today + ' مهمة');
-  L.push('المفتوح دلوقتي: ' + rep.open_total + ' مهمة');
+  L.push('المفتوح الآن: ' + rep.open_total + ' مهمة');
   L.push('المتأخر: ' + rep.late_total + ' مهمة');
   L.push('إجمالي المهام: ' + rep.total + ' مهمة');
   L.push('');
@@ -75,7 +75,7 @@ async function dailyRun(src, opts) {
   if (!dry) {
     try {
       const cfg = mail.config();
-      if (!cfg) err = 'إعدادات الإيميل مش متظبطة';
+      if (!cfg) err = 'إعدادات البريد غير مهيأة';
       else { const r = await mail.send([{ to: to, subject: subject, text: text, html: '<pre dir="rtl" style="font:14px/1.8 Tahoma,Arial;white-space:pre-wrap">' + String(text).replace(/[&<>]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]; }) + '</pre>' }], cfg); sent = (r && r.sent) || 0; err = (r && r.err) || null; }
     } catch (e) { err = e && e.message; }
   }

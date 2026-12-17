@@ -167,13 +167,13 @@ function snapDeleted(tbl, row, src) {
 function restoreDeleted(id, user, ip) {
   snapEnsure();
   const r = D.db.prepare('SELECT * FROM deleted_rows WHERE id=?').get(Number(id) || 0);
-  if (!r) throw Object.assign(new Error('اللقطة مش موجودة'), { status: 404 });
+  if (!r) throw Object.assign(new Error('اللقطة غير موجودة'), { status: 404 });
   let row = {}; try { row = JSON.parse(r.row_json || '{}'); } catch (e) { throw Object.assign(new Error('اللقطة تالفة'), { status: 400 }); }
   const tbl = String(r.tbl || '');
   const cols = new Set(D.db.prepare('PRAGMA table_info("' + tbl.replace(/"/g, '') + '")').all().map(c => c.name));
-  if (!cols.size) throw Object.assign(new Error('الجدول مش موجود: ' + tbl), { status: 400 });
+  if (!cols.size) throw Object.assign(new Error('الجدول غير موجود: ' + tbl), { status: 400 });
   const keys = Object.keys(row).filter(k => cols.has(k));
-  if (!keys.length) throw Object.assign(new Error('مفيش أعمدة قابلة للاسترجاع'), { status: 400 });
+  if (!keys.length) throw Object.assign(new Error('لا توجد أعمدة قابلة للاسترجاع'), { status: 400 });
   const sql = 'INSERT OR REPLACE INTO "' + tbl + '" (' + keys.map(k => '"' + k + '"').join(',') + ') VALUES (' + keys.map(() => '?').join(',') + ')';
   D.db.prepare(sql).run(...keys.map(k => row[k]));
   D.bump();
@@ -273,7 +273,7 @@ function screenHtml(qs, u) {
     '.k{display:inline-block;background:#fff;border:1px solid #cbd5e1;border-radius:7px;padding:3px 8px;font-size:11.5px;margin-left:6px}' +
     '</style></head><body><h1>سجل الإجراءات</h1>' +
     '<div class="sub">خط زمني واحد لكل ما حصل في النظام: <b>action_log</b> (سجل الإجراءات الجديد) + <b>audit</b> + <b>سجل البنود</b>. ' +
-    'السجل الجديد <b>append-only</b>: مفيش تعديل ولا حذف على أي صف.</div>' +
+    'السجل الجديد <b>append-only</b>: لا تعديل ولا حذف على أي صف.</div>' +
     '<div class="sub">' + ['action_log', 'audit', 'dash_events'].map((k) => '<span class="k">' + esc({ action_log: 'سجل الإجراءات', audit: 'audit', dash_events: 'سجل البنود' }[k]) + ': <b>' + arNum(counts[k] || 0) + '</b></span>').join('') + '</div>' +
     '<form method="get">' + inp('item', 'كود البند') + sel('surface', SURFACES) + sel('action', ACTIONS) + inp('user', 'المستخدم') + sel('source', ['action_log', 'audit', 'dash_events']) +
     inp('from', 'من YYYY-MM-DD') + inp('to', 'إلى YYYY-MM-DD') + '<button>اعرض</button></form>' +

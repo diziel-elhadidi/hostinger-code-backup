@@ -120,7 +120,7 @@ async function route(ctx) {
 
   if (p[1]) {
     const one = rows.find((r) => r.code.toUpperCase() === String(p[1]).toUpperCase());
-    if (!one) throw nf('الوكيل مش موجود');
+    if (!one) throw nf('الوكيل غير موجود');
     return send(res, 200, { at: D.now(), money, agent: one }), true;
   }
 
