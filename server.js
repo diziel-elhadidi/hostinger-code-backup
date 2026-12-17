@@ -1647,6 +1647,7 @@ async function apiInner(req, res, url) {
     }
     throw nf('طريقة غير مدعومة');
   }
+  if (p[0] === 'sysstatus' && method === 'GET') { if (!u) throw new HttpErr(401, 'سجّل الدخول'); return send(res, 200, require('./sysstatus').strip()); }   // 2026-12-17 (أمر main): شريط حالة — كل رقم لحظة العرض
   if (p[0] === 'doccenter') { if (await require('./doccenter').route({ req, res, p, method, u, send, readBody })) return true; }   // قسم التوثيق والقرارات (2026-12-12)
   if (p[0] === 'caps') { if (await require('./caps').route({ req, res, p, method, u, send, readBody })) return true; }   // الصلاحيات: جدول واحد ودالة واحدة (2026-12-12)
   if (p[0] === 'mytodo') { if (await require('./mytodo').route({ req, res, url, p, method, u, send })) return true; }
