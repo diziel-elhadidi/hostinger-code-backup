@@ -692,6 +692,37 @@ function changePw() {
     [h('button', { class: 'btn', onclick: async () => { try { if (n.value.length < 8) { e.textContent = tr('كلمة المرور الجديدة 8 أحرف على الأقل'); return; } if (n.value !== n2.value) { e.textContent = tr('تأكيد كلمة المرور مش مطابق للجديدة'); return; } await api('password', { method: 'POST', body: { old: o.value, new: n.value } }); closeModal(); toast('تم تغيير كلمة المرور'); } catch (x) { e.textContent = tr(x.message); } } }, 'حفظ')], 460);
 }
 let modalEl = null;
+// 2026-12-17 (طلب main): خصم العطلة من شاشة النقلة — الرسم قبل وبعد، السبب إجباري، وكل تصفير بيتسجل في audit
+async function dwellDiscountDialog(row) {
+  let d;
+  try { d = await api('ops/' + encodeURIComponent(row.code) + '/dwell'); } catch (e) { toast(tr(e.message), true); return; }
+  const nf2 = (v) => fmtNum(v || 0, Number.isInteger(+(v || 0)) ? 0 : 2);
+  const kind = h('select', { class: 'inp' }, h('option', { value: 'egp' }, 'مبلغ'), h('option', { value: 'pct' }, 'نسبة %'));
+  const val = h('input', { class: 'inp', type: 'number', min: '0', step: '0.01', placeholder: '0' });
+  const why = h('input', { class: 'inp', placeholder: 'السبب (إجباري)' });
+  const err = h('div', { class: 'muted', style: 'color:#c0392b;font-weight:700;margin-top:6px' });
+  const line = (k, v) => h('div', { style: 'display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid #eee' }, h('span', { class: 'muted' }, k), h('b', { dir: 'ltr' }, v));
+  const info = h('div', { style: 'margin-bottom:10px' },
+    line('الرسم قبل الخصم', nf2(d.fee_before_discount)),
+    line('الخصم الحالي', nf2(d.discount_egp) + (d.discount_pct ? ' (' + d.discount_pct + '%)' : '')),
+    line('الرسم بعد الخصم', nf2(d.fee_after_discount)),
+    line('السبب', d.discount_reason || '—'),
+    line('اتعمل بواسطة', (d.discount_by || '—') + (d.discount_at ? ' · ' + fmtDate(d.discount_at) : '')));
+  const body = h('div', {}, info,
+    h('div', { style: 'display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap' },
+      h('label', { class: 'muted' }, 'نوع الخصم'), kind, h('label', { class: 'muted' }, 'القيمة'), val),
+    h('div', { style: 'display:flex;gap:8px;align-items:center;margin-top:8px' }, h('label', { class: 'muted' }, 'السبب'), why),
+    err,
+    h('div', { class: 'muted', style: 'margin-top:8px;font-size:12.5px' }, '١٠٠٪ مسموح (تسامح كامل). كل خصم بيتسجل في سجل التدقيق باسمك ووقته وقيمته قبل وبعد.'));
+  modal('خصم العطلة — ' + row.code, body, [h('button', { class: 'btn gold', onclick: async () => {
+    const v = String(val.value || '').trim();
+    if (!v || !(+v > 0)) { err.textContent = 'اكتب قيمة أكبر من صفر'; return; }
+    if (!why.value.trim()) { err.textContent = 'السبب إجباري'; return; }
+    const b = { discount_reason: why.value.trim() };
+    if (kind.value === 'egp') b.discount_egp = +v; else b.discount_pct = +v;
+    try { await api('ops/' + encodeURIComponent(row.code) + '/dwell-discount', { method: 'POST', body: b }); toast('اتسجل الخصم'); closeModal(); invalidate(); } catch (e) { err.textContent = tr(e.message); }
+  } }, 'حفظ')]);
+}
 function modal(title, body, actions, width) {
   closeOverlay(); modalEl = h('div', { class: 'overlay', onmousedown: (e) => { if (e.target === modalEl) closeModal(); } }, h('div', { class: 'modal', style: width ? `width:min(${width}px,100%)` : '' }, h('h3', {}, title), h('div', { class: 'modal-b' }, body), h('div', { class: 'actions' }, actions || [], h('button', { class: 'btn ghost', onclick: closeModal }, 'إغلاق'))));
   document.body.append(modalEl);
@@ -1311,8 +1342,8 @@ async function pageAxleLoads(main) {
   const bands = h('div', { class: 'panel', style: 'margin:8px 0' }, h('h4', {}, 'حدود الزيادة والعقوبة'),
     h('ul', { style: 'margin:4px 0;padding-inline-start:18px' },
       h('li', {}, 'السماح: ' + pv('grace_pct', 5) + '% — بدون رسوم. ', h('small', { class: 'muted', dir: 'ltr' }, psrc('grace_pct'))),
-      h('li', {}, 'لحد ' + pv('allow_pct', 30) + '% فوق الحد القانوني — ' + pv('fine_egp_per_ton', 35) + ' جنيه على كل طن زيادة من أول طن (شاملة الضريبة). ', h('small', { class: 'muted', dir: 'ltr' }, psrc('fine_egp_per_ton'))),
-      h('li', {}, 'فوق ' + pv('block_pct', 30) + '% — مخالفة قانون المرور 50–200 جنيه + منع من الكباري. ', h('small', { class: 'muted', dir: 'ltr' }, psrc('block_pct'))),
+      h('li', {}, 'لحد ' + pv('allow_pct', 25) + '% فوق الحد القانوني — ' + pv('fine_egp_per_ton', 35) + ' جنيه على كل طن زيادة من أول طن (شاملة الضريبة). ', h('small', { class: 'muted', dir: 'ltr' }, psrc('fine_egp_per_ton'))),
+      h('li', {}, 'فوق ' + pv('block_pct', 25) + '% — مخالفة قانون المرور 50–200 جنيه + منع من الكباري. ', h('small', { class: 'muted', dir: 'ltr' }, psrc('block_pct'))),
       h('li', {}, 'أساس الغرامة: ', h('select', { 'aria-label': 'أساس حساب الغرامة', onchange: async (ev) => { try { await api('settings', { method: 'PUT', body: { fine_base_mode: ev.target.value } }); toast('أساس الغرامة اتظبط'); } catch (e) { toast(tr(e.message), true); } } },
         h('option', { value: 'over_legal', selected: (d.fine_base_mode || 'over_legal') === 'over_legal' ? '' : null }, 'من أول طن فوق الحد القانوني'),
         h('option', { value: 'over_grace', selected: (d.fine_base_mode || '') === 'over_grace' ? '' : null }, 'من أول طن فوق السماح المجاني')),
@@ -1326,7 +1357,7 @@ async function pageAxleLoads(main) {
     const t = Number(iTare.value || 0), l = Number(iLoad.value || 0), gross = Math.round((t + l) * 100) / 100;
     if (!lim || !gross) { out.textContent = '—'; return; }
     const pct = Math.round((gross - lim) / lim * 10000) / 100, over = Math.round((gross - lim) * 100) / 100;
-    const g = pv('grace_pct', 5), b = pv('block_pct', 30), f = pv('fine_egp_per_ton', 35);
+    const g = pv('grace_pct', 5), b = pv('block_pct', 25), f = pv('fine_egp_per_ton', 35);
     const bandTxt = pct <= 0 ? 'داخل الحد' : pct <= g ? 'سماح بدون رسوم' : pct <= b ? 'غرامة' : 'ممنوع — مخالفة مرور + منع من الكباري';
     const feeTxt = pct <= 0 ? 'مفيش رسوم' : pct <= g ? 'مفيش رسوم' : pct <= b ? Math.round(over * f) + ' جنيه (' + over + ' طن × ' + f + ')' : 'مش مسموح';
     out.textContent = 'الإجمالي ' + gross + ' طن · الحد ' + lim + ' طن · الزيادة ' + (pct > 0 ? pct + '%' : '0%') + ' · ' + bandTxt + ' · ' + feeTxt;
@@ -1357,10 +1388,36 @@ async function pageAxleLoads(main) {
     axMiss.length ? axMissTbl : h('p', { class: 'muted' }, 'كل الشاحنات عندها بيانات.'));
   const ladTbl = h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['الحالة', 'الحد', 'اللي بيحصل'].map(x => h('th', {}, x)))),
     h('tbody', {}, lad.map(l => h('tr', {}, h('td', {}, l.label), h('td', {}, l.band === 'ok' ? 'الوزن لحد الحد' : l.band === 'grace' ? 'من الحد لحد +5%' : l.band === 'fine' ? 'من +5% لحد +25%' : 'أكتر من +25%'), h('td', {}, l.note)))));
+  // بند 38 (قرار محمد 2026-12-17): شاشة تعديل جدول الحمولات — كل محور رقم أكبر من صفر، والخانة الفاضية مرفوضة
+  const canEditAxle = ['admin', 'executive'].includes(String((S.meta && S.meta.user && S.meta.user.role) || ''));
+  const eSel = h('select', { 'aria-label': 'تكوين للتعديل' }, cfgs.map((c) => h('option', { value: c.code }, c.code + ' — ' + (c.title || ''))));
+  const eAx = h('input', { type: 'text', dir: 'ltr', placeholder: '7 + 13 + 13', style: 'width:200px', 'aria-label': 'حدود المحاور بالطن' });
+  const eTon = h('input', { type: 'number', min: '1', step: '1', placeholder: 'الحد المطبوع (طن)', style: 'width:150px', 'aria-label': 'الحد المطبوع' });
+  const eErr = h('div', { class: 'err' });
+  const fillEdit = () => { const c = cfgs.find((x) => x.code === eSel.value); if (!c) return; eAx.value = (c.axles || []).join(' + '); eTon.value = (c.effective != null ? c.effective : c.tons) || ''; };
+  eSel.addEventListener('change', fillEdit);
+  const saveAxle = async () => {
+    eErr.textContent = '';
+    const parts = String(eAx.value || '').split(/[+,،]/).map((x) => x.trim());
+    if (parts.some((x) => x === '')) { eErr.textContent = 'فيه خانة محور فاضية — اكتب حد قانوني لكل محور. الحفظ اترفض.'; return; }
+    const axles = parts.map((x) => Number(x));
+    if (axles.some((x) => !isFinite(x) || x <= 0)) { eErr.textContent = 'كل محور لازم رقم أكبر من صفر. الحفظ اترفض.'; return; }
+    try {
+      await api('axle-configs/' + encodeURIComponent(eSel.value), { method: 'POST', body: { axles: axles, printed_tons: eTon.value } });
+      toast('اتحفظ على ' + eSel.value); route();
+    } catch (e) { eErr.textContent = e.message; }
+  };
+  const axleEditor = h('div', { class: 'panel', style: 'margin:8px 0' },
+    h('h4', {}, 'تعديل جدول الحمولات القانونية'),
+    h('p', { class: 'muted' }, 'كل محور لازم رقم أكبر من صفر — الصفر أو الخانة الفاضية بيترفضوا على السيرفر كمان. التعديل للإدارة بس.'),
+    h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, eSel, eAx, eTon,
+      canEditAxle ? h('button', { class: 'btn gold', onclick: saveAxle }, 'حفظ') : h('span', { class: 'muted' }, 'للعرض بس — التعديل للإدارة')),
+    eErr);
+  fillEdit();
   main.append(h('h2', {}, 'حدود الحمولة القانونية — ملحق (أ)'),
     h('p', { class: 'muted' }, 'المصدر: ' + (d.source || 'ملحق (أ)') + (d.source_url ? ' — ' + d.source_url : '') + (d.source_read_at ? ' — قراءة ' + d.source_read_at : '') + '. الحد القانوني بيتحدد تلقائيًا من تكوين محاور الشاحنة، والحد القانوني بيتحدد تلقائيًا من تكوين محاور الشاحنة — مفيش رقم حمولة مكتوب بإيد.'),
     h('div', { class: 'info', style: 'margin:8px 0' }, 'شاحنات مسجّلة بتكوين محاور: ' + withCfg + ' من ' + trucks.length + '. اللي مالوش تكوين، حده القانوني مش معروف والنظام بيقولها صريحة بدل ما يخمّن.'),
-    bands, calculator, h('h3', {}, 'الجدول (13 تكوين)'), tbl, axPayBlock,
+    bands, axleEditor, calculator, h('h3', {}, 'الجدول (13 تكوين)'), tbl, axPayBlock,
     conflicts.length ? h('div', { class: 'err', style: 'margin:8px 0;padding:10px;border:2px solid #b00020;border-radius:8px' }, h('b', {}, 'تعارض مسجّل في الصورة: '), conflicts.map(c => h('div', {}, c.code + ': ' + c.note))) : null,
     h('h3', {}, 'شروط الملحق'), h('ul', {}, rules.map(r => h('li', {}, r))),
     h('h3', {}, 'سلّم العقوبات'), ladTbl,
@@ -2656,6 +2713,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     if (!creating && key === 'offers' && me_.sees_prices) acts.push(h('button', { class: 'btn ghost', onclick: () => (row.status === 'تم الاتفاق' ? agreementDoc(row) : sntQuote(row)) }, row.status === 'تم الاتفاق' ? 'طباعة الاتفاقية' : 'طباعة عرض السعر'));
     if (!creating && key === 'offers' && me_.sees_prices && row.price > 0 && !waiting && !['مرفوض', 'ملغي'].includes(row.status)) acts.push(h('button', { class: 'btn ghost', onclick: () => quoteWhatsApp(row) }, 'ابعت العرض واتساب'));
     if (!creating && key === 'parties' && S.meta.entities.ledger) acts.push(h('button', { class: 'btn gold', onclick: () => { closeModal(); location.hash = '#/statement/' + row.code; } }, 'كشف الحساب'));
+    if (!creating && key === 'operations' && ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr'].includes(me_.role)) acts.push(h('button', { class: 'btn ghost', onclick: () => dwellDiscountDialog(row) }, 'خصم العطلة'));   // 2026-12-17: شاشة الخصم على بند العطلة
     if (!creating && key === 'leads' && row.client) acts.push(h('button', { class: 'btn gold', onclick: () => { closeModal(); location.hash = '#/party/' + row.client; } }, 'كارت العميل'));
     if (!creating && key === 'trucks' && S.meta.entities.supplier_change_requests?.can.create) acts.push(h('button', { class: 'btn gold', onclick: () => requestSupplierChange(row) }, 'طلب تغيير المورد'));
     if (!creating && key === 'trucks' && !row.trailer && ent.can.update && S.meta.entities.trailers?.can.create) acts.push(h('button', { class: 'btn gold', onclick: () => addTrailerDialog(row) }, '+ إضافة مقطورة'));
@@ -2932,7 +2990,7 @@ function stmtTable(lines, extraLabel, opLink) {
   // نفس أعمدة الشيت المعتمد. العمود الاختياري اللي مفيش فيه أي قيمة بيتشال لوحده عشان الجدول يبان كله على الشاشة.
   const n2 = (v) => v ? fmtNum(v, Number.isInteger(+v) ? 0 : 2) : ''; const m0 = (v) => fmtNum(v || 0, Number.isInteger(+(v || 0)) ? 0 : 2); const trips = lines.filter(l => l.kind === 'trip'); const has = (k) => trips.some(l => l[k] != null && l[k] !== '' && l[k] !== 0);
   const mid = [['السائق', 'driver'], ['الصنف', 'cargo'], ['تحميل', 'from_place', 0, 1], ['تعتيق', 'to_place', 0, 1], ['رقم السيارة', 'plate', 0, 1], ['رقم المقطورة', 'trailer'], ['إذن الشركة', 'company_permit'], ['إذن المقاول', 'contractor_permit'], ['الوزن / العدد', 'qty', 1, 1], ['نولون', 'rate', 1, 1],
-    ['بياتات', 'overnight', 1], ['عطلات', 'detention', 1], ['رسوم طريق', 'road', 1], [extraLabel || 'عمولة', 'extra', 1], ['الإجمالي', 'total', 1, 1], ['الضريبة', 'vat', 1], ['عهدة', 'custody', 1], ['خصم مكتب', 'office', 1], ['عجز', 'short', 1]].filter(([, k, , keep]) => keep || has(k));
+    ['بياتات', 'overnight', 1], ['عطلات', 'detention', 1], ['رسوم طريق', 'road', 1], [extraLabel || 'عمولة', 'extra', 1], ['إكرامية', 'tip', 1], ['الإجمالي', 'total', 1, 1], ['الضريبة', 'vat', 1], ['عهدة', 'custody', 1], ['خصم مكتب', 'office', 1], ['عجز', 'short', 1]].filter(([, k, , keep]) => keep || has(k));
   const notes = lines.some(l => l.notes); const heads = [['التاريخ'], ['البيان'], ...mid.map(m => [m[0]]), ...(notes ? [['ملاحظات']] : []), ['دفعة', 'sk sk3'], ['القيمة النهائية', 'sk sk2'], ['الرصيد', 'sk sk1']];
   const td = (v, num, cls) => h('td', { class: (num ? 'num' : 'tx') + (cls ? ' ' + cls : '') }, v == null ? '' : v); const note = (l) => notes ? [h('td', { class: 'tx', style: 'max-width:220px' }, l.notes || '')] : [];
   const due = lines.reduce((a, l) => a + (+l.invoice || 0), 0), paid = lines.reduce((a, l) => a + (+l.payment || 0), 0);
