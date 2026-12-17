@@ -11,6 +11,11 @@ const TOKEN_FILE = path.join(__dirname, '.testgate-token');
 const COOKIE = 'dzgate';
 const MAX_AGE = 365 * 24 * 3600;
 const SCOPE = 'diziel-test-gate-v1';
+// 2026-12-17: مفتاح جهاز منفصل لبناء التيست من التطبيق — مش .testgate-token ومش بيدّي كوكي.
+// المتخزن هاش المفتاح بس، وكل جهاز يتلغي لوحده (scripts/testgate-device.js).
+const DEVICES_FILE = path.join(__dirname, '.testgate-devices.json');
+const DEVICE_HEADER = 'x-dz-device-key';
+const DEVICE_HOST = 'test.diziel.app';
 
 function token() {
   try {
@@ -46,6 +51,36 @@ function wantsHtml(req) {
   return /text\/html/i.test(String(req.headers.accept || '')) || req.headers.accept == null;
 }
 
+function sha256(v) { return crypto.createHash('sha256').update(v).digest('hex'); }
+
+// بيقرا المفتاح ويشيله من الطلب فورًا، عشان مفيش كود بعد البوابة يقدر يسجّله
+function takeDeviceKey(req) {
+  const k = req.headers[DEVICE_HEADER];
+  delete req.headers[DEVICE_HEADER];
+  const raw = req.rawHeaders;
+  if (raw) for (let i = raw.length - 2; i >= 0; i -= 2) if (String(raw[i]).toLowerCase() === DEVICE_HEADER) raw.splice(i, 2);
+  return typeof k === 'string' ? k : '';
+}
+
+// /api/ بس: لازم المسار الخام والمسار بعد تطبيع السيرفر (new URL) الاتنين تحت /api/
+function deviceScope(req) {
+  if (String(req.headers.host || '').toLowerCase() !== DEVICE_HOST) return false;
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  if (proto && proto !== 'https') return false;
+  const raw = String(req.url || '').split('?')[0];
+  let norm = '';
+  try { norm = new URL(String(req.url || ''), 'http://x').pathname; } catch (e) { return false; }
+  return raw.startsWith('/api/') && norm.startsWith('/api/') && !/^\/api\/+coord(\/|$)/.test(norm);
+}
+
+function deviceAllowed(key) {
+  if (!key) return false;
+  let list;
+  try { list = JSON.parse(fs.readFileSync(DEVICES_FILE, 'utf8')); } catch (e) { return false; }
+  const h = sha256(key);
+  return Object.values(list || {}).some((d) => d && !d.revoked && eq(h, d.hash));
+}
+
 function deny(req, res) {
   const p = String(req.url || '/').split('?')[0];
   const isApi = /^\/api(\/|$)/.test(p);
@@ -65,6 +100,7 @@ function deny(req, res) {
 }
 
 function check(req, res) {
+  const deviceKey = takeDeviceKey(req);
   const T = token();
   if (!T) {
     res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -95,7 +131,8 @@ function check(req, res) {
   }
 
   if (okCookie) return false;
+  if (deviceKey && deviceScope(req) && deviceAllowed(deviceKey)) return false;
   return deny(req, res);
 }
 
-module.exports = { check, COOKIE };
+module.exports = { check, COOKIE, DEVICE_HEADER, DEVICES_FILE, sha256 };
