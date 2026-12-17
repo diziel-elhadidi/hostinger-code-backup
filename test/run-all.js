@@ -24,10 +24,16 @@ for (const f of files) {
   try { fs.rmSync(dd, { recursive: true, force: true }); } catch (e) {}
   const out = (r.stdout || '') + (r.stderr || '');
   const pass = (out.match(/✓/g) || []).length; const fail = (out.match(/✗/g) || []).length;
-  const status = r.status === 0 ? 'OK' : r.status === 2 ? 'SKIP' : 'FAIL';
-  if (status === 'FAIL') bad++;
+  let status = r.status === 0 ? 'OK' : r.status === 2 ? 'SKIP' : 'FAIL';
+  // 2026-12-17 (أمر main): ملف بيخرج 0 من غير أي تأكيد (✓0 ✗0) مش ناجح — ده «فاضي»، وبيتحسب فشل.
+  if (status === 'OK' && pass === 0 && fail === 0) status = 'EMPTY';
+  if (status === 'FAIL' || status === 'EMPTY') bad++;
   rows.push(`${status.padEnd(5)} ${f.padEnd(28)} ✓${pass} ✗${fail}`);
-  if (status !== 'OK') console.log(out.split('\n').filter((l) => /✗|FAILED|SKIP|Error/.test(l)).slice(0, 8).join('\n'));
+  if (status === 'EMPTY') console.log('EMPTY: ' + f + ' — خرج 0 من غير أي تأكيد (✓0 ✗0)');
+  if (status === 'FAIL') console.log(out.split('\n').filter((l) => /✗|FAILED|SKIP|Error/.test(l)).slice(0, 8).join('\n'));
 }
 console.log('\n' + rows.join('\n'));
+const by = (st) => rows.filter((r) => r.startsWith(st)).length;
+const okReal = rows.filter((r) => r.startsWith('OK')).length;
+console.log('\nالإجمالي: ' + files.length + ' ملف · عدّى-بتأكيدات ' + okReal + ' · فاضي ' + by('EMPTY') + ' · فشل ' + by('FAIL') + ' · اتخطى ' + by('SKIP'));
 process.exit(bad ? 1 : 0);
