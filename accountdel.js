@@ -297,7 +297,7 @@ function staffList() {
   return rows.map((r) => {
     const t = targetOf(r.user_id);
     let blocks = [];
-    try { if (t) blocks = AD.blocked(t.kind, t.code) || []; } catch (e) { blocks = []; }
+    try { if (t) blocks = AD.blocked(t.kind, t.code) || []; } catch (e) { blocks = [{ why: 'فحص غير متاح', kind: 'check', msg: 'تعذر فحص الحساب دلوقتي' }]; }
     return Object.assign({}, r, {
       target: t ? t.kind + ':' + t.code : null,
       due_passed: r.due_at ? Date.parse(r.due_at) <= Date.now() : false,
