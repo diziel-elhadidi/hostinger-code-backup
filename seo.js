@@ -243,7 +243,7 @@ ${`<div class="sx-cta"><div><b>عايز تعرف سعر شحنتك؟</b><span>ا
   return { html: html + faqBlock, ld: [orgLd(base), site, service, faqLd(faq)] };
 }
 function homeHtml(base, raw) {
-  const s = homeSsr(base); const desc = `${brand()}: نقل بري للبضائع بين كل محافظات مصر بسعر استرشادي من الحاسبة، وتتبع مباشر للشاحنة على الخريطة لحد التسليم. تريلات ستارة وجوانب وفرش وقلاب ومبردة وحاويات.`;
+  const s = homeSsr(base); const desc = `${brand()}: وسيط شحن بري للبضائع بين كل محافظات مصر بسعر استرشادي من الحاسبة، وتتبع مباشر للشاحنة على الخريطة لحد التسليم. تريلات ستارة وجوانب وفرش وقلاب ومبردة وحاويات.`;   // بند 455: «وسيط شحن بري» ظاهرة في وصف صفحة الهبوط (meta description + og:description)
   const head = `<link rel="canonical" href="${esc(base)}/">\n<meta property="og:type" content="website"><meta property="og:locale" content="ar_EG"><meta property="og:site_name" content="${esc(brandT())}"><meta property="og:title" content="${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(base)}/"><meta property="og:image" content="${esc(base)}/icons/site-512.png">\n` + s.ld.map(x => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n');
   return raw.replace(/<title>[^<]*<\/title>/, `<title>${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر وتتبع مباشر</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(desc)}">`).replace('<!--manifest-->', '<!--manifest-->\n' + head)
