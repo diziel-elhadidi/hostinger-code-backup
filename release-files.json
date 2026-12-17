@@ -73,7 +73,7 @@
   "growth.js": "fca4406ad52e06e482f8",
   "guide.js": "43c444cacacdc8ba191d",
   "hostinger.js": "56a333a640e9b7471e80",
-  "hr.js": "be38182c28707d060406",
+  "hr.js": "00b411f0272d6e166f28",
   "identity.js": "862f31d344ae7eb246b1",
   "installments.js": "3392839591a43b5acfd4",
   "intlprice.js": "64fb25e4e8d3102ea41e",
@@ -118,7 +118,7 @@
   "portal.js": "f9589ea75d57ad9312f4",
   "pricelog.js": "efa64ef5ac65cbc93d45",
   "pricing-calibrate.js": "d24aeced0965e5022d66",
-  "pricing.js": "5c1d4af6c31590e0c46a",
+  "pricing.js": "0b38ddfabfeb2acf0b49",
   "profile.js": "8a65337c1fc54ac2d223",
   "public-api.js": "e05d13da49fdb8e668bc",
   "public/account-deletion-en.html": "ae352899fa9d7a4e66ee",
@@ -126,7 +126,7 @@
   "public/adv.js": "ade2fb8356eaf250c177",
   "public/agent-join.js": "91a6bc608f2276704c5c",
   "public/aihq.js": "9ca93c25ee25064c2d7d",
-  "public/app.js": "61de9d4be64a45eac2f8",
+  "public/app.js": "ed44bc9ea63851a071ca",
   "public/apple-touch-icon.png": "02f42bf51a9de882254b",
   "public/assistant-standalone.js": "379bd3eed3120d598254",
   "public/assistant-voice.js": "44e8d64b8dcfd4978264",
@@ -149,7 +149,7 @@
   "public/i18n-en.js": "9e9d433340cbc034b532",
   "public/identity-tokens.css": "c9aeadd50af467d5fa85",
   "public/identity.css": "a38aa6d83712628452b2",
-  "public/index.html": "5961d677eb6674708f88",
+  "public/index.html": "1bcb8c529fad5a72f8ec",
   "public/intl-book.js": "3c81e2df7b4bcf830d69",
   "public/liccalc.js": "7da0455238fe0d0be951",
   "public/mobfix.js": "c06320c7e6729064a8ae",
@@ -347,7 +347,7 @@
   "offers-accept.js": "fae75b022f065f1273a4",
   "otpecho.js": "a33ae814e1f1677bcaf4",
   "package-lock.json": "55418e9db756d571e556",
-  "package.json": "cd6b1d7b7887e1b4ccd5",
+  "package.json": "6e6d9b3b464f264ba080",
   "patch-ownerroom.js": "ffa8dc89308b1dc65956",
   "patchotp.js": "3f7bfdc8c71d2cf3f59f",
   "payreview.js": "5980098f1c29e9233fbc",
@@ -673,5 +673,5 @@
   "tasksync.js": "tasksync-20261208-1554"
  },
  "wip": {},
- "generated_at": "2026-12-17T01:25:57.942Z"
+ "generated_at": "2026-12-17T02:26:31.801Z"
 }

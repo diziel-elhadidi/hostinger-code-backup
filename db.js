@@ -31,6 +31,9 @@ function migrate() {
   // h49: مكان التحميل/التنزيل على العملية — عمودان جديدان فقط (SQLite مش بيدعم IF NOT EXISTS في ADD COLUMN)
   if (hasTbl('operations')) { const have = new Set(db.prepare('PRAGMA table_info("operations")').all().map(r => r.name));
     for (const c of ['from_place_id', 'to_place_id']) if (!have.has(c)) db.exec(`ALTER TABLE "operations" ADD COLUMN "${c}" TEXT`); }
+  // بند 85 (2026-12-17): نوع المسافة على النقلة — طريق أو خط مستقيم، عشان المسافة تفضل معلومة مش شرط
+  if (hasTbl('operations')) { const h2 = new Set(db.prepare('PRAGMA table_info("operations")').all().map(r => r.name));
+    if (!h2.has('distance_kind')) db.exec('ALTER TABLE "operations" ADD COLUMN "distance_kind" TEXT'); }
   // EX-124: نطاق النقلة (داخلي/دولي/رفح) + دولة المكان — الحقيقة اللي كانت ناقصة بدل مطابقة اسم الوجهة كنص
   if (hasTbl('operations')) { const h1 = new Set(db.prepare('PRAGMA table_info("operations")').all().map(r => r.name));
     if (!h1.has('trip_scope')) db.exec('ALTER TABLE "operations" ADD COLUMN "trip_scope" TEXT'); }
