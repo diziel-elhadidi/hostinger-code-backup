@@ -78,10 +78,11 @@ function noteImportedSkip(user, code, src) {   // سطر تدقيق واحد أ�
 }
 
 // آخر نقلة لكل سواق — من operations (تاريخ التسليم، وإلا بدء النقلة، وإلا تاريخ الإنشاء)
+// بند 499 (2026-12-17): النقلة الملغاة مش نقلة — مش بتدخل في قايمة السماح التلقائية (كانت بتدّي السواق إعفاء ٣٠ يوم وهو ما ساقش)
 function tripLastMap() {
   const m = new Map();
   let rows = [];
-  try { rows = D.db.prepare("SELECT driver,start_date,delivery_date,created_at FROM operations WHERE COALESCE(driver,'')<>''" + D.noTest('operations')).all(); } catch { return m; }
+  try { rows = D.db.prepare("SELECT driver,start_date,delivery_date,created_at FROM operations WHERE COALESCE(driver,'')<>'' AND COALESCE(status,'')<>'ملغاة'" + D.noTest('operations')).all(); } catch { return m; }
   for (const r of rows) {
     const d = isoDate(r.delivery_date) || isoDate(r.start_date) || isoDate(r.created_at);
     if (!isDay(d)) continue;
