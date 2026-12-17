@@ -44,10 +44,11 @@ const n0 = (v) => Math.round(+v || 0).toLocaleString('en-US');
 const brand = () => { const S = D.getSettings(); return String(S.brand_name || '').trim() || String(S.company_name || '').trim().split(/\s+/)[0] || 'ديزل'; };
 const brandT = () => (brand() === 'ديزل' ? 'Diziel - ديزل' : brand());   // الاسم في العناوين: "ديزل" لوحدها كلمة زحمة في البحث
 const legal = () => String(D.getSettings().company_name || '').trim();
-const cfg = () => PR.get();
+const cfg = () => { try { return PR.get(); } catch { return {}; } };   // 2026-12-17: فشل التسعير ما يوقّعش الصفحة
 const pricesOn = (c) => false; // قرار محمد: لا أسعار ولا شرائح عامة
 const bad = (m) => Object.assign(new Error(m), { status: 400 });
 function q(c, from, to, tons) { try { return PR.quote(c, { from, to, tons }, bad); } catch { return null; } }
+const pd = (c, a, z) => { try { return PR.distance(c, a, z); } catch { return null; } };   // 2026-12-17: أي حساب مسافة بيفشل ما يوقّعش الصفحة
 const routeUrl = (a, b) => `/routes/${SLUG[a]}-to-${SLUG[b]}`;
 const ASSET_V = () => { try { const c = require('node:crypto'); const fs2 = fs; return c.createHash('sha1').update(fs2.readFileSync(path.join(__dirname, 'public', 'seo.css'))).update(fs2.readFileSync(path.join(__dirname, 'public', 'index.html'))).digest('hex').slice(0, 10); } catch { return ''; } };
 function places() { return PR.PLACES.map(p => p[0]).filter(n => SLUG[n]); }
@@ -228,7 +229,7 @@ function homeCopyHtml() {
 function homeSsr(base) {
   const c = cfg(); const b = brand(); const on = pricesOn(c); const faq = HOME_COPY.faq;
   const popular = []; for (const a of HUBS.slice(0, 3)) for (const z of ['أسيوط', 'المنيا', 'أسوان', 'القاهرة', 'الإسكندرية']) if (a !== z) popular.push([a, z]);
-  const rows = popular.slice(0, 10).map(([a, z]) => { const x = on ? q(c, a, z, c.base_tons) : null; const d = PR.distance(c, a, z); return `<li><a href="${routeUrl(a, z)}">نقل بضائع من ${esc(a)} إلى ${esc(z)}</a>${d ? ` — حوالي ${n0(d.km)} كم` : ''}${x ? ` — ${priceStr(x)} للتريلا` : ''}</li>`; }).join('');
+  const rows = popular.slice(0, 10).map(([a, z]) => { const x = on ? q(c, a, z, c.base_tons) : null; const d = pd(c, a, z); return `<li><a href="${routeUrl(a, z)}">نقل بضائع من ${esc(a)} إلى ${esc(z)}</a>${d ? ` — حوالي ${n0(d.km)} كم` : ''}${x ? ` — ${priceStr(x)} للتريلا` : (on ? ' — الحساب مش متاح دلوقتي' : '')}</li>`; }).join('');
   const html = `<div class="sx-ssr" id="ssr-root">
 <h1>${esc(HOME_COPY.h1)}</h1>
 <p>${esc(HOME_COPY.sub)}</p>
@@ -274,13 +275,13 @@ ${cta()}${faqHtml(faq)}`;
 
 // ---- صفحة خط: من ← إلى ----
 function routePage(base, a, z) {
-  const c = cfg(); const on = pricesOn(c); const b = brand(); const d = PR.distance(c, a, z); if (!d || !(d.km > 0)) return null;
+  const c = cfg(); const on = pricesOn(c); const b = brand(); const d = pd(c, a, z); if (!d || !(d.km > 0)) return null;
   const tons = [c.base_tons, c.base_tons + 10, c.base_tons + 20]; const qs = on ? tons.map(t => [t, q(c, a, z, t)]).filter(x => x[1]) : []; const main = qs[0] && qs[0][1];
   const approx = d.exact ? '' : ' (تقريبية)';
   const faq = [[`كام سعر نقلة من ${a} إلى ${z}؟`, main ? `السعر الاسترشادي لتريلا ${c.base_tons} طن من ${a} إلى ${z} حوالي ${priceStr(main)}، على مسافة حوالي ${n0(d.km)} كم${approx}. السعر النهائي بيتأكد بعد مراجعة تفاصيل الشحنة.` : `السعر بيتحدد حسب الوزن ونوع الشاحنة. المسافة حوالي ${n0(d.km)} كم${approx}. اطلب عرض سعر من الموقع.`],
     [`المسافة من ${a} إلى ${z} كام كيلو؟`, `حوالي ${n0(d.km)} كم بالطريق${d.exact ? '، وده رقم المسافة المسجلة عندنا للخط ده' : '، محسوبة تقريبياً من إحداثيات المدينتين'}.`],
     ['أتابع الشحنة إزاي على الطريق؟', 'السائق بيشارك موقعه من تطبيق السائقين، والشاحنة بتظهر على الخريطة عندك لحد التسليم ورفع إثبات التسليم.']];
-  const near = places().filter(x => x !== a && x !== z && HUBS.includes(a)).map(x => [x, PR.distance(c, z, x)]).filter(x => x[1]).sort((u, v) => u[1].km - v[1].km).slice(0, 6).map(x => x[0]);
+  const near = places().filter(x => x !== a && x !== z && HUBS.includes(a)).map(x => [x, pd(c, z, x)]).filter(x => x[1]).sort((u, v) => u[1].km - v[1].km).slice(0, 6).map(x => x[0]);
   const ex = main ? main.slabs : [];
   const body = `<h1>نقل بضائع من ${esc(a)} إلى ${esc(z)}</h1>
 <p class="sx-lead">نقل بري من ${esc(a)} إلى ${esc(z)} على مسافة حوالي <b>${n0(d.km)} كم</b>${approx}.${main ? ` السعر الاسترشادي لتريلا ${c.base_tons} طن: <b>${priceStr(main)}</b>.` : ''} الشاحنة بتظهر على الخريطة من موبايل السائق لحد التسليم.</p>
@@ -299,11 +300,11 @@ function routePairs() { const ps = places(); const out = []; for (const a of HUB
 function routesIndex(base) {
   const c = cfg(); const on = pricesOn(c);
   const body = `<h1>خطوط نقل البضائع بين محافظات مصر</h1><p class="sx-lead">خطوط النقل الثقيل من الموانئ والمناطق الصناعية الكبيرة لكل المحافظات، مع المسافة${on ? ' والسعر الاسترشادي' : ''} لكل خط.</p>
-${HUBS.map(a => `<section class="sx-hub"><h2 id="${SLUG[a]}">من ${esc(a)}</h2><ul class="sx-grid">${places().filter(z => z !== a).map(z => { const d = PR.distance(c, a, z); const x = on ? q(c, a, z, c.base_tons) : null; return `<li><a href="${routeUrl(a, z)}">${esc(a)} ← ${esc(z)}</a><small>${d ? n0(d.km) + ' كم' : ''}${x ? ' • ' + priceStr(x) : ''}</small></li>`; }).join('')}</ul></section>`).join('')}${cta()}`;
+${HUBS.map(a => `<section class="sx-hub"><h2 id="${SLUG[a]}">من ${esc(a)}</h2><ul class="sx-grid">${places().filter(z => z !== a).map(z => { const d = pd(c, a, z); const x = on ? q(c, a, z, c.base_tons) : null; return `<li><a href="${routeUrl(a, z)}">${esc(a)} ← ${esc(z)}</a><small>${d ? n0(d.km) + ' كم' : ''}${x ? ' • ' + priceStr(x) : ''}</small></li>`; }).join('')}</ul></section>`).join('')}${cta()}`;
   return page(base, { title: `خطوط النقل الثقيل بين محافظات مصر — المسافات والأسعار | ${brandT()}`, desc: 'خطوط النقل الثقيل من القاهرة والإسكندرية والعين السخنة وبورسعيد ودمياط والعاشر من رمضان لكل محافظات مصر، بالمسافة والسعر الاسترشادي.', canon: '/routes', body, crumbs: [['خطوط النقل', '/routes']] });
 }
 function cityPage(base, a) {
-  const c = cfg(); const on = pricesOn(c); const rows = HUBS.filter(h => h !== a).map(h => { const d = PR.distance(c, h, a); const x = on ? q(c, h, a, c.base_tons) : null; return d ? `<tr><td><a href="${routeUrl(h, a)}">${esc(h)} ← ${esc(a)}</a></td><td>${n0(d.km)} كم</td>${on ? `<td>${priceStr(x)}</td>` : ''}</tr>` : ''; }).join('');
+  const c = cfg(); const on = pricesOn(c); const rows = HUBS.filter(h => h !== a).map(h => { const d = pd(c, h, a); const x = on ? q(c, h, a, c.base_tons) : null; return d ? `<tr><td><a href="${routeUrl(h, a)}">${esc(h)} ← ${esc(a)}</a></td><td>${n0(d.km)} كم</td>${on ? `<td>${priceStr(x)}</td>` : ''}</tr>` : ''; }).join('');
   const out = HUBS.includes(a) ? `<h2>من ${esc(a)} لكل المحافظات</h2><ul class="sx-grid">${places().filter(z => z !== a).map(z => `<li><a href="${routeUrl(a, z)}">${esc(a)} ← ${esc(z)}</a></li>`).join('')}</ul>` : '';
   const body = `<h1>نقل بضائع من وإلى ${esc(a)}</h1><p class="sx-lead">${ABOUT[a] ? esc(ABOUT[a]) + ' ' : ''}${esc(brand())} بتنقل البضائع من وإلى ${esc(a)} مع تتبع مباشر للشاحنة لحد التسليم.</p>
 <h2>المسافة${on ? ' والسعر' : ''} من المراكز الرئيسية إلى ${esc(a)}</h2><div class="sx-tw"><table><thead><tr><th scope="col">الخط</th><th scope="col">المسافة التقريبية</th>${on ? `<th scope="col">تريلا ${c.base_tons} طن</th>` : ''}</tr></thead><tbody>${rows}</tbody></table></div>${out}${cta()}`;
@@ -423,7 +424,7 @@ const CARGO = [
 const CARGO_BY = Object.fromEntries(CARGO.map(c => [c.s, c]));
 function cargoPage(base, g) {
   const c = cfg(); const on = pricesOn(c); const dests = ['القاهرة', 'الإسكندرية', 'أسيوط', 'المنيا', 'سوهاج', 'أسوان', 'المنصورة', 'العاشر من رمضان'];
-  const rows = []; for (const a of g.from.filter(x => HUBS.includes(x))) for (const z of dests) if (a !== z && rows.length < 8) { const d = PR.distance(c, a, z); const x = on ? q(c, a, z, c.base_tons) : null; if (d) rows.push(`<tr><td><a href="${routeUrl(a, z)}">${esc(a)} ← ${esc(z)}</a></td><td>${n0(d.km)} كم</td>${on ? `<td>${priceStr(x)}</td>` : ''}</tr>`); }
+  const rows = []; for (const a of g.from.filter(x => HUBS.includes(x))) for (const z of dests) if (a !== z && rows.length < 8) { const d = pd(c, a, z); const x = on ? q(c, a, z, c.base_tons) : null; if (d) rows.push(`<tr><td><a href="${routeUrl(a, z)}">${esc(a)} ← ${esc(z)}</a></td><td>${n0(d.km)} كم</td>${on ? `<td>${priceStr(x)}</td>` : ''}</tr>`); }
   const body = `<h1>${esc(g.n)} في مصر</h1><p class="sx-lead">${esc(g.d)} ${esc(brandT())} بتوفر الشاحنة المناسبة من شبكة موردين متراجعين، مع تتبع مباشر لحد التسليم وإثباته.</p>
 <h2>الشاحنات المناسبة لنقل ${esc(g.short)}</h2><ul class="sx-cards">${g.trucks.filter(k => T[k]).map(k => `<li><h3>${tl(k)}</h3><p>${esc(T[k].d)}</p></li>`).join('')}</ul>
 <h2>نصايح قبل التحميل</h2><ul>${g.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
@@ -454,7 +455,7 @@ function roadPage(base) {
   const c = cfg(); const on = pricesOn(c); const pairs = [['القاهرة', 'الإسكندرية'], ['العاشر من رمضان', 'القاهرة'], ['العين السخنة', 'القاهرة'], ['الإسكندرية', 'القاهرة'], ['القاهرة', 'أسوان'], ['العاشر من رمضان', 'الإسكندرية'], ['دمياط', 'القاهرة'], ['بورسعيد', 'العاشر من رمضان']];
   const faq = [['بتنقلوا بين أي محافظات؟', 'بين كل محافظات مصر: من الموانئ والمناطق الصناعية للقاهرة والدلتا والصعيد والبحر الأحمر وسيناء والوادي الجديد.'], ['أتابع شحنتي إزاي؟', 'الشاحنة بتظهر على الخريطة من موبايل السائق، والموقع بيتحدّث كل 20 ثانية لحد التسليم.']];
   const body = `<h1>النقل البري للبضائع في مصر</h1><p class="sx-lead">نقل بضائع بالتريلا والشاحنات بين كل محافظات مصر مع ${esc(brandT())}: سعر استرشادي من الحاسبة في ثواني، شاحنة وسائق متراجعين، وتتبع مباشر لحد التسليم.</p>
-<h2>خطوط مطلوبة</h2><div class="sx-tw"><table><thead><tr><th scope="col">الخط</th><th scope="col">المسافة التقريبية</th>${on ? `<th scope="col">تريلا ${c.base_tons} طن</th>` : ''}</tr></thead><tbody>${pairs.map(([a, z]) => { const d = PR.distance(c, a, z); const x = on ? q(c, a, z, c.base_tons) : null; return d ? `<tr><td><a href="${routeUrl(a, z)}">${esc(a)} ← ${esc(z)}</a></td><td>${n0(d.km)} كم</td>${on ? `<td>${priceStr(x)}</td>` : ''}</tr>` : ''; }).join('')}</tbody></table></div>
+<h2>خطوط مطلوبة</h2><div class="sx-tw"><table><thead><tr><th scope="col">الخط</th><th scope="col">المسافة التقريبية</th>${on ? `<th scope="col">تريلا ${c.base_tons} طن</th>` : ''}</tr></thead><tbody>${pairs.map(([a, z]) => { const d = pd(c, a, z); const x = on ? q(c, a, z, c.base_tons) : null; return d ? `<tr><td><a href="${routeUrl(a, z)}">${esc(a)} ← ${esc(z)}</a></td><td>${n0(d.km)} كم</td>${on ? `<td>${priceStr(x)}</td>` : ''}</tr>` : ''; }).join('')}</tbody></table></div>
 <p><a href="/routes">كل خطوط النقل</a> • <a href="/cities">المحافظات والمدن</a></p>
 <h2>حسب نوع الحمولة</h2><ul class="sx-grid">${CARGO.map(g => `<li><a href="/cargo/${g.s}">${esc(g.n)}</a></li>`).join('')}</ul>
 ${cta()}${faqHtml(faq)}`;
