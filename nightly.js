@@ -44,6 +44,49 @@ function alertState() { const r = row();
   if (r.verify_ok === 0) return { level: 'error', msg: 'اختبار الاسترجاع لـ' + TN + ' فشل: ' + (r.verify_note || '') };
   if (age == null) { const st = r.set_at ? (Date.now() - new Date(r.set_at).getTime()) / 36e5 : 0; return st > STALE_H ? { level: 'warn', msg: TN + ' متفعلة بس ما اشتغلتش ولا مرة.' } : null; }
   if (age > STALE_H) return { level: 'warn', msg: TN + ': آخر نسخة ناجحة من ' + Math.floor(age) + ' ساعة (أكتر من ' + STALE_H + ').' }; return null; }
+
+// 2026-12-17 (بلاغ main): نظام بيقول «عملت نسخة» وهو بيكتب صفر بايت. أي ملف .db في مجلدات النسخ
+// لازم يعدّي فحصين: الحجم > 0، و PRAGMA integrity_check = ok. اللي يسقط بيتكتب في اللوج + سجل التدقيق.
+// ملفات -wal / -shm مستثناة: صفر بايت فيها طبيعي بعد checkpoint.
+function auditPlainBackups(dirs) {
+  const list = Array.isArray(dirs) && dirs.length ? dirs : [
+    path.join(D.DATA_DIR, 'backups'),
+    path.join(require('node:os').homedir(), 'private-backups-diziel', 'db'),
+  ];
+  const out = { scanned: 0, bad: [], at: new Date().toISOString() };
+  const logf = path.join(D.DATA_DIR, 'backup-guard.log');
+  for (const dir of list) {
+    let names = [];
+    try { names = fs.readdirSync(dir).filter(f => /\.db$/i.test(f)); } catch (e) { continue; }
+    for (const n of names) {
+      const f = path.join(dir, n);
+      let st; try { st = fs.statSync(f); } catch (e) { continue; }
+      if (!st.isFile()) continue;
+      out.scanned++;
+      let why = null;
+      if (st.size === 0) why = 'حجم صفر بايت';
+      else {
+        let b = null;
+        try {
+          const { DatabaseSync } = require('node:sqlite');
+          b = new DatabaseSync(f, { readOnly: true });
+          const ic = b.prepare('PRAGMA integrity_check').get();
+          const v = ic && Object.values(ic)[0];
+          if (String(v) !== 'ok') why = 'integrity_check رجع: ' + String(v).slice(0, 80);
+        } catch (e) { why = 'تعذر الفحص: ' + String((e && e.message) || e).slice(0, 80); }
+        finally { try { if (b) b.close(); } catch (e) {} }
+      }
+      if (why) {
+        out.bad.push({ file: f, bytes: st.size, why });
+        const line = out.at + ' BAD_BACKUP ' + f + ' bytes=' + st.size + ' why=' + why;
+        try { fs.appendFileSync(logf, line + '\n', { mode: 0o600 }); } catch (e) {}
+        try { D.audit('النظام', 'backup_file_bad', 'settings', n, { file: f, bytes: st.size, why }); } catch (e) {}
+        try { console.error('[backup-guard] ' + line); } catch (e) {}
+      }
+    }
+  }
+  return out;
+}
 function why(e) {   // سبب الفشل بالعربي وبالخطوة المطلوبة (بلاغ المالك 51193236 عبر Main)
   const m = String((e && e.message) || e), c = e && e.code || '';
   if (/Unsupported state|authenticate data|bad decrypt/i.test(m)) return 'مفتاح السيرفر اتغيّر عن اللي اتشفرت بيه كلمة سر النسخة (غالبًا بعد إعادة نشر). الحل: افتح #/backup، اكتب كلمة سر النسخة تاني (نفسها) في قسم النسخة الليلية واضغط حفظ.';
@@ -204,6 +247,7 @@ function tick(src) {
   try { const _ir = cairo().day; if (imgDay !== _ir) { imgDay = _ir; const _o = imgRetention(); if (_o) D.audit('النظام', 'img_retention_run', 'attachments', String(_o.due || _o.deleted || 0), { dry_run: !!_o.dry_run, due: _o.due, due_mb: _o.due_mb, deleted: _o.deleted, freed_mb: _o.freed_mb, keep_days: _o.keep_days, mode: _o.mode }); } } catch (e) { try { D.audit('النظام', 'img_retention_error', 'attachments', 'tick', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
   // 2026-12-16: نسخة القاعدة المخدومة — مرة كل يوم، معزولة تمامًا عن نسخة التطبيق
   try { const _sd = cairo().day; if (servedDay !== _sd) { servedDay = _sd; const _o = servedDbCopy(); if (_o && _o.skipped) { D.audit('النظام', 'served_db_copy_skip', 'settings', _o.file, { day: _o.day }); } else { D.audit('النظام', 'served_db_copy', 'settings', _o.file, { integrity: _o.integrity, tables: _o.tables, operations: _o.operations, gz: _o.gz }); } } } catch (e) { try { D.audit('النظام', 'served_db_copy_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 200) }); } catch (e2) {} }
+  try { auditPlainBackups(); } catch (e) { try { D.audit('النظام', 'backup_guard_error', 'settings', 'nightly', { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) {} }   // حارس النسخ الفاضية
   try { D.db.prepare('UPDATE backup_auto SET last_tick_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
   try { const a = alertState(), cd = cairo().day; if (a && alertDay !== cd) { alertDay = cd; D.audit('النظام', 'backup_alert', 'settings', 'nightly', { level: a.level, msg: a.msg }); } } catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); }
   try { const _r0 = row(); require('./fullarch').maybeRun({ nightlyRunning: running, nightlyOkDay: _r0 && _r0.last_ok ? _r0.last_day : null, log: (a, d, x) => { try { D.audit('النظام', a, 'settings', d || 'fullarch', x || {}); } catch (e) {} } }); } catch (e) { try { D.audit('النظام', 'fullarch_hook_error', 'settings', 'fullarch', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }   // 2026-12-14: أرشيف كامل بعد نجاح الليلي — معزول تمامًا عن نسخة التطبيق
@@ -231,4 +275,4 @@ async function tickApi(req, res, send, readBody, ip) {   // endpoint الكرو�
   catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { src: 'cron', err: String(e && e.message || e).slice(0, 160) }); return send(res, 500, { error: 'تعذر فحص النسخة: ' + String(e && e.message || e).slice(0, 120) }); }
 }
 const password = () => { const r = row(); try { return r && r.pw_enc ? unseal(r.pw_enc) : null; } catch { return null; } };
-module.exports = { servedDbCopy, dzOpen, sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, password, info, setup, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
+module.exports = { auditPlainBackups, servedDbCopy, dzOpen, sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, password, info, setup, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
