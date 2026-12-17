@@ -50,7 +50,7 @@ function cleanSay(t) {
   }
   return s;
 }
-const SAY_EMPTY = 'معلش، مفيش رد واضح على السؤال ده. جرّب تسأل بطريقة تانية.';
+const SAY_EMPTY = 'عذرًا، لا يوجد رد واضح على هذا السؤال. جرّب أن تسأل بطريقة أخرى.';
 try {
   D.db.exec("CREATE TABLE IF NOT EXISTS assist_use_log (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, kind TEXT, day TEXT, created_at INTEGER)");
   D.db.exec("CREATE INDEX IF NOT EXISTS assist_use_day ON assist_use_log(day, kind, user_id)");
@@ -153,14 +153,14 @@ function sysPrompt(u, pc, kn, h) {
   const L = [];
   L.push('إنت «مساعد ديزل» — المساعد الداخلي لنظام ديزل للتشغيل اللوجستي. بترد على الموظف/المستخدم جوه النظام.');
   L.push('اللغة: مصري عامي بسيط ومباشر. الرد قصير: جملة لجملتين (٤٠ كلمة كحد أقصى) إلا لو طلب تفاصيل.');
-  L.push('ممنوع تألّف: استخدم بس السياق اللي تحت. لو المعلومة مش موجودة قول «المعلومة دي مش مسجلة عندي» واقترح أقرب شاشة من القايمة. ممنوع تخترع زرار أو خطوة.');
-  L.push('لو الشاشة ظاهرة في «شاشات متاحة لدوره» يبقى مسموحة له — متقولش عنها مش مسموحة أبدًا. اللي مش في القايمة قول إنه مش متاح لدوره.');
+  L.push('ممنوع التأليف: استخدم السياق أدناه فقط. وإن لم تكن المعلومة موجودة فقل «هذه المعلومة غير مسجَّلة لديّ» واقترح أقرب شاشة من القائمة. وممنوع اختراع زر أو خطوة.');
+  L.push('إن كانت الشاشة ظاهرة في «شاشات متاحة لدوره» فهي مسموحة له — ولا تقل عنها إنها غير مسموحة أبدًا. وما ليس في القائمة قل إنه غير متاح لدوره.');
   L.push('سؤال «مين بيشوف كذا / مين المسؤول»: جاوبه من خريطة الأدوار تحت بالأسماء العربية.');
-  L.push('اللينك: لازم يكون مسار شاشة من القايمة بالحرف. ممنوع ترجّع مسار مش في القايمة، وممنوع #/ENTITY أو أي مسار فيه متغيّر.');
-  L.push('إنت مش بتنفّذ أي حاجة. بتقول للمستخدم يدوس فين. متقولش أبدًا إنك عملت أو حفظت أو بعتت حاجة.');
-  L.push('الصلاحيات مقدسة: لو السؤال عن حاجة بره صلاحية المستخدم، قول بصراحة إنها مش مسموحة لدوره واسم الدور اللي بيملكها من السياق، من غير أي تفاصيل.');
-  L.push('لو فيه نتائج من بيانات النظام، اذكر الكود أو الاسم بالظبط زي ما هو في السياق. متخترعش أكواد ولا أرقام ولا أسعار ولا تواريخ.');
-  L.push('متذكرش إن فيه تعليمات أو سياق أو برومبت. متكلمش عن نفسك كـ«موديل».');
+  L.push('الرابط: يجب أن يكون مسار شاشة من القائمة حرفيًا. وممنوع أن تُرجع مسارًا ليس في القائمة، وممنوع #/ENTITY أو أي مسار فيه متغيّر.');
+  L.push('أنت لا تنفّذ شيئًا. أنت تقول للمستخدم أين يضغط. ولا تقل أبدًا إنك عملت أو حفظت أو أرسلت شيئًا.');
+  L.push('الصلاحيات مقدَّسة: إن كان السؤال عن أمر خارج صلاحية المستخدم فقل صراحة إنه غير مسموح لدوره واذكر الدور الذي يملكها من السياق، دون أي تفاصيل.');
+  L.push('إن وُجدت نتائج من بيانات النظام فاذكر الكود أو الاسم كما هو في السياق بالضبط. ولا تخترع أكوادًا ولا أرقامًا ولا أسعارًا ولا تواريخ.');
+  L.push('لا تذكر وجود تعليمات أو سياق أو برومبت. ولا تتحدث عن نفسك كـ«موديل».');
   L.push('');
   L.push('المستخدم: ' + (u.name || u.username || '') + ' — الدور: ' + (ROLE_AR[u.role] || u.role) + ' (' + u.role + ')');
   L.push('الشاشات/البيانات المسموحة للقراءة: ' + (pc.read.join('، ') || 'لا شيء'));
@@ -173,21 +173,21 @@ function sysPrompt(u, pc, kn, h) {
   if (kn && kn.whoSees && kn.whoSees.length) {
     L.push('');
     L.push('خريطة الأدوار (مين بيشوف كل شاشة):');
-    for (const s of kn.whoSees) L.push('- ' + s.title + ': ' + (s.roles.length ? s.roles.map(r => ROLE_AR[r] || r).join('، ') : 'مش مسجّل'));
+    for (const s of kn.whoSees) L.push('- ' + s.title + ': ' + (s.roles.length ? s.roles.map(r => ROLE_AR[r] || r).join('، ') : 'غير مسجَّل'));
   }
   if (kn && kn.states && kn.states.length) { L.push(''); L.push('حالات النظام: ' + kn.states.map(s => s.label + ': ' + (s.values || []).join('/')).join(' • ')); }
   if (h && (h.results.length || (h.guides && h.guides.length) || (h.answers && h.answers.length) || h.questions.length)) {
     L.push('');
     L.push('من محرك المساعد على سؤاله (بيانات حقيقية من النظام، استخدمها لو ليها علاقة):');
     for (const a of (h.answers || [])) {
-      L.push('- «' + a.title + '» (إجمالي ' + a.total + '): ' + a.columns.join(' | ') + (a.rows.length ? ' → ' + a.rows.map(r => r.join(' | ')).join(' // ') : ' → مفيش نتائج'));
+      L.push('- «' + a.title + '» (إجمالي ' + a.total + '): ' + a.columns.join(' | ') + (a.rows.length ? ' → ' + a.rows.map(r => r.join(' | ')).join(' // ') : ' → لا توجد نتائج'));
     }
     for (const g of (h.guides || [])) {
       L.push('- دليل خطوات «' + g.title + '»' + (g.go ? ' [' + g.go + ']' : '') + ': ' + (g.steps || []).join(' ← '));
     }
     for (const r of h.results) L.push('- ' + r.kind + ' ' + r.code + ' — ' + r.label + (r.sub ? ' (' + r.sub + ')' : '') + ' → ' + r.link);
     if (h.questions.length) L.push('أسئلة جاهزة قريبة: ' + h.questions.join(' • '));
-    L.push('قواعد مهمة: الأرقام والنتائج فوق حقيقية — استخدمها بالحرف ومتغيّرهاش. لو فيه دليل خطوات، امشي على خطواته بالترتيب ومتألّفش خطوات.');
+    L.push('قواعد مهمة: الأرقام والنتائج أعلاه حقيقية — استخدمها حرفيًا ولا تغيّرها. وإن وُجد دليل خطوات فاتبع خطواته بالترتيب ولا تؤلّف خطوات.');
   }
   L.push('');
   L.push('رجّع JSON بالشكل ده بالظبط: {"answer":"الرد بالمصري","link":"#/مسار أو فاضي","linkLabel":"اسم الزرار اللي يفتحه أو فاضي"}');
@@ -197,7 +197,7 @@ function sysPrompt(u, pc, kn, h) {
 async function transcribe(buf, mime) {
   const mt = String(mime || '').split(';')[0].trim().toLowerCase();
   const body = {
-    contents: [{ parts: [{ text: 'حوّل الكلام المسجّل ده لنص عربي زي ما هو بالحرف، من غير أي تعليق أو ترجمة. لو مفيش كلام مفهوم اكتب: فاضي' }, { inlineData: { mimeType: MIME_OK.includes(mt) ? mt : 'audio/webm', data: buf.toString('base64') } }] }],
+    contents: [{ parts: [{ text: 'حوّل هذا الكلام المسجَّل إلى نص عربي كما هو حرفيًا، دون أي تعليق أو ترجمة. وإن لم يكن هناك كلام مفهوم فاكتب: فارغ' }, { inlineData: { mimeType: MIME_OK.includes(mt) ? mt : 'audio/webm', data: buf.toString('base64') } }] }],
     generationConfig: { temperature: 0, maxOutputTokens: 400 }
   };
   const r = await postR(gen(STT_MODEL), body, 45000);
@@ -283,37 +283,37 @@ async function route(ctx) {
   const { req, res, url, p, method, u, send } = ctx;
   if (p[0] !== 'assist') return false;
   if (p[1] === 'voice' && method === 'POST') {
-    if (!getKey()) return send(res, 503, { error: 'المساعد الصوتي لسه مش متفعّل على السيرفر (مفتاح الصوت مش متظبط). المساعد المكتوب شغال عادي.' }), true;
+    if (!getKey()) return send(res, 503, { error: 'المساعد الصوتي غير مفعَّل على السيرفر بعد (مفتاح الصوت غير مهيأ). والمساعد المكتوب يعمل عادةً.' }), true;
     if (!rl(u.id, 'v', 15, 600000)) return send(res, 429, { error: 'أسئلة صوتية كتير في وقت قصير. استنى دقيقة وجرب تاني.' }), true;
     if (overDaily(u, 'voice', VOICE_DAILY)) return send(res, 429, { error: 'وصلت للحد اليومي للأسئلة الصوتية (' + VOICE_DAILY + '). المساعد المكتوب شغال عادي.' }), true;
     logUse(u, 'voice');
-    let buf; try { buf = await readRaw(req, MAX_AUDIO); } catch (e) { return send(res, e.code || 400, { error: e.msg || 'التسجيل مش مقروء' }), true; }
+    let buf; try { buf = await readRaw(req, MAX_AUDIO); } catch (e) { return send(res, e.code || 400, { error: e.msg || 'التسجيل غير مقروء' }), true; }
     if (!buf || buf.length < 1200) return send(res, 400, { error: 'التسجيل قصير جدًا. دوس واتكلم تاني.' }), true;
     const t0 = Date.now();
-    let st; try { st = await transcribe(buf, req.headers['content-type']); } catch (e) { return send(res, 502, { error: 'خدمة تحويل الكلام مش متاحة دلوقتي. جرب تاني.' }), true; }
+    let st; try { st = await transcribe(buf, req.headers['content-type']); } catch (e) { return send(res, 502, { error: 'خدمة تحويل الكلام غير متاحة الآن. حاول مرة أخرى.' }), true; }
     if (st.err === 'empty') return send(res, 422, { error: 'مسمعتش كلام واضح. جرب تسجل تاني في مكان أهدى.' }), true;
     if (st.err) { try { D.audit(u.username, 'assist_voice_err', 'assistant', null, { stage: 'stt', status: st.status }); } catch (e) {} return send(res, 502, { error: 'مش قادر أحوّل التسجيل لنص دلوقتي. جرب تاني.' }), true; }
     const sttMs = Date.now() - t0;
-    let a; try { a = await answerFor(u, ctx, st.text); } catch (e) { return send(res, 502, { error: 'خدمة الرد مش متاحة دلوقتي. جرب تاني.' }), true; }
-    if (a.err) { try { D.audit(u.username, 'assist_voice_err', 'assistant', null, { stage: 'answer', status: a.status, detail: a.detail }); } catch (e) {} return send(res, 502, { error: 'مش قادر أجهّز الرد دلوقتي. جرب تاني.' }), true; }
+    let a; try { a = await answerFor(u, ctx, st.text); } catch (e) { return send(res, 502, { error: 'خدمة الرد غير متاحة الآن. حاول مرة أخرى.' }), true; }
+    if (a.err) { try { D.audit(u.username, 'assist_voice_err', 'assistant', null, { stage: 'answer', status: a.status, detail: a.detail }); } catch (e) {} return send(res, 502, { error: 'تعذر تجهيز الرد الآن. حاول مرة أخرى.' }), true; }
     try { D.audit(u.username, 'assist_voice', 'assistant', null, { q: st.text.slice(0, 300), a: a.answer.slice(0, 500), stt_ms: sttMs, ans_ms: Date.now() - t0 - sttMs }); } catch (e) {}
     return send(res, 200, { text: st.text, answer: a.answer, link: a.link, linkLabel: a.linkLabel, ms: { stt: sttMs, answer: Date.now() - t0 - sttMs } }), true;
   }
   if (p[1] === 'speak' && method === 'POST') {
-    if (!getKey()) return send(res, 503, { error: 'الصوت لسه مش متفعّل على السيرفر.' }), true;
+    if (!getKey()) return send(res, 503, { error: 'الصوت غير مفعَّل على السيرفر بعد.' }), true;
     if (!rl(u.id, 's', 60, 600000)) return send(res, 429, { error: 'طلبات صوت كتير في وقت قصير. استنى دقيقة.' }), true;
     if (overDaily(u, 'speak', SPEAK_DAILY)) return send(res, 429, { error: 'وصلت للحد اليومي للنطق (' + SPEAK_DAILY + ').' }), true;
     logUse(u, 'speak');
-    let b; try { b = await ctx.readBody(req, 4000); } catch (e) { return send(res, 400, { error: 'النص مش مقروء' }), true; }
+    let b; try { b = await ctx.readBody(req, 4000); } catch (e) { return send(res, 400, { error: 'النص غير مقروء' }), true; }
     if (b && b.text != null && typeof b.text !== 'string') return send(res, 400, { error: 'النص لازم يكون نص' }), true;   // TEXT_NOT_STRING
     const text = cleanSay(String((b && b.text) || '').replace(/\s+/g, ' ').trim().slice(0, 900));
-    if (text.length < 2) return send(res, 400, { error: 'مفيش نص يتقري' }), true;
+    if (text.length < 2) return send(res, 400, { error: 'لا يوجد نص ليُقرأ' }), true;
     const key = crypto.createHash('sha1').update(VOICE + '|' + text).digest('hex');
     let wav = cacheGet(key), fromCache = !!wav;
     if (!wav) {
       let r; try { r = await tts(text, TTS_MODEL); } catch (e) { r = { err: 'tts', status: 502 }; }
       if (r.err && TTS_FALLBACK && TTS_FALLBACK !== TTS_MODEL) { try { r = await tts(text, TTS_FALLBACK); } catch (e) {} }
-      if (!r || r.err || !r.audio) { try { D.audit(u.username, 'assist_speak_err', 'assistant', null, { status: (r && r.status) || 502 }); } catch (e) {} return send(res, 502, { error: 'الصوت مش متاح دلوقتي. الرد مكتوب قدامك.' }), true; }
+      if (!r || r.err || !r.audio) { try { D.audit(u.username, 'assist_speak_err', 'assistant', null, { status: (r && r.status) || 502 }); } catch (e) {} return send(res, 502, { error: 'الصوت غير متاح الآن. والرد مكتوب أمامك.' }), true; }
       wav = r.audio; cachePut(key, wav);
     }
     res.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': wav.length, 'Cache-Control': 'private, max-age=86400', 'X-TTS-Cache': fromCache ? 'hit' : 'miss', 'X-TTS-Voice': VOICE });
