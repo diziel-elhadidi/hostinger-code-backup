@@ -8,6 +8,16 @@ const KINDS = { terms: 'شروط الاستخدام', privacy: 'سياسة ال�
 const AUD = { all: 'الكل', client: 'العملاء', supplier: 'الموردين والملاك', driver: 'السائقين', agent: 'الوكلاء', staff: 'الموظفين' };
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const ST = { draft: 'مسودة', published: 'منشور', superseded: 'نسخة قديمة' };
+// 2026-12-17 (قرار محمد): النص بيتبعت بلغتين منفصلتين — title_ar/title_en + body_ar/body_en، والتطبيق يختار بلغة الجهاز.
+let _cols = false;
+function ensureCols() {
+  if (_cols) return;
+  try {
+    const have = new Set(D.db.prepare('PRAGMA table_info(legal_docs)').all().map((r) => r.name));
+    for (const c of ['title_ar', 'title_en', 'body_ar', 'body_en']) if (!have.has(c)) D.db.exec('ALTER TABLE legal_docs ADD COLUMN ' + c + ' TEXT');
+    _cols = true;
+  } catch (e) { try { console.warn('legal ensureCols:', e && e.message); } catch (e2) {} }
+}
 
 function audienceOfUser(u) {
   if (u.role === 'driver') return 'driver'; if (u.role === 'agent') return 'agent';
@@ -22,8 +32,8 @@ function publishedFor(audience) {
   return out;
 }
 const requiredFor = (audience) => publishedFor(audience).filter(d => d.required);
-const brief = (d) => ({ id: d.id, kind: d.kind, kind_label: KINDS[d.kind], audience: d.audience, audience_label: AUD[d.audience], version: d.version, title: d.title, required: !!d.required, published_at: d.published_at });
-const full = (d) => Object.assign(brief(d), { body: d.body, status: d.status, status_label: ST[d.status], note: d.note || '', created_by: d.created_by, created_at: d.created_at, published_by: d.published_by || '' });
+const brief = (d) => ({ id: d.id, kind: d.kind, kind_label: KINDS[d.kind], audience: d.audience, audience_label: AUD[d.audience], version: d.version, title: d.title, title_ar: d.title_ar || d.title, title_en: d.title_en || null, required: !!d.required, published_at: d.published_at });
+const full = (d) => Object.assign(brief(d), { body: d.body, body_ar: d.body_ar || d.body, body_en: d.body_en || null, status: d.status, status_label: ST[d.status], note: d.note || '', created_by: d.created_by, created_at: d.created_at, published_by: d.published_by || '' });
 
 function record(user, docs, ip, via) {
   const ins = D.db.prepare('INSERT INTO legal_accept(user_id,username,doc_id,kind,version,at,ip,via) VALUES(?,?,?,?,?,?,?,?)');
@@ -58,13 +68,14 @@ function warnIfMissing() {
 // ---------- عام (من غير دخول): النص المنشور الحالي لنوع وجمهور ----------
 async function publicRoute({ res, p, method, url, send }) {
   if (p[0] !== 'legal' || method !== 'GET' || !p[1] || !KINDS[p[1]]) return false;
+  ensureCols();
   const aud = AUD[url && url.searchParams.get('audience')] ? url.searchParams.get('audience') : 'all'; const d = publishedFor(aud).find(x => x.kind === p[1]);
   if (!d) return send(res, 404, { error: 'النص ده لسه ما اتنشرش.' }), true;
-  return send(res, 200, { kind: d.kind, title: d.title, version: d.version, body: d.body, published_at: d.published_at }), true;
+  return send(res, 200, { kind: d.kind, title: d.title, title_ar: d.title_ar || d.title, title_en: d.title_en || null, version: d.version, body: d.body, body_ar: d.body_ar || d.body, body_en: d.body_en || null, published_at: d.published_at }), true;
 }
 // ---------- بعد الدخول ----------
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, ip }) {
-  if (p[0] !== 'legal') return false; const ok = (x) => (send(res, 200, x), true); const mgr = M.MANAGERS.includes(u.role);
+  if (p[0] !== 'legal') return false; ensureCols(); const ok = (x) => (send(res, 200, x), true); const mgr = M.MANAGERS.includes(u.role);
   if (method === 'GET' && p[1] === 'status') { const aud = audienceOfUser(u); return ok({ audience: aud, pending: pendingFor(u).map(brief), accepted: D.db.prepare('SELECT kind, version, at FROM legal_accept WHERE user_id=? ORDER BY id DESC').all(u.id) }); }
   if (method === 'POST' && p[1] === 'accept') {   // 2026-12-15 (قرار محمد): القبول مرة واحدة لكل النصوص الإجبارية اللي تخص جمهوره
     const b = await readBody(req); const need = pendingFor(u);
@@ -82,11 +93,11 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   if (method === 'POST' && !p[1]) {   // مسودة جديدة (نسخة تالية)
     if (!KINDS[b.kind]) throw bad('اختر نوع النص'); const aud = AUD[b.audience] ? b.audience : 'all'; const title = clip(b.title, 120) || KINDS[b.kind]; const body = clip(b.body, 60000); if (body.length < 20) throw bad('النص قصير جداً');
     const v = (D.db.prepare('SELECT MAX(version) m FROM legal_docs WHERE kind=? AND audience=?').get(b.kind, aud).m || 0) + 1;
-    const id = Number(D.db.prepare('INSERT INTO legal_docs(kind,audience,version,title,body,status,required,note,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)').run(b.kind, aud, v, title, body, 'draft', b.required === false ? 0 : 1, clip(b.note, 300) || null, u.username, D.now()).lastInsertRowid);
+    const id = Number(D.db.prepare('INSERT INTO legal_docs(kind,audience,version,title,title_ar,title_en,body,body_ar,body_en,status,required,note,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(b.kind, aud, v, title, clip(b.title_ar, 120) || title, clip(b.title_en, 120) || null, body, clip(b.body_ar, 60000) || body, clip(b.body_en, 60000) || null, 'draft', b.required === false ? 0 : 1, clip(b.note, 300) || null, u.username, D.now()).lastInsertRowid);
     D.audit(u.username, 'legal_draft', 'legal', b.kind + 'v' + v, { audience: aud }); return ok({ id, version: v });
   }
   const id = +p[1]; const d = D.db.prepare('SELECT * FROM legal_docs WHERE id=?').get(id); if (!d) throw nf('النص غير موجود');
-  if (method === 'PUT' && !p[2]) { if (d.status !== 'draft') throw bad('النسخة المنشورة ما بتتعدّلش. اعمل نسخة جديدة.'); const body = 'body' in b ? clip(b.body, 60000) : d.body; if (body.length < 20) throw bad('النص قصير جداً'); D.db.prepare('UPDATE legal_docs SET title=?, body=?, required=?, note=? WHERE id=?').run('title' in b ? clip(b.title, 120) || d.title : d.title, body, 'required' in b ? (b.required ? 1 : 0) : d.required, 'note' in b ? clip(b.note, 300) || null : d.note, id); D.audit(u.username, 'legal_edit', 'legal', d.kind + 'v' + d.version, {}); return ok({ ok: true }); }
+  if (method === 'PUT' && !p[2]) { if (d.status !== 'draft') throw bad('النسخة المنشورة ما بتتعدّلش. اعمل نسخة جديدة.'); const body = 'body' in b ? clip(b.body, 60000) : d.body; if (body.length < 20) throw bad('النص قصير جداً'); D.db.prepare('UPDATE legal_docs SET title=?, title_ar=?, title_en=?, body=?, body_ar=?, body_en=?, required=?, note=? WHERE id=?').run('title' in b ? clip(b.title, 120) || d.title : d.title, 'title_ar' in b ? clip(b.title_ar, 120) || d.title_ar || d.title : (d.title_ar || d.title), 'title_en' in b ? clip(b.title_en, 120) || null : (d.title_en || null), body, 'body_ar' in b ? clip(b.body_ar, 60000) || d.body_ar || body : (d.body_ar || body), 'body_en' in b ? clip(b.body_en, 60000) || null : (d.body_en || null), 'required' in b ? (b.required ? 1 : 0) : d.required, 'note' in b ? clip(b.note, 300) || null : d.note, id); D.audit(u.username, 'legal_edit', 'legal', d.kind + 'v' + d.version, {}); return ok({ ok: true }); }
   if (method === 'POST' && p[2] === 'publish') { if (d.status !== 'draft') throw bad('النسخة دي منشورة أو قديمة بالفعل.');
     D.tx(() => { D.db.prepare("UPDATE legal_docs SET status='superseded' WHERE kind=? AND audience=? AND status='published'").run(d.kind, d.audience); D.db.prepare("UPDATE legal_docs SET status='published', published_by=?, published_at=? WHERE id=?").run(u.username, D.now(), id); });
     D.audit(u.username, 'legal_publish', 'legal', d.kind + 'v' + d.version, { audience: d.audience }); return ok({ ok: true }); }
