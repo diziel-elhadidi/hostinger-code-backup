@@ -30,3 +30,5 @@ __pycache__/
 *.mp4
 # 2026-12-15 (قرار محمد): حزمة التطبيق المبنية 46 ميجا — أرتيفاكت نشر، مش كود. الجيت للكود.
 app-private/
+public/apps/
+ops/termsguard-report.txt
