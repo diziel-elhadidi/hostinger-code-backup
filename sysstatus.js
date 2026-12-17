@@ -46,15 +46,18 @@ function services() {
   return out;
 }
 
-function evidencePending() {
+function evidencePending() {   // 2026-12-17 (أمر main): عدّاد من audit_verdicts — ولو المزامنة فشلت أو ما اتعملتش بيقول «مش متاح»، مش رقم قديم.
   try {
     const has = D.db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name='audit_verdicts'").get().n;
-    if (!has) return { count: null, why: 'المصدر تاب أحكام التدقيق في Google Sheets — مش مربوط بقاعدة الداشبورد' };
-    const r = D.db.prepare("SELECT count(*) n FROM audit_verdicts WHERE verdict LIKE '%مبني%' AND evidence IS NULL").get();
-    return { count: r.n, why: null };
+    if (!has) return { count: null, why: 'المصدر تاب أحكام التدقيق — الجدول مش موجود في القاعدة' };
+    const st = D.db.prepare('SELECT last_ok_at, last_fail_at, rows FROM audit_sync WHERE id=1').get();
+    if (!st || !st.last_ok_at) return { count: null, why: 'مفيش مزامنة ناجحة للشيت لحد الآن' };
+    const failNewer = st.last_fail_at && String(st.last_fail_at) > String(st.last_ok_at);
+    const n = D.db.prepare("SELECT count(*) n FROM audit_verdicts WHERE (verdict LIKE '%مبني%' OR verdict IN ('مؤكد','مؤكد من قاعدة برود','مؤكد مش مطبق')) AND (shot_ref IS NULL OR trim(shot_ref)='')").get().n;
+    if (failNewer) return { count: null, why: 'آخر مزامنة فاشلة من ' + st.last_fail_at + ' — آخر نجاح ' + st.last_ok_at, stale: true, last_ok_at: st.last_ok_at };
+    return { count: n, why: null, last_ok_at: st.last_ok_at, rows: st.rows };
   } catch (e) { return { count: null, why: 'مش متاح: ' + String(e && e.message || e).slice(0, 100) }; }
 }
-
 function testBackup() {
   const dm = __dirname.match(/^(\/home\/[^/]+\/domains\/[^/]+)\//);
   const p = process.env.TEST_DATA_DIR || (dm ? path.join(dm[1], '..', 'test.diziel.app', 'ops-data') : '');
