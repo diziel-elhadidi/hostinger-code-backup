@@ -22,6 +22,10 @@ function ensure() {
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     channel TEXT NOT NULL, holder TEXT, bank TEXT, account_no TEXT, iban TEXT, address TEXT, note TEXT,
     active INTEGER NOT NULL DEFAULT 1, updated_by TEXT, updated_at TEXT)`);
+  // 2026-12-17 (بند 464): عمودين لتتبّع تغيّر الحساب البنكي — بوابة تأكيد المالك
+  try { const haveA = new Set(D.db.prepare("PRAGMA table_info('pay_transfer_accounts')").all().map((r) => r.name));
+    for (const [c, ty] of [['account_changed_at', 'TEXT'], ['account_no_prev', 'TEXT']]) if (!haveA.has(c)) D.db.exec('ALTER TABLE pay_transfer_accounts ADD COLUMN ' + c + ' ' + ty);
+  } catch (e) {}
   D.db.exec(`CREATE TABLE IF NOT EXISTS client_transfers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     operation TEXT NOT NULL, party TEXT NOT NULL, amount REAL NOT NULL, cur TEXT NOT NULL DEFAULT 'EGP',
@@ -188,6 +192,7 @@ function mine(partyCode) {
 // ---------- الحسابات ----------
 function queue(status) {
   up();
+  try { expireConfirms(); } catch (e) {}
   const st = status && status !== 'all' ? String(status) : PENDING;
   const rows = D.db.prepare('SELECT * FROM client_transfers WHERE status=? ORDER BY id ASC LIMIT 200').all(st);
   return rows.map((r) => {
@@ -216,6 +221,15 @@ function confirm(u, id, b, bad, nf, forbid) {
   if (!info) throw nf('الطلب غير موجود');
   const diff = r2(r.amount - info.due);
   if (Math.abs(diff) > EPS) throw bad('المبلغ مش مطابق للمستحق على الطلب: المستحق ' + info.due + ' ج.م والمبلغ اللي اتحوّل ' + r.amount + ' ج.م (الفرق ' + diff + '). راجع التحويل أو ارفضه بسبب مكتوب.');
+  // 2026-12-17 (بند 464 — الخيار ب): تأكيد المالك مطلوب فوق السقف أو على حساب بنكي جديد/متغيّر
+  { const gate = require('./ownerconfirm')({ db: D.db, audit: (uu, a, e, id, x) => D.audit(uu, a, e, id, x), roles: require('./moneyroles').APPROVE, settings: () => D.getSettings() || {}, now: () => D.now() });
+    const acc = (accounts() || []).find((x) => x.channel === r.channel) || null;
+    const v = gate.evaluate({ amount: r.amount, requester: r.created_by || null, account: acc ? { changedAt: acc.account_changed_at, accountNo: acc.account_no, lastUsedAccountNo: acc.account_no_prev } : null });
+    if (v.needed && !gate.isConfirmed('client_transfers', r.id)) {
+      gate.request({ entity: 'client_transfers', entityId: r.id, amount: r.amount, cur: r.cur, reason: v.reason, requester: u.username, isTest: null, party: r.party, operation: r.operation });
+      D.audit(u.username, 'client_transfer_hold', 'client_transfers', String(r.id), { amount: r.amount, reason: v.reason });
+      return { ok: false, status: r.status, need_confirm: true, reason: v.reason, msg: 'التحويل ده محتاج تأكيد المالك قبل ما يتحول لقيد. اتسجل طلب التأكيد.' };
+    } }
   const now = D.now();
   const today = String(now).slice(0, 10);
   let ledgerCode = null;
@@ -243,6 +257,7 @@ function reject(u, id, b, bad, nf) {
   const now = D.now();
   D.tx(() => {
     D.db.prepare('UPDATE client_transfers SET status=?,decided_by=?,decided_at=?,decision_note=? WHERE id=?').run(REJECTED, u.username, now, why, r.id);
+    try { D.db.prepare("DELETE FROM money_confirms WHERE entity='client_transfers' AND entity_id=?").run(String(r.id)); } catch (e) {}
     // المبلغ المحجوز على الرقم بيتحرر لأنه ما اتحصلش
     if (r.pay_number_id) {
       const n = D.db.prepare('SELECT * FROM pay_transfer_accounts WHERE id=?').get(Number(r.pay_number_id));
@@ -334,6 +349,27 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (u.role !== 'admin') throw forbid('فتح أو قفل القناة لمدير النظام بس');
     const b = await readBody(req);
     return send(res, 200, { enabled: setEnabled(u, b.enabled === true) }), true;
+  }
+  if (method === 'POST' && p[1] === 'transfers' && p[3] === 'cancel-confirm') {   // 2026-12-17: إلغاء طلب التأكيد المعلّق بمسار تدقيق (مش رفض التحويل)
+    const MR2 = require('./moneyroles'); const SC2 = require('./scope');
+    if (!(MR2.APPROVE.includes(u.role) || (SC2.moneyBoss && SC2.moneyBoss(u)))) throw forbid('إلغاء طلب التأكيد للأدوار المالية المعتمدة أو المالك');
+    const b3 = await readBody(req); const why3 = String((b3 && b3.reason) || '').trim().slice(0, 300);
+    if (why3.length < 5) throw bad('اكتب سبب الإلغاء (5 حروف على الأقل)');
+    const id3 = Number(p[2]); if (!id3) throw bad('حدد التحويل');
+    const del = D.db.prepare("DELETE FROM money_confirms WHERE entity='client_transfers' AND entity_id=?").run(String(id3));
+    if (!del.changes) throw nf('مفيش طلب تأكيد معلّق على التحويل ده');
+    D.audit(u.username, 'client_transfer_confirm_cancelled', 'client_transfers', String(id3), { reason: why3 });
+    return send(res, 200, { ok: true, cancelled: true }), true;
+  }
+  if (method === 'POST' && p[1] === 'transfers' && p[3] === 'confirm-approve') {   // 2026-12-17 (بند 464): المالك يأكّد، والقيد بيتكتب بالمسار العادي بعدها
+    const MR = require('./moneyroles'); const SC = require('./scope');
+    if (!(MR.APPROVE.includes(u.role) || (SC.moneyBoss && SC.moneyBoss(u)))) throw forbid('تأكيد المالك للحسابات المالية بس');
+    const b2 = await readBody(req); const id2 = Number(p[2]); if (!id2) throw bad('حدد التحويل');
+    const gate = require('./ownerconfirm')({ db: D.db, audit: (uu, a, e, id, x) => D.audit(uu, a, e, id, x), roles: MR.APPROVE, settings: () => D.getSettings() || {}, now: () => D.now() });
+    const res2 = gate.confirm({ entity: 'client_transfers', entityId: id2, user: u.username, role: u.role, note: b2 && b2.note });
+    if (!res2 || !res2.ok) throw forbid((res2 && res2.msg) || 'التأكيد مش مسموح');
+    D.audit(u.username, 'client_transfer_confirmed', 'client_transfers', String(id2), { note: (b2 && b2.note) || null });
+    return send(res, 200, { ok: true, confirmed: true }), true;
   }
   if (method === 'POST' && p[1] === 'transfers' && p[3] === 'confirm') {
     if (!ACC_ROLES.includes(u.role)) throw forbid('تأكيد التحويلات للحسابات بس');
