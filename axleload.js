@@ -130,7 +130,7 @@ function check(cfg, weight, limitOverride, tareTonsOverride) {
   let tareT = tareTonsOverride != null && Number(tareTonsOverride) > 0 ? Number(tareTonsOverride) : null;
   if (tareT == null) { try { const p = payloadFor(cfg); tareT = p && p.tare_tons != null ? Number(p.tare_tons) : null; } catch (e) { tareT = null; } }
   const base = { config: cfg.code, verified: !!cfg.verified, provisional: !cfg.verified, limit: limitT, cargo_tons: r2(cargoT), tare_tons: tareT == null ? null : r2(tareT) };
-  if (tareT == null) return Object.assign(base, { band: 'no_tare', gross_tons: null, fee_egp: 0, pct: null, msg: 'مفيش وزن فارغ للعربية — من غير الفارغ مش بنعرف الحمولة المسموحة. سجّل الوزن الفارغ.' });
+  if (tareT == null) return Object.assign(base, { band: 'no_tare', gross_tons: null, fee_egp: 0, pct: null, msg: 'لا يوجد وزن فارغ للشاحنة — وبدونه لا نعرف الحمولة المسموحة. سجّل الوزن الفارغ.' });
   const grossT = r2(tareT + cargoT);
   const a = assess(Math.round(grossT * 1000), Math.round(limitT * 1000));
   const msg = a.band === 'ok' ? 'داخل الحد القانوني (' + limitT + ' طن إجمالي، الحمولة المسموحة ' + r2(limitT - tareT) + ' طن)'
@@ -181,11 +181,11 @@ function gateWeigh(op, weight, me, bad) {
 }
 
 const RULES = [
-  'المحور المفرد الأمامي 7 طن، والخلفي 13 طن، بشرط 4 إطارات على كل منهما.',
-  'المزدوج الضيق 20 طن، بشرط 4 إطارات على كل محور، والمسافة بين المحورين أقل من 2 متر.',
-  'محور المقطورة الأمامي المفرد 13 طن، بشرط 4 إطارات.',
-  'المحور الواسع 13 طن للمحور الواحد، بشرط 4 إطارات على كل محور.',
-  'المحور الثلاثي الضيق 30 طن، بشرط 4 إطارات على كل محور.',
+  'المحور المفرد الأمامي ٧ أطنان، والخلفي ١٣ طنًا، بشرط ٤ إطارات على كل منهما.',
+  'المزدوج الضيق ٢٠ طنًا، بشرط ٤ إطارات على كل محور، والمسافة بين المحورين أقل من ٢ متر.',
+  'محور المقطورة الأمامي المفرد ١٣ طنًا، بشرط ٤ إطارات.',
+  'المحور الواسع ١٣ طنًا للمحور الواحد، بشرط ٤ إطارات على كل محور.',
+  'المحور الثلاثي الضيق ٣٠ طنًا، بشرط ٤ إطارات على كل محور.',
 ];
 
 // 2026-12-14: الوزن الفارغ تقدير من محمد (فرش 20 طن · قلاب 30 طن) لحد ما التوزيع الحقيقي يوصل
@@ -229,7 +229,7 @@ async function route(ctx) {
   const { p, method, u, send, forbid, res } = ctx;
   if (!p || p[0] !== 'axle-configs' || method !== 'GET' || !u) return false;
   const READ = ['admin', 'executive', 'data', 'operations', 'sales', 'accountant', 'reviewer'];
-  if (!READ.includes(u.role)) { forbid('الشاشة دي مش من صلاحيتك'); return true; }
+  if (!READ.includes(u.role)) { forbid('هذه الشاشة ليست من صلاحيتك'); return true; }
   send(res, 200, meta());
   return true;
 }

@@ -148,7 +148,7 @@ function route(ctx) {
       return send(res, 200, { ok: true });
     }), true;
   }
-  send(res, 405, { error: 'الطريقة مش مسموحة' }); return true;
+  send(res, 405, { error: 'الطريقة غير مسموحة' }); return true;
 }
 
 module.exports = { can, grant, revoke, list, effective, registry, route, ensure: migrateOnce, isOwner, CAPS_TABLE: 'caps' };

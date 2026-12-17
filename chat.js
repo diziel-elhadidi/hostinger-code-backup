@@ -21,7 +21,7 @@ const ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطر
 const LABEL_EN = { driver: 'Driver', client: 'Client', ops: 'Operations', sales: 'Sales', agent: 'Agent', system: 'System' };
 const LABEL = { driver: 'السائق', client: 'العميل', ops: 'الأوبريشن', sales: 'المبيعات', agent: 'الوكيل', system: 'النظام' };
 // أزرار الرد السريع (قرار Main 2026-12-08): نص بس — مش بتغيّر حالة الرحلة ولا بتسجل استلام. التسليم بإيد الأوبريشن.
-const QUICK = { driver: ['وصلت', 'مستني', 'تأخير'], client: ['استلمت الشحنة', 'فيه مشكلة'] };
+const QUICK = { driver: ['وصلت', 'مستني', 'تأخير'], client: ['استلمت الشحنة', 'توجد مشكلة'] };
 
 let _ready = false;
 function ensure() {
@@ -419,7 +419,7 @@ async function route(ctx) {
   if (p[1] === 'file' && p[2] && method === 'GET') {
     const f = D.db.prepare('SELECT * FROM trip_chat_files WHERE id=?').get(+p[2]);
     if (!f) throw nf('الصورة غير موجودة');
-    if (!access(u, f.op)) throw forbid('مالكش صلاحية على الصورة دي');
+    if (!access(u, f.op)) throw forbid('ليس لك صلاحية على هذه الصورة');
     const orig = url.searchParams.get('orig') === '1';
     const file = orig || !f.thumb ? f.stored : f.thumb;
     const nm = orig ? ('photo' + (path.extname(f.stored) || '.jpg')) : 'photo.jpg';

@@ -46,7 +46,7 @@ function list({ side, code, truck, from, to }) {
   return rows.map(e => entryView(e, side, code));
 }
 function add({ side, code, body, bad, nf }) {
-  const mine = new Set(trucksOf(side, code).map(t => t.code)); const truck = clip(body.truck, 20); if (!mine.has(truck)) throw nf('العربية دي مش على حسابك');
+  const mine = new Set(trucksOf(side, code).map(t => t.code)); const truck = clip(body.truck, 20); if (!mine.has(truck)) throw nf('هذه الشاحنة ليست على حسابك');
   const kind = body.kind === 'income' ? 'income' : body.kind === 'expense' ? 'expense' : null; if (!kind) throw bad('اختر مصروف أو إيراد');
   const category = clip(body.category, 40); if (!cats(kind).includes(category)) throw bad('اختر البند من القايمة');
   const amount = +body.amount; if (!(amount > 0 && amount < 1e9)) throw bad('المبلغ لازم يكون أكبر من صفر'); const date = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date || '')) ? body.date : K.todayISO();
