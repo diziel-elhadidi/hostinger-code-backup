@@ -1,0 +1,41 @@
+#!/bin/bash
+# بوابة عقود البنود المقفولة: فحص إن أي بند اتقفل وأكدنا دليله فعليًا لسه موجود في الشجرة
+# قبل أي push على prod-master-20261217. لو أي فحص فشل، الاسكريبت بيطلع exit code != 0
+# ويطبع "GATE: FAIL"، وده معناه: متدفعش.
+set -u
+cd "$(dirname "$0")"
+FAIL=0
+check() {
+  local desc="$1" expect="$2" actual="$3"
+  if [ "$actual" -eq "$expect" ]; then
+    echo "  OK   $desc ($actual)"
+  else
+    echo "  FAIL $desc (متوقع $expect، لقيت $actual)"
+    FAIL=1
+  fi
+}
+
+echo "== بوابة عقود البنود المقفولة =="
+check "بند 449: casual_leave_cap في server.js (KNOWN array + handler)" 2 "$(grep -c "casual_leave_cap" server.js)"
+check "بند 449: hr.js casualLeaveCap()" 1 "$(grep -c "const casualLeaveCap" hr.js)"
+check "بند 449: public/app.js clCap field" 1 "$(grep -c "clCap = h('input'" public/app.js)"
+check "بند 452: PH-04 POD gate (2 مكان في server.js)" 2 "$(grep -c "PH-04" server.js)"
+check "بند 18: REQ-1161 في compute.js" 1 "$(grep -c "REQ-1161" compute.js)"
+check "بند 18: REQ-1161 في meta.js" 1 "$(grep -c "REQ-1161" meta.js)"
+check "بند 450/464: ownerconfirm.js موجود" 1 "$([ -f ownerconfirm.js ] && echo 1 || echo 0)"
+check "بند 450/464: moneyconfirm.js threshold:50000" 1 "$(grep -c "threshold: 50000" moneyconfirm.js)"
+check "بند 450/464: paytransfer.js CONFIRM_HOURS/expireConfirms" 1 "$([ "$(grep -c "CONFIRM_HOURS\|expireConfirms" paytransfer.js)" -ge 1 ] && echo 1 || echo 0)"
+check "بند 432: bkkeypair.js موجود" 1 "$([ -f bkkeypair.js ] && echo 1 || echo 0)"
+check "بند 432: keypair_generate في server.js" 1 "$(grep -c "keypair_generate" server.js)"
+check "بند 432: landing-pw.js موجود" 1 "$([ -f landing-pw.js ] && echo 1 || echo 0)"
+check "بند 433: fintestkey.js موجود" 1 "$([ -f fintestkey.js ] && echo 1 || echo 0)"
+check "بند 433: fintestkey في server.js (meta+route+cachekey)" 1 "$([ "$(grep -c "fintestkey" server.js)" -ge 3 ] && echo 1 || echo 0)"
+
+echo
+echo "== node -c على كل الملفات المعدّلة/الجديدة =="
+for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js; do
+  if node -c "$f" >/dev/null 2>&1; then echo "  OK   node -c $f"; else echo "  FAIL node -c $f"; FAIL=1; fi
+done
+
+echo
+if [ "$FAIL" -eq 0 ]; then echo "GATE: PASS"; exit 0; else echo "GATE: FAIL"; exit 1; fi
