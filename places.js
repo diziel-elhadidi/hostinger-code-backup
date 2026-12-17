@@ -215,13 +215,19 @@ async function route(ctx) {
     const g = await require('./geo').roadKm(+pa.lat, +pa.lng, +pb.lat, +pb.lng);
     if (!g || !(+g.km > 0)) throw bad('محرك التوجيه مش راجع مسافة للنقطتين دلوقتي. سجّل المسافة يدويًا.');   // بند 85: الخط المستقيم مقبول
     const KIND = (g.kind === 'road') ? 'road' : 'straight';
+    // بند 85 (قرار محمد 2026-12-17): مفيش خصم بسبب فرق الطريق — الفرق سطر معلومة على النقلة وخلاص، مفيش فلوس بتتغير.
+    const SKM = (g.straight_km != null && +g.straight_km > 0) ? Math.round(+g.straight_km * 10) / 10 : null;
+    const DIFF = (KIND === 'straight' && SKM != null) ? Math.round((+g.km - SKM) * 10) / 10 : null;
+    const NOTE = KIND === 'straight'
+      ? ('مسافة خط مستقيم مقبولة ' + (+g.km) + ' كم' + (SKM != null ? ' · الخط المستقيم الخام ' + SKM + ' كم · الفرق ' + DIFF + ' كم مسجّل للمعلومة' : ' — مفيش مسافة طريق للمقارنة') + ' — مفيش خصم ولا تعديل سعر.')
+      : null;
     D.tx(() => {
       D.db.prepare('INSERT INTO place_distances(a_code,b_code,km,source,computed_at) VALUES(?,?,?,?,?) ON CONFLICT(a_code,b_code) DO UPDATE SET km=excluded.km, source=excluded.source, computed_at=excluded.computed_at').run(a, b, +g.km, 'osrm', D.now());
-      D.db.prepare('UPDATE operations SET distance_km=?, distance_kind=?, updated_at=? WHERE code=?').run(+g.km, KIND, D.now(), code);   // بند 85: النوع بيتسجل
-      D.audit(u.username, 'op_distance_' + KIND, 'operations', code, { km: +g.km, kind: KIND, from: a, to: b });
+      D.db.prepare('UPDATE operations SET distance_km=?, distance_kind=?, distance_note=?, updated_at=? WHERE code=?').run(+g.km, KIND, NOTE, D.now(), code);   // بند 85: النوع وسطر الفرق بيتسجلوا
+      D.audit(u.username, 'op_distance_' + KIND, 'operations', code, { km: +g.km, kind: KIND, straight_km: SKM, diff_km: DIFF, from: a, to: b });
     });
     D.bump();
-    return send(res, 200, { ok: true, km: +g.km, source: KIND, straight: KIND === 'straight' }), true;
+    return send(res, 200, { ok: true, km: +g.km, source: KIND, straight: KIND === 'straight', straight_km: SKM, diff_km: DIFF, note: NOTE }), true;
   }
   if (method === 'POST' && !p[1]) {   // إضافة مكان
     if (!canWrite(u)) throw forbid('إضافة الأماكن للتشغيل والإدارة');
