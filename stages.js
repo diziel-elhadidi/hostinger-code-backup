@@ -12,7 +12,7 @@ const PREV = { 4: 3, 5: 4, 6: 5, 7: 3, 8: 7, 9: 8, 10: 8, 11: 10, 12: 11, 13: 12
 const OFFICE = ['admin', 'executive', 'operations'];
 const OFFICE_STAGES = [2, 4, 5, 6, 7, 11, 12];       // اللي المكتب يسجّله (معاينة أو بأثر رجعي بسبب)
 const STATUS_OF = { 8: 'تم التحميل', 10: 'في الطريق', 13: 'تم التسليم' };   // المرحلة ← الحالة
-const STATUS_STAGE = { 'جاري التنفيذ': 3, 'تم التحميل': 8, 'في الطريق': 10, 'تم التسليم': 13, 'مقفلة مالياً': 13 };   // الحالة ← أقل مرحلة مقابلة (الـfallback)
+const STATUS_STAGE = { 'جاري التنفيذ': 3, 'تم التحميل': 8,'في الطريق': 11, 'تم التسليم': 13, 'مقفلة مالياً': 13 };   // الحالة ← أقل مرحلة مقابلة (الـfallback)
 const OFFLINE_MS = 3600e3;
 D.db.exec(`CREATE TABLE IF NOT EXISTS op_stage_events(id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, stage INTEGER NOT NULL, event_at TEXT NOT NULL, recorded_at TEXT NOT NULL, by_user TEXT, by_role TEXT, reason TEXT, approx INTEGER DEFAULT 0, lat REAL, lng REAL, void INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS op_stage_events_op ON op_stage_events(op, stage);`);

@@ -157,7 +157,7 @@ async function route(ctx) {
   const paid = money ? r2(payments.reduce((t, r) => t + (+r.net || 0), 0)) : null;
   return send(res, 200, {
     at: D.now(), money, preview,
-    party: { code: x.p.code, name: x.p.name, type: x.p.type || '' },
+    party: { code: x.p.code, name: x.p.name, name_en: (x.p.name_en || x.p.name || ''), type: x.p.type || '' },
     summary: {
       trips: trips.length, active, delivered, bols: trips.filter((t) => t.bol).length, docs: docs.length,
       payments: payments.length, invoiced: due, paid, balance: money ? r2((due || 0) - (paid || 0)) : null,
