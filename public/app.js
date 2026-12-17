@@ -310,6 +310,8 @@ function bidiNums(root) {
   }
 }
 // بند 1159: الأرقام والتواريخ بلغة الواجهة — عربي = أرقام عربية، إنجليزي = لاتينية
+// بند 44: نص واحد لرسالة إن الجهاز مش بيدعم تحديد الموقع — كل الشاشات بتقرا من هنا
+const GEO_NOSUPPORT = 'الجهاز أو المتصفح ده مش بيدعم تحديد الموقع. افتح النظام من الموبايل أو من متصفح تاني.';
 const dzLang = () => (typeof L10N !== 'undefined' && L10N && L10N.lang === 'en' ? 'en' : 'ar');
 const dzLoc = () => (dzLang() === 'en' ? 'en-US' : 'ar-EG');
 const dzDigits = (v) => (dzLang() === 'en' ? String(v == null ? '' : v) : String(v == null ? '' : v).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]));
@@ -983,7 +985,7 @@ function legalGate(pending) {
 function geoNow() {
   return new Promise((ok) => {
     try {
-      if (!navigator.geolocation) return ok({ error: 'المتصفح ده مش بيدعم تحديد الموقع.' });
+      if (!navigator.geolocation) return ok({ error: GEO_NOSUPPORT });
       navigator.geolocation.getCurrentPosition(
         (pos) => ok({ lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy != null ? Math.round(pos.coords.accuracy) : null }),
         (err) => ok({ error: err && err.code === 1 ? 'لازم تسمح للمتصفح بالوصول لموقعك عشان تشارك.' : 'مقدرناش نجيب موقعك دلوقتي.' }),
@@ -3220,7 +3222,7 @@ const hrCard = (n, l, cls) => h('div', { class: 'card' + (cls ? ' ' + cls : '') 
 const thd = (cols) => h('thead', {}, h('tr', {}, cols.filter(x => x != null).map(x => h('th', {}, x))));
 const money2 = (v) => fmtNum(v, Number.isInteger(+v) ? 0 : 2);
 function getPos() {
-  return new Promise((ok, no) => { if (!navigator.geolocation) return no(new Error('هذا المتصفح لا يدعم تحديد الموقع. افتح النظام من الموبايل أو من متصفح آخر.'));
+  return new Promise((ok, no) => { if (!navigator.geolocation) return no(new Error(GEO_NOSUPPORT));
     navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0) }), (e) => no(new Error(e.code === 1 ? 'لازم تسمح للنظام يعرف موقعك (اللوكيشن) عشان يسجّل الحضور والانصراف. فعّله من إعدادات المتصفح وجرّب تاني.' : 'تعذر تحديد موقعك. اتأكد إن اللوكيشن شغال وجرّب تاني.')), { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }); });
 }
 async function hrMeLoad(force) { if (!force && S.hrMe && S.hrMe._who === S.meta.user.username && Date.now() - S.hrMe._at < 60000) return S.hrMe; const me = await api('hr/me'); me._at = Date.now(); me._who = S.meta.user.username; S.hrMe = me; return me; }
@@ -8593,7 +8595,7 @@ async function pickPoint(title, cur, done) {   // 2026-12-07 (محمد): بحث 
   } }, 'تأكيد النقطة');
   const gps = h('button', { type: 'button', class: 'btn ghost', onclick: () => {
     const gerr = (m) => { info.className = 'dz-pick-info err'; info.textContent = m; };
-    if (!navigator.geolocation) { gerr('مقدرناش نجيب موقعك: الجهاز مش بيدعم تحديد الموقع. حرّك الخريطة.'); return; }
+    if (!navigator.geolocation) { gerr(GEO_NOSUPPORT + ' حرّك الخريطة يدويًا.'); return; }
     info.className = 'dz-pick-info muted'; info.textContent = 'بنحدد موقعك…';
     navigator.geolocation.getCurrentPosition((p) => { touched = true; map.setView([p.coords.latitude, p.coords.longitude], 15); setPt(p.coords.latitude, p.coords.longitude); }, (e) => gerr(e && e.code === 1 ? 'مقدرناش نجيب موقعك: الإذن مرفوض. حرّك الخريطة.' : 'مقدرناش نجيب موقعك. حرّك الخريطة.'), { enableHighAccuracy: true, timeout: 10000 });
   } }, 'موقعي الحالي');
@@ -10206,7 +10208,7 @@ const drvMem = { get: () => { try { return localStorage.getItem('drv-share') || 
 function drvState(cls, txt, last) { const el = $('#drv-state'); if (!el) return; el.className = 'drv-state ' + cls; $('#drv-stxt').textContent = tr(txt); if (last != null) $('#drv-last').textContent = tr(last); }
 async function drvLock() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') { DRV.wake = await navigator.wakeLock.request('screen'); DRV.wake.addEventListener('release', () => { DRV.wake = null; }); } } catch {} }
 function drvStart() {
-  if (DRV.sharing || !DRV.home || !DRV.home.current) return; if (!('geolocation' in navigator)) { toast('الموبايل ده مش بيدعم تحديد الموقع من المتصفح', true); return; }
+  if (DRV.sharing || !DRV.home || !DRV.home.current) return; if (!('geolocation' in navigator)) { toast(GEO_NOSUPPORT, true); return; }
   DRV.sharing = true; DRV.code = DRV.home.current.code; drvMem.set(DRV.code); drawDriver(); drvState('warn', 'جاري تحديد موقعك…');
   DRV.watch = navigator.geolocation.watchPosition((p) => { const c = p.coords; DRV.latest = { lat: c.latitude, lng: c.longitude, acc: c.accuracy, speed: c.speed, t: Date.now() }; drvFlush(); },
     (e) => { if (e.code === 1) { drvStop(false); toast('الموقع مش مسموح للتطبيق. اسمح بالموقع من إعدادات الموبايل وجرّب تاني.', true); } else if (e.code === 2) drvState('bad', 'الموقع (GPS) مقفول. شغّله من إعدادات الموبايل.'); else drvState('warn', 'جاري البحث عن إشارة الموقع…'); },
