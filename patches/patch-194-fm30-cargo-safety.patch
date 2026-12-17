@@ -1,0 +1,62 @@
+diff --git a/cargo.js b/cargo.js
+index aeb66f1..34dfd3e 100644
+--- a/cargo.js
++++ b/cargo.js
+@@ -5,6 +5,23 @@
+ //   - GET /api/catalog عام (قراءة بس، من غير أي بيانات داخلية) لصفحة الهبوط.
+ const D = require('./db');
+ try { D.db.exec('CREATE TABLE IF NOT EXISTS cargo_trucks (cargo TEXT NOT NULL, truck TEXT NOT NULL, PRIMARY KEY(cargo,truck))'); } catch (e) {}
++// بند 194 (ميزة FM-30): قواعد سلامة لكل نوع بضاعة — عمود نصي قابل للتعديل من شاشة الأدمن نفسها
++// (زي descr بالظبط)، بيتعرض مع نوع البضاعة في كل مكان بيتقرا منه (طلب جديد، عرض سعر، تطبيق السواق).
++try { if (!D.db.prepare('PRAGMA table_info(cargo_types)').all().some((c) => c.name === 'safety_rules')) D.db.exec('ALTER TABLE cargo_types ADD COLUMN safety_rules TEXT'); } catch (e) {}
++// تعبئة أولية لأنواع البضاعة الخطرة/الحساسة المعروفة — مرة واحدة وبس لو العمود لسه فاضي
++// (محدش هيدهس تعديل الأدمن لو كتب نص مختلف بعد كده).
++const SEED_SAFETY = {
++  HAZMAT: 'إلزامي: ورقة بيانات السلامة (MSDS)، تصريح نقل مواد خطرة ساري، معدات إطفاء وامتصاص انسكاب على العربية، تدريب السواق على ADR.',
++  CHILLED: 'التحقق من حرارة التبريد قبل التحميل وتسجيلها، وعدم فصل وحدة التبريد أثناء النقل.',
++  FROZEN: 'التحقق من حرارة التجميد قبل التحميل وتسجيلها، وعدم فصل وحدة التبريد أثناء النقل.',
++  LIQUIDCHEM: 'ورقة بيانات السلامة (MSDS)، فحص تسريب الصهريج قبل الرحلة، معدات امتصاص انسكاب.',
++};
++function seedSafetyIfMissing() {
++  for (const [code, rule] of Object.entries(SEED_SAFETY)) {
++    try { D.db.prepare("UPDATE cargo_types SET safety_rules=? WHERE code=? AND (safety_rules IS NULL OR TRIM(safety_rules)='')").run(rule, code); } catch (e) {}
++  }
++}
++try { seedSafetyIfMissing(); } catch (e) {}
+ 
+ const READ = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'];
+ const WRITE = ['admin', 'executive', 'operations'];
+@@ -83,7 +100,7 @@ async function route(ctx) {
+   if (!READ.includes(u.role)) throw forbid('أنواع البضاعة للقراءة للموظفين');
+   if (method === 'GET' && p[1] === 'active') {   // للقوايم الجديدة بس: المفعّل فقط (الموقوف بيفضل في الشحنات القديمة)
+     const m = mapOf(); const mt = truckMap();
+-    return send(res, 200, { cargo: cargoList(false).map(c => ({ code: c.code, name_ar: c.name_ar, name_en: c.name_en, trailers: m[c.code] || [], trucks: mt[c.code] || [] })), trailers: trailerList(false).map(t => ({ code: t.code, name_ar: t.name_ar })) }), true;
++    return send(res, 200, { cargo: cargoList(false).map(c => ({ code: c.code, name_ar: c.name_ar, name_en: c.name_en, safety_rules: c.safety_rules || null, trailers: m[c.code] || [], trucks: mt[c.code] || [] })), trailers: trailerList(false).map(t => ({ code: t.code, name_ar: t.name_ar })) }), true;
+   }
+   if (method === 'GET' && !p[1]) {
+     const m = mapOf(); const mt = truckMap();
+@@ -95,8 +112,9 @@ async function route(ctx) {
+     const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 20) || ('C' + Date.now().toString().slice(-6));
+     const ar = String(body.name_ar || '').trim().slice(0, 80); if (!ar) throw bad('الاسم بالعربي مطلوب');
+     const ex = D.db.prepare('SELECT * FROM cargo_types WHERE code=?').get(code);
+-    if (ex) D.db.prepare('UPDATE cargo_types SET name_ar=?, name_en=?, descr=?, active=?, sort=? WHERE code=?').run(ar, String(body.name_en || '').slice(0, 80), String(body.descr || '').slice(0, 200), body.active === false ? 0 : 1, +body.sort || ex.sort || 0, code);
+-    else D.db.prepare('INSERT INTO cargo_types (code,name_ar,name_en,descr,active,sort) VALUES (?,?,?,?,?,?)').run(code, ar, String(body.name_en || '').slice(0, 80), String(body.descr || '').slice(0, 200), body.active === false ? 0 : 1, +body.sort || 0);
++    const safety = String(body.safety_rules || '').trim().slice(0, 500) || null;   // بند 194 (FM-30): قواعد سلامة قابلة للتعديل من نفس الشاشة
++    if (ex) D.db.prepare('UPDATE cargo_types SET name_ar=?, name_en=?, descr=?, active=?, sort=?, safety_rules=? WHERE code=?').run(ar, String(body.name_en || '').slice(0, 80), String(body.descr || '').slice(0, 200), body.active === false ? 0 : 1, +body.sort || ex.sort || 0, safety != null ? safety : (ex.safety_rules || null), code);
++    else D.db.prepare('INSERT INTO cargo_types (code,name_ar,name_en,descr,active,sort,safety_rules) VALUES (?,?,?,?,?,?,?)').run(code, ar, String(body.name_en || '').slice(0, 80), String(body.descr || '').slice(0, 200), body.active === false ? 0 : 1, +body.sort || 0, safety);
+     if (Array.isArray(body.trailers)) { D.db.prepare('DELETE FROM cargo_trailers WHERE cargo=?').run(code); for (const t of body.trailers) D.db.prepare('INSERT OR IGNORE INTO cargo_trailers (cargo,trailer) VALUES (?,?)').run(code, String(t)); }
+     if (Array.isArray(body.trucks)) {   // المركبات المطابقة: أنواع الشاحنات من إعدادات النظام
+       const allowed = new Set(D.getSettings().lists.truck_types || []); D.db.prepare('DELETE FROM cargo_trucks WHERE cargo=?').run(code);
+diff --git a/portal.js b/portal.js
+index baca40c..5ff94f8 100644
+--- a/portal.js
++++ b/portal.js
+@@ -547,7 +547,7 @@ function home(u) {
+   if (kind === 'supplier' && perms.quote) { out.quotes = require('./quotes').forSupplier(c, p.code, true); out.summary.quotes_open = out.quotes.filter(q => q.status === 'بانتظار الرد' && q.open).length; }
+   if ((kind === 'supplier' || kind === 'owner') && !perms.fleet) out.lists = { truck_types_i18n: truckTypesI18n((S.lists && S.lists.truck_types) || M.DEFAULT_LISTS.tru), truck_types: (S.lists && S.lists.truck_types) || M.DEFAULT_LISTS.truck_types };   // 2026-12-09: الأنواع توصل حتى بدون صلاحية أسطول، عشان الشاشة توضح السبب بدل قايمة فاضية
+   if ((kind === 'supplier' || kind === 'owner') && perms.fleet) out.lists = { truck_types_i18n: truckTypesI18n(S.lists.truck_types), truck_types: S.lists.truck_types, brands: S.lists.brands, license_classes: S.lists.license_classes, std_body: S.lists.std_body || M.DEFAULT_LISTS.std_body, trailer_types: S.lists.trailer_types || M.DEFAULT_LISTS.trailer_types };
+-  if (kind === 'client') out.lists = { truck_types_i18n: truckTypesI18n((S.lists && S.lists.truck_types) || []), truck_types: (S.lists && S.lists.truck_types) || [], truck_type_specs: M.truckSpecs(S.lists), transport_types: (S.lists && S.lists.transport_types) || M.DEFAULT_LISTS.transport_types || [], payment_methods: payMethodsFor(u), calc_units: M.CALCS, dropdowns: uiLists(), cargo_types: D.db.prepare('SELECT code,name_ar AS name FROM cargo_types WHERE active=1 ORDER BY sort, code').all(), cargo_safety: (() => { try { return D.db.prepare('SELECT code,name_ar AS name FROM cargo_safety WHERE active=1 ORDER BY sort, code').all(); } catch (e) { return []; } })() };   // 2026-12-06: أنواع النقل وطرق الدفع — والدفع حسب صلاحية الحساب (قرار محمد)
++  if (kind === 'client') out.lists = { truck_types_i18n: truckTypesI18n((S.lists && S.lists.truck_types) || []), truck_types: (S.lists && S.lists.truck_types) || [], truck_type_specs: M.truckSpecs(S.lists), transport_types: (S.lists && S.lists.transport_types) || M.DEFAULT_LISTS.transport_types || [], payment_methods: payMethodsFor(u), calc_units: M.CALCS, dropdowns: uiLists(), cargo_types: /* بند 194 (FM-30): قواعد السلامة بتوصل للعميل مع نوع البضاعة نفسه */ D.db.prepare('SELECT code,name_ar AS name,safety_rules FROM cargo_types WHERE active=1 ORDER BY sort, code').all(), cargo_safety: (() => { try { return D.db.prepare('SELECT code,name_ar AS name FROM cargo_safety WHERE active=1 ORDER BY sort, code').all(); } catch (e) { return []; } })() };   // 2026-12-06: أنواع النقل وطرق الدفع — والدفع حسب صلاحية الحساب (قرار محمد)
+   if (kind === 'client') { const _lp = Number(String(S.late_penalty_pct || '').replace('%','')) || null, _ep = Number(String(S.easykash_pct || '').replace('%','')) || null; out.pay_cfg = { late_penalty_pct: _lp, easykash_pct: _ep }; }   // 2026-12-07 (74450760): النسب من الإعدادات
+   if (kind === 'client') { let up = {}; try { up = u.prefs ? JSON.parse(u.prefs) : {}; } catch (e) { up = {}; } const okPm = payMethodsFor(u); out.pay_method = (up.pay_method && okPm.includes(up.pay_method)) ? up.pay_method : null; }   // 2026-12-06: الطريقة المحفوظة بس لو لسه مسموحة للحساب
+   if (kind === 'client') out.requests = c.R.offers.filter(f => f.client === p.code && (!K.TEST_FLAG(f) || (D.isTestEnv() && K.TEST_FLAG(p)))   /* TEST-FILTER: نفس القرار — بيئة التيست بس */)   /* testparty-sees-own: على تيست كل الصفوف موسومة، فكان العميل بيشوف صفر طلبات */.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));

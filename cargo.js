@@ -5,6 +5,23 @@
 //   - GET /api/catalog عام (قراءة بس، من غير أي بيانات داخلية) لصفحة الهبوط.
 const D = require('./db');
 try { D.db.exec('CREATE TABLE IF NOT EXISTS cargo_trucks (cargo TEXT NOT NULL, truck TEXT NOT NULL, PRIMARY KEY(cargo,truck))'); } catch (e) {}
+// بند 194 (ميزة FM-30): قواعد سلامة لكل نوع بضاعة — عمود نصي قابل للتعديل من شاشة الأدمن نفسها
+// (زي descr بالظبط)، بيتعرض مع نوع البضاعة في كل مكان بيتقرا منه (طلب جديد، عرض سعر، تطبيق السواق).
+try { if (!D.db.prepare('PRAGMA table_info(cargo_types)').all().some((c) => c.name === 'safety_rules')) D.db.exec('ALTER TABLE cargo_types ADD COLUMN safety_rules TEXT'); } catch (e) {}
+// تعبئة أولية لأنواع البضاعة الخطرة/الحساسة المعروفة — مرة واحدة وبس لو العمود لسه فاضي
+// (محدش هيدهس تعديل الأدمن لو كتب نص مختلف بعد كده).
+const SEED_SAFETY = {
+  HAZMAT: 'إلزامي: ورقة بيانات السلامة (MSDS)، تصريح نقل مواد خطرة ساري، معدات إطفاء وامتصاص انسكاب على العربية، تدريب السواق على ADR.',
+  CHILLED: 'التحقق من حرارة التبريد قبل التحميل وتسجيلها، وعدم فصل وحدة التبريد أثناء النقل.',
+  FROZEN: 'التحقق من حرارة التجميد قبل التحميل وتسجيلها، وعدم فصل وحدة التبريد أثناء النقل.',
+  LIQUIDCHEM: 'ورقة بيانات السلامة (MSDS)، فحص تسريب الصهريج قبل الرحلة، معدات امتصاص انسكاب.',
+};
+function seedSafetyIfMissing() {
+  for (const [code, rule] of Object.entries(SEED_SAFETY)) {
+    try { D.db.prepare("UPDATE cargo_types SET safety_rules=? WHERE code=? AND (safety_rules IS NULL OR TRIM(safety_rules)='')").run(rule, code); } catch (e) {}
+  }
+}
+try { seedSafetyIfMissing(); } catch (e) {}
 
 const READ = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'];
 const WRITE = ['admin', 'executive', 'operations'];
@@ -83,7 +100,7 @@ async function route(ctx) {
   if (!READ.includes(u.role)) throw forbid('أنواع البضاعة للقراءة للموظفين');
   if (method === 'GET' && p[1] === 'active') {   // للقوايم الجديدة بس: المفعّل فقط (الموقوف بيفضل في الشحنات القديمة)
     const m = mapOf(); const mt = truckMap();
-    return send(res, 200, { cargo: cargoList(false).map(c => ({ code: c.code, name_ar: c.name_ar, name_en: c.name_en, trailers: m[c.code] || [], trucks: mt[c.code] || [] })), trailers: trailerList(false).map(t => ({ code: t.code, name_ar: t.name_ar })) }), true;
+    return send(res, 200, { cargo: cargoList(false).map(c => ({ code: c.code, name_ar: c.name_ar, name_en: c.name_en, safety_rules: c.safety_rules || null, trailers: m[c.code] || [], trucks: mt[c.code] || [] })), trailers: trailerList(false).map(t => ({ code: t.code, name_ar: t.name_ar })) }), true;
   }
   if (method === 'GET' && !p[1]) {
     const m = mapOf(); const mt = truckMap();
@@ -95,8 +112,9 @@ async function route(ctx) {
     const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 20) || ('C' + Date.now().toString().slice(-6));
     const ar = String(body.name_ar || '').trim().slice(0, 80); if (!ar) throw bad('الاسم بالعربي مطلوب');
     const ex = D.db.prepare('SELECT * FROM cargo_types WHERE code=?').get(code);
-    if (ex) D.db.prepare('UPDATE cargo_types SET name_ar=?, name_en=?, descr=?, active=?, sort=? WHERE code=?').run(ar, String(body.name_en || '').slice(0, 80), String(body.descr || '').slice(0, 200), body.active === false ? 0 : 1, +body.sort || ex.sort || 0, code);
-    else D.db.prepare('INSERT INTO cargo_types (code,name_ar,name_en,descr,active,sort) VALUES (?,?,?,?,?,?)').run(code, ar, String(body.name_en || '').slice(0, 80), String(body.descr || '').slice(0, 200), body.active === false ? 0 : 1, +body.sort || 0);
+    const safety = String(body.safety_rules || '').trim().slice(0, 500) || null;   // بند 194 (FM-30): قواعد سلامة قابلة للتعديل من نفس الشاشة
+    if (ex) D.db.prepare('UPDATE cargo_types SET name_ar=?, name_en=?, descr=?, active=?, sort=?, safety_rules=? WHERE code=?').run(ar, String(body.name_en || '').slice(0, 80), String(body.descr || '').slice(0, 200), body.active === false ? 0 : 1, +body.sort || ex.sort || 0, safety != null ? safety : (ex.safety_rules || null), code);
+    else D.db.prepare('INSERT INTO cargo_types (code,name_ar,name_en,descr,active,sort,safety_rules) VALUES (?,?,?,?,?,?,?)').run(code, ar, String(body.name_en || '').slice(0, 80), String(body.descr || '').slice(0, 200), body.active === false ? 0 : 1, +body.sort || 0, safety);
     if (Array.isArray(body.trailers)) { D.db.prepare('DELETE FROM cargo_trailers WHERE cargo=?').run(code); for (const t of body.trailers) D.db.prepare('INSERT OR IGNORE INTO cargo_trailers (cargo,trailer) VALUES (?,?)').run(code, String(t)); }
     if (Array.isArray(body.trucks)) {   // المركبات المطابقة: أنواع الشاحنات من إعدادات النظام
       const allowed = new Set(D.getSettings().lists.truck_types || []); D.db.prepare('DELETE FROM cargo_trucks WHERE cargo=?').run(code);
