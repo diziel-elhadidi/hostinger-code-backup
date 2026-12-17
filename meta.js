@@ -240,7 +240,9 @@ const HEALTH_BADGE = { 'ممتاز':G.ok,'جيد':'#E2EFDA','معرّض للخط
 
 const entities = {
   employees: { title:'الموظفين', prefix:'EM', read:ALL.filter((r) => r !== 'operations')   /* 2026-12-07 (إجابة محمد): دور العمليات مش بيشوف الموظفين */, create:['admin','executive'], update:['admin','executive'], del:['admin'],
-    fields:[ F('code','الكود','text',{auto:true,w:90}), F('name','الاسم','text',{req:true,w:180}), F('role','الوظيفة','select',{opts:'employee_roles',req:true}), F('phone','التليفون','text'), F('status','الحالة','select',{opts:'party_status',def:'نشط'}), F('notes','ملاحظات','textarea') ] },
+    fields:[ F('code','الكود','text',{auto:true,w:90}), F('name','الاسم','text',{req:true,w:180}), F('role','الوظيفة','select',{opts:'employee_roles',req:true}), F('phone','التليفون','text'), F('status','الحالة','select',{opts:'party_status',def:'نشط'}),
+      C('ops_stage_counts','توزيع النقلات الجارية','text',{hint:'عدد النقلات الجارية حالياً المسندة لموظف الأوبريشن ده، مقسّمة حسب حالة النقلة. بيظهر لموظفي الأوبريشن بس.'}),   // REQ-1161: عدادات المراحل في قايمة الموظفين — بتتحسب في compute.js
+      F('notes','ملاحظات','textarea') ] },
 
   parties: { title:'الأطراف (عملاء / موردين / بروكر / ملاك)', approvable:true, read:[...ALL,'reviewer'], create:['admin','executive','data','sales'], update:['admin','executive','data','sales','fin_mgr'], editDefault:['admin','executive','data','sales','fin_mgr'], del:[], defaultSort:'code',
     fields:[

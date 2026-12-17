@@ -348,6 +348,11 @@ function computeAll() {
       : !d ? 'كود السائق غير موجود' : live && d.license_status === 'منتهية' ? '⚠ رخصة السائق منتهية'
       : o.margin != null && o.margin < 0 ? '⚠ خسارة على النقلة (التكلفة أكبر من سعر العميل)' : hasS && !hasC ? '⚠ تكلفة المالك مسجلة بدون سعر عميل' : o.weight_diff != null && o.weight_diff > 0 && !N(o.c_short) && !N(o.s_short) ? '⚠ عجز وزن بين التحميل والتفريغ' : !o.ops_emp ? '⚠ الشاحنة بلا موظف أوبريشن' : o._fin && blank(o.on_time) ? 'حدد: تمت في الميعاد؟' : o._fin && blank(o.c_rate) ? '⚠ منتهية ولم يُسجَّل نولون العميل' : o._qty_wait ? '⏳ الكمية الفعلية بانتظار الاعتماد' : o._fin && o._qty_need ? '⚠ الكمية الفعلية بعد التحميل لم تُعتمد' : o._rent_wait ? '⏳ فاتورة إيجار بانتظار اعتماد الحسابات' : o._rent_due ? '⏳ فاتورة إيجار مستحقة عن فترة انتهت' : o._fin && o._due && !o._spay && !o._pod ? '⚠ ناقص إثبات التسليم' : 'سليم';
   }
+  // ---- REQ-1161: عدادات المراحل لموظف الأوبريشن (عدد النقلات الجارية الآن، مقسّمة حسب الحالة) ----
+  { const byEmp = new Map();
+    for (const o of R.operations) { if (!o.ops_emp || !ACTIVE.has(o.status)) continue; const m = byEmp.get(o.ops_emp) || byEmp.set(o.ops_emp, new Map()).get(o.ops_emp); m.set(o.status, (m.get(o.status) || 0) + 1); }
+    for (const e of R.employees) { if (e.role !== 'أوبريشن') { e.ops_stage_counts = ''; continue; } const m = byEmp.get(e.code); e.ops_stage_counts = m ? [...m].map(([st, n]) => st + ' ' + n).join(' · ') : 'لا نقلات جارية'; }
+  }
   // ---- السائق مستقل عن المورد: آخر شاحنة ومورد اشتغل معاهم (للعلم)، وسائقين كل مورد = اللي سجّلهم من تطبيقه + اللي اشتغلوا على شاحناته ----
   const supDrivers = new Map(); const addSD = (s, d) => { if (s && d) (supDrivers.get(s) || supDrivers.set(s, new Set()).get(s)).add(d); };
   { const lastOf = new Map(), nOf = new Map(); for (const o of R.operations) { if (o.status === 'ملغاة' || !o.driver) continue; nOf.set(o.driver, (nOf.get(o.driver) || 0) + 1); addSD(o.supplier, o.driver); const cur = lastOf.get(o.driver); if (!cur || (o.start_date || '') > (cur.start_date || '') || ((o.start_date || '') === (cur.start_date || '') && o.id > cur.id)) lastOf.set(o.driver, o); }
