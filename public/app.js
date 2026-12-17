@@ -3133,7 +3133,7 @@ async function pageDashboard(main) {
       E_.drivers ? tbl('رخص سائقين تحتاج متابعة', ['الكود', 'الاسم', 'الحالة', 'التاريخ', 'آخر مورد'], d.expiring_drivers.map(x => [x.code, x.name, x.status, fmtDate(x.date), x.supplier])) : null,
       E_.operations ? tbl('عمليات بها تنبيه', ['العملية', 'العميل', 'التنبيه'], d.flagged_ops.map(x => [x.code, x.client, x.flag])) : null,
       d.top_balances ? tbl('أعلى الأرصدة المستحقة', ['الكود', 'الاسم', 'الرصيد', 'المتأخر'], d.top_balances.map(x => [h('a', { href: '#/party/' + x.code }, x.code), x.name, fm(x.balance), fm(x.overdue)])) : null,
-      d.employees ? tbl('أداء الموظفين', ['الموظف', 'الوظيفة', 'كسيلز', 'كأوبريشن'], d.employees.map(x => [x.name, x.role, x.as_sales, x.as_ops])) : null)], 'dash'));
+      d.employees ? tbl('أداء الموظفين', ['الموظف', 'الوظيفة', 'كسيلز', 'كأوبريشن', 'بالمرحلة'], d.employees.map(x => [x.name, x.role, x.as_sales, x.as_ops, Object.entries(x.by_stage || {}).filter(([, n]) => n).map(([k, n]) => k + ' ' + fmtNum(n)).join(' · ') || '—'])) : null)], 'dash'));
 }
 
 // أقسام قابلة للطي: كل عنوان (h3.sec أو قسم .crm) يبدأ قسماً، وفتح قسم يقفل الباقي. آخر قسم مفتوح بيتحفظ طول الجلسة.
