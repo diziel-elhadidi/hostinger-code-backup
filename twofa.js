@@ -104,6 +104,7 @@ function policy() {
     require_2fa: !!S.require_2fa,                                // مفتاح قديم: بيفضل شغال ومربوط بوضع deadline
     review_code: !!S.twofa_review_code,                          // هل فيه كود مراجعة ثابت متسجل
     review_code_at: S.twofa_review_code_at || null,
+    paused: String(S.twofa_paused || '') === '1',   // 2026-12-17 (بند 478): الإيقاف المؤقت بقى جزء من السياسة — مصدر واحد
   };
 }
 const classIn = (role, P) => ((sensitiveWrite(role) || P.mandatory.includes(role)) ? 'mandatory' : P.optional.includes(role) ? 'optional' : 'exempt');   // حسابات الفلوس/المستخدمين إجبارية حتى لو الإعداد حاول يعفيها
