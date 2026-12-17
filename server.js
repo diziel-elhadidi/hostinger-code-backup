@@ -2446,6 +2446,27 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     try { for (const r of D.db.prepare('SELECT status, COUNT(*) c FROM dev_plan GROUP BY status').all()) { out.dev.total += r.c; out.dev.by[String(r.status || 'جديد')] = r.c; } } catch (e) {}
     return send(res, 200, out), true;
   }
+  // بند 500: تعديل محدود للمالك لا يحفظ باقي حقول شاشة الإعدادات.
+  if (p[0] === 'settings' && p[1] === 'gl-approve-limit' && !p[2]) {
+    if (u.role !== 'admin' || !require('./itperms').isOwner(u)) throw forbid('سقف اعتماد القيود للمالك فقط.');
+    ITG('settings');
+    const key = 'gl_approve_limit';
+    const readLimit = () => { const raw = D.getSettings()[key]; return raw != null && String(raw).trim() && Number.isFinite(+raw) && +raw > 0 ? +raw : null; };
+    if (method === 'GET') return send(res, 200, { limit: readLimit() });
+    if (method !== 'PUT') throw nf();
+    const body = await readBody(req);
+    const limit = Number(body && body.limit);
+    if (!body || !['number', 'string'].includes(typeof body.limit) || !String(body.limit).trim() || !(limit > 0) || !Number.isSafeInteger(Math.round(limit * 100)) || Math.abs(Math.round(limit * 100) / 100 - limit) > 1e-9) throw bad('اكتب سقف اعتماد أكبر من صفر وبدقتين عشريتين على الأكثر.');
+    reauth(u, body);
+    const changed = D.tx(() => {
+      const current = readLimit();
+      if (body.expected !== current) throw new HttpErr(409, 'السقف اتغير بعد فتح الصفحة. حدّث الإعدادات وراجع القيمة قبل الحفظ.');
+      if (current === limit) return false;
+      D.setSetting(key, limit, u.username); // يسجل القيمة القديمة والجديدة من غير باسورد الطلب
+      return true;
+    }, 'immediate');
+    return send(res, 200, { limit, changed });
+  }
   if (p[0] === 'settings' && method === 'PUT') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid(); if (u.role === 'admin') ITG('settings'); const b = await readBody(req);
     {   // 2026-12-14: مفيش 200 كدّاب — أي مفتاح مش معروف بيترفض باسمه، ومفيش صف تدقيق ولا رد «نجح» من غير تغيير فعلي

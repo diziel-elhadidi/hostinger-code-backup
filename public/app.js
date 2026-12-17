@@ -4250,11 +4250,41 @@ function pageSettings(main) {
       const ttClean = [];
       for (const v of ttList) { const lb = String(v || '').trim(); if (lb) ttClean.push(lb); }
       if (ttClean.length) lists.trip_types = ttClean; await api('settings', { method: 'PUT', body: { vehicle_required_docs: vrd, company_name: co.value, brand_name: bn.value, emergency_whatsapp: sos.value, sos_phone: sosPhone.value, company_address: dAddr.value, company_phone: dPhone.value, company_tax_id: dTax.value, company_cr: dCr.value, company_hours: dHours.value, dzl_comm_pct: parseFloat(arDigits(qComm.value)) / 100, admin_fee_pct: parseFloat(arDigits(qFee.value)) / 100, quote_cancel_minutes: arDigits(qMin.value), waybill_terms: dWb.value, agreement_terms: dAg.value, quote_valid_days: arDigits(qValid.value), ...(isAdmin ? { pricing_factor: +arDigits(pFact.value), truck_type_factor: Object.fromEntries(Object.entries(ttInp).map(([t, i]) => [t, +arDigits(i.value) || 1])) } : {}), ...(isAdmin && gid.value.trim() !== (s.google_client_id || '') ? { google_client_id: gid.value } : {}), vat_rate: vat.value.trim(), wht_client_rate: whtC.value.trim(), wht_supplier_rate: whtS.value.trim(), alert_days: alert.value.trim(), credit_warn: warn.value.trim(), idle_days: idle.value.trim(), ...(isAdmin ? { drvgate_enabled: dgOn.checked, drvgate_drivers: dgList.value } : {}), lists } }); S.meta = await api('meta'); toast('تم الحفظ'); route(); } catch (e) { err.textContent = tr(e.message); } } }, 'حفظ')), isAdmin ? backupPanel() : null);
+  if (isAdmin && S.meta.user.is_owner) main.appendChild(glApprovalLimitPanel());
   if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'معادلة التسعير'),
     h('p', { class: 'muted' }, 'السعر = المسافة (كم) × الوقت (ساعة) × معامل نوع العربية × المعامل العام. المسافة والوقت بيتسجلوا على النقلة.'),
     h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'المعامل العام'), pFact),
       Object.entries(ttInp).map(([t, i]) => h('div', { class: 'field' }, h('label', {}, 'معامل: ' + t), i))),
     h('small', { class: 'muted' }, 'القيم بتتحفظ مع زرار الحفظ فوق. معامل 1 = من غير تغيير.')));
+}
+function glApprovalLimitPanel() {
+  const note = h('p', { class: 'muted', 'aria-live': 'polite' }, 'جاري قراءة السقف…');
+  const title = 'سقف اعتماد القيود المحاسبية';
+  const input = h('input', { id: 'gl-approval-limit', type: 'number', min: '0.01', step: '0.01', inputmode: 'decimal', dir: 'ltr', disabled: true });
+  const error = h('div', { class: 'err', 'aria-live': 'polite' });
+  let observed = null;
+  const button = h('button', { type: 'button', class: 'btn sm', disabled: true, onclick: async () => {
+    error.textContent = '';
+    const v = Number(input.value);
+    if (!input.value || !(v > 0) || !input.checkValidity()) { error.textContent = tr('اكتب سقف اعتماد أكبر من صفر.'); return; }
+    button.disabled = true;
+    try {
+      const pw = await askPassword('تغيير سقف اعتماد القيود المحاسبية');
+      if (!pw) return;
+      const reply = await api('settings/gl-approve-limit', { method: 'PUT', body: { limit: v, expected: observed, account_password: pw } });
+      observed = reply.limit;
+      input.value = String(reply.limit);
+      note.textContent = reply.changed ? tr('اتحفظ سقف الاعتماد.') : tr('السقف لم يتغير.');
+    } catch (e) { error.textContent = tr(e.message || 'ما قدرناش نحفظ سقف الاعتماد.'); }
+    finally { button.disabled = false; }
+  } }, 'حفظ السقف');
+  api('settings/gl-approve-limit').then((reply) => {
+    observed = reply.limit == null ? null : reply.limit;
+    input.value = observed == null ? '' : String(observed);
+    note.textContent = reply.limit == null ? tr('السقف مش مضبوط. ترحيل القيود يفضل مقفول لحد تحديده.') : tr('القيد اللي يتعدّى السقف محتاج اعتماد مستخدم مختلف.');
+    input.disabled = false; button.disabled = false;
+  }).catch((e) => { note.textContent = ''; error.textContent = tr(e.message || 'ما قدرناش نقرأ سقف الاعتماد.'); });
+  return h('div', { class: 'panel' }, h('h4', {}, title), note, h('div', { class: 'field' }, h('label', { for: 'gl-approval-limit' }, 'السقف بالجنيه المصري'), input), button, error);
 }
 // النسخة الاحتياطية الإضافية على جوجل درايف (لمدير النظام): الحالة، السكريبت الجاهز، وتجديد المفتاح
 function backupPanel() {
