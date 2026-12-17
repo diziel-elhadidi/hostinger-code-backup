@@ -241,7 +241,7 @@ function add(b, by, bad) {
   if (String(b.entry_type || '') === 'تعديل') {
     const parent = String(b.parent_code || '').trim().toUpperCase();
     if (!/^DEC-\d{3,}$/.test(parent)) throw bad('اكتب رقم القرار الأصلي بصيغة DEC-xxx');
-    if (!D.db.prepare('SELECT 1 FROM sys_decisions WHERE code=?').get(parent)) throw bad('مفيش قرار بالرقم ' + parent);
+    if (!D.db.prepare('SELECT 1 FROM sys_decisions WHERE code=?').get(parent)) throw bad('لا يوجد قرار بهذا الرقم ' + parent);
     const reason = String(b.amend_reason || '').trim().slice(0, 1000);
     if (!reason) throw bad('اكتب سبب التعديل');
     const body = String(b.title || '').trim().slice(0, 400);
@@ -257,7 +257,7 @@ function add(b, by, bad) {
     return { id: Number(i.lastInsertRowid), code: code, parent_code: parent, entry_type: 'تعديل' };
   }
   const title = String(b.title || '').trim().slice(0, 400); if (!title) throw bad('اكتب نص القرار');
-  if (D.db.prepare('SELECT 1 FROM sys_decisions WHERE title=?').get(title)) throw bad('القرار ده مسجل بالفعل بنفس النص');
+  if (D.db.prepare('SELECT 1 FROM sys_decisions WHERE title=?').get(title)) throw bad('هذا القرار مسجَّل بالفعل بالنص نفسه');
   const code = 'DEC-' + pad3(nextSeq());
   const i = D.db.prepare("INSERT INTO sys_decisions(decided_on,msg_no,source,title,details,area,patch,status,created_by,created_at,code,decider,impact,lifecycle,entry_type) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
     .run(on, msgNo, src, title, details, area, patch, 'ساري', by, now(), code, decider, impact, life, 'قرار جديد');
@@ -384,7 +384,7 @@ const DEPT_ROWS = [
 // ربط تقديري: مجال القرار -> القسم. القرارات القديمة مالهاش عمود قسم، فبنربطها بالمجلد المكتوب في sys_decisions.area.
 // ده ربط بالمجال مش تصنيف رسمي — بيظهر في شاشة الأقسام كنبرة إضافية.
 const AREA_DEPT = {
-  executive: ["الخطة", "الخطط", "المرحلة 2", "الاختبار", "أداء", "الحوكمة", "سياسات", "الحوكمة / التواصل"],
+  executive: ["الخطة", "الخطط", "المرحلة ٢", "الاختبار", "أداء", "الحوكمة", "سياسات", "الحوكمة / التواصل"],
   admin: ["الواجهة", "الواجهة والوكلاء", "التصميم", "تجربة الاستخدام", "الترجمة", "إدارة الإصدارات", "النشر"],
   it: ["الأمان", "الأمن", "النسخ الاحتياطي", "الصلاحيات", "الأدوار", "سجل النشاط", "الوكلاء والصلاحيات", "حوكمة المستندات", "شاشة المستندات", "الصلاحيات والأمان"],
   accountant: ["المالية", "الحسابات", "العملاء والضرائب", "العُهد", "التقارير"],

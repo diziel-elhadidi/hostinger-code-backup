@@ -33,7 +33,7 @@ function seed(user) {
 function purge(user) {
   const ops = demoRows('operations'), blocked = [];
   for (const e of ['ledger', 'expenses', 'custody', 'rent_bills']) { try { const cols = D.db.prepare(`PRAGMA table_info("${e}")`).all().map(r => r.name); if (cols.includes('operation') && ops.length) { const n = D.db.prepare(`SELECT COUNT(*) n FROM "${e}" WHERE operation IN (${ops.map(() => '?').join(',')}) AND is_test=0`).get(...ops).n; if (n) blocked.push(e + ':' + n); } } catch {} }
-  if (blocked.length) return { ok: false, error: 'فيه سجلات حقيقية مربوطة بعمليات العرض (' + blocked.join('، ') + '). ما اتمسحش حاجة.' };
+  if (blocked.length) return { ok: false, error: 'توجد سجلات حقيقية مرتبطة بعمليات العرض (' + blocked.join('، ') + '). ما اتمسحش حاجة.' };
   const del = {}; D.tx(() => { for (const e of ENT) { try { del[e] = D.db.prepare(`DELETE FROM "${e}" WHERE ${hasT(e) ? 'is_test=1 AND ' : ''}notes=?`).run(MARK).changes; } catch { del[e] = 0; } } });
   D.bump(); D.audit(user || 'النظام', 'demo_purge', 'settings', '', del); return { ok: true, deleted: del };
 }
