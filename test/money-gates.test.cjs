@@ -199,6 +199,72 @@ function skip(name, why) { results.push({ name, pass: true, skip: true, extra: w
   ok('عجز بانتظار القرار + تغيير المبلغ = مسموح', MG.shortageEditBlocked({ status: 'بانتظار القرار' }, { claim: 100 }) === null);
   ok('عجز معتمد + ملاحظة القرار بس = مسموح', MG.shortageEditBlocked({ status: 'معتمد' }, { decision_note: 'تماشي' }) === null);
 
+  // ===== #٧: ترقيم الفواتير ذري =====
+  console.log('== #٧: ترقيم الفواتير ذري ==');
+  const { DatabaseSync: DS2 } = require('node:sqlite');
+  const dbFile = path.join(DIR, 'app.db');
+  const ca = new DS2(dbFile); ca.exec('PRAGMA busy_timeout=5000');
+  const cb = new DS2(dbFile); cb.exec('PRAGMA busy_timeout=5000');
+  const MA = require('../moneyatomic');
+  D.db.prepare("INSERT INTO invoice_counters(scope,last_no) VALUES('old',0) ON CONFLICT(scope) DO UPDATE SET last_no=0").run();
+  const q = (c) => c.prepare("SELECT last_no FROM invoice_counters WHERE scope='old'").get().last_no;
+  const w = (c, v) => c.prepare("INSERT INTO invoice_counters(scope,last_no) VALUES('old',?) ON CONFLICT(scope) DO UPDATE SET last_no=excluded.last_no").run(v);
+  const ra = q(ca), rb = q(cb);
+  w(ca, ra + 1); w(cb, rb + 1);
+  ok('الضبط السلبي: النمط القديم بيدي نفس الرقم مرتين', ra + 1 === rb + 1 && q(D.db) === ra + 1, 'a=' + (ra + 1) + ' b=' + (rb + 1) + ' stored=' + q(D.db));
+  const k1 = MA.nextCounter(ca, 'new'), k2 = MA.nextCounter(cb, 'new');
+  ok('التخصيص الجديد بيدي رقمين مختلفين', k1 !== k2, 'k1=' + k1 + ' k2=' + k2);
+  ok('ومتسلسلين بدون فجوة', Math.abs(k1 - k2) === 1, k1 + ' / ' + k2);
+  const k3 = MA.nextCounter(ca, 'new');
+  ok('الرقم اللي بعده مكمّل', k3 === Math.max(k1, k2) + 1, 'k3=' + k3);
+
+  // ===== #٨: سقوف التحويل ذرية =====
+  console.log('== #٨: سقوف التحويل ذرية ==');
+  D.db.exec("CREATE TABLE IF NOT EXISTS pay_transfer_accounts (id INTEGER PRIMARY KEY, channel TEXT, holder TEXT, bank TEXT, account_no TEXT, iban TEXT, address TEXT, note TEXT, active INTEGER DEFAULT 1, daily_limit REAL, monthly_limit REAL, used_today REAL, used_today_date TEXT, used_month REAL, used_month_key TEXT, updated_by TEXT, updated_at TEXT)");
+  const DAY = '2026-12-17', MON = '2026-12';
+  D.db.prepare('DELETE FROM pay_transfer_accounts WHERE id=1').run();
+  D.db.prepare('INSERT OR REPLACE INTO pay_transfer_accounts(id,used_today,used_today_date,used_month,used_month_key) VALUES(1,0,?,0,?)').run(DAY, MON);
+  const rd = () => D.db.prepare('SELECT used_today FROM pay_transfer_accounts WHERE id=1').get().used_today;
+  const wa = (c, v) => c.prepare('UPDATE pay_transfer_accounts SET used_today=? WHERE id=1').run(v);
+  const ua = rd(), ub = rd();
+  wa(ca, ua + 600); wa(cb, ub + 600);
+  ok('الضبط السلبي: النمط القديم بيضيّع زيادة (٦٠٠ بدل ١٢٠٠)', rd() === 600, 'used=' + rd());
+  D.db.prepare('UPDATE pay_transfer_accounts SET used_today=0 WHERE id=1').run();
+  MA.addUsage(ca, 1, 600, DAY, MON); MA.addUsage(cb, 1, 600, DAY, MON);
+  ok('الجديد بيجمع الزيادتين (١٢٠٠)', rd() === 1200, 'used=' + rd());
+  MA.addUsage(ca, 1, 600, '2026-12-18', MON);
+  ok('يوم جديد بيصفّر العدّاد', rd() === 600, 'used=' + rd());
+  ca.close(); cb.close();
+
+  // ===== FASTLOGIN =====
+  console.log('== FASTLOGIN: حماية استباقية ==');
+  const FL = require('../fastlogin');
+  process.env.DIZIEL_TEST_FAST_LOGIN = '1';
+  let flBlocked = false; try { FL.guardMoney(); } catch (e) { flBlocked = (e.code === 'FASTLOGIN_MONEY_BLOCKED'); }
+  ok('المتغير موجود → الاعتماد المالي مرفوض', flBlocked);
+  delete process.env.DIZIEL_TEST_FAST_LOGIN;
+  let flOk = true; try { FL.guardMoney(); } catch (e) { flOk = false; }
+  ok('المتغير مش موجود → مفيش منع', flOk);
+  process.env.DIZIEL_TEST_FAST_LOGIN = '';
+  let flEmpty = true; try { FL.guardMoney(); } catch (e) { flEmpty = false; }
+  ok('المتغير موجود فاضي → مسموح (مش تفعيل)', flEmpty);
+  delete process.env.DIZIEL_TEST_FAST_LOGIN;
+
+  console.log('== FASTLOGIN: مربوط في مسارات الاعتماد المالي ==');
+  const srcOf = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const hitsIn = (f) => (srcOf(f).match(/fastlogin'\)\.guardMoney\(\)/g) || []).length;
+  ok('claims.js: حارس على اعتماد العهدة وقرار العجز (٢)', hitsIn('claims.js') >= 2, 'n=' + hitsIn('claims.js'));
+  ok('extras.js: حارس على اعتماد المصروفات (١)', hitsIn('extras.js') >= 1, 'n=' + hitsIn('extras.js'));
+
+  // ===== #٦: التدقيق جزء من العملية =====
+  console.log('== #٦: فشل التدقيق بيمنع الكتابة ==');
+  mkInvoice('INV-T9', 5000);
+  D.db.exec('DROP TABLE audit');
+  const r6 = await callRoute(inv, ['invoices', 'INV-T9', 'payments'], 'POST', U.acc, { amount: 100 });
+  const c6 = D.db.prepare("SELECT COUNT(*) c FROM invoice_payments WHERE invoice_no='INV-T9'").get().c;
+  ok('سجل التدقيق مش موجود → الدفعة مرفوضة', r6.status >= 400, 'status=' + r6.status + ' ' + (r6.error || ''));
+  ok('ومفيش صف دفعة اتكتب', c6 === 0, 'rows=' + c6);
+
   const bad = results.filter((x) => !x.pass && !x.skip);
   const sk = results.filter((x) => x.skip);
   const ran = results.length - sk.length;
