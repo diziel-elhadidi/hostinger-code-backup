@@ -35,12 +35,12 @@ function create({ kind, byCode, body, bad, nf }) {
   const scopes = M.tripScopes((D.getSettings() || {}).lists || {});
   const rawScope = String(body.trip_scope == null ? '' : body.trip_scope).trim();
   const scope = rawScope || (scopes.indexOf('داخلي') >= 0 ? 'داخلي' : (scopes[0] || 'داخلي'));
-  if (scopes.length && scopes.indexOf(scope) < 0) throw bad('نطاق النقلة «' + clip(rawScope, 40) + '» مش معروف — المسموح: ' + scopes.join(' · '));
+  if (scopes.length && scopes.indexOf(scope) < 0) throw bad('نطاق النقلة «' + clip(rawScope, 40) + '» غير معروف — والمسموح: ' + scopes.join(' · '));
   const tons = body.tons === undefined || body.tons === '' || body.tons === null ? null : +body.tons; if (tons !== null && !(tons > 0 && tons < 1000)) throw bad('الحمولة بالطن: رقم صحيح.');
   const price = body.price === undefined || body.price === '' || body.price === null ? null : +body.price; if (price !== null && !(price >= 0 && price < 1e9)) throw bad('السعر: رقم صحيح.');
   let dname = clip(body.driver_name, 80), dphone = clip(body.driver_phone, 20); const dcode = clip(body.driver, 20); if (dcode) { const d = comp.maps.drv.get(dcode); if (d) { dname = dname || d.name; dphone = dphone || d.phone || ''; } }
   if (dname.length < 2) throw bad('اكتب اسم السائق.');
-  const open = D.db.prepare("SELECT COUNT(*) n FROM external_trips WHERE by_party=? AND status IN ('pending','approved')").get(byCode).n; if (open >= c.maxOpen) throw bad('عندك رحلات خارجية كتير مفتوحة. اقفل اللي خلصت الأول.');
+  const open = D.db.prepare("SELECT COUNT(*) n FROM external_trips WHERE by_party=? AND status IN ('pending','approved')").get(byCode).n; if (open >= c.maxOpen) throw bad('لديك رحلات خارجية كثيرة مفتوحة. أغلق ما اكتمل أولًا.');
   const code = nextCode(); const now = D.now();
   D.db.prepare('INSERT INTO external_trips(code,kind,by_party,truck,plate,driver_name,driver_phone,from_place,to_place,cargo,cargo_type,trip_scope,tons,price,currency,start_date,status,ack_text,ack_at,created_at,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .run(code, kind, byCode, t.code, t.head_plate || '', dname, dphone || null, from, to, clip(body.cargo, 120) || null, M.DEFAULT_LISTS.cargo_types.includes(body.cargo_type) ? body.cargo_type : (clip(body.cargo_type, 40) || null), scope, tons, price === null ? null : r2(price), clip(body.currency, 12) || 'جنيه', /^\d{4}-\d{2}-\d{2}$/.test(String(body.start_date || '')) ? body.start_date : K.todayISO(), 'pending', c.ack, now, now, clip(body.notes, 300) || null);
@@ -52,15 +52,15 @@ const mine = (kind, byCode, id) => D.db.prepare('SELECT * FROM external_trips WH
 function submitterAct({ kind, byCode, id, action, bad, nf }) {
   const r = mine(kind, byCode, id); if (!r) throw nf('الرحلة غير موجودة');
   if (action === 'cancel') { if (r.status !== 'pending') throw bad('الإلغاء قبل الموافقة بس.'); S.assertMove('external_trips', r.status, 'cancelled', undefined, bad); D.db.prepare("UPDATE external_trips SET status='cancelled' WHERE id=? AND status='pending'").run(r.id); }
-  else if (action === 'complete') { if (r.status !== 'approved') throw bad('الرحلة مش معتمدة وجارية.'); S.assertMove('external_trips', r.status, 'done', undefined, bad); D.tx(() => { D.db.prepare("UPDATE external_trips SET status='done', done_at=? WHERE id=? AND status='approved'").run(D.now(), r.id); D.db.prepare('UPDATE track_links SET revoked=1 WHERE operation=?').run(r.code); }); }
+  else if (action === 'complete') { if (r.status !== 'approved') throw bad('الرحلة غير معتمدة وجارية.'); S.assertMove('external_trips', r.status, 'done', undefined, bad); D.tx(() => { D.db.prepare("UPDATE external_trips SET status='done', done_at=? WHERE id=? AND status='approved'").run(D.now(), r.id); D.db.prepare('UPDATE track_links SET revoked=1 WHERE operation=?').run(r.code); }); }
   else throw nf();
   D.audit(byCode, 'external_' + action, 'external_trips', r.code, {}); return { ok: true };
 }
 function decide({ u, id, action, reason, bad, nf }) {
-  const r = D.db.prepare('SELECT * FROM external_trips WHERE id=?').get(+id); if (!r) throw nf('الرحلة غير موجودة'); if (r.status !== 'pending') throw bad('الرحلة اتردّ عليها قبل كده.');
+  const r = D.db.prepare('SELECT * FROM external_trips WHERE id=?').get(+id); if (!r) throw nf('الرحلة غير موجودة'); if (r.status !== 'pending') throw bad('تم الرد على الرحلة من قبل.');
   if (action === 'approve' || action === 'reject') S.assertMove('external_trips', r.status, action === 'approve' ? 'approved' : 'rejected', u.role, bad);
   if (action === 'approve') { const token = crypto.randomBytes(24).toString('base64url');
-    D.tx(() => { if (!D.db.prepare("UPDATE external_trips SET status='approved', approved_by=?, approved_at=? WHERE id=? AND status='pending'").run(u.username, D.now(), r.id).changes) throw bad('الرحلة اتردّ عليها قبل كده.'); D.db.prepare('INSERT INTO track_links(token,operation,created_at,created_by) VALUES(?,?,?,?)').run(token, r.code, D.now(), u.username); }); }
+    D.tx(() => { if (!D.db.prepare("UPDATE external_trips SET status='approved', approved_by=?, approved_at=? WHERE id=? AND status='pending'").run(u.username, D.now(), r.id).changes) throw bad('تم الرد على الرحلة من قبل.'); D.db.prepare('INSERT INTO track_links(token,operation,created_at,created_by) VALUES(?,?,?,?)').run(token, r.code, D.now(), u.username); }); }
   else if (action === 'reject') { const why = clip(reason, 300); if (why.length < 3) throw bad('اكتب سبب الرفض.'); D.db.prepare("UPDATE external_trips SET status='rejected', reject_reason=?, approved_by=?, approved_at=? WHERE id=? AND status='pending'").run(why, u.username, D.now(), r.id); }
   else throw nf();
   D.audit(u.username, 'external_' + action, 'external_trips', r.code, { reason: clip(reason, 300) || undefined });

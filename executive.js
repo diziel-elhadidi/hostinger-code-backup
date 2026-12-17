@@ -130,7 +130,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     const raw = Array.isArray(b) ? b : (b && Array.isArray(b.tasks) ? b.tasks : (b && b.task ? [b.task] : [b]));
     const list = [];
     for (let i = 0; i < raw.length; i++) { const n = normalize(raw[i], i); if (n) list.push(n); }
-    if (!list.length) throw bad('مفيش مهام صالحة في الطلب');
+    if (!list.length) throw bad('لا توجد مهام صالحة في الطلب');
     const now = new Date().toISOString();
     const up = D.db.prepare(`INSERT INTO dz_exec_tasks(id,title,status,task_date,request,plan,steps,source,created_at,updated_at)
       VALUES(?,?,?,?,?,?,?,?,?,?)
