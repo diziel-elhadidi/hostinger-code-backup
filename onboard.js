@@ -124,7 +124,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     if (INV) { try { require('./invites').markSignup(INV.code, { sid: (signupOf(uid) || {}).id, uid, phone }); } catch (e) {} }
     D.db.prepare('UPDATE users SET email=? WHERE id=?').run(email, uid);
     const urow = D.db.prepare('SELECT * FROM users WHERE id=?').get(uid);
-    const rr = await require('./emailauth').issueAndDeliver(urow, 'كود تأكيد الحساب — ديزل'); const via = rr.via;
+    const rr = await require('./emailauth').issueAndDeliver(urow, 'كود تأكيد الحساب — ديزل', require('./otp').bindOf(req).did); const via = rr.via;
     D.audit(phone, 'signup_otp', 'signups', String(uid), { email, via });
     if (via === 'failed') throw new HttpErr(503, 'تعذر إرسال كود التحقق. حاول بعد شوية أو تواصل معنا على الواتساب.');
     return send(res, 200, { ok: true, need_email_otp: true, email: require('./otp').mask(email), phone }, rr.cookie ? { 'Set-Cookie': rr.cookie } : undefined), true;   // مفيش جلسة قبل تأكيد الكود
@@ -159,14 +159,14 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
       const CH = require('./channels').active(), em = String(u.email || g.email || '').trim();
       if (!CH.available(u)) D.audit(u.username, 'login_otp_skipped', 'users', u.username, { why: CH.why(u), via: 'google' });
       else if (!b.otp) {
-        const code = OTPm.issue(u);
+        const code = OTPm.issue(u, did);
         if (code) {
-          if (process.env.DIZIEL_OTP_ECHO_FILE) require('fs').appendFileSync(process.env.DIZIEL_OTP_ECHO_FILE, u.username + ' ' + code + '\n');
-          else { let okSend = false; try { okSend = await CH.send(u, code, 10); } catch {} if (!okSend) throw errCk(new HttpErr(503, 'تعذر إرسال كود الدخول للإيميل. حاول بعد شوية أو تواصل مع مدير النظام.')); }
+          if (process.env.DIZIEL_OTP_ECHO_FILE) require('fs').appendFileSync(process.env.DIZIEL_OTP_ECHO_FILE, u.username + ' ' + code.code + '\n');
+          else { let okSend = false; try { okSend = await CH.send(u, code.code, 5); } catch {} if (!okSend) throw errCk(new HttpErr(503, 'تعذر إرسال كود الدخول للإيميل. حاول بعد شوية أو تواصل مع مدير النظام.')); }
           D.audit(u.username, 'login_otp_sent', 'users', u.username, { channel: CH.id, via: 'google' });
         }
-        return send(res, 401, { error: `بعتنا كود من 6 أرقام على إيميلك ${OTPm.mask(em)}. اكتبه هنا (صالح 10 دقايق).`, need_email_otp: true }, didCk ? { 'Set-Cookie': didCk } : {}), true;
-      } else if (!OTPm.verify(u, b.otp)) { D.audit(u.username, 'login_otp_fail', 'users', u.username, { via: 'google' }); return send(res, 401, { error: 'الكود غلط أو منتهي. ارجع وابدأ الدخول من جديد.', need_email_otp: true }, didCk ? { 'Set-Cookie': didCk } : {}), true; }
+        return send(res, 401, { error: `بعتنا كود من 6 أرقام على إيميلك ${OTPm.mask(em)}. اكتبه هنا (صالح 5 دقايق).`, need_email_otp: true }, { 'Set-Cookie': [didCk, code && code.cookie].filter(Boolean) }), true;
+      } else if (!OTPm.verify(u, b.otp, OTPm.bindOf(req))) { D.audit(u.username, 'login_otp_fail', 'users', u.username, { via: 'google' }); return send(res, 401, { error: 'الكود غلط أو منتهي. ارجع وابدأ الدخول من جديد.', need_email_otp: true }, didCk ? { 'Set-Cookie': didCk } : {}), true; }
       else gOtpOk = true;
     }
     D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username, { via: 'google' });
