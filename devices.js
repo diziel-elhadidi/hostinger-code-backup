@@ -47,7 +47,8 @@ function ownerGate(u, did, ua, ip, code) {   // null = مسموح · { action, o
   // لو الحساب مالوش إيميل مسجل: يعدّي مع سطر تحذير في التدقيق، عشان ما نقفلش المالك بره النظام.
   if (!has) {
     const _mail = String(u.email || '').trim();
-    if (!_mail || !require('./mail').EMAIL_RE.test(_mail)) {
+    let _mailOk = false; try { _mailOk = !!require('./mail').config(); } catch (e) { _mailOk = false; }
+    if (!_mail || !require('./mail').EMAIL_RE.test(_mail) || !_mailOk) {
       D.db.prepare('INSERT INTO registered_devices(user_id,did,label,ua,ip,first_seen,last_seen,status,approved_by,approved_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,did) DO NOTHING').run(u.id, did, lb, String(ua || '').slice(0, 300), ip45, t, t, 'approved', 'تلقائي: أول جهاز (بلا إيميل)', t);
       return { action: 'owner_device_first_noemail', ok: true };
     }
