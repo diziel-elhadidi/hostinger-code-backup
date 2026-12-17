@@ -194,6 +194,7 @@ function run(opts) {
 
 // نفس نمط باقي المهام اليومية (licalert وغيره): تشغيل أول بعد دقيقة، وبعدها كل ٢٤ ساعة
 function start() {
+  if (!require('./autodelete').allowed()) { try { fs.appendFileSync(path.join(D.DATA_DIR, 'podpurge.log'), new Date().toISOString() + ' podpurge: off - auto delete disabled\n'); } catch (e) {} return; }
   const tick = () => { try { run(); } catch (e) { console.error('podpurge:', e && e.message); } };
   setTimeout(tick, 60 * 1000).unref();
   setInterval(tick, 24 * 3600 * 1000).unref();

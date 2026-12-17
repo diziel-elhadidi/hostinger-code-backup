@@ -205,6 +205,7 @@ function dryRun() {
 }
 
 async function run(opts) {
+  if (String(process.env.DIZIEL_ALLOW_WIPE || '') !== '1') throw new Error('wipeops refused: explicit order only (DIZIEL_ALLOW_WIPE=1 with --confirm=...)');
   opts = opts || {};
   if (opts.confirm !== CONFIRM) throw new Error('توكن التأكيد غلط — مفيش تصفير');
   const done = (D.getSettings().wipe_done || []);

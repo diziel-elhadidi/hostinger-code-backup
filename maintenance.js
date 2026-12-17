@@ -21,6 +21,7 @@ const hasCol = (t, c) => has(t) && D.db.prepare(`PRAGMA table_info("${t}")`).all
 function triggerFile() { return path.join(D.DATA_DIR, 'maintenance', ID + '.json'); }
 
 function run() {
+  if (String(process.env.DIZIEL_ALLOW_WIPE || '') !== '1') { console.error('maintenance: refused - explicit order only (DIZIEL_ALLOW_WIPE=1)'); return { ran: false, why: 'explicit order required' }; }
   const f = triggerFile(); if (!fs.existsSync(f)) return { ran: false, why: 'no trigger file' };
   if ((D.getSettings().maintenance_done || []).includes(ID)) return { ran: false, why: 'already done' };
   let cmd; try { cmd = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { console.error('maintenance: trigger file is not valid JSON, nothing done'); return { ran: false, why: 'bad json' }; }
