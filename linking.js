@@ -1,4 +1,6 @@
 'use strict';
+const SETTLE_EN = { 'بانتظار الطرفين': 'Awaiting both parties', 'مخالصة': 'Settled' };
+const settleI18n = (v) => ({ ar: String(v || ''), en: SETTLE_EN[String(v || '').trim()] || '' });
 // 2026-12-15 (قرار main): طبقة الربط — مالك ↔ عربية ↔ وكيل ↔ سواق + المستندات + المخالصة بزرين.
 // قواعد: موافقة المالك شرط لأي ربط عربية ملك غيره · تغيير الوكيل بموافقة الوكيل الحالي ومقفول لحد ما المستحقات تتصفر ·
 // السواق يتربط بأكتر من عربية · المستندات مربوطة بالعربية/السواق مش باللي رفعها · كل كتابة action_log (before/after + request_id).
@@ -558,7 +560,7 @@ function createSettlement({ truck, agent_change_id, amount, currency, note, user
   if (agent_change_id) { try { D.db.prepare('UPDATE supplier_change_requests SET settle_id=?, settle_required=1 WHERE id=?').run(id, agent_change_id); } catch (e) {} }
   logIt({ action: 'settlement_create', entity: 'settlements', entity_id: String(id), before: null, after: { code, truck, owner, agent, amount: amt, currency: net.currency }, detail: 'إنشاء مخالصة', username: user.username, role: user.role, ip: ip || '-', request_id: 'stl-' + id });
   notifySide('settlement', truck, null, agent, 'مخالصة بانتظار توقيعك', 'مخالصة ' + code + ' بمبلغ ' + amt + ' — محتاجة ضغطتك.', 'Settlement awaiting your signature', 'Settlement ' + code + ' for ' + amt + ' — needs your signature.');
-  return { ok: true, id, code, amount: amt, currency: net.currency, status: 'بانتظار الطرفين' };
+  return { ok: true, id, code, amount: amt, currency: net.currency, status: 'بانتظار الطرفين', status_i18n: settleI18n('بانتظار الطرفين') };
 }
 
 function signSettlement({ id, side, note, user, ip }) {
@@ -579,7 +581,7 @@ function signSettlement({ id, side, note, user, ip }) {
   const done = !!(after.owner_signed_by && after.agent_signed_by);
   if (done) D.db.prepare("UPDATE settlements SET status='مخالصة' WHERE id=?").run(s.id);
   logIt({ action: 'settlement_sign', entity: 'settlements', entity_id: String(s.id), before: { owner_signed_by: s.owner_signed_by, agent_signed_by: s.agent_signed_by }, after: { owner_signed_by: after.owner_signed_by, agent_signed_by: after.agent_signed_by, status: done ? 'مخالصة' : s.status }, detail: 'ضغطة ' + mySide + ' بمبلغ ' + s.amount, username: user.username, role: user.role, ip: ip || '-', request_id: 'stl-' + s.id });
-  return { ok: true, id: s.id, side: mySide, status: done ? 'مخالصة' : 'بانتظار الطرفين', owner_signed_by: after.owner_signed_by, agent_signed_by: after.agent_signed_by };
+  return { ok: true, id: s.id, side: mySide, status: done ? 'مخالصة' : 'بانتظار الطرفين', status_i18n: settleI18n(done ? 'مخالصة' : 'بانتظار الطرفين'), owner_signed_by: after.owner_signed_by, agent_signed_by: after.agent_signed_by };
 }
 
 // ---------- المستندات ----------
