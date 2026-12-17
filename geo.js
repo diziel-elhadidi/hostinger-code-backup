@@ -90,7 +90,8 @@ async function roadKm(la, ln, lb, lg) {
     const sec = o && o.routes && o.routes[0] && Number(o.routes[0].duration);
     if (m > 0) { const out = { km: Math.round(m / 100) / 10, minutes: Number.isFinite(sec) && sec > 0 ? Math.round(sec / 60) : null, kind: 'road' }; cachePut(ck, out); return out; }
   } catch (e) {}
-  return { km: Math.round(hav(r4[0], r4[1], r4[2], r4[3]) * 1.3 * 10) / 10, kind: 'estimate' };
+  const straight = Math.round(hav(r4[0], r4[1], r4[2], r4[3]) * 10) / 10;   // بند 85: الخط المستقيم الخام بيتسجل عشان الفرق يبان
+  return { km: Math.round(straight * 1.3 * 10) / 10, straight_km: straight, kind: 'estimate' };
 }
 
 async function route({ res, p, method, url, send, bad }) {
