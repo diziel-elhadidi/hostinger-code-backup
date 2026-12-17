@@ -46,10 +46,10 @@ const atVer = (code, version) => D.db.prepare('SELECT * FROM contract_docs WHERE
 // بوابة الإصدار: معتمد + نفس الإصدار + تاريخ السريان جه. أي حاجة غير كده = مفيش طباعة ولا إرسال لمزود.
 function canIssue(code, version) {
   const d = version ? atVer(code, version) : latest(code);
-  if (!d) return { ok: false, why: 'المستند مش موجود' };
-  if (d.status !== 'approved') return { ok: false, why: 'المستند ' + (LABEL[d.status] || d.status) + ' — مفيش إصدار ولا إرسال لمزود قبل الاعتماد' };
+  if (!d) return { ok: false, why: 'المستند غير موجود' };
+  if (d.status !== 'approved') return { ok: false, why: 'المستند ' + (LABEL[d.status] || d.status) + ' — لا إصدار ولا إرسال لمزوّد قبل الاعتماد' };
   const today = now().slice(0, 10);
-  if (d.effective_from && String(d.effective_from).slice(0, 10) > today) return { ok: false, why: 'تاريخ السريان لسه مجاش (' + String(d.effective_from).slice(0, 10) + ')' };
+  if (d.effective_from && String(d.effective_from).slice(0, 10) > today) return { ok: false, why: 'تاريخ السريان لم يحن بعد (' + String(d.effective_from).slice(0, 10) + ')' };
   return { ok: true, doc: d };
 }
 
@@ -62,10 +62,10 @@ const CAN = {
 
 function setStatus(code, version, status, u, note, effectiveFrom) {
   const d = version ? atVer(code, version) : latest(code);
-  if (!d) throw new Error('المستند مش موجود');
+  if (!d) throw new Error('المستند غير موجود');
   if (STATUSES.indexOf(status) === -1) throw new Error('حالة غير معروفة: ' + status);
   if (d.status === 'approved') throw new Error('الإصدار المعتمد مايتعدلش — اعمل إصدار جديد');
-  if ((CAN[d.status] || []).indexOf(status) === -1) throw new Error('مش مسموح: ' + LABEL[d.status] + ' ← ' + LABEL[status]);
+  if ((CAN[d.status] || []).indexOf(status) === -1) throw new Error('غير مسموح: ' + LABEL[d.status] + ' ← ' + LABEL[status]);
   if (status === 'approved') {
     if (APPROVE_ROLES.indexOf(u.role) === -1) { const IE = require('./itperms'); if (!IE.isOwner(u)) throw new Error('الاعتماد للإدارة العليا بس'); }
     if (!clip(note, 300)) throw new Error('الاعتماد محتاج مرجع المراجعة (اسم المحامي أو رقم رأيه)');
@@ -80,7 +80,7 @@ function setStatus(code, version, status, u, note, effectiveFrom) {
 
 function newVersion(code, u, body, title) {
   const cur = latest(code);
-  if (!cur) throw new Error('المستند مش موجود');
+  if (!cur) throw new Error('المستند غير موجود');
   const v = Number(cur.version) + 1;
   const t = now();
   D.db.prepare('INSERT INTO contract_docs(code,version,kind,title,body,status,created_by,created_at,updated_by,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
@@ -109,7 +109,7 @@ function buildBatch(u, note, codes) {
     if (!want && ['draft', 'lawyer_review'].indexOf(d.status) === -1) continue;
     picked.push(d);
   }
-  if (!picked.length) throw new Error('مفيش مستندات محتاجة مراجعة');
+  if (!picked.length) throw new Error('لا توجد مستندات تحتاج مراجعة');
   const t = now(); const code = nextBatchCode();
   const id = Number(D.db.prepare('INSERT INTO contract_review_batches(code,note,created_by,created_at) VALUES(?,?,?,?)').run(code, clip(note, 300) || null, u.username, t).lastInsertRowid);
   const ins = D.db.prepare('INSERT INTO contract_review_batch_items(batch_id,doc_code,doc_version,snapshot_body,status_at_snapshot) VALUES(?,?,?,?,?)');
@@ -171,7 +171,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (method === 'GET' && !p[2]) return send(res, 200, { rows: batches() }), true;
     if (method === 'GET' && p[2] && !p[3]) { const b = batchOf(decodeURIComponent(p[2])); if (!b) throw nf('الدفعة مش موجودة'); return send(res, 200, b), true; }
     if (method === 'GET' && p[2] && p[3] === 'text') {
-      const b = batchOf(decodeURIComponent(p[2])); if (!b) throw nf('الدفعة مش موجودة');
+      const b = batchOf(decodeURIComponent(p[2])); if (!b) throw nf('الدفعة غير موجودة');
       const items = D.db.prepare('SELECT doc_code, doc_version, snapshot_body FROM contract_review_batch_items WHERE batch_id=? ORDER BY doc_code').all(b.id);
       const head = '# دفعة مراجعة ' + b.code + '\n\nمسودة — تحتاج مراجعة محامٍ\n\n' + (b.note ? 'ملاحظة: ' + b.note + '\n\n' : '');
       const text = head + items.map((x) => '\n\n---\n\n# ' + x.doc_code + ' (إصدار ' + x.doc_version + ')\n\n' + x.snapshot_body).join('');
@@ -186,7 +186,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
       if (!canWrite) throw forbid('تسجيل الإرسال للإدارة والتشغيل');
       const b = await readBody(req);
       const to = clip(b.to, 200); if (!to) throw bad('اكتب مين استلم الدفعة');
-      const cur = batchOf(decodeURIComponent(p[2])); if (!cur) throw nf('الدفعة مش موجودة');
+      const cur = batchOf(decodeURIComponent(p[2])); if (!cur) throw nf('الدفعة غير موجودة');
       D.db.prepare('UPDATE contract_review_batches SET sent_at=?, sent_to=? WHERE id=?').run(now(), to, cur.id);
       alog({ action: 'contract_review_batch_sent', entity: 'contract_review_batches', entity_id: cur.code, after: { to: to }, username: u.username, role: u.role, surface: 'dashboard' });
       return send(res, 200, batchOf(cur.code)), true;
@@ -205,7 +205,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (!code) throw nf();
 
   if (method === 'GET' && !p[2]) {
-    const d = latest(code); if (!d) throw nf('المستند مش موجود');
+    const d = latest(code); if (!d) throw nf('المستند غير موجود');
     const versions = allOf(code).map((x) => ({ version: x.version, status: x.status, status_label: LABEL[x.status] || x.status, created_at: x.created_at, created_by: x.created_by }));
     const gate = canIssue(code);
     return send(res, 200, { doc: d, versions: versions, gate: { ok: gate.ok, why: gate.why || null }, can_write: canWrite, can_approve: canApprove }), true;

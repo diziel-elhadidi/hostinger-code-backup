@@ -221,10 +221,10 @@ function classify({ name, ext, buffer }) {
     for (const section of SHIPMENT_SECTIONS) {
       for (const kw of (KW[section] || [])) if (n0.includes(norm(kw))) return { section, confidence: 80, reason: 'اسم الملف بيقول: ' + kw, by: 'name' };
     }
-    for (const kw of (KW.invoices || [])) if (n0.includes(norm(kw))) return { section: 'invoices', confidence: 75, reason: 'مستند فيه فلوس: ' + kw, by: 'name' };
+    for (const kw of (KW.invoices || [])) if (n0.includes(norm(kw))) return { section: 'invoices', confidence: 75, reason: 'مستند فيه مبالغ: ' + kw, by: 'name' };
     // أصول الميديا بالكلمات الدالة بس (لوجو/هوية/بانر) — «صورة» لوحدها مش دليل إنها أصل تسويقي
     for (const kw of KW.brand) if (n0.includes(norm(kw))) return { section: MEDIA_SECTION, confidence: 70, reason: 'أصل ميديا: ' + kw, by: 'name' };
-    return { section: 'shipment_photos', confidence: 40, reason: 'ميديا — تتخزن على السيرفر بس لو متعلقة بنقلة أو فيها فلوس', by: 'ext' };
+    return { section: 'shipment_photos', confidence: 40, reason: 'ميديا — تُخزَّن على السيرفر فقط إن كانت متعلقة بنقلة أو فيها مبالغ', by: 'ext' };
   }
   const nameN = norm(name);
   const textN = norm(textOf(ext, buffer || Buffer.alloc(0)));
@@ -466,14 +466,14 @@ async function runSuggest(d) {
       ok: false, needs_ocr: true, engine: null, fields: [], notes: [], text_len: 0,
       message: st.ok
         ? 'ما طلعش نص من الملف. جرّب صورة أوضح أو صفحة أوضح.'
-        : ('قراءة الصور لسه مش متفعّلة على السيرفر. ' + (st.reason || '')),
+        : ('قراءة الصور غير مفعَّلة على السيرفر بعد. ' + (st.reason || '')),
     };
   }
   const r = EX.extract(text, { section: d.section, name: d.name });
   const notes = (r.notes || []).slice();
   if (ocr) {
     notes.push('القراءة الآلية: ' + ocr.engine + (ocr.conf != null ? ' — ثقة ' + ocr.conf + '٪' : '') + (ocr.pages ? ' — ' + ocr.pages + ' صفحة' : '') + (ocr.rotated ? ' — الصفحة كانت مايلة ' + ocr.rotated + '° واتعدّلت' : ''));
-    notes.push('الأرقام اللي جاية من القراءة الآلية محتاجة تأكيد من الصورة قبل الحفظ.');
+    notes.push('الأرقام الآتية من القراءة الآلية تحتاج تأكيدًا من الصورة قبل الحفظ.');
   }
   const fields = (r.fields || []).map((f) => {
     const o = Object.assign({}, f, { source: ocr ? 'ocr' : 'text', state: 'suggested' });
@@ -484,7 +484,7 @@ async function runSuggest(d) {
   const out = {
     ok: r.ok, engine: ocr ? ocr.engine : r.engine, fields, notes,
     doc_type: r.doc_type, text_len: r.text_len, ocr,
-    message: r.ok ? null : 'مفيش حقول واضحة في النص. تقدر تكتبها بإيدك من «تعديل البيانات».',
+    message: r.ok ? null : 'لا توجد حقول واضحة في النص. ويمكنك كتابتها بيدك من «تعديل البيانات».',
   };
   D.db.prepare(`INSERT INTO document_suggestions(doc_id,status,engine,doc_type,text_len,fields,notes,created_at,ocr_engine,ocr_conf)
     VALUES(?,?,?,?,?,?,?,?,?,?)
@@ -545,7 +545,7 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
   let name = '';
   try { name = decodeURIComponent(rawName); } catch { name = rawName; }
   name = path.basename(String(name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')).trim().slice(0, 180);
-  if (!name) return send(res, 400, { error: 'مفيش اسم ملف. ابعته في الهيدر x-doc-name.' }), true;
+  if (!name) return send(res, 400, { error: 'لا يوجد اسم ملف. أرسله في الهيدر x-doc-name.' }), true;
   const dec = (v) => { try { return decodeURIComponent(String(v || '')); } catch { return String(v || ''); } };
   const ext = path.extname(name).toLowerCase();
   if (!TYPES[ext]) return send(res, 400, { error: `نوع الملف (${ext || 'بدون امتداد'}) غير مسموح. المسموح: PDF، صور، Word، Excel، PowerPoint، فيديو، صوت، نص، ZIP.` }), true;
@@ -564,8 +564,8 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
   const cls = classify({ name, ext, buffer: full });
   const sec = forcedSection && sectionOf(forcedSection) ? forcedSection : cls.section;
   if (forcedSection && !sectionOf(forcedSection)) { cleanup(); return send(res, 400, { error: 'القسم غير معروف.' }), true; }
-  if (!canSection(u, sec)) { cleanup(); return send(res, 403, { error: 'مش مسموح لك ترفع في القسم ده.' }), true; }
-  if (!canUploadSec(u, sec)) { cleanup(); return send(res, 403, { error: 'الرفع في القسم ده للأدمن والأوبريشن بس.', code: 'upload_forbidden' }), true; }
+  if (!canSection(u, sec)) { cleanup(); return send(res, 403, { error: 'غير مسموح لك بالرفع في هذا القسم.' }), true; }
+  if (!canUploadSec(u, sec)) { cleanup(); return send(res, 403, { error: 'الرفع في هذا القسم للأدمن والتشغيل فقط.', code: 'upload_forbidden' }), true; }
   const upKind = kindOf(ext);
   const shipment = dec(req.headers['x-doc-shipment']).trim().slice(0, 60) || null;
   // الميديا تتخزن على السيرفر بس لو: فيه رقم بوليصة/رحلة، أو القسم متعلق بنقلة/فلوس واتحدد بكلمة دالة أو اختاره المستخدم
@@ -615,7 +615,7 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
 // ---------- التحميل ----------
 function sendFile(req, res, doc, url, inline) {
   const full = path.join(DIR, path.basename(String(doc.stored || '')));
-  if (!doc.stored || !fs.existsSync(full)) { res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end(JSON.stringify({ error: 'الملف مش موجود على الخادم' })); }
+  if (!doc.stored || !fs.existsSync(full)) { res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end(JSON.stringify({ error: 'الملف غير موجود على الخادم' })); }
   const st = fs.statSync(full);
   const type = TYPES[doc.ext] || 'application/octet-stream';
   const disp = inline ? 'inline' : 'attachment';
@@ -788,7 +788,7 @@ async function route(ctx) {
       const secs = Array.isArray(b.sections) && b.sections.length ? b.sections.filter((s) => sectionOf(s)).join(',') : 'all';
       D.db.prepare('INSERT INTO docstore_tokens(name,prefix,hash,sections,created_by,created_at) VALUES(?,?,?,?,?,?)').run(name, raw.slice(0, 14), hashTok(raw), secs, u.username, now());
       try { D.audit(u.username, 'doc_token_create', 'documents', name, { sections: secs }); } catch {}
-      return send(res, 200, { ok: true, token: raw, name, sections: secs, note: 'التوكن ده بيظهر مرة واحدة بس. احفظه في الخزنة.' }), true;
+      return send(res, 200, { ok: true, token: raw, name, sections: secs, note: 'هذا التوكن يظهر مرة واحدة فقط. احفظه في الخزنة.' }), true;
     }
     if (method === 'DELETE' && p[2]) {
       const t = D.db.prepare('SELECT * FROM docstore_tokens WHERE id=?').get(+p[2]); if (!t) throw nf();
@@ -829,7 +829,7 @@ async function route(ctx) {
   // doc-review: اعتماد/رفض مستند (مين راجعه وامتى وليه)
   if (p[1] && p[2] === 'review' && method === 'POST') {
     const doc = getDoc(+p[1]); if (!doc) throw nf('المستند غير موجود');
-    if (!canSection(u, doc.section)) throw forbid('مالكش صلاحية على قسم المستند ده');
+    if (!canSection(u, doc.section)) throw forbid('ليس لك صلاحية على قسم هذا المستند');
     const boss = ['admin', 'executive'].includes(u.role) || !!u.lead;
     if (!boss) throw forbid('اعتماد المستندات للإدارة ومدير القسم');
     const b = await readBody(req); const dec = String(b.decision || '').trim();
@@ -863,7 +863,7 @@ async function route(ctx) {
   // مستند واحد
   if (p[1] && /^\d+$/.test(p[1])) {
     const d = getDoc(p[1]); if (!d) throw nf('المستند غير موجود');
-    if (!canSection(u, d.section)) throw forbid('مش مسموح لك تشوف المستند ده');
+    if (!canSection(u, d.section)) throw forbid('غير مسموح لك برؤية هذا المستند');
     // ---------- المفضلة (نجمة لكل مستخدم، مش بتغيّر المستند) ----------
     if (p[2] === 'favorite' && (method === 'POST' || method === 'DELETE')) {
       const on = method === 'POST';
@@ -897,7 +897,7 @@ async function route(ctx) {
       const vExt = vIsJpg ? '.jpg' : '.png';
       const vMime = vIsJpg ? 'image/jpeg' : 'image/png';
       const dim = imgSize(fs.readFileSync(got.tmp));
-      if (!dim) { cleanupV(); return send(res, 400, { error: 'مش قادر أقرا أبعاد النسخة. جرّب توليدها تاني من الشاشة.' }), true; }
+      if (!dim) { cleanupV(); return send(res, 400, { error: 'تعذر قراءة أبعاد النسخة. جرّب توليدها مرة أخرى من الشاشة.' }), true; }
       if (dim.w !== spec.w || dim.h !== spec.h) { cleanupV(); return send(res, 400, { error: `مقاس «${spec.title}» لازم يكون ${spec.w}×${spec.h} بالظبط (وصل ${dim.w}×${dim.h}).` }), true; }
       const vstored = 'v-' + crypto.randomBytes(16).toString('hex') + vExt;
       try { fs.renameSync(got.tmp, path.join(DIR, vstored)); } catch (e) { cleanupV(); throw e; }
@@ -955,7 +955,7 @@ async function route(ctx) {
         const psrc = path.join(DIR, path.basename(String(d.orig_stored || d.stored)));
         const pr = DR.renderPdf(psrc, { dpi: 170, maxPages: pg });
         if (!pr.ok || !pr.pages.length) {
-          return send(res, 503, { error: 'مش قادر أطلع صورة الصفحة دلوقتي: ' + (pr.reason || 'مفيش محرك رندر') }), true;
+          return send(res, 503, { error: 'تعذر إخراج صورة الصفحة الآن: ' + (pr.reason || 'لا يوجد محرك رندر') }), true;
         }
         const phit = pr.pages.find((x) => x.page === pg);
         if (!phit) {
