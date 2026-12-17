@@ -64,5 +64,6 @@ if (problems.length) {
   process.exit(1);
 }
 if (warn.length) { console.log('I18N-CHECK تنبيهات (' + warn.length + ') — مش موانع نشر:'); for (const w of warn.slice(0, 10)) console.log('  ! ' + w); }
+console.log("I18N-CHECK: " + cats.length + " قايمة · " + Object.keys(T).length + " مجموعات");
 const total = cats.reduce((a, c) => a + Object.keys(T[c] || {}).length, 0);
 console.log('I18N-CHECK OK — ' + cats.length + ' قايمة · ' + total + ' مفتاح');
