@@ -23,4 +23,17 @@ for (const c of [undecided, priced]) {
 const s = q(undecided, 20, 4); ok(!!s.axles_ignored && s.axles_ignored.over_max_known === false, 'axles=4 بحمولة صغيرة: متسجل إنها اتجاهلت', s.axles_ignored);
 const junk = q(undecided, 20, 99); ok(!junk.err, 'رقم محاور غريب من عميل قديم مايكسرش الطلب', junk.err);
 ok(PR.publicOptions(priced).axles.length === 0, 'الواجهة العامة من غير محاور حتى لو الإعدادات فيها', PR.publicOptions(priced).axles);
+ok(!q(priced, 20, 4).axle_label && PR.publicQuote(priced, q(priced, 100, 4)).warn, 'التنبيه بيوصل في رد الواجهة العامة', PR.publicQuote(priced, q(priced, 100, 4)));
+const inBody = q(priced, 20); const forged = PR.quote(priced, { km: 300, tons: 20, axles: 4, opts: { axles: 'apply' } }, bad);
+ok(forged.price === inBody.price, 'فلاج جوه جسم الطلب مالوش أثر', [forged.price, inBody.price]);
+
+// ---- ناحية الموظف: المحاور كاملة ----
+const sq = (c, tons, axles) => { try { return PR.quote(c, { km: 300, tons, axles }, bad, { axles: 'apply' }); } catch (e) { return { err: e.message }; } };
+const plain = q(priced, 8), staff = sq(priced, 8, 4);
+ok(!staff.err && staff.axles === 4 && staff.axle_label === '٤ محاور' && staff.max_tons === 10, 'موظف: المحور متطبق وحده الأقصى', [staff.err, staff.axles, staff.max_tons]);
+ok(!staff.err && staff.price > plain.price && !staff.axles_ignored, 'موظف: المعامل والإضافة داخلين في السعر', [plain.price, staff.price]);
+const over = sq(priced, 15, 4);
+ok(!!over.over_capacity && over.over_capacity.basis === 'axles' && over.over_capacity.cap === 10, 'موظف: فوق حد المحور فيه تنبيه بأساس axles', over.over_capacity || over.err);
+ok(/مش متعرّف/.test(sq(priced, 8, 7).err || ''), 'موظف: محور مش متعرّف مرفوض', sq(priced, 8, 7).err);
+ok(PR.publicOptions(priced, { axles: 'apply' }).axles.join() === '4', 'موظف: قايمة المحاور ظاهرة', PR.publicOptions(priced, { axles: 'apply' }).axles);
 console.log(fails ? 'FAILED ' + fails : 'OK'); process.exit(fails ? 1 : 0);

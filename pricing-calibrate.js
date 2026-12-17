@@ -72,7 +72,7 @@ function main() {
     const low = L.trips < minTrips && L.trips > 0;
     L.flag = low ? 'low' : (L.margin == null ? 'unclear' : (L.margin < 0 ? 'neg' : (L.pct != null && L.pct < minPct ? 'red' : (L.margin === 0 ? 'zero' : 'pos'))));
     if (L.tons && (L.to || L.line)) {
-      try { const q = P.quote(cfg, { from: L.from || origin, to: L.to || String(L.line).split('→').pop().trim(), tons: L.tons, km: L.km || undefined }, bad);
+      try { const q = P.quote(cfg, { from: L.from || origin, to: L.to || String(L.line).split('→').pop().trim(), tons: L.tons, km: L.km || undefined }, bad, { axles: 'ignore' });
         L.engine = { price: q.price, per_ton: q.per_ton, km: q.km_charged }; L.engine_why = null; }
       catch (e) { L.engine = null; L.engine_why = e.message.slice(0, 120); }
     } else { L.engine = null; L.engine_why = 'مفيش وزن'; }

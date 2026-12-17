@@ -47,7 +47,7 @@ const legal = () => String(D.getSettings().company_name || '').trim();
 const cfg = () => PR.get();
 const pricesOn = (c) => false; // قرار محمد: لا أسعار ولا شرائح عامة
 const bad = (m) => Object.assign(new Error(m), { status: 400 });
-function q(c, from, to, tons) { try { return PR.quote(c, { from, to, tons }, bad); } catch { return null; } }
+function q(c, from, to, tons) { try { return PR.quote(c, { from, to, tons }, bad, { axles: 'ignore' }); } catch { return null; } }
 const routeUrl = (a, b) => `/routes/${SLUG[a]}-to-${SLUG[b]}`;
 const ASSET_V = () => { try { const c = require('node:crypto'); const fs2 = fs; return c.createHash('sha1').update(fs2.readFileSync(path.join(__dirname, 'public', 'seo.css'))).update(fs2.readFileSync(path.join(__dirname, 'public', 'index.html'))).digest('hex').slice(0, 10); } catch { return ''; } };
 function places() { return PR.PLACES.map(p => p[0]).filter(n => SLUG[n]); }

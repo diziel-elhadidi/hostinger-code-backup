@@ -267,7 +267,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const truckType = clip(b.truck_type, 60);
       if (!truckType) { dropIdem(); throw bad('اكتب نوع العربية (truck_type) — التسعير بيحتاجه.'); }
       let _q = null;
-      try { const PR = require('./pricing'); _q = PR.quote(PR.get(), { from: from, to: to, tons: tons || 0, truck_type: truckType }, (m) => { throw new Error(m); }); }
+      try { const PR = require('./pricing'); _q = PR.quote(PR.get(), { from: from, to: to, tons: tons || 0, truck_type: truckType }, (m) => { throw new Error(m); }, { axles: 'ignore' }); }
       catch (e) { try { D.db.prepare('DELETE FROM api_idem WHERE key_id=? AND idem_key=?').run(k.id, idem); } catch (e0) { } throw new HttpErr(422, 'مش قادر أسعّر الشحنة: ' + ((e && e.message) || 'سبب غير معروف')); }
       if (!_q || !Number.isFinite(_q.price) || !(_q.price > 0) || !Number.isInteger(_q.trucks) || _q.trucks < 1) { try { D.db.prepare('DELETE FROM api_idem WHERE key_id=? AND idem_key=?').run(k.id, idem); } catch (e0) { } throw new HttpErr(422, 'مش قادر أسعّر الشحنة — السعر طلع صفر أو غير معروف.'); }
       /* M2: اقفل قبل أي كتابة للنقلة أو العرض لو التقييم مش صالح. السعر هنا إجمالي الشحنة. */
