@@ -297,7 +297,8 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (method === 'POST' && !p[2]) {
     if (UPLOAD_ROLES.indexOf(String(u.role || '')) === -1) throw forbid('رفع الرخصة من حساب الوكيل أو المالك');
     const b = await readBody(req, 8e6);
-    const own = (() => { try { return require('./linking').agentTruckSet ? true : true; } catch (e) { return true; } })();
+    // 2026-12-17 (قرار main): شيل شرط ميت — require('./linking').agentTruckSet مش موجودة (الدالة في links.js)، والشرط كان بيرجع true دايمًا.
+    // بند منفصل: فلتر agentTruckSet محتاج قرار لما يبقى فيه وكلاء فعليين.
     let docId = b.doc_id == null ? null : Number(b.doc_id);
     if (docId) { const chk = docOf(truckCode, docId); if (!chk.ok) throw bad(chk.err); }
     if (!docId && b.photo && b.photo.data) {
