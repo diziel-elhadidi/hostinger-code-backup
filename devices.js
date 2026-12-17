@@ -22,6 +22,11 @@ function expireStale(userId) {   // الطلبات المستنية الأقدم
   for (const r of old) { D.db.prepare('DELETE FROM registered_devices WHERE user_id=? AND did=?').run(userId, r.did); D.db.prepare('DELETE FROM sessions WHERE user_id=? AND did=?').run(userId, r.did); }
   return old.length;
 }
+// بند 348 (الموانع — إغلاق مؤكد): كود تأكيد الأول-جهاز ده هو الإصلاح الكامل لعيب "أول جهاز مسجل للمالك بيُعتمد
+// تلقائيًا". بدل الاعتماد التلقائي القديم: الجهاز الأول بيتسجل pending ومحتاج كود 6 أرقام ع إيميل الحساب
+// (15 دقيقة صلاحية، أسفل)، وده بيقفل بالضبط السيناريو: لو كلمة سر المالك اتسرقت قبل ما يتسجل أي جهاز، السارق
+// وحده مش هيقدر يعتمد نفسه — محتاج يوصل لإيميل المالك كمان. الاستثناء الوحيد (حساب بلا إيميل مسجل) بيتسجل
+// بتسمية صريحة "تلقائي: أول جهاز (بلا إيميل)" في عمود approved_by + تدقيق — مش اعتماد صامت.
 function ownerGate(u, did, ua, ip, code, isAgent) {   // null = مسموح · { action, ok:true } = مسموح مع تسجيل · { action, msg, notify } = مرفوض
   // بند 454: isAgent (من هيدر X-Actor: agent على طلب الدخول، نفس اتفاقية server.js:1605) بيفرض تسمية واضحة لجهاز الوكيل بدل تخمين OS/متصفح من الـUA
   if (process.env.DIZIEL_OWNER_DEVICES === '0') return null;
