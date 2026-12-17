@@ -120,6 +120,7 @@ function backfill() {
 
 // ---------- حساب الشهر ----------
 const payOf = (emp) => db.prepare('SELECT * FROM hr_pay WHERE emp=?').get(emp) || { emp, salary: 0, comm_basis: COMM[0], comm_pct: 0, comm_fixed: 0, leave_days: null, hire_date: null };
+const casualMax = () => { const x = Number(D.getSettings().leave_casual_max_days); return Number.isFinite(x) && x > 0 && x <= 30 ? x : 6; };   // DEC-131: حد أيام العارضة (افتراضي ٦)
 const leaveDefault = () => { const x = Number(D.getSettings().leave_days_default); return Number.isFinite(x) && x >= 0 && x <= 60 ? x : 21; };   // رصيد الإجازات السنوية العام (إعداد الشركة، الافتراضي 21)
 function commissionOps(emp, month, pay) {
   const basis = pay.comm_basis || COMM[0]; if (basis === COMM[0]) return { total: 0, ops: [] };
@@ -356,6 +357,7 @@ async function route(ctx) {
       const days = span(body.from_date, body.to_date); if (days > 90) throw bad('الإجازة أطول من 90 يوم');
       const clash = db.prepare('SELECT 1 FROM hr_leaves WHERE emp=? AND status IN (?,?) AND from_date<=? AND to_date>=?').get(target.code, L_WAIT, L_OK, body.to_date, body.from_date); if (clash) throw bad('فيه إجازة تانية متسجلة في نفس الأيام');
       if (body.kind === 'سنوية') { const b = leaveBalance(target.code, body.from_date.slice(0, 4)); if (days > b.left) throw bad(`رصيد الإجازات السنوية ${b.left} يوم بس، والطلب ${days} يوم`); }
+      if (body.kind === 'عارضة') { const cap = casualMax(); if (days > cap) throw bad(`العارضة أقصاها ${cap} يوم في الطلب الواحد — قلّل المدة أو اختار نوع إجازة تاني`); }   // DEC-131: حد العارضة من الإعدادات
       const r = db.prepare('INSERT INTO hr_leaves(emp,kind,from_date,to_date,days,reason,status,requested_by,created_at) VALUES(?,?,?,?,?,?,?,?,?)').run(target.code, body.kind, body.from_date, body.to_date, days, String(body.reason || '').slice(0, 300) || null, L_WAIT, u.username, D.now());
       D.bump(); D.audit(u.username, 'leave_request', 'employees', target.code, { kind: body.kind, from: body.from_date, to: body.to_date });
       NT.safe(() => NT.notify(approvers(target).filter(id => id !== u.id), { title: 'طلب إجازة', body: `${target.name} طالب إجازة ${body.kind} ${days} يوم من ${body.from_date} لـ ${body.to_date}. وافق أو ارفض.`, url: '/staff/#/leaves', tag: 'leave-' + r.lastInsertRowid }));
