@@ -131,11 +131,38 @@ function check(o) {
   if (tcode) {   // 2026-12-10 (بند ٢): رخصة النقل البري للناقل — شرط واحد هنا مش في server.js
     try { const _tr = D.db.prepare('SELECT supplier FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND code=?').get(tcode); const _sp = _tr && _tr.supplier ? D.db.prepare('SELECT * FROM parties WHERE code=?').get(_tr.supplier) : null; const _cg = carrier(_sp); if (!_cg.ok) issues.push({ kind: 'carrier', code: (_sp && _sp.code) || '', msg: _cg.why }); } catch (e) {}
   }
+  for (const i of docsIssues(tcode, dcode)) issues.push(i);   // بوابة المستندات التلاتة (رخصة · تأمين · وش السواق)
   return { ok: issues.length === 0, issues, today, driver: dcode || null, truck: tcode || null, waived, allow_count: auto.size + manual.size };
+}
+
+// ===== 2026-12-17 (قرار محمد عبر main): العربية ما تشتغلش قبل رخصة العربية والتأمين وصورة وش السواق =====
+// البوابة بتشتغل لما docs_gate_enforce = true. الرسالة بتقول الناقص بالاسم مش «مرفوع» ولا «مرفوض»،
+// وكل منع بيتسجل في سجل التدقيق عشان نعرف لو حد اتحبس.
+function docsIssues(truckCode, driverCode) {
+  const out = [];
+  try { if (!require('./docsgate').enforce()) return out; } catch (e) { return out; }
+  const t = String(truckCode || '').trim(), d = String(driverCode || '').trim();
+  if (t) {
+    let kinds = [];
+    try { kinds = D.db.prepare("SELECT kind FROM attachments WHERE entity='trucks' AND ref_code=?").all(t).map((r) => String(r.kind || '').trim()); } catch (e) { kinds = []; }
+    const has = (x) => kinds.some((k) => k === x);
+    let insDoc = '';
+    try { const r = D.db.prepare('SELECT insurance_doc_id FROM trucks WHERE code=?').get(t); insDoc = String((r && r.insurance_doc_id) || '').trim(); } catch (e) {}
+    if (!has('رخصة عربية')) out.push({ kind: 'truck', code: t, field: 'doc_license', msg: 'العربية ' + t + ': مستند رخصة العربية مش مرفوع' });
+    if (!has('التأمين') && !insDoc) out.push({ kind: 'truck', code: t, field: 'doc_insurance', msg: 'العربية ' + t + ': مستند التأمين مش مرفوع' });
+  }
+  if (d) {
+    let r = null;
+    try { r = D.db.prepare('SELECT face_ref_doc,face_ref_approved FROM drivers WHERE code=?').get(d); } catch (e) { r = null; }
+    if (!r || !String(r.face_ref_doc || '').trim() || !String(r.face_ref_approved || '').trim()) out.push({ kind: 'driver', code: d, field: 'doc_face', msg: 'السواق ' + d + ': صورة وش السواق مش مرفوعة ومعتمدة' });
+  }
+  return out;
 }
 function assert(o) {
   const r = check(o);
   if (!r.ok) {
+    const _docs = (r.issues || []).filter((x) => /^doc_/.test(String(x.field || '')));
+    if (_docs.length) { try { D.audit('النظام', 'op_docs_blocked', 'operations', String(o && (o.truck || o.driver) || ''), { truck: (o && o.truck) || null, driver: (o && o.driver) || null, missing: _docs.map((x) => x.msg) }); } catch (e) {} }
     const e = new Error('النقلة مش هتتفتح: ' + r.issues.map((x) => x.msg).join(' · ') + ' — جدّد الترخيص الأول أو اختار ناقل/عربية تانية.');
     e.status = 400; e.license = r; throw e;
   }
@@ -242,7 +269,7 @@ function tick() {
 }
 function start() { setTimeout(tick, 25000).unref(); setInterval(tick, 60 * 1000).unref(); }
 
-module.exports = { check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
+module.exports = { docsIssues, check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
 
 // ===== بوابة الناقل المورد (بند ٢ — وكيل تاني، نفس اسم الملف): الطرف المورد اللي تصنيفه «عام» لازم رخصة نقل بري سارية =====
 // نفس منطق النسخة التانية بالحرف: تاريخ فاضي = مش مقفول (بيظهر في تقرير النواقص)، تاريخ عدّى = مقفول.
