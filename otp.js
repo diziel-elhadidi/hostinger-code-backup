@@ -14,8 +14,12 @@ const hashOf = (u, code, salt) => crypto.createHash('sha256').update(`${salt || 
 const SECURE_CK = () => process.env.COOKIE_SECURE !== '0';   // Secure افتراضيًا، زي كوكي الجلسة في server.js (2026-12-09)
 const mask = (e) => { const [a, b] = String(e).split('@'); return (a.length <= 2 ? a[0] : a.slice(0, 2)) + '***@' + b; };
 const sha = (v) => crypto.createHash('sha256').update(String(v)).digest('hex');
+const SEND_MAX = 5, SEND_WIN = 3600 * 1000;   // قرار ١٧-١٢: ٥ أكواد في الساعة للحساب، والعداد يتصفّر بعد الساعة
 function issue(u, did) {   // يرجّع { code, cookie } أو null لو لسه في فترة الانتظار بين الإرسالين
   const row = D.db.prepare('SELECT sent_at FROM login_otp WHERE user_id=?').get(u.id); if (row && Date.now() - row.sent_at < COOLDOWN) return null;
+  const RL = require('./rate'); const bucket = 'otpsend|' + u.id;
+  if (RL.failed(bucket, SEND_MAX)) return { limited: true };   // الكود الأخير يفضل شغال لحد ما ينتهي
+  RL.hit(bucket, SEND_WIN);
   const code = String(crypto.randomInt(100000, 1000000));
   const salt = crypto.randomBytes(12).toString('hex');       // ملح لكل كود
   const nonce = crypto.randomBytes(24).toString('hex');      // مربوط بالمحاولة دي بس
