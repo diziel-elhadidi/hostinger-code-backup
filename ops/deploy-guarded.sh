@@ -10,7 +10,15 @@ SPAWNLOG=/home/u203575446/private-backups-diziel/spawn.log
 RST=/home/u203575446/private-backups-diziel/tools/restart-verified.sh
 SLOG=/home/u203575446/domains/dashboard.diziel.app/ops-data/startup.log
 HB=/home/u203575446/domains/dashboard.diziel.app/hbuilds   # مؤشر النشر: نفس الملف اللي rollback.sh بيقراه
+HT=/home/u203575446/domains/dashboard.diziel.app/public_html/.htaccess   # 600 هنا بيوقع الموقع كله: ليتسبيد بيفقد PassengerAppRoot
+HT_FIX=""
+htguard() {   # صلاحية .htaccess لازم 644
+  [ -f "$HT" ] || { echo "HT_MISSING $(date -u +%FT%TZ)" >> "$SPAWNLOG"; return 0; }
+  local M; M=$(stat -c %a "$HT")
+  if [ "$M" != "644" ]; then chmod 644 "$HT"; HT_FIX="$M"; echo "HT_FIXED from=$M to=644 at=$(date -u +%FT%TZ)" >> "$SPAWNLOG"; fi
+}
 cd "$TREE" || exit 2
+htguard   # قبل أي إقلاع
 TARGET=$(git rev-parse --short HEAD)
 echo "== $(date -u +%Y-%m-%dT%H:%M:%SZ) deploy base=$BASE target=$TARGET" >> "$SPAWNLOG"
 
@@ -18,6 +26,7 @@ fail_closed() {   # $1 = reason
   echo "FAIL_CLOSED reason=$1" >> "$SPAWNLOG"
   git reset --hard "$BASE" >/dev/null 2>&1
   bash "$RST" dashboard >/dev/null 2>&1
+  htguard
   C=000; for k in $(seq 1 "$WAIT"); do C=$(curl -s -o /dev/null -m 3 -w '%{http_code}' https://dashboard.diziel.app/api/health); [ "$C" = "200" ] && break; sleep 1; done
   printf '%s\n' "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET ROLLED_BACK | base=$BASE | what=رفعة فشلت واترجعت | reason=$1 | verify=health بعد الرجوع=$C" >> "$LOG"
   echo "DEPLOY_ROLLED_BACK target=$TARGET base=$BASE reason=$1 health_after=$C"
@@ -46,8 +55,9 @@ done
 
 C=000; for k in $(seq 1 "$WAIT"); do C=$(curl -s -o /dev/null -m 3 -w '%{http_code}' https://dashboard.diziel.app/api/health); [ "$C" = "200" ] && break; sleep 1; done
 if [ "$C" != "200" ]; then fail_closed "health_$C"; fi
+htguard
 FULL=$(git rev-parse HEAD)
 printf '%s\n' "$FULL" > "$HB/.deployed_sha.tmp" && chmod 644 "$HB/.deployed_sha.tmp" && mv -f "$HB/.deployed_sha.tmp" "$HB/.deployed_sha"
 [ "$(cat "$HB/.deployed_sha" 2>/dev/null)" = "$FULL" ] || fail_closed "deployed_sha_write"
-printf '%s\n' "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET | base=$BASE | what=نشر بالغلاف المحروس | verify=pid جديد بعد ${I}ث · health 200 · restart_rc=$RC | rollback=git reset --hard $BASE + restart" >> "$LOG"
+printf '%s\n' "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET | base=$BASE | what=نشر بالغلاف المحروس | verify=pid جديد بعد ${I}ث · health 200 · restart_rc=$RC · htaccess=644${HT_FIX:+ (اتصلحت من $HT_FIX)} | rollback=git reset --hard $BASE + restart" >> "$LOG"
 echo "DEPLOY_OK commit=$TARGET new_pid_after=${I}s health=200"
