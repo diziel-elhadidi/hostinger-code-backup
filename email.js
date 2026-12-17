@@ -7,7 +7,7 @@ const D = require('./db'); const M = require('./meta'); const ML = require('./ma
 
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const SENDERS = ['admin', 'executive', 'sales', 'operations', 'accountant'];
-const BANNED = ['أسطول', 'عملائنا', 'أكتر من', 'الأول في', 'الأفضل', 'مضمون 100', 'مجاني تماماً'];   // ادعاءات ما نقدرش نثبتها: التسويق ما يقولهاش
+const BANNED = ['أسطول', 'عملائنا', 'أكتر من', 'الأول في', 'الأفضل', 'مضمون ١٠٠', 'مجاني تماماً'];   // ادعاءات ما نقدرش نثبتها: التسويق ما يقولهاش
 
 // 2026-12-14: حارس النطاقات الميتة — أي إرسال لعنوان نطاقه ميت/مردود بيترفض ويتكتب في email_log بسببه
 const DEAD_DEFAULT = ['test.diziel.app', 'ops.diziel.app', '_archived-test.diziel.app', '_archived-ops.diziel.app'];
@@ -17,7 +17,7 @@ function deadReason(email) { const d = domainOf(email); if (!d) return null; con
 const DEFAULT_TEMPLATES = [
   { key: 'intro', title: 'تعريف بالخدمة', subject: 'ديزل لنقل البضائع: تعريف بالخدمة', body: 'السلام عليكم {name}،\n\nأنا {me} من {company}. ديزل منصة وساطة لنقل البضائع بين المدن في مصر، بنربط صاحب الشحنة بعربية مناسبة ونتابع الرحلة لحد التسليم.\n\nلو عندكم شحنات قريبة، ابعتولي من فين لفين ونوع البضاعة والوزن وأرجّع لكم بالسعر.\n\nتحياتي،\n{me}\n{phone}' },
   { key: 'followup', title: 'متابعة بعد مكالمة', subject: 'متابعة مكالمتنا', body: 'السلام عليكم {name}،\n\nشكراً لوقتك في المكالمة. بلخّص اللي اتكلمنا فيه وأنا في انتظار تفاصيل الشحنة (من فين لفين، نوع البضاعة، الوزن، الميعاد) عشان أبعت لكم السعر.\n\nتحياتي،\n{me}\n{phone}' },
-  { key: 'quote_followup', title: 'متابعة عرض سعر', subject: 'بخصوص عرض السعر اللي بعتناه', body: 'السلام عليكم {name}،\n\nبرجع لحضرتك بخصوص عرض السعر اللي بعتناه. لو محتاجين تعديل في الميعاد أو الحمولة قولوا لي، أو لو العرض مناسب أبدأ في ترتيب العربية.\n\nتحياتي،\n{me}\n{phone}' },
+  { key: 'quote_followup', title: 'متابعة عرض سعر', subject: 'بخصوص عرض السعر الذي أرسلناه', body: 'السلام عليكم {name}،\n\nبرجع لحضرتك بخصوص عرض السعر اللي بعتناه. لو محتاجين تعديل في الميعاد أو الحمولة قولوا لي، أو لو العرض مناسب أبدأ في ترتيب العربية.\n\nتحياتي،\n{me}\n{phone}' },
   { key: 'thanks', title: 'شكر بعد التسليم', subject: 'شكراً لتعاملكم مع ديزل', body: 'السلام عليكم {name}،\n\nالشحنة اتسلمت. شكراً لتعاملكم معانا، وأي ملاحظة على الرحلة أنا موجود أسمعها وأعالجها.\n\nتحياتي،\n{me}\n{phone}' },
   { key: 'reactivate', title: 'عودة لعميل قديم', subject: 'محتاجين نقل قريب؟', body: 'السلام عليكم {name}،\n\nمن فترة ما اتعاملناش. لو عندكم نقل قريب ابعتوا لي التفاصيل وأرجّع لكم بالسعر في نفس اليوم.\n\nتحياتي،\n{me}\n{phone}' },
 ];
@@ -37,13 +37,13 @@ const footer = (email) => fill(D.getSettings().email_footer || 'لو مش عاي
 const todayCount = (user) => D.db.prepare("SELECT COUNT(*) n FROM email_log WHERE by_user=? AND status='sent' AND substr(at,1,10)=?").get(user, new Date().toISOString().slice(0, 10)).n;
 const limitOf = () => { const n = +D.getSettings().email_daily_limit; return Number.isFinite(n) && n > 0 ? Math.trunc(n) : 50; };
 async function sendAs({ u, to, subject, body, entity, ref, marketing, follow_up_days, bad }) {
-  if (entity && ref && Object.prototype.hasOwnProperty.call(M.entities, entity) && D.isTestRow(entity, ref)) throw bad('السجل ده متوسم كبيانات اختبار، مينفعش يتبعت منه بريد أو حملة حقيقية.');   // حارس قبل الإرسال (PH-02-F04)
+  if (entity && ref && Object.prototype.hasOwnProperty.call(M.entities, entity) && D.isTestRow(entity, ref)) throw bad('هذا السجل موسوم كبيانات اختبار، ولا يمكن إرسال بريد أو حملة حقيقية منه.');   // حارس قبل الإرسال (PH-02-F04)
   const me = D.db.prepare('SELECT email, name, employee FROM users WHERE id=?').get(u.id); if (!me || !ML.EMAIL_RE.test(me.email || '')) throw bad('سجّل إيميلك في ملفك الأول (إدارة المستخدمين).');
   const em = clip(to, 120).toLowerCase(); if (!ML.EMAIL_RE.test(em)) throw bad('إيميل المستلم غير صحيح'); const sj = clip(subject, 150), bd = clip(body, 5000); if (sj.length < 3) throw bad('اكتب عنوان الرسالة'); if (bd.length < 5) throw bad('اكتب نص الرسالة');
   const _dead = deadReason(em); if (_dead) { try { D.db.prepare('INSERT INTO email_log(by_user,to_addr,subject,entity,ref,marketing,status,error,at) VALUES(?,?,?,?,?,?,?,?,?)').run(u.username, em, sj, entity || null, ref || null, marketing ? 1 : 0, 'blocked', _dead, new Date().toISOString()); } catch (e) {} throw bad('الرسالة ما اتبعتتش: ' + _dead + ' — العنوان على نطاق ميت أو مردود. صحّحه أو شيل النطاق من قايمة النطاقات الميتة في الإعدادات.'); }
-  if (optedOut(em)) throw bad('العنوان ده ألغى الاشتراك ومينفعش نبعتله.'); if (todayCount(u.username) >= limitOf()) throw bad(`وصلت للحد اليومي (${limitOf()} رسالة).`);
+  if (optedOut(em)) throw bad('هذا العنوان ألغى الاشتراك، ولا يمكن إرسال بريد إليه.'); if (todayCount(u.username) >= limitOf()) throw bad(`وصلت للحد اليومي (${limitOf()} رسالة).`);
   const bw = bannedIn(sj + ' ' + bd); if (bw.length && marketing) throw bad('النص فيه ادعاءات ما نقدرش نثبتها (' + bw.join('، ') + '). عدّله.');
-  if (!ML.config()) throw bad('إيميل الشركة مش متظبط. مدير النظام يظبطه من الأتمتة.');
+  if (!ML.config()) throw bad('بريد الشركة غير مهيأ. يهيئه مدير النظام من شاشة الأتمتة.');
   const text = bd + (marketing ? '\n\n— — —\n' + footer(em) : ''); const html = `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:15px;line-height:1.8;white-space:pre-wrap">${ML.render ? bd.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]) : bd}${marketing ? `<hr style="border:0;border-top:1px solid #ddd;margin:18px 0"><div style="font-size:12px;color:#566">${footer(em).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])}</div>` : ''}</div>`;
   let r; try { r = await ML.send([{ to: em, subject: sj, text, html, replyTo: me.email, fromName: me.name, unsub: marketing ? unsubLink(em) : undefined }]); } catch (e) { r = { sent: 0, err: e.message }; }
   const ok = r.sent > 0; D.db.prepare('INSERT INTO email_log(by_user,to_addr,subject,entity,ref,marketing,status,error,at) VALUES(?,?,?,?,?,?,?,?,?)').run(u.username, em, sj, entity || null, ref || null, marketing ? 1 : 0, ok ? 'sent' : 'failed', ok ? null : clip(r.err, 200), new Date().toISOString());
@@ -72,6 +72,6 @@ async function publicRoute({ res, p, method, url, send }) {
   if (p[0] !== 'unsub') return false; const e = String(url.searchParams.get('e') || '').toLowerCase(), t = String(url.searchParams.get('t') || '');
   if (!ML.EMAIL_RE.test(e) || t.length !== 24 || !crypto.timingSafeEqual(Buffer.from(t), Buffer.from(tokenOf(e)))) return send(res, 400, { error: 'الرابط غير صحيح' }), true;
   D.db.prepare('INSERT OR IGNORE INTO email_optout(email,at) VALUES(?,?)').run(e, new Date().toISOString()); D.audit('public', 'email_optout', 'email', e, {});
-  return send(res, 200, { ok: true, message: 'تم إلغاء اشتراكك. مش هتوصلك رسايل تسويقية تانية.' }), true;
+  return send(res, 200, { ok: true, message: 'تم إلغاء اشتراكك. لن تصلك رسائل تسويقية أخرى.' }), true;
 }
 module.exports = { route, publicRoute, sendAs, templates, optedOut, tokenOf, DEFAULT_TEMPLATES, BANNED, deadDomains, deadReason };
