@@ -20,6 +20,7 @@ function ensure() {
   if (ready) return;
   const cols = [['dwell_json', 'TEXT'], ['dwell_state', 'TEXT'], ['dwell_delta_min', 'REAL'], ['dwell_flagged', 'TEXT'], ['dwell_fee', 'REAL'], ['dwell_calc', 'TEXT'], ['dwell_discount_egp', 'REAL'], ['dwell_discount_pct', 'REAL'], ['dwell_discount_reason', 'TEXT'], ['dwell_discount_by', 'TEXT'], ['dwell_discount_at', 'TEXT']];
   for (const c of STAGE_COLS) cols.push([c, 'TEXT']);
+  cols.push(['moving_to_load_at', 'TEXT']);   // بند 165: حدث تتبع منفصل، مش مرحلة من الست
   try { const have = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((r) => r.name)); for (const [c, t] of cols) if (!have.has(c)) D.db.exec('ALTER TABLE operations ADD COLUMN ' + c + ' ' + t); } catch (e) {}
   // بند 166: وقت كل مرحلة يتخزن على صف النقلة نفسه، مش في JSON بس — البوليصة والبيانة والتطبيق بيقراوه من هنا
   for (const c of STAGE_COLS) { try { D.db.exec("UPDATE operations SET " + c + "=json_extract(dwell_json,'$.marks." + c.slice(0, -3) + ".at') WHERE dwell_json IS NOT NULL AND " + c + " IS NULL AND json_extract(dwell_json,'$.marks." + c.slice(0, -3) + ".at') IS NOT NULL"); } catch (e) {} }
@@ -120,6 +121,7 @@ function invoiceLines(o) {
 function view(o) {
   const m = compute(o);
   return { op: o.code, truck: o.truck || null, plate: plateOf(o.truck), status: o.status || null, state: m.state, has_marks: m.has_marks,
+    moving_to_load_at: o.moving_to_load_at || null,
     stages: m.stages, deltas: m.deltas, flagged: m.flagged, flag_threshold_min: FLAG_MIN,
     free_hours: m.free, fee_per_hour: m.fee_per_hour, fee_scope: m.scope, billable_hours: m.hours, billable_blocks: m.blocks, fee_egp: m.fee_egp,
     block_hours: m.block_hours, block_fee_egp: m.block_fee_egp, basis: m.basis,
@@ -130,6 +132,16 @@ function view(o) {
 function record({ op, stage, at, lat, lng, user, ip }) {
   ensure();
   const o = opRow(op); if (!o) { const e = new Error('النقلة غير موجودة'); e.status = 404; throw e; }
+  if (String(stage) === 'moving_to_load') {   // بند 165: «بدأت أتحرك ناحية التحميل» — حدث منفصل، مش مرحلة، ومش داخل حساب العطلة
+    if (o.moving_to_load_at) { const e = new Error('وقت «بدأت أتحرك» مسجّل بالفعل في ' + o.moving_to_load_at); e.status = 409; throw e; }
+    const w = at ? new Date(String(at)) : new Date();
+    if (isNaN(w.getTime())) { const e = new Error('الوقت غير مقروء — أرسله بصيغة ISO 8601.'); e.status = 400; throw e; }
+    const tt = w.toISOString().replace(/\.\d+Z$/, 'Z');
+    D.db.prepare('UPDATE operations SET moving_to_load_at=? WHERE code=?').run(tt, o.code);
+    try { D.bump(); } catch (e) {}
+    try { AL.log({ surface: 'api', role: user.role, ip: ip || '-', action: 'moving_to_load', entity: 'operations', entity_id: o.code, before: null, after: { at: tt }, detail: 'بدء الحركة ناحية التحميل' }); } catch (e) {}
+    return Object.assign({ ok: true, stage: 'moving_to_load', at: tt, moving_to_load_at: tt }, view(opRow(o.code)));
+  }
   if (!STAGES.includes(String(stage))) { const e = new Error('اختار مرحلة من الستة: ' + STAGES.join(' · ') + ' — وابعت الحقل stage بالقيمة الإنجليزية.'); e.status = 400; throw e; }
   const d = parse(o.dwell_json); d.marks = d.marks || {};
   if (d.marks[stage]) { const e = new Error('المرحلة «' + LABEL[stage] + '» مسجّلة بالفعل في ' + d.marks[stage].at + ' — سجّل المرحلة التالية، وإن كان الوقت خطأً فتواصل مع التشغيل ليعدّله.'); e.status = 409; e.extra = { stage, at: d.marks[stage].at }; throw e; }
