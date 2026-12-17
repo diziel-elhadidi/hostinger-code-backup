@@ -168,7 +168,7 @@ function computeAll() {
       t.docs_missing = _st && _st.status_code === 'no_doc' ? 'رخصة العربية' : _st && _st.missing_fields.length ? _st.missing_fields.map((f) => f.ar).join('، ') : ''; }
     t.body_std = (CG.codeOfBody(t.body_type) || CG.codeOfBody(t.type) || (tl ? CG.codeOfBody(tl.type) : '')) ? 'معياري' : 'غير معياري';   // h53b: تنبيه إن نوع الجسم حر مش معياري
     // المورد هو المسؤول عن إجمالي حساب الشاحنة. المالك بيان اختياري، والنظام لا يسجّل نسب ملكية
-    t.own_check = blank(t.supplier) ? 'ناقص المورد' : !sp || (!blank(t.owner1) && !o1) || (!blank(t.owner2) && !o2) ? 'كود غير موجود' : !blank(t.owner1) && t.owner1 === t.owner2 ? 'المالكان متطابقان' : sp.type !== 'مورد' ? 'الكود ليس مورداً' : 'سليم';
+    t.own_check = blank(t.supplier) ? 'ناقص المورد' : !sp || (!blank(t.owner1) && !o1) || (!blank(t.owner2) && !o2) ? 'كود غير موجود' : !blank(t.owner1) && t.owner1 === t.owner2 ? 'المالكان متطابقان' : (sp.type !== 'مورد' && !(sp.type === 'مالك فرد' && sp.agent)) ? 'الكود ليس مورداً' : 'سليم';   // بند 36: المالك المسجّل عبر وكيل بيقف في خانة المورد — حركاته تمر عبر وكيله
     { const dm = (x) => x && [x.len_m, x.width_m, x.height_m].some(v => !blank(v)) ? [x.len_m, x.width_m, x.height_m].map(v => blank(v) ? '؟' : String(+v)).join(' × ') + ' م' : ''; t.dims = dm(tl) || dm(t); }   // أبعاد المقطورة المربوطة لو متسجلة، وإلا أبعاد الشاحنة نفسها
   }
   // ---- drivers ----
