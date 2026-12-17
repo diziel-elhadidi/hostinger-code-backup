@@ -31,8 +31,7 @@ function loginGuard(u, ctx, deps) {
   if (DV.isBlocked(u.id, did)) return { status: 403, action: 'login_blocked_device', msg: 'الجهاز ده محظور من حسابك. تواصل مع الإدارة.' };
 
   const og = DV.ownerGate(u, did, ua, ip, String(code || ''));
-  if (og) {
-    if (og.ok) return { status: 0, action: og.action, msg: og.msg || null };
+  if (og && !og.ok) {
     return { status: 403, action: og.action, msg: og.msg, notify: !!og.notify, need_device_code: !!og.need_device_code };
   }
 
@@ -44,6 +43,6 @@ function loginGuard(u, ctx, deps) {
   const blk = PG.loginBlockReason(u) || PT.loginBlockReason(u) || (!u.active ? (OB.loginBlockReason(u) || 'الحساب معطّل. تواصل مع الشركة.') : null);
   if (blk) return { status: 403, action: null, msg: blk };   // زي الأصل: وقف الشريك/الحساب المعطّل ما كانش بيكتب سطر تدقيق
 
-  return null;
+  return og && og.ok ? { status: 0, action: og.action, msg: og.msg || null } : null;
 }
 module.exports = { loginGuard, defaultLockdownOn, defaultIsLockOwner };
