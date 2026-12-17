@@ -282,9 +282,23 @@ function fsCard() {
     h('div', { class: 'fsp-row' }, h('span', {}, 'اللغة والوضع'), prefsBar()),
     h('div', { class: 'fsp-row' }, h('span', {}, 'تثبيت التطبيق'), appSetupBtn()),
     h('div', { class: 'fsp-row' }, h('span', {}, 'الإشعارات'), ntfBell()),
+    h('div', { class: 'fsp-row' }, h('span', {}, 'التنبيه الصوتي'), soundToggle()),   // 2026-12-17 (قرار ٦٧)
     h('div', { class: 'fsp-row' }, h('span', {}, 'تسجيل الحضور'), hrClock()));
 }
 try { fsApply(); } catch (e) {}
+// 2026-12-17 (قرار ٦٧): التنبيه الصوتي — بيتقفل من الإعدادات، ويفضل على الحساب (users.prefs.sound)
+function soundToggle() {
+  const on = localStorage.getItem('dz_snd') !== 'off';
+  const set = async (v) => {
+    try { if (v) localStorage.removeItem('dz_snd'); else localStorage.setItem('dz_snd', 'off'); } catch (e) {}
+    try { await api('prefs', { method: 'PUT', body: { sound: v ? 'on' : 'off' } }); } catch (e) {}
+    toast(v ? 'التنبيه الصوتي اتفعّل' : 'التنبيه الصوتي اتقفل');
+    if (v) { try { truckSound(true); } catch (e) {} }
+    document.querySelectorAll('.seg.snd button').forEach((b, i) => b.classList.toggle('on', (i === 0) === v));
+  };
+  return h('div', { class: 'seg snd', role: 'group', 'aria-label': 'التنبيه الصوتي' },
+    [['on', 'مفتوح'], ['off', 'مقفول']].map(([v, lab]) => h('button', { type: 'button', class: ((v === 'on') === on) ? 'on' : '', onclick: () => set(v === 'on') }, lab)));
+}
 function prefsBar(cls) {
   const seg = (k, items, cur, on) => h('div', { class: 'seg ' + k, role: 'group', 'aria-label': k === 'th' ? 'المظهر' : 'اللغة' }, items.map(([v, lab, title]) => h('button', { type: 'button', class: v === cur ? 'on' : '', 'data-v': v, 'aria-pressed': v === cur ? 'true' : 'false', title, 'aria-label': title, onclick: () => on(v) }, lab)));
   return h('div', { class: 'prefs' + (cls ? ' ' + cls : '') }, seg('lg', [['ar', 'ع', 'العربية'], ['en', 'EN', 'English']], L10N.lang, setLang),
@@ -1656,6 +1670,7 @@ async function boot() {
   try { S.meta = await api('meta'); try { twofaWarn(); } catch (e) { } } catch (e0) { if (e0 && e0.data && e0.data.wrong_app && e0.data.app && e0.data.app !== APP) { location.replace('/' + e0.data.app + '/'); return; } throw e0; }   // مش بنمسح الجلسة: بنحوّل للتطبيق الصح
   invalidate(); const m = S.meta; const after = S.after; S.after = null;
   const up = (m.user && m.user.prefs) || {}; if (up.theme && !PREF.theme && up.theme !== THEME.pref) setTheme(up.theme, false);   /* dz-flash: تفضيل الجهاز يكسب عشان الثيم يتحط قبل أول فريم؛ تفضيل السيرفر للجهاز الجديد بس */ else if (!up.theme && PREF.theme) api('prefs', { method: 'PUT', body: { theme: THEME.pref } }).catch(() => {});
+  try { const _s = ((m.user && m.user.prefs) || {}).sound; if (_s === 'off') localStorage.setItem('dz_snd', 'off'); else if (_s === 'on') localStorage.removeItem('dz_snd'); } catch (e) {}   /* قرار ٦٧: صوت الحساب */
   if (up.lang && up.lang !== L10N.lang) { savePref('lang', up.lang); location.reload(); return; } if (!up.lang && PREF.lang) api('prefs', { method: 'PUT', body: { lang: L10N.lang } }).catch(() => {});
   // كل حساب يفتح في مكانه: الموظف في /staff والسائق في /driver، والعميل والمورد يفضلوا في الموقع أو في تطبيقهم
   const to = SITE ? (!m.applicant && (m.app === 'staff' || m.app === 'driver' || m.app === 'agent') ? m.app : '') : (m.app && m.app !== APP ? m.app : '');
