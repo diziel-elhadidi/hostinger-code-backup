@@ -3305,6 +3305,7 @@ function dzGateOpen(){ try { const s=require('fs').readFileSync(require('path').
 // EX-133 (2026-12-12): شاشات الستاف مش عامة. بوابة العرض المفتوحة بتخلي التوكن فاضي فكانت بتتسلم للكل.
 function staffGateOk(req){ try { const GT = dzGateOpen() ? '' : process.env.DZOPS_TOKEN; const ck = String(req.headers.cookie || ''); if (GT && ck.split(';').map(x => x.trim()).indexOf('dzops=' + GT) >= 0) return true; const u = sessUser(parseCookies(ck).sid); if (u && require('./otp').staffRole(u.role)) return true; } catch (e) {} return false; }
 async function handle(req, res) {
+  try { require('./nightly').servedCopyPulse(); } catch (e) {}   // 2026-12-17 (أمر main): نبضة النسخة اليومية على التست — قبل البوابة، عشان تشتغل حتى مع تعطيل الجوبات وأي طلب
   // 2026-12-16: بوابة بيئة التيست (كوكي موقّع) بدل Basic Auth — أي طلب من غير الكوكي = 401
   try { const _TG = require('./testgate'); if (_TG.check(req, res)) return; } catch (e) {
     try { res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('gate error'); } catch (e2) {}
