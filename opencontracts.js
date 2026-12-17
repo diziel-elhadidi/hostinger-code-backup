@@ -7,11 +7,15 @@ const STATUSES = ['active', 'suspended', 'closed_by_notice'];
 const CLOSED = 'closed_by_notice';
 const LABEL = { active: 'ساري', suspended: 'موقوف', closed_by_notice: 'مقفل بإخطار' };
 const NO_STAFF = ['portal', 'driver', 'applicant', 'agent'];
+const CLIENT_ROLES = ['portal'];   // 2026-12-15 (قرار محمد): حساب البوابة يشوف عقوده هو بس
+const testFlag = (b) => (b && (b.is_test === 1 || b.is_test === '1' || b.is_test === true)) ? 1 : 0;
 const WRITE_ROLES = ['admin', 'executive', 'sales_mgr', 'acc_mgr', 'accountant', 'ops_mgr', 'sales', 'operations'];
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
 const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '').trim());
 const r2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
 const U = (v) => String(v || '').toUpperCase();
+const AL = require('./actionlog');
+const alog = (o) => { try { AL.log(o); } catch (e) { console.error('ALOG open_contracts:', e && e.message); } };   // GOV-003: كل كتابة بتتسجل في action_log
 
 let ready = false;
 function ensure() {
@@ -40,6 +44,21 @@ function row(code) { return D.db.prepare('SELECT * FROM open_contracts WHERE UPP
 function partyName(code) { const p = D.db.prepare('SELECT code,name FROM parties WHERE UPPER(code)=?').get(U(code)); return p ? p.name : ''; }
 
 // حساب العقد: كل أرقامه من محرّك الحساب نفسه (compute) + سجل الفواتير
+// 2026-12-15 (قرار محمد): عرض العميل — عقده واستهلاكه بس، من غير أي أرقام داخلية (تكلفة/هامش/مفوتر داخلي)
+function clientView(c, r) {
+  const f = figures(c, r.code);
+  let left = null;
+  if (r.end_date) { const d0 = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z').getTime(); const d1 = new Date(String(r.end_date).slice(0, 10) + 'T00:00:00Z').getTime(); if (isFinite(d1)) left = Math.round((d1 - d0) / 86400000); }
+  return {
+    code: r.code, client: r.client, start_date: r.start_date, end_date: r.end_date,
+    notice_days: r.notice_days, status: r.status, status_label: LABEL[r.status] || r.status,
+    notice_date: r.notice_date || null, notice_reason: r.notice_reason || null, closed_at: r.closed_at || null,
+    days_left: left,
+    figures: { requests: f.requests, trips: f.trips, trips_done: f.trips_done, executed_total: f.executed_total, invoiced_total: f.invoiced_total, remaining: f.remaining, currency: f.currency },
+    list: f.list.map((x) => ({ code: x.code, date: x.date, status: x.status, trucks_needed: x.trucks_needed, trips: x.trips }))
+  };
+}
+
 function figures(c, code) {
   const offs = (c.R.offers || []).filter((f) => U(f.open_contract) === U(code));
   const setO = new Set(offs.map((f) => U(f.code)));
@@ -103,13 +122,24 @@ function priceForOp(opCode, c) {
 
 async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }) {
   if (p[0] !== 'open-contracts') return false;
-  if (!u || NO_STAFF.includes(String(u.role || ''))) throw forbid('شاشة العقود المفتوحة لفريق العمل بس');
+  if (!u) throw forbid('شاشة العقود المفتوحة لفريق العمل بس');
+  const isClient = CLIENT_ROLES.includes(String(u.role || ''));   // 2026-12-15: العميل بيقرا عقوده هو بس
+  if (!isClient && NO_STAFF.includes(String(u.role || ''))) throw forbid('شاشة العقود المفتوحة لفريق العمل بس');
   ensure();
   const canWrite = WRITE_ROLES.includes(String(u.role || ''));
+  const myParty = U(String(u.party || '').trim());
+  const mineRow = (r) => !!r && U(r.client) === myParty;
   const need = () => { if (!canWrite) throw forbid('تعديل العقود المفتوحة للمبيعات والإدارة والحسابات والتشغيل بس'); };
   const code = p[1] ? decodeURIComponent(p[1]) : null;
 
   if (method === 'GET' && !code) {
+    if (isClient) {   // 2026-12-15 (قرار محمد): عقود العميل هو بس، بأرقامه هو — مفيش تكلفة ولا هامش ولا مفوتر داخلي
+      if (!myParty) throw forbid('الحساب مش مربوط بطرف');
+      const mine = D.db.prepare('SELECT * FROM open_contracts WHERE UPPER(client)=? ORDER BY (status=?) DESC, id DESC LIMIT 100').all(myParty, CLOSED);
+      const cc = K.computeAll();
+      const cnt0 = (s) => mine.filter((r) => r.status === s).length;
+      return send(res, 200, { rows: mine.map((r) => clientView(cc, r)), counts: { active: cnt0('active'), closed: cnt0(CLOSED), all: mine.length }, can_write: false, scope: 'client' }), true;
+    }
     const all = D.db.prepare('SELECT * FROM open_contracts ORDER BY (status=?) DESC, id DESC LIMIT 300').all(CLOSED);
     const c = K.computeAll();
     const rows = all.map((r) => Object.assign({}, r, { status_label: LABEL[r.status] || r.status, client_name: partyName(r.client), can_write: canWrite, figures: figures(c, r.code) }));
@@ -119,6 +149,10 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
 
   if (method === 'GET' && code && !p[2]) {
     const r = row(code); if (!r) throw nf('العقد مش موجود');
+    if (isClient) {   // العميل: عقده هو بس + بنود السعر المتفق عليها
+      if (!mineRow(r)) throw nf('العقد مش موجود');
+      return send(res, 200, Object.assign(clientView(K.computeAll(), r), { rates: ratesOf(r.code) })), true;
+    }
     const c = K.computeAll();
     return send(res, 200, Object.assign({}, r, { status_label: LABEL[r.status] || r.status, client_name: partyName(r.client), can_write: canWrite, figures: figures(c, r.code), statuses: STATUSES.map((k) => ({ code: k, label: LABEL[k] })) })), true;
   }
@@ -134,9 +168,11 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const code2 = clip(b.code, 30) || nextCode();
     if (row(code2)) throw bad('كود العقد مستخدم بالفعل: ' + code2);
     const now = new Date().toISOString();
+    const ist = testFlag(b);   // 2026-12-15: صفوف الاختبار لازم تبقى is_test=1
     D.db.prepare('INSERT INTO open_contracts (code,client,start_date,end_date,notice_days,status,notes,pricing_basis,created_at,created_by,updated_at,updated_by,is_test) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(code2, client, start, clip(b.end_date, 10) || null, Math.trunc(nd), 'active', clip(b.notes, 500) || null, 'agreed', now, u.username, now, u.username, 0);
+      .run(code2, client, start, clip(b.end_date, 10) || null, Math.trunc(nd), 'active', clip(b.notes, 500) || null, 'agreed', now, u.username, now, u.username, ist);
     D.bump(); D.audit(u.username, 'open_contract_create', 'open_contracts', code2, { client, start, notice_days: Math.trunc(nd) });
+    alog({ action: 'create', entity: 'open_contracts', entity_id: code2, after: row(code2), username: u.username, role: u.role, detail: 'عقد مفتوح جديد — ' + client });
     return send(res, 200, { ok: true, code: code2, row: row(code2) }), true;
   }
 
@@ -161,6 +197,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     D.db.prepare('UPDATE open_contracts SET client=?,start_date=?,end_date=?,notice_days=?,status=?,notes=?,pricing_basis=?,updated_at=?,updated_by=? WHERE id=?')
       .run(out.client, out.start_date, out.end_date, Math.trunc(Number(out.notice_days)), out.status, out.notes, out.pricing_basis, new Date().toISOString(), u.username, r.id);
     D.bump(); D.audit(u.username, 'open_contract_update', 'open_contracts', r.code, out);
+    alog({ action: 'update', entity: 'open_contracts', entity_id: r.code, before: r, after: row(r.code), username: u.username, role: u.role, detail: 'تعديل عقد مفتوح' });
     return send(res, 200, { ok: true, row: row(r.code) }), true;
   }
 
@@ -179,6 +216,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     D.db.prepare("UPDATE open_contracts SET status=?,notice_date=?,notice_reason=?,notice_by=?,closed_at=?,updated_at=?,updated_by=? WHERE id=?")
       .run(CLOSED, nd, nr, nb, now, now, u.username, r.id);
     D.bump(); D.audit(u.username, 'open_contract_close', 'open_contracts', r.code, { notice_date: nd, notice_reason: nr, notice_by: nb });
+    alog({ action: 'update', entity: 'open_contracts', entity_id: r.code, before: r, after: row(r.code), username: u.username, role: u.role, detail: 'إغلاق عقد بإخطار' });
     return send(res, 200, { ok: true, code: r.code, status: CLOSED, status_label: LABEL[CLOSED], notice_date: nd, notice_by: nb, row: row(r.code) }), true;
   }
 
@@ -188,13 +226,19 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const b = await readBody(req); const oc = clip(b.offer || b.code_offer, 40); if (!oc) throw bad('كود الطلب مطلوب');
     if (!D.db.prepare('SELECT 1 FROM offers WHERE UPPER(code)=?').get(U(oc))) throw bad('الطلب مش موجود: ' + oc);
     const val = p[2] === 'link' ? r.code : null;
+    const prevOffer = D.db.prepare('SELECT code,open_contract FROM offers WHERE UPPER(code)=?').get(U(oc)) || {};
     D.db.prepare('UPDATE offers SET open_contract=?, updated_at=?, updated_by=? WHERE UPPER(code)=?').run(val, new Date().toISOString(), u.username, U(oc));
     D.bump(); D.audit(u.username, p[2] === 'link' ? 'open_contract_link' : 'open_contract_unlink', 'offers', U(oc), { contract: val });
+    alog({ action: 'update', entity: 'offers', entity_id: U(oc), before: { open_contract: prevOffer.open_contract || null }, after: { open_contract: val }, username: u.username, role: u.role, detail: p[2] === 'link' ? 'ربط طلب بعقد مفتوح ' + r.code : 'فك ربط طلب من العقد' });
     return send(res, 200, { ok: true, offer: U(oc), open_contract: val }), true;
   }
 
   // ---- بنود السعر المتفق عليها ----
   if (method === 'GET' && code && p[2] === 'rates' && !p[3]) {
+    if (isClient) {
+      const rc = row(code); if (!mineRow(rc)) throw nf('العقد مش موجود');
+      return send(res, 200, { rows: ratesOf(rc.code), contract: { code: rc.code, status: rc.status } }), true;
+    }
     return send(res, 200, { rows: ratesOf(code), units: UNITS, contract: row(code) }), true;
   }
   if (method === 'POST' && code && p[2] === 'rates' && !p[3]) {
@@ -206,9 +250,11 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const from_date = clip(b.from_date, 10) || new Date().toISOString().slice(0, 10);
     if (!isDate(from_date)) throw bad('تاريخ سريان السعر لازم يكون YYYY-MM-DD');
     const now = new Date().toISOString();
+    const ist = testFlag(b);   // 2026-12-15
     const ins = D.db.prepare('INSERT INTO open_contract_rates (contract,from_place,to_place,truck_type,unit,price,from_date,notes,created_at,created_by,updated_at,updated_by,is_test) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(r.code, clip(b.from_place, 120) || null, clip(b.to_place, 120) || null, clip(b.truck_type, 60) || null, unit, price, from_date, clip(b.notes, 300) || null, now, u.username, now, u.username, 0);
+      .run(r.code, clip(b.from_place, 120) || null, clip(b.to_place, 120) || null, clip(b.truck_type, 60) || null, unit, price, from_date, clip(b.notes, 300) || null, now, u.username, now, u.username, ist);
     D.bump(); D.audit(u.username, 'open_contract_rate_add', 'open_contract_rates', String(ins.lastInsertRowid), { contract: r.code, unit, price, from_date });
+    alog({ action: 'create', entity: 'open_contract_rates', entity_id: String(ins.lastInsertRowid), after: { contract: r.code, from_place: clip(b.from_place, 120) || null, to_place: clip(b.to_place, 120) || null, truck_type: clip(b.truck_type, 60) || null, unit, price, from_date }, username: u.username, role: u.role, detail: 'بند سعر متفق عليه' });
     return send(res, 200, { ok: true, id: ins.lastInsertRowid, rows: ratesOf(r.code) }), true;
   }
   if ((method === 'PUT' || method === 'POST') && code && p[2] === 'rates' && p[3]) {
@@ -219,17 +265,20 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const newPrice = b.price != null && b.price !== '' ? Number(b.price) : null;
     const newFrom = clip(b.from_date, 10) || null;
     // تغيير السعر بتاريخ جديد = بند جديد (النقلات القديمة بتفضل بسعرها)
+    const ist = Number(cur.is_test) === 1 ? 1 : 0;   // 2026-12-15: البند الجديد بيورث علامة الاختبار
     if (newPrice != null && newPrice !== Number(cur.price) && newFrom && isDate(newFrom)) {
       const now = new Date().toISOString();
       const ins = D.db.prepare('INSERT INTO open_contract_rates (contract,from_place,to_place,truck_type,unit,price,from_date,notes,created_at,created_by,updated_at,updated_by,is_test) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-        .run(r.code, b.from_place != null ? (clip(b.from_place, 120) || null) : cur.from_place, b.to_place != null ? (clip(b.to_place, 120) || null) : cur.to_place, b.truck_type != null ? (clip(b.truck_type, 60) || null) : cur.truck_type, cur.unit, newPrice, newFrom, b.notes != null ? (clip(b.notes, 300) || null) : cur.notes, now, u.username, now, u.username, 0);
+        .run(r.code, b.from_place != null ? (clip(b.from_place, 120) || null) : cur.from_place, b.to_place != null ? (clip(b.to_place, 120) || null) : cur.to_place, b.truck_type != null ? (clip(b.truck_type, 60) || null) : cur.truck_type, cur.unit, newPrice, newFrom, b.notes != null ? (clip(b.notes, 300) || null) : cur.notes, now, u.username, now, u.username, ist);
       D.bump(); D.audit(u.username, 'open_contract_rate_supersede', 'open_contract_rates', String(ins.lastInsertRowid), { contract: r.code, old_id: cur.id, price: newPrice, from_date: newFrom });
+      alog({ action: 'create', entity: 'open_contract_rates', entity_id: String(ins.lastInsertRowid), before: { price: cur.price, from_date: cur.from_date }, after: { contract: r.code, price: newPrice, from_date: newFrom }, username: u.username, role: u.role, detail: 'بند سعر جديد بدل القديم (القديم محفوظ)' });
       return send(res, 200, { ok: true, superseded: true, id: ins.lastInsertRowid, rows: ratesOf(r.code) }), true;
     }
     const now = new Date().toISOString();
     D.db.prepare('UPDATE open_contract_rates SET from_place=?,to_place=?,truck_type=?,unit=?,price=?,from_date=?,notes=?,updated_at=?,updated_by=? WHERE id=?')
       .run(b.from_place != null ? (clip(b.from_place, 120) || null) : cur.from_place, b.to_place != null ? (clip(b.to_place, 120) || null) : cur.to_place, b.truck_type != null ? (clip(b.truck_type, 60) || null) : cur.truck_type, UNITS.includes(String(b.unit || cur.unit)) ? String(b.unit || cur.unit) : cur.unit, newPrice != null ? newPrice : cur.price, newFrom && isDate(newFrom) ? newFrom : cur.from_date, b.notes != null ? (clip(b.notes, 300) || null) : cur.notes, now, u.username, cur.id);
     D.bump(); D.audit(u.username, 'open_contract_rate_update', 'open_contract_rates', String(cur.id), { contract: r.code, price: newPrice != null ? newPrice : cur.price });
+    alog({ action: 'update', entity: 'open_contract_rates', entity_id: String(cur.id), before: { price: cur.price, from_date: cur.from_date }, after: { price: newPrice != null ? newPrice : cur.price }, username: u.username, role: u.role, detail: 'تعديل بند سعر' });
     return send(res, 200, { ok: true, id: cur.id, rows: ratesOf(r.code) }), true;
   }
   // ---- تسعير نقلة تحت العقد ----
@@ -244,4 +293,4 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
   return false;
 }
 
-module.exports = { route, ensure, STATUSES, CLOSED, figures, ratesOf, rateFor, priceForOp };
+module.exports = { route, ensure, STATUSES, CLOSED, figures, ratesOf, rateFor, priceForOp, clientView };

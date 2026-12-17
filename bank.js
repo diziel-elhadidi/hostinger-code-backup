@@ -13,7 +13,8 @@ const nowISO = () => new Date().toISOString();
 const today = () => new Date().toISOString().slice(0, 10);
 const err = (code, m) => { const e = new Error(m); e.status = code; return e; };
 const logAct = (action, entity, id, extra) => { try { require('./actionlog').log(Object.assign({ action, entity, entity_id: id || null, surface: 'system' }, extra || {})); } catch (x) { console.error('bank.alog', x.message); } };
-const lineId = (l) => (l && (l.ref || ('bsl:' + l.id))) || null;
+// موجة ١: اتسمّى lineRef — كان بيتعارض مع باراميتر settle/setMatch/unmatch المسمّى lineId فبيرمي TypeError بعد نجاح العملية
+const lineRef = (l) => (l && (l.ref || ('bsl:' + l.id))) || null;
 
 let _ready = false;
 function ensure() {
@@ -148,7 +149,7 @@ function setMatch(lineId, kind, ref, amount, u, type) {
   if (!l) throw err(404, 'السطر مش موجود');
   if (l.match_status === 'settled') throw err(400, 'السطر متسوّى بقيد — مينفعش يتربط بحركة تانية');
   D.db.prepare("UPDATE bank_statement_lines SET match_status='matched', match_type=?, matched_kind=?, matched_ref=?, matched_amount=?, matched_by=?, matched_at=? WHERE id=?").run(type || 'manual', kind, ref, r2(amount), (u && u.username) || null, nowISO(), l.id);
-  logAct('match', 'bank_statement_lines', lineId(l), { after: { matched: kind + '|' + ref, amount: r2(amount) } });
+  logAct('match', 'bank_statement_lines', lineRef(l), { after: { matched: kind + '|' + ref, amount: r2(amount) } });
   return D.db.prepare('SELECT * FROM bank_statement_lines WHERE id=?').get(l.id);
 }
 
@@ -157,7 +158,7 @@ function unmatch(lineId, u) {
   if (!l) throw err(404, 'السطر مش موجود');
   if (l.match_status === 'settled') throw err(400, 'السطر متسوّى بقيد — اعكس القيد الأول');
   D.db.prepare("UPDATE bank_statement_lines SET match_status='unmatched', match_type=NULL, matched_kind=NULL, matched_ref=NULL, matched_amount=NULL, matched_by=?, matched_at=? WHERE id=?").run((u && u.username) || null, nowISO(), l.id);
-  logAct('unmatch', 'bank_statement_lines', lineId(l), { before: { matched: l.matched_kind + '|' + l.matched_ref } });
+  logAct('unmatch', 'bank_statement_lines', lineRef(l), { before: { matched: l.matched_kind + '|' + l.matched_ref } });
   return D.db.prepare('SELECT * FROM bank_statement_lines WHERE id=?').get(l.id);
 }
 
@@ -177,9 +178,10 @@ function settle(lineId, u, body) {
     ? [{ account_code: bankCode, debit: amt, credit: 0, note: l.description || '' }, { account_code: contra, debit: 0, credit: amt, note: l.description || '' }]
     : [{ account_code: contra, debit: amt, credit: 0, note: l.description || '' }, { account_code: bankCode, debit: 0, credit: amt, note: l.description || '' }];
   const _mm = 'قيد تسوية بند كشف بنكي — ' + (l.description || l.ref || ('سطر ' + l.seq));
-  const e = GL.create({ entry_date: l.value_date || today(), memo: /بيانات اختبار/.test(_mm) ? _mm : _mm + ' — بيانات اختبار', ref: 'BANK-' + l.id, currency: (acc && acc.currency) || BASE, is_test: 1, lines }, u);
+  // موجة ١: العلم من الطلب أو من سطر الكشف — مش ثابت ١ (كان بيدفن قيود التسوية الحقيقية)
+  const e = GL.create({ entry_date: l.value_date || today(), memo: _mm, ref: 'BANK-' + l.id, currency: (acc && acc.currency) || BASE, is_test: (body && body.is_test) ? 1 : ((l && l.is_test) ? 1 : 0), lines }, u);
   D.db.prepare("UPDATE bank_statement_lines SET match_status='settled', match_type='settlement', matched_kind='gl_entry', matched_ref=?, matched_amount=?, matched_by=?, matched_at=? WHERE id=?").run(e.no, amt, (u && u.username) || null, nowISO(), l.id);
-  logAct('settle', 'bank_statement_lines', lineId(l), { after: { entry: e.no, amount: amt, contra } });
+  logAct('settle', 'bank_statement_lines', lineRef(l), { after: { entry: e.no, amount: amt, contra } });
   return { line: D.db.prepare('SELECT * FROM bank_statement_lines WHERE id=?').get(l.id), entry: { id: e.id, no: e.no, status: e.status, total: e.total } };
 }
 

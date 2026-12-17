@@ -202,7 +202,7 @@ async function route(ctx) {
       if (x.party) { const own = x.kind === 'client' ? o.client === x.party.code : (o.supplier === x.party.code || o.owner1 === x.party.code || o.owner2 === x.party.code); if (!own) throw forbid('النقلة دي مش تابعة لحسابك'); } }
     const code = D.insert('incidents', { date: K.todayISO(), type, severity: 'متوسط', status: 'مفتوح', title, operation: op,
       party: x.party ? x.party.code : (String(b.party || '').trim() || null), details, reported_by: (x.staff ? 'من شاشة العجز: ' : 'من التطبيق: ') + who(u) }, u.username);
-    notifyRoles(['admin', 'executive', 'accountant', 'operations'], { title: 'شكوى جديدة ' + code, body: title + (x.party ? ' — ' + x.party.name : ''), url: '/staff/#/deficit', tag: 'cmp-' + code });
+    notifyRoles(['admin', 'executive', 'accountant', 'operations'], { title: 'شكوى جديدة: ' + title, body: title + (x.party ? ' — ' + x.party.name : ''), url: '/staff/#/deficit', tag: 'cmp-' + code });
     return send(res, 200, { ok: true, code }), true;
   }
   // ---- تحديث شكوى (الحالة/الحل) ----
@@ -235,7 +235,7 @@ async function route(ctx) {
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(code, K.todayISO(), x.party ? x.party.code : null, x.party ? x.party.name : '',
       kind, title, details, 'جديد', null, null, null, who(u), D.now(), D.now());
     D.bump(); D.audit(u.username, 'create', 'suggestions', code, { title, kind });
-    notifyRoles(['admin', 'executive'], { title: 'اقتراح جديد ' + code, body: title + (x.party ? ' — ' + x.party.name : ''), url: '/staff/#/deficit', tag: 'sug-' + code });
+    notifyRoles(['admin', 'executive'], { title: 'اقتراح جديد: ' + title, body: title + (x.party ? ' — ' + x.party.name : ''), url: '/staff/#/deficit', tag: 'sug-' + code });
     return send(res, 200, { ok: true, code }), true;
   }
   // ---- رد/حالة اقتراح ----

@@ -7,6 +7,28 @@ const D = require('./db');
 const FILE = path.join(D.DATA_DIR, 'smtp.json');
 const HOST_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i;
 const EMAIL_RE = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/;
+// 2026-12-15: حارس العناوين اللي مستحيل توصّلها. كل رسالة لعنوان زي ده بترتد، والارتدادات بتوسم حساب الإرسال.
+// (١) دومينات محجوزة للاختبار (RFC 2606/6761) أو دومين مش موجود في الـDNS أصلاً.
+// (٢) عناوين اتسجلت إنها ارتدت (DATA_DIR/bounced.json) — بتتخطى من غير ما نفتح جلسة SMTP.
+const BLOCK_DOMAINS = new Set(['example.com', 'example.net', 'example.org', 'diziel.test', 'diziel.local', 'diziel.eg', 'test.diziel.app']);
+const BLOCK_TLD = new Set(['test', 'invalid', 'local', 'localhost', 'example']);
+const SUPP = path.join(D.DATA_DIR, 'bounced.json');
+const FAIL_LOG = path.join(D.DATA_DIR, 'mail-skipped.log');
+function domainOf(to) { const i = String(to || '').trim().lastIndexOf('@'); return i < 0 ? '' : String(to).trim().toLowerCase().slice(i + 1); }
+function loadSupp() { try { const s = JSON.parse(fs.readFileSync(SUPP, 'utf8')); if (!s || typeof s !== 'object') return {}; const now = new Date().toISOString(); let dirty = false; for (const k of Object.keys(s)) if (s[k] && s[k].until && s[k].until <= now) { delete s[k]; dirty = true; } if (dirty) { try { fs.writeFileSync(SUPP, JSON.stringify(s, null, 1), { mode: 0o600 }); } catch {} } return s; } catch { return {}; } }
+function suppressedList() { const s = loadSupp(); return Object.keys(s).map(to => ({ to, at: s[to].at || null, until: s[to].until || null, why: s[to].why || '' })).sort((a, b) => String(b.at).localeCompare(String(a.at))); }
+function blockedDomains() { return { domains: [...BLOCK_DOMAINS], tlds: [...BLOCK_TLD] }; }
+function deliverable(to) {
+  const em = String(to || '').trim().toLowerCase();
+  if (!EMAIL_RE.test(em)) return false;
+  const dom = domainOf(em);
+  if (BLOCK_DOMAINS.has(dom) || BLOCK_TLD.has(dom.split('.').pop())) return false;
+  const v = loadSupp()[em]; if (v && (!v.until || v.until > new Date().toISOString())) return false;
+  return true;
+}
+function suppress(to, reason, days) { const em = String(to || '').trim().toLowerCase(); if (!EMAIL_RE.test(em)) return false; const s = loadSupp(); s[em] = { at: new Date().toISOString(), until: new Date(Date.now() + (days > 0 ? days : 30) * 864e5).toISOString(), why: String(reason || 'bounce').slice(0, 120) }; fs.mkdirSync(D.DATA_DIR, { recursive: true }); fs.writeFileSync(SUPP, JSON.stringify(s, null, 1), { mode: 0o600 }); return true; }
+function unsuppress(to) { const em = String(to || '').trim().toLowerCase(); const s = loadSupp(); if (!s[em]) return false; delete s[em]; fs.writeFileSync(SUPP, JSON.stringify(s, null, 1), { mode: 0o600 }); return true; }
+function skippedNote(to) { try { fs.appendFileSync(FAIL_LOG, `${new Date().toISOString()} skip ${to} ${domainOf(to)}\n`); } catch {} }
 function config() { try { const c = JSON.parse(fs.readFileSync(FILE, 'utf8')); return c && c.host && c.user && c.pass ? c : null; } catch { return null; } }
 function save(c) { fs.mkdirSync(D.DATA_DIR, { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(c), { mode: 0o600 }); }
 function clear() { try { fs.unlinkSync(FILE); } catch {} }
@@ -27,9 +49,11 @@ const hdr = (s) => /^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${b64(s)}?=`;
 const wrap = (s) => s.replace(/.{1,76}/g, '$&\r\n');
 function message(c, to, subject, text, html) {
   const bd = 'b' + crypto.randomBytes(12).toString('hex'); const dom = c.user.split('@')[1];
-  return [`From: ${c.from_name ? hdr(c.from_name) + ' ' : ''}<${c.user}>`, `To: <${to}>`, `Subject: ${hdr(subject)}`, `Date: ${new Date().toUTCString()}`, `Message-ID: <${crypto.randomBytes(10).toString('hex')}@${dom}>`, 'MIME-Version: 1.0', `Content-Type: multipart/alternative; boundary="${bd}"`, '',
+  const id = crypto.randomBytes(10).toString('hex') + '@' + dom;
+  const raw = [`From: ${c.from_name ? hdr(c.from_name) + ' ' : ''}<${c.user}>`, `To: <${to}>`, `Subject: ${hdr(subject)}`, `Date: ${new Date().toUTCString()}`, `Message-ID: <${id}>`, 'MIME-Version: 1.0', `Content-Type: multipart/alternative; boundary="${bd}"`, '',
     `--${bd}`, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrap(b64(text)),
     `--${bd}`, 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrap(b64(html)), `--${bd}--`, ''].join('\r\n');
+  return { id, raw };
 }
 
 // جلسة SMTP واحدة: كل أمر بيستنى الرد بالكود المتوقع
@@ -58,16 +82,26 @@ function session(c) {
 }
 // mails: [{ to, subject, text, html }] كلهم في اتصال واحد. بيرجع عدد اللي اتبعت + أول خطأ
 async function send(mails, cfg) {
-  const c = cfg || config(); if (!c) throw new Error('الإيميل مش متظبط'); const list = (mails || []).filter(m => EMAIL_RE.test(String(m.to || ''))); if (!list.length) return { sent: 0, err: null };
-  const s = await session(c); let sent = 0, err = null;
+  const c = cfg || config(); if (!c) throw new Error('الإيميل مش متظبط');
+  const all = mails || [];
+  const list = all.filter(m => deliverable(m.to));
+  const skipped = all.length - list.length;
+  if (skipped) for (const m of all) if (!deliverable(m.to)) skippedNote(m.to);
+  if (!list.length) return { sent: 0, err: null, skipped, ids: [], last: null };
+  const s = await session(c); let sent = 0, err = null; const ids = []; let last = null;
   try {
     for (const m of list) {
-      try { await s.cmd(`MAIL FROM:<${c.user}>`, 250); await s.cmd(`RCPT TO:<${m.to}>`, 25); await s.cmd('DATA', 354);
-        s.write(message(c, m.to, m.subject, m.text, m.html).replace(/\r\n\./g, '\r\n..') + '\r\n.\r\n'); await s.cmd(null, 250); sent++;
-      } catch (e) { err = err || e.message; try { await s.cmd('RSET', 250); } catch { break; } }
+      let stage = 'mail';
+      try { await s.cmd(`MAIL FROM:<${c.user}>`, 250); stage = 'rcpt'; await s.cmd(`RCPT TO:<${m.to}>`, 25); await s.cmd('DATA', 354); stage = 'data';
+        const msg = message(c, m.to, m.subject, m.text, m.html);
+        s.write(msg.raw.replace(/\r\n\./g, '\r\n..') + '\r\n.\r\n'); const resp = await s.cmd(null, 250); sent++; ids.push(msg.id); last = String(resp).split('\n').pop().trim();
+      } catch (e) { err = err || e.message;
+        // رفض دائم للعنوان نفسه (5xx عند RCPT) = العنوان مش بيستلم → يتحط في الحظر تلقائي ٣٠ يوم
+        if (stage === 'rcpt' && /^رد سيرفر الإيميل: 5/.test(String(e.message))) { try { suppress(m.to, e.message, 30); } catch {} }
+        try { await s.cmd('RSET', 250); } catch { break; } }
     }
   } finally { s.end(); }
-  return { sent, err };
+  return { sent, err, ids, last, skipped };
 }
 // قالب بسيط عربي من اليمين للشمال
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
@@ -79,4 +113,4 @@ function render(title, lines, link, linkLabel) {
     + `<p style="margin:22px 0 0;font-size:12px;color:#566B76">رسالة تلقائية من نظام ديزل.</p></div></body></html>`;
   return { text, html };
 }
-module.exports = { config, save, clear, publicCfg, validate, send, render, EMAIL_RE };
+module.exports = { config, save, clear, publicCfg, validate, send, render, EMAIL_RE, deliverable, suppress, unsuppress, loadSupp, suppressedList, blockedDomains, domainOf };

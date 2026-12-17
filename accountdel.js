@@ -201,7 +201,9 @@ function warnIfDue(r) {
     const ML = require('./mail');
     const day = String(r.due_at).slice(0, 10);
     const text = 'طلبك بحذف حسابك في ديزل مسجّل عندنا وهيتنفّذ يوم ' + day + '.\n\nلو غيّرت رأيك، رد على الإيميل ده أو كلّمنا قبل التاريخ ده وهنلغي الطلب. بعد التنفيذ مش بنقدر نرجّع الحساب، بس السجلات المالية بتفضل زي ما هي (من غير بياناتك الشخصية).\n\nديزل';
-    Promise.resolve(ML.send([{ to: u.email, subject: 'تنبيه: حذف حسابك في ديزل يوم ' + day, text }])).catch(() => {});
+    Promise.resolve(ML.send([{ to: u.email, subject: 'تنبيه: حذف حسابك في ديزل يوم ' + day, text }]))
+      .then((x) => { if (!x || !x.sent) { try { D.audit('system', 'account_delete_warn_blocked', 'users', u.id, { email: u.email, skipped: (x && x.skipped) || 0, err: (x && x.err) || null }); } catch (e) { } } })
+      .catch(() => {});
     D.db.prepare('UPDATE account_delete_requests SET warned_at=? WHERE id=?').run(D.now(), r.id);
     alogRow({ action: 'account_delete_warn', entity: 'account_delete_requests', entity_id: String(r.id), detail: 'تنبيه ٣ أيام قبل التنفيذ', before: { warned_at: null }, after: { warned_at: D.now() } });
     return true;
@@ -238,11 +240,12 @@ function executeOne(r, by, opts) {
     out.why = msg; out.blocks = res && res.blocked; return out;
   }
   const at = D.now();
-  const before = { status: r.status, executed_at: r.executed_at };
+  const before = Object.assign({}, r);
   D.db.prepare("UPDATE account_delete_requests SET status='منفذ', executed_at=?, backup_path=?, err=NULL WHERE id=?").run(at, backup, r.id);
   deletedRowRow({ tbl: 'account_delete_requests', code: r.id, src: 'accountdel-execute', row: Object.assign({}, r, { status: 'منفذ', executed_at: at, backup_path: backup }) });
   alogRow({ action: 'account_delete_execute', entity: 'account_delete_requests', entity_id: String(r.id), detail: 'kind=' + t.kind + ' code=' + t.code + ' by=' + (by || 'job'), before, after: { status: 'منفذ', executed_at: at, backup_path: backup } });
   try { D.audit(by || 'job', 'account_delete_executed', t.kind, t.code, { request: r.id, backup: path.basename(backup), deleted: res.deleted, users: res.users }); } catch (e) {}
+  alogRow({ action: 'delete', entity: 'account_delete_requests', entity_id: String(r.id), detail: 'تنفيذ حذف حساب ' + t.kind + ' ' + t.code, before: Object.assign({}, r), after: { status: 'منفذ', executed_at: at, backup_path: backup } });
   notifyManagers('تم تنفيذ حذف حساب', 'الحساب ' + t.code + ' اتحذف/اتعمّى. النسخة الاحتياطية: ' + path.basename(backup) + '. طلب رقم ' + r.id + '.', '/staff/#/users');
   out.ok = true; out.kind = t.kind; out.code = t.code; out.backup = backup; out.deleted = res.deleted; out.users = res.users;
   return out;

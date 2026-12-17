@@ -91,11 +91,14 @@ function calcTerms(x, trip) {
 // الكمية للأطراف (العميل / المورد / السائق): الطريقة، المتفق عليه، والفعلي بعد اعتماده
 function calcView(o) { if (!o || !o.calc) return null; const b = calcBasis(o); return { calc: o.calc, unit: calcUnit(o), terms: o.calc_terms || calcTerms(o, true), plan: b && N(o.qty_plan) > 0 ? +o.qty_plan : null, actual: b && !o._periodic && N(o.tons) > 0 ? +o.tons : null, status: b ? o.qty_status || '' : '', billed: o._periodic ? N(o.rent_billed) : null }; }
 // ---- فحص موحّد: كل البنود المعلّقة على نقلة (قرار المالك 55366279) — مفيش إصدار فاتورة قبل ما كل القرارات تتحسم. أي نوع موافقة جديد يتضاف للقايمة دي بس ----
+// 2026-12-15 (main، مراجعة): التجاوز بيلغي الحجب للمرحلة اللي اتعمل عليها بس، مش للنقلة كلها.
+const overrideStages = (o) => String((o && o.stage_override_stages) || '').split(',').map((x) => x.trim()).filter(Boolean);
 const PENDING_RULES = [
   { key: 'det_ops', when: (o) => !!o._det_wait, label: 'العطلة', who: 'اعتماد مدير التشغيل' },
   { key: 'det_client', when: (o) => !!o._det_client_wait, label: 'العطلة بالساعات', who: 'موافقة العميل' },
   { key: 'qty', when: (o) => !!o._qty_wait, label: 'الكمية الفعلية بعد التحميل', who: 'اعتماد مدير التشغيل أو الحسابات' },
   { key: 'weigh', when: (o) => !!o._weigh_wait, label: 'مطابقة كمية التحميل والتفريغ', who: 'تأكيد العميل وموافقة التشغيل' },   // قرار محمد ٩ ديسمبر ٢٠٢٦: الفرق خارج السماح بيمنع القفل والفاتورة لحد موافقة التشغيل بسبب
+  { key: 'stage_review', when: (o) => !!o.stage_review_reason && !overrideStages(o).includes(String(o.stage_review_stage || '')), label: 'مرحلة محتاجة مراجعة', who: 'التشغيل' },
   { key: 'rent', when: (o) => N(o._rent_wait) > 0, label: 'فاتورة إيجار', who: 'اعتماد الحسابات' },
   { key: 'custody', when: (o) => N(o._cu_wait) > 0, label: 'عهدة', who: 'اعتماد الحسابات' },
 ];
@@ -111,7 +114,7 @@ function computeAll() {
   const emp = by(R.employees), par = by(R.parties), trk = by(R.trucks), drv = by(R.drivers), off = by(R.offers), ops = by(R.operations);
   // 2026-12-08: المؤرشف يفضل في الخرايط (عشان أسماء السواقين تفضل بترّد جوه النقلات) وبيتشال من قوايم الكيانات
   // الرقم القومي المؤقت: علم واضح لكل صف عشان الشاشات والمستندات تفرّقه عن الحقيقي
-  try { const NG = require('./nidguard'); for (const _e of ['drivers', 'persons', 'employees']) for (const r of (R[_e] || [])) r.nid_placeholder = NG.isPh(r) ? 1 : 0; } catch (e) {}
+  try { const NG = require('./nidguard'); for (const _e of ['drivers', 'persons', 'employees']) for (const r of (R[_e] || [])) r.nid_placeholder = NG.isPh(r) ? 1 : 0; } catch (e) { console.error('compute nid flag: ' + (e && e.message)); }
   for (const _e of ['drivers', 'trucks', 'operations', 'offers', 'leads']) if (Array.isArray(R[_e])) R[_e] = R[_e].filter((r) => !r.is_archived);
 
   // ---- ledger ----
@@ -137,6 +140,8 @@ function computeAll() {
   for (const x of R.trailers) { x.dims = [x.len_m, x.width_m, x.height_m].some(v => !blank(v)) ? [x.len_m, x.width_m, x.height_m].map(v => blank(v) ? '؟' : String(+v)).join(' × ') + ' م' : ''; const sp = par.get(x.supplier); x.supplier_name = sp ? sp.name : (x.supplier ? 'كود غير موجود' : ''); x.supplier_name_en = sp ? (sp.name_en || NM.translit(sp.name_ar || sp.name)) : ''; const ow = par.get(x.owner); x.owner_name = ow ? ow.name : (x.owner ? 'كود غير موجود' : ''); x.owner_name_en = ow ? (ow.name_en || NM.translit(ow.name_ar || ow.name)) : ''; const tk = trlTruck.get(x.code); x.truck = tk ? tk.code : ''; x.truck_plate = tk ? tk.head_plate : '';
     const ds = [x.license_exp, x.insurance_exp].filter(v => !blank(v)).sort(); x.days_left = ds.length ? dayDiff(ds[0], today) : null; x.license_status = !ds.length ? 'غير مسجل' : x.days_left < 0 ? 'منتهي' : x.days_left <= S.alert_days ? 'ينتهي قريباً' : 'ساري'; x.approval = x.approval || 'معتمد'; }
   // ---- trucks ----
+  const _docsMap = (() => { try { return require('./docsgate').loadAll(); } catch (e) { return new Map(); } })();
+  const _docsGate = (() => { try { return require('./docsgate'); } catch (e) { console.error('compute docsgate load: ' + (e && e.message)); return null; } })();
   const cat = (t) => { if (blank(t)) return ''; let c = ''; for (const [n, m] of M.LOAD_CATS) if (+t >= m) c = n; return c; };
   for (const t of R.trucks) {
     const sp = par.get(t.supplier), o1 = par.get(t.owner1), o2 = par.get(t.owner2), oe = emp.get(t.ops_emp);
@@ -145,13 +150,17 @@ function computeAll() {
     t.payload_allowed = Number(t.payload_tons) > 0 ? Number(t.payload_tons) : null;   // 2026-12-14: الحمولة المسموحة = الرقم المطبوع في الرخصة، مش فرق محسوب
     t.data_missing = [Number(t.tare_tons) > 0 ? null : 'وزن', Number(t.payload_tons) > 0 ? null : 'حمولة'].filter(Boolean);
     { const _ax = require('./axleload').resolve(t.axle_config); t.legal_tons = _ax ? _ax.printed_tons : null; t.axle_desc = _ax ? _ax.title : ''; }
-    if (!t.trailer) { try { const _tc = D.db.prepare("SELECT trailer FROM trip_combination WHERE tractor=? AND COALESCE(trailer,'')<>'' ORDER BY COALESCE(attached_at,'') DESC, id DESC LIMIT 1").get(t.code); if (_tc && _tc.trailer) { t.trailer = _tc.trailer; t.trailer_source = 'combination'; } } catch (e) {} }
+    if (!t.trailer) { try { const _tc = D.db.prepare("SELECT trailer FROM trip_combination WHERE tractor=? AND COALESCE(trailer,'')<>'' ORDER BY COALESCE(attached_at,'') DESC, id DESC LIMIT 1").get(t.code); if (_tc && _tc.trailer) { t.trailer = _tc.trailer; t.trailer_source = 'combination'; } } catch (e) { console.error('compute trailer combination ' + String(t && t.code) + ': ' + (e && e.message)); } }
     const tl = trl.get(t.trailer); t.trailer_plate = tl ? tl.plate : ''; t.trailer_exp = tl ? tl.license_exp || null : null;
     const ds = [t.head_exp, t.trailer_exp, t.insurance_exp].filter(x => !blank(x)); t.nearest_exp = ds.length ? ds.sort()[0] : null; t.days_left = t.nearest_exp ? dayDiff(t.nearest_exp, today) : null;
     t.license_status = !t.nearest_exp ? 'غير مسجل' : t.days_left < 0 ? 'منتهي' : t.days_left <= S.alert_days ? 'ينتهي قريباً' : 'ساري';
     const trailer = /تريلا|جرار/.test(String(t.type || ''));   // 2026-12-15 (قرار محمد): تريلا وجرار لازم مقطورة مربوطة — من غيرها العربية ناقصة
     t.missing = ['type', 'status', 'brand', 'year', 'chassis', 'motor', 'tons', 'supplier', 'head_exp', 'insurance_exp', 'ops_emp'].filter(k => blank(t[k])).length + (trailer ? ['trailer', 'trailer_exp'].filter(k => blank(t[k])).length : 0);
     t.completeness = t.missing === 0 ? 'مكتمل' : `ناقص (${t.missing})`; t.approval = t.approval || 'معتمد';
+    { const _st = _docsGate ? _docsGate.stateFrom(_docsMap.get(t.code) || [], t) : null;
+      t.docs_status_code = _st ? _st.status_code : '';
+      t.docs_state = _st ? _st.label.ar : '';
+      t.docs_missing = _st && _st.status_code === 'no_doc' ? 'رخصة العربية' : _st && _st.missing_fields.length ? _st.missing_fields.map((f) => f.ar).join('، ') : ''; }
     t.body_std = (CG.codeOfBody(t.body_type) || CG.codeOfBody(t.type) || (tl ? CG.codeOfBody(tl.type) : '')) ? 'معياري' : 'غير معياري';   // h53b: تنبيه إن نوع الجسم حر مش معياري
     // المورد هو المسؤول عن إجمالي حساب الشاحنة. المالك بيان اختياري، والنظام لا يسجّل نسب ملكية
     t.own_check = blank(t.supplier) ? 'ناقص المورد' : !sp || (!blank(t.owner1) && !o1) || (!blank(t.owner2) && !o2) ? 'كود غير موجود' : !blank(t.owner1) && t.owner1 === t.owner2 ? 'المالكان متطابقان' : sp.type !== 'مورد' ? 'الكود ليس مورداً' : 'سليم';
@@ -173,8 +182,8 @@ function computeAll() {
     if (x.side !== 'المورد فقط') addTo(custC, x.operation, x.amount); if (x.side !== 'العميل فقط') addTo(custS, x.operation, x.amount); }
   for (const x of R.shortages) { if (x.status !== 'معتمد') continue; addTo(shC, x.operation, x.c_amount); addTo(shS, x.operation, x.s_amount); }
   // ---- operations ----
-  let payOwners = new Set(); try { payOwners = new Set(D.db.prepare("SELECT DISTINCT owner_code FROM owner_pay_accounts WHERE active=1 AND approved_at IS NOT NULL").all().map(r => r.owner_code)); } catch (e) {}
-  let validBols = new Set(); try { validBols = new Set(D.db.prepare("SELECT op_code FROM bols WHERE status='valid'").all().map(r => r.op_code)); } catch (e) {}
+  let payOwners = new Set(); try { payOwners = new Set(D.db.prepare("SELECT DISTINCT owner_code FROM owner_pay_accounts WHERE active=1 AND approved_at IS NOT NULL").all().map(r => r.owner_code)); } catch (e) { console.error('compute payOwners: ' + (e && e.message)); }
+  let validBols = new Set(); try { validBols = new Set(D.db.prepare("SELECT op_code FROM bols WHERE status='valid'").all().map(r => r.op_code)); } catch (e) { console.error('compute validBols: ' + (e && e.message)); }
   const pods = new Map(D.db.prepare("SELECT ref_code, COUNT(*) c FROM attachments WHERE entity='operations' AND kind=? GROUP BY ref_code").all(POD_KIND).map(r => [r.ref_code, r.c]));
   // EX-126: جلسة القيادة — الحركة والفجوات لكل نقلة (آخر جلسة)، عشان تبان في شاشة العمليات
   let drvSess = new Map();
@@ -313,9 +322,9 @@ function computeAll() {
       const q = PR.quote(pc, { km, tons });
       const step = +pc.round_to || 50;
       const price = Math.round((q.price * cal + sur) / step) * step;
-      let hist = 0; try { const h = D.db.prepare('SELECT COUNT(*) c FROM price_log WHERE from_place=? AND to_place=?').get(String(o.from_place || ''), String(o.to_place || '')); hist = h ? +h.c : 0; } catch (e) {}
+      let hist = 0; try { const h = D.db.prepare('SELECT COUNT(*) c FROM price_log WHERE from_place=? AND to_place=?').get(String(o.from_place || ''), String(o.to_place || '')); hist = h ? +h.c : 0; } catch (e) { console.error('compute price history: ' + (e && e.message)); }
       return { km: km, tons: tons, engine: q.price, factor: cal, surcharge: sur, price: price, history: hist, provisional: !!(pc.sinai_surcharge && pc.sinai_surcharge.provisional && sur) };
-    } catch (e) { return null; } })();
+    } catch (e) { console.error('compute price suggestion ' + String(o && o.code) + ': ' + (e && e.message)); return null; } })();
     const lg = ledByOp.get(o.code) || []; const paid = (types, f) => round2(sum(lg.filter(x => types.includes(x.type) && f(x)), x => x.total));
     o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (S.insurance_approval && S.insurance_approval.ok && !blank(o.ins_company) ? N(o.ins_price) : 0)   /* I1: لازم شركة تأمين مسجلة على النقلة */) : 0;   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
     // FIX(camt-live): o.camt كان داخل تعليق فمكانش بيتحسب
@@ -584,7 +593,8 @@ function dashboard(Rv, opts) {
   // Rv: نسخة فيها ما يراه المستخدم فقط (فصل الأقسام)
   const showTest = !!(opts && opts.showTest);
   const c = computeAll(); const R0 = Rv || c.R; const R = showTest ? R0 : dropTest(R0);   // التقارير بتستثني بيانات الاختبار افتراضياً
-  const testExcluded = showTest ? 0 : ['operations', 'parties', 'offers', 'ledger', 'expenses'].reduce((n, e) => n + ((R0[e] || []).length - (R[e] || []).length), 0);
+  const RT = dropTest(R0);   // 2026-12-15 (قرار محمد): العدّادات بتعد الصفوف الحقيقية دايمًا — صفوف الاختبار مش بتتحسب حتى لو العرض شغال
+  const testExcluded = ['operations', 'parties', 'offers', 'ledger', 'expenses'].reduce((n, e) => n + ((R0[e] || []).length - (RT[e] || []).length), 0);
   const cnt = (arr, f) => arr.filter(f).length; const act = (o) => o._due;   // الماليات: العمليات المعتمدة غير الملغاة فقط
   const byKey = (arr, k, list) => list.map(x => ({ label: x, n: cnt(arr, r => r[k] === x) }));
   const cl = R.parties.filter(p => p.type.startsWith('عميل')), sup = R.parties.filter(p => !p.type.startsWith('عميل')); const pos = (v) => Math.max(0, N(v)), neg = (v) => Math.max(0, -N(v));
@@ -609,12 +619,13 @@ function dashboard(Rv, opts) {
     const def = round2(sum(opsR.filter(o => o.c_cur === BASE && o.client_price != null && !(o._fin && o._pod > 0)), net));
     const exOk = R.expenses.filter(x => x.status === 'معتمد' && inR(x.date)), exTot = round2(sum(exOk, x => x.amount)), prof = round2(sum(opsR, o => profitIn(o, BASE)));
     return { range: key, from, to, revenue_recognized: rec, revenue_deferred: def, costs: exTot, net_profit: round2(prof - exTot), trips: opsR.length, new_leads: R.leads.filter(l => inR(l.created_at)).length }; })();
+  // 2026-12-15 (main): عدّادات التوزيع بتعد الصفوف الحقيقية بس — نفس قاعدة FLEET والتوتالز
   return {
     period: per,
-    totals: { test_excluded: testExcluded, trucks: R.trucks.length, drivers: R.drivers.length, parties: R.parties.length, clients: cnt(R.parties, p => String(p.type || '').startsWith('عميل')), suppliers: cnt(R.parties, p => !String(p.type || '').startsWith('عميل')), offers: R.offers.length, operations: R.operations.length, trucks_incomplete: cnt(R.trucks, t => t.missing > 0), drivers_incomplete: cnt(R.drivers, d => d.missing > 0), alerts_offers: cnt(R.offers, o => o.flag !== 'سليم'), alerts_ops: cnt(R.operations, o => o.flag !== 'سليم'), shortages_pending: cnt(R.shortages, x => x.status === 'بانتظار القرار'), incidents_open: cnt(R.incidents, x => x._open) },
-    offers_by_status: byKey(R.offers, 'status', M.FIXED.offer_status), ops_by_status: byKey(R.operations, 'status', M.FIXED.op_status),
-    trucks_by_status: byKey(R.trucks, 'status', M.FIXED.truck_status), trucks_by_type: byKey(R.trucks, 'type', c.S.lists.truck_types).filter(x => x.n), trucks_by_license: byKey(R.trucks, 'license_status', ['ساري', 'ينتهي قريباً', 'منتهي', 'غير مسجل']),
-    parties_by_type: byKey(R.parties, 'type', M.FIXED.party_types),
+    totals: { test_excluded: testExcluded, trucks: RT.trucks.length, drivers: RT.drivers.length, parties: RT.parties.length, clients: cnt(RT.parties, p => String(p.type || '').startsWith('عميل')), suppliers: cnt(RT.parties, p => !String(p.type || '').startsWith('عميل')), offers: RT.offers.length, operations: RT.operations.length, trucks_incomplete: cnt(RT.trucks, t => t.missing > 0), drivers_incomplete: cnt(RT.drivers, d => d.missing > 0), alerts_offers: cnt(RT.offers, o => o.flag !== 'سليم'), alerts_ops: cnt(RT.operations, o => o.flag !== 'سليم'), shortages_pending: cnt(RT.shortages, x => x.status === 'بانتظار القرار'), incidents_open: cnt(RT.incidents, x => x._open) },
+    offers_by_status: byKey(RT.offers, 'status', M.FIXED.offer_status), ops_by_status: byKey(RT.operations, 'status', M.FIXED.op_status),
+    trucks_by_status: byKey(RT.trucks, 'status', M.FIXED.truck_status), trucks_by_type: byKey(RT.trucks, 'type', c.S.lists.truck_types).filter(x => x.n), trucks_by_license: byKey(RT.trucks, 'license_status', ['ساري', 'ينتهي قريباً', 'منتهي', 'غير مسجل']),
+    parties_by_type: byKey(RT.parties, 'type', M.FIXED.party_types),
     finance: Object.assign((() => { let rec = 0, def = 0; for (const o of R.operations) { if (!act(o) || o.c_cur !== BASE || o.client_price == null) continue; const net = round2(N(o.client_price) - round2(N(o.c_office) + N(o.c_short))); if (o._fin && o._pod > 0) rec = round2(rec + net); else def = round2(def + net); } for (const f of R.offers) if (f.wo_inv && f.currency === BASE) def = round2(def + N(f.wo_inv)); return { revenue_recognized: rec, revenue_deferred: def }; })(), { sales: round2(sum(R.operations.filter(act), o => revIn(o, BASE))), cost: round2(sum(R.operations.filter(act), o => costIn(o, BASE))), expected_profit: round2(sum(R.operations.filter(act), o => profitIn(o, BASE))), cash_profit: cashProfitAll, invoiced_clients: round2(sum(R.operations.filter(act), o => cinvIn(o, BASE))), invoiced_suppliers: round2(sum(R.operations.filter(act), o => sinvIn(o, BASE))),
       fx: (() => { const cs = new Set(); for (const o of R.operations) if (act(o) && o._fx) for (const k of [o.c_cur, o.s_cur, o._kx ? o.k_cur : null]) if (k && k !== BASE) cs.add(k); for (const p of R.parties) for (const f of p._fx || []) cs.add(f.cur);
         return [...cs].sort().map(cur => ({ cur, sales: round2(sum(R.operations.filter(act), o => revIn(o, cur))), cost: round2(sum(R.operations.filter(act), o => costIn(o, cur))), profit: round2(sum(R.operations.filter(act), o => profitIn(o, cur))), receivable: round2(sum(cl, p => pos(balIn(p, cur)))), payable: round2(sum(sup, p => pos(balIn(p, cur)))), mixed: cnt(R.operations, o => act(o) && o.c_cur !== o.s_cur && (o.c_cur === cur || o.s_cur === cur)) })); })(),

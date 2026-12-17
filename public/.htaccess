@@ -24,3 +24,7 @@
 <FilesMatch "(^\.|\.(pre-[^/?]*|bak|bak-.*|orig|old|save|swp|sql|sqlite|db|log|env|zip|tar|gz|tgz|rar|7z)([-.].*)?$)">
   Require all denied
 </FilesMatch>
+
+# 2026-12-15 (قرار محمد «أمن نفسك مظبوط»): مفيش مستند عربية في مسار عام.
+# /downloads/ بيفضل بيخدم صفحات HTML التوثيقية بس — أي ملف مستند (PDF/صورة/Office) تحته بيرجع 403.
+RedirectMatch 403 ^/downloads/.*\.(pdf|PDF|jpe?g|JPE?G|png|PNG|webp|WEBP|gif|GIF|heic|HEIC|bmp|BMP|tiff?|TIFF?|docx?|DOCX?|xlsx?|XLSX?|pptx?|PPTX?|txt|TXT|csv|CSV|rtf|RTF|odt|ODT)$
