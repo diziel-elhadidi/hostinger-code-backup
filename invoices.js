@@ -285,7 +285,8 @@ function printHtml(inv) {
   const _base = VAT_BASE_LABEL[_ib] ? _ib : 'undetermined';
   const _baseLabel = (_base === 'undetermined' && N(inv.vat_amount) > 0) ? 'محسوب وقت الإصدار' : VAT_BASE_LABEL[_base];
   const vatNote = ' — الوعاء: ' + _baseLabel;
-  const vatRateShow = N(inv.vat_rate) ? Math.round(N(inv.vat_rate) * 1000) / 10 : Math.round(N(setting('vat_rate') || 0.14) * 1000) / 10;
+  // 2026-12-17 (قرار محمد): صفر يبقى صفر — نسبة النقلة ٠ ما ترجعش لنسبة الإعداد العام في الطباعة
+  const vatRateShow = (inv.vat_rate != null && inv.vat_rate !== '') ? Math.round(N(inv.vat_rate) * 1000) / 10 : Math.round(N(setting('vat_rate') || 0.14) * 1000) / 10;
   const rows = lines.map((l) => `<tr><td>${esc(l.description)}</td><td>${l.qty != null ? esc(l.qty) : '—'}</td><td>${esc(l.unit || '—')}</td><td>${l.unit_price != null ? money(l.unit_price, inv.currency) : '—'}</td><td>${money(l.line_total, inv.currency)}</td></tr>`).join('');
   const payRows = pays.length ? pays.map((p) => `<tr><td>${esc(p.at.slice(0, 10))}</td><td>${esc(p.method || '—')}</td><td><span dir="ltr" style="unicode-bidi:isolate">${esc(p.reference || '—')}</span></td><td>${money(p.amount, p.currency || inv.currency)}</td></tr>`).join('') : '<tr><td colspan="4">لا توجد دفعات مسجلة</td></tr>';
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>فاتورة ${esc(inv.invoice_no)}</title>
@@ -407,6 +408,10 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
     if (!canSee(u)) throw forbid('طباعة الفاتورة للمحاسب والإدارة والتشغيل بس');
     const inv = db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(decodeURIComponent(p[1]));
     if (!inv) throw nf('الفاتورة غير موجودة');
+    // 2026-12-17 (قرار محمد): الوعاء غير محدد = مفيش طباعة — الفاتورة ما تطلعش بضريبة بلا وعاء معروف
+    if (String(inv.vat_base == null ? '' : inv.vat_base).trim().toLowerCase() === 'undetermined') {
+      throw Object.assign(new Error('الفاتورة ' + inv.invoice_no + ' وعاء الضريبة فيها «غير محدد» — اضبط vat_base_by_service لنوع الخدمة (' + (inv.service_code || 'غير معروف') + ') قبل الطباعة.'), { status: 409 });
+    }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(printHtml(inv));
     return true;
