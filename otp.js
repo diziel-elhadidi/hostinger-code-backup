@@ -43,7 +43,7 @@ const TWOFA_DEADLINE = () => String(D.getSettings().twofa_deadline || '2027-01-1
 const isOwnerId = (id) => { try { const r = D.db.prepare('SELECT username,role FROM users WHERE id=?').get(id); return !!r && require('./backupx').isOwner(r); } catch { return false; } };   // حساب المالك ما بيتقفلش
 
 // 2026-12-11: إيقاف مؤقت للتحقق بخطوتين — settings.twofa_paused='1' (بأمر محمد) — الإرجاع بمسح المفتاح
-const __paused2fa = () => { try { return String((D.getSettings() || {}).twofa_paused || '') === '1'; } catch (e) { return false; } };
+const __paused2fa = () => { try { return !!require('./twofa').policy().paused; } catch (e) { return false; } };
 function graceOf(id) {
   if (__paused2fa()) return null;
   const r = D.db.prepare('SELECT role,totp_enabled,twofa_grace FROM users WHERE id=?').get(id); if (!r || !staffRole(r.role) || r.totp_enabled) return null;
