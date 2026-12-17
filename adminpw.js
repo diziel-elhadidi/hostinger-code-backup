@@ -135,7 +135,7 @@ async function route({ req, res, url }) {
     if (!reauth(u, b)) { noteFail(fk, u, req, t); H(400, formHtml(t, u, sigOf(u.token, t.id), 'كلمة مرورك الحالية غير صحيحة. اكتبها صحيحة لتأكيد الإجراء.')); return true; }
     const p1 = String(b.password || ''), p2 = String(b.password2 || '');
     let why = null;
-    if (p1.length < 8) why = 'كلمة المرور ٨ أحرف على الأقل';
+    if (p1.length < 16) why = 'كلمة المرور ١٦ حرف على الأقل';
     else if (p1 !== p2) why = 'تأكيد كلمة المرور غير مطابق';
     else { try { const r = require('./password').weakReason(p1, { role: t.role }); if (typeof r === 'string' && r) why = r; } catch { /* سياسة اختيارية */ } }
     if (why) { H(400, formHtml(t, u, sigOf(u.token, t.id), why)); return true; }

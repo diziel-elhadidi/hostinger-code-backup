@@ -371,7 +371,7 @@ function agentPage(base) {
 <label>مجال الوكالة<select name="contact">${AG.TRACKS.map(opt).join('')}</select></label>
 <label>عدد السائقين والملاك اللي تقدر تسجّلهم تقريباً<input name="trucks_count" type="number" inputmode="numeric" min="1"></label>
 <label class="full">خبرتك في النقل (اختياري)<textarea name="note" rows="3" maxlength="500" placeholder="شغلك الحالي، علاقاتك بالسائقين والملاك، عندك مكتب؟"></textarea></label>
-<label>كلمة المرور * <small>(8 أحرف على الأقل)</small><input name="password" type="password" autocomplete="new-password" required minlength="8"></label>
+<label>كلمة المرور * <small>(16 حرفًا على الأقل)</small><input name="password" type="password" autocomplete="new-password" required minlength="8"></label>
 <label>أعد كتابة كلمة المرور *<input name="password2" type="password" autocomplete="new-password" required></label>
 <div class="hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
 <p class="ag-err full" id="ag-err" role="alert"></p>
