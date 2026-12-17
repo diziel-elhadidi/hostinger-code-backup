@@ -57,5 +57,11 @@ const ok = (c, m, got) => { console.log((c ? '✓ ' : '✗ ') + m + (c ? '' : ' 
   ok(no.status === 401, 'حذف الحساب من غير كوكي المحاولة = مرفوض', [no.status, no.j]);
   const yes = await w('/api/account-deletion-request/verify', { contact: 'qa-otp-client@gmail.com', code });
   ok(yes.status === 200, 'حذف الحساب بنفس المتصفح = 200', [code, yes.status, yes.j]);
+  // إعادة الإرسال: الكود الشغال عليه مهلة ٣٠ ثانية، والمنتهي لأ
+  { const OTPm = require('../otp'), cu = D.db.prepare("SELECT * FROM users WHERE username='qa-otp-client'").get();
+    D.db.prepare('DELETE FROM login_otp WHERE user_id=?').run(cu.id);
+    ok(!!OTPm.issue(cu) && OTPm.issue(cu) === null, 'كود لسه صالح: الإعادة قبل ٣٠ ثانية مرفوضة');
+    D.db.prepare('UPDATE login_otp SET expires=? WHERE user_id=?').run(Date.now() - 1000, cu.id);
+    ok(!!OTPm.issue(cu), 'كود انتهت صلاحيته: الإعادة متاحة فورًا'); }
   console.log(fails ? 'FAILED ' + fails : 'OK'); server.close(); process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log('✗ ' + (e && e.stack || e)); process.exit(1); });
