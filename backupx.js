@@ -1,6 +1,10 @@
 'use strict';
 // نسخة احتياطية مشفرة من داخل النظام (قرار المالك 50181106/50182369/50220437): AES-256-GCM بكلمة سر، من غير باسوردات المستخدمين وأسرار TOTP والمفاتيح وSMTP.
 // الاستعادة يدوية (decrypt-backup.js) وبتتطلب إعادة ضبط باسورد لكل مستخدم.
+// بند 124 (الموانع): DESTS تحت فيها download (تنزيل على الجهاز) و server (مجلد محمي DIR، mode 0o700/0o600) —
+// والتذكير الأسبوعي في public/app.js:1444 (al.backup_age_days > 7 → "نزّلها من #/backup (أسبوعيًا)").
+// سجل كل عملية في backup_log (سطر فوق) + backup_last_saved. بدون أسرار (التعليق فوق).
+// بند 140 (الموانع — p54h11): restoreTables() تحت — استرجاع جداول مختارة + نسخة أمان قبل أي استبدال (sname/ssha).
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), zlib = require('node:zlib'); const { DatabaseSync } = require('node:sqlite'); const D = require('./db'); require('./loginpolicy'); // سياسة أول دخول
 D.db.exec('CREATE TABLE IF NOT EXISTS backup_log (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, user TEXT, dest TEXT NOT NULL, bytes INTEGER, sha TEXT, ok INTEGER NOT NULL, note TEXT)');
 for (const [c, t] of [['name', 'TEXT'], ['counts', 'TEXT'], ['place', 'TEXT'], ['fp', 'TEXT']]) if (!D.db.prepare('PRAGMA table_info(backup_log)').all().some(x => x.name === c)) D.db.exec(`ALTER TABLE backup_log ADD COLUMN ${c} ${t}`);   // اسم الملف وأعداد البيانات وقت النسخة (p54h1)
