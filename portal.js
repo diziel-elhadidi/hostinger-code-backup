@@ -48,21 +48,25 @@ const _pkCache = new Map();
 const partyKindOf = (code) => { const k = String(code || ''); if (!k) return null; if (_pkCache.has(k)) return _pkCache.get(k);
   let v = null; try { const r = D.getRow('parties', k); v = r ? kindOf(r) : null; } catch (e) { v = null; }
   if (_pkCache.size > 500) _pkCache.clear(); _pkCache.set(k, v); return v; };
-const permsOf = (u) => { const p = rawPerms(u); const member = p.member === true; const old = !member && _legacy.has(accKey(u)); const on = (k) => old ? p[k] !== false : p[k] === true || (member && (k === 'driver_phone' || k === 'map') && p[k] !== false && _legacy.has(accKey(u)));   // بند ٣٧: مقفولة افتراضيًا لكل حساب، والفتح بإذن صريح
+const permsOf = (u) => { const p = rawPerms(u); const member = p.member === true; const legacy = isLegacy(u); const on = (k) => legacy && (!member || k === 'driver_phone' || k === 'map') ? p[k] !== false : p[k] === true;   // بند ٣٧: مقفولة افتراضيًا لكل حساب، والفتح بإذن صريح
   return { accounts: on('accounts'), driver_phone: on('driver_phone'), map: on('map'), request: on('request'), approve_truck: on('approve_truck'), fleet: on('fleet'), quote: on('quote'), offers: on('offers'), owner: !member && on('owner'), trusted: p.trusted === true || p.trusted === 1 || p.trusted === '1' || p.trusted === 'نعم', member, pending: p.pending === true }; };
 // بند ٣٧: الحسابات الموجودة وقت أول تشغيل بتفضل على قاعدتها القديمة (الناقص = مفتوح) من غير ما صفها يتلمس، لحد ما تتراجع واحد واحد.
-// القايمة id|created_at. أي حساب مش فيها = مقفول افتراضيًا. مفيش try: لو فشل الأحسن السيرفر مايقومش من إن العملاء يتقفلوا.
+// القايمة id|created_at. أي حساب مش فيها = مقفول افتراضيًا. لو الكتابة أو القراءة فشلت (مراجعة ٠٤): السيرفر يقوم، والخطأ يتسجل،
+// والكل يتعامل كحساب قديم مفتوح لحد التشغيل الجاي.
 const LEGACY_KEY = 'portal_perms_legacy_ids';
 const accKey = (u) => u.id + '|' + (u.created_at || '');
-let _legacy = null;
+let _legacy = null;   // null = مفيش لقطة
 function snapshotLegacy() {
-  if (!D.db.prepare('SELECT 1 FROM settings WHERE k=?').get(LEGACY_KEY)) {
-    const rows = D.db.prepare('SELECT id, created_at FROM users WHERE role=?').all('portal');
-    D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?)').run(LEGACY_KEY, JSON.stringify(rows.map(accKey)));
-  }
-  _legacy = new Set(JSON.parse(D.db.prepare('SELECT v FROM settings WHERE k=?').get(LEGACY_KEY).v));
+  try {
+    if (!D.db.prepare('SELECT 1 FROM settings WHERE k=?').get(LEGACY_KEY)) {
+      const rows = D.db.prepare('SELECT id, created_at FROM users WHERE role=?').all('portal');
+      D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?)').run(LEGACY_KEY, JSON.stringify(rows.map(accKey)));
+    }
+    _legacy = new Set(JSON.parse(D.db.prepare('SELECT v FROM settings WHERE k=?').get(LEGACY_KEY).v));
+  } catch (e) { _legacy = null; console.error('[perms] لقطة الحسابات القديمة فشلت — كل حسابات البوابة متعاملة كقديمة (مفتوحة):', e && e.message); }
 }
 snapshotLegacy();
+const isLegacy = (u) => _legacy === null || _legacy.has(accKey(u));
 const MAX_TEAM = 15;
 // 2026-12-06 (قرار محمد — تليجرام 67072280): قرار العميل على البوليصة (موافقة/اعتراض) في جدول حقيقي + أثر في audit
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS bol_decisions (id INTEGER PRIMARY KEY AUTOINCREMENT, bol_no TEXT NOT NULL, version INTEGER NOT NULL, decision TEXT NOT NULL, reason TEXT, user_id INTEGER, username TEXT, party TEXT, at TEXT NOT NULL, UNIQUE(bol_no, version))").run(); } catch (e) {}
