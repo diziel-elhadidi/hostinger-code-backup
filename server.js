@@ -1642,6 +1642,7 @@ async function apiInner(req, res, url) {
     if (p[1] === 'audit') { const g = D.db.prepare("SELECT action, executor, COUNT(*) AS n FROM audit WHERE at >= datetime('now','-1 day') AND action IN ('task_ref_write','task_ref_denied','open_session','open_append','open_self-state','open_gate','guard_off_write') GROUP BY action, executor ORDER BY action").all(); const last = D.db.prepare("SELECT at, user, action, entity, code, executor, task_ref, detail FROM audit WHERE action IN ('task_ref_write','task_ref_denied') ORDER BY id DESC LIMIT 20").all(); return send(res, 200, { since: '24h', counts: g, recent: last }), true; }
   }
   if (u.role === 'driver' && require('./codes').pvLocked(u) && !(p[0] === 'driver' && p[1] === 'sos') && !['phone-verify', 'logout', 'meta', 'version', 'prefs', 'notifications'].includes(p[0])) throw new HttpErr(403, 'حسابك موقوف لحد ما تأكد رقم موبايلك. اطلب الكود من الشركة على واتساب.', { pv_locked: true });   // قفل السواق غير المؤكد (قرار محمد 2026-12-06)
+  if (u.role === 'driver' && require('./drvapprove').pending(u) && !require('./drvapprove').allowPath(p)) throw new HttpErr(403, require('./drvapprove').MESSAGE, { pending_approval: true });   // بند 487: السواق غير المعتمد يدخل ويستنى — المفتوح في drvapprove.js
   if (p[0] === 'library') {   // 2026-12-13: قسم المستندات (جدول docs) — قراءة للكل، كتابة/اعتماد للمالك والمدير
     const DL = require('./docslib');
     if (method === 'GET') {
