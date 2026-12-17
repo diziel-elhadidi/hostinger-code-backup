@@ -118,6 +118,9 @@ log "LOGS_ARCHIVED $ARCH"
 if bash "$HOME/private-backups-diziel/tools/restart-verified.sh" dashboard; then
   echo "$TARGET" > "$HB/.deployed_sha"
   # 2026-12-15: التحقق الثلاثي — DEPLOY_OK لوحده مش دليل: الـsha على القرص، والـref، ومحتوى كل ملف اتغيّر
+  # بند 437: ده هو تحقق الهاشات المطلوب — كل سطر DEPLOY_OK/DEPLOY_FAIL تحت بيتسجل في
+  # $LOG (deploy.log) بعد التحقق الثلاثي ده بالظبط (sha على القرص + ref الفرع + md5 لكل
+  # ملف اتغيّر + فحص عدم وجود drift في الشجرة). أي نشر من هنا بيسجل صف بهاشات متحققة.
   VOK=1
   [ "$(cat "$HB/.deployed_sha" 2>/dev/null)" = "$TARGET" ] || { log "VERIFY_FAIL deployed_sha"; VOK=0; }
   [ "$(g rev-parse "refs/remotes/bk/$BRANCH" 2>/dev/null)" = "$TARGET" ] || { log "VERIFY_FAIL branch_ref"; VOK=0; }
