@@ -56,6 +56,14 @@ async function route(ctx) {
   if (String(row.ops_owner || '') !== me) { deny('offers_accept_denied', 'not_owner', { action: action, owner: row.ops_owner || null }); throw forbid('الطلب مش ماسكه — خده لنفسك الأول'); }
 
   if (action === 'accept') {
+    // بند 168 (متطلب مستشار ٤ — الموانع): مفيش تفعيل طلب («تم الاتفاق») قبل ما يتسجل تأكيد العميل الكتابي
+    // على السعر النهائي بالظبط، بوقت وهوية (price_confirmed_at/by — portal.js: requests/:code/confirm-price).
+    // اختياري وبيتفعّل بإعداد price_confirm_enforce (افتراضيًا false) — نفس نمط docs_gate_enforce/drvgate_enabled —
+    // عشان محدش طلب شغّال دلوقتي يتوقف فجأة قبل ما محمد يفعّل الإعداد.
+    if (D.getSettings().price_confirm_enforce === true) {
+      const pr = D.db.prepare('SELECT price_confirmed_at, price FROM offers WHERE code=?').get(code);
+      if (!pr || !pr.price_confirmed_at) { deny('offers_accept_denied', 'price_not_confirmed', { price: pr ? pr.price : null }); throw bad('العميل لسه ما أكّدش كتابةً السعر النهائي — الطلب مينفعش يتفعّل قبل كده (بند ١٦٨).'); }
+    }
     // 2026-12-10: حاجز البيع بأقل من التكلفة — القبول تحت التكلفة محتاج سبب مكتوب وبيتسجل في التدقيق
     let g = null; try { g = require('./offer-cost').estimate(code); } catch (e) {}
     const whyBelow = String(body.reason || '').trim();
