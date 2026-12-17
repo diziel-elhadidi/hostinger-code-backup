@@ -55,6 +55,8 @@ function evidencePending() {   // 2026-12-17 (أمر main): عدّاد من audi
     const failNewer = st.last_fail_at && String(st.last_fail_at) > String(st.last_ok_at);
     const n = D.db.prepare("SELECT count(*) n FROM audit_verdicts WHERE (verdict LIKE '%مبني%' OR verdict IN ('مؤكد','مؤكد من قاعدة برود','مؤكد مش مطبق')) AND (shot_ref IS NULL OR trim(shot_ref)='')").get().n;
     if (failNewer) return { count: null, why: 'آخر مزامنة فاشلة من ' + st.last_fail_at + ' — آخر نجاح ' + st.last_ok_at, stale: true, last_ok_at: st.last_ok_at };
+    const ageH = (Date.now() - Date.parse(st.last_ok_at)) / 36e5;   // أمر main: مفيش رقم قديم — أقدم من ٦ ساعات = مش متاح
+    if (!(ageH < 6)) return { count: null, why: 'آخر مزامنة ناجحة من ' + st.last_ok_at + ' — قديمة (' + Math.round(ageH) + ' ساعة)', stale: true, last_ok_at: st.last_ok_at };
     return { count: n, why: null, last_ok_at: st.last_ok_at, rows: st.rows };
   } catch (e) { return { count: null, why: 'مش متاح: ' + String(e && e.message || e).slice(0, 100) }; }
 }
