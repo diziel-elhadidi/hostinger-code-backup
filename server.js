@@ -1445,8 +1445,27 @@ async function apiInner(req, res, url) {
     }
     if (!u && raw.indexOf('@') > 0) { try { const _em = D.db.prepare('SELECT * FROM users WHERE lower(email)=?').all(raw); if (_em.length === 1) u = _em[0]; } catch (e) {} }   // الدخول بالإيميل كمعرّف (حساب مراجعة Google Play 2026-12-13)
     if (dupPhone) { noteFail(ip, un); D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), failDetail(req, 'ambiguous_phone')); throw new HttpErr(409, 'الرقم ده مسجّل على أكتر من حساب. ادخل باسم المستخدم بدل الرقم.'); }
-    if (!u || !u.hash || !D.checkPw(String(b.password || ''), u.salt, u.hash)) { noteFail(ip, un); D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), failDetail(req, !u ? 'no_such_user' : (!u.hash ? 'no_password_set' : 'wrong_password'))); throw new HttpErr(401, 'اسم المستخدم أو كلمة المرور غير صحيحة'); }
+    // 2026-12-17 (بند 481): قفل على مستوى الحساب — 10 محاولات فاشلة في 15 دقيقة = قفل كلمة السر 15 دقيقة بغض النظر عن الـIP.
+    // الجهاز المعتمد (سبق له دخول ناجح على نفس الحساب) بيعدي، ومفيش أي مساس بالجلسات ولا بالأجهزة.
+    const LLF = require('./loginlock');
+    const _didPre = (() => { try { return parseCookies(req.headers.cookie).did; } catch (e) { return null; } })();
+    let _approvedDev = false;
+    try { if (u && _didPre && DV.validDid(_didPre)) _approvedDev = !!(D.db.prepare('SELECT 1 FROM sessions WHERE user_id=? AND did=? LIMIT 1').get(u.id, _didPre) || D.db.prepare('SELECT 1 FROM registered_devices WHERE user_id=? AND did=? LIMIT 1').get(u.id, _didPre)); } catch (e) {}
+    const _akey = (function () {
+      if (u) return 'u' + u.id;
+      try { const _pn = OB.phoneNorm(raw); if (_pn) {
+        const _hit = D.db.prepare("SELECT id, phone FROM users WHERE phone IS NOT NULL AND phone<>''").all().find((x) => OB.phoneNorm(x.phone) === _pn);
+        if (_hit) return 'u' + _hit.id;
+        const _pr = D.db.prepare('SELECT code, phone FROM parties').all().find((x) => OB.phoneNorm(x.phone) === _pn);
+        if (_pr) { const _ur = D.db.prepare('SELECT id FROM users WHERE lower(party)=lower(?)').get(_pr.code); if (_ur) return 'u' + _ur.id; }
+      } } catch (e) {}
+      return 'n:' + String(un || '').slice(0, 60);
+    })();
+    { const _blk = LLF.passwordBlocked(D, _akey, ip, { approvedDevice: _approvedDev });
+      if (_blk.blocked) { note429(ip, un, 'lock:' + _blk.reason); try { D.audit(String(un || '-').slice(0, 60), 'login_blocked_lock', 'users', String(un || '').slice(0, 60), { reason: _blk.reason, seconds: _blk.seconds }); } catch (e) {} throw new HttpErr(429, 'محاولات كثيرة على الحساب ده. جرّب تاني بعد ' + Math.max(1, Math.ceil(_blk.seconds / 60)) + ' دقيقة.'); } }
+    if (!u || !u.hash || !D.checkPw(String(b.password || ''), u.salt, u.hash)) { noteFail(ip, un); { try { const _af = LLF.noteFailAccount(D, _akey, ip); if (_af && _af.alert) { try { console.error(LLF.auditLock(D, _akey, ip, _af, req)); } catch (e) {} } } catch (e) {} } D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), failDetail(req, !u ? 'no_such_user' : (!u.hash ? 'no_password_set' : 'wrong_password'))); throw new HttpErr(401, 'اسم المستخدم أو كلمة المرور غير صحيحة'); }
     { const wa = wrongApp(req, u); if (wa) { D.audit(u.username, 'login_wrong_app', 'users', u.username, { area: String(req.headers['x-app-area'] || '').toLowerCase().slice(0, 20) }); return send(res, 403, wa); } }   // مش بنعمل جلسة ولا كود دخول لحساب في تطبيق غلط
+    try { LLF.resetAccount(D, _akey); } catch (e) {}   // كلمة السر صح = تصفير عدّاد الحساب
     const didOld = parseCookies(req.headers.cookie).did, did = DV.validDid(didOld) ? didOld : DV.newDid(); const didCk = !DV.validDid(didOld) ? `did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}` : null; if (didCk) { try { res.setHeader('Set-Cookie', didCk); } catch (e) {} } const errCk = (e) => { if (didCk) e.ck = didCk; return e; }; const sendL = (st, body, ck2) => { const cks = [didCk, ck2].filter(Boolean); return send(res, st, body, cks.length ? { 'Set-Cookie': cks } : {}); };   // DF-014: هوية الجهاز تتثبت من أول محاولة، نجحت أو فشلت const errCk = (e) => { if (didCk) e.ck = didCk; return e; };   // p54h19 (بند أ): الكوكي بيتثبت من أول رد عشان محاولات نفس الجهاز تتجمع في صف واحد
     if (lockdownOn() && !isLockOwner(u)) { D.audit(u.username, 'login_blocked_lockdown', 'users', u.username); throw errCk(new HttpErr(503, 'النظام في وضع الإغلاق الطارئ حالياً. الدخول متوقف مؤقتاً، تواصل مع الإدارة.')); }
     if (DV.isBlocked(u.id, did)) { D.audit(u.username, 'login_blocked_device', 'users', u.username); throw errCk(new HttpErr(403, 'الجهاز ده محظور من حسابك. تواصل مع الإدارة.')); } { const og = DV.ownerGate(u, did, req.headers['user-agent'], ip, String((b && b.device_code) || '')); if (og) { D.audit(u.username, og.action, 'users', u.username); if (!og.ok) { if (og.notify) NT.safe(() => NT.notify([u.id], { title: 'جهاز جديد بيحاول يدخل حسابك', body: og.msg, url: '/staff/', tag: 'ownerdev-' + String(did).slice(0, 8) })); throw errCk(new HttpErr(403, og.msg, og.need_device_code ? { need_device_code: true } : undefined)); } } }
