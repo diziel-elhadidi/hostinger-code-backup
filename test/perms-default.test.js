@@ -27,6 +27,12 @@ run(async ({ D, call, ok, jar, party, uid }) => {
     set(perms); snap();
     ok(opened().join() === want.join() && user().perms === perms, 'حساب موجود ' + perms + ': نفس صلاحياته وصفه زي ما هو', [opened(), user().perms]);
   }
+  // اللقطة لو وقعت: السيرفر مايقعش، والكل يتعامل كقديم
+  set('{}'); D.db.exec('ALTER TABLE settings RENAME TO settings_x');
+  let threw = null; try { P.snapshotLegacy(); } catch (e) { threw = e.message; }
+  D.db.exec('ALTER TABLE settings_x RENAME TO settings');
+  ok(!threw && opened().join() === KEYS.join(), 'فشل اللقطة: مفيش استثناء والحساب مفتوح زي القديم', [threw, opened()]);
+  snap();
   const later = Number(D.db.prepare("INSERT INTO users(username,name,role,salt,hash,party,perms,active,created_at) VALUES('qa-later','بعدين','portal','x','x',?,'{}',1,?)").run(party, D.now()).lastInsertRowid);
   if (P.snapshotLegacy) P.snapshotLegacy();
   ok(!KEYS.some((k) => P.permsOf(D.db.prepare('SELECT * FROM users WHERE id=?').get(later))[k]), 'حساب اتعمل بعد اللقطة مقفول', later);

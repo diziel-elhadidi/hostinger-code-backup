@@ -56,11 +56,17 @@ const LEGACY_KEY = 'portal_perms_legacy_ids';
 const accKey = (u) => u.id + '|' + (u.created_at || '');
 let _legacy = null;
 function snapshotLegacy() {
-  if (!D.db.prepare('SELECT 1 FROM settings WHERE k=?').get(LEGACY_KEY)) {
-    const rows = D.db.prepare('SELECT id, created_at FROM users WHERE role=?').all('portal');
-    D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?)').run(LEGACY_KEY, JSON.stringify(rows.map(accKey)));
+  try {
+    if (!D.db.prepare('SELECT 1 FROM settings WHERE k=?').get(LEGACY_KEY)) {
+      const rows = D.db.prepare('SELECT id, created_at FROM users WHERE role=?').all('portal');
+      D.db.prepare('INSERT INTO settings(k,v) VALUES(?,?)').run(LEGACY_KEY, JSON.stringify(rows.map(accKey)));
+    }
+    _legacy = new Set(JSON.parse(D.db.prepare('SELECT v FROM settings WHERE k=?').get(LEGACY_KEY).v));
+  } catch (e) {
+    // قرار محمد ١٧-١٢: السيرفر يقوم، والكل يتعامل كحساب قديم (الناقص = مفتوح) لحد ما اللقطة تنجح
+    console.error('‼️ PERMS SNAPSHOT FAILED — كل حسابات البوابة بتتعامل كقديمة (مفتوحة):', (e && e.stack) || e);
+    _legacy = { has: () => true };
   }
-  _legacy = new Set(JSON.parse(D.db.prepare('SELECT v FROM settings WHERE k=?').get(LEGACY_KEY).v));
 }
 snapshotLegacy();
 const MAX_TEAM = 15;
