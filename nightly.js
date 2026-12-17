@@ -6,6 +6,16 @@
 // اللي بيتغيّر إن فك التشفير (التحقق/الاسترجاع) بقى محتاج الخاص اللي عند المالك، مش ممكن من السيرفر لوحده.
 // الملفات القديمة (كلمة سر، MAGIC=DZBK1) لسه بتتقرا هنا للاسترجاع، بس مفيش نسخ جديدة بيها.
 // الاحتفاظ: آخر 14 نسخة يومية + 8 نسخ أسبوعية (أقدم نسخة في كل أسبوع). الملفات: Diziel-backup-auto-YYYY-MM-DD-HHMM.dzbk في نفس مجلد النسخ المحمي.
+// بند 347 (الموانع — إغلاق مؤكد): بند 432 فوق هو بالظبط الحل. المفتاح الخاص مش موجود على السيرفر خالص
+// بعد التوليد (bkkeypair.js)، فسرقة السيرفر بكامله (بيانات + أي مفتاح موجود عليه) مش كافية لفك النسخ —
+// لازم الخاص اللي عند المالك برّه (restore-nightly-dzbk2.js أداة استرجاع offline بتاخده من بره السيرفر).
+// بند 144 (الموانع — إغلاق مؤكد): alertState() تحت — تنبيه error لو آخر محاولة فشلت (last_ok=0)، وwarn لو
+// آخر نجاح أقدم من STALE_H ساعة (26 حاليًا — قرار مالك 51928975 عبر Main، ألغى حد 36 ساعة الأصلي في البند).
+// بند 387: integrityCheckRaw() بتتنفذ تلقائيًا مع كل نسخة ليلية (سطر run() أسفل) — فحص سلامة واسترجاع فعلي
+// (DatabaseSync قراءة فقط) قبل التشفير، مش مرة شهرية بس. **ملحوظة مهمة**: بعد بند 432، فحص استرجاع حقيقي
+// للملف المشفّر النهائي (DZBK2) مستحيل من السيرفر لوحده بالتصميم (هو بالظبط اللي قفل بند 347) — فاختبار
+// استرجاع شهري "على بيئة منفصلة" لازم يبقى يدوي من المالك بالمفتاح الخاص عبر restore-nightly-dzbk2.js،
+// مش أتمتة سيرفر. ده قرار تصميم أمني، مش فجوة كود — ومحتاج يتسجل كقرار تشغيلي دوري عند محمد.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'); const D = require('./db'), BX = require('./backupx'); const { encryptZip } = require('./zipaes'); const BK = require('./bkcrypto');
 D.db.exec('CREATE TABLE IF NOT EXISTS backup_auto (id INTEGER PRIMARY KEY CHECK (id=1), enabled INTEGER NOT NULL DEFAULT 0, pw_enc TEXT, set_by TEXT, set_at TEXT, last_day TEXT, last_at TEXT, last_ok INTEGER, last_note TEXT)');
 for (const c of ['verify_ok INTEGER','verify_at TEXT','verify_note TEXT','last_success_at TEXT','last_tick_at TEXT','last_attempt_at TEXT']) { try { D.db.exec('ALTER TABLE backup_auto ADD COLUMN ' + c); } catch {} }
