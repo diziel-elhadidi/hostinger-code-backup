@@ -580,6 +580,12 @@ function prepare(e, input, u, existing, opts = {}) {
       if (nz(existing.price) && !reason) throw bad('اكتب سبب تعديل السعر. كل سعر بيتسجل في سجل التفاوض.');
       if (existing.status === 'تم الاتفاق' && !EX.isMgr(u)) throw forbid('السعر بعد الاتفاق تعدّله الإدارة فقط');
       if (!nz(out.price) && comp.R.operations.some(o => o.offer === existing.code)) throw bad('لا يمكن مسح سعر عرض عليه عمليات منفذة');
+      // بند 492 (2026-12-17): حارس القاع على أي تعديل سعر يدوي — التنفيذي/المالك بس وبسبب مكتوب، والسبب بيتسجل في offer_prices والتدقيق
+      if (nz(out.price)) {
+        const _g = require('./salesquotes').manualPriceGuard({ client: full.client || existing.client, calc: full.calc || existing.calc, unit: full.unit || existing.unit, currency: full.currency || existing.currency, lines: [{ to: full.to_place || existing.to_place, from: full.from_place || existing.from_place, price: +out.price, currency: full.currency || existing.currency, truck: existing.truck || null }] }, +out.price, u, reason);
+        if (!_g.ok) throw (_g.code === 'REASON_REQUIRED' ? bad(_g.message) : forbid(_g.message));
+        if (_g.override) D.audit(u.username, 'price_below_floor', 'offers', existing.code, { price: +out.price, floor: _g.floor, code: _g.code, reason: String(reason || '').trim().slice(0, 300) });
+      }
     }
     if ((priceChanged && nz(full.price)) || (agreedNow && nz(full.price))) { const entry = { price: +full.price, side: 'عرض ديزل', channel, reason: reason || (agreedNow ? 'السعر النهائي المتفق عليه' : (existing ? '' : 'السعر الأول')), final: agreedNow ? 1 : 0 }; const prevAfter = after; after = (code) => { if (prevAfter) prevAfter(code); logPrice(code, entry, u); }; }
   }
