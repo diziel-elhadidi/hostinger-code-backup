@@ -27,14 +27,14 @@ if (!dbPath) for (const k of ['path', 'DB_PATH', 'dbPath']) {
   dbPath = asStr(D[k], D); if (dbPath) { dbFrom = 'D.' + k + (typeof D[k] === 'function' ? '()' : ''); break; }
 }
 const dataDir = String(process.env.DATA_DIR || '').trim();
-if (!dbPath) { dbPath = dataDir; dbFrom = dataDir ? 'DATA_DIR (مفيش مسار من db.js)' : '(مفيش)'; }
+if (!dbPath) { dbPath = dataDir; dbFrom = dataDir ? 'DATA_DIR (لا مسار من db.js)' : '(لا يوجد)'; }
 const envOk = process.env.DIZIEL_TEST === '1';
 const hay = [dbPath, process.cwd(), dataDir].filter(Boolean).join(' | ');
 const isTest = /test/i.test(hay);
 console.log('فحص الحرس:');
-console.log('  DIZIEL_TEST   = ' + (envOk ? '1 (مظبوط)' : '(مش متظبط)'));
-console.log('  مسار القاعدة  = ' + (dbPath || '(مفيش)') + (dbFrom ? '   [من ' + dbFrom + ']' : ''));
-console.log('  DATA_DIR      = ' + (dataDir || '(مش متظبط)'));
+console.log('  DIZIEL_TEST   = ' + (envOk ? '1 (مظبوط)' : '(غير مهيأ)'));
+console.log('  مسار القاعدة  = ' + (dbPath || '(لا يوجد)') + (dbFrom ? '   [من ' + dbFrom + ']' : ''));
+console.log('  DATA_DIR      = ' + (dataDir || '(غير مهيأ)'));
 console.log('  مجلد التشغيل  = ' + process.cwd());
 console.log('  السيرفر       = ' + os.hostname());
 console.log('  فحص التيست    = ' + (isTest ? 'المسار فيه test' : 'مفيش test في أي مسار'));
