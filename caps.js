@@ -23,7 +23,7 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS caps (
 )`);
 D.db.exec('CREATE INDEX IF NOT EXISTS caps_subject ON caps(subject, cap)');
 
-const ACTIONS = ['view', 'edit', 'approve'];
+const { ACTIONS } = require('./permtable').CAPS;
 
 // ---- السجل: كل القدرات المعروفة، من مكان واحد ----
 function registry() {

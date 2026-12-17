@@ -2,24 +2,9 @@
 // 2026-12-15 (قرار محمد عبر Main): مصدر واحد لأدوار المال — مفيش قايمة مالية خامسة في أي ملف.
 // قاعدة التنفيذ: التوحيد مش تغيير صلاحيات. كل قايمة هنا = نفس محتواها الحالي بالحرف، صفر إزالة وصفر إضافة.
 // الفروق بين القوايم (المحاسب في READ مش في APPROVE … إلخ) مسجلة كاقتراح منفصل، مش بتتنفذ هنا.
-// اعتماد فلوس (زي moneyroles الأصلي)
-const APPROVE = ['admin', 'acc_mgr', 'fin_mgr'];
-// قراءة الماليات (زي moneyroles الأصلي)
-const READ = ['admin', 'acc_mgr', 'fin_mgr', 'executive'];
-// سلطة التسعير والخصومات
-const PRICING = ['admin', 'fin_mgr'];
-// القوايم الفعلية لكل مستهلك — منقولة بالحرف من مكانها القديم، عشان التوحيد مايغيّرش سلوك
-// meta.js FINANCE — يرون كل الماليات
-const FINANCE = ['admin', 'executive', 'accountant', 'fin_mgr'];
-// paytransfer.js ACC_ROLES
-const TRANSFER_APPROVE = ['admin', 'executive', 'accountant', 'acc_mgr'];
-// paytransfer.js SEE_ROLES
-const TRANSFER_SEE = ['admin', 'executive', 'accountant', 'acc_mgr', 'operations', 'ops_mgr'];
-// payments.js CH_ROLES
-const PAY_CHANNEL = ['admin', 'executive', 'accountant', 'acc_mgr', 'sales_mgr'];
-const MONEY_ENTITIES = ['custody', 'ledger', 'shortages', 'rent_bills', 'tax_payments', 'expenses'];
+// القوايم في permtable.js (بند ٥٧) — منقولة بالحرف
+const { APPROVE, READ, PRICING, FINANCE, TRANSFER_APPROVE, TRANSFER_SEE, PAY_CHANNEL, MONEY_ENTITIES, MONEY_2FA } = require('./permtable').MONEY;
 // إلزام التوثيق للأدوار المالية — مقفول افتراضيًا لحد قرار محمد (٣ من ٧ حسابات مالية مش مسجلة 2FA)
-const MONEY_2FA = ['admin', 'executive', 'fin_mgr', 'accountant', 'acc_mgr'];
 function money2faOn() {
   try {
     const S = require('./db').getSettings() || {};

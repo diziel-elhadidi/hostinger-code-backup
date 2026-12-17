@@ -3,8 +3,9 @@
 // السبب: 242 مقارنة دور خام في الكود (server.js 72، scope.js 29، assist.js 19، ...).
 // لو الدور وصل خام (sales_mgr / سيلز / مسافات / حروف كبيرة) المقارنة بتفشل،
 // وفي scope.js الفشل ده كان بيتحوّل لـ "حساب نظام" = يشوف كل حاجة (fail-open).
-const BASE = ['admin', 'executive', 'sales', 'operations', 'accountant', 'fin_mgr', 'data'];
-const LEAD = { sales_mgr: 'sales', ops_mgr: 'operations', acc_mgr: 'accountant', fleet_mgr: 'data' };
+const T = require('./permtable').ROLES;
+const BASE = T.BASE;
+const LEAD = T.LEAD;
 const ALIAS = {
   'سيلز': 'sales', 'مبيعات': 'sales', 'موظف مبيعات': 'sales', 'salesman': 'sales', 'sales_rep': 'sales', 'sales_agent': 'sales', 'salesperson': 'sales',
   'أوبريشن': 'operations', 'اوبرشن': 'operations', 'تشغيل': 'operations', 'موظف تشغيل': 'operations', 'ops': 'operations', 'oper': 'operations', 'operation': 'operations',
@@ -61,8 +62,8 @@ function hasRole(u, ...roles) {
   return want.includes(clean(v.role_full)) || want.includes(clean(v.role)) || (v.lead && want.includes(clean(v.role) + '_mgr'));
 }
 // ---------- إغلاق fail-open: أي دور مش معروف = صفر صلاحية، والاستثناءات بالاسم ----------
-const EXT = ['portal', 'driver', 'agent'];        // بوابة: ملكية الطرف بس
-const NAMED = ['reviewer'];                       // مراجع مستقل: قراءة بس
+const EXT = T.EXT;          // بوابة: ملكية الطرف بس
+const NAMED = T.NAMED;      // مراجع مستقل: قراءة بس
 const KNOWN = new Set([...BASE, ...Object.keys(LEAD), ...EXT, ...NAMED]);
 function isKnown(role) { return KNOWN.has(clean(role)); }
 function isReviewer(u) {
@@ -95,7 +96,7 @@ function gateRole(u, on) {
 // الإعداد مقفول، أو المنح لسه ما اتولّدتش (perm_caps_seeded): قوايم meta.js بالدور المحوَّل — سلوك النهاردة.
 // الإعداد شغّال والمنح متولّدة: جدول caps بس — صف للدور (role:<الدور>) أو للحساب. مفيش استثناء للمالك/مدير النظام هنا:
 // القوايم نفسها هي اللي بتقفل عليهم حاجات (زي الحذف)، فالتوليد بينقلها زي ما هي.
-const CAP_OF = { read: 'view', create: 'create', update: 'edit', del: 'delete' };
+const CAP_OF = T.CAP_OF;
 function roleKey(v) { const c = clean(v.role_full || v.role); return AMAP.get(c) || c; }
 function allows(u, def, action) {
   const v = view(u); if (!v || !def) return false;

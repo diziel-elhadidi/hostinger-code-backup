@@ -16,18 +16,7 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS admin_grants (
   UNIQUE(username, section, granted_at)
 )`);
 
-const DAYS = 30;
-const SECTIONS = {
-  backup: 'النسخ الاحتياطي',
-  actlog: 'سجل النشاط',
-  import: 'الاستيراد',
-  demo: 'بيانات العرض',
-  settings: 'الإعدادات',
-  mail: 'البريد',
-  defects: 'سجل العيوب',
-  health: 'فحص الصحة',
-};
-const OWNER_ONLY = ['mail'];   // قرار المالك: البريد للمالك فقط ولا يُمنح لأي أدمن
+const { DAYS, SECTIONS, OWNER_ONLY } = require('./permtable').IT;
 
 const isOwner = (u) => require('./backupx').ownerNames().includes(String(u.username).toLowerCase());
 
