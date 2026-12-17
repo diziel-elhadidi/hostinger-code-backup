@@ -475,12 +475,13 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
       if (stage === 'fg-new') { await api('pwreset/confirm', { method: 'POST', body: { reset_token: fgToken, password: pw1.value, password2: pw2.value } }); showLogin('اتغيرت كلمة المرور. ادخل بالجديدة.'); return; }
       if (stage === 'fg-email') { const jm = await api('pwreset/email-request', { method: 'POST', body: { key: fgPhone.value.trim(), email: fgMailIn.value.trim() } }); if (jm && jm.ok) { stage = 'fg-req'; fgNoEmail = false; err.textContent = ''; fgMsg.textContent = tr(jm.msg || 'طلبك اتسجل.'); draw(); return; } err.textContent = tr((jm && jm.msg) || 'مش عارفين نسجل الطلب دلوقتي، جرّب تاني أو كلّم الدعم'); return; }
       const body = { username: u.value, password: p.value };
-      if (stage === 'otp') { body.otp = cells.value(); if (rem.checked) body.remember = 1; }
+      if (stage === 'otp') { if (S.devCode) body.device_code = cells.value(); else body.otp = cells.value(); if (rem.checked) body.remember = 1; }
       if (stage === 'totp') { body.code = cells.value(); if (rem.checked) body.remember = 1; }
       if (stage === 'addmail' || stage === 'addmail-otp') { body.new_email = emIn.value.trim(); if (stage === 'addmail-otp') body.new_email_otp = cells.value(); }
       await api('login', { method: 'POST', body }); S.tmpPw = p.value; await boot();
     } catch (e) { const d = e.data || {};
       if (d.need_staff_email) { stage = d.need_email_otp2 ? 'addmail-otp' : 'addmail'; if (stage === 'addmail-otp') { otpSay(otpMsg, e.message); err.textContent = ''; resendLeft = 30; tick(); cells.clear(); } else err.textContent = tr(e.message); draw(); }
+      else if (d.need_device_code) { S.devCode = true; stage = 'otp'; otpSay(otpMsg, e.message); err.textContent = ''; resendLeft = 30; tick(); cells.clear(); draw(); }
       else if (d.need_email_otp || d.need2fa) { stage = d.need2fa ? 'totp' : 'otp'; otpSay(otpMsg, d.need2fa ? 'افتح تطبيق الأكواد واكتب الكود الحالي، أو كود احتياطي.' : e.message); err.textContent = ''; resendLeft = 30; tick(); cells.clear(); draw(); }
       else { err.textContent = tr(e.message); if (stage === 'otp' || stage === 'totp' || stage === 'addmail-otp') cells.clear(); }
     } };
