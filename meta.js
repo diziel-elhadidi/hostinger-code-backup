@@ -141,6 +141,7 @@ const badge = (map) => ({ badge: map });
 const G = { ok:'#C6EFCE', warn:'#FFE699', bad:'#F8CBAD', info:'#BDD7EE', grey:'#D9D9D9' };
 const FOLLOW_BADGE = { 'متأخرة':G.bad,'اليوم':G.warn,'هذا الأسبوع':G.info,'قادمة':G.ok,'خامل':'#F4B183','لم يتم التواصل':G.grey,'بدون موعد':'#EDEDED' };
 const CLOSED_STAGES = ['تم الفوز','مفقودة'];
+const isOpenLead = (l) => !!l && !CLOSED_STAGES.includes(l.stage);   // 2026-12-17 (بند 32): تعريف واحد للفرصة المفتوحة
 const MANAGERS = ['admin','executive'];                       // يعتمدون المهام والمصروفات ويرون الكل
 const FIN_ATTACH_KINDS = ['إيصال / فاتورة','عقد'];              // مرفقات فيها أرقام: لمن يرى الماليات فقط (ومن رفعها)
 const ATTACH_ENTITIES = ['trailers','trucks','drivers','parties','operations','offers','leads','employees','ledger','expenses','tasks','custody','shortages','incidents','rent_bills'];
@@ -571,4 +572,4 @@ function tripScopes(lists) {
   return Array.isArray(src) ? src.slice() : [];
 }
 
-module.exports = { tripScopes, truckSpecs, truckMinTons, billableQty, qtyInUnit, detBlockCharge, TRUCK_MIN_TONS_DEFAULT, quoteMarkup, DET_KINDS, DET_HOURLY, DET_CWAIT, DET_CNO, DETC_WAIT, DETC_OK, DETC_NO, detKindOf, detProfileError, detProfileClean, detHourly, detHoursAmount, detHourlyError, BASE_CUR, WHT_C, WHT_S, WHT_TYPES, PAY_C, PAY_S, TAX_VAT, TAX_WHT, TAX_SETTLE, VAT_YES, VAT_NO, VAT_OPEN, CYCLE_MONTH, CYCLE_ONCE, BILL_CYCLES, RENT_CALCS, RB_WAIT, RB_OK, RB_NO, RB_VOID, RENT_DUE, RENT_WAIT, RENT_OK, RENT_NONE, CALCS, CALC_LUMP, CALC_UNIT, QTY_NONE, QTY_WAIT, QTY_OK, QTY_NO, DEALS, DET_PLACES, DET_WAIT, DET_OK, DET_NO, LEAD, BASE_ROLES, DEPTS, MONEY, PRICING, FIN_ATTACH_KINDS, APPROVAL_BADGE, FOLLOW_BADGE, CLOSED_STAGES, MANAGERS, ATTACH_ENTITIES, ROLES, ALL, FINANCE, PARTY_TYPES, FIXED, DEFAULT_LISTS, DEFAULT_SETTINGS, LOAD_CATS, entities };
+module.exports = { isOpenLead, CLOSED_STAGES, tripScopes, truckSpecs, truckMinTons, billableQty, qtyInUnit, detBlockCharge, TRUCK_MIN_TONS_DEFAULT, quoteMarkup, DET_KINDS, DET_HOURLY, DET_CWAIT, DET_CNO, DETC_WAIT, DETC_OK, DETC_NO, detKindOf, detProfileError, detProfileClean, detHourly, detHoursAmount, detHourlyError, BASE_CUR, WHT_C, WHT_S, WHT_TYPES, PAY_C, PAY_S, TAX_VAT, TAX_WHT, TAX_SETTLE, VAT_YES, VAT_NO, VAT_OPEN, CYCLE_MONTH, CYCLE_ONCE, BILL_CYCLES, RENT_CALCS, RB_WAIT, RB_OK, RB_NO, RB_VOID, RENT_DUE, RENT_WAIT, RENT_OK, RENT_NONE, CALCS, CALC_LUMP, CALC_UNIT, QTY_NONE, QTY_WAIT, QTY_OK, QTY_NO, DEALS, DET_PLACES, DET_WAIT, DET_OK, DET_NO, LEAD, BASE_ROLES, DEPTS, MONEY, PRICING, FIN_ATTACH_KINDS, APPROVAL_BADGE, FOLLOW_BADGE, CLOSED_STAGES, MANAGERS, ATTACH_ENTITIES, ROLES, ALL, FINANCE, PARTY_TYPES, FIXED, DEFAULT_LISTS, DEFAULT_SETTINGS, LOAD_CATS, entities };
