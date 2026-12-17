@@ -161,7 +161,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
       const CH = require('./channels').active(), em = String(u.email || g.email || '').trim();
       if (!CH.available(u)) D.audit(u.username, 'login_otp_skipped', 'users', u.username, { why: CH.why(u), via: 'google' });
       else if (!b.otp) {
-        const code = OTPm.issue(u, did);
+        const code = OTPm.issue(u, did); if (code && code.limited) throw new HttpErr(429, 'طلبت ٥ أكواد في آخر ساعة. استنى شوية وجرّب تاني، ولو معاك آخر كود لسه صالح اكتبه.');
         if (code) {
           if (process.env.DIZIEL_OTP_ECHO_FILE) require('fs').appendFileSync(process.env.DIZIEL_OTP_ECHO_FILE, u.username + ' ' + code.code + '\n');
           else { let okSend = false; try { okSend = await CH.send(u, code.code, 5); } catch {} if (!okSend) throw errCk(new HttpErr(503, 'تعذر إرسال كود الدخول للإيميل. حاول بعد شوية أو تواصل مع مدير النظام.')); }
