@@ -3,8 +3,15 @@
   "version": "1.0.0",
   "description": "نظام إدارة العمليات والعملاء والموردين والشاحنات والحسابات",
   "main": "server.js",
-  "scripts": { "start": "node server.js", "test": "node test/run-all.js" },
-  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node scripts/i18n-check.js && node test/run-all.js",
+    "i18n-check": "node scripts/i18n-check.js",
+    "build": "node scripts/i18n-check.js && node docs/build.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
   "license": "UNLICENSED",
   "private": true
 }
