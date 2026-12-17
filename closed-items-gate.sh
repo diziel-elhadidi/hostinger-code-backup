@@ -49,9 +49,13 @@ check "بند 150: استثناء المالك بس (_isOwner/_highNoEmail) في
 check "بند 489: waybill_terms/agreement_terms هو المصدر وقت الطباعة (bol.js + meta.js)" 1 "$([ "$(grep -c "بند 489" bol.js)" -ge 1 ] && [ "$(grep -c "بند 489" meta.js)" -ge 1 ] && echo 1 || echo 0)"
 check "بند 490: تنفيذ مدد الاحتفاظ (retention.js) موثّق" 1 "$([ "$(grep -c "بند 490" retention.js)" -ge 1 ] && echo 1 || echo 0)"
 check "بند 496: /privacy و/en/privacy منشورين فعليًا" 1 "$([ "$(grep -c "بند 496" server.js)" -ge 1 ] && [ -f public/privacy.html ] && [ -f public/en/privacy.html ] && echo 1 || echo 0)"
+check "بند 338: PRIV_ROLES تفعيل فوري في otp.js" 1 "$([ "$(grep -c "بند 338" otp.js)" -ge 1 ] && [ "$(grep -c "PRIV_ROLES" otp.js)" -ge 2 ] && echo 1 || echo 0)"
+check "بند 339: بوابة إيميل غير متحقق في server.js + channels.js" 1 "$([ "$(grep -c "بند 339" server.js)" -ge 1 ] && [ "$(grep -c "بند 339" channels.js)" -ge 1 ] && echo 1 || echo 0)"
+check "بند 340: مفتاح otp_breakglass_until مؤقت" 1 "$([ "$(grep -c "بند 340" server.js)" -ge 1 ] && [ "$(grep -c "otp_breakglass_until" public/app.js)" -ge 1 ] && echo 1 || echo 0)"
+check "بند 341: موثّق (مبني على 338 + TTL=5د الموجود)" 1 "$([ "$(grep -c "بند 341" patches/trace-338-339-340-341.js)" -ge 1 ] && echo 1 || echo 0)"
 
 echo "== node -c على كل الملفات المعدّلة/الجديدة =="
-for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js; do
+for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js otp.js channels.js patches/trace-338-339-340-341.js; do
   if node -c "$f" >/dev/null 2>&1; then echo "  OK   node -c $f"; else echo "  FAIL node -c $f"; FAIL=1; fi
 done
 if bash -n ops-tools/deploy.sh >/dev/null 2>&1; then echo "  OK   bash -n ops-tools/deploy.sh"; else echo "  FAIL bash -n ops-tools/deploy.sh"; FAIL=1; fi

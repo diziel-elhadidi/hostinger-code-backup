@@ -44,9 +44,17 @@ const isOwnerId = (id) => { try { const r = D.db.prepare('SELECT username,role F
 
 // 2026-12-11: إيقاف مؤقت للتحقق بخطوتين — settings.twofa_paused='1' (بأمر محمد) — الإرجاع بمسح المفتاح
 const __paused2fa = () => { try { return !!require('./twofa').policy().paused; } catch (e) { return false; } };
+// بند 338 (الموانع — قرار محمد): صلاحية فلوس أو إدارة = تفعيل التوثيق من أول يوم، مفيش مهلة 7 أيام. مهلة الباسورد
+// بس مقبولة لموظف عادي بس. بنعيد استخدام آلية «إلزام حساب بعينه» (twofa_enroll_required) اللي اتقررت قبل كده —
+// بيدخل مرة واحدة بالباسورد (نفس اليوم اللي اتحدد فيه الدور)، وبعدها مقفول لحد ما يفعّل تطبيق التوثيق.
+const PRIV_ROLES = ['admin', 'executive', 'accountant', 'fin_mgr', 'acc_mgr'];
 function graceOf(id) {
   if (__paused2fa()) return null;
-  const r = D.db.prepare('SELECT role,totp_enabled,twofa_grace FROM users WHERE id=?').get(id); if (!r || !staffRole(r.role) || r.totp_enabled) return null;
+  const r = D.db.prepare('SELECT role,totp_enabled,twofa_grace,twofa_enroll_required FROM users WHERE id=?').get(id); if (!r || !staffRole(r.role) || r.totp_enabled) return null;
+  if (PRIV_ROLES.includes(r.role) && !r.twofa_enroll_required && !isOwnerId(id)) {
+    try { D.db.prepare('UPDATE users SET twofa_enroll_required=1, twofa_enroll_set_at=? WHERE id=?').run(new Date().toISOString(), id); D.audit('النظام', 'twofa_enroll_required_auto', 'users', String(id), { role: r.role, why: 'بند 338' }); } catch (e) {}
+    return TWOFA_DEADLINE();
+  }
   if (D.getSettings().require_2fa) return TWOFA_DEADLINE();
   if (!r.twofa_grace) { const g = addDays(K.todayISO(), GRACE_DAYS); D.db.prepare('UPDATE users SET twofa_grace=? WHERE id=?').run(g, id); return g; } return r.twofa_grace;
 }
