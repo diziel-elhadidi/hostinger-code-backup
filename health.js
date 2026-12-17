@@ -238,13 +238,13 @@ function serve(ctx) {
   const staff = !!(ctx.staffOf && ctx.staffOf());
   out.summary = {};
   for (const [k, v] of Object.entries(d.checks || {})) out.summary[k] = { status: v.status, reason: describe(k, v) };
-  if (!full && !staff) delete out.checks;
   for (const [k, v] of Object.entries(d.checks || {})) {
     if (full) { out.checks[k] = v; continue; }
     const slim = { status: v.status, reason: describe(k, v) };
     if (staff) { for (const kk of PUBLIC_KEYS) if (kk in v) slim[kk] = v[kk]; }
     out.checks[k] = slim;
   }
+  if (!full && !(ctx.staffOf && ctx.staffOf())) delete out.checks;
   ctx.send(ctx.res, status === 'down' ? 503 : 200, out, { 'Cache-Control': 'no-store' });
   return true;
 }
