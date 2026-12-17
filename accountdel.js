@@ -133,6 +133,13 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     if (dup) return send(res, 200, { ok: true, id: dup.id, already: true }), true;
     const party = String(uu.party || '');
     let blocks = []; try { const _t = targetOf(uu.id); if (_t) blocks = require('./account-delete').blocked(_t.kind, _t.code) || []; } catch (e) { blocks = []; }
+    // قرار محمد 2026-12-17: الرفض لازم يوصل للعميل قبل أي خروج — مفيش طلب بيتسجل وهو مستحيل التنفيذ.
+    if (blocks.length) {
+      const ADm = require('./account-delete');
+      try { require('./actionlog').log({ action: 'account_delete_blocked_request', entity: 'users', entity_id: String(uu.id), detail: JSON.stringify(blocks).slice(0, 400), ok: 0, username: uu.username, role: uu.role, surface: 'web', ip: ip || '-' }); } catch (e) {}
+      D.audit(uu.username, 'account_delete_blocked_request', 'users', uu.username, { blocks, surface: 'web' });
+      return send(res, 409, { ok: false, blocked: true, blocks, messages: blocks.map((x) => x.msg || x.why), error: ADm.blockMessage(blocks) || 'الحذف متوقف مؤقتًا.' }), true;
+    }
     const id = Number(D.db.prepare('INSERT INTO account_delete_requests (user_id,username,party,status,note,at,source,contact,due_at,verified_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
       .run(uu.id, uu.username, party, 'بانتظار التنفيذ', String(b.note || '').trim().slice(0, 300), now, 'web', mask(contact), plusDays(now, DUE_DAYS), now).lastInsertRowid);
     D.audit(uu.username, 'account_delete_request', 'users', uu.username, { request: id, source: 'web', due_at: plusDays(now, DUE_DAYS) });
