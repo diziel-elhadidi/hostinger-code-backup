@@ -1,4 +1,5 @@
 'use strict';
+const roleIs = require('./permtable').is;   // بند ٥٧
 // مسارات المرحلة 1: المرفقات، التنبيهات، إجراءات المهام والمصروفات، صفحة الطرف الكاملة، التحقق بخطوتين.
 // تُستدعى من server.js قبل المسارات العامة. route() ترجع true لو المسار اتعالج هنا.
 const fs = require('node:fs'); const path = require('node:path'); const crypto = require('node:crypto');
@@ -79,7 +80,7 @@ function canSeeRow(e, row, u) {
   if (e === 'custody') return isFin(u) || row.created_by === u.username;   // الأوبريشن يشوف العُهد اللي سجّلها هو فقط
   if (e === 'interactions') return !(u.role === 'accountant' && row.lead);
   // 2026-12-07 (قرار محمد): المحاسب ما يشوفش العملاء ولا كشوف حساباتهم — دي للمدير المالي. الموردين والملاك تفضل معاه.
-  if (u.role === 'accountant' && (e === 'parties' || e === 'ledger')) { const code = e === 'parties' ? row.code : row.party; if (code && clientCodes().has(String(code))) return false; }
+  if (roleIs('hide_client_records', u.role) && (e === 'parties' || e === 'ledger')) { const code = e === 'parties' ? row.code : row.party; if (code && clientCodes().has(String(code))) return false; }
   return true;
 }
 function rowOf(e, code) { return K.computeAll().R[e].find(r => r.code === code) || null; }

@@ -1,4 +1,5 @@
 'use strict';
+const roleIs = require('./permtable').is;   // بند ٥٧
 // قناة تحصيل: تحويل بنكي / إنستاباي / فودافون كاش.
 //   التصميم كامل ومقفول عن العملاء بالفلاج (pay_transfer_enabled) لحد ما محمد يفتحه.
 //   العميل بيحوّل، بيبعت رقم العملية + صورة الإيصال، والطلب يقف «مستني تأكيد التحويل» — مش مدفوع.
@@ -327,7 +328,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (method === 'POST') { const b = await readBody(req); return send(res, 200, { enabled: enabled(), accounts: saveAccount(u, b, bad) }), true; }
   }
   if (p[1] === 'transfer-flag' && method === 'POST') {
-    if (u.role !== 'admin') throw forbid('فتح أو قفل القناة لمدير النظام بس');
+    if (!roleIs('pay_channel_toggle', u.role)) throw forbid('فتح أو قفل القناة لمدير النظام بس');
     const b = await readBody(req);
     return send(res, 200, { enabled: setEnabled(u, b.enabled === true) }), true;
   }

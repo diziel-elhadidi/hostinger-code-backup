@@ -1,4 +1,5 @@
 'use strict';
+const roleIs = require('./permtable').is;   // بند ٥٧
 // فصل الإدارات: كل قسم يتابع شغله فقط، ولا يدخل ولا يشوف شغل وبيانات الأقسام التانية.
 //   4 أقسام، لكل قسم مدير وموظف:
 //     المبيعات          مدير مبيعات (sales_mgr)            + سيلز (sales)
@@ -201,11 +202,11 @@ function canApprove(u, e, row) {
   if (u.role === 'data') return ['trucks', 'trailers', 'drivers'].includes(e) || (e === 'parties' && !!row && !isClient(row));
   return false;
 }
-const approves = (_u) => { const u = ROLES.view(_u); if (ROLES.isUnknown(u)) return null; return top(u) ? { all: true } : !u.lead ? null : u.role === 'sales' ? { offers: true, parties: 'clients' } : u.role === 'operations' ? { operations: true } : u.role === 'data' ? { trucks: true, trailers: true, drivers: true, parties: 'suppliers' } : null; };
+const approves = (_u) => { const u = ROLES.view(_u); if (ROLES.isUnknown(u)) return null; return top(u) ? { all: true } : !u.lead ? null : roleIs('approve_sales_lead', u.role) ? { offers: true, parties: 'clients' } : roleIs('approve_ops_lead', u.role) ? { operations: true } : roleIs('approve_data_lead', u.role) ? { trucks: true, trailers: true, drivers: true, parties: 'suppliers' } : null; };
 // اعتمادات الفلوس (تسوية المورد، إلغاء قيد أو عهدة، اعتماد عهدة الأوبريشن، قرار العجز): مدير النظام ومدير الحسابات
 // p54h35 (قرار Main): اعتماد العهدة والتسوية لمدير الحسابات ومدير النظام وللمحاسب العادي كمان
-const acctApprove = (_u) => { const u = ROLES.view(_u); if (ROLES.isUnknown(u)) return false; return u.role === 'admin' || u.role === 'accountant'; };
-const moneyBoss = (_u) => { const u = ROLES.view(_u); if (ROLES.isUnknown(u)) return false; return u.role === 'admin' || (u.role === 'accountant' && !!u.lead); };
+const acctApprove = (_u) => { const u = ROLES.view(_u); if (ROLES.isUnknown(u)) return false; return roleIs('acct_approve', u.role); };
+const moneyBoss = (_u) => { const u = ROLES.view(_u); if (ROLES.isUnknown(u)) return false; return roleIs('money_boss', u.role) || (roleIs('money_boss_lead', u.role) && !!u.lead); };
 // أي جانب من الأطراف يراه الدور: العملاء / الموردين والملاك
 const partySides = (_u) => { const u = ROLES.view(_u); if (ROLES.isUnknown(u)) return []; return top(u) || u.role === 'accountant' || u.role === 'fin_mgr' ? ['clients', 'suppliers'] : u.role === 'sales' ? ['clients'] : ['operations', 'data'].includes(u.role) ? ['suppliers'] : []; };
 // نوع الطرف المسموح للدور بإنشائه أو تعديله

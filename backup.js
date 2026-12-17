@@ -1,4 +1,5 @@
 'use strict';
+const roleIs = require('./permtable').is;   // بند ٥٧
 // نسخة احتياطية إضافية خارج السيرفر (جوجل درايف): سكريبت في حساب جوجل بتاع الشركة بيسحب النسخة كل يوم بمفتاح خاص ويحفظها في فولدر على درايف.
 // السيرفر مش بيخزن أي بيانات دخول لجوجل: الاتجاه واحد (درايف بيسحب من النظام)، زي ربط الشيت بالظبط لكن بمفتاح مستقل لأن النسخة فيها كل البيانات.
 //   GET  /api/backup-export            بهيدر X-Backup-Key → نسخة كاملة من قاعدة البيانات (gzip) من غير جلسات الدخول المفتوحة
@@ -82,7 +83,7 @@ function keepDays() { try { var v = +require('./db').getSettings().backup_keep_d
 function script(base, key) { return SCRIPT.replace('__BASE__', base).replace('__KEY__', key).replace('__KEEP__', String(keepDays())); }
 async function route({ req, res, p, method, u, send, forbid, url }) {
   if (!['backup-key', 'backup-script', 'backup-status'].includes(p[0])) return false;
-  if (u.role !== 'admin') throw forbid('النسخ الاحتياطي لمدير النظام فقط');
+  if (!roleIs('backup', u.role)) throw forbid('النسخ الاحتياطي لمدير النظام فقط');
   if (p[0] === 'backup-status' && method === 'GET') return send(res, 200, status()), true;
   if (p[0] === 'backup-key') { if (method === 'POST') { const k = rotateKey(); D.audit(u.username, 'backup_key_rotate', 'settings', ''); return send(res, 200, { key: k }), true; } if (method === 'GET') return send(res, 200, { key: getKey(true) }), true; }
   if (p[0] === 'backup-script' && method === 'GET') { const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim(); const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim(); const base = /^[a-z0-9.-]+(:\d+)?$/i.test(host) ? `${/^(localhost|127\.)/.test(host) ? 'http' : proto}://${host}` : 'https://ops.diziel.app'; D.audit(u.username, 'backup_script', 'settings', ''); return send(res, 200, { script: script(base, getKey(true)), base }), true; }

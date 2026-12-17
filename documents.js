@@ -1,4 +1,5 @@
 'use strict';
+const roleIs = require('./permtable').is;   // بند ٥٧
 const { clientIp } = require('./netip');
 // سياسة الصور (قرار محمد 6/12): الضغط بيحصل في المتصفح (أقصى 1600 بكسل و~300 كيلو) والأصل مش بيتبعت للسيرفر.
 // الـEXIF اللي بيتحفظ: التاريخ والكاميرا والتوجيه والأبعاد بس — الموقع (GPS) مش بيتحفظ ولا بيتبعت، والسيرفر بيستقبل
@@ -389,7 +390,7 @@ const canSection = (u, key) => !!u && (u.role === 'admin' || rolesOf(key).includ
 // الرفع والتعديل: أدوار الرفع بتاعة القسم (مش أدوار المشاهدة) — قرار محمد 6/12
 const uploadRolesOf = (key) => { const s = sectionOf(key); return s ? String(s.upload_roles || '').split(',').map((x) => x.trim()).filter(Boolean) : []; };
 const canUploadSec = (u, key) => !!u && (u.role === 'admin' || uploadRolesOf(key).includes(u.role));
-const canDeleteDoc = (u) => !!u && u.role === 'admin';   // الحذف أدمن بس في كل الأقسام
+const canDeleteDoc = (u) => !!u && roleIs('doc_delete', u.role);   // الحذف أدمن بس في كل الأقسام
 const visibleSections = (u) => sections().filter((s) => canSection(u, s.key)).map((s) => s.key);
 /* M15: التكرار يرجّع مستند بس لو المستخدم شايف قسمه دلوقتي — كونك رفعته قبل كده مش صلاحية قراءة */
 const dupFor = (rows, u) => (rows || []).find((d) => canSection(u, d.section)) || null;

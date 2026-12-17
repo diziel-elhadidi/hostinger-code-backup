@@ -1,4 +1,5 @@
 'use strict';
+const roleIs = require('./permtable').is;   // بند ٥٧
 // شاشة اعتماد صور الوجه (قرار محمد 2026-12-08 عبر Main): صورة مرجعية واحدة لكل سواق، بتتخزن في مستودع المستندات،
 // وجدول السواق بيمسك رقم المستند (face_ref_doc) ومين اعتمد وامتى (face_ref_approved) وسبب الرفض (face_ref_note).
 // الصورة نفسها مش بتتخزن على جدول السواق، ومفيش مطابقة آلية (faceMatch مؤجلة).
@@ -39,7 +40,7 @@ async function route(ctx) {
       return send(res, 200, { ok: true, state: 'pending', doc }), true;
     }
     if (act === 'approve') {
-      if (u.role !== 'admin') throw forbid('اعتماد صورة الوجه لمدير النظام فقط');
+      if (!roleIs('face_approve', u.role)) throw forbid('اعتماد صورة الوجه لمدير النظام فقط');
       if (!String(d.face_ref_doc || '').trim()) throw bad('مفيش صورة مسجلة للسواق ده — ارفع الصورة الأول');
       const by = (u.name || u.username) + ' — ' + today();
       D.db.prepare('UPDATE drivers SET face_ref_approved=?, face_ref_note=NULL WHERE code=?').run(by, code);
@@ -47,7 +48,7 @@ async function route(ctx) {
       return send(res, 200, { ok: true, state: 'approved', by }), true;
     }
     if (act === 'reject') {
-      if (u.role !== 'admin') throw forbid('رفض صورة الوجه لمدير النظام فقط');
+      if (!roleIs('face_approve', u.role)) throw forbid('رفض صورة الوجه لمدير النظام فقط');
       if (!String(d.face_ref_doc || '').trim()) throw bad('مفيش صورة مسجلة للسواق ده — مفيش حاجة تترفض');
       const b = await readBody(req); const reason = String((b && b.reason) || '').trim().slice(0, 300);
       if (!reason) throw bad('اكتب سبب الرفض');

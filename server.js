@@ -1,4 +1,5 @@
 'use strict';
+const roleIs = require('./permtable').is;   // بند ٥٧
 function ssoKeyPath() {   // 2026-12-11: مسار مفتاح البوابة — HOME مش مضمون في بيئة الاستضافة
   const os = require('node:os');
   const cands = [process.env.DIZIEL_SSO_KEY, path.join(os.homedir(), 'ops-shared', 'sso.key'), '/home/u203575446/ops-shared/sso.key'];
@@ -214,7 +215,7 @@ function noteFail(ip, un) { for (const k of [ip + '|' + un, ip]) { const r = fai
 
 // ---------- field-level visibility / validation ----------
 const SC = require('./scope'); const HR = require('./hr');
-const canSeeFin = (u) => (M.PRICING || M.FINANCE).includes(u.role) || String(u.role_full || '') === 'acc_mgr' || u.role === 'acc_mgr';   // 2026-12-16: مدير الحسابات بيشوف السعر اللي بيوافق عليه (قرار 154711084)   // 2026-12-07: الأسعار للمدير المالي والسيلز، مش للمحاسب
+const canSeeFin = (u) => (M.PRICING || M.FINANCE).includes(u.role) || roleIs('see_fin_extra', String(u.role_full || '')) || roleIs('see_fin_extra', u.role);   // 2026-12-16: مدير الحسابات بيشوف السعر اللي بيوافق عليه (قرار 154711084)   // 2026-12-07: الأسعار للمدير المالي والسيلز، مش للمحاسب
 const finSee = (u, f) => canSeeFin(u) || (!!f.see && f.see.includes(u.role));   // حقل مالي يراه دور إضافي (أسعار المورد للأوبريشن)
 // D25 (قرار Main 2026-12-09): أي دور بيقرر بلاغ عجز لازم يقرأ المبالغ اللي بيقررها. قراءة بس — مسار الكتابة (finSee) ما اتغيرش.
 const shortageDecider = (u) => !!u && (u.role === 'admin' || u.role === 'accountant');
@@ -1374,7 +1375,7 @@ async function apiInner(req, res, url) {
     const rows = D.db.prepare('SELECT id,at,tbl,code,substr(row_json,1,400) AS head,src FROM deleted_rows ORDER BY id DESC LIMIT 200').all();
     return send(res, 200, { rows, count: rows.length }), true;
   }
-  if (p[0] === 'deleted-rows' && p[1] === 'restore' && method === 'POST' && u && u.role === 'admin') {   // استرجاع صف محذوف
+  if (p[0] === 'deleted-rows' && p[1] === 'restore' && method === 'POST' && u && roleIs('restore_deleted', u.role)) {   // استرجاع صف محذوف
     const b = await readBody(req);
     return send(res, 200, require('./actionlog').restoreDeleted(b.id, u, clientIp(req))), true;
   } }
@@ -1856,7 +1857,7 @@ async function apiInner(req, res, url) {
   if (await OB.route(ctx)) return;
   if (await AG.route(ctx)) return;
   if (await AP.route(ctx)) return;
-  if (p[0] === 'users' && p[1] && p[2] === 'reset2fa' && method === 'POST') { if (u.role !== 'admin') throw forbid(); reauth(u, await readBody(req)); const t = D.db.prepare('SELECT id,username FROM users WHERE id=?').get(+p[1]); if (!t) throw nf(); ownerShield(u, t); if (t.id === u.id) throw bad('أدمن تاني لازم يعيد ضبط التحقق بتاعك'); D.db.prepare('UPDATE users SET totp_enabled=0,totp_secret=NULL,totp_recovery=NULL,totp_last=NULL,twofa_grace=NULL WHERE id=?').run(t.id); D.audit(u.username, '2fa_reset', 'users', t.username); return send(res, 200, { ok: true }); }
+  if (p[0] === 'users' && p[1] && p[2] === 'reset2fa' && method === 'POST') { if (!roleIs('reset_2fa', u.role)) throw forbid(); reauth(u, await readBody(req)); const t = D.db.prepare('SELECT id,username FROM users WHERE id=?').get(+p[1]); if (!t) throw nf(); ownerShield(u, t); if (t.id === u.id) throw bad('أدمن تاني لازم يعيد ضبط التحقق بتاعك'); D.db.prepare('UPDATE users SET totp_enabled=0,totp_secret=NULL,totp_recovery=NULL,totp_last=NULL,twofa_grace=NULL WHERE id=?').run(t.id); D.audit(u.username, '2fa_reset', 'users', t.username); return send(res, 200, { ok: true }); }
   if (p[0] === 'sheet-key') { if (!require('./itperms').isOwner(u)) throw forbid('المفاتيح للمالك فقط'); if (method === 'POST') { const k = X.rotateKey(); D.audit(u.username, 'sheet_key_rotate', 'settings', ''); return send(res, 200, { key: k }); } return send(res, 200, { key: X.getKey(true) }); }
   if (p[0] === 'links' && p[1] && p[2] === 'decide' && method === 'POST') {   // p54h39: قرار الأدمن في فك ربط أثناء رحلة جارية
     if (!EX.isMgr(u)) throw forbid('قرار فك الربط للإدارة'); const b = await readBody(req);
@@ -2365,7 +2366,7 @@ async function apiInner(req, res, url) {
 
   // ---- admin: users / settings / audit ----
   if (p[0] === 'users') {
-    if (u.role !== 'admin') throw forbid();
+    if (!roleIs('users_admin', u.role)) throw forbid();
     // D8: طلبات «ضيف إيميل» — حساب قديم مالوش إيميل بيسجّل طلب، والأدمن بيعتمده أو يرفضه من هنا
     if (p[1] === 'pw-email-reqs' && method === 'GET') return send(res, 200, { rows: D.db.prepare("SELECT r.id,r.user_id,r.email,r.phone,r.at,r.status,u.username,u.name FROM pw_email_req r JOIN users u ON u.id=r.user_id WHERE r.status='pending' ORDER BY r.id DESC LIMIT 100").all() });
     if (p[1] === 'pw-email-req' && p[2] && method === 'POST') {
@@ -2477,7 +2478,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if ('brand_name' in b) { const bn = String(b.brand_name || '').trim().slice(0, 40); if (!bn) throw bad('اسم الموقع لا يكون فارغاً'); D.setSetting('brand_name', bn); }
     if ('emergency_whatsapp' in b) { const w = EX.waNumber(b.emergency_whatsapp); if (w === null) throw bad('رقم واتساب الطوارئ غير صحيح. اكتبه بالأرقام فقط، مثال: 01012345678'); D.setSetting('emergency_whatsapp', w); }
     if ('google_client_id' in b) { if (u.role !== 'admin') throw forbid('إعداد الدخول بجوجل لمدير النظام فقط'); const g = String(b.google_client_id || '').trim(); if (g && !/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(g)) throw bad('معرّف جوجل غير صحيح. لازم ينتهي بـ .apps.googleusercontent.com'); D.setSetting('google_client_id', g); }
-    if ('require_2fa' in b && EX.FEATURES.twofa) { if (u.role !== 'admin') throw forbid(); D.setSetting('require_2fa', !!b.require_2fa); }
+    if ('require_2fa' in b && EX.FEATURES.twofa) { if (!roleIs('require_2fa', u.role)) throw forbid(); D.setSetting('require_2fa', !!b.require_2fa); }
     if (b.lists) { const cur = D.getSettings().lists; for (const k of Object.keys(M.DEFAULT_LISTS)) if (k !== 'weight_ranges' && k !== 'trip_types' && Array.isArray(b.lists[k])) { const v = [...new Set(b.lists[k].map(x => String(x).trim()).filter(Boolean))]; if (!v.length) throw bad('القائمة لا تكون فارغة'); if (k === 'currencies' && v[0] !== M.BASE_CUR) { const i = v.indexOf(M.BASE_CUR); if (i > 0) v.splice(i, 1); v.unshift(M.BASE_CUR); } cur[k] = v; }
       // 2026-12-14: أنواع النقل كائنات (اسم + أنواع فرعية) — بتتحفظ زي ما هي بعد التحقق
       if (Array.isArray(b.lists.trip_types)) { const tt = [...new Set(b.lists.trip_types.map(x => String((x && x.label) || x || '').trim()).filter(Boolean))]; if (tt.length) cur.trip_types = tt; }   // 2026-12-14: نصوص مش كائنات

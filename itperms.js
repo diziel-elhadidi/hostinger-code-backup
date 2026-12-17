@@ -1,4 +1,5 @@
 'use strict';
+const roleIs = require('./permtable').is;   // بند ٥٧
 // صلاحيات IT التفصيلية (قرار المالك 50293499 + اعتماد 8:03 م عبر Main، تنفيذ p54h18):
 // 8 أقسام مقفولة افتراضيًا على الأدمن، السوبر أدمن (المالك) يمنحها لأدمن بعينه، المنحة 30 يوم وتنتهي تلقائيًا.
 // الإعدادات البريدية للمالك فقط (لا تُمنح)، والمستخدمون والأجهزة والـIP الكامل والمفاتيح للمالك فقط.
@@ -23,7 +24,7 @@ const isOwner = (u) => require('./backupx').ownerNames().includes(String(u.usern
 function has(u, section) {
   if (!SECTIONS[section]) return false;
   if (isOwner(u)) return true;
-  if (u.role !== 'admin') return false;
+  if (!roleIs('it_sections', u.role)) return false;
   if (OWNER_ONLY.includes(section)) return false;
   // CAPS_WIRED: الحكم من الدالة الواحدة (caps.can). admin_grants بقت قراءة/أثر بس.
   return require('./caps').can(u, 'it:' + section);

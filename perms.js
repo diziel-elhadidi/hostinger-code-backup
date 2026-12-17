@@ -1,4 +1,5 @@
 'use strict';
+const roleIs = require('./permtable').is;   // بند ٥٧
 // 2026-12-12: نظام صلاحيات واحد — جدول واحد ودالة واحدة. الشكل من finpermit: منح/سحب بإيد المالك،
 // وكل صف له مين عمله وإلى إمتى. الشكل النهائي: مالك + تفويضات (قرار محمد ١:٥٩ص).
 // الشاشة اللي مش في الجدول = مقفولة، وبتظهر في تقرير «شاشات غير مسجلة» بدل ما تختفي بصمت.
@@ -34,7 +35,7 @@ function can(user, screen, action) {
   const act = String(action || 'view').toLowerCase();
   if (!user) return false;
   if (isOwner(user)) return true;                       // المالك: كل حاجة
-  if (String(user.role || '') === 'admin') return true;   // 2026-12-13: مدير النظام يشوف كل الأقسام (كان الشريط بيقول «مفيش قسم مسموح لحسابك لسه» لحساب أدمن مش مالك)
+  if (roleIs('screens_all', String(user.role || ''))) return true;   // 2026-12-13: مدير النظام يشوف كل الأقسام (كان الشريط بيقول «مفيش قسم مسموح لحسابك لسه» لحساب أدمن مش مالك)
   const un = String(user.username || '').toLowerCase();
   if (!un || !screen) return false;
   // CAPS_WIRED: الحكم من الدالة الواحدة (caps.can). perm_grant بقت قراءة/أثر بس.

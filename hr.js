@@ -1,4 +1,5 @@
 'use strict';
+const roleIs = require('./permtable').is;   // بند ٥٧
 // شؤون الموظفين: الراتب والمؤثرات (خصم / سلفة / مكافأة / عمولة) وترحيل آخر الشهر، والحضور والانصراف باللوكيشن، والإجازات (طلب وموافقة).
 //   كل مستخدم للنظام ليه سجل موظف (بيتعمل تلقائياً مع المستخدم). المستخدم = حساب الدخول والصلاحيات، والموظف = الشخص نفسه (الراتب والحضور والإجازات).
 //   الراتب والمؤثرات: المالية (مدير النظام والتنفيذي والحسابات) + الموظف نفسه يشوف كشف مرتبه. تعديل الراتب الأساسي: الإدارة العليا ومدير الحسابات.
@@ -101,7 +102,7 @@ const canView = (u, e) => !!e && (manages(u, e) || fin(u) || u.employee === e.co
 const canPayView = (u, e) => !!e && (isPayViewer(u) || u.employee === e.code);
 function caps(u) {
   if (!u || !M.ALL.includes(u.role)) return null;   // H12
-  return { self: !!u.employee, pay: isPayViewer(u), pay_set: paySet(u), void: u.role === 'admin', team: top(u) || hrOff(u) || !!u.lead || finMgrTeam(u) || isPayViewer(u), approve: top(u) || hrOff(u) || !!u.lead, officer: hrOff(u), adj: ADJ, comm: COMM, leave_kinds: LEAVE_KINDS };
+  return { self: !!u.employee, pay: isPayViewer(u), pay_set: paySet(u), void: roleIs('payroll_void', u.role), team: top(u) || hrOff(u) || !!u.lead || finMgrTeam(u) || isPayViewer(u), approve: top(u) || hrOff(u) || !!u.lead, officer: hrOff(u), adj: ADJ, comm: COMM, leave_kinds: LEAVE_KINDS };
 }
 
 // ---------- كل مستخدم ليه موظف ----------
@@ -225,7 +226,7 @@ async function route(ctx) {
   if (p[1] === 'employee' && p[2] && method === 'GET') {
     const e = need(empRow(p[2])); if (!canView(u, e)) throw forbid(); const month = isMonth(q.get('month')) ? q.get('month') : curMonth(); const payOk = canPayView(u, e);
     const users = db.prepare("SELECT id,username,role,active FROM users WHERE employee=? AND role NOT IN ('portal','driver','applicant')").all(e.code).map(x => Object.assign(x, { role_name: M.ROLES[x.role] || x.role }));
-    const out = { emp: e, users, month, can: { pay: payOk, pay_set: paySet(u), adj: fin(u), post: SC.moneyBoss(u), void: u.role === 'admin', approve: manages(u, e) && e.code !== u.employee, att: manages(u, e) || u.employee === e.code || fin(u) },
+    const out = { emp: e, users, month, can: { pay: payOk, pay_set: paySet(u), adj: fin(u), post: SC.moneyBoss(u), void: roleIs('payroll_void', u.role), approve: manages(u, e) && e.code !== u.employee, att: manages(u, e) || u.employee === e.code || fin(u) },
       attendance: db.prepare('SELECT * FROM hr_attendance WHERE emp=? ORDER BY id DESC LIMIT 60').all(e.code), leaves: db.prepare('SELECT * FROM hr_leaves WHERE emp=? ORDER BY id DESC LIMIT 50').all(e.code), balance: leaveBalance(e.code, month.slice(0, 4)) };
     if (payOk) { out.pay = payOf(e.code); out.leave_default = leaveDefault(); out.calc = compute(e.code, month); out.posted = postedOf(e.code, month) ? slip(postedOf(e.code, month)) : null; out.payrolls = db.prepare('SELECT * FROM hr_payroll WHERE emp=? ORDER BY month DESC, id DESC LIMIT 36').all(e.code).map(slip); }
     return send(res, 200, out), true;
@@ -278,7 +279,7 @@ async function route(ctx) {
       const e = need(empRow(body.emp)); try { const r = post(e.code, month, u.username, body.method); return send(res, 200, { ok: true, id: r.id, net: r.net, expense: r.expense }), true; } catch (x) { throw bad(x.message); }
     }
     if (method === 'POST' && p[2] && p[3] === 'void') {
-      if (u.role !== 'admin') throw forbid('إلغاء الترحيل لمدير النظام فقط'); const r = db.prepare('SELECT * FROM hr_payroll WHERE id=?').get(+p[2]); if (!r) throw nf(); if (r.status !== P_OK) throw bad('الترحيل ده ملغي خلاص');
+      if (!roleIs('payroll_void', u.role)) throw forbid('إلغاء الترحيل لمدير النظام فقط'); const r = db.prepare('SELECT * FROM hr_payroll WHERE id=?').get(+p[2]); if (!r) throw nf(); if (r.status !== P_OK) throw bad('الترحيل ده ملغي خلاص');
       const note = String(body.note || '').trim(); if (!note) throw bad('لازم تكتب سبب الإلغاء');
       D.tx(() => { db.prepare('UPDATE hr_payroll SET status=?, void_by=?, void_at=?, void_note=? WHERE id=?').run(P_VOID, u.username, D.now(), note.slice(0, 300), r.id); db.prepare('UPDATE hr_adjust SET payroll=NULL WHERE payroll=?').run(r.id); if (r.expense) db.prepare("UPDATE expenses SET status='ملغى', decided_by=?, decided_at=?, decision_note=? WHERE code=?").run(u.username, K.todayISO(), 'إلغاء ترحيل المرتب: ' + note.slice(0, 200), r.expense); });
       D.bump(); D.audit(u.username, 'payroll_void', 'employees', r.emp, { month: r.month, note }); return send(res, 200, { ok: true }), true;

@@ -1,4 +1,5 @@
 'use strict';
+const roleIs = require('./permtable').is;   // بند ٥٧
 // 2026-12-09: الرقم القومي المؤقت يعدّي الاعتماد على تيست بس (مربوط بالبيئة، مش بالكود)
 const nidOk = (row) => { const NG = require('./nidguard'); return /^\d{14}$/.test(String((row || {}).national_id || '').trim()) && !(NG.isPh(row) && !NG.allowsPlaceholder()); };
 // موافقات الإدارة على السجلات: أي عميل / مورد / شاحنة / سائق / طلب (عرض) / عملية يضيفه غير الإدارة يبقى "بانتظار الموافقة".
@@ -90,7 +91,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (p[3] === 'approve') {
       const blk = pendingRefs(e, r, c); if (blk.length) throw bad('اعتمد أولاً: ' + blk.join('، '));
       if (dw) {
-        const me = u.role === 'admin' ? 'admin' : u.role === 'executive' ? 'exec' : null; if (!me) throw forbid('عملية مدير الأوبريشن تحتاج اعتماد المدير التنفيذي والأدمن');
+        const me = roleIs('ops_approve_admin', u.role) ? 'admin' : roleIs('ops_approve_exec', u.role) ? 'exec' : null; if (!me) throw forbid('عملية مدير الأوبريشن تحتاج اعتماد المدير التنفيذي والأدمن');
         if (dw.done.includes(me)) throw bad('اعتمدت العملية بالفعل، بانتظار ' + dw.left.map(x => DLAB[x]).join(' و'));
         const done = dw.done.concat(me); if (done.length < 2) { partial = true; Object.assign(patch, { approval_note: 'DUAL|' + done.join(','), approval_by: (u.name || u.username) + ' (' + DLAB[me] + ')' }); delete patch.approval_at; }
       }

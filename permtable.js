@@ -41,4 +41,31 @@ module.exports = {
   },
   // ---- أفعال الشاشات (caps.js) ----
   CAPS: { ACTIONS: ['view', 'edit', 'approve'] },
+  // ---- فحوص الدور (المرحلة التانية: أخطر ٢٠) — لكل فحص قايمته، تغيير واحدة مايلمسش غيرها ----
+  GATES: {
+    users_admin: ['admin'],   // إدارة المستخدمين: الدور والباسورد والتوثيق
+    screens_all: ['admin'],   // بيعدّي كل الشاشات
+    reset_2fa: ['admin'],   // تصفير التحقق بخطوتين
+    restore_deleted: ['admin'],   // استرجاع صف محذوف
+    ops_approve_admin: ['admin'],   // اعتماد عملية مدير التشغيل (طرف الأدمن)
+    ops_approve_exec: ['executive'],   // اعتماد عملية مدير التشغيل (طرف التنفيذي)
+    money_boss: ['admin'],   // سلطة المال
+    money_boss_lead: ['accountant'],   // سلطة المال لمدير القسم
+    acct_approve: ['admin', 'accountant'],   // اعتماد الحسابات
+    approve_sales_lead: ['sales'],   // اعتماد مدير المبيعات
+    approve_ops_lead: ['operations'],   // اعتماد مدير التشغيل
+    approve_data_lead: ['data'],   // اعتماد مدير البيانات
+    pay_channel_toggle: ['admin'],   // فتح وقفل قناة التحويل
+    credit_limit: ['admin', 'executive', 'acc_mgr', 'accountant'],   // تحديد سقف الائتمان
+    payroll_void: ['admin'],   // إلغاء ترحيل المرتبات
+    it_sections: ['admin'],   // أقسام IT
+    owner_base: ['admin'],   // شرط المالك
+    backup: ['admin'],   // النسخ الاحتياطي
+    doc_delete: ['admin'],   // حذف المستندات
+    face_approve: ['admin'],   // اعتماد ورفض صورة الوجه
+    require_2fa: ['admin'],   // تشغيل وقفل إلزام 2FA
+    see_fin_extra: ['acc_mgr'],   // رؤية الماليات فوق قوايم meta
+    hide_client_records: ['accountant'],   // إخفاء سجلات العملاء
+  },
 };
+module.exports.is = (gate, role) => module.exports.GATES[gate].includes(role);

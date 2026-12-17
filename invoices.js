@@ -1,4 +1,5 @@
 'use strict';
+const roleIs = require('./permtable').is;   // بند ٥٧
 // invoices.js — الفواتير والتحصيل وسقف الائتمان (نسخة أولى — تيست فقط).
 // ملف مستقل: جداوله الخاصة، ومش بيكتب في أي جدول تاني غير audit (سطر تدقيق).
 // التربيط: server.js ← /api/invoices/* .
@@ -395,7 +396,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
       return true;
     }
     if (method === 'POST') {
-      if (!['admin', 'executive', 'acc_mgr', 'accountant'].includes(u.role)) throw forbid('تحديد سقف الائتمان للمحاسب والإدارة بس');
+      if (!roleIs('credit_limit', u.role)) throw forbid('تحديد سقف الائتمان للمحاسب والإدارة بس');
       const b = await readBody(req);
       const code = String((b && b.party_code) || '').trim();
       const amt = r2(N(b && b.limit_amount));
