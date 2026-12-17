@@ -2431,7 +2431,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   if (p[0] === 'settings' && method === 'PUT') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid(); if (u.role === 'admin') ITG('settings'); const b = await readBody(req);
     {   // 2026-12-14: مفيش 200 كدّاب — أي مفتاح مش معروف بيترفض باسمه، ومفيش صف تدقيق ولا رد «نجح» من غير تغيير فعلي
-      const KNOWN = ['vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','account_password','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','docs_gate_enforce','owner_gate_enforce','brand_name','emergency_whatsapp','sos_phone','google_client_id','require_2fa','dead_email_domains','lists','fine_base_mode','sos_escalate1_seconds','sos_escalate2_seconds','casual_leave_cap'];
+      const KNOWN = ['vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','account_password','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','docs_gate_enforce','owner_gate_enforce','brand_name','emergency_whatsapp','sos_phone','google_client_id','require_2fa','dead_email_domains','lists','fine_base_mode','sos_escalate1_seconds','sos_escalate2_seconds'];
       const unknown = Object.keys(b || {}).filter((k) => !KNOWN.includes(k));
       if (unknown.length) { try { D.audit(u.username, 'settings_unknown_key', 'settings', unknown.slice(0, 5).join(','), { keys: unknown }); } catch (e) {} throw bad('مفتاح إعداد غير معروف: ' + unknown.slice(0, 5).join('، ') + ' — مفيش أي حاجة اتغيرت.'); }
       var _beforeSnap = JSON.stringify(D.getSettings());
@@ -2478,7 +2478,6 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if ('licgate_allow' in b) { const raw = b.licgate_allow; const list = (Array.isArray(raw) ? raw : String(raw == null ? '' : raw).split(/[\s,]+/)).map((x) => String(x == null ? '' : x).trim()).filter(Boolean); if (list.length > 200) throw bad('قايمة السماح المؤقت: 200 كود كتير'); const bad0 = list.filter((c) => !/^[A-Za-z0-9_.-]{2,24}$/.test(c)); if (bad0.length) throw bad('كود غير صالح في قايمة السماح: ' + bad0.slice(0, 3).join('، ')); const prev = (D.getSettings().licgate_allow || []); D.setSetting('licgate_allow', list); D.audit(u.username, 'licgate_allow_set', 'settings', 'licgate_allow', { from: prev, to: list }); }   // قرار محمد 88092791: سماح مؤقت بكودات بأسمائها والباقي مقفول
     if ('gps_required_on_pod' in b) { if (u.role !== 'admin') throw forbid('مفتاح تصريح الموقع لمدير النظام فقط'); const v = b.gps_required_on_pod === true || b.gps_required_on_pod === 1 || b.gps_required_on_pod === '1'; D.setSetting('gps_required_on_pod', v); D.audit(u.username, 'gps_required_on_pod', 'settings', 'gps_required_on_pod', { value: v }); }
     if ('pricing_factor' in b) { if (u.role !== 'admin') throw forbid('معامل معادلة التسعير لمدير النظام فقط'); const v = numIn(b.pricing_factor); if (!(v > 0 && v <= 1000)) throw bad('معامل المعادلة لازم يكون أكبر من صفر'); D.setSetting('pricing_factor', v); D.audit(u.username, 'pricing_factor', 'settings', 'pricing_factor', { value: v }); }
-    if ('casual_leave_cap' in b) { if (u.role !== 'admin') throw forbid('سقف الإجازة العارضة لمدير النظام فقط'); const v = Math.trunc(numIn(b.casual_leave_cap)); if (!(v >= 0 && v <= 60)) throw bad('سقف الإجازة العارضة: رقم من 0 إلى 60 يوم'); D.setSetting('casual_leave_cap', v); D.audit(u.username, 'casual_leave_cap', 'settings', 'casual_leave_cap', { value: v }); }   // بند 449: إعداد مش ثابت، افتراضي 6، والقرار القانوني موقوف على المحامي (راجع hr.js)
     if ('truck_type_factor' in b) { if (u.role !== 'admin') throw forbid('معاملات أنواع العربيات لمدير النظام فقط'); const src = (b.truck_type_factor && typeof b.truck_type_factor === 'object') ? b.truck_type_factor : {}; const map = {}; for (const k of Object.keys(src)) { const v = +src[k]; if (k && Number.isFinite(v) && v > 0) map[String(k).slice(0, 60)] = v; } D.setSetting('truck_type_factor', map); D.audit(u.username, 'truck_type_factor', 'settings', 'truck_type_factor', map); }
     if ('truck_type_min_tons' in b) { if (u.role !== 'admin') throw forbid('حمولة أنواع العربيات لمدير النظام فقط'); const src = (b.truck_type_min_tons && typeof b.truck_type_min_tons === 'object') ? b.truck_type_min_tons : {}; const map = {}; for (const k of Object.keys(src).slice(0, 60)) { const t = String(k || '').trim().slice(0, 40); const n = Number(src[k]); if (t && Number.isFinite(n) && n > 0 && n <= 200) map[t] = Math.round(n * 100) / 100; } D.setSetting('truck_type_min_tons', map); D.audit(u.username, 'settings_truck_min_tons', 'settings', 'truck_type_min_tons', { map }); }   // 2026-12-09: حمولة كل نوع عربية بتتحدد من الإعدادات — الحاسبة بتستخدمها
     if ('quote_cancel_minutes' in b) { const v = Math.trunc(numIn(b.quote_cancel_minutes)); if (!(v >= 0 && v <= 1440)) throw bad('مهلة انسحاب المورد بالدقايق من 0 إلى 1440'); D.setSetting('quote_cancel_minutes', v); }
@@ -2577,6 +2576,25 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     const ex = D.getRow('leads', p[1]); if (!ex || !SC.seeRow('leads', ex, u)) throw nf(); if (ex.client) throw bad(`تم تحويله بالفعل إلى ${ex.client}`); if (ex.stage === 'مفقودة') throw bad('هذا العميل المحتمل مصنّف (مفقودة)، غيّر المرحلة أولاً');
     const code = leadToClient(ex, b.type, u);
     return send(res, 200, { code });
+  }
+
+  // ---- بند 414: العميل طلب عدد أقساط — قرار الستاف (2026-12-17، قرار محمد) ----
+  if (p[0] === 'offers' && p[1] && p[2] === 'installment-decision' && method === 'POST') {
+    const def = M.entities.offers; if (!require('./roles').allows(u, def, 'update')) throw forbid();
+    const of_ = D.getRow('offers', p[1]); if (!of_ || !SC.seeRow('offers', of_, u)) throw nf('العرض غير موجود');
+    const b = await readBody(req); const dec = String(b.decision || '');
+    if (!['approve', 'reject'].includes(dec)) throw bad('القرار لازم يكون approve أو reject');
+    const reqd = Math.trunc(Number(of_.installment_request) || 0);
+    if (!(reqd > 0)) throw bad('العميل مطلبش أقساط على الطلب ده');
+    if (String(of_.installment_decision || '').trim()) throw bad('طلب الأقساط اتحسم قبل كده: ' + of_.installment_decision);
+    const at = new Date().toISOString();
+    D.tx(() => {
+      const patch = { installment_decision: dec === 'approve' ? 'موافق' : 'مرفوض', installment_decided_by: u.name || u.username, installment_decided_at: at };
+      if (dec === 'approve') patch.installment_count = reqd;
+      D.update('offers', of_.code, patch, u.username);
+      D.audit(u.username, 'installment_decision', 'offers', of_.code, { decision: dec, requested: reqd });
+    });
+    return send(res, 200, { ok: true, code: of_.code, installment_request: reqd, installment_decision: dec === 'approve' ? 'موافق' : 'مرفوض', installment_count: dec === 'approve' ? reqd : 0, decided_by: u.name || u.username, decided_at: at });
   }
 
   // ---- سجل التفاوض على سعر العرض ----

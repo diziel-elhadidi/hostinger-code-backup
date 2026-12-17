@@ -447,6 +447,12 @@ const MAP = {
 "شاشة القرارات والمعلومات للمالك والأدمن":"The decisions and information screen is for the owner and admin",
 "الطلب مش موجود":"The request was not found",
 "الكود غلط أو منتهي. اطلب كود جديد":"The code is wrong or expired. Request a new code",
+"عدد الأقساط المطلوب كبير — الحد 24.":"The requested number of instalments is too high — the limit is 24.",
+"أيام الآجل مش محددة على حسابك — كلّم الشركة تحدّدها الأول.":"Credit days are not set on your account — contact the company to set them first.",
+"العميل مطلبش أقساط على الطلب ده":"The client has not requested instalments on this request",
+"القرار لازم يكون approve أو reject":"The decision must be approve or reject",
+"الطلب اتسعّر خلاص — التعديل بيتم من التشغيل.":"This request is priced — changes go through operations",
+"طلب الأقساط اتحسم قبل كده:":"The instalment request has already been decided:",
 };
 const IDX = {};
 for (const k of Object.keys(MAP)) { const kt = k.trim(); let v = MAP[k]; if (/[\s:]$/.test(k) && !/\s$/.test(v)) v = v + ' '; IDX[kt] = v; }   // 2026-12-15: توحيد المسافات — الرسائل بتتبني بـtemplate literals فالمسافة الأخيرة بتضيع
