@@ -685,7 +685,9 @@ function printHtmlRaw(bol, copyKey, opts) {
   const verifyUrl = baseUrl + '/verify/' + encodeURIComponent(bol.verify_code || '');
   const trackUrl = baseUrl + '/b/' + encodeURIComponent(bol.verify_code || '');
   const qrInline = qrSvg(trackUrl, { scale: 4, border: 2 });
-  const terms = (TERMS[C.agr] || []).slice();   // نسخة — عشان الإضافة تحت ما تعدّلش الكتالوج نفسه
+  // 2026-12-17 (بند 489): الإعداد waybill_terms هو المصدر. الكتالوج الثابت احتياطي بس لو الإعداد فاضي.
+  const _wtTerms = String(((typeof D !== 'undefined' && D.getSettings && D.getSettings()) || {}).waybill_terms || '').trim();
+  const terms = _wtTerms ? [['المسؤولية عن البضاعة', _wtTerms]] : (TERMS[C.agr] || []).slice();
   // 2026-12-07 (قواعد محمد): بند العطلة الافتراضي من جدول التسعير بيتطبع مع شروط البوليصة
   try { const PRc = require('./pricing'); const dt = PRc.demurrageDefaultsText(PRc.get()); if (dt && !terms.some(t => /^العطلة/.test(String(t[0] || '')))) terms.push(['العطلة (غرامة التأخير)', dt]); } catch (e) {}
   // 2026-12-07 (طلب محمد): قاعدة التسوية المحلية تتطبع على البوليصة
