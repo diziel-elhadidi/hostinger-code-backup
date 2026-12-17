@@ -95,11 +95,11 @@ ${errMsg ? `<div class="err">${esc(errMsg)}</div>` : ''}
 <input id="pw2" type="password" name="password2" autocomplete="new-password" minlength="8" required>
 <button type="submit">حفظ كلمة المرور</button>
 </form>
-<p><small>لازم تكتب كلمة مرورك الحالية الأول. كلمة السر الجديدة 8 أحرف على الأقل. كل جلسات الحساب ده هتتقفل بعد الحفظ، وهيتسجل الإجراء في سجل التدقيق.</small></p>`);
+<p><small>يجب كتابة كلمة مرورك الحالية أولًا. وكلمة السر الجديدة ٨ أحرف على الأقل. وستُغلق كل جلسات هذا الحساب بعد الحفظ، ويُسجَّل الإجراء في سجل التدقيق.</small></p>`);
 }
 
 function listHtml(rows) {
-  return page('اختر حسابًا لإعادة تعيين كلمة السر', `<div class="sub">الحسابات النشطة. اضغط على الحساب عشان تفتح فورم كلمة السر.</div>
+  return page('اختر حسابًا لإعادة تعيين كلمة السر', `<div class="sub">الحسابات النشطة. اضغط على الحساب لتفتح نموذج كلمة السر.</div>
 <table><thead><tr><th>الحساب</th><th>الاسم</th><th>الدور</th></tr></thead><tbody>
 ${rows.map((r) => `<tr><td><a href="/admin/password?u=${esc(r.id)}">${esc(r.username)}</a></td><td>${esc(r.name || '')}</td><td>${esc(r.role)}</td></tr>`).join('')}
 </tbody></table>`);
@@ -117,7 +117,7 @@ async function route({ req, res, url }) {
     if (!id) { const rows = D.db.prepare('SELECT id,username,name,role FROM users WHERE active=1 ORDER BY id').all(); H(200, listHtml(rows)); return true; }
     const t = D.db.prepare('SELECT id,username,name,role FROM users WHERE id=?').get(id);
     if (!t) { H(404, page('مستخدم غير موجود', '<div class="err">مفيش مستخدم بالرقم ده.</div><p><a href="/admin/password">رجوع للقايمة</a></p>')); return true; }
-    if (isOwner(t) || LOCKED.includes(String(t.username).toLowerCase())) { H(403, page('ممنوع', `<div class="err">حساب <b>${esc(t.username)}</b> محمي — كلمة سره مش بتتغير من هنا.</div>`)); return true; }
+    if (isOwner(t) || LOCKED.includes(String(t.username).toLowerCase())) { H(403, page('ممنوع', `<div class="err">حساب <b>${esc(t.username)}</b> محمي — لا تُغيَّر كلمة سره من هنا.</div>`)); return true; }
     H(200, formHtml(t, u, sigOf(u.token, t.id))); return true;
   }
 
@@ -132,16 +132,16 @@ async function route({ req, res, url }) {
     if (isOwner(t) || LOCKED.includes(String(t.username).toLowerCase())) { H(403, page('ممنوع', `<div class="err">حساب <b>${esc(t.username)}</b> محمي.</div>`)); return true; }
     if (String(b.sig || '') !== sigOf(u.token, t.id)) { H(403, page('الرابط مش صالح', '<div class="err">افتح الصفحة من جديد من الداشبورد.</div>')); return true; }
     // REAUTH قبل أي تغيير: كلمة مرور الأدمن نفسه
-    if (!reauth(u, b)) { noteFail(fk, u, req, t); H(400, formHtml(t, u, sigOf(u.token, t.id), 'كلمة مرورك الحالية مش صحيحة. اكتبها صح لتأكيد الإجراء.')); return true; }
+    if (!reauth(u, b)) { noteFail(fk, u, req, t); H(400, formHtml(t, u, sigOf(u.token, t.id), 'كلمة مرورك الحالية غير صحيحة. اكتبها صحيحة لتأكيد الإجراء.')); return true; }
     const p1 = String(b.password || ''), p2 = String(b.password2 || '');
     let why = null;
-    if (p1.length < 8) why = 'كلمة المرور 8 أحرف على الأقل';
-    else if (p1 !== p2) why = 'تأكيد كلمة المرور مش مطابق';
+    if (p1.length < 8) why = 'كلمة المرور ٨ أحرف على الأقل';
+    else if (p1 !== p2) why = 'تأكيد كلمة المرور غير مطابق';
     else { try { const r = require('./password').weakReason(p1, { role: t.role }); if (typeof r === 'string' && r) why = r; } catch { /* سياسة اختيارية */ } }
     if (why) { H(400, formHtml(t, u, sigOf(u.token, t.id), why)); return true; }
     const h = D.hashPw(p1);
     try { D.db.prepare('UPDATE users SET salt=?, hash=?, must_change=1 WHERE id=?').run(h.salt, h.hash, t.id); }
-    catch (e) { console.error('[adminpw] must_change مش متاح: ' + ((e && e.message) || e)); D.db.prepare('UPDATE users SET salt=?, hash=? WHERE id=?').run(h.salt, h.hash, t.id); }
+    catch (e) { console.error('[adminpw] must_change غير متاح: ' + ((e && e.message) || e)); D.db.prepare('UPDATE users SET salt=?, hash=? WHERE id=?').run(h.salt, h.hash, t.id); }
     D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(t.id);
     fails.delete(fk);
     try { D.audit(u.username, 'password_reset', 'users', t.username, { via: 'admin-page' }); } catch { /* التدقيق مش بيعطّل */ }

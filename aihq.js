@@ -121,7 +121,7 @@ function payload() {
       status: noPulse ? 'idle' : d.state,
       status_label: noPulse ? 'لا يوجد نبض' : ((r && String(r.state_label || '').trim()) || d.label),
       state_source: 'derived',
-      current_task: r && !d.stale ? (r.current_task || '') : (r ? '' : 'مفيش heartbeat'),
+      current_task: r && !d.stale ? (r.current_task || '') : (r ? '' : 'لا توجد نبضة (heartbeat)'),
       has_pulse: !!(r && !d.stale),
       pulse_label: (r && !d.stale) ? 'نبض حديث' : 'لا يوجد نبض',
       last_heartbeat: r ? r.last_heartbeat : null,
@@ -259,7 +259,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     send(res, 200, payload()); return true;
   }
   if (p[1] === 'agents' && method === 'GET') {   // قراءة حالة الوكلاء بجلسة موظف مخوّل (كان بيرجع 404/403 للواجهة)
-    if (!u || !(isOwnerUser(u) || ['admin', 'executive', 'ops_mgr'].indexOf(String(u.role)) >= 0)) throw forbid('الشاشة دي للمالك والإدارة بس');
+    if (!u || !(isOwnerUser(u) || ['admin', 'executive', 'ops_mgr'].indexOf(String(u.role)) >= 0)) throw forbid('هذه الشاشة للمالك والإدارة فقط');
     send(res, 200, payload()); return true;
   }
   if (p[1] === 'agents-admin' && method === 'GET') {
@@ -272,7 +272,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     if (!u || u.role !== 'admin') throw forbid('للأدمن فقط');
     let as = null;
     try { as = JSON.parse(fs.readFileSync(path.join(D.DATA_DIR, 'agent_assignment.json'), 'utf8')); } catch (e) { as = null; }
-    if (!as) throw bad('ملف إسناد المهام مش موجود');
+    if (!as) throw bad('ملف إسناد المهام غير موجود');
     send(res, 200, as); return true;
   }
   if (p[1] === 'standards' && method === 'GET') {
@@ -280,7 +280,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     if (!u || u.role !== 'admin') throw forbid('للأدمن فقط');
     let sm = null;
     try { sm = JSON.parse(fs.readFileSync(path.join(D.DATA_DIR, 'standards_map.json'), 'utf8')); } catch (e) { sm = null; }
-    if (!sm) throw bad('ملف المعايير مش موجود');
+    if (!sm) throw bad('ملف المعايير غير موجود');
     send(res, 200, sm); return true;
   }
   if (p[1] === 'hq' && method === 'GET') {
@@ -309,7 +309,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
     if (!key) throw bad('اكتب مفتاح النبض');
     if (b && b.remove) { D.db.prepare('DELETE FROM agent_alias WHERE agent_key=?').run(key); D.bump(); send(res, 200, { ok: true, removed: key }); return true; }
     const target = String((b && (b.layout_id || b.agent || b.to)) || '').trim();
-    if (!layoutKeys(layout()).ids.has(target)) throw bad('مفتاح اللّايوت مش موجود');
+    if (!layoutKeys(layout()).ids.has(target)) throw bad('مفتاح التخطيط غير موجود');
     const nowIso = new Date().toISOString();
     D.db.prepare('INSERT INTO agent_alias(agent_key,layout_id,note,created_at,created_by) VALUES(?,?,?,?,?) ON CONFLICT(agent_key) DO UPDATE SET layout_id=excluded.layout_id, note=excluded.note, created_at=excluded.created_at, created_by=excluded.created_by').run(key, target, String((b && b.note) || '').slice(0, 200) || null, nowIso, String(u.username || ''));
     try { D.audit(u.username, 'aihq_alias', 'aihq', key, { layout_id: target }); } catch (e) { console.error('audit', e && e.message); }
@@ -318,9 +318,9 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, u }) {
   }
   if (p[1] === 'ctl-sessions' && method === 'GET') {
     // غرفة تحكم المالك: مين داخل دلوقتي — قراءة بس، مالك أو إدارة تنفيذية
-    if (!u || !(isOwnerUser(u) || ['admin', 'executive'].indexOf(String(u.role)) >= 0)) throw forbid('الشاشة دي للمالك والإدارة التنفيذية بس');
+    if (!u || !(isOwnerUser(u) || ['admin', 'executive'].indexOf(String(u.role)) >= 0)) throw forbid('هذه الشاشة للمالك والإدارة التنفيذية فقط');
     let out = null;
-    try { out = ctlSessions(); } catch (e) { console.error('ctl-sessions failed', e && e.message); throw bad('مش قادر أقرا الجلسات دلوقتي'); }
+    try { out = ctlSessions(); } catch (e) { console.error('ctl-sessions failed', e && e.message); throw bad('تعذر قراءة الجلسات الآن'); }
     send(res, 200, out); return true;
   }
   if (p[1] === 'cmd' && method === 'POST') {
