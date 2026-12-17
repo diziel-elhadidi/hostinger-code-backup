@@ -41,12 +41,16 @@ const dayUp = (n) => n <= 0 ? 0 : Math.ceil(n - 1e-9);
 //  • مفيش تحويل عملة خالص: العطلة بعملة مكانها حتى لو مختلفة عن عملة حساب الطرف، ومفيش «ناقص» بسبب اختلاف عملة
 const parseProf = (v) => { if (!v) return null; try { const p = typeof v === 'string' ? JSON.parse(v) : v; return p && typeof p === 'object' ? p : null; } catch { return null; } };
 let PLACE_PROF = new Map();
+// قرار المالك 54765421 (3 ديسمبر 2026): أي زيادة في وقت التحميل/التعتيق فوق 10% من الوقت المجاني
+// تروح «مراجعة أوبريشن» تلقائيًا. القفل على الفاتورة بس — النقلة نفسها ما تتقفلش.
+const DET_REVIEW_PCT = 0.10;
 function detHoursCalc(x, ctx) { const S = (ctx && ctx.S) || D.getSettings(), par = ctx && ctx.par, trk = ctx && ctx.trk, places = (ctx && ctx.places) || PLACE_PROF;
   const on = detOn(x), miss = [], tk = trk ? trk.get(x.truck) : null, auto = tk ? M.detKindOf(tk.type) : null, kind = M.DET_KINDS.includes(x.det_kind) ? x.det_kind : auto;
   if (!kind) miss.push(tk ? `نوع الشاحنة (${tk.type || 'فاضي'}) مش جامبو ولا تريلا` : 'نوع العربية ناقص');
   const local = Object.assign(M.detHourly(S), { currency: BASE, intl: false, src: 'المحلي الافتراضي' });
   const sites = []; for (const [k, l, h, pl] of [['load', 'التحميل', x.det_load_hours, x.from_place_id], ['unload', 'التعتيق', x.det_unload_hours, x.to_place_id]]) { if (!on.includes(l) || !(N(h) > 0)) continue;
-    const pp = pl ? places.get(pl) : null; const prof = pp ? Object.assign(M.detHourly({ det_hourly: pp }), { currency: pp.currency || BASE, intl: !!pp.intl, terms: pp.terms || '', src: 'مكان ' + pl }) : local; sites.push({ site: k, label: l, hours: N(h), place: pl || null, prof }); }
+    const pp = pl ? places.get(pl) : null; const prof = pp ? Object.assign(M.detHourly({ det_hourly: pp }), { currency: pp.currency || BASE, intl: !!pp.intl, terms: pp.terms || '', src: 'مكان ' + pl }) : local; const _fh = N(prof.free_hours), _ov = _fh > 0 ? (N(h) - _fh) / _fh : null;   // prof = بروفايل المكان أو المحلي
+    sites.push({ site: k, label: l, hours: N(h), free_hours: _fh || null, over_pct: _ov, over_review: _ov != null && _ov > DET_REVIEW_PCT, place: pl || null, prof }); }
   // عملة العطلة = عملة مكان العطلة نفسه (قرار المالك 55275840): بتتحسب وتتعرض بعملة المكان، من غير أي تحويل ومن غير أي مقارنة بعملة حساب المورد أو العميل
   // بروفايل العميل بيحدد مبلغه هو بس، مش العملة. لو مكانين بعملتين: كل مكان بند مستقل بعملته (groups)، ومفيش رفض بسبب اختلاف العملة
   const pty = par ? par.get(x.client) : null, ov = pty ? parseProf(pty.det_profile_c) : null, cProf = ov ? Object.assign(M.detHourly({ det_hourly: ov }), { currency: ov.currency || BASE, src: 'بروفايل العميل' }) : null;   // بروفايل العميل بيحدد المبلغ بس وبعملته هو — ما ينفعش يتطبق على مكان بعملة تانية
@@ -59,7 +63,8 @@ function detHoursCalc(x, ctx) { const S = (ctx && ctx.S) || D.getSettings(), par
     const cur = t.prof.currency || BASE; gs.set(cur, (gs.get(cur) || 0) + a.amount); gc.set(cur, (gc.get(cur) || 0) + cRaw); }
   const grp = (m) => [...m.entries()].map(([cur, amt]) => ({ cur, amt: round2(amt) }));
   const groups = grp(gs), c_groups = grp(gc), one = groups.length === 1 ? groups[0] : null, oneC = c_groups.length === 1 ? c_groups[0] : null;
-  return { kind, kindSrc: M.DET_KINDS.includes(x.det_kind) ? 'يدوي' : 'الشاحنة', missing: [], sites, groups, c_groups, mixed: groups.length > 1, amount: one ? one.amt : null, nights, s_cur: one ? one.cur : null, c_amount: oneC ? oneC.amt : null, c_cur: oneC ? oneC.cur : null, c_src: cpUsed ? 'بروفايل العميل' : 'معادلة النقلة', markup: mk }; }
+  const _overSites = sites.filter((t) => t.over_review);
+  return { kind, kindSrc: M.DET_KINDS.includes(x.det_kind) ? 'يدوي' : 'الشاحنة', review_required: _overSites.length > 0, review_sites: _overSites.map((t) => ({ site: t.label, hours: t.hours, free_hours: t.free_hours, over_pct: round2(t.over_pct * 100) })), missing: [], sites, groups, c_groups, mixed: groups.length > 1, amount: one ? one.amt : null, nights, s_cur: one ? one.cur : null, c_amount: oneC ? oneC.amt : null, c_cur: oneC ? oneC.cur : null, c_src: cpUsed ? 'بروفايل العميل' : 'معادلة النقلة', markup: mk }; }
 // للتوافق: نفس الدالة القديمة بترجع المبلغ أو null
 function detHours(x, load, unload, S) { const r = detHoursCalc(Object.assign({}, x, { det_load_hours: load, det_unload_hours: unload }), { S }); return r.missing.length ? null : { amount: r.amount, nights: r.nights }; }
 const detHoursRec = (o) => N(o.det_load_hours) > 0 || N(o.det_unload_hours) > 0;
@@ -240,6 +245,8 @@ function computeAll() {
     o.det_nights = hRec && dh ? dh.nights : null; o.det_missing = hRec && !hSnap && hc.missing.length ? hc.missing.join(' • ') : null; o._det_kind_missing = !!o.det_missing; o._det_conflict = hRec && (N(o.det_load_days) > 0 || N(o.det_unload_days) > 0);
     const dRec = hRec || N(o.det_load_days) > 0 || N(o.det_unload_days) > 0; const dd = detDays(o, o.det_load_days, o.det_unload_days), ds = detDays(o, o.det_load_days, o.det_unload_days, 's');
     o.det_days = dRec ? dd.total : null; o.det_days_s = dRec ? ds.total : null; o.det_terms_s = detTerms(o, 's'); o.det_status = dRec ? (o.det_review || M.DET_OK) : ''; o._det_on = dRec && o.det_status === M.DET_OK; o._det_wait = dRec && o.det_status === M.DET_WAIT; o.det_terms = detTerms(o);
+    o._det_over_review = !!(hRec && !hSnap && hc && hc.review_required); o.det_over_pct = o._det_over_review ? (hc.review_sites[0] || {}).over_pct : null;
+    if (o._det_over_review && o.det_status === M.DET_OK) { o.det_status = M.DET_WAIT; o._det_on = false; o._det_wait = true; }   // بند 463: مفيش اعتماد تلقائي لزيادة فوق 10%
     if (o._det_kind_missing) { o.det_status = M.DET_WAIT; o._det_on = false; o._det_wait = true; }   // بيانات ناقصة: ما تدخلش الحساب، وتستنى الاعتماد بعد ما تتكمّل
     if (hRec && hSnap) { const cd = o.det_client || ''; o._det_client_wait = cd !== M.DETC_OK && cd !== M.DETC_NO; if (cd === M.DETC_OK) { o.det_status = M.DET_OK; o._det_on = true; } else { o.det_status = cd === M.DETC_NO ? M.DET_CNO : M.DET_CWAIT; o._det_on = false; } }   // استرشادية: لازم موافقة العميل
     o._det_hours_hit = !!(hRec && hSnap && dgS.some(g => g.amt > 0));   // للتقييم: العربية اتعطلت فعلاً (اعتماد التشغيل) بغض النظر عن قرار العميل
@@ -682,6 +689,8 @@ function alerts(u, Rv) {
   }
   // عطلات سجّلها الأوبريشن ومستنية اعتماد مدير التشغيل (أو الإدارة)
   if (mgr || (u.role === 'operations' && u.lead)) for (const o of R.operations) if (o._det_wait && o._due) add(`det:${o.code}:${o.det_at || ''}`, 'العطلات', 'warn', `عطلة بانتظار الاعتماد: ${o.code}`, `${o._det_kind_missing ? 'ناقص: ' + o.det_missing : detHoursRec(o) ? `التحميل ${N(o.det_load_hours)} ساعة، التعتيق ${N(o.det_unload_hours)} ساعة` : o.det_days + ' يوم محتسب'}${o.det_by ? ' — سجّلها ' + o.det_by : ''}`, '#/operations/' + o.code);
+  // بند 463: زيادة وقت التحميل/التعتيق فوق 10% من السماح — تنبيه لمسؤول التشغيل، والفاتورة مستنية اعتماده
+  if (mgr || u.role === 'operations' || u.role === 'ops_mgr') for (const o of R.operations) if (o._det_over_review) add(`detover:${o.code}`, 'العطلات', 'warn', `زيادة تحميل فوق ١٠٪ محتاجة مراجعة أوبريشن: ${o.code}`, `التحميل ${N(o.det_load_hours)} ساعة والتعتيق ${N(o.det_unload_hours)} ساعة — الزيادة ${o.det_over_pct}% فوق الوقت المجاني. الفاتورة مستنية اعتماد الأوبريشن، والنقلة شغالة عادي.`, '#/operations/' + o.code);
   if (mgr || (u.role === 'operations' && u.lead)) for (const o of R.operations) if (o.det_client === M.DETC_NO && o._due !== false) add(`detc:${o.code}:${o.det_client_at || ''}`, 'العطلات', 'bad', `العميل رفض العطلة: ${o.code}`, o.det_client_note || '', '#/operations/' + o.code);
   if (mgr || (u.role === 'operations' && u.lead)) for (const o of R.operations) if (o._det_conflict) add(`detx:${o.code}`, 'العطلات', 'bad', `عطلة متسجلة بالأيام والساعات مع بعض: ${o.code}`, 'الحساب ماشي بالساعات وتجاهل الأيام. سجّل العطلة من جديد بطريقة واحدة.', '#/operations/' + o.code);
   if (['admin', 'executive', 'operations', 'data'].includes(u.role)) {
