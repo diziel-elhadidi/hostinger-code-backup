@@ -816,9 +816,9 @@ async function route(ctx) {
         if (D.db.prepare('SELECT 1 FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND phone=?').get(phone)) throw bad('الرقم ده مسجل لسائق تاني');
         const license_no = String(b.license_no || '').trim().slice(0, 40) || null;
         const license_exp = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(b.license_exp || '')) ? String(b.license_exp) : null;
-        const code = D.insert('drivers', { name, phone, license_no, license_exp, status: 'نشط', join_date: D.now().slice(0, 10), approval: 'معتمد', approval_by: u.username, approval_at: D.now().slice(0, 10), approval_note: 'اعتماد ذاتي (self) — المالك سايق بنفسه، مستنداته ما راجعهاش حد من الإدارة', source: 'البوابة (مالك سايق)', user_id: u.id }, u.username);
+        const code = D.insert('drivers', { name, phone, license_no, license_exp, status: 'نشط', join_date: D.now().slice(0, 10), approval: 'بانتظار الموافقة', approval_note: 'بند 460: سجل مالك-سايق اتفتح من البوابة — محتاج تحقق الإدارة من رخصة القيادة والرقم القومي قبل أي اعتماد (مفيش اعتماد ذاتي)', source: 'البوابة (مالك سايق)', user_id: u.id }, u.username);
         D.db.prepare('UPDATE drivers SET user_id=? WHERE code=?').run(u.id, code);   // drivers.user_id مش من حقول النموذج، فبيتكتب بعد الإنشاء
-        D.audit(u.username, 'owner_driver_create', 'drivers', code, { user: u.username, approval: 'self', note: 'اعتماد ذاتي — مالك سايق' });
+        D.audit(u.username, 'owner_driver_create', 'drivers', code, { user: u.username, approval: 'بانتظار الموافقة', note: 'بند 460: محتاج تحقق الإدارة' });
         return send(res, 200, { ok: true, code }), true;
       }
     }
