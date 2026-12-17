@@ -87,6 +87,10 @@ try { D.db.prepare("CREATE TABLE IF NOT EXISTS bol_decisions (id INTEGER PRIMARY
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_places (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, label TEXT, name TEXT, addr TEXT, lat REAL, lng REAL, uses INTEGER DEFAULT 1, created_at TEXT NOT NULL, last_used TEXT NOT NULL)").run(); } catch (e) {}
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_cargo_types (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, name TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(party_code, name))").run(); } catch (e) {}
 try { if (!D.db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'trip_type')) D.db.exec('ALTER TABLE offers ADD COLUMN trip_type TEXT'); } catch (e) {}   // 2026-12-15: نوع النقلة منفصل عن نوع العربية
+// بند 168 (الموانع — متطلب مستشار ٤): تخزين تأكيد العميل الكتابي للسعر النهائي + وقت التأكيد + هوية من أكّد،
+// منفصل عن pricing_state (حالة بلا وقت/هوية). بتتسجل أوتوماتيك وقت ما العميل يختار pricing_state='accepted'
+// من بوابته (نفس حركته الحالية، مفيش شاشة جديدة) — سطر PUT الطلب تحت في نفس الملف.
+try { for (const c of ['price_confirmed_at TEXT', 'price_confirmed_by TEXT']) { const name = c.split(' ')[0]; if (!D.db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === name)) D.db.exec('ALTER TABLE offers ADD COLUMN ' + c); } } catch (e) {}
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_contracts (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, kind TEXT NOT NULL, trucks_count INTEGER, truck_type TEXT, duration TEXT, from_place TEXT, to_place TEXT, cargo TEXT, quantities TEXT, company TEXT, notes TEXT, status TEXT NOT NULL, price REAL, price_cur TEXT, price_note TEXT, price_by TEXT, price_at TEXT, created_at TEXT NOT NULL)").run(); } catch (e) {}
 const contractsOf = (code) => { try { return D.db.prepare('SELECT * FROM client_contracts WHERE party_code=? ORDER BY id DESC LIMIT 60').all(String(code)); } catch (e) { return []; } };
 // 2026-12-07 (قرار محمد 71584180): وسائل التواصل بتاعة العميل + توثيق الحساب
@@ -1608,6 +1612,20 @@ async function route(ctx) {
         D.tx(() => { D.update('offers', cur.code, out, u.username); D.audit(u.username, 'client_request_edit', 'offers', cur.code, { fields: keys.slice(0, 30) }); });
         try { const NT3 = require('./notify'); NT3.safe(() => NT3.notify(NT3.staff(M.MANAGERS), { title: 'العميل عدّل طلبه', body: `${party.name}: ${out.from_place || cur.from_place} ← ${out.to_place || cur.to_place} — تعديل: ${keys.slice(0, 6).join('، ')}. راجعه من جديد.`, url: '/staff/#/offers', tag: 'edit-' + cur.code })); } catch (e) {}
         D.bump(); return send(res, 200, { ok: true, code: cur.code, changed: keys }), true;
+      }
+      // بند 168 (متطلب مستشار ٤ — الموانع): العميل يأكّد كتابةً السعر النهائي بالظبط، ويتسجل وقت التأكيد
+      // وهوية من أكّد، منفصل عن pricing_state (كان بلا وقت/هوية) ومنفصل عن offers-accept.js (قبول داخلي
+      // للتشغيل، كان ممكن يقفل الطلب «تم الاتفاق» من غير ما العميل يتسأل خالص). مفيش تأكيد يتسجّل إلا
+      // على السعر الموجود فعليًا وقت الطلب (b.price لازم يطابق cur.price بالظبط).
+      if (method === 'POST' && p[1] === 'requests' && p[2] && p[3] === 'confirm-price' && !p[4] && kind === 'client') {
+        if (!x.perms.request) throw forbid('حسابك مالوش صلاحية على الطلبات. كلّم الشخص المفوَّض في مؤسستك.');
+        const cur = D.getRow('offers', String(p[2])); if (!cur || String(cur.client || '').toUpperCase() !== String(party.code).toUpperCase()) throw nf('الطلب غير موجود');
+        if (!['مرسل للعميل', 'تفاوض'].includes(String(cur.status || '').trim())) throw bad('الطلب ده لسه مالوش سعر مرسل تأكّده، أو اتجاوز مرحلة التسعير.');
+        const sentPrice = Number(cur.price); if (!(sentPrice > 0)) throw bad('مفيش سعر مرسل على الطلب ده لسه.');
+        const given = Number(b.price); if (!Number.isFinite(given) || Math.round(given * 100) !== Math.round(sentPrice * 100)) throw bad('السعر اللي بعتّه مش مطابق للسعر المرسل من ديزل (' + sentPrice + '). حدّث الصفحة وأكّد السعر الظاهر فعليًا.');
+        D.tx(() => { D.update('offers', cur.code, { price_confirmed_at: D.now(), price_confirmed_by: (u.name || u.username) + ' (' + party.name + ')', pricing_state: 'accepted' }, u.username); D.audit(u.username, 'client_price_confirm', 'offers', cur.code, { price: sentPrice }); });
+        try { const NT4 = require('./notify'); NT4.safe(() => NT4.notify(NT4.staff(M.MANAGERS.concat(['operations'])), { title: 'العميل أكّد السعر', body: `${party.name} أكّد السعر النهائي (${sentPrice}) على الطلب ${cur.code} كتابةً.`, url: '/staff/#/offers/' + cur.code, tag: 'priceconfirm-' + cur.code })); } catch (e) {}
+        D.bump(); return send(res, 200, { ok: true, code: cur.code, price_confirmed: true }), true;
       }
       if (p[1] === 'requests' && p[2] && p[3] === 'offers' && p[4] && kind === 'client') return send(res, 200, (b && b.counter != null ? require('./quotes').clientCounter(ctx, x, p[2], p[4], b) : require('./quotes').clientDecide(ctx, x, p[2], p[4], b)), true);   // العميل: قبول/رفض عرض، أو اقتراح سعر (تفاوض)   // العميل يقبل أو يرفض عرض مورد على طلبه
       // 2026-12-13: دورة النقلة من ناحية الشريك — قبول/رفض، إثبات تسليم، إقفال
