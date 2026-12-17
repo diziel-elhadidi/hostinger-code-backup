@@ -53,6 +53,7 @@ check "بند 338: PRIV_ROLES تفعيل فوري في otp.js" 1 "$([ "$(grep -c
 check "بند 339: بوابة إيميل غير متحقق في server.js + channels.js" 1 "$([ "$(grep -c "بند 339" server.js)" -ge 1 ] && [ "$(grep -c "بند 339" channels.js)" -ge 1 ] && echo 1 || echo 0)"
 check "بند 340: مفتاح otp_breakglass_until مؤقت" 1 "$([ "$(grep -c "بند 340" server.js)" -ge 1 ] && [ "$(grep -c "otp_breakglass_until" public/app.js)" -ge 1 ] && echo 1 || echo 0)"
 check "بند 341: موثّق (مبني على 338 + TTL=5د الموجود)" 1 "$([ "$(grep -c "بند 341" patches/trace-338-339-340-341.js)" -ge 1 ] && echo 1 || echo 0)"
+check "بنود 6/26: سطر تأمين منفصل + اعتماده في compute.js" 1 "$([ "$(grep -c "بنود 6/26" compute.js)" -ge 1 ] && echo 1 || echo 0)"
 
 echo "== node -c على كل الملفات المعدّلة/الجديدة =="
 for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js otp.js channels.js patches/trace-338-339-340-341.js; do
