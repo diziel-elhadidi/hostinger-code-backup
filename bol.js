@@ -1087,7 +1087,7 @@ function trackPage(code) {
 async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, HttpErr }) {
   if (p[0] !== 'bol') return false;
   // 2026-12-09: قراءة البوليصة للتشغيل والحسابات والإدارة بس — كانت مفتوحة لأي حساب مسجّل (عميل/سواق/متقدم) بأي رقم بوليصة
-  const BOL_READ = ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr', 'sales', 'sales_mgr', 'fleet_mgr', 'data', 'reviewer'];   // 2026-12-17 (مؤقت بموافقة main): reviewer قراءة بس لصورة الشاشة — يترجع بعدها
+  const BOL_READ = ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr', 'sales', 'sales_mgr', 'fleet_mgr', 'data'];
   const bolScopeOk = (row) => { try { const SC = require('./scope'); return !row || !row.op_code || SC.seeCode('operations', row.op_code, u); } catch (e) { return false; } };
   if (method === 'GET' && p[1] && p[1] !== 'list' && (!u || !BOL_READ.includes(u.role))) throw forbid('البوليصة للتشغيل والحسابات والإدارة بس');
   if (method === 'GET' && p[1] === 'list') {   // قايمة البوالص (لشاشة العمليات) — بترجّع الصفوف الأساسية بس
