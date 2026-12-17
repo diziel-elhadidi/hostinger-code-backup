@@ -105,6 +105,8 @@ function vatBaseFor(serviceCode) {
 
 function settings() { try { return D.getSettings() || {}; } catch (e) { return {}; } }
 function setting(k) { const s = settings(); return s[k] == null ? null : s[k]; }
+// صفر يفضل صفر: ١٤٪ بس لو الإعداد مش مكتوب أصلاً
+function defaultVatRate() { const v = setting('vat_rate'); return v == null || v === '' ? 0.14 : N(v); }
 
 function nextNo(prefix, scope) {
   const row = db.prepare('SELECT last_no FROM invoice_counters WHERE scope=?').get(scope);
@@ -235,7 +237,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   // 2026-12-12 (قرار محمد): الوعاء بيتحفظ على الفاتورة وقت الإصدار — الإعداد العام للفواتير الجديدة بس،
   // والفاتورة الصادرة معناها ما يتغيّرش لو الإعداد اتغيّر بعد كده.
   const vatBase = vb.set ? vb.base : 'undetermined';
-  const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
+  const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : defaultVatRate());
   let vatAmount = 0;
   if (vb.set && vb.base !== 'exempt') {
     const vatBaseAmount = vb.base === 'total' ? subtotal : N(o.commission_amt);
@@ -280,12 +282,13 @@ function printHtml(inv) {
   const addr = s.company_address || null;
   // 2026-12-12 (قرار محمد): الفاتورة وثيقة بتصف نفسها — الوعاء بيتقرا من الفاتورة نفسها (invoices.vat_base)،
   // مش من إعدادات النهاردة. والقاعدة: «غير محدد» مستحيل تظهر جنبها ضريبة محصّلة.
-  const VAT_BASE_LABEL = { total: 'إجمالي', commission: 'عمولة', exempt: 'معفى', undetermined: 'غير محدد' };
-  const _ib = String(inv.vat_base == null ? '' : inv.vat_base).trim().toLowerCase();
-  const _base = VAT_BASE_LABEL[_ib] ? _ib : 'undetermined';
-  const _baseLabel = (_base === 'undetermined' && N(inv.vat_amount) > 0) ? 'محسوب وقت الإصدار' : VAT_BASE_LABEL[_base];
+  const VAT_BASE_LABEL = { total: 'إجمالي', commission: 'عمولة', exempt: 'معفى' };
+  const _base = String(inv.vat_base == null ? '' : inv.vat_base).trim().toLowerCase();
+  // 2026-12-17 (قرار محمد): وعاء غير محدد = مفيش طباعة خالص، بدل ما تتطبع «غير محدد»
+  if (!Object.prototype.hasOwnProperty.call(VAT_BASE_LABEL, _base)) { const e = new Error('وعاء الضريبة مش محدد على الفاتورة دي — حدّده في الإعدادات (vat_base_by_service) وأعد إصدارها قبل الطباعة.'); e.status = 409; throw e; }
+  const _baseLabel = VAT_BASE_LABEL[_base];
   const vatNote = ' — الوعاء: ' + _baseLabel;
-  const vatRateShow = N(inv.vat_rate) ? Math.round(N(inv.vat_rate) * 1000) / 10 : Math.round(N(setting('vat_rate') || 0.14) * 1000) / 10;
+  const vatRateShow = Math.round((inv.vat_rate == null || inv.vat_rate === '' ? defaultVatRate() : N(inv.vat_rate)) * 1000) / 10;
   const rows = lines.map((l) => `<tr><td>${esc(l.description)}</td><td>${l.qty != null ? esc(l.qty) : '—'}</td><td>${esc(l.unit || '—')}</td><td>${l.unit_price != null ? money(l.unit_price, inv.currency) : '—'}</td><td>${money(l.line_total, inv.currency)}</td></tr>`).join('');
   const payRows = pays.length ? pays.map((p) => `<tr><td>${esc(p.at.slice(0, 10))}</td><td>${esc(p.method || '—')}</td><td><span dir="ltr" style="unicode-bidi:isolate">${esc(p.reference || '—')}</span></td><td>${money(p.amount, p.currency || inv.currency)}</td></tr>`).join('') : '<tr><td colspan="4">لا توجد دفعات مسجلة</td></tr>';
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>فاتورة ${esc(inv.invoice_no)}</title>
@@ -351,8 +354,9 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
     if (!canSee(u)) throw forbid('طباعة الفاتورة للمحاسب والإدارة والتشغيل بس');
     const inv = db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(decodeURIComponent(p[1]));
     if (!inv) throw nf('الفاتورة غير موجودة');
+    let html; try { html = printHtml(inv); } catch (e) { if (e.status !== 409) throw e; send(res, 409, { error: e.message, code: 'VAT_BASE_UNSET' }); return true; }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(printHtml(inv));
+    res.end(html);
     return true;
   }
   if (p[1] && p[2] === 'payments' && method === 'POST') {
