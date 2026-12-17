@@ -183,7 +183,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   }
   if (p[0] !== 'agents') return false;
   // ---- الإدارة ----
-  if (!canSee(u)) throw forbid('صفحة الوكلاء للإدارة والحسابات');
+  if (!canSee(u)) throw forbid('صفحة الوكلاء لمدير النظام والتنفيذي بس');   // بند 461: الرسالة كانت لسه بتقول «والحسابات» بعد ما اتشالت من canSee
   if (p[1] === 'settings') {
     if (method === 'GET') return send(res, 200, Object.assign(defaults(), { tracks: TRACKS })), true;
     if (method === 'PUT') { if (!EX.isMgr(u)) throw forbid(); const b = await readBody(req); const fee = money(b.reg_fee, bad, 'عمولة التسجيل'), pct = pctOk(b.trip_pct, bad);
