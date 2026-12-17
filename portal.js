@@ -49,7 +49,9 @@ const partyKindOf = (code) => { const k = String(code || ''); if (!k) return nul
   let v = null; try { const r = D.getRow('parties', k); v = r ? kindOf(r) : null; } catch (e) { v = null; }
   if (_pkCache.size > 500) _pkCache.clear(); _pkCache.set(k, v); return v; };
 const permsOf = (u) => { const p = rawPerms(u); const member = p.member === true; const on = (k) => member ? p[k] === true : p[k] !== false;
-  return { accounts: member ? p.accounts === true : p.accounts !== false, driver_phone: p.driver_phone !== false, map: p.map !== false, request: on('request'), approve_truck: on('approve_truck'), fleet: on('fleet'), quote: on('quote'), offers: on('offers'), owner: !member && p.owner !== false, trusted: p.trusted === true || p.trusted === 1 || p.trusted === '1' || p.trusted === 'نعم', member, pending: p.pending === true }; };
+  // 2026-12-17 (قرار محمد 157148290): «accounts» بقى صريح — الغياب = ممنوع، للعضو ولغير العضو.
+  // تمهيد: اتكتب accounts:true صريح للحسابات الشغالة قبل القلب (151 و234)، والحساب المكرر 150 اتعطّل.
+  return { accounts: p.accounts === true, driver_phone: p.driver_phone !== false, map: p.map !== false, request: on('request'), approve_truck: on('approve_truck'), fleet: on('fleet'), quote: on('quote'), offers: on('offers'), owner: !member && p.owner !== false, trusted: p.trusted === true || p.trusted === 1 || p.trusted === '1' || p.trusted === 'نعم', member, pending: p.pending === true }; };
 const MAX_TEAM = 15;
 // 2026-12-06 (قرار محمد — تليجرام 67072280): قرار العميل على البوليصة (موافقة/اعتراض) في جدول حقيقي + أثر في audit
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS bol_decisions (id INTEGER PRIMARY KEY AUTOINCREMENT, bol_no TEXT NOT NULL, version INTEGER NOT NULL, decision TEXT NOT NULL, reason TEXT, user_id INTEGER, username TEXT, party TEXT, at TEXT NOT NULL, UNIQUE(bol_no, version))").run(); } catch (e) {}
