@@ -80,6 +80,7 @@ check "بند 419/411: تتبع منطقي (patches/trace-419-411.js) عدّى" 
 check "بند 194 (FM-30): عمود safety_rules في cargo.js" 1 "$(grep -c "ADD COLUMN safety_rules" cargo.js)"
 check "بند 194 (FM-30): القراءة للعميل تتضمن safety_rules في portal.js" 1 "$(grep -c "name,safety_rules FROM cargo_types" portal.js)"
 check "بند 194 (FM-30): تتبع منطقي (patches/trace-194.js) عدّى" 1 "$(node patches/trace-194.js > /dev/null 2>&1 && echo 1 || echo 0)"
+check "بند 9 (باتش 25): توثيق دليل قفل التسليم وأمر الشغل في server.js" 1 "$(grep -c "بند 9 (باتش 25" server.js)"
 
 echo "== node -c على كل الملفات المعدّلة/الجديدة =="
 for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js otp.js channels.js patches/trace-338-339-340-341.js caracct.js devices.js driver.js drvgate.js licgate.js patches/trace-384-495.js portal.js offers-accept.js patches/trace-168.js patches/trace-408.js patches/trace-419-411.js cargo.js patches/trace-194.js; do
