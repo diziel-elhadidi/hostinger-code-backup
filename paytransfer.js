@@ -384,4 +384,21 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   throw nf();
 }
 
+// بند 464 (إصلاح 2026-12-17): الدالتين دول كانوا مستخدمين في السطر 195 وفي قائمة التصدير
+// من غير تعريف على برود — الموديول كان بيرمي ReferenceError عند التحميل ويرجّع 500 على أي مسار بيحمّله.
+const CONFIRM_HOURS = () => { const v = Number(D.getSettings().money_confirm_hours); return Number.isFinite(v) && v > 0 ? v : 24; };
+function expireConfirms() {
+  try {
+    const cut = new Date(Date.now() - CONFIRM_HOURS() * 3600e3).toISOString();
+    const rows = D.db.prepare("SELECT entity_id, requested_at FROM money_confirms WHERE entity='client_transfers' AND confirmed_at IS NULL AND requested_at < ?").all(cut);
+    for (const x of rows) {
+      const r = get(Number(x.entity_id)); if (!r || r.status !== PENDING) { D.db.prepare("DELETE FROM money_confirms WHERE entity='client_transfers' AND entity_id=?").run(String(x.entity_id)); continue; }
+      D.db.prepare('UPDATE client_transfers SET status=?,decided_by=?,decided_at=?,decision_note=? WHERE id=?').run(REJECTED, 'system', D.now(), 'انتهت المهلة — اترفض تلقائيًا', r.id);
+      D.db.prepare("DELETE FROM money_confirms WHERE entity='client_transfers' AND entity_id=?").run(String(x.entity_id));
+      D.audit('system', 'client_transfer_expired', 'client_transfers', String(r.id), { hours: CONFIRM_HOURS(), requested_at: x.requested_at });
+    }
+    return rows.length;
+  } catch (e) { return 0; }
+}
+
 module.exports = { clientPermsOk, CHANNELS: DEFAULT_CHANNELS, channels, PENDING, PAID, REJECTED, CFG, route, numbers, pick, ensure, enabled, setEnabled, accounts, saveAccount, opInfo, nextRef, stateOf, create, mine, queue, get, receipt, confirm, reject, expireConfirms, CONFIRM_HOURS };
