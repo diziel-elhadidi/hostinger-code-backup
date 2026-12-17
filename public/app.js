@@ -309,7 +309,11 @@ function bidiNums(root) {
     n.nodeValue = t.replace(BIDI_PCT_RE, function (mm) { return "⁦" + mm + "⁩"; });
   }
 }
-const fmtNum = (v, d = 0) => v == null || v === '' ? '' : (Number(v) < 0 ? '\u200E' : '') + Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: 2 });   // علامة السالب تفضل قبل الرقم في النص العربي
+// بند 1159: الأرقام والتواريخ بلغة الواجهة — عربي = أرقام عربية، إنجليزي = لاتينية
+const dzLang = () => (typeof L10N !== 'undefined' && L10N && L10N.lang === 'en' ? 'en' : 'ar');
+const dzLoc = () => (dzLang() === 'en' ? 'en-US' : 'ar-EG');
+const dzDigits = (v) => (dzLang() === 'en' ? String(v == null ? '' : v) : String(v == null ? '' : v).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]));
+const fmtNum = (v, d = 0) => v == null || v === '' ? '' : (Number(v) < 0 ? '\u200E' : '') + Number(v).toLocaleString(dzLoc(), { minimumFractionDigits: d, maximumFractionDigits: 2 }).replace(/\u061C/g, '');   // علامة السالب تفضل قبل الرقم في النص العربي
 // رقم مختصر للوحة والكروت والجداول الضيقة (قرار المالك 53106112 عبر Main): 1.23م / 1.2ألف. الرقم الكامل يفضل في title وفي الفواتير والكشوف والمطبوع وCSV
 const fmtShort = (v) => { if (v == null || v === '' || isNaN(Number(v))) return v == null ? '' : String(v); const n = Number(v), a = Math.abs(n), en = L10N.lang === 'en', sg = n < 0 ? '\u200E-' : '', t = (x, d) => String(+x.toFixed(d));
   if (a >= 1e9) return sg + t(a / 1e9, 2) + (en ? 'B' : 'مليار'); if (a >= 1e6) return sg + t(a / 1e6, 2) + (en ? 'M' : 'م'); if (a >= 1e3) return sg + t(a / 1e3, 1) + (en ? 'K' : 'ألف'); return fmtNum(n, 0); };
@@ -317,8 +321,8 @@ const p2 = (n) => String(n).padStart(2, '0');
 // التاريخ فقط (2026-10-31) يُعرض كما هو. الوقت الكامل (ISO) يُعرض بتوقيت الجهاز، لا بتوقيت UTC
 const DZ_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 // صيغة واحدة للتواريخ في كل الشاشات: «7 ديسمبر 2026». الأرقام لاتينية، والشهر عربي.
-const fmtDate = (v) => { if (!v) return ''; const t = String(v); let d = null; if (t.length > 10 && t.includes('T')) d = new Date(t); else if (/^\d{4}-\d{2}-\d{2}/.test(t)) d = new Date(t.slice(0, 10) + 'T00:00'); if (d && !Number.isNaN(d.getTime())) { if (typeof L10N !== 'undefined' && L10N && L10N.lang === 'en') return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; return `${d.getDate()} ${DZ_MONTHS[d.getMonth()]} ${d.getFullYear()}`; } return t.slice(0, 10).split('-').reverse().join('/'); };
-const fmtDT = (v) => { const d = new Date(v); return !v || Number.isNaN(d.getTime()) ? String(v || '') : `${fmtDate(v)} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+const fmtDate = (v) => { if (!v) return ''; const t = String(v); let d = null; if (t.length > 10 && t.includes('T')) d = new Date(t); else if (/^\d{4}-\d{2}-\d{2}/.test(t)) d = new Date(t.slice(0, 10) + 'T00:00'); if (d && !Number.isNaN(d.getTime())) { if (typeof L10N !== 'undefined' && L10N && L10N.lang === 'en') return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; return dzDigits(`${d.getDate()} ${DZ_MONTHS[d.getMonth()]} ${d.getFullYear()}`); } return t.slice(0, 10).split('-').reverse().join('/'); };
+const fmtDT = (v) => { const d = new Date(v); return !v || Number.isNaN(d.getTime()) ? String(v || '') : `${fmtDate(v)} ${dzDigits(p2(d.getHours()) + ':' + p2(d.getMinutes()))}`; };
 const fmtCairo = (v) => { if (!v) return ''; const t = String(v).trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t.split('-').reverse().join('/'); const naive = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(t) && !/(Z|[+-]\d{2}:?\d{2})$/.test(t); const d = new Date(naive ? t.replace(' ', 'T') + 'Z' : t); if (Number.isNaN(d.getTime())) return t.slice(0, 16); return new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d).replace(',', ''); };   // توقيت القاهرة dd/mm/yyyy HH:MM — أرقام لاتينية دايمًا
 const arDigits = (v) => String(v == null ? '' : v).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));   // الأرقام العربية تُقرأ كأرقام عادية
 const tripTitle = (x) => (x.from_place || x.to_place) ? `${x.from_place || '؟'} ← ${x.to_place || '؟'}` : 'رحلة ' + (x.code || '');
