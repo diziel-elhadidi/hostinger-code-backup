@@ -870,9 +870,9 @@ async function route(ctx) {
       return send(res, 200, { ok: true }), true;
     }
     if (method === 'POST' && p[1] === 'me' && p[2] === 'logout-all') {   // خروج من كل الأجهزة ما عدا الجلسة الحالية
-      const n = D.db.prepare('DELETE FROM sessions WHERE user_id=? AND token<>?').run(u.id, u.token).changes; require('./authtok').revokeAll(u.id);
+      const n = D.db.prepare('DELETE FROM sessions WHERE user_id=? AND token<>?').run(u.id, u.token).changes; const rt = require('./authtok').reissue(u.id, (/(?:^|;\s*)did=([\w-]+)/.exec(String(req.headers.cookie || '')) || [])[1]);
       D.audit(u.username, 'portal_logout_all', 'users', u.username, { n });
-      return send(res, 200, { ok: true, n }), true;
+      return send(res, 200, { ok: true, n, refresh_token: rt }), true;
     }
     if (method === 'POST' && p[1] === 'sessions' && p[2] && p[3] === 'revoke') {   // 2026-12-06 (تليجرام 67758968): خروج من جهاز واحد من أجهزة صاحب الحساب نفسه
       const DV = require('./devices'); const r = DV.revoke(u.id, p[2], u.token);

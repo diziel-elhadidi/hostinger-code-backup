@@ -54,6 +54,12 @@ function endSessions(userId) {
   revokeAll(userId);
   return r;
 }
+// مراجعة 06: «خروج من باقي الأجهزة» وتغيير الباسورد بيلغوا كل توكنات التجديد، والجهاز الحالي بياخد واحد جديد في الرد
+// (عشان مايتطردش بعد نص ساعة). فشل الإصدار مابيفشلش العملية نفسها.
+function reissue(userId, device) {
+  revokeAll(userId);
+  try { return mintRefresh(userId, device); } catch (e) { console.error('auth_reissue_failed ' + userId + ': ' + String((e && e.message) || e).slice(0, 200)); return null; }
+}
 function revokeAll(userId) {
   ensure();
   return D.db.prepare('UPDATE auth_tokens SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL').run(iso(Date.now()), userId).changes;
@@ -76,4 +82,4 @@ function checkColumns(db) {
   if (miss.length) throw new Error('auth_tokens ناقصه أعمدة: ' + miss.join(', ') + ' — شغّل schema/migrations/2026-12-16-auth_tokens-columns.sql على القاعدة قبل التشغيل');
   return true;
 }
-module.exports = { endSessions, ensure, checkColumns, COLUMNS, mintRefresh, rotate, revokeAll, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, H };
+module.exports = { reissue, endSessions, ensure, checkColumns, COLUMNS, mintRefresh, rotate, revokeAll, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, H };
