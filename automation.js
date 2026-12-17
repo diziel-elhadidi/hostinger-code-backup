@@ -57,7 +57,7 @@ async function deliver(k, channels, msgs) {
       const _to = String(m.user.email).trim().toLowerCase();
       // 2026-12-15: العنوان اللي مش بيستلم مايتحسبش «اتبعت»، ومايتعدش كنجاح
       if (!ML.deliverable(m.user.email)) { if (!seenBad.has(_to)) { seenBad.add(_to); blocked++; } }
-      else if (!seenTo.has(_to)) { seenTo.add(_to); const r = ML.render(m.title, m.lines, m.url ? siteUrl() + m.url : null); mails.push({ to: m.user.email, subject: m.title, text: r.text, html: r.html }); }
+      else if (!seenTo.has(_to)) { seenTo.add(_to); const r = ML.render(m.title, m.lines, m.url ? siteUrl() + m.url : null, null, { lang: ML.langOf(m.user) }); mails.push({ to: m.user.email, subject: m.title, text: r.text, html: r.html }); }   // بند 444: كل عميل بلغته (prefs.lang)
     }
   }
   let sent = 0, err = null, skipped = 0;
