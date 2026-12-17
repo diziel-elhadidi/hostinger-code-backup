@@ -17,7 +17,14 @@ require('./_portal1217')(async ({ D, call, ok, jar, uid, pw }) => {
   // الخروج من باقي الأجهزة / تغيير الباسورد من «حسابي»
   await relogin(np); t = AT.mintRefresh(uid, 'x');
   const np2 = 'Vb4#nRq8sLd1'; const ch = await call('POST', '/api/password', { old: np, new: np2 });
+  const keeps = async (r, label) => { const x = await call('POST', '/api/auth/refresh', { refresh_token: (r.j || {}).refresh_token, device: 'x' }); ok(!!(r.j || {}).refresh_token && x.status === 200, label + ': الجهاز الحالي استلم توكن تجديد شغال', [r.status, x.status, r.j]); };
+  await keeps(ch, 'تغيير الباسورد');
   [d, st] = await dead(t); ok(ch.status === 200 && d, 'بعد تغيير الباسورد: التوكن القديم مرفوض', [ch.status, ch.j, st]);
+  // خروج من كل الأجهزة
+  t = AT.mintRefresh(uid, 'other');
+  const la = await call('POST', '/api/portal/me/logout-all', {});
+  [d, st] = await dead(t); ok(la.status === 200 && d, 'خروج من كل الأجهزة: توكن الجهاز التاني مرفوض', [la.status, la.j, st]);
+  await keeps(la, 'خروج من كل الأجهزة');
   // طلب حذف الحساب
   await relogin(ch.status === 200 ? np2 : np); t = AT.mintRefresh(uid, 'x');
   const del = await call('POST', '/api/portal/account/delete', { confirm: 'حذف' });
