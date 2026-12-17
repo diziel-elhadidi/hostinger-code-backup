@@ -119,7 +119,9 @@ function defaults() {
     // 2026-12-17: موديل التكلفة الأرضية — كل معامل هنا بيتعدل من شاشة التسعير، مفيش رقم في الكود
     cost: { on: false, driver_in: true, per_km: [{ upto: null, rate: 0 }], per_trip: 0, per_ton: 0, truck_mult: {},
       fuel: { l_per_100: {} }, driver: { per_day: 0, km_per_day: 350 }, maint: { per_1000km: 0 }, deprec: { per_km: 0 },
-      toll: { per_km: 0, per_trip: 0 }, take_pct: 0, src: '' },
+      toll: { per_km: 0, per_trip: 0 }, take_pct: 0, mult: 1, driver_pct: 0, src: '' },
+    // 2026-12-17 (موديل محمد عبر main): الأسعار المقترحة للطن — صفوف قابلة للتعديل من الشاشة
+    proposal: { tons: 40, jumbo_per_ton: 0, note: '', rows: [] },
     margin: { min_pct: 0, target_pct: 0 },
     fx: {},
     calib: null,   // 2026-12-07: نتيجة آخر معايرة (بتتحفظ في الإعدادات وبتظهر في تاب المعايرة)
@@ -261,6 +263,8 @@ function clean(b, bad) {
     out.cost.deprec = { per_km: n0(dp.per_km, 'إهلاك لكل كم', 0, 100000) };
     out.cost.toll = { per_km: n0(tl.per_km, 'رسوم طريق لكل كم', 0, 100000), per_trip: n0(tl.per_trip, 'رسوم طريق لكل رحلة', 0, 10000000) };
     out.cost.take_pct = n0((bd.take_pct != null ? bd.take_pct : prev.take_pct), 'عمولة/إداري على السعر', 0, 1);
+    out.cost.mult = n0((bd.mult != null ? bd.mult : prev.mult), 'معامل السعر النهائي', 1, 5, 1);
+    out.cost.driver_pct = n0((bd.driver_pct != null ? bd.driver_pct : prev.driver_pct), 'نصيب السواق من السعر', 0, 1);
     out.cost.src = String(((bd.src != null ? bd.src : prev.src)) || '').trim().slice(0, 200); }
   const mIn = b.margin || null;
   out.margin = mIn ? { min_pct: frac(mIn.min_pct ?? 0, 'الحد الأدنى للهامش', 1), target_pct: frac(mIn.target_pct ?? 0, 'الهامش المستهدف', 1) } : ((cur0.margin && typeof cur0.margin === 'object') ? cur0.margin : defaults().margin);
@@ -296,6 +300,13 @@ function clean(b, bad) {
   { const sm = b.sample || null; const nz = (v) => (v == null || v === '' || !Number.isFinite(+v)) ? null : +v;
     if (sm && typeof sm === 'object') out.sample = { have: nz(sm.have), total: nz(sm.total), missing: nz(sm.missing), source: sm.source == null ? null : String(sm.source).slice(0, 200), set_at: sm.set_at ? String(sm.set_at).slice(0, 40) : null };
     else out.sample = (cur0.sample && typeof cur0.sample === 'object') ? cur0.sample : null; }
+  // 2026-12-17: الأسعار المقترحة للطن (صفوف قابلة للتعديل). أي حفظ من غيرها بيسيب الموجود.
+  { const pr = (b.proposal && typeof b.proposal === 'object') ? b.proposal : null;
+    if (pr) {
+      const rows = Array.isArray(pr.rows) ? pr.rows.slice(0, 60).map((r, i) => ({ from: txt(r.from, `الصف ${i + 1}: من`, 40), to: txt(r.to, `الصف ${i + 1}: إلى`, 40),
+        km: num(r.km, `الصف ${i + 1}: المسافة`, 1, 5000), per_ton: num(r.per_ton, `الصف ${i + 1}: سعر الطن`, 0, 1e6) })) : [];
+      out.proposal = { tons: num(pr.tons ?? 40, 'وزن المقترح (طن)', 1, 200), jumbo_per_ton: num(pr.jumbo_per_ton ?? 0, 'علاوة الجامبو لكل طن', 0, 1e6), note: String(pr.note || '').trim().slice(0, 300), rows };
+    } else out.proposal = (cur0.proposal && typeof cur0.proposal === 'object') ? cur0.proposal : d.proposal; }
   out.note = String(b.note ?? '').trim().slice(0, 300);
   return out;
 }
@@ -382,7 +393,10 @@ function costFloor(cfg, o) {
   const fixed = r2(+(c.per_trip) || 0);
   const direct = r2(fuel + driver + maint + deprec + toll + fixed);
   const tp = Math.min(0.9, Math.max(0, +(c.take_pct) || 0));
-  const floor = r2(direct / (1 - tp)); const take = r2(floor - direct);
+  const mult = (+c.mult > 0) ? +c.mult : (tp > 0 ? +(1 / (1 - tp)).toFixed(4) : 1);   // معامل السعر النهائي (١٫٣٤١ = ١٫١٤ ÷ ٠٫٨٥)
+  const floor = r2(direct * mult); const take = r2(floor - direct);
+  const dpct = Math.min(0.9, Math.max(0, +(c.driver_pct) || 0));   // السواق نسبة من الناولون، بتتخصم من السعر مش من التكلفة
+  const driverCut = r2(floor * dpct); const net = r2(floor - driverCut);
   const lines = [
     { label: 'سولار', detail: `${km} كم × ${l100} لتر/١٠٠كم × ${diesel} ج`, value: fuel },
     { label: 'سواق', detail: `${days} يوم × ${perDay} ج`, value: driver },
@@ -390,8 +404,11 @@ function costFloor(cfg, o) {
     { label: 'إهلاك', detail: `${km} كم`, value: deprec },
     { label: 'رسوم طريق', detail: '', value: toll }];
   if (fixed) lines.push({ label: 'تكلفة ثابتة للرحلة', detail: '', value: fixed });
-  lines.push({ label: `عمولة/إداري ${+(tp * 100).toFixed(1)}%`, detail: '', value: take });
-  return { on: true, km, truck, l100, diesel, days, lines, direct, take_pct: tp, take, floor, per_km: km > 0 ? r2(floor / km) : null, missing: l100 > 0 ? [] : ['لتر/١٠٠كم للنوع ده'] };
+  if (mult !== 1) lines.push({ label: `× ${mult} (هامش + ضريبة)`, detail: '', value: floor });
+  else lines.push({ label: `عمولة/إداري ${+(tp * 100).toFixed(1)}%`, detail: '', value: take });
+  if (dpct > 0) lines.push({ label: `نصيب السواق ${+(dpct * 100).toFixed(1)}% من الناولون`, detail: 'بيتخصم من السعر', value: -driverCut });
+  return { on: true, km, truck, l100, diesel, days, lines, direct, take_pct: tp, mult, take, floor, driver_pct: dpct, driver_cut: driverCut, net,
+    per_km: km > 0 ? r2(floor / km) : null, per_ton: (+o.tons > 0) ? r2(floor / +o.tons) : null, missing: l100 > 0 ? [] : ['لتر/١٠٠كم للنوع ده'] };
 }
 
 // ---------- العطلة (demurrage) ----------

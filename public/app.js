@@ -12354,11 +12354,29 @@ async function pagePricing(main, preset) {
         fld('إهلاك: جنيه لكل كم', inp(c.deprec, 'per_km')),
         fld('رسوم طريق: جنيه لكل كم', inp(c.toll, 'per_km')),
         fld('رسوم طريق: جنيه لكل رحلة', inp(c.toll, 'per_trip')),
-        fld('عمولة/إداري على السعر %', inp(c, 'take_pct', { pct: true }), '٣٪ إداري + ٢٪ وكيل = ٥٪')),
+        fld('عمولة/إداري على السعر %', inp(c, 'take_pct', { pct: true }), '٣٪ إداري + ٢٪ وكيل = ٥٪'),
+        fld('معامل السعر النهائي', inp(c, 'mult'), '١٫٣٤١ = ١٫١٤ (ضريبة) ÷ ٠٫٨٥ (هامش ١٥٪)'),
+        fld('نصيب السواق من السعر %', inp(c, 'driver_pct', { pct: true }), 'بيتخصم من السعر مش من التكلفة')),
       h('p', { class: 'muted' }, 'السولار = المسافة × لتر/١٠٠كم × سعر اللتر اللي فوق. الأرقام مبدئية من مصادر عامة ومحتاجة تأكيد.'),
       tbl(['نوع العربية', 'لتر / ١٠٠ كم'], truckOpts.map(o => h('tr', {}, h('td', {}, o.label), h('td', {}, inp(c.fuel.l_per_100, o.label, { label: `لتر/١٠٠كم — ${o.label}` }))))));
   };
   drawCost();
+  // 2026-12-17: الأسعار المقترحة للطن — صفوف قابلة للتعديل من الشاشة
+  const propBox = h('div', {});
+  const drawProp = () => { const p = (cfg.proposal = cfg.proposal || {}); p.rows = Array.isArray(p.rows) ? p.rows : [];
+    const tons = +p.tons || 40;
+    propBox.replaceChildren(
+      h('div', { class: 'grid' }, fld('وزن المقترح (طن)', inp(p, 'tons', { redraw: drawProp })), fld('علاوة الجامبو (جنيه لكل طن)', inp(p, 'jumbo_per_ton'), 'مؤقتة')),
+      tbl(['من', 'إلى', 'كم', 'سعر الطن', 'الإجمالي', ''], p.rows.map((r, i) => h('tr', {},
+        h('td', {}, inp(r, 'from', { text: true, label: `الصف ${i + 1}: من` })),
+        h('td', {}, inp(r, 'to', { text: true, label: `الصف ${i + 1}: إلى` })),
+        h('td', {}, inp(r, 'km', { label: `الصف ${i + 1}: كم` })),
+        h('td', {}, inp(r, 'per_ton', { label: `الصف ${i + 1}: سعر الطن`, redraw: drawProp })),
+        h('td', { class: 'num' }, pcMoney(Math.round((+r.per_ton || 0) * tons))),
+        h('td', {}, rm(p.rows, i, drawProp, 'حذف الصف'))))),
+      add('صف', () => { p.rows.push({ from: '', to: '', km: 0, per_ton: 0 }); touch(); drawProp(); }));
+  };
+  drawProp();
   // طريقة حساب الاختيار: عادي (معامل وإضافة)، بالمتر المكعب (القلاب)، أو السعر بعد المعاينة (لوبد، ونش)
   const modeCell = (op, redraw) => { const sl = h('select', { disabled: !can, 'aria-label': 'طريقة الحساب' }, [['', 'عادي'], ['m3', 'بالمتر المكعب'], ['ask', 'بعد المعاينة']].map(([v, t]) => h('option', { value: v, selected: (op.mode || '') === v }, t)));
     sl.addEventListener('change', () => { if (sl.value) op.mode = sl.value; else delete op.mode; if (op.mode === 'm3') { op.first = op.first ?? 15; op.per_km = op.per_km ?? 4; op.density = op.density ?? 1.4; op.cap = op.cap ?? 20; } touch(); redraw(); drawCalc(); });
@@ -12397,6 +12415,7 @@ async function pagePricing(main, preset) {
         panel('الوزن', 'السعر الأساسي محسوب على الوزن الأساسي. كل طن فوقه بيزوّد السعر بنسبة شريحته.', h('div', { class: 'grid' }, fld('الوزن الأساسي (طن)', baseIn, 'الحمولة الأقل بتتحاسب كرحلة كاملة')), wBox),
         panel('السولار', 'لما سعر الوقود يتغيّر، اكتب السعر الجديد هنا — المعامل والنسبة بيتحسبوا أوتوماتيك.', fuelBox),
         panel('التكلفة الأرضية', 'تكلفة النقلة الحقيقية: سولار + سواق + صيانة + إهلاك + رسوم طريق + عمولة. دي الأرضية اللي السعر مش بينزل تحتها.', costBox),
+        panel('أسعار مقترحة للطن', 'مقترح محسوب من الأرضية، وكل خانة قابلة للتعديل. علاوة الجامبو مؤقتة.', propBox),
         panel('عوامل أخرى', 'نوع السيارة، حالة الطريق، حالة السوق، نوع النقل، التأمين، أو أي عامل جديد. كل اختيار ليه معامل ضرب وإضافة ثابتة.', facBox),
         panel('السعر النهائي', null, h('div', { class: 'grid' }, fld('أقل سعر للرحلة (جنيه)', inp(cfg, 'min_price')), fld('التقريب', rsel), fld('نطاق السعر ± %', inp(cfg, 'spread', { pct: true }), 'صفر = رقم واحد. 5 = من −5% إلى +5%'), fld('معامل الطريق للمسافة التقريبية', inp(cfg, 'road_factor'), 'المسافة على الخريطة × المعامل'))),
         panel('أماكن إضافية', 'لو مدينة أو منطقة مش موجودة في الحاسبة ضيفها هنا. افتح المكان في خرائط جوجل وانسخ اللينك أو الإحداثيات (كليك يمين على المكان) والصقها. بعد الحفظ هتظهر في القائمة على الموقع.', plBox),
