@@ -136,6 +136,7 @@ function plan(c) {
   return [
 
       ['action_geo', 'user_id', c.ids],   // 2026-12-14 (main): إحداثيات الإجراءات بتتشال مع الحساب
+      ['auth_tokens', 'user_id', c.ids],   // 2026-12-17 (بند 479): توكنات التجديد كانت بتفضل صالحة بعد حذف الحساب
       ['sessions', 'user_id', c.ids], ['registered_devices', 'user_id', c.ids], ['blocked_devices', 'user_id', c.ids],
       ['device_platforms', 'user_id', c.ids], ['push_tokens', 'user_id', c.ids], ['push_subs', 'user_id', c.ids],
       ['notifications', 'user_id', c.ids], ['alert_seen', 'user_id', c.ids], ['user_guide_state', 'user_id', c.ids],

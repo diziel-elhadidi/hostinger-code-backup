@@ -190,6 +190,9 @@ function convert(s, b, admin, bad) {
   }
   if (!user) throw bad('حساب المتقدّم غير موجود');
   const stamp = { approval: 'معتمد', approval_by: admin.name || admin.username, approval_at: K.todayISO(), source: 'تطبيق' }; let ref, attachTo = null;
+  // 2026-12-17 (بند 479): تفعيل حساب التطبيق مش اعتماد. السائق بيتحط «بانتظار الاعتماد»،
+  // والاعتماد من شاشة الاعتماد بس — مفيش تطبيق اعتماد من مسار التفعيل.
+  const driverStamp = { approval: 'بانتظار الاعتماد', approval_by: null, approval_at: null, source: 'تطبيق' };
   if (s.kind === 'client' || s.kind === 'supplier') {
     const allowed = s.kind === 'client' ? ['عميل مباشر', 'عميل باطن'] : ['مورد', 'مالك فرد', 'بروكر']; const type = allowed.includes(b.type) ? b.type : allowed[0];
     let sclass = null;   // م٢: تصنيف المورد (عام/فرد) — إجباري لما النوع «مورد»
@@ -216,9 +219,9 @@ function convert(s, b, admin, bad) {
       D.db.prepare('UPDATE signup_requests SET offer=? WHERE id=?').run(code, r.id);
     }
   } else if (s.kind === 'driver') {
-    if (b.driver) { const d = c.maps.drv.get(String(b.driver)); if (!d) throw bad('السائق المختار غير موجود'); if (D.db.prepare("SELECT 1 FROM users WHERE role='driver' AND party=?").get(d.code)) throw bad(`السائق ${d.code} له حساب تطبيق بالفعل`); ref = d.code; if (d.approval !== 'معتمد') D.update('drivers', d.code, stamp, admin.username); }
+    if (b.driver) { const d = c.maps.drv.get(String(b.driver)); if (!d) throw bad('السائق المختار غير موجود'); if (D.db.prepare("SELECT 1 FROM users WHERE role='driver' AND party=?").get(d.code)) throw bad(`السائق ${d.code} له حساب تطبيق بالفعل`); ref = d.code; if (d.approval !== 'معتمد') D.update('drivers', d.code, driverStamp, admin.username); }   // 2026-12-17 (بند 479): مفيش اعتماد من هنا
     else {   // سائق جديد: سجل مستقل، مش تابع لمورد
-      const nd = Object.assign({ name: s.name, phone: s.phone, status: 'نشط', address: s.address || null, join_date: K.todayISO(), notes: s.note || null }, stamp); ID.canonize('drivers', nd); ID.check('drivers', nd, null, c, (m) => bad(m + ' لو هو نفس السائق اربطه بيه من خانة (ربط بسائق مسجّل).'));
+      const nd = Object.assign({ name: s.name, phone: s.phone, status: 'نشط', address: s.address || null, join_date: K.todayISO(), notes: s.note || null }, driverStamp); ID.canonize('drivers', nd);   // 2026-12-17 (بند 479): سائق جديد يبدأ بانتظار الاعتماد ID.check('drivers', nd, null, c, (m) => bad(m + ' لو هو نفس السائق اربطه بيه من خانة (ربط بسائق مسجّل).'));
       ref = D.insert('drivers', nd, admin.username); }
     D.db.prepare('UPDATE users SET role=?, party=?, perms=NULL WHERE id=?').run('driver', ref, user.id); attachTo = ['drivers', ref];
     if (s.agent) D.db.prepare('UPDATE drivers SET agent=? WHERE code=? AND agent IS NULL').run(s.agent, ref);
