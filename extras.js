@@ -115,7 +115,7 @@ function rules(e, out, full, existing, u, bad, forbid) {
     { const st = out.status !== undefined ? out.status : (existing ? existing.status : 'جديدة');
       const pf = String((out.proof_url !== undefined ? out.proof_url : (existing ? existing.proof_url : '')) || '').trim();
       const entering = st === 'بانتظار الاعتماد' && (!existing || String(existing.status || '') !== 'بانتظار الاعتماد');
-      if (entering && !pf) throw bad('مفيش اعتماد من غير إثبات: ارفق الإثبات (رابط لقطة أو ملف أو رقم مرجع) في خانة «الإثبات» الأول، وبعدها ابعت المهمة للاعتماد.');
+      if (entering && !pf) throw bad('لا اعتماد بلا إثبات: أرفق الإثبات (رابط لقطة أو ملفًا أو رقم مرجع) في خانة «الإثبات» أولًا، ثم أرسل المهمة للاعتماد.');
       if (entering && pf.length < 4) throw bad('الإثبات قصير أوي — اكتب رابط أو مرجع واضح (٤ حروف على الأقل).');
       if (entering) out.proof_at = out.proof_at || new Date().toISOString(); }
   }
@@ -220,9 +220,9 @@ async function route(ctx) {
       if (cached && fs.existsSync(cached)) { try { pbuf = fs.readFileSync(cached); } catch (e) { pbuf = null; } }
       if (!pbuf) {
         const pr = DR.renderPdf(full, { dpi: 170, maxPages: pg });
-        if (!pr.ok || !pr.pages.length) return send(res, 503, { error: 'مش قادر أطلع صورة الصفحة دلوقتي: ' + (pr.reason || 'مفيش محرك رندر') }), true;
+        if (!pr.ok || !pr.pages.length) return send(res, 503, { error: 'تعذر إخراج صورة الصفحة الآن: ' + (pr.reason || 'لا يوجد محرك رندر') }), true;
         const hit = pr.pages.find((x) => x.page === pg);
-        if (!hit) { DR.cleanup(pr.pages.map((x) => x.path)); return send(res, 404, { error: 'المستند فيه ' + pr.pages.length + ' صفحة — مفيش صفحة ' + pg + '.', pages: pr.pages.length }), true; }
+        if (!hit) { DR.cleanup(pr.pages.map((x) => x.path)); return send(res, 404, { error: 'المستند فيه ' + pr.pages.length + ' صفحة — لا توجد صفحة ' + pg + '.', pages: pr.pages.length }), true; }
         try { pbuf = fs.readFileSync(hit.path); } catch (e) { pbuf = null; }
         DR.cleanup(pr.pages.map((x) => x.path));
         if (!pbuf) return send(res, 503, { error: 'الرندر طلع من غير ملف صورة.' }), true;
@@ -258,7 +258,7 @@ async function route(ctx) {
       }
       const name = path.basename(String(b.name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')).slice(0, 150); const ext = path.extname(name).toLowerCase();
       if (!name || !TYPES[ext]) throw bad('نوع الملف غير مسموح. المسموح: PDF، صور (JPG / PNG / WEBP / GIF)، Word، Excel، نص');
-      const buf = Buffer.from(String(b.data || '').replace(/^data:[^,]*,/, ''), 'base64'); if (!buf.length) { const e = bad('الملف فارغ'); e.code = 'FILE_EMPTY'; throw e; } if (buf.length > MAX_FILE) { const e = bad('حجم الملف أكبر من 8 ميجا'); e.code = 'FILE_TOO_LARGE'; throw e; }
+      const buf = Buffer.from(String(b.data || '').replace(/^data:[^,]*,/, ''), 'base64'); if (!buf.length) { const e = bad('الملف فارغ'); e.code = 'FILE_EMPTY'; throw e; } if (buf.length > MAX_FILE) { const e = bad('حجم الملف أكبر من ٨ ميجابايت'); e.code = 'FILE_TOO_LARGE'; throw e; }
       if (!MAGIC[ext](buf)) { const e = bad('محتوى الملف لا يطابق امتداده'); e.code = 'FILE_TYPE_MISMATCH'; throw e; }
       let kind;
       if (portalAttach) kind = 'صورة';
@@ -299,7 +299,7 @@ async function route(ctx) {
     if (p[2] === 'done') { if (!(mine || mgr)) throw forbid('إنهاء المهمة للمكلّف بها'); if (!['جديدة', 'قيد التنفيذ'].includes(t.status)) throw bad('المهمة ليست قيد التنفيذ');
       const pf = String(b.proof_url || '').trim().slice(0, 500) || String(t.proof_url || '').trim();
       const pk = String(b.proof_kind || t.proof_kind || '').trim();
-      if (!pf) throw bad('مفيش إقفال من غير إثبات: ارفق الإثبات (لينك أو صورة أو فيديو) في المهمة الأول، وبعدها أقفلها.');
+      if (!pf) throw bad('لا إقفال بلا إثبات: أرفق الإثبات (لينك أو صورة أو فيديو) في المهمة أولًا، ثم أغلقها.');
       if (!['لينك','صورة','فيديو'].includes(pk)) throw bad('نوع الإثبات لازم يكون واحد من تلاتة: لينك أو صورة أو فيديو (proof_kind).');
       if (pk === 'لينك') { if (!/^https?:\/\/[^\s]+\.[^\s]{2,}$/i.test(pf)) throw bad('الإثبات «لينك» لازم يبقى رابط كامل بيبدأ بـhttp أو https وفيه دومين.'); }
       if (pk === 'صورة' && !/\.(png|jpe?g|webp|gif|pdf)$/i.test(pf)) throw bad('إثبات «صورة» لازم يكون ملف صورة أو PDF (.png/.jpg/.webp/.gif/.pdf).');
@@ -359,7 +359,7 @@ async function route(ctx) {
       D.audit(u.username, '2fa_enable', 'users', u.username); if (dropMeta) dropMeta(u.id); return send(res, 200, { ok: true, recovery: rc.codes }), true;
     }
     if (method === 'POST' && p[1] === 'recovery') {   // تجديد أكواد الطوارئ من شاشة الموظف (شاشة التحقق الدائمة)
-      if (!row.totp_enabled) throw bad('التحقق بخطوتين مش مفعّل');
+      if (!row.totp_enabled) throw bad('التحقق بخطوتين غير مفعَّل');
       if (!check2fa(row, b.code)) throw bad('كود التحقق غير صحيح');
       const rc = T.newRecovery(); D.db.prepare('UPDATE users SET totp_recovery=? WHERE id=?').run(JSON.stringify(rc.hashes), u.id);
       D.audit(u.username, '2fa_recovery_regen', 'users', u.username, { via: 'my2fa_screen' });
@@ -382,7 +382,7 @@ async function route(ctx) {
     if (method === 'GET') return send(res, 200, { username: row.username, enabled: !!row.totp_enabled, required: !!D.getSettings().require_2fa, grace_until: OTP.graceOf(u.id), enforced: OTP.enforced(u.id), recovery_left: recLeft(), last_used: row.totp_last || null, last_used_at: row.totp_last ? new Date(Number(row.totp_last) * 30000).toISOString() : null, deadline: OTP.TWOFA_DEADLINE ? OTP.TWOFA_DEADLINE() : null }), true;
     const b = await readBody(req);
     if (method === 'POST' && p[1] === 'setup') {
-      if (row.totp_enabled) throw bad('التحقق بخطوتين مفعّل بالفعل. لو عايز مفتاح جديد، اقفله الأول.');
+      if (row.totp_enabled) throw bad('التحقق بخطوتين مفعَّل بالفعل. وإن أردت مفتاحًا جديدًا فأغلقه أولًا.');
       const secret = T.newSecret();
       D.db.prepare('UPDATE users SET totp_secret=?, totp_enabled=0, totp_last=NULL WHERE id=?').run(secret, u.id);
       return send(res, 200, { secret, uri: T.uri(secret, row.username, D.getSettings().company_name || 'Operations') }), true;
@@ -395,14 +395,14 @@ async function route(ctx) {
       return send(res, 200, { ok: true, recovery: rc.codes }), true;
     }
     if (method === 'POST' && p[1] === 'recovery') {   // تجديد أكواد الطوارئ: لازم كود حالي من التطبيق
-      if (!row.totp_enabled) throw bad('التحقق بخطوتين مش مفعّل');
+      if (!row.totp_enabled) throw bad('التحقق بخطوتين غير مفعَّل');
       if (!check2fa(row, b.code)) throw bad('كود التحقق غير صحيح');
       const rc = T.newRecovery(); D.db.prepare('UPDATE users SET totp_recovery=? WHERE id=?').run(JSON.stringify(rc.hashes), u.id);
       D.audit(u.username, '2fa_recovery_regen', 'users', u.username, { via: 'owner_screen' });
       return send(res, 200, { ok: true, recovery: rc.codes }), true;
     }
     if (method === 'POST' && p[1] === 'disable') {   // الإيقاف: كلمة السر أو كود حالي
-      if (!row.totp_enabled) throw bad('التحقق بخطوتين مش مفعّل');
+      if (!row.totp_enabled) throw bad('التحقق بخطوتين غير مفعَّل');
       const okPw = !!(b.password && D.checkPw(String(b.password), row.salt, row.hash)); const okCode = !!(b.code && check2fa(row, b.code));
       if (!okPw && !okCode) throw bad('اكتب كلمة السر أو كود التحقق الحالي');
       D.db.prepare('UPDATE users SET totp_enabled=0, totp_secret=NULL, totp_recovery=NULL, totp_last=NULL WHERE id=?').run(u.id);
