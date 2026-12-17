@@ -25,4 +25,35 @@ function decryptZip(buf, pw) {   // بيفك ملف الـZIP اللي عملن�
   if (!k.pv.equals(body.subarray(16, 18))) throw new Error('كلمة السر غلط'); const ct = body.subarray(18, body.length - 10), mac = crypto.createHmac('sha1', k.auth).update(ct).digest().subarray(0, 10);
   if (!crypto.timingSafeEqual(mac, body.subarray(body.length - 10))) throw new Error('الملف اتغيّر أو ناقص (فشل التوثيق)'); return zlib.inflateRawSync(ctr(k.enc, ct));
 }
-module.exports = { encryptZip, decryptZip };
+// ===== v2 (.dzbk): AES-256-GCM + PBKDF2-HMAC-SHA256 — 2026-12-17 (قرار محمد عبر main) =====
+// النسخة القديمة (WinZip AE-2 / SHA1 / 1000 دورة) بتفضل تتقري زي ما هي، والجديدة بتتكتب بصيغة أقوى.
+// الصيغة: "DZBK2\0\x01" + iter(4 BE) + salt(16) + iv(12) + nameLen(2 BE) + name + ciphertext + tag(16) — كل الهيدر AAD.
+const MAGIC2 = Buffer.from([0x44, 0x5a, 0x42, 0x4b, 0x32, 0x00, 0x01]);   // DZBK2\0\x01
+const ITER2 = 600000;
+const derive2 = (pw, salt, iter) => crypto.pbkdf2Sync(Buffer.from(String(pw), 'utf8'), salt, iter, 32, 'sha256');
+const isDzbk = (buf) => buf && buf.length > 7 && buf.subarray(0, 7).equals(MAGIC2);
+function encryptDzbk(name, raw, pw) {
+  const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12), nm = Buffer.from(String(name || 'diziel.db'), 'utf8'), it = Buffer.alloc(4);
+  it.writeUInt32BE(ITER2, 0);
+  const len = Buffer.alloc(2); len.writeUInt16BE(nm.length, 0);
+  const head = Buffer.concat([MAGIC2, it, salt, iv, len, nm]);
+  const c = crypto.createCipheriv('aes-256-gcm', derive2(pw, salt, ITER2), iv); c.setAAD(head);
+  return Buffer.concat([head, c.update(raw), c.final(), c.getAuthTag()]);
+}
+function decryptDzbk(buf, pw) {
+  if (!isDzbk(buf)) throw new Error('الملف مش نسخة dzbk (v2)');
+  const iter = buf.readUInt32BE(7), salt = buf.subarray(11, 27), iv = buf.subarray(27, 39), nl = buf.readUInt16BE(39);
+  if (iter < 1000 || iter > 5e6) throw new Error('عدد دورات غير مقبول في النسخة');
+  const head = buf.subarray(0, 41 + nl), body = buf.subarray(41 + nl);
+  if (body.length < 17) throw new Error('النسخة ناقصة');
+  const tag = body.subarray(body.length - 16), ct = body.subarray(0, body.length - 16);
+  const d = crypto.createDecipheriv('aes-256-gcm', derive2(pw, salt, iter), iv); d.setAAD(head); d.setAuthTag(tag);
+  try { return Buffer.concat([d.update(ct), d.final()]); } catch (e) { throw new Error('كلمة السر غلط أو الملف اتغيّر'); }
+}
+// بيقرا أي صيغة: zip القديمة (WinZip AE-2) أو dzbk الجديدة
+function decryptAny(buf, pw) {
+  if (isDzbk(buf)) return decryptDzbk(buf, pw);
+  if (buf && buf.length > 4 && buf.readUInt32LE(0) === 0x04034b50) return decryptZip(buf, pw);
+  throw new Error('صيغة نسخة غير معروفة');
+}
+module.exports = { encryptZip, decryptZip, encryptDzbk, decryptDzbk, decryptAny, isDzbk, ITER2 };

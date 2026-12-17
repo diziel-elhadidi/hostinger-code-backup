@@ -38,8 +38,16 @@ function ownerGate(u, did, ua, ip) {   // null = مسموح · { action, ok:true
   if (twin) { D.db.prepare('UPDATE registered_devices SET attempts=COALESCE(attempts,0)+1, last_seen=? WHERE user_id=? AND did=?').run(t, u.id, twin.did);
     return { action: 'login_owner_device_pending', msg: 'الجهاز ده لسه مستني موافقتك. افتح «أجهزتي» من جهازك المسجل ووافق عليه الأول.' }; }
   const has = !!D.db.prepare("SELECT 1 FROM registered_devices WHERE user_id=? AND status='approved' LIMIT 1").get(u.id);
-  D.db.prepare('INSERT INTO registered_devices(user_id,did,label,ua,ip,first_seen,last_seen,status,approved_by,approved_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,did) DO NOTHING').run(u.id, did, lb, String(ua || '').slice(0, 300), ip45, t, t, has ? 'pending' : 'approved', has ? null : 'تلقائي: أول جهاز', has ? null : t);
-  if (!has) return { action: 'owner_device_first', ok: true };
+  // بند 348 (2026-12-17، قرار محمد عبر main): أول جهاز للمالك مبيتعتمدش تلقائيًا في أي حالة — pending دايمًا،
+  // والموافقة من جهاز مسجَّل. لو الحساب مالوش إيميل شغّال، الحل من الإدارة مش اعتماد تلقائي.
+  D.db.prepare('INSERT INTO registered_devices(user_id,did,label,ua,ip,first_seen,last_seen,status,approved_by,approved_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,did) DO NOTHING').run(u.id, did, lb, String(ua || '').slice(0, 300), ip45, t, t, 'pending', null, null);
+  if (!has) {
+    const _mail = String(u.email || '').trim();
+    let _mailOk = false; try { _mailOk = !!require('./mail').config(); } catch (e) { _mailOk = false; }
+    if (!_mail || !_mailOk) { try { D.audit(u.username, 'owner_device_first_noemail_pending', 'users', u.username); } catch (e) {}
+      return { action: 'login_owner_device_pending', need_admin: true, msg: 'ده أول جهاز يدخل حسابك ومحتاج موافقة. حسابك مفيهوش إيميل شغّال، فاطلب من الإدارة تعتمد الجهاز من «أجهزتي».' }; }
+    return { action: 'login_owner_device_pending', msg: 'ده أول جهاز يدخل حسابك ومحتاج موافقة. افتح «أجهزتي» من جهاز مسجَّل ووافق عليه، أو استخدم كود التأكيد اللي وصلك على إيميل حسابك.' };
+  }
   // DF-013 (قرار المالك 7 ديسمبر): التنبيه يتبعت بس لو الجهاز من شبكة مختلفة عن أجهزة المالك المُرخّصة
   // ومفيش جلسة سارية للمالك. الصف بيتسجل والجهاز بيفضل محجوز لحد الموافقة في كل الحالات.
   const approvedIps = new Set(D.db.prepare("SELECT ip FROM registered_devices WHERE user_id=? AND status='approved'").all(u.id).map(r => String(r.ip || '')));

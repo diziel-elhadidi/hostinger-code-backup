@@ -97,7 +97,7 @@
   "nightly.js": "5ec9d0430680b0d1b918",
   "nlog.js": "0e1a9462c3ff7a3180e1",
   "notify.js": "9f0fb6f5c6dc420554f1",
-  "onboard.js": "28a45d0955d466a9fb55",
+  "onboard.js": "f943fc13726cc2a3cf4a",
   "opsaccept.js": "50e2a815f0c4981b1ef0",
   "otp.js": "a5ddf5de36a361eab043",
   "partnergrants.js": "51c4906fac79cccfbafd",
@@ -346,8 +346,8 @@
   "offer-cost.js": "9f378c238557cb4c69d5",
   "offers-accept.js": "fae75b022f065f1273a4",
   "otpecho.js": "a33ae814e1f1677bcaf4",
-  "package-lock.json": "55418e9db756d571e556",
-  "package.json": "6e6d9b3b464f264ba080",
+  "package-lock.json": "30b44d7cb4d211af0714",
+  "package.json": "87f53df940f8f979275b",
   "patch-ownerroom.js": "ffa8dc89308b1dc65956",
   "patchotp.js": "3f7bfdc8c71d2cf3f59f",
   "payreview.js": "5980098f1c29e9233fbc",
@@ -673,5 +673,5 @@
   "tasksync.js": "tasksync-20261208-1554"
  },
  "wip": {},
- "generated_at": "2026-12-17T03:07:10.154Z"
+ "generated_at": "2026-12-17T03:12:33.910Z"
 }

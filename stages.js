@@ -12,7 +12,7 @@ const PREV = { 4: 3, 5: 4, 6: 5, 7: 3, 8: 7, 9: 8, 10: 8, 11: 10, 12: 11, 13: 12
 const OFFICE = ['admin', 'executive', 'operations'];
 const OFFICE_STAGES = [2, 4, 5, 6, 7, 11, 12];       // اللي المكتب يسجّله (معاينة أو بأثر رجعي بسبب)
 const STATUS_OF = { 8: 'تم التحميل', 10: 'في الطريق', 13: 'تم التسليم' };   // المرحلة ← الحالة
-const STATUS_STAGE = { 'جاري التنفيذ': 3, 'تم التحميل': 8, 'في الطريق': 10, 'تم التسليم': 13, 'مقفلة مالياً': 13 };   // الحالة ← أقل مرحلة مقابلة (الـfallback)
+const STATUS_STAGE = { 'جاري التنفيذ': 3, 'تم التحميل': 8,'في الطريق': 11, 'تم التسليم': 13, 'مقفلة مالياً': 13 };   // الحالة ← أقل مرحلة مقابلة (الـfallback)
 const OFFLINE_MS = 3600e3;
 D.db.exec(`CREATE TABLE IF NOT EXISTS op_stage_events(id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, stage INTEGER NOT NULL, event_at TEXT NOT NULL, recorded_at TEXT NOT NULL, by_user TEXT, by_role TEXT, reason TEXT, approx INTEGER DEFAULT 0, lat REAL, lng REAL, void INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS op_stage_events_op ON op_stage_events(op, stage);`);
@@ -89,7 +89,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const back = !!b.event_at; const why = String(b.reason || '').trim(); if (back && why.length < 3) throw bad('اكتب سبب التسجيل بأثر رجعي.');
     const at = b.event_at ? goodTime(b.event_at, true) : new Date().toISOString(); if (!at) throw bad('وقت الحدث غير صالح.');
     if (st !== NUM.ASSIGN && st > 2 && !has(o.code, PREV[st])) throw bad(`لازم «${NAMES[PREV[st]]}» تتسجل الأول.`); if (has(o.code, st)) throw bad('المرحلة دي متسجلة بالفعل.');
-    if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); }
+    if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); } if (st === 8) { try { require('./paygate').guard(o.code, u, b); } catch (e) { if (e && e.status === 400) throw bad(e.message); throw e; } }
     D.tx(() => rec(o.code, st, { user: u.username, role: u.role, event_at: at, reason: why || null })); D.bump(); return send(res, 200, { ok: true, stages: view(o.code) }), true; }
   return false; }
 module.exports = { route, rec, has, view, backfill, ensureAssigned, stageNoOf, NAMES, NUM, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };

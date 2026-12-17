@@ -173,6 +173,13 @@ async function route(ctx) {
     try { return send(res, 200, record({ op: o.code, stage: b.stage, at: b.at, lat: b.lat, lng: b.lng, user: u, ip })), true; }
     catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, error_en: ET.en(e.message), code: 'DWELL_DUPLICATE', stage: e.extra && e.extra.stage, at: e.extra && e.extra.at }), true; if (e.status === 404) throw nf(e.message); throw bad(e.message); }
   }
+  // الستاف: /api/ops/<op>/dwell (قراءة) — 2026-12-17: الشاشة محتاجة الرسم قبل/بعد والسبب قبل ما تعرض الخصم
+  if (p[0] === 'ops' && p[1] && p[2] === 'dwell' && method === 'GET') {
+    const role0 = String(u.role || '');
+    if (!['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr'].includes(role0)) throw forbid('العطلة وخصمها من التشغيل أو المحاسبة.');
+    const o0 = opRow(p[1]); if (!o0) throw nf('النقلة غير موجودة.');
+    return send(res, 200, view(o0)), true;
+  }
   // الستاف: /api/ops/<op>/dwell-discount
   if (p[0] === 'ops' && p[1] && p[2] === 'dwell-discount' && method === 'POST') {
     const role = String(u.role || '');
@@ -211,10 +218,15 @@ function applyDiscount({ op, egp, pct, reason, user, ip }) {
   if (hasPct && (!(vP > 0) || vP > 100)) { const e = new Error('نسبة الخصم لازم بين 1 و100 — عدّلها وابعت تاني.'); e.status = 400; throw e; }
   const before = compute(o);
   const at = now();
+  // 2026-12-17 (أمر main): العمود يخزّن المطبّق مش المطلوب — المطلوب يفضل في تفاصيل التدقيق بس
+  const _cap = round2(before.fee_before_discount);
+  const appliedEgp = hasEgp ? Math.min(round2(vE), _cap) : Math.min(round2(_cap * vP / 100), _cap);
   D.db.prepare('UPDATE operations SET dwell_discount_egp=?, dwell_discount_pct=?, dwell_discount_reason=?, dwell_discount_by=?, dwell_discount_at=? WHERE code=?')
-    .run(hasEgp ? round2(vE) : null, hasPct ? round2(vP) : null, why.slice(0, 300), user.username, at, o.code);
+    .run(hasEgp ? appliedEgp : null, hasPct ? round2(vP) : null, why.slice(0, 300), user.username, at, o.code);
   const fresh = opRow(o.code); const m = compute(fresh);
   try { AL.log({ surface: 'api', role: user.role, ip: ip || '-', action: 'dwell_discount', entity: 'operations', entity_id: o.code, before: { fee: before.fee_before_discount, discount: before.discount_egp }, after: { discount_egp: m.discount_egp, pct: m.discount_pct, fee_before: m.fee_before_discount, fee_after: m.fee_after_discount, reason: why.slice(0, 120), by: user.username }, detail: 'خصم عطلة على النقلة ' + o.code, username: user.username, request_id: 'dwelldisc-' + o.code }); } catch (e) {}
+  // 2026-12-17 (طلب main): الخصم يدخل جدول audit كمان، مش الأكشن لوج بس — أي تصفير لرسم لازم يبان باسم ووقت وقيمة قبل وبعد
+  try { D.audit(user.username, 'dwell_discount', 'operations', o.code, { fee_before: before.fee_before_discount, discount_before: before.discount_egp, discount_egp: m.discount_egp, discount_pct: m.discount_pct, fee_after: m.fee_after_discount, reason: why.slice(0, 200), requested_egp: hasEgp ? round2(vE) : null, requested_pct: hasPct ? round2(vP) : null }); } catch (e) {}
   try { D.bump(); } catch (e) {}
   return Object.assign({ ok: true }, view(fresh));
 }

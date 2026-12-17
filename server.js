@@ -111,7 +111,7 @@ const AUTO_CREATORS = new Set(['system','instinct','النظام','EM-097']);
 const isAutoCreated = (v) => { const s = String(v || '').trim(); return AUTO_CREATORS.has(s) || /وكيل/.test(s) || /instinct/i.test(s) || /^agent/i.test(s) || /مولّد آلي/.test(s); };
 let _awLogged = false;
 function awLogOnce(e) { if (_awLogged) return; _awLogged = true; try { console.error('adminwatch:', (e && e.message) || e); } catch (x) {} }
-const lists = () => Object.assign({}, M.FIXED, D.getSettings().lists, { std_body: CG.stdBodyNames(), axle_cfg: (() => { try { return require('./axleload').optionNames(); } catch (e) { return []; } })() });   // 2026-12-15: تكوينات المحاور من جدولها   // h53b: الأنواع القياسية من جدول أنواع المقطورات (مصدر واحد)
+const lists = () => Object.assign({}, M.FIXED, D.getSettings().lists, { std_body: CG.stdBodyNames(), truck_types_i18n: require('./meta').truckTypesI18n((D.getSettings().lists || {}).truck_types || []), std_body_i18n: CG.stdBodyI18n(), axle_cfg: (() => { try { return require('./axleload').optionNames(); } catch (e) { return []; } })() });   // 2026-12-15: تكوينات المحاور من جدولها   // h53b: الأنواع القياسية من جدول أنواع المقطورات (مصدر واحد)
 // H10: الحقل اللي عليه ui_list بيقبل اتحاد القايمة الثابتة في الكود + صف ui_lists بنفس المفتاح (الأدمن يزوّد من غير نشر كود)
 function uiListItems(key) { try { const r = D.db.prepare('SELECT items FROM ui_lists WHERE key=?').get(String(key)); const a = r ? JSON.parse(r.items) : []; return Array.isArray(a) ? a.map(String) : []; } catch (e) { return []; } }
 function optsOfValid(f) { const o = optsOf(f); return f.ui_list ? Array.from(new Set([].concat(o || [], uiListItems(f.ui_list)))) : o; }
@@ -821,7 +821,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if (full.status !== 'ملغاة' && full.c_rate != null && full.s_rate != null && K.curOf(full.c_cur) === K.curOf(full.s_cur) && (!full.s_calc || full.s_calc === full.calc)) {
       const qtyC = K.calcBasis(full) ? (+full.qty_plan || +full.tons || 1) : 1;
       const cTot = (+full.c_rate || 0) * qtyC + (+full.c_overnight || 0) + (+full.c_road || 0) + (+full.commission || 0);
-      const sTot = (+full.s_rate || 0) * qtyC + (+full.s_overnight || 0) + (+full.s_road || 0) + (+full.s_tip || 0) + (+full.other_costs || 0);
+      const sTot = (+full.s_rate || 0) * qtyC + (+full.s_overnight || 0) + (+full.s_road || 0) + (+full.other_costs || 0);   // 2026-12-17: الإكرامية مش تكلفة على الشركة
       if (sTot > cTot && cTot > 0) {
         if (!SC.moneyBoss(u)) throw forbid('تحذير حماية: تكلفة المالك والعمليات أعلى من سعر العميل (خسارة). اعتماد أي نقلة بخسارة يتطلب مدير الحسابات أو مدير النظام.');
         const prevAfter = after; after = (code) => { if (prevAfter) prevAfter(code); D.audit(u.username, 'loss_override', 'operations', code, { client_est: cTot, supplier_est: sTot }); };
@@ -851,6 +851,7 @@ function prepare(e, input, u, existing, opts = {}) {
         if (mine) { if (!full.currency) { if (mine[0] !== M.BASE_CUR) out.currency = full.currency = mine[0]; } else if (!mine.includes(K.curOf(full.currency))) throw bad(`النقلة ${o9.code} حسابها مع الطرف ده بعملة (${mine.join(' / ')}). سجّل الحركة بنفس العملة.`); } } }
     if (full.operation) { const o = comp.maps.ops.get(full.operation); if (!o) throw bad('كود العملية غير موجود'); const cl = o.client, sp = o.supplier; if (isCl && full.party !== cl) throw bad(`العملية ${o.code} تخص العميل ${cl}`); if (!isCl && ![sp, o._o1, o._o2, o.broker].includes(full.party)) throw bad(`الطرف ${full.party} ليس من أطراف العملية ${o.code}`);
       if (!existing && o.status === 'ملغاة') throw bad(`العملية ${o.code} ملغاة ولا تُسجَّل عليها حركات`);
+      if (!existing && isCl && !o._pod) throw bad(`العملية ${o.code} لسه من غير إثبات تسليم (POD) مرفوع — مينفعش يتسجل عليها تحصيل أو خصم من حساب العميل قبل رفعه.`);   // PH-04: الإيراد مرتبط بإثبات التسليم زي العمولة بالظبط (p54h37)
       // دفعات المورد على النقلة مسموحة من أول ما السيارة تتضاف (دفعة مقدمة / تحت الحساب / آخر دفعة): قبل اعتماد التسوية بتبان في كشفه رصيد مدين لحد ما فاتورته تتعتمد
       if (full.offer && full.offer !== o.offer) throw bad(`النقلة ${o.code} تبع أمر الشغل ${o.offer || '—'} مش ${full.offer}`);
       if (!full.offer && o.offer) out.offer = full.offer = o.offer; }
@@ -1479,8 +1480,32 @@ async function apiInner(req, res, url) {
     }
     if (!u && raw.indexOf('@') > 0) { try { const _em = D.db.prepare('SELECT * FROM users WHERE lower(email)=?').all(raw); if (_em.length === 1) u = _em[0]; } catch (e) {} }   // الدخول بالإيميل كمعرّف (حساب مراجعة Google Play 2026-12-13)
     if (dupPhone) { noteFail(ip, un); D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), { reason: 'ambiguous_phone' }); throw new HttpErr(409, 'الرقم ده مسجّل على أكتر من حساب. ادخل باسم المستخدم بدل الرقم.'); }
-    if (!u || !u.hash || !D.checkPw(String(b.password || ''), u.salt, u.hash)) { noteFail(ip, un); D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), { reason: !u ? 'no_such_user' : (!u.hash ? 'no_password_set' : 'wrong_password') }); throw new HttpErr(401, 'اسم المستخدم أو كلمة المرور غير صحيحة'); }
+    // 2026-12-17 (بند 481): قفل على مستوى الحساب — 10 محاولات فاشلة في 15 دقيقة = قفل كلمة السر 15 دقيقة بغض النظر عن الـIP.
+    // الجهاز المعتمد (سبق له دخول ناجح على نفس الحساب) بيعدي، ومفيش أي مساس بالجلسات ولا بالأجهزة.
+    const LLF = require('./loginlock');
+    const _didPre = (() => { try { return parseCookies(req.headers.cookie).did; } catch (e) { return null; } })();
+    let _approvedDev = false;
+    try { if (u && _didPre && DV.validDid(_didPre)) _approvedDev = !!(D.db.prepare('SELECT 1 FROM sessions WHERE user_id=? AND did=? LIMIT 1').get(u.id, _didPre) || D.db.prepare('SELECT 1 FROM registered_devices WHERE user_id=? AND did=? LIMIT 1').get(u.id, _didPre)); } catch (e) {}
+    const _akey = (function () {
+      if (u) return 'u' + u.id;
+      try { const _pn = OB.phoneNorm(raw); if (_pn) {
+        const _hit = D.db.prepare("SELECT id, phone FROM users WHERE phone IS NOT NULL AND phone<>''").all().find((x) => OB.phoneNorm(x.phone) === _pn);
+        if (_hit) return 'u' + _hit.id;
+        const _pr = D.db.prepare('SELECT code, phone FROM parties').all().find((x) => OB.phoneNorm(x.phone) === _pn);
+        if (_pr) { const _ur = D.db.prepare('SELECT id FROM users WHERE lower(party)=lower(?)').get(_pr.code); if (_ur) return 'u' + _ur.id; }
+      } } catch (e) {}
+      return 'n:' + String(un || '').slice(0, 60);
+    })();
+    { const _blk = LLF.passwordBlocked(D, _akey, ip, { approvedDevice: _approvedDev });
+      if (_blk.blocked) { note429(ip, un, 'lock:' + _blk.reason); try { D.audit(String(un || '-').slice(0, 60), 'login_blocked_lock', 'users', String(un || '').slice(0, 60), { reason: _blk.reason, seconds: _blk.seconds }); } catch (e) {} throw new HttpErr(429, 'محاولات كثيرة على الحساب ده. جرّب تاني بعد ' + Math.max(1, Math.ceil(_blk.seconds / 60)) + ' دقيقة.'); } }
+    if (!u || !u.hash || !D.checkPw(String(b.password || ''), u.salt, u.hash)) { noteFail(ip, un); { try { const _af = LLF.noteFailAccount(D, _akey, ip); if (_af && _af.alert) { try { console.error(LLF.auditLock(D, _akey, ip, _af, req)); } catch (e) {} } } catch (e) {} } D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), { reason: !u ? 'no_such_user' : (!u.hash ? 'no_password_set' : 'wrong_password') }); throw new HttpErr(401, 'اسم المستخدم أو كلمة المرور غير صحيحة'); }
     { const wa = wrongApp(req, u); if (wa) { D.audit(u.username, 'login_wrong_app', 'users', u.username, { area: String(req.headers['x-app-area'] || '').toLowerCase().slice(0, 20) }); return send(res, 403, wa); } }   // مش بنعمل جلسة ولا كود دخول لحساب في تطبيق غلط
+    try { LLF.resetAccount(D, _akey); } catch (e) {}   // كلمة السر صح = تصفير عدّاد الحساب
+    // 2026-12-17 (بند OTP): لا جلسة لحساب تسجيل لم يؤكد إيميله — قرار محمد عبر main
+    if (u.role === 'applicant' && u.email && !Number(u.email_verified || 0)) {
+      D.audit(u.username, 'login_blocked_unverified', 'users', u.username);
+      throw new HttpErr(403, 'أكمل تأكيد كود التسجيل الأول.', { need_signup_otp: true });
+    }
     const didOld = parseCookies(req.headers.cookie).did, did = DV.validDid(didOld) ? didOld : DV.newDid(); const didCk = !DV.validDid(didOld) ? `did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}` : null; if (didCk) { try { res.setHeader('Set-Cookie', didCk); } catch (e) {} } const errCk = (e) => { if (didCk) e.ck = didCk; return e; }; const sendL = (st, body, ck2) => { const cks = [didCk, ck2].filter(Boolean); return send(res, st, body, cks.length ? { 'Set-Cookie': cks } : {}); };   // DF-014: هوية الجهاز تتثبت من أول محاولة، نجحت أو فشلت const errCk = (e) => { if (didCk) e.ck = didCk; return e; };   // p54h19 (بند أ): الكوكي بيتثبت من أول رد عشان محاولات نفس الجهاز تتجمع في صف واحد
     if (lockdownOn() && !isLockOwner(u)) { D.audit(u.username, 'login_blocked_lockdown', 'users', u.username); throw errCk(new HttpErr(503, 'النظام في وضع الإغلاق الطارئ حالياً. الدخول متوقف مؤقتاً، تواصل مع الإدارة.')); }
     if (DV.isBlocked(u.id, did)) { D.audit(u.username, 'login_blocked_device', 'users', u.username); throw errCk(new HttpErr(403, 'الجهاز ده محظور من حسابك. تواصل مع الإدارة.')); } { const og = DV.ownerGate(u, did, req.headers['user-agent'], ip); if (og) { D.audit(u.username, og.action, 'users', u.username); if (!og.ok) { if (og.notify) NT.safe(() => NT.notify([u.id], { title: 'جهاز جديد بيحاول يدخل حسابك', body: og.msg, url: '/staff/', tag: 'ownerdev-' + String(did).slice(0, 8) })); throw errCk(new HttpErr(403, og.msg)); } } }
@@ -2771,10 +2796,15 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   // ---- إلغاء قيد مالي: القيد لا يُحذف، يُلغى بسبب ويفضل في السجل ----
   if (p[0] === 'ledger' && p[1] && ['approve', 'reject'].includes(p[2]) && method === 'POST') {   // PH-10-F03: اعتماد القيد اليدوي
     try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١ مالي)
-    if (!SC.moneyBoss(u)) throw forbid('اعتماد القيود لمدير الحسابات ومدير النظام فقط'); const r = D.getRow('ledger', p[1]); if (!r) throw nf('القيد غير موجود'); if (r.void === 'نعم') throw bad('القيد ملغى');
+    // 2026-12-17 (قرار محمد): الاعتماد المالي ممكن بمنح مسجّل في perm_grant — مش استثناء في الكود.
+    const _mg = (() => { try { return D.db.prepare("SELECT * FROM perm_grant WHERE LOWER(username)=LOWER(?) AND kind='money' AND screen='ledger' AND action IN ('approve','*') AND revoked_at IS NULL AND (from_at IS NULL OR from_at<=date('now')) AND (to_at IS NULL OR to_at>=date('now')) ORDER BY id DESC LIMIT 1").get(u.username); } catch (e) { return null; } })();
+    if (!SC.moneyBoss(u) && !_mg) throw forbid('اعتماد القيود لمدير الحسابات ومدير النظام فقط، أو بمنح مالي مسجّل.'); const r = D.getRow('ledger', p[1]); if (!r) throw nf('القيد غير موجود'); if (r.void === 'نعم') throw bad('القيد ملغى');
     if (r.review !== 'بانتظار الاعتماد') throw bad('القيد مش بانتظار اعتماد');
     if (String(r.created_by || '') === u.username) throw forbid('القيد اللي سجّلته بنفسك لازم يعتمده شخص تاني (مدير الحسابات أو مدير النظام)');
     const b = await readBody(req); if (p[2] === 'approve') stepup(u, b); const note = String(b.note || b.reason || '').trim().slice(0, 300); if (p[2] === 'reject' && note.length < 3) throw bad('اكتب سبب الرفض');
+    // 2026-12-17 (قرار محمد): السقف ٥٠٠٠ هو الحاكم على المنح — فوقه مش بيمشي بالمنح، وبيتحول لمدير الحسابات/النظام.
+    if (p[2] === 'approve' && _mg && !SC.moneyBoss(u) && Math.abs(+r.net || 0) > 5000) throw bad('السقف المالي للمنح ٥٠٠٠ جنيه: القيد ده ' + (+r.net || 0) + '. الاعتماد فوق السقف لمدير الحسابات أو مدير النظام.');
+    if (p[2] === 'approve' && r.operation && (r.type === 'فاتورة عميل' || M.PAY_C.includes(r.type))) { const o = K.computeAll().maps.ops.get(r.operation); if (o && !o._pod) throw bad(`العملية ${o.code} لسه من غير إثبات تسليم (POD) مرفوع — مينفعش يتعتمد تحصيل أو خصم من حساب العميل قبل رفعه.`); }   // PH-04: دفاع إضافي وقت الاعتماد، للقيود اللي اتسجلت قبل الحارس ده
     const PP = require('./payproof'); let pp = { patch: {} }; if (p[2] === 'approve') { pp = PP.proofOf('ledger', r, b.verified === true, u); if (pp.missing) return send(res, 400, { error: pp.msg || PP.MSG, need_proof: true }); }
     const ok = p[2] === 'approve'; D.tx(() => { D.update('ledger', r.code, Object.assign({ review: ok ? 'معتمد' : 'مرفوض', review_by: u.name || u.username, review_at: K.todayISO(), review_note: ok ? null : note }, pp.patch), u.username); D.audit(u.username, ok ? 'ledger_approve' : 'ledger_reject', 'ledger', r.code, { type: r.type, party: r.party, net: r.net, note: ok ? null : note, proof: pp.patch.pay_proof || undefined }); });
     NT.safe(() => { const cr = D.db.prepare('SELECT id FROM users WHERE username=?').get(r.created_by); if (cr) NT.notify([cr.id], { title: ok ? 'القيد اتعتمد' : 'القيد اترفض', body: `${r.code} (${r.type}): ${ok ? 'اتعتمد واترحّل.' : 'اترفض. ' + note}`, url: '/staff/#/ledger', tag: 'ledrev-' + r.code }); });

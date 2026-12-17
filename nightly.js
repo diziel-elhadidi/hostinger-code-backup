@@ -1,10 +1,13 @@
 'use strict';
 // نسخة احتياطية ليلية تلقائية 12:00 ص بتوقيت القاهرة (قرار المالك 50994616 عبر Main، الخيار 1): كلمة سر النسخة بيحددها المالك مرة واحدة، وبتتخزن على السيرفر مشفرة (AES-256-GCM) بمفتاح سيرفر منفصل.
 // الاحتفاظ: آخر 14 نسخة يومية + 8 نسخ أسبوعية (أقدم نسخة في كل أسبوع). الملفات: Diziel-backup-auto-YYYY-MM-DD-HHMM.zip في نفس مجلد النسخ المحمي.
-const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'); const D = require('./db'), BX = require('./backupx'); const { encryptZip } = require('./zipaes');
+const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'); const D = require('./db'), BX = require('./backupx'); const { encryptZip, encryptDzbk, isDzbk, decryptDzbk } = require('./zipaes'); const BK = require('./bkcrypto');
 D.db.exec('CREATE TABLE IF NOT EXISTS backup_auto (id INTEGER PRIMARY KEY CHECK (id=1), enabled INTEGER NOT NULL DEFAULT 0, pw_enc TEXT, set_by TEXT, set_at TEXT, last_day TEXT, last_at TEXT, last_ok INTEGER, last_note TEXT)');
 for (const c of ['verify_ok INTEGER','verify_at TEXT','verify_note TEXT','last_success_at TEXT','last_tick_at TEXT','last_attempt_at TEXT']) { try { D.db.exec('ALTER TABLE backup_auto ADD COLUMN ' + c); } catch {} }
-const DAILY = 14, WEEKLY = 8, AUTO_RE = /^Diziel-backup-auto-(\d{4}-\d\d-\d\d)-\d{4}\.zip$/, KEYF = path.join(D.DATA_DIR, 'keys', 'bk.key');
+const DAILY = 14, WEEKLY = 8, AUTO_RE = /^Diziel-backup-auto-(\d{4}-\d\d-\d\d)-\d{4}\.(dzbk|zip)$/;   // 344: dzbk افتراضي، zip قديم مقروء
+// بند 347 (2026-12-17): مفتاح ختم كلمة السر بقى برّه DATA_DIR (keyvault) — القراءة بتقع على القديم لحد الترحيل.
+const _KV = require('./keyvault'), _KEYR = _KV.resolveRead(D.DATA_DIR, 'bk.key', path.join('keys', 'bk.key'));
+const KEYF = _KEYR.path;
 function key() {   // مفتاح السيرفر: 32 بايت عشوائي في مجلد منفصل (keys) صلاحياته 700 وبعيد عن مجلد النسخ. مش بيتحط في env عشان تغيير env بيعمل Redeploy
   try { const k = fs.readFileSync(KEYF); if (k.length === 32) return k; } catch {}
   // firstinstall-exception (أمر main 09:32Z): التوليد مسموح فقط لما مفيش كلمة سر مخزنة (تثبيت أول).
@@ -24,7 +27,7 @@ const sealChecked = (pw) => {
 };const cairo = (dt) => { const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(dt || new Date()).reduce((o, x) => (o[x.type] = x.value, o), {}); return { day: `${f.year}-${f.month}-${f.day}`, h: +f.hour % 24, m: +f.minute }; };
 const STALE_H = 26;   // قرار المالك 51928975 (عبر Main): تحذير لو آخر نجاح عدّى 26 ساعة — بيلغي 36 بتاعت 51150381
 function verifyFile(name, pw) {   // اختبار استرجاع: بيفك النسخة بكلمة سرها في ملف مؤقت ويفحص سلامتها (integrity_check) وإن جداولها كلها موجودة. قراءة فقط ولا يلمس قاعدة اللايف
-  const f = path.join(BX.DIR, name); let raw; try { raw = require('./zipaes').decryptZip(fs.readFileSync(f), String(pw)); } catch (e) { return { ok: false, note: 'تعذر فتح النسخة: ' + String(e.message).slice(0, 80) }; }
+  const f = path.join(BX.DIR, name); let raw; try { raw = (function (b, w) { if (b && b.subarray(0, 5).toString() === 'DZBK1') return BK.decrypt(b, w); return isDzbk(b) ? decryptDzbk(b, w) : require('./zipaes').decryptZip(b, w); })(fs.readFileSync(f), String(pw)); } catch (e) { return { ok: false, note: 'تعذر فتح النسخة: ' + String(e.message).slice(0, 80) }; }
   const tmp = path.join(require('node:os').tmpdir(), 'dzver-' + crypto.randomBytes(6).toString('hex') + '.db'); fs.writeFileSync(tmp, raw, { mode: 0o600 });
   try { const { DatabaseSync } = require('node:sqlite'); const b = new DatabaseSync(tmp, { readOnly: true }); const ic = b.prepare('PRAGMA integrity_check').get(); const names = new Set(b.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(r => r.name)); b.close();
     const live = D.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(r => r.name).filter(t => !/^(sessions|backup_|sec_|device_)/.test(t)); const miss = live.filter(t => !names.has(t));
@@ -80,7 +83,8 @@ async function run(by) {   // بيشتغل مرة في اليوم (حسب تار
   try {
     if (!r || !r.pw_enc) return { ok: false, error: 'النسخة الليلية لسه ما اتفعّلتش: اكتب كلمة سر النسخة مرتين وكلمة مرور حسابك في قسم النسخة الليلية واضغط حفظ (تفعيل)، وبعدها اضغط شغّل نسخة الآن.' };
     const fp = (() => { try { return BX.fingerprint(); } catch { return null; } })(), dup = fp && BX.findDup(fp, 'auto'); if (dup) { const t0 = new Date().toISOString(); D.db.prepare('UPDATE backup_auto SET last_day=?, last_at=?, last_ok=1, last_success_at=?, last_note=? WHERE id=1').run(c.day, t0, t0, 'نسخة مطابقة موجودة بالفعل: ' + dup.name); D.audit(by || 'النظام', 'backup_duplicate_skipped', 'settings', dup.name, { dest: 'auto' }); return { ok: true, duplicate: true, name: dup.name, at: dup.at, msg: `نسخة مطابقة موجودة بالفعل: ${dup.name} (${BX.cairoT(dup.at)} بتوقيت القاهرة)` }; }
-    const pw = unseal(r.pw_enc), raw = BX.scrubbed(), cnt = BX.counts(), name = `Diziel-backup-auto-${c.day}-${String(c.h).padStart(2, '0')}${String(c.m).padStart(2, '0')}.zip`, enc = encryptZip(name.replace(/\.zip$/, '.db'), raw, pw), sha = crypto.createHash('sha256').update(enc).digest('hex');
+    // 344 (2026-12-17): النسخة الليلية بقت dzbk واحدة (scrypt + AES-256-GCM). مفيش zip افتراضي.
+    const pw = unseal(r.pw_enc), raw = BX.scrubbed(), cnt = BX.counts(), name = `Diziel-backup-auto-${c.day}-${String(c.h).padStart(2, '0')}${String(c.m).padStart(2, '0')}.dzbk`, enc = BK.encrypt(raw, pw), sha = crypto.createHash('sha256').update(enc).digest('hex');
     fs.mkdirSync(BX.DIR, { recursive: true, mode: 0o700 }); fs.writeFileSync(path.join(BX.DIR, name), enc, { mode: 0o600 }); const del = prune();
     const vr = verifyFile(name, pw); saveVerify(name, vr); BX.log(by || 'تلقائي (12 ص)', 'server', true, enc.length, sha, 'نسخة ليلية' + (del ? ' • اتشال ' + del + ' قديمة' : ''), name, cnt, fp); D.db.prepare('UPDATE backup_auto SET last_day=?, last_at=?, last_ok=1, last_success_at=?, last_note=? WHERE id=1').run(c.day, new Date().toISOString(), new Date().toISOString(), name);
     D.audit(by || 'النظام', 'backup_auto_run', 'settings', name, { bytes: enc.length, sha, pruned: del }); return { ok: true, name, sha, bytes: enc.length, pruned: del };

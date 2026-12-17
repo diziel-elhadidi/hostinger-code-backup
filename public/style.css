@@ -287,6 +287,8 @@ body.brand .step i{font-family:system-ui,"Segoe UI Symbol","Noto Sans Symbols2",
 .tbl.stmt{max-height:none}.tbl.stmt table{width:100%}.tbl.stmt td,.tbl.stmt th{font-size:12.5px;padding:5px 5px}.tbl.stmt tfoot td.ftl{font-weight:700;white-space:nowrap}.tbl.stmt td.tx{white-space:normal;min-width:58px}.tbl.stmt th{white-space:normal;vertical-align:bottom}
 .tbl.stmt .sk{position:sticky;background:var(--surf);box-sizing:border-box}.tbl.stmt th.sk{background:var(--navy,#1F2A44);z-index:3}.tbl.stmt tr.payrow td.sk{background:var(--id-good-bg)}.tbl.stmt tfoot td.sk{position:sticky;background:#fff7e0}
 .tbl.stmt .sk1{left:0;width:78px;min-width:78px;max-width:78px}.tbl.stmt .sk2{left:78px;width:84px;min-width:84px;max-width:84px}.tbl.stmt .sk3{left:162px;width:70px;min-width:70px;max-width:70px;border-right:2px solid #DDE2EC}.tbl.stmt .sk2w{left:78px;border-right:2px solid #DDE2EC}.tbl.stmt td.nw{white-space:nowrap}
+/* 2026-12-17: أرقام كشف الحساب ما تتكسرش على سطرين — 10,000 كان بيطلع «10,00» و«0» تحت بعض */
+.tbl.stmt td.num:not(.sk){white-space:nowrap;overflow-wrap:normal;min-width:44px}
 @media print{.tbl{overflow:visible}.tbl.stmt .sk,.tbl.stmt tfoot td.sk{position:static;width:auto;min-width:0;max-width:none;border-right:0}.tbl.stmt td.tx{min-width:0}}
 @media (max-width:520px){.tbl.stmt .sk2,.tbl.stmt .sk3,.tbl.stmt .sk2w{position:static;border-right:0}}
 .tbl.stmt tr.heldrow td{color:#6b7385;background:#fafbfd}.tbl.stmt tr.heldrow td.sk{background:#fafbfd}.badge.held{background:#E4E9FB;margin-inline-start:6px;font-size:11px}.stmt-note{padding:8px 10px;font-size:12.5px;white-space:normal}

@@ -19,29 +19,29 @@ const kindOfParty = (type) => String(type || '').startsWith('عميل') ? 'clien
 const isAgentParty = (code) => { try { return !!D.db.prepare('SELECT 1 AS x FROM agents WHERE own_party=? LIMIT 1').get(String(code || '')); } catch (e) { return false; } };
 function partyRoleOf(p) { if (!p) return null; const k = kindOfParty(p.type); return k === 'supplier' && isAgentParty(p.code) ? 'agent' : k; }
 const digits = (s) => String(s == null ? '' : s).replace(/[^0-9]/g, '').replace(/^20/, '').replace(/^0+/, '');
-const partyOf = (code) => { try { return D.db.prepare('SELECT code,name,type,status FROM parties WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } };
+const partyOf = (code) => { try { return D.db.prepare('SELECT code,name,name_en,type,status FROM parties WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } };
 function truckCount(code) { try { return D.db.prepare('SELECT count(*) c FROM trucks WHERE owner1=? OR owner2=? OR supplier=? OR agent=?').get(String(code), String(code), String(code), String(code)).c; } catch (e) { return 0; } }
 
 // كل أدوار الحساب
 function listFor(u) {
   ensure();
   const out = [], seen = new Set();
-  const push = (partyCode, role, name, extra) => {
+  const push = (partyCode, role, name, extra, nameEn) => {
     if (!partyCode || !role) return;
     const key = role + ':' + partyCode;
     if (seen.has(key)) return;
     seen.add(key);
-    out.push(Object.assign({ party_role: role, kind: role === 'agent' ? 'supplier' : role, party: partyCode, name: name || partyCode, trucks: 0, active: false }, extra || {}));
+    out.push(Object.assign({ party_role: role, kind: role === 'agent' ? 'supplier' : role, party: partyCode, name: name || partyCode, name_en: nameEn || name || partyCode, trucks: 0, active: false }, extra || {}));
   };
   const own = partyOf(u.party);
-  if (own) push(own.code, partyRoleOf(own), own.name);
+  if (own) push(own.code, partyRoleOf(own), own.name, null, own.name_en);
   // نفس رقم الموبايل = نفس الشخص بأدوار تانية
   const ph = digits(((() => { try { return (D.db.prepare('SELECT phone FROM users WHERE id=?').get(u.id) || {}).phone; } catch (e) { return null; } })()) || u.phone);   // 2026-12-15: رقم الموبايل من users (مش موجود في كائن الجلسة)
   if (ph && ph.length >= 8) {
     try {
       for (const p of D.db.prepare('SELECT code,name,type,phone,phone2 FROM parties WHERE COALESCE(is_archived,0)=0').all()) {
         const a = digits(p.phone), b = digits(p.phone2);
-        if ((a && a === ph) || (b && b === ph)) push(p.code, partyRoleOf(p), p.name);
+        if ((a && a === ph) || (b && b === ph)) push(p.code, partyRoleOf(p), p.name, null, p.name_en);
       }
     } catch (e) {}
   }
