@@ -263,11 +263,8 @@ function reject(u, id, b, bad, nf) {
 const ACC_ROLES = require('./moneyroles').TRANSFER_APPROVE;
 const SEE_ROLES = require('./moneyroles').TRANSFER_SEE;
 
-function clientPermsOk(u) {
-  let p = {};
-  try { p = JSON.parse(u.perms || '{}') || {}; } catch (e) { p = {}; }
-  return p.accounts === true || (p.member !== true && p.owner !== false);
-}
+// بند ٥٧: دالة صلاحيات واحدة (portal.permsOf)
+function clientPermsOk(u) { const p = require('./portal').permsOf(u); return p.accounts || p.owner; }
 function isClientParty(u) {
   try { const p = D.db.prepare('SELECT type FROM parties WHERE code=?').get(String(u.party || '')); return !!(p && String(p.type || '').startsWith('عميل')); } catch (e) { return false; }
 }
