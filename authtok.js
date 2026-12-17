@@ -58,6 +58,16 @@ function endSessions(userId) {
   revokeAll(userId);
   return r;
 }
+// بند 479 (2026-12-18): مسح كل ما يخصّ حساب بينتهي — الحذف أو التعطيل بس.
+// الجلسات + توكنات التحديث + اعتماد الأجهزة + «تذكر الجهاز» + البصمة + كود الإيميل + سجل جلسات السواق.
+// مش جزء من endSessions عن قصد: إعادة تعيين كلمة سر مش لازم تمسح أجهزة المالك، وdrv_sessions تاريخ تتبّع مش توكن.
+function purgeUser(userId) {
+  const r = endSessions(userId);
+  for (const t of ['trusted_devices', 'registered_devices', 'webauthn_creds', 'login_otp', 'drv_sessions']) {
+    try { D.db.prepare('DELETE FROM ' + t + ' WHERE user_id=?').run(userId); } catch (e) {}
+  }
+  return r;
+}
 function revokeAll(userId) {
   ensure();
   return D.db.prepare('UPDATE auth_tokens SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL').run(iso(Date.now()), userId).changes;
@@ -71,4 +81,4 @@ function activeCount(userId) {
   ensure();
   return D.db.prepare("SELECT COUNT(*) c FROM auth_tokens WHERE user_id=? AND kind='refresh' AND revoked_at IS NULL AND expires > ?").get(userId, iso(Date.now())).c;
 }
-module.exports = { ensure, COLUMNS, mintRefresh, rotate, endSessions, revokeAll, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, H };
+module.exports = { ensure, COLUMNS, mintRefresh, rotate, endSessions, purgeUser, revokeAll, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, H };
