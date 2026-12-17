@@ -134,7 +134,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
   if (p[1] === 'verify') {
     const code = String(b.code || '').replace(/\D/g, '');
     if (code.length !== 6) throw bad('اكتب الكود السداسي.');
-    if (!uu || !OTP.verify(uu, code)) { if (uu) D.audit(uu.username, 'account_delete_otp_fail', 'users', uu.username, { ip }); return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.' }), true; }
+    if (!uu || !OTP.verify(uu, code, OTP.bindOf(req))) { if (uu) D.audit(uu.username, 'account_delete_otp_fail', 'users', uu.username, { ip }); return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.' }), true; }
     const now = D.now();
     const dup = D.db.prepare("SELECT id FROM account_delete_requests WHERE user_id=? AND status IN ('جديد','بانتظار التنفيذ') ORDER BY id DESC LIMIT 1").get(uu.id);
     if (dup) return send(res, 200, { ok: true, id: dup.id, already: true }), true;
@@ -166,6 +166,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
   const rr = await EA.issueAndDeliver(uu, 'كود تأكيد حذف الحساب — ديزل');
   if (rr.via === 'cooldown') return send(res, 200, { ok: true, need_code: true, contact: mask(uu.email), cooldown: true }), true;
   if (rr.via === 'failed') throw new HttpErr(503, 'تعذر إرسال الكود. حاول بعد شوية.');
+  if (rr.cookie) res.setHeader('Set-Cookie', rr.cookie);
   return send(res, 200, { ok: true, need_code: true, contact: mask(uu.email) }), true;
 }
 
