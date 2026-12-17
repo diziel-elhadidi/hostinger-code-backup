@@ -45,7 +45,7 @@ function addTopup(u, b) {
   ensure();
   const amount = num(b.amount);
   if (!(amount > 0) || amount > 1e7) throw Object.assign(new Error('اكتب مبلغ شحن صحيح'), { status: 400 });
-  if (b.bank_confirmed !== true) throw Object.assign(new Error('مفيش شحن بيتسجل قبل تأكيد بيانات الحساب البنكي بالتليفون على الرقم الرسمي 01222244141.'), { status: 400 });
+  if (b.bank_confirmed !== true) throw Object.assign(new Error('لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف على الرقم الرسمي 01222244141.'), { status: 400 });
   const date = String(b.date || K.todayISO()).slice(0, 10);
   const W = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get();
   return D.tx(() => {
@@ -61,7 +61,7 @@ function addTopup(u, b) {
 function decideTopup(u, code, ok, b) {
   ensure();
   const t = D.db.prepare('SELECT * FROM fuel_topups WHERE code=?').get(String(code).toUpperCase());
-  if (!t) throw Object.assign(new Error('الشحن مش موجود'), { status: 404 });
+  if (!t) throw Object.assign(new Error('الشحن غير موجود'), { status: 404 });
   if ((t.state || 'معتمد') !== 'بانتظار الاعتماد') throw Object.assign(new Error('الشحن ده اتعامل معاه قبل كده (' + (t.state || 'معتمد') + ')'), { status: 400 });
   const W = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get();
   return D.tx(() => {
@@ -79,7 +79,7 @@ function decideTopup(u, code, ok, b) {
 function seenAlert(u, id) {
   ensure();
   const a = D.db.prepare('SELECT * FROM fuel_alerts WHERE id=?').get(+id);
-  if (!a) throw Object.assign(new Error('التنبيه مش موجود'), { status: 404 });
+  if (!a) throw Object.assign(new Error('التنبيه غير موجود'), { status: 404 });
   D.db.prepare("UPDATE fuel_alerts SET state='اتحل', seen_by=?, seen_at=? WHERE id=?").run(u.username, D.now(), a.id);
   D.audit(u.username, 'fuel_alert_seen', 'fuel_alerts', String(a.id), { type: a.type, truck: a.truck });
   return { ok: true };

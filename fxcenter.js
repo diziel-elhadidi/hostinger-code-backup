@@ -75,12 +75,12 @@ function build(req, isTest) {
     unified: {
       total_egp: complete ? totalEgp : (excluded.length === cs.length ? null : totalEgp),
       complete,
-      warning: complete ? null : 'الرقم الموحد ناقص: فيه عملات مش داخلة فيه (شوف excluded) — متعرضهوش كرقم نهائي',
+      warning: complete ? null : 'الرقم الموحَّد ناقص: فيه عملات غير داخلة فيه (انظر excluded) — لا تعرضه كرقم نهائي',
       rates_used: ratesUsed(isTest, from, to),
       excluded: excluded.map((c) => ({ currency_code: c.currency_code, total_original: c.total_original, reason: c.fx_status })),
     },
     details: details(isTest, from, to, currency, page, size),
-    meta: { from: from || null, to: to || null, currency, is_test: isTest, kind: 'حركة دفتر — مش صافي ربح' },
+    meta: { from: from || null, to: to || null, currency, is_test: isTest, kind: 'حركة دفتر — لا صافي ربح' },
   };
 }
 
@@ -95,7 +95,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const SC = require('./scope');
     if (!SC.top(u)) throw forbid('تسجيل سعر إقفال للإدارة بس');
     let body = {};
-    try { body = await readBody(req); } catch (e) { throw bad('جسم الطلب مش مقروء'); }
+    try { body = await readBody(req); } catch (e) { throw bad('جسم الطلب غير مقروء'); }
     const cur = String((body && body.currency) || '').trim().toUpperCase();
     const rateDate = iso(body && body.rate_date);
     const rate = Number(body && body.rate_to_egp);
@@ -105,7 +105,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (!rateDate) throw bad('تاريخ السعر مطلوب بصيغة YYYY-MM-DD');
     if (!Number.isFinite(rate) || rate <= 0) throw bad('السعر لازم يكون رقم أكبر من صفر');
     const dup = D.db.prepare('SELECT id FROM fx_rates WHERE currency = ? AND rate_date = ?').get(cur, rateDate);
-    if (dup) { const e = new Error('فيه سعر مسجل بالفعل للعملة ' + cur + ' بتاريخ ' + rateDate); e.status = 409; throw e; }
+    if (dup) { const e = new Error('يوجد سعر مسجَّل بالفعل للعملة ' + cur + ' بتاريخ ' + rateDate); e.status = 409; throw e; }
     D.db.prepare('INSERT INTO fx_rates (currency, rate_date, rate_to_egp, set_by, note, is_test) VALUES (?,?,?,?,?,?)').run(cur, rateDate, rate, u.username, note, isTest);
     try { D.audit(u.username, 'fx_rate_set', 'fx_rates', cur + '@' + rateDate, { rate, note, is_test: isTest }); } catch (e) {}
     return send(res, 200, { ok: true, currency: cur, rate_date: rateDate, rate_to_egp: rate, set_by: u.username, is_test: isTest }), true;

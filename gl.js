@@ -128,7 +128,7 @@ function list(opts) {
 }
 
 function cleanLines(raw) {
-  if (!Array.isArray(raw) || !raw.length) throw err(400, 'القيد لازم يكون فيه سطر واحد على الأقل');
+  if (!Array.isArray(raw) || !raw.length) throw err(400, 'القيد يجب أن يكون فيه سطر واحد على الأقل');
   const out = [];
   raw.forEach((l, i) => {
     const code = String((l && l.account_code) || '').trim();
@@ -136,15 +136,15 @@ function cleanLines(raw) {
     if (!code && !d && !c) return;
     if (!code) throw err(400, 'السطر ' + (i + 1) + ': اختار الحساب');
     const a = acctOf(code);
-    if (!a) throw err(400, 'السطر ' + (i + 1) + ': الحساب ' + code + ' مش موجود في الدليل');
+    if (!a) throw err(400, 'السطر ' + (i + 1) + ': الحساب ' + code + ' غير موجود في الدليل');
     if (!a.active) throw err(400, 'السطر ' + (i + 1) + ': الحساب ' + a.name + ' مقفول');
     if (!d && !c) throw err(400, 'السطر ' + (i + 1) + ': لازم مدين أو دائن');
     if (d && c) throw err(400, 'السطر ' + (i + 1) + ': مدين أو دائن — مش الاتنين');
     out.push({ seq: out.length + 1, account_code: code, party_code: String((l && l.party_code) || '').trim() || null, op_code: String((l && l.op_code) || '').trim() || null, debit: d, credit: c, note: String((l && l.note) || '').trim().slice(0, 200) || null });
   });
-  if (!out.length) throw err(400, 'مفيش سطور فيها مبالغ');
+  if (!out.length) throw err(400, 'لا توجد سطور فيها مبالغ');
   const dr = r2(out.reduce((a, l) => a + l.debit, 0)), cr = r2(out.reduce((a, l) => a + l.credit, 0));
-  if (dr !== cr) throw err(400, 'القيد مش متوازن: مدين ' + dr + ' / دائن ' + cr + ' — الفرق ' + r2(dr - cr));
+  if (dr !== cr) throw err(400, 'القيد غير متوازن: مدين ' + dr + ' / دائن ' + cr + ' — الفرق ' + r2(dr - cr));
   if (dr <= 0) throw err(400, 'مبلغ القيد لازم يكون أكبر من صفر');
   return { lines: out, total: dr };
 }
@@ -174,7 +174,7 @@ function create(body, u) {
 function updateEntry(id, body, u) {
   ensure();
   const e = D.db.prepare('SELECT * FROM gl_entries WHERE id=?').get(+id);
-  if (!e) throw err(404, 'القيد مش موجود');
+  if (!e) throw err(404, 'القيد غير موجود');
   if (e.status !== 'draft') throw err(400, 'القيد ' + e.no + ' ' + (e.status === 'posted' ? 'مرحّل' : e.status === 'pending' ? 'بانتظار الاعتماد' : e.status) + ' — مينفعش يتعدل. اعمل قيد عكسي.');
   const date = String((body && body.entry_date) || e.entry_date).trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw err(400, 'التاريخ لازم يكون بصيغة YYYY-MM-DD');
@@ -199,13 +199,13 @@ function approveLimit() { const v = approveLimitRaw(); return v != null && v > 0
 function post(id, u) {
   ensure();
   const e = D.db.prepare('SELECT * FROM gl_entries WHERE id=?').get(+id);
-  if (!e) throw err(404, 'القيد مش موجود');
+  if (!e) throw err(404, 'القيد غير موجود');
   if (e.status === 'posted') return detail(e.id);
   if (e.status === 'reversed') throw err(400, 'القيد ' + e.no + ' معكوس — مينفعش يترحّل تاني');
   if (lockedPeriod(e.period || String(e.entry_date).slice(0, 7))) throw err(400, 'شهر ' + (e.period || String(e.entry_date).slice(0, 7)) + ' مقفول — ممنوع الترحيل فيه');
   const ls = D.db.prepare('SELECT debit,credit FROM gl_lines WHERE entry_id=?').all(e.id);
   const dr = r2(ls.reduce((a, l) => a + N(l.debit), 0)), cr = r2(ls.reduce((a, l) => a + N(l.credit), 0));
-  if (dr !== cr || dr <= 0) throw err(400, 'القيد مش متوازن — مدين ' + dr + ' / دائن ' + cr);
+  if (dr !== cr || dr <= 0) throw err(400, 'القيد غير متوازن — مدين ' + dr + ' / دائن ' + cr);
   const limSet = approveLimitSet();
   const lim = approveLimit();
   const maker = String((e && e.created_by) || '').toLowerCase();

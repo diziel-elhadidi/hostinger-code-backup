@@ -87,7 +87,7 @@ function refreshAlerts(c, party, kind, withWallet) {
       const km30 = odo.length >= 2 ? Math.max(...odo) - Math.min(...odo) : 0;
       const lit30 = f30.reduce((a, f) => a + (Number(f.liters) || 0), 0);
       const avg = km30 > 0 ? lit30 / km30 * 100 : 0;
-      if (mon.l_per_100 != null && avg > 0 && mon.l_per_100 > avg * 1.25) add('abnormal:' + t.code + ':' + month, t.code, 'استهلاك غير طبيعي', 'الشهر ده ' + mon.l_per_100 + ' لتر/١٠٠كم ومتوسط ٣٠ يوم ' + Math.round(avg * 10) / 10, mon.l_per_100, Math.round(avg * 125) / 100);
+      if (mon.l_per_100 != null && avg > 0 && mon.l_per_100 > avg * 1.25) add('abnormal:' + t.code + ':' + month, t.code, 'استهلاك غير طبيعي', 'هذا الشهر ' + mon.l_per_100 + ' لتر/١٠٠كم ومتوسط ٣٠ يوم ' + Math.round(avg * 10) / 10, mon.l_per_100, Math.round(avg * 125) / 100);
     }
     // ٣) تعبئة أكبر من التانك (١١٠٪)
     if (card && card.tank_l) for (const f of fills) if (Number(f.liters) > Number(card.tank_l) * 1.1) add('bigtank:' + f.code, t.code, 'تعبئة أكبر من التانك', f.liters + ' لتر والتانك ' + card.tank_l + ' لتر (' + f.date + ')', f.liters, Number(card.tank_l) * 1.1);
@@ -95,7 +95,7 @@ function refreshAlerts(c, party, kind, withWallet) {
     const byDay = new Map(); for (const f of fills) byDay.set(f.date, (byDay.get(f.date) || 0) + 1);
     for (const [d, n] of byDay) if (n > 1) add('twice:' + t.code + ':' + d, t.code, 'تعبئتين في يوم', n + ' تعبئات على ' + t.code + ' في ' + d, n, 1);
     // ٥) تعبئة والعربية مش على رحلة
-    for (const f of fills.slice(0, 20)) if (!f.operation) add('notrip:' + f.code, t.code, 'تعبئة مش مربوطة برحلة', 'تعبئة ' + f.date + ' على ' + t.code + ' من غير رحلة', f.total, null);
+    for (const f of fills.slice(0, 20)) if (!f.operation) add('notrip:' + f.code, t.code, 'تعبئة غير مرتبطة برحلة', 'تعبئة ' + f.date + ' على ' + t.code + ' من غير رحلة', f.total, null);
   }
   // ٦) رصيد المحفظة قليل: أقل من استهلاك ٧ أيام
   if (withWallet && dayRate > 0 && Number(W.balance || 0) < dayRate * 7) add('lowwallet:' + today.slice(0, 7), null, 'رصيد المحفظة قليل', 'رصيد المحفظة ' + money(W.balance) + ' ج واستهلاك ٧ أيام ' + money(dayRate * 7) + ' ج', W.balance, dayRate * 7);
@@ -144,7 +144,7 @@ function home(c, party, kind, perms) {
 // تسجيل تعبئة: بيتحقق من الإجمالي والعداد، ويسجّل مصروف على العربية في نفس الحركة
 function addFill(ctx, u, party, kind, c, b) {
   ensureTables();
-  const t = mine(c, party, kind, b.truck); if (!t) throw ctx.nf('العربية دي مش تابعة لك');
+  const t = mine(c, party, kind, b.truck); if (!t) throw ctx.nf('هذه الشاحنة ليست تابعة لك');
   if (require('./track').tooMany('fuelfill|' + u.id, 40)) throw ctx.bad('محاولات كتير. استنى دقيقة وجرب تاني.');
   const date = String(b.date || K.todayISO()).slice(0, 10);
   const liters = num(b.liters); const price = num(b.price);
@@ -159,15 +159,15 @@ function addFill(ctx, u, party, kind, c, b) {
   // العداد لازم يزيد عن آخر قراءة لنفس العربية
   const lf = lastFill(t.code); const odo = b.odometer == null || b.odometer === '' ? null : num(b.odometer);
   if (odo != null) {
-    if (!Number.isFinite(odo) || odo <= 0) throw ctx.bad('قراءة العداد مش صحيحة');
+    if (!Number.isFinite(odo) || odo <= 0) throw ctx.bad('قراءة العداد غير صحيحة');
     if (lf && lf.odometer != null && odo <= Number(lf.odometer)) throw ctx.bad('قراءة العداد لازم تزيد عن آخر قراءة للعربية (' + lf.odometer + '). راجع القراءة قبل الحفظ.');
   }
   // الرحلة (اختياري): لازم تكون على نفس العربية
   let operation = null;
   if (b.operation) {
     const op = (c.R.operations || []).find(o => String(o.code) === String(b.operation));
-    if (!op) throw ctx.bad('الرحلة مش موجودة');
-    if (op.truck !== t.code) throw ctx.bad('الرحلة دي على عربية تانية');
+    if (!op) throw ctx.bad('الرحلة غير موجودة');
+    if (op.truck !== t.code) throw ctx.bad('هذه الرحلة على شاحنة أخرى');
     operation = op.code;
   }
   const station = String(b.station || '').trim().slice(0, 120);
@@ -186,7 +186,7 @@ function addFill(ctx, u, party, kind, c, b) {
   // مصروف العربية: لو العربية لسه بتراجع، مصروف الوقود ميتسجلش (قاعدة الاعتماد) والتعبئة تتسجل مع تنبيه واضح بدل ما تتفقد
   let prep = null; let deferNote = null;
   try { prep = ctx.prepare('expenses', { date, category: 'وقود', amount: total, details: capNote ? (det + ' • ' + capNote) : det, truck: t.code, method: 'محفظة إلكترونية' }, actor, null, { source: 'تطبيق' }); }
-  catch (e) { prep = null; deferNote = String((e && e.message) || 'المصروف مش متسجل'); }
+  catch (e) { prep = null; deferNote = String((e && e.message) || 'المصروف غير مسجَّل'); }
   const res = D.tx(() => {
     const exCode = prep ? D.insert('expenses', prep.out, u.username) : null; if (prep && prep.after) prep.after(exCode);
     const seq = (D.db.prepare('SELECT COUNT(*) c FROM fuel_fills').get().c || 0) + 1;
@@ -208,7 +208,7 @@ function addFill(ctx, u, party, kind, c, b) {
 function addTopup(ctx, u, party, kind, c, b) {
   ensureTables();
   if (!(ctx.perms && ctx.perms.fuel_wallet)) throw ctx.forbid('تسجيل شحن المحفظة محتاج صلاحية محفظة الوقود.');
-  if (b.bank_confirmed !== true) throw ctx.bad('مفيش شحن بيتسجل قبل تأكيد بيانات الحساب البنكي بالتليفون على الرقم الرسمي 01222244141. علّم على التأكيد الأول.');
+  if (b.bank_confirmed !== true) throw ctx.bad('لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف على الرقم الرسمي 01222244141. علّم على التأكيد أولًا.');
   const amount = num(b.amount);
   if (!(amount > 0) || amount > 1e7) throw ctx.bad('اكتب مبلغ شحن صحيح');
   const date = String(b.date || K.todayISO()).slice(0, 10);
@@ -226,7 +226,7 @@ function addTopup(ctx, u, party, kind, c, b) {
 
 function setCard(ctx, u, party, kind, c, b) {
   ensureTables();
-  const t = mine(c, party, kind, b.truck); if (!t) throw ctx.nf('العربية دي مش تابعة لك');
+  const t = mine(c, party, kind, b.truck); if (!t) throw ctx.nf('هذه الشاحنة ليست تابعة لك');
   const serial = String(b.serial || '').trim().slice(0, 40);
   const status = String(b.status || '').trim() || 'مطلوبة';
   const tank = b.tank_l == null || b.tank_l === '' ? null : num(b.tank_l);
@@ -242,7 +242,7 @@ function setCard(ctx, u, party, kind, c, b) {
 
 function setLimit(ctx, u, party, kind, c, b) {
   ensureTables();
-  const t = mine(c, party, kind, b.truck); if (!t) throw ctx.nf('العربية دي مش تابعة لك');
+  const t = mine(c, party, kind, b.truck); if (!t) throw ctx.nf('هذه الشاحنة ليست تابعة لك');
   const amt = b.amount == null || b.amount === '' ? null : num(b.amount);
   if (amt != null && (!(amt >= 0) || amt > 1e7)) throw ctx.bad('اكتب حد شهري صحيح بالجنيه');
   const per = String(b.period || 'شهري');
@@ -259,7 +259,7 @@ function setLimit(ctx, u, party, kind, c, b) {
 
 function seenAlert(ctx, u, id) {
   ensureTables();
-  const a = D.db.prepare('SELECT * FROM fuel_alerts WHERE id=?').get(+id); if (!a) throw ctx.nf('التنبيه مش موجود');
+  const a = D.db.prepare('SELECT * FROM fuel_alerts WHERE id=?').get(+id); if (!a) throw ctx.nf('التنبيه غير موجود');
   D.db.prepare("UPDATE fuel_alerts SET state='اتحل', seen_by=?, seen_at=? WHERE id=?").run(u.username, D.now(), a.id);
   D.bump(); return { ok: true };
 }

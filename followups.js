@@ -35,7 +35,7 @@ function pick(b, bad) {
   }
   if ('title' in v && v.title.length < 2) throw bad('اكتب اسم البند');
   if ('status' in v && !STATUSES.includes(v.status)) throw bad('الحالة غير صحيحة');
-  if (v.due_date && !DATE.test(v.due_date)) throw bad('تاريخ الاستحقاق لازم يكون بالشكل 2026-12-31');
+  if (v.due_date && !DATE.test(v.due_date)) throw bad('تاريخ الاستحقاق يجب أن يكون بالشكل 2026-12-31');
   return v;
 }
 
@@ -44,9 +44,9 @@ function save(u, b, bad) {
   const id = +b.id || 0; const at = now();
   if (id) {
     const cur = D.db.prepare('SELECT id FROM followups WHERE id=?').get(id);
-    if (!cur) throw bad('البند مش موجود');
+    if (!cur) throw bad('البند غير موجود');
     const keys = Object.keys(v);   // أسماء الأعمدة من FIELDS بس
-    if (!keys.length) throw bad('مفيش حاجة تتعدل');
+    if (!keys.length) throw bad('لا يوجد ما يُعدَّل');
     D.db.prepare('UPDATE followups SET ' + keys.map((k) => k + '=?').join(',') + ',updated_at=? WHERE id=?').run(...keys.map((k) => v[k]), at, id);
     D.audit(u.username, 'followup_update', 'followups', String(id), v);
     return shape(D.db.prepare('SELECT * FROM followups WHERE id=?').get(id));
@@ -64,7 +64,7 @@ function setStatus(u, id, status, bad) {
   const st = clean(status, 20);
   if (!STATUSES.includes(st)) throw bad('الحالة غير صحيحة');
   const cur = D.db.prepare('SELECT * FROM followups WHERE id=?').get(+id);
-  if (!cur) throw bad('البند مش موجود');
+  if (!cur) throw bad('البند غير موجود');
   D.db.prepare('UPDATE followups SET status=?, updated_at=? WHERE id=?').run(st, now(), +id);
   D.audit(u.username, 'followup_status', 'followups', String(id), { from: cur.status, to: st });
   return shape(D.db.prepare('SELECT * FROM followups WHERE id=?').get(+id));
@@ -76,7 +76,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid }) {
   if (method === 'GET' && !p[1]) {
     if (!u) throw forbid('سجّل الدخول');
     if (!CAN_READ(u)) throw forbid('شاشة المتابعات لفرق التشغيل والإدارة');
-    if (!hasTable()) throw bad('شاشة المتابعات لسه مش متفعّلة على السيرفر ده (الجدول مش موجود)');
+    if (!hasTable()) throw bad('شاشة المتابعات غير مفعَّلة على هذا السيرفر بعد (الجدول غير موجود)');
     return send(res, 200, Object.assign(list(), { can: { create: CAN_CREATE(u), update: CAN_UPDATE(u) } })), true;
   }
   if (method === 'POST' && !p[1]) {
@@ -85,14 +85,14 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid }) {
     if (!CAN_CREATE(u) && !CAN_UPDATE(u)) throw forbid('إضافة أو تعديل المتابعات لفرق التشغيل والإدارة');
     const b = (await readBody(req, 100000)) || {};
     if (+b.id ? !CAN_UPDATE(u) : !CAN_CREATE(u)) throw forbid(+b.id ? 'مالكش صلاحية تعديل المتابعات' : 'مالكش صلاحية إضافة متابعة');
-    if (!hasTable()) throw bad('شاشة المتابعات لسه مش متفعّلة على السيرفر ده (الجدول مش موجود)');
+    if (!hasTable()) throw bad('شاشة المتابعات غير مفعَّلة على هذا السيرفر بعد (الجدول غير موجود)');
     return send(res, 200, { ok: true, row: save(u, b, bad) }), true;
   }
   if (method === 'POST' && p[1] === 'status' && p[2]) {
     if (req.headers['x-requested-with'] !== 'app') throw forbid('طلب غير صالح');
     if (!u) throw forbid('سجّل الدخول');
     if (!CAN_UPDATE(u)) throw forbid('مالكش صلاحية تغيير حالة المتابعة');
-    if (!hasTable()) throw bad('شاشة المتابعات لسه مش متفعّلة على السيرفر ده (الجدول مش موجود)');
+    if (!hasTable()) throw bad('شاشة المتابعات غير مفعَّلة على هذا السيرفر بعد (الجدول غير موجود)');
     const b = await readBody(req, 10000);
     return send(res, 200, { ok: true, row: setStatus(u, p[2], b.status, bad) }), true;
   }

@@ -152,7 +152,7 @@ const CROSS_RULE = { 'ليبيا بنغازي': ['السلوم'], 'الأردن'
 const CROSS_DEFAULT = ['طابا'];
 function crossingRule(destName) {
   const n = norm(destName);
-  for (const [k, v] of Object.entries(CROSS_RULE)) if (norm(k) === n) return { allowed: v, why: 'الوجهة دي بتتخدم من ' + v.join(' / ') };
+  for (const [k, v] of Object.entries(CROSS_RULE)) if (norm(k) === n) return { allowed: v, why: 'هذه الوجهة تُخدَم من ' + v.join(' / ') };
   return { allowed: CROSS_DEFAULT, why: 'وجهات الخليج بتتخدم من طابا' };
 }
 
