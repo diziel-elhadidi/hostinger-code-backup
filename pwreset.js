@@ -69,7 +69,7 @@ async function confirm(token, pw1, pw2) {
   if (weak) return { error: weak };
   const hs = D.hashPw(String(pw1));
   D.db.prepare('UPDATE users SET salt=?,hash=?,must_change=0 WHERE id=?').run(hs.salt, hs.hash, u.id);
-  D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id);   // إنهاء كل الجلسات القديمة
+  require('./authtok').endSessions(u.id);   // إنهاء كل الجلسات القديمة + توكنات التحديث (بند 479)
   D.db.prepare('DELETE FROM pw_reset WHERE user_id=?').run(u.id);
   D.bump(); D.audit(u.username, 'pw_reset_done', 'users', u.username);
   await mailTo(u, 'اتغيرت كلمة مرور حسابك — ديزل', ['كلمة مرور حسابك اتغيرت دلوقتي، وكل الأجهزة اللي كانت داخلة اتخرجت.', 'لو إنت اللي عملت كده متعملش حاجة. لو مش إنت: كلم مدير النظام فورًا.'], 'RESETDONE');
