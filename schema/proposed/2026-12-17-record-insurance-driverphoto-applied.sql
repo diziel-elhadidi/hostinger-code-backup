@@ -14,7 +14,10 @@
 --
 -- الحراس بيشتغلوا قبل أي كتابة: جدول TEMP بـCHECK بيفشل لو الشرط مش متحقق (الـTEMP مش بيتكتب في ملف القاعدة).
 -- رسالة الوقوف بتقول الحارس بالاسم: «CHECK constraint failed: G1_…»
--- قرار محمد 2026-12-17. مكتوب ومتجرّب على نسخة بس؛ التشغيل على برود: محمد، في نافذته.
+-- قرار محمد 2026-12-17.
+-- ✅ اتنفّذ على برود 2026-12-17 04:54 القاهرة بنسخة md5 03929644720f527bce15702780ccd459 (commit 3fa5328):
+--    النتيجة صفين، صف برود القديم ما اتغيرش، action_log #2788 (الجدول) · #2789 (التأمين) · #2793 (التوكنات)، integrity ok، مفيش rollback (قرار محمد).
+--    النسخة دي = نفس السلوك بالظبط + سطرين بيطبعوا «موجود بالفعل» قبل الكتابة. تشغيلها تاني على برود: مبتغيّرش حاجة.
 -- الرجوع: schema/proposed/2026-12-17-record-insurance-driverphoto-ROLLBACK.sql
 --
 -- اللي بيعمله: يضيف (لو مش موجود بالاسم) صف already-applied لـ:
@@ -47,6 +50,16 @@ INSERT INTO temp._guard (g4) SELECT
   NOT EXISTS (SELECT 1 FROM schema_migrations
               WHERE (name LIKE '%insurance%driverphoto%' AND name <> '2026-12-17-trucks-insurance-driverphoto')
                  OR (name LIKE '%auth_tokens%'           AND name <> '2026-12-16-auth_tokens-columns'));
+
+-- الحالة قبل الكتابة (بتتطبع): لو الصف موجود بالفعل الملف ما بيعملش حاجة ليه.
+SELECT CASE WHEN EXISTS (SELECT 1 FROM schema_migrations WHERE name = '2026-12-17-trucks-insurance-driverphoto')
+            THEN 'موجود بالفعل — مفيش تغيير: 2026-12-17-trucks-insurance-driverphoto'
+            ELSE 'هيتسجل already-applied: 2026-12-17-trucks-insurance-driverphoto' END AS status;
+SELECT CASE WHEN EXISTS (SELECT 1 FROM schema_migrations WHERE name = '2026-12-16-auth_tokens-columns')
+            THEN 'موجود بالفعل — مفيش تغيير: 2026-12-16-auth_tokens-columns'
+            WHEN (SELECT count(*) FROM pragma_table_info('auth_tokens') WHERE name IN ('replaced_by','last_used')) = 2
+            THEN 'هيتسجل already-applied: 2026-12-16-auth_tokens-columns'
+            ELSE 'مش هيتسجل (العمودين مش موجودين): 2026-12-16-auth_tokens-columns' END AS status;
 
 BEGIN;
 
