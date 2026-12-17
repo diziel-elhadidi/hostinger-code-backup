@@ -5,7 +5,8 @@ const fs = require('node:fs'), path = require('node:path'), crypto = require('no
 D.db.exec('CREATE TABLE IF NOT EXISTS backup_log (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, user TEXT, dest TEXT NOT NULL, bytes INTEGER, sha TEXT, ok INTEGER NOT NULL, note TEXT)');
 for (const [c, t] of [['name', 'TEXT'], ['counts', 'TEXT'], ['place', 'TEXT'], ['fp', 'TEXT']]) if (!D.db.prepare('PRAGMA table_info(backup_log)').all().some(x => x.name === c)) D.db.exec(`ALTER TABLE backup_log ADD COLUMN ${c} ${t}`);   // اسم الملف وأعداد البيانات وقت النسخة (p54h1)
 const VERSION = 'p54h16';
-const KEEP = 14, MIN_PW = 6, DIR = path.join(D.DATA_DIR, 'backups-protected');
+// بند 344 (2026-12-17): ZIP-AES بيستخدم PBKDF2 بألف دورة (مواصفة WinZip)، فالأمان كله على قوة كلمة السر — الحد الأدنى بقى 12 حرف
+const KEEP = 14, MIN_PW = 12, DIR = path.join(D.DATA_DIR, 'backups-protected');
 const DESTS = { download: { label: 'تنزيل على جهازك', on: true }, server: { label: 'مجلد محمي على السيرفر', on: true }, sftp: { label: 'SFTP / تخزين Hostinger منفصل (مجهز، مقفول لحد ما يتجمع الدخول بالخزنة)', on: false }, drive: { label: 'Google Drive (مجهز، مقفول)', on: false } };
 const SECRET_SETTING = /(key|secret|token|pass|smtp|private|vapid|webhook)/i;
 function scrubbed() {   // لقطة متماسكة + شيل الأسرار
