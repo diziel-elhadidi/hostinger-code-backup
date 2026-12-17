@@ -12469,6 +12469,37 @@ async function pageInvoices(main) {
   const canWrite = !!(me.finance || me.money_boss);
   const methods = await pfMethods();
   let list = []; try { list = (await api('payfields/invoices' + (me.role === 'admin' ? '?show_test=1' : ''))).invoices || []; } catch (e) { }
+  // 2026-12-17 (قرار main): خصم / بند إضافي على الفاتورة بعد إنشائها — بمبرر مكتوب واعتماد مالي فوق ٥٪ أو ٥٠٬٠٠٠
+  const canApproveAdj = ['admin', 'executive', 'acc_mgr', 'accountant'].includes(String(me.role || ''));
+  let adjPend = { rows: [], thresholds: { pct: 5, amt: 50000 } };
+  try { adjPend = await api('invoices/adjustments/pending'); } catch (e) { }
+  const adjModal = (no) => {
+    const kindSel = h('select', { 'aria-label': 'نوع التعديل' }, h('option', { value: 'خصم' }, 'خصم'), h('option', { value: 'بند إضافي' }, 'بند إضافي'));
+    const amtIn = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'المبلغ', style: 'width:140px', 'aria-label': 'المبلغ' });
+    const whyIn = h('textarea', { rows: 3, placeholder: 'المبرر المكتوب — إلزامي (١٠ حروف على الأقل)', style: 'width:100%', 'aria-label': 'المبرر' });
+    const er = h('div', { class: 'err' });
+    const go = async () => {
+      er.textContent = '';
+      try {
+        const r = await api('invoices/' + encodeURIComponent(no) + '/adjustments', { method: 'POST', body: { kind: kindSel.value, amount: amtIn.value, reason: whyIn.value } });
+        toast(r && r.needs_approval ? 'اتسجل معلق — محتاج اعتماد مالي' : 'اتنفذ على الفاتورة');
+        closeModal(); route();
+      } catch (e) { er.textContent = e.message; }
+    };
+    modal('خصم / بند إضافي — ' + no, h('div', {},
+      h('p', { class: 'muted' }, 'التعديل بيتعمل بإيد بمبرر مكتوب. فوق ' + (adjPend.thresholds.pct || 5) + '٪ من إجمالي الفاتورة أو ' + fmtNum(adjPend.thresholds.amt || 50000, 0) + ' جنيه بيروح اعتماد مالي من مستخدم تاني.'),
+      h('div', { style: 'margin:8px 0' }, kindSel, ' ', amtIn), whyIn, er),
+      [h('button', { class: 'btn gold', onclick: go }, 'تنفيذ'), h('button', { class: 'btn ghost', onclick: closeModal }, 'إلغاء')]);
+  };
+  const decideAdj = async (a, action) => {
+    let note = '';
+    if (action === 'رفض') { try { note = await askText('سبب الرفض (اختياري)'); } catch (e) { return; } }
+    try {
+      await api('invoices/' + encodeURIComponent(a.invoice_no) + '/adjustments/' + a.id + '/decide', { method: 'POST', body: { action: action, note: note } });
+      toast(action === 'رفض' ? 'اترفض' : 'اتعتمد ونزل على الفاتورة');
+      route();
+    } catch (e) { toast(e.message); }
+  };
   const err = h('div', { class: 'err' });
   const methodSel = (v) => h('select', { 'aria-label': 'وسيلة الدفع' }, h('option', { value: '' }, '— بدون —'), methods.map((m) => h('option', { value: m, selected: m === v }, m)));
   const save = async (no, sel, termsIn, cdIn) => {
@@ -12485,15 +12516,34 @@ async function pageInvoices(main) {
       h('td', {}, fmtDate(r.issue_date)), h('td', {}, fmtDate(r.due_date)),
       h('td', { class: 'num' }, fmtNum(r.total, 2)), h('td', {}, r.status || ''),
       h('td', {}, sel), h('td', {}, tIn), h('td', {}, cdIn),
-      h('td', {}, canWrite ? h('button', { class: 'btn sm gold', onclick: () => save(r.invoice_no, sel, tIn, cdIn) }, 'حفظ') : null));
+      h('td', {}, canWrite ? h('button', { class: 'btn sm gold', onclick: () => save(r.invoice_no, sel, tIn, cdIn) }, 'حفظ') : null),
+      h('td', {}, canWrite ? h('button', { class: 'btn ghost sm', onclick: () => adjModal(r.invoice_no) }, 'خصم / بند إضافي') : null));
   });
   main.replaceChildren(
     h('div', { class: 'head' }, h('h2', {}, 'الفواتير — وسيلة الدفع وشرط السداد'), h('span', { class: 'sp' }), h('a', { class: 'btn ghost', href: '#/installments' }, 'جدول الأقساط')),
     h('div', { class: 'panel' }, h('h4', {}, 'الفواتير (' + list.length + ')'),
       list.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' },
-        h('thead', {}, h('tr', {}, ['الفاتورة', 'الطرف', 'الإصدار', 'الاستحقاق', 'الإجمالي', 'الحالة', 'وسيلة الدفع', 'شرط السداد', 'سماح (يوم)', ''].map((x) => h('th', {}, x)))),
+        h('thead', {}, h('tr', {}, ['الفاتورة', 'الطرف', 'الإصدار', 'الاستحقاق', 'الإجمالي', 'الحالة', 'وسيلة الدفع', 'شرط السداد', 'سماح (يوم)', '', ''].map((x) => h('th', {}, x)))),
         h('tbody', {}, rows))) : h('p', { class: 'muted' }, 'مفيش فواتير مسجّلة. الفاتورة بتتولد من النقلة (أمر التشغيل ← فاتورة).'),
-      err));
+      err),
+    h('div', { class: 'panel', style: 'margin-top:12px' },
+      h('h4', {}, 'تعديلات مالية معلقة (' + ((adjPend.rows || []).length) + ')'),
+      (adjPend.rows || []).length
+        ? h('div', { class: 'tbl' }, h('table', { class: 'mini' },
+            h('thead', {}, h('tr', {}, ['الفاتورة', 'الطرف', 'النوع', 'المبلغ', 'المبرر', 'مين طلب', 'الوقت', ''].map((x) => h('th', {}, x)))),
+            h('tbody', {}, (adjPend.rows || []).map((a) => h('tr', { style: 'cursor:default' },
+              h('td', { dir: 'ltr' }, a.invoice_no),
+              h('td', {}, a.party_name || ''),
+              h('td', {}, a.kind || ''),
+              h('td', { class: 'num' }, fmtNum(a.amount, 2)),
+              h('td', {}, a.reason || ''),
+              h('td', {}, a.requested_by || ''),
+              h('td', {}, String(a.requested_at || '').slice(0, 16).replace('T', ' ')),
+              h('td', {}, canApproveAdj ? h('span', {},
+                h('button', { class: 'btn sm gold', onclick: () => decideAdj(a, 'اعتماد') }, 'اعتماد'), ' ',
+                h('button', { class: 'btn ghost sm', onclick: () => decideAdj(a, 'رفض') }, 'رفض')) : null)
+            )))))
+        : h('p', { class: 'muted' }, 'مفيش تعديلات مستنية اعتماد.')))
 }
 
 async function pageInstallments(main) {
