@@ -841,8 +841,12 @@ async function route(ctx) {
       if (phone && !/^\+?[0-9]{7,15}$/.test(phone)) throw bad('اكتب رقم موبايل صحيح');
       const email = cl(b.email, 120);
       if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad('الإيميل غير صحيح');
-      D.db.prepare('UPDATE users SET name=COALESCE(NULLIF(?,\'\'),name), phone=?, email=? WHERE id=?').run(name, phone || null, email || null, u.id);
-      D.db.prepare('UPDATE parties SET address=?, contact=?, updated_at=? WHERE code=?').run(cl(b.address, 300) || null, cl(b.contact, 80) || null, D.now(), mx.p.code);
+      // الحقل اللي مش مبعوت (أو null) بيفضل زي ما هو. المبعوت فاضي "" بيتمسح، والاسم الفاضي بيتساب زي الأول.
+      const has = (k) => b[k] != null;
+      const write = (table, sets, key, val) => { const cols = Object.keys(sets); if (cols.length) D.db.prepare('UPDATE ' + table + ' SET ' + cols.map((c) => c + '=?').join(', ') + ' WHERE ' + key + '=?').run(...cols.map((c) => sets[c]), val); };
+      write('users', { ...(name ? { name } : {}), ...(has('phone') ? { phone: phone || null } : {}), ...(has('email') ? { email: email || null } : {}) }, 'id', u.id);
+      const ps = { ...(has('address') ? { address: cl(b.address, 300) || null } : {}), ...(has('contact') ? { contact: cl(b.contact, 80) || null } : {}) };
+      if (Object.keys(ps).length) write('parties', { ...ps, updated_at: D.now() }, 'code', mx.p.code);
       D.bump(); D.audit(u.username, 'portal_profile_update', 'parties', mx.p.code, { name: !!name, phone: !!phone, email: !!email, address: !!cl(b.address, 300) });
       return send(res, 200, { ok: true }), true;
     }
@@ -882,6 +886,21 @@ async function route(ctx) {
       const b = await readBody(req);
       if (String(b.confirm || '').trim() !== 'حذف') throw bad('للتأكيد اكتب كلمة «حذف» في الخانة.');
       const AD = require('./accountdel'); AD.ensure();
+      // قرار محمد 2026-12-17: الرفض يوصل للعميل قبل أي خروج — ده المسار اللي تطبيق العميل بيناديه فعلاً.
+      { const ADel = require('./account-delete');
+        let _blocks = [], _chk = null;
+        try { _blocks = ADel.blocked(x.kind, x.p.code) || []; } catch (e) { _chk = e; _blocks = []; }
+        // 2026-12-17 (main): الفحص اللي بيقع مش معناه «مفيش موانع» — الحذف عملية مالية/قانونية، فبنقفلها fail-closed.
+        if (_chk) {
+          try { require('./actionlog').log({ action: 'account_delete_check_failed', entity: 'users', entity_id: String(u.id), detail: String((_chk && _chk.message) || _chk).slice(0, 300), ok: 0, username: u.username, role: u.role, surface: 'app', ip: clientIp(req, 60) }); } catch (e) { console.error('account_delete_check_failed log:', e && e.message); }
+          try { D.audit(u.username, 'account_delete_check_failed', 'users', u.username, { surface: 'app' }); } catch (e) { console.error('audit check_failed:', e && e.message); }
+          return send(res, 503, { ok: false, blocked: true, check_failed: true, error: 'تعذر التحقق من الحساب دلوقتي، جرّب بعد شوية' });
+        }
+        if (_blocks.length) {
+          try { require('./actionlog').log({ action: 'account_delete_blocked_request', entity: 'users', entity_id: String(u.id), detail: JSON.stringify(_blocks).slice(0, 400), ok: 0, username: u.username, role: u.role, surface: 'app' }); } catch (e) {}
+          D.audit(u.username, 'account_delete_blocked_request', 'users', u.username, { blocks: _blocks, surface: 'app' });
+          return send(res, 409, { ok: false, blocked: true, blocks: _blocks, messages: _blocks.map((z) => z.msg || z.why), error: ADel.blockMessage(_blocks) || 'الحذف متوقف مؤقتًا.' }), true;
+        } }
       const note = String(b.note || '').trim().slice(0, 300);
       const dup = D.db.prepare("SELECT id, due_at FROM account_delete_requests WHERE user_id=? AND executed_at IS NULL AND status IN ('جديد','بانتظار التنفيذ') ORDER BY id DESC LIMIT 1").get(u.id);
       let id, due;
@@ -893,6 +912,7 @@ async function route(ctx) {
           .run(u.id, u.username, x.p.code, 'بانتظار التنفيذ', note, now, 'app', (u.phone || u.email) ? AD.mask(u.phone || u.email) : x.p.code, due, now).lastInsertRowid);   // 2026-12-15 (main): مفيش موبايل/إيميل → كود الطرف عشان الدعم يعرف صاحب الطلب
       }
       D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id);   // تسجيل خروج — الحساب نفسه لسه شغال
+      require('./fcm').remove(u.id);   // ومعاه توكنات الإشعارات: التطبيق مش هيقدر يشيلها بعد ما الجلسة اتلغت
       try {
         require('./actionlog').log({
           action: 'account_delete_request', entity: 'users', entity_id: String(u.id),
