@@ -5,6 +5,7 @@ const D = require('./db');
 const AL = require('./actionlog');
 const ET = require('./errtext');   // 2026-12-15: كل رد بيرجع error_en كمان
 
+const STAGE_COLS = ['load_arrived_at', 'load_started_at', 'load_done_at', 'unload_arrived_at', 'unload_started_at', 'unload_done_at'];
 const STAGES = ['load_arrived', 'load_started', 'load_done', 'unload_arrived', 'unload_started', 'unload_done'];
 const LABEL = {
   load_arrived: 'وصلت للتحميل', load_started: 'بدأت التحميل', load_done: 'خلصت التحميل',
@@ -18,7 +19,10 @@ let ready = false;
 function ensure() {
   if (ready) return;
   const cols = [['dwell_json', 'TEXT'], ['dwell_state', 'TEXT'], ['dwell_delta_min', 'REAL'], ['dwell_flagged', 'TEXT'], ['dwell_fee', 'REAL'], ['dwell_calc', 'TEXT'], ['dwell_discount_egp', 'REAL'], ['dwell_discount_pct', 'REAL'], ['dwell_discount_reason', 'TEXT'], ['dwell_discount_by', 'TEXT'], ['dwell_discount_at', 'TEXT']];
+  for (const c of STAGE_COLS) cols.push([c, 'TEXT']);
   try { const have = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((r) => r.name)); for (const [c, t] of cols) if (!have.has(c)) D.db.exec('ALTER TABLE operations ADD COLUMN ' + c + ' ' + t); } catch (e) {}
+  // بند 166: وقت كل مرحلة يتخزن على صف النقلة نفسه، مش في JSON بس — البوليصة والبيانة والتطبيق بيقراوه من هنا
+  for (const c of STAGE_COLS) { try { D.db.exec("UPDATE operations SET " + c + "=json_extract(dwell_json,'$.marks." + c.slice(0, -3) + ".at') WHERE dwell_json IS NOT NULL AND " + c + " IS NULL AND json_extract(dwell_json,'$.marks." + c.slice(0, -3) + ".at') IS NOT NULL"); } catch (e) {} }
   ready = true;
 }
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
@@ -87,8 +91,10 @@ function compute(o) {
 }
 function save(o, d) {
   const m = compute(Object.assign({}, o, { dwell_json: JSON.stringify(d) }));
-  D.db.prepare('UPDATE operations SET dwell_json=?, dwell_state=?, dwell_delta_min=?, dwell_flagged=?, dwell_fee=?, dwell_calc=? WHERE code=?')
-    .run(JSON.stringify(d), m.state, m.flagged.length ? Math.max(...m.flagged.map((s) => m.deltas[s])) : null, m.flagged.join(','), m.fee_egp, JSON.stringify({ hours: m.hours, free: m.free, fee: m.fee_egp, flagged: m.flagged, deltas: m.deltas }), o.code);
+  const marks = (d && d.marks) || {};
+  const atCols = STAGE_COLS.map((c) => (marks[c.slice(0, -3)] && marks[c.slice(0, -3)].at) || null);
+  D.db.prepare('UPDATE operations SET dwell_json=?, dwell_state=?, dwell_delta_min=?, dwell_flagged=?, dwell_fee=?, dwell_calc=?, ' + STAGE_COLS.map((c) => c + '=?').join(', ') + ' WHERE code=?')
+    .run(JSON.stringify(d), m.state, m.flagged.length ? Math.max(...m.flagged.map((s) => m.deltas[s])) : null, m.flagged.join(','), m.fee_egp, JSON.stringify({ hours: m.hours, free: m.free, fee: m.fee_egp, flagged: m.flagged, deltas: m.deltas }), ...atCols, o.code);
   try { D.bump(); } catch (e) {}
   return m;
 }
