@@ -142,7 +142,7 @@ async function route({ req, res, url }) {
     const h = D.hashPw(p1);
     try { D.db.prepare('UPDATE users SET salt=?, hash=?, must_change=1 WHERE id=?').run(h.salt, h.hash, t.id); }
     catch (e) { console.error('[adminpw] must_change مش متاح: ' + ((e && e.message) || e)); D.db.prepare('UPDATE users SET salt=?, hash=? WHERE id=?').run(h.salt, h.hash, t.id); }
-    D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(t.id);
+    require('./authtok').endSessions(t.id);
     fails.delete(fk);
     try { D.audit(u.username, 'password_reset', 'users', t.username, { via: 'admin-page' }); } catch { /* التدقيق مش بيعطّل */ }
     try { D.bump(); } catch { /* */ }

@@ -144,7 +144,7 @@ function suspend(by, userId, on) {
   if (!t || t.role !== ROLE) return { err: 'الحساب مش حساب شريك' };
   ensureRow(t.id, by);
   D.db.prepare('UPDATE partner_grants SET suspended=?, updated_at=? WHERE user_id=?').run(on ? 1 : 0, Date.now(), t.id);
-  if (on) D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(t.id);   // الإيقاف يقفل الجلسات المفتوحة فورًا
+  if (on) require('./authtok').endSessions(t.id);   // الإيقاف يقفل الجلسات المفتوحة فورًا
   D.audit(by, on ? 'partner_suspend' : 'partner_resume', 'users', t.username, {});
   return { ok: true };
 }

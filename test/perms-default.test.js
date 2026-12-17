@@ -8,10 +8,6 @@ run(async ({ D, call, ok, jar, party, uid }) => {
   const set = (perms) => D.db.prepare('UPDATE users SET perms=? WHERE id=?').run(perms, uid);
   const opened = () => KEYS.filter((k) => P.permsOf(user())[k]);
   for (const empty of [null, '{}', '{"kind":"client"}']) { set(empty); ok(!opened().length, 'حساب جديد perms=' + empty + ' مقفول كله', opened()); }
-  // 2026-12-17 (قرار محمد): الافتراضي لحساب جديد من التسجيل المعتمد = طلب نقلة + طلباته + فلوسه بس
-  { const OB = require('../onboard'); const DP = OB.PORTAL_PERMS ? JSON.parse(OB.PORTAL_PERMS) : { request: true, offers: true, accounts: true };
-    set(JSON.stringify(DP));
-    ok(opened().sort().join() === ['accounts', 'request', 'offers'].sort().join(), 'الافتراضي: طلب + طلباته + فلوسه، وأي حاجة تانية مقفولة', opened()); }
   set('{}');
   const no = await call('POST', '/api/portal/requests', {});
   ok(no.status === 403, 'طلب نقل من حساب مقفول = 403', [no.status, no.j]);

@@ -1311,8 +1311,8 @@ async function pageAxleLoads(main) {
   const bands = h('div', { class: 'panel', style: 'margin:8px 0' }, h('h4', {}, 'حدود الزيادة والعقوبة'),
     h('ul', { style: 'margin:4px 0;padding-inline-start:18px' },
       h('li', {}, 'السماح: ' + pv('grace_pct', 5) + '% — بدون رسوم. ', h('small', { class: 'muted', dir: 'ltr' }, psrc('grace_pct'))),
-      h('li', {}, 'لحد ' + pv('allow_pct', 30) + '% فوق الحد القانوني — ' + pv('fine_egp_per_ton', 35) + ' جنيه على كل طن زيادة من أول طن (شاملة الضريبة). ', h('small', { class: 'muted', dir: 'ltr' }, psrc('fine_egp_per_ton'))),
-      h('li', {}, 'فوق ' + pv('block_pct', 30) + '% — مخالفة قانون المرور 50–200 جنيه + منع من الكباري. ', h('small', { class: 'muted', dir: 'ltr' }, psrc('block_pct'))),
+      h('li', {}, 'لحد ' + pv('allow_pct', 25) + '% فوق الحد القانوني — ' + pv('fine_egp_per_ton', 35) + ' جنيه على كل طن زيادة من أول طن (شاملة الضريبة). ', h('small', { class: 'muted', dir: 'ltr' }, psrc('fine_egp_per_ton'))),
+      h('li', {}, 'فوق ' + pv('block_pct', 25) + '% — مخالفة قانون المرور 50–200 جنيه + منع من الكباري. ', h('small', { class: 'muted', dir: 'ltr' }, psrc('block_pct'))),
       h('li', {}, 'أساس الغرامة: ', h('select', { 'aria-label': 'أساس حساب الغرامة', onchange: async (ev) => { try { await api('settings', { method: 'PUT', body: { fine_base_mode: ev.target.value } }); toast('أساس الغرامة اتظبط'); } catch (e) { toast(tr(e.message), true); } } },
         h('option', { value: 'over_legal', selected: (d.fine_base_mode || 'over_legal') === 'over_legal' ? '' : null }, 'من أول طن فوق الحد القانوني'),
         h('option', { value: 'over_grace', selected: (d.fine_base_mode || '') === 'over_grace' ? '' : null }, 'من أول طن فوق السماح المجاني')),
@@ -1326,7 +1326,7 @@ async function pageAxleLoads(main) {
     const t = Number(iTare.value || 0), l = Number(iLoad.value || 0), gross = Math.round((t + l) * 100) / 100;
     if (!lim || !gross) { out.textContent = '—'; return; }
     const pct = Math.round((gross - lim) / lim * 10000) / 100, over = Math.round((gross - lim) * 100) / 100;
-    const g = pv('grace_pct', 5), b = pv('block_pct', 30), f = pv('fine_egp_per_ton', 35);
+    const g = pv('grace_pct', 5), b = pv('block_pct', 25), f = pv('fine_egp_per_ton', 35);
     const bandTxt = pct <= 0 ? 'داخل الحد' : pct <= g ? 'سماح بدون رسوم' : pct <= b ? 'غرامة' : 'ممنوع — مخالفة مرور + منع من الكباري';
     const feeTxt = pct <= 0 ? 'مفيش رسوم' : pct <= g ? 'مفيش رسوم' : pct <= b ? Math.round(over * f) + ' جنيه (' + over + ' طن × ' + f + ')' : 'مش مسموح';
     out.textContent = 'الإجمالي ' + gross + ' طن · الحد ' + lim + ' طن · الزيادة ' + (pct > 0 ? pct + '%' : '0%') + ' · ' + bandTxt + ' · ' + feeTxt;

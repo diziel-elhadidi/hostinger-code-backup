@@ -41,7 +41,7 @@ async function deliver(u, code, subject) {
   return null;
 }
 // 2026-12-09: issue() بيرجّع {code,cookie}. الكائن كله كان بيتحط في القالب فيطلع [object Object]، والكوكي (nonce) كان بيضيع فالتحقق مستحيل ينجح
-async function issueAndDeliver(u, subject, did) { const oc = OTP.issue(u, did); if (!oc) return { via: 'cooldown', cookie: null }; const via = await deliver(u, oc.code, subject); return { via: via || 'failed', cookie: oc.cookie || null }; }
+async function issueAndDeliver(u, subject, did) { const oc = OTP.issue(u, did); if (!oc || oc.limited) return { via: 'cooldown', cookie: null }; const via = await deliver(u, oc.code, subject); return { via: via || 'failed', cookie: oc.cookie || null }; }
 const userByEmail = (email) => okMail(email) ? D.db.prepare('SELECT * FROM users WHERE lower(email)=?').get(norm(email)) : null;
 const userByPhone = (phone) => { const p = String(phone || '').replace(/[^\d]/g, ''); return p ? D.db.prepare('SELECT * FROM users WHERE username=? OR phone=?').get(p, p) : null; };
 const maskEmail = (e) => OTP.mask(e);

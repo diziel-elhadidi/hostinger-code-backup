@@ -40,11 +40,25 @@ function rotate(token, device) {
   if (!row) return { err: 'invalid' };
   if (row.revoked_at) return { err: 'revoked', user_id: row.user_id };
   if (!(Date.parse(row.expires) > Date.now())) return { err: 'expired', user_id: row.user_id };
+  const owner = D.db.prepare('SELECT active FROM users WHERE id=?').get(row.user_id);
+  if (!owner || !owner.active) return { err: 'invalid', user_id: row.user_id };   // حساب موقوف أو مش موجود مابيتجددش
   const nw = rnd(48), exp = iso(Date.now() + REFRESH_DAYS * 864e5), now = iso(Date.now());
   const ins = D.db.prepare('INSERT INTO auth_tokens(user_id,hash,kind,expires,device,created_at) VALUES(?,?,?,?,?,?)').run(row.user_id, H(nw), 'refresh', exp, String(device || row.device || '').slice(0, 64), now);
   D.db.prepare('UPDATE auth_tokens SET revoked_at=?, replaced_by=?, last_used=? WHERE id=?').run(now, String(ins.lastInsertRowid), now, row.id);
   const acc = accessToken(row.user_id, device);
   return { user_id: row.user_id, refresh_token: nw, access_token: acc.token, access_expires: acc.expires };
+}
+// أي حاجة بتنهي كل جلسات حساب لازم تنهي توكن التجديد معاها، وإلا المسروق يفضل شغال بعد تغيير الباسورد.
+function endSessions(userId) {
+  const r = D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(userId);
+  revokeAll(userId);
+  return r;
+}
+// مراجعة 06: «خروج من باقي الأجهزة» وتغيير الباسورد بيلغوا كل توكنات التجديد، والجهاز الحالي بياخد واحد جديد في الرد
+// (عشان مايتطردش بعد نص ساعة). فشل الإصدار مابيفشلش العملية نفسها.
+function reissue(userId, device) {
+  revokeAll(userId);
+  try { return mintRefresh(userId, device); } catch (e) { console.error('auth_reissue_failed ' + userId + ': ' + String((e && e.message) || e).slice(0, 200)); return null; }
 }
 function revokeAll(userId) {
   ensure();
@@ -68,4 +82,4 @@ function checkColumns(db) {
   if (miss.length) throw new Error('auth_tokens ناقصه أعمدة: ' + miss.join(', ') + ' — شغّل schema/migrations/2026-12-16-auth_tokens-columns.sql على القاعدة قبل التشغيل');
   return true;
 }
-module.exports = { ensure, checkColumns, COLUMNS, mintRefresh, rotate, revokeAll, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, H };
+module.exports = { reissue, endSessions, ensure, checkColumns, COLUMNS, mintRefresh, rotate, revokeAll, revokeOne, accessToken, activeCount, ACCESS_MIN, REFRESH_DAYS, H };
