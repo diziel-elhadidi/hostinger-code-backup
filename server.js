@@ -681,6 +681,7 @@ function prepare(e, input, u, existing, opts = {}) {
       // 2026-12-16 (main): نفس بوابة القبول على التسليم — قرار محمد 2026-12-07 «مافيش طرف سلب يتفك ولا بضاعة تنزل إلا وصاحب العربية واخد حقه».
       // قبل كده كانت البوابة على بدء الرحلة بس، فالتسليم المباشر كان بيتخطى موافقة المالك وقبول السواق بالكامل.
       if (existing && to === 'تم التسليم') { const _oa2 = require('./opsaccept'); const _st2 = _oa2.stateOf(existing); if (_st2 !== 'accepted') throw forbid(_st2 === 'pending_owner' ? 'مينفعش تأكيد التسليم قبل موافقة مالك الشاحنة — مالك العربية يوافق من بوابته، وبعدها السواق يقبل الرحلة. اطلب من المالك الموافقة الأول.' : _st2 === 'pending_driver' ? 'مينفعش تأكيد التسليم قبل قبول السائق للرحلة من تطبيقه — الرحلة لسه على السواق.' : 'مينفعش تأكيد التسليم: ' + _oa2.label(_st2) + '.'); }
+      if (existing && to === 'تم التحميل') { try { require('./paygate').guard(existing.code, u, input, comp); } catch (e) { if (e && e.status === 400) throw bad(e.message); throw e; } }
       if (existing && to === 'تم التحميل') { const _lp = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(existing.code).c; if (!_lp) throw bad('مفيش تحميل من غير صورة: ارفع صورة الشحنة وهي بتتحمل (نوع المرفق «صور التحميل») وبعدها سجّل المرحلة.'); }   // 2026-12-13 (محمد)
       if (existing && to === 'تم التسليم' && r !== 'accountant' && !(r === 'admin' && String(input.deliver_override || '').trim().length >= 5)) throw forbid(r === 'admin' ? 'تأكيد التسليم من مدير النظام محتاج سبب مكتوب (5 أحرف على الأقل) في (deliver_override)' : 'تأكيد التسليم يتم من السائق في تطبيقه أو من الحسابات');   // PH-07-F19: السوبر أدمن يتخطى بسبب مكتوب ومسجّل
       if (existing && to === 'تم التسليم' && r === 'admin') { const prevA = after; const why0 = String(input.deliver_override).trim(); after = (code) => { if (prevA) prevA(code); D.audit(u.username, 'op_admin_deliver', 'operations', existing.code, { from: existing.status, reason: why0.slice(0, 300) }); }; }
@@ -1810,6 +1811,7 @@ async function apiInner(req, res, url) {
   if (await require('./it').route(ctx)) return;   // لوحة الـ IT وبلاغات الأعطال (مسؤول IT + أي موظف يفتح بلاغ)
   if (await require('./external').route(ctx)) return;   // الرحلات الخارجية: المراقبة والموافقة (إدارة/تشغيل/حسابات)
   if (await require('./moneytrace').route(ctx)) return;   // تتبّع الفلوس: الخزائن والمراجع والتحويل بين الخزنتين (حسابات)
+  if (await require('./paygate').route(ctx)) return;   // بوابة الدفع قبل التحميل: الوضع والفحص (حسابات/إدارة)
   if (await require('./legal').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, ip })) return;
   // 2026-12-15 (قرار محمد): بوابة الموافقة القانونية — خلف المفتاح (enforceState)، على الإجراءات الحساسة بس.
   // مسموح دايمًا: النصوص نفسها، الدخول/الخروج/كلمة السر/2FA، الميتا والإشعارات، وكل مسارات السواق والمشاركة والتتبع
@@ -2441,6 +2443,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if ('quote_commission_pct' in b) throw bad('عمولة ديزل بقت نسبتين: عمولة ديزل من سعر العربية والمصاريف الإدارية على العميل');
     if ('dzl_comm_pct' in b) { const v = numIn(b.dzl_comm_pct); if (!(v >= 0 && v < 0.5)) throw bad('عمولة ديزل من سعر العربية: اكتب نسبة من 0 لأقل من 0.5 (مثال 0.07 يعني 7%)'); D.setSetting('dzl_comm_pct', v); }
     if ('det_hourly' in b) { const v = b.det_hourly; const err = M.detHourlyError(v); if (err) throw bad('العطلة بالساعات: ' + err); D.setSetting('det_hourly', { free_hours: v.free_hours, band1_end: v.band1_end, band2_end: v.band2_end, night: v.night, rate: Object.fromEntries(M.DET_KINDS.map(k => [k, v.rate[k]])), cap: Object.fromEntries(M.DET_KINDS.map(k => [k, v.cap[k]])) }); D.audit(u.username, 'settings_det_hourly', 'settings', 'det_hourly', v); }
+    if ('load_pay_gate_mode' in b) { const _pgm = String(b.load_pay_gate_mode || '').trim().toLowerCase(); if (!require('./paygate').MODES.includes(_pgm)) throw bad('وضع بوابة الدفع قبل التحميل: warn أو block أو off'); D.setSetting('load_pay_gate_mode', _pgm); D.audit(u.username, 'load_pay_gate_mode', 'settings', 'load_pay_gate_mode', { mode: _pgm }); }
     if ('pay_sched' in b) {   // قرار محمد 2026-12-13: جدول السداد للمالك وحده — ١٠٪ حجز · ٦٠٪ تحميل · ٣٠٪ تفريغ
       if (!require('./itperms').isOwner(u)) { try { D.audit(u.username, 'pay_sched_denied', 'settings', 'pay_sched', { role: u.role }); } catch (e) {} throw forbid('جدول السداد للمالك فقط'); }
       const v = b.pay_sched || {}; const g = (k, d) => { const x = numIn(v[k]); return Number.isFinite(x) && x >= 0 ? x : d; };
