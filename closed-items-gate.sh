@@ -46,9 +46,12 @@ check "بند 448: ترقيم باتشات الترجمة موثّق في sysdec
 check "بند 448: نفس التوثيق في public/app.js جنب p54h22" 1 "$([ "$(grep -c "بند 448" public/app.js)" -ge 1 ] && echo 1 || echo 0)"
 check "بند 123: _emgOK + شريط تنبيهات أمان (sec-alerts) موثقين" 1 "$([ "$(grep -c "بند 123" server.js)" -ge 2 ] && [ "$(grep -c "sec-alerts" server.js)" -ge 1 ] && echo 1 || echo 0)"
 check "بند 150: استثناء المالك بس (_isOwner/_highNoEmail) في server.js" 1 "$([ "$(grep -c "بند 150" server.js)" -ge 1 ] && [ "$(grep -c "_highNoEmail" server.js)" -ge 1 ] && echo 1 || echo 0)"
+check "بند 489: waybill_terms/agreement_terms هو المصدر وقت الطباعة (bol.js + meta.js)" 1 "$([ "$(grep -c "بند 489" bol.js)" -ge 1 ] && [ "$(grep -c "بند 489" meta.js)" -ge 1 ] && echo 1 || echo 0)"
+check "بند 490: تنفيذ مدد الاحتفاظ (retention.js) موثّق" 1 "$([ "$(grep -c "بند 490" retention.js)" -ge 1 ] && echo 1 || echo 0)"
+check "بند 496: /privacy و/en/privacy منشورين فعليًا" 1 "$([ "$(grep -c "بند 496" server.js)" -ge 1 ] && [ -f public/privacy.html ] && [ -f public/en/privacy.html ] && echo 1 || echo 0)"
 
 echo "== node -c على كل الملفات المعدّلة/الجديدة =="
-for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js; do
+for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js; do
   if node -c "$f" >/dev/null 2>&1; then echo "  OK   node -c $f"; else echo "  FAIL node -c $f"; FAIL=1; fi
 done
 if bash -n ops-tools/deploy.sh >/dev/null 2>&1; then echo "  OK   bash -n ops-tools/deploy.sh"; else echo "  FAIL bash -n ops-tools/deploy.sh"; FAIL=1; fi
