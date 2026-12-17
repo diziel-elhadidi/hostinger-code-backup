@@ -2057,7 +2057,7 @@ function appProofAdd(x, draw) {   // رفع دليل لبند من صف البن
 let APPALL = null;   // بنود التطبيقات من نفس مصدر تاب التطبيقات (/api/devplan/apps-all)
 function appAllGet(draw) { if (APPALL) return APPALL; APPALL = { loading: true }; api('devplan/apps-all').then((d) => { APPALL = d; if (draw) draw(); }).catch(() => { APPALL = null; }); return APPALL; }
 const appOfTask = (code) => { const m = APPALL && APPALL.byTask; return (m && m[code]) || ''; };
-const APPST = { 'جديد': '#6C5CE726', 'قيد التنفيذ': '#F39C1226', 'قيد المراجعة': '#2D8CFF26', 'منفذ': '#27AE6026', 'مكتملة': '#27AE6026', 'مؤجل': '#95A0B426' };
+const APPST = { 'جديد': '#6C5CE726', 'قيد التنفيذ': '#F39C1226', 'قيد المراجعة': '#2D8CFF26', 'منفذ': '#27AE6026', 'مكتملة': '#27AE6026', 'مؤجل': '#95A0B426', 'مفتوح': '#6C5CE726', 'محتاج تصميم': '#F39C1226', 'مش محتاج كود': '#95A0B426' };
 function appTopBlock(ui, draw) {
   const A = appAllGet(draw); ui.appOpen = ui.appOpen || {};
   if (!A || A.loading) return h('div', { class: 'muted', style: 'padding:6px 0' }, 'بيحمّل بنود التطبيقات…');
@@ -2116,6 +2116,7 @@ async function pageTasksTabs(main, openCode, appKey) {
   const DEV_COLS = [['جديد', '#6C5CE7'], ['قيد التنفيذ', '#F39C12'], ['قيد المراجعة', '#2D8CFF'], ['منفذ', '#27AE60'], ['مؤجل', '#95A0B4']];
   const devColOf = (st) => { const x = String(st || '');
     if (['جديد', 'غير منفذ'].includes(x)) return 'جديد';
+    if (x === 'مش محتاج كود') return 'منفذ';
     if (['قيد التنفيذ', 'تحت الرفع', 'شغال'].includes(x)) return 'قيد التنفيذ';
     if (['قيد المراجعة', 'جاهز، ينتظر إعداد المالك', 'تم من الوكيل', 'تم الشرع', 'تم الشرح', 'مراجعة'].includes(x)) return 'قيد المراجعة';
     if (['منفذ', 'تم الرفع', 'معتمد', 'خلص'].includes(x)) return 'منفذ';
@@ -2185,7 +2186,7 @@ async function pageTasksTabs(main, openCode, appKey) {
       if (/جديد|جديدة|غير منفذ|مفتوح/.test(x)) return 'جديد';
       if (/قيد التنفيذ|تحت الرفع|شغال/.test(x)) return 'قيد التنفيذ';
       if (/مراجعة|ينتظر|من الوكيل|الشرع|الشرح/.test(x)) return 'قيد المراجعة';
-      if (/منفذ|تم الرفع|معتمد|مكتمل|تم الحل|خلص/.test(x)) return 'منفذ';
+      if (/منفذ|تم الرفع|معتمد|مكتمل|تم الحل|خلص|مش محتاج كود/.test(x)) return 'منفذ';
       if (/مؤجل|ملغ|متوقف|مرفوض/.test(x)) return 'مؤجل';
       return 'جديد'; };
     const GCOLS = [['جديد', '#6C5CE7'], ['قيد التنفيذ', '#F39C12'], ['قيد المراجعة', '#2D8CFF'], ['منفذ', '#27AE60'], ['مؤجل', '#95A0B4']];
@@ -2217,7 +2218,7 @@ async function pageTasksTabs(main, openCode, appKey) {
     chips,
     h('span', { style: 'flex:1' }),
     autoN ? h('button', { type: 'button', class: autoOnly ? 'btn sm' : 'btn ghost sm', onclick: () => { ui.autoOnly = !autoOnly; main.replaceChildren(); pageTasksTabs(main, openCode); } }, (autoOnly ? '✓ ' : '') + 'المهام المتولدة من بره (' + autoN + ')') : null);
-  const DEV_BG = { 'جديد': '#E4E9FB', 'قيد التنفيذ': '#FDE3C8', 'قيد المراجعة': '#DCE9FB', 'تحت الرفع': '#FDF3D7', 'تم الرفع': '#DDF3E4', 'تم من الوكيل': '#DDF3E4', 'جاهز، ينتظر إعداد المالك': '#FDF3D7', 'معتمد': '#DDF3E4', 'منفذ': '#DDF3E4', 'مؤجل': '#E8EAF0' };
+  const DEV_BG = { 'جديد': '#E4E9FB', 'قيد التنفيذ': '#FDE3C8', 'قيد المراجعة': '#DCE9FB', 'تحت الرفع': '#FDF3D7', 'تم الرفع': '#DDF3E4', 'تم من الوكيل': '#DDF3E4', 'جاهز، ينتظر إعداد المالك': '#FDF3D7', 'معتمد': '#DDF3E4', 'منفذ': '#DDF3E4', 'مؤجل': '#E8EAF0', 'مفتوح': '#E4E9FB', 'محتاج تصميم': '#FDE3C8', 'مش محتاج كود': '#E8EAF0' };
   const devStrip = () => { const o = stats && stats.dev; if (!o) return; const ks = Object.keys(o.by || {}).filter((k) => o.by[k]);
     strip.replaceChildren(h('b', {}, 'الإجمالي ' + (o.total || 0)), ...ks.map((k) => h('span', { class: 'badge', style: 'background:' + (DEV_BG[k] || '#EEF1F8') }, k + ' ' + o.by[k]))); };
   const bar = h('div', { class: 'head' }, h('a', { class: 'btn ghost sm', href: '#/taskcheck' }, 'تحقق'), h('span', { class: 'sp' }), h('div', { class: 'seg', role: 'group', 'aria-label': 'نوع المهام', style: 'display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;align-items:stretch' }, b0, b1, b2, b3, b4));
@@ -3616,7 +3617,7 @@ async function pageDevPlan(main, base) {   // الخطط: خطة تطوير ال
   let cur = plans.find(p => p.id === ui.plPlan) || plans.find(p => p.kind === 'system') || plans[0]; ui.plPlan = cur.id;
   const canEditPlan = edOK(cur.id), phName = (no) => no === 0 ? 'بدون مرحلة' : ((cur.phases.find(x => x.no === no) || {}).name || 'المرحلة ' + no);
   const planNameOf = (pid) => ((plans.find(p => p.id === pid) || {}).name || '');
-  const DONE_S = /^(منفذ|تم من الوكيل|معتمد)$/, LIVE_S = /^(قيد التنفيذ|تحت الرفع|تم الرفع|قيد المراجعة|جاهز، ينتظر إعداد المالك|مؤجل)$/;
+  const DONE_S = /^(منفذ|تم من الوكيل|معتمد|مش محتاج كود)$/, LIVE_S = /^(قيد التنفيذ|تحت الرفع|تم الرفع|قيد المراجعة|جاهز، ينتظر إعداد المالك|مؤجل)$/;
   const secOf = (p) => { const sc = p.status_counts || {}; let d = 0, l = 0, n = 0, o = 0; for (const [k, v] of Object.entries(sc)) { if (DONE_S.test(k)) d += v; else if (LIVE_S.test(k)) l += v; else if (k === 'جديد') n += v; else o += v; } return (d && !l && !n && !o) ? 'تم تنفيذها' : ((!d && !l) ? 'مستقبلية' : 'سارية'); };   // p57: قسم الخطة مشتق من حالات بنودها، مش مخزّن بالتخمين
   const DEPTS = [['executive', 'مدير تنفيذي'], ['sales', 'سيلز'], ['marketing', 'تسويق'], ['operations', 'أوبريشن'], ['accountant', 'محاسب'], ['data', 'مسؤول بيانات الأسطول'], ['hr', 'HR'], ['it', 'IT']];   // p57: قايمة الأقسام في مكان واحد — تتغير من هنا بس
   let wts = null; try { wts = await api('devplan/weights'); } catch {}   // أوزان الأولوية (مرحلة أ): قابلة للتعديل من الشاشة
@@ -3867,7 +3868,7 @@ async function pageDevPlan(main, base) {   // الخطط: خطة تطوير ال
 }
 async function devWhere(ui) {   // «أين نحن الآن»: المرحلة والقسم والبند الحالي ونسب الإنجاز وقوائم خلص/جاري/جاي، وكل رقم يفتح إثباته (طلب المالك 50538252)
   let d; try { d = await api('devplan'); } catch { return null; }
-  const pn = (id) => 'PL-' + String(id).padStart(4, '0'), kind = (r) => /^(منفذ|تم الرفع|تم من الوكيل|معتمد)/.test(r.status) ? 'done' : /مؤجل/.test(r.status) ? 'def' : /^(قيد التنفيذ|تحت الرفع|قيد المراجعة|جاهز، ينتظر إعداد المالك)$/.test(r.status) ? 'wip' : 'next', rows = d.rows, by = (k) => rows.filter(r => kind(r) === k);
+  const pn = (id) => 'PL-' + String(id).padStart(4, '0'), kind = (r) => /^(منفذ|تم الرفع|تم من الوكيل|معتمد|مش محتاج كود)/.test(r.status) ? 'done' : /مؤجل/.test(r.status) ? 'def' : /^(قيد التنفيذ|تحت الرفع|قيد المراجعة|جاهز، ينتظر إعداد المالك)$/.test(r.status) ? 'wip' : 'next', rows = d.rows, by = (k) => rows.filter(r => kind(r) === k);
   const pctOf = (rs) => { const v = rs.filter(r => r.pct_eff != null && kind(r) !== 'def'); return v.length ? Math.round(v.reduce((a, r) => a + (+r.pct_eff || 0), 0) / v.length) : 0; };
   const bar = (p) => h('div', { style: 'display:flex;align-items:center;gap:6px;min-width:120px' }, h('div', { style: 'flex:1;height:8px;border-radius:4px;background:#d8e6ea;overflow:hidden' }, h('div', { style: `width:${p}%;height:100%;background:#2a9d8f` })), h('b', {}, p + '%'));
   const proofBtn = (r) => r.proofs ? h('button', { class: 'btn ghost sm', onclick: () => planProofView(r) }, `مشاهدة الإثبات (${r.proofs_ok || 0}/${r.proofs})`) : (kind(r) === 'done' ? h('b', { style: 'color:#c0392b' }, '⚠ بدون إثبات') : h('span', { class: 'muted' }, 'لا يوجد'));
