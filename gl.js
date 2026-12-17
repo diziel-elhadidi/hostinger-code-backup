@@ -190,7 +190,11 @@ function updateEntry(id, body, u) {
   return upd;
 }
 
-function approveLimit() { try { const s = D.getSettings() || {}; return N(s.gl_approve_limit); } catch (e) { return 0; } }
+// 2026-12-17 (بند ٢): السقف مفتاح إلزامي. صفر أو مفتاح فاضي = «مش مضبوط»، مش «بلا سقف».
+const GL_APPROVE_LIMIT_DEFAULT = 5000;
+function approveLimitRaw() { try { const s = D.getSettings() || {}; const v = s.gl_approve_limit; if (v == null || String(v).trim() === '') return null; const n = N(v); return Number.isFinite(n) ? n : null; } catch (e) { return null; } }
+function approveLimitSet() { const v = approveLimitRaw(); return v != null && v > 0; }
+function approveLimit() { const v = approveLimitRaw(); return v != null && v > 0 ? v : 0; }
 
 function post(id, u) {
   ensure();
@@ -202,14 +206,22 @@ function post(id, u) {
   const ls = D.db.prepare('SELECT debit,credit FROM gl_lines WHERE entry_id=?').all(e.id);
   const dr = r2(ls.reduce((a, l) => a + N(l.debit), 0)), cr = r2(ls.reduce((a, l) => a + N(l.credit), 0));
   if (dr !== cr || dr <= 0) throw err(400, 'القيد مش متوازن — مدين ' + dr + ' / دائن ' + cr);
+  const limSet = approveLimitSet();
   const lim = approveLimit();
-  const isBoss = u && (u.role === 'admin' || u.lead);
-  if (e.status === 'draft' && lim > 0 && dr > lim && !isBoss) {
-    D.db.prepare("UPDATE gl_entries SET status='pending' WHERE id=?").run(e.id);
-    const pend = detail(e.id);
-    logAct('submit', pend, { after: { status: 'pending', total: pend.total, limit: lim } });
-    return pend;
+  const maker = String((e && e.created_by) || '').toLowerCase();
+  const me = String((u && u.username) || '').toLowerCase();
+  if (e.status === 'draft') {
+    // مفيش سقف مضبوط = مفيش ترحيل. (كان السقف صفر معناه «أي مبلغ يترحّل فورًا».)
+    if (!limSet) throw err(400, 'سقف الاعتماد gl_approve_limit مش مضبوط في الإعدادات — الترحيل مقفول لحد ما الإدارة تحدد السقف (المقترح ' + GL_APPROVE_LIMIT_DEFAULT + ').');
+    if (dr > lim) {
+      // المنشئ بيسلّم القيد للاعتماد (مش بيعتمده)، والاعتماد نفسه من مستخدم تاني — التحقق تحت في فرع pending.
+      D.db.prepare("UPDATE gl_entries SET status='pending' WHERE id=?").run(e.id);
+      const pend = detail(e.id);
+      logAct('submit', pend, { after: { status: 'pending', total: pend.total, limit: lim } });
+      return pend;
+    }
   }
+  if (e.status === 'pending' && maker && maker === me) throw err(403, 'اعتماد القيد لازم يكون من مستخدم تاني غير اللي عمله (الأربع عيون).');
   D.db.prepare("UPDATE gl_entries SET status='posted', posted_by=?, posted_at=?, approved_by=?, approved_at=? WHERE id=?")
     .run((u && u.username) || null, nowISO(), e.status === 'pending' ? ((u && u.username) || null) : (e.approved_by || null), e.status === 'pending' ? nowISO() : (e.approved_at || null), e.id);
   const done = detail(e.id);
