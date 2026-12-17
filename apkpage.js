@@ -137,10 +137,10 @@ const TXT = {
     h1: 'تحميل تطبيقات ديزل', lead: 'آخر نسخة من كل تطبيق، مباشرة بصيغة APK. التحميل مفتوح بدون تسجيل دخول.',
     latest: 'آخر نسخة', build: 'بناء', built: 'تاريخ البناء', size: 'الحجم', dl: 'تحميل APK', sha: 'بصمة الملف (SHA-256)',
     prev: 'النسخ السابقة', none: 'قريب', noneSub: 'التطبيق ده لسه مش منشور — مش هتلاقي زرار تحميل وهمي هنا.',
-    gone: 'النسخة دي مش متاحة حاليًا', goneSub: 'الملف مش مطابق للسجل على السيرفر، فمش بنعرض زرار بيوصل لصفحة مش موجودة.',
-    playOff: 'لسه مش على Google Play — التحميل من هنا مباشر.', playOn: 'متاح على Google Play', qrCap: 'صوّر الكود من تليفونك — ينزّل على طول',
+    gone: 'هذه النسخة غير متاحة حاليًا', goneSub: 'الملف غير مطابق للسجل على السيرفر، فلا نعرض زرًا يوصّل إلى صفحة غير موجودة.',
+    playOff: 'ليس على Google Play بعد — والتحميل من هنا مباشر.', playOn: 'متاح على Google Play', qrCap: 'صوّر الكود من تليفونك — ينزّل على طول',
     site: 'الموقع', toggle: 'English',
-    footer: 'ملفات APK لأجهزة أندرويد فقط. لو التطبيق مش بيفتح، اتأكد إنك سمحت بالتثبيت من مصادر غير المتجر.',
+    footer: 'ملفات APK لأجهزة أندرويد فقط. وإن لم يفتح التطبيق فتأكد من السماح بالتثبيت من مصادر خارج المتجر.',
     apps: { client: ['تطبيق العميل', 'اطلب نقل، تابع الشحنة، واستلم إثبات التسليم من موبايلك.'], partner: ['تطبيق التشغيل (السواق والشريك)', 'تطبيق واحد للسواق والشريك: استلم النقلات، سجّل التحميل والتسليم، وارفع الإثبات، وتابع عربياتك ومستحقاتك.'], staff: ['تطبيق الموظفين', 'شاشات التشغيل والمراجعة والموافقات لفريق ديزل.'] } },
   en: { title: 'Download Diziel apps', desc: 'Download the latest Diziel apps for client, driver, partner and staff — direct APK, no sign-in needed.',
     h1: 'Download Diziel apps', lead: 'The latest build of each app, straight as an APK. No sign-in needed.',
@@ -243,7 +243,7 @@ async function adminRoute({ req, res, p, u, send, readBody, method }) {
     const b = await readBody(req, 64 * 1024);
     const rel = String(b.file_path || '').replace(/^\/+/, '');
     const abs = path.join(PUB, rel);
-    if (!abs.startsWith(ROOT) || !fs.existsSync(abs)) throw Object.assign(new Error('الملف مش موجود في فولدر التطبيقات'), { status: 400 });
+    if (!abs.startsWith(ROOT) || !fs.existsSync(abs)) throw Object.assign(new Error('الملف غير موجود في مجلد التطبيقات'), { status: 400 });
     const buf = fs.readFileSync(abs);
     return send(res, 200, insertRow(Object.assign({}, b, { file_path: '/download/apk/' + path.relative(ROOT, abs).split(path.sep).join('/'), size_bytes: buf.length, sha256: crypto.createHash('sha256').update(buf).digest('hex') }), u.username));
   }

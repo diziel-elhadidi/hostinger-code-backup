@@ -24,14 +24,14 @@ function build() {
   try { for (const q of D.db.prepare("SELECT offer,supplier,status,price,basis FROM supplier_quotes WHERE price IS NOT NULL AND status IN ('تم الرد','مقبول','غير مختار')").all()) { const f = c.maps.off.get(q.offer); if (!f || f._fx) continue; const r = rOf(f); if (!r) continue; addS(r, q.supplier, q.basis === 'للطن' ? (N(f.tons) > 0 ? round2(q.price * N(f.tons)) : 0) : q.price); } } catch {}
   for (const o of R.operations) { if (!o._due) continue; if (o._fx) { fxTrips++; continue; } const r = rOf(o); if (!r) continue; r.trips++; if (o.supplier_price != null) addS(r, o.supplier, o.supplier_price); if (o.margin != null && o.supplier_price > 0) r.act.push(o.margin / o.supplier_price); }
   const tipsOf = (x) => { const t = []; const add = (level, text) => t.push({ level, text }); const decided = x.won + x.lost;
-    if (x.s_avg == null) { add('info', 'مفيش سعر مورد مسجل على الخط ده. اطلب عروض أسعار من الموردين عشان تعرف تكلفتك.'); return t; }
+    if (x.s_avg == null) { add('info', 'لا يوجد سعر مورد مسجَّل على هذا الخط. اطلب عروض أسعار من الموردين لتعرف تكلفتك.'); return t; }
     if (x.c_ref == null) { add('info', `مفيش سعر عميل مسجل على الخط ده. بمتوسط تكلفة المورد ${m0(x.s_avg)} يبقى سعر العميل المقترح ${m0(up50(x.s_avg * (1 + target)))} جنيه للشاحنة.`); return t; }
     if (x.exp_pct < 0) add('bad', `سعر العميل (${m0(x.c_ref)}) أقل من متوسط تكلفة المورد (${m0(x.s_avg)}). ارفع السعر لـ ${m0(up50(x.s_avg * (1 + target)))} جنيه على الأقل.`);
     else if (x.exp_pct < target - 1e-9) add('warn', `نسبة الربح ${p100(x.exp_pct)}% أقل من المستهدف ${tp}%. ارفع سعر العميل لـ ${m0(up50(x.s_avg * (1 + target)))} جنيه، أو اتفاوض مع الموردين على ${m0(down50(x.c_ref / (1 + target)))} جنيه.`);
     if (decided >= 3 && x.win_rate < 0.4 && x.exp_pct > target + 0.1) add('info', `بتكسب ${x.won} عرض من ${decided} بس، ونسبة الربح ${p100(x.exp_pct)}% عالية. جرّب تنزل السعر لـ ${m0(up50(x.s_avg * (1 + (x.exp_pct + target) / 2)))} جنيه.`);
     if (decided >= 3 && x.win_rate >= 0.8 && x.exp_pct >= 0 && x.exp_pct <= target + 0.05) add('info', `بتكسب ${x.won} عرض من ${decided} على الخط ده. السوق متقبل سعرك، جرّب ترفعه لـ ${m0(up50(x.c_ref * 1.05))} جنيه.`);
     if (x.act_pct != null && x.act_pct < target - 1e-9) add(x.act_pct < 0 ? 'bad' : 'warn', `النقلات المنفذة على الخط ربحها الفعلي ${p100(x.act_pct)}% أقل من المستهدف ${tp}%. راجع سعر المورد أو ارفع سعر العميل.`);
-    if (x.suppliers === 1) add('info', 'مورد واحد بس مسعّر الخط ده. اطلب عروض من موردين تانيين عشان تقارن.');
+    if (x.suppliers === 1) add('info', 'مورد واحد فقط سعّر هذا الخط. اطلب عروضًا من موردين آخرين للمقارنة.');
     else if (x.suppliers >= 2 && x.s_min > 0 && x.s_max / x.s_min >= 1.25) add('info', `فرق كبير بين أسعار الموردين (من ${m0(x.s_min)} إلى ${m0(x.s_max)} جنيه).` + (x.cheapest ? ` أرخص مورد: ${x.cheapest.name}.` : ''));
     if (!t.length) add('ok', `الخط ماشي كويس: نسبة الربح ${p100(x.exp_pct)}% فوق المستهدف ${tp}%.`);
     return t; };
