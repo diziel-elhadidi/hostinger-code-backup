@@ -61,9 +61,12 @@ check "ملفات site-preview خالية من العنوان القديم ال�
 check "بند 348: كود تأكيد أول جهاز للمالك (devices.js) موثّق" 1 "$([ "$(grep -c "بند 348 (الموانع" devices.js)" -ge 1 ] && echo 1 || echo 0)"
 check "بنود 124/140 (backupx.js) موثّقة" 1 "$([ "$(grep -c "بند 124 (الموانع" backupx.js)" -ge 1 ] && echo 1 || echo 0)"
 check "بنود 347/144/387 (nightly.js) موثّقة" 1 "$([ "$(grep -c "بند 347 (الموانع" nightly.js)" -ge 1 ] && echo 1 || echo 0)"
+check "بند 495: REVIEW_DOCS تضيف رخصة/سجل/تأمين لشاشة اعتماد الموظفين" 1 "$([ "$(grep -c "بند 495 (الموانع" driver.js)" -ge 1 ] && echo 1 || echo 0)"
+check "بند 384: فحص سجل/تأمين السواق في licgate.js (خلف docsgate.enforce)" 1 "$([ "$(grep -c "بند 384 (الموانع" licgate.js)" -ge 1 ] && echo 1 || echo 0)"
+check "بند 384/495: تتبع منطقي (patches/trace-384-495.js) عدّى" 1 "$(node patches/trace-384-495.js > /dev/null 2>&1 && echo 1 || echo 0)"
 
 echo "== node -c على كل الملفات المعدّلة/الجديدة =="
-for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js otp.js channels.js patches/trace-338-339-340-341.js caracct.js devices.js; do
+for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js otp.js channels.js patches/trace-338-339-340-341.js caracct.js devices.js driver.js drvgate.js licgate.js patches/trace-384-495.js; do
   if node -c "$f" >/dev/null 2>&1; then echo "  OK   node -c $f"; else echo "  FAIL node -c $f"; FAIL=1; fi
 done
 if bash -n ops-tools/deploy.sh >/dev/null 2>&1; then echo "  OK   bash -n ops-tools/deploy.sh"; else echo "  FAIL bash -n ops-tools/deploy.sh"; FAIL=1; fi
