@@ -33,7 +33,11 @@ function can(user, screen, action) {
   const act = String(action || 'view').toLowerCase();
   if (!user) return false;
   if (isOwner(user)) return true;                       // المالك: كل حاجة
-  if (String(user.role || '') === 'admin') return true;   // 2026-12-13: مدير النظام يشوف كل الأقسام (كان الشريط بيقول «مفيش قسم مسموح لحسابك لسه» لحساب أدمن مش مالك)
+  // 2026-12-17 (قرار محمد 157148290): الأدمن بيشوف الفلوس ويراجع، والكتابة عليها بالـcaps زي أي حد.
+  // القراءة مفتوحة له زي الأول؛ أفعال الكتابة على الكيانات المالية الستة محتاجة منحة صريحة.
+  const _isRead = act === 'view' || act === 'read' || act === 'list';
+  const _moneyWrite = !_isRead && require('./moneyroles').MONEY_ENTITIES.includes(String(screen || ''));
+  if (String(user.role || '') === 'admin' && !_moneyWrite) return true;   // 2026-12-13: مدير النظام يشوف كل الأقسام
   const un = String(user.username || '').toLowerCase();
   if (!un || !screen) return false;
   // CAPS_WIRED: الحكم من الدالة الواحدة (caps.can). perm_grant بقت قراءة/أثر بس.
