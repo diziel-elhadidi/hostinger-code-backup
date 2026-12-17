@@ -2,7 +2,10 @@
 // invoices.js — الفواتير والتحصيل وسقف الائتمان (نسخة أولى — تيست فقط).
 // ملف مستقل: جداوله الخاصة، ومش بيكتب في أي جدول تاني غير audit (سطر تدقيق).
 // التربيط: server.js ← /api/invoices/* .
-// مفيش أي إرسال للمصلحة (ETA): الحالة بتتسجل محليًا، والإرسال مقفول على ETA_MODE=live + مفاتيح موجودة، ومحدش بينداه.
+// بند 465 (2026-12-18): تجهيز كامل على وضع sandbox/dry-run — eta-invoice-service.js متربط فعليًا في مسار إصدار الفاتورة،
+// خلف إعداد eta_enabled (مقفول افتراضيًا false). طول ما eta_enabled=true، كل فاتورة بتتبنى وتتسجل في audit (eta_dry_run)
+// من غير أي إرسال فعلي. الإرسال الحي للمصلحة محتاج 3 أقفال مع بعض (eta_enabled + ETA_MODE=live + ETA_LIVE_SEND_CONFIRMED=true
+// + ETA_DRY_RUN=false) — وممنوع يتفعلوا قبل ما محمد يقول.
 
 const path = require('node:path');
 // 2026-12-17 (بند ٣): اتصال واحد للتطبيق كله. قبل كده الملف ده كان بيفتح اتصال SQLite تاني على نفس الملف،
@@ -10,6 +13,10 @@ const path = require('node:path');
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const D = require('./db');
 const db = D.db;   // الـPRAGMA (WAL / foreign_keys / busy_timeout) بيتظبط في db.js بنفس القيم.
+const ETA = require('./eta-invoice-service');   // بند 465: موديول نقي مستقل — إعدادات ETA_* كلها بتتقرا من settings.js، مفيش أي مفتاح مكتوب هنا
+// بند 465: تسجيل أسماء أسرار ETA في خزنة secrets.js (اسم وتصنيف بس — مفيش قيمة) عشان تظهر جاهزة في شاشة المالك
+// الحالية لخزنة الأسرار (secretsui.js، مش بتتعدّل هنا) أول ما المفاتيح الحقيقية توصل، من غير أي تعديل كود.
+try { const SEC = require('./secrets'); SEC.register('ETA_CLIENT_ID', { cls: 'داخلي', note: 'بند 465 — عميل OAuth لإرسال الفاتورة الإلكترونية (ETA)، وضع sandbox لحد ما توصل' }); SEC.register('ETA_CLIENT_SECRET', { cls: 'سري', note: 'بند 465 — سر OAuth لإرسال الفاتورة الإلكترونية (ETA)، وضع sandbox لحد ما توصل' }); } catch (e) {}
 
 const now = () => new Date().toISOString();
 const r2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
@@ -85,6 +92,10 @@ try {
   const _cols = db.prepare("PRAGMA table_info(invoices)").all().map((c) => c.name);
   if (!_cols.includes('service_code')) db.exec('ALTER TABLE invoices ADD COLUMN service_code TEXT');
   if (!_cols.includes('vat_base')) db.exec('ALTER TABLE invoices ADD COLUMN vat_base TEXT');
+  // بند 465 (فاتورة إلكترونية ETA — وضع sandbox/dry-run): أعمدة تتبّع بس، مفيش تعديل على eta_status الموجود أصلاً
+  if (!_cols.includes('eta_submission_id')) db.exec('ALTER TABLE invoices ADD COLUMN eta_submission_id TEXT');
+  if (!_cols.includes('eta_document_hash')) db.exec('ALTER TABLE invoices ADD COLUMN eta_document_hash TEXT');
+  if (!_cols.includes('eta_dry_run_at')) db.exec('ALTER TABLE invoices ADD COLUMN eta_dry_run_at TEXT');
 } catch (e) { console.error('invoices migrate:', e.message); }
 
 const CREDIT_WARN = 0.7;
@@ -118,6 +129,117 @@ function audit(user, action, code, detail) {
   // 2026-12-17 (ملاحظة #٦): التدقيق جزء من العملية المالية. لو فشل، الكتابة ما تتمش (كان بيبلع الخطأ ويكمّل).
   db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)')
     .run(now(), user || 'system', action, 'invoices', code, JSON.stringify(detail || {}), null);
+}
+
+// ========================================================================
+// بند 465 — الفاتورة الإلكترونية (ETA): تجهيز كامل على وضع Sandbox/dry-run.
+// ممنوع أي إرسال حقيقي للمصلحة قبل ما محمد يقول (راجع eta-invoice-service.js لتفاصيل off/sandbox/live).
+//
+// القفل متعدد الطبقات (دفاع في العمق — ولا طبقة فيهم بتثق في التانية):
+//   1) eta_enabled (إعداد، مقفول افتراضيًا false): المفتاح الرئيسي. لو false: ولا بناء ولا تسجيل، مفيش أي أثر خالص.
+//   2) ETA_DRY_RUN (إعداد، افتراضيًا true إلا لو اتسجل false صراحة): طول ما true، أي استدعاء بيتحول لوضع sandbox
+//      إجباريًا (بناء + تحقق من غير شبكة) مهما كانت قيمة ETA_MODE المسجّلة.
+//   3) ETA_LIVE_SEND_CONFIRMED (إعداد، مقفول افتراضيًا false، للمالك وحده): لازم يتفعّل صراحة هو كمان، بالإضافة
+//      لـ ETA_MODE=live و ETA_DRY_RUN=false، قبل ما أي طلب فعلي يوصل لباب eta-invoice-service.js الحي.
+// الثلاثة كلهم لازم يتظبطوا صراحة عشان أي إرسال حقيقي يحصل — غياب واحد منهم كافي إنه يرجع الوضع sandbox تلقائيًا.
+// ========================================================================
+function etaSettings(s) {
+  const raw = s || settings();
+  return {
+    eta_enabled: raw.eta_enabled === true,
+    mode: String(raw.ETA_MODE || 'off').toLowerCase(),
+    dryRun: raw.ETA_DRY_RUN !== false,            // الافتراضي dry-run=true؛ لازم false صريحة عشان يتعطّل
+    liveConfirmed: raw.ETA_LIVE_SEND_CONFIRMED === true,
+  };
+}
+
+// نوع المشتري لـ ETA: B شركة/مقاول، P فرد. من parties.tax_class لو موجود، وإلا B افتراضيًا (زي buildInvoice الأصلي).
+function etaBuyerFromParty(party, inv) {
+  const taxClass = String((party && party.tax_class) || '').trim();
+  const type = taxClass === 'فرد' ? 'P' : 'B';
+  const id = party && party.tax_no ? String(party.tax_no) : undefined;
+  return { type, id, name: (party && party.name) || inv.party_name || undefined };
+}
+
+// توزيع الضريبة على البنود حسب وعاء الفاتورة (vat_base) المحفوظ وقت الإصدار — نفس منطق الطباعة بالظبط،
+// عشان مجموع ضريبة مستند ETA يطابق invoices.vat_amount دايمًا (تحقق ذاتي في trace-465).
+function etaLinesFromInvoiceLines(lines, inv) {
+  const base = String(inv.vat_base || '').trim().toLowerCase();
+  const rate = N(inv.vat_rate);
+  return (lines || []).map((l, idx) => {
+    const hasQty = l.qty != null && N(l.qty) > 0;
+    const quantity = hasQty ? N(l.qty) : 1;
+    const unitPrice = hasQty ? N(l.unit_price) : N(l.line_total);
+    const isCommissionLine = base === 'commission' && /عمولة ديزل/.test(String(l.description || ''));
+    const lineTaxRate = (base === 'total') ? rate : (isCommissionLine ? rate : 0);
+    return {
+      description: String(l.description || '').slice(0, 500),
+      itemType: 'EGS',   // خدمة (نقل بري) — مفيش كتالوج أصناف منفصل في النظام حاليًا
+      itemCode: 'DZL-' + String(inv.service_code || 'FRT').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20) || 'DZL-FRT',
+      unitType: 'EA',
+      quantity,
+      unitPrice,
+      taxRate: lineTaxRate,
+      taxType: 'T1',
+    };
+  });
+}
+
+function buildEtaDocument(inv, lines, party, s) {
+  const seller = {
+    trn: s.ETA_SELLER_TRN || '',
+    name: s.ETA_SELLER_NAME || s.company_name || '',
+    branchId: s.ETA_SELLER_BRANCH_ID || '0',
+    activityCode: s.ETA_ACTIVITY_CODE || '',
+    address: (s.ETA_SELLER_ADDRESS && typeof s.ETA_SELLER_ADDRESS === 'object') ? s.ETA_SELLER_ADDRESS : {},
+  };
+  return ETA.buildInvoice({
+    internalId: inv.invoice_no,
+    issuedAt: inv.issue_date,
+    seller,
+    buyer: etaBuyerFromParty(party, inv),
+    lines: etaLinesFromInvoiceLines(lines, inv),
+    currency: inv.currency || 'EGP',
+  });
+}
+
+// بند 465: نداء مرّة واحدة بعد ما الفاتورة تتسجل (D.tx خلصت) — غير متزامن ومتسامح مع الفشل (best-effort):
+// أي خطأ هنا (مفتاح ناقص، بيانات بائع ناقصة...) يتسجل في audit ومايوقفش ولا يرجّع إصدار الفاتورة نفسها.
+async function etaProcessInvoice(invNo) {
+  const es = etaSettings();
+  if (!es.eta_enabled) return { skipped: true, reason: 'eta_enabled=false' };   // القفل الرئيسي: مقفول = مفيش أي أثر خالص
+  try {
+    const s = settings();
+    const inv = db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(invNo);
+    if (!inv) return { skipped: true, reason: 'invoice_not_found' };
+    if (String(inv.status || '') === 'ملغاة') return { skipped: true, reason: 'invoice_cancelled' };   // دفاعي: فاتورة ملغاة ما تتبعتش
+    const lines = db.prepare('SELECT * FROM invoice_lines WHERE invoice_no=? ORDER BY line_no').all(invNo);
+    const party = inv.party_code ? db.prepare('SELECT * FROM parties WHERE code=?').get(inv.party_code) : null;
+
+    const wantsLive = es.mode === 'live';
+    const canGoLive = wantsLive && es.liveConfirmed && !es.dryRun;   // الطبقات التلاتة لازم تتظبط مع بعض — غياب واحدة = sandbox
+    const effectiveMode = canGoLive ? 'live' : 'sandbox';   // dry-run = sandbox دايمًا: بناء + تحقق من غير شبكة (مضمون في الموديول نفسه)
+
+    const document = buildEtaDocument(inv, lines, party, s);
+    const service = ETA.createService(Object.assign({}, s, { ETA_MODE: effectiveMode }), {
+      log: (ev, data) => audit('system', ev, invNo, data),
+    });
+    const result = await service.submit(document);
+    const status = canGoLive ? 'submitted' : 'dry_run';
+    const submissionId = result.submissionId || (result.acceptedDocuments && result.acceptedDocuments[0] && result.acceptedDocuments[0].uuid) || null;
+    db.prepare('UPDATE invoices SET eta_status=?, eta_submission_id=?, eta_document_hash=?, eta_dry_run_at=? WHERE invoice_no=?')
+      .run(status, submissionId, result.documentHash || null, canGoLive ? null : now(), invNo);
+    audit('system', canGoLive ? 'eta_submit' : 'eta_dry_run', invNo, {
+      mode: effectiveMode,
+      live_gate: { wantsLive, dryRun: es.dryRun, liveConfirmed: es.liveConfirmed, canGoLive },
+      result,
+      document_preview: { internalId: document.internalId, totalAmount: document.totalAmount, taxTotals: document.taxTotals, lines: document.invoiceLines.length },
+    });
+    return Object.assign({ dryRun: !canGoLive }, result);
+  } catch (err) {
+    try { audit('system', 'eta_error', invNo, { message: (err && err.message) || String(err), code: (err && err.code) || null }); } catch (e2) {}
+    return { error: true, message: (err && err.message) || String(err) };
+  }
 }
 
 // ---------- قراءة النقلة المحسوبة ----------
@@ -280,6 +402,9 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     }
     audit(user, 'invoice_issue', invNo, { op_code: opCode, total, service_code: serviceCode, vat_base: vatBase });
   }, 'immediate');
+  // بند 465: خطوة ETA بعد ما الفاتورة اتسجلت وخلصت المعاملة (D.tx) — غير متزامنة ومتسامحة مع الفشل،
+  // ما بتأخرش ولا بتأثر على رجوع الفاتورة نفسها (raw promise rejection ما توصلش هنا أصلاً: etaProcessInvoice بيمسك كل خطأ جواه).
+  try { etaProcessInvoice(invNo).catch(() => {}); } catch (e) {}
   return { invoice_no: invNo, credit: cr };
 }
 
@@ -515,13 +640,24 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
   if (p[1] === 'eta' && p[2] === 'status' && method === 'GET') {
     if (!canSee(u)) throw forbid('حالة الفاتورة الإلكترونية للإدارة بس');
     const s = settings();
+    const es = etaSettings(s);
+    const liveReady = es.mode === 'live' && es.liveConfirmed && !es.dryRun;
     send(res, 200, {
-      mode: s.ETA_MODE || 'sandbox',
+      eta_enabled: es.eta_enabled,
+      mode: es.mode,
+      dry_run: es.dryRun,
+      live_send_confirmed: es.liveConfirmed,
+      effective: !es.eta_enabled ? 'off (eta_enabled=false)' : (liveReady ? 'live' : 'sandbox/dry-run'),
       client_id_present: !!(s.ETA_CLIENT_ID && String(s.ETA_CLIENT_ID).trim()),
       client_secret_present: !!(s.ETA_CLIENT_SECRET && String(s.ETA_CLIENT_SECRET).trim()),
+      seller_trn_present: !!(s.ETA_SELLER_TRN && String(s.ETA_SELLER_TRN).trim()),
       signing_enabled: s.ETA_SIGNING_ENABLED === true,
       submissions: db.prepare('SELECT eta_status, COUNT(*) n FROM invoices GROUP BY eta_status').all(),
-      note: 'مفيش أي إرسال للمصلحة من النسخة دي — الإرسال مقفول على ETA_MODE=live + مفاتيح موجودة، ومحدش بينداه.'
+      note: liveReady
+        ? 'الإرسال الحي للمصلحة مفعّل (eta_enabled + ETA_MODE=live + ETA_LIVE_SEND_CONFIRMED + ETA_DRY_RUN=false).'
+        : (es.eta_enabled
+          ? 'بند 465 (وضع sandbox): بيبني ويتحقق من كل فاتورة ويسجلها في audit (eta_dry_run) من غير أي إرسال فعلي للمصلحة — مفيش شبكة خالص في الوضع ده.'
+          : 'ETA معطل بالكامل (eta_enabled=false) — مفيش أي بناء ولا تسجيل.'),
     });
     return true;
   }

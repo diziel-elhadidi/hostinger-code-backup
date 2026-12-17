@@ -2467,7 +2467,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   if (p[0] === 'settings' && method === 'PUT') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid(); if (u.role === 'admin') ITG('settings'); const b = await readBody(req);
     {   // 2026-12-14: مفيش 200 كدّاب — أي مفتاح مش معروف بيترفض باسمه، ومفيش صف تدقيق ولا رد «نجح» من غير تغيير فعلي
-      const KNOWN = ['vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','account_password','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','docs_gate_enforce','owner_gate_enforce','price_confirm_enforce','data_confirm_enforce','brand_name','emergency_whatsapp','sos_phone','google_client_id','require_2fa','dead_email_domains','lists','fine_base_mode','sos_escalate1_seconds','sos_escalate2_seconds','casual_leave_cap','otp_breakglass_until'];   // بند 340 (الموانع): مفتاح طوارئ مؤقت وقت عطل البريد — بديل آمن عن تعطيل staff_login_otp للأبد
+      const KNOWN = ['vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','account_password','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','docs_gate_enforce','owner_gate_enforce','price_confirm_enforce','data_confirm_enforce','brand_name','emergency_whatsapp','sos_phone','google_client_id','require_2fa','dead_email_domains','lists','fine_base_mode','sos_escalate1_seconds','sos_escalate2_seconds','casual_leave_cap','otp_breakglass_until','eta_enabled','ETA_MODE','ETA_DRY_RUN','ETA_LIVE_SEND_CONFIRMED','ETA_SELLER_TRN','ETA_SELLER_NAME','ETA_SELLER_BRANCH_ID','ETA_ACTIVITY_CODE','ETA_SELLER_ADDRESS'];   // بند 340 (الموانع): مفتاح طوارئ مؤقت وقت عطل البريد — بديل آمن عن تعطيل staff_login_otp للأبد ؛ بند 465 (فاتورة إلكترونية ETA، وضع sandbox): مفاتيح الإعداد فقط — مفيش سر مكتوب هنا، الأسرار (ETA_CLIENT_ID/SECRET) من خزنة secrets.js
       const unknown = Object.keys(b || {}).filter((k) => !KNOWN.includes(k));
       if (unknown.length) { try { D.audit(u.username, 'settings_unknown_key', 'settings', unknown.slice(0, 5).join(','), { keys: unknown }); } catch (e) {} throw bad('مفتاح إعداد غير معروف: ' + unknown.slice(0, 5).join('، ') + ' — مفيش أي حاجة اتغيرت.'); }
       var _beforeSnap = JSON.stringify(D.getSettings());
@@ -2544,6 +2544,35 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
       // 2026-12-14: شرائح الوزن كائنات (اسم + طن) مش نصوص — بتتحفظ زي ما هي بعد التحقق
       if (Array.isArray(b.lists.weight_ranges)) { const wr = b.lists.weight_ranges.map(x => ({ label: String((x && x.label) || '').trim(), tons: Number(x && x.tons) })).filter(x => x.label && isFinite(x.tons) && x.tons > 0).sort((x, y) => x.tons - y.tons); if (wr.length) cur.weight_ranges = wr; }
       D.setSetting('lists', cur); }
+    // بند 465 (الفاتورة الإلكترونية ETA — وضع sandbox): المفتاح الرئيسي + مفتاحا الإرسال الحي للمالك وحده (قرار مالي/قانوني بحت).
+    // eta_enabled مقفول افتراضيًا (false). الإرسال الحي مش بيحصل إلا لو: ETA_MODE=live + ETA_LIVE_SEND_CONFIRMED=true + ETA_DRY_RUN=false مع بعض —
+    // وده دفاع على مستوى الكود (eta-invoice-service.js + invoices.js)، مش بس على مستوى الإعداد.
+    for (const k of ['eta_enabled', 'ETA_DRY_RUN', 'ETA_LIVE_SEND_CONFIRMED']) {
+      if (k in b) {
+        if (!require('./itperms').isOwner(u)) { try { D.audit(u.username, 'eta_switch_denied', 'settings', k, { role: u.role }); } catch (e) {} throw forbid('مفاتيح الفاتورة الإلكترونية (ETA) للمالك فقط: ' + k); }
+        const v = b[k] === true || b[k] === 1 || b[k] === '1';
+        D.setSetting(k, v);
+        D.audit(u.username, 'eta_setting', 'settings', k, { value: v });
+      }
+    }
+    if ('ETA_MODE' in b) {
+      if (!require('./itperms').isOwner(u)) { try { D.audit(u.username, 'eta_switch_denied', 'settings', 'ETA_MODE', { role: u.role }); } catch (e) {} throw forbid('وضع الفاتورة الإلكترونية (ETA) للمالك فقط'); }
+      const mv = String(b.ETA_MODE || 'off').toLowerCase();
+      if (!['off', 'sandbox', 'live'].includes(mv)) throw bad('وضع ETA لازم يكون off أو sandbox أو live');
+      D.setSetting('ETA_MODE', mv);
+      D.audit(u.username, 'eta_setting', 'settings', 'ETA_MODE', { value: mv });
+    }
+    if ('ETA_SELLER_TRN' in b) { if (u.role !== 'admin' && !require('./itperms').isOwner(u)) throw forbid('رقم التسجيل الضريبي لإرسال ETA للإدارة فقط'); const tx = String(b.ETA_SELLER_TRN || '').replace(/[-\s]/g, ''); if (tx && !/^\d{9}$/.test(tx)) throw bad('رقم تسجيل البائع لـ ETA: لازم يكون 9 أرقام'); D.setSetting('ETA_SELLER_TRN', tx); }
+    if ('ETA_SELLER_NAME' in b) { if (u.role !== 'admin' && !require('./itperms').isOwner(u)) throw forbid('اسم البائع لإرسال ETA للإدارة فقط'); D.setSetting('ETA_SELLER_NAME', String(b.ETA_SELLER_NAME || '').trim().slice(0, 200)); }
+    if ('ETA_SELLER_BRANCH_ID' in b) { if (u.role !== 'admin' && !require('./itperms').isOwner(u)) throw forbid('كود الفرع لإرسال ETA للإدارة فقط'); D.setSetting('ETA_SELLER_BRANCH_ID', String(b.ETA_SELLER_BRANCH_ID || '0').trim().slice(0, 20)); }
+    if ('ETA_ACTIVITY_CODE' in b) { if (u.role !== 'admin' && !require('./itperms').isOwner(u)) throw forbid('كود النشاط لإرسال ETA للإدارة فقط'); const ac = String(b.ETA_ACTIVITY_CODE || '').replace(/\D/g, '').slice(0, 10); D.setSetting('ETA_ACTIVITY_CODE', ac); }
+    if ('ETA_SELLER_ADDRESS' in b) {
+      if (u.role !== 'admin' && !require('./itperms').isOwner(u)) throw forbid('عنوان البائع لإرسال ETA للإدارة فقط');
+      const src = (b.ETA_SELLER_ADDRESS && typeof b.ETA_SELLER_ADDRESS === 'object') ? b.ETA_SELLER_ADDRESS : {};
+      const addr = {};
+      for (const k of ['governate', 'regionCity', 'street', 'buildingNumber']) if (src[k] != null) addr[k] = String(src[k]).trim().slice(0, 120);
+      D.setSetting('ETA_SELLER_ADDRESS', addr);
+    }
     { const _afterSnap = JSON.stringify(D.getSettings()); if (_afterSnap === _beforeSnap) return send(res, 200, { ok: true, changed: false, note: 'مفيش أي إعداد اتغير — مفيش حاجة اتحفظت.' }); }
     D.audit(u.username, 'settings', 'settings', '', b); return send(res, 200, { ok: true, changed: true });
   }
