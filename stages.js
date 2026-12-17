@@ -81,7 +81,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     return send(res, 200, { ok: true, status: to || o.status, stages: view(o.code) }), true; }
   if (p[0] === 'op-stages' && p[1] && method === 'GET') { const code = decodeURIComponent(p[1]); const o = D.db.prepare('SELECT code, driver, status FROM operations WHERE code=?' + D.noTest('operations')).get(code); if (!o) throw nf('الرحلة غير موجودة');
     if (!(u && (OFFICE.includes(u.role) || u.role === 'accountant' || (driverOf(u) && driverOf(u) === o.driver)))) throw forbid('غير مسموح');
-    return send(res, 200, { code, names: NAMES, names_i18n: Object.fromEntries(Object.entries(NAMES).map(([k, v]) => [k, require('./i18n').statePair(v)])), client_stages: CLIENT_STAGES, driver_stages: DRIVER_STAGES, current: stageNoOf(o), stages: view(code) }), true; }
+    return send(res, 200, { code, names: NAMES, names_i18n: Object.fromEntries(Object.entries(NAMES).map(([k, v]) => [k, require('./i18n').statePair(v)])), client_stages: CLIENT_STAGES, driver_stages: DRIVER_STAGES, current: stageNoOf(o), stages: view(code), overrun: overrun(code), sla: slaMap() }), true; }
   if (p[0] === 'op-stages' && p[1] === undefined && method === 'POST') {   // الأوبريشن/الأدمن: معاينة (٢) أو تسجيل/تصحيح بأثر رجعي بسبب مكتوب
     if (!(u && OFFICE.includes(u.role))) throw forbid('غير مسموح: لا تملك صلاحية تعديل هذه المرحلة.'); const b = await readBody(req, 4000); const st = +b.stage; if (!OFFICE_STAGES.includes(st)) throw bad('مرحلة غير صالحة');
     const o = D.db.prepare('SELECT code,status FROM operations WHERE code=?' + D.noTest('operations')).get(String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
@@ -91,5 +91,16 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); }
     D.tx(() => rec(o.code, st, { user: u.username, role: u.role, event_at: at, reason: why || null })); D.bump(); return send(res, 200, { ok: true, stages: view(o.code) }), true; }
   return false; }
-module.exports = { route, rec, has, view, backfill, ensureAssigned, stageNoOf, NAMES, NUM, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
+// 368 (١٨ ديسمبر): مسؤول ومدة لكل مرحلة + تنبيه تجاوز — المدد والمسؤولين إعداد في settings.stage_sla
+// الشكل: { "8": { "minutes": 120, "owner": "carrier", "name": "تم التحميل" }, ... }
+function slaMap() { try { const r = D.db.prepare("SELECT v FROM settings WHERE k='stage_sla'").get(); const o = r && r.v ? JSON.parse(r.v) : null; return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+function overrun(code) {
+  try {
+    const SC = require('./stageclock');
+    const ev = D.db.prepare('SELECT op, stage, event_at AS at FROM op_stage_events WHERE op=? AND void=0 ORDER BY event_at').all(String(code || ''));
+    const cur = SC.latestByOp(ev).get(String(code)); if (!cur) return null;
+    return SC.evaluate(cur, slaMap(), Date.now());
+  } catch (e) { return null; }
+}
+module.exports = { route, rec, has, view, backfill, ensureAssigned, stageNoOf, overrun, slaMap, NAMES, NUM, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
 try { const n = module.exports.backfill(); if (n) console.log('stages backfill', n); } catch (e) { console.error('stages backfill', e.message); }
