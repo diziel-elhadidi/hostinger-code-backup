@@ -843,8 +843,12 @@ async function route(ctx) {
       if (phone && !/^\+?[0-9]{7,15}$/.test(phone)) throw bad('اكتب رقم موبايل صحيح');
       const email = cl(b.email, 120);
       if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad('الإيميل غير صحيح');
-      D.db.prepare('UPDATE users SET name=COALESCE(NULLIF(?,\'\'),name), phone=?, email=? WHERE id=?').run(name, phone || null, email || null, u.id);
-      D.db.prepare('UPDATE parties SET address=?, contact=?, updated_at=? WHERE code=?').run(cl(b.address, 300) || null, cl(b.contact, 80) || null, D.now(), mx.p.code);
+      // الحقل اللي مش مبعوت (أو null) بيفضل زي ما هو. المبعوت فاضي "" بيتمسح، والاسم الفاضي بيتساب زي الأول.
+      const has = (k) => b[k] != null;
+      const write = (table, sets, key, val) => { const cols = Object.keys(sets); if (cols.length) D.db.prepare('UPDATE ' + table + ' SET ' + cols.map((c) => c + '=?').join(', ') + ' WHERE ' + key + '=?').run(...cols.map((c) => sets[c]), val); };
+      write('users', { ...(name ? { name } : {}), ...(has('phone') ? { phone: phone || null } : {}), ...(has('email') ? { email: email || null } : {}) }, 'id', u.id);
+      const ps = { ...(has('address') ? { address: cl(b.address, 300) || null } : {}), ...(has('contact') ? { contact: cl(b.contact, 80) || null } : {}) };
+      if (Object.keys(ps).length) write('parties', { ...ps, updated_at: D.now() }, 'code', mx.p.code);
       D.bump(); D.audit(u.username, 'portal_profile_update', 'parties', mx.p.code, { name: !!name, phone: !!phone, email: !!email, address: !!cl(b.address, 300) });
       return send(res, 200, { ok: true }), true;
     }
