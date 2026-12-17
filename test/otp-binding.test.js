@@ -26,7 +26,7 @@ const ok = (c, m, got) => { console.log((c ? '✓ ' : '✗ ') + m + (c ? '' : ' 
   D.db.prepare("UPDATE parties SET status='نشط' WHERE code=?").run(party);
   const ids = { client: mk('qa-otp-client', 'portal', party), staff: mk('qa-otp-sales', 'sales', null), admin: mk('qa-otp-admin', 'admin', null) };
   const row = (id) => D.db.prepare('SELECT * FROM login_otp WHERE user_id=?').get(id);
-  const reset = () => D.db.prepare('DELETE FROM login_otp WHERE user_id>0').run();
+  const reset = () => { D.db.prepare('DELETE FROM login_otp WHERE user_id>0').run(); for (const x of D.db.prepare('SELECT id FROM users').all()) require('../rate').clear('otpsend|' + x.id); };   // حد ٥/ساعة له اختبار لوحده
   const start = async (dev, un) => { reset(); code = ''; return dev('/api/login', { username: un, password: pw }); };
   const finish = (dev, un, otp, drop) => dev('/api/login', { username: un, password: pw, otp }, drop);
 
