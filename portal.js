@@ -91,6 +91,9 @@ try { if (!D.db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name ==
 // منفصل عن pricing_state (حالة بلا وقت/هوية). بتتسجل أوتوماتيك وقت ما العميل يختار pricing_state='accepted'
 // من بوابته (نفس حركته الحالية، مفيش شاشة جديدة) — سطر PUT الطلب تحت في نفس الملف.
 try { for (const c of ['price_confirmed_at TEXT', 'price_confirmed_by TEXT']) { const name = c.split(' ')[0]; if (!D.db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === name)) D.db.exec('ALTER TABLE offers ADD COLUMN ' + c); } } catch (e) {}
+// بند 408 (الموانع — شرط ثابت): مفيش طلب يتسعّر من غير ما العميل يأكّد بيانات الطلب نفسها (مكان/نوع بضاعة/وزن/عربية..)
+// قبل ما الستاف يبدأ يسعّر. data_confirmed_at/by منفصلين عن price_confirmed_* (دول على السعر النهائي، بند 168).
+try { for (const c of ['data_confirmed_at TEXT', 'data_confirmed_by TEXT']) { const name = c.split(' ')[0]; if (!D.db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === name)) D.db.exec('ALTER TABLE offers ADD COLUMN ' + c); } } catch (e) {}
 try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_contracts (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, kind TEXT NOT NULL, trucks_count INTEGER, truck_type TEXT, duration TEXT, from_place TEXT, to_place TEXT, cargo TEXT, quantities TEXT, company TEXT, notes TEXT, status TEXT NOT NULL, price REAL, price_cur TEXT, price_note TEXT, price_by TEXT, price_at TEXT, created_at TEXT NOT NULL)").run(); } catch (e) {}
 const contractsOf = (code) => { try { return D.db.prepare('SELECT * FROM client_contracts WHERE party_code=? ORDER BY id DESC LIMIT 60').all(String(code)); } catch (e) { return []; } };
 // 2026-12-07 (قرار محمد 71584180): وسائل التواصل بتاعة العميل + توثيق الحساب
@@ -1612,6 +1615,16 @@ async function route(ctx) {
         D.tx(() => { D.update('offers', cur.code, out, u.username); D.audit(u.username, 'client_request_edit', 'offers', cur.code, { fields: keys.slice(0, 30) }); });
         try { const NT3 = require('./notify'); NT3.safe(() => NT3.notify(NT3.staff(M.MANAGERS), { title: 'العميل عدّل طلبه', body: `${party.name}: ${out.from_place || cur.from_place} ← ${out.to_place || cur.to_place} — تعديل: ${keys.slice(0, 6).join('، ')}. راجعه من جديد.`, url: '/staff/#/offers', tag: 'edit-' + cur.code })); } catch (e) {}
         D.bump(); return send(res, 200, { ok: true, code: cur.code, changed: keys }), true;
+      }
+      // بند 408 (الموانع — شرط ثابت): العميل يأكّد بيانات الطلب نفسه (مش السعر) قبل ما الستاف يبدأ يسعّر.
+      // متاح طول ما الطلب لسه قبل التسعير (زي شرط تعديل الطلب PUT فوق)، وبيتسجل في data_confirmed_at/by.
+      if (method === 'POST' && p[1] === 'requests' && p[2] && p[3] === 'confirm-data' && !p[4] && kind === 'client') {
+        if (!x.perms.request) throw forbid('حسابك مالوش صلاحية على الطلبات. كلّم الشخص المفوَّض في مؤسستك.');
+        const cur = D.getRow('offers', String(p[2])); if (!cur || String(cur.client || '').toUpperCase() !== String(party.code).toUpperCase()) throw nf('الطلب غير موجود');
+        if (!['جديد', 'ناقص بيانات', 'قيد التسعير'].includes(String(cur.status || '').trim()) || isPriced(cur)) throw bad('الطلب ده اتسعّر خلاص أو خرج من مرحلة تأكيد البيانات.');
+        D.tx(() => { D.update('offers', cur.code, { data_confirmed_at: D.now(), data_confirmed_by: (u.name || u.username) + ' (' + party.name + ')' }, u.username); D.audit(u.username, 'client_data_confirm', 'offers', cur.code, {}); });
+        try { const NT5 = require('./notify'); NT5.safe(() => NT5.notify(NT5.staff(M.MANAGERS.concat(['sales'])), { title: 'العميل أكّد بيانات طلبه', body: `${party.name} راجع وأكّد بيانات الطلب ${cur.code} — جاهز للتسعير.`, url: '/staff/#/offers/' + cur.code, tag: 'dataconfirm-' + cur.code })); } catch (e) {}
+        D.bump(); return send(res, 200, { ok: true, code: cur.code, data_confirmed: true }), true;
       }
       // بند 168 (متطلب مستشار ٤ — الموانع): العميل يأكّد كتابةً السعر النهائي بالظبط، ويتسجل وقت التأكيد
       // وهوية من أكّد، منفصل عن pricing_state (كان بلا وقت/هوية) ومنفصل عن offers-accept.js (قبول داخلي
