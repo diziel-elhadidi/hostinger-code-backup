@@ -194,7 +194,8 @@ async function route(ctx) {
   }
   // 2026-12-14 (طلب محمد عبر main): مسافة الطريق بين مكاني النقلة.
   // الترتيب: مسافة مسجّلة على النقلة → جدول مسافات الطرق → محرك التوجيه (OSRM).
-  // لو المحرك رجّع تقدير خط مستقيم مش مسافة طريق، بنرفض: المسافة ما بتتخمّنش صامتة.
+  // بند 85 (2026-12-17): لو المحرك رجّع خط مستقيم، بنقبل ونسجّل distance_kind=straight — المسافة معلومة مش شرط.
+  // الرفض بقى للمحرك اللي مش راجع أي مسافة خالص.
   if (method === 'POST' && p[1] === 'road-distance') {
     if (!canWrite(u)) throw forbid('حساب المسافة للتشغيل والإدارة');
     const code = String(body.op || '').trim();
@@ -212,14 +213,15 @@ async function route(ctx) {
     const pa = D.db.prepare('SELECT lat,lng,name FROM places WHERE code=?').get(a), pb = D.db.prepare('SELECT lat,lng,name FROM places WHERE code=?').get(b);
     if (!pa || !pb || pa.lat == null || pb.lat == null) throw bad('المكانين لازم يكون لهم إحداثيات على الخريطة');
     const g = await require('./geo').roadKm(+pa.lat, +pa.lng, +pb.lat, +pb.lng);
-    if (!g || g.kind !== 'road') throw bad('محرك التوجيه مش راجع مسافة طريق للنقطتين دلوقتي. سجّل المسافة يدويًا — مش هتتحسب بالخط المستقيم.');
+    if (!g || !(+g.km > 0)) throw bad('محرك التوجيه مش راجع مسافة للنقطتين دلوقتي. سجّل المسافة يدويًا.');   // بند 85: الخط المستقيم مقبول
+    const KIND = (g.kind === 'road') ? 'road' : 'straight';
     D.tx(() => {
       D.db.prepare('INSERT INTO place_distances(a_code,b_code,km,source,computed_at) VALUES(?,?,?,?,?) ON CONFLICT(a_code,b_code) DO UPDATE SET km=excluded.km, source=excluded.source, computed_at=excluded.computed_at').run(a, b, +g.km, 'osrm', D.now());
-      D.db.prepare('UPDATE operations SET distance_km=?, updated_at=? WHERE code=?').run(+g.km, D.now(), code);
-      D.audit(u.username, 'op_distance_road', 'operations', code, { km: +g.km, from: a, to: b });
+      D.db.prepare('UPDATE operations SET distance_km=?, distance_kind=?, updated_at=? WHERE code=?').run(+g.km, KIND, D.now(), code);   // بند 85: النوع بيتسجل
+      D.audit(u.username, 'op_distance_' + KIND, 'operations', code, { km: +g.km, kind: KIND, from: a, to: b });
     });
     D.bump();
-    return send(res, 200, { ok: true, km: +g.km, source: 'road' }), true;
+    return send(res, 200, { ok: true, km: +g.km, source: KIND, straight: KIND === 'straight' }), true;
   }
   if (method === 'POST' && !p[1]) {   // إضافة مكان
     if (!canWrite(u)) throw forbid('إضافة الأماكن للتشغيل والإدارة');

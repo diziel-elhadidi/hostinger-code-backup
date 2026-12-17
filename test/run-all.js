@@ -16,11 +16,12 @@ try {
   const tok = fs.readFileSync(path.join(dir, '..', '.testgate-token'), 'utf8').trim();
   if (tok) GATE_ENV = { DZ_TEST_GATE_COOKIE: 'dzgate=' + crypto.createHmac('sha256', tok).update('diziel-test-gate-v1').digest('hex') };
 } catch (e) { console.log('GATE_COOKIE: مش متاح (' + ((e && e.message) || e) + ')'); }
+// 2026-12-17 (أمر main): أي سيرفر يشغله الهارنس بيتشغّل بـDZ_STAGING_NO_JOBS=1 — جوب النسخ ممنوع يشتغل جوه الاختبارات.
 let bad = 0; const rows = [];
 for (const f of files) {
   // كل اختبار ياخد DATA_DIR تدريب لوحده (restore-drill-<اسم> + .drill) وبيتمسح بعده
   const dd = path.join(DRILL_ROOT, 'restore-drill-t' + Math.random().toString(36).slice(2, 8)); fs.mkdirSync(dd, { recursive: true }); fs.writeFileSync(path.join(dd, '.drill'), '');
-  const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, GATE_ENV, { DATA_DIR: dd }) });
+  const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, GATE_ENV, { DATA_DIR: dd, DZ_STAGING_NO_JOBS: '1' }) });
   try { fs.rmSync(dd, { recursive: true, force: true }); } catch (e) {}
   const out = (r.stdout || '') + (r.stderr || '');
   const pass = (out.match(/✓/g) || []).length; const fail = (out.match(/✗/g) || []).length;
