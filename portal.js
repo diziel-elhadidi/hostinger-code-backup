@@ -927,7 +927,7 @@ async function route(ctx) {
           .run(u.id, u.username, x.p.code, 'بانتظار التنفيذ', note, now, 'app', (u.phone || u.email) ? AD.mask(u.phone || u.email) : x.p.code, due, now).lastInsertRowid);   // 2026-12-15 (main): مفيش موبايل/إيميل → كود الطرف عشان الدعم يعرف صاحب الطلب
       }
       require('./authtok').endSessions(u.id);   // تسجيل خروج — الحساب نفسه لسه شغال
-      require('./fcm').remove(u.id);   // ومعاه توكنات الإشعارات: التطبيق مش هيقدر يشيلها بعد ما الجلسة اتلغت
+      AD.dropPush(u.id);   // ومعاه توكنات الموبايل واشتراكات المتصفح: مفيش جلسة تقدر تشيلهم بعد كده
       try {
         require('./actionlog').log({
           action: 'account_delete_request', entity: 'users', entity_id: String(u.id),

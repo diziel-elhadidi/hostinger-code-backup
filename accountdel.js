@@ -114,7 +114,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     const id = Number(D.db.prepare('INSERT INTO account_delete_requests(user_id,username,party,status,note,at,source,contact,due_at,verified_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
       .run(u.id, u.username, u.party || '', 'بانتظار التنفيذ', String(b.note || '').trim().slice(0, 300), now, 'self', mask(u.phone || u.email || u.username), due, now).lastInsertRowid);
     try { require('./authtok').endSessions(u.id); } catch (e) {}   // خروج من كل الأجهزة — الحساب نفسه شغال لحد التنفيذ
-    try { require('./fcm').remove(u.id); } catch (e) { console.error('accountdel fcm remove:', e && e.message); }   // توكنات الإشعارات مع الجلسات
+    dropPush(u.id);   // توكنات الإشعارات واشتراكات المتصفح مع الجلسات
     try {
       require('./actionlog').log({ action: 'account_delete_request', entity: 'users', entity_id: String(u.id), before: { active: u.active, party: u.party || null, username: u.username }, after: { request: id, source: 'self', target: t.kind + ':' + t.code, due_at: due }, detail: 'طلب حذف من داخل التطبيق — الحساب فضل شغال لحد التنفيذ', username: u.username, role: u.role, surface: 'self', ip: ip || '-', request_id: 'accdel-' + id });
     } catch (e) {}
@@ -156,6 +156,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     const id = Number(D.db.prepare('INSERT INTO account_delete_requests (user_id,username,party,status,note,at,source,contact,due_at,verified_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
       .run(uu.id, uu.username, party, 'بانتظار التنفيذ', String(b.note || '').trim().slice(0, 300), now, 'web', mask(contact), plusDays(now, DUE_DAYS), now).lastInsertRowid);
     D.audit(uu.username, 'account_delete_request', 'users', uu.username, { request: id, source: 'web', due_at: plusDays(now, DUE_DAYS) });
+    dropPush(uu.id);   // طلب الحذف من الويب كمان
     notifyManagers('طلب حذف حساب من الموقع', `الحساب ${uu.username} طلب حذف حسابه من صفحة الحذف. التنفيذ التلقائي بعد ٣٠ يوم (${plusDays(now, DUE_DAYS).slice(0, 10)}).`, '/staff/#/acctdel');
     return send(res, 200, { ok: true, id, due_at: plusDays(now, DUE_DAYS), blocks }), true;
   }
@@ -181,6 +182,12 @@ const KIND_OF_TYPE = { 'عميل مباشر': 'client', 'عميل باطن': 'cl
 
 function managersOf(u) { return !!u && u.active && MANAGER_ROLES.includes(String(u.role || '')); }
 function isOwnerU(u) { try { return require('./itperms').isOwner(u); } catch (e) { return false; } }   // 2026-12-15: حساب المالك الحقيقي من owner_accounts، مش id ثابت
+
+// الصف اتكتب خلاص: فشل مسح الإشعارات يتسجّل ومايفشّلش الطلب
+function dropPush(userId) {
+  try { require('./fcm').remove(userId); } catch (e) { console.error('accountdel fcm remove:', e && e.message); }
+  try { D.db.prepare('DELETE FROM push_subs WHERE user_id=?').run(userId); } catch (e) { console.error('accountdel push_subs:', e && e.message); }
+}
 
 function targetOf(userId) {
   const u = D.db.prepare('SELECT id,username,role,party,active FROM users WHERE id=?').get(userId);
@@ -308,4 +315,4 @@ function staffList() {
   });
 }
 
-module.exports = { route, ensure, runJob, executeOne, staffList, backupNow, targetOf, DUE_DAYS, WARN_DAYS, mask };
+module.exports = { dropPush, route, ensure, runJob, executeOne, staffList, backupNow, targetOf, DUE_DAYS, WARN_DAYS, mask };
