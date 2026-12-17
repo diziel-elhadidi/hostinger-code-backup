@@ -26,14 +26,17 @@ check "بند 450/464: ownerconfirm.js موجود" 1 "$([ -f ownerconfirm.js ] &
 check "بند 450/464: moneyconfirm.js threshold:50000" 1 "$(grep -c "threshold: 50000" moneyconfirm.js)"
 check "بند 450/464: paytransfer.js CONFIRM_HOURS/expireConfirms" 1 "$([ "$(grep -c "CONFIRM_HOURS\|expireConfirms" paytransfer.js)" -ge 1 ] && echo 1 || echo 0)"
 check "بند 432: bkkeypair.js موجود" 1 "$([ -f bkkeypair.js ] && echo 1 || echo 0)"
-check "بند 432: keypair_generate في server.js" 1 "$(grep -c "keypair_generate" server.js)"
+check "بند 432: keypair_generate في server.js" 1 "$([ "$(grep -c "keypair_generate" server.js)" -ge 2 ] && echo 1 || echo 0)"
 check "بند 432: landing-pw.js موجود" 1 "$([ -f landing-pw.js ] && echo 1 || echo 0)"
 check "بند 433: fintestkey.js موجود" 1 "$([ -f fintestkey.js ] && echo 1 || echo 0)"
 check "بند 433: fintestkey في server.js (meta+route+cachekey)" 1 "$([ "$(grep -c "fintestkey" server.js)" -ge 3 ] && echo 1 || echo 0)"
 
 echo
+check "بند 443: bkconfirm.js موجود" 1 "$([ -f bkconfirm.js ] && echo 1 || echo 0)"
+check "بند 443: bkconfirm في server.js (confirm route + verifyCode استدعاءات)" 1 "$([ "$(grep -c "bkconfirm" server.js)" -ge 3 ] && echo 1 || echo 0)"
+
 echo "== node -c على كل الملفات المعدّلة/الجديدة =="
-for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js; do
+for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js; do
   if node -c "$f" >/dev/null 2>&1; then echo "  OK   node -c $f"; else echo "  FAIL node -c $f"; FAIL=1; fi
 done
 
