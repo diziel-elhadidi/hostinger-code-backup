@@ -320,6 +320,62 @@ th{background:#eef2f6}
 </body></html>`;
 }
 
+
+// ---------- بند إضافي / خصم على الفاتورة بعد إنشائها (قرار main 2026-12-17) ----------
+// القاعدة: التعديل بيتعمل بإيد بمبرر مكتوب. فوق ٥٪ من إجمالي الفاتورة أو ٥٠٬٠٠٠ جنيه: «معلق» لحد اعتماد مالي
+// من مستخدم تاني (الأربع عيون). مفيش أي تعديل تلقائي على الفاتورة بسبب فرق الطريق أو أي سبب تاني.
+db.exec(`CREATE TABLE IF NOT EXISTS invoice_adjustments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  invoice_no TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  amount REAL NOT NULL,
+  reason TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'معلق',
+  needs_approval INTEGER NOT NULL DEFAULT 0,
+  requested_by TEXT,
+  requested_at TEXT,
+  decided_by TEXT,
+  decided_at TEXT,
+  decision_note TEXT,
+  applied INTEGER NOT NULL DEFAULT 0,
+  applied_at TEXT,
+  line_id INTEGER,
+  is_test INTEGER DEFAULT 1
+)`);
+const ADJ_KINDS = ['خصم', 'بند إضافي'];
+const ADJ_APPROVERS = ['admin', 'executive', 'acc_mgr', 'accountant'];
+function adjThresholds() {
+  const s = settings() || {};
+  const pct = Number(s.edit_approval_pct == null ? 5 : s.edit_approval_pct);
+  const amt = Number(s.edit_approval_amount == null ? 50000 : s.edit_approval_amount);
+  return { pct: isFinite(pct) && pct > 0 ? pct : 5, amt: isFinite(amt) && amt > 0 ? amt : 50000 };
+}
+function adjNeedsApproval(inv, amount) {
+  const t = adjThresholds(); const total = Math.abs(N(inv.total));
+  const pctOfTotal = total > 0 ? (amount / total) * 100 : 100;
+  return amount >= t.amt || pctOfTotal >= t.pct;
+}
+function adjustmentsOf(no) { return db.prepare('SELECT * FROM invoice_adjustments WHERE invoice_no=? ORDER BY id DESC').all(no); }
+function pendingAdjustments() {
+  return db.prepare("SELECT a.*, i.party_name, i.total AS invoice_total, i.currency FROM invoice_adjustments a LEFT JOIN invoices i ON i.invoice_no=a.invoice_no WHERE a.status=? ORDER BY a.id DESC").all('معلق');
+}
+// التطبيق: سطر صريح في الفاتورة + إعادة حساب الإجمالي. مفيش تعديل على النقلة ولا على السعر.
+function applyAdjustment(inv, adj, user, finalStatus) {
+  const sign = adj.kind === 'خصم' ? -1 : 1;
+  const delta = r2(sign * N(adj.amount));
+  const mx = db.prepare('SELECT COALESCE(MAX(line_no),0) m FROM invoice_lines WHERE invoice_no=?').get(inv.invoice_no);
+  const lineNo = Number(mx && mx.m ? mx.m : 0) + 1;
+  const sub0 = r2(N(inv.subtotal) + delta);
+  const vat0 = String(inv.vat_base || '') === 'total' ? r2(sub0 * N(inv.vat_rate)) : r2(N(inv.vat_amount));
+  const tot0 = r2(sub0 + vat0);
+  const r = db.prepare('INSERT INTO invoice_lines(invoice_no,line_no,description,qty,unit,unit_price,line_total) VALUES(?,?,?,?,?,?,?)')
+    .run(inv.invoice_no, lineNo, adj.kind + ' — ' + String(adj.reason || ''), null, null, null, delta);
+  db.prepare('UPDATE invoices SET subtotal=?, vat_amount=?, total=? WHERE invoice_no=?').run(sub0, vat0, tot0, inv.invoice_no);
+  db.prepare('UPDATE invoice_adjustments SET status=?, applied=1, applied_at=?, line_id=? WHERE id=?').run(finalStatus || 'منفذ', now(), Number(r.lastInsertRowid), adj.id);
+  audit(user, 'invoice_adjust_apply', inv.invoice_no, { adj_id: adj.id, kind: adj.kind, amount: N(adj.amount), delta: delta, total: tot0, line_no: lineNo });
+  return { total: tot0, subtotal: sub0, vat_amount: vat0, line_no: lineNo, delta: delta };
+}
+
 // ---------- الراوتر ----------
 async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }) {
   const canSee = (user) => require('./moneydocs').allows(user, 'invoices', 'view');   // 2026-12-16: القرار من moneydocs (caps لو فيه صف صريح، وإلا نفس القايمة القديمة)
@@ -376,12 +432,77 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
     send(res, 200, { ok: true, payment_id: id, invoice_no: inv.invoice_no, paid: paidOf(inv.invoice_no), outstanding: outstandingOf(inv) });
     return true;
   }
+  // بند إضافي / خصم على الفاتورة — طلب واعتماد وسجل
+  if (p[1] === 'adjustments' && p[2] === 'pending' && method === 'GET') {
+    if (!canSee(u)) throw forbid('تعديلات الفواتير للمحاسب والإدارة بس');
+    send(res, 200, { rows: pendingAdjustments(), thresholds: adjThresholds(), can_approve: ADJ_APPROVERS.includes(String(u.role || '')) });
+    return true;
+  }
+  if (p[1] && p[2] === 'adjustments') {
+    const no = decodeURIComponent(p[1]);
+    const inv = db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(no);
+    if (!inv) throw nf('الفاتورة غير موجودة');
+    if (method === 'GET' && !p[3]) {
+      if (!canSee(u)) throw forbid('تعديلات الفواتير للمحاسب والإدارة بس');
+      send(res, 200, { invoice_no: no, total: N(inv.total), thresholds: adjThresholds(), can_approve: ADJ_APPROVERS.includes(String(u.role || '')), rows: adjustmentsOf(no) });
+      return true;
+    }
+    if (method === 'POST' && !p[3]) {
+      if (!require('./moneydocs').allows(u, 'invoices', 'create')) throw forbid('طلب الخصم/البند الإضافي للمحاسب والإدارة والتشغيل بس');
+      const b = await readBody(req);
+      const kind = String((b && b.kind) || '').trim();
+      if (ADJ_KINDS.indexOf(kind) < 0) throw bad('النوع لازم يكون «خصم» أو «بند إضافي»');
+      const amount = r2(N(b && b.amount));
+      if (!(amount > 0)) throw bad('المبلغ لازم يكون أكبر من صفر');
+      const reason = String((b && b.reason) || '').trim();
+      if (reason.length < 10) throw bad('مبرر مكتوب إلزامي (١٠ حروف على الأقل) — تعديل من غير سبب مرفوض');
+      if (String(inv.status || '') === 'ملغية') throw bad('الفاتورة ملغية — مفيش تعديل عليها');
+      if (kind === 'خصم' && amount > N(inv.total)) throw bad('الخصم أكبر من إجمالي الفاتورة (' + N(inv.total) + ' ' + (inv.currency || '') + ')');
+      const need = adjNeedsApproval(inv, amount);
+      let id = null, applied = null;
+      D.tx(() => {
+        const r = db.prepare('INSERT INTO invoice_adjustments(invoice_no,kind,amount,reason,status,needs_approval,requested_by,requested_at,is_test) VALUES(?,?,?,?,?,?,?,?,?)')
+          .run(no, kind, amount, reason.slice(0, 500), need ? 'معلق' : 'منفذ', need ? 1 : 0, u.username, now(), inv.is_test ? 1 : 0);
+        id = Number(r.lastInsertRowid);
+        audit(u.username, 'invoice_adjust_request', no, { adj_id: id, kind: kind, amount: amount, reason: reason.slice(0, 200), needs_approval: need });
+        if (!need) applied = applyAdjustment(inv, db.prepare('SELECT * FROM invoice_adjustments WHERE id=?').get(id), u.username, 'منفذ');
+      });
+      send(res, 200, { ok: true, id: id, invoice_no: no, needs_approval: need, status: need ? 'معلق' : 'منفذ', applied: applied, total: applied ? applied.total : N(inv.total) });
+      return true;
+    }
+    if (method === 'POST' && p[3] && p[4] === 'decide') {
+      if (!canSee(u)) throw forbid('اعتماد تعديلات الفواتير اعتماد مالي — للمحاسب والإدارة');
+      if (ADJ_APPROVERS.indexOf(String(u.role || '')) < 0) throw forbid('اعتماد الخصم/البند الإضافي اعتماد مالي — للمحاسب ومدير الحسابات والإدارة بس');
+      const adj = db.prepare('SELECT * FROM invoice_adjustments WHERE id=? AND invoice_no=?').get(Number(p[3]), no);
+      if (!adj) throw nf('التعديل غير موجود');
+      if (String(adj.status) !== 'معلق') throw bad('التعديل ده مش معلق — حالته: ' + adj.status);
+      if (String(adj.requested_by || '').toLowerCase() === String(u.username || '').toLowerCase()) throw forbid('الأربع عيون: اللي طلب التعديل مش هو اللي يعتمده');
+      const b = await readBody(req);
+      const action = String((b && b.action) || 'اعتماد').trim();
+      if (['اعتماد', 'رفض'].indexOf(action) < 0) throw bad('القرار «اعتماد» أو «رفض»');
+      const note = String((b && b.note) || '').slice(0, 300) || null;
+      let applied = null;
+      D.tx(() => {
+        db.prepare('UPDATE invoice_adjustments SET decided_by=?, decided_at=?, decision_note=? WHERE id=?').run(u.username, now(), note, adj.id);
+        if (action === 'رفض') {
+          db.prepare('UPDATE invoice_adjustments SET status=? WHERE id=?').run('مرفوض', adj.id);
+          audit(u.username, 'invoice_adjust_reject', no, { adj_id: adj.id, kind: adj.kind, amount: N(adj.amount), note: note });
+        } else {
+          applied = applyAdjustment(inv, adj, u.username, 'معتمد');
+          audit(u.username, 'invoice_adjust_approve', no, { adj_id: adj.id, kind: adj.kind, amount: N(adj.amount), note: note, total: applied.total });
+        }
+      });
+      send(res, 200, { ok: true, id: adj.id, status: action === 'رفض' ? 'مرفوض' : 'معتمد', applied: applied, total: applied ? applied.total : N(inv.total) });
+      return true;
+    }
+  }
   if (p[1] && !p[2] && method === 'GET') {
     if (!canSee(u)) throw forbid('الفواتير للمحاسب والإدارة والتشغيل بس');
     const inv = db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(decodeURIComponent(p[1]));
     if (!inv) throw nf('الفاتورة غير موجودة');
     send(res, 200, Object.assign({}, inv, {
       lines: db.prepare('SELECT * FROM invoice_lines WHERE invoice_no=? ORDER BY line_no').all(inv.invoice_no),
+      adjustments: adjustmentsOf(inv.invoice_no),   // 2026-12-17: الخصم/البند الإضافي سجل على الفاتورة
       payments: db.prepare('SELECT * FROM invoice_payments WHERE invoice_no=? ORDER BY id').all(inv.invoice_no),
       paid: paidOf(inv.invoice_no), outstanding: outstandingOf(inv), credit: creditCheck(inv.party_code, 0)
     }));
