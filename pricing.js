@@ -4,6 +4,7 @@
 //   السعر الأساسي     = سعر الطن × الوزن الأساسي (الوزن الأقل منه يتحاسب كالأساسي)
 //   معامل الوزن       = 1 + مجموع (الأطنان فوق الأساسي في كل شريحة وزن × نسبة الشريحة)
 //   معامل السولار     = السعر الحالي ÷ السعر المرجعي (قرار محمد ١٦ ديسمبر ٢٠٢٦: بيتطبق على السعر كله، مش على نسبة منه)
+//   وقود مقاس (2026-12-17) = كم × (لتر/١٠٠كم لنوع العربية) × (سعر السولار − المرجع) — تكلفة محسوبة من التشغيل بدل معامل على السعر كله
 //   السعر الاسترشادي  = السعر الأساسي × معامل الوزن × معامل السولار × باقي المعاملات + الإضافات الثابتة
 // كل الأرقام تتعدّل من صفحة (التسعير) داخل النظام، والحاسبة العامة على الموقع تستخدم نفس الدالة.
 const D = require('./db');
@@ -99,7 +100,7 @@ function defaults() {
     tiers: [{ upto: 100, rate: 3 }, { upto: 200, rate: 2 }, { upto: 500, rate: 1 }, { upto: null, rate: 0.75 }],   // جدول 380 (قرار محمد 2026-12-10): ٣ حتى ١٠٠ · ٢ حتى ٢٠٠ · ١ حتى ٥٠٠ · ٠٫٧٥ بعد كده
     weight_tiers: [{ upto: null, pct: 0.0075 }],
     weight_floor: { on: true, t1_tons: 30, t1_egp: 5000, t2_tons: 50, t2_egp: 6250, step_tons: 5, step_egp: 250 },   // جدول 380: ٣٠ طن = ٥٬٠٠٠ · ٥٠ طن = ٦٬٢٥٠ · +٢٥٠ لكل ٥ طن فوق الـ٥٠
-    fuel: { on: true, price: 22.5, base: 0, current: 0 },
+    fuel: { on: true, price: 22.5, base: 0, current: 0, mode: 'whole', l_per_100: {} },   // mode: 'whole' = معامل على السعر كله · 'measured' = لترات مقاسة × سعر السولار
     factors: [
       { id: 'truck', name: 'نوع السيارة', ask: true, options: (types.length ? types : ['تريلا']).map(t => ({ label: t, mult: 1, add: 0 })) },
       { id: 'road', name: 'حالة الطريق', ask: false, options: [{ label: 'طريق عادي', mult: 1, add: 0 }] },
@@ -115,7 +116,10 @@ function defaults() {
       { n: 3, label: '٣ محاور', max_tons: 0, mult: 1, add: 0 },
       { n: 4, label: '٤ محاور', max_tons: 0, mult: 1, add: 0 },
       { n: 5, label: '٥ محاور', max_tons: 0, mult: 1, add: 0 }] },
-    cost: { on: false, driver_in: true, per_km: [{ upto: null, rate: 0 }], per_trip: 0, per_ton: 0, truck_mult: {} },
+    // 2026-12-17: موديل التكلفة الأرضية — كل معامل هنا بيتعدل من شاشة التسعير، مفيش رقم في الكود
+    cost: { on: false, driver_in: true, per_km: [{ upto: null, rate: 0 }], per_trip: 0, per_ton: 0, truck_mult: {},
+      fuel: { l_per_100: {} }, driver: { per_day: 0, km_per_day: 350 }, maint: { per_1000km: 0 }, deprec: { per_km: 0 },
+      toll: { per_km: 0, per_trip: 0 }, take_pct: 0, src: '' },
     margin: { min_pct: 0, target_pct: 0 },
     fx: {},
     calib: null,   // 2026-12-07: نتيجة آخر معايرة (بتتحفظ في الإعدادات وبتظهر في تاب المعايرة)
@@ -167,7 +171,16 @@ function clean(b, bad) {
   prev = out.base_tons; out.weight_tiers = wt.map((t, i) => { const last = i === wt.length - 1; const open = last && (t.upto === null || t.upto === '' || t.upto === undefined);
     const upto = open ? null : num(t.upto, `شريحة الوزن ${i + 1} (حتى طن)`, 1, 1000); if (upto !== null && upto <= prev) throw bad(`شريحة الوزن ${i + 1}: نهايتها لازم تكون أكبر من ${prev} طن`); if (upto !== null) prev = upto;
     return { upto, pct: num(t.pct, `شريحة الوزن ${i + 1} (الزيادة لكل طن)`, 0, 0.2) }; });
-  const f = b.fuel || {}; out.fuel = { on: !!f.on, price: num(f.price ?? FUEL_REF, 'سعر الوقود (جنيه/لتر)', 0, 1000), ref: FUEL_REF, ref_date: FUEL_REF_DATE };
+  const f = b.fuel || {}; const _fuPrev = (() => { try { return (D.getSettings().pricing || {}).fuel || {}; } catch (e) { return {}; } })();
+  out.fuel = { on: !!f.on, price: num(f.price ?? FUEL_REF, 'سعر الوقود (جنيه/لتر)', 0, 1000), ref: FUEL_REF, ref_date: FUEL_REF_DATE };
+  // 2026-12-17: وضع السولار — 'whole' (الافتراضي، السلوك القديم) أو 'measured' (تكلفة لترات). الحفظ من غير الحقل بيسيب الحالي.
+  out.fuel.mode = (f.mode === 'measured' || f.mode === 'whole') ? f.mode : ((_fuPrev.mode === 'measured' || _fuPrev.mode === 'whole') ? _fuPrev.mode : 'whole');
+  { // لتر/١٠٠كم لكل نوع عربية — الرقم الوحيد اللي بيحوّل سعر السولار لتكلفة. فاضي = مفيش قياس، والنظام بيرجع للمعامل
+    const src = (f.l_per_100 && typeof f.l_per_100 === 'object' && !Array.isArray(f.l_per_100)) ? f.l_per_100 : ((_fuPrev.l_per_100 && typeof _fuPrev.l_per_100 === 'object') ? _fuPrev.l_per_100 : {});
+    const map = {}; let n = 0;
+    for (const k of Object.keys(src)) { if (n >= 40) break; const name = String(k || '').trim().slice(0, 40); if (!name) continue;
+      const raw = src[k]; if (raw === '' || raw == null) continue; const v = num(raw, `لتر/١٠٠كم (${name})`, 0, 200); if (v > 0) { map[name] = Math.round(v * 100) / 100; n++; } }
+    out.fuel.l_per_100 = map; }
   // 2026-12-10: مصدر السعر وتاريخه كانوا بيضيعوا مع أي حفظ من الشاشة — بنحافظ عليهم
   { const fu0 = (() => { try { return (D.getSettings().pricing || {}).fuel || {}; } catch (e) { return {}; } })(); const src = (f.source != null ? String(f.source) : String(fu0.source || '')).trim().slice(0, 120); if (src) out.fuel.source = src;
     const up = (f.updated_at != null ? String(f.updated_at) : String(fu0.updated_at || '')).trim().slice(0, 40); if (up) out.fuel.updated_at = up; }   // حقل إدخال واحد — المعامل محسوب
@@ -232,6 +245,23 @@ function clean(b, bad) {
     out.cost = { on: !!cIn.on, driver_in: cIn.driver_in === undefined ? true : !!cIn.driver_in, per_km: perKm,
       per_trip: num(cIn.per_trip ?? 0, 'تكلفة ثابتة لكل رحلة', 0, 1e7), per_ton: num(cIn.per_ton ?? 0, 'تكلفة لكل طن', 0, 1e6), truck_mult: tm };
   } else out.cost = (cur0.cost && Array.isArray(cur0.cost.per_km)) ? cur0.cost : defaults().cost;
+  // 2026-12-17: بنود التكلفة الأرضية — أي بند مش جاي في الطلب بياخد قيمته الحالية (الشاشة القديمة مش بتمسحها)
+  { const prev = (cur0.cost && typeof cur0.cost === 'object') ? cur0.cost : {}; const bd = (b.cost && typeof b.cost === 'object') ? b.cost : {};
+    const n0 = (v, l, mn, mx, d) => { const x = (v === '' || v == null) ? (d == null ? 0 : d) : v; return num(x, l, mn, mx); };
+    const cf = (bd.fuel && typeof bd.fuel === 'object') ? bd.fuel : (prev.fuel || {});
+    const l100 = {}; const srcL = (cf.l_per_100 && typeof cf.l_per_100 === 'object' && !Array.isArray(cf.l_per_100)) ? cf.l_per_100 : {};
+    for (const k of Object.keys(srcL)) { const nm = String(k || '').trim().slice(0, 40); if (!nm) continue; const v = srcL[k]; if (v === '' || v == null) continue; const n = num(v, `لتر/١٠٠كم (${nm})`, 0, 200); if (n > 0) l100[nm] = Math.round(n * 100) / 100; }
+    const dr = (bd.driver && typeof bd.driver === 'object') ? bd.driver : (prev.driver || {});
+    const mt = (bd.maint && typeof bd.maint === 'object') ? bd.maint : (prev.maint || {});
+    const dp = (bd.deprec && typeof bd.deprec === 'object') ? bd.deprec : (prev.deprec || {});
+    const tl = (bd.toll && typeof bd.toll === 'object') ? bd.toll : (prev.toll || {});
+    out.cost.fuel = { l_per_100: l100 };
+    out.cost.driver = { per_day: n0(dr.per_day, 'يومية السواق', 0, 100000), km_per_day: n0(dr.km_per_day, 'كم في اليوم للسواق', 1, 2000, 350) };
+    out.cost.maint = { per_1000km: n0(mt.per_1000km, 'صيانة لكل ١٠٠٠ كم', 0, 1000000) };
+    out.cost.deprec = { per_km: n0(dp.per_km, 'إهلاك لكل كم', 0, 100000) };
+    out.cost.toll = { per_km: n0(tl.per_km, 'رسوم طريق لكل كم', 0, 100000), per_trip: n0(tl.per_trip, 'رسوم طريق لكل رحلة', 0, 10000000) };
+    out.cost.take_pct = n0((bd.take_pct != null ? bd.take_pct : prev.take_pct), 'عمولة/إداري على السعر', 0, 1);
+    out.cost.src = String(((bd.src != null ? bd.src : prev.src)) || '').trim().slice(0, 200); }
   const mIn = b.margin || null;
   out.margin = mIn ? { min_pct: frac(mIn.min_pct ?? 0, 'الحد الأدنى للهامش', 1), target_pct: frac(mIn.target_pct ?? 0, 'الهامش المستهدف', 1) } : ((cur0.margin && typeof cur0.margin === 'object') ? cur0.margin : defaults().margin);
   const fxIn = b.fx || null;
@@ -335,6 +365,35 @@ function costOf(cfg, o) {
   return { on: true, total: r2(total), lines, driver_in: c.driver_in !== false };
 }
 
+// 2026-12-17: التكلفة الأرضية للنقلة — سولار + سواق + صيانة + إهلاك + رسوم طريق + عمولة. كل رقم من الإعدادات، مفيش رقم في الكود.
+function costFloor(cfg, o) {
+  const c = cfg.cost || {}; if (!c.on) return null;
+  const km = Math.max(0, +o.km || 0), truck = String(o.truck || '');
+  const diesel = +((cfg.fuel || {}).price) || 0;
+  const l100 = +((((c.fuel || {}).l_per_100) || {})[truck]) || 0;
+  const fuel = r2(km * l100 / 100 * diesel);
+  const kmDay = +((c.driver || {}).km_per_day) || 350;
+  const days = Math.max(1, Math.ceil(km / kmDay));
+  const perDay = +((c.driver || {}).per_day) || 0;
+  const driver = r2(days * perDay);
+  const maint = r2(km / 1000 * (+((c.maint || {}).per_1000km) || 0));
+  const deprec = r2(km * (+((c.deprec || {}).per_km) || 0));
+  const toll = r2(km * (+((c.toll || {}).per_km) || 0) + (+((c.toll || {}).per_trip) || 0));
+  const fixed = r2(+(c.per_trip) || 0);
+  const direct = r2(fuel + driver + maint + deprec + toll + fixed);
+  const tp = Math.min(0.9, Math.max(0, +(c.take_pct) || 0));
+  const floor = r2(direct / (1 - tp)); const take = r2(floor - direct);
+  const lines = [
+    { label: 'سولار', detail: `${km} كم × ${l100} لتر/١٠٠كم × ${diesel} ج`, value: fuel },
+    { label: 'سواق', detail: `${days} يوم × ${perDay} ج`, value: driver },
+    { label: 'صيانة', detail: `${km} كم`, value: maint },
+    { label: 'إهلاك', detail: `${km} كم`, value: deprec },
+    { label: 'رسوم طريق', detail: '', value: toll }];
+  if (fixed) lines.push({ label: 'تكلفة ثابتة للرحلة', detail: '', value: fixed });
+  lines.push({ label: `عمولة/إداري ${+(tp * 100).toFixed(1)}%`, detail: '', value: take });
+  return { on: true, km, truck, l100, diesel, days, lines, direct, take_pct: tp, take, floor, per_km: km > 0 ? r2(floor / km) : null, missing: l100 > 0 ? [] : ['لتر/١٠٠كم للنوع ده'] };
+}
+
 // ---------- العطلة (demurrage) ----------
 // قاعدة محمد 2026-12-07: لكل بند مدة سماح (ساعات تحميل + ساعات تفريغ + أيام)، وبعدها مبلغ ثابت أو لكل ساعة/يوم.
 // العدّ من وقت التحميل الفعلي لحد وقت التفريغ الفعلي (ولو لسه ما فرّغش، بنحسب لحد دلوقتي ونعلّمها «مبدئي»).
@@ -424,6 +483,15 @@ function capacityOf(cfg, label, opts) {
   return cap > 0 ? cap : 0;
 }
 
+// 2026-12-17: لتر/١٠٠كم لنوع العربية — من الإعدادات، وإلا من كشوف الوقود الحقيقية لنفس العربية (fuel_statements)
+function fuelL100Of(cfg, truckLabel, truckId) {
+  const m = ((cfg.fuel || {}).l_per_100) || {};
+  const v = +m[String(truckLabel || '').trim()];
+  if (v > 0) return v;
+  if (truckId) { try { const r = D.db.prepare('SELECT l_per_100 FROM fuel_statements WHERE truck=? AND l_per_100>0 ORDER BY month DESC LIMIT 1').get(String(truckId)); if (r && +r.l_per_100 > 0) return +r.l_per_100; } catch (e) {} }
+  return 0;
+}
+
 // ---------- الحساب ----------
 const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
 function quote(cfg, input, bad) {
@@ -476,9 +544,17 @@ function quote(cfg, input, bad) {
   lines.push({ label: 'سعر الطن من شرائح المسافة', detail: `${km} كم`, value: perTon }); lines.push({ label: `السعر عند الوزن الأساسي (${r2(cap)} طن)`, detail: `${perTon} × ${r2(cap)}`, value: base });
   if (wf !== 1) lines.push({ label: `زيادة الوزن (${r2(extra)} طن فوق الأساسي)`, detail: `× ${+wf.toFixed(4)}`, value: r2(price) });
   }
-  // السولار
-  const fu = cfg.fuel || {}; const ff = (fu.on && +fu.price > 0) ? (+fu.price / FUEL_REF) : 1;   // المعامل = السعر الحالي ÷ FUEL_REF — محسوب من fuel-ref.js، مش حقل يدوي
-  if (ff !== 1) { price *= ff; lines.push({ label: `زيادة الوقود ${+((ff - 1) * 100).toFixed(2)}%`, detail: `الوقود ${+fu.price} بدل ${FUEL_REF} — المعامل × ${+ff.toFixed(4)}`, value: r2(price) }); }
+  // السولار: وضع «مقاس» = كم × لتر/١٠٠كم × (سعر السولار − المرجع) — تكلفة من التشغيل. غير كده المعامل القديم على السعر كله.
+  const fu = cfg.fuel || {}; let _fuelMeasured = null;
+  const _l100 = (fu.on && fu.mode === 'measured') ? fuelL100Of(cfg, _tLabel, input.truck) : 0;
+  if (_l100 > 0 && +fu.price > 0) {
+    const _liters = r2(km * _l100 / 100), _delta = +(+fu.price - FUEL_REF).toFixed(2), _sur = r2(_liters * _delta);
+    if (Math.abs(_sur) >= 0.01) { price += _sur; lines.push({ label: `وقود مقاس: ${_liters} لتر × ${_delta} ج`, detail: `${_l100} لتر/١٠٠كم × ${km} كم`, value: r2(price) }); }
+    _fuelMeasured = { l100: _l100, liters: _liters, delta: _delta, surcharge: _sur, ref: FUEL_REF, price: +fu.price };
+  } else {
+    const ff = (fu.on && +fu.price > 0) ? (+fu.price / FUEL_REF) : 1;   // المعامل = السعر الحالي ÷ FUEL_REF — محسوب من fuel-ref.js، مش حقل يدوي
+    if (ff !== 1) { price *= ff; lines.push({ label: `زيادة الوقود ${+((ff - 1) * 100).toFixed(2)}%`, detail: `الوقود ${+fu.price} بدل ${FUEL_REF} — المعامل × ${+ff.toFixed(4)}`, value: r2(price) }); }
+  }
   // باقي العوامل
   let adds = 0;
   for (const f of cfg.factors || []) { const o = f.options[picked[f.id]]; if (o === special) continue; if (o.mult !== 1) { price *= o.mult; lines.push({ label: `${f.name}: ${o.label}`, detail: `× ${o.mult}`, value: r2(price) }); } if (o.add) { adds += o.add; lines.push({ label: `${f.name}: ${o.label}`, detail: `${o.add > 0 ? '+' : '−'} ${Math.abs(o.add)} جنيه`, value: r2(price + adds) }); } }
@@ -516,6 +592,7 @@ function quote(cfg, input, bad) {
       out.over_capacity = { tons: r2(tons), cap: r2(_ref.tons), trucks, need: _need, label: _ref.label, basis: _ref.basis };
       out.warn = `الحمل المعلن ${r2(tons)} طن أعلى من ${_ref.why} لـ${_ref.label} (${r2(_ref.tons)} طن) — محتاج ${_need} عربيات، أو العربية هتتحمّل فوق المسموح.`; } }
   if (sp > 0) { out.low = rnd(total * (1 - sp)); out.high = rnd(total * (1 + sp)); }
+  if (_fuelMeasured) out.fuel_measured = _fuelMeasured;
   // ---- التكلفة والهامش (بالجنيه والنسبة) ----
   const truckLabel = ((((cfg.factors || []).find(f => f.id === 'truck') || {}).options) || [])[picked.truck] ? (cfg.factors.find(f => f.id === 'truck').options[picked.truck].label) : '';
   const cost = costOf(cfg, { km, tons, truck: truckLabel });
@@ -540,6 +617,7 @@ function quote(cfg, input, bad) {
     out.demurrage_terms = demurrageTerms(cfg, dmIn);
     const dm = demurrageOf(cfg, dmIn); if (dm && dm.on) out.demurrage = dm;
   } catch (e) { out.demurrage_terms = ''; }
+  try { const _fl = costFloor(cfg, { km, tons, truck: truckLabel }); if (_fl) out.floor = _fl; } catch (e) {}
   out.slabs = slabs; out.lines = lines; return out;
 }
 
@@ -560,4 +638,4 @@ try { const PX = require('./places-extra');
 } catch (e) { /* مايوقفش التحميل */ }
 
 
-module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, capacityOf, demurrageOf, demurrageTerms, demurrageDefaultsText, dtRuleFor, PLACES, ROUND_STEPS };
+module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, capacityOf, costFloor, demurrageOf, demurrageTerms, demurrageDefaultsText, dtRuleFor, PLACES, ROUND_STEPS };
