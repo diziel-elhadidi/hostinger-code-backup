@@ -91,7 +91,7 @@
   "mail.js": "0cc6da333891aa8779c4",
   "maintenance.js": "0c9a1b3771c44d9a57ab",
   "mcp.js": "e1a383e17799e44551a7",
-  "meta.js": "a0ec1cdd302d4f895fd3",
+  "meta.js": "1d49a0ef879614a4e429",
   "mkv2.js": "3bcf0d103aa1cbeffcb1",
   "moneytrace.js": "c3589064f0c391f31dc5",
   "nightly.js": "5ec9d0430680b0d1b918",
@@ -126,7 +126,7 @@
   "public/adv.js": "ade2fb8356eaf250c177",
   "public/agent-join.js": "91a6bc608f2276704c5c",
   "public/aihq.js": "9ca93c25ee25064c2d7d",
-  "public/app.js": "1b364a7e6392e7bdbca9",
+  "public/app.js": "a14bbcc1a90179152c03",
   "public/apple-touch-icon.png": "02f42bf51a9de882254b",
   "public/assistant-standalone.js": "379bd3eed3120d598254",
   "public/assistant-voice.js": "44e8d64b8dcfd4978264",
@@ -149,7 +149,7 @@
   "public/i18n-en.js": "9e9d433340cbc034b532",
   "public/identity-tokens.css": "c9aeadd50af467d5fa85",
   "public/identity.css": "a38aa6d83712628452b2",
-  "public/index.html": "9ab0ff0d435f8e4c2d1a",
+  "public/index.html": "96c918ef67f8c05f048e",
   "public/intl-book.js": "3c81e2df7b4bcf830d69",
   "public/liccalc.js": "7da0455238fe0d0be951",
   "public/mobfix.js": "c06320c7e6729064a8ae",
@@ -420,7 +420,7 @@
   "names.js": "351fa9217850399f5a45",
   "odo.js": "eac3fa0fe48d84559804",
   "optask.js": "327c99c0ee05beebd2fb",
-  "paysched.js": "aed5a01ece5d8c1986ea",
+  "paysched.js": "954c6f182b7039f1cabf",
   "paytransfer.js": "1bad945515d49be3f8fe",
   "permshadow.js": "e683c11e005a7cf5891d",
   "pflow.js": "1c641a5ae0660bc21114",
@@ -673,5 +673,5 @@
   "tasksync.js": "tasksync-20261208-1554"
  },
  "wip": {},
- "generated_at": "2026-12-17T02:49:06.543Z"
+ "generated_at": "2026-12-17T03:07:10.154Z"
 }
