@@ -28,7 +28,7 @@ const MAGIC = {
 function storeUpload(rawName, data, bad, only) {
   const name = path.basename(String(rawName || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')).slice(0, 150); const ext = path.extname(name).toLowerCase();
   if (!name || !TYPES[ext] || (only && !only.includes(ext))) { const e = bad(only ? 'نوع الملف غير مسموح. المسموح: صورة (JPG / PNG) أو PDF' : 'نوع الملف غير مسموح. المسموح: PDF، صور (JPG / PNG / WEBP / GIF)، Word، Excel، نص'); e.code = 'FILE_TYPE_NOT_ALLOWED'; throw e; }
-  const buf = Buffer.from(String(data || '').replace(/^data:[^,]*,/, ''), 'base64'); if (!buf.length) { const e = bad('الملف فارغ'); e.code = 'FILE_EMPTY'; throw e; } if (buf.length > MAX_FILE) { const e = bad('حجم الملف أكبر من 8 ميجا'); e.code = 'FILE_TOO_LARGE'; throw e; }
+  const buf = Buffer.from(String(data || '').replace(/^data:[^,]*,/, ''), 'base64'); if (!buf.length) { const e = bad('الملف فارغ'); e.code = 'FILE_EMPTY'; throw e; } if (buf.length > MAX_FILE) { const e = bad('حجم الملف أكبر من ٨ ميجابايت'); e.code = 'FILE_TOO_LARGE'; throw e; }
   if (!MAGIC[ext](buf)) { const e = bad('محتوى الملف لا يطابق امتداده'); e.code = 'FILE_TYPE_MISMATCH'; throw e; }
   const stored = crypto.randomBytes(16).toString('hex') + ext; fs.mkdirSync(FILES_DIR, { recursive: true }); fs.writeFileSync(path.join(FILES_DIR, stored), buf, { mode: 0o600 });
   return { name, ext, mime: TYPES[ext], size: buf.length, stored };
@@ -96,14 +96,14 @@ function rules(e, out, full, existing, u, bad, forbid) {
         const miss = [];
         if (!v('req_text')) miss.push('المتطلبات المكتوبة (req_text)');
         if (!v('sec_audience')) miss.push('مين يشوف المهمة (sec_audience)');
-        if (!v('sec_sensitive')) miss.push('فيها بيانات حساسة؟ نعم/لا (sec_sensitive)');
+        if (!v('sec_sensitive')) miss.push('هل فيها بيانات حساسة؟ نعم/لا (sec_sensitive)');
         if (!v('sec_level')) miss.push('مستوى الحساسية (sec_level)');
         if (!v('close_criteria')) miss.push('معيار الإقفال (close_criteria)');
         if (!v('origin_source')) miss.push('جاي منين — مصدر الطلب (origin_source)');
         if (!v('origin_ref')) miss.push('جاي منين — الكيان المرتبط (origin_ref)');
         if (!v('target_output')) miss.push('رايح فين — الناتج المطلوب (target_output)');
         if (!v('target_receiver')) miss.push('رايح فين — مين يستلمه (target_receiver)');
-        if (miss.length) throw bad('المهمة مش هتتفتح قبل ما تحدد: ' + miss.join(' · '));
+        if (miss.length) throw bad('لن تُفتح المهمة قبل أن تحدّد: ' + miss.join(' · '));
         if (!['نعم','لا'].includes(v('sec_sensitive'))) throw bad('فيها بيانات حساسة؟ اختار «نعم» أو «لا».');
         if (!['عادي','حساس','سري'].includes(v('sec_level'))) throw bad('مستوى الحساسية: عادي أو حساس أو سري.');
       } }
