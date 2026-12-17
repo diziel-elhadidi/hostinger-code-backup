@@ -273,7 +273,7 @@ function skip(name, why) { results.push({ name, pass: true, skip: true, extra: w
   ok('member=true من غير accounts → بيترفض', PT.clientPermsOk(pu({ member: true })) === false);
   ok('member=true و accounts=false → بيترفض', PT.clientPermsOk(pu({ member: true, accounts: false })) === false);
   ok('owner=true → بيعدّي', PT.clientPermsOk(pu({ owner: true })) === true);
-  ok('غير عضو من غير perms → بيعدّي (سلوك برود القديم، متعمّد ومقيس)', PT.clientPermsOk({ username: 'y', party: 'CD-002', perms: '' }) === true);
+  ok('غير عضو من غير perms → بيترفض (الغياب = ممنوع)', PT.clientPermsOk({ username: 'y', party: 'CD-002', perms: '' }) === false);
 
   // ===== perms.can: الأدمن والفلوس =====
   console.log('== perms.can: الأدمن بيقرأ ومالكش كتابة فلوس ==');
@@ -291,6 +291,20 @@ function skip(name, why) { results.push({ name, pass: true, skip: true, extra: w
   ok('والمنحة ما فتحتش شاشة تانية', P2.can(adm, 'shortages', 'create') === false);
   const nonAdm = { username: 'acc-test', role: 'accountant' };
   ok('محاسب من غير منحة ما يكتبش', P2.can(nonAdm, 'expenses', 'update') === false);
+
+  // ===== permsOf.accounts: الغياب = ممنوع =====
+  console.log('== permsOf.accounts: صريح بس ==');
+  const PORTAL = require('../portal');
+  const pu2 = (o) => ({ username: 'z', party: 'CD-001', perms: JSON.stringify(o) });
+  ok('غير عضو بدون accounts → ممنوع', PORTAL.permsOf(pu2({})).accounts === false);
+  ok('عضو بدون accounts → ممنوع', PORTAL.permsOf(pu2({ member: true })).accounts === false);
+  ok('عضو بـaccounts=true → مسموح', PORTAL.permsOf(pu2({ member: true, accounts: true })).accounts === true);
+  ok('غير عضو بـaccounts=true → مسموح', PORTAL.permsOf(pu2({ accounts: true })).accounts === true);
+  ok('accounts=false → ممنوع', PORTAL.permsOf(pu2({ accounts: false })).accounts === false);
+  ok('perms بايظة → ممنوع', PORTAL.permsOf({ username: 'w', perms: '{oops' }).accounts === false);
+  ok('باقي المفاتيح زي ما هي (map غيابه مسموح)', PORTAL.permsOf(pu2({})).map === true);
+  ok('clientPermsOk بقى ممنوع افتراضيًا', PT.clientPermsOk({ username: 'v', party: 'CD-002', perms: '' }) === false);
+  ok('والمالك لسه بيعدّي', PT.clientPermsOk(pu2({ owner: true })) === true);
 
   const bad = results.filter((x) => !x.pass && !x.skip);
   const sk = results.filter((x) => x.skip);

@@ -267,7 +267,12 @@ function clientPermsOk(u) {
   // 2026-12-17: صلاحية واحدة للتطبيق كله (portal.permsOf) بدل نسخة محلية افتراضها «مسموح».
   // القياس على قاعدة برود: الأربعة حسابات العملاء النشطين كلهم accounts=true أو owner — صفر تغيّر في الوصول.
   const p = require('./portal').permsOf(u);
-  return p.accounts === true || p.owner === true;
+  if (p.accounts === true) return true;
+  // 2026-12-17 (قرار محمد): «owner» كمان لازم يكون صريح — الغياب مش موافقة.
+  // مقيس على برود: كل حسابات العملاء النشطين عندهم accounts:true أو owner:true صريح، فمفيش حساب بيتكسر.
+  let raw = {};
+  try { raw = JSON.parse(u.perms || '{}') || {}; } catch (e) { raw = {}; }
+  return raw.owner === true;
 }
 function isClientParty(u) {
   try { const p = D.db.prepare('SELECT type FROM parties WHERE code=?').get(String(u.party || '')); return !!(p && String(p.type || '').startsWith('عميل')); } catch (e) { return false; }
