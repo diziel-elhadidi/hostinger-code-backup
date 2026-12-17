@@ -47,8 +47,8 @@ const GOVS = new Set(Array.from({ length: 35 }, (_, i) => pad2(i + 1)).concat(['
 // ===== ١) الرقم القومي =====
 function nidCheck(raw) {
   const s = clean(raw);
-  if (!s) return { ok: false, code: 'missing', why: 'مش مسجل' };
-  if (!/^\d+$/.test(s)) return { ok: false, code: 'format', why: 'فيه حروف أو رموز — لازم ١٤ رقم بالظبط' };
+  if (!s) return { ok: false, code: 'missing', why: 'غير مسجَّل' };
+  if (!/^\d+$/.test(s)) return { ok: false, code: 'format', why: 'فيه حروف أو رموز — يجب أن يكون ١٤ رقمًا بالضبط' };
   if (s.length !== 14) return { ok: false, code: 'length', why: `${s.length} رقم — لازم ١٤` };
   if (/^(\d)\1{13}$/.test(s)) return { ok: false, code: 'fake', why: 'نفس الرقم مكرر ١٤ مرة — مش رقم حقيقي' };
   const c = s[0];
@@ -70,7 +70,7 @@ function nidCheck(raw) {
 function licenseCheck(exp, today) {
   const day = today || cairoToday();
   const s = String(exp == null ? '' : exp).trim().slice(0, 10);
-  if (!s) return { ok: false, code: 'missing', why: 'مش مسجلة', exp: null, days: null };
+  if (!s) return { ok: false, code: 'missing', why: 'غير مسجَّلة', exp: null, days: null };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !isRealDate(+s.slice(0, 4), +s.slice(5, 7), +s.slice(8, 10))) {
     return { ok: false, code: 'format', why: `تاريخ الانتهاء مش تاريخ صحيح — ${s}`, exp: s, days: null };
   }
@@ -92,7 +92,7 @@ function faceCheck(d, faceRow, anyUploaded) {
   if (doc && appr) return { ok: true, code: 'ok', why: 'معتمدة (مرجعية قديمة)', doc, kind: 'legacy' };
   if (doc) return { ok: false, code: 'pending', why: 'مرفوعة ومستنية اعتماد الأدمن', doc };
   if (anyUploaded) return { ok: false, code: 'pending', why: 'مرفوعة ومستنية اعتماد الأدمن', doc: null };
-  return { ok: false, code: 'missing', why: 'مفيش صورة مرفوعة', doc: null };
+  return { ok: false, code: 'missing', why: 'لا توجد صورة مرفوعة', doc: null };
 }
 
 const WHY = {
@@ -110,7 +110,7 @@ function gate(row, opt) {
   const today = o.today || cairoToday();
   const missing = [], detail = {}, parts = {};
   if (!row) {
-    missing.push('driver'); detail.driver = 'مش موجود في سجل السواقين';
+    missing.push('driver'); detail.driver = 'غير موجود في سجل السائقين';
   } else {
     if (String(row.status || '').trim() === 'غير نشط') { missing.push('account'); detail.account = 'الحساب موقوف (غير نشط)'; }
     const L = licenseCheck(row.license_exp, today); parts.license = L; if (!L.ok) { missing.push('license'); detail.license = L.why; }
@@ -224,7 +224,7 @@ function toMarkdown(res) {
   L.push('الشرط: ' + res.rule);
   L.push('');
   L.push('السواقين: **' + res.total + '** · جاهزين: **' + res.ready + '** · مرفوضين: **' + res.blocked + '**');
-  if (res.total === 0) L.push('', 'مفيش سواقين مسجلين على القاعدة دي — التقرير شغال، مفيش بيانات.');
+  if (res.total === 0) L.push('', 'لا يوجد سائقون مسجَّلون على هذه القاعدة — التقرير يعمل، لا بيانات.');
   const why = Object.entries(res.by_reason).map(([k, v]) => WHY[k] + ': ' + v).join(' · ');
   if (why) L.push('', why);
   if (res.rows.length) {
