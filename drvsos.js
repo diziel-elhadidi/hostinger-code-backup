@@ -129,7 +129,7 @@ function create(o) {
   const T = targets(truck, test);
   const place = hasGeo ? lat.toFixed(5) + ',' + lng.toFixed(5) : '';
   const title = (test ? 'اختبار: ' : '') + 'استغاثة سائق' + (d.name ? ' — ' + clean(d.name, 60) : '');
-  const details = (test ? 'اختبار — ' : '') + 'استغاثة من تطبيق السائق' + (cur ? ' — رحلة ' + cur.code : ' — مفيش رحلة جارية')
+  const details = (test ? 'اختبار — ' : '') + 'استغاثة من تطبيق السائق' + (cur ? ' — رحلة ' + cur.code : ' — لا توجد رحلة جارية')
     + (note ? '. السبب: ' + note : '.') + (hasGeo ? ' الموقع: https://maps.google.com/?q=' + place : ' الموقع ما اتبعتش.')
     + (late ? ' (وصل متأخر ' + Math.round(lateBy / 60) + ' دقيقة — وقت الجهاز ' + iso(dt.ms) + ')' : '')
     + (test ? ' [صف اختبار — 2026-12-15]' : '');
@@ -178,7 +178,7 @@ function ping(u, d, body) {
   ensure();
   const nowMs = Date.now(); const now = iso(nowMs);
   const open = D.db.prepare("SELECT * FROM driver_sos WHERE driver=? AND status<>'closed' ORDER BY id DESC LIMIT 1").get(String(d.code || ''));
-  if (!open) return { ok: false, why: 'مفيش تنبيه مفتوح' };
+  if (!open) return { ok: false, why: 'لا يوجد تنبيه مفتوح' };
   const list = Array.isArray(body && body.points) ? body.points.slice(0, 60) : [body || {}];
   let saved = 0;
   for (const p of list) {
@@ -212,8 +212,8 @@ function mine(u, driverCode) {
 function ack(code, user) {
   ensure();
   const r = D.db.prepare('SELECT * FROM driver_sos WHERE code=?').get(String(code || ''));
-  if (!r) { const e = new Error('التنبيه مش موجود'); e.status = 404; throw e; }
-  if (r.status === 'closed') { const e = new Error('التنبيه مقفول خلاص'); e.status = 400; throw e; }
+  if (!r) { const e = new Error('التنبيه غير موجود'); e.status = 404; throw e; }
+  if (r.status === 'closed') { const e = new Error('التنبيه مقفول بالفعل'); e.status = 400; throw e; }
   if (r.ack_at) return { ok: true, already: true, code: r.code, ack_by: r.ack_by, ack_at: r.ack_at };
   const now = iso(Date.now());
   D.db.prepare("UPDATE driver_sos SET ack_by=?,ack_at=?,status=CASE WHEN status='open' THEN 'acked' ELSE status END WHERE id=?").run(String((user && user.username) || 'system'), now, r.id);
@@ -225,7 +225,7 @@ function ack(code, user) {
 function close(code, user, note) {
   ensure();
   const r = D.db.prepare('SELECT * FROM driver_sos WHERE code=?').get(String(code || ''));
-  if (!r) { const e = new Error('التنبيه مش موجود'); e.status = 404; throw e; }
+  if (!r) { const e = new Error('التنبيه غير موجود'); e.status = 404; throw e; }
   if (r.status === 'closed') return { ok: true, already: true, code: r.code, closed_at: r.closed_at };
   const now = iso(Date.now()); const why = clean(note, 400);
   D.db.prepare("UPDATE driver_sos SET status='closed',closed_by=?,closed_at=?,close_note=? WHERE id=?").run(String((user && user.username) || 'system'), now, why || null, r.id);
@@ -251,8 +251,8 @@ function sweep() {
       const cli = clientOf(r.op);
       const cliIds = cli ? require('./notify').party(cli) : [];
       let sent = 0;
-      try { if (!r.is_test && ids.length) sent = require('./notify').notify(ids, { title: '⬆️ استغاثة بلا رد' + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: (require('./notifytext').cleanName(r.driver_name || '') || 'سواق') + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' · ' + require('./notifytext').tripLabelByCode(r.op).ar : '') + ' — مفيش رد خلال ' + Math.round(ageSec) + ' ثانية. محتاج تدخل فوري.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sos1-' + r.code }); } catch (e) { }
-      try { if (!r.is_test && cliIds.length) require('./notify').notify(cliIds, { title: 'تنبيه على شحنتك ' + (r.op || ''), body: 'في تنبيه طوارئ على الشحنة ' + (r.op || '') + ' ومفيش رد من الشركة لحد دلوقتي. الشركة بتتابع.', url: '/client/#/shipment/' + encodeURIComponent(r.op || ''), tag: 'soscli-' + r.code }); } catch (e) { }
+      try { if (!r.is_test && ids.length) sent = require('./notify').notify(ids, { title: '⬆️ استغاثة بلا رد' + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' — ' + require('./notifytext').tripLabelByCode(r.op).ar : ''), body: (require('./notifytext').cleanName(r.driver_name || '') || 'سواق') + (r.op && require('./notifytext').tripLabelByCode(r.op).has_route ? ' · ' + require('./notifytext').tripLabelByCode(r.op).ar : '') + ' — لا يوجد رد خلال ' + Math.round(ageSec) + ' ثانية. محتاج تدخل فوري.', url: '/staff/#/sos/' + encodeURIComponent(r.code), tag: 'sos1-' + r.code }); } catch (e) { }
+      try { if (!r.is_test && cliIds.length) require('./notify').notify(cliIds, { title: 'تنبيه على شحنتك ' + (r.op || ''), body: 'في تنبيه طوارئ على الشحنة ' + (r.op || '') + ' ولا يوجد رد من الشركة حتى الآن. والشركة تتابع.', url: '/client/#/shipment/' + encodeURIComponent(r.op || ''), tag: 'soscli-' + r.code }); } catch (e) { }
       D.db.prepare("UPDATE driver_sos SET escalated_at=? WHERE id=?").run(now, r.id);
       const line = '[' + now + '] تصعيد ١ — بلا رد ' + ageSec + ' ثانية · اتبعت لـ' + (ids.length) + ' من الإدارة/المالك' + (cliIds.length ? ' + عميل ' + cli : '') + ' · إشعارات مرسلة ' + sent;
       incidentNote(r.incident, line);
@@ -318,7 +318,7 @@ async function route(o) {
   if (method === 'GET' && p[1] && p[2] === 'points') return send(res, 200, points(decodeURIComponent(p[1]))), true;
   if (method === 'GET' && p[1]) {
     const r = D.db.prepare('SELECT * FROM driver_sos WHERE code=?').get(decodeURIComponent(p[1]));
-    if (!r) throw nf('التنبيه مش موجود');
+    if (!r) throw nf('التنبيه غير موجود');
     let _ph = ''; try { const _d = D.db.prepare('SELECT phone FROM drivers WHERE code=?').get(String(r.driver || '')); _ph = (_d && _d.phone) || ''; } catch (e) {}   // 2026-12-15: زرار اتصال حقيقي في شاشة الطوارئ
     return send(res, 200, Object.assign({}, r, { driver_phone: _ph, report_code: r.report || null, points: points(r.code).points, status_ar: STATUS[r.status] || r.status })), true;
   }

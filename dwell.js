@@ -126,9 +126,9 @@ function record({ op, stage, at, lat, lng, user, ip }) {
   const o = opRow(op); if (!o) { const e = new Error('النقلة غير موجودة'); e.status = 404; throw e; }
   if (!STAGES.includes(String(stage))) { const e = new Error('اختار مرحلة من الستة: ' + STAGES.join(' · ') + ' — وابعت الحقل stage بالقيمة الإنجليزية.'); e.status = 400; throw e; }
   const d = parse(o.dwell_json); d.marks = d.marks || {};
-  if (d.marks[stage]) { const e = new Error('المرحلة «' + LABEL[stage] + '» مسجّلة بالفعل في ' + d.marks[stage].at + ' — سجّل المرحلة اللي بعدها، ولو الوقت غلط كلّم التشغيل يعدّله.'); e.status = 409; e.extra = { stage, at: d.marks[stage].at }; throw e; }
+  if (d.marks[stage]) { const e = new Error('المرحلة «' + LABEL[stage] + '» مسجّلة بالفعل في ' + d.marks[stage].at + ' — سجّل المرحلة التالية، وإن كان الوقت خطأً فتواصل مع التشغيل ليعدّله.'); e.status = 409; e.extra = { stage, at: d.marks[stage].at }; throw e; }
   const when = at ? new Date(String(at)) : new Date();
-  if (isNaN(when.getTime())) { const e = new Error('الوقت غير مقروء — ابعته بصيغة ISO 8601 زي 2026-12-15T09:30:00Z.'); e.status = 400; throw e; }
+  if (isNaN(when.getTime())) { const e = new Error('الوقت غير مقروء — أرسله بصيغة ISO 8601 مثل 2026-12-15T09:30:00Z.'); e.status = 400; throw e; }
   if (when.getTime() > Date.now() + 5 * 60000) { const e = new Error('الوقت في المستقبل. سجّل الوقت الحالي، ولو الحدث حصل بدري ابعته بوقته الفعلي.'); e.status = 400; throw e; }
   d.marks[stage] = { at: when.toISOString().replace(/\.\d+Z$/, 'Z'), by: user.username, role: user.role, lat: lat == null ? null : +lat, lng: lng == null ? null : +lng };
   const m = save(o, d);
@@ -141,10 +141,10 @@ function ack({ op, stage, at, user, ip }) {
   const o = opRow(op); if (!o) { const e = new Error('النقلة غير موجودة'); e.status = 404; throw e; }
   if (!STAGES.includes(String(stage))) { const e = new Error('اختار مرحلة من الستة: ' + STAGES.join(' · ') + ' — وابعت الحقل stage بالقيمة الإنجليزية.'); e.status = 400; throw e; }
   const d = parse(o.dwell_json); d.marks = d.marks || {}; d.acks = d.acks || {};
-  if (!d.marks[stage]) { const e = new Error('مفيش علامة سواق على «' + LABEL[stage] + '» لسه. استنى السواق يسجّلها من تطبيقه، أو سجّلها من شاشة النقلة، وبعدها أكّد.'); e.status = 409; throw e; }
+  if (!d.marks[stage]) { const e = new Error('لا توجد علامة سائق على «' + LABEL[stage] + '» بعد. انتظر السائق ليسجّلها من تطبيقه، أو سجّلها من شاشة النقلة، ثم أكّد.'); e.status = 409; throw e; }
   if (d.acks[stage]) { const e = new Error('تأكيدك على «' + LABEL[stage] + '» مسجّل بالفعل في ' + d.acks[stage].at + ' — أكّد مرحلة تانية، ولو الوقت غلط كلّم التشغيل.'); e.status = 409; e.extra = { stage, at: d.acks[stage].at }; throw e; }
   const when = at ? new Date(String(at)) : new Date();
-  if (isNaN(when.getTime())) { const e = new Error('الوقت غير مقروء — ابعته بصيغة ISO 8601 زي 2026-12-15T09:30:00Z.'); e.status = 400; throw e; }
+  if (isNaN(when.getTime())) { const e = new Error('الوقت غير مقروء — أرسله بصيغة ISO 8601 مثل 2026-12-15T09:30:00Z.'); e.status = 400; throw e; }
   d.acks[stage] = { at: when.toISOString().replace(/\.\d+Z$/, 'Z'), by: user.username };
   const m = save(o, d);
   try { AL.log({ surface: 'api', role: user.role, ip: ip || '-', action: 'dwell_ack', entity: 'operations', entity_id: o.code, before: null, after: { stage, at: d.acks[stage].at, state: m.state, flagged: m.flagged }, detail: 'تأكيد عميل على عطلة: ' + LABEL[stage], username: user.username, request_id: 'dwellack-' + o.code + '-' + stage }); } catch (e) {}
