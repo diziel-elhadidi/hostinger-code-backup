@@ -93,7 +93,13 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     if (!t) throw bad('مش لاقيين الحساب.');
     if (isOwnerU(t.user) || t.user.id === 4) throw forbid('حساب المالك محمي — مش بيتمسح من هنا.');
     const ADel = require('./account-delete');
-    let blocks = []; try { blocks = ADel.blocked(t.kind, t.code) || []; } catch (e) { blocks = []; }
+    let blocks = [], _chk = null;
+    try { blocks = ADel.blocked(t.kind, t.code) || []; } catch (e) { _chk = e; blocks = []; }
+    if (_chk) {   // 2026-12-17 (main): fail-closed — الفحص اللي بيقع مش معناه إن الحساب سليم
+      try { require('./actionlog').log({ action: 'account_delete_check_failed', entity: 'users', entity_id: String(u.id), detail: String((_chk && _chk.message) || _chk).slice(0, 300), ok: 0, username: u.username, role: u.role, surface: 'self', ip: ip || '-' }); } catch (e) {}
+      D.audit(u.username, 'account_delete_check_failed', 'users', u.username, { surface: 'self' });
+      return send(res, 503, { ok: false, blocked: true, check_failed: true, error: 'تعذر التحقق من الحساب دلوقتي، جرّب بعد شوية' }), true;
+    }
     const dup = D.db.prepare("SELECT id, due_at FROM account_delete_requests WHERE user_id=? AND executed_at IS NULL AND status IN ('جديد','بانتظار التنفيذ') ORDER BY id DESC LIMIT 1").get(u.id);
     if (dup) return send(res, 200, { ok: true, id: dup.id, due_at: dup.due_at, existing: true, blocks }), true;
     if (blocks.length) {   // الحذف بيتوقف والبديل بيتشرح — مش بنسجّل طلب مستحيل التنفيذ
@@ -133,7 +139,13 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     const dup = D.db.prepare("SELECT id FROM account_delete_requests WHERE user_id=? AND status IN ('جديد','بانتظار التنفيذ') ORDER BY id DESC LIMIT 1").get(uu.id);
     if (dup) return send(res, 200, { ok: true, id: dup.id, already: true }), true;
     const party = String(uu.party || '');
-    let blocks = []; try { const _t = targetOf(uu.id); if (_t) blocks = require('./account-delete').blocked(_t.kind, _t.code) || []; } catch (e) { blocks = []; }
+    let blocks = [], _chk = null;
+    try { const _t = targetOf(uu.id); if (_t) blocks = require('./account-delete').blocked(_t.kind, _t.code) || []; } catch (e) { _chk = e; blocks = []; }
+    if (_chk) {   // 2026-12-17 (main): fail-closed على مسار الويب كمان
+      try { require('./actionlog').log({ action: 'account_delete_check_failed', entity: 'users', entity_id: String(uu.id), detail: String((_chk && _chk.message) || _chk).slice(0, 300), ok: 0, username: uu.username, role: uu.role, surface: 'web', ip: ip || '-' }); } catch (e) {}
+      D.audit(uu.username, 'account_delete_check_failed', 'users', uu.username, { surface: 'web' });
+      return send(res, 503, { ok: false, blocked: true, check_failed: true, error: 'تعذر التحقق من الحساب دلوقتي، جرّب بعد شوية' }), true;
+    }
     // قرار محمد 2026-12-17: الرفض لازم يوصل للعميل قبل أي خروج — مفيش طلب بيتسجل وهو مستحيل التنفيذ.
     if (blocks.length) {
       const ADm = require('./account-delete');

@@ -890,7 +890,14 @@ async function route(ctx) {
       const AD = require('./accountdel'); AD.ensure();
       // قرار محمد 2026-12-17: الرفض يوصل للعميل قبل أي خروج — ده المسار اللي تطبيق العميل بيناديه فعلاً.
       { const ADel = require('./account-delete');
-        let _blocks = []; try { _blocks = ADel.blocked(x.kind, x.p.code) || []; } catch (e) { _blocks = []; }
+        let _blocks = [], _chk = null;
+        try { _blocks = ADel.blocked(x.kind, x.p.code) || []; } catch (e) { _chk = e; _blocks = []; }
+        // 2026-12-17 (main): الفحص اللي بيقع مش معناه «مفيش موانع» — الحذف عملية مالية/قانونية، فبنقفلها fail-closed.
+        if (_chk) {
+          try { require('./actionlog').log({ action: 'account_delete_check_failed', entity: 'users', entity_id: String(u.id), detail: String((_chk && _chk.message) || _chk).slice(0, 300), ok: 0, username: u.username, role: u.role, surface: 'app', ip: clientIp(req, 60) }); } catch (e) { console.error('account_delete_check_failed log:', e && e.message); }
+          try { D.audit(u.username, 'account_delete_check_failed', 'users', u.username, { surface: 'app' }); } catch (e) { console.error('audit check_failed:', e && e.message); }
+          return send(res, 503, { ok: false, blocked: true, check_failed: true, error: 'تعذر التحقق من الحساب دلوقتي، جرّب بعد شوية' });
+        }
         if (_blocks.length) {
           try { require('./actionlog').log({ action: 'account_delete_blocked_request', entity: 'users', entity_id: String(u.id), detail: JSON.stringify(_blocks).slice(0, 400), ok: 0, username: u.username, role: u.role, surface: 'app' }); } catch (e) {}
           D.audit(u.username, 'account_delete_blocked_request', 'users', u.username, { blocks: _blocks, surface: 'app' });
