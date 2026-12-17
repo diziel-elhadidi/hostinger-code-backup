@@ -85,7 +85,8 @@ function regRevoke(userId, id, curDid) { const r = regFind(userId, id); if (!r |
 const sid = (tok) => crypto.createHash('sha256').update(String(tok)).digest('hex').slice(0, 16);
 const newDid = () => crypto.randomBytes(16).toString('hex');
 const validDid = (x) => /^[a-f0-9]{32}$/.test(String(x || ''));
-const label = (ua) => { ua = String(ua || ''); const os = /Android/i.test(ua) ? 'أندرويد' : /iPhone|iPad|iOS/i.test(ua) ? 'آيفون/آيباد' : /Windows/i.test(ua) ? 'ويندوز' : /Mac OS/i.test(ua) ? 'ماك' : /Linux/i.test(ua) ? 'لينكس' : 'جهاز'; const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : ''; return br ? `${os} - ${br}` : os; };
+// بند 454: المتصفح السحابي (الوكيل) بيتسمى باسمه بدل «لينكس - Chrome» عشان المالك يعرفه من أول نظرة.
+const label = (ua) => { ua = String(ua || ''); if (/HeadlessChrome/i.test(ua) || (/X11; Linux/i.test(ua) && !/Android|Mobile/i.test(ua))) return 'جهاز الوكيل — متصفح سحابي'; const os = /Android/i.test(ua) ? 'أندرويد' : /iPhone|iPad|iOS/i.test(ua) ? 'آيفون/آيباد' : /Windows/i.test(ua) ? 'ويندوز' : /Mac OS/i.test(ua) ? 'ماك' : /Linux/i.test(ua) ? 'لينكس' : 'جهاز'; const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : ''; return br ? `${os} - ${br}` : os; };
 const isBlocked = (userId, did) => !!did && !!D.db.prepare('SELECT 1 FROM blocked_devices WHERE user_id=? AND did=?').get(userId, did);
 function otherAccount(userId, did) {   // p54h20 (قرار مؤقت 51764987): لما إعداد device_single_account يتفعل بعد التجربة، الجهاز يتقيد بحساب واحد — صاحب أقدم جلسة نشطة هو المرتبط، وغيره يترفض (من غير ما الحسابان يقفلوا بعض)
   if (!did) return null;
@@ -126,4 +127,4 @@ function verifyDeviceCode(userId, did, code) {
   D.db.prepare("UPDATE registered_devices SET status='approved', approved_by=?, approved_at=?, confirmed=1, confirmed_at=?, dev_code=NULL, dev_code_exp=NULL, last_seen=? WHERE user_id=? AND did=?").run('كود إيميل (أول جهاز)', Date.now(), Date.now(), Date.now(), userId, did);
   return true;
 }
-module.exports = { verifyDeviceCode, newDid, validDid, isBlocked, otherAccount, tag, touch, list, revoke, block, unblock, ownerGate, regList, regApprove, regReject, regRevoke, regConfirm };
+module.exports = { verifyDeviceCode, newDid, validDid, isBlocked, otherAccount, tag, touch, list, revoke, block, unblock, ownerGate, regList, regApprove, regReject, regRevoke, regConfirm , deviceLabel: label };
