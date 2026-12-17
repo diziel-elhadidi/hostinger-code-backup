@@ -48,6 +48,8 @@ const _pkCache = new Map();
 const partyKindOf = (code) => { const k = String(code || ''); if (!k) return null; if (_pkCache.has(k)) return _pkCache.get(k);
   let v = null; try { const r = D.getRow('parties', k); v = r ? kindOf(r) : null; } catch (e) { v = null; }
   if (_pkCache.size > 500) _pkCache.clear(); _pkCache.set(k, v); return v; };
+// آخر شرط في on (member && driver_phone/map && _legacy) بيفرّق بين العضو القديم والجديد: العضو الموجود وقت اللقطة
+// يفضل شايف تليفون السواق والخريطة لو المفتاح ناقص، والعضو الجديد مقفولين عنده. مقصود — متشيلوش.
 const permsOf = (u) => { const p = rawPerms(u); const member = p.member === true; const old = !member && _legacy.has(accKey(u)); const on = (k) => old ? p[k] !== false : p[k] === true || (member && (k === 'driver_phone' || k === 'map') && p[k] !== false && _legacy.has(accKey(u)));   // بند ٣٧: مقفولة افتراضيًا لكل حساب، والفتح بإذن صريح
   return { accounts: on('accounts'), driver_phone: on('driver_phone'), map: on('map'), request: on('request'), approve_truck: on('approve_truck'), fleet: on('fleet'), quote: on('quote'), offers: on('offers'), owner: !member && on('owner'), trusted: p.trusted === true || p.trusted === 1 || p.trusted === '1' || p.trusted === 'نعم', member, pending: p.pending === true }; };
 // بند ٣٧: الحسابات الموجودة وقت أول تشغيل بتفضل على قاعدتها القديمة (الناقص = مفتوح) من غير ما صفها يتلمس، لحد ما تتراجع واحد واحد.
