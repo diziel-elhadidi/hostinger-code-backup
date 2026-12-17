@@ -659,7 +659,7 @@ function dashboard(Rv, opts) {
     top_balances: R.parties.filter(p => p.balance > 0).sort((a, b) => b.balance - a.balance).slice(0, 10).map(p => ({ code: p.code, name: p.name, type: p.type, balance: p.balance, overdue: p.overdue, credit_status: p.credit_status })),
     pending_requests: cnt(R.supplier_change_requests, r => r.status === 'قيد المراجعة'),
     crm: (() => {
-      const open = R.leads.filter(l => !M.CLOSED_STAGES.includes(l.stage)); const conv = cnt(R.leads, l => l.stage === 'تم الفوز'), lost = cnt(R.leads, l => l.stage === 'مفقودة');
+      const open = R.leads.filter(M.isOpenLead); const conv = cnt(R.leads, l => l.stage === 'تم الفوز'), lost = cnt(R.leads, l => l.stage === 'مفقودة');
       const items = [...R.parties.filter(p => ['متأخرة', 'اليوم'].includes(p.followup_status)).map(p => ({ kind: 'عميل', code: p.code, name: p.name, date: p.next_followup, action: p.next_action, status: p.followup_status, sales: p.sales_name })),
         ...R.leads.filter(l => ['متأخرة', 'اليوم'].includes(l.followup_status)).map(l => ({ kind: 'عميل محتمل', code: l.code, name: l.name, date: l.next_followup, action: l.next_action, status: l.followup_status, sales: l.sales_name }))].sort((a, b) => a.date.localeCompare(b.date));
       return { leads_open: open.length, leads_by_stage: byKey(R.leads, 'stage', M.FIXED.lead_stages), converted: conv, lost, conversion: conv + lost ? conv / (conv + lost) : null,
