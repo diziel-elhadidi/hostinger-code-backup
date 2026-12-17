@@ -16,11 +16,11 @@ const SOURCE_READ_AT = '2026-12-14';
 const AXLE_UNITS = { 7: 1, 13: 1, 20: 2, 30: 3, 36: 4 };
 const physicalAxles = (axles) => (axles || []).reduce((a, x) => a + (AXLE_UNITS[Number(x)] || 1), 0);
 const PARAMS = {
-  // قرار محمد 2026-12-15: 30% سماح بغرامة فوق الحد القانوني (مش سقف منع)، والغرامة من أول طن زيادة
-  allow_pct: { value: 30, source: 'قرار محمد 2026-12-15', read_at: SOURCE_READ_AT, note: 'سماح فوق الحد القانوني — بغرامة' },
+  // القرار 907/2026: الزيادة بغرامة لحد 25% وبعدها منع (محمد كان طلب 30% يوم 15-12، واتعدلت لتطابق القرار).
+  allow_pct: { value: 25, source: 'قرار وزير النقل 907 لسنة 2026 (الوقائع المصرية 280 تابع ب — 15-12-2026)', read_at: SOURCE_READ_AT, note: 'سماح فوق الحد القانوني — بغرامة' },
   grace_pct: { value: 5, source: 'قرار محمد 2026-12-15', read_at: SOURCE_READ_AT, note: 'سماح مجاني لحد 5% فوق الحد — بدون غرامة' },
   fine_egp_per_ton: { value: 35, source: 'قانون المرور — رسم تجاوز', read_at: SOURCE_READ_AT, note: 'شامل الضريبة — رقم واحد لكل الطرق والمحافظات' },
-  block_pct: { value: 30, source: 'قرار محمد 2026-12-15', read_at: SOURCE_READ_AT, note: 'فوق السماح ده ممنوع (مش غرامة)' },
+  block_pct: { value: 25, source: 'قرار وزير النقل 907 لسنة 2026 (الوقائع المصرية 280 تابع ب — 15-12-2026)', read_at: SOURCE_READ_AT, note: 'فوق السماح ده ممنوع (مش غرامة)' },
   susp_single_tons: { value: 4, source: SOURCE_URL, read_at: SOURCE_READ_AT, note: 'معلق فردة: زيادة مسموحة 4 طن' },
   susp_bogie_tons: { value: 6, source: SOURCE_URL, read_at: SOURCE_READ_AT, note: 'معلق جوز: زيادة مسموحة 6 طن' },
 };
@@ -100,7 +100,7 @@ function ofTruck(truckCode) {
 function seqText(cfg) { return cfg && cfg.axles ? cfg.axles.join(' + ') : ''; }
 // محرّك واحد للسلّم والغرامة (2026-12-15، قرار محمد): الأساس over_legal — الغرامة على كل طن فوق الحد،
 // وإعفاء كامل لو الزيادة ≤ ٥٪. الإعفاء مش شريحة بتتخصم: لو عدّى ٥٪ بيدفع على كل الزيادة.
-// السقف ٣٠٪ (قرار ٤٤٠/٢٠١٩ المنشور) — فوقه منع، مش غرامة.
+// السقف ٢٥٪ (قرار ٩٠٧/٢٠٢٦) — فوقه منع، مش غرامة.
 function assess(weightKg, limitKg) {
   const r2 = (n) => Math.round(Number(n || 0) * 100) / 100;
   const w = Number(weightKg), lim = Number(limitKg);
