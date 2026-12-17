@@ -25,6 +25,9 @@ db.exec(`CREATE TABLE IF NOT EXISTS hr_pay (emp TEXT PRIMARY KEY, salary REAL, c
 const ADJ = ['خصم', 'سلفة', 'مكافأة', 'عمولة'];                       // المؤثرات: الخصم والسلفة بينقصوا، والمكافأة والعمولة اليدوية بيزوّدوا
 const COMM = ['بدون عمولة', 'نسبة من ربح النقلات', 'نسبة من قيمة المبيعات', 'مبلغ ثابت لكل نقلة'];
 const LEAVE_KINDS = ['سنوية', 'عارضة', 'مرضية', 'بدون مرتب'];
+// بند 449 (2026-12-17، قرار محمد عبر main): حد الإجازة العارضة 6 أيام في السنة.
+// مؤقت لحد ما المحامي يراجع سياسة الإجازات — الرقم ده قرار إداري مش قانوني، وأي تغيير يتم من هنا بس.
+const CASUAL_LEAVE_CAP = 6;
 const L_WAIT = 'قيد المراجعة', L_OK = 'موافق عليها', L_NO = 'مرفوضة', L_CANCEL = 'ملغاة';
 const P_OK = 'مرحّل', P_VOID = 'ملغي';
 // المرتب المرحّل بيتسجل مصروف معتمد (مرتبات وأجور) فيدخل دفتر اليومية وقائمة الدخل ودفتر الخزينة. المبلغ = تكلفة الشهر (الصافي + السلف اللي اتصرفت خلاله)، وإلغاء الترحيل بيلغي المصروف
@@ -348,6 +351,11 @@ async function route(ctx) {
       if (!LEAVE_KINDS.includes(body.kind)) throw bad('اختار نوع الإجازة'); if (!isDate(body.from_date) || !isDate(body.to_date)) throw bad('اكتب تاريخ البداية والنهاية'); if (body.to_date < body.from_date) throw bad('تاريخ النهاية قبل البداية');
       const days = span(body.from_date, body.to_date); if (days > 90) throw bad('الإجازة أطول من 90 يوم');
       const clash = db.prepare('SELECT 1 FROM hr_leaves WHERE emp=? AND status IN (?,?) AND from_date<=? AND to_date>=?').get(target.code, L_WAIT, L_OK, body.to_date, body.from_date); if (clash) throw bad('فيه إجازة تانية متسجلة في نفس الأيام');
+      if (body.kind === 'عارضة') {   // بند 449: سقف العارضة 6 أيام في السنة
+        const _yr = String(body.from_date).slice(0, 4);
+        const _used = db.prepare("SELECT COALESCE(SUM(days),0) d FROM hr_leaves WHERE emp=? AND kind='عارضة' AND status IN (?,?) AND from_date LIKE ?").get(target.code, L_WAIT, L_OK, _yr + '%').d || 0;
+        if (+_used + days > CASUAL_LEAVE_CAP) throw bad(`سقف الإجازة العارضة ${CASUAL_LEAVE_CAP} أيام في السنة، اتأخد ${_used} والمطلوب ${days}.`);
+      }
       if (body.kind === 'سنوية') { const b = leaveBalance(target.code, body.from_date.slice(0, 4)); if (days > b.left) throw bad(`رصيد الإجازات السنوية ${b.left} يوم بس، والطلب ${days} يوم`); }
       const r = db.prepare('INSERT INTO hr_leaves(emp,kind,from_date,to_date,days,reason,status,requested_by,created_at) VALUES(?,?,?,?,?,?,?,?,?)').run(target.code, body.kind, body.from_date, body.to_date, days, String(body.reason || '').slice(0, 300) || null, L_WAIT, u.username, D.now());
       D.bump(); D.audit(u.username, 'leave_request', 'employees', target.code, { kind: body.kind, from: body.from_date, to: body.to_date });
