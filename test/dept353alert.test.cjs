@@ -1,8 +1,12 @@
 'use strict';
 // test/dept353alert.test.cjs — تنبيه «فرق مش مفسّر» على جدول dept_plans (بيظهر لما الجدول موجود).
 const path = require('node:path'); const fs = require('node:fs');
-const DIR = process.env.D353_DIR || path.join(__dirname, '..', '.testdata-353');
-fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
+// قاعدة الاختبار: لو DATA_DIR متحدد من البيئة نستخدمه زي ما هو (وما نمسحوش — مش بتاعنا)،
+// وإلا نعمل مجلد جوّه الشجرة. كده الاختبار بيشتغل لو الشجرة تحت /tmp (حاجز db.js بيمنع /tmp).
+const EXT = process.env.DATA_DIR || null;
+const DIR = EXT || process.env.D353_DIR || path.join(__dirname, '..', '.testdata-353');
+const OWN = !EXT;
+if (OWN) { fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true }); }
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
 try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, filename: ep, loaded: true,
   exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => {}, assertNotProdWrite: () => {}, drillActive: () => false,
@@ -26,5 +30,5 @@ ok(a && /فرق 7/.test(a.detail), 'نص التنبيه فيه الفرق', a &&
 const SALES = { id: 2, username: 's1', role: 'sales', name: 's1' };
 ok(!K.alerts(SALES).items.some((x) => x.key.startsWith('dept:')), 'السيلز مش بياخد تنبيه خطط الأقسام');
 console.log('\n' + pass + ' pass · ' + fail + ' fail');
-fs.rmSync(DIR, { recursive: true, force: true });
+if (OWN) fs.rmSync(DIR, { recursive: true, force: true });
 process.exit(fail ? 1 : 0);

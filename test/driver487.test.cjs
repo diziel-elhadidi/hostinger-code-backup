@@ -1,8 +1,11 @@
 'use strict';
 // test/driver487.test.cjs — بند ٤٨٧: تفعيل حساب سائق مش اعتماد. السجل يفضل «بانتظار الموافقة».
 const path = require('node:path'); const fs = require('node:fs');
-const DIR = process.env.DR487_DIR || path.join(__dirname, '..', '.testdata-dr487');
-fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
+// قاعدة الاختبار: لو DATA_DIR متحدد من البيئة نستخدمه زي ما هو (وما نمسحوش)، وإلا نعمل مجلد جوّه الشجرة.
+const EXT = process.env.DATA_DIR || null;
+const DIR = EXT || process.env.DR487_DIR || path.join(__dirname, '..', '.testdata-dr487');
+const OWN = !EXT;
+if (OWN) { fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true }); }
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
 try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, filename: ep, loaded: true,
   exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => {}, assertNotProdWrite: () => {}, drillActive: () => false,

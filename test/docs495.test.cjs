@@ -1,8 +1,11 @@
 'use strict';
 // test/docs495.test.cjs — بند ٤٩٥: اعتماد مستندات سواق الناقل (رخصة القيادة والسجل التجاري) من شاشة المراجعة.
 const path = require('node:path'); const fs = require('node:fs');
-const DIR = process.env.D495_DIR || path.join(__dirname, '..', '.testdata-495');
-fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
+// قاعدة الاختبار: لو DATA_DIR متحدد من البيئة نستخدمه زي ما هو (وما نمسحوش)، وإلا نعمل مجلد جوّه الشجرة.
+const EXT = process.env.DATA_DIR || null;
+const DIR = EXT || process.env.D495_DIR || path.join(__dirname, '..', '.testdata-495');
+const OWN = !EXT;
+if (OWN) { fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true }); }
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
 try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, filename: ep, loaded: true,
   exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => {}, assertNotProdWrite: () => {}, drillActive: () => false,
@@ -45,6 +48,6 @@ function ctx(p, method, body) {
     ok(!e2 && r && r.review === 'معتمد' && r.review_by === 'admin1', 'اعتماد ' + label + ' بينجح ويسجل مين اعتمد', e2 ? e2.message : JSON.stringify(r));
   }
   console.log('\n' + pass + ' pass · ' + fail + ' fail');
-  fs.rmSync(DIR, { recursive: true, force: true });
+  if (OWN) fs.rmSync(DIR, { recursive: true, force: true });
   process.exit(fail ? 1 : 0);
 })();

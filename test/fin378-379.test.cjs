@@ -1,8 +1,11 @@
 'use strict';
 // test/fin378-379.test.cjs — ٣٧٨ سداد المورد في نفس أسبوع التحصيل · ٣٧٩ تقفيل الشهر في ٥ أيام عمل.
 const path = require('node:path'); const fs = require('node:fs');
-const DIR = process.env.F378_DIR || path.join(__dirname, '..', '.testdata-378');
-fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
+// قاعدة الاختبار: لو DATA_DIR متحدد من البيئة نستخدمه زي ما هو (وما نمسحوش)، وإلا نعمل مجلد جوّه الشجرة.
+const EXT = process.env.DATA_DIR || null;
+const DIR = EXT || process.env.F378_DIR || path.join(__dirname, '..', '.testdata-378');
+const OWN = !EXT;
+if (OWN) { fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true }); }
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
 try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, filename: ep, loaded: true,
   exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => {}, assertNotProdWrite: () => {}, drillActive: () => false,
