@@ -114,5 +114,27 @@ let dboom = null;
 try { OA.decide(1, 'accept', { username: 'qa' }); } catch (e) { dboom = e; }
 ok(dboom && dboom.status === 404, 'اعتماد اقتراح مش موجود = 404 مفهوم مش 500');
 
+// ---------- 10) وكيل الحركة: مسافات + رصد توقف + انحراف + توقع وصول ----------
+const C = { lat: 30.0, lng: 31.0 }, A2 = { lat: 30.0, lng: 31.1 };
+const d1 = OA.havKm(C, A2);
+ok(d1 > 9 && d1 < 11, 'المسافة بين نقطتين ~10 كم (اتجاه شرق)');
+ok(Math.abs(OA.havKm(C, C)) < 0.001, 'نفس النقطة = صفر');
+const onLine = { lat: 30.0, lng: 31.05 }, offLine = { lat: 30.1, lng: 31.05 };
+ok(OA.offLineKm(onLine, C, A2) < 0.5, 'نقطة على الخط = انحراف ~صفر');
+ok(OA.offLineKm(offLine, C, A2) > 10, 'نقطة بعيدة عن الخط = انحراف كبير');
+const t0 = 1797552000000;
+const pts = [
+  { lat: 30.0, lng: 31.0, speed: 60, ts: t0 },
+  { lat: 30.0, lng: 31.01, speed: 0, ts: t0 + 10 * 60000 },
+  { lat: 30.0, lng: 31.01, speed: 0, ts: t0 + 50 * 60000 },
+  { lat: 30.0, lng: 31.01, speed: 0, ts: t0 + 95 * 60000 },
+  { lat: 30.0, lng: 31.02, speed: 55, ts: t0 + 100 * 60000 }
+];
+const sp = OA.stopSpan(pts);
+ok(sp.minutes === 85, 'رصد التوقف: 85 دقيقة (من أول نقطة سرعة صفر لآخرها)');
+ok(OA.stopSpan([{ lat: 30, lng: 31, speed: 60, ts: t0 }]).minutes === 0, 'عربية ماشية = مفيش توقف');
+const eta = OA.etaFrom(pts, 90, 45);
+ok(eta && eta.hours === 2, 'توقع الوصول: 90 كم بسرعة 45 = ساعتين');
+
 console.log(pass + ' ok, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

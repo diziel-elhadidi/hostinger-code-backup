@@ -1,3 +1,11 @@
+process.env.DZ_TEST_PINNED_DATA_DIR = '1';
+if (!process.env.DZ_FINCONTROLS_DATA) {
+  const _os = require('os'), _fs = require('fs');
+  const _d = _os.tmpdir() + '/fin-controls-' + process.pid;
+  try { _fs.mkdirSync(_d, { recursive: true }); } catch (e) {}
+  process.env.DZ_FINCONTROLS_DATA = _d;
+  process.env.DATA_DIR = _d;
+}
 "use strict";
 /* 2026-12-18 — قفل الثغرات المالية/الأمنية الستة (قرار محمد: «أي ثغرة متستناش قرار، تتقفل فورًا»).
    الاختبارات دي بتفشل لو أي ثغرة رجعت:

@@ -223,7 +223,102 @@ function sweepCollect() {
   return { scanned: rows.length, made, total_overdue: A.totals ? A.totals.total : null, skipped: skipped.slice(0, 8) };
 }
 
-const SWEEPS = { pricing: sweepPricing, collect: sweepCollect };
+
+// ---------------------------------------------------------------- وكيل الحركة (بند 585)
+// المدخل: نقاط التتبع اللي التطبيق بيسجلها (track_points). المخرج: تنبيه للمشغل + مسودة رد للعميل.
+// مفيش ارسال: التنبيه بيظهر في الشاشة، والمسودة بتتنسخ بيد المشغل.
+const R_EARTH = 6371;
+function havKm(a, b) {
+  const dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180;
+  const la1 = a.lat * Math.PI / 180, la2 = b.lat * Math.PI / 180;
+  const h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(la1) * Math.cos(la2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 2 * R_EARTH * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function offLineKm(pt, a, b) {
+  const kx = 111.32 * Math.cos((a.lat + b.lat) / 2 * Math.PI / 180), ky = 110.57;
+  const bx = (b.lng - a.lng) * kx, by = (b.lat - a.lat) * ky;
+  const px = (pt.lng - a.lng) * kx, py = (pt.lat - a.lat) * ky;
+  const L2 = bx * bx + by * by;
+  if (!L2) return Math.sqrt(px * px + py * py);
+  const t = Math.max(0, Math.min(1, (px * bx + py * by) / L2));
+  const cx = bx * t, cy = by * t;
+  return Math.sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy));
+}
+function stopSpan(points) {
+  const p = (points || []).filter((x) => Number.isFinite(+x.lat) && Number.isFinite(+x.lng) && Number.isFinite(+x.ts));
+  if (!p.length) return { minutes: 0, at: null };
+  let best = 0, at = null, runStart = null;
+  for (let i = 0; i < p.length; i++) {
+    const slow = !(+p[i].speed > 5);
+    if (slow) { if (runStart == null) runStart = p[i].ts; const mins = (p[i].ts - runStart) / 60000; if (mins > best) { best = mins; at = p[i]; } }
+    else runStart = null;
+  }
+  return { minutes: Math.round(best), at };
+}
+function etaFrom(points, destKm, avgKmh) {
+  const p = (points || []).filter((x) => Number.isFinite(+x.lat));
+  if (!p.length) return null;
+  const speed = +avgKmh > 0 ? +avgKmh : 45;
+  return { hours: destKm > 0 ? Math.round((destKm / speed) * 10) / 10 : 0, avg_kmh: speed };
+}
+
+
+function movementDraft(op, a) {
+  if (a.kind === 'stop') return 'مساء الخير ' + (op.client_name || '') + '،\nعربية الشحنة واقفة من حوالي ' + a.minutes + ' دقيقة في ' + (a.place || 'نقطة على الطريق') + '.\nبنتابع الموقف وبنوافيك بأول تحديث. شكرًا لصبرك.';
+  if (a.kind === 'deviation') return 'مساء الخير ' + (op.client_name || '') + '،\nمسار العربية خرج حوالي ' + a.km + ' كم عن الطريق المتوقع، وبنتأكد من السبب مع السواق.\nهنوافيك بالتحديث. شكرًا.';
+  if (a.kind === 'delay') return 'مساء الخير ' + (op.client_name || '') + '،\nالوصول المتوقع اتأخر عن الميعاد المتفق عليه. بنتابع الرحلة وبنبعتلك الوقت المتوقع الجديد أول ما يتأكد. شكرًا لتفهمك.';
+  return '';
+}
+
+function sweepMovement() {
+  const t0 = Date.now();
+  let ops = [];
+  try {
+    ops = D.db.prepare("SELECT o.code, o.status, o.delivery_date, o.start_date, o.offer, f.from_place, f.to_place, f.from_lat, f.from_lng, f.to_lat, f.to_lng, f.client_name FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.status IN ('جاري التنفيذ','تم التحميل','في الطريق')").all();
+  } catch (e) { ops = []; }
+  const stopMin = cfgNum('agent_stop_minutes'), devKm = cfgNum('agent_deviation_km');
+  const delayH = cfgNum('agent_delay_hours'), avg = cfgNum('agent_eta_avg_kmh'), rad = cfgNum('agent_stop_radius_km');
+  let made = 0, scanned = 0; const skipped = [];
+  const nowMs = Date.now();
+  for (const op of ops.slice(0, 200)) {
+    let pts = [];
+    try { pts = D.db.prepare('SELECT lat,lng,acc,speed,ts FROM track_points WHERE operation=? ORDER BY ts ASC LIMIT 600').all(op.code); } catch (e) { pts = []; }
+    if (!pts.length) continue;
+    scanned++;
+    const last = pts[pts.length - 1];
+    const from = (+op.from_lat && +op.from_lng) ? { lat: +op.from_lat, lng: +op.from_lng } : null;
+    const to = (+op.to_lat && +op.to_lng) ? { lat: +op.to_lat, lng: +op.to_lng } : null;
+    const alerts = [];
+    const st = stopSpan(pts);
+    if (st.minutes >= stopMin && st.at) {
+      const far = (!from || havKm(st.at, from) > rad) && (!to || havKm(st.at, to) > rad);
+      if (far) alerts.push({ kind: 'stop', minutes: st.minutes, place: 'آخر نقطة مسجلة' });
+    }
+    if (from && to) { const off = offLineKm(last, from, to); if (off > devKm) alerts.push({ kind: 'deviation', km: Math.round(off) }); }
+    if (op.delivery_date) {
+      const due = Date.parse(String(op.delivery_date).slice(0, 10) + 'T18:00:00+02:00');
+      if (Number.isFinite(due) && nowMs > due + delayH * 3600000) alerts.push({ kind: 'delay', hours: Math.round((nowMs - due) / 3600000) });
+    }
+    let eta = null;
+    if (to) { const rem = havKm(last, to); eta = Object.assign({ remaining_km: Math.round(rem) }, etaFrom(pts, rem, avg)); }
+    for (const a of alerts) {
+      const id = putSuggestion({
+        agent: 'movement', kind: 'alert', ref_entity: 'operations', ref_code: op.code,
+        title: (a.kind === 'stop' ? 'توقف ' + a.minutes + ' دقيقة — ' : a.kind === 'deviation' ? 'خروج عن الطريق ' + a.km + ' كم — ' : 'تأخير ' + a.hours + ' ساعة — ') + (op.client_name || op.code),
+        reason: (a.kind === 'stop' ? 'العربية واقفة ' + a.minutes + ' دقيقة على آخر نقطة، بره نقطة تحميل/تفريغ' : a.kind === 'deviation' ? 'المسافة عن خط السير المتوقع ' + a.km + ' كم' : 'اتأخرت ' + a.hours + ' ساعة عن ميعاد التسليم'),
+        payload: Object.assign({}, a, { eta: eta, last: { lat: last.lat, lng: last.lng, ts: last.ts }, draft: movementDraft(op, a) }),
+        score: a.kind === 'delay' ? 3 : a.kind === 'stop' ? 2 : 1,
+        dedupe: 'movement|operations|' + op.code + '|' + a.kind + '|' + today()
+      });
+      if (id) made++;
+    }
+    if (!alerts.length) skipped.push(op.code + ': ماشية طبيعي');
+  }
+  logRun('movement', t0, scanned, made, skipped.length ? skipped.slice(0, 5).join(' ; ') : '');
+  return { scanned: scanned, made: made, skipped: skipped.slice(0, 8) };
+}
+
+const SWEEPS = { pricing: sweepPricing, collect: sweepCollect, movement: sweepMovement };
 
 function runAgent(key) {
   if (key === 'all') {
@@ -304,7 +399,7 @@ function start() {
   const t2 = setTimeout(tick, 45 * 1000); if (t2.unref) t2.unref();
 }
 
-module.exports = { AGENTS, DEFAULTS, ensure, isOn, setOn, runAgent, decide, overview, listSuggestions, start, putSuggestion, priceOne, cfgNum, collectDraft, collectReason };
+module.exports = { AGENTS, DEFAULTS, ensure, isOn, setOn, runAgent, decide, overview, listSuggestions, start, putSuggestion, priceOne, cfgNum, collectDraft, collectReason, havKm, offLineKm, stopSpan, etaFrom };
 
 // ---------------------------------------------------------------- الـAPI
 async function route(ctx) {
