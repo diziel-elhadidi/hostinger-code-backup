@@ -2306,7 +2306,7 @@ async function apiInner(req, res, url) {
     for (const x of pts) if (!(Math.abs(+x.lat) <= 90 && Math.abs(+x.lng) <= 180)) throw bad('إحداثيات غير صحيحة');
     const nowT = Date.now(), ins = D.db.prepare('INSERT INTO device_locs(user_id,did,lat,lng,acc,ts,ip) VALUES(?,?,?,?,?,?,?)');
     for (const x of pts) { const t = Number(x.t); ins.run(u.id, did, +x.lat, +x.lng, x.acc == null ? null : +x.acc, Number.isFinite(t) && t <= nowT && t > nowT - 3600000 ? t : nowT, req.socket.remoteAddress || null); }
-    try { D.db.prepare('DELETE FROM device_locs WHERE ts<?').run(Date.now() - 30 * 86400000); } catch { /* الاحتفاظ ٣٠ يوم */ }
+    // 2026-12-18 (قرار محمد): الاحتفاظ بمواقع الأجهزة ٩٠ يوم بقى في gpsretention.js مع استثناء النقلات المفتوحة والنزاعات — مش مسح سريع هنا
     return send(res, 200, { ok: true });
   }
   if (p[0] === 'drv-sessions' && method === 'GET') {   // EX-126: سجل ساعات القيادة — علامة على أي جلسة عدّت ١٢ ساعة
@@ -3538,7 +3538,7 @@ function startBackground() {
   try { D.backup(); setInterval(() => D.backup(), 24 * 3600 * 1000).unref(); log('backup: ran + daily timer'); } catch (e) { log('backup ERR ' + e.message); }
 try { require('./licalert').start(); log('licalert: started'); } catch (e) { log('licalert ERR ' + e.message); }   // بند ٢: إشعارات انتهاء التراخيص ٣٠/١٥/٧/يوم
   try { require('./devices'); log('devices: loaded'); } catch (e) { log('devices ERR ' + e.message); }
-  for (const [n, m] of [['activity', './activity'], ['adhan', './adhan'], ['actlog', './actlog'], ['automation', './automation'], ['hr', './hr'], ['nightly', './nightly'], ['podpurge', './podpurge'], ['licgate', './licgate'], ['telegrambot', './telegrambot'], ['advisorbot', './advisorbot'], ['chatbot', './chatbot'], ['drvsess', './drvsess']]) {
+  for (const [n, m] of [['activity', './activity'], ['adhan', './adhan'], ['actlog', './actlog'], ['automation', './automation'], ['hr', './hr'], ['nightly', './nightly'], ['podpurge', './podpurge'], ['gpsretention', './gpsretention'], ['licgate', './licgate'], ['telegrambot', './telegrambot'], ['advisorbot', './advisorbot'], ['chatbot', './chatbot'], ['drvsess', './drvsess']]) {
     try { require(m).start(); log(n + ': started'); } catch (e) { log(n + ' ERR ' + e.message); console.error('bg ' + n, e.message); }
   }
   try { setInterval(() => { require('./payreview').tick().catch(() => {}); }, 15 * 60 * 1000).unref(); log('payreview: timer'); } catch (e) { log('payreview ERR ' + e.message); }
