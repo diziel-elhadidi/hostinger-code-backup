@@ -1,7 +1,7 @@
 'use strict';
 // اختبار مستودع المستندات: بيقوم سيرفر مؤقت بقاعدة فاضية، وبيمتحن الرفع والتصنيف والبحث والصلاحيات والتوكنات وسجل الوصول.
 // التشغيل: node test/documents.test.js   (من جذر التطبيق)
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -21,18 +21,9 @@ if (!ROOT.startsWith(DRILL_ROOT + '/')) { console.log('SKIP: شغّل الاخت
 // بسيرفر HTTP محلي — فبيتخطى بسبب البيئة، ومش بيتحسب فشل. البند: «documents.test محتاج إعادة كتابة من غير
 // سيرفر — ينادي الموديول مباشرة». يتشال الـSKIP أول ما يتكتب.
 {
-  const http = require('node:http');
-  const probe = http.createServer((q, r) => r.end('ok'));
-  const verdict = await new Promise((resolve) => {
-    const t = setTimeout(() => resolve('timeout'), 3000);
-    probe.on('error', () => { clearTimeout(t); resolve('nofit'); });
-    probe.listen(0, '127.0.0.1', () => {
-      const port = probe.address().port;
-      http.get({ host: '127.0.0.1', port, timeout: 2500 }, (res) => { res.resume(); clearTimeout(t); try { probe.close(); } catch (e) {} resolve('ok'); })
-        .on('error', () => { clearTimeout(t); try { probe.close(); } catch (e) {} resolve('nofit'); });
-    });
-  });
-  if (verdict !== 'ok') { console.log('SKIP: البيئة دي بتمنع الاتصال المحلي (loopback) — الاختبار محتاج سيرفر HTTP محلي؛ البند: إعادة كتابة بدون سيرفر'); process.exit(2); }
+  const probeSrc = "const http=require('http');const s=http.createServer((q,r)=>r.end('ok'));s.listen(0,'127.0.0.1',()=>{const p=s.address().port;http.get({host:'127.0.0.1',port:p,timeout:2000},res=>{res.resume();s.close();process.exit(0)}).on('error',()=>{s.close();process.exit(1)})});s.on('error',()=>process.exit(1));setTimeout(()=>process.exit(1),4000)";
+  const r = spawnSync(process.execPath, ['-e', probeSrc], { timeout: 8000, encoding: 'utf8' });
+  if (!r || r.status !== 0) { console.log('SKIP: البيئة دي بتمنع الاتصال المحلي (loopback) — الاختبار محتاج سيرفر HTTP محلي؛ البند: إعادة كتابة بدون سيرفر'); process.exit(2); }
 }
 fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(path.join(DATA, '.drill'), '');
 // التنضيف في كل الحالات: نجاح، فشل، process.exit، أو قطع — مش على مسار النجاح بس.
