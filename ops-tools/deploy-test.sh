@@ -13,6 +13,7 @@ NODE=${DZ_NODE:-/opt/alt/alt-nodejs22/root/bin/node}
 LOG=${DZ_DEPLOY_LOG:-$HOME/private-backups-diziel/deploy.log}
 DEPLOYED=${DZ_DEPLOYED_SHA:-$LIVE/.deployed_sha}
 RST=${DZ_RESTART:-$HOME/private-backups-diziel/tools/restart-verified.sh}
+RFORCE=""   # DZ_FORCE_RESTART=1 + DZ_FORCE_REASON لتجاوز حارس الـ600 ثانية (بيتسجل)
 DRY=""; [ "${1:-}" = "--dry" ] && DRY=1
 log() { echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
 g() { git -C "$LIVE" "$@"; }
@@ -66,7 +67,8 @@ fi
 for p in $(ps -eo pid,args | grep "lsnode:.*test.diziel.app" | grep -v grep | awk '{print $1}'); do kill -TERM "$p" 2>/dev/null || true; done
 log "TEST_WORKER_STOPPED"
 g checkout -f "$TARGET" -- . || { log "TEST_CHECKOUT_FAILED"; exit 1; }
-if bash "$RST" test; then
+[ "${DZ_FORCE_RESTART:-}" = "1" ] && RFORCE="--force ${DZ_FORCE_REASON:-manual}"
+if bash "$RST" test $RFORCE; then
   echo "$TARGET" > "$DEPLOYED"
   log "TEST_DEPLOY_OK target=$SHORT prev=$PS"
   echo "TEST_DEPLOY_OK $SHORT"
@@ -74,5 +76,5 @@ if bash "$RST" test; then
 fi
 log "TEST_RESTART_FAILED — رجوع لـ $PS"
 g checkout -f "$PREV" -- . || log "TEST_ROLLBACK_CHECKOUT_FAILED"
-bash "$RST" test >/dev/null 2>&1 || log "TEST_ROLLBACK_RESTART_FAILED"
+bash "$RST" test --force "rollback تيست بعد فشل ريستارت" >/dev/null 2>&1 || log "TEST_ROLLBACK_RESTART_FAILED"
 echo "TEST_DEPLOY_FAILED" >&2; exit 1

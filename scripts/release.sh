@@ -244,12 +244,17 @@ verify() {
   echo "== VERIFY app=$APP target=${TARGET:0:7}"
   FAILED=0
 
+  # 2026-12-18: التيست ورا basic-auth (401 قبل الدخول) — 401 على الصفحات مش فشل، والـAPI هو الفحص الحقيقي
   for p in / /api/health /api/version; do
     C=$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$URL$p" 2>/dev/null)
-    [ "$C" = "200" ] && ok V1 "PAGE$p" "200" || bad V1 "PAGE$p" "كود $C"
+    if [ "$p" = "/" ] && [ "$APP" = "test" ] && [ "$C" = "401" ]; then
+      ok V1 "PAGE$p" "401 (basic-auth على التيست)"
+    else
+      [ "$C" = "200" ] && ok V1 "PAGE$p" "200" || bad V1 "PAGE$p" "كود $C"
+    fi
   done
   C=$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$URL/staff/" 2>/dev/null)
-  case "$C" in 200|301|302) ok V1 "PAGE/staff/" "$C";; *) bad V1 "PAGE/staff/" "كود $C";; esac
+  case "$C" in 200|301|302) ok V1 "PAGE/staff/" "$C";; 401) [ "$APP" = "test" ] && ok V1 "PAGE/staff/" "401 (basic-auth)" || bad V1 "PAGE/staff/" "كود 401";; *) bad V1 "PAGE/staff/" "كود $C";; esac
 
   D=$(cat "$DEPLOYED_SHA" 2>/dev/null)
   [ "$D" = "$TARGET" ] && ok V2 DEPLOYED_SHA "${D:0:7}" || bad V2 DEPLOYED_SHA "الملف بيقول ${D:-فاضي} والمطلوب ${TARGET:0:7}"
@@ -303,8 +308,9 @@ rollback() {
   g cat-file -e "$TARGET^{commit}" 2>/dev/null || { echo "ROLLBACK_FAIL: الكوميت مش موجود في الشجرة"; exit 1; }
   g merge-base --is-ancestor "$TARGET" "refs/remotes/$REMOTE/$BRANCH" 2>/dev/null || { echo "ROLLBACK_FAIL: الكوميت مش على الريموت"; exit 1; }
   g checkout -f "$TARGET" -- . || { echo "ROLLBACK_FAIL: checkout"; exit 1; }
-  echo "$TARGET" > "$DEPLOYED_SHA"
-  bash "$RST" "$RSAPP" || { echo "ROLLBACK_FAIL: restart"; exit 1; }
+  # 2026-12-18: الرجوع بيحصل بعد رفعة بدقايق — حارس الـ600 ثانية بيمنع الريستارت، والرجوع أهم من الحارس
+  bash "$RST" "$RSAPP" --force "rollback بعد فشل تحقق الرفعة" || { echo "ROLLBACK_FAIL: restart"; exit 1; }
+  echo "$TARGET" > "$DEPLOYED_SHA"   # المؤشر يتكتب بعد نجاح الريستارت بس
   SLOG_LINES=0
   verify || { echo "ROLLBACK_VERIFY_FAIL"; exit 1; }
   log "ROLLBACK_OK app=$APP commit=$TARGET"
