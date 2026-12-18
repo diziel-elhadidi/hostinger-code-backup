@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 1045,
+   "err": 1145,
    "ui": 6187,
    "enum": 1
   },
   "counts": {
-   "total": 7324,
-   "error": 1044,
+   "total": 7424,
+   "error": 1144,
    "ui": 6186,
    "enum": 94
   }
@@ -36821,6 +36821,506 @@
   "err.1044": {
    "ar": "الحد اليومي لازم يكون من 1 لـ500",
    "en": "The daily limit must be between 1 and 500",
+   "src": "error"
+  },
+  "err.1045": {
+   "ar": "الحد لازم يكون رقم صفر أو أكبر",
+   "en": "The limit must be zero or greater",
+   "src": "error"
+  },
+  "err.1046": {
+   "ar": "الحدث بلا معرّف (client_event_id) — لن نستقبله",
+   "en": "The event has no identifier (client_event_id) — it will not be accepted",
+   "src": "error"
+  },
+  "err.1047": {
+   "ar": "الحدث غير مرتبط برحلة",
+   "en": "The event is not linked to a trip",
+   "src": "error"
+  },
+  "err.1048": {
+   "ar": "الحذف مقفول بقرار المالك (110220055) — استخدم الإلغاء أو التعطيل بدل الحذف",
+   "en": "Deletion is locked by the owner's decision (110220055) — use cancellation or deactivation instead of deletion",
+   "src": "error"
+  },
+  "err.1049": {
+   "ar": "الحركة دي محتاجة تأكيد المالك قبل الاعتماد (",
+   "en": "This transaction needs the owner's confirmation before approval (",
+   "src": "error"
+  },
+  "err.1050": {
+   "ar": "الحركة غير موجودة",
+   "en": "Transaction not found",
+   "src": "error"
+  },
+  "err.1051": {
+   "ar": "الحركة ملغاة بالفعل",
+   "en": "The transaction is already cancelled",
+   "src": "error"
+  },
+  "err.1052": {
+   "ar": "الحساب ده متوقف",
+   "en": "This account is suspended",
+   "src": "error"
+  },
+  "err.1053": {
+   "ar": "الحساب ده مش على التطبيق ده. افتح تطبيقك الصح.",
+   "en": "This account is not on this app. Open the correct app.",
+   "src": "error"
+  },
+  "err.1054": {
+   "ar": "الحساب غير معلَّم كحساب مالك",
+   "en": "The account is not marked as an owner account",
+   "src": "error"
+  },
+  "err.1055": {
+   "ar": "الحساب مش مربوط بطرف",
+   "en": "The account is not linked to a party",
+   "src": "error"
+  },
+  "err.1056": {
+   "ar": "الحساب مش موجود كأدمن",
+   "en": "The account does not exist as an admin",
+   "src": "error"
+  },
+  "err.1057": {
+   "ar": "الحقل",
+   "en": "The field",
+   "src": "error"
+  },
+  "err.1058": {
+   "ar": "الحملة مش موجودة",
+   "en": "Campaign not found",
+   "src": "error"
+  },
+  "err.1059": {
+   "ar": "الحمولة (طن): لازم تكون أكبر من صفر ولا تزيد عن 200",
+   "en": "Load (tons): must be greater than zero and not more than 200",
+   "src": "error"
+  },
+  "err.1060": {
+   "ar": "الحمولة أعلى من المسموح لنوع «",
+   "en": "The load exceeds the allowed for type «",
+   "src": "error"
+  },
+  "err.1061": {
+   "ar": "الحمولة فوق الحد القانوني بأكثر من",
+   "en": "The load exceeds the legal limit by more than",
+   "src": "error"
+  },
+  "err.1062": {
+   "ar": "الخدمة غير محددة",
+   "en": "Service not specified",
+   "src": "error"
+  },
+  "err.1063": {
+   "ar": "الخدمة غير موجودة",
+   "en": "Service not found",
+   "src": "error"
+  },
+  "err.1064": {
+   "ar": "الخزنة دي متوقفة. اختر خزنة شغالة.",
+   "en": "This safe is stopped. Choose an active safe.",
+   "src": "error"
+  },
+  "err.1065": {
+   "ar": "الخزنة دي مش موجودة.",
+   "en": "This safe does not exist.",
+   "src": "error"
+  },
+  "err.1066": {
+   "ar": "الخزنة غير موجودة",
+   "en": "Safe not found",
+   "src": "error"
+  },
+  "err.1067": {
+   "ar": "الخزنة مقفولة: ادخل كود التطبيق",
+   "en": "The safe is locked: enter the authenticator app code",
+   "src": "error"
+  },
+  "err.1068": {
+   "ar": "الخصم على العطلة من التشغيل أو المحاسبة. كلّمهم يعملوه.",
+   "en": "The waiting-time discount is applied by operations or accounting. Ask them to do it.",
+   "src": "error"
+  },
+  "err.1069": {
+   "ar": "الخط ده مش موجود في الأسعار، اختاره تاني",
+   "en": "This line is not in the price list; select it again",
+   "src": "error"
+  },
+  "err.1070": {
+   "ar": "الخطة",
+   "en": "The plan",
+   "src": "error"
+  },
+  "err.1071": {
+   "ar": "الخطة غير مجمَّدة",
+   "en": "The plan is not frozen",
+   "src": "error"
+  },
+  "err.1072": {
+   "ar": "الخطة فيها بنود: انقلها أو احذفها الأول",
+   "en": "The plan has items: move or delete them first",
+   "src": "error"
+  },
+  "err.1073": {
+   "ar": "الخطة مجمّدة بالفعل",
+   "en": "The plan is already frozen",
+   "src": "error"
+  },
+  "err.1074": {
+   "ar": "الخطط الأساسية (النظام والأقسام) ما بتتحذفش",
+   "en": "Base plans (system and departments) cannot be deleted",
+   "src": "error"
+  },
+  "err.1075": {
+   "ar": "الدردشة لأطراف الرحلة بس",
+   "en": "Chat is for the trip parties only",
+   "src": "error"
+  },
+  "err.1076": {
+   "ar": "الدعوة دي انت اللي بعتها. الطرف التاني هو اللي يردّ.",
+   "en": "You sent this invitation. The other party is the one who answers.",
+   "src": "error"
+  },
+  "err.1077": {
+   "ar": "الدعوة للمحادثة من الأوبريشن",
+   "en": "Chat invitations come from operations",
+   "src": "error"
+  },
+  "err.1078": {
+   "ar": "الدفع أونلاين لسه مش مفعّل على النظام.",
+   "en": "Online payment is not enabled on the system yet.",
+   "src": "error"
+  },
+  "err.1079": {
+   "ar": "الدفع بالشيك مش متاح للعميل الفرد",
+   "en": "Cheque payment is not available to the individual client",
+   "src": "error"
+  },
+  "err.1080": {
+   "ar": "الدفعات للمحاسبة والإدارة بس",
+   "en": "Payments are for accounting and management only",
+   "src": "error"
+  },
+  "err.1081": {
+   "ar": "الدفعة مش موجودة",
+   "en": "Payment not found",
+   "src": "error"
+  },
+  "err.1082": {
+   "ar": "الدفعة ملغية بالفعل",
+   "en": "The payment is already cancelled",
+   "src": "error"
+  },
+  "err.1083": {
+   "ar": "الدفعة ملغية بالفعل —",
+   "en": "The payment is already cancelled —",
+   "src": "error"
+  },
+  "err.1084": {
+   "ar": "الدليل مش ملف",
+   "en": "The evidence is not a file",
+   "src": "error"
+  },
+  "err.1085": {
+   "ar": "الدور ده متعطّل من شاشة المستخدمين — مش بيتسند لحساب. الحسابات القائمة زي ما هي.",
+   "en": "This role is disabled from the users screen — it cannot be assigned to an account. Existing accounts are unaffected.",
+   "src": "error"
+  },
+  "err.1086": {
+   "ar": "الدور غير صحيح: «",
+   "en": "Invalid role: «",
+   "src": "error"
+  },
+  "err.1087": {
+   "ar": "الرابط طويل",
+   "en": "The link is too long",
+   "src": "error"
+  },
+  "err.1088": {
+   "ar": "الرابط لازم يبدأ بـ http أو /",
+   "en": "The link must start with http or /",
+   "src": "error"
+  },
+  "err.1089": {
+   "ar": "الرابط لازم يكون من",
+   "en": "The link must be from",
+   "src": "error"
+  },
+  "err.1090": {
+   "ar": "الرابط مطلوب",
+   "en": "The link is required",
+   "src": "error"
+  },
+  "err.1091": {
+   "ar": "الراتب الأساسي: اكتب رقم (صفر أو أكتر)",
+   "en": "Base salary: enter a number (zero or more)",
+   "src": "error"
+  },
+  "err.1092": {
+   "ar": "الربط للشاحنات والمهام فقط",
+   "en": "Linking is for trucks and tasks only",
+   "src": "error"
+  },
+  "err.1093": {
+   "ar": "الرحلات الخارجية مقفولة حالياً.",
+   "en": "International trips are currently disabled.",
+   "src": "error"
+  },
+  "err.1094": {
+   "ar": "الرحلة بانتظار موافقة المورد على السعر — مش هتبدأ قبل ما يوافق.",
+   "en": "The trip awaits the supplier's price approval — it will not start before approval.",
+   "src": "error"
+  },
+  "err.1095": {
+   "ar": "الرحلة بدأت أو ملغاة — مفيش تغيير بعد البداية",
+   "en": "The trip has started or is cancelled — no changes after it starts",
+   "src": "error"
+  },
+  "err.1096": {
+   "ar": "الرحلة دي اتقفلت، مفيش أحداث جديدة عليها",
+   "en": "This trip is closed; no new events on it",
+   "src": "error"
+  },
+  "err.1097": {
+   "ar": "الرحلة غير معتمدة وجارية.",
+   "en": "The trip is not approved and is in progress.",
+   "src": "error"
+  },
+  "err.1098": {
+   "ar": "الرحلة في انتظار موافقة العميل على الشاحنة.",
+   "en": "The trip awaits the client's approval of the truck.",
+   "src": "error"
+  },
+  "err.1099": {
+   "ar": "الرحلة ليست على حسابك",
+   "en": "The trip is not on your account",
+   "src": "error"
+  },
+  "err.1100": {
+   "ar": "الرحلة مش على عربية بتديرها",
+   "en": "The trip is not on a truck you manage",
+   "src": "error"
+  },
+  "err.1101": {
+   "ar": "الرحلة مش موجودة",
+   "en": "Trip not found",
+   "src": "error"
+  },
+  "err.1102": {
+   "ar": "الرخصة غير مرفوعة على النظام — الإدارة اتبلغت",
+   "en": "The licence is not uploaded to the system — management has been notified",
+   "src": "error"
+  },
+  "err.1103": {
+   "ar": "الرد لازم يكون موافقة أو رفض أو ملاحظة",
+   "en": "The response must be approve, reject or a note",
+   "src": "error"
+  },
+  "err.1104": {
+   "ar": "الرسالة أطول من",
+   "en": "The message is longer than",
+   "src": "error"
+  },
+  "err.1105": {
+   "ar": "الرسالة بعد الحجب فاضية — اكتب نص عادي",
+   "en": "The message is empty after filtering — write plain text",
+   "src": "error"
+  },
+  "err.1106": {
+   "ar": "الرسالة طويلة — الحد",
+   "en": "The message is too long — limit",
+   "src": "error"
+  },
+  "err.1107": {
+   "ar": "الرسالة غير محددة",
+   "en": "Message not specified",
+   "src": "error"
+  },
+  "err.1108": {
+   "ar": "الرسالة مش موجودة في المحادثة دي",
+   "en": "The message is not in this conversation",
+   "src": "error"
+  },
+  "err.1109": {
+   "ar": "الرسم لازم يكون رقم موجب",
+   "en": "The fee must be a positive number",
+   "src": "error"
+  },
+  "err.1110": {
+   "ar": "الرقم القومي: لازم 14 رقم صحيح (يبدأ بـ 2 أو 3 وتاريخ ميلاد سليم)",
+   "en": "National ID: must be 14 valid digits (starting with 2 or 3 and a valid date of birth)",
+   "src": "error"
+  },
+  "err.1111": {
+   "ar": "الرقم ده له حساب بالفعل",
+   "en": "This number already has an account",
+   "src": "error"
+  },
+  "err.1112": {
+   "ar": "الرقم ده مسجل على حساب تاني",
+   "en": "This number is registered to another account",
+   "src": "error"
+  },
+  "err.1113": {
+   "ar": "الرقم ده مسجل لسائق تاني",
+   "en": "This number is registered to another driver",
+   "src": "error"
+  },
+  "err.1114": {
+   "ar": "الرقم مش صحيح",
+   "en": "The number is incorrect",
+   "src": "error"
+  },
+  "err.1115": {
+   "ar": "السائق ليس على وكالتك",
+   "en": "The driver is not under your agency",
+   "src": "error"
+  },
+  "err.1116": {
+   "ar": "السائق مربوط بشاحنة تانية دلوقتي. لازم يتفك الأول.",
+   "en": "The driver is currently linked to another truck. It must be unlinked first.",
+   "src": "error"
+  },
+  "err.1117": {
+   "ar": "الساعة غير صحيحة",
+   "en": "The time is incorrect",
+   "src": "error"
+  },
+  "err.1118": {
+   "ar": "السبب طويل أوي (٥٠٠ حرف كحد أقصى)",
+   "en": "The reason is too long (500 characters maximum)",
+   "src": "error"
+  },
+  "err.1119": {
+   "ar": "السجل إضافة من مسارات الربط بس",
+   "en": "The record is added from linking routes only",
+   "src": "error"
+  },
+  "err.1120": {
+   "ar": "السجل غير مرتبط بهذا الوكيل",
+   "en": "The record is not linked to this agent",
+   "src": "error"
+  },
+  "err.1121": {
+   "ar": "السجل للأدمن",
+   "en": "The record is for the admin",
+   "src": "error"
+  },
+  "err.1122": {
+   "ar": "السجل للفريق بس",
+   "en": "The record is for the team only",
+   "src": "error"
+  },
+  "err.1123": {
+   "ar": "السجل مش موجود:",
+   "en": "Record not found:",
+   "src": "error"
+  },
+  "err.1124": {
+   "ar": "السحب للمالك بس",
+   "en": "Withdrawal is for the owner only",
+   "src": "error"
+  },
+  "err.1125": {
+   "ar": "السداد اللي سجّلته بنفسك لازم يعتمده شخص تاني (فصل الصلاحيات).",
+   "en": "A payment you recorded yourself must be approved by someone else (separation of duties).",
+   "src": "error"
+  },
+  "err.1126": {
+   "ar": "السداد لسه بانتظار الاعتماد: ارفضه بدل ما تلغيه",
+   "en": "The payment still awaits approval: reject it instead of cancelling it",
+   "src": "error"
+  },
+  "err.1127": {
+   "ar": "السداد مش بانتظار اعتماد",
+   "en": "The payment does not await approval",
+   "src": "error"
+  },
+  "err.1128": {
+   "ar": "السداد معتمد ولا يُعدَّل. ارفضه أو الغِه بقيد عكسي بسبب.",
+   "en": "The payment is approved and cannot be edited. Reject it or cancel it with a reversing entry and a reason.",
+   "src": "error"
+  },
+  "err.1129": {
+   "ar": "السداد ملغى",
+   "en": "The payment is cancelled",
+   "src": "error"
+  },
+  "err.1130": {
+   "ar": "السر مش مسجل في الخزنة — سجّله الأول",
+   "en": "The secret is not stored in the vault — store it first",
+   "src": "error"
+  },
+  "err.1131": {
+   "ar": "السعر (",
+   "en": "The price (",
+   "src": "error"
+  },
+  "err.1132": {
+   "ar": "السعر اللي بعتّه مش مطابق للسعر المرسل من ديزل (",
+   "en": "The price you sent does not match the price sent by Diesel (",
+   "src": "error"
+  },
+  "err.1133": {
+   "ar": "السعر يكون للنقلة أو للطن أو للبالتة",
+   "en": "The price is per trip, per ton or per pallet",
+   "src": "error"
+  },
+  "err.1134": {
+   "ar": "السعر: رقم صحيح.",
+   "en": "Price: a whole number.",
+   "src": "error"
+  },
+  "err.1135": {
+   "ar": "السواق ده مش على حسابك",
+   "en": "This driver is not on your account",
+   "src": "error"
+  },
+  "err.1136": {
+   "ar": "السواق مؤرشف — رجّعه من الأرشيف الأول",
+   "en": "The driver is archived — restore it from the archive first",
+   "src": "error"
+  },
+  "err.1137": {
+   "ar": "السواق مش طرف في قناة العميل والوكيل",
+   "en": "The driver is not a party in the client-agent channel",
+   "src": "error"
+  },
+  "err.1138": {
+   "ar": "السواق مش معتمد من الإدارة",
+   "en": "The driver is not approved by management",
+   "src": "error"
+  },
+  "err.1139": {
+   "ar": "السيناريو لازم يكون واقعي أو متفائل",
+   "en": "The scenario must be realistic or optimistic",
+   "src": "error"
+  },
+  "err.1140": {
+   "ar": "الشاحنة غير موجودة. راجع اللوحة أو تواصل مع صاحب الشاحنة.",
+   "en": "Truck not found. Check the plate or contact the truck owner.",
+   "src": "error"
+  },
+  "err.1141": {
+   "ar": "الشاحنة في انتظار اعتماد الإدارة",
+   "en": "The truck awaits management approval",
+   "src": "error"
+  },
+  "err.1142": {
+   "ar": "الشاشة دي للفريق بس",
+   "en": "This screen is for the team only",
+   "src": "error"
+  },
+  "err.1143": {
+   "ar": "الشاشة دي مش متاحة لحساب الشريك.",
+   "en": "This screen is not available for the partner account.",
+   "src": "error"
+  },
+  "err.1144": {
+   "ar": "الشخص غير موجود",
+   "en": "Person not found",
    "src": "error"
   }
  }
