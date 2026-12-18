@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 945,
+   "err": 1045,
    "ui": 6187,
    "enum": 1
   },
   "counts": {
-   "total": 7224,
-   "error": 944,
+   "total": 7324,
+   "error": 1044,
    "ui": 6186,
    "enum": 94
   }
@@ -36321,6 +36321,506 @@
   "err.0944": {
    "ar": "الأرقام: صفر أو أكتر",
    "en": "Numbers: zero or more",
+   "src": "error"
+  },
+  "err.0945": {
+   "ar": "الأصل SVG (متجه) وبيتحفظ زي ما هو. لو محتاج مقاس جاهز، ارفع نسخة PNG من اللوجو وجهّز منها المقاسات.",
+   "en": "The source is SVG (vector) and is stored as is. If you need ready sizes, upload a PNG version of the logo and prepare the sizes from it.",
+   "src": "error"
+  },
+  "err.0946": {
+   "ar": "الأصل SVG وبيتحفظ زي ما هو — مفيش معاينة مضغوطة ليه.",
+   "en": "The source is SVG and is stored as is — there is no compressed preview for it.",
+   "src": "error"
+  },
+  "err.0947": {
+   "ar": "الأصل غير موجود",
+   "en": "Asset not found",
+   "src": "error"
+  },
+  "err.0948": {
+   "ar": "الأماكن الإضافية: 300 مكان بحد أقصى",
+   "en": "Extra places: 300 places maximum",
+   "src": "error"
+  },
+  "err.0949": {
+   "ar": "الأماكن للتشغيل والإدارة",
+   "en": "Places are for operations and management",
+   "src": "error"
+  },
+  "err.0950": {
+   "ar": "الإبلاغ لعرض المورد انسحب منه",
+   "en": "The report for a withdrawn supplier quote",
+   "src": "error"
+  },
+  "err.0951": {
+   "ar": "الإثبات «لينك» لازم يبقى رابط كامل بيبدأ بـhttp أو https وفيه دومين.",
+   "en": "A «link» proof must be a full URL starting with http or https and containing a domain.",
+   "src": "error"
+  },
+  "err.0952": {
+   "ar": "الإثبات البديل للسواق المسؤول أو فريق التشغيل",
+   "en": "Alternative proof is for the responsible driver or the operations team",
+   "src": "error"
+  },
+  "err.0953": {
+   "ar": "الإثبات بيتسجل على رحلة السواق بس",
+   "en": "Proof is recorded on the driver's trip only",
+   "src": "error"
+  },
+  "err.0954": {
+   "ar": "الإثبات ده مش من خطة قسمك",
+   "en": "This proof is not part of your department's plan",
+   "src": "error"
+  },
+  "err.0955": {
+   "ar": "الإثبات غير موجود",
+   "en": "Proof not found",
+   "src": "error"
+  },
+  "err.0956": {
+   "ar": "الإثبات قصير أوي — اكتب رابط أو مرجع واضح (٤ حروف على الأقل).",
+   "en": "The proof is too short — enter a clear link or reference (at least 4 characters).",
+   "src": "error"
+  },
+  "err.0957": {
+   "ar": "الإجازة أطول من 90 يوم",
+   "en": "The leave is longer than 90 days",
+   "src": "error"
+  },
+  "err.0958": {
+   "ar": "الإجمالي لازم يساوي اللتر × السعر (",
+   "en": "The total must equal litres × price (",
+   "src": "error"
+  },
+  "err.0959": {
+   "ar": "الإجمالي مش مطابق للعرض:",
+   "en": "The total does not match the quote:",
+   "src": "error"
+  },
+  "err.0960": {
+   "ar": "الإدارة المالية بمنح منفصل من المالك.",
+   "en": "Finance management is under a separate grant from the owner.",
+   "src": "error"
+  },
+  "err.0961": {
+   "ar": "الإدارة في السوفت للأدمن والتشغيل",
+   "en": "Management in the soft app is for the admin and operations",
+   "src": "error"
+  },
+  "err.0962": {
+   "ar": "الإسناد فشل",
+   "en": "Assignment failed",
+   "src": "error"
+  },
+  "err.0963": {
+   "ar": "الإسناد من حساب المورد أو المالك بس",
+   "en": "Assignment is from the supplier or owner account only",
+   "src": "error"
+  },
+  "err.0964": {
+   "ar": "الإسناد من حساب الوكيل بس",
+   "en": "Assignment is from the agent account only",
+   "src": "error"
+  },
+  "err.0965": {
+   "ar": "الإسناد وتحديث الحالة للمالك أو الأدمن",
+   "en": "Assignment and status updates are for the owner or the admin",
+   "src": "error"
+  },
+  "err.0966": {
+   "ar": "الإغلاق الطارئ للمالك فقط",
+   "en": "Emergency closing is for the owner only",
+   "src": "error"
+  },
+  "err.0967": {
+   "ar": "الإغلاق بإخطار بس: ابعت POST /api/open-contracts/",
+   "en": "Closing is by notification only: send POST /api/open-contracts/",
+   "src": "error"
+  },
+  "err.0968": {
+   "ar": "الإلغاء قبل الموافقة بس.",
+   "en": "Cancellation is before approval only.",
+   "src": "error"
+  },
+  "err.0969": {
+   "ar": "الإلغاء لطلب لسه ما اتبتّش فيه",
+   "en": "Cancellation for a request that has not been decided yet",
+   "src": "error"
+  },
+  "err.0970": {
+   "ar": "الإيميل ده بقى مسجل على حساب تاني — ارفض الطلب وسجّله يدوي",
+   "en": "This email is now registered to another account — reject the request and record it manually",
+   "src": "error"
+  },
+  "err.0971": {
+   "ar": "الإيميل ده مستخدم على حساب تاني.",
+   "en": "This email is used on another account.",
+   "src": "error"
+  },
+  "err.0972": {
+   "ar": "الإيميل ده مستخدم على حساب تاني. اكتب إيميل تاني.",
+   "en": "This email is used on another account. Enter a different email.",
+   "src": "error"
+  },
+  "err.0973": {
+   "ar": "الإيميل ده مسجل على حساب تاني. اكتب إيميلك انت.",
+   "en": "This email is registered to another account. Enter your own email.",
+   "src": "error"
+  },
+  "err.0974": {
+   "ar": "الإيميل ده مش في قائمة السماح لأول دخول. المسموح إيميل المالك في login-policy.json بس.",
+   "en": "This email is not on the allow-list for first sign-in. Only the owner's email is allowed in login-policy.json.",
+   "src": "error"
+  },
+  "err.0975": {
+   "ar": "الإيميلات لفريق المبيعات والتشغيل والحسابات والإدارة",
+   "en": "Emails are for the sales, operations, accounting and management teams",
+   "src": "error"
+  },
+  "err.0976": {
+   "ar": "الاستبعاد للإدارة العليا",
+   "en": "Exclusion is for senior management",
+   "src": "error"
+  },
+  "err.0977": {
+   "ar": "الاستيراد مش من صلاحيتك.",
+   "en": "Importing is not within your permissions.",
+   "src": "error"
+  },
+  "err.0978": {
+   "ar": "الاقتراح غير موجود",
+   "en": "Suggestion not found",
+   "src": "error"
+  },
+  "err.0979": {
+   "ar": "الانسحاب لعرض مقبول فقط",
+   "en": "Withdrawal is for an accepted quote only",
+   "src": "error"
+  },
+  "err.0980": {
+   "ar": "البضاعة لسه مش متأكد إنها سليمة: اعتماد الكمية الفعلية ناقص.",
+   "en": "The cargo is not yet confirmed intact: actual-quantity approval is missing.",
+   "src": "error"
+  },
+  "err.0981": {
+   "ar": "البلاغ اتراجع فيه خلاص",
+   "en": "The report has already been withdrawn",
+   "src": "error"
+  },
+  "err.0982": {
+   "ar": "البند ده مش مطلوب منك — المسموح ليك عليه:",
+   "en": "This item is not assigned to you — your allowed items:",
+   "src": "error"
+  },
+  "err.0983": {
+   "ar": "البند غير محدد",
+   "en": "The item is not specified",
+   "src": "error"
+  },
+  "err.0984": {
+   "ar": "البند غير موجود في العقد",
+   "en": "The item is not in the contract",
+   "src": "error"
+  },
+  "err.0985": {
+   "ar": "البند مش موجود",
+   "en": "Item not found",
+   "src": "error"
+  },
+  "err.0986": {
+   "ar": "البوليصة دي",
+   "en": "This waybill",
+   "src": "error"
+  },
+  "err.0987": {
+   "ar": "البوليصة غير موجودة على حسابك",
+   "en": "The waybill is not on your account",
+   "src": "error"
+  },
+  "err.0988": {
+   "ar": "البوليصة للتشغيل والحسابات والإدارة بس",
+   "en": "The waybill is for operations, accounting and management only",
+   "src": "error"
+  },
+  "err.0989": {
+   "ar": "البوليصة مش موجودة على حسابك",
+   "en": "The waybill is not on your account",
+   "src": "error"
+  },
+  "err.0990": {
+   "ar": "البوليصة ملغاة — مينفعش تطلع منها نسخة",
+   "en": "The waybill is cancelled — no copy can be issued from it",
+   "src": "error"
+  },
+  "err.0991": {
+   "ar": "البيانات مش مقروءة",
+   "en": "The data is unreadable",
+   "src": "error"
+  },
+  "err.0992": {
+   "ar": "التأكيد اليدوي لحساب المالك",
+   "en": "Manual confirmation of the owner account",
+   "src": "error"
+  },
+  "err.0993": {
+   "ar": "التأكيد للعرض المقبول اللي لسه في المهلة",
+   "en": "Confirmation is for an accepted quote still within its validity",
+   "src": "error"
+  },
+  "err.0994": {
+   "ar": "التأكيد من حساب العميل صاحب النقلة بس",
+   "en": "Confirmation is from the client account that owns the trip only",
+   "src": "error"
+  },
+  "err.0995": {
+   "ar": "التاريخ المستهدف: اكتبه بالشكل 2026-12-31",
+   "en": "Target date: enter it in the form 2026-12-31",
+   "src": "error"
+  },
+  "err.0996": {
+   "ar": "التاريخ غير صحيح",
+   "en": "Invalid date",
+   "src": "error"
+  },
+  "err.0997": {
+   "ar": "التاريخ لازم يكون بصيغة YYYY-MM-DD",
+   "en": "The date must be in the format YYYY-MM-DD",
+   "src": "error"
+  },
+  "err.0998": {
+   "ar": "التجاوز للمراحل التي لها متطلبات فقط:",
+   "en": "Bypass is only for stages that have requirements:",
+   "src": "error"
+  },
+  "err.0999": {
+   "ar": "التحقق بخطوتين إلزامي على حسابك. لو مصمم توقفه، لازم تأكد إنك قريت التحذير وفهمت المخاطرة.",
+   "en": "Two-step verification is mandatory on your account. If you insist on disabling it, you must confirm that you have read the warning and understood the risk.",
+   "src": "error"
+  },
+  "err.1000": {
+   "ar": "التحقق بخطوتين مش مفعّل على حسابك",
+   "en": "Two-step verification is not enabled on your account",
+   "src": "error"
+  },
+  "err.1001": {
+   "ar": "التحقق بخطوتين مفعَّل بالفعل. وإن أردت مفتاحًا جديدًا فأغلقه أولًا.",
+   "en": "Two-step verification is already enabled. If you want a new key, disable it first.",
+   "src": "error"
+  },
+  "err.1002": {
+   "ar": "التحقق مفعّل بالفعل على الحساب ده",
+   "en": "Verification is already enabled on this account",
+   "src": "error"
+  },
+  "err.1003": {
+   "ar": "التحقق مفعّل على الحساب ده — مفيش مهلة تتمدّد",
+   "en": "Verification is enabled on this account — no grace period is extended",
+   "src": "error"
+  },
+  "err.1004": {
+   "ar": "التحويل بين خزنتين بنفس العملة لازم المبلغ الخارج يساوي الداخل.",
+   "en": "A transfer between two safes in the same currency requires the outgoing amount to equal the incoming amount.",
+   "src": "error"
+  },
+  "err.1005": {
+   "ar": "التحويل للعمليات للإدارة ومدير المبيعات (بيعتمد الطلبات)",
+   "en": "Transfer to operations is for management and the sales manager (who approve requests)",
+   "src": "error"
+  },
+  "err.1006": {
+   "ar": "التحويل للعمليات للعرض المقبول بس",
+   "en": "Transfer to operations is for the accepted quote only",
+   "src": "error"
+  },
+  "err.1007": {
+   "ar": "التحويل للعمليات مش متاح في النسخة دي",
+   "en": "Transfer to operations is not available in this version",
+   "src": "error"
+  },
+  "err.1008": {
+   "ar": "التذكرة اتأكدت خلاص (",
+   "en": "The ticket is already confirmed (",
+   "src": "error"
+  },
+  "err.1009": {
+   "ar": "التذكير لطلب لسه مستني الرد",
+   "en": "Reminder is for a request still awaiting a response",
+   "src": "error"
+  },
+  "err.1010": {
+   "ar": "التراجع عن القرار للإدارة فقط",
+   "en": "Reversing the decision is for management only",
+   "src": "error"
+  },
+  "err.1011": {
+   "ar": "التراجع لعرض مقبول أو غير مختار فقط",
+   "en": "Reversal is for an accepted or unselected quote only",
+   "src": "error"
+  },
+  "err.1012": {
+   "ar": "الترحيل ده ملغي خلاص",
+   "en": "This posting is already cancelled",
+   "src": "error"
+  },
+  "err.1013": {
+   "ar": "التسجيل قصير جدًا. دوس واتكلم تاني.",
+   "en": "The recording is too short. Press and speak again.",
+   "src": "error"
+  },
+  "err.1014": {
+   "ar": "التسوية معتمدة بالفعل — مفيش حاجة تتوافق عليها",
+   "en": "The settlement is already approved — there is nothing to approve",
+   "src": "error"
+  },
+  "err.1015": {
+   "ar": "التعديل في الشاشة دي مش متاح لحساب الشريك.",
+   "en": "Editing on this screen is not available for the partner account.",
+   "src": "error"
+  },
+  "err.1016": {
+   "ar": "التعديل في هذا القسم للأدمن والتشغيل فقط.",
+   "en": "Editing in this section is for the admin and operations only.",
+   "src": "error"
+  },
+  "err.1017": {
+   "ar": "التعديل للحسابات والإدارة فقط",
+   "en": "Editing is for accounting and management only",
+   "src": "error"
+  },
+  "err.1018": {
+   "ar": "التعيين غير موجود",
+   "en": "Assignment not found",
+   "src": "error"
+  },
+  "err.1019": {
+   "ar": "التفعيل مرفوض: مفيش أي مستند إلزامي على الطلب. اطلب المستندات الإلزامية الأول (سجل تجاري + بطاقة ضريبية + إثبات هوية)، وبعد ما ترفع وتتعتمد فعّل الحساب.",
+   "en": "Activation rejected: there is no mandatory document on the request. Request the mandatory documents first (commercial register + tax card + proof of identity), and after they are uploaded and approved, activate the account.",
+   "src": "error"
+  },
+  "err.1020": {
+   "ar": "التقارير المالية مقفولة على بيئة التيست — فعّل المفتاح من شاشة الإعدادات (ساعة واحدة) وبعدين جرّب تاني.",
+   "en": "Financial reports are locked on the test environment — enable the key from the settings screen (one hour) and try again.",
+   "src": "error"
+  },
+  "err.1021": {
+   "ar": "التقرير ده للإدارة فقط",
+   "en": "This report is for management only",
+   "src": "error"
+  },
+  "err.1022": {
+   "ar": "التقرير مش موجود",
+   "en": "Report not found",
+   "src": "error"
+  },
+  "err.1023": {
+   "ar": "التقييم الائتماني للإدارة والحسابات",
+   "en": "Credit scoring is for management and accounting",
+   "src": "error"
+  },
+  "err.1024": {
+   "ar": "التقييم ده مش من شغلك",
+   "en": "This rating is not your responsibility",
+   "src": "error"
+  },
+  "err.1025": {
+   "ar": "التكرار لازم يكون شهري أو ربع سنوي أو مرة واحدة",
+   "en": "The recurrence must be monthly, quarterly or one-off",
+   "src": "error"
+  },
+  "err.1026": {
+   "ar": "التكلفة: رقم صحيح",
+   "en": "Cost: a whole number",
+   "src": "error"
+  },
+  "err.1027": {
+   "ar": "التوثيق النهائي بيجي بعد «انتهاء أولي» وبعد التجربة في العمليات الحقيقية",
+   "en": "Final verification comes after an «initial completion» and after real operational use",
+   "src": "error"
+  },
+  "err.1028": {
+   "ar": "التوثيق لفريق العمل بس",
+   "en": "Verification is for the work team only",
+   "src": "error"
+  },
+  "err.1029": {
+   "ar": "التوكن غير صحيح أو ملغي.",
+   "en": "The token is invalid or revoked.",
+   "src": "error"
+  },
+  "err.1030": {
+   "ar": "التيست للإدارة والتنفيذيين فقط",
+   "en": "Test is for management and executives only",
+   "src": "error"
+  },
+  "err.1031": {
+   "ar": "الجسم مش JSON صالح",
+   "en": "The body is not valid JSON",
+   "src": "error"
+  },
+  "err.1032": {
+   "ar": "الجلسة دي مش جلسة موظف",
+   "en": "This session is not a staff session",
+   "src": "error"
+  },
+  "err.1033": {
+   "ar": "الجمهور المسموح: ops أو ops+parties",
+   "en": "Allowed audience: ops or ops+parties",
+   "src": "error"
+  },
+  "err.1034": {
+   "ar": "الجنيه دائمًا ١ ومش بيتسجل في fx_rates",
+   "en": "The Egyptian pound is always 1 and is not recorded in fx_rates",
+   "src": "error"
+  },
+  "err.1035": {
+   "ar": "الحالة لازم تكون واحدة من:",
+   "en": "The status must be one of:",
+   "src": "error"
+  },
+  "err.1036": {
+   "ar": "الحالة لازم تكون:",
+   "en": "The status must be:",
+   "src": "error"
+  },
+  "err.1037": {
+   "ar": "الحالة هي نفسها الحالية",
+   "en": "The status is already the current one",
+   "src": "error"
+  },
+  "err.1038": {
+   "ar": "الحد أعلى من المقترح (",
+   "en": "The limit is higher than the proposal (",
+   "src": "error"
+  },
+  "err.1039": {
+   "ar": "الحد الأقصى",
+   "en": "The maximum",
+   "src": "error"
+  },
+  "err.1040": {
+   "ar": "الحد الأقصى 200 خط في العرض الواحد",
+   "en": "Maximum 200 lines per quote",
+   "src": "error"
+  },
+  "err.1041": {
+   "ar": "الحد الأقصى 500 لينك في الحملة",
+   "en": "Maximum 500 links per campaign",
+   "src": "error"
+  },
+  "err.1042": {
+   "ar": "الحد الأقصى للملف ١٢ ميجا",
+   "en": "Maximum file size 12 MB",
+   "src": "error"
+  },
+  "err.1043": {
+   "ar": "الحد الأقصى ٦ صور للطلب. امسح صورة قديمة قبل ما ترفع غيرها.",
+   "en": "Maximum 6 photos per request. Delete an old photo before uploading another.",
+   "src": "error"
+  },
+  "err.1044": {
+   "ar": "الحد اليومي لازم يكون من 1 لـ500",
+   "en": "The daily limit must be between 1 and 500",
    "src": "error"
   }
  }
