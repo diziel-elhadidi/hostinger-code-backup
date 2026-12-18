@@ -2804,7 +2804,7 @@ window.I18N_EN={
   "سكانيا":"Scania",
   "سلبي":"Negative",
   "سليم":"OK",
-  "سليمة ☐     بها ملاحظات ☐":"Sound ☐     With remarks ☐",
+  "سليمة ☐ بها ملاحظات ☐":"Sound ☐   With remarks ☐",
   "سلّمت البضاعة الموضحة أعلاه":"I handed over the goods described above",
   "سمسار":"broker",
   "سنة الصنع":"Year",
