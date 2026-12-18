@@ -25,7 +25,7 @@ function build(c) {
     if (!isDate(dl) || dl < t) miss.push({ key: 'license', label: 'رخصة منتهية/غير مسجَّلة' });
     const nid = String(d.national_id || '').replace(/\s/g, '');
     if (!/^\d{14}$/.test(nid)) miss.push({ key: 'nid', label: 'الرقم القومي غير مسجل' });
-    if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim()) miss.push({ key: 'face', label: 'لا صورة وش معتمدة' });
+    if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim()) miss.push({ key: 'face', label: 'لا صورة وجه معتمدة' });
     if (String(d.status || '').trim() === 'غير نشط') miss.push({ key: 'account', label: 'حساب موقوف' });
     if (d.approval && d.approval !== 'معتمد') miss.push({ key: 'approval', label: 'بيانات غير معتمدة' });
     if (miss.length) drivers.push({ code, name: d.name || '', phone: d.phone || '', license_exp: d.license_exp || null, national_id: nid ? (nid.slice(0, 6) + '****' + nid.slice(-2)) : null, trips, missing: miss.map((m) => m.key), missing_labels: miss.map((m) => m.label) });
@@ -80,7 +80,7 @@ async function route({ req, res, p, method, send, forbid, u }) {
     drivers: kind === 'trucks' ? [] : drivers.slice(page * LIM, page * LIM + LIM),
     trucks: kind === 'drivers' ? [] : trucks.slice(page * LIM, page * LIM + LIM),
     shown: { drivers: kind === 'trucks' ? 0 : drivers.length, trucks: kind === 'drivers' ? 0 : trucks.length },
-    filters: { missing: ['license', 'nid', 'face', 'truck_license', 'account'], labels: { license: 'رخصة سواق', nid: 'رقم قومي', face: 'صورة وش', truck_license: 'ترخيص عربية', account: 'حساب موقوف' } },
+    filters: { missing: ['license', 'nid', 'face', 'truck_license', 'account'], labels: { license: 'رخصة سائق', nid: 'رقم قومي', face: 'صورة وجه', truck_license: 'ترخيص شاحنة', account: 'حساب موقوف' } },
     roles_ok: ROLES.includes(String(u.role || '')),
   }), true;
 }

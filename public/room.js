@@ -349,7 +349,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   function boot() {
     $('#allBtn').onclick = function () { $('#ovFrame').src = '/control.html'; $('#ov').style.display = 'flex'; };
     $('#ovClose').onclick = function () { $('#ov').style.display = 'none'; $('#ovFrame').src = 'about:blank'; };
-    $('#refresh').onclick = function () { $('#sub').textContent = 'بيحدّث…'; load().then(paint).then(function () { $('#sub').textContent = 'اتحدّث · ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }); };
+    $('#refresh').onclick = function () { $('#sub').textContent = 'بيحدّث…'; load().then(paint).then(function () { $('#sub').textContent = 'حُدّث · ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }); };
     $('#ask').onclick = submit;
     $('#q').onkeydown = function (e) { if (e.key === 'Enter') submit(); };
     $('#cCancel').onclick = hideCmd;

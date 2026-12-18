@@ -67,7 +67,7 @@ function checks(opCode, c) {
     const nid = String(d.national_id || '').replace(/\s/g, '');
     if (!/^\d{14}$/.test(nid)) blockers.push('الرقم القومي للسائق غير مسجَّل (١٤ رقمًا)');
     if (String(d.status || '').trim() === 'غير نشط') warnings.push('حساب السواق موقوف/غير نشط');
-    if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim()) warnings.push('لا صورة وش مرجعية معتمدة للسائق');
+    if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim()) warnings.push('لا صورة وجه مرجعية معتمدة للسائق');
     if (d.approval && d.approval !== 'معتمد') warnings.push('بيانات السائق غير معتمدة (' + (d.approval || '') + ')');
   }
   if (t) {
