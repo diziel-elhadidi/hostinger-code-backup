@@ -215,7 +215,7 @@ function loginBlockReason(userRow) { const s = signupOf(userRow.id); return s &&
 function convert(s, b, admin, bad) {
   const c = K.computeAll(); let user = D.db.prepare('SELECT * FROM users WHERE id=?').get(s.user_id);
   if (!user && s.no_account) {   // طلب انضمام من غير حساب: الحساب يُعمل الآن وقت الموافقة، والدخول بكود الإيميل
-    if (!s.phone) throw bad('الطلب من غير رقم موبايل — مينفعش يتعمل حساب');
+    if (!s.phone) throw bad('الطلب بدون رقم موبايل — لا يمكن إنشاء حساب');
     if (D.db.prepare('SELECT 1 FROM users WHERE username=? OR phone=?').get(s.phone, s.phone)) throw bad('هذا الرقم له حساب بالفعل');
     const uid = Number(D.db.prepare('INSERT INTO users(username,name,role,salt,hash,perms,phone,email,google_sub,active,must_change,created_at) VALUES(?,?,?,?,?,?,?,?,?,1,0,?)').run(s.phone, s.name, ROLE, null, null, JSON.stringify({ kind: s.kind }), s.phone, s.email || null, null, D.now()).lastInsertRowid);
     D.db.prepare('UPDATE signups SET user_id=? WHERE id=?').run(uid, s.id); user = D.db.prepare('SELECT * FROM users WHERE id=?').get(uid);

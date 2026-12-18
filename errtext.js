@@ -329,7 +329,7 @@ const MAP = {
 "شاشة تأكيد الأرقام للتشغيل والإدارة":"The number confirmation screen is for operations and admin",
 "هذا البند ليس من خطة قسمك":"This item is not part of your department plan",
 "الحد الائتماني: ":"Credit limit: ",
-"مينفعش تسند الرحلة للسواق ":"You cannot assign the trip to the driver ",
+"لا يمكن إسناد الرحلة للسائق ":"You cannot assign the trip to the driver ",
 "لا يمكن تأكيد التسليم قبل: ":"Delivery cannot be confirmed before: ",
 "النقلة معتمدة للصرف وأُقفل حساب المورد. وإن كان هناك تصحيح فألغِ الإدارة اعتماد التسوية أولًا.":"The trip is approved for payment and the supplier account is closed. For a correction, admin must cancel the settlement approval first.",
 "إجراء غير معروف":"Unknown action",

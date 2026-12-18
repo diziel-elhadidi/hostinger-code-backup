@@ -190,7 +190,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
       pricing_basis: b.pricing_basis != null ? clip(b.pricing_basis, 40) : r.pricing_basis,
     };
     if (!STATUSES.includes(out.status)) throw bad('الحالة لازم تكون واحدة من: ' + STATUSES.map((k) => k + ' (' + LABEL[k] + ')').join(' · ') + '.');
-    if (out.status === CLOSED) throw bad('العقد مقفول بإخطار مسجل — مينفعش يتغيّر من هنا.');
+    if (out.status === CLOSED) throw bad('العقد مقفول بإخطار مسجل — لا يمكن تغييره من هنا.');
     if (r.status === CLOSED) throw bad('العقد مقفول بإخطار — التعديل محتاج قرار المالك.');
     if (!isDate(out.start_date)) throw bad('تاريخ البداية لازم يكون YYYY-MM-DD');
     if (!Number.isFinite(Number(out.notice_days)) || Number(out.notice_days) < 0) throw bad('مدة الإشعار بالأيام لازم تكون رقم صفر أو أكبر');
