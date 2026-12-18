@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 1645,
+   "err": 1745,
    "ui": 6187,
    "enum": 1
   },
   "counts": {
-   "total": 7924,
-   "error": 1644,
+   "total": 8024,
+   "error": 1744,
    "ui": 6186,
    "enum": 94
   }
@@ -39821,6 +39821,506 @@
   "err.1644": {
    "ar": "شهر البداية لازم يكون بصيغة سنة-شهر (2026-12)",
    "en": "The start month must be in year-month format (2026-12)",
+   "src": "error"
+  },
+  "err.1645": {
+   "ar": "شهر النهاية قبل شهر البداية",
+   "en": "The end month is before the start month",
+   "src": "error"
+  },
+  "err.1646": {
+   "ar": "شهر النهاية لازم يكون بصيغة سنة-شهر",
+   "en": "The end month must be in year-month format",
+   "src": "error"
+  },
+  "err.1647": {
+   "ar": "صافي الوزن غير صحيح",
+   "en": "The net weight is invalid",
+   "src": "error"
+  },
+  "err.1648": {
+   "ar": "صرف المكافآت للإدارة",
+   "en": "Paying out bonuses is for management",
+   "src": "error"
+  },
+  "err.1649": {
+   "ar": "صرف مستحقات المورد قبل تحصيل فاتورة العميل ممنوع. الاستثناء لمدير الحسابات أو مدير النظام فقط، بسبب مكتوب.",
+   "en": "Paying a supplier before the client invoice is collected is not allowed. The exception is for the accounts manager or the system admin only, with a written reason.",
+   "src": "error"
+  },
+  "err.1650": {
+   "ar": "صفحة الوكلاء لمدير النظام والتنفيذي بس",
+   "en": "The agents page is for the system admin and the executive only",
+   "src": "error"
+  },
+  "err.1651": {
+   "ar": "صلاحية العرض من 1 إلى 180 يوماً",
+   "en": "The quote validity is from 1 to 180 days",
+   "src": "error"
+  },
+  "err.1652": {
+   "ar": "صلاحية العرض: من 1 إلى 365 يوم",
+   "en": "Quote validity: 1 to 365 days",
+   "src": "error"
+  },
+  "err.1653": {
+   "ar": "صلاحيتك على «",
+   "en": "Your permission on «",
+   "src": "error"
+  },
+  "err.1654": {
+   "ar": "صور البضاعة: JPG أو PNG أو WEBP بس",
+   "en": "Goods photos: JPG, PNG or WEBP only",
+   "src": "error"
+  },
+  "err.1655": {
+   "ar": "صورة التحميل بتترفع قبل تأكيد التحميل بس",
+   "en": "The loading photo can only be uploaded before confirming loading",
+   "src": "error"
+  },
+  "err.1656": {
+   "ar": "صورة الميزان إجبارية مع كل وزن",
+   "en": "The scale photo is mandatory with every weighing",
+   "src": "error"
+  },
+  "err.1657": {
+   "ar": "ضبط الأسعار للعمليات والإدارة",
+   "en": "Price adjustment is for operations and management",
+   "src": "error"
+  },
+  "err.1658": {
+   "ar": "ضيف الرابط الأول",
+   "en": "Add the first link",
+   "src": "error"
+  },
+  "err.1659": {
+   "ar": "طباعة الفاتورة للمحاسب والإدارة والتشغيل بس",
+   "en": "Printing the invoice is for the accountant, management and operations only",
+   "src": "error"
+  },
+  "err.1660": {
+   "ar": "طريقة الدفع مش موجودة على حسابك",
+   "en": "The payment method is not available on your account",
+   "src": "error"
+  },
+  "err.1661": {
+   "ar": "طريقة العمولة غير صحيحة",
+   "en": "The commission method is invalid",
+   "src": "error"
+  },
+  "err.1662": {
+   "ar": "طلب إلغاء دفعة اعتماد مالي — للمحاسب ومدير الحسابات والإدارة",
+   "en": "A payment approval cancellation request — for the accountant, accounts manager and management",
+   "src": "error"
+  },
+  "err.1663": {
+   "ar": "طلب التأكيد من تطبيق السائق بس",
+   "en": "Confirmation can be requested from the driver app only",
+   "src": "error"
+  },
+  "err.1664": {
+   "ar": "طلب العرض اتنفذ خلاص",
+   "en": "The quote request has already been processed",
+   "src": "error"
+  },
+  "err.1665": {
+   "ar": "طلب العرض اتنفذ خلاص — مش بيتلغي",
+   "en": "The quote request has already been processed — it cannot be cancelled",
+   "src": "error"
+  },
+  "err.1666": {
+   "ar": "طلب المراجعة بيتعمل على مسودة",
+   "en": "A review request is made on a draft",
+   "src": "error"
+  },
+  "err.1667": {
+   "ar": "طلب تحقق الوزن من حساب العميل صاحب النقلة بس",
+   "en": "Weight verification can be requested from the account of the client who owns the trip only",
+   "src": "error"
+  },
+  "err.1668": {
+   "ar": "طلب غير معروف",
+   "en": "Unknown request",
+   "src": "error"
+  },
+  "err.1669": {
+   "ar": "طلبات العروض للعملاء بس",
+   "en": "Quote requests are for clients only",
+   "src": "error"
+  },
+  "err.1670": {
+   "ar": "طلبات صوت كتير في وقت قصير. استنى دقيقة.",
+   "en": "Too many voice requests in a short time. Please wait a minute.",
+   "src": "error"
+  },
+  "err.1671": {
+   "ar": "طلبات كتير من نفس الجهاز. جرّب بعد شوية أو كلّمنا على واتساب.",
+   "en": "Too many requests from the same device. Try again shortly or contact us on WhatsApp.",
+   "src": "error"
+  },
+  "err.1672": {
+   "ar": "طلبات كتير من نفس الجهاز، جرّب بعد شوية أو كلّمنا على الواتساب",
+   "en": "Too many requests from the same device, try again shortly or contact us on WhatsApp",
+   "src": "error"
+  },
+  "err.1673": {
+   "ar": "طلبات كتير من نفس الجهاز، جرّب بعد شوية أو كلّمنا على الواتساب 01000192313",
+   "en": "Too many requests from the same device, try again shortly or contact us on WhatsApp 01000192313",
+   "src": "error"
+  },
+  "err.1674": {
+   "ar": "طلبات كتير. استنى دقيقة.",
+   "en": "Too many requests. Please wait a minute.",
+   "src": "error"
+  },
+  "err.1675": {
+   "ar": "عجز التحصيل للعملاء والستاف بس",
+   "en": "The collection shortfall is for clients and staff only",
+   "src": "error"
+  },
+  "err.1676": {
+   "ar": "عدد الجداول كبير",
+   "en": "The number of tables is too large",
+   "src": "error"
+  },
+  "err.1677": {
+   "ar": "عدد الدقايق غير صحيح",
+   "en": "The number of minutes is invalid",
+   "src": "error"
+  },
+  "err.1678": {
+   "ar": "عدد المحاور: اكتب رقم من 1 لـ 12",
+   "en": "Axle count: enter a number from 1 to 12",
+   "src": "error"
+  },
+  "err.1679": {
+   "ar": "عدد المحاور: لازم يكون بين 1 و 20",
+   "en": "Axle count: must be between 1 and 20",
+   "src": "error"
+  },
+  "err.1680": {
+   "ar": "عدد الملفات أكبر من 3000",
+   "en": "The number of files is more than 3000",
+   "src": "error"
+  },
+  "err.1681": {
+   "ar": "عدد الوحدات غير صحيح",
+   "en": "The number of units is invalid",
+   "src": "error"
+  },
+  "err.1682": {
+   "ar": "عدد غير صحيح للنوع:",
+   "en": "Invalid number for the type:",
+   "src": "error"
+  },
+  "err.1683": {
+   "ar": "عروض الأسعار متاحة للمبيعات والإدارة والحسابات فقط",
+   "en": "Quotes are available to sales, management and accounting only",
+   "src": "error"
+  },
+  "err.1684": {
+   "ar": "عملية غير معروفة لكود التأكيد",
+   "en": "Unknown verification code operation",
+   "src": "error"
+  },
+  "err.1685": {
+   "ar": "عملية مدير الأوبريشن تحتاج اعتماد المدير التنفيذي والأدمن",
+   "en": "An operations manager action needs executive manager and admin approval",
+   "src": "error"
+  },
+  "err.1686": {
+   "ar": "عندك بلاغات كتير مفتوحة. استنى حلها الأول.",
+   "en": "You have too many open reports. Wait for them to be resolved first.",
+   "src": "error"
+  },
+  "err.1687": {
+   "ar": "عندك دعوات كتير مستنية رد.",
+   "en": "You have too many invitations awaiting a reply.",
+   "src": "error"
+  },
+  "err.1688": {
+   "ar": "عندك طلبات عربيات كتير مستنية. استنى رد الملّاك.",
+   "en": "You have too many truck requests waiting. Wait for the owners to respond.",
+   "src": "error"
+  },
+  "err.1689": {
+   "ar": "عندك ١٠ طلبات عروض مفتوحة. استنى الردود الأول.",
+   "en": "You have 10 open quote requests. Wait for the responses first.",
+   "src": "error"
+  },
+  "err.1690": {
+   "ar": "عنوان الإشعارات غير مدعوم",
+   "en": "The notification title is not supported",
+   "src": "error"
+  },
+  "err.1691": {
+   "ar": "عنوان البائع لإرسال ETA للإدارة فقط",
+   "en": "The seller's address for sending ETA invoices is for management only",
+   "src": "error"
+  },
+  "err.1692": {
+   "ar": "عنوان الطلب مطلوب",
+   "en": "The order title is required",
+   "src": "error"
+  },
+  "err.1693": {
+   "ar": "غرفة الوكلاء للإدارة والحسابات",
+   "en": "The agents room is for management and accounting",
+   "src": "error"
+  },
+  "err.1694": {
+   "ar": "غرفة الوكلاء للقراءة بس",
+   "en": "The agents room is read-only",
+   "src": "error"
+  },
+  "err.1695": {
+   "ar": "غير مسموح لك بالرفع في هذا القسم.",
+   "en": "You are not allowed to upload in this section.",
+   "src": "error"
+  },
+  "err.1696": {
+   "ar": "غير مسموح لك بتحويل المستند إلى هذا القسم",
+   "en": "You are not allowed to move the document to this section",
+   "src": "error"
+  },
+  "err.1697": {
+   "ar": "غير مسموح لك بتعديل هذا المستند",
+   "en": "You are not allowed to edit this document",
+   "src": "error"
+  },
+  "err.1698": {
+   "ar": "غير مسموح لك برؤية هذا المستند",
+   "en": "You are not allowed to view this document",
+   "src": "error"
+  },
+  "err.1699": {
+   "ar": "غير مسموح: لا تملك صلاحية تعديل هذه المرحلة.",
+   "en": "Not allowed: you do not have permission to edit this stage.",
+   "src": "error"
+  },
+  "err.1700": {
+   "ar": "فات ميعاد الرد على الطلب ده، فمش هينفع تبعت أو تعدّل سعر. كلّم الشركة.",
+   "en": "The deadline for responding to this request has passed, so you cannot send or change a price. Contact the company.",
+   "src": "error"
+  },
+  "err.1701": {
+   "ar": "فاتورة الإيجار اللي سجّلتها بنفسك لازم يعتمدها شخص تاني (فصل الصلاحيات).",
+   "en": "A rent invoice you recorded yourself must be approved by someone else (separation of duties).",
+   "src": "error"
+  },
+  "err.1702": {
+   "ar": "فتح أو قفل القناة لمدير النظام بس",
+   "en": "Opening or closing the channel is for the system admin only",
+   "src": "error"
+  },
+  "err.1703": {
+   "ar": "فتح أو قفل مطابقة الميزان لمدير التشغيل أو الحسابات أو الإدارة",
+   "en": "Opening or closing scale matching is for the operations manager, accounting or management",
+   "src": "error"
+  },
+  "err.1704": {
+   "ar": "فتح القاعدة فشل:",
+   "en": "Opening the database failed:",
+   "src": "error"
+  },
+  "err.1705": {
+   "ar": "فحص السند للأدمن والتشغيل",
+   "en": "The bond check is for the admin and operations",
+   "src": "error"
+  },
+  "err.1706": {
+   "ar": "فحص بوابة البوليصة للتشغيل والإدارة بس",
+   "en": "The waybill portal check is for operations and management only",
+   "src": "error"
+  },
+  "err.1707": {
+   "ar": "فرق الكمية",
+   "en": "Quantity difference",
+   "src": "error"
+  },
+  "err.1708": {
+   "ar": "فشل الاسترجاع (لم يتغيّر شيء):",
+   "en": "Restore failed (nothing changed):",
+   "src": "error"
+  },
+  "err.1709": {
+   "ar": "فشل النسخة الليلية:",
+   "en": "The nightly backup failed:",
+   "src": "error"
+  },
+  "err.1710": {
+   "ar": "فشل عمل النسخة:",
+   "en": "Creating the backup failed:",
+   "src": "error"
+  },
+  "err.1711": {
+   "ar": "فشل قراءة القاعدة القديمة:",
+   "en": "Reading the old database failed:",
+   "src": "error"
+  },
+  "err.1712": {
+   "ar": "فشل مسح القاعدة القديمة:",
+   "en": "Clearing the old database failed:",
+   "src": "error"
+  },
+  "err.1713": {
+   "ar": "فعل غير معروف:",
+   "en": "Unknown action:",
+   "src": "error"
+  },
+  "err.1714": {
+   "ar": "فعّل التحقق بخطوتين الأول، وبعدها تولّد أكواد الاسترجاع",
+   "en": "Enable two-step verification first, then generate recovery codes",
+   "src": "error"
+  },
+  "err.1715": {
+   "ar": "فعّل التحقق بخطوتين على حسابك الأول",
+   "en": "Enable two-step verification on your account first",
+   "src": "error"
+  },
+  "err.1716": {
+   "ar": "فيه إجازة تانية متسجلة في نفس الأيام",
+   "en": "Another leave is already recorded on the same days",
+   "src": "error"
+  },
+  "err.1717": {
+   "ar": "فيه تحويل على الطلب ده مستني التأكيد بالفعل. استنى الحسابات ترد.",
+   "en": "A transfer on this request is already awaiting confirmation. Wait for accounting to respond.",
+   "src": "error"
+  },
+  "err.1718": {
+   "ar": "فيه تعيين بانتظار تأكيد الوكيل بالفعل.",
+   "en": "An assignment awaiting the agent's confirmation already exists.",
+   "src": "error"
+  },
+  "err.1719": {
+   "ar": "فيه دعوة أو علاقة قائمة بالفعل بينكم.",
+   "en": "An invitation or relationship already exists between you.",
+   "src": "error"
+  },
+  "err.1720": {
+   "ar": "فيه دعوة ربط مفتوحة للسائق ده بالفعل",
+   "en": "A linking invitation is already open for this driver",
+   "src": "error"
+  },
+  "err.1721": {
+   "ar": "فيه سائق مسجّل بنفس الموبايل",
+   "en": "A driver is already registered with the same mobile number",
+   "src": "error"
+  },
+  "err.1722": {
+   "ar": "فيه صورة فاضية. شيلها وابعت تاني.",
+   "en": "One of the images is empty. Remove it and submit again.",
+   "src": "error"
+  },
+  "err.1723": {
+   "ar": "فيه طلب انضمام بنفس الرقم مستني المراجعة بالفعل. هنتواصل معاك.",
+   "en": "A join request with the same number is already awaiting review. We will contact you.",
+   "src": "error"
+  },
+  "err.1724": {
+   "ar": "فيه طلب تحقق مفتوح على النقلة دي بالفعل",
+   "en": "A verification request is already open on this trip",
+   "src": "error"
+  },
+  "err.1725": {
+   "ar": "فيه طلب تغيير مفتوح على العربية دي بالفعل.",
+   "en": "A change request is already open on this truck.",
+   "src": "error"
+  },
+  "err.1726": {
+   "ar": "فيه طلب فك مفتوح بالفعل على الربط ده",
+   "en": "An unlinking request is already open on this link",
+   "src": "error"
+  },
+  "err.1727": {
+   "ar": "فيه لينكات دفع معلّقة على البوليصة دي بكل المتبقي. كمّل عليها أو استنى تنتهي.",
+   "en": "There are pending payment links on this waybill for the full remaining amount. Complete them or wait for them to expire.",
+   "src": "error"
+  },
+  "err.1728": {
+   "ar": "فيه مرفق فاضي. شيله وابعت تاني.",
+   "en": "One of the attachments is empty. Remove it and submit again.",
+   "src": "error"
+  },
+  "err.1729": {
+   "ar": "فيه مقر رئيسي تاني مسجل. حوّله لفرع الأول.",
+   "en": "Another head office is already registered. Convert it to a branch first.",
+   "src": "error"
+  },
+  "err.1730": {
+   "ar": "فيه مقر رئيسي مسجل بالفعل. عدّله أو حوّله لفرع الأول.",
+   "en": "A head office is already registered. Edit it or convert it to a branch first.",
+   "src": "error"
+  },
+  "err.1731": {
+   "ar": "فيها بيانات حساسة؟ اختار «نعم» أو «لا».",
+   "en": "Does it contain sensitive data? Choose «Yes» or «No».",
+   "src": "error"
+  },
+  "err.1732": {
+   "ar": "قائمة المستندات غير صحيحة",
+   "en": "The document list is invalid",
+   "src": "error"
+  },
+  "err.1733": {
+   "ar": "قايمة «مكملوش» للإدارة والمبيعات والبيانات",
+   "en": "The «did not complete» list is for management, sales and data",
+   "src": "error"
+  },
+  "err.1734": {
+   "ar": "قايمة أوامر الشغل للإدارة والحسابات والمبيعات",
+   "en": "The work orders list is for management, accounting and sales",
+   "src": "error"
+  },
+  "err.1735": {
+   "ar": "قايمة البوالص للتشغيل والإدارة بس",
+   "en": "The waybills list is for operations and management only",
+   "src": "error"
+  },
+  "err.1736": {
+   "ar": "قايمة السماح المؤقت: 200 كود كتير",
+   "en": "The temporary allow list: 200 codes is too many",
+   "src": "error"
+  },
+  "err.1737": {
+   "ar": "قايمة الصلاحيات للمالك وحده.",
+   "en": "The permissions list is for the owner alone.",
+   "src": "error"
+  },
+  "err.1738": {
+   "ar": "قايمة الطلبات للإدارة",
+   "en": "The requests list is for management",
+   "src": "error"
+  },
+  "err.1739": {
+   "ar": "قايمة سواقين البوابة لمدير النظام فقط",
+   "en": "The portal drivers list is for the system admin only",
+   "src": "error"
+  },
+  "err.1740": {
+   "ar": "قراءة الختم فشلت:",
+   "en": "Reading the seal failed:",
+   "src": "error"
+  },
+  "err.1741": {
+   "ar": "قراءة العداد غير صحيحة",
+   "en": "The meter reading is invalid",
+   "src": "error"
+  },
+  "err.1742": {
+   "ar": "قراءة العداد لازم تزيد عن آخر قراءة للعربية (",
+   "en": "The meter reading must be higher than the truck's last reading (",
+   "src": "error"
+  },
+  "err.1743": {
+   "ar": "قرار بنود العقد للعمليات والإدارة بس",
+   "en": "Contract clause decisions are for operations and management only",
+   "src": "error"
+  },
+  "err.1744": {
+   "ar": "قرار تحقق الوزن للتشغيل أو الإدارة",
+   "en": "The weight verification decision is for operations or management",
    "src": "error"
   }
  }
