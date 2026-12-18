@@ -18586,7 +18586,7 @@
    "src": "ui"
   },
   "ui.3281": {
-   "ar": "نوع السيارة، حالة الطريق، حالة السوق، نوع النقل، التأمين، أو أي عامل جديد. كل اختيار ليه معامل ضرب وإضافة ثابتة.",
+   "ar": "نوع الشاحنة، حالة الطريق، حالة السوق، نوع النقل، التأمين، أو أي عامل جديد. لكل اختيار معامل ضرب وإضافة ثابت.",
    "en": "Truck type, road condition, market condition, transport type, insurance, or any new factor. Each option has a multiplier and a fixed add-on.",
    "src": "ui"
   },
@@ -19281,7 +19281,7 @@
    "src": "ui"
   },
   "ui.3420": {
-   "ar": "نسبة الرد = اللي رد بسعر أو اعتذر ÷ الطلبات اللي فات ميعادها أو اتبتّ فيها. \"أغلى من الأقل\" متوسط فرق سعره عن أقل عرض في نفس الطلب.",
+   "ar": "نسبة الرد = من رد بسعر أو اعتذر ÷ الطلبات التي تجاوزت موعدها أو تم البتّ فيها. \"أغلى من الأقل\" متوسط فرق سعره عن أقل عرض في الطلب نفسه.",
    "en": "Response rate = quoted or declined ÷ requests that are past their deadline or decided. \"Above lowest\" is the average gap between his price and the lowest quote on the same request.",
    "src": "ui"
   },
@@ -20286,7 +20286,7 @@
    "src": "ui"
   },
   "ui.3621": {
-   "ar": "كل سعر قاله مورد أو اتعرض على عميل أو ردّ بيه عميل بيتسجل هنا لوحده سطر جديد. السجل بيزيد بس: مفيش تعديل ولا حذف، حتى لو الطلب اتلغى.",
+   "ar": "كل سعر قاله مورد أو عُرض على عميل أو ردّ به عميل يُسجَّل هنا سطرًا جديدًا. السجل يزيد فقط: لا تعديل ولا حذف، حتى لو أُلغي الطلب.",
    "en": "Every price a supplier gave, we offered a client, or a client answered with is recorded here as a new line. The log only grows: no edits and no deletes, even if the request is cancelled.",
    "src": "ui"
   },
@@ -20686,7 +20686,7 @@
    "src": "ui"
   },
   "ui.3701": {
-   "ar": "الطلب هيتبعت لكل الموردين اللي عندهم شاحنات معتمدة ويوصلهم إشعار. العميل يشوف العروض في تطبيقه بسعر المورد + عمولة ديزل ويختار.",
+   "ar": "سيُرسل الطلب إلى كل الموردين الذين لديهم شاحنات معتمدة ويصلهم إشعار. يرى العميل العروض في تطبيقه بسعر المورد + عمولة ديزل ويختار.",
    "en": "The request goes to every supplier with approved trucks and they are notified. The client sees the offers in his app at supplier price + Diziel commission and chooses.",
    "src": "ui"
   },
@@ -20986,7 +20986,7 @@
    "src": "ui"
   },
   "ui.3761": {
-   "ar": "سجّل هنا العهدة اللي السائق استلمها من العميل (تُخصم من: العميل والمورد). هتتبعت للحسابات، وبعد اعتمادها تنزل في كشف حساب العميل والمورد.",
+   "ar": "سجّل هنا العهدة التي استلمها السائق من العميل (تُخصم من: العميل والمورد). ستُرسل إلى الحسابات، وبعد اعتمادها تنزل في كشف حساب العميل والمورد.",
    "en": "Record here the custody the driver received from the client (deducted from: client and supplier). It goes to accounts, and once approved it appears in the client and supplier statements.",
    "src": "ui"
   },
