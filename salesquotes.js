@@ -370,7 +370,7 @@ async function route(ctx) {
     if (u.role !== 'admin') throw forbid('تعديل عرض صادر متاح لمدير النظام فقط');
     if (r.status === ST.draft) throw bad('العرض مسودة بالفعل');
     if (r.status === ST.review) { D.db.prepare('UPDATE sales_quotes SET status=?, updated_at=? WHERE code=?').run(ST.draft, D.now(), r.code); D.audit(u.username, 'review_back_to_draft', 'sales_quotes', r.code, {}); D.bump(); return send(res, 200, { ok: true }), true; }
-    if (r.status === ST.conv) throw bad('العرض اتحوّل للعمليات، فمينفعش يرجع مسودة. أي تعديل بيبقى على الطلبات نفسها.');
+    if (r.status === ST.conv) throw bad('العرض تحوّل للعمليات، فلا يمكن إرجاعه مسودة. أي تعديل يكون على الطلبات نفسها.');
     D.db.prepare('UPDATE sales_quotes SET status=?, reason=NULL, issued_at=NULL, issued_by=NULL, decided_at=NULL, decided_by=NULL, updated_at=? WHERE code=?').run(ST.draft, D.now(), r.code);
     D.audit(u.username, 'reopen', 'sales_quotes', r.code, { no: r.no, status: r.status }); D.bump(); return send(res, 200, { ok: true }), true;
   }
