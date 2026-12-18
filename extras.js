@@ -323,6 +323,9 @@ async function route(ctx) {
     try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١ مالي)
     if (!require('./scope').moneyBoss(u)) throw forbid('اعتماد المصروفات لمدير الحسابات ومدير النظام فقط'); const x = rowOf('expenses', p[1]); if (!x) throw nf(); if (x.status !== 'بانتظار الاعتماد') throw bad('تم البت في هذا المصروف بالفعل');
     if (x.created_by === u.username) throw forbid('لا تعتمد مصروفاً طلبته بنفسك — يعتمده مسؤول مالي تاني (مدير النظام أو مدير الحسابات).');   // فصل الصلاحيات في المصروفات (PH-10-F09): صاحب الطلب ما يعتمدش طلبه مهما كان دوره
+    // 2026-12-18 (بند ٤٥٢ — «مفيش إنفاق بدون المالك»): فوق سقف التأكيد أو على حساب بنكي جديد، الاعتماد بيتحجز
+    // لحد تأكيد المالك. المفتاح money_owner_confirm مطفي افتراضيًا = صفر تغيير في السلوك.
+    if (p[2] === 'approve') require('./spendgate').check({ entity: 'expenses', code: x.code, amount: x.amount, cur: 'EGP', requester: x.created_by || null, party: x.payee || x.category || null, user: u, bad: bad, NT: NT });
     const b = await readBody(req); const note = String(b.note || '').trim().slice(0, 500); if (p[2] === 'reject' && !note) throw bad('اكتب سبب الرفض');
     const PP = require('./payproof'); let pp = { patch: {} }; if (p[2] === 'approve') { pp = PP.proofOf('expenses', x, b.verified === true, u); if (pp.missing) return send(res, 400, { error: pp.msg || PP.MSG, need_proof: true }), true; }
     D.tx(() => { D.update('expenses', x.code, Object.assign({ status: p[2] === 'approve' ? 'معتمد' : 'مرفوض', decided_by: u.name || u.username, decided_at: K.todayISO(), decision_note: note || null }, pp.patch), u.username); D.audit(u.username, p[2] === 'approve' ? 'expense_approve' : 'expense_reject', 'expenses', x.code, { amount: x.amount ?? null, category: x.category || null, payee: x.payee || null, note: note || null }); });
