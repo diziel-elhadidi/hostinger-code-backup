@@ -64,7 +64,8 @@ function verifyLatest(by) {   // إعادة فحص الملف الأخير: شغ
   let fl = []; try { fl = fs.readdirSync(BX.DIR).filter(f => AUTO_RE.test(f)).sort().reverse(); } catch {} if (!fl.length) return { ok: false, error: 'مفيش نسخة ليلية تتفحص لسه' };
   const name = fl[0]; let raw; try { raw = fs.readFileSync(path.join(BX.DIR, name)); } catch (e) { return { ok: false, error: 'تعذر فتح الملف' }; }
   if (raw.subarray(0, 5).toString() === 'DZBK2') return { ok: true, name, verified: null, note: 'آخر نسخة مشفّرة بالمفتاح العام — نتيجة الفحص وقت الإنشاء محفوظة، ومفيش إعادة فحص ممكنة من السيرفر (محتاجة الخاص اللي عند المالك).' };
-  const r = row(); if (!r || !r.pw_enc) return { ok: false, error: 'مفيش كلمة سر نسخة قديمة مخزنة لفك آخر ملف.' };
+  purgeStoredPassword(by);   // بند 347: مفيش كلمة سر بتتفك من السيرفر
+  const r = row(); if (!r || !r.pw_enc) return { ok: false, error: 'آخر نسخة قديمة (بكلمة سر) — كلمة سرها مش متخزنة على السيرفر (بند 347). اكتبها إنت من قسم النسخة الليلية للفحص، أو استرجعها بأداة الاسترجاع اللي معاك.' };
   let pw; try { pw = unseal(r.pw_enc); } catch { return { ok: false, error: 'تعذر فك كلمة السر المخزنة' }; } const v = verifyFile(name, pw); saveVerify(name, v); D.audit(by || 'النظام', 'backup_verify_run', 'settings', name, { ok: v.ok }); return { ok: true, name, verified: v.ok, note: v.note };
 }
 function alertState() { const r = row();
@@ -134,6 +135,19 @@ function diag() { const o = {}; const t = (d) => { try { fs.mkdirSync(d, { recur
   const r = row(); o.key_matches = null; if (r && r.pw_enc && o.key_ok) { try { unseal(r.pw_enc); o.key_matches = true; } catch { o.key_matches = false; } }   // باقية للملفات القديمة بس
   try { const s = fs.statfsSync(D.DATA_DIR); o.free_mb = Math.round(s.bavail * s.bsize / 1048576); } catch { o.free_mb = null; } return o; }
 const row = () => D.db.prepare('SELECT * FROM backup_auto WHERE id=1').get();
+// بند 347: كلمة سر النسخة الليلية ممنوع تفضل على السيرفر. مفيش أي مسار بيكتب pw_enc (النسخة بقت بالمفتاح العام)،
+// وأي قيمة قديمة متبقية بتتمسح أول ما الملف ده يتحمّل — مفتاح السيرفر (keys/bk.key) لسه قادر يفكها، وده اللي البند بيمنعه.
+function purgeStoredPassword(by) {
+  let r = null; try { r = row(); } catch (e) { return { purged: false, error: String(e && e.message || e).slice(0, 120) }; }
+  if (!r || !r.pw_enc) return { purged: false };
+  try {
+    D.db.prepare('UPDATE backup_auto SET pw_enc=NULL WHERE id=1').run();
+    try { D.audit(by || 'النظام', 'backup_pw_purged', 'settings', 'nightly', { reason: 'بند 347: كلمة سر النسخة الليلية اتشالت من السيرفر', at: new Date().toISOString() }); } catch (e) {}
+    return { purged: true };
+  } catch (e) { return { purged: false, error: String(e && e.message || e).slice(0, 120) }; }
+}
+try { purgeStoredPassword('النظام'); } catch (e) {}
+
 function info() { const r = row() || {};   // بند 147: الشاشة بتعرض سبب الفشل بالعربي (last_note) وإعدادات إعادة المحاولة
   const _retry = { tries: RETRY_TRIES, gap_seconds: Math.round(retryGapMs() / 1000), last_note_ar: r.last_note || null }; const kp = require('./bkkeypair').activeKey(); const fl = (() => { try { return fs.readdirSync(BX.DIR).filter(f => AUTO_RE.test(f)).sort().reverse(); } catch { return []; } })(); return { retry: _retry, enabled: !!r.enabled, has_keypair: !!kp, keypair_kid: kp ? kp.kid : null, keypair_fingerprint: kp ? kp.fingerprint : null, keypair_created_at: kp ? kp.created_at : null, has_password: !!r.pw_enc, set_by: r.set_by || null, set_at: r.set_at || null, last_day: r.last_day || null, last_at: r.last_at || null, last_ok: r.last_ok == null ? null : !!r.last_ok, last_note: r.last_note || null, files: fl.length, newest: fl[0] || null, at: '00:00 بتوقيت القاهرة', keep_daily: DAILY, keep_weekly: WEEKLY, verify_ok: r.verify_ok == null ? null : !!r.verify_ok, verify_at: r.verify_at || null, verify_note: r.verify_note || null, alert: alertState(), diag: (r.last_ok === 0 || alertState()) ? diag() : null }; }
 function setup(user, b, bad) {   // بند 432: بقت بس تشغيل/إيقاف. توليد المفتاح راوت منفصل (generateKeypair) عشان الخاص لازم يتعرض مرة واحدة في رد مستقل.
@@ -144,10 +158,10 @@ function setup(user, b, bad) {   // بند 432: بقت بس تشغيل/إيقا�
   D.audit(user, 'backup_auto_on', 'settings', 'nightly', { keypair_kid: kp.kid, decision: '50994616+432 (عبر Main)' }); return { ok: true, auto: info() };
 }
 // بند 432: توليد/تدوير زوج المفاتيح. الخاص بيترجع في الرد مرة واحدة بس ومش بيتسجل في أي مكان.
-function generateKeypair(user, confirmReplace, bad) {
-  let r; try { r = require('./bkkeypair').generate(user, !!confirmReplace); } catch (e) { throw bad(e.message); }
-  D.db.prepare('INSERT INTO backup_auto(id,enabled,set_by,set_at) VALUES(1,0,?,?) ON CONFLICT(id) DO NOTHING').run(user, new Date().toISOString());   // بس يتأكد إن الصف موجود؛ التفعيل منفصل عبر setup()
-  return { ok: true, kid: r.kid, fingerprint: r.fingerprint, private_pem: r.private_pem, auto: info() };
+function registerKeypair(user, publicPem, confirmReplace, bad) {
+  let r; try { r = require('./bkkeypair').registerPublic(user, publicPem, !!confirmReplace); } catch (e) { throw bad(e.message); }
+  D.db.prepare('INSERT INTO backup_auto(id,enabled,set_by,set_at) VALUES(1,0,?,?) ON CONFLICT(id) DO NOTHING').run(user, new Date().toISOString());
+  return { ok: true, kid: r.kid, fingerprint: r.fingerprint, bits: r.bits, auto: info() };
 }
 function weekKey(day) { const d = new Date(day + 'T00:00:00Z'); const w = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - w); return d.toISOString().slice(0, 10); }
 function prune() {   // آخر 14 يوم + أقدم نسخة من كل أسبوع لآخر 8 أسابيع
@@ -334,4 +348,4 @@ async function tickApi(req, res, send, readBody, ip) {   // endpoint الكرو�
 }
 // بند 432: ما فيش password() بعد كده — محدش غير المالك بالخاص بتاعه يقدر يفك كلمة سر أو مفتاح النسخة الليلية.
 // landing.js بقى ليه كلمة سره المستقلة (landing-pw.js)، مش من هنا.
-module.exports = { withRetry, retryGapMs, RETRY_TRIES, auditPlainBackups, servedDbCopy, dzOpen, sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, info, setup, generateKeypair, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
+module.exports = { purgeStoredPassword, withRetry, retryGapMs, RETRY_TRIES, auditPlainBackups, servedDbCopy, dzOpen, sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, info, setup, registerKeypair, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
