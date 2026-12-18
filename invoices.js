@@ -326,6 +326,26 @@ function paidOf(invoiceNo) {
 }
 function outstandingOf(inv) { return r2(N(inv.total) - paidOf(inv.invoice_no)); }
 
+// ---------- سلامة الفاتورة (بند ٣٨١: «فواتير من غير خطأ») ----------
+// بيتأكد إن الفاتورة متسقة مع سطورها: مجموع السطور = الإجمالي قبل الضريبة، والضريبة = الوعاء × النسبة،
+// والإجمالي = قبل الضريبة + الضريبة، ومفيش فاتورتين صادرتين لنفس النقلة. بيرجّع {ok, problems[]}.
+function integrity(invoiceNo) {
+  const no = String(invoiceNo || '');
+  const inv = db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(no);
+  if (!inv) return { ok: false, invoice_no: no, problems: ['الفاتورة مش موجودة'] };
+  const problems = [];
+  const lines = db.prepare('SELECT * FROM invoice_lines WHERE invoice_no=? ORDER BY line_no').all(no);
+  const lsum = r2(lines.reduce((a, l) => a + N(l.line_total), 0));
+  if (lines.length && Math.abs(lsum - r2(N(inv.subtotal))) > 0.01) problems.push('مجموع السطور ' + lsum + ' مش مطابق للإجمالي قبل الضريبة ' + r2(N(inv.subtotal)));
+  if (!lines.length) problems.push('الفاتورة من غير سطور');
+  const wantVat = r2(N(inv.subtotal) * (N(inv.vat_rate) / 100));
+  if (Math.abs(wantVat - r2(N(inv.vat_amount))) > 0.01) problems.push('الضريبة ' + r2(N(inv.vat_amount)) + ' مش مطابقة للنسبة ' + N(inv.vat_rate) + '% (' + wantVat + ')');
+  if (Math.abs(r2(N(inv.subtotal) + N(inv.vat_amount)) - r2(N(inv.total))) > 0.01) problems.push('الإجمالي ' + r2(N(inv.total)) + ' مش مطابق لقبل الضريبة + الضريبة');
+  if (N(inv.vat_amount) > 0 && String(inv.vat_base == null ? '' : inv.vat_base).trim().toLowerCase() === 'undetermined') problems.push('ضريبة بلا وعاء محدد');
+  if (inv.op_code) { const dup = db.prepare("SELECT COUNT(*) c FROM invoices WHERE op_code=? AND invoice_no<>? AND COALESCE(status,'')<>'ملغاة' AND COALESCE(is_test,0)=0").get(inv.op_code, no); if (dup && dup.c > 0) problems.push('فيه ' + dup.c + ' فاتورة تانية لنفس النقلة ' + inv.op_code); }
+  return { ok: problems.length === 0, invoice_no: no, op_code: inv.op_code || null, total: r2(N(inv.total)), lines: lines.length, problems: problems };
+}
+
 function partyOutstanding(partyCode) {
   const rows = db.prepare("SELECT invoice_no,total FROM invoices WHERE party_code=? AND status='صادرة'").all(partyCode);
   return r2(rows.reduce((s, r) => s + outstandingOf(r), 0));
@@ -716,4 +736,4 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
   return false;
 }
 
-module.exports = { route, createFromOp, creditCheck, paidOf, outstandingOf, CREDIT_WARN, creditOf, addCredit, useCredit, CREDIT_REFUND_MIN };
+module.exports = { route, createFromOp, creditCheck, paidOf, outstandingOf, integrity, CREDIT_WARN, creditOf, addCredit, useCredit, CREDIT_REFUND_MIN };
