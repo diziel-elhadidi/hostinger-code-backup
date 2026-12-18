@@ -6561,5 +6561,15 @@ window.I18N_EN={
   "أكمل تأكيد كود التسجيل الأول.":"Complete the registration code confirmation first.",
   "مفيش حساب بالبيانات دي. ابدأ التسجيل من الأول.":"No account matches these details. Start the registration again.",
   "الإيميل ده مستخدم على حساب تاني. اكتب إيميل تاني أو سجّل الدخول.":"This email is used on another account. Enter a different email or sign in.",
-  "طلب الأقساط اتحسم قبل كده: مرفوض":"The instalment request has already been decided: rejected"
+  "طلب الأقساط اتحسم قبل كده: مرفوض":"The instalment request has already been decided: rejected",
+  "مش قادرين نبعت كود الدخول دلوقتي — قناة الإرسال واقفة (mail_not_configured). إيميلك مسجّل وسليم؛ بلّغ الشركة تشغّل قناة الإرسال وجرّب تاني.":"We cannot send the sign-in code right now — the sending channel is down (mail_not_configured). Your email is registered and valid; ask the company to enable the sending channel and try again.",
+  "POST بس":"POST only",
+  "key غير معروف — اختار: client، partner، staff":"Unknown key — choose: client, partner, staff",
+  "مش هينفع القفل المالي: النقلة من غير سعر عميل (c_rate). سجّل السعر الأول — القفل بسعر صفر بيطلّع فاتورة صفر.":"The financial close is not possible: the trip has no client price (c_rate). Record the price first — closing at zero price produces a zero invoice.",
+  "صلاحيات IT للمالك فقط":"IT permissions are for the owner only",
+  "المسار غير موجود في الـAPI الخارجي":"The route does not exist in the external API",
+  "رقم الموبايل إجباري ولازم يكون رقم مصري صحيح (01xxxxxxxxx)":"Mobile number is required and must be a valid Egyptian number (01xxxxxxxxx)",
+  "حالة الدفع مش محددة على الشحنة — ابعت pay_terms (مثال: عند التسليم) أو خليها على حساب بحد ائتمان متاح.":"The payment status is not set on the shipment — send pay_terms (for example: on delivery) or leave it on an account with an available credit limit.",
+  "حد ائتمان العميل صفر — مفيش ائتمان متاح. ارفع الحد أو ابعت pay_terms للدفع عند التسليم/الكاش.":"The client credit limit is zero — no credit available. Raise the limit or send pay_terms for payment on delivery/cash.",
+  "محتاج توكن. ابعت Authorization: Bearer <token> أو X-Doc-Token.":"A token is required. Send Authorization: Bearer <token> or X-Doc-Token."
 };
