@@ -112,3 +112,4 @@ g checkout -f "$PREV" -- $FILES || log "TEST_ROLLBACK_CHECKOUT_FAILED"
 [ -n "${PF:-}" ] && [ -f "$PF" ] && { g apply "$PF" 2>/dev/null && log "TEST_DIRTY_REAPPLIED $PF" || log "TEST_DIRTY_REAPPLY_FAILED $PF"; }
 RESTART_SRC=rollback bash "$RST" test --force "rollback to $PS" >/dev/null 2>&1 || log "TEST_ROLLBACK_RESTART_FAILED"
 echo "TEST_DEPLOY_FAILED" >&2; exit 1
+# 2026-12-18: إثبات idempotency للـmigrations — نشر تاني بنفس الملفات
