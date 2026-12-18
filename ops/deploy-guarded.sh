@@ -68,4 +68,7 @@ FULL=$(git rev-parse HEAD)
 printf '%s\n' "$FULL" > "$HB/.deployed_sha.tmp" && chmod 644 "$HB/.deployed_sha.tmp" && mv -f "$HB/.deployed_sha.tmp" "$HB/.deployed_sha"
 [ "$(cat "$HB/.deployed_sha" 2>/dev/null)" = "$FULL" ] || fail_closed "deployed_sha_write"
 printf '%s\n' "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET | base=$BASE | what=نشر بالغلاف المحروس | verify=pid جديد بعد ${I}ث · health 200 · restart_rc=$RC · htaccess=644${HT_FIX:+ (اتصلحت من $HT_FIX)} | rollback=git reset --hard $BASE + restart" >> "$LOG"
+# بند ١٣٢: سويب انحدار بعد كل نشر. بيشتغل على كود التيست بقاعدة تدريب؛ على البرود بيتخطى (SKIP) وبيتسجل.
+# REGRESSION_BLOCK=1 => فشل السويب يرجّع النشر.
+if [ -f ops/post-deploy-regression.sh ]; then bash ops/post-deploy-regression.sh || fail_closed "regression"; fi
 echo "DEPLOY_OK commit=$TARGET new_pid_after=${I}s health=200"
