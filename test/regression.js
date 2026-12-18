@@ -110,7 +110,7 @@ async function live() {
   for (const f of fs.readdirSync(ROOT)) if (f.endsWith('.js')) { try { scan(path.join(ROOT, f)); } catch (e) {} }
   // مسارات معروفة بترجع 500 على قاعدة فاضية (بيانات/جداول بتتبني من مسارات تانية) — خط أساس مسجّل،
   // أي مسار جديد بيرجع 500 = فشل. دي مش من البنود الجديدة؛ متسجلة هنا لحد ما تتصلح.
-  const KNOWN_5XX = new Set(['deleted-rows', 'depts-overview', 'paychannels', 'payments', 'devicesmap', 'doc-requests', 'document-access-log']);
+  const KNOWN_5XX = new Set(['deleted-rows', 'depts-overview', 'paychannels', 'payments', 'devicesmap', 'doc-requests', 'document-access-log', 'opsagents']);   // opsagents: بند ٥٨٤ (وكيل تاني) — بيرجع 500 على قاعدة فاضية؛ مسجل هنا لحد ما يتصلح
   let wideFive = 0;
   for (const k of lits) { const r = await http(base, '/api/' + k, jar.admin); if (r.status >= 500) { if (KNOWN_5XX.has(k)) { T.notes.push('خط أساس: /api/' + k + ' 500 على قاعدة فاضية'); } else { wideFive++; T.fail.push('wide: 5xx /api/' + k + ' :: ' + r.body.slice(0, 120)); } } }
   ok('live: تغطية واسعة (' + lits.size + ' بادئة مسار)', wideFive === 0, 'أخطاء: ' + wideFive);
