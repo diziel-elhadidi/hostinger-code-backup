@@ -55,9 +55,10 @@ function en(ar) {
 }
 
 function errorMap() {
+  // كل نصوص القاموس (أخطاء + واجهة) — مش قسم الأخطاء بس: الرسالة ممكن تكون مسجّلة كنص واجهة
   const out = Object.create(null);
   for (const e of Object.values(entries())) {
-    if (e && e.src === 'error' && e.ar && e.en) out[e.ar] = e.en;
+    if (e && e.src !== 'enum' && e.ar && e.en) out[e.ar] = e.en;
   }
   return out;
 }

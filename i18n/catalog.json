@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 442,
+   "err": 535,
    "ui": 6029,
    "enum": 1
   },
   "counts": {
-   "total": 6563,
-   "error": 441,
+   "total": 6656,
+   "error": 534,
    "ui": 6028,
    "enum": 94
   }
@@ -33017,6 +33017,471 @@
    "src": "enum",
    "category": "weight_ranges",
    "code": "OVER_30"
+  },
+  "err.0442": {
+   "ar": "الشاشة دي مش من صلاحيتك",
+   "en": "This screen is not available to your account",
+   "src": "error"
+  },
+  "err.0443": {
+   "ar": "مسار غير معروف",
+   "en": "Unknown route",
+   "src": "error"
+  },
+  "err.0444": {
+   "ar": "خزنة الأسرار للمالك فقط",
+   "en": "The secrets vault is for the owner only",
+   "src": "error"
+  },
+  "err.0445": {
+   "ar": "مكان التحميل مطلوب — اكتبه قبل الحفظ",
+   "en": "Loading place is required — enter it before saving",
+   "src": "error"
+  },
+  "err.0446": {
+   "ar": "موافقة سعر العميل لمدير الحسابات بس.",
+   "en": "Client price approval is for the account manager only.",
+   "src": "error"
+  },
+  "err.0447": {
+   "ar": "العملة مطلوبة",
+   "en": "Currency is required",
+   "src": "error"
+  },
+  "err.0448": {
+   "ar": "مفتاح التنسيق غلط أو ناقص",
+   "en": "The formatting key is wrong or missing",
+   "src": "error"
+  },
+  "err.0449": {
+   "ar": "نسبة السماح في مطابقة كمية التحميل والتفريغ (كسر): مطلوب",
+   "en": "Allowed tolerance in matching loading and unloading quantity (breakage): required",
+   "src": "error"
+  },
+  "err.0450": {
+   "ar": "لا يمكن اعتماد التسوية الآن: ناقص موافقة العميل. المطلوب: تسليم الرحلة + نولون المورد + رفع إثبات التسليم + اعتماد الكمية الفعلية بعد التحميل.",
+   "en": "The settlement cannot be approved yet: the client approval is missing. Required: trip delivery + supplier freight + proof of delivery uploaded + actual quantity approved after loading.",
+   "src": "error"
+  },
+  "err.0451": {
+   "ar": "الرحلة مستنية موافقة مالك الشاحنة — مالك العربية يوافق من بوابته وبعدها السواق يقبل.",
+   "en": "The trip is waiting for the truck owner's approval — the owner approves from their portal, then the driver accepts.",
+   "src": "error"
+  },
+  "err.0452": {
+   "ar": "حساب المراجع المستقل مالوش وصول للكيانات المالية",
+   "en": "The independent reviewer account has no access to financial entities",
+   "src": "error"
+  },
+  "err.0453": {
+   "ar": "مسار مشاركة غير معروف.",
+   "en": "Unknown share link.",
+   "src": "error"
+  },
+  "err.0454": {
+   "ar": "الإجراء ده حساس: اكتب كلمة مرور حسابك للتأكيد.",
+   "en": "This is a sensitive action: enter your account password to confirm.",
+   "src": "error"
+  },
+  "err.0455": {
+   "ar": "مش هتبدأ النقلة: مفيش صورة وش معتمدة — السواق يرفع صورته من مستنداته والأدمن يعتمدها",
+   "en": "The trip will not start: there is no approved face photo — the driver uploads it from their documents and the admin approves it",
+   "src": "error"
+  },
+  "err.0456": {
+   "ar": "السائق: مطلوب",
+   "en": "Driver: required",
+   "src": "error"
+  },
+  "err.0457": {
+   "ar": "موافقة سعر العميل لمدير الحسابات، ولو مفيش مدير حسابات نشط فالمالك.",
+   "en": "Client price approval is for the account manager, or the owner if there is no active account manager.",
+   "src": "error"
+  },
+  "err.0458": {
+   "ar": "جهاز جديد طلب يدخل حسابك من نفس شبكتك — محتاج موافقة من «أجهزتي».",
+   "en": "A new device asked to sign in to your account from the same network — it needs approval from «My devices».",
+   "src": "error"
+  },
+  "err.0459": {
+   "ar": "المساحة دي للمالك بس. مفيش تصريح لحسابك.",
+   "en": "This space is for the owner only. Your account has no permission.",
+   "src": "error"
+  },
+  "err.0460": {
+   "ar": "البلاغ غير موجود",
+   "en": "Report not found",
+   "src": "error"
+  },
+  "err.0461": {
+   "ar": "تعذر إرسال كود التحقق. حاول بعد شوية أو تواصل معنا على الواتساب.",
+   "en": "Could not send the verification code. Try again shortly or contact us on WhatsApp.",
+   "src": "error"
+  },
+  "err.0462": {
+   "ar": "تغيّرت حالة الرحلة من مكان آخر. حدّث الصفحة.",
+   "en": "The trip status changed elsewhere. Refresh the page.",
+   "src": "error"
+  },
+  "err.0463": {
+   "ar": "وحدة الحساب: القيمة (شحنه) ليست من القائمة",
+   "en": "Unit of account: the value (shipment) is not in the list",
+   "src": "error"
+  },
+  "err.0464": {
+   "ar": "مفيش مستحق محسوب",
+   "en": "No due amount calculated",
+   "src": "error"
+  },
+  "err.0465": {
+   "ar": "أوراق التفريغ (ورق / واتساب وتوقيع إلكتروني): القيمة (لا) ليست من القائمة",
+   "en": "Unloading papers (paper / WhatsApp and e-signature): the value (no) is not in the list",
+   "src": "error"
+  },
+  "err.0466": {
+   "ar": "لا تملك صلاحية تعديل: ملاحظات",
+   "en": "You do not have permission to edit: notes",
+   "src": "error"
+  },
+  "err.0467": {
+   "ar": "الرحلة مستنية قبول السائق من تطبيق السواق — العميل والمالك وافقوا خلاص.",
+   "en": "The trip is waiting for the driver's acceptance in the driver app — the client and the owner have approved.",
+   "src": "error"
+  },
+  "err.0468": {
+   "ar": "لا يمكن اعتماد التسوية الآن: ناقص إثبات التسليم. المطلوب: تسليم الرحلة + نولون المورد + رفع إثبات التسليم + اعتماد الكمية الفعلية بعد التحميل.",
+   "en": "The settlement cannot be approved yet: the proof of delivery is missing. Required: trip delivery + supplier freight + proof of delivery uploaded + actual quantity approved after loading.",
+   "src": "error"
+  },
+  "err.0469": {
+   "ar": "الرحلة دي مش عليك",
+   "en": "This trip is not assigned to you",
+   "src": "error"
+  },
+  "err.0470": {
+   "ar": "تعديل الأنواع للإدارة والتشغيل",
+   "en": "Editing types is for management and operations",
+   "src": "error"
+  },
+  "err.0471": {
+   "ar": "إضافة الأماكن للتشغيل والإدارة",
+   "en": "Adding places is for operations and management",
+   "src": "error"
+  },
+  "err.0472": {
+   "ar": "الفواتير للمحاسب والإدارة والتشغيل بس",
+   "en": "Invoices are for the accountant, management and operations only",
+   "src": "error"
+  },
+  "err.0473": {
+   "ar": "شاشة «العمليات والرحلات» مش ممنوحة للشريك.",
+   "en": "The «Operations and trips» screen is not granted to the partner.",
+   "src": "error"
+  },
+  "err.0474": {
+   "ar": "بيانات ناقصة",
+   "en": "Incomplete data",
+   "src": "error"
+  },
+  "err.0475": {
+   "ar": "دفعات الإصلاح للمالك والوكيل بس",
+   "en": "Repair payments are for the owner and the agent only",
+   "src": "error"
+  },
+  "err.0476": {
+   "ar": "إعدادات الإيميل للمالك فقط",
+   "en": "Email settings are for the owner only",
+   "src": "error"
+  },
+  "err.0477": {
+   "ar": "النص غير موجود",
+   "en": "Text not found",
+   "src": "error"
+  },
+  "err.0478": {
+   "ar": "شاشة الشركاء للمالك فقط",
+   "en": "The partners screen is for the owner only",
+   "src": "error"
+  },
+  "err.0479": {
+   "ar": "المكان غير موجود",
+   "en": "Place not found",
+   "src": "error"
+  },
+  "err.0480": {
+   "ar": "الشاشة دي لحساب عميل",
+   "en": "This screen is for a client account",
+   "src": "error"
+  },
+  "err.0481": {
+   "ar": "حساب الأطراف بيطلب الحذف من بوابته: «حسابي وخروج» ← «حذف حسابي».",
+   "en": "A party account requests deletion from its portal: «My account and sign out» ← «Delete my account».",
+   "src": "error"
+  },
+  "err.0482": {
+   "ar": "حسابك عليه تطبيق توثيق: ادخل بالموبايل/اسم المستخدم وكلمة المرور وكود التطبيق (جوجل لا يتخطى التحقق بخطوتين).",
+   "en": "Your account has an authenticator app: sign in with the mobile/username, password and the app code (Google does not skip two-step verification).",
+   "src": "error"
+  },
+  "err.0483": {
+   "ar": "القوائم المالية للإدارة والحسابات فقط",
+   "en": "The financial statements are for management and accounting only",
+   "src": "error"
+  },
+  "err.0484": {
+   "ar": "للأدمن فقط",
+   "en": "For the admin only",
+   "src": "error"
+  },
+  "err.0485": {
+   "ar": "سبب تفعيل أو إلغاء المسار على نقلة موجودة إجباري (١٠ أحرف على الأقل) — بيتسجل في سجل التدقيق",
+   "en": "A reason for enabling or cancelling the route on an existing trip is required (at least 10 characters) — it is recorded in the audit log",
+   "src": "error"
+  },
+  "err.0486": {
+   "ar": "الرحلة اللي في إيدك اتغيّرت. حدّث الصفحة.",
+   "en": "The trip you are on changed. Refresh the page.",
+   "src": "error"
+  },
+  "err.0487": {
+   "ar": "الرحلة دي مش على حسابك.",
+   "en": "This trip is not on your account.",
+   "src": "error"
+  },
+  "err.0488": {
+   "ar": "الرحلات الخارجية للإدارة والتشغيل والحسابات",
+   "en": "International trips are for management, operations and accounting",
+   "src": "error"
+  },
+  "err.0489": {
+   "ar": "وحدة الحساب: القيمة (بالوزن (طن)) ليست من القائمة",
+   "en": "Unit of account: the value (by weight (ton)) is not in the list",
+   "src": "error"
+  },
+  "err.0490": {
+   "ar": "وحدة الحساب: القيمة (زيبزيب) ليست من القائمة",
+   "en": "Unit of account: the value (zibzib) is not in the list",
+   "src": "error"
+  },
+  "err.0491": {
+   "ar": "نوع العربية «نقل ربع» مش مسعّر — اختار نوع من القائمة المسعّرة.",
+   "en": "Truck type «quarter haul» is not priced — choose a type from the priced list.",
+   "src": "error"
+  },
+  "err.0492": {
+   "ar": "الموافقة لازم من مستخدم تاني غير اللي طلب التعديل",
+   "en": "Approval must come from a user other than the one who requested the change",
+   "src": "error"
+  },
+  "err.0493": {
+   "ar": "الإيميل إجباري لأي حساب جديد — اكتب إيميل صحيح",
+   "en": "Email is required for any new account — enter a valid email",
+   "src": "error"
+  },
+  "err.0494": {
+   "ar": "النقلة (الإيجار): مطلوب",
+   "en": "The trip (rental): required",
+   "src": "error"
+  },
+  "err.0495": {
+   "ar": "سحب الصلاحيات بإيد المالك وحده.",
+   "en": "Revoking permissions is in the owner's hands alone.",
+   "src": "error"
+  },
+  "err.0496": {
+   "ar": "مش قادر أسعّر الشحنة: نوع العربية «رأس» مش في قائمة التسعير — اختار نوع مسعّر من القائمة.",
+   "en": "I cannot price the shipment: truck type «head» is not in the price list — choose a priced type from the list.",
+   "src": "error"
+  },
+  "err.0497": {
+   "ar": "القسط مسدد بالفعل.",
+   "en": "The instalment is already paid.",
+   "src": "error"
+  },
+  "err.0498": {
+   "ar": "طريقة الحساب: القيمة (بالوزن) ليست من القائمة",
+   "en": "Calculation method: the value (by weight) is not in the list",
+   "src": "error"
+  },
+  "err.0499": {
+   "ar": "مفيش تحصيل على النقلة دي. لو لازم تصرف، اكتب سبب الاستثناء (١٠ حروف على الأقل) — هيتسجل باسمك في السجل.",
+   "en": "There is no collection on this trip. If you must pay out, enter the exception reason (at least 10 characters) — it is recorded under your name in the log.",
+   "src": "error"
+  },
+  "err.0500": {
+   "ar": "النقلة غير موجودة أو مش محسوبة",
+   "en": "The trip does not exist or is not calculated",
+   "src": "error"
+  },
+  "err.0501": {
+   "ar": "كود التسليم بيتولد بعد التحميل وقبل القفل.",
+   "en": "The delivery code is generated after loading and before closing.",
+   "src": "error"
+  },
+  "err.0502": {
+   "ar": "مفيش كود متولد للنقلة دي — اطلبه من التشغيل.",
+   "en": "No code has been generated for this trip — request it from operations.",
+   "src": "error"
+  },
+  "err.0503": {
+   "ar": "التعديل من الشاشة لدور التشغيل أو الإدارة",
+   "en": "Editing from the screen is for the operations role or management",
+   "src": "error"
+  },
+  "err.0504": {
+   "ar": "الرحلة لسه مستنية موافقة المالك",
+   "en": "The trip is still waiting for the owner's approval",
+   "src": "error"
+  },
+  "err.0505": {
+   "ar": "مينفعش تأكيد التسليم قبل موافقة مالك الشاحنة — مالك العربية يوافق من بوابته، وبعدها السواق يقبل الرحلة. اطلب من المالك الموافقة الأول.",
+   "en": "You cannot confirm delivery before the truck owner approves — the owner approves from their portal, then the driver accepts the trip. Ask the owner to approve first.",
+   "src": "error"
+  },
+  "err.0506": {
+   "ar": "شاشة «المصروفات والعهد» مش ممنوحة للشريك.",
+   "en": "The «Expenses and custody» screen is not granted to the partner.",
+   "src": "error"
+  },
+  "err.0507": {
+   "ar": "الحالة لازم تكون واحدة من: متاحة · في صيانة · خارج الخدمة",
+   "en": "The status must be one of: available · under maintenance · out of service",
+   "src": "error"
+  },
+  "err.0508": {
+   "ar": "اللقطة مش موجودة",
+   "en": "The snapshot was not found",
+   "src": "error"
+  },
+  "err.0509": {
+   "ar": "الجهاز ده لسه مستني موافقتك. افتح «أجهزتي» من جهازك المسجل ووافق عليه الأول.",
+   "en": "This device is still waiting for your approval. Open «My devices» on a device you have registered and approve it first.",
+   "src": "error"
+  },
+  "err.0510": {
+   "ar": "مفيش صورة رخصة على العربية — ارفعها الأول، الاعتماد مش بديل عن المستند.",
+   "en": "There is no licence photo on the truck — upload it first; approval is not a substitute for the document.",
+   "src": "error"
+  },
+  "err.0511": {
+   "ar": "اعتماد بيانات الرخصة للأدمن والتنفيذي بس.",
+   "en": "Approving licence data is for the admin and the executive only.",
+   "src": "error"
+  },
+  "err.0512": {
+   "ar": "بيانات الرخصة ناقصة (تركيبة المحاور) — كمّلها قبل الاعتماد.",
+   "en": "Licence data is incomplete (axle configuration) — complete it before approving.",
+   "src": "error"
+  },
+  "err.0513": {
+   "ar": "اختار سبب رفض من القايمة: صورة غير واضحة · بيانات الرخصة مش مطابقة · الرخصة منتهية · التأمين منتهي · صورة الوش مش واضحة · مستند ناقص",
+   "en": "Choose a rejection reason from the list: unclear photo · licence data does not match · licence expired · insurance expired · face photo unclear · missing document",
+   "src": "error"
+  },
+  "err.0514": {
+   "ar": "ملف إسناد المهام مش موجود",
+   "en": "The task assignment file was not found",
+   "src": "error"
+  },
+  "err.0515": {
+   "ar": "كود النقلة مطلوب",
+   "en": "Trip code is required",
+   "src": "error"
+  },
+  "err.0516": {
+   "ar": "سقف المصروف بيتحدده صاحب العربية بس — الشاشة دي للمالك.",
+   "en": "The expense cap is set by the truck owner only — this screen is for the owner.",
+   "src": "error"
+  },
+  "err.0517": {
+   "ar": "الرحلة غير محددة",
+   "en": "Trip not specified",
+   "src": "error"
+  },
+  "err.0518": {
+   "ar": "القسم غير صحيح",
+   "en": "The department is incorrect",
+   "src": "error"
+  },
+  "err.0519": {
+   "ar": "القرار غير موجود",
+   "en": "Decision not found",
+   "src": "error"
+  },
+  "err.0520": {
+   "ar": "التوثيق للمالك وحده",
+   "en": "Verification is for the owner alone",
+   "src": "error"
+  },
+  "err.0521": {
+   "ar": "السواق غير موجود",
+   "en": "Driver not found",
+   "src": "error"
+  },
+  "err.0522": {
+   "ar": "المحتوى غير موجود",
+   "en": "Content not found",
+   "src": "error"
+  },
+  "err.0523": {
+   "ar": "الموظف غير موجود",
+   "en": "Employee not found",
+   "src": "error"
+  },
+  "err.0524": {
+   "ar": "حدد الرحلة",
+   "en": "Select the trip",
+   "src": "error"
+  },
+  "err.0525": {
+   "ar": "مفيش بنود مطلوبة منك. الشاشة الكاملة للمالك، وبنودك بتظهر في «مهامي».",
+   "en": "There are no items assigned to you. The full screen is for the owner, and your items appear in «My tasks».",
+   "src": "error"
+  },
+  "err.0526": {
+   "ar": "شاشة إدارة التحقق بخطوتين لحساب المالك بس",
+   "en": "The two-step verification screen is for the owner account only",
+   "src": "error"
+  },
+  "err.0527": {
+   "ar": "استثناءات إثبات التسليم للمالك فقط",
+   "en": "Proof-of-delivery exceptions are for the owner only",
+   "src": "error"
+  },
+  "err.0528": {
+   "ar": "المفاتيح للمالك فقط",
+   "en": "The keys are for the owner only",
+   "src": "error"
+  },
+  "err.0529": {
+   "ar": "الجولة دي مش موجودة",
+   "en": "This tour does not exist",
+   "src": "error"
+  },
+  "err.0530": {
+   "ar": "القيد اللي سجّلته بنفسك لازم يعتمده شخص تاني (مدير الحسابات أو مدير النظام)",
+   "en": "An entry you recorded yourself must be approved by someone else (the account manager or the system admin)",
+   "src": "error"
+  },
+  "err.0531": {
+   "ar": "أكمل تأكيد كود التسجيل الأول.",
+   "en": "Complete the registration code confirmation first.",
+   "src": "error"
+  },
+  "err.0532": {
+   "ar": "مفيش حساب بالبيانات دي. ابدأ التسجيل من الأول.",
+   "en": "No account matches these details. Start the registration again.",
+   "src": "error"
+  },
+  "err.0533": {
+   "ar": "الإيميل ده مستخدم على حساب تاني. اكتب إيميل تاني أو سجّل الدخول.",
+   "en": "This email is used on another account. Enter a different email or sign in.",
+   "src": "error"
+  },
+  "err.0534": {
+   "ar": "طلب الأقساط اتحسم قبل كده: مرفوض",
+   "en": "The instalment request has already been decided: rejected",
+   "src": "error"
   }
  }
 }
