@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 1245,
+   "err": 1345,
    "ui": 6187,
    "enum": 1
   },
   "counts": {
-   "total": 7524,
-   "error": 1244,
+   "total": 7624,
+   "error": 1344,
    "ui": 6186,
    "enum": 94
   }
@@ -37821,6 +37821,506 @@
   "err.1244": {
    "ar": "القيد معتمد ومينفعش يتعدل. التصحيح بقيد عكسي أو إلغاء بسبب.",
    "en": "The entry is approved and cannot be edited. Correction is by a reversing entry or cancellation with a reason.",
+   "src": "error"
+  },
+  "err.1245": {
+   "ar": "القيد ملغى",
+   "en": "The entry is cancelled",
+   "src": "error"
+  },
+  "err.1246": {
+   "ar": "القيد ملغي بالفعل",
+   "en": "The entry is already cancelled",
+   "src": "error"
+  },
+  "err.1247": {
+   "ar": "القيم مطلوبة",
+   "en": "Values are required",
+   "src": "error"
+  },
+  "err.1248": {
+   "ar": "القيمة 8 أحرف على الأقل",
+   "en": "The value must be at least 8 characters",
+   "src": "error"
+  },
+  "err.1249": {
+   "ar": "الكشف مش موجود",
+   "en": "Statement not found",
+   "src": "error"
+  },
+  "err.1250": {
+   "ar": "الكميات مرفوضة (",
+   "en": "Quantities rejected (",
+   "src": "error"
+  },
+  "err.1251": {
+   "ar": "الكود انتهت صلاحيته (10 دقايق). اطلب كود جديد.",
+   "en": "The code has expired (10 minutes). Request a new code.",
+   "src": "error"
+  },
+  "err.1252": {
+   "ar": "الكود مستخدم بالفعل",
+   "en": "The code is already used",
+   "src": "error"
+  },
+  "err.1253": {
+   "ar": "اللينك ده مش مقروء، الصق لينك المكان من خرائط جوجل",
+   "en": "This link is unreadable; paste the place link from Google Maps",
+   "src": "error"
+  },
+  "err.1254": {
+   "ar": "اللينك لازم يبدأ بـ http",
+   "en": "The link must start with http",
+   "src": "error"
+  },
+  "err.1255": {
+   "ar": "المؤثر ده دخل في مرتب مترحّل، ومينفعش يتمسح.",
+   "en": "This incentive has been included in a posted payroll and cannot be deleted.",
+   "src": "error"
+  },
+  "err.1256": {
+   "ar": "المؤثرات للمالية فقط",
+   "en": "Incentives are for finance only",
+   "src": "error"
+  },
+  "err.1257": {
+   "ar": "المالك ده مش مربوط بيك. ابعتله دعوة واستنى القبول.",
+   "en": "This owner is not linked to you. Send an invitation and wait for acceptance.",
+   "src": "error"
+  },
+  "err.1258": {
+   "ar": "المالك مش بيتشال من إدارة عربيته",
+   "en": "The owner cannot be removed from managing their truck",
+   "src": "error"
+  },
+  "err.1259": {
+   "ar": "المبلغ مش مطابق للمستحق على الطلب: المستحق",
+   "en": "The amount does not match the amount due on the request: due",
+   "src": "error"
+  },
+  "err.1260": {
+   "ar": "المجلد فيه",
+   "en": "The folder contains",
+   "src": "error"
+  },
+  "err.1261": {
+   "ar": "المحاور: من محور واحد لـ 12",
+   "en": "Axles: from one axle to 12",
+   "src": "error"
+  },
+  "err.1262": {
+   "ar": "المحتوى المنشور أو الملغي: الأرقام والملاحظات بس.",
+   "en": "Published or cancelled content: numbers and notes only.",
+   "src": "error"
+  },
+  "err.1263": {
+   "ar": "المخرج لازم يكون له بند في الخطة. اربطه ببند، أو اختار «وظيفة دور» لو دي وظيفة متكررة.",
+   "en": "The output must have a plan item. Link it to an item, or choose «role function» if this is a recurring duty.",
+   "src": "error"
+  },
+  "err.1264": {
+   "ar": "المراجعات للستاف بس",
+   "en": "Reviews are for staff only",
+   "src": "error"
+  },
+  "err.1265": {
+   "ar": "المرتبات للمالية فقط",
+   "en": "Salaries are for finance only",
+   "src": "error"
+  },
+  "err.1266": {
+   "ar": "المرحلة دي متسجلة بالفعل.",
+   "en": "This stage is already recorded.",
+   "src": "error"
+  },
+  "err.1267": {
+   "ar": "المرحلة ما تتقفلش من غير:",
+   "en": "The stage cannot be closed without:",
+   "src": "error"
+  },
+  "err.1268": {
+   "ar": "المرحلة مستنية قرار على فرق الكمية (الحالة:",
+   "en": "The stage awaits a decision on the quantity difference (status:",
+   "src": "error"
+  },
+  "err.1269": {
+   "ar": "المزوّد رفض الطلب (",
+   "en": "The provider rejected the request (",
+   "src": "error"
+  },
+  "err.1270": {
+   "ar": "المسؤول مالوش حساب مستخدم مربوط، اختار (أنا)",
+   "en": "The officer has no linked user account; choose (me)",
+   "src": "error"
+  },
+  "err.1271": {
+   "ar": "المسار ده لحساب الوكيل",
+   "en": "This route is for the agent account",
+   "src": "error"
+  },
+  "err.1272": {
+   "ar": "المسار ده لحسابات الموظفين بس.",
+   "en": "This route is for staff accounts only.",
+   "src": "error"
+  },
+  "err.1273": {
+   "ar": "المسار مش موجود على طلبات العقود",
+   "en": "The route does not exist on contract requests",
+   "src": "error"
+  },
+  "err.1274": {
+   "ar": "المسار مش موجود على طلبات عقود التشغيل",
+   "en": "The route does not exist on operating contract requests",
+   "src": "error"
+  },
+  "err.1275": {
+   "ar": "المساعد الصوتي غير مفعَّل على السيرفر بعد (مفتاح الصوت غير مهيأ). والمساعد المكتوب يعمل عادةً.",
+   "en": "The voice assistant is not enabled on the server yet (the voice key is not configured). The written assistant usually works.",
+   "src": "error"
+  },
+  "err.1276": {
+   "ar": "المستخدم غير موجود",
+   "en": "User not found",
+   "src": "error"
+  },
+  "err.1277": {
+   "ar": "المستخدم غير موجود أو معطّل",
+   "en": "User not found or disabled",
+   "src": "error"
+  },
+  "err.1278": {
+   "ar": "المستند ده للأدمن والتنفيذي والتشغيل بس.",
+   "en": "This document is for the admin, executive and operations only.",
+   "src": "error"
+  },
+  "err.1279": {
+   "ar": "المستند غير موجود — أعد الرفع",
+   "en": "The document is missing — upload it again",
+   "src": "error"
+  },
+  "err.1280": {
+   "ar": "المستند غير موجود.",
+   "en": "Document not found.",
+   "src": "error"
+  },
+  "err.1281": {
+   "ar": "المستند فيه",
+   "en": "The document contains",
+   "src": "error"
+  },
+  "err.1282": {
+   "ar": "المستند مش مرفوع",
+   "en": "The document is not uploaded",
+   "src": "error"
+  },
+  "err.1283": {
+   "ar": "المستند مش موجود",
+   "en": "Document not found",
+   "src": "error"
+  },
+  "err.1284": {
+   "ar": "المستندات التعاقدية للإدارة والتشغيل",
+   "en": "Contractual documents are for management and operations",
+   "src": "error"
+  },
+  "err.1285": {
+   "ar": "المسودة بتتمسح، مش بتتأرشف",
+   "en": "Drafts are deleted, not archived",
+   "src": "error"
+  },
+  "err.1286": {
+   "ar": "المشاركة",
+   "en": "The share",
+   "src": "error"
+  },
+  "err.1287": {
+   "ar": "المشاركة الحية لحسابات التشغيل والتطبيقات، مش لحسابات الأطراف.",
+   "en": "Live sharing is for operations accounts and the apps, not for party accounts.",
+   "src": "error"
+  },
+  "err.1288": {
+   "ar": "المصروف مش موجود",
+   "en": "Expense not found",
+   "src": "error"
+  },
+  "err.1289": {
+   "ar": "المطابقة البنكية كتابة للحسابات والإدارة فقط",
+   "en": "Bank reconciliation is written for accounting and management only",
+   "src": "error"
+  },
+  "err.1290": {
+   "ar": "المطابقة البنكية للإدارة والحسابات فقط",
+   "en": "Bank reconciliation is for management and accounting only",
+   "src": "error"
+  },
+  "err.1291": {
+   "ar": "المعاينة المضغوطة للصور بس.",
+   "en": "Compressed preview is for images only.",
+   "src": "error"
+  },
+  "err.1292": {
+   "ar": "المعاينة دي للأدمن على بيئة التيست بس",
+   "en": "This preview is for the admin on the test environment only",
+   "src": "error"
+  },
+  "err.1293": {
+   "ar": "المعاينة فاضية.",
+   "en": "The preview is empty.",
+   "src": "error"
+  },
+  "err.1294": {
+   "ar": "المعاينة لازم تكون صورة JPEG أو PNG.",
+   "en": "The preview must be a JPEG or PNG image.",
+   "src": "error"
+  },
+  "err.1295": {
+   "ar": "المفتاح ده لبيئة التيست بس",
+   "en": "This key is for the test environment only",
+   "src": "error"
+  },
+  "err.1296": {
+   "ar": "المفتاح غير موجود",
+   "en": "Key not found",
+   "src": "error"
+  },
+  "err.1297": {
+   "ar": "المفتاح غير موجود أو ملغي أصلًا",
+   "en": "The key does not exist or is already revoked",
+   "src": "error"
+  },
+  "err.1298": {
+   "ar": "المفتاح مش بانتظار الاعتماد.",
+   "en": "The key does not await approval.",
+   "src": "error"
+  },
+  "err.1299": {
+   "ar": "المقاسات الجاهزة للصور بس.",
+   "en": "Ready sizes are for images only.",
+   "src": "error"
+  },
+  "err.1300": {
+   "ar": "المقر والفروع مش من شغل الحسابات",
+   "en": "Head office and branches are not accounting's responsibility",
+   "src": "error"
+  },
+  "err.1301": {
+   "ar": "المقطورة غير موجودة",
+   "en": "Trailer not found",
+   "src": "error"
+  },
+  "err.1302": {
+   "ar": "المكافآت للإدارة والحسابات",
+   "en": "Bonuses are for management and accounting",
+   "src": "error"
+  },
+  "err.1303": {
+   "ar": "المكافأة اتقرّر فيها قبل كده.",
+   "en": "The bonus has already been decided.",
+   "src": "error"
+  },
+  "err.1304": {
+   "ar": "المكافأة غير موجودة",
+   "en": "Bonus not found",
+   "src": "error"
+  },
+  "err.1305": {
+   "ar": "المكان مش موجود على حسابك",
+   "en": "The place is not on your account",
+   "src": "error"
+  },
+  "err.1306": {
+   "ar": "المكانين لازم يكون لهم إحداثيات على الخريطة",
+   "en": "Both places need coordinates on the map",
+   "src": "error"
+  },
+  "err.1307": {
+   "ar": "الملاحظات بتقول إنها مش فرصة (رقم غلط أو مش محتاجين نقل): اقفلها (مفقودة)",
+   "en": "The notes say it is not an opportunity (wrong number or no transport needed): close it (lost)",
+   "src": "error"
+  },
+  "err.1308": {
+   "ar": "الملاحظة فاضية",
+   "en": "The note is empty",
+   "src": "error"
+  },
+  "err.1309": {
+   "ar": "الملف تالف، أعد الرفع",
+   "en": "The file is corrupt; upload it again",
+   "src": "error"
+  },
+  "err.1310": {
+   "ar": "الملف فارغ أو لا يحتوي على صفوف بيانات بعد العناوين",
+   "en": "The file is empty or has no data rows after the headers",
+   "src": "error"
+  },
+  "err.1311": {
+   "ar": "الملف فاضي.",
+   "en": "The file is empty.",
+   "src": "error"
+  },
+  "err.1312": {
+   "ar": "الملف كبير جداً (الحد ٢٠ ميجا)",
+   "en": "The file is too large (limit 20 MB)",
+   "src": "error"
+  },
+  "err.1313": {
+   "ar": "الملف مش JSON صحيح",
+   "en": "The file is not valid JSON",
+   "src": "error"
+  },
+  "err.1314": {
+   "ar": "الملف مش ZIP",
+   "en": "The file is not a ZIP",
+   "src": "error"
+  },
+  "err.1315": {
+   "ar": "الملف مطلوب",
+   "en": "The file is required",
+   "src": "error"
+  },
+  "err.1316": {
+   "ar": "المنح للمالك بس",
+   "en": "Grants are for the owner only",
+   "src": "error"
+  },
+  "err.1317": {
+   "ar": "المنطقة الزمنية غير صحيحة",
+   "en": "Invalid time zone",
+   "src": "error"
+  },
+  "err.1318": {
+   "ar": "المهمة من غير إثبات — مينفعش تتعمد. اطلب من المكلّف يرفق الإثبات الأول.",
+   "en": "The task has no evidence — it cannot be marked complete. Ask the assignee to attach the evidence first.",
+   "src": "error"
+  },
+  "err.1319": {
+   "ar": "الموافقة الاستثنائية على الحد الائتماني للمدير فقط.",
+   "en": "Exceptional credit-limit approval is for the manager only.",
+   "src": "error"
+  },
+  "err.1320": {
+   "ar": "الموافقة على بيانات المستند في هذا القسم للأدمن والتشغيل فقط.",
+   "en": "Approving document data in this section is for the admin and operations only.",
+   "src": "error"
+  },
+  "err.1321": {
+   "ar": "الموافقة على حذف الحسابات للمدراء فقط.",
+   "en": "Approving account deletion is for managers only.",
+   "src": "error"
+  },
+  "err.1322": {
+   "ar": "الموافقة للإدارة ومسؤول التشغيل",
+   "en": "Approval is for management and the operations officer",
+   "src": "error"
+  },
+  "err.1323": {
+   "ar": "المورد رفض السعر. كلّم غرفة التشغيل.",
+   "en": "The supplier rejected the price. Contact the operations room.",
+   "src": "error"
+  },
+  "err.1324": {
+   "ar": "الموظف ده مسجّل انصراف خلاص.",
+   "en": "This employee is already checked out.",
+   "src": "error"
+  },
+  "err.1325": {
+   "ar": "الموظف عنده حضور مفتوح تاني. اقفله الأول.",
+   "en": "This employee has another open attendance record. Close it first.",
+   "src": "error"
+  },
+  "err.1326": {
+   "ar": "الميزة ما تتعلّمش «",
+   "en": "The feature cannot be marked «",
+   "src": "error"
+  },
+  "err.1327": {
+   "ar": "النبضة على مشاركتك انت بس.",
+   "en": "The heartbeat is on your own share only.",
+   "src": "error"
+  },
+  "err.1328": {
+   "ar": "النسبة من 0 إلى",
+   "en": "The percentage is from 0 to",
+   "src": "error"
+  },
+  "err.1329": {
+   "ar": "النسخ الاحتياطي لحساب المالك بس:",
+   "en": "Backup is for the owner account only:",
+   "src": "error"
+  },
+  "err.1330": {
+   "ar": "النسخة الليلية لسه ما اتفعّلتش: ولّد زوج مفاتيح النسخة من قسم النسخة الليلية (واحفظ الخاص عندك)، وبعدها اضغط شغّل نسخة الآن.",
+   "en": "The nightly backup is not enabled yet: generate the backup key pair from the nightly backup section (and keep the private key with you), then press run backup now.",
+   "src": "error"
+  },
+  "err.1331": {
+   "ar": "النسخة المنشورة ما بتتعدّلش. اعمل نسخة جديدة.",
+   "en": "A published version cannot be edited. Create a new version.",
+   "src": "error"
+  },
+  "err.1332": {
+   "ar": "النسخة دي منشورة أو قديمة بالفعل.",
+   "en": "This version is already published or outdated.",
+   "src": "error"
+  },
+  "err.1333": {
+   "ar": "النص ده مش من المطلوب عليك. المطلوب:",
+   "en": "This text is not among those required from you. Required:",
+   "src": "error"
+  },
+  "err.1334": {
+   "ar": "النص غير مقروء",
+   "en": "The text is unreadable",
+   "src": "error"
+  },
+  "err.1335": {
+   "ar": "النص فيه ادعاءات ما نقدرش نثبتها (",
+   "en": "The text contains claims we cannot substantiate (",
+   "src": "error"
+  },
+  "err.1336": {
+   "ar": "النص لازم يكون نص",
+   "en": "The text must be text",
+   "src": "error"
+  },
+  "err.1337": {
+   "ar": "النص مطلوب",
+   "en": "The text is required",
+   "src": "error"
+  },
+  "err.1338": {
+   "ar": "النصوص القانونية للإدارة",
+   "en": "Legal texts are for management",
+   "src": "error"
+  },
+  "err.1339": {
+   "ar": "النطاق: partner أو truck_type أو global",
+   "en": "The scope: partner, truck_type or global",
+   "src": "error"
+  },
+  "err.1340": {
+   "ar": "النقطة رقم",
+   "en": "Stop number",
+   "src": "error"
+  },
+  "err.1341": {
+   "ar": "النقلة بدأت خلاص — نسبة السماح بقت من حق التشغيل أو الإدارة بسبب مسجل",
+   "en": "The trip has already started — the tolerance percentage is now for operations or management with a recorded reason",
+   "src": "error"
+  },
+  "err.1342": {
+   "ar": "النقلة خلصت — الإذن اتقفل. اطلب المستند تاني بسبب وموافقة جديدة.",
+   "en": "The trip is finished — the permit is closed. Request the document again with a reason and new approval.",
+   "src": "error"
+  },
+  "err.1343": {
+   "ar": "النقلة خلصت، فمفيش علامات عطلة جديدة. لو محتاج تسجّل وقت فات، كلّم التشغيل يفتح النقلة.",
+   "en": "The trip is finished, so no new waiting marks. If you need to record past time, ask operations to reopen the trip.",
+   "src": "error"
+  },
+  "err.1344": {
+   "ar": "النقلة دي مش بتاعتك",
+   "en": "This trip is not yours",
    "src": "error"
   }
  }
