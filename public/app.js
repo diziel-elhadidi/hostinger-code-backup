@@ -208,7 +208,7 @@ const browserLang = () => { try { const ls = (navigator.languages && navigator.l
 function dzFourEyesBanner(j) {
   const old = document.getElementById('dz-4e-banner'); if (old) old.remove();
   const bar = h('div', { id: 'dz-4e-banner', role: 'alert', style: 'position:fixed;left:0;right:0;bottom:0;z-index:9998;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 14px;background:#7a3e00;color:#fff;font-size:14px' },
-    h('b', {}, 'التعديل ده محتاج موافقة مستخدم تاني. الطلب رقم ' + (j && j.approval_id != null ? j.approval_id : '—')),
+    h('b', {}, 'هذا التعديل يحتاج موافقة مستخدم آخر. الطلب رقم ' + (j && j.approval_id != null ? j.approval_id : '—')),
     h('button', { class: 'btn ghost sm', style: 'color:#fff;border-color:#fff', onclick: () => { try { bar.remove(); } catch (e) {} } }, 'إخفاء'));
   document.body.append(bar);
   setTimeout(() => { try { bar.remove(); } catch (e) {} }, 20000);

@@ -15461,5 +15461,6 @@ window.I18N_EN={
   "الطلب اتحوّل عقد بالفعل:":"The request was already converted to contract: ",
   "الطلب ده مش بتاعك":"This request is not yours",
   "البوليصة دي ملغاة ومش متاحة على حسابك":"This policy is cancelled and not available on your account",
-  "الإيميل ده مسجل على أكتر من حساب. اتصل بمدير النظام.":"This email is registered on more than one account. Contact the system administrator."
+  "الإيميل ده مسجل على أكتر من حساب. اتصل بمدير النظام.":"This email is registered on more than one account. Contact the system administrator.",
+  "هذا التعديل يحتاج موافقة مستخدم آخر. الطلب رقم":"This edit needs another user's approval. Request number"
 };
