@@ -91,9 +91,9 @@ a.btn{text-decoration:none;display:inline-block}
 .card.txt .n{font-size:17px;line-height:1.5}
 .cols.wide{grid-template-columns:repeat(auto-fit,minmax(440px,1fr))}
 @media (max-width:520px){.cols.wide{grid-template-columns:1fr}.hfac{min-width:0}.hfac .t{width:100%}}
-.asst-fab{position:fixed;bottom:18px;left:18px;z-index:40;pointer-events:auto;background:var(--accent);color:var(--id-on-brand);border:0;border-radius:24px;padding:11px 20px;font-weight:700;box-shadow:0 6px 18px rgba(31,42,68,.3)}
+.asst-fab{position:fixed;bottom:18px;left:18px;z-index:55;pointer-events:auto;background:var(--accent);color:var(--id-on-brand);border:0;border-radius:24px;padding:11px 20px;font-weight:700;box-shadow:0 6px 18px rgba(31,42,68,.3)}
 .asst-fab:hover{filter:brightness(1.08)}
-.asst{position:fixed;bottom:18px;left:18px;z-index:40;width:min(430px,calc(100vw - 24px));height:min(640px,calc(100vh - 36px));background:var(--surf);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(15,22,40,.32);display:flex;flex-direction:column;overflow:hidden}
+.asst{position:fixed;bottom:18px;left:18px;z-index:56;width:min(430px,calc(100vw - 24px));height:min(640px,calc(100vh - 36px));background:var(--surf);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(15,22,40,.32);display:flex;flex-direction:column;overflow:hidden}
 .asst[hidden],.asst-fab[hidden]{display:none}
 .asst-h{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--navy);color:var(--id-on-brand)}.asst-h small{color:#cdd5e6;font-size:11px}.asst-h .sp{flex:1}
 .asst-s{padding:10px 12px;border-bottom:1px solid var(--line)}
@@ -3065,3 +3065,5 @@ html[data-theme="dark"] body.brand.lx .shell:not(.open) .side .brand a.dz-logo{
 /* 2026-12-14 labels */
 
 /* 2026-12-14 hide datagaps nav */
+
+/* بند ٤١٦ (2026-12-18): المساعد فوق النوافذ (overlay z-index 50) — يفضل متاح جوه فورم الطلب وبره */
