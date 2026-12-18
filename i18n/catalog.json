@@ -45334,7 +45334,7 @@
    "src": "ui"
   },
   "ui.6930": {
-   "ar": "عناوين مقر شركتك أو فروعك — بنستخدمها في العقود والفواتير. غير أماكن النقل نفسها (دي في «أماكني»).",
+   "ar": "عناوين مقر شركتك أو فروعك — نستخدمها في العقود والفواتير. وليست أماكن النقل نفسها (تلك في «أماكني»).",
    "en": "Your company's head office or branch addresses — we use them in contracts and invoices. Not the transport places themselves (those are in «My places»).",
    "src": "ui"
   },
@@ -45344,7 +45344,7 @@
    "src": "ui"
   },
   "ui.6932": {
-   "ar": "طرق الدفع اللي بتستخدمها معانا — بنرجع لها في الفواتير والسداد. الدفع أونلاين لسه مش متاح في التطبيق.",
+   "ar": "طرق الدفع التي تستخدمها معنا — نرجع إليها في الفواتير والسداد. الدفع أونلاين غير متاح في التطبيق بعد.",
    "en": "The payment methods you use with us — we refer to them in invoices and payments. Online payment is not available in the app yet.",
    "src": "ui"
   },
@@ -45379,7 +45379,7 @@
    "src": "ui"
   },
   "ui.6939": {
-   "ar": "مستنداتك الخاصة: عقود، رخص، بوالص، صور تحويل. بنقبل صور و PDF لحد 8 ميجا، والمستندات دي تخص حسابك انت بس.",
+   "ar": "مستنداتك الخاصة: عقود، رخص، بوالص، صور تحويل. نقبل صورًا و PDF حتى 8 ميجا، وهذه المستندات تخص حسابك أنت فقط.",
    "en": "Your private documents: contracts, licences, waybills, transfer receipts. We accept images and PDF up to 8 MB, and these documents belong to your account only.",
    "src": "ui"
   },
@@ -45414,7 +45414,7 @@
    "src": "ui"
   },
   "ui.6946": {
-   "ar": "تكلفة النقلة الحقيقية: سولار + سواق + صيانة + إهلاك + رسوم طريق + عمولة. دي الأرضية اللي السعر مش بينزل تحتها.",
+   "ar": "التكلفة الحقيقية للنقلة: سولار + سائق + صيانة + إهلاك + رسوم طريق + عمولة. هذه هي الأرضية التي لا ينزل السعر تحتها.",
    "en": "The real cost of the trip: diesel + driver + maintenance + depreciation + road tolls + commission. This is the floor the price does not go below.",
    "src": "ui"
   },
@@ -45569,7 +45569,7 @@
    "src": "ui"
   },
   "ui.6977": {
-   "ar": "راجع كل بند: موافق، أو اطلب تعديل واكتب السبب. العقد مش بيتعتمد ولا بيطبع برقم غير لما كل البنود تتحسم.",
+   "ar": "راجع كل بند: موافق، أو اطلب تعديلًا واكتب السبب. لا يُعتمد العقد ولا يُطبع برقم حتى تُحسم كل البنود.",
    "en": "Review every clause: agree, or request a change and write the reason. The contract is not approved or printed with a number until every clause is settled.",
    "src": "ui"
   },
@@ -45629,7 +45629,7 @@
    "src": "ui"
   },
   "ui.6989": {
-   "ar": "طلب صلاحية: عايز أفتح شاشة «",
+   "ar": "طلب صلاحية: أريد فتح شاشة «",
    "en": "A permission request: I want to open the «",
    "src": "ui"
   },
@@ -45644,7 +45644,7 @@
    "src": "ui"
   },
   "ui.6992": {
-   "ar": "مش عيب في النظام ومش الصفحة ضايعة — صلاحيتك الحالية مش بتسمح بالدخول. لو محتاجها كلّم مدير النظام.",
+   "ar": "ليس عيبًا في النظام وليست الصفحة مفقودة — صلاحيتك الحالية لا تسمح بالدخول. إن احتجتها فتواصل مع مدير النظام.",
    "en": "This is not a fault in the system and the page is not lost — your current permission does not allow access. If you need it, contact the system admin.",
    "src": "ui"
   },
@@ -46009,12 +46009,12 @@
    "src": "ui"
   },
   "ui.7065": {
-   "ar": "قايمة أنواع الشاحنات مش محمّلة من السيرفر — أعد تحميل الصفحة الأول. مينفعش نسجّل عربية بنوع مش معروف.",
+   "ar": "قائمة أنواع الشاحنات غير محمّلة من السيرفر — أعد تحميل الصفحة أولًا. لا يمكن تسجيل شاحنة بنوع غير معروف.",
    "en": "The truck types list is not loaded from the server — reload the page first. A truck cannot be registered with an unknown type.",
    "src": "ui"
   },
   "ui.7066": {
-   "ar": "القسم ده بيظهر لما نوع المركبة يكون براد. ماكينة التبريد ليها موتور ورقم مستقل عن موتور العربية.",
+   "ar": "يظهر هذا القسم عندما يكون نوع المركبة برادًا. لماكينة التبريد موتور ورقم مستقل عن موتور الشاحنة.",
    "en": "This section appears when the vehicle type is a reefer. The cooling unit has its own engine and number, separate from the truck's engine.",
    "src": "ui"
   },
@@ -52204,7 +52204,7 @@
    "src": "ui"
   },
   "ui.8304": {
-   "ar": "الرصيد الافتتاحي من دفتر الخزينة. لو الرصيد التراكمي بينزل تحت الصفر يبقى الشهر ده محتاج تمويل أو تحصيل أسرع.",
+   "ar": "الرصيد الافتتاحي من دفتر الخزينة. إن نزل الرصيد التراكمي تحت الصفر فهذا الشهر يحتاج تمويلًا أو تحصيلًا أسرع.",
    "en": "The opening balance from the cash book. If the running balance drops below zero, this month needs funding or faster collection.",
    "src": "ui"
   },
@@ -53519,7 +53519,7 @@
    "src": "ui"
   },
   "ui.8569": {
-   "ar": "رقم منفصل عن رقم الواتساب — ده رقم بيتّصل بيه السواق في الطوارئ. تعديله للمالك والأدمن، وكل تغيير بيتسجل.",
+   "ar": "رقم منفصل عن رقم الواتساب — هذا رقم يتصل به السائق في الطوارئ. تعديله للمالك والأدمن، وكل تغيير يُسجَّل.",
    "en": "A separate number from the WhatsApp number — this is the number the driver is called on in an emergency. Only the owner and admin can change it, and every change is recorded.",
    "src": "ui"
   },
@@ -54439,12 +54439,12 @@
    "src": "ui"
   },
   "ui.8753": {
-   "ar": "رحلات اتسلّمت وفواتير إيجار معتمدة، ولسه محدش قرر: بضريبة ولا بدون. مش داخلة حساب الضريبة لحد ما تتأكد.",
+   "ar": "رحلات مسلَّمة وفواتير إيجار معتمدة، ولم يقرر أحد بعد: بضريبة أم بدون. لا تدخل حساب الضريبة حتى تتأكد.",
    "en": "Delivered trips and approved hire invoices where nobody has decided yet: with tax or without. Not included in the tax calculation until that is confirmed.",
    "src": "ui"
   },
   "ui.8754": {
-   "ar": "الحساب مقفول: مهلة التفعيل خلصت والنظام مش هيسمح بالدخول غير بعد ما تفعّل التحقق. الخطوات تحت دقيقتين.",
+   "ar": "الحساب مقفول: انتهت مهلة التفعيل ولن يسمح النظام بالدخول إلا بعد تفعيل التحقق. الخطوات أقل من دقيقتين.",
    "en": "The account is locked: the activation grace period has ended and the system will not allow sign-in until you enable verification. The steps below take two minutes.",
    "src": "ui"
   },
