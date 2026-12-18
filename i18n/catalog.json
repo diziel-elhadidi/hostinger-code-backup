@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7278,
+   "ui": 7290,
    "enum": 1
   },
   "counts": {
-   "total": 9463,
+   "total": 9475,
    "error": 2092,
-   "ui": 7277,
+   "ui": 7289,
    "enum": 94
   }
  },
@@ -47516,6 +47516,66 @@
   "ui.7277": {
    "ar": "ادخل من هنا",
    "en": "Sign in here",
+   "src": "ui"
+  },
+  "ui.7278": {
+   "ar": "إسناد",
+   "en": "Assignment",
+   "src": "ui"
+  },
+  "ui.7279": {
+   "ar": "الإسناد",
+   "en": "Assignment",
+   "src": "ui"
+  },
+  "ui.7280": {
+   "ar": "التوثيق",
+   "en": "Documentation",
+   "src": "ui"
+  },
+  "ui.7281": {
+   "ar": "الحالة بتتقرا من السلسلة",
+   "en": "The status is read from the chain",
+   "src": "ui"
+  },
+  "ui.7282": {
+   "ar": "الدليل",
+   "en": "Evidence",
+   "src": "ui"
+  },
+  "ui.7283": {
+   "ar": "جدول المهام",
+   "en": "Task table",
+   "src": "ui"
+  },
+  "ui.7284": {
+   "ar": "قرار",
+   "en": "Decision",
+   "src": "ui"
+  },
+  "ui.7285": {
+   "ar": "كل الأولويات",
+   "en": "All priorities",
+   "src": "ui"
+  },
+  "ui.7286": {
+   "ar": "كل الحالات",
+   "en": "All statuses",
+   "src": "ui"
+  },
+  "ui.7287": {
+   "ar": "كل المالكين",
+   "en": "All owners",
+   "src": "ui"
+  },
+  "ui.7288": {
+   "ar": "كل رقم قابل للضغط",
+   "en": "Every number is clickable",
+   "src": "ui"
+  },
+  "ui.7289": {
+   "ar": "مش متحدد",
+   "en": "Not set",
    "src": "ui"
   }
  }

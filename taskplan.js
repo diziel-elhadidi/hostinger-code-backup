@@ -153,6 +153,8 @@ function seedTasks() {
 // ---------- صفحة ----------
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
+const _L = require('./i18n/lang.js');
+
 function page(deptLabels) {
   const rows = list();
   const data = JSON.stringify(rows).replace(/</g, '\\u003e');
@@ -274,7 +276,11 @@ async function route(ctx) {
     try { for (const d of require('./perms').depts()) labels[d.key] = d.label; } catch (e) {}
     try { for (const d of D.db.prepare('SELECT key,label FROM dept').all()) labels[d.key] = d.label; } catch (e) {}
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(page(labels)); return true;
+    const _lg = _L.langOf(req || {});
+    const _pg = page(labels);
+    const _r = _L.translateMarkup(_pg, _lg);
+    if (_lg === 'en' && _r.untranslated.length) { try { console.log('[i18n] taskplan untranslated:', _r.untranslated.length, JSON.stringify(_r.untranslated.slice(0,5))); } catch (e) {} }
+    res.end(_lg === 'en' ? _r.html.replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">') : _pg); return true;
   }
   const canWrite = owner || isAdmin;   // 109238968: الأدمن على التيست له إسناد وتحديث
   if (method === 'POST' && (p[1] === 'assign' || p[1] === 'proof')) {
