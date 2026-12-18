@@ -3110,10 +3110,10 @@ function dashTop(d, inc, rems, openable, onRefresh, chg, qual) {
   const defV = incOk ? inc.deferred_revenue : P1.revenue_deferred;
   const costV = fin ? fin.cost : (incOk ? inc.total_expenses : P1.costs);
   const netV = fin ? fin.expected_profit : (incOk ? inc.net_profit : P1.net_profit);
-  const money = [k(+netV >= 0 ? 'صافي الربح المتوقع' : 'صافي الخسارة المتوقعة', dsh(netV), '#/income', +netV >= 0 ? 'b' : 'r'), k('الإيراد المحقق', dsh(revV), '#/income', 'g', 'up'), k('إيراد مؤجل (مش معترف بيه)', dsh(defV), '#/income', 'o', 'down'), k('التكاليف والمصروفات', dsh(costV), '#/income', 'o', 'down'),
-    fin ? k('الربح النقدي المحصّل', dsh(fin.cash_profit), '#/cashbook', fin.cash_profit >= 0 ? 'g' : 'r') : null].filter(Boolean);
-  const money2 = fin ? [k('مستحق على العملاء', fin.receivable, '#/clients', fin.overdue_clients > 0 ? 'r' : ''), k('متأخر على العملاء', fin.overdue_clients, '#/clients', fin.overdue_clients > 0 ? 'r' : ''), k('مستحق للملاك (معتمد)', fin.payable, '#/suppliers'), k('تحت التسوية (غير مستحق)', fin.pending_settlement, '#/operations', fin.loss_ops > 0 ? 'r' : '')] : [];
   const P0 = d.period || {}; const dr = (key) => (e) => { e.preventDefault(); dzDrill(key, P0.from, P0.to); };
+  const money = [k(+netV >= 0 ? 'صافي الربح المتوقع' : 'صافي الخسارة المتوقعة', dsh(netV), '#/income', +netV >= 0 ? 'b' : 'r'), k('الإيراد المحقق', dsh(revV), '#/income', 'g', 'up'), k('إيراد مؤجل (مش معترف بيه)', dsh(defV), '#/income', 'o', 'down'), k('التكاليف والمصروفات', dsh(costV), '#/income', 'o', 'down', null, dr('expenses')),
+    fin ? k('الربح النقدي المحصّل', dsh(fin.cash_profit), '#/cashbook', fin.cash_profit >= 0 ? 'g' : 'r') : null].filter(Boolean);
+  const money2 = fin ? [k('مستحق على العملاء', fin.receivable, '#/clients', fin.overdue_clients > 0 ? 'r' : '', null, dr('receivable')), k('متأخر على العملاء', fin.overdue_clients, '#/clients', fin.overdue_clients > 0 ? 'r' : ''), k('مستحق للملاك (معتمد)', fin.payable, '#/suppliers'), k('تحت التسوية (غير مستحق)', fin.pending_settlement, '#/operations', fin.loss_ops > 0 ? 'r' : '')] : [];
   const ops = [k('العمليات', t.operations, '#/operations', '', null, dr('trips')), k('العروض', t.offers, '#/offers', '', null, dr('offers')), k('العملاء', t.clients, '#/clients'), k('الشاحنات', t.trucks, '#/trucks'), k('السائقين', t.drivers, '#/drivers'), d.crm ? k('عملاء محتملين مفتوحين', d.crm.leads_open, '#/leads', '', null, dr('leads')) : null];
   const testNote = t.test_excluded ? h('p', { class: 'muted', style: 'margin:2px 0 0;font-size:12px' }, `مستثنى من الأرقام: ${fmtNum(t.test_excluded)} سجل بيانات اختبار`) : null;
   // 2026-12-13: مفيش صفر في النص من غير تفسير — لو كل الأرقام المالية صفر بسبب استبعاد بيانات الاختبار، نقولها صريح
@@ -3305,7 +3305,8 @@ async function pageUsers(main) {
   let rows, E, DRV;
   try { rows = await api('users'); [E, DRV] = await Promise.all([load('employees').catch(() => []), load('drivers').catch(() => [])]); }
   catch (e) { if (e && e.message === 'سجّل الدخول') throw e; main.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'err' }, (e && e.message) || 'تعذر تحميل المستخدمين'), h('button', { class: 'btn', onclick: () => route() }, 'إعادة المحاولة'))); return; }
-  const edit = (u) => { const un = h('input', { value: u?.username || '', disabled: !!u }), nm = h('input', { value: u?.name || '' }), rl = h('select', {}, u ? null : h('option', { value: '' }, '— اختر الدور —'), Object.entries(Object.assign({}, S.meta.roles, { driver: 'سائق (تطبيق السائق)' })).filter(([k]) => !['sales_mgr','ops_mgr','acc_mgr','fleet_mgr'].includes(k) && (k !== 'partner_owner' || S.meta.user.is_owner)).map(([k, v]) => h('option', { value: k, selected: u?.role === k }, v)), u ? null : h('option', { value: 'driver' }, 'سائق (تطبيق السائق فقط)')), dv = h('select', {}, h('option', { value: '' }, '— اختر السائق —'), DRV.filter(x => !x.approval || x.approval === 'معتمد').map(x => h('option', { value: x.code }, `${x.code} — ${x.name}`))), pw = h('input', { type: 'password', autocomplete: 'new-password', placeholder: u ? 'اتركه فارغاً لعدم التغيير' : '8 أحرف على الأقل' }), pwc = h('input', { type: 'password', autocomplete: 'new-password', 'data-nometer': '1', placeholder: 'تأكيد كلمة المرور' }), ml = h('input', { type: 'email', dir: 'ltr', value: u?.email || '', placeholder: 'name@diziel.app' }), ph = h('input', { type: 'tel', dir: 'ltr', value: u?.phone || '', placeholder: '01xxxxxxxxx', required: '' }), ac = h('select', {}, h('option', { value: 1 }, 'نشط'), h('option', { value: 0, selected: u && !u.active }, 'معطّل')), em = h('select', {}, h('option', { value: '' }, u ? '— غير مرتبط —' : '— إنشاء موظف جديد تلقائياً بنفس الاسم —'), E.map(x => h('option', { value: x.code, selected: u?.employee === x.code }, `${x.code} — ${x.name} (${x.role})`))), ho = h('input', { type: 'checkbox', checked: !!u?.hr_officer }), err = h('div', { class: 'err' });
+  const edit = (u) => { const un = h('input', { value: u?.username || '', disabled: !!u }), nm = h('input', { value: u?.name || '' }), rl = h('select', {}, u ? null : h('option', { value: '' }, '— اختر الدور —'), Object.entries(Object.assign({}, S.meta.roles, { driver: 'سائق (تطبيق السائق)' })).filter(([k]) => (k !== 'partner_owner' || S.meta.user.is_owner)).map(([k, v]) => h('option', { value: k, selected: u?.role === k, disabled: (S.meta.roles_disabled || []).includes(k) }, (S.meta.roles_disabled || []).includes(k) ? v + ' — معطّل (عرض فقط)' : v)), u ? null : h('option', { value: 'driver' }, 'سائق (تطبيق السائق فقط)')), dv = h('select', {}, h('option', { value: '' }, '— اختر السائق —'), DRV.filter(x => !x.approval || x.approval === 'معتمد').map(x => h('option', { value: x.code }, `${x.code} — ${x.name}`))), pw = h('input', { type: 'password', autocomplete: 'new-password', placeholder: u ? 'اتركه فارغاً لعدم التغيير' : '8 أحرف على الأقل' }), pwc = h('input', { type: 'password', autocomplete: 'new-password', 'data-nometer': '1', placeholder: 'تأكيد كلمة المرور' }), ml = h('input', { type: 'email', dir: 'ltr', value: u?.email || '', placeholder: 'name@diziel.app' }), ph = h('input', { type: 'tel', dir: 'ltr', value: u?.phone || '', placeholder: '01xxxxxxxxx', required: '' }), ac = h('select', {}, h('option', { value: 1 }, 'نشط'), h('option', { value: 0, selected: u && !u.active }, 'معطّل')), em = h('select', {}, h('option', { value: '' }, u ? '— غير مرتبط —' : '— إنشاء موظف جديد تلقائياً بنفس الاسم —'), E.map(x => h('option', { value: x.code, selected: u?.employee === x.code }, `${x.code} — ${x.name} (${x.role})`))), ho = h('input', { type: 'checkbox', checked: !!u?.hr_officer }), err = h('div', { class: 'err' });
+    if (u && (S.meta.roles_disabled || []).includes(u.role)) { rl.disabled = true; rl.title = 'الدور ده معطّل — عرض فقط، ومش بيتغيّر من هنا'; }   // بند ٣١٠: عرض فقط بدون حذف صف
     rl.addEventListener('change', () => { for (const [id, hide] of [['usr-drv', rl.value !== 'driver'], ['usr-emp', rl.value === 'driver'], ['usr-ho', rl.value === 'driver']]) { const el = document.getElementById(id); if (el) el.hidden = hide; } });
     modal(u ? 'تعديل مستخدم' : 'مستخدم جديد', h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'اسم المستخدم (إنجليزي)'), un), h('div', { class: 'field' }, h('label', {}, 'الاسم'), nm), h('div', { class: 'field' }, h('label', {}, 'الدور'), rl), u ? h('div', { class: 'field' }, h('label', {}, 'الحالة'), ac) : null, h('div', { class: 'field' }, h('label', {}, 'كلمة المرور'), pw), h('div', { class: 'field' }, h('label', {}, 'تأكيد كلمة المرور'), pwc), h('div', { class: 'field' }, h('label', {}, 'الإيميل (لرسايل الأتمتة)'), ml), h('div', { class: 'field full', id: 'usr-drv', hidden: true }, h('label', {}, 'السائق صاحب الحساب'), dv, h('small', { class: 'muted' }, 'حساب السائق بيفتح تطبيق السائق فقط، من غير أي صلاحيات مالية، ومش بيتعمل له سجل موظف. هيطلب منه تغيير كلمة المرور أول دخول.')), h('div', { class: 'field full', id: 'usr-emp' }, h('label', {}, 'الموظف المرتبط بهذا الحساب'), em, u ? null : h('small', { class: 'muted' }, 'كل مستخدم ليه سجل موظف (للراتب والحضور والإجازات). سيبها على (إنشاء تلقائي) أو اختار موظف موجود.'), h('small', { class: 'muted' }, 'مهم: موظف السيلز بيشوف عملاءه، وموظف الأوبريشن بيشوف شاحناته ورحلاتها، عن طريق الربط ده. من غير ربط هيشوف اللي سجّله بنفسه بس. مدير القسم بيشوف شغل قسمه كله.')), h('div', { class: 'field' }, h('label', {}, 'رقم الموبايل (إجباري)'), ph, h('small', { class: 'muted' }, '11 رقم، يبدأ بـ010 أو 011 أو 012 أو 015. مينفعش يتكرر على حساب تاني.')), h('div', { class: 'field full', id: 'usr-ho' }, h('label', { style: 'display:flex;gap:8px;align-items:center;cursor:pointer' }, ho, 'مسؤول شؤون الموظفين'), h('small', { class: 'muted' }, 'بيتابع الحضور والانصراف لكل الموظفين ويعتمد الانصراف المبكر، ويوافق على الإجازات أو يرفضها، ويفتح ملفات الموظفين. الرواتب والمرتبات بتفضل للمالية بس. الصلاحية دي بتتضاف على دوره الأساسي.')), err),
       [h('button', { class: 'btn', onclick: async () => { try { if (!rl.value) throw new Error('اختر دور المستخدم'); if (!ph.value.trim()) throw new Error('رقم الموبايل إجباري'); if (!ml.value.trim()) throw new Error('الإيميل إجباري'); if (pw.value !== pwc.value) throw new Error('تأكيد كلمة المرور مش مطابق'); const b = { name: nm.value, role: rl.value, employee: em.value, hr_officer: ho.checked, email: ml.value.trim(), phone: ph.value.trim() }; if (rl.value === 'driver') { if (!dv.value) throw new Error('اختر السائق صاحب الحساب'); b.driver = dv.value; b.employee = ''; b.hr_officer = false; } if (pw.value) b.password = pw.value; if (u) { b.active = +ac.value; await api('users/' + u.id, { method: 'PUT', body: b }); } else { b.username = un.value; await api('users', { method: 'POST', body: b }); } closeModal(); route(); toast('تم'); } catch (e) { err.textContent = tr(e.message); } } }, 'حفظ')], 700); };
@@ -4016,7 +4017,20 @@ async function devApps() {   // قسم «التطبيقات»: حالة كل ت�
           h('tbody', {}, (a.items || []).map(it => h('tr', {}, h('td', { dir: 'ltr' }, it.code || '—'), h('td', {}, String(it.title || '').slice(0, 90)), h('td', {}, it.status || ''), h('td', {}, it.owner || ''))))))))));
 }
 async function pageDevDocs(main) {   // شاشة المستندات: قوائم لكل قسم، مسؤول القسم والمسؤولين الفرعيين بصلاحيات، نسبة تنفيذ لكل قائمة
+
   const d = await api('devdocs'); const ui = S.ui.dd || (S.ui.dd = { st: '', role: '' });
+  // بند ١٢١: شريط الخطوة الجاية على الخطة — من بيانات devplan/apps، وبيتحسب قبل بناء الصفحة ويتحط بعد البناء
+  let _planBar = null;
+  try {
+    const _pl = await api('devplan/apps'); const _arr = Array.isArray(_pl) ? _pl : (_pl && Array.isArray(_pl.rows) ? _pl.rows : null);
+    if (_arr) {
+      const _noOwner = _arr.filter((x) => x && !x.owner), _noProof = _arr.filter((x) => x && !x.proof);
+      _planBar = _noOwner.length ? dzNextStepBar({ text: `${_noOwner.length} بند في الخطة من غير مالك — لازم يتحدد قبل التنفيذ.` })
+        : _noProof.length ? dzNextStepBar({ text: `${_noProof.length} بند خلص من غير دليل — ارفع الإثبات عشان البند يتقفل.` })
+          : dzNextStepBar({ text: 'كل بنود الخطة ليها مالك ودليل — مفيش خطوة ناقصة.' });
+    }
+  } catch (e) {}
+
   if (!d.mgr && ui.role !== 'plan' && (!ui.role || !d.depts.includes(ui.role))) ui.role = d.depts.find(k => k !== 'all') || 'all';
   if (d.mgr && (!ui.role || ui.role === 'plan')) { const wh = await devWhere(ui); if (wh) main.append(wh);
     try { const apx = await devApps(); if (apx) main.append(apx); } catch (e) {}
@@ -4035,7 +4049,7 @@ async function pageDevDocs(main) {   // شاشة المستندات: قوائم 
           h('span', { class: 'muted', style: 'font-size:.75em' }, 'التعديل بيعيد حساب أولوية كل البنود فورًا (0 لـ 5 لكل وزن)'))));
     } catch (e) {}
   }
-  if (ui.role === 'plan') { await pageDevPlan(main, d); return; }
+  if (ui.role === 'plan') { await pageDevPlan(main, d); if (_planBar) main.prepend(_planBar); return; }
   const dp = ui.role, P = d.perms[dp] || (d.mgr ? { add: 1, edit: 1, del: 1, dec: 1 } : {}); const rows = d.rows.filter(r => (!dp || r.role === dp) && (!ui.st || r.status === ui.st));
   const edit = (r) => { const allowed = Object.keys(d.roles).filter(k => d.perms[k] ? d.perms[k][r ? 'edit' : 'add'] : d.mgr); const f = { id: r ? r.id : null, title: h('input', { value: r ? r.title : '', placeholder: 'اسم المستند' }), role: h('select', {}, allowed.map(k => h('option', { value: k, selected: r ? r.role === k : k === (dp || 'all') }, d.roles[k]))), kind: h('select', {}, d.kinds.map(k => h('option', { value: k, selected: r && r.kind === k }, k))), status: h('input', { value: r ? r.status : 'جديد', list: 'dd-st', placeholder: 'الحالة (اكتب أي حالة أو اختار)' }), pct: h('input', { type: 'number', min: 0, max: 100, value: r && r.pct_set ? r.pct : '', placeholder: 'تلقائي من الحالة' }), link: h('input', { dir: 'ltr', value: r ? r.link || '' : '', placeholder: 'رابط المستند (اختياري)' }), note: h('textarea', { rows: 3, placeholder: 'ملاحظات' }, r ? r.note || '' : '') };
     openModal(r ? 'تعديل مستند' : 'مستند جديد', h('div', { class: 'form' }, h('label', {}, 'الاسم', f.title), h('label', {}, 'قائمة القسم', f.role), h('label', {}, 'النوع', f.kind), h('label', {}, 'الحالة', f.status, h('datalist', { id: 'dd-st' }, d.statuses.map(k => h('option', { value: k })))), h('label', {}, 'نسبة التنفيذ % (فاضي = تلقائي من الحالة)', f.pct), h('label', {}, 'الرابط', f.link), h('label', {}, 'ملاحظات', f.note), h('button', { class: 'btn', onclick: async () => { try { await api('devdocs', { method: 'POST', body: { id: f.id, title: f.title.value, pct: f.pct.value, role: f.role.value, kind: f.kind.value, status: f.status.value, link: f.link.value, note: f.note.value } }); closeModal(); toast('تم الحفظ'); route(); } catch (e) { toast(tr(e.message)); } } }, 'حفظ'))); };
@@ -4293,7 +4307,7 @@ function pageSettings(main) {
       if (wrClean.length) lists.weight_ranges = wrClean;
       const ttClean = [];
       for (const v of ttList) { const lb = String(v || '').trim(); if (lb) ttClean.push(lb); }
-      if (ttClean.length) lists.trip_types = ttClean; await api('settings', { method: 'PUT', body: { vehicle_required_docs: vrd, company_name: co.value, brand_name: bn.value, emergency_whatsapp: sos.value, sos_phone: sosPhone.value, company_address: dAddr.value, company_phone: dPhone.value, company_tax_id: dTax.value, company_cr: dCr.value, company_hours: dHours.value, dzl_comm_pct: parseFloat(arDigits(qComm.value)) / 100, admin_fee_pct: parseFloat(arDigits(qFee.value)) / 100, quote_cancel_minutes: arDigits(qMin.value), waybill_terms: dWb.value, agreement_terms: dAg.value, quote_valid_days: arDigits(qValid.value), ...(isAdmin ? { pricing_factor: +arDigits(pFact.value), truck_type_factor: Object.fromEntries(Object.entries(ttInp).map(([t, i]) => [t, +arDigits(i.value) || 1])), casual_leave_cap: Math.trunc(+arDigits(clCap.value)), otp_channel: otpChSel.value, gl_approve_limit: +arDigits(glCap.value) } : {}), ...(isAdmin && gid.value.trim() !== (s.google_client_id || '') ? { google_client_id: gid.value } : {}), vat_rate: vat.value.trim(), wht_client_rate: whtC.value.trim(), wht_supplier_rate: whtS.value.trim(), alert_days: alert.value.trim(), credit_warn: warn.value.trim(), idle_days: idle.value.trim(), ...(isAdmin ? { drvgate_enabled: dgOn.checked, drvgate_drivers: dgList.value } : {}), lists } }); S.meta = await api('meta'); toast('تم الحفظ'); route(); } catch (e) { err.textContent = tr(e.message); } } }, 'حفظ')), isAdmin ? backupPanel() : null);
+      if (ttClean.length) lists.trip_types = ttClean; await api('settings', { method: 'PUT', body: { vehicle_required_docs: vrd, company_name: co.value, brand_name: bn.value, emergency_whatsapp: sos.value, sos_phone: sosPhone.value, company_address: dAddr.value, company_phone: dPhone.value, company_tax_id: dTax.value, company_cr: dCr.value, company_hours: dHours.value, dzl_comm_pct: parseFloat(arDigits(qComm.value)) / 100, admin_fee_pct: parseFloat(arDigits(qFee.value)) / 100, quote_cancel_minutes: arDigits(qMin.value), waybill_terms: dWb.value, agreement_terms: dAg.value, quote_valid_days: arDigits(qValid.value), ...(isAdmin ? { pricing_factor: +arDigits(pFact.value), truck_type_factor: Object.fromEntries(Object.entries(ttInp).map(([t, i]) => [t, +arDigits(i.value) || 1])), casual_leave_cap: Math.trunc(+arDigits(clCap.value)), otp_channel: otpChSel.value, ai_staff_block: String(aiStaffIn.value || '').split(',').map((x) => x.trim()).filter(Boolean), gl_approve_limit: +arDigits(glCap.value) } : {}), ...(isAdmin && gid.value.trim() !== (s.google_client_id || '') ? { google_client_id: gid.value } : {}), vat_rate: vat.value.trim(), wht_client_rate: whtC.value.trim(), wht_supplier_rate: whtS.value.trim(), alert_days: alert.value.trim(), credit_warn: warn.value.trim(), idle_days: idle.value.trim(), ...(isAdmin ? { drvgate_enabled: dgOn.checked, drvgate_drivers: dgList.value } : {}), lists } }); S.meta = await api('meta'); toast('تم الحفظ'); route(); } catch (e) { err.textContent = tr(e.message); } } }, 'حفظ')), isAdmin ? backupPanel() : null);
   if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'معادلة التسعير'),
     h('p', { class: 'muted' }, 'السعر = المسافة (كم) × الوقت (ساعة) × معامل نوع العربية × المعامل العام. المسافة والوقت بيتسجلوا على النقلة.'),
     h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'المعامل العام'), pFact),
@@ -4302,7 +4316,11 @@ function pageSettings(main) {
   if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'الإجازة العارضة'),
     h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'سقف الإجازة العارضة (يوم/سنة)'), clCap)),
     h('small', { class: 'muted' }, 'القيمة بتتحفظ مع زرار الحفظ فوق. الافتراضي 6 أيام — قرار إداري مؤقت لحد مراجعة المحامي.')));   // بند 449
+  const aiStaffIn = h('input', { type: 'text', dir: 'ltr', value: ((s.ai_staff_block || []).join(', ') || 'aireports, agent01, agent02, agent03, agent04') });   // بند 481-ب: حسابات الـAI الممنوعة من الدخول التفاعلي
   const otpChSel = h('select', { value: (s.otp_channel || 'email') }, [['email', 'إيميل'], ['sms', 'SMS (مقفول)'], ['whatsapp', 'واتساب (مقفول)']].map(([v, t]) => h('option', { value: v }, t)));   // بند 65
+  if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'حسابات الـAI — منع الدخول التفاعلي'),
+    h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'أسماء الحسابات (مفصولة بفاصلة)'), aiStaffIn)),
+    h('small', { class: 'muted' }, 'الحسابات دي بتشتغل ببرامج — الدخول بكلمة السر أو المتصفح مقفول ليها، ومفاتيح الخدمة بتفضّل شغالة.')));   // بند 481-ب
   if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'قناة إرسال كود الدخول'),
     h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'القناة'), otpChSel)),
     h('small', { class: 'muted' }, 'الإيميل شغال. SMS وواتساب مقفولين لحد ما يتوفر مزود — اختيارهم بيرجع خطأ واضح.')));   // بند 65
@@ -7466,7 +7484,19 @@ async function bolIssueBar() {   // شريط البوالص فوق شاشة ال
       (bols || []).length ? h('div', { style: 'font-size:.85em;margin-top:6px' }, (bols || []).slice(0, 8).map(b => h('a', { href: '#/bol/' + encodeURIComponent(b.bol_no), style: 'margin-inline-end:12px' }, b.bol_no + (b.is_test ? ' (تجريبي)' : '')))) : null);
   } catch (e) { return h('div', {}); }
 }
-async function pageOpsBoard(main) { try { const bl = await api('bol/list'); S.bolMap = {}; for (const b of (bl || [])) S.bolMap[b.op_code] = b.bol_no; } catch { S.bolMap = {}; toast('مقدرناش نجيب أرقام البوالص'); } await pageBoard(main, 'operations'); try { main.prepend(await bolIssueBar()); } catch {} }
+async function pageOpsBoard(main) { try { const bl = await api('bol/list'); S.bolMap = {}; for (const b of (bl || [])) S.bolMap[b.op_code] = b.bol_no; } catch { S.bolMap = {}; toast('مقدرناش نجيب أرقام البوالص'); } await pageBoard(main, 'operations'); try { main.prepend(await bolIssueBar()); } catch {}
+  // بند ١٢١: شريط الخطوة الجاية على شاشة العمليات — من نفس البيانات المحمّلة، بدون نداء إضافي
+  try {
+    const _rows = await api('operations');
+    const _noTruck = _rows.filter((o) => o && !o.truck), _noDriver = _rows.filter((o) => o && !o.driver), _noBol = _rows.filter((o) => o && !(S.bolMap || {})[o.code]);
+    const _go = (c) => { location.hash = '#/operations/' + encodeURIComponent(c); };
+    const _bar = _noTruck.length ? dzNextStepBar({ text: `${_noTruck.length} نقلة من غير عربية — لازم إسناد قبل التحميل.`, cta: 'افتح أول نقلة', onclick: () => _go(_noTruck[0].code) })
+      : _noDriver.length ? dzNextStepBar({ text: `${_noDriver.length} نقلة من غير سائق مسند.`, cta: 'افتح أول نقلة', onclick: () => _go(_noDriver[0].code) })
+        : _noBol.length ? dzNextStepBar({ text: `${_noBol.length} نقلة من غير بوليصة — اطبع البوليصة قبل التحميل.`, cta: 'افتح أول نقلة', onclick: () => _go(_noBol[0].code) })
+          : dzNextStepBar({ text: 'كل النقلات عليها عربية وسائق وبوليصة — مفيش خطوة ناقصة.' });
+    if (_bar) main.prepend(_bar);
+  } catch (e) {}
+}
 async function pageBoard(main, key) {
   const cfg = BOARD_CFG[key], ent = S.meta.entities[key]; if (!cfg || !ent) { main.replaceChildren(h('p', { class: 'muted' }, 'الشاشة غير متاحة')); return; }
   const stf = ent.fields.find(f => f.k === cfg.st), STS = Array.isArray(stf.opts) ? stf.opts : (S.meta.lists[stf.opts] || []);
@@ -11168,6 +11198,15 @@ async function agentReview(code) {
 }
 
 // ---------- الموافقات (للإدارة) ----------
+// بند ١٢١ (2026-12-18): شريط «الخطوة الجاية» — يقول للمستخدم الخطوة المطلوبة منه وإيه الناقص، بحسب الحالة والصلاحية.
+// بيتبني من بيانات الشاشة نفسها، ومش بيعمل أي نداء إضافي.
+function dzNextStepBar(spec) {
+  if (!spec || !spec.text) return null;
+  return h('div', { class: 'dz-next', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin:0 0 10px;border:1px solid #d8dee9;border-inline-start:4px solid #1f2a44;border-radius:10px;background:#f7f9fc' },
+    h('b', {}, 'الخطوة الجاية:'), h('span', {}, spec.text),
+    spec.cta ? h('button', { type: 'button', class: 'btn sm', onclick: spec.onclick }, spec.cta) : null,
+    spec.hint ? h('small', { class: 'muted', style: 'margin-inline-start:auto' }, spec.hint) : null);
+}
 async function pageApprovals(main) {
   const d = await api('approvals'); const E = await load('employees').catch(() => []);
   const decide = async (r, action, body, done) => { try { await api(`approvals/${r.entity}/${encodeURIComponent(r.code)}/${action}`, { method: 'POST', body: body || {} }); toast(done); closeModal(); invalidate(); route(); } catch (e) { fail(e); } };
@@ -11183,6 +11222,9 @@ async function pageApprovals(main) {
   const F = ['verify', 'test'].indexOf(S.apprFilter) >= 0 ? S.apprFilter : 'all';
   const needsVerify = (r) => !!(r.is_client || r.waiting);
   const records = F === 'verify' ? d.records.filter(needsVerify) : F === 'test' ? [] : d.records;
+  // بند ١٢١: شريط الخطوة الجاية على سير الموافقات
+  const _pend = (records || []).filter((r) => r && !r.decided);
+  const _nextAppr = dzNextStepBar(_pend.length ? { text: `فيه ${_pend.length} طلب مستني قرارك (أولهم ${_pend[0].kind || ''} ${_pend[0].code || ''}) — اعتمد أو ارفض بسبب.`, cta: 'افتح أول طلب', onclick: () => approve(_pend[0]), hint: _pend.some(needsVerify) ? 'فيه طلبات مستنية تحقق مستندات' : null } : { text: 'مفيش طلبات مستنية منك دلوقتي — القايمة نظيفة.', hint: 'أي طلب جديد هيظهر هنا' });
   const TESTROWS = d.test || [];
   const verifyCount = d.records.filter(needsVerify).length;
   const testBlock = F !== 'test' ? null : h('div', {},
@@ -11200,7 +11242,7 @@ async function pageApprovals(main) {
 
   const chip = (k, label, n) => h('button', { class: 'btn sm' + (F === k ? '' : ' ghost'), style: 'border-radius:20px;padding:4px 12px', onclick: () => { S.apprFilter = k; route(); } }, label + (n != null ? ' (' + n + ')' : ''));
   const roBlock = (d.readonly || []).length ? [h('h3', { class: 'sec' }, `بانتظار اعتماد الإدارة (${d.readonly.length}) — للقراءة فقط`), h('p', { class: 'muted', style: 'margin-top:-6px' }, 'البنود دي مش من صلاحيتك، فمش هتقدر تعتمدها من هنا. بتظهر عشان تعرف إن فيه شغل واقف ومستني مين.'), h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, h('tr', {}, ['النوع', 'الكود', 'التفاصيل', 'أضافه', 'التاريخ', 'يعتمدها'].map(x => h('th', {}, x)))), h('tbody', {}, d.readonly.map(r => h('tr', { style: 'cursor:default' }, h('td', {}, r.kind), h('td', { dir: 'ltr' }, r.code), h('td', {}, h('b', {}, r.label || ''), r.sub ? h('small', { class: 'muted' }, ' — ' + r.sub) : null), h('td', { dir: 'ltr' }, r.by || ''), h('td', {}, fmtDate(r.at)), h('td', {}, h('span', { class: 'badge', style: 'background:#FFE699' }, r.who)))))))] : null;
-  main.replaceChildren(roBlock, h('div', { class: 'head' }, h('h2', {}, 'الموافقات'), h('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap' }, chip('all', 'الكل', d.signups.length + d.records.length), chip('verify', 'بانتظار التحقق', verifyCount + d.signups.length), TESTROWS.length ? chip('test', 'تجريبي', TESTROWS.length) : null), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => route() }, 'تحديث'), h('a', { class: 'btn ghost', href: '#/signups' }, 'سجل طلبات التسجيل')),
+  main.replaceChildren(roBlock, _nextAppr, h('div', { class: 'head' }, h('h2', {}, 'الموافقات'), h('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap' }, chip('all', 'الكل', d.signups.length + d.records.length), chip('verify', 'بانتظار التحقق', verifyCount + d.signups.length), TESTROWS.length ? chip('test', 'تجريبي', TESTROWS.length) : null), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => route() }, 'تحديث'), h('a', { class: 'btn ghost', href: '#/signups' }, 'سجل طلبات التسجيل')),
     h('p', { class: 'muted', style: 'margin-top:-6px' }, 'أي حساب جديد، وأي عميل أو مورد أو شاحنة أو سائق أو طلب أو عملية يضيفها غير الإدارة، بتستنى قرارك هنا. المعلّق لا يدخل في أي عملية.'),
     testBlock,
     h('h3', { class: 'sec' }, `طلبات إنشاء الحسابات (${d.signups.length})`),
