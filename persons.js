@@ -2,7 +2,7 @@
 // persons: سجل الأشخاص (قرار محمد 2026-12-10) — الرقم القومي إجباري للأشخاص الطبيعيين،
 // والمسؤول عن أي حساب هو من فتحه (صف في person_links بدور «المسؤول الذي فتح الحساب»).
 const D = require('./db');
-const OPENER_ROLE = 'المسؤول الذي فتح الحساب';
+const OPENER_ROLE = 'المسؤول اللي فاتح الحساب';
 
 function normNid(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, ''); }
 function isCompanyKind(kind) { return ['شركة', 'مؤسسة', 'company'].includes(String(kind || '').trim()); }
