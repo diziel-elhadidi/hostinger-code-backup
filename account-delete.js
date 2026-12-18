@@ -326,7 +326,7 @@ function deleteAccount(kind, code, opts) {
     }
 
     try { D.audit(opts.by || 'self', 'account_delete', kind, c.code, { deleted: res.deleted, anonymized: res.anonymized, files: res.files, users: res.users, scrubbed: res.scrubbed, audit_scrubbed: res.audit_scrubbed, redacted: res.redacted || 0, blocked_forced: !!opts.force }); } catch (e) {}
-  });
+  }, 'immediate');   // 2026-12-19: قفل الكتابة من أول الترانزاكشن — العلامة المائية (MAX(id)) بتتقرا والقفل ممسوك، فحذفين متزامنين ما بيمسحوش لقطات بعض
 
   res.left = {
     financial: ['operations', 'bols', 'ledger', 'custody', 'expenses', 'rent_bills', 'tax_payments', 'client_contracts'].filter(t => hasTable(t)).map(t => ({ table: t, rows: (() => { try { return db.prepare(`SELECT COUNT(*) n FROM "${t}"`).get().n; } catch (e) { return 0; } })() })),
