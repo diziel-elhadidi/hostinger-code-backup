@@ -3639,6 +3639,26 @@ function _sgDrillLocal(req) {
   const ip = _sgPeerIp(req);
   return ip === '127.0.0.1' || ip === '::1';
 }
+// 2026-12-18 (قرار Main): جلسة اختبار بدون لوجين — للاختبارات اللي بتختبر حاجة تانية غير اللوجين.
+// شروط إجبارية مع بعض: NODE_ENV=test · DIZIEL_TEST_FAST_LOGIN=1 · اتصال من loopback · مستخدم اختبار معروف بس.
+const TEST_SESSION_USER = 'dz_test_session';
+function _testSessionUser(req) {
+  if (String(process.env.NODE_ENV || '') !== 'test') return null;
+  if (String(process.env.DIZIEL_TEST_FAST_LOGIN || '') !== '1') return null;
+  const ip = _sgPeerIp(req);
+  if (ip !== '127.0.0.1' && ip !== '::1') return null;
+  try {
+    let u = D.db.prepare('SELECT * FROM users WHERE username=?').get(TEST_SESSION_USER);
+    if (!u) {
+      const h = D.hashPw(require('crypto').randomBytes(24).toString('hex'));
+      const id = D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,must_change,created_at) VALUES(?,?,?,?,?,1,0,?)')
+        .run(TEST_SESSION_USER, 'مستخدم اختبار', 'data', h.salt, h.hash, new Date().toISOString()).lastInsertRowid;
+      try { D.db.prepare('UPDATE users SET is_test=1 WHERE id=?').run(Number(id)); } catch (e) {}
+      u = D.db.prepare('SELECT * FROM users WHERE id=?').get(Number(id));
+    }
+    return (u && u.active) ? u : null;
+  } catch (e) { return null; }
+}
 function stagingGate(req) {
   if (!_sgIsTestEnv()) return { ok: true, why: 'not-test-env' };
   if (_sgDrillLocal(req)) return { ok: true, why: 'drill-local' };
@@ -3685,6 +3705,7 @@ async function handle(req, res) {
     if (_g.ok) { try { res.setHeader('x-dz-gate', 'open'); res.setHeader('x-dz-gate-ip', _sgIp(req)); } catch (e) {} }
     else if (_p0g !== '/api/health' && !/^\/api\/backup\/(tick|archive)(\?|$)/.test(_p0g)) {   // مسارات الكرون محمية بتوكنها
       let _su = null; try { _su = sessUser(parseCookies(req.headers.cookie).sid); } catch (e) {}
+      if (!_su) { const _tu = _testSessionUser(req); if (_tu) { try { const _ck = newSession(_tu.id, ckNameFor(_tu.id)); res.setHeader('Set-Cookie', _ck); _su = _tu; } catch (e) {} } }
       if (!_su) {
         try { D.audit('staging', 'staging_gate_deny', 'staging_window', 'flag', { why: String(_g.why || '?'), ip: _sgIp(req), path: STAGING_FLAG, uri: String(req.url || '').slice(0, 120) }); } catch (e) {}
         res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'x-dz-gate': 'closed:' + String(_g.why || '?'), 'x-dz-gate-ip': _sgIp(req), 'x-dz-gate-path': STAGING_FLAG });
