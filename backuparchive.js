@@ -60,7 +60,7 @@ async function build(by) {
     execFileSync('tar', args, { stdio: 'ignore' });
     const raw = fs.readFileSync(tarPath);
     // 4) تشفير بالمفتاح العام
-    const BK = require('./backup');
+    const BK = require('./bkcrypto');
     const kp = require('./bkkeypair').activeKey();
     if (!kp) { audit(false, name, { why: 'no_keypair' }); return { ok: false, error: 'مفيش مفتاح نسخة مفعّل — الأرشيف بيتشفر قبل ما يطلع من السيرفر' }; }
     const fileKey = crypto.randomBytes(32);
