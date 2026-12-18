@@ -114,7 +114,7 @@ var ADV = {};
         { k: 'cycle', label: 'متوسط زمن الرحلة', def: 'من التحميل للتسليم، بالمتوسط على رحلات الأسبوع', src: 'شاشة العمليات · التواريخ', owner: 'التشغيل' }
       ] },
       { key: 'money', title: 'الفلوس', rows: [
-        { k: 'revenue', label: 'إيراد معترف به', def: 'إيراد الأسبوع المعترف به بعد التسليم (مش المتوقع)', src: 'قائمة الدخل', owner: 'المالية' },
+        { k: 'revenue', label: 'إيراد معترف به', def: 'إيراد الأسبوع المعترف به بعد التسليم (غير المتوقع)', src: 'قائمة الدخل', owner: 'المالية' },
         { k: 'margin', label: 'هامش الربح', def: 'الإيراد المعترف به ناقص تكلفة المورد لنفس الرحلات', src: 'قائمة الدخل · تسوية', owner: 'المالية' },
         { k: 'collected', label: 'محصّل من العملاء', def: 'مبالغ دخلت خلال الأسبوع من كشوف العملاء', src: 'كشوف الحسابات · التحصيل', owner: 'المالية' },
         { k: 'overdue', label: 'متأخرات العملاء', def: 'أرصدة عدّت تاريخ الاستحقاق، بتقادم (٣٠ / ٦٠ / ٩٠+)', src: 'تقرير أعمار الديون', owner: 'المالية' }
@@ -241,10 +241,10 @@ var ADV = {};
     const [t, lg] = await Promise.all([api('email/templates'), api('email/log')]); const isMgr = S.meta.user.manager;
     const secs = [h('div', { class: 'head' }, h('h2', {}, 'الإيميلات'), h('span', { class: 'sp' }), h('button', { class: 'btn gold', onclick: () => ADV.compose({ after: () => ADV.mail(main) }) }, '+ إيميل جديد')),
       h('p', { class: 'muted', style: 'margin-top:-6px' }, 'كل موظف بيبعت بإيميل الشركة والرد بيوصل لإيميله الشخصي. النظام مابيقراش صناديق الموظفين. كل رسالة بتتسجّل هنا.'),
-      t.has_email ? null : h('div', { class: 'asst-chk warn' }, 'إيميلك الشخصي مش متسجّل. اطلب من مدير النظام يضيفه في إدارة المستخدمين.'),
+      t.has_email ? null : h('div', { class: 'asst-chk warn' }, 'بريدك الشخصي غير مسجّل. اطلب من مدير النظام إضافته في إدارة المستخدمين.'),
       tb(['الوقت', 'من', 'إلى', 'العنوان', 'النوع', 'الحالة'], lg.log.map(r => h('tr', {}, h('td', { dir: 'ltr' }, String(r.at).slice(0, 16).replace('T', ' ')), h('td', {}, r.by_user), h('td', { dir: 'ltr' }, r.to_addr), h('td', {}, r.subject), h('td', {}, r.marketing ? 'تسويقي' : 'عادي'), h('td', {}, r.status === 'sent' ? 'اتبعت' : 'فشل' + (r.error ? ': ' + r.error : '')))), 'لسه ما اتبعتش إيميل')];
     if (['admin', 'executive'].includes(S.meta.user.role)) {
-      const lim = h('input', { type: 'number', min: 1, max: 500, value: t.limit }), esc = h('input', { type: 'number', min: 1, max: 60, value: (S.meta.settings && S.meta.settings.task_escalate_days) || 3 }), ft = h('input', { value: (S.meta.settings && S.meta.settings.email_footer) || '', placeholder: 'لو مش عايز توصلك رسايل منّا تاني: {unsub}' }); const err = h('div', { class: 'err' });
+      const lim = h('input', { type: 'number', min: 1, max: 500, value: t.limit }), esc = h('input', { type: 'number', min: 1, max: 60, value: (S.meta.settings && S.meta.settings.task_escalate_days) || 3 }), ft = h('input', { value: (S.meta.settings && S.meta.settings.email_footer) || '', placeholder: 'إذا لم تكن تريد أن تصلك رسائل منّا مرة أخرى: {unsub}' }); const err = h('div', { class: 'err' });
       let tpls = JSON.parse(JSON.stringify(t.templates)); const list = h('div', {});
       const draw = () => list.replaceChildren(...tpls.map((x, i) => h('div', { class: 'panel', style: 'padding:10px;margin:8px 0' }, h('div', { class: 'grid' }, fld('المفتاح', h('input', { value: x.key, dir: 'ltr', oninput: (e) => { x.key = e.target.value.trim().toLowerCase(); } })), fld('الاسم', h('input', { value: x.title, oninput: (e) => { x.title = e.target.value; } })), fld('العنوان', h('input', { value: x.subject, oninput: (e) => { x.subject = e.target.value; } }))), fld('النص (المتغيرات: {name} {company} {me} {phone})', h('textarea', { rows: 5, oninput: (e) => { x.body = e.target.value; } }, x.body)), h('button', { class: 'btn danger sm', onclick: () => { tpls.splice(i, 1); draw(); } }, 'حذف القالب'))));
       draw();
@@ -267,7 +267,7 @@ var ADV = {};
   ADV.designNode = (o = {}) => {
     const SIZES = { 'منشور مربع': [1080, 1080], 'منشور طولي': [1080, 1350], 'قصة / ريلز': [1080, 1920], 'غلاف يوتيوب': [2560, 1440], 'غلاف فيسبوك': [1640, 624] };
     const THEMES = { 'كحلي': ['#0B2240', '#16406e', '#ffffff', '#f2c230'], 'ذهبي': ['#f2c230', '#e0a100', '#0B2240', '#0B2240'], 'فاتح': ['#F3F8FA', '#dcebf2', '#0B2240', '#1fa855'] };
-    const head = h('input', { value: o.head || 'محتاج تنقل شحنة؟' }), sub = h('input', { value: o.sub || 'ابعت من فين لفين ونوع البضاعة، ونرجّعلك بالسعر' }), cta = h('input', { value: o.cta || 'كلمنا على واتساب' });
+    const head = h('input', { value: o.head || 'محتاج تنقل شحنة؟' }), sub = h('input', { value: o.sub || 'أرسل من أين إلى أين ونوع البضاعة، وسنرد عليك بالسعر' }), cta = h('input', { value: o.cta || 'كلمنا على واتساب' });
     const size = h('select', {}, Object.keys(SIZES).map(k => h('option', { value: k }, k))), theme = h('select', {}, Object.keys(THEMES).map(k => h('option', { value: k }, k))); const cv = h('canvas', { style: 'max-width:100%;border:1px solid #ccc;border-radius:8px' });
     const logo = new Image(); logo.src = '/img/logo-light-v2.png'; let logoOk = false; logo.onload = () => { logoOk = true; draw(); };
     const wrap = (ctx, text, maxW) => { const words = String(text).split(/\s+/); const lines = []; let cur = ''; for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur); return lines; };

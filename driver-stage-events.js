@@ -259,7 +259,7 @@ function handleStageEvent(db, body, opts) {
   if (kind === 'stage' && action === 'ok' && stage === 'load_end') {
     const _op = db.prepare('SELECT * FROM operations WHERE code = ?').get(trip);
     if (_op && require('./compute').clientTotal(_op) == null) {
-      return { status: 409, json: { ok: false, code: 'CLIENT_PRICE_MISSING', error: 'سعر العميل مش محسوب على الرحلة دي. مش هينفع تتسجل «تم التحميل» قبل ما التسعير يتحدد.', error_en: 'Client price is not set for this trip.', stage_times: stageTimes(db, trip) } };
+      return { status: 409, json: { ok: false, code: 'CLIENT_PRICE_MISSING', error: 'سعر العميل غير محسوب على هذه الرحلة. لا يمكن تسجيل «تم التحميل» قبل تحديد التسعير.', error_en: 'Client price is not set for this trip.', stage_times: stageTimes(db, trip) } };
     }
   }
   if (kind === 'stage' && action === 'ok' && PHOTO_STAGES.indexOf(stage) >= 0) {

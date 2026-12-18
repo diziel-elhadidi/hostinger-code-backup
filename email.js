@@ -31,7 +31,7 @@ const tokenOf = (email) => crypto.createHmac('sha256', secret()).update(String(e
 const optedOut = (email) => !!D.db.prepare('SELECT 1 FROM email_optout WHERE email=?').get(String(email).toLowerCase());
 const siteUrl = () => ((ML.config() || {}).site_url || process.env.PUBLIC_URL || 'https://ops.diziel.app').replace(/\/+$/, '');
 const unsubLink = (email) => `${siteUrl()}/api/unsub?e=${encodeURIComponent(email)}&t=${tokenOf(email)}`;
-const footer = (email) => fill(D.getSettings().email_footer || 'لو مش عايز توصلك رسايل منّا تاني: {unsub}', { unsub: unsubLink(email) });
+const footer = (email) => fill(D.getSettings().email_footer || 'إذا لم تكن تريد أن تصلك رسائل منّا مرة أخرى: {unsub}', { unsub: unsubLink(email) });
 
 // ---------- الإرسال ----------
 const todayCount = (user) => D.db.prepare("SELECT COUNT(*) n FROM email_log WHERE by_user=? AND status='sent' AND substr(at,1,10)=?").get(user, require('./dzday').today()).n;

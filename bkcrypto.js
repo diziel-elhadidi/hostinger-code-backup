@@ -27,7 +27,7 @@ function peekKey2(buf) {
 }
 // فك فعلي — بيحتاج المفتاح الخاص PEM من بره (المالك)، مش من السيرفر. مبني عشان لو حد محتاج أداة استرجاع offline يستخدمه، مش بيتنادى من أي راوت على السيرفر.
 function decryptKey2WithPrivate(buf, privatePem) {
-  const parts = peekKey2(buf); if (!parts) throw new Error('الملف مش DZBK2');
+  const parts = peekKey2(buf); if (!parts) throw new Error('الملف ليس DZBK2');
   const fileKey = crypto.privateDecrypt({ key: privatePem, oaepHash: 'sha256', padding: crypto.constants.RSA_PKCS1_OAEP_PADDING }, parts.wrapped);
   const d = crypto.createDecipheriv('aes-256-gcm', fileKey, parts.iv); d.setAuthTag(parts.tag);
   return Buffer.concat([d.update(parts.ct), d.final()]);
