@@ -5,7 +5,7 @@
 // الحل: دالة واحدة بترجع المفاتيح التلاتة، وserver.js بيكتبها كلها.
 function nextTermsStamp(prevVersion, today) {
   const n = (parseInt(prevVersion, 10) || 0) + 1;
-  const d = String(today || '').trim() || new Date().toISOString().slice(0, 10);
+  const d = String(today || '').trim() || require('./dzday').today();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('termsstamp: التاريخ لازم YYYY-MM-DD');
   return { terms_version: String(n), terms_version_date: d, terms_date: d };
 }

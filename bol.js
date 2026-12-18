@@ -128,7 +128,7 @@ function issue({ opCode, woCode, snapshot, isTest, issueMode, stallStage, stallR
   if (dup) { const e = new Error('BOL_EXISTS'); e.bol = dup; throw e; }
   const bolNo = nextNo('bol'); const sealNo = nextNo('seal'); const vc = newVerifyCode();
   const _c = bolCols();
-  const _vals = { valid_until: new Date(Date.now() + bolValidDays() * 86400000).toISOString().slice(0, 10), issue_mode: (issueMode === 'manual_stalled' ? 'manual_stalled' : 'auto'), stall_stage: stallStage || null, stall_reason: stallReason || null };
+  const _vals = { valid_until: require('./dzday').addDays(require('./dzday').today(), bolValidDays()), issue_mode: (issueMode === 'manual_stalled' ? 'manual_stalled' : 'auto'), stall_stage: stallStage || null, stall_reason: stallReason || null };
   const _cols = Object.keys(_vals).filter((k) => _c.has(k));   // الأعمدة الجديدة بتنزل بالـmigration — الكود بيشتغل قبلها وبعدها
   const _sql = `INSERT INTO bols(bol_no,seal_no,verify_code,op_code,wo_code,version,status,snapshot,lawyer_draft,issued_by,issued_at,is_test${_cols.map((k) => ',' + k).join('')}) VALUES(?,?,?,?,?,1,'valid',?,?,?,?,?${_cols.map(() => ',?').join('')})`;
   const r = db.prepare(_sql).run(bolNo, sealNo, vc, opCode, woCode || null, JSON.stringify(snapshot), (termsReview().approved ? 0 : 1), username, now(), isTest ? 1 : 0, ..._cols.map((k) => _vals[k]));

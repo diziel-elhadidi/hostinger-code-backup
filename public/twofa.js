@@ -1,3 +1,6 @@
+
+/* بند «النهاردة» (١٨ ديسمبر ٢٠٢٦): يوم القاهرة في الواجهة بدل UTC */
+if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function (when) { var d = when ? new Date(when) : new Date(); try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); } catch (e) { return new Date(d.getTime() + 2 * 3600e3).toISOString().slice(0, 10); } };
 /* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
 if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
   var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
@@ -81,7 +84,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     var bDl = el('button', { class: 'btn ghost sm' }, 'تنزيل ملف');
     bDl.onclick = function () {
       var name = (S.me && S.me.username ? S.me.username : 'user') + '-2fa-recovery.txt';
-      var txt = 'أكواد الطوارئ للتحقق بخطوتين — ' + name + '\nكل كود بيشتغل مرة واحدة. التاريخ: ' + new Date().toISOString().slice(0, 10) + '\n\n' + codes.join('\n') + '\n';
+      var txt = 'أكواد الطوارئ للتحقق بخطوتين — ' + name + '\nكل كود بيشتغل مرة واحدة. التاريخ: ' + dzToday() + '\n\n' + codes.join('\n') + '\n';
       var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = name; a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
     };

@@ -19,7 +19,7 @@ const DATA_DIR = (function () {
   return process.env.DATA_DIR || path.join(ROOT, 'data');
 })();
 const CHECK = process.argv.includes('--check');
-const TODAY = new Date().toISOString().slice(0, 10);
+const TODAY = require('./dzday').today();
 
 const read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
 const writeOut = (name, body) => {

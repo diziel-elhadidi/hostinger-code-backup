@@ -11,10 +11,11 @@ const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x ? ' —
 const throwsCode = async (fn, code, label) => { try { await fn(); ok(false, label, 'مافیش خطأ'); } catch (e) { ok((e.status || 0) === code || new RegExp(String(code)).test(String(e.message)), label, 'status=' + e.status + ' · ' + e.message); } };
 
 const db = new DatabaseSync(':memory:');
-db.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE, name TEXT, role TEXT, active INTEGER DEFAULT 1, employee TEXT, hr_officer INTEGER DEFAULT 0)`);
+db.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE, name TEXT, role TEXT, active INTEGER DEFAULT 1, employee TEXT, hr_officer INTEGER DEFAULT 0, party TEXT, perms TEXT, email TEXT, phone TEXT, extra_roles TEXT, is_super INTEGER DEFAULT 0)`);
+db.exec(`CREATE TABLE employees (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, name TEXT, role TEXT, phone TEXT, status TEXT, notes TEXT, created_at TEXT, updated_at TEXT, created_by TEXT, updated_by TEXT, manager_code TEXT, dept TEXT, national_id TEXT, id_is_placeholder INTEGER DEFAULT 0, name_ar TEXT, name_en TEXT)`);
 db.exec(`CREATE TABLE audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, user TEXT, action TEXT, entity TEXT, code TEXT, detail TEXT)`);
 db.exec(`CREATE TABLE hr_pay (emp TEXT PRIMARY KEY, salary REAL, leave_days REAL)`);
-db.exec(`CREATE TABLE hr_attendance (id INTEGER PRIMARY KEY AUTOINCREMENT, emp TEXT NOT NULL, username TEXT, day TEXT NOT NULL, in_at TEXT NOT NULL, in_lat REAL, in_lng REAL, in_acc REAL, out_at TEXT, out_lat REAL, out_lng REAL, out_acc REAL, note TEXT)`);
+db.exec(`CREATE TABLE hr_attendance (id INTEGER PRIMARY KEY AUTOINCREMENT, emp TEXT NOT NULL, username TEXT, day TEXT NOT NULL, in_at TEXT NOT NULL, in_lat REAL, in_lng REAL, in_acc REAL, out_at TEXT, out_lat REAL, out_lng REAL, out_acc REAL, note TEXT, site_id INTEGER, site_name TEXT, shift_id INTEGER, shift_name TEXT, late_min INTEGER, in_dist REAL, early_min INTEGER)`);
 db.exec(`CREATE TABLE hr_shifts (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, start_t TEXT NOT NULL, end_t TEXT NOT NULL, grace INTEGER DEFAULT 15, active INTEGER DEFAULT 1)`);
 db.exec(`CREATE TABLE hr_assign (emp TEXT PRIMARY KEY, shift_id INTEGER, site_ids TEXT)`);
 db.exec(`CREATE TABLE hr_sites (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, lat REAL, lng REAL, radius INTEGER DEFAULT 150, active INTEGER DEFAULT 1)`);
@@ -27,6 +28,9 @@ stub('../db', { db, DATA_DIR: '/tmp', audit: (u, a, e, c, d) => db.prepare('INSE
 const H = require('../hrv1');
 
 // مستخدمين
+db.prepare("INSERT INTO employees(code,name,name_ar,role,status,dept) VALUES('EM-001','Mona','منى','hr_officer','active','HR')").run();
+db.prepare("INSERT INTO employees(code,name,name_ar,role,status,dept) VALUES('EM-002','Ahmed','أحمد','sales','active','Sales')").run();
+db.prepare("INSERT INTO employees(code,name,name_ar,role,status,dept) VALUES('EM-003','Sara','سارة','sales','active','Sales')").run();
 db.prepare("INSERT INTO users(username,name,role,employee,hr_officer) VALUES('hr1','منى','hr_officer','EM-001',1)").run();
 db.prepare("INSERT INTO users(username,name,role,employee) VALUES('emp1','أحمد','sales','EM-002')").run();
 db.prepare("INSERT INTO users(username,name,role,employee) VALUES('emp2','سارة','sales','EM-003')").run();
@@ -61,8 +65,8 @@ const forbid = (m) => { const e = new Error(m || 'ممنوع'); e.status = 403; 
 
 (async () => {
   // ---------- ١) تقارير HR (533) ----------
-  db.prepare("INSERT INTO hr_attendance(emp,day,in_at,out_at) VALUES('EM-002','2026-12-17','2026-12-17T08:20:00','2026-12-17T16:10:00')").run();
-  db.prepare("INSERT INTO hr_attendance(emp,day,in_at) VALUES('EM-002','2026-12-18','2026-12-18T08:05:00')").run();
+  db.prepare("INSERT INTO hr_attendance(emp,day,in_at,out_at,late_min,early_min,site_name,shift_name) VALUES('EM-002','2026-12-17','2026-12-17T08:20:00','2026-12-17T16:10:00',5,0,'المقر','صباحي')").run();
+  db.prepare("INSERT INTO hr_attendance(emp,day,in_at,site_name,shift_name) VALUES('EM-002','2026-12-18','2026-12-18T08:05:00','المقر','صباحي')").run();
   const r1 = await call(U.hr, 'reports?from=2026-12-01&to=2026-12-31', 'GET');
   ok(r1.handled && r1.code === 200, 'GET /api/hr/reports بيرد 200');
   const att = r1.out.attendance.find((x) => x.employee === 'EM-002');
@@ -118,7 +122,7 @@ const forbid = (m) => { const e = new Error(m || 'ممنوع'); e.status = 403; 
   const e1 = await call(U.hr, 'employees', 'GET');
   ok(e1.code === 200 && e1.out.length === 3, 'GET /api/hr/employees بيرجّع الموظفين');
   const one = e1.out.find((x) => x.employee === 'EM-002');
-  ok(one && one.account === 'emp1' && one.active === true && one.hr_officer === false, 'شكل الرد مطابق للعقد', JSON.stringify(one));
+  ok(one && one.account === 'emp1' && one.active === true && one.hr_officer === false, 'شكل الرد مطابق للعقد (الربط من users.employee)', JSON.stringify(one));
   await throwsCode(() => call(U.hr, 'employees/EM-003', 'PATCH', { active: false }), 403, 'HR مش أدمن: التعطيل → 403');
   const off = await call(U.adm, 'employees/EM-003', 'PATCH', { active: false });
   ok(off.code === 200 && off.out.ok, 'الأدمن بيعطّل موظف');
@@ -127,7 +131,7 @@ const forbid = (m) => { const e = new Error(m || 'ممنوع'); e.status = 403; 
   const link = await call(U.adm, 'employees/EM-003', 'PATCH', { account: 'emp2' });
   ok(link.code === 200, 'ربط الحساب شغال');
   const unlink = await call(U.adm, 'employees/EM-003', 'PATCH', { account: '' });
-  ok(unlink.code === 200 && db.prepare("SELECT username FROM users WHERE employee='EM-003'").get().username === null, 'account فاضي = فك الربط');
+  ok(unlink.code === 200 && !db.prepare("SELECT id FROM users WHERE employee='EM-003'").get(), 'account فاضي = فك الربط (مفيش مستخدم مربوط بالموظف)');
   await throwsCode(() => call(U.adm, 'employees/EM-999', 'PATCH', { active: false }), 404, 'موظف مش موجود → 404');
 
   // ---------- ٦) الراوتر ----------

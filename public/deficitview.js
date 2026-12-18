@@ -1,3 +1,6 @@
+
+/* بند «النهاردة» (١٨ ديسمبر ٢٠٢٦): يوم القاهرة في الواجهة بدل UTC */
+if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function (when) { var d = when ? new Date(when) : new Date(); try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); } catch (e) { return new Date(d.getTime() + 2 * 3600e3).toISOString().slice(0, 10); } };
 /* ==========================================================================
    deficitview.js — شاشة «العجز والشكاوي والاقتراحات» (v1)
    أربع تابات في مكان واحد: عجز التحصيل، عجز البضاعة، الشكاوي، الاقتراحات.
@@ -55,7 +58,7 @@
   var nf = function (v) { return v == null || v === '' ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }); };
   var money = function (v) { return v == null || v === '' ? '—' : nf(v); };
   function badge(st) { if (!st) return '—'; return h('span', { class: 'badge', style: 'background:' + (STATUS_BG[st] || GREY) }, st); }
-  function today() { return new Date().toISOString().slice(0, 10); }
+  function today() { return dzToday(); }
 
   /* ------------------------------ المودالات ------------------------------ */
   function overlay(build) {
