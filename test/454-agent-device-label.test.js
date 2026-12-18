@@ -22,14 +22,16 @@ const DEV = fs.readFileSync(path.join(ROOT, 'devices.js'), 'utf8');
 const SERVER = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 
 // ---------- ١) دالة التسمية نفسها ----------
-const at = DEV.indexOf('const label = (ua, isAgent) =>');
+const at = DEV.indexOf('const label = (ua, isAgent, hints) =>');
 ok(at > 0, 'دالة التسمية (label) موجودة في devices.js');
 // جسم الدالة سطرين (فيه تعليق // في النص)، فبناخد من بداية الـarrow لحد قوس الإقفال بتاعها
-const _a0 = DEV.indexOf('(ua, isAgent) =>');
+const _a0 = DEV.indexOf('(ua, isAgent, hints) =>');
 const _a1 = DEV.indexOf('};', _a0);
 const arrow = DEV.slice(_a0, _a1 + 1);
 let label = null;
-try { label = vm.runInNewContext('(' + arrow + ')'); } catch (e) { ok(false, 'دالة التسمية بتتفك كـ JS سليم', e.message); }
+try { const _al = (DEV.match(/const AGENT_LABEL = '([^']+)'/) || [])[1] || '';
+    const _au = (DEV.match(/const AGENT_UA = (\/[^\n]+?\/[a-z]*);/) || [])[1];
+    label = vm.runInNewContext('(' + arrow + ')', { AGENT_LABEL: _al, AGENT_UA: _au ? vm.runInNewContext(_au) : /$^/, hintOs: () => '' }); } catch (e) { ok(false, 'دالة التسمية بتتفك كـ JS سليم', e.message); }
 ok(typeof label === 'function', 'دالة التسمية اشتغلت');
 
 const LINUX_CHROME = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
@@ -48,9 +50,9 @@ if (typeof label === 'function') {
 ok(/x-actor/i.test(SERVER), 'السيرفر بيقرا هيدر x-actor');
 ok(/String\(req\.headers\['x-actor'\] \|\| ''\)\.toLowerCase\(\) === 'agent'/.test(SERVER), 'بيتحوّل لعلم agent وبيتبعت لـ ownerGate');
 ok(/ownerGate\(u, did, req\.headers\['user-agent'\], ip, String\(\(b && b\.device_code\) \|\| ''\), /.test(SERVER), 'ownerGate بتاخد العلم كوسيط سادس');
-ok(/lb = label\(ua, isAgent\)/.test(DEV), 'ownerGate بتحسب التسمية من العلم مش من الـUA بس');
+ok(/lb = label\(ua, isAgent, hints\)/.test(DEV), 'ownerGate بتحسب التسمية من العلم مش من الـUA بس');
 ok(/INSERT INTO registered_devices\([^)]*label[^)]*\)/.test(DEV), 'التسمية بتتخزن في صف الجهاز (registered_devices.label)');
-ok(/device: r\.label \|\| label\(r\.ua\)/.test(DEV), 'قايمة «أجهزتي» بتعرض التسمية المخزّنة الأول');
+ok(/device: r\.is_agent \? AGENT_LABEL : \(r\.label \|\| label\(r\.ua\)\)/.test(DEV), 'قايمة «أجهزتي» بتعرض التسمية المخزّنة الأول');
 
 // ---------- ٣) الحالة على قاعدة التيست ----------
 const liveNote = process.env.DZ_454_LIVE === '1';

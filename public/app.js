@@ -12726,7 +12726,10 @@ async function pagePricing(main, preset) {
     if (op.mode !== 'm3') return sl; const sm = (k, l) => h('label', { class: 'ed-m3' }, h('small', {}, l), inp(op, k, { label: l }));
     return h('div', { class: 'ed-m3w' }, sl, sm('first', 'المتر: أول كيلو'), sm('per_km', 'المتر: كل كيلو بعده'), sm('density', 'طن في المتر'), sm('cap', 'السعة (متر)')); };
   // العوامل المفتوحة
-  const facBox = h('div', {}); const drawFac = () => { facBox.replaceChildren(cfg.factors.map((f, i) => { const one = h('div', { class: 'ed-f' });
+  const facBox = h('div', {});
+  // بند 238 (18 ديسمبر 2026): قسم فاضي بلا كلمة بيخلّي المستخدم يفتكر إن النظام وقع — نفس نص الكيان العام بالحرف.
+  const emptyNote = () => h('div', { class: 'muted', style: 'padding:14px 8px;line-height:1.9;border:1px dashed #c8a24a;border-radius:8px;margin:6px 0' }, 'مفيش بيانات لسه — الشاشة شغالة ومفيش أي سجل فيها لحد دلوقتي. أول ما يتسجل أول سجل هيظهر هنا فورًا.');
+  const drawFac = () => { if (!cfg.factors.length) { facBox.replaceChildren(emptyNote()); return; } facBox.replaceChildren(cfg.factors.map((f, i) => { const one = h('div', { class: 'ed-f' });
       const drawOne = () => one.replaceChildren(h('div', { class: 'ed-fh' }, fld('اسم العامل', inp(f, 'name', { text: true, redraw: drawCalc })), chk(f, 'ask', 'العميل يختار منه في الحاسبة', drawCalc), h('span', { class: 'sp' }), rm(cfg.factors, i, () => { drawFac(); drawCalc(); }, 'حذف العامل')),
         tbl(['الاختيار', 'طريقة الحساب', 'معامل ×', 'إضافة ثابتة (جنيه)', ''], f.options.map((op, j) => h('tr', {}, h('td', {}, inp(op, 'label', { text: true, redraw: drawCalc, label: 'اسم الاختيار' })), h('td', {}, modeCell(op, drawOne)), h('td', {}, op.mode ? h('small', { class: 'muted' }, '—') : inp(op, 'mult', { label: 'المعامل' })), h('td', {}, op.mode ? h('small', { class: 'muted' }, '—') : inp(op, 'add', { label: 'الإضافة' })), h('td', {}, f.options.length > 1 ? rm(f.options, j, () => { drawOne(); drawCalc(); }, 'حذف الاختيار') : null)))),
         add('اختيار', () => { f.options.push({ label: 'اختيار جديد', mult: 1, add: 0 }); touch(); drawOne(); drawCalc(); }), h('small', { class: 'muted' }, f.ask ? ' العميل بيختار واحد، وأول اختيار هو الافتراضي.' : ' أول اختيار بيتطبّق على كل الأسعار.'));
