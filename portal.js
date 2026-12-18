@@ -239,6 +239,8 @@ const payMethodsFor = (u) => { const S = D.getSettings(); const all = (S.lists &
 // خصوصية أرقام التواصل (قرار محمد 2026-12-05): الطرف التاني يشوف اسم مقنّع وزرار اتصال/واتساب — مش الرقم.
 // الرقم بيفضل في الداتا والسيرفر بس، ومبيتبعتش في أي JSON لطرف تاني.
 const maskName = (v) => String(v || '').trim().split(/\s+/).map(w => (w.match(/[\u0600-\u06FFA-Za-z]/) || [''])[0]).filter(Boolean).map(ch => ch + '.').join(' ');
+// بند 168 (2026-12-18): تأكيد العميل للسعر النهائي كتابةً — نص + هوية + وقت، وبيتخزن على العرض
+for (const _c of ['price_confirm_text TEXT', 'price_confirm_by TEXT', 'price_confirm_at TEXT']) { try { D.db.exec('ALTER TABLE offers ADD COLUMN ' + _c); } catch (e) { /* موجود */ } }
 const contactOpen = (o) => !!o && OA.stateOf(o) === 'accepted';   // التواصل يفتح مع بداية الرحلة — نفس شرط opsaccept (موافقة المالك + قبول السواق)
 const waHref = (phone, text) => { const d = String(phone || '').replace(/[^0-9]/g, ''); return d ? 'https://wa.me/' + d + (text ? '?text=' + encodeURIComponent(text) : '') : null; };
 const loginBlockReason = (userRow) => {   // 2026-12-10: وقف الطرف/السائق = وقف الدخول (whitelist: «نشط» بس)
@@ -1447,6 +1449,11 @@ async function route(ctx) {
         // 2026-12-06 (تليجرام 67707384): رد العميل على السعر الاسترشادي
         if (b.pricing_state && !['accepted', 'counter', 'needs_quotes'].includes(String(b.pricing_state))) delete b.pricing_state;
         if (b.pricing_state === 'counter') { const cp = +b.counter_price; if (!(cp > 0)) throw bad('السعر المقترح: اكتب رقم أكبر من صفر.'); b.counter_price = cp; } else delete b.counter_price;
+        if (String(b.pricing_state || '') === 'accepted') {   // بند 168: التأكيد الكتابي بالسعر النهائي + الهوية + الوقت
+          const _pp = (b.client_price != null && +b.client_price > 0) ? +b.client_price : (b.price_hint != null ? +b.price_hint : null);
+          b.price_confirm_text = ('وافق العميل على السعر النهائي' + (_pp != null ? ' ' + _pp + ' ج.م' : '') + (b.unit ? ' (' + b.unit + ')' : '')).slice(0, 300);
+          b.price_confirm_by = u.username; b.price_confirm_at = D.now();
+        } else { delete b.price_confirm_text; delete b.price_confirm_by; delete b.price_confirm_at; }
         if (b.price_hint != null && String(b.price_hint).trim() !== '' && +b.price_hint > 0) b.price_hint = +b.price_hint; else delete b.price_hint;
         {   // request_ins_required: التأمين إجباري قبل التسعير (قرار محمد 9:40). مؤمن = القيمة المعلنة إجبارية
           const it = String(b.ins_type || ''); if (it !== 'insured' && it !== 'uninsured') throw bad('حدد التأمين (ins_type): insured (مؤمن) أو uninsured (غير مؤمن).');
