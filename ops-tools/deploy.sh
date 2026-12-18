@@ -116,7 +116,9 @@ for(const f of files){let s="";try{s=fs.readFileSync(f,"utf8")}catch(e){continue
  const re=/require\(\s*[\x27"]([^\x27"]+)[\x27"]\s*\)/g;let m;
  while((m=re.exec(s))){const r=m[1];if(r.startsWith(".")||r.startsWith("/")||r.startsWith("node:"))continue;
   set.add(r.startsWith("@")?r.split("/").slice(0,2).join("/"):r.split("/")[0]);}}
-const miss=[];for(const m of set){try{require.resolve(m)}catch(e){miss.push(m)}}
+// DEPS_OPTIONAL: حزم بتتطلب جوّه try/catch (مسار اختياري) ومش منصّبة على برود كمان
+const OPT=new Set(["tesseract.js"]);
+const miss=[];for(const m of set){if(OPT.has(m))continue;try{require.resolve(m)}catch(e){miss.push(m)}}
 console.log(miss.join(" "));
 ' 2>/dev/null)
 if [ -n "$DEPS_MISSING" ]; then
