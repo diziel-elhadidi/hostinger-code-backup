@@ -181,8 +181,14 @@ def main():
             return 2
         if re.search(r'[=;{}]', t) or ('(' in t and ')' not in t) or (')' in t and '(' not in t):
             return 3
+        if re.fullmatch(r'[\u0660-\u06690-9\s.,:/\-\u2013]+', t) or len(set(t)) == 1 or '\\n' in t:
+            return 4
+        if t.startswith(", '") or "', '" in t or t.startswith("'") or t.endswith("',"):
+            return 5
+        if t[0] in ']"[:' or "', " in t:
+            return 3
         return 0
-    dropped = {1: 0, 2: 0, 3: 0}
+    dropped = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
     for k in list(counts):
         r = _junk(k)
         if r:
@@ -191,6 +197,8 @@ def main():
     print('dropped_1char     %d' % dropped[1])
     print('dropped_symbols   %d' % dropped[2])
     print('dropped_codefrag  %d' % dropped[3])
+    print('dropped_noise4    %d' % dropped[4])
+    print('dropped_quotes5   %d' % dropped[5])
 
     def _norm(x):
         y = re.sub(r'\s+', ' ', x).strip()
