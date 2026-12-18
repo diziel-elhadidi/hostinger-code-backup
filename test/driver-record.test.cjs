@@ -90,6 +90,28 @@ t('384: مستند سجل تجاري مرفوع من غير اعتماد مش ب
   D.bump();
 });
 
+
+// ===== ٥) التنبيه (مش القفل): النواقص تظهر في اللوحة حتى والباب مقفول =====
+D.setSetting('docs_gate_enforce', false, 'test');
+const TR2 = D.insert('trucks', { code: 'TR-385', head_plate: 'ن ق ل 385', type: 'تريلا ستارة', body_type: 'ستائر', tons: 30, supplier: SP, status: 'متاحة', approval: 'معتمد', head_exp: plus(300), insurance_exp: plus(300), is_test: 0 }, 'test');
+const DR2 = D.insert('drivers', { code: 'DR-385', name: 'سواق من غير مستندات', license_no: 'L8', license_exp: plus(300), status: 'نشط', approval: 'معتمد', is_test: 0 }, 'test');
+D.db.prepare("INSERT INTO driver_links(driver,truck,status) VALUES(?,?,?)").run(DR2, TR2, 'active');
+const OP = D.insert('operations', { date: plus(0), start_date: plus(0), truck: TR2, driver: DR2, supplier: SP, status: 'جاري التنفيذ', from_place: 'القاهرة', to_place: 'الإسكندرية' }, 'test');
+D.bump();
+t('384: docsMissingTrips بيعرض النقلة الناقصة والبوابة مقفولة (تنبيه مش قفل)', () => {
+  const dm = LG.docsMissingTrips({ limit: 50 });
+  const hit = (dm.rows || []).find((x) => x.code === OP);
+  if (!hit) throw new Error('النقلة الناقصة مش ظاهرة في التنبيه: ' + JSON.stringify(dm.rows.map((r) => r.code)));
+  if (!(hit.missing || []).length) throw new Error('مفيش نواقص مكتوبة');
+  const r = LG.check({ truck: TR, driver: DR });
+  if (!r.ok) throw new Error('البوابة اتقفلت وهي المفروض مقفولة');
+});
+t('384: docsMissingOf بيرجّع النواقص بالاسم لعربية/سواق', () => {
+  const miss = LG.docsMissingOf(TR2, DR2);
+  if (!miss.length) throw new Error('مفيش نواقص');
+  if (!miss.some((m) => /السجل التجاري|رخصة العربية/.test(m.msg))) throw new Error('النواقص مش بالاسم: ' + JSON.stringify(miss));
+});
+
 console.log('\n' + pass + ' نجح · ' + fail + ' فشل');
 try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) {}
 process.exit(fail ? 1 : 0);
