@@ -176,9 +176,16 @@
       h('div', { class: 'cv-cmp' }, ico('image', 'إرفاق صورة', 'رفع الصور'), ico('file', 'إرفاق ملف', 'رفع الملفات'), ico('mic', 'رسالة صوتية', 'الصوت'), h('div', { class: 'cv-box' }, ta, sendB)));
 
     const decBox = h('div', { class: 'cv-dec' }, h('div', { class: 'muted', style: 'font-size:12px' }, 'بيتحمّل…'));
-    const side = h('div', { class: 'cv-side' },
+    // EX-000063 (قرار محمد): لوحة «إزاي المحادثة بتشتغل» قابلة للطي — مفتوحة افتراضيًا على الكمبيوتر، مقفولة على الموبايل، والحالة محفوظة لكل مستخدم
+    const SIDE_KEY = 'dz.convo.side.open';
+    const stogTxt = h('span', { class: 'cv-stogtxt' }, 'إزاي المحادثة بتشتغل');
+    const stogIc = h('i', { class: 'cv-stogic' }, '⌃');
+    const sideToggle = h('button', { class: 'cv-stoggle', type: 'button', 'aria-expanded': 'true', title: 'اقفل اللوحة', 'aria-label': 'اقفل اللوحة', onclick: () => {
+      if (window.innerWidth < 900) { side.classList.toggle('cv-open'); return; }
+      setSide(!sideOpen);
+    } }, stogTxt, stogIc);
+    const sideBody = h('div', { class: 'cv-sbody' },
       h('div', { class: 'cv-s' },
-        h('h4', {}, 'إزاي المحادثة بتشتغل'),
         h('p', {}, 'مش شات وخلاص — كل حاجة بتتحوّل لقرار برقم، والقرار بيتنفّذ ويتسجل.'),
         h('div', { class: 'cv-chain' }, ['محادثة', 'قرار برقم', 'تنفيذ', 'إثبات', 'يتسجل'].map((x, i) => h('span', {}, (i ? '← ' : '') + x))),
         h('ul', { class: 'cv-steps' },
@@ -192,14 +199,30 @@
         h('p', {}, 'تفتح منه أي موقع من غير ما تسيب ديزيل، والمساعد يستخدمه ويوريك الصفحة في المحادثة.'),
         h('p', { style: 'margin-top:6px;color:#8a5a10' }, 'لسه مش مبني — القسم موجود في الشريط بس.')),
       h('div', { class: 'cv-s' }, h('h4', {}, 'آخر القرارات'), decBox));
+    const side = h('div', { class: 'cv-side' }, h('div', { class: 'cv-shead' }, sideToggle), sideBody);
+    let sideOpen = !(window.innerWidth < 900);
+    try { const sv = localStorage.getItem(SIDE_KEY); if (sv === 'open' || sv === 'closed') sideOpen = sv === 'open'; } catch (e) {}
+    const applySide = () => {
+      side.classList.toggle('cv-closed', !sideOpen);
+      cvRoot.classList.toggle('cv-sideclosed', !sideOpen);
+      sideToggle.setAttribute('aria-expanded', sideOpen ? 'true' : 'false');
+      const lbl = sideOpen ? 'اقفل اللوحة' : 'افتح اللوحة';
+      sideToggle.title = lbl; sideToggle.setAttribute('aria-label', lbl);
+      stogIc.textContent = sideOpen ? '⌃' : '⌄';
+      setTimeout(fit, 40);
+    };
+    const setSide = (v) => { sideOpen = !!v; try { localStorage.setItem(SIDE_KEY, sideOpen ? 'open' : 'closed'); } catch (e) {} applySide(); };
+
 
     document.body.classList.add('dz-convo');
     // شريط «نسخة جديدة» يتنقل في التدفق تحت الترويسة وفوق شريط الأقسام — مش فوق راس المستخدم
     const placeUpd = () => { try { const ub = document.querySelector('.dz-upd-bar'); const host = document.getElementById('dzsec-host'); if (ub && host && host.parentNode && ub.parentNode !== host.parentNode) host.parentNode.insertBefore(ub, host); } catch (e) {} };
     setTimeout(placeUpd, 200); setTimeout(placeUpd, 1200); setTimeout(placeUpd, 3000);
-    main.replaceChildren(h('div', { class: 'cv' }, chat, side));
-    const fit = () => { try { const t = chat.getBoundingClientRect().top; const max = window.innerHeight - t - (window.innerWidth < 900 ? 132 : 16); if (max > 340 && chat.offsetHeight > max) { chat.style.height = max + 'px'; side.style.maxHeight = max + 'px'; } } catch (e) {} };
+    const cvRoot = h('div', { class: 'cv' }, chat, side);
+    main.replaceChildren(cvRoot);
+    const fit = () => { try { const t = chat.getBoundingClientRect().top; const mob = window.innerWidth < 900; const max = window.innerHeight - t - (mob ? 132 : 16); if (max > 340) { if (chat.offsetHeight > max) chat.style.height = max + 'px'; if (!mob) side.style.maxHeight = side.classList.contains('cv-closed') ? '' : Math.max(260, max) + 'px'; } } catch (e) {} };
     setTimeout(fit, 0); window.addEventListener('resize', fit); setTimeout(fit, 600);
+    applySide(); window.addEventListener('resize', () => { applySide(); });
 
     // EX-000062: على الموبايل المحادثة بتاخد المساحة بين الترويسة وشريط الأقسام وبين آخر الشاشة (أو الكيبورد)
     const isMob = () => window.innerWidth < 900;
