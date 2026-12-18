@@ -1,0 +1,46 @@
+'use strict';
+// بند ٢ — إشعارات انتهاء التراخيص: ٣٠ / ١٥ / ٧ / ١ يوم قبل التاريخ، لكل ترخيص مرة واحدة في كل مرحلة.
+// المرسل لهم: مدير النظام + التنفيذي + مدير الأسطول (بيستقبلوا إشعارات داخلية). التكرار ممنوع عبر جدول lic_alert_log.
+const D = require('./db');
+const K = require('./compute');
+const N = require('./notify');
+const LG = require('./licgate');
+const MS = LG.MS;
+function log() { D.db.prepare('CREATE TABLE IF NOT EXISTS lic_alert_log(sig TEXT PRIMARY KEY, at TEXT)').run(); }
+function tick() {
+  const out = { scanned: 0, due: 0, sent: 0, skipped: 0 };
+  let c; try { c = K.computeAll(); } catch (e) { return Object.assign(out, { error: e.message }); }
+  log();
+  const items = [];
+  for (const t of c.R.trucks) {
+    if (String(t.status || '') === 'خارج الخدمة') continue;
+    out.scanned++;
+    // بند 498: سجل القاطرة لا يعيد تنبيه نفس رخصة المقطورة.
+    const ownExpiry = [t.head_exp, t.insurance_exp].filter(v => v != null && String(v).trim() !== '').sort()[0] || null;
+    const dl = ownExpiry ? LG.daysLeft(ownExpiry) : null, exp = ownExpiry ? String(ownExpiry).slice(0, 10) : '';
+    if (dl == null || !MS.includes(dl)) continue;
+    items.push({ sig: `trk:${t.code}:${exp}:${dl}`, title: `ترخيص شاحنة ينتهي بعد ${dl} يوم`, body: `${t.code}${t.head_plate ? ' (' + t.head_plate + ')' : ''} — ينتهي ${exp}. مفيش مهلة سماح: بعد التاريخ ده الشاحنة ما تتسندش لنقلة.`, url: '/staff/#/trucks/' + encodeURIComponent(t.code) });
+  }
+  for (const tr of (c.R.trailers || [])) {
+    const dl = LG.daysLeft(tr.license_exp); if (dl == null || !MS.includes(dl)) continue;
+    out.scanned++;
+    items.push({ sig: `trl:${tr.code}:${String(tr.license_exp).slice(0, 10)}:${dl}`, title: `ترخيص مقطورة ينتهي بعد ${dl} يوم`, body: `${tr.code}${tr.plate ? ' (' + tr.plate + ')' : ''} — ينتهي ${String(tr.license_exp).slice(0, 10)}.`, url: '/staff/#/trailers/' + encodeURIComponent(tr.code) });
+  }
+  for (const p of c.R.parties) {
+    if (String(p.supplier_class || '') !== 'عام') continue;
+    const dl = LG.daysLeft(p.transport_license_exp); if (dl == null || !MS.includes(dl)) continue;
+    out.scanned++;
+    items.push({ sig: `car:${p.code}:${String(p.transport_license_exp).slice(0, 10)}:${dl}`, title: `رخصة نقل بري لناقل تنتهي بعد ${dl} يوم`, body: `${p.code} (${p.name || ''}) — رخصة النقل البري تنتهي ${String(p.transport_license_exp).slice(0, 10)}. مفيش مهلة سماح.`, url: '/staff/#/parties/' + encodeURIComponent(p.code) });
+  }
+  out.due = items.length;
+  const ids = N.staff(['admin', 'executive', 'fleet_mgr']);
+  for (const it of items) {
+    let ins; try { ins = D.db.prepare('INSERT OR IGNORE INTO lic_alert_log(sig,at) VALUES(?,?)').run(it.sig, D.now()); } catch (e) { continue; }
+    if (!ins.changes) { out.skipped++; continue; }
+    N.notify(ids, { title: it.title, body: it.body, url: it.url, tag: it.sig, type: 'lic_expiry', kind: 'lic_expiry' });
+    out.sent++;
+  }
+  return out;
+}
+function start() { setTimeout(() => { try { tick(); } catch (e) { console.error('licalert:', e.message); } }, 20000).unref(); setInterval(() => { try { tick(); } catch (e) { console.error('licalert:', e.message); } }, 6 * 3600 * 1000).unref(); }
+module.exports = { tick, start, MS };
