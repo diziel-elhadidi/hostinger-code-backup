@@ -6,7 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/run-all.js"
+    "test": "node test/run-all.js",
+    "regression": "node test/regression/sweep.js"
   },
   "dependencies": {
     "@simplewebauthn/server": "13.3.3"
