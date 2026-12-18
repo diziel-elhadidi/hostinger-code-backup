@@ -15,6 +15,9 @@ case "$ROOT" in
   *) echo "SKIP: سويب الانحدار بيشتغل على كود التيست بس — الكود الحالي: $ROOT"; exit 0 ;;
 esac
 
+# 2026-12-18 (أمر main): علامة النشر تُشتق من المحتوى — أي رفعة، حتى لو بالنسخ، تتختم بالـsha الصح
+bash "$(dirname "$0")/deployed-sha.sh" || echo "DEPLOYED_SHA_STAMP_FAILED (النشر مكمّل، العلامة محتاجة مراجعة)"
+
 DD="$DRILL_PARENT/restore-drill-regression-$(date -u +%Y%m%dT%H%M%S)"
 mkdir -p "$DD" || exit 2
 : > "$DD/.drill" || exit 2
