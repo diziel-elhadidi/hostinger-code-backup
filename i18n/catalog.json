@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 645,
+   "err": 745,
    "ui": 6187,
    "enum": 1
   },
   "counts": {
-   "total": 6924,
-   "error": 644,
+   "total": 7024,
+   "error": 744,
    "ui": 6186,
    "enum": 94
   }
@@ -34821,6 +34821,506 @@
   "err.0644": {
    "ar": "الميزة غير موجودة",
    "en": "Feature not found",
+   "src": "error"
+  },
+  "err.0645": {
+   "ar": "النص قصير جداً",
+   "en": "The text is too short",
+   "src": "error"
+  },
+  "err.0646": {
+   "ar": "النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.",
+   "en": "Trip not found. Check the trip code in «My trips» and send again.",
+   "src": "error"
+  },
+  "err.0647": {
+   "ar": "الوكيل مايضيفش مدراء — الإضافة من المالك بس",
+   "en": "Agents cannot add managers — only the owner can add them",
+   "src": "error"
+  },
+  "err.0648": {
+   "ar": "بروفايل العطلة للإدارة بس",
+   "en": "The waiting-time profile is for management only",
+   "src": "error"
+  },
+  "err.0649": {
+   "ar": "بروفايل العطلة:",
+   "en": "Waiting-time profile:",
+   "src": "error"
+  },
+  "err.0650": {
+   "ar": "تاريخ الانتهاء يجب أن يكون بالشكل ٢٠٢٧-٠٣-٣١",
+   "en": "The expiry date must be in the form 2027-03-31",
+   "src": "error"
+  },
+  "err.0651": {
+   "ar": "تعذر إخراج صورة الصفحة الآن:",
+   "en": "The page image could not be produced now:",
+   "src": "error"
+  },
+  "err.0652": {
+   "ar": "تعذر فتح القديمة للقراءة:",
+   "en": "The existing file could not be opened for reading:",
+   "src": "error"
+  },
+  "err.0653": {
+   "ar": "تعذر فتح النسخة:",
+   "en": "The backup could not be opened:",
+   "src": "error"
+  },
+  "err.0654": {
+   "ar": "تفعيل أحداث المراحل للأدمن والمدير التنفيذي بس",
+   "en": "Enabling stage events is for the admin and the executive manager only",
+   "src": "error"
+  },
+  "err.0655": {
+   "ar": "تم الرد على الرحلة من قبل.",
+   "en": "This trip has already been answered.",
+   "src": "error"
+  },
+  "err.0656": {
+   "ar": "تم تجاوز هذه المرحلة بالفعل — لا تجاوز آخر",
+   "en": "This stage has already been bypassed — a second bypass is not allowed",
+   "src": "error"
+  },
+  "err.0657": {
+   "ar": "توجد مجموعة بالاسم نفسه",
+   "en": "A group with the same name already exists",
+   "src": "error"
+  },
+  "err.0658": {
+   "ar": "حجم الملف أكبر من ٨ ميجابايت",
+   "en": "The file is larger than 8 MB",
+   "src": "error"
+  },
+  "err.0659": {
+   "ar": "حدد التحويل",
+   "en": "Select the transfer",
+   "src": "error"
+  },
+  "err.0660": {
+   "ar": "حدد العربية",
+   "en": "Select the truck",
+   "src": "error"
+  },
+  "err.0661": {
+   "ar": "حسابات الخدمة والاختبار لا تُعلَّم كمالك (قرار 50262544)",
+   "en": "Service and test accounts cannot be marked as owner (decision 50262544)",
+   "src": "error"
+  },
+  "err.0662": {
+   "ar": "سجّل وزن التحميل ووزن التفريغ الأول",
+   "en": "Record the loading and unloading weights first",
+   "src": "error"
+  },
+  "err.0663": {
+   "ar": "شاشة «",
+   "en": "The screen «",
+   "src": "error"
+  },
+  "err.0664": {
+   "ar": "طلب العرض مش موجود",
+   "en": "Quote request not found",
+   "src": "error"
+  },
+  "err.0665": {
+   "ar": "لا يوجد تغيير",
+   "en": "No changes",
+   "src": "error"
+  },
+  "err.0666": {
+   "ar": "لا يوجد كود رحلة",
+   "en": "No trip code",
+   "src": "error"
+  },
+  "err.0667": {
+   "ar": "لا يوجد ما يُعدَّل",
+   "en": "Nothing to edit",
+   "src": "error"
+  },
+  "err.0668": {
+   "ar": "للموظفين بس",
+   "en": "For staff only",
+   "src": "error"
+  },
+  "err.0669": {
+   "ar": "محاولات كثيرة، استنى دقيقة وجرّب تاني",
+   "en": "Too many attempts. Wait a minute and try again",
+   "src": "error"
+  },
+  "err.0670": {
+   "ar": "مرحلة غير صالحة",
+   "en": "Invalid stage",
+   "src": "error"
+  },
+  "err.0671": {
+   "ar": "مش هينفع تأكيد التسليم قبل:",
+   "en": "Delivery cannot be confirmed before:",
+   "src": "error"
+  },
+  "err.0672": {
+   "ar": "مفيش أي تعديل في الطلب",
+   "en": "No changes were made to the request",
+   "src": "error"
+  },
+  "err.0673": {
+   "ar": "مفيش مشاركة شغالة.",
+   "en": "No active share.",
+   "src": "error"
+  },
+  "err.0674": {
+   "ar": "نسبة المقدم لازم تكون من 1 لـ99.",
+   "en": "The deposit percentage must be between 1 and 99.",
+   "src": "error"
+  },
+  "err.0675": {
+   "ar": "نص الطلب مطلوب",
+   "en": "Request text is required",
+   "src": "error"
+  },
+  "err.0676": {
+   "ar": "نص الملاحظة مطلوب",
+   "en": "Note text is required",
+   "src": "error"
+  },
+  "err.0677": {
+   "ar": "نقطة رقم",
+   "en": "Stop number",
+   "src": "error"
+  },
+  "err.0678": {
+   "ar": "نوع السجل غير مدعوم",
+   "en": "This record type is not supported",
+   "src": "error"
+  },
+  "err.0679": {
+   "ar": "نوع العربية «",
+   "en": "Truck type «",
+   "src": "error"
+  },
+  "err.0680": {
+   "ar": "هذا التعيين لا ينتظر تأكيدًا. وقد اتُّخذ عليه إجراء من قبل.",
+   "en": "This assignment does not await confirmation, and action has already been taken on it.",
+   "src": "error"
+  },
+  "err.0681": {
+   "ar": "SHA-256 غير صالح للملف:",
+   "en": "Invalid SHA-256 for the file:",
+   "src": "error"
+  },
+  "err.0682": {
+   "ar": "action لازم تكون claim أو accept أو reject",
+   "en": "action must be claim, accept or reject",
+   "src": "error"
+  },
+  "err.0683": {
+   "ar": "assignee (كود الموظف المنفذ) مطلوب عشان المهمة تتفتح",
+   "en": "assignee (the assigned employee code) is required to open the task",
+   "src": "error"
+  },
+  "err.0684": {
+   "ar": "mytodo.json مش موجود أو مش صالح",
+   "en": "mytodo.json is missing or invalid",
+   "src": "error"
+  },
+  "err.0685": {
+   "ar": "node:sqlite غير متاح:",
+   "en": "node:sqlite is not available:",
+   "src": "error"
+  },
+  "err.0686": {
+   "ar": "origin غير مسموح",
+   "en": "Origin not allowed",
+   "src": "error"
+  },
+  "err.0687": {
+   "ar": "party_code مطلوب",
+   "en": "party_code is required",
+   "src": "error"
+  },
+  "err.0688": {
+   "ar": "stops لازم تكون مصفوفة نقاط مرتّبة. ابعتها كـJSON array من الأوبجكتس.",
+   "en": "stops must be an ordered array of stops. Send it as a JSON array of objects.",
+   "src": "error"
+  },
+  "err.0689": {
+   "ar": "stops لازم تكون مصفوفة نقاط. ابعتها كـJSON array زي [{\"type\":\"load\",\"place\":\"المخزن\"}].",
+   "en": "stops must be an array of stops. Send it as a JSON array, e.g. [{\"type\":\"load\",\"place\":\"warehouse\"}].",
+   "src": "error"
+  },
+  "err.0690": {
+   "ar": "text مطلوب",
+   "en": "text is required",
+   "src": "error"
+  },
+  "err.0691": {
+   "ar": "أدخل كود تطبيق الأكواد أيضًا",
+   "en": "Enter the authenticator app code as well",
+   "src": "error"
+  },
+  "err.0692": {
+   "ar": "أدمن تاني لازم يعيد ضبط التحقق بتاعك",
+   "en": "Another admin must reset your verification",
+   "src": "error"
+  },
+  "err.0693": {
+   "ar": "أرضية الوزن: الوزن التاني لازم يكون أكبر من الأول",
+   "en": "Weight floor: the second weight must be greater than the first",
+   "src": "error"
+  },
+  "err.0694": {
+   "ar": "أسئلة صوتية كتير في وقت قصير. استنى دقيقة وجرب تاني.",
+   "en": "Too many voice questions in a short time. Wait a minute and try again.",
+   "src": "error"
+  },
+  "err.0695": {
+   "ar": "أسئلة كتير في وقت قصير. استنى شوية وجرّب تاني.",
+   "en": "Too many questions in a short time. Wait a moment and try again.",
+   "src": "error"
+  },
+  "err.0696": {
+   "ar": "أساس الغرامة لازم يكون over_legal أو over_grace",
+   "en": "The penalty basis must be over_legal or over_grace",
+   "src": "error"
+  },
+  "err.0697": {
+   "ar": "أساس المطابقة لازم يكون: وزن أو وحدات أو الاتنين",
+   "en": "The matching basis must be: weight, units, or both",
+   "src": "error"
+  },
+  "err.0698": {
+   "ar": "أساس حساب الغرامة للمالك أو الأدمن فقط",
+   "en": "Setting the penalty basis is for the owner or the admin only",
+   "src": "error"
+  },
+  "err.0699": {
+   "ar": "أضف خطاً واحداً على الأقل",
+   "en": "Add at least one line",
+   "src": "error"
+  },
+  "err.0700": {
+   "ar": "أقصى عدد نقاط في الرحلة 12 وانت بعت",
+   "en": "A trip allows at most 12 stops; you sent",
+   "src": "error"
+  },
+  "err.0701": {
+   "ar": "أكتر من مستند بنفس الاسم. اختار بالـ id.",
+   "en": "More than one document has this name. Select by id.",
+   "src": "error"
+  },
+  "err.0702": {
+   "ar": "أمر الشغل غير موجود",
+   "en": "Work order not found",
+   "src": "error"
+  },
+  "err.0703": {
+   "ar": "أنواع البضاعة للقراءة للموظفين",
+   "en": "Cargo types are readable by staff",
+   "src": "error"
+  },
+  "err.0704": {
+   "ar": "أُغلقت المجموعة — انتهت النقلة، فلا رسائل جديدة",
+   "en": "The group is closed — the trip has ended, so no new messages",
+   "src": "error"
+  },
+  "err.0705": {
+   "ar": "إثبات «صورة» لازم يكون ملف صورة أو PDF (.png/.jpg/.webp/.gif/.pdf).",
+   "en": "A «photo» proof must be an image file or PDF (.png/.jpg/.webp/.gif/.pdf).",
+   "src": "error"
+  },
+  "err.0706": {
+   "ar": "إثبات «فيديو» لازم يكون (.mp4/.mov/.webm/.m4v).",
+   "en": "A «video» proof must be (.mp4/.mov/.webm/.m4v).",
+   "src": "error"
+  },
+  "err.0707": {
+   "ar": "إثبات تسليم البوليصة مش مرفوع — التسوية ممنوعة.",
+   "en": "Proof of waybill delivery is not uploaded — settlement is not allowed.",
+   "src": "error"
+  },
+  "err.0708": {
+   "ar": "إجابة غير معروفة:",
+   "en": "Unknown answer:",
+   "src": "error"
+  },
+  "err.0709": {
+   "ar": "إجمالي النقلة",
+   "en": "Trip total",
+   "src": "error"
+  },
+  "err.0710": {
+   "ar": "إدارة البلاغات لمسؤول الـ IT",
+   "en": "Report management is for the IT officer",
+   "src": "error"
+  },
+  "err.0711": {
+   "ar": "إدارة قوالب البنود للإدارة والعمليات بس",
+   "en": "Managing item templates is for management and operations only",
+   "src": "error"
+  },
+  "err.0712": {
+   "ar": "إدارة مدراء العربية للمالك بس",
+   "en": "Managing truck managers is for the owner only",
+   "src": "error"
+  },
+  "err.0713": {
+   "ar": "إدارة مفاتيح الـAPI للإدارة فقط",
+   "en": "API key management is for management only",
+   "src": "error"
+  },
+  "err.0714": {
+   "ar": "إدخال بنود الخطة للمحاسب والأدمن بس",
+   "en": "Entering plan items is for the accountant and the admin only",
+   "src": "error"
+  },
+  "err.0715": {
+   "ar": "إدخال بيانات الرخصة مش من صلاحيتك.",
+   "en": "Entering licence data is not within your permissions.",
+   "src": "error"
+  },
+  "err.0716": {
+   "ar": "إرسال الموقع من حساب السواق بس",
+   "en": "Location sharing is from the driver account only",
+   "src": "error"
+  },
+  "err.0717": {
+   "ar": "إصدار البوليصة للتشغيل والإدارة بس",
+   "en": "Issuing the waybill is for operations and management only",
+   "src": "error"
+  },
+  "err.0718": {
+   "ar": "إصدار التصريح من هنا للمبيعات والإدارة والحسابات والتشغيل بس",
+   "en": "Issuing the permit here is for sales, management, accounting and operations only",
+   "src": "error"
+  },
+  "err.0719": {
+   "ar": "إصدار الفاتورة للمحاسب والإدارة والتشغيل بس",
+   "en": "Issuing the invoice is for the accountant, management and operations only",
+   "src": "error"
+  },
+  "err.0720": {
+   "ar": "إصدار نسخة جديدة للإدارة والتشغيل",
+   "en": "Issuing a new version is for management and operations",
+   "src": "error"
+  },
+  "err.0721": {
+   "ar": "إصدار نسخة جديدة للتشغيل والإدارة بس",
+   "en": "Issuing a new version is for operations and management only",
+   "src": "error"
+  },
+  "err.0722": {
+   "ar": "إضافة أو تعديل المتابعات لفرق التشغيل والإدارة",
+   "en": "Adding or editing follow-ups is for the operations and management teams",
+   "src": "error"
+  },
+  "err.0723": {
+   "ar": "إضافة دليل للمدير فقط",
+   "en": "Adding evidence is for the manager only",
+   "src": "error"
+  },
+  "err.0724": {
+   "ar": "إعادة فتح الشكوى لمدير النظام فقط",
+   "en": "Reopening the complaint is for the system admin only",
+   "src": "error"
+  },
+  "err.0725": {
+   "ar": "إعداد عروض الأسعار وتعديلها للمبيعات والإدارة فقط",
+   "en": "Preparing and editing quotes is for sales and management only",
+   "src": "error"
+  },
+  "err.0726": {
+   "ar": "إعدادات الحملات للمالك فقط",
+   "en": "Campaign settings are for the owner only",
+   "src": "error"
+  },
+  "err.0727": {
+   "ar": "إعدادات الخطة للمحاسب والأدمن بس",
+   "en": "Plan settings are for the accountant and the admin only",
+   "src": "error"
+  },
+  "err.0728": {
+   "ar": "إغلاق الشكوى للإدارة فقط",
+   "en": "Closing the complaint is for management only",
+   "src": "error"
+  },
+  "err.0729": {
+   "ar": "إلغاء الترحيل لمدير النظام فقط",
+   "en": "Cancelling the posting is for the system admin only",
+   "src": "error"
+  },
+  "err.0730": {
+   "ar": "إلغاء التصريح من هنا للمبيعات والإدارة والحسابات والتشغيل بس",
+   "en": "Cancelling the permit here is for sales, management, accounting and operations only",
+   "src": "error"
+  },
+  "err.0731": {
+   "ar": "إلغاء الصرف لمدير الحسابات ومدير النظام",
+   "en": "Cancelling the payout is for the account manager and the system admin",
+   "src": "error"
+  },
+  "err.0732": {
+   "ar": "إلغاء حساب معتمد:",
+   "en": "Cancelling an approved account:",
+   "src": "error"
+  },
+  "err.0733": {
+   "ar": "إلغاء طلب التأكيد للأدوار المالية المعتمدة أو المالك",
+   "en": "Cancelling a confirmation request is for approved finance roles or the owner",
+   "src": "error"
+  },
+  "err.0734": {
+   "ar": "إنشاء أو تعيين حساب المالك اتشال من النظام نهائيًا (قرار المالك 2026-12-05). الاسترجاع من الشل بس: ~/domains/dashboard.diziel.app/scripts/owner-recover.js",
+   "en": "Creating or assigning the owner account has been removed from the system permanently (owner decision 2026-12-05). Recovery is via the shell only: ~/domains/dashboard.diziel.app/scripts/owner-recover.js",
+   "src": "error"
+  },
+  "err.0735": {
+   "ar": "إنشاء الجروب من الأوبريشن",
+   "en": "Groups are created by operations",
+   "src": "error"
+  },
+  "err.0736": {
+   "ar": "إنشاء حملات الدعوة للمالك فقط",
+   "en": "Creating invitation campaigns is for the owner only",
+   "src": "error"
+  },
+  "err.0737": {
+   "ar": "إنشاء خطة تقسيط للمالية أو فريق التشغيل",
+   "en": "Creating an instalment plan is for finance or the operations team",
+   "src": "error"
+  },
+  "err.0738": {
+   "ar": "إيقاف مشاركتك انت بس.",
+   "en": "Stopping your own share only.",
+   "src": "error"
+  },
+  "err.0739": {
+   "ar": "إيقاف مفتاح التقارير المالية لمدير النظام فقط",
+   "en": "Disabling the financial reports key is for the system admin only",
+   "src": "error"
+  },
+  "err.0740": {
+   "ar": "إيميل المستلم غير صحيح",
+   "en": "The recipient email is invalid",
+   "src": "error"
+  },
+  "err.0741": {
+   "ar": "ابدأ الإعداد الأول: اضغط «إعداد مفتاح جديد»",
+   "en": "Start the initial setup: press «Set up a new key»",
+   "src": "error"
+  },
+  "err.0742": {
+   "ar": "ابعت البصمة sha256 (64 حرف hex) في sha256 أو hash.",
+   "en": "Send the sha256 digest (64 hex characters) in sha256 or hash.",
+   "src": "error"
+  },
+  "err.0743": {
+   "ar": "اتحوّلت لعميل من غير عرض سعر",
+   "en": "Converted to a client without a quote",
+   "src": "error"
+  },
+  "err.0744": {
+   "ar": "اتردّ على النسبة دي قبل كده.",
+   "en": "This percentage has already been answered.",
    "src": "error"
   }
  }
