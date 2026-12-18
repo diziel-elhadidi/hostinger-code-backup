@@ -561,6 +561,7 @@ NAV.push(['devicesmap', 'خريطة الأجهزة'], ['opslog', 'سجل الت�
 NAV.push(['docs', 'التوثيق']);
 NAV.push(['ctrtpl', 'قوالب البنود']);
 NAV.push(['carrierequip', 'معدات تأمين الحمولة']);   // بند ١٤: عدادات معدات تأمين الحمولة عند الناقلين
+NAV.push(['employeesadmin', 'إدارة الموظفين']);   // بند ٢٤٢: شاشة إدارة الموظفين
 NAV.push(['driverdocs', 'مستندات السواقين']);
 NAV.push(['features', 'مصفوفة المميزات']);   // 2026-12-07: شاشة مصفوفة المميزات (تسويق + إثباتات)
 NAV.push(['incomplete', 'مكملوش']);   // بند محمد 81305235: بدأ ومكملش خلال 48 ساعة
@@ -1640,6 +1641,7 @@ async function route() {
     else if (k === 'squotes' && S.meta.user.sales_quotes) await pageSalesQuotes(main, parts[1] ? decodeURIComponent(parts[1]) : '');
     else if (k === 'links' && ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations'].includes(S.meta.user.role)) await pageLinks(main);
     else if (k === 'carrierequip' && ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations', 'accountant'].includes(S.meta.user.role)) await pageCarrierEquip(main);
+    else if (k === 'employeesadmin' && ['admin', 'executive'].includes(S.meta.user.role)) await pageEmployeesAdmin(main);
     else if (k === 'workorders' && S.meta.entities.offers && S.meta.entities.operations) await pageWorkOrders(main, parts[1]);
     else if (k === 'journal' && S.meta.user.finance) await (parts[1] === 'new' ? pageGLNew(main, parts[2]) : pageJournal(main));
     else if (k === 'datagaps' && (S.meta.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr', 'data', 'acc_mgr', 'accountant'].includes(S.meta.user.role))) await pageDataGaps(main);   // بيانات ناقصة
@@ -5767,6 +5769,48 @@ async function comboPanel() {
 }
 
 // 2026-12-15 (قرار محمد): شاشة طبقة الربط — مالك/وكيل/سواق + تفويض مدير العربية + المخالصة بزرين
+async function pageEmployeesAdmin(main) {   // بند ٢٤٢: شاشة إدارة الموظفين — قايمة الموظفين وحالة حساب كل واحد وتعطيل/تفعيل
+  let rows = [];
+  try { rows = await api('users'); } catch (e) { main.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
+  const ui = S.ui.empadm || (S.ui.empadm = { q: '', only: '' });
+  const DEPT = { admin: 'الإدارة', executive: 'الإدارة', sales: 'المبيعات', sales_mgr: 'المبيعات', operations: 'العمليات', ops_mgr: 'العمليات', accountant: 'الحسابات', acc_mgr: 'الحسابات', data: 'الموردين والأسطول', fleet_mgr: 'الموردين والأسطول', hr: 'الموارد البشرية', it: 'IT', fin_mgr: 'الحسابات' };
+  const draw = () => {
+    const q = ui.q.trim().toLowerCase();
+    const list = rows.filter((r) => (!q || [r.name, r.username, r.employee].some((x) => String(x || '').toLowerCase().includes(q))) && (!ui.only || (ui.only === 'off' ? !r.active : !!r.active)));
+    const on = rows.filter((r) => r.active).length, off = rows.length - on;
+    const toggle = async (r) => {
+      const to = r.active ? 0 : 1;
+      if (!confirm((to ? 'تفعيل' : 'تعطيل') + ' حساب ' + (r.name || r.username) + '؟')) return;
+      try { await api('users/' + r.id, { method: 'PUT', body: { active: to } }); toast(to ? 'اتفعّل' : 'اتعطّل'); rows = await api('users'); draw(); } catch (e) { toast(tr(e.message)); }
+    };
+    const tr1 = (r) => {
+      const tds = [
+        h('td', { dir: 'ltr' }, r.employee || '—'),
+        h('td', {}, r.name || ''),
+        h('td', { dir: 'ltr' }, r.username),
+        h('td', {}, (S.meta.roles && S.meta.roles[r.role]) || r.role),
+        h('td', {}, DEPT[r.role] || '—'),
+        h('td', {}, h('b', {}, r.active ? 'شغال' : 'متعطّل')),
+        h('td', {}, h('button', { class: 'btn ghost sm', onclick: () => toggle(r) }, r.active ? 'تعطيل' : 'تفعيل'))
+      ];
+      return h('tr', {}, tds);
+    };
+    const head = h('div', { class: 'head' }, h('h2', {}, 'إدارة الموظفين'), h('span', { class: 'sp' }),
+      h('input', { type: 'search', placeholder: 'بحث بالاسم أو الكود', value: ui.q, oninput: (e) => { ui.q = e.target.value; draw(); } }));
+    const chips = h('div', { class: 'chips' },
+      h('button', { class: 'chip' + (!ui.only ? ' on' : ''), onclick: () => { ui.only = ''; draw(); } }, 'الكل (' + rows.length + ')'),
+      h('button', { class: 'chip' + (ui.only === 'on' ? ' on' : ''), onclick: () => { ui.only = 'on'; draw(); } }, 'حساب شغال (' + on + ')'),
+      h('button', { class: 'chip' + (ui.only === 'off' ? ' on' : ''), onclick: () => { ui.only = 'off'; draw(); } }, 'حساب متعطّل (' + off + ')'));
+    const tbl = list.length
+      ? h('table', { class: 'tbl' },
+        h('thead', {}, h('tr', {}, ['كود الموظف', 'الاسم', 'اسم المستخدم', 'الدور', 'القسم', 'حالة الحساب', ''].map((x) => h('th', {}, x)))),
+        h('tbody', {}, list.map(tr1)))
+      : h('p', { class: 'muted' }, 'مفيش موظفين مطابقين للبحث.');
+    main.replaceChildren(head, chips, tbl);
+  };
+  draw();
+}
+
 async function pageCarrierEquip(main) {   // بند ١٤: عدادات معدات تأمين الحمولة عند الناقلين — المعدات بتاعة الناقل، إحنا بنسجلها ونتحقق منها بس
   let d;
   try { d = await api('carrier-equipment'); } catch (e) { main.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
