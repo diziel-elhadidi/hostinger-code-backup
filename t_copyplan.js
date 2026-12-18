@@ -17,7 +17,7 @@ for (const r of tRows) {
   map[r.id] = Number(info.lastInsertRowid); ins++; existing.add(key(r));
 }
 console.log("dev_plan test=", tRows.length, "inserted=", ins, "skipped=", skip, "prodNow=", P.prepare("SELECT COUNT(*) c FROM dev_plan").get().c);
-// ربط الإثباتات: أي إثبات plan_id بتاعه من التيست ومش موجود في برود -> نحوّله للـid الجديد
+// ربط الإثباتات: أي إثبات plan_id الخاص به من التيست وغير موجود في برود -> نحوّله إلى الـid الجديد
 const prodIds = new Set(P.prepare("SELECT id FROM dev_plan").all().map(r=>r.id));
 let relinked = 0;
 for (const pr of P.prepare("SELECT id, plan_id FROM dev_plan_proof").all()) {

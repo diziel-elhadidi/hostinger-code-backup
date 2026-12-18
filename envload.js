@@ -1,6 +1,6 @@
 'use strict';
 // تحميل nodejs/.env فوق متغيرات البيئة. على التيست القيمة في .env هي المرجع،
-// عشان نقل الأسرار من .htaccess يحصل من غير ما القيمة القديمة تغلبه.
+// لكي يتم نقل الأسرار من .htaccess دون أن تغلبه القيمة القديمة.
 const fs = require('node:fs'); const path = require('node:path');
 try {
   const p = path.join(__dirname, '.env');

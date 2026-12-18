@@ -12,7 +12,7 @@ async function route({ req, res, p, method, send, readBody }) {
   if (p[0] !== 'intake') return false;
   if (method !== 'POST') { send(res, 405, { error: 'POST بس' }); return true; }
   if (!keyOk(req)) { send(res, 401, { error: 'مفتاح الدخول (X-Intake-Key) غلط أو ناقص' }); return true; }
-  let b = {}; try { b = await readBody(req, 200000) || {}; } catch (e) { send(res, 400, { error: 'الجسم مش JSON صالح' }); return true; }
+  let b = {}; try { b = await readBody(req, 200000) || {}; } catch (e) { send(res, 400, { error: 'الجسم ليس JSON صالحًا' }); return true; }
   const text = String(b.text || '').trim().slice(0, 4000);
   if (!text) { send(res, 400, { error: 'text مطلوب' }); return true; }
   const msgId = b.telegram_message_id == null ? null : String(b.telegram_message_id).slice(0, 40);
@@ -29,7 +29,7 @@ async function route({ req, res, p, method, send, readBody }) {
     return true;
   }
   const EMP = String(t.assignee || '').trim();
-  if (!EMP) { send(res, 400, { error: 'assignee (كود الموظف المنفذ) مطلوب عشان المهمة تتفتح' }); return true; }
+  if (!EMP) { send(res, 400, { error: 'assignee (كود الموظف المنفذ) مطلوب لكي تُفتح المهمة' }); return true; }
   const emp = D.db.prepare('SELECT code FROM employees WHERE code=?').get(EMP);
   if (!emp) { send(res, 400, { error: 'كود الموظف غير موجود: ' + EMP }); return true; }
   const mx = D.db.prepare("SELECT COALESCE(MAX(CAST(SUBSTR(code,4) AS INTEGER)),0) c FROM tasks WHERE code LIKE 'TK-%'").get().c;

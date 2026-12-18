@@ -5,7 +5,7 @@
         كل مهمة: id, title, status, date, request, plan, steps[]
         (بيقبل كمان المفاتيح العربية: العنوان/الحالة/التاريخ/الطلب/الخطة/الخطوات)
    GET  /api/aihq/executive   (نفس التوكن أو جلسة موظف)  → { tasks, requests, counts, served_at }
-        requests = آخر صفوف dz_requests (طلبات محمد) عشان تظهر في الشاشة
+        requests = آخر صفوف dz_requests (طلبات محمد) لتظهر في الشاشة
    الجدول: dz_exec_tasks (id نصي، upsert بالمعرّف)
    ========================================================================== */
 const crypto = require('crypto');

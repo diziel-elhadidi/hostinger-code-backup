@@ -4,7 +4,7 @@
 //   DATA_DIR=…/test.diziel.app/ops-data DIZIEL_TEST=1 node docacl-migrate.js
 const D = require('./db');
 
-if (!/test/i.test(String(D.DATA_DIR || ''))) { console.error('STOP: مسار القاعدة مش تيست — ' + D.DATA_DIR); process.exit(3); }
+if (!/test/i.test(String(D.DATA_DIR || ''))) { console.error('STOP: مسار القاعدة ليس تيست — ' + D.DATA_DIR); process.exit(3); }
 if (process.env.DIZIEL_TEST !== '1') { console.error('STOP: لازم DIZIEL_TEST=1'); process.exit(3); }
 
 const SQL = `

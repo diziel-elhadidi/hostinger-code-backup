@@ -28,7 +28,7 @@
         if (!canWrite) say('عرض بس — إنشاء الأشخاص لمسؤولي النظام والموارد البشرية.', false);
         rowsEl.innerHTML = (d.rows || []).map(function (r) {
           return '<tr><td>' + esc(r.code) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.kind) + '</td><td>' + esc(r.nid_shown || '—') + '</td></tr>';
-        }).join('') || '<tr><td colspan="4" style="color:var(--mut)">مفيش أشخاص</td></tr>';
+        }).join('') || '<tr><td colspan="4" style="color:var(--mut)">لا أشخاص</td></tr>';
       })
       .catch(function (e) { rowsEl.innerHTML = '<tr><td colspan="4" style="color:var(--mut)">' + esc(e.message) + '</td></tr>'; });
   }

@@ -1,11 +1,11 @@
 'use strict';
 // سياسة أول دخول (قرار المالك — عبر Main، 2026-12-06): إيميل واحد بس مسموح له ياخد حساب مدير النظام/المالك من أول دخول.
-// أي إيميل تاني ماياخدش أدمن من أول دخول، ومفيش إيميل تاني يتضاف للقائمة غير بتعديل صريح للملف ده.
+// أي إيميل آخر لا يأخذ أدمن من أول دخول، ولا يُضاف إيميل آخر إلى القائمة إلا بتعديل صريح لهذا الملف.
 // الملف: <DATA_DIR>/login-policy.json — سطر لكل إيميل مسموح في bootstrap_emails.
 const fs = require('node:fs'), path = require('node:path');
 const D = require('./db');
 const FILE = path.join(D.DATA_DIR, 'login-policy.json');
-const DEFAULT = { bootstrap_emails: ['diziel.eg@gmail.com'], note: 'تعديل الملف ده = الموافقة الصريحة الوحيدة لإضافة إيميل. سطر واحد لكل إيميل في bootstrap_emails.', updated_at: null };
+const DEFAULT = { bootstrap_emails: ['diziel.eg@gmail.com'], note: 'تعديل هذا الملف = الموافقة الصريحة الوحيدة لإضافة إيميل. سطر واحد لكل إيميل في bootstrap_emails.', updated_at: null };
 function read() {
   try {
     const j = JSON.parse(fs.readFileSync(FILE, 'utf8'));

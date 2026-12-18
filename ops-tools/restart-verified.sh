@@ -1,5 +1,5 @@
 #!/bin/bash
-# 2026-12-13: ريستارت متحقق من startup.log — اللوج هو مصدر الحقيقة، مش حلقة مراقبة الـpid.
+# 2026-12-13: ريستارت متحقق من startup.log — اللوج هو مصدر الحقيقة، وليس حلقة مراقبة الـpid.
 # الاستخدام: restart-verified.sh <test|ops|dashboard> [--force "السبب"]
 set -u
 export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
@@ -43,7 +43,7 @@ T0E=$(date -u +%s)
 PID1=""; AT=""
 for i in $(seq 1 40); do
   sleep 1
-  curl -s -m 4 -o /dev/null "$URL" 2>/dev/null || true   # LiteSpeed بيولّد العملية عند أول طلب — لازم نطلب عشان الريستارت يحصل
+  curl -s -m 4 -o /dev/null "$URL" 2>/dev/null || true   # LiteSpeed يولّد العملية عند أول طلب — يجب أن نطلب لكي يحدث الريستارت
   N1=$(wc -l < "$LOG" 2>/dev/null || echo 0)
   if [ "$N1" -gt "$N0" ]; then
     LAST=$(tail -1 "$LOG")

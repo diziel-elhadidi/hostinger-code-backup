@@ -1,4 +1,4 @@
-/* demobanner.js — شريط وضع العرض + تحذيرات الأدمن. ملف مستقل، مش بيمس app.js */
+/* demobanner.js — شريط وضع العرض + تحذيرات الأدمن. ملف مستقل، لا يمس app.js */
 (function () {
   'use strict';
   var API = '/api/demo';
@@ -28,7 +28,7 @@
     var d = document.createElement('div');
     d.id = 'demo-bar';
     d.setAttribute('role', 'status');
-    d.innerHTML = '<span>وضع العرض — <b>دي بيانات تجريبية</b> مش حقيقية</span>';
+    d.innerHTML = '<span>وضع العرض — <b>هذه بيانات تجريبية</b> وليست حقيقية</span>';
     var b = document.createElement('button');
     b.textContent = 'إلغاء وضع العرض';
     b.onclick = function () { post('off'); };

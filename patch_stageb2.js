@@ -3,12 +3,12 @@
 const fs = require('fs');
 function rep(file, oldS, newS, what) {
   let s = fs.readFileSync(file, 'utf8');
-  if (s.split(oldS).length !== 2) { console.error('STOP: ' + what + ' مش موجود مرة واحدة'); process.exit(3); }
+  if (s.split(oldS).length !== 2) { console.error('STOP: ' + what + ' غير موجود مرة واحدة'); process.exit(3); }
   fs.writeFileSync(file, s.replace(oldS, newS));
   console.log('OK: ' + what);
 }
 rep('docacl.js',
-  `    return reply(501, { error: 'العارض المحمي لسه مش متفعّل (العلامة المائية في مرحلة تانية).', locked: true });`,
+  `    return reply(501, { error: 'العارض المحمي غير مفعّل بعد (العلامة المائية في مرحلة تانية).', locked: true });`,
   `    return sendMarked({ res, u, a, requestId: id, send, reply });`,
   'doc-view: ختم الصورة');
 rep('docacl.js',

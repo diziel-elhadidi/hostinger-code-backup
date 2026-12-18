@@ -74,7 +74,7 @@ function saveWeights(body, actor, bad) {
     if (!Number.isFinite(v) || v < 0 || v > 5) throw bad('الوزن لازم يكون رقم من 0 لـ 5');
     next[k] = Math.round(v * 10) / 10;
   }
-  if (!Object.keys(next).length) throw bad('مفيش أوزان في الطلب');
+  if (!Object.keys(next).length) throw bad('لا أوزان في الطلب');
   const now = new Date().toISOString();
   for (const [k, v] of Object.entries(next))
     D.db.prepare('UPDATE plan_weights SET w=?, updated_at=?, updated_by=? WHERE k=?').run(v, now, actor || 'unknown', k);
