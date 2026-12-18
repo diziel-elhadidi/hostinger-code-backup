@@ -27,6 +27,9 @@ function loadErrText() {
 }
 
 function loadWebCatalog() {
+  // المخرج مش مصدر: public/i18n-en.js بيتولّد من i18n/catalog.json،
+  // وقراءته كمصدر كانت بتخلي كل مفتاح عربيته اتغيرت يفضل جواه للأبد كنسخة ميتة.
+  return {};
   const src = fs.readFileSync(WEB_CAT_PATH, 'utf8');
   const win = {};
   // eslint-disable-next-line no-new-func
