@@ -103,6 +103,26 @@ fi
 STOPPAT="lsnode:.*dashboard.diziel.app"
 for p in $(ps -eo pid,args | grep "$STOPPAT" | grep -v grep | awk '{print $1}'); do kill -TERM "$p" 2>/dev/null || true; done
 log "WORKER_STOPPED"
+# 2026-12-18 (أمر main، بند 343): نسخة قاعدة قبل أي لمس — VACUUM INTO + تحقق + آخر 5 نسخ.
+BKDIR="$HOME/private-backups-diziel/db-pre-deploy"; mkdir -p "$BKDIR"
+DBF="$HOME/domains/dashboard.diziel.app/ops-data/app.db"
+BKF="$BKDIR/app-$(date -u +%Y%m%dT%H%M%SZ)-$SHORT.db"
+if [ -f "$DBF" ]; then
+  if DBF="$DBF" BKF="$BKF" $NODE -e 'const {DatabaseSync}=require("node:sqlite");const d=new DatabaseSync(process.env.DBF);d.exec("VACUUM INTO '"+process.env.BKF+"'");' 2>/dev/null; then
+    SZ=$(stat -c %s "$BKF" 2>/dev/null || echo 0)
+    IC=$(BKF="$BKF" $NODE -e 'const {DatabaseSync}=require("node:sqlite");const d=new DatabaseSync(process.env.BKF,{readOnly:true});console.log(d.prepare("PRAGMA integrity_check").get().integrity_check)' 2>/dev/null)
+    if [ "$SZ" -gt 0 ] && [ "$IC" = "ok" ]; then
+      log "BACKUP_OK $BKF size=$SZ integrity=ok"
+    else
+      log "BACKUP_FAILED size=$SZ integrity=$IC"; exit 1
+    fi
+  else
+    log "BACKUP_FAILED vacuum_into_failed"; exit 1
+  fi
+  ls -1t "$BKDIR"/app-*.db 2>/dev/null | tail -n +6 | while read -r old; do rm -f "$old"; done
+else
+  log "BACKUP_SKIP no_db_file $DBF"
+fi
 g checkout -f "$TARGET" -- . || { log "CHECKOUT_FAILED"; exit 1; }
 
 
@@ -112,6 +132,13 @@ if g ls-files 2>/dev/null | grep -q "^node_modules"; then
   exit 1
 fi
 
+# 2026-12-18 (أمر main): التبعيات مش جزء من الكوميت — بعد الـcheckout نتأكد إنها موجودة
+g rm -r --cached -q node_modules >/dev/null 2>&1 || true
+if [ ! -d "$LIVE/node_modules/@simplewebauthn" ]; then
+  mkdir -p "$LIVE/node_modules"
+  cp -an "$HOME/prod-artifacts/node_modules/." "$LIVE/node_modules/" 2>/dev/null || true
+  log "DEPS_RESTORED_FROM_ARTIFACTS"
+fi
 # 2026-12-18 (أمر main): بوابة تبعيات — كل حزمة بيتطلبها الكود لازم تكون منصّبة قبل الريسارت.
 DEPS_MISSING=$(cd "$LIVE" && $NODE -e '
 const fs=require("fs"),path=require("path");
