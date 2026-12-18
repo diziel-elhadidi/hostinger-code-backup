@@ -86,8 +86,8 @@ ok(r.km_source === 'request', 'لما الأماكن مش في الكتالوج:
 ok(String(r.reason).indexOf('معادلة التسعير') >= 0 && String(r.reason).indexOf('وقود') >= 0, 'سطر السبب فيه المعادلة والسولار');
 
 const ov = OA.overview();
-ok(ov.agents.length === 5, 'خمس وكلاء في الشاشة');
-ok(ov.agents.map((a) => a.key).join(',') === 'pricing,collect,movement,assign,followup', 'الترتيب: تسعير → تحصيل → حركة → إسناد → متابعة');
+ok(ov.agents.length === 6, 'ستة وكلاء في الشاشة');
+ok(ov.agents.map((a) => a.key).join(',') === 'pricing,collect,movement,assign,followup,eta', 'الترتيب: تسعير ثم تحصيل ثم حركة ثم إسناد ثم متابعة ثم توقع وصول');
 ok(ov.policy.auto_send === false && ov.policy.auto_money === false, 'السياسة معلنة: صفر إرسال وصفر قرار مالي');
 
 // ---------- 8) وكيل التحصيل: مسودة تذكير مكتوبة + سبب فيه الأعمار ----------
@@ -106,7 +106,7 @@ mem.exec('DROP TABLE IF EXISTS agent_runs');
 let boom = null, ov2 = null, ls2 = null;
 try { ov2 = OA.overview(); } catch (e) { boom = e; }
 ok(!boom, 'overview على قاعدة من غير جداول مايرميش');
-ok(ov2 && ov2.agents.length === 5, 'لسه بيرجع الخمس وكلاء');
+ok(ov2 && ov2.agents.length === 6, 'لسه بيرجع الستة وكلاء');
 ok(ov2 && ov2.agents.every((a) => a.pending === 0 && a.last_run === null), 'كله أصفار من غير ما يفترض بيانات');
 try { ls2 = OA.listSuggestions(null, 'pending', 10); } catch (e) { boom = e; }
 ok(!boom && Array.isArray(ls2) && ls2.length === 0, 'الاقتراحات على قاعدة من غير جدول = قايمة فاضية');
@@ -165,6 +165,12 @@ const dReply = OA.followDraft('no_reply', 'شركة النور', '5000 ج');
 ok(dReply.indexOf('5000') >= 0 && dReply.indexOf('عرض السعر') >= 0, 'مسودة العرض بلا رد فيها السعر');
 const fRun = OA.runAgent('followup');
 ok(fRun && 'error' in fRun, 'وكيل المتابعة بيرجع نتيجة فيها error (مش بيرمي)');
+
+// ---------- 15) توقع الوصول كمرحلة مستقلة ----------
+const clk = OA.cairoClock(Date.now() + 3600000);
+ok(/[0-9]{2}:[0-9]{2}/.test(clk), 'ساعة الوصول المتوقعة بصيغة وقت مفهومة');
+const etaRun = OA.runAgent('eta');
+ok(etaRun && 'error' in etaRun, 'وكيل توقع الوصول بيرجع نتيجة فيها error (مش بيرمي)');
 
 console.log(pass + ' ok, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
