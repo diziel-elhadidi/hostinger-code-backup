@@ -19,9 +19,9 @@ const ACC_LOCK_MS = 15 * 60e3;   // قفل 15 دقيقة
 
 function ensure(D) {
   D.db.exec("CREATE TABLE IF NOT EXISTS login_fails (ip TEXT NOT NULL, user TEXT NOT NULL, fails INTEGER NOT NULL DEFAULT 0, first_at INTEGER NOT NULL, last_at INTEGER NOT NULL, locked_until INTEGER, ever_ok INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(ip, user))");
-  try { D.db.exec('ALTER TABLE login_fails ADD COLUMN ever_ok INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
+  try { D.db.exec('ALTER TABLE login_fails ADD COLUMN ever_ok INTEGER NOT NULL DEFAULT 0'); } catch (e) { /* العمود موجود بالفعل - ترحيل متكرر */ }
   D.db.exec("CREATE TABLE IF NOT EXISTS login_acct (user TEXT PRIMARY KEY, fails INTEGER NOT NULL DEFAULT 0, first_at INTEGER NOT NULL, last_at INTEGER NOT NULL, locked_until INTEGER, last_ip TEXT, ips INTEGER NOT NULL DEFAULT 0)");
-  try { D.db.exec('ALTER TABLE login_acct ADD COLUMN ips INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
+  try { D.db.exec('ALTER TABLE login_acct ADD COLUMN ips INTEGER NOT NULL DEFAULT 0'); } catch (e) { /* العمود موجود بالفعل - ترحيل متكرر */ }
 }
 
 // 2026-12-18 (بند 476، تصحيح main): المالك مستثنى من القفل نهائيًا — يسجّل ويعدّي.
@@ -198,7 +198,7 @@ function noteFailDay(D, user, ip, ua, t) {
   const d = dayFails(D, user, t), fp = fpOf(ua, ip);
   const out = { total: d.total, fp: d.byFp[fp] || 0, sources: Object.keys(d.byFp).length, locked: '', alerted: false };
   const u = String(user || '').trim().toLowerCase().slice(0, 60);
-  const put = (k, n) => { try { D.db.prepare('INSERT INTO login_acct(ukey,fails,first_at,last_at,lock_until,ip,window_start) VALUES(?,?,?,?,?,?,?) ON CONFLICT(ukey) DO UPDATE SET lock_until=excluded.lock_until').run(k, n, t, t, t + DAY_LOCK_MS, String(ip || '').slice(0, 45), t); } catch (e) {} };
+  const put = (k, n) => { try { D.db.prepare('INSERT INTO login_acct(ukey,fails,first_at,last_at,lock_until,ip,window_start) VALUES(?,?,?,?,?,?,?) ON CONFLICT(ukey) DO UPDATE SET lock_until=excluded.lock_until').run(k, n, t, t, t + DAY_LOCK_MS, String(ip || '').slice(0, 45), t); } catch (e) { try { console.error('loginlock:put', String((e && e.message) || e).slice(0, 120)); } catch (_) {} } };
   if (out.fp >= DAY_FP_LOCK) { put(u + '|fp:' + fp, out.fp); try { D.audit('system', 'login_fail_fp_lock', 'users', u, { fp: fp, fails: out.fp, seconds: 900, ip: String(ip || '').slice(0, 45) }); } catch (e) {} out.locked = 'fingerprint'; }
   if (d.total >= DAY_ACC_LOCK) { put(u, d.total); try { D.audit('system', 'login_fail_acc_lock', 'users', u, { fails: d.total, seconds: 900, sources: out.sources }); } catch (e) {} out.locked = out.locked || 'account'; }
   if (d.total >= DAY_ALERT) {
