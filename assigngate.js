@@ -210,7 +210,9 @@ function check(code, opt) {
 function assertAssign(code, opt) {
   const r = check(code, opt);
   if (!r.ok) {
-    const e = new Error(r.message);
+    const _m = String(r.message || '').trim();
+    const _msg = /^مش مسموح إسناد/.test(_m) ? _m : ('مش مسموح إسناد نقلة — ' + (_m || 'سبب غير محدد'));
+    const e = new Error(_msg);
     e.status = 400; e.code = 'ASSIGN_GATE'; e.gate_code = 'ASSIGN_GATE';
     e.missing = r.missing; e.gate = r;
     throw e;
