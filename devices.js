@@ -39,6 +39,24 @@ function trimPending(userId, reserve) {
   for (const r of rows.slice(MAX_PENDING - (reserve || 0))) { D.db.prepare('DELETE FROM registered_devices WHERE user_id=? AND did=?').run(userId, r.did); D.db.prepare('DELETE FROM sessions WHERE user_id=? AND did=?').run(userId, r.did); dropped++; }
   return dropped;
 }
+const AGENT_UA = /HeadlessChrome|Playwright|Puppeteer|Selenium|CloudBrowser|Cloud Browser|Chrome-Lighthouse/i;
+const AGENT_LABEL = 'جهاز الوكيل — متصفح سحابي';
+// بند 350: كروم على أندرويد بوضع «سطح المكتب» بيبعت Linux في الـUA، فكان الاسم يطلع «لينكس».
+// تلميحات العميل (Sec-CH-UA-Platform/Mobile) بتحسم الحالة قبل تخمين الـUA.
+const hintOs = (h) => {
+  if (!h) return '';
+  const pl = String(h.platform || '').replace(/"/g, '').toLowerCase();
+  const mob = String(h.mobile || '').replace(/"/g, '') === '?1' || String(h.mobile || '') === '1';
+  if (pl === 'android') return 'أندرويد';
+  if (pl === 'ios' || pl === 'ipados') return 'آيفون/آيباد';
+  if (pl === 'windows') return 'ويندوز';
+  if (pl === 'macos') return 'ماك';
+  if (pl === 'linux') return mob ? 'أندرويد' : 'لينكس';
+  if (pl === 'chrome os') return 'كروم بوك';
+  return '';
+};
+const label = (ua, isAgent, hints) => { if (isAgent || AGENT_UA.test(String(ua || ''))) return AGENT_LABEL;   // بند 454: طلب دخول من وكيل (X-Actor: agent) بيتسمى بوضوح بدل تخمين OS/متصفح
+  ua = String(ua || ''); const os = hintOs(hints) || (/Android/i.test(ua) ? 'أندرويد' : /iPhone|iPad|iOS/i.test(ua) ? 'آيفون/آيباد' : /Windows/i.test(ua) ? 'ويندوز' : /Mac OS/i.test(ua) ? 'ماك' : /Linux/i.test(ua) ? 'لينكس' : 'جهاز'); const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : ''; return br ? `${os} - ${br}` : os; };
 function ownerGate(u, did, ua, ip, code, isAgent, hints) {   // null = مسموح · { action, ok:true } = مسموح مع تسجيل · { action, msg, notify } = مرفوض
   // بند 454: isAgent (من هيدر X-Actor: agent على طلب الدخول، نفس اتفاقية server.js:1605) بيفرض تسمية واضحة لجهاز الوكيل بدل تخمين OS/متصفح من الـUA
   if (process.env.DIZIEL_OWNER_DEVICES === '0') return null;
@@ -104,24 +122,6 @@ function regRevoke(userId, id, curDid) { const r = regFind(userId, id); if (!r |
 const sid = (tok) => crypto.createHash('sha256').update(String(tok)).digest('hex').slice(0, 16);
 const newDid = () => crypto.randomBytes(16).toString('hex');
 const validDid = (x) => /^[a-f0-9]{32}$/.test(String(x || ''));
-const AGENT_UA = /HeadlessChrome|Playwright|Puppeteer|Selenium|CloudBrowser|Cloud Browser|Chrome-Lighthouse/i;
-const AGENT_LABEL = 'جهاز الوكيل — متصفح سحابي';
-// بند 350: كروم على أندرويد بوضع «سطح المكتب» بيبعت Linux في الـUA، فكان الاسم يطلع «لينكس».
-// تلميحات العميل (Sec-CH-UA-Platform/Mobile) بتحسم الحالة قبل تخمين الـUA.
-const hintOs = (h) => {
-  if (!h) return '';
-  const pl = String(h.platform || '').replace(/"/g, '').toLowerCase();
-  const mob = String(h.mobile || '').replace(/"/g, '') === '?1' || String(h.mobile || '') === '1';
-  if (pl === 'android') return 'أندرويد';
-  if (pl === 'ios' || pl === 'ipados') return 'آيفون/آيباد';
-  if (pl === 'windows') return 'ويندوز';
-  if (pl === 'macos') return 'ماك';
-  if (pl === 'linux') return mob ? 'أندرويد' : 'لينكس';
-  if (pl === 'chrome os') return 'كروم بوك';
-  return '';
-};
-const label = (ua, isAgent, hints) => { if (isAgent || AGENT_UA.test(String(ua || ''))) return AGENT_LABEL;   // بند 454: طلب دخول من وكيل (X-Actor: agent) بيتسمى بوضوح بدل تخمين OS/متصفح
-  ua = String(ua || ''); const os = hintOs(hints) || (/Android/i.test(ua) ? 'أندرويد' : /iPhone|iPad|iOS/i.test(ua) ? 'آيفون/آيباد' : /Windows/i.test(ua) ? 'ويندوز' : /Mac OS/i.test(ua) ? 'ماك' : /Linux/i.test(ua) ? 'لينكس' : 'جهاز'); const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : ''; return br ? `${os} - ${br}` : os; };
 const isBlocked = (userId, did) => !!did && !!D.db.prepare('SELECT 1 FROM blocked_devices WHERE user_id=? AND did=?').get(userId, did);
 function otherAccount(userId, did) {   // p54h20 (قرار مؤقت 51764987): لما إعداد device_single_account يتفعل بعد التجربة، الجهاز يتقيد بحساب واحد — صاحب أقدم جلسة نشطة هو المرتبط، وغيره يترفض (من غير ما الحسابان يقفلوا بعض)
   if (!did) return null;

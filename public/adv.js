@@ -1,3 +1,6 @@
+
+/* بند «النهاردة» (١٨ ديسمبر ٢٠٢٦): يوم القاهرة في الواجهة بدل UTC */
+if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function (when) { var d = when ? new Date(when) : new Date(); try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); } catch (e) { return new Date(d.getTime() + 2 * 3600e3).toISOString().slice(0, 10); } };
 // شاشات الإدارة المتقدمة (28 نوفمبر): رحلات خارجية، تغيير الوكلاء، مصفوفة الصلاحيات، النصوص القانونية، والتقارير.
 // بتتحمّل قبل app.js وبتستخدم دواله (h, api, S, modal, toast, fail...) وقت التشغيل بس.
 var ADV = {};
