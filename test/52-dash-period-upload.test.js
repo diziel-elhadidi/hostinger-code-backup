@@ -28,7 +28,7 @@ ok(/localStorage\.setItem\(pk, JSON\.stringify\(x\)\)/.test(APP), 'الاختي�
 for (const f of ['revenue_recognized', 'revenue_deferred', 'costs', 'net_profit', 'trips', 'new_leads']) {
   ok(APP.indexOf('P.' + f) > 0, 'أرقام الفترة: ' + f);
 }
-ok(APP.indexOf('مش بتتغير بالفترة') > 0, 'الأرصدة اللحظية مكتوب صراحة إنها مش بتتغير بالفترة');
+ok(APP.indexOf('لا تتغير بالفترة') > 0, 'الأرصدة اللحظية مكتوب صراحة إنها لا تتغير بالفترة');   // 2026-12-19: النص اتحوّل لفصحى في دفعة fix/en-revert — التيست بيقفل على الحرف، والمعنى واحد
 
 // ---------- PH-02-F09: إلغاء الرفع وتقدمه ----------
 ok(/x\.upload\.onprogress = \(e\) => \{ if \(e\.lengthComputable\)/.test(APP), 'نسبة الرفع جاية من الحدث الحقيقي (lengthComputable)');
