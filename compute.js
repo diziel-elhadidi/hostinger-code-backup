@@ -714,6 +714,37 @@ function alerts(u, Rv) {
   if (fin) for (const p of R.parties) { if (!p.type.startsWith('عميل') || !mineSales(p)) continue;
     for (const x of (p._cur ? p._cur.values() : [])) if (x.overdue > 0) add(`ovd:${p.code}:${x.cur}:${month}`, 'المستحقات', 'bad', `مستحقات متأخرة على ${p.name} (${x.cur})`, `المتأخر ${x.overdue.toLocaleString('en-US')} من رصيد ${x.balance.toLocaleString('en-US')} ${x.cur}`, '#/party/' + p.code, { phone: p.phone, name: p.name });   // إنذار التأخير سطر لكل عملة — مفيش رقم مجمّع (قرار المالك عبر Main ٢١:٢٦)
     if (p.credit_status === 'تجاوز الحد') add(`crd:${p.code}:${month}`, 'المستحقات', 'bad', `تجاوز حد الائتمان: ${p.name}`, `الرصيد ${p.balance.toLocaleString('en-US')} والحد ${N(p.credit_limit).toLocaleString('en-US')} جنيه`, '#/party/' + p.code); }
+  // 2026-12-18 (بند ٣٦٠): دورة بيع ٢١ يوم — المرحلة المتوقعة بتتحدد من عمر العميل المحتمل،
+  // وأي عميل متأخر عن مرحلته بيطلع تنبيه لصاحبه وللمبيعات. المراحل من lead_stages (meta.js:30).
+  const STAGE_RANK = { 'جديدة': 0, 'تم التواصل': 1, 'اجتماع ومعاينة': 2, 'تم إرسال العرض': 3, 'قيد التفاوض': 4, 'تم الفوز': 5, 'مفقودة': 9 };
+  if (['sales', 'sales_mgr', 'admin', 'executive'].includes(u.role)) for (const l of R.leads || []) {
+    const st = String(l.stage || ''); if (st === 'مفقودة' || st === 'تم الفوز') continue;
+    if (u.role === 'sales' && !mineSales(l)) continue;
+    const born = String(l.created_at || l.date || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(born)) continue;
+    const age = dayDiff(today, born); if (!(age >= 1)) continue;   // يوم الإضافة نفسه مش متأخر — الزيارة مستحقة يوم ١
+    const want = age <= 3 ? 1 : age <= 7 ? 3 : 4;   // يوم ١ زيارة · يوم ٣ عرض · يوم ٧ تنفيذ · يوم ١٤ مراجعة · يوم ٢١ عقد
+    const have = STAGE_RANK[st]; if (have == null || have >= want) continue;
+    const wantName = Object.keys(STAGE_RANK).find((k) => STAGE_RANK[k] === want) || '';
+    add('cyc:' + l.code, 'دورة البيع', 'warn', `دورة بيع متأخرة: ${l.name} يوم ${age} من ٢١`, `المرحلة ${st} — المفروض ${wantName} (خطوة يوم ${want === 1 ? 1 : want === 3 ? 3 : 7} من الدورة)`, '#/leads/' + l.code, { phone: l.phone, name: l.name });
+  }
+  // 2026-12-18 (بند ٣٥٥): تقرير المالك — صفحة واحدة كل أحد: أرقام الأسبوع كلها في تنبيه واحد.
+  if (['admin', 'executive'].includes(u.role) && new Date(today + 'T00:00:00Z').getUTCDay() === 0) {
+    const from = addDays(today, -6); const wk = (d) => { const x = String(d || '').slice(0, 10); return x >= from && x <= today; };
+    const del = R.operations.filter((o) => wk(o.delivery_date)).length;
+    const col = (R.ledger || []).filter((l) => l.type === 'تحصيل من عميل' && !l._void && String(l.void || '') !== 'نعم' && wk(l.date) && (l.cur || BASE) === BASE).reduce((s, l) => s + N(l.payment), 0);
+    const exp = (R.expenses || []).filter((x) => x.status === 'معتمد' && wk(x.decided_at || x.date)).reduce((s, x) => s + N(x.amount), 0);
+    const late = R.parties.reduce((s, p) => s + [...(p._cur ? p._cur.values() : [])].filter((x) => x.overdue > 0).length, 0);
+    add('owner:' + today, 'تقرير الأسبوع', 'info', `تقرير الأسبوع: ${del} نقلة اتسلمت`, `تحصيل ${col.toLocaleString('en-US')} ج · مصروف معتمد ${exp.toLocaleString('en-US')} ج · ${late} رصيد متأخر — الفترة ${from} ← ${today}`, '#/dashboard');
+  }
+  // 2026-12-18 (بند ٣٧٠ — قرار الأب: «مقفولة» = النقلة مقفلة مالياً): العهدة تتقفل في نفس يوم التسليم.
+  // أي نقلة «تم التسليم» عدّى على تسليمها ٤٨ ساعة، وفيها عهدة معتمدة (مش ملغاة ومش مستنية اعتماد)،
+  // والنقلة لسه مش «مقفلة مالياً» = عهدة مفتوحة → تصعيد لمدير التشغيل والمالية.
+  if (mgr || ['operations', 'ops_mgr'].includes(u.role) || M.FINANCE.includes(u.role)) for (const o of R.operations) {
+    if (o.status !== 'تم التسليم' || !o.delivery_date) continue;
+    const open = dayDiff(today, o.delivery_date) - 2; if (open <= 0) continue;
+    const cu = N(o.c_custody) + N(o.s_custody); if (!(cu > 0)) continue;
+    add('cuopen:' + o.code, 'العهد', 'bad', `عهدة مفتوحة: النقلة ${o.code} اتسلمت من ${open} يوم والعهدة لسه مفتوحة`, `إجمالي العهدة ${cu.toLocaleString('en-US')} — التسليم ${o.delivery_date} · المفروض تتقفل في يوم التسليم`, '#/operations/' + o.code);
+  }
   // 2026-12-18 (بند ٣٧٦): فاتورة لكل نقلة في ٤٨ ساعة من التسليم — تنبيه للمالية على النقلات المسلّمة
   // اللي عدّى عليها يومين من غير فاتورة صادرة (invoices.op_code، ومش ملغاة ومش تيست).
   if (M.FINANCE.includes(u.role)) {
