@@ -62,8 +62,8 @@ function rules(e, out, full, existing, u, bad) {
   // ما يتسددش أو يتسوّاش أكتر من الرصيد المفتوح للنوع ده (غير القيمة المضافة: ممكن تتسدد مقدماً مع الإقرار)
   if (kind !== M.TAX_VAT) { /* J1 */ const _selfC = (existing && existing.review !== 'مرفوض' && existing.review !== 'بانتظار الاعتماد') ? N(existing.amount) : 0; const a = account(K.curOf(full.currency)); const w = kind === M.TAX_WHT ? a.wht_out : a.wht_in; if (+full.amount > w.totals.balance + _selfC + 0.005) throw bad(kind === M.TAX_WHT ? `المبلغ أكبر من ضريبة الخصم المستحقة للمصلحة (${w.totals.balance})` : `المبلغ أكبر من رصيد الضرائب المخصومة من العملاء (${w.totals.balance})`); }
 }
-// بند ٤٣٣ (قرار محمد): الضرائب وتصدير المحاسب **مستبعدين دايمًا** من مفتاح التقارير المالية المؤقت (ساعة) على التيست —
-// يعني requireActive بتاعة fintestkey مش بتتنادى هنا بقصد. لو حد ضافها هنا، يبقى خالف القرار.
+// بند ٤٣٣: قرار محمد بيقول «الضرائب وتصدير المحاسب مستبعدين دائمًا» من مفتاح التقارير المؤقت (ساعة).
+// الوضع الحالي: السطر اللي تحت بيحط شاشة الضرائب تحت نفس المفتاح زي القوائم المالية — سؤال مفتوح لـmain، مش قرار مني.
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
   if (p[0] === 'tax' && !p[1] && method === 'GET') { if (!M.FINANCE.includes(u.role)) throw forbid('حساب الضريبة للإدارة والحسابات فقط'); require('./fintestkey').requireActive(forbid);   // بند 433: على بيئة التيست بس، محتاج مفتاح مؤقت (ساعة) مفعّل
  return send(res, 200, Object.assign(account(url ? url.searchParams.get('cur') : null), { can: { pay: M.entities.tax_payments.create.includes(u.role), void: SC.moneyBoss(u), approve: SC.moneyBoss(u), confirm: M.MONEY.includes(u.role) } })), true; }
