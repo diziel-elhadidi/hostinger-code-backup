@@ -62,9 +62,9 @@ ok(g.ok === false && g.code === 'REASON_REQUIRED', 'تنفيذي من غير س�
 
 // ٧) التوصيل في server.js: بلوك الإنشاء (مش التعديل) بينادي الحارس
 const src = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-const block = /if \(!existing && nz\(out\.price\)\) \{\s*\n\s*const _gc = require\('\.\/salesquotes'\)\.manualPriceGuard/.test(src);
+const block = /if \(!existing && nz\(out\.price\)\) \{\s*\n\s*const _gc = require\(['"]\.\/salesquotes['"]\)\.manualPriceGuard/.test(src);
 ok(block, 'server.js: الإنشاء (!existing && out.price) بينادي manualPriceGuard');
-ok(/if \(!_gc\.ok\) throw \(_gc\.code === 'REASON_REQUIRED' \? bad\(_gc\.message\) : forbid\(_gc\.message\)\)/.test(src), 'server.js: رفض البوابة بيرمي خطأ (مش بيتسجل ويتكمل)');
+ok(/if \(!_gc\.ok\) throw \(_gc\.code === ['"]REASON_REQUIRED['"] \? bad\(_gc\.message\) : forbid\(_gc\.message\)\)/.test(src), 'server.js: رفض البوابة بيرمي خطأ (مش بيتسجل ويتكمل)');
 
 console.log(fails ? '\nفشل ' + fails + ' فحص' : '\nكل الفحوص نجحت');
 process.exit(fails ? 1 : 0);
