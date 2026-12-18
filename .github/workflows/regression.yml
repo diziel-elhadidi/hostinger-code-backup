@@ -26,11 +26,17 @@ jobs:
       - name: بوابة قيم المنطق
         run: node scripts/i18n-logic-values.js
 
+      - name: تيست حارس البيئة (استثناء الـCI)
+        run: node test/envguard-ci.test.js
+
       - name: سويب الانحدار على قاعدة مزروعة
+        env:
+          DZ_ENVGUARD_CI: '1'
+          NODE_ENV: test
         run: |
           DD="$RUNNER_TEMP/restore-drill-ci"
           mkdir -p "$DD"
           : > "$DD/.drill"
           : > "$DD/app.db"
           echo "DATA_DIR=$DD"
-          DATA_DIR="$DD" NODE_ENV=test node test/regression/sweep.js
+          DATA_DIR="$DD" node test/regression/sweep.js
