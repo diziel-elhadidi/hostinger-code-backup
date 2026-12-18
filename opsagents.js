@@ -246,7 +246,7 @@ module.exports = { AGENTS, DEFAULTS, ensure, isOn, setOn, runAgent, decide, over
 
 // ---------------------------------------------------------------- الـAPI
 async function route(ctx) {
-  const { p, method, url, send, readBody, bad, forbid, nf, u } = ctx;
+  const { req, res, p, method, url, send, readBody, bad, forbid, nf, u } = ctx;
   const M = require('./meta');
   const eO = M.entities.offers, eOp = M.entities.operations;
   const canRead = !!(u && ((eO && eO.read.includes(u.role)) || (eOp && eOp.read.includes(u.role))));
