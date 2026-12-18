@@ -1397,9 +1397,9 @@ async function route(ctx) {
           if (tl == null || tg == null) throw bad('حدد نقطة التسليم على الخريطة — إجبارية.');
           b.from_lat = fl; b.from_lng = fg; b.to_lat = tl; b.to_lng = tg;
           try { const rk = await require('./geo').roadKm(fl, fg, tl, tg); if (rk) { b.distance_km = rk.km; b.distance_kind = rk.kind; } } catch (e) {}   // 2026-12-07: مسافة الطريق بتتسجل على الطلب
-          // وصف العربية (truck_desc) اتنقل للمرحلة 2 (تليجرام 67324154 + 67327543): هنا اختياري ولو اتبعت بيتراجع طوله بس
+          // وصف الشاحنة (truck_desc) اتنقل للمرحلة 2 (تليجرام 67324154 + 67327543): هنا اختياري ولو اتبعت بيتراجع طوله بس
           const td = String(b.truck_desc || '').trim();
-          if (td.length > 160) throw bad('وصف العربية طويل (أقصى 160 حرف).');   // 2026-12-07: بقى فيه تفاصيل نوع النقل جواه
+          if (td.length > 160) throw bad('وصف الشاحنة طويل (أقصى 160 حرف).');   // 2026-12-07: بقى فيه تفاصيل نوع النقل جواه
           b.truck_desc = td || null;
           { const tq = String(b.temp_req || '').trim(); b.temp_req = tq ? tq.slice(0, 40) : null;
             const tn = Number(b.trailer_len); b.trailer_len = Number.isFinite(tn) && tn > 0 && tn < 40 ? tn : null; }
@@ -1809,7 +1809,7 @@ async function route(ctx) {
         D.tx(() => { D.db.prepare('UPDATE trucks SET expense_cap=?, updated_at=?, updated_by=? WHERE code=?').run(valC, D.now(), u.username, tk.code); D.audit(u.username, 'truck_expense_cap', 'trucks', tk.code, { cap: valC, old: oldC }); });
         D.bump(); return send(res, 200, { ok: true, truck: tk.code, cap: valC }), true;
       }
-      if (p[1] === 'trucks' && p[2] && p[3] === 'expenses' && (kind === 'supplier' || kind === 'owner')) {   // مصروف/صيانة على العربية من البوابة (2026-12-08)
+      if (p[1] === 'trucks' && p[2] && p[3] === 'expenses' && (kind === 'supplier' || kind === 'owner')) {   // مصروف/صيانة على الشاحنة من البوابة (2026-12-08)
         if (kind === 'supplier' && !x.perms.fleet) throw forbid('تسجيل مصروفات العربيات محتاج صلاحية الأسطول.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineT = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);

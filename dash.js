@@ -149,7 +149,7 @@ async function route(ctx) {
             .run(...sets.map((k) => patch[k]), nowIso(), code);
         });
       } catch (e) {
-        if (/CHECK|constraint/i.test(String(e && e.message))) throw new H(400, 'التغيير اترفض: الحالة «خلص» محتاجة مراجعة كاملة');
+        if (/CHECK|constraint/i.test(String(e && e.message))) throw new H(400, 'التغيير اترفض: الحالة «خلص» تحتاج مراجعة كاملة');
         throw e;
       }
       try { const AL = require('./actionlog'); const before = {}; sets.forEach((k) => { before[k] = cur[k]; });

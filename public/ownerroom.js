@@ -16,7 +16,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
    ownerroom.js (واجهة) — ثلاث شاشات للمالك جوه تطبيق الستاف:
      #/myroom   «غرفتي»       — مساحة خاصة: رفع/تحميل/مجلدات/وسوم/ملاحظات/بحث
      #/team     «مهام الفريق» — كل مهام الأدوار + تعليق وطلب تحديث
-     #/instinct «الوكيل»      — الشغل الجاري وآخر ما خلص واللي مستني قرارك
+     #/instinct «الوكيل»      — الشغل الجاري وآخر ما خلص واللي بانتظار قرارك
    البيانات: /api/room و /api/team و /api/instinct (السيرفر بيرفض أي حساب
    غير المالك بـ403، فالواجهة ليست خط الدفاع الأول).
    ========================================================================== */
@@ -532,7 +532,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     function render(d) {
       kpis.replaceChildren(
         el('span', 'or-kpi', [el('b', '', String((d.counts || {}).working || 0)), 'شغال عليه']),
-        el('span', 'or-kpi', [el('b', '', String((d.counts || {}).waiting || 0)), 'مستني قرارك']),
+        el('span', 'or-kpi', [el('b', '', String((d.counts || {}).waiting || 0)), 'بانتظار قرارك']),
         el('span', 'or-kpi', [el('b', '', String((d.counts || {}).done || 0)), 'خلص'])
       );
       var bar = el('div', 'or-bar');
@@ -558,7 +558,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       };
       bar.append(sendBtn, reqBtn, prog, pick);
       body.replaceChildren(bar,
-        section('مستني قرارك', d.waiting, 'لا شيء ينتظر قرارك.'),
+        section('بانتظار قرارك', d.waiting, 'لا شيء ينتظر قرارك.'),
         section('جارٍ العمل عليه الآن', d.working, 'لا عمل جارٍ مسجل.'),
         section('طلبات لم يُعمل عليها بعد', d.fresh, 'لا طلبات جديدة.'),
         section('آخر ما خلص', d.done, 'لا طلبات مقفولة في السجل حتى الآن. وآخر حركة على النظام أدناه.')

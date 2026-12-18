@@ -8,7 +8,7 @@ const D = require('./db');
 const LABELS = {
   no_doc: { ar: 'لا يوجد مستند', en: 'No document' },
   doc_unreadable: { ar: 'مستند موجود والبيانات ناقصة', en: 'Document present, data incomplete' },
-  doc_expired: { ar: 'محتاجة مراجعة', en: 'Needs review' },
+  doc_expired: { ar: 'تحتاج مراجعة', en: 'Needs review' },
   doc_ok: { ar: 'المستند والبيانات مكتملة', en: 'Document and data complete' }
 };
 
@@ -48,7 +48,7 @@ function missingFields(t) {
 
 // تاريخ انتهاء الرخصة: الفارغ ليس «منتهية» — الفارغ مجهول. والتاريخ الذي مضى = منتهية.
 // 2026-12-15 (قرار main): هذا التاريخ «آخر تاريخ معروف» لا حالة اليوم — المصدر قد يكون قديمًا.
-// الحالة الداخلية اسمها doc_expired زي ما هي، والمعروض للناس «محتاجة مراجعة».
+// الحالة الداخلية اسمها doc_expired زي ما هي، والمعروض للناس «تحتاج مراجعة».
 function expiryOf(t) {
   const v = String((t && (t.head_exp || t.insurance_exp)) || '').trim();
   if (!v) return { date: null, days: null, expired: false, source: null, label: null };
@@ -57,7 +57,7 @@ function expiryOf(t) {
   const days = Math.floor((Date.now() - d.getTime()) / 86400000);
   const src = String((t && t.head_exp_source) || '').trim() || null;
   const mon = v.slice(5, 7).replace(/^0/, '');
-  const label = days > 0 ? 'آخر تاريخ معروف: ' + v.slice(0, 10) + (src ? ' · المصدر ' + src : '') + ' · محتاجة مراجعة' : 'سارية حسب آخر تاريخ معروف: ' + v.slice(0, 10);
+  const label = days > 0 ? 'آخر تاريخ معروف: ' + v.slice(0, 10) + (src ? ' · المصدر ' + src : '') + ' · تحتاج مراجعة' : 'سارية حسب آخر تاريخ معروف: ' + v.slice(0, 10);
   return { date: v.slice(0, 10), days: days, expired: days > 0, source: src, label: label, month: mon };
 }
 

@@ -201,7 +201,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     return send(res, 200, { ok: true, row: row(r.code) }), true;
   }
 
-  // ---- الإغلاق بإخطار إجباري: التاريخ + السبب + مين أخطر ----
+  // ---- الإغلاق بإخطار إجباري: التاريخ + السبب + مَن أخطر ----
   if (method === 'POST' && code && p[2] === 'close') {
     need(); const r = row(code); if (!r) throw nf('العقد غير موجود');
     if (r.status === CLOSED) throw bad('العقد مقفول بإخطار بالفعل بتاريخ ' + (r.notice_date || '') + '.');
@@ -210,7 +210,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const miss = [];
     if (!isDate(nd)) miss.push('تاريخ الإخطار notice_date (YYYY-MM-DD)');
     if (!nr) miss.push('سبب الإخطار notice_reason');
-    if (!nb) miss.push('مين أخطر notice_by');
+    if (!nb) miss.push('مَن أخطر notice_by');
     if (miss.length) throw bad('مينفعش يتقفل العقد من غير إخطار مسجل. الناقص: ' + miss.join(' · ') + '. ابعتهم مع بعض على POST /api/open-contracts/' + r.code + '/close.');
     const now = new Date().toISOString();
     D.db.prepare("UPDATE open_contracts SET status=?,notice_date=?,notice_reason=?,notice_by=?,closed_at=?,updated_at=?,updated_by=? WHERE id=?")
