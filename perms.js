@@ -187,5 +187,21 @@ function seedDepts() {
   D.bump();
   return n;
 }
+
+// 2026-12-18 (قرار main، بند 253/254/255/256/258): شاشات الأدوار الأربعة الجديدة + حدودها.
+// بيانات + دالة بس — مفيش تغيير على صلاحيات أي دور موجود، ومفيش منح تلقائي لحد.
+const ROLE_SCREENS = {
+  followup: { title: 'مسؤول المتابعة', screens: ['followups', 'clients', 'leads'], money: false, amounts: false, accounts: false, pii: false },
+  reports:  { title: 'مسؤول التقارير', screens: ['reports', 'tasks', 'operations'], money: false, amounts: false, accounts: false, pii: false },
+  office:   { title: 'مساعدة المكتب', screens: ['tasks', 'docs', 'notes'], money: false, amounts: false, accounts: false, pii: false },
+  infosec:  { title: 'مديرة أمن المعلومات', screens: ['audit', 'sessions', 'devices', 'security'], money: false, amounts: false, accounts: true, pii: false },
+};
+function roleScreens(role) { return (ROLE_SCREENS[String(role || '')] || { screens: [] }).screens.slice(); }
+function roleLimits(role) {
+  const d = ROLE_SCREENS[String(role || '')];
+  if (!d) return null;
+  return { money: !!d.money, amounts: !!d.amounts, accounts: !!d.accounts, pii: !!d.pii };
+}
+
 function depts() { ensureDept(); return D.db.prepare('SELECT key,label,parent,active FROM dept ORDER BY rowid').all(); }
-module.exports = { can, grant, revoke, list, ensure, isOwner, unregistered, seedOwner, ACTIONS, route, seedDepts, depts };
+module.exports = { can, grant, revoke, list, ensure, isOwner, unregistered, seedOwner, ACTIONS, route, seedDepts, depts, ROLE_SCREENS, roleScreens, roleLimits };
