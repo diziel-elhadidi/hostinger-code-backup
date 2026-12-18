@@ -325,6 +325,22 @@ const SCHEMA_VER = '2026-12-18-truck-maint-carrier-equip-restoredrill';   // 4 �
   } catch (e) { console.error('pre-upgrade backup failed:', e.message); }
 })();
 migrate();
+// 2026-12-18 (بند ثغرة التدقيق): بصمة سلامة عند الإقلاع — بعد migrate وقبل أي كتابة تانية.
+// تقريري مش حاجز: لو فشل بنسجّل في اللوج والإقلاع بيكمل.
+try {
+  const _bfPath = path.join(__dirname, 'ops', 'bootfp.js');
+  if (fs.existsSync(_bfPath)) {
+    require('node:child_process').execFile(process.execPath, [_bfPath], {
+      env: Object.assign({}, process.env, {
+        BOOTFP_DB: path.join(DATA_DIR, 'app.db'),
+        BOOTFP_KEY: (process.env.BOOTFP_KEY || path.basename(path.dirname(DATA_DIR)))
+      }), timeout: 20000
+    }, (_e, _out, _err) => {
+      const _s = String(_out || '').trim(); if (_s) console.log('[bootfp] ' + _s);
+      if (_e) console.error('[bootfp] fail ' + _e.message + ' ' + String(_err || '').trim());
+    });
+  }
+} catch (e) { console.error('[bootfp] wire fail ' + e.message); }
 // حجوزات النقل الدولي اللي اتسجلت قبل خانة الوسم: تاخد وسم (نقل دولي)
 try { db.prepare("UPDATE leads SET tag='نقل دولي' WHERE source='الموقع' AND (tag IS NULL OR tag='') AND notes LIKE 'طلب نقل دولي من الموقع%'").run(); }catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:329' }); }
 // أسماء مراحل الفرص اتغيّرت لأسماء رسمية (28 أكتوبر): الفرص القديمة والقايمة المحفوظة في الإعدادات (لو اتعدّلت) بتاخد الأسماء الجديدة
