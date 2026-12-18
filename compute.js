@@ -714,6 +714,19 @@ function alerts(u, Rv) {
   if (fin) for (const p of R.parties) { if (!p.type.startsWith('عميل') || !mineSales(p)) continue;
     for (const x of (p._cur ? p._cur.values() : [])) if (x.overdue > 0) add(`ovd:${p.code}:${x.cur}:${month}`, 'المستحقات', 'bad', `مستحقات متأخرة على ${p.name} (${x.cur})`, `المتأخر ${x.overdue.toLocaleString('en-US')} من رصيد ${x.balance.toLocaleString('en-US')} ${x.cur}`, '#/party/' + p.code, { phone: p.phone, name: p.name });   // إنذار التأخير سطر لكل عملة — مفيش رقم مجمّع (قرار المالك عبر Main ٢١:٢٦)
     if (p.credit_status === 'تجاوز الحد') add(`crd:${p.code}:${month}`, 'المستحقات', 'bad', `تجاوز حد الائتمان: ${p.name}`, `الرصيد ${p.balance.toLocaleString('en-US')} والحد ${N(p.credit_limit).toLocaleString('en-US')} جنيه`, '#/party/' + p.code); }
+  // 2026-12-18 (بند ٣٧٦): فاتورة لكل نقلة في ٤٨ ساعة من التسليم — تنبيه للمالية على النقلات المسلّمة
+  // اللي عدّى عليها يومين من غير فاتورة صادرة (invoices.op_code، ومش ملغاة ومش تيست).
+  if (M.FINANCE.includes(u.role)) {
+    const invSet = (() => { try { return new Set(D.db.prepare("SELECT DISTINCT op_code FROM invoices WHERE op_code IS NOT NULL AND COALESCE(status,'')<>'ملغاة' AND COALESCE(is_test,0)=0").all().map((r) => r.op_code)); } catch (e) { return new Set(); } })();
+    for (const o of R.operations) {
+      if (!['تم التسليم', 'مقفلة مالياً'].includes(o.status)) continue;
+      if (!o.delivery_date) continue;
+      const late = dayDiff(today, o.delivery_date) - 2;   // ٤٨ ساعة = يومين بعد تاريخ التسليم
+      if (late <= 0) continue;
+      if (invSet.has(o.code)) continue;
+      add('inv48:' + o.code, 'الفواتير', 'bad', `فاتورة متأخرة: النقلة ${o.code} اتسلمت من ${late} يوم ومفيش فاتورة`, `${o.client_name || ''} — التسليم ${o.delivery_date} · المطلوب فاتورة خلال ٤٨ ساعة من التسليم`, '#/operations/' + o.code);
+    }
+  }
   if (M.FINANCE.includes(u.role)) for (const p of R.parties) { if (p.type.startsWith('عميل') || !p._cur) continue; for (const x of p._cur.values()) if (x.overdue > 0) add(`pay:${p.code}:${x.cur}:${month}`, 'المستحقات', 'warn', `مستحق متأخر للطرف ${p.name} (${x.cur})`, `المتأخر ${x.overdue.toLocaleString('en-US')} ${x.cur}`, '#/party/' + p.code); }
   for (const t of R.tasks) {
     const mine = u.employee && t.assignee === u.employee, owner = t.created_by === u.username;
