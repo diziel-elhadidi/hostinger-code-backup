@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 12255,
+   "ui": 12796,
    "enum": 1
   },
   "counts": {
-   "total": 14417,
+   "total": 14958,
    "error": 2090,
-   "ui": 12214,
+   "ui": 12755,
    "enum": 113
   }
  },
@@ -72324,6 +72324,2711 @@
   "ui.12254": {
    "ar": "التزام",
    "en": "Obligation",
+   "src": "ui"
+  },
+  "ui.12255": {
+   "ar": "دقيقة",
+   "en": "minute",
+   "src": "ui"
+  },
+  "ui.12256": {
+   "ar": "بدون موظف",
+   "en": "without an employee",
+   "src": "ui"
+  },
+  "ui.12257": {
+   "ar": "إخفاء",
+   "en": "Hide",
+   "src": "ui"
+  },
+  "ui.12258": {
+   "ar": "موقع الحادث",
+   "en": "Incident location",
+   "src": "ui"
+  },
+  "ui.12259": {
+   "ar": "متبقٍ لديك",
+   "en": "You have left",
+   "src": "ui"
+  },
+  "ui.12260": {
+   "ar": "خطوة",
+   "en": "step",
+   "src": "ui"
+  },
+  "ui.12261": {
+   "ar": "(وكيل)",
+   "en": "(agent)",
+   "src": "ui"
+  },
+  "ui.12262": {
+   "ar": "نزاع مفتوح",
+   "en": "Open dispute",
+   "src": "ui"
+  },
+  "ui.12263": {
+   "ar": "عجز معلّق",
+   "en": "Pending shortage",
+   "src": "ui"
+  },
+  "ui.12264": {
+   "ar": "— متأخر",
+   "en": "— late",
+   "src": "ui"
+  },
+  "ui.12265": {
+   "ar": "التطبيقات (",
+   "en": "Apps (",
+   "src": "ui"
+  },
+  "ui.12266": {
+   "ar": "سجل — لا يزال نشطاً:",
+   "en": "Log — still active:",
+   "src": "ui"
+  },
+  "ui.12267": {
+   "ar": "تفعيل لمدة ساعة",
+   "en": "Activate for one hour",
+   "src": "ui"
+  },
+  "ui.12268": {
+   "ar": "المدة (ساعة):",
+   "en": "Duration (hours):",
+   "src": "ui"
+  },
+  "ui.12269": {
+   "ar": "الشاحنة (الرأس)",
+   "en": "Truck (tractor)",
+   "src": "ui"
+  },
+  "ui.12270": {
+   "ar": "السائق / الناقل",
+   "en": "Driver / carrier",
+   "src": "ui"
+  },
+  "ui.12271": {
+   "ar": "حالة المراجعة:",
+   "en": "Review status:",
+   "src": "ui"
+  },
+  "ui.12272": {
+   "ar": "من 5 •",
+   "en": "of 5 •",
+   "src": "ui"
+  },
+  "ui.12273": {
+   "ar": "تقييم",
+   "en": "Rating",
+   "src": "ui"
+  },
+  "ui.12274": {
+   "ar": "تقييم الرحلات",
+   "en": "Trip ratings",
+   "src": "ui"
+  },
+  "ui.12275": {
+   "ar": "يعمل بالافتراضي",
+   "en": "Working by default",
+   "src": "ui"
+  },
+  "ui.12276": {
+   "ar": "· التزامات:",
+   "en": "· obligations:",
+   "src": "ui"
+  },
+  "ui.12277": {
+   "ar": "· صافي:",
+   "en": "· net:",
+   "src": "ui"
+  },
+  "ui.12278": {
+   "ar": "اسم السيناريو",
+   "en": "Scenario name",
+   "src": "ui"
+  },
+  "ui.12279": {
+   "ar": "الصورة:",
+   "en": "The snapshot:",
+   "src": "ui"
+  },
+  "ui.12280": {
+   "ar": "· سيناريو",
+   "en": "· scenario",
+   "src": "ui"
+  },
+  "ui.12281": {
+   "ar": "أماكن الشحنة",
+   "en": "Shipment places",
+   "src": "ui"
+  },
+  "ui.12282": {
+   "ar": "+ إضافة نوع",
+   "en": "+ Add a type",
+   "src": "ui"
+  },
+  "ui.12283": {
+   "ar": "+ مكان جديد",
+   "en": "+ New place",
+   "src": "ui"
+  },
+  "ui.12284": {
+   "ar": "الوقود",
+   "en": "Fuel",
+   "src": "ui"
+  },
+  "ui.12285": {
+   "ar": "اقرأ النص",
+   "en": "Read the text",
+   "src": "ui"
+  },
+  "ui.12286": {
+   "ar": "هذا المتصفح لا يدعم إشعارات الموبايل. ستظل الإشعارات تظهر هنا داخل التطبيق.",
+   "en": "This browser does not support mobile notifications. Notifications will still appear here inside the app.",
+   "src": "ui"
+  },
+  "ui.12287": {
+   "ar": "إضافة في عمود",
+   "en": "Add in a column",
+   "src": "ui"
+  },
+  "ui.12288": {
+   "ar": "ملغي (خارج النسبة)",
+   "en": "Cancelled (outside the ratio)",
+   "src": "ui"
+  },
+  "ui.12289": {
+   "ar": "وصلك كود تأكيد من 6 أرقام على إيميل حسابك (صالح 10 دقائق). اكتبه هنا:",
+   "en": "A 6-digit confirmation code arrived at your account email (valid for 10 minutes). Enter it here:",
+   "src": "ui"
+  },
+  "ui.12290": {
+   "ar": "يعمل الآن${st.note ? ': ' + st.note : ''}. الكتابة والدخول متوقفان لغيرك.",
+   "en": "Active now${st.note ? ': ' + st.note : ''}. Writing and sign-in are suspended for others.",
+   "src": "ui"
+  },
+  "ui.12291": {
+   "ar": "كل بند ناقص معه زر يوصلّك لمكان إصلاحه فوراً. خطوة واحدة كل مرة.",
+   "en": "Every missing item has a button that takes you straight to where to fix it. One step at a time.",
+   "src": "ui"
+  },
+  "ui.12292": {
+   "ar": "${tm(ls.at)} • الملف ${ls.name} • المجلد «${ls.folder}» • ${kb2(ls.bytes)}${ls.verified ? ' • متحقق منها' : ''}",
+   "en": "${tm(ls.at)} • file ${ls.name} • folder \"${ls.folder}\" • ${kb2(ls.bytes)}${ls.verified ? ' • متحقق منها' : ''}",
+   "src": "ui"
+  },
+  "ui.12293": {
+   "ar": "آخر نسخة على السيرفر",
+   "en": "The last backup on the server",
+   "src": "ui"
+  },
+  "ui.12294": {
+   "ar": "${tm(fl.at)} • ${fl.name} • ${kb2(fl.bytes)} • مجلد النسخ المحمي على السيرفر",
+   "en": "${tm(fl.at)} • ${fl.name} • ${kb2(fl.bytes)} • the protected backups folder on the server",
+   "src": "ui"
+  },
+  "ui.12295": {
+   "ar": "آخر نسخة ليلية",
+   "en": "Last nightly backup",
+   "src": "ui"
+  },
+  "ui.12296": {
+   "ar": "مشاهدة الإثبات (${r.proofs_ok || 0}/${r.proofs})",
+   "en": "View the evidence (${r.proofs_ok || 0}/${r.proofs})",
+   "src": "ui"
+  },
+  "ui.12297": {
+   "ar": "لا توجد مرتبات مُرحّلة لهذا الموظف بعد.",
+   "en": "No salaries posted for this employee yet.",
+   "src": "ui"
+  },
+  "ui.12298": {
+   "ar": "لا توجد سجلات في هذه الفترة.",
+   "en": "No records in this period.",
+   "src": "ui"
+  },
+  "ui.12299": {
+   "ar": "يعمل — سيُقفل تلقائياً خلال ${mins} دقيقة تقريباً (آخر تفعيل: ${cur.granted_by || ''}).",
+   "en": "Active — it closes by itself in about ${mins} minutes (last activation: ${cur.granted_by || ''}).",
+   "src": "ui"
+  },
+  "ui.12300": {
+   "ar": "مقفول. التقارير المالية (دفتر اليومية، الضرائب، القوائم المالية) محجوبة هنا حتى التفعيل.",
+   "en": "Locked. The financial reports (journal, taxes, financial statements) are blocked here until it is activated.",
+   "src": "ui"
+  },
+  "ui.12301": {
+   "ar": "استخدمه فقط إن كان البريد متوقفاً وموظفون بلا تطبيق توثيق لا يستطيعون الدخول. يُسجَّل في سجل التدقيق، ويُقفل تلقائياً بعد المدة.",
+   "en": "Use it only if the email is down and employees without an authenticator app cannot sign in. It is recorded in the audit log, and it closes by itself after the period.",
+   "src": "ui"
+  },
+  "ui.12302": {
+   "ar": "يعمل حتى",
+   "en": "Active until",
+   "src": "ui"
+  },
+  "ui.12303": {
+   "ar": "تحققت من الدفع، اعتمد",
+   "en": "I verified the payment, approve",
+   "src": "ui"
+  },
+  "ui.12304": {
+   "ar": "تم الإرسال للاعتماد",
+   "en": "Sent for approval",
+   "src": "ui"
+  },
+  "ui.12305": {
+   "ar": "تم اعتماد العجز ودخل حساب الرحلة",
+   "en": "The shortage was approved and entered the trip account",
+   "src": "ui"
+  },
+  "ui.12306": {
+   "ar": "سبب التجاوز (5 أحرف على الأقل)",
+   "en": "Override reason (at least 5 characters)",
+   "src": "ui"
+  },
+  "ui.12307": {
+   "ar": "يجب تحقق الشروط الثلاثة أولاً",
+   "en": "The three conditions must be met first",
+   "src": "ui"
+  },
+  "ui.12308": {
+   "ar": "تم القفل المالي",
+   "en": "Financial lock applied",
+   "src": "ui"
+  },
+  "ui.12309": {
+   "ar": "ملاحظات وتحفظات على البضاعة",
+   "en": "Notes and reservations on the cargo",
+   "src": "ui"
+  },
+  "ui.12310": {
+   "ar": "صدرت النسخة v",
+   "en": "Version v was issued",
+   "src": "ui"
+  },
+  "ui.12311": {
+   "ar": "— والنسخة القديمة أُلغيت",
+   "en": "— and the old version was cancelled",
+   "src": "ui"
+  },
+  "ui.12312": {
+   "ar": "من 5",
+   "en": "of 5",
+   "src": "ui"
+  },
+  "ui.12313": {
+   "ar": "التقييم غير متاح الآن.",
+   "en": "Rating is not available now.",
+   "src": "ui"
+  },
+  "ui.12314": {
+   "ar": "الرحلات: الربح ونسبته",
+   "en": "Trips: profit and its ratio",
+   "src": "ui"
+  },
+  "ui.12315": {
+   "ar": "لا توجد رحلات مسعّرة للعميل والمورد بعد.",
+   "en": "No trips priced for both client and supplier yet.",
+   "src": "ui"
+  },
+  "ui.12316": {
+   "ar": "تم اعتماد السداد",
+   "en": "The payment was approved",
+   "src": "ui"
+  },
+  "ui.12317": {
+   "ar": "تم رفض السداد",
+   "en": "The payment was rejected",
+   "src": "ui"
+  },
+  "ui.12318": {
+   "ar": "بانتظار اعتماد السداد",
+   "en": "Awaiting payment approval",
+   "src": "ui"
+  },
+  "ui.12319": {
+   "ar": "رقم الرحلة (عقد الإيجار)",
+   "en": "Trip number (rental contract)",
+   "src": "ui"
+  },
+  "ui.12320": {
+   "ar": "سعر ال${unit} (${curOf(dcur)})",
+   "en": "The ${unit} price (${curOf(dcur)})",
+   "src": "ui"
+  },
+  "ui.12321": {
+   "ar": "لا توجد فواتير إيجار على الرحلة بعد. حساب العميل والمورد يبدأ مع أول فاتورة معتمدة.",
+   "en": "No rental invoices on the trip yet. The client and supplier account starts with the first approved invoice.",
+   "src": "ui"
+  },
+  "ui.12322": {
+   "ar": "الحكم: خارج السماح",
+   "en": "Verdict: outside tolerance",
+   "src": "ui"
+  },
+  "ui.12323": {
+   "ar": "الحكم: داخل السماح",
+   "en": "Verdict: within tolerance",
+   "src": "ui"
+  },
+  "ui.12324": {
+   "ar": "تم تسجيل الكمية الفعلية ودخلت حساب الرحلة",
+   "en": "The actual quantity was recorded and entered the trip account",
+   "src": "ui"
+  },
+  "ui.12325": {
+   "ar": "تم تسجيل العهدة ودخلت حساب الرحلة",
+   "en": "The custody was recorded and entered the trip account",
+   "src": "ui"
+  },
+  "ui.12326": {
+   "ar": "تدخل حساب الرحلة فوراً: تُخصم للعميل من عربون الشغلانة في كشف حسابه، وعلى المورد كعهدة تحت الحساب حتى التسوية. وتُنزل قيداً في دفتر اليومية.",
+   "en": "It enters the trip account immediately: it is deducted from the client from the job deposit in his statement, and on the supplier as custody under account until settlement. It also posts an entry in the journal.",
+   "src": "ui"
+  },
+  "ui.12327": {
+   "ar": "حُفظ ${r.count} سطر، والأسعار ظهرت في الموقع",
+   "en": "${r.count} lines saved, and the prices appeared on the site",
+   "src": "ui"
+  },
+  "ui.12328": {
+   "ar": "حُفظ السيناريو",
+   "en": "The scenario was saved",
+   "src": "ui"
+  },
+  "ui.12329": {
+   "ar": "احفظ السيناريو الحالي",
+   "en": "Save the current scenario",
+   "src": "ui"
+  },
+  "ui.12330": {
+   "ar": "لا توجد سيناريوهات محفوظة. احفظ واحداً لتقارن الواقعي بالمتفائل أو نسب تحصيل مختلفة.",
+   "en": "No saved scenarios. Save one so you can compare the actual with the optimistic, or different collection ratios.",
+   "src": "ui"
+  },
+  "ui.12331": {
+   "ar": "احفظ صورة التوقعات الآن",
+   "en": "Save a snapshot of the forecast now",
+   "src": "ui"
+  },
+  "ui.12332": {
+   "ar": "لم تمر شهور من وقت الصورة.",
+   "en": "No months have passed since the snapshot.",
+   "src": "ui"
+  },
+  "ui.12333": {
+   "ar": "فرق غير متزن:",
+   "en": "Unbalanced difference:",
+   "src": "ui"
+  },
+  "ui.12334": {
+   "ar": "اسأل المساعد",
+   "en": "Ask the assistant",
+   "src": "ui"
+  },
+  "ui.12335": {
+   "ar": "✓ متاح",
+   "en": "✓ available",
+   "src": "ui"
+  },
+  "ui.12336": {
+   "ar": "⏸ موقوف",
+   "en": "⏸ suspended",
+   "src": "ui"
+  },
+  "ui.12337": {
+   "ar": "هذه القائمة هي المصدر الوحيد في كل مكان: إنشاء الشحنة، ترشيح الشاحنات، الفلاتر، وصفحة الهبوط. وكل نوع له المركبات المطابقة له (أنواع الشاحنات) والمقطورات المقبولة. الإيقاف يخفيها من الاختيار الجديد دون المساس بالشحنات القديمة.",
+   "en": "This list is the only source everywhere: creating the shipment, nominating trucks, the filters, and the landing page. Each type has the vehicles that match it (truck types) and the accepted trailers. Suspending hides it from new selection without touching old shipments.",
+   "src": "ui"
+  },
+  "ui.12338": {
+   "ar": "يُخزَّن المكان مرة واحدة ويُستخدم في كل الشحنات بعده. وصف العنوان بالعربي إلزامي، والإحداثيات وحدها لا تكفي.",
+   "en": "The place is stored once and used in every shipment after it. The address description in Arabic is required, and coordinates alone are not enough.",
+   "src": "ui"
+  },
+  "ui.12339": {
+   "ar": "لا توجد أماكن مسجلة بعد. أضف أول مكان من الزر أعلاه.",
+   "en": "No places registered yet. Add the first place from the button above.",
+   "src": "ui"
+  },
+  "ui.12340": {
+   "ar": "اختر الملف أولاً",
+   "en": "Choose the file first",
+   "src": "ui"
+  },
+  "ui.12341": {
+   "ar": "لا أستطيع قراءة الملف",
+   "en": "I cannot read the file",
+   "src": "ui"
+  },
+  "ui.12342": {
+   "ar": "رفع المستند",
+   "en": "Upload the document",
+   "src": "ui"
+  },
+  "ui.12343": {
+   "ar": "بيانات الأجهزة المعتمدة فقط — تُحدَّث كل 30 ثانية.",
+   "en": "Approved devices only — updated every 30 seconds.",
+   "src": "ui"
+  },
+  "ui.12344": {
+   "ar": "مليار",
+   "en": "billion",
+   "src": "ui"
+  },
+  "ui.12345": {
+   "ar": "هذا الجهاز أو المتصفح لا يدعم إشعارات الموبايل",
+   "en": "This device or browser does not support mobile notifications",
+   "src": "ui"
+  },
+  "ui.12346": {
+   "ar": "تاب التطبيقات الكامل",
+   "en": "The full apps tab",
+   "src": "ui"
+  },
+  "ui.12347": {
+   "ar": "⚠ ${fmtNum(bad.length, 0)} فرصة بياناتها تحتاج تصحيحاً",
+   "en": "⚠ ${fmtNum(bad.length, 0)} opportunities whose data needs correcting",
+   "src": "ui"
+  },
+  "ui.12348": {
+   "ar": "⚠ المحتاج تصحيحاً فقط",
+   "en": "⚠ the ones needing correction only",
+   "src": "ui"
+  },
+  "ui.12349": {
+   "ar": "على أمر الشغل",
+   "en": "on the work order",
+   "src": "ui"
+  },
+  "ui.12350": {
+   "ar": "الرحلات المكتوب بجوارها (تحت التسوية) قيمتها بين قوسين ولا تدخل الرصيد: تصبح مستحقة بعد تسليم الرحلة ورفع إثبات التسليم واعتماد التسوية.",
+   "en": "Trips marked (under settlement) have their value in brackets and do not enter the balance: they become due after the trip is delivered, proof of delivery is uploaded and the settlement is approved.",
+   "src": "ui"
+  },
+  "ui.12351": {
+   "ar": "بيانات تحتاج تصحيحاً",
+   "en": "Data needing correction",
+   "src": "ui"
+  },
+  "ui.12352": {
+   "ar": "${fmtNum(qual.n || 0)} فرصة بياناتها تحتاج تصحيحاً${qual.weak ? ' · ' + fmtNum(qual.weak) + ' بياناتها ضعيفة' : ''} — هذه دفعة تنظيف بيانات، وليست قراراً مستعجلاً.",
+   "en": "${fmtNum(qual.n || 0)} opportunities whose data needs correcting${qual.weak ? ' · ' + fmtNum(qual.weak) + ' بياناتها ضعيفة' : ''} — this is a data cleanup batch, not an urgent decision.",
+   "src": "ui"
+  },
+  "ui.12353": {
+   "ar": "كل العملاء المحتملين ←",
+   "en": "All prospects ←",
+   "src": "ui"
+  },
+  "ui.12354": {
+   "ar": "آخر التعديلات",
+   "en": "Latest changes",
+   "src": "ui"
+  },
+  "ui.12355": {
+   "ar": "حقول تغيّرت",
+   "en": "Fields changed",
+   "src": "ui"
+  },
+  "ui.12356": {
+   "ar": "كل التعديلات ←",
+   "en": "All changes ←",
+   "src": "ui"
+  },
+  "ui.12357": {
+   "ar": "مشاكل الرحلات —",
+   "en": "Trip problems —",
+   "src": "ui"
+  },
+  "ui.12358": {
+   "ar": "مفتوحة",
+   "en": "Open",
+   "src": "ui"
+  },
+  "ui.12359": {
+   "ar": "لا توجد أدوات إدارة متاحة لحسابك.",
+   "en": "No admin tools are available to your account.",
+   "src": "ui"
+  },
+  "ui.12360": {
+   "ar": "— معطّل (عرض فقط)",
+   "en": "— disabled (view only)",
+   "src": "ui"
+  },
+  "ui.12361": {
+   "ar": "الموقع / الشيفت",
+   "en": "Location / shift",
+   "src": "ui"
+  },
+  "ui.12362": {
+   "ar": "PDF، صور، Word، Excel، نص (حتى 8 ميجا)",
+   "en": "PDF, images, Word, Excel, text (up to 8 MB)",
+   "src": "ui"
+  },
+  "ui.12363": {
+   "ar": "قصيرة (${v.length}). يجب ألا تقل عن 6 حروف",
+   "en": "Too short (${v.length}). At least 6 characters are required",
+   "src": "ui"
+  },
+  "ui.12364": {
+   "ar": "فيها تكرار أو تسلسل واضح (1234 أو aaaa)",
+   "en": "It has an obvious repetition or sequence (1234 or aaaa)",
+   "src": "ui"
+  },
+  "ui.12365": {
+   "ar": "صورة وجه مرجعية للسائق",
+   "en": "A reference face photo for the driver",
+   "src": "ui"
+  },
+  "ui.12366": {
+   "ar": "فشل الرفع (",
+   "en": "Upload failed (",
+   "src": "ui"
+  },
+  "ui.12367": {
+   "ar": "سبب إلغاء القرار (سيُزال الخصم من حساب الرحلة):",
+   "en": "Reason for cancelling the decision (the deduction is removed from the trip account):",
+   "src": "ui"
+  },
+  "ui.12368": {
+   "ar": "تحصيل كامل من العميل أو اعتماد آجل مسجل (سبب + تاريخ)",
+   "en": "Full collection from the client or a recorded credit approval (reason + date)",
+   "src": "ui"
+  },
+  "ui.12369": {
+   "ar": "حصّل باقي العميل، أو يسجّل مدير النظام الاعتماد الآجل (سبب + تاريخ) في تاب الحسابات",
+   "en": "Collect the client remainder, or the system manager records the credit approval (reason + date) in the accounts tab",
+   "src": "ui"
+  },
+  "ui.12370": {
+   "ar": "تسوية المورد معتمدة أو أجل مسجل عليها (سبب + تاريخ)",
+   "en": "The supplier settlement approved or a credit recorded on it (reason + date)",
+   "src": "ui"
+  },
+  "ui.12371": {
+   "ar": "اعتمد تسوية المورد، أو يسجّل مدير النظام أجل على التسوية (سبب + تاريخ) في تاب التسوية",
+   "en": "Approve the supplier settlement, or the system manager records a credit on the settlement (reason + date) in the settlement tab",
+   "src": "ui"
+  },
+  "ui.12372": {
+   "ar": "العُهد على الرحلة",
+   "en": "Custody on the trip",
+   "src": "ui"
+  },
+  "ui.12373": {
+   "ar": "طلب عرض سعر من ${brand()} (${code})",
+   "en": "Quote request from ${brand()} (${code})",
+   "src": "ui"
+  },
+  "ui.12374": {
+   "ar": "رحلة من ${o.from_place} إلى ${o.to_place}",
+   "en": "A trip from ${o.from_place} to ${o.to_place}",
+   "src": "ui"
+  },
+  "ui.12375": {
+   "ar": "أرسل سعرك من تطبيق المورد: ${location.origin}/supplier/#/quotes",
+   "en": "Send your price from the supplier app: ${location.origin}/supplier/#/quotes",
+   "src": "ui"
+  },
+  "ui.12376": {
+   "ar": ": ''}؟",
+   "en": ": ''}?",
+   "src": "ui"
+  },
+  "ui.12377": {
+   "ar": "محسوب",
+   "en": "Calculated",
+   "src": "ui"
+  },
+  "ui.12378": {
+   "ar": "الوسيلة",
+   "en": "Method",
+   "src": "ui"
+  },
+  "ui.12379": {
+   "ar": "أصدر نسخة جديدة",
+   "en": "Issue a new version",
+   "src": "ui"
+  },
+  "ui.12380": {
+   "ar": ": ''} (كسر اليوم يُحسب يوماً كاملاً)",
+   "en": ": ''} (a part day counts as a full day)",
+   "src": "ui"
+  },
+  "ui.12381": {
+   "ar": "سيء جداً",
+   "en": "Very bad",
+   "src": "ui"
+  },
+  "ui.12382": {
+   "ar": "سيء",
+   "en": "Bad",
+   "src": "ui"
+  },
+  "ui.12383": {
+   "ar": "رفضها العميل",
+   "en": "The client rejected it",
+   "src": "ui"
+  },
+  "ui.12384": {
+   "ar": "بالرحلة (مبلغ مقطوع)",
+   "en": "per trip (lump sum)",
+   "src": "ui"
+  },
+  "ui.12385": {
+   "ar": "اعتماد الكمية الفعلية للرحلة ${r.code} (${q(r.tons)})؟ ستدخل فاتورة العميل وحساب المورد.",
+   "en": "Approve the actual quantity for trip ${r.code} (${q(r.tons)})? It enters the client invoice and the supplier account.",
+   "src": "ui"
+  },
+  "ui.12386": {
+   "ar": "اعتماد العهدة ${r.code} (${moneyC(r.amount, r.cur)})؟ ستدخل حساب العميل كعربون، وعلى المورد كعهدة تحت الحساب.",
+   "en": "Approve custody ${r.code} (${moneyC(r.amount, r.cur)})? It enters the client account as a deposit, and the supplier as custody under account.",
+   "src": "ui"
+  },
+  "ui.12387": {
+   "ar": "تعذّر تحميل الشاشة",
+   "en": "Could not load the screen",
+   "src": "ui"
+  },
+  "ui.12388": {
+   "ar": "تريليون",
+   "en": "trillion",
+   "src": "ui"
+  },
+  "ui.12389": {
+   "ar": "اكتب اسماً للسيناريو",
+   "en": "Enter a name for the scenario",
+   "src": "ui"
+  },
+  "ui.12390": {
+   "ar": "حفظ السيناريو الحالي",
+   "en": "Save the current scenario",
+   "src": "ui"
+  },
+  "ui.12391": {
+   "ar": "مقارنة سيناريو",
+   "en": "Scenario comparison",
+   "src": "ui"
+  },
+  "ui.12392": {
+   "ar": "متأخر بعملات أخرى",
+   "en": "Late in other currencies",
+   "src": "ui"
+  },
+  "ui.12393": {
+   "ar": "المقطورات المقبولة",
+   "en": "Accepted trailers",
+   "src": "ui"
+  },
+  "ui.12394": {
+   "ar": "مستندات المكان",
+   "en": "Place documents",
+   "src": "ui"
+  },
+  "ui.12395": {
+   "ar": "التنزيل والتصدير يحتاجان منحة صريحة من المالك",
+   "en": "Download and export need an explicit grant from the owner",
+   "src": "ui"
+  },
+  "ui.12396": {
+   "ar": "جارٍ تحميل بنود التطبيقات…",
+   "en": "Loading the app items…",
+   "src": "ui"
+  },
+  "ui.12397": {
+   "ar": "المصروف «شامل» تتحمله الشركة ولا يُضاف على العميل. باقي الأنواع على العميل وتدخل في إجمالي الطلب.",
+   "en": "An expense marked \"inclusive\" is borne by the company and is not added to the client. Other types are on the client and enter the order total.",
+   "src": "ui"
+  },
+  "ui.12398": {
+   "ar": "تنبيه وزن: العميل كتب ${fmtNum(t, 0)} طن، والعدد ${fmtNum(qp)} × وزن الوحدة ${fmtNum(uw)} = ${fmtNum(calc, 0)} طن (${t > calc ? 'الفرق زايد' : 'الفرق ناقص'} ${fmtNum(Math.abs(Math.round((t - calc) * 100) / 100), 0)} طن).",
+   "en": "Weight alert: the client entered ${fmtNum(t, 0)} tonnes, and the count ${fmtNum(qp)} × unit weight ${fmtNum(uw)} = ${fmtNum(calc, 0)} tonnes (${t > calc ? 'الفرق زايد' : 'الفرق ناقص'} ${fmtNum(Math.abs(Math.round((t - calc) * 100) / 100), 0)} tonnes).",
+   "src": "ui"
+  },
+  "ui.12399": {
+   "ar": "رحلات بعملتين (بدون ربحية)",
+   "en": "Trips in two currencies (excluding profitability)",
+   "src": "ui"
+  },
+  "ui.12400": {
+   "ar": "بالمرحلة",
+   "en": "By stage",
+   "src": "ui"
+  },
+  "ui.12401": {
+   "ar": "كل أدوات إدارة النظام في مكان واحد. كل بطاقة تفتح الشاشة الأصلية كما هي.",
+   "en": "All the system admin tools in one place. Each card opens the original screen as it is.",
+   "src": "ui"
+  },
+  "ui.12402": {
+   "ar": "— ${r.hours} ساعة",
+   "en": "— ${r.hours} hours",
+   "src": "ui"
+  },
+  "ui.12403": {
+   "ar": "لا توجد ملفات بعد",
+   "en": "No files yet",
+   "src": "ui"
+  },
+  "ui.12404": {
+   "ar": "لا توجد إثباتات مرفقة لهذا البند",
+   "en": "No evidence attached to this item",
+   "src": "ui"
+  },
+  "ui.12405": {
+   "ar": "📞 تواصل",
+   "en": "📞 Contact",
+   "src": "ui"
+  },
+  "ui.12406": {
+   "ar": "شامل — على الشركة",
+   "en": "Inclusive — on the company",
+   "src": "ui"
+  },
+  "ui.12407": {
+   "ar": "قبل أن تنتقل الفرصة إلى (${to}) سجّل التواصل الذي حدث. التعليقات لا تُحسب تواصلاً. بعد الحفظ تنتقل الفرصة تلقائياً.",
+   "en": "Before the opportunity moves to (${to}) record the contact that happened. Comments do not count as contact. After saving the opportunity moves by itself.",
+   "src": "ui"
+  },
+  "ui.12408": {
+   "ar": "تفصيل الرقم —",
+   "en": "Figure breakdown —",
+   "src": "ui"
+  },
+  "ui.12409": {
+   "ar": "هذا الدور معطّل — عرض فقط، ولا يتغير من هنا",
+   "en": "This role is disabled — view only, and it cannot be changed from here",
+   "src": "ui"
+  },
+  "ui.12410": {
+   "ar": "طلب إجازة لـ",
+   "en": "Leave request for",
+   "src": "ui"
+  },
+  "ui.12411": {
+   "ar": "الشيفت",
+   "en": "Shift",
+   "src": "ui"
+  },
+  "ui.12412": {
+   "ar": "تأخير (دقيقة)",
+   "en": "Late (minutes)",
+   "src": "ui"
+  },
+  "ui.12413": {
+   "ar": "انصراف مبكر (دقيقة)",
+   "en": "Early leave (minutes)",
+   "src": "ui"
+  },
+  "ui.12414": {
+   "ar": "ملفات: ${doc.title}",
+   "en": "Files: ${doc.title}",
+   "src": "ui"
+  },
+  "ui.12415": {
+   "ar": "إثباتات",
+   "en": "Evidence",
+   "src": "ui"
+  },
+  "ui.12416": {
+   "ar": "سبب السائق:",
+   "en": "The driver reason:",
+   "src": "ui"
+  },
+  "ui.12417": {
+   "ar": "افتح على جوجل",
+   "en": "Open on Google",
+   "src": "ui"
+  },
+  "ui.12418": {
+   "ar": "الخط الزمني",
+   "en": "Timeline",
+   "src": "ui"
+  },
+  "ui.12419": {
+   "ar": "سُجّلت موافقتك — جارٍ إعادة التحميل",
+   "en": "Your approval was recorded — reloading",
+   "src": "ui"
+  },
+  "ui.12420": {
+   "ar": "ابدأ مشاركة موقعك",
+   "en": "Start sharing your location",
+   "src": "ui"
+  },
+  "ui.12421": {
+   "ar": "سُجّل طلب حذف حسابك — التنفيذ يوم",
+   "en": "Your account deletion request was recorded — execution on",
+   "src": "ui"
+  },
+  "ui.12422": {
+   "ar": "أوافق على كل النصوص",
+   "en": "I agree to all the texts",
+   "src": "ui"
+  },
+  "ui.12423": {
+   "ar": "اكتب كلمة «",
+   "en": "Type the word \"",
+   "src": "ui"
+  },
+  "ui.12424": {
+   "ar": "» في الخانة للتأكيد.",
+   "en": "\" in the field to confirm.",
+   "src": "ui"
+  },
+  "ui.12425": {
+   "ar": "تفاصيل الطلب",
+   "en": "Order details",
+   "src": "ui"
+  },
+  "ui.12426": {
+   "ar": "الموافقة على النصوص القانونية",
+   "en": "Agreeing to the legal texts",
+   "src": "ui"
+  },
+  "ui.12427": {
+   "ar": "لم نتمكن من جلب موقعك الآن.",
+   "en": "We could not get your location now.",
+   "src": "ui"
+  },
+  "ui.12428": {
+   "ar": "اللغة والوضع",
+   "en": "Language and mode",
+   "src": "ui"
+  },
+  "ui.12429": {
+   "ar": "جارٍ المحاولة مرة أخرى…",
+   "en": "Trying again…",
+   "src": "ui"
+  },
+  "ui.12430": {
+   "ar": "منتهٍ من",
+   "en": "Done of",
+   "src": "ui"
+  },
+  "ui.12431": {
+   "ar": "فاضل",
+   "en": "remaining",
+   "src": "ui"
+  },
+  "ui.12432": {
+   "ar": "نسبة الرحلات %",
+   "en": "Trips ratio %",
+   "src": "ui"
+  },
+  "ui.12433": {
+   "ar": "كل خدمات النقل في صف واحد",
+   "en": "All transport services in one row",
+   "src": "ui"
+  },
+  "ui.12434": {
+   "ar": "الأسعار المعروضة في الحاسبة أسعار استرشادية معلنة بالشرائح قبل ضريبة القيمة المضافة، ويتأكد السعر النهائي بعد مراجعة تفاصيل الشحنة.",
+   "en": "The prices shown in the calculator are published guide prices by tier before VAT, and the final price is confirmed after the shipment details are reviewed.",
+   "src": "ui"
+  },
+  "ui.12435": {
+   "ar": "يلتزم الناقل والعميل بتقديم مستندات صحيحة ومحدّثة قبل تفعيل الحساب أو بدء أي رحلة.",
+   "en": "The carrier and the client undertake to provide correct and up-to-date documents before the account is activated or any trip starts.",
+   "src": "ui"
+  },
+  "ui.12436": {
+   "ar": "يتم إثبات التسليم برفع إيصال الاستلام الموقّع، وأي عجز أو تلف يُثبت كتابةً على بوليصة النقل وقت الاستلام قبل التوقيع.",
+   "en": "Delivery is proven by uploading the signed receipt, and any shortage or damage is recorded in writing on the waybill at receipt before signing.",
+   "src": "ui"
+  },
+  "ui.12437": {
+   "ar": "رقم السائق في صفحة التتبع العام يظهر بعد بدء الرحلة فقط حفاظاً على الخصوصية.",
+   "en": "The driver number on the public tracking page appears only after the trip starts, to protect privacy.",
+   "src": "ui"
+  },
+  "ui.12438": {
+   "ar": "الأماكن والعناوين",
+   "en": "Places and addresses",
+   "src": "ui"
+  },
+  "ui.12439": {
+   "ar": "سُدد في",
+   "en": "Paid on",
+   "src": "ui"
+  },
+  "ui.12440": {
+   "ar": "تم تخطي الدليل لدورك الحالي. يمكنك فتحه مرة أخرى من دليل الخطوات.",
+   "en": "The guide was skipped for your current role. You can open it again from the steps guide.",
+   "src": "ui"
+  },
+  "ui.12441": {
+   "ar": "طوي القائمة",
+   "en": "Collapse the menu",
+   "src": "ui"
+  },
+  "ui.12442": {
+   "ar": "مقاس الخط",
+   "en": "Font size",
+   "src": "ui"
+  },
+  "ui.12443": {
+   "ar": "نوع الخط",
+   "en": "Font type",
+   "src": "ui"
+  },
+  "ui.12444": {
+   "ar": "التنبيه الصوتي",
+   "en": "Sound alert",
+   "src": "ui"
+  },
+  "ui.12445": {
+   "ar": "طوي/فتح القائمة",
+   "en": "Collapse/open the menu",
+   "src": "ui"
+  },
+  "ui.12446": {
+   "ar": "بوليصة",
+   "en": "Policy",
+   "src": "ui"
+  },
+  "ui.12447": {
+   "ar": "العروض الواردة",
+   "en": "Incoming offers",
+   "src": "ui"
+  },
+  "ui.12448": {
+   "ar": "شاحنات الطلب (${x.trucks_needed})",
+   "en": "Order trucks (${x.trucks_needed})",
+   "src": "ui"
+  },
+  "ui.12449": {
+   "ar": "صلاحية العرض حتى (اختياري)",
+   "en": "Offer validity until (optional)",
+   "src": "ui"
+  },
+  "ui.12450": {
+   "ar": "الرحلة الحالية",
+   "en": "Current trip",
+   "src": "ui"
+  },
+  "ui.12451": {
+   "ar": "صورة — الإيصال مسجل.",
+   "en": "Photo — the receipt is recorded.",
+   "src": "ui"
+  },
+  "ui.12452": {
+   "ar": "دعوة مالك",
+   "en": "Invite an owner",
+   "src": "ui"
+  },
+  "ui.12453": {
+   "ar": "تحميل التطبيقات",
+   "en": "Download the apps",
+   "src": "ui"
+  },
+  "ui.12454": {
+   "ar": "انضم كمورد",
+   "en": "Join as a supplier",
+   "src": "ui"
+  },
+  "ui.12455": {
+   "ar": "واجهات ديزل",
+   "en": "Diziel interfaces",
+   "src": "ui"
+  },
+  "ui.12456": {
+   "ar": "أربع واجهات من نفس الحساب: للعميل والسائق/الشريك والوكيل والمالك.",
+   "en": "Four interfaces from the same account: for the client, the driver/partner, the agent and the owner.",
+   "src": "ui"
+  },
+  "ui.12457": {
+   "ar": "خطوة ${cur.ord} من ${g.total} · ${g.pct}% مكتمل${nextStep ? ' · الجاية: ' + nextStep.title : (g.done_count >= g.total ? ' · خلّصت كل الخطوات' : '')}",
+   "en": "Step ${cur.ord} of ${g.total} · ${g.pct}% complete${nextStep ? ' · الجاية: ' + nextStep.title : (g.done_count >= g.total ? ' · خلّصت كل الخطوات' : '')}",
+   "src": "ui"
+  },
+  "ui.12458": {
+   "ar": "جرّبها خطوة بخطوة",
+   "en": "Try it step by step",
+   "src": "ui"
+  },
+  "ui.12459": {
+   "ar": "تخطي",
+   "en": "Skip",
+   "src": "ui"
+  },
+  "ui.12460": {
+   "ar": "ابدأ من هنا (${GUIDE_ROLE_NAME[g.role] || g.role})",
+   "en": "Start here (${GUIDE_ROLE_NAME[g.role] || g.role})",
+   "src": "ui"
+  },
+  "ui.12461": {
+   "ar": "نُسخ نص الطلب. أرسله لمدير النظام.",
+   "en": "The request text was copied. Send it to the system manager.",
+   "src": "ui"
+  },
+  "ui.12462": {
+   "ar": "عمر الدفعة",
+   "en": "Batch age",
+   "src": "ui"
+  },
+  "ui.12463": {
+   "ar": "فتح القائمة",
+   "en": "Open the menu",
+   "src": "ui"
+  },
+  "ui.12464": {
+   "ar": "تسجيل الحضور",
+   "en": "Check in",
+   "src": "ui"
+  },
+  "ui.12465": {
+   "ar": "التنبيهات",
+   "en": "Alerts",
+   "src": "ui"
+  },
+  "ui.12466": {
+   "ar": "أدوات",
+   "en": "Tools",
+   "src": "ui"
+  },
+  "ui.12467": {
+   "ar": "إدارة الموظفين",
+   "en": "Employee management",
+   "src": "ui"
+  },
+  "ui.12468": {
+   "ar": "قبول الرحلة",
+   "en": "Accept the trip",
+   "src": "ui"
+  },
+  "ui.12469": {
+   "ar": "تم تسجيل وصولك لنقطة التحميل",
+   "en": "Your arrival at the loading point was recorded",
+   "src": "ui"
+  },
+  "ui.12470": {
+   "ar": "تم تسجيل وصولك (بدون موقع)",
+   "en": "Your arrival was recorded (without a location)",
+   "src": "ui"
+  },
+  "ui.12471": {
+   "ar": "إجمالي العمولة: تسجيل ${agMoney(x.reg_earned)} + رحلات ${agMoney(x.trip_earned)}",
+   "en": "Total commission: registration ${agMoney(x.reg_earned)} + trips ${agMoney(x.trip_earned)}",
+   "src": "ui"
+  },
+  "ui.12472": {
+   "ar": "رحلات هذا الشهر — عمولتها ${agMoney(x.month_commission)} (${a.trip_pct}%)",
+   "en": "This month trips — their commission ${agMoney(x.month_commission)} (${a.trip_pct}%)",
+   "src": "ui"
+  },
+  "ui.12473": {
+   "ar": "موبايل المالك أو المورد *",
+   "en": "The owner or supplier mobile *",
+   "src": "ui"
+  },
+  "ui.12474": {
+   "ar": "شاحنات اقترحتها على ملّاك (${requests.length})",
+   "en": "Trucks you proposed to owners (${requests.length})",
+   "src": "ui"
+  },
+  "ui.12475": {
+   "ar": "ملف (صورة أو PDF)",
+   "en": "A file (image or PDF)",
+   "src": "ui"
+  },
+  "ui.12476": {
+   "ar": "لوحة الشاحنة *",
+   "en": "Truck plate *",
+   "src": "ui"
+  },
+  "ui.12477": {
+   "ar": "التنقل الرئيسي",
+   "en": "Main navigation",
+   "src": "ui"
+  },
+  "ui.12478": {
+   "ar": "افتح صفحة التطبيقات",
+   "en": "Open the apps page",
+   "src": "ui"
+  },
+  "ui.12479": {
+   "ar": "متأخر — كان",
+   "en": "Late — it was",
+   "src": "ui"
+  },
+  "ui.12480": {
+   "ar": "رصيد دائن",
+   "en": "Credit balance",
+   "src": "ui"
+  },
+  "ui.12481": {
+   "ar": "تم حفظ طرق الدفع",
+   "en": "Payment methods saved",
+   "src": "ui"
+  },
+  "ui.12482": {
+   "ar": "متسوّى بقيد",
+   "en": "Settled by an entry",
+   "src": "ui"
+  },
+  "ui.12483": {
+   "ar": "إغلاق الدليل",
+   "en": "Close the guide",
+   "src": "ui"
+  },
+  "ui.12484": {
+   "ar": "دليل الاستخدام · ${GUIDE_ROLE_NAME[g.role] || g.role}",
+   "en": "User guide · ${GUIDE_ROLE_NAME[g.role] || g.role}",
+   "src": "ui"
+  },
+  "ui.12485": {
+   "ar": "اطلب صلاحية",
+   "en": "Request permission",
+   "src": "ui"
+  },
+  "ui.12486": {
+   "ar": "العرض والخط",
+   "en": "Display and font",
+   "src": "ui"
+  },
+  "ui.12487": {
+   "ar": "تغيّر اسم المستخدم إلى",
+   "en": "The username was changed to",
+   "src": "ui"
+  },
+  "ui.12488": {
+   "ar": "تعذّر التغيير",
+   "en": "Could not change",
+   "src": "ui"
+  },
+  "ui.12489": {
+   "ar": "تعذّر الحفظ",
+   "en": "Could not save",
+   "src": "ui"
+  },
+  "ui.12490": {
+   "ar": "مفعّل — اقفله",
+   "en": "Enabled — lock it",
+   "src": "ui"
+  },
+  "ui.12491": {
+   "ar": "مقفول — فعّله",
+   "en": "Locked — enable it",
+   "src": "ui"
+  },
+  "ui.12492": {
+   "ar": "إدارة الرحلات",
+   "en": "Trip management",
+   "src": "ui"
+  },
+  "ui.12493": {
+   "ar": "رحلات بانتظار موافقتك (${pend.length})",
+   "en": "Trips awaiting your approval (${pend.length})",
+   "src": "ui"
+  },
+  "ui.12494": {
+   "ar": "نجمع لك عروضاً من الوكلاء (${wait} لم يردوا بعد). بمجرد وصول عرض سيظهر هنا.",
+   "en": "We are collecting offers from agents (${wait} have not replied yet). As soon as an offer arrives it appears here.",
+   "src": "ui"
+  },
+  "ui.12495": {
+   "ar": "لا توجد عروض واردة بعد. بمجرد أن يرسل وكيل عرضاً على طلب من طلباتك سيظهر هنا.",
+   "en": "No incoming offers yet. As soon as an agent sends an offer on one of your requests it appears here.",
+   "src": "ui"
+  },
+  "ui.12496": {
+   "ar": "للرحلة كلها (الشاحنة الواحدة)",
+   "en": "For the whole trip (one truck)",
+   "src": "ui"
+  },
+  "ui.12497": {
+   "ar": "لو المقطورة مسجلة عندك بنفس اللوحة ستُربط فوراً. لو جديدة، تُسجَّل مع الشاحنة وتذهب لاعتماد الشركة.",
+   "en": "If the trailer is registered with you under the same plate it links immediately. If it is new, it is registered with the truck and goes for company approval.",
+   "src": "ui"
+  },
+  "ui.12498": {
+   "ar": "تم ربط المقطورة",
+   "en": "The trailer was linked",
+   "src": "ui"
+  },
+  "ui.12499": {
+   "ar": "المقطورة تبقى مسجلة في حسابك كسجل مستقل، ويمكنك ربطها بشاحنة أخرى لاحقاً.",
+   "en": "The trailer stays registered in your account as an independent record, and you can link it to another truck later.",
+   "src": "ui"
+  },
+  "ui.12500": {
+   "ar": "تم فك المقطورة",
+   "en": "The trailer was detached",
+   "src": "ui"
+  },
+  "ui.12501": {
+   "ar": "تم القبول وانسحبنا",
+   "en": "Accepted and withdrawn",
+   "src": "ui"
+  },
+  "ui.12502": {
+   "ar": "طلب آخر على نفس الشاحنة",
+   "en": "Another request on the same truck",
+   "src": "ui"
+  },
+  "ui.12503": {
+   "ar": "توجد نسخة جديدة من النظام جاهزة",
+   "en": "A new version of the system is ready",
+   "src": "ui"
+  },
+  "ui.12504": {
+   "ar": "إضافة صورة تحميل أخرى",
+   "en": "Add another loading photo",
+   "src": "ui"
+  },
+  "ui.12505": {
+   "ar": "ارفع صور التحميل",
+   "en": "Upload the loading photos",
+   "src": "ui"
+  },
+  "ui.12506": {
+   "ar": "جارٍ تسجيل وصولك…",
+   "en": "Recording your arrival…",
+   "src": "ui"
+  },
+  "ui.12507": {
+   "ar": "وصلت نقطة التحميل",
+   "en": "You reached the loading point",
+   "src": "ui"
+  },
+  "ui.12508": {
+   "ar": "أرسل دعوة لمالك أو مورد بموبايله. العلاقة لا تُفعَّل إلا عندما يقبل من حسابه، وأي طرف يمكنه إنهاؤها.",
+   "en": "Send an invitation to an owner or supplier by his mobile. The relationship activates only when he accepts from his account, and either party can end it.",
+   "src": "ui"
+  },
+  "ui.12509": {
+   "ar": "طلبات إدارة شاحنات (${pend} بانتظار ردك)",
+   "en": "Truck management requests (${pend} awaiting your reply)",
+   "src": "ui"
+  },
+  "ui.12510": {
+   "ar": "أوراق الشركة",
+   "en": "Company papers",
+   "src": "ui"
+  },
+  "ui.12511": {
+   "ar": "السائقون العاملون:",
+   "en": "Working drivers:",
+   "src": "ui"
+  },
+  "ui.12512": {
+   "ar": "طلبات مفتوحة:",
+   "en": "Open requests:",
+   "src": "ui"
+  },
+  "ui.12513": {
+   "ar": "الملّاك تحت وكالتك (${list.length})",
+   "en": "Owners under your agency (${list.length})",
+   "src": "ui"
+  },
+  "ui.12514": {
+   "ar": "${(ow.trucks || 0)} شاحنة · ${(ow.drivers || 0)} سائق · ${(ow.requests || 0)} طلب مفتوح",
+   "en": "${(ow.trucks || 0)} trucks · ${(ow.drivers || 0)} drivers · ${(ow.requests || 0)} open requests",
+   "src": "ui"
+  },
+  "ui.12515": {
+   "ar": "الصفحة لم تُفتح",
+   "en": "The page did not open",
+   "src": "ui"
+  },
+  "ui.12516": {
+   "ar": "غالباً انقطع الاتصال في منتصف التحميل. حاول مرة أخرى، وإن تكرر الأمر كلّم الدعم.",
+   "en": "The connection probably dropped mid-load. Try again, and if it repeats contact support.",
+   "src": "ui"
+  },
+  "ui.12517": {
+   "ar": "فعّل التحقق بخطوتين لحماية حسابك. خطوة واحدة، ولن يُطلب منك كل مرة على نفس الجهاز.",
+   "en": "Enable two-step verification to protect your account. One step, and it will not be asked every time on the same device.",
+   "src": "ui"
+  },
+  "ui.12518": {
+   "ar": "اطلب أول رحلة من هنا",
+   "en": "Order your first trip from here",
+   "src": "ui"
+  },
+  "ui.12519": {
+   "ar": "مصروفات الشاحنة",
+   "en": "Truck expenses",
+   "src": "ui"
+  },
+  "ui.12520": {
+   "ar": "طرق الدفع المسموحة له",
+   "en": "The payment methods allowed for it",
+   "src": "ui"
+  },
+  "ui.12521": {
+   "ar": "موقع الشاحنة يظهر هنا بمجرد أن يفتح السائق تطبيقه وهو في رحلة، ويُحدَّث كل دقيقة.",
+   "en": "The truck location appears here as soon as the driver opens his app on a trip, and updates every minute.",
+   "src": "ui"
+  },
+  "ui.12522": {
+   "ar": "حدّث",
+   "en": "Refresh",
+   "src": "ui"
+  },
+  "ui.12523": {
+   "ar": "قسط ·",
+   "en": "instalment ·",
+   "src": "ui"
+  },
+  "ui.12524": {
+   "ar": "جدول الأقساط — وسيلة الدفع والمرجع",
+   "en": "Instalment schedule — the payment method and the reference",
+   "src": "ui"
+  },
+  "ui.12525": {
+   "ar": "· حُوّل",
+   "en": "· converted",
+   "src": "ui"
+  },
+  "ui.12526": {
+   "ar": "· تيست",
+   "en": "· test",
+   "src": "ui"
+  },
+  "ui.12527": {
+   "ar": "ابدأ من هنا (${GUIDE_ROLE_NAME[g.role] || g.role}) — ${g.done_count} من ${g.total} مكتملة (${g.pct}%)",
+   "en": "Start here (${GUIDE_ROLE_NAME[g.role] || g.role}) — ${g.done_count} of ${g.total} complete (${g.pct}%)",
+   "src": "ui"
+  },
+  "ui.12528": {
+   "ar": "أدوات وتقارير",
+   "en": "Tools and reports",
+   "src": "ui"
+  },
+  "ui.12529": {
+   "ar": "تسجيل مصروف على",
+   "en": "Record an expense on",
+   "src": "ui"
+  },
+  "ui.12530": {
+   "ar": "دفعة معلّقة",
+   "en": "Pending payment",
+   "src": "ui"
+  },
+  "ui.12531": {
+   "ar": "دفعات معلّقة",
+   "en": "Pending payments",
+   "src": "ui"
+  },
+  "ui.12532": {
+   "ar": "تحتاج مراجعة",
+   "en": "Needs review",
+   "src": "ui"
+  },
+  "ui.12533": {
+   "ar": "اضغط لترى التفاصيل",
+   "en": "Tap to see the details",
+   "src": "ui"
+  },
+  "ui.12534": {
+   "ar": "التنبيه الصوتي فُعّل",
+   "en": "The sound alert was turned on",
+   "src": "ui"
+  },
+  "ui.12535": {
+   "ar": "التنبيه الصوتي أُقفل",
+   "en": "The sound alert was turned off",
+   "src": "ui"
+  },
+  "ui.12536": {
+   "ar": "⚠ تنبيه:",
+   "en": "⚠ Alert:",
+   "src": "ui"
+  },
+  "ui.12537": {
+   "ar": "(اضغط للتفاصيل)",
+   "en": "(tap for details)",
+   "src": "ui"
+  },
+  "ui.12538": {
+   "ar": "دقيقة تقريباً (اضغط للإيقاف الآن)",
+   "en": "about a minute (tap to stop now)",
+   "src": "ui"
+  },
+  "ui.12539": {
+   "ar": "كلمة مرورك الحالية",
+   "en": "Your current password",
+   "src": "ui"
+  },
+  "ui.12540": {
+   "ar": "فُعّل:",
+   "en": "Enabled:",
+   "src": "ui"
+  },
+  "ui.12541": {
+   "ar": "صورتك",
+   "en": "Your photo",
+   "src": "ui"
+  },
+  "ui.12542": {
+   "ar": "حدثت مشكلة أثناء جلب البيانات",
+   "en": "A problem occurred while fetching the data",
+   "src": "ui"
+  },
+  "ui.12543": {
+   "ar": "الشاشة غير متاحة",
+   "en": "The screen is not available",
+   "src": "ui"
+  },
+  "ui.12544": {
+   "ar": "تم نقل ${o.code} إلى: ${to}",
+   "en": "${o.code} was moved to: ${to}",
+   "src": "ui"
+  },
+  "ui.12545": {
+   "ar": "بحث: كود، لوحة، اسم، مورد",
+   "en": "Search: code, plate, name, supplier",
+   "src": "ui"
+  },
+  "ui.12546": {
+   "ar": "إدارة الموظفين للشخص المفوَّض عن المؤسسة فقط.",
+   "en": "Employee management is for the person authorised for the organisation only.",
+   "src": "ui"
+  },
+  "ui.12547": {
+   "ar": "تم قبول الرحلة",
+   "en": "The trip was accepted",
+   "src": "ui"
+  },
+  "ui.12548": {
+   "ar": "بانتظار اعتماد المدير التنفيذي والأدمن",
+   "en": "Awaiting approval by the executive and the admin",
+   "src": "ui"
+  },
+  "ui.12549": {
+   "ar": "عروض الوكلاء على طلباتك، بسعر الشاحنة شاملاً عمولة Diziel (بدون ضريبة القيمة المضافة إن وُجدت). اختر العرض المناسب أو ارفضه.",
+   "en": "The agents offers on your requests, at the truck price including the Diziel commission (excluding VAT where applicable). Choose the suitable offer or reject it.",
+   "src": "ui"
+  },
+  "ui.12550": {
+   "ar": "نقلات مفردة",
+   "en": "single trips",
+   "src": "ui"
+  },
+  "ui.12551": {
+   "ar": "لوحة المقطورة (مثال: ن ق م 1234)",
+   "en": "Trailer plate (e.g. ن ق م 1234)",
+   "src": "ui"
+  },
+  "ui.12552": {
+   "ar": "افكها",
+   "en": "Detach it",
+   "src": "ui"
+  },
+  "ui.12553": {
+   "ar": "تم رفع صورة التحميل",
+   "en": "The loading photo was uploaded",
+   "src": "ui"
+  },
+  "ui.12554": {
+   "ar": "تأكيد التسليم؟ ستُقفل الرحلة وستتوقف مشاركة الموقع.",
+   "en": "Confirm delivery? The trip will be closed and location sharing will stop.",
+   "src": "ui"
+  },
+  "ui.12555": {
+   "ar": "أكّد التسليم",
+   "en": "Confirm the delivery",
+   "src": "ui"
+  },
+  "ui.12556": {
+   "ar": "أُرسلت الدعوة — بانتظار رد المالك",
+   "en": "The invitation was sent — awaiting the owner reply",
+   "src": "ui"
+  },
+  "ui.12557": {
+   "ar": "قُبلت الدعوة",
+   "en": "The invitation was accepted",
+   "src": "ui"
+  },
+  "ui.12558": {
+   "ar": "أصبحت وكيل الشاحنة",
+   "en": "You became the truck agent",
+   "src": "ui"
+  },
+  "ui.12559": {
+   "ar": "أُلغي الاقتراح",
+   "en": "The proposal was cancelled",
+   "src": "ui"
+  },
+  "ui.12560": {
+   "ar": "اكتب سبباً من 5 حروف على الأقل",
+   "en": "Enter a reason of at least 5 characters",
+   "src": "ui"
+  },
+  "ui.12561": {
+   "ar": "سُجّل ردك — القرار النهائي للإدارة",
+   "en": "Your reply was recorded — the final decision is with management",
+   "src": "ui"
+  },
+  "ui.12562": {
+   "ar": "المالك/المورد",
+   "en": "Owner/supplier",
+   "src": "ui"
+  },
+  "ui.12563": {
+   "ar": "نوع المستند (مثال: رخصة قيادة)",
+   "en": "Document type (e.g. driving licence)",
+   "src": "ui"
+  },
+  "ui.12564": {
+   "ar": "مستند سائق",
+   "en": "Driver document",
+   "src": "ui"
+  },
+  "ui.12565": {
+   "ar": "الورقة",
+   "en": "The paper",
+   "src": "ui"
+  },
+  "ui.12566": {
+   "ar": "مثال: ق ن د 9001",
+   "en": "e.g. ق ن د 9001",
+   "src": "ui"
+  },
+  "ui.12567": {
+   "ar": "سُجّل القيد",
+   "en": "The entry was recorded",
+   "src": "ui"
+  },
+  "ui.12568": {
+   "ar": "طلبات الوكالة الجديدة تظهر في الموافقات مثل أي حساب جديد، وبعد التفعيل يظهر الوكيل هنا. العمولة: مبلغ ثابت لكل سائق أو مالك سجّله وعمل أول رحلة + نسبة من قيمة رحلاتهم المتسلَّمة.",
+   "en": "New agency requests appear in approvals like any new account, and after activation the agent appears here. The commission: a fixed amount for each driver or owner he registers who runs a first trip + a percentage of the value of their delivered trips.",
+   "src": "ui"
+  },
+  "ui.12569": {
+   "ar": "تعذّر تحميل بيانات الصفحة",
+   "en": "Could not load the page data",
+   "src": "ui"
+  },
+  "ui.12570": {
+   "ar": "اطلب رحلة، واختر العرض، وتابع شحنتك وحسابك.",
+   "en": "Order a trip, choose the offer, and follow your shipment and account.",
+   "src": "ui"
+  },
+  "ui.12571": {
+   "ar": "خدمات ديزل",
+   "en": "Diziel services",
+   "src": "ui"
+  },
+  "ui.12572": {
+   "ar": "بوليصة متأخرة عن ميعادها.",
+   "en": "A policy past its time.",
+   "src": "ui"
+  },
+  "ui.12573": {
+   "ar": "دفتر واحد فيه أماكنك وعناوينك معاً. ما له نقطة على الخريطة يُختار في طلب النقل من «اختر من أماكني»، والعنوان وحده يُسجَّل معك للعقود والفواتير.",
+   "en": "One book with your places and addresses together. What has a point on the map is chosen in the transport order from \"Choose from my places\", and the address alone is recorded for contracts and invoices.",
+   "src": "ui"
+  },
+  "ui.12574": {
+   "ar": "رصيدك",
+   "en": "Your balance",
+   "src": "ui"
+  },
+  "ui.12575": {
+   "ar": "التحديث التلقائي متوقف مؤقتاً — اضغط تحديث",
+   "en": "Auto-refresh is paused — tap refresh",
+   "src": "ui"
+  },
+  "ui.12576": {
+   "ar": "مرجع (تحويل/شيك)",
+   "en": "Reference (transfer/cheque)",
+   "src": "ui"
+  },
+  "ui.12577": {
+   "ar": "مدة الإخطار بالأيام",
+   "en": "Notice period in days",
+   "src": "ui"
+  },
+  "ui.12578": {
+   "ar": "حُوّل الطلب إلى عقد",
+   "en": "The request was converted to a contract",
+   "src": "ui"
+  },
+  "ui.12579": {
+   "ar": "إظهار",
+   "en": "Show",
+   "src": "ui"
+  },
+  "ui.12580": {
+   "ar": "توقفت العملية",
+   "en": "The operation was stopped",
+   "src": "ui"
+  },
+  "ui.12581": {
+   "ar": "${label || 'تنزيل'} ${Math.round(got / 1024)} من ${Math.round(total / 1024)} ك.ب",
+   "en": "${label || 'تنزيل'} ${Math.round(got / 1024)} of ${Math.round(total / 1024)} KB",
+   "src": "ui"
+  },
+  "ui.12582": {
+   "ar": "إظهار/إخفاء كلمة السر",
+   "en": "Show/hide the password",
+   "src": "ui"
+  },
+  "ui.12583": {
+   "ar": "نسخ كلمة السر",
+   "en": "Copy the password",
+   "src": "ui"
+  },
+  "ui.12584": {
+   "ar": "نُسخت ✔",
+   "en": "Copied ✔",
+   "src": "ui"
+  },
+  "ui.12585": {
+   "ar": "تعذّر النسخ",
+   "en": "Could not copy",
+   "src": "ui"
+  },
+  "ui.12586": {
+   "ar": "✔ حفظتها",
+   "en": "✔ I saved it",
+   "src": "ui"
+  },
+  "ui.12587": {
+   "ar": "هذا الجهاز أو المتصفح لا يدعم تحديد الموقع. افتح النظام من الموبايل أو من متصفح آخر.",
+   "en": "This device or browser does not support location detection. Open the system from the mobile or from another browser.",
+   "src": "ui"
+  },
+  "ui.12588": {
+   "ar": "ألف",
+   "en": "thousand",
+   "src": "ui"
+  },
+  "ui.12589": {
+   "ar": "+ مقطورة",
+   "en": "+ Trailer",
+   "src": "ui"
+  },
+  "ui.12590": {
+   "ar": "بانتظار موافقة المالك",
+   "en": "Awaiting the owner approval",
+   "src": "ui"
+  },
+  "ui.12591": {
+   "ar": "التسويق",
+   "en": "Marketing",
+   "src": "ui"
+  },
+  "ui.12592": {
+   "ar": "مدير",
+   "en": "Manager",
+   "src": "ui"
+  },
+  "ui.12593": {
+   "ar": "داخل القسم (${dept}): رقم ${pf.dept_no} من ${pf.dept_total}",
+   "en": "Within the section (${dept}): number ${pf.dept_no} of ${pf.dept_total}",
+   "src": "ui"
+  },
+  "ui.12594": {
+   "ar": "الوظيفة: ${pf.emp_role || 'غير محددة'} • الدور: ${u.role_name || ''}",
+   "en": "Job: ${pf.emp_role || 'غير محددة'} • role: ${u.role_name || ''}",
+   "src": "ui"
+  },
+  "ui.12595": {
+   "ar": "سبب الرفض (يصل للتشغيل):",
+   "en": "Rejection reason (reaches operations):",
+   "src": "ui"
+  },
+  "ui.12596": {
+   "ar": "الصيانة (مصروفات الشاحنة)",
+   "en": "Maintenance (truck expenses)",
+   "src": "ui"
+  },
+  "ui.12597": {
+   "ar": "المالية (حساب الشاحنة)",
+   "en": "Finance (truck account)",
+   "src": "ui"
+  },
+  "ui.12598": {
+   "ar": "ما نوع الطلب؟",
+   "en": "What type of request?",
+   "src": "ui"
+  },
+  "ui.12599": {
+   "ar": "عرض سعرك —",
+   "en": "Your price offer —",
+   "src": "ui"
+  },
+  "ui.12600": {
+   "ar": "ينتهي اليوم",
+   "en": "Expires today",
+   "src": "ui"
+  },
+  "ui.12601": {
+   "ar": "غير مسجل — يمكنك تسجيله لاحقاً",
+   "en": "Not registered — you can register it later",
+   "src": "ui"
+  },
+  "ui.12602": {
+   "ar": "يوم على الانتهاء — يُفضّل التجديد",
+   "en": "days to expiry — renewal is advisable",
+   "src": "ui"
+  },
+  "ui.12603": {
+   "ar": "ساري • فاضل",
+   "en": "Valid • remaining",
+   "src": "ui"
+  },
+  "ui.12604": {
+   "ar": "ربط مقطورة بالشاحنة",
+   "en": "Link a trailer to the truck",
+   "src": "ui"
+  },
+  "ui.12605": {
+   "ar": "فك المقطورة عن",
+   "en": "Detach the trailer from",
+   "src": "ui"
+  },
+  "ui.12606": {
+   "ar": "قارب على الانتهاء",
+   "en": "Expiring soon",
+   "src": "ui"
+  },
+  "ui.12607": {
+   "ar": "تعذّر تحميل تسجيل الدخول بجوجل",
+   "en": "Could not load Google sign-in",
+   "src": "ui"
+  },
+  "ui.12608": {
+   "ar": "اسمح بالموقع من إعدادات الموبايل",
+   "en": "Allow location from the mobile settings",
+   "src": "ui"
+  },
+  "ui.12609": {
+   "ar": "جارٍ البحث عن إشارة",
+   "en": "Searching for a signal",
+   "src": "ui"
+  },
+  "ui.12610": {
+   "ar": "قبل التحرك",
+   "en": "Before moving",
+   "src": "ui"
+  },
+  "ui.12611": {
+   "ar": "قيمة الرحلة",
+   "en": "Trip value",
+   "src": "ui"
+  },
+  "ui.12612": {
+   "ar": "بانتظار رد المالك",
+   "en": "Awaiting the owner reply",
+   "src": "ui"
+  },
+  "ui.12613": {
+   "ar": "اكتب رقم موبايل المالك كاملاً",
+   "en": "Enter the owner full mobile number",
+   "src": "ui"
+  },
+  "ui.12614": {
+   "ar": "دعوة مالك أو مورد",
+   "en": "Invite an owner or supplier",
+   "src": "ui"
+  },
+  "ui.12615": {
+   "ar": "تقبل الدعوة؟ سترتبط بحسابك ويمكنك إدارة شاحناته.",
+   "en": "Accept the invitation? It will be linked to your account and you can manage his trucks.",
+   "src": "ui"
+  },
+  "ui.12616": {
+   "ar": "تنهي التعامل مع المالك؟",
+   "en": "End the dealing with the owner?",
+   "src": "ui"
+  },
+  "ui.12617": {
+   "ar": "ترفض إدارة الشاحنة؟",
+   "en": "Reject managing the truck?",
+   "src": "ui"
+  },
+  "ui.12618": {
+   "ar": "تلغي اقتراح الشاحنة؟",
+   "en": "Cancel the truck proposal?",
+   "src": "ui"
+  },
+  "ui.12619": {
+   "ar": "سبب الموافقة على نقل الشاحنة (5 حروف على الأقل):",
+   "en": "Reason for approving the truck transfer (at least 5 characters):",
+   "src": "ui"
+  },
+  "ui.12620": {
+   "ar": "سبب رفض نقل الشاحنة (5 حروف على الأقل):",
+   "en": "Reason for rejecting the truck transfer (at least 5 characters):",
+   "src": "ui"
+  },
+  "ui.12621": {
+   "ar": "قيد التسجيل",
+   "en": "Under registration",
+   "src": "ui"
+  },
+  "ui.12622": {
+   "ar": "تسجيل شاحنة باسمي",
+   "en": "Register a truck in my name",
+   "src": "ui"
+  },
+  "ui.12623": {
+   "ar": "قيد جديد على حساب الشاحنة",
+   "en": "A new entry on the truck account",
+   "src": "ui"
+  },
+  "ui.12624": {
+   "ar": "لا يوجد وكلاء مفعّلون بعد. شارك صفحة «أصبح وكيل ديزل» لتصل الطلبات.",
+   "en": "No active agents yet. Share the \"Become a Diziel agent\" page so requests arrive.",
+   "src": "ui"
+  },
+  "ui.12625": {
+   "ar": "يوجد ${dzCount(_pend.length, { one: 'طلب واحد', two: 'طلبان', few: 'طلبات', many: 'طلبًا' })} بانتظار قرارك (أولها ${_pend[0].kind || ''} ${_pend[0].code || ''})",
+   "en": "There are ${dzCount(_pend.length, { one: 'طلب واحد', two: 'طلبان', few: 'طلبات', many: 'طلبًا' })} awaiting your decision (first: ${_pend[0].kind || ''} ${_pend[0].code || ''})",
+   "src": "ui"
+  },
+  "ui.12626": {
+   "ar": "عام (شركة / مؤسسة)",
+   "en": "General (company / organisation)",
+   "src": "ui"
+  },
+  "ui.12627": {
+   "ar": "فرد (مالك فرد)",
+   "en": "Individual (sole owner)",
+   "src": "ui"
+  },
+  "ui.12628": {
+   "ar": "تصنيف المورد (إجباري لو النوع «مورد»)",
+   "en": "Supplier category (required if the type is \"supplier\")",
+   "src": "ui"
+  },
+  "ui.12629": {
+   "ar": "ضعيفة جداً",
+   "en": "Very weak",
+   "src": "ui"
+  },
+  "ui.12630": {
+   "ar": "ضعيفة",
+   "en": "Weak",
+   "src": "ui"
+  },
+  "ui.12631": {
+   "ar": "جيدة",
+   "en": "Good",
+   "src": "ui"
+  },
+  "ui.12632": {
+   "ar": "قوية",
+   "en": "Strong",
+   "src": "ui"
+  },
+  "ui.12633": {
+   "ar": "قوة كلمة المرور:",
+   "en": "Password strength:",
+   "src": "ui"
+  },
+  "ui.12634": {
+   "ar": "سجّل دخولك لمتابعة شحناتك",
+   "en": "Sign in to follow your shipments",
+   "src": "ui"
+  },
+  "ui.12635": {
+   "ar": "كلّمنا",
+   "en": "Contact us",
+   "src": "ui"
+  },
+  "ui.12636": {
+   "ar": "بعد الاعتماد: اطلب رحلة، وافق على السيارة المرشّحة، وتابع شحنتك وحسابك.",
+   "en": "After approval: order a trip, approve the nominated vehicle, and follow your shipment and account.",
+   "src": "ui"
+  },
+  "ui.12637": {
+   "ar": "الشروط والأحكام | Diziel",
+   "en": "Terms and conditions | Diziel",
+   "src": "ui"
+  },
+  "ui.12638": {
+   "ar": "العجز والشكاوي",
+   "en": "Shortages and complaints",
+   "src": "ui"
+  },
+  "ui.12639": {
+   "ar": "حساب الشاحنة",
+   "en": "Truck account",
+   "src": "ui"
+  },
+  "ui.12640": {
+   "ar": "}: كل طن زيادة يزيد السعر ${+(x.pct * 100).toFixed(3)}%",
+   "en": "}: each extra tonne raises the price by ${+(x.pct * 100).toFixed(3)}%",
+   "src": "ui"
+  },
+  "ui.12641": {
+   "ar": "متجاهل",
+   "en": "Ignored",
+   "src": "ui"
+  },
+  "ui.12642": {
+   "ar": "غير مطابق",
+   "en": "Unmatched",
+   "src": "ui"
+  },
+  "ui.12643": {
+   "ar": ") ويحتاج صلاحية",
+   "en": ") and needs permission",
+   "src": "ui"
+  },
+  "ui.12644": {
+   "ar": "من أين ترفع الصورة؟",
+   "en": "Where to upload the photo from?",
+   "src": "ui"
+  },
+  "ui.12645": {
+   "ar": "اختر من الجهاز",
+   "en": "Choose from the device",
+   "src": "ui"
+  },
+  "ui.12646": {
+   "ar": "دفعات معلّقة تحتاج مراجعة",
+   "en": "Pending payments needing review",
+   "src": "ui"
+  },
+  "ui.12647": {
+   "ar": "جارٍ التحميل…",
+   "en": "Loading…",
+   "src": "ui"
+  },
+  "ui.12648": {
+   "ar": "اختر القرار المرجعي",
+   "en": "Choose the reference decision",
+   "src": "ui"
+  },
+  "ui.12649": {
+   "ar": "نقلتان",
+   "en": "two trips",
+   "src": "ui"
+  },
+  "ui.12650": {
+   "ar": "التعديل يعيد حساب أولوية كل البنود فوراً (0 إلى 5 لكل وزن)",
+   "en": "The change recalculates the priority of all items immediately (0 to 5 for each weight)",
+   "src": "ui"
+  },
+  "ui.12651": {
+   "ar": "اختر ملفاً",
+   "en": "Choose a file",
+   "src": "ui"
+  },
+  "ui.12652": {
+   "ar": "رحلات تنتهي (مفتوحة)",
+   "en": "Trips ending (open)",
+   "src": "ui"
+  },
+  "ui.12653": {
+   "ar": "رحلات تبدأ (مفتوحة)",
+   "en": "Trips starting (open)",
+   "src": "ui"
+  },
+  "ui.12654": {
+   "ar": "اختر العرض (الطلب) أولاً",
+   "en": "Choose the offer (request) first",
+   "src": "ui"
+  },
+  "ui.12655": {
+   "ar": "لا توجد بيانات بعد — الشاشة تعمل ولا يوجد أي سجل فيها حتى الآن. بمجرد تسجيل أول سجل يظهر هنا فوراً.",
+   "en": "No data yet — the screen works and has no records so far. As soon as the first record is saved it appears here immediately.",
+   "src": "ui"
+  },
+  "ui.12656": {
+   "ar": "— اختر الموظف —",
+   "en": "— choose the employee —",
+   "src": "ui"
+  },
+  "ui.12657": {
+   "ar": "اختر طريقة الحساب: بالوزن أو بالعدد أو إيجار يومي أو شهري أو مبلغ مقطوع للرحلة",
+   "en": "Choose the calculation method: by weight, by count, daily or monthly rental, or a lump sum per trip",
+   "src": "ui"
+  },
+  "ui.12658": {
+   "ar": "اختر النقطة على الخريطة",
+   "en": "Choose the point on the map",
+   "src": "ui"
+  },
+  "ui.12659": {
+   "ar": "اختر الموظف",
+   "en": "Choose the employee",
+   "src": "ui"
+  },
+  "ui.12660": {
+   "ar": "اختر السائق يدوياً",
+   "en": "Choose the driver manually",
+   "src": "ui"
+  },
+  "ui.12661": {
+   "ar": "اختر مورداً واحداً على الأقل",
+   "en": "Choose at least one supplier",
+   "src": "ui"
+  },
+  "ui.12662": {
+   "ar": "مقفلة افتراضياً. اترك خانة الأكواد فارغة لتعمل على كل السائقين، أو اكتب أكواداً محددة (مثال DR-004) لتجرب على سائق واحد",
+   "en": "Locked by default. Leave the codes field empty so it works on all drivers, or enter specific codes (e.g. DR-004) to test on one driver",
+   "src": "ui"
+  },
+  "ui.12663": {
+   "ar": "تُسجَّل فوراً باسمك ووقتك، منفصلة عن زر «حفظ». «موثّق نهائي» بعد «انتهاء أولي» وبعد التجربة في العمليات الحقيقية.",
+   "en": "Recorded immediately with your name and time, separately from the \"save\" button. \"Finally documented\" comes after \"first completion\" and after trying it in real operations.",
+   "src": "ui"
+  },
+  "ui.12664": {
+   "ar": "بوابة التحقق من السائق قبل بدء النقلة",
+   "en": "The driver verification gate before the trip starts",
+   "src": "ui"
+  },
+  "ui.12665": {
+   "ar": "الطباعة مقفلة:",
+   "en": "Printing is locked:",
+   "src": "ui"
+  },
+  "ui.12666": {
+   "ar": "سُجلت ضغطتك",
+   "en": "Your tap was recorded",
+   "src": "ui"
+  },
+  "ui.12667": {
+   "ar": "افتح تطبيق الأكواد (Google Authenticator أو Microsoft Authenticator أو أي تطبيق TOTP) واختر «إضافة حساب» ثم «إدخال مفتاح",
+   "en": "Open the codes app (Google Authenticator, Microsoft Authenticator or any TOTP app) and choose \"Add account\" then \"Enter a setup key",
+   "src": "ui"
+  },
+  "ui.12668": {
+   "ar": "اختر نوع البضاعة ومكان التحميل ومكان التنزيل والوزن، والنظام يرشّح الشاحنات ويقول سبب كل واحدة. المسافة للتحميل وللتنزيل",
+   "en": "Choose the cargo type, the loading place, the unloading place and the weight, and the system nominates trucks and gives the reason for each one. The distance to loading and unloading",
+   "src": "ui"
+  },
+  "ui.12669": {
+   "ar": "اعمل حملة، خد الروابط، وأرسلها من واتسابك. نوع الحساب يتحدد من اللينك نفسه ولا يمكن لأحد تغييره.",
+   "en": "Create a campaign, take the links and send them from your WhatsApp. The account type is set by the link itself and no one can change it.",
+   "src": "ui"
+  },
+  "ui.12670": {
+   "ar": "اختر الدالة setup من أعلى واضغط Run، ووافق على الصلاحيات (مرة واحدة).",
+   "en": "Choose the setup function above, press Run, and approve the permissions (once).",
+   "src": "ui"
+  },
+  "ui.12671": {
+   "ar": "لا توجد شاحنة مسندة على هذه الرحلة. أسند شاحنة وسائقاً قبل بدء التنفيذ.",
+   "en": "No truck is assigned to this trip. Assign a truck and driver before execution starts.",
+   "src": "ui"
+  },
+  "ui.12672": {
+   "ar": "وضع الربط: اختر البند الأساسي ثم البند الذي يعتمد عليه",
+   "en": "Link mode: choose the base item then the item that depends on it",
+   "src": "ui"
+  },
+  "ui.12673": {
+   "ar": "وصلت الحد اليوم. لا توجد روابط جديدة حتى الغد.",
+   "en": "You reached the limit today. No new links until tomorrow.",
+   "src": "ui"
+  },
+  "ui.12674": {
+   "ar": "اختر القرار المرجعي (إجباري) من آخر النموذج",
+   "en": "Choose the reference decision (required) at the end of the form",
+   "src": "ui"
+  },
+  "ui.12675": {
+   "ar": "العطلة — المدة والمبلغ ومن يتحملها",
+   "en": "Detention — the period, the amount and who bears it",
+   "src": "ui"
+  },
+  "ui.12676": {
+   "ar": "% من الروابط) • اعتمدتها الإدارة",
+   "en": "% of the links) • approved by management",
+   "src": "ui"
+  },
+  "ui.12677": {
+   "ar": "مقفلة (المفتاح من الإعدادات).",
+   "en": "Locked (the key is from the settings).",
+   "src": "ui"
+  },
+  "ui.12678": {
+   "ar": "الشاشة مقفلة جزئياً: قسم «",
+   "en": "The screen is partly locked: the section \"",
+   "src": "ui"
+  },
+  "ui.12679": {
+   "ar": "روابط وُلّدت اليوم:",
+   "en": "Links generated today:",
+   "src": "ui"
+  },
+  "ui.12680": {
+   "ar": "اختر مكاناً من القائمة",
+   "en": "Choose a place from the list",
+   "src": "ui"
+  },
+  "ui.12681": {
+   "ar": "اختر النجوم أولاً",
+   "en": "Choose the stars first",
+   "src": "ui"
+  },
+  "ui.12682": {
+   "ar": "لا توجد شهور مقفلة.",
+   "en": "No locked months.",
+   "src": "ui"
+  },
+  "ui.12683": {
+   "ar": "لماذا:",
+   "en": "Why:",
+   "src": "ui"
+  },
+  "ui.12684": {
+   "ar": "حساب الشريك يُنشأ من شاشة المستخدمين بدور «شريك الشركة»، ومن هنا تحدد له كل شاشة: بدون / مشاهدة / إدارة. الأرقام الحساسة بنود منفصلة",
+   "en": "The partner account is created from the users screen with the role \"company partner\", and from here you set every screen for it: none / view / manage. The sensitive figures are separate items",
+   "src": "ui"
+  },
+  "ui.12685": {
+   "ar": "أزرار «إنشاء حساب مالك جديد» و«تعيين كمالك» أُزيلت من النظام نهائياً بقرار المالك (2026-12-05). لا يوجد أي طريق من الويب لإنشاء أو تعيين مالك",
+   "en": "The buttons \"Create a new owner account\" and \"Set as owner\" were removed from the system permanently by the owner decision (2026-12-05). There is no way from the web to create or set an owner",
+   "src": "ui"
+  },
+  "ui.12686": {
+   "ar": "العرض يختفي من قائمة العروض، ويُرى من زر (الأرشيف) ويمكن إرجاعه منه في أي وقت. حالته لا تتغير.",
+   "en": "The offer disappears from the offers list, is seen from the (Archive) tab and can be restored from there at any time. Its status does not change.",
+   "src": "ui"
+  },
+  "ui.12687": {
+   "ar": "الإشعارات مقفلة من إعدادات المتصفح. افتحها لهذا الموقع من الإعدادات لتصل إليك على الموبايل.",
+   "en": "Notifications are blocked from the browser settings. Enable them for this site from the settings so they reach you on the mobile.",
+   "src": "ui"
+  },
+  "ui.12688": {
+   "ar": "لا توجد حسابات شركاء بعد. أنشئ حساباً من شاشة المستخدمين واختر دور «شريك الشركة» وسيظهر هنا.",
+   "en": "No partner accounts yet. Create an account from the users screen and choose the \"company partner\" role and it appears here.",
+   "src": "ui"
+  },
+  "ui.12689": {
+   "ar": "اختر السائق أولاً، وبعدها تظهر الشاحنات المتاحة (القاطرة والمقطورة المربوطة بها).",
+   "en": "Choose the driver first, then the available trucks appear (the tractor and the trailer linked to it).",
+   "src": "ui"
+  },
+  "ui.12690": {
+   "ar": "لا توجد قيود في هذه الفترة. غيّر التاريخ أو اختر «الكل».",
+   "en": "No entries in this period. Change the date or choose \"all\".",
+   "src": "ui"
+  },
+  "ui.12691": {
+   "ar": "اختر الشاحنة ليظهر عرض موردها إن وُجد.",
+   "en": "Choose the truck so its supplier offer appears, if there is one.",
+   "src": "ui"
+  },
+  "ui.12692": {
+   "ar": "سُجلت الصورة — بانتظار اعتماد مدير النظام",
+   "en": "The photo was recorded — awaiting the system manager approval",
+   "src": "ui"
+  },
+  "ui.12693": {
+   "ar": "الحالة (اكتب أي حالة أو اختر)",
+   "en": "Status (type any status or choose)",
+   "src": "ui"
+  },
+  "ui.12694": {
+   "ar": "اختر ملفاً أو الصق الجدول أولاً",
+   "en": "Choose a file or paste the table first",
+   "src": "ui"
+  },
+  "ui.12695": {
+   "ar": "اختر الفترة التي السداد عنها",
+   "en": "Choose the period the payment is for",
+   "src": "ui"
+  },
+  "ui.12696": {
+   "ar": "إلغاء — اختر مقطورة مسجلة",
+   "en": "Cancel — choose a registered trailer",
+   "src": "ui"
+  },
+  "ui.12697": {
+   "ar": "اختر جدولاً واحداً على الأقل",
+   "en": "Choose at least one table",
+   "src": "ui"
+  },
+  "ui.12698": {
+   "ar": "وسُجلت العهدة",
+   "en": "and the custody was recorded",
+   "src": "ui"
+  },
+  "ui.12699": {
+   "ar": "اختر العميل",
+   "en": "Choose the client",
+   "src": "ui"
+  },
+  "ui.12700": {
+   "ar": "اختر المورد",
+   "en": "Choose the supplier",
+   "src": "ui"
+  },
+  "ui.12701": {
+   "ar": "اعتُمد",
+   "en": "Approved",
+   "src": "ui"
+  },
+  "ui.12702": {
+   "ar": "هذه التواريخ آخر تاريخ معروف وليست حالة اليوم. التي تحتاج مراجعة هي التي على شاحنات عاملة أولاً، ومرتبة بعدد النقلات.",
+   "en": "These dates are the last known date, not today state. Those needing review are the ones on working trucks first, sorted by the number of trips.",
+   "src": "ui"
+  },
+  "ui.12703": {
+   "ar": "اختر الأعمدة التي تراها في الجدول. اختيارك يُخزَّن على جهازك ويبقى معك في كل دخول.",
+   "en": "Choose the columns you see in the table. Your choice is stored on your device and stays with you on every sign-in.",
+   "src": "ui"
+  },
+  "ui.12704": {
+   "ar": "العروض الأخرى ما زالت متاحة: ادخل على تطبيقك واختر عرضاً آخر، أو كلّمنا ونرشّح لك سيارة.",
+   "en": "The other offers are still available: open your app and choose another offer, or contact us and we will nominate a vehicle.",
+   "src": "ui"
+  },
+  "ui.12705": {
+   "ar": "الإشعارات مقفلة. افتحها من إعدادات المتصفح لهذا الموقع وحاول مرة أخرى.",
+   "en": "Notifications are blocked. Enable them from the browser settings for this site and try again.",
+   "src": "ui"
+  },
+  "ui.12706": {
+   "ar": "صفحة مستندات السائقين غير محمّلة.",
+   "en": "The drivers documents page is not loaded.",
+   "src": "ui"
+  },
+  "ui.12707": {
+   "ar": "· تحتاج مراجعة وعلى شاحنات عاملة",
+   "en": "· needs review and on working trucks",
+   "src": "ui"
+  },
+  "ui.12708": {
+   "ar": "اختر تاريخ البداية قبل النهاية",
+   "en": "Choose the start date before the end",
+   "src": "ui"
+  },
+  "ui.12709": {
+   "ar": "غير مسجّل حضور الآن.",
+   "en": "No attendance recorded now.",
+   "src": "ui"
+  },
+  "ui.12710": {
+   "ar": "تعذّر الحفظ في المجلد",
+   "en": "Could not save to the folder",
+   "src": "ui"
+  },
+  "ui.12711": {
+   "ar": "اكتب مبلغاً أكبر من صفر",
+   "en": "Enter an amount greater than zero",
+   "src": "ui"
+  },
+  "ui.12712": {
+   "ar": "الرخص التي تحتاج مراجعة",
+   "en": "Licences needing review",
+   "src": "ui"
+  },
+  "ui.12713": {
+   "ar": "سجلات بانتظار التحقق",
+   "en": "Records awaiting verification",
+   "src": "ui"
+  },
+  "ui.12714": {
+   "ar": "سجلات تنتظر الموافقة",
+   "en": "Records awaiting approval",
+   "src": "ui"
+  },
+  "ui.12715": {
+   "ar": "اختره العميل",
+   "en": "Chosen by the client",
+   "src": "ui"
+  },
+  "ui.12716": {
+   "ar": "بدون تاريخ",
+   "en": "No date",
+   "src": "ui"
+  },
+  "ui.12717": {
+   "ar": "حرجة داخل",
+   "en": "critical within",
+   "src": "ui"
+  },
+  "ui.12718": {
+   "ar": "ميجا",
+   "en": "MB",
+   "src": "ui"
+  },
+  "ui.12719": {
+   "ar": "اسحب الكارت من عمود لعمود لتغيّر حالته. السحب على «تم الاتفاق» يحوّله لأمر شغل، وعلى «مرفوض» أو «ملغي» يطلب السبب. أعمدة العروض المقفلة تعرض آخر",
+   "en": "Drag the card from column to column to change its status. Dropping on \"agreed\" turns it into a work order, and on \"rejected\" or \"cancelled\" asks for the reason. The closed offer columns show the last",
+   "src": "ui"
+  },
+  "ui.12720": {
+   "ar": "لا توجد بيانات بعد — الشاشة تعمل ولا يوجد أي سجل مسجل فيها حتى الآن. بمجرد تسجيل أول سجل سيُضاف ويظهر هنا فوراً. لا أرقام وهمية ولا بيانات مزروعة.",
+   "en": "No data yet — the screen works and no record is registered in it so far. As soon as the first record is saved it is added and appears here immediately. No fake figures and no seeded data.",
+   "src": "ui"
+  },
+  "ui.12721": {
+   "ar": "هذه السجلات مؤرشفة: غير ظاهرة في القوائم الأساسية وغير صالحة للربط حتى تُرجعها. افتح السجل واضغط «رجوع من الأرشيف».",
+   "en": "These records are archived: they do not appear in the main lists and are not valid for linking until you restore them. Open the record and press \"restore from archive\".",
+   "src": "ui"
+  },
+  "ui.12722": {
+   "ar": "أكثر من طرف بهذا الاسم. اختر من القائمة.",
+   "en": "More than one party with this name. Choose from the list.",
+   "src": "ui"
+  },
+  "ui.12723": {
+   "ar": "لا يوجد فلتر محفوظ: اختر فلتراً أولاً",
+   "en": "No saved filter: choose a filter first",
+   "src": "ui"
+  },
+  "ui.12724": {
+   "ar": "جارٍ تحميل بنود التطوير…",
+   "en": "Loading the development items…",
+   "src": "ui"
+  },
+  "ui.12725": {
+   "ar": "جارٍ تحميل التطبيقات…",
+   "en": "Loading the apps…",
+   "src": "ui"
+  },
+  "ui.12726": {
+   "ar": "الشروط الثلاثة متحققة",
+   "en": "The three conditions are met",
+   "src": "ui"
+  },
+  "ui.12727": {
+   "ar": "حساب الشاحنة الخاص",
+   "en": "The private truck account",
+   "src": "ui"
+  },
+  "ui.12728": {
+   "ar": "جارٍ تحميل البنود",
+   "en": "Loading the items",
+   "src": "ui"
+  },
+  "ui.12729": {
+   "ar": "الرحلة سُلّمت، ولم تُسجَّل الكمية الفعلية بعد التحميل وتُعتمد. سجّلها من (نظرة عامة) وبعد اعتمادها تعتمد الحسابات التسوية.",
+   "en": "The trip was delivered, and the actual quantity after loading has not been recorded and approved yet. Record it from (overview) and after its approval the accounts approve the settlement.",
+   "src": "ui"
+  },
+  "ui.12730": {
+   "ar": "مهام أُقفلت ولا يوجد معها دليل — هذه التي تُسأل عنها.",
+   "en": "Tasks closed with no evidence — these are the ones to question.",
+   "src": "ui"
+  },
+  "ui.12731": {
+   "ar": "الصق رابطاً أو اختر ملفاً",
+   "en": "Paste a link or choose a file",
+   "src": "ui"
+  },
+  "ui.12732": {
+   "ar": "سُجلت موافقتك",
+   "en": "Your approval was recorded",
+   "src": "ui"
+  },
+  "ui.12733": {
+   "ar": "حذف حسابك نهائياً. نسجّل الطلب، ونُخرجك من كل الأجهزة. الحساب يبقى يعمل حتى يوم التنفيذ (٣٠ يوم)، ويمكنك إلغاء الطلب قبل هذا التاريخ بالتواصل معنا",
+   "en": "Permanently delete your account. We record the request and sign you out of all devices. The account keeps working until the execution day (30 days), and you can cancel the request before that date by contacting us",
+   "src": "ui"
+  },
+  "ui.12734": {
+   "ar": "اختر من أماكني",
+   "en": "Choose from my places",
+   "src": "ui"
+  },
+  "ui.12735": {
+   "ar": "اختر الشاحنة، وسيظهر هنا حد الحمولة القانوني من تكوين محاورها.",
+   "en": "Choose the truck, and its legal load limit appears here from its axle configuration.",
+   "src": "ui"
+  },
+  "ui.12736": {
+   "ar": "تم تسجيل المصروف على الشاحنة",
+   "en": "The expense was recorded on the truck",
+   "src": "ui"
+  },
+  "ui.12737": {
+   "ar": "طلب — نُفّذ",
+   "en": "request — executed",
+   "src": "ui"
+  },
+  "ui.12738": {
+   "ar": "قيد جديد",
+   "en": "New entry",
+   "src": "ui"
+  },
+  "ui.12739": {
+   "ar": "تُرجع هذا إلى قوائم الموافقات؟",
+   "en": "Return this to the approvals lists?",
+   "src": "ui"
+  },
+  "ui.12740": {
+   "ar": "شاحناتي (${(fl.own || []).length})",
+   "en": "My trucks (${(fl.own || []).length})",
+   "src": "ui"
+  },
+  "ui.12741": {
+   "ar": "لم تسجّل شاحنة بعد. اضغط «تسجيل شاحنة» وسجّل شاحنتك باسمك، وستنتظر اعتماد الإدارة مثل أي شاحنة على المنصة.",
+   "en": "You have not registered a truck yet. Press \"truck registration\" and register your truck in your name, and it will await management approval like any truck on the platform.",
+   "src": "ui"
+  },
+  "ui.12742": {
+   "ar": "الرحلة بانتظار موافقة العميل على السيارة. ستتمكن من البدء بمجرد موافقته.",
+   "en": "The trip is awaiting the client approval of the vehicle. You can start as soon as he approves.",
+   "src": "ui"
+  },
+  "ui.12743": {
+   "ar": "اكتب ما حدث (عطل في الشاحنة أو حادث) — العمليات ترى البلاغ فوراً:",
+   "en": "Write what happened (a truck breakdown or an accident) — operations sees the report immediately:",
+   "src": "ui"
+  },
+  "ui.12744": {
+   "ar": "الرحلة ما زالت بانتظار موافقة المالك — ستصل إليك بمجرد موافقته.",
+   "en": "The trip is still awaiting the owner approval — it reaches you when he approves.",
+   "src": "ui"
+  },
+  "ui.12745": {
+   "ar": "انتهى ميعاد التأكيد — العرض غير ملزم، اختر عرضاً آخر",
+   "en": "The confirmation time ended — the offer is not binding, choose another offer",
+   "src": "ui"
+  },
+  "ui.12746": {
+   "ar": "توجد رحلة بانتظار موافقتك على السيارة.",
+   "en": "There is a trip awaiting your approval of the vehicle.",
+   "src": "ui"
+  },
+  "ui.12747": {
+   "ar": "اضغط هنا واختر العرض المناسب.",
+   "en": "Tap here and choose the suitable offer.",
+   "src": "ui"
+  },
+  "ui.12748": {
+   "ar": "بوابة السائق قبل بدء النقلة",
+   "en": "The driver gate before the trip starts",
+   "src": "ui"
+  },
+  "ui.12749": {
+   "ar": "اضغط هنا واختر عرضاً آخر.",
+   "en": "Tap here and choose another offer.",
+   "src": "ui"
+  },
+  "ui.12750": {
+   "ar": "— اختر الحساب —",
+   "en": "— choose the account —",
+   "src": "ui"
+  },
+  "ui.12751": {
+   "ar": "نسجّل طلب حذف ونُخرجك من كل الأجهزة. حسابك يبقى يعمل حتى يوم التنفيذ (٣٠ يوم)، ويمكنك إلغاء الطلب قبل ذلك. نحتفظ بالفواتير وبوالص النقل والسجلات المحاسبية",
+   "en": "We record a deletion request and sign you out of all devices. Your account keeps working until the execution day (30 days), and you can cancel the request before that. We keep the invoices, waybills and accounting records",
+   "src": "ui"
+  },
+  "ui.12752": {
+   "ar": "اختر الشاحنة التي تريد ربط السائق بها، وبعدها أرسل الطلب. السائق يوافق، والربط يبدأ عندما يقبل.",
+   "en": "Choose the truck you want to link the driver to, then send the request. The driver accepts, and the link starts when he accepts.",
+   "src": "ui"
+  },
+  "ui.12753": {
+   "ar": "المورد الذي اخترت عرضه اعتذر عن التنفيذ. اختر عرضاً آخر من المتاح، أو كلّمنا.",
+   "en": "The supplier whose offer you chose declined to execute. Choose another available offer, or contact us.",
+   "src": "ui"
+  },
+  "ui.12754": {
+   "ar": "اختر نوع حسابك وشوف الخطوات والمستندات المطلوبة.",
+   "en": "Choose your account type and see the steps and required documents.",
+   "src": "ui"
+  },
+  "ui.12755": {
+   "ar": "بنود غير شاملة (اختر ما ليس داخلاً في السعر)",
+   "en": "Non-inclusive items (choose what is not included in the price)",
+   "src": "ui"
+  },
+  "ui.12756": {
+   "ar": "اختر العرض المناسب",
+   "en": "Choose the suitable offer",
+   "src": "ui"
+  },
+  "ui.12757": {
+   "ar": "القيود (${d.entries.length})",
+   "en": "Entries (${d.entries.length})",
+   "src": "ui"
+  },
+  "ui.12758": {
+   "ar": "لو مدينة أو منطقة غير موجودة في الحاسبة أضفها هنا. افتح المكان في خرائط جوجل وانسخ الرابط أو الإحداثيات (كليك يمين على المكان) والصقها. بعد الحفظ ستظهر",
+   "en": "If a city or area is not in the calculator, add it here. Open the place in Google Maps and copy the link or the coordinates (right click on the place) and paste them. After saving it appears",
+   "src": "ui"
+  },
+  "ui.12759": {
+   "ar": "دفتر واحد: كل مكان أو عنوان تستخدمه معنا. ما له نقطة على الخريطة يُختار في التحميل والتسليم من «اختر من أماكني» بدل الخريطة كل مرة. الافتراضي و",
+   "en": "One book: every place or address you use with us. What has a point on the map is chosen in loading and unloading from \"choose from my places\" instead of the map every time. The default and",
+   "src": "ui"
+  },
+  "ui.12760": {
+   "ar": "الأماكن التي تعمل عليها. تختارها في التحميل والتسليم من زر «اختر من أماكني» في طلب النقل بدل الخريطة كل مرة. المثبّتة تظهر أولاً.",
+   "en": "The places you work on. You choose them in loading and unloading from the \"choose from my places\" button in the transport order instead of the map every time. The pinned ones appear first.",
+   "src": "ui"
+  },
+  "ui.12761": {
+   "ar": "اختر الشاحنة التي تريد العمل عليها. صاحب الشاحنة يوافق ويرى بياناتك ومستنداتك.",
+   "en": "Choose the truck you want to work on. The truck owner approves and sees your details and documents.",
+   "src": "ui"
+  },
+  "ui.12762": {
+   "ar": "تليفون السائق غير مسجل، فزر الواتساب سيفتح لك اختيار جهة الاتصال.",
+   "en": "The driver phone is not registered, so the WhatsApp button will open the contact picker for you.",
+   "src": "ui"
+  },
+  "ui.12763": {
+   "ar": "لا توجد مشاريع أو عقود مفتوحة على حسابك. اضغط «مشروع جديد».",
+   "en": "There are no open projects or contracts on your account. Press \"new project\".",
+   "src": "ui"
+  },
+  "ui.12764": {
+   "ar": "إيقاف الوكيل؟ لن يتمكن من الدخول على حسابه حتى تعيده نشطاً.",
+   "en": "Suspend the agent? He cannot sign in to his account until you reactivate him.",
+   "src": "ui"
+  },
+  "ui.12765": {
+   "ar": "اختر \"تثبيت التطبيق\" أو \"إضافة إلى الشاشة الرئيسية\".",
+   "en": "Choose \"install the app\" or \"add to home screen\".",
+   "src": "ui"
+  },
+  "ui.12766": {
+   "ar": "هذه أول مرة تدخل. اختر كلمة مرور خاصة بك للمتابعة.",
+   "en": "This is your first sign-in. Choose your own password to continue.",
+   "src": "ui"
+  },
+  "ui.12767": {
+   "ar": "أرسلنا كوداً جديداً على نفس الإيميل. اكتبه هنا.",
+   "en": "We sent a new code to the same email. Enter it here.",
+   "src": "ui"
+  },
+  "ui.12768": {
+   "ar": "لا توجد مصروفات مسجلة على هذه الشاحنة بعد.",
+   "en": "No expenses recorded on this truck yet.",
+   "src": "ui"
+  },
+  "ui.12769": {
+   "ar": "اختر \"إضافة إلى الشاشة الرئيسية\".",
+   "en": "Choose \"add to home screen\".",
+   "src": "ui"
+  },
+  "ui.12770": {
+   "ar": "تعذّر إرسال الكود. حاول مرة أخرى.",
+   "en": "Could not send the code. Try again.",
+   "src": "ui"
+  },
+  "ui.12771": {
+   "ar": "طلبات إدارة شاحنات (${trucks.length})",
+   "en": "Truck management requests (${trucks.length})",
+   "src": "ui"
+  },
+  "ui.12772": {
+   "ar": "اختر الشاحنة والوكيل",
+   "en": "Choose the truck and the agent",
+   "src": "ui"
+  },
+  "ui.12773": {
+   "ar": "بدون شاحنة محددة",
+   "en": "without a specific truck",
+   "src": "ui"
+  },
+  "ui.12774": {
+   "ar": "دفعات الإصلاح",
+   "en": "Repair payments",
+   "src": "ui"
+  },
+  "ui.12775": {
+   "ar": "بحث في حسابك",
+   "en": "Search in your account",
+   "src": "ui"
+  },
+  "ui.12776": {
+   "ar": "شاحناتك (${trucks.length})",
+   "en": "Your trucks (${trucks.length})",
+   "src": "ui"
+  },
+  "ui.12777": {
+   "ar": "أُرفض:",
+   "en": "Rejected:",
+   "src": "ui"
+  },
+  "ui.12778": {
+   "ar": "كل ميزة نعمل عليها تُسجَّل هنا كمادة تسويقية: الوجع الذي تحله، الفائدة للعميل، السطر التسويقي الجاهز، والحالة. وكل ميزة يجب أن يكون معها إثبات: لقطة",
+   "en": "Every feature we work on is recorded here as marketing material: the pain it solves, the benefit to the client, the ready marketing line, and the status. And every feature must have evidence: a screenshot",
+   "src": "ui"
+  },
+  "ui.12779": {
+   "ar": "اسحب الكارت لعمود آخر (أو اختر من «نقل إلى…»). النظام يطبّق نفس قواعد الانتقال والصلاحيات، ولو الانتقال غير مسموح ستظهر رسالة بالسبب ويعود الكارت لمكانه",
+   "en": "Drag the card to another column (or choose from \"move to…\"). The system applies the same transition rules and permissions, and if the transition is not allowed a message with the reason appears and the card returns to its place",
+   "src": "ui"
+  },
+  "ui.12780": {
+   "ar": "اختر صورة (JPEG أو PNG أو WebP). تُصغَّر تلقائياً إلى 256 بكسل وتُحفظ كصورة شخصية لك فقط.",
+   "en": "Choose an image (JPEG, PNG or WebP). It is scaled automatically to 256 pixels and saved as your profile photo only.",
+   "src": "ui"
+  },
+  "ui.12781": {
+   "ar": "لا توجد عقود بعد. اضغط «طلب جديد» واختر «طلبات متعددة» أو «عقد مفتوح».",
+   "en": "No contracts yet. Press \"new request\" and choose \"multiple requests\" or \"open contract\".",
+   "src": "ui"
+  },
+  "ui.12782": {
+   "ar": "لأصحاب الشاحنات والسائقين: طلبات الأسعار، والشاحنات، والرحلة.",
+   "en": "For truck owners and drivers: price requests, the trucks, and the trip.",
+   "src": "ui"
+  },
+  "ui.12783": {
+   "ar": "وحالتها «بانتظار توكيل» — ارفع التوكيل لتُعتمد",
+   "en": "and its status is \"awaiting power of attorney\" — upload the power of attorney so it gets approved",
+   "src": "ui"
+  },
+  "ui.12784": {
+   "ar": "نوع الملف غير مسموح. اختر JPEG أو PNG أو WebP.",
+   "en": "File type not allowed. Choose JPEG, PNG or WebP.",
+   "src": "ui"
+  },
+  "ui.12785": {
+   "ar": "بيانات متكررة سُجلت قبل منع التكرار ({})",
+   "en": "Duplicate data recorded before the duplicate block ({})",
+   "src": "ui"
+  },
+  "ui.12786": {
+   "ar": "لا توجد شاحنات معيَّنة على هذا الطلب بعد.",
+   "en": "No trucks assigned to this order yet.",
+   "src": "ui"
+  },
+  "ui.12787": {
+   "ar": "اكتب اسم المدينة أو اخترها من القائمة",
+   "en": "Type the city name or choose it from the list",
+   "src": "ui"
+  },
+  "ui.12788": {
+   "ar": "الطباعة مقفلة — شروط ما زالت مفتوحة",
+   "en": "Printing is locked — conditions still open",
+   "src": "ui"
+  },
+  "ui.12789": {
+   "ar": "لا توجد رحلات على هذه الشاحنة بعد.",
+   "en": "No trips on this truck yet.",
+   "src": "ui"
+  },
+  "ui.12790": {
+   "ar": "لا توجد طلبات إدارة شاحنات بعد.",
+   "en": "No truck management requests yet.",
+   "src": "ui"
+  },
+  "ui.12791": {
+   "ar": "لم يُنفَّذ بعد فحص للصفحات.",
+   "en": "Not executed after a check of the pages.",
+   "src": "ui"
+  },
+  "ui.12792": {
+   "ar": "لا توجد دفعات إصلاح مسجلة.",
+   "en": "No repair payments recorded.",
+   "src": "ui"
+  },
+  "ui.12793": {
+   "ar": "جارٍ تحميل التوثيق…",
+   "en": "Loading the documentation…",
+   "src": "ui"
+  },
+  "ui.12794": {
+   "ar": "إعادة إرسال الكود",
+   "en": "Resend the code",
+   "src": "ui"
+  },
+  "ui.12795": {
+   "ar": "أُقفل:",
+   "en": "Locked:",
    "src": "ui"
   }
  }
