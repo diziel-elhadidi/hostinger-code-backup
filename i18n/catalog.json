@@ -28251,7 +28251,7 @@
    "src": "ui"
   },
   "ui.5217": {
-   "ar": "الإيميل غير مُهيأ لسه. لحد ما يتظبط، كل الرسايل بتوصل إشعار على الموبايل وفي الجرس بس.",
+   "ar": "الإيميل غير مُهيأ بعد. حتى يُهيأ، كل الرسائل تصل كإشعار على الموبايل وفي الجرس فقط.",
    "en": "Email isn't set up yet. Until it is, all messages go as mobile and bell notifications only.",
    "src": "ui"
   },
@@ -30871,7 +30871,7 @@
    "src": "ui"
   },
   "ui.5741": {
-   "ar": "الأرصدة اللي عليها علامة «لحظي» (المستحق والمتأخر وتحت التسوية) مش بتتغير بالفترة.",
+   "ar": "الأرصدة الموسومة بـ«لحظي» (المستحق والمتأخر وتحت التسوية) لا تتغير بالفترة.",
    "en": "Balances tagged \"Live\" (receivable, overdue, under settlement) do not change with the period.",
    "src": "ui"
   },
@@ -43494,12 +43494,12 @@
    "src": "ui"
   },
   "ui.6562": {
-   "ar": "صفحة مهام الفريق مش متحمّلة.",
+   "ar": "صفحة مهام الفريق لم تُحمّل.",
    "en": "The team tasks page did not load.",
    "src": "ui"
   },
   "ui.6563": {
-   "ar": "صفحة الوكيل مش متحمّلة.",
+   "ar": "صفحة الوكيل لم تُحمّل.",
    "en": "The agent page did not load.",
    "src": "ui"
   },
@@ -43509,7 +43509,7 @@
    "src": "ui"
   },
   "ui.6565": {
-   "ar": "تفعيل الإشعارات عشان تصلك التنبيهات والتذكيرات حتى والتطبيق مغلق",
+   "ar": "فعّل الإشعارات لتصلك التنبيهات والتذكيرات حتى والتطبيق مغلق",
    "en": "Turn on notifications so alerts and reminders reach you even with the app closed",
    "src": "ui"
   },
@@ -43529,7 +43529,7 @@
    "src": "ui"
   },
   "ui.6569": {
-   "ar": "أو اكتب ملاحظة نصية تتحسب دليل (إيه اللي اتعمل وإيه الدليل عليه)",
+   "ar": "أو اكتب ملاحظة نصية تُحسب دليلًا (ما الذي تم وما الدليل عليه)",
    "en": "Or write a text note that counts as evidence (what was done and what proves it)",
    "src": "ui"
   },
@@ -43539,12 +43539,12 @@
    "src": "ui"
   },
   "ui.6571": {
-   "ar": "كل تطبيق بمراحله الستة والدليل اللي عليه",
+   "ar": "كل طلب بمراحله الست والدليل المطلوب عليه",
    "en": "Every app with its six stages and the evidence required on it",
    "src": "ui"
   },
   "ui.6572": {
-   "ar": "اختار الأعمدة اللي تشوفها في الجدول. اختيارك بيتخزن على جهازك ويفضل معاك في كل دخول.",
+   "ar": "اختر الأعمدة التي تراها في الجدول. اختيارك يُحفظ على جهازك ويبقى معك في كل دخول.",
    "en": "Choose the columns you see in the table. Your choice is stored on your device and stays with you on every sign-in.",
    "src": "ui"
   },
@@ -43564,12 +43564,12 @@
    "src": "ui"
   },
   "ui.6576": {
-   "ar": "مفيش فلتر محفوظ: اختار فلتر الأول",
+   "ar": "لا يوجد فلتر محفوظ: اختر فلترًا أولًا",
    "en": "No saved filter: choose a filter first",
    "src": "ui"
   },
   "ui.6577": {
-   "ar": "كل اللي بنفس دورك يشوفوه ويستخدموه",
+   "ar": "كل من بنفس دورك يراه ويستخدمه",
    "en": "Everyone with your role can see and use them",
    "src": "ui"
   },
@@ -43584,7 +43584,7 @@
    "src": "ui"
   },
   "ui.6580": {
-   "ar": "مفيش تكوين مختار — الحد القانوني مش هيتحدد.",
+   "ar": "لا يوجد تكوين مختار — لن يُحدد الحد القانوني.",
    "en": "No configuration selected — the legal limit will not be set.",
    "src": "ui"
   },
@@ -43594,12 +43594,12 @@
    "src": "ui"
   },
   "ui.6582": {
-   "ar": "الرحلة دي مش إيجار بفاتورة كل شهر.",
+   "ar": "هذه الرحلة ليست إيجارًا بفاتورة شهرية.",
    "en": "This trip is not a lease with a monthly invoice.",
    "src": "ui"
   },
   "ui.6583": {
-   "ar": "القيد ده بانتظار اعتماد شخص تاني غيرك (مدير الحسابات أو مدير النظام)",
+   "ar": "هذا القيد بانتظار اعتماد شخص آخر غيرك (مدير الحسابات أو مدير النظام)",
    "en": "This journal entry is awaiting approval by someone other than you (the accounts manager or the system admin)",
    "src": "ui"
   },
@@ -43609,7 +43609,7 @@
    "src": "ui"
   },
   "ui.6585": {
-   "ar": "⏳ سجّلها ${row.reported_by || ''} وبانتظار اعتماد مدير الحسابات. مش هتدخل الحساب قبل الاعتماد.",
+   "ar": "⏳ سجّلها ${row.reported_by || ''} وبانتظار اعتماد مدير الحسابات. لن تدخل الحساب قبل الاعتماد.",
    "en": "⏳ Recorded by ${row.reported_by || ''} and awaiting the accounts manager's approval. It will not enter the account before approval.",
    "src": "ui"
   },
@@ -43639,7 +43639,7 @@
    "src": "ui"
   },
   "ui.6591": {
-   "ar": "مفيش مصروفات على الطلب ده",
+   "ar": "لا توجد مصروفات على هذا الطلب",
    "en": "No expenses on this request",
    "src": "ui"
   },
@@ -43689,7 +43689,7 @@
    "src": "ui"
   },
   "ui.6601": {
-   "ar": "مفيش رحلات عليها نزاع مفتوح أو عجز معلّق دلوقتي.",
+   "ar": "لا توجد رحلات عليها نزاع مفتوح أو عجز معلّق الآن.",
    "en": "No trips with an open dispute or a pending shortfall right now.",
    "src": "ui"
   },
@@ -43709,7 +43709,7 @@
    "src": "ui"
   },
   "ui.6605": {
-   "ar": "مفيش طلبات إضافة إيميل مستنية",
+   "ar": "لا توجد طلبات إضافة إيميل معلّقة",
    "en": "No pending email addition requests",
    "src": "ui"
   },
@@ -43724,12 +43724,12 @@
    "src": "ui"
   },
   "ui.6608": {
-   "ar": "مفيش ملفات توثيق على السيرفر لسه. المولّد: node docs/build.js",
+   "ar": "لا توجد ملفات توثيق على السيرفر بعد. المولّد: node docs/build.js",
    "en": "No documentation files on the server yet. Generator: node docs/build.js",
    "src": "ui"
   },
   "ui.6609": {
-   "ar": "مفيش نتائج. جرّب كلمة أقصر.",
+   "ar": "لا توجد نتائج. جرّب كلمة أقصر.",
    "en": "No results. Try a shorter word.",
    "src": "ui"
   },
@@ -43739,22 +43739,22 @@
    "src": "ui"
   },
   "ui.6611": {
-   "ar": "الطباعة مقفولة — شروط لسه مفتوحة",
+   "ar": "الطباعة مقفولة — شروط ما زالت مفتوحة",
    "en": "Printing is blocked — conditions are still open",
    "src": "ui"
   },
   "ui.6612": {
-   "ar": "تحديث الخريطة بياخد وقت — البيانات المعروضة مش لحظية",
+   "ar": "تحديث الخريطة يستغرق وقتًا — البيانات المعروضة غير لحظية",
    "en": "The map update takes time — the data shown is not live",
    "src": "ui"
   },
   "ui.6613": {
-   "ar": "تعطيل الحساب ${a.username}؟ مش هيقدر يدخل.",
+   "ar": "تعطيل الحساب ${a.username}؟ لن يتمكن من الدخول.",
    "en": "Disable the account ${a.username}? It will not be able to sign in.",
    "src": "ui"
   },
   "ui.6614": {
-   "ar": "احفظ أكواد الطوارئ دي في مكان آمن. كل كود يتستخدم مرة واحدة لو فقدت تليفونك، ومش هتظهر تاني.",
+   "ar": "احفظ أكواد الطوارئ هذه في مكان آمن. كل كود يُستخدم مرة واحدة إذا فقدت هاتفك، ولن تظهر مرة أخرى.",
    "en": "Save these emergency codes somewhere safe. Each code is used once if you lose your phone, and will not be shown again.",
    "src": "ui"
   },
@@ -43779,17 +43779,17 @@
    "src": "ui"
   },
   "ui.6619": {
-   "ar": "إلغاء التعيين لسه مش متاح على السيرفر",
+   "ar": "إلغاء التعيين غير متاح على السيرفر بعد",
    "en": "Cancelling an assignment is not available on the server yet",
    "src": "ui"
   },
   "ui.6620": {
-   "ar": "مفيش عربية ليها وكيل مفعّل تغيّره",
+   "ar": "لا توجد شاحنة لها وكيل مفعّل لتغييره",
    "en": "No truck has an active agent to change",
    "src": "ui"
   },
   "ui.6621": {
-   "ar": "مفيش دعوات ولا وكلاء لسه. الوكيل هو اللي بيبعت الدعوة من تطبيقه.",
+   "ar": "لا توجد دعوات ولا وكلاء بعد. الوكيل هو من يرسل الدعوة من تطبيقه.",
    "en": "No invitations or agents yet. The agent is the one who sends the invitation from their app.",
    "src": "ui"
   },
@@ -43799,7 +43799,7 @@
    "src": "ui"
   },
   "ui.6623": {
-   "ar": "مفيش تعيينات لسه.",
+   "ar": "لا توجد تعيينات بعد.",
    "en": "No assignments yet.",
    "src": "ui"
   },
@@ -43809,7 +43809,7 @@
    "src": "ui"
   },
   "ui.6625": {
-   "ar": "مفيش طلبات تغيير.",
+   "ar": "لا توجد طلبات تغيير.",
    "en": "No change requests.",
    "src": "ui"
   },
@@ -43819,7 +43819,7 @@
    "src": "ui"
   },
   "ui.6627": {
-   "ar": "مفيش رحلات على عربيات ليها وكيل لسه.",
+   "ar": "لا توجد رحلات على شاحنات لها وكيل بعد.",
    "en": "No trips on trucks with an agent yet.",
    "src": "ui"
   },
@@ -43829,7 +43829,7 @@
    "src": "ui"
   },
   "ui.6629": {
-   "ar": "نوع النقل مش محدد",
+   "ar": "نوع النقل غير محدد",
    "en": "The transport type is not set",
    "src": "ui"
   },
@@ -43839,7 +43839,7 @@
    "src": "ui"
   },
   "ui.6631": {
-   "ar": "الخريطة مش مفعّلة على حسابك.",
+   "ar": "الخريطة غير مفعّلة على حسابك.",
    "en": "The map is not enabled on your account.",
    "src": "ui"
   },
@@ -43849,7 +43849,7 @@
    "src": "ui"
   },
   "ui.6633": {
-   "ar": "تتبع موقع الشاحنات مش مفعّل على حسابك. كلّم الشخص المفوَّض في مؤسستك.",
+   "ar": "تتبع موقع الشاحنات غير مفعّل على حسابك. تواصل مع الشخص المفوَّض في مؤسستك.",
    "en": "Truck location tracking is not enabled on your account. Contact the authorized person at your company.",
    "src": "ui"
   },
@@ -43864,37 +43864,37 @@
    "src": "ui"
   },
   "ui.6636": {
-   "ar": "مواقع شاحناتك اللي بتبعت موقعها دلوقتي، على الخريطة.",
+   "ar": "مواقع شاحناتك التي ترسل موقعها الآن، على الخريطة.",
    "en": "Your trucks that are sending their location right now, on the map.",
    "src": "ui"
   },
   "ui.6637": {
-   "ar": "البوليصة دي مش متاحة للموافقة أو الاعتراض (ملغاة أو نسخة قديمة).",
+   "ar": "هذه البوليصة غير متاحة للموافقة أو الاعتراض (ملغاة أو نسخة قديمة).",
    "en": "This waybill is not available for approval or objection (cancelled or an old copy).",
    "src": "ui"
   },
   "ui.6638": {
-   "ar": "لسه مفيش بوالص صادرة على رحلاتك. أول ما تتصدر بوليصة لرحلة هتلاقيها هنا.",
+   "ar": "لا توجد بوالص صادرة على رحلاتك بعد. بمجرد إصدار بوليصة لرحلة ستجدها هنا.",
    "en": "No waybills issued on your trips yet. As soon as a waybill is issued for a trip you will find it here.",
    "src": "ui"
   },
   "ui.6639": {
-   "ar": "اكتب المبلغ اللي هتحوّله",
+   "ar": "اكتب المبلغ الذي ستحوّله",
    "en": "Enter the amount you will transfer",
    "src": "ui"
   },
   "ui.6640": {
-   "ar": "المبلغ اللي هتدفعه",
+   "ar": "المبلغ الذي ستدفعه",
    "en": "The amount you will pay",
    "src": "ui"
   },
   "ui.6641": {
-   "ar": "مفيش مستحقات عليك دلوقتي.",
+   "ar": "لا توجد مستحقات عليك الآن.",
    "en": "You have no dues right now.",
    "src": "ui"
   },
   "ui.6642": {
-   "ar": "مش مفعّل لسه",
+   "ar": "غير مفعّل بعد",
    "en": "Not enabled yet",
    "src": "ui"
   },
@@ -43904,12 +43904,12 @@
    "src": "ui"
   },
   "ui.6644": {
-   "ar": "لسه مختارتش طريقة دفع.",
+   "ar": "لم تختر طريقة دفع بعد.",
    "en": "You have not chosen a payment method yet.",
    "src": "ui"
   },
   "ui.6645": {
-   "ar": "موظفين مؤسستك وصلاحيات كل واحد، والحسابات اللي بتستنى موافقتك.",
+   "ar": "موظفو مؤسستك وصلاحيات كل واحد، والحسابات التي تنتظر موافقتك.",
    "en": "Your company's staff and each one's permissions, and the accounts awaiting your approval.",
    "src": "ui"
   },
@@ -43919,7 +43919,7 @@
    "src": "ui"
   },
   "ui.6647": {
-   "ar": "الطلب ده مش ظاهر على حسابك. راجع «طلباتي».",
+   "ar": "هذا الطلب غير ظاهر على حسابك. راجع «طلباتي».",
    "en": "This request does not appear on your account. Check «My requests».",
    "src": "ui"
   },
@@ -43929,7 +43929,7 @@
    "src": "ui"
   },
   "ui.6649": {
-   "ar": "عربية ${i} — لسه من غير تعيين",
+   "ar": "شاحنة ${i} — بلا تعيين بعد",
    "en": "Truck ${i} — not assigned yet",
    "src": "ui"
   },
@@ -43944,17 +43944,17 @@
    "src": "ui"
   },
   "ui.6652": {
-   "ar": "كل عربية بتتحرك لوحدها أول ما توافق عليها — موافقتك على عربية مش بتستنى الباقي.",
+   "ar": "كل شاحنة تتحرك وحدها بمجرد موافقتك عليها — موافقتك على شاحنة لا تنتظر الباقي.",
    "en": "Each truck moves on its own as soon as you approve it — your approval of one truck does not wait for the rest.",
    "src": "ui"
   },
   "ui.6653": {
-   "ar": "الرحلة دي مستنية قبولك. بيانات العميل ورقمه مش بيتعرضوا غير بعد ما تقبل.",
+   "ar": "هذه الرحلة بانتظار قبولك. بيانات العميل ورقمه لا تُعرض إلا بعد القبول.",
    "en": "This trip is awaiting your acceptance. The client's details and number are not shown until you accept.",
    "src": "ui"
   },
   "ui.6654": {
-   "ar": "الرحلة مش بتتحرك قبل موافقتك. لو رفضت، اكتب السبب — بيتقفل في السجل وبيوصل للتشغيل.",
+   "ar": "الرحلة لا تتحرك قبل موافقتك. إن رفضت فاكتب السبب — يُسجَّل في السجل ويصل إلى التشغيل.",
    "en": "The trip does not move before your approval. If you reject it, write the reason — it is closed in the log and reaches operations.",
    "src": "ui"
   },
@@ -43969,7 +43969,7 @@
    "src": "ui"
   },
   "ui.6657": {
-   "ar": "بنود العقد القياسية (معتمدة — شيل اللي مش مناسب)",
+   "ar": "بنود العقد القياسية (معتمدة — احذف ما لا يناسب)",
    "en": "The standard contract clauses (approved — remove what does not fit)",
    "src": "ui"
   },
@@ -44634,7 +44634,7 @@
    "src": "ui"
   },
   "ui.6790": {
-   "ar": "المبلغ اللي اتدفع فعلاً",
+   "ar": "المبلغ المدفوع فعليًا",
    "en": "The amount actually paid",
    "src": "ui"
   },
@@ -44819,7 +44819,7 @@
    "src": "ui"
   },
   "ui.6827": {
-   "ar": "المستندات دي بتظهر للطرف اللي بيراجع طلب الربط، زي مستندات أي سائق.",
+   "ar": "تظهر هذه المستندات للطرف الذي يراجع طلب الربط، مثل مستندات أي سائق.",
    "en": "These documents are shown to the party reviewing the linking request, like any driver's documents.",
    "src": "ui"
   },
@@ -44829,7 +44829,7 @@
    "src": "ui"
   },
   "ui.6829": {
-   "ar": "مفيش سواقين على حسابك لسه",
+   "ar": "لا يوجد سائقون على حسابك بعد",
    "en": "No drivers on your account yet",
    "src": "ui"
   },
