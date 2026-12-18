@@ -45299,7 +45299,7 @@
    "src": "ui"
   },
   "ui.6923": {
-   "ar": "الميعاد مش محدد",
+   "ar": "الموعد غير محدد",
    "en": "The date is not set",
    "src": "ui"
   },
@@ -45309,7 +45309,7 @@
    "src": "ui"
   },
   "ui.6925": {
-   "ar": "لسه ما اتعملش فحص للصفحات.",
+   "ar": "لم يُجرَ فحص للصفحات بعد.",
    "en": "The pages have not been checked yet.",
    "src": "ui"
   },
@@ -45319,17 +45319,17 @@
    "src": "ui"
   },
   "ui.6927": {
-   "ar": "قيمة أوامر شغل لسه ما اتنفذتش",
+   "ar": "قيمة أوامر شغل لم تُنفَّذ بعد",
    "en": "The value of work orders not yet carried out",
    "src": "ui"
   },
   "ui.6928": {
-   "ar": "مش متاح دلوقتي.",
+   "ar": "غير متاح الآن.",
    "en": "Not available right now.",
    "src": "ui"
   },
   "ui.6929": {
-   "ar": "الاسم اللي بنكلمه في مؤسستك",
+   "ar": "الاسم الذي نتواصل به في مؤسستك",
    "en": "The name we speak to at your company",
    "src": "ui"
   },
@@ -45339,7 +45339,7 @@
    "src": "ui"
   },
   "ui.6931": {
-   "ar": "مفيش عناوين محفوظة لسه.",
+   "ar": "لا توجد عناوين محفوظة بعد.",
    "en": "No saved addresses yet.",
    "src": "ui"
   },
@@ -45349,7 +45349,7 @@
    "src": "ui"
   },
   "ui.6933": {
-   "ar": "مفيش طرق دفع محفوظة لسه.",
+   "ar": "لا توجد طرق دفع محفوظة بعد.",
    "en": "No saved payment methods yet.",
    "src": "ui"
   },
@@ -45364,17 +45364,17 @@
    "src": "ui"
   },
   "ui.6936": {
-   "ar": "اختار أنواع الإشعارات اللي توصلك: عروض الأسعار، الرحلات، الفواتير، أمان الحساب",
+   "ar": "اختر أنواع الإشعارات التي تصلك: عروض الأسعار، الرحلات، الفواتير، أمان الحساب",
    "en": "Choose the notification types that reach you: quotes, trips, invoices, account security",
    "src": "ui"
   },
   "ui.6937": {
-   "ar": "يقفل كل الجلسات التانية ويخلّي الجلسة اللي انت عليها",
+   "ar": "يغلق كل الجلسات الأخرى ويُبقي الجلسة التي أنت عليها",
    "en": "Closes all other sessions and keeps the session you are on",
    "src": "ui"
   },
   "ui.6938": {
-   "ar": "تحذف المستند ده نهائي؟",
+   "ar": "هل تحذف هذا المستند نهائيًا؟",
    "en": "Delete this document permanently?",
    "src": "ui"
   },
@@ -45384,7 +45384,7 @@
    "src": "ui"
   },
   "ui.6940": {
-   "ar": "مفيش مستندات مرفوعة لسه.",
+   "ar": "لا توجد مستندات مرفوعة بعد.",
    "en": "No documents uploaded yet.",
    "src": "ui"
   },
@@ -45394,22 +45394,22 @@
    "src": "ui"
   },
   "ui.6942": {
-   "ar": "تعطيل حساب ${m.name}؟ مش هيقدر يدخل.",
+   "ar": "تعطيل حساب ${m.name}؟ لن يتمكن من الدخول.",
    "en": "Disable the account of ${m.name}? They will not be able to sign in.",
    "src": "ui"
   },
   "ui.6943": {
-   "ar": "مفيش شاحنات بتشارك موقعها دلوقتي",
+   "ar": "لا توجد شاحنات تشارك موقعها الآن",
    "en": "No trucks are sharing their location right now",
    "src": "ui"
   },
   "ui.6944": {
-   "ar": "بيتخصم من السعر مش من التكلفة",
+   "ar": "يُخصم من السعر لا من التكلفة",
    "en": "It is deducted from the price, not from the cost",
    "src": "ui"
   },
   "ui.6945": {
-   "ar": "السولار = المسافة × لتر/١٠٠كم × سعر اللتر اللي فوق. الأرقام مبدئية من مصادر عامة ومحتاجة تأكيد.",
+   "ar": "السولار = المسافة × لتر/١٠٠كم × سعر اللتر أعلاه. الأرقام مبدئية من مصادر عامة وتحتاج تأكيدًا.",
    "en": "Diesel = distance × litres/100 km × the price per litre above. The figures are preliminary from public sources and need confirmation.",
    "src": "ui"
   },
@@ -45419,7 +45419,7 @@
    "src": "ui"
   },
   "ui.6947": {
-   "ar": "مفيش فواتير مسجّلة. الفاتورة بتتولد من النقلة (أمر التشغيل ← فاتورة).",
+   "ar": "لا توجد فواتير مسجلة. تُولَّد الفاتورة من النقلة (أمر التشغيل ← فاتورة).",
    "en": "No invoices recorded. The invoice is generated from the trip (work order → invoice).",
    "src": "ui"
   },
@@ -45429,57 +45429,57 @@
    "src": "ui"
   },
   "ui.6949": {
-   "ar": "مفيش خطط أقساط مسجّلة.",
+   "ar": "لا توجد خطط أقساط مسجلة.",
    "en": "No instalment plans recorded.",
    "src": "ui"
   },
   "ui.6950": {
-   "ar": "الاعتماد مش مستخدم في القاعدة",
+   "ar": "الاعتماد غير مستخدم في القاعدة",
    "en": "The credit is not used in the database",
    "src": "ui"
   },
   "ui.6951": {
-   "ar": "مفيش سواقين ناقصين بالفلتر ده.",
+   "ar": "لا يوجد سائقون ناقصون بهذا الفلتر.",
    "en": "No drivers missing with this filter.",
    "src": "ui"
   },
   "ui.6952": {
-   "ar": "مفيش عربيات ناقصة بالفلتر ده.",
+   "ar": "لا توجد شاحنات ناقصة بهذا الفلتر.",
    "en": "No trucks missing with this filter.",
    "src": "ui"
   },
   "ui.6953": {
-   "ar": "السواقين والعربيات اللي واقفين تصريح الدخول",
+   "ar": "السائقون والشاحنات الموقوفة تصاريح دخولهم",
    "en": "The drivers and trucks whose access permit is pending",
    "src": "ui"
   },
   "ui.6954": {
-   "ar": "مفيش عقود مفتوحة لسه.",
+   "ar": "لا توجد عقود مفتوحة بعد.",
    "en": "No open contracts yet.",
    "src": "ui"
   },
   "ui.6955": {
-   "ar": "مفيش بنود سعر متفق عليها. النقلات تحت العقد هتتسعّر بالسعر العادي بعلامة standard.",
+   "ar": "لا توجد بنود سعر متفق عليها. النقلات تحت العقد تُسعَّر بالسعر العادي بعلامة standard.",
    "en": "No agreed price clauses. Trips under the contract are priced at the normal price with a standard tag.",
    "src": "ui"
   },
   "ui.6956": {
-   "ar": "تغيير السعر بيتسجل بتاريخ جديد — النقلات اللي فاتت بتفضل بسعرها.",
+   "ar": "يُسجَّل تغيير السعر بتاريخ جديد — النقلات السابقة تبقى بسعرها.",
    "en": "A price change is recorded with a new date — past trips keep their price.",
    "src": "ui"
   },
   "ui.6957": {
-   "ar": "مفيش طلبات مربوطة.",
+   "ar": "لا توجد طلبات مرتبطة.",
    "en": "No linked requests.",
    "src": "ui"
   },
   "ui.6958": {
-   "ar": "مفيش حسابات بنكية مسجّلة. أضف حساب من تبويب الحسابات أو من نموذج الكشف تحت.",
+   "ar": "لا توجد حسابات بنكية مسجلة. أضف حسابًا من تبويب الحسابات أو من نموذج الكشف أدناه.",
    "en": "No bank accounts recorded. Add an account from the accounts tab or from the statement form below.",
    "src": "ui"
   },
   "ui.6959": {
-   "ar": "مفيش كشوف مستوردة.",
+   "ar": "لا توجد كشوف مستوردة.",
    "en": "No statements imported.",
    "src": "ui"
   },
@@ -45504,27 +45504,27 @@
    "src": "ui"
   },
   "ui.6964": {
-   "ar": "قيود بيد الحسابات: مسودة ← ترحيل ← قيد عكسي. مفيش حذف بعد الترحيل.",
+   "ar": "القيود لدى الحسابات: مسودة ← ترحيل ← قيد عكسي. لا حذف بعد الترحيل.",
    "en": "Entries are in accounting's hands: draft → post → reversing entry. No deletion after posting.",
    "src": "ui"
   },
   "ui.6965": {
-   "ar": "مفيش قيود مفتوحة.",
+   "ar": "لا توجد قيود مفتوحة.",
    "en": "No open entries.",
    "src": "ui"
   },
   "ui.6966": {
-   "ar": "مش مسموح لك بقيود اليومية",
+   "ar": "غير مسموح لك بقيود اليومية",
    "en": "You are not allowed journal entries",
    "src": "ui"
   },
   "ui.6967": {
-   "ar": "القيد لازم يتوازن (مدين = دائن). بعد الترحيل مفيش تعديل ولا حذف — بس قيد عكسي.",
+   "ar": "يجب أن يتوازن القيد (مدين = دائن). بعد الترحيل لا تعديل ولا حذف — فقط قيد عكسي.",
    "en": "The entry must balance (debit = credit). After posting there is no editing or deleting — only a reversing entry.",
    "src": "ui"
   },
   "ui.6968": {
-   "ar": "الصفحة جاهزة، ومحتوى الخطة لسه موصولش.",
+   "ar": "الصفحة جاهزة، ومحتوى الخطة لم يصل بعد.",
    "en": "The page is ready, and the plan content has not arrived yet.",
    "src": "ui"
   },
@@ -45534,17 +45534,17 @@
    "src": "ui"
   },
   "ui.6970": {
-   "ar": "اللي بيوقفنا",
+   "ar": "ما يعطّلنا",
    "en": "What is holding us up",
    "src": "ui"
   },
   "ui.6971": {
-   "ar": "الرحلات اللي سعرها أقل من تكلفتها",
+   "ar": "الرحلات التي سعرها أقل من تكلفتها",
    "en": "Trips priced below their cost",
    "src": "ui"
   },
   "ui.6972": {
-   "ar": "— للمالك بس (صلاحية، مش عطل)",
+   "ar": "— للمالك فقط (صلاحية، وليس عطلًا)",
    "en": "— for the owner only (a permission, not a fault)",
    "src": "ui"
   },
@@ -45579,7 +45579,7 @@
    "src": "ui"
   },
   "ui.6979": {
-   "ar": "الوجع اللي بتحله عند العميل",
+   "ar": "المشكلة التي تحلها عند العميل",
    "en": "The pain you solve for the client",
    "src": "ui"
   },
@@ -45589,7 +45589,7 @@
    "src": "ui"
   },
   "ui.6981": {
-   "ar": "الوجع اللي بتحله",
+   "ar": "المشكلة التي تحلها",
    "en": "The pain you solve",
    "src": "ui"
   },
@@ -45599,12 +45599,12 @@
    "src": "ui"
   },
   "ui.6983": {
-   "ar": "مفيش إثبات للميزة دي.",
+   "ar": "لا يوجد إثبات لهذه الميزة.",
    "en": "No proof for this feature.",
    "src": "ui"
   },
   "ui.6984": {
-   "ar": "مفيش ميزة مطابقة للفلتر ده.",
+   "ar": "لا توجد ميزة مطابقة لهذا الفلتر.",
    "en": "No feature matches this filter.",
    "src": "ui"
   },
@@ -45619,12 +45619,12 @@
    "src": "ui"
   },
   "ui.6987": {
-   "ar": "مفيش قوالب لسه.",
+   "ar": "لا توجد قوالب بعد.",
    "en": "No templates yet.",
    "src": "ui"
   },
   "ui.6988": {
-   "ar": "مفيش طلبات تعديل على العقد ده.",
+   "ar": "لا توجد طلبات تعديل على هذا العقد.",
    "en": "No change requests on this contract.",
    "src": "ui"
   },
@@ -45634,7 +45634,7 @@
    "src": "ui"
   },
   "ui.6990": {
-   "ar": "مش عندك صلاحية الشاشة دي",
+   "ar": "ليست لديك صلاحية هذه الشاشة",
    "en": "You do not have permission for this screen",
    "src": "ui"
   },
@@ -45649,7 +45649,7 @@
    "src": "ui"
   },
   "ui.6993": {
-   "ar": "صوّر دلوقتي",
+   "ar": "صوّر الآن",
    "en": "Photograph now",
    "src": "ui"
   },
@@ -45679,27 +45679,27 @@
    "src": "ui"
   },
   "ui.6999": {
-   "ar": "لسه مفيش شحن مسجل.",
+   "ar": "لم يُسجَّل أي شحن بعد.",
    "en": "No charging recorded yet.",
    "src": "ui"
   },
   "ui.7000": {
-   "ar": "لسه مفيش تعبئات مسجلة.",
+   "ar": "لا توجد تعبئات مسجلة بعد.",
    "en": "No fill-ups recorded yet.",
    "src": "ui"
   },
   "ui.7001": {
-   "ar": "الشهر اللي فات",
+   "ar": "الشهر الماضي",
    "en": "Last month",
    "src": "ui"
   },
   "ui.7002": {
-   "ar": "مفيش تعبئات في الشهر ده.",
+   "ar": "لا توجد تعبئات في هذا الشهر.",
    "en": "No fill-ups this month.",
    "src": "ui"
   },
   "ui.7003": {
-   "ar": "مفيش تنبيهات مفتوحة.",
+   "ar": "لا توجد تنبيهات مفتوحة.",
    "en": "No open alerts.",
    "src": "ui"
   },
@@ -45719,12 +45719,12 @@
    "src": "ui"
   },
   "ui.7007": {
-   "ar": "مفيش دفعات لسه",
+   "ar": "لا توجد دفعات بعد",
    "en": "No payments yet",
    "src": "ui"
   },
   "ui.7008": {
-   "ar": "مفيش إصدارات",
+   "ar": "لا توجد إصدارات",
    "en": "No versions",
    "src": "ui"
   },
