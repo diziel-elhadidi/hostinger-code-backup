@@ -8,9 +8,9 @@
    "enum": 1
   },
   "counts": {
-   "total": 15314,
+   "total": 15343,
    "error": 2073,
-   "ui": 13128,
+   "ui": 13157,
    "enum": 113
   }
  },
@@ -61673,7 +61673,7 @@
   },
   "ui.10239": {
    "ar": "واحتُسبت مصروفاً على الشاحنة",
-   "en": "and counted as an expense on the truck",
+   "en": "and was counted as an expense on the truck",
    "src": "ui"
   },
   "ui.10240": {
@@ -62103,7 +62103,7 @@
   },
   "ui.10325": {
    "ar": "حُفظت وسائل التواصل",
-   "en": "Contact channels saved",
+   "en": "Contact details saved",
    "src": "ui"
   },
   "ui.10326": {
@@ -65038,12 +65038,12 @@
   },
   "ui.10912": {
    "ar": "عميل — يرى شحناته هو",
-   "en": "Client — sees its own shipments",
+   "en": "Customer — sees their own shipments",
    "src": "ui"
   },
   "ui.10913": {
    "ar": "مورد — يرى شحنات شاحناته (يحتاج اعتماد المالك)",
-   "en": "Supplier — sees its trucks' shipments (needs owner approval)",
+   "en": "Vendor — sees their trucks' shipments (requires owner approval)",
    "src": "ui"
   },
   "ui.10914": {
@@ -65063,7 +65063,7 @@
   },
   "ui.10917": {
    "ar": "اكتب كلمة مرور حسابك في خانة التأكيد أعلاه",
-   "en": "Write your account password in the confirmation field above",
+   "en": "Type your account password in the confirmation field above",
    "src": "ui"
   },
   "ui.10918": {
@@ -66533,7 +66533,7 @@
   },
   "ui.11211": {
    "ar": "وكيل جديد معنا",
-   "en": "A new agent has joined us",
+   "en": "A new agent joined us",
    "src": "ui"
   },
   "ui.11212": {
@@ -66723,7 +66723,7 @@
   },
   "ui.11249": {
    "ar": "نُشرت النسخة",
-   "en": "Version published",
+   "en": "The version was published",
    "src": "ui"
   },
   "ui.11250": {
@@ -66738,7 +66738,7 @@
   },
   "ui.11252": {
    "ar": "عُدّلت المسودة",
-   "en": "Draft edited",
+   "en": "Draft updated",
    "src": "ui"
   },
   "ui.11253": {
@@ -68023,7 +68023,7 @@
   },
   "ui.11509": {
    "ar": "تعذّر التحديث",
-   "en": "Could not refresh",
+   "en": "Update failed",
    "src": "ui"
   },
   "ui.11510": {
@@ -68063,7 +68063,7 @@
   },
   "ui.11517": {
    "ar": "الباقي لك",
-   "en": "Your remaining",
+   "en": "Remaining to you",
    "src": "ui"
   },
   "ui.11518": {
@@ -68473,7 +68473,7 @@
   },
   "ui.11599": {
    "ar": "تم الرد عليه",
-   "en": "Answered",
+   "en": "Replied to",
    "src": "ui"
   },
   "ui.11600": {
@@ -68803,7 +68803,7 @@
   },
   "ui.11665": {
    "ar": "نُفّذ الحذف",
-   "en": "Execute the deletion",
+   "en": "Deletion executed",
    "src": "ui"
   },
   "ui.11666": {
@@ -68818,7 +68818,7 @@
   },
   "ui.11668": {
    "ar": "شُغّل الجوب",
-   "en": "The job was run",
+   "en": "Job started",
    "src": "ui"
   },
   "ui.11669": {
@@ -69743,12 +69743,12 @@
   },
   "ui.11853": {
    "ar": "صورة) — يمكنك تأكيد التسليم.",
-   "en": "photo) — you can confirm the delivery.",
+   "en": "image) — you can confirm delivery.",
    "src": "ui"
   },
   "ui.11854": {
    "ar": "قبل تأكيد التسليم يجب رفع صورة إيصال العميل الموقّع.",
-   "en": "Before confirming delivery you must upload a photo of the client signed receipt.",
+   "en": "Before confirming delivery you must upload a photo of the customer's signed receipt.",
    "src": "ui"
   },
   "ui.11855": {
@@ -70198,7 +70198,7 @@
   },
   "ui.11944": {
    "ar": "الحد القانوني للشاحنة",
-   "en": "The legal limit for the truck",
+   "en": "The truck's legal limit",
    "src": "ui"
   },
   "ui.11945": {
@@ -71553,17 +71553,17 @@
   },
   "ui.12215": {
    "ar": "مالك الشاحنة ليس له حساب صرف معتمد في إدارة الحسابات، والصرف ممنوع قبل تسجيل الحساب واعتماده. سجّله من شاشة حسابات الملاك.",
-   "en": "The truck owner has no approved payout account in accounts management, and payment is blocked until the account is registered and approved. Register it from the owner accounts screen.",
+   "en": "The truck owner has no approved disbursement account in accounts management, and disbursement is prohibited before the account is registered and approved. Register it from the owners' accounts screen.",
    "src": "ui"
   },
   "ui.12216": {
    "ar": "مستحق المورد متوقف على البوليصة: يجب بوليصة شحن صادرة وسارية على النقلة قبل اعتماد التسوية. اضغط «إصدار البوليصة» هنا أو افتح شاشة «بوالص الشحن المكتملة». الإصدار لمدير النظام أو المدير التنفيذي.",
-   "en": "The supplier due is blocked on the policy: an issued and valid waybill is required on the trip before approving the settlement. Tap \"Issue the policy\" here or open the \"Completed waybills\" screen. Issuing is for the system manager or the executive.",
+   "en": "The vendor payable depends on the policy: a valid issued shipping policy on the trip is required before settlement approval. Tap Issue policy here or open the Completed shipping policies screen. Issuing is for the system admin or the executive manager.",
    "src": "ui"
   },
   "ui.12217": {
    "ar": "هذه الرحلة إيجار بفاتورة كل شهر: مستحق المورد يدخل رصيده مع اعتماد كل فاتورة إيجار، ولا توجد تسوية واحدة للرحلة.",
-   "en": "This trip is a monthly-invoiced rental: the supplier due enters his balance with each rental invoice approval, and there is no single settlement for the trip.",
+   "en": "This trip is a monthly-invoiced rental: the vendor payable enters its balance with each rent invoice approval, and there is no single settlement for the trip.",
    "src": "ui"
   },
   "ui.12218": {
@@ -72558,7 +72558,7 @@
   },
   "ui.12416": {
    "ar": "سبب السائق:",
-   "en": "The driver reason:",
+   "en": "Driver reason:",
    "src": "ui"
   },
   "ui.12417": {
@@ -72628,7 +72628,7 @@
   },
   "ui.12430": {
    "ar": "منتهٍ من",
-   "en": "Done of",
+   "en": "Finished from",
    "src": "ui"
   },
   "ui.12431": {
@@ -74938,7 +74938,7 @@
   },
   "ui.12895": {
    "ar": "· توقفت",
-   "en": "· stopped",
+   "en": "· Stopped",
    "src": "ui"
   },
   "ui.12896": {
@@ -76809,6 +76809,151 @@
   "ui.60135": {
    "ar": "أي شرط (أو)",
    "en": "Any condition (or)",
+   "src": "ui"
+  },
+  "ui.60136": {
+   "ar": "ملاذ الطوارئ يعمل على السيرفر: شرط كود البريد متوقف. أغلقه بعد حل المشكلة.",
+   "en": "The emergency fallback is active on the server: the email-code requirement is off. Turn it off after the problem is solved.",
+   "src": "ui"
+  },
+  "ui.60137": {
+   "ar": "كل مهمة بانتظار الاعتماد، والإثبات في عمود مستقل يفتح الدليل مباشرة. الإثبات فارغ = المهمة قُدّمت خطأً.",
+   "en": "Each task awaits approval, and the proof in its own column opens the evidence immediately. An empty proof means the task was advanced wrongly.",
+   "src": "ui"
+  },
+  "ui.60138": {
+   "ar": "أُغلق التنبيه والحادث",
+   "en": "The alert and incident were closed",
+   "src": "ui"
+  },
+  "ui.60139": {
+   "ar": "البوابة عندما تعمل تمنع الإجراءات الحساسة حتى الموافقة، ولا تمنع نبضة الموقع ولا الاستغاثة. الموافقة تُسجّل بالنسخة والتاريخ والـIP.",
+   "en": "The gateway, when active, blocks sensitive actions until approval, and does not block the location ping or the SOS. Approval is recorded with version, date, and IP.",
+   "src": "ui"
+  },
+  "ui.60140": {
+   "ar": "كل طلب يُنفّذ بعد ٣٠ يوماً من تاريخه، وبشرط موافقتين من موظفين مختلفين + نسخة احتياطية ناجحة قبل أي حذف. إذا فشلت النسخة يتأجل الطلب إلى الغد.",
+   "en": "Each request executes 30 days after its date, conditional on two approvals from different staff plus a successful backup before any deletion. If the backup fails, the request is postponed to the next day.",
+   "src": "ui"
+  },
+  "ui.60141": {
+   "ar": "المشاركة تجعل العمليات يرى موقعك الحالي، وإذا اخترت نقلة يراها أيضاً أطراف النقلة. الجمهور يُحدد من السيرفر: مع نقلة = العمليات + أطراف النقلة، بدون نقلة = العمليات فقط. يمكنك تضييقه للعمليات فقط، ولا يمكنك توسيعه.",
+   "en": "Sharing lets operations see your current location, and if you choose a trip, the trip parties see it too. The audience is set by the server: with a trip it is operations plus the trip parties, without a trip it is operations only. You can narrow it to operations only, and cannot widen it.",
+   "src": "ui"
+  },
+  "ui.60142": {
+   "ar": "· تأجل",
+   "en": "· Postponed",
+   "src": "ui"
+  },
+  "ui.60143": {
+   "ar": "· تم التخطي",
+   "en": "· Skipped",
+   "src": "ui"
+  },
+  "ui.60144": {
+   "ar": "● مشاركة تعمل",
+   "en": "● Sharing active",
+   "src": "ui"
+  },
+  "ui.60145": {
+   "ar": "كل مفتاح مرتبط بشركة واحدة، ويرى بياناتها فقط (العزل على مستوى الاستعلام). المفتاح يُخزَّن مهشّماً — يظهر مرة واحدة وقت الإنشاء. كل طلب يُسجّل في سجل التدقيق.",
+   "en": "Each key is tied to one company and sees only its data (isolation at the query level). The key is stored hashed — it appears once at creation. Every request is recorded in the audit log.",
+   "src": "ui"
+  },
+  "ui.60146": {
+   "ar": "% — حتى ٥٪ مسموح بدون غرامة.",
+   "en": "% — up to 5% allowed with no penalty.",
+   "src": "ui"
+  },
+  "ui.60147": {
+   "ar": "— التنبيه وصل بعد أن سجّل الجهاز",
+   "en": "— the alert arrived after the device recorded",
+   "src": "ui"
+  },
+  "ui.60148": {
+   "ar": "% — فوق ٥٪ وحتى ٢٥٪: مسموح بغرامة.",
+   "en": "% — above 5% up to 25%: allowed with a penalty.",
+   "src": "ui"
+  },
+  "ui.60149": {
+   "ar": "— البوابة تعمل على الإجراءات الحساسة",
+   "en": "— the gateway is active on sensitive actions",
+   "src": "ui"
+  },
+  "ui.60150": {
+   "ar": "مُستخدم",
+   "en": "Used",
+   "src": "ui"
+  },
+  "ui.60151": {
+   "ar": "سُدّد في",
+   "en": "Paid on",
+   "src": "ui"
+  },
+  "ui.60152": {
+   "ar": "نجرّب مرة أخرى…",
+   "en": "Trying again…",
+   "src": "ui"
+  },
+  "ui.60153": {
+   "ar": "سُجّل الشحن",
+   "en": "Loading recorded",
+   "src": "ui"
+  },
+  "ui.60154": {
+   "ar": "سُجّلت التعبئة",
+   "en": "Loading recorded",
+   "src": "ui"
+  },
+  "ui.60155": {
+   "ar": "صورة — الإيصال مُسجّل.",
+   "en": "image — the receipt is recorded.",
+   "src": "ui"
+  },
+  "ui.60156": {
+   "ar": "كل قيد بتاريخه ومرجعه",
+   "en": "Each entry with its date and reference",
+   "src": "ui"
+  },
+  "ui.60157": {
+   "ar": "حركة عميل أو مورد برصيده",
+   "en": "A customer or vendor entry with its balance",
+   "src": "ui"
+  },
+  "ui.60158": {
+   "ar": "المستحق والتوريدات الضريبية",
+   "en": "Payables and tax supplies",
+   "src": "ui"
+  },
+  "ui.60159": {
+   "ar": "الإيراد والمصروف والربح في فترة",
+   "en": "Revenue, expense, and profit for a period",
+   "src": "ui"
+  },
+  "ui.60160": {
+   "ar": "أرصدة كل الحسابات مدينة ودائنة في فترة",
+   "en": "Debit and credit balances of all accounts for a period",
+   "src": "ui"
+  },
+  "ui.60161": {
+   "ar": "الأصول والالتزامات وحق الملكية في تاريخ",
+   "en": "Assets, liabilities, and equity as of a date",
+   "src": "ui"
+  },
+  "ui.60162": {
+   "ar": "المستحق على العملاء والناقلين مقسّم بفترات التأخير",
+   "en": "Receivables from customers and carriers split by aging periods",
+   "src": "ui"
+  },
+  "ui.60163": {
+   "ar": "أدمن من غير تطبيق توثيق (البديل الآمن لو الإيميل وقع):",
+   "en": "Admin without an authenticator app (the safe fallback if email is down):",
+   "src": "ui"
+  },
+  "ui.60164": {
+   "ar": "في صفحة التتبع العام، لا تُعرض أي بيانات عملاء أو بيانات مالية؛ يُعرض فقط مسار الرحلة، المراحل السبعة، وبيانات السائق اللازمة أثناء الرحلة.",
+   "en": "On the public tracking page, no customer or financial data is shown; only the trip route, the seven stages, and the driver data needed during the trip are shown.",
    "src": "ui"
   }
  }

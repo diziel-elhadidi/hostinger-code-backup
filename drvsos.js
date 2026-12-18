@@ -33,7 +33,7 @@ function incidentNote(code, line) {
   } catch (e) { }
 }
 const STALE_POINT_MINUTES = 3; // لا نقطة موقع جديدة 3 دقائق والتنبيه مفتوح = تنبيه لغرفة التشغيل
-const STATUS = { open: 'مفتوح', acked: 'اترد عليه', escalated: 'مصعّد', critical: 'حرج', closed: 'مقفول' };
+const STATUS = { open: 'مفتوح', acked: 'تم الرد عليه', escalated: 'مصعّد', critical: 'حرج', closed: 'مقفول' };
 
 function ensure() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS driver_sos(
