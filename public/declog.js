@@ -1,3 +1,6 @@
+
+/* بند «النهاردة» (١٨ ديسمبر ٢٠٢٦): يوم القاهرة في الواجهة بدل UTC */
+if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function (when) { var d = when ? new Date(when) : new Date(); try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); } catch (e) { return new Date(d.getTime() + 2 * 3600e3).toISOString().slice(0, 10); } };
 /* «القرارات والمعلومات» و«الأقسام» — شاشات داخل الداشبورد (دارك / RTL) */
 (function () {
   'use strict';
@@ -35,7 +38,7 @@
     });
   }
   function toast(t) { if (typeof window.toast === 'function') return window.toast(t); var d = h('div', { class: 'dz-toast', text: t }); document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2600); }
-  function today() { return new Date().toISOString().slice(0, 10); }
+  function today() { return dzToday(); }
 
   function styleOnce() {
     if (document.getElementById('dz-dec-style')) return;

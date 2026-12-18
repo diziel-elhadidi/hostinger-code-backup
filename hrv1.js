@@ -40,10 +40,16 @@ function range(q, bad) {
   return { from, to };
 }
 
-function employees() {
-  try { return D.db.prepare("SELECT employee, name, role, active, username, hr_officer FROM users WHERE COALESCE(employee,'')<>''").all(); } catch (e) { return []; }
+// السكيما الحقيقية: employees(code, name, name_ar, name_en, role, phone, status, dept, manager_code, national_id, is_placeholder)
+// والربط بالحساب في الاتجاه التاني: users.employee = كود الموظف · users.hr_officer · users.active
+function empRows() {
+  try { return D.db.prepare('SELECT id, code, name, name_ar, name_en, role, phone, status, dept, manager_code FROM employees').all(); } catch (e) { return []; }
 }
-function empName(code) { const e = employees().find((x) => String(x.employee) === String(code)); return e ? (e.name || e.username || code) : String(code || ''); }
+function usersByEmp() {
+  try { return new Map(D.db.prepare("SELECT id, username, employee, hr_officer, active FROM users WHERE COALESCE(employee,'')<>''").all().map((r) => [String(r.employee), r])); } catch (e) { return new Map(); }
+}
+function empName(code) { const e = empRows().find((x) => String(x.code) === String(code)); return e ? (e.name_ar || e.name || e.name_en || String(code)) : String(code || ''); }
+const activeOf = (e, u) => (u ? !!u.active : !/^(inactive|معطل|موقوف)$/i.test(String(e.status || '')));
 
 // ---------- ١) تقارير الموارد البشرية (533) ----------
 function report(from, to) {
@@ -72,10 +78,10 @@ function report(from, to) {
       if (!isNaN(s) && !isNaN(e) && e > s) a.minutes += Math.round((e - s) / 60000);
     } else if (r.day < today) a.forgot.add(r.day);
   }
-  const attendance = employees().map((e) => {
-    const a = byEmp.get(String(e.employee)) || { days: new Set(), late: new Set(), early: new Set(), forgot: new Set(), minutes: 0 };
-    return { employee: e.employee, name: e.name || e.username || '', role: e.role || '', present_days: a.days.size, late_days: a.late.size, early_leave_days: a.early.size, forgot_checkout_days: a.forgot.size, total_hours: Math.round((a.minutes / 60) * 10) / 10 };
-  }).filter((x) => x.present_days > 0 || true);
+  const attendance = empRows().map((e) => {
+    const a = byEmp.get(String(e.code)) || { days: new Set(), late: new Set(), early: new Set(), forgot: new Set(), minutes: 0 };
+    return { employee: e.code, name: e.name_ar || e.name || e.name_en || '', role: e.role || '', present_days: a.days.size, late_days: a.late.size, early_leave_days: a.early.size, forgot_checkout_days: a.forgot.size, total_hours: Math.round((a.minutes / 60) * 10) / 10 };
+  });
   const leaves = leaveList(from, to);
   const pay = (() => { try { return D.db.prepare("SELECT SUM(net) s, COUNT(*) c FROM hr_payroll WHERE COALESCE(void_at,'')='' AND month>=? AND month<=?").get(from.slice(0, 7), to.slice(0, 7)); } catch (e) { return { s: 0, c: 0 }; } })();
   return { attendance, leaves, payroll: { total: Math.round(+((pay && pay.s) || 0)), count: +((pay && pay.c) || 0), currency: 'EGP' } };
@@ -103,10 +109,11 @@ function myAttendance(from, to, emp) {
   const sh = shifts.get(assign.shift_id);
   const site = (() => { try { const ids = JSON.parse(assign.site_ids || '[]'); const s = D.db.prepare('SELECT name FROM hr_sites WHERE id=?').get(ids[0]); return s ? s.name : ''; } catch (e) { return ''; } })();
   return rows.map((r) => {
-    let late = 0, early = 0;
-    if (sh && r.in_at) { const st = (+String(sh.start_t).slice(0, 2)) * 60 + (+String(sh.start_t).slice(3, 5)); const m = (+String(r.in_at).slice(11, 13)) * 60 + (+String(r.in_at).slice(14, 16)); late = Math.max(0, m - st - (+sh.grace || 0)); }
-    if (sh && r.out_at) { const en = (+String(sh.end_t).slice(0, 2)) * 60 + (+String(sh.end_t).slice(3, 5)); const m = (+String(r.out_at).slice(11, 13)) * 60 + (+String(r.out_at).slice(14, 16)); early = Math.max(0, en - m); }
-    return { day: r.day, shift: sh ? sh.name : '', in: r.in_at || null, out: r.out_at || null, late_min: late, early_min: early, open: !!(r.in_at && !r.out_at), forgot_checkout: !!(r.in_at && !r.out_at && r.day < isoDay()), place: site, distance_m: null, note: r.note || '' };
+    // الأعمدة المخزنة على الصف هي المصدر الأول (late_min · early_min · site_name · shift_name)، والحساب احتياطي بس
+    let late = r.late_min != null ? +r.late_min : 0, early = r.early_min != null ? +r.early_min : 0;
+    if (r.late_min == null && sh && r.in_at) { const st = (+String(sh.start_t).slice(0, 2)) * 60 + (+String(sh.start_t).slice(3, 5)); const m = (+String(r.in_at).slice(11, 13)) * 60 + (+String(r.in_at).slice(14, 16)); late = Math.max(0, m - st - (+sh.grace || 0)); }
+    if (r.early_min == null && sh && r.out_at) { const en = (+String(sh.end_t).slice(0, 2)) * 60 + (+String(sh.end_t).slice(3, 5)); const m = (+String(r.out_at).slice(11, 13)) * 60 + (+String(r.out_at).slice(14, 16)); early = Math.max(0, en - m); }
+    return { day: r.day, shift: r.shift_name || (sh ? sh.name : ''), in: r.in_at || null, out: r.out_at || null, late_min: late, early_min: early, open: !!(r.in_at && !r.out_at), forgot_checkout: !!(r.in_at && !r.out_at && r.day < isoDay()), place: r.site_name || site, distance_m: r.in_dist == null ? null : +r.in_dist, note: r.note || '' };
   });
 }
 
@@ -147,35 +154,44 @@ function setTask(u, id, body, bad) {
 
 // ---------- ٥) إدارة الموظفين ----------
 function empList() {
-  return employees().map((e) => ({ employee: e.employee, name: e.name || '', role: e.role || '', active: !!e.active, account: e.username || '', hr_officer: !!e.hr_officer }));
+  const um = usersByEmp();
+  return empRows().map((e) => {
+    const u = um.get(String(e.code));
+    return { employee: e.code, name: e.name_ar || e.name || e.name_en || '', role: e.role || '', active: activeOf(e, u), account: u ? (u.username || '') : '', hr_officer: u ? !!u.hr_officer : false };
+  });
 }
 
 function patchEmp(u, code, body, bad, forbid) {
-  const row = D.db.prepare("SELECT id,username,employee,hr_officer,active FROM users WHERE employee=?").get(String(code));
-  if (!row) { const e = new Error('الموظف مش موجود'); e.status = 404; throw e; }
-  const sets = [], vals = [];
+  const emp = D.db.prepare('SELECT id, code, name, status FROM employees WHERE code=?').get(String(code));
+  if (!emp) { const e = new Error('الموظف مش موجود'); e.status = 404; throw e; }
+  const linked = D.db.prepare('SELECT id, username, employee, hr_officer, active FROM users WHERE employee=?').get(String(code));
+  const done = [];
   if ('active' in body) {
     if (!isAdmin(u)) throw forbid('التعطيل للأدمن أو التنفيذي بس');
-    sets.push('active=?'); vals.push(body.active ? 1 : 0);
+    if (linked) { D.db.prepare('UPDATE users SET active=? WHERE id=?').run(body.active ? 1 : 0, linked.id); done.push('users.active'); }
+    else { D.db.prepare('UPDATE employees SET status=? WHERE code=?').run(body.active ? 'active' : 'inactive', String(code)); done.push('employees.status'); }
   }
   if ('hr_officer' in body) {
     if (!isAdmin(u)) throw forbid('تعيين مسؤول الموارد البشرية للأدمن أو التنفيذي بس');
-    sets.push('hr_officer=?'); vals.push(body.hr_officer ? 1 : 0);
+    if (!linked) throw bad('الموظف مش مربوط بحساب — اربطه الأول (account) قبل ما تعيّنه مسؤول موارد بشرية');
+    D.db.prepare('UPDATE users SET hr_officer=? WHERE id=?').run(body.hr_officer ? 1 : 0, linked.id); done.push('users.hr_officer');
   }
   if ('account' in body) {
     const acc = String(body.account || '').trim();
-    if (acc) {
-      const other = D.db.prepare('SELECT id,employee FROM users WHERE username=?').get(acc);
+    if (!acc) {
+      if (linked) { D.db.prepare('UPDATE users SET employee=NULL WHERE id=?').run(linked.id); done.push('users.employee=NULL'); }
+    } else {
+      const other = D.db.prepare('SELECT id, username, employee FROM users WHERE username=?').get(acc);
       if (!other) throw bad('الحساب مش موجود: ' + acc);
-      if (other.id !== row.id && String(other.employee || '') !== '') { const e = new Error('الحساب مرتبط بموظف تاني'); e.status = 409; throw e; }
-      sets.push('username=?'); vals.push(acc);
-    } else { sets.push("username=NULL"); }
+      const otherEmp = String(other.employee || '').trim();
+      if (otherEmp && otherEmp !== String(code)) { const e = new Error('الحساب مرتبط بموظف تاني (' + otherEmp + ')'); e.status = 409; throw e; }
+      if (linked && linked.id !== other.id) D.db.prepare('UPDATE users SET employee=NULL WHERE id=?').run(linked.id);   // فك الربط القديم لنفس الموظف
+      D.db.prepare('UPDATE users SET employee=? WHERE id=?').run(String(code), other.id); done.push('users.employee=' + acc);
+    }
   }
-  if (!sets.length) throw bad('مفيش حقل للتعديل (active · hr_officer · account)');
-  vals.push(row.id);
-  D.db.prepare('UPDATE users SET ' + sets.join(', ') + ' WHERE id=?').run(...vals);
-  try { D.audit(u.username, 'hr_employee_patch', 'users', String(code), { fields: Object.keys(body) }); } catch (e) {}
-  return { ok: true };
+  if (!done.length) throw bad('مفيش حقل للتعديل (active · hr_officer · account)');
+  try { D.audit(u.username, 'hr_employee_patch', 'employees', String(code), { fields: Object.keys(body), applied: done }); } catch (e) {}
+  return { ok: true, applied: done };
 }
 
 // ---------- الراوتر ----------

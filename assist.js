@@ -79,7 +79,7 @@ const Q = [
     run: (x) => { let L = []; try { L = D.db.prepare('SELECT code, name, kind, active FROM places WHERE 1=1' + D.noTest('places') + ' ORDER BY code').all(); } catch { L = []; }
       return { columns: ['الكود', 'الاسم', 'النوع'], rows: L.map(p => row([p.code, p.name, p.kind || ''])), empty: 'مفيش أماكن مسجلة لسه', more: '#/places', note: `عدد الأماكن المسجلة ${L.length}` }; } },
   { id: 'places_docs_expired', g: 'الأماكن', q: 'هل توجد مستندات أماكن منتهية؟', kw: ['مستندات اماكن', 'تصاريح منتهيه', 'منتهي في المكان'], need: (x) => ['admin', 'executive', 'operations', 'data', 'accountant'].includes(x.u.role),   // p54h49
-    run: (x) => { const t = new Date().toISOString().slice(0, 10); let L = []; try { L = D.db.prepare('SELECT * FROM places WHERE 1=1' + D.noTest('places')).all(); } catch {}
+    run: (x) => { const t = require('./dzday').today(); let L = []; try { L = D.db.prepare('SELECT * FROM places WHERE 1=1' + D.noTest('places')).all(); } catch {}
       const bad = []; for (const p of L) for (const d of PLC.docsOf(p.code, t)) if (d.state === 'منتهي' || d.state === 'ينتهي قريباً') bad.push([p, d]);
       return { columns: ['المكان', 'المستند', 'ينتهي', 'الحالة'], rows: bad.map(([p, d]) => row([p.name || p.code, (d.kind || '') + (d.number ? ' ' + d.number : ''), dmy(d.expires_at), d.state])), empty: 'مفيش مستندات أماكن منتهية أو قربت تنتهي', more: '#/places', note: bad.length ? `عدد المستندات ${bad.length}` : 'كله سليم' }; } },
   { id: 'drivers_free', g: 'السائقين', q: 'كام سائق من غير شحنة؟', kw: ['سواقين من غير شحنه', 'سائق بدون شحنه', 'فاضيين'], need: (x) => x.can('drivers'),

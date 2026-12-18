@@ -316,7 +316,7 @@ function docsNeed(o, c) {
   const S = (c && c.S) || D.getSettings() || {}; const map = (S.vehicle_required_docs && typeof S.vehicle_required_docs === 'object') ? S.vehicle_required_docs : { '*': ['ترخيص'] };
   const t = o && o.truck && c && c.maps ? c.maps.trk.get(o.truck) : null; const ttype = t ? String(t.type || '').trim() : '';
   const of_ = (o && o.offer && c && c.maps ? c.maps.off.get(o.offer) : null) || {};
-  const today = (c && c.today) || new Date().toISOString().slice(0, 10);
+  const today = (c && c.today) || require('./dzday').today();
   const names = []; const add = (v) => { if (Array.isArray(v)) for (const x of v) { const n = String(x || '').trim(); if (n && !names.includes(n)) names.push(n); } };
   if (t) { add(map['*']); if (ttype && map[ttype]) add(map[ttype]); }   // وثائق المركبة بتتطلب بس لما تكون فيه عربية مسندة
   const pr = String(of_.permit_req || '').trim(); const permitWant = !!pr && !NO_PERMIT.includes(pr);
@@ -2260,7 +2260,7 @@ async function route(ctx) {
     }
     if (p[1] === 'collections' && !p[2] && method === 'GET') {   // collections: تذاكر تحصيلات بمواعيد وقيمة (العميل)
       const xc = context(u); if (!xc) throw nf('الطرف المرتبط بالحساب غير موجود'); if (!xc.perms.accounts) throw forbid('التحصيلات محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
-      const today = new Date().toISOString().slice(0, 10);
+      const today = require('./dzday').today();
       const rows = [];
       if (xc.kind === 'client') {
         for (const d of clientDuesFor(xc.p.code)) {

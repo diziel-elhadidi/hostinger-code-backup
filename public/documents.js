@@ -1,3 +1,6 @@
+
+/* بند «النهاردة» (١٨ ديسمبر ٢٠٢٦): يوم القاهرة في الواجهة بدل UTC */
+if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function (when) { var d = when ? new Date(when) : new Date(); try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); } catch (e) { return new Date(d.getTime() + 2 * 3600e3).toISOString().slice(0, 10); } };
 'use strict';
 // صفحة مستودع المستندات — بتتحمّل عند فتح #/documents (السيرفر بيرجّعها من /documents.js).
 // كل النداءات على /api/documents، والصلاحيات محسوبة في السيرفر (الشاشة بتخفي اللي مش مسموح كمان).
@@ -483,7 +486,7 @@
       const nearExpiry = () => {
         const r = rows.get('expiry_date'); if (!r) return null;
         const v = String(r.inp.value || '').trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
-        const d = Math.round((Date.parse(v + 'T00:00:00Z') - Date.parse(new Date().toISOString().slice(0, 10) + 'T00:00:00Z')) / 86400000);
+        const d = Math.round((Date.parse(v + 'T00:00:00Z') - Date.parse(dzToday() + 'T00:00:00Z')) / 86400000);
         return (Number.isFinite(d) && d >= 0 && d <= 30) ? { days: d, value: v } : null;
       };
       const syncAck = () => { const n = nearExpiry(); ackBox.style.display = n ? 'flex' : 'none'; if (!n) ackChk.checked = false; };

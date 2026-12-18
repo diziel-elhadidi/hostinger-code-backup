@@ -27,7 +27,7 @@ function limited(ip, bucket, max, windowMs) {
 }
 let AIDAY = { day: '', n: 0 };
 function aiDailyCap(n) {
-  const day = new Date().toISOString().slice(0, 10);
+  const day = require('./dzday').today();
   if (AIDAY.day !== day) AIDAY = { day, n: 0 };
   AIDAY.n++;
   return AIDAY.n > n;

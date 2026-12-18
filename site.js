@@ -138,7 +138,7 @@ async function publicRoute({ req, res, p, method, send, readBody, ip }) {
 async function route({ res, p, method, u, send, forbid }) {
   if (p[0] !== 'site-stats' || method !== 'GET') return false;
   if (!['admin', 'executive'].includes(u.role) && !require('./perms').can(u, 'sitestats', 'view')) throw forbid();
-  const from = new Date(Date.now() + 2 * 3600e3 - 29 * 86400e3).toISOString().slice(0, 10);
+  const from = require('./dzday').addDays(require('./dzday').today(), -29);
   const rows = D.db.prepare('SELECT day, ev, n FROM site_events WHERE day>=? ORDER BY day').all(from);
   const totals = Object.fromEntries(Object.keys(EVENTS).map(k => [k, 0])); const days = {};
   for (const r of rows) { totals[r.ev] = (totals[r.ev] || 0) + r.n; (days[r.day] = days[r.day] || {})[r.ev] = r.n; }

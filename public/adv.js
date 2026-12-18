@@ -1,3 +1,6 @@
+
+/* بند «النهاردة» (١٨ ديسمبر ٢٠٢٦): يوم القاهرة في الواجهة بدل UTC */
+if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function (when) { var d = when ? new Date(when) : new Date(); try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); } catch (e) { return new Date(d.getTime() + 2 * 3600e3).toISOString().slice(0, 10); } };
 // شاشات الإدارة المتقدمة (28 نوفمبر): رحلات خارجية، تغيير الوكلاء، مصفوفة الصلاحيات، النصوص القانونية، والتقارير.
 // بتتحمّل قبل app.js وبتستخدم دواله (h, api, S, modal, toast, fail...) وقت التشغيل بس.
 var ADV = {};
@@ -194,7 +197,7 @@ var ADV = {};
         tb(['المستقطب', 'الحساب', 'النوع', 'انضم', 'نشط', 'رحلات مقفولة', 'مكافآت', 'قيمة'], kids, 'مفيش حسابات'),
         d.removal ? h('div', { class: 'asst-chk warn' }, `بند الإزالة (${d.removal.code} · ${d.removal.decided_on}): ${d.removal.title} — ${d.removal.removed_after}`) : null);
     } else if (tab === 'report') {
-      const to = h('input', { type: 'date', value: ADV._gto || new Date().toISOString().slice(0, 10) }); const box = h('div', {});
+      const to = h('input', { type: 'date', value: ADV._gto || dzToday() }); const box = h('div', {});
       const load = async () => { ADV._gto = to.value; const r = await api('growth/report?to=' + to.value); box.replaceChildren(h('p', { class: 'muted' }, `من ${r.from} إلى ${r.to}. ${r.note}`), h('p', {}, `تسجيلات جديدة: ${r.signups.new} • معتمدة: ${r.signups.approved}`),
         tb(['القناة', 'محتوى', 'منشور', 'مشاهدات', 'نقرات', 'عملاء محتملين'], Object.entries(r.by_channel).map(([c, x]) => h('tr', {}, h('td', {}, c), h('td', {}, x.items), h('td', {}, x.published), h('td', {}, x.views), h('td', {}, x.clicks), h('td', {}, x.leads))), 'مفيش محتوى في الأسبوع ده'),
         h('h4', { class: 'set-h' }, 'الحملات النشطة'), tb(['الكود', 'الاسم', 'تسجيلات', 'معتمد', 'مشاهدات', 'عملاء محتملين'], r.campaigns.map(c => h('tr', {}, h('td', { dir: 'ltr' }, c.code), h('td', {}, c.name), h('td', {}, c.signups), h('td', {}, c.approved), h('td', {}, c.views), h('td', {}, c.leads))), 'مفيش حملات نشطة')); };
