@@ -11485,7 +11485,9 @@ window.I18N_EN={
   "بلاستيك وخامات":"Plastics & raw materials",
   "بطاطس":"Potatoes",
   "أغذية ومشروبات":"Food & beverages",
-  "أسمدة ومحاصيل":"Fertilizers & crops"
+  "أسمدة ومحاصيل":"Fertilizers & crops",
+  "م{}: {}":"Phase {}: {}",
+  "م{}":"Phase {}"
 };
 /* i18n client runtime — BUILD: scripts/i18n-build.js. متعدّلوش بإيدكم.
    نفس منطق محرك الترجمة اللي في public/app.js (look + compound + قوالب {}).
