@@ -112,10 +112,11 @@ check "بند 500: تتبع منطقي (patches/trace-500.js) عدّى" 1 "$(nod
 
 check "بند 526: بوابة رخصة النقل البري مطبقة في الترشيح (recommend.js → licgate.carrier)" 1 "$(grep -c "LG.carrier(c.maps.par.get(spCode)" recommend.js)"
 check "بند 526: بوابة رخصة النقل البري مطبقة في مرشحي النشر والسوق المفتوح (quotes.js)" 2 "$(grep -c "LG.carrier(sp)" quotes.js)"
+check "بند 384: اختبار على قاعدة حقيقية (test/driver-record.test.cjs) عدّى" 1 "$(node test/driver-record.test.cjs > /dev/null 2>&1 && echo 1 || echo 0)"
 check "بند 526: اختبار على قاعدة حقيقية (test/carrier-docs.test.cjs) عدّى" 1 "$(node test/carrier-docs.test.cjs > /dev/null 2>&1 && echo 1 || echo 0)"
 
 echo "== node -c على كل الملفات المعدّلة/الجديدة =="
-for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js otp.js channels.js patches/trace-338-339-340-341.js caracct.js devices.js driver.js drvgate.js licgate.js patches/trace-384-495.js portal.js offers-accept.js patches/trace-168.js patches/trace-408.js patches/trace-419-411.js cargo.js patches/trace-194.js invoices.js eta-invoice-service.js patches/trace-465.js quotes.js patches/trace-30-40-44-45.js patches/trace-529-530.js gl.js patches/trace-500.js recommend.js test/carrier-docs.test.cjs; do
+for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js otp.js channels.js patches/trace-338-339-340-341.js caracct.js devices.js driver.js drvgate.js licgate.js patches/trace-384-495.js portal.js offers-accept.js patches/trace-168.js patches/trace-408.js patches/trace-419-411.js cargo.js patches/trace-194.js invoices.js eta-invoice-service.js patches/trace-465.js quotes.js patches/trace-30-40-44-45.js patches/trace-529-530.js gl.js patches/trace-500.js recommend.js test/carrier-docs.test.cjs test/driver-record.test.cjs; do
   if node -c "$f" >/dev/null 2>&1; then echo "  OK   node -c $f"; else echo "  FAIL node -c $f"; FAIL=1; fi
 done
 if bash -n ops-tools/deploy.sh >/dev/null 2>&1; then echo "  OK   bash -n ops-tools/deploy.sh"; else echo "  FAIL bash -n ops-tools/deploy.sh"; FAIL=1; fi
