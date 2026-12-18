@@ -1,13 +1,13 @@
 'use strict';
 // حارس البلع: مفيش catch فاضي بيلف كتابة قاعدة بيانات
 //   node test/swallow-write.test.js
-//   - الخمس ملفات بتوع الأمن والحذف والفلوس لازم يكونوا صفر.
-//   - إجمالي الشجرة مسجّل عند ٢٣٥ (مقيس ١٨ ديسمبر بعد الإصلاح) — أي زيادة تفشل الاختبار.
+//   - السبعة ملفات بتوع الأمن والحذف والفلوس والكتابة المركزية لازم يكونوا صفر.
+//   - إجمالي الشجرة مسجّل عند ١٩١ (مقيس ١٨ ديسمبر بعد التسجيل) — أي زيادة تفشل الاختبار.
 const fs = require('node:fs'); const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const WRITE = /\.run\(|\.exec\(|INSERT\s+INTO|UPDATE\s+|DELETE\s+FROM/i;
-const CRITICAL = ['accountdel.js', 'account-delete.js', 'invoices.js', 'paytransfer.js', 'claims.js'];
-const BASELINE = 235;   // مقيس 2026-12-18 بعد إصلاح الخمسة — أي زيادة تفشل
+const CRITICAL = ['accountdel.js', 'account-delete.js', 'invoices.js', 'paytransfer.js', 'claims.js', 'db.js', 'portal.js'];
+const BASELINE = 191;   // مقيس 2026-12-18 بعد تسجيل db.js وportal.js — أي زيادة تفشل
 
 function scanFile(file) {
   const src = fs.readFileSync(file, 'utf8');
