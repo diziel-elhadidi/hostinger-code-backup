@@ -173,7 +173,11 @@ if bash "$HOME/private-backups-diziel/tools/restart-verified.sh" dashboard "${RA
   # 2026-12-15: فحص الشجرة كلها — أي ملف اتعدّل على السيرفر بإيد من غير الريبو بيبان هنا
   DRIFT=$(g diff --stat "$TARGET" -- . | tail -1)
   if [ -n "$DRIFT" ]; then log "VERIFY_FAIL tree_drift: $DRIFT"; VOK=0; fi
-  if [ "$VOK" = 1 ]; then log "DEPLOY_OK $SHORT"; else log "DEPLOY_FAIL $SHORT — الملفات مش مطابقة للكوميت"; echo "⚠ DEPLOY_FAIL" >&2; fi
+  if [ "$VOK" = 1 ]; then # 2026-12-18 (أمر main): إثبات التبعيات الحرجة بعد الريسارت — مش بس health 200.
+MODOUT=$(cd "$LIVE" && $NODE -e 'const need=["@simplewebauthn/server","express","cookie-parser"];const bad=[];for(const n of need){try{require.resolve(n)}catch(e){bad.push(n)}}console.log(bad.join(" ")||"MODULE_OK")' 2>&1)
+log "DEPS_PROOF $MODOUT"
+[ "$MODOUT" = "MODULE_OK" ] || log "DEPS_PROOF_FAIL $MODOUT"
+log "DEPLOY_OK $SHORT"; else log "DEPLOY_FAIL $SHORT — الملفات مش مطابقة للكوميت"; echo "⚠ DEPLOY_FAIL" >&2; fi
 else
   log "RESTART_FAILED — رجوع"; bash "$HOME/private-backups-diziel/tools/rollback.sh"; exit 1
 fi
