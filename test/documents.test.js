@@ -281,10 +281,12 @@ async function upload(j, name, buf, extra = {}) {
     ok(r.status === 403, 'السيلز مايعدّلش في العقود', r.data);
     r = await call(S, 'DELETE', '/api/documents/' + salesInvoice);
     ok(r.status === 403, 'الحذف أدمن بس (السيلز مرفوض)', r.data);
-    r = await call(A, 'POST', '/api/users', { json: { username: 'ops1', name: 'أوبريشن تجريبي', role: 'operations', password: 'opspass1', email: 'ops1@example.com', phone: '01112345678', account_password: PW } });
+    r = await call(A, 'POST', '/api/users', { json: { username: 'ops1', name: 'أوبريشن تجريبي', role: 'operations', password: 'OpsTestPass2026xy', email: 'ops1@example.com', phone: '01112345678', account_password: PW } });
     ok(r.status === 200, 'إنشاء مستخدم أوبريشن', r.data);
     const O = jar();
-    r = await call(O, 'POST', '/api/login', { json: { username: 'ops1', password: 'opspass1' } });
+    { const { DatabaseSync } = require('node:sqlite'); const tdb = new DatabaseSync(path.join(DATA, 'app.db')); tdb.exec('PRAGMA busy_timeout=8000');
+      tdb.prepare('UPDATE users SET email_verified=1 WHERE username=?').run('ops1'); tdb.close(); }
+    r = await call(O, 'POST', '/api/login', { json: { username: 'ops1', password: 'OpsTestPass2026xy' } });
     ok(r.status === 200, 'دخول الأوبريشن', r.data);
     r = await upload(O, 'سجل تجاري فرع.pdf', pdf('commercial register branch'));
     ok(r.status === 200 && r.data.doc.section === 'official', 'الأوبريشن يرفع في الورق الرسمي', r.data && r.data.doc && r.data.doc.section);
