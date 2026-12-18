@@ -135,6 +135,8 @@ fi
 g checkout -f "$TARGET" -- . || { log "CHECKOUT_FAILED"; exit 1; }
 
 
+# 2026-12-18 (أمر main): DZ_TEST_MODE في بيئة برود = النشر يقف قبل أي checkout.
+if [ -n "${DZ_TEST_MODE:-}" ]; then log "TEST_MODE_ON_PROD — النشر متوقف"; exit 1; fi
 # 2026-12-18 (أمر main): node_modules متعقّب في الشجرة = الـcheckout هيمسح التبعيات. وقف فورًا.
 if g ls-files 2>/dev/null | grep -q "^node_modules"; then
   log "NODE_MODULES_TRACKED — النشر متوقف قبل أي لمس"
