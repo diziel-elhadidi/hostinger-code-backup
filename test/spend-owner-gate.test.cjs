@@ -105,6 +105,26 @@ function ok(name, cond, extra) { if (cond) { pass++; console.log('  ✓ ' + name
   r = await callRoute(claims, ['shortages', 'SH-T1', 'reject'], 'POST', U.admin, { note: 'مرفوض لسبب واضح' });
   ok('الرفض مش محجوز بتأكيد المالك', !ownerBlocked(r), JSON.stringify(r.payload || r.error));
 
+  console.log('== حارس حق صاحب العربية (ownerlock) جوّه spendgate.check ==');
+  const SG = require('../spendgate');
+  let hasLock = true; try { require.resolve('../ownerlock'); } catch (e) { hasLock = false; }
+  if (!hasLock) {
+    console.log('skip — ownerlock مش على الفرع لسه');
+  } else {
+    const OL = require('../ownerlock'); OL.ensure();
+    D.db.prepare("INSERT INTO owner_payables(operation,version,currency,supplier_price,deductions,amount,basis,status,locked_at,locked_by) VALUES('OP-LOCK',1,'جنيه',8000,500,7500,'{}','مقفول','2026-12-18T00:00:00Z','boss')").run();
+    const badFn = (m) => { const e = new Error(m); e.status = 400; return e; };
+    D.setSetting('money_owner_confirm', '');
+    let threw = null; try { SG.check({ entity: 'custody', code: 'CU-L1', amount: 10000, operation: 'OP-LOCK', user: U.admin, bad: badFn, payout: true }); } catch (e) { threw = e; }
+    ok('١٠ آلاف على نقلة مقفولة بـ٧٥٠٠ = مرفوض حتى والمفتاح مطفي', !!threw && /أكبر من حق/.test(String(threw.message)), threw ? threw.message : 'عدّى');
+    threw = null; try { SG.check({ entity: 'custody', code: 'CU-L2', amount: 5000, operation: 'OP-LOCK', user: U.admin, bad: badFn, payout: true }); } catch (e) { threw = e; }
+    ok('٥ آلاف جوه المقفول = بيعدي', !threw, threw ? threw.message : '');
+    threw = null; try { SG.check({ entity: 'custody', code: 'CU-L3', amount: 5000, operation: 'OP-NOLOCK', user: U.admin, bad: badFn, payout: true }); } catch (e) { threw = e; }
+    ok('نقلة من غير قفل = الصرف مرفوض', !!threw && /مفيش قفل/.test(String(threw.message)), threw ? threw.message : 'عدّى');
+    threw = null; try { SG.check({ entity: 'custody', code: 'CU-L4', amount: 10000, operation: 'OP-LOCK', user: U.admin, bad: badFn }); } catch (e) { threw = e; }
+    ok('من غير payout: true المسار الحالي زي ما هو', !threw, threw ? threw.message : '');
+  }
+
   console.log('\n' + pass + ' pass · ' + fail + ' fail');
   fs.rmSync(DIR, { recursive: true, force: true });
   process.exit(fail ? 1 : 0);

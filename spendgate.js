@@ -34,8 +34,29 @@ function gate() {
   });
 }
 
+// بند ٤٥٢ — ملاحظة وكيل مسار الفلوس (١٨ ديسمبر): فحص التأكيد بيجاوب «هل المالك أكّد؟» ومش بيجاوب
+// «هل المبلغ صح؟». التاني بيتحكم بقفل حق صاحب العربية (ownerlock.guardPayout): مفيش صرف على نقلة
+// قبل ما حقها يتقفل، ومفيش صرف أكبر من المقفول مع حساب اللي اتصرف قبله.
+//
+// بيتنادى بس لما المستدعي يطلبها صريح (payout: true) ويبعت operation — المستدعي هو اللي يعرف إن
+// الحركة دي فلوس بتطلع لصاحب العربية. وبيشتغل قبل مفتاح money_owner_confirm، لأن القفل تصحيح
+// مبلغ مش فلاج تجربة: مينفعش يفضل مطفي لحد ما المفتاح يتفعّل.
+// لو ownerlock لسه مش على الفرع بيرجّع skipped — مفيش تعطيل لمسار شغال بسب موديول ناقص.
+function guardEntitlement({ entity, code, amount, operation, user, bad, alreadyPaid }) {
+  if (!operation) return { skipped: true, why: 'NO_OPERATION' };
+  let OL; try { OL = require('./ownerlock'); } catch (e) { return { skipped: true, why: 'NO_MODULE' }; }
+  if (!OL || typeof OL.guardPayout !== 'function') return { skipped: true, why: 'NO_GUARD' };
+  try {
+    return OL.guardPayout(String(operation), amount, user, {}, Number(alreadyPaid) || 0) || { ok: true };
+  } catch (e) {
+    const msg = String((e && e.message) || 'الصرف مرفوض: حق صاحب العربية مش مقفول أو المبلغ أكبر من المقفول.');
+    throw bad(msg);
+  }
+}
+
 // بيرمي bad() لو الحركة محتاجة تأكيد مالك ولسه ما اتأكدتش. بيرجّع {skipped} لو المفتاح مطفي.
-function check({ entity, code, amount, cur, requester, party, operation, user, bad, NT }) {
+function check({ entity, code, amount, cur, requester, party, operation, user, bad, NT, payout, alreadyPaid }) {
+  if (payout === true) guardEntitlement({ entity: entity, code: code, amount: amount, operation: operation, user: user, bad: bad, alreadyPaid: alreadyPaid });
   if (!on(typeof D.getSettings === 'function' ? (D.getSettings() || {}) : {})) return { skipped: true };
   const g = gate();
   const v = g.evaluate({ amount: amount, requester: requester || null, entity: entity });
@@ -55,4 +76,4 @@ function check({ entity, code, amount, cur, requester, party, operation, user, b
   throw bad('الحركة دي محتاجة تأكيد المالك قبل الاعتماد (' + why + '). اتسجل طلب تأكيد واتبلغ المالك.');
 }
 
-module.exports = { on, check, gate };
+module.exports = { on, check, gate, guardEntitlement };
