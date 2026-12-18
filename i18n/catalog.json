@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 1345,
+   "err": 1445,
    "ui": 6187,
    "enum": 1
   },
   "counts": {
-   "total": 7624,
-   "error": 1344,
+   "total": 7724,
+   "error": 1444,
    "ui": 6186,
    "enum": 94
   }
@@ -38321,6 +38321,506 @@
   "err.1344": {
    "ar": "النقلة دي مش بتاعتك",
    "en": "This trip is not yours",
+   "src": "error"
+  },
+  "err.1345": {
+   "ar": "النقلة دي مش من حقك",
+   "en": "This trip is not within your rights",
+   "src": "error"
+  },
+  "err.1346": {
+   "ar": "النقلة غير مفتوحة — لا يمكن بدء مجموعة عليها",
+   "en": "The trip is not open — a group cannot be started on it",
+   "src": "error"
+  },
+  "err.1347": {
+   "ar": "النقلة غير موجودة.",
+   "en": "Trip not found.",
+   "src": "error"
+  },
+  "err.1348": {
+   "ar": "النقلة محتاجة مكان التحميل ومكان التنزيل الأول",
+   "en": "The trip needs the loading and unloading places first",
+   "src": "error"
+  },
+  "err.1349": {
+   "ar": "النقلة مش موجودة على حسابك:",
+   "en": "The trip is not on your account:",
+   "src": "error"
+  },
+  "err.1350": {
+   "ar": "النقلة مش موجودة:",
+   "en": "Trip not found:",
+   "src": "error"
+  },
+  "err.1351": {
+   "ar": "النقلة مقفلة",
+   "en": "The trip is locked",
+   "src": "error"
+  },
+  "err.1352": {
+   "ar": "النقلة مقفلة أو ملغاة — مينفعش تغيّر المطابقة",
+   "en": "The trip is locked or cancelled — the matching cannot be changed",
+   "src": "error"
+  },
+  "err.1353": {
+   "ar": "النقلة مقفلة مالياً — التأكيد اتقفل",
+   "en": "The trip is financially locked — confirmation is closed",
+   "src": "error"
+  },
+  "err.1354": {
+   "ar": "النقلة مقفلة مالياً. عشان تعدّل (",
+   "en": "The trip is financially locked. To edit (",
+   "src": "error"
+  },
+  "err.1355": {
+   "ar": "النقلة مقفلة مالياً: الأسعار والكميات ما تتعدّلش. الحسابات تفتحها الأول لو فيه تصحيح، أو مدير النظام يعدّل بسبب مكتوب.",
+   "en": "The trip is financially locked: prices and quantities cannot be changed. Accounting opens it first if a correction is needed, or the system admin edits it with a written reason.",
+   "src": "error"
+  },
+  "err.1356": {
+   "ar": "النقلة مقفلة — مينفعش تتعدل",
+   "en": "The trip is locked — it cannot be edited",
+   "src": "error"
+  },
+  "err.1357": {
+   "ar": "النقلة مقفلة — مينفعش تتعدل الأوزان",
+   "en": "The trip is locked — weights cannot be changed",
+   "src": "error"
+  },
+  "err.1358": {
+   "ar": "النقلة مقفلة — مينفعش تتعدل الكميات. كلم التشغيل.",
+   "en": "The trip is locked — quantities cannot be changed. Contact operations.",
+   "src": "error"
+  },
+  "err.1359": {
+   "ar": "النقلة مقفلة — مينفعش يتغير أساس المطابقة",
+   "en": "The trip is locked — the matching basis cannot be changed",
+   "src": "error"
+  },
+  "err.1360": {
+   "ar": "النقلة ملغية",
+   "en": "The trip is cancelled",
+   "src": "error"
+  },
+  "err.1361": {
+   "ar": "النقلة ملهاش مالك سيارة مسجّل — مفيش حساب معتمد للصرف.",
+   "en": "The trip has no registered truck owner — there is no approved payout account.",
+   "src": "error"
+  },
+  "err.1362": {
+   "ar": "الوزن / الكمية الفعلية مطلوبة على الرحلة اللي اتسلّمت — سجّلها قبل التسليم أو القفل المالي.",
+   "en": "The actual weight / quantity is required on a delivered trip — record it before delivery or financial closing.",
+   "src": "error"
+  },
+  "err.1363": {
+   "ar": "الوزن الفارغ لازم يكون أقل من القائم",
+   "en": "The empty weight must be less than the laden weight",
+   "src": "error"
+  },
+  "err.1364": {
+   "ar": "الوزن القائم غير صحيح",
+   "en": "The laden weight is incorrect",
+   "src": "error"
+  },
+  "err.1365": {
+   "ar": "الوزن لازم يكون رقم من 0 لـ 5",
+   "en": "The weight must be a number from 0 to 5",
+   "src": "error"
+  },
+  "err.1366": {
+   "ar": "الوزن مش موجود",
+   "en": "Weight not found",
+   "src": "error"
+  },
+  "err.1367": {
+   "ar": "الوكيل الجديد مش مربوط بحسابك. ابعتله دعوة واستنى القبول الأول.",
+   "en": "The new agent is not linked to your account. Send an invitation and wait for acceptance first.",
+   "src": "error"
+  },
+  "err.1368": {
+   "ar": "الوكيل يلغي قيوده هو بس",
+   "en": "Agents cancel their own restrictions only",
+   "src": "error"
+  },
+  "err.1369": {
+   "ar": "اليوم غير صحيح",
+   "en": "The day is incorrect",
+   "src": "error"
+  },
+  "err.1370": {
+   "ar": "انت اعتذرت عن الطلب ده خلاص، فمش هينفع تبعت سعر عليه. كلّم الشركة لو عايز ترجع.",
+   "en": "You have already withdrawn from this request, so you cannot send a price on it. Contact the company if you want to return.",
+   "src": "error"
+  },
+  "err.1371": {
+   "ar": "انت رفضت الرحلة دي. كلّم غرفة التشغيل قبل أي حركة.",
+   "en": "You rejected this trip. Contact the operations room before any action.",
+   "src": "error"
+  },
+  "err.1372": {
+   "ar": "انت مش مسجّل دخول. سجّل دخول الأول.",
+   "en": "You are not signed in. Sign in first.",
+   "src": "error"
+  },
+  "err.1373": {
+   "ar": "انت وافقت على الطلب ده بالفعل — الموافقة التانية لازم تكون من موظف تاني.",
+   "en": "You have already approved this request — the second approval must come from another employee.",
+   "src": "error"
+  },
+  "err.1374": {
+   "ar": "اوصف المشكلة (10 حروف على الأقل)",
+   "en": "Describe the problem (at least 10 characters)",
+   "src": "error"
+  },
+  "err.1375": {
+   "ar": "بريد الشركة غير مهيأ. يهيئه مدير النظام من شاشة الأتمتة.",
+   "en": "The company mailbox is not configured. The system admin configures it from the automation screen.",
+   "src": "error"
+  },
+  "err.1376": {
+   "ar": "بناء دفعة مراجعة للإدارة والتشغيل",
+   "en": "Building a review batch is for management and operations",
+   "src": "error"
+  },
+  "err.1377": {
+   "ar": "بند «",
+   "en": "The item «",
+   "src": "error"
+  },
+  "err.1378": {
+   "ar": "بند غير معروف",
+   "en": "Unknown item",
+   "src": "error"
+  },
+  "err.1379": {
+   "ar": "بوليصة غير موجودة بهذا الكود",
+   "en": "No waybill exists with this code",
+   "src": "error"
+  },
+  "err.1380": {
+   "ar": "بيانات الاشتراك غير صحيحة",
+   "en": "The subscription data is incorrect",
+   "src": "error"
+  },
+  "err.1381": {
+   "ar": "بيانات الرخصة ناقصة (",
+   "en": "Licence data is incomplete (",
+   "src": "error"
+  },
+  "err.1382": {
+   "ar": "بيانات السائق ناقصة قبل الاعتماد:",
+   "en": "Driver data is incomplete before approval:",
+   "src": "error"
+  },
+  "err.1383": {
+   "ar": "بيانات العرض موجودة بالفعل. امسحها الأول لو عاوز تعيد زرعها.",
+   "en": "The quote data already exists. Delete it first if you want to re-seed it.",
+   "src": "error"
+  },
+  "err.1384": {
+   "ar": "بيانات حسابات الشركة للحسابات والإدارة بس",
+   "en": "Company account data is for accounting and management only",
+   "src": "error"
+  },
+  "err.1385": {
+   "ar": "تأكيد التحويلات للحسابات بس",
+   "en": "Confirming transfers is for accounting only",
+   "src": "error"
+  },
+  "err.1386": {
+   "ar": "تأكيد المالك للحسابات المالية بس",
+   "en": "Owner confirmation is for financial accounts only",
+   "src": "error"
+  },
+  "err.1387": {
+   "ar": "تأمين البضاعة: اكتب شركة التأمين (ins_company) قبل مبلغ التأمين — المبلغ مايدخلش الفاتورة من غيرها",
+   "en": "Cargo insurance: enter the insurer (ins_company) before the insurance amount — the amount cannot enter the invoice without it",
+   "src": "error"
+  },
+  "err.1388": {
+   "ar": "تاريخ \"لـ\" غير صحيح",
+   "en": "The \"to\" date is incorrect",
+   "src": "error"
+  },
+  "err.1389": {
+   "ar": "تاريخ \"من\" غير صحيح",
+   "en": "The \"from\" date is incorrect",
+   "src": "error"
+  },
+  "err.1390": {
+   "ar": "تاريخ الاستحقاق يجب أن يكون بالشكل 2026-12-31",
+   "en": "The due date must be in the form 2026-12-31",
+   "src": "error"
+  },
+  "err.1391": {
+   "ar": "تاريخ التسليم غير صحيح (يوم/شهر/سنة)",
+   "en": "The delivery date is incorrect (day/month/year)",
+   "src": "error"
+  },
+  "err.1392": {
+   "ar": "تاريخ التعيين غير صحيح",
+   "en": "The hire date is incorrect",
+   "src": "error"
+  },
+  "err.1393": {
+   "ar": "تاريخ الرخصة لازم يكون بالشكل YYYY-MM-DD",
+   "en": "The licence date must be in the format YYYY-MM-DD",
+   "src": "error"
+  },
+  "err.1394": {
+   "ar": "تاريخ السداد في المستقبل — بيتسجل بتاريخ النهاردة (",
+   "en": "The payment date is in the future — it is recorded with today's date (",
+   "src": "error"
+  },
+  "err.1395": {
+   "ar": "تاريخ السداد قبل استحقاق القسط (",
+   "en": "The payment date is before the instalment due date (",
+   "src": "error"
+  },
+  "err.1396": {
+   "ar": "تاريخ السعر مطلوب بصيغة YYYY-MM-DD",
+   "en": "The price date is required in the format YYYY-MM-DD",
+   "src": "error"
+  },
+  "err.1397": {
+   "ar": "تاريخ القرار غير صحيح",
+   "en": "The decision date is incorrect",
+   "src": "error"
+  },
+  "err.1398": {
+   "ar": "تاريخ القرار مطلوب",
+   "en": "The decision date is required",
+   "src": "error"
+  },
+  "err.1399": {
+   "ar": "تاريخ النهاية قبل البداية",
+   "en": "The end date is before the start date",
+   "src": "error"
+  },
+  "err.1400": {
+   "ar": "تاريخ صلاحية العرض غير صحيح",
+   "en": "The quote validity date is incorrect",
+   "src": "error"
+  },
+  "err.1401": {
+   "ar": "تاريخ صلاحية العرض لازم يكون النهاردة أو بعده",
+   "en": "The quote validity date must be today or later",
+   "src": "error"
+  },
+  "err.1402": {
+   "ar": "تجاوز إغلاق المرحلة للتشغيل ومدير التشغيل والحسابات والإدارة بس",
+   "en": "Bypassing stage closure is for operations, the operations manager, accounting and management only",
+   "src": "error"
+  },
+  "err.1403": {
+   "ar": "تحديث الحالة فشل",
+   "en": "The status update failed",
+   "src": "error"
+  },
+  "err.1404": {
+   "ar": "تحديث الشكاوي للستاف بس",
+   "en": "Updating complaints is for staff only",
+   "src": "error"
+  },
+  "err.1405": {
+   "ar": "تحديث صفحة المفتوح للمالك فقط",
+   "en": "Updating the open-items page is for the owner only",
+   "src": "error"
+  },
+  "err.1406": {
+   "ar": "تحديد سقف الائتمان للمحاسب والإدارة بس",
+   "en": "Setting the credit limit is for the accountant and management only",
+   "src": "error"
+  },
+  "err.1407": {
+   "ar": "تحذير حماية: تكلفة المالك والعمليات أعلى من سعر العميل (خسارة). اعتماد أي نقلة بخسارة يتطلب مدير الحسابات أو مدير النظام.",
+   "en": "Protection warning: the owner and operations cost is higher than the client price (a loss). Approving a trip at a loss requires the account manager or the system admin.",
+   "src": "error"
+  },
+  "err.1408": {
+   "ar": "تحويلات العملاء للحسابات والعمليات بس",
+   "en": "Client transfers are for accounting and operations only",
+   "src": "error"
+  },
+  "err.1409": {
+   "ar": "ترحيل وصرف المرتبات يحتاج اعتماد مدير الحسابات أو مدير النظام",
+   "en": "Posting and paying salaries requires approval from the account manager or the system admin",
+   "src": "error"
+  },
+  "err.1410": {
+   "ar": "ترشيح الشاحنات للتشغيل والمبيعات والإدارة",
+   "en": "Nominating trucks is for operations, sales and management",
+   "src": "error"
+  },
+  "err.1411": {
+   "ar": "تسجيل الإرسال للإدارة والتشغيل",
+   "en": "Recording the submission is for management and operations",
+   "src": "error"
+  },
+  "err.1412": {
+   "ar": "تسجيل التصحيح للحسابات والإدارة بس",
+   "en": "Recording the correction is for accounting and management only",
+   "src": "error"
+  },
+  "err.1413": {
+   "ar": "تسجيل التوقيع للتشغيل والإدارة بس",
+   "en": "Recording the signature is for operations and management only",
+   "src": "error"
+  },
+  "err.1414": {
+   "ar": "تسجيل التوكيل للأدمن والتشغيل",
+   "en": "Recording the authorisation is for the admin and operations",
+   "src": "error"
+  },
+  "err.1415": {
+   "ar": "تسجيل الدفعة اعتماد مالي — للمحاسب ومدير الحسابات والإدارة",
+   "en": "Recording the payment is a finance approval — for the accountant, account manager and management",
+   "src": "error"
+  },
+  "err.1416": {
+   "ar": "تسجيل الصرف والتحويل للحسابات",
+   "en": "Recording payouts and transfers is for accounting",
+   "src": "error"
+  },
+  "err.1417": {
+   "ar": "تسجيل الصيانة للتشغيل والإدارة والحسابات",
+   "en": "Recording maintenance is for operations, management and accounting",
+   "src": "error"
+  },
+  "err.1418": {
+   "ar": "تسجيل القيود اليدوية للحسابات والإدارة فقط",
+   "en": "Recording manual entries is for accounting and management only",
+   "src": "error"
+  },
+  "err.1419": {
+   "ar": "تسجيل الكميات للسواق أو المكتب بس",
+   "en": "Recording quantities is for the driver or the office only",
+   "src": "error"
+  },
+  "err.1420": {
+   "ar": "تسجيل سعر إقفال للإدارة بس",
+   "en": "Recording a closing price is for management only",
+   "src": "error"
+  },
+  "err.1421": {
+   "ar": "تسجيل شحن المحفظة محتاج صلاحية محفظة الوقود.",
+   "en": "Recording a wallet top-up requires the fuel wallet permission.",
+   "src": "error"
+  },
+  "err.1422": {
+   "ar": "تسجيل صورة الوجه للإدارة والأسطول",
+   "en": "Recording the face photo is for management and fleet",
+   "src": "error"
+  },
+  "err.1423": {
+   "ar": "تسجيل فحص المعدات للتشغيل والإدارة والحسابات",
+   "en": "Recording equipment inspection is for operations, management and accounting",
+   "src": "error"
+  },
+  "err.1424": {
+   "ar": "تسجيل وتعديل الحضور لمدير القسم أو المالية أو مسؤول شؤون الموظفين",
+   "en": "Recording and editing attendance is for the department manager, finance or the HR officer",
+   "src": "error"
+  },
+  "err.1425": {
+   "ar": "تسعير العقود للعمليات والإدارة بس",
+   "en": "Pricing contracts is for operations and management only",
+   "src": "error"
+  },
+  "err.1426": {
+   "ar": "تصاريح المالية للحسابات والإدارة فقط",
+   "en": "Finance permits are for accounting and management only",
+   "src": "error"
+  },
+  "err.1427": {
+   "ar": "تصدير سجل التدقيق لمدير النظام بس",
+   "en": "Exporting the audit log is for the system admin only",
+   "src": "error"
+  },
+  "err.1428": {
+   "ar": "تصنيف البند غير معروف",
+   "en": "Unknown item category",
+   "src": "error"
+  },
+  "err.1429": {
+   "ar": "تصنيف المورد غير صالح (عام أو فرد)",
+   "en": "Invalid supplier category (company or individual)",
+   "src": "error"
+  },
+  "err.1430": {
+   "ar": "تصنيف المورد لازم يكون «عام» أو «فرد»",
+   "en": "The supplier category must be «company» or «individual»",
+   "src": "error"
+  },
+  "err.1431": {
+   "ar": "تعديل الأماكن للتشغيل والإدارة",
+   "en": "Editing places is for operations and management",
+   "src": "error"
+  },
+  "err.1432": {
+   "ar": "تعديل الأوزان للسواق أو المكتب بس",
+   "en": "Editing weights is for the driver or the office only",
+   "src": "error"
+  },
+  "err.1433": {
+   "ar": "تعديل الأوزان للمدير والتنفيذي",
+   "en": "Editing weights is for the manager and the executive",
+   "src": "error"
+  },
+  "err.1434": {
+   "ar": "تعديل الخطوات والمستشار والمراجعات للمدير والتنفيذي",
+   "en": "Editing steps, the advisor and reviews is for the manager and the executive",
+   "src": "error"
+  },
+  "err.1435": {
+   "ar": "تعديل الراتب للإدارة ومدير الحسابات",
+   "en": "Editing the salary is for management and the account manager",
+   "src": "error"
+  },
+  "err.1436": {
+   "ar": "تعديل شروط النقل للمالك والتنفيذي بس",
+   "en": "Editing transport terms is for the owner and the executive only",
+   "src": "error"
+  },
+  "err.1437": {
+   "ar": "تعديل شروط النقل والبوليصة صلاحية مستقلة (terms_edit) — مش من صلاحيات الإعدادات العامة.",
+   "en": "Editing transport terms and the waybill is a separate permission (terms_edit) — it is not part of the general settings permissions.",
+   "src": "error"
+  },
+  "err.1438": {
+   "ar": "تعديل صلاحيات الأقسام لمدير النظام فقط",
+   "en": "Editing department permissions is for the system admin only",
+   "src": "error"
+  },
+  "err.1439": {
+   "ar": "تعديل نسبة السماح من حساب العميل",
+   "en": "Editing the tolerance percentage is from the client account",
+   "src": "error"
+  },
+  "err.1440": {
+   "ar": "تعذر إنشاء الحساب",
+   "en": "The account could not be created",
+   "src": "error"
+  },
+  "err.1441": {
+   "ar": "تعذر التحقق من فرق الكمية (",
+   "en": "The quantity difference could not be verified (",
+   "src": "error"
+  },
+  "err.1442": {
+   "ar": "تعذر العثور على الحساب.",
+   "en": "The account could not be found.",
+   "src": "error"
+  },
+  "err.1443": {
+   "ar": "تعذر الوصول للمزوّد",
+   "en": "The provider could not be reached",
+   "src": "error"
+  },
+  "err.1444": {
+   "ar": "تعذر تجهيز الرد الآن. حاول مرة أخرى.",
+   "en": "The reply could not be prepared now. Try again.",
    "src": "error"
   }
  }
