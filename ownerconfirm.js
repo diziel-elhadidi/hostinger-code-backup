@@ -73,7 +73,9 @@ function createPayGate(deps) {
       isNew = a.isNew; why = a.reason;
     }
     const r = MC.needsSecondConfirm({ amount, threshold: thr, isNewAccount: isNew, unknownRequester: !String(requester == null ? '' : requester).trim() });
-    return { needed: r.needed, reason: r.reason, account_reason: why, threshold: thr, requester: requester || null };
+    // بند 452 (قرار محمد 2026-12-18): اعتماد المالك لكل مصروف — السقف صفر، مفيش مبلغ بيمشي
+    // من غير تأكيد المالك، مش بس اللي فوق السقف.
+    return { needed: true, reason: 'owner_required', account_reason: why, threshold: 0, requester: requester || null, legacy: { needed: r.needed, reason: r.reason } };
   }
 
   // تسجيل انتظار التأكيد التاني (بدل ما الحركة تكمّل).
