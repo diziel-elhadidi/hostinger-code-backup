@@ -60,7 +60,9 @@ jobs:
             rc=$?
             if [ "$rc" -ne 0 ] || grep -qE '^✗|^FAIL ' /tmp/dz-test.out; then
               fail=$((fail+1))
-              echo "::error file=$f::فشل التيست $f (rc=$rc)"
+              # سبب الفشل نفسه في الـannotation — عشان يتقرأ من الـAPI من غير صلاحية لوجات.
+              err=$(grep -m1 -E "Error|✗|FAIL |Cannot find|SKIP|ENOENT|not defined" /tmp/dz-test.out | tr -d "\r" | cut -c1-200)
+              echo "::error file=$f::فشل التيست $f (rc=$rc) — ${err}"
               echo "===== FAILED: $f (rc=$rc) ====="
               tail -40 /tmp/dz-test.out
             fi
