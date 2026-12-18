@@ -656,7 +656,7 @@ async function api(req, res, url) {
     if (OTPm.staffRole(u.role) && u.role !== 'admin' && !u.review_account && !String(u.email || '').trim()) {
       const ML = require('./mail'), emNew = String(b.new_email || '').trim().toLowerCase();
       if (!emNew) { D.audit(u.username, 'login_no_email', 'users', u.username); return sendL(401, { error: 'حسابك محتاج إيميل جوجل (Gmail) عشان تدخل. اكتبه هنا وهنبعت عليه كود تأكيد.', need_staff_email: true }); }
-      if (!ML.EMAIL_RE.test(emNew)) return sendL(401, { error: 'اكتب الإيميل صح، مثال: name@gmail.com', need_staff_email: true });
+      if (!ML.EMAIL_RE.test(emNew)) return sendL(401, { error: 'اكتب البريد الإلكتروني صحيحًا، مثال: name@gmail.com', need_staff_email: true });
       if (D.db.prepare('SELECT 1 FROM users WHERE email=? AND id<>?').get(emNew, u.id)) return sendL(401, { error: 'الإيميل ده مسجل على حساب تاني. اكتب إيميلك انت.', need_staff_email: true });
       if (!b.new_email_otp) {
         const code = OTPm.issue(u);
@@ -667,7 +667,7 @@ async function api(req, res, url) {
         }
         return sendL(401, { error: `بعتنا كود من 6 أرقام على ${OTPm.mask(emNew)}. اكتبه هنا (صالح 10 دقايق).`, need_staff_email: true, need_email_otp2: true });
       }
-      if (!OTPm.verify(u, b.new_email_otp)) { noteFail(ip, un); D.audit(u.username, 'login_email_add_fail', 'users', u.username); return sendL(401, { error: 'الكود غلط أو منتهي. ابعت كود جديد وجرّب تاني.', need_staff_email: true, need_email_otp2: true }); }
+      if (!OTPm.verify(u, b.new_email_otp)) { noteFail(ip, un); D.audit(u.username, 'login_email_add_fail', 'users', u.username); return sendL(401, { error: 'الكود غير صحيح أو منتهي. أرسل كودًا جديدًا وحاول مرة أخرى.', need_staff_email: true, need_email_otp2: true }); }
       D.db.prepare('UPDATE users SET email=? WHERE id=?').run(emNew, u.id); u.email = emNew; justAddedEmail = true; D.audit(u.username, 'login_email_added', 'users', u.username);
     }
     let otpVerified = false;   // p54h20 (51835528): «ثق بالجهاز ده» لكود الإيميل زي تطبيق التوثيق — الجهاز الموثوق يتخطى الكود
@@ -679,7 +679,7 @@ async function api(req, res, url) {
         else { D.audit(u.username, 'login_otp_blocked', 'users', u.username, { why: CH.why(u) }); throw new HttpErr(403, 'الدخول محتاج كود بالإيميل ومش متاح لحسابك. كلم مدير النظام يظبط الإيميل أو يفعّل تطبيق التوثيق.'); } }
       else if (!b.otp) { let passAdmin = false; const code = OTP.issue(u); if (code) { if (process.env.DIZIEL_OTP_ECHO_FILE) require('fs').appendFileSync(process.env.DIZIEL_OTP_ECHO_FILE, u.username + ' ' + code + '\n'); else { let okSend = false; try { okSend = await CH.send(u, code, 10); } catch {} if (!okSend && u.role === 'admin' && !isPortal) { D.audit(u.username, 'login_otp_send_failed_admin_pass', 'users', u.username); passAdmin = true; D.db.prepare('DELETE FROM login_otp WHERE user_id=?').run(u.id); } if (!okSend && !passAdmin) throw new HttpErr(503, 'تعذر إرسال كود الدخول للإيميل. حاول بعد شوية أو تواصل مع مدير النظام.'); } if (!passAdmin) D.audit(u.username, 'login_otp_sent', 'users', u.username, { channel: CH.id }); }
         if (!passAdmin) return sendL(401, { error: `بعتنا كود من 6 أرقام على إيميلك ${OTP.mask(em)}. اكتبه هنا (صالح 10 دقايق).`, need_email_otp: true }); }
-      else if (!OTP.verify(u, b.otp)) { noteFail(ip, un); D.audit(u.username, 'login_otp_fail', 'users', u.username); return sendL(401, { error: 'الكود غلط أو منتهي. ارجع وابدأ الدخول من جديد.', need_email_otp: true }); }
+      else if (!OTP.verify(u, b.otp)) { noteFail(ip, un); D.audit(u.username, 'login_otp_fail', 'users', u.username); return sendL(401, { error: 'الكود غير صحيح أو منتهي. ارجع وابدأ الدخول من جديد.', need_email_otp: true }); }
       else otpVerified = true;
     }
     if (otpVerified && b.remember && !trustCk) trustCk = OTPm.trustIssue(u, SECURE);

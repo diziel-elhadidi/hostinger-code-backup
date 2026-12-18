@@ -83,7 +83,7 @@ function emailRequest(key, email, ip) {
   const u = ph ? D.db.prepare('SELECT * FROM users WHERE phone=? AND active=1').get(ph) : null;
   if (!u) { D.audit('-', 'pw_email_request', 'users', ph.slice(0, 40), { ok: false, why: 'no_phone' }); return { ok: false, msg: 'لا حساب نشط بهذا الرقم. تأكد من الرقم أو تواصل مع الدعم.' }; }
   if (String(u.email || '').trim()) return { ok: false, msg: 'هذا الحساب عليه إيميل بالفعل — استخدم «نسيت كلمة المرور».' };
-  if (!ML.EMAIL_RE.test(em)) return { ok: false, msg: 'اكتب الإيميل صح، مثال: name@gmail.com' };
+  if (!ML.EMAIL_RE.test(em)) return { ok: false, msg: 'اكتب البريد الإلكتروني صحيحًا، مثال: name@gmail.com' };
   if (D.db.prepare('SELECT 1 FROM users WHERE lower(email)=? AND id<>?').get(em, u.id)) return { ok: false, msg: 'هذا الإيميل مسجل على حساب آخر. اكتب إيميلك أنت.' };
   const dup = D.db.prepare("SELECT 1 FROM pw_email_req WHERE user_id=? AND email=? AND status='pending'").get(u.id, em);
   if (!dup) D.db.prepare('INSERT INTO pw_email_req(user_id,email,phone,ip,at,status) VALUES(?,?,?,?,?,?)').run(u.id, em, ph, String(ip || ''), D.now(), 'pending');

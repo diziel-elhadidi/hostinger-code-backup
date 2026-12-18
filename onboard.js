@@ -168,7 +168,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
           D.audit(u.username, 'login_otp_sent', 'users', u.username, { channel: CH.id, via: 'google' });
         }
         return send(res, 401, { error: `بعتنا كود من 6 أرقام على إيميلك ${OTPm.mask(em)}. اكتبه هنا (صالح 5 دقايق).`, need_email_otp: true }, { 'Set-Cookie': [didCk, code && code.cookie].filter(Boolean) }), true;
-      } else if (!OTPm.verify(u, b.otp, OTPm.bindOf(req))) { D.audit(u.username, 'login_otp_fail', 'users', u.username, { via: 'google' }); return send(res, 401, { error: 'الكود غلط أو منتهي. ارجع وابدأ الدخول من جديد.', need_email_otp: true }, didCk ? { 'Set-Cookie': didCk } : {}), true; }
+      } else if (!OTPm.verify(u, b.otp, OTPm.bindOf(req))) { D.audit(u.username, 'login_otp_fail', 'users', u.username, { via: 'google' }); return send(res, 401, { error: 'الكود غير صحيح أو منتهي. ارجع وابدأ الدخول من جديد.', need_email_otp: true }, didCk ? { 'Set-Cookie': didCk } : {}), true; }
       else gOtpOk = true;
     }
     D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username, { via: 'google' });
