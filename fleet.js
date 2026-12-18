@@ -66,7 +66,7 @@ function stateOf(op, partner, times){
   if (op.status==='تم التحميل' || op.status==='في الطريق') return 'to_unload';
   return 'heading_to_load';
 }
-function settlementOf(c, supplier){ if(!supplier) return null; const ops=(c.R.operations||[]).filter(o=>String(o.supplier||'')===String(supplier)); const open=ops.some(o=>(o.status==='تم التسليم'||o.status==='مقفلة مالياً') && String(o.settled||'')!=='نعم'); return open?'لم يتم بعد':'اتحاسب'; }
+function settlementOf(c, supplier){ if(!supplier) return null; const ops=(c.R.operations||[]).filter(o=>String(o.supplier||'')===String(supplier)); const open=ops.some(o=>(o.status==='تم التسليم'||o.status==='مقفلة مالياً') && String(o.settled||'')!=='نعم'); return open?'لسه':'اتحاسب'; }
 function timeline(op){
   const out=[];
   try{ for(const r of D.db.prepare('SELECT stage,event_at,recorded_at,by_user,by_role,reason,approx FROM op_stage_events WHERE op=? AND void=0 ORDER BY id').all(op.code))

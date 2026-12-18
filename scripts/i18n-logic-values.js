@@ -34,9 +34,11 @@ const CONTEXTS = [
   /DEFAULT\s+'([^']*)'/g,
   /value="([^"]*)"/g,
   /\b(?:doc_status|status|state|kind|role|type|stage|decision|result)\s*[:=]\s*'([^']*)'/g,
-  // خرائط عرض مفتاحها نص عربي مخزّن: {'ساري': G.ok, ...} أو badge({'مش صادرة': G.bad})
-  /\{[^{}]*'([^']*)'\s*:\s*G\.[a-zA-Z]+/g,
-  /badge\(\s*\{[^}]*'([^']*)'/g,
+  // خرائط عرض مفتاحها نص عربي مخزّن: كل مفتاح مربوط بلون {'ساري': G.ok, 'مش صادرة': G.bad, ...}
+  /'([^']*)'\s*:\s*G\.[a-zA-Z]+/g,
+  /'([^']*)'\s*:\s*'#[0-9A-Fa-f]{3,8}'/g,
+  // فروع ternary بنص عربي: return open ? 'لسه' : 'اتحاسب'
+  /\?\s*'([^']*)'\s*:\s*'([^']*)'/g,
   // ثوابت بأسماء كبيرة بقيمة عربية — زي OPENER_ROLE
   /\bconst\s+[A-Z][A-Z0-9_]*\s*=\s*'([^']*)'/g,
 ];
@@ -109,7 +111,7 @@ function main() {
   const args = process.argv.slice(2);
   if (args[0] === '--diff') {
     const range = args[1];
-    const d = execFileSync('git', ['-C', ROOT, 'diff', range], { encoding: 'utf8' }).split('\n');
+    const d = execFileSync('git', ['-C', ROOT, 'diff', range], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }).split('\n');
     const minus = uniq(d.filter((l) => l.startsWith('-') && !l.startsWith('---')).flatMap((l) => scanText(l.slice(1), '(old)')));
     const plus = uniq(d.filter((l) => l.startsWith('+') && !l.startsWith('+++')).flatMap((l) => scanText(l.slice(1), '(new)')));
     const plusVals = new Set(plus.map((x) => x.value));
@@ -132,7 +134,10 @@ function main() {
   const found = uniq(scanRepo(ROOT));
   if (args[0] === '--write-baseline') {
     fs.mkdirSync(path.dirname(BASE), { recursive: true });
-    fs.writeFileSync(BASE, JSON.stringify({ note: 'قيم منطقية (عربي مخزّن/بيتقارن) — البوابة تفشل لو أي واحدة اختفت أو اتغيّرت. حدّثها بأمر مقصود بس.', values: found.map((x) => x.value) }, null, 1) + '\n');
+    const byFile = {};
+    for (const h of found) { (byFile[h.file] = byFile[h.file] || []); if (!byFile[h.file].includes(h.value)) byFile[h.file].push(h.value); }
+    for (const k of Object.keys(byFile)) byFile[k].sort();
+    fs.writeFileSync(BASE, JSON.stringify({ note: 'قيم منطقية (عربي مخزّن/بيتقارن) — البوابة تفشل لو أي واحدة اختفت أو اتغيّرت. حدّثها بأمر مقصود بس.', values: found.map((x) => x.value), files: byFile }, null, 1) + '\n');
     console.log('كتبت الخط الأساسي: ' + found.length + ' قيمة → ' + path.relative(ROOT, BASE));
     process.exit(0);
   }
@@ -157,8 +162,20 @@ function main() {
     console.log('\n+ قيم منطقية جديدة (' + added.length + ') — مش فشل، بس راجعها:');
     for (const a of added.slice(0, 20)) console.log('  + ' + a.value + '   [' + a.file + ':' + a.line + ']');
   }
-  if (!missing.length) console.log('\n✓ مفيش قيمة منطقية اتغيّرت');
-  process.exit(missing.length ? 1 : 0);
+  const nowByFile = {};
+  for (const h of found) { (nowByFile[h.file] = nowByFile[h.file] || new Set()).add(h.value); }
+  const goneFromFile = [];
+  for (const f of Object.keys(base.files || {})) {
+    const set = nowByFile[f];
+    if (!set) continue;
+    for (const v of base.files[f]) if (!set.has(v)) goneFromFile.push({ value: v, file: f });
+  }
+  if (goneFromFile.length) {
+    console.log('\n✗ قيم اختفت من نفس الملف اللي كانت فيه (' + goneFromFile.length + '):');
+    for (const g of goneFromFile.slice(0, 40)) console.log('  - ' + g.value + '   [' + g.file + ']');
+  }
+  if (!missing.length && !goneFromFile.length) console.log('\n✓ مفيش قيمة منطقية اتغيّرت');
+  process.exit((missing.length || goneFromFile.length) ? 1 : 0);
 }
 
 main();
