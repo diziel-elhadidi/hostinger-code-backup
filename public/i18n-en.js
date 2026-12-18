@@ -12591,7 +12591,7 @@ window.I18N_EN={
   "اسم المالك في الرخصة":"Owner name on the licence",
   "يرفع المستند":"Uploading the document",
   "بانتظار توكيل":"Awaiting power of attorney",
-  "سُجلت الشاحنة":"Truck registered",
+  "سُجلت الشاحنة":"The truck was registered",
   "تم تسجيل الشاحنة":"Truck registered",
   "وبانتظار اعتماد الشركة":"and awaiting company approval",
   "تسجيل شاحنة جديدة":"Register a new truck",
