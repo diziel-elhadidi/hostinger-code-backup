@@ -12,6 +12,9 @@ export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
 BASE=$HOME/domains/dashboard.diziel.app
 HB=$BASE/hbuilds
 LIVE=$(readlink -f "$HB/current")/nodejs
+# 2026-12-18 (قرار main): مجلدات مخرجات البناء — النشر مابيبنيها، فممنوع يتمسح. كل نشر بيطبع القايمة كاملة،
+# ولو واحد ناقص أو فاضي بعد النشر: PRESERVE_MISSING + خروج بخطأ. (السبب: canvaskit اتشال مع --delete والتطبيق ماقامش)
+PRESERVE_DIRS="public/app public/partner-preview public/staff-preview node_modules ops-data"
 BRANCH=snapshot-dashboard-20261214
 NODE=/opt/alt/alt-nodejs22/root/bin/node
 LOG=$HOME/private-backups-diziel/deploy.log
@@ -40,6 +43,7 @@ fi
 SHORT=$(g rev-parse --short "$TARGET")
 PREV=$(cat "$HB/.deployed_sha" 2>/dev/null || echo "")
 log "START live=$LIVE target=$SHORT prev=${PREV:-none}"
+log "PRESERVE_DIRS: $PRESERVE_DIRS"
 # 2026-12-15 (قرار محمد): الشجرة الحية مطابقة للكوميت المطلوب = مفيش restart
 if g diff --quiet "$TARGET" -- . 2>/dev/null; then
   echo "$TARGET" > "$HB/.deployed_sha"
@@ -149,6 +153,12 @@ if bash "$HOME/private-backups-diziel/tools/restart-verified.sh" dashboard "${RA
     [ "$(cat "$HB/.deployed_sha" 2>/dev/null)" = "$TARGET" ] || { log "VERIFY_FAIL deployed_sha_write"; VOK=0; }
   fi
   if [ "$VOK" = 1 ]; then
+    PMISS=""
+    for pd in $PRESERVE_DIRS; do
+      if [ ! -d "$LIVE/$pd" ] || [ -z "$(ls -A "$LIVE/$pd" 2>/dev/null)" ]; then PMISS="$PMISS $pd"; fi
+    done
+    if [ -n "$PMISS" ]; then log "PRESERVE_MISSING$PMISS — مجلدات مخرجات البناء ضاعت (مستثناة بشكل مقصود من الكوميت)"; echo "⚠ PRESERVE_MISSING$PMISS" >&2; exit 1; fi
+    log "PRESERVE_OK ($PRESERVE_DIRS)"
     log "DEPLOY_OK $SHORT"
   else
     log "DRIFT $SHORT — الشجرة مش مطابقة للكوميت ($DRIFT) — .deployed_sha مكتوبش"
