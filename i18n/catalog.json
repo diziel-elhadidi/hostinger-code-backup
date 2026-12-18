@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 8988,
+   "ui": 9068,
    "enum": 1
   },
   "counts": {
-   "total": 11168,
+   "total": 11248,
    "error": 2092,
-   "ui": 8982,
+   "ui": 9062,
    "enum": 94
   }
  },
@@ -56041,6 +56041,406 @@
   "ui.8987": {
    "ar": "حساب السائق بيفتح تطبيق السائق فقط، من غير أي صلاحيات مالية، ومش بيتعمل له سجل موظف. هيطلب منه تغيير كلمة المرور أول دخول.",
    "en": "A driver account opens the driver app only, with no financial permissions, and no employee record is created. They will be asked to change the password at first sign-in.",
+   "src": "ui"
+  },
+  "ui.8988": {
+   "ar": "وظيفة دور",
+   "en": "Role function",
+   "src": "ui"
+  },
+  "ui.8989": {
+   "ar": "مهام المشروع",
+   "en": "Project tasks",
+   "src": "ui"
+  },
+  "ui.8990": {
+   "ar": "شغل",
+   "en": "Work",
+   "src": "ui"
+  },
+  "ui.8991": {
+   "ar": "مهام البشر",
+   "en": "People tasks",
+   "src": "ui"
+  },
+  "ui.8992": {
+   "ar": "مهام العمليات",
+   "en": "Operations tasks",
+   "src": "ui"
+  },
+  "ui.8993": {
+   "ar": "مهام مولّدة",
+   "en": "Generated tasks",
+   "src": "ui"
+  },
+  "ui.8994": {
+   "ar": "مهام التطوير",
+   "en": "Development tasks",
+   "src": "ui"
+  },
+  "ui.8995": {
+   "ar": "غير منفذ",
+   "en": "Not executed",
+   "src": "ui"
+  },
+  "ui.8996": {
+   "ar": "تم من الوكيل",
+   "en": "Done by the agent",
+   "src": "ui"
+  },
+  "ui.8997": {
+   "ar": "تم الشرع",
+   "en": "Explained",
+   "src": "ui"
+  },
+  "ui.8998": {
+   "ar": "تم الشرح",
+   "en": "Explained",
+   "src": "ui"
+  },
+  "ui.8999": {
+   "ar": "مراجعة",
+   "en": "Review",
+   "src": "ui"
+  },
+  "ui.9000": {
+   "ar": "مرحلة",
+   "en": "Stage",
+   "src": "ui"
+  },
+  "ui.9001": {
+   "ar": "بنود التطوير",
+   "en": "Development items",
+   "src": "ui"
+  },
+  "ui.9002": {
+   "ar": "بيحمّل بنود التطوير…",
+   "en": "Loading the development items…",
+   "src": "ui"
+  },
+  "ui.9003": {
+   "ar": "تعذّر تحميل بنود التطوير:",
+   "en": "Could not load the development items:",
+   "src": "ui"
+  },
+  "ui.9004": {
+   "ar": "المسار والدليل",
+   "en": "The path and the guide",
+   "src": "ui"
+  },
+  "ui.9005": {
+   "ar": "بيحمّل التطبيقات…",
+   "en": "Loading the apps…",
+   "src": "ui"
+  },
+  "ui.9006": {
+   "ar": "تعذّر تحميل التطبيقات:",
+   "en": "Could not load the apps:",
+   "src": "ui"
+  },
+  "ui.9007": {
+   "ar": "ميجا •",
+   "en": "MB •",
+   "src": "ui"
+  },
+  "ui.9008": {
+   "ar": "واقف في:",
+   "en": "Stuck at:",
+   "src": "ui"
+  },
+  "ui.9009": {
+   "ar": "افتح المجموعة",
+   "en": "Open the group",
+   "src": "ui"
+  },
+  "ui.9010": {
+   "ar": "أول مرحلة مفتوحة:",
+   "en": "First open stage:",
+   "src": "ui"
+  },
+  "ui.9011": {
+   "ar": "بيوقفها:",
+   "en": "Blocks it:",
+   "src": "ui"
+  },
+  "ui.9012": {
+   "ar": "التطبيقات:",
+   "en": "Apps:",
+   "src": "ui"
+  },
+  "ui.9013": {
+   "ar": "بيحمّل بنود",
+   "en": "Loading items",
+   "src": "ui"
+  },
+  "ui.9014": {
+   "ar": "تعذّر تحميل المجموعة:",
+   "en": "Could not load the group:",
+   "src": "ui"
+  },
+  "ui.9015": {
+   "ar": "عيب مسجّل",
+   "en": "A recorded defect",
+   "src": "ui"
+  },
+  "ui.9016": {
+   "ar": "الدليل:",
+   "en": "Guide:",
+   "src": "ui"
+  },
+  "ui.9017": {
+   "ar": "رجوع للتطبيقات",
+   "en": "Back to the apps",
+   "src": "ui"
+  },
+  "ui.9018": {
+   "ar": "مجموعة",
+   "en": "Group",
+   "src": "ui"
+  },
+  "ui.9019": {
+   "ar": "المهام المتولدة من بره (",
+   "en": "Tasks generated from outside (",
+   "src": "ui"
+  },
+  "ui.9020": {
+   "ar": "محتاج تصميم",
+   "en": "Needs design",
+   "src": "ui"
+  },
+  "ui.9021": {
+   "ar": "نوع المهام",
+   "en": "Task type",
+   "src": "ui"
+  },
+  "ui.9022": {
+   "ar": "لا يوجد مستخدمون.",
+   "en": "No users.",
+   "src": "ui"
+  },
+  "ui.9023": {
+   "ar": "غير مرتبط بموظف",
+   "en": "Not linked to an employee",
+   "src": "ui"
+  },
+  "ui.9024": {
+   "ar": "إعادة تعيين كلمة السر",
+   "en": "Reset the password",
+   "src": "ui"
+  },
+  "ui.9025": {
+   "ar": "جاري تحميل المستخدمين…",
+   "en": "Loading the users…",
+   "src": "ui"
+  },
+  "ui.9026": {
+   "ar": "تعذر تحميل المستخدمين",
+   "en": "Could not load the users",
+   "src": "ui"
+  },
+  "ui.9027": {
+   "ar": "سائق (تطبيق السائق)",
+   "en": "Driver (driver app)",
+   "src": "ui"
+  },
+  "ui.9028": {
+   "ar": "8 أحرف على الأقل",
+   "en": "At least 8 characters",
+   "src": "ui"
+  },
+  "ui.9029": {
+   "ar": "رقم الموبايل (إجباري)",
+   "en": "Phone number (required)",
+   "src": "ui"
+  },
+  "ui.9030": {
+   "ar": "رقم الموبايل إجباري",
+   "en": "The phone number is required",
+   "src": "ui"
+  },
+  "ui.9031": {
+   "ar": "الإيميل إجباري",
+   "en": "The email is required",
+   "src": "ui"
+  },
+  "ui.9032": {
+   "ar": "— الموظف —",
+   "en": "— Employee —",
+   "src": "ui"
+  },
+  "ui.9033": {
+   "ar": "عميل / مورد / شاحنة / عملية",
+   "en": "Customer / supplier / truck / operation",
+   "src": "ui"
+  },
+  "ui.9034": {
+   "ar": "الحالة (أي نص)",
+   "en": "Status (any text)",
+   "src": "ui"
+  },
+  "ui.9035": {
+   "ar": "تعديل قرار",
+   "en": "Edit decision",
+   "src": "ui"
+  },
+  "ui.9036": {
+   "ar": "نوع القرار",
+   "en": "Decision type",
+   "src": "ui"
+  },
+  "ui.9037": {
+   "ar": "كل المواضيع",
+   "en": "All topics",
+   "src": "ui"
+  },
+  "ui.9038": {
+   "ar": "نسبة التنفيذ:",
+   "en": "Completion:",
+   "src": "ui"
+  },
+  "ui.9039": {
+   "ar": "الرفع رجع من غير رقم مستند",
+   "en": "The upload came back without a document number",
+   "src": "ui"
+  },
+  "ui.9040": {
+   "ar": "اتسجلت الصورة — بانتظار اعتماد مدير النظام",
+   "en": "The image was recorded — awaiting the system administrator's approval",
+   "src": "ui"
+  },
+  "ui.9041": {
+   "ar": "استبدال الصورة",
+   "en": "Replace the image",
+   "src": "ui"
+  },
+  "ui.9042": {
+   "ar": "رفع صورة",
+   "en": "Upload an image",
+   "src": "ui"
+  },
+  "ui.9043": {
+   "ar": "اعتماد صورة الوجه للسواق",
+   "en": "Driver face image approval",
+   "src": "ui"
+  },
+  "ui.9044": {
+   "ar": "سبب رفض الصورة:",
+   "en": "Reason for rejecting the image:",
+   "src": "ui"
+  },
+  "ui.9045": {
+   "ar": "اترفضت",
+   "en": "Rejected",
+   "src": "ui"
+  },
+  "ui.9046": {
+   "ar": "اعتماد صور الوجه",
+   "en": "Face image approvals",
+   "src": "ui"
+  },
+  "ui.9047": {
+   "ar": "مفيش سواقين في الحالة دي.",
+   "en": "No drivers in this status.",
+   "src": "ui"
+  },
+  "ui.9048": {
+   "ar": "مثال: +201000192313",
+   "en": "For example: +201000192313",
+   "src": "ui"
+  },
+  "ui.9049": {
+   "ar": "DR-004 DR-005 (فاضي = كل السواقين)",
+   "en": "DR-004 DR-005 (empty = all drivers)",
+   "src": "ui"
+  },
+  "ui.9050": {
+   "ar": "أنواع شكاوى العميل (اللي بتظهر في تطبيق العميل)",
+   "en": "Customer complaint types (shown in the customer app)",
+   "src": "ui"
+  },
+  "ui.9051": {
+   "ar": "وحدات الكمية (طن/متر مكعب/متر طولي/عدد/كيلو — سطر لكل وحدة)",
+   "en": "Quantity units (tonne/cubic metre/linear metre/count/kilo — one line per unit)",
+   "src": "ui"
+  },
+  "ui.9052": {
+   "ar": "أنواع التبريد (جاف · مبرد · مجمد)",
+   "en": "Cooling types (dry · chilled · frozen)",
+   "src": "ui"
+  },
+  "ui.9053": {
+   "ar": "أنواع البضاعة (حديد · أسمنت · أغذية …)",
+   "en": "Goods types (iron · cement · food …)",
+   "src": "ui"
+  },
+  "ui.9054": {
+   "ar": "خيارات التصاريح (شاشة الطلب)",
+   "en": "Permit options (request screen)",
+   "src": "ui"
+  },
+  "ui.9055": {
+   "ar": "نوع النقلة (مثال: نقل محلي)",
+   "en": "Trip type (for example: local transport)",
+   "src": "ui"
+  },
+  "ui.9056": {
+   "ar": "نوع النقلة",
+   "en": "Trip type",
+   "src": "ui"
+  },
+  "ui.9057": {
+   "ar": "حذف النوع",
+   "en": "Delete the type",
+   "src": "ui"
+  },
+  "ui.9058": {
+   "ar": "+ نوع نقلة",
+   "en": "+ Trip type",
+   "src": "ui"
+  },
+  "ui.9059": {
+   "ar": "اسم الشريحة (مثال: من 5 لـ 10 طن)",
+   "en": "Band name (for example: 5 to 10 tonnes)",
+   "src": "ui"
+  },
+  "ui.9060": {
+   "ar": "اسم الشريحة",
+   "en": "Band name",
+   "src": "ui"
+  },
+  "ui.9061": {
+   "ar": "+ شريحة",
+   "en": "+ Band",
+   "src": "ui"
+  },
+  "ui.9062": {
+   "ar": "بدون اسم",
+   "en": "No name",
+   "src": "ui"
+  },
+  "ui.9063": {
+   "ar": "معادلة التسعير",
+   "en": "The pricing formula",
+   "src": "ui"
+  },
+  "ui.9064": {
+   "ar": "الإجازة العارضة",
+   "en": "Casual leave",
+   "src": "ui"
+  },
+  "ui.9065": {
+   "ar": "كل قسم مقفول افتراضيًا على الأدمن. المنحة بتدول {} يوم وتنتهي تلقائيًا. الأقسام المعلّمة «للمالك فقط» لا تُمنح أبدًا (قرار المالك).",
+   "en": "Every section is locked to the admin by default. A grant is given for {} days and expires automatically. Sections marked \"owner only\" are never granted (owner's decision).",
+   "src": "ui"
+  },
+  "ui.9066": {
+   "ar": "مفيش حسابات أدمن غير حساب المالك حاليًا. أول ما يتضاف أدمن هيظهر هنا.",
+   "en": "There are no admin accounts other than the owner's at the moment. As soon as an admin is added they appear here.",
+   "src": "ui"
+  },
+  "ui.9067": {
+   "ar": "منح منتهية أو مسحوبة",
+   "en": "Expired or withdrawn grants",
    "src": "ui"
   }
  }
