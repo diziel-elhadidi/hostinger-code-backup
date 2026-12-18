@@ -3728,7 +3728,7 @@ async function pageMy2FA(main) {
     box.replaceChildren(
       h('div', { class: 'panel' },
         h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' }, h('h3', { style: 'margin:0' }, 'حالة التحقق بخطوتين'), badge, h('span', { class: 'sp' }), h('span', { class: 'muted' }, 'الحساب: ' + String(d.username || u0.username || ''))),
-        locked ? h('div', { class: 'err', style: 'margin-top:10px' }, 'الحساب مقفول: مهلة التفعيل خلصت والنظام مش هيسمح بالدخول غير بعد ما تفعّل التحقق. الخطوات تحت دقيقتين.') : null,
+        locked ? h('div', { class: 'err', style: 'margin-top:10px' }, 'الحساب مقفول: انتهت مهلة التفعيل ولن يسمح النظام بالدخول إلا بعد تفعيل التحقق. الخطوات أقل من دقيقتين.') : null,
         h('div', { class: 'grid', style: 'margin-top:10px' },
           h('div', { class: 'field' }, h('label', {}, 'أكواد الطوارئ المتبقية'), h('div', {}, String(d.recovery_left || 0))),
           h('div', { class: 'field' }, h('label', {}, 'آخر استخدام'), h('div', {}, d.last_used_at ? fmtCairo(d.last_used_at) : '—')),
@@ -4443,7 +4443,7 @@ function pageSettings(main) {
   const ttInp = Object.fromEntries((L.truck_types || []).map(t => [t, h('input', { type: 'number', step: '0.01', min: 0.0001, value: ((s.truck_type_factor || {})[t] != null ? (s.truck_type_factor || {})[t] : 1) })]));
   const vrd = JSON.parse(JSON.stringify(S.meta.settings.vehicle_required_docs || { '*': ['ترخيص'] })), vKinds = S.meta.attach.kinds, vTypes = ['*'].concat(L.truck_types || []);
   const vrdTable = h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, h('th', {}, 'نوع المركبة'), vKinds.map(k => h('th', {}, k)))), h('tbody', {}, vTypes.map(t => h('tr', {}, h('td', {}, t === '*' ? 'كل الأنواع (الافتراضي)' : t), vKinds.map(k => h('td', {}, h('input', { type: 'checkbox', checked: (vrd[t] || (t === '*' ? [] : vrd['*']) || []).includes(k), onchange: (e) => { const cur = new Set(vrd[t] || (t === '*' ? [] : vrd['*'] || [])); e.target.checked ? cur.add(k) : cur.delete(k); vrd[t] = [...cur]; } }))))))));
-  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'الإعدادات')), fsCard(), h('div', { class: 'panel' }, h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'اسم الشركة'), co), h('div', { class: 'field' }, h('label', {}, 'اسم الموقع والتطبيقات (يظهر للعملاء)'), bn), h('div', { class: 'field' }, h('label', {}, 'ضريبة القيمة المضافة الافتراضية (0.14 = 14%)'), vat), h('div', { class: 'field' }, h('label', {}, 'نسبة الخصم الضريبي التي يخصمها العملاء (0.03 = 3%)'), whtC, h('small', { class: 'muted' }, 'نسبة مقترحة وقت تسجيل الخصم، وتتغير على كل قيد. اسأل المحاسب القانوني عن النسبة.')), h('div', { class: 'field' }, h('label', {}, 'نسبة الخصم الضريبي من الموردين (0.01 = 1%)'), whtS), h('div', { class: 'field' }, h('label', {}, 'التنبيه قبل انتهاء التراخيص (أيام)'), alert), h('div', { class: 'field' }, h('label', {}, 'حد تحذير الائتمان (0.7 = 70%)'), warn), h('div', { class: 'field' }, h('label', {}, 'اعتبار العميل خاملاً بعد (أيام بلا تواصل)'), idle), h('div', { class: 'field' }, h('label', {}, 'رقم واتساب الطوارئ (يظهر كزر في النظام وصفحة الدخول)'), sos, h('small', { class: 'muted' }, 'اتركه فارغاً لإخفاء الزر.')), h('div', { class: 'field' }, h('label', {}, 'رقم الطوارئ للاتصال (زرار اتصال في تطبيق السواق والوكيل)'), sosPhone, h('small', { class: 'muted' }, 'رقم منفصل عن رقم الواتساب — ده رقم بيتّصل بيه السواق في الطوارئ. تعديله للمالك والأدمن، وكل تغيير بيتسجل.')), isAdmin ? h('div', { class: 'field' }, h('label', {}, 'معرّف جوجل للدخول بحساب جوجل (Client ID)'), gid, h('small', { class: 'muted' }, 'اتركه فارغاً لإخفاء زر الدخول بجوجل.')) : null),
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'الإعدادات')), fsCard(), h('div', { class: 'panel' }, h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'اسم الشركة'), co), h('div', { class: 'field' }, h('label', {}, 'اسم الموقع والتطبيقات (يظهر للعملاء)'), bn), h('div', { class: 'field' }, h('label', {}, 'ضريبة القيمة المضافة الافتراضية (0.14 = 14%)'), vat), h('div', { class: 'field' }, h('label', {}, 'نسبة الخصم الضريبي التي يخصمها العملاء (0.03 = 3%)'), whtC, h('small', { class: 'muted' }, 'نسبة مقترحة وقت تسجيل الخصم، وتتغير على كل قيد. اسأل المحاسب القانوني عن النسبة.')), h('div', { class: 'field' }, h('label', {}, 'نسبة الخصم الضريبي من الموردين (0.01 = 1%)'), whtS), h('div', { class: 'field' }, h('label', {}, 'التنبيه قبل انتهاء التراخيص (أيام)'), alert), h('div', { class: 'field' }, h('label', {}, 'حد تحذير الائتمان (0.7 = 70%)'), warn), h('div', { class: 'field' }, h('label', {}, 'اعتبار العميل خاملاً بعد (أيام بلا تواصل)'), idle), h('div', { class: 'field' }, h('label', {}, 'رقم واتساب الطوارئ (يظهر كزر في النظام وصفحة الدخول)'), sos, h('small', { class: 'muted' }, 'اتركه فارغاً لإخفاء الزر.')), h('div', { class: 'field' }, h('label', {}, 'رقم الطوارئ للاتصال (زرار اتصال في تطبيق السواق والوكيل)'), sosPhone, h('small', { class: 'muted' }, 'رقم منفصل عن رقم الواتساب — هذا رقم يتصل به السائق في الطوارئ. تعديله للمالك والأدمن، وكل تغيير يُسجَّل.')), isAdmin ? h('div', { class: 'field' }, h('label', {}, 'معرّف جوجل للدخول بحساب جوجل (Client ID)'), gid, h('small', { class: 'muted' }, 'اتركه فارغاً لإخفاء زر الدخول بجوجل.')) : null),
       isAdmin ? h('div', { class: 'field' }, h('label', {}, 'دور المبيعات (sales / sales_mgr)'),
         h('label', { style: 'display:flex;gap:8px;align-items:center;font-weight:400' }, salesOn, h('span', {}, s.sales_enabled ? 'مفتوح' : 'مقفول')),
         h('small', { class: 'muted' }, 'مقفول افتراضياً: الدوران لا يظهران في اختيار الأدوار، والفرص الجديدة تذهب إلى الأدمن. عند الفتح تذهب الفرص إلى المبيعات ويصبح الدور قابلاً للاختيار. الفتح للأدمن فقط وكل تغيير يُسجَّل في التدقيق.')) : null,
@@ -6255,7 +6255,7 @@ const voidWht = async (x) => { const n = await askText(`سبب إلغاء قيد
     h('p', { class: 'muted', style: 'margin-top:-4px' }, 'الأسعار دائماً قبل الضريبة. الضريبة اختيارية على كل فاتورة، وبتدخل هنا بس بعد ما الحسابات تأكدها على الفاتورة النهائية. الرصيد هو المستحق سداده للمصلحة، ونفس الرقم في حساب (ضريبة القيمة المضافة) في دفتر اليومية.'),
     h('div', { class: 'cards' }, card('الضريبة المؤكدة على الفواتير', m0(d.totals.vat)), card('المسدد للمصلحة', m0(d.totals.paid)), card('بانتظار اعتماد السداد', m0(d.totals.pending || 0), d.totals.pending > 0), card('الرصيد المستحق للمصلحة', m0(d.totals.balance), d.totals.balance > 0), card('نسبة الضريبة الحالية', pctLabel(d.rate)), card('فواتير نهائية لم تتأكد ضريبتها', d.open.length, d.open.length > 0)),
     h('div', { class: 'panel' }, h('h4', {}, 'الضريبة حسب الشهر'), d.months.length ? h('div', { class: 'tblin' }, h('table', { class: 'mini tax-m' }, th(['الشهر', 'عدد الفواتير', 'قيمة الفواتير قبل الضريبة', 'الضريبة المؤكدة', 'المسدد عن الشهر', 'المتبقي']), h('tbody', {}, d.months.map(m => h('tr', { style: 'cursor:default' }, h('td', { dir: 'ltr' }, h('b', {}, m.period)), num(m.n), num(m0(m.base)), num(m0(m.vat)), num(m0(m.paid)), h('td', { class: 'num' }, h('b', { style: m.remaining > 0 ? 'color:#B42318' : '' }, m0(m.remaining)))))))) : h('div', { class: 'muted' }, 'لا توجد ضريبة مؤكدة على أي فاتورة بعد.')),
-    d.open.length ? h('div', { class: 'panel' }, h('h4', {}, `فواتير نهائية لم تتأكد ضريبتها (${d.open.length})`), h('p', { class: 'muted', style: 'margin:0 0 8px' }, 'رحلات اتسلّمت وفواتير إيجار معتمدة، ولسه محدش قرر: بضريبة ولا بدون. مش داخلة حساب الضريبة لحد ما تتأكد.'), h('div', { class: 'tblin' }, h('table', { class: 'mini tax-o' }, th(['التاريخ', 'المرجع', 'النوع', 'العميل', 'الإجمالي قبل الضريبة', 'الضريبة لو اتأكدت', '']), h('tbody', {}, d.open.map(openRow))))) : null,
+    d.open.length ? h('div', { class: 'panel' }, h('h4', {}, `فواتير نهائية لم تتأكد ضريبتها (${d.open.length})`), h('p', { class: 'muted', style: 'margin:0 0 8px' }, 'رحلات مسلَّمة وفواتير إيجار معتمدة، ولم يقرر أحد بعد: بضريبة أم بدون. لا تدخل حساب الضريبة حتى تتأكد.'), h('div', { class: 'tblin' }, h('table', { class: 'mini tax-o' }, th(['التاريخ', 'المرجع', 'النوع', 'العميل', 'الإجمالي قبل الضريبة', 'الضريبة لو اتأكدت', '']), h('tbody', {}, d.open.map(openRow))))) : null,
     h('div', { class: 'panel' }, h('h4', {}, `سداد الضريبة للمصلحة (${d.payments.length})`), payTable(d.payments, 'tax-p', 'عن شهر')),
     h('div', { class: 'panel' }, h('h4', {}, `الفواتير اللي عليها ضريبة مؤكدة (${d.totals.invoices})`), d.items.length ? h('div', { class: 'tblin' }, h('table', { class: 'mini tax-i' }, th(['تاريخ الضريبة', 'المرجع', 'النوع', 'العميل', 'الإجمالي قبل الضريبة', 'النسبة', 'الضريبة']), h('tbody', {}, d.items.map(x => h('tr', { style: 'cursor:default' }, h('td', {}, fmtDate(x.date)), h('td', {}, refLink(x), x.operation && x.operation !== x.ref ? h('small', { class: 'muted', dir: 'ltr' }, ' ' + x.operation) : null), h('td', {}, x.kind), h('td', {}, x.party_name || ''), num(m0(x.base)), num(pctLabel(x.rate)), h('td', { class: 'num' }, h('b', {}, m0(x.vat)))))))) : h('div', { class: 'muted' }, 'لا توجد ضريبة مؤكدة على أي فاتورة بعد.'))];
   const whtBody = (side) => { const w = d['wht_' + side]; const out = side === 'out'; const rate = out ? d.wht_rates.supplier : d.wht_rates.client;
@@ -6973,7 +6973,7 @@ async function pageCashProj(main) {
         h('tr', { style: 'cursor:default' }, h('td', {}, 'منها متأخر (في الشهر الحالي)'), h('td', { class: 'num' }, n(d.auto.recv_overdue))),
         h('tr', { style: 'cursor:default' }, h('td', {}, 'مستحقات موردين (خلال الخطة)'), h('td', { class: 'num' }, n(d.auto.pay_total - d.auto.pay_beyond))),
         h('tr', { style: 'cursor:default' }, h('td', {}, 'مصروفات متكررة شهريًا'), h('td', { class: 'num' }, n(d.baseline_detail && d.baseline_detail.monthly))))),
-      h('p', { class: 'muted' }, 'الرصيد الافتتاحي من دفتر الخزينة. لو الرصيد التراكمي بينزل تحت الصفر يبقى الشهر ده محتاج تمويل أو تحصيل أسرع.'))),
+      h('p', { class: 'muted' }, 'الرصيد الافتتاحي من دفتر الخزينة. إن نزل الرصيد التراكمي تحت الصفر فهذا الشهر يحتاج تمويلًا أو تحصيلًا أسرع.'))),
     itemsBox);
   cpFitBind();
   requestAnimationFrame(() => { cpFit(main); requestAnimationFrame(() => cpFit(main)); });
@@ -10002,7 +10002,7 @@ function truckNewForm() {
   // القايمة المحلية القديمة كانت بتعرض أسماء السيرفر بيرفضها كلها (ستارة/قلاب/جرار…).
   const typeOpts = listTypes.slice();
   const noTypes = !typeOpts.length;
-  const typeWarn = noTypes ? h('div', { class: 'err' }, 'قايمة أنواع الشاحنات مش محمّلة من السيرفر — أعد تحميل الصفحة الأول. مينفعش نسجّل عربية بنوع مش معروف.') : null;
+  const typeWarn = noTypes ? h('div', { class: 'err' }, 'قائمة أنواع الشاحنات غير محمّلة من السيرفر — أعد تحميل الصفحة أولًا. لا يمكن تسجيل شاحنة بنوع غير معروف.') : null;
   const bodies = (L.std_body && L.std_body.length) ? L.std_body : ['ستارة', 'جوانب (صندوق)', 'فرش (سطحة)', 'قلاب', 'مبردة', 'حاويات', 'لوبد (معدات ثقيلة)', 'صهريج', 'ناقلة سيارات', 'أخرى'];
   const BODY_MAP = { 'ستارة': 'ستائر', 'ستائر': 'ستائر', 'حاويات': 'حاوية', 'حاوية': 'حاوية', 'جوانب': 'مفتوحة', 'صندوق': 'مفتوحة', 'فرش': 'مسطحة', 'سطحة': 'مسطحة', 'لوبد': 'مسطحة منخفضة', 'سيارات': 'ناقلة سيارات', 'قلاب': 'قلاب', 'مبردة': 'مبردة', 'براد': 'مبردة', 'صهريج': 'صهريج' };
   const bodyOf = (ty) => { const raw = String(ty || '').trim(); if (bodies.includes(raw)) return raw; const bare = raw.replace(/^تريلا\s*/, '').replace(/\(.*\)/, '').trim(); if (bodies.includes(bare)) return bare; for (const k of Object.keys(BODY_MAP)) if (bare.includes(k) && bodies.includes(BODY_MAP[k])) return BODY_MAP[k]; return bodies.includes('مفتوحة') ? 'مفتوحة' : (bodies[0] || ''); };
@@ -10042,7 +10042,7 @@ function truckNewForm() {
       h('small', { class: 'muted' }, 'يجب أن يطابق اسم المالك المسجل (' + ((hm.party && hm.party.name) || '—') + '). إذا اختلف، يتوقف الطلب «بانتظار توكيل» حتى ترفع التوكيل.')));
 
   const step3 = panel('3) ماكينة التبريد (للبراد بس)',
-    h('p', { class: 'muted', style: 'margin:0 0 8px' }, 'القسم ده بيظهر لما نوع المركبة يكون براد. ماكينة التبريد ليها موتور ورقم مستقل عن موتور العربية.'),
+    h('p', { class: 'muted', style: 'margin:0 0 8px' }, 'يظهر هذا القسم عندما يكون نوع المركبة برادًا. لماكينة التبريد موتور ورقم مستقل عن موتور الشاحنة.'),
     grid(fld('cool_brand', 'ماركة ماكينة التبريد', inp('text', 'ثيرموكينج')), fld('cool_no', 'رقم ماكينة التبريد', inp('text'))));
 
   const docs = [];
@@ -12533,7 +12533,7 @@ function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صف
       const lb = h('input', { placeholder: 'مثال: مقر الشركة', maxlength: 40 }), ln = h('input', { placeholder: 'العنوان بالتفصيل', maxlength: 200 }), ct = h('input', { placeholder: 'المدينة', maxlength: 60 }), nt = h('input', { placeholder: 'علامة مميزة (اختياري)', maxlength: 120 });
       const err = h('div', { class: 'err' });
       box.replaceChildren(h('h4', {}, 'عناوين محفوظة'),
-        h('p', { class: 'muted', style: 'margin-top:0' }, 'عناوين مقر شركتك أو فروعك — بنستخدمها في العقود والفواتير. غير أماكن النقل نفسها (دي في «أماكني»).'),
+        h('p', { class: 'muted', style: 'margin-top:0' }, 'عناوين مقر شركتك أو فروعك — نستخدمها في العقود والفواتير. وليست أماكن النقل نفسها (تلك في «أماكني»).'),
         rows.length ? h('div', {}, rows) : h('div', { class: 'muted', style: 'padding:10px 0' }, 'لا توجد عناوين محفوظة بعد.'),
         h('div', { class: 'grid', style: 'margin-top:10px' },
           h('div', { class: 'field' }, h('label', {}, 'تسمية'), lb), h('div', { class: 'field' }, h('label', {}, 'العنوان *'), ln),
@@ -12557,7 +12557,7 @@ function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صف
       const lb = h('input', { placeholder: 'مثال: حساب الشركة', maxlength: 40 }), dt = h('input', { placeholder: 'اسم البنك / رقم المحفظة / تفاصيل الشيك', maxlength: 200 });
       const err = h('div', { class: 'err' });
       box.replaceChildren(h('h4', {}, 'طرق الدفع'),
-        h('p', { class: 'muted', style: 'margin-top:0' }, 'طرق الدفع اللي بتستخدمها معانا — بنرجع لها في الفواتير والسداد. الدفع أونلاين لسه مش متاح في التطبيق.'),
+        h('p', { class: 'muted', style: 'margin-top:0' }, 'طرق الدفع التي تستخدمها معنا — نرجع إليها في الفواتير والسداد. الدفع أونلاين غير متاح في التطبيق بعد.'),
         rows.length ? h('div', {}, rows) : h('div', { class: 'muted', style: 'padding:10px 0' }, 'لا توجد طرق دفع محفوظة بعد.'),
         h('div', { class: 'grid', style: 'margin-top:10px' },
           h('div', { class: 'field' }, h('label', {}, 'النوع'), kd), h('div', { class: 'field' }, h('label', {}, 'تسمية'), lb),
@@ -12598,7 +12598,7 @@ function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صف
       const rows = (d.docs || []).map(x => h('div', { class: 'dz-sec-row' }, h('div', { style: 'min-width:0' }, h('b', { title: x.name, style: 'display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px' }, x.name), h('div', { class: 'muted' }, `${x.group ? x.group + ' • ' : ''}${x.size ? (x.size / 1048576).toFixed(2) + ' ميجا' : ''}${x.at ? ' • ' + fmtCairo(x.at) : ''}`)),
         h('div', { class: 'bar nowrap' }, h('a', { class: 'btn sm ghost', href: '/api/portal/docs/' + x.id + '/file', target: '_blank', rel: 'noopener' }, 'فتح'),
           (x.mine && PORTAL.home && PORTAL.home.perms && PORTAL.home.perms.owner) ? h('button', { class: 'btn sm danger', onclick: async () => { if (!await askConfirm('هل تحذف هذا المستند نهائيًا؟')) return; try { await api('portal/docs/' + x.id + '/delete', { method: 'POST', body: {} }); toast('حُذف المستند'); draw(); } catch (e) { toast(tr(e.message), true); } } }, 'حذف') : null)));
-      box.replaceChildren(h('p', { class: 'muted', style: 'margin-top:0' }, 'مستنداتك الخاصة: عقود، رخص، بوالص، صور تحويل. بنقبل صور و PDF لحد 8 ميجا، والمستندات دي تخص حسابك انت بس.'),
+      box.replaceChildren(h('p', { class: 'muted', style: 'margin-top:0' }, 'مستنداتك الخاصة: عقود، رخص، بوالص، صور تحويل. نقبل صورًا و PDF حتى 8 ميجا، وهذه المستندات تخص حسابك أنت فقط.'),
         h('div', { class: 'dz-acts' }, h('button', { class: 'btn gold sm', onclick: () => inp.click() }, 'ارفع مستند'), inp),
         rows.length ? h('div', {}, rows) : h('div', { class: 'muted', style: 'padding:10px 0' }, 'لا توجد مستندات مرفوعة بعد.'));
     }).catch(e => box.replaceChildren(h('div', { class: 'err' }, tr(e.message))));
@@ -12825,7 +12825,7 @@ async function pagePricing(main, preset) {
         panel('شرائح المسافة', 'كل شريحة ليها سعر للطن عن كل كيلومتر. أول 50 كم بسعر، واللي بعدها بسعر أقل، وهكذا.', tiersBox, h('div', { class: 'grid', style: 'margin-top:10px' }, fld('أقل مسافة محاسبة (كم)', inp(cfg, 'min_km'), 'الرحلة الأقصر تُحاسب على هذه المسافة'))),
         panel('الوزن', 'السعر الأساسي محسوب على الوزن الأساسي. كل طن فوقه بيزوّد السعر بنسبة شريحته.', h('div', { class: 'grid' }, fld('الوزن الأساسي (طن)', baseIn, 'الحمولة الأقل بتتحاسب كرحلة كاملة')), wBox),
         panel('السولار', 'عندما يتغيّر سعر الوقود، اكتب السعر الجديد هنا — يُحسب المعامل والنسبة تلقائياً.', fuelBox),
-        panel('التكلفة الأرضية', 'تكلفة النقلة الحقيقية: سولار + سواق + صيانة + إهلاك + رسوم طريق + عمولة. دي الأرضية اللي السعر مش بينزل تحتها.', costBox),
+        panel('التكلفة الأرضية', 'التكلفة الحقيقية للنقلة: سولار + سائق + صيانة + إهلاك + رسوم طريق + عمولة. هذه هي الأرضية التي لا ينزل السعر تحتها.', costBox),
         panel('أسعار مقترحة للطن', 'مقترح محسوب من الأرضية، وكل خانة قابلة للتعديل. علاوة الجامبو مؤقتة.', propBox),
         panel('عوامل أخرى', 'نوع السيارة، حالة الطريق، حالة السوق، نوع النقل، التأمين، أو أي عامل جديد. كل اختيار ليه معامل ضرب وإضافة ثابتة.', facBox),
         panel('السعر النهائي', null, h('div', { class: 'grid' }, fld('أقل سعر للرحلة (جنيه)', inp(cfg, 'min_price')), fld('التقريب', rsel), fld('نطاق السعر ± %', inp(cfg, 'spread', { pct: true }), 'صفر = رقم واحد. 5 = من −5% إلى +5%'), fld('معامل الطريق للمسافة التقريبية', inp(cfg, 'road_factor'), 'المسافة على الخريطة × المعامل'))),
@@ -13931,7 +13931,7 @@ async function clauseReviewModal(c, after) {
     try { const r = await api('portal/contracts/' + c.id + '/clauses', { method: 'POST', body: { votes } }); closeModal(); toast(r.status === 'معتمد' ? 'تم اعتماد العقد' : 'طلبك راح للعمليات'); if (after) after(); } catch (e) { err.textContent = tr(e.message); }
   };
   modal('مراجعة بنود العقد #' + c.id + (d.template ? ' — ' + d.template.name : ''),
-    h('div', {}, h('p', { class: 'muted', style: 'margin:0 0 8px' }, 'راجع كل بند: موافق، أو اطلب تعديل واكتب السبب. العقد مش بيتعتمد ولا بيطبع برقم غير لما كل البنود تتحسم.'),
+    h('div', {}, h('p', { class: 'muted', style: 'margin:0 0 8px' }, 'راجع كل بند: موافق، أو اطلب تعديلًا واكتب السبب. لا يُعتمد العقد ولا يُطبع برقم حتى تُحسم كل البنود.'),
       h('div', { style: 'margin-bottom:8px' }, allBtn), list, err), [sendBtn], 720);
 }
 
@@ -14126,11 +14126,11 @@ function permCard(k, main) {
   const need = ROUTE_PERM[k];
   if (!need) return false;
   const who = (S.meta && S.meta.user && (S.meta.user.name || S.meta.user.username)) || '';
-  const req = 'طلب صلاحية: عايز أفتح شاشة «' + (typeof LBL !== 'undefined' && LBL[k] ? LBL[k] : k) + '» (#/' + k + ') ومحتاج صلاحية ' + need + '.';
+  const req = 'طلب صلاحية: أريد فتح شاشة «' + (typeof LBL !== 'undefined' && LBL[k] ? LBL[k] : k) + '» (#/' + k + ') ومحتاج صلاحية ' + need + '.';
   main.append(h('div', { class: 'card' },
     h('h3', {}, 'ليست لديك صلاحية هذه الشاشة'),
     h('p', { class: 'muted' }, 'الشاشة دي محتاجة صلاحية: ' + need + '.'),
-    h('p', { class: 'muted' }, 'مش عيب في النظام ومش الصفحة ضايعة — صلاحيتك الحالية مش بتسمح بالدخول. لو محتاجها كلّم مدير النظام.'),
+    h('p', { class: 'muted' }, 'ليس عيبًا في النظام وليست الصفحة مفقودة — صلاحيتك الحالية لا تسمح بالدخول. إن احتجتها فتواصل مع مدير النظام.'),
     h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
       h('button', { class: 'btn gold sm', onclick: () => {
         const t = req + (who ? ' (' + who + ')' : '');
