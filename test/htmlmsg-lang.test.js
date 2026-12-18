@@ -1,7 +1,7 @@
 'use strict';
 // ============================================================================
 // test/htmlmsg-lang.test.js — صفحات الرسائل HTML بلغة الزائر (بند تدقيق النصوص ٣)
-//   كانت عربي بس: «محتاج تسجيل دخول» · «النسخة التجريبية» · «البوليصة مش جاهزة» · SSO
+//   كانت عربي بس: «محتاج تسجيل دخول» · «النسخة التجريبية» · «البوليصة غير جاهزة» · SSO
 //   node test/htmlmsg-lang.test.js
 // ============================================================================
 const fs = require('node:fs'), path = require('node:path');
@@ -37,7 +37,7 @@ const server = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 const portal = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
 ok(/require\('\.\/htmlmsg'\)/.test(server), 'server.js بيستورد msgPage');
 ok((server.match(/msgPage\(req, /g) || []).length >= 6, 'server.js: ٦ صفحات على الأقل بقت msgPage', 'العدد: ' + (server.match(/msgPage\(req, /g) || []).length);
-ok(/msgPage\(req, \{ titleAr: 'البوليصة مش جاهزة'/.test(portal), 'portal.js: صفحة البوليصة مش جاهزة بقت بلغة الزائر');
+ok(/msgPage\(req, \{ titleAr: 'البوليصة غير جاهزة'/.test(portal), 'portal.js: صفحة البوليصة غير جاهزة بقت بلغة الزائر');
 const arOnly = [];
 for (const f of ['server.js', 'portal.js']) {
   fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').forEach((ln, i) => {

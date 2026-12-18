@@ -98,7 +98,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     if (_chk) {   // 2026-12-17 (main): fail-closed — الفحص الذي يقع ليس معناه أن الحساب سليم
       try { require('./actionlog').log({ action: 'account_delete_check_failed', entity: 'users', entity_id: String(u.id), detail: String((_chk && _chk.message) || _chk).slice(0, 300), ok: 0, username: u.username, role: u.role, surface: 'self', ip: ip || '-' }); } catch (e) {}
       D.audit(u.username, 'account_delete_check_failed', 'users', u.username, { surface: 'self' });
-      return send(res, 503, { ok: false, blocked: true, check_failed: true, error: 'تعذر التحقق من الحساب دلوقتي، جرّب بعد شوية' }), true;
+      return send(res, 503, { ok: false, blocked: true, check_failed: true, error: 'تعذر التحقق من الحساب الآن، حاول بعد قليل' }), true;
     }
     const dup = D.db.prepare("SELECT id, due_at FROM account_delete_requests WHERE user_id=? AND executed_at IS NULL AND status IN ('جديد','بانتظار التنفيذ') ORDER BY id DESC LIMIT 1").get(u.id);
     if (dup) return send(res, 200, { ok: true, id: dup.id, due_at: dup.due_at, existing: true, blocks }), true;
@@ -144,7 +144,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     if (_chk) {   // 2026-12-17 (main): fail-closed على مسار الويب أيضًا
       try { require('./actionlog').log({ action: 'account_delete_check_failed', entity: 'users', entity_id: String(uu.id), detail: String((_chk && _chk.message) || _chk).slice(0, 300), ok: 0, username: uu.username, role: uu.role, surface: 'web', ip: ip || '-' }); } catch (e) {}
       D.audit(uu.username, 'account_delete_check_failed', 'users', uu.username, { surface: 'web' });
-      return send(res, 503, { ok: false, blocked: true, check_failed: true, error: 'تعذر التحقق من الحساب دلوقتي، جرّب بعد شوية' }), true;
+      return send(res, 503, { ok: false, blocked: true, check_failed: true, error: 'تعذر التحقق من الحساب الآن، حاول بعد قليل' }), true;
     }
     // قرار محمد 2026-12-17: الرفض يجب أن يصل للعميل قبل أي خروج — لا طلب يُسجَّل وهو مستحيل التنفيذ.
     if (blocks.length) {

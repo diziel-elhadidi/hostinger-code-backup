@@ -35,7 +35,7 @@ const guardCount = (src.match(/_AI\.isBlocked\(/g) || []).length;
 ok('guard exists once', guardCount === 1, 'count=' + guardCount);
 ok('guard is inside the login route', guard > loginRoute && loginRoute > -1, 'guard=' + guard + ' login=' + loginRoute);
 ok('guard writes an audit row', /D\.audit\(u\.username, 'login_blocked_ai_staff'/.test(src));
-ok('guard returns 403 with a clear arabic message', /HttpErr\(403, 'الحساب ده للاستخدام الآلي/.test(src));
+ok('guard returns 403 with a clear arabic message', /HttpErr\(403, 'هذا الحساب للاستخدام الآلي/.test(src));
 ok('settings key whitelisted', /KNOWN = \[[^\]]*'ai_staff_block'/.test(src));
 ok('admin validator present', /'ai_staff_block' in b[\s\S]{0,240}role !== 'admin'/.test(src));
 ok('meta echoes the list', /ai_staff_block:/.test(src));

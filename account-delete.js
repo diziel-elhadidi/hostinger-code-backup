@@ -163,7 +163,7 @@ function deleteAccount(kind, code, opts) {
   try { blocks = blocked(kind, code); } catch (e) {
     // 2026-12-17 (main): فشل الفحص ≠ لا موانع — نرفض الحذف
     try { require('./actionlog').log({ action: 'account_delete_check_failed', entity: 'users', entity_id: String(c.code || code || ''), detail: String((e && e.message) || e).slice(0, 300), ok: 0, surface: 'job', ip: '-' }); } catch (e2) {}
-    return { ok: false, check_failed: true, blocked: [{ why: 'تعذر التحقق', kind: 'check', msg: 'تعذر التحقق من الحساب دلوقتي، جرّب بعد شوية' }], kind, code: c.code };
+    return { ok: false, check_failed: true, blocked: [{ why: 'تعذر التحقق', kind: 'check', msg: 'تعذر التحقق من الحساب الآن، حاول بعد قليل' }], kind, code: c.code };
   }
   if (blocks.length && !opts.force) return { ok: false, blocked: blocks, kind, code: c.code };
   const res = { ok: true, kind, code: c.code, deleted: {}, anonymized: {}, scrubbed: 0, files: 0, users: 0 };
