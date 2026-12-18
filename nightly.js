@@ -72,7 +72,7 @@ function alertState() { const r = row();
   //   EX-000063: نسخة احتياطية مقفولة = خطر، لا صمت. يلزم تحذير واضح للمالك فيه من متى.
   const TN = (() => { try { return D.isTestEnv() ? 'نسخة التيست الليلية' : 'النسخة الليلية'; } catch (e) { return 'النسخة الليلية'; } })();
   if (!r || !r.enabled) { const ls = r && (r.last_success_at || r.last_at) ? (r.last_success_at || r.last_at) : null; const since = r && r.set_at ? String(r.set_at).slice(0, 10) : null; const days = ls ? Math.floor((Date.now() - new Date(ls).getTime()) / 864e5) : null;
-    return { level: 'error', msg: TN + ' مقفولة' + (since ? ' من ' + since : '') + ' · آخر نسخة ناجحة ' + (ls ? String(ls).slice(0, 10) + (days != null ? ' (بقالها ' + days + ' يوم)' : '') : 'ولا مرة') + '. النسخ الاحتياطي متوقف — افتح شاشة النسخ وفعّلها.' }; }
+    return { level: 'error', msg: TN + ' مقفولة' + (since ? ' من ' + since : '') + ' · آخر نسخة ناجحة ' + (ls ? String(ls).slice(0, 10) + (days != null ? ' (منذ ' + days + ' يوم)' : '') : 'ولا مرة') + '. النسخ الاحتياطي متوقف — افتح شاشة النسخ وفعّلها.' }; }
    const ls = r.last_success_at || (r.last_ok ? r.last_at : null), age = ls ? (Date.now() - new Date(ls).getTime()) / 36e5 : null;
   if (r.last_ok === 0 && r.last_note) return { level: 'error', msg: TN + ': آخر محاولة فشلت — ' + r.last_note };
   if (r.verify_ok === 0) return { level: 'error', msg: 'اختبار الاسترجاع لـ' + TN + ' فشل: ' + (r.verify_note || '') };
