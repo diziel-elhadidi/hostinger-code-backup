@@ -3,7 +3,10 @@
 //   node test/monitor.test.js
 // بيشتغل على قاعدة مؤقتة من الصفر — مفيش أي لمس لبرود ولا حتى لملفات المشروع.
 const fs = require('fs'), os = require('os'), path = require('path');
-const DIR = process.env.DATA_DIR || fs.mkdtempSync(path.join(os.homedir(), 'dzmon-'));
+const DIR = process.env.DATA_DIR || fs.mkdtempSync(path.join(os.tmpdir(), 'dzmon-'));   // 2026-12-19 (أمر main): مجلد مؤقت في tmpdir مش في الـhome — الأطلال كانت بتتكوم
+// الحارس في db.js بيرفض /tmp على الاستضافة. skip واضح بدل ما نرجع للـhome.
+{ const { tmpRefusedByGuard } = require('../ops/tmpguard');
+  if (tmpRefusedByGuard(DIR, __dirname)) { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) {} console.log('SKIP: حارس /tmp رفض مجلد مؤقت — شغّل من الـCI (TMPDIR=$RUNNER_TEMP)'); process.exit(0); } }
 process.env.DATA_DIR = DIR;
 process.env.ADMIN_PASSWORD = 'Mon!pass1234';
 process.env.FEATURE_2FA = '0';
@@ -183,8 +186,11 @@ D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,must_change)
   ok('حالة: فيها إحصاء الإصلاح', st.incidents && st.incidents.target_minutes === 120, JSON.stringify(st.incidents && st.incidents.target_minutes));
 })();
 
-setTimeout(() => {
+// 2026-12-19 (أمر main): تنضيف متزامن قبل الخروج — setTimeout كان بينافس الخروج ويسيب الأطلال.
+function finish() {
   try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { /* مفيش */ }
   if (fails.length) { console.error('✗ ' + fails.length + ' فشل\n' + fails.map((f) => '  ✗ ' + f).join('\n')); process.exit(1); }
   console.log('✓ ' + pass + ' فحص ناجح — monitor (بند ٣٨٨)');
-}, 300);
+  process.exit(0);
+}
+finish();

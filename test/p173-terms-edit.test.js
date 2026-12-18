@@ -9,7 +9,9 @@ const { DatabaseSync } = require('node:sqlite');
 let fails = 0;
 const ok = (cond, label, extra) => { if (!cond) { fails++; console.log('✗ ' + label + (extra ? ' — ' + extra : '')); } else console.log('✓ ' + label); };
 
-const DIR = fs.mkdtempSync(path.join(os.homedir(), '.p173-'));
+const DIR = fs.mkdtempSync(path.join(os.tmpdir(), '.p173-'));   // 2026-12-19 (أمر main): tmpdir مش الـhome — الأطلال كانت بتتكوم
+{ const { tmpRefusedByGuard } = require('../ops/tmpguard');
+  if (tmpRefusedByGuard(DIR, __dirname)) { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) {} console.log('SKIP: حارس /tmp رفض مجلد مؤقت — شغّل من الـCI (TMPDIR=$RUNNER_TEMP)'); process.exit(0); } }
 const db = new DatabaseSync(':memory:');
 db.exec(`CREATE TABLE caps (id INTEGER PRIMARY KEY AUTOINCREMENT, subject TEXT NOT NULL, cap TEXT NOT NULL, granted_by TEXT, granted_at TEXT NOT NULL, expires_at TEXT, revoked_at TEXT, revoked_by TEXT, note TEXT)`);
 db.exec(`CREATE TABLE audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, user TEXT, action TEXT, entity TEXT, code TEXT, detail TEXT)`);
