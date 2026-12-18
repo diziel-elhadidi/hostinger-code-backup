@@ -24,6 +24,9 @@
 // ============================================================================
 const crypto = require('node:crypto');
 const D = require('./db');
+// بند 339 (توصيل 338-341): مرة واحدة عند الإقلاع — تعليم email_verified للحسابات اللي عندها دليل كود إيميل
+try { const n = require('./sec2fa').verifyLegacyEmails(D.db); if (n) D.audit('النظام', 'email_verified_migrated', 'users', String(n), { why: 'بند 339' }); } catch (e) { }
+
 const M = require('./meta');
 const K = require('./compute');
 
@@ -91,7 +94,8 @@ function deadlineOf(S) {
 }
 function policy() {
   const S = D.getSettings() || {};
-  const mandatory = asList(S.twofa_mandatory_roles, DEFAULT_MANDATORY);
+  const SEC2 = require('./sec2fa');   // بند 341: الإجبار على الأدوار الحساسة بس
+  const mandatory = SEC2.onlySensitive(asList(S.twofa_mandatory_roles, DEFAULT_MANDATORY));
   const optional = asList(S.twofa_optional_roles, DEFAULT_OPTIONAL).filter((r) => !mandatory.includes(r));
   const mode = ['now', 'grace', 'deadline'].includes(S.twofa_enforce_mode) ? S.twofa_enforce_mode : 'now';
   return {
