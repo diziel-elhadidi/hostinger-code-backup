@@ -53,9 +53,10 @@ function lastSlot(role, t = new Date()) {
   const s = new Date(t); s.setHours(h || 0, m || 0, 0, 0);
   if (s > t) s.setDate(s.getDate() - 1);
   if (role.cadence === 'weekly') {
-    const want = role.weekday == null ? 0 : +role.weekday;   // 0 = الأحد
+    // weekday واحد، أو weekdays لأكتر من يوم في الأسبوع (زي الأحد والأربع)
+    const want = (role.weekdays && role.weekdays.length) ? role.weekdays.map(Number) : [role.weekday == null ? 0 : +role.weekday];
     let guard = 0;
-    while (s.getDay() !== want && guard++ < 14) s.setDate(s.getDate() - 1);
+    while (want.indexOf(s.getDay()) < 0 && guard++ < 21) s.setDate(s.getDate() - 1);
   }
   if (role.cadence === 'monthly') { s.setDate(1); if (s > t) s.setMonth(s.getMonth() - 1); }
   return s;
@@ -146,7 +147,7 @@ function nextAt(role, row, t = new Date()) {
   const [h, m] = String(role.at_time || '00:00').split(':').map(Number);
   const s = new Date(t); s.setHours(h || 0, m || 0, 0, 0);
   if (s <= t) s.setDate(s.getDate() + 1);
-  if (role.cadence === 'weekly') { const want = role.weekday == null ? 0 : +role.weekday; let guard = 0; while (s.getDay() !== want && guard++ < 14) s.setDate(s.getDate() + 1); }
+  if (role.cadence === 'weekly') { const want = (role.weekdays && role.weekdays.length) ? role.weekdays.map(Number) : [role.weekday == null ? 0 : +role.weekday]; let guard = 0; while (want.indexOf(s.getDay()) < 0 && guard++ < 21) s.setDate(s.getDate() + 1); }
   return iso(s);
 }
 
