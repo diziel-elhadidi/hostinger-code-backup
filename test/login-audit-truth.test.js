@@ -11,7 +11,10 @@ ok('3. login row has otp_verified', /otp_verified: !!otpVerified/.test(src));
 const D = path.join(os.homedir(), 'domains/test.diziel.app/restore-drill-loginaudit');
 fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D, { recursive: true });
 fs.writeFileSync(path.join(D, '.drill'), '');
-fs.copyFileSync(path.join(ROOT, '..', 'ops-data', 'app.db'), path.join(D, 'app.db'));
+// 2026-12-18 (أمر main): المصدر من مكان الملف نفسه مش من مكان التشغيل — ولو مش موجود، skip واضح بدل ENOENT.
+const SRC_DB = path.join(ROOT, '..', 'ops-data', 'app.db');
+if (!fs.existsSync(SRC_DB)) { console.log('SKIP: no source db — ' + SRC_DB); process.exit(0); }
+fs.copyFileSync(SRC_DB, path.join(D, 'app.db'));
 process.env.DATA_DIR = D;
 const DB = require(path.join(ROOT, 'db'));
 let missing = -1;
