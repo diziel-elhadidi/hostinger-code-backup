@@ -11406,7 +11406,29 @@ async function pageApprovals(main) {
 
   const chip = (k, label, n) => h('button', { class: 'btn sm' + (F === k ? '' : ' ghost'), style: 'border-radius:20px;padding:4px 12px', onclick: () => { S.apprFilter = k; route(); } }, label + (n != null ? ' (' + n + ')' : ''));
   const roBlock = (d.readonly || []).length ? [h('h3', { class: 'sec' }, `بانتظار اعتماد الإدارة (${d.readonly.length}) — للقراءة فقط`), h('p', { class: 'muted', style: 'margin-top:-6px' }, 'البنود دي مش من صلاحيتك، فمش هتقدر تعتمدها من هنا. بتظهر عشان تعرف إن فيه شغل واقف ومستني مين.'), h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, h('tr', {}, ['النوع', 'الكود', 'التفاصيل', 'أضافه', 'التاريخ', 'يعتمدها'].map(x => h('th', {}, x)))), h('tbody', {}, d.readonly.map(r => h('tr', { style: 'cursor:default' }, h('td', {}, r.kind), h('td', { dir: 'ltr' }, r.code), h('td', {}, h('b', {}, r.label || ''), r.sub ? h('small', { class: 'muted' }, ' — ' + r.sub) : null), h('td', { dir: 'ltr' }, r.by || ''), h('td', {}, fmtDate(r.at)), h('td', {}, h('span', { class: 'badge', style: 'background:#FFE699' }, r.who)))))))] : null;
-  main.replaceChildren(roBlock, _nextAppr, h('div', { class: 'head' }, h('h2', {}, 'الموافقات'), h('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap' }, chip('all', 'الكل', d.signups.length + d.records.length), chip('verify', 'بانتظار التحقق', verifyCount + d.signups.length), TESTROWS.length ? chip('test', 'تجريبي', TESTROWS.length) : null), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => route() }, 'تحديث'), h('a', { class: 'btn ghost', href: '#/signups' }, 'سجل طلبات التسجيل')),
+  // 2026-12-18 (قرار محمد: «محاسب يعتمد ومديره يراجع وراه»): مراجعة لاحقة لاعتمادات المحاسبين — الاعتماد سارٍ بالفعل.
+  const REV = d.reviews || [];
+  const REVLBL = { expenses: 'مصروف', ledger: 'قيد', custody: 'عهدة', shortages: 'عجز' };
+  const revAct = async (r, kind) => {
+    let body = {};
+    if (kind === 'reverse') { const why = await askText('سبب عكس الاعتماد:', ''); if (why == null || !why.trim()) return; body = { reason: why }; }
+    else { const note = await askText('ملاحظة المراجعة (اختياري):', ''); if (note == null) return; body = { note }; }
+    try { await api('money-reviews/' + r.id + '/' + kind, { method: 'POST', body: body }); toast(kind === 'reverse' ? 'تم عكس الاعتماد' : 'تم تسجيل المراجعة'); invalidate(); route(); } catch (e) { fail(e); }
+  };
+  const revRow = (r) => {
+    const money = Number(r.amount || 0).toLocaleString('en-US') + ' ' + (r.cur === 'EGP' ? 'جنيه' : (r.cur || ''));
+    const acts = h('div', { class: 'actions', style: 'margin:0;justify-content:flex-start' },
+      h('button', { class: 'btn sm', onclick: () => revAct(r, 'review') }, 'تمت المراجعة'),
+      h('button', { class: 'btn sm ghost', onclick: () => revAct(r, 'reverse') }, 'عكس'));
+    return h('tr', {}, h('td', {}, REVLBL[r.entity] || r.entity), h('td', { dir: 'ltr' }, r.code), h('td', {}, money), h('td', { dir: 'ltr' }, r.approved_by || ''), h('td', {}, fmtDate(r.approved_at)), h('td', {}, acts));
+  };
+  const revBlock = REV.length ? h('div', {},
+    h('h3', { class: 'sec' }, 'مراجعة اعتمادات المحاسبين (' + REV.length + ')'),
+    h('p', { class: 'muted', style: 'margin-top:-6px' }, 'اعتماد المحاسب سارٍ بالفعل — هذه مراجعة لاحقة، ولا يلزم اعتماد مسبق. يمكنك تسجيل المراجعة أو عكس الاعتماد بسبب؛ ويظل الاعتماد مسجلًا باسم المحاسب.'),
+    h('div', { class: 'tbl' }, h('table', {},
+      h('thead', {}, h('tr', {}, ['النوع', 'الكود', 'المبلغ', 'اعتمده', 'التاريخ', ''].map((x) => h('th', {}, x)))),
+      h('tbody', {}, REV.map(revRow))))) : null;
+  main.replaceChildren(revBlock, roBlock, _nextAppr, h('div', { class: 'head' }, h('h2', {}, 'الموافقات'), h('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap' }, chip('all', 'الكل', d.signups.length + d.records.length), chip('verify', 'بانتظار التحقق', verifyCount + d.signups.length), TESTROWS.length ? chip('test', 'تجريبي', TESTROWS.length) : null), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => route() }, 'تحديث'), h('a', { class: 'btn ghost', href: '#/signups' }, 'سجل طلبات التسجيل')),
     h('p', { class: 'muted', style: 'margin-top:-6px' }, 'أي حساب جديد، وأي عميل أو مورد أو شاحنة أو سائق أو طلب أو عملية يضيفها غير الإدارة، بتستنى قرارك هنا. المعلّق لا يدخل في أي عملية.'),
     testBlock,
     h('h3', { class: 'sec' }, `طلبات إنشاء الحسابات (${d.signups.length})`),

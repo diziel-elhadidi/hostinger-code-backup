@@ -72,10 +72,10 @@ function check({ entity, code, amount, cur, requester, party, operation, user, b
     const ids = ownerIds();
     if (ids.length && NT && typeof NT.safe === 'function') NT.safe(() => NT.notify(ids, { title: m.title, body: m.lines.join(' · '), tag: entity + ':' + code }));
   } catch (e) { /* الإشعار مش شرط للتحقق — الطلب متسجل في money_confirms */ }
-  const why = v.reason === 'owner_required' ? 'كل حركة إنفاق محتاجة اعتماد المالك (قرار محمد ١٨ ديسمبر)'
+  const why = v.reason === 'above_tier_ceiling' ? 'المبلغ فوق سقف الشريحة العليا (' + Number(v.threshold || 0).toLocaleString('en-US') + ' جنيه) — يلزمه توقيع ثانٍ'
     : v.reason === 'unknown_requester' ? 'منشئ الحركة مش معروف'
       : 'المبلغ فوق سقف التأكيد ' + Number(v.threshold || 0).toLocaleString('en-US');
-  throw bad('الحركة دي محتاجة تأكيد المالك قبل الاعتماد (' + why + '). اتسجل طلب تأكيد واتبلغ المالك.');
+  throw bad('الحركة دي محتاجة تأكيد تانٍ قبل الاعتماد (' + why + '). اتسجل طلب تأكيد واتبلغ المالك.');
 }
 
 module.exports = { on, check, gate, guardEntitlement };

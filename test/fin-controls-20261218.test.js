@@ -60,6 +60,13 @@ ok('٢ب القيمة 1 = مفعّل', SG.on({ money_owner_confirm: 1 }) === tru
 ok('٢ج الإقفال الصريح بس', SG.on({ money_owner_confirm: false }) === false && SG.on({ money_owner_confirm: '0' }) === false && SG.on({ money_owner_confirm: 'off' }) === false);
 const MC = require(path.join(ROOT, 'moneyconfirm.js'));
 ok('٢د السقف الافتراضي ٥٠٠٠٠', MC.thresholdOf({}) === 50000);
+// ٢هـ/٢و: التأكيد المزدوج على ما يتجاوز سقف الشريحة العليا فقط (قرار محمد بعد التيست الأحمر)
+const OCF = require(path.join(ROOT, 'ownerconfirm.js'));
+const mkGate = (settings) => OCF({ db: { prepare: () => ({ get: () => null, all: () => [], run: () => ({}) }), exec: () => {} }, audit: () => {}, roles: ['admin', 'acc_mgr', 'fin_mgr'], settings: () => settings || {}, now: () => '2026-12-18T00:00:00Z' });
+ok('٢هـ ٦٠ ألف بلا تأكيد مزدوج', mkGate({}).evaluate({ entity: 'expenses', amount: 60000, requester: 'acc1' }).needed === false);
+ok('٢و ١٥٠ ألف يحتاج تأكيدًا ثانيًا', mkGate({}).evaluate({ entity: 'expenses', amount: 150000, requester: 'acc1' }).needed === true);
+ok('٢ز ٣ آلاف بلا تأكيد', mkGate({}).evaluate({ entity: 'custody', amount: 3000, requester: 'acc1' }).needed === false);
+ok('٢ح المفتاح money_owner_confirm_above=0 يوقف التأكيد المزدوج', mkGate({ money_owner_confirm_above: 0 }).evaluate({ entity: 'expenses', amount: 500000, requester: 'acc1' }).needed === false);
 
 // ---------- ٣) شرائح الاعتماد ----------
 const MT = require(path.join(ROOT, 'moneytiers.js'));
@@ -70,7 +77,8 @@ ok('٣ب مدير الحسابات ٢٠٠٠٠', MT.capOf({ role: 'accountant', l
 ok('٣ج مدير النظام ١٠٠٠٠٠', MT.capOf({ role: 'admin' }, noOwner) === 100000);
 ok('٣د المدير المالي ١٠٠٠٠٠', MT.capOf({ role: 'fin_mgr' }, noOwner) === 100000);
 ok('٣هـ المالك بلا سقف', MT.capOf({ role: 'admin', username: 'elhadidi' }, owner) === null);
-ok('٣و موظف عادي سقفه صفر (يطلب بس)', MT.capOf({ role: 'accountant', lead: false }, noOwner) === 0);
+ok('٣و المحاسب العادي سقفه ٢٠٠٠٠ ويدخل مراجعة المدير', MT.capOf({ role: 'accountant', lead: false }, noOwner) === 20000 && require(path.join(ROOT, 'moneyreview.js')).needsReview({ role: 'accountant', lead: false }) === true);
+ok('٣و٢ مدير الحسابات لا يدخل مراجعة لاحقة', require(path.join(ROOT, 'moneyreview.js')).needsReview({ role: 'accountant', lead: true }) === false);
 ok('٣ز مدير التشغيل يرفض ٦٠٠٠', MT.check({ role: 'operations', lead: true }, 6000, noOwner).ok === false);
 ok('٣ح مدير الحسابات يعدّي ١٥٠٠٠ ويرفض ٢٥٠٠٠', MT.check({ role: 'accountant', lead: true }, 15000, noOwner).ok === true && MT.check({ role: 'accountant', lead: true }, 25000, noOwner).ok === false);
 ok('٣ط فوق ١٠٠ ألف يرفض حتى الأدمن ويوجّه للمالك', (() => { const r = MT.check({ role: 'admin' }, 150000, noOwner); return r.ok === false && /محمد/.test(r.msg); })());

@@ -8,6 +8,9 @@
 
 const TIERS = [
   { role: 'operations', lead: true, cap: 5000, label: 'مدير التشغيل' },
+  // 2026-12-18 (قرار محمد: «محاسب يعتمد ومديره يراجع وراه»): المحاسب العادي له سقف اعتماد،
+  // وكل اعتماد له يدخل قائمة مراجعة المدير لاحقًا — لا ينتظر موافقة مسبقة.
+  { role: 'accountant', lead: false, cap: 20000, label: 'محاسب' },
   { role: 'accountant', lead: true, cap: 20000, label: 'مدير الحسابات' },
   { role: 'admin', lead: false, cap: 100000, label: 'مدير النظام' },
   { role: 'fin_mgr', lead: false, cap: 100000, label: 'المدير المالي' },
