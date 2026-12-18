@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 1445,
+   "err": 1545,
    "ui": 6187,
    "enum": 1
   },
   "counts": {
-   "total": 7724,
-   "error": 1444,
+   "total": 7824,
+   "error": 1544,
    "ui": 6186,
    "enum": 94
   }
@@ -38821,6 +38821,506 @@
   "err.1444": {
    "ar": "تعذر تجهيز الرد الآن. حاول مرة أخرى.",
    "en": "The reply could not be prepared now. Try again.",
+   "src": "error"
+  },
+  "err.1445": {
+   "ar": "تعذر تغيير الاسم",
+   "en": "The name could not be changed",
+   "src": "error"
+  },
+  "err.1446": {
+   "ar": "تعذر حساب حد الائتمان للعميل",
+   "en": "The client's credit limit could not be calculated",
+   "src": "error"
+  },
+  "err.1447": {
+   "ar": "تعذر حفظ القائمة",
+   "en": "The list could not be saved",
+   "src": "error"
+  },
+  "err.1448": {
+   "ar": "تعذر حفظ الملف:",
+   "en": "The file could not be saved:",
+   "src": "error"
+  },
+  "err.1449": {
+   "ar": "تعذر ختم المستند. جرّب تاني، ولو تكرر بلّغ الإدارة.",
+   "en": "The document could not be sealed. Try again, and if it repeats, notify management.",
+   "src": "error"
+  },
+  "err.1450": {
+   "ar": "تعذر عرض الشاشات",
+   "en": "The screens could not be displayed",
+   "src": "error"
+  },
+  "err.1451": {
+   "ar": "تعذر فتح الملف",
+   "en": "The file could not be opened",
+   "src": "error"
+  },
+  "err.1452": {
+   "ar": "تعذر فحص النسخة:",
+   "en": "The backup could not be verified:",
+   "src": "error"
+  },
+  "err.1453": {
+   "ar": "تعذر فك كلمة السر المخزنة",
+   "en": "The stored password could not be decrypted",
+   "src": "error"
+  },
+  "err.1454": {
+   "ar": "تعذر قراءة أبعاد النسخة. جرّب توليدها مرة أخرى من الشاشة.",
+   "en": "The backup dimensions could not be read. Try generating it again from the screen.",
+   "src": "error"
+  },
+  "err.1455": {
+   "ar": "تعذر قراءة الجلسات الآن",
+   "en": "Sessions could not be read right now",
+   "src": "error"
+  },
+  "err.1456": {
+   "ar": "تعذر قراءة القاعدة:",
+   "en": "The database could not be read:",
+   "src": "error"
+  },
+  "err.1457": {
+   "ar": "تعريف الحقول لازم يبقى قايمة",
+   "en": "The field definitions must be a list",
+   "src": "error"
+  },
+  "err.1458": {
+   "ar": "تعليم «مش محتاجة ميزان» من المكتب أو التشغيل",
+   "en": "Marking «no scale needed» is from the office or operations",
+   "src": "error"
+  },
+  "err.1459": {
+   "ar": "تعيين أو تغيير دور شريك الشركة من المالك فقط",
+   "en": "Assigning or changing the company partner role is for the owner only",
+   "src": "error"
+  },
+  "err.1460": {
+   "ar": "تعيين المسؤولين لمسؤول القسم أو للمدير بس",
+   "en": "Assigning officers is for the department officer or the manager only",
+   "src": "error"
+  },
+  "err.1461": {
+   "ar": "تعيين مسؤول القسم الأساسي للمدير أو المدير التنفيذي بس",
+   "en": "Assigning the primary department officer is for the manager or the executive manager only",
+   "src": "error"
+  },
+  "err.1462": {
+   "ar": "تغيير أساس المطابقة للإدارة أو التشغيل بس",
+   "en": "Changing the matching basis is for management or operations only",
+   "src": "error"
+  },
+  "err.1463": {
+   "ar": "تغيير تصنيف مورد عليه حركات مالية للإدارة فقط",
+   "en": "Changing the category of a supplier with financial transactions is for management only",
+   "src": "error"
+  },
+  "err.1464": {
+   "ar": "تغيير حالة التوثيق للمدير فقط",
+   "en": "Changing the verification status is for the manager only",
+   "src": "error"
+  },
+  "err.1465": {
+   "ar": "تغيير حالة المستند للإدارة والتشغيل",
+   "en": "Changing the document status is for management and operations",
+   "src": "error"
+  },
+  "err.1466": {
+   "ar": "تغيير ميعاد الصرف محتاج سبب مكتوب في «pay_due_reason» — التأجيل مش بيتعمل بالسكوت.",
+   "en": "Changing the payout date needs a written reason in «pay_due_reason» — postponement is not done silently.",
+   "src": "error"
+  },
+  "err.1467": {
+   "ar": "تغيّرت الرحلة التي بيدك. حدّث الصفحة.",
+   "en": "The trip you are on has changed. Refresh the page.",
+   "src": "error"
+  },
+  "err.1468": {
+   "ar": "تفعيل أو إلغاء مطابقة الميزان لمدير التشغيل أو الحسابات أو الإدارة",
+   "en": "Enabling or cancelling scale matching is for the operations manager, accounting or management",
+   "src": "error"
+  },
+  "err.1469": {
+   "ar": "تفعيل مفتاح التقارير المالية لمدير النظام فقط",
+   "en": "Enabling the financial reports key is for the system admin only",
+   "src": "error"
+  },
+  "err.1470": {
+   "ar": "تقدر تحذف المستندات اللي انت رفعتها بس.",
+   "en": "You can delete only the documents you uploaded.",
+   "src": "error"
+  },
+  "err.1471": {
+   "ar": "تقدر تطلب إجازة لنفسك بس",
+   "en": "You can request leave for yourself only",
+   "src": "error"
+  },
+  "err.1472": {
+   "ar": "تقرير إثبات التسليم للمالية والإدارة",
+   "en": "The proof-of-delivery report is for finance and management",
+   "src": "error"
+  },
+  "err.1473": {
+   "ar": "تقرير الإحالة للإدارة والمبيعات والبيانات",
+   "en": "The referral report is for management, sales and data",
+   "src": "error"
+  },
+  "err.1474": {
+   "ar": "تقرير المستقطبين للإدارة والمبيعات",
+   "en": "The recruiter report is for management and sales",
+   "src": "error"
+  },
+  "err.1475": {
+   "ar": "تقييم الأطراف مش من شغل الحسابات",
+   "en": "Rating parties is not accounting's responsibility",
+   "src": "error"
+  },
+  "err.1476": {
+   "ar": "تكلفة الكيلومترات: من شريحة واحدة لـ 12",
+   "en": "Kilometre cost: from one band to 12",
+   "src": "error"
+  },
+  "err.1477": {
+   "ar": "تليفون السائق مش مسجل",
+   "en": "The driver's phone is not registered",
+   "src": "error"
+  },
+  "err.1478": {
+   "ar": "تم إصدار هذا العرض من قبل",
+   "en": "This quote has already been issued",
+   "src": "error"
+  },
+  "err.1479": {
+   "ar": "تم البتّ في الطلب ولا يمكن سحبه",
+   "en": "The request has been decided and cannot be withdrawn",
+   "src": "error"
+  },
+  "err.1480": {
+   "ar": "تم الرد على الدعوة بالفعل",
+   "en": "The invitation has already been answered",
+   "src": "error"
+  },
+  "err.1481": {
+   "ar": "تم رفع الحد الأقصى من صور التحميل لهذه الرحلة",
+   "en": "The maximum number of loading photos for this trip has been reached",
+   "src": "error"
+  },
+  "err.1482": {
+   "ar": "تنفيذ أو رفض الاقتراح للإدارة فقط",
+   "en": "Executing or rejecting the suggestion is for management only",
+   "src": "error"
+  },
+  "err.1483": {
+   "ar": "تنفيذ حذف الحساب للمالك أو مدير النظام بس — المدير التنفيذي بيشوف الطابور من غير تنفيذ.",
+   "en": "Executing account deletion is for the owner or the system admin only — the executive manager sees the queue without executing.",
+   "src": "error"
+  },
+  "err.1484": {
+   "ar": "توجد سجلات حقيقية مرتبطة بعمليات العرض (",
+   "en": "Real records are linked to the quote operations (",
+   "src": "error"
+  },
+  "err.1485": {
+   "ar": "توكن الإشعارات غير صالح",
+   "en": "The notification token is invalid",
+   "src": "error"
+  },
+  "err.1486": {
+   "ar": "توكنات الوكلاء لمدير النظام فقط",
+   "en": "Agent tokens are for the system admin only",
+   "src": "error"
+  },
+  "err.1487": {
+   "ar": "جاوب على الأسئلة واحفظ التقييم الأول",
+   "en": "Answer the questions and save the assessment first",
+   "src": "error"
+  },
+  "err.1488": {
+   "ar": "جدول السداد للمالك فقط",
+   "en": "The payment schedule is for the owner only",
+   "src": "error"
+  },
+  "err.1489": {
+   "ar": "جدول العطلة: 20 بند بحد أقصى",
+   "en": "The waiting-time table: 20 items maximum",
+   "src": "error"
+  },
+  "err.1490": {
+   "ar": "جدول المهام للمالك أو الأدمن",
+   "en": "The task table is for the owner or the admin",
+   "src": "error"
+  },
+  "err.1491": {
+   "ar": "جسم الطلب غير مقروء",
+   "en": "The request body is unreadable",
+   "src": "error"
+  },
+  "err.1492": {
+   "ar": "جهاز غير معروف",
+   "en": "Unknown device",
+   "src": "error"
+  },
+  "err.1493": {
+   "ar": "حاسبة التراخيص للإدارة فقط",
+   "en": "The licence calculator is for management only",
+   "src": "error"
+  },
+  "err.1494": {
+   "ar": "حالة البوليصة غير صحيحة",
+   "en": "Invalid waybill status",
+   "src": "error"
+  },
+  "err.1495": {
+   "ar": "حالة التوثيق غير صحيحة",
+   "en": "Invalid verification status",
+   "src": "error"
+  },
+  "err.1496": {
+   "ar": "حالة الفاتورة الإلكترونية للإدارة بس",
+   "en": "The e-invoice status is for management only",
+   "src": "error"
+  },
+  "err.1497": {
+   "ar": "حالة المراجعة غير صحيحة",
+   "en": "Invalid review status",
+   "src": "error"
+  },
+  "err.1498": {
+   "ar": "حالة المنافس غير معروفة",
+   "en": "Unknown competitor status",
+   "src": "error"
+  },
+  "err.1499": {
+   "ar": "حالة بوابة البوليصة للتشغيل والإدارة بس",
+   "en": "The waybill portal status is for operations and management only",
+   "src": "error"
+  },
+  "err.1500": {
+   "ar": "حالة محرك القراءة لمدير النظام فقط",
+   "en": "The reader engine status is for the system admin only",
+   "src": "error"
+  },
+  "err.1501": {
+   "ar": "حجم الصورة أكبر من ٥ ميجا. اضغطها قبل الرفع.",
+   "en": "The image is larger than 5 MB. Compress it before uploading.",
+   "src": "error"
+  },
+  "err.1502": {
+   "ar": "حجم غير صالح:",
+   "en": "Invalid size:",
+   "src": "error"
+  },
+  "err.1503": {
+   "ar": "حد خد الطلب قبلك",
+   "en": "Someone took the request before you",
+   "src": "error"
+  },
+  "err.1504": {
+   "ar": "حدث الجولة غير صحيح",
+   "en": "Invalid tour event",
+   "src": "error"
+  },
+  "err.1505": {
+   "ar": "حدث الدليل غير صحيح",
+   "en": "Invalid evidence event",
+   "src": "error"
+  },
+  "err.1506": {
+   "ar": "حدد الشريك أو نوع العربية",
+   "en": "Specify the partner or the truck type",
+   "src": "error"
+  },
+  "err.1507": {
+   "ar": "حدد الطرف",
+   "en": "Specify the party",
+   "src": "error"
+  },
+  "err.1508": {
+   "ar": "حدد الطرف التاني",
+   "en": "Specify the other party",
+   "src": "error"
+  },
+  "err.1509": {
+   "ar": "حدد العربية والوكيل الجديد",
+   "en": "Specify the truck and the new agent",
+   "src": "error"
+  },
+  "err.1510": {
+   "ar": "حدد القرار: إعادة وزن أو تأكيد الوزن المسجل",
+   "en": "Choose the decision: reweigh or confirm the recorded weight",
+   "src": "error"
+  },
+  "err.1511": {
+   "ar": "حدد جانب الوزن (تحميل أو تفريغ)",
+   "en": "Specify the weigh side (loading or unloading)",
+   "src": "error"
+  },
+  "err.1512": {
+   "ar": "حدد ميعاد النشر الأول",
+   "en": "Set the first publication time",
+   "src": "error"
+  },
+  "err.1513": {
+   "ar": "حدد نوع الربط",
+   "en": "Specify the linking type",
+   "src": "error"
+  },
+  "err.1514": {
+   "ar": "حذف بند نهائيًا للأدمن بس — المحاسب بيوقف البند",
+   "en": "Deleting an item permanently is for the admin only — the accountant stops the item",
+   "src": "error"
+  },
+  "err.1515": {
+   "ar": "حذف مستندات المكان للإدارة",
+   "en": "Deleting place documents is for management",
+   "src": "error"
+  },
+  "err.1516": {
+   "ar": "حساب أمر الشغل للإدارة والحسابات والمبيعات",
+   "en": "Work-order calculation is for management, accounting and sales",
+   "src": "error"
+  },
+  "err.1517": {
+   "ar": "حساب البوابة يرفع صور على طلباته بس",
+   "en": "A portal account uploads photos on its own requests only",
+   "src": "error"
+  },
+  "err.1518": {
+   "ar": "حساب الرحلة اتقفل",
+   "en": "The trip account is closed",
+   "src": "error"
+  },
+  "err.1519": {
+   "ar": "حساب الشريك موقوف من المالك.",
+   "en": "The partner account is suspended by the owner.",
+   "src": "error"
+  },
+  "err.1520": {
+   "ar": "حساب المالك أعلى من الأدمن: محدش غير المالك يعدّله",
+   "en": "The owner account ranks above the admin: only the owner can edit it",
+   "src": "error"
+  },
+  "err.1521": {
+   "ar": "حساب المالك أعلى من الأدمن: محدش غير المالك يعدّله أو يعطّله أو يغيّر كلمة سره أو صلاحياته",
+   "en": "The owner account ranks above the admin: only the owner can edit, disable, change its password or its permissions",
+   "src": "error"
+  },
+  "err.1522": {
+   "ar": "حساب المالك بيتفعّل من حسابه هو مش من الشاشة دي",
+   "en": "The owner account is activated from its own account, not from this screen",
+   "src": "error"
+  },
+  "err.1523": {
+   "ar": "حساب المالك محمي — لا يُحذف من هنا.",
+   "en": "The owner account is protected — it cannot be deleted from here.",
+   "src": "error"
+  },
+  "err.1524": {
+   "ar": "حساب المالك مش بيتقفل، مفيش مهلة تتحدد له",
+   "en": "The owner account is not locked; no grace period applies to it",
+   "src": "error"
+  },
+  "err.1525": {
+   "ar": "حساب المسافة للتشغيل والإدارة",
+   "en": "Distance calculation is for operations and management",
+   "src": "error"
+  },
+  "err.1526": {
+   "ar": "حساب غير صالح",
+   "en": "Invalid account",
+   "src": "error"
+  },
+  "err.1527": {
+   "ar": "حساب موظف مينفعش يتربط بطرف — حسابات العملاء والموردين والملاك والسواقين بتتعمل من مساراتها بدورها الخاص.",
+   "en": "A staff account cannot be linked to a party — client, supplier, owner and driver accounts are created from their own routes with their own roles.",
+   "src": "error"
+  },
+  "err.1528": {
+   "ar": "حسابك في انتظار اعتماد الإدارة أو غير نشط",
+   "en": "Your account awaits management approval or is inactive",
+   "src": "error"
+  },
+  "err.1529": {
+   "ar": "حسابك مالوش صلاحية اختيار عرض السعر. كلّم الشخص المفوَّض في مؤسستك.",
+   "en": "Your account cannot select a quote. Contact the authorized person at your company.",
+   "src": "error"
+  },
+  "err.1530": {
+   "ar": "حسابك مالوش صلاحية التفاوض على عرض السعر. كلّم الشخص المفوَّض في مؤسستك.",
+   "en": "Your account cannot negotiate a quote. Contact the authorized person at your company.",
+   "src": "error"
+  },
+  "err.1531": {
+   "ar": "حسابك مالوش صلاحية الرد على طلبات الأسعار. كلّم الشخص المفوَّض في مؤسستك.",
+   "en": "Your account cannot respond to quote requests. Contact the authorized person at your company.",
+   "src": "error"
+  },
+  "err.1532": {
+   "ar": "حسابك مش مربوط بموظف.",
+   "en": "Your account is not linked to an employee.",
+   "src": "error"
+  },
+  "err.1533": {
+   "ar": "حسابك مش مربوط بموظف. كلّم مدير النظام يربطه من صفحة المستخدمين.",
+   "en": "Your account is not linked to an employee. Ask the system admin to link it from the users page.",
+   "src": "error"
+  },
+  "err.1534": {
+   "ar": "حقل الاختيار محتاج خيارين على الأقل (",
+   "en": "A choice field needs at least two options (",
+   "src": "error"
+  },
+  "err.1535": {
+   "ar": "حقل غير معروف:",
+   "en": "Unknown field:",
+   "src": "error"
+  },
+  "err.1536": {
+   "ar": "حقول مش معروفة في الطلب:",
+   "en": "Unknown fields in the request:",
+   "src": "error"
+  },
+  "err.1537": {
+   "ar": "حمولة أنواع العربيات لمدير النظام فقط",
+   "en": "Truck-type load limits are for the system admin only",
+   "src": "error"
+  },
+  "err.1538": {
+   "ar": "خدمة الرد غير متاحة الآن. حاول مرة أخرى.",
+   "en": "The reply service is unavailable now. Try again.",
+   "src": "error"
+  },
+  "err.1539": {
+   "ar": "خدمة تحويل الكلام غير متاحة الآن. حاول مرة أخرى.",
+   "en": "The speech-to-text service is unavailable now. Try again.",
+   "src": "error"
+  },
+  "err.1540": {
+   "ar": "خريطة مفاتيح الوكلاء للمالك بس",
+   "en": "The agent keys map is for the owner only",
+   "src": "error"
+  },
+  "err.1541": {
+   "ar": "خزنة متوقفة:",
+   "en": "A safe is stopped:",
+   "src": "error"
+  },
+  "err.1542": {
+   "ar": "خط الطول غلط",
+   "en": "The longitude is wrong",
+   "src": "error"
+  },
+  "err.1543": {
+   "ar": "خط العرض غلط",
+   "en": "The latitude is wrong",
+   "src": "error"
+  },
+  "err.1544": {
+   "ar": "خطأ داخلي",
+   "en": "Internal error",
    "src": "error"
   }
  }
