@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7463,
+   "ui": 7535,
    "enum": 1
   },
   "counts": {
-   "total": 9648,
+   "total": 9720,
    "error": 2092,
-   "ui": 7462,
+   "ui": 7534,
    "enum": 94
   }
  },
@@ -48441,6 +48441,366 @@
   "ui.7462": {
    "ar": "طن:",
    "en": "tonnes:",
+   "src": "ui"
+  },
+  "ui.7463": {
+   "ar": "إدارة شحنات النقل البري بتتوزع عادة على مكالمات متفرقة ورسايل واتساب وورق وملفات إكسل منفصلة، وده بيخلي متابعة كل رحلة ومستنداتها وحساباتها مجهود يومي متكرر",
+   "en": "Land freight management is usually scattered across separate calls, WhatsApp messages, paper and separate Excel files, which makes following every trip, its documents and its accounts a repeated daily effort",
+   "src": "ui"
+  },
+  "ui.7464": {
+   "ar": "ديزل منصة واحدة بتجمع صاحب البضاعة مع موردين النقل المعتمدين وأصحاب العربيات والوكلاء، وبتدي مساحة لإدارة الرحلة من الطلب لحد التسليم، مع مت",
+   "en": "Diesel is one platform that brings the goods owner together with approved transport suppliers, truck owners and agents, and gives room to manage the trip from request to delivery, with fol",
+   "src": "ui"
+  },
+  "ui.7465": {
+   "ar": "وسيط شحن بري للبضائع بين كل محافظات مصر بسعر استرشادي من الحاسبة، وتتبع مباشر للشاحنة على الخريطة لحد التسليم. تريلات ستارة وجوانب وفرش وقلا",
+   "en": "A land freight broker for goods between all of Egypt's governorates, with an indicative price from the calculator and live tracking of the truck on the map until delivery. Curtain-side, sided, flatbed and tipping trailers",
+   "src": "ui"
+  },
+  "ui.7466": {
+   "ar": "بتنشر طريقة حساب سعر النقل كاملة: سعر للطن لكل كيلو بيقل كل ما المسافة تطول، مضروب في الوزن الأساسي",
+   "en": "We publish the full method for calculating the transport price: a price per tonne per kilometre that falls as the distance grows, multiplied by the base weight",
+   "src": "ui"
+  },
+  "ui.7467": {
+   "ar": "طن. كل الأسعار هنا استرشادية ومحسوبة بنفس الحاسبة اللي في الموقع.",
+   "en": "tonnes. All prices here are indicative and calculated with the same calculator on the website.",
+   "src": "ui"
+  },
+  "ui.7468": {
+   "ar": "تفصيل الشرائح للمثال",
+   "en": "The band breakdown for the example",
+   "src": "ui"
+  },
+  "ui.7469": {
+   "ar": "الجزء من المسافة",
+   "en": "The distance segment",
+   "src": "ui"
+  },
+  "ui.7470": {
+   "ar": "سعر الشريحة",
+   "en": "The band price",
+   "src": "ui"
+  },
+  "ui.7471": {
+   "ar": "الجدول ده بيوضّح سعر الطن من الشرائح بس. السعر المعروض فوق هو بعد باقي بنود طريقة الحساب. السعر النهائي بتشوفه في عرض السعر قبل ما توافق علي",
+   "en": "This table shows the price per tonne from the bands only. The price shown above includes the rest of the calculation items. You see the final price in the quote before you agree to",
+   "src": "ui"
+  },
+  "ui.7472": {
+   "ar": "أسعار خطوط مطلوبة (حمولة",
+   "en": "Requested route prices (load",
+   "src": "ui"
+  },
+  "ui.7473": {
+   "ar": "طن)",
+   "en": "tonnes)",
+   "src": "ui"
+  },
+  "ui.7474": {
+   "ar": "المسافة التقريبية",
+   "en": "Approximate distance",
+   "src": "ui"
+  },
+  "ui.7475": {
+   "ar": "السعر الاسترشادي",
+   "en": "Indicative price",
+   "src": "ui"
+  },
+  "ui.7476": {
+   "ar": "المسافات التقريبية محسوبة من إحداثيات المدن، والسعر النهائي بيتأكد بعد مراجعة تفاصيل الشحنة.",
+   "en": "Approximate distances are calculated from city coordinates, and the final price is confirmed after the shipment details are reviewed.",
+   "src": "ui"
+  },
+  "ui.7477": {
+   "ar": "طريقة حساب سعر النقل الثقيل بالشرائح وأسعار استرشادية لخطوط النقل بين محافظات مصر:",
+   "en": "The band method for calculating heavy transport prices, with indicative prices for routes between Egypt's governorates:",
+   "src": "ui"
+  },
+  "ui.7478": {
+   "ar": "كام سعر نقلة من",
+   "en": "How much is a trip from",
+   "src": "ui"
+  },
+  "ui.7479": {
+   "ar": "السعر الاسترشادي لتريلا",
+   "en": "The indicative price for a trailer",
+   "src": "ui"
+  },
+  "ui.7480": {
+   "ar": "طن من",
+   "en": "tonnes from",
+   "src": "ui"
+  },
+  "ui.7481": {
+   "ar": "، على مسافة حوالي",
+   "en": "over a distance of about",
+   "src": "ui"
+  },
+  "ui.7482": {
+   "ar": "السعر النهائي بيتأكد بعد مراجعة تفاصيل الشحنة.",
+   "en": "The final price is confirmed after the shipment details are reviewed.",
+   "src": "ui"
+  },
+  "ui.7483": {
+   "ar": "السعر بيتحدد حسب الوزن ونوع الشاحنة. المسافة حوالي",
+   "en": "The price is set by weight and truck type. The distance is about",
+   "src": "ui"
+  },
+  "ui.7484": {
+   "ar": "اطلب عرض سعر من الموقع.",
+   "en": "Request a quote from the website.",
+   "src": "ui"
+  },
+  "ui.7485": {
+   "ar": "المسافة من",
+   "en": "The distance from",
+   "src": "ui"
+  },
+  "ui.7486": {
+   "ar": "كام كيلو؟",
+   "en": "how many kilometres?",
+   "src": "ui"
+  },
+  "ui.7487": {
+   "ar": "كم بالطريق",
+   "en": "km by road",
+   "src": "ui"
+  },
+  "ui.7488": {
+   "ar": "نقل بري من",
+   "en": "Land freight from",
+   "src": "ui"
+  },
+  "ui.7489": {
+   "ar": "على مسافة حوالي",
+   "en": "over a distance of about",
+   "src": "ui"
+  },
+  "ui.7490": {
+   "ar": "الشاحنة بتظهر على الخريطة من موبايل السائق لحد التسليم.",
+   "en": "The truck appears on the map from the driver's phone until delivery.",
+   "src": "ui"
+  },
+  "ui.7491": {
+   "ar": "السعر الاسترشادي حسب الوزن",
+   "en": "The indicative price by weight",
+   "src": "ui"
+  },
+  "ui.7492": {
+   "ar": "طن بيتحاسب كرحلة كاملة.",
+   "en": "tonnes is charged as a full trip.",
+   "src": "ui"
+  },
+  "ui.7493": {
+   "ar": "السعر ده جاي منين؟",
+   "en": "Where does this price come from?",
+   "src": "ui"
+  },
+  "ui.7494": {
+   "ar": "شرائح المسافة على الخط ده",
+   "en": "Distance bands on this route",
+   "src": "ui"
+  },
+  "ui.7495": {
+   "ar": "سعر الطن، وبيتضرب في",
+   "en": "the price per tonne, multiplied by",
+   "src": "ui"
+  },
+  "ui.7496": {
+   "ar": "طن.",
+   "en": "tonnes.",
+   "src": "ui"
+  },
+  "ui.7497": {
+   "ar": "طريقة حساب الأسعار",
+   "en": "How prices are calculated",
+   "src": "ui"
+  },
+  "ui.7498": {
+   "ar": "الشاحنات المناسبة",
+   "en": "Suitable trucks",
+   "src": "ui"
+  },
+  "ui.7499": {
+   "ar": "اختار النوع حسب البضاعة.",
+   "en": "Choose the type according to the goods.",
+   "src": "ui"
+  },
+  "ui.7500": {
+   "ar": "اطلب نقلة من",
+   "en": "Request a trip from",
+   "src": "ui"
+  },
+  "ui.7501": {
+   "ar": "خطوط قريبة",
+   "en": "Nearby routes",
+   "src": "ui"
+  },
+  "ui.7502": {
+   "ar": "كل الخطوط من",
+   "en": "All routes from",
+   "src": "ui"
+  },
+  "ui.7503": {
+   "ar": "النقل من وإلى",
+   "en": "Transport to and from",
+   "src": "ui"
+  },
+  "ui.7504": {
+   "ar": "سعر استرشادي لنقلة",
+   "en": "An indicative price for a trip",
+   "src": "ui"
+  },
+  "ui.7505": {
+   "ar": "سعر النقلة",
+   "en": "The trip price",
+   "src": "ui"
+  },
+  "ui.7506": {
+   "ar": "، والسعر الاسترشادي لنقلة",
+   "en": "and the indicative price for a trip",
+   "src": "ui"
+  },
+  "ui.7507": {
+   "ar": "تتبع مباشر للشاحنة لحد التسليم.",
+   "en": "Live tracking of the truck until delivery.",
+   "src": "ui"
+  },
+  "ui.7508": {
+   "ar": "خطوط نقل البضائع بين محافظات مصر",
+   "en": "Goods transport routes between Egypt's governorates",
+   "src": "ui"
+  },
+  "ui.7509": {
+   "ar": "خطوط النقل الثقيل من الموانئ والمناطق الصناعية الكبيرة لكل المحافظات، مع المسافة",
+   "en": "Heavy transport routes from the ports and major industrial zones to all governorates, with the distance",
+   "src": "ui"
+  },
+  "ui.7510": {
+   "ar": "لكل خط.",
+   "en": "for each route.",
+   "src": "ui"
+  },
+  "ui.7511": {
+   "ar": "خطوط النقل الثقيل بين محافظات مصر",
+   "en": "Heavy transport routes between Egypt's governorates",
+   "src": "ui"
+  },
+  "ui.7512": {
+   "ar": "المسافات والأسعار",
+   "en": "Distances and prices",
+   "src": "ui"
+  },
+  "ui.7513": {
+   "ar": "لكل المحافظات",
+   "en": "to all governorates",
+   "src": "ui"
+  },
+  "ui.7514": {
+   "ar": "نقل بضائع من وإلى",
+   "en": "Goods transport to and from",
+   "src": "ui"
+  },
+  "ui.7515": {
+   "ar": "بتنقل البضائع من وإلى",
+   "en": "We move goods to and from",
+   "src": "ui"
+  },
+  "ui.7516": {
+   "ar": "مع تتبع مباشر للشاحنة لحد التسليم.",
+   "en": "with live tracking of the truck until delivery.",
+   "src": "ui"
+  },
+  "ui.7517": {
+   "ar": "من المراكز الرئيسية إلى",
+   "en": "From the main hubs to",
+   "src": "ui"
+  },
+  "ui.7518": {
+   "ar": "المسافة والسعر الاسترشادي من القاهرة والإسكندرية والعين السخنة وبورسعيد ودمياط والعاشر من رمضان، وتتبع مباشر للشاحنة.",
+   "en": "The distance and indicative price from Cairo, Alexandria, Ain Sokhna, Port Said, Damietta and 10th of Ramadan City, with live tracking of the truck.",
+   "src": "ui"
+  },
+  "ui.7519": {
+   "ar": "نقل البضائع في كل محافظات ومدن مصر",
+   "en": "Goods transport in all of Egypt's governorates and cities",
+   "src": "ui"
+  },
+  "ui.7520": {
+   "ar": "اختار المدينة لمعرفة المسافة والسعر الاسترشادي للنقل من وإليها.",
+   "en": "Choose the city to see the distance and the indicative price for transport to and from it.",
+   "src": "ui"
+  },
+  "ui.7521": {
+   "ar": "نقل بضائع لكل محافظات مصر",
+   "en": "Goods transport to all of Egypt's governorates",
+   "src": "ui"
+  },
+  "ui.7522": {
+   "ar": "أنواع الشاحنات والتريلات لنقل البضائع",
+   "en": "Truck and trailer types for moving goods",
+   "src": "ui"
+  },
+  "ui.7523": {
+   "ar": "فئات الحمولة",
+   "en": "Load classes",
+   "src": "ui"
+  },
+  "ui.7524": {
+   "ar": "الفئة",
+   "en": "Class",
+   "src": "ui"
+  },
+  "ui.7525": {
+   "ar": "الأنواع",
+   "en": "Types",
+   "src": "ui"
+  },
+  "ui.7526": {
+   "ar": "مناسبة لـ:",
+   "en": "Suited to:",
+   "src": "ui"
+  },
+  "ui.7527": {
+   "ar": "أنواع التريلات والشاحنات لنقل البضائع في مصر",
+   "en": "Trailer and truck types for moving goods in Egypt",
+   "src": "ui"
+  },
+  "ui.7528": {
+   "ar": "دليل",
+   "en": "Guide",
+   "src": "ui"
+  },
+  "ui.7529": {
+   "ar": "إمتى أستخدم",
+   "en": "When do I use",
+   "src": "ui"
+  },
+  "ui.7530": {
+   "ar": "أطلب",
+   "en": "Request",
+   "src": "ui"
+  },
+  "ui.7531": {
+   "ar": "إزاي؟",
+   "en": "How?",
+   "src": "ui"
+  },
+  "ui.7532": {
+   "ar": "من الموقع: احسب السعر واختار نوع الشاحنة، أو افتح حساب عميل واطلب النقلة، وهنأكدلك الشاحنة والسائق قبل التحميل.",
+   "en": "From the website: calculate the price and choose the truck type, or open a client account and request the trip, and we will confirm the truck and driver before loading.",
+   "src": "ui"
+  },
+  "ui.7533": {
+   "ar": "الاستخدامات والبضائع المناسبة",
+   "en": "Uses and suitable goods",
+   "src": "ui"
+  },
+  "ui.7534": {
+   "ar": "مناسبة لنقل",
+   "en": "Suited to moving",
    "src": "ui"
   }
  }
