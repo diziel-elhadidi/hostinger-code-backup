@@ -16,6 +16,12 @@ try {
     const _cands = [_dm ? path.join(_dm[1], 'ops-data', 'keys', 'diziel_secret.env') : null, path.join(__dirname, '.env')].filter(Boolean);
     const _envTxt = _cands.map((f) => { try { return _fsx.readFileSync(f, 'utf8'); } catch (e) { return ''; } }).join('\n');
     const _line = _envTxt.split(/\r?\n/).find((l) => /^\s*DIZIEL_SECRET_KEY\s*=/.test(l));
+    try {
+      if (!String(process.env.DIZIEL_EMERGENCY_CODE || '').trim()) {
+        const _em = _envTxt.split(/\r?\n/).find((l) => /^\s*DIZIEL_EMERGENCY_CODE\s*=/.test(l));
+        if (_em) process.env.DIZIEL_EMERGENCY_CODE = String(_em.split('=').slice(1).join('=')).trim().replace(/^["']|["']$/g, '');
+      }
+    } catch (e) {}
     if (_line) { const _v = _line.slice(_line.indexOf('=') + 1).trim().replace(/^["']|["']$/g, ''); if (_v) process.env.DIZIEL_SECRET_KEY = _v; }
   }
 } catch (e) { try { console.error('env key load', e.message); } catch (e2) {} }
