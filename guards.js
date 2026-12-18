@@ -20,7 +20,7 @@ function loginGuard(u, ctx, deps) {
   const lockdownOn = d.lockdownOn || defaultLockdownOn;
   const isLockOwner = d.isLockOwner || defaultIsLockOwner;
   const wrongApp = d.wrongApp || (() => null);
-  const did = ctx && ctx.did, ua = ctx && ctx.ua, ip = ctx && ctx.ip, code = ctx && ctx.device_code;
+  const did = ctx && ctx.did, ua = ctx && ctx.ua, ip = ctx && ctx.ip, code = ctx && ctx.device_code, isAgent = !!(ctx && ctx.agent);
   if (!u) return null;
 
   const wa = wrongApp(ctx && ctx.req, u);
@@ -30,7 +30,7 @@ function loginGuard(u, ctx, deps) {
 
   if (DV.isBlocked(u.id, did)) return { status: 403, action: 'login_blocked_device', msg: 'الجهاز ده محظور من حسابك. تواصل مع الإدارة.' };
 
-  const og = DV.ownerGate(u, did, ua, ip, String(code || ''));
+  const og = DV.ownerGate(u, did, ua, ip, String(code || ''), isAgent);   // بند 454: نفس اتفاقية X-Actor
   if (og && !og.ok) {
     return { status: 403, action: og.action, msg: og.msg, notify: !!og.notify, need_device_code: !!og.need_device_code };
   }
