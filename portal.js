@@ -2360,6 +2360,12 @@ async function route(ctx) {
       } catch (e) { decisions = []; }
       return send(res, 200, { limit: Number(pc2.credit_limit || 0), days: Number(pc2.credit_days || 0), balance: Number(pc2.balance || 0), open_wo_value: Number(pc2.open_wo_value || 0), status: pc2.credit_status || '', decisions }), true;
     }
+    if (p[1] === 'service-providers' && !p[2] && method === 'GET') {   // بند ٦٤٩ (٢٠٢٦-١٢-١٨): دليل مزودي الخدمة المعتمدين — ظاهر لأصحاب العربيات/الموردين بس
+      const xsp = context(u); if (!xsp) throw nf('الطرف المرتبط بالحساب غير موجود'); if (!['supplier', 'owner'].includes(xsp.kind)) throw forbid('دليل مزودي الخدمة لأصحاب العربيات والموردين فقط');
+      let rows = [];
+      try { rows = D.db.prepare("SELECT code,name,phone,phone2,contact,address,provider_specialty FROM parties WHERE type='مورد' AND supplier_class='خدمة' AND approval='معتمد' ORDER BY provider_specialty, name").all(); } catch (e) { rows = []; }
+      return send(res, 200, { providers: rows.map(r => ({ code: r.code, name: r.name, specialty: r.provider_specialty || '', phone: r.phone || '', phone2: r.phone2 || '', contact: r.contact || '', address: r.address || '' })) }), true;
+    }
     if (p[1] === 'dues' && !p[2]) {   // 2026-12-07: مستحقات العميل للدفع أونلاين
       const xd = context(u); if (!xd) throw nf('الطرف المرتبط بالحساب غير موجود'); if (xd.kind !== 'client') throw forbid('الدفع أونلاين للعملاء فقط'); if (!xd.perms.accounts) throw forbid('المستحقات محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
       return send(res, 200, { enabled: clientPayEnabled(), dues: clientDuesFor(xd.p.code) }), true;
