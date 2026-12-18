@@ -1958,10 +1958,14 @@ async function apiInner(req, res, url) {
     const defs = {
       trips: { title: 'العمليات في الفترة', cols: ['الكود', 'التاريخ', 'الحالة'], sql: "SELECT code, start_date AS d, status AS s FROM operations WHERE substr(start_date,1,10) BETWEEN ? AND ? ORDER BY start_date DESC LIMIT " },
       offers: { title: 'العروض في الفترة', cols: ['الكود', 'التاريخ', 'العميل', 'السعر'], sql: "SELECT code, date AS d, client AS c, price AS p FROM offers WHERE substr(date,1,10) BETWEEN ? AND ? ORDER BY date DESC LIMIT " },
-      leads: { title: 'العملاء المحتملون في الفترة', cols: ['الكود', 'الاسم', 'التاريخ', 'المرحلة'], sql: "SELECT code, name AS n, created_at AS d, stage AS s FROM leads WHERE substr(created_at,1,10) BETWEEN ? AND ? ORDER BY created_at DESC LIMIT " }
+      leads: { title: 'العملاء المحتملون في الفترة', cols: ['الكود', 'الاسم', 'التاريخ', 'المرحلة'], sql: "SELECT code, name AS n, created_at AS d, stage AS s FROM leads WHERE substr(created_at,1,10) BETWEEN ? AND ? ORDER BY created_at DESC LIMIT " },
+      // #41 (2026-12-18): تفصيل المصروفات والمستحق على العملاء — بنفس شكل فرع الإصدار (title/cols/sql)
+      expenses: { title: 'المصروفات في الفترة', cols: ['الكود', 'التاريخ', 'البند', 'المبلغ', 'الحالة'], sql: "SELECT code, date AS d, category AS c, amount AS a, status AS s FROM expenses WHERE substr(date,1,10) BETWEEN ? AND ? ORDER BY date DESC LIMIT " },
+      receivable: { title: 'مستحق على العملاء', cols: ['الكود', 'الاسم', 'الرصيد', 'متأخر'], sql: "SELECT p.code, p.name, ROUND(SUM(l.net),2) AS bal, '' AS late FROM ledger l JOIN parties p ON p.code = l.party WHERE l.void = 0 AND substr(l.date,1,10) <= ? GROUP BY p.code, p.name HAVING SUM(l.net) > 0 ORDER BY bal DESC LIMIT " }
     };
     const def = defs[k]; if (!def) throw bad('نوع التفصيل غير معروف');
-    const rows = D.db.prepare(def.sql + lim).all(from, to).map(function (r) { return Object.values(r).map(function (x) { return x == null ? '' : String(x); }); });
+    const _nq = (def.sql.match(/\?/g) || []).length;   // #41: المستحق على العملاء بيقارن بتاريخ واحد (<= ?) والباقي بفترة
+    const rows = D.db.prepare(def.sql + lim).all.apply(D.db.prepare(def.sql + lim), _nq >= 2 ? [from, to] : [to]).map(function (r) { return Object.values(r).map(function (x) { return x == null ? '' : String(x); }); });
     return send(res, 200, { key: k, title: def.title, cols: def.cols, from: from, to: to, count: rows.length, rows: rows });
   }
   if (p[0] === 'dashboard') return send(res, 200, dashboardFor(u, url));
