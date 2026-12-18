@@ -67,6 +67,28 @@ fi
 for p in $(ps -eo pid,args | grep "lsnode:.*test.diziel.app" | grep -v grep | awk '{print $1}'); do kill -TERM "$p" 2>/dev/null || true; done
 log "TEST_WORKER_STOPPED"
 g checkout -f "$TARGET" -- . || { log "TEST_CHECKOUT_FAILED"; exit 1; }
+
+
+# 2026-12-18 (أمر main): بوابة تبعيات — كل حزمة بيتطلبها الكود لازم تكون منصّبة قبل الريسارت.
+DEPS_MISSING=$(cd "$LIVE" && $NODE -e '
+const fs=require("fs"),path=require("path");
+const files=[];
+(function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){if(e.name==="node_modules"||e.name===".git"||e.name==="public")continue;const p=path.join(d,e.name);if(e.isDirectory())walk(p);else if(e.name.endsWith(".js"))files.push(p);}})(".");
+const set=new Set();
+for(const f of files){let s="";try{s=fs.readFileSync(f,"utf8")}catch(e){continue}
+ const re=/require\(\s*[\x27"]([^\x27"]+)[\x27"]\s*\)/g;let m;
+ while((m=re.exec(s))){const r=m[1];if(r.startsWith(".")||r.startsWith("/")||r.startsWith("node:"))continue;
+  set.add(r.startsWith("@")?r.split("/").slice(0,2).join("/"):r.split("/")[0]);}}
+const miss=[];for(const m of set){try{require.resolve(m)}catch(e){miss.push(m)}}
+console.log(miss.join(" "));
+' 2>/dev/null)
+if [ -n "$DEPS_MISSING" ]; then
+  log "DEPS_MISSING $DEPS_MISSING"
+  g checkout -f "$PREV" -- . || log "TEST_ROLLBACK_CHECKOUT_FAILED"
+  exit 1
+fi
+log "DEPS_OK"
+
 # 2026-12-18 (قرار main): migrations/*.sql بعد الـcheckout وقبل الـrestart. المنفّذ ops/migrate.js
 # (جوه الشجرة عشان envguard)، وسجل في schema_migrations. أي فشل = رجوع ووقف النشر.
 MIG_DIR="$LIVE/migrations"; MIG_N=0; MIG_NAMES=""
