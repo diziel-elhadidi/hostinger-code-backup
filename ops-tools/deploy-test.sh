@@ -97,10 +97,13 @@ fi
 
 # 2026-12-18 (أمر main): التبعيات مش جزء من الكوميت — بعد الـcheckout نتأكد إنها موجودة
 g rm -r --cached -q node_modules >/dev/null 2>&1 || true
-if [ ! -d "$LIVE/node_modules/@simplewebauthn" ]; then
-  mkdir -p "$LIVE/node_modules"
-  cp -an "$HOME/prod-artifacts/node_modules/." "$LIVE/node_modules/" 2>/dev/null || true
-  log "DEPS_RESTORED_FROM_ARTIFACTS"
+# التبعيات بره الشجرة — لينك واحد بس جواها، والـcheckout لو شاله بنعيده
+if [ ! -e "$LIVE/node_modules/@simplewebauthn" ]; then
+  rm -f "$LIVE/node_modules"
+  mkdir -p "$HOME/deps-test/node_modules"
+  cp -an "$HOME/prod-artifacts/node_modules/." "$HOME/deps-test/node_modules/" 2>/dev/null || true
+  ln -sfn "$HOME/deps-test/node_modules" "$LIVE/node_modules"
+  log "DEPS_LINK_RESTORED $HOME/deps-test/node_modules"
 fi
 # 2026-12-18 (أمر main): بوابة تبعيات — كل حزمة بيتطلبها الكود لازم تكون منصّبة قبل الريسارت.
 DEPS_MISSING=$(cd "$LIVE" && $NODE -e '
@@ -162,7 +165,7 @@ log "REMOVED_COUNT $REMOVED_N ($RB/$SHORT)"
 if RESTART_SRC=deploy bash "$RST" test --force "deploy test $SHORT"; then
   echo "$TARGET" > "$DEPLOYED"
 # 2026-12-18 (أمر main): إثبات التبعيات الحرجة بعد الريسارت — مش بس health 200.
-MODOUT=$(cd "$LIVE" && $NODE -e 'const need=["@simplewebauthn/server","express","cookie-parser"];const bad=[];for(const n of need){try{require.resolve(n)}catch(e){bad.push(n)}}console.log(bad.join(" ")||"MODULE_OK")' 2>&1)
+MODOUT=$(cd "$LIVE" && $NODE -e 'const need=["@simplewebauthn/server","@hexagon/base64","tslib"];const bad=[];for(const n of need){try{require.resolve(n)}catch(e){bad.push(n)}}console.log(bad.join(" ")||"MODULE_OK")' 2>&1)
 log "DEPS_PROOF $MODOUT"
 [ "$MODOUT" = "MODULE_OK" ] || log "DEPS_PROOF_FAIL $MODOUT"
   log "TEST_DEPLOY_OK target=$SHORT prev=$PS"
