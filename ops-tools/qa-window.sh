@@ -30,6 +30,10 @@ PY
     C=$(code)
     log "QA_WINDOW_OPEN dur=${MINS}min code=$C by=qa-window"
     [ "$C" = "200" ] || { log "QA_OPEN_BAD code=$C"; exit 1; }
+    # مؤقتات الفتح القديمة لازم تتقتل، وإلا مؤقت قديم يقفل النافذة قبل ميعادها
+    # (حصل 2026-12-18: فتح 12 دقيقة اتقفل بعد دقيقتين بمؤقت فتح قديم).
+    pkill -f "qa-window.sh close" 2>/dev/null
+    sleep 0.3
     nohup bash -c "sleep $((MINS*60)); bash \"$0\" close" >/dev/null 2>&1 &
     log "QA_TIMER_ARMED closes_in=$((MINS*60))s"
     ;;
