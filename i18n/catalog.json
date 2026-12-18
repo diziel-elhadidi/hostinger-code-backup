@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 545,
-   "ui": 6029,
+   "ui": 6089,
    "enum": 1
   },
   "counts": {
-   "total": 6666,
+   "total": 6726,
    "error": 544,
-   "ui": 6028,
+   "ui": 6088,
    "enum": 94
   }
  },
@@ -33532,6 +33532,306 @@
    "ar": "محتاج توكن. ابعت Authorization: Bearer <token> أو X-Doc-Token.",
    "en": "A token is required. Send Authorization: Bearer <token> or X-Doc-Token.",
    "src": "error"
+  },
+  "ui.6029": {
+   "ar": "بيحمّل…",
+   "en": "Loading…",
+   "src": "ui"
+  },
+  "ui.6030": {
+   "ar": "موقعك",
+   "en": "Your location",
+   "src": "ui"
+  },
+  "ui.6031": {
+   "ar": "المكان",
+   "en": "Place",
+   "src": "ui"
+  },
+  "ui.6032": {
+   "ar": "باختصار",
+   "en": "In short",
+   "src": "ui"
+  },
+  "ui.6033": {
+   "ar": "الميعاد",
+   "en": "Appointment",
+   "src": "ui"
+  },
+  "ui.6034": {
+   "ar": "بيتحمّل…",
+   "en": "Loading…",
+   "src": "ui"
+  },
+  "ui.6035": {
+   "ar": "التواصل معنا",
+   "en": "Contact us",
+   "src": "ui"
+  },
+  "ui.6036": {
+   "ar": "سياسة الخصوصية",
+   "en": "Privacy policy",
+   "src": "ui"
+  },
+  "ui.6037": {
+   "ar": "صور إثبات التسليم",
+   "en": "Proof-of-delivery photos",
+   "src": "ui"
+  },
+  "ui.6038": {
+   "ar": "البريد الإلكتروني",
+   "en": "Email",
+   "src": "ui"
+  },
+  "ui.6039": {
+   "ar": "سجلات الدخول والأعطال",
+   "en": "Sign-in and failure logs",
+   "src": "ui"
+  },
+  "ui.6040": {
+   "ar": "آخر تحديث: ٥ ديسمبر ٢٠٢٦",
+   "en": "Last updated: 5 December 2026",
+   "src": "ui"
+  },
+  "ui.6041": {
+   "ar": "نقاط تتبع الموقع أثناء الرحلة",
+   "en": "Location tracking points during the trip",
+   "src": "ui"
+  },
+  "ui.6042": {
+   "ar": "الفواتير وبوالص النقل والسجلات المحاسبية",
+   "en": "Invoices, waybills and accounting records",
+   "src": "ui"
+  },
+  "ui.6043": {
+   "ar": "ديزل — شركة الشبكة العنكبوتية للنقل البري. __ADDR__.",
+   "en": "Diesel — El-Shabaka El-Ankaboutia for Land Transport. __ADDR__.",
+   "src": "ui"
+  },
+  "ui.6044": {
+   "ar": "سنتان من تاريخ التسليم، لأنها تحمي حقك وحقنا في أي مطالبة.",
+   "en": "Two years from the delivery date, because it protects your right and ours in any claim.",
+   "src": "ui"
+  },
+  "ui.6045": {
+   "ar": "مدة نشاط الحساب، ثم ثلاث سنوات بعد إغلاقه، كإثبات على الموافقة.",
+   "en": "For the life of the account, then three years after it is closed, as proof of consent.",
+   "src": "ui"
+  },
+  "ui.6046": {
+   "ar": "خمس سنوات تالية للفترة الضريبية التي قُدِّم عنها الإقرار، وهي المدة التي يفرضها قانون الإجراءات الضريبية الموحد رقم ٢٠٦ لسنة ٢٠٢٠.",
+   "en": "Five years following the tax period covered by the return, as required by the Unified Tax Procedures Law No. 206 of 2020.",
+   "src": "ui"
+  },
+  "ui.6047": {
+   "ar": "وعند انتهاء المدة نحذف البيانات أو نجعلها غير قابلة للربط بك. وإذا كان هناك نزاع أو تحقيق أو طلب من جهة مختصة، نحتفظ بما يلزم للمدة التي يحددها القانون.",
+   "en": "When the period ends we delete the data or make it unlinkable to you. If there is a dispute, an investigation or a request from a competent authority, we keep what is needed for the period the law sets.",
+   "src": "ui"
+  },
+  "ui.6048": {
+   "ar": "اسمك",
+   "en": "Your name",
+   "src": "ui"
+  },
+  "ui.6049": {
+   "ar": "الغِ",
+   "en": "Cancel",
+   "src": "ui"
+  },
+  "ui.6050": {
+   "ar": "نفّذ",
+   "en": "Apply",
+   "src": "ui"
+  },
+  "ui.6051": {
+   "ar": "اقفل",
+   "en": "Close",
+   "src": "ui"
+  },
+  "ui.6052": {
+   "ar": "المقر",
+   "en": "Head office",
+   "src": "ui"
+  },
+  "ui.6053": {
+   "ar": "حقوقك",
+   "en": "Your rights",
+   "src": "ui"
+  },
+  "ui.6054": {
+   "ar": "شغّال",
+   "en": "Running",
+   "src": "ui"
+  },
+  "ui.6055": {
+   "ar": "جروبات",
+   "en": "Groups",
+   "src": "ui"
+  },
+  "ui.6056": {
+   "ar": "العطلة",
+   "en": "Waiting time",
+   "src": "ui"
+  },
+  "ui.6057": {
+   "ar": "من نحن",
+   "en": "About us",
+   "src": "ui"
+  },
+  "ui.6058": {
+   "ar": "الأمان",
+   "en": "Security",
+   "src": "ui"
+  },
+  "ui.6059": {
+   "ar": "الثقيل",
+   "en": "Heavy",
+   "src": "ui"
+  },
+  "ui.6060": {
+   "ar": "مرفوضين",
+   "en": "Rejected",
+   "src": "ui"
+  },
+  "ui.6061": {
+   "ar": "المقر ←",
+   "en": "Head office ←",
+   "src": "ui"
+  },
+  "ui.6062": {
+   "ar": "القايمة",
+   "en": "List",
+   "src": "ui"
+  },
+  "ui.6063": {
+   "ar": "→ المقر",
+   "en": "→ Head office",
+   "src": "ui"
+  },
+  "ui.6064": {
+   "ar": "الأشخاص",
+   "en": "People",
+   "src": "ui"
+  },
+  "ui.6065": {
+   "ar": "الحاسبة",
+   "en": "Calculator",
+   "src": "ui"
+  },
+  "ui.6066": {
+   "ar": "الأطفال",
+   "en": "Children",
+   "src": "ui"
+  },
+  "ui.6067": {
+   "ar": "كل حاجة",
+   "en": "Everything",
+   "src": "ui"
+  },
+  "ui.6068": {
+   "ar": "منذ عام",
+   "en": "A year ago",
+   "src": "ui"
+  },
+  "ui.6069": {
+   "ar": "الاسم /",
+   "en": "Name /",
+   "src": "ui"
+  },
+  "ui.6070": {
+   "ar": "ما نحذفه",
+   "en": "What we delete",
+   "src": "ui"
+  },
+  "ui.6071": {
+   "ar": "القرارات",
+   "en": "Decisions",
+   "src": "ui"
+  },
+  "ui.6072": {
+   "ar": "٨٥٥٠ ج.م",
+   "en": "8,550 EGP",
+   "src": "ui"
+  },
+  "ui.6073": {
+   "ar": "٥٠٠٠ ج.م",
+   "en": "5,000 EGP",
+   "src": "ui"
+  },
+  "ui.6074": {
+   "ar": "٣٥٥٠ ج.م",
+   "en": "3,550 EGP",
+   "src": "ui"
+  },
+  "ui.6075": {
+   "ar": "سجل الآن",
+   "en": "Register now",
+   "src": "ui"
+  },
+  "ui.6076": {
+   "ar": "مورد عام",
+   "en": "General supplier",
+   "src": "ui"
+  },
+  "ui.6077": {
+   "ar": "مورد فرد",
+   "en": "Individual supplier",
+   "src": "ui"
+  },
+  "ui.6078": {
+   "ar": "المعايرة",
+   "en": "Calibration",
+   "src": "ui"
+  },
+  "ui.6079": {
+   "ar": "خطوط نقل",
+   "en": "Transport lines",
+   "src": "ui"
+  },
+  "ui.6080": {
+   "ar": "غير مقروء",
+   "en": "Unread",
+   "src": "ui"
+  },
+  "ui.6081": {
+   "ar": "الداشبورد",
+   "en": "Dashboard",
+   "src": "ui"
+  },
+  "ui.6082": {
+   "ar": "نص القرار",
+   "en": "Decision text",
+   "src": "ui"
+  },
+  "ui.6083": {
+   "ar": "الميعاد *",
+   "en": "Appointment *",
+   "src": "ui"
+  },
+  "ui.6084": {
+   "ar": "الإيميل *",
+   "en": "Email *",
+   "src": "ui"
+  },
+  "ui.6085": {
+   "ar": "شغل الشخص",
+   "en": "Person's work",
+   "src": "ui"
+  },
+  "ui.6086": {
+   "ar": "حفظ الشخص",
+   "en": "Save person",
+   "src": "ui"
+  },
+  "ui.6087": {
+   "ar": "المراسلات",
+   "en": "Correspondence",
+   "src": "ui"
+  },
+  "ui.6088": {
+   "ar": "١٢ شهراً.",
+   "en": "12 months.",
+   "src": "ui"
   }
  }
 }
