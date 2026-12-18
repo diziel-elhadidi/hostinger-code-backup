@@ -50,7 +50,7 @@ function detHoursCalc(x, ctx) { const S = (ctx && ctx.S) || D.getSettings(), par
   const local = Object.assign(M.detHourly(S), { currency: BASE, intl: false, src: 'المحلي الافتراضي' });
   const sites = []; for (const [k, l, h, pl] of [['load', 'التحميل', x.det_load_hours, x.from_place_id], ['unload', 'التعتيق', x.det_unload_hours, x.to_place_id]]) { if (!on.includes(l) || !(N(h) > 0)) continue;
     const pp = pl ? places.get(pl) : null; const prof = pp ? Object.assign(M.detHourly({ det_hourly: pp }), { currency: pp.currency || BASE, intl: !!pp.intl, terms: pp.terms || '', src: 'مكان ' + pl }) : local; const _fh = N(prof.free_hours), _ov = _fh > 0 ? (N(h) - _fh) / _fh : null;   // prof = بروفايل المكان أو المحلي
-    sites.push({ site: k, label: l, hours: N(h), free_hours: _fh || null, over_pct: _ov, over_review: _ov != null && _ov > DET_REVIEW_PCT, place: pl || null, prof }); }
+    sites.push({ site: k, label: l, hours: N(h), free_hours: _fh || null, over_pct: _ov, over_review: _ov != null && Math.round(_ov * 1e6) / 1e6 > DET_REVIEW_PCT, place: pl || null, prof }); }
   // عملة العطلة = عملة مكان العطلة نفسه (قرار المالك 55275840): تُحسب وتُعرض بعملة المكان، من غير أي تحويل ومن غير أي مقارنة بعملة حساب المورد أو العميل
   // بروفايل العميل يحدد مبلغه هو فقط، لا العملة. لو مكانان بعملتين: كل مكان بند مستقل بعملته (groups)، ولا رفض بسبب اختلاف العملة
   const pty = par ? par.get(x.client) : null, ov = pty ? parseProf(pty.det_profile_c) : null, cProf = ov ? Object.assign(M.detHourly({ det_hourly: ov }), { currency: ov.currency || BASE, src: 'بروفايل العميل' }) : null;   // بروفايل العميل بيحدد المبلغ بس وبعملته هو — ما ينفعش يتطبق على مكان بعملة تانية
