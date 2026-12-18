@@ -86,6 +86,24 @@ CREATE INDEX IF NOT EXISTS ix_inv_party ON invoices(party_code);
 CREATE INDEX IF NOT EXISTS ix_inv_op ON invoices(op_code);
 CREATE INDEX IF NOT EXISTS ix_invpay_no ON invoice_payments(invoice_no);
 `);
+db.exec(`
+-- 2026-12-18 (بند ١٨٩ — قرار محمد): رصيد دائن للعميل. الزيادة أقل من ٥٠٠٠ تفضل رصيد
+-- يتخصم آليًا من أول فاتورة جديدة؛ ٥٠٠٠ وأكتر بتتحول لرد بقيد عكسي (بيتعلّم «رد مطلوب»).
+CREATE TABLE IF NOT EXISTS client_credits (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  party_code TEXT NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'جنيه',
+  amount REAL NOT NULL,
+  remaining REAL NOT NULL,
+  refund_state TEXT DEFAULT 'رصيد',
+  source TEXT,
+  source_ref TEXT,
+  at TEXT NOT NULL,
+  created_by TEXT,
+  note TEXT
+);
+CREATE INDEX IF NOT EXISTS client_credits_party ON client_credits(party_code, currency);
+`);
 
 // migration: عمود نوع الخدمة (الجدول ممكن يكون موجود من نسخة أقدم)
 try {
@@ -315,6 +333,33 @@ function partyOutstanding(partyCode) {
 
 // 2026-12-12 (قرار محمد): السقف الافتراضي لكل عميل = ٠، والصفر بيمنع مش بيعدّي.
 // مفيش صف = سقف صفر. السقف بيتفتح بقرار من المحاسب أو الإدارة بس.
+// ---------- الرصيد الدائن للعميل (بند ١٨٩ — قرار محمد ١٨ ديسمبر) ----------
+// الزيادة أقل من ٥٠٠٠ = رصيد يتخصم آليًا من أول فاتورة جديدة. ٥٠٠٠ وأكتر = «رد مطلوب» بقيد عكسي
+// في الدفتر، وبيتعلّم كده لحد ما الحسابات تعمل القيد العكسي (الدفعة نفسها مش بتولّد قيد في الدفتر).
+const CREDIT_REFUND_MIN = 5000;
+function creditOf(partyCode, cur) {
+  try { const r = db.prepare("SELECT COALESCE(SUM(remaining),0) s FROM client_credits WHERE party_code=? AND currency=? AND COALESCE(refund_state,'رصيد')='رصيد'").get(String(partyCode || ''), String(cur || 'جنيه')); return r2(r ? r.s : 0); } catch (e) { return 0; }
+}
+function addCredit({ party, cur, amount, source, ref, user, note }) {
+  const amt = r2(N(amount)); if (!(amt > 0)) return null;
+  const state = amt >= CREDIT_REFUND_MIN ? 'رد مطلوب' : 'رصيد';
+  const r = db.prepare('INSERT INTO client_credits(party_code,currency,amount,remaining,refund_state,source,source_ref,at,created_by,note) VALUES(?,?,?,?,?,?,?,?,?,?)')
+    .run(String(party || ''), String(cur || 'جنيه'), amt, state === 'رصيد' ? amt : 0, state, String(source || '').slice(0, 40) || null, String(ref || '').slice(0, 60) || null, now(), (user && user.username) || null, String(note || '').slice(0, 200) || null);
+  audit((user && user.username) || 'system', state === 'رصيد' ? 'client_credit_add' : 'client_credit_refund_due', String(ref || party), { amount: amt, currency: cur || 'جنيه', state: state });
+  return { id: Number(r.lastInsertRowid), state: state, amount: amt };
+}
+function useCredit(partyCode, cur, want, invoiceNo, user) {
+  let left = r2(N(want)); if (!(left > 0)) return 0; let used = 0;
+  const rows = db.prepare("SELECT * FROM client_credits WHERE party_code=? AND currency=? AND remaining>0 AND COALESCE(refund_state,'رصيد')='رصيد' ORDER BY id").all(String(partyCode || ''), String(cur || 'جنيه'));
+  for (const row of rows) { if (left <= 0) break; const take = Math.min(r2(N(row.remaining)), left); if (!(take > 0)) continue;
+    db.prepare('UPDATE client_credits SET remaining=? WHERE id=?').run(r2(N(row.remaining) - take), row.id);
+    db.prepare('INSERT INTO invoice_payments(invoice_no,at,amount,currency,method,reference,note,received_by) VALUES(?,?,?,?,?,?,?,?)')
+      .run(invoiceNo, now(), take, cur || 'جنيه', 'رصيد دائن', 'CREDIT-' + row.id, 'خصم آلي من رصيد دائن', (user && user.username) || null);
+    used = r2(used + take); left = r2(left - take); }
+  if (used > 0) audit((user && user.username) || 'system', 'client_credit_used', invoiceNo, { used: used, currency: cur || 'جنيه' });
+  return used;
+}
+
 function creditCheck(partyCode, addAmount) {
   let lim = db.prepare('SELECT * FROM client_credit_limits WHERE party_code=? AND active=1').get(partyCode);
   if (!lim) {   // EX-107: السقف الحقيقي بيتكتب على الطرف (parties) وفيه شاشة بتملاه — الجدول التاني احتياطي
@@ -401,6 +446,9 @@ function createFromOp({ opCode, dueDays, user, notes }) {
         .run(invNo, n, l.description, l.qty, l.unit, l.unit_price, l.line_total);
     }
     audit(user, 'invoice_issue', invNo, { op_code: opCode, total, service_code: serviceCode, vat_base: vatBase });
+    // 2026-12-18 (بند ١٨٩ — قرار محمد): الرصيد الدائن بيتخصم آليًا من أول فاتورة جديدة للعميل،
+    // بحد أقصى إجمالي الفاتورة، وبيدخل كدفعة بطريقة «رصيد دائن».
+    try { const _c = creditOf(o.client, currency); if (_c > 0) { const _u2 = useCredit(o.client, currency, Math.min(_c, total), invNo, user); if (_u2 > 0) { if (r2(total - _u2) <= 0.005) db.prepare("UPDATE invoices SET status='مدفوعة' WHERE invoice_no=?").run(invNo); } } } catch (e) { try { audit((user && user.username) || 'system', 'client_credit_apply_failed', invNo, { err: String((e && e.message) || e).slice(0, 200) }); } catch (e2) {} }
   }, 'immediate');
   // بند 465: خطوة ETA بعد ما الفاتورة اتسجلت وخلصت المعاملة (D.tx) — غير متزامنة ومتسامحة مع الفشل،
   // ما بتأخرش ولا بتأثر على رجوع الفاتورة نفسها (raw promise rejection ما توصلش هنا أصلاً: etaProcessInvoice بيمسك كل خطأ جواه).
@@ -520,16 +568,20 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
       const dup = db.prepare('SELECT * FROM invoice_payments WHERE invoice_no=? AND idem_key=?').get(inv.invoice_no, idem);
       if (dup) { send(res, 200, { ok: true, duplicate: true, payment_id: Number(dup.id), invoice_no: inv.invoice_no, paid: paidOf(inv.invoice_no), outstanding: outstandingOf(inv) }); return true; }
     }
-    let id = null;
+    let id = null, creditOut = null;
     try {
       // 2026-12-17 (بند ٥): الفحص والكتابة في نفس المعاملة بـBEGIN IMMEDIATE.
       D.tx(() => {
         const cur = outstandingOf(db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(inv.invoice_no));
-        if (amount > cur + 0.005) { const e = new Error('المبلغ أكبر من المتبقي على الفاتورة (' + cur + ' ' + (inv.currency || '') + ')'); e.status = 400; e.code = 'OVERPAY'; e.outstanding = cur; throw e; }
+        // 2026-12-18 (بند ١٨٩ — قرار محمد): الدفعة الأكبر من المتبقي مبقتش تترفض. اللي بيتسدد على الفاتورة
+        // = المتبقي بس، والزيادة تروح رصيد دائن للعميل: أقل من ٥٠٠٠ رصيد يتخصم آليًا، و٥٠٠٠ وأكتر «رد مطلوب».
+        const applied = Math.min(amount, r2(cur));
+        const excess = r2(amount - applied);
         const r = db.prepare('INSERT INTO invoice_payments(invoice_no,at,amount,currency,method,reference,note,received_by,idem_key) VALUES(?,?,?,?,?,?,?,?,?)')
-          .run(inv.invoice_no, now(), amount, inv.currency, String((b && b.method) || '').slice(0, 40) || null, String((b && b.reference) || '').slice(0, 80) || null, String((b && b.note) || '').slice(0, 200) || null, u.username, idem);
+          .run(inv.invoice_no, now(), applied, inv.currency, String((b && b.method) || '').slice(0, 40) || null, String((b && b.reference) || '').slice(0, 80) || null, String((b && b.note) || '').slice(0, 200) || null, u.username, idem);
         id = Number(r.lastInsertRowid);
-        const left = r2(cur - amount);
+        if (excess > 0) creditOut = addCredit({ party: inv.party_code, cur: inv.currency, amount: excess, source: 'دفعة زيادة', ref: inv.invoice_no, user: u, note: 'زيادة على المتبقي في ' + inv.invoice_no });
+        const left = r2(cur - applied);
         if (left <= 0.005) db.prepare("UPDATE invoices SET status='مدفوعة' WHERE invoice_no=?").run(inv.invoice_no);
         else db.prepare("UPDATE invoices SET status='صادرة' WHERE invoice_no=? AND status='مدفوعة'").run(inv.invoice_no);
         audit(u.username, 'invoice_payment', inv.invoice_no, { amount, left, payment_id: id, idem_key: idem });
@@ -542,7 +594,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
       }
       throw e;
     }
-    send(res, 200, { ok: true, payment_id: id, invoice_no: inv.invoice_no, paid: paidOf(inv.invoice_no), outstanding: outstandingOf(inv) });
+    send(res, 200, { ok: true, payment_id: id, invoice_no: inv.invoice_no, paid: paidOf(inv.invoice_no), outstanding: outstandingOf(inv), credit: creditOut, credit_balance: creditOf(inv.party_code, inv.currency) });
     return true;
   }
   // 2026-12-17 (بند ٤): إلغاء دفعة — مفيش حذف أبدًا. سبب مكتوب + اعتماد من مستخدم تاني + سطر في action_log.
@@ -664,4 +716,4 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
   return false;
 }
 
-module.exports = { route, createFromOp, creditCheck, paidOf, outstandingOf, CREDIT_WARN };
+module.exports = { route, createFromOp, creditCheck, paidOf, outstandingOf, CREDIT_WARN, creditOf, addCredit, useCredit, CREDIT_REFUND_MIN };
