@@ -107,7 +107,13 @@ function stampOf(dbFile) {
 function check(opts) {
   opts = opts || {};
   const codeDir = opts.codeDir || __dirname;
-  const dataDir = realDir(opts.dataDir || process.env.DATA_DIR || path.join(codeDir, 'data'));
+  const _fb = (function () {
+    const m = String(codeDir).match(/^(.*?\/domains\/[^\/]+)\//);
+    const a = m ? path.join(m[1], 'ops-data') : path.join(codeDir, 'data');
+    const b = path.join(codeDir, 'data');
+    try { return require('fs').existsSync(path.join(a, 'app.db')) ? a : b; } catch (e) { return b; }
+  })();
+  const dataDir = realDir(opts.dataDir || process.env.DATA_DIR || _fb);
   const dbFile = path.join(dataDir, 'app.db');
   const out = { codeEnv: envOfCode(codeDir), dataEnv: envOfPath(dataDir), dataDir, dbFile, appEnv: String(process.env.APP_ENV || '').trim().toLowerCase(), drill: false, ok: false, problems: [] };
   const drill = out.dataEnv === 'drill'; out.drill = drill;
@@ -142,6 +148,10 @@ function assertBoot(dataDir, codeDir) {
   }
   if (!r.ok) {
     const msg = 'ENV GUARD: تم منع التشغيل.\n  ' + r.problems.join('\n  ') + '\n  بيانات: ' + r.dataDir + '\n  ختم: ' + (r.stamp || '-');
+    try {
+      require('fs').appendFileSync('/home/u203575446/private-backups-diziel/envguard-blocked.log',
+        new Date().toISOString() + ' BLOCKED pid=' + process.pid + ' problems=' + r.problems.join(' | ').slice(0, 300) + '\n');
+    } catch (_) {}
     const err = new Error(msg);
     err.envGuard = r;
     throw err;

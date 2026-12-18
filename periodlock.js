@@ -71,6 +71,11 @@ function lock(u, month, note) {
   if (!/^\d{4}-\d{2}$/.test(String(month || ''))) { const e = new Error('اكتب الشهر بصيغة YYYY-MM'); e.status = 400; e.userMessage = e.message; throw e; }
   const p = pendingIn(month); const n = (p.ledger || 0) + (p.expenses || 0);
   if (n) { const e = new Error('لا يمكن إقفال هذا الشهر وفيه ' + n + ' حركة لا تزال بانتظار الاعتماد (' + p.ledger + ' قيد · ' + p.expenses + ' مصروف) — اعتمدها أو ارفضها الأول.'); e.status = 400; e.userMessage = e.message; throw e; }
+  // 2026-12-18 (قرار محمد: «الإقفال الشهري يشترط مطابقة بنكية»): لا إقفال قبل أن يكون لكل حساب بنكي شغّال
+  // كشف يغطي الشهر وكل سطوره مطابقة أو متجاهلة. القاعدة في bankrecon.js.
+  let _rp = [];
+  try { _rp = require('./bank').reconProblems(month); } catch (e) { _rp = []; }
+  if (_rp.length) { const e = new Error('لا يمكن إقفال هذا الشهر قبل المطابقة البنكية: ' + _rp.map((x) => x.msg).join(' · ')); e.status = 400; e.userMessage = e.message; throw e; }
   D.db.prepare('INSERT INTO period_locks(month,locked_by,locked_at,note) VALUES(?,?,?,?) ON CONFLICT(month) DO UPDATE SET locked_by=excluded.locked_by, locked_at=excluded.locked_at, note=excluded.note').run(month, u.username, D.now(), String(note || '').slice(0, 300));
   D.audit(u.username, 'period_lock', 'period_locks', month, { note: String(note || '').slice(0, 300) });
   D.bump(); return months();

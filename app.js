@@ -6376,7 +6376,7 @@ async function pageTrialBalance(main) {
 // أسعار النقل الدولي: رفع شيت Excel أو CSV (أو لصق من Excel)، معاينة، وبعدين حفظ. الأسعار دي بتظهر للزوار في صفحات النقل الدولي
 async function pageIntlPrices(main) {
   const cur = await api('intl-prices'); let preview = null;
-  const COLS = [['from', 'من'], ['country', 'الدولة'], ['to', 'إلى'], ['truck', 'نوع التريلا'], ['price', 'السعر'], ['currency', 'العملة'], ['note', 'ملاحظات']];
+  const COLS = [['from', 'من'], ['country', 'الدولة'], ['to', 'إلى'], ['truck', 'نوع الشاحنة'], ['price', 'السعر'], ['currency', 'العملة'], ['note', 'ملاحظات']];
   const table = (rows) => h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, COLS.map(([, l]) => h('th', {}, l)))), h('tbody', {}, rows.map(r => h('tr', { style: 'cursor:default' }, COLS.map(([k]) => h('td', { class: k === 'price' ? 'num' : '' }, k === 'price' ? fmtNum(r[k], 2) : r[k] || '')))))));
   const file = h('input', { type: 'file', accept: '.xlsx,.csv,text/csv', 'aria-label': 'ملف الأسعار' }); const paste = h('textarea', { rows: 4, placeholder: 'أو انسخ الجدول من Excel والصقه هنا (بالعناوين أو من غيرها)' });
   const box = h('div', {}); const err = h('div', { class: 'err' });
@@ -6389,8 +6389,8 @@ async function pageIntlPrices(main) {
     preview.rows.length ? table(preview.rows) : null, h('div', { class: 'actions', style: 'justify-content:flex-start' }, preview.rows.length ? h('button', { class: 'btn gold', onclick: save }, `احفظ الأسعار دي (${preview.rows.length} سطر) مكان القديمة`) : null, h('button', { class: 'btn ghost', onclick: () => { preview = null; draw(); } }, 'إلغاء'))) : '');
   const countries = [...new Set(cur.rows.map(r => r.country))];
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'أسعار النقل الدولي'), h('span', { class: 'sp' }), h('a', { class: 'btn ghost', href: '/international', target: '_blank', rel: 'noopener' }, 'افتح صفحة الموقع')),
-    h('p', { class: 'muted', style: 'margin-top:-4px' }, 'الأسعار دي بتظهر للزوار في صفحات النقل الدولي: يختار الدولة ومدينة التحميل والتسليم ونوع التريلا، يشوف السعر ويحجز، والحجز بيوصلكم عميل محتمل جديد في المبيعات.'),
-    h('div', { class: 'panel' }, h('h4', {}, 'رفع شيت الأسعار'), h('p', { class: 'muted', style: 'margin:0 0 8px' }, 'الأعمدة: من، الدولة، إلى، نوع التريلا، السعر، العملة، ملاحظات. الشيت الجديد بيحل مكان القديم كله.'),
+    h('p', { class: 'muted', style: 'margin-top:-4px' }, 'الأسعار دي بتظهر للزوار في صفحات النقل الدولي: يختار الدولة ومدينة التحميل والتسليم ونوع الشاحنة، يشوف السعر ويحجز، والحجز بيوصلكم عميل محتمل جديد في المبيعات.'),
+    h('div', { class: 'panel' }, h('h4', {}, 'رفع شيت الأسعار'), h('p', { class: 'muted', style: 'margin:0 0 8px' }, 'الأعمدة: من، الدولة، إلى، نوع الشاحنة، السعر، العملة، ملاحظات. الشيت الجديد بيحل مكان القديم كله.'),
       h('div', { class: 'actions', style: 'justify-content:flex-start;flex-wrap:wrap' }, file, h('a', { class: 'btn ghost', href: '/api/intl-prices/template.xlsx' }, 'نزّل نموذج الشيت (Excel)'), cur.rows.length ? h('a', { class: 'btn ghost', href: '/api/intl-prices/current.xlsx' }, 'نزّل الأسعار الحالية (Excel)') : null), paste, err, h('div', { class: 'actions', style: 'justify-content:flex-start' }, h('button', { class: 'btn', onclick: read }, 'اقرأ الشيت وورّيني'))), box,
     h('div', { class: 'panel' }, h('h4', {}, cur.rows.length ? `الأسعار الحالية: ${cur.rows.length} سطر · ${countries.join('، ')}` : 'لسه مفيش أسعار مرفوعة'), cur.updated_at ? h('p', { class: 'muted', style: 'margin:0 0 8px' }, `آخر تحديث: ${fmtDate(cur.updated_at)}`) : null, cur.rows.length ? table(cur.rows) : h('p', { class: 'muted' }, 'لحد ما ترفع شيت، صفحات النقل الدولي بتقول إن الأسعار هتنزل قريب.')));
 }
@@ -8210,7 +8210,7 @@ function portalOrder(code) {
   portalShell('order', h('div', {}, back, cancelBox),
     h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 4px' }, tripTitle(req)),
       h('div', { class: 'muted' }, [`طلب ${req.code}`, fmtDate(req.date), req.state].filter(Boolean).join(' • ')),
-      h('div', { class: 'info' }, row('التوقيت', (req.pickup_mode === 'حجز ميعاد' || req.pickup_mode === 'scheduled') && req.pickup_at ? fmtCairo(req.pickup_at) : 'فورًا'), row('نوع النقل', req.truck_type), row('وصف العربية', req.truck_desc), req.temp_req ? row('درجة الحرارة المطلوبة', req.temp_req) : null, req.trailer_len ? row('طول المقطورة', req.trailer_len + ' م') : null, row('إحداثيات التحميل', req.from_lat != null ? `خط العرض ${req.from_lat} • خط الطول ${req.from_lng}` : null), row('إحداثيات التسليم', req.to_lat != null ? `خط العرض ${req.to_lat} • خط الطول ${req.to_lng}` : null), row('الدولة', req.country), row('المنفذ الجمركي', req.customs_port), row('وحدة الحساب', req.calc ? (req.calc.terms || req.calc.unit || (typeof req.calc === 'string' ? req.calc : '')) : null), row('البضاعة', req.cargo), row('الحمولة الكلية', req.tons != null ? fmtNum(req.tons) + ' طن' : null), row('أقصى حمولة للشاحنة', req.max_load != null ? fmtNum(req.max_load) + ' طن' : null), row('عدد العربيات المطلوبة', need || null), row('المشروع', req.project), 'price' in req && req.price != null ? row('السعر للشاحنة', pMoney(req.price, req.currency)) : null, (function () { var y = req.pay || null, b = []; if (y) { if (y.method) b.push(y.method); if (y.terms) b.push(y.terms); if (y.advance_pct != null) b.push('مقدم ' + y.advance_pct + '%'); } return row('طريقة السداد', b.length ? b.join(' • ') : 'مش محددة'); })()   /* PH-PAYLINE */)),
+      h('div', { class: 'info' }, row('التوقيت', (req.pickup_mode === 'حجز ميعاد' || req.pickup_mode === 'scheduled') && req.pickup_at ? fmtCairo(req.pickup_at) : 'فورًا'), row('نوع النقل', req.truck_type), row('وصف العربية', req.truck_desc), req.temp_req ? row('درجة الحرارة المطلوبة', req.temp_req) : null, req.trailer_len ? row('طول المقطورة', req.trailer_len + ' م') : null, row('إحداثيات التحميل', req.from_lat != null ? `خط العرض ${req.from_lat} • خط الطول ${req.from_lng}` : null), row('إحداثيات التسليم', req.to_lat != null ? `خط العرض ${req.to_lat} • خط الطول ${req.to_lng}` : null), row('الدولة', req.country), row('المنفذ الجمركي', req.customs_port), row('وحدة الحساب', req.calc ? (req.calc.terms || req.calc.unit || (typeof req.calc === 'string' ? req.calc : '')) : null), row('البضاعة', req.cargo), row('الحمولة الكلية', req.tons != null ? fmtNum(req.tons) + ' طن' : null), row('أقصى حمولة للشاحنة', req.max_load != null ? fmtNum(req.max_load) + ' طن' : null), row('عدد الشاحنات المطلوبة', need || null), row('المشروع', req.project), 'price' in req && req.price != null ? row('السعر للشاحنة', pMoney(req.price, req.currency)) : null, (function () { var y = req.pay || null, b = []; if (y) { if (y.method) b.push(y.method); if (y.terms) b.push(y.terms); if (y.advance_pct != null) b.push('مقدم ' + y.advance_pct + '%'); } return row('طريقة السداد', b.length ? b.join(' • ') : 'مش محددة'); })()   /* PH-PAYLINE */)),
     h('div', { class: 'cards' },
       h('div', { class: 'card' + (assigned < need ? ' warn' : '') }, h('div', { class: 'n' }, `${assigned} من ${need || assigned}`), h('div', { class: 'l' }, 'عربيات متعيّنة')),
       h('div', { class: 'card' + (nWait ? ' warn' : '') }, h('div', { class: 'n' }, String(nWait)), h('div', { class: 'l' }, 'مستنية موافقتك')),
@@ -8440,7 +8440,7 @@ async function contractForm(kind) {
   const termsText = h('textarea', { rows: 3, placeholder: 'أي بنود إضافية تحب تضيفها (اختياري)' });
   const termsTextBlock = h('div', { class: 'field full' }, h('label', {}, 'بنود إضافية من عندك'), termsText);
   const fields = isOpen
-    ? [row('trucks_count', 'عدد العربيات المطلوبة *', 'مثال: 3', 'numeric'), row('truck_type', 'نوع العربيات *', 'مثال: تريلا ستارة / جامبو'), row('from_place', 'مسار التحميل المتكرر *', 'مثال: مخزن اكتوبر', null, true), row('to_place', 'مسار التسليم المتكرر *', 'مثال: ميناء الاسكندرية', null, true), row('cargo', 'نوع البضاعة', 'مثال: بضائع عامة')]
+    ? [row('trucks_count', 'عدد الشاحنات المطلوبة *', 'مثال: 3', 'numeric'), row('truck_type', 'نوع الشاحنات *', 'مثال: تريلا ستارة / جامبو'), row('from_place', 'مسار التحميل المتكرر *', 'مثال: مخزن اكتوبر', null, true), row('to_place', 'مسار التسليم المتكرر *', 'مثال: ميناء الاسكندرية', null, true), row('cargo', 'نوع البضاعة', 'مثال: بضائع عامة')]
     : [row('company', 'الشركة / الجهة *', 'اسم الشركة اللي بتتعامل معاها'), row('from_place', 'المسار — من *', 'مثال: القاهرة', null, true), row('to_place', 'المسار — إلى *', 'مثال: جدة', null, true)];
   const notesRow = row('notes', 'ملاحظات (معدل النقلات، مواعيد…)', 'اختياري');
   const body = h('div', {}, h('p', { class: 'muted', style: 'margin:0 0 10px' }, isOpen ? 'الطلبات المتعددة بتتسجل «بانتظار تسعير»، والعمليات بتسعّرها وبعدها تقدر تطلب نقلة بضغطة من غير ما تعيد البيانات.' : 'طلب العرض بيتبعت للعمليات تسعّره وترد عليك — مش فورم نقل كامل.'), h('div', { class: 'grid' }, fields), qtyBlock, vehBlock, durBlock, payBlock, termsBlock, termsTextBlock, notesRow, err);
@@ -11662,7 +11662,7 @@ async function siteHome() {
   // باند 3 صور حقيقية مرخصة بمكانها (بدون ph_eg_ring)
   const PHOTOS3 = [
     ['/img/photos/eg/01.jpg', 'طريق الغردقة – سفاجا', 'قاطرة مرسيدس 3838 + قلاب', 'CC BY-SA 3.0 · Dirgela'],
-    ['/img/photos/ph_eg_actros.jpg', 'ميناء الإسكندرية', 'حاوية CMA CGM على تريلا', 'أرشيف ميداني — مصر'],
+    ['/img/photos/ph_eg_actros.jpg', 'ميناء الإسكندرية', 'حاوية على شاحنة', 'أرشيف ميداني — مصر'],
     ['/img/photos/eg/04.jpg', 'جبال سيناء', 'تانكر مياه أمام جبال سيناء (2025)', 'CC BY 4.0 · MENA Water Review']
   ];
   const photosGrid = h('div', { class: 'dz-photos3-grid' }, PHOTOS3.map(([src, loc, desc, cr]) =>
@@ -13521,7 +13521,7 @@ async function pageContracts(main) {
       [['العميل', r.party_name || r.party_code], ['نوع العقد', CTR_KIND[r.kind] || r.kind],
         ['المسار', (r.from_place || '') + ' ← ' + (r.to_place || '')],
         ['عدد العربيات', r.trucks_count ? r.trucks_count + ' عربية' : ''],
-        ['نوع العربيات', r.truck_type],
+        ['نوع الشاحنات', r.truck_type],
         ['الكمية', r.qty_value ? (fmtNum(r.qty_value) + ' ' + (r.qty_unit || '')) : r.quantities],
         ['المدة', r.start_date ? (fmtDate(r.start_date) + ' — ' + fmtDate(r.end_date)) : r.duration],
         ['البضاعة', r.cargo],

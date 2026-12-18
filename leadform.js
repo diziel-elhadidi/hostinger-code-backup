@@ -31,8 +31,9 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, ip }) {
       D.bump();
     } else {
       const ls = D.getSettings().lists || {}; const src = (ls.lead_sources || M.DEFAULT_LISTS.lead_sources || []).includes(SRC) ? SRC : 'الموقع';
-      const adm = D.db.prepare("SELECT employee FROM users WHERE active=1 AND role='admin' AND employee IS NOT NULL ORDER BY id LIMIT 1").get();   // الطلب الجديد بيتسجّل على الأدمن، والإشعار للأدمن بس
-      const code = D.insert('leads', { name, contact: name, phone, stage: 'جديدة', source: src, sales_emp: adm ? adm.employee : null, tag: (ls.lead_tags || []).includes(TAG) ? TAG : null, notes: body }, 'نموذج طلب عرض السعر');
+      // أمر محمد ١٨ ديسمبر: صاحب الليد بيتحدد من فلاج المبيعات — مقفول = الأدمن زي دلوقتي، مفتوح = المبيعات.
+      const own = require('./salesflag').leadOwner();
+      const code = D.insert('leads', { name, contact: name, phone, stage: 'جديدة', source: src, sales_emp: own, tag: (ls.lead_tags || []).includes(TAG) ? TAG : null, notes: body }, 'نموذج طلب عرض السعر');
       ref = ['leads', code];
     }
   });

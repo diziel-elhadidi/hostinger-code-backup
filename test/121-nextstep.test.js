@@ -37,7 +37,8 @@ ok('no "مفيش" in bar texts', !/text: `[^`]*مفيش/.test(joined));
 ok('uses dzCount for every count in the bar', (src.match(/dzCount\(/g) || []).length >= 6);
 
 // ---- التلات شاشات ----
-ok('approvals: bar is first in the render call', /main\.replaceChildren\(roBlock, _nextAppr, h\('div', \{ class: 'head' \}, h\('h2', \{\}, 'الموافقات'\)/.test(src));
+// الشريط لازم يبقى **أول** عنصر في رندر الموافقات (revBlock/roBlock اللي اتضافوا بعد كده ييجوا بعده)
+ok('approvals: bar is first in the render call', /main\.replaceChildren\(_nextAppr,[^;]*h\('div', \{ class: 'head' \}, h\('h2', \{\}, 'الموافقات'\)/.test(src));
 const boardPos = src.indexOf("await pageBoard(main, 'operations')"), opsPrepend = src.indexOf('if (_bar) main.prepend(_bar)');
 ok('operations: bar prepended after the board renders', boardPos > 0 && opsPrepend > boardPos);
 const planCalc = src.indexOf('_planBar = _noOwner.length'), planBuild = src.indexOf('await pageDevPlan(main, d)'), planPrepend = src.indexOf('if (_planBar) main.prepend(_planBar)');
