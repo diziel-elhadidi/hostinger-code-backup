@@ -53,9 +53,9 @@
     var state = { items: [], platforms: [] };
 
     function codeHelp(it) {
-      if (it.platform === 'whatsapp') return h('div', { class: 'sc-code' }, 'واتساب بيتوثّق يدويًا من موظف ديزل. كود التحقق بتاعك: ', h('code', {}, it.code), ' ابعته لنا من نفس رقم الواتساب اللي سجّلته وهنوثّقه.');
-      if (it.platform === 'website') return h('div', { class: 'sc-code' }, 'حط السطر ده جوه <head> في الصفحة الرئيسية: ', h('code', {}, '<meta name="diziel-site-verification" content="' + it.code + '">'), ' أو اعمل ملف /.well-known/diziel-verify.txt جواه الكود ', h('code', {}, it.code), ' بس.');
-      return h('div', { class: 'sc-code' }, 'اكتب الكود ده في وصف/بيو الصفحة (ينفع تمسحه بعد التوثيق): ', h('code', {}, it.code));
+      if (it.platform === 'whatsapp') return h('div', { class: 'sc-code' }, 'واتساب بيتوثّق يدويًا من موظف ديزل. كود التحقق بتاعك: ', h('code', {}, it.code), ' أرسله لنا من نفس رقم الواتساب الذي سجّلته وسنوثّقه.');
+      if (it.platform === 'website') return h('div', { class: 'sc-code' }, 'ضع هذا السطر داخل <head> في الصفحة الرئيسية: ', h('code', {}, '<meta name="diziel-site-verification" content="' + it.code + '">'), ' أو اعمل ملف /.well-known/diziel-verify.txt جواه الكود ', h('code', {}, it.code), ' بس.');
+      return h('div', { class: 'sc-code' }, 'اكتب هذا الكود في وصف/بيو الصفحة (يمكنك مسحه بعد التوثيق): ', h('code', {}, it.code));
     }
     function rowFor(p) {
       var it = state.items.filter(function (x) { return x.platform === p.platform; })[0];
@@ -91,7 +91,7 @@
     }
     function draw() {
       box.replaceChildren(h('h4', {}, 'صفحاتي على السوشيال'),
-        h('p', { class: 'sc-note' }, 'ضيف روابط صفحاتك ووثّقها. اللينكات الموثّقة بس هي اللي بتظهر للناس بعلامة «موثّق». غير الموثّق بيفضل ظاهر لك انت بس.'),
+        h('p', { class: 'sc-note' }, 'أضف روابط صفحاتك ووثّقها. اللينكات الموثّقة فقط هي التي تظهر للناس بعلامة «موثّق». وغير الموثّق يبقى ظاهرًا لك أنت فقط.'),
         state.platforms.map(rowFor));
     }
     async function load() {
@@ -124,7 +124,7 @@
             it.status === 'verified'
               ? h('button', { class: 'btn ghost sm', type: 'button', onclick: async function () { try { await api('social/admin/' + it.id + '/unverify', { method: 'POST' }); load(); } catch (e) { say(errMsg(e), true); } } }, 'إلغاء التوثيق')
               : h('button', { class: 'btn gold sm', type: 'button', onclick: async function () { if (typeof askConfirm === 'function' && !await askConfirm('أكدت بنفسك إن الكود موجود في الصفحة؟')) return; try { await api('social/admin/' + it.id + '/verify', { method: 'POST' }); load(); } catch (e) { say(errMsg(e), true); } } }, 'وثّق يدويًا'));
-        }) : h('div', { class: 'muted' }, 'مفيش لينكات.')));
+        }) : h('div', { class: 'muted' }, 'لا لينكات.')));
     }
     load();
     /* تحديث تلقائي للقايمة: أي تغيير من المستخدمين يظهر للموظف من غير ريفريش */

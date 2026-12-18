@@ -1,11 +1,11 @@
 'use strict';
 // وكيل ديزل: شريك محلي بيستقطب سائقين وملاك سيارات للتسجيل على ديزل ويتابع تشغيلهم، وله عمولة.
 //   مصادر ربح الوكيل (من دراسة نموذج الوكيل): عمولة تسجيل ثابتة لكل سائق أو مالك يتسجّل ويتفعّل (يشتغل أول نقلة)،
-//   ونسبة من قيمة النقلات اللي بتنفذها السيارات والسائقين المسجلين عن طريقه. (عمولة إدارة سيارات الغير بين الوكيل والمالك مباشرة، مش من ديزل)
+//   ونسبة من قيمة النقلات التي تنفذها السيارات والسائقون المسجلون عن طريقه. (عمولة إدارة سيارات الغير بين الوكيل والمالك مباشرة، لا من ديزل)
 //   /api/agent/home               للوكيل نفسه (role = agent): أرقامه وسائقينه وموردينه ونقلاتهم وعمولته ومدفوعاته
 //   /api/agents ...               للإدارة: قائمة الوكلاء، التفاصيل، تعديل النسب والحالة، ربط سائق/مورد بوكيل، وتسجيل المدفوع للوكيل
 const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const EX = require('./extras');
-const AP = { isApproved: (r) => require('./approve').isApproved(r) };   // متأخر: approve بيحمّل onboard اللي بيحمّل الملف ده
+const AP = { isApproved: (r) => require('./approve').isApproved(r) };   // متأخر: approve يحمّل onboard الذي يحمّل هذا الملف
 
 const ROLE = 'agent';
 const ST = { on: 'نشط', off: 'موقوف' };
@@ -20,7 +20,7 @@ const pctOk = (v, bad) => { const n = +v; if (!Number.isFinite(n) || n < 0 || n 
 
 const byCode = (code) => D.db.prepare('SELECT * FROM agents WHERE code=?').get(String(code || ''));
 const activeAgent = (code) => { const a = byCode(code); return a && a.status === ST.on ? a : null; };
-// الوكيل بتاع الحساب: بالدور (role=agent) أو بالهوية (طرف ليه سجل وكيل) — نفس المصدر، مفيش ربط يدوي
+// الوكيل الخاص بالحساب: بالدور (role=agent) أو بالهوية (طرف له سجل وكيل) — نفس المصدر، لا ربط يدوي
 function agentOfUser(u) {
   try {
     if (u.role === ROLE) { const x = byCode(u.party); if (x) return x; }
@@ -50,13 +50,13 @@ function createFromSignup(s, user, b, admin, bad) {
 // حساب العمولة أصلاً. الناقص (زي ما الشيت بيقول) مش كود، لقطة شاشة أو تتبّع تحقق على نظام حي بس.
 const done = (o) => AP.isApproved(o) && K.FIN_OP.has(o.status) && (+o._pod > 0);   // نقلة اتسلّمت ومعتمدة وعليها إثبات تسليم مرفوع (p54h37: العمولة بإثبات التسليم فقط)
 function stats(c, a) {
-  // 2026-12-15: العلاقة من جداول الربط (كود بكود) — مش من العمود النصي
+  // 2026-12-15: العلاقة من جداول الربط (كود بكود) — لا من العمود النصي
   const _Lk = require('./links'); const _dset = _Lk.agentDriverSet(a.code), _pset = _Lk.agentPartySet(a.code);
   const drivers = c.R.drivers.filter(x => _dset.has(String(x.code))), parties = c.R.parties.filter(x => _pset.has(String(x.code)) && SUP_TYPES.includes(x.type));
   const dset = new Set(drivers.map(x => x.code)), pset = new Set(parties.map(x => x.code)); const pct = +a.trip_pct || 0, fee = +a.reg_fee || 0;
   const ops = c.R.operations.filter(o => !K.TEST_FLAG(o) && done(o) && (dset.has(o.driver) || pset.has(o.supplier))).sort((x, y) => (y.delivery_date || y.start_date || '').localeCompare(x.delivery_date || x.start_date || '') || y.id - x.id);
   const trips = ops.map(o => { const egp = o.s_cur === M.BASE_CUR && o.supplier_price != null; const value = egp ? r2(o.supplier_price) : null;
-    return { code: o.code, date: o.delivery_date || o.start_date || '', from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', driver: o.driver, driver_name: o.driver_name || '', supplier: o.supplier, supplier_name: o.supplier_name || '', by: dset.has(o.driver) ? 'driver' : 'supplier', value, commission: value == null ? null : r2(value * pct / 100), note: egp ? '' : o.supplier_price == null ? 'لسه من غير سعر' : 'بعملة غير الجنيه' }; });
+    return { code: o.code, date: o.delivery_date || o.start_date || '', from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', driver: o.driver, driver_name: o.driver_name || '', supplier: o.supplier, supplier_name: o.supplier_name || '', by: dset.has(o.driver) ? 'driver' : 'supplier', value, commission: value == null ? null : r2(value * pct / 100), note: egp ? '' : o.supplier_price == null ? 'لا يزال بدون سعر' : 'بعملة غير الجنيه' }; });
   const worked = new Set(); for (const o of ops) { if (dset.has(o.driver)) worked.add('d|' + o.driver); if (pset.has(o.supplier)) worked.add('p|' + o.supplier); }
   const count = (k, code) => ops.filter(o => (k === 'd' ? o.driver : o.supplier) === code).length;
   const recruits = drivers.map(x => ({ kind: 'سائق', entity: 'drivers', code: x.code, name: x.name, phone: x.phone || '', approval: x.approval || 'معتمد', trips: count('d', x.code), active: worked.has('d|' + x.code), since: x.join_date || '' }))
@@ -81,7 +81,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   // ---- الوكيل نفسه ----
   if (p[0] === 'agent') {
     const a = agentOfUser(u); if (!a) throw forbid('هذه الصفحة لحسابات الوكلاء فقط — حسابك مربوط بطرف مورد/مالك. لو أنت وكيل فعلاً كلّم الدعم يربطوا سجل الوكيل بحسابك.');
-    // 2026-12-15 (عطل حقيقي): كان الشرط u.role === 'agent' بس — فأي وكيل حسابُه طرف «مورد» كان بياخد 403 على كل مسارات الوكيل.
+    // 2026-12-15 (عطل حقيقي): كان الشرط u.role === 'agent' فقط — فأي وكيل حسابُه طرف «مورد» كان يأخذ 403 على كل مسارات الوكيل.
     if (p[1] === 'home' && method === 'GET') {
       const c = K.computeAll(); const x = stats(c, a);
       const invites = D.db.prepare('SELECT di.*, d.name AS driver_name, d.phone AS driver_phone FROM driver_invites di LEFT JOIN drivers d ON d.code=di.driver WHERE di.agent=? ORDER BY di.id DESC LIMIT 30').all(a.code);
@@ -94,7 +94,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         const f = L.dzFlatLike(q);
         out.drivers = D.db.prepare(`SELECT code, name, phone FROM drivers WHERE 1=1${D.noTest('drivers')} AND agent=? AND (${L.SQ('code')} LIKE ? OR ${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY code LIMIT 50`).all(a.code, f, f, f);
         out.parties = D.db.prepare(`SELECT code, name, type, phone FROM parties WHERE 1=1${D.noTest('parties')} AND agent=? AND (${L.SQ('code')} LIKE ? OR ${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY code LIMIT 50`).all(a.code, f, f, f);
-        // 2026-12-15 (قرار محمد): بحث عربيات الوكيل على اتحاد الجدولين، مش truck_agents لوحده
+        // 2026-12-15 (قرار محمد): بحث مركبات الوكيل على اتحاد الجدولين، لا truck_agents وحده
         out.trucks = L.managedTrucksOf(a.code).map((tk) => { const t = D.getRow('trucks', tk) || {}; return { truck: tk, status: 'active', head_plate: t.head_plate || '', type: t.type || '' }; })
           .filter((r) => [r.truck, r.head_plate, r.type].some((x) => L.dzFlatLike(x).indexOf(f) !== -1)).slice(0, 50);
         out.signups = D.db.prepare(`SELECT id, kind, name, phone, status FROM signups WHERE 1=1${D.noTest('signups')} AND agent=? AND (${L.SQ('name')} LIKE ? OR ${L.SQ('phone')} LIKE ?) ORDER BY id DESC LIMIT 50`).all(a.code, f, f);
@@ -203,8 +203,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   }
   const a = byCode(p[1]); if (!a) throw nf('الوكيل غير موجود');
   if (method === 'GET' && !p[2]) {
-    // قرار محمد (2026-12-08 01:02): الشركة تشوف كل عربية تابعة لأي وكيل وحالتها — عرض للقراءة بس، مفيش تغيير من هنا
-    // 2026-12-15 (قرار محمد): كارت الوكيل بيوري كل عربياته — اتحاد الجدولين، مش truck_agents لوحده
+    // قرار محمد (2026-12-08 01:02): الشركة ترى كل مركبة تابعة لأي وكيل وحالتها — عرض للقراءة فقط، لا تغيير من هنا
+    // 2026-12-15 (قرار محمد): كارت الوكيل يعرض كل مركباته — اتحاد الجدولين، لا truck_agents وحده
     const trucksOf = () => {
       const out = []; const seen = new Set();
       for (const r of D.db.prepare("SELECT ta.truck, ta.party, ta.status, ta.created_at, ta.decided_at, t.head_plate, t.type, t.status AS truck_status, t.approval, p.name AS party_name FROM truck_agents ta LEFT JOIN trucks t ON t.code=ta.truck LEFT JOIN parties p ON p.code=ta.party WHERE ta.agent=? ORDER BY ta.id DESC").all(a.code)) { seen.add(String(r.truck)); out.push(r); }

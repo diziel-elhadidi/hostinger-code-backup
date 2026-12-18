@@ -1,14 +1,14 @@
 'use strict';
-// الإحالة — كل حساب عنده كود خاص بيه، والكود اللي جاب الحساب بيتحفظ على الحساب نفسه (users.ref_code + users.referrer_user)،
-// مش في سجل منفصل ممكن يضيع. المكافأة بتتسجل على **كل رحلة مقفولة** للمُحال — مش أول رحلة بس (قرار محمد 2026-12-11، رسالة 94308912)،
-// ومكافأة واحدة على النقلة مهما كان عدد المُحيلين (التفرّد على رقم النقلة). القيمة من الإعدادات مش من الشات.
-// قرار محمد 2026-12-11 (94196502): النظام شغال دلوقتي، وبيتشال بعد أول عميل حقيقي. البند مسجّل بكود DEC-REF-TEMP في سجل القرارات.
+// الإحالة — كل حساب عنده كود خاص به، والكود الذي جاء بالحساب يُحفظ على الحساب نفسه (users.ref_code + users.referrer_user)،
+// لا في سجل منفصل يمكن أن يضيع. المكافأة تُسجل على **كل رحلة مقفولة** للمُحال — لا أول رحلة فقط (قرار محمد 2026-12-11، رسالة 94308912)،
+// ومكافأة واحدة على النقلة مهما كان عدد المُحيلين (التفرّد على رقم النقلة). القيمة من الإعدادات لا من الشات.
+// قرار محمد 2026-12-11 (94196502): النظام شغال الآن، ويُزال بعد أول عميل حقيقي. البند مسجّل بكود DEC-REF-TEMP في سجل القرارات.
 const crypto = require('node:crypto');
 const D = require('./db');
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // من غير أحرف متشابهة
 const PREFIX = { client: 'CLI', driver: 'DRV', supplier: 'SUP', agent: 'AGT' };
-const GENERIC = 'الكود غير صحيح. اتأكد منه مع اللي جابه، أو سيبه فاضي.';
+const GENERIC = 'الكود غير صحيح. تأكد منه مع من أحضره، أو اتركه فارغًا.';
 const DEC_CODE = 'DEC-REF-TEMP';
 const DEC_MSG = '94196502';
 const SWEEP_EVERY_MS = 30 * 60 * 1000;
@@ -16,7 +16,7 @@ const SWEEP_EVERY_MS = 30 * 60 * 1000;
 const norm = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const rand = () => { const b = crypto.randomBytes(6); let o = ''; for (let i = 0; i < 6; i++) o += ALPHABET[b[i] % 32]; return o; };
 const has = (tb, c) => { try { return D.db.prepare(`PRAGMA table_info(${tb})`).all().some((x) => x.name === c); } catch (e) { return false; } };
-// حساب تيست؟ (أرقام التجربة 0100000xxx، أو طرف/سواق متعلّم، أو تسجيل is_test) — عشان التقرير ما يخلطش أرقام تجربة بأرقام حقيقية
+// حساب تيست؟ (أرقام التجربة 0100000xxx، أو طرف/سائق متعلّم، أو تسجيل is_test) — حتى لا يخلط التقرير أرقام تجربة بأرقام حقيقية
 const isTestPhone = (v) => /^0100000/.test(String(v || ''));
 function isTestAccount(u) {
   try {
@@ -44,7 +44,7 @@ function ensure() {
 }
 
 // ---------- جدول المكافآت: صف لكل رحلة مقفولة ----------
-// 2026-12-11: القاعدة اتغيّرت من «أول رحلة» لـ«كل رحلة مقفولة»، فالتفرّد بقى على النقلة (trip) مش على الحساب.
+// 2026-12-11: القاعدة تغيّرت من «أول رحلة» إلى «كل رحلة مقفولة»، فالتفرّد صار على النقلة (trip) لا على الحساب.
 // الجدول القديم كان فيه referred_user UNIQUE — بنعيد بناءه مرة واحدة مع الحفاظ على الصفوف.
 const REWARDS_DDL = `CREATE TABLE IF NOT EXISTS rewards (id INTEGER PRIMARY KEY AUTOINCREMENT, referrer_user INTEGER NOT NULL, referrer_name TEXT, code TEXT, referred_user INTEGER NOT NULL, referred_kind TEXT, referred_code TEXT, trip TEXT, amount REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'eligible', note TEXT, created_at TEXT, decided_at TEXT, decided_by TEXT, is_test INTEGER NOT NULL DEFAULT 0)`;
 function ensureRewards() {
@@ -105,7 +105,7 @@ function backfill() {
 }
 
 // ---------- ربط الكود بالحساب وقت التسجيل ----------
-// بيرمي خطأ 400 لو الكود مش موجود أو مش من نوع التسجيل ده — والحساب ما بيتعملش لأن النداء جوه نفس المعاملة.
+// يرمي خطأ 400 لو الكود غير موجود أو ليس من نوع التسجيل هذا — والحساب لا يُعمل لأن النداء داخل نفس المعاملة.
 function attach(uid, o) {
   const bad = (o && o.bad) || ((m) => { const e = new Error(m); e.status = 400; return e; });
   const raw = String((o && o.code) || '').trim();
@@ -114,7 +114,7 @@ function attach(uid, o) {
   if (c.length < 4) throw bad(GENERIC);
   const owner = D.db.prepare('SELECT id, username, name FROM users WHERE my_code=?').get(c);
   if (owner) {
-    if (+owner.id === +uid) throw bad('مش ممكن تحيل نفسك.');
+    if (+owner.id === +uid) throw bad('لا يمكنك إحالة نفسك.');
     D.db.prepare('UPDATE users SET ref_code=?, referrer_user=? WHERE id=?').run(c, owner.id, +uid);
     log('attach', c, +uid, owner.id, { via: 'personal' });
     return { code: c, referrer_user: owner.id, referrer_name: owner.name || owner.username, via: 'personal' };
@@ -137,8 +137,8 @@ function closedOps() {
 }
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const tripDate = (o) => String((o && (o.delivery_date || o.end_date || o.start_date)) || '');
-// كل رحلات المُحال المقفولة مالياً، واللي هو فيها العميل بتيجي الأول (عشان لو نفس النقلة فيها مُحال تاني،
-// المكافأة الواحدة على النقلة تروح لمُحيل العميل — العميل هو اللي بيتكافأ اللي جابه).
+// كل رحلات المُحال المقفولة ماليًا، والتي هو فيها العميل تأتي أولًا (حتى لو نفس النقلة فيها مُحال آخر،
+// المكافأة الواحدة على النقلة تذهب لمُحيل العميل — العميل هو من يُكافأ من أحضره).
 function closedTrips(ops, u) {
   const party = String((u && u.party) || '');
   if (!party) return [];
@@ -148,7 +148,7 @@ function closedTrips(ops, u) {
 }
 function firstTrip(ops, u) { const t = closedTrips(ops, u); return t.length ? t[0].code : null; }
 
-// ---------- تسجيل المكافأة (بيتنادى من المؤقّت الدوري، مش من القراءة) ----------
+// ---------- تسجيل المكافأة (يُنادى من المؤقّت الدوري، لا من القراءة) ----------
 function sweep() {
   const S0 = D.getSettings() || {};
   const v = +S0.reward_referral_value;
@@ -165,7 +165,7 @@ function sweep() {
     const isTest = isTestAccount(u) ? 1 : 0;
     for (const t of ts) {
       trips++;
-      if (!(value > 0)) continue;   // القيمة صفر = مفيش تسجيل (الرقم من الإعدادات، والإدارة بتحطه)
+      if (!(value > 0)) continue;   // القيمة صفر = لا تسجيل (الرقم من الإعدادات، والإدارة تضعه)
       const ins = D.db.prepare("INSERT OR IGNORE INTO rewards(referrer_user,referrer_name,code,referred_user,referred_kind,referred_code,trip,amount,status,created_at,is_test) VALUES(?,?,?,?,?,?,?,?,'eligible',?,?)")
         .run(ref.id, ref.name || ref.username, u.ref_code || null, u.id, kindOf(u), u.party || null, t.code, value, D.now(), isTest);
       if (ins.changes) {
@@ -210,7 +210,7 @@ function myView(uid, origin) {
     closed_trips: accounts.reduce((a, x) => a + x.closed_trips, 0),
     rewards: { value, eligible: r2(money.e), paid: r2(money.p), count: money.n },
     accounts,
-    rule: 'بتاخد ' + value + ' ج.م على كل رحلة مقفولة للعميل اللي جبته — مش أول رحلة بس. ومكافأة واحدة على النقلة مهما كان عدد اللي جابوه.',
+    rule: 'بتاخد ' + value + ' ج.م على كل رحلة مقفولة للعميل الذي أحضرته — لا أول رحلة فقط. ومكافأة واحدة على النقلة مهما كان عدد من أحضروه.',
   };
 }
 
@@ -236,7 +236,7 @@ function report() {
     return { referrer: r.name || r.username, username: r.username, code: r.my_code || myCode(r.id), brought: realBrought, brought_test: testBrought, active, first_trip: tripped, trips: accounts.reduce((a, x) => a + x.closed_trips, 0), eligible_value: money.e, paid_value: money.p, accounts };
   }).sort((a, b) => (b.brought + b.brought_test) - (a.brought + a.brought_test));
   const totals = out.reduce((a, x) => ({ referrers: a.referrers + 1, brought: a.brought + x.brought, brought_test: a.brought_test + x.brought_test, active: a.active + x.active, first_trip: a.first_trip + x.first_trip, trips: a.trips + x.trips, eligible_value: Math.round((a.eligible_value + x.eligible_value) * 100) / 100, paid_value: Math.round((a.paid_value + x.paid_value) * 100) / 100 }), { referrers: 0, brought: 0, brought_test: 0, active: 0, first_trip: 0, trips: 0, eligible_value: 0, paid_value: 0 });
-  return { referrers: out, totals, rule: 'المكافأة بتتسجل على كل رحلة مقفولة للمُحال (مش أول رحلة بس)، ومكافأة واحدة على النقلة. القيمة من إعدادات النظام (settings.reward_referral_value).', removal: removalItem() };
+  return { referrers: out, totals, rule: 'المكافأة تُسجَّل على كل رحلة مقفولة للمُحال (لا أول رحلة فقط)، ومكافأة واحدة على النقلة. القيمة من إعدادات النظام (settings.reward_referral_value).', removal: removalItem() };
 }
 
 // ---------- بند الإزالة (بتاريخ، في سجل القرارات) ----------
@@ -254,7 +254,7 @@ function removalItem() {
   } catch (e) { return { code: DEC_CODE, decided_on: '2026-12-11', msg_no: DEC_MSG, title, error: e.message }; }
 }
 
-// ---------- المؤقّت: التنظيف بيحصل هنا مش وقت القراءة ----------
+// ---------- المؤقّت: التنظيف يحدث هنا لا وقت القراءة ----------
 let timer = null, first = null;
 function start() {
   if (timer) return;

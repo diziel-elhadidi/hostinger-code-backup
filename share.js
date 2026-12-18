@@ -6,8 +6,8 @@
 //   الجمهور مقفول على قاعدة من السيرفر: فيه نقلة → «الأوبريشن + أطراف النقلة»، من غير نقلة → «الأوبريشن بس».
 //   المستخدم يقدر **يضيّق** للأوبريشن بس، وميقدرش يوسّع. أي توسيع قرار سيرفر.
 //   GET /api/share/mine = المؤشر الثابت في التطبيق (جلسة شغالة ولا لأ).
-//   GET /api/share/live (إضافة لازمة عشان الجمهور يبقى له معنى): الأوبريشن يشوف الكل، والطرف يشوف نقلاته بس.
-//   idempotency: ping بيحترم Idempotency-Key (نفس المفتاح = نفس الرد، مفيش لقطة تانية).
+//   GET /api/share/live (إضافة لازمة حتى يكون للجمهور معنى): الأوبريشن يرى الكل، والطرف يرى نقلاته فقط.
+//   idempotency: ping يحترم Idempotency-Key (نفس المفتاح = نفس الرد، لا لقطة أخرى).
 // ============================================================================
 const D = require('./db');
 const db = D.db;
@@ -45,7 +45,7 @@ function nextCode() {
 }
 function ageSec(iso) { const t = Date.parse(iso || ''); return isFinite(t) ? Math.max(0, Math.round((Date.now() - t) / 1000)) : null; }
 
-// الجلسة بتتقفل تلقائيًا لو بطلت تبعت
+// الجلسة تُقفل تلقائيًا إن توقفت عن الإرسال
 function fresh(row) {
   if (!row) return row;
   if (row.status === 'active' && ageSec(row.last_ping_at || row.started_at) > STALE_MS / 1000) {
@@ -68,7 +68,7 @@ function view(s, u) {
     age_seconds: ageSec(s.last_ping_at || s.started_at),
     stopped_at: s.stopped_at || null, stop_reason: s.stop_reason || null,
     mine: !!(u && u.id === s.user_id),
-    // اللي المستخدم يقدر يعمله على الجلسة — عشان التطبيق يعرض فعل حقيقي
+    //     ما يستطيع المستخدم عمله على الجلسة — حتى يعرض التطبيق فعلًا حقيقيًا
     can: { ping: !!(u && u.id === s.user_id) && s.status === 'active', stop: !!(u && u.id === s.user_id) && s.status === 'active', view: !!(u && u.id === s.user_id) || canOps }
   };
 }
@@ -109,15 +109,15 @@ async function route(o) {
 
   // ---------- بدء مشاركة ----------
   if (method === 'POST' && p[1] === 'start') {
-    if (String(u.role || '') === 'portal' || String(u.role || '') === 'applicant') throw forbid('المشاركة الحية لحسابات التشغيل والتطبيقات، مش لحسابات الأطراف.');
+    if (String(u.role || '') === 'portal' || String(u.role || '') === 'applicant') throw forbid('المشاركة الحية لحسابات التشغيل والتطبيقات، لا لحسابات الأطراف.');
     const b = (await readBody(req, 4096)) || {};
     const cur = activeOf(u.id);
-    if (cur) return send(res, 200, Object.assign(view(cur, u), { ok: true, existing: true })), true;   // جلسة شغالة بالفعل: نرجّعها مش نعمل واحدة تانية
+    if (cur) return send(res, 200, Object.assign(view(cur, u), { ok: true, existing: true })), true;   // جلسة شغالة بالفعل: نرجعها لا نعمل واحدة أخرى
     const op = String(b.op || '').trim();
     let row = null;
     if (op) {
       row = D.getRow('operations', op);
-      if (!row) throw bad('النقلة مش موجودة: ' + op);
+      if (!row) throw bad('النقلة غير موجودة: ' + op);
       if (String(u.role || '') === 'driver' && String(row.driver || '') !== String(u.party || '')) throw forbid('مشاركة السواق على نقلاته هو بس.');
       if (String(u.role || '') === 'agent' && String(row.agent || '') !== String(u.party || '')) throw forbid('مشاركة الوكيل على نقلاته هو بس.');
     }
@@ -128,7 +128,7 @@ async function route(o) {
     if (want) {
       if (!['ops', 'ops+parties'].includes(want)) throw bad('الجمهور المسموح: ops أو ops+parties');
       if (want === 'ops') audience = 'ops';
-      else if (base === 'ops') throw forbid('مفيش توسيع للجمهور من غير نقلة — المشاركة بدون نقلة للأوبريشن بس.');
+      else if (base === 'ops') throw forbid('لا توسيع للجمهور بدون نقلة — والمشاركة بدون نقلة للأوبريشن فقط.');
       else audience = 'ops+parties';
     }
     const lat = num(b.lat), lng = num(b.lng);
@@ -147,10 +147,10 @@ async function route(o) {
   // ---------- نبضة موقع ----------
   if (method === 'POST' && p[1] === 'ping') {
     const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'share/ping', _ik);
-    if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // نفس المفتاح = نفس الرد، مفيش لقطة تانية
+    if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // نفس المفتاح = نفس الرد، لا لقطة أخرى
     const b = (await readBody(req, 8192)) || {};
     const s = b.code ? byCode(b.code) : activeOf(u.id);
-    if (!s) throw nf('مفيش مشاركة شغالة.');
+    if (!s) throw nf('لا مشاركة فعّالة.');
     if (s.user_id !== u.id) throw forbid('النبضة على مشاركتك انت بس.');
     if (s.status !== 'active') throw bad('المشاركة ' + (STATUS[s.status] || s.status) + ' — ابدأ مشاركة جديدة.');
     const lat = num(b.lat), lng = num(b.lng);
@@ -171,7 +171,7 @@ async function route(o) {
   if (method === 'POST' && p[1] === 'stop') {
     const b = (await readBody(req, 4096)) || {};
     const s = b.code ? byCode(b.code) : activeOf(u.id);
-    if (!s) throw nf('مفيش مشاركة شغالة.');
+    if (!s) throw nf('لا مشاركة فعّالة.');
     if (s.user_id !== u.id) throw forbid('إيقاف مشاركتك انت بس.');
     if (s.status === 'stopped') return send(res, 200, Object.assign(view(s, u), { ok: true, already: true })), true;
     const why = String(b.reason || '').trim().slice(0, 300) || null;
@@ -189,7 +189,7 @@ async function route(o) {
     return send(res, 200, { active: cur ? view(cur, u) : null, last: last ? view(fresh(last), u) : null, stale_after_seconds: STALE_MS / 1000, audience_rule: 'فيه نقلة: أوبريشن + أطراف النقلة · من غير نقلة: أوبريشن بس (التضييق مسموح)' }), true;
   }
 
-  // ---------- اللي بيشوف (الأوبريشن أو أطراف النقلة) ----------
+  // ---------- من يرى (الأوبريشن أو أطراف النقلة) ----------
   if (method === 'GET' && p[1] === 'live') {
     const rows = db.prepare("SELECT * FROM share_sessions WHERE status='active' ORDER BY last_ping_at DESC LIMIT 200").all().map(fresh).filter(s => s.status === 'active' && canSee(u, s));
     return send(res, 200, { count: rows.length, rows: rows.map(s => Object.assign(view(s, u), { username: s.username, role: s.role, name: (D.db.prepare('SELECT name FROM users WHERE id=?').get(s.user_id) || {}).name || null })) }), true;

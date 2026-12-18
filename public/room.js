@@ -1,12 +1,20 @@
 /* ديزل — غرفة التحكم: شاشة واحدة. محتاج قرارك + صورة الشركة + سطر أوامر. والتابات الستة جوه «كل حاجة». */
 (function () {
   'use strict';
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return (j && j.error) ? String(j.error) : '';
+};
+
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var S = { meta: null, health: null, pills: null, reg: [], trips: [], deficit: null, trucks: [], ops: [], apr: null, emps: [], drivers: [], err: {}, pendingCmd: null };
   function el(t, cls, txt) { var e = document.createElement(t); if (cls) e.className = cls; if (txt != null) e.textContent = String(txt); return e; }
   function once(path, opts) {
     return fetch(path, Object.assign({ credentials: 'same-origin', headers: { 'X-Requested-With': 'app', 'X-App-Area': 'staff', accept: 'application/json' } }, opts || {}))
-      .then(function (r) { return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} if (!r.ok) { var err = new Error((j && j.error) || ('HTTP ' + r.status)); err.status = r.status; throw err; } return j; }); });
+      .then(function (r) { return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} if (!r.ok) { var err = new Error(dzErrOf(j) || ('HTTP ' + r.status)); err.status = r.status; throw err; } return j; }); });
   }
   /* الموقع بيرفض الطلبات المتزامنة كتير (429) — بنعيد المحاولة مرتين بهدوء */
   function api(path, opts) {
@@ -27,7 +35,7 @@
   function ago(s) {
     if (!s) return '—'; var d = new Date(String(s).replace(' ', 'T')); if (isNaN(d.getTime())) return '—';
     var m = Math.round((Date.now() - d.getTime()) / 60000);
-    if (m < 1) return 'دلوقتي'; if (m < 60) return 'من ' + m + ' دقيقة'; var h = Math.round(m / 60); if (h < 24) return 'من ' + h + ' ساعة'; return 'من ' + Math.round(h / 24) + ' يوم';
+    if (m < 1) return 'الآن'; if (m < 60) return 'من ' + m + ' دقيقة'; var h = Math.round(m / 60); if (h < 24) return 'من ' + h + ' ساعة'; return 'من ' + Math.round(h / 24) + ' يوم';
   }
   function flash(txt, kind) {
     var n = el('div', 'msg ' + (kind || ''), txt); n.style.position = 'fixed'; n.style.top = '14px'; n.style.left = '50%'; n.style.transform = 'translateX(-50%)';
@@ -85,11 +93,11 @@
     post('/api/approvals/' + encodeURIComponent(r.entity) + '/' + encodeURIComponent(r.code) + '/' + kind, body)
       .then(function () { return reload(['apr', 'pills']); })
       .then(function () { renderDecisions(); flash(kind === 'approve' ? 'اتعمد: ' + (r.label || r.code) : 'اترفض: ' + (r.label || r.code), kind === 'approve' ? 'ok' : 'warn'); })
-      .catch(function (e) { if (btn) { btn.disabled = false; btn.textContent = kind === 'approve' ? 'اعتمد' : 'ارفض'; } flash('مش قادر: ' + e.message, 'bad'); });
+      .catch(function (e) { if (btn) { btn.disabled = false; btn.textContent = kind === 'approve' ? 'اعتمد' : 'ارفض'; } flash('تعذّر: ' + e.message, 'bad'); });
   }
 
   /* رقم ما يبانش كاذب: لو القراءة فشلت نقول «مش قادر أقرا» مش «مفيش» */
-  function cant(k, what) { return 'مش قادر أقرا ' + what + (S.err[k] ? ' — ' + String(S.err[k]).slice(0, 60) : ''); }
+  function cant(k, what) { return 'تعذّرت القراءة ' + what + (S.err[k] ? ' — ' + String(S.err[k]).slice(0, 60) : ''); }
 
   function renderDecisions() {
     var box = $('#decisions'); box.innerHTML = '';
@@ -101,7 +109,7 @@
     items.push({
       sev: (pills.approvals || 0) ? 'bad' : '', n: aprErr ? '—' : (pills.approvals || 0), primary: true,
       title: 'موافقات مستنية منك',
-      sub: aprErr ? cant('apr', 'الموافقات') : ((pills.approvals || 0) ? ((S.apr && S.apr.records ? S.apr.records.length : 0) + ' طلب/عرض ظاهر تحت — اعتمد أو ارفض من هنا') : 'مفيش موافقات مستنية'),
+      sub: aprErr ? cant('apr', 'الموافقات') : ((pills.approvals || 0) ? ((S.apr && S.apr.records ? S.apr.records.length : 0) + ' طلب/عرض ظاهر تحت — اعتمد أو ارفض من هنا') : 'لا موافقات منتظرة'),
       extra: aprErr ? null : apr,
       btn: aprErr ? 'حاول تاني' : ((pills.approvals || 0) ? 'كل الموافقات' : 'تمام'), href: aprErr ? null : '/staff/#/approvals',
       run: aprErr ? function () { S.err = {}; reload(['apr', 'pills']).then(function () { renderDecisions(); }); } : null,
@@ -114,11 +122,11 @@
         btn: 'وافق على الجهاز', primary: true, run: function (ev) { approveDevice(p0.id, ev.target); },
       });
     } else {
-      items.push({ n: S.err.reg ? '—' : 0, title: 'أجهزة مستنية موافقة', sub: S.err.reg ? cant('reg', 'الأجهزة') : 'كل الأجهزة اللي بتدخل حسابك معتمدة', btn: 'أجهزتي', href: '/staff/#/sessions' });
+      items.push({ n: S.err.reg ? '—' : 0, title: 'أجهزة مستنية موافقة', sub: S.err.reg ? cant('reg', 'الأجهزة') : 'كل الأجهزة التي تدخل حسابك معتمدة', btn: 'أجهزتي', href: '/staff/#/sessions' });
     }
     items.push({
       n: S.err.pills ? '—' : (pills.quotes || 0), title: 'عروض أسعار مستنية رد الموردين',
-      sub: S.err.pills ? cant('pills', 'العروض') : ((pills.quotes || 0) ? 'افتح المقارنة واختار' : 'مفيش عروض مستنية'),
+      sub: S.err.pills ? cant('pills', 'العروض') : ((pills.quotes || 0) ? 'افتح المقارنة واختار' : 'لا عروض منتظرة'),
       btn: (pills.quotes || 0) ? 'افتح المقارنة' : 'تمام', href: '/staff/#/quotes',
     });
     var cargo = (S.deficit && S.deficit.counts && S.deficit.counts.cargo) || {};
@@ -136,7 +144,7 @@
     post('/api/sessions/' + encodeURIComponent(id) + '/reg-approve', {})
       .then(function () { return reload(['reg']); })
       .then(function () { renderDecisions(); flash('الجهاز اتعمد', 'ok'); })
-      .catch(function (e) { if (btn) { btn.removeAttribute('disabled'); btn.textContent = 'وافق على الجهاز'; } flash('مش قادر أعتمد: ' + e.message, 'bad'); });
+      .catch(function (e) { if (btn) { btn.removeAttribute('disabled'); btn.textContent = 'وافق على الجهاز'; } flash('تعذّر الاعتماد: ' + e.message, 'bad'); });
   }
 
   /* ---------- الأسطول ---------- */
@@ -145,7 +153,7 @@
   function renderFleet() {
     var box = $('#fleet'); if (!box) return; box.innerHTML = '';
     var tr = S.trucks || [];
-    if (!tr.length) { box.appendChild(el('div', 'muted', S.err.trucks ? ('مش قادر أقرا الأسطول: ' + S.err.trucks) : 'مفيش عربيات مسجلة')); return; }
+    if (!tr.length) { box.appendChild(el('div', 'muted', S.err.trucks ? ('تعذّرت قراءة الأسطول: ' + S.err.trucks) : 'لا عربيات مسجلة')); return; }
     var inOp = tr.filter(function (t) { return String(t.status) === 'في عملية'; }).length;
     var free = tr.filter(function (t) { return String(t.status) === 'متاحة'; }).length;
     var bad = tr.filter(function (t) { var l = String(t.license_status || ''); return l && !/ساري|معتمد/.test(l); }).length;
@@ -162,7 +170,7 @@
       d.appendChild(v); box.appendChild(d);
     });
     var docs = el('div', 'kv'); docs.appendChild(el('span', '', 'ملفات مرفوعة للأسطول'));
-    var dv = el('span', '', done ? (done + ' من ' + tr.length + ' مكتملة') : 'مفيش ملف مرفوع (0)'); dv.style.fontWeight = '800'; dv.style.color = done ? '' : '#93AEBA';
+    var dv = el('span', '', done ? (done + ' من ' + tr.length + ' مكتملة') : 'لا ملف مرفوع (0)'); dv.style.fontWeight = '800'; dv.style.color = done ? '' : '#93AEBA';
     docs.appendChild(dv); box.appendChild(docs);
 
     tr.slice(0, 2).forEach(function (t) {
@@ -182,7 +190,7 @@
         put('/api/trucks/' + encodeURIComponent(t.code), { ops_emp: sel.value })
           .then(function () { return reload(['trucks']); })
           .then(function () { renderFleet(); flash('العربية اتسندت', 'ok'); })
-          .catch(function (e) { btn.disabled = false; flash('مش قادر أسند: ' + e.message, 'bad'); });
+          .catch(function (e) { btn.disabled = false; flash('تعذّر الإسناد: ' + e.message, 'bad'); });
       };
       r.appendChild(sel); r.appendChild(btn);
       box.appendChild(r);
@@ -194,8 +202,8 @@
     var box = $('#ops'); if (!box) return; box.innerHTML = '';
     var all = S.ops || [];
     var open = all.filter(function (o) { return OPEN.indexOf(String(o.status)) >= 0; });
-    if (!all.length) { box.appendChild(el('div', 'muted', S.err.ops ? ('مش قادر أقرا العمليات: ' + S.err.ops) : 'مفيش عمليات')); return; }
-    var big = el('div', 'big'); big.innerHTML = fmt(open.length) + ' <small>عملية مفتوحة دلوقتي</small>';
+    if (!all.length) { box.appendChild(el('div', 'muted', S.err.ops ? ('تعذّرت قراءة العمليات: ' + S.err.ops) : 'لا عمليات')); return; }
+    var big = el('div', 'big'); big.innerHTML = fmt(open.length) + ' <small>عملية مفتوحة الآن</small>';
     box.appendChild(big);
     OPEN.forEach(function (st) {
       var n = open.filter(function (o) { return String(o.status) === st; }).length;
@@ -203,14 +211,14 @@
     });
     var un = open.filter(function (o) { return !o.ops_emp_name || String(o.ops_emp_name) === 'غير مسندة'; }).length;
     var iss = open.filter(function (o) { return String(o.issue || '').trim(); }).length;
-    var d1 = el('div', 'kv'); d1.appendChild(el('span', '', 'مش مسندة لموظف')); var v1 = el('span', '', fmt(un)); v1.style.fontWeight = '800'; v1.style.color = un ? '#FF8A80' : ''; d1.appendChild(v1); box.appendChild(d1);
+    var d1 = el('div', 'kv'); d1.appendChild(el('span', '', 'غير مسندة لموظف')); var v1 = el('span', '', fmt(un)); v1.style.fontWeight = '800'; v1.style.color = un ? '#FF8A80' : ''; d1.appendChild(v1); box.appendChild(d1);
     var d2 = el('div', 'kv'); d2.appendChild(el('span', '', 'فيها مشاكل')); var v2 = el('span', '', fmt(iss)); v2.style.fontWeight = '800'; v2.style.color = iss ? '#FFD479' : ''; d2.appendChild(v2); box.appendChild(d2);
 
     open.slice(0, 2).forEach(function (o) {
       var r = el('div', 'row');
       var left = el('div');
       left.appendChild(el('div', 'p', String(o.code) + ' · ' + String(o.client_name || '')));
-      left.appendChild(el('div', 'm', String(o.from_place || '') + ' ← ' + String(o.to_place || '') + ' · ' + String(o.plate || 'مفيش عربية') + (o.issue ? (' · ' + String(o.issue).slice(0, 40)) : '')));
+      left.appendChild(el('div', 'm', String(o.from_place || '') + ' ← ' + String(o.to_place || '') + ' · ' + String(o.plate || 'لا عربية') + (o.issue ? (' · ' + String(o.issue).slice(0, 40)) : '')));
       r.appendChild(left); r.appendChild(el('div', 'sp'));
       var tsel = el('select'); var t0 = el('option', '', 'عربية…'); t0.value = ''; tsel.appendChild(t0);
       (S.trucks || []).filter(function (t) { return String(t.status) === 'متاحة'; }).slice(0, 20).forEach(function (t) { var op = el('option', '', String(t.head_plate || t.code)); op.value = t.code; tsel.appendChild(op); });
@@ -224,7 +232,7 @@
         put('/api/operations/' + encodeURIComponent(o.code), body)
           .then(function () { return reload(['ops', 'trucks']); })
           .then(function () { renderOps(); renderFleet(); flash('النقلة اتسندت', 'ok'); })
-          .catch(function (e) { btn.disabled = false; flash('مش قادر أسند: ' + e.message, 'bad'); });
+          .catch(function (e) { btn.disabled = false; flash('تعذّر الإسناد: ' + e.message, 'bad'); });
       };
       r.appendChild(tsel); r.appendChild(dsel); r.appendChild(btn);
       box.appendChild(r);
@@ -247,12 +255,12 @@
 
   function renderLive() {
     var trips = (S.trips || []);
-    $('#trucksCount').textContent = trips.length ? (trips.length + ' رحلة') : (S.err.trips ? 'مش قادر أقرا الرحلات' : 'مفيش رحلات مفتوحة');
+    $('#trucksCount').textContent = trips.length ? (trips.length + ' رحلة') : (S.err.trips ? 'تعذّرت قراءة الرحلات' : 'لا رحلات مفتوحة');
     var pins = $('#pins'); pins.innerHTML = '';
     /* مفيش إحداثيات GPS جوه رد التتبع، فمفيش دبابيس مزوّقة: نقول الحقيقة ونسمّي الرحلات */
     var withGps = trips.filter(function (t) { return t && (t.lat || t.lng || t.last_lat || t.last_lng); }).length;
     var note = el('div'); note.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:14px 18px;text-align:center';
-    note.appendChild(el('div', 'muted', withGps ? (withGps + ' من ' + trips.length + ' رحلة معاها إحداثيات') : (trips.length ? 'مفيش إحداثيات GPS للرحلات دلوقتي — الخريطة بتتحرك لما السائق يفتح التطبيق' : (S.err.trips ? 'مش قادر أقرا الرحلات' : 'مفيش رحلات مفتوحة'))));
+    note.appendChild(el('div', 'muted', withGps ? (withGps + ' من ' + trips.length + ' رحلة معاها إحداثيات') : (trips.length ? 'لا إحداثيات GPS للرحلات الآن — والخريطة تتحرك عندما يفتح السائق التطبيق' : (S.err.trips ? 'تعذّرت قراءة الرحلات' : 'لا رحلات مفتوحة'))));
     trips.slice(0, 3).forEach(function (t) {
       var line = el('div', ''); line.style.fontSize = '12px';
       line.textContent = String(t.plate || t.truck || '—') + ' · ' + String(t.from_place || '') + ' ← ' + String(t.to_place || '') + (t.status ? (' · ' + t.status) : '');
@@ -288,7 +296,7 @@
     if (o.kind === 'action' && !o.ok && wired) { run.style.display = 'inline-flex'; run.disabled = false; run.textContent = (o.action && o.action.label) || 'نفّذ'; }
     else {
       run.style.display = 'none';
-      if (o.kind === 'action' && o.action && o.action.ready === false) { $('#cA').textContent = lines + ' — الأمر ده لسه مش موصول: ' + (o.action.reason || ''); $('#cA').style.color = '#FFD479'; }
+      if (o.kind === 'action' && o.action && o.action.ready === false) { $('#cA').textContent = lines + ' — هذا الأمر لم يُوصل بعد: ' + (o.action.reason || ''); $('#cA').style.color = '#FFD479'; }
     }
     $('#cCancel').textContent = o.kind === 'action' ? 'الغِ' : 'تمام';
   }
@@ -298,7 +306,7 @@
     var me = (S.meta && S.meta.user) || {};
     var ok = !!(S.health && S.health.ok);
     $('#sys').className = 'pill' + (ok ? '' : ' bad');
-    $('#sys').innerHTML = '<span class="dot"></span> ' + (ok ? 'النظام شغال' : 'النظام مش متاح');
+    $('#sys').innerHTML = '<span class="dot"></span> ' + (ok ? 'النظام شغال' : 'النظام غير متاح');
     var roleTxt = (me.role_name || me.role || ''); var nameTxt = (me.name || me.username || '');
     $('#sub').textContent = 'أهلاً ' + nameTxt + (roleTxt && roleTxt !== nameTxt ? ' · ' + roleTxt : '') + ' · آخر تحديث ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     renderDecisions(); renderLive();
@@ -352,11 +360,11 @@
         .catch(function (e) { flash(e.message, 'bad'); btn.disabled = false; });
     };
     document.querySelectorAll('.chip').forEach(function (c) { c.onclick = function () { $('#q').value = c.getAttribute('data-c'); submit(); }; });
-    $('#mic').onclick = function () { flash('الصوت لسه مش متفعّل — بيتفتح بفلاج بعد قرار محمد', 'warn'); };
+    $('#mic').onclick = function () { flash('الصوت غير مفعّل بعد — يُفتح بفلاج بعد قرار محمد', 'warn'); };
     function submit() {
       var t = $('#q').value.trim(); if (!t) return;
       $('#cQ').textContent = 'بيفهم…'; $('#cA').textContent = ''; $('#confirm').style.display = 'flex'; $('#cRun').style.display = 'none'; $('#cCancel').textContent = 'تمام';
-      askCmd(t, false).then(showCmd).catch(function (e) { $('#cQ').textContent = 'مش قادر أفهم'; $('#cA').textContent = e.message; });
+      askCmd(t, false).then(showCmd).catch(function (e) { $('#cQ').textContent = 'لم أفهم'; $('#cA').textContent = e.message; });
     }
     load().then(paint).catch(function (e) { $('#sub').textContent = 'خطأ: ' + e.message; });
   }

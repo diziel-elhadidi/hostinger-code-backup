@@ -34,7 +34,7 @@ function review(row, u, state, note) {
   if (String(row.created_by || '') && String(row.created_by) === String((u && u.username) || '')) throw err('اللي سجّل العقد ما يراجعوش بنفسه — لازم شخص تاني (فصل الصلاحيات).', 'SELF_REVIEW');
   if (st === STATES.NO && String(note || '').trim().length < 5) throw err('اكتب سبب الرفض (٥ حروف على الأقل)', 'REASON');
   if (isReviewed(row) && String(row.signed_at || '')) throw err('العقد اتراجع واتوقّع — مينفعش تراجعه من جديد.', 'ALREADY_SIGNED');
-  return { review_state: st, review_by: (u && (u.username || u.name)) || null, review_at: new Date().toISOString().slice(0, 10), review_note: st === STATES.NO ? String(note || '').trim().slice(0, 300) : null };
+  return { review_state: st, review_by: (u && (u.username || u.name)) || null, review_at: require('./dzday').today(), review_note: st === STATES.NO ? String(note || '').trim().slice(0, 300) : null };
 }
 
 module.exports = { STATES, isReviewed, check, review };

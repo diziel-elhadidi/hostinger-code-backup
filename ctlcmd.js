@@ -1,6 +1,6 @@
 'use strict';
 // سطر أوامر غرفة محمد — طبقة النوايا: تفهم الأمر بالعربي، تعرض سطر تأكيد واحد، وتنفّذ.
-// قواعد: أي أمر بيغيّر حاجة يتسجل في التدقيق **قبل** التنفيذ. القراءة بس بترجع بيانات على طول.
+// قواعد: أي أمر يغيّر شيئًا يُسجَّل في التدقيق **قبل** التنفيذ. القراءة فقط ترجع بيانات فورًا.
 const D = require('./db');
 const AP = require('./approve');
 const QT = require('./quotes');
@@ -20,7 +20,7 @@ function parse(text) {
   if (has(n, 'عرض سعر', 'سعر للعميل', 'تسعير', 'عرضسعر')) return { intent: 'quote' };
   if (has(n, 'نسخه احتياطيه', 'نسخه احتياطى', 'باك اب', 'backup')) return { intent: 'backup' };
   if (has(n, 'متاخر', 'تحصيل', 'مديونيه', 'مستحقات')) return { intent: 'late' };
-  if (has(n, 'عربيات', 'شاحنات', 'على الطريق', 'فين الشاحن', 'التراك')) return { intent: 'trucks' };
+  if (has(n, 'عربيات', 'شاحنات', 'على الطريق', 'أين الشاحن', 'التراك')) return { intent: 'trucks' };
   if (has(n, 'مستني', 'محتاج قرار', 'موافقات', 'معلق', 'مستنيه')) return { intent: 'waiting' };
   return { intent: 'ask' };
 }
@@ -57,7 +57,7 @@ function late(u) {
 }
 
 function trucks() {
-  // ملاحظة: track.live() بيشتغل على عملية واحدة، مفيش دالة بتجيب القائمة كلها من الموديول
+  // ملاحظة: track.live() يعمل على عملية واحدة، لا دالة تجلب القائمة كلها من الموديول
   return { title: 'العربيات على الطريق', lines: ['القائمة غير موصولة بسطر الأوامر بعد — وشاشة التتبع (#/tracking) فيها الرحلات المفتوحة'] };
 }
 
@@ -88,12 +88,12 @@ function preview(u, text) {
     const f = quoteFields(text);
     const lines = ['العميل: ' + (f.client || '—'), 'من: ' + (f.from || '—') + '  → إلى: ' + (f.to || '—')];
     if (f.tons) lines.push('الوزن: ' + f.tons + ' طن');
-    return { text, intent: 'quote', kind: 'action', title: 'عرض سعر', lines, fields: f, action: { id: 'quote.create', label: 'نفّذ وابعت', ready: false, reason: 'الربط بمسار العروض لسه — محتاج رقم الطلب والسعر من /api/pricing' } };
+    return { text, intent: 'quote', kind: 'action', title: 'عرض سعر', lines, fields: f, action: { id: 'quote.create', label: 'نفّذ وابعت', ready: false, reason: 'الربط بمسار العروض لا يزال — يحتاج رقم الطلب والسعر من /api/pricing' } };
   }
   if (p.intent === 'backup') {
     return { text, intent: 'backup', kind: 'action', title: 'نسخة احتياطية', lines: ['نسخة مشفرة للمالك — بتتسجل في التدقيق'], action: { id: 'backup.now', label: 'اعمل النسخة', ready: false, reason: 'محتاج كلمة مرور الحساب من شاشة التخزين' } };
   }
-  // مش أمر معروف: اسأل المساعد
+  // ليس أمرًا معروفًا: اسأل المساعد
   let a = null;
   try { a = AS.ask(AS.ctxOf(u, {}), String(text).slice(0, 200)); } catch (e) { a = null; }
   const lines = [];
@@ -101,14 +101,14 @@ function preview(u, text) {
     for (const q of (a.questions || []).slice(0, 3)) lines.push('· ' + q.q);
     for (const r of (a.results || []).slice(0, 4)) lines.push('· ' + String(r.title || r.label || r.ref || ''));
   }
-  return { text, intent: 'ask', kind: 'answer', title: 'مش أمر معروف — أقرب حاجة عندي', lines: lines.length ? lines : ['مش لاقي حاجة بالكلام ده'] };
+  return { text, intent: 'ask', kind: 'answer', title: 'ليس أمرًا معروفًا — أقرب شيء لدي', lines: lines.length ? lines : ['لم أجد شيئًا بهذا الكلام'] };
 }
 
 function run(u, text, confirm) {
   const out = preview(u, text);
   if (out.kind !== 'action' || !confirm) return out;
-  // أي أمر بيغيّر حاجة: التدقيق الأول
-  try { D.audit(u.username, 'ctl_cmd', 'aihq', out.action.id, { text: String(text).slice(0, 200), confirmed: true }); } catch (e) { return Object.assign(out, { ok: false, error: 'مش قادر أسجل في التدقيق — مش هنفّذ: ' + (e && e.message) }); }
+  // أي أمر يغيّر شيئًا: التدقيق أولًا
+  try { D.audit(u.username, 'ctl_cmd', 'aihq', out.action.id, { text: String(text).slice(0, 200), confirmed: true }); } catch (e) { return Object.assign(out, { ok: false, error: 'تعذّر التسجيل في التدقيق — لن أنفّذ: ' + (e && e.message) }); }
   if (!out.action.ready) return Object.assign(out, { ok: false, error: 'سُجّل في التدقيق، لكن الأمر غير موصول بعد: ' + (out.action.reason || '') });
   return Object.assign(out, { ok: false, error: 'لا يوجد منفّذ متاح لهذا الأمر في هذه النسخة' });
 }

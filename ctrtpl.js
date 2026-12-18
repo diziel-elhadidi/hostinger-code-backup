@@ -105,7 +105,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     const action = b.action === 'reject' ? 'reject' : b.action === 'accept' ? 'accept' : null;
     if (!action) throw bad('اختر قبول أو رفض');
     const reason = clip(b.reason, 500);
-    if (action === 'reject' && reason.length < 3) throw bad('سبب الرفض مطلوب (هيوصل للعميل)');
+    if (action === 'reject' && reason.length < 3) throw bad('سبب الرفض مطلوب (سيصل للعميل)');
     let votes = [];
     try { votes = JSON.parse(c.clause_votes || '[]') || []; } catch (e) { votes = []; }
     const it = votes.find((x) => String(x.id) === cid);

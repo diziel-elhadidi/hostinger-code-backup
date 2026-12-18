@@ -2028,3 +2028,8 @@ END;
 CREATE TRIGGER IF NOT EXISTS trg_owner_no_deactivate BEFORE UPDATE OF active ON users WHEN NEW.active=0 AND OLD.active<>0 AND EXISTS (SELECT 1 FROM owner_accounts WHERE LOWER(username)=LOWER(OLD.username)) BEGIN SELECT RAISE(ABORT,'حساب المالك لا يُعطَّل من قاعدة البيانات'); END;
 CREATE TRIGGER IF NOT EXISTS trg_owner_no_delete BEFORE DELETE ON users WHEN EXISTS (SELECT 1 FROM owner_accounts WHERE LOWER(username)=LOWER(OLD.username)) BEGIN SELECT RAISE(ABORT,'حساب المالك لا يُحذف من قاعدة البيانات'); END;
 CREATE TRIGGER IF NOT EXISTS users_closed_at AFTER UPDATE OF active ON users WHEN NEW.active=0 AND OLD.active=1 AND (NEW.closed_at IS NULL OR NEW.closed_at='') BEGIN UPDATE users SET closed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=NEW.id; END;
+
+-- 2026-12-18 (قرار محمد: أي ثغرة أمنية/مالية تُقفل فورًا): جدول التدقيق الرئيسي append-only في السكيما نفسها،
+-- لا في سكربت صيانة مرة واحدة. db.js ينشئ نفس المحفزين عند الإقلاع للقواعد الموجودة.
+CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END;

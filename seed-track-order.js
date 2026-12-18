@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // seed-track-order.js — مواقع تجريبية لخريطة الطلب TEST-MAP-RQ-1. التيست بس.
 //
-// التشغيل من مجلد السيرفر اللي فيه db.js:
+// التشغيل من مجلد السيرفر الذي فيه db.js:
 //   node seed-track-order.js --dry
 //   DIZIEL_TEST=1 node seed-track-order.js
 //
 // بيمسح أي نقاط قديمة للعمليات التلاتة ويكتب مسار ١٢ نقطة لكل واحدة،
-// كل عربية جاية من اتجاه مختلف، وآخر نقطة عمرها أقل من دقيقة (يعني live).
+// كل مركبة قادمة من اتجاه مختلف، وآخر نقطة عمرها أقل من دقيقة (أي live).
 // الأعمدة المستخدمة: operation, lat, lng, acc, speed, ts — بس.
 'use strict';
 const D = require('./db');
@@ -103,7 +103,7 @@ if (!dry && done) {
   }
 }
 
-// مين مالك الطلب — عشان التصوير
+// من مالك الطلب — لأجل التصوير
 console.log('');
 const rq = D.getRow('offers', 'TEST-MAP-RQ-1');
 if (rq) {

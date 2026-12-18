@@ -34,31 +34,31 @@ button:disabled{opacity:.6}
 <header><b>ديزل</b><span>الشبكة العنكبوتية للنقل البري</span></header>
 <main>
   <h1>بلّغنا عن مشكلة</h1>
-  <p class="hint">اكتب اللي حصل، وإحنا نراجعه ونكلمك على نفس الرقم. لو معاك صور ارفعها.</p>
+  <p class="hint">اكتب ما حدث، وسنراجعه ونكلّمك على نفس الرقم. وإن كانت معك صور فارفعها.</p>
   <form id="f" novalidate>
     <label>اسمك<input name="name" autocomplete="name" required></label>
     <label>رقم الموبايل<input name="phone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required></label>
     <label>نوع البلاغ<select name="type" id="type" required><option value="">اختر النوع…</option></select></label>
     <label>رقم النقلة (لو موجود)<input name="operation" placeholder="OP-2026-000"></label>
     <label>المكان<input name="place" placeholder="المدينة أو العنوان"></label>
-    <label>التفاصيل<textarea name="details" rows="5" required placeholder="اكتب اللي حصل بالتفصيل"></textarea></label>
+    <label>التفاصيل<textarea name="details" rows="5" required placeholder="اكتب ما حدث بالتفصيل"></textarea></label>
     <div class="upl">
       <input type="file" id="imgs" accept="image/jpeg,image/png,image/webp" multiple hidden>
       <button type="button" class="pick" id="pick">اختار صور</button>
-      <div class="picked" id="picked">مفيش صور مختارة</div>
+      <div class="picked" id="picked">لا صور مختارة</div>
       <div class="thumbs" id="thumbs"></div>
       <div class="upl-hint">لحد 5 صور، و8 ميجا للصورة</div>
     </div>
     <input class="hp" name="website" tabindex="-1" autocomplete="off">
     <button type="submit" id="btn">إرسال البلاغ</button>
-    <p class="fine">هنراجع البلاغ ونرد عليك في خلال ٢٤ ساعة على الرقم اللي كتبته.</p>
-    <p class="fine">في الحوادث الجسيمة أو حالات الخطر، كلّم الشرطة أو الإسعاف الأول — البلاغ ده مش بديل عنهم.</p>
+    <p class="fine">سنراجع البلاغ ونرد عليك خلال ٢٤ ساعة على الرقم الذي كتبته.</p>
+    <p class="fine">في الحوادث الجسيمة أو حالات الخطر، اتصل بالشرطة أو الإسعاف أولًا — هذا البلاغ ليس بديلًا عنهما.</p>
     <p class="err" id="err"></p>
   </form>
   <div class="done" id="done" hidden>
     <div>تم إرسال البلاغ</div>
     <b id="code"></b>
-    <div class="note">احتفظ بالرقم ده للمتابعة. فريق ديزل هيراجعه وهيتواصل معاك على الرقم اللي كتبته.</div>
+    <div class="note">احتفظ بهذا الرقم للمتابعة. سيراجعه فريق ديزل ويتواصل معك على الرقم الذي كتبته.</div>
   </div>
 </main>
 <script src="/report.js"></script>

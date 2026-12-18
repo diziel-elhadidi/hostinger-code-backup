@@ -6,11 +6,11 @@ const { clientIp } = require('./netip');
 const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const EX = require('./extras'); const TR = require('./track'); const OB = require('./onboard'); const AP = require('./approve'); const PT = require('./portal');
 
 const ROLE = 'driver';
-// p54h41: المالك يقدر يبقى سائق بنفس حساب البوابة — الربط من drivers.user_id مش من الدور
-// وضع السائق لحسابات البوابة بس — ربط حساب موظف بسجل سائق مرفوض في الكود مش في المراجعة
+// p54h41: المالك يستطيع أن يكون سائقًا بنفس حساب البوابة — الربط من drivers.user_id لا من الدور
+// وضع السائق لحسابات البوابة فقط — ربط حساب موظف بسجل سائق مرفوض في الكود لا في المراجعة
 const myDriver = (u) => { if (!u) return null; if (u.role === ROLE) { const _r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return _r ? String(_r.code) : (u.party || null); } if (u.role !== 'portal') return null;
-  const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : null; };   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
-// مستندات اختيارية للسواقين (قرار محمد 5 ديسمبر 2026): بتتطلب من كل السواقين، لكن مفيش حاجة بتتقفل لو ناقصة
+  const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : null; };   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+// مستندات اختيارية للسائقين (قرار محمد 5 ديسمبر 2026): تُطلب من كل السائقين، لكن لا شيء يُقفل لو ناقصة
 const OPT_DOCS = ['شهادة تحليل مخدرات', 'فيش جنائي', 'تصريح دخول', 'تأشيرة'];
 // بند 384/495 (الموانع): «تأمين» بند جديد — جزء من ثلاثية رخصة/سجل/تأمين المطلوبة قبل أول نقلة (drvgate.js).
 const DOC_KINDS = ['رخصة قيادة', 'بطاقة / سجل تجاري', 'تأمين', 'صورة', ...OPT_DOCS];
@@ -28,7 +28,7 @@ const drvDocs = (code) => D.db.prepare("SELECT id,kind,name,mime,size,created_at
 const optItems = (code) => { const ad = alertDays(); const all = drvDocs(code); return OPT_DOCS.map(k => { const r = all.find(x => x.kind === k); return { kind: k, optional: true, doc: r ? docOut(r, ad) : null }; }); };
 const STAGES = ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم'];
 const SG = require('./stages');   // 2026-12-14: مراحل الرحلة ١٥ — أزرار السواق الخمسة تيجي من هنا
-// PH-19 (بطاقتا 2 و7، قرار Main): «في الطريق» مش بيتفتح للسائق لو للرحلة عهدة وما أكدش استلامها. التأكيد = custody-confirm بمرحلة «قبل التحرك» أو «بعد التحميل».
+// PH-19 (بطاقتا 2 و7، قرار Main): «في الطريق» لا يُفتح للسائق لو للرحلة عهدة ولم يؤكد استلامها. التأكيد = custody-confirm بمرحلة «قبل التحرك» أو «بعد التحميل».
 const CUST_OK_STAGES = ['قبل التحرك', 'بعد التحميل'];
 const custReq = (o) => o.has_custody === 'نعم' || !!D.db.prepare("SELECT 1 FROM custody WHERE 1=1" + D.noTest('custody') + " AND operation=? AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'')<>'مرفوض' LIMIT 1").get(o.code);
 const custOk = (o) => { let l = []; try { l = o.custody_confirms ? JSON.parse(o.custody_confirms) : []; } catch {} return Array.isArray(l) && l.some(x => x && CUST_OK_STAGES.includes(x.stage)); };
@@ -38,8 +38,8 @@ const podOk = (o) => K.FIN_OP.has(o.status) && !o._settled;   // إثبات ال
 const LK_OPEN = "('pending','active')";
 const lkCurrent = (code) => D.db.prepare(`SELECT * FROM driver_links WHERE driver=? AND status IN ${LK_OPEN} ORDER BY CASE status WHEN 'active' THEN 0 ELSE 1 END, id DESC LIMIT 1`).get(code);
 const lkCard = (c, r) => { const t = c.maps.trk.get(r.truck) || {}; const p = c.maps.par.get(r.party || '') || {};
-  return { id: r.id, status: r.status, truck: { code: r.truck, head_plate: t.head_plate || '', type: t.type || '', tons: t.tons ?? null, region: p.address || '' }, note: r.note || '', at: r.requested_at || r.decided_at || r.ended_at || null, end_reason: r.end_reason || '', driver_name: r._dn || '' }; };   // بيانات الشاحنة بس قبل الموافقة: مفيش أي بيانات شخصية عن المالك
-const lkTrip = (o) => K.ACTIVE.has(o.status);   // رحلة جارية = فك الربط محتاج موافقة الأدمن
+  return { id: r.id, status: r.status, truck: { code: r.truck, head_plate: t.head_plate || '', type: t.type || '', tons: t.tons ?? null, region: p.address || '' }, note: r.note || '', at: r.requested_at || r.decided_at || r.ended_at || null, end_reason: r.end_reason || '', driver_name: r._dn || '' }; };   // بيانات الشاحنة فقط قبل الموافقة: لا أي بيانات شخصية عن المالك
+const lkTrip = (o) => K.ACTIVE.has(o.status);   // رحلة جارية = فك الربط يحتاج موافقة الأدمن
 const lkBusy = (c, link) => c.R.operations.some(o => o.driver === link.driver && o.truck === link.truck && lkTrip(o));
 const lkUnlinkOf = (id) => D.db.prepare("SELECT * FROM driver_unlinks WHERE link=? AND status IN ('pending','admin_pending') ORDER BY id DESC LIMIT 1").get(+id);
 const lkEnd = (link, by, reason) => D.db.prepare("UPDATE driver_links SET status='ended', ended_by=?, ended_at=?, end_reason=? WHERE id=?").run(by, D.now(), String(reason || '').slice(0, 200) || 'فك الربط', link.id);
@@ -53,7 +53,7 @@ const tripView = (c, o, pl) => { const of_ = c.maps.off.get(o.offer) || {}; cons
   return { code: o.code, truck: o.truck || '', truck_plate: ((c && c.maps && c.maps.trk && c.maps.trk.get(o.truck)) || {}).head_plate || '', start_date: o.start_date, from_place: o.from_place || '', to_place: o.to_place || '', from_place_name: (_fp && _fp.name) || o.from_place || '', to_place_name: (_tp && _tp.name) || o.to_place || '', from_lat: _fp && _fp.lat != null ? _fp.lat : null, from_lng: _fp && _fp.lng != null ? _fp.lng : null, to_lat: _tp && _tp.lat != null ? _tp.lat : null, to_lng: _tp && _tp.lng != null ? _tp.lng : null, cargo: of_.cargo || '', tons: o.tons ?? of_.tons ?? null, plate: o.plate || '', status: st, stage: i, stage_no: dno, stage_index: didx, driver_stages: dlist, cancelled: o.status === 'ملغاة', next: i >= 0 && i < STAGES.length - 1 ? STAGES[i + 1] : null, delivery_date: o.delivery_date || null, pod: o._pod || 0, can_pod: podOk(o), waiting_client: !!(o.client_ok && o.client_ok !== 'موافق'),
     has_custody: (o.has_custody === 'نعم' || +o.c_custody > 0 || +o.s_custody > 0) ? 'نعم' : 'لا', custody_required: custReq(o), custody_confirmed: custOk(o), custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (o.need_waybill === 'نعم' ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null,
     det: K.detView(o, 'supplier', false, true), calc: K.calcView(o), stageEventsActive: (() => { try { const _D = require('./driver-stage-events'); _D.ensureSchema(D.db); return _D.isActive(D.db, o.code); } catch (e) { return false; } })() }; };
-// 2026-12-16 (main): بيانات حساب السواق بنفس شكل portal/me بالحرف — التطبيق بيقرا profile/party/security
+// 2026-12-16 (main): بيانات حساب السائق بنفس شكل portal/me بالحرف — التطبيق يقرأ profile/party/security
 // فمش بيفرق بين المسارين، والسواق مالوش صف في parties فمسار البوابة بيرفضه.
 function driverMe(u) {
   const c = K.computeAll();
@@ -68,7 +68,7 @@ function driverMe(u) {
   };
 }
 
-function context(u) { const c = K.computeAll(); const d = c.maps.drv.get(myDriver(u)); if (!d) return null; const ops = c.R.operations.filter(o => o.driver === d.code && AP.isApproved(o)).sort((a, b) => (b.start_date || '').localeCompare(a.start_date || '') || b.id - a.id); return { c, d, ops, cur: (ops.find(o => TR.ACTIVE.includes(o.status) && (!o.client_ok || o.client_ok === 'موافق')) || ops.find(o => TR.ACTIVE.includes(o.status)) || null) }; }   // PH-19: رحلة مستنية موافقة العميل ما تقفلش باقي رحلات السائق (كانت أحدث رحلة هي اللي بتتحدد وبتمنع الباقي)
+function context(u) { const c = K.computeAll(); const d = c.maps.drv.get(myDriver(u)); if (!d) return null; const ops = c.R.operations.filter(o => o.driver === d.code && AP.isApproved(o)).sort((a, b) => (b.start_date || '').localeCompare(a.start_date || '') || b.id - a.id); return { c, d, ops, cur: (ops.find(o => TR.ACTIVE.includes(o.status) && (!o.client_ok || o.client_ok === 'موافق')) || ops.find(o => TR.ACTIVE.includes(o.status)) || null) }; }   // PH-19: رحلة منتظرة موافقة العميل لا تقفل باقي رحلات السائق (كانت أحدث رحلة هي التي تُحدد وبتمنع الباقي)
 const accRow = (r) => ({ id: r.id, username: r.username, active: !!r.active, must_change: !!r.must_change, last_login: r.last_login || null, created_at: r.created_at });
 
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
@@ -80,7 +80,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     const _o = D.db.prepare('SELECT code,driver FROM operations WHERE code=?').get(String(p[2]));
     if (!_o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي».');
     const _dc = (() => { try { if (u.role === 'driver') return String(u.party || ''); const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : ''; } catch (e) { return ''; } })();
-    if (_dc && String(_o.driver || '') !== _dc) throw forbid('النقلة دي مش على حسابك. افتح «رحلاتي» واختار نقلة من القايمة.');
+    if (_dc && String(_o.driver || '') !== _dc) throw forbid('هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.');
     if (method === 'GET') return send(res, 200, CC.view(_o.code)), true;
     const _b = (await readBody(req, 4000)) || {};
     try { return send(res, 200, CC.record({ op: _o.code, phase: _b.phase, condition: _b.condition, note: _b.note, user: u.username })), true; }
@@ -106,13 +106,13 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (p[1] === 'sos' && method === 'POST') {   // زرار الطوارئ: تنبيه + حادث مفتوح + توزيع فوري (drvsos)
       if (TR.tooMany('drvsos|' + u.id, 5)) return send(res, 429, { error: 'محاولات كثيرة، استنى دقيقة وجرّب تاني' }), true;
       const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'driver/sos', _ik);
-      if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = نفس التنبيه، مفيش استغاثة ولا حادث تاني
+      if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = نفس التنبيه، لا استغاثة ولا حادث آخر
       let b = {}; try { b = (await readBody(req, 8000)) || {}; } catch (e) { b = {}; }
       const out = require('./drvsos').create({ u: u, d: d, cur: cur, b: b, ip: clientIp(req), ua: req.headers['user-agent'] });
       IDM.save(u.id, 'driver/sos', _ik, out);
       return send(res, 200, out), true;
     }
-    if (p[1] === 'money' && method === 'GET') {   // «فلوسي»: العهدة والإكرامية من بنود الرحلات الحقيقية — مفيش أرقام ثابتة ولا «تجريبي»
+    if (p[1] === 'money' && method === 'GET') {   // «فلوسي»: العهدة والإكرامية من بنود الرحلات الحقيقية — لا أرقام ثابتة ولا «تجريبي»
       const r2 = (n) => Math.round((+n || 0) * 100) / 100;
       const done = ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status)).slice(0, 40);
       const trips = done.map(o => {
@@ -122,7 +122,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       });
       const tot = trips.reduce((a, t) => ({ custody: a.custody + t.custody, tip: a.tip + t.tip_total }), { custody: 0, tip: 0 });
       const note = trips.length
-        ? 'آخر ' + trips.length + ' رحلة مسلّمة على حسابك. العهدة جزء من حساب العربية مش أجرتك، والإكرامية بند مسجّل على الرحلة.'
+        ? 'آخر ' + trips.length + ' رحلة مسلّمة على حسابك. العهدة جزء من حساب المركبة لا أجرتك، والإكرامية بند مسجّل على الرحلة.'
         : 'لا توجد رحلات مُسلَّمة على حسابك حتى الآن، فالأرقام صفر. وستظهر أول رحلة تُسلَّم هنا.';
       return send(res, 200, { trips, totals: { custody: r2(tot.custody), tip_client: 0, tip_company: 0, tip_total: r2(tot.tip) }, note }), true;
     }
@@ -141,7 +141,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (p[1] === 'points' && method === 'POST') {
       if (TR.tooMany('drv|' + u.id, 40)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
       const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'driver/points', _ik);
-      if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = نفس الدفعة، مفيش نقاط مكررة
+      if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = نفس الدفعة، لا نقاط مكررة
       if (!cur) return send(res, 200, { ok: true, ended: true, saved: 0 }), true;
       const b = await readBody(req, 20000); const _out = { ok: true, saved: TR.savePoints(cur.code, b.points), every: TR.SEND_EVERY }; IDM.save(u.id, 'driver/points', _ik, _out); return send(res, 200, _out), true;
     }
@@ -158,7 +158,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (!_mine) throw forbid('هذه الرحلة ليست على حسابك');
       if (method === 'GET' && p[1] === 'stage-times') { const o2 = DSE.handleStageTimes(D.db, _code); return send(res, o2.status, Object.assign({ stage_events_active: DSE.isActive(D.db, _code) }, o2.json)), true; }
       if (method !== 'POST') throw nf();
-      if (['تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(_raw.status || ''))) throw bad('الرحلة دي اتقفلت، مفيش أحداث جديدة عليها');
+      if (['تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(_raw.status || ''))) throw bad('هذه الرحلة أُقفلت، ولا أحداث جديدة عليها');
       if (method === 'POST') { const _blk = OA.startBlock(_raw); if (_blk) throw bad(_blk); }
       if (!DSE.isActive(D.db, _code)) { const e = bad('هذه الرحلة ما زالت على مسار الأزرار القديم (driver/status)'); e.status = 409; e.extra = { code: 'STAGE_EVENTS_NOT_ACTIVE' }; throw e; }
       if (TR.tooMany('drvse|' + u.id, 120)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
@@ -175,20 +175,20 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     }
     if (p[1] === 'status' && method === 'POST') {
       const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'driver/status', _ik);
-      if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = نفس المرحلة، مفيش تقدّم مزدوج
-      // 2026-12-15: الرحلة على مسار الأحداث الجديد = مرحلة واحدة بتكتب عليها. الطلبات القديمة والطابور القديم بيتصدّوا بكود ثابت عشان التطبيق يسيبها.
+      if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = نفس المرحلة، لا تقدّم مزدوج
+      // 2026-12-15: الرحلة على مسار الأحداث الجديد = مرحلة واحدة يُكتب عليها. الطلبات القديمة والطابور القديم يُرَدّان بكود ثابت حتى يتركها التطبيق.
       if (cur) { try { if (require('./driver-stage-events').isActive(D.db, cur.code)) return send(res, 409, { error: 'هذه الرحلة على مسار الأحداث الجديد في التطبيق. حدّث التطبيق وسجّل المراحل من الشاشة الجديدة.', error_en: 'This trip uses the new stage-event flow. Update the app and record stages from the new screen.', code: 'STAGE_EVENTS_ACTIVE' }), true; } catch (e) {} }
       if (!cur) throw bad('لا توجد رحلة جارية'); const b = await readBody(req); const i = STAGES.indexOf(cur.status); const to = STAGES[i + 1];
-      // موجة ١: المرحلة بتتغيّر على النقلة اللي في إيد السواق بس — كود غلط = رفض
+      //       موجة ١: المرحلة تتغير على النقلة التي في يد السائق فقط — كود خطأ = رفض
       const asked = String(b.code || '').trim();
       if (asked && asked !== String(cur.code)) throw bad('تغيّرت الرحلة التي بيدك. حدّث الصفحة.');
       if (!asked) { try { D.audit(u.username, 'stage_no_code', 'operations', cur.code, null); } catch (e) {} }
       if (!to || b.to !== to) throw bad('تغيّرت حالة الرحلة من مكان آخر. حدّث الصفحة.');
       if (to === 'تم التحميل') { const _lp = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(cur.code).c; if (!_lp) throw bad('قبل ما تسجّل التحميل: صوّر الشحنة وهي بتتحمل — صورة واحدة كفاية. من زرار «صورة التحميل» في الرحلة، وبعدها اضغط تم التحميل.'); }   // 2026-12-13 (محمد): صورة التحميل إجبارية
-      // EX-098 (2026-12-12): المراحل مش بتعدي قبل قبول السواق وموافقة مالك الشاحنة — نفس بوابة opsaccept
-      if (String(cur.driver_ok || '') === 'لا') throw bad('انت رفضت الرحلة دي. كلّم غرفة التشغيل قبل أي حركة.');
+      // EX-098 (2026-12-12): المراحل لا تعدي قبل قبول السائق وموافقة مالك الشاحنة — نفس بوابة opsaccept
+      if (String(cur.driver_ok || '') === 'لا') throw bad('أنت رفضت هذه الرحلة. تواصل مع غرفة التشغيل قبل أي حركة.');
       if (String(cur.owner_ok || '') === 'لا' && String(cur.price_mode || '').trim() === 'بانتظار موافقة المورد على السعر') throw bad('المورد رفض السعر. كلّم غرفة التشغيل.');
-      if (!OA.PAST_START.includes(String(cur.status || '')) && String(cur.price_mode || '').trim() === 'بانتظار موافقة المورد على السعر' && OA.isThirdParty(cur.truck) && String(cur.owner_ok || '') !== 'نعم') throw bad('الرحلة بانتظار موافقة المورد على السعر — مش هتبدأ قبل ما يوافق.');
+      if (!OA.PAST_START.includes(String(cur.status || '')) && String(cur.price_mode || '').trim() === 'بانتظار موافقة المورد على السعر' && OA.isThirdParty(cur.truck) && String(cur.owner_ok || '') !== 'نعم') throw bad('الرحلة بانتظار موافقة المورد على السعر — لن تبدأ قبل أن يوافق.');
       if (!OA.PAST_START.includes(String(cur.status || '')) && String(cur.driver_ok || '') !== 'نعم') throw bad('لازم تقبل الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.');
       if (cur.client_ok && cur.client_ok !== 'موافق') throw bad(cur.client_ok === 'مرفوض' ? 'العميل رفض الشاحنة. انتظر تعليمات الشركة.' : 'الرحلة في انتظار موافقة العميل على الشاحنة.');
       if (to === 'في الطريق' && custReq(cur) && !custOk(cur)) { const e = bad('أكّد استلام العهدة الأول، وبعدها تقدر تتحرك. اضغط «أكدت استلام العهدة» في نفس الشاشة.'); e.extra = { need_custody_confirm: true, code: cur.code, stage: 'قبل التحرك' }; throw e; }
@@ -198,8 +198,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       D.tx(() => D.update('operations', cur.code, patch, u.username)); try { require('./stages').rec(cur.code, { 'تم التحميل': 8, 'في الطريق': 10, 'تم التسليم': 13 }[to], { user: u.username, role: u.role }); } catch (e) { console.error('stage rec', e.message); } require('./notify').tripStage(cur.code, to, u); const _tv = tripView(c, Object.assign({}, cur, { status: to })); const _out = { ok: true, status: to, stage_no: _tv.stage_no, stage_index: _tv.stage_index, driver_stages: _tv.driver_stages }; IDM.save(u.id, 'driver/status', _ik, _out); return send(res, 200, _out), true;
     }
     if (p[1] === 'profile-docs' && method === 'GET') return send(res, 200, { docs: drvDocs(d.code).map(r => Object.assign(r, { state: expState(r.expiry, alertDays()) })), kinds: DOC_KINDS, optional_kinds: OPT_DOCS, items: optItems(d.code) }), true;
-    if (p[1] === 'profile-docs' && method === 'POST') {   // رفع/استبدال مستند لسجل السائق (مسار منفصل عن مستندات الرحلات) (نفس جدول مرفقات السائق، والقديم يفضل سجل)
-      if (TR.tooMany('drvdocs|' + u.id, 12)) throw bad('محاولات كتير. استنى دقيقة وجرّب تاني.');
+    if (p[1] === 'profile-docs' && method === 'POST') {   // رفع/استبدال مستند لسجل السائق (مسار منفصل عن مستندات الرحلات) (نفس جدول مرفقات السائق، والقديم يبقى سجلًا)
+      if (TR.tooMany('drvdocs|' + u.id, 12)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
       const b = await readBody(req, 12e6);
       const kind = DOC_KINDS.includes(b.kind) ? b.kind : null; if (!kind) { const e = bad('اختار نوع المستند من القائمة. المسموح: ' + DOC_KINDS.join(' / ')); e.code = 'KIND_NOT_ALLOWED'; e.en = 'Choose a document type from the list. Allowed: Driving licence / ID or commercial register / Insurance / Photo / Drug test certificate / Criminal record / Entry permit / Visa.'; throw e; }
       const expiry = okDate(b.expiry); if (expiry === null) throw bad('تاريخ الانتهاء يجب أن يكون بالشكل ٢٠٢٧-٠٣-٣١');
@@ -232,7 +232,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     }
     if (p[1] === 'pod' && method === 'POST') {   // السائق يرفع صورة إثبات التسليم (إيصال الاستلام الموقّع)
       const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'driver/pod', _ik);
-      if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = مرفق واحد بس، مفيش صورة مكررة
+      if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = مرفق واحد فقط، لا صورة مكررة
       if (TR.tooMany('drvpod|' + u.id, 10)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
       const b = await readBody(req, 12e6); const o = ops.find(x2 => x2.code === String(b.code || '')); if (!o) throw nf('الرحلة غير موجودة');
       if (!podOk(o)) throw bad(o._settled ? 'حساب الرحلة اتقفل ومش محتاج مستندات تانية' : 'ارفع إثبات التسليم بعد تأكيد التسليم');
@@ -353,7 +353,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         const note = String(b.note || '').trim().slice(0, 200) || null; const party = t.supplier || t.owner1 || null;
         const id = Number(D.db.prepare("INSERT INTO driver_links(driver,truck,party,status,note,requested_by,requested_at) VALUES(?,?,?,'pending',?,?,?)").run(d.code, t.code, party, note, u.username, D.now()).lastInsertRowid);
         D.audit(u.username, 'driver_link_request', 'drivers', d.code, { id, truck: t.code, party: party || undefined });
-        // p54h42: صاحب الشاحنة اللي بيسوقها بنفسه — موافقته على طلبه تلقائية، وبنسجل طلب وموافقة في سطرين منفصلين
+        // p54h42: صاحب الشاحنة الذي يسوقها بنفسه — موافقته على طلبه تلقائية، ونسجل طلبًا وموافقة في سطرين منفصلين
         const pm = u.role === 'portal' ? PT.permsOf(u) : null;
         const selfOwner = !!pm && pm.owner === true && party && String(u.party) === String(party);
         if (selfOwner) {
@@ -378,7 +378,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       }
       if (method === 'POST' && p[2] && p[3] === 'unlink-approve') {   // السائق يوافق على فك طلبه المالك
         const lk = D.db.prepare("SELECT * FROM driver_links WHERE id=? AND driver=? AND status='active'").get(+p[2], d.code); if (!lk) throw nf('الربط غير موجود');
-        const rq = lkUnlinkOf(lk.id); if (!rq || rq.by_side !== 'party') throw bad('مفيش طلب فك من صاحب الشاحنة');
+        const rq = lkUnlinkOf(lk.id); if (!rq || rq.by_side !== 'party') throw bad('لا طلب فك من صاحب الشاحنة');
         if (rq.admin_needed) { D.db.prepare("UPDATE driver_unlinks SET status='admin_pending', decided_by=?, decided_at=? WHERE id=?").run(u.username, D.now(), rq.id); D.audit(u.username, 'driver_unlink_agreed', 'drivers', d.code, { link: lk.id, waiting: 'admin' }); return send(res, 200, { ok: true, waiting: 'admin' }), true; }
         D.tx(() => { D.db.prepare("UPDATE driver_unlinks SET status='approved', decided_by=?, decided_at=? WHERE id=?").run(u.username, D.now(), rq.id); lkEnd(lk, u.username, rq.reason); });
         D.audit(u.username, 'driver_unlink_approved', 'drivers', d.code, { link: lk.id, truck: lk.truck });
@@ -468,7 +468,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (method === 'GET') { const code = url.searchParams.get('driver') || ''; return send(res, 200, { accounts: D.db.prepare('SELECT * FROM users WHERE role=? AND party=? ORDER BY id').all(ROLE, code).map(accRow) }), true; }
     const b = await readBody(req);
     if (method === 'POST' && !p[1]) {
-      const d = K.computeAll().maps.drv.get(String(b.driver || '')); if (!d || !require('./scope').see('drivers', d, u)) throw bad('السائق غير موجود'); if (!AP.isApproved(d)) throw bad('السائق لسه مستني موافقة الإدارة'); if (d.status === 'غير نشط') throw bad('السائق غير نشط');
+      const d = K.computeAll().maps.drv.get(String(b.driver || '')); if (!d || !require('./scope').see('drivers', d, u)) throw bad('السائق غير موجود'); if (!AP.isApproved(d)) throw bad('السائق لا يزال في انتظار موافقة الإدارة'); if (d.status === 'غير نشط') throw bad('السائق غير نشط');
       const phone = OB.phoneNorm(d.phone); if (!phone) throw bad('سجّل رقم موبايل صحيح للسائق أولاً (اسم المستخدم هو رقم موبايله)');
       if (D.db.prepare('SELECT 1 FROM users WHERE role=? AND party=?').get(ROLE, d.code)) throw bad('السائق له حساب بالفعل');
       if (D.db.prepare('SELECT 1 FROM users WHERE username=?').get(phone)) throw require('./msgs').err('DRIVER_PHONE_TAKEN', { phone }, bad);

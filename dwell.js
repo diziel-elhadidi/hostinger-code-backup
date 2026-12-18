@@ -3,7 +3,7 @@
 // القاعدة: لا رفض تلقائي. والفرق الأكثر من الحد يُعلَّم «فيها فرق» ويذهب للمراجعة. ولا تأكيد عميل = «غير مؤكدة»، ووقت السواق هو الأساس.
 const D = require('./db');
 const AL = require('./actionlog');
-const ET = require('./errtext');   // 2026-12-15: كل رد بيرجع error_en كمان
+const ET = require('./errtext');   // 2026-12-15: كل رد يرجع error_en أيضًا
 
 const STAGE_COLS = ['load_arrived_at', 'load_started_at', 'load_done_at', 'unload_arrived_at', 'unload_started_at', 'unload_done_at'];
 const STAGES = ['load_arrived', 'load_started', 'load_done', 'unload_arrived', 'unload_started', 'unload_done'];

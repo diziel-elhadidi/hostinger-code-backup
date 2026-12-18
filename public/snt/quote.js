@@ -44,7 +44,7 @@
     const DZ = B.key === 'DZ'; document.body.classList.toggle('b-dz', DZ);   // براند ديزل: لوجو ديزل وألوانه وخطوطه، بنفس ترتيب الصفحات
     const QI = q.info || {}; const per = QI.basis === 'للطن' ? 'للطن' : 'للنقلة';
     const ship = [QI.cargo ? 'البضاعة: ' + QI.cargo : '', QI.tons ? 'الحمولة: ' + QI.tons + ' طن' : ''].filter(Boolean).join(' • ');
-    // شرط العطلة بيتولد من خانات العطلة في العرض
+    // شرط العطلة يُولَّد من خانات العطلة في العرض
     const det = QI.det_rate != null && QI.det_rate !== '' ? `أيام السماح **${QI.det_load || 0} يوم في التحميل** و**${QI.det_unload || 0} يوم في التعتيق**، وبعدها يُحتسب يوم العطلة بمبلغ **${num(QI.det_rate)} جنيه** عن كل سيارة.` : null;
     const pv = pivot(q); const curs = [...new Set(q.lines.filter(l => l.price > 0).map(l => curOf(l.currency)))]; const oneCur = curs.length <= 1; const chunks = []; for (let i = 0; i < pv.rows.length; i += PER) chunks.push(pv.rows.slice(i, i + PER)); if (!chunks.length) chunks.push([]);
     const total = 3 + chunks.length;
@@ -82,7 +82,7 @@
     // 4. الشروط والتوقيع
     html += `<section class="page${draft}">${head(total)}<div class="pbody"><div class="sec-k">TERMS &amp; CONDITIONS</div><h2>الشروط <em>والأحكام</em></h2><div class="bar"></div>
       <ol class="terms">${[...q.terms, ...(det ? [det] : [])].map(t => `<li><span>${bold(t)}</span></li>`).join('')}</ol>
-      <div class="why"><div><b>تغطية مرنة</b><span>من الدبابة حتى التريلا حسب حجم شحنتك.</span></div><div><b>متابعة مستمرة</b><span>تواصل مباشر معك من التحميل حتى التسليم.</span></div><div><b>أسعار ثابتة وواضحة</b><span>جدول أسعار معتمد لكل خط بلا رسوم مخفية.</span></div></div>
+      <div class="why"><div><b>تغطية مرنة</b><span>من الصهريج إلى الشاحنة حسب حجم شحنتك.</span></div><div><b>متابعة مستمرة</b><span>تواصل مباشر معك من التحميل حتى التسليم.</span></div><div><b>أسعار ثابتة وواضحة</b><span>جدول أسعار معتمد لكل خط بلا رسوم مخفية.</span></div></div>
       <div class="contact"><div class="lat">${LAT}</div><div style="position:relative"><h3>جاهزين نبدأ معاكم</h3><p>لتأكيد العرض أو حجز أول نقلة، تواصلوا معنا مباشرة وفريقنا هيرتب كل التفاصيل.</p><p style="color:var(--gold-l);font-weight:700;margin-top:3mm" class="ltr">${esc(B.short)} – ${esc(B.en)}</p></div>
         <div class="phones"><span>${esc(B.phone)}</span><i>${I.phone}</i></div></div>
       <div class="sign"><div><b>عن ${esc(B.name)} (<bdi>${esc(B.short)}</bdi>)</b>الاسم /<br>التوقيع /</div><div><b>موافقة العميل (${esc(q.client_en || q.client_name)})</b>الاسم /<br>التوقيع /</div></div></div>${foot}</section>`;
@@ -90,7 +90,7 @@
     document.title = `${no} – ${q.client_name}`;
     return chunks.length;
   }
-  // الجدول بيتقسم على صفحات حسب المساحة الفعلية: لو الصفحة فاضت، صفوف أقل في الصفحة. شريط الأرقام بيتشال لو مش لاقي مكان
+  // الجدول يُقسم على صفحات حسب المساحة الفعلية: لو امتلأت الصفحة، صفوف أقل فيها. شريط الأرقام يُزال لو لم يجد مكانًا
   const over = (pg) => { const f = pg.querySelector('.pfoot').getBoundingClientRect().top; return [...pg.querySelector('.pbody').querySelectorAll('*')].some(e => e.getBoundingClientRect().bottom > f - 10); };
   async function layout(q) {
     await document.fonts.ready; let per = 22;

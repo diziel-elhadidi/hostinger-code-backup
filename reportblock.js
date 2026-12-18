@@ -1,8 +1,8 @@
 'use strict';
 // RB-1 (2026-12-12) — «الإبلاغ عن رسالة» و«حجب مستخدم» في محادثة الرحلة (تيست فقط).
-// السبب: سياسة جوجل بلاي للمحتوى من المستخدمين — المستخدم لازم يقدر يبلّغ عن محتوى مسيء ويحجب اللي بيبعته.
-// كل المنطق هنا. chat.js بينده hideFor() بس (سطر واحد) عشان يخفي رسايل المحجوبين من القايمة.
-// مفيش كتابة مباشرة على القاعدة: الحالة كلها في الإعدادات عبر D.setSetting، وكل حركة ليها سطر D.audit.
+// السبب: سياسة جوجل بلاي للمحتوى من المستخدمين — المستخدم يجب أن يقدر على الإبلاغ عن محتوى مسيء وحجب من يرسله.
+// كل المنطق هنا. chat.js ينادي hideFor() فقط (سطر واحد) ليخفي رسائل المحجوبين من القائمة.
+// لا كتابة مباشرة على القاعدة: الحالة كلها في الإعدادات عبر D.setSetting، وكل حركة لها سطر D.audit.
 const D = require('./db');
 
 const K_REPORTS = 'chat_reports';
@@ -20,7 +20,7 @@ function store() {
 }
 function blocksOf(uid) { try { const a = store().blocks[String(uid)]; return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 
-// بتتنادى من chat.js على قايمة الرسايل: بترجّع الرسايل من غير اللي المستخدم حجبه
+// تُنادى من chat.js على قائمة الرسائل: ترجع الرسائل من غير ما حجبه المستخدم
 function hideFor(u, messages) {
   try {
     if (!u || !Array.isArray(messages)) return messages;
@@ -46,7 +46,7 @@ async function serve({ req, res, p, method, u, send, readBody, bad, nf }) {
     const mid = Number(b.message_id);
     if (!mid) throw bad('الرسالة غير محددة');
     const row = D.db.prepare('SELECT id, op, user_id, role, body, kind, created_at FROM trip_chat WHERE id=? AND op=?').get(mid, o.code);
-    if (!row) throw nf('الرسالة مش موجودة في المحادثة دي');
+    if (!row) throw nf('الرسالة غير موجودة في هذه المحادثة');
     if (String(row.role) === myRole) throw bad('مينفعش تبلّغ عن رسالتك');
     const raw = String(b.reason || '').trim().slice(0, 80);
     const reason = REASONS.indexOf(raw) >= 0 ? raw : 'أخرى';

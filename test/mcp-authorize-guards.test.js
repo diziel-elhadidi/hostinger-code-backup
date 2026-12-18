@@ -1,0 +1,14 @@
+'use strict';
+const fs = require('fs'), path = require('path');
+const src = fs.readFileSync(path.join(__dirname, '..', 'mcp.js'), 'utf8');
+let pass = 0, fail = 0;
+const ok = (n, c, x) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n + (x ? ' :: ' + x : '')); } };
+ok('حارس الحسابات الآلية', /require\('\.\/aistaff'\)\.isBlocked/.test(src));
+ok('حارس الحسابات التجريبية', /login_blocked_test/.test(src));
+ok('قفل الحساب', /loginlock'\)\.passwordBlocked/.test(src));
+ok('تدقيق login_fail', /'login_fail'/.test(src));
+ok('رد موحد _deny', /const _deny = \(\) => HTML\(res, 401, loginPage\(b\.ctx, cl\.n, 'اسم المستخدم أو كلمة المرور غير صحيحة'\)\)/.test(src));
+ok('مفيش 403 للحساب غير المسموح', !/userById\(u\.id\)\) return HTML\(res, 403/.test(src));
+ok('الحُراس قبل فحص كلمة السر', src.indexOf('login_blocked_test') < src.indexOf("D.checkPw(String(b.password || ''), u.salt, u.hash)"));
+console.log('mcp guards: ' + pass + ' pass, ' + fail + ' fail');
+process.exit(fail ? 1 : 0);

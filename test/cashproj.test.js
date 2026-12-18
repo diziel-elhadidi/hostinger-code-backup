@@ -3,7 +3,7 @@
 // اختبار حساب التوقعات النقدية — من غير أي اتصال بالسيرفر
 //   node test/cashproj.test.js
 // بيعمل قاعدة SQLite مؤقتة، بيحط بيانات ثابتة (عملاء/موردين/مصروفات/بنود يدوية)،
-// وبيتأكد من الأرقام المتوقعة بالحساب اليدوي. بيرجع بكود 1 لو فيه أي فرق.
+// ويتأكد من الأرقام المتوقعة بالحساب اليدوي. يرجع بكود 1 إن كان هناك أي فرق.
 // ============================================================================
 const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
@@ -24,7 +24,7 @@ exp.run('EX-1', '2026-09-05', 'إيجار مكتب', 3000, 'معتمد', 0);
 exp.run('EX-2', '2026-10-05', 'إيجار مكتب', 3000, 'معتمد', 0);
 exp.run('EX-3', '2026-11-05', 'إيجار مكتب', 3000, 'معتمد', 0);
 exp.run('EX-4', '2026-11-09', 'كهرباء', 600, 'معتمد', 0);
-exp.run('EX-5', '2026-11-10', 'صيانة', 9000, 'مرفوض', 0);          // مرفوض: مش داخل
+exp.run('EX-5', '2026-11-10', 'صيانة', 9000, 'مرفوض', 0);          // مرفوض: غير داخل
 exp.run('EX-6', '2026-11-11', 'بند تجريبي', 5000, 'معتمد', 1);      // موسوم تجريبي: مستثنى افتراضيًا
 
 const audits = [];
@@ -37,7 +37,7 @@ const D = {
 
 // ---------- بيانات كشوف الحساب (بديل compute.statement) ----------
 const TODAY = '2026-12-07';
-// عملة الأساس من الكود نفسه (EGP) مش حرفية: الاختبار لازم يمشي مع اللي السيرفر بيستعمله
+// عملة الأساس من الكود نفسه (EGP) لا حرفيًا: الاختبار يجب أن يمشي مع ما يستخدمه السيرفر
 const BASEC = require('../meta').BASE_CUR || 'جنيه';
 const ST = {
   'CD-001': [
@@ -92,7 +92,7 @@ console.log('\n== ٢) متوسط المصروفات المتكررة ==');
 const bl = CP.baseline(D, K, { window: 6, include_test: false });
 eq(bl.monthly, 2400, 'المتوسط الشهري = ٢٤٠٠ (إيجار ٩٠٠٠÷٤ + كهرباء ٦٠٠÷٤)');
 eq(bl.months_div, 4, 'القسمة على ٤ شهور (من أول مصروف معتمد)');
-ok(!bl.lines.some((l) => l.label === 'صيانة'), 'المصروف المرفوض مش داخل');
+ok(!bl.lines.some((l) => l.label === 'صيانة'), 'المصروف المرفوض غير داخل');
 ok(!bl.lines.some((l) => l.label === 'بند تجريبي'), 'الموسوم «تجريبي» مستثنى افتراضيًا');
 const blT = CP.baseline(D, K, { window: 6, include_test: true });
 ok(blT.monthly > bl.monthly, 'لو سمحنا بالتجريبي المتوسط بيزيد');
@@ -121,7 +121,7 @@ for (const [b, why] of bads) {
   let threw = false; try { CP.saveItem(D, b, 'acc-1'); } catch { threw = true; }
   ok(threw, 'اترفض: ' + why);
 }
-eq(CP.listItems(D).filter((x) => x.active).length, 6, 'البنود النشطة = ٦ (الموقوف مش نشط)');
+eq(CP.listItems(D).filter((x) => x.active).length, 6, 'البنود النشطة = ٦ (الموقوف غير نشط)');
 
 // ---------- ٤) الخطة ----------
 console.log('\n== ٤) الخطة ١٢ شهر ==');
@@ -160,7 +160,7 @@ same(mar.month, '2027-03', 'الشهر الرابع = مارس ٢٠٢٧');
 eq(mar.manual_obligations, 30500, 'مارس: مرتبات ٢٥٠٠٠ + تأمينات ٤٠٠٠ + اشتراك ١٥٠٠');
 const jun = plan.rows[6];
 eq(jun.receivables, 2000, 'يونيو: فاتورة ٢٠٠٠');
-eq(jun.manual_obligations, 29000, 'يونيو: تأمينات ربع سنوية (مش شهرية)');
+eq(jun.manual_obligations, 29000, 'يونيو: تأمينات ربع سنوية (لا شهرية)');
 
 // تسلسل الرصيد والصافي
 let run = plan.opening_cash, chainOK = true, netOK = true, srcOK = true;
@@ -181,7 +181,7 @@ eq(plan.totals.revenue, sumRev, 'إجمالي الإيرادات = مجموع ا
 eq(plan.totals.obligations, sumObl, 'إجمالي الالتزامات = مجموع الشهور');
 eq(plan.totals.closing, plan.rows[11].balance, 'رصيد آخر شهر = الرصيد الختامي');
 eq(sumRev - sumObl, plan.totals.net, 'إجمالي الصافي = إيراد − التزام');
-ok(plan.notes.some((n) => n.includes('9,000')), 'تنبيه بالمستحقات اللي بعد الخطة');
+ok(plan.notes.some((n) => n.includes('9,000')), 'تنبيه بالمستحقات التي بعد الخطة');
 
 // ---------- ٥) السيناريو ----------
 console.log('\n== ٥) السيناريو ==');
@@ -212,7 +212,7 @@ eq(plan6.rows[0].baseline, 0, 'المصروف المتكرر اتقفل من ا�
 eq(plan6.collect_pct, 100, 'سيناريو الإعدادات متفائل');
 
 
-// ---------- ٨) فحص الشل (نفس اللي بيتشغل على السيرفر: node cashproj.js --check) ----------
+// ---------- ٨) فحص الشل (نفس الذي يعمل على السيرفر: node cashproj.js --check) ----------
 console.log('\n== ٨) فحص الشل --check ==');
 D.setSetting(CP.SETTINGS_KEY, {});
 const rc = CP.report({ K, D, cashbook });

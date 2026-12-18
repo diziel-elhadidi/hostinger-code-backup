@@ -8,9 +8,9 @@
 //   - بيستخدم نفس جدول users (totp_secret / totp_enabled / totp_recovery / totp_last)
 //     ونفس سجل التدقيق audit() ونفس جدول الإعدادات settings.
 //   - بيستخدم نفس دالة check2fa في extras.js (كود التطبيق + أكواد الطوارئ).
-//   - بيتسجل من server.js بسطر واحد:  if (await require('./twofa').route(ctx)) return;
+//   - يُسجَّل من server.js بسطر واحد:  if (await require('./twofa').route(ctx)) return;
 //
-// المسارات اللي بيضيفها:
+// المسارات التي يضيفها:
 //   GET  /api/twofa/me                 حالة التحقق بتاعي + هل هو إجباري عليّ
 //   POST /api/twofa/me/recovery        تجديد أكواد الطوارئ لنفسي (كود حالي أو باسورد)
 //   GET  /api/twofa-admin/overview     شاشة الإدارة: السياسة + حالة كل مستخدم + ملخص
@@ -38,9 +38,9 @@ const K = require('./compute');
     ['twofa_off_at', 'TEXT'],                     // آخر مرة اتوقف فيها التحقق
     ['twofa_off_by', 'TEXT'],
     ['twofa_off_reason', 'TEXT'],
-    ['twofa_grace_by', 'TEXT'],                    // مين منح المهلة اليدوية (شاشة الإدارة) — المهلة اليدوية بس هي اللي بتُحترم
+    ['twofa_grace_by', 'TEXT'],                    //     ['twofa_grace_by', 'TEXT'],                    // من منح المهلة اليدوية (شاشة الإدارة) — المهلة اليدوية فقط هي التي تُحترم
     ['twofa_enroll_required', 'INTEGER DEFAULT 0'],  // إلزام تفعيل مصادق لحساب بعينه عند أول دخول (قرار Main 2026-12-15)
-    ['twofa_enroll_set_at', 'TEXT'],                // وقت تفعيل الإلزام — الفرض بيبدأ من أول دخول بعده مش من الجلسة الشغالة
+    ['twofa_enroll_set_at', 'TEXT'],                //     ['twofa_enroll_set_at', 'TEXT'],                // وقت تفعيل الإلزام — الفرض يبدأ من أول دخول بعده لا من الجلسة الشغالة
   ]) if (!cols.has(c)) D.db.exec(`ALTER TABLE users ADD COLUMN ${c} ${t}`);
 })();
 
@@ -54,8 +54,8 @@ const DEFAULT_OPTIONAL = PARTY_ROLES.slice();
 const CLASS_AR = { mandatory: 'إجباري', optional: 'اختياري', exempt: 'معفي' };
 
 // ---------- ٢ب) إجباري فورًا لحسابات الكتابة على الفلوس أو المستخدمين (قرار محمد عبر Main 2026-12-11) ----------
-// التعريف بالكود مش بالاسم: الدور اللي عنده create/update/delete على أي كيان مالي، أو بيقدر يدير المستخدمين.
-// دول بيكسروا أي وضع إجبار أو مهلة: ٢FA إجباري من أول دخول، لأن حسابهم بيحرّك فلوس أو بيفتح حسابات.
+// التعريف بالكود لا بالاسم: الدور الذي عنده create/update/delete على أي كيان مالي، أو يقدر على إدارة المستخدمين.
+// هؤلاء يكسروا أي وضع إجبار أو مهلة: ٢FA إجباري من أول دخول، لأن حسابهم يحرّك فلوس أو يفتح حسابات.
 const MONEY_ENTITIES = ['ledger', 'custody', 'tax_payments', 'rent_bills', 'expenses', 'shortages'];
 const sensitiveWrite = (role) => {
   const r = String(role || '');
@@ -75,16 +75,16 @@ const clampDays = (n) => Math.max(0, Math.min(90, Math.trunc(Number(n) || 0)));
 const GRACE_EXTEND = 7;   // زرار «+٧ أيام» في شاشة الإدارة: مهلة أسبوع لكل حساب، والمالك بيزوّد ٧ أيام كل مرة
 
 // 2026-12-09 (قرار محمد عبر Main): ممنوع تخمين تاريخ. الإعداد هو المصدر الوحيد.
-// لو مش موجود أو مش بصيغة YYYY-MM-DD: خطأ واضح في اللوج + سطر تدقيق مرة واحدة، والفرض بالتاريخ يتوقف
-// (graceUntil بترجع null = مفيش مهلة = مفيش قفل) بدل ما النظام يرجع لتاريخ عدّى ويقفل ناس من غير ما حد يقصد.
+// لو غير موجود أو ليس بصيغة YYYY-MM-DD: خطأ واضح في اللوج + سطر تدقيق مرة واحدة، والفرض بالتاريخ يتوقف
+// (graceUntil ترجع null = لا مهلة = لا قفل) بدل أن يرجع النظام لتاريخ مضى ويقفل ناسًا من غير أن يقصد أحد.
 const DEADLINE_RE = /^\d{4}-\d{2}-\d{2}$/;
-// تاريخ حقيقي: الصيغة + إن اليوم موجود فعلًا (2026-13-99 صيغتها صح بس مش تاريخ)
+// تاريخ حقيقي: الصيغة + أن اليوم موجود فعلًا (2026-13-99 صيغتها صحيحة لكن ليست تاريخًا)
 const validDate = (v) => { if (!DEADLINE_RE.test(v)) return false; const d = new Date(v + 'T00:00:00Z'); return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v; };
 let badDeadlineNote = '';
 function deadlineOf(S) {
   const raw = S && S.twofa_deadline != null ? String(S.twofa_deadline) : '';
   if (validDate(raw)) { badDeadlineNote = ''; return raw; }
-  const msg = '[twofa] twofa_deadline مش مضبوط ("' + (raw || 'فاضي') + '") — الفرض بالتاريخ متوقف لحد ما الإعداد يتظبط من شاشة إدارة التحقق';
+  const msg = '[twofa] twofa_deadline غير مضبوط ("' + (raw || 'فاضي') + '") — الفرض بالتاريخ متوقف لحد ما الإعداد يتظبط من شاشة إدارة التحقق';
   if (badDeadlineNote !== msg) {
     badDeadlineNote = msg;
     try { console.error(msg); } catch (e) {}
@@ -104,8 +104,8 @@ function policy() {
     exempt: EXEMPT_ROLES.slice(),
     mode,                                                        // now = من أول دخول | grace = بعد مهلة أيام | deadline = من تاريخ محدد
     grace_days: clampDays(S.twofa_grace_days),
-    deadline: deadlineOf(S),   // 2026-12-09 (قرار محمد عبر Main): الإعداد بس — مفيش تاريخ مخمّن؛ لو مش صالح: خطأ في اللوج والفرض بالتاريخ متوقف
-    require_2fa: !!S.require_2fa,                                // مفتاح قديم: بيفضل شغال ومربوط بوضع deadline
+    deadline: deadlineOf(S),   //     deadline: deadlineOf(S),   // 2026-12-09 (قرار محمد عبر Main): الإعداد فقط — لا تاريخ مخمّن؛ لو غير صالح: خطأ في اللوج والفرض بالتاريخ متوقف
+    require_2fa: !!S.require_2fa,                                //     require_2fa: !!S.require_2fa,                                // مفتاح قديم: يبقى شغالًا ومربوطًا بوضع deadline
     review_code: !!S.twofa_review_code,                          // هل فيه كود مراجعة ثابت متسجل
     review_code_at: S.twofa_review_code_at || null,
     paused: String(S.twofa_paused || '') === '1',   // 2026-12-17 (بند 478): الإيقاف المؤقت بقى جزء من السياسة — مصدر واحد
@@ -120,7 +120,7 @@ function isOwnerName(username) {
   try { return require('./backupx').ownerNames().includes(String(username || '').toLowerCase()); } catch { return false; }
 }
 
-// مهلة السماح: بترجع تاريخ (أو null معناها مفيش مهلة = إجباري فورًا)
+// مهلة السماح: ترجع تاريخًا (أو null معناها لا مهلة = إجباري فورًا)
 function graceUntil(row, P) {
   if (row.twofa_grace && row.twofa_grace_by) return row.twofa_grace;   // منحة يدوية من المالك: بتُحترم في أي وضع إجبار
   if (P.mode === 'now') return null;
@@ -131,11 +131,11 @@ function graceUntil(row, P) {
   return g;
 }
 
-// هل التحقق إجباري على المستخدم ده دلوقتي؟ (المستخدم اللي مفعّلش بيتقفل عليه كل حاجة ما عدا شاشة التفعيل)
+// هل التحقق إجباري على هذا المستخدم الآن؟ (المستخدم الذي لم يفعّل يُقفل عليه كل شيء ما عدا شاشة التفعيل)
 function enforcedRow(row, P = policy()) {
   if (!row) return false;
   if (row.review_account) return false;                  // حسابات المراجعة معفية
-  // إلزام التفعيل لحساب بعينه — من أول دخول بعد تفعيل الإلزام، مش على الجلسة الشغالة، وبيسبق إعفاء المالك
+  // إلزام التفعيل لحساب بعينه — من أول دخول بعد تفعيل الإلزام، لا على الجلسة الشغالة، ويسبق إعفاء المالك
   if (row.twofa_enroll_required && !row.totp_enabled) {
     const _set = row.twofa_enroll_set_at ? Date.parse(row.twofa_enroll_set_at) : 0;
     const _seen = row.last_login ? Date.parse(row.last_login) : 0;
@@ -157,10 +157,10 @@ function enforced(id) {
 function graceOf(id) {
   const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(id);
   if (!row || classIn(row.role, policy()) !== 'mandatory' || row.totp_enabled || row.review_account) return null;
-  if (sensitiveWrite(row.role)) return null;   // فلوس/مستخدمين: مفيش مهلة، الفرض فوري
+  if (sensitiveWrite(row.role)) return null;   //   فلوس/مستخدمون: لا مهلة، الفرض فوري
   return graceUntil(row, policy());
 }
-// متوافق مع الشكل القديم اللي extras.js و server.js بيستخدموه
+// متوافق مع الشكل القديم الذي يستخدمه extras.js و server.js
 function info(id) {
   const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(id);
   if (!row) return null;
@@ -180,11 +180,11 @@ const recLeft = (row) => { try { return JSON.parse(row.totp_recovery || '[]').le
 
 // ---------- ٣) كود المراجعة الثابت (الحسابات التجريبية) ----------
 // الحسابات التجريبية (review.staff وأمثالها) معفية من الإجباري، وبتدخل بكود ثابت واحد
-// بيتحفظ كـ hash في الإعدادات (مش بيتطبع ولا بيرجع في أي رد).
+// يُحفظ كـ hash في الإعدادات (لا يُطبع ولا يرجع في أي رد).
 const sha = (x) => crypto.createHash('sha256').update('dz2fa|' + String(x)).digest('hex');
 function reviewCodeOk(row, code) {
   const want = String((D.getSettings() || {}).twofa_review_code || '');
-  if (!want) return true;                                  // مفيش كود متسجل = الحساب مفتوح للمراجعة
+  if (!want) return true;                                  //   if (!want) return true;                                  // لا كود متسجل = الحساب مفتوح للمراجعة
   const got = String(code || '').trim();
   if (!got) return false;
   const a = Buffer.from(sha(got)), b = Buffer.from(want);
@@ -214,7 +214,7 @@ function shield(u, t) {   // حساب المالك أعلى من الأدمن
   if (isOwnerName(t.username) && !isOwnerName(u.username)) { const e = new Error('OWNER_SHIELD'); e.code = 'OWNER_SHIELD'; throw e; }
 }
 
-// ---------- ٥) الشكل اللي بيرجع للواجهة ----------
+// ---------- ٥) الشكل الذي يرجع للواجهة ----------
 function userView(row, P = policy()) {
   const cls = classIn(row.role, P);
   const g = row.totp_enabled ? null : graceUntil(row, P);
@@ -232,7 +232,7 @@ function userView(row, P = policy()) {
     enabled: !!row.totp_enabled, enforced: enforcedRow(row, P),
     review: !!row.review_account, is_owner: isOwnerName(row.username),
     grace_until: g, recovery_left: recLeft(row), last_used: row.totp_last || null,
-    last_used_at: row.totp_last ? Number(row.totp_last) * 30000 : null,   // totp_last رقم خطوة زمنية (30 ثانية)، مش timestamp
+    last_used_at: row.totp_last ? Number(row.totp_last) * 30000 : null,   //     last_used_at: row.totp_last ? Number(row.totp_last) * 30000 : null,   // totp_last رقم خطوة زمنية (30 ثانية)، لا timestamp
     last_login: row.last_login || null, email: row.email || null,
     off_reason: row.twofa_off_reason || null, off_at: row.twofa_off_at || null,
   };
@@ -277,7 +277,7 @@ async function route(ctx) {
     if (method === 'GET') return send(res, 200, { me: userView(row), can_self_disable: classOf(row.role) !== 'mandatory' || !!row.review_account }), true;
     const b = await readBody(req);
     if (method === 'POST' && p[2] === 'recovery') {
-      if (!row.totp_enabled) throw bad('التحقق بخطوتين مش مفعّل على حسابك');
+      if (!row.totp_enabled) throw bad('التحقق بخطوتين غير مفعّل على حسابك');
       const okPw = !!(b.password && D.checkPw(String(b.password), row.salt, row.hash));
       const okCode = !!(b.code && require('./extras').check2fa(row, b.code));
       if (!okPw && !okCode) throw bad('اكتب كود التحقق الحالي أو كلمة مرورك');
@@ -293,7 +293,7 @@ async function route(ctx) {
   // ===== شاشة الإدارة =====
   if (p[0] === 'twofa-admin') {
     try { adminOnly(u); } catch (e) { fail(e); }
-    // الأدمن اللي لسه مفعّلش التحقق على حسابه مايديرش تحقق غيره
+    // الأدمن الذي لم يفعّل التحقق على حسابه لا يدير تحقق غيره
     if (!(D.db.prepare('SELECT totp_enabled FROM users WHERE id=?').get(u.id) || {}).totp_enabled) throw forbid('فعّل التحقق بخطوتين على حسابك الأول');
 
     if (method === 'GET' && p[1] === 'overview') return send(res, 200, overview()), true;
@@ -317,7 +317,7 @@ async function route(ctx) {
       D.setSetting('twofa_optional_roles', after.optional);
       D.setSetting('twofa_enforce_mode', after.mode);
       D.setSetting('twofa_grace_days', after.grace_days);
-      if (after.deadline) D.setSetting('twofa_deadline', after.deadline);   // 2026-12-09: مفيش كتابة لتاريخ فاضي/غير صالح
+      if (after.deadline) D.setSetting('twofa_deadline', after.deadline);   //       if (after.deadline) D.setSetting('twofa_deadline', after.deadline);   // 2026-12-09: لا كتابة لتاريخ فاضٍ/غير صالح
       D.audit(u.username, 'twofa_policy_update', 'settings', 'twofa', {
         mandatory: after.mandatory, optional: after.optional, mode: after.mode, grace_days: after.grace_days, deadline: after.deadline,
         was: { mandatory: before.mandatory, optional: before.optional, mode: before.mode, grace_days: before.grace_days, deadline: before.deadline },
@@ -354,8 +354,8 @@ async function route(ctx) {
       const needReason = p[2] === 'reset' || p[2] === 'disable';
 
       if (p[2] === 'grace') {   // تمديد مهلة الحساب: أسبوع لكل حساب، وكل ضغطة بتزوّد ٧ أيام
-        if (t.totp_enabled) throw bad('التحقق مفعّل على الحساب ده — مفيش مهلة تتمدّد');
-        if (isOwnerName(t.username)) throw bad('حساب المالك مش بيتقفل، مفيش مهلة تتحدد له');
+        if (t.totp_enabled) throw bad('التحقق مفعّل على هذا الحساب — لا مهلة تتمدّد');
+        if (isOwnerName(t.username)) throw bad('حساب المالك لا يُقفل، ولا مهلة تُحدَّد له');
         const days = Math.max(1, Math.min(30, Math.trunc(Number(b.days) || GRACE_EXTEND)));
         const base = (t.twofa_grace && t.twofa_grace > todayISO()) ? t.twofa_grace : todayISO();
         const next = addDays(base, days);
@@ -365,9 +365,9 @@ async function route(ctx) {
         return send(res, 200, { ok: true, grace_until: next, user: userView(D.db.prepare('SELECT * FROM users WHERE id=?').get(t.id)) }), true;
       }
 
-      if (p[2] === 'enroll') {   // تفعيل التحقق لحساب من شاشة الإدارة (الحساب اللي مش قادر يدخل أصلاً): السر بيظهر مرة واحدة
-        if (t.totp_enabled) throw bad('التحقق مفعّل بالفعل على الحساب ده');
-        if (isOwnerName(t.username)) throw bad('حساب المالك بيتفعّل من حسابه هو مش من الشاشة دي');
+      if (p[2] === 'enroll') {   //       if (p[2] === 'enroll') {   // تفعيل التحقق لحساب من شاشة الإدارة (الحساب الذي لا يقدر على الدخول أصلًا): السر يظهر مرة واحدة
+        if (t.totp_enabled) throw bad('التحقق مفعّل بالفعل على هذا الحساب');
+        if (isOwnerName(t.username)) throw bad('حساب المالك يُفعَّل من حسابه هو لا من هذه الشاشة');
         const T = require('./totp'), secret = T.newSecret(), rc = T.newRecovery();
         D.db.prepare('UPDATE users SET totp_secret=?, totp_enabled=1, totp_recovery=?, totp_last=NULL, twofa_grace=NULL, twofa_grace_by=NULL, twofa_off_at=NULL, twofa_off_by=NULL, twofa_off_reason=NULL WHERE id=?').run(secret, JSON.stringify(rc.hashes), t.id);
         D.db.prepare('DELETE FROM trusted_devices WHERE user_id=?').run(t.id);
@@ -378,7 +378,7 @@ async function route(ctx) {
 
       if (p[2] === 'reset' || p[2] === 'disable') {
         if (needReason && !reason) throw bad('اكتب سبب الإجراء — بيتسجل في سجل التدقيق');
-        if (p[2] === 'disable' && !t.totp_enabled) throw bad('التحقق مش مفعّل على الحساب ده');
+        if (p[2] === 'disable' && !t.totp_enabled) throw bad('التحقق غير مفعّل على هذا الحساب');
         D.db.prepare('UPDATE users SET totp_enabled=0, totp_secret=NULL, totp_recovery=NULL, totp_last=NULL, twofa_grace=NULL, twofa_grace_by=NULL, twofa_off_at=?, twofa_off_by=?, twofa_off_reason=? WHERE id=?')
           .run(D.now(), u.username, reason || null, t.id);
         D.db.prepare('DELETE FROM trusted_devices WHERE user_id=?').run(t.id);
@@ -388,7 +388,7 @@ async function route(ctx) {
       }
 
       if (p[2] === 'recovery') {
-        if (!t.totp_enabled) throw bad('التحقق مش مفعّل على الحساب ده');
+        if (!t.totp_enabled) throw bad('التحقق غير مفعّل على هذا الحساب');
         const rc = require('./totp').newRecovery();
         D.db.prepare('UPDATE users SET totp_recovery=? WHERE id=?').run(JSON.stringify(rc.hashes), t.id);
         D.audit(u.username, '2fa_recovery_regen_admin', 'users', t.username, { target_id: t.id, reason: reason || null });

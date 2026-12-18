@@ -13,11 +13,13 @@
 const D = require('./db');
 const OC = require('./ownerconfirm');
 
-// المفتاح: صحيح/1/'on'/'1' = مفعّل. أي حاجة تانية أو غياب = مطفي.
+// 2026-12-18 (قرار محمد: أي ثغرة مالية تُقفل فورًا): مفعّل افتراضيًا.
+// الإقفال بإرادة صريحة فقط: false أو 0 أو '0' أو 'off'. الغياب = مفعّل.
 function on(settings) {
   const s = settings || {};
   const v = s.money_owner_confirm;
-  return v === true || v === 1 || v === 'on' || v === '1';
+  if (v === false || v === 0 || v === '0' || String(v).trim().toLowerCase() === 'off') return false;
+  return true;
 }
 
 function ownerIds() {
@@ -70,10 +72,19 @@ function check({ entity, code, amount, cur, requester, party, operation, user, b
     const ids = ownerIds();
     if (ids.length && NT && typeof NT.safe === 'function') NT.safe(() => NT.notify(ids, { title: m.title, body: m.lines.join(' · '), tag: entity + ':' + code }));
   } catch (e) { /* الإشعار مش شرط للتحقق — الطلب متسجل في money_confirms */ }
-  const why = v.reason === 'owner_required' ? 'كل حركة إنفاق محتاجة اعتماد المالك (قرار محمد ١٨ ديسمبر)'
+  const why = v.reason === 'above_tier_ceiling' ? 'المبلغ فوق سقف الشريحة العليا (' + Number(v.threshold || 0).toLocaleString('en-US') + ' جنيه) — يلزمه توقيع ثانٍ'
     : v.reason === 'unknown_requester' ? 'منشئ الحركة مش معروف'
       : 'المبلغ فوق سقف التأكيد ' + Number(v.threshold || 0).toLocaleString('en-US');
-  throw bad('الحركة دي محتاجة تأكيد المالك قبل الاعتماد (' + why + '). اتسجل طلب تأكيد واتبلغ المالك.');
+  throw bad('الحركة دي محتاجة تأكيد تانٍ قبل الاعتماد (' + why + '). اتسجل طلب تأكيد واتبلغ المالك.');
 }
 
-module.exports = { on, check, gate, guardEntitlement };
+// 2026-12-18: قرار «سداد المورد محتاج اعتماد» في دالة مستقلة عشان يتختبر لوحده
+function supplierPayNeedsReview(settings, amount) {
+  const S = settings || {};
+  if (!on(S)) return false;
+  const thr = Number(require('./moneyconfirm').thresholdOf(S));
+  const amt = Number(amount);
+  return Number.isFinite(amt) && Number.isFinite(thr) && amt >= thr;
+}
+
+module.exports = { on, check, gate, guardEntitlement, supplierPayNeedsReview };

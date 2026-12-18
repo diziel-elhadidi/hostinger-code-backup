@@ -1,6 +1,14 @@
 /* demobanner.js — شريط وضع العرض + تحذيرات الأدمن. ملف مستقل، لا يمس app.js */
 (function () {
   'use strict';
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
   var API = '/api/demo';
   function css() {
     if (document.getElementById('demo-style')) return;
@@ -62,7 +70,7 @@
     fetch(API + '/' + what, { method: 'POST', credentials: 'same-origin' })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (j) {
-        if (j && j.error) { alert(j.error); return; }
+        if (dzErrOf(j)) { alert(dzErrOf(j)); return; }
         location.reload();
       })
       .catch(function () { location.reload(); });

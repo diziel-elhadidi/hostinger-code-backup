@@ -1,0 +1,26 @@
+// فحص هَب «التقارير» — بند 240 (18 ديسمبر 2026).
+// الأمر: node test/reportshub.test.cjs
+const fs = require("fs");
+const path = require("path");
+const src = fs.readFileSync(path.join(__dirname, "..", "public", "app.js"), "utf8");
+let pass = 0, fail = 0;
+const ok = (n, c) => { if (c) { pass++; console.log("ok   " + n); } else { fail++; console.log("FAIL " + n); } };
+const iT = src.indexOf("function reportTiles(");
+const iH = src.indexOf("async function pageReports(");
+const iU = src.indexOf("async function pageUsers(", iH);
+const tiles = iT < 0 ? "" : src.slice(iT, iH);
+const hub = iH < 0 ? "" : src.slice(iH, iU > iH ? iU : iH + 3000);
+ok("المدخل في NAV", src.includes("['reports', 'التقارير']"));
+ok("المدخل في مجموعة التقارير والضرايب", src.includes("['التقارير والضرايب', ['reports',"));
+ok("شرط الصلاحية للمفتاح", src.includes("k === 'reports' ? (!!m.user.finance || !!m.user.is_owner || ['admin', 'executive'].includes(m.user.role))"));
+ok("التوجيه #/reports", src.includes("else if (k === 'reports') await pageReports(main)"));
+ok("دالة الهَب موجودة", hub.length > 300 && hub.includes("التقارير"));
+ok("بطاقات القايمة موجودة", tiles.length > 300);
+[["trialbal","ميزان المراجعة"],["income","قائمة الدخل"],["balancesheet","المركز المالي"],["cashproj","التوقعات النقدية"],["aging","أعمار المديونيات"],["statement","كشف حساب"],["journal","دفتر اليومية"],["tax","الضرايب"]].forEach(function (p) {
+  ok("بطاقة " + p[1], tiles.includes("['" + p[0] + "',"));
+});
+ok("البطاقات بتمر ببوابة الصلاحية", tiles.includes("S.allowed(t[0])"));
+ok("حالة فاضية بنص", hub.includes("مفيش تقارير متاحة لحسابك"));
+console.log("");
+console.log(pass + " عدّوا · " + fail + " فشلوا");
+process.exit(fail ? 1 : 0);

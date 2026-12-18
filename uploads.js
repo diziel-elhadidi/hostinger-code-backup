@@ -1,8 +1,8 @@
 'use strict';
 // uploads.js — 2026-12-15 (طلب تطبيق الشريك): عقد الرفع الموحّد.
 // • بصمة sha256 لكل ملف مرفوع، متخزنة مع الصف، وبترجع في الرد.
-// • تحقق قبل الرفع: "الصورة دي موجودة؟" — عشان طابور الرفع مايرفعش حاجة موجودة.
-// • منع التكرار: نفس البصمة لنفس المالك = نفس الصف (مفيش نسخة تانية).
+// • تحقق قبل الرفع: «هل هذه الصورة موجودة؟» — حتى لا يرفع طابور الرفع شيئًا موجودًا.
+// • منع التكرار: نفس البصمة لنفس المالك = نفس الصف (لا نسخة أخرى).
 const crypto = require('node:crypto');
 const D = require('./db');
 let ready = false;
@@ -20,15 +20,15 @@ function findByHash(sha, owner) {
   ensure();
   try { return D.db.prepare('SELECT * FROM upload_hashes WHERE sha256=? AND owner=?').get(String(sha), String(owner)) || null; } catch (e) { return null; }
 }
-// 2026-12-15 (عيب: ٣ نسخ من نفس الصورة في نفس الثانية): الفحص-ثم-الكتابة مش ذرّي.
-// claim بتحجز البصمة قبل الحفظ بمفتاح أساسي (sha256, owner) — أول طلب بيكسب، والتاني بياخد قيد فريد.
+// 2026-12-15 (عيب: ٣ نسخ من نفس الصورة في نفس الثانية): الفحص-ثم-الكتابة ليس ذريًا.
+// claim تحجز البصمة قبل الحفظ بمفتاح أساسي (sha256, owner) — أول طلب يكسب، والثاني يأخذ قيد فريد.
 function claim(sha, owner, entity, ref) {
   if (!sha || !owner) return true;
   ensure();
   try { D.db.prepare('INSERT INTO upload_hashes(sha256,owner,entity,ref_code,attachment_id,at) VALUES(?,?,?,?,NULL,?)').run(String(sha), String(owner), entity || null, ref || null, D.now()); return true; }
   catch (e) { return false; }
 }
-// لو الرفع فشل بعد الحجز، الحجز بيترجع عشان إعادة المحاولة تشتغل
+// لو الرفع فشل بعد الحجز، الحجز يرجع حتى تعمل إعادة المحاولة
 function release(sha, owner) {
   if (!sha || !owner) return;
   ensure();
@@ -40,7 +40,7 @@ function remember(sha, owner, entity, ref, id) {
   try { D.db.prepare('INSERT OR REPLACE INTO upload_hashes(sha256,owner,entity,ref_code,attachment_id,at) VALUES(?,?,?,?,?,?)').run(String(sha), String(owner), entity || null, ref || null, id || null, D.now()); } catch (e) {}
 }
 // 2026-12-15 (طلب تطبيق الشريك): قيم kind المسموحة لكل مسار — من نفس مصدر الكود
-// 2026-12-15 (قرار محمد): مرادفات نوع المرفق تتطبّع لقيمة واحدة — والنوع الغلط 400 مش «أخرى»
+// 2026-12-15 (قرار محمد): مرادفات نوع المرفق تُطبَّع لقيمة واحدة — والنوع الخطأ 400 لا «أخرى»
 const CANON = {
   'رخصة العربية': 'رخصة عربية', 'رخصة عربية': 'رخصة عربية',
   'رخصة القيادة': 'رخصة قيادة', 'رخصة قيادة': 'رخصة قيادة',
@@ -65,7 +65,7 @@ function kinds() {
     '/api/driver/profile-docs': { accepted: driver, en: { 'رخصة قيادة': 'Driving licence', 'بطاقة / سجل تجاري': 'ID / commercial register', 'صورة': 'Photo', 'شهادة تحليل مخدرات': 'Drug test certificate', 'فيش جنائي': 'Criminal record', 'تصريح دخول': 'Entry permit', 'تأشيرة': 'Visa' }, unknown: 'KIND_NOT_ALLOWED (400)' },
     '/api/driver/docs': { accepted: trip, en: { 'مصروفات طريق': 'Road expenses', 'صورة': 'Photo', 'بوليصة شحن': 'Waybill', 'إثبات تسليم (POD)': 'Proof of delivery (POD)' }, unknown: 'KIND_NOT_ALLOWED (400)' },
     '/api/portal/docs': { accepted: ['صورة', 'أخرى'], note: 'صور الطلب/النقلة من تطبيق العميل — القيمة الافتراضية أخرى', unknown: 'other (fallback, no error)' },
-    '/api/attachments': { accepted: ATT, note: 'المرفقات العامة: رخصة عربية / رخصة مقطورة / التأمين / بطاقة الرقم القومي — على العربية (entity=trucks) والسواق (entity=drivers)', unknown: "أخرى (fallback — مفيش 400)" },
+    '/api/attachments': { accepted: ATT, note: 'المرفقات العامة: رخصة عربية / رخصة مقطورة / التأمين / بطاقة الرقم القومي — على العربية (entity=trucks) والسواق (entity=drivers)', unknown: "أخرى (fallback — لا 400)" },
     '/api/chat/<op>/img': { accepted: [], note: 'chat photos have no kind', unknown: 'n/a' },
   };
 }
@@ -95,7 +95,7 @@ async function route({ req, res, p, method, u, send, readBody, bad }) {
   }
   return false;
 }
-// فحص الامتداد قبل أي حاجة تانية (التحقق بالبصمة مش لازم يعدّي ملف نوعه غلط)
+// فحص الامتداد قبل أي شيء آخر (التحقق بالبصمة ليس لازمًا أن يمرر ملف نوعه خطأ)
 function checkExt(rawName, allowed, bad) {
   const name = String(rawName || '');
   const ext = (name.slice(name.lastIndexOf('.')) || '').toLowerCase();

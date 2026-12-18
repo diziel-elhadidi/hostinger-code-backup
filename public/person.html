@@ -55,7 +55,7 @@
     document.getElementById('nm').textContent=me.name;
     document.getElementById('sub').textContent=me.role+(me.dept?(' • '+me.dept):'')+' • '+me.code;
     document.title='ديزل — '+me.name;
-    var total=me.tasks||0, done=me.done||0, open=total-done, pct=total?Math.round(done/total*100):0;   // النسبة = منفذ ÷ مسند (مش متوسط pct)
+    var total=me.tasks||0, done=me.done||0, open=total-done, pct=total?Math.round(done/total*100):0;   // النسبة = منفذ ÷ مسند (لا متوسط pct)
     var h='<div class="card"><div class="grid">'
       +'<div class="cell"><div class="k">مهام مسندة</div><div class="v">'+total+'</div></div>'
       +'<div class="cell"><div class="k">مفتوحة</div><div class="v">'+open+'</div></div>'
