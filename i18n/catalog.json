@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7298,
+   "ui": 7321,
    "enum": 1
   },
   "counts": {
-   "total": 9483,
+   "total": 9506,
    "error": 2092,
-   "ui": 7297,
+   "ui": 7320,
    "enum": 94
   }
  },
@@ -47616,6 +47616,121 @@
   "ui.7297": {
    "ar": "تنظيم ميلات",
    "en": "Organising emails",
+   "src": "ui"
+  },
+  "ui.7298": {
+   "ar": "احفظ الملاحظة",
+   "en": "Save the note",
+   "src": "ui"
+  },
+  "ui.7299": {
+   "ar": "اكتب ملاحظة أو رد…",
+   "en": "Write a note or a reply…",
+   "src": "ui"
+  },
+  "ui.7300": {
+   "ar": "البند ده مش مطلوب منك",
+   "en": "This item is not required of you",
+   "src": "ui"
+  },
+  "ui.7301": {
+   "ar": "المالك: كل حاجة",
+   "en": "Owner: everything",
+   "src": "ui"
+  },
+  "ui.7302": {
+   "ar": "المسموح ليك عليه:",
+   "en": "What you are allowed on it:",
+   "src": "ui"
+  },
+  "ui.7303": {
+   "ar": "المطلوب مني",
+   "en": "Required of me",
+   "src": "ui"
+  },
+  "ui.7304": {
+   "ar": "بحث في البنود…",
+   "en": "Search the items…",
+   "src": "ui"
+  },
+  "ui.7305": {
+   "ar": "بند",
+   "en": "Item",
+   "src": "ui"
+  },
+  "ui.7306": {
+   "ar": "بيوقف:",
+   "en": "Holding up:",
+   "src": "ui"
+  },
+  "ui.7307": {
+   "ar": "تعليم خلص/فتح",
+   "en": "Mark done/open",
+   "src": "ui"
+  },
+  "ui.7308": {
+   "ar": "خلص:",
+   "en": "Done:",
+   "src": "ui"
+  },
+  "ui.7309": {
+   "ar": "رجّعه مفتوح",
+   "en": "Reopen it",
+   "src": "ui"
+  },
+  "ui.7310": {
+   "ar": "قراءة",
+   "en": "Read",
+   "src": "ui"
+  },
+  "ui.7311": {
+   "ar": "مستني من",
+   "en": "Waiting on",
+   "src": "ui"
+  },
+  "ui.7312": {
+   "ar": "مستني من:",
+   "en": "Waiting on:",
+   "src": "ui"
+  },
+  "ui.7313": {
+   "ar": "مش قادر أحفظ",
+   "en": "I cannot save",
+   "src": "ui"
+  },
+  "ui.7314": {
+   "ar": "مش قادر أوصل للسيرفر",
+   "en": "I cannot reach the server",
+   "src": "ui"
+  },
+  "ui.7315": {
+   "ar": "مش موجود أو مش صالح",
+   "en": "Does not exist or is not valid",
+   "src": "ui"
+  },
+  "ui.7316": {
+   "ar": "مطلوب منك: تعليم خلص",
+   "en": "Required of you: mark done",
+   "src": "ui"
+  },
+  "ui.7317": {
+   "ar": "مفيش بند مطابق",
+   "en": "No matching item",
+   "src": "ui"
+  },
+  "ui.7318": {
+   "ar": "واقف",
+   "en": "Stuck",
+   "src": "ui"
+  },
+  "ui.7319": {
+   "ar": "واقف على محمد",
+   "en": "Stuck on Mohamed",
+   "src": "ui"
+  },
+  "ui.7320": {
+   "ar": "واقف:",
+   "en": "Stuck:",
    "src": "ui"
   }
  }

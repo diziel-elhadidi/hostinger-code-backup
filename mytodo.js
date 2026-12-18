@@ -137,7 +137,10 @@ async function route(ctx) {
     const items = j.items.filter((x) => canSee(u, x)).map((x) => itemView(x, u));
     if (String(req.headers.accept || '').includes('application/json') || /[?&]format=json/.test(String(req.url || ''))) { send(res, 200, { updated: j.updated, count: items.length, wait: items.filter((x) => !x.done).length, items, you: { username: u && u.username, role: u && u.role, owner: isOwnerU(u) }, scope: isOwnerU(u) ? 'owner' : 'assignee' }); return true; }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(page(j)); return true;
+    const _L = require('./i18n/lang.js'); const _lg = _L.langOf(req || {});
+    const _pg = page(j);
+    if (_lg === 'en') { const _r = _L.translateMarkup(_pg, _lg); if (_r.untranslated.length) { try { console.log('[i18n] mytodo untranslated:', _r.untranslated.length, JSON.stringify(_r.untranslated.slice(0,5))); } catch (e) {} } res.end(_r.html.replace('lang="ar" dir="rtl"', 'lang="en" dir="ltr"')); return true; }
+    res.end(_pg); return true;
   }
   if (method === 'POST') {
     const b = await readBody(req);
