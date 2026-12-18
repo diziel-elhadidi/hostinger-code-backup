@@ -24,7 +24,15 @@ exec 9>"$HOME/work/deploy.lock"
 if ! flock -n 9; then log "DEPLOY_BUSY — نشر تاني شغال على نفس المجلد، مفيش انتظار"; echo "⚠ DEPLOY_BUSY" >&2; exit 4; fi
 
 g fetch -q --prune bk "+refs/heads/$BRANCH:refs/remotes/bk/$BRANCH" || { log "GIT_FETCH_FAILED"; exit 1; }   # 2026-12-15: refspec صريح + prune — ref متقفل مايخليش النشر ينشر كوميت قديم
-TARGET=$(g rev-parse "refs/remotes/bk/$BRANCH^{commit}") || { log "NO_TARGET"; exit 1; }
+# 2026-12-18: دعم تحديد الكوميت المطلوب صراحة عبر DZ_TARGET (السكربت كان بياخد نص فرع النشر بس،
+# فأمر "deploy.sh df66fe5" كان فعليًا بينشر طرف الفرع 30420a4 من غير ما حد ياخد باله).
+SELF=$(cd "$(dirname "$0")" && pwd)
+if [ -n "${DZ_TARGET:-}" ]; then
+  TARGET=$(g rev-parse "${DZ_TARGET}^{commit}") || { log "NO_TARGET_OVERRIDE $DZ_TARGET"; exit 1; }
+  log "TARGET_OVERRIDE $DZ_TARGET"
+else
+  TARGET=$(g rev-parse "refs/remotes/bk/$BRANCH^{commit}") || { log "NO_TARGET"; exit 1; }
+fi
 SHORT=$(g rev-parse --short "$TARGET")
 PREV=$(cat "$HB/.deployed_sha" 2>/dev/null || echo "")
 log "START live=$LIVE target=$SHORT prev=${PREV:-none}"
@@ -35,6 +43,12 @@ if g diff --quiet "$TARGET" -- . 2>/dev/null; then
   exit 3
 fi
 # 2026-12-15 (قرار محمد): النشر دفعات — مش أكتر من مرة كل ٣٠ دقيقة، إلا عطل لايف بـ--force + سبب
+# 2026-12-18: أول وسيط لو شكله sha يبقى الكوميت المطلوب — قبل كده كان الوسيط بيتجاهل تمامًا
+# و"deploy.sh df66fe5" كان بينشر طرف فرع snapshot-dashboard-20261214 (main) بدل df66fe5.
+ARG1=${1:-}
+if [ -n "$ARG1" ] && [ "$ARG1" != "--force" ] && [[ "$ARG1" =~ ^[0-9a-f]{7,40}$ ]]; then
+  DZ_TARGET=$ARG1; shift
+fi
 MIN_GAP=3600
 FORCED=""; [ "${1:-}" = "--force" ] && FORCED="${2:-no-reason}"
 LASTOK=$(grep -oE "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]+Z DEPLOY_OK" "$LOG" 2>/dev/null | tail -1 | awk "{print \$1}")
@@ -93,19 +107,17 @@ for p in $(ps -eo pid,args | grep "$STOPPAT" | grep -v grep | awk '{print $1}');
 log "WORKER_STOPPED"
 g checkout -f "$TARGET" -- . || { log "CHECKOUT_FAILED"; exit 1; }
 # 2026-12-15: تأكيد وجود كل require على القرص بعد الـcheckout (البوابة القديمة كانت بتتأكد في الكوميت بس)
-DISKMISS=0
-for f in server.js $(echo $FILES | tr ' ' '\n' | grep -E '\.js$'); do
-  [ -f "$LIVE/$f" ] || { log "DISK_FILE_MISSING $f"; DISKMISS=1; continue; }
-  for m in $(grep -oE "require\(['\"'\"'\"']\./[^'\"'\"'\"]+['\"'\"'\"']\)" "$LIVE/$f" 2>/dev/null | sed -E "s/require\(['\"'\"'\"']\.\///; s/['\"'\"'\"']\)//"); do
-    if [ ! -e "$LIVE/$m" ] && [ ! -e "$LIVE/$m.js" ] && [ ! -e "$LIVE/$m/index.js" ] && [ ! -e "$LIVE/$m.json" ]; then
-      log "DISK_REQUIRE_MISSING $f -> ./$m"; DISKMISS=1
-    fi
-  done
-done
-if [ "$DISKMISS" = 1 ]; then
+# 2026-12-18: البوابة القديمة كانت بتحسب require('./x') بالنسبة لجذر الشجرة بدل مجلد الملف،
+# وكانت بتحسب الكلام اللي جوه الكومنتات — طلّعت test/_harness و test/_portal1217 و ./x غلط
+# على df66fe5 وهي موجودة. الفحص بقى في ops-tools/disk-require-check.js.
+DISKF="server.js"
+for f in $(echo $FILES | tr ' ' '\n' | grep -E '\.js$'); do g cat-file -e "$TARGET:$f" 2>/dev/null && DISKF="$DISKF $f"; done
+DRQ=$($NODE "$SELF/disk-require-check.js" "$LIVE" $DISKF 2>&1); DRQ_RC=$?
+printf '%s\n' "$DRQ" | while IFS= read -r l; do [ -n "$l" ] && log "$l"; done
+if [ "$DRQ_RC" -ne 0 ]; then
   log "ABORT_DISK_REQUIRE — رجوع قبل أي restart"
   g checkout -f "$PREV" -- . || log "ROLLBACK_CHECKOUT_FAILED"
-  bash "$HOME/private-backups-diziel/tools/restart-verified.sh" dashboard >/dev/null 2>&1 || log "RESTORE_RESTART_FAILED"
+  bash "$HOME/private-backups-diziel/tools/restart-verified.sh" dashboard --force "rollback after disk-require abort" >/dev/null 2>&1 || log "RESTORE_RESTART_FAILED"
   exit 1
 fi
 log "DISK_REQUIRE_OK"
@@ -118,12 +130,11 @@ log "LOGS_ARCHIVED $ARCH"
 if bash "$HOME/private-backups-diziel/tools/restart-verified.sh" dashboard; then
   echo "$TARGET" > "$HB/.deployed_sha"
   # 2026-12-15: التحقق الثلاثي — DEPLOY_OK لوحده مش دليل: الـsha على القرص، والـref، ومحتوى كل ملف اتغيّر
-  # بند 437: ده هو تحقق الهاشات المطلوب — كل سطر DEPLOY_OK/DEPLOY_FAIL تحت بيتسجل في
-  # $LOG (deploy.log) بعد التحقق الثلاثي ده بالظبط (sha على القرص + ref الفرع + md5 لكل
-  # ملف اتغيّر + فحص عدم وجود drift في الشجرة). أي نشر من هنا بيسجل صف بهاشات متحققة.
   VOK=1
   [ "$(cat "$HB/.deployed_sha" 2>/dev/null)" = "$TARGET" ] || { log "VERIFY_FAIL deployed_sha"; VOK=0; }
-  [ "$(g rev-parse "refs/remotes/bk/$BRANCH" 2>/dev/null)" = "$TARGET" ] || { log "VERIFY_FAIL branch_ref"; VOK=0; }
+  if [ -z "${DZ_TARGET:-}" ]; then
+    [ "$(g rev-parse "refs/remotes/bk/$BRANCH" 2>/dev/null)" = "$TARGET" ] || { log "VERIFY_FAIL branch_ref"; VOK=0; }
+  fi
   for f in $FILES; do
     g cat-file -e "$TARGET:$f" 2>/dev/null || continue
     A=$(g show "$TARGET:$f" 2>/dev/null | md5sum | cut -d" " -f1)
@@ -139,6 +150,8 @@ else
 fi
 
 # 2026-12-15: main لازم يفضل مرآة لفرع النشر — fast-forward تلقائي، مفيش force ولا rebase
+if [ -n "${DZ_TARGET:-}" ]; then log "MAIN_FF_SKIPPED — نشر كوميت محدد، مش فرع النشر"; fi
+if [ -z "${DZ_TARGET:-}" ]; then
 g fetch -q bk main >/dev/null 2>&1 || true
 MAIN_SHA=$(g rev-parse "refs/remotes/bk/main" 2>/dev/null || echo "")
 if [ -z "$MAIN_SHA" ]; then
@@ -161,4 +174,5 @@ elif g merge-base --is-ancestor "$MAIN_SHA" "$TARGET" 2>/dev/null; then
 else
   log "MAIN_BEHIND ⚠ main=${MAIN_SHA:0:7} target=$SHORT — main فيه كوميتات مش في فرع النشر (تعارض). مفيش push."
   echo "⚠ MAIN_BEHIND: main=${MAIN_SHA:0:7} target=$SHORT — تعارض، محتاج قرار" >&2
+fi
 fi
