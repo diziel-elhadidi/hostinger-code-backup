@@ -77,20 +77,33 @@ const bodyNameOf = (code) => { const t = trailerList(true).find(x => x.code === 
 const stdBodyNames = () => trailerList(true).map(t => t.name_ar);
 const publicCatalog = () => ({ cargo: cargoList(false).map(c => ({ code: c.code, ar: c.name_ar, en: c.name_en, desc: c.descr || '' })), trailers: trailerList(false).map(t => ({ code: t.code, ar: t.name_ar, en: t.name_en })) });
 
+// بند 194 (2026-12-18): قواعد السلامة لكل نوع بضاعة — جدول مستقل مربوط بالكود
+try { D.db.exec('CREATE TABLE IF NOT EXISTS cargo_safety(cargo TEXT PRIMARY KEY, rules TEXT, updated_by TEXT, updated_at TEXT)'); } catch (e) { /* موجود */ }
+function safetyMap() { try { const o = {}; for (const r of D.db.prepare('SELECT cargo, rules FROM cargo_safety').all()) o[r.cargo] = r.rules || ''; return o; } catch (e) { return {}; } }
+function safetyOf(code) { try { const r = D.db.prepare('SELECT rules FROM cargo_safety WHERE cargo=?').get(String(code || '')); return (r && r.rules) || ''; } catch (e) { return ''; } }
+
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] !== 'cargo') return false;
   if (!READ.includes(u.role)) throw forbid('أنواع البضاعة للقراءة للموظفين');
   if (method === 'GET' && p[1] === 'active') {   // للقوايم الجديدة بس: المفعّل فقط (الموقوف بيفضل في الشحنات القديمة)
     const m = mapOf(); const mt = truckMap();
-    return send(res, 200, { cargo: cargoList(false).map(c => ({ code: c.code, name_ar: c.name_ar, name_en: c.name_en, trailers: m[c.code] || [], trucks: mt[c.code] || [] })), trailers: trailerList(false).map(t => ({ code: t.code, name_ar: t.name_ar })) }), true;
+    return send(res, 200, { cargo: cargoList(false).map(c => ({ code: c.code, name_ar: c.name_ar, name_en: c.name_en, trailers: m[c.code] || [], trucks: mt[c.code] || [] })), safety: safetyMap(), trailers: trailerList(false).map(t => ({ code: t.code, name_ar: t.name_ar })) }), true;
   }
   if (method === 'GET' && !p[1]) {
     const m = mapOf(); const mt = truckMap();
-    return send(res, 200, { cargo: cargoList(true).map(c => Object.assign({}, c, { trailers: m[c.code] || [], trucks: mt[c.code] || [] })), trailers: trailerList(true), map: m, truck_types: (D.getSettings().lists.truck_types || []) }), true;
+    return send(res, 200, { cargo: cargoList(true).map(c => Object.assign({}, c, { trailers: m[c.code] || [], trucks: mt[c.code] || [] })), safety: safetyMap(), trailers: trailerList(true), map: m, truck_types: (D.getSettings().lists.truck_types || []) }), true;
   }
   const body = method === 'POST' ? await readBody(req) : {};
   if (method === 'POST' && !WRITE.includes(u.role)) throw forbid('تعديل الأنواع للإدارة والتشغيل');
+  if (method === 'POST' && p[1] === 'safety') {   // بند 194: حفظ قواعد السلامة لنوع بضاعة
+    const cg = String(body.cargo || '').trim().toUpperCase(); if (!cg) throw bad('حدد نوع البضاعة');
+    if (!D.db.prepare('SELECT 1 FROM cargo_types WHERE code=?').get(cg)) throw nf('نوع البضاعة مش موجود');
+    const rules = String(body.rules || '').trim().slice(0, 1000);
+    D.db.prepare('INSERT INTO cargo_safety(cargo,rules,updated_by,updated_at) VALUES(?,?,?,?) ON CONFLICT(cargo) DO UPDATE SET rules=excluded.rules, updated_by=excluded.updated_by, updated_at=excluded.updated_at').run(cg, rules, u.username, D.now());
+    D.audit(u.username, 'cargo_safety_save', 'cargo_types', cg, { rules });
+    return send(res, 200, { ok: true, cargo: cg, rules }), true;
+  }
   if (method === 'POST' && p[1] === 'cargo') {   // إضافة/تعديل نوع بضاعة
     const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 20) || ('C' + Date.now().toString().slice(-6));
     const ar = String(body.name_ar || '').trim().slice(0, 80); if (!ar) throw bad('الاسم بالعربي مطلوب');
@@ -117,4 +130,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { route, seedIfEmpty, publicCatalog, cargoList, trailerList, mapOf, truckMap, trucksOf, bodyCode, codeOfBody, bodyNameOf, stdBodyNames, SEED_CARGO, SEED_TRAILERS };
+module.exports = { route, seedIfEmpty, publicCatalog, cargoList, trailerList, mapOf, truckMap, trucksOf, bodyCode, codeOfBody, bodyNameOf, stdBodyNames, SEED_CARGO, SEED_TRAILERS, safetyMap, safetyOf };
