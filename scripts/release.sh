@@ -33,8 +33,15 @@ case "$APP" in
 esac
 
 HB="$BASE/hbuilds"
-LIVE="${DZ_LIVE:-$(readlink -f "$HB/current" 2>/dev/null)/nodejs}"
-DEPLOYED_SHA="$HB/.deployed_sha"
+if [ "$APP" = "test" ]; then
+  # 2026-12-18: مسار شجرة التيست متأكد منه: domains/test.diziel.app/nodejs (مفيش hbuilds/current)
+  LIVE="${DZ_LIVE:-$BASE/nodejs}"
+  DEPLOYED_SHA="${DZ_DEPLOYED_SHA:-$BASE/nodejs/.deployed_sha}"
+else
+  LIVE="${DZ_LIVE:-$(readlink -f "$HB/current" 2>/dev/null)/nodejs}"
+  DEPLOYED_SHA="${DZ_DEPLOYED_SHA:-$HB/.deployed_sha}"
+fi
+DBFILE="${DZ_DB:-$BASE/ops-data/app.db}"
 SLOG="$BASE/ops-data/startup.log"
 LOG="${DZ_DEPLOY_LOG:-$HOME/private-backups-diziel/deploy.log}"
 RST="${DZ_RESTART:-$HOME/private-backups-diziel/tools/restart-verified.sh}"
@@ -105,6 +112,14 @@ preflight() {
   else
     N=$(printf '%s\n' "$UNTRACKED" | wc -l | tr -d ' ')
     bad C04 NO_UNTRACKED "$N ملف خارج git: $(printf '%s\n' "$UNTRACKED" | head -12 | tr '\n' ' ')"
+  fi
+
+  # C04b مفيش كود متخبي في مسار مستثنى: الاستثناء لبناءات التطبيقات بس، مش لكود
+  IGN_CODE=$(g ls-files --others --ignored --exclude-standard 2>/dev/null | grep -v '^node_modules/' | grep -E '\.(js|cjs|mjs|sh|py)$' | head -20)
+  if [ -z "$IGN_CODE" ]; then
+    ok C04b NO_IGNORED_CODE "مفيش كود جوه مسار مستثنى (public/apps/ و public/app/ و app-private/ بناءات بس)"
+  else
+    bad C04b NO_IGNORED_CODE "كود في مسار مستثنى ومش في git: $(printf '%s\n' "$IGN_CODE" | tr '\n' ' ')"
   fi
 
   # C05 مفيش حذف متسجل ولسه ما اتعتمدش
@@ -254,6 +269,23 @@ verify() {
     ok V5 RESTARTED "مفيش خط أساس في التشغيل المنفصل: الفحص الكامل بيحصل جوه deploy"
   else
     bad V5 RESTARTED "مفيش خط أساس للإقلاع"
+  fi
+
+  # V6 شروط البوليصة مش فاضية: لو فاضية الطباعة بترجع لكتالوج ثابت، والطباعة المفروض تقف
+  if [ -f "$DBFILE" ]; then
+    WT=$("$NODE" -e '
+const {DatabaseSync}=require("node:sqlite");
+try{const d=new DatabaseSync(process.argv[1],{readOnly:true});
+const r=d.prepare("SELECT v FROM settings WHERE k=?").get("waybill_terms");d.close();
+process.stdout.write(String((r&&r.v)||"").trim().length?"OK":"EMPTY");}catch(e){process.stdout.write("ERR");}
+' "$DBFILE" 2>/dev/null)
+    case "$WT" in
+      OK)    ok V6 WAYBILL_TERMS "waybill_terms مليان: الطباعة بتطبع الشروط المعتمدة" ;;
+      EMPTY) bad V6 WAYBILL_TERMS "waybill_terms فاضي: الطباعة هتطبع كتالوج ثابت بدل الشروط، لازم يوقف ويتعبى" ;;
+      *)     bad V6 WAYBILL_TERMS "مش قادر أقرا waybill_terms من $DBFILE" ;;
+    esac
+  else
+    bad V6 WAYBILL_TERMS "مفيش قاعدة بيانات على $DBFILE: مش قادر أتحقق من شروط البوليصة"
   fi
 
   echo "== VERIFY $([ $FAILED -eq 0 ] && echo PASS || echo FAIL)"
