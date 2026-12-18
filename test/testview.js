@@ -13,10 +13,21 @@ const path = require('path'), fs = require('fs'), os = require('os');
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'tv-'));
 process.env.DATA_DIR = DIR;
 process.env.PORT = String(3800 + (process.pid % 150));
+// 2026-12-19 (أمر main): مفيش أطلال — المجلد المؤقت بيتشال على أي مسار خروج (sync، جوه 'exit').
+process.on('exit', () => { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { } });
 process.env.ADMIN_PASSWORD = 'Tv!pass1234';
 process.env.FEATURE_2FA = '0';        // اختبار محلي: من غير تحقق بخطوتين
 process.env.DIZIEL_BREAKGLASS = '1';   // اختبار محلي: الدخول دون كود إيميل (لا بريد في هذه البيئة)
 const BASE = 'http://127.0.0.1:' + process.env.PORT;
+
+// 2026-12-19 (أمر main): السكيما من المصدر القانوني (schemaboot = schema.sql + schema-cols.json) على قاعدة **فاضية قبل** require('../db').
+// اليدوي كان بيسيب جدول/عمود ناقص كل مرة (deleted_rows → dev_plans → code).
+const _boot = (() => {
+  const { DatabaseSync } = require('node:sqlite');
+  const db0 = new DatabaseSync(path.join(DIR, 'app.db'));
+  try { return require('../schemaboot').applyOn(db0); } finally { try { db0.close(); } catch (e) { } }
+})();
+console.log('[schemaboot] createdTables=' + _boot.createdTables + ' createdOther=' + _boot.createdOther + ' colsAdded=' + _boot.colsAdded + ' failed=' + ((_boot.failed || []).length) + ((_boot.failed || []).length ? ' :: ' + JSON.stringify(_boot.failed.slice(0, 3)) : ''));
 
 const D = require('../db');
 const T = { pass: 0, fail: [], notes: [] };
@@ -35,9 +46,6 @@ function fixture() {
   for (const m of ['../devplan', '../decismap']) { try { require(m); } catch (e) { console.error('lazy table load ' + m, e.message); } }   // ينشئ جدول op_stage_events الذي يقرأ منه computeAll
   // جداول غير موجودة في سكيما الكود لكن موجودة على برود (مقاسة ١١ ديسمبر): places.is_test و fx_rates
   try { D.db.exec('ALTER TABLE places ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
-  D.db.exec('CREATE TABLE IF NOT EXISTS fx_rates (id INTEGER PRIMARY KEY AUTOINCREMENT, currency TEXT, rate_date TEXT, rate_to_egp REAL, set_by TEXT, note TEXT, is_test INTEGER NOT NULL DEFAULT 0)');
-  // 2026-12-19 (أمر main): /api/deleted-rows بيقرا deleted_rows — الجدول موجود في schema.sql بس مش في القاعدة اللي التيست بيبنيها.
-  D.db.exec('CREATE TABLE IF NOT EXISTS deleted_rows (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, tbl TEXT NOT NULL, code TEXT, row_json TEXT, src TEXT)');
   const today = new Date().toISOString().slice(0, 10);
 
   // أطراف: عميل حقيقي (للاختبار) وعميل تيست
@@ -63,8 +71,9 @@ function fixture() {
   ins('ledger', { code: addCode('test', 'TST-TX-01'), date: today, type: 'تحصيل من عميل', party: 'TST-PT-01', operation: 'TST-OP-01', amount: 100, payment: 100, currency: 'EGP', is_test: 1 });
   ins('custody', { code: addCode('real', 'RCU-01'), party: 'RPT-01', operation: 'ROP-01', amount: 50, review: 'معتمدة', is_test: 0 });
   ins('custody', { code: addCode('test', 'TST-CU-01'), party: 'TST-PT-01', operation: 'TST-OP-01', amount: 50, review: 'معتمدة', is_test: 1 });
-  ins('bols', { bol_no: addCode('real', 'RBOL-01'), op_code: 'ROP-01', version: 1, status: 'valid', snapshot: '{}', is_test: 0 });
-  ins('bols', { bol_no: addCode('test', 'TST-BOL-01'), op_code: 'TST-OP-01', version: 1, status: 'valid', snapshot: '{}', is_test: 1 });
+  // 2026-12-19: سكيما المصدر فيها NOT NULL على seal_no/verify_code/issued_by/issued_at — الفيكستشر لازم يملّيها.
+  ins('bols', { bol_no: addCode('real', 'RBOL-01'), seal_no: 'S-R01', verify_code: 'VRFY-R01', op_code: 'ROP-01', version: 1, status: 'valid', snapshot: '{}', issued_by: 'admin', issued_at: new Date().toISOString(), is_test: 0 });
+  ins('bols', { bol_no: addCode('test', 'TST-BOL-01'), seal_no: 'S-T01', verify_code: 'VRFY-T01', op_code: 'TST-OP-01', version: 1, status: 'valid', snapshot: '{}', issued_by: 'admin', issued_at: new Date().toISOString(), is_test: 1 });
   ins('places', { code: addCode('real', 'RPLC-01'), name: 'مكان حقيقي', kind: 'تحميل', active: 1, is_test: 0 });
   ins('places', { code: addCode('test', 'TST-PLC-01'), name: 'مكان تيست', kind: 'تحميل', active: 1, is_test: 1 });
   ins('fx_rates', { currency: 'USD', rate_date: today, rate_to_egp: 50, set_by: 'admin', note: 'سعر حقيقي', is_test: 0 });
