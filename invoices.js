@@ -768,7 +768,16 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
 const AUTO_WINDOW_HOURS = 48;
 const AUTO_DRAFT_PREFIX = 'DRAFT-';
 // عمود «متولدة تلقائيًا» على جدول الفواتير (ترحيل خفيف)
-try { if (!db.prepare('PRAGMA table_info(invoices)').all().map((c) => c.name).includes('auto_generated')) db.exec('ALTER TABLE invoices ADD COLUMN auto_generated INTEGER DEFAULT 0'); } catch (e) {}
+// 2026-12-18 (حارس البلع): الكتابة هنا لا تُبلع. لو فشلت الترقية والعمود لسه ناقص فعلًا → الخطأ يطلع؛
+// ولو العمود موجود (فشل عابر)، الخطأ يتسجل ويكمل التحميل. مفيش تغيير في منطق الفاتورة.
+try {
+  if (!db.prepare('PRAGMA table_info(invoices)').all().map((c) => c.name).includes('auto_generated')) db.exec('ALTER TABLE invoices ADD COLUMN auto_generated INTEGER DEFAULT 0');
+} catch (e) {
+  let present = false;
+  try { present = db.prepare('PRAGMA table_info(invoices)').all().map((c) => c.name).includes('auto_generated'); } catch (x) { present = false; }
+  try { require('./procsafe').note('invoices_auto_generated_migrate', e, { where: 'invoices.js:771', column_present: present }); } catch (x) { console.error('invoices migrate log fail: ' + String((x && x.message) || x)); }
+  if (!present) throw e;
+}
 
 function ymdOf(v) { const s = String(v || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; }
 
