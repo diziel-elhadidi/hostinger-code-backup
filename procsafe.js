@@ -78,4 +78,4 @@ function install(opts) {
   return true;
 }
 
-module.exports = { install, fatal, logFile: _logFile };
+module.exports = { install, fatal, note: fatal, logFile: _logFile };   // note = تسجيل من غير خروج (لفشل مايتبلعش)
