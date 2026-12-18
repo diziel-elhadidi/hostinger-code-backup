@@ -54,7 +54,7 @@ function truckIssues(code, today) {
   for (const [field, label] of [['head_exp', 'ترخيص العربية'], ['insurance_exp', 'تأمين العربية']]) {
     const dl = daysLeft(t[field], today), plate = String(t.head_plate || '').trim();
     if (dl === null) out.push({ kind: 'truck', code: t.code, field, days: null, msg: `${label} ${plate || t.code} غير مسجّل — الترخيص الفارغ = غير مرخص` });
-    else if (dl < 0) out.push({ kind: 'truck', code: t.code, field, days: dl, msg: `${label} ${plate || t.code} منتهي من ${-dl} يوم (${isoDate(t[field])})` });
+    else if (dl < 0) out.push({ kind: 'truck', code: t.code, field, days: dl, msg: `${label} ${plate || t.code} منتهٍ من ${-dl} يوم (${isoDate(t[field])})` });
   }
   return out;
 }
@@ -209,7 +209,7 @@ function scan(today) {   // كل الكيانات التي تحتاج إشعار
   const push = (kind, code, field, label, exp) => {
     const dl = daysLeft(exp, day);
     if (dl === null) return;
-    if (dl < 0) out.push({ kind, code, field, days: dl, exp: isoDate(exp), level: 'bad', msg: `${label} منتهي من ${-dl} يوم (${isoDate(exp)}) — النقلات مقفولة` });
+    if (dl < 0) out.push({ kind, code, field, days: dl, exp: isoDate(exp), level: 'bad', msg: `${label} منتهٍ من ${-dl} يوم (${isoDate(exp)}) — النقلات مقفولة` });
     else if (ALERT_DAYS.includes(dl)) out.push({ kind, code, field, days: dl, exp: isoDate(exp), level: 'warn', msg: `${label} باقي ${dl} يوم (${isoDate(exp)})` });
   };
   try { for (const d of D.db.prepare('SELECT code,name,license_exp FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND COALESCE(is_archived,0)=0').all()) push('driver', d.code, 'license_exp', `رخصة الناقل ${d.code}${d.name ? ' (' + d.name + ')' : ''}`, d.license_exp); } catch {}
