@@ -73038,7 +73038,7 @@
   },
   "ui.12397": {
    "ar": "المصروف «شامل» تتحمله الشركة ولا يُضاف على العميل. باقي الأنواع على العميل وتدخل في إجمالي الطلب.",
-   "en": "An expense marked \"inclusive\" is borne by the company and is not added to the client. Other types are on the client and enter the order total.",
+   "en": "The \"inclusive\" expense is borne by the company and is not added to the client. The other types are on the client and count in the order total.",
    "src": "ui"
   },
   "ui.12398": {
@@ -74413,7 +74413,7 @@
   },
   "ui.12672": {
    "ar": "وضع الربط: اختر البند الأساسي ثم البند الذي يعتمد عليه",
-   "en": "Link mode: choose the base item then the item that depends on it",
+   "en": "Link mode: choose the base item, then the item that depends on it",
    "src": "ui"
   },
   "ui.12673": {
@@ -74563,7 +74563,7 @@
   },
   "ui.12702": {
    "ar": "هذه التواريخ آخر تاريخ معروف وليست حالة اليوم. التي تحتاج مراجعة هي التي على شاحنات عاملة أولاً، ومرتبة بعدد النقلات.",
-   "en": "These dates are the last known date, not today state. Those needing review are the ones on working trucks first, sorted by the number of trips.",
+   "en": "These dates are the last known date and not today's status. The ones needing review are those on working trucks first, ordered by the number of trips.",
    "src": "ui"
   },
   "ui.12703": {
