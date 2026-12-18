@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 6573,
+   "ui": 6660,
    "enum": 1
   },
   "counts": {
-   "total": 8758,
+   "total": 8845,
    "error": 2092,
-   "ui": 6572,
+   "ui": 6659,
    "enum": 94
   }
  },
@@ -43991,6 +43991,441 @@
   "ui.6572": {
    "ar": "اختار الأعمدة اللي تشوفها في الجدول. اختيارك بيتخزن على جهازك ويفضل معاك في كل دخول.",
    "en": "Choose the columns you see in the table. Your choice is stored on your device and stays with you on every sign-in.",
+   "src": "ui"
+  },
+  "ui.6573": {
+   "ar": "اللي ما اتنفذش:\\n",
+   "en": "What was not carried out:\n",
+   "src": "ui"
+  },
+  "ui.6574": {
+   "ar": "مفيش بيانات لسه — الشاشة شغالة ومفيش أي سجل فيها لحد دلوقتي. أول ما يتسجل أول سجل هيظهر هنا فورًا.",
+   "en": "No data yet — the screen is running and nothing has been recorded on it so far. As soon as the first record is saved it will appear here immediately.",
+   "src": "ui"
+  },
+  "ui.6575": {
+   "ar": "مفيش فلاتر محفوظة",
+   "en": "No saved filters",
+   "src": "ui"
+  },
+  "ui.6576": {
+   "ar": "مفيش فلتر محفوظ: اختار فلتر الأول",
+   "en": "No saved filter: choose a filter first",
+   "src": "ui"
+  },
+  "ui.6577": {
+   "ar": "كل اللي بنفس دورك يشوفوه ويستخدموه",
+   "en": "Everyone with your role can see and use them",
+   "src": "ui"
+  },
+  "ui.6578": {
+   "ar": "السجلات دي مؤرشفة: مش ظاهرة في القوايم الأساسية ومش صالحة للربط لحد ما ترجّعها. افتح السجل واضغط «رجوع من الأرشيف».",
+   "en": "These records are archived: they do not appear in the main lists and cannot be linked until you restore them. Open the record and press «Restore from archive».",
+   "src": "ui"
+  },
+  "ui.6579": {
+   "ar": "فيه اسم قريب مستخدم قبل كده:",
+   "en": "A similar name was used before:",
+   "src": "ui"
+  },
+  "ui.6580": {
+   "ar": "مفيش تكوين مختار — الحد القانوني مش هيتحدد.",
+   "en": "No configuration selected — the legal limit will not be set.",
+   "src": "ui"
+  },
+  "ui.6581": {
+   "ar": "لو سجّلت مبلغ، العهدة والرحلة بيتحفظوا مع بعض: لو أي حاجة فشلت، مفيش رحلة ومفيش عهدة.",
+   "en": "If you record an amount, the custody and the trip are saved together: if anything fails, there is no trip and no custody.",
+   "src": "ui"
+  },
+  "ui.6582": {
+   "ar": "الرحلة دي مش إيجار بفاتورة كل شهر.",
+   "en": "This trip is not a lease with a monthly invoice.",
+   "src": "ui"
+  },
+  "ui.6583": {
+   "ar": "القيد ده بانتظار اعتماد شخص تاني غيرك (مدير الحسابات أو مدير النظام)",
+   "en": "This journal entry is awaiting approval by someone other than you (the accounts manager or the system admin)",
+   "src": "ui"
+  },
+  "ui.6584": {
+   "ar": "⏳ عهدة سجّلها ${row.reported_by || 'الأوبريشن'} وبانتظار اعتماد الحسابات. مش هتدخل حساب الرحلة قبل الاعتماد.",
+   "en": "⏳ A custody recorded by ${row.reported_by || 'operations'} and awaiting accounting approval. It will not enter the trip's account before approval.",
+   "src": "ui"
+  },
+  "ui.6585": {
+   "ar": "⏳ سجّلها ${row.reported_by || ''} وبانتظار اعتماد مدير الحسابات. مش هتدخل الحساب قبل الاعتماد.",
+   "en": "⏳ Recorded by ${row.reported_by || ''} and awaiting the accounts manager's approval. It will not enter the account before approval.",
+   "src": "ui"
+  },
+  "ui.6586": {
+   "ar": "العهدة سجل مستقل مربوط بالرحلة، ومجموع العُهد السارية هو اللي بيتخصم في حسابها. التاريخ والرحلة والجهة والمبلغ لا تتعدل بعد الحفظ: لو فيه خطأ الغِ العهدة بسبب وسجّل واحدة جديدة.",
+   "en": "The custody is a separate record linked to the trip, and the total of active custodies is what is deducted in its account. The date, trip, party and amount cannot be edited after saving: if there is a mistake, cancel the custody with a reason and record a new one.",
+   "src": "ui"
+  },
+  "ui.6587": {
+   "ar": "العجز إجراء: البلاغ بيتسجل هنا، والحسابات أو مدير النظام يقرروا المبلغ. مفيش خصم بيدخل حساب الرحلة قبل الاعتماد.",
+   "en": "The shortfall is a process: the report is recorded here, and accounting or the system admin decide the amount. No deduction enters the trip's account before approval.",
+   "src": "ui"
+  },
+  "ui.6588": {
+   "ar": "المصروف ده طلبته أنت، فمش هتعتمده بنفسك — يعتمده مسؤول مالي تاني (مدير النظام أو مدير الحسابات).",
+   "en": "You requested this expense, so you will not approve it yourself — another finance officer approves it (the system admin or the accounts manager).",
+   "src": "ui"
+  },
+  "ui.6589": {
+   "ar": "مش لاقي السجل",
+   "en": "Record not found",
+   "src": "ui"
+  },
+  "ui.6590": {
+   "ar": "⚠ البيانات دي محتاجة تصحيح",
+   "en": "⚠ This data needs correction",
+   "src": "ui"
+  },
+  "ui.6591": {
+   "ar": "مفيش مصروفات على الطلب ده",
+   "en": "No expenses on this request",
+   "src": "ui"
+  },
+  "ui.6592": {
+   "ar": "— مش محدد —",
+   "en": "— not set —",
+   "src": "ui"
+  },
+  "ui.6593": {
+   "ar": "مش محدد",
+   "en": "Not set",
+   "src": "ui"
+  },
+  "ui.6594": {
+   "ar": "الآجل والقسط بيتحددوا من الستاف. العميل بيشوف طريقة الدفع العادية بس، ومش شايف البلوك ده ولا قيمته.",
+   "en": "The credit term and the instalment are set by staff. The client sees only the normal payment method, and does not see this block or its value.",
+   "src": "ui"
+  },
+  "ui.6595": {
+   "ar": "مفيش طرف مطابق للبحث",
+   "en": "No party matches the search",
+   "src": "ui"
+  },
+  "ui.6596": {
+   "ar": "مفيش حركة مالية حقيقية على النظام لسه — الأرقام المالية كلها صفر لأن ${fmtNum(t.test_excluded)} سجل بيانات اختبار ومستبعدة من الحساب.",
+   "en": "No real financial activity on the system yet — all the financial figures are zero because ${fmtNum(t.test_excluded)} records are test data and excluded from the account.",
+   "src": "ui"
+  },
+  "ui.6597": {
+   "ar": "${fmtNum(qual.n || 0)} فرصة بياناتها محتاجة تصحيح${qual.weak ? ' · ' + fmtNum(qual.weak) + ' بياناتها ضعيفة' : ''} — دي دفعة تنظيف بيانات، مش قرار مستعجل.",
+   "en": "${fmtNum(qual.n || 0)} leads whose data needs correction${qual.weak ? ' · ' + fmtNum(qual.weak) + ' with weak data' : ''} — this is a data clean-up batch, not an urgent decision.",
+   "src": "ui"
+  },
+  "ui.6598": {
+   "ar": "مفيش تعديلات مسجلة لسه.",
+   "en": "No edits recorded yet.",
+   "src": "ui"
+  },
+  "ui.6599": {
+   "ar": "مفيش صفوف في الفترة دي (",
+   "en": "No rows in this period (",
+   "src": "ui"
+  },
+  "ui.6600": {
+   "ar": "مش قادر أجيب التفصيل",
+   "en": "I cannot fetch the detail",
+   "src": "ui"
+  },
+  "ui.6601": {
+   "ar": "مفيش رحلات عليها نزاع مفتوح أو عجز معلّق دلوقتي.",
+   "en": "No trips with an open dispute or a pending shortfall right now.",
+   "src": "ui"
+  },
+  "ui.6602": {
+   "ar": "مش من صلاحيتك.",
+   "en": "Not within your permissions.",
+   "src": "ui"
+  },
+  "ui.6603": {
+   "ar": "مفيش مهام مفتوحة عليك.",
+   "en": "You have no open tasks.",
+   "src": "ui"
+  },
+  "ui.6604": {
+   "ar": "مفيش مهام مفتوحة.",
+   "en": "No open tasks.",
+   "src": "ui"
+  },
+  "ui.6605": {
+   "ar": "مفيش طلبات إضافة إيميل مستنية",
+   "en": "No pending email addition requests",
+   "src": "ui"
+  },
+  "ui.6606": {
+   "ar": "تأكيد كلمة المرور مش مطابق",
+   "en": "The password confirmation does not match",
+   "src": "ui"
+  },
+  "ui.6607": {
+   "ar": "تقديري — مفيش تواريخ",
+   "en": "Estimated — no dates",
+   "src": "ui"
+  },
+  "ui.6608": {
+   "ar": "مفيش ملفات توثيق على السيرفر لسه. المولّد: node docs/build.js",
+   "en": "No documentation files on the server yet. Generator: node docs/build.js",
+   "src": "ui"
+  },
+  "ui.6609": {
+   "ar": "مفيش نتائج. جرّب كلمة أقصر.",
+   "en": "No results. Try a shorter word.",
+   "src": "ui"
+  },
+  "ui.6610": {
+   "ar": "شرط لسه مفتوح",
+   "en": "A condition is still open",
+   "src": "ui"
+  },
+  "ui.6611": {
+   "ar": "الطباعة مقفولة — شروط لسه مفتوحة",
+   "en": "Printing is blocked — conditions are still open",
+   "src": "ui"
+  },
+  "ui.6612": {
+   "ar": "تحديث الخريطة بياخد وقت — البيانات المعروضة مش لحظية",
+   "en": "The map update takes time — the data shown is not live",
+   "src": "ui"
+  },
+  "ui.6613": {
+   "ar": "تعطيل الحساب ${a.username}؟ مش هيقدر يدخل.",
+   "en": "Disable the account ${a.username}? It will not be able to sign in.",
+   "src": "ui"
+  },
+  "ui.6614": {
+   "ar": "احفظ أكواد الطوارئ دي في مكان آمن. كل كود يتستخدم مرة واحدة لو فقدت تليفونك، ومش هتظهر تاني.",
+   "en": "Save these emergency codes somewhere safe. Each code is used once if you lose your phone, and will not be shown again.",
+   "src": "ui"
+  },
+  "ui.6615": {
+   "ar": "افتح تطبيق الأكواد (Google Authenticator أو Microsoft Authenticator أو أي تطبيق TOTP) وأضف حساب جديد بالمفتاح ده:",
+   "en": "Open the authenticator app (Google Authenticator or Microsoft Authenticator or any TOTP app) and add a new account with this key:",
+   "src": "ui"
+  },
+  "ui.6616": {
+   "ar": "مهلة التفعيل خلصت. لازم تفعّله عشان تكمل استخدام النظام.",
+   "en": "The activation grace period has ended. You must enable it to keep using the system.",
+   "src": "ui"
+  },
+  "ui.6617": {
+   "ar": "الوقت والمصدر بيتسجلوا في جدول أحداث المراحل — مش من سجل التدقيق. «تقريبي» يعني اتسحب من السجل القديم.",
+   "en": "The time and source are recorded in the stage events table — not the audit log. «Approximate» means it was pulled from the old log.",
+   "src": "ui"
+  },
+  "ui.6618": {
+   "ar": "كشف الحساب مش مفعّل على حسابك. كلّم الشخص المفوَّض في مؤسستك.",
+   "en": "The statement of account is not enabled on your account. Contact the authorized person at your company.",
+   "src": "ui"
+  },
+  "ui.6619": {
+   "ar": "إلغاء التعيين لسه مش متاح على السيرفر",
+   "en": "Cancelling an assignment is not available on the server yet",
+   "src": "ui"
+  },
+  "ui.6620": {
+   "ar": "مفيش عربية ليها وكيل مفعّل تغيّره",
+   "en": "No truck has an active agent to change",
+   "src": "ui"
+  },
+  "ui.6621": {
+   "ar": "مفيش دعوات ولا وكلاء لسه. الوكيل هو اللي بيبعت الدعوة من تطبيقه.",
+   "en": "No invitations or agents yet. The agent is the one who sends the invitation from their app.",
+   "src": "ui"
+  },
+  "ui.6622": {
+   "ar": "لازم تقبل وكيل الأول عشان تعيّنله عربية.",
+   "en": "You must accept an agent first in order to assign a truck to them.",
+   "src": "ui"
+  },
+  "ui.6623": {
+   "ar": "مفيش تعيينات لسه.",
+   "en": "No assignments yet.",
+   "src": "ui"
+  },
+  "ui.6624": {
+   "ar": "محتاج وكيل تاني مربوط بيك عشان تنقل العربية له.",
+   "en": "You need another agent linked to you in order to move the truck to them.",
+   "src": "ui"
+  },
+  "ui.6625": {
+   "ar": "مفيش طلبات تغيير.",
+   "en": "No change requests.",
+   "src": "ui"
+  },
+  "ui.6626": {
+   "ar": "كل رحلة على عربية ليها وكيل: سعرها، ونسبته، وصافي اللي يوصلك. موافقتك أو رفضك بتتسجل، والرفض لازم يكون بسببه.",
+   "en": "Every trip on a truck with an agent: its price, the agent's percentage, and the net that reaches you. Your approval or rejection is recorded, and a rejection must carry its reason.",
+   "src": "ui"
+  },
+  "ui.6627": {
+   "ar": "مفيش رحلات على عربيات ليها وكيل لسه.",
+   "en": "No trips on trucks with an agent yet.",
+   "src": "ui"
+  },
+  "ui.6628": {
+   "ar": "عندك ${tripsWord(s.active)} على الطريق دلوقتي.",
+   "en": "You have ${tripsWord(s.active)} on the road right now.",
+   "src": "ui"
+  },
+  "ui.6629": {
+   "ar": "نوع النقل مش محدد",
+   "en": "The transport type is not set",
+   "src": "ui"
+  },
+  "ui.6630": {
+   "ar": "لسه مفيش طلبات. اضغط «اطلب الآن» وابعت أول طلب.",
+   "en": "No requests yet. Press «Request now» and send your first request.",
+   "src": "ui"
+  },
+  "ui.6631": {
+   "ar": "الخريطة مش مفعّلة على حسابك.",
+   "en": "The map is not enabled on your account.",
+   "src": "ui"
+  },
+  "ui.6632": {
+   "ar": "لسه مفيش رحلات. أول ما طلبك يتنفّذ هتلاقيه هنا.",
+   "en": "No trips yet. As soon as your request is carried out you will find it here.",
+   "src": "ui"
+  },
+  "ui.6633": {
+   "ar": "تتبع موقع الشاحنات مش مفعّل على حسابك. كلّم الشخص المفوَّض في مؤسستك.",
+   "en": "Truck location tracking is not enabled on your account. Contact the authorized person at your company.",
+   "src": "ui"
+  },
+  "ui.6634": {
+   "ar": "مفيش شاحنات بتبعت موقع في المشروع ده دلوقتي.",
+   "en": "No trucks are sending location in this project right now.",
+   "src": "ui"
+  },
+  "ui.6635": {
+   "ar": "مفيش مشاريع",
+   "en": "No projects",
+   "src": "ui"
+  },
+  "ui.6636": {
+   "ar": "مواقع شاحناتك اللي بتبعت موقعها دلوقتي، على الخريطة.",
+   "en": "Your trucks that are sending their location right now, on the map.",
+   "src": "ui"
+  },
+  "ui.6637": {
+   "ar": "البوليصة دي مش متاحة للموافقة أو الاعتراض (ملغاة أو نسخة قديمة).",
+   "en": "This waybill is not available for approval or objection (cancelled or an old copy).",
+   "src": "ui"
+  },
+  "ui.6638": {
+   "ar": "لسه مفيش بوالص صادرة على رحلاتك. أول ما تتصدر بوليصة لرحلة هتلاقيها هنا.",
+   "en": "No waybills issued on your trips yet. As soon as a waybill is issued for a trip you will find it here.",
+   "src": "ui"
+  },
+  "ui.6639": {
+   "ar": "اكتب المبلغ اللي هتحوّله",
+   "en": "Enter the amount you will transfer",
+   "src": "ui"
+  },
+  "ui.6640": {
+   "ar": "المبلغ اللي هتدفعه",
+   "en": "The amount you will pay",
+   "src": "ui"
+  },
+  "ui.6641": {
+   "ar": "مفيش مستحقات عليك دلوقتي.",
+   "en": "You have no dues right now.",
+   "src": "ui"
+  },
+  "ui.6642": {
+   "ar": "مش مفعّل لسه",
+   "en": "Not enabled yet",
+   "src": "ui"
+  },
+  "ui.6643": {
+   "ar": "مفيش أقساط على حسابك دلوقتي.",
+   "en": "No instalments on your account right now.",
+   "src": "ui"
+  },
+  "ui.6644": {
+   "ar": "لسه مختارتش طريقة دفع.",
+   "en": "You have not chosen a payment method yet.",
+   "src": "ui"
+  },
+  "ui.6645": {
+   "ar": "موظفين مؤسستك وصلاحيات كل واحد، والحسابات اللي بتستنى موافقتك.",
+   "en": "Your company's staff and each one's permissions, and the accounts awaiting your approval.",
+   "src": "ui"
+  },
+  "ui.6646": {
+   "ar": "مفيش مشاريع أو عقود مفتوحة على حسابك. اضغط «مشروع جديد».",
+   "en": "No open projects or contracts on your account. Press «New project».",
+   "src": "ui"
+  },
+  "ui.6647": {
+   "ar": "الطلب ده مش ظاهر على حسابك. راجع «طلباتي».",
+   "en": "This request does not appear on your account. Check «My requests».",
+   "src": "ui"
+  },
+  "ui.6648": {
+   "ar": "التشغيل لسه مرشّحش سيارة على العملية دي. أول ما يترشح سائق وشاحنة هتشوفهم هنا وتعتمدهم قبل ما تتحرك.",
+   "en": "Operations has not assigned a vehicle to this operation yet. As soon as a driver and truck are assigned you will see them here and approve them before it moves.",
+   "src": "ui"
+  },
+  "ui.6649": {
+   "ar": "عربية ${i} — لسه من غير تعيين",
+   "en": "Truck ${i} — not assigned yet",
+   "src": "ui"
+  },
+  "ui.6650": {
+   "ar": "مش محددة",
+   "en": "Not set",
+   "src": "ui"
+  },
+  "ui.6651": {
+   "ar": "لسه مفيش عربيات متعيّنة على الطلب ده.",
+   "en": "No trucks assigned to this request yet.",
+   "src": "ui"
+  },
+  "ui.6652": {
+   "ar": "كل عربية بتتحرك لوحدها أول ما توافق عليها — موافقتك على عربية مش بتستنى الباقي.",
+   "en": "Each truck moves on its own as soon as you approve it — your approval of one truck does not wait for the rest.",
+   "src": "ui"
+  },
+  "ui.6653": {
+   "ar": "الرحلة دي مستنية قبولك. بيانات العميل ورقمه مش بيتعرضوا غير بعد ما تقبل.",
+   "en": "This trip is awaiting your acceptance. The client's details and number are not shown until you accept.",
+   "src": "ui"
+  },
+  "ui.6654": {
+   "ar": "الرحلة مش بتتحرك قبل موافقتك. لو رفضت، اكتب السبب — بيتقفل في السجل وبيوصل للتشغيل.",
+   "en": "The trip does not move before your approval. If you reject it, write the reason — it is closed in the log and reaches operations.",
+   "src": "ui"
+  },
+  "ui.6655": {
+   "ar": "رفضت السيارة دي${s.client_ok_note ? ' (' + s.client_ok_note + ')' : ''}. هنرشّح لك سيارة تانية، ولو غيّرت رأيك تقدر توافق.",
+   "en": "You rejected this vehicle${s.client_ok_note ? ' (' + s.client_ok_note + ')' : ''}. We will assign you another vehicle, and if you change your mind you can approve.",
+   "src": "ui"
+  },
+  "ui.6656": {
+   "ar": "الرحلة لسه بانتظار موافقة المالك — بتشوف كود السواق واسم المستخدم بس، والرقم يظهر بعد قبول السواق.",
+   "en": "The trip is still awaiting the owner's approval — you see only the driver code and username, and the number appears after the driver accepts.",
+   "src": "ui"
+  },
+  "ui.6657": {
+   "ar": "بنود العقد القياسية (معتمدة — شيل اللي مش مناسب)",
+   "en": "The standard contract clauses (approved — remove what does not fit)",
+   "src": "ui"
+  },
+  "ui.6658": {
+   "ar": "البنود دي معتمدة من الإدارة وبتتطبع في العقد. البنود متعلّمة افتراضيًا — شيل أي بند مش مناسب لحالتك.",
+   "en": "These clauses are approved by management and are printed in the contract. The clauses are ticked by default — remove any clause that does not fit your case.",
+   "src": "ui"
+  },
+  "ui.6659": {
+   "ar": "طلب العرض بيتبعت للعمليات تسعّره وترد عليك — مش فورم نقل كامل.",
+   "en": "The quote request is sent to operations to price it and reply to you — not a full transport form.",
    "src": "ui"
   }
  }
