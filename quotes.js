@@ -302,7 +302,7 @@ function supplierPriceFor(q, f, C) {   // سعر المورد الذي يجعل 
 }
 function clientCounter(ctx, x, offerCode, quoteCode, b) {
   const { u, bad, forbid, nf } = ctx; if (!x.perms.offers) throw forbid('حسابك مالوش صلاحية التفاوض على عرض السعر. كلّم الشخص المفوَّض في مؤسستك.');
-  const c = x.c; const f = c.maps.off.get(offerCode); if (!f || f.client !== x.p.code || f.market !== 'نعم' || !AP.isApproved(f)) throw nf('الطلب غير موجود'); if (OFFER_CLOSED.includes(f.status)) throw bad('الطلب اتقفل');
+  const c = x.c; const f = c.maps.off.get(offerCode); if (!f || f.client !== x.p.code || f.market !== 'نعم' || !AP.isApproved(f)) throw nf('الطلب غير موجود'); if (OFFER_CLOSED.includes(f.status)) throw bad('تم إغلاق الطلب');
   const q = one(quoteCode); if (!q || q.offer !== f.code || q.price == null) throw nf('العرض غير موجود'); if (q.status !== ST.replied) throw bad('هذا العرض غير متاح للتفاوض الآن');
   const cur = clientPrice(q, f); const v = money(b.counter); if (!(v > 0)) throw bad('اكتب السعر الذي تقترحه.');
   if (cur != null && v >= cur) throw bad(`اقتراحك لازم يكون أقل من ${egp(cur, f)} للشاحنة.`);
@@ -314,7 +314,7 @@ function clientCounter(ctx, x, offerCode, quoteCode, b) {
 }
 function clientDecide(ctx, x, offerCode, quoteCode, b) {
   const { u, bad, forbid, nf } = ctx; if (!x.perms.offers) throw forbid('حسابك مالوش صلاحية اختيار عرض السعر. كلّم الشخص المفوَّض في مؤسستك.');
-  const c = x.c; const f = c.maps.off.get(offerCode); if (!f || f.client !== x.p.code || f.market !== 'نعم' || !AP.isApproved(f)) throw nf('الطلب غير موجود'); if (OFFER_CLOSED.includes(f.status)) throw bad('الطلب اتقفل');
+  const c = x.c; const f = c.maps.off.get(offerCode); if (!f || f.client !== x.p.code || f.market !== 'نعم' || !AP.isApproved(f)) throw nf('الطلب غير موجود'); if (OFFER_CLOSED.includes(f.status)) throw bad('تم إغلاق الطلب');
   const q = one(quoteCode); if (!q || q.offer !== f.code || q.price == null) throw nf('العرض غير موجود'); const rows = byOffer(f.code); const name = 'العميل: ' + who(u);
   if (b.ok !== true) { if (q.status !== ST.replied) throw bad('هذا العرض غير متاح الآن'); const note = String(b.note || '').trim().slice(0, 300);
     D.tx(() => { set(q.code, { status: ST.lost, decided_by: name, decided_at: D.now(), decision_note: 'رفض العميل' + (note ? ': ' + note : '') }); PL.add(PL.CLI, 'رفض العميل', f, { price: clientPrice(q, f), trucks: q.trucks, via: 'تطبيق العميل', by: who(u), ref: q.code }); D.audit(u.username, 'quote_client_reject', 'offers', f.code, { quote: q.code, supplier: q.supplier, note: note || undefined }); }); toSupplier(q.supplier, { title: 'لم يتم اختيار عرضك', body: `${routeTxt(f)}: العميل اختار عرض تاني أو رفض العرض.`, tag: q.code }); return { ok: true }; }
@@ -345,7 +345,7 @@ function opRates(of0, q, calc, qtyPlan) { const basis = K.calcBasis({ calc }); c
   return { s_rate: s, s_lump: sLump, c_rate: c, unit_unknown: !calc }; }
 function clientRateFor(q, tons) { const t = +tons; if (!q || q.accepted_via !== 'العميل' || q.client_price == null || !(t > 0)) return null; return exact(q.client_price, t); }
 // الطلب اتقفل (مرفوض / ملغي): الطلبات المفتوحة للموردين تتقفل معاه
-function onOfferClosed(offer, by) { const now = D.now(); for (const q of byOffer(offer)) { if (q.status === ST.wait || q.status === ST.declined) set(q.code, { status: ST.void, decided_by: by, decided_at: now, decision_note: 'الطلب اتقفل' }); else if (q.status === ST.replied) set(q.code, { status: ST.lost, decided_by: by, decided_at: now, decision_note: 'الطلب اتقفل' }); } }
+function onOfferClosed(offer, by) { const now = D.now(); for (const q of byOffer(offer)) { if (q.status === ST.wait || q.status === ST.declined) set(q.code, { status: ST.void, decided_by: by, decided_at: now, decision_note: 'تم إغلاق الطلب' }); else if (q.status === ST.replied) set(q.code, { status: ST.lost, decided_by: by, decided_at: now, decision_note: 'تم إغلاق الطلب' }); } }
 
 function requestFrom(f, codes, c, u, deadline, note, target) {
   const now = D.now(); const created = [], skipped = []; const existing = byOffer(f.code).filter(q => q.status !== ST.void);
@@ -399,18 +399,18 @@ async function route(ctx) {
   const q = one(p[1]); if (!q) throw nf('طلب عرض السعر غير موجود'); const act = p[2]; const note = String(b.note || b.reason || '').trim().slice(0, 300); const now = D.now(); const f = c.maps.off.get(q.offer);
   if (act === 'reply') { if (!ENTER.includes(u.role)) throw forbid('تسجيل سعر المورد بالنيابة عنه للإدارة والتشغيل'); const via = VIA.includes(b.via) && b.via !== VIA[0] ? b.via : 'مكالمة'; return send(res, 200, applyReply(q, b, c, u.username, via, bad, { actor: u })), true; }
   if (act === 'offer') {                                          // الشركة تعرض سعر على المورد (أو ترد على سعره بسعر مقابل): المورد يقبل أو يرفض أو يقترح سعر تاني
-    if (!ENTER.includes(u.role)) throw forbid('عرض سعر على المورد للإدارة والتشغيل'); if (!OPEN.includes(q.status)) throw bad('تم البت في هذا العرض'); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('الطلب اتقفل');
+    if (!ENTER.includes(u.role)) throw forbid('عرض سعر على المورد للإدارة والتشغيل'); if (!OPEN.includes(q.status)) throw bad('تم البت في هذا العرض'); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('تم إغلاق الطلب');
     const t = targetOf(b, bad); if (!t) throw bad('اكتب السعر الذي ستعرضه على المورد');
     D.tx(() => { set(q.code, { target: t, target_at: now, target_by: who(u), agreed: 0, status: q.status === ST.declined ? ST.wait : q.status, updated_at: now }); D.audit(u.username, 'quote_counter', 'offers', q.offer, { quote: q.code, supplier: q.supplier, target: t }); });
     toSupplier(q.supplier, { title: 'عرض سعر من الشركة', body: `${routeTxt(f)}: السعر المعروض ${egpS(t, f)} للشاحنة. اقبل أو اقترح سعرك.`, tag: q.code });
     return send(res, 200, { ok: true }), true; }
-  if (act === 'accept') { if (!canDecide(u)) throw forbid('قبول عرض المورد للإدارة ومدير التشغيل'); if (![ST.replied, ST.lost].includes(q.status) || q.price == null) throw bad('القبول لعرض فيه سعر ولم يُقبل بعد'); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('الطلب اتقفل');
+  if (act === 'accept') { if (!canDecide(u)) throw forbid('قبول عرض المورد للإدارة ومدير التشغيل'); if (![ST.replied, ST.lost].includes(q.status) || q.price == null) throw bad('القبول لعرض فيه سعر ولم يُقبل بعد'); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('تم إغلاق الطلب');
     let r; D.tx(() => { r = doAccept(q, f, byOffer(f.code), who(u), 'الشركة', note); D.audit(u.username, 'quote_accept', 'offers', q.offer, { quote: q.code, supplier: q.supplier, price: q.price, basis: q.basis, trucks: r.take }); });
     return send(res, 200, { ok: true, minutes: cancelMinutes() }), true; }
   if (act === 'confirm') {   // تأكيد تنفيذ العرض: المورد نفسه (من تطبيقه) أو التشغيل/الإدارة بالنيابة
     if (![ST.accepted].includes(q.status)) throw bad('التأكيد للعرض المقبول الذي ما زال في المهلة');
     let r; D.tx(() => { r = confirmQuote(q, f, who(u)); }); return send(res, 200, r), true; }
-  if (act === 'reopen') { if (!M.MANAGERS.includes(u.role)) throw forbid('التراجع عن القرار للإدارة فقط'); if (![ST.accepted, ST.lost].includes(q.status)) throw bad('التراجع لعرض مقبول أو غير مختار فقط'); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('الطلب اتقفل'); if (!note) throw bad('اكتب سبب التراجع');
+  if (act === 'reopen') { if (!M.MANAGERS.includes(u.role)) throw forbid('التراجع عن القرار للإدارة فقط'); if (![ST.accepted, ST.lost].includes(q.status)) throw bad('التراجع لعرض مقبول أو غير مختار فقط'); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('تم إغلاق الطلب'); if (!note) throw bad('اكتب سبب التراجع');
     if (q.status === ST.accepted && c.R.operations.some(o => o.offer === q.offer && o.supplier === q.supplier && o.status !== 'ملغاة')) throw bad('فُتحت نقلة على هذا العرض. ألغِ النقلة أولًا.');
     D.tx(() => { const wasAcc = q.status === ST.accepted; set(q.code, { status: ST.replied, decided_by: who(u), decided_at: now, decision_note: 'تراجع: ' + note, cancel_until: null, client_price: null, take: null }); if (wasAcc) { reopenRest(q.offer); syncOffer(f, c, u.username, who(u), 'تراجع الإدارة عن قبول العرض'); } D.audit(u.username, 'quote_reopen', 'offers', q.offer, { quote: q.code, supplier: q.supplier, reason: note }); }); return send(res, 200, { ok: true }), true; }
   if (act === 'cancel') { if (!REQUESTERS.includes(u.role)) throw forbid(); if (!OPEN.includes(q.status)) throw bad('الإلغاء لطلب لم يُبت فيه بعد'); if (!note) throw bad('اكتب سبب الإلغاء');

@@ -19,7 +19,7 @@ const APP_SEED = [
 const OWNER_AGENT = 'وكيل التطوير والاختبار';
 const OWNER_HUMAN = 'EM-001';
 const STAGES = [[1, 'المواصفات والبنود'], [2, 'البناء (Flutter ويب + موبايل)'], [3, 'الربط بالباك إند (API)'], [4, 'الاختبار'], [5, 'الحزمة (APK)'], [6, 'الرفع على Google Play']];
-// الحالة الابتدائية: ما عليه دليل فقط، والباقي «غير متتبَّع» حتى يوضع له دليل
+// الحالة الابتدائية: ما عليه دليل فقط، والباقي «مش متتبَّع» حتى يوضع له دليل
 const SEED = {
   client: { 1: ['مؤجل', 'بنود تطبيق الهاتف (٢٣ بندًا) في الخطة — البند ٥٤، والتنفيذ مؤجل'], 6: ['شغال', 'على محمد: بند «رفع تطبيقات ديزل على Google Play»'] },
   staff: { 1: ['مؤجل', 'بنود تطبيق الهاتف (٢٣ بندًا) في الخطة — البند ٥٤، والتنفيذ مؤجل'], 6: ['شغال', 'على محمد: بند «رفع تطبيقات ديزل على Google Play»'] },
@@ -62,7 +62,7 @@ module.exports = (D) => {
         if (r.stage_no === 2 && web) ev = 'نسخة ويب مبنية — ' + web.at;
         if (r.stage_no === 5 && apk) ev = a.apk + ' — ' + apk.mb + ' ميجا، ' + apk.at;
         const status = (r.stage_no === 2 && web && r.status === 'مش متتبَّع') ? 'تم' : (r.stage_no === 5 && apk && r.status === 'مش متتبَّع') ? 'تم' : r.status;
-        return { no: r.stage_no, name: r.stage_name, status: status === 'مش متتبَّع' ? 'غير متتبَّع' : status, note: r.note || '', evidence: ev };
+        return { no: r.stage_no, name: r.stage_name, status: status === 'مش متتبَّع' ? 'مش متتبَّع' : status, note: r.note || '', evidence: ev };
       });
       const done = stages.filter((s) => s.status === 'تم').length;
       const wip = stages.filter((s) => s.status === 'شغال').pop();

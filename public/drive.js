@@ -97,7 +97,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       $('last').textContent = 'آخر إرسال: ' + new Date().toLocaleTimeString(dzLoc(), { hour: '2-digit', minute: '2-digit' }) + (batch[batch.length - 1].acc ? ' • الدقة ' + Math.round(batch[batch.length - 1].acc) + ' متر' : '');
     } catch (e) {
       if (e.status === 404) { stop(true); mem.set(false); return dead(e.message); }
-      setState('warn', 'النت ضعيف، هنبعت أول ما يرجع');      // النقاط محفوظة وتتبعت مع أول اتصال
+      setState('warn', 'الإنترنت ضعيف، سنرسل بمجرد عودته');      // النقاط محفوظة وتتبعت مع أول اتصال
     } finally { busy = false; }
   }
 
