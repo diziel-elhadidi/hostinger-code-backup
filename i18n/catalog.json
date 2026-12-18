@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 6660,
+   "ui": 6747,
    "enum": 1
   },
   "counts": {
-   "total": 8845,
+   "total": 8932,
    "error": 2092,
-   "ui": 6659,
+   "ui": 6746,
    "enum": 94
   }
  },
@@ -44426,6 +44426,441 @@
   "ui.6659": {
    "ar": "طلب العرض بيتبعت للعمليات تسعّره وترد عليك — مش فورم نقل كامل.",
    "en": "The quote request is sent to operations to price it and reply to you — not a full transport form.",
+   "src": "ui"
+  },
+  "ui.6660": {
+   "ar": "مش مسجلة",
+   "en": "Not registered",
+   "src": "ui"
+  },
+  "ui.6661": {
+   "ar": "مش قادر أقرأ التسجيل.",
+   "en": "I cannot read the registration.",
+   "src": "ui"
+  },
+  "ui.6662": {
+   "ar": "الصوت مش متاح دلوقتي. الرد مكتوب قدامك.",
+   "en": "Audio is not available right now. The reply is written in front of you.",
+   "src": "ui"
+  },
+  "ui.6663": {
+   "ar": "السوبر أدمن واحد فقط وهو المالك: الحالي «${cur[0]}». الغِ تعليمه الأول لو عايز تستبدله",
+   "en": "There is only one super admin, the owner: the current one is «${cur[0]}». Clear that flag first if you want to replace it",
+   "src": "ui"
+  },
+  "ui.6664": {
+   "ar": "كلمة سر النسخة لازم ${MIN_PW} حرف على الأقل. احتفظ بيها في مكان آمن: لو ضاعت النسخة مش هتتفتح أبدًا.",
+   "en": "The backup password must be at least ${MIN_PW} characters. Keep it somewhere safe: if it is lost the backup can never be opened.",
+   "src": "ui"
+  },
+  "ui.6665": {
+   "ar": "السطر متسوّى بقيد — مينفعش يتربط بحركة تانية",
+   "en": "The line is already settled by a journal entry — it cannot be linked to another transaction",
+   "src": "ui"
+  },
+  "ui.6666": {
+   "ar": "\\nالكود صالح 10 دقايق ومرة واحدة بس. لو مش أنت اللي طالب العملية، غيّر كلمة سر حسابك فورًا وراجع سجل النشاط.",
+   "en": "\nThe code is valid for 10 minutes and once only. If you are not the one who requested the operation, change your account password immediately and review the activity log.",
+   "src": "ui"
+  },
+  "ui.6667": {
+   "ar": "bkcrypto.encryptKey: kid طويل أوي",
+   "en": "bkcrypto.encryptKey: the kid is too long",
+   "src": "ui"
+  },
+  "ui.6668": {
+   "ar": "الملف مش DZBK2",
+   "en": "The file is not DZBK2",
+   "src": "ui"
+  },
+  "ui.6669": {
+   "ar": "مفيش مفتاح نسخة ليلية مولّد لسه",
+   "en": "No nightly backup key has been generated yet",
+   "src": "ui"
+  },
+  "ui.6670": {
+   "ar": "لازم تكتب ملاحظة قصيرة توضح اللي شفته.",
+   "en": "You must write a short note explaining what you saw.",
+   "src": "ui"
+  },
+  "ui.6671": {
+   "ar": "لازم صورة للبضاعة قبل ما تسجّل حالة مش سليمة.",
+   "en": "A photo of the goods is required before you record a non-intact condition.",
+   "src": "ui"
+  },
+  "ui.6672": {
+   "ar": "النقلة ${o.code} لسه مستنية موافقة الإدارة",
+   "en": "The trip ${o.code} is still awaiting management approval",
+   "src": "ui"
+  },
+  "ui.6673": {
+   "ar": "عدد كبير من توليد الأكواد في ساعة. حاول بعد شوية.",
+   "en": "A large number of code generations in an hour. Try again in a while.",
+   "src": "ui"
+  },
+  "ui.6674": {
+   "ar": "مفيش كود جاهز للإرسال على الحساب ده",
+   "en": "No code ready to send on this account",
+   "src": "ui"
+  },
+  "ui.6675": {
+   "ar": "مفيش كود شغّال. اطلب كود جديد من الشركة.",
+   "en": "No working code. Request a new code from the company.",
+   "src": "ui"
+  },
+  "ui.6676": {
+   "ar": "محاولات كثيرة. حاول بعد شوية أو اطلب كود جديد من الشركة.",
+   "en": "Too many attempts. Try again in a while or request a new code from the company.",
+   "src": "ui"
+  },
+  "ui.6677": {
+   "ar": "مش رحلتك",
+   "en": "Not your trip",
+   "src": "ui"
+  },
+  "ui.6678": {
+   "ar": "» مكتوب بإيد ومش مبني على مكان وجهة — اربط النقلة بمكان الوجهة عشان النطاق يبقى محسوب.",
+   "en": "» is typed by hand and not based on a destination place — link the trip to the destination place so the radius is calculated.",
+   "src": "ui"
+  },
+  "ui.6679": {
+   "ar": "العقد مش موجود",
+   "en": "The contract does not exist",
+   "src": "ui"
+  },
+  "ui.6680": {
+   "ar": "اللي سجّل العقد ما يراجعوش بنفسه — لازم شخص تاني (فصل الصلاحيات).",
+   "en": "Whoever recorded the contract does not review it — another person is needed (separation of duties).",
+   "src": "ui"
+  },
+  "ui.6681": {
+   "ar": "العقد اتراجع واتوقّع — مينفعش تراجعه من جديد.",
+   "en": "The contract has been reviewed and signed — it cannot be reviewed again.",
+   "src": "ui"
+  },
+  "ui.6682": {
+   "ar": "الربط بمسار العروض لسه — محتاج رقم الطلب والسعر من /api/pricing",
+   "en": "Linking with the quotes route is still in progress — the request number and price are needed from /api/pricing",
+   "src": "ui"
+  },
+  "ui.6683": {
+   "ar": "اللي يراجع لازم يكون غير اللي نفّذ التغيير",
+   "en": "The reviewer must be someone other than the one who carried out the change",
+   "src": "ui"
+  },
+  "ui.6684": {
+   "ar": "مش ممكن تتحول «خلص» من غير مراجعة: اكتب مين راجع + التاريخ + دليل المراجعة",
+   "en": "«Done» cannot be set without a review: write who reviewed + the date + the review evidence",
+   "src": "ui"
+  },
+  "ui.6685": {
+   "ar": "المراجعة لازم تلاتة مع بعض: مين راجع + إمتى + دليل المراجعة",
+   "en": "The review needs all three together: who reviewed + when + the review evidence",
+   "src": "ui"
+  },
+  "ui.6686": {
+   "ar": "مفيش صورة وش معتمدة",
+   "en": "No approved face photo",
+   "src": "ui"
+  },
+  "ui.6687": {
+   "ar": "الطلب مش معلق (الحالة:",
+   "en": "The request is not pending (status:",
+   "src": "ui"
+  },
+  "ui.6688": {
+   "ar": "مفيش جدول فواتير مستقل: الفاتورة تتخزن كمستند بنوع invoice، والتحصيل في ledger، ورقم الفاتورة في installments.invoice_no",
+   "en": "There is no separate invoices table: the invoice is stored as a document of type invoice, collection is in ledger, and the invoice number is in installments.invoice_no",
+   "src": "ui"
+  },
+  "ui.6689": {
+   "ar": "مين اللي بيفسّر؟ لازم مستخدم مسجّل",
+   "en": "Who is interpreting? A registered user is required",
+   "src": "ui"
+  },
+  "ui.6690": {
+   "ar": "ده أول جهاز يدخل حساب المالك، فمحتاج تأكيد. بعتنا كود من ٦ أرقام على إيميل حسابك — اكتبه عشان ندخّلك.",
+   "en": "This is the first device signing in to the owner account, so it needs confirmation. We sent a 6-digit code to your account email — enter it so we can sign you in.",
+   "src": "ui"
+  },
+  "ui.6691": {
+   "ar": "مستند ${attId} على النقلة ${opId} — مفيش رخصة مرفوعة.",
+   "en": "Document ${attId} on the trip ${opId} — no licence uploaded.",
+   "src": "ui"
+  },
+  "ui.6692": {
+   "ar": "مفيش مخرج",
+   "en": "No exit",
+   "src": "ui"
+  },
+  "ui.6693": {
+   "ar": "«${labelOf(key)}» مش متحقق: ${vv.reason || 'قيمة غير مقبولة'}. صحّحه أو امسحه قبل الحفظ.",
+   "en": "«${labelOf(key)}» is not valid: ${vv.reason || 'unacceptable value'}. Correct it or clear it before saving.",
+   "src": "ui"
+  },
+  "ui.6694": {
+   "ar": "). ده تحذير مش منع — راجع التاريخ في الصورة وأكّد إنك شفته قبل الحفظ.",
+   "en": ") — this is a warning, not a block — review the date in the photo and confirm you have seen it before saving.",
+   "src": "ui"
+  },
+  "ui.6695": {
+   "ar": "المستند فيه ${pr.pages.length} صفحة — مفيش صفحة ${pg}.",
+   "en": "The document has ${pr.pages.length} pages — there is no page ${pg}.",
+   "src": "ui"
+  },
+  "ui.6696": {
+   "ar": ") مش مطابق للفرق الحالي (",
+   "en": ") does not match the current difference (",
+   "src": "ui"
+  },
+  "ui.6697": {
+   "ar": ") — المرحلة مش هتقفل من غير تحقق.",
+   "en": ") — the stage will not close without verification.",
+   "src": "ui"
+  },
+  "ui.6698": {
+   "ar": "غرفة التشغيل ردت على التنبيه — مفيش تصعيد.",
+   "en": "The operations room has replied to the alert — no escalation.",
+   "src": "ui"
+  },
+  "ui.6699": {
+   "ar": "مفيش إحداثيات جديدة من",
+   "en": "No new coordinates from",
+   "src": "ui"
+  },
+  "ui.6700": {
+   "ar": "المبلغ في الـ callback ${amount} مش مطابق للمستحق ${expectedAmount}",
+   "en": "The amount in the callback ${amount} does not match the due ${expectedAmount}",
+   "src": "ui"
+  },
+  "ui.6701": {
+   "ar": "محاولات كثيرة، حاول بعد شوية",
+   "en": "Too many attempts, try again in a while",
+   "src": "ui"
+  },
+  "ui.6702": {
+   "ar": "النقلة بدأت (التحميل بدأ) — مينفعش يتلغي التصريح بعد بداية النقلة.",
+   "en": "The trip has started (loading has begun) — the permit cannot be cancelled after the trip starts.",
+   "src": "ui"
+  },
+  "ui.6703": {
+   "ar": "مفيش صورة وش مرجعية معتمدة للسواق",
+   "en": "No approved reference face photo for the driver",
+   "src": "ui"
+  },
+  "ui.6704": {
+   "ar": ": القيمة مش من الخيارات",
+   "en": ": the value is not one of the options",
+   "src": "ui"
+  },
+  "ui.6705": {
+   "ar": "الشحن ده اتعامل معاه قبل كده (",
+   "en": "This shipment has been handled before (",
+   "src": "ui"
+  },
+  "ui.6706": {
+   "ar": "محرك التوجيه مش راجع مسافة طريق للنقطتين",
+   "en": "The routing engine has no road distance for the two points",
+   "src": "ui"
+  },
+  "ui.6707": {
+   "ar": ": مدين أو دائن — مش الاتنين",
+   "en": ": debit or credit — not both",
+   "src": "ui"
+  },
+  "ui.6708": {
+   "ar": "— مينفعش يتعدل. اعمل قيد عكسي.",
+   "en": "— cannot be edited. Make a reversing entry.",
+   "src": "ui"
+  },
+  "ui.6709": {
+   "ar": "معكوس — مينفعش يترحّل تاني",
+   "en": "Reversed — it cannot be posted again",
+   "src": "ui"
+  },
+  "ui.6710": {
+   "ar": "مينفعش تحذف قيد",
+   "en": "A journal entry cannot be deleted",
+   "src": "ui"
+  },
+  "ui.6711": {
+   "ar": "مرتب شهر ${month} للموظف ${emp} مترحّل قبل كده",
+   "en": "The salary for month ${month} for employee ${emp} has already been posted",
+   "src": "ui"
+  },
+  "ui.6712": {
+   "ar": "الموظف ${emp} مالوش راتب أو مؤثرات في الشهر ده. سجّل الراتب الأساسي الأول.",
+   "en": "The employee ${emp} has no salary or adjustments in this month. Record the basic salary first.",
+   "src": "ui"
+  },
+  "ui.6713": {
+   "ar": "لسه مكمّلتش ${MIN_SHIFT_H} ساعات شغل (عدّى ${round2(hrs)} ساعة بس). الانصراف المبكر محتاج اعتماد مدير — كلّم مديرك يسجّل انصرافك من صفحة «الحضور والانصراف».",
+   "en": "You have not completed ${MIN_SHIFT_H} working hours yet (only ${round2(hrs)} hours have passed). Early check-out needs a manager's approval — ask your manager to record your check-out from the «Attendance» page.",
+   "src": "ui"
+  },
+  "ui.6714": {
+   "ar": "الوقت ده متداخل مع تسجيل حضور تاني للموظف يوم ${clash.day}",
+   "en": "This time overlaps with another attendance record for the employee on day ${clash.day}",
+   "src": "ui"
+  },
+  "ui.6715": {
+   "ar": "إنت بعيد حوالي ${best.d} متر عن موقع العمل «${best.s.name}». لازم تكون في نطاق ${best.s.radius} متر عشان تسجّل. لو إنت فعلاً في الموقع افتح الـGPS وجرّب تاني، أو كلّم مسؤول الحضور يسجّلك يدوي.",
+   "en": "You are about ${best.d} metres from the work location «${best.s.name}». You must be within ${best.s.radius} metres to record. If you really are on site, turn on GPS and try again, or ask the attendance officer to record you manually.",
+   "src": "ui"
+  },
+  "ui.6716": {
+   "ar": "${l}: الوقت مش صحيح",
+   "en": "${l}: the time is invalid",
+   "src": "ui"
+  },
+  "ui.6717": {
+   "ar": "قول الصورة جاية منين: كاميرا ولا معرض. الرخص والتأمين لازم كاميرا — افتح الكاميرا من التطبيق وصوّر الرخصة نفسها.",
+   "en": "Say where the photo comes from: camera or gallery. Licences and insurance require the camera — open the camera from the app and photograph the licence itself.",
+   "src": "ui"
+  },
+  "ui.6718": {
+   "ar": "مفيش وثيقة تأمين مربوطة بـ",
+   "en": "No insurance document linked to",
+   "src": "ui"
+  },
+  "ui.6719": {
+   "ar": "مفيش أسعار صالحة",
+   "en": "No valid prices",
+   "src": "ui"
+  },
+  "ui.6720": {
+   "ar": "حفظ كلمة سر صفحة الهبوط مرفوض: القفل والفك مش متطابقين — كلمة السر ما اتخزنتش.",
+   "en": "Saving the landing page password was refused: the lock and the confirmation do not match — the password was not saved.",
+   "src": "ui"
+  },
+  "ui.6721": {
+   "ar": "المساعد مش متاح دلوقتي. املأ طلب عرض السعر وفريقنا يرد عليك.",
+   "en": "The assistant is not available right now. Fill in the quote request and our team will reply to you.",
+   "src": "ui"
+  },
+  "ui.6722": {
+   "ar": "نص) — مش واحدة واحدة.",
+   "en": "text) — not one by one.",
+   "src": "ui"
+  },
+  "ui.6723": {
+   "ar": ": مستند رخصة العربية مش مرفوع",
+   "en": ": the truck licence document is not uploaded",
+   "src": "ui"
+  },
+  "ui.6724": {
+   "ar": ": مستند التأمين مش مرفوع",
+   "en": ": the insurance document is not uploaded",
+   "src": "ui"
+  },
+  "ui.6725": {
+   "ar": ": صورة وش السواق مش مرفوعة ومعتمدة",
+   "en": ": the driver's face photo is not uploaded and approved",
+   "src": "ui"
+  },
+  "ui.6726": {
+   "ar": ": مستند السجل التجاري/البطاقة مش مرفوع ومعتمد",
+   "en": ": the commercial register / card document is not uploaded and approved",
+   "src": "ui"
+  },
+  "ui.6727": {
+   "ar": ": مستند التأمين مش مرفوع ومعتمد",
+   "en": ": the insurance document is not uploaded and approved",
+   "src": "ui"
+  },
+  "ui.6728": {
+   "ar": "الناقل ${code} مش موجود في سجل السواقين",
+   "en": "The carrier ${code} does not exist in the drivers register",
+   "src": "ui"
+  },
+  "ui.6729": {
+   "ar": "رخصة ${name || 'السواق'} مش مسجّلة — الترخيص الفاضي = غير مرخص",
+   "en": "The licence of ${name || 'the driver'} is not recorded — an empty licence = unlicensed",
+   "src": "ui"
+  },
+  "ui.6730": {
+   "ar": "العربية ${code} مش موجودة في سجل الشاحنات",
+   "en": "The truck ${code} does not exist in the trucks register",
+   "src": "ui"
+  },
+  "ui.6731": {
+   "ar": "${label} ${plate || t.code} مش مسجّل — الترخيص الفاضي = غير مرخص",
+   "en": "${label} ${plate || t.code} is not recorded — an empty licence = unlicensed",
+   "src": "ui"
+  },
+  "ui.6732": {
+   "ar": "الرفض من مالك العربية أو الوكيل المعيّن لها أو الإدارة. انت مش من التلاتة دول على العربية",
+   "en": "Rejection is from the truck owner or the agent assigned to it or management. You are not one of those three on the truck",
+   "src": "ui"
+  },
+  "ui.6733": {
+   "ar": "بالفعل. مفيش قرار محتاج يتاخد — الطلب اتقفل كمقبول.",
+   "en": "Already. There is no decision to take — the request was closed as accepted.",
+   "src": "ui"
+  },
+  "ui.6734": {
+   "ar": "الربط مش موجود",
+   "en": "The link does not exist",
+   "src": "ui"
+  },
+  "ui.6735": {
+   "ar": "التفويض مش نشط",
+   "en": "The authorisation is not active",
+   "src": "ui"
+  },
+  "ui.6736": {
+   "ar": "العربية مش مربوطة بوكيل حاليًا",
+   "en": "The truck is not linked to an agent right now",
+   "src": "ui"
+  },
+  "ui.6737": {
+   "ar": "ج.م) — مينفعش التحويل قبل سداد مسجّل أو مخالصة بزرين",
+   "en": "EGP) — the transfer cannot happen before a recorded payment or a settlement with two buttons",
+   "src": "ui"
+  },
+  "ui.6738": {
+   "ar": "المخالصة مش مطابقة للطلب أو ناقصة توقيع أحد الطرفين (العربية والوكيل الحالي وتوقيعين: المالك والوكيل)",
+   "en": "The settlement does not match the request or is missing one party's signature (the truck and the current agent and two signatures: the owner and the agent)",
+   "src": "ui"
+  },
+  "ui.6739": {
+   "ar": "طلب تغيير الوكيل مش مطابق للعربية والوكيل الحالي أو مش مفتوح",
+   "en": "The agent change request does not match the truck and the current agent, or is not open",
+   "src": "ui"
+  },
+  "ui.6740": {
+   "ar": "العربية مش مربوطة بوكيل مفعّل — اربط وكيل الأول أو حدّد الوكيل",
+   "en": "The truck is not linked to an active agent — link an agent first or set the agent",
+   "src": "ui"
+  },
+  "ui.6741": {
+   "ar": "المخالصة مش موجودة",
+   "en": "The settlement does not exist",
+   "src": "ui"
+  },
+  "ui.6742": {
+   "ar": "انت مش طرف في المخالصة دي",
+   "en": "You are not a party to this settlement",
+   "src": "ui"
+  },
+  "ui.6743": {
+   "ar": "لسه المهلة ما خلصتش وده في انتظار رد الوكيل الحالي.",
+   "en": "The grace period has not ended yet and this is awaiting the current agent's response.",
+   "src": "ui"
+  },
+  "ui.6744": {
+   "ar": "الإيميل مش متظبط",
+   "en": "The email is not set up",
+   "src": "ui"
+  },
+  "ui.6745": {
+   "ar": "— أكواد الدخول على الإيميل مش هتوصل لحد ما يتصلح.",
+   "en": "— sign-in codes by email will not arrive until it is fixed.",
+   "src": "ui"
+  },
+  "ui.6746": {
+   "ar": "مفيش مستند",
+   "en": "No document",
    "src": "ui"
   }
  }
