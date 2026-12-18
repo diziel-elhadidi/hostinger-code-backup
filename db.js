@@ -746,6 +746,9 @@ const TEST_FILTER_TABLES = ['operations', 'places', 'trucks', 'drivers', 'offers
 const TEST_FILTER_SQL = "CAST(ifnull(is_test,'0') AS INTEGER)=0";
 const _showTestCtx = new AsyncLocalStorage();
 const withTest = (fn, ...a) => _showTestCtx.run(true, fn, ...a);
+// 2026-12-19 (تحقيق main): showTest() **مابتقرأش reqCtx.show_test خالص**. المفتاح الوحيد لتخطي فلتر SQL
+//   هو D.withTest() (أو علم الجلسة demo). reqCtx.show_test بتخصّ scope.testAllowed (ظهور الصف للمدير) وبس —
+//   فحارس/راوت بيعتمد عليها لوحده عشان يعرض صفوف تيست هيعرض صفر وهو فاكر نفسه شغال. الحارس في test/testview.js.
 const showTest = () => _showTestCtx.getStore() === true || (() => { try { return (reqCtx.getStore() || {}).demo === true; } catch (e) { return false; } })();
 let _tfOn = null;
 let _tfBusy = false;

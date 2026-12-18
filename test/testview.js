@@ -131,6 +131,12 @@ function unit() {
   const c = K.computeAll();
   const scoped = SC.scopedR(ops, c).operations.map(r => r.code);
   ok('unit:scopedR شالت التيست', scoped.includes('ROP-01') && !scoped.some(x => x.startsWith('TST-OP')), scoped.join(','));
+  // 2026-12-19: الفخ اللي main طلبه — reqCtx.show_test بتحكم ظهور الصف للمدير بس، ومابتتخطاش فلتر SQL.
+  // أي راوت جديد يعتمد عليها لوحده هيعرض صفر وهو فاكر نفسه شغال. الحارس ده يثبت الفرق.
+  const _ctxShow = D.reqCtx.run({ show_test: true }, () => D.showTest());
+  ok('unit:reqCtx.show_test مش مفتاح تخطي للفلتر', _ctxShow === false, 'showTest=' + _ctxShow);
+  const _withShow = D.withTest(() => D.showTest());
+  ok('unit:D.withTest هو المفتاح الوحيد للتخطي', _withShow === true, 'showTest=' + _withShow);
 }
 
 // ---------- 2) الكاش ----------
