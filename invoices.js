@@ -332,7 +332,7 @@ function outstandingOf(inv) { return r2(N(inv.total) - paidOf(inv.invoice_no)); 
 function integrity(invoiceNo) {
   const no = String(invoiceNo || '');
   const inv = db.prepare('SELECT * FROM invoices WHERE invoice_no=?').get(no);
-  if (!inv) return { ok: false, invoice_no: no, problems: ['الفاتورة مش موجودة'] };
+  if (!inv) return { ok: false, invoice_no: no, problems: ['الفاتورة غير موجودة'] };
   const problems = [];
   const lines = db.prepare('SELECT * FROM invoice_lines WHERE invoice_no=? ORDER BY line_no').all(no);
   const lsum = r2(lines.reduce((a, l) => a + N(l.line_total), 0));

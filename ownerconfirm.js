@@ -120,7 +120,7 @@ function createPayGate(deps) {
     ensure();
     const row = db.prepare('SELECT * FROM money_confirms WHERE entity=? AND entity_id=? AND COALESCE(is_test,0)=0').get(String(entity), String(entityId));
     if (!row) return { ok: false, reason: 'no_request', msg: 'مفيش طلب تأكيد تاني على الحركة دي.' };
-    if (row.confirmed_by) return { ok: false, reason: 'already_confirmed', msg: 'الحركة دي اتأكدت بالفعل (' + row.confirmed_by + ').' };
+    if (row.confirmed_by) return { ok: false, reason: 'already_confirmed', msg: 'هذه الحركة تأكدت بالفعل (' + row.confirmed_by + ').' };
     let allow = Array.isArray(approveRoles) && approveRoles.length ? approveRoles : rolesFor(entity);
     // 2026-12-18 (قفل الثغرة دون تعطيل الشغل): إذا كان طالب الحركة هو المالك نفسه، فالتأكيد الثاني
     // يكون من دور مالي معتمد آخر (مدير حسابات/مدير مالي) — لا المالك، ولا نفس الطالب.
@@ -156,7 +156,7 @@ function createPayGate(deps) {
     ensure();
     const row = db.prepare('SELECT * FROM money_confirms WHERE entity=? AND entity_id=? AND COALESCE(is_test,0)=0').get(String(entity), String(entityId));
     if (!row) return { ok: true, cancelled: false, reason: 'no_request' };
-    if (row.confirmed_by) return { ok: false, reason: 'already_confirmed', msg: 'الحركة اتأكدت بالفعل — الإلغاء مش مسموح.' };
+    if (row.confirmed_by) return { ok: false, reason: 'already_confirmed', msg: 'الحركة تأكدت بالفعل — الإلغاء غير مسموح.' };
     db.prepare('DELETE FROM money_confirms WHERE id=?').run(row.id);
     audit(user || 'النظام', 'money_confirm_cancelled', entity, String(entityId), { why: why == null ? null : String(why).slice(0, 300), requested_by: row.requested_by });
     return { ok: true, cancelled: true };

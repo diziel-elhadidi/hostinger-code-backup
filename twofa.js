@@ -275,7 +275,7 @@ async function route(ctx) {
   const q = (() => { try { return new URL(url || '/', 'http://x').searchParams; } catch { return new URLSearchParams(); } })();
   const fail = (e) => {
     if (e && e.code === 'REAUTH') throw bad('اكتب كلمة مرور حسابك لتأكيد الإجراء الحساس');
-    if (e && e.code === 'OWNER_SHIELD') throw forbid('حساب المالك أعلى من الأدمن: محدش غير المالك يعدّله');
+    if (e && e.code === 'OWNER_SHIELD') throw forbid('حساب المالك أعلى من الأدمن: لا يعدّله أحد غير المالك');
     if (e && e.message === 'FORBID:') throw forbid('شاشة إدارة التحقق بخطوتين لمدير النظام فقط');
     throw e;
   };

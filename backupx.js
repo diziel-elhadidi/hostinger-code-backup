@@ -50,7 +50,7 @@ function createOwner(user, b, bad) {   // إنشاء حساب المالك (مث
   if (name === 'admin') throw bad('اسم admin محجوز لحساب مدير النظام العادي: لا يمكن أن يكون حساب المالك');
   { const cur = ownerNames(); if (cur.length) throw bad(`السوبر أدمن واحد فقط: «${cur[0]}» معلّم بالفعل، ومفيش إنشاء حساب مالك تاني`); if (/^(svc|service|test|demo|agent|system|bot)([._-]|$)/.test(name)) throw bad('حسابات الخدمة والاختبار لا تُعلَّم كمالك (قرار 50262544)'); }
   if (full.length < 2) throw bad('اكتب الاسم الكامل');
-  if (pw !== String(b.new_password2 || '')) throw bad('كلمتا السر مش متطابقتين');
+  if (pw !== String(b.new_password2 || '')) throw bad('كلمتا السر غير متطابقتين');
   const em = String(b.new_email || '').trim().toLowerCase(); if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) throw bad('الإيميل غير صحيح'); if (em && D.db.prepare('SELECT 1 FROM users WHERE LOWER(TRIM(email))=?').get(em)) throw bad('هذا الإيميل مسجل على حساب آخر'); if (em && !require('./loginpolicy').ok(em)) throw bad('هذا الإيميل ليس في قائمة السماح لأول دخول. المسموح إيميل المالك في login-policy.json فقط.');
   const why = require('./password').weakReason(pw, { staff: true, username: name, name: full }); if (why) throw bad('كلمة السر: ' + why);
   if (D.db.prepare('SELECT 1 FROM users WHERE LOWER(username)=?').get(name)) throw bad('اسم المستخدم هذا موجود بالفعل: علّمه كمالك من القائمة أعلاه');
