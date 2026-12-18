@@ -3283,6 +3283,12 @@ function serveStatic(req, res, url) {
       return sendFile(fq, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     }
   }
+  // بند 169: صفحة الشروط الحقيقية (public/terms.html) بدل الصفحة المولّدة للـSEO —
+  // والـnoindex مقصود لحد مراجعة المحامي المصري للنص (إصدار ٢).
+  if (req.method === 'GET' && (pth === '/terms' || pth === '/terms/')) {
+    const ft = path.join(__dirname, 'public', 'terms.html');
+    if (fs.existsSync(ft)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' })); return res.end(fs.readFileSync(ft)); }
+  }
   if (SEO.handle(req, res, url, SEC)) return;   // صفحات الموقع العامة لمحركات البحث + robots.txt و sitemap.xml و llms.txt
   const stampV = (html) => { const v = assetV(); if (!v) return html; return String(html).replace(/\/app\.js\?v=[A-Za-z0-9._-]+/g, '/app.' + v + '.js?v=' + v).replace(/(\/[A-Za-z0-9._-]+\.(?:js|css))\?v=[A-Za-z0-9._-]+/g, '$1?v=' + v); };
   const SPA_META = {
@@ -3334,14 +3340,14 @@ function serveStatic(req, res, url) {
   const appVFile = /^\/app\.[a-f0-9]{6,40}\.js$/.test(pth);   // 2026-12-07: اسم ملف فيه رقم النسخة -> كاش طويل على الـCDN
   // 2026-12-17 (بند 496 — الموانع): /privacy و/en/privacy بيوصلوا فعليًا لـpublic/privacy.html وpublic/en/privacy.html
   // (سياسة كاملة ٢٦٢/١٧٣ سطر فيها قسم ٩ "مدة الاحتفاظ" منفَّذ في retention.js — بند 490). مفيش "جاري التجهيز للنشر" في الشجرة.
-  let f = appVFile ? '/app.js' : driver ? '/track.html' : pth === '/' ? '/index.html' : pth === '/quote' ? '/quote.html' : pth === '/privacy' ? '/privacy.html' : pth === '/en/privacy' ? '/en/privacy.html' : pth === '/en/privacy/' ? '/en/privacy.html' : pth === '/report' ? '/report.html' : pth === '/weigh' || pth === '/weigh/' ? '/weigh/index.html' : pth === '/fuel' || pth === '/fuel/' ? '/fuel/index.html' : pth === '/staff/reports' ? '/staff-reports.html' : pth === '/persons' ? '/persons.html' : webapp && !/\.[a-z0-9]+$/i.test(pth) ? pth.replace(/\/$/, '') + '/index.html' : pth; const full = path.normalize(path.join(PUB, f));
+  let f = appVFile ? '/app.js' : driver ? '/track.html' : pth === '/' ? '/index.html' : pth === '/quote' ? '/quote.html' : pth === '/privacy' ? '/privacy.html' : pth === '/terms' ? '/terms.html' : pth === '/en/privacy' ? '/en/privacy.html' : pth === '/en/privacy/' ? '/en/privacy.html' : pth === '/report' ? '/report.html' : pth === '/weigh' || pth === '/weigh/' ? '/weigh/index.html' : pth === '/fuel' || pth === '/fuel/' ? '/fuel/index.html' : pth === '/staff/reports' ? '/staff-reports.html' : pth === '/persons' ? '/persons.html' : webapp && !/\.[a-z0-9]+$/i.test(pth) ? pth.replace(/\/$/, '') + '/index.html' : pth; const full = path.normalize(path.join(PUB, f));
   // 2026-12-11: منع تحميل أي نسخة احتياطية/لوج حتى لو موجودة على الديسك — الفحص قبل أي قراءة، وبعد فك الترميز
   { let dec = String(f); try { dec = decodeURIComponent(dec); } catch (e) {}
     if (/(\.(pre-[^.\/]*|bak|bak-.*|orig|old|save|swp|sql|log)$|-(bak|old|backup)([-.\/].*)?$|\.v3-.*$|(^|[-.\/])backup([-.\/]|$))/i.test(dec)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not found'); } }
   // 2026-12-11 (خط الإغلاق، قرار المالك عبر Main): صفحات الستاف اتنقلت لـprivate/ ومش موجودة في public/ خلاص.
   // تُقدَّم من Node بعد التحقق من الجلسة فقط. القايمة المفتوحة (PUBLIC_HTML) طبقة تانية للمسارات النضيفة.
   { const PRIV_PAGES = { '/changelog.html': 1, '/docs.html': 1, '/today-mock.html': 1, '/today-mock-en.html': 1, '/dash.html': 1, '/control.html': 1, '/hq.html': 1, '/room.html': 1, '/staff-reports.html': 1, '/pricing-calc.html': 1, '/mock-req.html': 1, '/assistant.html': 1, '/trackpub.html': 1, '/chat.html': 1 };
-    const PUB_HTML = new Set(['/index.html', '/privacy.html', '/offline.html', '/partners.html', '/quote.html', '/join.html', '/track.html', '/twofa.html', '/bol_notfound.html', '/google9742a9a999cd1d0b.html', '/account-deletion.html', '/account-deletion-en.html', '/report.html', '/share.html', '/plan4.html', '/snt-quote.html']);
+    const PUB_HTML = new Set(['/index.html', '/privacy.html', '/offline.html', '/partners.html', '/quote.html', '/join.html', '/track.html', '/twofa.html', '/bol_notfound.html', '/google9742a9a999cd1d0b.html', '/account-deletion.html', '/account-deletion-en.html', '/report.html', '/share.html', '/plan4.html', '/snt-quote.html', '/terms.html']);
     const bn = String(f);
     if (PRIV_PAGES[bn]) {
       const pu = getUser(req);
