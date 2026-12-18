@@ -749,7 +749,7 @@ async function devicesModal(scope) {   // PH-09-F03: أجهزتي
 function whoLines(u) {
   const pf = u.profile || {}, isG = (n) => !n || n === u.role_name || n === 'مدير النظام' || n === 'مدير'; const name = [pf.emp_name, u.name].find(n => !isG(n)) || u.username;
   const dept = pf.emp_role || (u.dept && (u.dept.name || u.dept)) || ''; const l1 = [u.username ? '@' + u.username : '', pf.employee || ''].filter(Boolean).join(' • ');
-  const detail = [pf.employee ? `الرقم الوظيفي: ${pf.employee}` : (u.is_owner ? null : 'غير مرتبط بموظف: اربطه من شاشة المستخدمين عشان يظهر رقمه الوظيفي'), pf.dept_no ? `داخل القسم (${dept}): رقم ${pf.dept_no} من ${pf.dept_total}` : null, pf.sys_no ? `داخل النظام: رقم ${pf.sys_no} من ${pf.sys_total}` : null, 'الدور: ' + (u.role_name || '')].filter(Boolean);
+  const detail = [pf.employee ? `الرقم الوظيفي: ${pf.employee}` : (u.is_owner ? null : 'غير مرتبط بموظف: اربطه من شاشة المستخدمين ليظهر رقمه الوظيفي'), pf.dept_no ? `داخل القسم (${dept}): رقم ${pf.dept_no} من ${pf.dept_total}` : null, pf.sys_no ? `داخل النظام: رقم ${pf.sys_no} من ${pf.sys_total}` : null, 'الدور: ' + (u.role_name || '')].filter(Boolean);
   return { name, line1: l1, role: `الوظيفة: ${pf.emp_role || 'غير محددة'} • الدور: ${u.role_name || ''}`, detail };
 }
 function avatarEl(u, size, ini) {
@@ -1970,7 +1970,7 @@ async function offerMove(r, to) {
   if (r.approval && r.approval !== 'معتمد') throw new Error('العرض ما زال بانتظار موافقة الإدارة ولن يتحرك قبلها.');
   const body = { status: to };
   if (to === 'تم الاتفاق') { if ('calc' in r && !r.calc) throw new Error('حدد طريقة الحساب في العرض الأول (وزن / عدد / إيجار يومي / شهري / مبلغ مقطوع) قبل تحويله لأمر شغل'); if ('price' in r && !(r.price > 0) && !await askConfirm(`العرض ${r.code} لسه من غير سعر للعميل، ففاتورة العميل مش هتطلع لوحدها أول ما الرحلة تبدأ. تحوله لأمر شغل برضه؟`)) return false;
-    if (!await askConfirm(`تحويل العرض ${r.code} لأمر شغل؟ هيروح للتشغيل (أوامر الشغل) عشان يتضاف عليه سيارة وسائق.`)) return false; }
+    if (!await askConfirm(`تحويل العرض ${r.code} إلى أمر شغل؟ سيذهب إلى التشغيل (أوامر الشغل) لتُضاف عليه شاحنة وسائق.`)) return false; }
   if (OFFER_LOST.includes(to)) { const why = await askText(to === 'مرفوض' ? 'سبب رفض العميل للعرض (بيتسجل عشان نعرف بنخسر ليه):' : 'سبب إلغاء العرض:', r.reason || '', { required: true }); if (why === null) return false; if (!why.trim()) throw new Error('لازم تكتب السبب'); body.reason = why.trim(); }
   await api('offers/' + encodeURIComponent(r.code), { method: 'PUT', body }); return { status: to === 'تم الاتفاق' ? 'أمر شغل (تم الاتفاق)' : to };
 }
@@ -2013,7 +2013,7 @@ const BOARDS = {
       return { title: r.title, sub, tag: r.priority, tagBg: ({ 'عاجلة': '#FAD4D0', 'عالية': '#FDE3C8', 'متوسطة': '#E4E9FB', 'منخفضة': '#E6F4EA' })[r.priority] || '#EEF1F8', label: noPf ? 'لا يوجد إثبات' : (String(r.proof_url || '').trim() ? 'فيه إثبات' : null), labelBg: noPf ? '#FAD4D0' : '#DDF3E4', who: r.assignee_name, count: null, extra: r.code, next, late: r.due_status === 'متأخرة' || noPf }; },
     move: (r, to) => { const open = ['جديدة', 'قيد التنفيذ'].includes(r.status), endCol = r.needs_approval === 'نعم' ? 'بانتظار الاعتماد' : 'مكتملة';   // المهمة اللي محتاجة اعتماد تنتهي في عمود الاعتماد، والباقي في المكتملة
       if (open && ['مكتملة', 'بانتظار الاعتماد'].includes(to) && to !== endCol) return Promise.reject(new Error(r.needs_approval === 'نعم' ? 'هذه المهمة تحتاج اعتماداً: اسحبها إلى عمود (بانتظار الاعتماد).' : 'هذه المهمة لا تحتاج اعتماداً: اسحبها إلى عمود (مكتملة).'));
-      const act = r.status === 'جديدة' && to === 'قيد التنفيذ' ? 'start' : open && to === endCol ? 'done' : r.status === 'بانتظار الاعتماد' && to === 'مكتملة' ? 'approve' : null; if (!act) return Promise.reject(new Error('الرحلة دي مش متاحة بالسحب. افتح المهمة واستخدم الأزرار.')); return api(`tasks/${r.code}/${act}`, { method: 'POST', body: { note: '' } }); } },
+      const act = r.status === 'جديدة' && to === 'قيد التنفيذ' ? 'start' : open && to === endCol ? 'done' : r.status === 'بانتظار الاعتماد' && to === 'مكتملة' ? 'approve' : null; if (!act) return Promise.reject(new Error('هذه الرحلة غير متاحة بالسحب. افتح المهمة واستخدم الأزرار.')); return api(`tasks/${r.code}/${act}`, { method: 'POST', body: { note: '' } }); } },
 };
 const fieldBadge = (key, k, v) => { const e = S.meta.entities[key], f = e && e.fields.find(x => x.k === k); return (f && f.badge && f.badge[v]) || null; };   // لون الشارة المعرّف للحقل في meta.js
 const FOLLOW_BG = { 'متأخرة': '#FAD4D0', 'اليوم': '#FFE9B0', 'هذا الأسبوع': '#DCE9FB', 'قادمة': '#DDF3E4', 'خامل': '#FDE3C8', 'لم يتم التواصل': '#E8EAF0', 'بدون موعد': '#EEF1F8' };
@@ -2160,7 +2160,7 @@ async function pageTaskCheck(main) {
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'تحقق'), h('span', { class: 'sp' }), h('a', { class: 'btn ghost', href: '#/tasks' }, 'رجوع للمهام')),
     h('div', { class: 'panel', style: 'margin-bottom:12px' }, h('b', {}, 'الخلاصة: '), 'مستنية اعتماد ' + d.counts.pending + ' • اتقفلت بدون إثبات ' + d.counts.closedNoProof + ' • فاتت الاستحقاق ' + d.counts.late),
     sec('١. بانتظار اعتمادك — والدليل بجانبها', 'كل مهمة بانتظار الاعتماد، والإثبات في عمود مستقل يفتح الدليل مباشرة. الإثبات فارغ = المهمة قُدّمت خطأً.', d.pending, 'pending'),
-    sec('٢. اتقفلت بدون إثبات (مخالفة)', 'مهام اتقفلت ومفيش معاها دليل — دي اللي تتسأل.', d.closedNoProof, 'closed'),
+    sec('٢. اتقفلت بدون إثبات (مخالفة)', 'مهام أُغلقت دون دليل — هذه هي التي تُسأل.', d.closedNoProof, 'closed'),
     sec('3. فاتت تاريخ الاستحقاق', 'مهام مفتوحة وموعدها مضى.', d.late, 'late'));
 }
 function appProofAdd(x, draw) {   // رفع دليل لبند من صف البند نفسه (رابط أو ملف) — بيتكتب في dev_plan_proof
@@ -3677,7 +3677,7 @@ async function pageMy2FA(main) {
       h('p', { class: 'muted' }, 'النوع TOTP: كود 6 أرقام بيتغير كل 30 ثانية.'),
       h('p', {}, h('a', { href: r.uri, class: 'btn ghost sm' }, 'افتح اللينك على الموبايل مباشرة')),
       h('h3', { style: 'margin-top:16px' }, 'خطوة 2: كود التأكيد'),
-      h('div', { class: 'field' }, h('label', {}, 'اكتب الكود اللي ظهر في التطبيق (6 أرقام)'), code),
+      h('div', { class: 'field' }, h('label', {}, 'اكتب الكود الذي ظهر في التطبيق (6 أرقام)'), code),
       err, h('button', { class: 'btn', onclick: confirm }, 'تأكيد وتفعيل'),
       h('button', { class: 'btn ghost', style: 'margin-inline-start:8px', onclick: () => draw() }, 'إلغاء')));
   };
@@ -3831,7 +3831,7 @@ function bkWizard(d, ap, redraw) {
           if (!iss) root.append(h('button', { class: 'btn', onclick: async () => { if (!(await probe(cur))) return root.prepend(stop('لا توجد صلاحية كتابة في هذا المكان', 'المتصفح لم يستطع كتابة ملف تجربة هنا.', 'اختر مجلداً آخر تملكه، أو اسمح للمتصفح بالكتابة عند السؤال.')); st.dest = cur; st.destName = crumbs(); st.step = 2; draw(); } }, 'اختيار هذا المكان والمتابعة'));
         }
       } else {
-        root.append(stop('التنزيل العادي: المتصفح يحفظ في مجلد التنزيلات', 'هذا الوضع لا يتحكم في مكان الحفظ ولا يتأكد أنه خاص (مجلد التنزيلات قد يكون متزامناً مع سحابة أو مشتركاً). اختيار المجلد متاح فقط في Chrome أو Edge على الكمبيوتر.', 'الأفضل فتح النظام من Chrome أو Edge على الكمبيوتر واختيار مجلد المشروع. إذا أكملت بالتنزيل العادي، فانقل الملف بنفسك بعدها إلى مجلد خاص وامسحه من التنزيلات.'), window.showDirectoryPicker ? h('button', { class: 'btn ghost sm', onclick: () => { st.mode = 'folder'; draw(); } }, 'الرجوع لاختيار المجلد') : null, h('label', {}, h('input', { type: 'checkbox', checked: st.ack ? '' : null, onchange: (e) => { st.ack = e.target.checked; } }), ' فهمت: سأنقل الملف إلى مكان خاص وأمسحه من التنزيلات'), h('div', {}, h('button', { class: 'btn', onclick: () => { if (!st.ack) return toast('لازم تأكد إنك فاهم الخطوة دي'); st.dest = null; st.step = 2; draw(); } }, 'المتابعة')));
+        root.append(stop('التنزيل العادي: المتصفح يحفظ في مجلد التنزيلات', 'هذا الوضع لا يتحكم في مكان الحفظ ولا يتأكد أنه خاص (مجلد التنزيلات قد يكون متزامناً مع سحابة أو مشتركاً). اختيار المجلد متاح فقط في Chrome أو Edge على الكمبيوتر.', 'الأفضل فتح النظام من Chrome أو Edge على الكمبيوتر واختيار مجلد المشروع. إذا أكملت بالتنزيل العادي، فانقل الملف بنفسك بعدها إلى مجلد خاص وامسحه من التنزيلات.'), window.showDirectoryPicker ? h('button', { class: 'btn ghost sm', onclick: () => { st.mode = 'folder'; draw(); } }, 'الرجوع لاختيار المجلد') : null, h('label', {}, h('input', { type: 'checkbox', checked: st.ack ? '' : null, onchange: (e) => { st.ack = e.target.checked; } }), ' فهمت: سأنقل الملف إلى مكان خاص وأمسحه من التنزيلات'), h('div', {}, h('button', { class: 'btn', onclick: () => { if (!st.ack) return toast('يجب تأكيد أنك فاهم هذه الخطوة'); st.dest = null; st.step = 2; draw(); } }, 'المتابعة')));
       }
     } else if (st.step === 2) {
       const msg = h('div', {}), upd = () => { msg.textContent = ''; const b = bkPwCheck(pw.value, who); if (pw.value && b.length) msg.append(stop('كلمة السر ضعيفة', b.join(' • '), 'استخدم عبارة من ٤ كلمات أو أكثر مع رقم ورمز (مثال: جمل-ازرق-7-بيحب-القهوة!). لا توجد طريقة لاسترجاعها إذا ضاعت، فاحفظها في مدير كلمات مرور لا بجانب النسخة.')); else if (pw.value) msg.append(h('p', { style: 'color:#2a9d8f' }, '✓ كلمة السر مقبولة')); if (pw2.value && pw2.value !== pw.value) msg.append(h('p', { style: 'color:#c0392b' }, 'الكلمتان غير متطابقتين')); };
@@ -4777,7 +4777,7 @@ async function pagePartners(main) {   // مصفوفة الشركاء (p54h18، �
         (() => { const cb = h('input', { type: 'checkbox', checked: !!pt.fin_manage }); sensCb.__fin = cb; return h('label', { style: 'display:inline-flex;gap:4px;align-items:center;font-size:13px' }, cb, h('b', {}, 'الإدارة المالية (منح منفصل)')); })()));
       const saveBtn = h('button', { class: 'btn sm', onclick: async () => { if (!await askConfirm(`حفظ صلاحيات الشريك ${pt.name}؟ الحفظ يجدد المنحة ${d.days} يوم`)) return; try { const body = { user_id: pt.id, sections: Object.fromEntries(d.sections.map(sc => [sc.key, secSel[sc.key].value])), sensitive: Object.fromEntries(d.sensitive.map(sn => [sn.key, sensCb[sn.key].checked])), fin_manage: sensCb.__fin.checked }; const r = await api('partner-grants', { method: 'POST', body }); toast('اتحفظ — المنحة لحد ' + fmt(r.expires_at)); Object.assign(pt, { sections: body.sections, sensitive: body.sensitive, fin_manage: body.fin_manage, expired: false, has_grants: true, expires_at: r.expires_at, days_left: d.days }); draw(); } catch (e) { toast(tr(e.message), true); } } }, 'حفظ وتجديد 90 يوم');
       const suspBtn = h('button', { class: 'btn sm ' + (pt.suspended ? '' : 'danger'), onclick: async () => { if (!await askConfirm(pt.suspended ? `تفعيل حساب الشريك ${pt.name}؟` : `إيقاف الشريك ${pt.name} فورًا؟ جلساته المفتوحة هتتقفل`)) return; try { await api('partner-grants/suspend', { method: 'POST', body: { user_id: pt.id, on: !pt.suspended } }); pt.suspended = !pt.suspended; toast(pt.suspended ? 'اتوقف' : 'اتفعل'); draw(); } catch (e) { toast(tr(e.message), true); } } }, pt.suspended ? 'تفعيل' : 'إيقاف فوري');
-      box.append(h('div', { class: 'card', style: 'margin:10px 0' }, h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('b', {}, pt.name), h('small', { class: 'muted' }, '@' + pt.username), state, h('span', { class: 'sp' }), h('small', { class: 'muted' }, pt.expires_at ? 'المنحة لحد: ' + fmt(pt.expires_at) : 'لسه مفيش منح'), h('small', { class: 'muted' }, pt.granted_by ? 'آخر حفظ: ' + pt.granted_by : '')),
+      box.append(h('div', { class: 'card', style: 'margin:10px 0' }, h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('b', {}, pt.name), h('small', { class: 'muted' }, '@' + pt.username), state, h('span', { class: 'sp' }), h('small', { class: 'muted' }, pt.expires_at ? 'المنحة لحد: ' + fmt(pt.expires_at) : 'لا توجد منح بعد'), h('small', { class: 'muted' }, pt.granted_by ? 'آخر حفظ: ' + pt.granted_by : '')),
         h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('tbody', {}, secRow, sensRow))),
         h('div', { class: 'bar', style: 'gap:8px' }, saveBtn, suspBtn)));
     }
@@ -5418,7 +5418,7 @@ async function pageSalesQuote(main, code) {
       fld('يصدر باسم', brandBox, h('small', { class: 'muted' }, 'التصميم والألوان والشعار وترقيم العرض حسب العلامة التجارية')),
       fld('تاريخ العرض', inp('date', { type: 'date' })), fld('صلاحية العرض (أيام)', val)),
       h('details', { class: 'sq-more-d', open: hasInfo || null }, h('summary', {}, 'تفاصيل الشحنة والعطلة (اختياري)'),
-        h('div', { class: 'grid' }, fld('نوع البضاعة', iIn('cargo', { attrs: { placeholder: 'مثلاً: حديد، أسمدة، بالتات' } })), fld('الحمولة للرحلة (طن) — استرشادي للتحميل، مش بيدخل في السعر', iIn('tons', { attrs: { placeholder: 'مثلاً: 30 أو 30–40' } })), fld('السعر محسوب', basisSel),
+        h('div', { class: 'grid' }, fld('نوع البضاعة', iIn('cargo', { attrs: { placeholder: 'مثلاً: حديد، أسمدة، بالتات' } })), fld('الحمولة للرحلة (طن) — استرشادي للتحميل، ولا تدخل في السعر', iIn('tons', { attrs: { placeholder: 'مثلاً: 30 أو 30–40' } })), fld('السعر محسوب', basisSel),
           fld('أيام السماح في التحميل', iIn('det_load', { num: true })), fld('أيام السماح في التعتيق', iIn('det_unload', { num: true })), fld('سعر يوم العطلة', iIn('det_rate', { num: true }), h('small', { class: 'muted' }, 'تظهر كشرط في العرض')),
           fld('وسيلة الإرسال', chanSel)), fld('ملاحظات داخلية (لا تظهر للعميل)', iIn('notes', { ta: true })))),
     h('section', { class: 'panel' }, h('h4', {}, '2. الخطوط والأسعار'), box, h('div', { class: 'sq-legend' }, h('span', {}, h('i', { style: 'background:var(--good,#16794A)' }), 'آخر سعر من السجل'), h('span', {}, h('i', { style: 'background:var(--info-fg,#1E5A9A)' }), 'خط جديد: سعر من حاسبة التسعير'), h('span', {}, h('i', { style: 'background:var(--gold,#C6952D)' }), 'سعر معدّل يدوياً'))),
@@ -6135,7 +6135,7 @@ async function pagePriceAnalysis(main) {
   const dealCard = (x) => h('div', { class: 'panel' }, h('h4', {}, x.deal), h('div', { class: 'info' }, kv('عدد الرحلات المسعّرة', x.trips), kv('إجمالي العملاء', mny(x.revenue)), kv('تكلفة الموردين', mny(x.cost)), kv(x.direct ? 'الربح' : 'العمولة (الربح)', mny(x.profit)), kv('نسبة الربح', pc(x.pct)),
       x.direct ? kv('رأس مال تشغيلي مطلوب (رحلات لسه ما اتحصّلتش)', mny(x.capital_open)) : null, x.direct ? kv('مدفوع للموردين قبل التحصيل', mny(x.tied)) : null),
     h('small', { class: 'muted' }, x.direct ? 'الشغلانة المباشرة: الشركة بتدفع للمورد وتحصّل من العميل بعد مدة السداد، فمحتاجة رأس مال تشغيلي بقيمة تكلفة المورد.' : 'شغلانة الباطن: العميل هو اللي بيموّل واحنا بنوصّلهم ببعض، ولينا العمولة فقط. مفيش رأس مال تشغيلي.'));
-  const offRow = (o) => [h('tr', { style: 'cursor:default' }, td(h('a', { href: '#/offers/' + encodeURIComponent(o.code) }, h('b', { dir: 'ltr' }, o.code))), td(o.client_name), td(routeT(o)), td(o.deal), td(mny(o.price), 'num'), td(o.exp_cost == null ? '—' : h('span', {}, mny(o.exp_cost), o.exp_suspect ? h('span', { class: 'badge', style: 'background:#F8CBAD;margin-inline-start:4px', title: 'عروض مورد أقل من الحد المنطقي — مستبعدة من التكلفة المتوقعة' }, 'سعر مش منطقي') : null, h('br'), h('small', { class: 'muted' }, o.exp_src)), 'num'), td(mny(o.exp_profit), 'num'), td(pcB(o.exp_pct, o.level)), td(mny(o.exp_capital), 'num')), h('tr', { class: 'an-tr', style: 'cursor:default' }, h('td', { colspan: 9 }, h('span', { class: 'an-tip lv-' + o.level }, o.tip)))];
+  const offRow = (o) => [h('tr', { style: 'cursor:default' }, td(h('a', { href: '#/offers/' + encodeURIComponent(o.code) }, h('b', { dir: 'ltr' }, o.code))), td(o.client_name), td(routeT(o)), td(o.deal), td(mny(o.price), 'num'), td(o.exp_cost == null ? '—' : h('span', {}, mny(o.exp_cost), o.exp_suspect ? h('span', { class: 'badge', style: 'background:#F8CBAD;margin-inline-start:4px', title: 'عروض مورد أقل من الحد المنطقي — مستبعدة من التكلفة المتوقعة' }, 'سعر غير منطقي') : null, h('br'), h('small', { class: 'muted' }, o.exp_src)), 'num'), td(mny(o.exp_profit), 'num'), td(pcB(o.exp_pct, o.level)), td(mny(o.exp_capital), 'num')), h('tr', { class: 'an-tr', style: 'cursor:default' }, h('td', { colspan: 9 }, h('span', { class: 'an-tip lv-' + o.level }, o.tip)))];
   const tripRow = (o) => h('tr', { style: 'cursor:default' }, td(h('a', { href: '#/operations/' + encodeURIComponent(o.code) }, h('b', { dir: 'ltr' }, o.code))), td(fmtDate(o.date)), td(o.client_name), td(o.supplier_name), td(routeT(o)), td(o.deal), td(mny(o.client_price), 'num'), td(mny(o.supplier_price), 'num'), td(mny(o.margin), 'num'), td(pcB(o.pct, o.level)), td(mny(o.capital), 'num'));
   const routeCard = (r) => h('div', { class: 'panel an-r' }, h('div', { class: 'wo-h' }, h('b', {}, routeT(r)), h('span', { class: 'badge', style: 'background:' + LV[r.level] }, r.exp_pct == null ? 'ناقص بيانات' : 'نسبة الربح المتوقعة ' + pc(r.exp_pct)), h('span', { class: 'sp' }), r.act_pct != null ? h('span', { class: 'muted' }, 'الفعلية من الرحلات: ', h('b', {}, pc(r.act_pct))) : null),
     h('div', { class: 'wo-m' }, h('span', {}, `عروض العملاء: ${r.offers}`), r.won + r.lost ? h('span', {}, `كسبنا ${r.won} وخسرنا ${r.lost}`) : null, r.c_ref != null ? h('span', {}, 'سعر العميل: ', h('b', {}, mny(r.c_ref))) : null, r.s_avg != null ? h('span', {}, 'متوسط المورد: ', h('b', {}, mny(r.s_avg))) : null, r.s_n > 1 ? h('span', {}, `من ${mny(r.s_min)} إلى ${mny(r.s_max)}`) : null, r.suppliers ? h('span', {}, `موردين: ${r.suppliers}`) : null, r.trips ? h('span', {}, `رحلات: ${r.trips}`) : null),
@@ -6453,7 +6453,7 @@ async function assignDialog(offerCode, opts = {}) {
       if (cu !== '') { try { await api('custody', { method: 'POST', body: { operation: r.code, date: body.start_date, side: cuSide.value, amount: cu, method: cuMt.value || null, received_by: drv.name || null } }); note = ' — ' + tr(me.money ? 'واتسجلت العهدة' : 'والعهدة اتبعتت للحسابات للاعتماد'); S.data.custody = null; } catch (e) { cuFail = true; note = ' — ' + tr('لكن العهدة لم تُسجَّل') + ': ' + tr(e.message) + ' ' + tr('(سجّلها من صفحة العهد)'); } }
       toast(tr('تم فتح الرحلة') + ' ' + r.code + note, cuFail); closeModal(); invalidate(); location.hash = '#/operations/' + encodeURIComponent(r.code); } catch (e) { err.textContent = tr(e.message); } finally { busy = false; } };
   modal('إسناد سيارة — أمر الشغل ' + o.code, h('div', { class: 'asg' },
-    h('div', { class: 'panel asg-ship' }, h('h4', {}, 'بيانات الشحنة (من أمر الشغل)'), h('div', { class: 'info' }, h('div', {}, h('span', {}, 'العميل'), o.client_name || '—'), h('div', {}, h('span', {}, 'من → إلى'), `${o.from_place || '؟'} ← ${o.to_place || '؟'}`), h('div', {}, h('span', {}, 'الصنف'), o.cargo || '—'), o.tons != null ? h('div', {}, h('span', {}, 'الحمولة المطلوبة (طن)'), fmtNum(o.tons)) : null), calcChip(o.calc_terms), o.det_terms ? detChip(o.det_terms) : null, h('small', { class: 'muted' }, 'البيانات دي بتنزل على الرحلة لوحدها: الصنف، طريقة الحساب، الكمية المتفق عليها، وبند العطلات.')),
+    h('div', { class: 'panel asg-ship' }, h('h4', {}, 'بيانات الشحنة (من أمر الشغل)'), h('div', { class: 'info' }, h('div', {}, h('span', {}, 'العميل'), o.client_name || '—'), h('div', {}, h('span', {}, 'من → إلى'), `${o.from_place || '؟'} ← ${o.to_place || '؟'}`), h('div', {}, h('span', {}, 'الصنف'), o.cargo || '—'), o.tons != null ? h('div', {}, h('span', {}, 'الحمولة المطلوبة (طن)'), fmtNum(o.tons)) : null), calcChip(o.calc_terms), o.det_terms ? detChip(o.det_terms) : null, h('small', { class: 'muted' }, 'تُطبَّق هذه البيانات على الرحلة تلقائيًا: الصنف، طريقة الحساب، الكمية المتفق عليها، وبند العطلات.')),
     h('h4', { class: 'asg-st' }, '1. السائق'), drvIn, h('datalist', { id: 'dl_asg_drv' }, d.drivers.map(x => h('option', { value: `${x.code} — ${x.name}${x.phone ? ' — ' + x.phone : ''}` }))), drvInfo, d.drivers.length ? null : h('div', { class: 'asst-chk warn' }, 'لا يوجد سائق متاح الآن. سجّل سائقًا من الأسطول ← السائقين.'),
     h('h4', { class: 'asg-st' }, '2. الشاحنة (القاطرة + المقطورة)'), trkBox, pick,
     canC || canS ? [h('h4', { class: 'asg-st' }, '3. السعر'), h('div', { class: 'grid' }, cIn ? h('div', { class: 'field' }, h('label', {}, `نولون العميل ${per}`, curSfx(P.c_cur)), cIn) : null, sIn ? h('div', { class: 'field' }, h('label', {}, (sMode && sMode.value ? 'نولون المورد — إجمالي للرحلة' : `نولون المورد ${per} — للوحدة`), curSfx(P.s_cur)), sIn, h('small', { class: 'muted' }, sMode && sMode.value ? 'هذا المبلغ إجمالي الرحلة، وليس للوحدة.' : `المبلغ ده ${per} مش إجمالي — الإجمالي بيتحسب تحت.`), sHint) : null, sMode ? h('div', { class: 'field' }, h('label', {}, 'المورد يُحاسَب'), sMode) : null), sum,
@@ -6967,7 +6967,7 @@ async function pageCashProj(main) {
     h('div', { class: 'cards' }, card('الرصيد الافتتاحي (الخزينة)', d.opening_cash), card('إيرادات متوقعة', d.totals.revenue), card('التزامات', d.totals.obligations),
       card('صافي الخطة', d.totals.net), card('رصيد آخر شهر', d.totals.closing), card('أقل رصيد', d.totals.min_balance)),
     cpAlert, notes, tbl, emptyNote, cpExtraBox,
-    h('div', { class: 'cols' }, fixedBox, h('div', { class: 'panel' }, h('h4', {}, 'من فين الأرقام؟'),
+    h('div', { class: 'cols' }, fixedBox, h('div', { class: 'panel' }, h('h4', {}, 'من أين الأرقام؟'),
       h('table', { class: 'mini' }, h('tbody', {},
         h('tr', { style: 'cursor:default' }, h('td', {}, 'مستحقات عملاء (خلال الخطة)'), h('td', { class: 'num' }, n(d.auto.recv_total - d.auto.recv_beyond))),
         h('tr', { style: 'cursor:default' }, h('td', {}, 'منها متأخر (في الشهر الحالي)'), h('td', { class: 'num' }, n(d.auto.recv_overdue))),
@@ -7191,7 +7191,7 @@ async function pageCargoTypes(main) {
     const trName = Object.fromEntries((d.trailers || []).map(t => [t.code, t.name_ar]));
     const cargoRows = (d.cargo || []).map(c => h('tr', {},
       h('td', { dir: 'ltr' }, c.code), h('td', {}, c.name_ar), h('td', { dir: 'ltr' }, c.name_en || ''),
-      h('td', {}, (c.trucks || []).length ? (c.trucks || []).join(' • ') : h('span', { class: 'muted' }, 'مفيش مركبات مربوطة')),
+      h('td', {}, (c.trucks || []).length ? (c.trucks || []).join(' • ') : h('span', { class: 'muted' }, 'لا توجد مركبات مرتبطة')),
       h('td', {}, (c.trailers || []).map(t => trName[t] || t).join(' • ') || h('span', { class: 'muted' }, 'مفيش ربط')),
       h('td', {}, ctState(c)),
       h('td', {}, canWrite ? h('button', { class: 'btn ghost sm', onclick: () => ctForm('cargo', c, d, draw) }, 'تعديل') : null)));
@@ -7295,7 +7295,7 @@ async function pagePlacesHub(main) {
       h('div', { class: 'head' }, h('h2', {}, 'المقر والفروع'), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => { location.hash = '#/places'; } }, 'إدارة الأماكن')),
       h('div', { class: 'ph-stats' }, cnt('أماكن', T.places), d.can.trucks ? cnt('عربيات', T.trucks) : null, d.can.tasks ? cnt('مهام مفتوحة', T.tasks_open, 1) : null, d.can.operations ? cnt('رحلات بتبدأ (مفتوحة)', T.trips_start_open) : null, d.can.operations ? cnt('رحلات بتخلص (مفتوحة)', T.trips_end_open) : null, d.can.custody ? cnt('عهد سارية', T.custody) : null),
       h('div', { class: 'ph-filter' }, chip('', 'الكل'), chip('مقر رئيسي', 'المقر الرئيسي'), chip('فرع', 'الفروع'), chip('موقع تحميل/تنزيل', 'مواقع التحميل والتنزيل'), rg, sr),
-      h('div', { class: 'ph-grid' }, h('div', { class: 'ph-list' }, cards.length ? cards : h('div', { class: 'panel muted' }, 'مفيش أماكن بالفلتر ده')), h('div', { class: 'ph-right' }, mapEl, detail)));
+      h('div', { class: 'ph-grid' }, h('div', { class: 'ph-list' }, cards.length ? cards : h('div', { class: 'panel muted' }, 'لا توجد أماكن بهذا الفلتر')), h('div', { class: 'ph-right' }, mapEl, detail)));
     drawMap(mapEl); if (st.sel) await drawDetail(detail);
   };
   const drawMap = async (el) => {
@@ -7852,7 +7852,7 @@ function twofaSetup(forced) {
 function must2faBanner() {   // 2026-12-09 (عيب must2fa): رسالة واضحة وزرار لتفعيل التحقق بخطوتين بدل قايمة فاضية
   if (document.getElementById("dz-2fa-banner")) return;
   const bar = h("div", { id: "dz-2fa-banner", style: "position:fixed;left:0;right:0;top:0;z-index:99998;background:#7a1f1f;color:#fff;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:center;font-weight:700;flex-wrap:wrap" },
-    h("span", {}, "البيانات مش ظاهرة لأن حسابك محتاج تفعيل التحقق بخطوتين."),
+    h("span", {}, "البيانات غير ظاهرة لأن حسابك يحتاج تفعيل التحقق بخطوتين."),
     h("button", { class: "btn", style: "background:#fff;color:#7a1f1f;padding:6px 12px", onclick: () => { const b = document.getElementById("dz-2fa-banner"); if (b) b.remove(); forced2fa(); } }, "فعّل التحقق بخطوتين"));
   document.body.append(bar);
 }
@@ -7985,7 +7985,7 @@ function portalAgentInvite(reload) {
     [h('button', { class: 'btn', onclick: go }, 'ابعت الدعوة')], 520);
 }
 async function portalAssignCancel(id, reload) {
-  if (!await askConfirm('تلغي تعيين العربية؟ الوكيل مش هيديرها.')) return;
+  if (!await askConfirm('هل تلغي تعيين الشاحنة؟ الوكيل لن يديرها.')) return;
   try { await api('portal/truck-agents/' + id + '/cancel', { method: 'POST' }); toast('اتلغى التعيين'); reload(); }
   catch (e) { toast(/404|مش موجود|غير موجود/.test(String(e.message || '')) ? 'إلغاء التعيين غير متاح على السيرفر بعد' : e.message, true); }
 }
@@ -8681,7 +8681,7 @@ async function contractForm(kind) {
   const termsTextBlock = h('div', { class: 'field full' }, h('label', {}, 'بنود إضافية من عندك'), termsText);
   const fields = isOpen
     ? [row('trucks_count', 'عدد الشاحنات المطلوبة *', 'مثال: 3', 'numeric'), row('truck_type', 'نوع الشاحنات *', 'مثال: تريلا ستارة / جامبو'), row('from_place', 'مسار التحميل المتكرر *', 'مثال: مخزن اكتوبر', null, true), row('to_place', 'مسار التسليم المتكرر *', 'مثال: ميناء الاسكندرية', null, true), row('cargo', 'نوع البضاعة', 'مثال: بضائع عامة')]
-    : [row('company', 'الشركة / الجهة *', 'اسم الشركة اللي بتتعامل معاها'), row('from_place', 'المسار — من *', 'مثال: القاهرة', null, true), row('to_place', 'المسار — إلى *', 'مثال: جدة', null, true)];
+    : [row('company', 'الشركة / الجهة *', 'اسم الشركة التي تتعامل معها'), row('from_place', 'المسار — من *', 'مثال: القاهرة', null, true), row('to_place', 'المسار — إلى *', 'مثال: جدة', null, true)];
   const notesRow = row('notes', 'ملاحظات (معدل النقلات، مواعيد…)', 'اختياري');
   const body = h('div', {}, h('p', { class: 'muted', style: 'margin:0 0 10px' }, isOpen ? 'الطلبات المتعددة بتتسجل «بانتظار تسعير»، والعمليات بتسعّرها وبعدها تقدر تطلب نقلة بضغطة من غير ما تعيد البيانات.' : 'طلب العرض بيتبعت للعمليات تسعّره وترد عليك — مش فورم نقل كامل.'), h('div', { class: 'grid' }, fields), qtyBlock, vehBlock, durBlock, payBlock, termsBlock, termsTextBlock, notesRow, err);
   modal(isOpen ? 'طلبات متعددة' : 'عقد مفتوح — طلب عرض', body, [h('button', { type: 'button', class: 'btn gold', onclick: async () => {
@@ -8739,7 +8739,7 @@ function contractDoc(c) {
       h('div', {}, h('div', { style: 'font-size:20px;font-weight:800' }, 'ديزل للنقل'), h('div', { style: 'font-size:12px;color:#777' }, 'Diziel Transport')),
       h('div', { style: 'text-align:left;font-size:12px;line-height:1.9' }, h('div', {}, 'رقم العقد: ', h('b', {}, approved ? no : 'بانتظار اعتماد البنود')), h('div', {}, 'التاريخ: ' + fmtDate(c.price_at || c.created_at)))),
     h('h3', { style: 'text-align:center;margin:16px 0 10px' }, 'عقد نقل بضائع'),
-    approved ? null : h('div', { style: 'text-align:center;color:#b00020;font-weight:800;font-size:13px;margin:-6px 0 8px' }, 'نسخة للمراجعة — العقد مش معتمد لسه'),
+    approved ? null : h('div', { style: 'text-align:center;color:#b00020;font-weight:800;font-size:13px;margin:-6px 0 8px' }, 'نسخة للمراجعة — العقد غير معتمد بعد'),
     h('table', { style: 'width:100%;border-collapse:collapse;font-size:13.5px' }, h('tbody', {},
       line('العميل', (c.company ? c.company + ' — ' : '') + 'كود ' + (c.party_code || '')),
       line('نوع العقد', (CTR_KIND[c.kind] || c.kind)),
@@ -8922,7 +8922,7 @@ async function placePickInto(w, kind, p) {
   const hav = (a, b, c, d) => { const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742 * Math.asin(Math.min(1, Math.sqrt(x))); };
   let near = null, nd = Infinity;
   for (const r of (PL || [])) { if (r.lat == null || r.lng == null) continue; const d = hav(+p.lat, +p.lng, +r.lat, +r.lng); if (d < nd) { nd = d; near = r; } }
-  if (near && nd < 0.4) { inp.value = refLabel('places', near); toast('المكان ده مسجّل بالفعل (' + near.name + ') — اخترناه بدلاً من التكرار'); return; }
+  if (near && nd < 0.4) { inp.value = refLabel('places', near); toast('هذا المكان مسجل بالفعل (' + near.name + ') — اخترناه بدلاً من التكرار'); return; }
   const nm = await askText('اسم المكان الجديد — هيظهر في البوليصة', p.name || '', { required: true, ok: 'كمّل التسجيل' });
   if (nm == null) return;
   const desc = await askText('وصف العنوان بالعربي (علامة واضحة توصل المكان) — إلزامي', p.desc || p.name || '', { required: true, ok: 'سجّل المكان' });
@@ -8968,7 +8968,7 @@ async function pickPoint(title, cur, done) {   // 2026-12-07 (محمد): بحث 
   };
   const fromCenter = () => { const c = map.getCenter(); setPt(c.lat, c.lng); };
   const ok = h('button', { type: 'button', class: 'btn gold', onclick: () => {
-    if (!pt) { info.textContent = 'حرّك الخريطة أو دوّر بالبحث الأول عشان تحدد النقطة.'; info.className = 'dz-pick-info err'; return; }
+    if (!pt) { info.textContent = 'حرّك الخريطة أو ابحث أولًا لتحديد النقطة.'; info.className = 'dz-pick-info err'; return; }
     ov.remove(); done({ lat: pt.lat, lng: pt.lng, name: addr || '', desc: String(descIn.value || '').trim() });
   } }, 'تأكيد النقطة');
   const gps = h('button', { type: 'button', class: 'btn ghost', onclick: () => {
@@ -8998,12 +8998,12 @@ async function pickPoint(title, cur, done) {   // 2026-12-07 (محمد): بحث 
       if (!list || !list.length) { const segs = q.split(/[،,]/).map((x) => x.trim()).filter((x) => x.length > 1); for (let i = 1; i < segs.length && (!list || !list.length); i++) list = await gs(segs.slice(i).join(' ')); }
       if (!list || !list.length) { const tk = q.split(/[\s،,()]+/).filter((x) => x.length > 1); if (tk.length > 1) list = await gs(tk.slice(-2).join(' ')); }
       if (list && list.length) { const tk = q.split(/[\s،,()]+/).filter((x) => x.length > 1); list = list.map((x) => ({ x, sc: tk.reduce((n, t) => n + (String(x.display_name || x.name || '').includes(t) ? 1 : 0), 0) })).sort((a, b) => b.sc - a.sc).map((o) => o.x); }
-      if (!list || !list.length) { res.replaceChildren(h('div', { class: 'muted', style: 'padding:4px 2px' }, 'مفيش نتايج بالاسم ده — جرّب اسم الحي أو المدينة.')); return; }
+      if (!list || !list.length) { res.replaceChildren(h('div', { class: 'muted', style: 'padding:4px 2px' }, 'لا توجد نتائج بهذا الاسم — جرّب اسم الحي أو المدينة.')); return; }
       res.replaceChildren(...list.map((x) => h('button', { type: 'button', class: 'btn ghost sm', onclick: () => {
         const la = +x.lat, ln = +x.lon;   // Nominatim بيرجّع lat/lon صح
         touched = true; res.replaceChildren(); map.setView([la, ln], 15); setPt(la, ln);
       } }, h('span', {}, x.display_name || x.name || q))));
-    } catch (e) { res.replaceChildren(h('div', { class: 'err', style: 'padding:4px 2px' }, 'البحث مش شغال دلوقتي — حرّك الخريطة يدوي.')); }
+    } catch (e) { res.replaceChildren(h('div', { class: 'err', style: 'padding:4px 2px' }, 'البحث لا يعمل الآن — حرّك الخريطة يدويًا.')); }
   };
   sbtn.onclick = doSearch;
   qs.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } };
@@ -9141,7 +9141,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   tons.oninput = autoTrucks; maxLoad.oninput = autoTrucks;
   const projOpts = projects.map(p => p.code);
   const projSel = projOpts.length ? h('select', {}, h('option', { value: '' }, '— بدون مشروع —'), projects.map(p => h('option', { value: p.code }, p.name))) : null;
-  const safetyBox = h('div', { class: 'grid' }, fld('cargo_safety', 'متطلبات أمان البضاعة (اختياري — اكتبها بنفسك)', h('input', { placeholder: 'مثال: تغطية بلاستيك، تثبيت بالسلاسل، تحميل بونش' }), true, 'لو مش متأكد سيبها فاضية، والعمليات هتكمّلها.'));   // 2026-12-06 (telegram 67526312): free text
+  const safetyBox = h('div', { class: 'grid' }, fld('cargo_safety', 'متطلبات أمان البضاعة (اختياري — اكتبها بنفسك)', h('input', { placeholder: 'مثال: تغطية بلاستيك، تثبيت بالسلاسل، تحميل بونش' }), true, 'إن لم تكن متأكدًا فاتركها فارغة، وستكملها العمليات.'));   // 2026-12-06 (telegram 67526312): free text
   const cargoSlot = h('div', {});
   const pts = { from: null, to: null }; const painters = {}; const addrs = {};   // 2026-12-07: مراجع خانات اسم المكان للتعبئة المسبقة
   let draftCode = (PORTAL.reqDraft && PORTAL.reqDraft.code) || null, draftStatus = (PORTAL.reqDraft && PORTAL.reqDraft.status) || null;   // 2026-12-06 (تليجرام 67459358): رقم الطلب وحالته
@@ -9502,10 +9502,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   cargoSlot.addEventListener('click', () => setTimeout(syncDims, 80));
   setTimeout(syncDims, 500);
   const insWrap = h('div', { class: 'grid' }, fld('ins_type', 'التأمين على البضاعة *', sel(['مؤمن', 'غير مؤمن'], '— اختار —'), false, 'لازم تحدد قبل ما الطلب يروح للتسعير.'), cvFld);
-  const exclWrap = h('div', {}, h('div', { class: 'field full' }, h('label', {}, 'بنود غير شاملة (اختار اللي مش داخل في السعر)'), exclIn));
+  const exclWrap = h('div', {}, h('div', { class: 'field full' }, h('label', {}, 'بنود غير شاملة (اختر ما ليس داخلًا في السعر)'), exclIn));
   // 2026-12-07 (محمد): «شروط خاصة» متاحة على أي طلب — مش مربوطة بـ«غير شامل»
   const specialWrap = h('div', { class: 'field full' }, h('label', {}, 'شروط خاصة على الطلب (تطغى على الافتراضي)'), specialTermsIn,
-    h('small', { class: 'muted' }, 'لو كتبت حاجة هنا، بتظهر على عرض السعر مع الشروط بدل الافتراضي.'));
+    h('small', { class: 'muted' }, 'إن كتبت شيئًا هنا، يظهر على عرض السعر مع الشروط بدل الافتراضي.'));
   // 2026-12-07 (محمد — 74586290): مصروف الطريق = المسافة × سعر كيلو المصروف (إعداد) — مش حقل للعميل
   const expLine = h('div', { class: 'dz-exp', style: 'display:none;margin:0 0 10px;padding:9px 11px;border-radius:10px;background:#f3f7f8;border:1px solid var(--line);font-size:13px;line-height:1.6' }, '');
   const paintExp = () => {
@@ -9538,7 +9538,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       payBlock),
     h('div', { class: 'dz-sec-h' }, '15. العطلة'),
     h('div', { class: 'grid' },
-      fld('trip_days', 'مدة الرحلة المتوقعة (أيام)', tripDays, false, 'عدد الأيام من التحميل للتفريغ. سيبها فاضية لو مش معروف.'),
+      fld('trip_days', 'مدة الرحلة المتوقعة (أيام)', tripDays, false, 'عدد الأيام من التحميل إلى التفريغ. اتركها فارغة إن لم يكن معروفًا.'),
       fld('det_load_yn', 'حسبة عطلة التحميل *', detLoad, false, 'لو «نعم»: انتظار الشاحنة في التحميل يُحسب بعد أيام السماح.'),
       fld('det_unload_yn', 'حسبة عطلة التفريغ *', detUnload, false, 'لو «نعم»: انتظار الشاحنة في التفريغ يُحسب بعد أيام السماح.')),
     h('div', { class: 'dz-sec-h' }, '16. التصاريح والتفويضات والمصانع'),
@@ -9853,15 +9853,15 @@ function clientOffers(x) {
       [h('button', { class: 'btn gold', onclick: async () => { err.textContent = ''; try { await api(url(o), { method: 'POST', body: { counter: numVal(pr), note: nt.value } }); closeModal(); toast('تم إرسال اقتراحك للوكيل'); } catch (e) { err.textContent = tr(e.message); } portalRoute(); } }, 'أرسل الاقتراح')], 720);
   };
   return h('div', { class: 'c-offers' }, m.withdrawn.length ? h('div', { class: 'asst-chk warn' }, h('span', {}, 'المورد الذي اخترت عرضه اعتذر عن التنفيذ. اختر عرضًا آخر من المتاح، أو تواصل معنا.')) : null,
-    h('div', { class: 'c-offers-h' }, h('b', {}, 'عروض الأسعار'), h('span', { class: 'muted' }, m.needed > 1 ? (m.chosen >= m.needed ? `اخترت كل الشاحنات (${m.chosen} من ${m.needed})` : `اخترت ${m.chosen} من ${m.needed} — لسه محتاج تختار الباقي`) : m.chosen ? 'اخترت شاحنة' : m.offers.length ? 'اختار العرض المناسب' : '')),
+    h('div', { class: 'c-offers-h' }, h('b', {}, 'عروض الأسعار'), h('span', { class: 'muted' }, m.needed > 1 ? (m.chosen >= m.needed ? `اخترت كل الشاحنات (${m.chosen} من ${m.needed})` : `اخترت ${m.chosen} من ${m.needed} — ما زلت تحتاج اختيار الباقي`) : m.chosen ? 'اخترت شاحنة' : m.offers.length ? 'اختار العرض المناسب' : '')),
     m.offers.length ? m.offers.map((o, i) => h('div', { class: 'c-offer' + (o.accepted ? ' on' : '') }, h('div', { class: 'c-offer-p' }, h('b', {}, pMoney(o.price, x.currency)), h('small', { class: 'muted' }, 'للشاحنة')),
       h('div', { class: 'c-offer-b' }, h('b', { class: 'c-agent' }, o.agent || ''), h('span', {}, [o.trucks > 1 ? `متاح ${o.trucks} شاحنة` : 'شاحنة واحدة', o.available_date ? 'من ' + fmtDate(o.available_date) : ''].filter(Boolean).join(' • ')), h('small', { class: 'muted' }, [o.trips ? `نفّذ معانا ${o.trips} رحلة` : 'وكيل جديد معنا', o.on_time != null ? `التزام بالميعاد ${Math.round(o.on_time * 100)}%` : ''].filter(Boolean).join(' • ')),
         o.valid_until ? h('small', { class: 'c-valid' }, 'صلاحية العرض حتى ' + fmtDate(o.valid_until)) : o.deadline ? h('small', { class: 'muted' }, 'آخر ميعاد للرد ' + fmtCairo(o.deadline)) : h('small', { class: 'muted' }, 'الصلاحية غير محددة'),   // مفيش ميعاد ولا صلاحية: نوضّح إنها مفتوحة بدل سطر فاضي
         o.counter ? h('small', { class: 'q-warn' }, `اقترحت ${pMoney(o.counter, x.currency)} — مستني رد الوكيل`) : null,
-        o.accepted ? (o.lapsed ? h('small', { class: 'q-warn' }, 'انتهى ميعاد التأكيد — العرض مش ملزم، اختار عرض تاني') : o.firm ? h('small', { class: 'c-ok' }, 'اخترته، والمورد أكّد العرض') : h('small', { class: 'q-warn' }, `العرض اتحجز لك. المورد لسه عنده فرصة يعتذر لحد ${fmtCairo(o.firm_at)}`)) : null),
+        o.accepted ? (o.lapsed ? h('small', { class: 'q-warn' }, 'انتهى موعد التأكيد — العرض غير ملزم، اختر عرضًا آخر') : o.firm ? h('small', { class: 'c-ok' }, 'اخترته، والمورد أكّد العرض') : h('small', { class: 'q-warn' }, `العرض اتحجز لك. المورد لسه عنده فرصة يعتذر لحد ${fmtCairo(o.firm_at)}`)) : null),
       o.can_choose ? h('div', { class: 'q-acts' }, h('button', { class: 'btn gold', onclick: () => accept(o) }, 'اقبل'), h('button', { class: 'btn', onclick: () => counter(o) }, 'فاوض'), h('button', { class: 'btn ghost', onclick: () => reject(o) }, 'ارفض'))
-        : (!o.accepted && o.expired) ? h('div', { class: 'q-acts' }, h('small', { class: 'q-warn' }, 'انتهت صلاحية العرض (آخر ميعاد للرد عدّى) — السعر مش ملزم للمورد وممكن يعتذر'), h('button', { class: 'btn gold', onclick: () => accept(o) }, 'اقبل مع التحذير'), h('button', { class: 'btn ghost', onclick: () => reject(o) }, 'ارفض')) : null))
-      : h('div', { class: 'muted' }, m.waiting ? `بنجمع لك عروض من الموردين (${m.waiting} لسه ما ردوش). هتظهر هنا أول ما توصل.` : 'لا توجد عروض متاحة بعد. سنبلّغك بمجرد وصول عرض.'));
+        : (!o.accepted && o.expired) ? h('div', { class: 'q-acts' }, h('small', { class: 'q-warn' }, 'انتهت صلاحية العرض (تجاوز آخر موعد للرد) — السعر غير ملزم للمورد ويمكنه الاعتذار'), h('button', { class: 'btn gold', onclick: () => accept(o) }, 'اقبل مع التحذير'), h('button', { class: 'btn ghost', onclick: () => reject(o) }, 'ارفض')) : null))
+      : h('div', { class: 'muted' }, m.waiting ? `نجمع لك عروضًا من الموردين (${m.waiting} لم يردوا بعد). ستظهر هنا بمجرد وصولها.` : 'لا توجد عروض متاحة بعد. سنبلّغك بمجرد وصول عرض.'));
 }
 // 2026-12-06 (تليجرام 67767629): صفحة «العروض الواردة» للعميل — عروض الوكلاء على طلباته في مكان واحد
 function portalOffersIn() {
@@ -9878,7 +9878,7 @@ function portalOffersIn() {
         h('div', { class: 'muted' }, [tripTitle(x), fmtDate(x.date), x.cargo, x.tons ? x.tons + ' طن' : '', x.trucks_needed ? trucksWord(x.trucks_needed) : ''].filter(Boolean).join(' • ')),
         clientOffers(x),
         h('div', { class: 'dz-acts' }, h('a', { class: 'btn ghost sm', href: '#/order/' + encodeURIComponent(x.code) }, 'تفاصيل الطلب')));
-    }) : h('div', { class: 'panel muted' }, wait ? `بنجمع لك عروض من الوكلاء (${wait} لسه ما ردوش). أول ما يوصل عرض هيظهر هنا.` : 'لا توجد عروض واردة بعد. بمجرد أن يرسل وكيل عرضاً على أحد طلباتك سيظهر هنا.')));
+    }) : h('div', { class: 'panel muted' }, wait ? `نجمع لك عروضًا من الوكلاء (${wait} لم يردوا بعد). بمجرد وصول عرض سيظهر هنا.` : 'لا توجد عروض واردة بعد. بمجرد أن يرسل وكيل عرضاً على أحد طلباتك سيظهر هنا.')));
 }
 function ctrKindBox() {   // طلبات متعددة / عقود مفتوحة جوه «طلباتي» + المتوقع في كل نوع
   const box = h('div', {});
@@ -9901,7 +9901,7 @@ function portalRequests() {
     h('h4', { style: 'margin:8px 0 6px' }, 'نقلة واحدة'),
     h('div', { class: 'p-list', style: 'padding-bottom:calc(96px + env(safe-area-inset-bottom))' }, R.length ? R.map(x => h('div', { class: 'ship', style: 'cursor:default' }, h('div', { class: 'ship-h' }, h('b', {}, 'طلب رقم ' + x.code), h('span', { class: 'badge', style: 'margin-inline-start:6px' }, 'نقلة واحدة'), h('span', { class: 'badge', style: 'background:' + (REQ7_BG[reqStatus7(x)] || '#eee') }, reqStatus7(x))),
       h('div', { class: 'muted' }, [((x.from_place || x.to_place) ? tripTitle(x) : ''), fmtDate(x.date), x.cargo, x.tons ? x.tons + ' طن' : '', x.trucks_needed ? trucksWord(x.trucks_needed) : '', x.trips ? `تم تنفيذ ${x.trips} رحلة` : ''].filter(Boolean).join(' • ')), x.note ? h('div', { class: 'err' }, x.note) : null,
-      'price' in x && x.price != null ? h('div', { class: 'ship-m' }, h('span', {}, 'السعر للشاحنة: ', h('b', {}, pMoney(x.price, x.currency)))) : null, x.calc ? calcChip(x.calc.terms, x.calc.unit_price, x.calc.unit, x.currency) : null, x.det ? detParty(x.det, x.currency) : null, x.market ? clientOffers(x) : null, h('div', { class: 'dz-acts' }, h('a', { class: 'btn ghost sm', href: '#/order/' + encodeURIComponent(x.code) }, x.trucks_needed && x.trucks_needed > 1 ? `عربيات الطلب (${x.trucks_needed})` : 'تفاصيل الطلب')))) : h('div', { class: 'panel muted' }, 'لسه مفيش طلبات. اطلب رحلة جديدة وهتلاقيها هنا.')));
+      'price' in x && x.price != null ? h('div', { class: 'ship-m' }, h('span', {}, 'السعر للشاحنة: ', h('b', {}, pMoney(x.price, x.currency)))) : null, x.calc ? calcChip(x.calc.terms, x.calc.unit_price, x.calc.unit, x.currency) : null, x.det ? detParty(x.det, x.currency) : null, x.market ? clientOffers(x) : null, h('div', { class: 'dz-acts' }, h('a', { class: 'btn ghost sm', href: '#/order/' + encodeURIComponent(x.code) }, x.trucks_needed && x.trucks_needed > 1 ? `عربيات الطلب (${x.trucks_needed})` : 'تفاصيل الطلب')))) : h('div', { class: 'panel muted' }, 'لا توجد طلبات بعد. اطلب رحلة جديدة وستجدها هنا.')));
 }
 // ---------- تطبيق المورد: طلبات عروض الأسعار ----------
 function portalQuoteForm(x) {
@@ -9956,14 +9956,14 @@ function expChip(v) {   // حالة تاريخ الانتهاء: أصفر قبل
 function expHint(node, v) {   // شريط تحذير تحت حقل التاريخ بيتحدث أول ما المستخدم يختار
   const box = h('small', { class: 'muted' }, 'مش مسجل');
   const paint = () => { const n = expDays(v()); if (n == null) { box.textContent = 'مش مسجل — تقدر تسجله بعدين'; box.style.color = 'var(--mut)'; return; }
-    box.textContent = n < 0 ? 'التاريخ ده عدّى — الرخصة منتهية' : n <= EXP_SOON ? 'فاضل ' + n + ' يوم على الانتهاء — يفضل التجديد' : 'ساري • فاضل ' + n + ' يوم';
+    box.textContent = n < 0 ? 'هذا التاريخ مضى — الرخصة منتهية' : n <= EXP_SOON ? 'فاضل ' + n + ' يوم على الانتهاء — يفضل التجديد' : 'ساري • فاضل ' + n + ' يوم';
     box.style.color = n < 0 ? 'var(--bad)' : n <= EXP_SOON ? 'var(--warn-fg)' : 'var(--good)'; };
   node.addEventListener('change', paint); node.addEventListener('input', paint); paint();
   return box;
 }
 async function portalTrucks() {
   const hm = PORTAL.home;
-  if (!hm) return portalShell('trucks', h('h1', { class: 'dz-h1' }, 'عربياتي'), h('div', { class: 'panel' }, h('p', { class: 'err' }, 'مش قادرين نجيب بيانات عربياتك دلوقتي.'), h('button', { class: 'btn', onclick: () => { PORTAL.home = null; portalRoute(); } }, 'جرّب تاني')));
+  if (!hm) return portalShell('trucks', h('h1', { class: 'dz-h1' }, 'عربياتي'), h('div', { class: 'panel' }, h('p', { class: 'err' }, 'تعذّر جلب بيانات شاحناتك الآن.'), h('button', { class: 'btn', onclick: () => { PORTAL.home = null; portalRoute(); } }, 'جرّب تاني')));
   const T = hm.trucks || [], L = hm.lists;
   const lk = (hm.kind === 'supplier' || hm.kind === 'owner') ? await api('portal/links').catch(() => null) : null;
   const canAdd = !!(L && hm.perms && hm.perms.fleet);
@@ -9980,7 +9980,7 @@ async function portalTrucks() {
     h('td', {}, t.nearest_exp ? expChip(t.nearest_exp) : '—'),
     h('td', { class: 'muted' }, '‹')));
   const body = T.length ? h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, h('tr', {}, head)), h('tbody', {}, rows)))
-    : h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 6px' }, 'مفيش عربيات مسجلة على حسابك لسه'),
+    : h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 6px' }, 'لا توجد شاحنات مسجلة على حسابك بعد'),
       h('p', { class: 'muted', style: 'margin:0 0 10px' }, 'سجّل شاحنتك بلوحاتها ونوعها ورخصتها. بعد التسجيل تذهب لاعتماد الشركة، وبمجرد اعتمادها تظهر للسائقين والعمليات.'),
       canAdd ? h('button', { class: 'btn gold', onclick: () => truckNewForm() }, icon(IC.plus, 18), h('span', {}, 'ضيف عربية')) : h('p', { class: 'muted' }, 'حسابك ليس له صلاحية إضافة شاحنات. كلّم الشخص المفوَّض في مؤسستك.'));
   const soon = T.filter(t => t.days_left != null && t.days_left <= 30).sort((a, b2) => a.days_left - b2.days_left);
@@ -10125,7 +10125,7 @@ function truckNewForm() {
     return true;
   }
   async function submit() {
-    if (noTypes) { err.textContent = 'قايمة أنواع الشاحنات مش محمّلة — أعد تحميل الصفحة.'; return; }
+    if (noTypes) { err.textContent = 'قائمة أنواع الشاحنات غير محمّلة — أعد تحميل الصفحة.'; return; }
     if (!check()) return;
     const body = { has_trailer: hasTr.value === 'أيوه' ? 'yes' : 'no', type: typeSel.value, body_type: bodyOf(typeSel.value), work_areas: [...areas], safety };
     ['head_plate', 'tons', 'len_m', 'axles', 'traffic_dept', 'license_unit', 'license_start', 'head_exp', 'insurance_exp', 'brand', 'model', 'year', 'chassis', 'motor', 'color', 'license_owner_name', 'cool_brand', 'cool_no', 'trailer_plate', 'trailer_type', 'trailer_len', 'trailer_axles', 'trailer_exp'].forEach(k => { if (F[k] && String(F[k].value).trim() !== '') body[k] = String(F[k].value).trim(); });
@@ -10204,7 +10204,7 @@ async function truckFile(code) {
   const docs = (t.docs || []).length ? h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px' }, t.docs.map(f => h('a', { href: '/api/portal/trucks/' + encodeURIComponent(code) + '/file/' + f.id, target: '_blank', rel: 'noopener', style: 'display:block;text-align:center;text-decoration:none' },
     /pdf$/i.test(f.name || '') ? h('div', { class: 'btn ghost sm' }, f.name) : h('img', { src: '/api/portal/trucks/' + encodeURIComponent(code) + '/file/' + f.id, alt: f.name, style: 'width:110px;height:110px;object-fit:cover;border-radius:8px;border:1px solid var(--line)' }),
     h('small', { class: 'muted', style: 'display:block' }, f.kind || f.name))))
-    : h('p', { class: 'muted', style: 'margin:0' }, 'مفيش مستندات مرفوعة للعربية دي لسه.');
+    : h('p', { class: 'muted', style: 'margin:0' }, 'لا توجد مستندات مرفوعة لهذه الشاحنة بعد.');
   const trips = (t.trips || []).length ? h('div', {}, t.trips.map(o => h('div', { class: 'ship', style: 'cursor:default' },
     h('div', { class: 'ship-h' }, h('b', {}, o.code), h('span', { class: 'badge', style: 'background:var(--line)' }, o.status || '')),
     h('div', { class: 'muted' }, [fmtDate(o.date), (o.from || '') + ' ← ' + (o.to || '')].filter(Boolean).join(' • ')))))
@@ -10237,7 +10237,7 @@ async function truckFile(code) {
         t.trailer_log.map(r => h('div', { class: 'muted', style: 'font-size:12px' }, (r.action === 'truck_trailer_link' ? 'ربط مقطورة' : r.action === 'truck_trailer_unlink' ? 'فك المقطورة' : 'نقل مقطورة') + ' • ' + (r.at ? fmtDate(String(r.at).slice(0, 10)) : '') + ' • ' + (r.user || '—')))) : null)),
     sec('السائق الحالي', drv ? h('div', {}, row('الاسم', drv.driver && (drv.driver.name || drv.driver.code)), row('التليفون', drv.driver && drv.driver.phone),
       row('رحلاته على الشاحنة', drv.trips_count != null ? drv.trips_count : ''), drv.last_trip ? row('آخر رحلة', drv.last_trip.code) : null)
-      : h('p', { class: 'muted', style: 'margin:0' }, 'مفيش سواق مربوط بالعربية دي دلوقتي.')),
+      : h('p', { class: 'muted', style: 'margin:0' }, 'لا يوجد سائق مرتبط بهذه الشاحنة الآن.')),
     sec('رحلاتها', trips),
     h('div', { class: 'muted', style: 'margin-top:8px' }, 'الأزرار المتاحة لصاحب الشاحنة فقط: رفع مستندات، وربط/فك المقطورة.'));
   const E = t.expenses || { rows: [], month_total: 0, total: 0, count: 0 };
@@ -10699,7 +10699,7 @@ function tripWeighInline(code) {
   if (!code) return null;
   const BG = { 'مؤكدة': '#2E7D32', 'معتمدة من التشغيل': '#2E7D32', 'بانتظار تأكيد العميل': '#C8861A', 'بانتظار موافقة التشغيل': '#C8861A', 'مرفوضة من العميل': '#C62828', 'مرفوضة من التشغيل': '#C62828', 'قفل تلقائي — بدون تأكيد العميل': '#6A1B9A' };
   const box = h('div', { class: 'tl twi' }, h('div', { class: 'muted' }, 'جاري تحميل تذكرة الميزان…'));
-  const readImg = (f) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(new Error('مش قادرين نقرا الصورة')); r.readAsDataURL(f); });
+  const readImg = (f) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(new Error('تعذّرت قراءة الصورة')); r.readAsDataURL(f); });
   const num = (v) => arDigits(String(v == null ? '' : v)).replace(/٫/g, '.').replace(/[,٬\s]/g, '');
   const draw = async () => {
     let t; try { t = (await api('weigh/trip?code=' + encodeURIComponent(code))).ticket; } catch (e) { box.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }

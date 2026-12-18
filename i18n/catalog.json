@@ -45744,7 +45744,7 @@
    "src": "ui"
   },
   "ui.7012": {
-   "ar": "تحويل العرض ${r.code} لأمر شغل؟ هيروح للتشغيل (أوامر الشغل) عشان يتضاف عليه سيارة وسائق.",
+   "ar": "تحويل العرض ${r.code} إلى أمر شغل؟ سيذهب إلى التشغيل (أوامر الشغل) لتُضاف عليه شاحنة وسائق.",
    "en": "Convert the quote ${r.code} to a work order? It will go to operations (work orders) so a vehicle and driver can be added to it.",
    "src": "ui"
   },
@@ -45754,7 +45754,7 @@
    "src": "ui"
   },
   "ui.7014": {
-   "ar": "الرحلة دي مش متاحة بالسحب. افتح المهمة واستخدم الأزرار.",
+   "ar": "هذه الرحلة غير متاحة بالسحب. افتح المهمة واستخدم الأزرار.",
    "en": "This trip is not available for dragging. Open the task and use the buttons.",
    "src": "ui"
   },
@@ -45764,7 +45764,7 @@
    "src": "ui"
   },
   "ui.7016": {
-   "ar": "مهام اتقفلت ومفيش معاها دليل — دي اللي تتسأل.",
+   "ar": "مهام أُغلقت دون دليل — هذه هي التي تُسأل.",
    "en": "Tasks closed without evidence — these are the ones to question.",
    "src": "ui"
   },
@@ -45799,7 +45799,7 @@
    "src": "ui"
   },
   "ui.7023": {
-   "ar": "غير مرتبط بموظف: اربطه من شاشة المستخدمين عشان يظهر رقمه الوظيفي",
+   "ar": "غير مرتبط بموظف: اربطه من شاشة المستخدمين ليظهر رقمه الوظيفي",
    "en": "Not linked to an employee: link them from the users screen so their employee number shows",
    "src": "ui"
   },
@@ -45819,7 +45819,7 @@
    "src": "ui"
   },
   "ui.7027": {
-   "ar": "البيانات مش ظاهرة لأن حسابك محتاج تفعيل التحقق بخطوتين.",
+   "ar": "البيانات غير ظاهرة لأن حسابك يحتاج تفعيل التحقق بخطوتين.",
    "en": "The data is not shown because your account needs two-step verification activated.",
    "src": "ui"
   },
@@ -45834,7 +45834,7 @@
    "src": "ui"
   },
   "ui.7030": {
-   "ar": "تلغي تعيين العربية؟ الوكيل مش هيديرها.",
+   "ar": "هل تلغي تعيين الشاحنة؟ الوكيل لن يديرها.",
    "en": "Cancel the truck assignment? The agent will not manage it.",
    "src": "ui"
   },
@@ -45844,12 +45844,12 @@
    "src": "ui"
   },
   "ui.7032": {
-   "ar": "اسم الشركة اللي بتتعامل معاها",
+   "ar": "اسم الشركة التي تتعامل معها",
    "en": "The name of the company you deal with",
    "src": "ui"
   },
   "ui.7033": {
-   "ar": "نسخة للمراجعة — العقد مش معتمد لسه",
+   "ar": "نسخة للمراجعة — العقد غير معتمد بعد",
    "en": "A copy for review — the contract is not approved yet",
    "src": "ui"
   },
@@ -45874,12 +45874,12 @@
    "src": "ui"
   },
   "ui.7038": {
-   "ar": "المكان ده مسجّل بالفعل (",
+   "ar": "هذا المكان مسجل بالفعل (",
    "en": "This place is already recorded (",
    "src": "ui"
   },
   "ui.7039": {
-   "ar": "حرّك الخريطة أو دوّر بالبحث الأول عشان تحدد النقطة.",
+   "ar": "حرّك الخريطة أو ابحث أولًا لتحديد النقطة.",
    "en": "Move the map or search first to set the point.",
    "src": "ui"
   },
@@ -45889,12 +45889,12 @@
    "src": "ui"
   },
   "ui.7041": {
-   "ar": "مفيش نتايج بالاسم ده — جرّب اسم الحي أو المدينة.",
+   "ar": "لا توجد نتائج بهذا الاسم — جرّب اسم الحي أو المدينة.",
    "en": "No results for this name — try the district or city name.",
    "src": "ui"
   },
   "ui.7042": {
-   "ar": "البحث مش شغال دلوقتي — حرّك الخريطة يدوي.",
+   "ar": "البحث لا يعمل الآن — حرّك الخريطة يدويًا.",
    "en": "Search is not working right now — move the map manually.",
    "src": "ui"
   },
@@ -45904,7 +45904,7 @@
    "src": "ui"
   },
   "ui.7044": {
-   "ar": "لو مش متأكد سيبها فاضية، والعمليات هتكمّلها.",
+   "ar": "إن لم تكن متأكدًا فاتركها فارغة، وستكملها العمليات.",
    "en": "If you are not sure leave it empty, and operations will complete it.",
    "src": "ui"
   },
@@ -45919,17 +45919,17 @@
    "src": "ui"
   },
   "ui.7047": {
-   "ar": "بنود غير شاملة (اختار اللي مش داخل في السعر)",
+   "ar": "بنود غير شاملة (اختر ما ليس داخلًا في السعر)",
    "en": "Non-inclusive items (choose what is not included in the price)",
    "src": "ui"
   },
   "ui.7048": {
-   "ar": "لو كتبت حاجة هنا، بتظهر على عرض السعر مع الشروط بدل الافتراضي.",
+   "ar": "إن كتبت شيئًا هنا، يظهر على عرض السعر مع الشروط بدل الافتراضي.",
    "en": "If you write something here, it appears on the quote with the terms instead of the default.",
    "src": "ui"
   },
   "ui.7049": {
-   "ar": "عدد الأيام من التحميل للتفريغ. سيبها فاضية لو مش معروف.",
+   "ar": "عدد الأيام من التحميل إلى التفريغ. اتركها فارغة إن لم يكن معروفًا.",
    "en": "The number of days from loading to unloading. Leave it empty if unknown.",
    "src": "ui"
   },
@@ -45959,32 +45959,32 @@
    "src": "ui"
   },
   "ui.7055": {
-   "ar": "اخترت ${m.chosen} من ${m.needed} — لسه محتاج تختار الباقي",
+   "ar": "اخترت ${m.chosen} من ${m.needed} — ما زلت تحتاج اختيار الباقي",
    "en": "You have chosen ${m.chosen} of ${m.needed} — you still need to choose the rest",
    "src": "ui"
   },
   "ui.7056": {
-   "ar": "انتهى ميعاد التأكيد — العرض مش ملزم، اختار عرض تاني",
+   "ar": "انتهى موعد التأكيد — العرض غير ملزم، اختر عرضًا آخر",
    "en": "The confirmation time has ended — the quote is not binding, choose another quote",
    "src": "ui"
   },
   "ui.7057": {
-   "ar": "انتهت صلاحية العرض (آخر ميعاد للرد عدّى) — السعر مش ملزم للمورد وممكن يعتذر",
+   "ar": "انتهت صلاحية العرض (تجاوز آخر موعد للرد) — السعر غير ملزم للمورد ويمكنه الاعتذار",
    "en": "The quote has expired (the last response date has passed) — the price is not binding on the supplier and they may decline",
    "src": "ui"
   },
   "ui.7058": {
-   "ar": "بنجمع لك عروض من الموردين (${m.waiting} لسه ما ردوش). هتظهر هنا أول ما توصل.",
+   "ar": "نجمع لك عروضًا من الموردين (${m.waiting} لم يردوا بعد). ستظهر هنا بمجرد وصولها.",
    "en": "We are collecting quotes for you from suppliers (${m.waiting} have not replied yet). They will appear here as soon as they arrive.",
    "src": "ui"
   },
   "ui.7059": {
-   "ar": "بنجمع لك عروض من الوكلاء (${wait} لسه ما ردوش). أول ما يوصل عرض هيظهر هنا.",
+   "ar": "نجمع لك عروضًا من الوكلاء (${wait} لم يردوا بعد). بمجرد وصول عرض سيظهر هنا.",
    "en": "We are collecting quotes for you from agents (${wait} have not replied yet). As soon as a quote arrives it will appear here.",
    "src": "ui"
   },
   "ui.7060": {
-   "ar": "لسه مفيش طلبات. اطلب رحلة جديدة وهتلاقيها هنا.",
+   "ar": "لا توجد طلبات بعد. اطلب رحلة جديدة وستجدها هنا.",
    "en": "No requests yet. Request a new trip and you will find it here.",
    "src": "ui"
   },
@@ -45994,17 +45994,17 @@
    "src": "ui"
   },
   "ui.7062": {
-   "ar": "التاريخ ده عدّى — الرخصة منتهية",
+   "ar": "هذا التاريخ مضى — الرخصة منتهية",
    "en": "This date has passed — the licence has expired",
    "src": "ui"
   },
   "ui.7063": {
-   "ar": "مش قادرين نجيب بيانات عربياتك دلوقتي.",
+   "ar": "تعذّر جلب بيانات شاحناتك الآن.",
    "en": "We cannot fetch your trucks' data right now.",
    "src": "ui"
   },
   "ui.7064": {
-   "ar": "مفيش عربيات مسجلة على حسابك لسه",
+   "ar": "لا توجد شاحنات مسجلة على حسابك بعد",
    "en": "No trucks registered on your account yet",
    "src": "ui"
   },
@@ -46019,7 +46019,7 @@
    "src": "ui"
   },
   "ui.7067": {
-   "ar": "قايمة أنواع الشاحنات مش محمّلة — أعد تحميل الصفحة.",
+   "ar": "قائمة أنواع الشاحنات غير محمّلة — أعد تحميل الصفحة.",
    "en": "The truck types list is not loaded — reload the page.",
    "src": "ui"
   },
@@ -46029,7 +46029,7 @@
    "src": "ui"
   },
   "ui.7069": {
-   "ar": "مفيش مستندات مرفوعة للعربية دي لسه.",
+   "ar": "لا توجد مستندات مرفوعة لهذه الشاحنة بعد.",
    "en": "No documents uploaded for this truck yet.",
    "src": "ui"
   },
@@ -46049,7 +46049,7 @@
    "src": "ui"
   },
   "ui.7073": {
-   "ar": "مفيش سواق مربوط بالعربية دي دلوقتي.",
+   "ar": "لا يوجد سائق مرتبط بهذه الشاحنة الآن.",
    "en": "No driver is linked to this truck right now.",
    "src": "ui"
   },
@@ -46829,7 +46829,7 @@
    "src": "ui"
   },
   "ui.7229": {
-   "ar": "مش قادرين نقرا الصورة",
+   "ar": "تعذّرت قراءة الصورة",
    "en": "We cannot read the image",
    "src": "ui"
   },
@@ -52209,7 +52209,7 @@
    "src": "ui"
   },
   "ui.8305": {
-   "ar": "البيانات دي بتنزل على الرحلة لوحدها: الصنف، طريقة الحساب، الكمية المتفق عليها، وبند العطلات.",
+   "ar": "تُطبَّق هذه البيانات على الرحلة تلقائيًا: الصنف، طريقة الحساب، الكمية المتفق عليها، وبند العطلات.",
    "en": "This data is applied to the trip on its own: the item, the calculation method, the agreed quantity, and the holidays item.",
    "src": "ui"
   },
@@ -52229,7 +52229,7 @@
    "src": "ui"
   },
   "ui.8309": {
-   "ar": "الحمولة للرحلة (طن) — استرشادي للتحميل، مش بيدخل في السعر",
+   "ar": "الحمولة للرحلة (طن) — استرشادي للتحميل، ولا تدخل في السعر",
    "en": "The trip payload (tonnes) — guidance for loading, not included in the price",
    "src": "ui"
   },
@@ -52274,7 +52274,7 @@
    "src": "ui"
   },
   "ui.8318": {
-   "ar": "اكتب الكود اللي ظهر في التطبيق (6 أرقام)",
+   "ar": "اكتب الكود الذي ظهر في التطبيق (6 أرقام)",
    "en": "Enter the code shown in the app (6 digits)",
    "src": "ui"
   },
@@ -52364,7 +52364,7 @@
    "src": "ui"
   },
   "ui.8336": {
-   "ar": "لازم تأكد إنك فاهم الخطوة دي",
+   "ar": "يجب تأكيد أنك فاهم هذه الخطوة",
    "en": "You must confirm you understand this step",
    "src": "ui"
   },
@@ -52479,7 +52479,7 @@
    "src": "ui"
   },
   "ui.8360": {
-   "ar": "مفيش أماكن بالفلتر ده",
+   "ar": "لا توجد أماكن بهذا الفلتر",
    "en": "No places with this filter",
    "src": "ui"
   },
@@ -52594,7 +52594,7 @@
    "src": "ui"
   },
   "ui.8383": {
-   "ar": "مفيش مركبات مربوطة",
+   "ar": "لا توجد مركبات مرتبطة",
    "en": "No vehicles linked",
    "src": "ui"
   },
@@ -52739,7 +52739,7 @@
    "src": "ui"
   },
   "ui.8412": {
-   "ar": "من فين الأرقام؟",
+   "ar": "من أين الأرقام؟",
    "en": "Where do the figures come from?",
    "src": "ui"
   },
@@ -52889,7 +52889,7 @@
    "src": "ui"
   },
   "ui.8442": {
-   "ar": "لسه مفيش منح",
+   "ar": "لا توجد منح بعد",
    "en": "No grants yet",
    "src": "ui"
   },
@@ -52919,7 +52919,7 @@
    "src": "ui"
   },
   "ui.8448": {
-   "ar": "سعر مش منطقي",
+   "ar": "سعر غير منطقي",
    "en": "Unreasonable price",
    "src": "ui"
   },
