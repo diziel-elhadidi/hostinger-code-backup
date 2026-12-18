@@ -9996,5 +9996,385 @@ window.I18N_EN={
   "محتاج مستندات إيه للتصدير؟":"What documents do I need to export?",
   "السعر بيتحسب إزاي؟":"How is the price calculated?",
   "السعر حسب مدينة التحميل ومدينة التسليم ونوع التريلا، وبيظهرلك من الحاسبة اللي في الصفحة وتقدر تحجز على طول.":"The price depends on the loading city, the delivery city and the trailer type, and it appears from the calculator on the page so you can book straight away.",
-  "عندك شحنة داخل مصر؟":"Have a shipment inside Egypt?"
+  "عندك شحنة داخل مصر؟":"Have a shipment inside Egypt?",
+  "الوضع النهاري":"Light mode",
+  "سجّل الدخول بحساب موظف الأول":"Sign in with a staff account first",
+  "عرض بس":"View only",
+  "إنشاء الأشخاص لمسؤولي النظام والموارد البشرية.":"creating people is limited to system administrators and HR.",
+  "مفيش أشخاص":"No people yet",
+  "بيتحفظ…":"Saving…",
+  "مقدرش يحفظ":"Could not save",
+  "اتحفظ:":"Saved:",
+  "مشكلة في الاتصال":"Connection problem",
+  "دبابة":"Pickup",
+  "جامبو 4 م":"Jumbo 4 m",
+  "جامبو 6 م":"Jumbo 6 m",
+  "للشحنات الصغيرة والمتوسطة والتوصيل السريع.":"For small and medium shipments and fast delivery.",
+  "مرونة في الحركة داخل المدن والمناطق الصناعية مع حمولة مناسبة.":"Manoeuvrability inside cities and industrial zones with a suitable payload.",
+  "مساحة تحميل أكبر للبضائع المعبأة والشحنات متوسطة الحجم.":"More loading space for packed goods and medium-sized shipments.",
+  "للحمولات الكبيرة والمسافات الطويلة بين المحافظات.":"For large loads and long distances between governorates.",
+  "نقل مبرد بدرجات حرارة مضبوطة للشحنات الحساسة للحرارة.":"Refrigerated transport at controlled temperatures for temperature-sensitive shipments.",
+  "حماية البضاعة من الأتربة والمطر مع سهولة التحميل من الجنب.":"Protects goods from dust and rain with easy side loading.",
+  "لنقل مواد البناء والرمل والزلط وخامات المحاجر.":"For moving building materials, sand, gravel and quarry products.",
+  "لنقل الحاويات من وإلى الموانئ والمناطق الصناعية.":"For moving containers to and from ports and industrial zones.",
+  "لنقل المعدات الثقيلة والحمولات الخاصة.":"For moving heavy equipment and special loads.",
+  "لنقل السوائل بأمان.":"For moving liquids safely.",
+  "لنقل السيارات بين المحافظات والموانئ.":"For moving vehicles between governorates and ports.",
+  "للحمولات المتوسطة داخل المدن وبين المحافظات.":"For medium loads inside cities and between governorates.",
+  "للشحنات الخفيفة والتوصيل السريع.":"For light shipments and fast delivery.",
+  "للتحميل والتنزيل والرفع في المواقع.":"For loading, unloading and lifting on site.",
+  "مدينة 6 أكتوبر":"6th of October City",
+  "جنيه مصري":"Egyptian pound",
+  "دولار أمريكي":"US dollar",
+  "سعر النقلة الواحدة لكل نوع سيارة":"Price per trip for each vehicle type",
+  "أماكن تحميل":"Loading points",
+  "البضاعة:":"Goods:",
+  "الحمولة:":"Payload:",
+  "أيام السماح":"Grace days",
+  "يوم في التحميل":"day(s) for loading",
+  "و":"and",
+  "يوم في التعتيق":"day(s) for unloading",
+  "، وبعدها يُحتسب يوم العطلة بمبلغ":", after which each idle day is charged at",
+  "عن كل سيارة.":"per vehicle.",
+  "عرض سعر رقم":"Quotation No.",
+  "حسب نوع وحجم شحنتك.":"according to the type and size of your shipment.",
+  "مقدَّم إلى السادة":"Submitted to",
+  "يومًا":"days",
+  "السادة / {} المحترمين،":"Messrs. {},",
+  "يسعدنا في":"We at",
+  "أسطول يناسب":"A fleet to suit",
+  "كل حمولة":"every load",
+  "جدول":"Price",
+  "والأحكام":"and Conditions",
+  "من الدبابة حتى التريلا حسب حجم شحنتك.":"from the smallest pickup to the trailer, according to your shipment size.",
+  "عن {} (":"for {} (",
+  "موافقة العميل ({})":"Client approval ({})",
+  "معاينة مسودة (تحمل علامة «مسودة»). أصدر العرض من النظام ليحصل على رقم رسمي.":"Draft preview (carries a \"Draft\" mark). Issue the quotation from the system so it gets an official number.",
+  "عرض {}":"Quotation {}",
+  "لم يتم تحديد عرض":"No quotation was specified",
+  "سجّل الدخول إلى النظام أولاً، ثم افتح العرض مرة أخرى":"Sign in to the system first, then open the quotation again",
+  "تعذر تحميل العرض":"Could not load the quotation",
+  "انتهت الجلسة":"Session expired",
+  "خطأ":"Error",
+  "اكتب كلمة مرورك":"Enter your password",
+  "اكتب سبب الإجراء":"Enter the reason for the action",
+  "أكواد الطوارئ":"Backup codes",
+  "تظهر مرة واحدة بس":"shown once only",
+  "الأكواد دي بديل لو الموبايل مش معاك.":"These codes are a backup if your phone is not with you.",
+  "مش هتظهر تاني":"They will not be shown again",
+  "نزّلها أو انسخها وحطها في مكان آمن (الخزنة). كل كود بيشتغل مرة واحدة.":"Download or copy them and keep them somewhere safe (the vault). Each code works once.",
+  "نسخ الكل":"Copy all",
+  "اتنسخت":"Copied",
+  "انسخها يدوي":"copy them manually",
+  "تنزيل ملف":"Download a file",
+  "أكواد الطوارئ للتحقق بخطوتين":"Two-step verification backup codes",
+  "كل كود بيشتغل مرة واحدة. التاريخ:":"Each code works once. Date:",
+  "حساب تجريبي":"Demo account",
+  "كود ثابت":"Fixed code",
+  "مفعّل":"Enabled",
+  "إجباري":"Mandatory",
+  "لازم تفعّله دلوقتي":"you must enable it now",
+  "لحد":"until",
+  "معفي":"Exempt",
+  "حالة حسابك":"Your account status",
+  "على حسابات الموظفين والإدارة.":"for employee and admin accounts.",
+  "لازم تفعّله قبل ما تقدر تستخدم النظام.":"You must enable it before you can use the system.",
+  "فعّله قبل":"Enable it before",
+  "الميعاد المحدد":"the set deadline",
+  "وإلا هيتقفل عليك النظام لحد ما تفعّله.":"or the system will be locked for you until you enable it.",
+  "لحسابك. لو فعّلته بيأمّن حسابك أكتر":"for your account. Enabling it makes your account more secure",
+  "وممكن تقفله في أي وقت.":"and you can turn it off at any time.",
+  "آخر استخدام:":"Last used:",
+  "أكواد طوارئ متبقية:":"Backup codes remaining:",
+  "من 8":"of 8",
+  "ابدأ التفعيل":"Start setup",
+  "تجديد أكواد الطوارئ":"Regenerate backup codes",
+  "أكواد الاسترجاع (١٠)":"Recovery codes (10)",
+  "إيقاف التحقق":"Turn off verification",
+  "الإيقاف مش متاح لحسابك (إجباري)":"Turning it off is not available for your account (mandatory)",
+  "مدير النظام بس يقدر يعمل إعادة ضبط.":"Only the system administrator can reset it.",
+  "١) امسح الكود بتطبيق المصادقة":"1) Scan the code with your authenticator app",
+  "تعذّر رسم الـ":"Could not render the",
+  "استخدم المفتاح اليدوي اللي جانبها.":"Use the manual key next to it.",
+  "النوع: وقت مبني على":"Type: time-based",
+  "أرقام":"digits",
+  "كل 30 ثانية":"every 30 seconds",
+  "٢) اكتب الكود اللي ظهر في التطبيق":"2) Enter the code shown in the app",
+  "اكتب الـ6 أرقام":"Enter the 6 digits",
+  "اتفعّل التحقق بخطوتين":"Two-step verification is enabled",
+  "توليد أكواد الاسترجاع":"Generate recovery codes",
+  "اكتب كود التطبيق الحالي. هيتولّد ١٠ أكواد لمرة واحدة، وأي أكواد قديمة غير مستخدمة هتبطل.":"Enter the current code from the app. Ten one-time codes will be generated, and any unused old codes will be void.",
+  "تعذر التوليد":"Could not generate",
+  "الملف رجع فاضي":"The file came back empty",
+  "جرّب تاني":"Try again",
+  "أكواد الاسترجاع":"Recovery codes",
+  "اتولّدت":"generated",
+  "أكواد":"codes",
+  "نزّل الملف":"Download the file",
+  "الأكواد القديمة هتبطل كلها. اكتب كود من التطبيق أو كلمة مرورك.":"All old codes will be void. Enter a code from the app or your password.",
+  "جدّد":"Regenerate",
+  "أكواد الطوارئ الجديدة":"New backup codes",
+  "اتجددت":"regenerated",
+  "إيقاف التحقق بخطوتين":"Turn off two-step verification",
+  "اكتب كلمة مرورك وكود من التطبيق (أو كود طوارئ).":"Enter your password and a code from the app (or a backup code).",
+  "اتوقف التحقق على حسابك":"Verification is off for your account",
+  "مقفول":"Locked",
+  "مستني المهلة":"Within grace period",
+  "مفعّلش":"Not enabled",
+  "إجمالي الحسابات":"Total accounts",
+  "إجباري عليهم":"Mandatory for them",
+  "ناقص (إجباري)":"Pending (mandatory)",
+  "حسابات تجريبية":"Demo accounts",
+  "القاعدة: مين التحقق إجباري عليه":"Rule: who verification is mandatory for",
+  "الموظفين والإدارة:":"Employees and admin:",
+  "السواقين ومؤدي الخدمات والمناديب:":"Drivers, service providers and reps:",
+  "يقدروا يفعّلوه لو حبوا). المتقدمين: معفيين. تقدر تغيّر تصنيف أي دور من هنا والقاعدة بتتطبق فورًا على كل الحسابات.":"can enable it if they wish). Applicants: exempt. You can change any role's category here and the rule applies to all accounts immediately.",
+  "إجباري من أول دخول":"Mandatory from first sign-in",
+  "بعد مهلة أيام من أول فتح":"After a grace period of days from first open",
+  "من تاريخ محدد":"From a set date",
+  "وضع الإجبار:":"Enforcement mode:",
+  "مهلة (أيام):":"Grace period (days):",
+  "حفظ القاعدة":"Save the rule",
+  "مديرين من غير تحقق:":"Admins without verification:",
+  "كود المراجعة الثابت (الحسابات التجريبية)":"Fixed review code (demo accounts)",
+  "متسجل حاليًا":"Currently set",
+  "الحسابات التجريبية بتدخل بكود ثابت واحد بدل تطبيق المصادقة.":"Demo accounts sign in with a single fixed code instead of an authenticator app.",
+  "مش متسجل":"Not set",
+  "الحسابات التجريبية بتدخل بكلمة المرور بس. لو عايز كود ثابت للمراجعة، سجّله هنا.":"Demo accounts sign in with the password only. If you want a fixed code for review, set it here.",
+  "تغيير الكود الثابت":"Change the fixed code",
+  "تعيين كود ثابت":"Set a fixed code",
+  "كود المراجعة الثابت":"Fixed review code",
+  "من 6 لـ32 حرف/رقم إنجليزي. بيتحفظ مشفّر ومش بيظهر تاني في أي شاشة.":"6 to 32 English letters/digits. It is stored encrypted and never shown again on any screen.",
+  "مسح الكود":"Clear the code",
+  "مسح كود المراجعة":"Clear the review code",
+  "بعد المسح الحسابات التجريبية بتدخل بكلمة المرور بس.":"After clearing, demo accounts sign in with the password only.",
+  "اتمسح":"cleared",
+  "حسابات المستخدمين":"User accounts",
+  "ناقص إجباري":"Pending, mandatory",
+  "سواقين ومؤدي خدمة":"Drivers and service providers",
+  "طوارئ":"Backup",
+  "تجديد الأكواد":"Regenerate codes",
+  "تجديد أكواد الطوارئ لـ":"Regenerate backup codes for",
+  "الأكواد القديمة هتبطل. السبب اختياري.":"Old codes will be void. The reason is optional.",
+  "إيقاف التحقق لـ":"Turn off verification for",
+  "هيتقفل التحقق على الحساب ويترجع للمهلة تاني. السبب إجباري وبيتسجل.":"Verification will be turned off for the account and it returns to the grace period. The reason is mandatory and is recorded.",
+  "اتوقف":"stopped",
+  "٧ أيام":"7 days",
+  "تمديد مهلة":"Extend the grace period",
+  "المهلة هتتمدد ٧ أيام":"The grace period will be extended by 7 days",
+  "من النهارده":"from today",
+  "مدّد":"Extend",
+  "المهلة بقت لحد":"The grace period now runs until",
+  "تفعيل التحقق":"Enable verification",
+  "تفعيل التحقق لـ":"Enable verification for",
+  "السر هيظهر مرة واحدة هنا":"The secret will appear once here",
+  "انسخه للخزنة على طول. السبب اختياري.":"Copy it to the vault straight away. The reason is optional.",
+  "فعّل":"Enable",
+  "إعادة ضبط":"Reset",
+  "إعادة ضبط تحقق":"Reset verification",
+  "للمستخدم اللي فقد الموبايل والأكواد: بيتشال التحقق ويبدأ من الأول بكلمة المرور. السبب إجباري.":"For a user who lost their phone and codes: verification is removed and they start over with the password. The reason is mandatory.",
+  "اتعملت إعادة الضبط":"Reset done",
+  "إلغاء المراجعة":"Remove review",
+  "تعليم كتجريبي":"Mark as demo",
+  "تعليم":"Mark",
+  "الحساب التجريبي:":"Demo account:",
+  "هيرجع حساب عادي ويدخل في قاعدة الإجبار.":"It becomes a normal account and falls under the enforcement rule.",
+  "هيتعفى من الإجبار ويدخل بالكود الثابت. ممنوع ياخد دور مدير النظام.":"It is exempt from enforcement and signs in with the fixed code. It may not take the system administrator role.",
+  "سجل التدقيق (عمليات التحقق)":"Audit log (verification actions)",
+  "مفيش عمليات مسجلة بعد.":"No actions recorded yet.",
+  "المنفّذ":"Performed by",
+  "تفاصيل":"Details",
+  "أكواد طوارئ":"Backup codes",
+  "سلّمها للمستخدم مرة واحدة":"Hand them to the user once",
+  "مفتاح التحقق لـ":"Verification key for",
+  "يظهر مرة واحدة":"Shown once",
+  "ضيف المفتاح ده في تطبيق الأكواد (أو خزّنه في الخزنة)":"Add this key in your authenticator app (or store it in the vault)",
+  "قبل":"before",
+  "ما تقفل الشاشة. لو ضاع، لازم إعادة ضبط.":"you close the screen. If it is lost, a reset is required.",
+  "نسخ المفتاح":"Copy the key",
+  "نسخ رابط الإضافة":"Copy the add link",
+  "حفظ قاعدة التحقق":"Save the verification rule",
+  "القاعدة بتتطبق على كل الحسابات فورًا. اكتب كلمة مرورك للتأكيد.":"The rule applies to all accounts immediately. Enter your password to confirm.",
+  "اتحفظت القاعدة":"Rule saved",
+  "فعّل التحقق بخطوتين الأول عشان تكمل استخدام النظام":"Enable two-step verification first to continue using the system"
 };
+/* i18n client runtime — BUILD: scripts/i18n-build.js. متعدّلوش بإيدكم.
+   نفس منطق محرك الترجمة اللي في public/app.js (look + compound + قوالب {}).
+   بيتحمّل بس لما الصفحة تكون إنجليزي. */
+(function () {
+  'use strict';
+  if (typeof window === 'undefined' || !window.I18N_EN) return;
+  var AR_RE = /[\u0600-\u06FF]/;
+  var dict = Object.create(null), idx = new Map(), memo = new Map();
+  var miss = new Set();
+  var SKIP_TAG = { SCRIPT: 1, STYLE: 1, PRE: 1, CODE: 1, TEXTAREA: 1, NOSCRIPT: 1 };
+  var TR_ATTR = ['placeholder', 'title', 'aria-label', 'alt'];
+
+  function buildIdx() {
+    var src = window.I18N_EN || {};
+    for (var k in src) {
+      if (!Object.prototype.hasOwnProperty.call(src, k)) continue;
+      var v = src[k];
+      if (k.indexOf('{}') === -1) { dict[k] = v; continue; }
+      var parts = k.split('{}');
+      var re = new RegExp('^' + parts.map(function (p) { return p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('(.+?)') + '$');
+      var pat = { re: re, en: v, lit: parts.join('').replace(/[^\u0600-\u06FF]/g, '').length };
+      var words = parts.join(' ').split(/[\s،,:.()\-–—•|\/؟?!«»"']+/).filter(function (w) { return w && AR_RE.test(w); }).sort(function (a, b) { return b.length - a.length; });
+      var w0 = words[0] || '';
+      if (!idx.has(w0)) idx.set(w0, []);
+      idx.get(w0).push(pat);
+    }
+  }
+
+  function fillT(en, caps) {
+    var i = 0;
+    return en.replace(/\{(\d*)\}/g, function (_, n) {
+      var v = n === '' ? caps[i++] : caps[+n];
+      return v == null ? '' : v;
+    });
+  }
+
+  function look(key) {
+    var d = dict[key];
+    if (d !== undefined) return d;
+    var best = null, bm = null, seen = new Set();
+    var cands = key.split(/[\s،,:.()\-–—•|\/؟?!«»"']+/).filter(function (x) { return x && AR_RE.test(x); }).concat(['']);
+    for (var ci = 0; ci < cands.length; ci++) {
+      var ps = idx.get(cands[ci]) || [];
+      for (var pi = 0; pi < ps.length; pi++) {
+        var p = ps[pi];
+        if (seen.has(p)) continue;
+        seen.add(p);
+        if (best && p.lit <= best.lit) continue;
+        var m = p.re.exec(key);
+        if (!m) continue;
+        if (p.lit <= 4 && m.slice(1).some(function (c) { return AR_RE.test(c) && dict[c.trim()] === undefined; })) continue;
+        best = p; bm = m;
+      }
+    }
+    return best ? fillT(best.en, bm.slice(1).map(function (c) { return trq(c, 1); })) : undefined;
+  }
+
+  var SEPS = [[' • ', ' • '], [' · ', ' · '], [' — ', ' — '], ['، ', ', '], [' ← ', ' → '], [' | ', ' | '], [' / ', ' / ']];
+
+  function compound(key, dep) {
+    if (dep > 3) return undefined;
+    var m = /^([+＋−\-←→⚠⏳•✓✔✕×]+\s*)(.+)$/.exec(key);
+    if (m) {
+      var r = trq(m[2], dep + 1, true);
+      return r === undefined ? undefined : m[1].replace('←', '→') + r;
+    }
+    for (var si = 0; si < SEPS.length; si++) {
+      var sep = SEPS[si][0], rep = SEPS[si][1];
+      if (key.indexOf(sep) === -1) continue;
+      var any = false;
+      var out = key.split(sep).map(function (x) {
+        var t = x.trim();
+        var rr = trq(t, dep + 1, true);
+        if (rr !== undefined) { if (rr !== t || !AR_RE.test(t)) any = true; return rr; }
+        return t;
+      });
+      if (any) return out.join(rep);
+    }
+    m = /^(.+?)\s*\(([^()]+)\)$/.exec(key);
+    if (m) {
+      var a = trq(m[1], dep + 1, true), b = trq('(' + m[2] + ')', dep + 1, true);
+      if (b === undefined || b === null) b = trq(m[2], dep + 1, true);
+      if (a !== undefined) return a + ' ' + (b !== undefined && b !== null && b.charAt(0) === '(' ? b : '(' + (b == null ? m[2] : b) + ')');
+    }
+    m = /^([^:]{1,40}):\s*(.+)$/.exec(key);
+    if (m) {
+      var x1 = trq(m[1] + ':', dep + 1, true);
+      var x2 = x1 === undefined ? trq(m[1], dep + 1, true) : undefined;
+      var y1 = trq(m[2], dep + 1, true);
+      if (x1 !== undefined || x2 !== undefined) return (x1 !== undefined ? x1 : x2 + ':') + ' ' + (y1 == null ? m[2] : y1);
+    }
+    return undefined;
+  }
+
+  function trq(s, dep, strict) {
+    var key = String(s).replace(/\s+/g, ' ').trim();
+    if (!AR_RE.test(key)) return key;
+    var r = look(key);
+    if (r === undefined) r = compound(key, dep || 0);
+    return (r === undefined && !strict) ? key : r;
+  }
+
+  function tr(s) {
+    if (s == null) return s;
+    var str = String(s);
+    if (!AR_RE.test(str)) return str;
+    var hit = memo.get(str);
+    if (hit !== undefined) return hit;
+    var key = str.replace(/\s+/g, ' ').trim();
+    var out = look(key);
+    if (out === undefined) out = compound(key, 0);
+    if (out === undefined) { miss.add(key); out = key; }
+    out = str.match(/^\s*/)[0] + out + str.match(/\s*$/)[0];
+    memo.set(str, out);
+    return out;
+  }
+
+  buildIdx();
+
+  window.DZ_I18N = { tr: tr, t: tr, lang: 'en', misses: function () { return Array.from(miss); }, dictSize: Object.keys(dict).length };
+
+  // الترجمة بتحصل على عُقد النص بس — مش على الـattributes (غير القائمة المسموحة) ولا على script/style.
+  function skipEl(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (SKIP_TAG[el.tagName]) return true;
+    try { if (el.closest && el.closest('[data-i18n-skip]')) return true; } catch (e) {}
+    return false;
+  }
+
+  function walk(node) {
+    if (!node) return;
+    if (node.nodeType === 3) {
+      var p = node.parentNode;
+      if (!p || p.nodeType !== 1 || skipEl(p)) return;
+      var s = node.nodeValue;
+      if (!s || !AR_RE.test(s)) return;
+      var t = tr(s);
+      if (t !== s) node.nodeValue = t;
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (skipEl(node)) return;
+    for (var i = 0; i < TR_ATTR.length; i++) {
+      var a = TR_ATTR[i], v = node.getAttribute && node.getAttribute(a);
+      if (v && AR_RE.test(v)) { var tv = tr(v); if (tv !== v) node.setAttribute(a, tv); }
+    }
+    for (var c = node.firstChild; c; c = c.nextSibling) walk(c);
+  }
+
+  function setDir() {
+    var el = document.documentElement;
+    el.lang = 'en';
+    el.dir = 'ltr';
+  }
+
+  function run() {
+    setDir();
+    try { walk(document.body || document.documentElement); } catch (e) {}
+  }
+
+  function auto() {
+    if (!window.DZ_I18N_AUTO) return;
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run, { once: true });
+    else run();
+    // أي عُقدة تتضاف بعد كده بتتترجم برضه — الترجمة متطابقة (idempotent): النص الإنجليزي مش مفتاح في القاموس.
+    try {
+      var mo = new MutationObserver(function (recs) {
+        for (var i = 0; i < recs.length; i++) {
+          var added = recs[i].addedNodes;
+          for (var j = 0; j < added.length; j++) walk(added[j]);
+        }
+      });
+      var start = function () { mo.observe(document.body || document.documentElement, { childList: true, subtree: true, characterData: true }); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+      else start();
+    } catch (e) {}
+  }
+
+  auto();
+})();
