@@ -10582,7 +10582,6 @@ window.I18N_EN={
   "صافي فعلي":"Actual net",
   "اطلب رحلة":"Request a trip",
   "اتضاف {}":"Added {}",
-  "ج":"EGP",
   "المبلغ (ج.م) *":"Amount (EGP) *",
   "عدد الشاحنات:":"Number of trucks:",
   "العطلات: {}{}":"Holidays: {}{}",
@@ -10769,7 +10768,9 @@ window.I18N_EN={
   "مؤجل.":"Postponed.",
   "⚠ فيه":"⚠ There are",
   "مكملش":"Did not finish",
-  "اتفكت":"Unlinked"
+  "اتفكت":"Unlinked",
+  "ج":"EGP",
+  "{} ج":"{} EGP"
 };
 /* i18n client runtime — BUILD: scripts/i18n-build.js. متعدّلوش بإيدكم.
    نفس منطق محرك الترجمة اللي في public/app.js (look + compound + قوالب {}).
