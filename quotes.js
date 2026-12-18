@@ -404,7 +404,7 @@ async function route(ctx) {
     D.tx(() => { set(q.code, { target: t, target_at: now, target_by: who(u), agreed: 0, status: q.status === ST.declined ? ST.wait : q.status, updated_at: now }); D.audit(u.username, 'quote_counter', 'offers', q.offer, { quote: q.code, supplier: q.supplier, target: t }); });
     toSupplier(q.supplier, { title: 'عرض سعر من الشركة', body: `${routeTxt(f)}: السعر المعروض ${egpS(t, f)} للشاحنة. اقبل أو اقترح سعرك.`, tag: q.code });
     return send(res, 200, { ok: true }), true; }
-  if (act === 'accept') { if (!canDecide(u)) throw forbid('قبول عرض المورد للإدارة ومدير التشغيل'); if (![ST.replied, ST.lost].includes(q.status) || q.price == null) throw bad('القبول لعرض فيه سعر ولسه ما اتقبلش'); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('الطلب اتقفل');
+  if (act === 'accept') { if (!canDecide(u)) throw forbid('قبول عرض المورد للإدارة ومدير التشغيل'); if (![ST.replied, ST.lost].includes(q.status) || q.price == null) throw bad('القبول لعرض فيه سعر ولم يُقبل بعد'); if (!f || OFFER_CLOSED.includes(f.status)) throw bad('الطلب اتقفل');
     let r; D.tx(() => { r = doAccept(q, f, byOffer(f.code), who(u), 'الشركة', note); D.audit(u.username, 'quote_accept', 'offers', q.offer, { quote: q.code, supplier: q.supplier, price: q.price, basis: q.basis, trucks: r.take }); });
     return send(res, 200, { ok: true, minutes: cancelMinutes() }), true; }
   if (act === 'confirm') {   // تأكيد تنفيذ العرض: المورد نفسه (من تطبيقه) أو التشغيل/الإدارة بالنيابة

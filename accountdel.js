@@ -67,7 +67,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       const b = await readBody(req, 4096);
       const r = D.db.prepare('SELECT * FROM account_delete_requests WHERE id=?').get(Number(b.id) || 0);
       if (!r) throw bad('لا يوجد طلب بهذا الرقم.');
-      if (r.executed_at) throw bad('الطلب اتنفّذ بالفعل — مينفعش يتلغي.');
+      if (r.executed_at) throw bad('الطلب نُفّذ بالفعل — لا يمكن إلغاؤه.');
       if (r.status === 'ملغي') throw bad('الطلب ملغي بالفعل.');
       D.db.prepare("UPDATE account_delete_requests SET status='ملغي' WHERE id=?").run(r.id);
       require('./actionlog').log({ action: 'account_delete_cancel', entity: 'account_delete_requests', entity_id: String(r.id), before: { status: r.status, source: r.source }, after: { status: 'ملغي' }, detail: 'إلغاء طلب حذف بواسطة ' + u.username, username: u.username, role: u.role, surface: 'dashboard', ip: ip || '-', request_id: 'accdel-' + r.id });

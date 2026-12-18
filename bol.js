@@ -1232,7 +1232,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     if (!u || !BOL_ISSUE_ROLES.includes(u.role)) throw forbid('إصدار نسخة جديدة للتشغيل والإدارة بس');
     const _row = db.prepare('SELECT * FROM bols WHERE bol_no=?').get(String(p[1]));
     if (!_row) throw nf('بوليصة غير موجودة');
-    if (_row.status === 'canceled') throw bad('البوليصة ملغاة — مينفعش تطلع منها نسخة');
+    if (_row.status === 'canceled') throw bad('البوليصة ملغاة — لا يمكن إصدار نسخة منها');
     const _b = await readBody(req);
     const _note = String((_b && _b.change_note) || '').trim();
     if (_note.length < 5) throw bad('اكتب سبب النسخة الجديدة (٥ أحرف على الأقل) — يُسجَّل في سجل إصدارات البوليصة');
