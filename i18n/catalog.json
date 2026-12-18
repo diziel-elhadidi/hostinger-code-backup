@@ -58572,21 +58572,21 @@
   },
   "enum.CROSSINGS.RAFAH": {
    "ar": "رفح",
-   "en": "Rafah",
+   "en": "Rafah crossing",
    "src": "enum",
    "category": "crossings",
    "code": "RAFAH"
   },
   "enum.CROSSINGS.SALLUM": {
    "ar": "السلوم",
-   "en": "El Sallum",
+   "en": "El Sallum crossing",
    "src": "enum",
    "category": "crossings",
    "code": "SALLUM"
   },
   "enum.CROSSINGS.TABA": {
    "ar": "طابا",
-   "en": "Taba",
+   "en": "Taba crossing",
    "src": "enum",
    "category": "crossings",
    "code": "TABA"
