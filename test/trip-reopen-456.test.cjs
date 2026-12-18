@@ -46,7 +46,7 @@ const r = TR.reopen({ opCode: 'OP-CLOSED', reason: 'فاتورة المورد ا
 ok(r.ok && r.to === 'تم التسليم' && r.by === 'إسراء', 'النقلة اتفتحت ومسجّل مين فتحها', JSON.stringify(r));
 const row = db.prepare("SELECT status,reopen_reason,reopened_by,reopen_count FROM operations WHERE code='OP-CLOSED'").get();
 ok(row.status === 'تم التسليم' && /فاتورة المورد/.test(row.reopen_reason) && row.reopened_by === 'إسراء' && row.reopen_count === 1, 'السبب والمين والوقت على النقلة', JSON.stringify(row));
-const au = db.prepare("SELECT * FROM audit WHERE entity='operations' AND ref=? AND action='trip_reopen'").all('OP-CLOSED');
+const au = db.prepare("SELECT * FROM audit WHERE entity='operations' AND code=? AND action='trip_reopen'").all('OP-CLOSED');
 ok(au.length === 1, 'سطر تدقيق بإعادة الفتح');
 
 // ---- ٤) الصلاحية ----
