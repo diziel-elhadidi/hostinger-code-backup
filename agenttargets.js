@@ -1,105 +1,139 @@
 'use strict';
-// agenttargets.js — بند ٢٠٣ (FM-41): أهداف وعمولات وإحالات شبكة الوكلاء.
-// لكل وكيل ولكل شهر: هدف عدد نقلات + هدف قيمة + نسبة عمولة. النظام بيحسب المحقَّق من الشغل الفعلي
-// (النقلات اللي الوكيل مسجّلها واللي عدّت التسليم)، ونسبة الإنجاز، والعمولة المستحقة — **حساب وعرض بس**،
-// مفيش أي صرف ولا قيد مالي تلقائي: الصرف بيمر على مسار المدفوعات المعتاد بقرار الحسابات.
-// الإحالات: عدد السائقين والأطراف اللي دخلوا بكود الوكيل (drivers.agent / parties.agent) — نفس مصدر agent.js.
+// agenttargets.js — بند ٢٠٣ (FM-41): أهداف الوكلاء · المكافأة فوق الهدف · الإحالات.
+// القاعدة: **حساب وعرض بس** — مفيش أي صرف تلقائي. المكافأة المستحقة رقم محسوب، والصرف بيمر على مسار المدفوعات.
+// الصلاحية المالية: scope.moneyBoss (أدمن، أو محاسب مسؤول) — مش أي دور.
 const D = require('./db');
+const S = require('./scope');
 
-D.db.exec(`CREATE TABLE IF NOT EXISTS agent_targets (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  agent_code TEXT NOT NULL,
-  period TEXT NOT NULL,              -- YYYY-MM
-  target_ops INTEGER NOT NULL DEFAULT 0,
-  target_value REAL NOT NULL DEFAULT 0,
-  commission_pct REAL NOT NULL DEFAULT 0,   -- نسبة من قيمة النقلات المحققة
-  note TEXT,
-  set_by TEXT, set_at TEXT,
-  UNIQUE(agent_code, period)
-)`);
+let READY = false;
+function ensure() {
+  if (READY) return;
+  D.db.exec(`CREATE TABLE IF NOT EXISTS agent_targets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    agent TEXT NOT NULL, period TEXT NOT NULL,
+    target_value REAL NOT NULL DEFAULT 0, bonus_pct REAL NOT NULL DEFAULT 0,
+    note TEXT, set_by TEXT, set_at TEXT,
+    UNIQUE(agent, period))`);
+  D.db.exec(`CREATE TABLE IF NOT EXISTS agent_referrals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    agent TEXT NOT NULL, kind TEXT NOT NULL, ref_code TEXT NOT NULL,
+    by_name TEXT, note TEXT, at TEXT, bonus REAL NOT NULL DEFAULT 0,
+    canceled_at TEXT, canceled_by TEXT, cancel_reason TEXT,
+    UNIQUE(agent, kind, ref_code))`);
+  READY = true;
+}
 
 const N = (x) => (x == null || x === '' ? 0 : Number(x) || 0);
 const r2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
-const PERIOD_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
-const monthOf = (d) => String(d || '').slice(0, 7);
-const thisPeriod = () => { try { return monthOf(require('./dzday').today()); } catch (e) { return new Date().toISOString().slice(0, 7); } };
+const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
+const KINDS = ['وكيل', 'سواق', 'مورد', 'مالك'];
+const who = (u) => String((u && (u.username || u.name)) || 'system');
+const err = (code, msg, status) => Object.assign(new Error(msg), { code, status: status || 400 });
+const isMoneyBoss = (u) => { try { return !!S.moneyBoss(u); } catch (e) { return false; } };
 
-// ضبط هدف وكيل لشهر (الإدارة العليا/مدير المبيعات)
-function setTarget({ agentCode, period, targetOps, targetValue, commissionPct, note, user }) {
-  const code = String(agentCode || '').trim();
+// ضبط/تعديل هدف وكيل لشهر — مالياً بس
+function setTarget(agent, period, targetValue, bonusPct, user, note) {
+  ensure();
+  if (!isMoneyBoss(user)) throw err('FORBIDDEN', 'ضبط أهداف الوكلاء صلاحية مالية (مدير النظام أو المحاسب المسؤول).', 403);
+  const a = String(agent || '').trim();
   const per = String(period || '').trim();
-  if (!code) { const e = new Error('كود الوكيل مطلوب'); e.status = 400; throw e; }
-  if (!PERIOD_RE.test(per)) { const e = new Error('الشهر لازم يكون بالشكل YYYY-MM'); e.status = 400; throw e; }
-  const agent = D.db.prepare('SELECT code,name FROM agents WHERE code=?').get(code);
-  if (!agent) { const e = new Error('الوكيل غير موجود'); e.status = 404; throw e; }
-  const ops = Math.max(0, Math.trunc(N(targetOps)));
-  const val = Math.max(0, r2(N(targetValue)));
-  const pct = Math.max(0, Math.min(100, N(commissionPct)));
-  if (pct > 50) { const e = new Error('نسبة العمولة فوق ٥٠٪ مش منطقية — راجع الرقم'); e.status = 400; throw e; }
-  const at = new Date().toISOString(), by = String((user && (user.name || user.username)) || 'system');
-  D.db.prepare(`INSERT INTO agent_targets(agent_code,period,target_ops,target_value,commission_pct,note,set_by,set_at)
-    VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(agent_code,period) DO UPDATE SET target_ops=excluded.target_ops,target_value=excluded.target_value,commission_pct=excluded.commission_pct,note=excluded.note,set_by=excluded.set_by,set_at=excluded.set_at`)
-    .run(code, per, ops, val, pct, String(note || '').slice(0, 200) || null, by, at);
-  try { D.audit((user && user.username) || 'system', 'agent_target_set', 'agents', code, { period: per, target_ops: ops, target_value: val, commission_pct: pct }); } catch (e) {}
-  return { ok: true, agent_code: code, period: per, target_ops: ops, target_value: val, commission_pct: pct, by, at };
+  if (!a) throw err('BAD_AGENT', 'كود الوكيل مطلوب');
+  if (!PERIOD.test(per)) throw err('BAD_PERIOD', 'الشهر لازم يكون بالشكل YYYY-MM');
+  const val = N(targetValue);
+  if (val < 0) throw err('BAD_TARGET', 'الهدف لازم يكون صفر أو أكتر');
+  const pct = N(bonusPct);
+  if (pct < 0 || pct > 100) throw err('BAD_BONUS', 'نسبة المكافأة لازم تكون بين ٠ و١٠٠');
+  const at = (D.now && D.now()) || new Date().toISOString();
+  D.db.prepare(`INSERT INTO agent_targets(agent,period,target_value,bonus_pct,note,set_by,set_at) VALUES(?,?,?,?,?,?,?)
+    ON CONFLICT(agent,period) DO UPDATE SET target_value=excluded.target_value,bonus_pct=excluded.bonus_pct,note=excluded.note,set_by=excluded.set_by,set_at=excluded.set_at`)
+    .run(a, per, r2(val), pct, note ? String(note).slice(0, 200) : null, who(user), at);
+  try { D.audit(who(user), 'agent_target_set', 'agent_targets', a, { period: per, target_value: r2(val), bonus_pct: pct }); } catch (e) {}
+  return { ok: true, agent: a, period: per, target_value: r2(val), bonus_pct: pct, by: who(user), at };
 }
 
-// حساب التقدّم لكل وكيل في شهر (قراءة فقط)
-function progress(period) {
-  const per = PERIOD_RE.test(String(period || '')) ? String(period) : thisPeriod();
-  let c = null; try { c = require('./compute').computeAll(); } catch (e) { c = null; }
-  const R = (c && c.R) || {};
-  const agents = (R.agents && R.agents.length ? R.agents : D.db.prepare('SELECT code,name,status FROM agents').all()) || [];
-  const targets = new Map(D.db.prepare('SELECT * FROM agent_targets WHERE period=?').all(per).map((t) => [t.agent_code, t]));
-  const out = [];
-  for (const a of agents) {
-    if (!a || !a.code) continue;
-    const code = a.code;
-    const t = targets.get(code) || null;
-    // علاقة الوكيل من جداول الربط (كود بكود) — نفس مصدر agent.js: وكيل ← عربيات ← ملاك/سواقين
-    let dset = new Set(), pset = new Set();
-    try { const LK = require('./links'); dset = LK.agentDriverSet(code); pset = LK.agentPartySet(code); } catch (e) {}
-    const mine = (o) => dset.has(String(o.driver || '')) || pset.has(String(o.supplier || ''));
-    const ops = (R.operations || []).filter((o) => o && mine(o) && String(o.status || '') !== 'ملغاة' && !o.is_test && (o._fin || ['تم التسليم', 'مقفلة مالياً'].includes(String(o.status || ''))) && monthOf(o.delivery_date || o.start_date) === per);
-    const achievedOps = ops.length;
-    const achievedValue = r2(ops.reduce((s, o) => s + N(o.client_price), 0));
-    const pct = t ? N(t.commission_pct) : 0;
-    const commission = r2(achievedValue * pct / 100);
-    const recruitDrivers = (R.drivers || []).filter((d) => d && dset.has(String(d.code || '')) && !d.is_test).length;
-    const recruitParties = (R.parties || []).filter((p) => p && pset.has(String(p.code || '')) && !p.is_test).length;
-    out.push({
-      agent_code: code, agent_name: a.name || '',
-      period: per,
-      target_ops: t ? N(t.target_ops) : 0, target_value: t ? r2(N(t.target_value)) : 0, commission_pct: pct,
-      achieved_ops: achievedOps, achieved_value: achievedValue, commission_due: commission,
-      ops_pct: t && N(t.target_ops) > 0 ? Math.round(achievedOps / N(t.target_ops) * 1000) / 10 : null,
-      value_pct: t && N(t.target_value) > 0 ? Math.round(achievedValue / N(t.target_value) * 1000) / 10 : null,
-      referrals: { drivers: recruitDrivers, parties: recruitParties },
-      has_target: !!t,
-    });
-  }
-  return out.sort((x, y) => (y.value_pct == null ? -1 : y.value_pct) - (x.value_pct == null ? -1 : x.value_pct));
+function targetOf(agent, period) {
+  ensure();
+  try { return D.db.prepare('SELECT * FROM agent_targets WHERE agent=? AND period=?').get(String(agent || ''), String(period || '')) || null; } catch (e) { return null; }
 }
 
+// حالة الشهر: الهدف + المحقق + النسبة + الزيادة + المكافأة المستحقة (حساب فقط)
+function state(agent, period, sums) {
+  ensure();
+  const t = targetOf(agent, period);
+  const s = sums || {};
+  const achieved = r2(N(s.month_value));
+  if (!t) return { agent: String(agent || ''), period: String(period || ''), target: null, bonus_pct: 0, achieved, pct_of_target: null, over: 0, bonus_due: 0, commission: r2(N(s.month_commission)) };
+  const target = r2(N(t.target_value));
+  const over = r2(Math.max(0, achieved - target));
+  const pctOf = target > 0 ? Math.round((achieved / target) * 1000) / 10 : null;
+  const bonus = r2(over * N(t.bonus_pct) / 100);
+  return { agent: String(agent || ''), period: String(period || ''), target, bonus_pct: N(t.bonus_pct), achieved, pct_of_target: pctOf, over, bonus_due: bonus, commission: r2(N(s.month_commission)) };
+}
+
+// تسجيل إحالة (وكيل جاب وكيل/سواق/مورد) — المبلغ من الإعدادات، والتكرار مش بيتحسب مرتين
+function refer(agent, kind, refCode, user, at, note) {
+  ensure();
+  const a = String(agent || '').trim();
+  if (!a) throw err('BAD_AGENT', 'كود الوكيل مطلوب');
+  const k = String(kind || '').trim();
+  if (!KINDS.includes(k)) throw err('BAD_KIND', 'نوع الإحالة لازم يكون واحد من: ' + KINDS.join(' · '));
+  const rc = String(refCode || '').trim();
+  if (!rc) throw err('BAD_REF', 'كود المُحال مطلوب');
+  const exists = D.db.prepare('SELECT * FROM agent_referrals WHERE agent=? AND kind=? AND ref_code=?').get(a, k, rc);
+  if (exists) return { ok: true, duplicate: true, id: exists.id, bonus: r2(N(exists.bonus)) };
+  const st = (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
+  const bonus = r2(N(st.agent_referral_bonus));
+  const when = at || (D.now && D.now()) || new Date().toISOString();
+  const id = Number(D.db.prepare('INSERT INTO agent_referrals(agent,kind,ref_code,by_name,note,at,bonus) VALUES(?,?,?,?,?,?,?)')
+    .run(a, k, rc, who(user), note ? String(note).slice(0, 200) : null, when, bonus).lastInsertRowid);
+  try { D.audit(who(user), 'agent_referral', 'agent_referrals', a, { kind: k, ref: rc, bonus }); } catch (e) {}
+  return { ok: true, duplicate: false, id, agent: a, kind: k, ref_code: rc, bonus, at: when };
+}
+
+function referralsOf(agent) {
+  ensure();
+  try { return D.db.prepare('SELECT * FROM agent_referrals WHERE agent=? ORDER BY id DESC').all(String(agent || '')); } catch (e) { return []; }
+}
+function referralsTotal(agent) {
+  ensure();
+  try { return r2(D.db.prepare('SELECT COALESCE(SUM(bonus),0) s FROM agent_referrals WHERE agent=? AND canceled_at IS NULL').get(String(agent || '')).s); } catch (e) { return 0; }
+}
+// إلغاء إحالة: صلاحية مالية + سبب مكتوب
+function cancelReferral(id, user, reason) {
+  ensure();
+  if (!isMoneyBoss(user)) throw err('FORBIDDEN', 'إلغاء الإحالة صلاحية مالية.', 403);
+  const why = String(reason || '').trim();
+  if (why.length < 10) throw err('BAD_REASON', 'اكتب سبب الإلغاء (١٠ حروف على الأقل)');
+  const row = D.db.prepare('SELECT * FROM agent_referrals WHERE id=?').get(Number(id));
+  if (!row) throw err('NOT_FOUND', 'الإحالة غير موجودة', 404);
+  const at = (D.now && D.now()) || new Date().toISOString();
+  D.db.prepare('UPDATE agent_referrals SET canceled_at=?, canceled_by=?, cancel_reason=? WHERE id=?').run(at, who(user), why.slice(0, 300), Number(id));
+  try { D.audit(who(user), 'agent_referral_cancel', 'agent_referrals', String(row.agent), { id: Number(id), reason: why.slice(0, 160) }); } catch (e) {}
+  return { ok: true, canceled: true, id: Number(id), by: who(user), at };
+}
+
+// ---------- المسار ----------
 async function route({ req, res, p, method, u, send, readBody, forbid, bad, nf }) {
   if (p[0] !== 'agent-targets') return false;
   const role = String((u && u.role) || '');
-  const canSet = ['admin', 'executive', 'sales_mgr'].includes(role);
-  const canSee = canSet || ['sales', 'accountant', 'acc_mgr', 'fin_mgr'].includes(role);
+  const canSee = isMoneyBoss(u) || ['executive', 'sales_mgr', 'acc_mgr', 'accountant', 'sales'].includes(role);
   if (method === 'GET') {
-    if (!canSee) throw forbid('أهداف الوكلاء للإدارة والمبيعات والحسابات.');
-    const per = String((new URL(req.url, 'https://x')).searchParams.get('period') || '');
-    const rows = progress(per);
-    send(res, 200, { period: PERIOD_RE.test(per) ? per : thisPeriod(), count: rows.length, rows });
+    if (!canSee) throw forbid('أهداف الوكلاء للإدارة والماليات والمبيعات.');
+    const q = new URL(req.url, 'https://x').searchParams;
+    const agent = String(q.get('agent') || '');
+    if (agent) { send(res, 200, state(agent, String(q.get('period') || ''), { month_value: N(q.get('month_value')), month_commission: N(q.get('month_commission')) })); return true; }
+    send(res, 200, { rows: referralsOf(agent), total: referralsTotal(agent) });
     return true;
   }
   if (method === 'POST') {
-    if (!canSet) throw forbid('ضبط أهداف الوكلاء لمدير النظام أو التنفيذي أو مدير المبيعات.');
     const b = await readBody(req);
-    send(res, 200, setTarget({ agentCode: b.agent_code, period: b.period, targetOps: b.target_ops, targetValue: b.target_value, commissionPct: b.commission_pct, note: b.note, user: u }));
+    const act = String(b.action || 'target');
+    if (act === 'refer') { send(res, 200, refer(b.agent, b.kind, b.ref_code, u, b.at, b.note)); return true; }
+    if (act === 'cancel-referral') { send(res, 200, cancelReferral(b.id, u, b.reason)); return true; }
+    send(res, 200, setTarget(b.agent, b.period, b.target_value, b.bonus_pct, u, b.note));
     return true;
   }
   throw nf();
 }
 
-module.exports = { setTarget, progress, route, thisPeriod, PERIOD_RE };
+module.exports = { setTarget, targetOf, state, refer, referralsOf, referralsTotal, cancelReferral, route, KINDS };
