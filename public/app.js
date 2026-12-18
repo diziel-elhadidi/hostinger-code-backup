@@ -5776,7 +5776,7 @@ async function comboPanel() {
 async function pageAlertFollow(main) {   // بند ٢٥٩: متابعة التنبيهات — التنبيهات المفتوحة كلها في مكان واحد مع «اترد عليه / اتصعّد»، وكل تغيير بيتسجل في التدقيق بمين وامتى
   const ui = S.ui.alertf || (S.ui.alertf = { st: '' });
   let al = null, sec = null, fol = null, nf = null;
-  try { al = await api('alerts'); } catch (e) { al = null; }            // نفس مصدر جرس التنبيهات في النظام (K.alerts) — متاح لما FEATURE_ALERTS يبقى مفتوح
+  if (S.meta && S.meta.features && S.meta.features.alerts) { try { al = await api('alerts'); } catch (e) { al = null; } }   // نفس مصدر جرس التنبيهات (K.alerts) — بيتنادى بس لما الميزة مفتوحة، عشان مفيش 404 كل مرة
   try { nf = await api('notify/list?unread=1&limit=100'); } catch (e) { nf = null; }
   try { sec = await api('sec-alerts'); } catch (e) { sec = null; }
   try { fol = await api('alert-follow'); } catch (e) { fol = null; }
