@@ -142,6 +142,10 @@ function assertBoot(dataDir, codeDir) {
   }
   if (!r.ok) {
     const msg = 'ENV GUARD: تم منع التشغيل.\n  ' + r.problems.join('\n  ') + '\n  بيانات: ' + r.dataDir + '\n  ختم: ' + (r.stamp || '-');
+    try {
+      require('fs').appendFileSync('/home/u203575446/private-backups-diziel/envguard-blocked.log',
+        new Date().toISOString() + ' BLOCKED pid=' + process.pid + ' problems=' + r.problems.join(' | ').slice(0, 300) + '\n');
+    } catch (_) {}
     const err = new Error(msg);
     err.envGuard = r;
     throw err;
