@@ -37,6 +37,14 @@ fail_closed() {   # $1 = reason
 BEFORE=$(wc -l < "$SLOG" 2>/dev/null) || fail_closed "startup_log_unreadable"
 case "${BEFORE:-x}" in ''|*[!0-9]*) fail_closed "startup_log_unreadable";; esac
 
+# نسخة قاعدة البيانات قبل الـrestart — لو فشلت، الرفع يتوقف (fail-closed)
+DB=/home/u203575446/domains/dashboard.diziel.app/ops-data/app.db
+if ! DBBAK_OUT=$(bash "$TREE/ops/db-backup-preflight.sh" "$DB" 2>&1); then
+  echo "db_backup: $DBBAK_OUT" >> "$SPAWNLOG"
+  fail_closed "db_backup_failed"
+fi
+echo "db_backup: $DBBAK_OUT" >> "$SPAWNLOG"
+
 if [ "${SKIP_RESTART:-0}" = "1" ]; then
   echo "restart=SKIPPED (no-op اختبار)" >> "$SPAWNLOG"; RC=0; OUT="skipped"
 else
