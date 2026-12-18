@@ -107,7 +107,8 @@ function stampOf(dbFile) {
 function check(opts) {
   opts = opts || {};
   const codeDir = opts.codeDir || __dirname;
-  const dataDir = realDir(opts.dataDir || process.env.DATA_DIR || path.join(codeDir, 'data'));
+  const _fb = (function () { const a = path.join(codeDir, '..', '..', '..', 'ops-data'); const b = path.join(codeDir, 'data'); try { return require('fs').existsSync(path.join(a, 'app.db')) ? a : b; } catch (e) { return b; } })();
+  const dataDir = realDir(opts.dataDir || process.env.DATA_DIR || _fb);
   const dbFile = path.join(dataDir, 'app.db');
   const out = { codeEnv: envOfCode(codeDir), dataEnv: envOfPath(dataDir), dataDir, dbFile, appEnv: String(process.env.APP_ENV || '').trim().toLowerCase(), drill: false, ok: false, problems: [] };
   const drill = out.dataEnv === 'drill'; out.drill = drill;
