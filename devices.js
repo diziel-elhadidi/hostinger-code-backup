@@ -1,6 +1,6 @@
 'use strict';
 // أجهزة المستخدم (PH-09-F03): أكتر من جلسة مع بعض، قائمة أجهزة، تسجيل خروج عن بُعد، وحظر جهاز نهائي.
-// الجهاز = كوكي did عشوائي ثابت (سنتين). الحظر بيمنع الدخول من الجهاز ده ويقفل جلساته. معزول عشان يتفصل مع موديول الـOTP.
+// الجهاز = كوكي did عشوائي ثابت (سنتين). الحظر يمنع الدخول من هذا الجهاز ويقفل جلساته. معزول حتى ينفصل مع موديول الـOTP.
 const crypto = require('crypto'); const D = require('./db');
 const cols = D.db.prepare('PRAGMA table_info(sessions)').all().map(c => c.name);
 for (const [c, t] of [['did', 'TEXT'], ['ua', 'TEXT'], ['ip', 'TEXT'], ['created', 'INTEGER'], ['last_seen', 'INTEGER']]) if (!cols.includes(c)) D.db.exec(`ALTER TABLE sessions ADD COLUMN ${c} ${t}`);
@@ -10,7 +10,7 @@ D.db.exec('CREATE TABLE IF NOT EXISTS blocked_devices (user_id INTEGER NOT NULL,
 D.db.exec("CREATE TABLE IF NOT EXISTS registered_devices (user_id INTEGER NOT NULL, did TEXT NOT NULL, label TEXT, ua TEXT, ip TEXT, first_seen INTEGER, last_seen INTEGER, status TEXT NOT NULL DEFAULT 'approved', approved_by TEXT, approved_at INTEGER, PRIMARY KEY(user_id, did))")
 // بند 454: بنسجل إن الجهاز بتاع وكيل (متصفح سحابي) مش بني آدم — الاسم بيفضل «جهاز الوكيل — متصفح سحابي» حتى لو الطلب الجاي من غير هيدر X-Actor.
 try { const _c = D.db.prepare("PRAGMA table_info('registered_devices')").all().map(r => r.name); if (!_c.includes('is_agent')) D.db.exec('ALTER TABLE registered_devices ADD COLUMN is_agent INTEGER NOT NULL DEFAULT 0'); } catch (e) {};
-// تأكيد المالك الصريح لجهازه (طلب المالك 51482539 عبر Main، p54h18): الجهاز اللي اتسجل تلقائيًا يستنى تأكيد المالك بنفسه من «أجهزتي»
+// تأكيد المالك الصريح لجهازه (طلب المالك 51482539 عبر Main، p54h18): الجهاز الذي سُجل تلقائيًا ينتظر تأكيد المالك بنفسه من «أجهزتي»
 if (!D.db.prepare('PRAGMA table_info(registered_devices)').all().some(c => c.name === 'confirmed')) D.db.exec('ALTER TABLE registered_devices ADD COLUMN confirmed INTEGER NOT NULL DEFAULT 0');
 if (!D.db.prepare('PRAGMA table_info(registered_devices)').all().some(c => c.name === 'confirmed_at')) D.db.exec('ALTER TABLE registered_devices ADD COLUMN confirmed_at INTEGER');
 // p54h19 (بند ب/د): عداد محاولات على صف الجهاز بدل صفوف مكررة + انتهاء تلقائي للطلبات المستنية بعد 7 أيام
@@ -42,7 +42,7 @@ function trimPending(userId, reserve) {
 function ownerGate(u, did, ua, ip, code, isAgent, hints) {   // null = مسموح · { action, ok:true } = مسموح مع تسجيل · { action, msg, notify } = مرفوض
   // بند 454: isAgent (من هيدر X-Actor: agent على طلب الدخول، نفس اتفاقية server.js:1605) بيفرض تسمية واضحة لجهاز الوكيل بدل تخمين OS/متصفح من الـUA
   if (process.env.DIZIEL_OWNER_DEVICES === '0') return null;
-  // TEST_OWNER_BYPASS (2026-12-12، أمر الأب EX-069): تطبيق الموبايل مش بيحفظ did فكل محاولة جهاز جديد. التيست بس، وحساب المالك بس.
+  // TEST_OWNER_BYPASS (2026-12-12، أمر الأب EX-069): تطبيق الموبايل لا يحفظ did فكل محاولة جهاز جديد. التيست فقط، وحساب المالك فقط.
   try { if (D.isTestEnv() && String(u.username || '').toLowerCase() === 'elhadidi') return null; } catch (e) {}
   if (!require('./backupx').ownerNames().includes(String(u.username).toLowerCase())) return null;
   const t = Date.now(); const row = D.db.prepare('SELECT status, dev_code, dev_code_exp FROM registered_devices WHERE user_id=? AND did=?').get(u.id, did);
@@ -55,8 +55,8 @@ function ownerGate(u, did, ua, ip, code, isAgent, hints) {   // null = مسمو�
   }
   expireStale(u.id);
   trimPending(u.id, 1);   // بند 350: الطلبات المستنية مسقوفة، وبنسيب مكان للصف الجديد
-  // DF-014 (قرار المالك 7 ديسمبر): نفس الـIP ونفس المتصفح = نفس الجهاز. مفيش صف جديد لكل محاولة ناقصة،
-  // والحالة لا تتغير أبدًا: الصف الموجود بيفضل pending لحد موافقة المالك.
+  // DF-014 (قرار المالك 7 ديسمبر): نفس الـIP ونفس المتصفح = نفس الجهاز. لا صف جديد لكل محاولة ناقصة،
+  // والحالة لا تتغير أبدًا: الصف الموجود يبقى pending حتى موافقة المالك.
   const ip45 = String(ip || '').slice(0, 45), lb = label(ua, isAgent, hints);
   const twin = D.db.prepare("SELECT did FROM registered_devices WHERE user_id=? AND status='pending' AND COALESCE(ip,'')=? AND COALESCE(label,'')=? ORDER BY COALESCE(last_seen,0) DESC LIMIT 1").get(u.id, ip45, lb);
   if (twin) { D.db.prepare('UPDATE registered_devices SET attempts=COALESCE(attempts,0)+1, last_seen=? WHERE user_id=? AND did=?').run(t, u.id, twin.did);
@@ -77,7 +77,7 @@ function ownerGate(u, did, ua, ip, code, isAgent, hints) {   // null = مسمو�
     return { action: 'owner_device_first_code', need_device_code: true, msg: 'ده أول جهاز يدخل حساب المالك، فمحتاج تأكيد. بعتنا كود من ٦ أرقام على إيميل حسابك — اكتبه عشان ندخّلك.' };
   }
   // DF-013 (قرار المالك 7 ديسمبر): التنبيه يتبعت بس لو الجهاز من شبكة مختلفة عن أجهزة المالك المُرخّصة
-  // ومفيش جلسة سارية للمالك. الصف بيتسجل والجهاز بيفضل محجوز لحد الموافقة في كل الحالات.
+  // ولا جلسة سارية للمالك. الصف يُسجَّل والجهاز يبقى محجوزًا حتى الموافقة في كل الحالات.
   const approvedIps = new Set(D.db.prepare("SELECT ip FROM registered_devices WHERE user_id=? AND status='approved'").all(u.id).map(r => String(r.ip || '')));
   const liveSession = !!D.db.prepare('SELECT 1 FROM sessions WHERE user_id=? AND expires>?').get(u.id, t);
   const notify = !approvedIps.has(ip45) && !liveSession;
@@ -129,7 +129,7 @@ function otherAccount(userId, did) {   // p54h20 (قرار مؤقت 51764987): �
   return r && r.user_id !== userId ? r.username : null;
 }
 function tag(token, did, ua, ip) { D.db.prepare('UPDATE sessions SET did=?, ua=?, ip=?, created=?, last_seen=? WHERE token=?').run(did, String(ua || '').slice(0, 300), String(ip || '').slice(0, 45), Date.now(), Date.now(), token); seen(token, did, ua); }
-// المنصات اللي الحساب دخل منها (طلب المالك 51051821 و51052633 عبر Main): متصفح كمبيوتر، متصفح موبايل، تطبيق WebView، تطبيق أصلي. بتتسجل عند كل دخول، وبطاقة حالة الأمان بتقراها
+// المنصات التي دخل منها الحساب (طلب المالك 51051821 و51052633 عبر Main): متصفح كمبيوتر، متصفح موبايل، تطبيق WebView، تطبيق أصلي. تُسجل عند كل دخول، وبطاقة حالة الأمان تقرأها
 D.db.exec('CREATE TABLE IF NOT EXISTS device_platforms (user_id INTEGER NOT NULL, platform TEXT NOT NULL, did TEXT, ua TEXT, first_seen INTEGER, last_seen INTEGER, n INTEGER DEFAULT 1, PRIMARY KEY(user_id, platform))');
 function platformOf(ua) { ua = String(ua || ''); if (/^Dart\//i.test(ua) || /dart:io/i.test(ua)) return 'native'; if (/DizielNative\//i.test(ua)) return 'native'; if (/DizielApp\/|; wv\)|\bwv\b/i.test(ua) || (/(iPhone|iPad|iPod)/i.test(ua) && /AppleWebKit/i.test(ua) && !/Safari\//i.test(ua))) return 'webview'; if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return 'mobile_web'; return ua ? 'desktop' : ''; }
 function seen(token, did, ua) { try { const s = D.db.prepare('SELECT user_id FROM sessions WHERE token=?').get(token), pl = platformOf(ua); if (!s || !pl) return; const t = Date.now(); D.db.prepare('INSERT INTO device_platforms(user_id,platform,did,ua,first_seen,last_seen,n) VALUES(?,?,?,?,?,?,1) ON CONFLICT(user_id,platform) DO UPDATE SET did=excluded.did, ua=excluded.ua, last_seen=excluded.last_seen, n=n+1').run(s.user_id, pl, did, String(ua || '').slice(0, 300), t, t); } catch (e) { try { console.error('devices:seen:device_platforms', String((e && e.message) || e).slice(0, 140)); } catch (_) {} } }

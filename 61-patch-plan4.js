@@ -9,7 +9,7 @@ const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 13);
 
 let src = fs.readFileSync(SRV, 'utf8');
 
-// 1) لو الراوت موجود خلاص، اخرج بأمان
+// 1) إن كان الراوت موجودًا بالفعل، اخرج بأمان
 if (src.includes("p[0] === 'plan4'")) { console.log('already patched'); process.exit(0); }
 
 // 2) مرساة فريدة: أول سطر بلوك devplan

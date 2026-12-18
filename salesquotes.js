@@ -1,8 +1,8 @@
 'use strict';
-// عروض الأسعار للعملاء (قسم المبيعات): عرض فيه خطوط كتير (من ← إلى، نوع العربية، سعر النقلة) بيطلع للعميل ملف بتصميم البراند (SNT حالياً).
-//   كل خط بيقترح سعره من سجل أسعار السوق: أحدث سعر اتعرض على عميل على نفس الخط ونفس العربية، ولو مفيش فمن حاسبة التسعير.
+// عروض الأسعار للعملاء (قسم المبيعات): عرض فيه خطوط كثيرة (من ← إلى، نوع العربية، سعر النقلة) يخرج للعميل ملف بتصميم البراند (SNT حاليًا).
+//   كل خط يقترح سعره من سجل أسعار السوق: أحدث سعر عُرض على عميل على نفس الخط ونفس العربية، ولو لا فمن حاسبة التسعير.
 //   لما العرض يطلع (مرسل) كل سعر فيه بيتسجّل في سجل أسعار السوق، فيبقى هو أحدث سعر المرة الجاية. ولو العميل وافق بيتسجّل تاني كسعر نهائي (✓).
-//   المسودة بتتعدّل وتتمسح. العرض اللي طلع ما بيتعدّلش: يتعمل منه نسخة جديدة، أو الأدمن يرجّعه مسودة.
+//   المسودة تُعدّل وتُمسح. العرض الذي خرج لا يُعدّل: يُعمل منه نسخة جديدة، أو يرجعه الأدمن مسودة.
 //   GET  /api/sales-quotes                         القايمة
 //   GET  /api/sales-quotes/meta                    الأماكن وأنواع العربيات والشروط الجاهزة والبراندات
 //   GET  /api/sales-quotes/lookup?from=&to=&truck= أسعار الخط (الأحدث أولاً) + آخر تكلفة مورد للإدارة والحسابات + سعر الحاسبة
@@ -20,12 +20,12 @@ const curOf = (v) => v || M.BASE_CUR;   // الفاضي = جنيه
 const ST = { draft: 'مسودة', sent: 'مرسل', won: 'مقبول', lost: 'مرفوض', conv: 'محوَّل للعمليات', review: 'مراجعة يدوية' };
 const KIND = 'عرض سعر للعميل', KIND_OK = 'عرض سعر مقبول';
 const WRITE = ['admin', 'executive', 'sales'];
-const READ = [...WRITE];   // 2026-12-07 (إجابة محمد): المحاسب مش بيشوف عروض أسعار العملاء
+const READ = [...WRITE];   // 2026-12-07 (إجابة محمد): المحاسب لا يرى عروض أسعار العملاء
 const BRANDS = {
   SNT: { prefix: 'SNT-Q', label: 'SNT', name: 'الشبكة العنكبوتية للنقل البري', short: 'SNT', en: 'Spider Network Transportian', phone: '010 0019 2313', slogan: 'بأمان .. نوصل لأبعد نقطة' },
   DZ: { prefix: 'DZ-Q', label: 'ديزل', name: 'ديزل', short: 'Diziel', en: 'Diziel Land Transport', phone: '', slogan: 'نقل بري ونقل ثقيل' },
 };
-// بيانات البراند وقت العرض: ديزل بياخد الاسم والتليفون من إعدادات الشركة
+// بيانات البراند وقت العرض: ديزل يأخذ الاسم والتليفون من إعدادات الشركة
 const brandInfo = (k) => { const b = Object.assign({ key: BRANDS[k] ? k : 'SNT' }, BRANDS[k] || BRANDS.SNT); if (b.key === 'DZ') { const st = D.getSettings(); b.name = st.brand_name || 'ديزل'; b.phone = String(st.company_phone || '').replace(/^(\d{3})(\d{4})(\d{4})$/, '$1 $2 $3'); } return b; };
 const TERMS = [
   'الأسعار الواردة بالجدول **بالجنيه المصري للنقلة الواحدة** من مكان التحميل إلى مكان التفريغ المذكور.',
@@ -65,7 +65,7 @@ function init() {
     D.db.prepare('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)').run('sales_quotes_seed_done', '1');
   }
 }
-// العروض اللي اتعملت على جوجل درايف قبل النظام: بتدخل كعروض طلعت، وأسعارها في سجل أسعار السوق بتاريخها
+// العروض التي عُملت على جوجل درايف قبل النظام: تدخل كعروض خرجت، وأسعارها في سجل أسعار السوق بتاريخها
 function seedOne(q) {
   if (D.db.prepare('SELECT 1 FROM sales_quotes WHERE no=?').get(q.no)) return;
   const p = findParty(q.client_name, q.client_en); const at = q.date + 'T09:00:00.000Z';
@@ -81,7 +81,7 @@ function findParty(...names) {
 }
 const nextCode = () => { const r = D.db.prepare("SELECT code FROM sales_quotes WHERE code LIKE 'SQ%' ORDER BY id DESC LIMIT 1").get(); const n = r ? (+String(r.code).replace(/\D/g, '') || 0) + 1 : 1; return 'SQ' + String(n).padStart(4, '0'); };
 // رقم العرض: البادئة-السنة-الشهرواليوم-تسلسل يومي من رقمين (01 لأول عرض في اليوم، وبيتصفّر كل يوم جديد). قرار المالك 3 ديسمبر 2026
-// الأرقام القديمة ما بتتغيرش: الرقم من غير لاحقة بيتحسب 1، و«-2» بيتحسب 2، فالجديد بيكمّل بعد أكبر رقم في نفس اليوم ونفس البادئة
+// الأرقام القديمة لا تتغير: الرقم من غير لاحقة يُحسب 1، و«-2» يُحسب 2، فالجديد يكمل بعد أكبر رقم في نفس اليوم ونفس البادئة
 function nextNo(brand, date) {
   const base = `${BRANDS[brand].prefix}-${date.slice(0, 4)}-${date.slice(5, 7)}${date.slice(8, 10)}`;
   let max = 0; for (const r of D.db.prepare("SELECT no FROM sales_quotes WHERE no = ? OR no LIKE ? || '-%'").all(base, base)) { const t = r.no.slice(base.length); const n = t === '' ? 1 : /^-[0-9]+$/.test(t) ? +t.slice(1) : 0; if (n > max) max = n; }
@@ -111,7 +111,7 @@ function lookup(u, from, to, truck, currency, basis, client, dry, margin, size) 
   const SC = require('./scope'); const seeAll = isLead(u) || u.id == null;
   const out = rows.filter(r => r.kind !== KIND_OK).map(r => ({ at: r.at, basis: r.basis === 'للطن' ? 'للطن' : (r.basis === 'للبالتة' ? 'للبالتة' : 'للنقلة'), price: r.basis === 'للطن' && bs === 'للطن' ? r.price : r.per_truck != null ? r.per_truck : r.price, truck: r.truck || null, ref: r.ref || r.offer || null, kind: r.kind, final: !!r.final || ok.has([r.ref, norm(r.truck), r.price].join('|')),
     party_name: !r.party || seeAll || SC.seeCode('parties', r.party, u) ? (r.party_name || r.party || '') : 'عميل آخر', currency: r.currency || M.BASE_CUR }));
-  // المقترح: نفس العربية ونفس العملة. الباقي (عربيات تانية أو عملات تانية) بيظهر في كل الأسعار
+  //   المقترح: نفس المركبة ونفس العملة. والباقي (مركبات أخرى أو عملات أخرى) يظهر في كل الأسعار
   const hit = (r) => nk && norm(r.truck) === nk && r.currency === cur && r.basis === bs;   // نفس العربية والعملة وطريقة الحساب (للنقلة / للطن)
   const same = out.filter(hit), other = out.filter(r => !hit(r));
   let supplier = null;
@@ -160,13 +160,13 @@ function clean(b, bad) {
     return { from, to, truck, size, currency, price: price == null ? null : r2(price), note, dry, intl_margin_usd: im, sug: Number.isFinite(+l.sug) && +l.sug > 0 ? +l.sug : null, src: ['log', 'calc', 'manual'].includes(l.src) ? l.src : null };
   });
   const terms = (Array.isArray(b.terms) ? b.terms : []).map(t => cleanTxt(t, 400)).filter(Boolean).slice(0, 20);
-  // تفاصيل الشحنة والعطلة (اختيارية): نفس اللي كان في نموذج الطلب القديم
+  //   تفاصيل الشحنة والعطلة (اختيارية): نفس ما كان في نموذج الطلب القديم
   const I = b.info && typeof b.info === 'object' ? b.info : {}; const numIn = (v, l, min, max) => { if (v === '' || v == null) return null; const n = +v; if (!Number.isFinite(n) || n < min || n > max) throw bad(`${l}: أدخل رقماً من ${min} إلى ${max}`); return n; };
   const chans = M.FIXED.contact_types || []; const channel = cleanTxt(I.channel, 40) || null; if (channel && !chans.includes(channel)) throw bad('وسيلة الإرسال غير موجودة في القائمة');
   const info = { cargo: cleanTxt(I.cargo, 80) || null, tons: cleanTxt(I.tons, 20) || null, basis: BASES.includes(I.basis) ? I.basis : BASES[0],
     det_load: numIn(I.det_load, 'أيام السماح في التحميل', 0, 30), det_unload: numIn(I.det_unload, 'أيام السماح في التعتيق', 0, 30), det_rate: numIn(I.det_rate, 'سعر يوم العطلة', 0, 1e7), channel, notes: cleanTxt(I.notes, 1000) || null,
     dem_exception: cleanTxt(I.dem_exception, 300) || null, dem_amount: numIn(I.dem_amount, 'مبلغ استثناء العطلة', 0, 1e7) };   // 2026-12-07 (قواعد محمد): استثناء العطلة المكتوب على العرض
-  // 2026-12-07 (قواعد محمد): بند العطلة بيتحط أول شروط العرض — الافتراضي من جدول التسعير، ولو في استثناء على العرض بيطغى عليه
+  // 2026-12-07 (قواعد محمد): بند العطلة يُوضع أول شروط العرض — الافتراضي من جدول التسعير، ولو فيه استثناء على العرض يطغى عليه
   try { const PRc = require('./pricing'); const base = PRc.get();
     const line = info.dem_amount != null ? PRc.demurrageTerms(base, { exception_text: info.dem_exception || '', exception_amount: info.dem_amount }) : PRc.demurrageDefaultsText(base);
     for (let i = terms.length - 1; i >= 0; i--) if (/^العطلة/.test(terms[i])) terms.splice(i, 1);
@@ -176,7 +176,7 @@ function clean(b, bad) {
 }
 // ---------- بوابة القاع (قوائم الأسعار) ----------
 // resolve → quotePrice → assertPriceAllowed على كل خط قبل ما العرض يطلع للعميل.
-// أي سعر تحت القاع = مرفوض. لو مفيش قائمة بتغطي الخط، أو العملة/طريقة الحساب مختلفة، الخط بيطلع بتحذير مسجّل.
+// أي سعر تحت القاع = مرفوض. لو لا قائمة تغطي الخط، أو العملة/طريقة الحساب مختلفة، يخرج الخط بتحذير مسجّل.
 const UNIT_BASIS = { trip: 'للنقلة', ton: 'للطن', pallet: 'للبالتة' };
 function gateCheck(q) {
   const bs = basisOf(q);
@@ -200,22 +200,22 @@ function gateCheck(q) {
     try { Q = PLL.quotePrice({ to_place: l.to, origin: l.from, price: l.price, client_id: q.client, currency: cur, dry: l.dry, intl_margin_usd: l.intl_margin_usd, size: l.size || null, basis: bs }); }
     catch (e) { warnings.push({ line: n, code: 'GATE_ERROR', reason: String((e && e.message) || e) }); return; }
     if (Q.skipped) { warnings.push({ line: n, code: 'GATE_OFF', reason: 'طبقة البيع مقفولة' }); return; }
-    if (!Q.matched) { warnings.push({ line: n, code: 'NO_FLOOR', reason: 'مفيش قائمة أسعار بتغطي الخط ده — مفيش قاع للمقارنة' }); return; }
+    if (!Q.matched) { warnings.push({ line: n, code: 'NO_FLOOR', reason: 'لا قائمة أسعار تغطي هذا الخط — لا قاع للمقارنة' }); return; }
     if (Q.code === 'BASIS_MISMATCH') {   // قاعدة الوحدة: القايمة بوحدة والسطر بوحدة تانية — ممنوع أي مقارنة أو رقم
       blocks.push({ line: n, code: 'BASIS_MISMATCH', list: Q.list, unit: Q.unit, list_basis: Q.list_basis || null, basis: Q.basis || bs, price: l.price,
-        message: Q.reason || ('القايمة ' + Q.list + ' ' + (Q.list_basis || '') + ' والسطر ' + bs + ' — مفيش مقارنة بين وحدتين مختلفتين') }); return;
+        message: Q.reason || ('القايمة ' + Q.list + ' ' + (Q.list_basis || '') + ' والسطر ' + bs + ' — لا مقارنة بين وحدتين مختلفتين') }); return;
     }
     if (Q.code === 'NEEDS_LIST' || Q.code === 'NEEDS_ORIGIN' || Q.code === 'NO_TYPE') {
       warnings.push({ line: n, code: Q.code, reason: Q.reason || '', lists: Q.lists || null, origins: Q.origins || null }); return;
     }
-    // قرار Main 2026-12-10: عرض بدون مقاس = مرفوض (بلوك) مش تحذير — عشان 12م ميتسعّرش بسعر 2م
+    //     قرار Main 2026-12-10: عرض بدون مقاس = مرفوض (بلوك) لا تحذير — حتى لا يُسعَّر 12م بسعر 2م
     if (Q.code === 'NEEDS_SIZE' || Q.code === 'SIZE_UNKNOWN') {
       blocks.push({ line: n, code: Q.code, list: Q.list || null, sizes: Q.sizes || null, price: l.price,
         message: Q.reason || 'حدّد المقاس الأول' }); return;
     }
     const want = UNIT_BASIS[Q.unit] || null;
     if (want && want !== bs) { blocks.push({ line: n, code: 'BASIS_MISMATCH', list: Q.list, unit: Q.unit, basis: bs, price: l.price, message: 'القائمة ' + Q.list + ' ' + want + ' والعرض ' + bs + ' — اختار قائمة/وحدة مطابقة، أو ابعت العرض لمراجعة يدوية' }); return; }
-    if (cur !== curOf(Q.currency)) { warnings.push({ line: n, code: 'CURRENCY_MISMATCH', list: Q.list, currency: curOf(Q.currency), reason: 'القائمة ' + Q.list + ' بـ' + curOf(Q.currency) + ' والخط بـ' + cur + ' — مفيش مقارنة' }); return; }
+    if (cur !== curOf(Q.currency)) { warnings.push({ line: n, code: 'CURRENCY_MISMATCH', list: Q.list, currency: curOf(Q.currency), reason: 'القائمة ' + Q.list + ' بـ' + curOf(Q.currency) + ' والخط بـ' + cur + ' — لا مقارنة' }); return; }
     const A = PLL.assertPriceAllowed(l.price, Q);
     // بند 492 (١٨ ديسمبر ٢٠٢٦): سقف الخصم — الخصم بيتقاس عن سعر القايمة (quoted_price)، والسقف إعداد من الشاشة.
     // مفيش رقم مدفون في الكود: pct وegp بصفر = السقف مش مفعّل لحد ما محمد يحدد الرقم.
@@ -295,7 +295,7 @@ async function route(ctx) {
   const r = one(p[1]); const act = p[2] || '';
   if (act === 'archive') {   // الأرشفة: العرض بيختفي من القايمة ويرجع بالاسترجاع. حالته ما بتتغيرش
     if (!canArchive(u)) throw forbid('الأرشفة لمدير النظام والمديرين بس');
-    if (r.status === ST.draft) throw bad('المسودة بتتمسح، مش بتتأرشف');
+    if (r.status === ST.draft) throw bad('المسودة تُمسح، لا تُؤرشف');
     const on = b.on !== false; if (on === !!r.archived_at) return send(res, 200, { ok: true }), true;
     D.db.prepare('UPDATE sales_quotes SET archived_at=?, archived_by=?, updated_at=? WHERE code=?').run(on ? D.now() : null, on ? who(u) : null, D.now(), r.code);
     D.audit(u.username, on ? 'archive' : 'unarchive', 'sales_quotes', r.code, { no: r.no }); D.bump(); return send(res, 200, { ok: true }), true;
@@ -308,7 +308,7 @@ async function route(ctx) {
     const q = parse(r); readyToIssue(q, bad);
     const g = gateCheck(q);
     const mis = g.blocks.filter(x => x.code === 'BASIS_MISMATCH');
-    if (!mis.length) throw bad('مفيش خط محتاج مراجعة — كل الخطوط ليها قائمة بنفس الوحدة. جرّب الإصدار.');
+    if (!mis.length) throw bad('لا خط يحتاج مراجعة — كل الخطوط لها قائمة بنفس الوحدة. جرّب الإصدار.');
     const reason = cleanTxt(b.reason, 400) || null;
     const info = q.info || {};
     info.review = { at: D.now(), by: who(u), reason, lines: mis.map(x => ({ line: x.line, list: x.list, unit: x.unit, basis: x.basis, price: x.price })) };
@@ -316,7 +316,7 @@ async function route(ctx) {
       D.db.prepare('UPDATE sales_quotes SET status=?, info=?, updated_at=? WHERE code=?').run(ST.review, JSON.stringify(info), D.now(), r.code);
       D.audit(u.username, 'review_request', 'sales_quotes', r.code, { lines: mis.length, reason: reason || undefined });
     });
-    try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title: 'عرض سعر محتاج مراجعة يدوية', body: (q.client_name || '') + ': ' + mis.length + ' خط مفيش له قائمة بنفس الوحدة.' + (reason ? ' ' + reason : ''), url: '/staff/#/squotes/' + encodeURIComponent(r.code), tag: 'sqrev-' + r.code })); } catch (e) {}
+    try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.staff([...M.MANAGERS]), { title: 'عرض سعر محتاج مراجعة يدوية', body: (q.client_name || '') + ': ' + mis.length + ' خط لا قائمة له بنفس الوحدة.' + (reason ? ' ' + reason : ''), url: '/staff/#/squotes/' + encodeURIComponent(r.code), tag: 'sqrev-' + r.code })); } catch (e) {}
     D.bump(); return send(res, 200, { ok: true, status: ST.review, lines: mis.length }), true;
   }
   if (act === '') {
@@ -340,7 +340,7 @@ async function route(ctx) {
     D.tx(() => {
       D.db.prepare('UPDATE sales_quotes SET status=?, no=?, issued_at=?, issued_by=?, updated_at=? WHERE code=?').run(ST.sent, no, now, who(u), now, r.code);
       for (const l of q.lines) logLine(l, { party: q.client, party_name: q.client_name, ref: no, at: now, by: who(u), kind: KIND, final: 0, basis: basisOf(q), cargo: q.info.cargo });
-      // الفرصة اللي لسه في أول مراحلها بتتنقل لـ (تم إرسال العرض)، زي نموذج الطلب القديم
+      //       الفرصة التي لا تزال في أول مراحلها تنتقل إلى (تم إرسال العرض)، مثل نموذج الطلب القديم
       const ld = q.lead && D.getRow('leads', q.lead); const stages = D.getSettings().lists.lead_stages || M.FIXED.lead_stages || []; const sent = 'تم إرسال العرض';
       if (ld && stages.includes(sent) && stages.indexOf(ld.stage) > -1 && stages.indexOf(ld.stage) < stages.indexOf(sent)) D.update('leads', ld.code, { stage: sent }, u.username);
     });
@@ -366,7 +366,7 @@ async function route(ctx) {
     D.db.prepare('UPDATE sales_quotes SET lead=?, info=? WHERE code=?').run(q.lead || null, JSON.stringify(q.info || {}), code);
     D.audit(u.username, 'copy', 'sales_quotes', code, { from: r.code }); D.bump(); return send(res, 200, { code }), true;
   }
-  if (act === 'reopen') {   // الأدمن بس: يرجّع العرض الصادر مسودة عشان يتعدّل. سجل الأسعار إضافة بس، فأسعاره القديمة بتفضل تاريخ والجديدة بتتسجل كأحدث سعر لما يطلع تاني بنفس رقمه
+  if (act === 'reopen') {   // الأدمن فقط: يرجّع العرض الصادر مسودة حتى يُعدّل. سجل الأسعار إضافة فقط، فأسعاره القديمة تبقى تاريخًا والجديدة تُسجل كأحدث سعر لما يخرج ثانيًا بنفس رقمه
     if (u.role !== 'admin') throw forbid('تعديل عرض صادر متاح لمدير النظام فقط');
     if (r.status === ST.draft) throw bad('العرض مسودة بالفعل');
     if (r.status === ST.review) { D.db.prepare('UPDATE sales_quotes SET status=?, updated_at=? WHERE code=?').run(ST.draft, D.now(), r.code); D.audit(u.username, 'review_back_to_draft', 'sales_quotes', r.code, {}); D.bump(); return send(res, 200, { ok: true }), true; }
@@ -387,18 +387,18 @@ async function route(ctx) {
   throw nf();
 }
 // ---------- التحويل للعمليات ----------
-// العرض المقبول بيتحوّل لطلب (RQ) لكل خط، بحالة «تم الاتفاق». كل طلب بيعدّي على نفس التحقق والاعتماد بتاع الطلب العادي (createOffer من server.js)،
-// والكل في معاملة واحدة: لو خط واحد اترفض، مفيش ولا طلب بيتعمل والعرض بيفضل «مقبول». العملية نفسها بتتفتح بعدين من الطلب (للتشغيل والإدارة)
+// العرض المقبول يتحول لطلب (RQ) لكل خط، بحالة «تم الاتفاق». كل طلب يعدي على نفس التحقق والاعتماد الخاص بالطلب العادي (createOffer من server.js)،
+// والكل في معاملة واحدة: لو خط واحد رُفض، لا طلب واحد يُعمل والعرض يبقى «مقبول». العملية نفسها تُفتح بعد ذلك من الطلب (للتشغيل والإدارة)
 const canConvert = (u) => require('./scope').canApprove(u, 'offers', null);
 function convert(ctx, u, r, b) {
   const { res, send, bad, forbid } = ctx;
   if (!canConvert(u)) throw forbid('التحويل للعمليات للإدارة ومدير المبيعات (بيعتمد الطلبات)');
-  if (typeof ctx.createOffer !== 'function') throw bad('التحويل للعمليات مش متاح في النسخة دي');
+  if (typeof ctx.createOffer !== 'function') throw bad('التحويل للعمليات غير متاح في هذه النسخة');
   if (r.archived_at) throw bad('العرض مؤرشف. استرجعه الأول.');
-  if (r.status === ST.conv) throw bad('العرض اتحوّل للعمليات قبل كده: ' + offersOf(r).map(x => x.offer).join('، '));
+  if (r.status === ST.conv) throw bad('العرض حُوّل للعمليات من قبل: ' + offersOf(r).map(x => x.offer).join('، '));
   if (r.status !== ST.won) throw bad('التحويل للعمليات للعرض المقبول بس');
   const q = parse(r); const ld = q.lead ? D.getRow('leads', q.lead) : null; const client = q.client || (ld && ld.client) || null;
-  if (!client) throw bad('العرض لسه على عميل محتمل. حوّله لعميل الأول، واربط العرض بيه.');
+  if (!client) throw bad('العرض لا يزال على عميل محتمل. حوّله إلى عميل أولًا، واربط العرض به.');
   const per = basisOf(q) === 'للطن', tons = +q.info.tons > 0 ? +q.info.tons : null; if (per && !tons) throw bad('العرض بالطن: اكتب الحمولة بالطن في تفاصيل الشحنة قبل التحويل.');
   const det = q.info.det_load != null || q.info.det_unload != null || q.info.det_rate != null; const now = D.now(); const made = [];
   D.tx(() => {

@@ -27,7 +27,7 @@ g() { git -C "$LIVE" "$@"; }
 # 2026-12-15: قفل نشر مشترك — نشرين متزامنين على نفس الشجرة وقّعوا اللايف مرة. مفيش انتظار: اللي يلاقي القفل مشغول يخرج فورًا.
 mkdir -p "$HOME/work"
 exec 9>"$HOME/work/deploy.lock"
-if ! flock -n 9; then log "DEPLOY_BUSY — نشر تاني شغال على نفس المجلد، مفيش انتظار"; echo "⚠ DEPLOY_BUSY" >&2; exit 4; fi
+if ! flock -n 9; then log "DEPLOY_BUSY — نشر آخر يعمل على نفس المجلد، لا انتظار"; echo "⚠ DEPLOY_BUSY" >&2; exit 4; fi
 
 g fetch -q --prune bk "+refs/heads/$BRANCH:refs/remotes/bk/$BRANCH" || { log "GIT_FETCH_FAILED"; exit 1; }   # 2026-12-15: refspec صريح + prune — ref متقفل مايخليش النشر ينشر كوميت قديم
 SELF=$(cd "$(dirname "$0")" && pwd)
@@ -43,7 +43,7 @@ log "START live=$LIVE target=$SHORT prev=${PREV:-none}"
 # 2026-12-15 (قرار محمد): الشجرة الحية مطابقة للكوميت المطلوب = مفيش restart
 if g diff --quiet "$TARGET" -- . 2>/dev/null; then
   echo "$TARGET" > "$HB/.deployed_sha"
-  log "ALREADY_DEPLOYED $SHORT — الشجرة الحية مطابقة، مفيش restart"
+  log "ALREADY_DEPLOYED $SHORT — الشجرة الحية مطابقة، لا restart"
   exit 3
 fi
 # 2026-12-15 (قرار محمد): النشر دفعات — مش أكتر من مرة كل ٣٠ دقيقة، إلا عطل لايف بـ--force + سبب
@@ -54,7 +54,7 @@ if [ -n "$LASTOK" ] && [ -z "$FORCED" ]; then
   LAST_E=$(date -u -d "$LASTOK" +%s 2>/dev/null || echo 0)
   GAP=$(( $(date -u +%s) - LAST_E ))
   if [ "$GAP" -lt "$MIN_GAP" ]; then
-    log "DEPLOY_TOO_SOON last=$LASTOK gap=${GAP}s min=${MIN_GAP}s — لو ده عطل لايف: deploy.sh --force \"السبب\""
+    log "DEPLOY_TOO_SOON last=$LASTOK gap=${GAP}s min=${MIN_GAP}s — إن كان هذا عطلًا لايف: deploy.sh --force "السبب""
     echo "⚠ DEPLOY_TOO_SOON gap=${GAP}s" >&2; exit 5
   fi
 elif [ -n "$FORCED" ]; then
@@ -76,13 +76,13 @@ for f in $FILES; do
     if ! $NODE --check "$CHK/$f" > "$CHK/err.txt" 2>&1; then log "SYNTAX_FAIL $f: $(head -2 "$CHK/err.txt" | tr '\n' ' ')"; FAIL=1; fi;;
   esac
 done
-[ "$FAIL" = 0 ] || { log "ABORT_SYNTAX — مفيش لمس للمجلد الشغال، مفيش restart"; rm -rf "$CHK"; exit 1; }
+[ "$FAIL" = 0 ] || { log "ABORT_SYNTAX — لا لمس للمجلد الشغال، لا restart"; rm -rf "$CHK"; exit 1; }
 rm -rf "$CHK"; log "SYNTAX_OK"
 
 # 2026-12-14: بوابة require — أي require('./x') في الملفات اللي هتنشر (وserver.js) لازم يكون موجود في نفس الكوميت.
 REQFILES="server.js $(echo $FILES | tr '\n' ' ' | tr ' ' '\n' | grep -E '\.js$' | tr '\n' ' ')"
 if ! $NODE "$HOME/private-backups-diziel/tools/require-gate.js" "$LIVE" "$TARGET" $REQFILES; then
-  log "ABORT_REQUIRE_MISSING — مفيش لمس للمجلد الشغال، مفيش restart"; exit 1
+  log "ABORT_REQUIRE_MISSING — لا لمس للمجلد الشغال، لا restart"; exit 1
 fi
 log "REQUIRE_OK"
 # 2026-12-15: فحص ما-قبل-النشر على السطور الجديدة بس (قرار محمد). التعريف في ~/work/preflight.sh، والسطور من diff الكوميت.
@@ -91,12 +91,12 @@ if [ -x "$HOME/private-backups-diziel/tools/preflight-newlines.sh" ]; then
   if [ "$PF_RC" -ne 0 ]; then
     log "PREFLIGHT_FAIL $SHORT — كومنت في آخر سطر كود في سطور جديدة من الكوميت $TARGET:"
     printf "%s\n" "$PF_OUT" | while IFS= read -r l; do [ -n "$l" ] && log "  $l"; done
-    log "ABORT_PREFLIGHT — مفيش لمس للمجلد الشغال، مفيش restart"
+    log "ABORT_PREFLIGHT — لا لمس للمجلد الشغال، لا restart"
     exit 1
   fi
   log "PREFLIGHT_OK"
 else
-  log "PREFLIGHT_SKIPPED — $HOME/private-backups-diziel/tools/preflight-newlines.sh مش موجود"
+  log "PREFLIGHT_SKIPPED — $HOME/private-backups-diziel/tools/preflight-newlines.sh غير موجود"
 fi
 
 # 2026-12-15 (قرار محمد): وقف العامل قبل الـcheckout — مفيش طلب يتخدم على شجرة نص-مكتوبة (15 MODULE_NOT_FOUND)
@@ -230,7 +230,7 @@ else
 g fetch -q bk main >/dev/null 2>&1 || true
 MAIN_SHA=$(g rev-parse "refs/remotes/bk/main" 2>/dev/null || echo "")
 if [ -z "$MAIN_SHA" ]; then
-  log "MAIN_MISSING ⚠ مفيش bk/main — الريبو مش مرآة لللايف"; echo "⚠ MAIN_MISSING" >&2
+  log "MAIN_MISSING ⚠ لا bk/main — الريبو ليس مرآة لللايف"; echo "⚠ MAIN_MISSING" >&2
 elif [ "$MAIN_SHA" = "$TARGET" ]; then
   log "MAIN_IN_SYNC $SHORT"
 elif g merge-base --is-ancestor "$MAIN_SHA" "$TARGET" 2>/dev/null; then
@@ -247,7 +247,7 @@ elif g merge-base --is-ancestor "$MAIN_SHA" "$TARGET" 2>/dev/null; then
     fi
   fi
 else
-  log "MAIN_BEHIND ⚠ main=${MAIN_SHA:0:7} target=$SHORT — main فيه كوميتات مش في فرع النشر (تعارض). مفيش push."
+  log "MAIN_BEHIND ⚠ main=${MAIN_SHA:0:7} target=$SHORT — main فيه كوميتات ليست في فرع النشر (تعارض). لا push."
   echo "⚠ MAIN_BEHIND: main=${MAIN_SHA:0:7} target=$SHORT — تعارض، محتاج قرار" >&2
 fi
 fi

@@ -1,9 +1,9 @@
 'use strict';
 // قناة تحصيل: تحويل بنكي / إنستاباي / فودافون كاش.
 //   التصميم كامل ومقفول عن العملاء بالفلاج (pay_transfer_enabled) لحد ما محمد يفتحه.
-//   العميل بيحوّل، بيبعت رقم العملية + صورة الإيصال، والطلب يقف «مستني تأكيد التحويل» — مش مدفوع.
-//   الحسابات بس هي اللي تأكد أو ترفض: مطابقة المبلغ إجبارية قبل التأكيد، والرفض بسبة مكتوبة،
-//   وكل قرار باسم صاحبه ووقته في audit. مفيش أي تأكيد تلقائي.
+//   العميل يحوّل، يرسل رقم العملية + صورة الإيصال، والطلب يقف «مستني تأكيد التحويل» — غير مدفوع.
+//   الحسابات فقط هي التي تؤكد أو ترفض: مطابقة المبلغ إجبارية قبل التأكيد، والرفض بسبب مكتوب،
+//   وكل قرار باسم صاحبه ووقته في audit. لا أي تأكيد تلقائي.
 const D = require('./db');
 const EX = require('./extras');
 const K = require('./compute');
@@ -100,7 +100,7 @@ function setEnabled(u, on) {
   return enabled();
 }
 
-// ---------- حسابات الشركة اللي تظهر للعميل ----------
+// ---------- حسابات الشركة التي تظهر للعميل ----------
 const ACC_COLS = 'id,channel,holder,bank,account_no,iban,address,note,active,updated_by,updated_at';
 function accounts(includeOff) {
   up();
@@ -158,25 +158,25 @@ function create(u, partyCode, b, bad, forbid, nf) {
   if (!enabled()) throw forbid('قناة التحويل مقفولة حاليًا');
   const info = opInfo(b.operation);
   if (!info) throw nf('الطلب غير موجود');
-  if (String(info.client) !== String(partyCode)) throw forbid('الطلب ده مش على حسابك');
+  if (String(info.client) !== String(partyCode)) throw forbid('هذا الطلب ليس على حسابك');
   const channel = String(b.channel || '').trim();
   if (!channels().includes(channel)) throw bad('اختار طريقة الدفع');
   const amount = r2(num(b.amount));
-  if (!(amount > 0)) throw bad('اكتب المبلغ اللي حوّلته');
-  if (!(info.due > 0)) throw bad('الطلب ده محصّل بالكامل — مفيش مبلغ مستحق عليه');
+  if (!(amount > 0)) throw bad('اكتب المبلغ الذي حوّلته');
+  if (!(info.due > 0)) throw bad('هذا الطلب محصّل بالكامل — لا مبلغ مستحق عليه');
   const refNo = String(b.ref_no || '').trim().slice(0, 60);
   if (refNo.length < 3) throw bad('اكتب رقم عملية التحويل من البنك أو المحفظة');
   const pend = D.db.prepare('SELECT id FROM client_transfers WHERE operation=? AND status=?').get(info.operation, PENDING);
-  if (pend) throw bad('فيه تحويل على الطلب ده مستني التأكيد بالفعل. استنى الحسابات ترد.');
+  if (pend) throw bad('هناك تحويل على هذا الطلب في انتظار التأكيد بالفعل. انتظر رد الحسابات.');
   const file = EX.storeUpload(b.file_name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
   const ref = nextRef(info.operation);
   const note = String(b.note || '').trim().slice(0, 200);
   const now = D.now();
   let id = 0, picked = null;
   D.tx(() => {
-    // الرقم بيتختار جوه نفس المعاملة، وعداداته بتتحدث معاه — مفيش رقم بيتحسب مرتين
+    //     الرقم يُختار داخل نفس المعاملة، وعداداته تتحدث معه — لا رقم يُحسب مرتين
     picked = pick(channel, amount);
-    if (!picked) { const e = new Error('مفيش رقم تحصيل متاح لـ' + channel + ' دلوقتي (الحدود اليومية أو الشهرية اتستخدمت). كلّم الحسابات.'); e.status = 400; throw e; }
+    if (!picked) { const e = new Error('لا رقم تحصيل متاح لـ' + channel + ' الآن (استُخدمت الحدود اليومية أو الشهرية). تواصل مع الحسابات.'); e.status = 400; throw e; }
     const r = D.db.prepare(`INSERT INTO client_transfers(operation,party,amount,cur,channel,ref_no,transfer_ref,status,note,receipt_name,receipt_mime,receipt_size,receipt_stored,pay_number_id,pay_number,created_by,created_at)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(info.operation, partyCode, amount, 'EGP', channel, refNo, ref, PENDING, note || null, file.name, file.mime, file.size, file.stored, picked.id, picked.address || picked.account_no || picked.iban || '', u.username, now);
     id = Number(r.lastInsertRowid);
@@ -212,7 +212,7 @@ function get(id) { up(); return D.db.prepare('SELECT * FROM client_transfers WHE
 function receipt(res, id, url, nf) {
   up();
   const r = get(id);
-  if (!r || !r.receipt_stored) throw nf('مفيش إيصال على التحويل ده');
+  if (!r || !r.receipt_stored) throw nf('لا إيصال على هذا التحويل');
   return EX.sendStored(res, url, r.receipt_stored, r.receipt_name || 'receipt', nf);
 }
 
@@ -220,11 +220,11 @@ function confirm(u, id, b, bad, nf, forbid) {
   up();
   const r = get(id);
   if (!r) throw nf('التحويل غير موجود');
-  if (r.status !== PENDING) throw bad('التحويل ده اتقرر فيه خلاص (' + r.status + ')');
+  if (r.status !== PENDING) throw bad('هذا التحويل تم البت فيه بالفعل (' + r.status + ')');
   const info = opInfo(r.operation);
   if (!info) throw nf('الطلب غير موجود');
   const diff = r2(r.amount - info.due);
-  if (Math.abs(diff) > EPS) throw bad('المبلغ مش مطابق للمستحق على الطلب: المستحق ' + info.due + ' ج.م والمبلغ اللي اتحوّل ' + r.amount + ' ج.م (الفرق ' + diff + '). راجع التحويل أو ارفضه بسبب مكتوب.');
+  if (Math.abs(diff) > EPS) throw bad('المبلغ غير مطابق للمستحق على الطلب: المستحق ' + info.due + ' ج.م والمبلغ الذي حُوّل ' + r.amount + ' ج.م (الفرق ' + diff + '). راجع التحويل أو ارفضه بسبب مكتوب.');
   // 2026-12-17 (بند 464 — الخيار ب): تأكيد المالك مطلوب فوق السقف أو على حساب بنكي جديد/متغيّر
   { const gate = require('./ownerconfirm')({ db: D.db, audit: (uu, a, e, id, x) => D.audit(uu, a, e, id, x), roles: require('./moneyroles').APPROVE, settings: () => D.getSettings() || {}, now: () => D.now() });
     const acc = (accounts() || []).find((x) => x.channel === r.channel) || null;
@@ -255,7 +255,7 @@ function reject(u, id, b, bad, nf) {
   up();
   const r = get(id);
   if (!r) throw nf('التحويل غير موجود');
-  if (r.status !== PENDING) throw bad('التحويل ده اتقرر فيه خلاص (' + r.status + ')');
+  if (r.status !== PENDING) throw bad('هذا التحويل تم البت فيه بالفعل (' + r.status + ')');
   const why = String(b.reason || '').trim().slice(0, 300);
   if (why.length < 5) throw bad('اكتب سبب الرفض (5 حروف على الأقل) — بيتسجل باسمك وبيتبعت للعميل');
   const now = D.now();
@@ -287,7 +287,7 @@ function clientPermsOk(u) {
   // القياس على قاعدة برود: الأربعة حسابات العملاء النشطين كلهم accounts=true أو owner — صفر تغيّر في الوصول.
   const p = require('./portal').permsOf(u);
   if (p.accounts === true) return true;
-  // 2026-12-17 (قرار محمد): «owner» كمان لازم يكون صريح — الغياب مش موافقة.
+  //   2026-12-17 (قرار محمد): «owner» أيضًا يجب أن يكون صريحًا — الغياب ليس موافقة.
   // مقيس على برود: كل حسابات العملاء النشطين عندهم accounts:true أو owner:true صريح، فمفيش حساب بيتكسر.
   let raw = {};
   try { raw = JSON.parse(u.perms || '{}') || {}; } catch (e) { raw = {}; }
@@ -310,12 +310,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (method === 'GET' && p[2] === 'info') {
       const info = opInfo(q.get('operation'));
       if (!info) throw nf('الطلب غير موجود');
-      if (String(info.client) !== String(u.party)) throw forbid('الطلب ده مش على حسابك');
+      if (String(info.client) !== String(u.party)) throw forbid('هذا الطلب ليس على حسابك');
       const on = enabled();
       const ch = String(q.get('channel') || '');
       const pv = on && channels().includes(ch) ? pick(ch, info.due) : null;
       // من غير `channel`: كل القنوات المفعّلة. من غيره كانت الشاشة بترجع فاضية
-      // والعميل مش عارف يحوّل على إيه.
+      //       والعميل لا يعرف إلى أين يحوّل.
       const accs = !on ? [] : (ch ? (channels().includes(ch) ? accounts(false).filter((a) => a.channel === ch) : []) : accounts(false));
       return send(res, 200, {
         enabled: on,

@@ -267,7 +267,7 @@ function prefsOf(u) { let p = {}; try { p = JSON.parse(u.prefs || '{}') || {}; }
 const KNOWN_AREAS = ['client', 'supplier', 'driver', 'staff', 'agent'];
 function acctArea(u) {
   if (u.role === PT.ROLE) { const pa = D.getRow('parties', u.party || ''); const k = pa ? PT.kindOf(pa) : 'client';
-    // 2026-12-15 (عطل حقيقي): حساب طرف نوعه «مورد» وليه سجل وكيل كان بيتحسب supplier بس، فكان بياخد 403 على /api/agent/*
+    // 2026-12-15 (عطل حقيقي): حساب طرف نوعه «مورد» وله سجل وكيل كان يُحسب supplier فقط، فكان يأخذ 403 على /api/agent/*
     let isAg = false; try { isAg = !!D.db.prepare('SELECT 1 AS x FROM agents WHERE own_party=? OR code=? OR user_id=? LIMIT 1').get(String(u.party || ''), String(u.party || ''), u.id); } catch (e) { isAg = false; }
     if (isAg) return { home: 'agent', ok: ['agent', 'supplier'] };
     return { home: k !== 'client' ? 'supplier' : 'client', ok: [k !== 'client' ? 'supplier' : 'client'] }; }
@@ -356,7 +356,7 @@ const qtyBoss = (u, o) => SC.canApprove(u, 'operations', o) || SC.moneyBoss(u);
 const TONS_MAX = 200;   // سقف منطقي لحمولة الرحلة الواحدة (طن) — نفس سقف حمولة الشاحنة
 D.db.exec('CREATE TABLE IF NOT EXISTS sys_flags (k TEXT PRIMARY KEY, v TEXT, by_user TEXT, at TEXT, note TEXT)');
 const lockdownRow = () => D.db.prepare("SELECT * FROM sys_flags WHERE k='lockdown'").get();
-const lockdownOn = () => { const r = lockdownRow(); return !!(r && r.v === '1'); };   // PH-14-F16: الإغلاق الطارئ، افتراضيًا مطفي. المالك (admin) بس يشغّله ومش بيتقفل
+const lockdownOn = () => { const r = lockdownRow(); return !!(r && r.v === '1'); };   // PH-14-F16: الإغلاق الطارئ، افتراضيًا مطفي. المالك (admin) فقط يشغّله ولا يُقفل
 const isLockOwner = (u) => { try { return !!u && require('./backupx').isOwner(u); } catch { return false; } };
 // بوابة الدخول السريع للاختبار — مقفولة نهائيًا في برود ومحدودة بمضيف تيست (2026-12-09)
 const FAST_LOGIN = () => process.env.DIZIEL_TEST_FAST_LOGIN === '1'
@@ -405,7 +405,7 @@ function reqPlaces(e, out) {
   if (!b) throw bad('مكان التفريغ مطلوب');
 }
 function prepare(e, input, u, existing, opts = {}) {
-  // 2026-12-11 (قرار محمد): ربط تليجرام بيتعمل من بوت الموردين بكود تحقق على الرقم بس — أي محاولة كتابة من الفورم/الـAPI بترفض وبتتسجل
+  // 2026-12-11 (قرار محمد): ربط تليجرام يُعمل من بوت الموردين بكود تحقق على الرقم فقط — أي محاولة كتابة من الفورم/الـAPI تُرفض وتُسجل
   if (e === 'parties' && input && Object.prototype.hasOwnProperty.call(input, 'telegram_chat_id')) {
     const nv = String(input.telegram_chat_id == null ? '' : input.telegram_chat_id), ov = String((existing && existing.telegram_chat_id) || '');
     if (nv !== ov) { try { D.audit((u && u.username) || 'system', 'party_tg_link_blocked', 'parties', (existing && existing.code) || '', { chat: nv.slice(0, 40) }); } catch (err) {} throw bad('ربط تليجرام يتم من بوت الموردين بكود تحقق على الرقم — وليس من الفورم أو الـAPI.'); }
@@ -501,14 +501,14 @@ function prepare(e, input, u, existing, opts = {}) {
   }
   // 2026-12-10: نقلة بدون طريقة حساب (calc فارغ) = الوحدة غير معروفة. لا تعبئة تلقائية للنولون:
   // كانت بتحط سعر الشاحنة (أو سعر الشاحنة ÷ الوزن) في خانة سعر الوحدة، والعمود المحسوب بيضربه في الكمية فيطلع إجمالي وهمي (OP-2026-904 طلع 523,320 على عرض 17,444).
-  // النولون بيتسجل بس لما الوحدة تبقى معروفة، أو لما المستخدم يكتبه بنفسه — ووقتها الحماية تحت بترفض الإجمالي في خانة الوحدة.
+  // النولون يُسجل فقط لما تصبح الوحدة معروفة، أو لما يكتبه المستخدم بنفسه — ووقتها الحماية تحت ترفض الإجمالي في خانة الوحدة.
   if (e === 'operations' && !existing && !full.calc && ((full.s_rate == null || full.s_rate === '') || (full.c_rate == null || full.c_rate === ''))) { const tk = comp.maps.trk.get(full.truck); const q = tk ? QT.acceptedFor(full.offer, tk.supplier) : null; const of0 = comp.maps.off.get(full.offer); QT.unitGuard(full, of0, q, bad); }
   // بند العطلات: شروطه وسعر يومه (للعميل وللمورد) بتتاخد من العرض وقت فتح النقلة، وتغيير العرض بعدين لا يغيّر النقلات القديمة
   if (e === 'operations' && !existing) { const of0 = comp.maps.off.get(full.offer); if (of0 && K.detHas(of0)) { for (const [k, v] of [['det_on', of0.det_on || M.DET_PLACES[0]], ['det_free_load', of0.det_free_load], ['det_free_unload', of0.det_free_unload], ['det_free_load_s', of0.det_free_load_s], ['det_free_unload_s', of0.det_free_unload_s], ['c_det_rate', of0.det_rate], ['s_det_rate', of0.det_rate_s]]) if ((full[k] == null || full[k] === '') && v != null && v !== '') out[k] = full[k] = v; } }
   if (e === 'offers' || e === 'operations') { for (const k of ['det_free_load', 'det_free_unload', 'det_free_load_s', 'det_free_unload_s']) if (k in out && out[k] != null) { const n = +out[k]; if (!(n >= 0 && n <= 30) || Math.round(n * 2) !== n * 2) throw bad(`${def.fields.find(f => f.k === k).l}: اكتب عدد الأيام (صفر إلى 30، ويُقبل نصف يوم)`); }
     if (e === 'offers' && (nz(full.det_rate) || nz(full.det_rate_s) || nz(full.det_free_load) || nz(full.det_free_unload)) && !full.det_on) { out.det_on = full.det_on = M.DET_PLACES[0]; } }
   // العطلة بالساعات: نوع العربية ما يتمسحش وفيه ساعات، وأي تغيير في النوع أو أماكن العطلة على عطلة معتمدة يرجّعها للاعتماد
-  // نوع العربية بيتاخد من الشاحنة. التعديل اليدوي (أو مسحه) محتاج سبب، وبيتسجل من/إلى/السبب/المستخدم
+  // نوع العربية يُؤخذ من الشاحنة. التعديل اليدوي (أو مسحه) يحتاج سببًا، ويُسجل من/إلى/السبب/المستخدم
   if (e === 'operations' && (!existing || ['c_rate', 'qty_plan', 'calc', 'c_cur', 'offer'].some((k) => k in out && String(out[k] ?? '') !== String(existing[k] ?? '')) || ('c_vat' in out && (out.c_vat || '') !== (existing.c_vat || '')))) QT.priceGuard(full, comp.maps.off.get(full.offer), D.getSettings(), bad);
   if (e === 'operations' && existing && 'det_kind' in out && (out.det_kind || '') !== (existing.det_kind || '')) { const why = String(full.det_kind_reason || '').trim(); if (!why || why === String(existing.det_kind_reason || '').trim()) throw bad('اكتب سبب تعديل نوع العربية يدوي (خانة «سبب تعديل نوع العربية يدوي»)');
     out.det_kind_reason = why.slice(0, 300); const kFrom = existing.det_kind || null, kTo = out.det_kind || null; const prevAfter = after; after = (code) => { if (prevAfter) prevAfter(code); D.audit(u.username, 'det_kind_manual', 'operations', code, { from: kFrom, to: kTo, reason: why.slice(0, 300), truck_type: (comp.maps.trk.get(existing.truck) || {}).type || null }); }; }
@@ -639,7 +639,7 @@ function prepare(e, input, u, existing, opts = {}) {
     if ((priceChanged && nz(full.price)) || (agreedNow && nz(full.price))) { const entry = { price: +full.price, side: 'عرض ديزل', channel, reason: reason || (agreedNow ? 'السعر النهائي المتفق عليه' : (existing ? '' : 'السعر الأول')), final: agreedNow ? 1 : 0 }; const prevAfter = after; after = (code) => { if (prevAfter) prevAfter(code); logPrice(code, entry, u); }; }
   }
   if (e === 'operations') {
-    {   // 2026-12-14: مكان التحميل والتنزيل مطلوبين على النقلة الجديدة، والمسافة بتتحسب من جدول مسافات الطرق
+    {   // 2026-12-14: مكان التحميل والتنزيل مطلوبان على النقلة الجديدة، والمسافة تُحسب من جدول مسافات الطرق
       if (!existing && (!full.from_place_id || !full.to_place_id)) throw bad('مكان التحميل ومكان التنزيل مطلوبان في أي نقلة جديدة — بدونهما لا تُحسب المسافة ولا السعر. النقلات القديمة غير متأثرة.');
       if (full.from_place_id && full.to_place_id && (full.distance_km == null || full.distance_km === '')) {
         const a = full.from_place_id, b = full.to_place_id;
@@ -656,8 +656,8 @@ function prepare(e, input, u, existing, opts = {}) {
     if (!existing && !full.status) out.status = full.status = 'جاري التنفيذ';   // أي عملية جديدة تبدأ من أول مرحلة مهما كان دور من سجّلها
     const act = ['جاري التنفيذ', 'تم التحميل', 'في الطريق']; const isAct = act.includes(full.status);
     const ex = existing ? comp.maps.ops.get(existing.code) : null;   // السجل الحالي بقيمه المحسوبة (المورد، الدفعات، التسوية)
-    if (['defer_reason', 'defer_at'].some(k => k in out)) { out.defer_by = full.defer_by = u.name || u.username; D.audit(u.username, 'op_defer_approve', 'operations', existing ? existing.code : '', { reason: full.defer_reason || '', at: full.defer_at || '' }); }   // الاعتماد الآجل: بيتسجل مين اعتمده وامتى
-    if (['spay_defer_reason', 'spay_defer_at'].some(k => k in out)) { out.spay_defer_by = full.spay_defer_by = u.name || u.username; D.audit(u.username, 'op_spay_defer_approve', 'operations', existing ? existing.code : '', { reason: full.spay_defer_reason || '', at: full.spay_defer_at || '' }); }   // الأجل على تسوية المورد: بيتسجل مين اعتمده وامتى
+    if (['defer_reason', 'defer_at'].some(k => k in out)) { out.defer_by = full.defer_by = u.name || u.username; D.audit(u.username, 'op_defer_approve', 'operations', existing ? existing.code : '', { reason: full.defer_reason || '', at: full.defer_at || '' }); }   // الاعتماد الآجل: يُسجل من اعتمده ومتى
+    if (['spay_defer_reason', 'spay_defer_at'].some(k => k in out)) { out.spay_defer_by = full.spay_defer_by = u.name || u.username; D.audit(u.username, 'op_spay_defer_approve', 'operations', existing ? existing.code : '', { reason: full.spay_defer_reason || '', at: full.spay_defer_at || '' }); }   // الأجل على تسوية المورد: يُسجل من اعتمده ومتى
     if (existing && existing.approval === AP.NO && 'status' in out && out.status !== existing.status) throw bad('العملية مرفوضة من الإدارة ولا تتحرك');
     if (isAct && comp.R.operations.some(o => o.truck === full.truck && act.includes(o.status) && (!existing || o.code !== existing.code))) throw bad(`الشاحنة ${full.truck} في عملية جارية أخرى`);
     const t = comp.maps.trk.get(full.truck), d = comp.maps.drv.get(full.driver);
@@ -686,7 +686,7 @@ function prepare(e, input, u, existing, opts = {}) {
     // بس أو مدير النظام بسبب مكتوب هم اللي يقدروا يأكّدوا التسليم (سطر 683). (ب) قفل أمر الشغل (العملية)
     // نفسه بعد القفل المالي — السطر التالي: الأسعار والكميات والتواريخ وطريقة الحساب (LOCKED_FIELDS) ما
     // تتعدّلش إلا لمدير النظام بسبب مكتوب (٥ أحرف على الأقل) بيتسجل في التدقيق (op_locked_edit).
-    // PH-07-F14: بعد القفل المالي الأسعار والكميات ما تتعدّلش، إلا لمدير النظام بسبب مكتوب (5 أحرف على الأقل) بيتسجل في التدقيق
+    // PH-07-F14: بعد القفل المالي الأسعار والكميات لا تتعدل، إلا لمدير النظام بسبب مكتوب (5 أحرف على الأقل) يُسجل في التدقيق
     if (existing && existing.status === 'مقفلة مالياً') {
       const LOCKED_FIELDS = ['c_rate', 'c_overnight', 'c_det_rate', 'c_det', 'c_road', 'c_vat_amt', 'c_office', 'c_short', 'ins_price', 'ins_cost', 'commission', 's_rate', 's_overnight', 's_det_rate', 's_det', 's_road', 's_tip', 's_office', 's_short', 'other_costs', 'tons', 'qty_plan', 'start_date', 'delivery_date', 'calc', 'c_vat', 'c_calc', 's_calc', 'capital'];   // PH-07-F14: التواريخ والكمية المتفق عليها وطريقة الحساب والضريبة بقت مقفولة مع الأسعار بعد القفل المالي
       const chg = LOCKED_FIELDS.filter(f => f in out && String(out[f] ?? '') !== String(existing[f] ?? '') && !(out[f] !== null && existing[f] !== null && out[f] !== '' && existing[f] !== '' && +out[f] === +existing[f]));
@@ -710,7 +710,7 @@ function prepare(e, input, u, existing, opts = {}) {
       if (existing && to === 'تم التحميل') { const _lp = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='operations' AND ref_code=? AND kind='صور التحميل'").get(existing.code).c; if (!_lp) throw bad('لا تحميل بدون صورة: ارفع صورة الشحنة أثناء التحميل (نوع المرفق «صور التحميل») ثم سجّل المرحلة.'); }   // 2026-12-13 (محمد)
       if (existing && to === 'تم التسليم' && r !== 'accountant' && !(r === 'admin' && String(input.deliver_override || '').trim().length >= 5)) throw forbid(r === 'admin' ? 'تأكيد التسليم من مدير النظام محتاج سبب مكتوب (5 أحرف على الأقل) في (deliver_override)' : 'تأكيد التسليم يتم من السائق في تطبيقه أو من الحسابات');   // PH-07-F19: السوبر أدمن يتخطى بسبب مكتوب ومسجّل
       if (existing && to === 'تم التسليم' && r === 'admin') { const prevA = after; const why0 = String(input.deliver_override).trim(); after = (code) => { if (prevA) prevA(code); D.audit(u.username, 'op_admin_deliver', 'operations', existing.code, { from: existing.status, reason: why0.slice(0, 300) }); }; }
-      if (existing && to === 'تم التسليم') {   // PH-07-F11: التسليم من الحسابات بإثبات تسليم وكمية فعلية، أو بسبب تجاوز مكتوب (5 أحرف على الأقل) بيتسجل في التدقيق
+      if (existing && to === 'تم التسليم') {   // PH-07-F11: التسليم من الحسابات بإثبات تسليم وكمية فعلية، أو بسبب تجاوز مكتوب (5 أحرف على الأقل) يُسجل في التدقيق
         const dm = []; if (!(ex && ex._pod > 0)) dm.push('إثبات تسليم مرفوع (POD)'); if (K.calcBasis(full) && ex && ex.qty_status === M.QTY_NONE && !('tons' in out && out.tons > 0)) dm.push('الكمية الفعلية المسلّمة');
         if (dm.length) { const why = String(input.deliver_override || '').trim();
           if (!FIN_CLOSE_SUPER.includes(r)) throw forbid('لا يمكن تأكيد التسليم قبل: ' + dm.join(' + ') + '. تجاوز هذا الشرط للسوبر أدمن فقط.');   // p76 (قرار محمد 2026-12-04): تخطي توثيق التسليم للسوبر أدمن فقط
@@ -934,7 +934,7 @@ function prepare(e, input, u, existing, opts = {}) {
       out.doc_no = dv;
     }
   }
-  // CH-038 (EX-000052): ميعاد الصرف ما بيتحركش بالسكوت. أي تغيير على عرض موجود محتاج سبب مكتوب
+  //   CH-038 (EX-000052): موعد الصرف لا يتحرك بالسكوت. أي تغيير على عرض موجود يحتاج سببًا مكتوبًا
   // في «pay_due_reason» ويُسجل في التدقيق (من / إلى / السبب / مين). ليس منع تأجيل — بل منع التأجيل الصامت.
   if (e === 'offers' && existing && 'pay_due_date' in out) {
     const _from = String(existing.pay_due_date || '').slice(0, 10), _to = String(out.pay_due_date || '').slice(0, 10);
@@ -980,7 +980,7 @@ function dashboardFor(u, url) {
 }
 
 // ---- شروط القفل المالي (PH-07-F10): حارس واحد لكل الأدوار، والتجاوز لصلاحية عليا بسبب مكتوب ومسجل في التدقيق ----
-const FIN_CLOSE_ROLES = ['accountant', 'admin', 'executive'];   // مين يحق له محاولة القفل المالي (الحارس على الشروط بيشتغل معاهم كلهم)
+const FIN_CLOSE_ROLES = ['accountant', 'admin', 'executive'];   // من يحق له محاولة القفل المالي (الحارس على الشروط يعمل معهم كلهم)
 const FIN_CLOSE_SUPER = ['admin'];                              // مين يحق له تجاوز الشروط بسبب مكتوب — بانتظار تأكيد المالك (admin / executive)
 const POD = require('./podpolicy');   // سياسة إثبات التسليم (قرار محمد 2026-12-10)
 // bol-auto (قرار محمد ١٠ ديسمبر ٢٠٢٦): البوليصة بتتولد تلقائي من بيانات النقلة لما تتحرك
@@ -1235,7 +1235,7 @@ async function apiInner(req, res, url) {
   if (p[0] === 'pay-sched' && method === 'GET') {   // 2026-12-13: نداء عام يرجع نسب السداد الثلاثة فقط (لا إعداد آخر) — والصفحة تقرأ منه
     try { const PS = require('./paysched'); const q = PS.pcts(); res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Cache-Control', 'no-store'); return send(res, 200, { deposit: q[0], after_load: q[1], before_unload: q[2] }); } catch (e) { return send(res, 500, { error: 'pay_sched_unavailable' }); }
   }
-  if (p[0] === 'track-share' && method === 'GET') {   // 2026-12-08: رابط مشاركة تتبع للقراءة فقط (توكن عشوائي، بيتقفل لما الشحنة تخلص)
+  if (p[0] === 'track-share' && method === 'GET') {   // 2026-12-08: رابط مشاركة تتبع للقراءة فقط (توكن عشوائي، يُقفل لما تنتهي الشحنة)
     const uu = getUser(req); if (!uu) throw forbid('سجّل الدخول');
     const codeT = String(url.searchParams.get('op') || '').trim().toUpperCase();
     const K2 = require('./compute'); const SC2 = require('./scope'); const c2 = K2.computeAll();
@@ -1405,7 +1405,7 @@ async function apiInner(req, res, url) {
   if (p[0] === 'apps' && method === 'POST' && (p[1] === 'register' || p[1] === 'file')) {
     const _su = getUser(req);
     if (_su) return require('./apkpage').adminRoute({ req, res, p, u: _su, send, readBody, method });   // رفع/تسجيل APK — أدمن ومالك
-    // من غير جلسة: بيمشي على مفتاح API (X-API-Key) بصلاحية write:builds — 2026-12-15
+    //     من غير جلسة: يعمل على مفتاح API (X-API-Key) بصلاحية write:builds — 2026-12-15
     if (await require('./public-api').route({ req, res, url, p, method, u: null, send, readBody, bad, forbid, nf, HttpErr, ip: clientIp(req) })) return;
   }
   if (p[0] === 'public' && method === 'GET') { const S = D.getSettings(); return send(res, 200, { company_name: S.company_name, brand_name: S.brand_name || S.company_name, emergency_whatsapp: S.emergency_whatsapp || '', company_address: S.company_address || '', company_phone: S.company_phone || '', company_hours: S.company_hours || '', google_client_id: S.google_client_id || '', truck_types: (S.lists && S.lists.truck_types) || [], load_tolerance_pct: (S.load_tolerance_pct == null ? 30 : Number(S.load_tolerance_pct)), free_load_hours: (S.free_load_hours == null ? 6 : Number(S.free_load_hours)), free_unload_hours: (S.free_unload_hours == null ? 6 : Number(S.free_unload_hours)), dwell_hour_fee_egp: (S.dwell_hour_fee_egp == null ? 500 : Number(S.dwell_hour_fee_egp)), dwell_fee_scope: (S.dwell_fee_scope || 'per_truck'), dwell_block_hours: (S.dwell_block_hours == null ? 6 : Number(S.dwell_block_hours)), dwell_block_fee_egp: (S.dwell_block_fee_egp == null ? 500 : Number(S.dwell_block_fee_egp)), dwell: { free_load_hours: (S.free_load_hours == null ? 6 : Number(S.free_load_hours)), free_unload_hours: (S.free_unload_hours == null ? 6 : Number(S.free_unload_hours)), dwell_hour_fee_egp: (S.dwell_hour_fee_egp == null ? 500 : Number(S.dwell_hour_fee_egp)), dwell_fee_scope: (S.dwell_fee_scope || 'per_truck'), dwell_block_hours: (S.dwell_block_hours == null ? 6 : Number(S.dwell_block_hours)), dwell_block_fee_egp: (S.dwell_block_fee_egp == null ? 500 : Number(S.dwell_block_fee_egp)) },  truck_type_specs: require('./meta').truckSpecs(S.lists), cargo_kinds: (S.lists && S.lists.cargo_kinds) || [], qty_units: (S.lists && S.lists.qty_units) || [], cargo_types: (S.lists && S.lists.cargo_types) || [], permit_options: (S.lists && S.lists.permit_options) || [], weight_ranges: (S.lists && Array.isArray(S.lists.weight_ranges) ? S.lists.weight_ranges : []) || [], trip_types: (S.lists && Array.isArray(S.lists.trip_types) ? S.lists.trip_types.map(x => String((x && x.label) || x || '').trim()).filter(Boolean) : []), pay_methods: (S.lists && Array.isArray(S.lists.pay_methods) ? S.lists.pay_methods.map(x => String(x).trim()).filter(Boolean) : []), pay_terms: (S.lists && Array.isArray(S.lists.pay_terms) ? S.lists.pay_terms.map(x => String(x).trim()).filter(Boolean) : []), installment_plans: (S.lists && Array.isArray(S.lists.installment_plans) ? S.lists.installment_plans.map(x => String(x).trim()).filter(Boolean) : []), countries: (S.lists && Array.isArray(S.lists.countries) ? S.lists.countries.map(x => String(x).trim()).filter(Boolean) : []) || [], transport_types: (S.lists && Array.isArray(S.lists.transport_types) ? S.lists.transport_types.map(x => String((x && x.label) || x || '').trim()).filter(Boolean) : []), trailer_types: (S.lists && Array.isArray(S.lists.trailer_types) ? S.lists.trailer_types.map(x => String((x && x.label) || x || '').trim()).filter(Boolean) : []), price_units: (S.lists && Array.isArray(S.lists.price_units) ? S.lists.price_units.map(x => String((x && x.label) || x || '').trim()).filter(Boolean) : []), payment_methods: (S.lists && Array.isArray(S.lists.payment_methods) ? S.lists.payment_methods.map(x => String(x).trim()).filter(Boolean) : []), signup_docs: OB.DEFAULT_DOCS, ...require('./i18n').i18nFor(S.lists) }); }
@@ -1588,7 +1588,7 @@ async function apiInner(req, res, url) {
     }
     if (otpVerified && b.remember && !trustCk) trustCk = OTPm.trustIssue(u, SECURE);
     if (EX.FEATURES.twofa && !u.totp_enabled) require('./otp').graceOf(u.id);   // بداية مهلة الـ7 أيام للموظف
-    fails.delete(ip + '|' + un); fails.delete(ip); D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username);   // 2026-12-15: نجاح = تصفير عدّاد الـIP كمان (كان بيتصفّر للمستخدم بس)
+    fails.delete(ip + '|' + un); fails.delete(ip); D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username);   // 2026-12-15: نجاح = تصفير عدّاد الـIP أيضًا (كان يُصفَّر للمستخدم فقط)
     // adminwatch (2026-12-11): مراقبة حساب الطوارئ — إن لم يوجد الملف أو رمى استثناء، يكمل الدخول ويُسجل الخطأ مرة واحدة في اللوج
     try {
       const _aw = require('./adminwatch').precheck(u);
@@ -1774,7 +1774,7 @@ async function apiInner(req, res, url) {
   if (p[0] === 'logout' && method === 'POST') {   // 2026-12-11: الخروج يقفل كل جلسات هذا المتصفح (sid وcsid) وليس الجلسة المختارة فقط
     const ck = parseCookies(req.headers.cookie);
     const toks = [ck.sid, ck.csid].filter(Boolean);
-    const _lu = toks.map((t) => { try { return sessUser(t); } catch (e) { return null; } }).filter(Boolean)[0];   // 2026-12-13: الخروج يلغي توكنات التحديث كمان
+    const _lu = toks.map((t) => { try { return sessUser(t); } catch (e) { return null; } }).filter(Boolean)[0];   // 2026-12-13: الخروج يلغي توكنات التحديث أيضًا
     if (toks.length) { const q = 'DELETE FROM sessions WHERE token IN (' + toks.map(() => '?').join(',') + ')'; D.db.prepare(q).run(...toks); }
     if (_lu) { try { require('./authtok').revokeAll(_lu.id); } catch (e) {} }
     const clear = ['sid', 'csid'].filter((n) => ck[n]).map((n) => `${n}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`);
@@ -1847,9 +1847,9 @@ async function apiInner(req, res, url) {
     if (require('./docacl').legacyGate({ u, a, ip: (req.socket && req.socket.remoteAddress) || null, forbid, send, res })) return;
     require('./extras').sendStored(res, url, a.stored, a.name || 'file', nf); return;
   }
-  const CAR_SELF = (q) => q[0] === 'driver' && ['car-account', 'car-entries', 'repair-payments'].includes(q[1]);   // 2026-12-07: تطبيق الموبايل بينادي driver/* للوكيل وللمالك كمان
+  const CAR_SELF = (q) => q[0] === 'driver' && ['car-account', 'car-entries', 'repair-payments'].includes(q[1]);   // 2026-12-07: تطبيق الموبايل ينادي driver/* للوكيل وللمالك أيضًا
   const carOwner = u.role === PT.ROLE && CAR_SELF(p) && (() => { const pa = D.getRow('parties', u.party || ''); return !!pa && ['owner', 'supplier'].includes(PT.kindOf(pa)); })();   // مالك فرد: حسابه على عربيته هو، والعميل والمورد ما بيدخلوش من هنا
-  // 2026-12-15 (عطل حقيقي): حساب طرف بيشتغل وكيل كان بياخد 403 على /api/agent/* — البوابة كانت بتسمح بمسارات البوابة بس
+  // 2026-12-15 (عطل حقيقي): حساب طرف يعمل وكيلًا كان يأخذ 403 على /api/agent/* — البوابة كانت تسمح بمسارات البوابة فقط
   const _agentAcct = (() => { if (u.role !== PT.ROLE) return false; try { return !!D.db.prepare('SELECT 1 AS x FROM agents WHERE own_party=? OR code=? OR user_id=? LIMIT 1').get(String(u.party || ''), String(u.party || ''), u.id); } catch (e) { return false; } })();
   // حساب الطرف لا يصل إلا لمسارات البوابة — ماعدا وضع السائق لمالك مربوط بسجل سائق (p54h41)
   if (u.role === PT.ROLE && !(_agentAcct && p[0] === 'agent') && !['password', 'portal', 'twoway', 'assist', 'doc-requests', 'doc-view', '2fa', 'deficit', 'prayer', 'legal', 'uploads'].includes(p[0]) && !(p[0] === 'driver' && u.role === 'portal' && D.db.prepare('SELECT 1 FROM drivers WHERE user_id=?').get(u.id)) && !carOwner) throw permErr(p, u.role);
@@ -2090,7 +2090,7 @@ async function apiInner(req, res, url) {
     if (method === 'DELETE' && p[1]) { if (!canWrite) throw forbid(); if (!FM.remove(+p[1])) throw nf(); D.audit(u.username, 'feature_delete', 'features', String(p[1]), {}); return send(res, 200, { ok: true }); }
     throw nf();
   }
-  const ITG = (s2) => { const m = require('./itperms').need(u, s2); if (m) throw forbid(m); };   // صلاحيات IT التفصيلية (قرار 50293499 + اعتماد 8:03 م، p54h18): المالك يعدّي دايمًا، الأدمن محتاج منحة 30 يوم
+  const ITG = (s2) => { const m = require('./itperms').need(u, s2); if (m) throw forbid(m); };   // المالك يعدي دائمًا، الأدمن يحتاج منحة 30 يوم
   if (p[0] === 'sample-status' && method === 'GET') {   // 2026-12-13: كام صف مقترح (sample=1) في كل شاشة
     if (!u) throw forbid('سجّل الدخول');
     const T = ['rent_bills','expenses','tax_payments','supplier_change_requests','hr_attendance','hr_leaves','dz_social_links'];
@@ -2621,7 +2621,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if ('google_client_id' in b) { if (u.role !== 'admin') throw forbid('إعداد الدخول بجوجل لمدير النظام فقط'); const g = String(b.google_client_id || '').trim(); if (g && !/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(g)) throw bad('معرّف جوجل غير صحيح. لازم ينتهي بـ .apps.googleusercontent.com'); D.setSetting('google_client_id', g); }
     if ('require_2fa' in b && EX.FEATURES.twofa) { if (u.role !== 'admin') throw forbid(); D.setSetting('require_2fa', !!b.require_2fa); }
     if (b.lists) { const cur = D.getSettings().lists; for (const k of Object.keys(M.DEFAULT_LISTS)) if (k !== 'weight_ranges' && k !== 'trip_types' && Array.isArray(b.lists[k])) { const v = [...new Set(b.lists[k].map(x => String(x).trim()).filter(Boolean))]; if (!v.length) throw bad('القائمة لا تكون فارغة'); if (k === 'currencies' && v[0] !== M.BASE_CUR) { const i = v.indexOf(M.BASE_CUR); if (i > 0) v.splice(i, 1); v.unshift(M.BASE_CUR); } cur[k] = v; }
-      // 2026-12-14: أنواع النقل كائنات (اسم + أنواع فرعية) — بتتحفظ زي ما هي بعد التحقق
+      //       2026-12-14: أنواع النقل كائنات (اسم + أنواع فرعية) — تُحفظ كما هي بعد التحقق
       if (Array.isArray(b.lists.trip_types)) { const tt = [...new Set(b.lists.trip_types.map(x => String((x && x.label) || x || '').trim()).filter(Boolean))]; if (tt.length) cur.trip_types = tt; }   // 2026-12-14: نصوص وليست كائنات
       // 2026-12-14: شرائح الوزن كائنات (اسم + طن) وليست نصوصًا — تُحفظ كما هي بعد التحقق
       if (Array.isArray(b.lists.weight_ranges)) { const wr = b.lists.weight_ranges.map(x => ({ label: String((x && x.label) || '').trim(), tons: Number(x && x.tons) })).filter(x => x.label && isFinite(x.tons) && x.tons > 0).sort((x, y) => x.tons - y.tons); if (wr.length) cur.weight_ranges = wr; }
@@ -2761,7 +2761,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   }
 
   // ---- مراحل الرحلة (Timeline): أحداث الرحلة من سجل التدقيق، من غير مبالغ — لأي حد يقدر يشوف العمليات ----
-  if (p[0] === 'operations' && p[1] === 'export' && method === 'GET') {   // 2026-12-09: تصدير النقلات CSV — المسار كان بيرجع 404
+  if (p[0] === 'operations' && p[1] === 'export' && method === 'GET') {   // 2026-12-09: تصدير النقلات CSV — المسار كان يرجع 404
     if (!M.entities.operations.read.includes(u.role)) throw forbid();
     const c = K.computeAll(); const allowed = new Set(c.R.operations.filter(o => EX.canSeeRow('operations', o, u)).map(o => o.code));
     const q = String(url.searchParams.get('q') || '').trim().toLowerCase();
@@ -2844,7 +2844,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
       const hadH = K.N(o.det_load_hours) > 0 || K.N(o.det_unload_hours) > 0, hadD = K.N(o.det_load_days) > 0 || K.N(o.det_unload_days) > 0;
       if (!none && ((byHours && hadD) || (!byHours && hadH)) && b.replace !== true) throw bad(`العطلة على النقلة ${o.code} متسجلة ${hadH ? 'بالساعات' : 'بالأيام'}. التسجيل ${byHours ? 'بالساعات' : 'بالأيام'} هيمسحها، فأكّد الاستبدال الأول.`);
       const dd = K.detDays(o, ld, ud), ds = K.detDays(o, ld, ud, 's');
-      const hc = !none && byHours ? detCalc(o, lh, uh) : null, ready = !!hc && !hc.missing.length;   // ناقص = بيتسجل ويستنى (إعلام بدل منع)، والاعتماد بيستنى لحد ما يتكمّل
+      const hc = !none && byHours ? detCalc(o, lh, uh) : null, ready = !!hc && !hc.missing.length;   // ناقص = يُسجل وينتظر (إعلام بدل منع)، والاعتماد ينتظر حتى يكتمل
       const snap = hc && boss && ready ? detSnap(hc) : { det_hours_amt: null, det_hours_c_amt: null, det_hours_nights: null, det_hours_cfg: null, det_hours_s_cur: null, det_hours_c_cur: null, det_client: null, det_client_by: null, det_client_at: null, det_client_note: null }; const ok1 = boss && (!byHours || ready);
       const patch = none ? Object.assign({ det_load_days: null, det_unload_days: null, det_load_hours: null, det_unload_hours: null, det_note: null, det_review: null, det_by: null, det_at: null, det_review_by: null, det_review_at: null, det_review_note: null }, { det_hours_amt: null, det_hours_c_amt: null, det_hours_nights: null, det_hours_cfg: null, det_hours_s_cur: null, det_hours_c_cur: null, det_client: null, det_client_by: null, det_client_at: null, det_client_note: null })
         : { ...snap, det_load_days: byHours ? null : ld, det_unload_days: byHours ? null : ud, det_load_hours: byHours ? lh : null, det_unload_hours: byHours ? uh : null, det_note: note || null, det_by: who, det_at: D.now(), det_review: ok1 ? M.DET_OK : M.DET_WAIT, det_review_by: ok1 ? who : null, det_review_at: ok1 ? K.todayISO() : null, det_review_note: null };
@@ -2891,7 +2891,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
       return send(res, 200, { accounts: rows }), true;
     }
     if (method === 'POST' && !p[1]) {
-      if (!approvers.includes(u.role) && !require('./backupx').ownerNames().includes(String(u.username).toLowerCase())) throw forbid('اعتماد حسابات مالك السيارة: ' + approvers.map(a => M.ROLES[a] || a).join(' أو ') + ' فقط');   // EX-117c: نص الرفض بيتولد من نفس الإعداد owner_acct_approver_roles
+      if (!approvers.includes(u.role) && !require('./backupx').ownerNames().includes(String(u.username).toLowerCase())) throw forbid('اعتماد حسابات مالك السيارة: ' + approvers.map(a => M.ROLES[a] || a).join(' أو ') + ' فقط');   // EX-117c: نص الرفض يُولد من نفس الإعداد owner_acct_approver_roles
       const b = await readBody(req); const owner = String(b.owner_code || '').trim(); const acct = String(b.account_no || '').replace(/\s+/g, '');
       if (!owner) throw bad('كود مالك السيارة مطلوب'); if (!acct && !String(b.iban || '').trim()) throw bad('رقم الحساب أو الآيبان مطلوب');
       const now2 = D.now(); let id = null;
@@ -2981,7 +2981,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   if (p[0] === 'archive' && method === 'POST') { const b = await readBody(req); const ae = M.entities[b.e]; const code = String(b.code || '');
     if (!ae || ae.custom || !ae.read.includes(u.role)) throw forbid(); if (u.role !== 'admin' && !EX.isMgr(u)) throw forbid('الأرشفة لمدير النظام والمديرين بس'); if (!D.getRow(b.e, code)) throw nf();
     if (b.on === false) D.db.prepare('DELETE FROM archived WHERE ref_e=? AND ref_code=?').run(b.e, code); else D.db.prepare('INSERT OR REPLACE INTO archived(ref_e,ref_code,at,by) VALUES(?,?,?,?)').run(b.e, code, new Date().toISOString(), u.name || u.username);
-    try { D.db.prepare('UPDATE "' + b.e + '" SET is_archived=? WHERE code=?').run(b.on === false ? 0 : 1, code); } catch (err) { }   // نفس الزرار بيظبط عمود الأرشيف كمان
+    try { D.db.prepare('UPDATE "' + b.e + '" SET is_archived=? WHERE code=?').run(b.on === false ? 0 : 1, code); } catch (err) { }   // نفس الزرار يظبط عمود الأرشيف أيضًا
     D.audit(u.username, b.on === false ? 'unarchive' : 'archive', b.e, code, {}); D.bump(); return send(res, 200, { ok: true }), true; }
   // ---- h55: البحث الشامل والفلاتر المحفوظة ----
   if (await LS.route({ req, res, url, p, method, u, send, readBody, bad, comp: K.computeAll(), M, hideRow: (k, r) => !EX.canSeeRow(k, r, u), visibleRow })) return;
@@ -3051,7 +3051,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if (!LS.hasParams(url.searchParams)) { const _shown = rows.some((r) => K.TEST_FLAG(r)); const _hid = _shown ? 0 : comp.R[e].filter((r) => K.TEST_FLAG(r)).length;
       const _stq2 = url.searchParams.get('show_test'); const _stx = u.role === 'admin' && (_stq2 === '1' || (_stq2 == null && demoPrefFor(u).on));
       return send(res, 200, rows, _hid > 0 ? { 'X-Test-Hidden': String(_hid) } : undefined); }
-    // 2026-12-08 (قرار محمد): المؤرشف بعمود is_archived بيدخل شاشة (الأرشيف) — الصف بيفضل في الداتابيز ومش صالح للربط لحد ما يترجع
+    // 2026-12-08 (قرار محمد): المؤرشف بعمود is_archived يدخل شاشة (الأرشيف) — الصف يبقى في الداتابيز وغير صالح للربط حتى يترجع
     try { const seen = new Set(rows.map(r => r.code)); for (const r of D.db.prepare('SELECT * FROM "' + e + '" WHERE is_archived=1').all()) { if (seen.has(r.code) || hideRow(r)) continue; rows.push(Object.assign(visibleRow(e, r, u), { _arch: 1 })); } } catch (err) { }
     return send(res, 200, LS.applyList(rows, def, url.searchParams));
   }
@@ -3254,12 +3254,12 @@ function manifest(app) {
   return { id: isSite ? '/' : `/${app}/`, name: nm, short_name: sh, start_url: isSite ? '/' : `/${app}/`, scope: isSite ? '/' : `/${app}/`, display: 'standalone', orientation: 'portrait', dir: 'rtl', lang: 'ar', background_color: '#F3F8FA', theme_color: '#0B2240',
     icons: [{ src: `/icons/${key}-192.png?v=${ICON_V}`, sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: `/icons/${key}-512.png?v=${ICON_V}`, sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: `/icons/${key}-maskable-192.png?v=${ICON_V}`, sizes: '192x192', type: 'image/png', purpose: 'maskable' }, { src: `/icons/${key}-maskable-512.png?v=${ICON_V}`, sizes: '512x512', type: 'image/png', purpose: 'maskable' }] };
 }
-// 2026-12-15: الصفحة الرئيسية كانت من غير مانيفست (الكومنت <!--manifest--> بيفضل زي ما هو)
+// 2026-12-15: الصفحة الرئيسية كانت من غير مانيفست (الكومنت <!--manifest--> يبقى كما هو)
 const SITE_MANIFEST_TAG = '<link rel="manifest" href="/app-manifest/site.json">';
 const SEC = (driver) => ({ 'Strict-Transport-Security': 'max-age=31536000', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': driver ? 'no-referrer' : 'strict-origin-when-cross-origin', 'Permissions-Policy': 'geolocation=(self)',
   // الخريطة تحمّل صورها من OpenStreetMap، وزر الدخول بجوجل يحمَّل من accounts.google.com
   'Content-Security-Policy': "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; img-src 'self' data: blob: " + tileCsp() + "" });
-// نسخ الويب من التطبيقات (/app/client/ و /app/partner/): Flutter محتاج wasm، وخطوط جوجل للعربي، وبلاطات الخريطة بـ fetch
+// نسخ الويب من التطبيقات (/app/client/ و /app/partner/): Flutter يحتاج wasm، وخطوط جوجل للعربي، وبلاطات الخريطة بـ fetch
 let TILE_CSP_AT = 0, TILE_CSP_V = 'https://tile.openstreetmap.org https://*.tile.openstreetmap.org';
 function tileCsp() {   // p54h46: مزود الخرائط من إعدادات السيرفر (كاش 60 ثانية، فتغيير المزود لا يحتاج إصدارًا)
   if (Date.now() - TILE_CSP_AT < 60000) return TILE_CSP_V;
@@ -3267,11 +3267,11 @@ function tileCsp() {   // p54h46: مزود الخرائط من إعدادات ا
   TILE_CSP_AT = Date.now(); return TILE_CSP_V;
 }
 const webappCsp = () => "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' blob: https://fonts.gstatic.com " + tileCsp() + "; img-src 'self' data: blob: " + tileCsp() + "; worker-src 'self' blob:";
-// رقم نسخة الأصول (app.js / style.css / sw.js) يتولّد تلقائيًا من محتوى الملفات: أي نشر جديد يغيّر الرقم فالمتصفح ما يقدرش يفضل على النسخة القديمة. بيتستخدم في روابط الأصول وفي /api/version.
+// رقم نسخة الأصول (app.js / style.css / sw.js) يتولّد تلقائيًا من محتوى الملفات: أي نشر جديد يغيّر الرقم فالمتصفح لا يقدر أن يبقى على النسخة القديمة. يُستخدم في روابط الأصول وفي /api/version.
 const assetV = (() => { let v = null, done = false; return () => {
   if (done) return v; done = true;
   // 2026-12-14 (قرار محمد عبر main): البصمة تُحسب من محتوى الملفات الفعلي على القرص، وليس من release-files.json —
-  // المانيفست بيتحدّث وقت الريلِيز بس، فأي تعديل بين الريلِيزات كان بيطلع بنفس اسم الملف + كاش immutable = المستخدم ميشوفش التعديل أبدًا.
+  // المانيفست يتحدث وقت الريلِيز فقط، فأي تعديل بين الريلِيزات كان يخرج بنفس اسم الملف + كاش immutable = المستخدم لا يرى التعديل أبدًا.
   const _c = require('node:crypto');
   const _h = (rel) => { try { return _c.createHash('sha1').update(fs.readFileSync(path.join(__dirname, rel))).digest('hex'); } catch (e) { return null; } };
   try {   // p54h44: رقم النسخة = بصمة كل الملفات المشحونة، ونفسها من المحتوى الحقيقي
@@ -3280,7 +3280,7 @@ const assetV = (() => { let v = null, done = false; return () => {
   } catch {}
   try { v = _c.createHash('sha1').update(['app.js', 'style.css', 'sw.js'].map((n) => _h(path.join('public', n)) || '').join('|')).digest('hex').slice(0, 10); return v; } catch { return null; }
 }; })();
-// بند ٤٧ (محور ١): ملفات النقطة (.htaccess وأخواتها) ونسخ -backup ماتتقدّمش. .well-known مستثنى.
+// بند ٤٧ (محور ١): ملفات النقطة (.htaccess وأخواتها) ونسخ -backup لا تُقدَّم. .well-known مستثنى.
 function hiddenPath(req, res, url) {
   let d = url.pathname; try { d = decodeURIComponent(d); } catch (e) {}
   if (!/(^|\/)\.(?!well-known(\/|$))/.test(d) && !/-backup-\d{6,}[^\/]*$/i.test(d)) return false;
@@ -3299,7 +3299,7 @@ function serveStatic(req, res, url) {
   if (hiddenPath(req, res, url) || internalPath(req, res, url)) return;
   let pth = url.pathname; const seg = pth.split('/')[1];
   // 2026-12-16: أسماء ملفات التطبيقات القديمة فيها '+' قبل رقم البيلد، وأي طرف في السكة
-  // بيحوّله %2B فيرجع 404 على الموبايل. الأسماء الجديدة بـ'-'، والقديم بيرجع يشتغل من
+  //   يحوّله %2B فيرجع 404 على الموبايل. الأسماء الجديدة بـ'-'، والقديم يرجع يعمل من
   // الملف نفسه (alias) — لا نسخ ولا rename.
   if (pth.indexOf('/download/apk/') === 0 && /-\d+\.(apk|aab)$/.test(pth)) {
     const alt = pth.replace(/-(\d+)\.(apk|aab)$/, '+$1.$2');
@@ -3470,7 +3470,7 @@ function zcompress(full, key, enc) {
 function zprewarm() { for (const f of ['app.js', 'style.css', 'i18n-en.js', 'adv.js', 'index.html']) { try { const full = path.join(PUB, f), st = fs.statSync(full); for (const enc of ['br', 'gzip']) zcompress(full, enc + '|' + full + '|' + st.mtimeMs + '|' + st.size, enc); } catch {} } }
 // العروض بتمشي مع مرحلة العميل المحتمل: تم إرسال العرض ← مرسل للعميل، قيد التفاوض ← تفاوض، تم الفوز ← تم الاتفاق (أمر شغل)، مفقودة ← مرفوض.
 // لقدام بس (العرض ما بيرجعش لورا لو المرحلة رجعت)، والعروض المقفولة (تم الاتفاق / مرفوض / ملغي) ما بتتلمسش. كل نقل بيعدّي على نفس قواعد حفظ العرض (موافقة الإدارة وغيرها)،
-// ولو عرض ما ينفعش يتنقل بيرجع تنبيه بالسبب من غير ما يوقف نقل العميل المحتمل.
+// وإن كان عرض لا يمكن نقله يرجع تنبيه بالسبب دون أن يوقف نقل العميل المحتمل.
 const LEAD_OFFER = { 'تم إرسال العرض': 'مرسل للعميل', 'قيد التفاوض': 'تفاوض', 'تم الفوز': 'تم الاتفاق', 'مفقودة': 'مرفوض' };
 function syncLeadOffers(code, stage, u, reason) {
   const to = LEAD_OFFER[stage]; if (!to) return { moved: [], warn: [] };
@@ -3712,7 +3712,7 @@ async function handle(req, res) {
     if (err instanceof HttpErr) return send(res, err.status, Object.assign({ error: err.message, error_en: err.en || undefined, code: err.code || undefined }, err.extra || {}), Object.assign(err.ck ? { 'Set-Cookie': err.ck } : {}, err.status === 429 ? { 'Retry-After': '60' } : {}));   // PH-14-F08: Retry-After مع كل 429   // err.ck: كوكي جهاز الدخول المبكر (p54h19)
     if (err && err.status && err.status >= 400 && err.status < 500) return send(res, err.status, Object.assign({ error: err.message, error_en: err.en || undefined, code: err.code || undefined }, err.extra || {}));   // 2026-12-15: e.en بتتاخد زي ما هي   // 2026-12-13: أخطاء القفل (سبب مطلوب / أربع عيون)
     if (err && /UNIQUE/.test(String(err.message))) return send(res, 400, { error: 'القيمة مكررة' });
-    // 2026-12-15: كان بيتسجل ٧٢٧٧١ رسالة فاضية — أي خطأ لازم يطلع برسالته أو بنص واضح
+    //     2026-12-15: كان يُسجَّل ٧٢٧٧١ رسالة فارغة — أي خطأ يجب أن يخرج برسالته أو بنص واضح
     console.error('[api500]', (err && (err.stack || err.message)) || String(err) || '(خطأ بدون رسالة)');
     // 2026-12-15: كانت أخطاء الـ500 تضيع (الكونسول غير محفوظ) — وصارت تُكتب في ملف بالمسار والمستخدم
     let _ref = 'E' + Date.now().toString(36).toUpperCase().slice(-6);
