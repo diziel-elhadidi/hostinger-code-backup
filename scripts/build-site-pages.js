@@ -366,6 +366,32 @@ ${def.body.join('\n')}
 ${footer()}`;
 }
 
+// ======================= صفحة ٤٠٤ =======================
+// 2026-12-18 (أمر main): أي مسار مش موجود لازم يرد 404 حقيقية بصفحة عربية مفهومة.
+// قبل كده كان بيرد نص إنجليزي «Not found» — والنسخة المنشورة القديمة كانت بترد صفحة الهبوط بحالة 200 (soft-404).
+function render404() {
+  const d = { slug: '404', title: 'الصفحة مش موجودة — ديزل', desc: 'الرابط اللي فتحته مش موجود على موقع ديزل.' };
+  return `${head(d).replace('<link rel="canonical"', '<meta name="robots" content="noindex, follow">\n<link rel="canonical"')}
+${header('404')}
+  <main class="sp-main">
+  <div class="sp-hero">
+    <span class="lx-eb">٤٠٤</span>
+    <h1>الصفحة مش موجودة</h1>
+    <p>الرابط اللي فتحته مش موجود عندنا — يمكن اتغيّر أو فيه حرف غلط. مش مشكلة، من هنا تقدر تكمل:</p>
+  </div>
+  <div class="sp-body">
+    <div class="sp-cta" style="display:flex;gap:10px;flex-wrap:wrap">
+      <a class="btn gold" href="/">الرئيسية</a>
+      <a class="btn line" href="/quote">اطلب عرض سعر</a>
+      <a class="btn line" href="/track">تتبع شحنة</a>
+      <a class="btn line" href="/faq">أسئلة شائعة</a>
+    </div>
+    <p style="margin-top:18px">لو وصلت للصفحة دي من لينك على موقعنا، ابعتلنا الرابط على <a href="https://wa.me/201000192313">واتساب</a> وهنصلحه.</p>
+  </div>
+  </main>
+${footer()}`;
+}
+
 let n = 0;
 for (const [slug, def] of Object.entries(PAGES)) {
   const html = render(slug, def);
@@ -373,4 +399,6 @@ for (const [slug, def] of Object.entries(PAGES)) {
   n++;
   console.log('wrote public/' + slug + '.html (' + html.length + ' bytes)');
 }
+fs.writeFileSync(path.join(OUT, '404.html'), render404(), 'utf8');
+console.log('wrote public/404.html');
 console.log('DONE ' + n + ' pages');
