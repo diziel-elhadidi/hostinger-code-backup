@@ -5518,6 +5518,7 @@ function sntQuote(f) {
     trucks: f.trucks_needed != null && f.trucks_needed !== '' ? +f.trucks_needed : 1,
     rows: [{ from: f.from_place || '', to: f.to_place || '', vehicle: veh, vehicleEn: en, price: f.price != null ? +f.price : 0 }],
     terms: String(s.agreement_terms || '').split('\n').map(x => x.trim()).filter(Boolean),
+    special: String(f.special_terms || '').trim(),   // بند 419: الشروط الخاصة على الطلب بتتطبع على عرض السعر
     company: s.company_name || '', phone: s.company_phone || '',
     fleet: Object.keys((s.truck_type_min_tons && typeof s.truck_type_min_tons === 'object') ? s.truck_type_min_tons : {})
   };
@@ -11629,6 +11630,60 @@ function adSlot(slotKey, sizeCls = 'd-970x90', mobHide = false) {
   return wrap;
 }
 
+// ---------- بند ٢٥٠: صف الخدمات الواحد على صفحة الهبوط ----------
+// صف واحد بس: كل خدمة زرار بيفتح تفاصيلها تحته في نفس الصفحة (مفيش صفحة تفاصيل منفصلة لكل خدمة،
+// فمفيش أي لينك بيودّي على مسار مش موجود). اللي ليه صفحة حقيقية بياخد زرار «الصفحة الكاملة» جوه التفاصيل.
+const HOME_SERVICES = [
+  { k: 'domestic', t: 'نقل بري داخل مصر', s: 'بين كل المحافظات',
+    d: 'نقل البضائع بين محافظات مصر بعربيات مغلقة ومكشوفة، والسعر بيتحدد قبل التحميل من المسافة والحمولة ونوع العربية.',
+    li: ['تغطية خطوط بين المحافظات', 'سعر مكتوب قبل التحميل', 'تتبع الرحلة من التحميل لحد التسليم'],
+    href: '/calculator', hrefT: 'احسب سعر شحنتك' },
+  { k: 'heavy', t: 'نقل ثقيل ومعدات', s: 'لوبد وقلاب',
+    d: 'نقل المعدات والحمولات اللي محتاجة عربيات مخصوصة، بحساب الحد الأدنى للحمولة ونوع العربية قبل التسعير.',
+    li: ['لوبد للمعدات الثقيلة', 'قلاب لمواد البناء', 'حد أدنى للفوترة بيتكتب في العرض قبل الاتفاق'],
+    href: '/calculator', hrefT: 'قدّر سعر النقلة' },
+  { k: 'intl', t: 'نقل دولي', s: 'استيراد وتصدير',
+    d: 'رحلات من وإلى خارج مصر، مع بيانات المنفذ والجمارك والتأمين على البضاعة في عرض السعر.',
+    li: ['منفذ جمركي وسعر منفصل', 'تأمين على البضاعة اختياري', 'مستندات الشحنة على النظام'],
+    href: null, hrefT: null },
+  { k: 'track', t: 'تتبع شحنة', s: 'برقم الرحلة',
+    d: 'تتبع بدون تسجيل دخول: المراحل السبع للرحلة والخريطة المباشرة وبيانات السائق وإثبات التسليم.',
+    li: ['تتبع برقم النقلة', 'المراحل السبع بالوقت', 'بيانات السائق وإثبات التسليم'],
+    href: '/track', hrefT: 'افتح صفحة التتبع' },
+  { k: 'apps', t: 'تطبيقات ديزل', s: 'أربع واجهات',
+    d: 'واجهة للعميل وأخرى للسائق/الشريك وثالثة للوكيل ورابعة للمالك، كلها من نفس الحساب على المتصفح أو كتطبيق مثبّت.',
+    li: ['حساب واحد لكل الأدوار', 'تثبيت على الموبايل من المتصفح', 'تحميل تطبيقات أندرويد'],
+    href: '/apps', hrefT: 'صفحة التطبيقات' },
+  { k: 'docs', t: 'المستندات والحسابات', s: 'بوليصة وفواتير',
+    d: 'بوليصة إلكترونية ومستندات الشحنة وكشف حساب للعميل، والدفع والمستحقات بتتسجل على نفس الرحلة.',
+    li: ['بوليصة إلكترونية مرقّمة', 'كشف حساب ومستحقات', 'شروط خاصة على الطلب تتطبع على العرض والبوليصة'],
+    href: null, hrefT: null }
+];
+function homeServicesRow() {
+  const det = h('div', { id: 'svc-det', style: 'margin-top:10px' });
+  const btns = [];
+  const open = (i) => {
+    const s = HOME_SERVICES[i];
+    btns.forEach((b, j) => { const on = i === j; b.setAttribute('aria-expanded', on ? 'true' : 'false'); b.style.borderColor = on ? '#5B4BF5' : '#e3e7ef'; b.style.background = on ? '#F5F3FF' : '#fff'; });
+    det.replaceChildren(h('div', { class: 'dz-page-card', style: 'padding:14px 16px' },
+      h('b', {}, s.t),
+      h('p', { class: 'muted', style: 'margin:6px 0 8px;font-size:.95em' }, s.d),
+      h('ul', { style: 'margin:0 0 10px;padding-inline-start:18px;font-size:.93em' }, s.li.map(x => h('li', { style: 'margin:0 0 4px' }, x))),
+      s.href ? h('a', { class: 'btn line sm', href: s.href, onclick: (e) => { if (SITE && SPA_PATHS.has(s.href)) { e.preventDefault(); siteNavTo(s.href); } } }, s.hrefT) : null));
+  };
+  const row = h('div', { class: 'lx-svc-row', role: 'group', 'aria-label': 'خدمات ديزل', style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:8px' },
+    HOME_SERVICES.map((s, i) => {
+      const b = h('button', { type: 'button', class: 'lx-svc', 'aria-expanded': 'false', 'aria-controls': 'svc-det', style: 'text-align:start;padding:10px 12px;border:1px solid #e3e7ef;border-radius:12px;background:#fff;cursor:pointer;display:flex;flex-direction:column;gap:2px' },
+        h('b', { style: 'font-size:.98em' }, s.t), h('span', { class: 'muted', style: 'font-size:.84em' }, s.s));
+      b.onclick = () => open(i);
+      btns.push(b); return b;
+    }));
+  return h('section', { class: 'dz-wrap12 lx-svc-sec', id: 'services', style: 'margin:22px auto 0' },
+    h('div', { class: 'dz-page-card', style: 'padding:14px 16px' },
+      h('div', { class: 'lx-head2', style: 'margin-bottom:10px' }, h('div', {}, eyebrow('خدماتنا'), h('h2', { style: 'margin:0;font-size:1.15em' }, 'كل خدمات النقل في صف واحد'))),
+      row, det));
+}
+
 // ---------- الصفحة الرئيسية / (P1) ----------
 async function siteHome() {
   assistRemove(); const pub = await publicInfo(); if (S.meta) return;
@@ -11661,46 +11716,6 @@ async function siteHome() {
   qtInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') runQuickTrack(); });
   qtBtn.onclick = runQuickTrack;
 
-  // شريط 4 أرقام حقيقية بمصادرها (Skeleton أثناء التحميل + نص بديل عند الخطأ)
-  const stat1Val = h('div', { class: 'dz-stat-v' }, h('span', { class: 'dz-skel' }));
-  const stat1Lbl = h('div', { class: 'dz-stat-l' }, 'بيانات المنظومة التشغيلية');
-  const stat1Src = h('span', { class: 'dz-stat-s' }, 'المصدر: /api/public/stats — 30/11/2026');
-  const statsBar = h('section', { class: 'dz-stats4', id: 'stats-bar', 'aria-label': 'أرقام حقيقية بمصادرها' },
-    h('div', { class: 'dz-stat-c' }, stat1Val, stat1Lbl, stat1Src),
-    h('div', { class: 'dz-stat-c' }, h('div', { class: 'dz-stat-v' }, '323'), h('div', { class: 'dz-stat-l' }, 'صفحة مفهرسة'), h('span', { class: 'dz-stat-s' }, 'المصدر: تقرير الفهرسة')),
-    h('div', { class: 'dz-stat-c' }, h('div', { class: 'dz-stat-v' }, '1,700 كم'), h('div', { class: 'dz-stat-l' }, 'أطول مسار مسعّر'), h('span', { class: 'dz-stat-s' }, 'المصدر: جدول الأسعار المعلنة')),
-    h('div', { class: 'dz-stat-c' }, h('div', { class: 'dz-stat-v' }, 'حتى 5,000 كم'), h('div', { class: 'dz-stat-l' }, 'أقصى مدى تشغيلي'), h('span', { class: 'dz-stat-s' }, 'المصدر: توضيح المالك')));
-
-  // باند الخريطة التفاعلية
-  let st = null;
-  const mapHost = h('section', { class: 'dz-wrap12', id: 'map-band', style: 'margin:26px auto' },
-    h('div', { class: 'dz-page-card' },
-      h('div', { class: 'lx-head2', style: 'margin-bottom:12px' }, h('div', {}, eyebrow('التغطية المباشرة'), h('h2', {}, 'شوف شحنتك فين دلوقتي')), h('p', { class: 'muted' }, 'خريطة توضح التغطية بين المحافظات — أو افتح صفحة التتبع لمتابعة رحلتك برقمها.')),
-      h('div', { id: 'home-map-slot' })));
-
-  // باند 3 صور حقيقية مرخصة بمكانها (بدون ph_eg_ring)
-  const PHOTOS3 = [
-    ['/img/photos/eg/01.jpg', 'طريق الغردقة – سفاجا', 'قاطرة مرسيدس 3838 + قلاب', 'CC BY-SA 3.0 · Dirgela'],
-    ['/img/photos/ph_eg_actros.jpg', 'ميناء الإسكندرية', 'حاوية CMA CGM على تريلا', 'أرشيف ميداني — مصر'],
-    ['/img/photos/eg/04.jpg', 'جبال سيناء', 'تانكر مياه أمام جبال سيناء (2025)', 'CC BY 4.0 · MENA Water Review']
-  ];
-  const photosGrid = h('div', { class: 'dz-photos3-grid' }, PHOTOS3.map(([src, loc, desc, cr]) =>
-    h('figure', { class: 'dz-ph-card' },
-      h('img', { src, alt: `${desc} — ${loc}`, width: 640, height: 420, loading: 'lazy', decoding: 'async', onerror: (e) => { e.currentTarget.closest('figure').style.display = 'none'; } }),
-      h('figcaption', {}, h('b', {}, loc), h('span', {}, desc), h('small', {}, cr)))));
-  const photosBand = h('section', { class: 'dz-photos3', id: 'photos-band' },
-    eyebrow('من الميدان'), h('h2', {}, 'شاحنات وطرق من مصر'), photosGrid);
-
-  // قسم فريقنا الذكي / دعوة التطبيقات
-  const appsCta = h('section', { class: 'dz-wrap12', style: 'margin:28px auto' },
-    h('div', { class: 'dz-page-card', style: 'display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;background:#0E1330;color:#fff' },
-      h('div', { style: 'max-width:620px' },
-        h('h2', { style: 'color:#fff;margin:0 0 8px' }, 'أربع واجهات، نفس الحساب'),
-        h('p', { style: 'color:#CBD5E1;margin:0' }, 'عميل، سائق/شريك، وكيل، ومالك — كل دور يلاقي واجهته من المتصفح أو كـ PWA على الموبايل.')),
-      h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' },
-        h('a', { class: 'btn purple', href: '/apps', onclick: (e) => { e.preventDefault(); siteNavTo('/apps'); } }, 'افتح صفحة التطبيقات'), h('a', { class: 'btn', href: '/download' }, 'حمّل التطبيقات (APK)'),
-        h('a', { class: 'btn line', href: '/calculator', onclick: (e) => { e.preventDefault(); siteNavTo('/calculator'); } }, 'احسب سعر شحنتك'))));
-
   mount(h('div', { class: 'dz site sb lx-site' }, siteTop(pub),
     // 1) الهيرو: عنوان بلا مبالغة + سطرين + زر "اطلب رحلة" + زر "احسب السعر"
     h('section', { class: 'dz-p1-hero', id: 'top' }, h('div', { class: 'dz-p1-hero-in' },
@@ -11715,40 +11730,12 @@ async function siteHome() {
         h('div', { class: 'dz-qtrack-head' }, h('h2', {}, 'كارت التتبع السريع'), h('a', { href: '/track', onclick: (e) => { e.preventDefault(); siteNavTo('/track'); }, style: 'color:#5B4BF5;font-weight:700;text-decoration:none;font-size:14px' }, 'صفحة التتبع الكاملة ←')),
         h('div', { class: 'dz-qtrack-row' }, qtInput, qtBtn),
         qtOut)),
-    // إعلان بعد التتبع (مخفي على الموبايل للالتزام بحد أقصى مكانين على الموبايل)
-    adSlot('after_track', 'd-728x90', true),
-    // 3) شريط 4 أرقام حقيقية
-    statsBar,
-    // 4) باند الخريطة
-    mapHost,
-    // 5) باند 3 صور حقيقية
-    photosBand,
-    // إعلان بعد الصور
-    adSlot('after_photos', 'd-970x250', false),
-    // 6) دعوة التطبيقات
-    appsCta,
+    // بند ٢٤٩: الشكل غير المزدحم — هيدر بسيط + هيرو + كارت التتبع السريع + صف الخدمات (بند ٢٥٠) + الأقسام + الفوتر
+    // (اتشالوا: شريط الأرقام، باند الخريطة، باند الصور، كارت دعوة التطبيقات، ومساحات الإعلانات — كانوا بلوكات مكدسة فوق بعض)
+    homeServicesRow(),
     landSections(),
-    // إعلان فوق الفوتر
-    adSlot('above_footer', 'd-970x90', false),
     siteFoot(pub), siteDock(pub)), true);
 
-  // تحميل الأرقام الحية والخريطة بعد الرسم الأول
-  try {
-    st = await (await fetch('/api/public/stats', { cache: 'no-store' })).json();
-    if (stat1Val.isConnected) {
-      stat1Val.textContent = `${fmtNum(st.delivered ?? 0)} رحلات · ${fmtNum(st.trucks ?? 0)} مركبة · ${fmtNum(st.drivers ?? 0)} سائق`;
-      stat1Lbl.textContent = 'أرقام تشغيلية من المنظومة';
-    }
-  } catch {
-    if (stat1Val.isConnected) {
-      stat1Val.textContent = 'متاح عبر المنظومة';
-      stat1Lbl.textContent = 'تعذر تحميل العداد الحي حالياً';
-    }
-  }
-  const mapSlot = document.getElementById('home-map-slot');
-  if (mapSlot) {
-    try { mapSlot.replaceChildren(liveMap(st)); } catch {}
-  }
 }
 
 // ---------- صفحة التتبع العام /track (P1 — بدون تسجيل دخول) ----------
