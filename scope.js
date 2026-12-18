@@ -171,4 +171,15 @@ function scopedR(u, c) {
   return out;
 }
 
-module.exports = { norm, see, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, LEAD, reviewerSee: (e, u) => require('./moneyroles').reviewerSee(e, u) };
+// 2026-12-18 (بند ١٧٣): مفاتيح صلاحيات مستقلة — مش أي موظف.
+// terms_edit: تعديل شروط النقل (waybill_terms و agreement_terms) للمالك والتنفيذي بس.
+const PERMS = { terms_edit: ['admin', 'executive'] };
+function hasPerm(_u, key) {
+  const u = ROLES.view(_u);
+  if (!u || ROLES.isUnknown(u)) return false;
+  const roles = PERMS[key];
+  return Array.isArray(roles) && roles.includes(u.role);
+}
+const termsEdit = (_u) => hasPerm(_u, 'terms_edit');
+
+module.exports = { norm, see, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, LEAD, PERMS, hasPerm, termsEdit, reviewerSee: (e, u) => require('./moneyroles').reviewerSee(e, u) };

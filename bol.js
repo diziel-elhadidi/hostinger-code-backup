@@ -1293,7 +1293,9 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     const row = getByNo(decodeURIComponent(p[1]));
     if (!row) throw nf('بوليصة غير موجودة');
     if (!bolScopeOk(row)) throw nf('بوليصة غير موجودة');
-    try { row.decisions = db.prepare('SELECT decision,reason,username,at,version FROM bol_decisions WHERE bol_no=? ORDER BY id DESC').all(row.bol_no); } catch (e) { row.decisions = []; }   // 2026-12-06: قرار العميل (موافقة/اعتراض) يظهر للشركة
+    try { row.decisions = db.prepare('SELECT decision,reason,username,at,version FROM bol_decisions WHERE bol_no=? ORDER BY id DESC').all(row.bol_no); } catch (e) { row.decisions = []; }
+    // 2026-12-18 (بند ١٧١): التحفظ المسجل على البوليصة بيتقرا بتسميته — إخطار صحيح للناقل
+    try { row.decisions = row.decisions.map((d) => Object.assign({}, d, { label: d.decision === 'objected' ? 'تحفظ العميل على التسليم' : 'موافقة العميل على البوليصة' })); } catch (e) {}   // 2026-12-06: قرار العميل (موافقة/اعتراض) يظهر للشركة
     send(res, 200, row);
     return true;
   }

@@ -2460,7 +2460,7 @@ async function apiInner(req, res, url) {
       return send(res, 200, { ok: true });
     }
     if (method === 'GET') return send(res, 200, D.db.prepare("SELECT id,username,name,role,active,employee,hr_officer,email,totp_enabled,created_at FROM users WHERE role NOT IN ('portal','driver','applicant','agent') ORDER BY id").all().map(x => Object.assign(x, { is_owner: require('./backupx').ownerNames().includes(String(x.username).toLowerCase()) })));
-    const b = await readBody(req); const mail = 'email' in b ? String(b.email || '').trim().toLowerCase().slice(0, 120) : undefined; if (mail && !require('./mail').EMAIL_RE.test(mail)) throw bad('الإيميل غير صحيح');   // الإيميل: لرسايل الأتمتة
+    const b = await readBody(req); if (b.role && require('./roles').isDisabledRole(b.role)) throw bad('الدور ده متعطّل من شاشة المستخدمين — مش بيتسند لحساب. الحسابات القائمة زي ما هي.'); const mail = 'email' in b ? String(b.email || '').trim().toLowerCase().slice(0, 120) : undefined; if (mail && !require('./mail').EMAIL_RE.test(mail)) throw bad('الإيميل غير صحيح');   // الإيميل: لرسايل الأتمتة
     if (method === 'POST' && b.role === require('./driver').ROLE) {   // PH-07-F13: حساب سائق من شاشة المستخدمين: بنفس صلاحيات تطبيق السائق، من غير صلاحيات مالية ومن غير سجل موظف تلقائي
       reauth(u, b); const un = String(b.username || '').trim().toLowerCase(); if (!/^[a-z0-9._-]{3,30}$/.test(un)) throw bad('اسم المستخدم: حروف إنجليزية وأرقام فقط (3-30)');
       const d9 = K.computeAll().maps.drv.get(String(b.driver || '')); if (!d9) throw bad('اختر سائقًا موجودًا'); if (!AP.isApproved(d9)) throw bad('السائق لسه مستني موافقة الإدارة'); if (d9.status === 'غير نشط') throw bad('السائق غير نشط');

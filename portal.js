@@ -1123,6 +1123,14 @@ async function route(ctx) {
         });
         D.bump();
         try { const NT2 = require('./notify'); NT2.safe(() => NT2.notify(NT2.staff(M.MANAGERS), { title: ok ? 'العميل وافق على بوليصة' : 'العميل قدّم اعتراض على بوليصة', body: `${row.bol_no} (إصدار ${row.version}) — ${party.name}` + (ok ? '' : ': ' + why.slice(0, 120)), url: '/staff/#/bol/' + encodeURIComponent(row.bol_no), tag: 'boldec-' + row.bol_no })); } catch (e) {}
+        // 2026-12-18 (بند ١٧١): التحفظ يوصل للناقل نفسه — مش للمدراء بس
+        if (!ok) {
+          try {
+            const _op = D.db.prepare('SELECT code,supplier FROM operations WHERE code=(SELECT op_code FROM bols WHERE bol_no=?)').get(row.bol_no);
+            const _ids = _op && _op.supplier ? require('./notify').party(_op.supplier) : [];
+            if (_ids.length) { const _n = require('./bolobj').objectionNotice(row.bol_no, why); if (_n) require('./notify').safe(() => require('./notify').notify(_ids, _n)); }
+          } catch (e) {}
+        }
         return send(res, 200, { ok: true, decision: dec, at: D.now() }), true;
       }
       if (p[1] === 'projects' && !p[2] && kind === 'client') {   // 2026-12-06: إنشاء مشروع (عقد مفتوح) للعميل

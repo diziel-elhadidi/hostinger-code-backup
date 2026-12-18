@@ -30,6 +30,25 @@
 @keyframes sp-pulse{50%{transform:scale(.9)}}@keyframes sp-spin{to{transform:rotate(360deg)}}@keyframes sp-auto{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){#splash img,#splash .ring{animation:none}}
 </style>
+<script>/* 2026-12-18 (بند ٤٤٥): لغة الصفحة — اختيار محفوظ، وإلا لغة المتصفح، مع زر تبديل يدوي */
+(function(){try{
+  var K='dz-prefs';
+  function prefs(){try{return JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){return {}}}
+  function save(l){var p=prefs();p.lang=l;try{localStorage.setItem(K,JSON.stringify(p))}catch(e){}}
+  function pick(){var p=prefs();if(p.lang==='ar'||p.lang==='en')return p.lang;var n=String(navigator.language||navigator.userLanguage||'ar').toLowerCase();return n.slice(0,2)==='ar'?'ar':'en'}
+  function apply(l){var h=document.documentElement;h.lang=l;h.dir=(l==='ar'?'rtl':'ltr');window.__dzLang=l;try{document.dispatchEvent(new CustomEvent('dz:lang',{detail:{lang:l}}))}catch(e){}}
+  window.dzGetLang=pick;window.dzSetLang=function(l){save(l);apply(l)};
+  apply(pick());
+  document.addEventListener('DOMContentLoaded',function(){try{
+    if(window.__dzLangToggle===false||document.getElementById('dz-lang-btn'))return;
+    var b=document.createElement('button');b.id='dz-lang-btn';b.type='button';b.setAttribute('aria-label','تغيير اللغة');
+    b.style.cssText='position:fixed;inset-inline-start:10px;bottom:74px;z-index:2147483000;width:38px;height:38px;border-radius:50%;border:1px solid rgba(0,0,0,.15);background:#fff;color:#12203f;font:700 12px/1 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer';
+    function lab(){b.textContent=(window.__dzLang==='ar')?'EN':'ع'}
+    lab();
+    b.addEventListener('click',function(){window.dzSetLang(window.__dzLang==='ar'?'en':'ar');lab()});
+    document.body.appendChild(b);
+  }catch(e){}});
+}catch(e){}})();</script>
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="sp"><img src="/icons/site-192.png?v=2026-12-07" alt="" width="96" height="96"><i class="ring"></i></div></div>
