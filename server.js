@@ -3281,7 +3281,8 @@ function serveStatic(req, res, url) {
     const du = getUser(req); const fp = path.join(__dirname, 'private', 'dash.html');
     if (!du || EXT_ROLES_CK.includes(du.role)) {
       res.writeHead(401, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }));
-      return res.end('<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>محتاج تسجيل دخول</title><body style="font-family:system-ui;padding:40px;text-align:center"><h1>محتاج تسجيل دخول</h1><p>الشاشة دي لحسابات الموظفين بس. <a href="/">ادخل من هنا</a>.</p>');
+      const _L = require('./i18n/lang.js'); const _lg = _L.langOf(req || {});
+      return res.end('<!doctype html><html dir="' + _L.dir(_lg) + '" lang="' + _lg + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + _L.t('محتاج تسجيل دخول', _lg) + '</title><body style="font-family:system-ui;padding:40px;text-align:center"><h1>' + _L.t('محتاج تسجيل دخول', _lg) + '</h1><p>' + _L.t('الشاشة دي لحسابات الموظفين بس.', _lg) + ' <a href="/">' + _L.t('ادخل من هنا', _lg) + '</a>.</p>');
     }
     if (!fs.existsSync(fp)) { res.writeHead(404); return res.end('Not found'); }
     return sendFile(fp, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }));

@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7275,
+   "ui": 7278,
    "enum": 1
   },
   "counts": {
-   "total": 9460,
+   "total": 9463,
    "error": 2092,
-   "ui": 7274,
+   "ui": 7277,
    "enum": 94
   }
  },
@@ -47501,6 +47501,21 @@
   "ui.7274": {
    "ar": "البوليصة مش جاهزة للطباعة دلوقتي — كلّم ديزل.",
    "en": "The waybill is not ready for printing right now — contact Diesel.",
+   "src": "ui"
+  },
+  "ui.7275": {
+   "ar": "محتاج تسجيل دخول",
+   "en": "Sign-in required",
+   "src": "ui"
+  },
+  "ui.7276": {
+   "ar": "الشاشة دي لحسابات الموظفين بس.",
+   "en": "This screen is for staff accounts only.",
+   "src": "ui"
+  },
+  "ui.7277": {
+   "ar": "ادخل من هنا",
+   "en": "Sign in here",
    "src": "ui"
   }
  }
