@@ -7,9 +7,10 @@ D.db.exec('CREATE TABLE IF NOT EXISTS login_otp (user_id INTEGER PRIMARY KEY, ha
   if (!lc.has('csalt')) D.db.exec('ALTER TABLE login_otp ADD COLUMN csalt TEXT');      // ملح عشوائي لكل كود
   if (!lc.has('nonce')) D.db.exec('ALTER TABLE login_otp ADD COLUMN nonce TEXT'); }     // ربط الكود بمحاولة الدخول/الجهاز
 if (!D.db.prepare('PRAGMA table_info(users)').all().some(c => c.name === 'twofa_grace')) D.db.exec('ALTER TABLE users ADD COLUMN twofa_grace TEXT');
-const TTL = 5 * 60 * 1000, MAX_TRIES = 5, COOLDOWN = 30 * 1000, GRACE_DAYS = 3;   // بند 338 (2026-12-18): المهلة الافتراضية بقت 3 أيام بدل 7 — وتتظبط من settings.twofa_grace_days
-// بند 338: رقم المهلة من الإعدادات مش ثابت في الملف (0..7 يوم)، والافتراضي 3.
-function graceDays() { try { const v = Number(D.getSettings().twofa_grace_days); return Number.isFinite(v) && v >= 0 ? Math.min(7, Math.trunc(v)) : GRACE_DAYS; } catch (e) { console.error('otp graceDays:', (e && e.message) || e); return GRACE_DAYS; } }
+const TTL = 5 * 60 * 1000, MAX_TRIES = 5, COOLDOWN = 30 * 1000;
+// بند ٤٧٨ (2026-12-18): مفيش رقم مهلة في الملف ده — المصدر الوحيد هو twofa.js (GRACE_DEFAULT + graceDays).
+const GRACE_DAYS = require('./twofa').GRACE_DEFAULT;
+const graceDays = () => require('./twofa').graceDays();
 const NON_STAFF = ['portal', 'driver', 'applicant', 'agent'];
 const staffRole = (role) => !NON_STAFF.includes(role);
 const hashOf = (u, code, salt) => crypto.createHash('sha256').update(`${salt || ''}|${u.id}|${u.salt || ''}|${code}`).digest('hex');

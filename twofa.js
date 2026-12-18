@@ -72,6 +72,16 @@ const asList = (v, fallback) => {
   return [...new Set(src.map((x) => String(x || '').trim()).filter((x) => ALL_ROLES.includes(x)))];
 };
 const clampDays = (n) => Math.max(0, Math.min(90, Math.trunc(Number(n) || 0)));
+// بند ٤٧٨ (2026-12-18): مصدر واحد لسياسة التحقق بخطوتين — رقم المهلة الافتراضي هنا فقط،
+// وأي قراءة للرقم من settings.twofa_grace_days بتعدي على graceDays() دي (otp.js بيستدعيها كمان).
+const GRACE_DEFAULT = 3;
+function graceDays() {
+  try {
+    const S = D.getSettings() || {}; const raw = S.twofa_grace_days;
+    if (raw === undefined || raw === null || raw === '') return GRACE_DEFAULT;
+    const n = Math.trunc(Number(raw)); return Number.isFinite(n) ? Math.max(0, Math.min(7, n)) : GRACE_DEFAULT;
+  } catch (e) { console.error('twofa graceDays:', (e && e.message) || e); return GRACE_DEFAULT; }
+}
 const GRACE_EXTEND = 7;   // زرار «+٧ أيام» في شاشة الإدارة: مهلة أسبوع لكل حساب، والمالك بيزوّد ٧ أيام كل مرة
 
 // 2026-12-09 (قرار محمد عبر Main): ممنوع تخمين تاريخ. الإعداد هو المصدر الوحيد.
@@ -103,7 +113,7 @@ function policy() {
     optional,
     exempt: EXEMPT_ROLES.slice(),
     mode,                                                        // now = من أول دخول | grace = بعد مهلة أيام | deadline = من تاريخ محدد
-    grace_days: clampDays(S.twofa_grace_days),
+    grace_days: graceDays(),   // بند ٤٧٨: نفس الدالة اللي otp.js بيستخدمها — مفيش قراءة تانية للرقم
     deadline: deadlineOf(S),   //     deadline: deadlineOf(S),   // 2026-12-09 (قرار محمد عبر Main): الإعداد فقط — لا تاريخ مخمّن؛ لو غير صالح: خطأ في اللوج والفرض بالتاريخ متوقف
     require_2fa: !!S.require_2fa,                                //     require_2fa: !!S.require_2fa,                                // مفتاح قديم: يبقى شغالًا ومربوطًا بوضع deadline
     review_code: !!S.twofa_review_code,                          // هل فيه كود مراجعة ثابت متسجل
@@ -411,7 +421,7 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { sensitiveWrite, SENSITIVE_ROLES, MONEY_ENTITIES,
+module.exports = { GRACE_DEFAULT, graceDays, sensitiveWrite, SENSITIVE_ROLES, MONEY_ENTITIES,
   route, policy, classOf, enforced, enforcedRow, graceOf, info, graceUntil,
   reviewGate, reviewCodeOk, isAdmin, userView, overview, summary, DEFAULT_MANDATORY, DEFAULT_OPTIONAL, STAFF_ROLES, PARTY_ROLES, EXEMPT_ROLES,
 };
