@@ -53014,7 +53014,7 @@
    "src": "ui"
   },
   "ui.8467": {
-   "ar": "مفيش واقف.",
+   "ar": "لا يوجد معلّق.",
    "en": "Nothing outstanding.",
    "src": "ui"
   },
@@ -53279,17 +53279,17 @@
    "src": "ui"
   },
   "ui.8521": {
-   "ar": "مفيش بوالص مكتملة بالفلاتر دي",
+   "ar": "لا توجد بوالص مكتملة بهذه الفلاتر",
    "en": "No completed waybills with these filters",
    "src": "ui"
   },
   "ui.8522": {
-   "ar": "مفيش إيراد متوقع في الشهر ده",
+   "ar": "لا يوجد إيراد متوقع في هذا الشهر",
    "en": "No expected revenue this month",
    "src": "ui"
   },
   "ui.8523": {
-   "ar": "مفيش التزامات في الشهر ده",
+   "ar": "لا توجد التزامات في هذا الشهر",
    "en": "No commitments this month",
    "src": "ui"
   },
@@ -53299,7 +53299,7 @@
    "src": "ui"
   },
   "ui.8525": {
-   "ar": "مفيش مصروفات ثابتة مسجلة.",
+   "ar": "لا توجد مصروفات ثابتة مسجلة.",
    "en": "No fixed expenses recorded.",
    "src": "ui"
   },
@@ -53419,7 +53419,7 @@
    "src": "ui"
   },
   "ui.8549": {
-   "ar": "مفيش شهور.",
+   "ar": "لا توجد شهور.",
    "en": "No months.",
    "src": "ui"
   },
@@ -53624,7 +53624,7 @@
    "src": "ui"
   },
   "ui.8590": {
-   "ar": "مفيش بنود شغالة دلوقتي.",
+   "ar": "لا توجد بنود نشطة الآن.",
    "en": "No active items right now.",
    "src": "ui"
   },
@@ -53844,7 +53844,7 @@
    "src": "ui"
   },
   "ui.8634": {
-   "ar": "مش قادر أربط",
+   "ar": "تعذّر الربط",
    "en": "Could not link",
    "src": "ui"
   },
@@ -54139,7 +54139,7 @@
    "src": "ui"
   },
   "ui.8693": {
-   "ar": "مفيش ربط",
+   "ar": "لا يوجد ربط",
    "en": "Not linked",
    "src": "ui"
   },
@@ -54524,7 +54524,7 @@
    "src": "ui"
   },
   "ui.8770": {
-   "ar": "التوقيع بيتسجل في التطبيق في أي وقت بعد الإصدار — مش شرط للطباعة ولا للإصدار.",
+   "ar": "يُسجَّل التوقيع في التطبيق في أي وقت بعد الإصدار — وليس شرطًا للطباعة ولا للإصدار.",
    "en": "The signature is recorded in the app at any time after issuing — it is not required for printing or issuing.",
    "src": "ui"
   },
@@ -54534,12 +54534,12 @@
    "src": "ui"
   },
   "ui.8772": {
-   "ar": "مفيش زوج مفاتيح نسخة ليلية مولّد لسه. ولّده عشان تقدر تفعّل النسخة الليلية.",
+   "ar": "لم يُولَّد زوج مفاتيح نسخة ليلية بعد. ولّده لتفعيل النسخة الليلية.",
    "en": "No nightly backup key pair has been generated yet. Generate one so you can enable the nightly backup.",
    "src": "ui"
   },
   "ui.8773": {
-   "ar": "الأكواد القديمة هتتلغي كلها. اكتب كود من تطبيق الأكواد عشان نتأكد إنه إنت.",
+   "ar": "ستُلغى كل الأكواد القديمة. اكتب كودًا من تطبيق الأكواد للتأكد من أنك أنت.",
    "en": "All old codes will be voided. Enter a code from your authenticator app so we can confirm it is you.",
    "src": "ui"
   },
@@ -54559,12 +54559,12 @@
    "src": "ui"
   },
   "ui.8777": {
-   "ar": "عملتين مختلفتين: ربحية الرحلة ما بتتحسبش (مفيش تحويل بين العملات).",
+   "ar": "عملتان مختلفتان: لا تُحسب ربحية الرحلة (لا يوجد تحويل بين العملات).",
    "en": "Two different currencies: trip profitability is not calculated (there is no conversion between currencies).",
    "src": "ui"
   },
   "ui.8778": {
-   "ar": "مفيش شاحنة مسندة على الرحلة دي. أسند شاحنة وسائق قبل بدء التنفيذ.",
+   "ar": "لا توجد شاحنة مسندة إلى هذه الرحلة. أسند شاحنة وسائقًا قبل بدء التنفيذ.",
    "en": "No truck is assigned to this trip. Assign a truck and driver before execution starts.",
    "src": "ui"
   },
@@ -54574,7 +54574,7 @@
    "src": "ui"
   },
   "ui.8780": {
-   "ar": "المبلغ اللي هيتخصم من حساب الرحلة. اكتب جانب واحد أو الاتنين.",
+   "ar": "المبلغ الذي سيُخصم من حساب الرحلة. اكتب جانبًا واحدًا أو الاثنين.",
    "en": "The amount to be deducted from the trip's account. Enter one side or both.",
    "src": "ui"
   },
@@ -54594,7 +54594,7 @@
    "src": "ui"
   },
   "ui.8784": {
-   "ar": "القرار هنا سجل توثيقي: مش بيغيّر بيانات النظام أوتوماتيك.",
+   "ar": "القرار هنا سجل توثيقي: لا يغيّر بيانات النظام تلقائيًا.",
    "en": "The decision here is a documentation record: it does not change system data automatically.",
    "src": "ui"
   },
@@ -54604,7 +54604,7 @@
    "src": "ui"
   },
   "ui.8786": {
-   "ar": "مفيش أي سعر مسجّل لنفس المسار — الاقتراح على المعادلة بس",
+   "ar": "لا يوجد أي سعر مسجل لنفس المسار — الاقتراح على المعادلة فقط",
    "en": "No price is recorded for the same route — the suggestion is based on the formula only",
    "src": "ui"
   },
@@ -54624,7 +54624,7 @@
    "src": "ui"
   },
   "ui.8790": {
-   "ar": "مفيش إقفال من غير إثبات. حط رابط لقطة أو ملف أو مرجع.",
+   "ar": "لا إقفال بدون إثبات. ضع رابط لقطة أو ملف أو مرجع.",
    "en": "No closing without proof. Add a link to a screenshot, a file or a reference.",
    "src": "ui"
   },
@@ -54659,7 +54659,7 @@
    "src": "ui"
   },
   "ui.8797": {
-   "ar": "المعاينة متاحة. الطباعة بتتفتح لما البنود دي تتقفل.",
+   "ar": "المعاينة متاحة. تُفتح الطباعة عند إقفال هذه البنود.",
    "en": "Preview is available. Printing opens once these items are closed.",
    "src": "ui"
   },
@@ -54684,7 +54684,7 @@
    "src": "ui"
   },
   "ui.8802": {
-   "ar": "وصلت الحد النهاردة. مفيش لينكات جديدة لحد بكرة.",
+   "ar": "وصلت الحد اليوم. لا روابط جديدة حتى الغد.",
    "en": "You reached the limit today. No new links until tomorrow.",
    "src": "ui"
   },
@@ -54709,7 +54709,7 @@
    "src": "ui"
   },
   "ui.8807": {
-   "ar": "الأرقام مش متاحة دلوقتي — جرّب تحديث الصفحة.",
+   "ar": "الأرقام غير متاحة الآن — جرّب تحديث الصفحة.",
    "en": "The figures are not available right now — try refreshing the page.",
    "src": "ui"
   },
@@ -54724,7 +54724,7 @@
    "src": "ui"
   },
   "ui.8810": {
-   "ar": "رأس مال تشغيلي مطلوب (رحلات لسه ما اتحصّلتش)",
+   "ar": "رأس مال تشغيلي مطلوب (رحلات لم تُحصَّل بعد)",
    "en": "Working capital required (trips not yet collected)",
    "src": "ui"
   },
@@ -54734,7 +54734,7 @@
    "src": "ui"
   },
   "ui.8812": {
-   "ar": "الشاشة دي محتاجة منحة «فحص الصحة» من المالك",
+   "ar": "هذه الشاشة تحتاج منحة «فحص الصحة» من المالك",
    "en": "This screen needs the \"health check\" grant from the owner",
    "src": "ui"
   },
@@ -54774,7 +54774,7 @@
    "src": "ui"
   },
   "ui.8820": {
-   "ar": "الرحلات اللي اتنفذت (بعد العهد والخصومات)",
+   "ar": "الرحلات المنفَّذة (بعد العهد والخصومات)",
    "en": "Trips executed (after custody and deductions)",
    "src": "ui"
   },
@@ -54799,7 +54799,7 @@
    "src": "ui"
   },
   "ui.8825": {
-   "ar": "أساس السعر (المدخلات اللي طلعت الرقم)",
+   "ar": "أساس السعر (المدخلات التي أنتجت الرقم)",
    "en": "The price basis (the inputs that produced the figure)",
    "src": "ui"
   },
@@ -54854,7 +54854,7 @@
    "src": "ui"
   },
   "ui.8836": {
-   "ar": "كلمة سر صفحة الهبوط مش متخزنة لسه.",
+   "ar": "كلمة سر صفحة الهبوط غير مخزّنة بعد.",
    "en": "The landing page password is not stored yet.",
    "src": "ui"
   },
@@ -54874,12 +54874,12 @@
    "src": "ui"
   },
   "ui.8840": {
-   "ar": "مفيش مهام مفتوحة مربوطة بالمكان ده",
+   "ar": "لا توجد مهام مفتوحة مرتبطة بهذا المكان",
    "en": "No open tasks linked to this place",
    "src": "ui"
   },
   "ui.8841": {
-   "ar": "مفيش حاجة واقفة — الخمسة اتقفلوا.",
+   "ar": "لا يوجد معلّق — أُغلق الخمسة جميعًا.",
    "en": "Nothing outstanding — all five are closed.",
    "src": "ui"
   },
@@ -54889,7 +54889,7 @@
    "src": "ui"
   },
   "ui.8843": {
-   "ar": "بنود تعريفية — مش بتوقف الإصدار (",
+   "ar": "بنود تعريفية — لا توقف الإصدار (",
    "en": "Definition items — they do not block issuing (",
    "src": "ui"
   },
@@ -54914,7 +54914,7 @@
    "src": "ui"
   },
   "ui.8848": {
-   "ar": "مفيش قرارات مسجلة على الرحلة دي.",
+   "ar": "لا توجد قرارات مسجلة على هذه الرحلة.",
    "en": "No decisions are recorded on this trip.",
    "src": "ui"
   },
@@ -54944,7 +54944,7 @@
    "src": "ui"
   },
   "ui.8854": {
-   "ar": "استخدام التنزيل العادي بدل كده",
+   "ar": "استخدام التنزيل العادي بدلًا من ذلك",
    "en": "Use the normal download instead",
    "src": "ui"
   },
@@ -54954,7 +54954,7 @@
    "src": "ui"
   },
   "ui.8856": {
-   "ar": "مفيش شاحنة مناسبة — سجّل السبب",
+   "ar": "لا توجد شاحنة مناسبة — سجّل السبب",
    "en": "No suitable truck — record the reason",
    "src": "ui"
   },
@@ -54984,7 +54984,7 @@
    "src": "ui"
   },
   "ui.8862": {
-   "ar": "مفيش عربيات مربوطة بالمكان ده",
+   "ar": "لا توجد شاحنات مرتبطة بهذا المكان",
    "en": "No vehicles linked to this place",
    "src": "ui"
   },
@@ -55044,7 +55044,7 @@
    "src": "ui"
   },
   "ui.8874": {
-   "ar": "كله مؤكد. مفيش خطوة ناقصة.",
+   "ar": "كل شيء مؤكد. لا خطوة ناقصة.",
    "en": "Everything is confirmed. No step is missing.",
    "src": "ui"
   },
@@ -55159,7 +55159,7 @@
    "src": "ui"
   },
   "ui.8897": {
-   "ar": "ليه رقم الرئيسية مختلف",
+   "ar": "لماذا رقم الرئيسية مختلف",
    "en": "Why the home figure is different",
    "src": "ui"
   },
@@ -55274,7 +55274,7 @@
    "src": "ui"
   },
   "ui.8920": {
-   "ar": "مفيش بنود يدوية لسه.",
+   "ar": "لا توجد بنود يدوية بعد.",
    "en": "No manual items yet.",
    "src": "ui"
   },
@@ -55394,7 +55394,7 @@
    "src": "ui"
   },
   "ui.8944": {
-   "ar": "مفيش تشكيلة مفتوحة",
+   "ar": "لا توجد تشكيلة مفتوحة",
    "en": "No open mix",
    "src": "ui"
   },
@@ -55469,7 +55469,7 @@
    "src": "ui"
   },
   "ui.8959": {
-   "ar": "مفيش شهور مقفولة.",
+   "ar": "لا توجد شهور مقفولة.",
    "en": "No months are closed.",
    "src": "ui"
   },
@@ -55889,7 +55889,7 @@
    "src": "ui"
   },
   "ui.9047": {
-   "ar": "مفيش سواقين في الحالة دي.",
+   "ar": "لا يوجد سائقون في هذه الحالة.",
    "en": "No drivers in this status.",
    "src": "ui"
   },
