@@ -102,7 +102,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
         const map = D.getSettings().vehicle_required_docs || {}; const need = map[r.type] || map['*'] || ['ترخيص'];
         const have = new Set(D.db.prepare("SELECT DISTINCT kind FROM attachments WHERE entity='trucks' AND ref_code=?").all(r.code).map(x => x.kind)); const miss = need.filter(k => !have.has(k));
         if (miss.length) throw bad('ارفع مستندات الشاحنة المطلوبة قبل الاعتماد: ' + miss.join('، ') + (r.type ? ` (نوع المركبة: ${r.type})` : ''));
-        if (String(r.poa_state || '') === 'بانتظار توكيل') throw bad('المركبة في انتظار توكيل: الاسم في الرخصة غير مطابق لاسم المالك المسجل، ولا يوجد توكيل مرفوع. ارفع التوكيل أولًا.');
+        if (String(r.poa_state || '') === 'مستني توكيل') throw bad('المركبة في انتظار توكيل: الاسم في الرخصة غير مطابق لاسم المالك المسجل، ولا يوجد توكيل مرفوع. ارفع التوكيل أولًا.');
         // DEV-260: لا يمكن اعتماد مركبة ترخيصها أو تأمينها غير مسجل أو منتهي — الترخيص الفارغ = غير مرخص
         const _liss = require('./licgate').truckIssues(r.code);
         if (_liss.length) throw bad('مينفعش اعتماد الشاحنة: ' + _liss.map((x) => x.msg).join(' · '));
