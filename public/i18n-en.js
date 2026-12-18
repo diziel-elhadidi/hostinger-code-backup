@@ -9411,5 +9411,19 @@ window.I18N_EN={
   "مفيش بند مطابق":"No matching item",
   "واقف":"Stuck",
   "واقف على محمد":"Stuck on Mohamed",
-  "واقف:":"Stuck:"
+  "واقف:":"Stuck:",
+  "أو":"or",
+  "إثبات إنها شغالة":"Proof that it works",
+  "اكتب رابط صحيح يبدأ بـ":"Enter a valid link starting with",
+  "الشاشة":"The screen",
+  "الشاشة على تيست":"The screen on test",
+  "تيست":"Test",
+  "جزئي":"Partial",
+  "حالة الميزة والمصدر":"Feature status and source",
+  "غير متأكد":"Not sure",
+  "قيد البناء":"In build",
+  "لايف":"Live",
+  "لينك الشاشة لازم يبدأ بـ":"The screen link must start with",
+  "موجود":"Exists",
+  "من غير إثبات: ضيف لقطة شاشة أو لينك الشاشة أو نتيجة اختبار الأول":"Without proof: add a screenshot, the screen link, or a test result first"
 };

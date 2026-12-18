@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7321,
+   "ui": 7335,
    "enum": 1
   },
   "counts": {
-   "total": 9506,
+   "total": 9520,
    "error": 2092,
-   "ui": 7320,
+   "ui": 7334,
    "enum": 94
   }
  },
@@ -47731,6 +47731,76 @@
   "ui.7320": {
    "ar": "واقف:",
    "en": "Stuck:",
+   "src": "ui"
+  },
+  "ui.7321": {
+   "ar": "أو",
+   "en": "or",
+   "src": "ui"
+  },
+  "ui.7322": {
+   "ar": "إثبات إنها شغالة",
+   "en": "Proof that it works",
+   "src": "ui"
+  },
+  "ui.7323": {
+   "ar": "اكتب رابط صحيح يبدأ بـ",
+   "en": "Enter a valid link starting with",
+   "src": "ui"
+  },
+  "ui.7324": {
+   "ar": "الشاشة",
+   "en": "The screen",
+   "src": "ui"
+  },
+  "ui.7325": {
+   "ar": "الشاشة على تيست",
+   "en": "The screen on test",
+   "src": "ui"
+  },
+  "ui.7326": {
+   "ar": "تيست",
+   "en": "Test",
+   "src": "ui"
+  },
+  "ui.7327": {
+   "ar": "جزئي",
+   "en": "Partial",
+   "src": "ui"
+  },
+  "ui.7328": {
+   "ar": "حالة الميزة والمصدر",
+   "en": "Feature status and source",
+   "src": "ui"
+  },
+  "ui.7329": {
+   "ar": "غير متأكد",
+   "en": "Not sure",
+   "src": "ui"
+  },
+  "ui.7330": {
+   "ar": "قيد البناء",
+   "en": "In build",
+   "src": "ui"
+  },
+  "ui.7331": {
+   "ar": "لايف",
+   "en": "Live",
+   "src": "ui"
+  },
+  "ui.7332": {
+   "ar": "لينك الشاشة لازم يبدأ بـ",
+   "en": "The screen link must start with",
+   "src": "ui"
+  },
+  "ui.7333": {
+   "ar": "موجود",
+   "en": "Exists",
+   "src": "ui"
+  },
+  "ui.7334": {
+   "ar": "من غير إثبات: ضيف لقطة شاشة أو لينك الشاشة أو نتيجة اختبار الأول",
+   "en": "Without proof: add a screenshot, the screen link, or a test result first",
    "src": "ui"
   }
  }
