@@ -2200,6 +2200,46 @@ async function route(ctx) {
       const rows = D.db.prepare("SELECT code, name, status, due, details, created_at, updated_at FROM projects WHERE UPPER(COALESCE(client,''))=UPPER(?) ORDER BY COALESCE(due,'') , id").all(x.p.code);
       return send(res, 200, { projects: rows.map(r => ({ code: r.code, name: r.name, status: r.status || 'نشط', due: r.due || null, details: r.details || '', updated_at: r.updated_at || r.created_at || null })), can_create: !!x.perms.owner }), true;
     }
+    // بند «رادار» (٢٠٢٦-١٢-١٨): شاحنات قريبة من العميل — إتاحة = نبضة موقع أقل من ١٠ دقايق + مفيش نقلة مفتوحة.
+    if (p[1] === 'trucks' && p[2] === 'nearby' && !p[3] && method === 'GET') {
+      const xr = context(u); if (!xr) throw nf('الطرف المرتبط بالحساب غير موجود');
+      if (xr.kind !== 'client') throw forbid('الرادار لحساب العميل فقط');
+      const q = new URL(req.url, 'https://x').searchParams;
+      const rawLat = q.get('lat'), rawLng = q.get('lng');
+      const lat = Number(rawLat), lng = Number(rawLng);
+      if (rawLat == null || rawLng == null || String(rawLat).trim() === '' || String(rawLng).trim() === '' || !isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw bad('حدد موقعك (lat/lng) صح');
+      const tons = Number(q.get('tons')) || 0;
+      const FRESH = 10 * 60 * 1000;
+      const OPEN_ST = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
+      const now = Date.now();
+      const hav = (a, b, c, d) => { const R = 6371, t = (x) => x * Math.PI / 180; const dLat = t(c - a), dLng = t(d - b); const h = Math.sin(dLat / 2) ** 2 + Math.cos(t(a)) * Math.cos(t(c)) * Math.sin(dLng / 2) ** 2; return Math.round(2 * R * Math.asin(Math.sqrt(h)) * 10) / 10; };
+      const openTrucks = new Set();
+      try { for (const r of D.db.prepare("SELECT DISTINCT truck FROM operations WHERE truck IS NOT NULL AND status IN (" + OPEN_ST.map(() => '?').join(',') + ") AND COALESCE(is_test,0)=0").all(...OPEN_ST)) openTrucks.add(String(r.truck)); } catch (e) {}
+      const userOfDriver = (drv) => {
+        try { const d = D.db.prepare('SELECT user_id FROM drivers WHERE code=?').get(String(drv)); if (d && d.user_id) return Number(d.user_id); } catch (e) {}
+        try { const r = D.db.prepare("SELECT id FROM users WHERE role='driver' AND party=? AND active=1").get(String(drv)); if (r) return Number(r.id); } catch (e) {}
+        return null;
+      };
+      let trucks = [];
+      try { trucks = D.db.prepare('SELECT * FROM trucks WHERE COALESCE(is_test,0)=0').all(); } catch (e) { trucks = []; }
+      const out = [];
+      for (const t of trucks) {
+        if (openTrucks.has(String(t.code))) continue;
+        let drv = '';
+        try { const r = D.db.prepare("SELECT driver FROM driver_links WHERE truck=? AND status='active' LIMIT 1").get(String(t.code)); if (r) drv = String(r.driver || ''); } catch (e) {}
+        if (!drv) continue;
+        const uid = userOfDriver(drv); if (!uid) continue;
+        let loc = null; try { loc = D.db.prepare('SELECT lat,lng,at FROM device_locs WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid); } catch (e) {}
+        if (!loc) continue;
+        const at = Date.parse(String(loc.at || '')) || Number(loc.at) || 0;
+        if (!at || (now - at) > FRESH) continue;
+        const cap = Number(t.rated_capacity_ton) || Number(t.tons) || 0;
+        if (tons > 0 && cap > 0 && cap < tons) continue;
+        out.push({ code: t.code, plate: t.plate || '', type: t.type || '', tons: cap || null, last_seen: new Date(at).toISOString(), minutes_ago: Math.round((now - at) / 60000), distance_km: hav(lat, lng, Number(loc.lat), Number(loc.lng)), rating: null });
+      }
+      out.sort((a, b) => a.distance_km - b.distance_km);
+      return send(res, 200, { count: out.length, fresh_minutes: 10, trucks: out.slice(0, 20), note: 'الأجرة بتتحسب لما تحدد الوجهة — الرادار بيعرض القريب المتاح بس.' }), true;
+    }
     if (p[1] === 'bols' && !p[2]) {   // 2026-12-06: بوالص الشحن — العميل على طلباته، والمالك والوكيل على عربياتهم (2026-12-15)
       const x = context(u); if (!x) throw nf(); if (!['client', 'owner', 'supplier'].includes(x.kind)) throw nf();
       const ST = { valid: 'صالحة', superseded: 'مستبدلة', canceled: 'ملغاة' };
