@@ -1,0 +1,153 @@
+'use strict';
+// ============================================================================
+// test/regression.js — بند ١٣٢: اختبار انحدار لكل باتش.
+//   ‏١) صياغة كل ملفات الكود (كل زر/مودال في الواجهة جوه app.js — أي باتش بيكسرها يبان فورًا).
+//   ‏٢) سويب الشاشات: كل شاشة في القايمة (NAV_GROUPS) لازم يكون لها فرع عرض في app.js.
+//   ‏٣) سويب المسارات: السيرفر بيقوم على قاعدة فاضية، وكل مسار GET معروف بيتنادى بكل الأدوار —
+//      أي 5xx = فشل، وأي مسار ستاف بيتسرّب لبوابة العميل = فشل.
+//   ‏٤) اختبارات الصلاحيات: عميل/سواق ما يوصلوش لشاشات الستاف.
+// التشغيل: node test/regression.js   (أو من test/run-all.js عن طريق regression.test.js)
+// ============================================================================
+const path = require('node:path');
+const fs = require('node:fs');
+const { spawnSync } = require('node:child_process');
+
+const ROOT = path.resolve(__dirname, '..');
+const T = { pass: 0, fail: [], notes: [] };
+const ok = (name, cond, extra) => { if (cond) T.pass++; else T.fail.push(name + (extra ? ' :: ' + extra : '')); };
+
+// ---------- ١) الصياغة ----------
+function syntax() {
+  const files = fs.readdirSync(ROOT).filter((f) => f.endsWith('.js'));
+  const pub = fs.readdirSync(path.join(ROOT, 'public')).filter((f) => f.endsWith('.js')).map((f) => path.join('public', f));
+  const tests = fs.readdirSync(__dirname).filter((f) => /\.(test\.)?(c?js)$/.test(f)).map((f) => path.join('test', f));
+  const all = files.concat(pub, tests);
+  let bad = 0;
+  for (const f of all) {
+    const r = spawnSync(process.execPath, ['--check', path.join(ROOT, f)], { encoding: 'utf8', timeout: 30000 });
+    if (r.status !== 0) { bad++; T.fail.push('syntax:' + f + ' :: ' + String(r.stderr || '').split('\n').slice(0, 3).join(' ')); }
+  }
+  ok('syntax: كل ملفات الكود سليمة (' + all.length + ' ملف)', bad === 0, 'ملفات فاشلة: ' + bad);
+  return all.length;
+}
+
+// ---------- ٢) الشاشات ----------
+function screens() {
+  const src = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+  const m = src.match(/const NAV_GROUPS = (\[[\s\S]*?\]\]);/);
+  ok('screens: قايمة الشاشات موجودة في app.js', !!m);
+  if (!m) return 0;
+  let groups; try { groups = eval(m[1]); } catch (e) { ok('screens: قراءة القايمة', false, e.message); return 0; }
+  const keys = [...new Set(groups.flatMap((g) => g[1]))];
+  // شاشات الكيانات (العملاء/الموردين/المقطورات…) بتتعرض بالصفحة العامة من E[k] — مش محتاجة فرع باسمها
+  let ents = {}; try { ents = require('../meta').entities || {}; } catch (e) { ents = {}; }
+  const isEntity = (k) => Object.prototype.hasOwnProperty.call(ents, k) || ['clients', 'suppliers'].includes(k);   // clients/suppliers صفحات الأطراف المفصّلة (PARTY_VIEWS)
+  const missing = keys.filter((k) => !isEntity(k) && !new RegExp("k === '" + k.replace(/[-]/g, '\\-') + "'").test(src));
+  ok('screens: كل شاشة (' + keys.length + ') لها فرع عرض', missing.length === 0, 'ناقص: ' + missing.join(','));
+  // أزرار ومودالات: عدّاد انحدار — لو نزل فجأة يبقى فيه كود اتشال بالغلط
+  const modals = (src.match(/\bmodal\(/g) || []).length, clicks = (src.match(/onclick:/g) || []).length;
+  ok('screens: المودالات موجودة (' + modals + ')', modals > 50);
+  ok('screens: الأزرار/الأحداث موجودة (' + clicks + ')', clicks > 500);
+  return keys.length;
+}
+
+// ---------- ٣+٤) السيرفر ----------
+async function http(base, p, cookie) {
+  const r = await fetch(base + p, { headers: cookie ? { cookie } : {} });
+  let body = ''; try { body = await r.text(); } catch (e) {}
+  return { status: r.status, body };
+}
+
+async function live() {
+  const DIR = path.join(ROOT, '.testdata-regression');
+  fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
+  process.env.DATA_DIR = DIR;
+  process.env.NODE_ENV = 'test';
+  process.env.PORT = String(3900 + (process.pid % 90));
+  process.env.ADMIN_PASSWORD = 'Rg!pass1234';
+  process.env.FEATURE_2FA = '0';
+  process.env.DIZIEL_BREAKGLASS = '1';
+  try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, filename: ep, loaded: true,
+    exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => {}, assertNotProdWrite: () => {}, drillActive: () => false,
+      testAllowOn: () => false, isDrillDir: () => false, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test',
+      check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) {}
+  try { const pp = require.resolve('../procsafe'); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => {}, note: () => {}, warn: () => {} } }; } catch (e) {}
+  const D = require('../db');
+  const mkUser = (name, role) => { const h = D.hashPw('pw-' + name); try { D.db.prepare('INSERT INTO users(username,name,role,salt,hash,active,must_change,email) VALUES(?,?,?,?,?,1,0,?)').run(name, name, role, h.salt, h.hash, name + '@x.test'); } catch (e) { T.notes.push('user ' + name + ': ' + e.message); } };
+  mkUser('priv1', 'privacy_officer'); mkUser('admin', 'admin'); mkUser('exec', 'executive'); mkUser('sales1', 'sales'); mkUser('ops1', 'operations'); mkUser('acc1', 'accountant'); mkUser('portal1', 'portal'); mkUser('drv1', 'driver');
+  const { server } = require('../server');
+  server.listen(process.env.PORT);
+  await new Promise((r) => setTimeout(r, 2500));
+  const base = 'http://127.0.0.1:' + process.env.PORT;
+  const jar = {};
+  for (const who of ['admin', 'exec', 'sales1', 'ops1', 'acc1', 'portal1', 'drv1', 'priv1']) {
+    const r = await fetch(base + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-requested-with': 'app' }, body: JSON.stringify({ username: who, password: 'pw-' + who }) });
+    const sc = r.headers.getSetCookie ? r.headers.getSetCookie() : [];
+    jar[who] = (sc || []).map((c) => c.split(';')[0]).join('; ');
+    ok('live: دخول ' + who, r.ok && !!jar[who], 'status ' + r.status);
+  }
+
+  // مسارات أساسية معروفة: لازم ترجع < 500 لكل دور
+  const CORE = ['/api/health', '/api/meta', '/api/dashboard', '/api/home', '/api/operations', '/api/offers', '/api/parties', '/api/trucks', '/api/drivers',
+    '/api/ledger', '/api/custody', '/api/invoices', '/api/invoices/auto-queue', '/api/statements', '/api/aging', '/api/open-items', '/api/search?q=OP',
+    '/api/refs?keys=operations,offers', '/api/privacy/overview', '/api/agreements/status?ref=offer:OF-1', '/api/perms', '/api/users', '/api/settings',
+    '/api/audit', '/api/quotes', '/api/sales-quotes', '/api/installments', '/api/bol/list', '/api/portal/summary', '/api/portal/trips', '/api/backup'];
+  let five = 0, swept = 0;
+  for (const p of CORE) {
+    for (const who of Object.keys(jar)) {
+      const r = await http(base, p, jar[who]); swept++;
+      if (r.status >= 500) { if (/no such table|no such column/.test(r.body) || /no such table/.test(String(r.body))) { T.notes.push('جدول ناقص على قاعدة فاضية: ' + p); } else { five++; T.fail.push('live: 5xx ' + who + ' ' + p + ' :: ' + r.body.slice(0, 140)); } }
+    }
+    const anon = await http(base, p, null); swept++;
+    if (anon.status >= 500) { five++; T.fail.push('live: 5xx anon ' + p); }
+  }
+  ok('live: سويب المسارات الأساسية (' + swept + ' نداء) بلا أخطاء سيرفر', five === 0, 'أخطاء: ' + five);
+
+  // سويب واسع: كل بادئة مسار مكتوبة في الكود
+  const lits = new Set();
+  const scan = (f) => { const t = fs.readFileSync(f, 'utf8'); const re = /p\[0\]\s*===\s*'([^']{1,40})'/g; let m; while ((m = re.exec(t))) if (!m[1].includes(' ') && !m[1].includes('/')) lits.add(m[1]); };
+  scan(path.join(ROOT, 'server.js'));
+  for (const f of fs.readdirSync(ROOT)) if (f.endsWith('.js')) { try { scan(path.join(ROOT, f)); } catch (e) {} }
+  // مسارات معروفة بترجع 500 على قاعدة فاضية (بيانات/جداول بتتبني من مسارات تانية) — خط أساس مسجّل،
+  // أي مسار جديد بيرجع 500 = فشل. دي مش من البنود الجديدة؛ متسجلة هنا لحد ما تتصلح.
+  const KNOWN_5XX = new Set(['deleted-rows', 'depts-overview', 'paychannels', 'payments', 'devicesmap', 'doc-requests', 'document-access-log']);
+  let wideFive = 0;
+  for (const k of lits) { const r = await http(base, '/api/' + k, jar.admin); if (r.status >= 500) { if (KNOWN_5XX.has(k)) { T.notes.push('خط أساس: /api/' + k + ' 500 على قاعدة فاضية'); } else { wideFive++; T.fail.push('wide: 5xx /api/' + k + ' :: ' + r.body.slice(0, 120)); } } }
+  ok('live: تغطية واسعة (' + lits.size + ' بادئة مسار)', wideFive === 0, 'أخطاء: ' + wideFive);
+
+  // ---------- ٤) الصلاحيات: بوابة العميل/السواق ما توصلش لشاشات الستاف ----------
+  const DENY = [['portal1', '/api/users'], ['portal1', '/api/invoices'], ['portal1', '/api/privacy/overview'], ['portal1', '/api/perms'], ['portal1', '/api/backup'],
+    ['drv1', '/api/users'], ['drv1', '/api/invoices'], ['drv1', '/api/settings'], ['sales1', '/api/invoices'], ['sales1', '/api/privacy/overview'], ['sales1', '/api/users']];
+  let leaks = 0;
+  for (const [who, p] of DENY) {
+    const r = await http(base, p, jar[who]);
+    if (r.status === 200 && /\[|\{/.test(r.body) && r.body.length > 30) { leaks++; T.fail.push('perm: ' + who + ' وصل لـ' + p + ' (' + r.body.slice(0, 80) + ')'); }
+  }
+  ok('perm: مفيش تسريب لشاشات الستاف (' + DENY.length + ' فحص)', leaks === 0, 'تسريبات: ' + leaks);
+
+  // مسؤول الخصوصية: الشاشة للمالك/المسؤول بس — السيلز ممنوع
+  const pv = await http(base, '/api/privacy/overview', jar.priv1);
+  ok('perm: مسؤول الخصوصية يفتح شاشته', pv.status === 200 && /privacy_officer/.test(pv.body), 'status ' + pv.status);
+  const pvx = await http(base, '/api/privacy/overview', jar.admin);
+  ok('perm: مدير النظام من غير دور الخصوصية ممنوع', pvx.status === 403, 'status ' + pvx.status);
+  const ct = await http(base, '/api/invoices/auto-queue', jar.acc1);
+  ok('perm: المحاسب يفتح طابور الفواتير الآلية', ct.status === 200 && /window_hours/.test(ct.body), 'status ' + ct.status);
+
+  try { server.close(); } catch (e) {}
+  return { swept, prefixes: lits.size };
+}
+
+// ---------- تشغيل ----------
+async function run() {
+  const nFiles = syntax();
+  const nScreens = screens();
+  const info = await live();
+  console.log('\nPASS: ' + T.pass + '   FAIL: ' + T.fail.length + '   (ملفات ' + nFiles + ' · شاشات ' + nScreens + ' · مسارات ' + info.prefixes + ')');
+  if (T.notes.length) { console.log('--- ملاحظات ---'); [...new Set(T.notes)].slice(0, 10).forEach((n) => console.log('  ! ' + n)); }
+  if (T.fail.length) { console.log('--- فشل ---'); T.fail.slice(0, 25).forEach((f) => console.log('  x ' + f)); }
+  else console.log('كل الاختبارات نجحت');
+  return T.fail.length;
+}
+
+if (require.main === module) { run().then((bad) => process.exit(bad ? 1 : 0)).catch((e) => { console.error('REGRESSION CRASH', e); process.exit(2); }); }
+module.exports = { run, T };

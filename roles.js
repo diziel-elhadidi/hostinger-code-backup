@@ -3,7 +3,7 @@
 // السبب: 242 مقارنة دور خام في الكود (server.js 72، scope.js 29، assist.js 19، ...).
 // لو الدور وصل خام (sales_mgr / سيلز / مسافات / حروف كبيرة) المقارنة بتفشل،
 // وفي scope.js كان هذا الفشل يتحول إلى «حساب نظام» = يرى كل شيء (fail-open).
-const BASE = ['admin', 'executive', 'sales', 'operations', 'accountant', 'fin_mgr', 'data'];
+const BASE = ['privacy_officer', 'admin', 'executive', 'sales', 'operations', 'accountant', 'fin_mgr', 'data'];
 const LEAD = { sales_mgr: 'sales', ops_mgr: 'operations', acc_mgr: 'accountant', fleet_mgr: 'data' };
 const ALIAS = {
   'سيلز': 'sales', 'مبيعات': 'sales', 'موظف مبيعات': 'sales', 'salesman': 'sales', 'sales_rep': 'sales', 'sales_agent': 'sales', 'salesperson': 'sales',
