@@ -39,7 +39,7 @@ const MAP = {
   'قيد الدراسة القانونية': 'legal_review',
   'جاهز، ينتظر إعداد المالك': 'ready_pending_owner',
   'لا يحتاج كود': 'no_code_needed', 'محتاج تصميم': 'needs_design',
-  'متراجعتش': 'not_reviewed', 'مؤكد': 'confirmed', 'مؤقت': 'provisional',
+  'لم تُراجع': 'not_reviewed', 'مؤكد': 'confirmed', 'مؤقت': 'provisional',
   'تم الحل': 'resolved', 'تم الحل (تحت الرفع)': 'resolved_pending_deploy',
   // ليدز
   'تم التواصل': 'contacted', 'تم إرسال العرض': 'offer_sent',
