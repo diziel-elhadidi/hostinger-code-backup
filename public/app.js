@@ -252,10 +252,11 @@ function compound(key, dep) {
 }
 // trq: ترجمة جزء؛ strict = رجّع undefined لو مالوش ترجمة (من غير ما يتسجل ناقص)
 function trq(s, dep, strict) { const key = String(s).replace(/\s+/g, ' ').trim(); if (!AR_RE.test(key)) return key; const r = look(key) ?? compound(key, dep || 0); return r === undefined && !strict ? key : r; }
+function normKey(s) { return String(s).replace(/\s+/g, ' ').trim().replace(/[.:؛،!؟]+$/, '').trim(); }
 function tr(s) {
   if (L10N.lang === 'ar' || s == null || !L10N.dict) return s; const str = String(s); if (!AR_RE.test(str)) return str;
   const hit = L10N.memo.get(str); if (hit !== undefined) return hit;
-  const key = str.replace(/\s+/g, ' ').trim(); let out = look(key); if (out === undefined) out = compound(key, 0);
+  const key = str.replace(/\s+/g, ' ').trim(); let out = look(key); if (out === undefined && !/[{}]/.test(key)) { const nk = normKey(key); if (nk !== key) out = look(nk); } if (out === undefined) out = compound(key, 0);
   if (out === undefined) { L10N.miss.add(key); out = key; }
   out = str.match(/^\s*/)[0] + out + str.match(/\s*$/)[0]; L10N.memo.set(str, out); return out;
 }
