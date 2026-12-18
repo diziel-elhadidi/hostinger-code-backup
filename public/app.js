@@ -1426,7 +1426,7 @@ function incidentMapBox(row) {
   const box = h('div', { class: 'panel' },
     h('div', { class: 'bar', style: 'justify-content:space-between;align-items:center' }, h('b', {}, 'موقع الحادث'),
       (lat != null && lng != null) ? h('a', { class: 'btn ghost sm', href: 'https://maps.google.com/?q=' + lat + ',' + lng, target: '_blank', rel: 'noopener' }, 'افتح على جوجل') : null),
-    (lat == null || lng == null) ? h('p', { class: 'muted' }, 'مفيش إحداثيات مسجلة على الحادث ده — الإحداثيات بتتسجل تلقائيًا لما التنبيه يوصل من تطبيق السواق بموقعه.') : el);
+    (lat == null || lng == null) ? h('p', { class: 'muted' }, 'لا توجد إحداثيات مسجلة على هذا الحادث — تُسجَّل الإحداثيات تلقائيًا عند وصول التنبيه من تطبيق السائق بموقعه.') : el);
   if (lat == null || lng == null) return box;
   loadLeaflet().then(() => {
     const map = makeMap(el); map.setView([lat, lng], 14);
@@ -1502,7 +1502,7 @@ async function pageAxleLoads(main) {
     conflicts.length ? h('div', { class: 'err', style: 'margin:8px 0;padding:10px;border:2px solid #b00020;border-radius:8px' }, h('b', {}, 'تعارض مسجّل في الصورة: '), conflicts.map(c => h('div', {}, c.code + ': ' + c.note))) : null,
     h('h3', {}, 'شروط الملحق'), h('ul', {}, rules.map(r => h('li', {}, r))),
     h('h3', {}, 'سلّم العقوبات'), ladTbl,
-    h('p', { class: 'muted' }, 'التطبيق: أي نقلة أو وزن فوق الحد القانوني بتحذّر على الشاشة وبتتسجل؛ وفوق 25% النظام بيمنع الحفظ/التحميل خالص.'));
+    h('p', { class: 'muted' }, 'التطبيق: أي نقلة أو وزن فوق الحد القانوني يُحذّر على الشاشة ويُسجَّل؛ وفوق 25% يمنع النظام الحفظ/التحميل تمامًا.'));
 }
 
 async function route() {
@@ -1582,7 +1582,7 @@ async function route() {
           h('div', { style: 'margin-top:6px' }, h('a', { class: 'btn sm', href: '#/backup' }, 'فعّلها من هنا'))));
         box.append(h('div', { class: 'err', style: 'margin:0 0 10px;padding:10px;border-radius:8px' }, '⚠ تحذير أمان: النسخة فيها كل بيانات الشركة (عملاء، قيود، مصروفات، سائقين). مشفرة بكلمة سر النسخة. ما تبعتهاش على واتساب أو إيميل، وما تحفظش كلمة السر جنبها. لو كلمة السر ضاعت مفيش طريقة لفتح النسخة. كل نسخة وتنزيل بيتسجل في سجل التدقيق باسمك.' + (d.owner_only ? '' : ' (حاليًا متاحة لأي أدمن، وهتتقصر على السوبر أدمن أول ما يتفعّل.)')),
           h('div', { class: 'card', style: 'padding:10px;margin:0 0 10px' }, h('b', {}, 'حساب المالك (السوبر أدمن)'), h('p', { class: 'muted' }, 'أزرار «إنشاء حساب مالك جديد» و«تعيين كمالك» اتشالت من النظام نهائيًا بقرار المالك (2026-12-05). مفيش أي طريق من الويب لإنشاء أو تعيين حساب مالك، وحتى لو حد نادى الـAPI مباشرة بيرد 403 وبيتسجل في سجل التدقيق.'), h('p', { class: 'muted' }, 'الاسترجاع للطوارئ (إذا خلا جدول المالكين): من الشل فقط على السيرفر:'), h('code', { dir: 'ltr', style: 'display:block;padding:6px;background:#eef4f6;border-radius:6px;font-size:.9em' }, 'node ~/domains/dashboard.diziel.app/scripts/owner-recover.js status | set <username> | unset <username>'), d.owner && d.owner.owners && d.owner.owners.length ? h('p', { class: 'muted' }, 'حساب المالك الحالي: ' + d.owner.owners.join('، ') + ' — النسخ الاحتياطي متاح له فقط.') : h('p', { class: 'muted' }, 'لا يوجد حساب مالك معلَّم حالياً: النسخ الاحتياطي متاح لأي أدمن.')),
-          h('div', { class: 'card', style: 'padding:10px;margin:0 0 10px' }, h('b', {}, `الإصدار المنشور: ${bd.released_patch || bd.version}`), h('span', { class: 'muted' }, ` • ملفات ${bd.files.length} • بيتجهز عليها شغل: ${bd.wip_count || 0}`), h('p', { class: 'muted' }, 'الهاش محسوب من الملفات الشغالة فعلًا على السيرفر دلوقتي، يعني هو هو اللي منشور. قارنه بهاش الباتش المرسل.'), tg, fbox),
+          h('div', { class: 'card', style: 'padding:10px;margin:0 0 10px' }, h('b', {}, `الإصدار المنشور: ${bd.released_patch || bd.version}`), h('span', { class: 'muted' }, ` • ملفات ${bd.files.length} • بيتجهز عليها شغل: ${bd.wip_count || 0}`), h('p', { class: 'muted' }, 'الهاش محسوب من الملفات العاملة فعليًا على السيرفر الآن، أي أنه هو المنشور نفسه. قارنه بهاش الباتش المرسل.'), tg, fbox),
           h('div', { class: 'card', style: 'padding:10px;margin:0 0 10px' }, h('b', {}, 'أرقام النظام الحالية: '), cnt(d.live_counts), h('div', { class: 'muted' }, `حجم القاعدة ${kb(d.db_bytes)} • نسخ محفوظة على السيرفر: ${d.files.length} (${kb(d.files_total_bytes)}) من ${d.keep} • آخر تنزيل: ${d.last_download ? tm(d.last_download) : 'لا يوجد'}`)),
           bkSummaryCard(d),
           bkAutoCard(d.auto || {}, ap, draw),
@@ -1778,7 +1778,7 @@ async function route() {
     else if (permCard(k, main)) { }
     else if (!permCard(k, main)) main.append(h('p', {}, 'الصفحة غير موجودة'));
   } catch (e) { if (e.message === 'سجّل الدخول') { S.meta = null; main.replaceChildren(h('div', { class: 'card' }, h('p', { class: 'err' }, 'انتهت الجلسة. سجّل الدخول من جديد.'), h('button', { class: 'btn', onclick: () => location.reload() }, 'تسجيل الدخول'))); } else main.replaceChildren(h('p', { class: 'err' }, e.message)); }
-  const tf = S.meta && S.meta.user.twofa_info; if (tf && !tf.enabled && !tf.enforced && (tf.required === true || tf.class === 'mandatory') && !S.meta.user.is_owner && main && S.routeN && !/^#\/aihq/.test(location.hash || '')) main.prepend(h('div', { class: 'panel dz-2fa-banner', style: 'border-inline-start:4px solid #E6A700;display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('span', {}, tf.grace_until ? `لازم تفعّل التحقق بخطوتين قبل ${fmtDate(tf.grace_until)}. بعد التاريخ ده الدخول للنظام هيتوقف لحد ما تفعّله.` : 'يجب تفعيل التحقق بخطوتين لمتابعة استخدام التطبيق.'), h('button', { class: 'btn gold sm', onclick: () => { location.hash = '#/my2fa'; } }, 'فعّله الآن')));
+  const tf = S.meta && S.meta.user.twofa_info; if (tf && !tf.enabled && !tf.enforced && (tf.required === true || tf.class === 'mandatory') && !S.meta.user.is_owner && main && S.routeN && !/^#\/aihq/.test(location.hash || '')) main.prepend(h('div', { class: 'panel dz-2fa-banner', style: 'border-inline-start:4px solid #E6A700;display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('span', {}, tf.grace_until ? `يجب تفعيل التحقق بخطوتين قبل ${fmtDate(tf.grace_until)}. بعد هذا التاريخ سيتوقف الدخول إلى النظام حتى تفعّله.` : 'يجب تفعيل التحقق بخطوتين لمتابعة استخدام التطبيق.'), h('button', { class: 'btn gold sm', onclick: () => { location.hash = '#/my2fa'; } }, 'فعّله الآن')));
 }
 // h59: حساب المالك ما بيتقفلش بالتحقق بخطوتين، فمش بنعرض له بانر «الدخول هيتوقف»
 // عدّادات القائمة الجانبية: ما ينتظر إجراءً من المستخدم الحالي
@@ -1969,7 +1969,7 @@ const daysAgo = (iso) => { const t = Date.parse(iso); return Number.isNaN(t) ? n
 async function offerMove(r, to) {
   if (r.approval && r.approval !== 'معتمد') throw new Error('العرض ما زال بانتظار موافقة الإدارة ولن يتحرك قبلها.');
   const body = { status: to };
-  if (to === 'تم الاتفاق') { if ('calc' in r && !r.calc) throw new Error('حدد طريقة الحساب في العرض الأول (وزن / عدد / إيجار يومي / شهري / مبلغ مقطوع) قبل تحويله لأمر شغل'); if ('price' in r && !(r.price > 0) && !await askConfirm(`العرض ${r.code} لسه من غير سعر للعميل، ففاتورة العميل مش هتطلع لوحدها أول ما الرحلة تبدأ. تحوله لأمر شغل برضه؟`)) return false;
+  if (to === 'تم الاتفاق') { if ('calc' in r && !r.calc) throw new Error('حدد طريقة الحساب في العرض الأول (وزن / عدد / إيجار يومي / شهري / مبلغ مقطوع) قبل تحويله لأمر شغل'); if ('price' in r && !(r.price > 0) && !await askConfirm(`العرض ${r.code} بلا سعر للعميل بعد، فلن تصدر فاتورة العميل تلقائيًا بمجرد بدء الرحلة. هل تحوّله إلى أمر شغل أيضًا؟`)) return false;
     if (!await askConfirm(`تحويل العرض ${r.code} إلى أمر شغل؟ سيذهب إلى التشغيل (أوامر الشغل) لتُضاف عليه شاحنة وسائق.`)) return false; }
   if (OFFER_LOST.includes(to)) { const why = await askText(to === 'مرفوض' ? 'سبب رفض العميل للعرض (بيتسجل عشان نعرف بنخسر ليه):' : 'سبب إلغاء العرض:', r.reason || '', { required: true }); if (why === null) return false; if (!why.trim()) throw new Error('لازم تكتب السبب'); body.reason = why.trim(); }
   await api('offers/' + encodeURIComponent(r.code), { method: 'PUT', body }); return { status: to === 'تم الاتفاق' ? 'أمر شغل (تم الاتفاق)' : to };
@@ -2104,10 +2104,10 @@ function accTabs(key) { const E = S.meta.entities; const ts = ACC_TABS.filter(([
   return h('div', { class: 'chips acc-tabs' }, ts.map(([k, l]) => h('a', { class: 'chip' + (k === key ? ' on' : ''), href: '#/' + k }, l, S.pills && S.pills[k] ? h('small', {}, S.pills[k]) : null))); }
 // ---------- h55: فلترة على السيرفر + الفلتر في الرابط + فلاتر محفوظة ----------
 // ---------- 2026-12-08: فلتر متقدم (و/أو + فاضي/مش فاضي + بين تاريخين) ----------
-const ADV_TXT = [['contains', 'يحتوي'], ['eq', 'يساوي'], ['ne', 'لا يساوي'], ['starts', 'يبدأ بـ'], ['empty', 'فاضي'], ['notempty', 'مش فاضي']];
-const ADV_NUM = [['eq', '='], ['ne', '≠'], ['gt', '>'], ['gte', '≥'], ['lt', '<'], ['lte', '≤'], ['between', 'بين'], ['empty', 'فاضي'], ['notempty', 'مش فاضي']];
-const ADV_DATE = [['eq', 'في يوم'], ['gte', 'من تاريخ'], ['lte', 'حتى تاريخ'], ['gt', 'بعد'], ['lt', 'قبل'], ['between', 'بين تاريخين'], ['empty', 'فاضي'], ['notempty', 'مش فاضي']];
-const ADV_SEL = [['eq', 'يساوي'], ['ne', 'لا يساوي'], ['empty', 'فاضي'], ['notempty', 'مش فاضي']];
+const ADV_TXT = [['contains', 'يحتوي'], ['eq', 'يساوي'], ['ne', 'لا يساوي'], ['starts', 'يبدأ بـ'], ['empty', 'فاضي'], ['notempty', 'غير فارغ']];
+const ADV_NUM = [['eq', '='], ['ne', '≠'], ['gt', '>'], ['gte', '≥'], ['lt', '<'], ['lte', '≤'], ['between', 'بين'], ['empty', 'فاضي'], ['notempty', 'غير فارغ']];
+const ADV_DATE = [['eq', 'في يوم'], ['gte', 'من تاريخ'], ['lte', 'حتى تاريخ'], ['gt', 'بعد'], ['lt', 'قبل'], ['between', 'بين تاريخين'], ['empty', 'فاضي'], ['notempty', 'غير فارغ']];
+const ADV_SEL = [['eq', 'يساوي'], ['ne', 'لا يساوي'], ['empty', 'فاضي'], ['notempty', 'غير فارغ']];
 const advOps = (f) => (f && f.t === 'date') ? ADV_DATE : (f && isNum(f.t)) ? ADV_NUM : (f && (f.opts || f.t === 'select')) ? ADV_SEL : ADV_TXT;
 const advHas = (a) => !!(a && Array.isArray(a.c) && a.c.some(c => c && c.k && (c.op === 'empty' || c.op === 'notempty' || String(c.v == null ? '' : c.v).trim() !== '' || String(c.v2 == null ? '' : c.v2).trim() !== '')));
 const advConds = (a) => (a && Array.isArray(a.c) ? a.c : []).filter(c => c && c.k);
@@ -2805,7 +2805,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
         key === 'custody' && creating && !me_.money ? h('div', { class: 'asst-chk warn' }, 'سجّل هنا العهدة اللي السائق استلمها من العميل (تُخصم من: العميل والمورد). هتتبعت للحسابات، وبعد اعتمادها تنزل في كشف حساب العميل والمورد.') : null,
         key === 'custody' && (creating || row.state !== 'ملغاة') ? h('div', { class: 'muted', style: 'margin-bottom:8px' }, 'العهدة سجل مستقل مربوط بالرحلة، ومجموع العُهد السارية هو اللي بيتخصم في حسابها. التاريخ والرحلة والجهة والمبلغ لا تتعدل بعد الحفظ: لو فيه خطأ الغِ العهدة بسبب وسجّل واحدة جديدة.') : null,
         key === 'shortages' ? h('div', { class: 'asst-chk ' + (!creating && row.status === 'معتمد' ? 'ok' : 'warn') }, creating || row.status === 'بانتظار القرار' ? 'العجز إجراء: البلاغ بيتسجل هنا، والحسابات أو مدير النظام يقرروا المبلغ. مفيش خصم بيدخل حساب الرحلة قبل الاعتماد.' : row.status === 'معتمد' ? `معتمد${row.decided_by ? ' من ' + row.decided_by : ''}. الخصم دخل حساب الرحلة.` : `${row.status}${row.decision_note ? ': ' + row.decision_note : ''}. لا يوجد خصم على الرحلة.`) : null,
-        !creating && key === 'expenses' && row.status === 'بانتظار الاعتماد' && row.created_by === me_.username ? h('div', { class: 'asst-chk warn' }, 'المصروف ده طلبته أنت، فمش هتعتمده بنفسك — يعتمده مسؤول مالي تاني (مدير النظام أو مدير الحسابات).') : null, !creating && key === 'ledger' && row.state === 'ملغى' ? h('div', { class: 'asst-chk warn' }, `قيد ملغى${row.void_reason ? ': ' + row.void_reason : ''}. لا يدخل في أي رصيد.`) : null,
+        !creating && key === 'expenses' && row.status === 'بانتظار الاعتماد' && row.created_by === me_.username ? h('div', { class: 'asst-chk warn' }, 'هذا المصروف طلبته أنت، فلن تعتمده بنفسك — يعتمده مسؤول مالي آخر (مدير النظام أو مدير الحسابات).') : null, !creating && key === 'ledger' && row.state === 'ملغى' ? h('div', { class: 'asst-chk warn' }, `قيد ملغى${row.void_reason ? ': ' + row.void_reason : ''}. لا يدخل في أي رصيد.`) : null,
         !creating && key === 'leads' ? issuesBox(row) : null, !creating && key === 'ledger' && row.state !== 'ملغى' ? h('div', { class: 'muted', style: 'margin-bottom:8px' }, 'التاريخ والنوع والطرف والمبلغ لا تتعدل بعد التسجيل. إن كان هناك خطأ: ألغِ القيد بسبب وسجّل قيداً جديداً.') : null, opTabs ? opTabs : LL ? LL.top : [!creating && comp.length ? h('div', { class: 'info' }, comp.filter(f => !(f.group === 'cur' && curOf(row[f.k]) === BASE_CUR)).map(f => h('div', {}, h('span', {}, f.l), cell(ent, f, row[f.k], row) || '—'))) : null, h('div', { class: 'grid' }, widgets.filter((w, i) => !inCur(formFields[i]) && formFields[i].k !== 'notes')), curFold(formFields.map((f, i) => inCur(f) ? [f, widgets[i]] : null).filter(Boolean), creating ? presets : row)], veh ? veh.sec : null, err, !creating && key === 'operations' ? axleWarnBox(row) : null, !creating && key === 'incidents' ? incidentMapBox(row) : null, !creating && key === 'drivers' && !waiting ? drvGateBox(row) : null, !creating && key === 'drivers' && !waiting && (me_.manager || me_.role === 'operations') ? driverAccountBox(row) : null, !creating && key === 'offers' && fields.some(f => f.k === 'price') ? negotiationBox(row) : null, !creating && key === 'offers' ? weightWarnBox(row) : null, !creating && key === 'offers' ? creditBox(row) : null, creditOvBox, !creating && key === 'offers' ? expensesBox(row) : null, !creating && key === 'offers' && !waiting ? quotesBox(row, () => { closeModal(); invalidate(); location.hash = '#/offers/' + encodeURIComponent(row.code); route(); }) : null, !creating && !opTabs && S.meta.attach.entities.includes(key) ? attachBox(key, row.code, null) : null, LL ? leadComms(fields, row, null, notesSection(key, row, widgets[formFields.findIndex(f => f.k === 'notes')], { remind: true }), LL.sales) : [!creating && ACT_KEYS.includes(key) ? activityPanel(key, row) : null, notesSection(key, creating ? null : row, opTabs ? null : widgets[formFields.findIndex(f => f.k === 'notes')])], !creating && key !== 'operations' && (me_.role === 'admin' || me_.manager) ? historyBox(key, row.code) : null), acts, '#/' + uiKey, pv ? pv.title : ent.title, [...leadNew, lostBtn, archBtn, delBtn]);
   }
   draw();
@@ -2979,7 +2979,7 @@ function creditBox(row) {   // 2026-12-07 (محمد): بلوك الآجل/الق
     h('h4', {}, 'الآجل / القسط (للفريق فقط)'),
     h('div', { class: 'det-line' }, h('span', {}, 'نوع السداد: ', h('b', {}, row.credit_kind || 'مش محدد')), h('span', {}, 'ميعاد الصرف: ', h('b', {}, row.pay_due_date ? fmtDate(row.pay_due_date) : 'مش محدد'))),
     canEdit ? h('div', { class: 'att-up' }, kind, due, save, msg) : null,
-    h('small', { class: 'muted' }, 'الآجل والقسط بيتحددوا من الستاف. العميل بيشوف طريقة الدفع العادية بس، ومش شايف البلوك ده ولا قيمته.'));
+    h('small', { class: 'muted' }, 'الآجل والقسط يحددهما الموظفون. العميل يرى طريقة الدفع العادية فقط، ولا يرى هذا الحقل ولا قيمته.'));
   // 2026-12-11 (EX-000057): جدول السداد — ١٠٪ عربون / ٦٠٪ عند التحميل / ٣٠٪ عند التفريغ (المصدر: paysched)
   const sched = row.pay_schedule ? h('div', { class: 'tl' },
     h('h4', {}, 'جدول السداد'),
@@ -3641,7 +3641,7 @@ function bkAutoCard(a, ap, draw) {   // النسخة الليلية 12 ص (قر�
 async function lockdownCard(main) {   // PH-14-F16: الإغلاق الطارئ (المالك فقط، مطفي افتراضيًا)
   let st; try { st = await api('lockdown'); } catch { return; } if (!st.can_toggle) return;
   const box = h('div', { class: 'panel', id: 'lockdown-card', style: 'margin-bottom:12px;border-inline-start:4px solid ' + (st.on ? '#E5533D' : '#2E7D32') });
-  const go = async (on) => { const note = on ? await askText('سبب الإغلاق الطارئ (هيتسجل). كل الموظفين والعملاء هيتوقفوا عن الكتابة والدخول، وانت بس اللي هتفضل شغال:', '', { required: true, ok: 'إغلاق' }) : ''; if (on && note == null) return; const apw = await askPassword('الإغلاق الطارئ'); if (!apw) return;
+  const go = async (on) => { const note = on ? await askText('سبب الإغلاق الطارئ (سيُسجَّل). كل الموظفين والعملاء سيتوقفون عن الكتابة والدخول، وأنت وحدك من سيستمر في العمل:', '', { required: true, ok: 'إغلاق' }) : ''; if (on && note == null) return; const apw = await askPassword('الإغلاق الطارئ'); if (!apw) return;
     try { await api('lockdown', { method: 'POST', body: { on, note: note || '', account_password: apw } }); toast(on ? 'تم تشغيل الإغلاق الطارئ' : 'تم إيقاف الإغلاق الطارئ'); box.remove(); lockdownCard(main).then(() => {}); location.reload(); } catch (e) { toast(tr(e.message), true); } };
   box.append(h('h4', { style: 'margin:0 0 6px' }, 'الإغلاق الطارئ'), h('div', { class: 'muted', style: 'margin-bottom:8px' }, st.on ? `شغّال دلوقتي${st.note ? ': ' + st.note : ''}. الكتابة والدخول متوقفين لغيرك.` : 'مطفي. لو شغّلته الكتابة والدخول بيتوقفوا لكل الحسابات ما عدا المالك.'), h('button', { type: 'button', class: 'btn ' + (st.on ? 'gold' : 'danger'), onclick: () => go(!st.on) }, st.on ? 'إيقاف الإغلاق الطارئ' : 'تشغيل الإغلاق الطارئ'));
   const old = main.querySelector('#lockdown-card'); if (old) old.remove(); main.append(box);
@@ -4320,13 +4320,13 @@ async function pageAcquirers(main) {
     let d; try { d = await api('acquirer-report' + (ui.from || ui.to ? '?from=' + encodeURIComponent(ui.from) + '&to=' + encodeURIComponent(ui.to) : '')); } catch (e) { main.replaceChildren(h('p', { class: 'err' }, e.message)); return; }
     const rows = d.rows || []; const t = d.totals || {};
     const srcTxt = (o) => Object.entries(o || {}).map(([k, v]) => k + ': ' + v).join(' • ');
-    const csv = () => download('acquirers-' + todayISO() + '.csv', [['المستقطب', 'الإجمالي', 'لسه نشط', 'المصادر', 'الأنواع', 'آخر استقطاب'].join(','), ...rows.map(r => [r.by, r.total, r.active, srcTxt(r.sources), srcTxt(r.kinds), r.last || ''].map(x => '"' + String(x).replace(/"/g, '""') + '"').join(','))].join('\r\n'));
+    const csv = () => download('acquirers-' + todayISO() + '.csv', [['المستقطب', 'الإجمالي', 'ما زال نشطًا', 'المصادر', 'الأنواع', 'آخر استقطاب'].join(','), ...rows.map(r => [r.by, r.total, r.active, srcTxt(r.sources), srcTxt(r.kinds), r.last || ''].map(x => '"' + String(x).replace(/"/g, '""') + '"').join(','))].join('\r\n'));
     const from = h('input', { type: 'date', value: ui.from || '', onchange: (e) => { ui.from = e.target.value; draw(); } });
     const to = h('input', { type: 'date', value: ui.to || '', onchange: (e) => { ui.to = e.target.value; draw(); } });
     main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'تقرير المستقطبين'), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: csv }, 'تصدير CSV')),
       h('div', { class: 'panel' }, h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'من تاريخ'), from), h('div', { class: 'field' }, h('label', {}, 'إلى تاريخ'), to)),
         h('div', { class: 'muted', style: 'margin-top:8px' }, 'الإجمالي: ', h('b', {}, fmtNum(t.all || 0)), ' سجل — لا يزال نشطاً: ', h('b', {}, fmtNum(t.active || 0)), ' — عدد المستقطبين: ', h('b', {}, fmtNum(t.bys || 0)))),
-      rows.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['المستقطب', 'الإجمالي', 'لسه نشط', 'المصادر', 'الأنواع', 'آخر استقطاب'].map(x => h('th', {}, x)))),
+      rows.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['المستقطب', 'الإجمالي', 'ما زال نشطًا', 'المصادر', 'الأنواع', 'آخر استقطاب'].map(x => h('th', {}, x)))),
         h('tbody', {}, rows.map(r => h('tr', {}, h('td', {}, r.by), h('td', { class: 'num' }, fmtNum(r.total)), h('td', { class: 'num' }, fmtNum(r.active)), h('td', {}, srcTxt(r.sources)), h('td', {}, srcTxt(r.kinds)), h('td', {}, r.last || '—')))))) : h('div', { class: 'muted' }, 'لا توجد سجلات في هذه الفترة.'));
   };
   main.replaceChildren(h('div', { class: 'muted' }, 'جاري التحميل…')); await draw();
@@ -5126,7 +5126,7 @@ async function quoteRequestDialog(offerCode) {
     h('p', { class: 'muted', style: 'margin:0' }, [`${d.offer.from_place || '؟'} ← ${d.offer.to_place || '؟'}`, d.offer.cargo, d.offer.tons ? d.offer.tons + ' طن' : '', d.offer.trucks_needed ? d.offer.trucks_needed + ' شاحنة' : ''].filter(Boolean).join(' • ')),
     d.suppliers.length ? h('div', { class: 'q-sups' }, d.suppliers.map(rowEl)) : h('div', { class: 'panel muted' }, 'لا يوجد موردون معتمدون. أضف موردًا من صفحة الموردين والملاك أولًا.'),
     h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'مهلة الرد'), hrs), h('div', { class: 'field' }, h('label', {}, 'ملاحظة للمورد'), note), d.offer && S.meta.user.quotes.sprices ? h('div', { class: 'field' }, h('label', {}, 'السعر المعروض على المورد للشاحنة'), tgt, h('small', { class: 'muted' }, 'لو كتبته: المورد يقبله أو يرفض أو يقترح سعر تاني. لو سبته فاضي: كل مورد يبعت سعره.')) : null), err,
-    h('small', { class: 'muted' }, 'المورد بيشوف خط السير والبضاعة والحمولة بس. مش بيشوف اسم العميل ولا سعره ولا عروض الموردين التانيين.'),
+    h('small', { class: 'muted' }, 'المورد يرى خط السير والبضاعة والحمولة فقط. لا يرى اسم العميل ولا سعره ولا عروض الموردين الآخرين.'),
     h('div', { class: 'actions' }, free.length ? h('button', { class: 'btn gold', onclick: async () => { if (!picked.size) { err.textContent = tr('اختار مورد واحد على الأقل'); return; } try { fin(await api('quotes', { method: 'POST', body: { offer: offerCode, suppliers: [...picked], hours: hrs.value || null, note: note.value, target: numVal(tgt) || null } })); } catch (e) { err.textContent = tr(e.message); } } }, 'اطلب العروض (', cnt, ')') : null, h('button', { class: 'btn ghost', onclick: () => fin(null) }, 'رجوع'))));
   if (!res) return null;
   if (res.created.length) await dialog((fin) => h('div', { class: 'modal dlg-box wide', role: 'dialog', 'aria-modal': 'true' }, h('h3', { class: 'dlg-msg' }, `اتبعت الطلب لـ ${res.created.length} مورد`), h('p', { class: 'muted', style: 'margin:0' }, 'ظهر الطلب لدى كل مورد في تطبيقه. أرسل له رسالة واتساب ليرد أسرع:'),
@@ -7910,7 +7910,7 @@ function stageEventsPanel(row) {
       });
       box.replaceChildren(
         h('h4', { style: 'margin:0 0 6px' }, 'توقيت كل مرحلة ومصدره'),
-        h('div', { class: 'muted', style: 'margin:0 0 8px;font-size:12px' }, 'الوقت والمصدر بيتسجلوا في جدول أحداث المراحل — مش من سجل التدقيق. «تقريبي» يعني اتسحب من السجل القديم.'),
+        h('div', { class: 'muted', style: 'margin:0 0 8px;font-size:12px' }, 'الوقت والمصدر يُسجَّلان في جدول أحداث المراحل — لا في سجل التدقيق. «تقريبي» يعني سُحب من السجل القديم.'),
         h('table', { class: 'tbl' },
           h('thead', {}, h('tr', {}, ['المرحلة', 'الوقت', 'المصدر', 'ملاحظة', ''].map((x) => h('th', {}, x)))),
           h('tbody', {}, trs)));
@@ -8064,7 +8064,7 @@ async function portalAgentsPage() {
           h('td', {}, c.can_cancel ? h('button', { class: 'btn ghost sm', onclick: () => chCancel(c.id) }, 'إلغاء') : null))) : empty(8, 'لا توجد طلبات تغيير.'))))),
     h('div', { class: 'panel' },
       h('h4', {}, `نسبة الوكيل على رحلاتك (${prices.length})`),
-      h('p', { class: 'muted', style: 'margin-top:0' }, 'كل رحلة على عربية ليها وكيل: سعرها، ونسبته، وصافي اللي يوصلك. موافقتك أو رفضك بتتسجل، والرفض لازم يكون بسببه.'),
+      h('p', { class: 'muted', style: 'margin-top:0' }, 'كل رحلة على شاحنة لها وكيل: سعرها، ونسبته، وصافي ما يصلك. تُسجَّل موافقتك أو رفضك، ويجب أن يكون الرفض بسببه.'),
       h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, h('tr', {}, cols(['الرحلة', 'الخط', 'التاريخ', 'اللوحة', 'سعر الرحلة', 'النسبة', 'حق الوكيل', 'صافيك', 'الحالة', '']))),
         h('tbody', {}, prices.length ? prices.map(x => h('tr', {}, h('td', {}, x.operation), h('td', { style: 'white-space:normal' }, x.route || '—'), h('td', {}, fmtDate(x.date)),
           h('td', {}, x.plate || '—'), h('td', {}, x.price == null ? '—' : pMoney(x.price)), h('td', {}, x.pct + '%'),
@@ -8440,7 +8440,7 @@ function portalOrder(code) {
   const card = (x) => h('div', { class: 'panel', style: 'margin-bottom:10px' },
     h('div', { class: 'ship-h' }, h('b', {}, hasTruck(x) ? (x.plate || x.truck) : 'شاحنة بدون تعيين'), h('span', { class: 'badge', style: 'background:' + bgOf(x) }, stOf(x)), x.live && x.live.state === 'live' ? h('span', { class: 'badge live' }, 'على الخريطة الآن') : null),
     h('div', { class: 'muted' }, [x.code, x.driver_name, x.truck_type, x.trailer ? 'مقطورة ' + x.trailer : ''].filter(Boolean).join(' • ')),
-    hasTruck(x) ? (accPending(x) ? null : stepper(x, P_STAGES)) : h('div', { class: 'muted' }, 'التشغيل لسه مرشّحش سيارة على العملية دي. أول ما يترشح سائق وشاحنة هتشوفهم هنا وتعتمدهم قبل ما تتحرك.'),
+    hasTruck(x) ? (accPending(x) ? null : stepper(x, P_STAGES)) : h('div', { class: 'muted' }, 'لم يرشّح التشغيل شاحنة على هذه العملية بعد. بمجرد ترشيح سائق وشاحنة ستراهما هنا وتعتمدهما قبل التحرك.'),
     x.client_ok === 'مرفوض' && x.client_ok_note ? h('div', { class: 'asst-chk warn' }, 'سبب الرفض: ' + x.client_ok_note) : null,
     h('div', { class: 'dz-acts' },
       x.can_decide && x.client_ok !== 'موافق' ? h('button', { class: 'btn gold', onclick: async () => { try { await api(`portal/shipments/${encodeURIComponent(x.code)}/truck`, { method: 'POST', body: { ok: true } }); toast('تمت الموافقة على السيارة'); PORTAL.home = null; portalRoute(); } catch (e) { fail(e); } } }, 'موافق على السيارة') : null,
@@ -8676,7 +8676,7 @@ async function contractForm(kind) {
       terms[id] = cb;
       return h('label', { style: 'display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:6px 8px;border:1px solid #e5e5e5;border-radius:8px' }, cb, h('span', {}, h('b', {}, t), h('div', { class: 'muted', style: 'font-size:12px;margin-top:2px' }, txt)));
     })),
-    h('p', { class: 'muted', style: 'font-size:12px;margin:6px 0 0' }, 'البنود دي معتمدة من الإدارة وبتتطبع في العقد. البنود متعلّمة افتراضيًا — شيل أي بند مش مناسب لحالتك.'));
+    h('p', { class: 'muted', style: 'font-size:12px;margin:6px 0 0' }, 'هذه البنود معتمدة من الإدارة وتُطبع في العقد. البنود معلّمة افتراضيًا — احذف أي بند غير مناسب لحالتك.'));
   const termsText = h('textarea', { rows: 3, placeholder: 'أي بنود إضافية تريد إضافتها (اختياري)' });
   const termsTextBlock = h('div', { class: 'field full' }, h('label', {}, 'بنود إضافية من عندك'), termsText);
   const fields = isOpen
@@ -10342,7 +10342,7 @@ async function portalDrivers() {
       h('div', { style: 'flex:1;min-width:240px' }, h('h4', { style: 'margin:0 0 4px' }, 'تفويض وكيل'),
         h('p', { class: 'muted', style: 'margin:0' }, 'يمكنك تفويض وكيل للعمل على طلبات الربط والمدفوعات بدلاً منك. كل عملية يقوم بها تُسجّل في السجل باسم حسابه هو، لتعرف مَن فعل ماذا بالضبط.')),
       h('a', { class: 'btn ghost', href: '#/team' }, 'إدارة الوكلاء'))
-    : h('div', { class: 'panel muted', style: 'margin-bottom:10px' }, 'طلبات الربط والمدفوعات بيديرها الشخص المفوَّض في مؤسستك. كل عملية بتتسجل في السجل باسم اللي عملها.');
+    : h('div', { class: 'panel muted', style: 'margin-bottom:10px' }, 'طلبات الربط والمدفوعات يديرها الشخص المفوَّض في مؤسستك. كل عملية تُسجَّل في السجل باسم من قام بها.');
   portalShell('drivers', h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, `السائقون (${R.length})`), h('span', { class: 'sp' }), meBtn, add),
     h('p', { class: 'muted', style: 'margin-top:-4px' }, 'اضغط على أي سائق لفتح ملفه: بياناته، ومستنداته وتواريخ انتهائها، والشاحنة المربوط عليها، ورحلاته.'),
     delegate, body);
@@ -10465,7 +10465,7 @@ function loadGsi() { if (window.google && window.google.accounts) return Promise
 async function googleButton(el, clientId, kindFn, errEl) {
   if (!clientId || !el) return; try { await loadGsi(); } catch (e) { if (errEl) errEl.textContent = tr(e.message); else toast(e.message, true); return; } if (!document.body.contains(el)) return;
   gsiCallback = async (r) => {
-    const showError = (e) => { const need = !!(e && e.data && e.data.need_signup); const msg = need ? 'الإيميل ده مش مربوط بحساب على ديزل. اضغط "إنشاء حساب" تحت وكمّل بجوجل، أو ادخل بالموبايل وكلمة المرور.' : ((e && e.message) ? e.message : 'حدث خطأ'); if (errEl && document.body.contains(errEl)) errEl.textContent = tr(msg); else toast(msg, true); };
+    const showError = (e) => { const need = !!(e && e.data && e.data.need_signup); const msg = need ? 'هذا الإيميل غير مرتبط بحساب على ديزل. اضغط "إنشاء حساب" أدناه وأكمل بجوجل، أو ادخل بالموبايل وكلمة المرور.' : ((e && e.message) ? e.message : 'حدث خطأ'); if (errEl && document.body.contains(errEl)) errEl.textContent = tr(msg); else toast(msg, true); };
     try { if (!r || !r.credential) throw new Error('تعذر الحصول على بيانات حساب جوجل');
       const activeKind = window.__dzGoogleKind ? window.__dzGoogleKind() : undefined;
       try { await api('google', { method: 'POST', body: { credential: r.credential, kind: activeKind, as_user: (window.__dzGoogleAsUser && window.__dzGoogleAsUser()) || undefined } }); }
@@ -10926,7 +10926,7 @@ function agAssignPanel(trucks, requests, reload) {
   const pend = trucks.filter(t => t.can_decide).length;
   return h('div', { class: 'panel' },
     h('h4', {}, pend ? `طلبات إدارة عربيات (${pend} مستني ردك)` : `طلبات إدارة عربيات (${trucks.length})`),
-    h('p', { class: 'muted', style: 'margin-top:0' }, 'المالك بيعيّن عربيته لوكيل، وانت اللي تأكّد. أول ما تقبل، العربية بتدخل تحت «عربيات بتديرها لملّاك».'),
+    h('p', { class: 'muted', style: 'margin-top:0' }, 'المالك يعيّن شاحنته لوكيل، وأنت من يؤكّد. بمجرد القبول تدخل الشاحنة تحت «شاحنات تديرها لملّاكها».'),
     agTbl(['اللوحة', 'النوع', 'المالك', 'الحالة', 'التاريخ', ''], trucks.map(t => h('tr', {},
       h('td', {}, t.plate || t.truck), h('td', {}, t.type || '—'), h('td', {}, t.other_name || '—'),
       h('td', {}, agBadge2(t.status_label, AG_TA_BG[t.status])), h('td', {}, fmtDate(t.created_at)),
@@ -11187,7 +11187,7 @@ async function agentApp() {
     try { const rr = await Promise.all([api('agent/links'), api('agent/trucks'), api('agent/truck-requests'), api('agent/changes')]); lk = rr[0] || lk; tk = rr[1] || tk; rq = rr[2] || rq; ch = rr[3] || ch; linksOk = true; }
     catch (e) { if (i < 2) await new Promise(r => setTimeout(r, 1200)); }
   }
-  const invite = (k, l, who) => { const url = `${location.origin}/${k}/?agent=${encodeURIComponent(a.code)}`; const msg = `السلام عليكم، سجّل ${who} على ${d.company} من الرابط ده:\n${url}\nولو طلب منك كود الوكيل اكتب: ${a.code}`;
+  const invite = (k, l, who) => { const url = `${location.origin}/${k}/?agent=${encodeURIComponent(a.code)}`; const msg = `السلام عليكم، سجّل ${who} على ${d.company} من هذا الرابط:\n${url}\nوإذا طلب منك كود الوكيل فاكتب: ${a.code}`;
     return h('div', { class: 'doc' }, h('div', { class: 'doc-h' }, h('b', {}, l)), h('div', { class: 'muted', style: 'font-size:.85em' }, 'الرابط لا يُعرض هنا — اضغط «نسخ الرابط» وأرسله كما هو، أو أرسله على واتساب مباشرة.'), h('div', { class: 'doc-a' }, h('button', { class: 'btn ghost sm', onclick: () => copyText(url) }, 'نسخ الرابط'), h('a', { class: 'btn wa sm', href: 'https://wa.me/?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, 'ابعته على واتساب'))); };
   AG_D = d;
   mount(h('div', { class: 'portal' },
@@ -11203,7 +11203,7 @@ async function agentApp() {
       agSearchPanel(),
       h('div', { class: 'panel' }, h('h4', {}, 'سجّل سائقين وملاك باسمك'), h('p', { class: 'muted', style: 'margin-top:0' }, `ابعت الرابط ده للسائق أو صاحب السيارات. أي حد يسجّل منه بيتحسب لك تلقائياً، أو يكتب كود الوكيل ${a.code} وهو بيسجّل.`), invite('driver', 'رابط تسجيل السائقين', 'كسائق'), invite('supplier', 'رابط تسجيل الموردين وملاك السيارات', 'كمورد أو صاحب شاحنات')),
       h('div', { class: 'panel' }, h('div', { class: 'head' }, h('h4', {}, `عربياتي (${(fl.own || []).length})`), h('span', { class: 'sp' }), h('button', { class: 'btn sm', onclick: () => agAddTruck(() => agentApp()) }, icon(IC.plus, 16), h('span', {}, 'تسجيل عربية'))),
-        (fl.own && fl.own.length) ? agTbl(['الكود', 'اللوحة', 'النوع', 'الحالة', 'الاعتماد'], fl.own.map(t => h('tr', {}, h('td', {}, t.code), h('td', {}, t.plate), h('td', {}, t.type), h('td', {}, t.status || '—'), h('td', {}, h('span', { class: 'badge', style: 'background:' + (t.approval === 'معتمد' ? '#C6EFCE' : '#FFE699') }, t.approval || '—')))), '') : h('div', { class: 'muted' }, 'لسه ما سجّلتش عربية. اضغط «تسجيل عربية» وسجّل عربيتك باسمك، وهتستنى اعتماد الإدارة زي أي عربية على المنصة.'),
+        (fl.own && fl.own.length) ? agTbl(['الكود', 'اللوحة', 'النوع', 'الحالة', 'الاعتماد'], fl.own.map(t => h('tr', {}, h('td', {}, t.code), h('td', {}, t.plate), h('td', {}, t.type), h('td', {}, t.status || '—'), h('td', {}, h('span', { class: 'badge', style: 'background:' + (t.approval === 'معتمد' ? '#C6EFCE' : '#FFE699') }, t.approval || '—')))), '') : h('div', { class: 'muted' }, 'لم تسجّل شاحنة بعد. اضغط «تسجيل شاحنة» وسجّل شاحنتك باسمك، وستنتظر اعتماد الإدارة كأي شاحنة على المنصة.'),
         (fl.managed && fl.managed.length) ? h('div', { style: 'margin-top:14px' }, h('h4', { style: 'margin:0 0 8px;font-size:14px' }, `عربيات بتديرها لملّاك (${fl.managed.length})`), agTbl(['الكود', 'اللوحة', 'النوع', 'الحالة', 'الاعتماد', 'المالك'], fl.managed.map(t => h('tr', {}, h('td', {}, t.code), h('td', {}, t.plate), h('td', {}, t.type), h('td', {}, t.status || '—'), h('td', {}, h('span', { class: 'badge', style: 'background:' + (t.approval === 'معتمد' ? '#C6EFCE' : '#FFE699') }, t.approval || '—')), h('td', {}, t.owner_name || '—'))), '')) : null),
       h('div', { class: 'panel' }, h('div', { class: 'head' }, h('h4', {}, 'حساب العربية الخاص'), h('span', { class: 'sp' }), h('button', { class: 'btn sm', onclick: () => agentCarPage() }, 'افتح الحساب')), h('p', { class: 'muted', style: 'margin:0' }, 'إيراد ومصروف وربح كل عربية على حسابك، والقيود اللي بتسجلها، ودفعات الإصلاح. ديزل ما بتشوفهوش ومش داخل في دفاترها.')),
       agLinksPanel(lk.links || [], () => agentApp()),
@@ -11857,7 +11857,7 @@ function getAdsConfig() {
   return ADS_PROMISE;
 
 }
-const LAND_MORE = {"problem": "إدارة شحنات النقل البري بتتوزع عادة على مكالمات متفرقة ورسايل واتساب وورق وملفات إكسل منفصلة، وده بيخلي متابعة كل رحلة ومستنداتها وحساباتها مجهود يومي محتاج وقت وتركيز، خصوصًا لما يبقى فيه أكتر من مورد وأكتر من عربية في نفس الوقت.", "solution": "ديزل منصة واحدة بتجمع صاحب البضاعة مع موردين النقل المعتمدين وأصحاب العربيات والوكلاء، وبتدي مساحة لإدارة الرحلة من الطلب لحد التسليم، مع متابعة للمستندات والحسابات الخاصة بكل عملية في مكان واحد.", "who": "المنصة موجهة لأصحاب البضاعة اللي محتاجين ينقلوا شحناتهم براحة، وكمان لموردين النقل وأصحاب العربيات والوكلاء اللي بيدوروا على عمل وتنسيق أوضح لرحلاتهم.", "features": [["شبكة موردين معتمدين", "وصول لمجموعة من موردين النقل وأصحاب العربيات والوكلاء المعتمدين على المنصة، بدل ما تدور وتتأكد من كل جهة لوحدها."], ["إدارة الرحلات في مكان واحد", "متابعة كل رحلة من لحظة الطلب لحد التسليم من خلال المنصة، من غير ما تتوه بين وسايل تواصل مختلفة."], ["تنظيم المستندات", "مستندات كل رحلة (زي الأوراق المرتبطة بالشحنة والتسليم) متجمعة ومرتبطة بالعملية نفسها، سهل ترجع لها وقت ما تحتاج."], ["متابعة الحسابات", "حسابات كل عملية نقل مربوطة بالرحلة، وده بيسهّل عليك متابعة الالتزامات المالية الخاصة بكل طرف."], ["ربط أطراف العملية", "صاحب البضاعة والمورد وصاحب العربية والوكيل، كل واحد بيشتغل من خلال نفس المنصة على نفس العملية."], ["مرونة التعامل مع أكتر من طرف", "المنصة مبنية عشان تستوعب تعاملك مع أكتر من مورد وأكتر من عربية في نفس الوقت من غير تعارض في المتابعة."]], "steps": ["سجّل طلب النقل: تدخل بيانات الشحنة والرحلة المطلوبة على المنصة.", "اختار المورد أو العربية المناسبة: تشوف الموردين وأصحاب العربيات والوكلاء المتاحين على المنصة وتختار المناسب للرحلة.", "تابع الرحلة أول بأول: تتابع حالة الرحلة من خلال المنصة لحد ما توصل وتتسلّم.", "راجع المستندات والحسابات: بعد التسليم، تراجع مستندات الرحلة وحساباتها من نفس المكان."], "faq": [["ديزل منصة إيه بالظبط؟", "منصة بتربط صاحب البضاعة بموردين نقل معتمدين وأصحاب عربيات ووكلاء، ومعاها إدارة للرحلات والمستندات والحسابات."], ["مين يقدر يستخدم المنصة؟", "أصحاب البضاعة الذين يحتاجون إلى نقل شحناتهم، وكذلك موردو النقل وأصحاب الشاحنات والوكلاء."], ["كيف تتابع الرحلة بعد التسجيل؟", "من خلال المنصة نفسها، هتقدر تتابع حالة الرحلة من التسجيل لحد التسليم."], ["المستندات بتتسجل فين؟", "كل رحلة ليها مستنداتها الخاصة متجمعة ومرتبطة بيها جوه المنصة."], ["فيه متابعة للحسابات الخاصة بكل رحلة؟", "أيوه، حسابات كل عملية نقل مربوطة بالرحلة الخاصة بيها على المنصة."], ["لو عندي أكتر من شحنة في نفس الوقت؟", "المنصة مصممة لاستيعاب متابعة أكثر من رحلة ومورد وشاحنة في الوقت نفسه."]]};
+const LAND_MORE = {"problem": "إدارة شحنات النقل البري بتتوزع عادة على مكالمات متفرقة ورسايل واتساب وورق وملفات إكسل منفصلة، وده بيخلي متابعة كل رحلة ومستنداتها وحساباتها مجهود يومي محتاج وقت وتركيز، خصوصًا لما يبقى فيه أكتر من مورد وأكتر من عربية في نفس الوقت.", "solution": "ديزل منصة واحدة بتجمع صاحب البضاعة مع موردين النقل المعتمدين وأصحاب العربيات والوكلاء، وبتدي مساحة لإدارة الرحلة من الطلب لحد التسليم، مع متابعة للمستندات والحسابات الخاصة بكل عملية في مكان واحد.", "who": "المنصة موجهة لأصحاب البضاعة اللي محتاجين ينقلوا شحناتهم براحة، وكمان لموردين النقل وأصحاب العربيات والوكلاء اللي بيدوروا على عمل وتنسيق أوضح لرحلاتهم.", "features": [["شبكة موردين معتمدين", "وصول لمجموعة من موردين النقل وأصحاب العربيات والوكلاء المعتمدين على المنصة، بدل ما تدور وتتأكد من كل جهة لوحدها."], ["إدارة الرحلات في مكان واحد", "متابعة كل رحلة من لحظة الطلب لحد التسليم من خلال المنصة، من غير ما تتوه بين وسايل تواصل مختلفة."], ["تنظيم المستندات", "مستندات كل رحلة (زي الأوراق المرتبطة بالشحنة والتسليم) متجمعة ومرتبطة بالعملية نفسها، سهل ترجع لها وقت ما تحتاج."], ["متابعة الحسابات", "حسابات كل عملية نقل مربوطة بالرحلة، وده بيسهّل عليك متابعة الالتزامات المالية الخاصة بكل طرف."], ["ربط أطراف العملية", "صاحب البضاعة والمورد وصاحب العربية والوكيل، كل واحد بيشتغل من خلال نفس المنصة على نفس العملية."], ["مرونة التعامل مع أكتر من طرف", "المنصة مبنية لاستيعاب تعاملك مع أكثر من مورد وأكثر من شاحنة في الوقت نفسه دون تعارض في المتابعة."]], "steps": ["سجّل طلب النقل: تدخل بيانات الشحنة والرحلة المطلوبة على المنصة.", "اختار المورد أو العربية المناسبة: تشوف الموردين وأصحاب العربيات والوكلاء المتاحين على المنصة وتختار المناسب للرحلة.", "تابع الرحلة أول بأول: تتابع حالة الرحلة من خلال المنصة لحد ما توصل وتتسلّم.", "راجع المستندات والحسابات: بعد التسليم، تراجع مستندات الرحلة وحساباتها من نفس المكان."], "faq": [["ديزل منصة إيه بالظبط؟", "منصة بتربط صاحب البضاعة بموردين نقل معتمدين وأصحاب عربيات ووكلاء، ومعاها إدارة للرحلات والمستندات والحسابات."], ["مين يقدر يستخدم المنصة؟", "أصحاب البضاعة الذين يحتاجون إلى نقل شحناتهم، وكذلك موردو النقل وأصحاب الشاحنات والوكلاء."], ["كيف تتابع الرحلة بعد التسجيل؟", "من خلال المنصة نفسها، هتقدر تتابع حالة الرحلة من التسجيل لحد التسليم."], ["المستندات بتتسجل فين؟", "كل رحلة ليها مستنداتها الخاصة متجمعة ومرتبطة بيها جوه المنصة."], ["فيه متابعة للحسابات الخاصة بكل رحلة؟", "أيوه، حسابات كل عملية نقل مربوطة بالرحلة الخاصة بيها على المنصة."], ["لو عندي أكتر من شحنة في نفس الوقت؟", "المنصة مصممة لاستيعاب متابعة أكثر من رحلة ومورد وشاحنة في الوقت نفسه."]]};
 
 function landSections() {
   const C = LAND_MORE;
@@ -12107,7 +12107,7 @@ async function siteTrackPage() {
     h('main', { class: 'dz-wrap12', style: 'padding-top:26px;padding-bottom:26px' },
       eyebrow('التتبع العام'),
       h('h1', { style: 'margin:8px 0 6px' }, 'تتبع شحنتك برقم الرحلة'),
-      h('p', { class: 'muted', style: 'margin:0 0 16px' }, 'بدون تسجيل دخول — المراحل السبعة وإثبات التسليم. الموقع المباشر بيوصلك من رابط التتبع اللي في رسالة الشحنة.'),
+      h('p', { class: 'muted', style: 'margin:0 0 16px' }, 'بدون تسجيل دخول — المراحل السبعة وإثبات التسليم. الموقع المباشر يصلك من رابط التتبع في رسالة الشحنة.'),
       h('div', { class: 'dz-page-card' }, h('div', { class: 'dz-qtrack-row' }, inp, btn)),
       body,
       // إعلان تحت النتيجة فقط (ممنوع داخل كارت التتبع)
@@ -12440,7 +12440,7 @@ function portalCollectionsPage() {   // collections: تذاكر تحصيلات �
     const late = rows.filter((r) => r.late).length;
     box.replaceChildren(
       h('h4', {}, 'التحصيلات'),
-      h('p', { class: 'muted', style: 'margin-top:0' }, 'المبالغ اللي عليك ومواعيدها. الميعاد بييجي من «ميعاد الصرف» المسجل على الطلب، ولو مش محدد بنكتب «مش محدد».'),
+      h('p', { class: 'muted', style: 'margin-top:0' }, 'المبالغ التي عليك ومواعيدها. يأتي الموعد من «ميعاد الصرف» المسجل على الطلب، وإن لم يكن محددًا نكتب «غير محدد».'),
       h('div', { class: 'dz-sec-row', style: 'font-weight:700' }, h('div', {}, 'الإجمالي المستحق'), h('div', {}, pMoney(d.total))),
       late ? h('div', { class: 'err', style: 'font-size:13px' }, late + ' بوليصة متأخرة عن ميعادها.') : null,
       rows.map((r) => h('div', { class: 'dz-sec-row' },

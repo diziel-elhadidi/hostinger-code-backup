@@ -19661,7 +19661,7 @@
    "src": "ui"
   },
   "ui.3496": {
-   "ar": "المورد بيشوف خط السير والبضاعة والحمولة بس. مش بيشوف اسم العميل ولا سعره ولا عروض الموردين التانيين.",
+   "ar": "المورد يرى خط السير والبضاعة والحمولة فقط. لا يرى اسم العميل ولا سعره ولا عروض الموردين الآخرين.",
    "en": "The supplier sees the route, cargo and weight only. He never sees the client's name, the client's price or other suppliers' quotes.",
    "src": "ui"
   },
@@ -30876,7 +30876,7 @@
    "src": "ui"
   },
   "ui.5742": {
-   "ar": "سبب الإغلاق الطارئ (هيتسجل). كل الموظفين والعملاء هيتوقفوا عن الكتابة والدخول، وانت بس اللي هتفضل شغال:",
+   "ar": "سبب الإغلاق الطارئ (سيُسجَّل). كل الموظفين والعملاء سيتوقفون عن الكتابة والدخول، وأنت وحدك من سيستمر في العمل:",
    "en": "Reason for the emergency lockdown (logged). All staff and clients will be stopped from writing and logging in; only you stay active:",
    "src": "ui"
   },
@@ -43279,7 +43279,7 @@
    "src": "ui"
   },
   "ui.6519": {
-   "ar": "مفيش إحداثيات مسجلة على الحادث ده — الإحداثيات بتتسجل تلقائيًا لما التنبيه يوصل من تطبيق السواق بموقعه.",
+   "ar": "لا توجد إحداثيات مسجلة على هذا الحادث — تُسجَّل الإحداثيات تلقائيًا عند وصول التنبيه من تطبيق السائق بموقعه.",
    "en": "No coordinates recorded on this incident — coordinates are recorded automatically when the alert arrives from the driver app with its location.",
    "src": "ui"
   },
@@ -43309,7 +43309,7 @@
    "src": "ui"
   },
   "ui.6525": {
-   "ar": "التطبيق: أي نقلة أو وزن فوق الحد القانوني بتحذّر على الشاشة وبتتسجل؛ وفوق 25% النظام بيمنع الحفظ/التحميل خالص.",
+   "ar": "التطبيق: أي نقلة أو وزن فوق الحد القانوني يُحذّر على الشاشة ويُسجَّل؛ وفوق 25% يمنع النظام الحفظ/التحميل تمامًا.",
    "en": "Enforcement: any trip or weight above the legal limit warns on screen and is recorded; above 25% the system blocks saving/loading entirely.",
    "src": "ui"
   },
@@ -43384,7 +43384,7 @@
    "src": "ui"
   },
   "ui.6540": {
-   "ar": "الهاش محسوب من الملفات الشغالة فعلًا على السيرفر دلوقتي، يعني هو هو اللي منشور. قارنه بهاش الباتش المرسل.",
+   "ar": "الهاش محسوب من الملفات العاملة فعليًا على السيرفر الآن، أي أنه هو المنشور نفسه. قارنه بهاش الباتش المرسل.",
    "en": "The hash is calculated from the files actually running on the server right now, so it is the one published. Compare it with the hash of the batch sent.",
    "src": "ui"
   },
@@ -43504,7 +43504,7 @@
    "src": "ui"
   },
   "ui.6564": {
-   "ar": "لازم تفعّل التحقق بخطوتين قبل ${fmtDate(tf.grace_until)}. بعد التاريخ ده الدخول للنظام هيتوقف لحد ما تفعّله.",
+   "ar": "يجب تفعيل التحقق بخطوتين قبل ${fmtDate(tf.grace_until)}. بعد هذا التاريخ سيتوقف الدخول إلى النظام حتى تفعّله.",
    "en": "You must enable two-step verification before ${fmtDate(tf.grace_until)}. After that date sign-in to the system stops until you enable it.",
    "src": "ui"
   },
@@ -43519,7 +43519,7 @@
    "src": "ui"
   },
   "ui.6567": {
-   "ar": "العرض ${r.code} لسه من غير سعر للعميل، ففاتورة العميل مش هتطلع لوحدها أول ما الرحلة تبدأ. تحوله لأمر شغل برضه؟",
+   "ar": "العرض ${r.code} بلا سعر للعميل بعد، فلن تصدر فاتورة العميل تلقائيًا بمجرد بدء الرحلة. هل تحوّله إلى أمر شغل أيضًا؟",
    "en": "The quote ${r.code} has no client price yet, so the client invoice will not come out on its own as soon as the trip starts. Convert it to a work order as well?",
    "src": "ui"
   },
@@ -43624,7 +43624,7 @@
    "src": "ui"
   },
   "ui.6588": {
-   "ar": "المصروف ده طلبته أنت، فمش هتعتمده بنفسك — يعتمده مسؤول مالي تاني (مدير النظام أو مدير الحسابات).",
+   "ar": "هذا المصروف طلبته أنت، فلن تعتمده بنفسك — يعتمده مسؤول مالي آخر (مدير النظام أو مدير الحسابات).",
    "en": "You requested this expense, so you will not approve it yourself — another finance officer approves it (the system admin or the accounts manager).",
    "src": "ui"
   },
@@ -43654,7 +43654,7 @@
    "src": "ui"
   },
   "ui.6594": {
-   "ar": "الآجل والقسط بيتحددوا من الستاف. العميل بيشوف طريقة الدفع العادية بس، ومش شايف البلوك ده ولا قيمته.",
+   "ar": "الآجل والقسط يحددهما الموظفون. العميل يرى طريقة الدفع العادية فقط، ولا يرى هذا الحقل ولا قيمته.",
    "en": "The credit term and the instalment are set by staff. The client sees only the normal payment method, and does not see this block or its value.",
    "src": "ui"
   },
@@ -43769,7 +43769,7 @@
    "src": "ui"
   },
   "ui.6617": {
-   "ar": "الوقت والمصدر بيتسجلوا في جدول أحداث المراحل — مش من سجل التدقيق. «تقريبي» يعني اتسحب من السجل القديم.",
+   "ar": "الوقت والمصدر يُسجَّلان في جدول أحداث المراحل — لا في سجل التدقيق. «تقريبي» يعني سُحب من السجل القديم.",
    "en": "The time and source are recorded in the stage events table — not the audit log. «Approximate» means it was pulled from the old log.",
    "src": "ui"
   },
@@ -43814,7 +43814,7 @@
    "src": "ui"
   },
   "ui.6626": {
-   "ar": "كل رحلة على عربية ليها وكيل: سعرها، ونسبته، وصافي اللي يوصلك. موافقتك أو رفضك بتتسجل، والرفض لازم يكون بسببه.",
+   "ar": "كل رحلة على شاحنة لها وكيل: سعرها، ونسبته، وصافي ما يصلك. تُسجَّل موافقتك أو رفضك، ويجب أن يكون الرفض بسببه.",
    "en": "Every trip on a truck with an agent: its price, the agent's percentage, and the net that reaches you. Your approval or rejection is recorded, and a rejection must carry its reason.",
    "src": "ui"
   },
@@ -43924,7 +43924,7 @@
    "src": "ui"
   },
   "ui.6648": {
-   "ar": "التشغيل لسه مرشّحش سيارة على العملية دي. أول ما يترشح سائق وشاحنة هتشوفهم هنا وتعتمدهم قبل ما تتحرك.",
+   "ar": "لم يرشّح التشغيل شاحنة على هذه العملية بعد. بمجرد ترشيح سائق وشاحنة ستراهما هنا وتعتمدهما قبل التحرك.",
    "en": "Operations has not assigned a vehicle to this operation yet. As soon as a driver and truck are assigned you will see them here and approve them before it moves.",
    "src": "ui"
   },
@@ -43974,7 +43974,7 @@
    "src": "ui"
   },
   "ui.6658": {
-   "ar": "البنود دي معتمدة من الإدارة وبتتطبع في العقد. البنود متعلّمة افتراضيًا — شيل أي بند مش مناسب لحالتك.",
+   "ar": "هذه البنود معتمدة من الإدارة وتُطبع في العقد. البنود معلّمة افتراضيًا — احذف أي بند غير مناسب لحالتك.",
    "en": "These clauses are approved by management and are printed in the contract. The clauses are ticked by default — remove any clause that does not fit your case.",
    "src": "ui"
   },
@@ -44834,7 +44834,7 @@
    "src": "ui"
   },
   "ui.6830": {
-   "ar": "طلبات الربط والمدفوعات بيديرها الشخص المفوَّض في مؤسستك. كل عملية بتتسجل في السجل باسم اللي عملها.",
+   "ar": "طلبات الربط والمدفوعات يديرها الشخص المفوَّض في مؤسستك. كل عملية تُسجَّل في السجل باسم من قام بها.",
    "en": "Linking requests and payments are managed by the authorized person at your company. Every action is recorded in the log under the name of whoever did it.",
    "src": "ui"
   },
@@ -44879,7 +44879,7 @@
    "src": "ui"
   },
   "ui.6839": {
-   "ar": "الإيميل ده مش مربوط بحساب على ديزل. اضغط \"إنشاء حساب\" تحت وكمّل بجوجل، أو ادخل بالموبايل وكلمة المرور.",
+   "ar": "هذا الإيميل غير مرتبط بحساب على ديزل. اضغط \"إنشاء حساب\" أدناه وأكمل بجوجل، أو ادخل بالموبايل وكلمة المرور.",
    "en": "This email is not linked to an account on Diesel. Press \"Create account\" below and continue with Google, or sign in with mobile and password.",
    "src": "ui"
   },
@@ -44994,7 +44994,7 @@
    "src": "ui"
   },
   "ui.6862": {
-   "ar": "المالك بيعيّن عربيته لوكيل، وانت اللي تأكّد. أول ما تقبل، العربية بتدخل تحت «عربيات بتديرها لملّاك».",
+   "ar": "المالك يعيّن شاحنته لوكيل، وأنت من يؤكّد. بمجرد القبول تدخل الشاحنة تحت «شاحنات تديرها لملّاكها».",
    "en": "The owner assigns their truck to an agent, and you are the one who confirms. As soon as you accept, the truck enters «Trucks you manage for owners».",
    "src": "ui"
   },
@@ -45064,7 +45064,7 @@
    "src": "ui"
   },
   "ui.6876": {
-   "ar": "السلام عليكم، سجّل ${who} على ${d.company} من الرابط ده:\\n${url}\\nولو طلب منك كود الوكيل اكتب: ${a.code}",
+   "ar": "السلام عليكم، سجّل ${who} على ${d.company} من هذا الرابط:\\n${url}\\nوإذا طلب منك كود الوكيل فاكتب: ${a.code}",
    "en": "Peace be upon you, ${who} registered on ${d.company} from this link:\n${url}\nand if they ask you for the agent code, enter: ${a.code}",
    "src": "ui"
   },
@@ -45084,7 +45084,7 @@
    "src": "ui"
   },
   "ui.6880": {
-   "ar": "لسه ما سجّلتش عربية. اضغط «تسجيل عربية» وسجّل عربيتك باسمك، وهتستنى اعتماد الإدارة زي أي عربية على المنصة.",
+   "ar": "لم تسجّل شاحنة بعد. اضغط «تسجيل شاحنة» وسجّل شاحنتك باسمك، وستنتظر اعتماد الإدارة كأي شاحنة على المنصة.",
    "en": "You have not registered a truck yet. Press «Register a truck» and register your truck in your name, and it will await management approval like any truck on the platform.",
    "src": "ui"
   },
@@ -45229,7 +45229,7 @@
    "src": "ui"
   },
   "ui.6909": {
-   "ar": "بدون تسجيل دخول — المراحل السبعة وإثبات التسليم. الموقع المباشر بيوصلك من رابط التتبع اللي في رسالة الشحنة.",
+   "ar": "بدون تسجيل دخول — المراحل السبعة وإثبات التسليم. الموقع المباشر يصلك من رابط التتبع في رسالة الشحنة.",
    "en": "Without signing in — the seven stages and proof of delivery. The live location reaches you from the tracking link in the shipment message.",
    "src": "ui"
   },
@@ -45294,7 +45294,7 @@
    "src": "ui"
   },
   "ui.6922": {
-   "ar": "المبالغ اللي عليك ومواعيدها. الميعاد بييجي من «ميعاد الصرف» المسجل على الطلب، ولو مش محدد بنكتب «مش محدد».",
+   "ar": "المبالغ التي عليك ومواعيدها. يأتي الموعد من «ميعاد الصرف» المسجل على الطلب، وإن لم يكن محددًا نكتب «غير محدد».",
    "en": "The amounts you owe and their dates. The date comes from the «payout date» recorded on the request, and if it is not set we write «not set».",
    "src": "ui"
   },
@@ -45759,7 +45759,7 @@
    "src": "ui"
   },
   "ui.7015": {
-   "ar": "مش فاضي",
+   "ar": "غير فارغ",
    "en": "Not empty",
    "src": "ui"
   },
@@ -47719,7 +47719,7 @@
    "src": "ui"
   },
   "ui.7407": {
-   "ar": "المنصة مبنية عشان تستوعب تعاملك مع أكتر من مورد وأكتر من عربية في نفس الوقت من غير تعارض في المتابعة.",
+   "ar": "المنصة مبنية لاستيعاب تعاملك مع أكثر من مورد وأكثر من شاحنة في الوقت نفسه دون تعارض في المتابعة.",
    "en": "The platform is built to accommodate your dealings with more than one supplier and more than one truck at the same time without conflicts in follow-up.",
    "src": "ui"
   },
@@ -51784,7 +51784,7 @@
    "src": "ui"
   },
   "ui.8220": {
-   "ar": "لسه نشط",
+   "ar": "ما زال نشطًا",
    "en": "Still active",
    "src": "ui"
   },
