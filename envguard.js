@@ -3,6 +3,7 @@
 // القاعدة: كل بيئة ليها مجلد بيانات واحد معروف، وكل قاعدة بيانات مختومة باسم بيئتها في settings.env_name.
 // الحارس بيقارن تلات حاجات: مكان الكود، مكان البيانات، وختم القاعدة. أي اختلاف = منع التشغيل.
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const ROOTS = {
@@ -14,7 +15,23 @@ const ROOTS = {
 // تدريب استرجاع: بيئة اسمها drill، مقفولة على مجلد واحد جوه مجلد التيست + ملف .drill
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
 const DRILL_DIR_RE = /\/restore-drill(-[a-z0-9_-]+)?$/;
-function isDrillDir(r) { return DRILL_DIR_RE.test(r) && r.startsWith(DRILL_ROOT + '/') && fs.existsSync(path.join(r, '.drill')); }
+// مجلدات برود الحقيقية: المسار الميت القديم + مسار اللوحة الحقيقي + ops. القايمة كلها محمية،
+// مش واحد بدل التاني (البيانات الفعلية كانت في dashboard ومفتوحة لعملية دريل).
+const PROD_ROOTS = [
+  '/home/u203575446/ops-data',
+  '/home/u203575446/domains/dashboard.diziel.app/ops-data',
+  '/home/u203575446/domains/ops.diziel.app/ops-data',
+];
+// توسيع ضيّق (main 2026-12-18): مسار تحت os.tmpdir() باسم يبدأ بـdz-test- وملف .drill — وبس.
+function isDrillDir(r) {
+  try {
+    if (!fs.existsSync(path.join(r, '.drill'))) return false;
+    if (r.startsWith(DRILL_ROOT + '/') && DRILL_DIR_RE.test(r)) return true;
+    const tmp = realDir(os.tmpdir());
+    if (r.startsWith(tmp + '/') && path.basename(r).startsWith('dz-test-')) return true;
+    return false;
+  } catch (e) { return false; }
+}
 
 // الختم المخزّن في القواعد القديمة اسمه ops لا prod — نوحّد الاسمين
 // قيم settings تُخزَّن JSON-encoded، أي «test» بالعلامات — نفكها قبل المقارنة
@@ -53,11 +70,14 @@ function drillActive() {
 // أي كتابة على برود من عملية تدريب = رفض. القراءة مسموحة (التدريب بيسترجع من نسخة برود).
 function assertNotProdWrite(p) {
   if (!drillActive()) return true;
-  const r = realDir(p), pr = realDir(ROOTS.prod);
-  if (r === pr || r.startsWith(pr + '/')) {
-    const err = new Error('ENV GUARD: عملية drill ممنوع تكتب على برود: ' + r);
-    err.envGuard = { drill: true, blockedPath: r };
-    throw err;
+  const r = realDir(p);
+  for (const root of PROD_ROOTS) {
+    const pr = realDir(root);
+    if (r === pr || r.startsWith(pr + '/')) {
+      const err = new Error('ENV GUARD: عملية drill ممنوع تكتب على برود: ' + r);
+      err.envGuard = { drill: true, blockedPath: r, root: root };
+      throw err;
+    }
   }
   return true;
 }
