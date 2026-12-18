@@ -79,7 +79,7 @@ function licenseCheck(exp, today) {
   return { ok: true, code: 'ok', why: days === 0 ? `تنتهي النهاردة — ${s}` : `سارية لحد ${s}`, exp: s, days };
 }
 
-// ===== ٣) صورة الوش =====
+// ===== ٣) صورة الوجه =====
 const FACE_KINDS = ['صورة', 'صورة وش', 'وش'];
 const FACE_WHERE = "entity='drivers' AND ref_code=? AND kind IN ('صورة','صورة وش','وش')";
 const FACE_SQL = `SELECT id, kind, review, stored FROM attachments WHERE ${FACE_WHERE} AND COALESCE(review,'')='معتمد' ORDER BY id DESC LIMIT 1`;
@@ -267,7 +267,7 @@ function toMarkdown(res) {
   const why = Object.entries(res.by_reason).map(([k, v]) => WHY[k] + ': ' + v).join(' · ');
   if (why) L.push('', why);
   if (res.rows.length) {
-    L.push('', '| الكود | الاسم | رخصة القيادة | الرقم القومي | صورة الوش | الناقص |', '|---|---|---|---|---|---|');
+    L.push('', '| الكود | الاسم | رخصة القيادة | الرقم القومي | صورة الوجه | الناقص |', '|---|---|---|---|---|---|');
     const cell = (x) => (!x ? '—' : x.ok ? '✓ ' + (x.exp || x.birth || x.why || '') : '✗ ' + x.why);
     for (const r of res.rows) L.push('| ' + r.code + ' | ' + r.name + ' | ' + cell(r.license) + ' | ' + cell(r.nid) + ' | ' + cell(r.face) + ' | ' + (r.missing_labels.join(' · ') || '—') + ' |');
   }
