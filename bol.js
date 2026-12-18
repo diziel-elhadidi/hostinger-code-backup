@@ -418,7 +418,7 @@ function buildSnapshot(trip, extra) {
   // قرار محمد ١٠ ديسمبر ٢٠٢٦: رخصة العربية وانتهاؤها خرجوا من شروط القفل — صفر من ٥٧٣ عربية على برود عندها license_unit،
   // وحقل فارغ على الأسطول ليس سببًا يمنع شحنة تتحرك. لو موجودين يُطبعان في «بيانات العربية»، ولو فاضيين لا يُطبع السطر إطلاقًا.
   // قرار Main ١٠ ديسمبر ٢٠٢٦: head_exp يبقى شرط قفل — ٥٤٠ من ٥٤٠ عربية على برود عندها التاريخ، وصفر منتهٍ اليوم
-  if (!(truck && truck.head_exp) || String(truck.head_exp).slice(0, 10) < now().slice(0, 10)) missing.push('truck.head_exp (رخصة العربية سارية وقت الإصدار)');
+  if (!(truck && truck.head_exp) || String(truck.head_exp).slice(0, 10) < now().slice(0, 10)) missing.push('truck.head_exp (رخصة الشاحنة سارية وقت الإصدار)');
   // p79: شرط 16 يُضاف فقط إن كانت بيانات الوسيط ناقصة فعلًا (قبل ذلك كانت null ثابتة فمستحيل أن يُقفل)
   if (!brTax || !brCr) missing.push('parties.broker.tax_no/commercial_reg (بيانات الوسيط)');
   if (!(driver && driver.phone)) missing.push('truck.driver.phone');
