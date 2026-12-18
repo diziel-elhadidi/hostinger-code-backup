@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 8976,
+   "ui": 8988,
    "enum": 1
   },
   "counts": {
-   "total": 11160,
+   "total": 11168,
    "error": 2092,
-   "ui": 8974,
+   "ui": 8982,
    "enum": 94
   }
  },
@@ -21840,11 +21840,6 @@
    "en": "HR officer",
    "src": "ui"
   },
-  "ui.3925": {
-   "ar": "بيتابع الحضور والانصراف لكل الموظفين ويعتمد الانصراف المبكر، ويوافق على الإجازات أو يرفضها، ويفتح ملفات الموظفين. الرواتب والمرتبات بتفضل للمالية بس. الصلاحية دي بتتضاف على دوره الأساسي.",
-   "en": "Follows attendance for all employees and approves early check-outs, approves or rejects leave, and opens employee files. Salaries and payroll stay with finance. This is added on top of the user's main role.",
-   "src": "ui"
-  },
   "ui.3926": {
    "ar": "+ شؤون الموظفين",
    "en": "+ HR",
@@ -27060,11 +27055,6 @@
    "en": "— Create a new employee automatically with the same name —",
    "src": "ui"
   },
-  "ui.4969": {
-   "ar": "كل مستخدم ليه سجل موظف (للراتب والحضور والإجازات). سيبها على (إنشاء تلقائي) أو اختار موظف موجود.",
-   "en": "Every user has an employee record (for salary, attendance and leave). Leave it on automatic or pick an existing employee.",
-   "src": "ui"
-  },
   "ui.4970": {
    "ar": "الموظفين (الراتب والحضور والإجازات)",
    "en": "Employees (salary, attendance, leave)",
@@ -28078,11 +28068,6 @@
   "ui.5172": {
    "ar": "الأتمتة",
    "en": "Automation",
-   "src": "ui"
-  },
-  "ui.5173": {
-   "ar": "الإيميل (لرسايل الأتمتة)",
-   "en": "Email (for automation messages)",
    "src": "ui"
   },
   "ui.5174": {
@@ -31243,11 +31228,6 @@
   "ui.5805": {
    "ar": "اختر السائق صاحب الحساب",
    "en": "Choose the driver who owns the account",
-   "src": "ui"
-  },
-  "ui.5806": {
-   "ar": "حساب السائق بيفتح تطبيق السائق فقط، من غير أي صلاحيات مالية، ومش بيتعمل له سجل موظف. هيطلب منه تغيير كلمة المرور أول دخول.",
-   "en": "A driver account opens the driver app only, with no financial permissions, and no employee record is created. They will be asked to change the password at first sign-in.",
    "src": "ui"
   },
   "ui.5807": {
@@ -56001,6 +55981,66 @@
   "ui.8975": {
    "ar": "كل حالات التنفيذ",
    "en": "All execution statuses",
+   "src": "ui"
+  },
+  "ui.8976": {
+   "ar": "المقاس والنوع يُحفظان على حسابك ويبقيان كما هما على أي جهاز.",
+   "en": "Size and type are saved to your account and stay the same on any device.",
+   "src": "ui"
+  },
+  "ui.8977": {
+   "ar": "إن سجّلت مبلغًا، تُحفظ العهدة والرحلة معًا: وإن فشل أي شيء، فلا رحلة ولا عهدة.",
+   "en": "If you record an amount, the custody and the trip are saved together: if anything fails, there is no trip and no custody.",
+   "src": "ui"
+  },
+  "ui.8978": {
+   "ar": "الإيميل (لرسائل الأتمتة)",
+   "en": "Email (for automation messages)",
+   "src": "ui"
+  },
+  "ui.8979": {
+   "ar": "حساب السائق يفتح تطبيق السائق فقط، بدون أي صلاحيات مالية، ولا يُنشأ له سجل موظف. سيُطلب منه تغيير كلمة المرور عند أول دخول.",
+   "en": "A driver account opens the driver app only, with no financial permissions, and no employee record is created for it. They will be asked to change the password on first sign-in.",
+   "src": "ui"
+  },
+  "ui.8980": {
+   "ar": "لكل مستخدم سجل موظف (للراتب والحضور والإجازات). اتركها على (إنشاء تلقائي) أو اختر موظفًا موجودًا.",
+   "en": "Each user has an employee record (for salary, attendance and leave). Leave it on (automatic creation) or choose an existing employee.",
+   "src": "ui"
+  },
+  "ui.8981": {
+   "ar": "مهم: موظف السيلز يرى عملاءه، وموظف الأوبريشن يرى شاحناته ورحلاتها، عبر هذا الربط. وبدون ربط سيرى ما سجّله بنفسه فقط. ومدير القسم يرى عمل قسمه كله.",
+   "en": "Important: the sales employee sees their customers, and the operations employee sees their trucks and their trips, through this link. Without a link they see only what they recorded themselves. The section admin sees all of their section's work.",
+   "src": "ui"
+  },
+  "ui.8982": {
+   "ar": "11 رقمًا، يبدأ بـ010 أو 011 أو 012 أو 015. لا يمكن تكراره على حساب آخر.",
+   "en": "11 digits, starting with 010, 011, 012 or 015. It cannot be repeated on another account.",
+   "src": "ui"
+  },
+  "ui.8983": {
+   "ar": "يتابع الحضور والانصراف لكل الموظفين ويعتمد الانصراف المبكر، ويوافق على الإجازات أو يرفضها، ويفتح ملفات الموظفين. والرواتب والمرتبات تبقى للمالية فقط. وتُضاف هذه الصلاحية إلى دوره الأساسي.",
+   "en": "Follows attendance and clock-out for all employees, approves early clock-out, approves or rejects leave, and opens employee files. Salaries and payroll stay with finance only. This permission is added to their base role.",
+   "src": "ui"
+  },
+  "ui.8984": {
+   "ar": "بيتابع الحضور والانصراف لكل الموظفين ويعتمد الانصراف المبكر، ويوافق على الإجازات أو يرفضها، ويفتح ملفات الموظفين. الرواتب والمرتبات بتفضل للمالية بس. الصلاحية دي بتتضاف على دوره الأساسي.",
+   "en": "Follows attendance for all employees and approves early check-outs, approves or rejects leave, and opens employee files. Salaries and payroll stay with finance. This is added on top of the user's main role.",
+   "src": "ui"
+  },
+  "ui.8985": {
+   "ar": "كل مستخدم ليه سجل موظف (للراتب والحضور والإجازات). سيبها على (إنشاء تلقائي) أو اختار موظف موجود.",
+   "en": "Every user has an employee record (for salary, attendance and leave). Leave it on automatic or pick an existing employee.",
+   "src": "ui"
+  },
+  "ui.8986": {
+   "ar": "الإيميل (لرسايل الأتمتة)",
+   "en": "Email (for automation messages)",
+   "src": "ui"
+  },
+  "ui.8987": {
+   "ar": "حساب السائق بيفتح تطبيق السائق فقط، من غير أي صلاحيات مالية، ومش بيتعمل له سجل موظف. هيطلب منه تغيير كلمة المرور أول دخول.",
+   "en": "A driver account opens the driver app only, with no financial permissions, and no employee record is created. They will be asked to change the password at first sign-in.",
    "src": "ui"
   }
  }
