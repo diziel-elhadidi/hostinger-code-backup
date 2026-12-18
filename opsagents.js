@@ -272,12 +272,12 @@ function movementDraft(op, a) {
 
 function sweepMovement() {
   const t0 = Date.now();
-  let ops = [];
+  let ops = [], opsErr = '';
   try {
     // 2026-12-18: مش بنفلتر بحالة مكتوبة (نص الحالة ممكن يختلف شكله) — بنتابع أي نقلة بتبعت نقاط
     // تتبع في آخر 48 ساعة. النقلة المتسلمة بتبطل تبعت، فبتخرج من الرصد لوحدها.
-    ops = D.db.prepare('SELECT o.code, o.status, o.delivery_date, o.start_date, o.offer, f.from_place, f.to_place, f.from_lat, f.from_lng, f.to_lat, f.to_lng, f.client_name FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE EXISTS (SELECT 1 FROM track_points t WHERE t.operation=o.code AND t.ts > ?)').all(Date.now() - 48 * 3600000);
-  } catch (e) { ops = []; }
+    ops = D.db.prepare('SELECT o.code, o.status, o.delivery_date, o.start_date, o.offer, f.from_place, f.to_place, f.from_lat, f.from_lng, f.to_lat, f.to_lng, COALESCE(p.name, f.client, ?) AS client_name FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN parties p ON p.code=f.client WHERE EXISTS (SELECT 1 FROM track_points t WHERE t.operation=o.code AND t.ts > ?)').all('', Date.now() - 48 * 3600000);
+  } catch (e) { ops = []; opsErr = String((e && e.message) || e).slice(0, 140); }
   const stopMin = cfgNum('agent_stop_minutes'), devKm = cfgNum('agent_deviation_km');
   const delayH = cfgNum('agent_delay_hours'), avg = cfgNum('agent_eta_avg_kmh'), rad = cfgNum('agent_stop_radius_km');
   let made = 0, scanned = 0; const skipped = [];
@@ -316,8 +316,9 @@ function sweepMovement() {
     }
     if (!alerts.length) skipped.push(op.code + ': ماشية طبيعي');
   }
-  logRun('movement', t0, scanned, made, skipped.length ? skipped.slice(0, 5).join(' ; ') : '');
-  return { scanned: scanned, made: made, skipped: skipped.slice(0, 8) };
+  // 2026-12-18: خطأ في الاستعلام مايتحولش لصفر صامت — بيتكتب في سجل التشغيل وبيرجع في الرد.
+  logRun('movement', t0, scanned, made, opsErr ? 'QUERY_ERROR: ' + opsErr : (skipped.length ? skipped.slice(0, 5).join(' ; ') : ''));
+  return { scanned: scanned, made: made, error: opsErr || null, skipped: skipped.slice(0, 8) };
 }
 
 const SWEEPS = { pricing: sweepPricing, collect: sweepCollect, movement: sweepMovement };
