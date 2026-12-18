@@ -103,9 +103,15 @@ check "بند 529: agNav بيفصل account عن صف الإدارات (AG_SECTI
 check "بند 530: روابط الصيانة/الطلبات/الأسطول جوه حساب الوكيل (agSecPanel)" 1 "$(grep -c "\['maint', 'الصيانة'\], \['join', 'الطلبات'\], \['fleet', 'الأسطول'\]" public/app.js)"
 check "بند 530: روابط truckexp/requests/trucks/car جوه كشف حساب المالك (portalAccount)" 3 "$(grep -c "hm.kind !== 'client'" public/app.js)"
 check "بندين 529/530: تتبع منطقي (patches/trace-529-530.js) عدّى" 1 "$(node patches/trace-529-530.js > /dev/null 2>&1 && echo 1 || echo 0)"
+check "بند 500: gl_approve_limit مضاف لـ KNOWN whitelist" 1 "$(grep -c "'gl_approve_limit'\]" server.js)"
+check "بند 500: gl_approve_limit مرجّع في GET /meta (عشان الشاشة تعرض القيمة المحفوظة)" 1 "$(grep -c "otp_breakglass_until: S.otp_breakglass_until || '', gl_approve_limit: S.gl_approve_limit }," server.js)"
+check "بند 500: فالديتور gl_approve_limit (admin بس) في PUT /settings" 1 "$(grep -c "if ('gl_approve_limit' in b)" server.js)"
+check "بند 500: حقل glCap في شاشة الإعدادات (public/app.js)" 1 "$(grep -c "const glCap = h('input'" public/app.js)"
+check "بند 500: gl.js نفسه (منطق الاعتماد/الترحيل) ما اتلمسش" 1 "$(grep -c "const GL_APPROVE_LIMIT_DEFAULT = 5000;" gl.js)"
+check "بند 500: تتبع منطقي (patches/trace-500.js) عدّى" 1 "$(node patches/trace-500.js > /dev/null 2>&1 && echo 1 || echo 0)"
 
 echo "== node -c على كل الملفات المعدّلة/الجديدة =="
-for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js otp.js channels.js patches/trace-338-339-340-341.js caracct.js devices.js driver.js drvgate.js licgate.js patches/trace-384-495.js portal.js offers-accept.js patches/trace-168.js patches/trace-408.js patches/trace-419-411.js cargo.js patches/trace-194.js invoices.js eta-invoice-service.js patches/trace-465.js quotes.js patches/trace-30-40-44-45.js patches/trace-529-530.js; do
+for f in server.js hr.js public/app.js compute.js meta.js bkkeypair.js bkcrypto.js nightly.js landing.js landing-pw.js fintestkey.js statements.js journal.js tax.js restore-nightly-dzbk2.js backupx.js devplan.js bkconfirm.js mail.js automation.js devices.js seo.js linking.js agent.js sysdec.js bol.js retention.js otp.js channels.js patches/trace-338-339-340-341.js caracct.js devices.js driver.js drvgate.js licgate.js patches/trace-384-495.js portal.js offers-accept.js patches/trace-168.js patches/trace-408.js patches/trace-419-411.js cargo.js patches/trace-194.js invoices.js eta-invoice-service.js patches/trace-465.js quotes.js patches/trace-30-40-44-45.js patches/trace-529-530.js gl.js patches/trace-500.js; do
   if node -c "$f" >/dev/null 2>&1; then echo "  OK   node -c $f"; else echo "  FAIL node -c $f"; FAIL=1; fi
 done
 if bash -n ops-tools/deploy.sh >/dev/null 2>&1; then echo "  OK   bash -n ops-tools/deploy.sh"; else echo "  FAIL bash -n ops-tools/deploy.sh"; FAIL=1; fi
