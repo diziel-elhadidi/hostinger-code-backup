@@ -562,6 +562,7 @@ NAV.push(['docs', 'التوثيق']);
 NAV.push(['ctrtpl', 'قوالب البنود']);
 NAV.push(['carrierequip', 'معدات تأمين الحمولة']);   // بند ١٤: عدادات معدات تأمين الحمولة عند الناقلين
 NAV.push(['employeesadmin', 'إدارة الموظفين']);   // بند ٢٤٢: شاشة إدارة الموظفين
+NAV.push(['examarchive', 'أرشيف نتايج الفحص']);   // بند ٢٦٧: أرشيف نتايج الفحص
 NAV.push(['driverdocs', 'مستندات السواقين']);
 NAV.push(['features', 'مصفوفة المميزات']);   // 2026-12-07: شاشة مصفوفة المميزات (تسويق + إثباتات)
 NAV.push(['incomplete', 'مكملوش']);   // بند محمد 81305235: بدأ ومكملش خلال 48 ساعة
@@ -1642,6 +1643,7 @@ async function route() {
     else if (k === 'links' && ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations'].includes(S.meta.user.role)) await pageLinks(main);
     else if (k === 'carrierequip' && ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations', 'accountant'].includes(S.meta.user.role)) await pageCarrierEquip(main);
     else if (k === 'employeesadmin' && ['admin', 'executive'].includes(S.meta.user.role)) await pageEmployeesAdmin(main);
+    else if (k === 'examarchive') await pageExamArchive(main);
     else if (k === 'workorders' && S.meta.entities.offers && S.meta.entities.operations) await pageWorkOrders(main, parts[1]);
     else if (k === 'journal' && S.meta.user.finance) await (parts[1] === 'new' ? pageGLNew(main, parts[2]) : pageJournal(main));
     else if (k === 'datagaps' && (S.meta.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr', 'data', 'acc_mgr', 'accountant'].includes(S.meta.user.role))) await pageDataGaps(main);   // بيانات ناقصة
@@ -5769,6 +5771,40 @@ async function comboPanel() {
 }
 
 // 2026-12-15 (قرار محمد): شاشة طبقة الربط — مالك/وكيل/سواق + تفويض مدير العربية + المخالصة بزرين
+async function pageExamArchive(main) {   // بند ٢٦٧: أرشيف نتايج الفحص — صور الوجه + مستندات السواقين في مكان واحد
+  const ui = S.ui.examarc || (S.ui.examarc = { type: '', res: '' });
+  let face = null, docs = null;
+  try { face = await api('face-approvals'); } catch (e) { face = null; }
+  try { docs = await api('driver-accounts/docs'); } catch (e) { docs = null; }
+  const rows = [];
+  ((face && face.rows) || []).forEach((r) => {
+    if (!r || r.state === 'none') return;
+    const note = String(r.face_ref_note || '');
+    const rejected = /^مرفوضة/.test(note);
+    const res = r.state === 'approved' ? 'معتمد' : (rejected ? 'مرفوض' : 'معلّق');
+    rows.push({ type: 'صور الوجه', code: r.code, name: r.name, res, by: r.face_ref_approved || '', at: '', note });
+  });
+  ((docs && docs.drivers) || []).forEach((d) => (d.items || []).forEach((it) => {
+    if (!it || !it.review) return;
+    rows.push({ type: 'مستندات السواقين', code: d.code, name: d.name, res: String(it.review), by: it.review_by || '', at: String(it.review_at || '').slice(0, 10), note: String(it.kind || '') + (it.review_note ? ' — ' + it.review_note : '') });
+  }));
+  const count = (f) => rows.filter(f).length;
+  const list = rows.filter((r) => (!ui.type || r.type === ui.type) && (!ui.res || r.res === ui.res));
+  const chip = (k, lbl, n, field) => h('button', { class: 'chip' + (ui[field] === k ? ' on' : ''), onclick: () => { ui[field] = k; route(); } }, lbl + (n != null ? ' (' + n + ')' : ''));
+  const head = h('div', { class: 'head' }, h('h2', {}, 'أرشيف نتايج الفحص'), h('span', { class: 'sp' }));
+  const t1 = h('div', { class: 'chips' }, chip('', 'الكل', rows.length, 'type'), chip('صور الوجه', 'صور الوجه', count((r) => r.type === 'صور الوجه'), 'type'), chip('مستندات السواقين', 'مستندات السواقين', count((r) => r.type === 'مستندات السواقين'), 'type'));
+  const t2 = h('div', { class: 'chips' }, chip('', 'كل النتايج', null, 'res'), chip('معتمد', 'معتمد', count((r) => r.res === 'معتمد'), 'res'), chip('مرفوض', 'مرفوض', count((r) => r.res === 'مرفوض'), 'res'), chip('معلّق', 'معلّق', count((r) => r.res === 'معلّق'), 'res'));
+  const tbl = list.length
+    ? h('table', { class: 'tbl' },
+      h('thead', {}, h('tr', {}, ['النوع', 'الكود', 'الاسم', 'النتيجة', 'مين', 'التاريخ', 'الملاحظة'].map((x) => h('th', {}, x)))),
+      h('tbody', {}, list.slice(0, 300).map((r) => h('tr', {},
+        h('td', {}, r.type), h('td', { dir: 'ltr' }, r.code || '—'), h('td', {}, r.name || ''),
+        h('td', {}, h('b', {}, r.res)), h('td', {}, r.by || '—'), h('td', {}, r.at || '—'),
+        h('td', {}, r.note || '—')))))
+    : h('p', { class: 'muted' }, 'مفيش نتايج فحص مطابقة.');
+  main.replaceChildren(head, t1, t2, tbl);
+}
+
 async function pageEmployeesAdmin(main) {   // بند ٢٤٢: شاشة إدارة الموظفين — قايمة الموظفين وحالة حساب كل واحد وتعطيل/تفعيل
   let rows = [];
   try { rows = await api('users'); } catch (e) { main.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
