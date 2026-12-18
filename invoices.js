@@ -472,7 +472,8 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   }, 'immediate');
   // بند 465: خطوة ETA بعد ما الفاتورة اتسجلت وخلصت المعاملة (D.tx) — غير متزامنة ومتسامحة مع الفشل،
   // ما بتأخرش ولا بتأثر على رجوع الفاتورة نفسها (raw promise rejection ما توصلش هنا أصلاً: etaProcessInvoice بيمسك كل خطأ جواه).
-  try { etaProcessInvoice(invNo).catch(() => {}); } catch (e) {}
+  const _etaFail = (e) => { try { audit(null, 'eta_invoice_failed', 'invoices', invNo, { err: String((e && e.message) || e).slice(0, 200) }); } catch (_) { console.error('eta_invoice_failed', invNo, e); } };
+  try { etaProcessInvoice(invNo).catch(_etaFail); } catch (e) { _etaFail(e); }
   return { invoice_no: invNo, credit: cr };
 }
 
