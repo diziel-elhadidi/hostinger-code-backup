@@ -1,7 +1,7 @@
 'use strict';
 // صفحة «مهام المشروع» جوه الداشبورد: قايمة شغل المشروع على النظام نفسه.
 // ملاحظة: جدول اسمه tasks موجود أصلاً في النظام (مهام داخلية بحالة «جديدة/منفذ»)، فالصفحة دي بتستخدم جدول منفصل proj_tasks.
-// صفحات HTML عادية (مفيش JavaScript) عشان تفتح سريع على الموبايل وتشتغل من أي متصفح.
+// صفحات HTML عادية (لا JavaScript) لتفتح سريعًا على الموبايل وتعمل من أي متصفح.
 const D = require('./db');
 
 const AREAS = ['متجر', 'كود', 'سيرفر', 'هوية', 'تشغيل', 'مال'];
@@ -141,7 +141,7 @@ function render(u, q, embed) {
   const groups = AREAS.map((a) => [a, list.filter((t) => t.area === a)]).filter(([, rows]) => rows.length);
   const other = list.filter((t) => !AREAS.includes(t.area));
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>مهام المشروع — ديزل</title><style>${CSS}</style></head><body><div class="wrap">
-${embed ? '<style>html,body{background:#F4F7FB}.wrap{padding:10px 8px 24px;max-width:100%}.bar{background:#fff;border-color:#E2E8F0}.big{color:#0A2230}.big small{color:#5b6b82}.track{background:#E7EDF6}.lbl{color:#7b8aa1}h2{color:#1D4ED8}h2 span{background:#EEF2F8;color:#5b6b82}.card{background:#fff;border-color:#E2E8F0;box-shadow:0 1px 2px rgba(16,24,40,.05)}.card .t{color:#0A2230}.note{color:#5b6b82}.date{color:#8794a8}.who{color:#33415c}.chip{background:#fff;border-color:#DCE3EE;color:#33415c}.chip.on{background:#2563eb;border-color:#2563eb;color:#fff}.empty{color:#5b6b82}</style>' : '<h1>مهام المشروع</h1><div class="sub">كل اللي اتبني واللي فاضل، على النظام نفسه</div>'}
+${embed ? '<style>html,body{background:#F4F7FB}.wrap{padding:10px 8px 24px;max-width:100%}.bar{background:#fff;border-color:#E2E8F0}.big{color:#0A2230}.big small{color:#5b6b82}.track{background:#E7EDF6}.lbl{color:#7b8aa1}h2{color:#1D4ED8}h2 span{background:#EEF2F8;color:#5b6b82}.card{background:#fff;border-color:#E2E8F0;box-shadow:0 1px 2px rgba(16,24,40,.05)}.card .t{color:#0A2230}.note{color:#5b6b82}.date{color:#8794a8}.who{color:#33415c}.chip{background:#fff;border-color:#DCE3EE;color:#33415c}.chip.on{background:#2563eb;border-color:#2563eb;color:#fff}.empty{color:#5b6b82}</style>' : '<h1>مهام المشروع</h1><div class="sub">كل ما بُني وما تبقى، على النظام نفسه</div>'}
 <div class="bar"><div class="big">خلص ${done} <small>من ${all.length}</small></div><div class="track"><i style="width:${pct}%"></i></div></div>
 <div class="frow"><span class="lbl">الحالة</span><div class="filters">${chip(qs('status', ''), 'الكل', !st)}${STATUSES.map((s) => chip(qs('status', s), s, st === s)).join('')}</div></div>
 <div class="frow"><span class="lbl">مين واقف عليه</span><div class="filters">${chip(qs('who', ''), 'الكل', !ow)}${OWNERS.map((s) => chip(qs('who', s), s, ow === s)).join('')}</div></div>

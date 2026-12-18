@@ -1,6 +1,6 @@
 'use strict';
 // تحليل الأسعار والأرباح (داخل التسعير): بيقرأ عروض العملاء وعروض الموردين والنقلات المنفذة لكل خط، ويقترح تعديلات على السعر.
-//   لا يخزّن حاجة: كل الأرقام مشتقة من الطلبات والعروض (offers) وعروض الموردين (supplier_quotes) والنقلات (operations).
+//   لا يخزّن شيئًا: كل الأرقام مشتقة من الطلبات والعروض (offers) وعروض الموردين (supplier_quotes) والنقلات (operations).
 //   نسبة الربح في النظام كله = الربح ÷ تكلفة المورد. المستهدف = عمولة ديزل على عروض الموردين من الإعدادات.
 //   GET /api/price-analysis   (الإدارة والحسابات)
 const M = require('./meta'); const D = require('./db'); const K = require('./compute');
@@ -16,7 +16,7 @@ function build() {
   const c = K.computeAll(); const { R } = c; const S = c.S; const target = M.quoteMarkup(S); const tp = p100(target);
   const routes = new Map(); const rOf = (x) => { if (!x.from_place || !x.to_place) return null; const k = nrm(x.from_place) + '>' + nrm(x.to_place); return routes.get(k) || routes.set(k, { from_place: x.from_place, to_place: x.to_place, cp: [], agreed: [], last: null, won: 0, lost: 0, open: 0, sp: [], sup: new Map(), trips: 0, act: [] }).get(k); };
   const ok = (x) => (x.approval || 'معتمد') === 'معتمد';
-  let fxOffers = 0, fxTrips = 0;   // شغل بعملة غير الجنيه: خارج التحليل (مفيش تحويل بين العملات)
+  let fxOffers = 0, fxTrips = 0;   // شغل بعملة غير الجنيه: خارج التحليل (لا تحويل بين العملات)
   for (const f of R.offers) { if (!ok(f)) continue; if (f._fx) { fxOffers++; continue; } const r = rOf(f); if (!r) continue; const pr = N(f.price);
     if (f.status === 'تم الاتفاق') r.won++; else if (f.status === 'مرفوض') r.lost++; else if (OPEN.includes(f.status)) r.open++;
     if (pr > 0) { r.cp.push(pr); if (f.status === 'تم الاتفاق') r.agreed.push(pr); if (!r.last || (f.date || '') >= r.last.date) r.last = { date: f.date || '', price: pr }; } }
@@ -25,11 +25,11 @@ function build() {
   for (const o of R.operations) { if (!o._due) continue; if (o._fx) { fxTrips++; continue; } const r = rOf(o); if (!r) continue; r.trips++; if (o.supplier_price != null) addS(r, o.supplier, o.supplier_price); if (o.margin != null && o.supplier_price > 0) r.act.push(o.margin / o.supplier_price); }
   const tipsOf = (x) => { const t = []; const add = (level, text) => t.push({ level, text }); const decided = x.won + x.lost;
     if (x.s_avg == null) { add('info', 'لا يوجد سعر مورد مسجَّل على هذا الخط. اطلب عروض أسعار من الموردين لتعرف تكلفتك.'); return t; }
-    if (x.c_ref == null) { add('info', `مفيش سعر عميل مسجل على الخط ده. بمتوسط تكلفة المورد ${m0(x.s_avg)} يبقى سعر العميل المقترح ${m0(up50(x.s_avg * (1 + target)))} جنيه للشاحنة.`); return t; }
+    if (x.c_ref == null) { add('info', `لا يوجد سعر عميل مسجل على هذا الخط. بمتوسط تكلفة المورد ${m0(x.s_avg)} يكون سعر العميل المقترح ${m0(up50(x.s_avg * (1 + target)))} جنيهًا للشاحنة.`); return t; }
     if (x.exp_pct < 0) add('bad', `سعر العميل (${m0(x.c_ref)}) أقل من متوسط تكلفة المورد (${m0(x.s_avg)}). ارفع السعر لـ ${m0(up50(x.s_avg * (1 + target)))} جنيه على الأقل.`);
     else if (x.exp_pct < target - 1e-9) add('warn', `نسبة الربح ${p100(x.exp_pct)}% أقل من المستهدف ${tp}%. ارفع سعر العميل لـ ${m0(up50(x.s_avg * (1 + target)))} جنيه، أو اتفاوض مع الموردين على ${m0(down50(x.c_ref / (1 + target)))} جنيه.`);
     if (decided >= 3 && x.win_rate < 0.4 && x.exp_pct > target + 0.1) add('info', `بتكسب ${x.won} عرض من ${decided} بس، ونسبة الربح ${p100(x.exp_pct)}% عالية. جرّب تنزل السعر لـ ${m0(up50(x.s_avg * (1 + (x.exp_pct + target) / 2)))} جنيه.`);
-    if (decided >= 3 && x.win_rate >= 0.8 && x.exp_pct >= 0 && x.exp_pct <= target + 0.05) add('info', `بتكسب ${x.won} عرض من ${decided} على الخط ده. السوق متقبل سعرك، جرّب ترفعه لـ ${m0(up50(x.c_ref * 1.05))} جنيه.`);
+    if (decided >= 3 && x.win_rate >= 0.8 && x.exp_pct >= 0 && x.exp_pct <= target + 0.05) add('info', `تكسب ${x.won} عرض من ${decided} على هذا الخط. السوق متقبّل سعرك، جرّب رفعه إلى ${m0(up50(x.c_ref * 1.05))} جنيه.`);
     if (x.act_pct != null && x.act_pct < target - 1e-9) add(x.act_pct < 0 ? 'bad' : 'warn', `النقلات المنفذة على الخط ربحها الفعلي ${p100(x.act_pct)}% أقل من المستهدف ${tp}%. راجع سعر المورد أو ارفع سعر العميل.`);
     if (x.suppliers === 1) add('info', 'مورد واحد فقط سعّر هذا الخط. اطلب عروضًا من موردين آخرين للمقارنة.');
     else if (x.suppliers >= 2 && x.s_min > 0 && x.s_max / x.s_min >= 1.25) add('info', `فرق كبير بين أسعار الموردين (من ${m0(x.s_min)} إلى ${m0(x.s_max)} جنيه).` + (x.cheapest ? ` أرخص مورد: ${x.cheapest.name}.` : ''));
@@ -42,8 +42,8 @@ function build() {
     .sort((a, b) => ({ bad: 0, warn: 1, info: 2, ok: 3 })[a.level] - ({ bad: 0, warn: 1, info: 2, ok: 3 })[b.level] || (b.offers + b.trips) - (a.offers + a.trips)).slice(0, 150);
   // العروض المفتوحة: الربح المتوقع لكل عرض واقتراح عليه
   const offers = R.offers.filter(f => ok(f) && !f._fx && OPEN.includes(f.status)).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 80).map(f => { const price = N(f.price) > 0 ? N(f.price) : null; let level = 'ok', tip = '';
-    if (price == null) { level = 'info'; tip = f.exp_cost != null ? `العرض من غير سعر. بتكلفة المورد المتوقعة ${m0(f.exp_cost)} يبقى السعر المقترح ${m0(up50(f.exp_cost * (1 + target)))} جنيه للشاحنة.` : 'العرض من غير سعر ولا تكلفة مورد. اطلب عروض الموردين أو استخدم الحاسبة.'; }
-    else if (f.exp_cost == null) { level = 'info'; tip = 'مفيش تكلفة مورد متوقعة. اطلب عروض أسعار من الموردين قبل ما تثبّت السعر.'; }
+    if (price == null) { level = 'info'; tip = f.exp_cost != null ? `العرض بدون سعر. بتكلفة المورد المتوقعة ${m0(f.exp_cost)} يكون السعر المقترح ${m0(up50(f.exp_cost * (1 + target)))} جنيهًا للشاحنة.` : 'العرض من غير سعر ولا تكلفة مورد. اطلب عروض الموردين أو استخدم الحاسبة.'; }
+    else if (f.exp_cost == null) { level = 'info'; tip = 'لا توجد تكلفة مورد متوقعة. اطلب عروض أسعار من الموردين قبل تثبيت السعر.'; }
     else if (f.exp_pct < 0) { level = 'bad'; tip = `العرض بخسارة ${m0(round2(-f.exp_profit))} جنيه للشاحنة. ارفع السعر لـ ${m0(up50(f.exp_cost * (1 + target)))} جنيه على الأقل.`; }
     else if (f.exp_pct < target - 1e-9) { level = 'warn'; tip = `نسبة الربح ${p100(f.exp_pct)}% أقل من المستهدف ${tp}%. السعر المقترح ${m0(up50(f.exp_cost * (1 + target)))} جنيه للشاحنة.`; }
     else tip = `نسبة الربح ${p100(f.exp_pct)}% فوق المستهدف ${tp}%.`;

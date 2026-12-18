@@ -52,7 +52,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
 
   /* ---- كروت المهام: كل بند واقف مستني تصرف، من أي وكيل ---- */
   function taskCards(items, onPick) {
-    if (!items.length) return h('p', { class: 'muted rv-hint' }, 'مفيش حاجة واقفة على أي وكيل دلوقتي.');
+    if (!items.length) return h('p', { class: 'muted rv-hint' }, 'لا شيء متوقف على أي وكيل الآن.');
     return h('div', { class: 'rv-grid' }, items.map(function (t) {
       return h('div', {
         class: 'rv-card task' + (t.days >= 3 ? ' late' : ''), tabindex: '0',
@@ -67,7 +67,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
 
   /* ---- الخط الزمني الحي ---- */
   function timeline(events, seen) {
-    if (!events.length) return h('p', { class: 'muted rv-hint' }, 'مفيش حركة على الوكلاء لسه.');
+    if (!events.length) return h('p', { class: 'muted rv-hint' }, 'لا حركة على الوكلاء بعد.');
     return h('ol', { class: 'rv-tl' }, events.map(function (e) {
       var fresh = seen && !seen[e.id];
       return h('li', { class: 'rv-tl-i' + (fresh ? ' is-new' : ''), 'data-ev': e.id },
@@ -112,7 +112,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
           h('span', { class: 'muted' }, t.via || ''),
           h('span', { class: 'muted mono', dir: 'ltr' }, t.plate || ''));
       }))
-      : h('p', { class: 'muted rv-hint' }, 'مفيش نقلات جارية على مسجّلي الوكيل أو على عربياته دلوقتي.');
+      : h('p', { class: 'muted rv-hint' }, 'لا نقلات جارية على مسجّلي الوكيل أو على مركباته الآن.');
 
     var stopList = r.stopped.items.length
       ? h('ul', { class: 'rv-list' }, r.stopped.items.map(function (s) {
@@ -122,7 +122,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
           badge((s.days || 0) >= 3 ? 'متأخر' : 'مستني', (s.days || 0) >= 3 ? 'bad' : 'warn'),
           h('span', { class: 'muted' }, age(s.days)));
       }))
-      : h('p', { class: 'muted rv-hint' }, 'مفيش حاجة واقفة على الوكيل ده.');
+      : h('p', { class: 'muted rv-hint' }, 'لا شيء متوقف على هذا الوكيل.');
 
     var earn = r.earn ? h('div', { class: 'rv-kpis' },
       h('div', { class: 'rv-kpi' }, h('b', {}, money(r.earn.earned)), h('span', {}, 'عمولات المسجّلين')),
@@ -152,7 +152,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
 
     var head = h('div', { class: 'rv-head' },
       h('h1', { class: 'dz-h1' }, 'غرفة الوكلاء'),
-      h('p', { class: 'muted rv-sub' }, 'النهاردة إيه اللي محتاج تصرف؟ — بيتحدّث لوحده كل ٣٠ ثانية من نفس البيانات.'));
+      h('p', { class: 'muted rv-sub' }, 'ما الذي يحتاج تصرفًا اليوم؟ — يتحدّث تلقائيًا كل ٣٠ ثانية من نفس البيانات.'));
 
     var live = h('div', { class: 'rv-live' }, h('span', { class: 'rv-dot' }), h('span', {}, 'آخر تحديث ' + new Date(d.at).toLocaleTimeString(dzLoc())));
     var kpis = h('div', { class: 'rv-kpis' },
@@ -180,7 +180,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
       d.rows.forEach(function (r) {
         r.stopped.items.forEach(function (s) {
           out.push({ id: r.code + '|stop|' + s.code + '|' + s.kind, at: s.at, agent_code: r.code, agent_name: r.name,
-            tone: (s.days || 0) >= 3 ? 'bad' : 'warn', when: age(s.days), text: s.kind + (s.label ? ' — ' + s.label : '') + ' (لسه واقف)' });
+            tone: (s.days || 0) >= 3 ? 'bad' : 'warn', when: age(s.days), text: s.kind + (s.label ? ' — ' + s.label : '') + ' (لا يزال متوقفًا)' });
         });
         r.open.trips.forEach(function (t) {
           out.push({ id: r.code + '|open|' + t.code, at: t.date, agent_code: r.code, agent_name: r.name,

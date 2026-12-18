@@ -1,9 +1,9 @@
 'use strict';
 // roles.js — 2026-12-15 (قرار محمد): الكيان الواحد له أدوار متعددة.
 // • party_role = الدور الحقيقي: client / supplier / owner / agent / broker
-// • kind فضل زي ما هو (توافق) — الوكيل لسه kind=supplier عشان مايتكسرش أي فحص قديم.
+// • kind بقي كما هو (توافق) — الوكيل ما زال kind=supplier حتى لا يُكسر أي فحص قديم.
 // • roles[] = كل أدوار الحساب مشتقة من الهوية (الطرف المربوط + نفس رقم الموبايل + سجل الوكيل + سجل السواق).
-// • الدور النشط بيتحفظ على الجلسة (sessions.active_party) — مش على الحساب.
+// • الدور النشط يُحفظ على الجلسة (sessions.active_party) — لا على الحساب.
 const D = require('./db');
 let ready = false;
 function ensure() {
@@ -36,7 +36,7 @@ function listFor(u) {
   const own = partyOf(u.party);
   if (own) push(own.code, partyRoleOf(own), own.name, null, own.name_en);
   // نفس رقم الموبايل = نفس الشخص بأدوار تانية
-  const ph = digits(((() => { try { return (D.db.prepare('SELECT phone FROM users WHERE id=?').get(u.id) || {}).phone; } catch (e) { return null; } })()) || u.phone);   // 2026-12-15: رقم الموبايل من users (مش موجود في كائن الجلسة)
+  const ph = digits(((() => { try { return (D.db.prepare('SELECT phone FROM users WHERE id=?').get(u.id) || {}).phone; } catch (e) { return null; } })()) || u.phone);   // 2026-12-15: رقم الموبايل من users (غير موجود في كائن الجلسة)
   if (ph && ph.length >= 8) {
     try {
       for (const p of D.db.prepare('SELECT code,name,type,phone,phone2 FROM parties WHERE COALESCE(is_archived,0)=0').all()) {
@@ -67,7 +67,7 @@ function listFor(u) {
   return out;
 }
 
-// الدور النشط على الجلسة (لو مش موجود أو بقى مش صالح → الطرف المربوط بالحساب)
+// الدور النشط على الجلسة (إن لم يكن موجودًا أو لم يبقَ صالحًا → الطرف المربوط بالحساب)
 function activeParty(u) {
   ensure();
   let ap = null;
@@ -91,7 +91,7 @@ function setActive(u, party, role) {
   const roles = listFor(u);
   const hit = roles.find((r) => r.party === String(party || '') && (!role || r.party_role === String(role)));
   if (!hit) {
-    const e = new Error('الدور ده مش على حسابك. اختار دور من القايمة اللي راجعة في roles.');
+    const e = new Error('هذا الدور ليس على حسابك. اختر دورًا من القائمة الراجعة في roles.');
     e.status = 403; throw e;
   }
   try { D.db.prepare('UPDATE sessions SET active_party=?, active_role=? WHERE token=?').run(hit.party, hit.party_role, String(u.token || '')); } catch (e) {}

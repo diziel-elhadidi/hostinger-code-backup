@@ -1,7 +1,7 @@
 'use strict';
 // رسائل المستخدم بمفاتيح ومعاملات (قرار محمد 2026-12-15 عبر Main)
 // المفتاح إنجليزي ثابت: للمقارنة في التطبيق وللترجمة على الجهاز. المعاملات بترجع في error_params.
-// النص العربي زي ما هو (صفر تغيير في اللي المستخدم بيشوفه)، والإنجليزي مكتوب بإيد وتوجيهي: يقول للمستخدم يعمل إيه.
+// النص العربي كما هو (صفر تغيير في الذي يراه المستخدم)، والإنجليزي مكتوب بيد وتوجيهي: يقول للمستخدم ماذا يفعل.
 const CAT = {
   AGENT_TRUCK_LINKED_OTHER: {
     ar: '{code} مربوط بالوكيل {agent}. فك الربط الأول.',
@@ -16,7 +16,7 @@ const CAT = {
     en: 'Your company has reached its limit of {max} accounts. Deactivate an old account to add a new one, or contact us to raise the limit.',
   },
   ORDER_ALREADY_SUBMITTED: {
-    ar: 'الطلب ده مسجّل عندنا بالفعل برقم {code} ولسه بيتراجع — مش محتاج تبعته تاني، هتلاقيه في «طلباتي». لو عايز طلب مختلف غيّر بياناته، ولو دي إعادة إرسال لنفس الطلب ابعت نفس Idempotency-Key.',
+    ar: 'هذا الطلب مسجّل عندنا بالفعل برقم {code} ولا يزال قيد المراجعة — لا تحتاج إلى إرساله مرة أخرى، وستجده في «طلباتي». وإن أردت طلبًا مختلفًا فغيّر بياناته، وإن كانت هذه إعادة إرسال لنفس الطلب فأرسل نفس Idempotency-Key.',
     en: 'This request is already with us as {code} and is still under review, so you do not need to send it again; you will find it under "My requests". To send a different request, change its details. If this is a retry of the same request, send the same Idempotency-Key.',
   },
   TRAILER_TAKEN_BY_SUPPLIER: {

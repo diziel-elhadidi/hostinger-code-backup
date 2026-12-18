@@ -1,7 +1,7 @@
 'use strict';
 // verify_weigh.js — تحقق حاسبة الأوزان (2026-12-15، قرار محمد)
 // السلّم: لحد ٥٪ إعفاء كامل · ٥٪–٣٠٪ غرامة ٣٥ جنيه على كل طن فوق الحد · فوق ٣٠٪ منع.
-// الأساس: الوزن الإجمالي (فارغ + حمولة) مقابل الحد الإجمالي. مفيش حد = قفل.
+// الأساس: الوزن الإجمالي (فارغ + حمولة) مقابل الحد الإجمالي. لا حد = قفل.
 // التشغيل: DATA_DIR=… node verify_weigh.js
 const D = require('./db');
 const M = require('./meta');
@@ -20,7 +20,7 @@ for (const g of [49350, 51700, 58750, 61100, 62000]) {
 ok(AX.assess(49350, LIM).band === 'grace' && AX.assess(49350, LIM).fee_egp === 0, '1) +5% إعفاء كامل — غرامة صفر');
 ok(AX.assess(51700, LIM).fee_egp === 164.5, '2) +10%: كل الزيادة 4.7×35=164.5');
 ok(AX.assess(58750, LIM).fee_egp === 411.25, '3) +25%: 11.75×35=411.25');
-ok(AX.assess(61100, LIM).band === 'fine' && AX.assess(61100, LIM).fee_egp === 493.5, '4) +30% بالظبط: 14.1×35=493.5 — غرامة مش منع');
+ok(AX.assess(61100, LIM).band === 'fine' && AX.assess(61100, LIM).fee_egp === 493.5, '4) +30% بالظبط: 14.1×35=493.5 — غرامة لا منع');
 ok(AX.assess(62000, LIM).band === 'block' && AX.assess(62000, LIM).fee_egp === 0, '5) +31.9% منع');
 ok(AX.fineBaseMode() === 'over_legal', '6) محرّك واحد وأساس واحد: over_legal');
 
@@ -40,7 +40,7 @@ for (const t of types) {
   const cfgPath = !!(AX.resolve('A06') && AX.resolve('A06').effective_tons > 0);
   if (!staticPath && !cfgPath) noPath.push(t); else if (!staticPath) needsConfig.push(t);
 }
-console.log('أنواع محتاجة تركيبة محاور (مفيش لها حد ثابت في المواصفات): ' + (needsConfig.join(' · ') || 'مفيش'));
+console.log('أنواع تحتاج تركيبة محاور (لا حد ثابت لها في المواصفات):ت): ' + (needsConfig.join(' · ') || 'مفيش'));
 ok(noPath.length === 0, '9) تغطية: كل ' + types.length + ' نوع له مسار حد (ثابت أو تركيبة محاور) أو استثناء', noPath.length ? 'ناقص: ' + noPath.join(' · ') : '');
 
 ok(W.typeCovered('تريلا ستارة', S) === true, '10) نوع معروف (تريلا ستارة) = له مسار حد');

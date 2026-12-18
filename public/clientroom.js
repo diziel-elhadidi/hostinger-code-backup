@@ -11,7 +11,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
    نقلاته + بوليصة كل نقلة + مدفوعاته + مستنداته، في شاشة واحدة جوه بوابة
    العميل (#/room). كل الأرقام من /api/portal/client-room.
    نفس مكوّن الجدول الموحّد (.tbl): كود النقلة والحالة مثبتين على طرف الجدول،
-   وعلى الموبايل كروت مش جدول.
+   وعلى الموبايل كروت لا جدول.
    ============================================================================ */
 (function () {
   if (window.pageClientRoom) return;
@@ -111,11 +111,11 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
         t.delivery_date ? h('div', {}, h('b', {}, day(t.delivery_date)), h('span', {}, 'التسليم')) : null,
         t.plate ? h('div', {}, h('b', { class: 'mono', dir: 'ltr' }, t.plate), h('span', {}, 'العربية')) : null),
       h('div', { class: 'rv-card-foot' },
-        t.bol ? h('button', { type: 'button', class: 'chip', onclick: function () { openBol(t.bol.no); } }, 'بوليصة ' + t.bol.no) : h('span', { class: 'muted' }, 'مفيش بوليصة'),
+        t.bol ? h('button', { type: 'button', class: 'chip', onclick: function () { openBol(t.bol.no); } }, 'بوليصة ' + t.bol.no) : h('span', { class: 'muted' }, 'لا بوليصة'),
         t.total != null ? h('span', { class: 'money' }, money(t.total, t.currency)) : null));
   }
   function tripTimeline(trips) {
-    if (!trips.length) return h('p', { class: 'muted rv-hint' }, 'مفيش نقلات على حسابك لسه.');
+    if (!trips.length) return h('p', { class: 'muted rv-hint' }, 'لا نقلات على حسابك بعد.');
     return h('ol', { class: 'rv-tl' }, trips.slice(0, 30).map(function (t) {
       return h('li', { class: 'rv-tl-i' },
         h('span', { class: 'rv-tl-dot', style: toneStyle(stTone(t.status)) }),
@@ -140,7 +140,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
       })));
   }
   function payCards(pays) {
-    if (!pays.length) return h('p', { class: 'muted rv-hint' }, 'مفيش مدفوعات مسجلة لسه.');
+    if (!pays.length) return h('p', { class: 'muted rv-hint' }, 'لا مدفوعات مسجلة بعد.');
     return h('div', { class: 'rv-grid' }, pays.slice(0, 12).map(function (p) {
       return h('div', { class: 'rv-card' },
         h('div', { class: 'rv-card-top' }, h('b', {}, p.type || 'دفعة'), badge(p.review || '—', p.review === 'معتمد' ? 'good' : 'warn')),
@@ -185,7 +185,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
             h('p', { class: 'muted', style: 'margin:6px 0;word-break:break-all' }, h('span', { dir: 'ltr' }, r.share_link)),
             h('div', { class: 'rv-kpis' }, chip('جبتهم', r.brought), chip('نشطين', r.active), chip('رحلات مقفولة', r.closed_trips), chip('مستحق (ج)', r.rewards.eligible), chip('اتصرف (ج)', r.rewards.paid)),
             h('p', { class: 'muted' }, r.rule),
-            rows.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['اللي جبته', 'الموبايل', 'الحالة', 'رحلات مقفولة', 'مكافآت (ج)'].map(function (x) { return h('th', {}, x); }))), h('tbody', {}, rows))) : null));
+            rows.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['الذي أحضرته', 'الموبايل', 'الحالة', 'رحلات مقفولة', 'مكافآت (ج)'].map(function (x) { return h('th', {}, x); }))), h('tbody', {}, rows))) : null));
       }).catch(function () { });
     })();
 
@@ -194,7 +194,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
           return h('a', { class: 'rv-doc', href: x.url, target: '_blank', rel: 'noopener' },
             h('b', {}, x.name), h('span', { class: 'muted' }, (x.group || '') + ' · ' + (x.kind || '') + ' · ' + day(x.at)));
         }))
-      : h('p', { class: 'muted' }, 'مفيش مستندات على حسابك لسه.');
+      : h('p', { class: 'muted' }, 'لا مستندات على حسابك بعد.');
 
     var act = (d.trips || []).filter(function (t) { return ACTIVE.indexOf(t.status) >= 0; });
     var tab = 'task';
@@ -211,14 +211,14 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
         return h('button', { type: 'button', class: 'rv-tab' + (tab === x[0] ? ' on' : ''), onclick: function () { tab = x[0]; draw(); } }, x[1]);
       }));
       view.replaceChildren();
-      if (tab === 'all') { view.append((d.trips || []).length ? tripsTable(d.trips) : h('p', { class: 'muted' }, 'مفيش نقلات على حسابك لسه.')); return; }
+      if (tab === 'all') { view.append((d.trips || []).length ? tripsTable(d.trips) : h('p', { class: 'muted' }, 'لا نقلات على حسابك بعد.')); return; }
       view.append(
-        h('h2', { class: 'rv-h2' }, act.length ? 'نقلتك الجارية (' + act.length + ')' : 'مفيش نقلة جارية دلوقتي'),
+        h('h2', { class: 'rv-h2' }, act.length ? 'نقلتك الجارية (' + act.length + ')' : 'لا نقلة جارية الآن'),
         act.length ? h('div', { class: 'rv-grid rv-railmob' }, act.slice(0, 6).map(tripCard)) : null,
         h('h2', { class: 'rv-h2' }, 'خط زمني لنقلاتك'),
         tripTimeline(d.trips || []),
         h('h2', { class: 'rv-h2' }, 'مدفوعاتي'),
-        d.money ? payCards(d.payments || []) : h('p', { class: 'muted rv-hint' }, 'المدفوعات مش مفعّلة على حسابك — كلّم الشخص المفوَّض في مؤسستك.'),
+        d.money ? payCards(d.payments || []) : h('p', { class: 'muted rv-hint' }, 'المدفوعات غير مفعّلة على حسابك — تواصل مع الشخص المفوَّض في مؤسستك.'),
         h('h2', { class: 'rv-h2' }, 'مستنداتي'),
         docsList,
         archBolCards(d.archived_bols));

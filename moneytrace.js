@@ -1,7 +1,7 @@
 'use strict';
 // تتبّع الفلوس: أي مبلغ داخل أو خارج لازم يتحدد له **خزنة أو مصدر** (خزنة نقدية، حساب بنكي، إنستاباي، محفظة...) و**رقم مرجعي أو أمارة** (رقم إيصال أو وصف الإثبات).
 // بيتطبّق على: تحصيل العملاء وسداد الموردين (الحسابات)، وعهد الشركة (المورد فقط / العميل فقط)، وسداد الضرايب، والمدفوع للوكلاء، والمصروفات عند الاعتماد.
-// الإجباري إعداد (require_money_trace، شغّال افتراضياً) ويتطبّق على اللي بيتسجّل من دلوقتي. القديم ما بيتعدّلش، بيظهر في مراجعة "غير المتتبَّع" عشان الحسابات تكمّله.
+// الإجباري إعداد (require_money_trace، شغّال افتراضيًا) ويتطبق على الذي يُسجل من الآن. القديم لا يتعدل، يظهر في مراجعة "غير المتتبَّع" حتى تكمّله الحسابات.
 const D = require('./db'); const M = require('./meta');
 const curOf = (v) => { const s = String(v ?? '').trim(); return s || M.BASE_CUR; };   // الفاضي = جنيه
 
@@ -14,7 +14,7 @@ const N = (v) => +v || 0;
 const enabled = () => D.getSettings().require_money_trace !== false && !!D.db.prepare("SELECT 1 FROM treasuries WHERE COALESCE(active,'نعم') != 'لا' LIMIT 1").get();
 
 // kind: ledger | custody | tax | expense | payout. row: الحقول (treasury, ref_no / doc_no, evidence)
-// عملة الحركة: القيد المربوط بنقلة بياخد عملة حساب الطرف عليها، وغيره عملته المكتوبة (الفاضي = جنيه). المصروف والمدفوع للوكيل بالجنيه.
+// عملة الحركة: القيد المربوط بنقلة يأخذ عملة حساب الطرف عليها، وغيره عملته المكتوبة (الفاضي = جنيه). المصروف والمدفوع للوكيل بالجنيه.
 function rowCur(kind, row) {
   try { if (kind === 'ledger' || kind === 'custody') { const o = row.operation ? require('./compute').computeAll().maps.ops.get(row.operation) : null; if (o) { if (kind === 'custody') return curOf(row.side === 'المورد فقط' ? o.s_cur : o.c_cur); return curOf(['تحصيل من عميل'].includes(row.type) ? o.c_cur : o.s_cur); } }
     if (kind === 'ledger' || kind === 'tax' || kind === 'expense' || kind === 'payout') return curOf(row.currency); } catch { /* */ }
@@ -23,8 +23,8 @@ function rowCur(kind, row) {
 function enforce(kind, row, bad) {
   if (!enabled()) return;
   const t = clip(row.treasury, 20); if (!t) throw bad(MSG_T);
-  const tr = D.getRow('treasuries', t); if (!tr) throw bad('الخزنة دي مش موجودة.'); if (tr.active === 'لا') throw bad('الخزنة دي متوقفة. اختر خزنة شغالة.');
-  const mc = rowCur(kind, row); if (curOf(tr.currency) !== mc) throw bad(`الخزنة دي بعملة (${curOf(tr.currency)}) والحركة بعملة (${mc}). اختر خزنة بنفس العملة.`);
+  const tr = D.getRow('treasuries', t); if (!tr) throw bad('هذه الخزنة غير موجودة.'); if (tr.active === 'لا') throw bad('هذه الخزنة متوقفة. اختر خزنة فعّالة.');
+  const mc = rowCur(kind, row); if (curOf(tr.currency) !== mc) throw bad(`هذه الخزنة بعملة (${curOf(tr.currency)}) والحركة بعملة (${mc}). اختر خزنة بنفس العملة.`);
   const ref = kind === 'custody' ? row.doc_no : row.ref_no; if (!clip(ref, 80) && !clip(row.evidence, 200)) throw bad(MSG_R);
 }
 
@@ -64,7 +64,7 @@ async function route({ req, url, p, method, u, send, res, forbid, nf, bad, readB
   if (method === 'GET' && p[1] === 'exchanges') return send(res, 200, { exchanges: D.db.prepare('SELECT * FROM fx_exchanges ORDER BY id DESC LIMIT 300').all().map(x => ({ id: x.id, code: 'FX-' + x.id, date: x.date, from_treasury: x.from_treasury, to_treasury: x.to_treasury, amount_out: x.amount_out, cur_out: x.cur_out, amount_in: x.amount_in, cur_in: x.cur_in, rate: x.rate, ref_no: x.ref_no || '', evidence: x.evidence || '', note: x.note || '', by: x.by_user, void: !!x.void, void_reason: x.void_reason || '' })) }), true;
   if (method === 'POST' && p[1] === 'exchange') {   // صرف عملة أو تحويل بين خزنتين: بيخرج من خزنة ويدخل التانية، كل واحدة بعملتها
     if (!['admin', 'accountant'].includes(u.role)) throw forbid('تسجيل الصرف والتحويل للحسابات');
-    try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-09: التحويل/الصرف بيمشي على نفس تصريح المدفوعات (تصريح ممنوح + TOTP)
+    try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-09: التحويل/الصرف يمشي على نفس تصريح المدفوعات (تصريح ممنوح + TOTP)
     const b = await readBody(req); const fromT = D.getRow('treasuries', clip(b.from, 20)), toT = D.getRow('treasuries', clip(b.to, 20)); if (!fromT || !toT) throw nf('الخزنة غير موجودة'); if (fromT.code === toT.code) throw bad('اختر خزنتين مختلفتين.');
     for (const t of [fromT, toT]) if (t.active === 'لا') throw bad('خزنة متوقفة: ' + t.name); const out_ = +b.amount_out, in_ = +b.amount_in; if (!(out_ > 0 && out_ < 1e10) || !(in_ > 0 && in_ < 1e10)) throw bad('اكتب المبلغ الخارج والمبلغ الداخل.');
     const co = curOf(fromT.currency), ci = curOf(toT.currency); if (co === ci && Math.abs(out_ - in_) > 0.005) throw bad('التحويل بين خزنتين بنفس العملة لازم المبلغ الخارج يساوي الداخل.');

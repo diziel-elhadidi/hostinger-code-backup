@@ -18,7 +18,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
 
    سجل كل طلب/أمر بين محمد والنظام: النص، التاريخ، المصدر (تيليجرام/سيستم/وكيل)،
    الحالة (جديد/شغال/مستني رد محمد/خلص)، المسؤول، والتفاصيل — مع سجل أحداث
-   ملحق بكل طلب عشان مفيش كلام يضيع.
+   ملحق بكل طلب حتى لا يضيع أي كلام.
 
    البيانات: /api/requests (staff بس). التركيب: سطر <script> في صفحة /staff/
    + سطر في الراوتر بـ app.js (أنكر: سطر aihq).
@@ -117,7 +117,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     var d = Date.now() - t.getTime();
     if (d < 0) d = 0;
     var m = Math.floor(d / 60000);
-    if (m < 1) return 'دلوقتي';
+    if (m < 1) return 'الآن';
     if (m < 60) return 'من ' + m + ' دقيقة';
     var h = Math.floor(m / 60);
     if (h < 24) return 'من ' + h + ' ساعة';
@@ -296,7 +296,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         }));
         var items = (d && d.items) || [];
         if (!items.length) {
-          listBox.replaceChildren(el('div', 'rq-empty', isFiltered() ? 'مفيش طلبات مطابقة للفلتر.' : 'مفيش طلبات مسجلة لسه. أول طلب يتسجل من زر «+ طلب جديد».'));
+          listBox.replaceChildren(el('div', 'rq-empty', isFiltered() ? 'لا طلبات مطابقة للفلتر.' : 'لا طلبات مسجلة بعد. يُسجَّل أول طلب من زر «+ طلب جديد».'));
           return;
         }
         listBox.replaceChildren.apply(listBox, items.map(rowEl));
@@ -347,7 +347,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     var h = overlay(el('div', 'rq-empty', 'بيتم التحميل…'));
     callApi('/' + id).then(function (d) {
       var it = d && d.item;
-      if (!it) { h.panel.replaceChildren(el('div', 'rq-empty', 'الطلب مش موجود.')); return; }
+      if (!it) { h.panel.replaceChildren(el('div', 'rq-empty', 'الطلب غير موجود.')); return; }
       renderDetail(h, it, (d && d.events) || []);
     }).catch(function (e) {
       h.panel.replaceChildren(el('div', 'rq-err', el('div', '', 'تعذّر التحميل: ' + (e && e.message ? e.message : ''))));
@@ -391,7 +391,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     }
 
     var evBox = el('div', 'rq-ev');
-    if (!events.length) evBox.append(el('div', 'rq-ev-it', 'لسه مفيش أحداث مسجلة.'));
+    if (!events.length) evBox.append(el('div', 'rq-ev-it', 'لا أحداث مسجلة بعد.'));
     events.forEach(function (ev) {
       var txt;
       if (ev.kind === 'created') txt = ['اتسجل الطلب', ev.actor ? ' بواسطة ' + ev.actor : ''];

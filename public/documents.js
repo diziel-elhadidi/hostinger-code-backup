@@ -3,13 +3,13 @@
 if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function (when) { var d = when ? new Date(when) : new Date(); try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); } catch (e) { return new Date(d.getTime() + 2 * 3600e3).toISOString().slice(0, 10); } };
 'use strict';
 // صفحة مستودع المستندات — بتتحمّل عند فتح #/documents (السيرفر بيرجّعها من /documents.js).
-// كل النداءات على /api/documents، والصلاحيات محسوبة في السيرفر (الشاشة بتخفي اللي مش مسموح كمان).
+// كل النداءات على /api/documents، والصلاحيات محسوبة في السيرفر (الشاشة تخفي غير المسموح كذلك).
 // بتستخدم نفس أدوات الواجهة (h / api / toast / modal / fmtSize / fmtDate) من app.js.
 (function () {
   const CSS_ID = 'dz-doc-css';
   const TYPES = [['', 'كل الأنواع'], ['image', 'صور'], ['pdf', 'PDF'], ['word', 'Word'], ['excel', 'Excel'], ['slides', 'عرض تقديمي'], ['video', 'فيديو'], ['audio', 'صوت'], ['text', 'نص'], ['archive', 'أرشيف']];
   const SORTS = [['new', 'الأحدث'], ['old', 'الأقدم'], ['name', 'الاسم'], ['size', 'الأكبر حجماً']];
-  // أيقونات SVG بنفس نظام التصميم (من غير إيموجي عشان تبان على كل الأجهزة)
+  //   أيقونات SVG بنفس نظام التصميم (من غير إيموجي لتظهر على كل الأجهزة)
   const ICONS = {
     image: ['M3 5h18v14H3z', 'M8.5 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z', 'M4 17l5-5 4 4 3-3 4 4'],
     video: ['M3 6h12v12H3z', 'M15 10l6-3v10l-6-3'],
@@ -26,7 +26,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
   const ico = (kind, size) => (typeof icon === 'function' ? icon(ICONS[kind] || ICONS.other, size || 22) : null);
   const ROLE_LABEL = { admin: 'مدير النظام', executive: 'مدير تنفيذي', sales: 'سيلز', operations: 'أوبريشن', accountant: 'محاسب', data: 'مسؤول بيانات الأسطول' };
   const MB = 1024 * 1024;
-  const IMG_EXT = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.heic', '.svg'];   // SVG: لوجوهات وهوية — بيتحفظ زي ما هو
+  const IMG_EXT = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.heic', '.svg'];   // SVG: لوجوهات وهوية — يُحفظ كما هو
   const VIDEO_EXT = ['.mp4', '.m4v', '.mov', '.webm', '.mkv', '.avi'];
   const SHIPMENT_SECTIONS = ['waybill', 'pod', 'shipment_photos', 'truck_driver'];
   const MONEY_SECTIONS = ['invoices'];
@@ -81,7 +81,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
   }
   function tiffBytes(o) {
     // الحقول المسموحة بس: 0x010F Make, 0x0110 Model, 0x0112 Orientation, 0x0132 DateTime,
-    // 0xA002/0xA003 الأبعاد، و0x9003/0x9004 في Exif IFD. مفيش 0x8825 (GPS) ومفيش أي إحداثيات.
+    //     0xA002/0xA003 الأبعاد، و0x9003/0x9004 في Exif IFD. لا 0x8825 (GPS) ولا أي إحداثيات.
     const enc = new TextEncoder();
     const A = (str) => enc.encode(String(str) + '\0');
     const SH = (v) => { const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, v, true); return b; };
@@ -239,7 +239,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
   }
 
   const el = (tag, attrs, ...kids) => h(tag, attrs, ...kids);
-  // ترجمة إنجليزي: الصفحة بتتبني بعربي، والقاموس (i18n-en.js) بيتطبق على النصوص عند العرض لو اللغة إنجليزي. tr() مابتعملش حاجة في العربي.
+  // ترجمة إنجليزي: الصفحة تُبنى بعربي، والقاموس (i18n-en.js) يُطبق على النصوص عند العرض لو اللغة إنجليزي. tr() لا تفعل شيئًا في العربي.
   const AR_TXT = /[\u0600-\u06FF]/;
   const T = (x) => (typeof tr === 'function' ? tr(x) : x);
   function i18nNode(n) {
@@ -264,7 +264,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
     if (i18nWatching || typeof MutationObserver !== 'function' || typeof tr !== 'function') return;
     i18nWatching = true;
     new MutationObserver((ms) => {
-      for (const m of ms) for (const n of m.addedNodes) i18nNode(n);   // النصوص اللي بتتغير بـ textContent بتوصل هنا كـ childList، مش characterData (عشان مانلفّش في حلقة)
+      for (const m of ms) for (const n of m.addedNodes) i18nNode(n);   // النصوص التي تتغير بـ textContent تصل هنا كـ childList، لا characterData (حتى لا ندور في حلقة)
     }).observe(root, { childList: true, subtree: true });
   }
   const errBox = (msg) => el('div', { class: 'err', style: 'padding:8px;margin:6px 0' }, msg);
@@ -314,7 +314,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
       const to = el('input', { type: 'date', 'aria-label': 'إلى تاريخ', title: 'إلى تاريخ', value: st.to, onchange: () => { st.to = to.value; load(); } });
       const sort = el('select', { onchange: () => { st.sort = sort.value; load(); } }, SORTS.map(([v, l]) => el('option', { value: v, selected: st.sort === v }, l)));
       const dateF = (label, input) => el('label', { class: 'dz-doc-dl' }, el('span', {}, label), input);
-      // نجمة الفلتر: المفضلة بس (المفضلة لكل مستخدم، مش بتغيّر المستند)
+      //       نجمة الفلتر: المفضلة فقط (المفضلة لكل مستخدم، لا تغيّر المستند)
       const favBtn = el('button', { class: 'dz-doc-chip' + (st.fav ? ' on' : ''), title: 'المفضلة بس', onclick: () => { st.fav = !st.fav; favBtn.classList.toggle('on', st.fav); load(); } },
         ico('star', 15), el('span', { style: 'margin-inline-start:4px' }, 'المفضلة بس'));
       // doc-review-ui: فلتر حالة المراجعة
@@ -392,7 +392,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
           el('div', { class: 'dz-doc-m', style: 'font-weight:600;color:' + (r.review === 'معتمد' ? '#1a7f37' : r.review === 'مرفوض' ? '#b42318' : '#8a5b00') },
             'المراجعة: ' + (r.review || 'بانتظار المراجعة') + (r.review_by ? ' — ' + r.review_by : '')),
           tags.length ? el('div', {}, tags) : null));
-      // نجمة المفضلة على الكارت (بتوقف الفتح، مش بتفتح المستند)
+      //       نجمة المفضلة على الكارت (توقف الفتح، لا تفتح المستند)
       const favBtn = el('button', { class: 'dz-doc-fav' + (r.favorite ? ' on' : ''), 'data-noi18n': '1', title: r.favorite ? 'شيلها من المفضلة' : 'ضيفها للمفضلة',
         onclick: async (e) => {
           stop(e);
@@ -460,7 +460,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
     // ---------- البيانات المقترحة (قراءة آلية) — اقتراحات بس، والحفظ بموافقة صريحة ----------
     const FIELD_LABELS = { name: 'الاسم', national_id: 'الرقم القومي', tax_id: 'الرقم الضريبي', commercial_register: 'رقم السجل التجاري', license_no: 'رقم الرخصة', issue_date: 'تاريخ الإصدار', expiry_date: 'تاريخ الانتهاء', issuer: 'الجهة المصدرة', amount: 'المبلغ' };
     const confWord = (c) => (c >= 85 ? 'ثقة عالية' : c >= 65 ? 'ثقة متوسطة' : 'ثقة ضعيفة');
-    // كل حقل رقمي جاي من قراءة آلية بياخد علامة «يحتاج تأكيدك» والموظف هو اللي يعلّم عليه قبل الحفظ
+    // كل حقل رقمي آتٍ من قراءة آلية يأخذ علامة «يحتاج تأكيدك» والموظف هو من يعلّم عليه قبل الحفظ
     const badgeOf = (f) => (f.state === 'confirmed'
       ? { t: 'مؤكد', c: '#1a7f37', b: '#e6f4ea' }
       : (f.needs_manual ? { t: 'يحتاج تأكيدك', c: '#8a5b00', b: '#fff4d6' } : { t: 'مقترح', c: '#4a5568', b: '#eef2f7' }));
@@ -496,12 +496,12 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
       for (const f of items) {
         const manual = !!f.needs_manual;
         const fromOcr = manual || f.source === 'ocr';
-        // قاعدة محمد (٨/١٢): مفيش حقل متعلّم تلقائيًا — لا نص ولا رقم.
-        // الخانة بتفضل فاضية واللي اتقرا بيبقى تلميح رمادي جنبها، والموظف هو اللي
+        //         قاعدة محمد (٨/١٢): لا حقل متعلَّم تلقائيًا — لا نص ولا رقم.
+        //         الخانة تبقى فارغة وما قُرئ يبقى تلميحًا رماديًا بجانبها، والموظف هو الذي
         // بيعلّم على الحقل بنفسه بعد ما يراجعه في الصورة. التأكيد دايمًا بشرط.
-        const inp = el('input', { type: 'text', value: '', placeholder: manual ? 'اكتب الرقم من الصورة' : (fromOcr ? 'اكتب اللي في الورقة' : ''), style: 'flex:1;min-width:170px' });
+        const inp = el('input', { type: 'text', value: '', placeholder: manual ? 'اكتب الرقم من الصورة' : (fromOcr ? 'اكتب ما في الورقة' : ''), style: 'flex:1;min-width:170px' });
         const chk = el('input', { type: 'checkbox' });
-        chk.checked = false;                         // مفيش حقل متعلّم لوحده — الموظف يعلّم بنفسه
+        chk.checked = false;                         // لا حقل متعلَّم تلقائيًا — الموظف يعلّم بنفسه
         const b = badgeOf(f);
         rows.set(f.key, { inp, chk, manual });
         if (f.key === 'expiry_date') inp.addEventListener('input', syncAck);
@@ -556,7 +556,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
       else if (full.is_video) preview.append(el('video', { src: `/api/documents/${full.id}/file`, controls: true, preload: 'metadata' }));
       else if (full.is_pdf) {
         // المعاينة صورة الصفحة نفسها (بتترندر بـgs على السيرفر) — الموظف لازم يقارن الأرقام
-        // بالورقة، وأيقونة الـPDF ما تفيدش. الـPDF الكامل بيفضل لينك منفصل تحتها.
+        //         بالورقة، وأيقونة الـPDF لا تفيد. والـPDF الكامل يبقى لينك منفصلًا تحتها.
         preview.append(el('img', { class: 'dz-doc-prev', src: `/api/documents/${full.id}/page?p=1`, alt: full.name }));
         preview.append(el('div', { style: 'text-align:center;padding:6px' },
           el('a', { class: 'btn ghost', href: `/api/documents/${full.id}/file`, target: '_blank', rel: 'noopener' }, 'افتح الـPDF كامل')));
@@ -577,7 +577,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
         el('b', {}, 'القسم'), el('span', {}, full.section_title || full.section),
         el('b', {}, 'النوع'), el('span', {}, `${full.kind_label} — ${full.mime || ''}`),
         el('b', {}, 'الأصل'), el('span', { 'data-noi18n': '1' }, full.is_vector ? 'ملف متجه SVG — محفوظ زي ما هو' : `محفوظ بالبايت زي ما اترفع (${fmtSize(full.orig_size || full.size)})`),
-        el('b', {}, 'المعاينة'), el('span', {}, full.preview_separate ? `نسخة مضغوطة للعرض (${fmtSize(full.size)}) — مش بديل عن الأصل` : 'نفس الأصل — مفيش نسخة مضغوطة'),
+        el('b', {}, 'المعاينة'), el('span', {}, full.preview_separate ? `نسخة مضغوطة للعرض (${fmtSize(full.size)}) — ليست بديلًا عن الأصل` : 'نفس الأصل — لا نسخة مضغوطة'),
         (full.variants && full.variants.length) ? el('b', {}, 'نسخ جاهزة') : null,
         (full.variants && full.variants.length) ? el('span', {}, full.variants.map((v) => `${v.preset} ${v.w}×${v.h}`).join(' • ')) : null,
         el('b', {}, 'الحجم'), el('span', {}, fmtSize(full.size)),
@@ -677,7 +677,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
         const dw = Math.max(1, Math.round(bmp.width * sc)), dh = Math.max(1, Math.round(bmp.height * sc));
         cx.drawImage(bmp, Math.round((spec.w - dw) / 2), Math.round((spec.h - dh) / 2), dw, dh);
       } else {
-        // الباقي: قص من النص (cover) عشان يملأ المقاس من غير تشويه
+        //         الباقي: قص من النص (cover) ليملأ المقاس من غير تشويه
         const sc = Math.max(spec.w / bmp.width, spec.h / bmp.height);
         const sw = Math.max(1, Math.round(spec.w / sc)), sh = Math.max(1, Math.round(spec.h / sc));
         cx.fillStyle = '#fff'; cx.fillRect(0, 0, spec.w, spec.h);
@@ -781,7 +781,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
               continue;
             }
             const isSvg = ext(f.name) === '.svg';
-            // قرار محمد 7/12: الأصل بيترفع بالبايت زي ما هو (مفيش ضغط ولا تحويل صيغة).
+            //             قرار محمد 7/12: الأصل يُرفع بالبايت كما هو (لا ضغط ولا تحويل صيغة).
             // الضغط بقى «معاينة» نسخة إضافية بعد الرفع — الأصل ما بيتغيّرش.
             if (isImg && isSvg) it.row.append(el('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, 'أصل متجه (SVG) — يُحفظ كما هو دون ضغط.'));
             const lim = isVid ? limits.video : limits.normal;
@@ -797,7 +797,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
               if (res.duplicate) { it.st.textContent = 'موجود بالفعل'; continue; }
               it.st.textContent = (res.doc && res.doc.section_title) ? 'اتصنّف: ' + res.doc.section_title : 'تم';
               it.row.append(el('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, `الأصل محفوظ بالبايت زي ما اترفع (${fmtSize(f.size)})`));
-              // معاينة مضغوطة للعرض بس — نسخة إضافية، الأصل بيفضل زي ما هو
+              //               معاينة مضغوطة للعرض فقط — نسخة إضافية، والأصل يبقى كما هو
               if (res.doc && isImg && !isSvg) {
                 const want = (res.preview_hint && res.preview_hint.wanted) || f.size > 400 * 1024;
                 if (want) {
@@ -958,7 +958,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
       box.append(el('div', { style: 'margin-top:14px;overflow:auto' }, tbl));
       if (st.newToken) body.append(el('div', { class: 'card dz-doc-newtok' },
         el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap' },
-        el('div', { style: 'font-weight:700' }, 'توكن جديد' + (st.newTokenName ? ': ' : '') + (st.newTokenName ? '' : ''), st.newTokenName ? el('span', { 'data-noi18n': '1' }, st.newTokenName) : null, ' — احفظه الآن، مش هيظهر تاني'),
+        el('div', { style: 'font-weight:700' }, 'توكن جديد' + (st.newTokenName ? ': ' : '') + (st.newTokenName ? '' : ''), st.newTokenName ? el('span', { 'data-noi18n': '1' }, st.newTokenName) : null, ' — احفظه الآن، لن يظهر مرة أخرى'),
           el('div', { style: 'display:flex;gap:6px' },
             el('button', { class: 'btn sm', onclick: async () => {
               try { await navigator.clipboard.writeText(st.newToken); toast('اتنسخ'); } catch { toast('انسخه يدوي من الصندوق', true); }

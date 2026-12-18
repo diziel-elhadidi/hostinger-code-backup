@@ -1,5 +1,5 @@
 'use strict';
-// يكمّل بيانات بوليصة الاختبار DZL-2026-000010 (العملية OP-TST-CL-02) عشان بوابة الطباعة تفتح لوحدها من غير ما نلمسها.
+// يكمّل بيانات بوليصة الاختبار DZL-2026-000010 (العملية OP-TST-CL-02) حتى تفتح بوابة الطباعة وحدها دون أن نلمسها.
 // بيلمس صفوف is_test=1 بس: العملية OP-TST-CL-02، العربية TR-TST-01، عرض جديد ORD-TST-WB-01. أي صف تاني = وقف.
 // كل كتابة بتعدّي على D.insert / D.update (بيسجلوا في action_log) وإصدار النسخة من bumpVersion نفسه.
 //   DATA_DIR=<مجلد البيانات> node scripts/complete-test-waybill.js            (فحص بس: بيطبع الخطة ومفيش كتابة)
@@ -13,7 +13,7 @@ const WHO = 'testdata-fix';
 const REASON = 'إكمال بيانات بوليصة الاختبار (scripts/complete-test-waybill.js)';
 const withReason = (fn) => D.reqCtx.run({ reason: REASON, username: WHO }, fn);
 const OP = 'OP-TST-CL-02', TRUCK = 'TR-TST-01', BOL = 'DZL-2026-000010', SRC_OFFER = 'ORD-TST-CL-01';
-// D.insert بيولّد كود العرض بنفسه، فبنلاقي العرض بالعلامة اللي في ملاحظاته (is_test=1 بس)
+// D.insert يولّد كود العرض بنفسه، فنلاقي العرض بالعلامة الموجودة في ملاحظاته (is_test=1 فقط)
 const OFFER_NOTE = '[اختبار] طلب بوليصة مكتملة للإثبات';
 const findOffer = () => D.db.prepare('SELECT * FROM offers WHERE notes=? AND is_test=1 ORDER BY id LIMIT 1').get(OFFER_NOTE);
 const opPatch = (offerCode) => ({ offer: offerCode, tons: 20, qty_plan: 20, c_rate: 1500, s_rate: 1200, c_vat: 'نعم', distance_km: 480 });
@@ -26,13 +26,13 @@ function guard() {
   const op = D.db.prepare('SELECT * FROM operations WHERE code=?').get(OP);
   const tr = D.db.prepare('SELECT * FROM trucks WHERE code=?').get(TRUCK);
   const bol = D.db.prepare('SELECT * FROM bols WHERE bol_no=?').get(BOL);
-  if (!op || Number(op.is_test) !== 1) throw new Error('STOP: ' + OP + ' مش موجودة أو مش is_test=1');
-  if (!tr || Number(tr.is_test) !== 1) throw new Error('STOP: ' + TRUCK + ' مش موجودة أو مش is_test=1');
-  if (!bol || bol.op_code !== OP) throw new Error('STOP: ' + BOL + ' مش على ' + OP);
+  if (!op || Number(op.is_test) !== 1) throw new Error('STOP: ' + OP + ' غير موجودة أو ليست is_test=1');
+  if (!tr || Number(tr.is_test) !== 1) throw new Error('STOP: ' + TRUCK + ' غير موجودة أو ليست is_test=1');
+  if (!bol || bol.op_code !== OP) throw new Error('STOP: ' + BOL + ' ليست على ' + OP);
   if (bol.status === 'canceled') throw new Error('STOP: ' + BOL + ' ملغاة');
   const of = findOffer() || null;
   const src = D.db.prepare('SELECT * FROM offers WHERE code=?').get(SRC_OFFER);
-  if (!src || Number(src.is_test) !== 1) throw new Error('STOP: عرض المصدر ' + SRC_OFFER + ' مش is_test=1');
+  if (!src || Number(src.is_test) !== 1) throw new Error('STOP: عرض المصدر ' + SRC_OFFER + ' ليست is_test=1');
   return { op, tr, bol, of, src };
 }
 function gate() {
@@ -93,5 +93,5 @@ try {
   if (mode === 'verify') verify();
   else if (mode === 'apply') apply();
   else if (mode === 'rollback') rollback();
-  else { const g = guard(); out({ mode: 'plan', would_insert_offer: !g.of, would_patch_operation: !same(g.op, opPatch(g.of && g.of.code)) ? opPatch('<الكود اللي هيتولّد>') : 'already', would_patch_truck: !same(g.tr, TRUCK_PATCH) ? TRUCK_PATCH : 'already', gate_reasons_now: gate().reasons.length, bol_version_now: g.bol.version }); }
+  else { const g = guard(); out({ mode: 'plan', would_insert_offer: !g.of, would_patch_operation: !same(g.op, opPatch(g.of && g.of.code)) ? opPatch('<الكود الذي سيُولَّد>') : 'already', would_patch_truck: !same(g.tr, TRUCK_PATCH) ? TRUCK_PATCH : 'already', gate_reasons_now: gate().reasons.length, bol_version_now: g.bol.version }); }
 } catch (e) { out({ error: String(e && e.message || e) }); process.exitCode = 1; }

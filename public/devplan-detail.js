@@ -284,7 +284,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       // ---- الخطوات
       var f = d.flags || {};
       var sc = card('خطوات التنفيذ' + (f.steps ? ' — ' + f.steps.done + '/' + f.steps.n + ' تم (' + f.steps.pct + '%)' : ''), (f.red && f.red.no_steps) ? 'red' : '');
-      if (!d.steps.length) { var m = el('div', null, 'مفيش خطوات مسجّلة — البند بلا خطوات'); m.style.cssText = 'color:var(--dz-danger);font-size:.85em'; sc.appendChild(m); }
+      if (!d.steps.length) { var m = el('div', null, 'لا خطوات مسجّلة — البند بلا خطوات'); m.style.cssText = 'color:var(--dz-danger);font-size:.85em'; sc.appendChild(m); }
       d.steps.forEach(function (s) {
         var r = row();
         var t = el('span', null, s.no + '. ' + s.text); t.style.cssText = 'flex:1;font-size:.9em';
@@ -364,7 +364,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       body.appendChild(rc);
     }
 
-    function reload() { api2('devplan/ops?item=' + id).then(render).catch(function () { body.innerHTML = ''; var e = el('div', null, 'التفاصيل مش متاحة دلوقتي — حدّث الصفحة وحاول تاني'); e.style.cssText = 'color:var(--dz-muted);font-size:.85em'; body.appendChild(e); }); }
+    function reload() { api2('devplan/ops?item=' + id).then(render).catch(function () { body.innerHTML = ''; var e = el('div', null, 'التفاصيل غير متاحة الآن — حدّث الصفحة وحاول مرة أخرى'); e.style.cssText = 'color:var(--dz-muted);font-size:.85em'; body.appendChild(e); }); }
     reload();
   }
 

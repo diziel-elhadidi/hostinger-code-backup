@@ -19,7 +19,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       .then(function (r) { return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} if (!r.ok) throw new Error(dzErrOf(j) || ('HTTP ' + r.status)); return j; }); });
   }
   function p2(n) { return (n < 10 ? '0' : '') + n; }
-  /* التاريخ بصيغة ثابتة من الشمال لليمين عشان ما يتلخبطش في النص العربي */
+  /* التاريخ بصيغة ثابتة من الشمال إلى اليمين حتى لا يختلط في النص العربي */
   function when(s) {
     if (!s) return '—';
     var d = s instanceof Date ? s : new Date(String(s).replace(' ', 'T'));
@@ -29,7 +29,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   function ago(s) {
     if (!s) return '—'; var d = new Date(String(s).replace(' ', 'T')); if (isNaN(d.getTime())) return '—';
     var m = Math.round((Date.now() - d.getTime()) / 60000);
-    if (m < 1) return 'دلوقتي'; if (m < 60) return 'من ' + m + ' دقيقة'; var h = Math.round(m / 60); if (h < 24) return 'من ' + h + ' ساعة'; return 'من ' + Math.round(h / 24) + ' يوم';
+    if (m < 1) return 'الآن'; if (m < 60) return 'من ' + m + ' دقيقة'; var h = Math.round(m / 60); if (h < 24) return 'من ' + h + ' ساعة'; return 'من ' + Math.round(h / 24) + ' يوم';
   }
   function card(title, sub) { var c = el('div', 'card'); if (title) c.appendChild(el('h3', '', title)); if (sub) c.appendChild(el('div', 'muted', sub)); return c; }
   function kpi(n, l, x, cls) { var b = el('div', 'kpi'); b.appendChild(el('div', 'n ' + (cls || ''), n)); b.appendChild(el('div', 'l', l)); if (x) b.appendChild(el('div', 'x', x)); return b; }
@@ -38,7 +38,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     cols.forEach(function (c) { tr.appendChild(el('th', '', c)); });
     head.appendChild(tr); t.appendChild(head);
     var body = el('tbody');
-    if (!rows.length) { var e = el('tr'); var td = el('td', 'muted', empty || 'مفيش بيانات'); td.colSpan = cols.length; e.appendChild(td); body.appendChild(e); }
+    if (!rows.length) { var e = el('tr'); var td = el('td', 'muted', empty || 'لا بيانات'); td.colSpan = cols.length; e.appendChild(td); body.appendChild(e); }
     rows.forEach(function (r) { var tr2 = el('tr'); r.forEach(function (c) { var td = el('td'); if (c && c.nodeType) td.appendChild(c); else td.innerHTML = String(c == null ? '' : c); tr2.appendChild(td); }); body.appendChild(tr2); });
     t.appendChild(body);
     return t;
@@ -76,12 +76,12 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     var f = el('div');
     var g = el('div', 'grid');
     var h = S.health && S.health.ok;
-    g.appendChild(kpi(h ? 'شغال' : 'مش متاح', 'حالة النظام', h ? 'الخدمة بترد على /api/health' : (S.err.health || 'مفيش رد'), h ? 'ok' : 'bad'));
+    g.appendChild(kpi(h ? 'شغال' : 'غير متاح', 'حالة النظام', h ? 'الخدمة بترد على /api/health' : (S.err.health || 'لا رد'), h ? 'ok' : 'bad'));
     var hq = S.hq || {}; var c = hq.counts || {};
     g.appendChild(kpi((hq.live_agents != null ? hq.live_agents : '—'), 'وكلاء بنبض حالي', 'شغال ' + (c.working || 0) + ' · مستني ' + (c.waiting || 0) + ' · بدون نبض ' + (c.no_pulse || 0)));
     g.appendChild(kpi((c.tasks || 0), 'مهام مفتوحة عند الوكلاء', 'من ' + ((hq.agents || []).length) + ' وكيل'));
     var proj = hq.project;
-    g.appendChild(kpi(proj ? (proj.pct + '%') : '—', 'نسبة إنجاز المشروع', proj ? ('خلص ' + proj.done + ' من ' + proj.total) : 'مش متاح', ''));
+    g.appendChild(kpi(proj ? (proj.pct + '%') : '—', 'نسبة إنجاز المشروع', proj ? ('خلص ' + proj.done + ' من ' + proj.total) : 'غير متاح', ''));
     var users = {}; var logins = 0;
     S.audit.forEach(function (r) { if (String(r.action || '') === 'login') { logins++; users[String(r.user || '')] = 1; } });
     g.appendChild(kpi(Object.keys(users).length, 'حسابات دخلت (آخر ٣٠٠ حدث)', logins + ' تسجيل دخول'));
@@ -89,7 +89,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     f.appendChild(g);
 
     var errs = S.audit.filter(function (r) { return /error|fail|reject|blocked|denied|forbid/i.test(String(r.action || '') + ' ' + String(r.note || '')); }).slice(0, 8);
-    var ce = card('آخر الأخطاء والرفض', errs.length ? 'أحدث ٨ من آخر ٣٠٠ حدث' : 'مفيش أخطاء مسجلة في آخر ٣٠٠ حدث');
+    var ce = card('آخر الأخطاء والرفض', errs.length ? 'أحدث ٨ من آخر ٣٠٠ حدث' : 'لا أخطاء مسجلة في آخر ٣٠٠ حدث');
     if (errs.length) ce.appendChild(table(['الوقت', 'المستخدم', 'الحدث', 'التفاصيل'], errs.map(function (r) { return [ago(r.at), esc(r.user), esc(r.action), esc(r.note || r.code || '')]; })));
     f.appendChild(ce);
 
@@ -108,7 +108,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     [['المستخدمين والأدوار', '/staff/#/users'], ['صلاحيات التقنية', '/staff/#/itperms'], ['الموظفين', '/staff/#/employees'], ['الإعدادات', '/staff/#/settings'], ['الموافقات', '/staff/#/approvals'], ['الأقسام', '/staff/#/depts']].forEach(function (x) {
       var a = el('a', '', x[0]); a.href = x[1]; links.appendChild(a);
     });
-    var c1 = card('إدارة النظام', 'الشاشات اللي بتدير المستخدمين والأدوار والصلاحيات'); c1.appendChild(links); f.appendChild(c1);
+    var c1 = card('إدارة النظام', 'الشاشات التي تدير المستخدمين والأدوار والصلاحيات'); c1.appendChild(links); f.appendChild(c1);
 
     var d = S.depts; var rows = [];
     if (d) {
@@ -122,7 +122,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
           esc(String(x.last_dec || '').slice(0, 100))];
       });
     }
-    var c2 = card('الأقسام', rows.length ? (rows.length + ' قسم · من /api/depts-overview') : (S.err.depts ? ('مش قادر أقرا الأقسام: ' + S.err.depts) : 'مفيش أقسام'));
+    var c2 = card('الأقسام', rows.length ? (rows.length + ' قسم · من /api/depts-overview') : (S.err.depts ? ('تعذّرت قراءة الأقسام: ' + S.err.depts) : 'لا أقسام'));
     if (rows.length) c2.appendChild(table(['القسم', 'موظفين', 'مهام', 'قرارات', 'الخطة', 'آخر قرار'], rows));
     f.appendChild(c2);
     return f;
@@ -139,12 +139,12 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     g.appendChild(kpi(bks.length, 'عمليات نسخ احتياطي مسجلة', bks.length ? ('آخرها ' + ago(bks[0].at)) : 'آخر ٣٠٠ حدث'));
     f.appendChild(g);
 
-    var c1 = card('المستودع', 'مستودع المستندات (المرفقات) ليه شاشته لوحده');
+    var c1 = card('المستودع', 'مستودع المستندات (المرفقات) له شاشته وحدها');
     var a1 = el('a', 'btn', 'افتح المستودع'); a1.href = '/staff/#/documents'; a1.style.marginTop = '4px'; c1.appendChild(a1);
     f.appendChild(c1);
 
     var c2 = card('ملفات التوثيق', '');
-    c2.appendChild(table(['الملف', 'الحجم', 'آخر تعديل'], drows.map(function (x) { return [esc(x.title || x.slug) + (x.missing ? ' <span class="pill bad">ناقص</span>' : ''), ((+x.size || 0) / 1024).toFixed(0) + ' KB', when(x.mtime)]; }), 'مفيش ملفات'));
+    c2.appendChild(table(['الملف', 'الحجم', 'آخر تعديل'], drows.map(function (x) { return [esc(x.title || x.slug) + (x.missing ? ' <span class="pill bad">ناقص</span>' : ''), ((+x.size || 0) / 1024).toFixed(0) + ' KB', when(x.mtime)]; }), 'لا ملفات'));
     f.appendChild(c2);
 
     var c3 = card('النسخ الاحتياطي', S.me && S.me.is_owner ? 'النسخة المشفرة للمالك/الأدمن — بتطلب كلمة مرور الحساب وبتتسجل في التدقيق' : 'النسخ الاحتياطي للمالك بس');
@@ -193,7 +193,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       var c = card('سجل التدقيق', rows.length + ' من ' + S.audit.length + ' حدث (آخر ٣٠٠)');
       c.appendChild(table(['الوقت', 'المستخدم', 'الحدث', 'الجدول', 'الكود', 'تفاصيل'], rows.map(function (r) {
         return [ago(r.at), esc(r.user), esc(r.action), esc(r.entity || ''), esc(r.code || ''), esc(r.note || '')];
-      }), S.err.audit ? 'السجل مش مقروء للحساب ده — الصلاحيات فوق' : 'مفيش أحداث مطابقة'));
+      }), S.err.audit ? 'السجل غير مقروء لهذا الحساب — الصلاحيات أعلى' : 'لا أحداث مطابقة'));
       var a = el('a', 'btn', 'تصدير التدقيق'); a.href = '/api/audit-export'; a.style.marginTop = '10px'; c.appendChild(a);
       box.appendChild(c);
     }
@@ -209,24 +209,24 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     var pins = (S.devices && (S.devices.pins || [])) || [];
     var live = pins.filter(function (p) { return p.age_min != null && p.age_min < 30; });
     var g = el('div', 'grid');
-    g.appendChild(kpi(ses.open_sessions != null ? ses.open_sessions : '—', 'جلسات مفتوحة دلوقتي', ses.served_at ? ('آخر قراءة ' + ago(ses.served_at)) : (S.err.sessions || 'مش متاح')));
+    g.appendChild(kpi(ses.open_sessions != null ? ses.open_sessions : '—', 'جلسات مفتوحة الآن', ses.served_at ? ('آخر قراءة ' + ago(ses.served_at)) : (S.err.sessions || 'غير متاح')));
     g.appendChild(kpi(ses.accounts_count != null ? ses.accounts_count : '—', 'حسابات داخلة', 'مستخدم فاتح جلسة'));
     g.appendChild(kpi(pins.length, 'أجهزة مسجلة', 'من خريطة الأجهزة'));
     g.appendChild(kpi(live.length, 'أجهزة بنبض آخر ٣٠ دقيقة', ''));
     f.appendChild(g);
 
-    var c1 = card('مين داخل دلوقتي', 'الجلسات المفتوحة من جدول الجلسات — مين فاتح دلوقتي وعلى أي جهاز');
+    var c1 = card('من داخل الآن', 'الجلسات المفتوحة من جدول الجلسات — من فاتح الآن وعلى أي جهاز');
     c1.appendChild(table(['الحساب', 'الدور', 'جلسات', 'الأجهزة', 'آخر نشاط'], accts.slice(0, 60).map(function (a) {
       var u = a.user || {};
       return [esc(u.name || u.username || '—'), esc(u.role || ''), esc(a.sessions || 0), esc((a.devices || []).join(' · ')), a.last_seen ? ago(a.last_seen) : '—'];
-    }), S.err.sessions ? ('مش قادر أقرا الجلسات: ' + S.err.sessions) : 'مفيش جلسات مفتوحة'));
+    }), S.err.sessions ? ('تعذّرت قراءة الجلسات: ' + S.err.sessions) : 'لا جلسات مفتوحة'));
     var a1 = el('a', 'btn', 'خريطة الأجهزة'); a1.href = '/staff/#/devicesmap'; a1.style.marginTop = '10px'; c1.appendChild(a1);
     f.appendChild(c1);
 
-    var c2 = card('الأجهزة', pins.length ? (pins.length + ' جهاز مسجل · بنعرض ' + Math.min(pins.length, 40) + ' منهم') : (S.err.devices ? ('مش قادر أقرا الأجهزة: ' + S.err.devices) : 'مفيش أجهزة'));
+    var c2 = card('الأجهزة', pins.length ? (pins.length + ' جهاز مسجل · بنعرض ' + Math.min(pins.length, 40) + ' منهم') : (S.err.devices ? ('تعذّرت قراءة الأجهزة: ' + S.err.devices) : 'لا أجهزة'));
     if (pins.length) c2.appendChild(table(['الجهاز', 'المستخدم', 'الدور', 'آخر ظهور', 'الموقع'], pins.slice(0, 40).map(function (p) {
       var u = p.user || {};
-      return [esc(p.label || p.did || '—'), esc(u.name || u.username || '—'), esc(u.role || ''), p.age_min != null ? (p.age_min + ' دقيقة') : '—', (p.lat != null ? (p.lat.toFixed(3) + ', ' + p.lng.toFixed(3)) : 'مفيش موقع')];
+      return [esc(p.label || p.did || '—'), esc(u.name || u.username || '—'), esc(u.role || ''), p.age_min != null ? (p.age_min + ' دقيقة') : '—', (p.lat != null ? (p.lat.toFixed(3) + ', ' + p.lng.toFixed(3)) : 'لا موقع')];
     })));
     f.appendChild(c2);
     return f;
@@ -245,7 +245,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       var list = ROUTES.filter(function (r) { return !t || r[0].indexOf(t) >= 0; });
       var links = el('div', 'links');
       list.forEach(function (r) { var a = el('a', '', r[0]); a.href = r[1]; links.appendChild(a); });
-      if (!list.length) links.appendChild(el('div', 'muted', 'مفيش شاشة بالاسم ده'));
+      if (!list.length) links.appendChild(el('div', 'muted', 'لا شاشة بهذا الاسم'));
       box.appendChild(links);
     }
     q.oninput = draw;
@@ -264,7 +264,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
 
   function render() {
     var v = $('#view'); v.innerHTML = '';
-    if (S.err.audit && ['overview', 'log', 'monitor', 'storage'].indexOf(S.tab) >= 0) v.appendChild(notice('سجل التدقيق مقفول للحساب ده — السجل وأرقام الدخول ناقصة.', '/staff/#/itperms', 'صلاحيات التقنية'));
+    if (S.err.audit && ['overview', 'log', 'monitor', 'storage'].indexOf(S.tab) >= 0) v.appendChild(notice('سجل التدقيق مقفول لهذا الحساب — السجل وأرقام الدخول ناقصة.', '/staff/#/itperms', 'صلاحيات التقنية'));
     try { v.appendChild(view()); }
     catch (e) { v.appendChild(el('div', 'card err', 'خطأ في العرض: ' + e.message)); console.error('control render', e); }
   }
@@ -286,7 +286,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
 
   function sub(txt) {
     var me = S.me || {};
-    $('#sub').textContent = (txt || '') + 'أهلاً ' + (me.name || me.username || '') + ' · ' + (me.role || '') + ' · ' + (S.health && S.health.ok ? 'النظام شغال' : 'النظام مش متاح') + ' · ' + when(new Date());
+    $('#sub').textContent = (txt || '') + 'أهلاً ' + (me.name || me.username || '') + ' · ' + (me.role || '') + ' · ' + (S.health && S.health.ok ? 'النظام شغال' : 'النظام غير متاح') + ' · ' + when(new Date());
   }
 
   function boot() {
@@ -295,7 +295,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       sub('');
       if (!S.me || !S.me.is_owner) {
         $('#view').innerHTML = '';
-        var c = el('div', 'card'); c.appendChild(el('div', '', 'الشاشة دي للمالك والإدارة التنفيذية بس.')); c.appendChild(el('div', 'muted', 'حسابك: ' + ((S.me && S.me.username) || '—')));
+        var c = el('div', 'card'); c.appendChild(el('div', '', 'هذه الشاشة للمالك والإدارة التنفيذية فقط.')); c.appendChild(el('div', 'muted', 'حسابك: ' + ((S.me && S.me.username) || '—')));
         $('#view').appendChild(c); return;
       }
       tabs(); render();

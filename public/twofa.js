@@ -74,13 +74,13 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   function codesBox(codes, title) {
     var wrap = el('div', { class: 'tf-card' });
     wrap.appendChild(el('h2', {}, esc(title || 'أكواد الطوارئ — تظهر مرة واحدة بس')));
-    wrap.appendChild(el('div', { class: 'tf-warn', html: 'الأكواد دي بديل لو الموبايل مش معاك. <b>مش هتظهر تاني</b> — نزّلها أو انسخها وحطها في مكان آمن (الخزنة). كل كود بيشتغل مرة واحدة.' }));
+    wrap.appendChild(el('div', { class: 'tf-warn', html: 'هذه الأكواد بديل إن لم يكن الموبايل معك. <b>لن تظهر مرة أخرى</b> — نزّلها أو انسخها وضعها في مكان آمن (الخزنة). كل كود يعمل مرة واحدة.' }));
     var g = el('div', { class: 'tf-codes' });
     codes.forEach(function (c) { g.appendChild(el('code', {}, esc(c))); });
     wrap.appendChild(g);
     var row = el('div', { class: 'tf-row' });
     var bCopy = el('button', { class: 'btn ghost sm' }, 'نسخ الكل');
-    bCopy.onclick = function () { navigator.clipboard.writeText(codes.join('\n')).then(function () { toast('اتنسخت'); }, function () { toast('النسخ مش متاح — انسخها يدوي', true); }); };
+    bCopy.onclick = function () { navigator.clipboard.writeText(codes.join('\n')).then(function () { toast('اتنسخت'); }, function () { toast('النسخ غير متاح — انسخها يدويًا', true); }); };
     var bDl = el('button', { class: 'btn ghost sm' }, 'تنزيل ملف');
     bDl.onclick = function () {
       var name = (S.me && S.me.username ? S.me.username : 'user') + '-2fa-recovery.txt';
@@ -97,7 +97,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   function badge(me) {
     if (me.review) return '<span class="tf-badge tf-rev">حساب تجريبي — كود ثابت</span>';
     if (me.enabled) return '<span class="tf-badge tf-on">مفعّل</span>';
-    if (me.enforced) return '<span class="tf-badge tf-off">إجباري — لازم تفعّله دلوقتي</span>';
+    if (me.enforced) return '<span class="tf-badge tf-off">إجباري — يجب تفعيله الآن</span>';
     if (me.class === 'mandatory') return '<span class="tf-badge tf-wait">إجباري' + (me.grace_until ? ' — لحد ' + esc(me.grace_until) : '') + '</span>';
     if (me.class === 'optional') return '<span class="tf-badge tf-opt">اختياري</span>';
     return '<span class="tf-badge tf-opt">معفي</span>';
@@ -139,7 +139,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         b3.onclick = disableSelf;
         acts.appendChild(b3);
       } else {
-        acts.appendChild(el('span', { class: 'tf-muted' }, 'الإيقاف مش متاح لحسابك (إجباري) — مدير النظام بس يقدر يعمل إعادة ضبط.'));
+        acts.appendChild(el('span', { class: 'tf-muted' }, 'الإيقاف غير متاح لحسابك (إجباري) — مدير النظام فقط يستطيع إعادة الضبط.'));
       }
     }
     card.appendChild(acts);
@@ -157,15 +157,15 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       var uri = r.uri;
       try { uri = 'otpauth://totp/' + encodeURIComponent('Diziel') + ':' + encodeURIComponent((S.me && S.me.username) || '') + '?secret=' + r.secret + '&issuer=' + encodeURIComponent('Diziel'); } catch (e) {}
       try { box.innerHTML = window.DZQR ? DZQR.svg(uri, { size: 210, quiet: 3 }) : ''; }
-      catch (e) { box.innerHTML = '<div style="padding:10px;font-size:12px;color:#8E241B;max-width:210px">تعذّر رسم الـQR — استخدم المفتاح اليدوي اللي جانبها.</div>'; }
+      catch (e) { box.innerHTML = '<div style="padding:10px;font-size:12px;color:#8E241B;max-width:210px">تعذّر رسم الـQR — استخدم المفتاح اليدوي الذي بجانبه.</div>'; }
       qr.appendChild(box);
       var side = el('div', { style: 'flex:1;min-width:220px' });
-      side.appendChild(el('div', { class: 'tf-muted', html: 'لو الماسح مش شغال، اكتب المفتاح ده يدوي في التطبيق (اختيار «إدخال مفتاح يدوي»):' }));
+      side.appendChild(el('div', { class: 'tf-muted', html: 'إن لم يعمل الماسح، فاكتب هذا المفتاح يدويًا في التطبيق (اختيار «إدخال مفتاح يدوي»):' }));
       side.appendChild(el('div', { class: 'tf-secret', style: 'margin:8px 0' }, esc(r.secret)));
       side.appendChild(el('div', { class: 'tf-muted', html: 'النوع: وقت مبني على TOTP · 6 أرقام · كل 30 ثانية' }));
       qr.appendChild(side);
       card.appendChild(qr);
-      card.appendChild(el('h2', { style: 'margin-top:6px' }, '٢) اكتب الكود اللي ظهر في التطبيق'));
+      card.appendChild(el('h2', { style: 'margin-top:6px' }, '٢) اكتب الكود الذي ظهر في التطبيق'));
       var row = el('div', { class: 'tf-row' });
       var inp = el('input', { type: 'text', inputmode: 'numeric', maxlength: '6', placeholder: '123456', style: 'max-width:160px;direction:ltr;text-align:center;font-size:18px;letter-spacing:4px' });
       var btn = el('button', { class: 'btn' }, 'تفعيل');
@@ -301,7 +301,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     rc.appendChild(el('h2', {}, 'كود المراجعة الثابت (الحسابات التجريبية)'));
     rc.appendChild(el('div', { class: 'tf-note', html: d.policy.review_code
       ? 'متسجل حاليًا — الحسابات التجريبية بتدخل بكود ثابت واحد بدل تطبيق المصادقة.'
-      : 'مش متسجل — الحسابات التجريبية بتدخل بكلمة المرور بس. لو عايز كود ثابت للمراجعة، سجّله هنا.' }));
+      : 'غير مسجل — الحسابات التجريبية تدخل بكلمة المرور فقط. وإن أردت كودًا ثابتًا للمراجعة، فسجّله هنا.' }));
     var rr = el('div', { class: 'tf-row', style: 'margin-top:8px' });
     var bSet = el('button', { class: 'btn ghost' }, d.policy.review_code ? 'تغيير الكود الثابت' : 'تعيين كود ثابت');
     bSet.onclick = function () {
@@ -351,7 +351,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     });
     html += '</tbody></table>';
     tbl.innerHTML = html;
-    // الأزرار بتتضاف بالـDOM (مش في النص) عشان مفيش أي حقن
+    // الأزرار تُضاف بالـDOM (لا في النص) حتى لا يكون هناك أي حقن
     list.forEach(function (u) {
       var cell = tbl.querySelector('td.acts[data-id="' + u.id + '"]'); if (!cell) return;
       if (u.enabled) {
@@ -375,7 +375,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         }, 'ghost'));
       }
       cell.appendChild(btnSm('إعادة ضبط', function () {
-        ask({ title: 'إعادة ضبط تحقق ' + u.username, desc: 'للمستخدم اللي فقد الموبايل والأكواد: بيتشال التحقق ويبدأ من الأول بكلمة المرور. السبب إجباري.', password: true, reason: true, ok: 'إعادة ضبط', danger: true })
+        ask({ title: 'إعادة ضبط تحقق ' + u.username, desc: 'للمستخدم الذي فقد الموبايل والأكواد: يُزال التحقق ويبدأ من جديد بكلمة المرور. السبب إجباري.', password: true, reason: true, ok: 'إعادة ضبط', danger: true })
           .then(function (v) { if (!v) return; post('twofa-admin/' + u.id + '/reset', v).then(function () { toast('اتعملت إعادة الضبط'); loadAdmin(); }); });
       }, 'ghost'));
       cell.appendChild(btnSm(u.review ? 'إلغاء المراجعة' : 'تعليم كتجريبي', function () {
@@ -393,7 +393,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     ac.appendChild(at);
     box.appendChild(ac);
     api('twofa-admin/audit?limit=60').then(function (r) {
-      if (!r.rows || !r.rows.length) { at.innerHTML = '<div class="tf-muted" style="padding:12px">مفيش عمليات مسجلة بعد.</div>'; return; }
+      if (!r.rows || !r.rows.length) { at.innerHTML = '<div class="tf-muted" style="padding:12px">لا عمليات مسجلة بعد.</div>'; return; }
       var h = '<table><thead><tr><th>الوقت</th><th>المنفّذ</th><th>العملية</th><th>الحساب</th><th>تفاصيل</th></tr></thead><tbody>';
       r.rows.forEach(function (x) { h += '<tr><td class="tf-muted">' + esc(String(x.at || '').replace('T', ' ').slice(0, 16)) + '</td><td dir="ltr">' + esc(x.user) + '</td><td>' + esc(x.action) + '</td><td dir="ltr">' + esc(x.code || '') + '</td><td class="tf-muted" style="white-space:normal">' + esc(x.detail || '') + '</td></tr>'; });
       at.innerHTML = h + '</tbody></table>';
@@ -415,15 +415,15 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   function showEnroll(r) {
     var wrap = el('div', { class: 'tf-card' });
     wrap.appendChild(el('h2', {}, 'مفتاح التحقق لـ ' + (r.username || '') + ' — يظهر مرة واحدة'));
-    wrap.appendChild(el('div', { class: 'tf-warn', html: 'ضيف المفتاح ده في تطبيق الأكواد (أو خزّنه في الخزنة) <b>قبل</b> ما تقفل الشاشة. لو ضاع، لازم إعادة ضبط.' }));
+    wrap.appendChild(el('div', { class: 'tf-warn', html: 'أضف هذا المفتاح في تطبيق الأكواد (أو خزّنه في الخزنة) <b>قبل</b> إغلاق الشاشة. وإن ضاع، فإعادة الضبط لازمة.' }));
     var box = el('div', { class: 'tf-codes' });
     box.appendChild(el('code', {}, esc(r.secret || '')));
     wrap.appendChild(box);
     var row = el('div', { class: 'tf-row' });
     var bCopy = el('button', { class: 'btn ghost sm' }, 'نسخ المفتاح');
-    bCopy.onclick = function () { navigator.clipboard.writeText(r.secret || '').then(function () { toast('اتنسخ'); }, function () { toast('النسخ مش متاح', false); }); };
+    bCopy.onclick = function () { navigator.clipboard.writeText(r.secret || '').then(function () { toast('اتنسخ'); }, function () { toast('النسخ غير متاح', false); }); };
     var bUri = el('button', { class: 'btn ghost sm' }, 'نسخ رابط الإضافة');
-    bUri.onclick = function () { navigator.clipboard.writeText(r.uri || '').then(function () { toast('اتنسخ'); }, function () { toast('النسخ مش متاح', false); }); };
+    bUri.onclick = function () { navigator.clipboard.writeText(r.uri || '').then(function () { toast('اتنسخ'); }, function () { toast('النسخ غير متاح', false); }); };
     row.appendChild(bCopy); row.appendChild(bUri);
     wrap.appendChild(row);
     $('#viewAdmin').prepend(codesBox(r.recovery || [], 'أكواد طوارئ ' + (r.username || '') + ' — سلّمها للمستخدم مرة واحدة'));
@@ -458,6 +458,6 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   });
 
   loadMe().then(function (me) {
-    if (me && me.enforced && !me.enabled) { toast('فعّل التحقق بخطوتين الأول عشان تكمل استخدام النظام'); }
+    if (me && me.enforced && !me.enabled) { toast('فعّل التحقق بخطوتين أولًا لإكمال استخدام النظام'); }
   });
 })();

@@ -12,11 +12,11 @@ const PORT = 3800 + Math.floor(Math.random() * 900);
 // على استضافة الـSSH ده الاتصال على 127.0.0.1 بيترفض رغم إن السيرفر شغال، فبنجرب العناوين المحلية الأخرى لو الأول فشل
 let BASE = `http://127.0.0.1:${PORT}`;
 const HOSTS = ['127.0.0.1'].concat(Object.values(os.networkInterfaces()).flat().filter((i) => i.family === 'IPv4' && !i.address.startsWith('127.')).map((i) => i.address).slice(0, 3));
-// حارس البيئة (envguard) بيرفض أي بيانات خارج بيئة معروفة، وdb.js بيرفض /tmp. فالاختبار بيشتغل كتدريب (drill):
+// حارس البيئة (envguard) يرفض أي بيانات خارج بيئة معروفة، وdb.js يرفض /tmp. فالاختبار يعمل كتدريب (drill):
 // لازم يتشغل من نسخة من الكود جوه domains/test.diziel.app/ والبيانات المؤقتة بتتعمل في restore-drill-<اسم> + ملف .drill.
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
 const DATA = path.join(DRILL_ROOT, 'restore-drill-doctest-' + Math.random().toString(36).slice(2, 8));
-if (!ROOT.startsWith(DRILL_ROOT + '/')) { console.log('SKIP: شغّل الاختبار من نسخة الكود جوه ' + DRILL_ROOT + ' (مش من ' + ROOT + ')'); process.exit(2); }
+if (!ROOT.startsWith(DRILL_ROOT + '/')) { console.log('SKIP: شغّل الاختبار من نسخة الكود جوه ' + DRILL_ROOT + ' (ليس من ' + ROOT + ')'); process.exit(2); }
 fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(path.join(DATA, '.drill'), '');
 const PW = 'testpass123';
 
@@ -83,9 +83,9 @@ async function upload(j, name, buf, extra = {}) {
     const A = jar();
     let r = await call(A, 'POST', '/api/login', { json: { username: 'admin', password: PW } });
     ok(r.status === 200 && (r.data.ok || r.data.user || true), 'login admin', r.data);
-    // بوابة مرجع المهمة (task_ref_guard) بتقفل أي تعديل من غير مهمة. الاختبار بيختبر المستندات مش البوابة، فبنقفلها في قاعدة التدريب المؤقتة بس
+    // بوابة مرجع المهمة (task_ref_guard) تقفل أي تعديل دون مهمة. الاختبار يختبر المستندات لا البوابة، فنقفلها في قاعدة التدريب المؤقتة فقط
     { const { DatabaseSync } = require('node:sqlite'); const tdb = new DatabaseSync(path.join(DATA, 'app.db')); tdb.exec('PRAGMA busy_timeout=8000'); tdb.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('task_ref_guard','\"off\"')").run();
-      // مستند النقلة بيظهر بس لو النقلة نفسها موجودة وغير تجريبية ولا مؤرشفة (عزل مستندات النقلة)، فبنزرع نقلة WB-1042
+      // مستند النقلة يظهر فقط لو النقلة نفسها موجودة وغير تجريبية وغير مؤرشفة (عزل مستندات النقلة)، فنزرع نقلة WB-1042
       tdb.prepare("INSERT OR IGNORE INTO operations(code,is_test,is_archived) VALUES('WB-1042',0,0)").run(); tdb.close(); }
 
     console.log('2) الأقسام الافتراضية');
@@ -156,7 +156,7 @@ async function upload(j, name, buf, extra = {}) {
     console.log('8) تحميل الملف + Range');
     let res = await fetch(BASE + `/api/documents/${imageId}/file`, { headers: { cookie: A.header() } });
     ok(res.status === 200 && (res.headers.get('content-type') || '').includes('image/jpeg'), 'معاينة صورة inline');
-    ok((res.headers.get('content-disposition') || '').startsWith('inline'), 'صورة inline مش attachment');
+    ok((res.headers.get('content-disposition') || '').startsWith('inline'), 'صورة inline لا attachment');
     res = await fetch(BASE + `/api/documents/${officialId}/file?dl=1`, { headers: { cookie: A.header() } });
     ok(res.status === 200 && (res.headers.get('content-disposition') || '').startsWith('attachment'), 'تنزيل PDF كـ attachment');
     res = await fetch(BASE + `/api/documents/${imageId}/file`, { headers: { cookie: A.header(), range: 'bytes=0-9' } });
@@ -227,13 +227,13 @@ async function upload(j, name, buf, extra = {}) {
     r = await call(A, 'DELETE', '/api/documents/' + imageId);
     ok(r.status === 200, 'حذف المستند');
     r = await call(A, 'GET', '/api/documents/' + imageId);
-    ok(r.status === 404, 'المحذوف مش موجود');
+    ok(r.status === 404, 'المحذوف غير موجود');
 
     console.log('13) صلاحيات الأقسام من الشاشة');
     r = await call(A, 'POST', '/api/documents/sections', { json: { key: 'pod', roles: ['admin', 'sales'], upload_roles: ['admin', 'sales'] } });
     ok(r.status === 200 && r.data.roles.includes('sales') && r.data.upload_roles.includes('sales'), 'تعديل صلاحية قسم (مشاهدة + رفع)', r.data);
     r = await call(S, 'GET', '/api/documents?section=pod');
-    ok(r.status === 200, 'السيلز لسه شايف إثبات التسليم');
+    ok(r.status === 200, 'السيلز لا يزال يرى إثبات التسليم');
     r = await call(S, 'POST', '/api/documents/sections', { json: { key: 'pod', roles: ['admin'] } });
     ok(r.status === 403, 'غير الأدمن مايعدلش الصلاحيات');
 
@@ -264,14 +264,14 @@ async function upload(j, name, buf, extra = {}) {
     console.log('15) سياسة التخزين: ميديا النقلة + الفلوس + ضغط الصور');
     const fakeJpg = (tag) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(64, 4), Buffer.from(String(tag))]);
     r = await upload(A, 'صورة شخصية.jpg', fakeJpg('a1'));
-    ok(r.status === 422 && r.data.code === 'media_needs_shipment', 'صورة مش متعلقة بنقلة → مرفوضة (تليفون)', r.data);
+    ok(r.status === 422 && r.data.code === 'media_needs_shipment', 'صورة غير متعلقة بنقلة → مرفوضة (تليفون)', r.data);
     r = await upload(A, 'صورة تحويل بنكي.jpg', fakeJpg('a2'));
     ok(r.status === 200 && r.data.doc.section === 'invoices', 'صورة تحويل (فلوس) → تتخزن على السيرفر', r.data && r.data.doc && r.data.doc.section);
     r = await upload(A, 'صورة شحنة 2.jpg', fakeJpg('a3'), { 'x-doc-shipment': 'WB-9999' });
     ok(r.status === 200 && r.data.doc.shipment_ref === 'WB-9999', 'صورة شحنة برقم بوليصة اتخزنت', r.data && r.data.doc && r.data.doc.shipment_ref);
     const bigPng = Buffer.alloc(33); Buffer.from('89504e470d0a1a0a', 'hex').copy(bigPng, 0);
     bigPng.writeUInt32BE(3000, 16); bigPng.writeUInt32BE(2000, 20);
-    // قرار محمد 7/12: الأصل بيتخزن بالبايت زي ما اترفع (مفيش رفض بالمقاس)، والمعاينة المضغوطة نسخة إضافية
+    // قرار محمد 7/12: الأصل يُخزن بالبايت كما رُفع (لا رفض بالمقاس)، والمعاينة المضغوطة نسخة إضافية
     const bigBuf = Buffer.concat([bigPng, Buffer.alloc(200, 1)]);
     r = await upload(A, 'صورة كبيرة.png', bigBuf, { 'x-doc-shipment': 'WB-1' });
     ok(r.status === 200 && Number(r.data.doc.orig_size || r.data.doc.size) === bigBuf.length, 'صورة أكبر من 1600 بكسل بتتخزن أصل بالبايت', r.data && r.data.doc && [r.data.doc.size, r.data.doc.orig_size]);

@@ -1,6 +1,6 @@
 'use strict';
-// بيانات ناقصة (2026-12-14 — قرار محمد عبر Main): قايمة السواقين والعربيات اللي واقفين تصريح الدخول بسببهم،
-// وقصاد كل واحد ناقص إيه بالظبط. قراءة بس — مفيش أي كتابة على أي جدول.
+// بيانات ناقصة (2026-12-14 — قرار محمد عبر Main): قائمة السائقين والمركبات الذين توقف تصريح الدخول بسببهم،
+// وقصد كل واحد ما ينقصه بالضبط. قراءة فقط — لا أي كتابة على أي جدول.
 const D = require('./db'); const K = require('./compute');
 const NO_STAFF = ['portal', 'driver', 'applicant', 'agent'];
 const ROLES = ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr', 'data', 'acc_mgr', 'accountant'];
@@ -24,10 +24,10 @@ function build(c) {
     const dl = String(d.license_exp || '').slice(0, 10);
     if (!isDate(dl) || dl < t) miss.push({ key: 'license', label: 'رخصة منتهية/غير مسجَّلة' });
     const nid = String(d.national_id || '').replace(/\s/g, '');
-    if (!/^\d{14}$/.test(nid)) miss.push({ key: 'nid', label: 'الرقم القومي مش مسجل' });
-    if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim()) miss.push({ key: 'face', label: 'مفيش صورة وش معتمدة' });
+    if (!/^\d{14}$/.test(nid)) miss.push({ key: 'nid', label: 'الرقم القومي غير مسجل' });
+    if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim()) miss.push({ key: 'face', label: 'لا صورة وش معتمدة' });
     if (String(d.status || '').trim() === 'غير نشط') miss.push({ key: 'account', label: 'حساب موقوف' });
-    if (d.approval && d.approval !== 'معتمد') miss.push({ key: 'approval', label: 'بيانات مش معتمدة' });
+    if (d.approval && d.approval !== 'معتمد') miss.push({ key: 'approval', label: 'بيانات غير معتمدة' });
     if (miss.length) drivers.push({ code, name: d.name || '', phone: d.phone || '', license_exp: d.license_exp || null, national_id: nid ? (nid.slice(0, 6) + '****' + nid.slice(-2)) : null, trips, missing: miss.map((m) => m.key), missing_labels: miss.map((m) => m.label) });
   }
   const trucks = [];
@@ -36,7 +36,7 @@ function build(c) {
     const miss = [];
     const he = String(k.head_exp || '').slice(0, 10);
     if (!isDate(he) || he < t) miss.push({ key: 'truck_license', label: 'ترخيص المركبة منتهٍ/غير مسجَّل' });
-    if (k.approval && k.approval !== 'معتمد') miss.push({ key: 'approval', label: 'بيانات مش معتمدة' });
+    if (k.approval && k.approval !== 'معتمد') miss.push({ key: 'approval', label: 'بيانات غير معتمدة' });
     if (miss.length) trucks.push({ code, plate: k.head_plate || '', type: k.type || '', head_exp: k.head_exp || null, trips, missing: miss.map((m) => m.key), missing_labels: miss.map((m) => m.label) });
   }
   drivers.sort((a, b) => b.trips - a.trips || a.code.localeCompare(b.code));

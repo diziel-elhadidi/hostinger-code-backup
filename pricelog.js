@@ -1,9 +1,9 @@
 'use strict';
-// سجل أسعار السوق: كل سعر اتقال من مورد أو اتعرض على عميل أو ردّ بيه عميل بيتسجل هنا سطر جديد.
-//   السجل بيزيد بس: مفيش تعديل ولا حذف (قاعدة البيانات نفسها بترفض)، وبيانات السطر محفوظة جواه (الخط، البضاعة، الحمولة، اسم الطرف)
+// سجل أسعار السوق: كل سعر قيل من مورد أو عُرض على عميل أو ردّ به عميل يُسجَّل هنا سطرًا جديدًا.
+//   السجل يزيد فقط: لا تعديل ولا حذف (قاعدة البيانات نفسها ترفض)، وبيانات السطر محفوظة داخله (الخط، البضاعة، الحمولة، اسم الطرف)
 //   فبيفضل زي ما هو حتى لو الطلب اتلغى أو اتمسح أو الطرف اتغيّر اسمه. الغرض: معرفة أسعار السوق على كل خط مع الوقت.
 //   GET /api/price-log?side=مورد|عميل&q=<بحث>&limit=  → الأسطر (الأحدث أولاً) + ملخص حسب الخط
-//   من يرى إيه: أسعار الموردين للإدارة والحسابات والأوبريشن، وأسعار العملاء للإدارة والحسابات والسيلز.
+//   من يرى ماذا: أسعار الموردين للإدارة والحسابات والأوبريشن، وأسعار العملاء للإدارة والحسابات والسيلز.
 const M = require('./meta'); const D = require('./db'); const curOf = (v) => v || M.BASE_CUR;
 const SUP = 'مورد', CLI = 'عميل';
 const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
@@ -35,7 +35,7 @@ function list(u, url) {
   const routes = [...g.values()].map(o => ({ from_place: o.from_place, to_place: o.to_place, side: o.side, currency: o.currency, n: o.n, last: o.last, ton: st(o._t), truck: st(o._k) })).sort((a, b) => b.n - a.n || a.from_place.localeCompare(b.from_place)).slice(0, 200);
   return { sides: allow, counts, total: rows.length, rows: rows.slice(0, limit), routes };
 }
-// PH-13-F03: سعر مقترح للمسعّر = متوسط أسعار العملاء على نفس الخط في السجل (آخر 50 سعر بنفس العملة). اقتراح بس، مش بيتفرض.
+// PH-13-F03: سعر مقترح للمسعّر = متوسط أسعار العملاء على نفس الخط في السجل (آخر 50 سعر بنفس العملة). اقتراح فقط، لا يُفرض.
 function suggest(u, url) {
   if (!sides(u).includes(CLI)) return { n: 0 }; const from = norm(url.searchParams.get('from')), to = norm(url.searchParams.get('to')), cur = curOf(url.searchParams.get('cur') || null); if (!from || !to) return { n: 0 };
   const fake = new URL('http://x/?side=' + encodeURIComponent(CLI) + '&limit=2000'); const rows = list(u, fake).rows.filter(r => norm(r.from_place) === from && norm(r.to_place) === to && r.currency === cur && r.per_truck > 0).slice(0, 50);

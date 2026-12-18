@@ -29,12 +29,12 @@ function meta(b) {
   const g = (v) => (v == null || String(v).trim() === '' ? null : v);
   return { source: norm(b && b.source), shot_at: g(b && (b.shot_at || b.shotAt)) ? String(b.shot_at || b.shotAt).slice(0, 40) : null, lat: Number.isFinite(+((b || {}).lat)) ? +b.lat : null, lng: Number.isFinite(+((b || {}).lng)) ? +b.lng : null };
 }
-// بيرمي 400 برسالة توجيهية لو النوع لازم كاميرا والـsource مش كاميرا
+// يرمي 400 برسالة توجيهية إن كان النوع يلزمه كاميرا والـsource ليس كاميرا
 function check(kind, source) {
   if (!CAMERA_ONLY.test(String(kind || ''))) return true;
   if (source === 'camera') return true;
   const e = new Error(source === 'gallery'
-    ? 'صورة الرخصة لازم تتاخد بالكاميرا. الصورة دي جاية من المعرض/الاستديو ومش مقبولة. صوّر الرخصة نفسها دلوقتي من التطبيق وارفعها تاني.'
+    ? 'صورة الرخصة يجب أن تُؤخذ بالكاميرا. هذه الصورة قادمة من المعرض/الاستديو وغير مقبولة. صوّر الرخصة نفسها الآن من التطبيق وارفعها مرة أخرى.'
     : 'قول الصورة جاية منين: كاميرا ولا معرض. الرخص والتأمين لازم كاميرا — افتح الكاميرا من التطبيق وصوّر الرخصة نفسها.');
   e.status = 400; e.code = source === 'gallery' ? 'PHOTO_NOT_CAMERA' : 'PHOTO_SOURCE_REQUIRED';
   e.en = source === 'gallery'
@@ -86,7 +86,7 @@ function verify(abs, kind, source, owner) {
   check(kind, source);
   const ex = cameraOnly(kind) ? exifInfo(abs) : { has: true };
   if (cameraOnly(kind) && !ex.has) {
-    const e = new Error('الصورة مفيهاش بيانات كاميرا (EXIF)، فمش واضح إنها متصوّرة من الموبايل. صوّر الرخصة نفسها دلوقتي من كاميرا التطبيق وارفعها تاني.');
+    const e = new Error('الصورة لا تحتوي على بيانات كاميرا (EXIF)، فليس واضحًا أنها مصوّرة من الموبايل. صوّر الرخصة نفسها الآن من كاميرا التطبيق وارفعها مرة أخرى.');
     e.status = 400; e.code = 'PHOTO_NO_EXIF'; e.en = 'This photo has no camera data (EXIF), so it does not look like it was taken with the phone. Photograph the document now with the app camera and upload it again.';
     throw e;
   }
@@ -94,7 +94,7 @@ function verify(abs, kind, source, owner) {
   if (h) {
     const prev = D.db.prepare('SELECT owner, kind, at FROM img_hashes WHERE phash=?').get(h);
     if (prev && String(prev.owner || '') !== String(owner || '')) {
-      const e = new Error('الصورة دي مستخدمة قبل كده على (' + prev.owner + '). مينفعش نفس الصورة تتحط على حسابين أو عربيتين — صوّر المستند الأصلي بنفسك.');
+      const e = new Error('هذه الصورة مستخدمة من قبل على (' + prev.owner + '). مينفعش نفس الصورة تتحط على حسابين أو عربيتين — صوّر المستند الأصلي بنفسك.');
       e.status = 409; e.code = 'PHOTO_DUPLICATE'; e.en = 'This photo was already used for (' + prev.owner + '). The same photo cannot be attached to another account or truck — photograph the original document yourself.';
       throw e;
     }
@@ -107,9 +107,9 @@ function remember(hash, kind, owner, attachmentId) {
 }
 // خريطة إنجليزي لرسايل الرفض — بيستخدمها سيرفر الأخطاء المركزي
 const EN = {
-  'صورة الرخصة لازم تتاخد بالكاميرا. الصورة دي جاية من المعرض/الاستديو ومش مقبولة. صوّر الرخصة نفسها دلوقتي من التطبيق وارفعها تاني.': 'A licence photo must be taken with the camera. This one came from the gallery and is not accepted. Photograph the licence itself in the app and upload it again.',
+  'صورة الرخصة يجب أن تُؤخذ بالكاميرا. هذه الصورة قادمة من المعرض/الاستديو وغير مقبولة. صوّر الرخصة نفسها الآن من التطبيق وارفعها مرة أخرى.': 'A licence photo must be taken with the camera. This one came from the gallery and is not accepted. Photograph the licence itself in the app and upload it again.',
   'قول الصورة جاية منين: كاميرا ولا معرض. الرخص والتأمين لازم كاميرا — افتح الكاميرا من التطبيق وصوّر الرخصة نفسها.': 'Say where the photo came from: camera or gallery. Licences and insurance must be camera — open the camera in the app and photograph the document.',
-  'الصورة مفيهاش بيانات كاميرا (EXIF)، فمش واضح إنها متصوّرة من الموبايل. صوّر الرخصة نفسها دلوقتي من كاميرا التطبيق وارفعها تاني.': 'This photo has no camera data (EXIF), so it does not look like it was taken with the phone. Photograph the document now with the app camera and upload it again.',
+  'الصورة لا تحتوي على بيانات كاميرا (EXIF)، فليس واضحًا أنها مصوّرة من الموبايل. صوّر الرخصة نفسها الآن من كاميرا التطبيق وارفعها مرة أخرى.': 'This photo has no camera data (EXIF), so it does not look like it was taken with the phone. Photograph the document now with the app camera and upload it again.',
 };
 // ===== حدود الحجم والأبعاد (2026-12-15، قرار محمد): الضغط في التطبيق، والسيرفر بيرفض الكبير =====
 function limits() {

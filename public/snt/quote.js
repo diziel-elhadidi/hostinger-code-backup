@@ -44,7 +44,7 @@
     const DZ = B.key === 'DZ'; document.body.classList.toggle('b-dz', DZ);   // براند ديزل: لوجو ديزل وألوانه وخطوطه، بنفس ترتيب الصفحات
     const QI = q.info || {}; const per = QI.basis === 'للطن' ? 'للطن' : 'للنقلة';
     const ship = [QI.cargo ? 'البضاعة: ' + QI.cargo : '', QI.tons ? 'الحمولة: ' + QI.tons + ' طن' : ''].filter(Boolean).join(' • ');
-    // شرط العطلة بيتولد من خانات العطلة في العرض
+    // شرط العطلة يُولَّد من خانات العطلة في العرض
     const det = QI.det_rate != null && QI.det_rate !== '' ? `أيام السماح **${QI.det_load || 0} يوم في التحميل** و**${QI.det_unload || 0} يوم في التعتيق**، وبعدها يُحتسب يوم العطلة بمبلغ **${num(QI.det_rate)} جنيه** عن كل سيارة.` : null;
     const pv = pivot(q); const curs = [...new Set(q.lines.filter(l => l.price > 0).map(l => curOf(l.currency)))]; const oneCur = curs.length <= 1; const chunks = []; for (let i = 0; i < pv.rows.length; i += PER) chunks.push(pv.rows.slice(i, i + PER)); if (!chunks.length) chunks.push([]);
     const total = 3 + chunks.length;
@@ -90,7 +90,7 @@
     document.title = `${no} – ${q.client_name}`;
     return chunks.length;
   }
-  // الجدول بيتقسم على صفحات حسب المساحة الفعلية: لو الصفحة فاضت، صفوف أقل في الصفحة. شريط الأرقام بيتشال لو مش لاقي مكان
+  // الجدول يُقسم على صفحات حسب المساحة الفعلية: لو امتلأت الصفحة، صفوف أقل فيها. شريط الأرقام يُزال لو لم يجد مكانًا
   const over = (pg) => { const f = pg.querySelector('.pfoot').getBoundingClientRect().top; return [...pg.querySelector('.pbody').querySelectorAll('*')].some(e => e.getBoundingClientRect().bottom > f - 10); };
   async function layout(q) {
     await document.fonts.ready; let per = 22;

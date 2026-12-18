@@ -2,7 +2,7 @@
 // مصدر واحد لتطبيع أدوار المستخدمين وفحصها.
 // السبب: 242 مقارنة دور خام في الكود (server.js 72، scope.js 29، assist.js 19، ...).
 // لو الدور وصل خام (sales_mgr / سيلز / مسافات / حروف كبيرة) المقارنة بتفشل،
-// وفي scope.js الفشل ده كان بيتحوّل لـ "حساب نظام" = يشوف كل حاجة (fail-open).
+// وفي scope.js كان هذا الفشل يتحول إلى «حساب نظام» = يرى كل شيء (fail-open).
 const BASE = ['admin', 'executive', 'sales', 'operations', 'accountant', 'fin_mgr', 'data'];
 const LEAD = { sales_mgr: 'sales', ops_mgr: 'operations', acc_mgr: 'accountant', fleet_mgr: 'data' };
 const ALIAS = {
@@ -40,7 +40,7 @@ function view(u) {
   if (!u) return u;
   if (u.__roleview) return u;
   const src = String(u.role == null ? '' : u.role);
-  if (u.__rv && u.__rvSrc === src) return u.__rv;          // نفس المستخدم بنفس الدور: مفيش نسخة جديدة كل سطر
+  if (u.__rv && u.__rvSrc === src) return u.__rv;          // نفس المستخدم بنفس الدور: لا نسخة جديدة كل سطر
   const n = Object.assign({}, u);
   const r = normalizeRole(u.role);
   n.role_full = u.role_full || u.role;
@@ -60,7 +60,7 @@ function hasRole(u, ...roles) {
   if (!want.length) return false;
   return want.includes(clean(v.role_full)) || want.includes(clean(v.role)) || (v.lead && want.includes(clean(v.role) + '_mgr'));
 }
-// ---------- إغلاق fail-open: أي دور مش معروف = صفر صلاحية، والاستثناءات بالاسم ----------
+// ---------- إغلاق fail-open: أي دور غير معروف = صفر صلاحية، والاستثناءات بالاسم ----------
 const EXT = ['portal', 'driver', 'agent'];        // بوابة: ملكية الطرف بس
 const NAMED = ['reviewer'];                       // مراجع مستقل: قراءة بس
 const KNOWN = new Set([...BASE, ...Object.keys(LEAD), ...EXT, ...NAMED]);
@@ -69,13 +69,13 @@ function isReviewer(u) {
   const v = view(u); if (!v) return false;
   return clean(v.role_full || '') === 'reviewer' || clean(v.role || '') === 'reviewer';
 }
-// دور مسجَّل ومش في القايمة المعروفة → يتعامل كصفر صلاحية (مش "حساب نظام")
+// دور مسجَّل وغير موجود في القائمة المعروفة → يُعامل كصفر صلاحية (لا «حساب نظام»)
 function isUnknown(u) {
   const v = view(u); if (!v || v.id == null) return false;
   if (isReviewer(v)) return false;
   return !KNOWN.has(clean(v.role_full || '')) && !KNOWN.has(clean(v.role || ''));
 }
-// 2026-12-17: role_full مش عمود في users — بيتحسب في view(). أي قراءة مباشرة
+// 2026-12-17: role_full ليس عمودًا في users — يُحسب في view(). أي قراءة مباشرة
 // بترجع undefined وتفشل بصمت. الدالة دي المصدر الوحيد للقراءة.
 const fullRole = (u) => String((u && (u.role_full || u.role)) || '');
 

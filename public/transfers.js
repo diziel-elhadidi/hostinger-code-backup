@@ -1,5 +1,5 @@
 /* شاشة «تحويلات العملاء» — قناة التحصيل (تحويل بنكي / إنستاباي / فودافون كاش)
-   بتتعرض جوه داشبورد الموظفين على #/transfers. مفيش تأكيد تلقائي: كل قرار من الحسابات
+   تُعرض داخل داشبورد الموظفين على #/transfers. لا تأكيد تلقائي: كل قرار من الحسابات
    باسم صاحب القرار ووقته، والمبلغ لازم يطابق المستحق قبل التأكيد. */
 (function () {
   'use strict';
@@ -36,7 +36,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
       // شريط الحالة
       box.append(H('div', { class: 'card', style: 'padding:10px;margin:0 0 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap' },
         H('b', {}, 'حالة القناة: '), d.enabled ? badge('مفتوحة', '#2a9d8f') : badge('مقفولة عن العملاء', '#b3261e'),
-        H('span', { class: 'muted' }, d.enabled ? 'العملاء بيشوفوا خيار التحويل في بوابة العميل.' : 'الفلاج مقفول: العملاء مش شايفين الخيار. الإدارة بس تقدر تختبرها.'),
+        H('span', { class: 'muted' }, d.enabled ? 'العملاء بيشوفوا خيار التحويل في بوابة العميل.' : 'الفلاج مقفول: العملاء لا يرون الخيار. الإدارة فقط تستطيع اختبارها.'),
         role === 'admin' ? H('button', { class: 'btn sm', onclick: async () => { try { await api('pay/transfer-flag', { method: 'POST', body: { enabled: !d.enabled } }); toast(d.enabled ? 'اتقفلت' : 'اتفتحت'); draw(); } catch (e) { toast(e.message, true); } } }, d.enabled ? 'اقفل القناة' : 'افتح القناة') : null,
         H('button', { class: 'btn ghost sm', onclick: () => { ui.showNums = !ui.showNums; draw(); } }, ui.showNums ? 'إخفاء أرقام التحصيل' : 'أرقام التحصيل والحدود (' + (acc.accounts || []).length + ')')));
 
@@ -45,7 +45,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
         ['مستني تأكيد التحويل', 'مدفوع', 'مرفوض', 'all'].map((t) => H('button', { class: 'btn sm' + (ui.tab === t ? '' : ' ghost'), onclick: () => { ui.tab = t; draw(); } }, t === 'all' ? 'الكل' : t))));
 
       const rows = d.rows || [];
-      if (!rows.length) box.append(H('p', { class: 'muted' }, 'مفيش تحويلات في الحالة دي.'));
+      if (!rows.length) box.append(H('p', { class: 'muted' }, 'لا تحويلات في هذه الحالة.'));
       else box.append(H('table', { class: 'tbl' }, H('thead', {}, H('tr', {}, ['الطلب', 'العميل', 'المبلغ', 'الطريقة', 'رقم التحصيل', 'رقم العملية', 'مرجع التحويل', 'المستحق', 'الفرق', 'الإيصال', 'الحالة', 'الوقت', ''].map((x) => H('th', {}, x)))),
         H('tbody', {}, rows.map((r) => H('tr', {},
           H('td', { dir: 'ltr' }, r.operation),
@@ -70,8 +70,8 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
 
     const decide = (r, kind) => {
       const note = H('input', { placeholder: kind === 'confirm' ? 'ملاحظة (اختياري) — مثال: المبلغ مطابق للإيصال' : 'سبب الرفض (إجباري، ٥ حروف على الأقل) — بيتبعت للعميل' });
-      const info = H('div', { class: 'muted', style: 'margin:0 0 8px' }, 'الطلب ' + r.operation + ' • ' + (r.party_name || r.party) + ' • المبلغ ' + money(r.amount) + ' • المستحق ' + money(r.due) + (r.match ? ' • المبلغ مطابق' : ' • المبلغ مش مطابق (الفرق ' + (r.diff == null ? '—' : r.diff) + ')'));
-      const warn = kind === 'confirm' && !r.match ? H('div', { class: 'err', style: 'padding:8px;margin:0 0 8px;border-radius:8px' }, 'المبلغ مش مطابق للمستحق: النظام هيرفض التأكيد. راجع الإيصال أو ارفض التحويل بسبب مكتوب.') : null;
+      const info = H('div', { class: 'muted', style: 'margin:0 0 8px' }, 'الطلب ' + r.operation + ' • ' + (r.party_name || r.party) + ' • المبلغ ' + money(r.amount) + ' • المستحق ' + money(r.due) + (r.match ? ' • المبلغ مطابق' : ' • المبلغ غير مطابق (الفرق ' + (r.diff == null ? '—' : r.diff) + ')'));
+      const warn = kind === 'confirm' && !r.match ? H('div', { class: 'err', style: 'padding:8px;margin:0 0 8px;border-radius:8px' }, 'المبلغ غير مطابق للمستحق: سيرفض النظام التأكيد. راجع الإيصال أو ارفض التحويل بسبب مكتوب.') : null;
       const go = async () => {
         try {
           const body = kind === 'confirm' ? { note: note.value } : { reason: note.value };
@@ -106,7 +106,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
             H('td', {}, a.monthly_limit == null ? '—' : money(a.monthly_limit)), H('td', {}, money(a.used_month_now || 0)),
             H('td', {}, a.active ? badge('مفعّل', '#2a9d8f') : badge('موقوف', '#b3261e')),
             H('td', {}, H('button', { class: 'btn ghost sm', onclick: () => { f.channel.value = a.channel; f.holder.value = a.holder || ''; f.bank.value = a.bank || ''; f.account_no.value = a.account_no || ''; f.address.value = a.address || ''; f.daily_limit.value = a.daily_limit == null ? '' : a.daily_limit; f.monthly_limit.value = a.monthly_limit == null ? '' : a.monthly_limit; f.note.value = a.note || ''; } }, 'تحميل في النموذج'),
-              H('button', { class: 'btn ghost sm', onclick: async () => { try { await api('pay/transfer-accounts', { method: 'POST', body: { id: a.id, channel: a.channel, holder: a.holder, bank: a.bank, account_no: a.account_no, address: a.address, daily_limit: a.daily_limit, monthly_limit: a.monthly_limit, note: a.note, active: !a.active } }); toast(a.active ? 'اتوقف' : 'اتفعّل'); refresh(); } catch (e) { toast(e.message, true); } } }, a.active ? 'إيقاف' : 'تفعيل')))))) : H('p', { class: 'muted' }, 'مفيش أرقام مضافة.'),
+              H('button', { class: 'btn ghost sm', onclick: async () => { try { await api('pay/transfer-accounts', { method: 'POST', body: { id: a.id, channel: a.channel, holder: a.holder, bank: a.bank, account_no: a.account_no, address: a.address, daily_limit: a.daily_limit, monthly_limit: a.monthly_limit, note: a.note, active: !a.active } }); toast(a.active ? 'اتوقف' : 'اتفعّل'); refresh(); } catch (e) { toast(e.message, true); } } }, a.active ? 'إيقاف' : 'تفعيل')))))) : H('p', { class: 'muted' }, 'لا أرقام مضافة.'),
         H('div', { class: 'form', style: 'margin-top:10px' }, f.channel, f.holder, f.bank, f.account_no, f.address, f.daily_limit, f.monthly_limit, f.note,
           H('button', { class: 'btn', onclick: () => save(null) }, 'إضافة رقم/حساب')));
     };

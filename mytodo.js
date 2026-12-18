@@ -1,7 +1,7 @@
 'use strict';
-// «المطلوب مني» — قايمة اللي واقف على المالك. مصدر واحد: data/mytodo.json
-// قراءة + تعليم خلص/فتح + ملاحظة، وكل تغيير بيتسجل في data/mytodo-log.jsonl (مين، إمتى، إيه قبل وإيه بعد).
-// الصفحة للمالك. وعلى بيئة التيست بس: حساب demo كمان (عشان محمد يجرّب من التطبيق بالحساب اللي فاتحه).
+// «المطلوب مني» — قائمة ما هو متوقف على المالك. مصدر واحد: data/mytodo.json
+// قراءة + تعليم خلص/فتح + ملاحظة، وكل تغيير يُسجل في data/mytodo-log.jsonl (من، متى، ماذا قبل وماذا بعد).
+// الصفحة للمالك. وعلى بيئة التيست فقط: حساب demo أيضًا (حتى يجرّب محمد من التطبيق بالحساب الذي فاتحه).
 const fs = require('fs');
 const path = require('path');
 const D = require('./db');
@@ -15,7 +15,7 @@ const cairo = (d) => new Date(d).toLocaleString('en-GB', { timeZone: 'Africa/Cai
 
 function load() {
   let j;
-  try { j = JSON.parse(fs.readFileSync(fileJson(), 'utf8')); } catch (e) { return { items: [], updated: null, error: 'mytodo.json مش موجود أو مش صالح' }; }
+  try { j = JSON.parse(fs.readFileSync(fileJson(), 'utf8')); } catch (e) { return { items: [], updated: null, error: 'mytodo.json غير موجود أو غير صالح' }; }
   j.items = Array.isArray(j.items) ? j.items : [];
   j.items.forEach((it, i) => { if (!it.id) it.id = 'mt-' + String(i + 1).padStart(2, '0'); if (!Array.isArray(it.notes)) it.notes = []; });
   return j;
@@ -35,7 +35,7 @@ function allowed(u) {
   try { if (require('./itperms').isOwner(u)) return true; } catch (e) {}
   try { return !!D.isTestEnv() && String(u && u.username || '') === 'demo' && u.role === 'admin'; } catch (e) { return false; }
 }
-// 2026-12-15 (قرار محمد): البند اللي مطلوب منك انت تقدر تعلّمه خلص — مش المالك بس.
+// 2026-12-15 (قرار محمد): البند المطلوب منك أنت تستطيع تعليمه خلص — لا المالك فقط.
 function isOwnerU(u) { try { return require('./itperms').isOwner(u); } catch (e) { return false; } }
 function canAct(u, it) {
   if (!u || !it) return false;
@@ -50,7 +50,7 @@ function canSee(u, it) { return isOwnerU(u) || canAct(u, it); }
 function permsOf(u, it) {
   const owner = isOwnerU(u), mine = canAct(u, it);
   return { view: owner || mine, done: owner || mine, note: owner || mine, owner: owner, mine: mine && !owner,
-    allowed_ar: owner ? 'المالك: كل حاجة' : mine ? 'مطلوب منك: تعليم خلص + ملاحظة' : 'للقراءة بس' };
+    allowed_ar: owner ? 'المالك: كل شيء' : mine ? 'مطلوب منك: تعليم خلص + ملاحظة' : 'للقراءة بس' };
 }
 
 function readBody(req, limit) {
@@ -109,7 +109,7 @@ function page(j) {
     + 'function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c]})}'
     + 'function render(){var t=(q.value||"").trim();var st=f.value;var rows=ITEMS.filter(function(x){if(st==="wait"&&x.done)return false;if(st==="done"&&!x.done)return false;'
     + 'if(t&&((x.title+" "+x.q+" "+x.blocks+" "+x.since+" "+(x.note||"")).indexOf(t)<0))return false;return true});'
-    + 'if(!rows.length){L.innerHTML="<div class=\\"empty\\">مفيش بند مطابق</div>";return}'
+    + 'if(!rows.length){L.innerHTML="<div class=\\"empty\\">لا بند مطابق</div>";return}'
     + 'L.innerHTML=rows.map(function(x,i){var ns=(x.notes||[]).map(function(n){return "<div class=\\"nt\\">"+esc(n.text)+"<span class=\\"w\\">"+esc(n.by||"")+" · "+esc(n.at||"")+"</span></div>"}).join("");'
     + 'return "<div class=\\"card"+(x.done?" done":"")+"\\" data-id=\\""+x.id+"\\"><div class=\\"hd\\"><div class=\\"num\\">"+(i+1)+"</div><div class=\\"t\\">"+esc(x.title)+"</div></div>"'
     + '+"<div class=\\"meta\\"><span class=\\"st "+(x.done?"done":"wait")+"\\">"+esc(x.status)+"</span><span>مستني من: <b>"+esc(x.since||"—")+"</b></span><span>بيوقف: <b>"+esc(x.blocks||"—")+"</b></span></div>"'
@@ -131,7 +131,7 @@ async function route(ctx) {
   const { req, res, method, u, send } = ctx;
   const j0 = load();
   const anyMine = j0.items.some((x) => canSee(u, x));
-  if (!allowed(u) && !anyMine) { send(res, 403, { error: 'مفيش بنود مطلوبة منك. الشاشة الكاملة للمالك، وبنودك بتظهر في «مهامي».', you: { username: u && u.username, role: u && u.role } }); return true; }
+  if (!allowed(u) && !anyMine) { send(res, 403, { error: 'لا بنود مطلوبة منك. الشاشة الكاملة للمالك، وبنودك تظهر في «مهامي».', you: { username: u && u.username, role: u && u.role } }); return true; }
   if (method === 'GET') {
     const j = load();
     const items = j.items.filter((x) => canSee(u, x)).map((x) => itemView(x, u));
@@ -145,8 +145,8 @@ async function route(ctx) {
     const action = String(b.action || '').trim();
     const j = load();
     const it = j.items.find((x) => x.id === id);
-    if (!it) { send(res, 404, { error: 'البند مش موجود' }); return true; }
-    if (!canAct(u, it)) { const p = permsOf(u, it); send(res, 403, { error: 'البند ده مش مطلوب منك — المسموح ليك عليه: ' + p.allowed_ar, can: { done: p.done, note: p.note }, you: { username: u && u.username, role: u && u.role } }); return true; }
+    if (!it) { send(res, 404, { error: 'البند غير موجود' }); return true; }
+    if (!canAct(u, it)) { const p = permsOf(u, it); send(res, 403, { error: 'هذا البند غير مطلوب منك — المسموح لك عليه: ' + p.allowed_ar, can: { done: p.done, note: p.note }, you: { username: u && u.username, role: u && u.role } }); return true; }
     const by = String(u.username || '');
     const before = { status: it.status, status_class: it.status_class, done: itemView(it).done };
     if (action === 'done' || action === 'open') {
@@ -169,10 +169,10 @@ async function route(ctx) {
     const items = j.items.filter((x) => canSee(u, x)).map((x) => itemView(x, u));
     send(res, 200, { ok: true, updated: j.updated, count: items.length, wait: items.filter((x) => !x.done).length, items, you: { username: u && u.username, role: u && u.role, owner: isOwnerU(u) }, scope: isOwnerU(u) ? 'owner' : 'assignee' }); return true;
   }
-  send(res, 405, { error: 'الطريقة مش مسموحة' }); return true;
+  send(res, 405, { error: 'الطريقة غير مسموحة' }); return true;
 }
 
-// قراءة للتاب «مهامي» في تطبيق الموظفين: نفس البنود بشكل اللي الشاشة بترسمه.
+// قراءة لتاب «مهامي» في تطبيق الموظفين: نفس البنود بشكل ما ترسمه الشاشة.
 function appRows(u) {
   const j = load();
   return j.items.filter((x) => canSee(u, x)).map((x) => itemView(x, u)).filter((x) => !x.done).map((x) => {

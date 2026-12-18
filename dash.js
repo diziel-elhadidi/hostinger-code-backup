@@ -1,7 +1,7 @@
 'use strict';
 // داشبورد السجل — API (2026-12-11)
-// المصدر: جداول dash_* في نفس قاعدة البيانات. كل تغيير من الشاشة بيمشي من هنا،
-// والفاعل = المستخدم صاحب الجلسة (مش أي قيمة جاية من الفورم).
+// المصدر: جداول dash_* في نفس قاعدة البيانات. كل تغيير من الشاشة يمر من هنا،
+// والفاعل = المستخدم صاحب الجلسة (لا أي قيمة قادمة من الفورم).
 
 const D = require('./db');
 
@@ -81,7 +81,7 @@ function itemWithEvents(code) {
   return { item: it, events };
 }
 
-// تحقق المدخلات: أي حقل مش في القايمة = رفض، وأي قيمة خارج المسموح = رفض برسالة مفهومة
+// تحقق المدخلات: أي حقل غير موجود في القائمة = رفض، وأي قيمة خارج المسموح = رفض برسالة مفهومة
 function validate(body, u, cur, H) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new H(400, 'الطلب لازم يكون كائن JSON');
   const keys = Object.keys(body);
@@ -98,13 +98,13 @@ function validate(body, u, cur, H) {
     const by = clean(body.reviewed_by, 80), at = clean(body.reviewed_at, 40), ev = clean(body.review_evidence, 500);
     if (!by || !at || !ev) throw new H(400, 'المراجعة لازم تلاتة مع بعض: مين راجع + إمتى + دليل المراجعة');
     if (!isoOk(at)) throw new H(400, 'تاريخ المراجعة لازم يكون YYYY-MM-DD أو ISO');
-    if (by === String(u.username || '')) throw new H(400, 'اللي يراجع لازم يكون غير اللي نفّذ التغيير');
+    if (by === String(u.username || '')) throw new H(400, 'يجب أن يكون المراجع غير منفّذ التغيير');
     out.reviewed_by = by; out.reviewed_at = at; out.review_evidence = ev;
   }
   const nextStatus = out.status || cur.status;
   const hasReview = (out.reviewed_by || cur.reviewed_by) && (out.reviewed_at || cur.reviewed_at) && (out.review_evidence || cur.review_evidence);
   if (nextStatus === 'خلص' && !hasReview && !cur.legacy_no_review) {
-    throw new H(400, 'مش ممكن تتحول «خلص» من غير مراجعة: اكتب مين راجع + التاريخ + دليل المراجعة');
+    throw new H(400, 'لا يمكن التحويل إلى «خلص» بدون مراجعة: اكتب مَن راجع + التاريخ + دليل المراجعة');
   }
   if (['خلص','معتمد'].includes(nextStatus)) {
     try { require('./dashgate').enforce(Object.assign({}, cur, out), nextStatus, u && u.username); }
@@ -157,7 +157,7 @@ async function route(ctx) {
       send(res, 200, itemWithEvents(code)); return true;
     }
   }
-  if (!p[1]) return false;   // 2026-12-13: /api/dashboard الفاضي بيخدمه server.js:1498 مش الموديول ده
+  if (!p[1]) return false;   // 2026-12-13: /api/dashboard الفارغ يخدمه server.js:1498 لا هذا الموديول
   throw new H(404, 'مسار غير موجود');
 }
 

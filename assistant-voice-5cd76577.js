@@ -2,7 +2,7 @@
    - تسجيل من الميكروفون أو رفع ملف صوتي → /api/assist/voice (تحويل الكلام لنص + رد)
    - الرد يظهر مكتوب + يتقري بصوت الوكيل من /api/assist/speak
    - زر «🔊» في هيدر المساعد بيخلّي أي رد (مكتوب أو صوتي) يتقري لوحده
-   - لو السيرفر لسه مش مفعّل، بيقول كده بوضوح ومش بيكسر المساعد القديم */
+   - إن كان السيرفر غير مفعّل بعد، يقول ذلك بوضوح ولا يكسر المساعد القديم */
 (function () {
   'use strict';
   if (window.__dzv) return; window.__dzv = 1;
@@ -202,17 +202,17 @@
     text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, SPEAK_MAX);
     if (!text) return;
     if (V.playing === text && V.audio && !V.audio.paused) { V.audio.pause(); if (btn) btn.textContent = '🔈 اسمع الرد'; V.playing = ''; return; }
-    stopAudio(); V.lastSpoken = text; V.playing = text; V.until = Date.now() + 2500;   // بنقفل مراقب الـDOM شوية عشان ما يقراش نفس الرد مرتين
+    stopAudio(); V.lastSpoken = text; V.playing = text; V.until = Date.now() + 2500;   // نوقف مراقب الـDOM قليلًا حتى لا يقرأ نفس الرد مرتين
     if (btn) btn.textContent = '⏳ بجهّز الصوت…';
     try {
       var r = await fetch('/api/assist/speak', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': (window.APP || '') }, body: JSON.stringify({ text: text }) });
-      if (!r.ok) { if (btn) btn.textContent = '🔈 اسمع الرد'; V.playing = ''; state(r.status === 429 ? 'الصوت مشغول دلوقتي (حد الاستخدام). الرد مكتوب قدامك.' : 'الصوت غير متاح الآن. والرد مكتوب أمامك.', true); return; }
+      if (!r.ok) { if (btn) btn.textContent = '🔈 اسمع الرد'; V.playing = ''; state(r.status === 429 ? 'الصوت مشغول الآن (حد الاستخدام). الرد مكتوب أمامك.' : 'الصوت غير متاح الآن. والرد مكتوب أمامك.', true); return; }
       var b = await r.blob(); if (V.url) URL.revokeObjectURL(V.url);
       V.url = URL.createObjectURL(b); V.audio = new Audio(V.url); V.lastSpoken = text;
       V.audio.addEventListener('ended', function () { if (btn) btn.textContent = '🔈 اسمع الرد'; });
       await V.audio.play().catch(function () {});
       if (btn) btn.textContent = '⏸ وقّف الصوت';
-    } catch (e) { if (btn) btn.textContent = '🔈 اسمع الرد'; V.playing = ''; state('الصوت مش متاح دلوقتي. الرد مكتوب قدامك.', true); }
+    } catch (e) { if (btn) btn.textContent = '🔈 اسمع الرد'; V.playing = ''; state('الصوت غير متاح الآن. الرد مكتوب أمامك.', true); }
   }
   function stopAudio() { try { if (V.audio) { V.audio.pause(); V.audio.currentTime = 0; } } catch (e) {} }
 
