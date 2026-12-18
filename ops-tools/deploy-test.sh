@@ -35,7 +35,8 @@ if g diff --quiet "$TARGET" -- . 2>/dev/null; then
 fi
 
 FILES=$(g diff --name-only --diff-filter=d "$PREV" "$TARGET")   # --diff-filter=d: الملفات المحذوفة في الهدف مش خطأ (أول رفعة تيست مالهاش سلف مشترك)
-[ -n "$FILES" ] || { log "TEST_NO_FILE_DIFF"; exit 3; }
+# 2026-12-18: كوميت بيحذف ملف بس (ومفيش إضافات) كان بيوقف هنا قبل خطوة REMOVED — الحذف نفسه تغيير.
+[ -n "$FILES" ] || [ -n "$(g diff --name-only --diff-filter=D "$PREV" "$TARGET")" ] || { log "TEST_NO_FILE_DIFF"; exit 3; }
 log "TEST_FILES $(echo "$FILES" | tr '\n' ' ')"
 FAIL=0
 for f in $FILES; do
@@ -66,6 +67,40 @@ fi
 for p in $(ps -eo pid,args | grep "lsnode:.*test.diziel.app" | grep -v grep | awk '{print $1}'); do kill -TERM "$p" 2>/dev/null || true; done
 log "TEST_WORKER_STOPPED"
 g checkout -f "$TARGET" -- . || { log "TEST_CHECKOUT_FAILED"; exit 1; }
+# 2026-12-18 (قرار main): migrations/*.sql بعد الـcheckout وقبل الـrestart. المنفّذ ops/migrate.js
+# (جوه الشجرة عشان envguard)، وسجل في schema_migrations. أي فشل = رجوع ووقف النشر.
+MIG_DIR="$LIVE/migrations"; MIG_N=0; MIG_NAMES=""
+DATA_DIR="$HOME/domains/test.diziel.app/ops-data"
+if [ -d "$MIG_DIR" ]; then
+  for mf in $(ls "$MIG_DIR"/*.sql 2>/dev/null | sort); do
+    bn=$(basename "$mf")
+    if MIG_OUT=$(DATA_DIR="$DATA_DIR" NODE_ENV=production $NODE "$LIVE/ops/migrate.js" "$mf" "$bn" "$TARGET" 2>&1); then
+      case "$MIG_OUT" in
+        SKIP*) log "MIGRATION_SKIP $bn" ;;
+        *) log "MIGRATION_APPLIED $bn"; MIG_N=$((MIG_N+1)); MIG_NAMES="$MIG_NAMES $bn" ;;
+      esac
+    else
+      log "MIGRATION_FAILED $bn — $MIG_OUT"
+      g checkout -f "$PREV" -- . || log "TEST_ROLLBACK_CHECKOUT_FAILED"
+      exit 1
+    fi
+  done
+fi
+log "MIGRATIONS_APPLIED count=$MIG_N sha=$TARGET names:$MIG_NAMES"
+
+# 2026-12-18 (قرار main): الملفات اللي كانت منشورة ومش في الهدف — checkout -f مابيمسحهاش.
+RB=$HOME/private-backups-diziel/removed-files
+REMOVED_N=0
+if [ -n "${PREV:-}" ] && g cat-file -e "$PREV^{commit}" 2>/dev/null; then
+  for f in $(g diff --name-only --diff-filter=D "$PREV" "$TARGET" 2>/dev/null); do
+    if [ -e "$LIVE/$f" ]; then
+      mkdir -p "$RB/$SHORT/$(dirname "$f")"
+      mv "$LIVE/$f" "$RB/$SHORT/$f" && REMOVED_N=$((REMOVED_N+1)) && log "REMOVED_ARCHIVED $f"
+    fi
+  done
+fi
+log "REMOVED_COUNT $REMOVED_N ($RB/$SHORT)"
+
 if RESTART_SRC=deploy bash "$RST" test --force "deploy test $SHORT"; then
   echo "$TARGET" > "$DEPLOYED"
   log "TEST_DEPLOY_OK target=$SHORT prev=$PS"

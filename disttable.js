@@ -1,6 +1,6 @@
 'use strict';
 // 2026-12-15 (قرار main): المسافة من place_distances الأول (المصدر الرسمي، ٦٠ ألف زوج لكل مكان)،
-// وملفات OSRM على diziel.com/distances كـfallback للأزواج اللي مش موجودة. مفيش أي معامل تقديري.
+// وملفات OSRM على diziel.com/distances كـfallback للأزواج غير الموجودة. ولا معامل تقديري.
 const fs = require('node:fs');
 const path = require('node:path');
 

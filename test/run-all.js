@@ -1,7 +1,7 @@
 'use strict';
 // يشغّل كل اختبارات test/*.test.js ورا بعض ويطبع عدد النجاح لكل ملف. خروج 0 بس لو الكل نجح.
 //   node test/run-all.js
-// documents.test.js بيشتغل كتدريب: لازم يتشغل من نسخة الكود جوه domains/test.diziel.app/ (وإلا بيرجع كود 2 ويتعدّ «اتخطّى» مش نجاح).
+// documents.test.js يعمل كتدريب: يجب تشغيله من نسخة الكود داخل domains/test.diziel.app/ (وإلا يرجع كود 2 ويُعدّ «متخطّى» لا نجاحًا).
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs'); const path = require('node:path');
 const dir = __dirname;

@@ -8,11 +8,11 @@
 // = قفل كلمة السر للحساب ده 15 دقيقة، بغض النظر عن الـIP. القفل بيتسجل في التدقيق
 // وبيرجّع alert للنداء اللي فوقه. القفل ده **مايمسّش** الجلسات الشغالة ولا الأجهزة المعتمدة —
 // بيمنع تحقّق كلمة السر بس، ومدة قصيرة عشان ما يبقاش وسيلة تعطيل.
-const MAX_FAILS = 10;            // عدد المحاولات الفاشلة داخل النافذة (للزوج)
+const MAX_FAILS = 5;             // 2026-12-18 (main): 5 محاولات على الزوج = قفل            // عدد المحاولات الفاشلة داخل النافذة (للزوج)
 const WINDOW_MS = 24 * 3600e3;   // نافذة العد للزوج
 const LOCK_MS = 6 * 3600e3;      // مدة قفل الزوج
 
-const ACC_MAX = 10;              // عدد المحاولات الفاشلة على الحساب نفسه
+const ACC_MAX = 5;               // 2026-12-18 (main): 5 فشل على الحساب = قفل 15 دقيقة
 const ACC_WINDOW_MS = 15 * 60e3; // نافذة 15 دقيقة
 const ACC_LOCK_MS = 15 * 60e3;   // قفل 15 دقيقة
 
@@ -21,6 +21,20 @@ function ensure(D) {
   try { D.db.exec('ALTER TABLE login_fails ADD COLUMN ever_ok INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
   D.db.exec("CREATE TABLE IF NOT EXISTS login_acct (user TEXT PRIMARY KEY, fails INTEGER NOT NULL DEFAULT 0, first_at INTEGER NOT NULL, last_at INTEGER NOT NULL, locked_until INTEGER, last_ip TEXT, ips INTEGER NOT NULL DEFAULT 0)");
   try { D.db.exec('ALTER TABLE login_acct ADD COLUMN ips INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
+}
+
+// 2026-12-18 (بند 476، تصحيح main): المالك مستثنى من القفل نهائيًا — يسجّل ويعدّي.
+// وحساب الخدمة (svc-*) مالوش قفل — بيفشل كل نص ساعة بطبيعته، والقفل عليه بيقفل محمد معاه.
+const OWNER_IDS = String(process.env.DZ_OWNER_IDS || '3').split(',').map(x => x.trim()).filter(Boolean);
+function policyFor(D, akey) {
+  const a = String(akey || '');
+  let u = null;
+  if (/^u\d+$/.test(a)) { try { u = D.db.prepare('SELECT id, username, is_super FROM users WHERE id=?').get(Number(a.slice(1))); } catch (e) { } }
+  const id = u ? Number(u.id) : null;
+  const uname = u ? String(u.username || '').toLowerCase() : '';
+  const owner = (id != null && OWNER_IDS.indexOf(String(id)) >= 0) || !!(u && Number(u.is_super) === 1);
+  const service = /^svc-|^agent-/.test(uname) || /^n:svc-|^n:agent-/.test(a);
+  return { owner: owner, service: service, id: id, uname: uname };
 }
 function nowMs() { return Date.now(); }
 function norm(ip, user) { return [String(ip || '').trim().slice(0, 45), String(user || '').trim().toLowerCase().slice(0, 60)]; }
@@ -92,7 +106,10 @@ function noteFailAccount(D, user, ip, t) {
   const ips = expired ? 1 : (Number(r.ips || 0) + newIp);
   let lock = r.locked_until && r.locked_until > ts ? r.locked_until : null;
   let alert = false;
-  if (fails >= ACC_MAX && !lock) { lock = ts + ACC_LOCK_MS; alert = true; }
+  const _pol = policyFor(D, user);
+  if (fails >= ACC_MAX && _pol.owner) { alert = true; }              // المالك: إنذار مسجّل، مفيش قفل
+  else if (fails >= ACC_MAX && _pol.service) { alert = false; }      // حساب خدمة: بيتسجل في التدقيق العادي بس
+  else if (fails >= ACC_MAX && !lock) { lock = ts + ACC_LOCK_MS; alert = true; }
   D.db.prepare('UPDATE login_acct SET fails=?, first_at=?, last_at=?, locked_until=?, last_ip=?, ips=? WHERE user=?').run(fails, first, ts, lock, String(ip || '').slice(0, 45), ips, u);
   return { fails, locked_until: lock, alert, ips, seconds: lock && lock > ts ? Math.ceil((lock - ts) / 1000) : 0 };
 }
@@ -110,6 +127,9 @@ function resetAccount(D, user, t) {
 function passwordBlocked(D, user, ip, opts) {
   opts = opts || {};
   if (opts.approvedDevice) return { blocked: false, reason: 'approved_device', seconds: 0 };
+  const pol = policyFor(D, user);
+  if (pol.owner) return { blocked: false, reason: 'owner_exempt', seconds: 0 };
+  if (pol.service) return { blocked: false, reason: 'service_exempt', seconds: 0 };
   const a = accountLockedFor(D, user);
   if (a > 0) return { blocked: true, reason: 'account_lock', seconds: a };
   const p = lockedFor(D, ip, user);
@@ -137,5 +157,5 @@ function prune(D, t) {
 module.exports = {
   lockedFor, noteFail, reset, prune, ensure,
   accountLockedFor, noteFailAccount, resetAccount, passwordBlocked, auditLock,
-  MAX_FAILS, WINDOW_MS, LOCK_MS, ACC_MAX, ACC_WINDOW_MS, ACC_LOCK_MS,
+  MAX_FAILS, WINDOW_MS, LOCK_MS, ACC_MAX, ACC_WINDOW_MS, ACC_LOCK_MS, policyFor, OWNER_IDS,
 };

@@ -94,7 +94,7 @@ function refreshAlerts(c, party, kind, withWallet) {
     // ٤) تعبئتين في نفس اليوم
     const byDay = new Map(); for (const f of fills) byDay.set(f.date, (byDay.get(f.date) || 0) + 1);
     for (const [d, n] of byDay) if (n > 1) add('twice:' + t.code + ':' + d, t.code, 'تعبئتين في يوم', n + ' تعبئات على ' + t.code + ' في ' + d, n, 1);
-    // ٥) تعبئة والعربية مش على رحلة
+    // ٥) تعبئة والعربية ليست على رحلة
     for (const f of fills.slice(0, 20)) if (!f.operation) add('notrip:' + f.code, t.code, 'تعبئة غير مرتبطة برحلة', 'تعبئة ' + f.date + ' على ' + t.code + ' من غير رحلة', f.total, null);
   }
   // ٦) رصيد المحفظة قليل: أقل من استهلاك ٧ أيام
@@ -112,7 +112,7 @@ function statement(c, party, kind, month) {
   }).sort((a, b) => b.egp - a.egp);
 }
 
-// الحمولة اللي البوابة بتقراها (بتتحسب مع كل home)
+// الحمولة التي تقرأها البوابة (تُحسب مع كل home)
 function home(c, party, kind, perms) {
   ensureTables();
   const withWallet = !!(perms && perms.fuel_wallet);
@@ -183,7 +183,7 @@ function addFill(ctx, u, party, kind, c, b) {
   }
   const actor = { role: 'data', username: u.username, name: u.name };
   const det = ('وقود — ' + liters + ' لتر × ' + pr + ' ج' + (station ? ' @ ' + station : '') + (offNet ? ' (بره الشبكة)' : '')).slice(0, 200);
-  // مصروف العربية: لو العربية لسه بتراجع، مصروف الوقود ميتسجلش (قاعدة الاعتماد) والتعبئة تتسجل مع تنبيه واضح بدل ما تتفقد
+  // مصروف العربية: إن كانت العربية ما زالت قيد المراجعة فلا يُسجل مصروف الوقود (قاعدة الاعتماد)، وتُسجل التعبئة مع تنبيه واضح بدل أن تُفقد
   let prep = null; let deferNote = null;
   try { prep = ctx.prepare('expenses', { date, category: 'وقود', amount: total, details: capNote ? (det + ' • ' + capNote) : det, truck: t.code, method: 'محفظة إلكترونية' }, actor, null, { source: 'تطبيق' }); }
   catch (e) { prep = null; deferNote = String((e && e.message) || 'المصروف غير مسجَّل'); }

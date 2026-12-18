@@ -2,12 +2,12 @@
 // إشعارات التطبيقات (Firebase Cloud Messaging — HTTP v1) من غير أي مكتبة خارجية.
 //
 // التفعيل بمتغيرين على السيرفر:
-//   FCM_PROJECT  = project id بتاع Firebase
+//   FCM_PROJECT = project id الخاص بـFirebase
 //   FCM_SA_FILE  = مسار ملف service account JSON (يتحفظ بره public_html، صلاحية 600)
 // لو أي واحد منهم ناقص، الموديول بيسكت خالص والسيرفر بيفضل شغال بالـWeb Push زي ما هو.
 //
 // التدفق: التطبيق بعد الدخول بيبعت التوكن على POST /api/notify/token، وبنخزنه في
-// push_tokens. كل نداء notify() بيبعت كمان على FCM لكل الأجهزة المسجلة للمستخدمين دول.
+// push_tokens. كل نداء notify() يرسل أيضًا على FCM لكل الأجهزة المسجلة لهؤلاء المستخدمين.
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const D = require('./db');
@@ -96,7 +96,7 @@ function count(userId) {
   try { return D.db.prepare('SELECT COUNT(*) c FROM push_tokens WHERE user_id=?').get(Number(userId)).c; } catch { return 0; }
 }
 
-// بيبعت في الخلفية، وأي عطل ما يأثرش على العملية اللي طلبت الإشعار.
+// يرسل في الخلفية، وأي عطل لا يؤثر على العملية التي طلبت الإشعار.
 function push(userIds, msg) {
   if (!enabled) return 0;
   const ids = [...new Set((userIds || []).map(Number).filter(Boolean))];

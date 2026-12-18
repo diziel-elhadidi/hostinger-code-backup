@@ -1,6 +1,6 @@
 'use strict';
 // 2026-12-13 (قرار المالك): اختيار حساب الموظف في دخول جوجل — بدليل قاطع بس، والغموض يفضل مرفوض.
-// حساب واحد بالإيميل → هو. أكتر من واحد → الحساب اللي google_sub بتاعه مطابق للتوكن، ولو مفيش ولا واحد مطابق أو فيه أكتر من واحد → رفض.
+// حساب واحد بالإيميل → هو. وأكثر من واحد → الحساب الذي يطابق google_sub الخاص به التوكن، وإن لم يطابق أي حساب أو طابق أكثر من واحد → رفض.
 const D = require('./db');
 function pick(rows, sub, opts) {
   const em = String((opts && opts.email) || '');
@@ -13,6 +13,6 @@ function pick(rows, sub, opts) {
     return { u: u };
   }
   D.audit(em, 'google_staff_rejected', 'users', em, { why: hit.length ? 'multiple_sub_match' : 'duplicate_email', candidates: rows.length, sub_matches: hit.length });
-  return { reject: { why: hit.length ? 'multiple_sub_match' : 'duplicate_email', sub_matches: hit.length, candidates: rows.length, msg: hit.length ? 'أكتر من حساب مربوط بنفس حساب جوجل. اتصل بمدير النظام.' : 'الإيميل ده مسجل على أكتر من حساب. اتصل بمدير النظام.' } };
+  return { reject: { why: hit.length ? 'multiple_sub_match' : 'duplicate_email', sub_matches: hit.length, candidates: rows.length, msg: hit.length ? 'أكتر من حساب مربوط بنفس حساب جوجل. اتصل بمدير النظام.' : 'هذا الإيميل مسجل على أكثر من حساب. تواصل مع مدير النظام.' } };
 }
 module.exports = { pick: pick };
