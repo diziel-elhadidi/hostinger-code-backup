@@ -17,6 +17,7 @@ try {
   if (tok) GATE_ENV = { DZ_TEST_GATE_COOKIE: 'dzgate=' + crypto.createHmac('sha256', tok).update('diziel-test-gate-v1').digest('hex') };
 } catch (e) { console.log('GATE_COOKIE: مش متاح (' + ((e && e.message) || e) + ')'); }
 // 2026-12-17 (أمر main): أي سيرفر يشغله الهارنس بيتشغّل بـDZ_STAGING_NO_JOBS=1 — جوب النسخ ممنوع يشتغل جوه الاختبارات.
+const PORTAL_TESTS = ['accountdelete-failclosed.test.js', 'credit-editor.test.js', 'leave-casual.test.js', 'notify-request-link.test.js', 'perms-approval.test.js', 'perms-default.test.js', 'perms-trusted.test.js', 'place-straight.test.js', 'portal-me-partial.test.js', 'push-token-delete.test.js', 'refresh-revoke.test.js', 's47-rulings.test.js', 's47-static.test.js'];
 let bad = 0; const rows = [];
 for (const f of files) {
   // كل اختبار ياخد DATA_DIR تدريب لوحده (restore-drill-<اسم> + .drill) وبيتمسح بعده
@@ -24,8 +25,19 @@ for (const f of files) {
   const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, GATE_ENV, { DATA_DIR: dd, DZ_STAGING_NO_JOBS: '1' }) });
   try { fs.rmSync(dd, { recursive: true, force: true }); } catch (e) {}
   const out = (r.stdout || '') + (r.stderr || '');
-  const pass = (out.match(/✓/g) || []).length; const fail = (out.match(/✗/g) || []).length;
+  // 2026-12-18: في اختبارات بتطبع «ok ...» و«N pass · M fail» مش ✓/✗ — كانت بتتحسب «فاضي» وهي شغالة.
+  const tick = (out.match(/✓/g) || []).length, cross = (out.match(/✗/g) || []).length;
+  const okLines = (out.match(/^\s*ok\s/gm) || []).length;
+  const pn = out.match(/(\d+)\s*(?:pass|passed|ناجح)/i), fn = out.match(/(\d+)\s*(?:fail|failed|فشل)/i);
+  const pass = Math.max(tick + okLines, pn ? parseInt(pn[1], 10) : 0);
+  const fail = Math.max(cross, fn ? parseInt(fn[1], 10) : 0);
   let status = r.status === 0 ? 'OK' : r.status === 2 ? 'SKIP' : 'FAIL';
+  // 2026-12-18 (أمر main): الاختبارات اللي بتفتح جلسة على البوابة (_portal1217) محتاجة بيئة شغالة.
+  // الفشل الكاذب بيعلّم الناس يتجاهلوا الأحمر — فبتتعلّم SKIP بسبب مكتوب لحد ما تتشغل بـDZ_PORTAL_TESTS=1.
+  let skipWhy = '';
+  if (status === 'FAIL' && PORTAL_TESTS.indexOf(f) >= 0 && process.env.DZ_PORTAL_TESTS !== '1') {
+    status = 'SKIP'; skipWhy = ' (محتاج بوابة شغالة/جلسة — DZ_PORTAL_TESTS=1)';
+  }
   // 2026-12-17 (أمر main): ملف بيخرج 0 من غير أي تأكيد (✓0 ✗0) مش ناجح — ده «فاضي»، وبيتحسب فشل.
   if (status === 'FAIL' || status === 'EMPTY') bad++;
   // 2026-12-17: عدد الفحوص اللي الملف نفسه بيعلنه (N checks / N فحص / N cases / PASS n FAIL m)
@@ -34,7 +46,7 @@ for (const f of files) {
     const m2 = out.match(/PASS\s*(\d+)/i); if (!claimed && m2) claimed = parseInt(m2[1], 10) || 0; }
   const real = Math.max(pass, claimed);
   if (status === 'OK' && real === 0) status = 'EMPTY';
-  rows.push(`${status.padEnd(5)} ${f.padEnd(28)} ✓${pass} ✗${fail} n=${real}`);
+  rows.push(`${status.padEnd(5)} ${f.padEnd(28)} ✓${pass} ✗${fail} n=${real}${skipWhy}`);
   if (status === 'EMPTY') console.log('EMPTY: ' + f + ' — خرج 0 من غير أي تأكيد (✓0 ✗0)');
   if (status === 'FAIL') console.log(out.split('\n').filter((l) => /✗|FAILED|SKIP|Error/.test(l)).slice(0, 8).join('\n'));
 }

@@ -2,7 +2,7 @@
 // بند ٤٢١ (قرار محمد 2026-12-17): «فرداني» و«ديل» بيتشالوا من قايمة أنواع العربيات ومن خيارات التسعير.
 // «ديل» جزء من التريلا مش نوع مستقل. الإعدادات المخزّنة مش بتتعدّل — القايمة بتتنضف وقت التقديم.
 const t=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),p=require('node:path');
-const root=process.env.DZ_READ_ONLY_APP;a.ok(root,'DZ_READ_ONLY_APP');
+const root=process.env.DZ_READ_ONLY_APP||require('node:path').join(__dirname,'..');   // 2026-12-18: افتراضي = شجرة التطبيق نفسهاa.ok(root,'DZ_READ_ONLY_APP');
 const M=require(p.join(root,'meta'));
 const FARD='\u0641\u0631\u062f\u0627\u0646\u064a', DAYL='\u062f\u064a\u0644', RAS='\u0631\u0623\u0633';
 const read=(f)=>fs.readFileSync(p.join(root,f),'utf8');
