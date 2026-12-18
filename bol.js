@@ -760,7 +760,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       'المستلم', `<b>${esc(P.receiver && P.receiver.name)}</b><br>${P.receiver && P.receiver.address ? 'العنوان: ' + esc(P.receiver.address) + '<br>' : ''}ميعاد التسليم: ${esc(P.receiver && P.receiver.due || '—')}<br>المسؤول: ${esc(P.receiver && P.receiver.contact || '—')} · الهاتف: ${esc(P.receiver && P.receiver.phone || '—')}`)}
     ${row2('الوسيط', `<b>${esc(P.broker && P.broker.name)}</b><br>ترخيص: ${esc(P.broker && P.broker.license || '—')}<br>المسؤول: ${esc(P.broker && P.broker.contact || '—')} · الهاتف: ${esc(P.broker && P.broker.phone || '—')}`,
       'الجهة المشغّلة (المسؤولة عن النقل)', `<b>${esc(P.operator && P.operator.name)}</b>${opCls === 'فرد' ? '' : ((P.operator && P.operator.tax_no) ? `<br>الرقم الضريبي: ${esc(P.operator.tax_no)}` : '') + ((P.operator && P.operator.transport_license) ? `<br>رخصة النقل البري: ${esc(P.operator.transport_license)}` : '')}`)}
-  </table>`));
+  </table>` + `<div class="cap"><b>ديزل: وسيط شحن مرخّص، يتعاقد في هذه البوليصة بصفته وكيلًا بالعمولة للنقل وفق المادة 273 من قانون التجارة رقم 17 لسنة 1999، ولا يباشر النقل بنفسه ولا يملك الوحدة الناقلة.</b><br><span dir="ltr">Diziel: licensed freight broker, contracting under this waybill as a commission agent for carriage within the meaning of Article 273 of the Egyptian Trade Law No. 17 of 1999. It does not perform the carriage and does not own the carrying vehicle.</span></div>`));
 
   const tm = (t) => t || {};
   const LT = tm(R.load_times), UT = tm(R.unload_times);
@@ -920,7 +920,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       ${s.special_terms ? `<div class="agree">شروط خاصة على هذا الطلب: <b>${esc(s.special_terms)}</b></div>` : ''}
       ${s.det_clause ? `<div class="agree">بند العطلة: أيام سماح ${esc(s.det_clause.free_load != null ? s.det_clause.free_load : '—')} (تحميل) / ${esc(s.det_clause.free_unload != null ? s.det_clause.free_unload : '—')} (تعتيق) — بعدها <b dir="ltr">${esc(s.det_clause.rate)}</b> لكل يوم (كسر اليوم بيُحسب يوم كامل)، يتحملها <b>${esc(s.det_clause.bearer || '—')}</b>${s.det_clause.on ? ' — تُحتسب في: ' + esc(s.det_clause.on) : ''}.</div>` : ''}
       ${refLineTxt ? `<div class="refbar" style="border:2px solid ${C.color};border-radius:6px;padding:6px 9px;margin:0 0 9px;font-weight:700;font-size:12.5px">${esc(refLineTxt)}</div>` : ''}
-      <div class="terms">${terms.map((t, i) => `<div class="term"><b>${i + 1}. ${esc(t[0])}</b><p>${esc(t[1])}</p></div>`).join('')}</div>
+      <div class="terms">${terms.map((t, i) => `<div class="term"><b>${i + 1}. ${esc(t[0])}</b><p>${esc(t[1])}</p></div>`).join('')}</div><div class="liab"><b>حدود المسؤولية: التعويض عن هلاك البضاعة أو تلفها لا يقل عن ثلث قيمة البضاعة في مكان وزمان النقل، ولا يزيد على القيمة المعلنة في هذه البوليصة. وإذا لم تُسجَّل القيمة المعلنة، قُدِّر التعويض على أساس القيمة الحقيقية للبضاعة في مكان الوصول وزمانه. وإذا كانت القيمة المعلنة أقل من ثلث القيمة الحقيقية، يُعمل بثلث القيمة الحقيقية. ولا يُعتد بهذا الحد في حالتي الغش أو الخطأ الجسيم.</b><span dir="ltr">Limitation of liability: compensation for loss of or damage to the goods shall not be less than one third of the value of the goods at the place and time of carriage, and shall not exceed the value declared on this waybill. Where no declared value is recorded, compensation is assessed on the actual value of the goods at the place and time of delivery. Where the declared value is less than one third of the actual value, one third of the actual value applies. This limitation does not apply in cases of fraud or gross negligence.</span></div>
     </div>
     <div class="sec"><div class="sec-h">بيانات الوسيط</div><table class="t">${row2('الاسم', 'شركة الشبكة العنكبوتية للنقل البري', 'العلامة التجارية', 'ديزل Diziel')}</table></div>
     ${termsReview().approved ? '' : '<div class="lawyer">نص مبدئي مبني على قرارات المالك (3 ديسمبر)، لازم المحامي يراجعه قبل الاستخدام، والبوليصة ما تتطبعش لعميل قبل مراجعته</div>'}
@@ -947,7 +947,11 @@ function printHtmlRaw(bol, copyKey, opts) {
   table.confs th{width:20%}
   .brand{flex:1;text-align:center;padding-top:1mm}
   .brand-t{font-size:9px;color:#5a6478}.brand-b{font-size:16.5px;font-weight:700;margin:.6mm 0}
-  .chip{display:inline-block;border:1.5px solid;border-radius:5mm;padding:1mm 5mm;font-weight:700;font-size:12px}
+  .cap{margin:1.6mm 0 0;padding:1.6mm 2.6mm;border:1px solid #D6E5E9;border-radius:2mm;background:#F7FBFC;font-size:9.4px;line-height:1.6}
+.cap b{font-weight:700}
+.liab{margin:2mm 0 0;padding:2.2mm 3mm;border:2px solid #1B2A31;border-radius:2.5mm;background:#fff;font-size:9.8px;line-height:1.7}
+.liab b{font-weight:700;display:block;margin-bottom:.8mm}
+.chip{display:inline-block;border:1.5px solid;border-radius:5mm;padding:1mm 5mm;font-weight:700;font-size:12px}
   table.t{width:calc(100% - 12mm);margin:1.1mm 6mm;border-collapse:collapse}
   table.t th{background:#f4f6fa;text-align:right;padding:.72mm 2mm;border:1px solid #e3e6ee;font-size:9.4px;width:14%;vertical-align:top}
   table.t td{padding:.72mm 2mm;border:1px solid #e3e6ee;width:36%;vertical-align:top}
