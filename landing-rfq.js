@@ -198,7 +198,7 @@ async function askGemini(history, q) {
 async function assistant(ctx) {
   const { req, res, send, readBody, bad, ip } = ctx;
   if (req.headers['x-requested-with'] !== 'app') throw bad('طلب غير صالح');
-  if (limited(ip, 'ai', 15, 600000)) throw bad('أسئلة كتير في وقت قصير. استنى شوية وجرّب تاني.');
+  if (limited(ip, 'ai', 15, 600000)) throw bad('أسئلة كثيرة في وقت قصير. انتظر قليلاً وحاول مرة أخرى.');
   const cap = +(process.env.LANDING_AI_DAILY || 500);
   if (aiDailyCap(cap)) return send(res, 200, { answer: 'المساعد مشغول الآن. املأ طلب عرض السعر أو تواصل معنا على واتساب وسنرد عليك.', handoff: 'form' }), true;
   const b = (await readBody(req, MAX_BODY)) || {};

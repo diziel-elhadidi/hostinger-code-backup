@@ -377,7 +377,7 @@ async function route(ctx) {
       }
 
       if (p[2] === 'reset' || p[2] === 'disable') {
-        if (needReason && !reason) throw bad('اكتب سبب الإجراء — بيتسجل في سجل التدقيق');
+        if (needReason && !reason) throw bad('اكتب سبب الإجراء — يُسجَّل في سجل التدقيق');
         if (p[2] === 'disable' && !t.totp_enabled) throw bad('التحقق غير مفعّل على هذا الحساب');
         D.db.prepare('UPDATE users SET totp_enabled=0, totp_secret=NULL, totp_recovery=NULL, totp_last=NULL, twofa_grace=NULL, twofa_grace_by=NULL, twofa_off_at=?, twofa_off_by=?, twofa_off_reason=? WHERE id=?')
           .run(D.now(), u.username, reason || null, t.id);

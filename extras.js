@@ -116,7 +116,7 @@ function rules(e, out, full, existing, u, bad, forbid) {
       const pf = String((out.proof_url !== undefined ? out.proof_url : (existing ? existing.proof_url : '')) || '').trim();
       const entering = st === 'بانتظار الاعتماد' && (!existing || String(existing.status || '') !== 'بانتظار الاعتماد');
       if (entering && !pf) throw bad('لا اعتماد بلا إثبات: أرفق الإثبات (رابط لقطة أو ملفًا أو رقم مرجع) في خانة «الإثبات» أولًا، ثم أرسل المهمة للاعتماد.');
-      if (entering && pf.length < 4) throw bad('الإثبات قصير أوي — اكتب رابط أو مرجع واضح (٤ حروف على الأقل).');
+      if (entering && pf.length < 4) throw bad('الإثبات قصير جداً — اكتب رابطاً أو مرجعاً واضحاً (٤ أحرف على الأقل).');
       if (entering) out.proof_at = out.proof_at || new Date().toISOString(); }
   }
   if (e === 'expenses') {

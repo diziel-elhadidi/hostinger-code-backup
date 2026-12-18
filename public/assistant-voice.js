@@ -116,7 +116,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       var blob = new Blob(V.chunks, { type: V.rec.mimeType || 'audio/webm' });
       V.rec = null; V.chunks = []; if (V.stream) { V.stream.getTracks().forEach(function (t) { t.stop(); }); V.stream = null; }
       clearInterval(V.timer); setMic(false);
-      if (blob.size < 1200) { state('التسجيل قصير جدًا. دوس واتكلم تاني.', true); return; }
+      if (blob.size < 1200) { state('التسجيل قصير جداً. اضغط وتحدّث مرة أخرى.', true); return; }
       sendAudio(blob);
     };
     V.rec.start(); V.t0 = Date.now(); setMic(true);

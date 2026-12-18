@@ -98,13 +98,13 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       catch (e) { if (e.status === 403) throw forbid(e.message); if (e.status === 404) throw nf(e.message); throw bad(e.message); }
     }
     if (p[1] === 'sos' && p[2] === 'ping' && method === 'POST') {   // 2026-12-15: تحديث موقع التنبيه كل دقيقة لحد الإقفال
-      if (TR.tooMany('drvsos-ping|' + u.id, 90)) return send(res, 429, { error: 'محاولات كثيرة، استنى دقيقة وجرّب تاني' }), true;
+      if (TR.tooMany('drvsos-ping|' + u.id, 90)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة وحاول مرة أخرى' }), true;
       let bp = {}; try { bp = (await readBody(req, 20000)) || {}; } catch (e) { bp = {}; }
       return send(res, 200, require('./drvsos').ping(u, d, bp)), true;
     }
     if (p[1] === 'sos' && method === 'GET') return send(res, 200, require('./drvsos').mine(u, d.code)), true;   // 2026-12-15: تنبيهي المفتوح
     if (p[1] === 'sos' && method === 'POST') {   // زرار الطوارئ: تنبيه + حادث مفتوح + توزيع فوري (drvsos)
-      if (TR.tooMany('drvsos|' + u.id, 5)) return send(res, 429, { error: 'محاولات كثيرة، استنى دقيقة وجرّب تاني' }), true;
+      if (TR.tooMany('drvsos|' + u.id, 5)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة وحاول مرة أخرى' }), true;
       const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'driver/sos', _ik);
       if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = نفس التنبيه، لا استغاثة ولا حادث آخر
       let b = {}; try { b = (await readBody(req, 8000)) || {}; } catch (e) { b = {}; }

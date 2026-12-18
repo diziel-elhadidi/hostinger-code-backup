@@ -257,7 +257,7 @@ function reject(u, id, b, bad, nf) {
   if (!r) throw nf('التحويل غير موجود');
   if (r.status !== PENDING) throw bad('هذا التحويل تم البت فيه بالفعل (' + r.status + ')');
   const why = String(b.reason || '').trim().slice(0, 300);
-  if (why.length < 5) throw bad('اكتب سبب الرفض (5 حروف على الأقل) — بيتسجل باسمك وبيتبعت للعميل');
+  if (why.length < 5) throw bad('اكتب سبب الرفض (5 أحرف على الأقل) — يُسجَّل باسمك ويُرسل إلى العميل');
   const now = D.now();
   D.tx(() => {
     D.db.prepare('UPDATE client_transfers SET status=?,decided_by=?,decided_at=?,decision_note=? WHERE id=?').run(REJECTED, u.username, now, why, r.id);

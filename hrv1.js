@@ -140,7 +140,7 @@ function tasks(emp) {
 
 function setTask(u, id, body, bad) {
   const row = D.db.prepare('SELECT * FROM hr_tasks WHERE id=?').get(+id);
-  if (!row) { const e = new Error('المهمة مش موجودة'); e.status = 404; throw e; }
+  if (!row) { const e = new Error('المهمة غير موجودة'); e.status = 404; throw e; }
   const status = String(body.status || '').trim();
   if (!STATUSES.includes(status)) throw bad('حالة غير مقبولة: ' + (status || '(فاضي)'));
   const mine = String(row.assignee || '') === empOf(u);
