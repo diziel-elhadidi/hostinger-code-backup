@@ -116,6 +116,7 @@ const codeOfBody = (txt) => {
 };
 const bodyNameOf = (code) => { const t = trailerList(true).find(x => x.code === code); return t ? t.name_ar : ''; };
 const stdBodyNames = () => trailerList(true).map(t => t.name_ar);
+const stdBodyI18n = () => trailerList(true).map((t) => ({ name_ar: t.name_ar, name_en: t.name_en || t.name_ar }));   // 2026-12-18: server.js:116 بيناديها — كانت ناقصة فالـ/api/meta بيرجع 500
 const publicCatalog = () => ({ cargo: cargoList(false).map(c => ({ code: c.code, ar: c.name_ar, en: c.name_en, desc: c.descr || '' })), trailers: trailerList(false).map(t => ({ code: t.code, ar: t.name_ar, en: t.name_en })) });
 
 const safetyRules = (all) => D.db.prepare('SELECT * FROM cargo_safety_rules ' + (all ? '' : 'WHERE active=1') + ' ORDER BY sort, id').all();
@@ -187,4 +188,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { route, seedIfEmpty, seedSafetyIfEmpty, publicCatalog, cargoList, trailerList, mapOf, truckMap, trucksOf, bodyCode, codeOfBody, bodyNameOf, stdBodyNames, safetyRules, safetyRulesFor, assertOrderCargo, SEED_CARGO, SEED_TRAILERS, SEED_SAFETY_RULES };
+module.exports = { route, seedIfEmpty, seedSafetyIfEmpty, publicCatalog, cargoList, trailerList, mapOf, truckMap, trucksOf, bodyCode, codeOfBody, bodyNameOf, stdBodyNames, stdBodyI18n, safetyRules, safetyRulesFor, assertOrderCargo, SEED_CARGO, SEED_TRAILERS, SEED_SAFETY_RULES };
