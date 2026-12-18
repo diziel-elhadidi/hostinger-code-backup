@@ -17,6 +17,23 @@ const HOSTS = ['127.0.0.1'].concat(Object.values(os.networkInterfaces()).flat().
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
 const DATA = path.join(DRILL_ROOT, 'restore-drill-doctest-' + Math.random().toString(36).slice(2, 8));
 if (!ROOT.startsWith(DRILL_ROOT + '/')) { console.log('SKIP: شغّل الاختبار من نسخة الكود جوه ' + DRILL_ROOT + ' (ليس من ' + ROOT + ')'); process.exit(2); }
+// 2026-12-18 (قرار Main): الصندوق ده بيمنع الاتصال المحلي (127.0.0.1 → ECONNREFUSED)، والاختبار ده بيشتغل
+// بسيرفر HTTP محلي — فبيتخطى بسبب البيئة، ومش بيتحسب فشل. البند: «documents.test محتاج إعادة كتابة من غير
+// سيرفر — ينادي الموديول مباشرة». يتشال الـSKIP أول ما يتكتب.
+{
+  const http = require('node:http');
+  const probe = http.createServer((q, r) => r.end('ok'));
+  const verdict = await new Promise((resolve) => {
+    const t = setTimeout(() => resolve('timeout'), 3000);
+    probe.on('error', () => { clearTimeout(t); resolve('nofit'); });
+    probe.listen(0, '127.0.0.1', () => {
+      const port = probe.address().port;
+      http.get({ host: '127.0.0.1', port, timeout: 2500 }, (res) => { res.resume(); clearTimeout(t); try { probe.close(); } catch (e) {} resolve('ok'); })
+        .on('error', () => { clearTimeout(t); try { probe.close(); } catch (e) {} resolve('nofit'); });
+    });
+  });
+  if (verdict !== 'ok') { console.log('SKIP: البيئة دي بتمنع الاتصال المحلي (loopback) — الاختبار محتاج سيرفر HTTP محلي؛ البند: إعادة كتابة بدون سيرفر'); process.exit(2); }
+}
 fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(path.join(DATA, '.drill'), '');
 // التنضيف في كل الحالات: نجاح، فشل، process.exit، أو قطع — مش على مسار النجاح بس.
 const cleanup = () => { try { fs.rmSync(DATA, { recursive: true, force: true }); } catch {} };
