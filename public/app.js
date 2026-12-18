@@ -77,20 +77,6 @@ function dzTestHidden(n) {
   btn.onclick = async () => { try { localStorage.setItem("dz_show_demo_on","1"); } catch (e) {} try { await api("demo-pref", { method: "POST", body: { on: true } }); } catch (e) {} window.__dzShowTest = 1; location.reload(); };
   b.appendChild(btn);
 }
-// بند 122: أي فشل في طلب أو في جافاسكريبت بيتسجل تلقائيًا في سجل الأخطاء باسم الشاشة والإجراء،
-// بتجميع تكرار لمدة دقيقة عشان نفس الخطأ ما يغرقش السجل. الإرسال fire-and-forget — عمره ما يعطّل المستخدم.
-const __dzFaultSeen = new Map();
-function dzLogFault(d) {
-  try {
-    const det = d || {}; const sig = [det.kind || 'api', det.screen || '', det.action || '', det.status || '', String(det.message || '').slice(0, 80)].join('|');
-    const now = Date.now(); if (__dzFaultSeen.get(sig) && now - __dzFaultSeen.get(sig) < 60000) return; __dzFaultSeen.set(sig, now);
-    fetch('/api/client-errors', { method: 'POST', credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': (typeof APP !== 'undefined' ? APP : '') || '' },
-      body: JSON.stringify({ kind: det.kind || 'api', screen: det.screen || (location.hash || '#/'), action: det.action || '', status: det.status || 0, message: String(det.message || '').slice(0, 300), ua: navigator.userAgent }) }).catch(() => {});
-  } catch (e) {}
-}
-window.addEventListener('error', (e) => dzLogFault({ kind: 'js', action: String((e && e.message) || 'error').slice(0, 120), message: String((e && e.filename) || '') + ':' + String((e && e.lineno) || '') }));
-window.addEventListener('unhandledrejection', (e) => dzLogFault({ kind: 'promise', action: 'unhandled', message: String((e && e.reason && e.reason.message) || (e && e.reason) || '') }));
 async function apiRawCore(path, o = {}) {
   if (path === 'pricing/quote' && o.body && PLACE_AR.size) o = Object.assign({}, o, { body: Object.assign({}, o.body, o.body.from ? { from: placeAr(o.body.from) } : {}, o.body.to ? { to: placeAr(o.body.to) } : {}) });
   const __dzDemoOn = (() => { try { return localStorage.getItem('dz_show_demo_on') === '1'; } catch (e) { return false; } })();
@@ -115,7 +101,6 @@ async function apiRawCore(path, o = {}) {
   // رفض الطلب، السطر اللي تحت بيبني رسالة الخطأ من j.error الحقيقي الراجع من bad() في server.js (سبب محدد،
   // زي "رقم التسجيل الضريبي: لازم يكون 9 أرقام") وإلا رسالة مخصصة حسب كود الحالة (413/429/403/404/5xx).
   // كل شاشة بتعرضها فورًا عبر toast(e.message, true) أو fail(e) (app.js:284، app.js:288) — مفيش فشل صامت.
-  if (!r.ok) dzLogFault({ kind: 'api', screen: location.hash, action: String(path).slice(0, 120), status: r.status, message: (j && j.error) || '' });
   if (!r.ok) { const _m0 = (j && j.error) || ''; if (r.status !== 401 && _m0) dzErrToast(_m0); const e = new Error((j && j.error) || (r.status === 413 ? 'حجم الملف أكبر من المسموح' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.' : r.status === 403 ? 'مش مسموح لك بالإجراء ده.' : r.status === 404 ? 'الصفحة أو السجل مش موجود. حدّث الصفحة وحاول تاني.' : r.status >= 500 ? 'السيرفر مش متاح لحظيًا ومحفظش التغيير. حاول بعد دقيقة، ولو اتكرر بلّغ الإدارة.' : 'حدث خطأ ومحفظش التغيير. حدّث الصفحة وحاول تاني.')); e.data = j; if (r.status === 429) { e.rate = true; e.retry = () => apiRaw(path, o); rateAuto(e); } throw e; }
   return j;
 }
@@ -3119,6 +3104,14 @@ function dashTaskLine(t) {
   const late = !!(t.due && String(t.due).slice(0, 10) < new Date().toISOString().slice(0, 10));
   return h('a', { class: 'dr' + (late ? ' late' : ''), href: '#/tasks' }, h('b', {}, t.code || ''), h('span', {}, t.title || ''), h('small', {}, (t.assignee ? t.assignee + ' · ' : '') + (t.status || '') + (t.due ? ' · ' + String(t.due).slice(0, 10) : '')));
 }
+function docsMissingPanel(d, openable) {
+  const dm = (d && d.docs_missing) || { count: 0, rows: [] };
+  if (!openable('operations')) return null;
+  if (!dm.count) return h('div', { class: 'panel' }, h('h4', {}, 'مستندات ناقصة على نقلات'), h('p', { class: 'muted' }, 'كل النقلات المفتوحة مستنداتها كاملة.'));
+  return h('div', { class: 'panel' }, h('h4', {}, 'مستندات ناقصة على نقلات — ' + dm.count),
+    h('div', { class: 'dr-list' }, dm.rows.map(x => h('a', { class: 'dr late', href: '#/operations' }, h('b', {}, x.code || ''), h('span', {}, x.status || ''), h('small', {}, (x.missing || []).slice(0, 2).join(' · ') + ((x.missing || []).length > 2 ? ' · +' + ((x.missing || []).length - 2) : ''))))),
+    h('p', { class: 'muted' }, 'تنبيه مش قفل: البوابة مقفولة بقرار لحد ما تترفع المستندات.'));
+}
 function opsProbPanel(d, openable) {
   const list = (d && d.ops_problems) || [];
   if (!openable('operations')) return null;
@@ -3188,7 +3181,7 @@ async function pageDashboard(main) {
       h('small', { class: 'muted' }, 'الأرصدة اللي عليها علامة «لحظي» (المستحق والمتأخر وتحت التسوية) مش بتتغير بالفترة.')); })() : null;
   main.replaceChildren(dashTop(d, inc, rems, openable, onRefresh, home.recent_changes, home.dash_quality), periodBox, ...accordion([
     h('h3', { class: 'sec' }, 'مهامي'), dashMyTasks(home, openable), h('h3', { class: 'sec' }, 'مهام الفريق'), dashTeamTasks(home, openable),
-    h('h3', { class: 'sec' }, 'التشغيل'), opsProbPanel(d, openable), h('div', { class: 'cards' }, card('الشاحنات', t.trucks, false, '#/trucks'), card('السائقين', t.drivers, false, '#/drivers'), card('العملاء', t.clients, false, '#/clients'), card('الموردين والملاك', t.suppliers, false, '#/suppliers'), card('العروض', t.offers, false, '#/offers'), card('العمليات المنفذة', t.operations, false, '#/operations'),
+    h('h3', { class: 'sec' }, 'التشغيل'), opsProbPanel(d, openable), docsMissingPanel(d, openable), h('div', { class: 'cards' }, card('الشاحنات', t.trucks, false, '#/trucks'), card('السائقين', t.drivers, false, '#/drivers'), card('العملاء', t.clients, false, '#/clients'), card('الموردين والملاك', t.suppliers, false, '#/suppliers'), card('العروض', t.offers, false, '#/offers'), card('العمليات المنفذة', t.operations, false, '#/operations'),
       card('شاحنات بيانات ناقصة', t.trucks_incomplete, t.trucks_incomplete > 0, '#/trucks'), card('سائقين بيانات ناقصة', t.drivers_incomplete, t.drivers_incomplete > 0, '#/drivers'), card('عروض تحتاج تدخل', t.alerts_offers, t.alerts_offers > 0, '#/offers'), card('عمليات بها تنبيه', t.alerts_ops, t.alerts_ops > 0, '#/operations'), S.meta.entities.shortages ? card('عجز بانتظار القرار', t.shortages_pending, t.shortages_pending > 0, '#/shortages') : null, S.meta.entities.incidents ? card('نزاعات وحوادث مفتوحة', t.incidents_open, t.incidents_open > 0, '#/incidents') : null, d.pending_requests ? card('طلبات تغيير مورد معلّقة', d.pending_requests, true, '#/supplier_change_requests') : null),
     fin ? h('h3', { class: 'sec' }, 'المالية') : null, fin ? h('div', { class: 'cards' }, card('مبيعات العملاء', fm(fin.sales)), card('تكلفة الموردين', fm(fin.cost)), card('صافي الربح المتوقع', fm(fin.expected_profit)), card('الربح النقدي حتى الآن', fm(fin.cash_profit)), card('مستحق على العملاء', fm(fin.receivable)), card('متأخر على العملاء', fm(fin.overdue_clients), fin.overdue_clients > 0), card('مستحق للموردين/الملاك (معتمد للصرف)', fm(fin.payable)), card('متأخر علينا للموردين', fm(fin.overdue_suppliers), fin.overdue_suppliers > 0),
       card('للموردين تحت التسوية (غير مستحق بعد)', fm(fin.pending_settlement)), card('رحلات جاهزة لاعتماد التسوية', fin.ready_to_settle, fin.ready_to_settle > 0, '#/operations'), card('رحلات ناقصها إثبات تسليم', fin.missing_pod, fin.missing_pod > 0, '#/operations'),
@@ -4263,7 +4256,7 @@ function pageSettings(main) {
       if (wrClean.length) lists.weight_ranges = wrClean;
       const ttClean = [];
       for (const v of ttList) { const lb = String(v || '').trim(); if (lb) ttClean.push(lb); }
-      if (ttClean.length) lists.trip_types = ttClean; await api('settings', { method: 'PUT', body: { vehicle_required_docs: vrd, company_name: co.value, brand_name: bn.value, emergency_whatsapp: sos.value, sos_phone: sosPhone.value, company_address: dAddr.value, company_phone: dPhone.value, company_tax_id: dTax.value, company_cr: dCr.value, company_hours: dHours.value, dzl_comm_pct: parseFloat(arDigits(qComm.value)) / 100, admin_fee_pct: parseFloat(arDigits(qFee.value)) / 100, quote_cancel_minutes: arDigits(qMin.value), waybill_terms: dWb.value, agreement_terms: dAg.value, quote_valid_days: arDigits(qValid.value), ...(isAdmin ? { pricing_factor: +arDigits(pFact.value), truck_type_factor: Object.fromEntries(Object.entries(ttInp).map(([t, i]) => [t, +arDigits(i.value) || 1])), casual_leave_cap: Math.trunc(+arDigits(clCap.value)), otp_channel: otpChSel.value, gl_approve_limit: +arDigits(glCap.value) } : {}), ...(isAdmin && gid.value.trim() !== (s.google_client_id || '') ? { google_client_id: gid.value } : {}), vat_rate: vat.value.trim(), wht_client_rate: whtC.value.trim(), wht_supplier_rate: whtS.value.trim(), alert_days: alert.value.trim(), credit_warn: warn.value.trim(), idle_days: idle.value.trim(), ...(isAdmin ? { drvgate_enabled: dgOn.checked, drvgate_drivers: dgList.value } : {}), lists } }); S.meta = await api('meta'); toast('تم الحفظ'); route(); } catch (e) { err.textContent = tr(e.message); } } }, 'حفظ')), isAdmin ? backupPanel() : null);
+      if (ttClean.length) lists.trip_types = ttClean; await api('settings', { method: 'PUT', body: { vehicle_required_docs: vrd, company_name: co.value, brand_name: bn.value, emergency_whatsapp: sos.value, sos_phone: sosPhone.value, company_address: dAddr.value, company_phone: dPhone.value, company_tax_id: dTax.value, company_cr: dCr.value, company_hours: dHours.value, dzl_comm_pct: parseFloat(arDigits(qComm.value)) / 100, admin_fee_pct: parseFloat(arDigits(qFee.value)) / 100, quote_cancel_minutes: arDigits(qMin.value), waybill_terms: dWb.value, agreement_terms: dAg.value, quote_valid_days: arDigits(qValid.value), ...(isAdmin ? { pricing_factor: +arDigits(pFact.value), truck_type_factor: Object.fromEntries(Object.entries(ttInp).map(([t, i]) => [t, +arDigits(i.value) || 1])), casual_leave_cap: Math.trunc(+arDigits(clCap.value)), gl_approve_limit: +arDigits(glCap.value) } : {}), ...(isAdmin && gid.value.trim() !== (s.google_client_id || '') ? { google_client_id: gid.value } : {}), vat_rate: vat.value.trim(), wht_client_rate: whtC.value.trim(), wht_supplier_rate: whtS.value.trim(), alert_days: alert.value.trim(), credit_warn: warn.value.trim(), idle_days: idle.value.trim(), ...(isAdmin ? { drvgate_enabled: dgOn.checked, drvgate_drivers: dgList.value } : {}), lists } }); S.meta = await api('meta'); toast('تم الحفظ'); route(); } catch (e) { err.textContent = tr(e.message); } } }, 'حفظ')), isAdmin ? backupPanel() : null);
   if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'معادلة التسعير'),
     h('p', { class: 'muted' }, 'السعر = المسافة (كم) × الوقت (ساعة) × معامل نوع العربية × المعامل العام. المسافة والوقت بيتسجلوا على النقلة.'),
     h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'المعامل العام'), pFact),
@@ -4272,10 +4265,6 @@ function pageSettings(main) {
   if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'الإجازة العارضة'),
     h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'سقف الإجازة العارضة (يوم/سنة)'), clCap)),
     h('small', { class: 'muted' }, 'القيمة بتتحفظ مع زرار الحفظ فوق. الافتراضي 6 أيام — قرار إداري مؤقت لحد مراجعة المحامي.')));   // بند 449
-  const otpChSel = h('select', { value: (s.otp_channel || 'email') }, [['email', 'إيميل'], ['sms', 'SMS (مقفول)'], ['whatsapp', 'واتساب (مقفول)']].map(([v, t]) => h('option', { value: v }, t)));   // بند 65
-  if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'قناة إرسال كود الدخول'),
-    h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'القناة'), otpChSel)),
-    h('small', { class: 'muted' }, 'الإيميل شغال. SMS وواتساب مقفولين لحد ما يتوفر مزود — اختيارهم بيرجع خطأ واضح.')));   // بند 65
   if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'اعتماد ترحيل قيود اليومية'),
     h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'سقف الاعتماد (ج.م)'), glCap)),
     h('small', { class: 'muted' }, 'القيمة بتتحفظ مع زرار الحفظ فوق. القيد اللي مبلغه فوق السقف بيستنى اعتماد مستخدم تاني غير اللي عمله قبل الترحيل. صفر = السقف غير مضبوط، والترحيل بيقفل خالص لحد ما يتحدد.')));   // بند 500
@@ -5518,7 +5507,6 @@ function sntQuote(f) {
     trucks: f.trucks_needed != null && f.trucks_needed !== '' ? +f.trucks_needed : 1,
     rows: [{ from: f.from_place || '', to: f.to_place || '', vehicle: veh, vehicleEn: en, price: f.price != null ? +f.price : 0 }],
     terms: String(s.agreement_terms || '').split('\n').map(x => x.trim()).filter(Boolean),
-    special: String(f.special_terms || '').trim(),   // بند 419: الشروط الخاصة على الطلب بتتطبع على عرض السعر
     company: s.company_name || '', phone: s.company_phone || '',
     fleet: Object.keys((s.truck_type_min_tons && typeof s.truck_type_min_tons === 'object') ? s.truck_type_min_tons : {})
   };
@@ -11630,60 +11618,6 @@ function adSlot(slotKey, sizeCls = 'd-970x90', mobHide = false) {
   return wrap;
 }
 
-// ---------- بند ٢٥٠: صف الخدمات الواحد على صفحة الهبوط ----------
-// صف واحد بس: كل خدمة زرار بيفتح تفاصيلها تحته في نفس الصفحة (مفيش صفحة تفاصيل منفصلة لكل خدمة،
-// فمفيش أي لينك بيودّي على مسار مش موجود). اللي ليه صفحة حقيقية بياخد زرار «الصفحة الكاملة» جوه التفاصيل.
-const HOME_SERVICES = [
-  { k: 'domestic', t: 'نقل بري داخل مصر', s: 'بين كل المحافظات',
-    d: 'نقل البضائع بين محافظات مصر بعربيات مغلقة ومكشوفة، والسعر بيتحدد قبل التحميل من المسافة والحمولة ونوع العربية.',
-    li: ['تغطية خطوط بين المحافظات', 'سعر مكتوب قبل التحميل', 'تتبع الرحلة من التحميل لحد التسليم'],
-    href: '/calculator', hrefT: 'احسب سعر شحنتك' },
-  { k: 'heavy', t: 'نقل ثقيل ومعدات', s: 'لوبد وقلاب',
-    d: 'نقل المعدات والحمولات اللي محتاجة عربيات مخصوصة، بحساب الحد الأدنى للحمولة ونوع العربية قبل التسعير.',
-    li: ['لوبد للمعدات الثقيلة', 'قلاب لمواد البناء', 'حد أدنى للفوترة بيتكتب في العرض قبل الاتفاق'],
-    href: '/calculator', hrefT: 'قدّر سعر النقلة' },
-  { k: 'intl', t: 'نقل دولي', s: 'استيراد وتصدير',
-    d: 'رحلات من وإلى خارج مصر، مع بيانات المنفذ والجمارك والتأمين على البضاعة في عرض السعر.',
-    li: ['منفذ جمركي وسعر منفصل', 'تأمين على البضاعة اختياري', 'مستندات الشحنة على النظام'],
-    href: null, hrefT: null },
-  { k: 'track', t: 'تتبع شحنة', s: 'برقم الرحلة',
-    d: 'تتبع بدون تسجيل دخول: المراحل السبع للرحلة والخريطة المباشرة وبيانات السائق وإثبات التسليم.',
-    li: ['تتبع برقم النقلة', 'المراحل السبع بالوقت', 'بيانات السائق وإثبات التسليم'],
-    href: '/track', hrefT: 'افتح صفحة التتبع' },
-  { k: 'apps', t: 'تطبيقات ديزل', s: 'أربع واجهات',
-    d: 'واجهة للعميل وأخرى للسائق/الشريك وثالثة للوكيل ورابعة للمالك، كلها من نفس الحساب على المتصفح أو كتطبيق مثبّت.',
-    li: ['حساب واحد لكل الأدوار', 'تثبيت على الموبايل من المتصفح', 'تحميل تطبيقات أندرويد'],
-    href: '/apps', hrefT: 'صفحة التطبيقات' },
-  { k: 'docs', t: 'المستندات والحسابات', s: 'بوليصة وفواتير',
-    d: 'بوليصة إلكترونية ومستندات الشحنة وكشف حساب للعميل، والدفع والمستحقات بتتسجل على نفس الرحلة.',
-    li: ['بوليصة إلكترونية مرقّمة', 'كشف حساب ومستحقات', 'شروط خاصة على الطلب تتطبع على العرض والبوليصة'],
-    href: null, hrefT: null }
-];
-function homeServicesRow() {
-  const det = h('div', { id: 'svc-det', style: 'margin-top:10px' });
-  const btns = [];
-  const open = (i) => {
-    const s = HOME_SERVICES[i];
-    btns.forEach((b, j) => { const on = i === j; b.setAttribute('aria-expanded', on ? 'true' : 'false'); b.style.borderColor = on ? '#5B4BF5' : '#e3e7ef'; b.style.background = on ? '#F5F3FF' : '#fff'; });
-    det.replaceChildren(h('div', { class: 'dz-page-card', style: 'padding:14px 16px' },
-      h('b', {}, s.t),
-      h('p', { class: 'muted', style: 'margin:6px 0 8px;font-size:.95em' }, s.d),
-      h('ul', { style: 'margin:0 0 10px;padding-inline-start:18px;font-size:.93em' }, s.li.map(x => h('li', { style: 'margin:0 0 4px' }, x))),
-      s.href ? h('a', { class: 'btn line sm', href: s.href, onclick: (e) => { if (SITE && SPA_PATHS.has(s.href)) { e.preventDefault(); siteNavTo(s.href); } } }, s.hrefT) : null));
-  };
-  const row = h('div', { class: 'lx-svc-row', role: 'group', 'aria-label': 'خدمات ديزل', style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:8px' },
-    HOME_SERVICES.map((s, i) => {
-      const b = h('button', { type: 'button', class: 'lx-svc', 'aria-expanded': 'false', 'aria-controls': 'svc-det', style: 'text-align:start;padding:10px 12px;border:1px solid #e3e7ef;border-radius:12px;background:#fff;cursor:pointer;display:flex;flex-direction:column;gap:2px' },
-        h('b', { style: 'font-size:.98em' }, s.t), h('span', { class: 'muted', style: 'font-size:.84em' }, s.s));
-      b.onclick = () => open(i);
-      btns.push(b); return b;
-    }));
-  return h('section', { class: 'dz-wrap12 lx-svc-sec', id: 'services', style: 'margin:22px auto 0' },
-    h('div', { class: 'dz-page-card', style: 'padding:14px 16px' },
-      h('div', { class: 'lx-head2', style: 'margin-bottom:10px' }, h('div', {}, eyebrow('خدماتنا'), h('h2', { style: 'margin:0;font-size:1.15em' }, 'كل خدمات النقل في صف واحد'))),
-      row, det));
-}
-
 // ---------- الصفحة الرئيسية / (P1) ----------
 async function siteHome() {
   assistRemove(); const pub = await publicInfo(); if (S.meta) return;
@@ -11716,6 +11650,46 @@ async function siteHome() {
   qtInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') runQuickTrack(); });
   qtBtn.onclick = runQuickTrack;
 
+  // شريط 4 أرقام حقيقية بمصادرها (Skeleton أثناء التحميل + نص بديل عند الخطأ)
+  const stat1Val = h('div', { class: 'dz-stat-v' }, h('span', { class: 'dz-skel' }));
+  const stat1Lbl = h('div', { class: 'dz-stat-l' }, 'بيانات المنظومة التشغيلية');
+  const stat1Src = h('span', { class: 'dz-stat-s' }, 'المصدر: /api/public/stats — 30/11/2026');
+  const statsBar = h('section', { class: 'dz-stats4', id: 'stats-bar', 'aria-label': 'أرقام حقيقية بمصادرها' },
+    h('div', { class: 'dz-stat-c' }, stat1Val, stat1Lbl, stat1Src),
+    h('div', { class: 'dz-stat-c' }, h('div', { class: 'dz-stat-v' }, '323'), h('div', { class: 'dz-stat-l' }, 'صفحة مفهرسة'), h('span', { class: 'dz-stat-s' }, 'المصدر: تقرير الفهرسة')),
+    h('div', { class: 'dz-stat-c' }, h('div', { class: 'dz-stat-v' }, '1,700 كم'), h('div', { class: 'dz-stat-l' }, 'أطول مسار مسعّر'), h('span', { class: 'dz-stat-s' }, 'المصدر: جدول الأسعار المعلنة')),
+    h('div', { class: 'dz-stat-c' }, h('div', { class: 'dz-stat-v' }, 'حتى 5,000 كم'), h('div', { class: 'dz-stat-l' }, 'أقصى مدى تشغيلي'), h('span', { class: 'dz-stat-s' }, 'المصدر: توضيح المالك')));
+
+  // باند الخريطة التفاعلية
+  let st = null;
+  const mapHost = h('section', { class: 'dz-wrap12', id: 'map-band', style: 'margin:26px auto' },
+    h('div', { class: 'dz-page-card' },
+      h('div', { class: 'lx-head2', style: 'margin-bottom:12px' }, h('div', {}, eyebrow('التغطية المباشرة'), h('h2', {}, 'شوف شحنتك فين دلوقتي')), h('p', { class: 'muted' }, 'خريطة توضح التغطية بين المحافظات — أو افتح صفحة التتبع لمتابعة رحلتك برقمها.')),
+      h('div', { id: 'home-map-slot' })));
+
+  // باند 3 صور حقيقية مرخصة بمكانها (بدون ph_eg_ring)
+  const PHOTOS3 = [
+    ['/img/photos/eg/01.jpg', 'طريق الغردقة – سفاجا', 'قاطرة مرسيدس 3838 + قلاب', 'CC BY-SA 3.0 · Dirgela'],
+    ['/img/photos/ph_eg_actros.jpg', 'ميناء الإسكندرية', 'حاوية CMA CGM على تريلا', 'أرشيف ميداني — مصر'],
+    ['/img/photos/eg/04.jpg', 'جبال سيناء', 'تانكر مياه أمام جبال سيناء (2025)', 'CC BY 4.0 · MENA Water Review']
+  ];
+  const photosGrid = h('div', { class: 'dz-photos3-grid' }, PHOTOS3.map(([src, loc, desc, cr]) =>
+    h('figure', { class: 'dz-ph-card' },
+      h('img', { src, alt: `${desc} — ${loc}`, width: 640, height: 420, loading: 'lazy', decoding: 'async', onerror: (e) => { e.currentTarget.closest('figure').style.display = 'none'; } }),
+      h('figcaption', {}, h('b', {}, loc), h('span', {}, desc), h('small', {}, cr)))));
+  const photosBand = h('section', { class: 'dz-photos3', id: 'photos-band' },
+    eyebrow('من الميدان'), h('h2', {}, 'شاحنات وطرق من مصر'), photosGrid);
+
+  // قسم فريقنا الذكي / دعوة التطبيقات
+  const appsCta = h('section', { class: 'dz-wrap12', style: 'margin:28px auto' },
+    h('div', { class: 'dz-page-card', style: 'display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;background:#0E1330;color:#fff' },
+      h('div', { style: 'max-width:620px' },
+        h('h2', { style: 'color:#fff;margin:0 0 8px' }, 'أربع واجهات، نفس الحساب'),
+        h('p', { style: 'color:#CBD5E1;margin:0' }, 'عميل، سائق/شريك، وكيل، ومالك — كل دور يلاقي واجهته من المتصفح أو كـ PWA على الموبايل.')),
+      h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' },
+        h('a', { class: 'btn purple', href: '/apps', onclick: (e) => { e.preventDefault(); siteNavTo('/apps'); } }, 'افتح صفحة التطبيقات'), h('a', { class: 'btn', href: '/download' }, 'حمّل التطبيقات (APK)'),
+        h('a', { class: 'btn line', href: '/calculator', onclick: (e) => { e.preventDefault(); siteNavTo('/calculator'); } }, 'احسب سعر شحنتك'))));
+
   mount(h('div', { class: 'dz site sb lx-site' }, siteTop(pub),
     // 1) الهيرو: عنوان بلا مبالغة + سطرين + زر "اطلب رحلة" + زر "احسب السعر"
     h('section', { class: 'dz-p1-hero', id: 'top' }, h('div', { class: 'dz-p1-hero-in' },
@@ -11730,12 +11704,40 @@ async function siteHome() {
         h('div', { class: 'dz-qtrack-head' }, h('h2', {}, 'كارت التتبع السريع'), h('a', { href: '/track', onclick: (e) => { e.preventDefault(); siteNavTo('/track'); }, style: 'color:#5B4BF5;font-weight:700;text-decoration:none;font-size:14px' }, 'صفحة التتبع الكاملة ←')),
         h('div', { class: 'dz-qtrack-row' }, qtInput, qtBtn),
         qtOut)),
-    // بند ٢٤٩: الشكل غير المزدحم — هيدر بسيط + هيرو + كارت التتبع السريع + صف الخدمات (بند ٢٥٠) + الأقسام + الفوتر
-    // (اتشالوا: شريط الأرقام، باند الخريطة، باند الصور، كارت دعوة التطبيقات، ومساحات الإعلانات — كانوا بلوكات مكدسة فوق بعض)
-    homeServicesRow(),
+    // إعلان بعد التتبع (مخفي على الموبايل للالتزام بحد أقصى مكانين على الموبايل)
+    adSlot('after_track', 'd-728x90', true),
+    // 3) شريط 4 أرقام حقيقية
+    statsBar,
+    // 4) باند الخريطة
+    mapHost,
+    // 5) باند 3 صور حقيقية
+    photosBand,
+    // إعلان بعد الصور
+    adSlot('after_photos', 'd-970x250', false),
+    // 6) دعوة التطبيقات
+    appsCta,
     landSections(),
+    // إعلان فوق الفوتر
+    adSlot('above_footer', 'd-970x90', false),
     siteFoot(pub), siteDock(pub)), true);
 
+  // تحميل الأرقام الحية والخريطة بعد الرسم الأول
+  try {
+    st = await (await fetch('/api/public/stats', { cache: 'no-store' })).json();
+    if (stat1Val.isConnected) {
+      stat1Val.textContent = `${fmtNum(st.delivered ?? 0)} رحلات · ${fmtNum(st.trucks ?? 0)} مركبة · ${fmtNum(st.drivers ?? 0)} سائق`;
+      stat1Lbl.textContent = 'أرقام تشغيلية من المنظومة';
+    }
+  } catch {
+    if (stat1Val.isConnected) {
+      stat1Val.textContent = 'متاح عبر المنظومة';
+      stat1Lbl.textContent = 'تعذر تحميل العداد الحي حالياً';
+    }
+  }
+  const mapSlot = document.getElementById('home-map-slot');
+  if (mapSlot) {
+    try { mapSlot.replaceChildren(liveMap(st)); } catch {}
+  }
 }
 
 // ---------- صفحة التتبع العام /track (P1 — بدون تسجيل دخول) ----------

@@ -138,9 +138,9 @@ function check(o) {
 // ===== 2026-12-17 (قرار محمد عبر main): العربية ما تشتغلش قبل رخصة العربية والتأمين وصورة وش السواق =====
 // البوابة بتشتغل لما docs_gate_enforce = true. الرسالة بتقول الناقص بالاسم مش «مرفوع» ولا «مرفوض»،
 // وكل منع بيتسجل في سجل التدقيق عشان نعرف لو حد اتحبس.
-function docsIssues(truckCode, driverCode) {
+function docsIssues(truckCode, driverCode, force) {   // force: يعرض النواقص مهما كان مفتاح البوابة (للتنبيه مش للقفل)
   const out = [];
-  try { if (!require('./docsgate').enforce()) return out; } catch (e) { return out; }
+  if (!force) { try { if (!require('./docsgate').enforce()) return out; } catch (e) { return out; } }
   const t = String(truckCode || '').trim(), d = String(driverCode || '').trim();
   if (t) {
     let kinds = [];
@@ -165,6 +165,22 @@ function docsIssues(truckCode, driverCode) {
   }
   return out;
 }
+
+// 2026-12-18 (قرار main): المستندات الناقصة تبقى مرئية مش مكتومة. البوابة مقفولة بقرار،
+// وده بيحسب النقلات اللي عليها نواقص مستندات (مش مغلقة ولا متسلمة) عشان تظهر في اللوحة وفي شاشة النقلة.
+function docsMissingTrips(opts) {
+  const lim = Math.max(1, Math.min(500, +((opts || {}).limit) || 200));
+  let rows = [];
+  try { rows = D.db.prepare("SELECT code,status,truck,driver FROM operations WHERE COALESCE(status,'') NOT IN ('ملغاة','تم التسليم','مقفلة مالياً')" + D.noTest('operations') + " ORDER BY id DESC").all(); } catch (e) { return { count: 0, rows: [] }; }
+  const out = [];
+  for (const o of rows) {
+    const miss = docsIssues(o.truck, o.driver, true);
+    if (miss.length) out.push({ code: o.code, status: o.status || '', truck: o.truck || '', driver: o.driver || '', missing: miss.map((x) => x.msg) });
+  }
+  return { count: out.length, rows: out.slice(0, lim) };
+}
+function docsMissingOf(truck, driver) { return docsIssues(truck, driver, true).map((x) => ({ field: x.field, msg: x.msg })); }
+
 function assert(o) {
   const r = check(o);
   if (!r.ok) {
@@ -276,7 +292,7 @@ function tick() {
 }
 function start() { setTimeout(tick, 25000).unref(); setInterval(tick, 60 * 1000).unref(); }
 
-module.exports = { docsIssues, check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
+module.exports = { docsMissingTrips, docsMissingOf, docsIssues, check, assert, isImported, noteImportedSkip, allowSet, autoSet, tripLastMap, graceOf, report, scan, graceScan, run, start, daysLeft, cairoToday, ALERT_DAYS, AUTO_TRIP_DAYS, GRACE_DAYS, driverIssue, truckIssues };
 
 // ===== بوابة الناقل المورد (بند ٢ — وكيل تاني، نفس اسم الملف): الطرف المورد اللي تصنيفه «عام» لازم رخصة نقل بري سارية =====
 // نفس منطق النسخة التانية بالحرف: تاريخ فاضي = مش مقفول (بيظهر في تقرير النواقص)، تاريخ عدّى = مقفول.

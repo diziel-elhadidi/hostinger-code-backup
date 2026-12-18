@@ -112,6 +112,9 @@ check "بند 500: تتبع منطقي (patches/trace-500.js) عدّى" 1 "$(nod
 
 check "بند 526: بوابة رخصة النقل البري مطبقة في الترشيح (recommend.js → licgate.carrier)" 1 "$(grep -c "LG.carrier(c.maps.par.get(spCode)" recommend.js)"
 check "بند 526: بوابة رخصة النقل البري مطبقة في مرشحي النشر والسوق المفتوح (quotes.js)" 2 "$(grep -c "LG.carrier(sp)" quotes.js)"
+check "بند 384: التنبيه مش القفل — docsMissingTrips/docsMissingOf في licgate.js" 3 "$(grep -c "docsMissingTrips\|docsMissingOf" licgate.js | head -1)" 
+check "بند 384: عدّاد اللوحة docs_missing موصول في server.js" 1 "$(grep -c "docs_missing = require('./licgate').docsMissingTrips" server.js)"
+check "بند 384: بانل اللوحة docsMissingPanel في public/app.js" 2 "$(grep -c "docsMissingPanel" public/app.js)"
 check "بند 384: اختبار على قاعدة حقيقية (test/driver-record.test.cjs) عدّى" 1 "$(node test/driver-record.test.cjs > /dev/null 2>&1 && echo 1 || echo 0)"
 check "بند 526: اختبار على قاعدة حقيقية (test/carrier-docs.test.cjs) عدّى" 1 "$(node test/carrier-docs.test.cjs > /dev/null 2>&1 && echo 1 || echo 0)"
 
