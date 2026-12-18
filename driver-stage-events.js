@@ -488,7 +488,7 @@ async function route(ctx) {
     // 2026-12-15 (main): التفعيل اليدوي لنقلة بعينها استثناء صريح لقرار «القديمة تفضل زي ما هي» —
     // يلزم سبب مكتوب وسطر تدقيق، لا زر عادي يُضغط بالخطأ.
     const reason = String(b.reason || '').trim();
-    if (reason.length < 10) throw bad('سبب تفعيل أو إلغاء المسار على نقلة موجودة إجباري (١٠ أحرف على الأقل) — بيتسجل في سجل التدقيق');
+    if (reason.length < 10) throw bad('سبب تفعيل أو إلغاء المسار على نقلة موجودة إجباري (١٠ أحرف على الأقل) — يُسجَّل في سجل التدقيق');
     const o = D.db.prepare('SELECT code, status, stage_events_on FROM operations WHERE code=?').get(code); if (!o) throw nf('الرحلة غير موجودة');
     if (['مقفلة مالياً', 'ملغاة'].indexOf(String(o.status || '')) >= 0) throw bad('النقلة ' + String(o.status || '') + ' — لا يوجد تغيير مسار عليها');
     const on = b.on === false || b.on === 0 || b.on === '0' ? 0 : 1;

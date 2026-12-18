@@ -68,7 +68,7 @@ function log(b, by) {
   const iv = intervals();
   if (!(kind in iv)) throw bad('نوع صيانة غير معروف: ' + kind + ' — المتاح: ' + Object.keys(iv).join(' · '));
   const atKm = (b.at_km == null || b.at_km === '') ? odoOf(truck) : +b.at_km;
-  if (!(atKm > 0)) throw bad('اكتب عدّاد العربية وقت الصيانة (كم) — مفيش قراءة عدّاد مسجلة على نقلاتها');
+  if (!(atKm > 0)) throw bad('اكتب عدّاد الشاحنة وقت الصيانة (كم) — لا توجد قراءة عدّاد مسجلة على نقلاتها');
   const last = lastOf(truck, kind);
   if (last && last.at_km != null && atKm < +last.at_km) throw bad(`العداد (${atKm}) أقل من آخر صيانة مسجلة (${last.at_km}) — راجع القراءة`);
   const interval = +iv[kind], next = Math.round((atKm + interval) * 10) / 10;

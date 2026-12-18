@@ -68,7 +68,7 @@ function ownerGate(u, did, ua, ip, code, isAgent, hints) {   // null = مسمو�
     if (row.status === 'approved') { D.db.prepare('UPDATE registered_devices SET last_seen=?, ua=?, ip=?, is_agent=CASE WHEN ?=1 THEN 1 ELSE COALESCE(is_agent,0) END, label=CASE WHEN ?=1 THEN ? ELSE label END WHERE user_id=? AND did=?').run(t, String(ua || '').slice(0, 300), String(ip || '').slice(0, 45), isAgent ? 1 : 0, isAgent ? 1 : 0, AGENT_LABEL, u.id, did); return null; }
     if (row.status === 'pending') { D.db.prepare('UPDATE registered_devices SET attempts=attempts+1, last_seen=?, ip=? WHERE user_id=? AND did=?').run(t, String(ip || '').slice(0, 45), u.id, did);
       if (verifyDeviceCode(u.id, did, code)) { D.audit(u.username, 'owner_device_first_confirmed', 'users', u.username); return null; }   // بند 348: الكود الصح بيعتمد الجهاز
-      return { action: 'login_owner_device_pending', need_device_code: !!(row.dev_code && row.dev_code_exp > t), msg: 'الجهاز ده لسه مستني موافقتك. افتح «أجهزتي» من جهازك المسجل ووافق عليه الأول.' }; }
+      return { action: 'login_owner_device_pending', need_device_code: !!(row.dev_code && row.dev_code_exp > t), msg: 'هذا الجهاز لا يزال بانتظار موافقتك. افتح «أجهزتي» من جهازك المسجل ووافق عليه أولاً.' }; }
     return { action: 'login_owner_device_revoked', msg: 'أُلغي تسجيل هذا الجهاز. ادخل من جهاز مسجَّل ووافق عليه من جديد من «أجهزتي».' };
   }
   expireStale(u.id);

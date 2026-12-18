@@ -1385,8 +1385,8 @@ async function route(ctx) {
         {   // 2026-12-06 (تليجرام 67220358 — بند 8): النقل الدولي بيطلب الدولة والمنفذ الجمركي
           const isIntl = /دولي|دولى|international/i.test(String(b.trip_type || b.truck_type || ''));
           if (isIntl) {
-            if (!String(b.country || '').trim()) throw bad('النقل الدولي لازم تكتب الدولة.');
-            if (!String(b.customs_port || '').trim()) throw bad('النقل الدولي لازم تكتب المنفذ الجمركي.');
+            if (!String(b.country || '').trim()) throw bad('النقل الدولي يتطلب كتابة الدولة.');
+            if (!String(b.customs_port || '').trim()) throw bad('النقل الدولي يتطلب كتابة المنفذ الجمركي.');
           }
         }
         {   // 2026-12-06 (تليجرام 67290944 + 67266404 — مرحلة 1): العنوان المكتوب + نقطة على الخريطة للتحميل والتسليم، ووصف العربية — إجباريين
@@ -1417,7 +1417,7 @@ async function route(ctx) {
             const d = String(b.pickup_date || '').trim(), t = String(b.pickup_time || '').trim();
             if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^\d{2}:\d{2}$/.test(t)) throw bad('اختار تاريخ ووقت التحميل — إجباريين في «ميعاد محدد».');
             b.pickup_at = d + 'T' + t + ':00'; b.pickup_mode = 'حجز ميعاد';
-            { const cairoToday = require('./dzday').today(); if (d < cairoToday) throw bad('ميعاد التحميل في الماضي — اختار تاريخ النهاردة أو بعده.'); }   // 2026-12-08 (عيب D-I): ميعاد في الماضي كان بيتقبل ويتحفظ
+            { const cairoToday = require('./dzday').today(); if (d < cairoToday) throw bad('ميعاد التحميل في الماضي — اختر تاريخ اليوم أو ما بعده.'); }   // 2026-12-08 (عيب D-I): ميعاد في الماضي كان بيتقبل ويتحفظ
           } else { b.pickup_mode = 'حجز الآن'; b.pickup_at = D.now(); }
           // 2026-12-14 (قرار محمد): نافذة تحميل بالساعة + مرجع العميل + آخر ميعاد تسليم + مُخطر إضافي
           { const _f = String(b.pickup_from || '').trim(), _t = String(b.pickup_to || '').trim();
@@ -1955,7 +1955,7 @@ async function route(ctx) {
         if (kind === 'supplier' && !x.perms.fleet) throw forbid('حسابك لا يملك صلاحية إدارة الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.');
         const r = D.db.prepare('SELECT * FROM driver_links WHERE id=?').get(+p[2]); if (!r) throw nf('الطلب غير موجود');
         const t = c.maps.trk.get(r.truck); if (!LK_MINE(c, party, kind)(t)) throw nf('الطلب غير موجود');
-        if (r.status !== 'pending') throw bad('الطلب اتقرر فيه بالفعل');
+        if (r.status !== 'pending') throw bad('تم البتّ في الطلب بالفعل');
         const NT = require('./notify'); const now = D.now();
         if (p[3] === 'approve') {
           if (D.db.prepare("SELECT 1 FROM driver_links WHERE driver=? AND status='active' AND id<>?").get(r.driver, r.id)) throw bad('السائق مربوط بشاحنة أخرى الآن. يجب فكه أولًا.');

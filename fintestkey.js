@@ -50,7 +50,7 @@ function deactivate(user) {
 function requireActive(forbid) {
   if (!ON()) return;
   const s = status();
-  if (!s.active) throw forbid('التقارير المالية مقفولة على بيئة التيست — فعّل المفتاح من شاشة الإعدادات (ساعة واحدة) وبعدين جرّب تاني.');
+  if (!s.active) throw forbid('التقارير المالية مقفولة على بيئة التيست — فعّل المفتاح من شاشة الإعدادات (ساعة واحدة) ثم حاول مرة أخرى.');
 }
 
 async function route({ res, method, p, u, send, forbid }) {

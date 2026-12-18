@@ -40,7 +40,7 @@
     const q = h('input', { class: 'dlg-in', placeholder: 'بحث باسم السواق أو الموبايل' }), flt = h('select', { class: 'dlg-in' }, [['', 'الكل'], ['missing', 'فيه مستند ناقص'], ['pending', 'مستني مراجعة'], ['expiring', 'منتهي أو قرب ينتهي']].map(([v, t]) => h('option', { value: v }, t)));
     const body = h('div', { class: 'tbl-wrap' });
     const cell = (d, it) => {
-      if (!it.doc) return h('td', {}, h('span', { class: 'muted' }, 'لسه'));
+      if (!it.doc) return h('td', {}, h('span', { class: 'muted' }, 'لم يتم بعد'));
       const x = it.doc; const ST1 = ST[x.state] || ST.none;
       return h('td', { style: 'background:' + (x.state === 'expired' ? '#F8D7DA' : x.state === 'soon' ? '#FFE699' : '') }, h('a', { href: '#', onclick: (ev) => { ev.preventDefault(); open(d, x); } }, x.review || 'مستني مراجعة'), h('div', { class: 'muted' }, ST1[0] + (x.expiry ? ' • ' + x.expiry : '')));
     };

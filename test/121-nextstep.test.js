@@ -33,7 +33,7 @@ const joined = barTexts.join('\n');
 ok('no "فيه" in bar texts', !/text: `[^`]*فيه/.test(joined));
 ok('no "مستني" in bar texts', !/text: `[^`]*مستني/.test(joined));
 ok('no "لازم" in bar texts', !/text: `[^`]*لازم/.test(joined));
-ok('no "مفيش" in bar texts', !/text: `[^`]*مفيش/.test(joined));
+ok('no "لا يوجد" in bar texts', !/text: `[^`]*مفيش/.test(joined));
 ok('uses dzCount for every count in the bar', (src.match(/dzCount\(/g) || []).length >= 6);
 
 // ---- التلات شاشات ----

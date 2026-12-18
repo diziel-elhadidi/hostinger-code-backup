@@ -101,7 +101,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const rate = Number(body && body.rate_to_egp);
     const note = body && body.note ? String(body.note).slice(0, 300) : null;
     if (!cur) throw bad('العملة مطلوبة');
-    if (EGP_SET.map((x) => x.toUpperCase()).includes(cur)) throw bad('الجنيه دائمًا ١ ومش بيتسجل في fx_rates');
+    if (EGP_SET.map((x) => x.toUpperCase()).includes(cur)) throw bad('الجنيه دائماً ١ ولا يُسجَّل في fx_rates');
     if (!rateDate) throw bad('تاريخ السعر مطلوب بصيغة YYYY-MM-DD');
     if (!Number.isFinite(rate) || rate <= 0) throw bad('السعر لازم يكون رقم أكبر من صفر');
     const dup = D.db.prepare('SELECT id FROM fx_rates WHERE currency = ? AND rate_date = ?').get(cur, rateDate);

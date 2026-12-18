@@ -114,7 +114,7 @@ async function route({ req, res, url, p, method, send, readBody, bad, forbid, nf
   if (p[0] !== 'requests') return false;
 
   const staff = !!(u && ['portal', 'driver', 'applicant', 'agent'].indexOf(String(u.role)) < 0);
-  if (!staff) throw forbid('للموظفين بس');
+  if (!staff) throw forbid('للموظفين فقط');
 
   /* ---- قائمة + عدادات ---- */
   if (p.length === 1 && method === 'GET') {

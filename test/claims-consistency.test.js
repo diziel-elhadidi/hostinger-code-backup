@@ -31,7 +31,7 @@ for (const [k, v] of Object.entries(places)) ok(!!v, 'لقيت موضع: ' + k);
 const has = Object.entries(places).filter(([, v]) => v.indexOf(CLAIM) >= 0).map(([k]) => k);
 ok(has.length === 0 || has.length === Object.keys(places).length,
   'الادعاء موجود في كل المواضع أو في ولا واحد — مش نص-نص',
-  'موجود في: ' + (has.join(' · ') || 'مفيش') + ' من ' + Object.keys(places).length);
+  'موجود في: ' + (has.join(' · ') || 'لا يوجد') + ' من ' + Object.keys(places).length);
 
 console.log(fails ? '\nFAILED claims — ' + fails + '/' + checks : '\nOK claims — ' + checks + '/' + checks + ' فحص: «بسعر واضح» رجعت في عنوان الموقع، والادعاء متسق في المواضع التلاتة');
 process.exit(fails ? 1 : 0);
