@@ -4,11 +4,11 @@ const fs = require('fs'), path = require('path');
 const M = require('../meta');
 const fail = [];
 const ok = (n, c, x) => { if (!c) fail.push(n + (x !== undefined ? ' :: ' + x : '')); };
-const want = ['متاحة', 'في صيانة', 'خارج الخدمة'];
+const want = ['متاحة', 'في عملية', 'في صيانة', 'خارج الخدمة'];   // 2026-12-18 (قرار main): أربع قيم صح — «في عملية» مستخدمة في places.js:132
 const have = (M.DEFAULT_LISTS && M.DEFAULT_LISTS.truck_status) || [];
 
-ok('١ قايمة truck_status موجودة', Array.isArray(have) && have.length === 3, JSON.stringify(have));
-ok('٢ القيم هي التلاتة اللي الكود بيفرّق عليها', want.every(v => have.includes(v)), JSON.stringify(have));
+ok('١ قايمة truck_status موجودة', Array.isArray(have) && have.length === 4, JSON.stringify(have));
+ok('٢ القيم هي الأربعة اللي الكود بيفرّق عليها', want.every(v => have.includes(v)), JSON.stringify(have));
 ok('٣ مفيش قيمة زيادة مخترعة', have.length === want.length, JSON.stringify(have));
 
 const meta = fs.readFileSync(path.join(__dirname, '..', 'meta.js'), 'utf8');

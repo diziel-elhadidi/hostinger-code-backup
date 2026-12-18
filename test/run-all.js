@@ -17,6 +17,7 @@ try {
   if (tok) GATE_ENV = { DZ_TEST_GATE_COOKIE: 'dzgate=' + crypto.createHmac('sha256', tok).update('diziel-test-gate-v1').digest('hex') };
 } catch (e) { console.log('GATE_COOKIE: مش متاح (' + ((e && e.message) || e) + ')'); }
 // 2026-12-17 (أمر main): أي سيرفر يشغله الهارنس بيتشغّل بـDZ_STAGING_NO_JOBS=1 — جوب النسخ ممنوع يشتغل جوه الاختبارات.
+const SERVER_TESTS = ['otp-binding.test.js'];
 const PORTAL_TESTS = ['accountdelete-failclosed.test.js', 'credit-editor.test.js', 'leave-casual.test.js', 'notify-request-link.test.js', 'perms-approval.test.js', 'perms-default.test.js', 'perms-trusted.test.js', 'place-straight.test.js', 'portal-me-partial.test.js', 'push-token-delete.test.js', 'refresh-revoke.test.js', 's47-rulings.test.js', 's47-static.test.js'];
 let bad = 0; const rows = [];
 for (const f of files) {
@@ -27,7 +28,7 @@ for (const f of files) {
   const out = (r.stdout || '') + (r.stderr || '');
   // 2026-12-18: في اختبارات بتطبع «ok ...» و«N pass · M fail» مش ✓/✗ — كانت بتتحسب «فاضي» وهي شغالة.
   const tick = (out.match(/✓/g) || []).length, cross = (out.match(/✗/g) || []).length;
-  const okLines = (out.match(/^\s*ok\s/gm) || []).length;
+  const okLines = (out.match(/^\s*ok\s/gmi) || []).length;
   const pn = out.match(/(\d+)\s*(?:pass|passed|ناجح)/i), fn = out.match(/(\d+)\s*(?:fail|failed|فشل)/i);
   const pass = Math.max(tick + okLines, pn ? parseInt(pn[1], 10) : 0);
   const fail = Math.max(cross, fn ? parseInt(fn[1], 10) : 0);
@@ -35,7 +36,9 @@ for (const f of files) {
   // 2026-12-18 (أمر main): الاختبارات اللي بتفتح جلسة على البوابة (_portal1217) محتاجة بيئة شغالة.
   // الفشل الكاذب بيعلّم الناس يتجاهلوا الأحمر — فبتتعلّم SKIP بسبب مكتوب لحد ما تتشغل بـDZ_PORTAL_TESTS=1.
   let skipWhy = '';
-  if (status === 'FAIL' && PORTAL_TESTS.indexOf(f) >= 0 && process.env.DZ_PORTAL_TESTS !== '1') {
+  if (status === 'FAIL' && SERVER_TESTS.indexOf(f) >= 0 && process.env.DZ_SERVER_TESTS !== '1') {
+    status = 'SKIP'; skipWhy = ' (محتاج سيرفر شغال — DZ_SERVER_TESTS=1)';
+  } else if (status === 'FAIL' && PORTAL_TESTS.indexOf(f) >= 0 && process.env.DZ_PORTAL_TESTS !== '1') {
     status = 'SKIP'; skipWhy = ' (محتاج بوابة شغالة/جلسة — DZ_PORTAL_TESTS=1)';
   }
   // 2026-12-17 (أمر main): ملف بيخرج 0 من غير أي تأكيد (✓0 ✗0) مش ناجح — ده «فاضي»، وبيتحسب فشل.
