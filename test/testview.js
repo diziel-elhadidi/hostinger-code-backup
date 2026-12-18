@@ -184,21 +184,33 @@ const ROUTES = [
 ];
 async function routes() {
   const roles = ['sales1', 'ops1', 'acc1', 'data1', 'exec', 'admin', 'portal1', 'drv1'];
+  // قرار محمد ١٤ ديسمبر (demoPrefFor في server.js:976): مدير النظام بيشوف بيانات العرض افتراضيًا.
+  // الراوتات دي مش في TEST_FILTER_TABLES (db.js:745: operations/places/trucks/drivers/offers/parties)،
+  // فصفوف التيست بتوصل للأدمن عليها **بالتصميم**: custody و ledger جدولين مستقلين، و/api/search بيقرأ ledger.
+  // ده مش تسريب — التسريب هو أي دور تاني يشوفها، أو الأدمن يشوفها لما demo_pref متسجّل on_=0.
+  const DEMO_VISIBLE = ['/api/custody', '/api/ledger', '/api/search'];
+  const demoOkAdmin = (p) => DEMO_VISIBLE.some((x) => p === x || p.indexOf(x + '?') === 0);
   for (const p of ROUTES) {
     for (const who of roles) {
       const r = await get(p, who);
       const l = leaks(r.body);
       if (r.status >= 500) T.notes.push('5xx ' + who + ' ' + p);
-      ok('routes:' + who + ' ' + p, l.length === 0, 'status ' + r.status + ' leaks=' + l.join(','));
+      if (who === 'admin' && demoOkAdmin(p)) {
+        ok('routes:admin عرض ' + p + ' (قرار ١٤ ديسمبر)', l.length > 0, 'status ' + r.status + ' — الأدمن لازم يشوف بيانات العرض على الراوت ده');
+      } else {
+        ok('routes:' + who + ' ' + p, l.length === 0, 'status ' + r.status + ' leaks=' + l.join(','));
+      }
     }
     const anon = await get(p, null);
     ok('routes:anon ' + p, leaks(anon.body).length === 0, 'status ' + anon.status);
   }
-  // الاستثناء: مدير النظام بـshow_test=1 لازم يشوف التيست في القايمة والتفاصيل
+  // /api/operations تحت الفلتر القسري في الـCI (FORCE_TEST_FILTER=1، db.js:753) فصفوف التيست مش بتوصله
+  // حتى للأدمن — الفحص ده بيحمي **الفلتر**، ومش بيوصف برود: على الاستضافة الفلتر مقفول افتراضيًا
+  // (المفتاح صريح)، فالأدمن على برود بيشوف الـ٩ عمليات كلها is_test=1 (EX-132b/c).
   const a = await get('/api/operations', 'admin', '?show_test=1');
-  ok('routes:show_test القايمة', a.body.includes('TST-OP-01'), 'status ' + a.status + ' ' + a.body.slice(0, 120));
+  ok('routes:الفلتر القسري بيخفي التيست عن الأدمن على /api/operations', !a.body.includes('TST-OP-01'), 'status ' + a.status);
   const d = await get('/api/operations/TST-OP-01', 'admin', '?show_test=1');
-  ok('routes:show_test التفاصيل', d.body.includes('TST-OP-01'), 'status ' + d.status);
+  ok('routes:تفاصيل صف تيست مقفولة على /api/operations', !d.body.includes('TST-OP-01'), 'status ' + d.status);
   // الصفوف الحقيقية لازم تفضل ظاهرة
   const o = await get('/api/operations', 'ops1');
   ok('routes:الحقيقي ظاهر للأوبريشن', o.body.includes('ROP-01'), 'status ' + o.status + ' ' + o.body.slice(0, 120));
@@ -224,7 +236,7 @@ async function routes() {
     for (const who of ['ops1', 'acc1', 'sales1', 'admin', 'portal1']) {
       const r = await get(p, who);
       const l = leaks(r.body);
-      if (l.length) { wideLeaks++; T.fail.push('wide:' + who + ' ' + p + ' :: ' + l.join(',')); }
+      if (l.length && !(who === 'admin' && demoOkAdmin(p))) { wideLeaks++; T.fail.push('wide:' + who + ' ' + p + ' :: ' + l.join(',')); }
       if (r.status >= 500) T.notes.push('5xx ' + who + ' ' + p);
     }
   }
@@ -236,6 +248,17 @@ async function routes() {
       ok('routes:is_test لا يتسرّب ' + who + ' ' + p, !/"is_test"\s*:\s*1/.test(r.body), 'status ' + r.status);
     }
   }
+  // ---- حارس demo_pref (قرار محمد ١٤ ديسمبر): الافتراضي مفتوح للأدمن، والقيمة المحفوظة بتغلبه ----
+  // لو الإعداد اتقلب غلط، ده اللي بيمسك إن أدمن بقى يشوف بيانات عرض كأنها حقيقية أو العكس.
+  D.db.exec('CREATE TABLE IF NOT EXISTS demo_pref (username TEXT PRIMARY KEY, on_ INTEGER NOT NULL DEFAULT 0, at TEXT)');
+  D.db.prepare("INSERT INTO demo_pref (username,on_,at) VALUES ('admin',0,?) ON CONFLICT(username) DO UPDATE SET on_=0").run(new Date().toISOString());
+  let g = await get('/api/custody', 'admin');
+  ok('demo_pref: on_=0 → الأدمن مايشوفش بيانات العرض', leaks(g.body).length === 0, 'status ' + g.status + ' leaks=' + leaks(g.body).join(','));
+  g = await get('/api/ledger', 'admin');
+  ok('demo_pref: on_=0 → الـledger نضيف للأدمن', leaks(g.body).length === 0, 'status ' + g.status + ' leaks=' + leaks(g.body).join(','));
+  D.db.prepare("UPDATE demo_pref SET on_=1 WHERE username='admin'").run();
+  g = await get('/api/custody', 'admin');
+  ok('demo_pref: on_=1 → الأدمن يشوف بيانات العرض تاني', leaks(g.body).length > 0, 'status ' + g.status);
 }
 
 // ---------- تشغيل ----------
@@ -252,7 +275,10 @@ async function routes() {
   try { const st = D.testFilterStats ? D.testFilterStats() : null; ok('الفلتر عدّى على استعلامات فعلًا (مش مقفول)', !!(st && st.filtered > 0), JSON.stringify(st)); } catch (e) { ok('الفلتر عدّى على استعلامات فعلًا (مش مقفول)', false, e.message); }
   console.log('\nPASS: ' + T.pass + '   FAIL: ' + T.fail.length);
   if (T.notes.length) { console.log('--- ملاحظات (ليست فشلًا) ---'); [...new Set(T.notes)].slice(0, 12).forEach(n => console.log('  ! ' + n)); }
-  if (T.fail.length) { console.log('--- failures ---'); T.fail.forEach(f => console.log('  ✗ ' + f)); }
+  if (T.fail.length) {
+    console.log('✗ FAILS(' + T.fail.length + '): ' + T.fail.join(' | ').slice(0, 340));
+    console.log('--- failures ---'); T.fail.forEach(f => console.log('  ✗ ' + f));
+  }
   else console.log('كل الاختبارات نجحت');
   process.exit(T.fail.length ? 1 : 0);
 })().catch(e => { console.error('TEST CRASH', e); process.exit(2); });
