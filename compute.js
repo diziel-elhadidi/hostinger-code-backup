@@ -41,12 +41,16 @@ const dayUp = (n) => n <= 0 ? 0 : Math.ceil(n - 1e-9);
 //  • مفيش تحويل عملة خالص: العطلة بعملة مكانها حتى لو مختلفة عن عملة حساب الطرف، ومفيش «ناقص» بسبب اختلاف عملة
 const parseProf = (v) => { if (!v) return null; try { const p = typeof v === 'string' ? JSON.parse(v) : v; return p && typeof p === 'object' ? p : null; } catch { return null; } };
 let PLACE_PROF = new Map();
+// قرار المالك 54765421 (3 ديسمبر 2026): أي زيادة في وقت التحميل/التعتيق فوق 10% من الوقت المجاني
+// تروح «مراجعة أوبريشن» تلقائيًا. القفل على الفاتورة بس — النقلة نفسها ما تتقفلش.
+const DET_REVIEW_PCT = 0.10;
 function detHoursCalc(x, ctx) { const S = (ctx && ctx.S) || D.getSettings(), par = ctx && ctx.par, trk = ctx && ctx.trk, places = (ctx && ctx.places) || PLACE_PROF;
   const on = detOn(x), miss = [], tk = trk ? trk.get(x.truck) : null, auto = tk ? M.detKindOf(tk.type) : null, kind = M.DET_KINDS.includes(x.det_kind) ? x.det_kind : auto;
   if (!kind) miss.push(tk ? `نوع الشاحنة (${tk.type || 'فاضي'}) مش جامبو ولا تريلا` : 'نوع العربية ناقص');
   const local = Object.assign(M.detHourly(S), { currency: BASE, intl: false, src: 'المحلي الافتراضي' });
   const sites = []; for (const [k, l, h, pl] of [['load', 'التحميل', x.det_load_hours, x.from_place_id], ['unload', 'التعتيق', x.det_unload_hours, x.to_place_id]]) { if (!on.includes(l) || !(N(h) > 0)) continue;
-    const pp = pl ? places.get(pl) : null; const prof = pp ? Object.assign(M.detHourly({ det_hourly: pp }), { currency: pp.currency || BASE, intl: !!pp.intl, terms: pp.terms || '', src: 'مكان ' + pl }) : local; sites.push({ site: k, label: l, hours: N(h), place: pl || null, prof }); }
+    const pp = pl ? places.get(pl) : null; const prof = pp ? Object.assign(M.detHourly({ det_hourly: pp }), { currency: pp.currency || BASE, intl: !!pp.intl, terms: pp.terms || '', src: 'مكان ' + pl }) : local; const _fh = N(prof.free_hours), _ov = _fh > 0 ? (N(h) - _fh) / _fh : null;   // prof = بروفايل المكان أو المحلي
+    sites.push({ site: k, label: l, hours: N(h), free_hours: _fh || null, over_pct: _ov, over_review: _ov != null && _ov > DET_REVIEW_PCT, place: pl || null, prof }); }
   // عملة العطلة = عملة مكان العطلة نفسه (قرار المالك 55275840): بتتحسب وتتعرض بعملة المكان، من غير أي تحويل ومن غير أي مقارنة بعملة حساب المورد أو العميل
   // بروفايل العميل بيحدد مبلغه هو بس، مش العملة. لو مكانين بعملتين: كل مكان بند مستقل بعملته (groups)، ومفيش رفض بسبب اختلاف العملة
   const pty = par ? par.get(x.client) : null, ov = pty ? parseProf(pty.det_profile_c) : null, cProf = ov ? Object.assign(M.detHourly({ det_hourly: ov }), { currency: ov.currency || BASE, src: 'بروفايل العميل' }) : null;   // بروفايل العميل بيحدد المبلغ بس وبعملته هو — ما ينفعش يتطبق على مكان بعملة تانية
@@ -59,7 +63,8 @@ function detHoursCalc(x, ctx) { const S = (ctx && ctx.S) || D.getSettings(), par
     const cur = t.prof.currency || BASE; gs.set(cur, (gs.get(cur) || 0) + a.amount); gc.set(cur, (gc.get(cur) || 0) + cRaw); }
   const grp = (m) => [...m.entries()].map(([cur, amt]) => ({ cur, amt: round2(amt) }));
   const groups = grp(gs), c_groups = grp(gc), one = groups.length === 1 ? groups[0] : null, oneC = c_groups.length === 1 ? c_groups[0] : null;
-  return { kind, kindSrc: M.DET_KINDS.includes(x.det_kind) ? 'يدوي' : 'الشاحنة', missing: [], sites, groups, c_groups, mixed: groups.length > 1, amount: one ? one.amt : null, nights, s_cur: one ? one.cur : null, c_amount: oneC ? oneC.amt : null, c_cur: oneC ? oneC.cur : null, c_src: cpUsed ? 'بروفايل العميل' : 'معادلة النقلة', markup: mk }; }
+  const _overSites = sites.filter((t) => t.over_review);
+  return { kind, kindSrc: M.DET_KINDS.includes(x.det_kind) ? 'يدوي' : 'الشاحنة', review_required: _overSites.length > 0, review_sites: _overSites.map((t) => ({ site: t.label, hours: t.hours, free_hours: t.free_hours, over_pct: round2(t.over_pct * 100) })), missing: [], sites, groups, c_groups, mixed: groups.length > 1, amount: one ? one.amt : null, nights, s_cur: one ? one.cur : null, c_amount: oneC ? oneC.amt : null, c_cur: oneC ? oneC.cur : null, c_src: cpUsed ? 'بروفايل العميل' : 'معادلة النقلة', markup: mk }; }
 // للتوافق: نفس الدالة القديمة بترجع المبلغ أو null
 function detHours(x, load, unload, S) { const r = detHoursCalc(Object.assign({}, x, { det_load_hours: load, det_unload_hours: unload }), { S }); return r.missing.length ? null : { amount: r.amount, nights: r.nights }; }
 const detHoursRec = (o) => N(o.det_load_hours) > 0 || N(o.det_unload_hours) > 0;
@@ -116,7 +121,6 @@ function computeAll() {
   // الرقم القومي المؤقت: علم واضح لكل صف عشان الشاشات والمستندات تفرّقه عن الحقيقي
   try { const NG = require('./nidguard'); for (const _e of ['drivers', 'persons', 'employees']) for (const r of (R[_e] || [])) r.nid_placeholder = NG.isPh(r) ? 1 : 0; } catch (e) { console.error('compute nid flag: ' + (e && e.message)); }
   for (const _e of ['drivers', 'trucks', 'operations', 'offers', 'leads']) if (Array.isArray(R[_e])) R[_e] = R[_e].filter((r) => !r.is_archived);
-  try { require('./docflag').decorate(R.operations); } catch (e) { console.error('docflag decorate: ' + (e && e.message)); }   // 2026-12-16: فلاج «مستند ناقص» على النقلة
 
   // ---- ledger ----
   for (const r of R.ledger) {
@@ -164,7 +168,7 @@ function computeAll() {
       t.docs_missing = _st && _st.status_code === 'no_doc' ? 'رخصة العربية' : _st && _st.missing_fields.length ? _st.missing_fields.map((f) => f.ar).join('، ') : ''; }
     t.body_std = (CG.codeOfBody(t.body_type) || CG.codeOfBody(t.type) || (tl ? CG.codeOfBody(tl.type) : '')) ? 'معياري' : 'غير معياري';   // h53b: تنبيه إن نوع الجسم حر مش معياري
     // المورد هو المسؤول عن إجمالي حساب الشاحنة. المالك بيان اختياري، والنظام لا يسجّل نسب ملكية
-    t.own_check = blank(t.supplier) ? 'ناقص المورد' : !sp || (!blank(t.owner1) && !o1) || (!blank(t.owner2) && !o2) ? 'كود غير موجود' : !blank(t.owner1) && t.owner1 === t.owner2 ? 'المالكان متطابقان' : sp.type !== 'مورد' ? 'الكود ليس مورداً' : 'سليم';
+    t.own_check = blank(t.supplier) ? 'ناقص المورد' : !sp || (!blank(t.owner1) && !o1) || (!blank(t.owner2) && !o2) ? 'كود غير موجود' : !blank(t.owner1) && t.owner1 === t.owner2 ? 'المالكان متطابقان' : (sp.type !== 'مورد' && !(sp.type === 'مالك فرد' && sp.agent)) ? 'الكود ليس مورداً' : 'سليم';   // بند 36: المالك المسجّل عبر وكيل بيقف في خانة المورد — حركاته تمر عبر وكيله
     { const dm = (x) => x && [x.len_m, x.width_m, x.height_m].some(v => !blank(v)) ? [x.len_m, x.width_m, x.height_m].map(v => blank(v) ? '؟' : String(+v)).join(' × ') + ' م' : ''; t.dims = dm(tl) || dm(t); }   // أبعاد المقطورة المربوطة لو متسجلة، وإلا أبعاد الشاحنة نفسها
   }
   // ---- drivers ----
@@ -241,6 +245,8 @@ function computeAll() {
     o.det_nights = hRec && dh ? dh.nights : null; o.det_missing = hRec && !hSnap && hc.missing.length ? hc.missing.join(' • ') : null; o._det_kind_missing = !!o.det_missing; o._det_conflict = hRec && (N(o.det_load_days) > 0 || N(o.det_unload_days) > 0);
     const dRec = hRec || N(o.det_load_days) > 0 || N(o.det_unload_days) > 0; const dd = detDays(o, o.det_load_days, o.det_unload_days), ds = detDays(o, o.det_load_days, o.det_unload_days, 's');
     o.det_days = dRec ? dd.total : null; o.det_days_s = dRec ? ds.total : null; o.det_terms_s = detTerms(o, 's'); o.det_status = dRec ? (o.det_review || M.DET_OK) : ''; o._det_on = dRec && o.det_status === M.DET_OK; o._det_wait = dRec && o.det_status === M.DET_WAIT; o.det_terms = detTerms(o);
+    o._det_over_review = !!(hRec && !hSnap && hc && hc.review_required); o.det_over_pct = o._det_over_review ? (hc.review_sites[0] || {}).over_pct : null;
+    if (o._det_over_review && o.det_status === M.DET_OK) { o.det_status = M.DET_WAIT; o._det_on = false; o._det_wait = true; }   // بند 463: مفيش اعتماد تلقائي لزيادة فوق 10%
     if (o._det_kind_missing) { o.det_status = M.DET_WAIT; o._det_on = false; o._det_wait = true; }   // بيانات ناقصة: ما تدخلش الحساب، وتستنى الاعتماد بعد ما تتكمّل
     if (hRec && hSnap) { const cd = o.det_client || ''; o._det_client_wait = cd !== M.DETC_OK && cd !== M.DETC_NO; if (cd === M.DETC_OK) { o.det_status = M.DET_OK; o._det_on = true; } else { o.det_status = cd === M.DETC_NO ? M.DET_CNO : M.DET_CWAIT; o._det_on = false; } }   // استرشادية: لازم موافقة العميل
     o._det_hours_hit = !!(hRec && hSnap && dgS.some(g => g.amt > 0));   // للتقييم: العربية اتعطلت فعلاً (اعتماد التشغيل) بغض النظر عن قرار العميل
@@ -293,17 +299,17 @@ function computeAll() {
     o.approval = o.approval || 'معتمد'; o._due = o.approval === 'معتمد' && o.status !== 'ملغاة';      // لا مستحقات على عملية معلّقة أو ملغاة
     o._fin = FIN_OP.has(o.status);
     // ---- استحقاق المورد: لا يصبح مستحقاً للصرف إلا بعد التسليم + إثبات التسليم + اعتماد التسوية من الحسابات ----
-    o._pod = pods.get(o.code) || 0; { const _sc = String(o.trip_scope || '').trim(); o.scope = _sc || ''; if (_sc === 'دولي' || _sc === 'رفح') { o.scope_warn = !String(o.to_place_id || '').trim() ? 'النطاق «' + _sc + '» مكتوب بإيد ومش مبني على مكان وجهة — اربط النقلة بمكان الوجهة عشان النطاق يبقى محسوب.' : null; } else o.scope_warn = null; } { const _ds = drvSess.get(o.code); if (_ds) { const _mv = Number(_ds.moving_sec) || 0, _gp = Number(_ds.unknown_gap_minutes) || 0; o.drv_moving_h = +( _mv / 3600).toFixed(2); o.drv_gap_h = +(_gp / 60).toFixed(2); o.drv_eff_h = +((_mv + _gp * 60) / 3600).toFixed(2); o.drv_session_status = _ds.status; o.drv_session_started = _ds.started_at; o.drv_over12 = _mv >= 12 * 3600; } } o._load_photos = loadPhotos.get(o.code) || 0; o._bol = validBols.has(o.code) ? 1 : 0; o.bol_state = o._bol ? 'صادرة وسارية' : 'مش صادرة'; o.waybill_status = o._bol ? 'صادرة وسارية' : 'مش صادرة'; o._owner_ok = ([o._o1, o._o2].filter(Boolean).length && [o._o1, o._o2].some((c) => payOwners.has(c))) ? 1 : 0; o.owner_pay_state = o._owner_ok ? 'حساب معتمد' : 'ناقص حساب معتمد'; { const _scOk = (String(o.settle_client_ok || '') === 'موافق' && o.settle_client_at && o.settle_client_by);   // D24: موافقة الصرف مستقلة عن موافقة السيارة
+    o._pod = pods.get(o.code) || 0; { const _sc = String(o.trip_scope || '').trim(); o.scope = _sc || ''; if (_sc === 'دولي' || _sc === 'رفح') { o.scope_warn = !String(o.to_place_id || '').trim() ? 'النطاق «' + _sc + '» مكتوب بإيد ومش مبني على مكان وجهة — اربط النقلة بمكان الوجهة عشان النطاق يبقى محسوب.' : null; } else o.scope_warn = null; } { const _ds = drvSess.get(o.code); if (_ds) { const _mv = Number(_ds.moving_sec) || 0, _gp = Number(_ds.unknown_gap_minutes) || 0; o.drv_moving_h = +( _mv / 3600).toFixed(2); o.drv_gap_h = +(_gp / 60).toFixed(2); o.drv_eff_h = +((_mv + _gp * 60) / 3600).toFixed(2); o.drv_session_status = _ds.status; o.drv_session_started = _ds.started_at; o.drv_over12 = _mv >= 12 * 3600; } } o._load_photos = loadPhotos.get(o.code) || 0; o._bol = validBols.has(o.code) ? 1 : 0; o.bol_state = o._bol ? 'صادرة وسارية' : 'غير صادرة'; o.waybill_status = o._bol ? 'صادرة وسارية' : 'مش صادرة'; o._owner_ok = ([o._o1, o._o2].filter(Boolean).length && [o._o1, o._o2].some((c) => payOwners.has(c))) ? 1 : 0; o.owner_pay_state = o._owner_ok ? 'حساب معتمد' : 'ناقص حساب معتمد'; { const _scOk = (String(o.settle_client_ok || '') === 'موافق' && o.settle_client_at && o.settle_client_by);   // D24: موافقة الصرف مستقلة عن موافقة السيارة
       // EX-117 (2026-12-12): موافقة الصرف لازم تكون موافقة تسوية مسجلة — مفيش مفتاح إلغاء،
       // وموافقة «حجز العربية» (client_ok) مش بديل عنها.
       o._client_ok = _scOk ? 1 : 0; }
     { const _mt = movedAt.get(o.code) || null;
       const _moved = !!_mt || ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً'].includes(String(o.status || ''));
       o.moved_at = _mt;
-      o.cancel_fee_basis = !_moved ? 'قبل تحرك الشاحنة — مفيش رسوم إلغاء'
+      o.cancel_fee_basis = !_moved ? 'قبل تحرك الشاحنة — لا رسوم إلغاء'
         : ('بعد تحرك الشاحنة' + (_mt ? ' (' + String(_mt).slice(0, 16).replace('T', ' ') + ')' : ' (الحالة: ' + String(o.status || '') + ')'));
       const _cf = +o.cancel_fee || 0;
-      o.cancel_fee_state = !_moved ? 'غير مستحقة' : (_cf > 0 ? 'مستحقة' : 'مستحقة — القيمة لسه ما اتحددتش'); }
+      o.cancel_fee_state = !_moved ? 'غير مستحقة' : (_cf > 0 ? 'مستحقة' : 'مستحقة — لم تُحدَّد القيمة بعد'); }
     { const _km = +o.distance_km || 0, _hh = +o.trip_hours || 0; const _tt = ttOf.get(o.code) || '';
       const _hasTf = !!(S.truck_type_factor && Number.isFinite(+S.truck_type_factor[_tt]));
       const _tf = _hasTf ? +S.truck_type_factor[_tt] : 1;
@@ -467,9 +473,9 @@ function computeAll() {
       if (l.stage !== 'جديدة' && !l.contacts_count) bad(`مرحلتها (${l.stage}) ومفيش ولا تواصل متسجل: سجّله من زرار (تسجيل تواصل)، التعليق مش بيتحسب تواصل. أو رجّعها (جديدة)`);
       if (l.stage === 'جديدة' && l.days_idle > 3) bad(`جديدة ومحدش كلمها من ${l.days_idle} يوم`);
       if (l.followup_status === 'متأخرة' || /فات/.test(l.next_reminder || '')) bad('ميعاد المتابعة فات');
-      else if (l.contacts_count && !l.next_followup && !l.next_reminder) bad('مفيش ميعاد متابعة جاي: حدد ميعاد أو تذكير');
+      else if (l.contacts_count && !l.next_followup && !l.next_reminder) bad('لا يوجد موعد متابعة قادم: حدّد موعدًا أو تذكيرًا');
       if (DEAD.test(`${l.notes || ''} ${l.reason || ''}`)) bad('الملاحظات بتقول إنها مش فرصة (رقم غلط أو مش محتاجين نقل): اقفلها (مفقودة)');
-      if (['اجتماع ومعاينة', 'تم إرسال العرض', 'قيد التفاوض'].includes(l.stage) && !N(l.expected_trucks) && !N(l.expected_value)) warn('مفيش حجم متوقع (عدد شاحنات أو قيمة شهرية)');
+      if (['اجتماع ومعاينة', 'تم إرسال العرض', 'قيد التفاوض'].includes(l.stage) && !N(l.expected_trucks) && !N(l.expected_value)) warn('لا يوجد حجم متوقع (عدد شاحنات أو قيمة شهرية)');
     }
     if (l.stage === 'مفقودة' && String(l.reason || '').trim().length < 4) bad('سبب الخسارة مش واضح');
     if (l.stage === 'تم الفوز' && !offFor.has(l.client) && !offFor.has(l.code)) bad('اتحوّلت لعميل من غير عرض سعر');
@@ -561,7 +567,7 @@ function statement(code, curArg) {
   const cur = curArg && p._cur.has(curArg) ? curArg : BASE; const fig = p._cur.get(cur); const tcur = (o) => isCl ? o.c_cur : o.s_cur;   // كشف لكل عملة لوحدها
   const line = (o, pending) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return null; const val = isCl ? o.cinv : o.sinv;
     return { kind: 'trip', code: o.code, date: o.start_date, type: 'نقلة', operation: o.code, driver: o.driver_name, cargo: o.cargo, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate, trailer: o.trailer, company_permit: o.company_permit || '', contractor_permit: o.contractor_permit || '',
-      qty: isCl ? o._qc : o._qs, unit: o.unit || 'طن', unit_review: !!o.unit_review, unit_mismatch: (() => { try { const _f = D.getRow('offers', o.offer) || {}; return !!(_f.unit && o.unit && String(_f.unit) !== String(o.unit)); } catch (e) { return false; } })(), rate: N(isCl ? o.c_rate : o.s_rate), overnight: N(isCl ? o.c_overnight : o.s_overnight), detention: N(isCl ? o.c_det : o.s_det), det_days: o._det_on ? (isCl ? o.det_days : o.det_days_s) : null, road: N(isCl ? o.c_road : o.s_road), extra: isCl ? N(o._kx ? 0 : o.commission_amt) : 0, tip: 0, total: isCl ? o.client_price : o.supplier_price, vat: isCl ? o.c_vat_amt : 0,
+      qty: isCl ? o._qc : o._qs, unit: o.unit || 'طن', unit_review: !!o.unit_review, unit_mismatch: (() => { try { const _f = D.getRow('offers', o.offer) || {}; return !!(_f.unit && o.unit && String(_f.unit) !== String(o.unit)); } catch (e) { return false; } })(), rate: N(isCl ? o.c_rate : o.s_rate), overnight: N(isCl ? o.c_overnight : o.s_overnight), detention: N(isCl ? o.c_det : o.s_det), det_days: o._det_on ? (isCl ? o.det_days : o.det_days_s) : null, road: N(isCl ? o.c_road : o.s_road), extra: isCl ? N(o._kx ? 0 : o.commission_amt) : 0, total: isCl ? o.client_price : o.supplier_price, vat: isCl ? o.c_vat_amt : 0,
       custody: N(isCl ? o.c_custody : o.s_custody), office: N(isCl ? o.c_office : o.s_office), short: N(isCl ? o.c_short : o.s_short), invoice: pending ? null : val, hold: pending ? val : null, pending: !!pending, settle_status: isCl ? '' : o.settle_status, payment: null,
       due: pending ? null : addDays((isCl ? o.start_date : (o.settled_at || o.start_date)) || c.today, N(p.credit_days)), notes: o.notes || '', _id: o.id }; };
   // الإيجار الدوري: سطر لكل فاتورة إيجار (المعتمدة تدخل الرصيد، واللي بانتظار الاعتماد تظهر للمورد تحت التسوية)، وسطر للإضافات والخصومات على النقلة لو فيه
@@ -570,7 +576,7 @@ function statement(code, curArg) {
     for (const b of o._rent_all) { if (!(b._on || (!isCl && b._wait))) continue; const val = isCl ? b.c_inv : b.s_total; if (val == null) continue; const pend = !b._on; if (!pend) done = round2(done + val);
       ls.push(Object.assign({}, base, { code: b.code, bill: b.code, period: [b.from_date, b.to_date], date: b.date, type: 'فاتورة إيجار', qty: N(b.qty), rate: N(isCl ? b.c_rate : b.s_rate), extra: isCl ? N(b._c_comm) : 0, total: isCl ? b.c_total : b.s_total, vat: isCl ? b.c_vat : 0, invoice: pend ? null : val, hold: pend ? val : null, pending: pend, due: pend ? null : addDays(b.date, cr), notes: b.notes || '', _id: o.id + b.id / 1e7 })); }
     const rest = round2((isCl ? o.cinv : o.sinv) - done);
-    if (rest !== 0) ls.push(Object.assign({}, base, { code: o.code, date: o.start_date, type: 'نقلة', qty: null, rate: 0, overnight: N(isCl ? o.c_overnight : o.s_overnight), detention: N(isCl ? o.c_det : o.s_det), det_days: o._det_on ? (isCl ? o.det_days : o.det_days_s) : null, road: N(isCl ? o.c_road : o.s_road), extra: isCl ? (N(o.commission_pct) !== 0 || o._kx ? 0 : N(o.commission)) : 0, tip: 0, total: isCl ? o._xc : o._xs, vat: isCl ? o._xcv : 0,
+    if (rest !== 0) ls.push(Object.assign({}, base, { code: o.code, date: o.start_date, type: 'نقلة', qty: null, rate: 0, overnight: N(isCl ? o.c_overnight : o.s_overnight), detention: N(isCl ? o.c_det : o.s_det), det_days: o._det_on ? (isCl ? o.det_days : o.det_days_s) : null, road: N(isCl ? o.c_road : o.s_road), extra: isCl ? (N(o.commission_pct) !== 0 || o._kx ? 0 : N(o.commission)) : 0, total: isCl ? o._xc : o._xs, vat: isCl ? o._xcv : 0,
       custody: N(isCl ? o.c_custody : o.s_custody), office: N(isCl ? o.c_office : o.s_office), short: N(isCl ? o.c_short : o.s_short), invoice: rest, hold: null, pending: false, due: addDays(o.start_date || c.today, cr), notes: o.notes || '', _id: o.id }));
     return ls; };
   // العمولة اللي بعملة غير عملة النقلة: سطر لوحده في كشف عملتها
@@ -595,8 +601,7 @@ function statement(code, curArg) {
   return { party: { code: p.code, name: p.name, type: p.type, phone: p.phone, sales_name: p.sales_name, tax_class: p.tax_class || '', credit_limit: p.credit_limit, credit_days: p.credit_days, invoiced: fig.invoiced, paid: fig.paid, balance: fig.balance, overdue: fig.overdue, pending: fig.pending, credit_status: p.credit_status, open_wo_value: p.open_wo_value || 0, credit_suggest: p.credit_suggest || null, commit_pct: p.commit_pct, commit_label: p.commit_label, ops_finished: p.ops_finished },
     currency: cur, base_currency: BASE, currencies: [...p._cur.values()].filter(x => x.cur === BASE || x.cur === cur || x.invoiced || x.paid || x.pending).map(x => ({ cur: x.cur, balance: x.balance, invoiced: x.invoiced, paid: x.paid })),
     insurance: isCl ? { total: insTotal, approved: insOK, status: insOK ? 'معتمد' : 'بانتظار اعتماد المحاسب القانوني' } : null,
-    is_client: isCl, extra_label: isCl ? 'عمولة' : 'إكرامية', direction: isCl ? 'الرصيد على العميل للشركة' : 'الرصيد على الشركة لهذا الطرف',
-    tip_label: 'إكرامية (سطر معلوماتي)', tip_total: round2(sum(lines.filter(x => x.kind === 'trip'), x => N(x.tip))), lines };
+    is_client: isCl, extra_label: isCl ? 'عمولة' : 'إكرامية', direction: isCl ? 'الرصيد على العميل للشركة' : 'الرصيد على الشركة لهذا الطرف', lines };
 }
 
 const TEST_FLAG = (r) => !!(r && (r.is_test === 1 || r.is_test === true));
@@ -617,7 +622,8 @@ function dashboard(Rv, opts) {
   const cinvIn = (o, cur) => (o.c_cur === cur ? N(o.cinv) : 0) + (o._kx && o.k_cur === cur ? N(o.kinv) : 0), sinvIn = (o, cur) => o.s_cur === cur ? N(o.sinv) : 0; const balIn = (p, cur) => { const f = p._cur && p._cur.get(cur); return f ? f.balance : (cur === BASE ? N(p.balance) : 0); };
   const cashProfitAll = round2(sum(R.ledger, l => l.type === 'تحصيل من عميل' && l.cur === BASE ? l.payment : 0) - sum(R.ledger, l => l.type === 'سداد لمورد' && l.cur === BASE ? l.payment : 0) - sum(R.operations.filter(act), o => o.s_cur === BASE ? o.other_costs : 0));   // المصاريف الأخرى بعملة حساب المورد على النقلة
   const methods = {}; for (const l of R.ledger) if (l.payment && !l._wht && l.cur === BASE) methods[l.method || 'غير محدد'] = round2((methods[l.method || 'غير محدد'] || 0) + N(l.payment));
-  const empRows = R.employees.map(e => ({ code: e.code, name: e.name, role: e.role, as_sales: cnt(R.operations, o => o.sales_emp === e.code), as_ops: cnt(R.operations, o => o.ops_emp === e.code) }));
+  const empRows = R.employees.map(e => { const st = {}; for (const o of R.operations) { if (o.sales_emp === e.code || o.ops_emp === e.code) { const k = String(o.status || '—'); st[k] = (st[k] || 0) + 1; } }
+    return { code: e.code, name: e.name, role: e.role, as_sales: cnt(R.operations, o => o.sales_emp === e.code), as_ops: cnt(R.operations, o => o.ops_emp === e.code), by_stage: st }; });   // بند 1161: عدّاد لكل مرحلة على صف الموظف
   // PH-02-F02 (قرار Main 12:52): أرقام الفترة. الافتراضي الشهر الحالي. تاريخ الرحلة = start_date، والإيراد المحقق بتاريخ التسليم (delivery_date) وبإثبات تسليم فقط
   const per = (() => { const today = c.today, pr = opts && opts.period || {}; const ym = (d, k) => { const x = new Date(Date.parse(d.slice(0, 7) + '-01')); x.setUTCMonth(x.getUTCMonth() + k); return x.toISOString().slice(0, 7); };
     const eom = (m) => { const x = new Date(Date.parse(m + '-01')); x.setUTCMonth(x.getUTCMonth() + 1); x.setUTCDate(0); return x.toISOString().slice(0, 10); };
@@ -661,7 +667,7 @@ function dashboard(Rv, opts) {
     top_balances: R.parties.filter(p => p.balance > 0).sort((a, b) => b.balance - a.balance).slice(0, 10).map(p => ({ code: p.code, name: p.name, type: p.type, balance: p.balance, overdue: p.overdue, credit_status: p.credit_status })),
     pending_requests: cnt(R.supplier_change_requests, r => r.status === 'قيد المراجعة'),
     crm: (() => {
-      const open = R.leads.filter(l => !M.CLOSED_STAGES.includes(l.stage)); const conv = cnt(R.leads, l => l.stage === 'تم الفوز'), lost = cnt(R.leads, l => l.stage === 'مفقودة');
+      const open = R.leads.filter(M.isOpenLead); const conv = cnt(R.leads, l => l.stage === 'تم الفوز'), lost = cnt(R.leads, l => l.stage === 'مفقودة');
       const items = [...R.parties.filter(p => ['متأخرة', 'اليوم'].includes(p.followup_status)).map(p => ({ kind: 'عميل', code: p.code, name: p.name, date: p.next_followup, action: p.next_action, status: p.followup_status, sales: p.sales_name })),
         ...R.leads.filter(l => ['متأخرة', 'اليوم'].includes(l.followup_status)).map(l => ({ kind: 'عميل محتمل', code: l.code, name: l.name, date: l.next_followup, action: l.next_action, status: l.followup_status, sales: l.sales_name }))].sort((a, b) => a.date.localeCompare(b.date));
       return { leads_open: open.length, leads_by_stage: byKey(R.leads, 'stage', M.FIXED.lead_stages), converted: conv, lost, conversion: conv + lost ? conv / (conv + lost) : null,
@@ -691,6 +697,8 @@ function alerts(u, Rv) {
   }
   // عطلات سجّلها الأوبريشن ومستنية اعتماد مدير التشغيل (أو الإدارة)
   if (mgr || (u.role === 'operations' && u.lead)) for (const o of R.operations) if (o._det_wait && o._due) add(`det:${o.code}:${o.det_at || ''}`, 'العطلات', 'warn', `عطلة بانتظار الاعتماد: ${o.code}`, `${o._det_kind_missing ? 'ناقص: ' + o.det_missing : detHoursRec(o) ? `التحميل ${N(o.det_load_hours)} ساعة، التعتيق ${N(o.det_unload_hours)} ساعة` : o.det_days + ' يوم محتسب'}${o.det_by ? ' — سجّلها ' + o.det_by : ''}`, '#/operations/' + o.code);
+  // بند 463: زيادة وقت التحميل/التعتيق فوق 10% من السماح — تنبيه لمسؤول التشغيل، والفاتورة مستنية اعتماده
+  if (mgr || u.role === 'operations' || u.role === 'ops_mgr') for (const o of R.operations) if (o._det_over_review) add(`detover:${o.code}`, 'العطلات', 'warn', `زيادة تحميل فوق ١٠٪ محتاجة مراجعة أوبريشن: ${o.code}`, `التحميل ${N(o.det_load_hours)} ساعة والتعتيق ${N(o.det_unload_hours)} ساعة — الزيادة ${o.det_over_pct}% فوق الوقت المجاني. الفاتورة مستنية اعتماد الأوبريشن، والنقلة شغالة عادي.`, '#/operations/' + o.code);
   if (mgr || (u.role === 'operations' && u.lead)) for (const o of R.operations) if (o.det_client === M.DETC_NO && o._due !== false) add(`detc:${o.code}:${o.det_client_at || ''}`, 'العطلات', 'bad', `العميل رفض العطلة: ${o.code}`, o.det_client_note || '', '#/operations/' + o.code);
   if (mgr || (u.role === 'operations' && u.lead)) for (const o of R.operations) if (o._det_conflict) add(`detx:${o.code}`, 'العطلات', 'bad', `عطلة متسجلة بالأيام والساعات مع بعض: ${o.code}`, 'الحساب ماشي بالساعات وتجاهل الأيام. سجّل العطلة من جديد بطريقة واحدة.', '#/operations/' + o.code);
   if (['admin', 'executive', 'operations', 'data'].includes(u.role)) {
@@ -767,11 +775,12 @@ function calcQty(row) {
 
 function supplierTotal(row) {
   if (!row) return null;
-  if (row.supplier_price != null && row.supplier_price !== '') return +row.supplier_price;
+  if (row.supplier_price != null && row.supplier_price !== '') { const sp = +row.supplier_price; if (Number.isFinite(sp)) return sp; }
   if (blank(row.s_rate)) return null;
   const n = (x) => (x == null || x === '' ? 0 : +x);
   const { qtyS } = calcQty(row);
-  return round2(qtyS * +row.s_rate + n(row.s_overnight) + n(row.s_det) + n(row.s_road));
+  const v = round2(qtyS * +row.s_rate + n(row.s_overnight) + n(row.s_det) + n(row.s_road));
+  return Number.isFinite(v) ? v : null;
 }
 
 function clientTotal(row) {
