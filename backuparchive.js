@@ -86,7 +86,7 @@ async function build(by) {
 module.exports = { build, latest, DIR, KEEP };
 
 // مسار HTTP: نفس توكن الكرون (ملف 600 جوه مجلد البيانات). POST يبني، GET ينزّل آخر أرشيف.
-function _token() { try { return fs.readFileSync(path.join(D.DATA_DIR, 'keys', 'tick.token'), 'utf8').trim(); } catch (e) { return ''; } }
+function _token() { try { return require('./nightly').tickToken(); } catch (e) { try { return fs.readFileSync(path.join(D.DATA_DIR, 'keys', 'tick.token'), 'utf8').trim(); } catch (e2) { return ''; } } }
 async function route({ req, res, send, method }) {
   const want = _token();
   let got = String(req.headers['x-backup-token'] || '');
