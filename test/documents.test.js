@@ -67,7 +67,7 @@ async function upload(j, name, buf, extra = {}) {
 (async () => {
   const child = spawn(process.execPath, [path.join(ROOT, 'server.js')], {
     cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'],
-    env: Object.assign({}, process.env, { DATA_DIR: DATA, PORT: String(PORT), ADMIN_PASSWORD: PW, DIZIEL_TEST_FAST_LOGIN: '1' }),
+    env: Object.assign({}, process.env, { DATA_DIR: DATA, PORT: String(PORT), ADMIN_PASSWORD: PW, DIZIEL_TEST_FAST_LOGIN: '1', NODE_ENV: 'test' }),   // نسخة تدريب محلية: البوابة بتستثنيها بشرطين
   });
   let log = '';
   child.stdout.on('data', (d) => { log += d; });

@@ -3626,8 +3626,22 @@ function _sgIsTestEnv() {
   if (/test\.diziel\.app/.test(dd)) return true;
   return String(process.env.DZ_GATE || '') === '1';
 }
+// 2026-12-18 (قرار Main): نسخة تدريب محلية على نفس الصندوق مش محتاجة نافذة — بشرطين إجباريين مع بعض:
+//   ١) العملية NODE_ENV=test  ٢) الاتصال من 127.0.0.1 أو ::1 (عنوان الاتصال نفسه، مش x-forwarded-for).
+// أي شرط ناقص ⇒ البوابة تقفل زي ما هي. ده استثناء للاختبار الداخلي، مش باب خلفي.
+function _sgPeerIp(req) {
+  try { return String((req.socket && req.socket.remoteAddress) || '').replace(/^::ffff:/, ''); } catch (e) { return ''; }
+}
+function _sgDrillLocal(req) {
+  if (String(process.env.NODE_ENV || '') !== 'test') return false;
+  let drill = false; try { const EG = require('./envguard'); drill = !!(EG && EG.drillActive && EG.drillActive()); } catch (e) { drill = false; }
+  if (!drill) return false;
+  const ip = _sgPeerIp(req);
+  return ip === '127.0.0.1' || ip === '::1';
+}
 function stagingGate(req) {
   if (!_sgIsTestEnv()) return { ok: true, why: 'not-test-env' };
+  if (_sgDrillLocal(req)) return { ok: true, why: 'drill-local' };
   try {
     let st = null;
     try { st = fs.statSync(STAGING_FLAG); } catch (e) { return { ok: false, why: 'absent' }; }
