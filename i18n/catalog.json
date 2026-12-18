@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 9402,
+   "ui": 9508,
    "enum": 1
   },
   "counts": {
-   "total": 11601,
-   "error": 2092,
-   "ui": 9396,
+   "total": 11670,
+   "error": 2090,
+   "ui": 9467,
    "enum": 113
   }
  },
@@ -1751,7 +1751,7 @@
    "src": "error"
   },
   "err.0348": {
-   "ar": "مفيش بصمة مسجّلة على الحساب ده. سجّل دخول بكلمة المرور مرة واحدة، وبعدها «فعّل البصمة» من قائمة حسابك.",
+   "ar": "لا توجد بصمة مسجّلة على هذا الحساب. سجّل دخول بكلمة المرور مرة واحدة، وبعدها «فعّل البصمة» من قائمة حسابك.",
    "en": "No fingerprint is registered on this account. Sign in with your password once, then tap \"Enable fingerprint\" from your account menu.",
    "src": "error"
   },
@@ -1816,7 +1816,7 @@
    "src": "error"
   },
   "err.0361": {
-   "ar": "مفيش تذكرة ميزان على النقلة دي لسه. سجّل الوزن الأول من تطبيق السواق، وبعدها اقترح التعديل.",
+   "ar": "لا تذكرة ميزان على هذه النقلة بعد. سجّل الوزن أولًا من تطبيق السواق، ثم اقترح التعديل.",
    "en": "There is no weighbridge ticket on this trip yet. Record the weight first from the driver app, then propose the change.",
    "src": "error"
   },
@@ -1846,7 +1846,7 @@
    "src": "error"
   },
   "err.0367": {
-   "ar": "الرقم ده له حساب بالفعل. سجّل الدخول، ولو نسيت كلمة المرور تواصل معنا.",
+   "ar": "هذا الرقم له حساب بالفعل. سجّل الدخول، وإن نسيت كلمة المرور فتواصل معنا.",
    "en": "This number already has an account. Sign in, and if you forgot the password contact us.",
    "src": "error"
   },
@@ -1861,7 +1861,7 @@
    "src": "error"
   },
   "err.0370": {
-   "ar": "الطلب ده مش بتاعك",
+   "ar": "هذا الطلب ليس لك",
    "en": "This request is not yours",
    "src": "error"
   },
@@ -1936,7 +1936,7 @@
    "src": "error"
   },
   "err.0385": {
-   "ar": "مفيش تذكرة ميزان على النقلة دي.",
+   "ar": "لا تذكرة ميزان على هذه النقلة.",
    "en": "There is no weighbridge ticket on this trip.",
    "src": "error"
   },
@@ -1946,17 +1946,17 @@
    "src": "error"
   },
   "err.0387": {
-   "ar": "مالكش صلاحية على محادثة الرحلة دي",
+   "ar": "ليس لديك صلاحية على محادثة هذه الرحلة",
    "en": "You have no access to this trip's chat",
    "src": "error"
   },
   "err.0388": {
-   "ar": "صورة الرخصة لازم تتاخد بالكاميرا. الصورة دي جاية من المعرض/الاستديو ومش مقبولة. صوّر الرخصة نفسها دلوقتي من التطبيق وارفعها تاني.",
+   "ar": "صورة الرخصة يجب أن تُؤخذ بالكاميرا. هذه الصورة قادمة من المعرض/الاستديو وغير مقبولة. صوّر الرخصة نفسها الآن من التطبيق وارفعها مرة أخرى.",
    "en": "The licence photo must be taken with the camera. This image came from the gallery/studio and is not accepted. Take a photo of the licence itself now from the app and upload it again.",
    "src": "error"
   },
   "err.0389": {
-   "ar": "الوكيل ده مش مربوط بحسابك. ابعتله دعوة واستنى القبول الأول.",
+   "ar": "هذا الوكيل غير مربوط بحسابك. أرسل له دعوة وانتظر القبول أولًا.",
    "en": "This agent is not linked to your account. Send an invitation and wait for acceptance first.",
    "src": "error"
   },
@@ -1966,7 +1966,7 @@
    "src": "error"
   },
   "err.0391": {
-   "ar": "البوليصة دي ملغاة ومش متاحة على حسابك",
+   "ar": "هذه البوليصة ملغاة وغير متاحة على حسابك",
    "en": "This policy is cancelled and not available on your account",
    "src": "error"
   },
@@ -1976,7 +1976,7 @@
    "src": "error"
   },
   "err.0393": {
-   "ar": "الإيميل ده مسجل على أكتر من حساب. اتصل بمدير النظام.",
+   "ar": "هذا الإيميل مسجل على أكثر من حساب. تواصل مع مدير النظام.",
    "en": "This email is registered on more than one account. Contact the system administrator.",
    "src": "error"
   },
@@ -2056,7 +2056,7 @@
    "src": "error"
   },
   "err.0409": {
-   "ar": "الطلب مش مفتوح",
+   "ar": "الطلب غير مفتوح",
    "en": "The request is not open",
    "src": "error"
   },
@@ -2066,7 +2066,7 @@
    "src": "error"
   },
   "err.0411": {
-   "ar": "الصورة مفيهاش بيانات كاميرا (EXIF)، فمش واضح إنها متصوّرة من الموبايل. صوّر الرخصة نفسها دلوقتي من كاميرا التطبيق وارفعها تاني.",
+   "ar": "الصورة لا تحتوي على بيانات كاميرا (EXIF)، فليس واضحًا أنها مصوّرة من الموبايل. صوّر الرخصة نفسها الآن من كاميرا التطبيق وارفعها مرة أخرى.",
    "en": "The image has no camera data (EXIF), so it is not clear it was taken from the phone. Take a photo of the licence itself now from the app camera and upload it again.",
    "src": "error"
   },
@@ -4571,7 +4571,7 @@
    "src": "ui"
   },
   "ui.0471": {
-   "ar": "اكتب المحافظة والمنطقة اللي هتشتغل فيها",
+   "ar": "اكتب المحافظة والمنطقة التي ستعمل فيها",
    "en": "Enter the governorate and area you will cover",
    "src": "ui"
   },
@@ -7361,12 +7361,12 @@
    "src": "ui"
   },
   "ui.1029": {
-   "ar": "اكتب الحروف والأرقام. النظام بيثبّتها بشكل واحد (ا أ إ آ حرف واحد) ومش هيقبل لوحة متسجلة قبل كده.",
+   "ar": "اكتب الحروف والأرقام. النظام يثبّتها بصيغة واحدة (ا أ إ آ حرف واحد) ولن يقبل لوحة مسجلة من قبل.",
    "en": "Enter the letters and numbers. The system normalises them (ا أ إ آ are one letter) and won't accept a plate registered before.",
    "src": "ui"
   },
   "ui.1030": {
-   "ar": "اكتب الحروف والأرقام. النظام بيثبّتها بشكل واحد، ومش هيقبل مقطورة متسجلة قبل كده.",
+   "ar": "اكتب الحروف والأرقام. النظام يثبّتها بصيغة واحدة، ولن يقبل مقطورة مسجلة من قبل.",
    "en": "Enter the letters and numbers. The system normalises them and won't accept a trailer registered before.",
    "src": "ui"
   },
@@ -7476,12 +7476,12 @@
    "src": "ui"
   },
   "ui.1052": {
-   "ar": "اكتب سبب الرفض عشان المتقدّم يعرف يصلّحه",
+   "ar": "اكتب سبب الرفض ليعرف المتقدم كيف يصححه",
    "en": "Write the rejection reason so the applicant can fix it",
    "src": "ui"
   },
   "ui.1053": {
-   "ar": "اكتب سبب الرفض عشان نرشّح سيارة مناسبة",
+   "ar": "اكتب سبب الرفض لنرشّح سيارة مناسبة",
    "en": "Write the rejection reason so we can suggest a suitable truck",
    "src": "ui"
   },
@@ -7701,7 +7701,7 @@
    "src": "ui"
   },
   "ui.1097": {
-   "ar": "الإيميل ده له حساب بالفعل. سجّل الدخول باسم المستخدم وكلمة المرور.",
+   "ar": "هذا الإيميل له حساب بالفعل. سجّل الدخول باسم المستخدم وكلمة المرور.",
    "en": "This email already has an account. Sign in with your username and password.",
    "src": "ui"
   },
@@ -8041,12 +8041,12 @@
    "src": "ui"
   },
   "ui.1165": {
-   "ar": "الحساب لسه مستني موافقة الشركة",
+   "ar": "الحساب ما زال ينتظر موافقة الشركة",
    "en": "The account is still awaiting company approval",
    "src": "ui"
   },
   "ui.1166": {
-   "ar": "الحساب لسه مستني موافقة الشركة. هيتفعّل أول ما يتراجع.",
+   "ar": "الحساب ما زال ينتظر موافقة الشركة. سيُفعّل بمجرد المراجعة.",
    "en": "The account is still awaiting company approval. It activates once reviewed.",
    "src": "ui"
   },
@@ -8231,7 +8231,7 @@
    "src": "ui"
   },
   "ui.1203": {
-   "ar": "الرحلة دي مش محتاجة موافقتك على السيارة",
+   "ar": "هذه الرحلة لا تحتاج موافقتك على السيارة",
    "en": "This trip doesn't need your approval of the truck",
    "src": "ui"
   },
@@ -8336,7 +8336,7 @@
    "src": "ui"
   },
   "ui.1224": {
-   "ar": "الرقم ده مسجّل على حساب آخر",
+   "ar": "هذا الرقم مسجل على حساب آخر",
    "en": "This number is registered on another account",
    "src": "ui"
   },
@@ -8411,7 +8411,7 @@
    "src": "ui"
   },
   "ui.1239": {
-   "ar": "السائق لسه مستني موافقة الإدارة",
+   "ar": "السائق لا يزال في انتظار موافقة الإدارة",
    "en": "The driver is still awaiting management approval",
    "src": "ui"
   },
@@ -8761,7 +8761,7 @@
    "src": "ui"
   },
   "ui.1309": {
-   "ar": "الشركة رفضت الحساب ده. تواصل مع الشركة.",
+   "ar": "الشركة رفضت هذا الحساب. تواصل مع الشركة.",
    "en": "The company rejected this account. Contact the company.",
    "src": "ui"
   },
@@ -8901,7 +8901,7 @@
    "src": "ui"
   },
   "ui.1337": {
-   "ar": "الطرف لسه مستني موافقة الإدارة",
+   "ar": "الطرف ما زال ينتظر موافقة الإدارة",
    "en": "The party is still awaiting management approval",
    "src": "ui"
   },
@@ -9571,7 +9571,7 @@
    "src": "ui"
   },
   "ui.1471": {
-   "ar": "المتقدّم لسه ما كتبش رقم موبايله",
+   "ar": "المتقدم لم يكتب رقم موبايله بعد",
    "en": "The applicant hasn't entered his mobile number yet",
    "src": "ui"
   },
@@ -9721,12 +9721,12 @@
    "src": "ui"
   },
   "ui.1501": {
-   "ar": "المستند ده اتعتمد خلاص",
+   "ar": "هذا المستند اعتُمد بالفعل",
    "en": "This document is already approved",
    "src": "ui"
   },
   "ui.1502": {
-   "ar": "المستند لسه ما اترفعش",
+   "ar": "المستند لم يُرفع بعد",
    "en": "The document hasn't been uploaded yet",
    "src": "ui"
   },
@@ -10571,7 +10571,7 @@
    "src": "ui"
   },
   "ui.1671": {
-   "ar": "بتتاخد من الإعدادات وقت إنشاء النقلة، وتغيير الإعدادات بعدين مش بيغيّرها.",
+   "ar": "تُؤخذ من الإعدادات وقت إنشاء النقلة، وتغيير الإعدادات بعد ذلك لا يغيّرها.",
    "en": "Taken from settings when the trip is created; changing settings later doesn't change it.",
    "src": "ui"
   },
@@ -10936,7 +10936,7 @@
    "src": "ui"
   },
   "ui.1744": {
-   "ar": "بيتاخد من تصنيف العميل وقت إنشاء النقلة، وتغيير تصنيف العميل بعدين مش بيغيّره. الحسابات تقدر تصحّحه هنا.",
+   "ar": "يُؤخذ من تصنيف العميل وقت إنشاء النقلة، وتغيير تصنيف العميل بعد ذلك لا يغيّره. والحسابات تقدر تصحّحه هنا.",
    "en": "Taken from the client class when the trip is created; changing the client class later doesn't change it. Accounts can correct it here.",
    "src": "ui"
   },
@@ -11036,7 +11036,7 @@
    "src": "ui"
   },
   "ui.1764": {
-   "ar": "تاريخ الترخيص مش مسجل",
+   "ar": "تاريخ الترخيص غير مسجل",
    "en": "Licence date not recorded",
    "src": "ui"
   },
@@ -14701,7 +14701,7 @@
    "src": "ui"
   },
   "ui.2497": {
-   "ar": "عايز أعمل إيه؟",
+   "ar": "ماذا تريد أن تفعل؟",
    "en": "What do you want to do?",
    "src": "ui"
   },
@@ -15076,7 +15076,7 @@
    "src": "ui"
   },
   "ui.2572": {
-   "ar": "عندك شاحنات كتير لسه بتتراجع. استنى اعتمادها أولاً.",
+   "ar": "لديك شاحنات كثيرة ما زالت قيد المراجعة. انتظر اعتمادها أولًا.",
    "en": "You have many trucks still under review. Wait for their approval first.",
    "src": "ui"
   },
@@ -15086,7 +15086,7 @@
    "src": "ui"
   },
   "ui.2574": {
-   "ar": "عندك طلبات كتير لسه بتتراجع. استنى الرد عليها أولاً.",
+   "ar": "لديك طلبات كثيرة ما زالت قيد المراجعة. انتظر الرد عليها أولًا.",
    "en": "You have many requests still under review. Wait for replies first.",
    "src": "ui"
   },
@@ -15906,7 +15906,7 @@
    "src": "ui"
   },
   "ui.2738": {
-   "ar": "كلمتين المرور مش زي بعض",
+   "ar": "كلمتا المرور غير متطابقتين",
    "en": "The two passwords don't match",
    "src": "ui"
   },
@@ -16486,7 +16486,7 @@
    "src": "ui"
   },
   "ui.2854": {
-   "ar": "للعميل المقاول أو المكتب أو الفرد. الشركة عمولتها من ضمن النولون. اكتب مبلغ هنا أو نسبة في الخانة اللي بعدها، مش الاتنين.",
+   "ar": "للعميل المقاول أو المكتب أو الفرد. وعمولة الشركة من ضمن النولون. اكتب مبلغًا هنا أو نسبة في الخانة التالية، وليس الاثنين.",
    "en": "For contractor, office or individual clients. A company's commission is within the freight. Enter an amount here or a percentage in the next field, not both.",
    "src": "ui"
   },
@@ -17471,7 +17471,7 @@
    "src": "ui"
   },
   "ui.3051": {
-   "ar": "مش مطلوب",
+   "ar": "غير مطلوب",
    "en": "Not needed",
    "src": "ui"
   },
@@ -18816,7 +18816,7 @@
    "src": "ui"
   },
   "ui.3320": {
-   "ar": "وافقت على السيارة دي بالفعل",
+   "ar": "وافقت على هذه السيارة بالفعل",
    "en": "You already approved this truck",
    "src": "ui"
   },
@@ -19891,7 +19891,7 @@
    "src": "ui"
   },
   "ui.3535": {
-   "ar": "عدد الشاحنات اللي تقدر توفرها",
+   "ar": "عدد الشاحنات التي تقدر على توفيرها",
    "en": "Trucks you can provide",
    "src": "ui"
   },
@@ -19951,7 +19951,7 @@
    "src": "ui"
   },
   "ui.3547": {
-   "ar": "الطلب مش محدد فيه الحمولة. اكتب السعر للنقلة كلها.",
+   "ar": "الحمولة غير محددة في الطلب. اكتب السعر للنقلة كلها.",
    "en": "The request has no weight. Enter the price for the whole trip.",
    "src": "ui"
   },
@@ -19966,12 +19966,12 @@
    "src": "ui"
   },
   "ui.3550": {
-   "ar": "طلب عرض السعر ده اتلغى",
+   "ar": "طلب عرض السعر هذا أُلغي",
    "en": "This quote request was cancelled",
    "src": "ui"
   },
   "ui.3551": {
-   "ar": "تم البت في عرض السعر ده ولا يُعدَّل",
+   "ar": "تم البت في عرض السعر هذا ولا يُعدل",
    "en": "This quote has been decided and can no longer be changed",
    "src": "ui"
   },
@@ -20026,12 +20026,12 @@
    "src": "ui"
   },
   "ui.3562": {
-   "ar": "عرض سعر المورد على الطلب ده مقبول",
+   "ar": "عرض سعر المورد على هذا الطلب مقبول",
    "en": "The supplier's quote on this request is accepted",
    "src": "ui"
   },
   "ui.3563": {
-   "ar": "المورد قدّم عرض سعر على الطلب ده ولسه ما اتقبلش",
+   "ar": "المورد قدّم عرض سعر على هذا الطلب ولم يُقبل بعد",
    "en": "The supplier quoted on this request; not accepted yet",
    "src": "ui"
   },
@@ -20126,7 +20126,7 @@
    "src": "ui"
   },
   "ui.3582": {
-   "ar": "سيبها فاضية عشان تتاخد النسبة العامة من الإعدادات. سعر العميل = سعر المورد + العمولة دي.",
+   "ar": "اتركها فارغة لتُؤخذ النسبة العامة من الإعدادات. سعر العميل = سعر المورد + هذه العمولة.",
    "en": "Leave empty to use the general rate from settings. Client price = supplier price + this commission.",
    "src": "ui"
   },
@@ -20636,17 +20636,17 @@
    "src": "ui"
   },
   "ui.3684": {
-   "ar": "العرض ده مش متاح دلوقتي. حدّث الصفحة.",
+   "ar": "هذا العرض غير متاح الآن. حدّث الصفحة.",
    "en": "This offer is no longer available. Refresh the page.",
    "src": "ui"
   },
   "ui.3685": {
-   "ar": "اكتب سبب الإلغاء عشان نبلّغ العميل",
+   "ar": "اكتب سبب الإلغاء لنبلغ العميل",
    "en": "Enter the reason so we can inform the client",
    "src": "ui"
   },
   "ui.3686": {
-   "ar": "اتفتحت نقلة على العرض ده بالفعل. كلّم الشركة.",
+   "ar": "فُتحت نقلة على هذا العرض بالفعل. تواصل مع الشركة.",
    "en": "A trip has already been opened on this quote. Contact the company.",
    "src": "ui"
   },
@@ -20656,7 +20656,7 @@
    "src": "ui"
   },
   "ui.3688": {
-   "ar": "مفيش موردين معتمدين عندهم شاحنات متاحة للنشر",
+   "ar": "لا موردين معتمدين لديهم شاحنات متاحة للنشر",
    "en": "No approved suppliers with available trucks to publish to",
    "src": "ui"
   },
@@ -20856,7 +20856,7 @@
    "src": "ui"
   },
   "ui.3728": {
-   "ar": "مفيش سعر معروض عليك في الطلب ده. ابعت سعرك.",
+   "ar": "لا سعر معروض عليك في هذا الطلب. أرسل سعرك.",
    "en": "No price was offered to you on this request. Send your price.",
    "src": "ui"
   },
@@ -20866,7 +20866,7 @@
    "src": "ui"
   },
   "ui.3730": {
-   "ar": "اكتب السعر اللي هتعرضه على المورد",
+   "ar": "اكتب السعر الذي ستعرضه على المورد",
    "en": "Enter the price to offer the supplier",
    "src": "ui"
   },
@@ -21691,7 +21691,7 @@
    "src": "ui"
   },
   "ui.3895": {
-   "ar": "أبعاد مساحة التحميل بالمتر، للتشغيل: عشان نعرف البضاعة تدخل ولا لأ.",
+   "ar": "أبعاد مساحة التحميل بالمتر، للتشغيل: لمعرفة ما إذا كانت البضاعة تدخل أم لا.",
    "en": "Loading space dimensions in metres, for operations: to know whether the cargo fits.",
    "src": "ui"
   },
@@ -22666,7 +22666,7 @@
    "src": "ui"
   },
   "ui.4091": {
-   "ar": "مفيش نتائج.",
+   "ar": "لا نتائج.",
    "en": "No results.",
    "src": "ui"
   },
@@ -22781,7 +22781,7 @@
    "src": "ui"
   },
   "ui.4114": {
-   "ar": "التقييم ده مش من شغل قسمك",
+   "ar": "هذا التقييم ليس من عمل قسمك",
    "en": "This rating is outside your department",
    "src": "ui"
   },
@@ -23046,7 +23046,7 @@
    "src": "ui"
   },
   "ui.4167": {
-   "ar": "مفيش تكلفة مورد متوقعة. اطلب عروض أسعار من الموردين قبل ما تثبّت السعر.",
+   "ar": "لا توجد تكلفة مورد متوقعة. اطلب عروض أسعار من الموردين قبل تثبيت السعر.",
    "en": "No expected supplier cost. Request supplier quotes before fixing the price.",
    "src": "ui"
   },
@@ -24701,7 +24701,7 @@
    "src": "ui"
   },
   "ui.4498": {
-   "ar": "الفاتورة لسه بانتظار الاعتماد: ارفضها بدل الإلغاء",
+   "ar": "الفاتورة لا تزال بانتظار الاعتماد: ارفضها بدل الإلغاء",
    "en": "The invoice is still awaiting approval: reject it instead of voiding",
    "src": "ui"
   },
@@ -24711,7 +24711,7 @@
    "src": "ui"
   },
   "ui.4500": {
-   "ar": "الفاتورة مش بانتظار الاعتماد",
+   "ar": "الفاتورة ليست بانتظار الاعتماد",
    "en": "The invoice is not awaiting approval",
    "src": "ui"
   },
@@ -24856,7 +24856,7 @@
    "src": "ui"
   },
   "ui.4529": {
-   "ar": "الأسعار دائماً قبل الضريبة. الضريبة اختيارية لكل العملاء: (نعم) = الحسابات أكدت إضافتها بعد الفاتورة النهائية، وبتتحسب على إجمالي الفاتورة وتدخل كشف العميل وحساب الضريبة. الفاضي = لسه ما اتأكدتش ومش داخلة أي حساب.",
+   "ar": "الأسعار دائمًا قبل الضريبة. والضريبة اختيارية لكل العملاء: (نعم) = الحسابات أكدت إضافتها بعد الفاتورة النهائية، وتُحسب على إجمالي الفاتورة وتدخل كشف العميل وحساب الضريبة. والفارغ = لم تتأكد بعد وليست داخلة في أي حساب.",
    "en": "Prices are always before VAT. VAT is optional for all clients: (Yes) = accounts confirmed adding it after the final invoice; it is calculated on the invoice total and enters the client statement and the VAT account. Empty = not confirmed yet and not in any account.",
    "src": "ui"
   },
@@ -24876,7 +24876,7 @@
    "src": "ui"
   },
   "ui.4533": {
-   "ar": "اختيارية. (نعم) = الحسابات أكدت إضافتها على الفاتورة دي بعد اعتمادها، وبتتحسب على إجماليها.",
+   "ar": "اختيارية. (نعم) = الحسابات أكدت إضافتها على هذه الفاتورة بعد اعتمادها، وتُحسب على إجماليها.",
    "en": "Optional. (Yes) = accounts confirmed adding it to this invoice after its approval; it is calculated on the invoice total.",
    "src": "ui"
   },
@@ -25411,7 +25411,7 @@
    "src": "ui"
   },
   "ui.4640": {
-   "ar": "قيمة الفاتورة اللي اتخصم منها. اختياري: بيظهر في كشف الخصم اللي بيتقدم للمصلحة.",
+   "ar": "قيمة الفاتورة التي خُصم منها. اختياري: يظهر في كشف الخصم الذي يُقدم للمصلحة.",
    "en": "The invoice value the tax was withheld from. Optional: shown in the withholding statement filed with the authority.",
    "src": "ui"
   },
@@ -26136,17 +26136,17 @@
    "src": "ui"
   },
   "ui.4785": {
-   "ar": "سيبها فاضية لو المورد بيتحاسب بالجنيه. ممكن تختلف عن عملة العميل، وساعتها ربحية النقلة ما بتتحسبش (مفيش تحويل بين العملات).",
+   "ar": "اتركها فارغة إن كان المورد يُحاسب بالجنيه. وقد تختلف عن عملة العميل، وحينها لا تُحسب ربحية النقلة (لا تحويل بين العملات).",
    "en": "Leave empty if the supplier is paid in pounds. It may differ from the client currency; then the trip profit is not computed (no conversion between currencies).",
    "src": "ui"
   },
   "ui.4786": {
-   "ar": "سيبها فاضية لو العمولة بنفس عملة حساب العميل. لو مختلفة: العمولة بتتكتب مبلغ (مش نسبة) ولها حساب بعملتها.",
+   "ar": "اتركها فارغة إن كانت العمولة بعملة حساب العميل نفسها. وإن اختلفت: تُكتب العمولة مبلغًا (وليس نسبة) ولها حساب بعملتها.",
    "en": "Leave empty if the commission is in the client account currency. If different: the commission is entered as an amount (not a percentage) and has its own account in its currency.",
    "src": "ui"
   },
   "ui.4787": {
-   "ar": "سيبها فاضية لو العمولة بنفس عملة حساب العميل. لو مختلفة: العمولة مبلغ (مش نسبة) ولها حساب بعملتها.",
+   "ar": "اتركها فارغة إن كانت العمولة بعملة حساب العميل نفسها. وإن اختلفت: العمولة مبلغ (وليس نسبة) ولها حساب بعملتها.",
    "en": "Leave empty if the commission is in the client account currency. If different: the commission is an amount (not a percentage) and has its own account in its currency.",
    "src": "ui"
   },
@@ -26156,7 +26156,7 @@
    "src": "ui"
   },
   "ui.4789": {
-   "ar": "بتتاخد من العرض وقت فتح النقلة. لو مختلفة عن عملة العميل: ربحية النقلة ما بتتحسبش (مفيش تحويل بين العملات).",
+   "ar": "تُؤخذ من العرض وقت فتح النقلة. وإن اختلفت عن عملة العميل: لا تُحسب ربحية النقلة (لا تحويل بين العملات).",
    "en": "Taken from the quotation when the trip is opened. If it differs from the client currency: the trip profit is not computed (no conversion between currencies).",
    "src": "ui"
   },
@@ -27266,7 +27266,7 @@
    "src": "ui"
   },
   "ui.5012": {
-   "ar": "اختر العميل، أو سيبه فاضي واختار العميل المحتمل لو العرض لفرصة لسه ما اتحولتش لعميل.",
+   "ar": "اختر العميل، أو اتركه فارغًا واختر العميل المحتمل إن كان العرض لفرصة لم تتحول إلى عميل بعد.",
    "en": "Pick the client, or leave it empty and pick the lead if the quote is for an opportunity not yet converted to a client.",
    "src": "ui"
   },
@@ -28441,17 +28441,17 @@
    "src": "ui"
   },
   "ui.5248": {
-   "ar": "تراخيص الشاحنات ورخص السواقين المنتهية أو اللي قربت",
+   "ar": "تراخيص الشاحنات ورخص السائقين المنتهية أو التي قاربت على الانتهاء",
    "en": "Truck and driver licenses that expired or are about to",
    "src": "ui"
   },
   "ui.5249": {
-   "ar": "العملاء اللي عليهم فلوس متأخرة أو عدّوا حد الائتمان",
+   "ar": "العملاء الذين عليهم مبالغ متأخرة أو تجاوزوا حد الائتمان",
    "en": "Clients with overdue balances or over their credit limit",
    "src": "ui"
   },
   "ui.5250": {
-   "ar": "لو مفيش نسخة احتياطية اتحفظت على جوجل درايف من 26 ساعة",
+   "ar": "إن لم تُحفظ نسخة احتياطية على جوجل درايف من 26 ساعة",
    "en": "If no backup was saved to Google Drive in 26 hours",
    "src": "ui"
   },
@@ -29911,7 +29911,7 @@
    "src": "ui"
   },
   "ui.5542": {
-   "ar": "لو الحساب ده موجود وله إيميل، هيوصله كود من 6 أرقام خلال دقايق. ما وصلكش؟ اتأكد من الاسم أو كلم مدير النظام.",
+   "ar": "إن كان هذا الحساب موجودًا وله إيميل، فسيصله كود من 6 أرقام خلال دقائق. لم يصلك؟ تأكد من الاسم أو تواصل مع مدير النظام.",
    "en": "If this account exists and has an email, a 6-digit code will arrive within minutes. Nothing arrived? Check the name or contact the system administrator.",
    "src": "ui"
   },
@@ -29921,7 +29921,7 @@
    "src": "ui"
   },
   "ui.5544": {
-   "ar": "كلمتا السر مش متطابقتين",
+   "ar": "كلمتا السر غير متطابقتين",
    "en": "The two passwords do not match",
    "src": "ui"
   },
@@ -30471,7 +30471,7 @@
    "src": "ui"
   },
   "ui.5654": {
-   "ar": "مفيش حاجة تتبعت",
+   "ar": "لا شيء يُرسل",
    "en": "Nothing to send",
    "src": "ui"
   },
@@ -32347,13 +32347,6 @@
    "category": "trip_types",
    "code": "LOCAL"
   },
-  "enum.TRIP_TYPES.INTL": {
-   "ar": "نقل دولي",
-   "en": "International haul",
-   "src": "enum",
-   "category": "trip_types",
-   "code": "INTL"
-  },
   "enum.TRIP_TYPES.MULTI": {
    "ar": "نقل متعدد",
    "en": "Multi-stop haul",
@@ -32466,26 +32459,12 @@
    "category": "cargo_types",
    "code": "PLASTICS_RAW"
   },
-  "enum.CARGO_TYPES.CONTAINERS": {
-   "ar": "حاويات",
-   "en": "Containers",
-   "src": "enum",
-   "category": "cargo_types",
-   "code": "CONTAINERS"
-  },
   "enum.CARGO_TYPES.POTATOES": {
    "ar": "بطاطس",
    "en": "Potatoes",
    "src": "enum",
    "category": "cargo_types",
    "code": "POTATOES"
-  },
-  "enum.CARGO_TYPES.OTHER": {
-   "ar": "أخرى",
-   "en": "Other",
-   "src": "enum",
-   "category": "cargo_types",
-   "code": "OTHER"
   },
   "enum.PERMIT_OPTIONS.NONE": {
    "ar": "مفيش تصاريح",
@@ -32514,13 +32493,6 @@
    "src": "enum",
    "category": "permit_options",
    "code": "FACTORY"
-  },
-  "enum.QTY_UNITS.TON": {
-   "ar": "طن",
-   "en": "Ton",
-   "src": "enum",
-   "category": "qty_units",
-   "code": "TON"
   },
   "enum.QTY_UNITS.CBM": {
    "ar": "متر مكعب",
@@ -32557,20 +32529,6 @@
    "category": "pay_methods",
    "code": "CASH"
   },
-  "enum.PAY_METHODS.BANK": {
-   "ar": "تحويل بنكي",
-   "en": "Bank transfer",
-   "src": "enum",
-   "category": "pay_methods",
-   "code": "BANK"
-  },
-  "enum.PAY_METHODS.INSTAPAY": {
-   "ar": "إنستاباي",
-   "en": "InstaPay",
-   "src": "enum",
-   "category": "pay_methods",
-   "code": "INSTAPAY"
-  },
   "enum.PAY_METHODS.EASYCASH": {
    "ar": "محفظة إيزي كاش",
    "en": "EasyCash wallet",
@@ -32578,33 +32536,12 @@
    "category": "pay_methods",
    "code": "EASYCASH"
   },
-  "enum.PAY_METHODS.CHEQUE": {
-   "ar": "شيك",
-   "en": "Cheque",
-   "src": "enum",
-   "category": "pay_methods",
-   "code": "CHEQUE"
-  },
-  "enum.PAY_METHODS.EWALLET": {
-   "ar": "محفظة إلكترونية",
-   "en": "E-wallet",
-   "src": "enum",
-   "category": "pay_methods",
-   "code": "EWALLET"
-  },
   "enum.PAY_METHODS.VODAFONE_CASH": {
    "ar": "فودافون كاش",
    "en": "Vodafone Cash",
    "src": "enum",
    "category": "pay_methods",
    "code": "VODAFONE_CASH"
-  },
-  "enum.PAY_METHODS.OFFSET": {
-   "ar": "مقاصة",
-   "en": "Offset",
-   "src": "enum",
-   "category": "pay_methods",
-   "code": "OFFSET"
   },
   "enum.PAY_TERMS.IMMEDIATE": {
    "ar": "فوري",
@@ -32626,125 +32563,6 @@
    "src": "enum",
    "category": "pay_terms",
    "code": "CREDIT"
-  },
-  "enum.TRUCK_TYPES.CURTAIN": {
-   "ar": "تريلا ستارة",
-   "en": "Curtain-side trailer",
-   "src": "enum",
-   "category": "truck_types",
-   "code": "CURTAIN"
-  },
-  "enum.TRUCK_TYPES.BOX": {
-   "ar": "تريلا جوانب (صندوق)",
-   "en": "Box trailer",
-   "src": "enum",
-   "category": "truck_types",
-   "code": "BOX"
-  },
-  "enum.TRUCK_TYPES.FLATBED": {
-   "ar": "تريلا فرش (سطحة)",
-   "en": "Flatbed trailer",
-   "src": "enum",
-   "category": "truck_types",
-   "code": "FLATBED"
-  },
-  "enum.TRUCK_TYPES.DUMP": {
-   "ar": "تريلا قلاب",
-   "en": "Tipper trailer",
-   "src": "enum",
-   "category": "truck_types",
-   "code": "DUMP"
-  },
-  "enum.TRUCK_TYPES.REEFER": {
-   "ar": "تريلا مبردة",
-   "en": "Refrigerated trailer",
-   "src": "enum",
-   "category": "truck_types",
-   "code": "REEFER"
-  },
-  "enum.TRUCK_TYPES.CONTAINER": {
-   "ar": "تريلا حاويات",
-   "en": "Container trailer",
-   "src": "enum",
-   "category": "truck_types",
-   "code": "CONTAINER"
-  },
-  "enum.TRUCK_TYPES.LOWBED": {
-   "ar": "تريلا لوبد (معدات ثقيلة)",
-   "en": "Lowbed (heavy equipment)",
-   "src": "enum",
-   "category": "truck_types",
-   "code": "LOWBED"
-  },
-  "enum.TRUCK_TYPES.TANKER": {
-   "ar": "تريلا صهريج",
-   "en": "Tanker trailer",
-   "src": "enum",
-   "category": "truck_types",
-   "code": "TANKER"
-  },
-  "enum.TRUCK_TYPES.CAR_CARRIER": {
-   "ar": "تريلا سيارات (ناقلة)",
-   "en": "Car carrier",
-   "src": "enum",
-   "category": "truck_types",
-   "code": "CAR_CARRIER"
-  },
-  "enum.TRUCK_TYPES.DINA": {
-   "ar": "دينا",
-   "en": "Dina light truck",
-   "src": "enum",
-   "category": "truck_types",
-   "code": "DINA"
-  },
-  "enum.TRUCK_TYPES.QUARTER": {
-   "ar": "نقل ربع",
-   "en": "Quarter truck",
-   "src": "enum",
-   "category": "truck_types",
-   "code": "QUARTER"
-  },
-  "enum.TRUCK_TYPES.JUMBO": {
-   "ar": "جامبو",
-   "en": "Jumbo truck",
-   "src": "enum",
-   "category": "truck_types",
-   "code": "JUMBO"
-  },
-  "enum.TRUCK_TYPES.CRANE": {
-   "ar": "ونش / رافعة",
-   "en": "Crane",
-   "src": "enum",
-   "category": "truck_types",
-   "code": "CRANE"
-  },
-  "enum.TRUCK_TYPES.OTHER": {
-   "ar": "أخرى",
-   "en": "Other",
-   "src": "enum",
-   "category": "truck_types",
-   "code": "OTHER"
-  },
-  "enum.COUNTRIES.EG": {
-   "ar": "مصر",
-   "en": "Egypt",
-   "src": "enum",
-   "category": "countries",
-   "code": "EG"
-  },
-  "enum.COUNTRIES.LY": {
-   "ar": "ليبيا",
-   "en": "Libya",
-   "src": "enum",
-   "category": "countries",
-   "code": "LY"
-  },
-  "enum.COUNTRIES.SD": {
-   "ar": "السودان",
-   "en": "Sudan",
-   "src": "enum",
-   "category": "countries",
-   "code": "SD"
   },
   "enum.COUNTRIES.SS": {
    "ar": "جنوب السودان",
@@ -32787,13 +32605,6 @@
    "src": "enum",
    "category": "countries",
    "code": "IQ"
-  },
-  "enum.COUNTRIES.SA": {
-   "ar": "السعودية",
-   "en": "Saudi Arabia",
-   "src": "enum",
-   "category": "countries",
-   "code": "SA"
   },
   "enum.COUNTRIES.KW": {
    "ar": "الكويت",
@@ -32920,27 +32731,6 @@
    "src": "enum",
    "category": "countries",
    "code": "TD"
-  },
-  "enum.CROSSINGS.RAFAH": {
-   "ar": "رفح",
-   "en": "Rafah crossing",
-   "src": "enum",
-   "category": "crossings",
-   "code": "RAFAH"
-  },
-  "enum.CROSSINGS.SALLUM": {
-   "ar": "السلوم",
-   "en": "Sallum crossing",
-   "src": "enum",
-   "category": "crossings",
-   "code": "SALLUM"
-  },
-  "enum.CROSSINGS.TABA": {
-   "ar": "طابا",
-   "en": "Taba crossing",
-   "src": "enum",
-   "category": "crossings",
-   "code": "TABA"
   },
   "enum.CROSSINGS.ARQEEN": {
    "ar": "أرقين",
@@ -37448,11 +37238,6 @@
    "en": "This request has reached the agreement stage, so it cannot be cancelled from the app. We recorded your request and sent it to operations; they will call you about the amount due before cancellation.",
    "src": "error"
   },
-  "err.1174": {
-   "ar": "الطلب غير مفتوح",
-   "en": "The request is not open",
-   "src": "error"
-  },
   "err.1175": {
    "ar": "الطلب ليس على حسابك",
    "en": "The request is not on your account",
@@ -41721,11 +41506,6 @@
   "err.2028": {
    "ar": "هذا الطلب لديه موافقتان بالفعل.",
    "en": "This request already has two approvals.",
-   "src": "error"
-  },
-  "err.2029": {
-   "ar": "هذا الطلب ليس لك",
-   "en": "This request is not yours",
    "src": "error"
   },
   "err.2030": {
@@ -56023,26 +55803,6 @@
    "en": "Follows attendance and clock-out for all employees, approves early clock-out, approves or rejects leave, and opens employee files. Salaries and payroll stay with finance only. This permission is added to their base role.",
    "src": "ui"
   },
-  "ui.8984": {
-   "ar": "بيتابع الحضور والانصراف لكل الموظفين ويعتمد الانصراف المبكر، ويوافق على الإجازات أو يرفضها، ويفتح ملفات الموظفين. الرواتب والمرتبات بتفضل للمالية بس. الصلاحية دي بتتضاف على دوره الأساسي.",
-   "en": "Follows attendance for all employees and approves early check-outs, approves or rejects leave, and opens employee files. Salaries and payroll stay with finance. This is added on top of the user's main role.",
-   "src": "ui"
-  },
-  "ui.8985": {
-   "ar": "كل مستخدم ليه سجل موظف (للراتب والحضور والإجازات). سيبها على (إنشاء تلقائي) أو اختار موظف موجود.",
-   "en": "Every user has an employee record (for salary, attendance and leave). Leave it on automatic or pick an existing employee.",
-   "src": "ui"
-  },
-  "ui.8986": {
-   "ar": "الإيميل (لرسايل الأتمتة)",
-   "en": "Email (for automation messages)",
-   "src": "ui"
-  },
-  "ui.8987": {
-   "ar": "حساب السائق بيفتح تطبيق السائق فقط، من غير أي صلاحيات مالية، ومش بيتعمل له سجل موظف. هيطلب منه تغيير كلمة المرور أول دخول.",
-   "en": "A driver account opens the driver app only, with no financial permissions, and no employee record is created. They will be asked to change the password at first sign-in.",
-   "src": "ui"
-  },
   "ui.8988": {
    "ar": "وظيفة دور",
    "en": "Role function",
@@ -58081,161 +57841,6 @@
    "en": "Your account cannot manage the fleet. Contact the authorised person in your company.",
    "src": "ui"
   },
-  "ui.9369": {
-   "ar": "بضائع عامة",
-   "en": "General cargo",
-   "src": "ui"
-  },
-  "ui.9370": {
-   "ar": "مواد غذائية جافة",
-   "en": "Dry foodstuffs",
-   "src": "ui"
-  },
-  "ui.9371": {
-   "ar": "مواد غذائية مبردة",
-   "en": "Chilled food",
-   "src": "ui"
-  },
-  "ui.9372": {
-   "ar": "مواد غذائية مجمدة",
-   "en": "Frozen food",
-   "src": "ui"
-  },
-  "ui.9373": {
-   "ar": "مشروبات",
-   "en": "Beverages",
-   "src": "ui"
-  },
-  "ui.9374": {
-   "ar": "مواد بناء",
-   "en": "Construction materials",
-   "src": "ui"
-  },
-  "ui.9375": {
-   "ar": "أسمنت وكلنكر",
-   "en": "Cement & clinker",
-   "src": "ui"
-  },
-  "ui.9376": {
-   "ar": "بضائع سائبة",
-   "en": "Bulk cargo",
-   "src": "ui"
-  },
-  "ui.9377": {
-   "ar": "حديد وصلب",
-   "en": "Steel",
-   "src": "ui"
-  },
-  "ui.9378": {
-   "ar": "كيماويات سائلة",
-   "en": "Liquid chemicals",
-   "src": "ui"
-  },
-  "ui.9379": {
-   "ar": "زيوت وشحوم",
-   "en": "Oils & lubricants",
-   "src": "ui"
-  },
-  "ui.9380": {
-   "ar": "أسمدة",
-   "en": "Fertilizers",
-   "src": "ui"
-  },
-  "ui.9381": {
-   "ar": "معدات ثقيلة",
-   "en": "Heavy equipment",
-   "src": "ui"
-  },
-  "ui.9382": {
-   "ar": "سيارات",
-   "en": "Vehicles",
-   "src": "ui"
-  },
-  "ui.9383": {
-   "ar": "أعلاف",
-   "en": "Animal feed",
-   "src": "ui"
-  },
-  "ui.9384": {
-   "ar": "منسوجات",
-   "en": "Textiles",
-   "src": "ui"
-  },
-  "ui.9385": {
-   "ar": "أجهزة كهربائية",
-   "en": "Electronics",
-   "src": "ui"
-  },
-  "ui.9386": {
-   "ar": "أخشاب",
-   "en": "Timber",
-   "src": "ui"
-  },
-  "ui.9387": {
-   "ar": "رخام وجرانيت",
-   "en": "Marble & granite",
-   "src": "ui"
-  },
-  "ui.9388": {
-   "ar": "مواد خطرة",
-   "en": "Hazardous (ADR)",
-   "src": "ui"
-  },
-  "ui.9389": {
-   "ar": "حديد ومعادن",
-   "en": "Steel & metals",
-   "src": "ui"
-  },
-  "ui.9390": {
-   "ar": "أسمنت ومواد بناء",
-   "en": "Cement & building materials",
-   "src": "ui"
-  },
-  "ui.9391": {
-   "ar": "أجولة ورمل وزلط",
-   "en": "Bags, sand & gravel",
-   "src": "ui"
-  },
-  "ui.9392": {
-   "ar": "أدوية ومستلزمات طبية",
-   "en": "Pharmaceuticals & medical supplies",
-   "src": "ui"
-  },
-  "ui.9393": {
-   "ar": "أجهزة ومعدات",
-   "en": "Equipment & machinery",
-   "src": "ui"
-  },
-  "ui.9394": {
-   "ar": "موبيليا وأخشاب",
-   "en": "Furniture & timber",
-   "src": "ui"
-  },
-  "ui.9395": {
-   "ar": "ورق وكرتون",
-   "en": "Paper & cardboard",
-   "src": "ui"
-  },
-  "ui.9396": {
-   "ar": "بلاستيك وخامات",
-   "en": "Plastics & raw materials",
-   "src": "ui"
-  },
-  "ui.9397": {
-   "ar": "بطاطس",
-   "en": "Potatoes",
-   "src": "ui"
-  },
-  "ui.9398": {
-   "ar": "أغذية ومشروبات",
-   "en": "Food & beverages",
-   "src": "ui"
-  },
-  "ui.9399": {
-   "ar": "أسمدة ومحاصيل",
-   "en": "Fertilizers & crops",
-   "src": "ui"
-  },
   "ui.9400": {
    "ar": "م{}: {}",
    "en": "Phase {}: {}",
@@ -58245,6 +57850,746 @@
    "ar": "م{}",
    "en": "Phase {}",
    "src": "ui"
+  },
+  "ui.9402": {
+   "ar": "مفيش بصمة مسجّلة على الحساب ده. سجّل دخول بكلمة المرور مرة واحدة، وبعدها «فعّل البصمة» من قائمة حسابك.",
+   "en": "No fingerprint is registered on this account. Sign in with your password once, then tap \"Enable fingerprint\" from your account menu.",
+   "src": "ui"
+  },
+  "ui.9403": {
+   "ar": "مفيش تذكرة ميزان على النقلة دي لسه. سجّل الوزن الأول من تطبيق السواق، وبعدها اقترح التعديل.",
+   "en": "There is no weighbridge ticket on this trip yet. Record the weight first from the driver app, then propose the change.",
+   "src": "ui"
+  },
+  "ui.9404": {
+   "ar": "الرقم ده له حساب بالفعل. سجّل الدخول، ولو نسيت كلمة المرور تواصل معنا.",
+   "en": "This number already has an account. Sign in, and if you forgot the password contact us.",
+   "src": "ui"
+  },
+  "ui.9405": {
+   "ar": "الطلب ده مش بتاعك",
+   "en": "This request is not yours",
+   "src": "ui"
+  },
+  "ui.9406": {
+   "ar": "مفيش تذكرة ميزان على النقلة دي.",
+   "en": "There is no weighbridge ticket on this trip.",
+   "src": "ui"
+  },
+  "ui.9407": {
+   "ar": "مالكش صلاحية على محادثة الرحلة دي",
+   "en": "You have no access to this trip's chat",
+   "src": "ui"
+  },
+  "ui.9408": {
+   "ar": "صورة الرخصة لازم تتاخد بالكاميرا. الصورة دي جاية من المعرض/الاستديو ومش مقبولة. صوّر الرخصة نفسها دلوقتي من التطبيق وارفعها تاني.",
+   "en": "The licence photo must be taken with the camera. This image came from the gallery/studio and is not accepted. Take a photo of the licence itself now from the app and upload it again.",
+   "src": "ui"
+  },
+  "ui.9409": {
+   "ar": "الوكيل ده مش مربوط بحسابك. ابعتله دعوة واستنى القبول الأول.",
+   "en": "This agent is not linked to your account. Send an invitation and wait for acceptance first.",
+   "src": "ui"
+  },
+  "ui.9410": {
+   "ar": "البوليصة دي ملغاة ومش متاحة على حسابك",
+   "en": "This policy is cancelled and not available on your account",
+   "src": "ui"
+  },
+  "ui.9411": {
+   "ar": "الإيميل ده مسجل على أكتر من حساب. اتصل بمدير النظام.",
+   "en": "This email is registered on more than one account. Contact the system administrator.",
+   "src": "ui"
+  },
+  "ui.9412": {
+   "ar": "الطلب مش مفتوح",
+   "en": "The request is not open",
+   "src": "ui"
+  },
+  "ui.9413": {
+   "ar": "الصورة مفيهاش بيانات كاميرا (EXIF)، فمش واضح إنها متصوّرة من الموبايل. صوّر الرخصة نفسها دلوقتي من كاميرا التطبيق وارفعها تاني.",
+   "en": "The image has no camera data (EXIF), so it is not clear it was taken from the phone. Take a photo of the licence itself now from the app camera and upload it again.",
+   "src": "ui"
+  },
+  "ui.9414": {
+   "ar": "اكتب المحافظة والمنطقة اللي هتشتغل فيها",
+   "en": "Enter the governorate and area you will cover",
+   "src": "ui"
+  },
+  "ui.9415": {
+   "ar": "اكتب الحروف والأرقام. النظام بيثبّتها بشكل واحد (ا أ إ آ حرف واحد) ومش هيقبل لوحة متسجلة قبل كده.",
+   "en": "Enter the letters and numbers. The system normalises them (ا أ إ آ are one letter) and won't accept a plate registered before.",
+   "src": "ui"
+  },
+  "ui.9416": {
+   "ar": "اكتب الحروف والأرقام. النظام بيثبّتها بشكل واحد، ومش هيقبل مقطورة متسجلة قبل كده.",
+   "en": "Enter the letters and numbers. The system normalises them and won't accept a trailer registered before.",
+   "src": "ui"
+  },
+  "ui.9417": {
+   "ar": "اكتب سبب الرفض عشان المتقدّم يعرف يصلّحه",
+   "en": "Write the rejection reason so the applicant can fix it",
+   "src": "ui"
+  },
+  "ui.9418": {
+   "ar": "اكتب سبب الرفض عشان نرشّح سيارة مناسبة",
+   "en": "Write the rejection reason so we can suggest a suitable truck",
+   "src": "ui"
+  },
+  "ui.9419": {
+   "ar": "الإيميل ده له حساب بالفعل. سجّل الدخول باسم المستخدم وكلمة المرور.",
+   "en": "This email already has an account. Sign in with your username and password.",
+   "src": "ui"
+  },
+  "ui.9420": {
+   "ar": "الحساب لسه مستني موافقة الشركة",
+   "en": "The account is still awaiting company approval",
+   "src": "ui"
+  },
+  "ui.9421": {
+   "ar": "الحساب لسه مستني موافقة الشركة. هيتفعّل أول ما يتراجع.",
+   "en": "The account is still awaiting company approval. It activates once reviewed.",
+   "src": "ui"
+  },
+  "ui.9422": {
+   "ar": "الرحلة دي مش محتاجة موافقتك على السيارة",
+   "en": "This trip doesn't need your approval of the truck",
+   "src": "ui"
+  },
+  "ui.9423": {
+   "ar": "الرقم ده مسجّل على حساب آخر",
+   "en": "This number is registered on another account",
+   "src": "ui"
+  },
+  "ui.9424": {
+   "ar": "السائق لسه مستني موافقة الإدارة",
+   "en": "The driver is still awaiting management approval",
+   "src": "ui"
+  },
+  "ui.9425": {
+   "ar": "الشركة رفضت الحساب ده. تواصل مع الشركة.",
+   "en": "The company rejected this account. Contact the company.",
+   "src": "ui"
+  },
+  "ui.9426": {
+   "ar": "الطرف لسه مستني موافقة الإدارة",
+   "en": "The party is still awaiting management approval",
+   "src": "ui"
+  },
+  "ui.9427": {
+   "ar": "المتقدّم لسه ما كتبش رقم موبايله",
+   "en": "The applicant hasn't entered his mobile number yet",
+   "src": "ui"
+  },
+  "ui.9428": {
+   "ar": "المستند ده اتعتمد خلاص",
+   "en": "This document is already approved",
+   "src": "ui"
+  },
+  "ui.9429": {
+   "ar": "المستند لسه ما اترفعش",
+   "en": "The document hasn't been uploaded yet",
+   "src": "ui"
+  },
+  "ui.9430": {
+   "ar": "بتتاخد من الإعدادات وقت إنشاء النقلة، وتغيير الإعدادات بعدين مش بيغيّرها.",
+   "en": "Taken from settings when the trip is created; changing settings later doesn't change it.",
+   "src": "ui"
+  },
+  "ui.9431": {
+   "ar": "بيتاخد من تصنيف العميل وقت إنشاء النقلة، وتغيير تصنيف العميل بعدين مش بيغيّره. الحسابات تقدر تصحّحه هنا.",
+   "en": "Taken from the client class when the trip is created; changing the client class later doesn't change it. Accounts can correct it here.",
+   "src": "ui"
+  },
+  "ui.9432": {
+   "ar": "تاريخ الترخيص مش مسجل",
+   "en": "Licence date not recorded",
+   "src": "ui"
+  },
+  "ui.9433": {
+   "ar": "عايز أعمل إيه؟",
+   "en": "What do you want to do?",
+   "src": "ui"
+  },
+  "ui.9434": {
+   "ar": "عندك شاحنات كتير لسه بتتراجع. استنى اعتمادها أولاً.",
+   "en": "You have many trucks still under review. Wait for their approval first.",
+   "src": "ui"
+  },
+  "ui.9435": {
+   "ar": "عندك طلبات كتير لسه بتتراجع. استنى الرد عليها أولاً.",
+   "en": "You have many requests still under review. Wait for replies first.",
+   "src": "ui"
+  },
+  "ui.9436": {
+   "ar": "كلمتين المرور مش زي بعض",
+   "en": "The two passwords don't match",
+   "src": "ui"
+  },
+  "ui.9437": {
+   "ar": "للعميل المقاول أو المكتب أو الفرد. الشركة عمولتها من ضمن النولون. اكتب مبلغ هنا أو نسبة في الخانة اللي بعدها، مش الاتنين.",
+   "en": "For contractor, office or individual clients. A company's commission is within the freight. Enter an amount here or a percentage in the next field, not both.",
+   "src": "ui"
+  },
+  "ui.9438": {
+   "ar": "مش مطلوب",
+   "en": "Not needed",
+   "src": "ui"
+  },
+  "ui.9439": {
+   "ar": "وافقت على السيارة دي بالفعل",
+   "en": "You already approved this truck",
+   "src": "ui"
+  },
+  "ui.9440": {
+   "ar": "عدد الشاحنات اللي تقدر توفرها",
+   "en": "Trucks you can provide",
+   "src": "ui"
+  },
+  "ui.9441": {
+   "ar": "الطلب مش محدد فيه الحمولة. اكتب السعر للنقلة كلها.",
+   "en": "The request has no weight. Enter the price for the whole trip.",
+   "src": "ui"
+  },
+  "ui.9442": {
+   "ar": "طلب عرض السعر ده اتلغى",
+   "en": "This quote request was cancelled",
+   "src": "ui"
+  },
+  "ui.9443": {
+   "ar": "تم البت في عرض السعر ده ولا يُعدَّل",
+   "en": "This quote has been decided and can no longer be changed",
+   "src": "ui"
+  },
+  "ui.9444": {
+   "ar": "عرض سعر المورد على الطلب ده مقبول",
+   "en": "The supplier's quote on this request is accepted",
+   "src": "ui"
+  },
+  "ui.9445": {
+   "ar": "المورد قدّم عرض سعر على الطلب ده ولسه ما اتقبلش",
+   "en": "The supplier quoted on this request; not accepted yet",
+   "src": "ui"
+  },
+  "ui.9446": {
+   "ar": "سيبها فاضية عشان تتاخد النسبة العامة من الإعدادات. سعر العميل = سعر المورد + العمولة دي.",
+   "en": "Leave empty to use the general rate from settings. Client price = supplier price + this commission.",
+   "src": "ui"
+  },
+  "ui.9447": {
+   "ar": "العرض ده مش متاح دلوقتي. حدّث الصفحة.",
+   "en": "This offer is no longer available. Refresh the page.",
+   "src": "ui"
+  },
+  "ui.9448": {
+   "ar": "اكتب سبب الإلغاء عشان نبلّغ العميل",
+   "en": "Enter the reason so we can inform the client",
+   "src": "ui"
+  },
+  "ui.9449": {
+   "ar": "اتفتحت نقلة على العرض ده بالفعل. كلّم الشركة.",
+   "en": "A trip has already been opened on this quote. Contact the company.",
+   "src": "ui"
+  },
+  "ui.9450": {
+   "ar": "مفيش موردين معتمدين عندهم شاحنات متاحة للنشر",
+   "en": "No approved suppliers with available trucks to publish to",
+   "src": "ui"
+  },
+  "ui.9451": {
+   "ar": "مفيش سعر معروض عليك في الطلب ده. ابعت سعرك.",
+   "en": "No price was offered to you on this request. Send your price.",
+   "src": "ui"
+  },
+  "ui.9452": {
+   "ar": "اكتب السعر اللي هتعرضه على المورد",
+   "en": "Enter the price to offer the supplier",
+   "src": "ui"
+  },
+  "ui.9453": {
+   "ar": "أبعاد مساحة التحميل بالمتر، للتشغيل: عشان نعرف البضاعة تدخل ولا لأ.",
+   "en": "Loading space dimensions in metres, for operations: to know whether the cargo fits.",
+   "src": "ui"
+  },
+  "ui.9454": {
+   "ar": "مفيش نتائج.",
+   "en": "No results.",
+   "src": "ui"
+  },
+  "ui.9455": {
+   "ar": "التقييم ده مش من شغل قسمك",
+   "en": "This rating is outside your department",
+   "src": "ui"
+  },
+  "ui.9456": {
+   "ar": "مفيش تكلفة مورد متوقعة. اطلب عروض أسعار من الموردين قبل ما تثبّت السعر.",
+   "en": "No expected supplier cost. Request supplier quotes before fixing the price.",
+   "src": "ui"
+  },
+  "ui.9457": {
+   "ar": "الفاتورة لسه بانتظار الاعتماد: ارفضها بدل الإلغاء",
+   "en": "The invoice is still awaiting approval: reject it instead of voiding",
+   "src": "ui"
+  },
+  "ui.9458": {
+   "ar": "الفاتورة مش بانتظار الاعتماد",
+   "en": "The invoice is not awaiting approval",
+   "src": "ui"
+  },
+  "ui.9459": {
+   "ar": "الأسعار دائماً قبل الضريبة. الضريبة اختيارية لكل العملاء: (نعم) = الحسابات أكدت إضافتها بعد الفاتورة النهائية، وبتتحسب على إجمالي الفاتورة وتدخل كشف العميل وحساب الضريبة. الفاضي = لسه ما اتأكدتش ومش داخلة أي حساب.",
+   "en": "Prices are always before VAT. VAT is optional for all clients: (Yes) = accounts confirmed adding it after the final invoice; it is calculated on the invoice total and enters the client statement and the VAT account. Empty = not confirmed yet and not in any account.",
+   "src": "ui"
+  },
+  "ui.9460": {
+   "ar": "اختيارية. (نعم) = الحسابات أكدت إضافتها على الفاتورة دي بعد اعتمادها، وبتتحسب على إجماليها.",
+   "en": "Optional. (Yes) = accounts confirmed adding it to this invoice after its approval; it is calculated on the invoice total.",
+   "src": "ui"
+  },
+  "ui.9461": {
+   "ar": "قيمة الفاتورة اللي اتخصم منها. اختياري: بيظهر في كشف الخصم اللي بيتقدم للمصلحة.",
+   "en": "The invoice value the tax was withheld from. Optional: shown in the withholding statement filed with the authority.",
+   "src": "ui"
+  },
+  "ui.9462": {
+   "ar": "سيبها فاضية لو المورد بيتحاسب بالجنيه. ممكن تختلف عن عملة العميل، وساعتها ربحية النقلة ما بتتحسبش (مفيش تحويل بين العملات).",
+   "en": "Leave empty if the supplier is paid in pounds. It may differ from the client currency; then the trip profit is not computed (no conversion between currencies).",
+   "src": "ui"
+  },
+  "ui.9463": {
+   "ar": "سيبها فاضية لو العمولة بنفس عملة حساب العميل. لو مختلفة: العمولة بتتكتب مبلغ (مش نسبة) ولها حساب بعملتها.",
+   "en": "Leave empty if the commission is in the client account currency. If different: the commission is entered as an amount (not a percentage) and has its own account in its currency.",
+   "src": "ui"
+  },
+  "ui.9464": {
+   "ar": "سيبها فاضية لو العمولة بنفس عملة حساب العميل. لو مختلفة: العمولة مبلغ (مش نسبة) ولها حساب بعملتها.",
+   "en": "Leave empty if the commission is in the client account currency. If different: the commission is an amount (not a percentage) and has its own account in its currency.",
+   "src": "ui"
+  },
+  "ui.9465": {
+   "ar": "بتتاخد من العرض وقت فتح النقلة. لو مختلفة عن عملة العميل: ربحية النقلة ما بتتحسبش (مفيش تحويل بين العملات).",
+   "en": "Taken from the quotation when the trip is opened. If it differs from the client currency: the trip profit is not computed (no conversion between currencies).",
+   "src": "ui"
+  },
+  "ui.9466": {
+   "ar": "اختر العميل، أو سيبه فاضي واختار العميل المحتمل لو العرض لفرصة لسه ما اتحولتش لعميل.",
+   "en": "Pick the client, or leave it empty and pick the lead if the quote is for an opportunity not yet converted to a client.",
+   "src": "ui"
+  },
+  "ui.9467": {
+   "ar": "تراخيص الشاحنات ورخص السواقين المنتهية أو اللي قربت",
+   "en": "Truck and driver licenses that expired or are about to",
+   "src": "ui"
+  },
+  "ui.9468": {
+   "ar": "العملاء اللي عليهم فلوس متأخرة أو عدّوا حد الائتمان",
+   "en": "Clients with overdue balances or over their credit limit",
+   "src": "ui"
+  },
+  "ui.9469": {
+   "ar": "لو مفيش نسخة احتياطية اتحفظت على جوجل درايف من 26 ساعة",
+   "en": "If no backup was saved to Google Drive in 26 hours",
+   "src": "ui"
+  },
+  "ui.9470": {
+   "ar": "لو الحساب ده موجود وله إيميل، هيوصله كود من 6 أرقام خلال دقايق. ما وصلكش؟ اتأكد من الاسم أو كلم مدير النظام.",
+   "en": "If this account exists and has an email, a 6-digit code will arrive within minutes. Nothing arrived? Check the name or contact the system administrator.",
+   "src": "ui"
+  },
+  "ui.9471": {
+   "ar": "كلمتا السر مش متطابقتين",
+   "en": "The two passwords do not match",
+   "src": "ui"
+  },
+  "ui.9472": {
+   "ar": "مفيش حاجة تتبعت",
+   "en": "Nothing to send",
+   "src": "ui"
+  },
+  "ui.9473": {
+   "ar": "بيتابع الحضور والانصراف لكل الموظفين ويعتمد الانصراف المبكر، ويوافق على الإجازات أو يرفضها، ويفتح ملفات الموظفين. الرواتب والمرتبات بتفضل للمالية بس. الصلاحية دي بتتضاف على دوره الأساسي.",
+   "en": "Follows attendance for all employees and approves early check-outs, approves or rejects leave, and opens employee files. Salaries and payroll stay with finance. This is added on top of the user's main role.",
+   "src": "ui"
+  },
+  "ui.9474": {
+   "ar": "كل مستخدم ليه سجل موظف (للراتب والحضور والإجازات). سيبها على (إنشاء تلقائي) أو اختار موظف موجود.",
+   "en": "Every user has an employee record (for salary, attendance and leave). Leave it on automatic or pick an existing employee.",
+   "src": "ui"
+  },
+  "ui.9475": {
+   "ar": "الإيميل (لرسايل الأتمتة)",
+   "en": "Email (for automation messages)",
+   "src": "ui"
+  },
+  "ui.9476": {
+   "ar": "حساب السائق بيفتح تطبيق السائق فقط، من غير أي صلاحيات مالية، ومش بيتعمل له سجل موظف. هيطلب منه تغيير كلمة المرور أول دخول.",
+   "en": "A driver account opens the driver app only, with no financial permissions, and no employee record is created. They will be asked to change the password at first sign-in.",
+   "src": "ui"
+  },
+  "ui.9477": {
+   "ar": "بضائع عامة",
+   "en": "General cargo",
+   "src": "ui"
+  },
+  "ui.9478": {
+   "ar": "مواد غذائية جافة",
+   "en": "Dry foodstuffs",
+   "src": "ui"
+  },
+  "ui.9479": {
+   "ar": "مواد غذائية مبردة",
+   "en": "Chilled food",
+   "src": "ui"
+  },
+  "ui.9480": {
+   "ar": "مواد غذائية مجمدة",
+   "en": "Frozen food",
+   "src": "ui"
+  },
+  "ui.9481": {
+   "ar": "مشروبات",
+   "en": "Beverages",
+   "src": "ui"
+  },
+  "ui.9482": {
+   "ar": "مواد بناء",
+   "en": "Construction materials",
+   "src": "ui"
+  },
+  "ui.9483": {
+   "ar": "أسمنت وكلنكر",
+   "en": "Cement & clinker",
+   "src": "ui"
+  },
+  "ui.9484": {
+   "ar": "بضائع سائبة",
+   "en": "Bulk cargo",
+   "src": "ui"
+  },
+  "ui.9485": {
+   "ar": "حديد وصلب",
+   "en": "Steel",
+   "src": "ui"
+  },
+  "ui.9486": {
+   "ar": "كيماويات سائلة",
+   "en": "Liquid chemicals",
+   "src": "ui"
+  },
+  "ui.9487": {
+   "ar": "زيوت وشحوم",
+   "en": "Oils & lubricants",
+   "src": "ui"
+  },
+  "ui.9488": {
+   "ar": "أسمدة",
+   "en": "Fertilizers",
+   "src": "ui"
+  },
+  "ui.9489": {
+   "ar": "معدات ثقيلة",
+   "en": "Heavy equipment",
+   "src": "ui"
+  },
+  "ui.9490": {
+   "ar": "سيارات",
+   "en": "Vehicles",
+   "src": "ui"
+  },
+  "ui.9491": {
+   "ar": "أعلاف",
+   "en": "Animal feed",
+   "src": "ui"
+  },
+  "ui.9492": {
+   "ar": "منسوجات",
+   "en": "Textiles",
+   "src": "ui"
+  },
+  "ui.9493": {
+   "ar": "أجهزة كهربائية",
+   "en": "Electronics",
+   "src": "ui"
+  },
+  "ui.9494": {
+   "ar": "أخشاب",
+   "en": "Timber",
+   "src": "ui"
+  },
+  "ui.9495": {
+   "ar": "رخام وجرانيت",
+   "en": "Marble & granite",
+   "src": "ui"
+  },
+  "ui.9496": {
+   "ar": "مواد خطرة",
+   "en": "Hazardous (ADR)",
+   "src": "ui"
+  },
+  "ui.9497": {
+   "ar": "حديد ومعادن",
+   "en": "Steel & metals",
+   "src": "ui"
+  },
+  "ui.9498": {
+   "ar": "أسمنت ومواد بناء",
+   "en": "Cement & building materials",
+   "src": "ui"
+  },
+  "ui.9499": {
+   "ar": "أجولة ورمل وزلط",
+   "en": "Bags, sand & gravel",
+   "src": "ui"
+  },
+  "ui.9500": {
+   "ar": "أدوية ومستلزمات طبية",
+   "en": "Pharmaceuticals & medical supplies",
+   "src": "ui"
+  },
+  "ui.9501": {
+   "ar": "أجهزة ومعدات",
+   "en": "Equipment & machinery",
+   "src": "ui"
+  },
+  "ui.9502": {
+   "ar": "موبيليا وأخشاب",
+   "en": "Furniture & timber",
+   "src": "ui"
+  },
+  "ui.9503": {
+   "ar": "ورق وكرتون",
+   "en": "Paper & cardboard",
+   "src": "ui"
+  },
+  "ui.9504": {
+   "ar": "بلاستيك وخامات",
+   "en": "Plastics & raw materials",
+   "src": "ui"
+  },
+  "ui.9505": {
+   "ar": "بطاطس",
+   "en": "Potatoes",
+   "src": "ui"
+  },
+  "ui.9506": {
+   "ar": "أغذية ومشروبات",
+   "en": "Food & beverages",
+   "src": "ui"
+  },
+  "ui.9507": {
+   "ar": "أسمدة ومحاصيل",
+   "en": "Fertilizers & crops",
+   "src": "ui"
+  },
+  "enum.TRIP_TYPES.INTL": {
+   "ar": "نقل دولي",
+   "en": "International haul",
+   "src": "enum",
+   "category": "trip_types",
+   "code": "INTL"
+  },
+  "enum.CARGO_TYPES.CONTAINERS": {
+   "ar": "حاويات",
+   "en": "Containers",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "CONTAINERS"
+  },
+  "enum.CARGO_TYPES.OTHER": {
+   "ar": "أخرى",
+   "en": "Other",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "OTHER"
+  },
+  "enum.QTY_UNITS.TON": {
+   "ar": "طن",
+   "en": "Ton",
+   "src": "enum",
+   "category": "qty_units",
+   "code": "TON"
+  },
+  "enum.PAY_METHODS.BANK": {
+   "ar": "تحويل بنكي",
+   "en": "Bank transfer",
+   "src": "enum",
+   "category": "pay_methods",
+   "code": "BANK"
+  },
+  "enum.PAY_METHODS.INSTAPAY": {
+   "ar": "إنستاباي",
+   "en": "InstaPay",
+   "src": "enum",
+   "category": "pay_methods",
+   "code": "INSTAPAY"
+  },
+  "enum.PAY_METHODS.CHEQUE": {
+   "ar": "شيك",
+   "en": "Cheque",
+   "src": "enum",
+   "category": "pay_methods",
+   "code": "CHEQUE"
+  },
+  "enum.PAY_METHODS.EWALLET": {
+   "ar": "محفظة إلكترونية",
+   "en": "E-wallet",
+   "src": "enum",
+   "category": "pay_methods",
+   "code": "EWALLET"
+  },
+  "enum.PAY_METHODS.OFFSET": {
+   "ar": "مقاصة",
+   "en": "Offset",
+   "src": "enum",
+   "category": "pay_methods",
+   "code": "OFFSET"
+  },
+  "enum.TRUCK_TYPES.CURTAIN": {
+   "ar": "تريلا ستارة",
+   "en": "Curtain-side trailer",
+   "src": "enum",
+   "category": "truck_types",
+   "code": "CURTAIN"
+  },
+  "enum.TRUCK_TYPES.BOX": {
+   "ar": "تريلا جوانب (صندوق)",
+   "en": "Box trailer",
+   "src": "enum",
+   "category": "truck_types",
+   "code": "BOX"
+  },
+  "enum.TRUCK_TYPES.FLATBED": {
+   "ar": "تريلا فرش (سطحة)",
+   "en": "Flatbed trailer",
+   "src": "enum",
+   "category": "truck_types",
+   "code": "FLATBED"
+  },
+  "enum.TRUCK_TYPES.DUMP": {
+   "ar": "تريلا قلاب",
+   "en": "Tipper trailer",
+   "src": "enum",
+   "category": "truck_types",
+   "code": "DUMP"
+  },
+  "enum.TRUCK_TYPES.REEFER": {
+   "ar": "تريلا مبردة",
+   "en": "Refrigerated trailer",
+   "src": "enum",
+   "category": "truck_types",
+   "code": "REEFER"
+  },
+  "enum.TRUCK_TYPES.CONTAINER": {
+   "ar": "تريلا حاويات",
+   "en": "Container trailer",
+   "src": "enum",
+   "category": "truck_types",
+   "code": "CONTAINER"
+  },
+  "enum.TRUCK_TYPES.LOWBED": {
+   "ar": "تريلا لوبد (معدات ثقيلة)",
+   "en": "Lowbed (heavy equipment)",
+   "src": "enum",
+   "category": "truck_types",
+   "code": "LOWBED"
+  },
+  "enum.TRUCK_TYPES.TANKER": {
+   "ar": "تريلا صهريج",
+   "en": "Tanker trailer",
+   "src": "enum",
+   "category": "truck_types",
+   "code": "TANKER"
+  },
+  "enum.TRUCK_TYPES.CAR_CARRIER": {
+   "ar": "تريلا سيارات (ناقلة)",
+   "en": "Car carrier",
+   "src": "enum",
+   "category": "truck_types",
+   "code": "CAR_CARRIER"
+  },
+  "enum.TRUCK_TYPES.DINA": {
+   "ar": "دينا",
+   "en": "Dina light truck",
+   "src": "enum",
+   "category": "truck_types",
+   "code": "DINA"
+  },
+  "enum.TRUCK_TYPES.QUARTER": {
+   "ar": "نقل ربع",
+   "en": "Quarter truck",
+   "src": "enum",
+   "category": "truck_types",
+   "code": "QUARTER"
+  },
+  "enum.TRUCK_TYPES.JUMBO": {
+   "ar": "جامبو",
+   "en": "Jumbo truck",
+   "src": "enum",
+   "category": "truck_types",
+   "code": "JUMBO"
+  },
+  "enum.TRUCK_TYPES.CRANE": {
+   "ar": "ونش / رافعة",
+   "en": "Crane",
+   "src": "enum",
+   "category": "truck_types",
+   "code": "CRANE"
+  },
+  "enum.TRUCK_TYPES.OTHER": {
+   "ar": "أخرى",
+   "en": "Other",
+   "src": "enum",
+   "category": "truck_types",
+   "code": "OTHER"
+  },
+  "enum.COUNTRIES.EG": {
+   "ar": "مصر",
+   "en": "Egypt",
+   "src": "enum",
+   "category": "countries",
+   "code": "EG"
+  },
+  "enum.COUNTRIES.LY": {
+   "ar": "ليبيا",
+   "en": "Libya",
+   "src": "enum",
+   "category": "countries",
+   "code": "LY"
+  },
+  "enum.COUNTRIES.SD": {
+   "ar": "السودان",
+   "en": "Sudan",
+   "src": "enum",
+   "category": "countries",
+   "code": "SD"
+  },
+  "enum.COUNTRIES.SA": {
+   "ar": "السعودية",
+   "en": "Saudi Arabia",
+   "src": "enum",
+   "category": "countries",
+   "code": "SA"
+  },
+  "enum.CROSSINGS.RAFAH": {
+   "ar": "رفح",
+   "en": "Rafah crossing",
+   "src": "enum",
+   "category": "crossings",
+   "code": "RAFAH"
+  },
+  "enum.CROSSINGS.SALLUM": {
+   "ar": "السلوم",
+   "en": "Sallum crossing",
+   "src": "enum",
+   "category": "crossings",
+   "code": "SALLUM"
+  },
+  "enum.CROSSINGS.TABA": {
+   "ar": "طابا",
+   "en": "Taba crossing",
+   "src": "enum",
+   "category": "crossings",
+   "code": "TABA"
   }
  }
 }
