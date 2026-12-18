@@ -97,6 +97,7 @@ function main() {
   const argv = process.argv.slice(2);
   const update = argv.includes('--update-baseline');
   const list = argv.includes('--list');
+  const listAll = argv.includes('--list-all');   // يطبع كل الناقص بصيغة يقراها برنامج
 
   const catalog = JSON.parse(fs.readFileSync(CAT_PATH, 'utf8'));
   const known = new Set();
@@ -159,6 +160,21 @@ function main() {
     migrated_since_baseline: migrated
   };
   console.log(JSON.stringify(report, null, 1));
+
+  if (listAll) {   // كل الناقص، سطر لكل نص: file:line<TAB>النص (أو JSON مع --json)
+    const rows = [];
+    for (const [f, arr] of Object.entries(fresh)) {
+      const srcLines = fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n');
+      for (const s2 of arr) {
+        const probe = s2.slice(0, 40);
+        let ln = srcLines.findIndex((l) => l.includes(probe));
+        rows.push({ file: f, line: ln >= 0 ? ln + 1 : 0, text: s2 });
+      }
+    }
+    if (argv.includes('--json')) console.log(JSON.stringify(rows, null, 1));
+    else for (const r of rows) console.log(r.file + ':' + r.line + '\t' + r.text);
+    return;
+  }
 
   if (list || freshCount) {
     const top = Object.entries(fresh).sort((a, b) => b[1].length - a[1].length).slice(0, list ? 50 : 10);
