@@ -47,8 +47,33 @@ function anon(t, whereCol, code, opts) {
 }
 
 // ---------- تعمية نص حر في جداول الاحتفاظ ----------
+// 2026-12-19 (أمر main): جدول audit عليه trigger audit_no_update (append-only) فالتعمية العادية بترمي.
+// المسار المرخّص: BEGIN → DROP TRIGGER audit_no_update → UPDATE → CREATE TRIGGER (نفس تعريف schema.sql) → COMMIT.
+// أي فشل = ROLLBACK، فالـtrigger بيرجع زي ما كان. audit_no_delete ما بيتلمسش: الحذف يفضل ممنوع.
+const AUDIT_NO_UPDATE = "CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END;";
+function scrubAudit(pii) {
+  if (!hasTable('audit') || !has('audit', 'detail')) return 0;
+  let n = 0;
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    db.exec('DROP TRIGGER IF EXISTS audit_no_update');
+    for (const v of pii) {
+      n += db.prepare('UPDATE "audit" SET "detail"=replace("detail", ?, \'[محذوف]\') WHERE "detail" LIKE ?').run(v, '%' + v + '%').changes;
+    }
+    db.exec(AUDIT_NO_UPDATE);
+    db.exec('COMMIT');
+  } catch (e) {
+    try { db.exec('ROLLBACK'); } catch (e2) { }
+    try { db.exec(AUDIT_NO_UPDATE); } catch (e3) { }   // حزام أمان: الـtrigger يرجع حتى لو الـrollback نفسه اتكسح
+    require('./procsafe').note('swallowed_write:scrub_audit', e, { where: 'account-delete.js:scrubAudit' });
+    throw Object.assign(new Error('تعمية audit.detail فشلت — الحذف اتوقف'), { status: 500, code: 'SCRUB_FAILED' });
+  }
+  return n;
+}
+
 function scrubText(t, col, pii) {
   if (!hasTable(t) || !has(t, col)) return 0;
+  if (t === 'audit') return scrubAudit(pii);   // 2026-12-19: مسار مرخّص (append-only)
   let n = 0, fails = 0;
   for (const s of pii) {
     try { n += db.prepare(`UPDATE "${t}" SET "${col}"=replace("${col}", ?, '[محذوف]') WHERE "${col}" LIKE ?`).run(s, '%' + s + '%').changes; }
@@ -166,7 +191,7 @@ function deleteAccount(kind, code, opts) {
     return { ok: false, check_failed: true, blocked: [{ why: 'تعذر التحقق', kind: 'check', msg: 'تعذر التحقق من الحساب الآن، حاول بعد قليل' }], kind, code: c.code };
   }
   if (blocks.length && !opts.force) return { ok: false, blocked: blocks, kind, code: c.code };
-  const res = { ok: true, kind, code: c.code, deleted: {}, anonymized: {}, scrubbed: 0, files: 0, users: 0 };
+  const res = { ok: true, kind, code: c.code, deleted: {}, anonymized: {}, scrubbed: 0, audit_scrubbed: 0, files: 0, users: 0 };
 
   const pii = [...c.pii].filter(s => s.length >= 4 || /^[0-9+\- ]{6,}$/.test(s));   // أسماء من ٣ حروف بتلخبط نصوص تانية — بنسيبها للتعمية بالأعمدة
 
@@ -226,8 +251,13 @@ function deleteAccount(kind, code, opts) {
     if (c.party) { for (const [t, col] of [['price_log', 'party_name'], ['document_access', 'detail']]) { if (hasTable(t) && has(t, col)) { const n = db.prepare(`UPDATE "${t}" SET "${col}"=replace("${col}",?, '[محذوف]') WHERE "${col}" LIKE ?`).run(name, '%' + name + '%').changes; if (n) res.anonymized[t] = (res.anonymized[t] || 0) + n; } } }
 
     // (ج) تعمية النص الحر في جداول الاحتفاظ (المستند الصادر نفسه لا يُمس)
-    const S = [['operations', 'notes'], ['operations', 'agreed_note'], ['operations', 'approval_note'], ['operations', 'qty_review_note'], ['ledger', 'notes'], ['ledger', 'review_note'], ['expenses', 'details'], ['expenses', 'decision_note'], ['custody', 'notes'], ['custody', 'review_note'], ['rent_bills', 'notes'], ['bols', 'snapshot'], ['client_contracts', 'notes'], ['client_contracts', 'company'], ['supplier_quotes', 'note'], ['supplier_quotes', 'note_out'], ['supplier_quotes', 'decision_note'], ['shortages', 'details'], ['tax_payments', 'notes'], ['audit', 'detail']];
-    for (const [t, col] of S) res.scrubbed += scrubText(t, col, pii);
+    const S = [['audit', 'detail'], ['operations', 'notes'], ['operations', 'agreed_note'], ['operations', 'approval_note'], ['operations', 'qty_review_note'], ['ledger', 'notes'], ['ledger', 'review_note'], ['expenses', 'details'], ['expenses', 'decision_note'], ['custody', 'notes'], ['custody', 'review_note'], ['rent_bills', 'notes'], ['bols', 'snapshot'], ['client_contracts', 'notes'], ['client_contracts', 'company'], ['supplier_quotes', 'note'], ['supplier_quotes', 'note_out'], ['supplier_quotes', 'decision_note'], ['shortages', 'details'], ['tax_payments', 'notes'], ['audit', 'detail']];
+    for (const [t, col] of S) { const _n = scrubText(t, col, pii); res.scrubbed += _n; if (t === 'audit') res.audit_scrubbed = _n; }
+
+    // 2026-12-19 (أمر main): سطر تدقيق صريح إن التعمية حصلت — من غير أي PII.
+    if (res.audit_scrubbed) {
+      try { D.audit(opts.by || 'self', 'account_delete_audit_scrub', kind, c.code, { rows: res.audit_scrubbed, why: 'تعمية سجل التدقيق بسبب حذف حساب', at: D.now() }); } catch (e) { }
+    }
 
     // (د) حسابات الدخول
     for (const id of c.ids) {
@@ -240,7 +270,7 @@ function deleteAccount(kind, code, opts) {
       res.users++;
     }
 
-    try { D.audit(opts.by || 'self', 'account_delete', kind, c.code, { deleted: res.deleted, anonymized: res.anonymized, files: res.files, users: res.users, scrubbed: res.scrubbed, blocked_forced: !!opts.force }); } catch (e) {}
+    try { D.audit(opts.by || 'self', 'account_delete', kind, c.code, { deleted: res.deleted, anonymized: res.anonymized, files: res.files, users: res.users, scrubbed: res.scrubbed, audit_scrubbed: res.audit_scrubbed, blocked_forced: !!opts.force }); } catch (e) {}
   });
 
   res.left = {
