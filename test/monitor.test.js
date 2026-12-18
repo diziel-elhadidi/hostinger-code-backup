@@ -8,6 +8,10 @@ process.env.DATA_DIR = DIR;
 process.env.ADMIN_PASSWORD = 'Mon!pass1234';
 process.env.FEATURE_2FA = '0';
 process.env.DIZIEL_BREAKGLASS = '1';
+// 2026-12-18: التيست بيشتغل على مجلد مؤقت بره أي بيئة معروفة، والحارس بيرفضه.
+// نفس النمط المعتمد في test/641-expense-caps.test.js: نستبدل الحارس في require.cache (إعداد تيست، مش منطق مراقبة).
+try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => { }, assertNotProdWrite: () => { }, drillActive: () => false, testAllowOn: () => false, isDrillDir: () => false, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) { }
+try { const pp = require.resolve('../procsafe'); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { }
 
 const D = require('../db');
 const probe = require('../monitor/probe');
