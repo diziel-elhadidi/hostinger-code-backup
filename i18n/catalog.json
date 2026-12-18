@@ -3,14 +3,14 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2113,
+   "err": 2114,
    "ui": 90004,
    "enum": 1
   },
   "counts": {
-   "total": 15507,
-   "error": 2074,
-   "ui": 13320,
+   "total": 15562,
+   "error": 2075,
+   "ui": 13374,
    "enum": 113
   }
  },
@@ -75007,8 +75007,8 @@
    "src": "ui"
   },
   "ui.80001": {
-   "ar": "لا يمكن إسناد الرحلة للسائق",
-   "en": "You cannot assign the trip to the driver ",
+   "ar": "دفتر واحد فيه أماكنك وعناوينك مع بعض. اللي له نقطة على الخريطة بيتختار في طلب النقل من «اختار من أماكني»، والعنوان لوحده بيتسجل معاك للعقود والفواتير.",
+   "en": "One book with your places and addresses together. Those with a map point are chosen in a transport request from Choose from my places, and the address alone",
    "src": "ui"
   },
   "ui.80002": {
@@ -77775,6 +77775,281 @@
    "ar": "تم عكس الاعتماد",
    "en": "Approval reversed",
    "src": "ui"
+  },
+  "ui.70032": {
+   "ar": "مقفولة",
+   "en": "Locked",
+   "src": "ui"
+  },
+  "ui.70033": {
+   "ar": "خليه الافتراضي",
+   "en": "Make it the default",
+   "src": "ui"
+  },
+  "ui.70034": {
+   "ar": "شيل الافتراضي",
+   "en": "Remove the default",
+   "src": "ui"
+  },
+  "ui.70035": {
+   "ar": "تسجيل عربية",
+   "en": "Truck registration",
+   "src": "ui"
+  },
+  "ui.70036": {
+   "ar": "نوع العربية",
+   "en": "Truck type",
+   "src": "ui"
+  },
+  "ui.70037": {
+   "ar": "مستني توكيل",
+   "en": "Awaiting authorization",
+   "src": "ui"
+  },
+  "ui.70038": {
+   "ar": "بره الشبكة",
+   "en": "Out of network",
+   "src": "ui"
+  },
+  "ui.70039": {
+   "ar": "أكده",
+   "en": "Confirm it",
+   "src": "ui"
+  },
+  "ui.70040": {
+   "ar": "(فيه رحلة جارية — القرار عند الإدارة)",
+   "en": "(an active trip exists — the decision is with management)",
+   "src": "ui"
+  },
+  "ui.70041": {
+   "ar": "تم تسجيل وصولك (من غير موقع)",
+   "en": "Your arrival was recorded (without location)",
+   "src": "ui"
+  },
+  "ui.70042": {
+   "ar": "عنوان من غير نقطة",
+   "en": "Address without a point",
+   "src": "ui"
+  },
+  "ui.70043": {
+   "ar": "خليها الافتراضية",
+   "en": "Make it the default",
+   "src": "ui"
+  },
+  "ui.70044": {
+   "ar": "مستنية موافقتك",
+   "en": "Awaiting your approval",
+   "src": "ui"
+  },
+  "ui.70045": {
+   "ar": "ميزتنا بس",
+   "en": "Our advantage only",
+   "src": "ui"
+  },
+  "ui.70046": {
+   "ar": "بتتراجع",
+   "en": "Under review",
+   "src": "ui"
+  },
+  "ui.70047": {
+   "ar": "اتشالت",
+   "en": "Removed",
+   "src": "ui"
+  },
+  "ui.70048": {
+   "ar": "الطلبات المتعددة بتتسجل «بانتظار تسعير»، والعمليات بتسعّرها وبعدها تقدر تطلب نقلة بضغطة من غير ما تعيد البيانات.",
+   "en": "Multiple requests are recorded as awaiting pricing, operations price them, then you can request a trip with one tap without re-entering the data.",
+   "src": "ui"
+  },
+  "ui.70049": {
+   "ar": "كل عربياتك المعتمدة متعيّنة بالفعل، أو مفيش عربية معتمدة لسه.",
+   "en": "All your approved trucks are already assigned, or no truck is approved yet.",
+   "src": "ui"
+  },
+  "ui.70050": {
+   "ar": "التغيير بيتاح لما تكون العربية متعيّنة لوكيل مفعّل.",
+   "en": "The change is available when the truck is assigned to an active agent.",
+   "src": "ui"
+  },
+  "ui.70051": {
+   "ar": "اتسجلت الطلبات — بانتظار تسعير العمليات",
+   "en": "Requests recorded — awaiting operations pricing",
+   "src": "ui"
+  },
+  "ui.70052": {
+   "ar": "بيتوثّق تلقائيًا أول ما مستنداتك تتعمد.",
+   "en": "It is verified automatically once your documents are approved.",
+   "src": "ui"
+  },
+  "ui.70053": {
+   "ar": "مفيش مشاريع أو عقود مفتوحة على حسابك.",
+   "en": "No projects or open contracts on your account.",
+   "src": "ui"
+  },
+  "ui.70054": {
+   "ar": "مفيش مشاريع على حسابك دلوقتي.",
+   "en": "No projects on your account right now.",
+   "src": "ui"
+  },
+  "ui.70055": {
+   "ar": "مستنداتك اتعمدت وحسابك موثّق.",
+   "en": "Your documents were approved and your account is verified.",
+   "src": "ui"
+  },
+  "ui.70056": {
+   "ar": "اترسل طلب العرض للعمليات",
+   "en": "The offer request was sent to operations",
+   "src": "ui"
+  },
+  "ui.70057": {
+   "ar": "مستني قرار صاحب المشروع",
+   "en": "Awaiting the project owner decision",
+   "src": "ui"
+  },
+  "ui.70058": {
+   "ar": "إضافة صورة تحميل تانية",
+   "en": "Add another loading photo",
+   "src": "ui"
+  },
+  "ui.70059": {
+   "ar": "جوّه السماح",
+   "en": "Within tolerance",
+   "src": "ui"
+  },
+  "ui.70060": {
+   "ar": "اتسجلت",
+   "en": "Recorded",
+   "src": "ui"
+  },
+  "ui.70061": {
+   "ar": "فورًا",
+   "en": "Immediately",
+   "src": "ui"
+  },
+  "ui.70062": {
+   "ar": "خدمة التقسيط لسه مش مفعّلة على النظام، ومفيش أقساط مسجلة على حسابك.",
+   "en": "The installment service is not yet enabled on the system, and no installments are recorded on your account.",
+   "src": "ui"
+  },
+  "ui.70063": {
+   "ar": "مفيش أماكن محفوظة لسه — أي مكان بتستخدمه في طلب بيتحفظ هنا لوحده.",
+   "en": "No saved places yet — any place you use in a request is saved here on its own.",
+   "src": "ui"
+  },
+  "ui.70064": {
+   "ar": "مقدرناش نجيب موقعك: الإذن مرفوض. حرّك الخريطة.",
+   "en": "Could not get your location: permission denied. Move the map.",
+   "src": "ui"
+  },
+  "ui.70065": {
+   "ar": "السواق يعدّي البوابة ويقدر يبدأ نقلة.",
+   "en": "The driver passes the gate and can start a trip.",
+   "src": "ui"
+  },
+  "ui.70066": {
+   "ar": "مقدرناش نجيب موقعك. حرّك الخريطة.",
+   "en": "Could not get your location. Move the map.",
+   "src": "ui"
+  },
+  "ui.70067": {
+   "ar": "طلب فك الربط اتبعت لصاحب الشاحنة:",
+   "en": "The unlink request was sent to the truck owner:",
+   "src": "ui"
+  },
+  "ui.70068": {
+   "ar": "لسه مفيش طلبات على حسابك.",
+   "en": "No requests on your account yet.",
+   "src": "ui"
+  },
+  "ui.70069": {
+   "ar": "مفيش عقود في الحالة دي.",
+   "en": "No contracts in this status.",
+   "src": "ui"
+  },
+  "ui.70070": {
+   "ar": "ابعت الطلبات للتسعير",
+   "en": "Send the requests for pricing",
+   "src": "ui"
+  },
+  "ui.70071": {
+   "ar": "بقيت وكيل العربية",
+   "en": "You became the truck agent",
+   "src": "ui"
+  },
+  "ui.70072": {
+   "ar": "طلبك راح للعمليات",
+   "en": "Your request went to operations",
+   "src": "ui"
+  },
+  "ui.70073": {
+   "ar": "ابعت طلب العرض",
+   "en": "Send the offer request",
+   "src": "ui"
+  },
+  "ui.70074": {
+   "ar": "اختار ملف بديل",
+   "en": "Choose an alternative file",
+   "src": "ui"
+  },
+  "ui.70075": {
+   "ar": "اتضافت الميزة",
+   "en": "The feature was added",
+   "src": "ui"
+  },
+  "ui.70076": {
+   "ar": "مدفوع جزئيًا",
+   "en": "Partially paid",
+   "src": "ui"
+  },
+  "ui.70077": {
+   "ar": "اتسجل القرار",
+   "en": "Decision recorded",
+   "src": "ui"
+  },
+  "ui.70078": {
+   "ar": "اختار",
+   "en": "Choose",
+   "src": "ui"
+  },
+  "ui.70079": {
+   "ar": "مفعلة",
+   "en": "Enabled",
+   "src": "ui"
+  },
+  "ui.70080": {
+   "ar": "اتحفظ التعديل",
+   "en": "Change saved",
+   "src": "ui"
+  },
+  "ui.70081": {
+   "ar": "طلبًا",
+   "en": "a request",
+   "src": "ui"
+  },
+  "ui.70082": {
+   "ar": "• اتقفلت بدون إثبات",
+   "en": "• Closed without proof",
+   "src": "ui"
+  },
+  "ui.70083": {
+   "ar": "٢. اتقفلت بدون إثبات (مخالفة)",
+   "en": "2. Closed without proof (violation)",
+   "src": "ui"
+  },
+  "ui.70084": {
+   "ar": "تم القبول وسحبنا",
+   "en": "Accepted and we withdrew",
+   "src": "ui"
+  },
+  "ui.70085": {
+   "ar": "فيه",
+   "en": "in it",
+   "src": "ui"
+  },
+  "err.2113": {
+   "ar": "لا يمكن إسناد الرحلة للسائق",
+   "en": "You cannot assign the trip to the driver ",
+   "src": "error"
   }
  }
 }
