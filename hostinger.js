@@ -28,6 +28,9 @@ if (m) {
   if (!process.env.TZ) process.env.TZ = 'Africa/Cairo';
 }
 
+// 2026-12-18: تسجيل الأخطاء القاتلة قبل أي require — فشل الإقلاع نفسه يتكتب في api-errors.log بدل ما يضيع
+try { require('./procsafe').install({ dir: process.env.DATA_DIR || path.join(__dirname, 'data') }); } catch (e) { try { console.error('procsafe', e.message); } catch (e2) {} }
+
 const D = require('./db');
 const { server } = require('./server');
 const PORT = +process.env.PORT || 3000;
