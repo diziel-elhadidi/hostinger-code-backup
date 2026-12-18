@@ -106,7 +106,7 @@ function caps(u) {
 // ينشئ سجل موظف للمستخدم إن لم يكن مربوطًا، ويرجع كوده
 function ensureEmployee(user, by) {
   if (!user || !M.ROLES[user.role]) return null; if (user.employee && empRow(user.employee)) return user.employee;
-  const code = D.insert('employees', { name: user.name || user.username, role: ROLE_EMP[user.role] || 'إدارة', phone: user.phone || null, status: user.active === 0 ? 'غير نشط' : 'نشط', notes: `اتعمل تلقائياً مع المستخدم ${user.username}` }, by || 'system');
+  const code = D.insert('employees', { name: user.name || user.username, role: ROLE_EMP[user.role] || 'إدارة', phone: user.phone || null, status: user.active === 0 ? 'غير نشط' : 'نشط', notes: `أُنشئ تلقائيًا مع المستخدم ${user.username}` }, by || 'system');
   db.prepare('UPDATE users SET employee=? WHERE id=?').run(code, user.id); return code;
 }
 // المستخدمون الموجودون من قبل: كل من ليس مربوطًا بموظف يأخذ موظفًا (مرة واحدة)

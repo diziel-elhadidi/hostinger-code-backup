@@ -51,7 +51,7 @@ function serve(p, method, c) {
     if (row.price == null) throw bad('العرض لم يُسعَّر بعد — انتظر تسعير العمليات');
     if (row.valid_until && String(row.valid_until) < today()) throw bad('مدة صلاحية العرض خلصت. اطلب عرض جديد.');
     if (row.decided_at) throw bad('طلب العرض نُفّذ بالفعل');
-    if (!x.perms.request) throw forbid('حسابك مالوش صلاحية طلب نقل. كلّم الشخص المفوَّض في مؤسستك.');
+    if (!x.perms.request) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');
     const offer = D.insert('offers', {
       date: today(), client: code, from_place: row.from_place, to_place: row.to_place,
       cargo: row.cargo || null, truck_type: row.truck_type || null,
@@ -66,7 +66,7 @@ function serve(p, method, c) {
   }
 
   if (method === 'POST' && !p[2]) {   // إنشاء طلب عرض جديد
-    if (!x.perms.request) throw forbid('حسابك مالوش صلاحية طلب نقل. كلّم الشخص المفوَّض في مؤسستك.');
+    if (!x.perms.request) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');
     const cl = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 200);
     const from = cl(b.from_place, 120), to = cl(b.to_place, 120);
     if (!from || !to) throw bad('اكتب المسار: مكان التحميل ومكان التسليم');
