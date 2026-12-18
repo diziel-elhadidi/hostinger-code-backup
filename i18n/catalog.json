@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7605,
+   "ui": 7677,
    "enum": 1
   },
   "counts": {
-   "total": 9790,
+   "total": 9862,
    "error": 2092,
-   "ui": 7604,
+   "ui": 7676,
    "enum": 94
   }
  },
@@ -49151,6 +49151,366 @@
   "ui.7604": {
    "ar": "حمولات تانية",
    "en": "other loads",
+   "src": "ui"
+  },
+  "ui.7605": {
+   "ar": "في منطقتك: استقطب سائقين وأصحاب سيارات للتسجيل على المنصة، تابع تشغيلهم، واكسب عمولة على كل تسجيل وعلى كل نقلة بينفذوها.",
+   "en": "in your area: recruit drivers and vehicle owners to register on the platform, follow up their work, and earn a commission on every registration and every trip they carry out.",
+   "src": "ui"
+  },
+  "ui.7606": {
+   "ar": "بالنقل الثقيل في مصر",
+   "en": "with heavy transport in Egypt",
+   "src": "ui"
+  },
+  "ui.7607": {
+   "ar": "نقل البضائع حسب نوع الحمولة",
+   "en": "Moving goods by load type",
+   "src": "ui"
+  },
+  "ui.7608": {
+   "ar": "كل حمولة ليها شاحنة مناسبة وطريقة تحميل. اختار نوع حمولتك وشوف الشاحنات المناسبة والخطوط المطلوبة.",
+   "en": "Every load has a suitable truck and a loading method. Choose your load type and see the suitable trucks and the requested routes.",
+   "src": "ui"
+  },
+  "ui.7609": {
+   "ar": "نقل البضائع حسب نوع الحمولة: حديد، أسمنت، معدات، حاصلات",
+   "en": "Moving goods by load type: steel, cement, equipment, crops",
+   "src": "ui"
+  },
+  "ui.7610": {
+   "ar": "نقل الحمولات الكبيرة على التريلات والشاحنات الكبيرة، عادةً من 10 طن وأكتر لحد الحمولات الخاصة فوق 60 طن، زي الحديد والأس",
+   "en": "Moving large loads on trailers and heavy trucks, usually from 10 tonnes and up to special loads above 60 tonnes, such as steel and cem",
+   "src": "ui"
+  },
+  "ui.7611": {
+   "ar": "وسيط شحن بري للنقل الثقيل: بيوصّل أصحاب البضائع بشاحنات وتريلات بعد مراجعة مستنداتها، على خطوط محافظات مصر، بسعر استرشاد",
+   "en": "A land freight broker for heavy transport: it connects goods owners with trucks and trailers after their documents are reviewed, on routes across Egypt's governorates, at an indicative price",
+   "src": "ui"
+  },
+  "ui.7612": {
+   "ar": "بننقل إيه",
+   "en": "What we move",
+   "src": "ui"
+  },
+  "ui.7613": {
+   "ar": "شاحنات النقل الثقيل",
+   "en": "Heavy transport trucks",
+   "src": "ui"
+  },
+  "ui.7614": {
+   "ar": "اطلب: من فين لفين، ونوع الحمولة ووزنها.",
+   "en": "Request: from where to where, and the load type and weight.",
+   "src": "ui"
+  },
+  "ui.7615": {
+   "ar": "نأكّد: بنراجع الطلب ونبعتلك السعر والشاحنة المقترحة.",
+   "en": "Confirm: we review the request and send you the price and the proposed truck.",
+   "src": "ui"
+  },
+  "ui.7616": {
+   "ar": "نحمّل: شاحنة وسائق متراجعين، وإنت بتوافق عليهم.",
+   "en": "Load: a vetted truck and driver, and you approve them.",
+   "src": "ui"
+  },
+  "ui.7617": {
+   "ar": "تتابع: الشاحنة على الخريطة لحد التسليم ورفع إثبات التسليم.",
+   "en": "Follow: the truck on the map through to delivery and the upload of proof of delivery.",
+   "src": "ui"
+  },
+  "ui.7618": {
+   "ar": "بالشرائح المعلنة:",
+   "en": "with the published bands:",
+   "src": "ui"
+  },
+  "ui.7619": {
+   "ar": "الحمولات فوق",
+   "en": "Loads above",
+   "src": "ui"
+  },
+  "ui.7620": {
+   "ar": "تريلات وشاحنات لكل الحمولات",
+   "en": "Trailers and trucks for every load",
+   "src": "ui"
+  },
+  "ui.7621": {
+   "ar": "للنقل الثقيل في مصر: تريلات فرش وستارة وقلاب ولوبد وحاويات لنقل الحديد والأسمنت والمعدات والمواد الخام بين كل المحافظات،",
+   "en": "for heavy transport in Egypt: flatbed, curtain-side, tipping, lowbed and container trailers for moving steel, cement, equipment and raw materials between all governorates,",
+   "src": "ui"
+  },
+  "ui.7622": {
+   "ar": "النقل البري للبضائع في مصر",
+   "en": "Land freight for goods in Egypt",
+   "src": "ui"
+  },
+  "ui.7623": {
+   "ar": "نقل بضائع بالتريلا والشاحنات بين كل محافظات مصر مع",
+   "en": "Moving goods by trailer and truck between all of Egypt's governorates with",
+   "src": "ui"
+  },
+  "ui.7624": {
+   "ar": "سعر استرشادي من الحاسبة في ثواني، شاحنة وسائق متراجعين، وتتبع مباشر لحد التسليم.",
+   "en": "an indicative price from the calculator in seconds, a vetted truck and driver, and live tracking through to delivery.",
+   "src": "ui"
+  },
+  "ui.7625": {
+   "ar": "حسب نوع الحمولة",
+   "en": "by load type",
+   "src": "ui"
+  },
+  "ui.7626": {
+   "ar": "النقل البري للبضائع بين محافظات مصر",
+   "en": "Land freight for goods between Egypt's governorates",
+   "src": "ui"
+  },
+  "ui.7627": {
+   "ar": "خطوط وأسعار",
+   "en": "Routes and prices",
+   "src": "ui"
+  },
+  "ui.7628": {
+   "ar": "نقل بري للبضائع بين كل محافظات مصر مع",
+   "en": "Land freight for goods between all of Egypt's governorates with",
+   "src": "ui"
+  },
+  "ui.7629": {
+   "ar": "سعر استرشادي من الحاسبة، شاحنات متراجعة، وتتبع مباشر لحد التسليم.",
+   "en": "an indicative price from the calculator, vetted trucks, and live tracking through to delivery.",
+   "src": "ui"
+  },
+  "ui.7630": {
+   "ar": "سعر نقل 50 طن بيتحسب إزاي؟",
+   "en": "How is the price for 50 tonnes calculated?",
+   "src": "ui"
+  },
+  "ui.7631": {
+   "ar": "سعر الوزن الأساسي (",
+   "en": "The price for the base weight (",
+   "src": "ui"
+  },
+  "ui.7632": {
+   "ar": "طن) من شرائح المسافة، وكل طن فوقه بيزود السعر بنسبة ثابتة. فالطن الزيادة أرخص من متوسط سعر الطن في الوزن الأساسي.",
+   "en": "tonnes) comes from the distance bands, and every tonne above it adds to the price at a fixed rate. So the extra tonne is cheaper than the average price per tonne in the base weight.",
+   "src": "ui"
+  },
+  "ui.7633": {
+   "ar": "بيتحاسب كرحلة كاملة (",
+   "en": "is charged as a full trip (",
+   "src": "ui"
+  },
+  "ui.7634": {
+   "ar": "نقل الحمولات الثقيلة: 40 و50 و60 طن وأكتر",
+   "en": "Moving heavy loads: 40, 50, 60 tonnes and above",
+   "src": "ui"
+  },
+  "ui.7635": {
+   "ar": "التريلات بتشيل حمولات كبيرة، والسعر بيتحسب على الوزن الأساسي",
+   "en": "Trailers carry large loads, and the price is calculated on the base weight",
+   "src": "ui"
+  },
+  "ui.7636": {
+   "ar": "طن مع زيادة محسوبة لكل طن فوقه. الجداول دي محسوبة بنفس حاسبة الموقع.",
+   "en": "tonnes with a calculated surcharge for each tonne above it. These tables are calculated with the same calculator as the website.",
+   "src": "ui"
+  },
+  "ui.7637": {
+   "ar": "شاحنات الحمولات الثقيلة",
+   "en": "Heavy load trucks",
+   "src": "ui"
+  },
+  "ui.7638": {
+   "ar": "نقل حمولات 40 و50 و60 طن",
+   "en": "Moving 40, 50 and 60 tonne loads",
+   "src": "ui"
+  },
+  "ui.7639": {
+   "ar": "أسعار استرشادية لنقل الحمولات الثقيلة 40 و50 و60 طن وأكتر في مصر، محسوبة من شرائح المسافة والوزن.",
+   "en": "Indicative prices for moving heavy loads of 40, 50 and 60 tonnes and above in Egypt, calculated from the distance and weight bands.",
+   "src": "ui"
+  },
+  "ui.7640": {
+   "ar": "عايز تحجز نقلة",
+   "en": "Want to book a trip?",
+   "src": "ui"
+  },
+  "ui.7641": {
+   "ar": "اختار مدينة التحميل والتسليم ونوع التريلا من الحاسبة، هتشوف السعر وتحجز على طول.",
+   "en": "Choose the loading and delivery city and the trailer type in the calculator, and you will see the price and book straight away.",
+   "src": "ui"
+  },
+  "ui.7642": {
+   "ar": "احسب السعر واحجز",
+   "en": "Calculate the price and book",
+   "src": "ui"
+  },
+  "ui.7643": {
+   "ar": "كل الدول",
+   "en": "All countries",
+   "src": "ui"
+  },
+  "ui.7644": {
+   "ar": "بنحمّل الأسعار…",
+   "en": "Loading the prices…",
+   "src": "ui"
+  },
+  "ui.7645": {
+   "ar": "شغّل الجافاسكريبت عشان تشوف الأسعار وتحجز.",
+   "en": "Enable JavaScript to see the prices and book.",
+   "src": "ui"
+  },
+  "ui.7646": {
+   "ar": "أهمها:",
+   "en": "The main ones:",
+   "src": "ui"
+  },
+  "ui.7647": {
+   "ar": "والمستندات النهائية بنأكدها معاك حسب نوع البضاعة.",
+   "en": "and we confirm the final documents with you according to the goods type.",
+   "src": "ui"
+  },
+  "ui.7648": {
+   "ar": "النقل البري للبضائع من مصر",
+   "en": "Land freight for goods from Egypt",
+   "src": "ui"
+  },
+  "ui.7649": {
+   "ar": "بتنقل بضايعك من أي محافظة في مصر",
+   "en": "We move your goods from any governorate in Egypt",
+   "src": "ui"
+  },
+  "ui.7650": {
+   "ar": "بنرتب الشاحنة والسائق، وبنتابع الشحنة لحد ما توصل.",
+   "en": "We arrange the truck and driver, and follow the shipment until it arrives.",
+   "src": "ui"
+  },
+  "ui.7651": {
+   "ar": "الطريق والمنفذ",
+   "en": "The route and the crossing",
+   "src": "ui"
+  },
+  "ui.7652": {
+   "ar": "مدن بنوصلها في",
+   "en": "Cities we reach in",
+   "src": "ui"
+  },
+  "ui.7653": {
+   "ar": "التريلات المناسبة",
+   "en": "Suitable trailers",
+   "src": "ui"
+  },
+  "ui.7654": {
+   "ar": "الخطوط والمنافذ وإجراءاتها بتتغير من وقت للتاني، فبنأكد كل التفاصيل معاك وقت الطلب.",
+   "en": "Routes and crossings and their procedures change from time to time, so we confirm every detail with you at the time of the request.",
+   "src": "ui"
+  },
+  "ui.7655": {
+   "ar": "ابعتلنا: مدينة التحميل في مصر، ومدينة التسليم، ونوع البضاعة ووزنها.",
+   "en": "Send us: the loading city in Egypt, the delivery city, and the goods type and weight.",
+   "src": "ui"
+  },
+  "ui.7656": {
+   "ar": "نبعتلك عرض السعر والمدة المتوقعة والمستندات المطلوبة.",
+   "en": "We send you the quote, the expected duration and the required documents.",
+   "src": "ui"
+  },
+  "ui.7657": {
+   "ar": "تتابع الشحنة لحد التسليم في",
+   "en": "Follow the shipment through to delivery in",
+   "src": "ui"
+  },
+  "ui.7658": {
+   "ar": "دول تانية",
+   "en": "other countries",
+   "src": "ui"
+  },
+  "ui.7659": {
+   "ar": "النقل البري من مصر",
+   "en": "Land freight from Egypt",
+   "src": "ui"
+  },
+  "ui.7660": {
+   "ar": "شحن ونقل بري للبضائع من مصر",
+   "en": "Shipping and land freight for goods from Egypt",
+   "src": "ui"
+  },
+  "ui.7661": {
+   "ar": "، مدن التسليم، المستندات المطلوبة، وشوف السعر واحجز أونلاين.",
+   "en": "the delivery cities, the required documents, and see the price and book online.",
+   "src": "ui"
+  },
+  "ui.7662": {
+   "ar": "النقل البري الدولي من مصر",
+   "en": "International land freight from Egypt",
+   "src": "ui"
+  },
+  "ui.7663": {
+   "ar": "من أي محافظة في مصر لدول الجوار: السعودية (بالعبّارة)، وليبيا والسودان (بري من المنافذ). اختار الدولة وشوف الطريق والمنا",
+   "en": "From any governorate in Egypt to neighbouring countries: Saudi Arabia (by ferry), and Libya and Sudan (overland through the crossings). Choose the country and see the route and the cr",
+   "src": "ui"
+  },
+  "ui.7664": {
+   "ar": "النقل من مصر",
+   "en": "Transport from Egypt",
+   "src": "ui"
+  },
+  "ui.7665": {
+   "ar": "النقل البري الدولي من مصر للسعودية وليبيا والسودان",
+   "en": "International land freight from Egypt to Saudi Arabia, Libya and Sudan",
+   "src": "ui"
+  },
+  "ui.7666": {
+   "ar": "نقل بري للبضائع من مصر للسعودية وليبيا والسودان مع",
+   "en": "Land freight for goods from Egypt to Saudi Arabia, Libya and Sudan with",
+   "src": "ui"
+  },
+  "ui.7667": {
+   "ar": "المنافذ والطرق والمستندات وشوف السعر واحجز أونلاين.",
+   "en": "the crossings, routes and documents, and see the price and book online.",
+   "src": "ui"
+  },
+  "ui.7668": {
+   "ar": "وسيط شحن بري للبضائع في مصر: بيوصّل صاحب البضاعة بمقدّم خدمة النقل. السعر بعد مراجعة تفاصيل الشحنة، وتتبع مباشر للشاحنة",
+   "en": "A land freight broker for goods in Egypt: it connects the goods owner with the transport provider. The price comes after the shipment details are reviewed, and live tracking of the truck",
+   "src": "ui"
+  },
+  "ui.7669": {
+   "ar": "طريقة التسعير",
+   "en": "Pricing method",
+   "src": "ui"
+  },
+  "ui.7670": {
+   "ar": "طن، والأقل منه بيتحاسب كرحلة كاملة. أقل مسافة محاسبة",
+   "en": "tonnes, and less than that is charged as a full trip. The minimum chargeable distance is",
+   "src": "ui"
+  },
+  "ui.7671": {
+   "ar": "الأسعار استرشادية وغير ملزمة.",
+   "en": "Prices are indicative and not binding.",
+   "src": "ui"
+  },
+  "ui.7672": {
+   "ar": "صفحات مهمة",
+   "en": "Important pages",
+   "src": "ui"
+  },
+  "ui.7673": {
+   "ar": "الحمولات الثقيلة 40-60 طن",
+   "en": "Heavy loads 40-60 tonnes",
+   "src": "ui"
+  },
+  "ui.7674": {
+   "ar": "أسعار النقل وطريقة الحساب",
+   "en": "Transport prices and the calculation method",
+   "src": "ui"
+  },
+  "ui.7675": {
+   "ar": "خطوط النقل بين المحافظات",
+   "en": "Transport routes between governorates",
+   "src": "ui"
+  },
+  "ui.7676": {
+   "ar": "حاسبة السعر",
+   "en": "Price calculator",
    "src": "ui"
   }
  }
