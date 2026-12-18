@@ -714,6 +714,14 @@ function alerts(u, Rv) {
   if (fin) for (const p of R.parties) { if (!p.type.startsWith('عميل') || !mineSales(p)) continue;
     for (const x of (p._cur ? p._cur.values() : [])) if (x.overdue > 0) add(`ovd:${p.code}:${x.cur}:${month}`, 'المستحقات', 'bad', `مستحقات متأخرة على ${p.name} (${x.cur})`, `المتأخر ${x.overdue.toLocaleString('en-US')} من رصيد ${x.balance.toLocaleString('en-US')} ${x.cur}`, '#/party/' + p.code, { phone: p.phone, name: p.name });   // إنذار التأخير سطر لكل عملة — مفيش رقم مجمّع (قرار المالك عبر Main ٢١:٢٦)
     if (p.credit_status === 'تجاوز الحد') add(`crd:${p.code}:${month}`, 'المستحقات', 'bad', `تجاوز حد الائتمان: ${p.name}`, `الرصيد ${p.balance.toLocaleString('en-US')} والحد ${N(p.credit_limit).toLocaleString('en-US')} جنيه`, '#/party/' + p.code); }
+  // 2026-12-18 (بند ٣٥٣): فرق بين رقم القسم وخطته من غير تفسير مكتوب → تنبيه للقسم المسؤول وللإدارة.
+  // الجدول dept_plans في meta.js (ملك وكيل النشر)؛ لو لسه مش موجود البند بيسكت — مفيش تعطيل لمسار شغال.
+  if (mgr || ['admin', 'executive', 'ops_mgr', 'acc_mgr'].includes(u.role)) {
+    let _plans = []; try { _plans = D.db.prepare('SELECT * FROM dept_plans').all(); } catch (e) { _plans = []; }
+    if (_plans.length) { const DP = require('./deptplan');
+      for (const r of DP.pending(_plans)) { const v = DP.variance(r.target, r.actual);
+        add('dept:' + (r.month || '') + ':' + (r.department || '') + ':' + (r.metric || ''), 'خطط الأقسام', 'warn', `فرق مش مفسّر: ${r.department || ''} — ${r.metric || ''}`, `الخطة ${N(r.target)} والفعلي ${N(r.actual)} (فرق ${v.diff}) — القسم المسؤول يفسّر الفرق`, '#/dashboard'); } }
+  }
   // 2026-12-18 (بند ٣٧٩): تقفيل الشهر في ٥ أيام عمل — أي شهر عدّى ٥ أيام عمل ولسه مفتوح يطلع للمالية.
   // عطلة الأسبوع في مصر الجمعة والسبت (٥ و٦ في getUTCDay).
   if (M.FINANCE.includes(u.role) || mgr) {
