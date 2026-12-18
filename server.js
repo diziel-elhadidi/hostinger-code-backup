@@ -3976,7 +3976,7 @@ try { require('./licalert').start(); log('licalert: started'); } catch (e) { log
   try { const _sos = () => { try { const r = require('./drvsos').sweep(); if (r.stage1.length || r.stage2.length || r.stale.length) log('sos sweep ' + JSON.stringify(r)); } catch (e) { log('sos sweep ERR ' + e.message); } }; setTimeout(_sos, 20000).unref(); setInterval(_sos, 60000).unref(); log('drvsos: timer'); } catch (e) { log('drvsos ERR ' + e.message); }
 }
 if (process.env.DZ_STAGING_NO_JOBS !== '1') startBackground();
-module.exports = { server };
+module.exports = { server, wrongApp };   // بند ٤٧٦: wrongApp لازم يوصل لدخول البصمة (webauthn.js) برضه، مش مسار الباسورد بس
 
 // 2026-12-06 (تليجرام 67459358): تنضيف مسودات طلبات النقل الأقدم من 7 أيام — مرة بعد التشغيل وكل 24 ساعة
 // bol-auto: مرة بأثر رجعي + مسحة كل ١٠ دقايق
