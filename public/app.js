@@ -258,7 +258,7 @@ const SIDE_KEY = 'dz-side';
 function sidePref() { try { return localStorage.getItem(SIDE_KEY) === 'rail' ? 'rail' : 'open'; } catch (e) { return 'open'; } }
 function sideApply() {
   const wide = innerWidth > 1024, rail = wide && sidePref() === 'rail';
-  document.body.classList.toggle('dz-rail', rail);
+  document.body.classList.toggle('dz-railmode', rail);   // 2026-12-18: كان بيلبس نفس كلاس الـaside فيورث position:sticky+height:100vh على الـbody ويمنع التمرير
   const sh = document.querySelector('.shell');
   if (wide && sh) sh.classList.remove('open');
   const b = document.getElementById('dz-side-btn');
@@ -445,7 +445,7 @@ function otpCells(onFull) {
   const cells = Array.from({ length: 6 }, (_, i) => h('input', { inputmode: 'numeric', autocomplete: i === 0 ? 'one-time-code' : 'off', maxlength: 1, dir: 'ltr', 'aria-label': 'الرقم ' + (i + 1) }));
   const val = () => cells.map(c => c.value).join('');
   cells.forEach((c, i) => {
-    c.addEventListener('input', () => { c.value = c.value.replace(/\D/g, '').slice(-1); if (c.value && i < 5) cells[i + 1].focus(); if (val().length === 6 && onFull) onFull(val()); });
+    c.addEventListener('input', () => { c.value = c.value.replace(/\D/g, '').slice(-1); if (c.value && i < 5) cells[i + 1].focus(); /* 2026-12-18 (أمر main): ممنوع الإرسال التلقائي عند اكتمال 6 أرقام — الإرسال بزر أو Enter بس */ });
     c.addEventListener('keydown', (e) => { if (e.key === 'Backspace' && !c.value && i > 0) { cells[i - 1].focus(); cells[i - 1].value = ''; } });
     c.addEventListener('paste', (e) => { const t = String((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\D/g, '').slice(0, 6); if (t) { e.preventDefault(); [...t].forEach((ch, j) => { if (cells[j]) cells[j].value = ch; }); cells[Math.min(t.length, 5)].focus(); if (t.length === 6 && onFull) onFull(val()); } });
   });
@@ -500,7 +500,13 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
     else resendLine2.replaceChildren(h('span', {}, 'ما وصلكش الكود؟ '), resendBtn2); };
   const emIn = h('input', { type: 'email', dir: 'ltr', autocomplete: 'email', placeholder: 'name@gmail.com' });
   const mailPane = h('div', { class: 'field', style: 'display:none' }, h('label', {}, 'إيميل جوجل (Gmail)'), emIn, h('small', { class: 'muted' }, 'مطلوب مرة واحدة بس — هنبعت عليه كود تأكيد.'));
-  const codePane = h('div', { style: 'display:none' }, otpMsg, cells.el, remRow, resendLine);
+  // 2026-12-18 (أمر main): عدّاد يعكس النافذة الحقيقية (±1 خطوة = 90 ثانية من لحظة العرض)
+  const totpLine = h('p', { class: 'muted', style: 'display:none;margin:6px 0 0' });
+  let totpT0 = 0, totpTimer = null;
+  const tickTotp = () => { const left = 90 - Math.floor((Date.now() - totpT0) / 1000);
+    totpLine.textContent = left > 0 ? ('الرمز صالح — باقي ' + left + ' ثانية') : 'الرمز انتهى، اطلب واحد جديد'; };
+  const startTotp = () => { if (totpTimer) clearInterval(totpTimer); totpT0 = Date.now(); tickTotp(); totpTimer = setInterval(tickTotp, 1000); };
+  const codePane = h('div', { style: 'display:none' }, otpMsg, cells.el, totpLine, remRow, resendLine);
   window.__dzGoogleAsUser = () => (u.value || '').trim();   // D8: الاسم اللي كتبه بيتحول مع تسجيل جوجل عشان يبقى طلب اعتماد لو الحساب مالوش إيميل
   const credPane = h('div', {}, h('div', { class: 'field' }, h('label', {}, 'رقم الموبايل أو اسم المستخدم'), u), h('div', { class: 'field' }, h('label', {}, 'كلمة المرور'), p));
   const tick = () => { if (resendTimer) { clearTimeout(resendTimer); resendTimer = null; }
@@ -511,6 +517,8 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
     mailPane.style.display = (stage === 'addmail' || stage === 'addmail-otp') ? '' : 'none'; emIn.disabled = stage === 'addmail-otp';
     codePane.style.display = (stage === 'otp' || stage === 'totp' || stage === 'addmail-otp') ? '' : 'none';
     remRow.style.display = (stage === 'otp' || stage === 'totp') ? '' : 'none';
+    totpLine.style.display = stage === 'totp' ? '' : 'none';
+    if (stage === 'totp') { if (!totpTimer) startTotp(); } else if (totpTimer) { clearInterval(totpTimer); totpTimer = null; }
     resendLine.style.display = (stage === 'otp' || stage === 'addmail-otp') ? '' : 'none';
     backRow.style.display = stage ? '' : 'none';
     if (titleEl) { const ft = FG_T[stage]; titleEl.textContent = ft ? ft[0] : (SITE ? 'ادخل برقم موبايلك' : APPS[APP].t); noteEl.textContent = ft ? ft[1] : noteTxt; }

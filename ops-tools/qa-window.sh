@@ -1,0 +1,50 @@
+#!/bin/bash
+# نافذة QA للتيست: فتح وقفل من قالب مرجعي واحد في الريبو — مش من الملف الحالي على السيرفر.
+# الاستخدام: qa-window.sh open <دقائق> | qa-window.sh close
+# الفتح: بيحط نسخة متجردة من Basic Auth، وبيشغّل مؤقت بيقفل لوحده.
+# القفل: بيرجّع القالب المحمي، ويتحقق من md5 ومن 401، ولو مش مطابق يكتب QA_RESTORE_BAD.
+set -u
+export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
+APP=test
+DOM=$HOME/domains/test.diziel.app
+H=$DOM/public_html/.htaccess
+TPL=$DOM/nodejs/ops/htaccess-protected.conf
+MD5F=$DOM/nodejs/ops/htaccess-protected.md5
+LOG=$HOME/private-backups-diziel/qa-window.log
+URL=https://test.diziel.app/
+log(){ echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*" >> "$LOG"; }
+code(){ curl -s -o /dev/null -w '%{http_code}' "$URL"; }
+
+case "${1:-}" in
+  open)
+    MINS=${2:-20}
+    [ -f "$TPL" ] || { log "QA_OPEN_FAILED no_template $TPL"; exit 1; }
+    cp "$H" "$HOME/private-backups-diziel/htaccess-test-$(date -u +%Y%m%dT%H%M%SZ)" 2>/dev/null || true
+    python3 - "$H" <<'PY'
+import sys
+p=sys.argv[1]; s=open(p,encoding='utf-8',errors='replace').read()
+out=[l for l in s.split('\n') if not l.strip().lower().startswith(("authtype","authname","authuserfile","require valid-user"))]
+open(p,'w',encoding='utf-8').write('\n'.join(out))
+PY
+    chmod 644 "$H"
+    C=$(code)
+    log "QA_WINDOW_OPEN dur=${MINS}min code=$C by=qa-window"
+    [ "$C" = "200" ] || { log "QA_OPEN_BAD code=$C"; exit 1; }
+    nohup bash -c "sleep $((MINS*60)); bash \"$0\" close" >/dev/null 2>&1 &
+    log "QA_TIMER_ARMED closes_in=$((MINS*60))s"
+    ;;
+  close)
+    [ -f "$TPL" ] || { log "QA_RESTORE_BAD no_template"; exit 1; }
+    cp "$TPL" "$H" && chmod 644 "$H"
+    GOT=$(md5sum "$H" | cut -d' ' -f1); WANT=$(cat "$MD5F" 2>/dev/null | tr -d '[:space:]')
+    C=$(code)
+    if [ "$GOT" = "$WANT" ] && [ "$C" = "401" ]; then
+      log "QA_WINDOW_CLOSED md5=$GOT code=$C"
+      exit 0
+    fi
+    log "QA_RESTORE_BAD md5=$GOT want=$WANT code=$C"
+    exit 1
+    ;;
+  *)
+    echo "usage: $0 open <minutes> | $0 close"; exit 2;;
+esac
