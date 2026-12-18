@@ -39,7 +39,7 @@ function waiting(u) {
   if (approvals != null) lines.push(num(approvals) + ' موافقة مستنية (تسجيلات وطلبات)');
   if (devices != null) lines.push(num(devices) + ' جهاز مستني موافقة على الدخول');
   if (quotes != null) lines.push(num(quotes) + ' عرض سعر مستني رد الموردين');
-  return { title: 'مستني منك', lines: lines.length ? lines : ['مفيش حاجة مستنية منك دلوقتي'] };
+  return { title: 'مستني منك', lines: lines.length ? lines : ['لا يوجد شيء في انتظارك الآن'] };
 }
 
 function late(u) {
@@ -53,12 +53,12 @@ function late(u) {
   const rows = (col && (col.rows || col.clients || [])) || [];
   const top = rows.filter((r) => r && (r.overdue || r.over || r.late)).slice(0, 5);
   for (const r of top) lines.push('· ' + String(r.name || r.party || r.client || '—') + ' — ' + Number(r.overdue || r.over || r.late).toLocaleString('en-US'));
-  return { title: 'التحصيل والمتأخرات', lines: lines.length ? lines : ['مفيش بيانات تحصيل متاحة للحساب ده'] };
+  return { title: 'التحصيل والمتأخرات', lines: lines.length ? lines : ['لا توجد بيانات تحصيل متاحة لهذا الحساب'] };
 }
 
 function trucks() {
   // ملاحظة: track.live() بيشتغل على عملية واحدة، مفيش دالة بتجيب القائمة كلها من الموديول
-  return { title: 'العربيات على الطريق', lines: ['القائمة لسه مش موصولة بسطر الأوامر — شاشة التتبع (#/tracking) فيها الرحلات المفتوحة'] };
+  return { title: 'العربيات على الطريق', lines: ['القائمة غير موصولة بسطر الأوامر بعد — وشاشة التتبع (#/tracking) فيها الرحلات المفتوحة'] };
 }
 
 // استخراج أطراف الأمر: العميل + من/إلى + الوزن (بيتعامل مع «القاهرة–الإسكندرية» و«من القاهرة إلى الإسكندرية»)
@@ -86,7 +86,7 @@ function preview(u, text) {
   if (p.intent === 'trucks') return Object.assign({ text, intent: 'trucks', kind: 'query' }, trucks());
   if (p.intent === 'quote') {
     const f = quoteFields(text);
-    const lines = ['العميل: ' + (f.client || '—'), 'من: ' + (f.from || '—') + '  →  إلى: ' + (f.to || '—')];
+    const lines = ['العميل: ' + (f.client || '—'), 'من: ' + (f.from || '—') + '  → إلى: ' + (f.to || '—')];
     if (f.tons) lines.push('الوزن: ' + f.tons + ' طن');
     return { text, intent: 'quote', kind: 'action', title: 'عرض سعر', lines, fields: f, action: { id: 'quote.create', label: 'نفّذ وابعت', ready: false, reason: 'الربط بمسار العروض لسه — محتاج رقم الطلب والسعر من /api/pricing' } };
   }
@@ -109,8 +109,8 @@ function run(u, text, confirm) {
   if (out.kind !== 'action' || !confirm) return out;
   // أي أمر بيغيّر حاجة: التدقيق الأول
   try { D.audit(u.username, 'ctl_cmd', 'aihq', out.action.id, { text: String(text).slice(0, 200), confirmed: true }); } catch (e) { return Object.assign(out, { ok: false, error: 'مش قادر أسجل في التدقيق — مش هنفّذ: ' + (e && e.message) }); }
-  if (!out.action.ready) return Object.assign(out, { ok: false, error: 'اتسجل في التدقيق، بس الأمر لسه مش موصول: ' + (out.action.reason || '') });
-  return Object.assign(out, { ok: false, error: 'مفيش منفّذ متاح للأمر ده في النسخة دي' });
+  if (!out.action.ready) return Object.assign(out, { ok: false, error: 'سُجّل في التدقيق، لكن الأمر غير موصول بعد: ' + (out.action.reason || '') });
+  return Object.assign(out, { ok: false, error: 'لا يوجد منفّذ متاح لهذا الأمر في هذه النسخة' });
 }
 
 module.exports = { parse, preview, run, norm };

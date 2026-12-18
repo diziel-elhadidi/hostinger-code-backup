@@ -4,8 +4,7 @@
 // الشاشة اللي مش في الجدول = مقفولة، وبتظهر في تقرير «شاشات غير مسجلة» بدل ما تختفي بصمت.
 const D = require('./db');
 
-const ACTIONS = ['view', 'edit', 'approve'];   // دول اللي «*» بيتفك ليهم
-const GRANTABLE = [...ACTIONS, 'create', 'delete'];           // create بتتمنح بالاسم بس — مش جوه «*»
+const ACTIONS = ['view', 'edit', 'approve'];
 
 function ensure() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS perm_grant (
@@ -27,14 +26,18 @@ ensure();
 
 const ownerNames = () => { try { return require('./backupx').ownerNames().map((x) => String(x).toLowerCase()); } catch (e) { return []; } };
 const isOwner = (u) => { try { return !!u && ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return false; } };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => require('./dzday').today();   // 2026-12-18: يوم القاهرة (dzday)
 
 // الدالة الواحدة اللي كل حاجة بتسأل بها
 function can(user, screen, action) {
   const act = String(action || 'view').toLowerCase();
   if (!user) return false;
   if (isOwner(user)) return true;                       // المالك: كل حاجة
-  if (String(user.role || '') === 'admin') return true;   // 2026-12-13: مدير النظام يشوف كل الأقسام (كان الشريط بيقول «مفيش قسم مسموح لحسابك لسه» لحساب أدمن مش مالك)
+  // 2026-12-17 (قرار محمد 157148290): الأدمن بيشوف الفلوس ويراجع، والكتابة عليها بالـcaps زي أي حد.
+  // القراءة مفتوحة له زي الأول؛ أفعال الكتابة على الكيانات المالية الستة محتاجة منحة صريحة.
+  const _isRead = act === 'view' || act === 'read' || act === 'list';
+  const _moneyWrite = !_isRead && require('./moneyroles').MONEY_ENTITIES.includes(String(screen || ''));
+  if (String(user.role || '') === 'admin' && !_moneyWrite) return true;   // 2026-12-13: مدير النظام يشوف كل الأقسام
   const un = String(user.username || '').toLowerCase();
   if (!un || !screen) return false;
   // CAPS_WIRED: الحكم من الدالة الواحدة (caps.can). perm_grant بقت قراءة/أثر بس.
@@ -46,7 +49,7 @@ function grant({ actor, username, screen, action, to_at, reason }) {
   if (!isOwner(actor)) { const e = new Error('منح الصلاحيات بإيد المالك وحده.'); e.status = 403; e.code = 'PERM_OWNER_ONLY'; throw e; }
   const un = String(username || '').trim().toLowerCase(); if (!un) { const e = new Error('الحساب مطلوب'); e.status = 400; throw e; }
   const sc = String(screen || '').trim(); if (!sc) { const e = new Error('الشاشة مطلوبة'); e.status = 400; throw e; }
-  const act = GRANTABLE.includes(String(action || '').toLowerCase()) ? String(action).toLowerCase() : '*';
+  const act = ACTIONS.includes(String(action || '').toLowerCase()) ? String(action).toLowerCase() : '*';
   D.db.prepare('UPDATE perm_grant SET revoked_at=? WHERE revoked_at IS NULL AND kind=? AND lower(username)=? AND screen=? AND action=?')
     .run(new Date().toISOString(), 'delegate', un, sc, act);
   D.db.prepare(`INSERT INTO perm_grant(kind,username,screen,action,from_at,to_at,granted_by,granted_at,reason)
@@ -184,5 +187,21 @@ function seedDepts() {
   D.bump();
   return n;
 }
+
+// 2026-12-18 (قرار main، بند 253/254/255/256/258): شاشات الأدوار الأربعة الجديدة + حدودها.
+// بيانات + دالة بس — مفيش تغيير على صلاحيات أي دور موجود، ومفيش منح تلقائي لحد.
+const ROLE_SCREENS = {
+  followup: { title: 'مسؤول المتابعة', screens: ['followups', 'clients', 'leads'], money: false, amounts: false, accounts: false, pii: false },
+  reports:  { title: 'مسؤول التقارير', screens: ['reports', 'tasks', 'operations'], money: false, amounts: false, accounts: false, pii: false },
+  office:   { title: 'مساعدة المكتب', screens: ['tasks', 'docs', 'notes'], money: false, amounts: false, accounts: false, pii: false },
+  infosec:  { title: 'مديرة أمن المعلومات', screens: ['audit', 'sessions', 'devices', 'security'], money: false, amounts: false, accounts: true, pii: false },
+};
+function roleScreens(role) { return (ROLE_SCREENS[String(role || '')] || { screens: [] }).screens.slice(); }
+function roleLimits(role) {
+  const d = ROLE_SCREENS[String(role || '')];
+  if (!d) return null;
+  return { money: !!d.money, amounts: !!d.amounts, accounts: !!d.accounts, pii: !!d.pii };
+}
+
 function depts() { ensureDept(); return D.db.prepare('SELECT key,label,parent,active FROM dept ORDER BY rowid').all(); }
-module.exports = { can, grant, revoke, list, ensure, isOwner, unregistered, seedOwner, ACTIONS, route, seedDepts, depts };
+module.exports = { can, grant, revoke, list, ensure, isOwner, unregistered, seedOwner, ACTIONS, route, seedDepts, depts, ROLE_SCREENS, roleScreens, roleLimits };

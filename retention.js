@@ -1,15 +1,17 @@
 'use strict';
-// احتفاظ البيانات — مطابقة سياسة الخصوصية المنشورة (قسم ٩).
-// 2026-12-17 (قرار محمد): الليلي بينادي tick() — بيعدّ دايماً، وبينفذ الحذف بس لو retention_enforce='on'.
+// احتفاظ البيانات — مطابقة سياسة الخصوصية المنشورة (قسم ٩). قراءة فقط في وضع dry.
 // القواعد: (١) بيانات الحساب ٣٠ يوم بعد الإغلاق · (٢) مستندات التحقق ١٢ شهر بعد الإغلاق
 //          (٣) المراسلات ٢٤ شهر · (٤) طلبات غير مكتملة/مرفوضة ٩٠ يوم · (٥) صفوف persons الميتة
+//          (٦) نقاط تتبع الموقع ٩٠ يوم من إغلاق الرحلة (بند 490 — ١٨ ديسمبر ٢٠٢٦): سجل الرحلة الأساسي بيفضل
+// 2026-12-17 (بند 490 — الموانع): هنا التنفيذ الفعلي لمدد §٩ في public/privacy.html (الفواتير/البوالص
+// الخمس سنوات مش بتتحذف أبدًا هنا — ده مقصود ومطابق للقانون، مش نقص). report() بتتنادى يوميًا من
+// nightly.js:291، وتشغيل الحذف الفعلي عبر ~/private-backups-diziel/tools/retention.js --go (برة شجرة git).
 const D = require('./db');
 const db = D.db;
 const DAY = 86400000;
 const iso = (d) => new Date(d).toISOString();
 const NOW = Date.now();
 const CUT = { d30: iso(NOW - 30 * DAY), d90: iso(NOW - 90 * DAY), d365: iso(NOW - 365 * DAY), d730: iso(NOW - 730 * DAY) };
-const gate = require('./retentiongate');
 
 const ACC_FIELDS = ['name', 'phone', 'email', 'hash', 'salt', 'totp_secret', 'totp_recovery', 'totp_last', 'google_sub', 'prefs', 'person_code', 'last_login'];
 const PER_FIELDS = ['name', 'national_id', 'phone', 'address', 'commercial_reg', 'tax_no', 'notes'];
@@ -73,6 +75,28 @@ function corrDue() {
   return out;
 }
 // (٤) طلبات غير مكتملة أو مرفوضة أقدم من ٩٠ يوم
+// (٦) نقاط تتبع الموقع: ٩٠ يوم من إغلاق الرحلة (سياسة الخصوصية §٩: «٩٠ يوماً من إغلاق الرحلة، وبعدها يبقى سجل الرحلة
+// الأساسي (المسافة والوقت ونقطة التسليم) دون نقاط التتبع التفصيلية»). بند 490 — ١٨ ديسمبر ٢٠٢٦.
+// TEST-FILTER: الاحتفاظ بيشمل صفوف التيست كمان — دي بيانات بتتمسح مش أرقام بتتحسب
+const TRACK_DAYS = 90;
+const trackCutMs = () => NOW - TRACK_DAYS * DAY;
+function tracksDue() {
+  try {
+    return db.prepare(`SELECT t.operation AS operation, COUNT(*) AS n, MIN(t.ts) AS oldest FROM track_points t
+      JOIN operations o ON o.code = t.operation
+      WHERE o.delivery_date IS NOT NULL AND o.delivery_date <> '' AND o.delivery_date < ?
+      GROUP BY t.operation`).all(iso(trackCutMs()).slice(0, 10));
+  } catch (e) { return []; }
+}
+function purgeTracks() {
+  try {
+    const n = db.prepare(`DELETE FROM track_points WHERE operation IN (
+      SELECT code FROM operations WHERE delivery_date IS NOT NULL AND delivery_date <> '' AND delivery_date < ?)`)
+      .run(iso(trackCutMs()).slice(0, 10)).changes;
+    if (n) audit('retention_track_purge', { rule: 'track_points_90d_after_trip_close', deleted: n, days: TRACK_DAYS });
+    return n;
+  } catch (e) { return 0; }
+}
 function signupsDue() {
   return db.prepare("SELECT id,status,created_at FROM signups WHERE 1=1" + D.noTest('signups') + " AND status IN ('بانتظار المراجعة','مرفوض') AND created_at < ?").all(CUT.d90);
 }
@@ -122,38 +146,23 @@ function run() {
   }
   if (s.length) audit('retention_signup_purge', { rule: 'incomplete_signups_90d', deleted: s.length, ids: s.slice(0, 30).map(x => x.id) });
 
+  const tn = purgeTracks();   // الحذف بيتسجل في التدقيق جوه purgeTracks نفسها
+
   const c = corrDue();
   let cn = 0;
   for (const [t] of c) { try { cn += db.prepare(`DELETE FROM "${t}" WHERE at < ?`).run(CUT.d730).changes; } catch (e) {} }
   if (cn) audit('retention_corr_purge', { rule: 'correspondence_24m', deleted: cn });
 
-  console.log('RUN done:', JSON.stringify({ accounts: a.length, persons: p.due.length, docs: d.length, signups: s.length, corr: cn }));
+  console.log('RUN done:', JSON.stringify({ accounts: a.length, persons: p.due.length, docs: d.length, signups: s.length, tracks: tn, corr: cn }));
 }
 
 function report() {   // الوضع الليلي: عدّ فقط + تسجيل الأرقام في الـaudit
-  const a = accountsDue(), p = personsDue(), d = docsDue(), s = signupsDue(), c = corrDue();
-  const out = { mode: 'dry', accounts_due: a.length, persons_due: p.due.length, persons_kept: p.kept.length, docs_due: d.length, signups_due: s.length, corr: c, cutoffs: CUT };
+  const a = accountsDue(), p = personsDue(), d = docsDue(), s = signupsDue(), c = corrDue(), t = tracksDue();
+  const out = { mode: 'dry', accounts_due: a.length, persons_due: p.due.length, persons_kept: p.kept.length, docs_due: d.length, signups_due: s.length, corr: c,
+    tracks_due_ops: t.length, tracks_due_points: t.reduce((n, r) => n + (+r.n || 0), 0), tracks_days: TRACK_DAYS, cutoffs: CUT };
   try { audit('retention_dryrun', out); } catch (e) {}
   return out;
 }
-// (٦) الليلي: عدّ في كل الأحوال، وحذف بس لما المفتاح يتفتح — من غير ما نلمس أي صف قبل كده
-function tick() {
-  const corr = corrDue();
-  const corrN = corr.reduce((s, r) => s + (typeof r[1] === 'number' ? r[1] : 0), 0);
-  const counts = { accounts: accountsDue().length, persons: personsDue().due.length, docs: docsDue().length, signups: signupsDue().length, corr: corrN };
-  const lines = gate.summarize(counts);
-  const on = gate.enforceOn(D.getSettings ? D.getSettings() : {});
-  if (!on) {
-    const out = { mode: 'dry', enforced: false, counts, lines, corr_detail: corr, cutoffs: CUT };
-    try { audit('retention_dryrun', out); } catch (e) {}
-    return out;
-  }
-  const r = run();   // الحذف الفعلي بنفس الدوال الموجودة، من غير أي SQL جديد
-  const out = { mode: 'enforce', enforced: true, counts, lines, corr_detail: corr, done: r || null };
-  try { audit('retention_enforce', out); } catch (e) {}
-  return out;
-}
-
 const mode = process.argv[2] || 'dry';
 if (mode === 'dry') dry(); else if (mode === 'run') run(); else console.log('usage: retention.js dry|run');
-module.exports = { dry, run, report, tick, accountsDue, personsDue, docsDue, signupsDue, corrDue, ACC_FIELDS, PER_FIELDS };
+module.exports = { dry, run, report, accountsDue, personsDue, docsDue, signupsDue, corrDue, tracksDue, purgeTracks, TRACK_DAYS, ACC_FIELDS, PER_FIELDS };

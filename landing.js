@@ -23,7 +23,7 @@ function zipNames(buf) {   // أسماء المدخلات من الدليل ال
   const n = buf.readUInt16LE(e + 10); let p = buf.readUInt32LE(e + 16); const out = []; for (let k = 0; k < n; k++) { if (p + 46 > buf.length || buf.readUInt32LE(p) !== 0x02014b50) return null; const nl = buf.readUInt16LE(p + 28), xl = buf.readUInt16LE(p + 30), cl = buf.readUInt16LE(p + 32); out.push(buf.toString('utf8', p + 46, p + 46 + nl)); p += 46 + nl + xl + cl; } return out;
 }
 function addZip(user, buf, bad) {
-  const NI = require('./nightly'); const pw = NI.password(); if (!pw) throw bad('فعّل النسخة الليلية الأول: كلمة سر النسخ بتتستخدم لتشفير الـZIP');
+  const LP = require('./landing-pw'); const pw = LP.password(); if (!pw) throw bad('اكتب كلمة سر صفحة الهبوط الأول (مستقلة عن النسخة الليلية — بند 432) واحفظها، وبعدها ارفع الـZIP');
   if (!Buffer.isBuffer(buf) || buf.length < 100 || buf.readUInt32LE(0) !== 0x04034b50) throw bad('الملف مش ZIP'); if (buf.length > MAX_ZIP) throw bad('الـZIP أكبر من 20 م.ب');
   const names = zipNames(buf); if (!names || !names.length) throw bad('الـZIP تالف أو فاضي');
   const psha = crypto.createHash('sha256').update(buf).digest('hex'), dupz = D.db.prepare("SELECT at,name FROM landing_snaps WHERE kind='zip' AND psha=? ORDER BY id DESC LIMIT 5").all(psha).find(r => fs.existsSync(path.join(BX.DIR, r.name))); if (dupz) { D.audit(user, 'backup_duplicate_skipped', 'settings', dupz.name, { dest: 'landing-zip' }); return { ok: true, duplicate: true, name: dupz.name, at: dupz.at, msg: `نسخة مطابقة موجودة بالفعل: ${dupz.name} (${BX.cairoT(dupz.at)} بتوقيت القاهرة)` }; } const files = names.filter(n => !n.endsWith('/')), lastH = D.db.prepare("SELECT id FROM landing_snaps WHERE kind='hashlist' ORDER BY id DESC LIMIT 1").get();
@@ -37,6 +37,7 @@ function addZip(user, buf, bad) {
 }
 function info() {
   const last = (k) => D.db.prepare('SELECT id,at,by,files,bytes,sha,name,note FROM landing_snaps WHERE kind=? ORDER BY id DESC LIMIT 1').get(k) || null; let nz = 0; try { nz = fs.readdirSync(BX.DIR).filter(f => ZRE.test(f)).length; } catch { }
-  return { hashlist: last('hashlist'), zip: last('zip'), zips_kept: nz, keep_zip: KEEP_ZIP, max_zip_mb: 20, can_zip: !!require('./nightly').password(), root: 'domains/new.diziel.app/public_html' };
+  const LP = require('./landing-pw').info();
+  return { hashlist: last('hashlist'), zip: last('zip'), zips_kept: nz, keep_zip: KEEP_ZIP, max_zip_mb: 20, can_zip: LP.has_password, pw_set_by: LP.set_by, pw_set_at: LP.set_at, root: 'domains/new.diziel.app/public_html' };
 }
 module.exports = { addManifest, addZip, info, zipNames, ZRE };

@@ -9,7 +9,7 @@ try { D.db.exec('ALTER TABLE client_contracts ADD COLUMN valid_until TEXT'); } c
 try { D.db.exec('ALTER TABLE client_contracts ADD COLUMN decided_at TEXT'); } catch (e) {}
 
 const COLS = 'id,from_place,to_place,cargo,quantities,trucks_count,truck_type,notes,status,price,price_cur,price_note,price_by,price_at,valid_until,decided_at,created_at';
-const today = () => (K.todayISO ? K.todayISO() : new Date().toISOString().slice(0, 10));
+const today = () => (K.todayISO ? K.todayISO() : require('./dzday').today());
 
 function view(r) {
   const expired = !!(r.valid_until && String(r.valid_until) < today());

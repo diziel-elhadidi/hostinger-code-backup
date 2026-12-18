@@ -430,9 +430,9 @@
       const d = st.data;
       if (!d) { body.append(el('div', { class: 'dz-doc-empty' }, 'جاري التحميل…')); return; }
       if (!d.rows.length) {
-        const msg = st.fav ? 'مفيش صور في المفضلة لسه. اضغط النجمة على أي صورة عشان تفضل هنا.'
-          : st.tag ? 'مفيش صور بالوسم ده.'
-          : st.q ? 'مفيش نتائج للبحث ده.'
+        const msg = st.fav ? 'لا توجد صور في المفضلة بعد. اضغط النجمة على أي صورة لتبقى هنا.'
+          : st.tag ? 'لا توجد صور بهذا الوسم.'
+          : st.q ? 'لا توجد نتائج لهذا البحث.'
           : 'المستودع فاضي. ابدأ برفع أول ملف.';
         body.append(el('div', { class: 'dz-doc-empty' }, msg));
         return;
@@ -472,7 +472,7 @@
       }
       host.append(el('div', { style: 'display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 0 4px' },
         el('b', {}, 'البيانات المقترحة'),
-        el('span', { class: 'muted', style: 'font-size:12px' }, 'القراءة الآلية بتقترح بس — مفيش حقل بيتحفظ غير لما توافق')));
+        el('span', { class: 'muted', style: 'font-size:12px' }, 'القراءة الآلية تقترح فقط — ولا يُحفظ أي حقل إلا بموافقتك')));
       const items = s.fields || [];
       const rows = new Map();
       const list = el('div', {});
@@ -488,7 +488,7 @@
       };
       const syncAck = () => { const n = nearExpiry(); ackBox.style.display = n ? 'flex' : 'none'; if (!n) ackChk.checked = false; };
       if (!items.length) {
-        list.append(el('div', { class: 'muted', style: 'font-size:13px' }, s.status === 'none' ? 'لسه ما اتقراش. اضغط «اقرأ المستند».' : 'مفيش حقول واضحة في النص. اكتبها بإيدك من «تعديل البيانات».'));
+        list.append(el('div', { class: 'muted', style: 'font-size:13px' }, s.status === 'none' ? 'لم تُقرأ بعد. اضغط «اقرأ المستند».' : 'لا توجد حقول واضحة في النص. اكتبها بيدك من «تعديل البيانات».'));
       }
       for (const f of items) {
         const manual = !!f.needs_manual;
@@ -508,8 +508,8 @@
           inp,
           el('span', { class: 'dz-doc-badge', style: `color:${b.c};background:${b.b}` }, b.t),
           el('span', { class: 'muted', style: 'font-size:11px' }, confWord(f.confidence || 0)),
-          fromOcr && f.value ? el('span', { class: 'dz-doc-hint' }, 'اللي اتقرا: ' + f.value + ' — ده تلميح مش قيمة. راجعه في الصورة واكتب الصح.') : null,
-          fromOcr && f.value ? el('button', { class: 'btn ghost', style: 'font-size:11px;padding:2px 8px', onclick: () => { inp.value = String(f.value); inp.focus(); } }, 'انقل اللي اتقرا للخانة') : null,
+          fromOcr && f.value ? el('span', { class: 'dz-doc-hint' }, 'ما قُرئ: ' + f.value + ' — هذا تلميح لا قيمة. راجعه في الصورة واكتب الصحيح.') : null,
+          fromOcr && f.value ? el('button', { class: 'btn ghost', style: 'font-size:11px;padding:2px 8px', onclick: () => { inp.value = String(f.value); inp.focus(); } }, 'انقل ما قُرئ إلى الخانة') : null,
           f.evidence ? el('span', { class: 'muted', 'data-noi18n': '1', style: 'font-size:11px;flex-basis:100%' }, 'من الورقة: ' + f.evidence) : null));
       }
       list.append(ackBox);
@@ -526,7 +526,7 @@
         try {
           const r = await api('documents/' + full.id + '/suggest', { method: 'POST' });
           if (r && r.reading) toast('بنقرا الصفحات… الاستمارة هتتحدّث لوحدها');
-          else if (r && r.needs_ocr) toast(r.message || 'الملف ده محتاج قراءة صور ولسه مش مفعّلة', true);
+          else if (r && r.needs_ocr) toast(r.message || 'هذا الملف يحتاج قراءة صور، وهي غير مفعَّلة بعد', true);
           renderFields(host, full, canEdit);
         } catch (e) { toast(e.message || String(e), true); }
       } }, 'اقرأ المستند')];
@@ -534,13 +534,13 @@
         const chosen = [...rows.entries()].filter(([, v]) => v.chk.checked && String(v.inp.value).trim()).map(([k, v]) => ({ key: k, value: String(v.inp.value).trim(), checked: true }));
         if (!chosen.length) return toast('اختار حقل واحد على الأقل', true);
         const near = nearExpiry();
-        if (near && !ackChk.checked) return toast('التاريخ ده بينتهي خلال ' + near.days + ' يوم — علّم على الإقرار اللي تحت الحقول قبل الحفظ.', true);
+        if (near && !ackChk.checked) return toast('هذا التاريخ ينتهي خلال ' + near.days + ' يومًا — علّم على الإقرار أدناه الحقول قبل الحفظ.', true);
         try {
           await api('documents/' + full.id + '/fields', { method: 'POST', body: { approved: true, fields: chosen, expiry_ack: !!ackChk.checked } });
-          toast('اتحفظت الحقول اللي وافقت عليها');
+          toast('حُفظت الحقول التي وافقت عليها');
           renderFields(host, full, canEdit);
         } catch (e) { toast(e.message || String(e), true); }
-      } }, 'احفظ اللي وافقت عليه'));
+      } }, 'احفظ ما وافقت عليه'));
       host.append(el('div', { style: 'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap' }, btns));
     }
 
@@ -613,10 +613,10 @@
     function presetsPanel(full) {
       const wrap = el('div', { class: 'dz-doc-panel' });
       const grid = el('div', { class: 'dz-doc-presets' });
-      const note = el('div', { class: 'muted', style: 'font-size:12px' }, 'بضغطة واحدة: بنعمل نسخة بالمقاس المطلوب، والأصل بيفضل زي ما هو.');
+      const note = el('div', { class: 'muted', style: 'font-size:12px' }, 'بضغطة واحدة: نُنشئ نسخة بالمقاس المطلوب، ويبقى الأصل كما هو.');
       wrap.append(el('div', {}, el('h3', {}, 'مقاسات جاهزة لصفحة الهبوط'), note), grid);
       if (full.is_vector) {
-        wrap.append(el('div', { class: 'muted', style: 'font-size:12px' }, 'الأصل SVG (متجه) وبيتحفظ زي ما هو. المقاسات الجاهزة بتتجهز من نسخة PNG — ارفع PNG من نفس اللوجو لو محتاج غلاف أو أيقونة.'));
+        wrap.append(el('div', { class: 'muted', style: 'font-size:12px' }, 'الأصل SVG (متجه) ويُحفظ كما هو. والمقاسات الجاهزة تُجهَّز من نسخة PNG — ارفع PNG من الشعار نفسه إن كنت تحتاج غلافًا أو أيقونة.'));
         return wrap;
       }
       let data = { presets: [], variants: [] };
@@ -647,7 +647,7 @@
         busy = spec.key; draw();
         try {
           const src = await fetch(`/api/documents/${full.id}/file?original=1`, { credentials: 'same-origin' });
-          if (!src.ok) throw new Error('مش قادر أقرا الأصل');
+          if (!src.ok) throw new Error('تعذر قراءة الأصل');
           const blob = await src.blob();
           const out = await makePreset(blob, spec);
           await uploadPreset(full.id, spec, out);
@@ -682,7 +682,7 @@
       }
       if (bmp.close) bmp.close();
       const out = await new Promise((r) => cv.toBlob(r, spec.mime, 0.9));
-      if (!out) throw new Error('تعذر تجهيز المقاس ده');
+      if (!out) throw new Error('تعذر تجهيز هذا المقاس');
       return out;
     }
 
@@ -742,9 +742,9 @@
       const box = el('div', {},
         drop, inp,
         el('div', { class: 'field' }, el('span', {}, 'القسم'), secSel,
-          (d.sections || []).length !== canUp.length ? el('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, 'الورق الرسمي والعقود: الرفع فيها للأدمن والأوبريشن بس.') : null),
+          (d.sections || []).length !== canUp.length ? el('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, 'الورق الرسمي والعقود: الرفع فيها للأدمن والتشغيل فقط.') : null),
         el('div', { class: 'field' }, el('span', {}, 'مرتبط بنقلة'), ship,
-          el('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, 'الصور والفيديوهات بتتخزن على السيرفر بس لو متعلقة بنقلة أو مستند فيه فلوس. غير كده سيبها على تليفونك. الصور بتتضغط أوتوماتيك لأقصى 1600 بكسل و~300 كيلو.')),
+          el('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, 'تُخزَّن الصور والفيديوهات على السيرفر فقط إن كانت متعلقة بنقلة أو مستند فيه مبالغ. وإلا فاتركها على هاتفك. والصور تُضغط تلقائيًا إلى ١٦٠٠ بكسل كحد أقصى و~٣٠٠ كيلوبايت.')),
         el('div', { class: 'field' }, el('span', {}, 'الوصف'), desc),
         el('div', { class: 'field' }, el('span', {}, 'الوسوم'), tags),
         list);
@@ -773,14 +773,14 @@
             const isImg = IMG_EXT.includes(ext(f.name));
             const ref = ship.value.trim();
             if ((isVid || isImg) && !ref && !SHIPMENT_SECTIONS.includes(secSel.value) && !MONEY_SECTIONS.includes(secSel.value) && !MEDIA_SECTIONS.includes(secSel.value)) {
-              it.st.textContent = 'مش هيتخزن';
+              it.st.textContent = 'لن يُخزَّن';
               it.row.append(el('div', { class: 'err', style: 'font-size:12px;margin-top:4px' }, ERR_MEDIA_POLICY));
               continue;
             }
             const isSvg = ext(f.name) === '.svg';
             // قرار محمد 7/12: الأصل بيترفع بالبايت زي ما هو (مفيش ضغط ولا تحويل صيغة).
             // الضغط بقى «معاينة» نسخة إضافية بعد الرفع — الأصل ما بيتغيّرش.
-            if (isImg && isSvg) it.row.append(el('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, 'أصل متجه (SVG) — بيتحفظ زي ما هو من غير ضغط.'));
+            if (isImg && isSvg) it.row.append(el('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, 'أصل متجه (SVG) — يُحفظ كما هو دون ضغط.'));
             const lim = isVid ? limits.video : limits.normal;
             if (f.size > lim) {
               it.st.textContent = 'مرفوض';
@@ -867,7 +867,7 @@
       try { d = await api('documents/sections'); } catch (e) { body.append(errBox(e.message)); return; }
       const roles = Object.keys(d.roles || ROLE_LABEL);
       const wrap = el('div', { class: 'card' },
-        el('div', { class: 'muted', style: 'font-size:13px;margin-bottom:8px' }, 'المشاهدة والرفع صلاحيتين منفصلتين: القسم بيظهر للي له مشاهدة، والرفع/التعديل للي له رفع بس. الورق الرسمي والعقود الرفع فيها للأدمن والأوبريشن. الحذف أدمن بس في كل الأقسام. التغيير بيتطبق فورًا.'));
+        el('div', { class: 'muted', style: 'font-size:13px;margin-bottom:8px' }, 'المشاهدة والرفع صلاحيتان منفصلتان: يظهر القسم لمن له مشاهدة، والرفع/التعديل لمن له رفع فقط. والورق الرسمي والعقود الرفع فيها للأدمن والتشغيل. والحذف للأدمن وحده في كل الأقسام. والتغيير يُطبَّق فورًا.'));
       for (const s of d.sections) {
         const row = el('div', { style: 'border-bottom:1px solid var(--line,#eee);padding:8px 0' });
         row.append(el('div', { style: 'font-weight:600;margin-bottom:4px' }, s.title));
@@ -951,7 +951,7 @@
           } }, 'إلغاء التوكن')));
         tbl.append(tr);
       }
-      if (!d.tokens.length) tbl.append(el('tr', {}, el('td', { colspan: 6, class: 'muted', style: 'padding:12px' }, 'مفيش توكنات لسه. اعمل توكن فوق لأي وكيل أو سكربت محتاج يقرا المستندات.')));
+      if (!d.tokens.length) tbl.append(el('tr', {}, el('td', { colspan: 6, class: 'muted', style: 'padding:12px' }, 'لا توجد توكنات بعد. أنشئ توكنًا أعلاه لأي وكيل أو سكربت يحتاج قراءة المستندات.')));
       box.append(el('div', { style: 'margin-top:14px;overflow:auto' }, tbl));
       if (st.newToken) body.append(el('div', { class: 'card dz-doc-newtok' },
         el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap' },
@@ -973,7 +973,7 @@
       try { d = await api('documents/access'); } catch (e) { body.append(errBox(e.message)); return; }
       const ACT = { view: 'معاينة بيانات', preview: 'معاينة', download: 'تنزيل', upload: 'رفع', update: 'تعديل', delete: 'حذف', search: 'بحث', agent_view: 'وكيل: بيانات', agent_download: 'وكيل: تنزيل', agent_search: 'وكيل: بحث', agent_list: 'وكيل: قائمة', auth_fail: 'توكن مرفوض' };
       const tbl = el('table', { class: 'dz-doc-table' }, el('tr', {}, ['الوقت', 'المستند', 'العملية', 'مين', 'النوع', 'IP'].map((x) => el('th', {}, x))));
-      if (!d.rows.length) tbl.append(el('tr', {}, el('td', { colspan: 6, class: 'muted', style: 'padding:12px' }, 'مفيش عمليات مسجلة لسه. أي فتح أو رفع أو تحميل هيظهر هنا.')));
+      if (!d.rows.length) tbl.append(el('tr', {}, el('td', { colspan: 6, class: 'muted', style: 'padding:12px' }, 'لا توجد عمليات مسجَّلة بعد. وأي فتح أو رفع أو تحميل سيظهر هنا.')));
       for (const r of d.rows) {
         tbl.append(el('tr', {},
           el('td', {}, fmtDate(r.at) + ' ' + String(r.at || '').slice(11, 16)),
@@ -983,7 +983,7 @@
           el('td', {}, r.actor_kind === 'agent' ? 'وكيل' : 'مستخدم'),
           el('td', {}, r.ip || '')));
       }
-      body.append(el('div', { class: 'card' }, el('div', { class: 'muted', style: 'font-size:13px;margin-bottom:8px' }, 'آخر 300 عملية على المستودع: مين فتح أو حمّل أو رفع أو عدّل، وإمتى.'), el('div', { style: 'overflow:auto' }, tbl)));
+      body.append(el('div', { class: 'card' }, el('div', { class: 'muted', style: 'font-size:13px;margin-bottom:8px' }, 'آخر ٣٠٠ عملية على المستودع: من فتح أو حمّل أو رفع أو عدّل، ومتى.'), el('div', { style: 'overflow:auto' }, tbl)));
     }
 
     drawTabs(); drawBar(); load();

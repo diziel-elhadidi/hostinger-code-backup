@@ -29,7 +29,7 @@ const ACTIONS = ['view', 'edit', 'approve'];
 function registry() {
   const out = [];
   try {
-    for (const k of Object.keys(M.entities || {})) for (const a of [...ACTIONS, 'create', 'delete']) out.push({ cap: `screen:${k}:${a}`, label: `${(M.entities[k] || {}).title || k} — ${a}`, group: 'شاشات' });
+    for (const k of Object.keys(M.entities || {})) for (const a of ACTIONS) out.push({ cap: `screen:${k}:${a}`, label: `${(M.entities[k] || {}).title || k} — ${a}`, group: 'شاشات' });
   } catch (e) {}
   try {
     const IT = require('./itperms');
@@ -40,6 +40,8 @@ function registry() {
     for (const [k, l] of Object.entries(FP.texts ? (FP.texts() || {}) : {})) out.push({ cap: `fin:${k}`, label: String(l), group: 'مالية' });
     if (!out.some((x) => x.group === 'مالية')) for (const k of Object.keys(FP.CAPS || {})) out.push({ cap: `fin:${k}`, label: k, group: 'مالية' });
   } catch (e) {}
+  // بند 173 (١٨ ديسمبر ٢٠٢٦): صلاحية مستقلة لتعديل الشروط — مش ضمن حق الإعدادات العام
+  out.push({ cap: 'terms_edit', label: 'تعديل شروط النقل والبوليصة (terms_edit)', group: 'عقود وشروط' });
   try {
     const PT = require('./portal');
     for (const [k, l] of Object.entries(PT.PERM_LABELS || {})) out.push({ cap: `portal:${k}`, label: l, group: 'بوابة العملاء' });
@@ -148,7 +150,7 @@ function route(ctx) {
       return send(res, 200, { ok: true });
     }), true;
   }
-  send(res, 405, { error: 'الطريقة مش مسموحة' }); return true;
+  send(res, 405, { error: 'الطريقة غير مسموحة' }); return true;
 }
 
 module.exports = { can, grant, revoke, list, effective, registry, route, ensure: migrateOnce, isOwner, CAPS_TABLE: 'caps' };

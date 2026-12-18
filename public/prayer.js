@@ -38,8 +38,6 @@
     return fetch('/api/' + path, o).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
   function tzMin() { return -new Date().getTimezoneOffset(); }
-  // 2026-12-16 (قرار محمد): توقيت الحساب هو المرجع، مش توقيت المتصفح. أي قيمة برّه المدى ترجع للقاهرة.
-  function acctTz() { var v = Number(cfg && cfg.tz); if (!isFinite(v) || v < -720 || v > 840) return 120; return v; }
   function pull(tries) {
     api('prayer/prefs').then(function (r) {
       if (!r || !r.prefs) {                       // لسه مش مسجّل دخول (شاشة الدخول) — بنعيد المحاولة بعد الدخول
@@ -117,16 +115,13 @@
     return hourAngle(-alt, lat, dec);
   }
   // بيرجّع مصفوفة {name, date} للنهارده بحسب موقع معيّن
-  function dayTimes(baseDate, lat, lng, tz) {
-    var tzd = (tz == null ? acctTz() : Number(tz));
-    if (!isFinite(tzd)) tzd = acctTz();
-    var shifted = new Date(baseDate.getTime() + tzd * 60000);
-    var y = shifted.getUTCFullYear(), m = shifted.getUTCMonth(), d = shifted.getUTCDate();
-    var utc0 = Date.UTC(y, m, d, 0, 0, 0) - tzd * 60000;
+  function dayTimes(baseDate, lat, lng) {
+    var y = baseDate.getFullYear(), m = baseDate.getMonth(), d = baseDate.getDate();
+    var utc0 = Date.UTC(y, m, d, 0, 0, 0);
     var jd = utc0 / 86400000 + 2440587.5;
     var sp = sunPos(jd);
     var dhuhrUT = 12 - sp.eqt - lng / 15;      // بالساعات UTC
-    var out = [], mk = function (h) { return new Date(Math.ceil((utc0 + (h + tzd / 60) * 3600000) / 60000) * 60000); };   /* إصلاح 2026-12-16: h ساعة UTC مطلقة — لازم تتحول لتوقيت الحساب قبل الإضافة على منتصف الليل المحلي */   // لأعلى دقيقة: الوقت ما يبقاش قبل الأذان أبدًا (مطابق للجداول المنشورة)
+    var out = [], mk = function (h) { return new Date(Math.ceil((utc0 + h * 3600000) / 60000) * 60000); };   // لأعلى دقيقة: الوقت ما يبقاش قبل الأذان أبدًا (مطابق للجداول المنشورة)
     var tFajr = hourAngle(19.5, lat, sp.dec);  // الهيئة المصرية العامة للمساحة
     var tIsha = hourAngle(17.5, lat, sp.dec);
     var tRise = hourAngle(0.833, lat, sp.dec);
@@ -201,8 +196,7 @@
 
   function fmtTime(d) {
     if (!d) return '—';
-    var s0 = new Date(d.getTime() + acctTz() * 60000);
-    var h = s0.getUTCHours(), m = s0.getUTCMinutes();
+    var h = d.getHours(), m = d.getMinutes();
     var ap = h < 12 ? 'ص' : 'م', h12 = h % 12; if (h12 === 0) h12 = 12;
     return h12 + ':' + (m < 10 ? '0' : '') + m + ' ' + ap;
   }

@@ -66,13 +66,14 @@ fi
 for p in $(ps -eo pid,args | grep "lsnode:.*test.diziel.app" | grep -v grep | awk '{print $1}'); do kill -TERM "$p" 2>/dev/null || true; done
 log "TEST_WORKER_STOPPED"
 g checkout -f "$TARGET" -- . || { log "TEST_CHECKOUT_FAILED"; exit 1; }
-if bash "$RST" test; then
+if RESTART_SRC=deploy bash "$RST" test --force "deploy test $SHORT"; then
   echo "$TARGET" > "$DEPLOYED"
   log "TEST_DEPLOY_OK target=$SHORT prev=$PS"
   echo "TEST_DEPLOY_OK $SHORT"
   exit 0
 fi
 log "TEST_RESTART_FAILED — رجوع لـ $PS"
-g checkout -f "$PREV" -- . || log "TEST_ROLLBACK_CHECKOUT_FAILED"
-bash "$RST" test >/dev/null 2>&1 || log "TEST_ROLLBACK_RESTART_FAILED"
+g checkout -f "$PREV" -- $FILES || log "TEST_ROLLBACK_CHECKOUT_FAILED"
+[ -n "${PF:-}" ] && [ -f "$PF" ] && { g apply "$PF" 2>/dev/null && log "TEST_DIRTY_REAPPLIED $PF" || log "TEST_DIRTY_REAPPLY_FAILED $PF"; }
+RESTART_SRC=rollback bash "$RST" test --force "rollback to $PS" >/dev/null 2>&1 || log "TEST_ROLLBACK_RESTART_FAILED"
 echo "TEST_DEPLOY_FAILED" >&2; exit 1

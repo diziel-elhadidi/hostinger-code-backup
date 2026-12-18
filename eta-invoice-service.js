@@ -134,7 +134,7 @@ function buildInvoice(input) {
   if (!internalId) throw new EtaError('BAD_INPUT', 'رقم الفاتورة الداخلي مطلوب');
   if (!seller || !seller.trn) throw new EtaError('BAD_INPUT', 'رقم تسجيل البائع مطلوب');
   if (!Array.isArray(lines) || lines.length === 0) {
-    throw new EtaError('BAD_INPUT', 'الفاتورة لازم يكون فيها بند واحد على الأقل');
+    throw new EtaError('BAD_INPUT', 'الفاتورة يجب أن يكون فيها بند واحد على الأقل');
   }
 
   const issued = new Date(issuedAt || Date.now());
@@ -252,7 +252,7 @@ function createService(rawConfig, deps = {}) {
     }
     const signatures = await cfg.signing.signer(document);
     if (!Array.isArray(signatures) || signatures.length === 0) {
-      throw new EtaError('SIGNING_REQUIRED', 'خدمة التوقيع رجّعت مفيش توقيع');
+      throw new EtaError('SIGNING_REQUIRED', 'رجعت خدمة التوقيع بلا توقيع');
     }
     const signed = Object.assign({}, document, { signatures });
 
@@ -301,7 +301,7 @@ function signingStatus(raw) {
     pkcs11_lib: !!s.pkcs11Lib,
     pin_present: !!s.pin,
     ready: !!(s.enabled && (typeof s.signer === 'function' || s.certPath || s.pkcs11Lib) && s.pin),
-    note: 'التوقيع CADES-BES على هاش SHA-256 للنسخة القانونية من المستند — التوقيع نفسه بيتم بره الموديول ده.'
+    note: 'التوقيع CADES-BES على هاش SHA-256 للنسخة القانونية من المستند — والتوقيع نفسه يتم خارج هذا الموديول.'
   };
 }
 module.exports = { createService, buildInvoice, resolveConfig, EtaError, signingStatus };

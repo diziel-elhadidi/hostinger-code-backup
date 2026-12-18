@@ -11,7 +11,10 @@ const path = require('node:path');
 // سلوك تيست فقط: قبل نقله لبرود لازم موافقة محمد — برود ممكن يكون شغال بمفتاح تاني، والترحيل ساعتها بيكسر الأسرار هناك.
 try {
   if (!String(process.env.DIZIEL_SECRET_KEY || '').trim()) {
-    const _envTxt = require('node:fs').readFileSync(path.join(__dirname, '.env'), 'utf8');
+    // 2026-12-17 (أمر main): المفتاح بقى في ops-data/keys/diziel_secret.env (600 داخل مجلد 700) بره public_html — .env يفضل كاحتياطي.
+    const _fsx = require('node:fs'), _dm = __dirname.match(/^(\/home\/[^/]+\/domains\/[^/]+)\//);
+    const _cands = [_dm ? path.join(_dm[1], 'ops-data', 'keys', 'diziel_secret.env') : null, path.join(__dirname, '.env')].filter(Boolean);
+    const _envTxt = _cands.map((f) => { try { return _fsx.readFileSync(f, 'utf8'); } catch (e) { return ''; } }).join('\n');
     const _line = _envTxt.split(/\r?\n/).find((l) => /^\s*DIZIEL_SECRET_KEY\s*=/.test(l));
     if (_line) { const _v = _line.slice(_line.indexOf('=') + 1).trim().replace(/^["']|["']$/g, ''); if (_v) process.env.DIZIEL_SECRET_KEY = _v; }
   }
@@ -25,12 +28,13 @@ if (m) {
   if (!process.env.TZ) process.env.TZ = 'Africa/Cairo';
 }
 
+// 2026-12-18: تسجيل الأخطاء القاتلة قبل أي require — فشل الإقلاع نفسه يتكتب في api-errors.log بدل ما يضيع
+try { require('./procsafe').install({ dir: process.env.DATA_DIR || path.join(__dirname, 'data') }); } catch (e) { try { console.error('procsafe', e.message); } catch (e2) {} }
+
 const D = require('./db');
 const { server } = require('./server');
 const PORT = +process.env.PORT || 3000;
 
-require('./authtok').checkColumns();   // 2026-12-16 (قرار محمد): عمود ناقص = التشغيل يقف برسالة واضحة، مش ALTER صامت
-require('./docsgate').checkColumns();   // 2026-12-17 (قرار محمد): أعمدة التأمين وصورة السواق — الترحيل بس
 const pw = D.ensureAdmin();
 require('./hr').backfill();   // كل مستخدم ليه سجل موظف (المستخدمين القدام بياخدوا موظف مرة واحدة)
 if (pw) console.log(`\n=== تم إنشاء مستخدم admin ===\nكلمة المرور: ${pw}\n(غيّرها بعد أول دخول)\n`);

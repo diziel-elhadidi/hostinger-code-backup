@@ -149,7 +149,7 @@ function guard(ll, fromLl, toLl, opts) {
     const allow = opts && opts.allow ? opts.allow : allowList();
     const off = !!(c && allow.length && allow.indexOf(String(c.iso).toUpperCase()) < 0 && allow.indexOf(String(c.name).toUpperCase()) < 0);
     const res = { ok: true, ll: [lat, lng], country: c ? c.iso : null };
-    if (off) { res.off_area = true; res.why = 'موقع في ' + (c.name || c.iso) + ' — مش في قائمة الدول المسموحة'; }
+    if (off) { res.off_area = true; res.why = 'موقع في ' + (c.name || c.iso) + ' — ليس في قائمة الدول المسموحة'; }
     if (fromLl && toLl) { const offr = km([lat, lng], projectOnSegment([lat, lng], fromLl, toLl)); if (offr > MAX_OFF_ROUTE_KM) { res.far_from_route = true; res.off_route_km = Math.round(offr); } }
     return res;
   }

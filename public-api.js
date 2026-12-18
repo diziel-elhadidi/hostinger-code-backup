@@ -244,79 +244,19 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (p[1] === 'shipments' && method === 'POST' && !p[2]) {
       const k = kauth('write:shipments'); if (k.side !== 'client') throw new HttpErr(403, 'إنشاء الشحنات لمفاتيح العملاء بس في v1');
       const idem = clip(req.headers['idempotency-key'], 120); if (!idem) throw bad('هيدر Idempotency-Key مطلوب لأي عملية إنشاء.');
-      /* M3: الرد المحفوظ بيرجع ٢٠٠ بس لو العملية خلصت فعلًا. الحجز اللي لسه شغال بيرجع ٤٠٩، والحجز الميت بيتاخد بدل منه */
-      const IDEM_STALE_MS = 120000;
-      const prev = D.db.prepare('SELECT response, at FROM api_idem WHERE key_id=? AND idem_key=?').get(k.id, idem);
-      if (prev) {
-        let j = null; try { j = JSON.parse(prev.response); } catch (e) { j = null; }
-        if (j && !j.pending) return done(200, j, { 'X-Idempotent-Replay': '1' }), true;
-        const atMs = Date.parse(String(prev.at || ''));
-        if (j && Number.isFinite(atMs) && Date.now() - atMs < IDEM_STALE_MS) throw new HttpErr(409, 'طلب تاني بنفس Idempotency-Key لسه بيتنفذ — استنى واستعلم بنفس المفتاح.');
-        D.db.prepare('DELETE FROM api_idem WHERE key_id=? AND idem_key=? AND response=?').run(k.id, idem, prev.response);
-      }
-      const dropIdem = () => { try { D.db.prepare('DELETE FROM api_idem WHERE key_id=? AND idem_key=? AND response=?').run(k.id, idem, '{"pending":true}'); } catch (e0) { } };
-      /* M3 (قرار main): حجز المفتاح قبل الإنشاء — طلبين متزامنين بنفس المفتاح: واحد بس بيكمّل، والتاني بيرجع نفس الرد */
-      try { D.db.prepare('INSERT INTO api_idem(key_id,idem_key,endpoint,response,at) VALUES(?,?,?,?,?)').run(k.id, idem, endpoint, '{"pending":true}', D.now()); }
-      catch (e) { const p2 = D.db.prepare('SELECT response FROM api_idem WHERE key_id=? AND idem_key=?').get(k.id, idem); if (p2) { let j = null; try { j = JSON.parse(p2.response); } catch (e2) { j = null; } if (j && !j.pending) return done(200, j, { 'X-Idempotent-Replay': '1' }), true; } throw new HttpErr(409, 'طلب تاني بنفس Idempotency-Key لسه بيتنفذ — استنى واستعلم بنفس المفتاح.'); }
-      let b = null; try { b = await readBody(req, 50000); } catch (e) { dropIdem(); throw e; }
+      const prev = D.db.prepare('SELECT response FROM api_idem WHERE key_id=? AND idem_key=?').get(k.id, idem);
+      if (prev) return done(200, JSON.parse(prev.response), { 'X-Idempotent-Replay': '1' }), true;
+      const b = await readBody(req, 50000);
       const from = clip(b.from_place, 80), to = clip(b.to_place, 80);
-      if (from.length < 2 || to.length < 2) { dropIdem(); throw bad('اكتب نقطة التحميل ووجهة التسليم.'); }
-      const tons = b.tons == null || b.tons === '' ? null : +b.tons; if (tons !== null && !(tons > 0 && tons < 1000)) { dropIdem(); throw bad('الحمولة بالطن: رقم صحيح.'); }
+      if (from.length < 2 || to.length < 2) throw bad('اكتب نقطة التحميل ووجهة التسليم.');
+      const tons = b.tons == null || b.tons === '' ? null : +b.tons; if (tons !== null && !(tons > 0 && tons < 1000)) throw bad('الحمولة بالطن: رقم صحيح.');
       const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.start_date || '')) ? b.start_date : D.now().slice(0, 10);
-      /* M2ب (قرار main): الشحنة بتتسعّر بـpricing.quote — القيمة دي هي اللي بوابة الائتمان بتقارنها. تسعير فاشل = رفض بسبب واضح، مفيش شحنة بقيمة مجهولة. */
-      const truckType = clip(b.truck_type, 60);
-      if (!truckType) { dropIdem(); throw bad('اكتب نوع العربية (truck_type) — التسعير بيحتاجه.'); }
-      let _q = null;
-      try { const PR = require('./pricing'); _q = PR.quote(PR.get(), { from: from, to: to, tons: tons || 0, truck_type: truckType }, (m) => { throw new Error(m); }); }
-      catch (e) { try { D.db.prepare('DELETE FROM api_idem WHERE key_id=? AND idem_key=?').run(k.id, idem); } catch (e0) { } throw new HttpErr(422, 'مش قادر أسعّر الشحنة: ' + ((e && e.message) || 'سبب غير معروف')); }
-      if (!_q || !Number.isFinite(_q.price) || !(_q.price > 0) || !Number.isInteger(_q.trucks) || _q.trucks < 1) { try { D.db.prepare('DELETE FROM api_idem WHERE key_id=? AND idem_key=?').run(k.id, idem); } catch (e0) { } throw new HttpErr(422, 'مش قادر أسعّر الشحنة — السعر طلع صفر أو غير معروف.'); }
-      /* M2: اقفل قبل أي كتابة للنقلة أو العرض لو التقييم مش صالح. السعر هنا إجمالي الشحنة. */
-      const payTerms = clip(b.pay_terms, 40);
-      const H = require('./credit-holds'); H.ensure();
-      let resp;
-      try {
-        resp = D.tx(() => D.deferNotifications(() => {
-          const at = D.now();
-          H.sweep(k.party, at);
-          let cg = null, why = '', message = '', status = 402;
-          if (!payTerms) {
-            why = 'terms_unknown';
-            message = 'حالة الدفع مش محددة على الشحنة. ابعت pay_terms (مثال: عند التسليم).';
-          } else {
-            try { cg = require('./credit-gate').evaluate(k.party, _q.price, { payTerms }); } catch (e) { }
-            if (!cg || cg.ok !== true) {
-              status = 503;
-              why = 'credit_unavailable';
-              message = 'تعذر التحقق من حد الائتمان. أعد المحاولة بعد قليل.';
-            } else if (cg.over || (cg.terms !== 'cash' && !(cg.limit > 0))) {
-              why = cg.limit > 0 ? 'over' : 'zero_limit';
-              message = cg.limit > 0
-                ? 'قيمة الشحنة ' + cg.order + ' فوق الحد المتاح (المفتوح ' + cg.open + ' + الجديد ' + cg.order + ' من حد ' + cg.limit + ').'
-                : 'حد ائتمان العميل صفر. ارفع الحد أو ابعت شروط الدفع عند التسليم أو الكاش.';
-            }
-          }
-          if (why) {
-            const e = new HttpErr(status, message);
-            e.creditAudit = { ...(cg ? { open: cg.open, after: cg.after, limit: cg.limit, terms: cg.terms } : {}), order: _q.price, via: 'api', why };
-            throw e;
-          }
-          const who = 'api:' + k.name;
-          /* price في العروض سعر عربية واحدة، والواجهة بتحسب الإجمالي من العدد. */
-          const offerCode = D.insert('offers', { date, client: k.party, from_place: from, to_place: to, cargo: clip(b.cargo, 120) || null, tons, price: _q.price / _q.trucks, trucks_needed: _q.trucks, status: 'جديد', notes: clip(b.notes, 300) || null, pay_terms: payTerms, source: 'api' }, who);
-          H.insert({ offer: offerCode, party: k.party, amount: cg.terms === 'cash' ? 0 : _q.price, pickup: (b.start_date ? date : null), createdAt: at, settings: D.getSettings() }, who);
-          const opCode = D.insert('operations', { offer: offerCode, start_date: date, delivery_date: /^\d{4}-\d{2}-\d{2}$/.test(String(b.delivery_date || '')) ? b.delivery_date : null, cargo: clip(b.cargo, 120) || null, tons, status: 'جاري التنفيذ', notes: clip(b.notes, 300) || null, source: 'api' }, who);
-          try { require('./stages').rec(opCode, 1, { user: who, role: 'api', reason: 'إنشاء نقلة من الـAPI' }); } catch (e) {}
-          const out = { code: opCode, offer: offerCode, status: 'جاري التنفيذ' };
-          D.db.prepare('UPDATE api_idem SET response=?, at=? WHERE key_id=? AND idem_key=?').run(JSON.stringify(out), D.now(), k.id, idem);
-          return out;
-        }), 'immediate');
-      } catch (e) {
-        if (e.creditAudit) { try { D.audit('api:' + k.name, 'credit_block', 'parties', k.party, e.creditAudit); } catch (e0) { } }
-        dropIdem();
-        if (e.status >= 400 && e.status < 600 && !(e instanceof HttpErr)) throw new HttpErr(e.status, e.message);
-        throw e;
-      }
-      const opCode = resp.code;
+      // أمر شغل (عرض) بحالة «جديد» + نقلة مرتبطة «جاري التنفيذ» — نفس مسار التحويل الداخلي
+      const offerCode = D.insert('offers', { date, client: k.party, from_place: from, to_place: to, cargo: clip(b.cargo, 120) || null, tons, status: 'جديد', notes: clip(b.notes, 300) || null, source: 'api' }, 'api:' + k.name);
+      const opCode = D.insert('operations', { offer: offerCode, start_date: date, delivery_date: /^\d{4}-\d{2}-\d{2}$/.test(String(b.delivery_date || '')) ? b.delivery_date : null, cargo: clip(b.cargo, 120) || null, tons, status: 'جاري التنفيذ', notes: clip(b.notes, 300) || null, source: 'api' }, 'api:' + k.name);
+      try { require('./stages').rec(opCode, 1, { user: 'api:' + k.name, role: 'api', reason: 'إنشاء نقلة من الـAPI' }); } catch (e) {}
+      const resp = { code: opCode, offer: offerCode, status: 'جاري التنفيذ' };
+      D.db.prepare('INSERT INTO api_idem(key_id,idem_key,endpoint,response,at) VALUES(?,?,?,?,?)').run(k.id, idem, endpoint, JSON.stringify(resp), D.now());
       const row = D.db.prepare(`${OP_SEL} WHERE o.code=?${D.noTest('operations', 'o')}`).get(opCode);
       emit('shipment.created', { client: k.party }, row ? pick(row, OP_LIST) : resp);
       return done(200, resp), true;

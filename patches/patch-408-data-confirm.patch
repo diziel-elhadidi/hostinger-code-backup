@@ -1,0 +1,57 @@
+diff --git a/portal.js b/portal.js
+index bd5dc26..12f4727 100644
+--- a/portal.js
++++ b/portal.js
+@@ -91,6 +91,9 @@ try { if (!D.db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name ==
+ // منفصل عن pricing_state (حالة بلا وقت/هوية). بتتسجل أوتوماتيك وقت ما العميل يختار pricing_state='accepted'
+ // من بوابته (نفس حركته الحالية، مفيش شاشة جديدة) — سطر PUT الطلب تحت في نفس الملف.
+ try { for (const c of ['price_confirmed_at TEXT', 'price_confirmed_by TEXT']) { const name = c.split(' ')[0]; if (!D.db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === name)) D.db.exec('ALTER TABLE offers ADD COLUMN ' + c); } } catch (e) {}
++// بند 408 (الموانع — شرط ثابت): مفيش طلب يتسعّر من غير ما العميل يأكّد بيانات الطلب نفسها (مكان/نوع بضاعة/وزن/عربية..)
++// قبل ما الستاف يبدأ يسعّر. data_confirmed_at/by منفصلين عن price_confirmed_* (دول على السعر النهائي، بند 168).
++try { for (const c of ['data_confirmed_at TEXT', 'data_confirmed_by TEXT']) { const name = c.split(' ')[0]; if (!D.db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === name)) D.db.exec('ALTER TABLE offers ADD COLUMN ' + c); } } catch (e) {}
+ try { D.db.prepare("CREATE TABLE IF NOT EXISTS client_contracts (id INTEGER PRIMARY KEY AUTOINCREMENT, party_code TEXT NOT NULL, kind TEXT NOT NULL, trucks_count INTEGER, truck_type TEXT, duration TEXT, from_place TEXT, to_place TEXT, cargo TEXT, quantities TEXT, company TEXT, notes TEXT, status TEXT NOT NULL, price REAL, price_cur TEXT, price_note TEXT, price_by TEXT, price_at TEXT, created_at TEXT NOT NULL)").run(); } catch (e) {}
+ const contractsOf = (code) => { try { return D.db.prepare('SELECT * FROM client_contracts WHERE party_code=? ORDER BY id DESC LIMIT 60').all(String(code)); } catch (e) { return []; } };
+ // 2026-12-07 (قرار محمد 71584180): وسائل التواصل بتاعة العميل + توثيق الحساب
+@@ -1613,6 +1616,16 @@ async function route(ctx) {
+         try { const NT3 = require('./notify'); NT3.safe(() => NT3.notify(NT3.staff(M.MANAGERS), { title: 'العميل عدّل طلبه', body: `${party.name}: ${out.from_place || cur.from_place} ← ${out.to_place || cur.to_place} — تعديل: ${keys.slice(0, 6).join('، ')}. راجعه من جديد.`, url: '/staff/#/offers', tag: 'edit-' + cur.code })); } catch (e) {}
+         D.bump(); return send(res, 200, { ok: true, code: cur.code, changed: keys }), true;
+       }
++      // بند 408 (الموانع — شرط ثابت): العميل يأكّد بيانات الطلب نفسه (مش السعر) قبل ما الستاف يبدأ يسعّر.
++      // متاح طول ما الطلب لسه قبل التسعير (زي شرط تعديل الطلب PUT فوق)، وبيتسجل في data_confirmed_at/by.
++      if (method === 'POST' && p[1] === 'requests' && p[2] && p[3] === 'confirm-data' && !p[4] && kind === 'client') {
++        if (!x.perms.request) throw forbid('حسابك مالوش صلاحية على الطلبات. كلّم الشخص المفوَّض في مؤسستك.');
++        const cur = D.getRow('offers', String(p[2])); if (!cur || String(cur.client || '').toUpperCase() !== String(party.code).toUpperCase()) throw nf('الطلب غير موجود');
++        if (!['جديد', 'ناقص بيانات', 'قيد التسعير'].includes(String(cur.status || '').trim()) || isPriced(cur)) throw bad('الطلب ده اتسعّر خلاص أو خرج من مرحلة تأكيد البيانات.');
++        D.tx(() => { D.update('offers', cur.code, { data_confirmed_at: D.now(), data_confirmed_by: (u.name || u.username) + ' (' + party.name + ')' }, u.username); D.audit(u.username, 'client_data_confirm', 'offers', cur.code, {}); });
++        try { const NT5 = require('./notify'); NT5.safe(() => NT5.notify(NT5.staff(M.MANAGERS.concat(['sales'])), { title: 'العميل أكّد بيانات طلبه', body: `${party.name} راجع وأكّد بيانات الطلب ${cur.code} — جاهز للتسعير.`, url: '/staff/#/offers/' + cur.code, tag: 'dataconfirm-' + cur.code })); } catch (e) {}
++        D.bump(); return send(res, 200, { ok: true, code: cur.code, data_confirmed: true }), true;
++      }
+       // بند 168 (متطلب مستشار ٤ — الموانع): العميل يأكّد كتابةً السعر النهائي بالظبط، ويتسجل وقت التأكيد
+       // وهوية من أكّد، منفصل عن pricing_state (كان بلا وقت/هوية) ومنفصل عن offers-accept.js (قبول داخلي
+       // للتشغيل، كان ممكن يقفل الطلب «تم الاتفاق» من غير ما العميل يتسأل خالص). مفيش تأكيد يتسجّل إلا
+diff --git a/server.js b/server.js
+index fb3d43b..bd9b3f8 100644
+--- a/server.js
++++ b/server.js
+@@ -593,6 +593,12 @@ function prepare(e, input, u, existing, opts = {}) {
+     // ---- سجل التفاوض: كل سعر نسخة محفوظة (من، متى، السعر، السبب، وسيلة التواصل). السعر القديم لا يُمسح ----
+     const reason = String(out.price_reason || '').trim().slice(0, 300), channel = out.price_channel || null; out.price_reason = null; out.price_channel = null; full.price_reason = null; full.price_channel = null;
+     const priceChanged = existing ? ('price' in out && !sameNum(out.price, existing.price)) : nz(out.price);
++    // بند 408 (الموانع — شرط ثابت): أول سعر يتبعته الستاف للعميل («عرض السعر») مينفعش قبل ما العميل يأكّد
++    // بيانات طلبه بنفسه (data_confirmed_at — portal.js: requests/:code/confirm-data). اختياري بإعداد
++    // data_confirm_enforce (افتراضيًا false) عشان الطلبات الشغالة دلوقتي ما تتوقفش فجأة.
++    if (existing && priceChanged && !nz(existing.price) && (() => { try { return D.getSettings().data_confirm_enforce === true; } catch (e) { return false; } })() && !existing.data_confirmed_at) {
++      throw bad('العميل لسه ما أكّدش بيانات الطلب — مينفعش تبعت سعر قبل كده (بند ٤٠٨).');
++    }
+     if (existing && String(existing.approval_note || '').includes('قبول تحت التكلفة') && (priceChanged || ('tons' in input) || ('qty_plan' in input))) {   // 2026-12-10 (قرار محمد): سبب القبول تحت التكلفة ما يتمسحش، والتعديل بيتضاف بعده بتاريخه وسببه
+       const _cd = D.now().slice(0, 10);
+       const _what = [priceChanged ? 'السعر' : null, ('tons' in input) ? 'الحمولة' : null, ('qty_plan' in input) ? 'الكمية' : null].filter(Boolean).join(' و ');
+@@ -2454,7 +2460,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
+   if (p[0] === 'settings' && method === 'PUT') {
+     if (!['admin', 'executive'].includes(u.role)) throw forbid(); if (u.role === 'admin') ITG('settings'); const b = await readBody(req);
+     {   // 2026-12-14: مفيش 200 كدّاب — أي مفتاح مش معروف بيترفض باسمه، ومفيش صف تدقيق ولا رد «نجح» من غير تغيير فعلي
+-      const KNOWN = ['vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','account_password','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','docs_gate_enforce','owner_gate_enforce','price_confirm_enforce','brand_name','emergency_whatsapp','sos_phone','google_client_id','require_2fa','dead_email_domains','lists','fine_base_mode','sos_escalate1_seconds','sos_escalate2_seconds','casual_leave_cap','otp_breakglass_until'];   // بند 340 (الموانع): مفتاح طوارئ مؤقت وقت عطل البريد — بديل آمن عن تعطيل staff_login_otp للأبد
++      const KNOWN = ['vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','account_password','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','docs_gate_enforce','owner_gate_enforce','price_confirm_enforce','data_confirm_enforce','brand_name','emergency_whatsapp','sos_phone','google_client_id','require_2fa','dead_email_domains','lists','fine_base_mode','sos_escalate1_seconds','sos_escalate2_seconds','casual_leave_cap','otp_breakglass_until'];   // بند 340 (الموانع): مفتاح طوارئ مؤقت وقت عطل البريد — بديل آمن عن تعطيل staff_login_otp للأبد
+       const unknown = Object.keys(b || {}).filter((k) => !KNOWN.includes(k));
+       if (unknown.length) { try { D.audit(u.username, 'settings_unknown_key', 'settings', unknown.slice(0, 5).join(','), { keys: unknown }); } catch (e) {} throw bad('مفتاح إعداد غير معروف: ' + unknown.slice(0, 5).join('، ') + ' — مفيش أي حاجة اتغيرت.'); }
+       var _beforeSnap = JSON.stringify(D.getSettings());

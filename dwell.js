@@ -5,6 +5,7 @@ const D = require('./db');
 const AL = require('./actionlog');
 const ET = require('./errtext');   // 2026-12-15: كل رد بيرجع error_en كمان
 
+const STAGE_COLS = ['load_arrived_at', 'load_started_at', 'load_done_at', 'unload_arrived_at', 'unload_started_at', 'unload_done_at'];
 const STAGES = ['load_arrived', 'load_started', 'load_done', 'unload_arrived', 'unload_started', 'unload_done'];
 const LABEL = {
   load_arrived: 'وصلت للتحميل', load_started: 'بدأت التحميل', load_done: 'خلصت التحميل',
@@ -18,7 +19,11 @@ let ready = false;
 function ensure() {
   if (ready) return;
   const cols = [['dwell_json', 'TEXT'], ['dwell_state', 'TEXT'], ['dwell_delta_min', 'REAL'], ['dwell_flagged', 'TEXT'], ['dwell_fee', 'REAL'], ['dwell_calc', 'TEXT'], ['dwell_discount_egp', 'REAL'], ['dwell_discount_pct', 'REAL'], ['dwell_discount_reason', 'TEXT'], ['dwell_discount_by', 'TEXT'], ['dwell_discount_at', 'TEXT']];
+  for (const c of STAGE_COLS) cols.push([c, 'TEXT']);
+  cols.push(['moving_to_load_at', 'TEXT']);   // بند 165: حدث تتبع منفصل، مش مرحلة من الست
   try { const have = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((r) => r.name)); for (const [c, t] of cols) if (!have.has(c)) D.db.exec('ALTER TABLE operations ADD COLUMN ' + c + ' ' + t); } catch (e) {}
+  // بند 166: وقت كل مرحلة يتخزن على صف النقلة نفسه، مش في JSON بس — البوليصة والبيانة والتطبيق بيقراوه من هنا
+  for (const c of STAGE_COLS) { try { D.db.exec("UPDATE operations SET " + c + "=json_extract(dwell_json,'$.marks." + c.slice(0, -3) + ".at') WHERE dwell_json IS NOT NULL AND " + c + " IS NULL AND json_extract(dwell_json,'$.marks." + c.slice(0, -3) + ".at') IS NOT NULL"); } catch (e) {} }
   ready = true;
 }
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
@@ -87,8 +92,10 @@ function compute(o) {
 }
 function save(o, d) {
   const m = compute(Object.assign({}, o, { dwell_json: JSON.stringify(d) }));
-  D.db.prepare('UPDATE operations SET dwell_json=?, dwell_state=?, dwell_delta_min=?, dwell_flagged=?, dwell_fee=?, dwell_calc=? WHERE code=?')
-    .run(JSON.stringify(d), m.state, m.flagged.length ? Math.max(...m.flagged.map((s) => m.deltas[s])) : null, m.flagged.join(','), m.fee_egp, JSON.stringify({ hours: m.hours, free: m.free, fee: m.fee_egp, flagged: m.flagged, deltas: m.deltas }), o.code);
+  const marks = (d && d.marks) || {};
+  const atCols = STAGE_COLS.map((c) => (marks[c.slice(0, -3)] && marks[c.slice(0, -3)].at) || null);
+  D.db.prepare('UPDATE operations SET dwell_json=?, dwell_state=?, dwell_delta_min=?, dwell_flagged=?, dwell_fee=?, dwell_calc=?, ' + STAGE_COLS.map((c) => c + '=?').join(', ') + ' WHERE code=?')
+    .run(JSON.stringify(d), m.state, m.flagged.length ? Math.max(...m.flagged.map((s) => m.deltas[s])) : null, m.flagged.join(','), m.fee_egp, JSON.stringify({ hours: m.hours, free: m.free, fee: m.fee_egp, flagged: m.flagged, deltas: m.deltas }), ...atCols, o.code);
   try { D.bump(); } catch (e) {}
   return m;
 }
@@ -114,6 +121,7 @@ function invoiceLines(o) {
 function view(o) {
   const m = compute(o);
   return { op: o.code, truck: o.truck || null, plate: plateOf(o.truck), status: o.status || null, state: m.state, has_marks: m.has_marks,
+    moving_to_load_at: o.moving_to_load_at || null,
     stages: m.stages, deltas: m.deltas, flagged: m.flagged, flag_threshold_min: FLAG_MIN,
     free_hours: m.free, fee_per_hour: m.fee_per_hour, fee_scope: m.scope, billable_hours: m.hours, billable_blocks: m.blocks, fee_egp: m.fee_egp,
     block_hours: m.block_hours, block_fee_egp: m.block_fee_egp, basis: m.basis,
@@ -124,11 +132,21 @@ function view(o) {
 function record({ op, stage, at, lat, lng, user, ip }) {
   ensure();
   const o = opRow(op); if (!o) { const e = new Error('النقلة غير موجودة'); e.status = 404; throw e; }
+  if (String(stage) === 'moving_to_load') {   // بند 165: «بدأت أتحرك ناحية التحميل» — حدث منفصل، مش مرحلة، ومش داخل حساب العطلة
+    if (o.moving_to_load_at) { const e = new Error('وقت «بدأت أتحرك» مسجّل بالفعل في ' + o.moving_to_load_at); e.status = 409; throw e; }
+    const w = at ? new Date(String(at)) : new Date();
+    if (isNaN(w.getTime())) { const e = new Error('الوقت غير مقروء — أرسله بصيغة ISO 8601.'); e.status = 400; throw e; }
+    const tt = w.toISOString().replace(/\.\d+Z$/, 'Z');
+    D.db.prepare('UPDATE operations SET moving_to_load_at=? WHERE code=?').run(tt, o.code);
+    try { D.bump(); } catch (e) {}
+    try { AL.log({ surface: 'api', role: user.role, ip: ip || '-', action: 'moving_to_load', entity: 'operations', entity_id: o.code, before: null, after: { at: tt }, detail: 'بدء الحركة ناحية التحميل' }); } catch (e) {}
+    return Object.assign({ ok: true, stage: 'moving_to_load', at: tt, moving_to_load_at: tt }, view(opRow(o.code)));
+  }
   if (!STAGES.includes(String(stage))) { const e = new Error('اختار مرحلة من الستة: ' + STAGES.join(' · ') + ' — وابعت الحقل stage بالقيمة الإنجليزية.'); e.status = 400; throw e; }
   const d = parse(o.dwell_json); d.marks = d.marks || {};
-  if (d.marks[stage]) { const e = new Error('المرحلة «' + LABEL[stage] + '» مسجّلة بالفعل في ' + d.marks[stage].at + ' — سجّل المرحلة اللي بعدها، ولو الوقت غلط كلّم التشغيل يعدّله.'); e.status = 409; e.extra = { stage, at: d.marks[stage].at }; throw e; }
+  if (d.marks[stage]) { const e = new Error('المرحلة «' + LABEL[stage] + '» مسجّلة بالفعل في ' + d.marks[stage].at + ' — سجّل المرحلة التالية، وإن كان الوقت خطأً فتواصل مع التشغيل ليعدّله.'); e.status = 409; e.extra = { stage, at: d.marks[stage].at }; throw e; }
   const when = at ? new Date(String(at)) : new Date();
-  if (isNaN(when.getTime())) { const e = new Error('الوقت غير مقروء — ابعته بصيغة ISO 8601 زي 2026-12-15T09:30:00Z.'); e.status = 400; throw e; }
+  if (isNaN(when.getTime())) { const e = new Error('الوقت غير مقروء — أرسله بصيغة ISO 8601 مثل 2026-12-15T09:30:00Z.'); e.status = 400; throw e; }
   if (when.getTime() > Date.now() + 5 * 60000) { const e = new Error('الوقت في المستقبل. سجّل الوقت الحالي، ولو الحدث حصل بدري ابعته بوقته الفعلي.'); e.status = 400; throw e; }
   d.marks[stage] = { at: when.toISOString().replace(/\.\d+Z$/, 'Z'), by: user.username, role: user.role, lat: lat == null ? null : +lat, lng: lng == null ? null : +lng };
   const m = save(o, d);
@@ -141,10 +159,10 @@ function ack({ op, stage, at, user, ip }) {
   const o = opRow(op); if (!o) { const e = new Error('النقلة غير موجودة'); e.status = 404; throw e; }
   if (!STAGES.includes(String(stage))) { const e = new Error('اختار مرحلة من الستة: ' + STAGES.join(' · ') + ' — وابعت الحقل stage بالقيمة الإنجليزية.'); e.status = 400; throw e; }
   const d = parse(o.dwell_json); d.marks = d.marks || {}; d.acks = d.acks || {};
-  if (!d.marks[stage]) { const e = new Error('مفيش علامة سواق على «' + LABEL[stage] + '» لسه. استنى السواق يسجّلها من تطبيقه، أو سجّلها من شاشة النقلة، وبعدها أكّد.'); e.status = 409; throw e; }
+  if (!d.marks[stage]) { const e = new Error('لا توجد علامة سائق على «' + LABEL[stage] + '» بعد. انتظر السائق ليسجّلها من تطبيقه، أو سجّلها من شاشة النقلة، ثم أكّد.'); e.status = 409; throw e; }
   if (d.acks[stage]) { const e = new Error('تأكيدك على «' + LABEL[stage] + '» مسجّل بالفعل في ' + d.acks[stage].at + ' — أكّد مرحلة تانية، ولو الوقت غلط كلّم التشغيل.'); e.status = 409; e.extra = { stage, at: d.acks[stage].at }; throw e; }
   const when = at ? new Date(String(at)) : new Date();
-  if (isNaN(when.getTime())) { const e = new Error('الوقت غير مقروء — ابعته بصيغة ISO 8601 زي 2026-12-15T09:30:00Z.'); e.status = 400; throw e; }
+  if (isNaN(when.getTime())) { const e = new Error('الوقت غير مقروء — أرسله بصيغة ISO 8601 مثل 2026-12-15T09:30:00Z.'); e.status = 400; throw e; }
   d.acks[stage] = { at: when.toISOString().replace(/\.\d+Z$/, 'Z'), by: user.username };
   const m = save(o, d);
   try { AL.log({ surface: 'api', role: user.role, ip: ip || '-', action: 'dwell_ack', entity: 'operations', entity_id: o.code, before: null, after: { stage, at: d.acks[stage].at, state: m.state, flagged: m.flagged }, detail: 'تأكيد عميل على عطلة: ' + LABEL[stage], username: user.username, request_id: 'dwellack-' + o.code + '-' + stage }); } catch (e) {}
@@ -173,7 +191,7 @@ async function route(ctx) {
     try { return send(res, 200, record({ op: o.code, stage: b.stage, at: b.at, lat: b.lat, lng: b.lng, user: u, ip })), true; }
     catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, error_en: ET.en(e.message), code: 'DWELL_DUPLICATE', stage: e.extra && e.extra.stage, at: e.extra && e.extra.at }), true; if (e.status === 404) throw nf(e.message); throw bad(e.message); }
   }
-  // الستاف: /api/ops/<op>/dwell (قراءة) — 2026-12-17: الشاشة محتاجة الرسم قبل/بعد والسبب قبل ما تعرض الخصم
+  // الستاف: /api/ops/<op>/dwell (قراءة) — 2026-12-17: الشاشة محتاجة الرسم قبل/بعد قبل الخصم
   if (p[0] === 'ops' && p[1] && p[2] === 'dwell' && method === 'GET') {
     const role0 = String(u.role || '');
     if (!['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr'].includes(role0)) throw forbid('العطلة وخصمها من التشغيل أو المحاسبة.');
@@ -191,7 +209,7 @@ async function route(ctx) {
   // العميل: /api/portal/ops/<op>/dwell  و  /dwell-ack
   if (p[0] === 'portal' && p[1] === 'ops' && p[2] && (p[3] === 'dwell' || p[3] === 'dwell-ack')) {
     const o = opRow(p[2]); if (!o) throw nf('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.');
-    if (!clientOwns(u, o)) throw forbid('النقلة دي مش على حسابك. افتح «رحلاتي» واختار نقلة من القايمة.');
+    if (!clientOwns(u, o)) throw forbid('هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.');
     if (p[3] === 'dwell' && method === 'GET') return send(res, 200, view(o)), true;
     if (p[3] === 'dwell-ack' && method === 'POST') {
       const b = (await readBody(req, 4000)) || {};
@@ -208,14 +226,14 @@ function applyDiscount({ op, egp, pct, reason, user, ip }) {
   const o = opRow(op); if (!o) { const e = new Error('النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.'); e.status = 404; throw e; }
   const hasEgp = egp != null && String(egp).trim() !== '';
   const hasPct = pct != null && String(pct).trim() !== '';
-  if (hasEgp && hasPct) { const e = new Error('اختار واحد بس: مبلغ (discount_egp) أو نسبة (discount_pct) — مش الاتنين مع بعض.'); e.status = 400; throw e; }
+  if (hasEgp && hasPct) { const e = new Error('اختر واحدًا فقط: مبلغًا (discount_egp) أو نسبة (discount_pct) — لا الاثنين معًا.'); e.status = 400; throw e; }
   if (!hasEgp && !hasPct) { const e = new Error('اكتب مبلغ الخصم (discount_egp) أو نسبته (discount_pct)، وبعدها ابعت تاني.'); e.status = 400; throw e; }
   const why = String(reason || '').trim();
   if (!why) { const e = new Error('السبب إجباري مع أي خصم. اكتب discount_reason وابعت تاني.'); e.status = 400; throw e; }
   const vE = hasEgp ? Number(String(egp).replace(/[,\s]/g, '')) : null;
   const vP = hasPct ? Number(String(pct).replace(/[,\s]/g, '')) : null;
-  if (hasEgp && (!(vE > 0) || vE > 1e7)) { const e = new Error('مبلغ الخصم لازم أكبر من صفر وأقل من 10 مليون — عدّله وابعت تاني.'); e.status = 400; throw e; }
-  if (hasPct && (!(vP > 0) || vP > 100)) { const e = new Error('نسبة الخصم لازم بين 1 و100 — عدّلها وابعت تاني.'); e.status = 400; throw e; }
+  if (hasEgp && (!(vE > 0) || vE > 1e7)) { const e = new Error('مبلغ الخصم يجب أن يكون أكبر من صفر وأقل من ١٠ ملايين — عدّله وأرسل مرة أخرى.'); e.status = 400; throw e; }
+  if (hasPct && (!(vP > 0) || vP > 100)) { const e = new Error('نسبة الخصم يجب أن تكون بين ١ و١٠٠ — عدّلها وأرسل مرة أخرى.'); e.status = 400; throw e; }
   const before = compute(o);
   const at = now();
   // 2026-12-17 (أمر main): العمود يخزّن المطبّق مش المطلوب — المطلوب يفضل في تفاصيل التدقيق بس
@@ -225,7 +243,7 @@ function applyDiscount({ op, egp, pct, reason, user, ip }) {
     .run(hasEgp ? appliedEgp : null, hasPct ? round2(vP) : null, why.slice(0, 300), user.username, at, o.code);
   const fresh = opRow(o.code); const m = compute(fresh);
   try { AL.log({ surface: 'api', role: user.role, ip: ip || '-', action: 'dwell_discount', entity: 'operations', entity_id: o.code, before: { fee: before.fee_before_discount, discount: before.discount_egp }, after: { discount_egp: m.discount_egp, pct: m.discount_pct, fee_before: m.fee_before_discount, fee_after: m.fee_after_discount, reason: why.slice(0, 120), by: user.username }, detail: 'خصم عطلة على النقلة ' + o.code, username: user.username, request_id: 'dwelldisc-' + o.code }); } catch (e) {}
-  // 2026-12-17 (طلب main): الخصم يدخل جدول audit كمان، مش الأكشن لوج بس — أي تصفير لرسم لازم يبان باسم ووقت وقيمة قبل وبعد
+  // 2026-12-17 (طلب main): الخصم يدخل جدول audit كمان، مش الأكشن لوج بس
   try { D.audit(user.username, 'dwell_discount', 'operations', o.code, { fee_before: before.fee_before_discount, discount_before: before.discount_egp, discount_egp: m.discount_egp, discount_pct: m.discount_pct, fee_after: m.fee_after_discount, reason: why.slice(0, 200), requested_egp: hasEgp ? round2(vE) : null, requested_pct: hasPct ? round2(vP) : null }); } catch (e) {}
   try { D.bump(); } catch (e) {}
   return Object.assign({ ok: true }, view(fresh));

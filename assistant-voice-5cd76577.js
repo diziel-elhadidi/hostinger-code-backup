@@ -91,9 +91,9 @@
   async function startRec() {
     if (V.busy) return;
     openPanel();
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { state('المتصفح ده مش بيسجل صوت. ارفع ملف صوتي بدل التسجيل.', true); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { state('هذا المتصفح لا يسجّل صوتًا. ارفع ملفًا صوتيًا بدل التسجيل.', true); return; }
     try { V.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-    catch (e) { state('مش قادر أوصل للميكروفون. لازم تسمح للموقع بالميكروفون، أو ارفع ملف صوتي.', true); return; }
+    catch (e) { state('تعذر الوصول إلى الميكروفون. يجب أن تسمح للموقع بالميكروفون، أو ارفع ملفًا صوتيًا.', true); return; }
     var mime = pickMime(); V.chunks = [];
     try { V.rec = new MediaRecorder(V.stream, mime ? { mimeType: mime } : undefined); }
     catch (e) { V.rec = new MediaRecorder(V.stream); }
@@ -164,7 +164,7 @@
       });
       var j = null; try { j = await r.json(); } catch (e) {}
       if (!r.ok) {
-        var m = (j && j.error) || (r.status === 404 ? 'خدمة الصوت لسه مش متفعّلة على السيرفر.' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وجرب تاني.' : r.status === 413 ? 'التسجيل أطول من المسموح.' : 'مش قادر أكمّل دلوقتي. حاول تاني.');
+        var m = (j && j.error) || (r.status === 404 ? 'خدمة الصوت غير مفعَّلة على السيرفر بعد.' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وجرب تاني.' : r.status === 413 ? 'التسجيل أطول من المسموح.' : 'تعذر المتابعة الآن. حاول مرة أخرى.');
         state(m, true); if (body) body.replaceChildren(mk('div', { class: 'dzv-turn' }, [mk('div', { class: 'dzv-a', text: m })]));
         return;
       }
@@ -206,7 +206,7 @@
     if (btn) btn.textContent = '⏳ بجهّز الصوت…';
     try {
       var r = await fetch('/api/assist/speak', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': (window.APP || '') }, body: JSON.stringify({ text: text }) });
-      if (!r.ok) { if (btn) btn.textContent = '🔈 اسمع الرد'; V.playing = ''; state(r.status === 429 ? 'الصوت مشغول دلوقتي (حد الاستخدام). الرد مكتوب قدامك.' : 'الصوت مش متاح دلوقتي. الرد مكتوب قدامك.', true); return; }
+      if (!r.ok) { if (btn) btn.textContent = '🔈 اسمع الرد'; V.playing = ''; state(r.status === 429 ? 'الصوت مشغول دلوقتي (حد الاستخدام). الرد مكتوب قدامك.' : 'الصوت غير متاح الآن. والرد مكتوب أمامك.', true); return; }
       var b = await r.blob(); if (V.url) URL.revokeObjectURL(V.url);
       V.url = URL.createObjectURL(b); V.audio = new Audio(V.url); V.lastSpoken = text;
       V.audio.addEventListener('ended', function () { if (btn) btn.textContent = '🔈 اسمع الرد'; });

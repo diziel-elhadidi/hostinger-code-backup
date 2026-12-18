@@ -56,6 +56,14 @@ async function route(ctx) {
   if (String(row.ops_owner || '') !== me) { deny('offers_accept_denied', 'not_owner', { action: action, owner: row.ops_owner || null }); throw forbid('الطلب مش ماسكه — خده لنفسك الأول'); }
 
   if (action === 'accept') {
+    // بند 168 (متطلب مستشار ٤ — الموانع): مفيش تفعيل طلب («تم الاتفاق») قبل ما يتسجل تأكيد العميل الكتابي
+    // على السعر النهائي بالظبط، بوقت وهوية (price_confirmed_at/by — portal.js: requests/:code/confirm-price).
+    // اختياري وبيتفعّل بإعداد price_confirm_enforce (افتراضيًا false) — نفس نمط docs_gate_enforce/drvgate_enabled —
+    // عشان محدش طلب شغّال دلوقتي يتوقف فجأة قبل ما محمد يفعّل الإعداد.
+    if (D.getSettings().price_confirm_enforce === true) {
+      const pr = D.db.prepare('SELECT price_confirmed_at, price FROM offers WHERE code=?').get(code);
+      if (!pr || !pr.price_confirmed_at) { deny('offers_accept_denied', 'price_not_confirmed', { price: pr ? pr.price : null }); throw bad('العميل لسه ما أكّدش كتابةً السعر النهائي — الطلب مينفعش يتفعّل قبل كده (بند ١٦٨).'); }
+    }
     // 2026-12-10: حاجز البيع بأقل من التكلفة — القبول تحت التكلفة محتاج سبب مكتوب وبيتسجل في التدقيق
     let g = null; try { g = require('./offer-cost').estimate(code); } catch (e) {}
     const whyBelow = String(body.reason || '').trim();
@@ -66,13 +74,7 @@ async function route(ctx) {
     }
     if (isBelow) deny('offers_accept_below_cost_override', 'override', { price: g.price, cost: g.cost, src: g.src, reason: whyBelow });
     // 2026-12-10 (البند ٣): حد الائتمان — الطلب اللي هيعدّي الحد محتاج موافقة مكتوبة وبتتسجل
-    const hold = require('./credit-holds').byOffer(code);
-    let cg = null; if (!hold) { try { cg = require('./credit-gate').check(code); } catch (e) {} }
-    // H3: حد صفر مع دفع بالأجل، أو حالة دفع مش محددة = رفض صريح (مفيش override بسبب مكتوب)
-    if (cg && cg.ok && cg.blocked) {
-      deny('offers_accept_credit_blocked', cg.blocked, { limit: cg.limit, terms: cg.terms });
-      throw bad(cg.msg);
-    }
+    let cg = null; try { cg = require('./credit-gate').check(code); } catch (e) {}
     const isOver = !!(cg && cg.ok && cg.over);
     if (isOver && whyBelow.length < 5) {
       deny('offers_accept_credit_over', 'credit_over', { limit: cg.limit, open: cg.open, order: cg.order, after: cg.after, ratio: cg.ratio });
@@ -82,8 +84,7 @@ async function route(ctx) {
     const noteParts = [];
     if (isBelow) noteParts.push('قبول تحت التكلفة: ' + whyBelow);
     if (isOver) noteParts.push('تجاوز حد الائتمان: ' + whyBelow + ' (بعد الطلب ' + cg.after + ' على حد ' + cg.limit + ')');
-    if (hold) D.update('offers', code, { status: 'تم الاتفاق', approval: 'معتمد', approval_by: me, approval_at: at, approval_note: noteParts.length ? noteParts.join(' · ') : null }, me);
-    else D.db.prepare("UPDATE offers SET status='تم الاتفاق', approval='معتمد', approval_by=?, approval_at=?, approval_note=? WHERE code=?").run(me, at, noteParts.length ? noteParts.join(' · ') : null, code);
+    D.db.prepare("UPDATE offers SET status='تم الاتفاق', approval='معتمد', approval_by=?, approval_at=?, approval_note=? WHERE code=?").run(me, at, noteParts.length ? noteParts.join(' · ') : null, code);
     D.audit(me, 'offers_accept', 'offers', code, { ip: ip || null, from: row.status, price: g ? g.price : null, cost: g ? g.cost : null, below: isBelow, credit_over: isOver, credit_after: cg && cg.ok ? cg.after : null, credit_limit: cg && cg.ok ? cg.limit : null });
     send(res, 200, { ok: true, code: code, action: 'accept', status: 'تم الاتفاق', next: '#/offers/' + encodeURIComponent(code) });
     return true;
@@ -91,8 +92,7 @@ async function route(ctx) {
 
   const why = String(body.reason || '').trim();
   if (why.length < 3) { deny('offers_reject_noreason', 'noreason'); throw bad('لازم سبب للرفض (٣ حروف على الأقل)'); }
-  if (require('./credit-holds').byOffer(code)) D.update('offers', code, { status: 'مرفوض', reason: why }, me);
-  else D.db.prepare("UPDATE offers SET status='مرفوض', reason=? WHERE code=?").run(why, code);
+  D.db.prepare("UPDATE offers SET status='مرفوض', reason=? WHERE code=?").run(why, code);
   D.audit(me, 'offers_reject', 'offers', code, { ip: ip || null, reason: why });
   send(res, 200, { ok: true, code: code, action: 'reject', status: 'مرفوض', reason: why });
   return true;

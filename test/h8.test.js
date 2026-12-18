@@ -13,7 +13,8 @@ for (const q of ['hidden-110', 'HIDDEN-110']) if (!d.prepare('SELECT 1 FROM user
 if (d.prepare("SELECT count(*) n FROM users WHERE username <> lower(username)").get().n !== 1) fail.push('الصف اتغيّر');
 let dup = false; try { d.prepare('INSERT INTO users(username) VALUES(?)').run('hidden-110'); } catch (e) { dup = true; } if (!dup) fail.push('تكرار username باختلاف الحالة اتقبل');
 dup = false; try { d.prepare('INSERT INTO users(username,email) VALUES(?,?)').run('x1', 'a@X.com'); } catch (e) { dup = true; } if (!dup) fail.push('تكرار email باختلاف الحالة اتقبل');
-d.prepare('INSERT INTO users(username,email) VALUES(?,?)').run('p1', null); d.prepare('INSERT INTO users(username,email) VALUES(?,?)').run('p2', null); d.prepare('INSERT INTO users(username,email) VALUES(?,?)').run('p3', '');   // فاضي/NULL مش بيتصادم
+// فاضي/NULL مش بيتصادم
+d.prepare('INSERT INTO users(username,email) VALUES(?,?)').run('p1', null); d.prepare('INSERT INTO users(username,email) VALUES(?,?)').run('p2', null); d.prepare('INSERT INTO users(username,email) VALUES(?,?)').run('p3', '');
 const c = mk(); c.prepare('INSERT INTO users(username) VALUES(?)').run('Ab'); c.prepare('INSERT INTO users(username) VALUES(?)').run('aB'); let thrown = false; try { idx(c); } catch (e) { thrown = true; } if (!thrown) fail.push('تصادم موجود المفروض يفشل الإنشاء (والـdb.js بيمسكه)');
 // سكربت العدّ بالقراءة فقط على ملف مؤقت
 const f = path.join(os.tmpdir(), 'h8-test-' + process.pid + '.db'); const w = new DatabaseSync(f); w.exec("CREATE TABLE users(id INTEGER PRIMARY KEY, username TEXT, role TEXT, active INT, email TEXT)"); w.prepare('INSERT INTO users(username,role,active,email) VALUES(?,?,?,?)').run('HIDDEN-110', 'client', 1, null); w.prepare('INSERT INTO users(username,role,active,email) VALUES(?,?,?,?)').run('ok1', 'client', 1, 'x@y.z'); w.close();

@@ -203,7 +203,7 @@ async function readOne(bin, file) {
 async function read(file, opts) {
   const st = status();
   if (!st.ok) return { ok: false, reason: st.reason };
-  if (!file || !path.isAbsolute(String(file))) return { ok: false, reason: 'مسار الملف مش صحيح' };
+  if (!file || !path.isAbsolute(String(file))) return { ok: false, reason: 'مسار الملف غير صحيح' };
   const o = opts || {};
   const release = await slot();
   const t0 = Date.now();

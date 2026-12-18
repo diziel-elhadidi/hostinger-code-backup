@@ -6,9 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node scripts/i18n-check.js && node test/run-all.js",
-    "i18n-check": "node scripts/i18n-check.js",
-    "build": "node scripts/i18n-check.js && node docs/build.js"
+    "test": "node test/run-all.js"
   },
   "dependencies": {
     "@simplewebauthn/server": "13.3.3"

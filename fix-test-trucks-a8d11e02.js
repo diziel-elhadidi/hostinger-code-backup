@@ -27,27 +27,27 @@ if (!dbPath) for (const k of ['path', 'DB_PATH', 'dbPath']) {
   dbPath = asStr(D[k], D); if (dbPath) { dbFrom = 'D.' + k + (typeof D[k] === 'function' ? '()' : ''); break; }
 }
 const dataDir = String(process.env.DATA_DIR || '').trim();
-if (!dbPath) { dbPath = dataDir; dbFrom = dataDir ? 'DATA_DIR (مفيش مسار من db.js)' : '(مفيش)'; }
+if (!dbPath) { dbPath = dataDir; dbFrom = dataDir ? 'DATA_DIR (لا مسار من db.js)' : '(لا يوجد)'; }
 const envOk = process.env.DIZIEL_TEST === '1';
 const hay = [dbPath, process.cwd(), dataDir].filter(Boolean).join(' | ');
 const isTest = /test/i.test(hay);
 console.log('فحص الحرس:');
-console.log('  DIZIEL_TEST   = ' + (envOk ? '1 (مظبوط)' : '(مش متظبط)'));
-console.log('  مسار القاعدة  = ' + (dbPath || '(مفيش)') + (dbFrom ? '   [من ' + dbFrom + ']' : ''));
-console.log('  DATA_DIR      = ' + (dataDir || '(مش متظبط)'));
+console.log('  DIZIEL_TEST   = ' + (envOk ? '1 (مظبوط)' : '(غير مهيأ)'));
+console.log('  مسار القاعدة  = ' + (dbPath || '(لا يوجد)') + (dbFrom ? '   [من ' + dbFrom + ']' : ''));
+console.log('  DATA_DIR      = ' + (dataDir || '(غير مهيأ)'));
 console.log('  مجلد التشغيل  = ' + process.cwd());
 console.log('  السيرفر       = ' + os.hostname());
-console.log('  فحص التيست    = ' + (isTest ? 'المسار فيه test' : 'مفيش test في أي مسار'));
+console.log('  فحص التيست    = ' + (isTest ? 'المسار فيه test' : 'لا يوجد test في أي مسار'));
 if (!envOk) { console.error('وقفت: لازم DIZIEL_TEST=1. ممنوع تعديل بيانات اللايف.'); process.exit(1); }
-if (!isTest) { console.error('وقفت: المسار المحسوب (' + (dbPath || '(مفيش)') + ') ومجلد التشغيل وDATA_DIR مفيهمش test.'); process.exit(1); }
+if (!isTest) { console.error('وقفت: المسار المحسوب (' + (dbPath || '(لا يوجد)') + ') ومجلد التشغيل وDATA_DIR مفيهمش test.'); process.exit(1); }
 console.log('  النتيجة       = مسموح (تيست)');
 console.log('');
 
 const OPS = ['TEST-MAP-OP-1', 'TEST-MAP-OP-2', 'TEST-MAP-OP-3'];
-const PLATES = ['س ط ع 4521', 'ر ن ب 8830', 'ع ص د 7714'];
+const PLATES = ['س ط ع ٤٥٢١', 'ر ن ب ٨٨٣٠', 'ع ص د ٧٧١٤'];
 const rows = OPS.map(c => ({ code: c, row: D.getRow('operations', c) })).filter(x => x.row);
 if (rows.length < 3) {
-  console.error('مفيش العمليات التلاتة. اللي موجود: ' + rows.map(x => x.code).join(', '));
+  console.error('لا توجد العمليات الثلاث. والموجود: ' + rows.map(x => x.code).join(', '));
   process.exit(1);
 }
 
@@ -58,7 +58,7 @@ if (!srcCode || !D.getRow('trucks', srcCode)) {
   srcCode = first && first.code;
 }
 const src = srcCode ? D.getRow('trucks', srcCode) : null;
-if (!src) { console.error('مفيش ولا شاحنة في الجدول نستنسخ منها. ضيف شاحنة على التيست الأول.'); process.exit(1); }
+if (!src) { console.error('لا توجد شاحنة في الجدول ننسخ منها. أضف شاحنة على التيست أولًا.'); process.exit(1); }
 console.log('الشاحنة الأصلية: ' + src.code + ' | لوحة ' + (src.head_plate || '(فاضي)'));
 
 let made = 0, linked = 0;
@@ -87,7 +87,7 @@ for (const c of OPS) {
 }
 console.log('');
 console.log('اتعمل ' + made + ' شاحنة، واتربط ' + linked + ' عملية.');
-console.log('لو الأرقام اللي فوق لسه فيها لوحة واحدة متكررة، امسح كاش الـcompute بإعادة تشغيل الخدمة (اللوحة بتتحسب من جدول الشاحنات وقت التحميل).');
+console.log('إن كانت الأرقام أعلاه ما زالت فيها لوحة واحدة متكررة فامسح كاش الـcompute بإعادة تشغيل الخدمة (تُحتسب اللوحة من جدول الشاحنات وقت التحميل).');
 console.log('');
 console.log('تنضيف:');
 console.log("  DELETE FROM trucks WHERE code LIKE 'TEST-TRK-%';");

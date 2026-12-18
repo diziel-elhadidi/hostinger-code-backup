@@ -19,7 +19,7 @@ let sa = null;
 try {
   if (SA_FILE) sa = JSON.parse(fs.readFileSync(SA_FILE, 'utf8'));
 } catch (e) {
-  console.error('fcm: مفتاح الخدمة مش مقروء:', e.message);
+  console.error('fcm: مفتاح الخدمة غير مقروء:', e.message);
   sa = null;
 }
 const enabled = !!(PROJECT && sa && sa.client_email && sa.private_key);

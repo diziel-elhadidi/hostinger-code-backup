@@ -7,11 +7,8 @@ const D = require('./db');
 const ID = require('./identity');
 const M = require('./meta');
 
-const ENTER_ROLES = ['admin', 'executive', 'operations'];   // M28 (قرار محمد): مسؤول البيانات قراءة وتصدير بس — مفيش إدخال/استيراد تراخيص
-// 2026-12-17 (قرار محمد): مدير التشغيل (ops_mgr بيتحوّل لـoperations جوه الجلسة) يعتمد في الطابور. ops_mgr مش بيتضاف بالاسم لأنه مش بيوصل للسيرفر كده.
-const APPROVE_ROLES = ['admin', 'executive', 'operations'];
-// 2026-12-17 (قرار محمد): الرفض لازم سبب من قايمة — مش «مرفوض» صامت، وإعادة الرفع مسموحة دايماً.
-const REJECT_REASONS = ['صورة غير واضحة', 'بيانات الرخصة مش مطابقة', 'الرخصة منتهية', 'التأمين منتهي', 'صورة الوش مش واضحة', 'مستند ناقص'];
+const ENTER_ROLES = ['admin', 'executive', 'data', 'operations'];
+const APPROVE_ROLES = ['admin', 'executive'];
 
 function lists() {
   try { const S = D.getSettings() || {}; return S.lists || M.DEFAULT_LISTS || {}; } catch (e) { return M.DEFAULT_LISTS || {}; }
@@ -67,12 +64,6 @@ function validate(b) {
     if (!(v >= 1 && v <= 12)) errs.push('عدد المحاور لازم بين ١ و١٢');
     else out.axles = Math.round(v);
   }
-  // 2026-12-16 (قرار محمد): انتهاء رخصة العربية — العمود trucks.license_exp نازل بترحيل، والشاشة دي هي اللي بتكتب فيه
-  if (b.license_exp !== undefined && b.license_exp !== null && String(b.license_exp).trim() !== '') {
-    const v = String(b.license_exp).trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(Date.parse(v))) errs.push('تاريخ انتهاء الرخصة لازم يكون YYYY-MM-DD');
-    else out.license_exp = v;
-  }
   if (out.gross_kg && out.empty_kg && out.empty_kg >= out.gross_kg) errs.push('الوزن الفارغ لازم أقل من الإجمالي');
   if (b.axle_config !== undefined && b.axle_config !== null) {
     const v = String(b.axle_config).trim();
@@ -86,7 +77,7 @@ function validate(b) {
 }
 
 function snapshot(t) {
-  return { type: t.type || '', gross_kg: t.gross_kg == null ? null : Number(t.gross_kg), empty_kg: t.empty_kg == null ? null : Number(t.empty_kg), axles: t.axles == null ? null : Number(t.axles), axle_config: t.axle_config || '', license_exp: t.license_exp || null };
+  return { type: t.type || '', gross_kg: t.gross_kg == null ? null : Number(t.gross_kg), empty_kg: t.empty_kg == null ? null : Number(t.empty_kg), axles: t.axles == null ? null : Number(t.axles), axle_config: t.axle_config || '' };
 }
 
 function warningsFor(patch, cur) {
@@ -98,19 +89,11 @@ function warningsFor(patch, cur) {
   return out;
 }
 
-// S20: مستند الرخصة مبيتحفظش من غير تاريخ انتهاء — صورة بلا تاريخ = استيراد صامت
-function expiryProblem(row, truck) {
-  const raw = String((row && row.head_exp) || '').slice(0, 10).trim();
-  if (raw) return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? null : 'تاريخ انتهاء الرخصة لازم يكون بصيغة YYYY-MM-DD';
-  const has = String((truck && truck.head_exp) || '').slice(0, 10).trim();
-  return has ? null : 'تاريخ انتهاء الرخصة مطلوب مع مستند الرخصة (head_exp)';
-}
-
 function write(code, patch, u, source) {
   const now = new Date().toISOString();
   const sets = [];
   const vals = [];
-  for (const k of ['type', 'gross_kg', 'empty_kg', 'axles', 'axle_config', 'license_exp']) if (patch[k] !== undefined) { sets.push(k + '=?'); vals.push(patch[k]); }
+  for (const k of ['type', 'gross_kg', 'empty_kg', 'axles', 'axle_config']) if (patch[k] !== undefined) { sets.push(k + '=?'); vals.push(patch[k]); }
   if (!sets.length) return 0;
   sets.push('license_entered_by=?', 'license_entered_at=?', 'license_source=?', 'updated_at=?', 'updated_by=?');
   vals.push(u.username || 'system', now, source || 'manual', now, u.username || 'system');
@@ -143,7 +126,7 @@ async function route(ctx) {
         owner_name: t.owner1 ? (pn.get(String(t.owner1)) || '') : (t.owner_name || ''),
         trips: Number(t.trips || 0), status_code: st.status_code, status_label: st.label,
         missing_docs: st.missing_docs, missing_fields: st.missing_fields.map((f) => ({ k: f.k, label: { ar: f.ar, en: f.en } })),
-        current: { type: t.type || '', gross_kg: t.gross_kg == null ? null : Number(t.gross_kg), empty_kg: t.empty_kg == null ? null : Number(t.empty_kg), axles: t.axles == null ? null : Number(t.axles), axle_config: t.axle_config || '', license_exp: t.license_exp || null },
+        current: { type: t.type || '', gross_kg: t.gross_kg == null ? null : Number(t.gross_kg), empty_kg: t.empty_kg == null ? null : Number(t.empty_kg), axles: t.axles == null ? null : Number(t.axles), axle_config: t.axle_config || '' },
         expected: expectedLimit(t.type, t.axles),
         approved: !!t.license_approved_at
       });
@@ -169,21 +152,8 @@ async function route(ctx) {
   }
 
   // اعتماد بيانات الرخصة — لمحمد أو صلاحية محددة بس
-  if (method === 'POST' && p[0] === 'trucks' && p[1] && p[2] === 'license' && p[3] === 'reject') {   // 2026-12-17 (قرار محمد): رفض بسبب مكتوب من قايمة
-    const role = String(u.role || '');
-    if (APPROVE_ROLES.indexOf(role) < 0) throw forbid('رفض الرخصة للأدمن والتنفيذي ومدير التشغيل بس.');
-    const t = rowOf(p[1]); if (!t) throw nf('العربية مش موجودة');
-    const b = (await readBody(req)) || {};
-    const why = String(b.reason || '').trim();
-    if (REJECT_REASONS.indexOf(why) < 0) throw bad('اختار سبب رفض من القايمة: ' + REJECT_REASONS.join(' · '));
-    D.db.prepare('UPDATE trucks SET license_approved_by=NULL, license_approved_at=NULL, approval_note=?, updated_at=?, updated_by=? WHERE code=?').run(why, D.now(), u.username, t.code);
-    try { D.bump(); } catch (e) {}
-    require('./actionlog').log({ action: 'truck_license_reject', entity: 'trucks', entity_id: String(t.code), item_code: t.code, before: { approved_at: t.license_approved_at || null }, after: { reason: why }, detail: 'رفض بيانات الرخصة: ' + why, username: u.username, role: role, surface: 'staff' });
-    D.audit(u.username, 'truck_license_reject', 'trucks', t.code, { reason: why });
-    return send(res, 200, { ok: true, code: t.code, reason: why, reasons: REJECT_REASONS }), true;
-  }
   if (method === 'POST' && p[0] === 'trucks' && p[1] && p[2] === 'license' && p[3] === 'approve') {
-    if (APPROVE_ROLES.indexOf(role) < 0) throw forbid('اعتماد بيانات الرخصة للأدمن والتنفيذي ومدير التشغيل بس.');
+    if (APPROVE_ROLES.indexOf(role) < 0) throw forbid('اعتماد بيانات الرخصة للأدمن والتنفيذي بس.');
     const t = rowOf(p[1]);
     if (!t) throw nf('العربية غير موجودة');
     const DG = require('./docsgate');
@@ -217,8 +187,6 @@ async function route(ctx) {
       const v = validate(r);
       if (v.errs.length) { res1.invalid++; res1.errors.push({ row: label, code: code, why: v.errs.join(' · ') }); continue; }
       if (!Object.keys(v.patch).length) { res1.invalid++; res1.errors.push({ row: label, code: code, why: 'الصف فاضي' }); continue; }
-      const _xp = expiryProblem(r, t);
-      if (_xp) { res1.invalid++; res1.errors.push({ row: label, code: code, why: _xp }); continue; }
       const hasData = Number(t.gross_kg) > 0 && Number(t.empty_kg) > 0;
       if (hasData && !force) { res1.skipped_existing++; continue; }
       if (r.drive_file_id) { try { D.db.prepare('UPDATE trucks SET license_drive_file_id=? WHERE code=?').run(String(r.drive_file_id), code); } catch (e) { } }
@@ -238,8 +206,6 @@ async function route(ctx) {
     const t = rowOf(p[1]);
     if (!t) throw nf('العربية غير موجودة');
     const b = (await readBody(req, 12e6)) || {};
-    const _xpDoc = expiryProblem(b, t);
-    if (_xpDoc) throw bad(_xpDoc + ' — المستند مبيتحفظش من غير تاريخ انتهاء.');
     const UP = require('./uploads');
     const EX = require('./extras');
     const DG = require('./docsgate');
@@ -251,8 +217,6 @@ async function route(ctx) {
     const f = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']);
     const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,sha256) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run('trucks', t.code, kind, f.name, f.mime, f.size, f.stored, String(b.note || '').trim().slice(0, 200) || 'رفع من شاشة إدخال الرخصة', D.now(), u.username, sha || null).lastInsertRowid);
     try { UP.remember(sha, t.code, 'trucks', t.code, id); } catch (e) { }
-    const _he = String(b.head_exp || '').slice(0, 10).trim();
-    if (_he) { try { D.db.prepare('UPDATE trucks SET head_exp=?, head_exp_source=?, updated_at=?, updated_by=? WHERE code=?').run(_he, 'license_doc', D.now(), u.username, t.code); D.bump(); } catch (e) {} }
     D.audit(u.username, 'truck_license_doc', 'trucks', t.code, { id: id, kind: kind, name: f.name, sha256: sha || null });
     return send(res, 200, { ok: true, id: id, kind: kind, name: f.name, docs: DG.stateOf(t.code) }), true;
   }
@@ -277,8 +241,6 @@ async function route(ctx) {
       try {
         const kind = UP.CANON[String(r.kind || 'رخصة عربية')] || 'رخصة عربية';
         UP.checkExt(r.name, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf'], bad);
-        const _xpIng = expiryProblem(r, rowOf(code) || null);
-        if (_xpIng) { out.invalid++; out.errors.push({ row: label, why: _xpIng }); continue; }
         const sha = UP.hashOfB64(r.data);
         if (sha) { const dup = UP.findByHash(sha, code); if (dup && dup.attachment_id) { out.duplicate++; continue; } }
         const f = EX.storeUpload(r.name, r.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']);
@@ -295,4 +257,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { route, expectedLimit, validate, write, expiryProblem, ENTER_ROLES, APPROVE_ROLES, REJECT_REASONS };
+module.exports = { route, expectedLimit, validate, ENTER_ROLES, APPROVE_ROLES };

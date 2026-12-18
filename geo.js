@@ -90,8 +90,7 @@ async function roadKm(la, ln, lb, lg) {
     const sec = o && o.routes && o.routes[0] && Number(o.routes[0].duration);
     if (m > 0) { const out = { km: Math.round(m / 100) / 10, minutes: Number.isFinite(sec) && sec > 0 ? Math.round(sec / 60) : null, kind: 'road' }; cachePut(ck, out); return out; }
   } catch (e) {}
-  const straight = Math.round(hav(r4[0], r4[1], r4[2], r4[3]) * 10) / 10;   // بند 85: الخط المستقيم الخام بيتسجل عشان الفرق يبان
-  return { km: Math.round(straight * 1.3 * 10) / 10, straight_km: straight, kind: 'estimate' };
+  return { km: Math.round(hav(r4[0], r4[1], r4[2], r4[3]) * 1.3 * 10) / 10, kind: 'estimate' };
 }
 
 async function route({ res, p, method, url, send, bad }) {
@@ -163,14 +162,14 @@ async function route({ res, p, method, url, send, bad }) {
           leg_from_km: l1.km, leg_to_km: l2.km
         });
       }
-      if (!opts.length) return send(res, 200, { ok: false, km: null, reason: 'مسافة الوجهة الدولية مش محسوبة من أي معبر لحد دلوقتي' }), true;
+      if (!opts.length) return send(res, 200, { ok: false, km: null, reason: 'مسافة الوجهة الدولية غير محتسبة من أي معبر حتى الآن' }), true;
       const rule = GC.crossingRule(to);
-      const excluded = opts.filter(o => !rule.allowed.includes(o.crossing)).map(o => ({ crossing: o.crossing, km: o.km, reason: 'مش على طريق الوجهة دي' }));
+      const excluded = opts.filter(o => !rule.allowed.includes(o.crossing)).map(o => ({ crossing: o.crossing, km: o.km, reason: 'ليست على طريق هذه الوجهة' }));
       const kept = opts.filter(o => rule.allowed.includes(o.crossing));
-      if (!kept.length) return send(res, 200, { ok: false, km: null, reason: 'مفيش معبر منطقي محسوب للوجهة دي', excluded }), true;
+      if (!kept.length) return send(res, 200, { ok: false, km: null, reason: 'لا يوجد معبر منطقي محتسب لهذه الوجهة', excluded }), true;
       const suggested = kept.slice().sort((a, b) => a.km - b.km)[0];
       const chosen = xg ? (kept.find(o => o.crossing === xg || o.crossing_code === xg) || null) : suggested;
-      if (!chosen) return send(res, 200, { ok: false, km: null, reason: 'المعبر المطلوب مش على طريق الوجهة دي أو مش محسوب', options: kept, excluded, suggested: suggested.crossing }), true;
+      if (!chosen) return send(res, 200, { ok: false, km: null, reason: 'المعبر المطلوب ليس على طريق هذه الوجهة أو غير محتسب', options: kept, excluded, suggested: suggested.crossing }), true;
       return send(res, 200, withTimes({ ok: true, km: chosen.km, duration_min: chosen.duration_min, exact: true, source: 'intl-two-leg', crossing: chosen.crossing, crossing_code: chosen.crossing_code, leg_from_km: chosen.leg_from_km, leg_to_km: chosen.leg_to_km, suggested: suggested.crossing, suggested_crossing: suggested.crossing, options: kept, excluded })), true;
     }
     // إحداثيات حرة: حساب مباشر من محرك التوجيه
@@ -186,7 +185,7 @@ async function route({ res, p, method, url, send, bad }) {
     if (pair && pair.km > 0) return send(res, 200, withTimes({ ok: true, km: pair.km, duration_min: pair.duration_min, exact: true, source: pair.source })), true;
     const ca = GC.coordsOf(from), cb = GC.coordsOf(to);
     if (ca && cb) { const g2 = await roadKm(ca.lat, ca.lng, cb.lat, cb.lng); if (g2 && g2.kind === 'road') return send(res, 200, withTimes({ ok: true, km: g2.km, duration_min: g2.minutes == null ? null : g2.minutes, exact: true, source: 'osrm-live' })), true; }
-    return send(res, 200, { ok: false, km: null, reason: 'المسافة بين المكانين مش محسوبة، وسجّلها يدوي' }), true;
+    return send(res, 200, { ok: false, km: null, reason: 'المسافة بين المكانين غير محتسبة، فسجّلها يدويًا' }), true;
   }
   // 2026-12-14: كتالوج الأماكن (الاسم + المحافظة + الإحداثيات + المصدر) لشاشة اختيار الموقع
   if (p[1] === 'places') {

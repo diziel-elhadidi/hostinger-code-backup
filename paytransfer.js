@@ -16,21 +16,6 @@ const PAID = 'مدفوع';
 const REJECTED = 'مرفوض';
 const CFG = 'pay_transfer_enabled';
 const EPS = 0.01;
-// 2026-12-17 (قرار محمد): طلب تأكيد عدّى عليه المهلة (افتراضي 24 ساعة، من الإعدادات) يترفض تلقائيًا
-const CONFIRM_HOURS = () => { const v = Number(D.getSettings().money_confirm_hours); return Number.isFinite(v) && v > 0 ? v : 24; };
-function expireConfirms() {
-  try {
-    const cut = new Date(Date.now() - CONFIRM_HOURS() * 3600e3).toISOString();
-    const rows = D.db.prepare("SELECT entity_id, requested_at FROM money_confirms WHERE entity='client_transfers' AND confirmed_at IS NULL AND requested_at < ?").all(cut);
-    for (const x of rows) {
-      const r = get(Number(x.entity_id)); if (!r || r.status !== PENDING) { D.db.prepare("DELETE FROM money_confirms WHERE entity='client_transfers' AND entity_id=?").run(String(x.entity_id)); continue; }
-      D.db.prepare('UPDATE client_transfers SET status=?,decided_by=?,decided_at=?,decision_note=? WHERE id=?').run(REJECTED, 'system', D.now(), 'انتهت المهلة — اترفض تلقائيًا', r.id);
-      D.db.prepare("DELETE FROM money_confirms WHERE entity='client_transfers' AND entity_id=?").run(String(x.entity_id));
-      D.audit('system', 'client_transfer_expired', 'client_transfers', String(r.id), { hours: CONFIRM_HOURS(), requested_at: x.requested_at });
-    }
-    return rows.length;
-  } catch (e) { return 0; }
-}
 
 function ensure() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS pay_transfer_accounts (
@@ -40,7 +25,11 @@ function ensure() {
   // 2026-12-17 (بند 464): عمودين لتتبّع تغيّر الحساب البنكي — بوابة تأكيد المالك
   try { const haveA = new Set(D.db.prepare("PRAGMA table_info('pay_transfer_accounts')").all().map((r) => r.name));
     for (const [c, ty] of [['account_changed_at', 'TEXT'], ['account_no_prev', 'TEXT']]) if (!haveA.has(c)) D.db.exec('ALTER TABLE pay_transfer_accounts ADD COLUMN ' + c + ' ' + ty);
-  } catch (e) {}
+  } catch (e) { require('./procsafe').note('swallowed_write:paytransfer_migrate', e, { where: 'paytransfer.js:ensure' }); }
+  // 2026-12-18: لو العمودين لسه مش موجودين، بوابة تغيير الحساب البنكي (بند 464) مش شغالة — نقف بدل ما نكمل من غيرها
+  { const _now = new Set(D.db.prepare("PRAGMA table_info('pay_transfer_accounts')").all().map((r) => r.name));
+    const _miss = ['account_changed_at', 'account_no_prev'].filter((c) => !_now.has(c));
+    if (_miss.length) throw Object.assign(new Error('pay_transfer_accounts ناقص أعمدة: ' + _miss.join(', ') + ' — بوابة تغيير الحساب البنكي مش هتشتغل'), { status: 500, code: 'SCHEMA_MISSING' }); }
   D.db.exec(`CREATE TABLE IF NOT EXISTS client_transfers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     operation TEXT NOT NULL, party TEXT NOT NULL, amount REAL NOT NULL, cur TEXT NOT NULL DEFAULT 'EGP',
@@ -191,10 +180,10 @@ function create(u, partyCode, b, bad, forbid, nf) {
     const r = D.db.prepare(`INSERT INTO client_transfers(operation,party,amount,cur,channel,ref_no,transfer_ref,status,note,receipt_name,receipt_mime,receipt_size,receipt_stored,pay_number_id,pay_number,created_by,created_at)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(info.operation, partyCode, amount, 'EGP', channel, refNo, ref, PENDING, note || null, file.name, file.mime, file.size, file.stored, picked.id, picked.address || picked.account_no || picked.iban || '', u.username, now);
     id = Number(r.lastInsertRowid);
-    const uu = usedOf(picked);
-    D.db.prepare('UPDATE pay_transfer_accounts SET used_today=?,used_today_date=?,used_month=?,used_month_key=? WHERE id=?').run(uu.today + amount, dayKey(), uu.month + amount, monthKey(), picked.id);
+    // 2026-12-17 (ملاحظة #٨): زيادة تراكمية ذرية بدل حساب القيمة المطلقة — تحويلين متزامنين ما يضيّعوش بعض.
+    require('./moneyatomic').addUsage(D.db, picked.id, amount, dayKey(), monthKey());
     D.audit(u.username, 'client_transfer', 'client_transfers', String(id), { operation: info.operation, amount, channel, ref: refNo, transfer_ref: ref, number_tail: String(picked.address || picked.account_no || picked.iban || '').slice(-4) });
-  });
+  }, 'immediate');
   D.bump();
   return { id, operation: info.operation, amount, channel, transfer_ref: ref, status: PENDING, due: info.due, match: Math.abs(amount - info.due) <= EPS, pay_number: picked ? (picked.address || picked.account_no || picked.iban || '') : '' };
 }
@@ -239,7 +228,7 @@ function confirm(u, id, b, bad, nf, forbid) {
   // 2026-12-17 (بند 464 — الخيار ب): تأكيد المالك مطلوب فوق السقف أو على حساب بنكي جديد/متغيّر
   { const gate = require('./ownerconfirm')({ db: D.db, audit: (uu, a, e, id, x) => D.audit(uu, a, e, id, x), roles: require('./moneyroles').APPROVE, settings: () => D.getSettings() || {}, now: () => D.now() });
     const acc = (accounts() || []).find((x) => x.channel === r.channel) || null;
-    const v = gate.evaluate({ amount: r.amount, requester: r.created_by || null, account: acc ? { changedAt: acc.account_changed_at, accountNo: acc.account_no, lastUsedAccountNo: acc.account_no_prev } : null });
+    const v = gate.evaluate({ entity: 'client_transfers', amount: r.amount, requester: r.created_by || null, account: acc ? { changedAt: acc.account_changed_at, accountNo: acc.account_no, lastUsedAccountNo: acc.account_no_prev } : null });
     if (v.needed && !gate.isConfirmed('client_transfers', r.id)) {
       gate.request({ entity: 'client_transfers', entityId: r.id, amount: r.amount, cur: r.cur, reason: v.reason, requester: u.username, isTest: null, party: r.party, operation: r.operation });
       D.audit(u.username, 'client_transfer_hold', 'client_transfers', String(r.id), { amount: r.amount, reason: v.reason });
@@ -272,7 +261,7 @@ function reject(u, id, b, bad, nf) {
   const now = D.now();
   D.tx(() => {
     D.db.prepare('UPDATE client_transfers SET status=?,decided_by=?,decided_at=?,decision_note=? WHERE id=?').run(REJECTED, u.username, now, why, r.id);
-    try { D.db.prepare("DELETE FROM money_confirms WHERE entity='client_transfers' AND entity_id=?").run(String(r.id)); } catch (e) {}
+    D.db.prepare("DELETE FROM money_confirms WHERE entity='client_transfers' AND entity_id=?").run(String(r.id));   // 2026-12-18: جوه D.tx — البلع كان بيسيب تأكيدات قديمة والرفض بيكمل
     // المبلغ المحجوز على الرقم بيتحرر لأنه ما اتحصلش
     if (r.pay_number_id) {
       const n = D.db.prepare('SELECT * FROM pay_transfer_accounts WHERE id=?').get(Number(r.pay_number_id));
@@ -293,8 +282,17 @@ function reject(u, id, b, bad, nf) {
 const ACC_ROLES = require('./moneyroles').TRANSFER_APPROVE;
 const SEE_ROLES = require('./moneyroles').TRANSFER_SEE;
 
-// بند ٥٧: دالة صلاحيات واحدة (portal.permsOf)
-function clientPermsOk(u) { const p = require('./portal').permsOf(u); return p.accounts || p.owner; }
+function clientPermsOk(u) {
+  // 2026-12-17: صلاحية واحدة للتطبيق كله (portal.permsOf) بدل نسخة محلية افتراضها «مسموح».
+  // القياس على قاعدة برود: الأربعة حسابات العملاء النشطين كلهم accounts=true أو owner — صفر تغيّر في الوصول.
+  const p = require('./portal').permsOf(u);
+  if (p.accounts === true) return true;
+  // 2026-12-17 (قرار محمد): «owner» كمان لازم يكون صريح — الغياب مش موافقة.
+  // مقيس على برود: كل حسابات العملاء النشطين عندهم accounts:true أو owner:true صريح، فمفيش حساب بيتكسر.
+  let raw = {};
+  try { raw = JSON.parse(u.perms || '{}') || {}; } catch (e) { raw = {}; }
+  return raw.owner === true;
+}
 function isClientParty(u) {
   try { const p = D.db.prepare('SELECT type FROM parties WHERE code=?').get(String(u.party || '')); return !!(p && String(p.type || '').startsWith('عميل')); } catch (e) { return false; }
 }
@@ -333,12 +331,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     if (method === 'GET' && p[2] === 'list') return send(res, 200, { rows: mine(u.party), enabled: enabled() }), true;
     if (method === 'POST' && !p[2]) {
       const b = await readBody(req, 12e6);
-      // M20: نفس Idempotency-Key من نفس العميل = نفس التحويل (من غير تحويل/إيصال تاني)
-      const _IDM = require('./idem'); const _ik = _IDM.keyOf(req); const _pr = _ik ? _IDM.prior(u.id, 'portal/transfer', _ik) : null;
-      if (_pr) return send(res, 200, _IDM.replay(_pr)), true;
-      const _out = create(u, u.party, b, bad, forbid, nf);
-      if (_ik) { try { _IDM.save(u.id, 'portal/transfer', _ik, _out); } catch (e) {} }
-      return send(res, 200, _out), true;
+      return send(res, 200, create(u, u.party, b, bad, forbid, nf)), true;
     }
     throw nf();
   }
@@ -395,4 +388,21 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   throw nf();
 }
 
-module.exports = { CHANNELS: DEFAULT_CHANNELS, channels, PENDING, PAID, REJECTED, CFG, route, numbers, pick, ensure, enabled, setEnabled, accounts, saveAccount, opInfo, nextRef, stateOf, create, mine, queue, get, receipt, confirm, reject, expireConfirms, CONFIRM_HOURS };
+// بند 464 (إصلاح 2026-12-17): الدالتين دول كانوا مستخدمين في السطر 195 وفي قائمة التصدير
+// من غير تعريف على برود — الموديول كان بيرمي ReferenceError عند التحميل ويرجّع 500 على أي مسار بيحمّله.
+const CONFIRM_HOURS = () => { const v = Number(D.getSettings().money_confirm_hours); return Number.isFinite(v) && v > 0 ? v : 24; };
+function expireConfirms() {
+  try {
+    const cut = new Date(Date.now() - CONFIRM_HOURS() * 3600e3).toISOString();
+    const rows = D.db.prepare("SELECT entity_id, requested_at FROM money_confirms WHERE entity='client_transfers' AND confirmed_at IS NULL AND requested_at < ?").all(cut);
+    for (const x of rows) {
+      const r = get(Number(x.entity_id)); if (!r || r.status !== PENDING) { D.db.prepare("DELETE FROM money_confirms WHERE entity='client_transfers' AND entity_id=?").run(String(x.entity_id)); continue; }
+      D.db.prepare('UPDATE client_transfers SET status=?,decided_by=?,decided_at=?,decision_note=? WHERE id=?').run(REJECTED, 'system', D.now(), 'انتهت المهلة — اترفض تلقائيًا', r.id);
+      D.db.prepare("DELETE FROM money_confirms WHERE entity='client_transfers' AND entity_id=?").run(String(x.entity_id));
+      D.audit('system', 'client_transfer_expired', 'client_transfers', String(r.id), { hours: CONFIRM_HOURS(), requested_at: x.requested_at });
+    }
+    return rows.length;
+  } catch (e) { return 0; }
+}
+
+module.exports = { clientPermsOk, CHANNELS: DEFAULT_CHANNELS, channels, PENDING, PAID, REJECTED, CFG, route, numbers, pick, ensure, enabled, setEnabled, accounts, saveAccount, opInfo, nextRef, stateOf, create, mine, queue, get, receipt, confirm, reject, expireConfirms, CONFIRM_HOURS };

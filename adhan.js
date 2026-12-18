@@ -20,8 +20,7 @@ function get(u) {
   for (const k in DEF) o[k] = (p['pr_' + k] === undefined || p['pr_' + k] === null) ? DEF[k] : p['pr_' + k];
   o.on = !!o.on; o.snd = !!o.snd;
   o.before = Math.max(0, Math.min(60, Number(o.before) || 0));
-  // 2026-12-16: قيمة برّه المدى تترفض والافتراضي القاهرة
-  o.tz = (isFinite(Number(o.tz)) && Number(o.tz) >= -720 && Number(o.tz) <= 840) ? Number(o.tz) : DEF.tz;
+  o.tz = Math.max(-720, Math.min(840, Number(o.tz) || 0));
   o.lat = Number(o.lat); o.lng = Number(o.lng);
   if (!isFinite(o.lat) || Math.abs(o.lat) > 90) o.lat = DEF.lat;
   if (!isFinite(o.lng) || Math.abs(o.lng) > 180) o.lng = DEF.lng;
@@ -29,11 +28,7 @@ function get(u) {
 }
 function save(u, patch) {
   const p = raw(u);
-  for (const k of ['on', 'snd', 'before', 'lat', 'lng', 'tz', 'city']) {
-    if (patch[k] === undefined) continue;
-    if (k === 'tz') { const v = Number(patch[k]); if (!isFinite(v) || v < -720 || v > 840) continue; p['pr_tz'] = v; continue; }
-    p['pr_' + k] = patch[k];
-  }
+  for (const k of ['on', 'snd', 'before', 'lat', 'lng', 'tz', 'city']) if (patch[k] !== undefined) p['pr_' + k] = patch[k];
   D.db.prepare('UPDATE users SET prefs=? WHERE id=?').run(JSON.stringify(p), u.id);
   return get(Object.assign({}, u, { prefs: JSON.stringify(p) }));
 }
@@ -144,8 +139,10 @@ function tick(nowMs) { _tickLog('adhan');
 // 2026-12-15 (قرار محمد): أنماط أذان مرخّصة CC0 فقط — مفيش تسجيلات قرآن أو أسماء قراء (حقوقها مش متاحة).
 // كل نمط: الترخيص والمصدر متسجلين معاه، والملف على السيرفر مش في التطبيق ولا في الريبو.
 const RECITERS = [
-  { code: 'adhan_full', ar: 'أذان كامل', en: 'Full adhan', license: 'CC0 1.0', source_url: 'https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg', attribution: 'Adam-synagda, Wikimedia Commons, CC0 1.0 — MP3 128kbps' },
-  { code: 'adhan_short', ar: 'أذان قصير — إستانبول', en: 'Short adhan (Istanbul)', license: 'CC0 1.0', source_url: 'https://commons.wikimedia.org/wiki/File:Adhan_in_Istanbul.webm', attribution: 'Viceskeeni2, Wikimedia Commons, CC0 1.0 — الصوت مستخرج من الفيديو، MP3 192kbps، 50 ثانية' },
+  { code: 'adhan_full', ar: 'أذان كامل', en: 'Full adhan', license: 'CC0 1.0', source_url: 'https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg', attribution: 'Adam-synagda, Wikimedia Commons, CC0 1.0' },
+  { code: 'adhan_short', ar: 'أذان قصير', en: 'Short adhan', license: 'CC0 1.0', source_url: 'https://commons.wikimedia.org/wiki/File:Adhan.ogg', attribution: 'Aishatu98, Wikimedia Commons, CC0 1.0' },
+  { code: 'adhan_amman', ar: 'أذان من عمّان', en: 'Adhan from Amman', license: 'CC0 1.0', source_url: 'https://freesound.org/s/534968/', attribution: 'hashoil, Freesound #534968, CC0 1.0 — field recording, Amman, Jordan (via masmaa.org)' },
+  { code: 'adhan_marrakech', ar: 'أذان من مراكش', en: 'Adhan from Marrakech', license: 'CC0 1.0', source_url: 'https://freesound.org/s/583206/', attribution: 'Redalemage, Freesound #583206, CC0 1.0 — Call of Prayer, Marrakech (Freesound preview file)' },
 ];const REC_DEFAULT = 'adhan_full';
 // سقف حجم الملف الواحد: 1.2 جيجا (تلاوة كاملة عالية الجودة بتوصل ~1 جيجا)
 const REC_MAX_MB = 1200;
@@ -224,7 +221,7 @@ async function route(c) {
     if (!c.u) throw bad('سجّل الدخول الأول');
     const hit = recFile(p[2]);
     if (!hit) throw bad('القارئ غير معروف');
-    if (!fs.existsSync(hit.file)) { c.res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' }); c.res.end(JSON.stringify({ error: 'ملف القارئ مش متاح على السيرفر دلوقتي', error_en: 'This reciter file is not available on the server yet', code: 'RECITER_FILE_MISSING' })); return true; }
+    if (!fs.existsSync(hit.file)) { c.res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' }); c.res.end(JSON.stringify({ error: 'ملف القارئ غير متاح على السيرفر الآن', error_en: 'This reciter file is not available on the server yet', code: 'RECITER_FILE_MISSING' })); return true; }
     sendRec(c.req, c.res, hit.file, hit.rec);
     return true;
   }
