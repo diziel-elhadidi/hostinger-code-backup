@@ -17,26 +17,28 @@ function activeKey() {
 
 // توليد زوج جديد. برفض لو فيه مفتاح شغال خالص، إلا لو confirmReplace=true (تدوير صريح) —
 // وقتها المفتاح القديم بيتمسح من backup_keypair (مش من النسخ القديمة نفسها، دي بتفضل محتاجة خاصها القديم للاسترجاع لو المالك محتفظ بيه برّه).
-function generate(user, confirmReplace) {
+function registerPublic(user, publicPem, confirmReplace) {
+  const pem0 = String(publicPem || '').trim();
+  if (!pem0) { const e = new Error('المفتاح العام مطلوب — المتصفح بيبعته بعد ما يولّد الزوج.'); e.code = 'BK_NO_PUBLIC'; throw e; }
+  let key, pem;
+  try { key = crypto.createPublicKey(pem0); pem = key.export({ type: 'spki', format: 'pem' }); }
+  catch (e) { const er = new Error('المفتاح العام مش صالح: لازم PEM بصيغة SPKI (اللي المتصفح بيصدّره).'); er.code = 'BK_BAD_PUBLIC'; throw er; }
+  if (key.asymmetricKeyType !== 'rsa') { const e = new Error('المفتاح لازم يكون RSA (النوع اللي وصلك: ' + key.asymmetricKeyType + ').'); e.code = 'BK_BAD_PUBLIC'; throw e; }
+  const bits = key.asymmetricKeyDetails && key.asymmetricKeyDetails.modulusLength;
+  if (!bits || bits < 3072) { const e = new Error('المفتاح لازم 3072 بت على الأقل (اللي وصلك: ' + (bits || '؟') + ').'); e.code = 'BK_WEAK_KEY'; throw e; }
   const cur = activeKey();
   if (cur && !confirmReplace) {
     const e = new Error('فيه مفتاح نسخة ليلية شغال بالفعل (كود ' + cur.kid + '). التدوير حركة حساسة: النسخ الجديدة هتتشفر بالمفتاح الجديد، والقديمة هتحتاج الخاص القديم للاسترجاع. لو متأكد، أعد الطلب بتأكيد صريح.');
     e.code = 'BK_KEYPAIR_EXISTS';
     throw e;
   }
-  const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', {
-    modulusLength: 3072,
-    publicKeyEncoding: { type: 'spki', format: 'pem' },
-    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-  });
   const kid = crypto.randomBytes(6).toString('hex');
-  const fp = fingerprintOf(publicKey);
+  const fp = fingerprintOf(pem);
   const now = D.now ? D.now() : new Date().toISOString();
   D.db.prepare('INSERT INTO backup_keypair(id,kid,public_pem,created_at,created_by,fingerprint) VALUES(1,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET kid=excluded.kid, public_pem=excluded.public_pem, created_at=excluded.created_at, created_by=excluded.created_by, fingerprint=excluded.fingerprint')
-    .run(kid, publicKey, now, user, fp);
-  D.audit(user, cur ? 'backup_keypair_rotate' : 'backup_keypair_generate', 'settings', kid, { fingerprint: fp, replaced_kid: cur ? cur.kid : null });
-  // الخاص بيترجع هنا مرة واحدة بس، ومش بيتسجل في أي مكان تاني (مش في audit، مش في لوج).
-  return { kid, fingerprint: fp, public_pem: publicKey, private_pem: privateKey };
+    .run(kid, pem, now, user, fp);
+  D.audit(user, cur ? 'backup_keypair_rotate' : 'backup_keypair_register', 'settings', kid, { fingerprint: fp, replaced_kid: cur ? cur.kid : null, generated_in: 'browser' });
+  return { kid, fingerprint: fp, public_pem: pem, bits };
 }
 
 // تشفير مفتاح الملف (32 بايت) بالمفتاح العام الحالي. بيرمي لو مفيش مفتاح مولّد لسه.
@@ -47,4 +49,4 @@ function wrapKey(key32) {
   return { kid: cur.kid, wrapped };
 }
 
-module.exports = { activeKey, generate, wrapKey, fingerprintOf };
+module.exports = { activeKey, registerPublic, wrapKey, fingerprintOf };

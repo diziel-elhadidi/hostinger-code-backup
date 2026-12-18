@@ -3502,13 +3502,45 @@ const bkCode2 = async (pwVal, action) => { try { await api('backup-x/confirm', {
 function bkAutoCard(a, ap, draw) {   // النسخة الليلية 12 ص (قرار المالك 50994616+432 عبر Main) — مفتاح عام/خاص بدل كلمة سر
   const tm = (t) => String(t || '').slice(0, 16).replace('T', ' '), apa = h('input', { type: 'password', id: 'bk-auto-ap', placeholder: 'كلمة مرور حسابك للتأكيد', autocomplete: 'current-password' });
   const call = async (body, ok) => { if (!apa.value) return toast('اكتب كلمة مرور حسابك للتأكيد'); try { const rr = await api('backup-x/auto', { method: 'POST', body: Object.assign({ account_password: apa.value }, body) }); if (S.meta && rr && rr.auto) { S.meta.backup_alert = rr.auto.alert || null; dzBkBanner(); } return rr; } catch (e) { toast(tr(e.message)); throw e; } };
+  // بند 432: الزوج بيتولّد في متصفح المالك (WebCrypto) والسيرفر بياخد العام بس — الخاص عمره ما بيتبعت.
+  const b64u = (buf) => { const b = new Uint8Array(buf); let out = ''; for (let i = 0; i < b.length; i++) out += String.fromCharCode(b[i]); return btoa(out); };
+  const pemOf = (label, buf) => '-----BEGIN ' + label + '-----\n' + (b64u(buf).match(/.{1,64}/g) || []).join('\n') + '\n-----END ' + label + '-----\n';
   const genKeypair = async (confirmReplace) => {
     if (confirmReplace && !await askConfirm('تدوير مفتاح النسخة الليلية؟ النسخ الجديدة هتتشفر بمفتاح جديد. النسخ القديمة هتفضل محتاجة الخاص القديم اللي عندك للاسترجاع — متمسحوش.', 'تدوير المفتاح', true)) return;
-    let code = null; if (confirmReplace) { if (!apa.value) return toast('اكتب كلمة مرور حسابك للتأكيد'); code = await bkCode2(apa.value); if (!code) return; }   // بند 443: تدوير مفتاح موجود محتاج كود تأكيد 10 دقايق
-    let rr; try { rr = await call({ action: 'keypair_generate', confirm_replace: !!confirmReplace, confirm_code: code }, ''); } catch (e) { return; }
-    const pem = rr.private_pem; let copied = false; try { await navigator.clipboard.writeText(pem); copied = true; } catch {}
-    const ta = h('textarea', { rows: 16, readonly: true, dir: 'ltr', class: 'bk-code', style: 'width:100%;font-family:monospace;font-size:11px' }, pem);
-    modal('المفتاح الخاص للنسخة الليلية — مرة واحدة بس', h('div', {}, h('div', { class: 'err', style: 'padding:8px;margin:0 0 8px;border-radius:8px' }, 'ده المفتاح الخاص. السيرفر مش هيحتفظ بنسخة منه خالص بعد إغلاق الشاشة دي. احفظه فورًا في مكان آمن بعيد عن السيرفر (مدير كلمات سر، مثلاً) — هو الوحيد اللي بيفك النسخ الليلية بعد كده. لو ضاع، مفيش استرجاع لأي نسخة اتعملت بالمفتاح ده.'), h('div', { class: 'asst-chk ' + (copied ? 'ok' : 'warn') }, copied ? 'المفتاح اتنسخ للحافظة.' : 'انسخ المفتاح ده كله يدويًا.'), ta, h('p', { class: 'muted' }, 'كود المفتاح: ' + rr.kid + ' • بصمة: ' + rr.fingerprint)), [h('button', { class: 'btn', onclick: async () => { ta.select(); try { await navigator.clipboard.writeText(pem); toast('تم النسخ'); } catch { document.execCommand && document.execCommand('copy'); } } }, 'نسخ'), h('button', { class: 'btn ghost', onclick: () => { closeModal(); draw(); } }, 'حفظته — قفل')], 820);
+    if (!apa.value) return toast('اكتب كلمة مرور حسابك للتأكيد');
+    let code = null; if (confirmReplace) { code = await bkCode2(apa.value); if (!code) return; }
+    if (!(window.crypto && window.crypto.subtle)) return toast('المتصفح ده مش بيدعم توليد المفتاح (WebCrypto). استخدم Chrome أو Safari حديث.');
+    let kp;
+    try { kp = await window.crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 3072, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['encrypt', 'decrypt']); }
+    catch (e) { return toast('توليد المفتاح في المتصفح فشل: ' + e.message); }
+    let pubPem, privPem;
+    try { pubPem = pemOf('PUBLIC KEY', await window.crypto.subtle.exportKey('spki', kp.publicKey)); privPem = pemOf('PRIVATE KEY', await window.crypto.subtle.exportKey('pkcs8', kp.privateKey)); }
+    catch (e) { return toast('تصدير المفتاح فشل: ' + e.message); }
+    let rr; try { rr = await call({ action: 'keypair_register', public_pem: pubPem, confirm_replace: !!confirmReplace, confirm_code: code }, ''); } catch (e) { return; }
+    if (!rr || !rr.ok) return toast('السيرفر ماسجّلش المفتاح — جرّب تاني');
+    const ta = h('textarea', { rows: 16, readonly: true, dir: 'ltr', class: 'bk-code', style: 'width:100%;font-family:monospace;font-size:11px' }, privPem);
+    const file = 'diziel-nightly-key-' + (rr.kid || '') + '.pem';
+    let copied = false, downloaded = false;
+    const st = h('div', { class: 'asst-chk warn', id: 'bk-key-state' }, 'محفوظ: 0 من 2');
+    const chk = h('input', { type: 'checkbox', id: 'bk-key-2copies' });
+    const done = h('button', { class: 'btn', disabled: 'disabled', id: 'bk-key-done' }, 'حفظت نسختين — قفل');
+    const sync = () => {
+      const n = (copied ? 1 : 0) + (downloaded ? 1 : 0);
+      st.textContent = 'محفوظ: ' + n + ' من 2' + (downloaded ? ' (ملف)' : '') + (copied ? ' (حافظة)' : '');
+      st.className = 'asst-chk ' + (n >= 2 ? 'ok' : 'warn');
+      if (n >= 2 && chk.checked) done.removeAttribute('disabled'); else done.setAttribute('disabled', 'disabled');
+    };
+    chk.addEventListener('change', sync);
+    done.addEventListener('click', () => { closeModal(); draw(); });
+    modal('المفتاح الخاص للنسخة الليلية — في متصفحك بس', h('div', {},
+      h('div', { class: 'err', style: 'padding:8px;margin:0 0 8px;border-radius:8px' }, 'المفتاح ده اتولّد في متصفحك دلوقتي، وعمره ما اتبعت للسيرفر ولا بيتبعت. السيرفر عنده المفتاح العام بس (كود ' + (rr.kid || '') + ' • بصمة ' + (rr.fingerprint || '') + '). احفظ نسختين منه على الأقل في مكانين إنت بتثق فيهم — من غيرهم مفيش استرجاع لأي نسخة ليلية اتعملت بالمفتاح ده.'),
+      st, ta,
+      h('label', { style: 'display:flex;gap:8px;align-items:center;margin:10px 0;font-size:14px' }, chk, 'حفظت المفتاح في مكانين مختلفين (نسختين على الأقل)')),
+    [
+      h('button', { class: 'btn', onclick: () => { try { const b = new Blob([privPem], { type: 'application/x-pem-file' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file; document.body.appendChild(a); a.click(); setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch (e) {} a.remove(); }, 1500); downloaded = true; sync(); } catch (e) { toast('التنزيل فشل: ' + e.message); } } }, 'تنزيل ملف'),
+      h('button', { class: 'btn ghost', onclick: async () => { ta.select(); try { await navigator.clipboard.writeText(privPem); } catch (e) { try { document.execCommand && document.execCommand('copy'); } catch (e2) {} } copied = true; sync(); toast('اتنسخ للحافظة'); } }, 'نسخ'),
+      done
+    ], 820);
   };
   return h('div', { class: 'card', id: 'bk-auto', style: 'padding:10px;margin:0 0 10px' }, h('b', {}, 'النسخة الليلية التلقائية (12:00 ص بتوقيت القاهرة)'),
     h('p', { class: 'muted' }, `الحالة: ${a.enabled ? 'شغالة' : 'متوقفة'} • بتحتفظ بآخر ${a.keep_daily || 14} نسخة يومية + ${a.keep_weekly || 8} أسبوعية • نسخ تلقائية على السيرفر: ${a.files || 0}` + (a.last_at ? ` • آخر مرة: ${tm(a.last_at)} ${a.last_ok ? '✔ ' + (a.newest || '') : '✘ ' + (a.last_note || '')}` : '')),
