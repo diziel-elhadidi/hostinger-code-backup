@@ -77,6 +77,20 @@ function dzTestHidden(n) {
   btn.onclick = async () => { try { localStorage.setItem("dz_show_demo_on","1"); } catch (e) {} try { await api("demo-pref", { method: "POST", body: { on: true } }); } catch (e) {} window.__dzShowTest = 1; location.reload(); };
   b.appendChild(btn);
 }
+// بند 122: أي فشل في طلب أو في جافاسكريبت بيتسجل تلقائيًا في سجل الأخطاء باسم الشاشة والإجراء،
+// بتجميع تكرار لمدة دقيقة عشان نفس الخطأ ما يغرقش السجل. الإرسال fire-and-forget — عمره ما يعطّل المستخدم.
+const __dzFaultSeen = new Map();
+function dzLogFault(d) {
+  try {
+    const det = d || {}; const sig = [det.kind || 'api', det.screen || '', det.action || '', det.status || '', String(det.message || '').slice(0, 80)].join('|');
+    const now = Date.now(); if (__dzFaultSeen.get(sig) && now - __dzFaultSeen.get(sig) < 60000) return; __dzFaultSeen.set(sig, now);
+    fetch('/api/client-errors', { method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': (typeof APP !== 'undefined' ? APP : '') || '' },
+      body: JSON.stringify({ kind: det.kind || 'api', screen: det.screen || (location.hash || '#/'), action: det.action || '', status: det.status || 0, message: String(det.message || '').slice(0, 300), ua: navigator.userAgent }) }).catch(() => {});
+  } catch (e) {}
+}
+window.addEventListener('error', (e) => dzLogFault({ kind: 'js', action: String((e && e.message) || 'error').slice(0, 120), message: String((e && e.filename) || '') + ':' + String((e && e.lineno) || '') }));
+window.addEventListener('unhandledrejection', (e) => dzLogFault({ kind: 'promise', action: 'unhandled', message: String((e && e.reason && e.reason.message) || (e && e.reason) || '') }));
 async function apiRawCore(path, o = {}) {
   if (path === 'pricing/quote' && o.body && PLACE_AR.size) o = Object.assign({}, o, { body: Object.assign({}, o.body, o.body.from ? { from: placeAr(o.body.from) } : {}, o.body.to ? { to: placeAr(o.body.to) } : {}) });
   const __dzDemoOn = (() => { try { return localStorage.getItem('dz_show_demo_on') === '1'; } catch (e) { return false; } })();
@@ -101,6 +115,7 @@ async function apiRawCore(path, o = {}) {
   // رفض الطلب، السطر اللي تحت بيبني رسالة الخطأ من j.error الحقيقي الراجع من bad() في server.js (سبب محدد،
   // زي "رقم التسجيل الضريبي: لازم يكون 9 أرقام") وإلا رسالة مخصصة حسب كود الحالة (413/429/403/404/5xx).
   // كل شاشة بتعرضها فورًا عبر toast(e.message, true) أو fail(e) (app.js:284، app.js:288) — مفيش فشل صامت.
+  if (!r.ok) dzLogFault({ kind: 'api', screen: location.hash, action: String(path).slice(0, 120), status: r.status, message: (j && j.error) || '' });
   if (!r.ok) { const _m0 = (j && j.error) || ''; if (r.status !== 401 && _m0) dzErrToast(_m0); const e = new Error((j && j.error) || (r.status === 413 ? 'حجم الملف أكبر من المسموح' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.' : r.status === 403 ? 'مش مسموح لك بالإجراء ده.' : r.status === 404 ? 'الصفحة أو السجل مش موجود. حدّث الصفحة وحاول تاني.' : r.status >= 500 ? 'السيرفر مش متاح لحظيًا ومحفظش التغيير. حاول بعد دقيقة، ولو اتكرر بلّغ الإدارة.' : 'حدث خطأ ومحفظش التغيير. حدّث الصفحة وحاول تاني.')); e.data = j; if (r.status === 429) { e.rate = true; e.retry = () => apiRaw(path, o); rateAuto(e); } throw e; }
   return j;
 }
