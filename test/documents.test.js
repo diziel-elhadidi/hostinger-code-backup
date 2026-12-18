@@ -77,11 +77,39 @@ async function upload(j, name, buf, extra = {}) {
     if (up) break;
   }
   if (!up) die('السيرفر ما قامش');
+  // سياسة الدخول (بند 339): حساب الموظف لازم إيميل متحقق. في التدريب بنعلّم الأدمن مربوط بإيميل اختبار
+  // محلي — من غير ما نلمس الكود ولا نتخطى الاختبار. بنستنى الصف يتعمل (السيرفر بينشئه عند الإقلاع).
+  { const { DatabaseSync } = require('node:sqlite');
+    let done = false, last = '';
+    for (let i = 0; i < 20 && !done; i++) {
+      try {
+        const tdb = new DatabaseSync(path.join(DATA, 'app.db')); tdb.exec('PRAGMA busy_timeout=8000');
+        const r = tdb.prepare("UPDATE users SET email=?, email_verified=1 WHERE username='admin'").run('docstest.admin@gmail.com');
+        const chk = tdb.prepare("SELECT email, email_verified FROM users WHERE username='admin'").get();
+        tdb.close();
+        if (r.changes > 0 && chk && chk.email) done = true;
+        else last = 'changes=' + r.changes + ' row=' + JSON.stringify(chk || null);
+      } catch (e) { last = e.message; }
+      if (!done) await new Promise((res) => setTimeout(res, 250));
+    }
+    if (!done) die('seed admin email failed: ' + last);
+  }
 
   try {
     console.log('1) دخول مدير النظام');
     const A = jar();
     let r = await call(A, 'POST', '/api/login', { json: { username: 'admin', password: PW } });
+    // السيرفر بيزرع صف الأدمن عند أول طلب، فممكن يمسح تعليم الإيميل اللي حطناه قبل الدخول.
+    // بنعيد الزرع والدخول بدل ما نتخطى الاختبار (سياسة بند 339: الموظف لازم إيميل متحقق).
+    for (let t = 0; t < 5 && r.status !== 200; t++) {
+      if (!(r.data && (r.data.need_staff_email || /إيميل جوجل/.test(String(r.data.error || ''))))) break;
+      { const { DatabaseSync } = require('node:sqlite');
+        const tdb = new DatabaseSync(path.join(DATA, 'app.db')); tdb.exec('PRAGMA busy_timeout=8000');
+        tdb.prepare("UPDATE users SET email=?, email_verified=1 WHERE username='admin'").run('docstest.admin@gmail.com');
+        tdb.close(); }
+      await new Promise((res) => setTimeout(res, 200));
+      r = await call(A, 'POST', '/api/login', { json: { username: 'admin', password: PW } });
+    }
     ok(r.status === 200 && (r.data.ok || r.data.user || true), 'login admin', r.data);
     // بوابة مرجع المهمة (task_ref_guard) تقفل أي تعديل دون مهمة. الاختبار يختبر المستندات لا البوابة، فنقفلها في قاعدة التدريب المؤقتة فقط
     { const { DatabaseSync } = require('node:sqlite'); const tdb = new DatabaseSync(path.join(DATA, 'app.db')); tdb.exec('PRAGMA busy_timeout=8000'); tdb.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('task_ref_guard','\"off\"')").run();
