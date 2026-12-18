@@ -44839,12 +44839,12 @@
    "src": "ui"
   },
   "ui.6831": {
-   "ar": "مفيش مستندات مرفوعة للسواق ده لسه.",
+   "ar": "لا توجد مستندات مرفوعة لهذا السائق بعد.",
    "en": "No documents uploaded for this driver yet.",
    "src": "ui"
   },
   "ui.6832": {
-   "ar": "مفيش رحلات معاك لسه.",
+   "ar": "لا توجد رحلات معك بعد.",
    "en": "No trips with you yet.",
    "src": "ui"
   },
@@ -44854,7 +44854,7 @@
    "src": "ui"
   },
   "ui.6834": {
-   "ar": "مش مربوط بعربية دلوقتي.",
+   "ar": "غير مرتبط بشاحنة الآن.",
    "en": "Not linked to a truck right now.",
    "src": "ui"
   },
@@ -44874,7 +44874,7 @@
    "src": "ui"
   },
   "ui.6838": {
-   "ar": "تحديث دلوقتي",
+   "ar": "تحديث الآن",
    "en": "Update now",
    "src": "ui"
   },
@@ -44884,27 +44884,27 @@
    "src": "ui"
   },
   "ui.6840": {
-   "ar": ". اكتبه هنا عشان ندخّلك على طلبك.",
+   "ar": ". اكتبه هنا لنوصلك إلى طلبك.",
    "en": ". Enter it here so we can take you to your request.",
    "src": "ui"
   },
   "ui.6841": {
-   "ar": "الطلب مش هيتنفّذ غير بعد مراجعة المستندات. أول ما الورق يتراجع الحساب بيتفعّل لوحده.",
+   "ar": "لا يُنفَّذ الطلب إلا بعد مراجعة المستندات. بمجرد مراجعة الأوراق يُفعَّل الحساب تلقائيًا.",
    "en": "The request will not be carried out until the documents are reviewed. As soon as the paperwork is reviewed the account is activated on its own.",
    "src": "ui"
   },
   "ui.6842": {
-   "ar": "وصلت للحد الأقصى (6 صور) — كفاية كده.",
+   "ar": "وصلت إلى الحد الأقصى (6 صور) — هذا يكفي.",
    "en": "You have reached the maximum (6 photos) — that is enough.",
    "src": "ui"
   },
   "ui.6843": {
-   "ar": "اختياري: بيسجل وقت وصولك بدقة. لو مدوستش عليه، وقت «تم التحميل» هو اللي بيتسجل بدله.",
+   "ar": "اختياري: يسجّل وقت وصولك بدقة. إن لم تضغط عليه، يُسجَّل وقت «تم التحميل» بدلًا منه.",
    "en": "Optional: records your arrival time precisely. If you do not press it, the «Loaded» time is recorded instead.",
    "src": "ui"
   },
   "ui.6844": {
-   "ar": "طلبك مستني موافقة صاحب العربية. لو مش عايزه اسحبه.",
+   "ar": "طلبك بانتظار موافقة صاحب الشاحنة. إن لم ترده فاسحبه.",
    "en": "Your request is awaiting the truck owner's approval. If you do not want it, withdraw it.",
    "src": "ui"
   },
@@ -44914,12 +44914,12 @@
    "src": "ui"
   },
   "ui.6846": {
-   "ar": "مش قادرين نجيب بيانات العربية. جرّب تاني.",
+   "ar": "تعذّر جلب بيانات الشاحنة. حاول مرة أخرى.",
    "en": "We cannot fetch the truck's data. Try again.",
    "src": "ui"
   },
   "ui.6847": {
-   "ar": "مفيش تذكرة ميزان على الرحلة دي.",
+   "ar": "لا توجد تذكرة ميزان على هذه الرحلة.",
    "en": "No scale ticket on this trip.",
    "src": "ui"
   },
@@ -44929,12 +44929,12 @@
    "src": "ui"
   },
   "ui.6849": {
-   "ar": "لسه مفيش وزن مسجل",
+   "ar": "لم يُسجَّل أي وزن بعد",
    "en": "No weight recorded yet",
    "src": "ui"
   },
   "ui.6850": {
-   "ar": "لسه مفيش إيصال مرفوع. صوّر إيصال العميل الموقّع وارفعه.",
+   "ar": "لم يُرفع إيصال بعد. صوّر إيصال العميل الموقّع وارفعه.",
    "en": "No receipt uploaded yet. Photograph the client's signed receipt and upload it.",
    "src": "ui"
   },
@@ -44944,27 +44944,27 @@
    "src": "ui"
   },
   "ui.6852": {
-   "ar": "مفيش صورة تحميل لسه. ارفع صورة واحدة على الأقل قبل «في الطريق».",
+   "ar": "لا توجد صورة تحميل بعد. ارفع صورة واحدة على الأقل قبل «في الطريق».",
    "en": "No loading photo yet. Upload at least one photo before «On the way».",
    "src": "ui"
   },
   "ui.6853": {
-   "ar": "وقت الوصول مش مسجل — وقت «تم التحميل» (",
+   "ar": "وقت الوصول غير مسجل — وقت «تم التحميل» (",
    "en": "The arrival time is not recorded — the «Loaded» time (",
    "src": "ui"
   },
   "ui.6854": {
-   "ar": "اكتب اللي حصل (عطل في العربية أو حادث) — التشغيل هيشوف البلاغ فورًا:",
+   "ar": "اكتب ما حدث (عطل في الشاحنة أو حادث) — سيرى التشغيل البلاغ فورًا:",
    "en": "Write what happened (a truck breakdown or an accident) — operations will see the report immediately:",
    "src": "ui"
   },
   "ui.6855": {
-   "ar": "رحلاتك السابقة — كل العربيات اللي اشتغلت عليها",
+   "ar": "رحلاتك السابقة — كل الشاحنات التي عملت عليها",
    "en": "Your previous trips — every truck you have worked on",
    "src": "ui"
   },
   "ui.6856": {
-   "ar": "لسه مفيش رحلات متسلّمة",
+   "ar": "لا توجد رحلات مسلَّمة بعد",
    "en": "No delivered trips yet",
    "src": "ui"
   },
@@ -44974,7 +44974,7 @@
    "src": "ui"
   },
   "ui.6858": {
-   "ar": "شغالين من اللي سجّلهم (${fmtNum(a.reg_fee)} ج لكل واحد)",
+   "ar": "عاملون من الذين سجّلوهم (${fmtNum(a.reg_fee)} ج لكل واحد)",
    "en": "Active from those they registered (${fmtNum(a.reg_fee)} EGP each)",
    "src": "ui"
   },
@@ -44989,7 +44989,7 @@
    "src": "ui"
   },
   "ui.6861": {
-   "ar": "مفيش دعوات ولا روابط لسه. ابعت دعوة لأول مالك أو مورد.",
+   "ar": "لا توجد دعوات ولا روابط بعد. أرسل دعوة لأول مالك أو مورد.",
    "en": "No invitations or links yet. Send an invitation to your first owner or supplier.",
    "src": "ui"
   },
@@ -45004,7 +45004,7 @@
    "src": "ui"
   },
   "ui.6864": {
-   "ar": "مفيش طلبات تغيير وكيل.",
+   "ar": "لا توجد طلبات تغيير وكيل.",
    "en": "No agent change requests.",
    "src": "ui"
   },
@@ -45014,17 +45014,17 @@
    "src": "ui"
   },
   "ui.6866": {
-   "ar": "مفيش سائقين على وكالتك لسه. اضغط «إضافة سائق» أو ابعت رابط التسجيل من قسم «طلبات انضمام».",
+   "ar": "لا يوجد سائقون تحت وكالتك بعد. اضغط «إضافة سائق» أو أرسل رابط التسجيل من قسم «طلبات انضمام».",
    "en": "No drivers under your agency yet. Press «Add driver» or send the registration link from the «Join requests» section.",
    "src": "ui"
   },
   "ui.6867": {
-   "ar": "مفيش دفعات صيانة مسجّلة على عربياتك لسه. اضغط «+ دفعة صيانة» لتسجيل أول واحدة.",
+   "ar": "لا توجد دفعات صيانة مسجلة على شاحناتك بعد. اضغط «+ دفعة صيانة» لتسجيل أول واحدة.",
    "en": "No maintenance payments recorded on your trucks yet. Press «+ Maintenance payment» to record the first one.",
    "src": "ui"
   },
   "ui.6868": {
-   "ar": "مفيش مستندات لسه.",
+   "ar": "لا توجد مستندات بعد.",
    "en": "No documents yet.",
    "src": "ui"
   },
@@ -45034,32 +45034,32 @@
    "src": "ui"
   },
   "ui.6870": {
-   "ar": "ابحث في القسم ده…",
+   "ar": "ابحث في هذا القسم…",
    "en": "Search in this section…",
    "src": "ui"
   },
   "ui.6871": {
-   "ar": "مفيش حاجة في القسم ده لسه.",
+   "ar": "لا يوجد شيء في هذا القسم بعد.",
    "en": "Nothing in this section yet.",
    "src": "ui"
   },
   "ui.6872": {
-   "ar": "مفيش نتايج بـ «",
+   "ar": "لا توجد نتائج بـ «",
    "en": "No results for «",
    "src": "ui"
   },
   "ui.6873": {
-   "ar": "أحمر = منتهي، أصفر = قبل الانتهاء بـ40 يوم، رمادي = قيد التسجيل أو تاريخها مش مسجل.",
+   "ar": "أحمر = منتهٍ، أصفر = قبل الانتهاء بـ40 يومًا، رمادي = قيد التسجيل أو تاريخه غير مسجل.",
    "en": "Red = expired, yellow = within 40 days of expiry, grey = being registered or its date is not recorded.",
    "src": "ui"
   },
   "ui.6874": {
-   "ar": "مفيش أوراق مسجلة.",
+   "ar": "لا توجد أوراق مسجلة.",
    "en": "No papers recorded.",
    "src": "ui"
   },
   "ui.6875": {
-   "ar": "مفيش ملاك مربوطين بعربيات وكالتك لسه. لما مالك يوافق على وكالتك هيتفتح هنا بعربياته وسواقينه.",
+   "ar": "لا يوجد ملاك مرتبطون بشاحنات وكالتك بعد. عندما يوافق مالك على وكالتك سيظهر هنا بشاحناته وسائقيه.",
    "en": "No owners linked to your agency's trucks yet. When an owner approves your agency they will appear here with their trucks and drivers.",
    "src": "ui"
   },
@@ -45069,12 +45069,12 @@
    "src": "ui"
   },
   "ui.6877": {
-   "ar": "الرابط مش بيتعرض هنا — اضغط «نسخ الرابط» وابعته زي ما هو، أو ابعته على واتساب على طول.",
+   "ar": "الرابط لا يُعرض هنا — اضغط «نسخ الرابط» وأرسله كما هو، أو أرسله على واتساب مباشرة.",
    "en": "The link is not shown here — press «Copy link» and send it as it is, or send it on WhatsApp directly.",
    "src": "ui"
   },
   "ui.6878": {
-   "ar": "مش قادرين نحمّل الدعوات والتعيينات دلوقتي.",
+   "ar": "تعذّر تحميل الدعوات والتعيينات الآن.",
    "en": "We cannot load the invitations and assignments right now.",
    "src": "ui"
   },
@@ -45094,12 +45094,12 @@
    "src": "ui"
   },
   "ui.6882": {
-   "ar": "مفيش عربيات على حسابك لسه.",
+   "ar": "لا توجد شاحنات على حسابك بعد.",
    "en": "No trucks on your account yet.",
    "src": "ui"
   },
   "ui.6883": {
-   "ar": "مفيش قيود لسه. سجّل مصروف أو إيراد على عربية من «قيد جديد».",
+   "ar": "لا توجد قيود بعد. سجّل مصروفًا أو إيرادًا على شاحنة من «قيد جديد».",
    "en": "No entries yet. Record an expense or revenue on a truck from «New entry».",
    "src": "ui"
   },
@@ -45119,27 +45119,27 @@
    "src": "ui"
   },
   "ui.6887": {
-   "ar": "ترجّع ده لقوايم الموافقات؟",
+   "ar": "هل تعيد هذا إلى قوائم الموافقات؟",
    "en": "Restore this to the approval lists?",
    "src": "ui"
   },
   "ui.6888": {
-   "ar": "البنود دي مش من صلاحيتك، فمش هتقدر تعتمدها من هنا. بتظهر عشان تعرف إن فيه شغل واقف ومستني مين.",
+   "ar": "هذه البنود ليست من صلاحيتك، فلن تتمكن من اعتمادها من هنا. تظهر لتعرف أن هناك عملًا متوقفًا وبانتظار مَن.",
    "en": "These items are not within your permissions, so you cannot approve them from here. They appear so you know there is work waiting and who is waiting on it.",
    "src": "ui"
   },
   "ui.6889": {
-   "ar": "اعتماد حساب ${t.name} التابع لـ ${t.party_name}؟ هيقدر يدخل بالصلاحيات اللي حددها المفوَّض.",
+   "ar": "اعتماد حساب ${t.name} التابع لـ ${t.party_name}؟ سيتمكن من الدخول بالصلاحيات التي حددها المفوَّض.",
    "en": "Approve the account of ${t.name} belonging to ${t.party_name}? They will be able to sign in with the permissions the authorized person set.",
    "src": "ui"
   },
   "ui.6890": {
-   "ar": "نفس رقم الموبايل مسجّل للطرف ${s.same_party[0].code}. اربطه بيه عشان ما يتكررش.",
+   "ar": "نفس رقم الموبايل مسجل للطرف ${s.same_party[0].code}. اربطه به لتجنب التكرار.",
    "en": "The same mobile number is registered to the party ${s.same_party[0].code}. Link it to them so it is not duplicated.",
    "src": "ui"
   },
   "ui.6891": {
-   "ar": "عام: بيطبع الرقم الضريبي ورخصة النقل في البوليصلة. فرد: مفيش بيانات ضريبية.",
+   "ar": "شركة: يُطبع الرقم الضريبي ورخصة النقل في البوليصة. فرد: لا توجد بيانات ضريبية.",
    "en": "Company: the tax number and transport licence are printed on the waybill. Individual: no tax data.",
    "src": "ui"
   },
@@ -45154,7 +45154,7 @@
    "src": "ui"
   },
   "ui.6894": {
-   "ar": "مش قادر أفعّل دلوقتي — كلّمنا",
+   "ar": "تعذّر التفعيل الآن — تواصل معنا",
    "en": "I cannot turn it on right now — contact us",
    "src": "ui"
   },
@@ -45169,12 +45169,12 @@
    "src": "ui"
   },
   "ui.6897": {
-   "ar": "اطلب الرحلة دي على واتساب",
+   "ar": "اطلب هذه الرحلة على واتساب",
    "en": "Request this trip on WhatsApp",
    "src": "ui"
   },
   "ui.6898": {
-   "ar": "اطلب الرحلة دي",
+   "ar": "اطلب هذه الرحلة",
    "en": "Request this trip",
    "src": "ui"
   },
@@ -45194,7 +45194,7 @@
    "src": "ui"
   },
   "ui.6902": {
-   "ar": "إزاي بتشتغل",
+   "ar": "كيف تعمل",
    "en": "How it works",
    "src": "ui"
   },
@@ -45219,7 +45219,7 @@
    "src": "ui"
   },
   "ui.6907": {
-   "ar": "لسه متسلمتش — إثبات التسليم يظهر هنا فور التسليم ورفع الإيصال.",
+   "ar": "لم تُسلَّم بعد — يظهر إثبات التسليم هنا فور التسليم ورفع الإيصال.",
    "en": "Not delivered yet — proof of delivery appears here as soon as it is delivered and the receipt is uploaded.",
    "src": "ui"
   },
@@ -45234,17 +45234,17 @@
    "src": "ui"
   },
   "ui.6910": {
-   "ar": "ليه السعر كده؟ (تفصيل الشرائح)",
+   "ar": "لماذا السعر كذلك؟ (تفصيل الشرائح)",
    "en": "Why is the price like this? (breakdown of the tiers)",
    "src": "ui"
   },
   "ui.6911": {
-   "ar": "اطلب عرض سعر رسمي للشحنة دي.",
+   "ar": "اطلب عرض سعر رسمي لهذه الشحنة.",
    "en": "Request an official quote for this shipment.",
    "src": "ui"
   },
   "ui.6912": {
-   "ar": "ما قدرناش نحسب دلوقتي — اطلب عرض سعر",
+   "ar": "تعذّر الحساب الآن — اطلب عرض سعر",
    "en": "We could not calculate right now — request a quote",
    "src": "ui"
   },
@@ -45254,7 +45254,7 @@
    "src": "ui"
   },
   "ui.6914": {
-   "ar": "تشيل المكان ده من أماكنك؟",
+   "ar": "هل تحذف هذا المكان من أماكنك؟",
    "en": "Remove this place from your places?",
    "src": "ui"
   },
@@ -45269,7 +45269,7 @@
    "src": "ui"
   },
   "ui.6917": {
-   "ar": "تشيل العنصر ده من الدفتر؟",
+   "ar": "هل تحذف هذا العنصر من الدفتر؟",
    "en": "Remove this item from the book?",
    "src": "ui"
   },
@@ -45279,7 +45279,7 @@
    "src": "ui"
   },
   "ui.6919": {
-   "ar": "الدفتر فاضي لسه. أي مكان بتستخدمه في طلب بيتحفظ هنا لوحده.",
+   "ar": "الدفتر فارغ بعد. أي مكان تستخدمه في طلب يُحفظ هنا تلقائيًا.",
    "en": "The book is still empty. Any place you use in a request is saved here on its own.",
    "src": "ui"
   },
@@ -45289,7 +45289,7 @@
    "src": "ui"
   },
   "ui.6921": {
-   "ar": "مفيش مبالغ مستحقة عليك دلوقتي.",
+   "ar": "لا توجد مبالغ مستحقة عليك الآن.",
    "en": "No amounts due from you right now.",
    "src": "ui"
   },
