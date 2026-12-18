@@ -8,9 +8,9 @@
    "enum": 1
   },
   "counts": {
-   "total": 15180,
+   "total": 15199,
    "error": 2073,
-   "ui": 12994,
+   "ui": 13013,
    "enum": 113
   }
  },
@@ -60138,7 +60138,7 @@
   },
   "ui.9932": {
    "ar": "— النسخ الاحتياطي متاح له فقط.",
-   "en": "— backup is available to it only.",
+   "en": "— the backup is available to him only.",
    "src": "ui"
   },
   "ui.9933": {
@@ -60348,7 +60348,7 @@
   },
   "ui.9974": {
    "ar": "• أعمدة قديمة ستُوضع في الملاحظات:",
-   "en": "• old columns will go into the notes:",
+   "en": "• Old columns will be placed in the notes:",
    "src": "ui"
   },
   "ui.9975": {
@@ -61173,7 +61173,7 @@
   },
   "ui.10139": {
    "ar": "اختر البند الذي يعتمد على هذا",
-   "en": "Choose the item that depends on this one",
+   "en": "Choose the item that depends on this",
    "src": "ui"
   },
   "ui.10140": {
@@ -61218,7 +61218,7 @@
   },
   "ui.10148": {
    "ar": "كل العاملين",
-   "en": "All assignees",
+   "en": "All workers",
    "src": "ui"
   },
   "ui.10149": {
@@ -61843,7 +61843,7 @@
   },
   "ui.10273": {
    "ar": "لا توجد صلاحية كتابة في هذا المكان",
-   "en": "No write permission in this location",
+   "en": "No write permission in this place",
    "src": "ui"
   },
   "ui.10274": {
@@ -61908,7 +61908,7 @@
   },
   "ui.10286": {
    "ar": "ستُحفظ في:",
-   "en": "It will be saved in:",
+   "en": "Will be saved in:",
    "src": "ui"
   },
   "ui.10287": {
@@ -63418,16 +63418,16 @@
   },
   "ui.10588": {
    "ar": "من الحد حتى +5%",
-   "en": "From the limit to +5%",
+   "en": "From the limit up to +5%",
    "src": "ui"
   },
   "ui.10589": {
-   "ar": "من +5% حتى +25%",
-   "en": "From +5% to +25%",
+   "ar": "من +5% لحد +25%",
+   "en": "From +5% up to +25%",
    "src": "ui"
   },
   "ui.10590": {
-   "ar": "أكثر من +25%",
+   "ar": "أكتر من +25%",
    "en": "More than +25%",
    "src": "ui"
   },
@@ -66333,7 +66333,7 @@
   },
   "ui.11171": {
    "ar": "الرقم الذي سيُرسل إليه",
-   "en": "The number to send to",
+   "en": "The number it will be sent to",
    "src": "ui"
   },
   "ui.11172": {
@@ -68482,7 +68482,7 @@
    "src": "ui"
   },
   "ui.11601": {
-   "ar": "كلمة سر صفحة الهبوط (16 حرفاً على الأقل)",
+   "ar": "كلمة سر صفحة الهبوط (16 حرف على الأقل)",
    "en": "Landing page password (at least 16 characters)",
    "src": "ui"
   },
@@ -68493,7 +68493,7 @@
   },
   "ui.11603": {
    "ar": "اختر ملف قائمة الهاشات (JSON)",
-   "en": "Select the hash list file (JSON)",
+   "en": "Choose the hash list file (JSON)",
    "src": "ui"
   },
   "ui.11604": {
@@ -68527,7 +68527,7 @@
    "src": "ui"
   },
   "ui.11610": {
-   "ar": "اكتب عدد الساعات رقماً (يُقبل ربع ساعة)",
+   "ar": "اكتب عدد الساعات رقم (يُقبل ربع ساعة)",
    "en": "Enter the number of hours as a number (quarter hours accepted)",
    "src": "ui"
   },
@@ -68558,7 +68558,7 @@
   },
   "ui.11616": {
    "ar": "العطلات (تعطيل الشاحنة)",
-   "en": "Detention (vehicle hold)",
+   "en": "Breakdowns (vehicle disablement)",
    "src": "ui"
   },
   "ui.11617": {
@@ -68853,12 +68853,12 @@
   },
   "ui.11675": {
    "ar": "أُوقف التحقق بخطوتين",
-   "en": "Two-step verification turned off",
+   "en": "Two-step verification was turned off",
    "src": "ui"
   },
   "ui.11676": {
-   "ar": "مقفول — الدخول متوقف حتى التفعيل",
-   "en": "Locked — sign-in is suspended until activation",
+   "ar": "مقفول — الدخول متوقف لحد التفعيل",
+   "en": "Locked — sign-in is stopped until activation",
    "src": "ui"
   },
   "ui.11677": {
@@ -69513,7 +69513,7 @@
   },
   "ui.11807": {
    "ar": "متوقف أكثر من",
-   "en": "Stalled more than",
+   "en": "Stopped for more than",
    "src": "ui"
   },
   "ui.11808": {
@@ -69568,7 +69568,7 @@
   },
   "ui.11818": {
    "ar": "سُجّل أنه لا توجد شاحنة مناسبة",
-   "en": "Recorded that there is no suitable truck",
+   "en": "Recorded that no suitable truck exists",
    "src": "ui"
   },
   "ui.11819": {
@@ -69623,7 +69623,7 @@
   },
   "ui.11829": {
    "ar": "لكن العهدة لم تُسجَّل",
-   "en": "but the custody was not recorded",
+   "en": "But the custody was not recorded",
    "src": "ui"
   },
   "ui.11830": {
@@ -70368,7 +70368,7 @@
   },
   "ui.11978": {
    "ar": "حالة النظام: غير متاح",
-   "en": "System status: not available",
+   "en": "System status: unavailable",
    "src": "ui"
   },
   "ui.11979": {
@@ -71667,7 +71667,7 @@
    "src": "ui"
   },
   "ui.12238": {
-   "ar": "الـIP مقنّع: الكامل لحساب المالك فقط.",
+   "ar": "الـIP مقنّع: الكامل لحساب المالك بس.",
    "en": "The IP is masked: the full one is for the owner account only.",
    "src": "ui"
   },
@@ -71758,7 +71758,7 @@
   },
   "ui.12256": {
    "ar": "بدون موظف",
-   "en": "without an employee",
+   "en": "Without an employee",
    "src": "ui"
   },
   "ui.12257": {
@@ -71852,8 +71852,8 @@
    "src": "ui"
   },
   "ui.12275": {
-   "ar": "يعمل بالافتراضي",
-   "en": "Working by default",
+   "ar": "شغال بالافتراضي",
+   "en": "Running on default",
    "src": "ui"
   },
   "ui.12276": {
@@ -72033,7 +72033,7 @@
   },
   "ui.12311": {
    "ar": "— والنسخة القديمة أُلغيت",
-   "en": "— and the old version was cancelled",
+   "en": "— and the old backup was canceled",
    "src": "ui"
   },
   "ui.12312": {
@@ -72053,7 +72053,7 @@
   },
   "ui.12315": {
    "ar": "لا توجد رحلات مسعّرة للعميل والمورد بعد.",
-   "en": "No trips priced for both client and supplier yet.",
+   "en": "No trips priced for client and supplier yet.",
    "src": "ui"
   },
   "ui.12316": {
@@ -72133,7 +72133,7 @@
   },
   "ui.12331": {
    "ar": "احفظ صورة التوقعات الآن",
-   "en": "Save a snapshot of the forecast now",
+   "en": "Save the forecast snapshot now",
    "src": "ui"
   },
   "ui.12332": {
@@ -76139,6 +76139,101 @@
   "ui.60020": {
    "ar": "المكان يُخزَّن مرة واحدة ويُستخدم في كل الشحنات بعده. وصف العنوان بالعربي إلزامي، والإحداثيات وحدها لا تكفي.",
    "en": "A place is stored once and used in every shipment after that. The Arabic address description is required; coordinates alone are not enough.",
+   "src": "ui"
+  },
+  "ui.50001": {
+   "ar": "دور المبيعات (sales / sales_mgr)",
+   "en": "Sales role (sales / sales_mgr)",
+   "src": "ui"
+  },
+  "ui.50002": {
+   "ar": "اليوم: أُرسلت",
+   "en": "Today: sent",
+   "src": "ui"
+  },
+  "ui.50003": {
+   "ar": "فعّلها من هنا",
+   "en": "Enable it from here",
+   "src": "ui"
+  },
+  "ui.50004": {
+   "ar": "اتنسخ للحافظة",
+   "en": "Copied to the clipboard",
+   "src": "ui"
+  },
+  "ui.50005": {
+   "ar": "في المخطط",
+   "en": "In the diagram",
+   "src": "ui"
+  },
+  "ui.50006": {
+   "ar": "المتبقي لديك",
+   "en": "You have left",
+   "src": "ui"
+  },
+  "ui.50007": {
+   "ar": "إن ضاعت فلا طريقة لفتح النسخة.",
+   "en": "If it is lost there is no way to open the backup.",
+   "src": "ui"
+  },
+  "ui.50008": {
+   "ar": "يجب التحقق من الشروط الثلاثة أولاً",
+   "en": "The three conditions must be verified first",
+   "src": "ui"
+  },
+  "ui.50009": {
+   "ar": "يعتمد على (اختياري، للمخطط)",
+   "en": "Depends on (optional, for the diagram)",
+   "src": "ui"
+  },
+  "ui.50010": {
+   "ar": "لا توجد شهور مرّت من وقت الصورة.",
+   "en": "No months have passed since the snapshot.",
+   "src": "ui"
+  },
+  "ui.50011": {
+   "ar": "لا توجد بيانات مربوطة بهذا المكان",
+   "en": "No data linked to this place",
+   "src": "ui"
+  },
+  "ui.50012": {
+   "ar": "— أضف بنداً يدوياً إن وُجد متوقع.",
+   "en": "— add a manual item if anything is expected.",
+   "src": "ui"
+  },
+  "ui.50013": {
+   "ar": "لا توجد رحلات مربوطة بهذا المكان",
+   "en": "No trips linked to this place",
+   "src": "ui"
+  },
+  "ui.50014": {
+   "ar": "لا توجد ملفات يُجهَّز عليها عمل",
+   "en": "No files have work prepared on them",
+   "src": "ui"
+  },
+  "ui.50015": {
+   "ar": "جارٍ إنشاء النسخة والتحقق...",
+   "en": "Creating the backup and verifying...",
+   "src": "ui"
+  },
+  "ui.50016": {
+   "ar": "لا توجد عُهد مربوطة بهذا المكان",
+   "en": "No custodies linked to this place",
+   "src": "ui"
+  },
+  "ui.50017": {
+   "ar": "تعذّر تحميل البيانات —",
+   "en": "Could not load the data —",
+   "src": "ui"
+  },
+  "ui.50018": {
+   "ar": "الخريطة لا تُحمَّل",
+   "en": "The map will not load",
+   "src": "ui"
+  },
+  "ui.50019": {
+   "ar": "لا يوجد مسؤول معيّن بعد",
+   "en": "No responsible person assigned yet",
    "src": "ui"
   }
  }

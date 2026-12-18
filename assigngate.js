@@ -262,7 +262,7 @@ function toMarkdown(res) {
   L.push('');
   L.push('الشرط: ' + res.rule);
   L.push('');
-  L.push('السواقين: **' + res.total + '** · جاهزين: **' + res.ready + '** · مرفوضين: **' + res.blocked + '**');
+  L.push('السائقون: **' + res.total + '** · جاهزين: **' + res.ready + '** · مرفوضين: **' + res.blocked + '**');
   if (res.total === 0) L.push('', 'لا يوجد سائقون مسجَّلون على هذه القاعدة — التقرير يعمل، لا بيانات.');
   const why = Object.entries(res.by_reason).map(([k, v]) => WHY[k] + ': ' + v).join(' · ');
   if (why) L.push('', why);
