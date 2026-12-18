@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7535,
+   "ui": 7605,
    "enum": 1
   },
   "counts": {
-   "total": 9720,
+   "total": 9790,
    "error": 2092,
-   "ui": 7534,
+   "ui": 7604,
    "enum": 94
   }
  },
@@ -48801,6 +48801,356 @@
   "ui.7534": {
    "ar": "مناسبة لنقل",
    "en": "Suited to moving",
+   "src": "ui"
+  },
+  "ui.7535": {
+   "ar": "أنواع تانية",
+   "en": "Other types",
+   "src": "ui"
+  },
+  "ui.7536": {
+   "ar": "لنقل البضائع",
+   "en": "for moving goods",
+   "src": "ui"
+  },
+  "ui.7537": {
+   "ar": "الاستخدامات والسعر",
+   "en": "Uses and price",
+   "src": "ui"
+  },
+  "ui.7538": {
+   "ar": "مناسبة لـ",
+   "en": "Suited to",
+   "src": "ui"
+  },
+  "ui.7539": {
+   "ar": "أسئلة شائعة عن نقل البضائع مع",
+   "en": "Frequently asked questions about moving goods with",
+   "src": "ui"
+  },
+  "ui.7540": {
+   "ar": "أسئلة شائعة عن نقل البضائع والأسعار والتتبع",
+   "en": "Frequently asked questions about moving goods, prices and tracking",
+   "src": "ui"
+  },
+  "ui.7541": {
+   "ar": "تعرّف السائقين وأصحاب السيارات في منطقتك على",
+   "en": "Introduce drivers and vehicle owners in your area to",
+   "src": "ui"
+  },
+  "ui.7542": {
+   "ar": "وتسجّلهم على المنصة.",
+   "en": "and register them on the platform.",
+   "src": "ui"
+  },
+  "ui.7543": {
+   "ar": "جنيه لكل سائق أو مالك سيارات تسجّله، أول ما يتفعّل وينفّذ أول نقلة.",
+   "en": "EGP for every driver or vehicle owner you register, as soon as they are activated and complete their first trip.",
+   "src": "ui"
+  },
+  "ui.7544": {
+   "ar": "من قيمة كل نقلة بتنفذها السيارات والسائقين اللي سجّلتهم، طول ما هم شغالين.",
+   "en": "of the value of every trip carried out by the vehicles and drivers you registered, for as long as they are working.",
+   "src": "ui"
+  },
+  "ui.7545": {
+   "ar": "لما السائق أو مالك السيارات اللي سجّلته يتفعّل على",
+   "en": "When the driver or vehicle owner you registered is activated on",
+   "src": "ui"
+  },
+  "ui.7546": {
+   "ar": "وينفّذ أول نقلة ويسلّمها. التسجيل لوحده من غير شغل مش بيتحسب، عشان الهدف سائقين شغالين فعلاً.",
+   "en": "and completes and delivers their first trip. Registration alone without work does not count, because the goal is drivers actually working.",
+   "src": "ui"
+  },
+  "ui.7547": {
+   "ar": "من قيمة كل نقلة اتسلّمت واعتمدتها الإدارة، لأي سائق أو سيارة سجّلتها. بتظهر لك في حسابك نقلة بنقلة.",
+   "en": "of the value of every trip delivered and approved by management, for any driver or vehicle you registered. It appears in your account trip by trip.",
+   "src": "ui"
+  },
+  "ui.7548": {
+   "ar": "أيوه. تقدر تدير سيارات بعض الملاك على التطبيق وتاخد منهم عمولة إدارة تتفق عليها معاهم، ودي غير عمولة",
+   "en": "Yes. You can manage some owners' vehicles on the app and take a management commission you agree with them, which is separate from the commission of",
+   "src": "ui"
+  },
+  "ui.7549": {
+   "ar": "أصبح وكيل",
+   "en": "Become an agent for",
+   "src": "ui"
+  },
+  "ui.7550": {
+   "ar": "اشتغل وكيل رسمي لـ",
+   "en": "Work as an official agent for",
+   "src": "ui"
+  },
+  "ui.7551": {
+   "ar": "هتكسب إزاي؟",
+   "en": "How will you earn?",
+   "src": "ui"
+  },
+  "ui.7552": {
+   "ar": "مصادر دخل وكيل",
+   "en": "The agent's income sources",
+   "src": "ui"
+  },
+  "ui.7553": {
+   "ar": "مصدر الدخل",
+   "en": "Income source",
+   "src": "ui"
+  },
+  "ui.7554": {
+   "ar": "عمولة تسجيل",
+   "en": "Registration commission",
+   "src": "ui"
+  },
+  "ui.7555": {
+   "ar": "لكل سائق أو مالك يتفعّل وينفّذ أول نقلة",
+   "en": "for every driver or owner who is activated and completes a first trip",
+   "src": "ui"
+  },
+  "ui.7556": {
+   "ar": "عمولة نقلات",
+   "en": "Trips commission",
+   "src": "ui"
+  },
+  "ui.7557": {
+   "ar": "من قيمة النقلة",
+   "en": "of the trip value",
+   "src": "ui"
+  },
+  "ui.7558": {
+   "ar": "إدارة سيارات الغير",
+   "en": "Managing others' vehicles",
+   "src": "ui"
+  },
+  "ui.7559": {
+   "ar": "نسبة تتفق عليها مع المالك",
+   "en": "A percentage you agree with the owner",
+   "src": "ui"
+  },
+  "ui.7560": {
+   "ar": "لو بتدير سيارات ملاك على التطبيق",
+   "en": "if you manage owners' vehicles on the app",
+   "src": "ui"
+  },
+  "ui.7561": {
+   "ar": "احسب دخلك المتوقع",
+   "en": "Calculate your expected income",
+   "src": "ui"
+  },
+  "ui.7562": {
+   "ar": "قيمة نقلاتهم في الشهر (جنيه)",
+   "en": "The value of their trips per month (EGP)",
+   "src": "ui"
+  },
+  "ui.7563": {
+   "ar": "عمولة التسجيل (مرة واحدة)",
+   "en": "The registration commission (one-off)",
+   "src": "ui"
+  },
+  "ui.7564": {
+   "ar": "عمولة النقلات كل شهر",
+   "en": "The trips commission every month",
+   "src": "ui"
+  },
+  "ui.7565": {
+   "ar": "دور الوكيل",
+   "en": "The agent's role",
+   "src": "ui"
+  },
+  "ui.7566": {
+   "ar": "ليه تبقى وكيل",
+   "en": "Why become an agent",
+   "src": "ui"
+  },
+  "ui.7567": {
+   "ar": "شغل رسمي وواضح",
+   "en": "Official, clear work",
+   "src": "ui"
+  },
+  "ui.7568": {
+   "ar": "عقد بينك وبين",
+   "en": "A contract between you and",
+   "src": "ui"
+  },
+  "ui.7569": {
+   "ar": "بيحدد طبيعة العلاقة، حدود المسؤولية، آلية الدفع، وإمتى العمولة تستحق.",
+   "en": "setting out the nature of the relationship, the limits of responsibility, the payment mechanism, and when the commission is due.",
+   "src": "ui"
+  },
+  "ui.7570": {
+   "ar": "حسابات واضحة: كل نقلة وعمولتها والمدفوع لك قدامك في حسابك.",
+   "en": "Clear accounts: every trip, its commission and what has been paid to you are in front of you in your account.",
+   "src": "ui"
+  },
+  "ui.7571": {
+   "ar": "بنبدأ بتجربة في منطقة أو اتنين، وبعدها التوسع على أساس الأرقام الفعلية.",
+   "en": "We start with a trial in one or two areas, then expand on the basis of actual figures.",
+   "src": "ui"
+  },
+  "ui.7572": {
+   "ar": "خطوات الانضمام",
+   "en": "Steps to join",
+   "src": "ui"
+  },
+  "ui.7573": {
+   "ar": "سجّل طلب الوكالة",
+   "en": "Record the agency request",
+   "src": "ui"
+  },
+  "ui.7574": {
+   "ar": "بعد التسجيل هنبعتلك كود تأكيد على الإيميل، وبعد ما تأكده هتدخل حسابك على طول وترفع المستندات. الإدارة هتراجعها وتفعّل حسابك كوكيل.",
+   "en": "After registering we will send a confirmation code to your email; once you confirm it you go straight into your account and upload your documents. Management will review them and activate your account as an agent.",
+   "src": "ui"
+  },
+  "ui.7575": {
+   "ar": "هو اسم المستخدم)",
+   "en": "is the username)",
+   "src": "ui"
+  },
+  "ui.7576": {
+   "ar": "هيوصلك عليه كود تأكيد الحساب)",
+   "en": "the account confirmation code is sent to it)",
+   "src": "ui"
+  },
+  "ui.7577": {
+   "ar": "المحافظة والمنطقة اللي هتشتغل فيها",
+   "en": "The governorate and area you will work in",
+   "src": "ui"
+  },
+  "ui.7578": {
+   "ar": "مثال: المنيا",
+   "en": "For example: Minya",
+   "src": "ui"
+  },
+  "ui.7579": {
+   "ar": "مركز ملوي",
+   "en": "Mallawi district",
+   "src": "ui"
+  },
+  "ui.7580": {
+   "ar": "شغلك الحالي، علاقاتك بالسائقين والملاك، عندك مكتب؟",
+   "en": "Your current work, your relationships with drivers and owners, do you have an office?",
+   "src": "ui"
+  },
+  "ui.7581": {
+   "ar": "حرفًا على الأقل)",
+   "en": "characters at least)",
+   "src": "ui"
+  },
+  "ui.7582": {
+   "ar": "أعد كتابة كلمة المرور",
+   "en": "Re-enter the password",
+   "src": "ui"
+  },
+  "ui.7583": {
+   "ar": "بعتنالك كود تأكيد على الإيميل. اكتبه هنا لتفعيل الحساب.",
+   "en": "We sent a confirmation code to your email. Enter it here to activate the account.",
+   "src": "ui"
+  },
+  "ui.7584": {
+   "ar": "كود التأكيد (6 أرقام)",
+   "en": "The confirmation code (6 digits)",
+   "src": "ui"
+  },
+  "ui.7585": {
+   "ar": "أكّد الحساب",
+   "en": "Confirm the account",
+   "src": "ui"
+  },
+  "ui.7586": {
+   "ar": "ابعته تاني",
+   "en": "Send it again",
+   "src": "ui"
+  },
+  "ui.7587": {
+   "ar": "سجّل كوكيل",
+   "en": "Register as an agent",
+   "src": "ui"
+  },
+  "ui.7588": {
+   "ar": "اكسب من تسجيل السائقين ومن كل نقلة",
+   "en": "Earn from registering drivers and from every trip",
+   "src": "ui"
+  },
+  "ui.7589": {
+   "ar": "في منطقتك:",
+   "en": "in your area:",
+   "src": "ui"
+  },
+  "ui.7590": {
+   "ar": "جنيه لكل سائق أو مالك يتسجّل ويشتغل، و",
+   "en": "EGP for every driver or owner who registers and works, and",
+   "src": "ui"
+  },
+  "ui.7591": {
+   "ar": "من قيمة نقلاتهم. سجّل طلبك أونلاين.",
+   "en": "of the value of their trips. Record your request online.",
+   "src": "ui"
+  },
+  "ui.7592": {
+   "ar": "الصفحة دي مش موجودة",
+   "en": "This page does not exist",
+   "src": "ui"
+  },
+  "ui.7593": {
+   "ar": "ارجع للرئيسية",
+   "en": "Go back to the home page",
+   "src": "ui"
+  },
+  "ui.7594": {
+   "ar": "أو شوف",
+   "en": "or see",
+   "src": "ui"
+  },
+  "ui.7595": {
+   "ar": "في مصر",
+   "en": "in Egypt",
+   "src": "ui"
+  },
+  "ui.7596": {
+   "ar": "بتوفر الشاحنة المناسبة من شبكة موردين متراجعين، مع تتبع مباشر لحد التسليم وإثباته.",
+   "en": "We provide the right truck from a network of vetted suppliers, with live tracking through to delivery and its proof.",
+   "src": "ui"
+  },
+  "ui.7597": {
+   "ar": "الشاحنات المناسبة لنقل",
+   "en": "Trucks suited to moving",
+   "src": "ui"
+  },
+  "ui.7598": {
+   "ar": "نصايح قبل التحميل",
+   "en": "Tips before loading",
+   "src": "ui"
+  },
+  "ui.7599": {
+   "ar": "خطوط مطلوبة",
+   "en": "Requested routes",
+   "src": "ui"
+  },
+  "ui.7600": {
+   "ar": "أسعار استرشادية. لو الحمولة أكتر من",
+   "en": "Indicative prices. If the load is more than",
+   "src": "ui"
+  },
+  "ui.7601": {
+   "ar": "طن شوف",
+   "en": "tonnes, see",
+   "src": "ui"
+  },
+  "ui.7602": {
+   "ar": "أسعار الحمولات الثقيلة",
+   "en": "heavy load prices",
+   "src": "ui"
+  },
+  "ui.7603": {
+   "ar": "اطلب شاحنة ل",
+   "en": "Request a truck for",
+   "src": "ui"
+  },
+  "ui.7604": {
+   "ar": "حمولات تانية",
+   "en": "other loads",
    "src": "ui"
   }
  }
