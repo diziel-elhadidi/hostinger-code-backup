@@ -3989,15 +3989,16 @@ async function devApps() {   // قسم «التطبيقات»: حالة كل ت�
 async function pageDevDocs(main) {   // شاشة المستندات: قوائم لكل قسم، مسؤول القسم والمسؤولين الفرعيين بصلاحيات، نسبة تنفيذ لكل قائمة
 
   const d = await api('devdocs'); const ui = S.ui.dd || (S.ui.dd = { st: '', role: '' });
+  if (/^#\/plan(\/|$)/.test(location.hash || '')) ui.role = 'plan';   // بند ١٢١: #/plan يفتح شاشة الخطة مباشرة
   // بند ١٢١: شريط الخطوة الجاية على الخطة — من بيانات devplan/apps، وبيتحسب قبل بناء الصفحة ويتحط بعد البناء
   let _planBar = null;
   try {
     const _pl = await api('devplan/apps'); const _arr = Array.isArray(_pl) ? _pl : (_pl && Array.isArray(_pl.rows) ? _pl.rows : null);
     if (_arr) {
       const _noOwner = _arr.filter((x) => x && !x.owner), _noProof = _arr.filter((x) => x && !x.proof);
-      _planBar = _noOwner.length ? dzNextStepBar({ text: `${_noOwner.length} بند في الخطة من غير مالك — لازم يتحدد قبل التنفيذ.` })
-        : _noProof.length ? dzNextStepBar({ text: `${_noProof.length} بند خلص من غير دليل — ارفع الإثبات عشان البند يتقفل.` })
-          : dzNextStepBar({ text: 'كل بنود الخطة ليها مالك ودليل — مفيش خطوة ناقصة.' });
+      _planBar = _noOwner.length ? dzNextStepBar({ text: `${dzCount(_noOwner.length, { one: 'بند واحد', two: 'بندان', few: 'بنود', many: 'بندًا' })} بلا مالك في الخطة — يجب تحديده قبل التنفيذ.` })
+        : _noProof.length ? dzNextStepBar({ text: `${dzCount(_noProof.length, { one: 'بند واحد', two: 'بندان', few: 'بنود', many: 'بندًا' })} منتهٍ بلا دليل — يجب رفع الإثبات لإغلاق البند.` })
+          : dzNextStepBar({ text: 'جميع بنود الخطة لديها مالك ودليل — لا توجد خطوة ناقصة.' });
     }
   } catch (e) {}
 
@@ -7460,10 +7461,10 @@ async function pageOpsBoard(main) { try { const bl = await api('bol/list'); S.bo
     const _rows = await api('operations');
     const _noTruck = _rows.filter((o) => o && !o.truck), _noDriver = _rows.filter((o) => o && !o.driver), _noBol = _rows.filter((o) => o && !(S.bolMap || {})[o.code]);
     const _go = (c) => { location.hash = '#/operations/' + encodeURIComponent(c); };
-    const _bar = _noTruck.length ? dzNextStepBar({ text: `${_noTruck.length} نقلة من غير عربية — لازم إسناد قبل التحميل.`, cta: 'افتح أول نقلة', onclick: () => _go(_noTruck[0].code) })
-      : _noDriver.length ? dzNextStepBar({ text: `${_noDriver.length} نقلة من غير سائق مسند.`, cta: 'افتح أول نقلة', onclick: () => _go(_noDriver[0].code) })
-        : _noBol.length ? dzNextStepBar({ text: `${_noBol.length} نقلة من غير بوليصة — اطبع البوليصة قبل التحميل.`, cta: 'افتح أول نقلة', onclick: () => _go(_noBol[0].code) })
-          : dzNextStepBar({ text: 'كل النقلات عليها عربية وسائق وبوليصة — مفيش خطوة ناقصة.' });
+    const _bar = _noTruck.length ? dzNextStepBar({ text: `${dzCount(_noTruck.length, { one: 'نقلة واحدة', two: 'نقلتان', few: 'نقلات', many: 'نقلة' })} بلا عربة — يجب الإسناد قبل التحميل.`, cta: 'افتح أول نقلة', onclick: () => _go(_noTruck[0].code) })
+      : _noDriver.length ? dzNextStepBar({ text: `${dzCount(_noDriver.length, { one: 'نقلة واحدة', two: 'نقلتان', few: 'نقلات', many: 'نقلة' })} بلا سائق مسند.`, cta: 'افتح أول نقلة', onclick: () => _go(_noDriver[0].code) })
+        : _noBol.length ? dzNextStepBar({ text: `${dzCount(_noBol.length, { one: 'نقلة واحدة', two: 'نقلتان', few: 'نقلات', many: 'نقلة' })} بلا بوليصة — يجب طباعة البوليصة قبل التحميل.`, cta: 'افتح أول نقلة', onclick: () => _go(_noBol[0].code) })
+          : dzNextStepBar({ text: 'جميع النقلات لديها عربة وسائق وبوليصة — لا توجد خطوة ناقصة.' });
     if (_bar) main.prepend(_bar);
   } catch (e) {}
 }
@@ -11170,6 +11171,16 @@ async function agentReview(code) {
 // ---------- الموافقات (للإدارة) ----------
 // بند ١٢١ (2026-12-18): شريط «الخطوة الجاية» — يقول للمستخدم الخطوة المطلوبة منه وإيه الناقص، بحسب الحالة والصلاحية.
 // بيتبني من بيانات الشاشة نفسها، ومش بيعمل أي نداء إضافي.
+// بند ١٢١: تنسيق العدد مع الاسم بالعربية — ١ مفرد · ٢ مثنى · ٣–١٠ جمع · ١١+ مفرد منصوب.
+// forms = { one, two, few, many } مثال: { one: 'طلب واحد', two: 'طلبان', few: 'طلبات', many: 'طلبًا' }
+function dzCount(n, forms) {
+  const c = Math.abs(Math.trunc(Number(n) || 0));
+  const f = forms || {};
+  if (c === 1) return f.one || '';
+  if (c === 2) return f.two || (c + ' ' + (f.few || ''));
+  if (c >= 3 && c <= 10) return c + ' ' + (f.few || '');
+  return c + ' ' + (f.many || f.few || '');
+}
 function dzNextStepBar(spec) {
   if (!spec || !spec.text) return null;
   return h('div', { class: 'dz-next', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin:0 0 10px;border:1px solid #d8dee9;border-inline-start:4px solid #1f2a44;border-radius:10px;background:#f7f9fc' },
@@ -11194,7 +11205,7 @@ async function pageApprovals(main) {
   const records = F === 'verify' ? d.records.filter(needsVerify) : F === 'test' ? [] : d.records;
   // بند ١٢١: شريط الخطوة الجاية على سير الموافقات
   const _pend = (records || []).filter((r) => r && !r.decided);
-  const _nextAppr = dzNextStepBar(_pend.length ? { text: `فيه ${_pend.length} طلب مستني قرارك (أولهم ${_pend[0].kind || ''} ${_pend[0].code || ''}) — اعتمد أو ارفض بسبب.`, cta: 'افتح أول طلب', onclick: () => approve(_pend[0]), hint: _pend.some(needsVerify) ? 'فيه طلبات مستنية تحقق مستندات' : null } : { text: 'مفيش طلبات مستنية منك دلوقتي — القايمة نظيفة.', hint: 'أي طلب جديد هيظهر هنا' });
+  const _nextAppr = dzNextStepBar(_pend.length ? { text: `يوجد ${dzCount(_pend.length, { one: 'طلب واحد', two: 'طلبان', few: 'طلبات', many: 'طلبًا' })} بانتظار قرارك (أولها ${_pend[0].kind || ''} ${_pend[0].code || ''}) — اعتمد أو ارفض بسبب.`, cta: 'افتح أول طلب', onclick: () => approve(_pend[0]), hint: _pend.some(needsVerify) ? 'يوجد طلبات بانتظار تحقق المستندات' : null } : { text: 'لا توجد طلبات بانتظار قرارك الآن — القائمة نظيفة.', hint: 'أي طلب جديد سيظهر هنا' });
   const TESTROWS = d.test || [];
   const verifyCount = d.records.filter(needsVerify).length;
   const testBlock = F !== 'test' ? null : h('div', {},
