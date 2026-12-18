@@ -7,6 +7,14 @@
    الهدف: تثبيت التلاتة (رخصة بتاريخ + رقم قومي سليم + صورة وش معتمدة) كشرط إسناد،
    وإن كل واحد ناقص يترفض بالاسم بتاعه. */
 
+process.env.DZ_TEST_PINNED_DATA_DIR = '1';
+if (!process.env.DZ_ASSIGNGATE_DATA) {
+  const _os = require('os'), _fs = require('fs');
+  const _d = _os.tmpdir() + '/assigngate-test-' + process.pid;
+  try { _fs.mkdirSync(_d, { recursive: true }); } catch (e) {}
+  process.env.DZ_ASSIGNGATE_DATA = _d;
+  process.env.DATA_DIR = _d;
+}
 const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 
