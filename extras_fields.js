@@ -2,7 +2,7 @@
 // حقول إضافية على الرحلة بتتعرّف من جوه النظام (من الإعدادات)، وبتتطبّق حسب نوع الرحلة. مكان مفتوح للرحلات الدولية دلوقتي،
 // ومن غير كود: الأدمن يضيف الحقل (اسم، نوع، ينطبق على أنهي رحلات)، وبعدين الموظف يملاه على الرحلة.
 // التعريف: [{ key, label, type: text|number|date|select, scope: الكل|داخلي|دولي|عقود, opts: [] (للاختيار), required: false }]
-// القيم في جدول مستقل (op_extras)، فمفيش تعديل في جدول الرحلات ولا في حساباتها. مش بتدخل في أي حساب مالي.
+// القيم في جدول مستقل (op_extras)، فلا تعديل في جدول الرحلات ولا في حساباته. ولا تدخل في أي حساب مالي.
 const D = require('./db');
 
 const TYPES = ['text', 'number', 'date', 'select'];
@@ -13,7 +13,7 @@ const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const defs = () => { const v = D.getSettings().trip_extra_fields; return Array.isArray(v) ? v : []; };
 // تنظيف وفحص التعريفات قبل الحفظ
 function cleanDefs(list, bad) {
-  if (!Array.isArray(list)) throw bad('تعريف الحقول لازم يبقى قايمة');
+  if (!Array.isArray(list)) throw bad('تعريف الحقول يجب أن يكون قائمة');
   if (list.length > MAX_FIELDS) throw bad('الحد الأقصى ' + MAX_FIELDS + ' حقل');
   const seen = new Set(); const out = [];
   for (const f of list) {
@@ -38,7 +38,7 @@ function save({ o, values, by, bad }) {
     const f = fs.get(k); if (!f) throw bad('الحقل ' + k + ' غير منطبق على رحلة ' + (o.trip_scope || 'داخلي')); const v = clip(raw, 300);
     if (v === '') { if (f.required) throw bad(f.label + ' مطلوب'); clean[k] = ''; continue; }
     if (f.type === 'number' && !Number.isFinite(+v)) throw bad(f.label + ': رقم'); if (f.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw bad(f.label + ': تاريخ بصيغة 2026-12-31');
-    if (f.type === 'select' && !f.opts.includes(v)) throw bad(f.label + ': القيمة مش من الخيارات'); clean[k] = v;
+    if (f.type === 'select' && !f.opts.includes(v)) throw bad(f.label + ': القيمة ليست من الخيارات'); clean[k] = v;
   }
   D.tx(() => { for (const [k, v] of Object.entries(clean)) { if (v === '') D.db.prepare('DELETE FROM op_extras WHERE operation=? AND k=?').run(o.code, k); else D.db.prepare('INSERT INTO op_extras(operation,k,v,by,at) VALUES(?,?,?,?,?) ON CONFLICT(operation,k) DO UPDATE SET v=excluded.v, by=excluded.by, at=excluded.at').run(o.code, k, v, by, D.now()); } });
   D.audit(by, 'extras_set', 'operations', o.code, { keys: Object.keys(clean) }); return { ok: true };

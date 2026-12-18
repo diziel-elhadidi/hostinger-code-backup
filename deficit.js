@@ -2,7 +2,7 @@
 // شاشة «العجز والشكاوي والاقتراحات» — أربع تابات في مكان واحد:
 //   ١) عجز التحصيل: فلوس مستحقة على العملاء ما اتحصلتش، من كشف الحساب نفسه (تخصيص الدفعات على أقدم فاتورة FIFO زي تقرير الأعمار).
 //   ٢) عجز البضاعة: فرق وزن التحميل والتفريغ على النقلات + بلاغات العجز (shortages) وقراراتها.
-//   ٣) الشكاوي: سجلات «النزاعات والحوادث» من نوع شكوى عميل / شكوى مورد — الباك إند موجود، دي الواجهة.
+//   ٣) الشكاوي: سجلات «النزاعات والحوادث» من نوع شكوى عميل / شكوى مورد — الباك إند موجود، وهذه هي الواجهة.
 //   ٤) الاقتراحات: سجل جديد (جدول suggestions) — الستاف والعميل يقدروا يكتبوا، والإدارة ترد وتغلق.
 //   GET  /api/deficit                        عدّادات الشاشة والتابات المتاحة للدور
 //   GET  /api/deficit/collection             عجز التحصيل (عميل واحد للعميل، والكل للستاف)
@@ -100,7 +100,7 @@ function cargo(u, party) {
     if (!(K.N(o.weight_diff) > 0)) continue;
     if (!mineOp(o)) continue;
     if (!only && !SC.top(u) && !SC.see('operations', o, u, c)) continue;
-    if (repByOp.has(o.code)) continue;   // البلاغ بيغطي الحالة، فبيظهر في صف البلاغ مش صفين
+    if (repByOp.has(o.code)) continue;   // البلاغ يغطي الحالة، فيظهر في صف البلاغ لا في صفين
     const deduct = K.round2(K.N(o.c_short) + K.N(o.s_short));
     rows.push({ source: 'وزن', code: o.code, date: day(o.start_date), operation: o.code, client: o.client || '', client_name: o.client_name || '',
       route: [o.from_place, o.to_place].filter(Boolean).join(' ← '), plate: o.plate || '', qty: K.round2(K.N(o.weight_diff)),

@@ -4,7 +4,7 @@
 const D = require('./db');
 const ROLES = ['admin', 'executive', 'operations'];
 const one = (sql, ...a) => { try { return D.db.prepare(sql).get(...a) || null; } catch { return null; } };
-const party = (code) => code ? one('SELECT code,name,type,phone,phone2 FROM parties WHERE code=?', code) : null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+const party = (code) => code ? one('SELECT code,name,type,phone,phone2 FROM parties WHERE code=?', code) : null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — وليس قائمة ولا عدّادًا
 const KIND = { 'عميل مباشر': 'عميل', 'عميل باطن': 'عميل', 'مورد': 'مورد', 'بروكر': 'بروكر', 'مالك فرد': 'صاحب عربية' };
 const mk = (ent, kind, r) => r ? { entity: ent, code: r.code, kind, name: r.name || r.code, phone: String(r.phone || r.phone2 || '').trim() } : null;
 function targets(entity, code) {

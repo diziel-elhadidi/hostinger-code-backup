@@ -1,7 +1,7 @@
 'use strict';
 // زر «باك أب الآن» + استرجاع محمي مُسجَّل في action_log.
 // بيستخدم نفس المسار المعتمد: VACUUM INTO + نزع الأسرار + zipaes.encryptZip + verifyFile (backupx/nightly).
-// مفيش أي طريقة موازية: كل التنفيذ جوه backupx.run / nightly.run.
+// لا طريقة موازية: كل التنفيذ داخل backupx.run / nightly.run.
 const fs = require('node:fs');
 const path = require('node:path');
 const D = require('./db');
@@ -18,7 +18,7 @@ function lastBackupInfo() {
   const newest = files[0] || null;
   return {
     auto: { enabled: !!info.enabled, last_ok: info.last_ok, last_at: info.last_at, last_note: info.last_note, last_success_at: info.last_success_at },
-    verify: { ok: info.verify_ok == null ? null : !!info.verify_ok, at: info.verify_at || null, note: note || null, tables: m ? +m[1] : null, integrity: /تمام|ok/i.test(note) ? 'ok' : (note ? 'مش متأكد' : null) },
+    verify: { ok: info.verify_ok == null ? null : !!info.verify_ok, at: info.verify_at || null, note: note || null, tables: m ? +m[1] : null, integrity: /تمام|ok/i.test(note) ? 'ok' : (note ? 'غير متأكد' : null) },
     newest: newest ? { name: newest.name, bytes: newest.bytes, at: newest.at, sha: newest.sha } : null,
     files_count: files.length,
     counts: BX.counts(),
@@ -27,7 +27,7 @@ function lastBackupInfo() {
 }
 
 function logActionLog(user, action, name, detail, ok, err) {
-  // action_log: بنكتب الأعمدة اللي موجودة فعلًا بس (السكيما بتختلف بين النسخ)
+  // action_log: نكتب الأعمدة الموجودة فعلًا فقط (السكيما تختلف بين النسخ)
   try {
     const cols = D.db.prepare("PRAGMA table_info('action_log')").all().map(r => r.name);
     const row = {

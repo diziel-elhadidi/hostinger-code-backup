@@ -43,7 +43,7 @@ const allOf = (code) => D.db.prepare('SELECT * FROM contract_docs WHERE UPPER(co
 const latest = (code) => allOf(code)[0] || null;
 const atVer = (code, version) => D.db.prepare('SELECT * FROM contract_docs WHERE UPPER(code)=? AND version=?').get(U(code), Number(version) || 0) || null;
 
-// بوابة الإصدار: معتمد + نفس الإصدار + تاريخ السريان جه. أي حاجة غير كده = مفيش طباعة ولا إرسال لمزود.
+// بوابة الإصدار: معتمد + الإصدار نفسه + تاريخ السريان جاء. أي شيء غير ذلك = لا طباعة ولا إرسال لمزود.
 function canIssue(code, version) {
   const d = version ? atVer(code, version) : latest(code);
   if (!d) return { ok: false, why: 'المستند غير موجود' };
@@ -114,7 +114,7 @@ function buildBatch(u, note, codes) {
   const id = Number(D.db.prepare('INSERT INTO contract_review_batches(code,note,created_by,created_at) VALUES(?,?,?,?)').run(code, clip(note, 300) || null, u.username, t).lastInsertRowid);
   const ins = D.db.prepare('INSERT INTO contract_review_batch_items(batch_id,doc_code,doc_version,snapshot_body,status_at_snapshot) VALUES(?,?,?,?,?)');
   for (const d of picked) ins.run(id, d.code, d.version, String(d.body), d.status);
-  // قرار محمد 2026-12-15: دخول المستند في دفعة مراجعة بيحوّله «تحت مراجعة محامٍ» تلقائيًا — مفيش خطوة يدوية حد ينساها
+  // قرار محمد 2026-12-15: دخول المستند في دفعة مراجعة يحوّله «تحت مراجعة محامٍ» تلقائيًا — لا خطوة يدوية ينساها أحد
   const flip = D.db.prepare("UPDATE contract_docs SET status='lawyer_review', updated_by=?, updated_at=? WHERE id=? AND status='draft'");
   for (const d of picked) if (d.status === 'draft') flip.run(u.username, t, d.id);
   alog({ action: 'contract_review_batch', entity: 'contract_review_batches', entity_id: code, after: { items: picked.map((d) => d.code + '-v' + d.version) }, username: u.username, role: u.role, surface: 'dashboard' });
@@ -169,7 +169,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
 
   if (p[1] === 'batches') {
     if (method === 'GET' && !p[2]) return send(res, 200, { rows: batches() }), true;
-    if (method === 'GET' && p[2] && !p[3]) { const b = batchOf(decodeURIComponent(p[2])); if (!b) throw nf('الدفعة مش موجودة'); return send(res, 200, b), true; }
+    if (method === 'GET' && p[2] && !p[3]) { const b = batchOf(decodeURIComponent(p[2])); if (!b) throw nf('الدفعة غير موجودة'); return send(res, 200, b), true; }
     if (method === 'GET' && p[2] && p[3] === 'text') {
       const b = batchOf(decodeURIComponent(p[2])); if (!b) throw nf('الدفعة غير موجودة');
       const items = D.db.prepare('SELECT doc_code, doc_version, snapshot_body FROM contract_review_batch_items WHERE batch_id=? ORDER BY doc_code').all(b.id);

@@ -1,6 +1,6 @@
 'use strict';
 // شاشة الوقود للإدارة: كل عربيات الشركة، التنبيهات مجمّعة، واعتماد الشحن.
-//   المحفظة عند بترو اب، وديزل هي اللي بتشحن وبتعتمد وبتتابع. الشحن ميتحسبش في الرصيد غير بعد اعتماد الإدارة.
+//   المحفظة عند بترو اب، وديزل هي التي تشحن وتعتمد وتتابع. والشحن لا يُحسب في الرصيد إلا بعد اعتماد الإدارة.
 const D = require('./db'); const K = require('./compute');
 const money = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const num = (v) => { const n = Number(String(v == null ? '' : v).replace(/[^\d.\-]/g, '')); return Number.isFinite(n) ? n : NaN; };
@@ -13,7 +13,7 @@ function view() {
   const c = K.computeAll(); const today = c.today || K.todayISO(); const month = today.slice(0, 7);
   const W = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get() || { balance: 0, total_topup: 0, total_spend: 0, price: 13.5 };
   const partyName = (code) => { try { const r = D.db.prepare('SELECT name FROM parties WHERE code=?').get(code); return r ? r.name : code; } catch (e) { return code; } };
-  const trucks = (c.R.trucks || []).filter(t => !t.is_archived && !K.TEST_FLAG(t)).map(t => {   // TEST-FILTER: الشاشة دي بتقرا c.R على طول مش scopedR، وشاحنة تيست مالهاش وقود حقيقي
+  const trucks = (c.R.trucks || []).filter(t => !t.is_archived && !K.TEST_FLAG(t)).map(t => {   // TEST-FILTER: هذه الشاشة تقرأ c.R مباشرة وليس scopedR، وشاحنة تيست ليس لها وقود حقيقي
     const card = D.db.prepare('SELECT * FROM fuel_cards WHERE truck=?').get(t.code) || null;
     const lim = D.db.prepare('SELECT * FROM fuel_limits WHERE truck=?').get(t.code) || null;
     const m = D.db.prepare('SELECT COALESCE(SUM(liters),0) AS liters, COALESCE(SUM(total),0) AS egp, COUNT(*) AS n, MIN(odometer) AS min_odo, MAX(odometer) AS max_odo FROM fuel_fills WHERE truck=? AND substr(date,1,7)=?').get(t.code, month) || {};
@@ -62,7 +62,7 @@ function decideTopup(u, code, ok, b) {
   ensure();
   const t = D.db.prepare('SELECT * FROM fuel_topups WHERE code=?').get(String(code).toUpperCase());
   if (!t) throw Object.assign(new Error('الشحن غير موجود'), { status: 404 });
-  if ((t.state || 'معتمد') !== 'بانتظار الاعتماد') throw Object.assign(new Error('الشحن ده اتعامل معاه قبل كده (' + (t.state || 'معتمد') + ')'), { status: 400 });
+  if ((t.state || 'معتمد') !== 'بانتظار الاعتماد') throw Object.assign(new Error('هذا الشحن تعامل معه من قبل (' + (t.state || 'معتمد') + ')'), { status: 400 });
   const W = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get();
   return D.tx(() => {
     if (ok) {
