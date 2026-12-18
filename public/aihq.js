@@ -896,7 +896,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
       t.forEach(function (x) { if (isDone(x)) done++; });
       return { total: t.length, done: done };
     }
-    function hasTask(a) { return !!(a && a.current_task && a.current_task !== 'لا heartbeat'); }
+    function hasTask(a) { return !!(a && a.current_task && a.current_task !== 'مفيش heartbeat'); }
     function taskAgents() {
       var rank = { working: 0, waiting: 1, idle: 2 };
       return ((cfg && cfg.agents) || []).filter(hasTask).slice().sort(function (x, y) {

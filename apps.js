@@ -50,7 +50,7 @@ module.exports = (D) => {
     D.db.exec('CREATE TABLE IF NOT EXISTS app_stages(id INTEGER PRIMARY KEY AUTOINCREMENT, app TEXT NOT NULL, stage_no INTEGER NOT NULL, stage_name TEXT NOT NULL, status TEXT, note TEXT, updated_at TEXT, UNIQUE(app,stage_no))');
     const n = D.db.prepare('SELECT COUNT(*) n FROM app_stages').get().n;
     if (!n) { const ins = D.db.prepare('INSERT INTO app_stages(app,stage_no,stage_name,status,note,updated_at) VALUES(?,?,?,?,?,?)'); const at = new Date().toISOString();
-      for (const a of appsList()) for (const [no, name] of STAGES) { const s = (SEED[a.key] || {})[no] || ['غير متتبَّع', '']; ins.run(a.key, no, name, s[0], s[1] || '', at); } }
+      for (const a of appsList()) for (const [no, name] of STAGES) { const s = (SEED[a.key] || {})[no] || ['مش متتبَّع', '']; ins.run(a.key, no, name, s[0], s[1] || '', at); } }
   }
   function list() {
     ensure();
@@ -61,8 +61,8 @@ module.exports = (D) => {
         let ev = '';
         if (r.stage_no === 2 && web) ev = 'نسخة ويب مبنية — ' + web.at;
         if (r.stage_no === 5 && apk) ev = a.apk + ' — ' + apk.mb + ' ميجا، ' + apk.at;
-        const status = (r.stage_no === 2 && web && r.status === 'غير متتبَّع') ? 'تم' : (r.stage_no === 5 && apk && r.status === 'غير متتبَّع') ? 'تم' : r.status;
-        return { no: r.stage_no, name: r.stage_name, status, note: r.note || '', evidence: ev };
+        const status = (r.stage_no === 2 && web && r.status === 'مش متتبَّع') ? 'تم' : (r.stage_no === 5 && apk && r.status === 'مش متتبَّع') ? 'تم' : r.status;
+        return { no: r.stage_no, name: r.stage_name, status: status === 'مش متتبَّع' ? 'غير متتبَّع' : status, note: r.note || '', evidence: ev };
       });
       const done = stages.filter((s) => s.status === 'تم').length;
       const wip = stages.filter((s) => s.status === 'شغال').pop();
