@@ -8,9 +8,9 @@
    "enum": 1
   },
   "counts": {
-   "total": 15471,
+   "total": 15507,
    "error": 2074,
-   "ui": 13284,
+   "ui": 13320,
    "enum": 113
   }
  },
@@ -9037,7 +9037,7 @@
   },
   "ui.1369": {
    "ar": "العمليات",
-   "en": "Trips",
+   "en": "Operations",
    "src": "ui"
   },
   "ui.1370": {
@@ -12172,7 +12172,7 @@
   },
   "ui.1996": {
    "ar": "تنتهي",
-   "en": "expires",
+   "en": "Finishes",
    "src": "ui"
   },
   "ui.1997": {
@@ -60107,8 +60107,8 @@
    "src": "ui"
   },
   "ui.9926": {
-   "ar": "النسخ الاحتياطي متوقف. فعّله من قسم «النسخة الليلية التلقائية» أدناه.",
-   "en": "Backup is stopped. Turn it on from the \"automatic nightly copy\" section below.",
+   "ar": "النسخ الاحتياطي متوقف. فعّله من قسم «النسخة الليلية التلقائية» تحت.",
+   "en": "Backup is stopped. Enable it from the Automatic nightly backup section below.",
    "src": "ui"
   },
   "ui.9927": {
@@ -60242,13 +60242,13 @@
    "src": "ui"
   },
   "ui.9953": {
-   "ar": "رخصة شاحنة",
-   "en": "Truck licence",
+   "ar": "رخصة عربية",
+   "en": "Truck license",
    "src": "ui"
   },
   "ui.9954": {
-   "ar": "رُفعت صورة الرخصة",
-   "en": "The licence image was uploaded",
+   "ar": "اترفعت صورة الرخصة",
+   "en": "The license photo was uploaded",
    "src": "ui"
   },
   "ui.9955": {
@@ -60287,12 +60287,12 @@
    "src": "ui"
   },
   "ui.9962": {
-   "ar": "— نُفّذ",
-   "en": "— applied",
+   "ar": "— اتنفّذ",
+   "en": "— executed",
    "src": "ui"
   },
   "ui.9963": {
-   "ar": "— معاينة فقط",
+   "ar": "— معاينة بس",
    "en": "— preview only",
    "src": "ui"
   },
@@ -60517,8 +60517,8 @@
    "src": "ui"
   },
   "ui.10008": {
-   "ar": "إرجاع المحدد من الأرشيف",
-   "en": "Return the selected from the archive",
+   "ar": "رجوع المحدد من الأرشيف",
+   "en": "Restore selected from archive",
    "src": "ui"
   },
   "ui.10009": {
@@ -61097,7 +61097,7 @@
    "src": "ui"
   },
   "ui.10124": {
-   "ar": "لا يوجد إثبات مرفق",
+   "ar": "مفيش إثبات مرفق",
    "en": "No proof attached",
    "src": "ui"
   },
@@ -61132,8 +61132,8 @@
    "src": "ui"
   },
   "ui.10131": {
-   "ar": "(هذا البند بدأ/انتهى والأساس لم ينتهِ بعد)",
-   "en": "(this item started/finished and the prerequisite has not finished yet)",
+   "ar": "(البند ده بدأ/خلص والأساس لسه ما خلصش)",
+   "en": "(this item started or finished while the base has not finished)",
    "src": "ui"
   },
   "ui.10132": {
@@ -61688,7 +61688,7 @@
   },
   "ui.10242": {
    "ar": "خارج الشبكة",
-   "en": "Outside the network",
+   "en": "Out of network",
    "src": "ui"
   },
   "ui.10243": {
@@ -62538,7 +62538,7 @@
   },
   "ui.10412": {
    "ar": "أُضيفت الميزة",
-   "en": "Feature added",
+   "en": "The feature was added",
    "src": "ui"
   },
   "ui.10413": {
@@ -62708,7 +62708,7 @@
   },
   "ui.10446": {
    "ar": "ميزتنا فقط",
-   "en": "Our edge only",
+   "en": "Our advantage only",
    "src": "ui"
   },
   "ui.10447": {
@@ -63183,7 +63183,7 @@
   },
   "ui.10541": {
    "ar": "بانتظار توكيل",
-   "en": "Awaiting power of attorney",
+   "en": "Awaiting authorization",
    "src": "ui"
   },
   "ui.10542": {
@@ -63888,7 +63888,7 @@
   },
   "ui.10682": {
    "ar": "أُرسل طلب العرض للعمليات",
-   "en": "Quote request sent to operations",
+   "en": "The offer request was sent to operations",
    "src": "ui"
   },
   "ui.10683": {
@@ -63898,7 +63898,7 @@
   },
   "ui.10684": {
    "ar": "أرسل طلب العرض",
-   "en": "Send the quote request",
+   "en": "Send the offer request",
    "src": "ui"
   },
   "ui.10685": {
@@ -64193,7 +64193,7 @@
   },
   "ui.10743": {
    "ar": "لا توجد طلبات على حسابك بعد.",
-   "en": "There are no requests on your account yet.",
+   "en": "No requests on your account yet.",
    "src": "ui"
   },
   "ui.10744": {
@@ -64247,7 +64247,7 @@
    "src": "ui"
   },
   "ui.10754": {
-   "ar": "بانتظار ردك",
+   "ar": "مستني ردك",
    "en": "Awaiting your reply",
    "src": "ui"
   },
@@ -65408,7 +65408,7 @@
   },
   "ui.10986": {
    "ar": "لا توجد عقود في هذه الحالة.",
-   "en": "There are no contracts in this status.",
+   "en": "No contracts in this status.",
    "src": "ui"
   },
   "ui.10987": {
@@ -68183,7 +68183,7 @@
   },
   "ui.11541": {
    "ar": "خدمة التقسيط غير مفعّلة على النظام بعد، ولا توجد أقساط مسجلة على حسابك.",
-   "en": "The instalment service is not enabled on the system yet, and there are no instalments recorded on your account.",
+   "en": "The installment service is not yet enabled on the system, and no installments are recorded on your account.",
    "src": "ui"
   },
   "ui.11542": {
@@ -69288,7 +69288,7 @@
   },
   "ui.11762": {
    "ar": "أُرسل طلب فك الربط لصاحب الشاحنة:",
-   "en": "The unlinking request was sent to the truck owner:",
+   "en": "The unlink request was sent to the truck owner:",
    "src": "ui"
   },
   "ui.11763": {
@@ -70767,7 +70767,7 @@
    "src": "ui"
   },
   "ui.12058": {
-   "ar": "فُعّل",
+   "ar": "اتفعل",
    "en": "Activated",
    "src": "ui"
   },
@@ -70817,12 +70817,12 @@
    "src": "ui"
   },
   "ui.12068": {
-   "ar": "أُضيف البند للخطة",
+   "ar": "البند اتضاف للخطة",
    "en": "The item was added to the plan",
    "src": "ui"
   },
   "ui.12069": {
-   "ar": "عُدّل البند",
+   "ar": "البند اتعدل",
    "en": "The item was updated",
    "src": "ui"
   },
@@ -71143,7 +71143,7 @@
   },
   "ui.12133": {
    "ar": "لا توجد مشاريع أو عقود مفتوحة على حسابك.",
-   "en": "There are no open projects or contracts on your account.",
+   "en": "No projects or open contracts on your account.",
    "src": "ui"
   },
   "ui.12134": {
@@ -71213,7 +71213,7 @@
   },
   "ui.12147": {
    "ar": "اختر ملفاً بديلاً",
-   "en": "Choose a replacement file",
+   "en": "Choose an alternative file",
    "src": "ui"
   },
   "ui.12148": {
@@ -72828,7 +72828,7 @@
   },
   "ui.12470": {
    "ar": "تم تسجيل وصولك (بدون موقع)",
-   "en": "Your arrival was recorded (without a location)",
+   "en": "Your arrival was recorded (without location)",
    "src": "ui"
   },
   "ui.12471": {
@@ -77594,6 +77594,186 @@
   "ui.60291": {
    "ar": "كل ميزة نعمل عليها تُسجّل هنا كمادة تسويقية: المشكلة التي تحلها، والفائدة للعميل، والسطر التسويقي الجاهز، والحالة. وكل ميزة يجب أن يكون معها إثبات: لقطة شاشة، ورابط الشاشة، ونتيجة اختبار. لا تُعلَّم الميزة «تيست» أو «لايف» بدون إثبات.",
    "en": "Every feature we work on is recorded here as marketing material: the pain it solves, the benefit to the customer, the ready marketing line, and the status. Every feature must come with proof: a screenshot, the screen link, and a test result. A feature is not marked test or live without proof.",
+   "src": "ui"
+  },
+  "ui.60292": {
+   "ar": "الـIP الكامل بيظهر لحساب المالك بس، واطلاعك ده اتسجّل في السجل نفسه.",
+   "en": "The full IP appears only to the owner account, and your viewing this was recorded in the log itself.",
+   "src": "ui"
+  },
+  "ui.60293": {
+   "ar": "مفيش أي إثبات مرفق — البند منفذ من غير دليل",
+   "en": "No proof attached — the item is executed without evidence",
+   "src": "ui"
+  },
+  "ui.60294": {
+   "ar": "علّم كمبعوت",
+   "en": "Mark it as sent",
+   "src": "ui"
+  },
+  "ui.60295": {
+   "ar": "متبعوت ✓",
+   "en": "Sent ✓",
+   "src": "ui"
+  },
+  "ui.60296": {
+   "ar": "مكتبتش نولون العميل ولا نولون المورد: الرحلة هتتفتح بالسعر اللي في العرض لو موجود، ولو مفيش سعر مش هتنزل فاتورة. تكمل؟",
+   "en": "You did not write the customer or vendor freight: the trip opens with the price in the offer if present, and with no price no invoice is issued. Continue?",
+   "src": "ui"
+  },
+  "ui.60297": {
+   "ar": "مكتبتش نولون المورد: فاتورة المورد مش هتنزل لحد ما الرحلة تتسعّر (لو مفيش عرض مقبول من المورد). تكمل؟",
+   "en": "You did not write the vendor freight: the vendor invoice is not issued until the trip is priced (if there is no accepted vendor offer). Continue?",
+   "src": "ui"
+  },
+  "ui.60298": {
+   "ar": "مكتبتش نولون العميل: فاتورة العميل مش هتنزل لحد ما الرحلة تتسعّر (لو العرض مفيهوش سعر). تكمل؟",
+   "en": "You did not write the customer freight: the customer invoice is not issued until the trip is priced (if the offer has no price). Continue?",
+   "src": "ui"
+  },
+  "ui.60299": {
+   "ar": "(حاليًا متاحة لأي أدمن، وهتتقصر على السوبر أدمن أول ما يتفعّل.)",
+   "en": "(currently available to any admin, and will be limited to the super admin once activated.)",
+   "src": "ui"
+  },
+  "ui.60300": {
+   "ar": "⚠ المحتاج تصحيح بس",
+   "en": "⚠ Needs correction only",
+   "src": "ui"
+  },
+  "ui.60301": {
+   "ar": "· خلّصت كل الخطوات",
+   "en": "· Completed all steps",
+   "src": "ui"
+  },
+  "ui.60302": {
+   "ar": "(محتاج تأكيد)",
+   "en": "(needs confirmation)",
+   "src": "ui"
+  },
+  "ui.60303": {
+   "ar": "الطريق",
+   "en": "Route",
+   "src": "ui"
+  },
+  "ui.60304": {
+   "ar": "المفتاح ده بيظهر مرة واحدة بس — احفظه في مكان آمن. حد مش هيعرف يقراه تاني من النظام.",
+   "en": "This key appears only once — keep it in a safe place. No one can read it again from the system.",
+   "src": "ui"
+  },
+  "ui.60305": {
+   "ar": "مقدرناش نجيب موقعك دلوقتي.",
+   "en": "Could not get your location now.",
+   "src": "ui"
+  },
+  "ui.60306": {
+   "ar": "(توجد رحلة جارية — القرار لدى الإدارة)",
+   "en": "(an active trip exists — the decision is with management)",
+   "src": "ui"
+  },
+  "ui.60307": {
+   "ar": "الطلبات المتعددة تُسجّل «بانتظار تسعير»، وتسعّرها العمليات، بعدها يمكنك طلب نقلة بضغطة دون إعادة البيانات.",
+   "en": "Multiple requests are recorded as awaiting pricing, operations price them, then you can request a trip with one tap without re-entering the data.",
+   "src": "ui"
+  },
+  "ui.60308": {
+   "ar": "كل شاحناتك المعتمدة معيّنة بالفعل، أو لا توجد شاحنة معتمدة بعد.",
+   "en": "All your approved trucks are already assigned, or no truck is approved yet.",
+   "src": "ui"
+  },
+  "ui.60309": {
+   "ar": "التغيير متاح عندما تكون الشاحنة معيّنة لوكيل مفعّل.",
+   "en": "The change is available when the truck is assigned to an active agent.",
+   "src": "ui"
+  },
+  "ui.60310": {
+   "ar": "سُجّلت الطلبات — بانتظار تسعير العمليات",
+   "en": "Requests recorded — awaiting operations pricing",
+   "src": "ui"
+  },
+  "ui.60311": {
+   "ar": "يتوثّق تلقائياً بمجرد اعتماد مستنداتك.",
+   "en": "It is verified automatically once your documents are approved.",
+   "src": "ui"
+  },
+  "ui.60312": {
+   "ar": "لا توجد مشاريع على حسابك الآن.",
+   "en": "No projects on your account right now.",
+   "src": "ui"
+  },
+  "ui.60313": {
+   "ar": "اعتُمدت مستنداتك وحسابك موثّق.",
+   "en": "Your documents were approved and your account is verified.",
+   "src": "ui"
+  },
+  "ui.60314": {
+   "ar": "داخل حدود السماح",
+   "en": "Within tolerance",
+   "src": "ui"
+  },
+  "ui.60315": {
+   "ar": "اتقفلت",
+   "en": "Closed",
+   "src": "ui"
+  },
+  "ui.60316": {
+   "ar": "سُجّلت",
+   "en": "Recorded",
+   "src": "ui"
+  },
+  "ui.60317": {
+   "ar": "عكس",
+   "en": "Reverse",
+   "src": "ui"
+  },
+  "ui.60318": {
+   "ar": "لا توجد أماكن محفوظة بعد — أي مكان تستخدمه في طلب يُحفظ هنا وحده.",
+   "en": "No saved places yet — any place you use in a request is saved here on its own.",
+   "src": "ui"
+  },
+  "ui.60319": {
+   "ar": "الموقع مقفول عند السائق — لا توجد إحداثيات متاحة حالياً.",
+   "en": "Location is off for the driver — no coordinates available right now.",
+   "src": "ui"
+  },
+  "ui.60320": {
+   "ar": "تعذّر جلب موقعك: الإذن مرفوض. حرّك الخريطة.",
+   "en": "Could not get your location: permission denied. Move the map.",
+   "src": "ui"
+  },
+  "ui.60321": {
+   "ar": "السائق يعبر البوابة ويستطيع بدء نقلة.",
+   "en": "The driver passes the gate and can start a trip.",
+   "src": "ui"
+  },
+  "ui.60322": {
+   "ar": "تعذّر جلب موقعك. حرّك الخريطة.",
+   "en": "Could not get your location. Move the map.",
+   "src": "ui"
+  },
+  "ui.60323": {
+   "ar": "التنبيه الصوتي اتفعّل",
+   "en": "The sound alert was enabled",
+   "src": "ui"
+  },
+  "ui.60324": {
+   "ar": "التنبيه الصوتي اتقفل",
+   "en": "The sound alert was turned off",
+   "src": "ui"
+  },
+  "ui.60325": {
+   "ar": "تم تسجيل المراجعة",
+   "en": "Review recorded",
+   "src": "ui"
+  },
+  "ui.60326": {
+   "ar": "طلبك وصل للعمليات",
+   "en": "Your request went to operations",
+   "src": "ui"
+  },
+  "ui.60327": {
+   "ar": "تم عكس الاعتماد",
+   "en": "Approval reversed",
    "src": "ui"
   }
  }

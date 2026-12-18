@@ -26,7 +26,7 @@ function partyOf(code) {
 }
 
 const blank = (v) => v == null || String(v).trim() === '';
-const POA_OK = (v) => { const s = String(v || '').trim(); return s !== '' && s !== 'مستني توكيل'; };
+const POA_OK = (v) => { const s = String(v || '').trim(); return s !== '' && s !== 'بانتظار توكيل'; };
 
 // فحص صف مركبة (كامل أو سيُكتب) — يرجع كل المخالفات، لا أول واحدة
 function checkPayload(row) {
