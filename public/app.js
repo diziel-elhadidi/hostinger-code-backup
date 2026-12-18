@@ -5795,8 +5795,10 @@ async function pagePublishTable(main) {   // بند ٢٧٩: جدول النشر 
     h('td', { style: 'white-space:nowrap' }, r.dept || '—'),
     h('td', { style: 'white-space:nowrap' }, r.deployed_at ? fmtDT(r.deployed_at) : '—'),
     h('td', { style: 'white-space:nowrap' }, h('span', { style: 'display:inline-block;padding:2px 8px;border-radius:8px;font-weight:600;color:#1a1a1a;' + cls(r.state) }, r.state)));
-  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'جدول النشر'), h('span', { class: 'sp' }), h('span', { class: 'muted' }, 'البنود المعتمدة وحالة نشرها في النظام')),
-    h('div', { class: 'chips' }, chip('', 'الكل (' + c.all + ')'), chip('منشور', 'منشور (' + c.published + ')'), chip('مستني الرفع', 'مستني الرفع (' + c.waiting + ')'), chip('معتمد', 'معتمد (' + c.approved + ')'), chip('منفذ', 'منفذ (' + (c.executed || 0) + ')')),
+  const dp = (d && d.deploy) || {};
+  const dline = (x, lbl) => h('span', { class: 'muted', style: 'white-space:nowrap' }, lbl + ': ' + (x && x.at ? fmtDT(x.at) + (x.sha ? ' · ' + x.sha : '') : 'مش متسجل'));
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'جدول النشر'), h('span', { class: 'sp' }), dline(dp.test, 'آخر نشر على التيست'), h('span', { class: 'muted' }, '·'), dline(dp.prod, 'آخر نشر على برود'), h('span', { class: 'muted' }, '·'), h('span', { class: 'muted' }, 'البنود المعتمدة وحالة نشرها في النظام')),
+    h('div', { class: 'chips' }, chip('', 'الكل (' + c.all + ')'), chip('منشور', 'منشور (' + c.published + ')'), chip('مستني الرفع', 'مستني الرفع (' + c.waiting + ')'), chip('معتمد', 'معتمد (' + c.approved + ')'), chip('منفذ', 'منفذ — بلا تاريخ رفع (' + (c.executed || 0) + ')')),
     list.length ? h('div', { class: 'tbl' }, h('table', { style: 'width:100%;table-layout:fixed' },
       h('colgroup', {}, [70, 0, 180, 110, 130, 150].map((w) => h('col', w ? { style: 'width:' + w + 'px' } : {}))),
       h('thead', {}, h('tr', {}, ['رقم', 'البند', 'المسؤول', 'القسم', 'تاريخ النشر', 'الحالة'].map((x) => h('th', {}, x)))),
