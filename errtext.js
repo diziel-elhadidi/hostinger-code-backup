@@ -85,6 +85,8 @@ TPL.push(
   [/^نقطة رقم ([0-9]+): التاريخ لازم YYYY-MM-DD زي 2026-12-16 — عدّله وابعت تاني\.$/,
     (m) => 'Stop ' + m[1] + ': the date must be YYYY-MM-DD, e.g. 2026-12-16 — correct it and resend.']
 );
+// 2026-12-18: قوالب الرسائل المتغيّرة (أرقام/أكواد) في i18n/templates.js — نفس القاموس، بس بالبناء.
+for (const _t of require('./i18n/templates.js')) TPL.push([_t.re, _t.fn, _t.data]);
 const KEYS = Object.keys(IDX).sort((a, b) => b.length - a.length);
 let _miss = 0;
 function missLog(msg) {
@@ -96,7 +98,7 @@ function en(msg) {
   if (!s) return null;
   if (IDX[s]) return IDX[s];
   for (const k of KEYS) { if (s.length > k.length && s.startsWith(k)) { const v = IDX[k], rest = s.slice(k.length); const out = /\s$/.test(v) ? v + rest.replace(/^\s+/, '') : v + rest; if (!/[\u0600-\u06FF]/.test(out)) return out; } }   // 2026-12-15: لو الباقي عربي، دي مش ترجمة
-  for (const [re, fn] of TPL) { const m = re.exec(s); if (m) { const v = fn(m); if (!/[\u0600-\u06FF]/.test(String(v || ''))) return v; } }   // 2026-12-15: ترجمة فيها عربي = مش ترجمة
+  for (const [re, fn, data] of TPL) { const m = re.exec(s); if (m) { const v = fn(m); if (data || !/[\u0600-\u06FF]/.test(String(v || ''))) return v; } }   // 2026-12-15: ترجمة فيها عربي = مش ترجمة
   missLog(s);
   return null;
 }

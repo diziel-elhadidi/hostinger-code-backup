@@ -1,0 +1,96 @@
+'use strict';
+/**
+ * i18n/templates.js — قوالب الرسائل المتغيّرة (فيها أرقام أو أكواد).
+ *
+ * الرسالة اللي فيها متغيّر مش مفتاح ثابت: القالب بيمسكها بالـregex وبيبني
+ * الإنجليزي من الأجزاء. لو الناتج فيه عربي، errtext بيرفضه ويسجّله في
+ * error-en-misses.log — يعني القالب الغلط بيبان، مش بيعدّي صامت.
+ *
+ * كل قالب ليه id (tpl.NNNN) عشان يتتبع في السجل والمراجعة.
+ */
+// أرقام عربية-هندية (٠١٢…) في الرسائل — بتتحول لأرقام لاتينية في الإنجليزي
+const D = (v) => String(v == null ? '' : v).replace(/[\u0660-\u0669]/g, (c) => String('\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(c)));
+
+module.exports = [
+  { id: 'tpl.0001',
+    re: /^مكان التحميل: الكود (.+?) غير موجود$/,
+    fn: (m) => 'Loading place: code ' + m[1] + ' does not exist' },
+  { id: 'tpl.0002',
+    re: /^السائق ماسك رحلة نشطة: (\S+) \((\S+)\) — اقفلها أو أسند لسائق تاني\.$/,
+    fn: (m) => 'The driver has an active trip: ' + m[1] + ' (' + m[2] + ') — close it or assign it to another driver.' },
+  { id: 'tpl.0003', data: true,   // اللوحة بيانات عربية بطبيعتها — مش نص محتاج ترجمة
+    re: /^رقم اللوحة مسجل عند نفس المشغّل: لوحة القاطرة \((.+?)\) موجودة في الشاحنة (\S+) — (.+?)\.$/,
+    fn: (m) => 'Plate number is already registered with the same operator: tractor plate (' + m[1] + ') is on truck ' + m[2] + ' — ' + m[3] + '.' },
+  { id: 'tpl.0004',
+    re: /^بعتنا كود من 6 أرقام على إيميلك (.+?)\. الكود صالح لمدة (.+?)\. لو الكود مش وصلك خلال دقيقتين، كلّم الشركة\.$/,
+    fn: (m) => 'We sent a 6-digit code to your email ' + m[1] + '. The code is valid for ' + ((m[2].match(/[0-9]+/) || ['a few'])[0]) + ' minutes. If it does not arrive within two minutes, contact the company.' },
+  { id: 'tpl.0005',
+    re: /^التعديل ده محتاج موافقة مستخدم تاني قبل التطبيق \(فرق أكبر من 5% أو 50000\)\. الطلب رقم (.+?) مستني موافقة\.$/,
+    fn: (m) => 'This change needs approval from another user before it applies (difference over 5% or 50,000). Request number ' + m[1] + ' is waiting for approval.' },
+  { id: 'tpl.0006',
+    re: /^الإجمالي مش مطابق للعرض: سعر الوحدة (.+?) × الكمية (.+?) = (.+?)، وسعر الشاحنة في العرض (.+?)\. لو ده الإجمالي اكتب سعر الوحدة بداله\.$/,
+    fn: (m) => 'The total does not match the quote: unit price ' + m[1] + ' × quantity ' + m[2] + ' = ' + m[3] + ', while the truck price on the quote is ' + m[4] + '. If that is the total, enter it as the unit price instead.' },
+  { id: 'tpl.0007',
+    re: /^العرض (\S+) طلب (\d+) شاحنة وتم فتح (\d+) عمليات بالفعل$/,
+    fn: (m) => 'Quote ' + m[1] + ' requested ' + m[2] + ' truck(s) and ' + m[3] + ' operation(s) are already open' },
+  { id: 'tpl.0008',
+    re: /^عليك فواتير غير مسددة بمبلغ (.+?) جنيه \((\d+) فاتورة\)\. سدّدها الأول، وبعدها اطلب الحذف تاني\.$/,
+    fn: (m) => 'You have unpaid invoices totalling ' + m[1] + ' EGP (' + m[2] + ' invoice(s)). Settle them first, then request deletion again.' },
+  { id: 'tpl.0009',
+    re: /^المورد: الكود (.+?) غير موجود$/,
+    fn: (m) => 'Supplier: code ' + m[1] + ' does not exist' },
+  { id: 'tpl.0010',
+    re: /^العميل: الكود (.+?) غير موجود$/,
+    fn: (m) => 'Client: code ' + m[1] + ' does not exist' },
+  { id: 'tpl.0011',
+    re: /^العميل: الكود (.+?) مؤرشف — مش صالح للربط\. رجّعه من الأرشيف الأول\.$/,
+    fn: (m) => 'Client: code ' + m[1] + ' is archived — it cannot be linked. Restore it from the archive first.' },
+  { id: 'tpl.0012',
+    re: /^السائق: الكود (.+?) غير موجود$/,
+    fn: (m) => 'Driver: code ' + m[1] + ' does not exist' },
+  { id: 'tpl.0013',
+    re: /^الشاحنة (.+?) في عملية جارية أخرى$/,
+    fn: (m) => 'Truck ' + m[1] + ' is on another operation in progress' },
+  { id: 'tpl.0014',
+    re: /^فيه فاتورة صادرة بالفعل للنقلة دي: (\S+)$/,
+    fn: (m) => 'An invoice has already been issued for this trip: ' + m[1] },
+  { id: 'tpl.0015',
+    re: /^لوحة الرأس موجودة بالفعل \((\S+)\)$/,
+    fn: (m) => 'The tractor plate already exists (' + m[1] + ')' },
+  { id: 'tpl.0016',
+    re: /^النقلة (\S+) بعد تاريخ (\S+): مفيش قفل مالي من غير إثبات تسليم \(صورة، أو توقيع العميل، أو كود ٤ أرقام\)\. مفيش استثناء من القاعدة دي\.$/,
+    fn: (m) => 'Trip ' + m[1] + ' after ' + m[2] + ': no financial close without proof of delivery (a photo, the client signature, or a 4-digit code). There is no exception to this rule.' },
+  { id: 'tpl.0017',
+    re: /^عندك ([\u0660-\u06690-9]+) نقلة شغالة على الحساب\. الحذف بيستنى لحد ما النقلة تخلص وتتسلّم، وبعدها اطلب الحذف تاني\.$/,
+    fn: (m) => 'You have ' + D(m[1]) + ' active trip(s) on the account. Deletion waits until the trip is finished and delivered, then request deletion again.' },
+  { id: 'tpl.0018',
+    re: /^العملية (\S+) لسه من غير إثبات تسليم \(POD\) مرفوع — مينفعش (يتسجل عليها تحصيل|يتعتمد تحصيل) أو خصم من حساب العميل قبل رفعه\.$/,
+    fn: (m) => 'Operation ' + m[1] + ' has no proof of delivery (POD) uploaded yet — no collection or client-account deduction can be ' + (m[2] === 'يتعتمد تحصيل' ? 'approved' : 'recorded') + ' before it is uploaded.' },
+  { id: 'tpl.0019', data: true,   // أرقام لوحات عربية
+    re: /^النقلة مش هتتفتح: ترخيص العربية (.+?) مش مسجّل — الترخيص الفاضي = غير مرخص · تأمين العربية (.+?) مش مسجّل — الترخيص الفاضي = غير مرخص — جدّد الترخيص الأول أو اختار ناقل\/عربية تانية\.$/,
+    fn: (m) => 'The trip cannot be opened: the truck licence ' + m[1] + ' is not recorded — an empty licence means unlicensed · the truck insurance ' + m[2] + ' is not recorded — an empty licence means unlicensed — renew the licence first or choose another supplier/truck.' },
+  { id: 'tpl.0020',
+    re: /^السقف المالي للمنح ([\u0660-\u06690-9,]+?) جنيه: القيد ده ([\u0660-\u06690-9,]+?)\. الاعتماد فوق السقف لمدير الحسابات أو مدير النظام\.$/,
+    fn: (m) => 'The grant limit is ' + D(m[1]) + ' EGP: this entry is ' + D(m[2]) + '. Approval above the limit is for the account manager or the system admin.' },
+  { id: 'tpl.0021',
+    re: /^قيمة الشحنة (.+?) فوق الحد المتاح \(المفتوح (.+?) \+ الجديد (.+?) من حد (.+?)\)\.$/,
+    fn: (m) => 'The shipment value ' + m[1] + ' exceeds the available limit (open ' + m[2] + ' + new ' + m[3] + ' of a limit of ' + m[4] + ').' },
+  { id: 'tpl.0022',
+    re: /^طريقة الدفع مش مسجلة على النقلة ولا على العميل «(.+?)» — حدّدها \(كاش\/عند التسليم أو آجل\) قبل إصدار الفاتورة\.$/,
+    fn: (m) => 'The payment method is not set on the trip or on client «' + m[1] + '» — set it (cash/on delivery or credit) before issuing the invoice.' },
+  { id: 'tpl.0023',
+    re: /^تأكيد التسليم من مدير النظام محتاج سبب مكتوب \((.+?) أحرف على الأقل\) في \(deliver_override\)$/,
+    fn: (m) => 'Delivery confirmation by the system admin needs a written reason (at least ' + m[1] + ' characters) in (deliver_override)' },
+  { id: 'tpl.0024',
+    re: /^النسخة دي \((.+?)\) موجودة بالفعل — ما ينفعش تتكتب فوقها\. ارفع برقم إصدار أو build جديد\.$/,
+    fn: (m) => 'This version (' + m[1] + ') already exists — it cannot be overwritten. Upload with a new version or build number.' },
+  { id: 'tpl.0025',
+    re: /^هل يحتاج العميل استلام البوليصة؟: القيمة \((.+?)\) ليست من القائمة$/,
+    fn: (m) => 'Does the client need the waybill?: the value (' + m[1] + ') is not in the list' },
+  { id: 'tpl.0026',
+    re: /^مش قادر أطلع صورة الصفحة دلوقتي: فشل تحويل الـPDF لصور \(gs\): (.+)$/,
+    fn: (m) => 'Cannot render the page image now: converting the PDF to images failed (gs): ' + m[1] },
+  { id: 'tpl.0027',
+    re: /^الشاحنة (.+?) في عملية جارية أخرى$/,
+    fn: (m) => 'Truck ' + m[1] + ' is on another operation in progress' }
+];

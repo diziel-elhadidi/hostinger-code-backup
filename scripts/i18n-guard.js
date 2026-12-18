@@ -21,7 +21,7 @@ const BASE_PATH = path.join(ROOT, 'i18n', 'guard-baseline.json');
 
 const AR = /[\u0600-\u06FF]/;
 const SKIP_DIR = /(^|\/)(node_modules|\.git|\.cachefs|\.cagefs|backups?|private-backups-diziel|ops-data|old-leads-snapshot|dist|build|test|tests|coverage|\.well-known)(\/|$)/;
-const SKIP_FILE = new Set(['public/i18n-en.js', 'i18n/catalog.json', 'i18n/guard-baseline.json']);
+const SKIP_FILE = new Set(['public/i18n-en.js', 'i18n/catalog.json', 'i18n/guard-baseline.json', 'i18n/templates.js']);
 
 function walk(dir, out) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
