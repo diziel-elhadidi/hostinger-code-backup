@@ -52,6 +52,16 @@ const cnt = db.prepare('SELECT COUNT(*) c FROM dept_escalations WHERE dept=? AND
 ok(cnt === 1, 'قرار واحد لكل قسم في الأسبوع (تعديل مش تكرار)', String(cnt));
 ok(ES.pending(per)[0].decision === 'تمديد بسبب', 'القرار اتحدّث');
 
+// ---- ٤ب) بند ٤٢٢: وضع خطة القسم ----
+const sp = ES.setPlan({ dept: 'الحسابات', period: '2026-12', target: 12, user: { username: 'acc_mgr1', name: 'مدير الحسابات' } });
+ok(sp.ok && sp.target === 12, 'خطة قسم اتحددت', JSON.stringify(sp));
+ok(ES.plans('2026-12').some((r) => r.dept === 'الحسابات' && Number(r.target) === 12), 'الخطة ظاهرة في قايمة الشهر');
+ES.setPlan({ dept: 'الحسابات', period: '2026-12', target: 15, user: { username: 'acc_mgr1' } });
+const pcnt = ES.plans('2026-12').filter((r) => r.dept === 'الحسابات').length;
+ok(pcnt === 1 && Number(ES.plans('2026-12').find((r) => r.dept === 'الحسابات').target) === 15, 'تعديل الخطة بيستبدل مش يكرر', String(pcnt));
+let se = null; try { ES.setPlan({ dept: 'الحسابات', period: '12-2026', target: 5, user: { username: 'x' } }); } catch (x) { se = x; }
+ok(se && se.status === 400, 'شهر بصيغة غلط → مرفوض');
+
 // ---- ٥) الصلاحية ----
 (async () => {
   const mk = (u, method, p, body) => { let sent = null; return { ctx: { req: { url: '/api/escalations' }, res: {}, p, method, u, send: (r, c, b) => { sent = { c, b }; }, readBody: async () => body || {}, forbid: (m) => Object.assign(new Error(m || 'forbidden'), { status: 403 }), bad: (m) => Object.assign(new Error(m), { status: 400 }), nf: (m) => Object.assign(new Error(m || 'nf'), { status: 404 }) }, out: () => sent }; };
@@ -61,6 +71,12 @@ ok(ES.pending(per)[0].decision === 'تمديد بسبب', 'القرار اتحد
   x = mk({ id: 1, username: 'adm', role: 'executive' }, 'GET', ['escalations']);
   await ES.route(x.ctx);
   ok(x.out() && x.out().c === 200 && x.out().b.count >= 1, 'التنفيذي بيشوف قايمة التصعيد');
+  let y = mk({ id: 6, username: 'sales1', role: 'sales' }, 'POST', ['dept-plan'], { dept: 'المبيعات', period: '2026-12', target: 30 });
+  let c2 = 0; try { await ES.route2(y.ctx); } catch (err) { c2 = err.status; }
+  ok(c2 === 403, 'السيلز ما يضعش خطة قسم', String(c2));
+  y = mk({ id: 7, username: 'sm', role: 'sales_mgr' }, 'POST', ['dept-plan'], { dept: 'المبيعات', period: '2026-12', target: 30 });
+  await ES.route2(y.ctx);
+  ok(y.out() && y.out().c === 200 && y.out().b.target === 30, 'مدير القسم بيضع خطته');
   console.log('\n' + pass + ' ناجح، ' + fail + ' فاشل');
   process.exit(fail ? 1 : 0);
 })();
