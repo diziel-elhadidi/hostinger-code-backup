@@ -3522,7 +3522,8 @@ function staffGateOk(req){ try { const GT = dzGateOpen() ? '' : process.env.DZOP
 // الفلاج: ~/.dz-security/staging-open (JSON: until/ips/by/note، صلاحية 600).
 // fail closed: ملف مش موجود · JSON بايظ · until عدّى · ips فاضية · IP مش في القايمة = مقفول.
 // كاش ٢٥٠ مللي مربوط بـmtime+size، فأي كتابة جديدة تلغي الكاش فورًا.
-const STAGING_FLAG = path.join(require('os').homedir(), '.dz-security', 'staging-open');
+// مسار مطلق ثابت — ممنوع الاعتماد على HOME: في worker بيشتغل بـHOME=مجلد الدومين وواحد بـHOME=/home/...
+const STAGING_FLAG = String(process.env.DZ_STAGING_FLAG || '/home/u203575446/.dz-security/staging-open');
 let _sgCache = { key: '', at: 0, val: null };
 let _sgExpiredHour = -1;
 function _sgIp(req) {
@@ -3579,7 +3580,8 @@ async function handle(req, res) {
     else if (_p0g !== '/api/health') {
       let _su = null; try { _su = sessUser(parseCookies(req.headers.cookie).sid); } catch (e) {}
       if (!_su) {
-        res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'x-dz-gate': 'closed:' + String(_g.why || '?'), 'x-dz-gate-ip': _sgIp(req) });
+        try { D.audit('staging', 'staging_gate_deny', 'staging_window', 'flag', { why: String(_g.why || '?'), ip: _sgIp(req), path: STAGING_FLAG, uri: String(req.url || '').slice(0, 120) }); } catch (e) {}
+        res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'x-dz-gate': 'closed:' + String(_g.why || '?'), 'x-dz-gate-ip': _sgIp(req), 'x-dz-gate-path': STAGING_FLAG });
         return res.end(JSON.stringify({ error: 'البيئة دي مقفولة.' }));
       }
     } }
