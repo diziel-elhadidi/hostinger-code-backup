@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 9068,
+   "ui": 9236,
    "enum": 1
   },
   "counts": {
-   "total": 11248,
+   "total": 11416,
    "error": 2092,
-   "ui": 9062,
+   "ui": 9230,
    "enum": 94
   }
  },
@@ -56441,6 +56441,846 @@
   "ui.9067": {
    "ar": "منح منتهية أو مسحوبة",
    "en": "Expired or withdrawn grants",
+   "src": "ui"
+  },
+  "ui.9068": {
+   "ar": "تعذر تحميل الخريطة. جرّب تاني.",
+   "en": "Could not load the map. Try again.",
+   "src": "ui"
+  },
+  "ui.9069": {
+   "ar": "الأعمدة الظاهرة",
+   "en": "Visible columns",
+   "src": "ui"
+  },
+  "ui.9070": {
+   "ar": "غرفة العمليات",
+   "en": "Operations room",
+   "src": "ui"
+  },
+  "ui.9071": {
+   "ar": "مكان الحفظ",
+   "en": "Save location",
+   "src": "ui"
+  },
+  "ui.9072": {
+   "ar": "• المرفقات: {}",
+   "en": "• Attachments: {}",
+   "src": "ui"
+  },
+  "ui.9073": {
+   "ar": "تسجيل تعبئة",
+   "en": "Record packing",
+   "src": "ui"
+  },
+  "ui.9074": {
+   "ar": "بتظهر على بروفايل حسابك — اختيارية.",
+   "en": "Shown on your account profile — optional.",
+   "src": "ui"
+  },
+  "ui.9075": {
+   "ar": "⚠ تعارض في الصورة",
+   "en": "⚠ Image conflict",
+   "src": "ui"
+  },
+  "ui.9076": {
+   "ar": "ميزتنا — مش عند المنافس",
+   "en": "Our advantage — not available from the competitor",
+   "src": "ui"
+  },
+  "ui.9077": {
+   "ar": "هناك تعديلات لم تُحفظ بعد. الحاسبة تحسب بها الآن للتجربة.",
+   "en": "There are unsaved changes. The calculator uses them now for a trial.",
+   "src": "ui"
+  },
+  "ui.9078": {
+   "ar": "أماكني —",
+   "en": "My places —",
+   "src": "ui"
+  },
+  "ui.9079": {
+   "ar": "ارفع مستند",
+   "en": "Upload a document",
+   "src": "ui"
+  },
+  "ui.9080": {
+   "ar": "تاريخ الإخطار",
+   "en": "Notification date",
+   "src": "ui"
+  },
+  "ui.9081": {
+   "ar": "→ كل الطلبات",
+   "en": "→ All requests",
+   "src": "ui"
+  },
+  "ui.9082": {
+   "ar": "سعر الشاحنة ({})",
+   "en": "Truck price ({})",
+   "src": "ui"
+  },
+  "ui.9083": {
+   "ar": "الوكلاء",
+   "en": "Agents",
+   "src": "ui"
+  },
+  "ui.9084": {
+   "ar": "اتحفظ — بنعيد فحص الشروط",
+   "en": "Saved — rechecking the conditions",
+   "src": "ui"
+  },
+  "ui.9085": {
+   "ar": "الفترة الزمنية",
+   "en": "Time period",
+   "src": "ui"
+  },
+  "ui.9086": {
+   "ar": "Diziel - ديزل | نقل بري ونقل ثقيل في مصر",
+   "en": "Diziel | Land and heavy freight in Egypt",
+   "src": "ui"
+  },
+  "ui.9087": {
+   "ar": "تقدر تفتح حسابك على أكتر من جهاز مع بعض. أي جهاز مش بتاعك اقفله أو احظره.",
+   "en": "You can open your account on more than one device at once. Any device that is not yours, close it or block it.",
+   "src": "ui"
+  },
+  "ui.9088": {
+   "ar": "بانتظار اعتماد المالك",
+   "en": "Awaiting the owner's approval",
+   "src": "ui"
+  },
+  "ui.9089": {
+   "ar": "جاري تحميل تذكرة الميزان…",
+   "en": "Loading the scale ticket…",
+   "src": "ui"
+  },
+  "ui.9090": {
+   "ar": "ليس لديك صلاحية لفتح هذه الصفحة",
+   "en": "You do not have permission to open this page",
+   "src": "ui"
+  },
+  "ui.9091": {
+   "ar": "المفتوح",
+   "en": "Open",
+   "src": "ui"
+  },
+  "ui.9092": {
+   "ar": "رحلة جديدة",
+   "en": "New trip",
+   "src": "ui"
+  },
+  "ui.9093": {
+   "ar": "اسم الحملة، مثال: سواقين الإسكندرية",
+   "en": "Campaign name, for example: Alexandria drivers",
+   "src": "ui"
+  },
+  "ui.9094": {
+   "ar": "مشاركة شغالة ·",
+   "en": "Sharing is on ·",
+   "src": "ui"
+  },
+  "ui.9095": {
+   "ar": "ديزل للنقل",
+   "en": "Diziel for Transport",
+   "src": "ui"
+  },
+  "ui.9096": {
+   "ar": "عنوان النص",
+   "en": "Text title",
+   "src": "ui"
+  },
+  "ui.9097": {
+   "ar": "{} يومًا",
+   "en": "{} days",
+   "src": "ui"
+  },
+  "ui.9098": {
+   "ar": "كل المناطق",
+   "en": "All areas",
+   "src": "ui"
+  },
+  "ui.9099": {
+   "ar": "اقبل مع التحذير",
+   "en": "Accept with the warning",
+   "src": "ui"
+  },
+  "ui.9100": {
+   "ar": "اسم المستند",
+   "en": "Document name",
+   "src": "ui"
+  },
+  "ui.9101": {
+   "ar": "تتبع الآن",
+   "en": "Track now",
+   "src": "ui"
+  },
+  "ui.9102": {
+   "ar": "اتسجل الرد — التصعيد اتوقف",
+   "en": "The reply was recorded — the escalation stopped",
+   "src": "ui"
+  },
+  "ui.9103": {
+   "ar": "اسم الموقع (مثلاً: المكتب الرئيسي)",
+   "en": "Site name (for example: Head office)",
+   "src": "ui"
+  },
+  "ui.9104": {
+   "ar": "{} عطل مسجل • {} مفتوح",
+   "en": "{} recorded faults • {} open",
+   "src": "ui"
+  },
+  "ui.9105": {
+   "ar": "شهر للقفل",
+   "en": "Months to close",
+   "src": "ui"
+  },
+  "ui.9106": {
+   "ar": "هل ليها مقطورة؟",
+   "en": "Does it have a trailer?",
+   "src": "ui"
+  },
+  "ui.9107": {
+   "ar": "+ إضافة سائق",
+   "en": "+ Add a driver",
+   "src": "ui"
+  },
+  "ui.9108": {
+   "ar": "مثال: مخزن العاشر",
+   "en": "For example: 10th of Ramadan warehouse",
+   "src": "ui"
+  },
+  "ui.9109": {
+   "ar": "ابحث بكود أو اسم أو نمرة",
+   "en": "Search by code, name or plate",
+   "src": "ui"
+  },
+  "ui.9110": {
+   "ar": "حركة مرشحة",
+   "en": "Candidate transaction",
+   "src": "ui"
+  },
+  "ui.9111": {
+   "ar": "حفظ النسبة",
+   "en": "Save the percentage",
+   "src": "ui"
+  },
+  "ui.9112": {
+   "ar": "ارتباطات سابقة:",
+   "en": "Previous links:",
+   "src": "ui"
+  },
+  "ui.9113": {
+   "ar": "تاريخ القيد",
+   "en": "Entry date",
+   "src": "ui"
+  },
+  "ui.9114": {
+   "ar": "فحص الاتساق",
+   "en": "Consistency check",
+   "src": "ui"
+  },
+  "ui.9115": {
+   "ar": "⚠ رفع ZIP صفحة الهبوط مش هيشتغل قبل ما تحط كلمة سر صفحة الهبوط تحت (مستقلة عن النسخة الليلية).",
+   "en": "⚠ Uploading the landing page ZIP will not work until you set the landing page password below (separate from the nightly backup).",
+   "src": "ui"
+  },
+  "ui.9116": {
+   "ar": "طريقة حساب العطلة",
+   "en": "How the idle day is calculated",
+   "src": "ui"
+  },
+  "ui.9117": {
+   "ar": "العربية بتاعتي",
+   "en": "My vehicle",
+   "src": "ui"
+  },
+  "ui.9118": {
+   "ar": "‹ رجوع وتعديل البيانات",
+   "en": "‹ Back and edit the details",
+   "src": "ui"
+  },
+  "ui.9119": {
+   "ar": "اتفحص",
+   "en": "Checked",
+   "src": "ui"
+  },
+  "ui.9120": {
+   "ar": "رجوع للشاشة",
+   "en": "Back to the screen",
+   "src": "ui"
+  },
+  "ui.9121": {
+   "ar": "البوليصة الإلكترونية للنقلة {} لسه ما اتصدرتش. نصدرها دلوقتي (3 نسخ + QR تتبع)؟",
+   "en": "The electronic waybill for trip {} has not been issued yet. Issue it now (3 copies + tracking QR)?",
+   "src": "ui"
+  },
+  "ui.9122": {
+   "ar": "الإسناد:",
+   "en": "Assignment:",
+   "src": "ui"
+  },
+  "ui.9123": {
+   "ar": "أبيض — الشاحن",
+   "en": "Blank — the shipper",
+   "src": "ui"
+  },
+  "ui.9124": {
+   "ar": "قيّم السواق",
+   "en": "Rate the driver",
+   "src": "ui"
+  },
+  "ui.9125": {
+   "ar": "كود إنجليزي قصير (اختياري — يتولد لوحده)",
+   "en": "A short English code (optional — generated automatically)",
+   "src": "ui"
+  },
+  "ui.9126": {
+   "ar": "مثال: مصنع العاشر — بوابة 2",
+   "en": "For example: 10th of Ramadan factory — gate 2",
+   "src": "ui"
+  },
+  "ui.9127": {
+   "ar": "متساويين",
+   "en": "Equal",
+   "src": "ui"
+  },
+  "ui.9128": {
+   "ar": "إدارة المدفوعات",
+   "en": "Payment management",
+   "src": "ui"
+  },
+  "ui.9129": {
+   "ar": "— كل العربيات",
+   "en": "— All vehicles",
+   "src": "ui"
+  },
+  "ui.9130": {
+   "ar": "رخصة النقل (شرط طباعة البوليصة)",
+   "en": "Transport licence (required to print the waybill)",
+   "src": "ui"
+  },
+  "ui.9131": {
+   "ar": "الحساب البنكي",
+   "en": "Bank account",
+   "src": "ui"
+  },
+  "ui.9132": {
+   "ar": "مرجع المراجعة (اسم المحامي أو رقم رأيه)",
+   "en": "Review reference (the lawyer's name or opinion number)",
+   "src": "ui"
+  },
+  "ui.9133": {
+   "ar": "متوقف من (ساعة)",
+   "en": "Stopped since (hour)",
+   "src": "ui"
+  },
+  "ui.9134": {
+   "ar": "اتكتبت الشاحنة",
+   "en": "The truck was written",
+   "src": "ui"
+  },
+  "ui.9135": {
+   "ar": "مستند البوليصة",
+   "en": "The waybill document",
+   "src": "ui"
+  },
+  "ui.9136": {
+   "ar": "تم تأكيد العرض، وبقى ملزم",
+   "en": "The quotation was confirmed and is now binding",
+   "src": "ui"
+  },
+  "ui.9137": {
+   "ar": "مبلغ",
+   "en": "Amount",
+   "src": "ui"
+  },
+  "ui.9138": {
+   "ar": "تعذر تحميل شاشة التحقق",
+   "en": "Could not load the verification screen",
+   "src": "ui"
+  },
+  "ui.9139": {
+   "ar": "مشغولة",
+   "en": "Busy",
+   "src": "ui"
+  },
+  "ui.9140": {
+   "ar": "السواق:",
+   "en": "Driver:",
+   "src": "ui"
+  },
+  "ui.9141": {
+   "ar": "حسابك تحت المراجعة — جهّز طلبك وهيتنفذ أول ما نراجع الورق",
+   "en": "Your account is under review — prepare your request and it will be executed as soon as we review the paperwork",
+   "src": "ui"
+  },
+  "ui.9142": {
+   "ar": "صور التحميل:",
+   "en": "Loading photos:",
+   "src": "ui"
+  },
+  "ui.9143": {
+   "ar": "وكيل ديزل —",
+   "en": "Diziel agent —",
+   "src": "ui"
+  },
+  "ui.9144": {
+   "ar": "مثال من الأسعار المعلنة",
+   "en": "An example from the published prices",
+   "src": "ui"
+  },
+  "ui.9145": {
+   "ar": "تسمية اختيارية — تحميل / تنزيل",
+   "en": "Optional label — loading / unloading",
+   "src": "ui"
+  },
+  "ui.9146": {
+   "ar": "كود العميل (CD-001)",
+   "en": "Customer code (CD-001)",
+   "src": "ui"
+  },
+  "ui.9147": {
+   "ar": "نص دفعة",
+   "en": "Payment text",
+   "src": "ui"
+  },
+  "ui.9148": {
+   "ar": "المخالصات",
+   "en": "Settlements",
+   "src": "ui"
+  },
+  "ui.9149": {
+   "ar": "معتمدة من التشغيل",
+   "en": "Approved by operations",
+   "src": "ui"
+  },
+  "ui.9150": {
+   "ar": "مثال: إيجار المقر · مرتبات شهر · عقد نقل شهري مع شركة النور",
+   "en": "For example: head office rent · monthly salaries · monthly transport contract with Al Nour",
+   "src": "ui"
+  },
+  "ui.9151": {
+   "ar": "مقدرناش نجيب قائمة العمليات — الاختيارات تحت ناقصة",
+   "en": "Could not load the operations list — the choices below are incomplete",
+   "src": "ui"
+  },
+  "ui.9152": {
+   "ar": "مستحقاتك للدفع",
+   "en": "Your payables",
+   "src": "ui"
+  },
+  "ui.9153": {
+   "ar": "دعوة سائق",
+   "en": "Driver invitation",
+   "src": "ui"
+  },
+  "ui.9154": {
+   "ar": "اترحّل القيد",
+   "en": "The entry was posted",
+   "src": "ui"
+  },
+  "ui.9155": {
+   "ar": "جاري تحميل خطة الخريطة…",
+   "en": "Loading the map plan…",
+   "src": "ui"
+  },
+  "ui.9156": {
+   "ar": "ميعاد الدفع:",
+   "en": "Payment date:",
+   "src": "ui"
+  },
+  "ui.9157": {
+   "ar": "اتعملت دفعة",
+   "en": "A payment was made",
+   "src": "ui"
+  },
+  "ui.9158": {
+   "ar": "المكلّف:",
+   "en": "Assignee:",
+   "src": "ui"
+  },
+  "ui.9159": {
+   "ar": "الصق رابط الدليل (http…)",
+   "en": "Paste the guide link (http…)",
+   "src": "ui"
+  },
+  "ui.9160": {
+   "ar": "تم إرسال الطلب للمالك",
+   "en": "The request was sent to the owner",
+   "src": "ui"
+  },
+  "ui.9161": {
+   "ar": "حساب الشريك يتعمل من شاشة المستخدمين بدور «شريك الشركة»، ومن هنا بتحددله كل شاشة: بدون / مشاهدة / إدارة. الأرقام الحساسة بنود منفصلة، والإدارة المالية بمنح لوحدها. كل حفظ بيجدد المنحة {} يوم من تاريخه، وبعدها الدخول يتقفل تلقائيًا لحد التجديد. زر الإيقاف يقفل الحساب وجلساته فورًا.",
+   "en": "A partner account is created from the users screen with the \"company partner\" role, and from here you set each screen for them: none / view / manage. Sensitive figures are separate items, and finance administration is granted on its own. Each save renews the grant for {} days from its date, after which sign-in closes automatically until it is renewed. The stop button closes the account and its sessions immediately.",
+   "src": "ui"
+  },
+  "ui.9162": {
+   "ar": "بيحمّل التوثيق…",
+   "en": "Loading verification…",
+   "src": "ui"
+  },
+  "ui.9163": {
+   "ar": "اسم الورشة",
+   "en": "Workshop name",
+   "src": "ui"
+  },
+  "ui.9164": {
+   "ar": "اسم القالب",
+   "en": "Template name",
+   "src": "ui"
+  },
+  "ui.9165": {
+   "ar": "تنبيهات الطوارئ (",
+   "en": "Emergency alerts (",
+   "src": "ui"
+  },
+  "ui.9166": {
+   "ar": "يحتوي",
+   "en": "Contains",
+   "src": "ui"
+  },
+  "ui.9167": {
+   "ar": "ابحث بالكود أو الاسم",
+   "en": "Search by code or name",
+   "src": "ui"
+  },
+  "ui.9168": {
+   "ar": "المراجعة",
+   "en": "Review",
+   "src": "ui"
+  },
+  "ui.9169": {
+   "ar": "مفيش اقتراح تسعير — النقلة مالهاش مسافة مسجلة.",
+   "en": "No pricing suggestion — the trip has no recorded distance.",
+   "src": "ui"
+  },
+  "ui.9170": {
+   "ar": "إدارة المشاريع",
+   "en": "Project management",
+   "src": "ui"
+  },
+  "ui.9171": {
+   "ar": "عربياتي",
+   "en": "My vehicles",
+   "src": "ui"
+  },
+  "ui.9172": {
+   "ar": "الاسم كامل",
+   "en": "Full name",
+   "src": "ui"
+  },
+  "ui.9173": {
+   "ar": "اتحفظ على",
+   "en": "Saved on",
+   "src": "ui"
+  },
+  "ui.9174": {
+   "ar": "الاسم الكامل (مثلًا: محمد الحديدي)",
+   "en": "Full name (for example: Mohamed Elhadidi)",
+   "src": "ui"
+  },
+  "ui.9175": {
+   "ar": "اختار صورة (JPEG أو PNG أو WebP). بتتصغّر تلقائيًا لـ 256 بكسل وبتتحفظ كصورة شخصية ليك بس.",
+   "en": "Choose an image (JPEG, PNG or WebP). It is scaled automatically to 256 pixels and saved as your profile picture only.",
+   "src": "ui"
+  },
+  "ui.9176": {
+   "ar": "اكتب كود أو اسم أو لوحة أو تليفون…",
+   "en": "Type a code, name, plate or phone…",
+   "src": "ui"
+  },
+  "ui.9177": {
+   "ar": "كود الرحلة (مثال OP-2026-1)",
+   "en": "Trip code (for example OP-2026-1)",
+   "src": "ui"
+  },
+  "ui.9178": {
+   "ar": "آخر 30 يوم (من {}). العدّاد بسيط ومن غير كوكيز: الزيارة بتتحسب مرة واحدة لكل جلسة.",
+   "en": "The last 30 days (from {}). The counter is simple and cookie-free: a visit counts once per session.",
+   "src": "ui"
+  },
+  "ui.9179": {
+   "ar": "التأمين: مؤمن — قيمة معلنة",
+   "en": "Insurance: insured — declared value",
+   "src": "ui"
+  },
+  "ui.9180": {
+   "ar": "بحث في أماكني…",
+   "en": "Search my places…",
+   "src": "ui"
+  },
+  "ui.9181": {
+   "ar": "اكتب الكود 6 أرقام كامل",
+   "en": "Enter the full 6-digit code",
+   "src": "ui"
+  },
+  "ui.9182": {
+   "ar": "إثبات التسليم بيترفع على رحلة جارية.",
+   "en": "The proof of delivery is uploaded against a live trip.",
+   "src": "ui"
+  },
+  "ui.9183": {
+   "ar": "الملاك تحت وكالتك",
+   "en": "Owners under your agency",
+   "src": "ui"
+  },
+  "ui.9184": {
+   "ar": "سبب إلغاء القيد:",
+   "en": "Reason for cancelling the entry:",
+   "src": "ui"
+  },
+  "ui.9185": {
+   "ar": "دليل خطواتك — {}",
+   "en": "Your step guide — {}",
+   "src": "ui"
+  },
+  "ui.9186": {
+   "ar": "بوابة السواق قبل بدء النقلة",
+   "en": "The driver gate before the trip starts",
+   "src": "ui"
+  },
+  "ui.9187": {
+   "ar": "ناقص موافقة العميل",
+   "en": "Missing the customer's approval",
+   "src": "ui"
+  },
+  "ui.9188": {
+   "ar": "قسط",
+   "en": "Instalment",
+   "src": "ui"
+  },
+  "ui.9189": {
+   "ar": "مثلاً: نسي يسجّل حضور / نسي يسجّل انصراف",
+   "en": "For example: forgot to clock in / forgot to clock out",
+   "src": "ui"
+  },
+  "ui.9190": {
+   "ar": "تدوير مفتاح النسخة الليلية؟ النسخ الجديدة هتتشفر بمفتاح جديد. النسخ القديمة هتفضل محتاجة الخاص القديم اللي عندك للاسترجاع — متمسحوش.",
+   "en": "Rotate the nightly backup key? New backups will be encrypted with a new key. Old backups will still need the old private key you hold in order to restore — do not delete it.",
+   "src": "ui"
+  },
+  "ui.9191": {
+   "ar": "آخر نسخة اتعملت",
+   "en": "Last backup made",
+   "src": "ui"
+  },
+  "ui.9192": {
+   "ar": "كل المصادر",
+   "en": "All sources",
+   "src": "ui"
+  },
+  "ui.9193": {
+   "ar": "المالك وافق",
+   "en": "The owner approved",
+   "src": "ui"
+  },
+  "ui.9194": {
+   "ar": "عرض سعر نقل من {} ({})",
+   "en": "A transport quotation from {} ({})",
+   "src": "ui"
+  },
+  "ui.9195": {
+   "ar": "تأكيد الضريبة على إضافات الرحلة",
+   "en": "Confirming tax on the trip add-ons",
+   "src": "ui"
+  },
+  "ui.9196": {
+   "ar": "سجّل الوقت",
+   "en": "Record the time",
+   "src": "ui"
+  },
+  "ui.9197": {
+   "ar": "طلبات تغيير الوكيل ({})",
+   "en": "Agent change requests ({})",
+   "src": "ui"
+  },
+  "ui.9198": {
+   "ar": "بيانات تجريبية مستبعدة ({})",
+   "en": "Demo data excluded ({})",
+   "src": "ui"
+  },
+  "ui.9199": {
+   "ar": "إجمالي العرض {} + مصروفات على العميل {} = {} جنيه",
+   "en": "Quotation total {} + expenses charged to the customer {} = {} EGP",
+   "src": "ui"
+  },
+  "ui.9200": {
+   "ar": "ارفع إثبات التسليم (POD) من تاب المستندات",
+   "en": "Upload the proof of delivery (POD) from the documents tab",
+   "src": "ui"
+  },
+  "ui.9201": {
+   "ar": "التحليل بيقرأ عروض أسعار العملاء وعروض الموردين والرحلات المنفذة. نسبة الربح = الربح ÷ سعر العميل (ونسبة التكلفة محفوظة للحسابات)، والمستهدف {}% (عمولة ديزل من الإعدادات).",
+   "en": "The analysis reads customer quotations, supplier quotes and executed trips. Profit rate = profit ÷ customer price (the cost rate is kept for accounts), and the target is {}% (the Diziel commission from the settings).",
+   "src": "ui"
+  },
+  "ui.9202": {
+   "ar": "مثال: خطة متحفظة — تحصيل 70%",
+   "en": "For example: a conservative plan — 70% collection",
+   "src": "ui"
+  },
+  "ui.9203": {
+   "ar": "شهر)",
+   "en": "months)",
+   "src": "ui"
+  },
+  "ui.9204": {
+   "ar": "مفيش مستندات على المكان ده لسه — التصاريح والتفويض ومتطلبات السلامة تتسجل هنا.",
+   "en": "No documents on this place yet — permits, authorisation and safety requirements are recorded here.",
+   "src": "ui"
+  },
+  "ui.9205": {
+   "ar": "01xxxxxxxxx أو كود الوكيل AG-001",
+   "en": "01xxxxxxxxx or the agent code AG-001",
+   "src": "ui"
+  },
+  "ui.9206": {
+   "ar": "بيبعت موقع الآن",
+   "en": "Sending location now",
+   "src": "ui"
+  },
+  "ui.9207": {
+   "ar": "بوالص الشحن",
+   "en": "Waybills",
+   "src": "ui"
+  },
+  "ui.9208": {
+   "ar": "تمت الموافقة — الرحلة راحت للسواق",
+   "en": "Approved — the trip went to the driver",
+   "src": "ui"
+  },
+  "ui.9209": {
+   "ar": "{} محتاج قرارك",
+   "en": "{} needs your decision",
+   "src": "ui"
+  },
+  "ui.9210": {
+   "ar": "الإيميل * (كود التأكيد بيتبعت عليه)",
+   "en": "Email * (the confirmation code is sent to it)",
+   "src": "ui"
+  },
+  "ui.9211": {
+   "ar": "رقم الرخصة (اختياري)",
+   "en": "Licence number (optional)",
+   "src": "ui"
+  },
+  "ui.9212": {
+   "ar": "باستخدامك لمنصة ديزل للنقل البري والشحن الثقيل، فإنك توافق على الضوابط القانونية والتشغيلية التالية:",
+   "en": "By using the Diziel land transport and heavy freight platform, you agree to the following legal and operational terms:",
+   "src": "ui"
+  },
+  "ui.9213": {
+   "ar": "سياسة الخصوصية وحماية البيانات",
+   "en": "Privacy and data protection policy",
+   "src": "ui"
+  },
+  "ui.9214": {
+   "ar": "اتحفظ على القسط",
+   "en": "Save to the instalment",
+   "src": "ui"
+  },
+  "ui.9215": {
+   "ar": "أطلب تعديل",
+   "en": "Request a change",
+   "src": "ui"
+  },
+  "ui.9216": {
+   "ar": "العقد اتعتمد",
+   "en": "The contract was approved",
+   "src": "ui"
+  },
+  "ui.9217": {
+   "ar": "اكتب الست أرقام كلها",
+   "en": "Enter all six digits",
+   "src": "ui"
+  },
+  "ui.9218": {
+   "ar": "مشاركة موقعك شغالة — اضغط للتفاصيل",
+   "en": "Your location sharing is on — tap for details",
+   "src": "ui"
+  },
+  "ui.9219": {
+   "ar": "للتأكيد اكتب كلمة «",
+   "en": "To confirm, type the word \"",
+   "src": "ui"
+  },
+  "ui.9220": {
+   "ar": "اختار الشاحنة، وحد الحمولة القانوني هيظهر هنا من تكوين محاورها.",
+   "en": "Choose the truck and its legal payload limit appears here from its axle configuration.",
+   "src": "ui"
+  },
+  "ui.9221": {
+   "ar": "إخفاء التنبيه",
+   "en": "Hide the alert",
+   "src": "ui"
+  },
+  "ui.9222": {
+   "ar": "مشاكل الرحلات",
+   "en": "Trip problems",
+   "src": "ui"
+  },
+  "ui.9223": {
+   "ar": "عدد الساعات",
+   "en": "Number of hours",
+   "src": "ui"
+  },
+  "ui.9224": {
+   "ar": "{} ك.ب",
+   "en": "{} KB",
+   "src": "ui"
+  },
+  "ui.9225": {
+   "ar": "مفتاح التقارير المالية (بيئة التيست)",
+   "en": "The financial reports key (test environment)",
+   "src": "ui"
+  },
+  "ui.9226": {
+   "ar": "مفتاح طوارئ: دخول الموظفين من غير كود الإيميل",
+   "en": "Emergency key: staff sign-in without the email code",
+   "src": "ui"
+  },
+  "ui.9227": {
+   "ar": "الطلب منشور والعميل بيختار من تطبيقه. تقبل العرض بالنيابة عنه؟",
+   "en": "The request is published and the customer is choosing from their app. Accept the offer on their behalf?",
+   "src": "ui"
+  },
+  "ui.9228": {
+   "ar": "الشاحن (المرسِل)",
+   "en": "Shipper (sender)",
+   "src": "ui"
+  },
+  "ui.9229": {
+   "ar": "سبب النسخة الجديدة — بيتسجل في سجل إصدارات البوليصة",
+   "en": "Reason for the new version — recorded in the waybill version log",
+   "src": "ui"
+  },
+  "ui.9230": {
+   "ar": "لسه مفيش تقييمات على الرحلات.",
+   "en": "No ratings on trips yet.",
+   "src": "ui"
+  },
+  "ui.9231": {
+   "ar": "سبب رفض سداد الضريبة {}:",
+   "en": "Reason for rejecting the tax payment {}:",
+   "src": "ui"
+  },
+  "ui.9232": {
+   "ar": "— مفيش —",
+   "en": "— None —",
+   "src": "ui"
+  },
+  "ui.9233": {
+   "ar": "المركبات المطابقة",
+   "en": "Matching vehicles",
+   "src": "ui"
+  },
+  "ui.9234": {
+   "ar": "ناقص ترجمة (",
+   "en": "Missing translation (",
+   "src": "ui"
+  },
+  "ui.9235": {
+   "ar": "حفظتها، كمّل",
+   "en": "Saved, continue",
    "src": "ui"
   }
  }
