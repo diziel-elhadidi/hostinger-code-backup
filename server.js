@@ -2189,6 +2189,15 @@ async function apiInner(req, res, url) {
   }
   if (p[0] === 'metrics' && method === 'GET') { return send(res, 200, require('./metrics').range(url.searchParams.get('from'), url.searchParams.get('to'))); }   // معايير القياس: زمن التغطية · الكيلومتر الفاضي · تكلفة الطن-كيلومتر
   if (['pod-exceptions','pod-audit'].includes(p[0]) || (p[0] === 'operations' && (p[2] === 'pod-code' || p[2] === 'pod-alt'))) { const _pu = getUser(req); if (!_pu) throw forbid('سجّل الدخول'); if (await POD.serve(p, method, _pu, req, res, { send, forbid, bad, nf, readBody, M, K })) return true; }   // سياسة إثبات التسليم (podpolicy.js)
+  if (p[0] === 'roster') {   // الأدوار المجدولة (بند ٢٦٥): مُوزّع واحد على نبض التطبيق — قراءة للمسجّلين، والتشغيل اليدوي للمدير والتنفيذي
+    const R = require('./ops/roster');
+    if (method === 'GET') { if (!u) throw forbid('سجّل الدخول'); return send(res, 200, R.state()); }
+    const DDOC_R = require('./devdocs');
+    if (!DDOC_R.isMgr(u)) throw forbid('تشغيل الأدوار يدويًا للمدير والتنفيذي');
+    if (method === 'POST' && p[1] === 'run') { const b = await readBody(req); const out = await R.tick('manual', { force: String(b.code || '') }); D.audit(u.username, 'roster_manual_run', 'ops_roles', String(b.code || ''), { ran: out.length }); return send(res, 200, { ran: out }); }
+    if (method === 'POST' && p[1] === 'enable') { const b = await readBody(req); const r = R.enable(String(b.code || ''), !!b.on, b.reason); if (!r) throw nf(); D.audit(u.username, 'roster_enable', 'ops_roles', r.code, { on: !!b.on }); return send(res, 200, r); }
+    throw nf();
+  }
   if (p[0] === 'devplan') {   // خطة تطوير النظام: القراءة للمدير والتنفيذي ومسؤولي الأقسام، والتعديل للمدير والتنفيذي
     const DDOC = require('./devdocs'), PL = require('./devplan'); const mgr = DDOC.isMgr(u);
     // 2026-12-09 (طلب المالك): فحص بند واحد — هل البند تابع لخطة قسم المستخدم؟ (دالة مرفوعة لتُستخدم قبل تعريف allowedPlan)
@@ -3643,6 +3652,7 @@ if (require.main === module) {
   require('./procsafe').install({ dir: D.DATA_DIR });   // 2026-12-18: أي انقطاع يتسجل في api-errors.log قبل الخروج
   const pw = D.ensureAdmin(); require('./hr').backfill();   // لكل مستخدم موظف
   if (pw) { const pf = path.join(D.DATA_DIR, 'admin-initial-password.txt'); try { fs.writeFileSync(pf, 'admin\n' + pw + '\n', { mode: 0o600 }); console.log(`\n=== تم إنشاء مستخدم admin ===\nكلمة المرور لن تُطبع في اللوج. حُفظت في: ${pf} — اقرأها وامسح الملف.\n`); } catch (e) { console.log('\n=== تم إنشاء مستخدم admin ===\nمقدرناش نكتب ملف كلمة المرور. عيّن كلمة مرور من لينك تعيين.\n'); } }
+  try { const _R = require('./ops/roster'); _R.registerQaTester(PORT); require('./ops/roster_roles').registerAll(_R); _R.start(); } catch (e) { console.error('roster:', e && e.message); }   // بند ٢٦٥: مُوزّع واحد لكل الأدوار المجدولة
   server.listen(PORT, () => console.log(`Server on :${PORT}  data=${D.DATA_DIR}`));
   // p54b: تسخين الكاش: أول فتح للوحة بعد أي كتابة كان يحسب كل شيء من الصفر. نحسبها في الخلفية عند التشغيل وبعد أي تغيير، فأول طلب يجدها جاهزة
   { let warmV = 0; const warm = () => { try { const v = D.getVersion(); if (v !== warmV) { K.computeAll(); warmV = v; } } catch (e) { /* التسخين اختياري */ } }; setTimeout(zprewarm, 200); setTimeout(warm, 1500).unref(); let lastV = -1, still = 0; setInterval(() => { try { const v = D.getVersion(); if (v !== lastV) { lastV = v; still = 0; return; } if (++still === 1 && v !== warmV) warm(); } catch {} }, 3000).unref(); }   // التسخين بعد ما التشغيل يهدى، ومش كل 5 ثواني أثناء الكتابة

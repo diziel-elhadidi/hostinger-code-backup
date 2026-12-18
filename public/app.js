@@ -3457,6 +3457,20 @@ async function docFiles(doc, canEdit) {   // ملفات المستند: عرض �
     if (d.can_edit) { const inp = h('input', { type: 'file', accept: '.pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.txt,.csv' }); box.append(h('div', { class: 'bar' }, inp, h('button', { class: 'btn', onclick: async () => { const f = inp.files[0]; if (!f) return toast('اختار ملف'); if (f.size > 8 * 1024 * 1024) return toast('الملف أكبر من 8 ميجا'); try { const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('تعذرت قراءة الملف')); r.readAsDataURL(f); }); await api(`devdocs/${doc.id}/files`, { method: 'POST', body: { name: f.name, data } }); toast('تم رفع الملف'); draw(); } catch (e) { toast(tr(e.message)); } } }, 'رفع'), h('span', { class: 'muted' }, 'PDF، صور، Word، Excel، نص (لحد 8 ميجا)'))); } };
   await draw(); openModal(`ملفات: ${doc.title}`, box);
 }
+async function rosterModal() {   // الأدوار المجدولة (بند ٢٦٥): مين شغال، امتى، ونتيجة آخر تشغيل — وسجل كل تشغيل
+  const box = h('div', {});
+  const draw = async () => { box.textContent = ''; let d; try { d = await api('roster'); } catch (x) { box.append(h('div', { class: 'err' }, tr(x.message))); return; }
+    const fmt = (t) => t ? String(t).slice(0, 16).replace('T', ' ') : '—';
+    box.append(h('p', { class: 'muted' }, `المُوزّع بيشغّل ${d.roles.length} دور على نبض التطبيق (مفيش cron على الاستضافة). آخر تحديث: ${fmt(d.now)}`));
+    if (d.paused && d.paused.length) box.append(h('div', { class: 'err' }, 'أدوار متوقفة: ' + d.paused.map((p) => p.name + ' — ' + (p.reason || '')).join(' · ')));
+    box.append(h('div', {}, d.roles.map((r) => h('div', { class: 'panel', style: 'margin:8px 0' },
+      h('h4', { style: 'margin:0 0 4px' }, r.name, h('span', { class: 'badge', style: 'margin-inline-start:8px' }, r.cadence === 'interval' ? 'كل ' + r.interval_min + ' دقيقة' : (r.at_time || ''))),
+      h('div', { class: 'muted' }, `آخر تشغيل: ${fmt(r.last_run_at)} · ${r.last_status || 'لسه ماشتغلش'} · ${r.last_ms || 0} مللي · الجاي: ${fmt(r.next)}`),
+      h('div', { style: 'margin:4px 0' }, r.last_summary || ''),
+      h('div', {}, (r.runs || []).slice(0, 3).map((x) => h('div', { class: 'muted', style: 'font-size:12px' }, `${fmt(x.started_at)} · ${x.status === 'ok' ? 'نجح' : 'فشل'} · ${x.ms || 0} مللي · ${String(x.summary || '').slice(0, 110)}`)))))));
+  };
+  await draw(); openModal('الأدوار المجدولة', box);
+}
 async function devDefects() {   // سجل الأعطال: تسجيل عطل، الشاشة المتأثرة، الربط ببند الخطة، تتبع الحل
   const box = h('div', {}); const draw = async () => { box.textContent = ''; let d; try { d = await api('devplan/defects'); } catch (x) { box.append(h('div', { class: 'err' }, tr(x.message))); return; }
     const open = d.rows.filter(r => !/^تم الحل ورُفع|^مغلق/.test(r.status)).length;
@@ -4037,7 +4051,7 @@ async function pageDevPlan(main, base) {   // الخطط: خطة تطوير ال
       h('p', { class: 'muted', style: 'font-size:.8em;margin:6px 0 0' }, '«متوسط نسب البنود» = متوسط نسبة كل بند كما هي مسجّلة في النظام، فالبند الجاري بياخد نسبة جزئية — عشان كده بيختلف عن «نسبة الإنجاز».'));
   };
   main.append(roomUI(), weightsUI(), h('div', { class: 'bar' }, h('h2', {}, 'الخطط'), canEditPlan ? h('button', { class: 'btn', onclick: () => edit(null) }, 'بند جديد') : null), filterBar(),
-    h('div', { class: 'bar' }, base.mgr ? h('button', { class: 'btn ghost sm', onclick: () => { ui.role = ''; route(); } }, 'كل القوائم') : null, base.depts.map(k => h('button', { class: 'btn ghost sm', onclick: () => { ui.role = k; route(); } }, base.roles[k])), h('button', { class: 'btn sm on' }, 'الخطط'), h('button', { class: 'btn ghost sm', onclick: () => devDefects() }, 'سجل الأعطال')),
+    h('div', { class: 'bar' }, base.mgr ? h('button', { class: 'btn ghost sm', onclick: () => { ui.role = ''; route(); } }, 'كل القوائم') : null, base.depts.map(k => h('button', { class: 'btn ghost sm', onclick: () => { ui.role = k; route(); } }, base.roles[k])), h('button', { class: 'btn sm on' }, 'الخطط'), h('button', { class: 'btn ghost sm', onclick: () => devDefects() }, 'سجل الأعطال'), h('button', { class: 'btn ghost sm', onclick: () => rosterModal() }, 'الأدوار المجدولة')),
   h('div', {}, [...DEPTS.map(([k, lbl]) => deptBlock(k, lbl)), (plans.some(p => !DEPTS.some(([k]) => k === (p.dept || ''))) ? h('div', { class: 'card', style: 'padding:8px 10px;margin:6px 0' }, h('div', { style: 'font-weight:700;margin-bottom:4px' }, 'خطط تانية (النظام)'), h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, plans.filter(p => !DEPTS.some(([k]) => k === (p.dept || ''))).map(planChip))) : null)]),
     h('div', { class: 'card', style: 'padding:10px;margin:8px 0' }, h('h3', { style: 'margin:0 0 6px' }, cur.name), planBadge(), cur.note ? h('div', { class: 'muted' }, cur.note) : null, h('div', { class: 'bar' }, h('b', {}, 'نسبة إنجاز الخطة: '), pctBar(cur.pct)),
       h('div', {}, `البنود (${cur.n}): ${stTxt(cur.status_counts)}`), cur.dept ? h('div', {}, `مستندات القسم (${cur.docs.n}): ${stTxt(cur.docs.status_counts)} • نسبة المستندات ${cur.docs.pct}% `, h('a', { href: '#', onclick: (e) => { e.preventDefault(); ui.role = cur.dept; route(); } }, 'فتح قائمة المستندات')) : null,
