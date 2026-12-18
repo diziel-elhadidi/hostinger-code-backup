@@ -616,6 +616,12 @@ function prepare(e, input, u, existing, opts = {}) {
         if (_g.override) D.audit(u.username, 'price_below_floor', 'offers', existing.code, { price: +out.price, floor: _g.floor, code: _g.code, reason: String(reason || '').trim().slice(0, 300) });
       }
     }
+    // بند ٤٩٢ (قرار Main ١٨ ديسمبر ٢٠٢٦): البوابة على الإنشاء كمان — أول سعر على عرض جديد مسار فلوس، وكان بيمر من غير أي فحص قاع
+    if (!existing && nz(out.price)) {
+      const _gc = require("./salesquotes").manualPriceGuard({ client: full.client, calc: full.calc, unit: full.unit, currency: full.currency, lines: [{ to: full.to_place, from: full.from_place, price: +out.price, currency: full.currency, truck: full.truck_type || null }] }, +out.price, u, reason);
+      if (!_gc.ok) throw (_gc.code === "REASON_REQUIRED" ? bad(_gc.message) : forbid(_gc.message));
+      if (_gc.override) D.audit(u.username, "price_below_floor", "offers", String(out.code || ""), { price: +out.price, floor: _gc.floor, code: _gc.code, reason: String(reason || "").trim().slice(0, 300), on: "create" });
+    }
     if ((priceChanged && nz(full.price)) || (agreedNow && nz(full.price))) { const entry = { price: +full.price, side: 'عرض ديزل', channel, reason: reason || (agreedNow ? 'السعر النهائي المتفق عليه' : (existing ? '' : 'السعر الأول')), final: agreedNow ? 1 : 0 }; const prevAfter = after; after = (code) => { if (prevAfter) prevAfter(code); logPrice(code, entry, u); }; }
   }
   if (e === 'operations') {
