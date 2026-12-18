@@ -3518,7 +3518,72 @@ function dzGateOpen(){ try { const s=require('fs').readFileSync(require('path').
 
 // EX-133 (2026-12-12): شاشات الستاف ليست عامة. بوابة العرض المفتوحة تجعل التوكن فارغًا فكانت تُسلّم للكل.
 function staffGateOk(req){ try { const GT = dzGateOpen() ? '' : process.env.DZOPS_TOKEN; const ck = String(req.headers.cookie || ''); if (GT && ck.split(';').map(x => x.trim()).indexOf('dzops=' + GT) >= 0) return true; const u = sessUser(parseCookies(ck).sid); if (u && require('./otp').staffRole(u.role)) return true; } catch (e) {} return false; }
+// ===== بوابة التيست داخل التطبيق (قرار main 2026-12-18) =====
+// الفلاج: ~/.dz-security/staging-open (JSON: until/ips/by/note، صلاحية 600).
+// fail closed: ملف مش موجود · JSON بايظ · until عدّى · ips فاضية · IP مش في القايمة = مقفول.
+// كاش ٢٥٠ مللي مربوط بـmtime+size، فأي كتابة جديدة تلغي الكاش فورًا.
+const STAGING_FLAG = path.join(require('os').homedir(), '.dz-security', 'staging-open');
+let _sgCache = { key: '', at: 0, val: null };
+let _sgExpiredHour = -1;
+function _sgIp(req) {
+  try {
+    const ra = String((req.socket && req.socket.remoteAddress) || '');
+    if (/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|f[cd])/.test(ra)) {
+      const xf = String(req.headers['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean).pop();
+      if (xf && xf.length <= 45) return xf;
+    }
+    return ra.replace(/^::ffff:/, '');
+  } catch (e) { return ''; }
+}
+function stagingGate(req) {
+  try {
+    let st = null;
+    try { st = fs.statSync(STAGING_FLAG); } catch (e) { return { ok: false, why: 'absent' }; }
+    const key = String(st.mtimeMs) + ':' + String(st.size);
+    const now = Date.now();
+    if (_sgCache.key !== key || (now - _sgCache.at) > 250) {
+      let val = { ok: false, why: 'bad' };
+      try {
+        if ((st.mode & 0o777) !== 0o600) { val = { ok: false, why: 'badmode' }; }
+        else {
+          const j = JSON.parse(fs.readFileSync(STAGING_FLAG, 'utf8'));
+          const t = Date.parse(String((j && j.until) || ''));
+          const ips = Array.isArray(j && j.ips) ? j.ips.map(String) : [];
+          if (!t || !isFinite(t)) val = { ok: false, why: 'bad' };
+          else if (Date.now() >= t) val = { ok: false, why: 'expired', until: j.until };
+          else if (!ips.length) val = { ok: false, why: 'noips' };
+          else val = { ok: true, until: j.until, ips: ips, by: String((j && j.by) || ''), note: String((j && j.note) || '') };
+        }
+      } catch (e) { val = { ok: false, why: 'bad' }; }
+      _sgCache = { key: key, at: now, val: val };
+      try {
+        if (!val.ok && val.why === 'bad') { D.audit('staging', 'staging_flag_bad', 'staging_window', 'flag', {}); }
+        else if (!val.ok && val.why === 'expired') {
+          const hr = Math.floor(Date.now() / 3600000);
+          if (_sgExpiredHour !== hr) { _sgExpiredHour = hr; D.audit('staging', 'staging_flag_expired', 'staging_window', 'flag', { until: val.until }); }
+        }
+      } catch (e) {}
+    }
+    const v = _sgCache.val;
+    if (!v || !v.ok) return v || { ok: false, why: 'absent' };
+    const ip = _sgIp(req);
+    if (!ip || v.ips.indexOf(ip) < 0) return { ok: false, why: 'ip' };
+    return v;
+  } catch (e) { return { ok: false, why: 'err' }; }
+}
 async function handle(req, res) {
+  // البوابة أول حاجة: /api/health دايمًا مسموح (منعًا لقفل طريقنا على نفسنا)،
+  // وبعدها الفلاج، وبعدها جلسة موظف صالحة. أي حالة مش متأكد منها = مقفول.
+  { const _g = stagingGate(req);
+    const _p0g = String(req.url || '/').split('?')[0];
+    if (_g.ok) { try { res.setHeader('x-dz-gate', 'open'); } catch (e) {} }
+    else if (_p0g !== '/api/health') {
+      let _su = null; try { _su = sessUser(parseCookies(req.headers.cookie).sid); } catch (e) {}
+      if (!_su) {
+        res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+        return res.end(JSON.stringify({ error: 'البيئة دي مقفولة.' }));
+      }
+    } }
   try { if (TILEDARK && TILEDARK.tryServe(req, res)) return; } catch (e) { console.error('tiledark:', e && e.message); }   // 2026-12-12 (test): /tiles/dark/z/x/y.png
   { const _pu0 = String(req.url || '/').split('?')[0];   // 2026-12-11: /supplier/ و/driver/ كانا 404 — والكود نفسه يرسل الناس إليهما (quotes.js:64، guide.js:27-40). والتحويل قبل بوابة النسخة التجريبية ليظهر من الخارج؛ والوجهة نفسها ما زالت محمية بالبوابة
     // 2026-12-15 (main): /driver/ كان يذهب إلى /app/partner/ الذي 404 — صار يذهب إلى صفحة التحميل
