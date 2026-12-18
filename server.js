@@ -1879,6 +1879,7 @@ async function apiInner(req, res, url) {
   if (await require('./landing-rfq').staffRoute(ctx)) return;   // صندوق الزوار والخيط والرد (جلسة ستاف، صلاحية العملاء المحتملين)
   if (await require('./clientroom').route(ctx)) return;   // شاشة العميل: نقلاته وبوليصة كل نقلة ومدفوعاته ومستنداته (بند محمد 2026-12-08)
   if (await require('./incomplete').route(ctx)) return;   // قايمة «مكملوش»: بدأ ومكملش خلال 48 ساعة (بند محمد 81305235)   // اقتراحات أسماء المستقطبين (بند محمد)   // تقرير المستقطبين (بند محمد 2026-12-08)
+  if (await require('./collectrem').route({ req, res, p, method, u, send, readBody, bad, forbid })) return;   // بند ٢٨٣: تذكيرات التحصيل
   if (await require('./publishtable').route({ res, p, method, u, send, forbid })) return;   // بند ٢٧٩: جدول النشر بعد موافقة المالك
   if (await require('./checks').route({ res, p, method, u, send, forbid })) return;   // بند ٢٥٩: سجل الفحوصات الآلية (الفحص بيسجل هنا مش في إشعارات المستخدم)
   if (await require('./alertfollow').route({ req, res, url, p, method, u, send, readBody, bad, forbid })) return;   // بند ٢٥٩: متابعة التنبيهات
