@@ -19,7 +19,8 @@ const CLOSED_STAGES = ['تم الفوز','مفقودة'];
 const FIXED = {
   roles: Object.values(ROLES),
   party_types: Object.keys(PARTY_TYPES),
-  supplier_classes: ['عام','فرد'],   // تقسيم الموردين (م٢): NULL = غير مصنّف
+  supplier_classes: ['عام','فرد','خدمة'],   // تقسيم الموردين (م٢): NULL = غير مصنّف — بند ٦٤٩ (٢٠٢٦-١٢-١٨): «خدمة» = مزود خدمة (قطع غيار/سولار/زيوت.. مش ناقل)
+  provider_specialties: ['قطع غيار','سولار','زيوت','كروت','كاوتش','تأمين'],   // بند ٦٤٩: تخصص مزود الخدمة — ظاهر لما supplier_class = «خدمة»
   party_status: ['نشط','غير نشط'],
   truck_status: ['متاحة','في عملية','في صيانة','خارج الخدمة'],
   driver_status: ['نشط','إجازة','موقوف','غير نشط'],
@@ -259,10 +260,11 @@ const entities = {
   parties: { title:'الأطراف (عملاء / موردين / بروكر / ملاك)', approvable:true, read:[...ALL,'reviewer'], create:['admin','executive','data','sales'], update:['admin','executive','data','sales','fin_mgr'], editDefault:['admin','executive','data','sales','fin_mgr'], del:[], defaultSort:'code',
     fields:[
       F('code','الكود','text',{auto:true,w:90}), F('name','الاسم','text',{req:true,w:200}), F('name_ar','الاسم (عربي)','text',{w:180}), F('name_en','الاسم (إنجليزي)','text',{w:180}), F('type','النوع','select',{opts:'party_types',req:true,imm:true,filter:'select'}), F('trusted','عميل موثوق (آجل / قسط)','select',{opts:['نعم','لا'],hint:'لما تبقى «نعم» العميل يقدر يطلب آجل أو قسط. القرار للستاف بس، ومش بيظهر للعميل في أي شاشة.'}),
-      F('supplier_class','تصنيف المورد','select',{opts:'supplier_classes',filter:'select',dep:{k:'type',v:['مورد']},hint:'«عام» = شركة نقل مرخّصة (سجل تجاري + رخصة نقل بري). «فرد» = مالك عربية بصفته الشخصية (رقم قومي). إجباري عند إنشاء مورد جديد.'}),
+      F('supplier_class','تصنيف المورد','select',{opts:'supplier_classes',filter:'select',dep:{k:'type',v:['مورد']},hint:'«عام» = شركة نقل مرخّصة (سجل تجاري + رخصة نقل بري). «فرد» = مالك عربية بصفته الشخصية (رقم قومي). «خدمة» = مزود خدمة (قطع غيار/سولار/زيوت..) مش ناقل. إجباري عند إنشاء مورد جديد.'}),
       F('transport_license','رخصة النقل البري','text',{group:'more',dep:{k:'supplier_class',v:['عام']}}),
       F('transport_license_exp','انتهاء رخصة النقل البري','date',{group:'more',dep:{k:'supplier_class',v:['عام']},hint:'بند ٢: بمجرد تجاوز التاريخ لا يُسند هذا الناقل لأي نقلة (لا مهلة سماح). وإشعارات ٣٠/١٥/٧/يوم قبل التاريخ.'}),
-      F('commercial_reg','السجل التجاري','text',{group:'more',dep:{k:'supplier_class',v:['عام']}}),
+      F('commercial_reg','السجل التجاري','text',{group:'more',dep:{k:'supplier_class',v:['عام','خدمة']}}),
+      F('provider_specialty','تخصص مزود الخدمة','select',{opts:'provider_specialties',filter:'select',group:'more',dep:{k:'supplier_class',v:['خدمة']},hint:'بند ٦٤٩: نوع الخدمة اللي بيقدّمها مزود الخدمة (قطع غيار/سولار/زيوت/كروت/كاوتش/تأمين). إجباري لما تصنيف المورد «خدمة».'}),
       F('det_profile_c','بروفايل عطلة خاص بالعميل','text',{noform:true,nosheet:true}),
       F('phone','التليفون','text'), F('phone2','تليفون آخر','text',{group:'more'}), F('address','العنوان / المنطقة','text',{group:'more'}), F('national_id','الرقم القومي / السجل التجاري','text',{group:'more'}), F('tax_no','رقم التسجيل الضريبي','text',{group:'more'}), F('contact','الشخص المسؤول','text',{group:'more'}), F('acquired_by','مين جابه (المستقطب)','text',{group:'more'}), F('acquired_source','مصدر التسجيل','select',{group:'more',opts:['مباشر','كود حملة','ترشيح','تليفون','معرض'],def:'مباشر',filter:'select'}), F('acquired_at','تاريخ الاستقطاب','date',{group:'more',def:'today'}), F('acquired_by_user','سجّله (حساب)','text',{group:'more',noform:true,hidden:true}),
       F('reg_date','تاريخ التسجيل','date',{group:'more'}), F('status','الحالة','select',{opts:'party_status',def:'نشط'}),
