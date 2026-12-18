@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 6187,
+   "ui": 6474,
    "enum": 1
   },
   "counts": {
-   "total": 8372,
+   "total": 8659,
    "error": 2092,
-   "ui": 6186,
+   "ui": 6473,
    "enum": 94
   }
  },
@@ -42062,6 +42062,1441 @@
    "ar": "يوجد طلب مفتوح على هذه الرخصة بالفعل",
    "en": "An open request already exists on this licence",
    "src": "error"
+  },
+  "ui.6187": {
+   "ar": "١",
+   "en": "1",
+   "src": "ui"
+  },
+  "ui.6188": {
+   "ar": "٢",
+   "en": "2",
+   "src": "ui"
+  },
+  "ui.6189": {
+   "ar": "٣",
+   "en": "3",
+   "src": "ui"
+  },
+  "ui.6190": {
+   "ar": "٤",
+   "en": "4",
+   "src": "ui"
+  },
+  "ui.6191": {
+   "ar": "٥",
+   "en": "5",
+   "src": "ui"
+  },
+  "ui.6192": {
+   "ar": "٦",
+   "en": "6",
+   "src": "ui"
+  },
+  "ui.6193": {
+   "ar": "٧",
+   "en": "7",
+   "src": "ui"
+  },
+  "ui.6194": {
+   "ar": "٨",
+   "en": "8",
+   "src": "ui"
+  },
+  "ui.6195": {
+   "ar": "٩",
+   "en": "9",
+   "src": "ui"
+  },
+  "ui.6196": {
+   "ar": "م",
+   "en": "m",
+   "src": "ui"
+  },
+  "ui.6197": {
+   "ar": "١أ",
+   "en": "1a",
+   "src": "ui"
+  },
+  "ui.6198": {
+   "ar": "١٠",
+   "en": "10",
+   "src": "ui"
+  },
+  "ui.6199": {
+   "ar": "١١",
+   "en": "11",
+   "src": "ui"
+  },
+  "ui.6200": {
+   "ar": "١٢",
+   "en": "12",
+   "src": "ui"
+  },
+  "ui.6201": {
+   "ar": "١٣",
+   "en": "13",
+   "src": "ui"
+  },
+  "ui.6202": {
+   "ar": "١٤",
+   "en": "14",
+   "src": "ui"
+  },
+  "ui.6203": {
+   "ar": "تم إرسال البلاغ",
+   "en": "Report sent",
+   "src": "ui"
+  },
+  "ui.6204": {
+   "ar": "تحية طيبة وبعد،",
+   "en": "Dear Sir or Madam,",
+   "src": "ui"
+  },
+  "ui.6205": {
+   "ar": "أمان في كل رحلة",
+   "en": "Safety on every trip",
+   "src": "ui"
+  },
+  "ui.6206": {
+   "ar": "نحو مستقبل أكبر",
+   "en": "Towards a bigger future",
+   "src": "ui"
+  },
+  "ui.6207": {
+   "ar": "الشروط والأحكام",
+   "en": "Terms and conditions",
+   "src": "ui"
+  },
+  "ui.6208": {
+   "ar": "في الرحلة دي بس",
+   "en": "On this trip only",
+   "src": "ui"
+  },
+  "ui.6209": {
+   "ar": "ابعت كود التأكيد",
+   "en": "Send the confirmation code",
+   "src": "ui"
+  },
+  "ui.6210": {
+   "ar": "ديزل — تتبع شحنة",
+   "en": "Diesel — Track a shipment",
+   "src": "ui"
+  },
+  "ui.6211": {
+   "ar": "غرفة تحكم المالك",
+   "en": "Owner control room",
+   "src": "ui"
+  },
+  "ui.6212": {
+   "ar": "الشاحنة والبضاعة",
+   "en": "The truck and the goods",
+   "src": "ui"
+  },
+  "ui.6213": {
+   "ar": "ديزل — شغل الشخص",
+   "en": "Diesel — A person's work",
+   "src": "ui"
+  },
+  "ui.6214": {
+   "ar": "نطاق هذه السياسة",
+   "en": "Scope of this policy",
+   "src": "ui"
+  },
+  "ui.6215": {
+   "ar": "· بتتحدّث لوحدها",
+   "en": "· updates on its own",
+   "src": "ui"
+  },
+  "ui.6216": {
+   "ar": "الرحلات المفتوحة",
+   "en": "Open trips",
+   "src": "ui"
+  },
+  "ui.6217": {
+   "ar": "معاينة عرض السعر",
+   "en": "Quote preview",
+   "src": "ui"
+  },
+  "ui.6218": {
+   "ar": "التزام بالمواعيد",
+   "en": "Punctuality",
+   "src": "ui"
+  },
+  "ui.6219": {
+   "ar": "حذف الحساب — ديزل",
+   "en": "Account deletion — Diesel",
+   "src": "ui"
+  },
+  "ui.6220": {
+   "ar": "اطلب الحذف من هنا",
+   "en": "Request deletion here",
+   "src": "ui"
+  },
+  "ui.6221": {
+   "ar": "انضم كمورد — ديزل",
+   "en": "Join as a supplier — Diesel",
+   "src": "ui"
+  },
+  "ui.6222": {
+   "ar": "إرسال طلب التسجيل",
+   "en": "Submit the registration request",
+   "src": "ui"
+  },
+  "ui.6223": {
+   "ar": "مورد / صاحب عربية",
+   "en": "Supplier / truck owner",
+   "src": "ui"
+  },
+  "ui.6224": {
+   "ar": "الشبكة العنكبوتية",
+   "en": "The Spider Network",
+   "src": "ui"
+  },
+  "ui.6225": {
+   "ar": "جاهزين نبدأ معاكم",
+   "en": "Ready to start with you",
+   "src": "ui"
+  },
+  "ui.6226": {
+   "ar": "ما نحتفظ به ولماذا",
+   "en": "What we keep and why",
+   "src": "ui"
+  },
+  "ui.6227": {
+   "ar": "&#8592; رجوع للمقر",
+   "en": "&#8592; Back to HQ",
+   "src": "ui"
+  },
+  "ui.6228": {
+   "ar": "حجز الآن · ٠٩:٠٠ ص",
+   "en": "Book now · 09:00 AM",
+   "src": "ui"
+  },
+  "ui.6229": {
+   "ar": "تاريخ ووقت التحميل",
+   "en": "Loading date and time",
+   "src": "ui"
+  },
+  "ui.6230": {
+   "ar": "إجمالي عند التحميل",
+   "en": "Total on loading",
+   "src": "ui"
+  },
+  "ui.6231": {
+   "ar": "الباقي عند التفريغ",
+   "en": "Balance on unloading",
+   "src": "ui"
+  },
+  "ui.6232": {
+   "ar": "التليفون (اختياري)",
+   "en": "Phone (optional)",
+   "src": "ui"
+  },
+  "ui.6233": {
+   "ar": "واتساب 01000192313",
+   "en": "WhatsApp 01000192313",
+   "src": "ui"
+  },
+  "ui.6234": {
+   "ar": "اسم الشركة / الاسم",
+   "en": "Company name / name",
+   "src": "ui"
+  },
+  "ui.6235": {
+   "ar": "غرفة التحكم — ديزل",
+   "en": "Control room — Diesel",
+   "src": "ui"
+  },
+  "ui.6236": {
+   "ar": "صورة الشركة دلوقتي",
+   "en": "The company today",
+   "src": "ui"
+  },
+  "ui.6237": {
+   "ar": "مُقدَّم إلى السادة",
+   "en": "Submitted to",
+   "src": "ui"
+  },
+  "ui.6238": {
+   "ar": "جنيه مصري / للنقلة",
+   "en": "EGP / per trip",
+   "src": "ui"
+  },
+  "ui.6239": {
+   "ar": "أسعار ثابتة وواضحة",
+   "en": "Fixed, clear prices",
+   "src": "ui"
+  },
+  "ui.6240": {
+   "ar": "بلاغات عامة — ديزل",
+   "en": "General reports — Diesel",
+   "src": "ui"
+  },
+  "ui.6241": {
+   "ar": "ديزل — تتبع الشحنة",
+   "en": "Diesel — Shipment tracking",
+   "src": "ui"
+  },
+  "ui.6242": {
+   "ar": "وزن الشحنة التقريبي",
+   "en": "Approximate shipment weight",
+   "src": "ui"
+  },
+  "ui.6243": {
+   "ar": "تحصيل موثق لكل رحلة",
+   "en": "Documented collection for every trip",
+   "src": "ui"
+  },
+  "ui.6244": {
+   "ar": "حاسبة السعر والهامش",
+   "en": "Price and margin calculator",
+   "src": "ui"
+  },
+  "ui.6245": {
+   "ar": "لماذا نجمع البيانات",
+   "en": "Why we collect data",
+   "src": "ui"
+  },
+  "ui.6246": {
+   "ar": "اطلب عرض سعر — ديزل",
+   "en": "Request a quote — Diesel",
+   "src": "ui"
+  },
+  "ui.6247": {
+   "ar": "اطلب عرض سعر لنقلتك",
+   "en": "Request a quote for your trip",
+   "src": "ui"
+  },
+  "ui.6248": {
+   "ar": "إيه اللي مستني مني؟",
+   "en": "What is expected of me?",
+   "src": "ui"
+  },
+  "ui.6249": {
+   "ar": "بوابة إسناد السواقين",
+   "en": "Driver assignment portal",
+   "src": "ui"
+  },
+  "ui.6250": {
+   "ar": "محادثة الرحلة — ديزل",
+   "en": "Trip chat — Diesel",
+   "src": "ui"
+  },
+  "ui.6251": {
+   "ar": "مفيش اتصال بالإنترنت",
+   "en": "No internet connection",
+   "src": "ui"
+  },
+  "ui.6252": {
+   "ar": "البيانات التي نجمعها",
+   "en": "The data we collect",
+   "src": "ui"
+  },
+  "ui.6253": {
+   "ar": "مع من نشارك البيانات",
+   "en": "Who we share data with",
+   "src": "ui"
+  },
+  "ui.6254": {
+   "ar": "تطبيق العملاء (ديزل)",
+   "en": "The clients app (Diesel)",
+   "src": "ui"
+  },
+  "ui.6255": {
+   "ar": "أسطول يناسب كل حمولة",
+   "en": "A fleet for every load",
+   "src": "ui"
+  },
+  "ui.6256": {
+   "ar": "ديزل — حسابات التيست",
+   "en": "Diesel — Test accounts",
+   "src": "ui"
+  },
+  "ui.6257": {
+   "ar": "ترلة · ١٣.٦ م · ٢٠ طن",
+   "en": "Trailer · 13.6 m · 20 tonnes",
+   "src": "ui"
+  },
+  "ui.6258": {
+   "ar": "افتح النت وجرّب تاني.",
+   "en": "Turn on the internet and try again.",
+   "src": "ui"
+  },
+  "ui.6259": {
+   "ar": "شحنات من عملاء مسجلين",
+   "en": "Shipments from registered clients",
+   "src": "ui"
+  },
+  "ui.6260": {
+   "ar": "اسم المورد / الشركة *",
+   "en": "Supplier / company name *",
+   "src": "ui"
+  },
+  "ui.6261": {
+   "ar": "سياسة الخصوصية — ديزل",
+   "en": "Privacy policy — Diesel",
+   "src": "ui"
+  },
+  "ui.6262": {
+   "ar": "نقل البيانات خارج مصر",
+   "en": "Transferring data outside Egypt",
+   "src": "ui"
+  },
+  "ui.6263": {
+   "ar": "التعديلات على السياسة",
+   "en": "Changes to the policy",
+   "src": "ui"
+  },
+  "ui.6264": {
+   "ar": "تسري هذه السياسة على:",
+   "en": "This policy applies to:",
+   "src": "ui"
+  },
+  "ui.6265": {
+   "ar": "بيانات الشحنة والرحلة",
+   "en": "Shipment and trip data",
+   "src": "ui"
+  },
+  "ui.6266": {
+   "ar": "رقم النقلة (لو موجود)",
+   "en": "Trip number (if any)",
+   "src": "ui"
+  },
+  "ui.6267": {
+   "ar": "مين متأخر في التحصيل؟",
+   "en": "Who is late on collection?",
+   "src": "ui"
+  },
+  "ui.6268": {
+   "ar": "السادة / — المحترمين،",
+   "en": "Dear Sirs,",
+   "src": "ui"
+  },
+  "ui.6269": {
+   "ar": "صندوق مراجعة البلاغات",
+   "en": "Report review inbox",
+   "src": "ui"
+  },
+  "ui.6270": {
+   "ar": "رجوع لشاشة المستخدمين",
+   "en": "Back to the users screen",
+   "src": "ui"
+  },
+  "ui.6271": {
+   "ar": "واتساب الشركة للطوارئ",
+   "en": "Company WhatsApp for emergencies",
+   "src": "ui"
+  },
+  "ui.6272": {
+   "ar": "ديزل — التحقق بخطوتين",
+   "en": "Diesel — Two-step verification",
+   "src": "ui"
+  },
+  "ui.6273": {
+   "ar": "عدد العربيات (اختياري)",
+   "en": "Number of trucks (optional)",
+   "src": "ui"
+  },
+  "ui.6274": {
+   "ar": "انضم كمورد نقل في ديزل",
+   "en": "Join Diesel as a transport supplier",
+   "src": "ui"
+  },
+  "ui.6275": {
+   "ar": "المراحل الأربعة — ديزل",
+   "en": "The four stages — Diesel",
+   "src": "ui"
+  },
+  "ui.6276": {
+   "ar": "بيانات الحساب والتواصل",
+   "en": "Account and contact data",
+   "src": "ui"
+  },
+  "ui.6277": {
+   "ar": "بيانات المركبة والسائق",
+   "en": "Vehicle and driver data",
+   "src": "ui"
+  },
+  "ui.6278": {
+   "ar": "تفضّل التواصل المباشر؟",
+   "en": "Prefer to talk directly?",
+   "src": "ui"
+  },
+  "ui.6279": {
+   "ar": "موقع الشاحنة وخط السير",
+   "en": "Truck location and route",
+   "src": "ui"
+  },
+  "ui.6280": {
+   "ar": "ديزل — غرفة تحكم المالك",
+   "en": "Diesel — Owner control room",
+   "src": "ui"
+  },
+  "ui.6281": {
+   "ar": "عهدة ٥٠٠٠ · الباقي ٣٥٥٠",
+   "en": "Custody 5000 · balance 3550",
+   "src": "ui"
+  },
+  "ui.6282": {
+   "ar": "كود التأكيد بيتبعت عليه",
+   "en": "The confirmation code is sent to it",
+   "src": "ui"
+  },
+  "ui.6283": {
+   "ar": "البضاعة: — • الحمولة: —",
+   "en": "Goods: — • Load: —",
+   "src": "ui"
+  },
+  "ui.6284": {
+   "ar": "أكتوبر ← القاهرة · ٨٥ كم",
+   "en": "October ← Cairo · 85 km",
+   "src": "ui"
+  },
+  "ui.6285": {
+   "ar": "✓ مخزن القاهرة — القاهرة",
+   "en": "✓ Cairo warehouse — Cairo",
+   "src": "ui"
+  },
+  "ui.6286": {
+   "ar": "مستندات التحقق من الهوية",
+   "en": "Identity verification documents",
+   "src": "ui"
+  },
+  "ui.6287": {
+   "ar": "بيانات الجهاز والاستخدام",
+   "en": "Device and usage data",
+   "src": "ui"
+  },
+  "ui.6288": {
+   "ar": "بأمان .. نوصل لأبعد نقطة",
+   "en": "Safely .. reaching the furthest point",
+   "src": "ui"
+  },
+  "ui.6289": {
+   "ar": "التصفية عند التفريغ (ج.م)",
+   "en": "Adjustment on unloading (EGP)",
+   "src": "ui"
+  },
+  "ui.6290": {
+   "ar": "نجمع الأنواع التالية فقط:",
+   "en": "We collect only the following types:",
+   "src": "ui"
+  },
+  "ui.6291": {
+   "ar": "لحد 5 صور، و8 ميجا للصورة",
+   "en": "Up to 5 photos, 8 MB per photo",
+   "src": "ui"
+  },
+  "ui.6292": {
+   "ar": "صفحة 2 من 4 • عرض سعر رقم",
+   "en": "Page 2 of 4 • quote number",
+   "src": "ui"
+  },
+  "ui.6293": {
+   "ar": "صفحة 3 من 4 • عرض سعر رقم",
+   "en": "Page 3 of 4 • quote number",
+   "src": "ui"
+  },
+  "ui.6294": {
+   "ar": "صفحة 4 من 4 • عرض سعر رقم",
+   "en": "Page 4 of 4 • quote number",
+   "src": "ui"
+  },
+  "ui.6295": {
+   "ar": "جاري تحميل بيانات الشحنة…",
+   "en": "Loading shipment data…",
+   "src": "ui"
+  },
+  "ui.6296": {
+   "ar": "شاشة المقر بقت جوه النظام…",
+   "en": "The HQ screen is now inside the system…",
+   "src": "ui"
+  },
+  "ui.6297": {
+   "ar": "ديزل — نقل بري بتتبع مباشر",
+   "en": "Diesel — Land transport with live tracking",
+   "src": "ui"
+  },
+  "ui.6298": {
+   "ar": "متابعة أونلاين من الموبايل",
+   "en": "Online tracking from your phone",
+   "src": "ui"
+  },
+  "ui.6299": {
+   "ar": "حاسبة السعر والهامش — ديزل",
+   "en": "Price and margin calculator — Diesel",
+   "src": "ui"
+  },
+  "ui.6300": {
+   "ar": "بيانات الفواتير والمدفوعات",
+   "en": "Invoice and payment data",
+   "src": "ui"
+  },
+  "ui.6301": {
+   "ar": "تحسين الخدمة وقياس الأداء.",
+   "en": "Improving the service and measuring performance.",
+   "src": "ui"
+  },
+  "ui.6302": {
+   "ar": "تنفيذ الاتفاق بيننا وبينك.",
+   "en": "Carrying out the agreement between us and you.",
+   "src": "ui"
+  },
+  "ui.6303": {
+   "ar": "تواصل مع الشركة على واتساب",
+   "en": "Contact the company on WhatsApp",
+   "src": "ui"
+  },
+  "ui.6304": {
+   "ar": "الموبايل أو الإيميل المسجّل",
+   "en": "The registered mobile or email",
+   "src": "ui"
+  },
+  "ui.6305": {
+   "ar": "بوابة إسناد السواقين — ديزل",
+   "en": "Driver assignment portal — Diesel",
+   "src": "ui"
+  },
+  "ui.6306": {
+   "ar": "طلب نقل جديد — بيانات الطلب",
+   "en": "New transport request — request details",
+   "src": "ui"
+  },
+  "ui.6307": {
+   "ar": "قيمة عهدة عند التحميل (ج.م)",
+   "en": "Custody value on loading (EGP)",
+   "src": "ui"
+  },
+  "ui.6308": {
+   "ar": "سجل موافقتك على هذه السياسة",
+   "en": "A record of your acceptance of this policy",
+   "src": "ui"
+  },
+  "ui.6309": {
+   "ar": "تتبع الشحنة | Diziel - ديزل",
+   "en": "Shipment tracking | Diziel - Diesel",
+   "src": "ui"
+  },
+  "ui.6310": {
+   "ar": "موك أب — صفحة الطلب المضغوطة",
+   "en": "Mock-up — the condensed request page",
+   "src": "ui"
+  },
+  "ui.6311": {
+   "ar": "تطبيق الموظفين (ديزل موظفين)",
+   "en": "The staff app (Diesel Staff)",
+   "src": "ui"
+  },
+  "ui.6312": {
+   "ar": "الفواتير والتحصيل والمحاسبة.",
+   "en": "Invoicing, collection and accounting.",
+   "src": "ui"
+  },
+  "ui.6313": {
+   "ar": "الدعم وحل المشكلات والشكاوى.",
+   "en": "Support, troubleshooting and complaints.",
+   "src": "ui"
+  },
+  "ui.6314": {
+   "ar": "طلبات حساب لم تكتمل أو رُفضت",
+   "en": "Account requests that were not completed or were rejected",
+   "src": "ui"
+  },
+  "ui.6315": {
+   "ar": "مدة التنفيذ والرجوع في القرار",
+   "en": "Execution period and the right to withdraw",
+   "src": "ui"
+  },
+  "ui.6316": {
+   "ar": "كلّمنا واتساب على 01000192313",
+   "en": "Message us on WhatsApp at 01000192313",
+   "src": "ui"
+  },
+  "ui.6317": {
+   "ar": "الشبكة العنكبوتية للنقل البرى",
+   "en": "The Spider Network for Land Transport",
+   "src": "ui"
+  },
+  "ui.6318": {
+   "ar": "سجل موافقتك على سياسة الخصوصية",
+   "en": "A record of your acceptance of the privacy policy",
+   "src": "ui"
+  },
+  "ui.6319": {
+   "ar": "البوليصة غير موجودة بهذا الكود",
+   "en": "The waybill does not exist for this code",
+   "src": "ui"
+  },
+  "ui.6320": {
+   "ar": "كود الوكيل (لو سجّلت عن طريقه)",
+   "en": "Agent code (if you registered through one)",
+   "src": "ui"
+  },
+  "ui.6321": {
+   "ar": "طلب حذف بيانات لم نعد نحتاجها.",
+   "en": "A request to delete data we no longer need.",
+   "src": "ui"
+  },
+  "ui.6322": {
+   "ar": "موافق على التواصل معايا من ديزل",
+   "en": "I agree to be contacted by Diesel",
+   "src": "ui"
+  },
+  "ui.6323": {
+   "ar": "كلمة مرور حسابك (تأكيد الإجراء)",
+   "en": "Your account password (to confirm the action)",
+   "src": "ui"
+  },
+  "ui.6324": {
+   "ar": "سبب الإجراء (بيتسجل في التدقيق)",
+   "en": "Reason for the action (recorded in the audit)",
+   "src": "ui"
+  },
+  "ui.6325": {
+   "ar": "الإيميل (هيوصلك عليه كود التحقق)",
+   "en": "Email (the verification code is sent to it)",
+   "src": "ui"
+  },
+  "ui.6326": {
+   "ar": "✓ مخزن أكتوبر — المنطقة الصناعية",
+   "en": "✓ October warehouse — industrial zone",
+   "src": "ui"
+  },
+  "ui.6327": {
+   "ar": "تطبيق السائق والشريك (الموردون).",
+   "en": "The driver and partner app (suppliers).",
+   "src": "ui"
+  },
+  "ui.6328": {
+   "ar": "تصحيح بيانات غير دقيقة أو ناقصة.",
+   "en": "Correcting inaccurate or missing data.",
+   "src": "ui"
+  },
+  "ui.6329": {
+   "ar": "مشاركة موقع الشاحنة أثناء الرحلة",
+   "en": "Sharing the truck's location during the trip",
+   "src": "ui"
+  },
+  "ui.6330": {
+   "ar": "التحقق من الهوية وتفعيل الحسابات.",
+   "en": "Verifying identity and activating accounts.",
+   "src": "ui"
+  },
+  "ui.6331": {
+   "ar": "ما بتدوّرش — بتسأل، والنظام يجيب.",
+   "en": "You do not search — you ask, and the system brings it.",
+   "src": "ui"
+  },
+  "ui.6332": {
+   "ar": "كود من تطبيق المصادقة أو كود طوارئ",
+   "en": "A code from the authenticator app or an emergency code",
+   "src": "ui"
+  },
+  "ui.6333": {
+   "ar": "حذف حسابك وبياناتك — الصفحة الكاملة",
+   "en": "Deleting your account and data — the full page",
+   "src": "ui"
+  },
+  "ui.6334": {
+   "ar": "٢٤ شهراً من إغلاق الطلب أو المحادثة.",
+   "en": "24 months from closing the request or the conversation.",
+   "src": "ui"
+  },
+  "ui.6335": {
+   "ar": "أسعار واضحة وتعامل مباشر بلا مفاجآت.",
+   "en": "Clear prices and direct dealing with no surprises.",
+   "src": "ui"
+  },
+  "ui.6336": {
+   "ar": "اعمل عرض سعر لعسكر القاهرة–الإسكندرية",
+   "en": "Make a quote for Cairo–Alexandria sugar",
+   "src": "ui"
+  },
+  "ui.6337": {
+   "ar": "مش مجرد شركة نقل، دي رحلة بدأت من 2010",
+   "en": "Not just a transport company, a journey that began in 2010",
+   "src": "ui"
+  },
+  "ui.6338": {
+   "ar": "لنقل المعدات الثقيلة والحموالت الخاصة.",
+   "en": "For moving heavy equipment and special loads.",
+   "src": "ui"
+  },
+  "ui.6339": {
+   "ar": "عن الشبكة العنكبوتية للنقل البرى (SNT)",
+   "en": "About the Spider Network for Land Transport (SNT)",
+   "src": "ui"
+  },
+  "ui.6340": {
+   "ar": "الكود الثابت الجديد للحسابات التجريبية",
+   "en": "The new fixed code for test accounts",
+   "src": "ui"
+  },
+  "ui.6341": {
+   "ar": "جدول أسعار معتمد لكل خط بلا رسوم مخفية.",
+   "en": "An approved price list for every route with no hidden fees.",
+   "src": "ui"
+  },
+  "ui.6342": {
+   "ar": "تواصل مباشر معك من التحميل حتى التسليم.",
+   "en": "Direct contact with you from loading through to delivery.",
+   "src": "ui"
+  },
+  "ui.6343": {
+   "ar": "سجلات الأجهزة والجلسات المرتبطة بالحساب.",
+   "en": "Device and session records linked to the account.",
+   "src": "ui"
+  },
+  "ui.6344": {
+   "ar": "نقاط تتبع الموقع التفصيلية أثناء الرحلات.",
+   "en": "Detailed location tracking points during trips.",
+   "src": "ui"
+  },
+  "ui.6345": {
+   "ar": "المراسلات (واتساب والبريد ومحادثات الدعم)",
+   "en": "Correspondence (WhatsApp, email and support chats)",
+   "src": "ui"
+  },
+  "ui.6346": {
+   "ar": "الاعتراض على استخدام معين، أو طلب تقييده.",
+   "en": "Objecting to a particular use, or asking for it to be restricted.",
+   "src": "ui"
+  },
+  "ui.6347": {
+   "ar": "Lowbed Trailer — تريال لوبد (معدات ثقيلة)",
+   "en": "Lowbed Trailer — lowbed trailer (heavy equipment)",
+   "src": "ui"
+  },
+  "ui.6348": {
+   "ar": "من نقل الربع حتى التريلا — حسب حجم شحنتك.",
+   "en": "From quarter-tonne to trailer — according to your shipment size.",
+   "src": "ui"
+  },
+  "ui.6349": {
+   "ar": ". المشاركة بتقف لوحدها لما الرحلة تتسلّم.",
+   "en": ". Sharing stops on its own once the trip is delivered.",
+   "src": "ui"
+  },
+  "ui.6350": {
+   "ar": "سائقون محترفون ومتابعة للشحنة حتى التسليم.",
+   "en": "Professional drivers and shipment follow-up through to delivery.",
+   "src": "ui"
+  },
+  "ui.6351": {
+   "ar": "أسطول متنوّع وشبكة تغطي محافظات الجمهورية.",
+   "en": "A varied fleet and a network covering the governorates of Egypt.",
+   "src": "ui"
+  },
+  "ui.6352": {
+   "ar": "الموبايل هيسألك تسمح بالموقع، اختر \"سماح\".",
+   "en": "Your phone will ask you to allow location, choose \"Allow\".",
+   "src": "ui"
+  },
+  "ui.6353": {
+   "ar": "جميع الأسعار بالجنيه المصري للنقلة الواحدة.",
+   "en": "All prices are in Egyptian pounds per trip.",
+   "src": "ui"
+  },
+  "ui.6354": {
+   "ar": "موقع diziel.app بنسختيه العربية والإنجليزية.",
+   "en": "The diziel.app website in its Arabic and English versions.",
+   "src": "ui"
+  },
+  "ui.6355": {
+   "ar": "أربعة وعشرون شهراً من إغلاق الطلب أو المحادثة.",
+   "en": "Twenty-four months from closing the request or the conversation.",
+   "src": "ui"
+  },
+  "ui.6356": {
+   "ar": "تخطيط دقيق للرحلات يضمن وصول بضاعتكم في وقتها.",
+   "en": "Careful trip planning that ensures your goods arrive on time.",
+   "src": "ui"
+  },
+  "ui.6357": {
+   "ar": "14 رقم. إجباري للشخص الطبيعي، ومش مطلوب للشركة.",
+   "en": "14 digits. Mandatory for an individual, not required for a company.",
+   "src": "ui"
+  },
+  "ui.6358": {
+   "ar": "صور إثبات التسليم، بعد المدة المذكورة في الجدول.",
+   "en": "Proof-of-delivery photos, after the period stated in the table.",
+   "src": "ui"
+  },
+  "ui.6359": {
+   "ar": "لأي سؤال عن حذف الحساب أو عن بياناتك، تواصل معنا:",
+   "en": "For any question about account deletion or your data, contact us:",
+   "src": "ui"
+  },
+  "ui.6360": {
+   "ar": "عام = شركة أو مؤسسة، فرد = صاحب عربية / شخص طبيعي",
+   "en": "Company = a company or institution, individual = truck owner / natural person",
+   "src": "ui"
+  },
+  "ui.6361": {
+   "ar": "الالتزام بقانون، مثل الاحتفاظ بالفواتير والسجلات.",
+   "en": "Complying with the law, such as retaining invoices and records.",
+   "src": "ui"
+  },
+  "ui.6362": {
+   "ar": "ولتفاصيل أكثر عن البيانات التي نجمعها وحقوقك، راجع",
+   "en": "For more detail on the data we collect and your rights, see",
+   "src": "ui"
+  },
+  "ui.6363": {
+   "ar": "الالتزام بالمتطلبات القانونية والضريبية والرقابية.",
+   "en": "Complying with legal, tax and regulatory requirements.",
+   "src": "ui"
+  },
+  "ui.6364": {
+   "ar": "تقديم شكوى إلى مركز حماية البيانات الشخصية في مصر.",
+   "en": "Lodging a complaint with the Personal Data Protection Centre in Egypt.",
+   "src": "ui"
+  },
+  "ui.6365": {
+   "ar": "لأي سؤال عن هذه السياسة أو عن بياناتك، تواصل معنا:",
+   "en": "For any question about this policy or your data, contact us:",
+   "src": "ui"
+  },
+  "ui.6366": {
+   "ar": "اضغط الزر عشان الشركة والعميل يتابعوا مكان الشاحنة",
+   "en": "Press the button so the company and the client can follow the truck's location",
+   "src": "ui"
+  },
+  "ui.6367": {
+   "ar": "11 رقم ويبدأ بـ 01 — هو اسم المستخدم اللي هتدخل بيه",
+   "en": "11 digits starting with 01 — this is the username you sign in with",
+   "src": "ui"
+  },
+  "ui.6368": {
+   "ar": "نظرة عامة · إدارة · تخزين · سجل · مراقبة · فتح شاشة",
+   "en": "Overview · Management · Storage · Log · Monitoring · Open screen",
+   "src": "ui"
+  },
+  "ui.6369": {
+   "ar": "تم إيقاف مشاركة الموقع. شكراً لك، تقدر تقفل الصفحة.",
+   "en": "Location sharing has been stopped. Thank you, you can close the page.",
+   "src": "ui"
+  },
+  "ui.6370": {
+   "ar": "بيانات الحساب (الاسم، الهاتف، البريد، بيانات الشركة)",
+   "en": "Account data (name, phone, email, company details)",
+   "src": "ui"
+  },
+  "ui.6371": {
+   "ar": "المراسلات (واتساب، البريد الإلكتروني، محادثات الدعم)",
+   "en": "Correspondence (WhatsApp, email, support chats)",
+   "src": "ui"
+  },
+  "ui.6372": {
+   "ar": "القسم بيتحدد تلقائي من كلام القرار — مش محتاج تختاره.",
+   "en": "The section is set automatically from the wording of the decision — you do not need to choose it.",
+   "src": "ui"
+  },
+  "ui.6373": {
+   "ar": "تطبيق الشريك (ديزل شريك: السائق وصاحب العربية والوكيل)",
+   "en": "The partner app (Diesel Partner: the driver, the truck owner and the agent)",
+   "src": "ui"
+  },
+  "ui.6374": {
+   "ar": "موافق إن ديزل تبعتلي عروض وشحنات على الإيميل والموبايل.",
+   "en": "I agree that Diesel may send me offers and shipments by email and mobile.",
+   "src": "ui"
+  },
+  "ui.6375": {
+   "ar": "مصلحة مشروعة في تأمين المنصة ومنع الاحتيال وتحسين الخدمة.",
+   "en": "A legitimate interest in securing the platform, preventing fraud and improving the service.",
+   "src": "ui"
+  },
+  "ui.6376": {
+   "ar": "معرفة البيانات التي نحتفظ بها عنك، والحصول على نسخة منها.",
+   "en": "Knowing what data we hold about you, and obtaining a copy of it.",
+   "src": "ui"
+  },
+  "ui.6377": {
+   "ar": "لا نبيع بياناتك الشخصية ولا نؤجرها ولا نشاركها مع مُعلنين.",
+   "en": "We do not sell your personal data, rent it, or share it with advertisers.",
+   "src": "ui"
+  },
+  "ui.6378": {
+   "ar": "نرد على طلبك وننفّذه في مدة أقصاها ثلاثون يوماً من استلامه.",
+   "en": "We respond to your request and carry it out within a maximum of thirty days of receiving it.",
+   "src": "ui"
+  },
+  "ui.6379": {
+   "ar": "لا نبيع بياناتك الشخصية ولا نؤجرها، ولا نشاركها مع مُعلنين.",
+   "en": "We do not sell your personal data or rent it, and we do not share it with advertisers.",
+   "src": "ui"
+  },
+  "ui.6380": {
+   "ar": "٩٠ يوماً من آخر نشاط، وبعدها تُحذف المستندات المرفوعة معها.",
+   "en": "90 days from the last activity, after which the uploaded documents are deleted with it.",
+   "src": "ui"
+  },
+  "ui.6381": {
+   "ar": "سحب موافقتك في أي وقت، دون أن يؤثر ذلك على ما تم قبل السحب.",
+   "en": "Withdrawing your consent at any time, without that affecting what was done before the withdrawal.",
+   "src": "ui"
+  },
+  "ui.6382": {
+   "ar": "هنراجع البلاغ ونرد عليك في خلال ٢٤ ساعة على الرقم اللي كتبته.",
+   "en": "We will review the report and reply to you within 24 hours on the number you entered.",
+   "src": "ui"
+  },
+  "ui.6383": {
+   "ar": "روابط التتبع النشطة التابعة للحساب، فتُلغى ولا تعمل بعد الحذف.",
+   "en": "The account's active tracking links, which are cancelled and stop working after deletion.",
+   "src": "ui"
+  },
+  "ui.6384": {
+   "ar": "تطلب نقل، تاخد عرض سعر، وتتابع الشحنة على الخريطة لحد التسليم.",
+   "en": "You request transport, receive a quote, and follow the shipment on the map through to delivery.",
+   "src": "ui"
+  },
+  "ui.6385": {
+   "ar": "الأمان: منع الاحتيال وإساءة الاستخدام، وحماية الحسابات والرحلات.",
+   "en": "Security: preventing fraud and misuse, and protecting accounts and trips.",
+   "src": "ui"
+  },
+  "ui.6386": {
+   "ar": "الصفحة دي بتعرض حركة الشاحنة والمراحل بس — من غير أي بيانات شخصية.",
+   "en": "This page shows only the truck's movement and the stages — without any personal data.",
+   "src": "ui"
+  },
+  "ui.6387": {
+   "ar": "تسجّل عملاء وموردين في منطقتك، وتتابع عمولتك وطلباتك من حساب الوكيل.",
+   "en": "You register clients and suppliers in your area, and follow your commission and requests from the agent account.",
+   "src": "ui"
+  },
+  "ui.6388": {
+   "ar": "بيانات التواصل في نهاية الصفحة، وهي نفسها المذكورة في سياسة الخصوصية.",
+   "en": "Contact details at the end of the page, and they are the same as those stated in the privacy policy.",
+   "src": "ui"
+  },
+  "ui.6389": {
+   "ar": "الجهات المختصة، قضائية أو رقابية أو أمنية، عندما يلزمنا القانون بذلك.",
+   "en": "The competent authorities, judicial, regulatory or security, when the law requires us to do so.",
+   "src": "ui"
+  },
+  "ui.6390": {
+   "ar": "اكتب اللي حصل، وإحنا نراجعه ونكلمك على نفس الرقم. لو معاك صور ارفعها.",
+   "en": "Write what happened, and we will review it and call you on the same number. If you have photos, upload them.",
+   "src": "ui"
+  },
+  "ui.6391": {
+   "ar": "تربط عربيتك بصاحبها أو بالمورد، وتشوف رحلتك خطوة بخطوة من تطبيق السائق.",
+   "en": "You link your truck to its owner or to the supplier, and see your trip step by step from the driver app.",
+   "src": "ui"
+  },
+  "ui.6392": {
+   "ar": "تطلب الحذف بالبريد الإلكتروني أو الواتساب من البيانات المسجّلة في حسابك.",
+   "en": "You request deletion by email or WhatsApp from the details registered on your account.",
+   "src": "ui"
+  },
+  "ui.6393": {
+   "ar": "المحاسبون والمراجعون والمستشارون القانونيون، في حدود ما يحتاجونه لعملهم.",
+   "en": "Accountants, auditors and legal advisers, to the extent they need it for their work.",
+   "src": "ui"
+  },
+  "ui.6394": {
+   "ar": "لو حصلت مشكلة في التسجيل، راسلنا من صفحة «تواصل معنا» على الموقع الرئيسي.",
+   "en": "If there is a problem with registration, write to us from the «Contact us» page on the main website.",
+   "src": "ui"
+  },
+  "ui.6395": {
+   "ar": "إذا كان الحساب مرتبطاً بشركة، نحتاج تأكيداً من صاحب الحساب أو المسؤول عنه.",
+   "en": "If the account is linked to a company, we need confirmation from the account holder or the person responsible for it.",
+   "src": "ui"
+  },
+  "ui.6396": {
+   "ar": "نجمع ما نحتاجه لتشغيل الرحلة: بيانات الحساب، وبيانات الشحنة، وموقع الرحلة.",
+   "en": "We collect what we need to run the trip: account data, shipment data, and the trip's location.",
+   "src": "ui"
+  },
+  "ui.6397": {
+   "ar": "نحتفظ ببياناتك للمدد التالية، ويبدأ حساب كل مدة من التاريخ المذكور أمامها:",
+   "en": "We keep your data for the following periods, and each period starts from the date stated next to it:",
+   "src": "ui"
+  },
+  "ui.6398": {
+   "ar": "الكود ده للتحقق من صحة البوليصة ومن حالة الشحنة، ومش بيوري أي بيانات مالية.",
+   "en": "This code is for verifying the validity of the waybill and the status of the shipment, and it does not show any financial data.",
+   "src": "ui"
+  },
+  "ui.6399": {
+   "ar": "لك حق الاطلاع والتصحيح والحذف وسحب الموافقة، ويمكنك التواصل معنا في أي وقت.",
+   "en": "You have the right to access, correct and delete, and to withdraw consent, and you can contact us at any time.",
+   "src": "ui"
+  },
+  "ui.6400": {
+   "ar": "الرسائل بتوصل للسواق والعميل والأوبريشن — للأطراف دي بس. الصور بتنحفظ كدليل.",
+   "en": "Messages reach the driver, the client and operations — these parties only. Photos are kept as evidence.",
+   "src": "ui"
+  },
+  "ui.6401": {
+   "ar": "لتأكيد العرض أو حجز أول نقلة، تواصلوا معنا مباشرة وفريقنا هيرتب كل التفاصيل.",
+   "en": "To confirm the quote or book the first trip, contact us directly and our team will arrange every detail.",
+   "src": "ui"
+  },
+  "ui.6402": {
+   "ar": "تسجّل عربياتك وتستلم شحنات من عملاء ديزل، وكل رحلة وتحصيلها متابعين في حسابك.",
+   "en": "You register your trucks and receive shipments from Diesel clients, and every trip and its collection are tracked in your account.",
+   "src": "ui"
+  },
+  "ui.6403": {
+   "ar": "هذه هي الصلاحيات التي تطلبها تطبيقاتنا، وكل واحدة تُطلب عند الحاجة إليها فقط:",
+   "en": "These are the permissions our apps request, and each one is requested only when it is needed:",
+   "src": "ui"
+  },
+  "ui.6404": {
+   "ar": "العميل صاحب الشحنة: بيانات الرحلة والسائق والمركبة، وموقع الرحلة أثناء سيرها.",
+   "en": "The client who owns the shipment: trip, driver and vehicle data, and the trip's location while it is running.",
+   "src": "ui"
+  },
+  "ui.6405": {
+   "ar": "مدة نشاط الحساب، ثم ٣٠ يوماً بعد إغلاقه كمهلة للرجوع في القرار، وبعدها تُحذف.",
+   "en": "The period of account activity, then 30 days after it is closed as a grace period to change the decision, after which it is deleted.",
+   "src": "ui"
+  },
+  "ui.6406": {
+   "ar": "تنفيذ النقل: ترتيب الشاحنة المناسبة، وإسناد الرحلة، ومتابعتها، وإثبات التسليم.",
+   "en": "Carrying out the transport: arranging the right truck, assigning the trip, following it up, and proving delivery.",
+   "src": "ui"
+  },
+  "ui.6407": {
+   "ar": "نتأكد من الطلب، ونغلق الحساب، ونحذف بياناتك الشخصية في مدة أقصاها ثلاثون يوماً.",
+   "en": "We verify the request, close the account, and delete your personal data within a maximum of thirty days.",
+   "src": "ui"
+  },
+  "ui.6408": {
+   "ar": "اكتب بيانات النقلة في سطرين، وفريق ديزل هيرد عليك بالسعر ونوع العربية المناسبة.",
+   "en": "Write the trip details in two lines, and the Diesel team will reply with the price and the right truck type.",
+   "src": "ui"
+  },
+  "ui.6409": {
+   "ar": "احتفظ بالرقم ده للمتابعة. فريق ديزل هيراجعه وهيتواصل معاك على الرقم اللي كتبته.",
+   "en": "Keep this number for follow-up. The Diesel team will review it and contact you on the number you entered.",
+   "src": "ui"
+  },
+  "ui.6410": {
+   "ar": "مدة نشاط الحساب، ثم ثلاثون يوماً بعد إغلاقه كمهلة للرجوع في القرار، وبعدها تُحذف.",
+   "en": "The period of account activity, then thirty days after it is closed as a grace period to change the decision, after which it is deleted.",
+   "src": "ui"
+  },
+  "ui.6411": {
+   "ar": "اثنا عشر شهراً بعد إغلاق الحساب، إلا إذا كان هناك نزاع قائم أو التزام قانوني أطول.",
+   "en": "Twelve months after the account is closed, unless there is an ongoing dispute or a longer legal obligation.",
+   "src": "ui"
+  },
+  "ui.6412": {
+   "ar": "قاعدة النقل المحلي: التصفية قبل تفريغ الشحنة، وبعد تسليم ما يفيد أن البضاعة سليمة.",
+   "en": "The local transport rule: the adjustment is made before unloading the shipment, and after delivery of what shows the goods are intact.",
+   "src": "ui"
+  },
+  "ui.6413": {
+   "ar": "سجّل عربياتك، استلم شحنات حقيقية من عملاء الشركة، وتابع كل رحلة وتحصيلها من حسابك.",
+   "en": "Register your trucks, receive real shipments from the company's clients, and follow every trip and its collection from your account.",
+   "src": "ui"
+  },
+  "ui.6414": {
+   "ar": "رقم اللوحة، ونوع الشاحنة وفئتها وسعتها، وبيانات الترخيص، وسجل الرحلات، والتقييمات.",
+   "en": "The plate number, the truck's type, class and capacity, licensing data, the trip history, and the ratings.",
+   "src": "ui"
+  },
+  "ui.6415": {
+   "ar": "مستندات التحقق (بطاقة الرقم القومي، رخصة القيادة، السجل التجاري، البطاقة الضريبية)",
+   "en": "Verification documents (national ID card, driving licence, commercial register, tax card)",
+   "src": "ui"
+  },
+  "ui.6416": {
+   "ar": "قد نطلب ما يثبت هويتك، مثل رقم البطاقة أو رقم آخر رحلة، لحماية حسابك من الحذف بالخطأ.",
+   "en": "We may ask for proof of your identity, such as the card number or the number of your last trip, to protect your account from accidental deletion.",
+   "src": "ui"
+  },
+  "ui.6417": {
+   "ar": "بيانات الحساب: الاسم، ورقم الهاتف، والبريد الإلكتروني، وبيانات الشركة، وبيانات الدخول.",
+   "en": "Account data: name, phone number, email, company details, and sign-in details.",
+   "src": "ui"
+  },
+  "ui.6418": {
+   "ar": "المحادثة محفوظة مع الرحلة كدليل — مفيش حذف ولا تعديل. الأرقام والروابط بتتحجب تلقائيًا.",
+   "en": "The conversation is kept with the trip as evidence — no deletion and no editing. Numbers and links are masked automatically.",
+   "src": "ui"
+  },
+  "ui.6419": {
+   "ar": "الحذف لا يشمل الفواتير وبوالص النقل والسجلات المحاسبية التي يلزمنا القانون بالاحتفاظ بها.",
+   "en": "Deletion does not cover invoices, transport waybills and accounting records that the law requires us to keep.",
+   "src": "ui"
+  },
+  "ui.6420": {
+   "ar": "في الحوادث الجسيمة أو حالات الخطر، كلّم الشرطة أو الإسعاف الأول — البلاغ ده مش بديل عنهم.",
+   "en": "In serious accidents or cases of danger, call the police or first aid — this report is not a substitute for them.",
+   "src": "ui"
+  },
+  "ui.6421": {
+   "ar": "مستندات التحقق: صورة بطاقة الرقم القومي، ورخصة القيادة، والسجل التجاري، والبطاقة الضريبية.",
+   "en": "Verification documents: a photo of the national ID card, the driving licence, the commercial register, and the tax card.",
+   "src": "ui"
+  },
+  "ui.6422": {
+   "ar": "مدة نشاط الحساب، ثم ١٢ شهراً بعد إغلاقه، إلا إذا كان هناك نزاع قائم أو التزام قانوني أطول.",
+   "en": "The period of account activity, then 12 months after it is closed, unless there is an ongoing dispute or a longer legal obligation.",
+   "src": "ui"
+  },
+  "ui.6423": {
+   "ar": "البوابة نفسها بترفض على السيرفر وقت الإسناد. الشاشة دي للعرض والمتابعة — بتقرا نفس الفحص بالحرف.",
+   "en": "The portal itself refuses on the server at the time of assignment. This screen is for display and follow-up — it reads the same check exactly.",
+   "src": "ui"
+  },
+  "ui.6424": {
+   "ar": "اتأكد من الكود المطبوع على البوليصة أو امسح الـ QR تاني. تقدر تكتبه هنا من غير ما تخرج من الصفحة.",
+   "en": "Check the code printed on the waybill or scan the QR again. You can enter it here without leaving the page.",
+   "src": "ui"
+  },
+  "ui.6425": {
+   "ar": "اكتب القرار — بيتحفظ في قاعدة البيانات، قسمه بيتحدد تلقائي، وبيظهر في القايمة تحت وفي شاشة المقر.",
+   "en": "Write the decision — it is saved in the database, its section is set automatically, and it appears in the list below and on the HQ screen.",
+   "src": "ui"
+  },
+  "ui.6426": {
+   "ar": "بعد انتهاء مهلة الثلاثين يوماً لا يمكن استرجاع الحساب، فإذا كانت لديك رحلات جارية فكلمنا قبل الطلب.",
+   "en": "After the thirty-day grace period ends the account cannot be restored, so if you have trips in progress contact us before requesting.",
+   "src": "ui"
+  },
+  "ui.6427": {
+   "ar": "ما ترسله إلينا عبر واتساب أو الهاتف أو البريد الإلكتروني أو المحادثات داخل التطبيق بشأن شحنة أو حساب.",
+   "en": "What you send us via WhatsApp, phone, email or the in-app chats regarding a shipment or an account.",
+   "src": "ui"
+  },
+  "ui.6428": {
+   "ar": "سيب الصفحة دي مفتوحة والشاشة شغالة طول الرحلة. لو قفلتها أو فتحت تطبيق تاني، المشاركة بتقف لحد ما ترجع لها.",
+   "en": "Leave this page open and the screen on for the whole trip. If you close it or open another app, sharing stops until you return to it.",
+   "src": "ui"
+  },
+  "ui.6429": {
+   "ar": "اكتب بياناتك الحقيقية. الإدارة بتراجع الطلب، وبعد الموافقة بيتعمل حسابك وتدخل بكود على إيميلك وترفع مستنداتك.",
+   "en": "Enter your real details. Management reviews the request, and after approval your account is created, you sign in with a code sent to your email, and you upload your documents.",
+   "src": "ui"
+  },
+  "ui.6430": {
+   "ar": "التابات الستة (نظرة عامة · إدارة · تخزين · سجل · مراقبة · فتح شاشة) جوه زرار «كل حاجة» — بتتفتح لما تسأل عنها.",
+   "en": "The six tabs (Overview · Management · Storage · Log · Monitoring · Open screen) are inside the «Everything» button — they open when you ask about them.",
+   "src": "ui"
+  },
+  "ui.6431": {
+   "ar": "نحتفظ فقط بالفواتير وبوالص النقل وبعض المستندات للمدد التي يفرضها القانون، وهي مذكورة بالتفصيل في الجدول أدناه.",
+   "en": "We keep only invoices, transport waybills and certain documents for the periods the law requires, which are set out in detail in the table below.",
+   "src": "ui"
+  },
+  "ui.6432": {
+   "ar": "فعّل الإشعارات عشان يوصلك تنبيه على الموبايل أول ما تيجي رسالة جديدة في المحادثة — من غير ما تسيب الصفحة مفتوحة.",
+   "en": "Turn on notifications so an alert reaches your phone as soon as a new message arrives in the conversation — without leaving the page open.",
+   "src": "ui"
+  },
+  "ui.6433": {
+   "ar": "موافقتك في الحالات التي يطلب فيها القانون موافقة صريحة، مثل بعض عمليات نقل البيانات خارج مصر والرسائل التسويقية.",
+   "en": "Your consent in the cases where the law requires explicit consent, such as certain transfers of data outside Egypt and marketing messages.",
+   "src": "ui"
+  },
+  "ui.6434": {
+   "ar": "المسؤول عن بياناتك الشخصية هو شركة الشبكة العنكبوتية للنقل البري، وتعمل في مصر تحت الاسم التجاري «ديزل» (Diziel).",
+   "en": "The controller of your personal data is the Spider Network for Land Transport Company, operating in Egypt under the trade name «Diesel» (Diziel).",
+   "src": "ui"
+  },
+  "ui.6435": {
+   "ar": "٩٠ يوماً من إغلاق الرحلة، وبعدها يبقى سجل الرحلة الأساسي (المسافة والوقت ونقطة التسليم) دون نقاط التتبع التفصيلية.",
+   "en": "90 days from the closing of the trip, after which the basic trip record remains (distance, time and delivery point) without the detailed tracking points.",
+   "src": "ui"
+  },
+  "ui.6436": {
+   "ar": "تسعون يوماً من إغلاق الرحلة، وبعدها يبقى سجل الرحلة الأساسي (المسافة والوقت ونقطة التسليم) دون نقاط التتبع التفصيلية.",
+   "en": "Ninety days from the closing of the trip, after which the basic trip record remains (distance, time and delivery point) without the detailed tracking points.",
+   "src": "ui"
+  },
+  "ui.6437": {
+   "ar": "قد تحتوي خدماتنا على روابط لمواقع أخرى، وهذه السياسة لا تسري عليها. وننصحك بقراءة سياسة الخصوصية لأي موقع تنتقل إليه.",
+   "en": "Our services may contain links to other sites, and this policy does not apply to them. We advise you to read the privacy policy of any site you go to.",
+   "src": "ui"
+  },
+  "ui.6438": {
+   "ar": "نوع الجهاز ونظام التشغيل، ومعرّف التطبيق، وعنوان IP، ولغة الجهاز، وسجلات الدخول، والأعطال والأخطاء، وأوقات الاستخدام.",
+   "en": "Device type and operating system, app identifier, IP address, device language, sign-in logs, faults and errors, and usage times.",
+   "src": "ui"
+  },
+  "ui.6439": {
+   "ar": "لوحات التشغيل على الموقع: بوابة العميل، وبوابة المورد، وبوابة السائق، وبوابة الوكيل، وبوابة الموظف، وروابط تتبع الرحلات.",
+   "en": "The dashboards on the website: the client portal, the supplier portal, the driver portal, the agent portal, the staff portal, and trip tracking links.",
+   "src": "ui"
+  },
+  "ui.6440": {
+   "ar": "مفيش إسناد سواق لأي نقلة إلا لو التلاتة موجودين ومتحققين: رخصة قيادة بتاريخ ساري · رقم قومي ١٤ رقم سليم · صورة وش معتمدة.",
+   "en": "No driver is assigned to any trip unless all three are present and verified: a driving licence with a valid date · a valid 14-digit national ID · an approved face photo.",
+   "src": "ui"
+  },
+  "ui.6441": {
+   "ar": "اكتب رقم الموبايل أو البريد المسجّل في حسابك، وهنبعتلك كود تأكيد على البريد المسجّل. مفيش حاجة بتتنفّذ قبل ما تأكّد بالكود.",
+   "en": "Enter the mobile number or email registered on your account, and we will send a verification code to the registered email. Nothing is carried out before you confirm with the code.",
+   "src": "ui"
+  },
+  "ui.6442": {
+   "ar": "نشارك البيانات بالقدر اللازم مع السائق أو المورد المسؤول عن النقلة، ومع مزودي الخدمة والمحاسبين، وعند طلب جهة قانونية مختصة.",
+   "en": "We share data to the extent necessary with the driver or supplier responsible for the trip, with service providers and accountants, and when a competent legal authority requests it.",
+   "src": "ui"
+  },
+  "ui.6443": {
+   "ar": "في حال بيع الشركة أو دمجها أو تغيير شكلها القانوني: قد تنتقل البيانات إلى الكيان الجديد، ونبلغك قبل أن تسري عليه سياسة مختلفة.",
+   "en": "If the company is sold, merged or its legal form changes: the data may transfer to the new entity, and we will inform you before a different policy applies to it.",
+   "src": "ui"
+  },
+  "ui.6444": {
+   "ar": "السائق أو المورد أو الوكيل المسؤول عن الرحلة: اسم جهة الاتصال ورقمها، وعنوان التحميل والتسليم، وتفاصيل الحمولة اللازمة للتنفيذ.",
+   "en": "The driver, supplier or agent responsible for the trip: the contact person's name and number, the loading and delivery address, and the load details needed to carry it out.",
+   "src": "ui"
+  },
+  "ui.6445": {
+   "ar": "أرسل طلبك من البريد الإلكتروني المسجّل في حسابك أو من رقم الواتساب المسجّل، واكتب فيه «حذف حساب» ورقم الموبايل المسجّل في الحساب.",
+   "en": "Send your request from the email registered on your account or from the registered WhatsApp number, and write in it «delete account» and the mobile number registered on the account.",
+   "src": "ui"
+  },
+  "ui.6446": {
+   "ar": "نطلب مستندات للتحقق من الهوية قبل تفعيل الحساب: بطاقة الرقم القومي، ورخصة القيادة، والسجل التجاري، والبطاقة الضريبية حسب نوع الحساب.",
+   "en": "We ask for documents to verify identity before activating the account: the national ID card, the driving licence, the commercial register, and the tax card, according to the account type.",
+   "src": "ui"
+  },
+  "ui.6447": {
+   "ar": "ولا تطلب تطبيقاتنا صلاحية قراءة جهات الاتصال أو الرسائل، ولا صلاحية الميكروفون، ولا صلاحية القراءة من مساحة التخزين أو الكتابة عليها.",
+   "en": "Our apps do not request permission to read contacts or messages, nor microphone permission, nor permission to read from or write to storage.",
+   "src": "ui"
+  },
+  "ui.6448": {
+   "ar": "ولحذف حسابك بالكامل، راسلنا من البريد المسجّل في الحساب أو من رقم الواتساب المسجّل، وسنغلق الحساب ونحذف ما لا يلزمنا القانون بالاحتفاظ به.",
+   "en": "To delete your account entirely, write to us from the email registered on the account or from the registered WhatsApp number, and we will close the account and delete what the law does not require us to keep.",
+   "src": "ui"
+  },
+  "ui.6449": {
+   "ar": "يمكنك رفض أي صلاحية من إعدادات جهازك. ورفض صلاحية الموقع في تطبيق الشريك يمنع السائق من المشاركة في الرحلات، لأن التتبع جزء من الخدمة نفسها.",
+   "en": "You can refuse any permission from your device settings. Refusing the location permission in the partner app prevents the driver from taking part in trips, because tracking is part of the service itself.",
+   "src": "ui"
+  },
+  "ui.6450": {
+   "ar": "من سنين وإحنا بنبني اسمنا خطوة بثقة، وشاحنة وراء شاحنة.. لأننا دايماً مؤمنين إن النقل الثقيل مش بس شغل، ده مسؤولية وشراكة طويلة المدى مع كل عميل.",
+   "en": "For years we have built our name step by step with confidence, and truck after truck.. because we have always believed that heavy transport is not just work, it is a responsibility and a long-term partnership with every client.",
+   "src": "ui"
+  },
+  "ui.6451": {
+   "ar": "توضح هذه الصفحة كيف تطلب حذف حسابك في تطبيقات ديزل وموقعها، وما يحدث لبياناتك بعد الحذف، والمدة التي نحتفظ فيها ببعض السجلات لأن القانون يلزمنا بها.",
+   "en": "This page explains how to request deletion of your account in Diesel's apps and website, what happens to your data after deletion, and the period for which we keep certain records because the law requires us to.",
+   "src": "ui"
+  },
+  "ui.6452": {
+   "ar": "صور بطاقة الرقم القومي، ورخصة القيادة، والسجل التجاري، والبطاقة الضريبية، ورخصة مزاولة النشاط حيث تلزم. نطلبها عند التسجيل، ونراجعها قبل تفعيل الحساب.",
+   "en": "Photos of the national ID card, the driving licence, the commercial register, the tax card, and the activity licence where required. We ask for them at registration, and review them before activating the account.",
+   "src": "ui"
+  },
+  "ui.6453": {
+   "ar": "تطبيق مصادقة على موبايلك (Google Authenticator أو Microsoft Authenticator أو أي تطبيق TOTP) بيضيف كود من 6 أرقام مع كلمة المرور. الأكواد بتتغير كل 30 ثانية.",
+   "en": "An authenticator app on your phone (Google Authenticator or Microsoft Authenticator or any TOTP app) adds a 6-digit code to the password. The codes change every 30 seconds.",
+   "src": "ui"
+  },
+  "ui.6454": {
+   "ar": "بعض السجلات لا يجوز لنا حذفها فوراً لأن القانون يلزمنا بالاحتفاظ بها، أو لأنها تحمي حقك وحقنا في أي مطالبة. هذه هي المدد، وهي نفسها المعلنة في سياسة الخصوصية:",
+   "en": "Some records we may not delete immediately because the law requires us to keep them, or because they protect your right and ours in any claim. These are the periods, and they are the same as those stated in the privacy policy:",
+   "src": "ui"
+  },
+  "ui.6455": {
+   "ar": "لا يوجد نظام آمن بنسبة ١٠٠٪. وإذا وقع حادث يمس بياناتك الشخصية، نبلغ مركز حماية البيانات الشخصية خلال ٧٢ ساعة من علمنا به، ونبلغ المتأثرين بالطريقة التي يحددها القانون.",
+   "en": "No system is 100% secure. If an incident affecting your personal data occurs, we notify the Personal Data Protection Centre within 72 hours of becoming aware of it, and we notify those affected in the manner the law sets out.",
+   "src": "ui"
+  },
+  "ui.6456": {
+   "ar": "نستخدم اتصالاً مشفّراً (HTTPS) بينك وبين خدماتنا، ونحدد صلاحيات الوصول إلى البيانات حسب الدور، ونراجع مستندات التحقق قبل التفعيل، ونحتفظ بنسخ احتياطية دورية، ونحفظ سجلات الدخول لأغراض الأمان.",
+   "en": "We use an encrypted connection (HTTPS) between you and our services, we set data access permissions by role, we review verification documents before activation, we keep periodic backups, and we keep sign-in logs for security purposes.",
+   "src": "ui"
+  },
+  "ui.6457": {
+   "ar": "مزودو الخدمة الذين يعملون لحسابنا: الاستضافة السحابية، والنسخ الاحتياطي، والبريد الإلكتروني، والرسائل، والخرائط، والإشعارات، وتحليل الأعطال، وأنظمة المحاسبة والدفع. يقتصر عملهم على ما نطلبه، ويلتزمون بالسرية.",
+   "en": "The service providers who work on our behalf: cloud hosting, backup, email, messaging, maps, notifications, fault analysis, and accounting and payment systems. Their work is limited to what we ask of them, and they are bound by confidentiality.",
+   "src": "ui"
+  },
+  "ui.6458": {
+   "ar": "قيمة النقل، والفواتير، وطريقة الدفع (نقدي، تحويل بنكي، إنستاباي، محفظة إلكترونية، شيك، مقاصة)، وحالة السداد. لا نحتفظ بأرقام بطاقات الدفع كاملة. وإذا تم الدفع من خلال متجر تطبيقات، فالمتجر هو من يعالج بيانات الدفع.",
+   "en": "The transport value, invoices, and the payment method (cash, bank transfer, InstaPay, e-wallet, cheque, clearing), and the payment status. We do not keep full payment card numbers. If payment is made through an app store, the store processes the payment data.",
+   "src": "ui"
+  },
+  "ui.6459": {
+   "ar": "الإشعارات، والبصمة أو التعرف على الوجه، والموقع أثناء استخدام التطبيق فقط: يُستخدم لتسجيل مكان تنفيذ إجراءات التشغيل. ولا يطلب التطبيق الموقع في الخلفية ولا خدمة تعمل بعد إغلاقه، ولا يطلب صلاحية الكاميرا أو التخزين.",
+   "en": "Notifications, fingerprint or face recognition, and location while using the app only: it is used to record where operations actions are carried out. The app does not request location in the background nor a service that runs after it is closed, and does not request camera or storage permission.",
+   "src": "ui"
+  },
+  "ui.6460": {
+   "ar": "نغلق الحساب بعد التحقق من الطلب، ويبدأ الحذف الفعلي بعده. ولك مهلة ثلاثون يوماً من إغلاق الحساب للرجوع في القرار بمراسلتنا من نفس البريد أو رقم الواتساب المسجّل. بعد انتهاء المهلة تُحذف بيانات الحساب ولا يمكن استرجاعها.",
+   "en": "We close the account after verifying the request, and the actual deletion begins after that. You have a thirty-day grace period from closing the account to change the decision by writing to us from the same email or the registered WhatsApp number. After the grace period ends the account data is deleted and cannot be recovered.",
+   "src": "ui"
+  },
+  "ui.6461": {
+   "ar": "قد يحتفظ بعض مزودي الخدمة، مثل الاستضافة السحابية والنسخ الاحتياطي والبريد الإلكتروني، بالبيانات على خوادم خارج مصر. ننفذ ذلك في الحدود التي يسمح بها القانون المصري، ونأخذ الضمانات التعاقدية والفنية التي يطلبها القانون.",
+   "en": "Some service providers, such as cloud hosting, backup and email, may keep data on servers outside Egypt. We do this within the limits Egyptian law permits, and we take the contractual and technical safeguards the law requires.",
+   "src": "ui"
+  },
+  "ui.6462": {
+   "ar": "خدماتنا موجهة للبالغين وأصحاب الأعمال، ولا نجمع بيانات الأطفال عن قصد. وإذا علمنا أن حساباً يعود إلى شخص دون الثامنة عشرة، نغلقه ونحذف بياناته. وإذا كنت وليّ أمر وتعتقد أن طفلاً أرسل بياناته إلينا، تواصل معنا وسنتخذ ما يلزم.",
+   "en": "Our services are aimed at adults and business owners, and we do not knowingly collect children's data. If we learn that an account belongs to a person under eighteen, we close it and delete its data. If you are a guardian and believe a child has sent us their data, contact us and we will take what is needed.",
+   "src": "ui"
+  },
+  "ui.6463": {
+   "ar": "نوع البضاعة ووصفها ووزنها، ومدن وأماكن التحميل والتسليم، وأسماء وأرقام جهات الاتصال في موقعي التحميل والتسليم، ومواعيد التحميل، وبوليصة النقل، وعروض الأسعار، وحالة الرحلة ومراحلها، وإثبات التسليم (صورة إيصال الاستلام الموقّع).",
+   "en": "The goods type, description and weight, the loading and delivery cities and places, the names and numbers of the contact persons at the loading and delivery sites, the loading times, the transport waybill, the quotes, the trip status and stages, and proof of delivery (a photo of the signed receipt).",
+   "src": "ui"
+  },
+  "ui.6464": {
+   "ar": "يسعدنا في الشبكة العنكبوتية للنقل البرى (SNT) أن نتقدم لسيادتكم بعرض أسعارنا لخدمات نقل منتجاتكم، وفق جدول الأسعار المرفق. هدفنا أن نكون شريك النقل الذي تعتمدون عليه في كل رحلة: التزام بالموعد، وأمان للبضاعة، ووضوح في التعامل.",
+   "en": "The Spider Network for Land Transport (SNT) is pleased to present to you our prices for transporting your products, according to the attached price list. Our aim is to be the transport partner you rely on for every trip: punctuality, safety for the goods, and clarity in dealing.",
+   "src": "ui"
+  },
+  "ui.6465": {
+   "ar": "قد نحدّث هذه السياسة عند تغيّر الخدمة أو القانون. ننشر النسخة المحدثة على هذه الصفحة مع تاريخ التحديث. وإذا كان التغيير جوهرياً نبلغك قبل سريانه عبر التطبيق أو البريد الإلكتروني أو واتساب، وإذا لم توافق عليه يمكنك إغلاق حسابك قبل أن يسري.",
+   "en": "We may update this policy when the service or the law changes. We publish the updated version on this page with the update date. If the change is material we notify you before it takes effect through the app, email or WhatsApp, and if you do not agree to it you can close your account before it takes effect.",
+   "src": "ui"
+  },
+  "ui.6466": {
+   "ar": "توضح هذه السياسة كيف تجمع شركة الشبكة العنكبوتية للنقل البري («ديزل») بياناتك الشخصية، وكيف تستخدمها وتحتفظ بها وتشاركها، عند استخدامك تطبيقاتنا أو موقعنا أو لوحات التشغيل الخاصة بنا. كتبناها بلغة واضحة، وذكرنا فيها ما نفعله فعلاً وما لا نفعله.",
+   "en": "This policy explains how the Spider Network for Land Transport Company («Diesel») collects your personal data, and how it uses, keeps and shares it, when you use our apps, our website or our dashboards. We have written it in clear language, and we have stated in it what we actually do and what we do not do.",
+   "src": "ui"
+  },
+  "ui.6467": {
+   "ar": "للتواصل: البريد الإلكتروني أو واتساب المذكوران في قسم «من نحن». نرد على طلبك في مدة أقصاها ثلاثون يوماً، وقد نطلب ما يثبت هويتك لحماية حسابك. بعض الطلبات لا تُنفَّذ فوراً إذا كان القانون يلزمنا بالاحتفاظ بالبيانات، مثل الفواتير، ونوضح لك السبب.",
+   "en": "To contact us: the email or WhatsApp stated in the «About us» section. We respond to your request within a maximum of thirty days, and we may ask for proof of your identity to protect your account. Some requests are not carried out immediately if the law requires us to keep the data, such as invoices, and we will explain the reason to you.",
+   "src": "ui"
+  },
+  "ui.6468": {
+   "ar": "الاسم، ورقم الهاتف، والبريد الإلكتروني، واسم الشركة ونشاطها، ودورك على المنصة (عميل، مورد، سائق، وكيل، موظف)، وبيانات الدخول إلى حسابك. وإذا سجلت الدخول بحساب Google، نستلم من Google اسمك وبريدك الإلكتروني وصورة ملفك الشخصي في حدود ما توافق عليه.",
+   "en": "The name, phone number, email, company name and activity, your role on the platform (client, supplier, driver, agent, staff), and your account sign-in details. If you sign in with a Google account, we receive your name, email and profile photo from Google within the limits you agree to.",
+   "src": "ui"
+  },
+  "ui.6469": {
+   "ar": "والتتبع في الخلفية مقصور على تطبيق الشريك وحده: هو التطبيق الوحيد الذي يستمر في مشاركة الموقع والتطبيق مغلق أو الشاشة مطفية، ويظهر لذلك إشعار أو علامة دائمة ما دامت المشاركة شغالة. أما تطبيق العملاء وتطبيق الموظفين فلا يعملان في الخلفية ولا يجمعان الموقع بعد إغلاقهما.",
+   "en": "Background tracking is limited to the partner app alone: it is the only app that continues to share location while the app is closed or the screen is off, and a notification or a permanent indicator is shown for as long as sharing is running. The clients app and the staff app do not run in the background and do not collect location after they are closed.",
+   "src": "ui"
+  },
+  "ui.6470": {
+   "ar": "كل حسابات التيست وكلمات مرورها في مكان واحد. أي حساب جديد أو كلمة مرور بتتغير أو حساب بيتعطّل من شاشة المستخدمين بيتسجل هنا تلقائيًا مع مين عملها وامتى. البنود اللي كاتب «غير مسجل» معناها إن كلمة المرور مش معروفة للنظام من وقت ما السجل اشتغل — اكتبها هنا مرة واحدة وخلاص.",
+   "en": "All test accounts and their passwords in one place. Any new account, changed password or disabled account from the users screen is recorded here automatically, with who did it and when. Items marked «not recorded» mean the password has not been known to the system since the record started — enter it here once and that is it.",
+   "src": "ui"
+  },
+  "ui.6471": {
+   "ar": "أثناء حالة «جاهز للشغل» والرحلة النشطة يرسل تطبيق الشريك موقعه إلى المنصة لتحديث الخريطة، ويظهر ذلك للعميل صاحب الشحنة ولمن تشارك معه رابط التتبع. وتطبيق الموظفين يرسل موقعه أثناء استخدامه فقط، لتسجيل مكان تنفيذ إجراءات التشغيل. المبدأ عندنا أن الموقع يُستخدم في سياق الشغل فقط، ولا يطلب تطبيق العملاء صلاحية الموقع، ويمكنك رفض الصلاحية.",
+   "en": "While in the «ready for work» state and on an active trip the partner app sends its location to the platform to update the map, and this is shown to the client who owns the shipment and to anyone they share the tracking link with. The staff app sends its location only while it is in use, to record where operations actions are carried out. Our principle is that location is used only in the context of work, and the clients app does not request location permission, and you can refuse the permission.",
+   "src": "ui"
+  },
+  "ui.6472": {
+   "ar": "الإشعارات، والبصمة أو التعرف على الوجه، والصور كما في تطبيق العملاء. والموقع: الموقع الدقيق والتقريبي، ويُستخدم أثناء حالة «جاهز للشغل» أو الرحلة النشطة فقط. ولأن التتبع يجب أن يستمر والشاشة مقفولة أو التطبيق في الخلفية، يعمل الموقع على أندرويد من خلال خدمة أمامية تظهر لها إشعار دائم ما دامت المشاركة شغالة، وعلى iOS بإذن «السماح دائماً» مع علامة الموقع في أعلى الشاشة. والمشاركة تتوقف بعد التسليم أو عند الضغط على «وقّف».",
+   "en": "Notifications, fingerprint or face recognition, and photos as in the clients app. Location: precise and approximate location, used only during the «ready for work» state or an active trip. Because tracking must continue while the screen is off or the app is in the background, on Android location runs through a foreground service that shows a permanent notification for as long as sharing is running, and on iOS with the «Always allow» permission with the location indicator at the top of the screen. Sharing stops after delivery or when «Stop» is pressed.",
+   "src": "ui"
+  },
+  "ui.6473": {
+   "ar": "الإشعارات: لتحديثات الطلب والرحلة. البصمة أو التعرف على الوجه: للدخول السريع بدل كتابة كلمة السر. الصور: عند رفع مستند أو إيصال يفتح التطبيق كاميرا الجهاز أو معرض صوره؛ وعلى iOS يطلب إذن الكاميرا والصور وقت أول استخدام، وعلى أندرويد لا يطلب صلاحية كاميرا أو تخزين منفصلة. والموقع: بنقرا موقعك مرة واحدة لما تضغط «استخدم موقعي» عشان نحدّد مكان التحميل أو التنزيل على الخريطة. مش بنتابع موقعك في الخلفية ولا بعد ما تسيب الشاشة.",
+   "en": "Notifications: for request and trip updates. Fingerprint or face recognition: for quick sign-in instead of typing the password. Photos: when uploading a document or receipt the app opens the device camera or photo library; on iOS it requests camera and photo permission the first time it is used, and on Android it does not request separate camera or photo permissions. Location: we read your location once when you press «Use my location» so we can set the loading or unloading place on the map. We do not track your location in the background nor after you leave the screen.",
+   "src": "ui"
   }
  }
 }
