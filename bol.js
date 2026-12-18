@@ -508,9 +508,9 @@ function qrSvg(text, { scale = 4, border = 4 } = {}) {
 }
 
 const COPIES = {
-  client:    { n: 1, color: '#1f2a44', onColor: '#ffffff', label: 'الأصل · أبيض · نسخة العميل (الشاحن)', chip: 'نسخة العميل (الشاحن)', note: '', agr: 'AGR-C-v3' },
-  carrier:   { n: 2, color: '#F5B301', onColor: '#1f2a44', label: 'أصفر · نسخة الجهة المشغّلة والسائق', chip: 'نسخة الجهة المشغّلة والسائق', note: 'بترجع موقعة بإثبات التسليم', agr: 'AGR-S-v2' },
-  consignee: { n: 3, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'بتتفضل مع المستلم وقت الاستلام', agr: 'AGR-C-v3' },
+  client:    { n: 1, color: '#1B2A31', onColor: '#FFFFFF', label: 'الأصل · أبيض · نسخة العميل (الشاحن)', chip: 'نسخة العميل (الشاحن)', note: '', agr: 'AGR-C-v3' },
+  carrier:   { n: 2, color: '#1B2A31', onColor: '#FFFFFF', label: 'أصفر · نسخة الجهة المشغّلة والسائق', chip: 'نسخة الجهة المشغّلة والسائق', note: 'بترجع موقعة بإثبات التسليم', agr: 'AGR-S-v2' },
+  consignee: { n: 3, color: '#1B2A31', onColor: '#FFFFFF', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'بتتفضل مع المستلم وقت الاستلام', agr: 'AGR-C-v3' },
 };
 
 // بنود الاتفاق (نص مبدئي مبني على قرارات المالك ٣ ديسمبر — بانتظار مراجعة المحامي)
@@ -846,7 +846,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   const page1 = `<div class="page" style="border-color:${C.color}">
     <div class="strip" style="background:${C.color};color:${C.onColor}"><span>${esc(C.label)}</span><span class="strip-r">${DRAFT}${C.note ? `<span class="strip-note">${esc(C.note)}</span>` : ''}</span></div>
     <div class="head">
-      <div class="brand"><div class="brand-t">شركة الشبكة العنكبوتية للنقل البري · معاً نحو نقل أذكى</div><div class="brand-b">بوليصة شحن إلكترونية</div><span class="chip" style="border-color:${C.color};color:${C.color === '#1f2a44' ? '#1f2a44' : '#8a5a00'}">${esc(C.chip)}</span></div>
+      <div class="brand"><img src="/img/dz-logo-dark.png" alt="Diziel" style="height:10.5mm;display:block;margin:0 auto 1.2mm"><div class="brand-t">شركة الشبكة العنكبوتية للنقل البري · معاً نحو نقل أذكى</div><div class="brand-b">بوليصة شحن إلكترونية</div><span class="chip" style="border-color:${C.color};color:${C.color === '#1f2a44' ? '#1f2a44' : '#8a5a00'}">${esc(C.chip)}</span></div>
       <div class="qrbox">${qrInline}<div class="qrc" dir="ltr">${esc(bol.verify_code)}</div><div class="qrs">${valid ? '✓ صالحة، آخر إصدار' : '✕ ملغاة'}</div><div class="qrl">امسح: تتبع الشحنة</div><div class="qru" dir="ltr">/b/${esc(bol.verify_code)}</div></div>
     </div>
     <table class="t ids"><tr><th>رقم البوليصة</th><td><b dir="ltr">${esc(bol.bol_no)}</b></td><th>كود النقلة</th><td><span dir="ltr">${esc(bol.op_code)}</span></td><th>أمر الشغل</th><td><span dir="ltr">${esc(bol.wo_code)}</span></td><th>الإصدار</th><td><span dir="ltr">${esc(fmtDt(bol.issued_at))}</span></td><th>رقم الختم</th><td><span dir="ltr">${esc(bol.seal_no)}</span></td></tr><tr><th>رقم بوليصة العميل</th><td colspan="9">${s.client_no ? '<b dir="ltr">' + esc(s.client_no) + '</b>' : '<span style="color:#5b6b7c">— (اختياري: يتكتب لو العميل عنده بوليصة بتاعته)</span>'}</td></tr></table>
@@ -876,11 +876,11 @@ function printHtmlRaw(bol, copyKey, opts) {
   @font-face{font-family:Cairo;src:url('${opts.fontPath || '/fonts'}/Cairo-400-arabic.woff2') format('woff2');font-weight:400}
   @font-face{font-family:Cairo;src:url('${opts.fontPath || '/fonts'}/Cairo-700-arabic.woff2') format('woff2');font-weight:700}
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:Cairo,sans-serif;color:#1f2a44;font-size:10.4px;background:#e8eaf0}
-  .page{width:210mm;height:290mm;background:#fff;border:2.5px solid;border-radius:3mm;margin:6mm auto;padding:0 0 12mm;position:relative;overflow:hidden}
-  .strip{padding:1.8mm 6mm;font-weight:700;font-size:11.5px;display:flex;justify-content:space-between;align-items:center}
+  body{font-family:Cairo,sans-serif;color:#1B2A31;font-size:10.4px;background:#eef3f5}
+  .page{width:210mm;height:290mm;background:#fff;border:2px solid #4CB3CD;border-radius:6mm;margin:6mm auto;padding:0 0 13mm;position:relative;overflow:hidden;box-shadow:0 2mm 6mm rgba(27,42,49,.08)}
+  .strip{padding:2.4mm 7mm;font-weight:700;font-size:11.5px;display:flex;justify-content:space-between;align-items:center;background:#1B2A31 !important;color:#CBD9DE !important;border-radius:6mm 6mm 0 0}
   .strip-note{font-size:10px;font-weight:400}
-  .head{display:flex;gap:5mm;padding:2.2mm 6mm;align-items:flex-start}
+  .head{display:flex;gap:6mm;padding:3.6mm 7mm 2.6mm;align-items:flex-start}
   .qrbox{border:1px solid #d7dae2;border-radius:2mm;padding:2mm;text-align:center;background:#fff}
   .qrc{font-weight:700;font-size:11px;margin-top:1mm}.qrs{font-size:10px;color:#1a7f37}
   .qrl{font-size:9px;color:#5a6478;margin-top:.5mm}
@@ -891,12 +891,12 @@ function printHtmlRaw(bol, copyKey, opts) {
   .brand-t{font-size:9px;color:#5a6478}.brand-b{font-size:16.5px;font-weight:700;margin:.6mm 0}
   .chip{display:inline-block;border:1.5px solid;border-radius:5mm;padding:1mm 5mm;font-weight:700;font-size:12px}
   table.t{width:calc(100% - 12mm);margin:1.1mm 6mm;border-collapse:collapse}
-  table.t th{background:#f4f6fa;text-align:right;padding:.72mm 2mm;border:1px solid #e3e6ee;font-size:9.4px;width:14%;vertical-align:top}
-  table.t td{padding:.72mm 2mm;border:1px solid #e3e6ee;width:36%;vertical-align:top}
+  table.t th{background:#EDF5F7;color:#1B2A31;text-align:right;padding:.95mm 2.4mm;border:1px solid #D6E5E9;border-radius:1.6mm;font-size:9.4px;width:14%;vertical-align:top}
+  table.t td{padding:.95mm 2.4mm;border:1px solid #D6E5E9;width:36%;vertical-align:top}
   table.ids th,table.ids td{width:auto;font-size:9.2px;text-align:center;padding:.7mm 1.2mm}
   table.t th:empty,table.t td:empty{border:none;background:none}
-  .sec{margin:.85mm 6mm}
-  .sec-h{font-weight:700;font-size:11px;border-right:3px solid ${C.color};padding-right:2mm;margin-bottom:.9mm}
+  .sec{margin:1.5mm 7mm}
+  .sec-h{font-weight:700;font-size:11px;color:#1B2A31;border-right:3.2mm solid #4CB3CD;padding-right:2.6mm;margin-bottom:1.4mm}
   .sec-n{display:inline-block;background:${C.color};color:${C.onColor};border-radius:50%;width:4.6mm;height:4.6mm;line-height:4.6mm;text-align:center;font-size:8.6px;margin-left:1.2mm}
   .sec table.t{width:100%;margin:0}
   .route{padding:.7mm 0;font-size:11.4px}
