@@ -714,6 +714,31 @@ function alerts(u, Rv) {
   if (fin) for (const p of R.parties) { if (!p.type.startsWith('عميل') || !mineSales(p)) continue;
     for (const x of (p._cur ? p._cur.values() : [])) if (x.overdue > 0) add(`ovd:${p.code}:${x.cur}:${month}`, 'المستحقات', 'bad', `مستحقات متأخرة على ${p.name} (${x.cur})`, `المتأخر ${x.overdue.toLocaleString('en-US')} من رصيد ${x.balance.toLocaleString('en-US')} ${x.cur}`, '#/party/' + p.code, { phone: p.phone, name: p.name });   // إنذار التأخير سطر لكل عملة — مفيش رقم مجمّع (قرار المالك عبر Main ٢١:٢٦)
     if (p.credit_status === 'تجاوز الحد') add(`crd:${p.code}:${month}`, 'المستحقات', 'bad', `تجاوز حد الائتمان: ${p.name}`, `الرصيد ${p.balance.toLocaleString('en-US')} والحد ${N(p.credit_limit).toLocaleString('en-US')} جنيه`, '#/party/' + p.code); }
+  // 2026-12-18 (بند ٣٧٩): تقفيل الشهر في ٥ أيام عمل — أي شهر عدّى ٥ أيام عمل ولسه مفتوح يطلع للمالية.
+  // عطلة الأسبوع في مصر الجمعة والسبت (٥ و٦ في getUTCDay).
+  if (M.FINANCE.includes(u.role) || mgr) {
+    const _locks = (() => { try { return new Set(D.db.prepare('SELECT month FROM period_locks').all().map((r) => r.month)); } catch (e) { return new Set(); } })();
+    const _wd = (a, b) => { let n = 0; for (let t = Date.parse(a + 'T00:00:00Z'); t < Date.parse(b + 'T00:00:00Z'); t += 86400000) { const d = new Date(t).getUTCDay(); if (d !== 5 && d !== 6) n++; } return n; };
+    const _prevEnd = addDays(today.slice(0, 8) + '01', -1); const _pm = _prevEnd.slice(0, 7);
+    if (!_locks.has(_pm)) {
+      const _days = _wd(addDays(_prevEnd, 1), addDays(today, 1));
+      if (_days > 5) add('lock:' + _pm, 'الإقفال', 'warn', `شهر ${_pm} لسه مفتوح بعد ${_days} يوم عمل`, 'المفروض يتقفل في ٥ أيام عمل — راجع التسوية البنكية والقيود المعلّقة', '#/ledger');
+    }
+  }
+  // 2026-12-18 (بند ٣٧٨): سداد المورد في نفس أسبوع تحصيل العميل — نقلة العميل دفع فيها والمورد لسه مستحق
+  // بعد ٧ أيام = تنبيه للمالية. الاستثناء لمسؤول مالي بسبب مسجل زي ما هو.
+  if (M.FINANCE.includes(u.role) || mgr) {
+    const _led = (R.ledger || []).filter((l) => l.operation && !l._void && String(l.void || '') !== 'نعم');
+    const _cP = new Map(), _sP = new Map();
+    for (const l of _led) { const d = String(l.date || '').slice(0, 10); if (!d) continue;
+      if (l.type === 'تحصيل من عميل' && (!_cP.has(l.operation) || d < _cP.get(l.operation))) _cP.set(l.operation, d);
+      if (l.type === 'سداد لمورد' && (!_sP.has(l.operation) || d < _sP.get(l.operation))) _sP.set(l.operation, d); }
+    for (const [op, paidAt] of _cP) {
+      if (_sP.has(op)) continue;
+      const lag = dayDiff(today, paidAt); if (lag <= 7) continue;
+      add('paylag:' + op, 'المستحقات', 'warn', `سداد مورد متأخر: النقلة ${op}`, `العميل دفع ${paidAt} — عدّى ${lag} يوم والمورد لسه مستحق · المفروض السداد في نفس أسبوع التحصيل`, '#/operations/' + op);
+    }
+  }
   // 2026-12-18 (بند ٣٦٠): دورة بيع ٢١ يوم — المرحلة المتوقعة بتتحدد من عمر العميل المحتمل،
   // وأي عميل متأخر عن مرحلته بيطلع تنبيه لصاحبه وللمبيعات. المراحل من lead_stages (meta.js:30).
   const STAGE_RANK = { 'جديدة': 0, 'تم التواصل': 1, 'اجتماع ومعاينة': 2, 'تم إرسال العرض': 3, 'قيد التفاوض': 4, 'تم الفوز': 5, 'مفقودة': 9 };
