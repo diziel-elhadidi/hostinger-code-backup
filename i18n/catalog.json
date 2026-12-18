@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7290,
+   "ui": 7298,
    "enum": 1
   },
   "counts": {
-   "total": 9475,
+   "total": 9483,
    "error": 2092,
-   "ui": 7289,
+   "ui": 7297,
    "enum": 94
   }
  },
@@ -47576,6 +47576,46 @@
   "ui.7289": {
    "ar": "مش متحدد",
    "en": "Not set",
+   "src": "ui"
+  },
+  "ui.7290": {
+   "ar": "إصلاح",
+   "en": "Repair",
+   "src": "ui"
+  },
+  "ui.7291": {
+   "ar": "المدفوعات",
+   "en": "Payments",
+   "src": "ui"
+  },
+  "ui.7292": {
+   "ar": "تسجيل الموردين",
+   "en": "Supplier registration",
+   "src": "ui"
+  },
+  "ui.7293": {
+   "ar": "التكلفة الشهرية",
+   "en": "Monthly cost",
+   "src": "ui"
+  },
+  "ui.7294": {
+   "ar": "التحقق بخطوتين شغال",
+   "en": "Two-step verification is on",
+   "src": "ui"
+  },
+  "ui.7295": {
+   "ar": "التسجيل مع رفع المستندات شغال",
+   "en": "Registration with document upload is on",
+   "src": "ui"
+  },
+  "ui.7296": {
+   "ar": "خريطة الصفحات",
+   "en": "Pages map",
+   "src": "ui"
+  },
+  "ui.7297": {
+   "ar": "تنظيم ميلات",
+   "en": "Organising emails",
    "src": "ui"
   }
  }

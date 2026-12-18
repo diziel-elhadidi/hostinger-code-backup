@@ -9380,5 +9380,13 @@ window.I18N_EN={
   "كل الحالات":"All statuses",
   "كل المالكين":"All owners",
   "كل رقم قابل للضغط":"Every number is clickable",
-  "مش متحدد":"Not set"
+  "مش متحدد":"Not set",
+  "إصلاح":"Repair",
+  "المدفوعات":"Payments",
+  "تسجيل الموردين":"Supplier registration",
+  "التكلفة الشهرية":"Monthly cost",
+  "التحقق بخطوتين شغال":"Two-step verification is on",
+  "التسجيل مع رفع المستندات شغال":"Registration with document upload is on",
+  "خريطة الصفحات":"Pages map",
+  "تنظيم ميلات":"Organising emails"
 };
