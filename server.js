@@ -1525,7 +1525,7 @@ async function apiInner(req, res, url) {
       } } catch (e) {}
       return 'n:' + String(un || '').slice(0, 60);
     })();
-    { const _blk = LLF.passwordBlocked(D, _akey, ip, { approvedDevice: _approvedDev });
+    { const _blk = LLF.passwordBlocked(D, _akey, ip, { approvedDevice: _approvedDev, method: 'password' });
       if (_blk.blocked) { note429(ip, un, 'lock:' + _blk.reason); try { D.audit(String(un || '-').slice(0, 60), 'login_blocked_lock', 'users', String(un || '').slice(0, 60), { reason: _blk.reason, seconds: _blk.seconds }); } catch (e) {} throw new HttpErr(429, 'محاولات كثيرة على هذا الحساب. حاول مرة أخرى بعد ' + Math.max(1, Math.ceil(_blk.seconds / 60)) + ' دقيقة.'); } }
     { const _fb = LLF.fpBlocked(D, _akey, ip, req.headers['user-agent'], Date.now());
       if (_fb.blocked) { note429(ip, un, 'dayfp:' + _fb.reason); try { D.audit(String(un || '-').slice(0, 60), 'login_blocked_dayfp', 'users', String(un || '').slice(0, 60), { reason: _fb.reason, seconds: _fb.seconds }); } catch (e) {} throw new HttpErr(429, 'محاولات كثيرة من هذا العميل. حاول مرة أخرى بعد ' + Math.max(1, Math.ceil(_fb.seconds / 60)) + ' دقيقة.'); } }

@@ -122,7 +122,7 @@ async function oauth(ctx) {
         if (_isTestAcct && !_isTestEnv) { D.audit(String(u.username || '-').slice(0, 60), 'login_blocked_test', 'users', String(u.id), {}); return _deny(); }
       } catch (e) {}
       try {
-        const _blk = require('./loginlock').passwordBlocked(D, 'u' + u.id, ip, {});
+        const _blk = require('./loginlock').passwordBlocked(D, 'u' + u.id, ip, { method: 'password' });
         if (_blk && _blk.blocked) { D.audit(String(u.username || '-').slice(0, 60), 'login_blocked_lock', 'users', String(u.id), { reason: _blk.reason }); return _deny(); }
       } catch (e) {}
     }

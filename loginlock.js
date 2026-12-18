@@ -26,15 +26,17 @@ function ensure(D) {
 
 // 2026-12-18 (بند 476، تصحيح main): المالك مستثنى من القفل نهائيًا — يسجّل ويعدّي.
 // وحساب الخدمة (svc-*) مالوش قفل — بيفشل كل نص ساعة بطبيعته، والقفل عليه بيقفل محمد معاه.
+const SERVICE_METHODS = ['service_token', 'agent_token'];
 const OWNER_IDS = String(process.env.DZ_OWNER_IDS || '3').split(',').map(x => x.trim()).filter(Boolean);
-function policyFor(D, akey) {
+function policyFor(D, akey, method) {
   const a = String(akey || '');
   let u = null;
   if (/^u\d+$/.test(a)) { try { u = D.db.prepare('SELECT id, username, is_super FROM users WHERE id=?').get(Number(a.slice(1))); } catch (e) { } }
   const id = u ? Number(u.id) : null;
   const uname = u ? String(u.username || '').toLowerCase() : '';
   const owner = (id != null && OWNER_IDS.indexOf(String(id)) >= 0) || !!(u && Number(u.is_super) === 1);
-  const service = /^svc-|^agent-/.test(uname) || /^n:svc-|^n:agent-/.test(a);
+  const _m = String(method || '').toLowerCase();
+  const service = SERVICE_METHODS.indexOf(_m) >= 0;
   return { owner: owner, service: service, id: id, uname: uname };
 }
 function nowMs() { return Date.now(); }
@@ -128,7 +130,7 @@ function resetAccount(D, user, t) {
 function passwordBlocked(D, user, ip, opts) {
   opts = opts || {};
   if (opts.approvedDevice) return { blocked: false, reason: 'approved_device', seconds: 0 };
-  const pol = policyFor(D, user);
+  const pol = policyFor(D, user, opts && opts.method);
   if (pol.owner) return { blocked: false, reason: 'owner_exempt', seconds: 0 };
   if (pol.service) return { blocked: false, reason: 'service_exempt', seconds: 0 };
   const a = accountLockedFor(D, user);
