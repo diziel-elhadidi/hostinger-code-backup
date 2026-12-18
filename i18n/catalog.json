@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 1545,
+   "err": 1645,
    "ui": 6187,
    "enum": 1
   },
   "counts": {
-   "total": 7824,
-   "error": 1544,
+   "total": 7924,
+   "error": 1644,
    "ui": 6186,
    "enum": 94
   }
@@ -39321,6 +39321,506 @@
   "err.1544": {
    "ar": "خطأ داخلي",
    "en": "Internal error",
+   "src": "error"
+  },
+  "err.1545": {
+   "ar": "خطأ داخلي. المرجع:",
+   "en": "Internal error. Reference:",
+   "src": "error"
+  },
+  "err.1546": {
+   "ar": "دفتر الأستاذ للإدارة والحسابات فقط",
+   "en": "The general ledger is for management and accounting only",
+   "src": "error"
+  },
+  "err.1547": {
+   "ar": "دفعات كتير في ساعة. استنى شوية.",
+   "en": "Too many attempts in an hour. Please wait a while.",
+   "src": "error"
+  },
+  "err.1548": {
+   "ar": "دقة الموقع ضعيفة",
+   "en": "Location accuracy is weak",
+   "src": "error"
+  },
+  "err.1549": {
+   "ar": "ده اسم المستخدم الحالي",
+   "en": "This is the current username",
+   "src": "error"
+  },
+  "err.1550": {
+   "ar": "ده الجهاز الحالي. استخدم تسجيل الخروج",
+   "en": "This is the current device. Use sign out",
+   "src": "error"
+  },
+  "err.1551": {
+   "ar": "ده الجهاز الحالي: مش ممكن تلغي تسجيله وانت عليه",
+   "en": "This is the current device: you cannot revoke it while signed in on it",
+   "src": "error"
+  },
+  "err.1552": {
+   "ar": "ده الوكيل الحالي بالفعل.",
+   "en": "This is already the current agent.",
+   "src": "error"
+  },
+  "err.1553": {
+   "ar": "ده مالك العربية — مدير تلقائيًا",
+   "en": "This is the truck owner — automatically an admin",
+   "src": "error"
+  },
+  "err.1554": {
+   "ar": "دور شريك الشركة يتعيّن من المالك فقط",
+   "en": "The company partner role is assigned by the owner only",
+   "src": "error"
+  },
+  "err.1555": {
+   "ar": "دورة النقلة دي للشريك أو المالك بس",
+   "en": "This transfer round is for the partner or the owner only",
+   "src": "error"
+  },
+  "err.1556": {
+   "ar": "دي الجلسة اللي انت عليها. استخدم «خروج» لو عايز تقفلها.",
+   "en": "This is the session you are on. Use «Sign out» if you want to end it.",
+   "src": "error"
+  },
+  "err.1557": {
+   "ar": "رابط التتبع بيتقفل لما الشحنة تخلص.",
+   "en": "The tracking link closes once the shipment is complete.",
+   "src": "error"
+  },
+  "err.1558": {
+   "ar": "رابط الـwebhook لازم يكون HTTPS.",
+   "en": "The webhook URL must be HTTPS.",
+   "src": "error"
+  },
+  "err.1559": {
+   "ar": "ربط الأماكن بالشحنة للتشغيل والإدارة",
+   "en": "Linking places to the shipment is for operations and management",
+   "src": "error"
+  },
+  "err.1560": {
+   "ar": "ربط السواق بالعربيات لمدير الأسطول أو التشغيل أو الإدارة",
+   "en": "Linking drivers to trucks is for the fleet manager, operations or management",
+   "src": "error"
+  },
+  "err.1561": {
+   "ar": "ربط المهمة لمن كلّف بها أو المكلّف أو الإدارة",
+   "en": "Linking the task is for whoever assigned it, the assignee, or management",
+   "src": "error"
+  },
+  "err.1562": {
+   "ar": "ربط تليجرام بيتعمل من بوت الموردين بكود تحقق على الرقم — مش من الفورم أو الـAPI.",
+   "en": "Linking Telegram is done from the suppliers bot with a verification code on the number — not from the form or the API.",
+   "src": "error"
+  },
+  "err.1563": {
+   "ar": "رحلة «تم التسليم» لازم يكون عليها تاريخ تسليم صحيح",
+   "en": "A «Delivered» trip must carry a valid delivery date",
+   "src": "error"
+  },
+  "err.1564": {
+   "ar": "رسايل كتير من نفس الجهاز. جرّب بعد شوية أو كلّمنا على واتساب.",
+   "en": "Too many messages from the same device. Try again shortly or contact us on WhatsApp.",
+   "src": "error"
+  },
+  "err.1565": {
+   "ar": "رصيد الإجازات السنوية العام: من 0 إلى 60 يوم",
+   "en": "Total annual leave balance: 0 to 60 days",
+   "src": "error"
+  },
+  "err.1566": {
+   "ar": "رصيد الإجازات السنوية من 0 إلى 60 يوم",
+   "en": "Annual leave balance: 0 to 60 days",
+   "src": "error"
+  },
+  "err.1567": {
+   "ar": "رفض التحويلات للحسابات بس",
+   "en": "Rejecting transfers is for accounting only",
+   "src": "error"
+  },
+  "err.1568": {
+   "ar": "رفض العقود للعمليات والإدارة بس",
+   "en": "Rejecting contracts is for operations and management only",
+   "src": "error"
+  },
+  "err.1569": {
+   "ar": "رفض صورة الوجه لمدير النظام فقط",
+   "en": "Rejecting the face photo is for the system admin only",
+   "src": "error"
+  },
+  "err.1570": {
+   "ar": "رفع أسعار النقل الدولي للإدارة فقط",
+   "en": "Raising international freight rates is for management only",
+   "src": "error"
+  },
+  "err.1571": {
+   "ar": "رفع الرخصة من حساب الوكيل أو المالك",
+   "en": "Uploading the licence is from the agent's or owner's account",
+   "src": "error"
+  },
+  "err.1572": {
+   "ar": "رفع مستند الرخصة مش من صلاحيتك.",
+   "en": "Uploading the licence document is not within your permissions.",
+   "src": "error"
+  },
+  "err.1573": {
+   "ar": "رقم أكبر من عشر أضعاف العرض، محتاج مراجعة:",
+   "en": "A figure more than ten times the quote needs review:",
+   "src": "error"
+  },
+  "err.1574": {
+   "ar": "رقم التسجيل الضريبي لإرسال ETA للإدارة فقط",
+   "en": "The tax registration number for sending ETA invoices is for management only",
+   "src": "error"
+  },
+  "err.1575": {
+   "ar": "رقم التسجيل الضريبي: لازم يكون 9 أرقام",
+   "en": "The tax registration number must be 9 digits",
+   "src": "error"
+  },
+  "err.1576": {
+   "ar": "رقم الحاوية (container_no) لازم 4 إلى 20 حرف/رقم إنجليزي زي MSKU1234567. اكتبه وابعت تاني.",
+   "en": "The container number (container_no) must be 4 to 20 Latin letters or digits, such as MSKU1234567. Enter it and submit again.",
+   "src": "error"
+  },
+  "err.1577": {
+   "ar": "رقم الحساب أو الآيبان مطلوب",
+   "en": "The account number or IBAN is required",
+   "src": "error"
+  },
+  "err.1578": {
+   "ar": "رقم الرسالة أو المصدر مطلوب",
+   "en": "The message number or source is required",
+   "src": "error"
+  },
+  "err.1579": {
+   "ar": "رقم الشركة مش مسجل في الإعدادات",
+   "en": "The company number is not set in the settings",
+   "src": "error"
+  },
+  "err.1580": {
+   "ar": "رقم الطرف",
+   "en": "The party number",
+   "src": "error"
+  },
+  "err.1581": {
+   "ar": "رقم الطوارئ لازم يكون أرقام بس (٨ إلى ١٥ رقم)، ويقبل + في الأول",
+   "en": "The emergency number must be digits only (8 to 15 digits), and may start with +",
+   "src": "error"
+  },
+  "err.1582": {
+   "ar": "رقم الطوارئ للمالك أو الأدمن فقط",
+   "en": "The owner's or admin's emergency number only",
+   "src": "error"
+  },
+  "err.1583": {
+   "ar": "رقم المرحلة من 1 لـ 9",
+   "en": "The stage number is from 1 to 9",
+   "src": "error"
+  },
+  "err.1584": {
+   "ar": "رقم المستند «",
+   "en": "The document number «",
+   "src": "error"
+  },
+  "err.1585": {
+   "ar": "رقم المستند طويل — 40 حرف كحد أقصى.",
+   "en": "The document number is too long — 40 characters maximum.",
+   "src": "error"
+  },
+  "err.1586": {
+   "ar": "رقم المستند غير موجود في مستودع المستندات:",
+   "en": "The document number does not exist in the document repository:",
+   "src": "error"
+  },
+  "err.1587": {
+   "ar": "رقم المستند: حروف وأرقام و - / . _ بس.",
+   "en": "The document number may contain letters, digits and - / . _ only.",
+   "src": "error"
+  },
+  "err.1588": {
+   "ar": "رقم الهاتف غير صحيح. اكتبه ١١ رقمًا، مثال: 01012345678",
+   "en": "The phone number is invalid. Enter 11 digits, for example: 01012345678",
+   "src": "error"
+  },
+  "err.1589": {
+   "ar": "رقم الهاتف يجب أن يكون ١١ رقمًا ويبدأ بـ 01",
+   "en": "The phone number must be 11 digits and start with 01",
+   "src": "error"
+  },
+  "err.1590": {
+   "ar": "رقم تسجيل البائع لـ ETA: لازم يكون 9 أرقام",
+   "en": "The seller's ETA registration number must be 9 digits",
+   "src": "error"
+  },
+  "err.1591": {
+   "ar": "رقم مستند الصورة مطلوب — ارفع الصورة الأول",
+   "en": "The image document number is required — upload the image first",
+   "src": "error"
+  },
+  "err.1592": {
+   "ar": "سبب الإلغاء مطلوب عند إلغاء الرحلة. اكتبه في (cancel_reason)",
+   "en": "A cancellation reason is required when cancelling a trip. Enter it in (cancel_reason)",
+   "src": "error"
+  },
+  "err.1593": {
+   "ar": "سبب الإلغاء مكتوب إلزامي (١٠ حروف على الأقل)",
+   "en": "The cancellation reason is mandatory (at least 10 characters)",
+   "src": "error"
+  },
+  "err.1594": {
+   "ar": "سبب الاستثناء إجباري (٥ أحرف على الأقل)",
+   "en": "The exception reason is mandatory (at least 5 characters)",
+   "src": "error"
+  },
+  "err.1595": {
+   "ar": "سبب التجاوز إجباري (",
+   "en": "The override reason is mandatory (",
+   "src": "error"
+  },
+  "err.1596": {
+   "ar": "سبب الخسارة مش واضح",
+   "en": "The reason for the loss is unclear",
+   "src": "error"
+  },
+  "err.1597": {
+   "ar": "سبب الرفض مطلوب",
+   "en": "The rejection reason is required",
+   "src": "error"
+  },
+  "err.1598": {
+   "ar": "سبب الرفض مطلوب (هيوصل للعميل)",
+   "en": "The rejection reason is required (it will reach the client)",
+   "src": "error"
+  },
+  "err.1599": {
+   "ar": "سبب المشكلة لازم يكون من القايمة:",
+   "en": "The problem reason must be from the list:",
+   "src": "error"
+  },
+  "err.1600": {
+   "ar": "سبب تأكيد الوزن إجباري (٥ أحرف على الأقل)",
+   "en": "The weight confirmation reason is mandatory (at least 5 characters)",
+   "src": "error"
+  },
+  "err.1601": {
+   "ar": "سجل أخطاء الواجهة للإدارة",
+   "en": "The interface error log is for management",
+   "src": "error"
+  },
+  "err.1602": {
+   "ar": "سجل أسعار السوق للإدارة والحسابات والأوبريشن والسيلز",
+   "en": "The market price log is for management, accounting, operations and sales",
+   "src": "error"
+  },
+  "err.1603": {
+   "ar": "سجل الأجهزة المسجلة لحساب المالك فقط",
+   "en": "The registered devices log is for the owner account only",
+   "src": "error"
+  },
+  "err.1604": {
+   "ar": "سجل الأرقام للإدارة فقط",
+   "en": "The numbers log is for management only",
+   "src": "error"
+  },
+  "err.1605": {
+   "ar": "سجل الأسعار للقراءة فقط: لا يُعدَّل ولا يُحذف",
+   "en": "The price log is read-only: it cannot be edited or deleted",
+   "src": "error"
+  },
+  "err.1606": {
+   "ar": "سجل الأصول لمسؤول الـ IT",
+   "en": "The assets register is for the IT officer",
+   "src": "error"
+  },
+  "err.1607": {
+   "ar": "سجل النشاط لمدير النظام والمراجع المستقل فقط",
+   "en": "The activity log is for the system admin and the independent auditor only",
+   "src": "error"
+  },
+  "err.1608": {
+   "ar": "سجل الوصول الكامل لمدير النظام فقط",
+   "en": "The full access log is for the system admin only",
+   "src": "error"
+  },
+  "err.1609": {
+   "ar": "سجل الوصول لمدير النظام أو للي رفع المستند",
+   "en": "The access log is for the system admin or whoever uploaded the document",
+   "src": "error"
+  },
+  "err.1610": {
+   "ar": "سجل حسابات التيست لمدير النظام فقط",
+   "en": "The test accounts log is for the system admin only",
+   "src": "error"
+  },
+  "err.1611": {
+   "ar": "سجل حسابات التيست موجود على بيئة التيست بس",
+   "en": "The test accounts log exists on the test environment only",
+   "src": "error"
+  },
+  "err.1612": {
+   "ar": "سجل ساعات القيادة للتشغيل والإدارة والحسابات",
+   "en": "The driving hours log is for operations, management and accounting",
+   "src": "error"
+  },
+  "err.1613": {
+   "ar": "سجّل إما قائم وفارغ، أو الصافي لوحده",
+   "en": "Record either gross and tare, or the net weight alone",
+   "src": "error"
+  },
+  "err.1614": {
+   "ar": "سجّل إيميلك في ملفك الأول (إدارة المستخدمين).",
+   "en": "Register your email in your profile first (user management).",
+   "src": "error"
+  },
+  "err.1615": {
+   "ar": "سجّل العطلة بالساعات أو بالأيام، مش الاتنين مع بعض",
+   "en": "Record the leave in hours or in days, not both",
+   "src": "error"
+  },
+  "err.1616": {
+   "ar": "سجّل رابط المنشور",
+   "en": "Record the post link",
+   "src": "error"
+  },
+  "err.1617": {
+   "ar": "سطر الأوامر للمالك والإدارة التنفيذية بس",
+   "en": "The command line is for the owner and executive management only",
+   "src": "error"
+  },
+  "err.1618": {
+   "ar": "سعر العميل مش محسوب على الرحلة دي. مش هينفع تتسجل «تم التحميل» قبل ما التسعير يتحدد.",
+   "en": "The client price is not calculated for this trip. «Loaded» cannot be recorded before pricing is set.",
+   "src": "error"
+  },
+  "err.1619": {
+   "ar": "سعر العميل مش محسوب على الرحلة دي. مش هينفع تتسجل «تم التحميل» قبل ما التسعير يتحدد. كلّم التسعير أو غرفة التشغيل.",
+   "en": "The client price is not calculated for this trip. «Loaded» cannot be recorded before pricing is set. Contact pricing or the operations room.",
+   "src": "error"
+  },
+  "err.1620": {
+   "ar": "سعر الوقود: اكتب السعر (أكبر من صفر) أو أوقف التعديل",
+   "en": "Fuel price: enter the price (greater than zero) or turn off the adjustment",
+   "src": "error"
+  },
+  "err.1621": {
+   "ar": "سقف اعتماد الترحيل: رقم صفر أو أكبر (صفر = السقف غير مضبوط، الترحيل مقفول زي ما gl.js بيطلب)",
+   "en": "Posting approval ceiling: zero or a greater number (zero means the ceiling is not set and posting is closed, as gl.js requires)",
+   "src": "error"
+  },
+  "err.1622": {
+   "ar": "سقف اعتماد ترحيل القيود لمدير النظام فقط",
+   "en": "The journal posting approval ceiling is for the system admin only",
+   "src": "error"
+  },
+  "err.1623": {
+   "ar": "سقف الإجازة العارضة لمدير النظام فقط",
+   "en": "The casual leave ceiling is for the system admin only",
+   "src": "error"
+  },
+  "err.1624": {
+   "ar": "سقف الإجازة العارضة: رقم من 0 إلى 60 يوم",
+   "en": "The casual leave ceiling: a number from 0 to 60 days",
+   "src": "error"
+  },
+  "err.1625": {
+   "ar": "سقف المصروف بيتحدده صاحب العربية نفسه. المورد مش بيحدد السقف.",
+   "en": "The expense ceiling is set by the truck owner himself. The supplier does not set the ceiling.",
+   "src": "error"
+  },
+  "err.1626": {
+   "ar": "سقف المصروف يحدده صاحب الشاحنة وحده — وهذه الشاشة للمالك.",
+   "en": "The expense ceiling is set by the truck owner alone — and this screen is for the owner.",
+   "src": "error"
+  },
+  "err.1627": {
+   "ar": "سقف غير صالح",
+   "en": "Invalid ceiling",
+   "src": "error"
+  },
+  "err.1628": {
+   "ar": "سقوف الائتمان للمحاسب والإدارة بس",
+   "en": "Credit ceilings are for the accountant and management only",
+   "src": "error"
+  },
+  "err.1629": {
+   "ar": "سُجّل في التدقيق، لكن الأمر غير موصول بعد:",
+   "en": "Recorded in the audit, but the command is not connected yet:",
+   "src": "error"
+  },
+  "err.1630": {
+   "ar": "شاشة إدارة التحقق بخطوتين لمدير النظام فقط",
+   "en": "The two-step verification management screen is for the system admin only",
+   "src": "error"
+  },
+  "err.1631": {
+   "ar": "شاشة اعتماد صور الوجه للإدارة والأسطول",
+   "en": "The face photo approval screen is for management and the fleet",
+   "src": "error"
+  },
+  "err.1632": {
+   "ar": "شاشة التسعير مش من شغل الحسابات",
+   "en": "The pricing screen is not accounting's responsibility",
+   "src": "error"
+  },
+  "err.1633": {
+   "ar": "شاشة التوقعات النقدية للحسابات والإدارة فقط",
+   "en": "The cash forecast screen is for accounting and management only",
+   "src": "error"
+  },
+  "err.1634": {
+   "ar": "شاشة الرادار للعمليات والإدارة",
+   "en": "The radar screen is for operations and management",
+   "src": "error"
+  },
+  "err.1635": {
+   "ar": "شاشة العميل للقراءة بس",
+   "en": "The client screen is read-only",
+   "src": "error"
+  },
+  "err.1636": {
+   "ar": "شاشة المتابعات لفرق التشغيل والإدارة",
+   "en": "The follow-ups screen is for operations teams and management",
+   "src": "error"
+  },
+  "err.1637": {
+   "ar": "شاشة المحادثة مش من صلاحيتك.",
+   "en": "The chat screen is not within your permissions.",
+   "src": "error"
+  },
+  "err.1638": {
+   "ar": "شاشة بيانات ناقصة لفريق العمل بس",
+   "en": "The missing data screen is for the work team only",
+   "src": "error"
+  },
+  "err.1639": {
+   "ar": "شاشة تسعير العقود للعمليات والمبيعات والإدارة بس",
+   "en": "The contract pricing screen is for operations, sales and management only",
+   "src": "error"
+  },
+  "err.1640": {
+   "ar": "شاشة تصاريح الدخول لفريق العمل بس",
+   "en": "The access permits screen is for the work team only",
+   "src": "error"
+  },
+  "err.1641": {
+   "ar": "شاشة فحص الاتساق للفريق بس",
+   "en": "The consistency check screen is for the team only",
+   "src": "error"
+  },
+  "err.1642": {
+   "ar": "شاشة وقود الأسطول للموظفين بس",
+   "en": "The fleet fuel screen is for staff only",
+   "src": "error"
+  },
+  "err.1643": {
+   "ar": "شكلها سجل تجريبي: امسحها أو أرشفها",
+   "en": "This looks like a test record: delete it or archive it",
+   "src": "error"
+  },
+  "err.1644": {
+   "ar": "شهر البداية لازم يكون بصيغة سنة-شهر (2026-12)",
+   "en": "The start month must be in year-month format (2026-12)",
    "src": "error"
   }
  }
