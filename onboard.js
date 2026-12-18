@@ -354,7 +354,7 @@ async function route(ctx) {
       throw nf();
     }
     if (method === 'POST' && p[2] === 'approve') {
-      if (s.user_id && u.id && Number(s.user_id) === Number(u.id)) throw forbid('مينفعش توافق على طلب تسجيلك إنت');   // 2026-12-10: فحص صريح
+      if (s.user_id && u.id && Number(s.user_id) === Number(u.id)) throw forbid('لا يمكنك الموافقة على طلب تسجيلك أنت');   // 2026-12-10: فحص صريح
       if (s.status !== ST.pending) throw bad('تم البت في الطلب بالفعل'); const b = await readBody(req); const docs = docsOf(s.id);
       if (!s.phone) throw bad('المتقدّم لسه ما كتبش رقم موبايله');
       if (!docs.filter(d => !d.optional).length) throw bad('التفعيل مرفوض: لا يوجد أي مستند إلزامي على الطلب. اطلب المستندات الإلزامية أولاً (سجل تجاري + بطاقة ضريبية + إثبات هوية)، وبعد رفعها واعتمادها فعّل الحساب.');

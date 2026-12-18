@@ -62,7 +62,7 @@ function run(day, backup, runner) {
     const _spawn = runner || ((args) => require('node:child_process').spawnSync(process.execPath, args, { encoding: 'utf8', timeout: 300000 }));
     const r = _spawn([path.join(__dirname, 'ops', 'restore-verify.js'), '--from', from, '--dest', dest, '--force', '--json-out', outFile]);
     const raw = (r && r.stdout) || '';
-    try { res = JSON.parse(fs.existsSync(outFile) ? fs.readFileSync(outFile, 'utf8') : raw); } catch (e) { res = { ok: false, error: 'مفيش JSON من restore-verify', status: r && r.status, stderr: String((r && r.stderr) || '').slice(0, 400) }; }
+    try { res = JSON.parse(fs.existsSync(outFile) ? fs.readFileSync(outFile, 'utf8') : raw); } catch (e) { res = { ok: false, error: 'لا يوجد JSON من restore-verify', status: r && r.status, stderr: String((r && r.stderr) || '').slice(0, 400) }; }
     if (res && res.ok === undefined) res.ok = !!(r && r.status === 0 && !res.error);
   } catch (e) { res = { ok: false, error: String((e && e.message) || e) }; }
   return record(day, from, res);
