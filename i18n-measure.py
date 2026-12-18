@@ -170,7 +170,12 @@ def main():
                 if k and AR.search(k):
                     counts[k] += 1
 
-    missing = {k: v for k, v in counts.items() if k not in known}
+    def _norm(x):
+        y = re.sub(r'\s+', ' ', x).strip()
+        return re.sub(r'[.:؛،!؟]+$', '', y).strip()
+    known_norm = {_norm(k) for k in known}
+    missing = {k: v for k, v in counts.items()
+               if k not in known and '{' not in k and '}' not in k and _norm(k) not in known_norm}
     total = len(counts)
     print('call_spans        %d' % spans)
     print('keys_uniq         %d' % total)
