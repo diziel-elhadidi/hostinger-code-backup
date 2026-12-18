@@ -51,6 +51,7 @@ const FIXED = {
   advisor_deadline_status: ['محتاج مراجعة','نشط','تم التنبيه','منتهي'],
 };
 const DEFAULT_LISTS = {
+  departments: Object.values(DEPTS),   // بند 353: أقسام خطة الأقسام (opts:'departments')
   // 2026-12-17: نطاق الرحلة الخارجية — external.js:34 بيقرا القايمة دي، ومن غيرها إضافة رحلة خارجية بترد 500.
   trip_scopes: ['داخلي', 'دولي', 'رفح'],
   // 2026-12-14: قوايم شاشة الطلب في التطبيقات — نفس القيم الافتراضية اللي في order_options.dart
@@ -246,6 +247,39 @@ const DET_TERMS = ['admin','executive','accountant'];   // شروط العطلة
 const HEALTH_BADGE = { 'ممتاز':G.ok,'جيد':'#E2EFDA','معرّض للخطر':G.warn,'حرج':G.bad };
 
 const entities = {
+  // بند ٣٦٦ (قرار محمد ١٨ ديسمبر): كيان العقود — مفيش توقيع قبل مراجعة
+  contracts: { title:'العقود', prefix:'CT', approvable:true,
+    read:['admin','executive','accountant','acc_mgr','data','sales_mgr'],
+    create:['admin','executive','data'], update:['admin','executive','data','accountant'], del:[],
+    defaultSort:'-date',
+    fields:[
+      F('code','رقم العقد','text',{auto:true,w:90}),
+      F('date','تاريخ العقد','date',{req:true,def:'today',imm:true}),
+      F('party','الطرف','ref',{ref:'parties',req:true}),
+      F('kind','نوع العقد','select',{opts:['عقد إطار','عقد نقل','عقد توريد','عقد خدمة'],req:true,filter:'select'}),
+      F('start_date','من تاريخ','date'), F('end_date','إلى تاريخ','date'),
+      C('value','القيمة','money',{fin:true}), C('currency','العملة','text',{fin:true}),
+      C('review_state','حالة المراجعة','text',{noform:true,filter:'select'}),
+      C('review_by','راجعه','text',{noform:true}), C('review_at','تاريخ المراجعة','text',{noform:true}),
+      C('review_note','ملاحظة المراجعة','text',{noform:true}),
+      C('signed_at','تاريخ التوقيع','date',{noform:true}), C('signed_by','وقّعه','text',{noform:true}),
+      F('notes','ملاحظات','textarea') ],
+    badge_status:{ 'بانتظار المراجعة':'#D98C00', 'مراجَع':G.ok, 'مرفوض':G.bad } },
+  // بند ٣٥٣ (قرار محمد ١٨ ديسمبر): خطط الأقسام — الفرق غير المفسَّر بيتنبّه عليه
+  dept_plans: { title:'خطط الأقسام', prefix:'DP',
+    read:['admin','executive','ops_mgr','acc_mgr','data'], create:['admin','executive'], update:['admin','executive','ops_mgr','acc_mgr'], del:[],
+    defaultSort:'-month',
+    fields:[
+      F('code','الكود','text',{auto:true,w:90}),
+      F('month','الشهر','text',{req:true,imm:true,hint:'YYYY-MM'}),
+      F('department','القسم','select',{opts:'departments',req:true,filter:'select'}),
+      F('metric','الرقم','select',{opts:['نقلات مسلّمة','عملاء جدد','عربيات شغالة','تحصيل','مصروف'],req:true,filter:'select'}),
+      C('target','الخطة','number',{req:true}), C('actual','الفعلي','number'),
+      C('explained_at','تاريخ التفسير','text',{noform:true}),
+      C('explained_by','فسّره','text',{noform:true}),
+      C('explain_note','تفسير الفرق','textarea',{noform:true}),
+      F('notes','ملاحظات','textarea') ] },
+
   employees: { title:'الموظفين', prefix:'EM', read:ALL.filter((r) => r !== 'operations')   /* 2026-12-07 (إجابة محمد): دور العمليات مش بيشوف الموظفين */, create:['admin','executive'], update:['admin','executive'], del:['admin'],
     fields:[ F('code','الكود','text',{auto:true,w:90}), F('name','الاسم','text',{req:true,w:180}), F('role','الوظيفة','select',{opts:'employee_roles',req:true}), F('phone','التليفون','text'), F('status','الحالة','select',{opts:'party_status',def:'نشط'}),
       C('ops_stage_counts','توزيع النقلات الجارية','text',{hint:'عدد النقلات الجارية حالياً المسندة لموظف الأوبريشن ده، مقسّمة حسب حالة النقلة. بيظهر لموظفي الأوبريشن بس.'}),   // REQ-1161: عدادات المراحل في قايمة الموظفين — بتتحسب في compute.js
