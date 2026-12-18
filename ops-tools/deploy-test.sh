@@ -66,6 +66,19 @@ fi
 for p in $(ps -eo pid,args | grep "lsnode:.*test.diziel.app" | grep -v grep | awk '{print $1}'); do kill -TERM "$p" 2>/dev/null || true; done
 log "TEST_WORKER_STOPPED"
 g checkout -f "$TARGET" -- . || { log "TEST_CHECKOUT_FAILED"; exit 1; }
+# 2026-12-18 (قرار main): الملفات اللي كانت منشورة ومش في الهدف — checkout -f مابيمسحهاش.
+RB=$HOME/private-backups-diziel/removed-files
+REMOVED_N=0
+if [ -n "${PREV:-}" ] && g cat-file -e "$PREV^{commit}" 2>/dev/null; then
+  for f in $(g diff --name-only --diff-filter=D "$PREV" "$TARGET" 2>/dev/null); do
+    if [ -e "$LIVE/$f" ]; then
+      mkdir -p "$RB/$SHORT/$(dirname "$f")"
+      mv "$LIVE/$f" "$RB/$SHORT/$f" && REMOVED_N=$((REMOVED_N+1)) && log "REMOVED_ARCHIVED $f"
+    fi
+  done
+fi
+log "REMOVED_COUNT $REMOVED_N ($RB/$SHORT)"
+
 if RESTART_SRC=deploy bash "$RST" test --force "deploy test $SHORT"; then
   echo "$TARGET" > "$DEPLOYED"
   log "TEST_DEPLOY_OK target=$SHORT prev=$PS"
