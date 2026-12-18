@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 8681,
+   "ui": 8976,
    "enum": 1
   },
   "counts": {
-   "total": 10865,
+   "total": 11160,
    "error": 2092,
-   "ui": 8679,
+   "ui": 8974,
    "enum": 94
   }
  },
@@ -54526,6 +54526,1481 @@
   "ui.8680": {
    "ar": "{} ج",
    "en": "{} EGP",
+   "src": "ui"
+  },
+  "ui.8681": {
+   "ar": "الفرق",
+   "en": "Difference",
+   "src": "ui"
+  },
+  "ui.8682": {
+   "ar": "رخصة",
+   "en": "Licence",
+   "src": "ui"
+  },
+  "ui.8683": {
+   "ar": "نضيف",
+   "en": "Clean",
+   "src": "ui"
+  },
+  "ui.8684": {
+   "ar": "شهري",
+   "en": "Monthly",
+   "src": "ui"
+  },
+  "ui.8685": {
+   "ar": "اتحل",
+   "en": "Resolved",
+   "src": "ui"
+  },
+  "ui.8686": {
+   "ar": "— مرفوض:",
+   "en": "— Rejected:",
+   "src": "ui"
+  },
+  "ui.8687": {
+   "ar": "بدون جزء",
+   "en": "No part",
+   "src": "ui"
+  },
+  "ui.8688": {
+   "ar": "لكل رقم:",
+   "en": "Per number:",
+   "src": "ui"
+  },
+  "ui.8689": {
+   "ar": "آخر حفظ:",
+   "en": "Last save:",
+   "src": "ui"
+  },
+  "ui.8690": {
+   "ar": "الوحدات:",
+   "en": "Units:",
+   "src": "ui"
+  },
+  "ui.8691": {
+   "ar": "بيات: {}",
+   "en": "bytes: {}",
+   "src": "ui"
+  },
+  "ui.8692": {
+   "ar": "أول شهر:",
+   "en": "First month:",
+   "src": "ui"
+  },
+  "ui.8693": {
+   "ar": "مفيش ربط",
+   "en": "Not linked",
+   "src": "ui"
+  },
+  "ui.8694": {
+   "ar": "الحساب:",
+   "en": "Account:",
+   "src": "ui"
+  },
+  "ui.8695": {
+   "ar": "المرجع:",
+   "en": "Reference:",
+   "src": "ui"
+  },
+  "ui.8696": {
+   "ar": "الشاشات",
+   "en": "Screens",
+   "src": "ui"
+  },
+  "ui.8697": {
+   "ar": "🔒 مقفول",
+   "en": "🔒 Locked",
+   "src": "ui"
+  },
+  "ui.8698": {
+   "ar": "التحصيل",
+   "en": "Collection",
+   "src": "ui"
+  },
+  "ui.8699": {
+   "ar": "التنزيل",
+   "en": "Unloading",
+   "src": "ui"
+  },
+  "ui.8700": {
+   "ar": "الحالي",
+   "en": "Current",
+   "src": "ui"
+  },
+  "ui.8701": {
+   "ar": "الپليت",
+   "en": "Pallet",
+   "src": "ui"
+  },
+  "ui.8702": {
+   "ar": "الصفوف",
+   "en": "Rows",
+   "src": "ui"
+  },
+  "ui.8703": {
+   "ar": "القسم:",
+   "en": "Section:",
+   "src": "ui"
+  },
+  "ui.8704": {
+   "ar": "الفرز:",
+   "en": "Sort:",
+   "src": "ui"
+  },
+  "ui.8705": {
+   "ar": "هامش $",
+   "en": "Margin $",
+   "src": "ui"
+  },
+  "ui.8706": {
+   "ar": "فشلت:",
+   "en": "Failed:",
+   "src": "ui"
+  },
+  "ui.8707": {
+   "ar": "جدول)",
+   "en": "table)",
+   "src": "ui"
+  },
+  "ui.8708": {
+   "ar": "بند ·",
+   "en": "item ·",
+   "src": "ui"
+  },
+  "ui.8709": {
+   "ar": "الجزء",
+   "en": "Part",
+   "src": "ui"
+  },
+  "ui.8710": {
+   "ar": "إزالة",
+   "en": "Remove",
+   "src": "ui"
+  },
+  "ui.8711": {
+   "ar": "ترشيح",
+   "en": "Filter",
+   "src": "ui"
+  },
+  "ui.8712": {
+   "ar": "إصدار",
+   "en": "Issue",
+   "src": "ui"
+  },
+  "ui.8713": {
+   "ar": "اتقبل",
+   "en": "Accepted",
+   "src": "ui"
+  },
+  "ui.8714": {
+   "ar": "اترفض",
+   "en": "Rejected",
+   "src": "ui"
+  },
+  "ui.8715": {
+   "ar": "مباشر",
+   "en": "Live",
+   "src": "ui"
+  },
+  "ui.8716": {
+   "ar": "• لحد",
+   "en": "• until",
+   "src": "ui"
+  },
+  "ui.8717": {
+   "ar": "برصيد",
+   "en": "with a balance",
+   "src": "ui"
+  },
+  "ui.8718": {
+   "ar": "اتربط",
+   "en": "Linked",
+   "src": "ui"
+  },
+  "ui.8719": {
+   "ar": "تسمية",
+   "en": "Name",
+   "src": "ui"
+  },
+  "ui.8720": {
+   "ar": "خطأ:",
+   "en": "Error:",
+   "src": "ui"
+  },
+  "ui.8721": {
+   "ar": "بند:",
+   "en": "Item:",
+   "src": "ui"
+  },
+  "ui.8722": {
+   "ar": "ناشف",
+   "en": "Dry",
+   "src": "ui"
+  },
+  "ui.8723": {
+   "ar": "مقدم",
+   "en": "Advance",
+   "src": "ui"
+  },
+  "ui.8724": {
+   "ar": "تمت",
+   "en": "Done",
+   "src": "ui"
+  },
+  "ui.8725": {
+   "ar": "إيه",
+   "en": "What",
+   "src": "ui"
+  },
+  "ui.8726": {
+   "ar": "منح",
+   "en": "Grants",
+   "src": "ui"
+  },
+  "ui.8727": {
+   "ar": "افك",
+   "en": "Unfreeze",
+   "src": "ui"
+  },
+  "ui.8728": {
+   "ar": "دوس",
+   "en": "Press",
+   "src": "ui"
+  },
+  "ui.8729": {
+   "ar": "انت",
+   "en": "you",
+   "src": "ui"
+  },
+  "ui.8730": {
+   "ar": "هو",
+   "en": "it",
+   "src": "ui"
+  },
+  "ui.8731": {
+   "ar": "ده المفتاح الخاص. السيرفر مش هيحتفظ بنسخة منه خالص بعد إغلاق الشاشة دي. احفظه فورًا في مكان آمن بعيد عن السيرفر (مدير كلمات سر، مثلاً) — هو الوحيد اللي بيفك النسخ الليلية بعد كده. لو ضاع، مفيش استرجاع لأي نسخة اتعملت بالمفتاح ده.",
+   "en": "This is the private key. The server will not keep any copy of it once you close this screen. Save it now somewhere safe away from the server (a password manager, for example) — it is the only thing that decrypts the nightly backups from then on. If it is lost, no backup made with this key can be restored.",
+   "src": "ui"
+  },
+  "ui.8732": {
+   "ar": "ملفات الصفحة على هوستنجر ({}) والنظام ما بيقراهاش. وكيل الاستضافة بيرفع هنا: (أ) قائمة هاشات دايمًا، و(ب) ZIP بعد كل نشر للصفحة. الـZIP بيتشفر بكلمة سر النسخة الليلية ويتحفظ آخر {} نسخ.",
+   "en": "The page files on Hostinger ({}) and the system does not read them. The hosting agent uploads here: (a) a hash list every time, and (b) a ZIP after each page deployment. The ZIP is encrypted with the nightly backup password and the last {} copies are kept.",
+   "src": "ui"
+  },
+  "ui.8733": {
+   "ar": "كل شريحة: اسم بيظهر للمستخدم + الحمولة بالطن اللي بتتحط في الطلب لما يختارها. الترتيب بيتظبط تلقائيًا بالطن. لو مسحت كل الشرائح، التطبيق بيرجع للشرائح الافتراضية اللي جواه.",
+   "en": "Each band: a name shown to the user plus the payload in tonnes that goes into the request when they choose it. The order is adjusted automatically by tonnes. If you delete all the bands, the app falls back to the default bands built into it.",
+   "src": "ui"
+  },
+  "ui.8734": {
+   "ar": "القيمة بتتحفظ مع زرار الحفظ فوق. القيد اللي مبلغه فوق السقف بيستنى اعتماد مستخدم تاني غير اللي عمله قبل الترحيل. صفر = السقف غير مضبوط، والترحيل بيقفل خالص لحد ما يتحدد.",
+   "en": "The value is saved with the Save button above. An entry whose amount is above the limit waits for approval by a user other than the one who created it before posting. Zero = the limit is not set, and posting is closed entirely until it is set.",
+   "src": "ui"
+  },
+  "ui.8735": {
+   "ar": "بعد قفل شهر ممنوع أي تعديل رجعي على قيوده. أي تصحيح بيتسجل قيد جديد بتاريخ النهاردة ومكتوب عليه الشهر اللي بيصححه، وكل قفل وفتح وتصحيح بيتسجل باسم صاحبه في سجل التدقيق.",
+   "en": "After a month is closed, no retroactive change to its entries is allowed. Any correction is recorded as a new entry dated today and marked with the month it corrects, and every close, open and correction is recorded under the name of whoever made it in the audit log.",
+   "src": "ui"
+  },
+  "ui.8736": {
+   "ar": "العهدة بتتسجل على الرحلة وبتتخصم من مستحق المورد عليها، وبتنزل في دفتر اليومية على حساب المورد. ولو السائق استلمها من العميل بتتخصم كمان من حساب العميل كعربون.",
+   "en": "The custody is recorded against the trip and deducted from the supplier's payable on it, and it goes into the day book on the supplier's account. If the driver collected it from the customer it is also deducted from the customer's account as a deposit.",
+   "src": "ui"
+  },
+  "ui.8737": {
+   "ar": "شاحنات، مقطورات، سواقين، عملاء وموردين، أماكن، شحنات، عروض، وحسابات، وعملاء محتملين، ومستندات، ومهام، وبوالص، وقرارات — بالكود أو الاسم أو اللوحة أو التليفون.",
+   "en": "Trucks, trailers, drivers, customers and suppliers, places, shipments, quotations, accounts, prospects, documents, tasks, waybills and decisions — by code, name, plate or phone.",
+   "src": "ui"
+  },
+  "ui.8738": {
+   "ar": "الرحلة بتتفتح (جاري التنفيذ) بالسعر ده: فاتورة العميل بتنزل في كشف حسابه على طول، وفاتورة المورد بتنزل في كشفه تحت التسوية لحد اعتماد التسوية بعد التسليم.",
+   "en": "The trip is opened (in progress) at this price: the customer invoice goes into their statement straight away, and the supplier invoice goes into theirs under settlement until the settlement is approved after delivery.",
+   "src": "ui"
+  },
+  "ui.8739": {
+   "ar": "افتح تطبيق الأكواد (Google Authenticator أو Microsoft Authenticator أو أي تطبيق TOTP) واختار «إضافة حساب» ثم «إدخال مفتاح الإعداد» واكتب المفتاح ده:",
+   "en": "Open your authenticator app (Google Authenticator, Microsoft Authenticator or any TOTP app), choose \"Add account\" then \"Enter setup key\" and type this key:",
+   "src": "ui"
+  },
+  "ui.8740": {
+   "ar": "المحاسب بيدخل البنود هنا: إيراد متوقع أو التزام، متكرر (شهري/ربع سنوي) أو مرة واحدة. الإضافة والتعديل للمحاسب والأدمن؛ الحذف النهائي للأدمن.",
+   "en": "The accountant enters the items here: expected revenue or a commitment, recurring (monthly/quarterly) or one-off. Adding and editing are for the accountant and admin; permanent deletion is for the admin.",
+   "src": "ui"
+  },
+  "ui.8741": {
+   "ar": "اختار نوع البضاعة ومكان التحميل ومكان التنزيل والوزن، والنظام بيرشح الشاحنات ويقول سبب كل واحدة. المسافة للتحميل وللتنزيل بتدخل في الترتيب.",
+   "en": "Choose the goods type, loading point, unloading point and weight, and the system filters the trucks and gives the reason for each one. The distance to loading and to unloading is part of the ranking.",
+   "src": "ui"
+  },
+  "ui.8742": {
+   "ar": "أسماء أنواع النقل اللي بتظهر في شاشة الطلب — سطر لكل نوع، من غير أنواع فرعية. لو مسحت كل الأنواع، التطبيق بيرجع للافتراضي اللي جواه.",
+   "en": "The names of the transport types shown on the request screen — one line per type, no sub-types. If you delete all the types, the app falls back to its built-in default.",
+   "src": "ui"
+  },
+  "ui.8743": {
+   "ar": "«متوسط نسب البنود» = متوسط نسبة كل بند كما هي مسجّلة في النظام، فالبند الجاري بياخد نسبة جزئية — عشان كده بيختلف عن «نسبة الإنجاز».",
+   "en": "\"Average item percentages\" = the average of each item's percentage as recorded in the system, so an in-progress item takes a partial percentage — which is why it differs from \"completion rate\".",
+   "src": "ui"
+  },
+  "ui.8744": {
+   "ar": "الوزن بيتسجل بحتت مع صورة الميزان، وعدد الوحدات اختياري مع كل حتة. تفعيل المطابقة على النقلة أو إلغاؤها بسبب مسجل في سجل التدقيق.",
+   "en": "The weight is recorded in pieces with a photo of the scale, and the number of units is optional for each piece. Turning matching on for the trip or cancelling it with a recorded reason goes into the audit log.",
+   "src": "ui"
+  },
+  "ui.8745": {
+   "ar": "رقم الرئيسية اسمه صافي الربح المتوقع وبيتحسب على كل الرحلات المفوترة؛ الرقم هنا معترف به وبيمسك الرحلات المسلّمة بإثبات بس.",
+   "en": "The home figure is called expected net profit and is calculated over all invoiced trips; the figure here is recognised and covers only trips delivered with proof.",
+   "src": "ui"
+  },
+  "ui.8746": {
+   "ar": "بدأ التسجيل أو وقف في خطوة ومكملش خلال المدة دي. الصفوف دي لسه ظاهرة في القوايم الأساسية لحد ما نربط الإخفاء. الإجمالي:",
+   "en": "Started registration or stopped at a step and did not finish within this period. These rows still appear in the main lists until we wire up the hiding. Total:",
+   "src": "ui"
+  },
+  "ui.8747": {
+   "ar": "محسوبة لايف من حالة البنود: {} بند{} — خلص {}، جاري {}، جاي {}، مؤجل {}. النسبة = خلص ÷ الإجمالي (الملغي خارج النسبة).",
+   "en": "Calculated live from the item statuses: {} items{} — {} finished, {} in progress, {} incoming, {} postponed. The percentage = finished ÷ total (cancelled is outside the percentage).",
+   "src": "ui"
+  },
+  "ui.8748": {
+   "ar": "المورد مش بيبقى مستحق للصرف على الرحلة إلا بعد 3 حاجات: تسليم الرحلة، رفع إثبات التسليم، واعتماد التسوية من الحسابات.",
+   "en": "The supplier is not due payment on the trip until three things: the trip is delivered, the proof of delivery is uploaded, and the settlement is approved by accounts.",
+   "src": "ui"
+  },
+  "ui.8749": {
+   "ar": "البنود اللي تحت بتخص حسابك انت بس. باقي فحص النظام (النسخ الاحتياطي، الإيميل، حسابات الفريق) بيظهر بعد منحة المالك.",
+   "en": "The items below apply to your own account only. The rest of the system check (backups, email, team accounts) appears after the owner grant.",
+   "src": "ui"
+  },
+  "ui.8750": {
+   "ar": "العمولة التلقائية بتتحسب على الرحلات اللي اتسلّمت في الشهر والموظف عليها سيلز (موظف السيلز على العميل) أو أوبريشن.",
+   "en": "The automatic commission is calculated on trips delivered in the month where the employee on the account is sales (the sales employee on the customer) or operations.",
+   "src": "ui"
+  },
+  "ui.8751": {
+   "ar": "مفتاح النسخة الليلية: كود {} • بصمة {} • اتولّد {}. السيرفر شايف العام بس — الخاص عندك إنت، محفوظ بره السيرفر.",
+   "en": "Nightly backup key: code {} • fingerprint {} • generated {}. The server only sees the public part — the private part is yours, kept off the server.",
+   "src": "ui"
+  },
+  "ui.8752": {
+   "ar": "السعر = المسافة (كم) × الوقت (ساعة) × معامل نوع العربية × المعامل العام. المسافة والوقت بيتسجلوا على النقلة.",
+   "en": "Price = distance (km) × time (hours) × vehicle type coefficient × global coefficient. The distance and time are recorded on the trip.",
+   "src": "ui"
+  },
+  "ui.8753": {
+   "ar": "رحلات اتسلّمت وفواتير إيجار معتمدة، ولسه محدش قرر: بضريبة ولا بدون. مش داخلة حساب الضريبة لحد ما تتأكد.",
+   "en": "Delivered trips and approved hire invoices where nobody has decided yet: with tax or without. Not included in the tax calculation until that is confirmed.",
+   "src": "ui"
+  },
+  "ui.8754": {
+   "ar": "الحساب مقفول: مهلة التفعيل خلصت والنظام مش هيسمح بالدخول غير بعد ما تفعّل التحقق. الخطوات تحت دقيقتين.",
+   "en": "The account is locked: the activation grace period has ended and the system will not allow sign-in until you enable verification. The steps below take two minutes.",
+   "src": "ui"
+  },
+  "ui.8755": {
+   "ar": "أكواد الطوارئ دي بتظهر مرة واحدة بس. احفظها في مكان آمن — كل كود يتستخدم مرة واحدة لو فقدت الموبايل.",
+   "en": "These backup codes are shown once only. Keep them somewhere safe — each code is used once if you lose your phone.",
+   "src": "ui"
+  },
+  "ui.8756": {
+   "ar": "السيناريو المحفوظ بياخد إعدادات اللحظة (واقعي/متفائل + نسبة التحصيل) ويقدر يتقارن بالخطة الحالية.",
+   "en": "A saved scenario takes the settings of the moment (realistic/optimistic + collection rate) and can be compared with the current plan.",
+   "src": "ui"
+  },
+  "ui.8757": {
+   "ar": "(بيتعمل تلقائيًا وقت إنشاء كل نسخة، قبل التشفير — مش قابل لإعادة الفحص من هنا بعد كده، بند 432)",
+   "en": "(created automatically when each backup is made, before encryption — it cannot be re-checked from here afterwards, item 432)",
+   "src": "ui"
+  },
+  "ui.8758": {
+   "ar": "اعمل حملة، خد اللينكات، وابعتهم من واتسابك. نوع الحساب بيتحدد من اللينك نفسه ومحدش يقدر يغيّره.",
+   "en": "Create a campaign, take the links and send them from your WhatsApp. The account type is determined by the link itself and nobody can change it.",
+   "src": "ui"
+  },
+  "ui.8759": {
+   "ar": "المقارنة بتشتغل لما تحفظ صورة للتوقعات قبل بداية الشهر، وبعدها بنقارنها بحركة الخزينة الفعلية.",
+   "en": "The comparison works once you save a snapshot of the forecast before the month starts, and afterwards we compare it with the actual cash movement.",
+   "src": "ui"
+  },
+  "ui.8760": {
+   "ar": "الحالة، التفعيل بمفتاح otpauth وكود تأكيد، تجديد أكواد الطوارئ، والإيقاف — كله في شاشة واحدة.",
+   "en": "Status, activation with an otpauth key and a confirmation code, regenerating backup codes, and turning it off — all on one screen.",
+   "src": "ui"
+  },
+  "ui.8761": {
+   "ar": "في شاشة الشحنة هيظهر تحذير لو المكان عليه مستند منتهي أو ناقص، أو الشاحنة من غير مقطورة/سائق.",
+   "en": "On the shipment screen a warning appears if the place has an expired or missing document, or the truck has no trailer/driver.",
+   "src": "ui"
+  },
+  "ui.8762": {
+   "ar": "إدارة التحقق بخطوتين لحسابك: الحالة، التفعيل بمفتاح وكود تأكيد، أكواد الطوارئ، والإيقاف.",
+   "en": "Two-step verification management for your account: status, activation with a key and confirmation code, backup codes, and turning it off.",
+   "src": "ui"
+  },
+  "ui.8763": {
+   "ar": "أي تعديل في الخطة لازم يتبني على قرار موجود وساري في سجل القرارات، وبيتسجل في سجل البند.",
+   "en": "Any change to the plan must be based on an existing and valid decision in the decisions log, and is recorded in the item's log.",
+   "src": "ui"
+  },
+  "ui.8764": {
+   "ar": "على الرحلة عُهد سارية بمبلغ {} مخصومة من حسابها. تفاصيل سجلات العُهد ظاهرة للحسابات فقط.",
+   "en": "The trip has active custody of {} deducted from its account. Custody record details are visible to accounts only.",
+   "src": "ui"
+  },
+  "ui.8765": {
+   "ar": "كل رقم هنا مجموع بنوده. المصروفات الثابتة (إيجار/مرتبات/اشتراكات/تأمينات) مكتوبة لوحدها.",
+   "en": "Each figure here is the sum of its items. Fixed expenses (rent/salaries/subscriptions/insurance) are written separately.",
+   "src": "ui"
+  },
+  "ui.8766": {
+   "ar": "القيمة بتتحفظ مع زرار الحفظ فوق. الافتراضي 6 أيام — قرار إداري مؤقت لحد مراجعة المحامي.",
+   "en": "The value is saved with the Save button above. The default is 6 days — a temporary management decision pending the lawyer's review.",
+   "src": "ui"
+  },
+  "ui.8767": {
+   "ar": "التجميد بيعمل إصدار مرقّم بتاريخه ولقطة بالبنود. أي تجميد أو فك لازم قرار مرجعي وسبب.",
+   "en": "Freezing creates a numbered issue with its date and a snapshot of the items. Any freeze or unfreeze needs a reference decision and a reason.",
+   "src": "ui"
+  },
+  "ui.8768": {
+   "ar": "الإسناد بيتحفظ على النقلة نفسها، وبيعدّي على نفس فحوص التراخيص والتوفر بتاعة الفورم.",
+   "en": "The assignment is saved on the trip itself and goes through the same licence and availability checks as the form.",
+   "src": "ui"
+  },
+  "ui.8769": {
+   "ar": "الحالة: {} • بتحتفظ بآخر {} نسخة يومية + {} أسبوعية • نسخ تلقائية على السيرفر: {}",
+   "en": "Status: {} • keeps the last {} daily backups + {} weekly • automatic backups on the server: {}",
+   "src": "ui"
+  },
+  "ui.8770": {
+   "ar": "التوقيع بيتسجل في التطبيق في أي وقت بعد الإصدار — مش شرط للطباعة ولا للإصدار.",
+   "en": "The signature is recorded in the app at any time after issuing — it is not required for printing or issuing.",
+   "src": "ui"
+  },
+  "ui.8771": {
+   "ar": "الصورة المرجعية بتتخزن في مستودع المستندات، والاعتماد بيسجل مين اعتمد وامتى.",
+   "en": "The reference image is stored in the document repository, and the approval records who approved and when.",
+   "src": "ui"
+  },
+  "ui.8772": {
+   "ar": "مفيش زوج مفاتيح نسخة ليلية مولّد لسه. ولّده عشان تقدر تفعّل النسخة الليلية.",
+   "en": "No nightly backup key pair has been generated yet. Generate one so you can enable the nightly backup.",
+   "src": "ui"
+  },
+  "ui.8773": {
+   "ar": "الأكواد القديمة هتتلغي كلها. اكتب كود من تطبيق الأكواد عشان نتأكد إنه إنت.",
+   "en": "All old codes will be voided. Enter a code from your authenticator app so we can confirm it is you.",
+   "src": "ui"
+  },
+  "ui.8774": {
+   "ar": "الأعمدة حالة البند. القسم فلتر فوق. دوس على البطاقة تشوف التفاصيل والقرار.",
+   "en": "The columns are the item status. The section is a filter above. Press the card to see the details and the decision.",
+   "src": "ui"
+  },
+  "ui.8775": {
+   "ar": "الشروط دي لسه ناقصة. القفل متاح بتجاوز مكتوب وبيتسجل في سجل التدقيق.",
+   "en": "These conditions are still incomplete. Locking is available with a written override and is recorded in the audit log.",
+   "src": "ui"
+  },
+  "ui.8776": {
+   "ar": "كلمة سر صفحة الهبوط متخزنة (مستقلة عن النسخة الليلية) — حطها {} {}.",
+   "en": "The landing page password is stored (separate from the nightly backup) — set it {} {}.",
+   "src": "ui"
+  },
+  "ui.8777": {
+   "ar": "عملتين مختلفتين: ربحية الرحلة ما بتتحسبش (مفيش تحويل بين العملات).",
+   "en": "Two different currencies: trip profitability is not calculated (there is no conversion between currencies).",
+   "src": "ui"
+  },
+  "ui.8778": {
+   "ar": "مفيش شاحنة مسندة على الرحلة دي. أسند شاحنة وسائق قبل بدء التنفيذ.",
+   "en": "No truck is assigned to this trip. Assign a truck and driver before execution starts.",
+   "src": "ui"
+  },
+  "ui.8779": {
+   "ar": "جدول\tصفوف\tفي الجديد\tأعمدة مشتركة/كلها\tأعمدة فقط في القديم",
+   "en": "Table\trows\tin the new\tshared/all columns\tcolumns only in the old",
+   "src": "ui"
+  },
+  "ui.8780": {
+   "ar": "المبلغ اللي هيتخصم من حساب الرحلة. اكتب جانب واحد أو الاتنين.",
+   "en": "The amount to be deducted from the trip's account. Enter one side or both.",
+   "src": "ui"
+  },
+  "ui.8781": {
+   "ar": "صلاحيات المسؤول الفرعي (مسؤول القسم الأساسي صلاحياته كاملة):",
+   "en": "Sub-admin permissions (the main section admin has full permissions):",
+   "src": "ui"
+  },
+  "ui.8782": {
+   "ar": "مثلاً: التحميل من المنطقة الصناعية الثالثة – العاشر من رمضان",
+   "en": "For example: loading from the Third Industrial Zone – 10th of Ramadan",
+   "src": "ui"
+  },
+  "ui.8783": {
+   "ar": "الفك والربط بيد المالك أو مدير رحلات مفوّض — عرض بس لحسابك.",
+   "en": "Unfreezing and linking are done by the owner or a delegated trips manager — view only for your account.",
+   "src": "ui"
+  },
+  "ui.8784": {
+   "ar": "القرار هنا سجل توثيقي: مش بيغيّر بيانات النظام أوتوماتيك.",
+   "en": "The decision here is a documentation record: it does not change system data automatically.",
+   "src": "ui"
+  },
+  "ui.8785": {
+   "ar": "وضع الربط: اختار البند الأساسي ثم البند اللي بيعتمد عليه",
+   "en": "Link mode: choose the base item, then the item that depends on it",
+   "src": "ui"
+  },
+  "ui.8786": {
+   "ar": "مفيش أي سعر مسجّل لنفس المسار — الاقتراح على المعادلة بس",
+   "en": "No price is recorded for the same route — the suggestion is based on the formula only",
+   "src": "ui"
+  },
+  "ui.8787": {
+   "ar": "القيم بتتحفظ مع زرار الحفظ فوق. معامل 1 = من غير تغيير.",
+   "en": "The values are saved with the Save button above. Coefficient 1 = no change.",
+   "src": "ui"
+  },
+  "ui.8788": {
+   "ar": "الشروط دي لسه ناقصة، وكلها لازم تتحقق قبل القفل المالي.",
+   "en": "These conditions are still incomplete, and all of them must be met before the financial lock.",
+   "src": "ui"
+  },
+  "ui.8789": {
+   "ar": "نسب الإنجاز — لايف من حالة البنود (خطة / مرحلة / قسم)",
+   "en": "Completion rates — live from the item statuses (plan / stage / section)",
+   "src": "ui"
+  },
+  "ui.8790": {
+   "ar": "مفيش إقفال من غير إثبات. حط رابط لقطة أو ملف أو مرجع.",
+   "en": "No closing without proof. Add a link to a screenshot, a file or a reference.",
+   "src": "ui"
+  },
+  "ui.8791": {
+   "ar": "الإيراد بيتعترف بيه لحظة التسليم بإثبات. المعترف بيه:",
+   "en": "Revenue is recognised at the moment of delivery with proof. Recognised:",
+   "src": "ui"
+  },
+  "ui.8792": {
+   "ar": "⚠ اتنزّلت نسخة (مكانها مجلد التنزيلات، مش متحقق منه)",
+   "en": "⚠ A backup was downloaded (it is in the downloads folder, not verified)",
+   "src": "ui"
+  },
+  "ui.8793": {
+   "ar": "اسم الخبير (لازم مع «معروض على خبير» و«انتهاء أولي»)",
+   "en": "The expert's name (required with \"presented to an expert\" and \"initial completion\")",
+   "src": "ui"
+  },
+  "ui.8794": {
+   "ar": "مفيش تواريخ مستهدفة — التاب هيفضل فاضي لحد ما تتحدد.",
+   "en": "No target dates — the tab stays empty until they are set.",
+   "src": "ui"
+  },
+  "ui.8795": {
+   "ar": "زيادة سيناء مؤقتة: عيّنة ٤ أسعار كلها إلى بئر العبد.",
+   "en": "A temporary Sinai surcharge: a sample of 4 prices all to Bir al-Abd.",
+   "src": "ui"
+  },
+  "ui.8796": {
+   "ar": "لأمان حسابك: اكتب كلمة السر أو كود حالي من التطبيق.",
+   "en": "For your account security: enter the password or a current code from the app.",
+   "src": "ui"
+  },
+  "ui.8797": {
+   "ar": "المعاينة متاحة. الطباعة بتتفتح لما البنود دي تتقفل.",
+   "en": "Preview is available. Printing opens once these items are closed.",
+   "src": "ui"
+  },
+  "ui.8798": {
+   "ar": "حد الأمان صفر — التنبيه بيظهر لما الرصيد يبقى سالب.",
+   "en": "The safety threshold is zero — the alert appears when the balance goes negative.",
+   "src": "ui"
+  },
+  "ui.8799": {
+   "ar": "تجميد النطاق فقط (الحالة والنسبة والإثباتات متاحة)",
+   "en": "Freeze the scope only (status, percentage and proofs stay available)",
+   "src": "ui"
+  },
+  "ui.8800": {
+   "ar": "النسخة الليلية التلقائية (12:00 ص بتوقيت القاهرة)",
+   "en": "The automatic nightly backup (12:00 AM Cairo time)",
+   "src": "ui"
+  },
+  "ui.8801": {
+   "ar": "الأقسام — {} بند · خلص {} من {} ({}%) · متوسط {}%",
+   "en": "Sections — {} items · {} of {} finished ({}%) · average {}%",
+   "src": "ui"
+  },
+  "ui.8802": {
+   "ar": "وصلت الحد النهاردة. مفيش لينكات جديدة لحد بكرة.",
+   "en": "You reached the limit today. No new links until tomorrow.",
+   "src": "ui"
+  },
+  "ui.8803": {
+   "ar": "افتح تذكرة الميزان — سجّل الوزن أو اعتمد الفرق",
+   "en": "Open the scale ticket — record the weight or approve the difference",
+   "src": "ui"
+  },
+  "ui.8804": {
+   "ar": "نسخ محفوظة: {} من {} • الأقدم بيتمسح تلقائيًا",
+   "en": "Saved backups: {} of {} • the oldest is deleted automatically",
+   "src": "ui"
+  },
+  "ui.8805": {
+   "ar": "تنفيذ الاستيراد وكتابة البيانات على العربيات؟",
+   "en": "Run the import and write the data to the vehicles?",
+   "src": "ui"
+  },
+  "ui.8806": {
+   "ar": "المسؤول: {} ({}) • القسم: {} • {} • الخطة: {}",
+   "en": "Owner: {} ({}) • Section: {} • {} • Plan: {}",
+   "src": "ui"
+  },
+  "ui.8807": {
+   "ar": "الأرقام مش متاحة دلوقتي — جرّب تحديث الصفحة.",
+   "en": "The figures are not available right now — try refreshing the page.",
+   "src": "ui"
+  },
+  "ui.8808": {
+   "ar": "اختار القرار المرجعي (إجباري) من آخر النموذج",
+   "en": "Choose the reference decision (mandatory) at the end of the form",
+   "src": "ui"
+  },
+  "ui.8809": {
+   "ar": "{} — {} بند · خلص {} من {} ({}%) · متوسط {}%",
+   "en": "{} — {} items · {} of {} finished ({}%) · average {}%",
+   "src": "ui"
+  },
+  "ui.8810": {
+   "ar": "رأس مال تشغيلي مطلوب (رحلات لسه ما اتحصّلتش)",
+   "en": "Working capital required (trips not yet collected)",
+   "src": "ui"
+  },
+  "ui.8811": {
+   "ar": "النوع TOTP: كود 6 أرقام بيتغير كل 30 ثانية.",
+   "en": "Type TOTP: a 6-digit code that changes every 30 seconds.",
+   "src": "ui"
+  },
+  "ui.8812": {
+   "ar": "الشاشة دي محتاجة منحة «فحص الصحة» من المالك",
+   "en": "This screen needs the \"health check\" grant from the owner",
+   "src": "ui"
+  },
+  "ui.8813": {
+   "ar": "مستندات القسم ({}): {} • نسبة المستندات {}%",
+   "en": "Section documents ({}): {} • document rate {}%",
+   "src": "ui"
+  },
+  "ui.8814": {
+   "ar": "✓ كل الشروط المطلوبة متحققة — الإصدار جاهز.",
+   "en": "✓ All required conditions are met — ready to issue.",
+   "src": "ui"
+  },
+  "ui.8815": {
+   "ar": "مفيش التزامات ولا إيرادات مسجلة في الشهر ده",
+   "en": "No commitments or revenue recorded this month",
+   "src": "ui"
+  },
+  "ui.8816": {
+   "ar": "أنواع المقطورات المقبولة (الترشيح بيطابقها)",
+   "en": "Accepted trailer types (the filter matches them)",
+   "src": "ui"
+  },
+  "ui.8817": {
+   "ar": "اقتراح تسعير (للقراءة فقط) — مش سعر معتمد:",
+   "en": "Pricing suggestion (read only) — not an approved price:",
+   "src": "ui"
+  },
+  "ui.8818": {
+   "ar": "العميل قدّم اعتراض — البوليصة تحت المراجعة",
+   "en": "The customer raised an objection — the waybill is under review",
+   "src": "ui"
+  },
+  "ui.8819": {
+   "ar": "الاسم الإنجليزي (يتعرض للمستخدم الإنجليزي)",
+   "en": "English name (shown to the English user)",
+   "src": "ui"
+  },
+  "ui.8820": {
+   "ar": "الرحلات اللي اتنفذت (بعد العهد والخصومات)",
+   "en": "Trips executed (after custody and deductions)",
+   "src": "ui"
+  },
+  "ui.8821": {
+   "ar": "هيتحفظ بالإعدادات اللي على الشاشة دلوقتي:",
+   "en": "It will be saved with the settings currently on the screen:",
+   "src": "ui"
+  },
+  "ui.8822": {
+   "ar": "✔ اتحفظت نسخة على جهازك وتم التحقق منها",
+   "en": "✔ A backup was saved on your device and verified",
+   "src": "ui"
+  },
+  "ui.8823": {
+   "ar": "مفيش شهر بينزل تحت حد الأمان في الخطة.",
+   "en": "No month falls below the safety threshold in the plan.",
+   "src": "ui"
+  },
+  "ui.8824": {
+   "ar": "ملاحظة الخبير أو سبب التغيير (مطلوبة)",
+   "en": "The expert's note or the reason for the change (required)",
+   "src": "ui"
+  },
+  "ui.8825": {
+   "ar": "أساس السعر (المدخلات اللي طلعت الرقم)",
+   "en": "The price basis (the inputs that produced the figure)",
+   "src": "ui"
+  },
+  "ui.8826": {
+   "ar": "اتسجّل تقييمك، والتشغيل هيراجع الحالة",
+   "en": "Your rating was recorded, and operations will review the status",
+   "src": "ui"
+  },
+  "ui.8827": {
+   "ar": "% — الفعلي من حركة الخزينة في كل شهر.",
+   "en": "% — actual from the cash movement in each month.",
+   "src": "ui"
+  },
+  "ui.8828": {
+   "ar": "قربت من الحد — ابعت على دفعات صغيرة.",
+   "en": "You are near the limit — send in small batches.",
+   "src": "ui"
+  },
+  "ui.8829": {
+   "ar": "عينة (صفين من كل جدول، أول 8 أعمدة)",
+   "en": "Sample (two rows from each table, the first 8 columns)",
+   "src": "ui"
+  },
+  "ui.8830": {
+   "ar": "حالة التوثيق والأمان: {} من {} مؤكد",
+   "en": "Verification and security status: {} of {} confirmed",
+   "src": "ui"
+  },
+  "ui.8831": {
+   "ar": "ملخص نسخ النظام الداخلي (dashboard)",
+   "en": "Summary of internal system backups (dashboard)",
+   "src": "ui"
+  },
+  "ui.8832": {
+   "ar": "أنواع النقل (شاشة الطلب في التطبيق)",
+   "en": "Transport types (the request screen in the app)",
+   "src": "ui"
+  },
+  "ui.8833": {
+   "ar": "شرائح الوزن (شاشة الطلب في التطبيق)",
+   "en": "Weight bands (the request screen in the app)",
+   "src": "ui"
+  },
+  "ui.8834": {
+   "ar": "لا توجد أسعار مسجلة بهذا البحث بعد.",
+   "en": "No prices are recorded for this search yet.",
+   "src": "ui"
+  },
+  "ui.8835": {
+   "ar": "العطلة — المدة والمبلغ ومين يتحملها",
+   "en": "The idle day — the duration, the amount and who bears it",
+   "src": "ui"
+  },
+  "ui.8836": {
+   "ar": "كلمة سر صفحة الهبوط مش متخزنة لسه.",
+   "en": "The landing page password is not stored yet.",
+   "src": "ui"
+  },
+  "ui.8837": {
+   "ar": "مفيش التزامات ولا إيرادات مسجلة في",
+   "en": "No commitments or revenue recorded in",
+   "src": "ui"
+  },
+  "ui.8838": {
+   "ar": "أنواع الشحنات (البضاعة) والمقطورات",
+   "en": "Shipment types (goods) and trailers",
+   "src": "ui"
+  },
+  "ui.8839": {
+   "ar": "المركبات المطابقة (أنواع الشاحنات)",
+   "en": "Matching vehicles (truck types)",
+   "src": "ui"
+  },
+  "ui.8840": {
+   "ar": "مفيش مهام مفتوحة مربوطة بالمكان ده",
+   "en": "No open tasks linked to this place",
+   "src": "ui"
+  },
+  "ui.8841": {
+   "ar": "مفيش حاجة واقفة — الخمسة اتقفلوا.",
+   "en": "Nothing outstanding — all five are closed.",
+   "src": "ui"
+  },
+  "ui.8842": {
+   "ar": "% من اللينكات) • اعتمدتهم الإدارة",
+   "en": "% of the links) • approved by management",
+   "src": "ui"
+  },
+  "ui.8843": {
+   "ar": "بنود تعريفية — مش بتوقف الإصدار (",
+   "en": "Definition items — they do not block issuing (",
+   "src": "ui"
+  },
+  "ui.8844": {
+   "ar": "» محتاج منحة من المالك (30 يوم).",
+   "en": "\" needs a grant from the owner (30 days).",
+   "src": "ui"
+  },
+  "ui.8845": {
+   "ar": "كلمة السر ما اتحفظتش في أي مكان.",
+   "en": "The password was not saved anywhere.",
+   "src": "ui"
+  },
+  "ui.8846": {
+   "ar": "سجل التجميد والتعديلات على الخطة",
+   "en": "The freeze log and changes to the plan",
+   "src": "ui"
+  },
+  "ui.8847": {
+   "ar": "» محتاجة اسم ورقم طن أكبر من صفر",
+   "en": "\" needs a name and a tonnage figure greater than zero",
+   "src": "ui"
+  },
+  "ui.8848": {
+   "ar": "مفيش قرارات مسجلة على الرحلة دي.",
+   "en": "No decisions are recorded on this trip.",
+   "src": "ui"
+  },
+  "ui.8849": {
+   "ar": "بتظهر الرحلات المعتمدة للصرف بس.",
+   "en": "Only trips approved for payment are shown.",
+   "src": "ui"
+  },
+  "ui.8850": {
+   "ar": "نسخ + مراجعة محامٍ + بوابة إصدار",
+   "en": "Backups + lawyer review + issue gate",
+   "src": "ui"
+  },
+  "ui.8851": {
+   "ar": "انسخ القائمة (Ctrl+A ثم Ctrl+C)",
+   "en": "Copy the list (Ctrl+A then Ctrl+C)",
+   "src": "ui"
+  },
+  "ui.8852": {
+   "ar": "حد أمان الكاش (تحته تنبيه عجز):",
+   "en": "Cash safety threshold (below it a shortfall alert):",
+   "src": "ui"
+  },
+  "ui.8853": {
+   "ar": "نسخ قائمة الجداول والأعداد كنص",
+   "en": "Copy the list of tables and counts as text",
+   "src": "ui"
+  },
+  "ui.8854": {
+   "ar": "استخدام التنزيل العادي بدل كده",
+   "en": "Use the normal download instead",
+   "src": "ui"
+  },
+  "ui.8855": {
+   "ar": "مقفولة (المفتاح من الإعدادات).",
+   "en": "Locked (the key is in the settings).",
+   "src": "ui"
+  },
+  "ui.8856": {
+   "ar": "مفيش شاحنة مناسبة — سجّل السبب",
+   "en": "No suitable truck — record the reason",
+   "src": "ui"
+  },
+  "ui.8857": {
+   "ar": "لحد شهر (فاضي = لحد آخر الخطة)",
+   "en": "Up to a month (empty = to the end of the plan)",
+   "src": "ui"
+  },
+  "ui.8858": {
+   "ar": "سعر العميل من عروض الموردين —",
+   "en": "The customer price from supplier quotes —",
+   "src": "ui"
+  },
+  "ui.8859": {
+   "ar": "تكلفة المورد للشاحنة ({}): {}",
+   "en": "The supplier's cost for the truck ({}): {}",
+   "src": "ui"
+  },
+  "ui.8860": {
+   "ar": "الطلبات اللي اتعملت من العرض:",
+   "en": "The requests made from the quotation:",
+   "src": "ui"
+  },
+  "ui.8861": {
+   "ar": "إجمالي الثابت شهريًا تقريبًا:",
+   "en": "Approximate monthly fixed total:",
+   "src": "ui"
+  },
+  "ui.8862": {
+   "ar": "مفيش عربيات مربوطة بالمكان ده",
+   "en": "No vehicles linked to this place",
+   "src": "ui"
+  },
+  "ui.8863": {
+   "ar": "نسخ صفحة الهبوط (diziel.app)",
+   "en": "Landing page backups (diziel.app)",
+   "src": "ui"
+  },
+  "ui.8864": {
+   "ar": "الحالة: {} • {}% • توثيق: {}",
+   "en": "Status: {} • {}% • verification: {}",
+   "src": "ui"
+  },
+  "ui.8865": {
+   "ar": "الأسعار الحالية: {} سطر · {}",
+   "en": "Current prices: {} rows · {}",
+   "src": "ui"
+  },
+  "ui.8866": {
+   "ar": "تم تسجيل المصروف على العربية",
+   "en": "The expense was recorded against the vehicle",
+   "src": "ui"
+  },
+  "ui.8867": {
+   "ar": "تثبيت تطبيق ديزل على الجهاز",
+   "en": "Install the Diziel app on your device",
+   "src": "ui"
+  },
+  "ui.8868": {
+   "ar": "مسندة لكود من غير حساب دخول",
+   "en": "Assigned to a code with no sign-in account",
+   "src": "ui"
+  },
+  "ui.8869": {
+   "ar": "السبب لازم 5 أحرف على الأقل",
+   "en": "The reason must be at least 5 characters",
+   "src": "ui"
+  },
+  "ui.8870": {
+   "ar": "انسخ المفتاح ده كله يدويًا.",
+   "en": "Copy this whole key manually.",
+   "src": "ui"
+  },
+  "ui.8871": {
+   "ar": "الشاشة مقفولة جزئيًا: قسم «",
+   "en": "The screen is partly locked: the section \"",
+   "src": "ui"
+  },
+  "ui.8872": {
+   "ar": "اعتماد العجز {} — الرحلة {}",
+   "en": "Shortage approval {} — trip {}",
+   "src": "ui"
+  },
+  "ui.8873": {
+   "ar": "نسخة الأمان قبل الاسترجاع:",
+   "en": "The safety backup before restoring:",
+   "src": "ui"
+  },
+  "ui.8874": {
+   "ar": "كله مؤكد. مفيش خطوة ناقصة.",
+   "en": "Everything is confirmed. No step is missing.",
+   "src": "ui"
+  },
+  "ui.8875": {
+   "ar": "الإجمالي: {} جدول • {} صف",
+   "en": "Total: {} tables • {} rows",
+   "src": "ui"
+  },
+  "ui.8876": {
+   "ar": "نسبة التنفيذ الإجمالية{}:",
+   "en": "Overall completion rate{}:",
+   "src": "ui"
+  },
+  "ui.8877": {
+   "ar": "اعتماد ترحيل قيود اليومية",
+   "en": "Approve posting the day book entries",
+   "src": "ui"
+  },
+  "ui.8878": {
+   "ar": "• سعرنا الحالي للعميل: {}",
+   "en": "• Our current price to the customer: {}",
+   "src": "ui"
+  },
+  "ui.8879": {
+   "ar": "قايمة واحدة تتبعت للمحامي",
+   "en": "A single list to send to the lawyer",
+   "src": "ui"
+  },
+  "ui.8880": {
+   "ar": "كل البنود مربوطة ببوابة.",
+   "en": "All items are linked to the gate.",
+   "src": "ui"
+  },
+  "ui.8881": {
+   "ar": "مفيش بنود متأخرة دلوقتي.",
+   "en": "No overdue items right now.",
+   "src": "ui"
+  },
+  "ui.8882": {
+   "ar": "نشر الطلب لكل الموردين —",
+   "en": "Publishing the request to all suppliers —",
+   "src": "ui"
+  },
+  "ui.8883": {
+   "ar": "الطباعة النهائية متوقفة:",
+   "en": "Final printing is on hold:",
+   "src": "ui"
+  },
+  "ui.8884": {
+   "ar": "العميل وافق على البوليصة",
+   "en": "The customer approved the waybill",
+   "src": "ui"
+  },
+  "ui.8885": {
+   "ar": "الإيراد ({} رحلة اتنفذت)",
+   "en": "Revenue ({} trips executed)",
+   "src": "ui"
+  },
+  "ui.8886": {
+   "ar": "بوابة التحقق من السواق:",
+   "en": "The driver verification gate:",
+   "src": "ui"
+  },
+  "ui.8887": {
+   "ar": "لينكات اتولدت النهاردة:",
+   "en": "Links generated today:",
+   "src": "ui"
+  },
+  "ui.8888": {
+   "ar": "مصاريف أخرى على الرحلات",
+   "en": "Other expenses on trips",
+   "src": "ui"
+  },
+  "ui.8889": {
+   "ar": "تقييم سالب اتحوّل لحالة",
+   "en": "A negative rating was turned into a case",
+   "src": "ui"
+  },
+  "ui.8890": {
+   "ar": "عندك رحلة مستنية تقييمك",
+   "en": "You have a trip awaiting your rating",
+   "src": "ui"
+  },
+  "ui.8891": {
+   "ar": "نسبة التحصيل المتوقعة %",
+   "en": "Expected collection rate %",
+   "src": "ui"
+  },
+  "ui.8892": {
+   "ar": "المفتاح اتنسخ للحافظة.",
+   "en": "The key was copied to the clipboard.",
+   "src": "ui"
+  },
+  "ui.8893": {
+   "ar": "شرائح الوزن: الشريحة «",
+   "en": "Weight bands: the band \"",
+   "src": "ui"
+  },
+  "ui.8894": {
+   "ar": "الشروط التلاتة متحققة.",
+   "en": "The three conditions are met.",
+   "src": "ui"
+  },
+  "ui.8895": {
+   "ar": "العرض راح مراجعة يدوية",
+   "en": "The quotation went to manual review",
+   "src": "ui"
+  },
+  "ui.8896": {
+   "ar": "صورة التوقعات اتحفظت (",
+   "en": "The forecast snapshot was saved (",
+   "src": "ui"
+  },
+  "ui.8897": {
+   "ar": "ليه رقم الرئيسية مختلف",
+   "en": "Why the home figure is different",
+   "src": "ui"
+  },
+  "ui.8898": {
+   "ar": "حدد النقطة على الخريطة",
+   "en": "Set the point on the map",
+   "src": "ui"
+  },
+  "ui.8899": {
+   "ar": "اختر نوع المرفق الأول",
+   "en": "Choose the attachment type first",
+   "src": "ui"
+  },
+  "ui.8900": {
+   "ar": "القفل المالي — الرحلة",
+   "en": "Financial lock — trip",
+   "src": "ui"
+  },
+  "ui.8901": {
+   "ar": "سعر مسجّل لنفس المسار",
+   "en": "A recorded price for the same route",
+   "src": "ui"
+  },
+  "ui.8902": {
+   "ar": "— اختر مكان التحميل —",
+   "en": "— Select the loading point —",
+   "src": "ui"
+  },
+  "ui.8903": {
+   "ar": "— اختر مكان التنزيل —",
+   "en": "— Select the unloading point —",
+   "src": "ui"
+  },
+  "ui.8904": {
+   "ar": "اكتب حرفين على الأقل.",
+   "en": "Type at least two characters.",
+   "src": "ui"
+  },
+  "ui.8905": {
+   "ar": "اتسجّل تقييمك — شكراً",
+   "en": "Your rating was recorded — thank you",
+   "src": "ui"
+  },
+  "ui.8906": {
+   "ar": "بتحميل قسم الإيميلات…",
+   "en": "Loading the emails section…",
+   "src": "ui"
+  },
+  "ui.8907": {
+   "ar": "اختار مكان من القايمة",
+   "en": "Choose a place from the list",
+   "src": "ui"
+  },
+  "ui.8908": {
+   "ar": "ترتيب بالأكتر صفوفًا",
+   "en": "Sort by most rows",
+   "src": "ui"
+  },
+  "ui.8909": {
+   "ar": "اختيار فولدر المشروع",
+   "en": "Choosing the project folder",
+   "src": "ui"
+  },
+  "ui.8910": {
+   "ar": "القرارات المتخذة: {}",
+   "en": "Decisions taken: {}",
+   "src": "ui"
+  },
+  "ui.8911": {
+   "ar": "شغالة على الجهاز ده.",
+   "en": "Active on this device.",
+   "src": "ui"
+  },
+  "ui.8912": {
+   "ar": "حد الإرسال النهاردة:",
+   "en": "Today's sending limit:",
+   "src": "ui"
+  },
+  "ui.8913": {
+   "ar": "صلاحيات IT التفصيلية",
+   "en": "Detailed IT permissions",
+   "src": "ui"
+  },
+  "ui.8914": {
+   "ar": "— اختر نوع البضاعة —",
+   "en": "— Select the goods type —",
+   "src": "ui"
+  },
+  "ui.8915": {
+   "ar": "طلب عروض أسعار للطلب",
+   "en": "Request quotes for the order",
+   "src": "ui"
+  },
+  "ui.8916": {
+   "ar": "الأستاذ / … – مدير …",
+   "en": "Mr / … – Manager …",
+   "src": "ui"
+  },
+  "ui.8917": {
+   "ar": "عدد الرحلات المسعّرة",
+   "en": "Number of priced trips",
+   "src": "ui"
+  },
+  "ui.8918": {
+   "ar": "بتحميل أساس الوكلاء…",
+   "en": "Loading the agents base…",
+   "src": "ui"
+  },
+  "ui.8919": {
+   "ar": "بنود الخطة اليدوية (",
+   "en": "Manual plan items (",
+   "src": "ui"
+  },
+  "ui.8920": {
+   "ar": "مفيش بنود يدوية لسه.",
+   "en": "No manual items yet.",
+   "src": "ui"
+  },
+  "ui.8921": {
+   "ar": "أنواع المقطورات ({})",
+   "en": "Trailer types ({})",
+   "src": "ui"
+  },
+  "ui.8922": {
+   "ar": "وصف العنوان (إلزامي)",
+   "en": "Address description (required)",
+   "src": "ui"
+  },
+  "ui.8923": {
+   "ar": "خطوة 2: كود التأكيد",
+   "en": "Step 2: confirmation code",
+   "src": "ui"
+  },
+  "ui.8924": {
+   "ar": "اطلب منحة من المالك",
+   "en": "Request a grant from the owner",
+   "src": "ui"
+  },
+  "ui.8925": {
+   "ar": "تغيير فولدر المشروع",
+   "en": "Change the project folder",
+   "src": "ui"
+  },
+  "ui.8926": {
+   "ar": "مسؤول القسم الأساسي",
+   "en": "Main section admin",
+   "src": "ui"
+  },
+  "ui.8927": {
+   "ar": "— اختر نوع المرفق —",
+   "en": "— Select the attachment type —",
+   "src": "ui"
+  },
+  "ui.8928": {
+   "ar": "مكان وتاريخ التحميل",
+   "en": "Loading place and date",
+   "src": "ui"
+  },
+  "ui.8929": {
+   "ar": "إصدار البوليصة الآن",
+   "en": "Issue the waybill now",
+   "src": "ui"
+  },
+  "ui.8930": {
+   "ar": "شروط خاصة على الطلب",
+   "en": "Special conditions on the order",
+   "src": "ui"
+  },
+  "ui.8931": {
+   "ar": "رحلات مستنية تقييمك",
+   "en": "Trips awaiting your rating",
+   "src": "ui"
+  },
+  "ui.8932": {
+   "ar": "معاينة: {} سطر صالح",
+   "en": "Preview: {} valid rows",
+   "src": "ui"
+  },
+  "ui.8933": {
+   "ar": "نسبة التحصيل اتظبطت",
+   "en": "The collection rate was set",
+   "src": "ui"
+  },
+  "ui.8934": {
+   "ar": "سعر اللتر الافتراضي",
+   "en": "Default price per litre",
+   "src": "ui"
+  },
+  "ui.8935": {
+   "ar": "المستندات التعاقدية",
+   "en": "Contractual documents",
+   "src": "ui"
+  },
+  "ui.8936": {
+   "ar": "جاري تحميل الحالة…",
+   "en": "Loading the status…",
+   "src": "ui"
+  },
+  "ui.8937": {
+   "ar": "↑ المستوى اللي فوق",
+   "en": "↑ The level above",
+   "src": "ui"
+  },
+  "ui.8938": {
+   "ar": "تسجيل حالة التوثيق",
+   "en": "Record the verification status",
+   "src": "ui"
+  },
+  "ui.8939": {
+   "ar": "الحالة الحالية: {}",
+   "en": "Current status: {}",
+   "src": "ui"
+  },
+  "ui.8940": {
+   "ar": "تم إيقاف وضع الربط",
+   "en": "Link mode was turned off",
+   "src": "ui"
+  },
+  "ui.8941": {
+   "ar": "تسجيل قرارات القسم",
+   "en": "Record the section's decisions",
+   "src": "ui"
+  },
+  "ui.8942": {
+   "ar": "اتحفظ — المنحة لحد",
+   "en": "Saved — the grant runs until",
+   "src": "ui"
+  },
+  "ui.8943": {
+   "ar": "أرشيف عروض الأسعار",
+   "en": "Quotation archive",
+   "src": "ui"
+  },
+  "ui.8944": {
+   "ar": "مفيش تشكيلة مفتوحة",
+   "en": "No open mix",
+   "src": "ui"
+  },
+  "ui.8945": {
+   "ar": "اختار النجوم الأول",
+   "en": "Choose the stars first",
+   "src": "ui"
+  },
+  "ui.8946": {
+   "ar": "أنواع البضاعة ({})",
+   "en": "Goods types ({})",
+   "src": "ui"
+  },
+  "ui.8947": {
+   "ar": "+ إضافة نوع مقطورة",
+   "en": "+ Add a trailer type",
+   "src": "ui"
+  },
+  "ui.8948": {
+   "ar": "الموقع على الخريطة",
+   "en": "Location on the map",
+   "src": "ui"
+  },
+  "ui.8949": {
+   "ar": "أساس حساب الغرامة",
+   "en": "The penalty calculation basis",
+   "src": "ui"
+  },
+  "ui.8950": {
+   "ar": "تفضيلات الإشعارات",
+   "en": "Notification preferences",
+   "src": "ui"
+  },
+  "ui.8951": {
+   "ar": "— عدد المستقطبين:",
+   "en": "— number of recruiters:",
+   "src": "ui"
+  },
+  "ui.8952": {
+   "ar": "سجل النشاط الموحد",
+   "en": "Unified activity log",
+   "src": "ui"
+  },
+  "ui.8953": {
+   "ar": "المندوب (اختياري)",
+   "en": "Representative (optional)",
+   "src": "ui"
+  },
+  "ui.8954": {
+   "ar": "بحث بكود العربية…",
+   "en": "Search by vehicle code…",
+   "src": "ui"
+  },
+  "ui.8955": {
+   "ar": "تقييمي في الرحلات",
+   "en": "My rating on trips",
+   "src": "ui"
+  },
+  "ui.8956": {
+   "ar": "تقييم السواق ليك:",
+   "en": "The driver's rating of you:",
+   "src": "ui"
+  },
+  "ui.8957": {
+   "ar": "تقييم العميل ليك:",
+   "en": "The customer's rating of you:",
+   "src": "ui"
+  },
+  "ui.8958": {
+   "ar": "مبلغ مقطوع للرحلة",
+   "en": "A lump sum for the trip",
+   "src": "ui"
+  },
+  "ui.8959": {
+   "ar": "مفيش شهور مقفولة.",
+   "en": "No months are closed.",
+   "src": "ui"
+  },
+  "ui.8960": {
+   "ar": "أساس منصة الوكلاء",
+   "en": "The agents platform basis",
+   "src": "ui"
+  },
+  "ui.8961": {
+   "ar": "المصروفات الثابتة",
+   "en": "Fixed expenses",
+   "src": "ui"
+  },
+  "ui.8962": {
+   "ar": "— واللي لسه مؤجل:",
+   "en": "— and what is still postponed:",
+   "src": "ui"
+  },
+  "ui.8963": {
+   "ar": "ملاحظات (اختياري)",
+   "en": "Notes (optional)",
+   "src": "ui"
+  },
+  "ui.8964": {
+   "ar": "بحسب حالة النظام…",
+   "en": "According to the system status…",
+   "src": "ui"
+  },
+  "ui.8965": {
+   "ar": "— للمالك والأدمن",
+   "en": "— for the owner and admin",
+   "src": "ui"
+  },
+  "ui.8966": {
+   "ar": "إظهار كل الجداول",
+   "en": "Show all tables",
+   "src": "ui"
+  },
+  "ui.8967": {
+   "ar": "• آخر مرة: {} {}",
+   "en": "• Last time: {} {}",
+   "src": "ui"
+  },
+  "ui.8968": {
+   "ar": "اعمل أكواد جديدة",
+   "en": "Generate new codes",
+   "src": "ui"
+  },
+  "ui.8969": {
+   "ar": "آخر قائمة هاشات:",
+   "en": "Last hash list:",
+   "src": "ui"
+  },
+  "ui.8970": {
+   "ar": "{} • {} ملف • {}",
+   "en": "{} • {} files • {}",
+   "src": "ui"
+  },
+  "ui.8971": {
+   "ar": "• ZIP محفوظة: {}",
+   "en": "• ZIPs kept: {}",
+   "src": "ui"
+  },
+  "ui.8972": {
+   "ar": "· بواسطة {} · {}",
+   "en": "· by {} · {}",
+   "src": "ui"
+  },
+  "ui.8973": {
+   "ar": "الحالة: {} • {}%",
+   "en": "Status: {} • {}%",
+   "src": "ui"
+  },
+  "ui.8974": {
+   "ar": "المسؤول: {} ({})",
+   "en": "Owner: {} ({})",
+   "src": "ui"
+  },
+  "ui.8975": {
+   "ar": "كل حالات التنفيذ",
+   "en": "All execution statuses",
    "src": "ui"
   }
  }
