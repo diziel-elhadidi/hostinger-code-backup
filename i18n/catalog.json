@@ -60633,7 +60633,7 @@
   },
   "ui.9916": {
    "ar": "${gp.label} (${all.length} ملف • يُجهَّز ${all.filter(x => /بيتجهز/.test(x.status)).length})",
-   "en": "${gp.label} (${all.length} files • ${all.filter(x => /بيتجهز/.test(x.status)).length} in progress)",
+   "en": "${gp.label} (${all.length} files • ${all.filter(x => /being prepared/.test(x.status)).length} in progress)",
    "src": "ui"
   },
   "ui.9917": {
@@ -60738,7 +60738,7 @@
   },
   "ui.9937": {
    "ar": "حجم القاعدة ${kb(d.db_bytes)} • نسخ محفوظة على السيرفر: ${d.files.length} (${kb(d.files_total_bytes)}) من ${d.keep} • آخر تنزيل: ${d.last_download ? tm(d.last_download) : 'لا يوجد'}",
-   "en": "Database size ${kb(d.db_bytes)} • backups kept on the server: ${d.files.length} (${kb(d.files_total_bytes)}) of ${d.keep} • last download: ${d.last_download ? tm(d.last_download) : 'لا يوجد'}",
+   "en": "Database size ${kb(d.db_bytes)} • backups kept on the server: ${d.files.length} (${kb(d.files_total_bytes)}) of ${d.keep} • last download: ${d.last_download ? tm(d.last_download) : 'none'}",
    "src": "ui"
   },
   "ui.9938": {
@@ -61453,7 +61453,7 @@
   },
   "ui.10080": {
    "ar": "⏳ عهدة سجّلها ${row.reported_by || 'الأوبريشن'} وبانتظار اعتماد الحسابات. لن تدخل حساب الرحلة قبل الاعتماد.",
-   "en": "⏳ Custody recorded by ${row.reported_by || 'الأوبريشن'} and awaiting accounts approval. It will not enter the trip account before approval.",
+   "en": "⏳ Custody recorded by ${row.reported_by || 'operations'} and awaiting accounts approval. It will not enter the trip account before approval.",
    "src": "ui"
   },
   "ui.10081": {
@@ -61468,7 +61468,7 @@
   },
   "ui.10083": {
    "ar": "معتمد${row.decided_by ? ' من ' + row.decided_by : ''}. الخصم دخل حساب الرحلة.",
-   "en": "Approved${row.decided_by ? ' من ' + row.decided_by : ''}. The deduction entered the trip account.",
+   "en": "Approved${row.decided_by ? ' by ' + row.decided_by : ''}. The deduction entered the trip account.",
    "src": "ui"
   },
   "ui.10084": {
@@ -61483,7 +61483,7 @@
   },
   "ui.10086": {
    "ar": "${p.name} (${p.n + (p.docs ? p.docs.n : 0)}) · ${p.n_due ? 'مخطط بتواريخ ' + p.pct + '%' : 'تقديري — مفيش تواريخ ' + p.pct + '%'} · منجز بإثبات ${p.n ? Math.round(100 * (p.proof_done || 0) / p.n) : 0}%",
-   "en": "${p.name} (${p.n + (p.docs ? p.docs.n : 0)}) · ${p.n_due ? 'مخطط بتواريخ ' + p.pct + '%' : 'تقديري — مفيش تواريخ ' + p.pct + '%'} · done with proof ${p.n ? Math.round(100 * (p.proof_done || 0) / p.n) : 0}%",
+   "en": "${p.name} (${p.n + (p.docs ? p.docs.n : 0)}) · ${p.n_due ? 'planned with dates ' + p.pct + '%' : 'estimated — no dates ' + p.pct + '%'} · done with proof ${p.n ? Math.round(100 * (p.proof_done || 0) / p.n) : 0}%",
    "src": "ui"
   },
   "ui.10087": {
@@ -61513,7 +61513,7 @@
   },
   "ui.10092": {
    "ar": "❄ الخطة مجمّدة ${cur.frozen_ver} · ${String(cur.frozen_at || '').slice(0, 10)} · ${cur.frozen_by || ''} · ${cur.freeze_mode === 'full' ? 'تجميد كامل' : 'تجميد النطاق: العناوين والمراحل والاعتماديات والإضافة والحذف والنقل مقفولة، والحالة والنسبة والإثباتات متاحة'}",
-   "en": "❄ Plan frozen ${cur.frozen_ver} · ${String(cur.frozen_at || '').slice(0, 10)} · ${cur.frozen_by || ''} · ${cur.freeze_mode === 'full' ? 'تجميد كامل' : 'تجميد النطاق: العناوين والمراحل والاعتماديات والإضافة والحذف والنقل مقفولة، والحالة والنسبة والإثباتات متاحة'}",
+   "en": "❄ Plan frozen ${cur.frozen_ver} · ${String(cur.frozen_at || '').slice(0, 10)} · ${cur.frozen_by || ''} · ${cur.freeze_mode === 'full' ? 'full freeze' : 'scope freeze: titles, stages, dependencies, additions and deletions والنقل مقفولة, والحالة والنسبة والإثباتات متاحة'}",
    "src": "ui"
   },
   "ui.10093": {
@@ -61643,7 +61643,7 @@
   },
   "ui.10118": {
    "ar": "م${k}${cur.phases.find(x => x.no === k) ? ': ' + phName(k) : ' (جديدة)'}",
-   "en": "m${k}${cur.phases.find(x => x.no === k) ? ': ' + phName(k) : ' (جديدة)'}",
+   "en": "m${k}${cur.phases.find(x => x.no === k) ? ': ' + phName(k) : ' (new)'}",
    "src": "ui"
   },
   "ui.10119": {
@@ -61758,7 +61758,7 @@
   },
   "ui.10141": {
    "ar": "نُقل ${planNo(r.id)} إلى ${np ? 'م' + np : 'بدون مرحلة'} / ${nd} (سُجّل في السجل)",
-   "en": "${planNo(r.id)} moved to ${np ? 'م' + np : 'بدون مرحلة'} / ${nd} (recorded in the log)",
+   "en": "${planNo(r.id)} moved to ${np ? 'م' + np : 'without a stage'} / ${nd} (recorded in the log)",
    "src": "ui"
   },
   "ui.10142": {
@@ -67148,12 +67148,12 @@
   },
   "ui.11219": {
    "ar": "${dzCount(_noOwner.length, { one: 'بند واحد', two: 'بندان', few: 'بنود', many: 'بندًا' })} بلا مالك في الخطة — يجب تحديده قبل التنفيذ.",
-   "en": "${dzCount(_noOwner.length, { one: 'بند واحد', two: 'بندان', few: 'بنود', many: 'بندًا' })} items in the plan have no owner — one must be set before execution.",
+   "en": "${dzCount(_noOwner.length, { one: 'one item', two: 'two items', few: 'items', many: 'item' })} items in the plan have no owner — one must be set before execution.",
    "src": "ui"
   },
   "ui.11220": {
    "ar": "${dzCount(_noProof.length, { one: 'بند واحد', two: 'بندان', few: 'بنود', many: 'بندًا' })} منتهٍ بلا دليل — يجب رفع الإثبات لإغلاق البند.",
-   "en": "${dzCount(_noProof.length, { one: 'بند واحد', two: 'بندان', few: 'بنود', many: 'بندًا' })} finished items have no evidence — proof must be uploaded to close the item.",
+   "en": "${dzCount(_noProof.length, { one: 'one item', two: 'two items', few: 'items', many: 'item' })} finished items have no evidence — proof must be uploaded to close the item.",
    "src": "ui"
   },
   "ui.11221": {
@@ -68248,7 +68248,7 @@
   },
   "ui.11439": {
    "ar": "${a.license_no} — تنتهي ${a.license_exp ? fmtDate(a.license_exp) : 'بدون تاريخ'}",
-   "en": "${a.license_no} — expires ${a.license_exp ? fmtDate(a.license_exp) : 'بدون تاريخ'}",
+   "en": "${a.license_no} — expires ${a.license_exp ? fmtDate(a.license_exp) : 'without a date'}",
    "src": "ui"
   },
   "ui.11440": {
@@ -69108,7 +69108,7 @@
   },
   "ui.11611": {
    "ar": "العطلة على الرحلة ${r.code} مسجلة ${hasH ? 'بالساعات' : 'بالأيام'}. التسجيل ${isH ? 'بالساعات' : 'بالأيام'} سيمسح المسجل سابقاً ويعيدها للاعتماد. هل تريد المتابعة؟",
-   "en": "Detention on trip ${r.code} is recorded ${hasH ? 'بالساعات' : 'بالأيام'}. Recording ${isH ? 'بالساعات' : 'بالأيام'} will clear what was recorded before and return it for approval. Continue?",
+   "en": "Detention on trip ${r.code} is recorded ${hasH ? 'in hours' : 'in days'}. Recording ${isH ? 'in hours' : 'in days'} will clear what was recorded before and return it for approval. Continue?",
    "src": "ui"
   },
   "ui.11612": {
@@ -69123,7 +69123,7 @@
   },
   "ui.11614": {
    "ar": "اعتماد عطلة الرحلة ${r.code} (التحميل ${dn(r.det_load_hours)} ساعة، التعتيق ${dn(r.det_unload_hours)} ساعة، ${r.det_kind_eff || 'نوع العربية ناقص'})؟ يُثبَّت المبلغ ببروفايل المكان اليوم ويذهب للعميل للموافقة قبل أن يدخل الحساب.",
-   "en": "Approve detention for trip ${r.code} (loading ${dn(r.det_load_hours)} hours, waiting ${dn(r.det_unload_hours)} hours, ${r.det_kind_eff || 'نوع العربية ناقص'})? The amount is fixed by the place profile today and goes to the client for approval before it enters the account.",
+   "en": "Approve detention for trip ${r.code} (loading ${dn(r.det_load_hours)} hours, waiting ${dn(r.det_unload_hours)} hours, ${r.det_kind_eff || 'truck type missing'})? The amount is fixed by the place profile today and goes to the client for approval before it enters the account.",
    "src": "ui"
   },
   "ui.11615": {
@@ -69263,7 +69263,7 @@
   },
   "ui.11642": {
    "ar": "السائقون والملّاك الذين سجّلوا عن طريقك (${d.recruits.length + (d.signups || []).filter(s => s.status !== 'معتمد').length})",
-   "en": "Drivers and owners who signed up through you (${d.recruits.length + (d.signups || []).filter(s => s.status !== 'معتمد').length})",
+   "en": "Drivers and owners who signed up through you (${d.recruits.length + (d.signups || []).filter(s => s.status !== 'approved').length})",
    "src": "ui"
   },
   "ui.11643": {
@@ -69543,7 +69543,7 @@
   },
   "ui.11698": {
    "ar": "إصدار v${g.version} — ${g.status === 'valid' ? 'سارية' : g.status}",
-   "en": "Version v${g.version} — ${g.status === 'valid' ? 'سارية' : g.status}",
+   "en": "Version v${g.version} — ${g.status === 'valid' ? 'valid' : g.status}",
    "src": "ui"
   },
   "ui.11699": {
@@ -69888,7 +69888,7 @@
   },
   "ui.11767": {
    "ar": "يوجد ${dzCount(_pend.length, { one: 'طلب واحد', two: 'طلبان', few: 'طلبات', many: 'طلبًا' })} بانتظار قرارك (أولها ${_pend[0].kind || ''} ${_pend[0].code || ''}) — اعتمد أو ارفض بسبب.",
-   "en": "There are ${dzCount(_pend.length, { one: 'طلب واحد', two: 'طلبان', few: 'طلبات', many: 'طلبًا' })} awaiting your decision (first: ${_pend[0].kind || ''} ${_pend[0].code || ''}) — approve or reject with a reason.",
+   "en": "There are ${dzCount(_pend.length, { one: 'one request', two: 'two requests', few: 'requests', many: 'request' })} awaiting your decision (first: ${_pend[0].kind || ''} ${_pend[0].code || ''}) — approve or reject with a reason.",
    "src": "ui"
   },
   "ui.11768": {
@@ -71608,7 +71608,7 @@
   },
   "ui.12111": {
    "ar": "${dzCount(_noTruck.length, { one: 'نقلة واحدة', two: 'نقلتان', few: 'نقلات', many: 'نقلة' })} بدون شاحنة — يجب الإسناد قبل التحميل.",
-   "en": "${dzCount(_noTruck.length, { one: 'نقلة واحدة', two: 'نقلتان', few: 'نقلات', many: 'نقلة' })} without a truck — must be assigned before loading.",
+   "en": "${dzCount(_noTruck.length, { one: 'one trip', two: 'two trips', few: 'trips', many: 'trip' })} without a truck — must be assigned before loading.",
    "src": "ui"
   },
   "ui.12112": {
@@ -71618,12 +71618,12 @@
   },
   "ui.12113": {
    "ar": "${dzCount(_noDriver.length, { one: 'نقلة واحدة', two: 'نقلتان', few: 'نقلات', many: 'نقلة' })} بدون سائق مسند.",
-   "en": "${dzCount(_noDriver.length, { one: 'نقلة واحدة', two: 'نقلتان', few: 'نقلات', many: 'نقلة' })} without an assigned driver.",
+   "en": "${dzCount(_noDriver.length, { one: 'one trip', two: 'two trips', few: 'trips', many: 'trip' })} without an assigned driver.",
    "src": "ui"
   },
   "ui.12114": {
    "ar": "${dzCount(_noBol.length, { one: 'نقلة واحدة', two: 'نقلتان', few: 'نقلات', many: 'نقلة' })} بدون بوليصة — يجب طباعة البوليصة قبل التحميل.",
-   "en": "${dzCount(_noBol.length, { one: 'نقلة واحدة', two: 'نقلتان', few: 'نقلات', many: 'نقلة' })} without a policy — the policy must be printed before loading.",
+   "en": "${dzCount(_noBol.length, { one: 'one trip', two: 'two trips', few: 'trips', many: 'trip' })} without a policy — the policy must be printed before loading.",
    "src": "ui"
   },
   "ui.12115": {
@@ -71648,7 +71648,7 @@
   },
   "ui.12119": {
    "ar": "نزاع/حادث مفتوح (${inc.map(i => i.code).join('، ')})",
-   "en": "Open dispute/incident (${inc.map(i => i.code).join('، ')})",
+   "en": "Open dispute/incident (${inc.map(i => i.code).join(', ')})",
    "src": "ui"
   },
   "ui.12120": {
@@ -71863,7 +71863,7 @@
   },
   "ui.12162": {
    "ar": "أريد رحلة من ${a} إلى ${b}، ${pcMoney(q.tons)} طن${kind ? '، ' + kind : ''}. السعر الاسترشادي من الموقع: ${price} جنيه.",
-   "en": "I want a trip from ${a} to ${b}, ${pcMoney(q.tons)} tonnes${kind ? '، ' + kind : ''}. The guide price from the site: EGP ${price}.",
+   "en": "I want a trip from ${a} to ${b}, ${pcMoney(q.tons)} tonnes${kind ? ', ' + kind : ''}. The guide price from the site: EGP ${price}.",
    "src": "ui"
   },
   "ui.12163": {
@@ -71878,7 +71878,7 @@
   },
   "ui.12165": {
    "ar": "الحالة: ${d.status}${d.cargo ? ' · ' + d.cargo : ''}${d.tons ? ' · ' + d.tons + ' طن' : ''}",
-   "en": "Status: ${d.status}${d.cargo ? ' · ' + d.cargo : ''}${d.tons ? ' · ' + d.tons + ' طن' : ''}",
+   "en": "Status: ${d.status}${d.cargo ? ' · ' + d.cargo : ''}${d.tons ? ' · ' + d.tons + ' tonnes' : ''}",
    "src": "ui"
   },
   "ui.12166": {
@@ -72208,12 +72208,12 @@
   },
   "ui.12231": {
    "ar": "آخر تشغيل: ${fmt(r.last_run_at)} · ${r.last_status || 'لسه ماشتغلش'} · ${r.last_ms || 0} مللي · القادم: ${fmt(r.next)}",
-   "en": "Last run: ${fmt(r.last_run_at)} · ${r.last_status || 'لسه ماشتغلش'} · ${r.last_ms || 0} ms · next: ${fmt(r.next)}",
+   "en": "Last run: ${fmt(r.last_run_at)} · ${r.last_status || 'not run yet'} · ${r.last_ms || 0} ms · next: ${fmt(r.next)}",
    "src": "ui"
   },
   "ui.12232": {
    "ar": "${fmt(x.started_at)} · ${x.status === 'ok' ? 'نجح' : 'فشل'} · ${x.ms || 0} مللي · ${String(x.summary || '').slice(0, 110)}",
-   "en": "${fmt(x.started_at)} · ${x.status === 'ok' ? 'نجح' : 'فشل'} · ${x.ms || 0} ms · ${String(x.summary || '').slice(0, 110)}",
+   "en": "${fmt(x.started_at)} · ${x.status === 'ok' ? 'succeeded' : 'failed'} · ${x.ms || 0} ms · ${String(x.summary || '').slice(0, 110)}",
    "src": "ui"
   },
   "ui.12233": {
@@ -74178,7 +74178,7 @@
   },
   "ui.12625": {
    "ar": "يوجد ${dzCount(_pend.length, { one: 'طلب واحد', two: 'طلبان', few: 'طلبات', many: 'طلبًا' })} بانتظار قرارك (أولها ${_pend[0].kind || ''} ${_pend[0].code || ''})",
-   "en": "There are ${dzCount(_pend.length, { one: 'طلب واحد', two: 'طلبان', few: 'طلبات', many: 'طلبًا' })} awaiting your decision (first: ${_pend[0].kind || ''} ${_pend[0].code || ''})",
+   "en": "There are ${dzCount(_pend.length, { one: 'one request', two: 'two requests', few: 'requests', many: 'request' })} awaiting your decision (first: ${_pend[0].kind || ''} ${_pend[0].code || ''})",
    "src": "ui"
   },
   "ui.12626": {
