@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 6830,
+   "ui": 6913,
    "enum": 1
   },
   "counts": {
-   "total": 9015,
+   "total": 9098,
    "error": 2092,
-   "ui": 6829,
+   "ui": 6912,
    "enum": 94
   }
  },
@@ -45276,6 +45276,421 @@
   "ui.6829": {
    "ar": "مفيش سواقين على حسابك لسه",
    "en": "No drivers on your account yet",
+   "src": "ui"
+  },
+  "ui.6830": {
+   "ar": "طلبات الربط والمدفوعات بيديرها الشخص المفوَّض في مؤسستك. كل عملية بتتسجل في السجل باسم اللي عملها.",
+   "en": "Linking requests and payments are managed by the authorized person at your company. Every action is recorded in the log under the name of whoever did it.",
+   "src": "ui"
+  },
+  "ui.6831": {
+   "ar": "مفيش مستندات مرفوعة للسواق ده لسه.",
+   "en": "No documents uploaded for this driver yet.",
+   "src": "ui"
+  },
+  "ui.6832": {
+   "ar": "مفيش رحلات معاك لسه.",
+   "en": "No trips with you yet.",
+   "src": "ui"
+  },
+  "ui.6833": {
+   "ar": "مش متاح",
+   "en": "Not available",
+   "src": "ui"
+  },
+  "ui.6834": {
+   "ar": "مش مربوط بعربية دلوقتي.",
+   "en": "Not linked to a truck right now.",
+   "src": "ui"
+  },
+  "ui.6835": {
+   "ar": "اختار العربية اللي عايز تربط عليها السواق، وبعدها ابعت الطلب. السواق يوافق، والربط يبدأ لما تقبله.",
+   "en": "Choose the truck you want to link the driver to, then send the request. The driver accepts, and the link starts once they accept it.",
+   "src": "ui"
+  },
+  "ui.6836": {
+   "ar": "المتصفح ده مش بيدعم تحديد الموقع.",
+   "en": "This browser does not support location detection.",
+   "src": "ui"
+  },
+  "ui.6837": {
+   "ar": "مفيش طلبات ربط مستنية دلوقتي. أول ما سواق يطلب الربط بعربية من عربياتك، الطلب هيظهر هنا وتقدر تراجع مستنداته وتوافق أو ترفض بسبب.",
+   "en": "No linking requests pending right now. As soon as a driver requests to link to one of your trucks, the request will appear here and you can review their documents and approve, or reject with a reason.",
+   "src": "ui"
+  },
+  "ui.6838": {
+   "ar": "تحديث دلوقتي",
+   "en": "Update now",
+   "src": "ui"
+  },
+  "ui.6839": {
+   "ar": "الإيميل ده مش مربوط بحساب على ديزل. اضغط \"إنشاء حساب\" تحت وكمّل بجوجل، أو ادخل بالموبايل وكلمة المرور.",
+   "en": "This email is not linked to an account on Diesel. Press \"Create account\" below and continue with Google, or sign in with mobile and password.",
+   "src": "ui"
+  },
+  "ui.6840": {
+   "ar": ". اكتبه هنا عشان ندخّلك على طلبك.",
+   "en": ". Enter it here so we can take you to your request.",
+   "src": "ui"
+  },
+  "ui.6841": {
+   "ar": "الطلب مش هيتنفّذ غير بعد مراجعة المستندات. أول ما الورق يتراجع الحساب بيتفعّل لوحده.",
+   "en": "The request will not be carried out until the documents are reviewed. As soon as the paperwork is reviewed the account is activated on its own.",
+   "src": "ui"
+  },
+  "ui.6842": {
+   "ar": "وصلت للحد الأقصى (6 صور) — كفاية كده.",
+   "en": "You have reached the maximum (6 photos) — that is enough.",
+   "src": "ui"
+  },
+  "ui.6843": {
+   "ar": "اختياري: بيسجل وقت وصولك بدقة. لو مدوستش عليه، وقت «تم التحميل» هو اللي بيتسجل بدله.",
+   "en": "Optional: records your arrival time precisely. If you do not press it, the «Loaded» time is recorded instead.",
+   "src": "ui"
+  },
+  "ui.6844": {
+   "ar": "طلبك مستني موافقة صاحب العربية. لو مش عايزه اسحبه.",
+   "en": "Your request is awaiting the truck owner's approval. If you do not want it, withdraw it.",
+   "src": "ui"
+  },
+  "ui.6845": {
+   "ar": "مش مربوط بعربية",
+   "en": "Not linked to a truck",
+   "src": "ui"
+  },
+  "ui.6846": {
+   "ar": "مش قادرين نجيب بيانات العربية. جرّب تاني.",
+   "en": "We cannot fetch the truck's data. Try again.",
+   "src": "ui"
+  },
+  "ui.6847": {
+   "ar": "مفيش تذكرة ميزان على الرحلة دي.",
+   "en": "No scale ticket on this trip.",
+   "src": "ui"
+  },
+  "ui.6848": {
+   "ar": "مفيش صورة",
+   "en": "No photo",
+   "src": "ui"
+  },
+  "ui.6849": {
+   "ar": "لسه مفيش وزن مسجل",
+   "en": "No weight recorded yet",
+   "src": "ui"
+  },
+  "ui.6850": {
+   "ar": "لسه مفيش إيصال مرفوع. صوّر إيصال العميل الموقّع وارفعه.",
+   "en": "No receipt uploaded yet. Photograph the client's signed receipt and upload it.",
+   "src": "ui"
+  },
+  "ui.6851": {
+   "ar": "الرحلة لسه مستنية موافقة المالك — هتوصلك لما يوافق.",
+   "en": "The trip is still awaiting the owner's approval — you will be notified when they approve.",
+   "src": "ui"
+  },
+  "ui.6852": {
+   "ar": "مفيش صورة تحميل لسه. ارفع صورة واحدة على الأقل قبل «في الطريق».",
+   "en": "No loading photo yet. Upload at least one photo before «On the way».",
+   "src": "ui"
+  },
+  "ui.6853": {
+   "ar": "وقت الوصول مش مسجل — وقت «تم التحميل» (",
+   "en": "The arrival time is not recorded — the «Loaded» time (",
+   "src": "ui"
+  },
+  "ui.6854": {
+   "ar": "اكتب اللي حصل (عطل في العربية أو حادث) — التشغيل هيشوف البلاغ فورًا:",
+   "en": "Write what happened (a truck breakdown or an accident) — operations will see the report immediately:",
+   "src": "ui"
+  },
+  "ui.6855": {
+   "ar": "رحلاتك السابقة — كل العربيات اللي اشتغلت عليها",
+   "en": "Your previous trips — every truck you have worked on",
+   "src": "ui"
+  },
+  "ui.6856": {
+   "ar": "لسه مفيش رحلات متسلّمة",
+   "en": "No delivered trips yet",
+   "src": "ui"
+  },
+  "ui.6857": {
+   "ar": "لسه ما نفّذش أول رحلة",
+   "en": "Has not completed a first trip yet",
+   "src": "ui"
+  },
+  "ui.6858": {
+   "ar": "شغالين من اللي سجّلهم (${fmtNum(a.reg_fee)} ج لكل واحد)",
+   "en": "Active from those they registered (${fmtNum(a.reg_fee)} EGP each)",
+   "src": "ui"
+  },
+  "ui.6859": {
+   "ar": "رحلات الشهر ده — عمولتها ${agMoney(x.month_commission)} (${a.trip_pct}%)",
+   "en": "This month's trips — their commission ${agMoney(x.month_commission)} (${a.trip_pct}%)",
+   "src": "ui"
+  },
+  "ui.6860": {
+   "ar": "تقبل إدارة العربية دي للمالك؟",
+   "en": "Accept managing this truck for the owner?",
+   "src": "ui"
+  },
+  "ui.6861": {
+   "ar": "مفيش دعوات ولا روابط لسه. ابعت دعوة لأول مالك أو مورد.",
+   "en": "No invitations or links yet. Send an invitation to your first owner or supplier.",
+   "src": "ui"
+  },
+  "ui.6862": {
+   "ar": "المالك بيعيّن عربيته لوكيل، وانت اللي تأكّد. أول ما تقبل، العربية بتدخل تحت «عربيات بتديرها لملّاك».",
+   "en": "The owner assigns their truck to an agent, and you are the one who confirms. As soon as you accept, the truck enters «Trucks you manage for owners».",
+   "src": "ui"
+  },
+  "ui.6863": {
+   "ar": "مفيش طلبات إدارة عربيات لسه.",
+   "en": "No truck management requests yet.",
+   "src": "ui"
+  },
+  "ui.6864": {
+   "ar": "مفيش طلبات تغيير وكيل.",
+   "en": "No agent change requests.",
+   "src": "ui"
+  },
+  "ui.6865": {
+   "ar": "اللي سجّلوا عن طريقك",
+   "en": "Those who registered through you",
+   "src": "ui"
+  },
+  "ui.6866": {
+   "ar": "مفيش سائقين على وكالتك لسه. اضغط «إضافة سائق» أو ابعت رابط التسجيل من قسم «طلبات انضمام».",
+   "en": "No drivers under your agency yet. Press «Add driver» or send the registration link from the «Join requests» section.",
+   "src": "ui"
+  },
+  "ui.6867": {
+   "ar": "مفيش دفعات صيانة مسجّلة على عربياتك لسه. اضغط «+ دفعة صيانة» لتسجيل أول واحدة.",
+   "en": "No maintenance payments recorded on your trucks yet. Press «+ Maintenance payment» to record the first one.",
+   "src": "ui"
+  },
+  "ui.6868": {
+   "ar": "مفيش مستندات لسه.",
+   "en": "No documents yet.",
+   "src": "ui"
+  },
+  "ui.6869": {
+   "ar": "مفيش عربيات على حسابك",
+   "en": "No trucks on your account",
+   "src": "ui"
+  },
+  "ui.6870": {
+   "ar": "ابحث في القسم ده…",
+   "en": "Search in this section…",
+   "src": "ui"
+  },
+  "ui.6871": {
+   "ar": "مفيش حاجة في القسم ده لسه.",
+   "en": "Nothing in this section yet.",
+   "src": "ui"
+  },
+  "ui.6872": {
+   "ar": "مفيش نتايج بـ «",
+   "en": "No results for «",
+   "src": "ui"
+  },
+  "ui.6873": {
+   "ar": "أحمر = منتهي، أصفر = قبل الانتهاء بـ40 يوم، رمادي = قيد التسجيل أو تاريخها مش مسجل.",
+   "en": "Red = expired, yellow = within 40 days of expiry, grey = being registered or its date is not recorded.",
+   "src": "ui"
+  },
+  "ui.6874": {
+   "ar": "مفيش أوراق مسجلة.",
+   "en": "No papers recorded.",
+   "src": "ui"
+  },
+  "ui.6875": {
+   "ar": "مفيش ملاك مربوطين بعربيات وكالتك لسه. لما مالك يوافق على وكالتك هيتفتح هنا بعربياته وسواقينه.",
+   "en": "No owners linked to your agency's trucks yet. When an owner approves your agency they will appear here with their trucks and drivers.",
+   "src": "ui"
+  },
+  "ui.6876": {
+   "ar": "السلام عليكم، سجّل ${who} على ${d.company} من الرابط ده:\\n${url}\\nولو طلب منك كود الوكيل اكتب: ${a.code}",
+   "en": "Peace be upon you, ${who} registered on ${d.company} from this link:\n${url}\nand if they ask you for the agent code, enter: ${a.code}",
+   "src": "ui"
+  },
+  "ui.6877": {
+   "ar": "الرابط مش بيتعرض هنا — اضغط «نسخ الرابط» وابعته زي ما هو، أو ابعته على واتساب على طول.",
+   "en": "The link is not shown here — press «Copy link» and send it as it is, or send it on WhatsApp directly.",
+   "src": "ui"
+  },
+  "ui.6878": {
+   "ar": "مش قادرين نحمّل الدعوات والتعيينات دلوقتي.",
+   "en": "We cannot load the invitations and assignments right now.",
+   "src": "ui"
+  },
+  "ui.6879": {
+   "ar": "ابعت الرابط ده للسائق أو صاحب السيارات. أي حد يسجّل منه بيتحسب لك تلقائياً، أو يكتب كود الوكيل ${a.code} وهو بيسجّل.",
+   "en": "Send this link to the driver or the vehicle owner. Anyone who registers from it is counted for you automatically, or they can enter the agent code ${a.code} when registering.",
+   "src": "ui"
+  },
+  "ui.6880": {
+   "ar": "لسه ما سجّلتش عربية. اضغط «تسجيل عربية» وسجّل عربيتك باسمك، وهتستنى اعتماد الإدارة زي أي عربية على المنصة.",
+   "en": "You have not registered a truck yet. Press «Register a truck» and register your truck in your name, and it will await management approval like any truck on the platform.",
+   "src": "ui"
+  },
+  "ui.6881": {
+   "ar": "إيراد ومصروف وربح كل عربية على حسابك، والقيود اللي بتسجلها، ودفعات الإصلاح. ديزل ما بتشوفهوش ومش داخل في دفاترها.",
+   "en": "Revenue, expense and profit for every truck on your account, the entries you record, and the repair payments. Diesel does not see it and it is not part of its books.",
+   "src": "ui"
+  },
+  "ui.6882": {
+   "ar": "مفيش عربيات على حسابك لسه.",
+   "en": "No trucks on your account yet.",
+   "src": "ui"
+  },
+  "ui.6883": {
+   "ar": "مفيش قيود لسه. سجّل مصروف أو إيراد على عربية من «قيد جديد».",
+   "en": "No entries yet. Record an expense or revenue on a truck from «New entry».",
+   "src": "ui"
+  },
+  "ui.6884": {
+   "ar": "مفيش عربيات على حسابك لسه",
+   "en": "No trucks on your account yet",
+   "src": "ui"
+  },
+  "ui.6885": {
+   "ar": "إيراد ومصروف وربح كل عربية على حسابك، والقيود اللي بتسجلها، ودفعات الإصلاح. حساب خاص بيك — ديزل ما بتشوفهوش ومش داخل في دفاترها.",
+   "en": "Revenue, expense and profit for every truck on your account, the entries you record, and the repair payments. A private account of yours — Diesel does not see it and it is not part of its books.",
+   "src": "ui"
+  },
+  "ui.6886": {
+   "ar": "دي حسابات وسجلات شكلها تجريبي (اسمها فيه «تجريبي» أو test). مش بتتحسب في العدادات ومش بتظهر في قوايم الموافقات، ومفيش حاجة اتمسحت. زرار «رجّع للقوايم» بيرجّعها زي ما كانت.",
+   "en": "These are accounts and records that look like test ones (their name contains «test» or «tajribi»). They are not counted in the indicators and do not appear in approval lists, and nothing was deleted. The «Restore to lists» button puts them back as they were.",
+   "src": "ui"
+  },
+  "ui.6887": {
+   "ar": "ترجّع ده لقوايم الموافقات؟",
+   "en": "Restore this to the approval lists?",
+   "src": "ui"
+  },
+  "ui.6888": {
+   "ar": "البنود دي مش من صلاحيتك، فمش هتقدر تعتمدها من هنا. بتظهر عشان تعرف إن فيه شغل واقف ومستني مين.",
+   "en": "These items are not within your permissions, so you cannot approve them from here. They appear so you know there is work waiting and who is waiting on it.",
+   "src": "ui"
+  },
+  "ui.6889": {
+   "ar": "اعتماد حساب ${t.name} التابع لـ ${t.party_name}؟ هيقدر يدخل بالصلاحيات اللي حددها المفوَّض.",
+   "en": "Approve the account of ${t.name} belonging to ${t.party_name}? They will be able to sign in with the permissions the authorized person set.",
+   "src": "ui"
+  },
+  "ui.6890": {
+   "ar": "نفس رقم الموبايل مسجّل للطرف ${s.same_party[0].code}. اربطه بيه عشان ما يتكررش.",
+   "en": "The same mobile number is registered to the party ${s.same_party[0].code}. Link it to them so it is not duplicated.",
+   "src": "ui"
+  },
+  "ui.6891": {
+   "ar": "عام: بيطبع الرقم الضريبي ورخصة النقل في البوليصلة. فرد: مفيش بيانات ضريبية.",
+   "en": "Company: the tax number and transport licence are printed on the waybill. Individual: no tax data.",
+   "src": "ui"
+  },
+  "ui.6892": {
+   "ar": "السلام عليكم ${row.name}،\\nده حسابك على تطبيق السائقين - ${S.meta.settings.company_name}:\\n${location.origin}/driver/\\nاسم المستخدم: ${c.username}\\nكلمة المرور المؤقتة: ${c.password}\\nهيطلب منك تغيّرها أول ما تدخل.",
+   "en": "Peace be upon you ${row.name},\nthis is your account on the drivers app - ${S.meta.settings.company_name}:\n${location.origin}/driver/\nUsername: ${c.username}\nTemporary password: ${c.password}\nYou will be asked to change it as soon as you sign in.",
+   "src": "ui"
+  },
+  "ui.6893": {
+   "ar": "فعّل دلوقتي",
+   "en": "Turn it on now",
+   "src": "ui"
+  },
+  "ui.6894": {
+   "ar": "مش قادر أفعّل دلوقتي — كلّمنا",
+   "en": "I cannot turn it on right now — contact us",
+   "src": "ui"
+  },
+  "ui.6895": {
+   "ar": "عايز رحلة من ${a} إلى ${b}، ${pcMoney(q.tons)} طن، ${q.label}. محتاج عرض سعر.",
+   "en": "I want a trip from ${a} to ${b}, ${pcMoney(q.tons)} tonnes, ${q.label}. I need a quote.",
+   "src": "ui"
+  },
+  "ui.6896": {
+   "ar": "عايز رحلة من ${a} إلى ${b}، ${pcMoney(q.tons)} طن${kind ? '، ' + kind : ''}. السعر الاسترشادي من الموقع: ${price} جنيه.",
+   "en": "I want a trip from ${a} to ${b}, ${pcMoney(q.tons)} tonnes${kind ? ', ' + kind : ''}. The indicative price from the website: ${price} EGP.",
+   "src": "ui"
+  },
+  "ui.6897": {
+   "ar": "اطلب الرحلة دي على واتساب",
+   "en": "Request this trip on WhatsApp",
+   "src": "ui"
+  },
+  "ui.6898": {
+   "ar": "اطلب الرحلة دي",
+   "en": "Request this trip",
+   "src": "ui"
+  },
+  "ui.6899": {
+   "ar": "${fmtNum(t.cnt)} ${tr('رحلة اتسلّمت على الخط ده')}",
+   "en": "${fmtNum(t.cnt)} ${tr('trip delivered on this route')}",
+   "src": "ui"
+  },
+  "ui.6900": {
+   "ar": "${tr(tripsWord(mine.length))} ${tr('من وإلى المدينة دي')}",
+   "en": "${tr(tripsWord(mine.length))} ${tr('to and from this city')}",
+   "src": "ui"
+  },
+  "ui.6901": {
+   "ar": "المنصة موجهة لأصحاب البضاعة اللي محتاجين ينقلوا شحناتهم براحة، وكمان لموردين النقل وأصحاب العربيات والوكلاء اللي بيدوروا على عمل وتنسيق أوضح لرحلاتهم.",
+   "en": "The platform is aimed at goods owners who need to move their shipments with ease, and also at transport suppliers, truck owners and agents looking for work and clearer coordination for their trips.",
+   "src": "ui"
+  },
+  "ui.6902": {
+   "ar": "إزاي بتشتغل",
+   "en": "How it works",
+   "src": "ui"
+  },
+  "ui.6903": {
+   "ar": "اكتب رقم الرحلة اللي وصلك في الرسالة.",
+   "en": "Enter the trip number you received in the message.",
+   "src": "ui"
+  },
+  "ui.6904": {
+   "ar": "شوف شحنتك فين دلوقتي",
+   "en": "See where your shipment is now",
+   "src": "ui"
+  },
+  "ui.6905": {
+   "ar": "اكتب رقم الرحلة اللي وصلك في الرسالة (مثال: OP-2026-014)",
+   "en": "Enter the trip number you received in the message (for example: OP-2026-014)",
+   "src": "ui"
+  },
+  "ui.6906": {
+   "ar": "اكتب رقم الرحلة اللي وصلك في الرسالة",
+   "en": "Enter the trip number you received in the message",
+   "src": "ui"
+  },
+  "ui.6907": {
+   "ar": "لسه متسلمتش — إثبات التسليم يظهر هنا فور التسليم ورفع الإيصال.",
+   "en": "Not delivered yet — proof of delivery appears here as soon as it is delivered and the receipt is uploaded.",
+   "src": "ui"
+  },
+  "ui.6908": {
+   "ar": "الموقع المباشر متاح من رابط التتبع اللي وصلك في رسالة الشحنة.",
+   "en": "Live location is available from the tracking link you received in the shipment message.",
+   "src": "ui"
+  },
+  "ui.6909": {
+   "ar": "بدون تسجيل دخول — المراحل السبعة وإثبات التسليم. الموقع المباشر بيوصلك من رابط التتبع اللي في رسالة الشحنة.",
+   "en": "Without signing in — the seven stages and proof of delivery. The live location reaches you from the tracking link in the shipment message.",
+   "src": "ui"
+  },
+  "ui.6910": {
+   "ar": "ليه السعر كده؟ (تفصيل الشرائح)",
+   "en": "Why is the price like this? (breakdown of the tiers)",
+   "src": "ui"
+  },
+  "ui.6911": {
+   "ar": "اطلب عرض سعر رسمي للشحنة دي.",
+   "en": "Request an official quote for this shipment.",
+   "src": "ui"
+  },
+  "ui.6912": {
+   "ar": "ما قدرناش نحسب دلوقتي — اطلب عرض سعر",
+   "en": "We could not calculate right now — request a quote",
    "src": "ui"
   }
  }
