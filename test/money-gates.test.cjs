@@ -35,6 +35,7 @@ const U = {
   acc: { username: 'acc1', role: 'accountant', name: 'محاسب' },
   mgr: { username: 'accmgr1', role: 'acc_mgr', name: 'مدير حسابات' },
   admin: { username: 'admin1', role: 'admin', name: 'أدمن' },
+  admin2: { username: 'admin2', role: 'admin', name: 'ادمن تاني' },
 };
 
 async function callRoute(mod, p, method, u, body) {
@@ -169,7 +170,11 @@ function skip(name, why) { results.push({ name, pass: true, skip: true, extra: w
   r = await callRoute(gl, ['gl', 'entry', String(e3.id), 'post'], 'POST', U.admin);
   ok('حتى الأدمن ميعتمدش قيده بنفسه (403)', r.status === 403, 'status=' + r.status + ' ' + (r.error || ''));
   r = await callRoute(gl, ['gl', 'entry', String(e3.id), 'post'], 'POST', U.acc);
-  ok('محاسب تاني بيعتمد قيد الأدمن', r.status === 200 && r.payload && r.payload.status === 'posted', JSON.stringify((r.payload || {}).status || r.error));
+  // 2026-12-18 (قرار محمد): اعتماد القيود المعلقة لمسؤول المال وحده.
+  ok('محاسب تاني مايعتمدش قيد الأدمن', r.status === 403 || r.status === 400, 'status=' + r.status + ' ' + String(r.error || ''));
+  ok('ورسالة الرفض بتقول مسؤول المال', /مسؤول المال/.test(String(r.error || '')), String(r.error || ''));
+  r = await callRoute(gl, ['gl', 'entry', String(e3.id), 'post'], 'POST', U.admin2);
+  ok('مسؤول المال بيعتمد القيد', r.status === 200 && r.payload && r.payload.status === 'posted', JSON.stringify((r.payload || {}).status || r.error));
 
   // ===== بند ٣ (إثبات حقيقي عبر المسار): لو سطر سجل الحركة فشل، كتابة الفلوس بترجع =====
   console.log('== بند ٣: كتابة الفلوس بترجع لو سجل الحركة فشل ==');
