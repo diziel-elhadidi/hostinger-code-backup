@@ -1,3 +1,17 @@
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
 /* dz-assistant-voice v1 — المساعد بصوت وكتابة (طبقة فوق المساعد الحالي، من غير تغيير أي وظيفة موجودة)
    - تسجيل من الميكروفون أو رفع ملف صوتي → /api/assist/voice (تحويل الكلام لنص + رد)
    - الرد يظهر مكتوب + يتقري بصوت الوكيل من /api/assist/speak
@@ -91,9 +105,9 @@
   async function startRec() {
     if (V.busy) return;
     openPanel();
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { state('المتصفح ده مش بيسجل صوت. ارفع ملف صوتي بدل التسجيل.', true); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { state('هذا المتصفح لا يسجّل صوتًا. ارفع ملفًا صوتيًا بدل التسجيل.', true); return; }
     try { V.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-    catch (e) { state('مش قادر أوصل للميكروفون. لازم تسمح للموقع بالميكروفون، أو ارفع ملف صوتي.', true); return; }
+    catch (e) { state('تعذّر الوصول إلى الميكروفون. يجب أن تسمح للموقع بالميكروفون، أو ارفع ملفًا صوتيًا.', true); return; }
     var mime = pickMime(); V.chunks = [];
     try { V.rec = new MediaRecorder(V.stream, mime ? { mimeType: mime } : undefined); }
     catch (e) { V.rec = new MediaRecorder(V.stream); }
@@ -164,7 +178,7 @@
       });
       var j = null; try { j = await r.json(); } catch (e) {}
       if (!r.ok) {
-        var m = (j && j.error) || (r.status === 404 ? 'خدمة الصوت لسه مش متفعّلة على السيرفر.' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وجرب تاني.' : r.status === 413 ? 'التسجيل أطول من المسموح.' : 'مش قادر أكمّل دلوقتي. حاول تاني.');
+        var m = dzErrOf(j) || (r.status === 404 ? 'خدمة الصوت لسه مش متفعّلة على السيرفر.' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وجرب تاني.' : r.status === 413 ? 'التسجيل أطول من المسموح.' : 'مش قادر أكمّل دلوقتي. حاول تاني.');
         state(m, true); if (body) body.replaceChildren(mk('div', { class: 'dzv-turn' }, [mk('div', { class: 'dzv-a', text: m })]));
         return;
       }
@@ -198,8 +212,8 @@
 
   function clearTurn() { V.lastSpoken = ''; }
 
-  // صوت الجهاز كخطة بديلة لو صوت الوكيل مش متاح (السيرفر بيرجع 503/429 أو الشبكة قطعت).
-  // الأولوية لجسر التطبيق (TTS الأندرويد) لو موجود، وبعده speechSynthesis بتاع المتصفح.
+  //   صوت الجهاز كخطة بديلة إن لم يكن صوت الوكيل متاحًا (السيرفر يرجع 503/429 أو الشبكة انقطعت).
+  //   الأولوية لجسر التطبيق (TTS الأندرويد) إن وُجد، وبعده speechSynthesis الخاص بالمتصفح.
   function deviceStop() {
     try { if (window.DizielNativeTTS && typeof window.DizielNativeTTS.stop === 'function') window.DizielNativeTTS.stop(); } catch (e) {}
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
@@ -209,7 +223,7 @@
     var t = String(text || '').replace(/\s+/g, ' ').trim(); if (!t) return false;
     try {
       if (window.DizielNativeTTS && typeof window.DizielNativeTTS.speak === 'function') {
-        window.DizielNativeTTS.speak(t, 'ar-EG'); V.device = true;
+        window.DizielNativeTTS.speak(t, dzLoc()); V.device = true;
         if (btn) btn.textContent = '⏸ وقّف الصوت';
         return true;
       }
@@ -217,12 +231,12 @@
     try {
       var ss = window.speechSynthesis, U = window.SpeechSynthesisUtterance;
       if (!ss || typeof U !== 'function') return false;
-      var u = new U(t); u.lang = 'ar-EG'; u.rate = 1; u.pitch = 1;
+      var u = new U(t); u.lang = dzLoc(); u.rate = 1; u.pitch = 1;
       var vs = [];
       try { vs = ss.getVoices() || []; } catch (e) {}
       for (var i = 0; i < vs.length; i++) { if (String(vs[i].lang || '').toLowerCase().indexOf('ar') === 0) { u.voice = vs[i]; break; } }
       u.onend = function () { V.device = false; if (btn) btn.textContent = '🔈 اسمع الرد'; };
-      u.onerror = function (ev) { V.device = false; if (btn) btn.textContent = '🔈 اسمع الرد'; state('مفيش صوت متاح على الجهاز ده. الرد مكتوب قدامك.', true); };
+      u.onerror = function (ev) { V.device = false; if (btn) btn.textContent = '🔈 اسمع الرد'; state('لا صوت متاح على هذا الجهاز. الرد مكتوب أمامك.', true); };
       ss.cancel(); ss.speak(u); V.device = true;
       if (btn) btn.textContent = '⏸ وقّف الصوت';
       return true;
@@ -234,9 +248,9 @@
     if (!text) return;
     if (V.playing === text && V.audio && !V.audio.paused) { V.audio.pause(); if (btn) btn.textContent = '🔈 اسمع الرد'; V.playing = ''; return; }
     if (V.playing === text && V.device) { deviceStop(); if (btn) btn.textContent = '🔈 اسمع الرد'; V.playing = ''; return; }
-    stopAudio(); V.lastSpoken = text; V.playing = text; V.until = Date.now() + 2500;   // بنقفل مراقب الـDOM شوية عشان ما يقراش نفس الرد مرتين
+    stopAudio(); V.lastSpoken = text; V.playing = text; V.until = Date.now() + 2500;   //     stopAudio(); V.lastSpoken = text; V.playing = text; V.until = Date.now() + 2500;   // نقفل مراقب الـDOM قليلًا حتى لا يقرأ نفس الرد مرتين
     if (btn) btn.textContent = '⏳ بجهّز الصوت…';
-    // صوت الجهاز هو المسار الأساسي دلوقتي: لو السيرفر معروف إنه مش متفعّل، منروحش له أصلاً
+    // صوت الجهاز هو المسار الأساسي الآن: لو السيرفر معروف أنه غير مفعّل، لا نذهب إليه أصلًا
     if (Date.now() < (V.srvOffUntil || 0) && deviceSpeak(text, btn)) { V.lastSpoken = text; V.until = Date.now() + 8000; state('الرد بيتقري بصوت الجهاز.'); return; }
     try {
       var r = await fetch('/api/assist/speak', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': (window.APP || '') }, body: JSON.stringify({ text: text }) });
@@ -245,7 +259,7 @@
         if (r.status === 503 || r.status === 404) V.srvOffUntil = Date.now() + 600000;   // بنجرّب السيرفر تاني بعد ١٠ دقايق
         if (deviceSpeak(text, btn)) { V.lastSpoken = text; V.until = Date.now() + 8000; state('الرد بيتقري بصوت الجهاز.'); return; }
         if (btn) btn.textContent = '🔈 اسمع الرد';
-        state(r.status === 429 ? 'الصوت مشغول دلوقتي (حد الاستخدام). الرد مكتوب قدامك.' : 'الصوت مش متاح دلوقتي. الرد مكتوب قدامك.', true); return;
+        state(r.status === 429 ? 'الصوت مشغول الآن (حد الاستخدام). الرد مكتوب أمامك.' : 'الصوت غير متاح الآن. الرد مكتوب أمامك.', true); return;
       }
       var b = await r.blob(); if (V.url) URL.revokeObjectURL(V.url);
       V.srvOffUntil = 0;
@@ -257,7 +271,7 @@
       V.playing = '';
       if (deviceSpeak(text, btn)) { V.lastSpoken = text; V.until = Date.now() + 8000; state('الرد بيتقري بصوت الجهاز.'); return; }
       if (btn) btn.textContent = '🔈 اسمع الرد';
-      state('الصوت مش متاح دلوقتي. الرد مكتوب قدامك.', true);
+      state('الصوت غير متاح الآن. الرد مكتوب أمامك.', true);
     }
   }
   function stopAudio() { deviceStop(); try { if (V.audio) { V.audio.pause(); V.audio.currentTime = 0; } } catch (e) {} }

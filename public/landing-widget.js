@@ -1,3 +1,17 @@
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
 /* ============================================================================
    landing-widget.js — نافذة الشركة من بره (2026-12-10)
    الزائر بيكلّم موظف حقيقي باسمه وقسمه، والمحادثة بتتحفظ في نفس سجل العميل
@@ -149,7 +163,7 @@
       body: JSON.stringify(body || {})
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
-        if (!r.ok) throw new Error((j && j.error) || 'حصل خطأ. جرّب تاني.');
+        if (!r.ok) throw new Error(dzErrOf(j) || 'حصل خطأ. جرّب تاني.');
         return j;
       });
     }).finally(function () { clearTimeout(t); });
@@ -158,7 +172,7 @@
   function esc(s) { return String(s == null ? '' : s); }
   function clock(iso) {
     var d = new Date(iso); if (isNaN(d)) return '';
-    try { return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); }
+    try { return d.toLocaleTimeString(dzLoc(), { hour: '2-digit', minute: '2-digit' }); }
     catch (e) { return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   }
   function initials(name) {

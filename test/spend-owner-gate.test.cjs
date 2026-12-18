@@ -62,48 +62,64 @@ async function callRoute(mod, p, method, u, body) {
     return { status: res.status, payload: res.payload, error: null };
   } catch (e) { return { status: e.status || 500, payload: null, error: e.message }; }
 }
-const ownerBlocked = (r) => /تأكيد المالك/.test(String((r && (r.error || (r.payload && r.payload.error))) || ''));
+const ownerBlocked = (r) => /تأكيد المالك|تأكيد تانٍ|توقيع ثانٍ/.test(String((r && (r.error || (r.payload && r.payload.error))) || ''));
 
 let pass = 0, fail = 0;
 function ok(name, cond, extra) { if (cond) { pass++; console.log('  ✓ ' + name); } else { fail++; console.log('  ✗ ' + name + '  ' + (extra || '')); } }
 
 (async () => {
-  console.log('== المفتاح مطفي: صفر تغيير في السلوك ==');
+  console.log('== الشريحة هي التي تحدد: ٦٠ ألف بمدير النظام = بلا تأكيد مالك ==');
   ins('expenses', { code: 'EX-T1', date: '2026-12-18', category: 'صيانة', amount: 60000, method: 'تحويل', ref_no: 'R-1', details: 'اختبار', status: 'بانتظار الاعتماد', created_by: 'acc1', is_test: 0 });
   let r = await callRoute(extras, ['expenses', 'EX-T1', 'approve'], 'POST', U.admin, {});
-  ok('٦٠ ألف والمفتاح مطفي = مش محجوز بتأكيد المالك', !ownerBlocked(r), JSON.stringify(r.payload || r.error));
+  ok('٦٠ ألف بمدير النظام = لا تأكيد مالك', !ownerBlocked(r), JSON.stringify(r.payload || r.error));
+  let nConf = 0; try { nConf = D.db.prepare("SELECT COUNT(*) c FROM money_confirms WHERE entity='expenses' AND entity_id='EX-T1'").get().c; } catch (e) { nConf = 0; }
+  ok('ولا اتسجل طلب تأكيد', nConf === 0);
 
-  console.log('== المفتاح مفعّل: فوق السقف محجوز ==');
+  console.log('== فوق سقف الشريحة العليا (>١٠٠ ألف) = المالك + توقيع ثانٍ ==');
   D.setSetting('money_owner_confirm', 'on');
-  ins('expenses', { code: 'EX-T2', date: '2026-12-18', category: 'صيانة', amount: 60000, method: 'تحويل', ref_no: 'R-2', details: 'اختبار', status: 'بانتظار الاعتماد', created_by: 'acc1', is_test: 0 });
-  r = await callRoute(extras, ['expenses', 'EX-T2', 'approve'], 'POST', U.admin, {});
-  ok('مصروف ٦٠ ألف = محجوز لتأكيد المالك', ownerBlocked(r), JSON.stringify(r.payload || r.error));
-  ok('اتسجل طلب تأكيد في money_confirms', D.db.prepare("SELECT COUNT(*) c FROM money_confirms WHERE entity='expenses' AND entity_id='EX-T2'").get().c === 1);
+  const UO = { admin: mkUser('elhadidi', 'admin', true) };
+  grant('elhadidi', 'all');
+  try { D.db.prepare("INSERT INTO owner_accounts(username) VALUES('elhadidi')").run(); } catch (e) { try { D.db.exec('CREATE TABLE IF NOT EXISTS owner_accounts(username TEXT PRIMARY KEY)'); D.db.prepare("INSERT INTO owner_accounts(username) VALUES('elhadidi')").run(); } catch (e2) {} }
+  ins('expenses', { code: 'EX-T4', date: '2026-12-18', category: 'صيانة', amount: 150000, method: 'تحويل', ref_no: 'R-4', details: 'اختبار', status: 'بانتظار الاعتماد', created_by: 'acc1', is_test: 0 });
+  r = await callRoute(extras, ['expenses', 'EX-T4', 'approve'], 'POST', U.admin, {});
+  ok('١٥٠ ألف بمدير النظام = مرفوض بسقف الشريحة', !ownerBlocked(r) && /سقف اعتمادك/.test(String(r.error || '')), JSON.stringify(r.error || r.payload));
+  r = await callRoute(extras, ['expenses', 'EX-T4', 'approve'], 'POST', UO.admin, {});
+  ok('١٥٠ ألف بالمالك = محجوز لتوقيع ثانٍ', ownerBlocked(r), JSON.stringify(r.payload || r.error));
+  let nConf4 = 0; try { nConf4 = D.db.prepare("SELECT COUNT(*) c FROM money_confirms WHERE entity='expenses' AND entity_id='EX-T4'").get().c; } catch (e) { nConf4 = 0; }
+  ok('اتسجل طلب تأكيد في money_confirms', nConf4 === 1);
 
-  console.log('== قرار ١٨ ديسمبر: كل مصروف محتاج المالك، حتى تحت السقف ==');
+  console.log('== ٣ آلاف = اعتماد عادي بلا تأكيد ==');
   ins('expenses', { code: 'EX-T3', date: '2026-12-18', category: 'صيانة', amount: 3000, method: 'تحويل', ref_no: 'R-3', details: 'اختبار', status: 'بانتظار الاعتماد', created_by: 'acc1', is_test: 0 });
   r = await callRoute(extras, ['expenses', 'EX-T3', 'approve'], 'POST', U.admin, {});
-  ok('مصروف ٣ آلاف = محجوز برضه (كل مصروف محتاج المالك)', ownerBlocked(r), JSON.stringify(r.payload || r.error));
-
-  console.log('== المالك يأكد، وبعدها الاعتماد بيمشي ==');
-  const OC = require('../ownerconfirm');
-  const g = OC({ db: D.db, audit: () => {}, roles: require('../moneyroles').APPROVE, settings: () => D.getSettings() || {}, now: () => D.now() });
-  const c = g.confirm({ entity: 'expenses', entityId: 'EX-T2', user: 'admin1', role: 'admin' });
-  ok('تأكيد المالك اتسجل', c.ok === true, JSON.stringify(c));
-  r = await callRoute(extras, ['expenses', 'EX-T2', 'approve'], 'POST', U.admin, {});
-  ok('بعد تأكيد المالك مبقاش محجوز', !ownerBlocked(r), JSON.stringify(r.payload || r.error));
+  ok('مصروف ٣ آلاف = بلا تأكيد مالك', !ownerBlocked(r), JSON.stringify(r.payload || r.error));
 
   console.log('== نفس القاعدة على العهد والعجز ==');
   ins('custody', { code: 'CU-T1', date: '2026-12-18', side: 'المورد فقط', amount: 60000, created_by: 'acc1', review: 'بانتظار الاعتماد', is_test: 0 });
   r = await callRoute(claims, ['custody', 'CU-T1', 'approve'], 'POST', U.admin, {});
-  ok('عهدة ٦٠ ألف = محجوزة لتأكيد المالك', ownerBlocked(r), JSON.stringify(r.payload || r.error));
+  ok('عهدة ٦٠ ألف = لا تأكيد مالك', !ownerBlocked(r), JSON.stringify(r.payload || r.error));
 
   ins('shortages', { code: 'SH-T1', date: '2026-12-18', operation: 'OP-X', qty: 1, details: 'اختبار', status: 'بانتظار القرار', created_by: 'acc1', is_test: 0 });
   r = await callRoute(claims, ['shortages', 'SH-T1', 'approve'], 'POST', U.admin, { c_amount: 40000, s_amount: 30000, note: 'سبب كافٍ' });
-  ok('عجز ٧٠ ألف (٤٠+٣٠) = محجوز لتأكيد المالك', ownerBlocked(r), JSON.stringify(r.payload || r.error));
+  ok('عجز ٧٠ ألف (٤٠+٣٠) = لا تأكيد مالك', !ownerBlocked(r), JSON.stringify(r.payload || r.error));
 
   r = await callRoute(claims, ['shortages', 'SH-T1', 'reject'], 'POST', U.admin, { note: 'مرفوض لسبب واضح' });
-  ok('الرفض مش محجوز بتأكيد المالك', !ownerBlocked(r), JSON.stringify(r.payload || r.error));
+  ok('الرفض بلا تأكيد مالك', !ownerBlocked(r), JSON.stringify(r.payload || r.error));
+
+  console.log('== المحاسب يعتمد ومديره يراجع ==');
+  const MR = require('../moneyreview');
+  MR.ensure();
+  MR.addIfNeeded({ entity: 'expenses', code: 'EX-T5', amount: 15000, cur: 'EGP', user: { username: 'acc2', role: 'accountant', lead: false } });
+  const q = MR.pending().find((x) => x.entity === 'expenses' && x.entity_id === 'EX-T5');
+  ok('اعتماد محاسب دخل قائمة مراجعة المدير', !!q && q.status === MR.STATUS.WAIT && q.approved_by === 'acc2');
+  ok('اعتماد مدير الحسابات ما يدخلش القائمة', !MR.needsReview({ role: 'accountant', lead: true }));
+  MR.markReviewed(q.id, { username: 'acc_mgr1' }, 'راجعته');
+  ok('المدير يقدر يعلّمها مراجَعة', MR.pending().every((x) => x.id !== q.id));
+  ins('expenses', { code: 'EX-T6', date: '2026-12-18', category: 'صيانة', amount: 9000, method: 'تحويل', ref_no: 'R-6', details: 'اختبار', status: 'معتمد', created_by: 'acc1', is_test: 0 });
+  MR.addIfNeeded({ entity: 'expenses', code: 'EX-T6', amount: 9000, cur: 'EGP', user: { username: 'acc2', role: 'accountant', lead: false } });
+  const q6 = MR.pending().find((x) => x.entity_id === 'EX-T6');
+  MR.reverse(q6.id, { username: 'acc_mgr1' }, 'مبلغ غير مبرر');
+  const ex6 = D.db.prepare("SELECT status FROM expenses WHERE code='EX-T6'").get();
+  ok('عكس اعتماد المحاسب يلغي المصروف', ex6 && ex6.status === 'ملغى', JSON.stringify(ex6));
 
   console.log('== حارس حق صاحب العربية (ownerlock) جوّه spendgate.check ==');
   const SG = require('../spendgate');

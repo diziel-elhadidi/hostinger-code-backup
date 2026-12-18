@@ -122,7 +122,7 @@ function createTokenCache() {
 function buildInvoice(input) {
   const {
     internalId,
-    issuedAt, // Date أو ISO string — بيتحول UTC
+    issuedAt, // Date أو ISO string — يتحول UTC
     seller,
     buyer,
     lines,
@@ -317,7 +317,7 @@ if (require.main === module) {
     address: { governate: 'القاهرة', regionCity: 'المعادي', street: 'شارع ١', buildingNumber: '١' },
   };
   const lines = [
-    { description: 'نقل شحنة تريلا القاهرة ← أسيوط', itemType: 'EGS', itemCode: 'EG-4923-001', unitType: 'EA', quantity: 1, unitPrice: 30000, taxRate: 0.14 },
+    { description: 'نقل شحنة بالشاحنة القاهرة ← أسيوط', itemType: 'EGS', itemCode: 'EG-4923-001', unitType: 'EA', quantity: 1, unitPrice: 30000, taxRate: 0.14 },
   ];
 
   const doc = buildInvoice({ internalId: 'INV-1001', issuedAt: '2026-12-06T01:00:00Z', seller, buyer: { type: 'B', id: '20020020020', name: 'شركة العميل' }, lines });

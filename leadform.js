@@ -20,7 +20,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, ip }) {
   if (name.length < 2) throw bad('اكتب اسم الشركة أو اسمك');
   if (phone.replace(/\D/g, '').length < 8) throw bad('اكتب رقم موبايل صحيح');
   const f = (k, n) => clean(b[k]).slice(0, n);
-  const extra = [['من', f('from', 80)], ['إلى', f('to', 80)], ['البضاعة', f('cargo', 120)], ['عدد العربيات', f('trucks', 10)], ['الميعاد', f('date', 40)], ['ملاحظات', f('note', 600)]].filter(([, v]) => v);
+  const extra = [['من', f('from', 80)], ['إلى', f('to', 80)], ['البضاعة', f('cargo', 120)], ['عدد العربيات', f('trucks', 10)], ['التأمين', f('ins', 20)], ['الميعاد', f('date', 40)], ['ملاحظات', f('note', 600)]].filter(([, v]) => v);
   const body = ['📩 طلب عرض سعر من إيميل الحملة', `الاسم: ${name}`, `الموبايل: ${phone}`].concat(extra.map(([k, v]) => `${k}: ${v}`)).join('\n');
   const code0 = /^LD-\d{1,6}$/.test(String(b.c || '')) ? b.c : null; const ld = code0 ? D.getRow('leads', code0) : null;
   let ref, url;
@@ -31,8 +31,9 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, ip }) {
       D.bump();
     } else {
       const ls = D.getSettings().lists || {}; const src = (ls.lead_sources || M.DEFAULT_LISTS.lead_sources || []).includes(SRC) ? SRC : 'الموقع';
-      const adm = D.db.prepare("SELECT employee FROM users WHERE active=1 AND role='admin' AND employee IS NOT NULL ORDER BY id LIMIT 1").get();   // الطلب الجديد بيتسجّل على الأدمن، والإشعار للأدمن بس
-      const code = D.insert('leads', { name, contact: name, phone, stage: 'جديدة', source: src, sales_emp: adm ? adm.employee : null, tag: (ls.lead_tags || []).includes(TAG) ? TAG : null, notes: body }, 'نموذج طلب عرض السعر');
+      // أمر محمد ١٨ ديسمبر: صاحب الليد بيتحدد من فلاج المبيعات — مقفول = الأدمن زي دلوقتي، مفتوح = المبيعات.
+      const own = require('./salesflag').leadOwner();
+      const code = D.insert('leads', { name, contact: name, phone, stage: 'جديدة', source: src, sales_emp: own, tag: (ls.lead_tags || []).includes(TAG) ? TAG : null, notes: body }, 'نموذج طلب عرض السعر');
       ref = ['leads', code];
     }
   });

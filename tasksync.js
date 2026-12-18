@@ -1,15 +1,15 @@
 'use strict';
-// tasksync.js — بيحوّل الشغل الحقيقي اللي ماشي في النظام لمهام، ويقفل المهمة لوحدها لما مصدرها يتقفل.
+// tasksync.js — يحوّل الشغل الحقيقي الذي ماشٍ في النظام لمهام، ويقفل المهمة وحدها لما مصدرها يتقفل.
 // المصادر: رحلات مفتوحة · نزاعات/حوادث مفتوحة · عجز مفتوح · مستندات قربت تنتهي · سجلات مستنية موافقة.
-// كل مهمة ليها مفتاح ثابت (auto_key) عشان ما تتكررش، وبتتقفل لما المفتاح يختفي من المصدر.
+// كل مهمة لها مفتاح ثابت (auto_key) حتى لا تتكرر، وتُقفل عندما يختفي المفتاح من المصدر.
 const crypto = require('node:crypto');
 
 const OPEN_OPS = ['جاري التنفيذ', 'في الطريق', 'تم التحميل'];
 const CLOSED_INC = ['تم الحل', 'مغلق', 'مقفول', 'ملغى'];
 const CLOSED_SH = ['معتمد', 'ملغى', 'مدفوع'];
 const EXPIRE_DAYS = 30;
-const INCIDENT_MAX_AGE_DAYS = 30;   // النزاعات: اللي اتفتح خلال آخر 30 يوم بس (قرار Main 2026-12-08)
-const INCLUDE_INCIDENTS = false;    // متوقف دلوقتي: كل الـ191 نزاع مفتوح على برود عمره أقل من 30 يوم، فمفيش مهام نزاعات لحد ما يتقرر
+const INCIDENT_MAX_AGE_DAYS = 30;   // النزاعات: التي فُتحت خلال آخر 30 يوم فقط (قرار Main 2026-12-08)
+const INCLUDE_INCIDENTS = false;    // const INCLUDE_INCIDENTS = false;    // متوقف الآن: كل الـ191 نزاع مفتوح على برود عمره أقل من 30 يوم، فلا مهام نزاعات حتى يُقرر
 const AUTO_BY = 'النظام (مولّد آلي)';
 const PROJECT = 'الشغل الحقيقي';
 const ROLE_OPS = 'العمليات';
@@ -27,7 +27,7 @@ function collect(db) {
   const want = new Map();
   const add = (key, t) => { if (!want.has(key)) want.set(key, t); };
 
-  // 1) رحلات لسه مفتوحة
+  //   1) رحلات لا تزال مفتوحة
   try {
     const rows = db.prepare("SELECT code,status,start_date,driver,truck,offer FROM operations WHERE 1=1" + require('./db').noTest('operations') + " AND status IN (" + OPEN_OPS.map(() => '?').join(',') + ") AND (is_test IS NULL OR is_test = 0)").all(...OPEN_OPS);
     for (const r of rows) add('op:' + r.code, {
@@ -39,7 +39,7 @@ function collect(db) {
     });
   } catch (e) { /* جدول مش موجود */ }
 
-  // 2) نزاعات وحوادث مفتوحة — متوقفة بقرار Main (2026-12-08): مفيش مهام لنزاعات لحد ما يقرر
+  //   2) نزاعات وحوادث مفتوحة — متوقفة بقرار Main (2026-12-08): لا مهام لنزاعات حتى يقرر
   if (INCLUDE_INCIDENTS) try {
     const rows = db.prepare("SELECT code,title,owner,date,severity,operation,status FROM incidents WHERE (status IS NULL OR status NOT IN (" + CLOSED_INC.map(() => '?').join(',') + ")) AND (date IS NULL OR date(date) >= date('now', ?))").all(...CLOSED_INC, '-' + INCIDENT_MAX_AGE_DAYS + ' day');
     for (const r of rows) add('inc:' + r.code, {
@@ -74,7 +74,7 @@ function collect(db) {
     });
   } catch (e) { /* جدول مش موجود */ }
 
-  // 5) سجلات مستنية موافقة (نفس منطق شاشة الموافقات، بصف الأدمن الحقيقي عشان الصلاحيات)
+  // 5) سجلات منتظرة موافقة (نفس منطق شاشة الموافقات، بصف الأدمن الحقيقي لأجل الصلاحيات)
   try {
     const AP = require('./approve');
     const adm = db.prepare("SELECT * FROM users WHERE role='admin' AND active=1 ORDER BY id LIMIT 1").get();
@@ -130,13 +130,13 @@ function run(D, force) {
   for (const [key, cur] of have) {
     if (!want.has(key) && cur.status !== 'مكتملة' && cur.status !== 'ملغاة') {
       let demo = false;
-      if (String(key).startsWith('op:')) { try { const r = db.prepare('SELECT is_test FROM operations WHERE code=?').get(String(key).slice(3)); demo = !!(r && r.is_test === 1); } catch (e) {} }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+      if (String(key).startsWith('op:')) { try { const r = db.prepare('SELECT is_test FROM operations WHERE code=?').get(String(key).slice(3)); demo = !!(r && r.is_test === 1); } catch (e) {} }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
       db.prepare('UPDATE tasks SET status=?,done_at=?,updated_at=?,updated_by=?,result=? WHERE id=?')
         .run(demo ? 'ملغاة' : 'مكتملة', now, now, AUTO_BY, demo ? 'ملغاة — بيانات تجريبية: مصدرها رحلة عليها is_test' : 'اتقفلت لوحدها: المصدر اتقفل في النظام', cur.id);
       closed++;
     }
   }
-  if (created || closed || updated) { try { D.bump(); } catch (e) {} }   // كسر كاش computeAll عشان المهام الجديدة تبان فوراً من غير إعادة تشغيل
+  if (created || closed || updated) { try { D.bump(); } catch (e) {} }   //   if (created || closed || updated) { try { D.bump(); } catch (e) {} }   // كسر كاش computeAll حتى تظهر المهام الجديدة فورًا من غير إعادة تشغيل
   return { scanned: want.size, created, updated, closed };
 }
 

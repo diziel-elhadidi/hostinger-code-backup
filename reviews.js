@@ -11,7 +11,7 @@ const INDEX = [{
   file: 'client-app-text-review-FINAL.md',
   date: '2026-12-06',
   auditor: 'مدقق النصوص (الشاشات والتطبيقات)',
-  state: 'مقترح — مفيش أي نص اتغيّر على اللايف',
+  state: 'مقترح — لم يتغيّر أي نص على اللايف',
   summary: {
     batches: 7,
     texts: 140,
@@ -31,9 +31,9 @@ async function route({ req, res, p, method, u, send, forbid }) {
   if (method !== 'GET') throw forbid('غير مسموح');
   if (!p[1]) return send(res, 200, { items: INDEX }), true;
   const it = INDEX.filter(function (x) { return x.slug === p[1]; })[0];
-  if (!it) throw forbid('التقرير مش موجود');
+  if (!it) throw forbid('التقرير غير موجود');
   let text = '';
-  try { text = fs.readFileSync(path.join(DIR, it.file), 'utf8'); } catch (e) { throw forbid('ملف التقرير مش موجود على السيرفر'); }
+  try { text = fs.readFileSync(path.join(DIR, it.file), 'utf8'); } catch (e) { throw forbid('ملف التقرير غير موجود على السيرفر'); }
   return send(res, 200, Object.assign({}, it, { text: text })), true;
 }
 

@@ -1,6 +1,6 @@
 'use strict';
 // الإشعارات: مركز إشعارات داخل كل تطبيق (موظفين / عميل / مورد) + إشعارات الموبايل (Web Push) من غير أي مكتبات خارجية.
-//   كل إشعار بيتسجل في جدول notifications للمستخدم، وبيتبعت كمان لكل جهاز فعّل عليه إشعارات الموبايل (push_subs).
+//   كل إشعار يُسجل في جدول notifications للمستخدم، ويُرسَل أيضًا لكل جهاز فعّل عليه إشعارات الموبايل (push_subs).
 //   التشفير حسب المعيار (RFC 8291 aes128gcm) والتوقيع VAPID (RFC 8292). المفاتيح بتتولد مرة واحدة وتتخزن في push_keys ولا تخرج من السيرفر.
 //   GET  /api/notify            آخر الإشعارات + عدد غير المقروء + المفتاح العام للاشتراك
 //   GET  /api/notify/count      عدد غير المقروء
@@ -12,16 +12,16 @@ const FCM = require('./fcm');
 // تفضيلات الإشعارات لكل نوع حدث (تليجرام 67758968): المستخدم يقدر يقفل نوع كامل؛ الافتراضي مفعّل.
 const EVENTS = [
   { key: 'offers', label: 'عروض الأسعار والتفاوض', note: 'عرض جديد، تأكيد المورد، اعتذار المورد، انتهاء ميعاد التأكيد' },
-  { key: 'trip', label: 'تحديثات الرحلات والعطلات', note: 'تغيير حالة الرحلة والعطلات اللي محتاجة موافقتك' },
+  { key: 'trip', label: 'تحديثات الرحلات والعطلات', note: 'تغيير حالة الرحلة والعطلات التي تحتاج موافقتك' },
   { key: 'billing', label: 'الفواتير والمستحقات', note: 'فاتورة إيجار جديدة أو مستند تحصيل' },
   { key: 'account', label: 'أمان الحساب', note: 'تنبيهات الدخول وكلمة السر' }
 ];
 function prefTable() { D.db.prepare('CREATE TABLE IF NOT EXISTS notif_prefs (user_id INTEGER NOT NULL, type TEXT NOT NULL, on_ INTEGER NOT NULL DEFAULT 1, updated_at TEXT, PRIMARY KEY(user_id,type))').run(); }
 function prefsOf(uid) { try { prefTable(); const m = {}; for (const r of D.db.prepare('SELECT type,on_ FROM notif_prefs WHERE user_id=?').all(uid)) m[r.type] = !!r.on_; return m; } catch (e) { return {}; } }
 function setPref(uid, type, on) { prefTable(); D.db.prepare('INSERT INTO notif_prefs(user_id,type,on_,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id,type) DO UPDATE SET on_=excluded.on_, updated_at=excluded.updated_at').run(uid, String(type).slice(0,20), on ? 1 : 0, D.now()); }
-function allowed(uid, type) { if (!type) return true; try { const r = D.db.prepare('SELECT on_ FROM notif_prefs WHERE user_id=? AND type=?').get(uid, type); return r ? !!r.on_ : true; } catch (e) { return true; } }   // مفيش تفضيل = مفعّل
-   // إشعارات التطبيقات؛ بيسكت لو مفيش إعدادات
-// قرار Main 01:12 (65789480): أعمدة نوع الإشعار والمرجع + فهرس على غير المقروء (إضافة آمنة، مفيش ترحيل)
+function allowed(uid, type) { if (!type) return true; try { const r = D.db.prepare('SELECT on_ FROM notif_prefs WHERE user_id=? AND type=?').get(uid, type); return r ? !!r.on_ : true; } catch (e) { return true; } }   // لا تفضيل = مفعّل
+   //    إشعارات التطبيقات؛ يصمت إن لم توجد إعدادات
+// قرار Main 01:12 (65789480): أعمدة نوع الإشعار والمرجع + فهرس على غير المقروء (إضافة آمنة، لا ترحيل)
 try { D.db.exec('CREATE INDEX IF NOT EXISTS notifications_u_read ON notifications(user_id, read_at)'); } catch {}
 for (const _c of ['kind TEXT', 'ref_type TEXT', 'ref_code TEXT']) { try { D.db.exec('ALTER TABLE notifications ADD COLUMN ' + _c); } catch {} }
 const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|web\.push\.apple\.com|push\.apple\.com|notify\.windows\.com)$/i;   // السيرفر لا يبعت إلا لخدمات الإشعارات المعروفة
@@ -58,7 +58,7 @@ async function push(sub, data) {
   return false;
 }
 
-// 2026-12-15 (قرار محمد): كل إشعار لازم يبقى معاه نوع الكيان وكوده عشان الضغط عليه يفتح الشاشة الصح.
+// 2026-12-15 (قرار محمد): كل إشعار يجب أن يكون معه نوع الكيان وكوده حتى يفتح الضغط عليه الشاشة الصحيحة.
 const REF_TYPES = [[/\/operations?|\/trips?|\/tracking|\/opsboard/, 'trip'], [/\/requests?|\/offers|\/approvals/, 'order'], [/chat|messages|conversation/, 'chat'], [/contracts?/, 'contract'], [/documents?|\/docs|library|bol/, 'doc']];
 function typeFromUrl(u) { const t = String(u || '').toLowerCase(); for (const [re, ty] of REF_TYPES) if (re.test(t)) return ty; return null; }
 function codeFromTag(t) { const m = String(t || '').match(/(ORD|OP|OC|OCR|BOL|DZL)-[0-9]{4}-[0-9]{3,6}/i); return m ? m[0].toUpperCase() : null; }
@@ -67,12 +67,12 @@ function codeFromUrl(u) { const m = String(u || '').match(/(ORD|OP|OC|OCR|BOL|DZ
 // يسجّل الإشعار لكل مستخدم ويبعته لأجهزته. الإرسال للأجهزة في الخلفية: أي عطل فيه ما يأثرش على العملية نفسها.
 function notify(userIds, n) {
   let ids = [...new Set((userIds || []).map(Number).filter(Boolean))];
-  if (n && n.type) { const tp = String(n.type).slice(0, 20); ids = ids.filter(id => allowed(id, tp)); }   // تفضيلات الإشعارات: نوع مقفول = مفيش تسجيل ولا push
+  if (n && n.type) { const tp = String(n.type).slice(0, 20); ids = ids.filter(id => allowed(id, tp)); }   // تفضيلات الإشعارات: نوع مقفول = لا تسجيل ولا push
   if (!ids.length) return 0; const now = D.now();
   // 2026-12-15 (قرار محمد): كل إشعار عربي + إنجليزي. لو الطلب جاي بـAccept-Language: en بنبعت الإنجليزي في title/body.
   let title = String(n.title || '').slice(0, 90), body = String(n.body || '').slice(0, 220);
   // 2026-12-15 (عيب من شاشة الإشعارات): التنضيف مركزي — مفتاح داخلي يتحوّل نص مفهوم، كود عربية يتحوّل پليت،
-  // والباقي يتشال. كل نص فيه مشكلة بيتسجل في ops-data/notify-lint.log عشان نعرف مين لسه بيبني نص بكود.
+  // والباقي يُزال. كل نص فيه مشكلة يُسجل في ops-data/notify-lint.log حتى نعرف من لا يزال يبني نصًا بكود.
   try {
     const T = require('./notifytext');
     const plateOf = (code) => { try { const t = D.db.prepare('SELECT head_plate FROM trucks WHERE code=?').get(String(code)); return (t && t.head_plate) || ''; } catch (e) { return ''; } };
@@ -94,7 +94,7 @@ function notify(userIds, n) {
   const ins = D.db.prepare('INSERT INTO notifications(user_id,title,body,title_en,body_en,url,tag,at,kind,ref_type,ref_code) VALUES(?,?,?,?,?,?,?,?,?,?,?)'); for (const id of ids) ins.run(id, title, body, titleEn || '', bodyEn || '', url, tag, now, kind, rt, rc);
   const dtype = rt || typeFromUrl(url) || (kind || null);   // نوع الكيان: order/trip/chat/contract/doc
   const dcode = rc || codeFromTag(tag) || codeFromUrl(url) || null;   // كود الكيان: ORD-… / OP-… / OC-…
-  // التاريخ ISO في حقل مستقل — العميل هو اللي بينسّقه
+  //   التاريخ ISO في حقل مستقل — العميل هو من ينسّقه
   const payload = { title, body, title_en: titleEn || null, body_en: bodyEn || null, lang: _lang, url, tag, type: dtype, code: dcode, kind, at: now };
   const subs = D.db.prepare(`SELECT * FROM push_subs WHERE user_id IN (${ids.map(() => '?').join(',')})`).all(...ids);
   if (subs.length) setImmediate(() => { for (const s of subs) push(s, payload).catch(() => {}); });
@@ -106,7 +106,7 @@ function notify(userIds, n) {
 const staffExact = (roles) => roles.length ? D.db.prepare(`SELECT id FROM users WHERE active=1 AND COALESCE(review_account,0)=0 AND role IN (${roles.map(() => '?').join(',')})`).all(...roles).map(r => r.id) : [];   // قرار Main (نقطة ٥): حسابات المراجعة ما تستقبلش إشعارات داخلية
 const staff = (roles) => staffExact(require('./scope').rolesWithLeads(roles));   // دور القسم بيشمل مدير القسم
 function party(code, perm) { if (!code) return []; const PT = require('./portal'); return D.db.prepare("SELECT * FROM users WHERE role='portal' AND active=1 AND party=?").all(code).filter(r => !perm || PT.permsOf(r)[perm]).map(r => r.id); }
-const safe = (fn) => { try { return fn(); } catch (e) { console.error('notify:', e && e.message); return 0; } };   // الإشعار ما يوقّعش العملية اللي طلبته
+const safe = (fn) => { try { return fn(); } catch (e) { console.error('notify:', e && e.message); return 0; } };   // الإشعار لا يوقّع العملية التي طلبته
 
 const unread = (u) => D.db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=? AND read_at IS NULL').get(u.id).c;
 async function route(ctx) {
@@ -117,7 +117,7 @@ async function route(ctx) {
     // المرحلة ١: قايمة صفحة الإشعارات — فلتر غير المقروء + ترقيم بسيط بـ before (id)
     if (p[1] === 'list') { const q = new URL(req.url, 'http://x').searchParams; const lim = Math.min(200, Math.max(1, parseInt(q.get('limit'), 10) || 100)); const before = parseInt(q.get('before'), 10) || 0; const un = q.get('unread') === '1';
       const _rows = D.db.prepare(`SELECT id,title,body,title_en,body_en,url,at,read_at,kind,ref_type,ref_code FROM notifications WHERE user_id=?${un ? ' AND read_at IS NULL' : ''}${before ? ' AND id<?' : ''} ORDER BY id DESC LIMIT ${lim + 1}`).all(...[u.id].concat(before ? [before] : []));
-      // 2026-12-15 (قرار محمد): النص بيتبعت {ar,en} — الترجمة مش على العميل
+      //       2026-12-15 (قرار محمد): النص يُرسَل {ar,en} — الترجمة ليست على العميل
       const rows = _rows.map((r) => Object.assign({}, r, { title_i18n: { ar: r.title, en: r.title_en || r.title }, body_i18n: { ar: r.body, en: r.body_en || r.body } }));
       const more = rows.length > lim; if (more) rows.pop(); return send(res, 200, { unread: unread(u), items: rows, more }), true; }
     if (p[1]) throw nf();
@@ -131,7 +131,7 @@ async function route(ctx) {
     return send(res, 200, { ok: true }), true; }
   if (p[1] === 'unsubscribe') { D.db.prepare('DELETE FROM push_subs WHERE endpoint=? AND user_id=?').run(String(b.endpoint || ''), u.id); return send(res, 200, { ok: true }), true; }
   if (p[1] === 'token') { const t = String(b.token || '').trim(); if (b.remove) { FCM.remove(u.id, t); return send(res, 200, { ok: true, fcm_devices: FCM.count(u.id) }), true; } if (!FCM.valid(t)) throw bad('توكن الإشعارات غير صالح'); FCM.save(u.id, t, b.platform, req.headers['user-agent']); return send(res, 200, { ok: true, fcm: FCM.enabled, fcm_devices: FCM.count(u.id) }), true; }
-  if (p[1] === 'test') { notify([u.id], { title: 'إشعار تجربة', body: 'الإشعارات شغالة على الجهاز ده.', url: String(b.url || '/').slice(0, 100), tag: 'test' }); return send(res, 200, { ok: true }), true; }
+  if (p[1] === 'test') { notify([u.id], { title: 'إشعار تجربة', body: 'الإشعارات تعمل على هذا الجهاز.', url: String(b.url || '/').slice(0, 100), tag: 'test' }); return send(res, 200, { ok: true }), true; }
   throw nf();
 }
 // PH-03-F09 / PH-04-F02 / PH-12-F01: مراحل الرحلة للعميل والمورد والإدارة، ومستخدم جديد، وشاحنة مضافة
@@ -147,7 +147,7 @@ function tripStage(code, to, actor) { return safe(() => { const m = STAGE_MSG[to
 function driverUsers(code) {
   const ids = new Set(); const c = String(code || '').trim(); if (!c) return [];
   try { for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role='driver' AND party=?").all(c)) ids.add(r.id); } catch (e) {}
-  try { const d = D.db.prepare('SELECT user_id FROM drivers WHERE code=?').get(c); if (d && d.user_id) { const u2 = D.db.prepare('SELECT id FROM users WHERE id=? AND active=1').get(d.user_id); if (u2) ids.add(u2.id); } } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+  try { const d = D.db.prepare('SELECT user_id FROM drivers WHERE code=?').get(c); if (d && d.user_id) { const u2 = D.db.prepare('SELECT id FROM users WHERE id=? AND active=1').get(d.user_id); if (u2) ids.add(u2.id); } } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
   return [...ids];
 }
 function driverAssigned(code, o, actor) { return safe(() => {
@@ -160,7 +160,7 @@ function driverAssigned(code, o, actor) { return safe(() => {
   return notify(ids, { title: 'نقلة جديدة عليك', body: `النقلة ${code}${from ? ' من ' + from : ''}${to ? ' إلى ' + to : ''}${day ? ' — ' + day : ''}. افتح التطبيق للتفاصيل.`, url: '/driver/', tag: 'drv-assign-' + code, type: 'trip', kind: 'trip', ref_type: 'operations', ref_code: code });
 }); }
 // إشعار الشريك (العميل والمورد) بنقلة جديدة أو إسناد سائق — نفس نمط driverAssigned.
-// المستلمون: حسابات البوابة النشطة للطرفين، من غير اللي عمل الحركة نفسه.
+// المستلمون: حسابات البوابة النشطة للطرفين، من غير من قام بالحركة نفسه.
 function tripParty(code, o, actor) { return safe(() => {
   if (!o || !code) return 0;
   const from = String(o.from_place || ''), to = String(o.to_place || '');
@@ -182,7 +182,7 @@ function tripParty(code, o, actor) { return safe(() => {
 const PAY_TYPES = ['تحصيل من عميل', 'سداد لمورد'];
 function payment(code, row, actor) { return safe(() => {
   if (!row || !PAY_TYPES.includes(String(row.type || ''))) return 0;
-  if (String(row.review || '') === 'بانتظار الاعتماد') return 0;   // المعلّق بيتبعت للمالية بس، والطرف يتبعتله بعد الاعتماد
+  if (String(row.review || '') === 'بانتظار الاعتماد') return 0;   // المعلّق يُرسَل للمالية فقط، والطرف يُرسَل له بعد الاعتماد
   if (row.void === 'نعم') return 0;
   const isIn = String(row.type) === 'تحصيل من عميل';
   const ids = new Set(staffExact(['acc_mgr', 'admin']));
@@ -190,7 +190,7 @@ function payment(code, row, actor) { return safe(() => {
   if (actor && actor.id) ids.delete(actor.id); if (!ids.size) return 0;
   return notify([...ids], { title: isIn ? 'اتسجلت دفعة على حسابك' : 'اتسجل سداد لموردك', body: `دفعة ${isIn ? 'تحصيل' : 'سداد'} جديدة على القيد ${code}. افتح كشف حسابك للتفاصيل.`, url: isIn ? '/client/#/account' : '/supplier/#/account', tag: 'pay-' + code }); }); }
 // قرار محمد (10:16): إشعار واحد مجمّع في اليوم بدل صف لكل مهمة لكل أدمن — للمالك ومدير التشغيل بس
-function noLoginTasks() {   // المهام المفتوحة المسندة لكود موظف مالوش حساب دخول (نفس اللي الفلتر بيعرضه)
+function noLoginTasks() {   // المهام المفتوحة المسندة لكود موظف ليس له حساب دخول (نفس الذي يعرضه الفلتر)
   try {
     return D.db.prepare(`SELECT t.code, t.title, t.status, t.assignee FROM tasks t
       WHERE COALESCE(t.assignee, '') <> '' AND t.status NOT IN ('مكتملة', 'ملغاة')
@@ -203,7 +203,7 @@ function noLoginDaily(ids, justCode) {
   const day = String(D.now() || new Date().toISOString()).slice(0, 10);
   const tag = 'task-no-login-' + day;   // مفتاح التجميع: مستخدم + يوم
   const n = list.length, codes = list.map((x) => x.code);
-  const plural = (n >= 3 && n <= 10);   // ٣-١٠: مهام، وغير كده: مهمة
+  const plural = (n >= 3 && n <= 10);   // ٣-١٠: مهام، وغير ذلك: مهمة
   const title = n + (plural ? ' مهام مسندة' : ' مهمة مسندة') + ' لأكواد موظفين من غير حساب دخول';
   const body = codes.slice(0, 8).join('، ') + (codes.length > 8 ? '…' : '') + (justCode ? ' — آخرها ' + justCode + '.' : '.') + ' اضغط تشوف القايمة كلها وتتصرف.';
   const url = '/staff/#/tasks?nologin=1';
@@ -215,7 +215,7 @@ function noLoginDaily(ids, justCode) {
   }
   return sent;
 }
-// المرحلة ١: تعيين مهمة لمستخدم — بيتبعت للمكلّف بس (مش للمكلِّف، ومش لكل الإدارة)
+// المرحلة ١: تعيين مهمة لمستخدم — يُرسَل للمكلَّف فقط (لا للمكلِّف، ولا لكل الإدارة)
 function taskAssigned(code, row, actor) { return safe(() => {
   if (!row || !row.assignee) return 0;
   const ids = D.db.prepare('SELECT id FROM users WHERE employee=? AND active=1').all(row.assignee).map(r => r.id).filter(id => !actor || id !== actor.id);
@@ -253,7 +253,7 @@ function settled(code, o, actor) { return safe(() => {
 function shortAsk(code, row, actor) { return safe(() => {
   const ids = drop(staffExact(['acc_mgr', 'admin', 'executive']), actor); if (!ids.length) return 0;
   return notify(ids, { title: 'بلاغ عجز جديد محتاج قرار', body: `بلاغ عجز ${code} على النقلة ${row && row.operation || ''}. راجعه وخذ قرارك.`, url: '/staff/#/shortages/' + encodeURIComponent(code), tag: 'short-' + code }); }); }
-// قرار العجز: اعتماد/رفض/إلغاء — للمسجّل، والطرف اللي عليه الخصم (بدون مبلغ)
+// قرار العجز: اعتماد/رفض/إلغاء — للمسجّل، والطرف الذي عليه الخصم (بدون مبلغ)
 function shortFlow(code, row, ev, actor) { return safe(() => {
   if (!row) return 0; const K = require('./compute'); const o = K.computeAll().maps.ops.get(row.operation);
   const ids = [byUsername(row.requested_by || row.created_by)];
@@ -322,7 +322,7 @@ function offerTask(ev, code, row, actor) { return safe(() => {
   if (!code || !row) return 0;
   const mark = ev === 'sent' ? 'متابعة عرض سعر' : 'طلب جديد';
   const dup = D.db.prepare('SELECT code FROM tasks WHERE related=? AND title LIKE ? LIMIT 1').get(code, mark + '%');
-  if (dup) return 0;                                   // مفيش تكرار لنفس الطلب/العرض
+  if (dup) return 0;                                   //   لا تكرار لنفس الطلب/العرض
   const cli = String(row.client || row.lead || '');
   const trip = [row.from_place, row.to_place].filter(Boolean).join(' ← ');
   let assignee = null, title = '', priority = 'متوسطة', details = '';

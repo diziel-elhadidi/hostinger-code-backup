@@ -14,7 +14,7 @@ const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' 
 const clean = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 const FIELDS = { title: [200, 'البند'], party: [120, 'الجهة'], owner: [120, 'المسؤول'], last_action: [400, 'آخر إجراء'], last_action_at: [40, 'وقت آخر إجراء'], next_step: [400, 'الخطوة الجاية'], due_date: [10, 'تاريخ الاستحقاق'], status: [20, 'الحالة'], evidence: [600, 'الإثبات'] };
 
-// الجدول بيتعمل بـfollowups-migrate.js بس. تحميل الموديول مبيغيرش القاعدة.
+// الجدول يُنشأ بـfollowups-migrate.js فقط. تحميل الموديول لا يغيّر القاعدة.
 const hasTable = () => !!D.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='followups'").get();
 
 const shape = (r) => ({ id: r.id, title: r.title || '', party: r.party || '', owner: r.owner || '', last_action: r.last_action || '', last_action_at: r.last_action_at || '', next_step: r.next_step || '', due_date: r.due_date || '', status: r.status || 'مفتوح', evidence: r.evidence || '', created_at: r.created_at || '', updated_at: r.updated_at || '' });

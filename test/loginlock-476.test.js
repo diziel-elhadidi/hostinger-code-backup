@@ -1,7 +1,7 @@
 'use strict';
 const path=require('path'),fs=require('fs');
 const {DatabaseSync}=require('node:sqlite');
-const CODE=process.env.DZ_CODE;
+const CODE=process.env.DZ_CODE || path.join(__dirname,'..');
 const LL=require(path.join(CODE,'loginlock.js'));
 const aud=[];
 function mkD(){

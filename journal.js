@@ -1,6 +1,6 @@
 'use strict';
 // دفتر اليومية: قيود مدين / دائن مشتقة من حركة النظام نفسها (النقلات، العُهد، التحصيل والسداد، المستحقات اليدوية، المصروفات المعتمدة).
-// مفيش بيانات جديدة بتتخزن هنا: الدفتر عرض محاسبي لنفس الأرقام اللي في كشوف الحساب، فرصيد أي عميل أو مورد هنا = رصيده في كشف حسابه.
+// لا بيانات جديدة تُخزن هنا: الدفتر عرض محاسبي لنفس الأرقام التي في كشوف الحساب، فرصيد أي عميل أو مورد هنا = رصيده في كشف حسابه.
 //   فاتورة العميل   : أول ما النقلة تبقى تحت التشغيل ومتسعّرة        من ح/ العميل          إلى ح/ إيراد مؤجل + الضريبة
 //   اعتراف الإيراد  : لحظة تسجيل التسليم مع إثبات تسليم مرفوع         من ح/ الإيراد المؤجل   إلى ح/ إيرادات النقل
 //   فاتورة المورد   : تحت التسوية لحد اعتماد التسوية من الحسابات     من ح/ تكلفة النقل     إلى ح/ موردين تحت التسوية ← ثم ح/ المورد
@@ -26,7 +26,7 @@ function build(opts) {
     out.push(Object.assign({ date: date || c.today, ref, kind, text, lines: ls, cur: K.BASE }, extra || {}));   // كل قيد بعملة واحدة، وكل عملة دفترها لوحدها
   };
   const route = (o) => [o.from_place, o.to_place].filter(Boolean).join(' ← ');
-  // الاعتراف بالإيراد مربوط بحدث التسليم: النقلة المسلَّمة بإثبات بس هي اللي إيرادها معترف بيه. أي نقلة تانية إيرادها مؤجل.
+  // الاعتراف بالإيراد مربوط بحدث التسليم: النقلة المسلَّمة بإثبات فقط هي التي إيرادها معترف به. أي نقلة أخرى إيرادها مؤجل.
   const earned = (o) => !!(o._fin && o._pod > 0);
   const recogDate = (o) => o.delivery_date || o.start_date;
   // ---- النقلات: فاتورة العميل من أول يوم تشغيل، وفاتورة المورد تحت التسوية لحد الاعتماد ----
@@ -57,8 +57,8 @@ function build(opts) {
       if (o._settled) add(o.settled_at || o.start_date, o.code, KIND.sinv, `فاتورة المورد عن النقلة ${o.code}`, [[g(ACC.cost), total, 0], [sp(o.supplier), 0, total]], { ...SC_, operation: o.code, route: route(o), ded: ded || null });
       else add(o.start_date, o.code, KIND.shold, `فاتورة المورد عن النقلة ${o.code}`, [[g(ACC.cost), total, 0], [hold(o.supplier), 0, total]], { ...SC_, operation: o.code, route: route(o), ded: ded || null, pending: true }); }
   }
-  // ---- فواتير أوامر الشغل: الشاحنات اللي لسه ما اتنفذتش. الفاتورة على العميل، والإيراد مؤجل (خصم) لحد ما النقلة تتنفذ وتاخد مكانها بفاتورتها الفعلية ----
-  for (const f of R.offers) if (f.wo_inv) add(f.date, f.code, KIND.cinv, `فاتورة أمر الشغل ${f.code}: ${f.wo_left} شاحنة لسه ما اتنفذتش`, [[cl(f.client), f.wo_inv, 0], [g(ACC.wo), 0, f.wo_inv]], { cur: f.currency, offer: f.code, route: route(f) });
+  // ---- فواتير أوامر العمل: الشاحنات التي لم تُنفَّذ بعد. الفاتورة على العميل، والإيراد مؤجل (خصم) حتى تُنفَّذ النقلة وتأخذ مكانها بفاتورتها الفعلية ----
+  for (const f of R.offers) if (f.wo_inv) add(f.date, f.code, KIND.cinv, `فاتورة أمر الشغل ${f.code}: ${f.wo_left} شاحنة لم تُنفَّذ بعد`, [[cl(f.client), f.wo_inv, 0], [g(ACC.wo), 0, f.wo_inv]], { cur: f.currency, offer: f.code, route: route(f) });
   // ---- العُهد السارية: دفعة مقدمة للعميل، وعهدة تحت الحساب على المورد لحين التسوية ----
   for (const x of R.custody) {
     if (!x._on) continue; const o = ops.get(x.operation); if (!o || !o._due) continue; const a = N(x.amount);

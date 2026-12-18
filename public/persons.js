@@ -1,4 +1,12 @@
 'use strict';
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return (j && j.error) ? String(j.error) : '';
+};
+
 // persons.js: سكربت صفحة /persons — خارجي لأن CSP بيمنع السكربت المضمّن
 (function () {
   var root = document.documentElement;
@@ -42,7 +50,7 @@
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         saveBtn.disabled = !canWrite;
-        if (!x.ok) { say((x.j && x.j.error) || 'مقدرش يحفظ', true); return; }
+        if (!x.ok) { say((window.dzErrOf ? dzErrOf(x.j) : (x.j && x.j.error)) || 'مقدرش يحفظ', true); return; }
         say('اتحفظ: ' + x.j.person.name + ' (' + x.j.person.code + ')');
         form.reset(); load();
       })

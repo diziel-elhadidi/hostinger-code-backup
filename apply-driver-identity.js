@@ -2,9 +2,9 @@
 'use strict';
 // أداة تطبيق باتش «كود واسم مستخدم لكل سواق» — قرار محمد 2026-12-07 (تليجرام 72386704).
 //
-// بتشتغل جوّه مجلد تطبيق Node (اللي فيه server.js و portal.js و driver.js و public/app.js).
+// تعمل داخل مجلد تطبيق Node (الذي فيه server.js و portal.js و driver.js و public/app.js).
 //
-//   node apply-driver-identity.js                فحص فقط (dry-run) — مفيش أي كتابة
+//   node apply-driver-identity.js                فحص فقط (dry-run) — لا أي كتابة
 //   node apply-driver-identity.js --apply        تطبيق + نسخة احتياطية + node --check + تحديث كاش الواجهة + backfill
 //   node apply-driver-identity.js --revert       رجوع لآخر نسخة احتياطية
 //
@@ -15,12 +15,12 @@
 //
 // الباتش بيلمس ٤ ملفات موجودة + ملف جديد (drvidentity.js لازم يكون موجود في نفس المجلد قبل التطبيق):
 //   server.js      سطر تحميل مبكر واحد: الموديول يتجهّز قبل أي إنشاء سواق
-//   portal.js      شرط واحد لفتح التواصل + اسم المستخدم بيتبعت للعميل في شاشة الرحلة
-//   driver.js      تطبيق السواق بيشوف كوده واسم المستخدم بتاعه
+//   portal.js      شرط واحد لفتح التواصل + اسم المستخدم يُرسَل للعميل في شاشة الرحلة
+//   driver.js      تطبيق السائق يرى كوده واسم المستخدم الخاص به
 //   public/app.js  شاشة الرحلة عند العميل: «السائق (اسم المستخدم)» + كود السواق، وهوية السواق في تطبيقه
 //
 // كل تعديل بيتم بمرساة نصية واحدة بالظبط. لو أي مرساة اتنفذت ٠ مرة أو أكتر من مرة، الأداة بتوقف
-// من غير ما تكتب أي حاجة.
+// دون أن تكتب أي شيء.
 
 const fs = require('fs');
 const path = require('path');
@@ -43,10 +43,10 @@ const EDITS = [
   {
     id: 'server:early-load',
     file: 'server.js',
-    find: "require('./codes');   // تحميل مبكر: يجهّز جدول phone_verify وعمود users.phone_verified عند كل تشغيل (مش أول ما حد يفتح)",
+    find: "require('./codes');   // تحميل مبكر: يجهّز جدول phone_verify وعمود users.phone_verified عند كل تشغيل (لا عند أول فتح)",
     replace:
       "require('./drvidentity');   // تحميل مبكر: كود السواق واسم المستخدم — عمودين + trigger للسواق الجديد + backfill للموجودين (قرار محمد 2026-12-07)\n" +
-      "require('./codes');   // تحميل مبكر: يجهّز جدول phone_verify وعمود users.phone_verified عند كل تشغيل (مش أول ما حد يفتح)",
+      "require('./codes');   // تحميل مبكر: يجهّز جدول phone_verify وعمود users.phone_verified عند كل تشغيل (لا عند أول فتح)",
     why: 'الموديول يتجهّز مع بدء التشغيل، قبل أي سواق جديد',
   },
   {

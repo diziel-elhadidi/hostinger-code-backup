@@ -1,7 +1,21 @@
 'use strict';
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
 // EX-000060 (2026-12-12) — شريط الأقسام الجديد + شاشة «المحادثة والقرارات» على تيست.
-// الشريط بياخد أقسامه من السيرفر (جدول dept + can())، فمفيش قسم مثبت في الكود،
-// واللي مش مسموح له مبيوصلوش القسم في الرد أصلاً — مش مخفي بـCSS.
+// الشريط يأخذ أقسامه من السيرفر (جدول dept + can())، فلا قسم مثبت في الكود،
+// وغير المسموح له لا يصله القسم في الرد أصلًا — لا مخفي بـCSS.
 (function () {
   const DEC = 'EX-000060';
   const st = { nav: null, navReq: null, thread: null, busy: false };
@@ -48,11 +62,11 @@
     const cur = activeKey();
     el.replaceChildren();
     for (const it of st.nav) {
-      if (!it.can) continue;                       // مفيش صلاحية = مفيش قسم في الشريط خالص
+      if (!it.can) continue;                       // لا صلاحية = لا قسم في الشريط أصلًا
       el.append(h('a', { href: it.href, class: cur === it.key ? 'on' : '', title: it.label, 'aria-current': cur === it.key ? 'page' : null },
         ic(it.key, 17), h('span', { class: 'lb' }, it.label)));
     }
-    if (!el.children.length) el.append(h('span', { class: 'dzsec-wait' }, 'مفيش قسم مسموح لحسابك لسه.'));
+    if (!el.children.length) el.append(h('span', { class: 'dzsec-wait' }, 'لا قسم مسموح لحسابك بعد.'));
   }
 
   // EX-000063: تنبيه النسخ الأحمر ثابت فوق — ندي الترويسة مساحة تحته بدل ما يغطيها
@@ -72,8 +86,8 @@
   }
   window.addEventListener('hashchange', () => { const el = document.getElementById('dzsec'); if (el) paintBar(el); });
 
-  function hhmm(iso) { try { return new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(iso)); } catch (e) { return ''; } }
-  function dayLabel(iso) { try { return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(new Date(iso)); } catch (e) { return ''; } }
+  function hhmm(iso) { try { return new Intl.DateTimeFormat(dzLoc(), { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(iso)); } catch (e) { return ''; } }
+  function dayLabel(iso) { try { return new Intl.DateTimeFormat(dzLoc(), { day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(new Date(iso)); } catch (e) { return ''; } }
 
   function bubble(m) {
     const mine = m.side === 'user';
@@ -102,7 +116,7 @@
     if (m.kind === 'proof') {
       wrap.classList.add('cv-cardwrap');
       wrap.append(h('div', { class: 'cv-card' },
-        h('div', { class: 'h' }, h('b', {}, 'الإثبات'), h('span', { class: 'cv-st' }, 'مفيش إثبات بعد')),
+        h('div', { class: 'h' }, h('b', {}, 'الإثبات'), h('span', { class: 'cv-st' }, 'لا إثبات بعد')),
         h('div', { style: 'font-size:13px;color:var(--ink)' }, esc(m.body)),
         null));
       return wrap;
@@ -132,7 +146,7 @@
       try {
       try {
         const resp = await fetch('/api/convo/stream', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify({ body: text }) });
-        if (!resp.ok) throw new Error(resp.status === 403 ? 'شاشة المحادثة مش من صلاحيتك.' : 'تعذر إرسال الرسالة');
+        if (!resp.ok) throw new Error(resp.status === 403 ? 'شاشة المحادثة ليست من صلاحيتك.' : 'تعذر إرسال الرسالة');
         const rd = resp.body.getReader(), dec = new TextDecoder();
         let buf = '', live = null;
         for (;;) {
@@ -148,7 +162,7 @@
               if (!live) { t.remove(); live = add({ side: 'assistant', kind: 'text', body: '' }); }
               const b = live.querySelector('.cv-b'); b.textContent += j.delta; list.scrollTop = list.scrollHeight;
             }
-            if (j.error) { t.remove(); toast(tr(j.error)); }
+            if (dzErrOf(j)) { t.remove(); toast(tr(dzErrOf(j))); }
             if (j.done) { if (!live) { t.remove(); } }
           }
         }
@@ -161,45 +175,68 @@
     ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } });
     ta.addEventListener('input', () => { ta.style.height = '56px'; ta.style.height = Math.min(132, ta.scrollHeight) + 'px'; sendB.hidden = !String(ta.value || '').trim(); });
     sendB.hidden = true;
-    const notYet = (what) => () => toast(tr(what + ' لسه مش متوصل في الشاشة دي.'));
+    const notYet = (what) => () => toast(tr(what + ' لم يُوصل بعد في هذه الشاشة.'));
     const ico = (k, label, msg) => h('button', { class: 'cv-ico', type: 'button', title: label, 'aria-label': label, onclick: notYet(msg) }, ic(k, 18));
 
     const chat = h('div', { class: 'cv-chat' },
       h('div', { class: 'cv-hd' },
         h('div', { class: 'cv-av' }, ic('bot', 20)),
         h('div', { style: 'flex:1;min-width:0' }, h('b', {}, 'مساعد ديزيل'), h('small', { id: 'cv-state' }, h('span', { class: 'cv-dot' }), 'بيسأل السيرفر…')),
-        h('button', { class: 'cv-sidebtn', type: 'button', title: 'إزاي المحادثة بتشتغل', onclick: () => { const sd = document.querySelector('.cv-side'); if (sd) sd.classList.toggle('cv-open'); } }, 'إزاي بتشتغل'),
-        h('button', { class: 'cv-ico', type: 'button', title: 'خيارات', 'aria-label': 'خيارات', onclick: () => toast('مفيش خيارات في الشاشة دي لسه.') }, ic('more', 18)),
-        h('button', { class: 'cv-ico', type: 'button', title: 'بحث في المحادثة', 'aria-label': 'بحث في المحادثة', onclick: () => toast('البحث في المحادثة لسه مش متوصل.') }, ic('search', 18))),
+        h('button', { class: 'cv-sidebtn', type: 'button', title: 'كيف تعمل المحادثة', onclick: () => { const sd = document.querySelector('.cv-side'); if (sd) sd.classList.toggle('cv-open'); } }, 'كيف تعمل'),
+        h('button', { class: 'cv-ico', type: 'button', title: 'خيارات', 'aria-label': 'خيارات', onclick: () => toast('لا خيارات في هذه الشاشة بعد.') }, ic('more', 18)),
+        h('button', { class: 'cv-ico', type: 'button', title: 'بحث في المحادثة', 'aria-label': 'بحث في المحادثة', onclick: () => toast('البحث في المحادثة لم يُوصل بعد.') }, ic('search', 18))),
       h('div', { class: 'cv-note', id: 'cv-note' }, 'بيسأل السيرفر عن حالة المساعد…'),
       list,
       h('div', { class: 'cv-cmp' }, ico('image', 'إرفاق صورة', 'رفع الصور'), ico('file', 'إرفاق ملف', 'رفع الملفات'), ico('mic', 'رسالة صوتية', 'الصوت'), h('div', { class: 'cv-box' }, ta, sendB)));
 
-    const decBox = h('div', { class: 'cv-dec' }, h('div', { class: 'muted', style: 'font-size:12px' }, 'بيتحمّل…'));
-    const side = h('div', { class: 'cv-side' },
+    const decBox = h('div', { class: 'cv-dec' }, h('div', { class: 'muted', style: 'font-size:12px' }, 'يُحمَّل…'));
+    // EX-000063 (قرار محمد): لوحة «إزاي المحادثة بتشتغل» قابلة للطي — مفتوحة افتراضيًا على الكمبيوتر، مقفولة على الموبايل، والحالة محفوظة لكل مستخدم
+    const SIDE_KEY = 'dz.convo.side.open';
+    const stogTxt = h('span', { class: 'cv-stogtxt' }, 'إزاي المحادثة بتشتغل');
+    const stogIc = h('i', { class: 'cv-stogic' }, '⌃');
+    const sideToggle = h('button', { class: 'cv-stoggle', type: 'button', 'aria-expanded': 'true', title: 'اقفل اللوحة', 'aria-label': 'اقفل اللوحة', onclick: () => {
+      if (window.innerWidth < 900) { side.classList.toggle('cv-open'); return; }
+      setSide(!sideOpen);
+    } }, stogTxt, stogIc);
+    const sideBody = h('div', { class: 'cv-sbody' },
       h('div', { class: 'cv-s' },
-        h('h4', {}, 'إزاي المحادثة بتشتغل'),
-        h('p', {}, 'مش شات وخلاص — كل حاجة بتتحوّل لقرار برقم، والقرار بيتنفّذ ويتسجل.'),
+        h('p', {}, 'ليس شات فقط — كل شيء يتحول إلى قرار برقم، والقرار يُنفّذ ويُسجل.'),
         h('div', { class: 'cv-chain' }, ['محادثة', 'قرار برقم', 'تنفيذ', 'إثبات', 'يتسجل'].map((x, i) => h('span', {}, (i ? '← ' : '') + x))),
         h('ul', { class: 'cv-steps' },
-          h('li', {}, h('i', {}, '1'), h('div', {}, h('b', {}, 'محادثة'), ' — بتتكلم عادي، وتبعت صورة أو ملف أو فويس.')),
-          h('li', {}, h('i', {}, '2'), h('div', {}, h('b', {}, 'قرار برقم'), ' — كل قرار بيطلع برقم، ومحدش بيتنفّذ من غيره.')),
-          h('li', {}, h('i', {}, '3'), h('div', {}, h('b', {}, 'تنفيذ'), ' — الشغل بيمشي من أداة النشر، مش بإيد حد على الملفات.')),
-          h('li', {}, h('i', {}, '4'), h('div', {}, h('b', {}, 'إثبات'), ' — بعد كل تنفيذ صورة ولوج، مش كلام.')),
+          h('li', {}, h('i', {}, '1'), h('div', {}, h('b', {}, 'محادثة'), ' — تتحدث عاديًا، وترسل صورة أو ملفًا أو فويس.')),
+          h('li', {}, h('i', {}, '2'), h('div', {}, h('b', {}, 'قرار برقم'), ' — كل قرار يصدر برقم، ولا يُنفَّذ شيء من غيره.')),
+          h('li', {}, h('i', {}, '3'), h('div', {}, h('b', {}, 'تنفيذ'), ' — العمل يسير من أداة النشر، وليس يدويًا على الملفات.')),
+          h('li', {}, h('i', {}, '4'), h('div', {}, h('b', {}, 'إثبات'), ' — بعد كل تنفيذ صورة ولوج، وليس كلامًا.')),
           h('li', {}, h('i', {}, '5'), h('div', {}, h('b', {}, 'يتسجل'), ' — القرار والتنفيذ والإثبات في سجل واحد بالرقم.')))),
       h('div', { class: 'cv-s' },
         h('h4', {}, 'مستعرض'),
-        h('p', {}, 'تفتح منه أي موقع من غير ما تسيب ديزيل، والمساعد يستخدمه ويوريك الصفحة في المحادثة.'),
-        h('p', { style: 'margin-top:6px;color:#8a5a10' }, 'لسه مش مبني — القسم موجود في الشريط بس.')),
+        h('p', {}, 'تفتح منه أي موقع دون أن تترك ديزيل، ويستخدمه المساعد ويعرض لك الصفحة في المحادثة.'),
+        h('p', { style: 'margin-top:6px;color:#8a5a10' }, 'لم يُبنَ بعد — القسم موجود في الشريط فقط.')),
       h('div', { class: 'cv-s' }, h('h4', {}, 'آخر القرارات'), decBox));
+    const side = h('div', { class: 'cv-side' }, h('div', { class: 'cv-shead' }, sideToggle), sideBody);
+    let sideOpen = !(window.innerWidth < 900);
+    try { const sv = localStorage.getItem(SIDE_KEY); if (sv === 'open' || sv === 'closed') sideOpen = sv === 'open'; } catch (e) {}
+    const applySide = () => {
+      side.classList.toggle('cv-closed', !sideOpen);
+      cvRoot.classList.toggle('cv-sideclosed', !sideOpen);
+      sideToggle.setAttribute('aria-expanded', sideOpen ? 'true' : 'false');
+      const lbl = sideOpen ? 'اقفل اللوحة' : 'افتح اللوحة';
+      sideToggle.title = lbl; sideToggle.setAttribute('aria-label', lbl);
+      stogIc.textContent = sideOpen ? '⌃' : '⌄';
+      setTimeout(fit, 40);
+    };
+    const setSide = (v) => { sideOpen = !!v; try { localStorage.setItem(SIDE_KEY, sideOpen ? 'open' : 'closed'); } catch (e) {} applySide(); };
+
 
     document.body.classList.add('dz-convo');
-    // شريط «نسخة جديدة» يتنقل في التدفق تحت الترويسة وفوق شريط الأقسام — مش فوق راس المستخدم
+    // شريط «نسخة جديدة» يتنقل في التدفق تحت الترويسة وفوق شريط الأقسام — لا فوق رأس المستخدم
     const placeUpd = () => { try { const ub = document.querySelector('.dz-upd-bar'); const host = document.getElementById('dzsec-host'); if (ub && host && host.parentNode && ub.parentNode !== host.parentNode) host.parentNode.insertBefore(ub, host); } catch (e) {} };
     setTimeout(placeUpd, 200); setTimeout(placeUpd, 1200); setTimeout(placeUpd, 3000);
-    main.replaceChildren(h('div', { class: 'cv' }, chat, side));
-    const fit = () => { try { const t = chat.getBoundingClientRect().top; const max = window.innerHeight - t - (window.innerWidth < 900 ? 132 : 16); if (max > 340 && chat.offsetHeight > max) { chat.style.height = max + 'px'; side.style.maxHeight = max + 'px'; } } catch (e) {} };
+    const cvRoot = h('div', { class: 'cv' }, chat, side);
+    main.replaceChildren(cvRoot);
+    const fit = () => { try { const t = chat.getBoundingClientRect().top; const mob = window.innerWidth < 900; const max = window.innerHeight - t - (mob ? 132 : 16); if (max > 340) { if (chat.offsetHeight > max) chat.style.height = max + 'px'; if (!mob) side.style.maxHeight = side.classList.contains('cv-closed') ? '' : Math.max(260, max) + 'px'; } } catch (e) {} };
     setTimeout(fit, 0); window.addEventListener('resize', fit); setTimeout(fit, 600);
+    applySide(); window.addEventListener('resize', () => { applySide(); });
 
     // EX-000062: على الموبايل المحادثة بتاخد المساحة بين الترويسة وشريط الأقسام وبين آخر الشاشة (أو الكيبورد)
     const isMob = () => window.innerWidth < 900;
@@ -225,15 +262,15 @@
     window.addEventListener('scroll', placeChat, { passive: true });
     if (window.visualViewport) { window.visualViewport.addEventListener('resize', kbFit); window.visualViewport.addEventListener('scroll', kbFit); }
 
-    // EX-000061: حالة المساعد بتيجي من السيرفر — الشاشة مش بتدّعي إنها موصولة
+    // EX-000061: حالة المساعد تأتي من السيرفر — والشاشة لا تدّعي أنها موصولة
     api('convo/status').then((stt) => {
       const stEl = document.getElementById('cv-state'), nt = document.getElementById('cv-note');
       if (stt && stt.ready) {
         if (stEl) stEl.textContent = 'موصول بـ' + (stt.provider || 'المزوّد') + (stt.model ? ' · ' + stt.model : '');
-        if (nt) nt.textContent = 'المساعد موصول بمزوّد النموذج، والردود بتيجي منه حرف ورا حرف. الرسائل القديمة اللي تحت عيّنة.';
+        if (nt) nt.textContent = 'المساعد موصول بمزود النموذج، والردود تأتي منه حرفًا وراء حرف. والرسائل القديمة أدناه عيّنة.';
       } else {
         if (stEl) stEl.textContent = 'مستني مفتاح المزوّد — الردود تحت عيّنة';
-        if (nt) nt.textContent = 'المساعد مستني مفتاح المزوّد. الرسائل اللي تحت عيّنة عشان تشوف الشكل — مفيش رد حقيقي، ومفيش أي حاجة بتتنفّذ من الشاشة دي.';
+        if (nt) nt.textContent = 'المساعد ينتظر مفتاح المزود. والرسائل أدناه عيّنة لترى الشكل — لا رد حقيقي، ولا شيء يُنفّذ من هذه الشاشة.';
       }
     }).catch(() => {});
 
@@ -265,11 +302,11 @@
     const pages = (it && it.pages) || [];
     const body = pages.length
       ? h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;margin-top:10px' }, pages.map((p) => h('a', { class: 'btn ghost sm', href: '#/' + p.key }, p.label)))
-      : h('p', { class: 'muted' }, key === 'browser' ? 'المستعرض لسه مش مبني. الشريط والصلاحية اتعملوا في EX-000060، والشاشة نفسها جاية بعد كده.' : key === 'hq' ? 'المقر ثلاثي الأبعاد جاي. القسم اتحط في الشريط بصلاحية خاصة (dept-hq للمالك)، والشاشة نفسها لسه مش مبنية.' : 'مفيش شاشات جاهزة في القسم ده لسه، أو مش من صلاحيتك.');
+      : h('p', { class: 'muted' }, key === 'browser' ? 'المستعرض لم يُبنَ بعد. والشريط والصلاحية أُنجزا في EX-000060، والشاشة نفسها تأتي بعد ذلك.' : key === 'hq' ? 'المقر ثلاثي الأبعاد قادم. وأُضيف القسم في الشريط بصلاحية خاصة (dept-hq للمالك)، والشاشة نفسها لم تُبنَ بعد.' : 'لا شاشات جاهزة في هذا القسم بعد، أو ليست من صلاحيتك.');
     main.replaceChildren(h('div', { class: 'card', style: 'max-width:760px' },
       h('h2', { style: 'margin:0 0 6px;font-size:19px;color:var(--ink)' }, label),
-      h('p', { class: 'muted', style: 'margin:0' }, 'القسم ده لسه مش مبني كشاشة. اللي اتعمل في EX-000060: القسم في الشريط، والصلاحية بتاعته في جدول الصلاحيات (للمالك بس لحد ما تفوّض).'),
-      h('p', { class: 'muted', style: 'margin:10px 0 0;font-size:12.5px' }, 'الشاشات الموجودة دلوقتي تحت القسم ده:'),
+      h('p', { class: 'muted', style: 'margin:0' }, 'هذا القسم لم يُبنَ كشاشة بعد. وما أُنجز في EX-000060: القسم في الشريط، وصلاحيته في جدول الصلاحيات (للمالك فقط حتى تُفوّض).'),
+      h('p', { class: 'muted', style: 'margin:10px 0 0;font-size:12.5px' }, 'الشاشات الموجودة الآن تحت هذا القسم:'),
       body,
       h('p', { style: 'margin:14px 0 0' }, h('a', { class: 'btn ghost sm', href: '#/conversation' }, '→ المحادثة والقرارات'))));
   }

@@ -1,12 +1,12 @@
 'use strict';
 // رادار العربيات الفاضية (قرار محمد 2026-12-15): تطبيق السواق يبعت موقع كل ٥ دقايق،
-// والعمليات تشوف كل عربية فاضية على الخريطة بآخر موقع ووقته. العربية المشغولة مش بتظهر.
-// الموقع بيتحفظ في truck_positions (آخر نقطة لكل عربية) + truck_position_history (كل النقاط).
+// والعمليات ترى كل مركبة فارغة على الخريطة بآخر موقع ووقته. والمركبة المشغولة لا تظهر.
+// الموقع يُحفظ في truck_positions (آخر نقطة لكل مركبة) + truck_position_history (كل النقاط).
 const D = require('./db');
 
 // أرضية دقيقتين بين نقطتين محفوظتين
 const MIN_GAP_MS = 120000;
-// آخر موقع أقدم من كده = مش مباشر
+// آخر موقع أقدم من ذلك = غير مباشر
 const STALE_MIN = 15;
 const MAX_ACC = 3000;
 const BUSY = "('تم التسليم','مقفلة مالياً','ملغاة')";
@@ -60,7 +60,7 @@ async function route(ctx) {
     if (String(u.role || '') !== 'driver') throw forbid('إرسال الموقع من حساب السواق بس');
     const b = (await readBody(req, 4000)) || {};
     const truck = String(b.truck || truckOfDriver(u.party) || '').trim().toUpperCase();
-    if (!truck) throw bad('مفيش عربية مربوطة بحسابك');
+    if (!truck) throw bad('لا توجد مركبة مربوطة بحسابك');
     const r = save(truck, u.party, b);
     if (!r.ok) throw bad(r.error);
     return send(res, 200, r), true;

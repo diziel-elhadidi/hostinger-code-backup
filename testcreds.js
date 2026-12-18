@@ -2,7 +2,7 @@
 // ============================================================================
 // سجل حسابات التيست (بيئة التيست بس)
 // مكان واحد فيه بيانات الحسابات التجريبية: اسم المستخدم، كلمة المرور، الدور،
-// الحالة، ومين غيّرها وامتى. بيتسجل تلقائيًا مع أي إنشاء حساب أو تغيير كلمة مرور
+// الحالة، ومن غيّرها ومتى. يُسجَّل تلقائيًا مع أي إنشاء حساب أو تغيير كلمة مرور
 // أو تعطيل من شاشة المستخدمين، وفيه إضافة/تعديل يدوي من الصفحة.
 // على البرود الموديول بيقفل نفسه (isTestEnv=false) والمسارات بترجع 403.
 // ============================================================================
@@ -14,7 +14,7 @@ const ON = () => { try { return !!D.isTestEnv(); } catch (e) { return false; } }
   D.db.exec("CREATE TABLE IF NOT EXISTS test_creds (username TEXT PRIMARY KEY, password TEXT, role TEXT, name TEXT, note TEXT, status TEXT NOT NULL DEFAULT 'active', updated_by TEXT, updated_at INTEGER)");
 })();
 
-// تسجيل/تحديث بند. الحقول الفاضية مش بتمسح القيمة القديمة (الاسم والدور بيفضلوا زي ما هما).
+// تسجيل/تحديث بند. الحقول الفارغة لا تمسح القيمة القديمة (الاسم والدور يبقيان كما هما).
 function record(o) {
   if (!ON()) return false;
   o = o || {};
@@ -45,7 +45,7 @@ async function route(ctx) {
     const b = await readBody(req);
     const un = String(b.username || '').trim().toLowerCase();
     if (!/^[a-z0-9._@-]{3,40}$/.test(un)) throw bad('اسم المستخدم غير صحيح');
-    if (!record({ username: un, password: b.password, role: b.role || null, name: b.name || null, note: String(b.note || '').slice(0, 200) || null, status: b.status === 'disabled' ? 'disabled' : 'active', by: u.username })) throw bad('مش قادر أسجل البند');
+    if (!record({ username: un, password: b.password, role: b.role || null, name: b.name || null, note: String(b.note || '').slice(0, 200) || null, status: b.status === 'disabled' ? 'disabled' : 'active', by: u.username })) throw bad('تعذّر تسجيل البند');
     D.audit(u.username, 'test_creds_set', 'test_creds', un, { has_password: !!b.password, status: b.status || 'active' });
     return send(res, 200, { ok: true, rows: list() }), true;
   }

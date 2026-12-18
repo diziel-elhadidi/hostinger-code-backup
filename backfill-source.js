@@ -1,5 +1,5 @@
 'use strict';
-// TEST-FILTER-ALL: وظيفة تعبئة بيانات عند التشغيل — بتشتغل على كل الصفوف بقصد.
+// TEST-FILTER-ALL: وظيفة تعبئة بيانات عند التشغيل — تعمل على كل الصفوف بقصد.
 // p83: باك-فيل قناة الطلب. «موظف» تبقى «موظف»، والباقي «أخرى»، ولا فارغ. يعمل على القاعدة الموجودة في DATA_DIR/app.db فقط. آمن للتكرار.
 const { DatabaseSync } = require('node:sqlite'); const path = require('path');
 const db = new DatabaseSync(path.join(process.env.DATA_DIR || '.', 'app.db'));

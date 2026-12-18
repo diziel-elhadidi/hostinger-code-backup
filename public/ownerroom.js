@@ -1,10 +1,24 @@
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
 /* ==========================================================================
    ownerroom.js (واجهة) — ثلاث شاشات للمالك جوه تطبيق الستاف:
      #/myroom   «غرفتي»       — مساحة خاصة: رفع/تحميل/مجلدات/وسوم/ملاحظات/بحث
      #/team     «مهام الفريق» — كل مهام الأدوار + تعليق وطلب تحديث
      #/instinct «الوكيل»      — الشغل الجاري وآخر ما خلص واللي مستني قرارك
    البيانات: /api/room و /api/team و /api/instinct (السيرفر بيرفض أي حساب
-   غير المالك بـ403، فالواجهة مش خط الدفاع الأول).
+   غير المالك بـ403، فالواجهة ليست خط الدفاع الأول).
    ========================================================================== */
 (function () {
   'use strict';
@@ -39,7 +53,7 @@
     }).then(function (r) {
       return r.text().then(function (t) {
         var j = null; try { j = JSON.parse(t); } catch (e) { }
-        if (!r.ok) { var err = new Error((j && j.error) || ('السيرفر رجّع ' + r.status)); err.status = r.status; throw err; }
+        if (!r.ok) { var err = new Error(dzErrOf(j) || ('السيرفر رجّع ' + r.status)); err.status = r.status; throw err; }
         return j;
       });
     });
@@ -56,14 +70,14 @@
     if (isNaN(t.getTime())) return s;
     var d = Date.now() - t.getTime(); if (d < 0) d = 0;
     var m = Math.floor(d / 60000);
-    if (m < 1) return 'دلوقتي';
+    if (m < 1) return 'الآن';
     if (m < 60) return 'من ' + m + ' دقيقة';
     var h = Math.floor(m / 60);
     if (h < 24) return 'من ' + h + ' ساعة';
     var dd = Math.floor(h / 24);
     if (dd === 1) return 'من يوم';
     if (dd < 40) return 'من ' + dd + ' يوم';
-    try { return t.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }); } catch (e) { return s.slice(0, 10); }
+    try { return t.toLocaleDateString(dzLoc(), { day: 'numeric', month: 'long' }); } catch (e) { return s.slice(0, 10); }
   }
   function bytes(n) {
     n = Number(n) || 0;
@@ -75,7 +89,7 @@
     return new Promise(function (ok, no) {
       var fr = new FileReader();
       fr.onload = function () { ok(String(fr.result || '')); };
-      fr.onerror = function () { no(new Error('مش قادر أقرا الملف')); };
+      fr.onerror = function () { no(new Error('تعذّرت قراءة الملف')); };
       fr.readAsDataURL(file);
     });
   }
@@ -161,7 +175,7 @@
     main.replaceChildren(wrap);
     function head() {
       var hd = el('div', 'or-head');
-      var t = el('div', '', [el('h2', 'or-title', 'غرفتي — مساحة المالك الخاصة'), el('p', 'or-sub', 'المكان ده ليك لوحدك: ارفع أي ملف، نزّمه بمجلدات ووسوم، اكتب ملاحظاتك، وابحث في كل حاجة. مفيش موظف بيشوفه — ولا الأدمن.')]);
+      var t = el('div', '', [el('h2', 'or-title', 'غرفتي — مساحة المالك الخاصة'), el('p', 'or-sub', 'هذا المكان لك وحدك: ارفع أي ملف، ونظّمه بمجلدات ووسوم، واكتب ملاحظاتك، وابحث في كل شيء. ولا موظف يراه — ولا الأدمن.')]);
       hd.append(t);
       return hd;
     }
@@ -179,11 +193,11 @@
       box.style.cssText = 'background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 14px';
       var h = el('div', '', 'سقف المصروف الشهري');
       h.style.cssText = 'font-weight:700;font-size:14px;margin-bottom:4px';
-      var sub = el('div', '', 'السقف بيتحدد من صاحب العربية بس. لو مفيش سقف، المورد يقدر يسجل مصروف من غير حد — حدده عشان تحكم.');
+      var sub = el('div', '', 'السقف يحدده صاحب العربية فقط. وإن لم يوجد سقف فيقدر المورد على تسجيل مصروف بلا حد — فحدّده لتحكم.');
       sub.style.cssText = 'font-size:12px;color:var(--mut);line-height:1.7;margin-bottom:10px';
       box.append(h, sub);
       var list = (d && d.trucks) || [];
-      if (!list.length) { box.append(el('div', '', 'مفيش عربيات مملوكة للشركة حاليًا.')); capBox.replaceChildren(box); return; }
+      if (!list.length) { box.append(el('div', '', 'لا عربيات مملوكة للشركة حاليًا.')); capBox.replaceChildren(box); return; }
       list.forEach(function (t) {
         var row = el('div');
         row.style.cssText = 'border-top:1px solid var(--line);padding:10px 0';
@@ -277,7 +291,7 @@
 
       var filesSec = el('div', 'or-sec');
       filesSec.append(el('h3', '', ['الملفات', el('span', 'n', (d.files || []).length + ' ظاهر')]));
-      if (!(d.files || []).length) filesSec.append(el('div', 'or-empty', 'مفيش ملفات هنا. اضغط «رفع ملف» وابدأ.'));
+      if (!(d.files || []).length) filesSec.append(el('div', 'or-empty', 'لا ملفات هنا. اضغط «رفع ملف» وابدأ.'));
       (d.files || []).forEach(function (f) {
         var row = el('div', 'or-row');
         var nm = el('a', 'or-nm', f.name);
@@ -303,7 +317,7 @@
 
       var notesSec = el('div', 'or-sec');
       notesSec.append(el('h3', '', ['ملاحظاتي', el('span', 'n', (d.notes || []).length + ' ملاحظة')]));
-      if (!(d.notes || []).length) notesSec.append(el('div', 'or-empty', 'مفيش ملاحظات. اضغط «ملاحظة» واكتب أي حاجة عايز تحتفظ بيها.'));
+      if (!(d.notes || []).length) notesSec.append(el('div', 'or-empty', 'لا ملاحظات. اضغط «ملاحظة» واكتب أي شيء تريد الاحتفاظ به.'));
       (d.notes || []).forEach(function (n) {
         var box = el('div', 'or-row');
         var inner = el('div', '', [el('div', 'or-nm', n.title || 'بدون عنوان'), el('div', 'or-note', n.body)]);
@@ -332,7 +346,7 @@
       };
       gbar.append(gu, gb);
       grantsSec.append(gbar);
-      if (!(d.grants || []).length) grantsSec.append(el('div', 'or-empty', 'مفيش حد غيرك. لو منحت حد، اسمه هيظهر هنا وتقدر تسحبه في أي وقت.'));
+      if (!(d.grants || []).length) grantsSec.append(el('div', 'or-empty', 'لا أحد غيرك. وإن منحت أحدًا فسيظهر اسمه هنا وتقدر على سحبه في أي وقت.'));
       (d.grants || []).forEach(function (g) {
         var row = el('div', 'or-row');
         row.append(el('span', 'or-nm', g.username), el('span', 'or-meta', 'منحه ' + (g.granted_by || '—') + ' · ' + rel(g.at)));
@@ -364,7 +378,7 @@
     function load() {
       var qs = '?folder=' + (st.folder || 0) + (st.q ? '&q=' + encodeURIComponent(st.q) : '') + (st.tag ? '&tag=' + encodeURIComponent(st.tag) : '');
       api(API_ROOM, qs).then(render).catch(function (e) {
-        body.replaceChildren(el('div', 'or-sec', [el('p', 'or-empty', 'مش قادر أفتح غرفتي: ' + (e.message || ''))]));
+        body.replaceChildren(el('div', 'or-sec', [el('p', 'or-empty', 'تعذّر فتح غرفتي: ' + (e.message || ''))]));
       });
     }
     load();
@@ -423,8 +437,8 @@
       var allPeople = people.length;
       if (!st.allPeople && !st.person) people = people.slice(0, 12);
       var psec = el('div', 'or-sec');
-      psec.append(el('h3', '', ['مين شغال على إيه', el('span', 'n', allPeople + ' شخص/دور')]));
-      if (!people.length) psec.append(el('div', 'or-empty', 'مفيش بيانات.'));
+      psec.append(el('h3', '', ['من يعمل على ماذا', el('span', 'n', allPeople + ' شخص/دور')]));
+      if (!people.length) psec.append(el('div', 'or-empty', 'لا بيانات.'));
       people.forEach(function (p) {
         var row = el('div', 'or-row');
         row.append(el('span', 'or-nm', p.name + (p.role ? ' — ' + p.role : '')), el('span', 'or-meta', 'مفتوح ' + p.open + ' · شغال ' + p.working + (p.overdue ? ' · متأخر ' + p.overdue : '') + ' · آخر تحديث ' + (rel(p.last) || '—')));
@@ -449,7 +463,7 @@
       }).slice(0, 120);
       var sec = el('div', 'or-sec');
       sec.append(el('h3', '', ['المهام', el('span', 'n', list.length + ' من ' + (d.tasks || []).length)]));
-      if (!list.length) sec.append(el('div', 'or-empty', 'مفيش مهام مطابقة للفلتر.'));
+      if (!list.length) sec.append(el('div', 'or-empty', 'لا مهام مطابقة للفلتر.'));
       list.forEach(function (t) {
         var row = el('div', 'or-row');
         var nm = el('div', 'or-nm', t.title);
@@ -468,7 +482,7 @@
         };
         var ab = el('button', 'or-btn sm ghost', 'اطلب تحديث');
         ab.onclick = function () {
-          dialog('طلب تحديث على ' + t.code, [{ k: 'note', label: 'نص الطلب (اختياري)', value: 'عايز تحديث على المهمة دي النهاردة' }], function (v, ov) {
+          dialog('طلب تحديث على ' + t.code, [{ k: 'note', label: 'نص الطلب (اختياري)', value: 'أريد تحديثًا على هذه المهمة اليوم' }], function (v, ov) {
             return api(API_TEAM, '/' + encodeURIComponent(t.code) + '/ask', { method: 'POST', body: { note: v.note } }).then(function () { ov.remove(); toastMsg('الطلب وصل لصاحب المهمة'); load(); });
           }, 'اطلب');
         };
@@ -478,7 +492,7 @@
       host.append(sec);
     }
     function load() {
-      api(API_TEAM, '').then(render).catch(function (e) { body.replaceChildren(el('div', 'or-sec', [el('p', 'or-empty', 'مش قادر أحمّل المهام: ' + (e.message || ''))])); });
+      api(API_TEAM, '').then(render).catch(function (e) { body.replaceChildren(el('div', 'or-sec', [el('p', 'or-empty', 'تعذّر تحميل المهام: ' + (e.message || ''))])); });
     }
     load();
   }
@@ -489,7 +503,7 @@
     var wrap = el('div', 'or-wrap');
     var hd = el('div', 'or-head');
     hd.append(el('div', '', [el('h2', 'or-title', 'الوكيل — مساعدك جوه النظام'),
-      el('p', 'or-sub', 'الصفحة دي الوكيل بتاعتك: الشغل الجاري دلوقتي، آخر ما خلص، واللي مستني قرارك. كل اللي هنا جاي من سجل الشغل والطلبات جوه النظام — مش نص ثابت.')]));
+      el('p', 'or-sub', 'هذه صفحة وكيلك: العمل الجاري الآن، وآخر ما أُنجز، وما ينتظر قرارك. وكل ما هنا يأتي من سجل العمل والطلبات داخل النظام — وليس نصًا ثابتًا.')]));
     var kpis = el('div', 'or-kpis');
     var body = el('div', 'or-wrap');
     wrap.append(hd, kpis, body);
@@ -544,10 +558,10 @@
       };
       bar.append(sendBtn, reqBtn, prog, pick);
       body.replaceChildren(bar,
-        section('مستني قرارك', d.waiting, 'مفيش حاجة مستنية قرارك.'),
-        section('شغال عليه دلوقتي', d.working, 'مفيش شغل جاري مسجّل.'),
-        section('طلبات لسه ما اشتغلتش', d.fresh, 'مفيش طلبات جديدة.'),
-        section('آخر ما خلص', d.done, 'مفيش طلبات مقفولة في السجل لحد دلوقتي. آخر حركة على النظام تحت.')
+        section('مستني قرارك', d.waiting, 'لا شيء ينتظر قرارك.'),
+        section('جارٍ العمل عليه الآن', d.working, 'لا عمل جارٍ مسجل.'),
+        section('طلبات لم يُعمل عليها بعد', d.fresh, 'لا طلبات جديدة.'),
+        section('آخر ما خلص', d.done, 'لا طلبات مقفولة في السجل حتى الآن. وآخر حركة على النظام أدناه.')
       );
       var actSec = el('div', 'or-sec');
       actSec.append(el('h3', '', ['آخر حركة على النظام', el('span', 'n', 'من سجل التدقيق')]));
@@ -556,12 +570,12 @@
         var line = el('div'); line.append(el('span', '', rel(a.at)), el('b', '', a.user || '—'), el('span', '', a.action || ''), el('span', '', a.code ? '· ' + a.code : ''));
         lg.append(line);
       });
-      if (!(d.activity || []).length) lg.append(el('div', 'or-empty', 'مفيش حركة حديثة.'));
+      if (!(d.activity || []).length) lg.append(el('div', 'or-empty', 'لا حركة حديثة.'));
       actSec.append(lg);
       body.append(actSec);
     }
     function load() {
-      api(API_INST, '').then(render).catch(function (e) { body.replaceChildren(el('div', 'or-sec', [el('p', 'or-empty', 'مش قادر أحمّل صفحة الوكيل: ' + (e.message || ''))])); });
+      api(API_INST, '').then(render).catch(function (e) { body.replaceChildren(el('div', 'or-sec', [el('p', 'or-empty', 'تعذّر تحميل صفحة الوكيل: ' + (e.message || ''))])); });
     }
     load();
   }

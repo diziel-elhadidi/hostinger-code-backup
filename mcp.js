@@ -1,8 +1,8 @@
 'use strict';
 // ربط Claude (وأي عميل MCP) بنظام ديزل: خادم MCP على /mcp + تسجيل دخول OAuth 2.1 (PKCE).
 // المبادئ:
-//  - قراءة فقط: الأدوات كلها GET على نفس واجهة التطبيق، وبنفس صلاحيات المستخدم اللي سجّل الدخول (مفيش صلاحية زيادة).
-//  - مفيش جداول جديدة: العملاء والأكواد والتوكنات كلها موقّعة بـ HMAC بمفتاح في DATA_DIR (ملف mcp.key، برة المستودع).
+//  - قراءة فقط: الأدوات كلها GET على نفس واجهة التطبيق، وبنفس صلاحيات المستخدم الذي سجّل الدخول (لا صلاحية زيادة).
+//  - لا جداول جديدة: العملاء والأكواد والتوكنات كلها موقّعة بـ HMAC بمفتاح في DATA_DIR (ملف mcp.key، خارج المستودع).
 //  - الحسابات الخارجية (عميل/مورد/سائق/وكيل/تحت المراجعة) ما تقدرش تربط.
 const crypto = require('node:crypto'); const fs = require('node:fs'); const path = require('node:path'); const { Readable } = require('node:stream');
 const D = require('./db'); const M = require('./meta'); const SC = require('./scope'); const EX = require('./extras');
@@ -24,6 +24,8 @@ function key() {
   KEY = crypto.randomBytes(32); fs.mkdirSync(D.DATA_DIR, { recursive: true }); fs.writeFileSync(f, KEY.toString('hex'), { mode: 0o600 });
   return KEY;
 }
+// 2026-12-18 (أمر main): المفتاح يتضمن عند الإقلاع مش عند أول استخدام.
+function ensureKey() { const k = key(); return crypto.createHash('sha256').update(k).digest('hex').slice(0, 16); }
 const b64u = (b) => Buffer.from(b).toString('base64url');
 function sign(o) { const p = b64u(JSON.stringify(o)); return p + '.' + crypto.createHmac('sha256', key()).update(p).digest('base64url'); }
 function unsign(s, type) {
@@ -71,7 +73,7 @@ label{display:block;font-size:13px;margin:12px 0 4px}input{width:100%;box-sizing
 .b{display:flex;gap:10px;margin-top:18px}button{flex:1;padding:11px;border:0;border-radius:8px;font-size:15px;cursor:pointer}.ok{background:#22b8cf;color:#06222a;font-weight:700}.no{background:#334155;color:#e2e8f0}
 .e{background:#7f1d1d;color:#fecaca;padding:9px 12px;border-radius:8px;font-size:13px;margin-bottom:10px}</style></head><body><div class="c">${body}</div></body></html>`;
 function loginPage(ctx, name, err) {
-  return PAGE(`<h1>ربط ${esc(name || 'Claude')} بنظام ديزل</h1><p>سجّل الدخول بحسابك في النظام. هيقدر يقرأ بياناتك بنفس صلاحياتك بالظبط، <b>قراءة فقط</b>، ومن غير ما يعدّل أو يضيف أو يحذف أي حاجة.</p>
+  return PAGE(`<h1>ربط ${esc(name || 'Claude')} بنظام ديزل</h1><p>سجّل الدخول بحسابك في النظام. سيقرأ بياناتك بنفس صلاحياتك بالظبط، <b>قراءة فقط</b>، دون أن يعدّل أو يضيف أو يحذف أي شيء.</p>
 ${err ? `<div class="e">${esc(err)}</div>` : ''}<form method="post" action="/oauth/authorize" autocomplete="off"><input type="hidden" name="ctx" value="${esc(ctx)}">
 <label>اسم المستخدم (أو الموبايل)</label><input name="username" required autofocus><label>كلمة المرور</label><input name="password" type="password" required>
 <label>كود التحقق بخطوتين (لو مفعّل)</label><input name="code" inputmode="numeric" maxlength="8"><div class="b"><button class="ok" name="decision" value="allow">سماح</button><button class="no" name="decision" value="deny" formnovalidate>رفض</button></div></form>`);
@@ -80,7 +82,7 @@ const HTML = (res, status, html) => { res.writeHead(status, { 'Content-Type': 't
 const back = (res, ru, params) => { const u = new URL(ru); for (const [k, v] of Object.entries(params)) if (v != null) u.searchParams.set(k, v); res.writeHead(302, { Location: u.toString(), 'Cache-Control': 'no-store' }); res.end(); };
 
 // ---------- OAuth ----------
-// الأكواد المستخدمة في القاعدة مش في الذاكرة: الريستارت ما بيرجّعش كود تفويض مستخدم صالح تاني.
+// الأكواد المستخدمة في القاعدة لا في الذاكرة: الريستارت لا يرجع كود تفويض مستخدم صالحًا ثانية.
 // الإدخال نفسه هو الفحص (primary key) — استعمالين متزامنين لنفس الكود واحد بس بينجح.
 const usedNonce = (n) => { const now = Date.now(); try { D.db.prepare('INSERT INTO mcp_used_codes(nonce,at) VALUES(?,?)').run(String(n), now); } catch { return true; }
   if (Math.random() < 0.05) try { D.db.prepare('DELETE FROM mcp_used_codes WHERE at < ?').run(now - 86400e3); } catch {} return false; };
@@ -109,8 +111,25 @@ async function oauth(ctx) {
     const raw = String(b.username || '').trim().toLowerCase().slice(0, 120); const OB = require('./onboard'); const un = OB.phoneNorm(raw) || raw;
     if (blocked(ip + '|' + un, 8) || blocked(ip, 60)) return HTML(res, 429, loginPage(b.ctx, cl.n, 'محاولات كثيرة، حاول بعد 15 دقيقة'));
     const u = D.db.prepare('SELECT * FROM users WHERE username=?').get(un);
+    // 2026-12-18 (أمر main): نفس حُرّاس /api/login بنفس الترتيب، وردّ واحد في كل الحالات.
+    const _deny = () => HTML(res, 401, loginPage(b.ctx, cl.n, 'اسم المستخدم أو كلمة المرور غير صحيحة'));
+    if (u) {
+      try { if (require('./aistaff').isBlocked(u.username)) { D.audit(u.username, 'login_blocked_ai_staff', 'users', String(u.id), {}); return _deny(); } } catch (e) {}
+      try {
+        const _dd = String(process.env.DATA_DIR || '');
+        const _isTestEnv = /test\.diziel\.app/.test(_dd) || String(process.env.DZ_GATE || '') === '1';
+        const _isTestAcct = Number(u.is_test) === 1 || /^(test\.|tst\.|seed[-_]|clean[-_])/i.test(String(u.username || ''));
+        if (_isTestAcct && !_isTestEnv) { D.audit(String(u.username || '-').slice(0, 60), 'login_blocked_test', 'users', String(u.id), {}); return _deny(); }
+      } catch (e) {}
+      try {
+        const _blk = require('./loginlock').passwordBlocked(D, 'u' + u.id, ip, { method: 'password' });
+        if (_blk && _blk.blocked) { D.audit(String(u.username || '-').slice(0, 60), 'login_blocked_lock', 'users', String(u.id), { reason: _blk.reason }); return _deny(); }
+      } catch (e) {}
+    }
+    if (!u || !u.hash || !D.checkPw(String(b.password || ''), u.salt, u.hash)) { noteFail(ip, un); try { D.audit(String(un || '-').slice(0, 60), 'login_fail', 'users', String(un || '').slice(0, 60), { via: 'mcp' }); } catch (e) {} return _deny(); }
+    if (!userById(u.id)) { try { D.audit(String(u.username || '-').slice(0, 60), 'login_fail', 'users', String(u.id), { via: 'mcp', reason: 'not_allowed' }); } catch (e) {} return _deny(); }
     if (!u || !u.hash || !D.checkPw(String(b.password || ''), u.salt, u.hash)) { noteFail(ip, un); return HTML(res, 401, loginPage(b.ctx, cl.n, 'اسم المستخدم أو كلمة المرور غير صحيحة')); }
-    if (!userById(u.id)) return HTML(res, 403, loginPage(b.ctx, cl.n, 'الحساب ده مش مسموح له بالربط (معطّل، أو حساب خارجي، أو لازم يغيّر كلمة المرور الأول)'));
+    if (!userById(u.id)) { try { D.audit(String(u.username || '-').slice(0, 60), 'login_fail', 'users', String(u.id), { via: 'mcp', reason: 'not_allowed' }); } catch (e) {} return _deny(); }
     if (EX.FEATURES.twofa && u.totp_enabled && !EX.check2fa(u, b.code)) { noteFail(ip, un); return HTML(res, 401, loginPage(b.ctx, cl.n, 'كود التحقق بخطوتين غير صحيح'));  }
     fails.delete(ip + '|' + un); D.audit(u.username, 'mcp_authorize', 'users', u.username, { client: cl.n });
     return back(res, c.ru, { code: sign({ t: 'code', uid: u.id, cid: c.cid, ru: c.ru, cc: c.cc, n: crypto.randomBytes(8).toString('hex'), exp: Date.now() + CODE_TTL }), state: c.st });
@@ -119,7 +138,7 @@ async function oauth(ctx) {
     const b = /json/.test(req.headers['content-type'] || '') ? JSON.parse(await rawBody(req) || '{}') : await form(req); const E = (code, d) => J(res, 400, { error: code, error_description: d });
     if (b.grant_type === 'authorization_code') {
       const c = unsign(b.code, 'code'); if (!c || c.cid !== b.client_id || c.ru !== b.redirect_uri) return E('invalid_grant', 'الكود غير صالح أو انتهى');
-      if (usedNonce(c.n)) return E('invalid_grant', 'الكود استُخدم قبل كده');
+      if (usedNonce(c.n)) return E('invalid_grant', 'الكود استُخدم من قبل');
       const v = String(b.code_verifier || ''); if (!/^[A-Za-z0-9_\-.~]{43,128}$/.test(v) || crypto.createHash('sha256').update(v).digest('base64url') !== c.cc) return E('invalid_grant', 'فشل التحقق PKCE');
       const u = userById(c.uid); if (!u) return E('invalid_grant', 'الحساب غير متاح'); return J(res, 200, issueTokens(u, c.cid));
     }
@@ -144,7 +163,7 @@ function callApi(dispatch, u, pathQ) {
 // ---------- الأدوات (قراءة فقط) ----------
 const ENT = () => Object.entries(M.entities).filter(([, d]) => !d.custom).map(([k]) => k);
 const TOOLS = [
-  { name: 'diziel_schema', description: 'يرجّع الجداول (الكيانات) اللي حسابك يقدر يقرأها في نظام ديزل، وأسماء حقولها وأنواعها. ابدأ بيه لو مش عارف أسماء الجداول أو الحقول.', inputSchema: { type: 'object', properties: { entity: { type: 'string', description: 'اسم جدول واحد لعرض حقوله بالتفصيل (اختياري)' } } } },
+  { name: 'diziel_schema', description: 'يرجّع الجداول (الكيانات) التي يستطيع حسابك قراءتها في نظام ديزل، وأسماء حقولها وأنواعها. ابدأ به إن لم تكن تعرف أسماء الجداول أو الحقول.', inputSchema: { type: 'object', properties: { entity: { type: 'string', description: 'اسم جدول واحد لعرض حقوله بالتفصيل (اختياري)' } } } },
   { name: 'diziel_dashboard', description: 'لوحة الأرقام الرئيسية في ديزل (العمليات والمالية والـ CRM) حسب صلاحيات حسابك.', inputSchema: { type: 'object', properties: {} } },
   { name: 'diziel_list', description: 'قايمة سجلات جدول في ديزل (عملاء/موردين في parties، شاحنات trucks، سائقين drivers، عروض offers، عمليات operations، حسابات ledger...). فيه بحث نصي (بيتجاهل الهمزات والتشكيل) وحد أقصى للنتايج.', inputSchema: { type: 'object', properties: { entity: { type: 'string', description: 'اسم الجدول، مثلاً operations' }, q: { type: 'string', description: 'كلمة بحث في كل الحقول (اختياري)' }, filters: { type: 'object', description: 'تطابق تام على حقل: {"status":"جاري التنفيذ"} (اختياري)', additionalProperties: { type: ['string', 'number', 'boolean'] } }, fields: { type: 'array', items: { type: 'string' }, description: 'الحقول المطلوبة بس، لتقليل الحجم (اختياري)' }, limit: { type: 'integer', minimum: 1, maximum: 100, description: 'افتراضي 20' } }, required: ['entity'] } },
   { name: 'diziel_get', description: 'سجل واحد بالكود (مثلاً OP-0012 أو TR-001) بكل حقوله المسموح لك بيها.', inputSchema: { type: 'object', properties: { entity: { type: 'string' }, code: { type: 'string' } }, required: ['entity', 'code'] } },
@@ -185,7 +204,7 @@ async function handleRpc(m, u, dispatch) {
   if (!m || m.jsonrpc !== '2.0' || typeof m.method !== 'string') return rpcErr(m && m.id, -32600, 'طلب غير صالح');
   const id = m.id, isNote = id === undefined || id === null;
   switch (m.method) {
-    case 'initialize': { const want = m.params && m.params.protocolVersion; return { jsonrpc: '2.0', id, result: { protocolVersion: PROTOCOLS.includes(want) ? want : PROTOCOLS[0], capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'diziel', title: 'ديزل', version: '1.0.0' }, instructions: 'نظام ديزل لإدارة النقل البري. كل الأدوات قراءة فقط وبصلاحيات المستخدم. ابدأ بـ diziel_schema لمعرفة الجداول والحقول. الأسعار والأرقام المالية بالجنيه المصري ما لم يُذكر غير كده.' } }; }
+    case 'initialize': { const want = m.params && m.params.protocolVersion; return { jsonrpc: '2.0', id, result: { protocolVersion: PROTOCOLS.includes(want) ? want : PROTOCOLS[0], capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'diziel', title: 'ديزل', version: '1.0.0' }, instructions: 'نظام ديزل لإدارة النقل البري. كل الأدوات قراءة فقط وبصلاحيات المستخدم. ابدأ بـ diziel_schema لمعرفة الجداول والحقول. الأسعار والأرقام المالية بالجنيه المصري ما لم يُذكر غير ذلك.' } }; }
     case 'ping': return { jsonrpc: '2.0', id, result: {} };
     case 'tools/list': return { jsonrpc: '2.0', id, result: { tools: TOOLS } };
     case 'tools/call': { const p = m.params || {}; if (!TOOLS.some(t => t.name === p.name)) return rpcErr(id, -32602, 'أداة غير معروفة'); let out; try { out = await runTool(p.name, p.arguments, u, dispatch); } catch (e) { console.error('mcp tool', e); out = textOut('خطأ داخلي', true); } return { jsonrpc: '2.0', id, result: out }; }
@@ -212,4 +231,4 @@ async function route(ctx) {
   if (p.startsWith('/oauth/')) { const r = await oauth(ctx); if (r === false) { J(res, 404, { error: 'غير موجود' }); } return true; }
   return false;
 }
-module.exports = { route, TOOLS, _sign: sign, _unsign: unsign };
+module.exports = { route, TOOLS, _sign: sign, _unsign: unsign, ensureKey };

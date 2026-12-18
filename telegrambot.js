@@ -1,17 +1,17 @@
 'use strict';
 // بوت تليجرام الموردين: المورد بيرد بسعره على طلب عرض سعر عن طريق تليجرام بدل التليفون أو الواتساب،
-// ورده بيتسجل في نفس محرك عروض الأسعار (quotes.js) باعتباره قناة "تليجرام" زي أي رد تاني — مفيش جدول منفصل.
-//   الربط أول مرة: المورد يبعت أي رسالة للبوت. لو رقمه مش متربط، بيتطلب منه رقم التليفون (أو مشاركة جهة الاتصال من تليجرام)،
+// ورده يُسجل في نفس محرك عروض الأسعار (quotes.js) باعتباره قناة "تليجرام" كأي رد آخر — لا جدول منفصل.
+//   الربط أول مرة: المورد يبعت أي رسالة للبوت. لو رقمه غير مربوط، يُطلب منه رقم التليفون (أو مشاركة جهة الاتصال من تليجرام)،
 //   ولو الرقم اتلاقى لمورد معتمد واحد بس في النظام، بيتولّد كود تحقق ٦ أرقام بيتخزن hash بس ويتبعت لفريق التشغيل
-//   يوصّله للرقم نفسه؛ والربط (parties.telegram_chat_id) ما بيحصلش غير لما الكود يرجع صح — رقم التليفون لوحده مش إثبات ملكية.
+//   يوصّله للرقم نفسه؛ والربط (parties.telegram_chat_id) لا يحدث إلا لما يرجع الكود صحيحًا — رقم التليفون وحده ليس إثبات ملكية.
 //   كل محاولة ربط (نجحت أو فشلت) بتتسجل في audit: tg_link_code_gen / tg_link_code_ops / tg_link_nodeliver /
 //   tg_link_ok / tg_link_fail / tg_link_ambiguous / tg_link_nomatch. بعدها كل رسالة منه
-//   بتتحسب كرد على طلب عرض السعر المفتوح (supplier_quotes بحالة "بانتظار الرد"). لو عنده أكتر من طلب مفتوح في نفس الوقت،
-//   بيتطلب منه يذكر كود الطلب (SQ-xxxx) في رده عشان نعرف نسجله على أنهي طلب.
+//   تُحسب كرد على طلب عرض السعر المفتوح (supplier_quotes بحالة "بانتظار الرد"). لو عنده أكثر من طلب مفتوح في نفس الوقت،
+//   يُطلب منه ذكر كود الطلب (SQ-xxxx) في رده لنعرف على أي طلب نسجّله.
 //   التصنيف (سعر / اعتذار) بالذكاء الاصطناعي (Gemini) كمساعدة قراءة بس — أي تسجيل فعلي بيعدي على applyReply في quotes.js
 //   بكل قواعده المعتادة (حدود السعر، حالة الطلب، الإشعارات...). لا رد تلقائي للمورد بسعر من عندنا، ولا قرار قبول/رفض آلي.
 const crypto = require('crypto');
-//   ملاحظة (2026-12-11): المسار ده **ما اتجربش على تليجرام حقيقي من الآخر للآخر** — أول مورد حقيقي هيعمل الربط هو أول اختبار فعلي.
+//   ملاحظة (2026-12-11): المسار هذا **لم يُجرَّب على تليجرام حقيقي من الآخر للآخر** — أول مورد حقيقي يعمل الربط هو أول اختبار فعلي.
 const D = require('./db'); const K = require('./compute'); const Q = require('./quotes');
 
 class BotErr extends Error { constructor(m) { super(m); } }
@@ -58,17 +58,17 @@ decision=accept لو ذكر سعر واضح (رقم). decision=decline لو اع
   } catch { return { decision: 'unclear' }; }
 }
 
-// ===== ربط آمن (٢٠٢٦-١٢-١١): رقم التليفون لوحده مش إثبات ملكية =====
+// ===== ربط آمن (٢٠٢٦-١٢-١١): رقم التليفون وحده ليس إثبات ملكية =====
 // أي حد يعرف رقم مورد يقدر ياخد قناته ويرد على طلبات عروض الأسعار باسمه. فمفيش linkChat قبل كود تحقق
-// بيتبعت على الرقم نفسه من فريق التشغيل، وبيتخزن hash بس (زي phone_verify في codes.js)، بصلاحية محدودة
+// يُرسَل على الرقم نفسه من فريق التشغيل، ويُخزن hash فقط (مثل phone_verify في codes.js)، بصلاحية محدودة
 // وبعدد محاولات محدود. ومفيش ربط لو الرقم طابق أكتر من مورد واحد.
 const LINK = { TTL_MIN: 10, MAX_TRIES: 3, COOLDOWN_MS: 60 * 1000, GEN_CAP_HOUR: 5, KEEP_MS: 24 * 3600e3 };
 const lkHash = (chatId, phone, code) => crypto.createHash('sha256').update('tg_link|' + chatId + '|' + phone + '|' + code).digest('hex');
 const lkRow = (chatId) => D.db.prepare('SELECT * FROM tg_link_code WHERE chat_id=?').get(String(chatId));
 const lkDel = (chatId) => D.db.prepare('DELETE FROM tg_link_code WHERE chat_id=?').run(String(chatId));
-const lkWhy = (g) => g.reason === 'cooldown' ? 'استنى دقيقة قبل ما تطلب كود جديد.' : g.reason === 'capped' ? 'طلبت أكواد كتير في وقت قصير. جرّب بعد ساعة أو كلّم فريق التشغيل.' : 'تعذّر إبلاغ فريق التشغيل بالكود دلوقتي. كلّم فريق التشغيل واطلب منهم يظبطوا الربط.';
+const lkWhy = (g) => g.reason === 'cooldown' ? 'استنى دقيقة قبل ما تطلب كود جديد.' : g.reason === 'capped' ? 'طلبت أكواد كتير في وقت قصير. جرّب بعد ساعة أو كلّم فريق التشغيل.' : 'تعذّر إبلاغ فريق التشغيل بالكود الآن. تواصل مع فريق التشغيل واطلب منهم ضبط الربط.';
 
-// إبلاغ التشغيل بالكود: نفس قناة إشعارات المستشار (ADVISOR token + ADMIN_CHAT_ID). لو مفيش قناة، مفيش كود ومفيش ربط.
+// إبلاغ التشغيل بالكود: نفس قناة إشعارات المستشار (ADVISOR token + ADMIN_CHAT_ID). لو لا قناة، لا كود ولا ربط.
 async function notifyOps(text) {
   const tok = process.env.ADVISOR_TELEGRAM_BOT_TOKEN, chat = process.env.ADMIN_CHAT_ID;
   if (!tok || !chat) return false;
@@ -78,7 +78,7 @@ async function notifyOps(text) {
   } catch { return false; }
 }
 
-// توليد كود لرقم مورد واحد بالظبط: بيتخزن hash، والكود نفسه بيتبعت للتشغيل بس
+// توليد كود لرقم مورد واحد بالظبط: يُخزَّن hash، والكود نفسه يُرسَل للتشغيل فقط
 async function lkGen(chatId, phone, party) {
   const now = Date.now();
   try { D.db.prepare('DELETE FROM tg_link_code WHERE created_at < ?').run(now - LINK.KEEP_MS); } catch {}
@@ -100,25 +100,25 @@ async function lkGen(chatId, phone, party) {
   return { ok: true, expires: exp };
 }
 
-// التحقق: hash + صلاحية + عدد محاولات + إعادة فحص إن الرقم لسه بيطابق مورد واحد بس
+// التحقق: hash + صلاحية + عدد محاولات + إعادة فحص أن الرقم ما زال يطابق موردًا واحدًا فقط
 async function lkVerify(chatId, code, row) {
   const now = Date.now();
   const fail = (reason, extra) => { D.audit('telegram', 'tg_link_fail', 'parties', row.party_code, Object.assign({ phone: row.phone, chat: String(chatId), reason }, extra || {})); };
   if (!row.expires || now > row.expires) { fail('expired'); return { ok: false, msg: 'الكود انتهت صلاحيته. اكتب "كود جديد" عشان يوصلك كود تاني.' }; }
-  if ((row.attempts || 0) >= LINK.MAX_TRIES) { fail('too_many'); return { ok: false, msg: 'محاولات كتير على الكود ده. اطلب كود جديد من فريق التشغيل.' }; }
+  if ((row.attempts || 0) >= LINK.MAX_TRIES) { fail('too_many'); return { ok: false, msg: 'محاولات كثيرة على هذا الكود. اطلب كودًا جديدًا من فريق التشغيل.' }; }
   const a = Buffer.from(lkHash(chatId, row.phone, code)), b = Buffer.from(row.hash || '');
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
     D.db.prepare('UPDATE tg_link_code SET attempts=attempts+1 WHERE chat_id=?').run(String(chatId));
     fail('wrong_code', { attempts: (row.attempts || 0) + 1 });
-    return { ok: false, msg: 'الكود مش صح. اتأكد منه وجرّب تاني.' };
+    return { ok: false, msg: 'الكود غير صحيح. تأكد منه وجرّب مرة أخرى.' };
   }
-  const party = D.db.prepare('SELECT * FROM parties WHERE code=?').get(row.party_code);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+  const party = D.db.prepare('SELECT * FROM parties WHERE code=?').get(row.party_code);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
   const matches = findSuppliersByPhone(row.phone);
   const taken = findByChatId(chatId);
   if (!party || matches.length !== 1 || matches[0].code !== party.code || (taken && taken.code !== party.code)) {
     D.db.prepare('UPDATE tg_link_code SET expires=0 WHERE chat_id=?').run(String(chatId));
     fail(matches.length > 1 ? 'ambiguous_at_link' : 'stale', { matches: matches.length });
-    return { ok: false, msg: 'الرقم ده بقى مش واضح في النظام (متطابق مع أكتر من مورد أو اتغيّر). كلّم فريق التشغيل يظبطه.' };
+    return { ok: false, msg: 'هذا الرقم لم يعد واضحًا في النظام (متطابق مع أكثر من مورد أو تغيّر). تواصل مع فريق التشغيل لضبطه.' };
   }
   linkChat(party.code, chatId); lkDel(chatId);
   D.audit('telegram', 'tg_link_ok', 'parties', party.code, { phone: row.phone, chat: String(chatId), result: 'linked' });
@@ -132,7 +132,7 @@ async function handleMessage(msg) {
   const contactPhone = msg.contact && msg.contact.phone_number;
   let party = findByChatId(chatId);
   if (!party) {
-    // كود قيد الانتظار: مفيش أي مسار تاني، والمحتوى لازم يكون ٦ أرقام أو طلب كود جديد
+    //     كود قيد الانتظار: لا أي مسار آخر، والمحتوى يجب أن يكون ٦ أرقام أو طلب كود جديد
     const pend = lkRow(chatId);
     if (pend) {
       const digits = String(text).replace(/\D/g, '');
@@ -143,7 +143,7 @@ async function handleMessage(msg) {
         return;
       }
       if (/كود\s*(جديد|تاني)/.test(text)) {
-        const pr = D.db.prepare('SELECT * FROM parties WHERE code=?').get(pend.party_code);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+        const pr = D.db.prepare('SELECT * FROM parties WHERE code=?').get(pend.party_code);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
         if (pr) { const g = await lkGen(chatId, pend.phone, pr); await sendMsg(chatId, g.ok ? 'بعتنالك كود جديد على رقمك من فريق التشغيل. اكتبه هنا خلال ١٠ دقايق.' : lkWhy(g)); }
         return;
       }
@@ -157,25 +157,25 @@ async function handleMessage(msg) {
     if (matches.length !== 1) {
       const ambiguous = matches.length > 1;
       D.audit('telegram', ambiguous ? 'tg_link_ambiguous' : 'tg_link_nomatch', 'parties', phone, { phone, chat: String(chatId), result: ambiguous ? 'ambiguous' : 'no_match', candidates: ambiguous ? matches.map((m) => m.code).join(',') : '' });
-      await sendMsg(chatId, ambiguous ? 'الرقم ده متسجل على أكتر من مورد في النظام، فمش هرتبط تلقائي. كلّم فريق التشغيل وهو هيوضّح ويظبط الربط.' : 'الرقم ده مش مسجل كمورد معتمد عندنا. كلّم فريق التشغيل الأول عشان يسجّلك في النظام.');
+      await sendMsg(chatId, ambiguous ? 'هذا الرقم مسجل على أكثر من مورد في النظام، فلن أرتبط تلقائيًا. تواصل مع فريق التشغيل وهو سيوضح ويضبط الربط.' : 'هذا الرقم غير مسجل كمورد معتمد لدينا. تواصل مع فريق التشغيل أولًا ليسجّلك في النظام.');
       return;
     }
     // مورد واحد بس بالرقم: كود تحقق على الرقم نفسه قبل أي ربط
     const g = await lkGen(chatId, phone, matches[0]);
-    await sendMsg(chatId, g.ok ? 'هنبعتلك كود تحقق (٦ أرقام) على رقمك ده من فريق التشغيل. اكتبه هنا خلال ١٠ دقايق عشان نربط حسابك — مفيش ربط من غير الكود.' : lkWhy(g));
+    await sendMsg(chatId, g.ok ? 'سنرسل إليك كود تحقق (٦ أرقام) على رقمك هذا من فريق التشغيل. اكتبه هنا خلال ١٠ دقائق لنربط حسابك — ولا ربط بدون الكود.' : lkWhy(g));
     return;
   }
   const asks = Q.openAsksFor(party.code);
-  if (!asks.length) { await sendMsg(chatId, 'مفيش طلب عرض سعر مفتوح ليك دلوقتي.'); return; }
+  if (!asks.length) { await sendMsg(chatId, 'لا طلب عرض سعر مفتوح لك الآن.'); return; }
   let q = asks[0];
   if (asks.length > 1) {
     const tag = offerTag(text); const found = tag && asks.find((a) => a.code === tag || a.offer === tag);
-    if (!found) { await sendMsg(chatId, `عندك أكتر من طلب مفتوح: ${asks.map((a) => a.code).join('، ')}. اكتب كود الطلب مع ردك عشان أعرف أسجله على أنهي طلب.`); return; }
+    if (!found) { await sendMsg(chatId, `لديك أكثر من طلب مفتوح: ${asks.map((a) => a.code).join('، ')}. اكتب كود الطلب مع ردك لأعرف على أي طلب أسجله.`); return; }
     q = found;
   }
   const cls = await classify(text); const c = K.computeAll();
   try {
-    if (cls.decision === 'decline') { Q.applyReply(q, { decline: true, note: cls.note || text.slice(0, 300) }, c, 'telegram:' + party.code, 'تليجرام', bad); await sendMsg(chatId, 'تمام، سجّلنا اعتذارك عن الطلب ده.'); }
+    if (cls.decision === 'decline') { Q.applyReply(q, { decline: true, note: cls.note || text.slice(0, 300) }, c, 'telegram:' + party.code, 'تليجرام', bad); await sendMsg(chatId, 'تم، سجلنا اعتذارك عن هذا الطلب.'); }
     else if (cls.decision === 'accept' && +cls.price > 0) { Q.applyReply(q, { price: cls.price, basis: cls.basis, trucks: cls.trucks, note: cls.note || text.slice(0, 300) }, c, 'telegram:' + party.code, 'تليجرام', bad); await sendMsg(chatId, `تم تسجيل عرضك: ${cls.price} جنيه ${cls.basis === 'للطن' ? 'للطن' : 'للنقلة'}. هيتراجع من فريق التشغيل ويوصلك رد.`); }
     else { await sendMsg(chatId, 'معلش مش فاهم ردك. اكتب السعر رقم بس (مثال: 3500) أو اكتب "اعتذار" لو مش هتقدر تنفّذ الطلب ده.'); }
   } catch (e) { await sendMsg(chatId, (e && e.message) || 'في مشكلة في تسجيل ردك، جرّب تاني أو كلّم فريق التشغيل.'); }

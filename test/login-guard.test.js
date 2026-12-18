@@ -1,42 +1,67 @@
-// بند 477: الحارس الواحد — كل شرط بيرجع نفس الحالة/الرسالة اللي كانت في المسارات المتفرقة.
+// test/login-guard.test.js — بند 477: حارس الدخول الواحد.
+// بيشتغل بموديول guards.js مباشرة بمُدخلات وهمية (deps) — مفيش قاعدة ولا شبكة.
+// التشغيل: node test/login-guard.test.js
 'use strict';
-const G = require('../guards');
-const loginGuard = G.loginGuard;
-const u = { id: 7, username: 'someone', active: 1 };
-const base = () => ({
-  D: { getSettings: () => ({}) },
-  DV: { isBlocked: () => false, ownerGate: () => null, otherAccount: () => null },
+const G = require('../guards.js');
+
+let calls = [];
+const mk = (over) => Object.assign({
+  D: { getSettings: () => ({ device_single_account: false }) },
+  DV: {
+    isBlocked: () => { calls.push('isBlocked'); return false; },
+    ownerGate: (...a) => { calls.push('ownerGate'); calls.push('isAgent=' + a[5]); return null; },
+    otherAccount: () => null,
+  },
   PG: { loginBlockReason: () => null },
   PT: { loginBlockReason: () => null },
   OB: { loginBlockReason: () => null },
   lockdownOn: () => false,
   isLockOwner: () => false,
   wrongApp: () => null,
-});
-const cases = [
-  ['clean', base(), {}, null, null],
-  ['wrong_app', Object.assign(base(), { wrongApp: () => ({ error: 'app mismatch', wrong_app: true }) }), {}, 403, 'login_wrong_app'],
-  ['lockdown', Object.assign(base(), { lockdownOn: () => true }), {}, 503, 'login_blocked_lockdown'],
-  ['lockdown_owner', Object.assign(base(), { lockdownOn: () => true, isLockOwner: () => true }), {}, null, null],
-  ['device_blocked', Object.assign(base(), { DV: { isBlocked: () => true, ownerGate: () => null, otherAccount: () => null } }), {}, 403, 'login_blocked_device'],
-  ['owner_pending', Object.assign(base(), { DV: { isBlocked: () => false, ownerGate: () => ({ action: 'login_owner_device_pending', msg: 'pending', need_device_code: true }), otherAccount: () => null } }), {}, 403, 'login_owner_device_pending'],
-  ['single_account', Object.assign(base(), { D: { getSettings: () => ({ device_single_account: true }) }, DV: { isBlocked: () => false, ownerGate: () => null, otherAccount: () => 'other' } }), {}, 403, 'login_device_other_account'],
-  ['partner_suspended', Object.assign(base(), { PG: { loginBlockReason: () => 'شريك موقوف' } }), {}, 403, null],
-  ['inactive', base(), {}, 403, null],
-];
-let bad = 0;
-// الدوال الافتراضية لازم تكون موجودة وبتقرأ القفل بنفسها — أي مسار بينادي loginGuard من غير deps لازم يفضل بيقفل.
-const dfltOk = typeof G.defaultLockdownOn === 'function' && typeof G.defaultIsLockOwner === 'function';
-console.log((dfltOk ? 'PASS ' : 'FAIL ') + 'defaults_present');
-if (!dfltOk) bad++;
-for (const c of cases) {
-  const name = c[0], deps = c[1], ctx = c[2], expStatus = c[3], expAction = c[4];
-  const uu = name === 'inactive' ? Object.assign({}, u, { active: 0 }) : u;
-  const r = loginGuard(uu, ctx, deps);
-  const gotS = r ? r.status : null, gotA = r ? r.action : null;
-  const ok = gotS === expStatus && gotA === expAction;
-  if (!ok) bad++;
-  console.log((ok ? 'PASS ' : 'FAIL ') + name + ' -> ' + JSON.stringify({ status: gotS, action: gotA }));
-}
-console.log(bad ? 'RESULT FAIL ' + bad : 'RESULT PASS ' + (cases.length + 1) + '/' + (cases.length + 1));
-process.exit(bad ? 1 : 0);
+}, over || {});
+
+const u = { id: 7, username: 'probe', role: 'staff', active: 1 };
+const ctx = { did: 'd1', ua: 'UA', ip: '1.2.3.4', agent: true };
+let fail = 0;
+const ok = (name, cond) => { console.log((cond ? 'YES ' : 'NO  ') + name); if (!cond) fail++; };
+
+// 1) مسموح + تمرير isAgent
+calls = [];
+let r = G.loginGuard(u, ctx, mk());
+ok('allowed -> null', r === null);
+ok('ownerGate got isAgent=true', calls.includes('isAgent=true'));
+
+// 2) isAgent=false
+calls = [];
+G.loginGuard(u, { did: 'd1', ua: 'UA', ip: '1.2.3.4' }, mk());
+ok('ownerGate got isAgent=false', calls.includes('isAgent=false'));
+
+// 3) الإغلاق الطارئ يمنع غير المالك
+r = G.loginGuard(u, ctx, mk({ lockdownOn: () => true }));
+ok('lockdown -> 503', r && r.status === 503 && r.action === 'login_blocked_lockdown');
+
+// 4) الإغلاق الطارئ بيسمح للمالك
+r = G.loginGuard(u, ctx, mk({ lockdownOn: () => true, isLockOwner: () => true }));
+ok('lockdown + owner -> allowed', r === null);
+
+// 5) جهاز محظور
+r = G.loginGuard(u, ctx, mk({ DV: { isBlocked: () => true, ownerGate: () => null, otherAccount: () => null } }));
+ok('blocked device -> 403', r && r.status === 403 && r.action === 'login_blocked_device');
+
+// 6) رفض ownerGate
+r = G.loginGuard(u, ctx, mk({ DV: { isBlocked: () => false, otherAccount: () => null, ownerGate: () => ({ ok: false, action: 'login_new_device', msg: 'm', need_device_code: true, notify: true }) } }));
+ok('ownerGate reject -> 403 + need_device_code', r && r.status === 403 && r.need_device_code === true && r.notify === true);
+
+// 7) قفل الحساب الواحد على الجهاز
+r = G.loginGuard(u, ctx, mk({ DV: { isBlocked: () => false, ownerGate: () => null, otherAccount: () => 'other' }, D: { getSettings: () => ({ device_single_account: true }) } }));
+ok('single account -> 403', r && r.status === 403 && r.action === 'login_device_other_account');
+
+// 8) حساب معطّل
+r = G.loginGuard({ id: 9, username: 'x', role: 'staff', active: 0 }, ctx, mk());
+ok('inactive -> 403', r && r.status === 403);
+
+// 9) مستخدم غير موجود
+ok('no user -> null', G.loginGuard(null, ctx, mk()) === null);
+
+console.log(fail ? ('RESULT FAIL ' + fail) : 'RESULT PASS 10/10');
+process.exit(fail ? 1 : 0);

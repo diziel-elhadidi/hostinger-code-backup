@@ -4,7 +4,7 @@
 // claim  = خده لنفسي (ops_owner = المستخدم الحالي، بشرط إن محدش ماسكه)
 // accept = نقل الحالة لـ«تم الاتفاق» — مابيعملش نقلة، بيرجّع لينك شاشة النقلة
 // reject = رفض بسبب إجباري
-// الصلاحية من meta: M.entities.offers.accept (مش update)
+// الصلاحية من meta: M.entities.offers.accept (لا update)
 // كل محاولة (نجحت أو اترفضت) بتتكتب في audit — مطلب Main 2026-12-10
 const D = require('./db');
 const M = require('./meta');
@@ -22,7 +22,7 @@ async function route(ctx) {
   if (p[2] === 'cost') {   // 2026-12-10: تقدير التكلفة للواجهة قبل القبول (حقل السبب الإجباري)
     if (method !== 'GET') throw bad('GET فقط');
     let g = null; try { g = require('./offer-cost').estimate(String(p[1] || '')); } catch (e) { g = null; }
-    if (!g || !g.ok) throw nf('الطلب مش موجود');
+    if (!g || !g.ok) throw nf('الطلب غير موجود');
     send(res, 200, g); return true;
   }
   const me = String((u && u.username) || 'anon');
@@ -36,16 +36,16 @@ async function route(ctx) {
   try { body = (await readBody(req)) || {}; } catch (e) { body = {}; }
   const action = String(body.action || '');
   if (!['claim', 'accept', 'reject'].includes(action)) { deny('offers_accept_denied', 'action', { action: action }); throw bad('action لازم تكون claim أو accept أو reject'); }
-  const row = D.db.prepare('SELECT code,status,ops_owner FROM offers WHERE code=?').get(code);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
-  if (!row) { deny('offers_accept_denied', 'notfound'); throw nf('الطلب مش موجود'); }
-  if (!OPEN_STATUSES.includes(String(row.status || ''))) { deny('offers_accept_denied', 'status', { status: row.status }); throw bad('الطلب مش في حالة مفتوحة (' + row.status + ')'); }
+  const row = D.db.prepare('SELECT code,status,ops_owner FROM offers WHERE code=?').get(code);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+  if (!row) { deny('offers_accept_denied', 'notfound'); throw nf('الطلب غير موجود'); }
+  if (!OPEN_STATUSES.includes(String(row.status || ''))) { deny('offers_accept_denied', 'status', { status: row.status }); throw bad('الطلب ليس في حالة مفتوحة (' + row.status + ')'); }
   const at = D.now();
 
   if (action === 'claim') {
     const r = D.db.prepare("UPDATE offers SET ops_owner=?, ops_claimed_at=? WHERE code=? AND (ops_owner IS NULL OR ops_owner='')").run(me, at, code);
     if (!r.changes) {
       D.audit(me, 'offers_claim_conflict', 'offers', code, { ip: ip || null, owner: row.ops_owner || null });
-      send(res, 409, { error: 'حد خد الطلب قبلك' });
+      send(res, 409, { error: 'أخذ أحدهم الطلب قبلك' });
       return true;
     }
     D.audit(me, 'offers_claim', 'offers', code, { ip: ip || null });
@@ -53,7 +53,7 @@ async function route(ctx) {
     return true;
   }
 
-  if (String(row.ops_owner || '') !== me) { deny('offers_accept_denied', 'not_owner', { action: action, owner: row.ops_owner || null }); throw forbid('الطلب مش ماسكه — خده لنفسك الأول'); }
+  if (String(row.ops_owner || '') !== me) { deny('offers_accept_denied', 'not_owner', { action: action, owner: row.ops_owner || null }); throw forbid('الطلب ليس ماسكًا له — خذه لنفسك أولًا'); }
 
   if (action === 'accept') {
     // بند 168 (متطلب مستشار ٤ — الموانع): مفيش تفعيل طلب («تم الاتفاق») قبل ما يتسجل تأكيد العميل الكتابي
@@ -64,7 +64,7 @@ async function route(ctx) {
       const pr = D.db.prepare('SELECT price_confirmed_at, price FROM offers WHERE code=?').get(code);
       if (!pr || !pr.price_confirmed_at) { deny('offers_accept_denied', 'price_not_confirmed', { price: pr ? pr.price : null }); throw bad('العميل لسه ما أكّدش كتابةً السعر النهائي — الطلب مينفعش يتفعّل قبل كده (بند ١٦٨).'); }
     }
-    // 2026-12-10: حاجز البيع بأقل من التكلفة — القبول تحت التكلفة محتاج سبب مكتوب وبيتسجل في التدقيق
+    // 2026-12-10: حاجز البيع بأقل من التكلفة — القبول تحت التكلفة يحتاج سببًا مكتوبًا ويُسجل في التدقيق
     let g = null; try { g = require('./offer-cost').estimate(code); } catch (e) {}
     const whyBelow = String(body.reason || '').trim();
     const isBelow = !!(g && g.ok && g.below);
@@ -73,12 +73,12 @@ async function route(ctx) {
       throw bad('السعر (' + g.price + ') أقل من التكلفة المتوقعة (' + g.cost + ' — ' + g.src + '). لو لازم تقبله اكتب سبب القبول تحت التكلفة (٥ حروف على الأقل).');
     }
     if (isBelow) deny('offers_accept_below_cost_override', 'override', { price: g.price, cost: g.cost, src: g.src, reason: whyBelow });
-    // 2026-12-10 (البند ٣): حد الائتمان — الطلب اللي هيعدّي الحد محتاج موافقة مكتوبة وبتتسجل
+    //     2026-12-10 (البند ٣): حد الائتمان — الطلب الذي سيتجاوز الحد يحتاج موافقة مكتوبة وتُسجَّل
     let cg = null; try { cg = require('./credit-gate').check(code); } catch (e) {}
     const isOver = !!(cg && cg.ok && cg.over);
     if (isOver && whyBelow.length < 5) {
       deny('offers_accept_credit_over', 'credit_over', { limit: cg.limit, open: cg.open, order: cg.order, after: cg.after, ratio: cg.ratio });
-      throw bad('العميل ' + (cg.client_name || cg.client) + ' بعده الطلب ده هيبقى عليه ' + cg.after + ' على حد ائتمان ' + cg.limit + ' (×' + cg.ratio + '). مش هيتقبل من غير سبب مكتوب — اكتب السبب في نفس الخانة.');
+      throw bad('العميل ' + (cg.client_name || cg.client) + ' بعده سيكون هذا الطلب عليه ' + cg.after + ' على حد ائتمان ' + cg.limit + ' (×' + cg.ratio + '). لن يُقبل بدون سبب مكتوب — اكتب السبب في نفس الخانة.');
     }
     if (isOver) deny('offers_accept_credit_override', 'override', { limit: cg.limit, open: cg.open, order: cg.order, after: cg.after, ratio: cg.ratio, reason: whyBelow });
     const noteParts = [];

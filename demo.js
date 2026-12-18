@@ -1,5 +1,5 @@
 'use strict';
-// بيانات عرض تجريبية: موسومة is_test=1 وملاحظاتها فيها العلامة، فالتقارير المالية بتستثنيها وبتتمسح بزر. مفيش أرقام تليفون حقيقية ولا أسرار ولا إشعارات لحد.
+// بيانات عرض تجريبية: موسومة is_test=1 وملاحظاتها فيها العلامة، فالتقارير المالية تستثنيها وتُمسح بزر. لا أرقام تليفون حقيقية ولا أسرار ولا إشعارات لأحد.
 const D = require('./db');
 const MARK = 'تجريبي — بيانات عرض ديزل';
 const T = (o) => Object.assign({ notes: MARK, approval: 'معتمد', approval_by: 'مدير النظام', approval_at: D.now().slice(0, 10), source: 'موظف', is_test: 1 }, o);
@@ -8,7 +8,7 @@ const demoRows = (e) => D.db.prepare(`SELECT code FROM "${e}" WHERE ${hasT(e) ? 
 const ENT = ['operations', 'offers', 'trucks', 'trailers', 'drivers', 'parties', 'ledger'];
 function count() { const o = {}; for (const e of ENT) { try { o[e] = demoRows(e).length; } catch { o[e] = 0; } } return o; }
 function seed(user) {
-  const c = count(); if (c.operations || c.parties) return { ok: false, error: 'بيانات العرض موجودة بالفعل. امسحها الأول لو عاوز تعيد زرعها.', counts: c };
+  const c = count(); if (c.operations || c.parties) return { ok: false, error: 'بيانات العرض موجودة بالفعل. امسحها أولًا إن أردت إعادة زرعها.', counts: c };
   const U = user || 'النظام', ins = (e, o) => D.insert(e, o, U); const out = {};
   D.tx(() => {
     const cl = [ins('parties', T({ name: 'عميل تجريبي (عرض) أ', type: 'عميل مباشر', phone: '01000000101', address: 'القاهرة — تجريبي', status: 'نشط' })), ins('parties', T({ name: 'عميل تجريبي (عرض) ب', type: 'عميل مباشر', phone: '01000000102', address: 'الإسكندرية — تجريبي', status: 'نشط' }))];
@@ -20,7 +20,7 @@ function seed(user) {
     const sts = ['جاري التنفيذ', 'جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم', 'تم التسليم', 'مقفلة مالياً', 'ملغاة'];
     out.ops = sts.map((st, i) => { const k = i % 3, today = D.now().slice(0, 10), done = ['تم التسليم', 'مقفلة مالياً'].includes(st);
       return ins('operations', T({ offer: ofr[k], start_date: today, driver: dr[k], truck: tk[k], trailer_code: tl[k], calc: 'بالنقلة (مبلغ مقطوع)', c_rate: 12000 + k * 1000, c_class: 'شركة', c_vat_rate: 0.14, s_rate: 10000 + k * 1000, status: st, delivery_date: done ? today : null, client_ok: done ? 'موافق' : null, client_ok_at: done ? D.now() : null, settled: st === 'مقفلة مالياً' ? 'نعم' : null, cancel_reason: st === 'ملغاة' ? 'عملية عرض تجريبية ملغاة' : null, has_custody: 'لا', need_waybill: 'لا', waybill_status: 'غير مطلوبة', supplier_snap: sp[k % 2] })); });
-    // قيود حسابات تجريبية على العمليات المسلّمة: فاتورة عميل + فاتورة مورد + تحصيل للمقفلة (موسومة تجريبي، مش بتدخل الضرائب ولا تصدير المحاسب)
+    // قيود حسابات تجريبية على العمليات المسلّمة: فاتورة عميل + فاتورة مورد + تحصيل للمقفلة (موسومة تجريبي، لا تدخل الضرائب ولا تصدير المحاسب)
     const today2 = D.now().slice(0, 10); let nl = 0;
     sts.forEach((st, i) => { if (!['تم التسليم', 'مقفلة مالياً'].includes(st)) return; const k = i % 3, op = out.ops[i], c = 12000 + k * 1000, sup = 10000 + k * 1000, L = (o) => { ins('ledger', T(Object.assign({ date: today2, operation: op }, o))); nl++; };
       L({ type: 'فاتورة عميل', party: cl[k % 2], net: c, vat: Math.round(c * 0.14) }); L({ type: 'فاتورة مورد', party: sp[k % 2], net: sup, vat: 0 });

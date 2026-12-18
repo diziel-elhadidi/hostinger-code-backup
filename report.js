@@ -7,7 +7,7 @@ const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const STAFF = ['admin', 'executive', 'operations', 'sales'];
 function ensure() { D.db.exec("CREATE TABLE IF NOT EXISTS public_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, date TEXT, name TEXT, phone TEXT, type TEXT, operation TEXT, place TEXT, details TEXT, status TEXT, note TEXT, incident_code TEXT, ip TEXT, ua TEXT, created_at TEXT, reviewed_by TEXT, reviewed_at TEXT)"); }
 function nextCode() { ensure(); const r = D.db.prepare("SELECT code FROM public_reports WHERE code LIKE 'RP-%' ORDER BY id DESC LIMIT 1").get(); const n = r ? (parseInt(String(r.code).slice(3), 10) || 0) : 0; return 'RP-' + String(n + 1).padStart(4, '0'); }
-function create(o) {   // بلاغ جوهري من داخل النظام (مش من الفورم العام) — بيرجع الكود
+function create(o) {   // بلاغ جوهري من داخل النظام (لا من الفورم العام) — يرجع الكود
   ensure();
   const code = nextCode(); const now = D.now();
   D.db.prepare('INSERT INTO public_reports(code,date,name,phone,type,operation,place,details,status,ip,ua,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
@@ -67,7 +67,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, ip, u }
     const b = await readBody(req);
     const r = D.db.prepare('SELECT * FROM public_reports WHERE code=?').get(String(b.code || ''));
     if (!r) throw bad('البلاغ غير موجود');
-    if (r.status !== 'جديد') throw bad('البلاغ اتراجع فيه خلاص');
+    if (r.status !== 'جديد') throw bad('تمت مراجعة البلاغ بالفعل');
     const note = String(b.note || '').trim().slice(0, 600) || null;
     if (b.action === 'reject') {
       D.db.prepare('UPDATE public_reports SET status=?,note=?,reviewed_by=?,reviewed_at=? WHERE code=?').run('مرفوض', note, u.username, D.now(), r.code);
@@ -81,7 +81,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, ip, u }
     });
     return send(res, 200, { ok: true, status: 'معتمد', incident: ic }), true;
   }
-  if (p[0] === 'sos' && p[1] === 'open' && method === 'GET') {   // الاستغاثات المفتوحة — بانر لوحة العمليات (مش لازم حد يفتح شاشة)
+  if (p[0] === 'sos' && p[1] === 'open' && method === 'GET') {   // الاستغاثات المفتوحة — بانر لوحة العمليات (لا يلزم أن يفتح أحد شاشة)
     if (!u || !STAFF.includes(u.role)) throw forbid('للموظفين فقط');
     ensure();
     const reports = D.db.prepare("SELECT code,date,name,phone,type,operation,place,details,created_at FROM public_reports WHERE status='جديد' AND type LIKE 'SOS%' ORDER BY id DESC LIMIT 20").all();

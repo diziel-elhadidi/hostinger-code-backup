@@ -108,7 +108,7 @@ async function route(ctx) {
   const { res, p, method, u, send, forbid, nf } = ctx;
   if (p[0] !== 'portal' || p[1] !== 'client-room') return false;
   if (method !== 'GET') throw forbid('شاشة العميل للقراءة بس');
-  // 2026-12-11 (EX-000041): كود الإحالة بتاع الحساب — لأي حساب داخل (عميل/وكيل/مالك/سواق)
+  // 2026-12-11 (EX-000041): كود الإحالة الخاص بالحساب — لأي حساب داخل (عميل/وكيل/مالك/سائق)
   if (p[2] === 'referral') { if (!u) throw forbid('سجّل الدخول الأول'); const host = String(((ctx && ctx.req && ctx.req.headers) || {}).host || 'test.diziel.app'); return send(res, 200, require('./referral').myView(u.id, 'https://' + host)), true; }
   let x = scope(u);
   let preview = false;
@@ -116,7 +116,7 @@ async function route(ctx) {
   try { asCode = (new URL(String((req && req.url) || url || ''), 'http://x')).searchParams.get('as') || ''; } catch (e) { asCode = ''; }
   if (asCode) {
     const st = staffFromReq(req);
-    if (process.env.DZ_ROOM_PREVIEW !== '1' || !st || (st.role !== 'admin' && st.role !== 'owner')) throw forbid('المعاينة دي للأدمن على بيئة التيست بس');
+    if (process.env.DZ_ROOM_PREVIEW !== '1' || !st || (st.role !== 'admin' && st.role !== 'owner')) throw forbid('هذه المعاينة للأدمن على بيئة التيست فقط');
     x = scopeFor(String(asCode).trim().toUpperCase());
     preview = !!x;
     if (!x) throw forbid('لا يوجد عميل بهذا الكود');
@@ -131,7 +131,7 @@ async function route(ctx) {
     if (!b) throw nf('البوليصة غير موجودة على حسابك');
     // ملكية البوليصة: النقلة بتاعة العميل ده (سواء النقلة حية أو في الأرشيف)
     const own = safe('SELECT f.client, o.is_archived FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?' + D.noTest('operations', 'o'), b.op_code)[0];
-    if (!own || String(own.client || '').toUpperCase() !== String(x.p.code || '').toUpperCase()) throw nf('البوليصة مش موجودة على حسابك');
+    if (!own || String(own.client || '').toUpperCase() !== String(x.p.code || '').toUpperCase()) throw nf('البوليصة غير موجودة على حسابك');
     const isArch = !!(own && +own.is_archived === 1);
     let s = {}; try { s = JSON.parse(b.snapshot || '{}') || {}; } catch (e) { s = {}; }
     const mo = s.money || {};

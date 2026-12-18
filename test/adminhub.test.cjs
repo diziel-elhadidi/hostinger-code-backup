@@ -1,0 +1,29 @@
+"use strict";
+/* بند 242 — «الإدارة» على داشبورد الويب (18 ديسمبر 2026، أساس 55d81b3): هَب واحد + مسار #/admin.
+   الاختبار بيتأكد من العقد الثابت في public/app.js ومن إن قواعد الصلاحية القديمة ما اتلمستش. */
+const fs = require("fs");
+const path = require("path");
+const src = fs.readFileSync(path.join(__dirname, "..", "public", "app.js"), "utf8");
+let pass = 0, fail = 0;
+const ok = (n, c) => { if (c) { pass++; console.log("ok   " + n); } else { fail++; console.log("FAIL " + n); } };
+const iTiles = src.indexOf("function adminHubTiles(");
+const iHub = src.indexOf("async function pageAdminHub(");
+const iUsers = src.indexOf("async function pageUsers(", iHub);
+const tiles = iTiles < 0 ? "" : src.slice(iTiles, iHub);
+const hub = iHub < 0 ? "" : src.slice(iHub, iUsers > iHub ? iUsers : iHub + 4000);
+ok("المدخل في NAV", src.includes("const NAV = [['admin', 'الإدارة']"));
+ok("المدخل أول مجموعة الإدارة", src.includes("['الإدارة', ['admin', 'hq'"));
+ok("شرط صلاحية للمفتاح الجديد", src.includes("k === 'admin' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role))"));
+ok("التوجيه #/admin", src.includes("else if (k === 'admin') await pageAdminHub(main)"));
+ok("دالة الهَب موجودة", hub.length > 400 && hub.includes("الإدارة"));
+ok("بطاقات القايمة موجودة", tiles.length > 400);
+[["#/users", "المستخدمين والموظفين"], ["#/itperms", "الأدوار والصلاحيات"], ["#/audit", "سجل التدقيق"], ["#/settings", "الإعدادات"], ["#/examarchive", "أرشيف نتايج الفحص"], ["#/alertfollow", "متابعة التنبيهات"]].forEach(function (p) {
+  ok("بطاقة " + p[1] + " (" + p[0] + ")", tiles.includes("'" + p[0] + "'"));
+});
+ok("مفيش مسار الموظفين الملغي", !src.includes("employeesadmin"));
+ok("قاعدة my2fa القديمة ما اتلمستش", src.includes("k === 'my2fa' ? !!(m.user && m.user.is_owner)"));
+ok("S.allowed مربوط زي ما هو", src.includes("S.allowed = allowed;"));
+ok("بقية قواعد allowed زي ما هي", src.includes("k === 'acctdel' ? ['admin', 'executive'].includes(m.user.role)") && src.includes("k === 'sos' ? (!!m.user.is_owner"));
+console.log("");
+console.log(pass + " عدّوا · " + fail + " فشلوا");
+process.exit(fail ? 1 : 0);

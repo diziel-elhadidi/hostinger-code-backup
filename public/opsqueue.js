@@ -2,7 +2,7 @@
 // ملف مستقل: بيتحمّل بسكريبت عادي بعد app.js، وبيستخدم الدوال العامة (h, api, toast, tr, askText, S).
 // الهوك المطلوب في app.js (سطرين، جوه سلسلة route() قبل else if (k === 'fleet')):
 //   if (k === 'opsqueue' && S.meta.entities.offers) { await window.DZ_OPSQUEUE(main); return; }
-//   // PH-OPSQUEUE
+// PH-OPSQUEUE
 // + في NAV_GROUPS قسم «التشغيل»: 'opsqueue' أول القايمة
 // + في NAV: NAV.push(['opsqueue', 'طلبات الأوبريشن']);
 
@@ -12,7 +12,7 @@ window.DZ_OPSQUEUE = async function (main) {
   const box = h('div', {});
   main.append(
     h('h2', {}, 'طلبات الأوبريشن'),
-    h('p', { class: 'muted' }, 'الطلبات اللي لسه مفتوحة. خد الطلب لنفسك، وبعدها اقبله عشان تفتح النقلة، أو ارفضه بسبب.'),
+    h('p', { class: 'muted' }, 'الطلبات التي لا تزال مفتوحة. خذ الطلب لنفسك، ثم اقبله لتفتح النقلة، أو ارفضه بسبب.'),
     box
   );
 
@@ -81,8 +81,8 @@ window.DZ_OPSQUEUE = async function (main) {
     const free = open.filter(r => !r.ops_owner);
     const others = open.filter(r => r.ops_owner && r.ops_owner !== me);
     box.append(
-      tbl('طلباتي', mine, true, 'مفيش طلبات ماسكها. خد واحد من الطابور تحت.'),
-      tbl('طابور جديد (محدش ماسكه)', free, false, 'مفيش طلبات جديدة.')
+      tbl('طلباتي', mine, true, 'لا طلبات ماسكها. خذ واحدًا من الطابور أدناه.'),
+      tbl('طابور جديد (محدش ماسكه)', free, false, 'لا طلبات جديدة.')
     );
     if (others.length) box.append(tbl('ماسكها حد تاني', others, false, ''));
   }

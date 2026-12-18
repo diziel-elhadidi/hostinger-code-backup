@@ -1,9 +1,9 @@
 'use strict';
-// 2026-12-15 (قرار محمد عبر main): تصفير التشغيلي بس — المرجعي يفضل.
+// 2026-12-15 (قرار محمد عبر main): تصفير التشغيلي فقط — المرجعي يبقى.
 // قرارات 2026-12-15 01:42: الليدز وعروض الأسعار وتسجيلات الموقع تفضل · المستندات تتصدّر ثم تتمسح ·
 // الترقيم التشغيلي يبدأ من 1 (ما عدا TASK/ASN/DEC) · حسابات البوابة والسواقين تتمسح مع أطرافها.
 // المسار: نسخة احتياطية إجبارية → تصدير إجباري → تصفير جوه معاملة (لقطة + صف delete لكل صف) → تصفير الترقيم
-// → فحص تشغيل → تقرير JSON + صف action_log واحد. مفيش تصفير لو فيه جدول غير مصنّف فيه صفوف.
+// → فحص تشغيل → تقرير JSON + صف action_log واحد. لا تصفير إن كان هناك جدول غير مصنّف فيه صفوف.
 const fs = require('fs'), path = require('path'), https = require('https');
 const D = require('./db');
 const AL = require('./actionlog');
@@ -34,7 +34,7 @@ const OPS = ['operations', 'op_stage_events', 'offers', 'offer_prices', 'price_l
   'referral_log', 'dz_requests', 'dz_request_events', 'notifications', 'agent_notifications', 'auto_log', 'auto_sent', 'attachments', 'track_links', 'translit_cache',
   'documents', 'doc_text', 'doc_point', 'doc_decision', 'document_access', 'document_sections', 'document_variants', 'file_entries', 'file_groups'];
 
-// مسح بشرط (مش الجدول كله): قرار محمد — حسابات البوابة والسواقين تتمسح مع أطرافها وسواقينها
+// مسح بشرط (لا الجدول كله): قرار محمد — حسابات البوابة والسائقين تُمحى مع أطرافها وسائقيها
 const PURGE_BY = [{ table: 'users', where: "role IN ('portal','driver')", label: 'حسابات البوابة والسواقين' }];
 
 const PENDING = [];
@@ -207,15 +207,15 @@ function dryRun() {
 async function run(opts) {
   if (String(process.env.DIZIEL_ALLOW_WIPE || '') !== '1') throw new Error('wipeops refused: explicit order only (DIZIEL_ALLOW_WIPE=1 with --confirm=...)');
   opts = opts || {};
-  if (opts.confirm !== CONFIRM) throw new Error('توكن التأكيد غلط — مفيش تصفير');
+  if (opts.confirm !== CONFIRM) throw new Error('توكن التأكيد خطأ — لا تصفير');
   const done = (D.getSettings().wipe_done || []);
   if (done.indexOf(ID) >= 0 && !opts.force) return { ran: false, why: 'already done' };
   const p = plan();
   if (p.blocking.length) throw new Error('فيه جداول غير محسومة: ' + p.blocking.join(', '));
   const bk = backupNow('before-wipe');
-  if (!bk.ok) throw new Error('النسخة الاحتياطية فشلت — مفيش مسح');
+  if (!bk.ok) throw new Error('النسخة الاحتياطية فشلت — لا مسح');
   const exp = exportAll('pre-wipe');
-  if (!exp.ok) throw new Error('التصدير فشل — مفيش مسح: ' + exp.errors.join('; '));
+  if (!exp.ok) throw new Error('التصدير فشل — لا مسح: ' + exp.errors.join('; '));
   const before = {}; for (const r of p.ops) before[r.t] = r.n;
   const wiped = []; const purged = [];
   D.db.exec('PRAGMA foreign_keys=OFF');

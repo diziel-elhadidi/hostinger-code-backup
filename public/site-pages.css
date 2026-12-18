@@ -1,0 +1,90 @@
+/* site-pages.css — ستايل صفحات الموقع التعريفية (بند ٥٦٥)
+   نفس هوية الهبوط: نفس الكروت والألوان والخطوط، وزيادة بسيطة للجداول والمحتوى الطويل. */
+.sp-main { max-width: 1080px; margin: 0 auto; padding: 0 16px 40px; }
+.sp-hero { margin: 18px 0 6px; }
+.sp-hero .lx-eb { display: inline-block; margin-bottom: 6px; }
+.sp-hero h1 { font-size: 1.55em; line-height: 1.5; margin: 0 0 8px; }
+.sp-hero p { margin: 0; font-size: 1.02em; line-height: 1.85; color: #55607a; }
+.sp-sec { margin-top: 18px; }
+.sp-sec > h2 { font-size: 1.12em; margin: 0 0 8px; }
+.sp-sec p { line-height: 1.9; margin: 0 0 8px; }
+.sp-sec ul, .sp-sec ol { margin: 0 0 10px; padding-inline-start: 20px; line-height: 1.9; }
+.sp-sec li { margin: 0 0 6px; }
+.sp-tb { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: .95em; }
+.sp-tb th, .sp-tb td { border-bottom: 1px solid #e3e7ef; padding: 8px 10px; text-align: start; vertical-align: top; }
+.sp-tb th { background: #f6f8fc; font-weight: 700; white-space: nowrap; }
+.sp-tb tr:last-child td { border-bottom: 0; }
+.sp-cta { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0 4px; }
+.sp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.sp-card { border: 1px solid #e3e7ef; border-radius: 12px; padding: 12px 14px; background: #fff; }
+.sp-card b { display: block; margin-bottom: 4px; }
+.sp-card span { font-size: .93em; line-height: 1.8; color: #55607a; }
+.sp-q { border-bottom: 1px solid #e3e7ef; padding: 10px 0; }
+.sp-q:last-child { border-bottom: 0; }
+.sp-q b { display: block; margin-bottom: 4px; }
+.sp-q span { font-size: .95em; line-height: 1.85; color: #55607a; }
+.sp-note { background: #f6f8fc; border-inline-start: 4px solid #5B4BF5; border-radius: 10px; padding: 10px 12px; font-size: .95em; line-height: 1.85; margin: 10px 0; }
+.sp-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.sp-links a { font-size: .93em; }
+@media (max-width: 520px) {
+  .sp-hero h1 { font-size: 1.32em; }
+  .sp-tb th, .sp-tb td { padding: 7px 8px; font-size: .92em; }
+}
+
+/* تصحيحات فوق ستايل الموقع (style.css): عناوين الأقسام في الموقع بتكبر بـ.site section h2،
+   وthead th جاي بخلفية غامقة ولون فاتح — فبنتغلب عليهم بخصوصية أعلى هنا. */
+.sp-main .sp-sec > h2 { font-size: 1.15rem; line-height: 1.65; margin: 0 0 8px; color: #16233d; }
+.sp-main .sp-tb thead th { background: #f2f5fa; color: #16233d; position: static; white-space: nowrap; font-size: .92rem; font-weight: 700; }
+.sp-main .sp-tb td { white-space: normal; font-size: .95rem; }
+.sp-main .sp-tb th, .sp-main .sp-tb td { border-bottom: 1px solid #e3e7ef; }
+.sp-main .sp-hero h1 { font-size: 1.55rem; line-height: 1.55; }
+@media (max-width: 520px) { .sp-main .sp-hero h1 { font-size: 1.3rem; } .sp-main .sp-sec > h2 { font-size: 1.06rem; } }
+.sp-qf{display:grid;gap:14px;max-width:620px;margin:10px 0 0}
+.sp-qf-r{display:grid;gap:6px}
+.sp-qf-r label{font-weight:600;font-size:14px}
+.sp-qf-r b{color:#b3261e}
+.sp-qf-r input{min-height:44px;padding:10px 12px;border:1px solid #cfd8e3;border-radius:10px;font:inherit;background:#fff;color:#0b2240}
+.sp-qf-r input:focus{outline:2px solid #4AB3CB;outline-offset:1px}
+.sp-qf-err{color:#b3261e;font-size:14px;margin:0}
+.sp-qf-note{font-size:13px;color:#5b6b7c;margin:0}
+@media(max-width:640px){.sp-qf{max-width:none}}
+.sp-main .sp-qf .sp-qf-r input{border:1px solid #cfd8e3;background:#fff;color:#0b2240;border-radius:10px;min-height:46px;padding:10px 12px;font:inherit;width:100%;box-sizing:border-box}
+.sp-main .sp-qf .sp-qf-r input:focus{outline:2px solid #4AB3CB;outline-offset:1px}
+.sp-main .sp-qf .sp-qf-r label{font-weight:600;font-size:14px;display:block;margin-bottom:2px}
+.sp-main .sp-qf{max-width:620px}
+
+/* ============================================================================
+   2026-12-18 (تخطيط صفحات الموقع) — العناوين كانت بتاخد أحجام صفحة الهبوط
+   لأن `.site.sb section h2` (٤٢px) أقوى من `.sp-sec > h2`، فالعنوان الرئيسي
+   كان بيتقطع من ناحية اليمين وعناوين الأقسام بتتداخل مع الكروت والجداول.
+   القواعد دي مقيّدة بـ .sp-main وبتتغلب على قواعد الهبوط، وبتشتغل RTL و LTR.
+   ============================================================================ */
+.site.sb .sp-main section h2,
+.sp-main .sp-sec > h2 {
+  font-size: 1.18rem !important;
+  line-height: 1.6 !important;
+  letter-spacing: 0 !important;
+  margin: 26px 0 10px !important;
+}
+.site.sb .sp-main section:first-of-type h2,
+.sp-main .sp-sec:first-of-type > h2 { margin-top: 6px !important; }
+.sp-main h3 { font-size: 1.02rem; line-height: 1.6; margin: 18px 0 8px; letter-spacing: 0; }
+
+/* الهيرو: العنوان يلف بدل ما يتقطع، والبادج يبعد عن العنوان */
+.site.sb .sp-main .sp-hero h1,
+.sp-main .sp-hero h1 {
+  font-size: clamp(20px, 2.1vw, 27px) !important;
+  line-height: 1.55 !important;
+  letter-spacing: 0 !important;
+  margin: 0 0 10px !important;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.sp-main .sp-hero .lx-eb { margin: 0 0 10px !important; }
+.sp-main { overflow-x: clip; }
+.sp-main .sp-hero p { max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .site.sb .sp-main .sp-hero h1, .sp-main .sp-hero h1 { font-size: 19px !important; }
+  .site.sb .sp-main section h2, .sp-main .sp-sec > h2 { font-size: 1.06rem !important; margin: 20px 0 8px !important; }
+}

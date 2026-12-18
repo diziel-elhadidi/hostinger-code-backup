@@ -1,7 +1,7 @@
 'use strict';
 // 2026-12-12: نظام صلاحيات واحد — جدول واحد ودالة واحدة. الشكل من finpermit: منح/سحب بإيد المالك،
 // وكل صف له مين عمله وإلى إمتى. الشكل النهائي: مالك + تفويضات (قرار محمد ١:٥٩ص).
-// الشاشة اللي مش في الجدول = مقفولة، وبتظهر في تقرير «شاشات غير مسجلة» بدل ما تختفي بصمت.
+// الشاشة غير الموجودة في الجدول = مقفولة، وتظهر في تقرير «شاشات غير مسجلة» بدل أن تختفي بصمت.
 const D = require('./db');
 
 const ACTIONS = ['view', 'edit', 'approve'];
@@ -28,11 +28,11 @@ const ownerNames = () => { try { return require('./backupx').ownerNames().map((x
 const isOwner = (u) => { try { return !!u && ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return false; } };
 const today = () => require('./dzday').today();   // 2026-12-18: يوم القاهرة (dzday)
 
-// الدالة الواحدة اللي كل حاجة بتسأل بها
+// الدالة الواحدة التي يسأل بها كل شيء
 function can(user, screen, action) {
   const act = String(action || 'view').toLowerCase();
   if (!user) return false;
-  if (isOwner(user)) return true;                       // المالك: كل حاجة
+  if (isOwner(user)) return true;                       //   المالك: كل شيء
   // 2026-12-17 (قرار محمد 157148290): الأدمن بيشوف الفلوس ويراجع، والكتابة عليها بالـcaps زي أي حد.
   // القراءة مفتوحة له زي الأول؛ أفعال الكتابة على الكيانات المالية الستة محتاجة منحة صريحة.
   const _isRead = act === 'view' || act === 'read' || act === 'list';
@@ -78,7 +78,7 @@ function list() {
   return D.db.prepare('SELECT * FROM perm_grant WHERE revoked_at IS NULL ORDER BY kind DESC, username, screen, action').all();
 }
 
-// الشاشات المسجلة = اللي ليها صف واحد على الأقل. الباقي بيتقفل ويتبلّغ.
+// الشاشات المسجلة = التي لها صف واحد على الأقل. والباقي يُقفل ويُبلَّغ.
 function unregistered(screens) {
   const known = new Set(D.db.prepare('SELECT DISTINCT screen FROM perm_grant WHERE revoked_at IS NULL').all().map((r) => r.screen));
   return (screens || []).filter((s) => !known.has(s));
@@ -116,8 +116,8 @@ async function routeInner({ req, res, p, method, u, send, readBody, forbid, bad 
 }
 
 
-// 2026-12-12 (قرار محمد ٢:١٦ص): ١١ قسم بالنص، والأقسام صفوف في القاعدة مش ثابت في الكود.
-// «إدارة المستخدمين» بتتفرّع لتلاتة. «المميزات» معلّقة (مش معروف قسم ولا صفحة) — مش هتتزرع كقسم.
+// 2026-12-12 (قرار محمد ٢:١٦ص): ١١ قسمًا بالنص، والأقسام صفوف في القاعدة لا ثابت في الكود.
+// «إدارة المستخدمين» تتفرّع لثلاثة. و«المميزات» معلّقة (لا قسم معروف ولا صفحة) — لا تُزرع كقسم.
 const DEPT_SEED = [
   ['system','النظام',null],
   ['admin','الإدارة',null],
@@ -158,7 +158,7 @@ function seedDepts() {
   const ins = D.db.prepare("INSERT INTO dept(key,label,parent,active,created_at,note) VALUES(?,?,?,1,?,?) ON CONFLICT(key) DO UPDATE SET label=excluded.label, parent=excluded.parent");
   let n = 0;
   for (const [k, l, p] of DEPT_SEED) { ins.run(k, l, p, new Date().toISOString(), 'قرار محمد ١٢ ديسمبر — ١٧ قسم + ٣ فروع'); n++; }
-  // 2026-12-12: أي صف في dept مش في القايمة المعتمدة بيتشال — القايمة دي هي القرار، بشرط ما يكونش مستخدم
+  // 2026-12-12: أي صف في dept ليس في القائمة المعتمدة يُزال — القائمة هذه هي القرار، بشرط ألا يكون مستخدمًا
   try {
     const ph = DEPT_SEED.map(() => '?').join(',');
     const extra = D.db.prepare('SELECT key FROM dept WHERE key NOT IN (' + ph + ')').all(...DEPT_SEED.map((r) => r[0]));

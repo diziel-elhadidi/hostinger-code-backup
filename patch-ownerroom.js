@@ -1,6 +1,6 @@
 'use strict';
 /* باتش تركيب غرفتي + مهام الفريق + صفحة الوكيل على كود التيست.
-   كل خطوة بتتأكد إن النص الأصلي موجود (must) — لو أي خطوة مش لاقية مكانها بتوقف ومش بتكتب. */
+   كل خطوة تتأكد أن النص الأصلي موجود (must) — وإن لم تجد أي خطوة مكانها تتوقف ولا تكتب. */
 const fs = require('fs');
 const path = require('path');
 const ROOT = '/home/u203575446/domains/test.diziel.app/nodejs';
@@ -36,9 +36,9 @@ edits.push(patch('server.js', (must) => {
 edits.push(patch('public/app.js', (must) => {
   must(
     "    else if (S.meta.entities[k]) await pageEntity(main, k, parts[1]);\n",
-    "    else if (k === 'myroom') { if (typeof window.pageMyRoom === 'function') await window.pageMyRoom(main); else main.append(h('p', { class: 'err' }, 'صفحة غرفتي مش متحمّلة.')); }\n" +
-    "    else if (k === 'team') { if (typeof window.pageTeamTasks === 'function') await window.pageTeamTasks(main); else main.append(h('p', { class: 'err' }, 'صفحة مهام الفريق مش متحمّلة.')); }\n" +
-    "    else if (k === 'instinct') { if (typeof window.pageInstinct === 'function') await window.pageInstinct(main); else main.append(h('p', { class: 'err' }, 'صفحة الوكيل مش متحمّلة.')); }\n" +
+    "    else if (k === 'myroom') { if (typeof window.pageMyRoom === 'function') await window.pageMyRoom(main); else main.append(h('p', { class: 'err' }, 'صفحة غرفتي غير محمّلة.')); }\n" +
+    "    else if (k === 'team') { if (typeof window.pageTeamTasks === 'function') await window.pageTeamTasks(main); else main.append(h('p', { class: 'err' }, 'صفحة مهام الفريق غير محمّلة.')); }\n" +
+    "    else if (k === 'instinct') { if (typeof window.pageInstinct === 'function') await window.pageInstinct(main); else main.append(h('p', { class: 'err' }, 'صفحة الوكيل غير محمّلة.')); }\n" +
     "    else if (S.meta.entities[k]) await pageEntity(main, k, parts[1]);\n",
     'router branches myroom/team/instinct'
   );
@@ -58,7 +58,7 @@ edits.push(patch('public/index.html', (must) => {
   );
 }));
 
-if (fail) { console.log('STOP: في خطوة مش لاقية مكانها — مفيش أي كتابة'); process.exit(1); }
+if (fail) { console.log('STOP: في خطوة لم تجد مكانها — لا أي كتابة'); process.exit(1); }
 for (const e of edits) {
   if (e.orig === e.s) { console.log('SKIP (already patched) ' + e.p); continue; }
   fs.writeFileSync(e.p + '.bak-ownerroom-' + TS, e.orig);

@@ -15,8 +15,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 
-// مهم: عملية التطبيق على الاستضافة بتشتغل بـ HOME = مجلد الدومين، مش /home/<user>،
-// فبنحدد مسار الحزمة من /etc/passwd (userInfo) مش من os.homedir().
+// مهم: عملية التطبيق على الاستضافة تعمل بـ HOME = مجلد الدومين، لا /home/<user>،
+// فنحدد مسار الحزمة من /etc/passwd (userInfo) لا من os.homedir().
 const USERHOME = (() => { try { return os.userInfo().homedir; } catch (_) { return '/home/' + (process.env.USER || ''); } })();
 const BUNDLE = process.env.DZ_SHELL_BUNDLE || [
   path.join(USERHOME, 'dashboard-shell-modules-20261209'),

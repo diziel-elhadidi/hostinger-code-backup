@@ -15,7 +15,7 @@ function ensure() {
 const ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789';
 function newCode() { const b = crypto.randomBytes(8); let c = ''; for (let i = 0; i < 8; i++) c += ALPHA[b[i] % ALPHA.length]; return c; }
 
-const day = () => new Date().toISOString().slice(0, 10);
+const day = () => require('./dzday').today();
 
 function cap() {
   try { const r = D.db.prepare("SELECT v FROM settings WHERE k='invite_daily_cap'").get(); const n = r ? Math.trunc(+(JSON.parse(r.v) || 0)) : 0; return n > 0 ? n : DEFAULT_CAP; } catch (e) { return DEFAULT_CAP; }
