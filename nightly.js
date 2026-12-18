@@ -182,6 +182,7 @@ const DUE_H = 24, RETRY_MIN = 30;
 const due = (r) => { if (!r || !r.enabled) return false; try { if (!require('./bkkeypair').activeKey()) return false; } catch { return false; } const ls = r.last_success_at || (r.last_ok ? r.last_at : null); if (!ls) return true; return Date.now() - new Date(ls).getTime() > DUE_H * 36e5; };
 let alertDay = '';
 let retDay = '';
+let rddDay = '';   // 2026-12-18 (بند 387): اختبار الاسترجاع الشهري — مرة في اليوم كحد أقصى، والشغل الفعلي أول الشهر
 let adDay = '';   // 2026-12-14: جوب حذف الحسابات — مرة كل يوم (تاريخ القاهرة)
 let imgDay = '';   // 2026-12-15: احتفاظ الصور — مرة كل يوم
 // 2026-12-15: فحص عزل بيانات الوكلاء — مرة كل يوم
@@ -298,6 +299,8 @@ function tick(src) {
   try { D.db.prepare('UPDATE backup_auto SET last_tick_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
   try { const a = alertState(), cd = cairo().day; if (a && alertDay !== cd) { alertDay = cd; D.audit('النظام', 'backup_alert', 'settings', 'nightly', { level: a.level, msg: a.msg }); } } catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); }
   try { const _r0 = row(); require('./fullarch').maybeRun({ nightlyRunning: running, nightlyOkDay: _r0 && _r0.last_ok ? _r0.last_day : null, log: (a, d, x) => { try { D.audit('النظام', a, 'settings', d || 'fullarch', x || {}); } catch (e) {} } }); } catch (e) { try { D.audit('النظام', 'fullarch_hook_error', 'settings', 'fullarch', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }   // 2026-12-14: أرشيف كامل بعد نجاح الليلي — معزول تمامًا عن نسخة التطبيق
+  // بند 387 (١٨ ديسمبر ٢٠٢٦): اختبار استرجاع شهري على بيئة منفصلة — أول الشهر مرة واحدة
+  try { const _rdd = cairo().day; if (rddDay !== _rdd) { rddDay = _rdd; const _o = require('./restoredrill').maybeRun({ day: _rdd }); if (_o && !_o.skipped) D.audit('النظام', _o.ok ? 'restore_drill_month_ok' : 'restore_drill_month_fail', 'settings', 'restore', { month: String(_rdd).slice(0, 7) }); } } catch (e) { try { D.audit('النظام', 'restore_drill_error', 'settings', 'restore', { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) {} }
   try { const rd = cairo().day; if (retDay !== rd) { retDay = rd; require('./retention').report(); try { const _rs = path.join(require('node:os').homedir(), 'private-backups-diziel', 'tools', 'retention.js'); if (fs.existsSync(_rs)) { const _o = require('node:child_process').execFileSync(process.execPath, [_rs, '--go'], { timeout: 120000 }).toString().trim(); D.audit('النظام','file_retention_run','backups','job',{out:_o.slice(0,300)}); } } catch (e) { try { D.audit('النظام','file_retention_error','backups','job',{err:String(e&&e.message||e).slice(0,200)}); } catch (e2) {} } try { rotateLogs(); } catch (e) {} try { pruneAutoTasks(); } catch (e) {} } } catch (e) { try { D.audit('النظام', 'retention_dry_error', 'settings', 'retention', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
   const r = row(); if (!due(r)) return { skipped: true };
   if (r.last_attempt_at && Date.now() - new Date(r.last_attempt_at).getTime() < RETRY_MIN * 60000) return { throttled: true };

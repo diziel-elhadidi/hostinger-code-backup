@@ -40,6 +40,8 @@ function registry() {
     for (const [k, l] of Object.entries(FP.texts ? (FP.texts() || {}) : {})) out.push({ cap: `fin:${k}`, label: String(l), group: 'مالية' });
     if (!out.some((x) => x.group === 'مالية')) for (const k of Object.keys(FP.CAPS || {})) out.push({ cap: `fin:${k}`, label: k, group: 'مالية' });
   } catch (e) {}
+  // بند 173 (١٨ ديسمبر ٢٠٢٦): صلاحية مستقلة لتعديل الشروط — مش ضمن حق الإعدادات العام
+  out.push({ cap: 'terms_edit', label: 'تعديل شروط النقل والبوليصة (terms_edit)', group: 'عقود وشروط' });
   try {
     const PT = require('./portal');
     for (const [k, l] of Object.entries(PT.PERM_LABELS || {})) out.push({ cap: `portal:${k}`, label: l, group: 'بوابة العملاء' });

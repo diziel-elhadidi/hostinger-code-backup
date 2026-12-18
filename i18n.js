@@ -13,22 +13,8 @@ const T = {
     'مبرد': ['CHILLED', 'Chilled'],
     'مجمد': ['FROZEN', 'Frozen'],
   },
-  cargo_types: {
-    'بضائع عامة': ['GENERAL', 'General cargo'],
-    'حديد ومعادن': ['STEEL_METALS', 'Steel & metals'],
-    'أسمنت ومواد بناء': ['CEMENT_BUILDING', 'Cement & building materials'],
-    'أجولة ورمل وزلط': ['BAGS_SAND_GRAVEL', 'Bags, sand & gravel'],
-    'أغذية ومشروبات': ['FOOD_BEVERAGE', 'Food & beverages'],
-    'أدوية ومستلزمات طبية': ['PHARMA_MEDICAL', 'Pharmaceuticals & medical supplies'],
-    'أسمدة ومحاصيل': ['FERTILIZER_CROPS', 'Fertilizers & crops'],
-    'أجهزة ومعدات': ['EQUIPMENT_DEVICES', 'Equipment & machinery'],
-    'موبيليا وأخشاب': ['FURNITURE_TIMBER', 'Furniture & timber'],
-    'ورق وكرتون': ['PAPER_CARTON', 'Paper & cardboard'],
-    'بلاستيك وخامات': ['PLASTICS_RAW', 'Plastics & raw materials'],
-    'حاويات': ['CONTAINERS', 'Containers'],
-    'بطاطس': ['POTATOES', 'Potatoes'],
-    'أخرى': ['OTHER', 'Other'],
-  },
+  cargo_types: require('./cargotypes').i18nMap(),   // بند ٤٨٤ (١٨ ديسمبر ٢٠٢٦): من المصدر الوحيد cargotypes.js
+
   permit_options: {
     'مفيش تصاريح': ['NONE', 'No permits required'],
     'مطلوب تصريح نقل': ['TRANSPORT', 'Transport permit required'],

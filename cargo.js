@@ -31,29 +31,8 @@ const SEED_TRAILERS = [
   ['FLATBED', 'مسطحة', 'Flatbed'], ['LOWBED', 'مسطحة منخفضة', 'Lowbed'], ['CONTAINER', 'حاوية', 'Container chassis'], ['TIPPER', 'قلاب', 'Tipper'], ['CARCARRIER', 'ناقلة سيارات', 'Car carrier'],
 ];
 // [code, عربي, English, [أكواد المقطورات المقبولة]]
-const SEED_CARGO = [
-  ['GENERAL', 'بضائع عامة', 'General cargo', ['CURTAIN', 'OPEN', 'CONTAINER']],
-  ['DRYFOOD', 'مواد غذائية جافة', 'Dry foodstuffs', ['CURTAIN', 'CONTAINER']],
-  ['CHILLED', 'مواد غذائية مبردة', 'Chilled food', ['REEFER']],
-  ['FROZEN', 'مواد غذائية مجمدة', 'Frozen food', ['REEFER']],
-  ['BEVERAGES', 'مشروبات', 'Beverages', ['CURTAIN', 'FLATBED']],
-  ['CONSTRUCTION', 'مواد بناء', 'Construction materials', ['FLATBED', 'OPEN', 'CONTAINER']],
-  ['CEMENT', 'أسمنت وكلنكر', 'Cement & clinker', ['TIPPER', 'TANKER', 'OPEN']],
-  ['BULK', 'بضائع سائبة', 'Bulk cargo', ['TIPPER', 'OPEN']],
-  ['STEEL', 'حديد وصلب', 'Steel', ['FLATBED', 'OPEN']],
-  ['LIQUIDCHEM', 'كيماويات سائلة', 'Liquid chemicals', ['TANKER']],
-  ['OILS', 'زيوت وشحوم', 'Oils & lubricants', ['TANKER']],
-  ['FERTILIZER', 'أسمدة', 'Fertilizers', ['CURTAIN', 'OPEN']],
-  ['CONTAINERS', 'حاويات', 'Containers', ['CONTAINER']],
-  ['HEAVY', 'معدات ثقيلة', 'Heavy equipment', ['LOWBED']],
-  ['VEHICLES', 'سيارات', 'Vehicles', ['CARCARRIER']],
-  ['FEED', 'أعلاف', 'Animal feed', ['CURTAIN', 'OPEN']],
-  ['TEXTILES', 'منسوجات', 'Textiles', ['CURTAIN', 'CONTAINER']],
-  ['ELECTRONICS', 'أجهزة كهربائية', 'Electronics', ['CURTAIN', 'CONTAINER']],
-  ['TIMBER', 'أخشاب', 'Timber', ['OPEN', 'FLATBED']],
-  ['MARBLE', 'رخام وجرانيت', 'Marble & granite', ['FLATBED']],
-  ['HAZMAT', 'مواد خطرة', 'Hazardous (ADR)', ['TANKER', 'CURTAIN']],
-];
+// بند ٤٨٤ (١٨ ديسمبر ٢٠٢٦): المصدر الوحيد لأنواع البضاعة بقى cargotypes.js — مفيش قايمة مكتوبة هنا
+const SEED_CARGO = require('./cargotypes').seedRows();
 
 function seedIfEmpty() {
   const n = D.db.prepare('SELECT count(*) c FROM cargo_types').get().c;
