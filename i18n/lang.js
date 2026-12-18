@@ -30,4 +30,24 @@ function doc(title, body, lang) {
     '<title>' + t(title, lang) + '</title>' + body + '</html>';
 }
 
-module.exports = { langOf, t, dir, doc };
+// html(markup, lang) — بيمشي على أي نص عربي جوه الماركب ويستبدله بالإنجليزي من القاموس.
+// بيستخدم النص الكامل بين الماركب، ويسيب أي نص مش موجود في القاموس زي ما هو.
+function html(markup, lang) {
+  if (lang !== 'en') return markup;
+  const RUN = /[\u0600-\u06FF][\u0600-\u06FF\s\.\-،؛:؟…«»()0-9٠-٩%\/\\]*/g;
+  return String(markup).replace(RUN, (run) => {
+    const key = run.trim();
+    if (!key) return run;
+    const e = idx.en(key);
+    if (e && e.trim()) return run.replace(key, e);
+    return run;
+  });
+}
+
+// arabicLeft(markup) — عدد الحروف العربية الباقية، للتحقق قبل النشر.
+function arabicLeft(markup) {
+  const m = String(markup).replace(/<script[\s\S]*?<\/script>/gi, ' ').match(/[\u0600-\u06FF]/g);
+  return m ? m.length : 0;
+}
+
+module.exports = { langOf, t, dir, doc, html, arabicLeft };
