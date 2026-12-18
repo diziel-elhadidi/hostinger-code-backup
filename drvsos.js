@@ -89,7 +89,7 @@ function targets(truckCode, test) {
     if (t) {
       ownerParty = String(t.owner1 || t.owner2 || t.owner || '').trim();
       agentCode = String(t.agent || '').trim();
-      if (!agentCode) {   // 2026-12-15: الوكيل المفعّل على العربية في truck_agents، لا بالضرورة في عمود trucks.agent
+      if (!agentCode) {   // 2026-12-15: الوكيل المفعّل على الشاحنة في truck_agents، لا بالضرورة في عمود trucks.agent
         try { const ta = D.db.prepare("SELECT agent FROM truck_agents WHERE truck=? AND status='active' ORDER BY id DESC LIMIT 1").get(String(truckCode)); if (ta && ta.agent) agentCode = String(ta.agent); } catch (e) { }
       }
     }

@@ -1211,7 +1211,7 @@ async function apiInner(req, res, url) {
         }
         if (r && r.applied && !r.flagged && linkOk) D.db.prepare("UPDATE bol_pay_links SET status='paid', checked_at=? WHERE product_code=?").run(new Date().toISOString(), link.product_code);
     D.audit('easykash', 'payment_callback', 'bol_payments', refStr || null, { applied: !!(r && r.applied), duplicate: !!(r && r.duplicate), flagged: !!(r && r.flagged), linkOk });
-    if (r && r.flagged) { try { require('./payreview').notifyFlagged({ bol_id: parsed && parsed.bolId, amount: r.row && r.row.amount, cur: r.row && r.row.cur, ref: String(body.easykashRef || ''), note: r.row && r.row.note }).catch(() => {}); } catch (e) {} }   // إشعار محمد بدفعة محتاجة مراجعة (قرار ٩ ديسمبر ٢٠٢٦)
+    if (r && r.flagged) { try { require('./payreview').notifyFlagged({ bol_id: parsed && parsed.bolId, amount: r.row && r.row.amount, cur: r.row && r.row.cur, ref: String(body.easykashRef || ''), note: r.row && r.row.note }).catch(() => {}); } catch (e) {} }   // إشعار محمد بدفعة تحتاج مراجعة (قرار ٩ ديسمبر ٢٠٢٦)
     return send(res, 200, { ok: true }), true;
   }
   if (p[0] === 'sheet-export' && method === 'GET') { if (X.throttled()) throw new HttpErr(429, 'محاولات كثيرة'); if (!X.keyOk(req.headers['x-sync-key'])) { X.noteFail(); throw new HttpErr(401, 'مفتاح الربط غير صحيح'); } return send(res, 200, X.build()); }
@@ -2917,7 +2917,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     out.sort((a, b) => String(a.at).localeCompare(String(b.at))); return send(res, 200, out);
   }
 
-  // ---- بروفايل عطلة خاص بعميل: بيحدد مبلغ العميل بس، ومش بيأثر على العربية ولا على عملاء تانيين. null = يرجع لمعادلة النقلة ----
+  // ---- بروفايل عطلة خاص بعميل: بيحدد مبلغ العميل بس، ومش بيأثر على الشاحنة ولا على عملاء تانيين. null = يرجع لمعادلة النقلة ----
   //   POST /api/parties/<code>/det-profile   { profile: {...} | null }
   if (await require('./contactlog').route({ req, res, p, method, u, send, readBody, bad, forbid })) return;   // أزرار واتساب/اتصال للموظفين + تسجيل الضغطات (64621500)
   if (p[0] === 'parties' && p[1] && p[2] === 'det-profile' && method === 'POST') {
