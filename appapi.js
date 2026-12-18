@@ -315,7 +315,7 @@ async function carRoutes(ctx) {
 }
 
 // ---------- دفعات الإصلاح (سجل صيانة لكل عربية على حساب المالك أو الوكيل) ----------
-const REP_STATUS = ['غير مدفوع', 'مدفوع جزئيًا', 'مدفوع'];
+const REP_STATUS = ['غير مدفوع', 'مدفوع جزئياً', 'مدفوع'];
 const r2v = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 async function repairRoutes(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, nf, forbid } = ctx;

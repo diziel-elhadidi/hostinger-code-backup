@@ -44,7 +44,7 @@ try { const _slp = require("node:path").join(require("node:os").homedir(), "ops-
   require("node:fs").appendFileSync(_slp, _line + "\n"); } catch (e) {}
 const wrapMod = (m) => { const w = {}; for (const k of Object.keys(m)) { const v = m[k]; w[k] = typeof v === 'function' ? function (...a) { try { return v.apply(null, a); } catch (e) { if (e && e.status && !(e instanceof HttpErr)) throw new HttpErr(e.status, e.message); throw e; } } : v; } return w; };   // build batch 01: أخطاء الموديولات ترجع بكودها الصحيح وليس 500
 const PAY = wrapMod(require('./payments')(D)); const DVM = wrapMod(require('./devmap')(D));
-require('./acquire'); require('./drvidentity'); require('./archive'); require('./drvgate'); require('./metrics');   // معايير القياس: أعمدة assigned_at/assigned_by/km_loaded/km_empty   // 2026-12-08: أعمدة الأرشيف (is_archived) قبل أي قراءة   // تحميل مبكر: كود السواق واسم المستخدم — عمودين + trigger للسواق الجديد + backfill للموجودين (قرار محمد 2026-12-07)
+require('./acquire'); require('./drvidentity'); require('./archive'); require('./drvgate'); require('./metrics');   // معايير القياس: أعمدة assigned_at/assigned_by/km_loaded/km_empty   // 2026-12-08: أعمدة الأرشيف (is_archived) قبل أي قراءة   // تحميل مبكر: كود السائق واسم المستخدم — عمودين + trigger للسواق الجديد + backfill للموجودين (قرار محمد 2026-12-07)
 require('./secrets');
 try { require('./opsagents').start(); } catch (e) { console.error('opsagents.start', e.message); }   // 2026-12-18: دورة وكلاء التشغيل كل ١٠ دقايق (مفتاح إيقاف لكل وكيل)   // خزنة الأسرار: تحميل مبكر + hydrate على process.env
 require('./codes');   // تحميل مبكر: يجهّز جدول phone_verify وعمود users.phone_verified عند كل تشغيل (وليس عند أول فتح) // build batch 01 (main 03:05) // h55: فلترة/بحث/فلاتر محفوظة
@@ -461,7 +461,7 @@ function prepare(e, input, u, existing, opts = {}) {
   if (out.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(out.email)) throw bad('الإيميل: الشكل غير صحيح (مثال: name@company.com)');
   const full = Object.assign({}, existing || {}, out);
   // 2026-12-17 (أمر محمد عبر Main): لا إسناد سائق لأي نقلة إلا إذا وُجد الثلاثة متحققين معًا —
-  // رخصة قيادة بتاريخ انتهاء ساري + رقم قومي ١٤ رقم سليم + صورة وش معتمدة من الأدمن.
+  // رخصة قيادة بتاريخ انتهاء ساري + رقم قومي ١٤ رقم سليم + صورة وجه معتمدة من الأدمن.
   // البوابة على مسار الحفظ نفسه (وليس الشاشة)، فترفض أي أحد ينادي الحفظ من خارج الشاشة،
   // ومستقلة عن مفتاح drvgate (المفتاح بقى للعرض بس). الرسالة بتقول الناقص بالاسم. التفاصيل في assigngate.js
   if (e === 'operations' && String(full.driver || '').trim() && (!existing || String(existing.driver || '') !== String(full.driver))) {
@@ -1211,7 +1211,7 @@ async function apiInner(req, res, url) {
         }
         if (r && r.applied && !r.flagged && linkOk) D.db.prepare("UPDATE bol_pay_links SET status='paid', checked_at=? WHERE product_code=?").run(new Date().toISOString(), link.product_code);
     D.audit('easykash', 'payment_callback', 'bol_payments', refStr || null, { applied: !!(r && r.applied), duplicate: !!(r && r.duplicate), flagged: !!(r && r.flagged), linkOk });
-    if (r && r.flagged) { try { require('./payreview').notifyFlagged({ bol_id: parsed && parsed.bolId, amount: r.row && r.row.amount, cur: r.row && r.row.cur, ref: String(body.easykashRef || ''), note: r.row && r.row.note }).catch(() => {}); } catch (e) {} }   // إشعار محمد بدفعة محتاجة مراجعة (قرار ٩ ديسمبر ٢٠٢٦)
+    if (r && r.flagged) { try { require('./payreview').notifyFlagged({ bol_id: parsed && parsed.bolId, amount: r.row && r.row.amount, cur: r.row && r.row.cur, ref: String(body.easykashRef || ''), note: r.row && r.row.note }).catch(() => {}); } catch (e) {} }   // إشعار محمد بدفعة تحتاج مراجعة (قرار ٩ ديسمبر ٢٠٢٦)
     return send(res, 200, { ok: true }), true;
   }
   if (p[0] === 'sheet-export' && method === 'GET') { if (X.throttled()) throw new HttpErr(429, 'محاولات كثيرة'); if (!X.keyOk(req.headers['x-sync-key'])) { X.noteFail(); throw new HttpErr(401, 'مفتاح الربط غير صحيح'); } return send(res, 200, X.build()); }
@@ -2917,7 +2917,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     out.sort((a, b) => String(a.at).localeCompare(String(b.at))); return send(res, 200, out);
   }
 
-  // ---- بروفايل عطلة خاص بعميل: بيحدد مبلغ العميل بس، ومش بيأثر على العربية ولا على عملاء تانيين. null = يرجع لمعادلة النقلة ----
+  // ---- بروفايل عطلة خاص بعميل: بيحدد مبلغ العميل بس، ومش بيأثر على الشاحنة ولا على عملاء تانيين. null = يرجع لمعادلة النقلة ----
   //   POST /api/parties/<code>/det-profile   { profile: {...} | null }
   if (await require('./contactlog').route({ req, res, p, method, u, send, readBody, bad, forbid })) return;   // أزرار واتساب/اتصال للموظفين + تسجيل الضغطات (64621500)
   if (p[0] === 'parties' && p[1] && p[2] === 'det-profile' && method === 'POST') {
@@ -3128,7 +3128,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     const _ins = _trk ? (() => { try { const r = require('./insure').startCheck({ truck: _trk, trailer_code: String(url.searchParams.get('trailer') || '').trim() }); return { ok: r.ok, why: r.why, warning_only: true }; } catch (e) { return { ok: null, why: ['تعذّر فحص التأمين'], warning_only: true }; } })() : null;
     return send(res, 200, { insurance: _ins, driver: code, name: d.name || '', ok: !!g.ok, missing: g.missing, why: g.why, is_test: !!NG.IS_TEST, allows_placeholder: !!NG.allowsPlaceholder(), nid_placeholder: NG.isPh(d) ? 1 : 0, nid_shown: NG.shown(d), license_exp: d.license_exp || '', face: !!(String(d.face_ref_doc || '').trim() && String(d.face_ref_approved || '').trim()), gate_on: !!DG.applies(code) });
   }
-  if (p[0] === 'assign-gate' && p[1] === 'report' && method === 'GET') {   // 2026-12-17: شاشة بوابة الإسناد — كل سواق وحالته في التلاتة (رخصة · رقم قومي · صورة وش) والناقص عنده
+  if (p[0] === 'assign-gate' && p[1] === 'report' && method === 'GET') {   // 2026-12-17: شاشة بوابة الإسناد — كل سواق وحالته في التلاتة (رخصة · رقم قومي · صورة وجه) والناقص عنده
     if (!M.entities.drivers.read.includes(u.role) && !require('./perms').can(u, 'drivers', 'view')) throw forbid('هذه الشاشة ليست من صلاحيتك');
     const _agr = require('./assigngate').report({ today: K.todayISO(), all: url.searchParams.get('blocked') !== '1' });
     return send(res, 200, _agr);
@@ -3136,7 +3136,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
   if (p[0] === 'assign-gate' && p[1] === 'check' && method === 'GET') {   // فحص سائق واحد قبل الإسناد — نفس دالة البوابة التي ترفض الحفظ
     if (!M.entities.drivers.read.includes(u.role) && !require('./perms').can(u, 'drivers', 'view')) throw forbid('هذه الشاشة ليست من صلاحيتك');
     const _agc = String(url.searchParams.get('driver') || '').trim();
-    if (!_agc) throw bad('اكتب كود السواق');
+    if (!_agc) throw bad('اكتب كود السائق');
     const _AG = require('./assigngate'); const _agr2 = _AG.check(_agc, { today: K.todayISO() });
     if (!_agr2.driver) throw nf('السواق غير موجود');
     return send(res, 200, { driver: _agr2.code, name: _agr2.name, ok: _agr2.ok, missing: _agr2.missing, missing_labels: _agr2.missing.map((k) => _AG.WHY[k]), detail: _agr2.detail, message: _agr2.message, license: _agr2.license, nid: _agr2.nid, face: _agr2.face });
@@ -3432,7 +3432,7 @@ function serveStatic(req, res, url) {
     let hit = null;
     try { if (fs.existsSync(path.join(PUB, alt))) hit = alt; } catch (e) {}
     // بند ٥٧٨ (١٨ ديسمبر): الملف مش موجود ⇒ 404 صريح. قبل كده الطلب كان بيكمّل لصفحة الهبوط
-    // ويرجع 200، فحد بيحمّل صفحة HTML باسم APK ويحسبها التطبيق.
+    // ويرجع 200، فحد يحمّل صفحة HTML باسم APK ويحسبها التطبيق.
     if (!hit) {
       const _why = 'ملف التطبيق غير موجود. نزّل النسخة الحالية من صفحة التحميل.';
       if (!res.headersSent) res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }));

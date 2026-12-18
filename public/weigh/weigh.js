@@ -34,7 +34,7 @@
     t.textContent = msg; t.className = 'toast show' + (isErr ? ' err' : '');
     clearTimeout(t._tm); t._tm = setTimeout(() => { t.className = 'toast'; }, 4200);
   };
-  const fail = (e) => toast((e && e.message) || 'حصل خطأ', true);
+  const fail = (e) => toast((e && e.message) || 'حدث خطأ', true);
 
   /* ---------------- boot ---------------- */
   async function boot() {
@@ -212,11 +212,11 @@
       const gross = gEl ? gEl.value : '', tare = tEl ? tEl.value : '', only = xEl ? xEl.value : '';
       if (!f) return toast('صورة الميزان إجباري�� مع كل وزن', true);
       const body = { code, side };
-      if (gross !== '' || tare !== '') { if (gross === '' || tare === '') return toast('اكتب القائم والفارغ مع بعض', true); body.gross = Number(gross); body.tare = Number(tare); }
+      if (gross !== '' || tare !== '') { if (gross === '' || tare === '') return toast('اكتب القائم والفارغ معاً', true); body.gross = Number(gross); body.tare = Number(tare); }
       else if (only !== '') { body.net = Number(only); }
-      else return toast('سجّل قائم وفارغ، أو الصافي لوحده', true);
+      else return toast('سجّل قائم وفارغ، أو الصافي وحده', true);
       busy(btn, true);
-      try { const up = await readFile(f); body.name = up.name; body.data = up.data; await api('save', { method: 'POST', body }); toast('اتحفظ الوزن'); renderTicket(code); }
+      try { const up = await readFile(f); body.name = up.name; body.data = up.data; await api('save', { method: 'POST', body }); toast('حُفظ الوزن'); renderTicket(code); }
       catch (e) { fail(e); busy(btn, false); }
     }));
 
@@ -260,7 +260,7 @@
 
     on('btn-request', async (ev) => {
       const btn = ev.currentTarget; busy(btn, true);
-      try { await api('request', { method: 'POST', body: { code } }); toast('طلب التأكيد اتبعت للعميل'); renderTicket(code); }
+      try { await api('request', { method: 'POST', body: { code } }); toast('أُرسل طلب التأكيد للعميل'); renderTicket(code); }
       catch (e) { fail(e); busy(btn, false); }
     });
 

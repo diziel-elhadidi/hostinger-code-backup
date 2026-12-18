@@ -67,7 +67,7 @@ function checkLink(l) {
 const HTTP_STATUS = new Map();
 async function checkHttp(url) {
   if (HTTP_STATUS.has(url)) return HTTP_STATUS.get(url);
-  let r = { ok: false, why: 'تعذر الفحص' };
+  let r = { ok: false, why: 'تعذّر الفحص' };
   try {
     const c = new AbortController(); const t = setTimeout(() => c.abort(), 4000);
     const res = await fetch(url, { method: 'GET', redirect: 'manual', signal: c.signal, headers: { 'accept': 'application/json' } });
@@ -442,7 +442,7 @@ function page(u, lang, theme, focus) {
   const en = lang === 'en';
   const T = en
     ? { title: 'Documentation', sub: 'Every point, its live status, and the button that opens it', search: 'Search…', all: 'All', internal: 'Internal', external: 'External', closed: 'Closed', open: 'Not closed', proof: 'Has proof', noproof: 'No proof', area: 'Type', buttons: 'Buttons working', proofL: 'Proof', stdL: 'Standard', ownerL: 'Owner', none: 'No points match', nodept: 'No department', partiesL: 'External parties (not departments)', planned: 'Planned', doneF: 'Executed', execL: 'Executed?', open: 'Open', planSub: 'Planned — not built' }
-    : { title: 'التوثيق', sub: 'كل نقطة وحالتها الآن والزر الذي يفتحها', search: 'بحث…', all: 'الكل', internal: 'داخلي', external: 'خارجي', closed: 'مقفولة', open: 'غير مقفولة', proof: 'فيه إثبات', noproof: 'لا إثبات', area: 'النوع', buttons: 'زراير شغالة', proofL: 'الإثبات', stdL: 'المعيار', ownerL: 'المسؤول', none: 'لا نقطة مطابقة', decL: 'القرارات', noProofDec: 'قرار من غير إثبات', done: 'خلص', wip: 'تحت التنفيذ', todo: 'لم يتم بعد', documented: 'متوثق', undocumented: 'غير موثق', reviewed: 'اتراجع', unreviewed: 'متراجعش', statusL: 'الحالة', deptL: 'القسم', docL: 'متوثق', revL: 'اتراجع', nodept: 'من غير قسم', partiesL: 'أطراف خارجية (ليست أقسامًا)', planned: 'مخطط', doneF: 'منفذ', execL: 'اتنفذ', open: 'افتح', planSub: 'مخطط — غير مبني' };
+    : { title: 'التوثيق', sub: 'كل نقطة وحالتها الآن والزر الذي يفتحها', search: 'بحث…', all: 'الكل', internal: 'داخلي', external: 'خارجي', closed: 'مقفلة', open: 'غير مقفولة', proof: 'فيه إثبات', noproof: 'لا إثبات', area: 'النوع', buttons: 'زراير شغالة', proofL: 'الإثبات', stdL: 'المعيار', ownerL: 'المسؤول', none: 'لا نقطة مطابقة', decL: 'القرارات', noProofDec: 'قرار من غير إثبات', done: 'خلص', wip: 'تحت التنفيذ', todo: 'لسه', documented: 'متوثق', undocumented: 'غير موثق', reviewed: 'اتراجع', unreviewed: 'متراجعش', statusL: 'الحالة', deptL: 'القسم', docL: 'متوثق', revL: 'اتراجع', nodept: 'من غير قسم', partiesL: 'أطراف خارجية (ليست أقسامًا)', planned: 'مخطط', doneF: 'منفذ', execL: 'اتنفذ', open: 'افتح', planSub: 'مخطط — غير مبني' };
   T.decL = T.decL || 'Decisions'; T.noProofDec = T.noProofDec || 'decision without proof';
   return `<!doctype html><html data-theme="${theme||'auto'}" lang="${en ? 'en' : 'ar'}" dir="${en ? 'ltr' : 'rtl'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(T.title)}</title><style>
@@ -495,7 +495,7 @@ var rows=PTS.filter(function(x){if(KIND==='exec'&&x.kind==='planned')return fals
 if(t){var hay=(x.ar_title+' '+x.en_title+' '+x.area+' '+(x.ar_desc||'')+' '+(x.en_desc||'')).toLowerCase();if(hay.indexOf(t)<0)return false}return true});
 C.textContent=rows.length+' / '+PTS.length;
 var EX=PTS.filter(function(x){return x.kind!=='planned'}),PL=PTS.filter(function(x){return x.kind==='planned'});
-function LBL(v){var M={'لسه':T.todo,'خلص':T.done,'تحت التنفيذ':T.wip,'مخطط':T.planned};if(M[v])return M[v];try{return require('./dzlabels').ar(v)}catch(e){return v}}
+function LBL(v){try{return require('./dzlabels').ar(v)}catch(e){return v}}
 var T0=EX.length,pn=PL.length,dn=EX.filter(function(x){return x.docStatus==='خلص'}).length,wp=EX.filter(function(x){return x.docStatus==='تحت التنفيذ'}).length,td=EX.filter(function(x){return x.docStatus==='لسه'}).length,dcn=EX.filter(function(x){return x.documented}).length,rvn=EX.filter(function(x){return x.reviewed}).length;
 function box(n,l,k){return '<button class="sumbtn" data-k="'+k+'"><b>'+n+'</b><span>'+l+'</span></button>'}
 SUM.innerHTML=box(T0,T.doneF,'all')+box(pn,T.planned,'plan')+box(dn,T.done,'done')+box(wp,T.wip,'wip')+box(td,T.todo,'todo')+box(dcn,T.documented,'doc')+box(rvn,T.reviewed,'rev');
@@ -512,7 +512,7 @@ return '<div id="p-'+esc(x.key)+'" class="card'+(x.kind==='planned'?' plan':(x.c
 +(x.std_ref?'<div class="meta"><span>'+esc(T.stdL)+': '+esc(x.std_ref)+'</span></div>':'')
 +(x.decisions&&x.decisions.length?'<div class="meta" style="margin-top:8px"><b>'+esc(T.decL)+'</b></div>'+x.decisions.map(function(d){return '<div class="dec'+(d.hasProof?'':' bad')+'"><b>'+esc(d.ref)+'</b> · '+esc(d.by)+' · '+esc(String(d.at).slice(0,10))+' — '+esc(d.ar)+'<div class="meta">'+esc(d.changed||'')+(d.hasProof?'':' · <span style="color:var(--bad)">'+esc(T.noProofDec)+'</span>')+'</div></div>'}).join(''):'')
 +'<div class="acts">'+(x.kind==='planned'?'<a class="btn screen" href="?focus='+esc(x.key)+'">'+esc(T.open)+'</a>':'')+btns+'</div></div>'}).join('')}
-SUM.addEventListener('click',function(e){var b=e.target.closest('[data-k]');if(!b)return;var k=b.getAttribute('data-k');DS='all';DC='all';RV='all';DP='all';dp.value='all';KIND=(k==='plan')?'plan':'exec';if(k==='done')DS='خلص';else if(k==='wip')DS='تحت التنفيذ';else if(k==='todo')DS='لم يتم بعد';else if(k==='doc')DC='yes';else if(k==='rev')RV='yes';ds.value=DS;dc.value=DC;rv.value=RV;render()});
+SUM.addEventListener('click',function(e){var b=e.target.closest('[data-k]');if(!b)return;var k=b.getAttribute('data-k');DS='all';DC='all';RV='all';DP='all';dp.value='all';KIND=(k==='plan')?'plan':'exec';if(k==='done')DS='خلص';else if(k==='wip')DS='تحت التنفيذ';else if(k==='todo')DS='لسه';else if(k==='doc')DC='yes';else if(k==='rev')RV='yes';ds.value=DS;dc.value=DC;rv.value=RV;render()});
 DSUM.addEventListener('click',function(e){var b=e.target.closest('[data-d]');if(!b)return;dp.value=b.getAttribute('data-d');dp.dispatchEvent(new Event('change'))});
 if(FOCUS){var fi=PTS.filter(function(x){return x.key===FOCUS})[0];if(fi){KIND=(fi.kind==='planned')?'plan':'exec';}}
 q.addEventListener('input',render);au.addEventListener('change',render);st.addEventListener('change',render);pf.addEventListener('change',render);ds.addEventListener('change',render);dc.addEventListener('change',render);rv.addEventListener('change',render);dp.addEventListener('change',render);render();
