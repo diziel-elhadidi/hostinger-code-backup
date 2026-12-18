@@ -34,6 +34,7 @@ if [ -z "$FORCE" ]; then
     fi
   fi
 fi
+[ -n "$FORCE" ] && printf '%s FORCED app=%s reason="%s" src=%s ppid=%s\n' "$(date -u +%FT%TZ)" "$APP" "$REASON" "${RESTART_SRC:-manual}" "$PPID" >> "$GLOG" 2>/dev/null || true
 PID0=$(ps -eo pid,args | grep "$PAT" | grep -v grep | awk '{print $1}' | head -1)
 N0=$(wc -l < "$LOG" 2>/dev/null || echo 0)
 T0=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -66,6 +67,7 @@ if [ -z "$SRC" ]; then
 fi
 FORCE_NOTE=""; [ -n "$FORCE" ] && FORCE_NOTE=" forced=1 reason=\"$REASON\""
 printf '%s src=%s old=%s new=%s http=%s app=%s%s\n' "$(date -u +%FT%TZ)" "$SRC" "${PID0:-none}" "${PID1:-none}" "$CODE" "$APP" "$FORCE_NOTE" >> "$HOME/private-backups-diziel/restart.log" 2>/dev/null || true
+for i in 1 2 3; do [ "$CODE" = "200" ] && break; sleep 5; CODE=$(curl -s -m 10 -o /dev/null -w '%{http_code}' "$URL"); done
 if [ -n "$PID1" ] && [ "$PID1" != "$PID0" ] && [ "${ATE:-0}" -ge "$T0E" ] && [ "$CODE" = "200" ]; then
   echo "RESTART_VERIFIED app=$APP old=$PID0 new=$PID1 at=$AT http=200"; exit 0
 fi
