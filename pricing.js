@@ -81,7 +81,7 @@ const ALIASES = { 'السادس من أكتوبر': ['6 أكتوبر', 'أكتو
   'العين السخنة': ['السخنة', 'عين السخنة'], 'العاصمة الإدارية': ['العاصمة', 'العاصمة الإدارية الجديدة'], 'الزقازيق': ['الشرقية'], 'المنصورة': ['الدقهلية'], 'طنطا': ['الغربية'], 'شبين الكوم': ['المنوفية'], 'دمنهور': ['البحيرة'],
   'بنها': ['القليوبية'], 'الخارجة': ['الوادي الجديد'], 'الغردقة': ['البحر الأحمر'], 'العريش': ['شمال سيناء'], 'الطور': ['جنوب سيناء', 'طور سيناء'], 'كفر الشيخ': ['كفرالشيخ'], 'مدينة السادات': ['السادات'],
   'القاهرة الجديدة': ['التجمع', 'التجمع الخامس'], 'المحلة الكبرى': ['المحلة'], 'شبرا الخيمة': ['شبرا'], 'الصالحية الجديدة': ['الصالحية'], 'العبور': ['مدينة العبور'], 'بدر': ['مدينة بدر'], 'الجيزة': ['جيزة'], 'القنطرة': ['القنطرة غرب', 'القنطرة شرق'], 'الواحات البحرية': ['الباويطي'], 'بلطيم': ['البرلس'], 'النوبارية': ['النوبارية الجديدة'], 'الدخيلة': ['ميناء الدخيلة'], 'أبو قير': ['ميناء أبو قير'], 'المطرية دقهلية': ['المطرية الدقهلية'], 'مدينة بدر البحيرة': ['بدر البحيرة'], 'سانت كاترين': ['سانت كاترين'], 'الكيلو 21': ['الكيلو ٢١'], 'القناطر الخيرية': ['القناطر'], 'ميناء دمياط': ['ميناء دمياط'], 'أبو رواش': ['ابو رواش الصناعية'], 'القاهرة': ['مصر', 'قاهرة'] };
-const ROUND_STEPS = [0, 1, 5, 10, 25, 50, 100];
+const ROUND_STEPS = [0, 1, 5, 10, 25, 50, 100, 250, 500];   // بند 543 (قرار محمد ١٨ ديسمبر ٢٠٢٦): ٢٥٠ و٥٠٠ دخلوا القايمة — التقريب الافتراضي بقى لأقرب ٥٠٠
 const { FUEL_REF, FUEL_REF_DATE, FUEL_REF_NOTE, FUEL_PRICE_DATE } = require('./fuel-ref');   // رقم واحد في مكان واحد: fuel-ref.js
 // أرضية الوزن (جدول 380): بترجّع أقل سعر مسموح للوزن ده. صفر = مفيش أرضية.
 function floorFor(cfg, tons) {
@@ -97,17 +97,19 @@ function defaults() {
   const types = (D.getSettings().lists.truck_types || []).slice(0, 30);
   return {
     enabled: true, public_on: true, show_tariff: true, base_tons: 30, min_km: 50,
-    tiers: [{ upto: 100, rate: 3 }, { upto: 200, rate: 2 }, { upto: 500, rate: 1 }, { upto: null, rate: 0.75 }],   // جدول 380 (قرار محمد 2026-12-10): ٣ حتى ١٠٠ · ٢ حتى ٢٠٠ · ١ حتى ٥٠٠ · ٠٫٧٥ بعد كده
+    // بند 543 (قرار محمد ١٨ ديسمبر ٢٠٢٦): معادلة التسعير v2 — ٥ شرائح كيلومتر، وسعر الطن/كم في كل شريحة إعداد من شاشة التسعير مش رقم مدفون.
+    tiers: [{ upto: 70, rate: 4 }, { upto: 120, rate: 3.5 }, { upto: 200, rate: 2 }, { upto: 300, rate: 1.5 }, { upto: null, rate: 1 }],   // ٠–٧٠ × ٤ · ٧٠–١٢٠ × ٣٫٥ · ١٢٠–٢٠٠ × ٢ · ٢٠٠–٣٠٠ × ١٫٥ · فوق ٣٠٠ × ١
     weight_tiers: [{ upto: null, pct: 0.0075 }],
     weight_floor: { on: true, t1_tons: 30, t1_egp: 5000, t2_tons: 50, t2_egp: 6250, step_tons: 5, step_egp: 250 },   // جدول 380: ٣٠ طن = ٥٬٠٠٠ · ٥٠ طن = ٦٬٢٥٠ · +٢٥٠ لكل ٥ طن فوق الـ٥٠
     fuel: { on: true, price: 22.5, base: 0, current: 0, mode: 'whole', l_per_100: {} },   // mode: 'whole' = معامل على السعر كله · 'measured' = لترات مقاسة × سعر السولار
     factors: [
-      { id: 'truck', name: 'نوع السيارة', ask: true, options: (types.length ? types : ['تريلا']).map(t => ({ label: t, mult: 1, add: 0 })) },
+      // بند 543: معامل نوع العربية لكل نوع — القلاب لسه قرار محمد مفتوح، فمعامله ١ ومعلّم pending عشان يبان في الشاشة إنه محتاج قرار
+      { id: 'truck', name: 'نوع السيارة', ask: true, options: (types.length ? types : ['تريلا']).map(t => ({ label: t, mult: 1, add: 0, pending: /قلاب/.test(String(t)) || undefined })) },
       { id: 'road', name: 'حالة الطريق', ask: false, options: [{ label: 'طريق عادي', mult: 1, add: 0 }] },
       { id: 'market', name: 'حالة السوق', ask: false, options: [{ label: 'عادي', mult: 1, add: 0 }] },
       { id: 'kind', name: 'نوع النقل', ask: false, options: [{ label: 'نقل عادي', mult: 1, add: 0 }] },
       { id: 'insurance', name: 'التأمين', ask: false, options: [{ label: 'بدون تأمين', mult: 1, add: 0 }] }],
-    min_price: 0, round_to: 50, spread: 0, road_factor: 1.25, routes: [], places: [],
+    min_price: 0, round_to: 500, spread: 0, road_factor: 1.25, rough: { on: true, pct: 15 }, routes: [], places: [],   // بند 543: تقريب لأقرب ٥٠٠ · rough = زيادة الطريق الوعر على كيلومتراته بس (road_factor فضل لمسافة الطريق العامة)
     // ---- 2026-12-07: مدخلات المحور والحد المسموح والتكلفة والهامش (كلها إعدادات، مش أرقام في الكود) ----
     policy: { increase_pct: 0, max_weight_tons: 0, over_limit_pct: 0, over_limit_egp: 0, block_over: false },
     truck_cap: {},   // 2026-12-10 (محمد): الحمل المسموح لكل نوع عربية (طن) — إعداد مستقل عن «الحد الأدنى للفوترة». فاضي = نرجع لـ truck_type_min_tons
@@ -195,7 +197,8 @@ function clean(b, bad) {
       else if (o.mode === 'km') Object.assign(r, { mode: 'km', per_km: num(o.per_km ?? 6, `${label}: سعر الكيلومتر`, 0, 1e4), min: num(o.min ?? 0, `${label}: أقل سعر للنقلة`, 0, 1e7) });   // 2026-12-10: تسعير بالكيلومتر (الجامبو) — مش بالطن
       else if (o.mode === 'ask') r.mode = 'ask'; return r; }) }; });
   { const wf = b.weight_floor || {}; out.weight_floor = { on: wf.on === undefined ? true : !!wf.on, t1_tons: num(wf.t1_tons ?? 30, 'أرضية الوزن: الوزن الأول (طن)', 1, 200), t1_egp: num(wf.t1_egp ?? 0, 'أرضية الوزن: مبلغ الوزن الأول', 0, 1e7), t2_tons: num(wf.t2_tons ?? 50, 'أرضية الوزن: الوزن التاني (طن)', 1, 200), t2_egp: num(wf.t2_egp ?? 0, 'أرضية الوزن: مبلغ الوزن التاني', 0, 1e7), step_tons: num(wf.step_tons ?? 5, 'أرضية الوزن: كل كام طن', 1, 50), step_egp: num(wf.step_egp ?? 0, 'أرضية الوزن: الزيادة لكل خطوة', 0, 1e6) }; if (!(out.weight_floor.t2_tons > out.weight_floor.t1_tons)) throw bad('أرضية الوزن: الوزن التاني لازم يكون أكبر من الأول'); }
-  out.min_price = num(b.min_price ?? 0, 'أقل سعر', 0, 1e7); out.round_to = num(b.round_to ?? 0, 'التقريب', 0, 100); if (!ROUND_STEPS.includes(out.round_to)) throw bad('التقريب: اختر من القائمة');
+  out.min_price = num(b.min_price ?? 0, 'أقل سعر', 0, 1e7); out.round_to = num(b.round_to ?? 0, 'التقريب', 0, 500); if (!ROUND_STEPS.includes(out.round_to)) throw bad('التقريب: اختر من القائمة');
+  { const rg = b.rough || {}; out.rough = { on: rg.on !== false, pct: num(rg.pct ?? 15, 'زيادة الطريق الوعر %', 0, 100) }; }   // بند 543
   out.spread = num(b.spread ?? 0, 'هامش النطاق', 0, 0.5); out.road_factor = num(b.road_factor ?? 1.25, 'معامل الطريق', 1, 2);
   const rs = Array.isArray(b.routes) ? b.routes : []; if (rs.length > 500) throw bad('المسافات المسجلة: 500 مسار بحد أقصى');
   out.routes = rs.map((r, i) => ({ from: txt(r.from, `المسار ${i + 1} (من)`, 40), to: txt(r.to, `المسار ${i + 1} (إلى)`, 40), km: num(r.km, `المسار ${i + 1} (كم)`, 1, 5000) }));
@@ -522,6 +525,8 @@ function fuelL100Of(cfg, truckLabel, truckId) {
 
 // ---------- الحساب ----------
 const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
+// بند 543: تقريب المبالغ لأقرب خطوة (٥٠٠ جنيه افتراضيًا) — نفس الدالة بتستخدم في العرض والفاتورة
+function roundMoney(v, step) { const s = (step === undefined || step === null || step === '') ? 500 : +step; if (!(s > 0)) return r2(v); return Math.round((+v || 0) / s) * s; }
 function quote(cfg, input, bad) {
   const posNum = (v, l, max) => { const n = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? +v : NaN); if (!Number.isFinite(n) || n <= 0 || n > max) throw bad(`${l}: اكتب رقم أكبر من صفر`); return n; };
   const tons = posNum(input.tons, 'الوزن بالطن', 1000);
@@ -548,7 +553,7 @@ function quote(cfg, input, bad) {
   let _licTons = 0, _licCode = '';
   if (input.truck) { try { const _tr = D.getRow('trucks', String(input.truck)); const _capT = require('./truckcap').ratedOf(_tr); if (_capT > 0) { _licTons = _capT; _licCode = String(_tr.code || input.truck); } } catch (e) {} }   // 2026-12-09: حمولة أكبر من العربية = أكتر من عربية
   if (special && special.mode === 'ask') return { from, to, km: kmIn, km_charged: km, km_exact: exact, km_auto: auto, tons, on_request: true, label: special.label, picked, note: 'السعر بيتحدد بعد معاينة الحمولة والطريق. ابعتلنا التفاصيل على واتساب وهنرد عليك بسرعة.' };
-  let prev = 0, perTon = 0, price, base; const slabs = [];
+  let prev = 0, perTon = 0, price, base; const slabs = []; let _rough = null;   // بند 543: تفاصيل زيادة الطريق الوعر (لو فيه)
   if (special && special.mode === 'm3') { const m3 = r2(tons / special.density); if (m3 > special.cap) throw bad(`الحمولة (${m3} متر مكعب تقريباً) أكبر من سعة ${special.label} (${special.cap} متر = حوالي ${r2(special.cap * special.density)} طن). اختار عربية أكبر أو قسّمها على أكتر من نقلة.`);
     const perM3 = r2(special.first + special.per_km * Math.max(0, km - 1)); base = r2(perM3 * m3); price = base;
     lines.push({ label: 'سعر المتر المكعب', detail: `${special.first} أول كيلو + ${special.per_km} × ${r2(Math.max(0, km - 1))} كم`, value: perM3 }); lines.push({ label: `عدد الأمتار (${tons} طن ÷ ${special.density})`, detail: `${perM3} × ${m3} متر`, value: base });
@@ -561,7 +566,18 @@ function quote(cfg, input, bad) {
   // شرائح المسافة التصاعدية
   cfg.tiers.forEach((t, i) => { const last = i === cfg.tiers.length - 1; const end = t.upto === null || (last && km > t.upto) ? Infinity : t.upto; const seg = Math.max(0, Math.min(km, end) - prev);
     if (seg > 0) { const amt = seg * t.rate; perTon += amt; slabs.push({ from: prev, to: Math.min(km, end), km: seg, rate: t.rate, amount: r2(amt) }); } prev = t.upto === null ? prev : Math.max(prev, t.upto); });
-  perTon = r2(perTon); base = r2(perTon * cap);
+  perTon = r2(perTon);
+  // بند 543 (قرار محمد ١٨ ديسمبر ٢٠٢٦): الطريق الوعر +١٥٪ على كيلومتراته بس.
+  // rough_km = عدد الكيلومترات الوعرة في الطريق، وبتتوزّع بنسبة طولها من الرحلة على شرائح المسافة،
+  // فالزيادة بتتحسب على تكلفة كيلومتراتها هي بس — مش على السعر كله (road_factor فضل لمسافة الطريق العامة).
+  const _roughKm = Math.max(0, Math.min(km, +input.rough_km || 0));
+  if (_roughKm > 0 && cfg.rough && cfg.rough.on) {
+    const _pct = +cfg.rough.pct || 0;
+    if (_pct > 0) { const _share = _roughKm / km, _amt = r2(perTon * _pct / 100 * _share);
+      if (_amt > 0) { perTon = r2(perTon + _amt); _rough = { km: r2(_roughKm), pct: _pct, amount_per_ton: _amt, share: +_share.toFixed(6) };
+        lines.push({ label: `طريق وعر: ${r2(_roughKm)} كم من ${km} كم`, detail: `+${_pct}% على كيلومتراتها بس (${_amt} جنيه/طن)`, value: perTon }); } }
+  }
+  base = r2(perTon * cap);
   // معامل الوزن
   let wf = 1; const extra = Math.max(0, tons - cap);
   if (extra > 0) { let p = cap; cfg.weight_tiers.forEach((t, i) => { const last = i === cfg.weight_tiers.length - 1; const end = t.upto === null || (last && tons > t.upto) ? Infinity : t.upto; const seg = Math.max(0, Math.min(tons, end) - p); if (seg > 0) wf += seg * t.pct; p = t.upto === null ? p : Math.max(p, t.upto); }); }
@@ -647,7 +663,7 @@ function quote(cfg, input, bad) {
     const dm = demurrageOf(cfg, dmIn); if (dm && dm.on) out.demurrage = dm;
   } catch (e) { out.demurrage_terms = ''; }
   try { const _fl = costFloor(cfg, { km, tons, truck: truckLabel }); if (_fl) out.floor = _fl; } catch (e) {}
-  out.slabs = slabs; out.lines = lines; return out;
+  out.slabs = slabs; out.lines = lines; if (_rough) out.rough = _rough; return out;
 }
 
 // ما يراه الزائر قبل الدخول
@@ -667,4 +683,4 @@ try { const PX = require('./places-extra');
 } catch (e) { /* مايوقفش التحميل */ }
 
 
-module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, capacityOf, costFloor, demurrageOf, demurrageTerms, demurrageDefaultsText, dtRuleFor, PLACES, ROUND_STEPS };
+module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, capacityOf, costFloor, demurrageOf, demurrageTerms, demurrageDefaultsText, dtRuleFor, PLACES, ROUND_STEPS, roundMoney };

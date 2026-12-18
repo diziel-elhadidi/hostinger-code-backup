@@ -330,7 +330,7 @@ function computeAll() {
       const sur = (pc.sinai_surcharge && +pc.sinai_surcharge.amount > 0 && /بئر العبد|العريش|رفح|الشيخ زويد|سيناء/.test(String(o.to_place || ''))) ? +pc.sinai_surcharge.amount : 0;
       const tons = N(o.tons) > 0 ? N(o.tons) : (+pc.base_tons || 30);
       const q = PR.quote(pc, { km, tons });
-      const step = +pc.round_to || 50;
+      const step = +pc.round_to || 500;   // بند 543: التقريب الافتراضي لأقرب ٥٠٠
       const price = Math.round((q.price * cal + sur) / step) * step;
       let hist = 0; try { const h = D.db.prepare('SELECT COUNT(*) c FROM price_log WHERE from_place=? AND to_place=?').get(String(o.from_place || ''), String(o.to_place || '')); hist = h ? +h.c : 0; } catch (e) { console.error('compute price history: ' + (e && e.message)); }
       return { km: km, tons: tons, engine: q.price, factor: cal, surcharge: sur, price: price, history: hist, provisional: !!(pc.sinai_surcharge && pc.sinai_surcharge.provisional && sur) };
