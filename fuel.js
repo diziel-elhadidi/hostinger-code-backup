@@ -145,7 +145,7 @@ function home(c, party, kind, perms) {
 function addFill(ctx, u, party, kind, c, b) {
   ensureTables();
   const t = mine(c, party, kind, b.truck); if (!t) throw ctx.nf('هذه الشاحنة ليست تابعة لك');
-  if (require('./track').tooMany('fuelfill|' + u.id, 40)) throw ctx.bad('محاولات كتير. استنى دقيقة وجرب تاني.');
+  if (require('./track').tooMany('fuelfill|' + u.id, 40)) throw ctx.bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
   const date = String(b.date || K.todayISO()).slice(0, 10);
   const liters = num(b.liters); const price = num(b.price);
   const W = wallet(); const pr = Number.isFinite(price) && price > 0 ? price : (Number(W.price) || PRICE_DEFAULT);

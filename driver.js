@@ -199,7 +199,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     }
     if (p[1] === 'profile-docs' && method === 'GET') return send(res, 200, { docs: drvDocs(d.code).map(r => Object.assign(r, { state: expState(r.expiry, alertDays()) })), kinds: DOC_KINDS, optional_kinds: OPT_DOCS, items: optItems(d.code) }), true;
     if (p[1] === 'profile-docs' && method === 'POST') {   // رفع/استبدال مستند لسجل السائق (مسار منفصل عن مستندات الرحلات) (نفس جدول مرفقات السائق، والقديم يبقى سجلًا)
-      if (TR.tooMany('drvdocs|' + u.id, 12)) throw bad('محاولات كتير. استنى دقيقة وجرّب تاني.');
+      if (TR.tooMany('drvdocs|' + u.id, 12)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
       const b = await readBody(req, 12e6);
       const kind = DOC_KINDS.includes(b.kind) ? b.kind : null; if (!kind) { const e = bad('اختار نوع المستند من القائمة. المسموح: ' + DOC_KINDS.join(' / ')); e.code = 'KIND_NOT_ALLOWED'; e.en = 'Choose a document type from the list. Allowed: Driving licence / ID or commercial register / Insurance / Photo / Drug test certificate / Criminal record / Entry permit / Visa.'; throw e; }
       const expiry = okDate(b.expiry); if (expiry === null) throw bad('تاريخ الانتهاء يجب أن يكون بالشكل ٢٠٢٧-٠٣-٣١');

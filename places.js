@@ -187,7 +187,7 @@ async function route(ctx) {
 
   const body = method === 'POST' ? await readBody(req, 12e6) : {};
   if (method === 'POST' && p[1] === 'parse-link') {
-    if (!canWrite(u)) throw forbid('إضافة الأماكن للتشغيل والإدارة'); if (require('./track').tooMany('plink|' + u.id, 12)) throw bad('محاولات كتير. استنى دقيقة وجرّب تاني.');
+    if (!canWrite(u)) throw forbid('إضافة الأماكن للتشغيل والإدارة'); if (require('./track').tooMany('plink|' + u.id, 12)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
     const r = await parseLink(String(body.url || '').slice(0, 800)); if (!r) throw bad('هذا اللينك غير مقروء، الصق لينك المكان من خرائط جوجل');
     if (r.nocoords) return send(res, 200, { ok: true, nocoords: true, name: r.name || '', addr: r.addr || '' }), true;
     return send(res, 200, { ok: true, lat: +r.lat.toFixed(6), lng: +r.lng.toFixed(6), name: r.name || '', addr: r.addr || '', approx: !!r.approx }), true;
