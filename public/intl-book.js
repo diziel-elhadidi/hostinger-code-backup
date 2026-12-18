@@ -1,5 +1,5 @@
 // حاسبة وحجز النقل الدولي في صفحات /international: الأسعار من شيت الإدارة (/api/intl-prices). الحجز من الفورم بس (من غير واتساب).
-// الزائر يختار الدولة (إن لم يكن في صفحة دولة) ثم مدينة التحميل ثم التسليم ثم نوع التريلا، يرى السعر، ويحجز بدون تسجيل.
+// الزائر يختار الدولة (إن لم يكن في صفحة دولة) ثم مدينة التحميل ثم التسليم ثم نوع الشاحنة، يرى السعر، ويحجز بدون تسجيل.
 (function () {
   'use strict';
 /* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
@@ -19,16 +19,16 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     const all = (d.rows || []).map((r, i) => Object.assign({ i }, r)).filter(r => !lock || r.country === lock);
     if (!all.length) { root.replaceChildren(el('p', { class: 'sx-note' }, 'أسعار هذا الخط غير متاحة أونلاين بعد، وسننزلها قريبًا.')); return; }
     const sel = (id, label) => { const s = el('select', { id }); return [s, el('label', { for: id }, el('span', {}, label), s)]; };
-    const [country, lc] = sel('ib-country', 'الدولة'), [from, lf] = sel('ib-from', 'التحميل من (مصر)'), [to, lt] = sel('ib-to', 'التسليم في'), [truck, lk] = sel('ib-truck', 'نوع التريلا');
+    const [country, lc] = sel('ib-country', 'الدولة'), [from, lf] = sel('ib-from', 'التحميل من (مصر)'), [to, lt] = sel('ib-to', 'التسليم في'), [truck, lk] = sel('ib-truck', 'نوع الشاحنة');
     const out = el('div', { class: 'ib-out', 'aria-live': 'polite' });
     const fill = (s, vals, ph) => { const keep = s.value; s.replaceChildren(el('option', { value: '' }, ph), ...vals.map(v => el('option', { value: v }, v))); if (vals.includes(keep)) s.value = keep; else if (vals.length === 1) s.value = vals[0]; s.disabled = !vals.length; };
     const pick = () => all.filter(r => (!country.value || r.country === country.value));
     const refresh = () => {
       const a = pick(); fill(from, uniq(a.map(r => r.from)), 'اختار المدينة');
       const b = a.filter(r => r.from === from.value); fill(to, uniq(b.map(r => r.to)), from.value ? 'اختار المدينة' : 'اختار التحميل الأول');
-      const c = b.filter(r => r.to === to.value); const trucks = uniq(c.map(r => r.truck)); fill(truck, trucks, to.value ? (trucks.length ? 'اختار نوع التريلا' : 'أي نوع') : 'اختار التسليم الأول');
+      const c = b.filter(r => r.to === to.value); const trucks = uniq(c.map(r => r.truck)); fill(truck, trucks, to.value ? (trucks.length ? 'اختار نوع الشاحنة' : 'أي نوع') : 'اختار التسليم الأول');
       const row = c.find(r => (r.truck || '') === (truck.value || '')) || (!trucks.length ? c[0] : null);
-      out.replaceChildren(row ? priceCard(row) : el('p', { class: 'sx-note' }, 'اختار مدينة التحميل والتسليم ونوع التريلا والسعر هيظهر هنا.'));
+      out.replaceChildren(row ? priceCard(row) : el('p', { class: 'sx-note' }, 'اختار مدينة التحميل والتسليم ونوع الشاحنة والسعر هيظهر هنا.'));
     };
     const priceCard = (r) => {
       const form = el('form', { class: 'ib-form', hidden: true, novalidate: true });

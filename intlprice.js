@@ -75,7 +75,7 @@ function xlsx(rows, sheetName = 'أسعار النقل الدولي') {   // row
     ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B2240"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
     ['xl/worksheets/sheet1.xml', sheet]]);
 }
-const HEAD = ['من', 'الدولة', 'إلى', 'نوع التريلا', 'السعر', 'العملة', 'ملاحظات'];
+const HEAD = ['من', 'الدولة', 'إلى', 'نوع الشاحنة', 'السعر', 'العملة', 'ملاحظات'];
 const SAMPLE = [['القاهرة', 'السعودية', 'جدة', 'تريلا ستارة', 3200, 'دولار', 'شامل العبّارة'], ['الإسكندرية', 'ليبيا', 'بنغازي', 'تريلا فرش', 2400, 'دولار', ''], ['أسوان', 'السودان', 'الخرطوم', 'تريلا جوانب', 2800, 'دولار', '']];
 // ---- CSV / لصق من Excel (فاصلة أو ; أو Tab) ----
 function csvRows(text) {
