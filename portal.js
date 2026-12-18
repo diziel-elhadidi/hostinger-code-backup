@@ -1971,7 +1971,7 @@ async function route(ctx) {
           const ids = lkDriverUsers(r.driver); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'تم قبول طلب الربط', body: `${party.name} وافق على ربطك بالشاحنة ${plate}.`, url: '/driver/', tag: 'drvlink-ok-' + r.id }));
           return send(res, 200, { ok: true, status: 'active', withdrawn: others.length }), true;
         }
-        const reason = String(b.reason || '').trim().slice(0, 200); if (!reason) throw bad('اكتب سبب الرفض — السائق بيشوفه في تاريخه');
+        const reason = String(b.reason || '').trim().slice(0, 200); if (!reason) throw bad('اكتب سبب الرفض — يراه السائق في تاريخه');
         D.db.prepare("UPDATE driver_links SET status='ended', decided_by=?, decided_at=?, ended_by=?, ended_at=?, end_reason=? WHERE id=?").run(u.username, now, u.username, now, reason, r.id);
         D.audit(u.username, 'driver_link_reject', 'drivers', r.driver, { id: r.id, truck: r.truck, reason });
         const ids = lkDriverUsers(r.driver); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب الربط اترفض', body: `${party.name}: ${reason}`, url: '/driver/', tag: 'drvlink-no-' + r.id }));

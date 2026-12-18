@@ -28,10 +28,10 @@ function check(row, patch) {
 
 // المراجعة نفسها: قرار مستقل، بسبب مكتوب عند الرفض، ومفيش مراجعة لعقد سجّله نفس الشخص.
 function review(row, u, state, note) {
-  if (!row) throw err('العقد مش موجود', 'NOT_FOUND');
+  if (!row) throw err('العقد غير موجود', 'NOT_FOUND');
   const st = String(state || '');
   if (![STATES.OK, STATES.NO].includes(st)) throw err('المراجعة تكون «' + STATES.OK + '» أو «' + STATES.NO + '»', 'BAD_STATE');
-  if (String(row.created_by || '') && String(row.created_by) === String((u && u.username) || '')) throw err('اللي سجّل العقد ما يراجعوش بنفسه — لازم شخص تاني (فصل الصلاحيات).', 'SELF_REVIEW');
+  if (String(row.created_by || '') && String(row.created_by) === String((u && u.username) || '')) throw err('من سجّل العقد لا يراجعه بنفسه — يجب شخص آخر (فصل الصلاحيات).', 'SELF_REVIEW');
   if (st === STATES.NO && String(note || '').trim().length < 5) throw err('اكتب سبب الرفض (٥ حروف على الأقل)', 'REASON');
   if (isReviewed(row) && String(row.signed_at || '')) throw err('العقد اتراجع واتوقّع — مينفعش تراجعه من جديد.', 'ALREADY_SIGNED');
   return { review_state: st, review_by: (u && (u.username || u.name)) || null, review_at: require('./dzday').today(), review_note: st === STATES.NO ? String(note || '').trim().slice(0, 300) : null };

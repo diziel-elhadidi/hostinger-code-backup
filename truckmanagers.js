@@ -87,7 +87,7 @@ async function route(ctx) {
     let mine = false;
     try { mine = new Set(require('./links').managedTrucksOf(u.party)).has(truck); } catch (e) { mine = false; }
     if (!mine && !isManager(truck, u.party)) throw forbid('هذه المركبة ليست على حسابك');
-    if (method !== 'GET') throw forbid('الوكيل مايضيفش مدراء — الإضافة من المالك بس');
+    if (method !== 'GET') throw forbid('الوكيل لا يضيف مدراء — الإضافة من المالك فقط');
     return send(res, 200, { ok: true, truck, managers: managersOf(truck), can_manage: isManager(truck, u.party) }), true;
   }
   const x = require('./portal').context(u);

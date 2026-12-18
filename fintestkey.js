@@ -32,7 +32,7 @@ function status() {
 }
 
 function activate(user, bad) {
-  if (!ON()) { const e = new Error('المفتاح ده لبيئة التيست بس'); e.code = 'FTK_TEST_ONLY'; throw bad ? bad(e.message) : e; }
+  if (!ON()) { const e = new Error('هذا المفتاح لبيئة الاختبار فقط'); e.code = 'FTK_TEST_ONLY'; throw bad ? bad(e.message) : e; }
   const now = new Date(), exp = new Date(now.getTime() + HOUR_MS);
   D.db.prepare('INSERT INTO fin_test_key(id,active,granted_by,granted_at,expires_at) VALUES(1,1,?,?,?) ON CONFLICT(id) DO UPDATE SET active=1, granted_by=excluded.granted_by, granted_at=excluded.granted_at, expires_at=excluded.expires_at')
     .run(user.username, now.toISOString(), exp.toISOString());
@@ -55,7 +55,7 @@ function requireActive(forbid) {
 
 async function route({ res, method, p, u, send, forbid }) {
   if (p[0] !== 'fin-test-key') return false;
-  if (!ON()) throw forbid('المفتاح ده لبيئة التيست بس');
+  if (!ON()) throw forbid('هذا المفتاح لبيئة الاختبار فقط');
   if (method === 'GET') return send(res, 200, status()), true;
   if (method === 'POST' && p[1] === 'activate') { if (u.role !== 'admin') throw forbid('تفعيل مفتاح التقارير المالية لمدير النظام فقط'); return send(res, 200, activate(u)), true; }
   if (method === 'POST' && p[1] === 'deactivate') { if (u.role !== 'admin') throw forbid('إيقاف مفتاح التقارير المالية لمدير النظام فقط'); return send(res, 200, deactivate(u)), true; }

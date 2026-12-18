@@ -232,7 +232,7 @@ function confirm(u, id, b, bad, nf, forbid) {
     if (v.needed && !gate.isConfirmed('client_transfers', r.id)) {
       gate.request({ entity: 'client_transfers', entityId: r.id, amount: r.amount, cur: r.cur, reason: v.reason, requester: u.username, isTest: null, party: r.party, operation: r.operation });
       D.audit(u.username, 'client_transfer_hold', 'client_transfers', String(r.id), { amount: r.amount, reason: v.reason });
-      return { ok: false, status: r.status, need_confirm: true, reason: v.reason, msg: 'التحويل ده محتاج تأكيد المالك قبل ما يتحول لقيد. اتسجل طلب التأكيد.' };
+      return { ok: false, status: r.status, need_confirm: true, reason: v.reason, msg: 'هذا التحويل يحتاج تأكيد المالك قبل أن يتحول إلى قيد. سُجّل طلب التأكيد.' };
     } }
   const now = D.now();
   const today = String(now).slice(0, 10);
@@ -371,7 +371,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     const b2 = await readBody(req); const id2 = Number(p[2]); if (!id2) throw bad('حدد التحويل');
     const gate = require('./ownerconfirm')({ db: D.db, audit: (uu, a, e, id, x) => D.audit(uu, a, e, id, x), roles: MR.APPROVE, settings: () => D.getSettings() || {}, now: () => D.now() });
     const res2 = gate.confirm({ entity: 'client_transfers', entityId: id2, user: u.username, role: u.role, note: b2 && b2.note });
-    if (!res2 || !res2.ok) throw forbid((res2 && res2.msg) || 'التأكيد مش مسموح');
+    if (!res2 || !res2.ok) throw forbid((res2 && res2.msg) || 'التأكيد غير مسموح');
     D.audit(u.username, 'client_transfer_confirmed', 'client_transfers', String(id2), { note: (b2 && b2.note) || null });
     return send(res, 200, { ok: true, confirmed: true }), true;
   }
