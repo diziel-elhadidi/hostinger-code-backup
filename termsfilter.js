@@ -15,7 +15,9 @@ function isBrokerCapPoint(body) {
 }
 
 // يشيل النقطة دي من النص ويعيد ترقيم الباقي (الأرقام علامات قائمة، مفيش إحالة ليها في مكان تاني)
-function stripBrokerCap(text) {
+function stripBrokerCap(text, heading) {
+  // 2026-12-18 (بند ٥٦٦، قرار main): عنوان «المسؤولية عن البضاعة» بيتطبع مرة واحدة — أول سطر في الإعداد بيتشال لو هو نفس العنوان.
+  const dropHeading = heading === undefined ? 'المسؤولية عن البضاعة' : heading;
   const src = String(text == null ? '' : text);
   if (!src.trim()) return { text: src, dropped: 0 };
   const lines = src.split('\n');
@@ -36,6 +38,7 @@ function stripBrokerCap(text) {
     else out.push({ head: false, body: line });
   }
   flush();
+  if (dropHeading) { const k = out.findIndex((x) => String(x.body).trim()); if (k >= 0 && String(out[k].body).trim() === dropHeading && !out[k].head) out.splice(k, 1); }
   let n = 0;
   const res = out.map((seg) => {
     if (!seg.head) return seg.body;

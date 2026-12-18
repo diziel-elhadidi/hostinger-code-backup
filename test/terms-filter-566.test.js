@@ -26,7 +26,8 @@ ok('7-day notice kept', /٧ أيام/.test(r.text));
 ok('same condition/qty/weight kept', /بنفس الحالة والعدد أو الوزن/.test(r.text));
 ok('insurer-not-a-party kept', /ليست طرفًا فيها/.test(r.text));
 ok('fraud/gross-negligence kept', /الغش أو الخطأ الجسيم/.test(r.text));
-ok('heading kept', /^المسؤولية عن البضاعة/.test(r.text.trim()));
+ok('duplicate heading dropped (prints once, as the row label)', !/^المسؤولية عن البضاعة/.test(r.text.trim()) && !/المسؤولية عن البضاعة/.test(r.text));
+ok('heading kept when asked to keep it', /^المسؤولية عن البضاعة/.test(F.stripBrokerCap(WT, '').text.trim()));
 const nums = (r.text.match(/^[٠-٩]+\./gm) || []);
 ok('renumbered 1..5 with no gap', nums.join(',') === '١.,٢.,٣.,٤.,٥.', nums.join(','));
 // كل نقطة باقية لازم تكون مطابقة بالحرف للأصل
