@@ -9,6 +9,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const TREE = process.env.DZ_TREE || '/home/u203575446/domains/test.diziel.app/nodejs';
+if (!require('node:fs').existsSync(TREE)) { console.log('SKIP: no host tree at ' + TREE); process.exit(0); }   // 2026-12-18 (أمر main): الـCI مالوش الشجرة دي
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
 const E = require(path.join(TREE, 'envguard.js'));
 

@@ -106,7 +106,7 @@ function blocked(kind, code) {
   if (c.driver) { const n = ops('driver', c.driver); if (n) out.push({ why: 'رحلة جارية كسواق', n }); }
   if (c.party) {
     const n1 = q(`SELECT COUNT(*) n FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE (f.client=? OR o.supplier_snap=? OR o.owner1_snap=? OR o.owner2_snap=?) AND o.status IN ('${ACTIVE_OPS.join("','")}')`, c.party, c.party, c.party, c.party);
-    if (n1) out.push({ why: 'رحلة جارية على الطرف', n: n1, kind: 'trip', msg: tripMsg(n1) });
+    if (n1) out.push({ why: 'رحلة جارية على الطرف', n: n1, kind: 'trip', msg: 'على الطرف ' + n1 + ' رحلة جارية — يجب إغلاقها قبل حذف الحساب.' });
     // 2026-12-17 (main): custody ليس لها عمود party — الربط بالعملية. قبل ذلك كان الاستعلام يرمي و«صفر» كان يخفي العهدة.
     const n2 = q(`SELECT COUNT(*) n FROM custody cu JOIN operations o ON o.code=cu.operation
       WHERE (o.supplier_snap=? OR o.owner1_snap=? OR o.owner2_snap=? OR o.offer IN (SELECT code FROM offers WHERE client=?))
