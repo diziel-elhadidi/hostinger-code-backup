@@ -1,3 +1,6 @@
+
+/* بند «النهاردة» (١٨ ديسمبر ٢٠٢٦): يوم القاهرة في الواجهة بدل UTC */
+if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function (when) { var d = when ? new Date(when) : new Date(); try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); } catch (e) { return new Date(d.getTime() + 2 * 3600e3).toISOString().slice(0, 10); } };
 /* «القرارات والمعلومات» و«الأقسام» — شاشات داخل الداشبورد (دارك / RTL) */
 (function () {
   'use strict';
@@ -35,7 +38,7 @@
     });
   }
   function toast(t) { if (typeof window.toast === 'function') return window.toast(t); var d = h('div', { class: 'dz-toast', text: t }); document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2600); }
-  function today() { return new Date().toISOString().slice(0, 10); }
+  function today() { return dzToday(); }
 
   function styleOnce() {
     if (document.getElementById('dz-dec-style')) return;
@@ -137,7 +140,7 @@
       h('button', { class: 'dz-btn', onclick: function () { addDecModal(); } }, '+ قرار جديد')
     );
     var tb = h('tbody');
-    if (!rows.length) tb.appendChild(h('tr', {}, h('td', { colspan: 11 }, h('div', { class: 'dz-empty', text: 'مفيش قرارات مطابقة للفلتر' }))));
+    if (!rows.length) tb.appendChild(h('tr', {}, h('td', { colspan: 11 }, h('div', { class: 'dz-empty', text: 'لا قرارات مطابقة للفلتر' }))));
     rows.forEach(function (r) {
       tb.appendChild(h('tr', { class: 'row' + (r.flag ? ' red' : ''), onclick: function () { openDec(r.code); } },
         h('td', {}, h('span', { class: 'dz-code', text: r.code })),
@@ -179,8 +182,8 @@
         h('td', { style: 'white-space:nowrap', text: r.screen }),
         h('td', { style: 'max-width:260px', text: r.access }),
         h('td', { style: 'white-space:nowrap' }, r.rows >= 0 ? String(r.rows) : '—'),
-        h('td', {}, r.verified ? h('span', { class: 'dz-b proof', text: 'مطابق' }) : h('span', { class: 'dz-b red', text: 'مش مطابق' }),
-          !r.verified ? h('span', { class: 'dz-why', text: '● ' + (r.rows < 0 ? 'الجدول مش موجود في الداتابيز' : 'حقل مش موجود: ' + r.missing.join('، ')) }) : null),
+        h('td', {}, r.verified ? h('span', { class: 'dz-b proof', text: 'مطابق' }) : h('span', { class: 'dz-b red', text: 'غير مطابق' }),
+          !r.verified ? h('span', { class: 'dz-why', text: '● ' + (r.rows < 0 ? 'الجدول غير موجود في قاعدة البيانات' : 'حقل غير موجود: ' + r.missing.join('، ')) }) : null),
         h('td', { class: 'dz-mut', style: 'max-width:260px;font-size:12px', text: r.note || '' })
       ));
     });
@@ -191,13 +194,13 @@
   // ---------------- الفحص ----------------
   function checkPanel(box) {
     var total = (S.checks || []).reduce(function (a, c) { return a + Math.max(0, c.count); }, 0);
-    box.appendChild(h('div', { class: 'dz-card' }, h('h3', {}, 'طبقة الفحص'), h('div', { class: 'dz-mut' }, 'كل قاعدة بتتقرأ من الداتابيز الحقيقية. الصفوف دي مش أخطاء برمجية — دي حاجات محتاجة تتوثّق أو تتربط.'), h('div', { style: 'margin-top:6px' }, h('b', { style: 'color:var(--bad)', text: total }), ' صف أحمر إجمالي')));
+    box.appendChild(h('div', { class: 'dz-card' }, h('h3', {}, 'طبقة الفحص'), h('div', { class: 'dz-mut' }, 'كل قاعدة تُقرأ من قاعدة البيانات الحقيقية. وهذه الصفوف ليست أخطاء برمجية — بل أمور تحتاج توثيقًا أو ربطًا.'), h('div', { style: 'margin-top:6px' }, h('b', { style: 'color:var(--bad)', text: total }), ' صف أحمر إجمالي')));
     (S.checks || []).forEach(function (c) {
       var card = h('div', { class: 'dz-card' + (c.count ? ' red' : '') },
         h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('h3', { style: 'margin:0;flex:1', text: c.name }), h('span', { class: 'dz-b ' + (c.count ? 'red' : 'done'), text: c.count < 0 ? 'خطأ في التنفيذ' : c.count + ' صف' })),
         h('div', { class: 'dz-mut', style: 'margin:4px 0 8px' }, 'الشرط: ' + c.cond + ' — الجدول: ' + c.tbl + ' — الحقل: ' + c.field + ' — السبب المعروض: «' + c.reason + '»'),
         c.error ? h('div', { class: 'dz-why', text: c.error }) : null,
-        c.samples && c.samples.length ? h('div', { class: 'dz-list' }, c.samples.map(function (s) { return h('div', { class: 'it' }, h('span', { class: 'dz-code', text: s.ref }), ' — ' + s.label); })) : h('div', { class: 'dz-mut', text: 'مفيش صفوف' })
+        c.samples && c.samples.length ? h('div', { class: 'dz-list' }, c.samples.map(function (s) { return h('div', { class: 'it' }, h('span', { class: 'dz-code', text: s.ref }), ' — ' + s.label); })) : h('div', { class: 'dz-mut', text: 'لا صفوف' })
       );
       box.appendChild(card);
     });
@@ -222,7 +225,7 @@
 
     // التوثيق
     box.appendChild(h('h3', { style: 'margin:12px 0 4px' }, 'التوثيق (' + d.proofs.length + ')'));
-    if (!d.proofs.length) box.appendChild(h('div', { class: 'dz-b red', text: 'ناقص — مفيش دليل مربوط بالقرار' }));
+    if (!d.proofs.length) box.appendChild(h('div', { class: 'dz-b red', text: 'ناقص — لا دليل مربوط بالقرار' }));
     var pl = h('div', { class: 'dz-list' });
     d.proofs.forEach(function (p) {
       var inner;
@@ -260,7 +263,7 @@
 
     // المهام
     box.appendChild(h('h3', { style: 'margin:12px 0 4px' }, 'المهام المرتبطة (' + d.tasks.length + ')'));
-    if (!d.tasks.length) box.appendChild(h('div', { class: 'dz-mut', text: 'مفيش مهام — لو القرار محتاج تنفيذ حوّله لمهمة.' }));
+    if (!d.tasks.length) box.appendChild(h('div', { class: 'dz-mut', text: 'لا مهام — وإن كان القرار يحتاج تنفيذًا فحوّله إلى مهمة.' }));
     var tl = h('div', { class: 'dz-list' });
     d.tasks.forEach(function (t) {
       tl.appendChild(h('div', { class: 'it' },
@@ -286,7 +289,7 @@
 
   function addDecModal() {
     var ov = h('div', { class: 'dz-ov', onclick: function (e) { if (e.target === ov) ov.remove(); } });
-    var on = h('input', { type: 'date', value: today() }), ttl = h('textarea', { placeholder: 'نص القرار' }), imp = h('textarea', { placeholder: 'الأثر: إيه اللي اتغير في النظام أو الخطة' });
+    var on = h('input', { type: 'date', value: today() }), ttl = h('textarea', { placeholder: 'نص القرار' }), imp = h('textarea', { placeholder: 'الأثر: ما الذي تغيّر في النظام أو الخطة' });
     var dec = h('select', {}, ['محمد', 'وكيل', 'فريق'].map(function (x) { return h('option', { value: x }, x); }));
     var st = h('select', {}, ['مفتوح', 'شغال عليه', 'اتنفذ', 'ملغي'].map(function (x) { return h('option', { value: x }, x); }));
     var src = h('input', { placeholder: 'المصدر (رقم رسالة تيليجرام / تقرير وكيل)' }), area = h('input', { placeholder: 'المجال (اختياري)' });
@@ -327,9 +330,9 @@
       h('div', { class: 'k' }, h('b', { text: (S.rows || []).length }), h('small', {}, 'قرار مسجل')),
       h('div', { class: 'k' }, h('b', { text: (S.rows || []).filter(function (r) { return r.status === 'اتنفذ'; }).length }), h('small', {}, 'اتنفذ')),
       h('div', { class: 'k' }, h('b', { text: (S.rows || []).filter(function (r) { return r.status === 'شغال عليه'; }).length }), h('small', {}, 'شغال عليه')),
-      h('div', { class: 'k red' }, h('b', { text: red }), h('small', {}, 'كام حاجة حمرا (كل القواعد)')),
+      h('div', { class: 'k red' }, h('b', { text: red }), h('small', {}, 'كم أمرًا أحمر (كل القواعد)')),
       h('div', { class: 'k' + (redDec ? ' red' : '') }, h('b', { text: redDec }), h('small', {}, 'قرارات عليها علامة حمرا')),
-      h('div', { class: 'k' + (redMap ? ' red' : '') }, h('b', { text: redMap }), h('small', {}, 'أنواع معلومات مش مطابقة'))
+      h('div', { class: 'k' + (redMap ? ' red' : '') }, h('b', { text: redMap }), h('small', {}, 'أنواع معلومات غير مطابقة'))
     ));
     host.appendChild(h('div', { class: 'dz-tabs' }, tabBtn('dec', 'سجل القرارات', (S.rows || []).length), tabBtn('map', 'خريطة المعلومات', (S.map || []).length), tabBtn('check', 'الفحص', red)));
     var box = h('div'); host.appendChild(box);
@@ -341,7 +344,7 @@
     main.textContent = '';
     var host = h('div', { id: 'dz-dec-host' }, h('div', { class: 'dz-empty', text: 'بيحمّل…' }));
     main.appendChild(host);
-    return reload().catch(function (e) { host.textContent = ''; host.appendChild(h('div', { class: 'dz-card red' }, h('h3', {}, 'مش قادر أحمّل الشاشة'), h('div', { class: 'dz-why', text: e.message }))); });
+    return reload().catch(function (e) { host.textContent = ''; host.appendChild(h('div', { class: 'dz-card red' }, h('h3', {}, 'تعذّر تحميل الشاشة'), h('div', { class: 'dz-why', text: e.message }))); });
   };
 
   // ---------------- الأقسام ----------------
@@ -371,11 +374,11 @@
             h('div', {}, h('div', { class: 'n', text: r.tasks }), h('small', { class: 'dz-mut', text: 'مهمة مفتوحة' }))
           ),
           h('div', {}, h('div', { class: 'dz-mut', style: 'display:flex;justify-content:space-between' }, h('span', {}, 'نسبة إنجاز بنود القسم'), h('span', {}, r.pct + '%')), h('div', { class: 'dz-bar' }, h('i', { style: 'width:' + Math.max(0, Math.min(100, r.pct)) + '%' }))),
-          r.last_dec ? h('div', { class: 'dz-mut', style: 'margin-top:6px' }, 'آخر قرار: ' + r.last_dec) : h('div', { class: 'dz-mut', style: 'margin-top:6px' }, 'مفيش قرارات مسجلة للقسم'),
+          r.last_dec ? h('div', { class: 'dz-mut', style: 'margin-top:6px' }, 'آخر قرار: ' + r.last_dec) : h('div', { class: 'dz-mut', style: 'margin-top:6px' }, 'لا قرارات مسجلة للقسم'),
           h('div', { style: 'display:flex;gap:6px;margin-top:4px' }, h('a', { class: 'dz-btn ghost sm', href: '#/devdocs' }, 'خطط القسم'), h('a', { class: 'dz-btn ghost sm', href: '#/employees' }, 'الموظفين'))
         ));
       });
       host.appendChild(grid);
-    }).catch(function (e) { host.textContent = ''; host.appendChild(h('div', { class: 'dz-card red' }, h('h3', {}, 'مش قادر أحمّل الأقسام'), h('div', { class: 'dz-why', text: e.message }))); });
+    }).catch(function (e) { host.textContent = ''; host.appendChild(h('div', { class: 'dz-card red' }, h('h3', {}, 'تعذّر تحميل الأقسام'), h('div', { class: 'dz-why', text: e.message }))); });
   };
 })();

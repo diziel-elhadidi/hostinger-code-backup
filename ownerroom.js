@@ -119,7 +119,7 @@ async function route(ctx) {
   if (!A.ok) {
     /* محاولة وصول مرفوضة: تتسجل بالكامل قبل الرفض — إثبات إن حد جرّب يدخل */
     log(u, 'room_denied', p.slice(1).join('/'), 'محاولة وصول من حساب من غير تصريح (الدور: ' + String(u.role || '') + ')');
-    throw forbid('المساحة دي للمالك بس. مفيش تصريح لحسابك.');
+    throw forbid('هذه المساحة للمالك فقط. ولا تصريح لحسابك.');
   }
 
   /* ------------------------------ غرفتي ------------------------------ */
@@ -156,12 +156,12 @@ async function route(ctx) {
       const name = cleanName(b.name);
       if (!name) throw bad('اسم الملف مطلوب');
       const ext = path.extname(name).toLowerCase();
-      if (BANNED.has(ext)) throw bad('نوع الملف ده ممنوع في المساحة الخاصة');
+      if (BANNED.has(ext)) throw bad('هذا النوع من الملفات ممنوع في المساحة الخاصة');
       const buf = Buffer.from(String(b.data || '').replace(/^data:[^,]*,/, ''), 'base64');
       if (!buf.length) throw bad('الملف فاضي');
       if (buf.length > MAX_FILE) throw bad('الحد الأقصى للملف ١٢ ميجا');
       const folder = parseInt(b.folder, 10) || 0;
-      if (folder) { const f = D.db.prepare('SELECT id FROM room_folders WHERE id=?').get(folder); if (!f) throw bad('المجلد مش موجود'); }
+      if (folder) { const f = D.db.prepare('SELECT id FROM room_folders WHERE id=?').get(folder); if (!f) throw bad('المجلد غير موجود'); }
       const stored = crypto.randomBytes(16).toString('hex') + ext;
       fs.mkdirSync(ROOM_DIR, { recursive: true });
       fs.writeFileSync(path.join(ROOM_DIR, stored), buf, { mode: 0o600 });
@@ -173,9 +173,9 @@ async function route(ctx) {
 
     if (method === 'GET' && p[1] === 'file' && p[2]) {
       const r = D.db.prepare('SELECT * FROM room_files WHERE id=?').get(parseInt(p[2], 10));
-      if (!r) throw nf('الملف مش موجود');
+      if (!r) throw nf('الملف غير موجود');
       const full = path.join(ROOM_DIR, path.basename(r.stored));
-      if (!fs.existsSync(full)) throw nf('الملف مش موجود على السيرفر');
+      if (!fs.existsSync(full)) throw nf('الملف غير موجود على السيرفر');
       log(u, 'room_download', r.name, url.searchParams.get('dl') === '1' ? 'تحميل' : 'عرض');
       const ext = path.extname(r.name).toLowerCase();
       const inline = INLINE.has(ext) && url.searchParams.get('dl') !== '1';
@@ -191,13 +191,13 @@ async function route(ctx) {
 
     if ((method === 'PUT' || method === 'PATCH') && p[1] === 'file' && p[2]) {
       const r = D.db.prepare('SELECT * FROM room_files WHERE id=?').get(parseInt(p[2], 10));
-      if (!r) throw nf('الملف مش موجود');
+      if (!r) throw nf('الملف غير موجود');
       const b = (await readBody(req)) || {};
       const sets = []; const args = [];
       if (b.name !== undefined) { const n = cleanName(b.name); if (!n) throw bad('اسم الملف مطلوب'); sets.push('name=?'); args.push(n); }
       if (b.tags !== undefined) { sets.push('tags=?'); args.push(cleanTags(b.tags)); }
       if (b.note !== undefined) { sets.push('note=?'); args.push(clean(b.note, 500)); }
-      if (b.folder !== undefined) { const f = parseInt(b.folder, 10) || 0; if (f) { if (!D.db.prepare('SELECT id FROM room_folders WHERE id=?').get(f)) throw bad('المجلد مش موجود'); } sets.push('folder=?'); args.push(f); }
+      if (b.folder !== undefined) { const f = parseInt(b.folder, 10) || 0; if (f) { if (!D.db.prepare('SELECT id FROM room_folders WHERE id=?').get(f)) throw bad('المجلد غير موجود'); } sets.push('folder=?'); args.push(f); }
       if (!sets.length) return send(res, 200, { ok: true }), true;
       D.db.prepare('UPDATE room_files SET ' + sets.join(',') + ' WHERE id=?').run(...args, r.id);
       log(u, 'room_edit', r.name, 'تعديل بيانات الملف');
@@ -206,7 +206,7 @@ async function route(ctx) {
 
     if (method === 'DELETE' && p[1] === 'file' && p[2]) {
       const r = D.db.prepare('SELECT * FROM room_files WHERE id=?').get(parseInt(p[2], 10));
-      if (!r) throw nf('الملف مش موجود');
+      if (!r) throw nf('الملف غير موجود');
       try { require('./actionlog').purgeFileSafe(path.join(ROOM_DIR, path.basename(r.stored)), 'حذف مرفق غرفة المالك', { by: 'system', role: 'system' }); } catch (e) { }
       D.db.prepare('DELETE FROM room_files WHERE id=?').run(r.id);
       log(u, 'room_delete_file', r.name, 'حذف ملف');
@@ -225,7 +225,7 @@ async function route(ctx) {
 
     if ((method === 'PUT' || method === 'PATCH') && p[1] === 'folders' && p[2]) {
       const f = D.db.prepare('SELECT * FROM room_folders WHERE id=?').get(parseInt(p[2], 10));
-      if (!f) throw nf('المجلد مش موجود');
+      if (!f) throw nf('المجلد غير موجود');
       const b = (await readBody(req)) || {};
       const name = b.name !== undefined ? clean(b.name, 80) : f.name;
       if (!name) throw bad('اسم المجلد مطلوب');
@@ -236,7 +236,7 @@ async function route(ctx) {
 
     if (method === 'DELETE' && p[1] === 'folders' && p[2]) {
       const f = D.db.prepare('SELECT * FROM room_folders WHERE id=?').get(parseInt(p[2], 10));
-      if (!f) throw nf('المجلد مش موجود');
+      if (!f) throw nf('المجلد غير موجود');
       const n = D.db.prepare('SELECT count(*) n FROM room_files WHERE folder=?').get(f.id).n;
       if (n) throw bad('المجلد فيه ' + n + ' ملف. انقلهم أو امسحهم الأول');
       D.db.prepare('DELETE FROM room_folders WHERE id=?').run(f.id);
@@ -256,7 +256,7 @@ async function route(ctx) {
 
     if ((method === 'PUT' || method === 'PATCH') && p[1] === 'notes' && p[2]) {
       const n = D.db.prepare('SELECT * FROM room_notes WHERE id=?').get(parseInt(p[2], 10));
-      if (!n) throw nf('الملاحظة مش موجودة');
+      if (!n) throw nf('الملاحظة غير موجودة');
       const b = (await readBody(req)) || {};
       const title = b.title !== undefined ? clean(b.title, 200) : n.title;
       const body = b.body !== undefined ? clean(b.body, 20000) : n.body;
@@ -269,7 +269,7 @@ async function route(ctx) {
 
     if (method === 'DELETE' && p[1] === 'notes' && p[2]) {
       const n = D.db.prepare('SELECT * FROM room_notes WHERE id=?').get(parseInt(p[2], 10));
-      if (!n) throw nf('الملاحظة مش موجودة');
+      if (!n) throw nf('الملاحظة غير موجودة');
       D.db.prepare('DELETE FROM room_notes WHERE id=?').run(n.id);
       log(u, 'room_note_delete', n.title || 'ملاحظة', 'حذف ملاحظة');
       return send(res, 200, { ok: true }), true;
@@ -281,8 +281,8 @@ async function route(ctx) {
       const target = uname({ username: b.username });
       if (!target) throw bad('اسم المستخدم مطلوب');
       const row = D.db.prepare('SELECT id,username,name,role,active FROM users WHERE lower(username)=?').get(target);
-      if (!row) throw nf('مفيش مستخدم بالاسم ده');
-      if (!row.active) throw bad('الحساب ده متوقف');
+      if (!row) throw nf('لا مستخدم بهذا الاسم');
+      if (!row.active) throw bad('هذا الحساب متوقف');
       D.db.prepare('INSERT INTO room_grants(username,user_id,granted_by,at) VALUES(?,?,?,?) ON CONFLICT(username) DO UPDATE SET user_id=excluded.user_id, granted_by=excluded.granted_by, at=excluded.at')
         .run(String(row.username).toLowerCase(), row.id, u.username, D.now());
       log(u, 'room_grant', row.username, 'منح دخول لغرفتي');
@@ -297,7 +297,7 @@ async function route(ctx) {
       return send(res, 200, { ok: true }), true;
     }
 
-    throw nf('المسار مش موجود');
+    throw nf('المسار غير موجود');
   }
 
   /* --------------------------- مهام الفريق --------------------------- */
@@ -344,7 +344,7 @@ async function route(ctx) {
     if (method === 'POST' && p[1] && p[2] === 'comment') {
       const code = String(p[1]).slice(0, 40);
       const t = D.db.prepare('SELECT code,title,assignee FROM tasks WHERE code=?').get(code);
-      if (!t) throw nf('المهمة مش موجودة');
+      if (!t) throw nf('المهمة غير موجودة');
       const b = (await readBody(req)) || {};
       const body = clean(b.body, 2000);
       if (!body) throw bad('نص التعليق مطلوب');
@@ -358,7 +358,7 @@ async function route(ctx) {
     if (method === 'POST' && p[1] && p[2] === 'ask') {
       const code = String(p[1]).slice(0, 40);
       const t = D.db.prepare('SELECT code,title,assignee FROM tasks WHERE code=?').get(code);
-      if (!t) throw nf('المهمة مش موجودة');
+      if (!t) throw nf('المهمة غير موجودة');
       const b = (await readBody(req)) || {};
       const note = clean(b.note, 500) || 'المالك طلب تحديث على المهمة';
       D.db.prepare('INSERT INTO activities(ref_e,ref_code,kind,note,created_at,created_by_id,created_by) VALUES(?,?,?,?,?,?,?)').run('tasks', code, 'طلب تحديث', note, D.now(), u.id, u.username);
@@ -368,7 +368,7 @@ async function route(ctx) {
       return send(res, 200, { ok: true }), true;
     }
 
-    throw nf('المسار مش موجود');
+    throw nf('المسار غير موجود');
   }
 
   /* ------------------------------ الوكيل ------------------------------ */
@@ -419,9 +419,9 @@ async function route(ctx) {
 
     if (method === 'GET' && p[1] === 'file' && p[2]) {
       const r = D.db.prepare('SELECT * FROM instinct_files WHERE id=?').get(parseInt(p[2], 10));
-      if (!r) throw nf('الملف مش موجود');
+      if (!r) throw nf('الملف غير موجود');
       const full = path.join(ROOM_DIR, path.basename(r.stored));
-      if (!fs.existsSync(full)) throw nf('الملف مش موجود على السيرفر');
+      if (!fs.existsSync(full)) throw nf('الملف غير موجود على السيرفر');
       log(u, 'instinct_download', r.name, 'تحميل ملف من صفحة الوكيل');
       res.writeHead(200, {
         'Content-Type': r.mime || 'application/octet-stream', 'Content-Length': fs.statSync(full).size,
@@ -432,7 +432,7 @@ async function route(ctx) {
       return true;
     }
 
-    throw nf('المسار مش موجود');
+    throw nf('المسار غير موجود');
   }
 
   return false;

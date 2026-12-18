@@ -10,13 +10,13 @@
  */
 const D = require('./db');
 
-// 2026-12-14 (مراجعة المصدر الرسمي): ثلاث بارامترات منفصلة، كل واحد بمصدره وتاريخ قراءته — مش أرقام مكتوبة في الكود
+// 2026-12-14 (مراجعة المصدر الرسمي): ثلاث بارامترات منفصلة، كل واحد بمصدره وتاريخ قراءته — ليست أرقامًا مكتوبة في الكود
 const SOURCE_URL = 'https://garb.gov.eg/PermissibleLoads.aspx';
 const SOURCE_READ_AT = '2026-12-14';
 const AXLE_UNITS = { 7: 1, 13: 1, 20: 2, 30: 3, 36: 4 };
 const physicalAxles = (axles) => (axles || []).reduce((a, x) => a + (AXLE_UNITS[Number(x)] || 1), 0);
 const PARAMS = {
-  // قرار محمد 2026-12-15: 30% سماح بغرامة فوق الحد القانوني (مش سقف منع)، والغرامة من أول طن زيادة
+  // قرار محمد 2026-12-15: 30% سماح بغرامة فوق الحد القانوني (لا سقف منع)، والغرامة من أول طن زيادة
   allow_pct: { value: 30, source: 'قرار محمد 2026-12-15', read_at: SOURCE_READ_AT, note: 'سماح فوق الحد القانوني — بغرامة' },
   grace_pct: { value: 5, source: 'قرار محمد 2026-12-15', read_at: SOURCE_READ_AT, note: 'سماح مجاني حتى ٥٪ فوق الحد — دون غرامة' },
   fine_egp_per_ton: { value: 35, source: 'قانون المرور — رسم تجاوز', read_at: SOURCE_READ_AT, note: 'شامل الضريبة — رقم واحد لكل الطرق والمحافظات' },
@@ -25,12 +25,12 @@ const PARAMS = {
   susp_bogie_tons: { value: 6, source: SOURCE_URL, read_at: SOURCE_READ_AT, note: 'معلَّق جوز: زيادة مسموحة ٦ أطنان' },
 };
 
-// أساس الغرامة إعداد في النظام (مش رقم مدفون): over_legal = من أول طن فوق الحد · over_grace = من أول طن فوق السماح المجاني
+// أساس الغرامة إعداد في النظام (ليس رقمًا مدفونًا): over_legal = من أول طن فوق الحد · over_grace = من أول طن فوق السماح المجاني
 const FINE_BASE_KEY = 'fine_base_mode';
 const FINE_BASE_MODES = ['over_legal', 'over_grace'];
-// 2026-12-15 (قرار محمد): الأساس over_legal — كل طن فوق الحد. over_grace اتلغى ومش بيتقرا خلاص.
+// 2026-12-15 (قرار محمد): الأساس over_legal — كل طن فوق الحد. over_grace أُلغي ولا يُقرأ بعد الآن.
 // 2026-12-15 (قرار محمد النهائي): الأساس over_legal — الغرامة على كل طن فوق الحد، وإعفاء كامل لو الزيادة ≤ ٥٪.
-// الإعداد القديم fine_base_mode اتلغى ومش بيتقرا — مفيش إعدادين متعارضين في النظام.
+// الإعداد القديم fine_base_mode أُلغي ولا يُقرأ — لا إعدادين متعارضين في النظام.
 function fineBaseMode() { return 'over_legal'; }
 const FINE_BASE = 'over_legal';   // الافتراضي — القراءة الفعلية من الإعداد في كل حساب
 const LADDER = [
@@ -86,7 +86,7 @@ function all() {
   return _cache;
 }
 function labels() { return all().map(r => r.code + ' · ' + r.printed_tons + ' طن'); }
-// 2026-12-15: قايمة الاختيار في فورم الشاحنة بتتولد من نفس الجدول (مصدر واحد، مفيش قايمة موازية)
+// 2026-12-15: قائمة الاختيار في فورم الشاحنة تُولَّد من نفس الجدول (مصدر واحد، لا قائمة موازية)
 function optionNames() { try { ensure(); return all().map(r => r.code + ' — ' + r.title + ' (' + r.printed_tons + ' طن)'); } catch (e) { return []; } }
 function resolve(v) {
   if (v == null || v === '') return null;
@@ -99,8 +99,8 @@ function ofTruck(truckCode) {
 }
 function seqText(cfg) { return cfg && cfg.axles ? cfg.axles.join(' + ') : ''; }
 // محرّك واحد للسلّم والغرامة (2026-12-15، قرار محمد): الأساس over_legal — الغرامة على كل طن فوق الحد،
-// وإعفاء كامل لو الزيادة ≤ ٥٪. الإعفاء مش شريحة بتتخصم: لو عدّى ٥٪ بيدفع على كل الزيادة.
-// السقف ٣٠٪ (قرار ٤٤٠/٢٠١٩ المنشور) — فوقه منع، مش غرامة.
+// وإعفاء كامل لو الزيادة ≤ ٥٪. الإعفاء ليس شريحة تُخصم: لو تجاوز ٥٪ يدفع على كل الزيادة.
+// السقف ٣٠٪ (قرار ٤٤٠/٢٠١٩ المنشور) — وفوقه منع، لا غرامة.
 function assess(weightKg, limitKg) {
   const r2 = (n) => Math.round(Number(n || 0) * 100) / 100;
   const w = Number(weightKg), lim = Number(limitKg);
@@ -114,7 +114,7 @@ function assess(weightKg, limitKg) {
   if (over_pct > allowPct) band = 'block'; else if (over_pct > gracePct) band = 'fine'; else if (over_kg > 0) band = 'grace';
   const over_tons = r2(Math.max(0, over_kg) / 1000);
   const grace_tons = r2((grace_limit_kg - lim) / 1000);
-  // الأساس over_legal (قرار محمد): الغرامة على كل الزيادة من أول طن فوق الحد — الإعفاء حالة كاملة مش شريحة بتتخصم.
+  // الأساس over_legal (قرار محمد): الغرامة على كل الزيادة من أول طن فوق الحد — والإعفاء حالة كاملة لا شريحة تُخصم.
   const mode = 'over_legal';
   const fine_tons = band === 'fine' ? over_tons : 0;
   const fee_egp = band === 'fine' ? Math.round(fine_tons * feePerTon * 100) / 100 : 0;
@@ -151,7 +151,7 @@ function gateOp(full, u, bad) {
   if (!full || !full.truck) return null;
   const cfg = ofTruck(full.truck); if (!cfg) return null;
   const _tk = (() => { try { return D.getRow('trucks', String(full.truck)); } catch (e) { return null; } })();
-  // الحد الإجمالي من الرخصة (كجم ← طن). payload_tons حمولة مش حد إجمالي — مينفعش تتحط مكان الحد.
+  // الحد الإجمالي من الرخصة (كجم ← طن). payload_tons حمولة لا حد إجمالي — لا يمكن وضعها مكان الحد.
   const _pl = _tk && Number(_tk.gross_kg) > 0 ? Number(_tk.gross_kg) / 1000 : null;
   const _tare = _tk && Number(_tk.empty_kg) > 0 ? Number(_tk.empty_kg) / 1000 : null;
   const w = full.tons != null && full.tons !== '' ? full.tons : full.load_weight;
@@ -206,7 +206,7 @@ function payloadFor(row) {
 }
 
 // عدّاد تغطية بيانات الأسطول (2026-12-15، طلب محمد): كام عربية من كام بياناتها كاملة للتحقق من الحد.
-// بيتحسب من القاعدة في كل نداء — بيتحدّث لوحده مع أي تعديل على كارت العربية.
+// يُحسب من القاعدة في كل نداء — يتحدّث وحده مع أي تعديل على كارت المركبة.
 function coverage() {
   try {
     const q = (s) => D.db.prepare(s).get().c;

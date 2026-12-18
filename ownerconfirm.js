@@ -61,7 +61,11 @@ function createPayGate(deps) {
   }
 
   // القرار قبل الحركة. بيرجّع {needed, reason} ومش بيكتب حاجة.
-  function evaluate({ amount, requester, account }) {
+  // 2026-12-18: «كل مصروف محتاج اعتماد المالك» (قرار محمد) بيسري على كيانات الإنفاق بس.
+  // التحويلات والمخالصات بتفضل على السقف (قرار ١٧ ديسمبر: فوق ٥٠ ألف أو حساب بنكي جديد).
+  // من غير entity (نداء قديم) = السلوك الأوسع (اعتماد مالك) — الأأمن.
+  const SPEND_ENTITIES = { expenses: 1, custody: 1, shortages: 1, rent_bills: 1 };
+  function evaluate({ amount, requester, account, entity }) {
     const s = settings() || {};
     const thr = MC.thresholdOf(s);
     let isNew = false, why = null;
@@ -73,6 +77,10 @@ function createPayGate(deps) {
       isNew = a.isNew; why = a.reason;
     }
     const r = MC.needsSecondConfirm({ amount, threshold: thr, isNewAccount: isNew, unknownRequester: !String(requester == null ? '' : requester).trim() });
+    // بند 452 (قرار محمد 2026-12-18): اعتماد المالك لكل مصروف — السقف صفر، مفيش مبلغ بيمشي
+    // من غير تأكيد المالك، مش بس اللي فوق السقف. الكيانات المالية التانية (تحويل/مخالصة) على السقف.
+    const isSpend = entity == null ? true : !!SPEND_ENTITIES[String(entity)];
+    if (isSpend) return { needed: true, reason: 'owner_required', account_reason: why, threshold: 0, requester: requester || null, legacy: { needed: r.needed, reason: r.reason } };
     return { needed: r.needed, reason: r.reason, account_reason: why, threshold: thr, requester: requester || null };
   }
 

@@ -3,6 +3,7 @@
 // القاعدة: كل بيئة ليها مجلد بيانات واحد معروف، وكل قاعدة بيانات مختومة باسم بيئتها في settings.env_name.
 // الحارس بيقارن تلات حاجات: مكان الكود، مكان البيانات، وختم القاعدة. أي اختلاف = منع التشغيل.
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const ROOTS = {
@@ -14,10 +15,26 @@ const ROOTS = {
 // تدريب استرجاع: بيئة اسمها drill، مقفولة على مجلد واحد جوه مجلد التيست + ملف .drill
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
 const DRILL_DIR_RE = /\/restore-drill(-[a-z0-9_-]+)?$/;
-function isDrillDir(r) { return DRILL_DIR_RE.test(r) && r.startsWith(DRILL_ROOT + '/') && fs.existsSync(path.join(r, '.drill')); }
+// مجلدات برود الحقيقية: المسار الميت القديم + مسار اللوحة الحقيقي + ops. القايمة كلها محمية،
+// مش واحد بدل التاني (البيانات الفعلية كانت في dashboard ومفتوحة لعملية دريل).
+const PROD_ROOTS = [
+  '/home/u203575446/ops-data',
+  '/home/u203575446/domains/dashboard.diziel.app/ops-data',
+  '/home/u203575446/domains/ops.diziel.app/ops-data',
+];
+// توسيع ضيّق (main 2026-12-18): مسار تحت os.tmpdir() باسم يبدأ بـdz-test- وملف .drill — وبس.
+function isDrillDir(r) {
+  try {
+    if (!fs.existsSync(path.join(r, '.drill'))) return false;
+    if (r.startsWith(DRILL_ROOT + '/') && DRILL_DIR_RE.test(r)) return true;
+    const tmp = realDir(os.tmpdir());
+    if (r.startsWith(tmp + '/') && path.basename(r).startsWith('dz-test-')) return true;
+    return false;
+  } catch (e) { return false; }
+}
 
-// الختم المخزّن في القواعد القديمة اسمه ops مش prod — بنوحّد الاسمين
-// قيم settings بتتخزن JSON-encoded، يعني "test" بالعلامات — بنفكها قبل المقارنة
+// الختم المخزّن في القواعد القديمة اسمه ops لا prod — نوحّد الاسمين
+// قيم settings تُخزَّن JSON-encoded، أي «test» بالعلامات — نفكها قبل المقارنة
 function plainVal(v) {
   let s = String(v == null ? '' : v).trim();
   if (!s) return '';
@@ -53,16 +70,19 @@ function drillActive() {
 // أي كتابة على برود من عملية تدريب = رفض. القراءة مسموحة (التدريب بيسترجع من نسخة برود).
 function assertNotProdWrite(p) {
   if (!drillActive()) return true;
-  const r = realDir(p), pr = realDir(ROOTS.prod);
-  if (r === pr || r.startsWith(pr + '/')) {
-    const err = new Error('ENV GUARD: عملية drill ممنوع تكتب على برود: ' + r);
-    err.envGuard = { drill: true, blockedPath: r };
-    throw err;
+  const r = realDir(p);
+  for (const root of PROD_ROOTS) {
+    const pr = realDir(root);
+    if (r === pr || r.startsWith(pr + '/')) {
+      const err = new Error('ENV GUARD: عملية drill ممنوع تكتب على برود: ' + r);
+      err.envGuard = { drill: true, blockedPath: r, root: root };
+      throw err;
+    }
   }
   return true;
 }
 
-// البيئة اللي الكود نفسه شغال جواها (مش من env — من مكان الملف، عشان مستحيل يتنسي)
+// البيئة التي يعمل الكود نفسه داخلها (لا من env — من مكان الملف، حتى يستحيل نسيانه)
 function envOfCode(dir) {
   const d = realDir(dir || __dirname);
   if (/\/domains\/ops\.diziel\.app\//.test(d + '/')) return 'prod';
@@ -92,7 +112,7 @@ function check(opts) {
   const out = { codeEnv: envOfCode(codeDir), dataEnv: envOfPath(dataDir), dataDir, dbFile, appEnv: String(process.env.APP_ENV || '').trim().toLowerCase(), drill: false, ok: false, problems: [] };
   const drill = out.dataEnv === 'drill'; out.drill = drill;
 
-  if (!out.codeEnv) out.problems.push('مكان الكود مش معروف كبيئة (مش جوه domains/ops.diziel.app ولا test.diziel.app)');
+  if (!out.codeEnv) out.problems.push('مكان الكود غير معروف كبيئة (ليس داخل domains/ops.diziel.app ولا test.diziel.app)');
   if (!out.dataEnv) out.problems.push('مجلد البيانات لا يتبع بيئة معروفة: ' + dataDir);
   if (out.codeEnv && out.dataEnv && out.codeEnv !== out.dataEnv && !drill) out.problems.push('الكود ' + out.codeEnv + ' والبيانات ' + out.dataEnv + ' — هذا بالضبط الخلط الذي نمنعه');
   if (out.appEnv && out.codeEnv && out.appEnv !== out.codeEnv && !drill) out.problems.push('APP_ENV=' + out.appEnv + ' بس الكود شغال في ' + out.codeEnv);
@@ -138,9 +158,9 @@ function copyCheck(src, dst) {
   const dstStamp = norm(stampOf(dst).stamp || '');
   const from = srcStamp || srcEnv, to = dstStamp || dstEnv;
   const res = { from, to, allowed: false, why: '' };
-  if (from === 'test' && to === 'prod') { res.why = 'ممنوع: نسخ من التيست لبرود. لو محتاج بيانات تجربة في برود، تتولد هناك مش تتنسخ.'; return res; }
-  if (to === 'prod' && from !== 'prod') { res.why = 'ممنوع: المصدر مش برود (' + (from || 'مجهول') + ') والهدف برود.'; return res; }
-  if (!from || !to) { res.why = 'مش قادر أحدد بيئة المصدر أو الهدف — لازم الختم settings.env_name يكون موجود في الاتنين.'; return res; }
+  if (from === 'test' && to === 'prod') { res.why = 'ممنوع: نسخ من التيست إلى برود. وإن احتجت بيانات تجربة في برود، تُولَّد هناك ولا تُنسخ.'; return res; }
+  if (to === 'prod' && from !== 'prod') { res.why = 'ممنوع: المصدر ليس برود (' + (from || 'مجهول') + ') والهدف برود.'; return res; }
+  if (!from || !to) { res.why = 'تعذّر تحديد بيئة المصدر أو الهدف — يجب أن يكون الختم settings.env_name موجودًا في الاثنين.'; return res; }
   res.allowed = true; res.why = 'مسموح: ' + from + ' ← ' + to;
   return res;
 }

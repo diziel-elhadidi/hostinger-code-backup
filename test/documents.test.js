@@ -12,12 +12,16 @@ const PORT = 3800 + Math.floor(Math.random() * 900);
 // على استضافة الـSSH ده الاتصال على 127.0.0.1 بيترفض رغم إن السيرفر شغال، فبنجرب العناوين المحلية الأخرى لو الأول فشل
 let BASE = `http://127.0.0.1:${PORT}`;
 const HOSTS = ['127.0.0.1'].concat(Object.values(os.networkInterfaces()).flat().filter((i) => i.family === 'IPv4' && !i.address.startsWith('127.')).map((i) => i.address).slice(0, 3));
-// حارس البيئة (envguard) بيرفض أي بيانات خارج بيئة معروفة، وdb.js بيرفض /tmp. فالاختبار بيشتغل كتدريب (drill):
+// حارس البيئة (envguard) يرفض أي بيانات خارج بيئة معروفة، وdb.js يرفض /tmp. فالاختبار يعمل كتدريب (drill):
 // لازم يتشغل من نسخة من الكود جوه domains/test.diziel.app/ والبيانات المؤقتة بتتعمل في restore-drill-<اسم> + ملف .drill.
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
 const DATA = path.join(DRILL_ROOT, 'restore-drill-doctest-' + Math.random().toString(36).slice(2, 8));
-if (!ROOT.startsWith(DRILL_ROOT + '/')) { console.log('SKIP: شغّل الاختبار من نسخة الكود جوه ' + DRILL_ROOT + ' (مش من ' + ROOT + ')'); process.exit(2); }
+if (!ROOT.startsWith(DRILL_ROOT + '/')) { console.log('SKIP: شغّل الاختبار من نسخة الكود جوه ' + DRILL_ROOT + ' (ليس من ' + ROOT + ')'); process.exit(2); }
 fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(path.join(DATA, '.drill'), '');
+// التنضيف في كل الحالات: نجاح، فشل، process.exit، أو قطع — مش على مسار النجاح بس.
+const cleanup = () => { try { fs.rmSync(DATA, { recursive: true, force: true }); } catch {} };
+process.on('exit', cleanup);
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) { try { process.on(sig, () => { cleanup(); process.exit(1); }); } catch {} }
 const PW = 'testpass123';
 
 let pass = 0, fail = 0;
@@ -77,15 +81,38 @@ async function upload(j, name, buf, extra = {}) {
     if (up) break;
   }
   if (!up) die('السيرفر ما قامش');
+  // سياسة الدخول (بند 339): حساب الموظف لازم إيميل متحقق. في التدريب بنعلّم الأدمن مربوط بإيميل اختبار
+  // محلي. قاعدة التدريب بتتبني من سكيمة أقدم، فبنضيف العمود لو ناقص بدل ما نتخطى الاختبار.
+  { const { DatabaseSync } = require('node:sqlite');
+    const tdb = new DatabaseSync(path.join(DATA, 'app.db')); tdb.exec('PRAGMA busy_timeout=8000');
+    const cols = tdb.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+    if (!cols.includes('email_verified')) tdb.exec('ALTER TABLE users ADD COLUMN email_verified INTEGER DEFAULT 0');
+    if (!cols.includes('email')) tdb.exec('ALTER TABLE users ADD COLUMN email TEXT');
+    const r = tdb.prepare("UPDATE users SET email=?, email_verified=1 WHERE username='admin'").run('docstest.admin@gmail.com');
+    const chk = tdb.prepare("SELECT email, email_verified FROM users WHERE username='admin'").get();
+    tdb.close();
+    if (!chk || !chk.email) die('seed admin email failed: changes=' + r.changes + ' row=' + JSON.stringify(chk || null));
+  }
 
   try {
     console.log('1) دخول مدير النظام');
     const A = jar();
     let r = await call(A, 'POST', '/api/login', { json: { username: 'admin', password: PW } });
+    // السيرفر بيزرع صف الأدمن عند أول طلب، فممكن يمسح تعليم الإيميل اللي حطناه قبل الدخول.
+    // بنعيد الزرع والدخول بدل ما نتخطى الاختبار (سياسة بند 339: الموظف لازم إيميل متحقق).
+    for (let t = 0; t < 5 && r.status !== 200; t++) {
+      if (!(r.data && (r.data.need_staff_email || /إيميل جوجل/.test(String(r.data.error || ''))))) break;
+      { const { DatabaseSync } = require('node:sqlite');
+        const tdb = new DatabaseSync(path.join(DATA, 'app.db')); tdb.exec('PRAGMA busy_timeout=8000');
+        tdb.prepare("UPDATE users SET email=?, email_verified=1 WHERE username='admin'").run('docstest.admin@gmail.com');
+        tdb.close(); }
+      await new Promise((res) => setTimeout(res, 200));
+      r = await call(A, 'POST', '/api/login', { json: { username: 'admin', password: PW } });
+    }
     ok(r.status === 200 && (r.data.ok || r.data.user || true), 'login admin', r.data);
-    // بوابة مرجع المهمة (task_ref_guard) بتقفل أي تعديل من غير مهمة. الاختبار بيختبر المستندات مش البوابة، فبنقفلها في قاعدة التدريب المؤقتة بس
+    // بوابة مرجع المهمة (task_ref_guard) تقفل أي تعديل دون مهمة. الاختبار يختبر المستندات لا البوابة، فنقفلها في قاعدة التدريب المؤقتة فقط
     { const { DatabaseSync } = require('node:sqlite'); const tdb = new DatabaseSync(path.join(DATA, 'app.db')); tdb.exec('PRAGMA busy_timeout=8000'); tdb.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('task_ref_guard','\"off\"')").run();
-      // مستند النقلة بيظهر بس لو النقلة نفسها موجودة وغير تجريبية ولا مؤرشفة (عزل مستندات النقلة)، فبنزرع نقلة WB-1042
+      // مستند النقلة يظهر فقط لو النقلة نفسها موجودة وغير تجريبية وغير مؤرشفة (عزل مستندات النقلة)، فنزرع نقلة WB-1042
       tdb.prepare("INSERT OR IGNORE INTO operations(code,is_test,is_archived) VALUES('WB-1042',0,0)").run(); tdb.close(); }
 
     console.log('2) الأقسام الافتراضية');
@@ -156,7 +183,7 @@ async function upload(j, name, buf, extra = {}) {
     console.log('8) تحميل الملف + Range');
     let res = await fetch(BASE + `/api/documents/${imageId}/file`, { headers: { cookie: A.header() } });
     ok(res.status === 200 && (res.headers.get('content-type') || '').includes('image/jpeg'), 'معاينة صورة inline');
-    ok((res.headers.get('content-disposition') || '').startsWith('inline'), 'صورة inline مش attachment');
+    ok((res.headers.get('content-disposition') || '').startsWith('inline'), 'صورة inline لا attachment');
     res = await fetch(BASE + `/api/documents/${officialId}/file?dl=1`, { headers: { cookie: A.header() } });
     ok(res.status === 200 && (res.headers.get('content-disposition') || '').startsWith('attachment'), 'تنزيل PDF كـ attachment');
     res = await fetch(BASE + `/api/documents/${imageId}/file`, { headers: { cookie: A.header(), range: 'bytes=0-9' } });
@@ -165,10 +192,13 @@ async function upload(j, name, buf, extra = {}) {
     ok(res.status === 401, 'بدون جلسة = 401');
 
     console.log('9) الصلاحيات: مستخدم سيلز');
-    r = await call(A, 'POST', '/api/users', { json: { username: 'sales1', name: 'سيلز تجريبي', role: 'sales', password: 'salespass1', email: 'sales1@example.com', phone: '01012345678', account_password: PW } });
+    r = await call(A, 'POST', '/api/users', { json: { username: 'sales1', name: 'سيلز تجريبي', role: 'sales', password: 'SalesTestPass2026x', email: 'sales1@example.com', phone: '01012345678', account_password: PW } });
     ok(r.status === 200, 'إنشاء مستخدم سيلز', r.data);
+    // نفس سياسة بند 339: الموظف لازم إيميل متحقق. الحساب اللي أنشأناه للتو مش متحقق، فبنعلّمه في بيانات التدريب.
+    { const { DatabaseSync } = require('node:sqlite'); const tdb = new DatabaseSync(path.join(DATA, 'app.db')); tdb.exec('PRAGMA busy_timeout=8000');
+      tdb.prepare('UPDATE users SET email_verified=1 WHERE username=?').run('sales1'); tdb.close(); }
     const S = jar();
-    r = await call(S, 'POST', '/api/login', { json: { username: 'sales1', password: 'salespass1' } });
+    r = await call(S, 'POST', '/api/login', { json: { username: 'sales1', password: 'SalesTestPass2026x' } });
     ok(r.status === 200, 'دخول السيلز', r.data);
     r = await call(S, 'GET', '/api/documents');
     ok(r.status === 200, 'السيلز يشوف المستودع', r.data && r.data.total);
@@ -227,13 +257,13 @@ async function upload(j, name, buf, extra = {}) {
     r = await call(A, 'DELETE', '/api/documents/' + imageId);
     ok(r.status === 200, 'حذف المستند');
     r = await call(A, 'GET', '/api/documents/' + imageId);
-    ok(r.status === 404, 'المحذوف مش موجود');
+    ok(r.status === 404, 'المحذوف غير موجود');
 
     console.log('13) صلاحيات الأقسام من الشاشة');
     r = await call(A, 'POST', '/api/documents/sections', { json: { key: 'pod', roles: ['admin', 'sales'], upload_roles: ['admin', 'sales'] } });
     ok(r.status === 200 && r.data.roles.includes('sales') && r.data.upload_roles.includes('sales'), 'تعديل صلاحية قسم (مشاهدة + رفع)', r.data);
     r = await call(S, 'GET', '/api/documents?section=pod');
-    ok(r.status === 200, 'السيلز لسه شايف إثبات التسليم');
+    ok(r.status === 200, 'السيلز لا يزال يرى إثبات التسليم');
     r = await call(S, 'POST', '/api/documents/sections', { json: { key: 'pod', roles: ['admin'] } });
     ok(r.status === 403, 'غير الأدمن مايعدلش الصلاحيات');
 
@@ -251,10 +281,12 @@ async function upload(j, name, buf, extra = {}) {
     ok(r.status === 403, 'السيلز مايعدّلش في العقود', r.data);
     r = await call(S, 'DELETE', '/api/documents/' + salesInvoice);
     ok(r.status === 403, 'الحذف أدمن بس (السيلز مرفوض)', r.data);
-    r = await call(A, 'POST', '/api/users', { json: { username: 'ops1', name: 'أوبريشن تجريبي', role: 'operations', password: 'opspass1', email: 'ops1@example.com', phone: '01112345678', account_password: PW } });
+    r = await call(A, 'POST', '/api/users', { json: { username: 'ops1', name: 'أوبريشن تجريبي', role: 'operations', password: 'OpsTestPass2026xy', email: 'ops1@example.com', phone: '01112345678', account_password: PW } });
     ok(r.status === 200, 'إنشاء مستخدم أوبريشن', r.data);
     const O = jar();
-    r = await call(O, 'POST', '/api/login', { json: { username: 'ops1', password: 'opspass1' } });
+    { const { DatabaseSync } = require('node:sqlite'); const tdb = new DatabaseSync(path.join(DATA, 'app.db')); tdb.exec('PRAGMA busy_timeout=8000');
+      tdb.prepare('UPDATE users SET email_verified=1 WHERE username=?').run('ops1'); tdb.close(); }
+    r = await call(O, 'POST', '/api/login', { json: { username: 'ops1', password: 'OpsTestPass2026xy' } });
     ok(r.status === 200, 'دخول الأوبريشن', r.data);
     r = await upload(O, 'سجل تجاري فرع.pdf', pdf('commercial register branch'));
     ok(r.status === 200 && r.data.doc.section === 'official', 'الأوبريشن يرفع في الورق الرسمي', r.data && r.data.doc && r.data.doc.section);
@@ -264,14 +296,14 @@ async function upload(j, name, buf, extra = {}) {
     console.log('15) سياسة التخزين: ميديا النقلة + الفلوس + ضغط الصور');
     const fakeJpg = (tag) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(64, 4), Buffer.from(String(tag))]);
     r = await upload(A, 'صورة شخصية.jpg', fakeJpg('a1'));
-    ok(r.status === 422 && r.data.code === 'media_needs_shipment', 'صورة مش متعلقة بنقلة → مرفوضة (تليفون)', r.data);
+    ok(r.status === 422 && r.data.code === 'media_needs_shipment', 'صورة غير متعلقة بنقلة → مرفوضة (تليفون)', r.data);
     r = await upload(A, 'صورة تحويل بنكي.jpg', fakeJpg('a2'));
     ok(r.status === 200 && r.data.doc.section === 'invoices', 'صورة تحويل (فلوس) → تتخزن على السيرفر', r.data && r.data.doc && r.data.doc.section);
     r = await upload(A, 'صورة شحنة 2.jpg', fakeJpg('a3'), { 'x-doc-shipment': 'WB-9999' });
     ok(r.status === 200 && r.data.doc.shipment_ref === 'WB-9999', 'صورة شحنة برقم بوليصة اتخزنت', r.data && r.data.doc && r.data.doc.shipment_ref);
     const bigPng = Buffer.alloc(33); Buffer.from('89504e470d0a1a0a', 'hex').copy(bigPng, 0);
     bigPng.writeUInt32BE(3000, 16); bigPng.writeUInt32BE(2000, 20);
-    // قرار محمد 7/12: الأصل بيتخزن بالبايت زي ما اترفع (مفيش رفض بالمقاس)، والمعاينة المضغوطة نسخة إضافية
+    // قرار محمد 7/12: الأصل يُخزن بالبايت كما رُفع (لا رفض بالمقاس)، والمعاينة المضغوطة نسخة إضافية
     const bigBuf = Buffer.concat([bigPng, Buffer.alloc(200, 1)]);
     r = await upload(A, 'صورة كبيرة.png', bigBuf, { 'x-doc-shipment': 'WB-1' });
     ok(r.status === 200 && Number(r.data.doc.orig_size || r.data.doc.size) === bigBuf.length, 'صورة أكبر من 1600 بكسل بتتخزن أصل بالبايت', r.data && r.data.doc && [r.data.doc.size, r.data.doc.orig_size]);

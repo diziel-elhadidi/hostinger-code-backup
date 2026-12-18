@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // seed-20-trucks.js — ٢٠ عربية على خريطة الطلب المجمّع TEST-MAP-RQ-1. التيست بس.
 //
-// التشغيل من مجلد السيرفر اللي فيه db.js:
+// التشغيل من مجلد السيرفر الذي فيه db.js:
 //   node seed-20-trucks.js --dry
 //   DIZIEL_TEST=1 node seed-20-trucks.js
 //
@@ -10,7 +10,7 @@
 //   ٢. يضمن ٢٠ عملية TEST-MAP-OP-1..20 على نفس الطلب (الموجود بيتساب، والناقص بيتنسخ من عملية موجودة).
 //   ٣. ٢٠ شاحنة بلوحات مختلفة (TEST-TRK-1..20) وكل عملية على شاحنة لوحدها.
 //   ٤. مسار ١٢ نقطة لكل عربية على طريق حقيقي جوه مصر، وآخر نقطة عمرها أقل من دقيقة (live).
-// الأعمدة المستخدمة: operations(truck, driver) و track_points(operation, lat, lng, acc, speed, ts). مفيش plate/driver_name/unverified.
+// الأعمدة المستخدمة: operations(truck, driver) و track_points(operation, lat, lng, acc, speed, ts). لا plate/driver_name/unverified.
 'use strict';
 const D = require('./db');
 const os = require('node:os');
@@ -105,7 +105,7 @@ for (let i = 1; i <= NEED; i++) {
   // نقاط الموقع على الطريق
   const [from, to] = ROUTES[i - 1];
   const f0 = 0.35 + (i % 5) * 0.08;                    // مكان العربية على الطريق
-  const span = 0.14;                                   // طول المسار اللي اتقطعه في آخر ~٧ دقايق
+  const span = 0.14;                                   // طول المسار المقطوع في آخر ~٧ دقائق
   D.db.prepare('DELETE FROM track_points WHERE operation=?').run(code);
   for (let k = 0; k < N; k++) {
     const f = f0 - span + (span * k / (N - 1));

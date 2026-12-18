@@ -1,0 +1,72 @@
+'use strict';
+// schemaboot.js — المخطط القانوني عند الإقلاع (ملف جديد، قسم الأمن والـIT)
+// بيطبّق schema.sql (كله IF NOT EXISTS) + يضيف الأعمدة الناقصة من schema-cols.json.
+// مفيش أي كتابة على البيانات: CREATE TABLE/INDEX/TRIGGER/VIEW و ALTER TABLE ADD COLUMN بس.
+// مفيش DROP، ومفيش DELETE، ومفيش UPDATE.
+//
+// طريقتين للاستخدام:
+//   require('./schemaboot').applyOn(db)   // على اتصال مفتوح بالفعل (التوصيل المفضّل: db.js بعد فتح القاعدة)
+//   require('./schemaboot').apply()       // تفتح القاعدة بنفسها من DATA_DIR (تشغيل يدوي/سكربت)
+const fs = require('node:fs');
+const path = require('node:path');
+
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+if (path.resolve(DATA_DIR) === '/tmp' || path.resolve(DATA_DIR).startsWith('/tmp/')) {
+  throw new Error('DATA_DIR under /tmp refused: ' + DATA_DIR + ' — pass DATA_DIR outside /tmp explicitly');
+}
+
+function q(name) { return '"' + String(name).replace(/"/g, '""') + '"'; }
+
+function applyOn(db, opts = {}) {
+  const schemaPath = opts.schemaPath || path.join(__dirname, 'schema.sql');
+  const colsPath = opts.colsPath || path.join(__dirname, 'schema-cols.json');
+  if (!fs.existsSync(schemaPath)) return { skipped: 'no schema.sql at ' + schemaPath };
+  const schema = fs.readFileSync(schemaPath, 'utf8');
+  const manifest = fs.existsSync(colsPath) ? JSON.parse(fs.readFileSync(colsPath, 'utf8')) : { tables: {} };
+  const out = { createdTables: 0, createdOther: 0, colsAdded: 0, failed: [] };
+  const snap = () => new Set(db.prepare("SELECT type || ':' || name AS k FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").all().map(r => r.k));
+  const before = snap();
+  try { db.exec('PRAGMA busy_timeout=5000;'); } catch (e) {}
+  db.exec('BEGIN');
+  try {
+    db.exec(schema);
+    const after = snap();
+    for (const k of after) if (!before.has(k)) { if (k.startsWith('table:')) out.createdTables++; else out.createdOther++; }
+    for (const [tbl, defs] of Object.entries(manifest.tables || {})) {
+      let have;
+      try { have = new Set(db.prepare('PRAGMA table_info(' + q(tbl) + ')').all().map(r => r.name)); } catch (e) { continue; }
+      if (!have.size) continue;                       // الجدول لسه مش موجود — schema.sql مسؤولة عنه
+      for (const c of defs) {
+        if (have.has(c.name)) continue;
+        const type = c.type || 'TEXT';
+        const def = c.dflt !== null && c.dflt !== undefined ? ' DEFAULT ' + c.dflt : '';
+        try { db.exec('ALTER TABLE ' + q(tbl) + ' ADD COLUMN ' + q(c.name) + ' ' + type + def); out.colsAdded++; }
+        catch (e) { out.failed.push(tbl + '.' + c.name + ': ' + e.message); }
+      }
+    }
+    db.exec('COMMIT');
+  } catch (e) {
+    try { db.exec('ROLLBACK'); } catch (e2) {}
+    out.failed.push('script: ' + (e && e.message));
+  }
+  return out;
+}
+
+function apply(opts = {}) {
+  const { DatabaseSync } = require('node:sqlite');
+  const dir = opts.dataDir || DATA_DIR;
+  const dbfile = opts.dbfile || path.join(dir, 'app.db');
+  if (!fs.existsSync(dbfile)) return { skipped: 'no db at ' + dbfile };
+  const db = new DatabaseSync(dbfile);
+  const out = applyOn(db, opts);
+  db.close();
+  return out;
+}
+
+module.exports = { apply, applyOn, DATA_DIR };
+
+if (require.main === module) {
+  const r = apply();
+  console.log('SCHEMABOOT ' + JSON.stringify(r));
+  if (r.failed && r.failed.length) process.exitCode = 2;
+}

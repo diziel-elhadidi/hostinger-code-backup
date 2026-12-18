@@ -1,8 +1,8 @@
 'use strict';
 // creditscore.js — التقييم الائتماني للعميل (بند ٢٤).
-// القاعدة: أي عميل حده صفر (يعني مفيش آجل). رفع الحد بتقييم: بنود من النظام + أسئلة، وبيعتمده المدير.
+// القاعدة: أي عميل حده صفر (أي لا آجل). رفع الحد بتقييم: بنود من النظام + أسئلة، ويعتمده المدير.
 // الإطار: الخمسة C في الائتمان (السلوك، القدرة، رأس المال/الكيان، الضمان، الظروف)، وحدّا ٣٠ و٩٠ يوم تأخير زي IFRS 9،
-// واستعلام I-Score المصري. الأوزان والمعاملات تحت اختيارنا الداخلي — مفيش معيار رسمي بيحدد أرقام الحد.
+// واستعلام I-Score المصري. الأوزان والمعاملات تحت اختيارنا الداخلي — لا معيار رسمي يحدد أرقام الحد.
 const D = require('./db');
 const K = require('./compute');
 const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
@@ -16,7 +16,7 @@ const QUESTIONS = [
 const GRADES = [{ g: 'أ', min: 80, factor: 1.5 }, { g: 'ب', min: 65, factor: 1 }, { g: 'ج', min: 50, factor: 0.5 }, { g: 'د', min: 0, factor: 0 }];
 const MONTHS = 6;
 
-// البنود اللي النظام عارفها لوحده
+// البنود التي يعرفها النظام وحده
 function facts(code) {
   const c = K.computeAll(); const p = c.R.parties.find((x) => x.code === code);
   if (!p || !String(p.type || '').startsWith('عميل')) return null;
@@ -36,7 +36,7 @@ function score(f, answers) {
   const cls = String(f.p.tax_class || '');
   add('الرقم القومي أو السجل التجاري', f.identity ? 5 : 0, 5, f.identity ? 'متسجل' : 'غير مسجَّل');
   add('رقم التسجيل الضريبي', f.taxNo ? 5 : 0, 5, f.taxNo ? 'متسجل' : 'غير مسجَّل');
-  add('شكل الكيان', cls === 'شركة' ? 5 : cls ? 3 : 0, 5, cls || 'مش محدد');
+  add('شكل الكيان', cls === 'شركة' ? 5 : cls ? 3 : 0, 5, cls || 'غير محدد');
   add('مدة التعامل', f.months >= 24 ? 10 : f.months >= 12 ? 7 : f.months >= 6 ? 4 : 0, 10, f.months + ' شهر');
   add('النقلات المنفذة', f.trips >= 50 ? 15 : f.trips >= 20 ? 11 : f.trips >= 5 ? 7 : f.trips >= 1 ? 3 : 0, 15, f.trips + ' نقلة');
   add('انتظام السداد', f.lateBand === 'none' ? 25 : f.lateBand === '<30' ? 12 : 0, 25, f.lateBand === 'none' ? 'لا توجد متأخرات' : 'متأخرات ' + f.overdue.toLocaleString('en-US') + ' (' + f.lateBand + ' يوم)');
@@ -56,7 +56,7 @@ function score(f, answers) {
   if ((answers || {}).iscore === 'bad') stops.push('استعلام I-Score ضعيف');
   let limit = stops.length || missing.length ? 0 : Math.floor((grade.factor * f.monthly) / 1000) * 1000;
   const notes = [];
-  if (f.lateBand === '30+' && limit > N(f.p.credit_limit)) { limit = N(f.p.credit_limit); notes.push('متأخرات أكتر من ٣٠ يوم: مفيش رفع للحد'); }
+  if (f.lateBand === '30+' && limit > N(f.p.credit_limit)) { limit = N(f.p.credit_limit); notes.push('متأخرات أكثر من ٣٠ يوم: لا رفع للحد'); }
   return { total, grade: grade.g, factor: grade.factor, suggested: limit, items, stops, missing, notes, monthly: f.monthly };
 }
 

@@ -2,7 +2,7 @@
 // تاب «التطبيقات»: كل تطبيق بمراحله والدليل. جدول app_stages هو مصدر الحالة، والدليل بيتقرأ من الملفات نفسها
 const fs = require('node:fs'); const path = require('node:path');
 const PUB = path.join(__dirname, 'public');
-const ART = {   // أين يوجد أثر كل تطبيق فعليًا (مسار البناء + ملف الحزمة) — ده تفصيل تقني مش كيان
+const ART = {   // أين يوجد أثر كل تطبيق فعليًا (مسار البناء + ملف الحزمة) — هذا تفصيل تقني لا كيان
   client: { apk: 'diziel-client.apk', web: 'app/client' },
   staff: { apk: 'diziel-staff.apk', web: 'app/staff' },
   driver: { apk: 'diziel-partner.apk', web: 'app/partner' },
@@ -19,7 +19,7 @@ const APP_SEED = [
 const OWNER_AGENT = 'وكيل التطوير والاختبار';
 const OWNER_HUMAN = 'EM-001';
 const STAGES = [[1, 'المواصفات والبنود'], [2, 'البناء (Flutter ويب + موبايل)'], [3, 'الربط بالباك إند (API)'], [4, 'الاختبار'], [5, 'الحزمة (APK)'], [6, 'الرفع على Google Play']];
-// الحالة الابتدائية: اللي عليه دليل بس، والباقي «مش متتبَّع» لحد ما يتحط له دليل
+// الحالة الابتدائية: ما عليه دليل فقط، والباقي «غير متتبَّع» حتى يوضع له دليل
 const SEED = {
   client: { 1: ['مؤجل', 'بنود تطبيق الهاتف (٢٣ بندًا) في الخطة — البند ٥٤، والتنفيذ مؤجل'], 6: ['شغال', 'على محمد: بند «رفع تطبيقات ديزل على Google Play»'] },
   staff: { 1: ['مؤجل', 'بنود تطبيق الهاتف (٢٣ بندًا) في الخطة — البند ٥٤، والتنفيذ مؤجل'], 6: ['شغال', 'على محمد: بند «رفع تطبيقات ديزل على Google Play»'] },
@@ -61,7 +61,7 @@ module.exports = (D) => {
         let ev = '';
         if (r.stage_no === 2 && web) ev = 'نسخة ويب مبنية — ' + web.at;
         if (r.stage_no === 5 && apk) ev = a.apk + ' — ' + apk.mb + ' ميجا، ' + apk.at;
-        const status = (r.stage_no === 2 && web && r.status === 'غير متتبَّع') ? 'تم' : (r.stage_no === 5 && apk && r.status === 'مش متتبَّع') ? 'تم' : r.status;
+        const status = (r.stage_no === 2 && web && r.status === 'غير متتبَّع') ? 'تم' : (r.stage_no === 5 && apk && r.status === 'غير متتبَّع') ? 'تم' : r.status;
         return { no: r.stage_no, name: r.stage_name, status, note: r.note || '', evidence: ev };
       });
       const done = stages.filter((s) => s.status === 'تم').length;
@@ -87,7 +87,7 @@ module.exports = (D) => {
     }
   }
   function ensureProofCol() { try { D.db.exec('ALTER TABLE dev_plan_proof ADD COLUMN item_ref TEXT'); } catch (e) { } }
-  function addItemProof(b, by, bad) {   // دليل من صف البند نفسه: بيتكتب في نفس جدول dev_plan_proof اللي تاب التطبيقات بيقرا منه
+  function addItemProof(b, by, bad) {   // دليل من صف البند نفسه: يُكتب في نفس جدول dev_plan_proof الذي يقرأ منه تاب التطبيقات
     ensureProofCol();
     const src = String(b.src || ''), ref = String(b.ref || '').trim();
     if (!['plan', 'task', 'defect'].includes(src) || !ref) throw bad('البند غير محدد');
@@ -95,7 +95,7 @@ module.exports = (D) => {
     if (src === 'plan') planId = +ref;
     else if (src === 'task') { const t = D.db.prepare('SELECT plan_item FROM tasks WHERE code=?').get(ref); planId = (t && t.plan_item) ? +t.plan_item : -1; }
     else { const d = D.db.prepare('SELECT plan_id FROM dev_defects WHERE id=?').get(+ref); planId = (d && d.plan_id) ? +d.plan_id : -1; }
-    const defectRef = (src === 'defect') ? ('DF-' + String(ref).replace(/\D/g, '').padStart(3, '0')) : ref;   // البند بيتسجل بنفس شكل المفتاح اللي العرض بيدور بيه (defect:DF-013)
+    const defectRef = (src === 'defect') ? ('DF-' + String(ref).replace(/\D/g, '').padStart(3, '0')) : ref;   // البند يُسجل بنفس شكل المفتاح الذي يدور به العرض (defect:DF-013)
     const itemRef = src + ':' + defectRef, title = String(b.title || '').trim().slice(0, 160), at = new Date().toISOString();
     if (b.kind === 'note') { const tx = String(b.text || b.title || '').trim().slice(0, 600); if (tx.length < 3) throw bad('اكتب الملاحظة (3 حروف على الأقل)'); const i = D.db.prepare('INSERT INTO dev_plan_proof(plan_id,kind,title,item_ref,by,at) VALUES(?,?,?,?,?,?)').run(planId, 'note', tx, itemRef, by, at); return { id: Number(i.lastInsertRowid) }; }
     if (b.kind === 'link') { const url = String(b.url || '').trim().slice(0, 500); if (!/^https?:\/\/[^\s]+$/i.test(url)) throw bad('اكتب رابط صحيح يبدأ بـ http أو https'); const i = D.db.prepare('INSERT INTO dev_plan_proof(plan_id,kind,title,url,item_ref,by,at) VALUES(?,?,?,?,?,?,?)').run(planId, 'link', title || url, url, itemRef, by, at); return { id: Number(i.lastInsertRowid) }; }

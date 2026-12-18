@@ -78,7 +78,7 @@ function refreshAlerts(c, party, kind, withWallet) {
       const perDay = mon.n ? mon.egp / Math.max(1, new Set(fills.filter(f => String(f.date).startsWith(month)).map(f => f.date)).size) : 0;
       if (left < 500 || (perDay > 0 && left < perDay * 3)) add('lowbal:' + t.code + ':' + month, t.code, 'رصيد العربية قليل', 'المتاح على ' + t.code + ' ' + left + ' ج من حد ' + lim + ' ج', left, 500);
     }
-    // ١ب) تجاوز الحد الشهري — بيتسجل مرة لكل شهر برقمه المحدّث
+    // ١ب) تجاوز الحد الشهري — يُسجل مرة لكل شهر برقمه المحدّث
     if (lim != null && lim > 0 && mon.egp > lim) add('overlimit:' + t.code + ':' + month, t.code, 'تجاوز الحد الشهري', 'مصروف ' + t.code + ' ' + mon.egp + ' ج والحد ' + lim + ' ج (زيادة ' + money(mon.egp - lim) + ' ج)', mon.egp, lim);
     // ٢) استهلاك غير طبيعي: لتر/١٠٠كم أعلى من متوسط ٣٠ يوم بـ٢٥٪ (٣ تعبئات على الأقل)
     const f30 = fills.filter(f => f.date >= since30);
@@ -94,7 +94,7 @@ function refreshAlerts(c, party, kind, withWallet) {
     // ٤) تعبئتين في نفس اليوم
     const byDay = new Map(); for (const f of fills) byDay.set(f.date, (byDay.get(f.date) || 0) + 1);
     for (const [d, n] of byDay) if (n > 1) add('twice:' + t.code + ':' + d, t.code, 'تعبئتين في يوم', n + ' تعبئات على ' + t.code + ' في ' + d, n, 1);
-    // ٥) تعبئة والعربية مش على رحلة
+    // ٥) تعبئة والعربية ليست على رحلة
     for (const f of fills.slice(0, 20)) if (!f.operation) add('notrip:' + f.code, t.code, 'تعبئة غير مرتبطة برحلة', 'تعبئة ' + f.date + ' على ' + t.code + ' من غير رحلة', f.total, null);
   }
   // ٦) رصيد المحفظة قليل: أقل من استهلاك ٧ أيام
@@ -112,7 +112,7 @@ function statement(c, party, kind, month) {
   }).sort((a, b) => b.egp - a.egp);
 }
 
-// الحمولة اللي البوابة بتقراها (بتتحسب مع كل home)
+// الحمولة التي تقرأها البوابة (تُحسب مع كل home)
 function home(c, party, kind, perms) {
   ensureTables();
   const withWallet = !!(perms && perms.fuel_wallet);
@@ -145,7 +145,7 @@ function home(c, party, kind, perms) {
 function addFill(ctx, u, party, kind, c, b) {
   ensureTables();
   const t = mine(c, party, kind, b.truck); if (!t) throw ctx.nf('هذه الشاحنة ليست تابعة لك');
-  if (require('./track').tooMany('fuelfill|' + u.id, 40)) throw ctx.bad('محاولات كتير. استنى دقيقة وجرب تاني.');
+  if (require('./track').tooMany('fuelfill|' + u.id, 40)) throw ctx.bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
   const date = String(b.date || K.todayISO()).slice(0, 10);
   const liters = num(b.liters); const price = num(b.price);
   const W = wallet(); const pr = Number.isFinite(price) && price > 0 ? price : (Number(W.price) || PRICE_DEFAULT);
@@ -183,7 +183,7 @@ function addFill(ctx, u, party, kind, c, b) {
   }
   const actor = { role: 'data', username: u.username, name: u.name };
   const det = ('وقود — ' + liters + ' لتر × ' + pr + ' ج' + (station ? ' @ ' + station : '') + (offNet ? ' (بره الشبكة)' : '')).slice(0, 200);
-  // مصروف العربية: لو العربية لسه بتراجع، مصروف الوقود ميتسجلش (قاعدة الاعتماد) والتعبئة تتسجل مع تنبيه واضح بدل ما تتفقد
+  // مصروف العربية: إن كانت العربية ما زالت قيد المراجعة فلا يُسجل مصروف الوقود (قاعدة الاعتماد)، وتُسجل التعبئة مع تنبيه واضح بدل أن تُفقد
   let prep = null; let deferNote = null;
   try { prep = ctx.prepare('expenses', { date, category: 'وقود', amount: total, details: capNote ? (det + ' • ' + capNote) : det, truck: t.code, method: 'محفظة إلكترونية' }, actor, null, { source: 'تطبيق' }); }
   catch (e) { prep = null; deferNote = String((e && e.message) || 'المصروف غير مسجَّل'); }
@@ -216,7 +216,7 @@ function addTopup(ctx, u, party, kind, c, b) {
   const res = D.tx(() => {
     const seq = (D.db.prepare('SELECT COUNT(*) c FROM fuel_topups').get().c || 0) + 1;
     const code = 'FT-' + String(seq).padStart(4, '0');
-    // الشحن من البوابة بيدخل «بانتظار اعتماد الإدارة» — الرصيد بيتحسب بس بعد الاعتماد
+    //     الشحن من البوابة يدخل «بانتظار اعتماد الإدارة» — الرصيد يُحسب فقط بعد الاعتماد
     D.db.prepare('INSERT INTO fuel_topups(code,date,amount,method,transfer_ref,bank_confirmed_by,confirmed_at,note,created_by,created_at,state) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(code, date, money(amount), String(b.method || 'تحويل بنكي'), String(b.ref || '').slice(0, 80), u.username, D.now(), String(b.note || '').slice(0, 200), u.username, D.now(), 'بانتظار الاعتماد');
     D.audit(u.username, 'fuel_topup_request', 'fuel_topups', code, { amount: money(amount), method: b.method || '' });
     return { code, pending: true, balance: money(W.balance) };

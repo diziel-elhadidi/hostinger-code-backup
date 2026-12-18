@@ -29,7 +29,7 @@ function event(opCode, kind, byRole, byUser, docId, note, source) {
   try { D.db.prepare('INSERT INTO shipment_events(op_code,at,kind,by_role,by_user,doc_id,note,source,truck,driver) VALUES(?,?,?,?,?,?,?,?,?,?)').run(String(opCode), iso(), kind, byRole || '', byUser || '', docId || null, String(note || '').slice(0, 300), source || '', tk, dv); } catch (e) { /* السجل ما يوقّعش العملية */ }
 }
 // قراءة السجل: للرحلة، أو للعربية، أو للسواق. العربية والسواق بيتختموا وقت الحدث نفسه،
-// فلو الرحلة اتغيّر سواقها بعدين الحدث القديم يفضل منسوب للي كان وقتها.
+// فإن تغيّر سائق الرحلة بعد ذلك يبقى الحدث القديم منسوبًا لمن كان وقتها.
 function listFor(q) {
   ensure();
   const w = [], v = [];
@@ -41,14 +41,14 @@ function listFor(q) {
   try { return D.db.prepare('SELECT op_code, at, kind, by_role, by_user, note, source, truck, driver FROM shipment_events WHERE ' + w.join(' AND ') + ' ORDER BY id DESC LIMIT ' + lim).all(...v); } catch (e) { return []; }
 }
 
-// ١) قبول/رفض — لازم النقلة تكون مسندة للشريك ده (الفلاتر بتحصل قبل النداء في portal.js)
+//   ١) قبول/رفض — يجب أن تكون النقلة مسندة لهذا الشريك (الفلاتر تحدث قبل النداء في portal.js)
 function accept(op, byRole, byUser, ok, reason) {
   ensure();
   if (!ok && String(reason || '').trim().length < 3) throw Object.assign(new Error('اكتب سبب الرفض'), { status: 400 });
   const st = state(op.code);
   if (st.closed_at) throw Object.assign(new Error('النقلة مقفولة — اترفع لها إثبات تسليم'), { status: 409 });
   if (ok) {
-    if (op.status && op.status !== 'جديدة' && op.status !== 'مقبولة من المورد') throw Object.assign(new Error('النقلة مش في حالة تسمح بالقبول (' + op.status + ')'), { status: 409 });
+    if (op.status && op.status !== 'جديدة' && op.status !== 'مقبولة من المورد') throw Object.assign(new Error('النقلة ليست في حالة تسمح بالقبول (' + op.status + ')'), { status: 409 });
     D.update('operations', op.code, { status: 'جاري التنفيذ' }, byUser);
   } else {
     D.update('operations', op.code, { status: 'مرفوضة من المورد', reason: String(reason).slice(0, 300) }, byUser);
@@ -74,7 +74,7 @@ function pod(op, byRole, byUser, body, storeUpload, audit) {
   return { ok: true, doc: docId, closed_by: byRole, closed_at: now, dispute_deadline: iso(Date.now() + HOURS48) };
 }
 
-// ٣) إقفال الشريك — يقبل بس لو هو اللي رفع الإثبات أو مفيش إثبات من حد تاني
+//   ٣) إقفال الشريك — يقبل فقط إن كان هو من رفع الإثبات أو لا إثبات من أحد آخر
 function close(op, byRole, byUser, docId, note) {
   ensure();
   const st = state(op.code);

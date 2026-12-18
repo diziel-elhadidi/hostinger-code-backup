@@ -4,7 +4,7 @@
 //   POST /api/intl-prices/parse        (الإدارة) { name, data(base64) | text } → الأسطر المقروءة + الأخطاء (معاينة قبل الحفظ)
 //   PUT  /api/intl-prices              (الإدارة) { rows } → يستبدل الشيت كله
 //   POST /api/intl-request             (عام)  { i, name, phone, cargo, tons, date, note } → عميل محتمل جديد بالخط والسعر + إشعار للسيلز
-// الشيت متخزن في الإعدادات (intl_prices) لأنه صغير ومش محتاج جدول.
+// الشيت مخزَّن في الإعدادات (intl_prices) لأنه صغير ولا يحتاج جدولًا.
 const zlib = require('zlib');
 const D = require('./db');
 const COLS = { from: ['من', 'مدينة التحميل', 'التحميل', 'from'], country: ['الدولة', 'البلد', 'country'], to: ['إلى', 'الى', 'مدينة التسليم', 'التسليم', 'to'], truck: ['نوع التريلا', 'نوع الشاحنة', 'التريلا', 'الشاحنة', 'truck', 'trailer'], price: ['السعر', 'price'], currency: ['العملة', 'currency'], note: ['ملاحظات', 'ملاحظة', 'notes', 'note'] };
@@ -16,7 +16,7 @@ const xmlTxt = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&qu
 
 // ---- قراءة Excel (.xlsx) من غير مكتبات: الملف zip جواه XML ----
 function unzip(buf) {
-  const sig = Buffer.from([0x50, 0x4b, 0x05, 0x06]); const e = buf.lastIndexOf(sig); if (e < 0) throw new Error('الملف مش Excel صالح');
+  const sig = Buffer.from([0x50, 0x4b, 0x05, 0x06]); const e = buf.lastIndexOf(sig); if (e < 0) throw new Error('الملف ليس Excel صالحًا');
   const n = buf.readUInt16LE(e + 10); let off = buf.readUInt32LE(e + 16); const out = {};
   for (let i = 0; i < n; i++) {
     const method = buf.readUInt16LE(off + 10), csize = buf.readUInt32LE(off + 20), nl = buf.readUInt16LE(off + 28), xl = buf.readUInt16LE(off + 30), cl = buf.readUInt16LE(off + 32), lho = buf.readUInt32LE(off + 42);
@@ -33,7 +33,7 @@ function xlsxRows(buf) {
   let sheet = null; const wb = f['xl/workbook.xml'] || '', rels = f['xl/_rels/workbook.xml.rels'] || '';
   const first = (wb.match(/<sheet\b[^>]*r:id="([^"]+)"/) || [])[1]; if (first) { const t = (rels.match(new RegExp(`<Relationship[^>]*Id="${first}"[^>]*Target="([^"]+)"`)) || rels.match(new RegExp(`<Relationship[^>]*Target="([^"]+)"[^>]*Id="${first}"`)) || [])[1]; if (t) sheet = f['xl/' + t.replace(/^\/?xl\//, '').replace(/^\//, '')]; }
   if (!sheet) sheet = f[Object.keys(f).filter(k => /worksheets\/sheet\d+\.xml$/.test(k)).sort()[0]];
-  if (!sheet) throw new Error('مفيش شيت جوه الملف');
+  if (!sheet) throw new Error('لا شيت داخل الملف');
   const colIdx = (ref) => { let n = 0; for (const ch of ref.replace(/\d+/g, '')) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
   const rows = [];
   for (const r of sheet.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
@@ -87,7 +87,7 @@ function csvRows(text) {
   if (cell || row.length) { row.push(cell); rows.push(row); }
   return rows;
 }
-// الأسطر الخام → أسطر أسعار (بيتعرف على العناوين بالعربي أو الإنجليزي، ولو مفيش عناوين بياخد الترتيب: من، الدولة، إلى، نوع التريلا، السعر، العملة، ملاحظات)
+// الأسطر الخام → أسطر أسعار (يتعرف على العناوين بالعربي أو الإنجليزي، ولو لا عناوين يأخذ الترتيب: من، الدولة، إلى، نوع التريلا، السعر، العملة، ملاحظات)
 function toPrices(raw) {
   raw = raw.map(r => r.map(clean)).filter(r => r.some(Boolean)); if (!raw.length) return { rows: [], errors: ['الشيت فاضي'] };
   const norm = (s) => clean(s).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه');
@@ -125,7 +125,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, ip }
       res.writeHead(200, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${fname}"; filename*=UTF-8''${encodeURIComponent(p[1] === 'current.xlsx' ? 'أسعار-النقل-الدولي.xlsx' : 'نموذج-أسعار-النقل-الدولي.xlsx')}`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
       res.end(buf); return true; }
     if (method === 'POST' && p[1] === 'parse') { const b = await readBody(req, 8e6); try { return send(res, 200, parse(b)), true; } catch (e) { throw bad(e.message || 'تعذر قراءة الملف'); } }
-    if (method === 'PUT' && !p[1]) { const b = await readBody(req, 4e6); const { rows, errors } = toPrices([ORDER].concat((b.rows || []).map(r => ORDER.map(k => r[k])))); if (!rows.length) throw bad(errors[0] || 'مفيش أسعار صالحة');
+    if (method === 'PUT' && !p[1]) { const b = await readBody(req, 4e6); const { rows, errors } = toPrices([ORDER].concat((b.rows || []).map(r => ORDER.map(k => r[k])))); if (!rows.length) throw bad(errors[0] || 'لا أسعار صالحة');
       D.setSetting('intl_prices', { rows, updated_at: D.now(), updated_by: u.name || u.username }); return send(res, 200, { ok: true, count: rows.length, errors }), true; }
     return false;
   }
@@ -133,7 +133,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, ip }
     if (req.headers['x-requested-with'] !== 'app') throw forbid('طلب غير صالح');
     const b = await readBody(req, 20000); if (b.website) return send(res, 200, { ok: true }), true;   // خانة مخفية: لو اتملت يبقى روبوت
     if (limited(ip)) throw bad('طلبات كتير من نفس الجهاز، جرّب بعد شوية أو كلّمنا على الواتساب');
-    const row = get().rows[+b.i]; if (!row) throw bad('الخط ده مش موجود في الأسعار، اختاره تاني');
+    const row = get().rows[+b.i]; if (!row) throw bad('هذا الخط غير موجود في الأسعار، اختره مرة أخرى');
     const name = clean(b.name).slice(0, 80), phone = clean(b.phone).replace(/[^\d+]/g, '').slice(0, 20);
     if (name.length < 2) throw bad('اكتب الاسم'); if (phone.replace(/\D/g, '').length < 8) throw bad('اكتب رقم موبايل صحيح');
     const extra = [['البضاعة', clean(b.cargo).slice(0, 120)], ['الوزن', b.tons ? clean(b.tons).slice(0, 20) + ' طن' : ''], ['الميعاد', clean(b.date).slice(0, 30)], ['ملاحظات العميل', clean(b.note).slice(0, 400)]].filter(([, v]) => v);

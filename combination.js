@@ -1,6 +1,6 @@
 'use strict';
 // 2026-12-15 (قرار محمد): التشكيلة = قاطرة + مقطورة وحدتين منفصلتين، والسواق يبدّل بينهم.
-// الفك والربط بيد المالك أو مدير رحلات مفوّض من المالك بس. السواق يشوف التشكيلة اللي شغال عليها وميعملهاش.
+// الفك والربط بيد المالك أو مدير رحلات مفوّض من المالك فقط. السائق يرى التشكيلة التي يعمل عليها ولا يعملها.
 // كل ربط/فك حدث مستقل في trip_combination + صف في action_log، فالرحلة بتفضل عارفة كل تشكيلة اشتغلت بيها.
 const D = require('./db');
 const AL = require('./actionlog');
@@ -28,7 +28,7 @@ function truckOf(code) { try { return D.db.prepare('SELECT * FROM trucks WHERE c
 function trailerOf(code) { try { return D.db.prepare('SELECT * FROM trailers WHERE code=?').get(String(code || '')); } catch (e) { return null; } }
 function driverCodeOf(user) { try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(user && user.id); return r ? String(r.code) : null; } catch (e) { return null; } }
 
-// مين يقدر يربط/يفك: مالك القاطرة، أو مدير رحلات مفوّض منها. مفيش سواق، مفيش سلسلة تفويض.
+// مَن يستطيع الربط/الفك: مالك القاطرة، أو مدير رحلات مفوّض منها. لا سائق، لا سلسلة تفويض.
 function canAttach(tractor, user) {
   if (!user) return { ok: false, why: 'لا يوجد حساب' };
   const LK = require('./linking');
@@ -88,11 +88,11 @@ async function route({ req, res, p, method, send, readBody, u, ip }) {
     const trip = String(qs.get('trip') || '').trim();
     if (!trip) throw Object.assign(new Error('حدد الرحلة'), { status: 400 });
     const t = tripOf(trip); if (!t) throw nf('الرحلة غير موجودة');
-    // السواق يشوف تشكيلة رحلته بس — مش أي رحلة
+    // السائق يرى تشكيلة رحلته فقط — لا أي رحلة
     const dc = driverCodeOf(u);
     const LK = require('./linking');
     const isMgr = LK.isRealOwner(t.truck || '', u) || LK.canManage(t.truck || '', u, 'trips');
-    if (dc && String(t.driver || '') !== dc && !isMgr) throw Object.assign(new Error('مش رحلتك'), { status: 403 });
+    if (dc && String(t.driver || '') !== dc && !isMgr) throw Object.assign(new Error('ليست رحلتك'), { status: 403 });
     return send(res, 200, { trip, current: current(trip), history: history(trip), can_attach: canAttach(t.truck || '', u).ok }), true;
   }
   if (method === 'POST' && p[2] === 'attach') {

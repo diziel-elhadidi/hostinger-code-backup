@@ -1,6 +1,6 @@
 'use strict';
 // تسعير النقلة تحت العقد بالاتفاق (2026-12-14 — قرار محمد): النقلة الجديدة بتاخد سعر البند المتفق عليه لحظة الإنشاء،
-// مع priced_by ظاهر، والسعر يفضل قابل للتعديل بإيد حد (وقتها priced_by = manual). مفيش بند مطابق = السعر العادي.
+// مع ظهور priced_by، ويبقى السعر قابلًا للتعديل يدويًا (حينها priced_by = manual). ولا بند مطابق = السعر العادي.
 const D = require('./db');
 let ready = false;
 function ensure() {
@@ -27,7 +27,7 @@ function applyOnCreate(code) {
     try { D.audit('system', 'oc_price_blocked', 'operations', code, { contract: f.open_contract, status: ocRow ? ocRow.status : 'missing' }); } catch (e) {}
     return { priced_by: 'standard', blocked: true, status: ocRow ? ocRow.status : 'missing' };
   }
-  const rate = OC.rateFor(f.open_contract, { from: f.from_place, to: f.to_place, truck_type: f.truck_type, date: o.start_date || new Date().toISOString().slice(0, 10) });
+  const rate = OC.rateFor(f.open_contract, { from: f.from_place, to: f.to_place, truck_type: f.truck_type, date: o.start_date || require('./dzday').today() });
   if (!rate) {
     try { D.db.prepare("UPDATE operations SET priced_by='standard' WHERE code=?").run(code); D.bump(); } catch (e) {}
     try { D.audit('system', 'oc_price_standard', 'operations', code, { contract: f.open_contract, why: 'no matching rate' }); } catch (e) {}

@@ -13,11 +13,11 @@
 
 /* ===== ١) الست قيم اللي بتمثل هوية الشركة ===== */
 :root{
-  --id-brand:#2E8FA8;        /* التيل الأساسي: أزرار، عناصر نشطة، أيقونات */
-  --id-brand-2:#4CB3CD;      /* التيل التاني (لون اللوجو) */
-  --id-brand-dark:#1F6B7E;   /* تيل غامق: hover ونص صغير على خلفية فاتحة */
-  --id-navy:#0B2240;         /* الكحلي: الهيدر والسايدبار والعناوين */
-  --id-navy-2:#132F57;       /* كحلي أفتح درجة للتدرجات */
+  --id-brand:#3B5C67;        /* التيل الأساسي: أزرار، عناصر نشطة، أيقونات */
+  --id-brand-2:#48B5CC;      /* التيل التاني (لون اللوجو) */
+  --id-brand-dark:#2A454E;   /* تيل غامق: hover ونص صغير على خلفية فاتحة */
+  --id-navy:#22343C;         /* الكحلي: الهيدر والسايدبار والعناوين */
+  --id-navy-2:#2C4550;       /* كحلي أفتح درجة للتدرجات */
   --id-on-brand:#FFFFFF;     /* النص/الأيقونة فوق التيل والكحلي */
 }
 
@@ -80,11 +80,11 @@
 
 /* ===== ٦) الوضع الغامق: نفس الهوية على أسطح غامقة ===== */
 html[data-theme="dark"]{
-  --id-brand:#2E8FA8;
-  --id-brand-2:#3AA7C2;
-  --id-brand-dark:#1F6B7E;
-  --id-navy:#1E2023;
-  --id-navy-2:#292C30;
+  --id-brand:#3B5C67;
+  --id-brand-2:#48B5CC;
+  --id-brand-dark:#2A454E;
+  --id-navy:#16262C;
+  --id-navy-2:#1E3138;
   --id-on-brand:#FFFFFF;
 
   --id-brand-soft:#243A42;
@@ -149,4 +149,55 @@ html.dz-dark-neutral{
   --id-info-text:#00C2CB;
   --id-inverse-bg:#0E1013;
   --id-shadow:0 1px 2px rgba(0,0,0,.45);
+}
+
+/* 2026-12-18: البالِت الغامق بيتفعّل تلقائيًا مع مود الجهاز لما مفيش اختيار صريح */
+@media (prefers-color-scheme: dark){
+html:not([data-theme="light"]):not([data-theme="dark"]){
+  --id-brand:#3B5C67;
+  --id-brand-2:#48B5CC;
+  --id-brand-dark:#2A454E;
+  --id-navy:#16262C;
+  --id-navy-2:#1E3138;
+  --id-on-brand:#FFFFFF;
+
+  --id-brand-soft:#243A42;
+  --id-brand-tint:#262A2E;
+  --id-brand-line:#3A3E43;
+  --id-brand-ink:#8FD3E4;
+  --id-link:#8FD3E4;
+
+  --id-bg:#1E2023;
+  --id-card:#292C30;
+  --id-line:#3A3E43;
+  --id-line-2:#454A50;
+  --id-line-strong:#5A6266;
+  --id-text:#ECEEF0;
+  --id-text-2:#C7CCD1;
+  --id-muted:#9AA1A8;
+  --id-heading:#ECEEF0;
+  --id-ink-2:#ECEEF0;
+  --id-inverse-bg:#0B0F11;
+  --id-slate-light:#B9CAD6;
+  --id-navy-3:#141A1D;
+  --id-shadow:0 1px 2px rgba(0,0,0,.35);
+
+  --id-good:#5BD69A;
+  --id-good-strong:#1FA855;
+  --id-good-strong-hover:#178A45;
+  --id-good-bg:#22322A;
+  --id-good-solid:var(--id-good-strong);
+  --id-warn-bg:#332C1D;
+  --id-warn-line:#5A4A26;
+  --id-warn-text:#E8C27A;
+  --id-amber-solid:#E8C27A;
+  --id-bad-bg:#3A2523;
+  --id-bad-text:#FFB4AB;
+  --id-red-solid:#FF8F84;
+  --id-info-bg:#243A42;
+  --id-info-text:#8FD3E4;
+  --id-cyan:#00C2CB;
+  --id-teal-2:#4AB3CB;
+  --id-blue-2:#7FD0E2;
+  --id-purple:#8B7FF0;
 }

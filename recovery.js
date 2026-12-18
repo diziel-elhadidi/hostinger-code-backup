@@ -2,20 +2,20 @@
 // ============================================================================
 // أكواد استرجاع لمرة واحدة — قرار محمد عبر Main 2026-12-11
 //   البديل الآمن لأكواد الطوارئ القديمة (sha256 بدون ملح في users.totp_recovery، ٨ أكواد).
-//   القواعد: ١٠ أكواد · scrypt بملح لكل كود · استخدام واحد · السجل بيفضل (used_at) · توليد جديد يلغي غير المستخدم
+//   القواعد: ١٠ أكواد · scrypt بملح لكل كود · استخدام واحد · السجل يبقى (used_at) · توليد جديد يلغي غير المستخدم
 //           توليد بإعادة تأكيد ٢FA في نفس اللحظة · تنزيل كملف · ٣ محاولات غلط = قفل ١٥ دقيقة · كل استخدام في التدقيق بالـIP
 //   المسارات:
 //     GET  /api/recovery/status     حالة الأكواد (المتاح/المستخدم/القفل)
 //     POST /api/recovery/generate   { code } — كود التطبيق الحالي؛ بيرجّع ملف نصي فيه الأكواد (مرة واحدة بس)
-//     POST /api/recovery/verify     { code } — فحص كود استرجاع (نفس المسار اللي الدخول بيستخدمه)
+//      POST /api/recovery/verify     { code } — فحص كود استرجاع (نفس المسار الذي يستخدمه الدخول)
 //   وبتُستدعى من مسار الدخول مباشرة: require('./recovery').verify(u.id, b.code, ip)
 // ============================================================================
 const crypto = require('node:crypto');
 const D = require('./db');
 
 const N_CODES = 10, MAX_FAIL = 3, LOCK_MIN = 15;
-const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // من غير 0/O/1/I عشان القراءة من ورقة
-const SCRYPT = { N: 8192, r: 8, p: 1 };             // كود عشوائي ٥٠ بت، فمش محتاج تكلفة عالية
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // من غير 0/O/1/I لسهولة القراءة من ورقة
+const SCRYPT = { N: 8192, r: 8, p: 1 };             // كود عشوائي ٥٠ بت، فلا يحتاج تكلفة عالية
 
 D.db.exec('CREATE TABLE IF NOT EXISTS user_recovery_codes (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, hash TEXT NOT NULL, salt TEXT NOT NULL, batch TEXT NOT NULL, created_at TEXT NOT NULL, used_at TEXT, used_ip TEXT)');
 D.db.exec('CREATE INDEX IF NOT EXISTS urc_user ON user_recovery_codes(user_id, used_at)');
@@ -47,7 +47,7 @@ function generate(userId, ip) {
   return codes;
 }
 
-// فحص كود: نجاح = تعليم used_at (الصف بيفضل) + تصفير المحاولات؛ فشل = عدّاد، و٣ غلط = قفل مؤقت
+// فحص كود: نجاح = تعليم used_at (الصف يبقى) + تصفير المحاولات؛ فشل = عدّاد، و٣ أخطاء = قفل مؤقت
 function verify(userId, code, ip) {
   const L = lockInfo(userId);
   if (L.lock_until && L.lock_until > Date.now()) return { ok: false, locked: true, until: L.lock_until, remaining: unused(userId) };
@@ -83,7 +83,7 @@ async function route(ctx) {
     const T = require('./totp');
     const step = T.verify(u.totp_secret, String(b.code || ''), u.totp_last);
     if (step === null) { try { D.audit(u.username, 'recovery_gen_badcode', 'users', u.username, { ip: String(ip || '').slice(0, 45) }); } catch (e) {} throw bad('كود التطبيق غلط. اكتب الكود الحالي من تطبيق الأكواد.'); }
-    D.db.prepare('UPDATE users SET totp_last=? WHERE id=?').run(step, u.id);   // نفس حماية extras.check2fa: مفيش إعادة استخدام لنفس الكود
+    D.db.prepare('UPDATE users SET totp_last=? WHERE id=?').run(step, u.id);   // نفس حماية extras.check2fa: لا إعادة استخدام لنفس الكود
     const codes = generate(u.id, ip);
     const txt = ['أكواد استرجاع ديزل — ' + (u.name || u.username), 'اتولدت في: ' + D.now(), '', ...codes, '',
       'كل كود بيشتغل مرة واحدة بس. احتفظ بالملف في مكان آمن ومتقسمهوش.', 'لو استخدمت كود، ولّد مجموعة جديدة بعد الدخول.'].join('\r\n');
