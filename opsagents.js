@@ -169,7 +169,61 @@ function sweepPricing() {
   return { scanned: rows.length, made, skipped: skipped.slice(0, 12) };
 }
 
-const SWEEPS = { pricing: sweepPricing };
+
+// ---------------------------------------------------------------- وكيل التحصيل
+// المدخل: نفس أرقام شاشة «أعمار المديونيات» (compute.aging) — مرجع واحد، مفيش حساب تاني يخالفها.
+// المخرج: اقتراح لكل عميل عليه متأخرات + مسودة تذكير مكتوبة. **مفيش إرسال** — النسخ واتساب/إيميل بيد الإنسان.
+const AGING_LABELS = [['b0', 'حتى ٣٠ يوم'], ['b30', '٣١–٦٠ يوم'], ['b60', '٦١–٩٠ يوم'], ['b90', 'أكتر من ٩٠ يوم']];
+
+function collectDraft(r, company) {
+  const n = (v) => Math.round((+v || 0)).toLocaleString('en-US');
+  const parts = AGING_LABELS.filter(([k]) => (+r[k] || 0) > 0).map(([k, l]) => l + ': ' + n(r[k]) + ' ج');
+  const lines = [];
+  lines.push('مساء الخير ' + String(r.name || '').trim() + '،');
+  lines.push('معاك ' + (company || 'ديزل') + '. عندنا مستحقات متأخرة على حسابك بإجمالي ' + n(r.total) + ' جنيه.');
+  if (parts.length) lines.push('التفصيل بالأعمار: ' + parts.join(' · ') + '.');
+  if (+r.credit_days > 0) lines.push('مدة السداد المتفق عليها ' + (+r.credit_days) + ' يوم، والمبلغ ده اتعدّى ميعاده.');
+  lines.push('لو تحب نبعتلك كشف حساب مفصّل بالفواتير والرحلات، قول لنا ونبعته. ولو تحب نرتب خطة سداد على دفعات، إحنا جاهزين.');
+  lines.push('شكرًا لتعاملك معانا.');
+  return lines.join('\n');
+}
+
+function collectReason(r) {
+  const n = (v) => Math.round((+v || 0)).toLocaleString('en-US');
+  const bits = ['متأخر ' + n(r.total) + ' ج'];
+  const worst = (+r.b90 > 0) ? 'أكتر من ٩٠ يوم' : (+r.b60 > 0) ? '٦١–٩٠ يوم' : (+r.b30 > 0) ? '٣١–٦٠ يوم' : 'حتى ٣٠ يوم';
+  bits.push('أقدم شريحة: ' + worst);
+  if (+r.b90 > 0) bits.push(n(r.b90) + ' ج منها فوق ٩٠ يوم');
+  if (r.over) bits.push('تجاوز الحد الائتماني');
+  if (+r.credit_days > 0) bits.push('شروط الدفع ' + (+r.credit_days) + ' يوم');
+  return bits.join(' · ');
+}
+
+function sweepCollect() {
+  const t0 = Date.now();
+  const A = require('./compute').aging();
+  const rows = (A.rows || []).filter((r) => (+r.total || 0) > 0);
+  const minDays = cfgNum('agent_collect_min_days');
+  let made = 0;
+  const skipped = [];
+  for (const r of rows.slice(0, 120)) {
+    if (!(+r.total > 0)) continue;
+    if (minDays > 1 && !(+r.b30 > 0 || +r.b60 > 0 || +r.b90 > 0)) { skipped.push(r.code + ': داخل المهلة'); continue; }
+    const id = putSuggestion({
+      agent: 'collect', kind: 'reminder', ref_entity: 'parties', ref_code: r.code,
+      title: 'تذكير دفع ' + Math.round(r.total).toLocaleString('en-US') + ' ج — ' + (r.name || r.code),
+      reason: collectReason(r),
+      payload: { total: r.total, b0: r.b0, b30: r.b30, b60: r.b60, b90: r.b90, credit_days: r.credit_days, over: !!r.over, phone: r.phone || '', sales_name: r.sales_name || '', draft: collectDraft(r) },
+      score: +r.total || 0,
+      dedupe: 'collect|parties|' + r.code + '|' + today()
+    });
+    if (id) made++;
+  }
+  logRun('collect', t0, rows.length, made, skipped.length ? 'skipped: ' + skipped.slice(0, 5).join(' ; ') : '');
+  return { scanned: rows.length, made, total_overdue: A.totals ? A.totals.total : null, skipped: skipped.slice(0, 8) };
+}
+
+const SWEEPS = { pricing: sweepPricing, collect: sweepCollect };
 
 function runAgent(key) {
   if (key === 'all') {
@@ -185,7 +239,8 @@ function runAgent(key) {
 
 // ---------------------------------------------------------------- الاعتماد والرفض
 function decide(id, action, u, note) {
-  const s = D.db.prepare('SELECT * FROM agent_suggestions WHERE id=?').get(id);
+  let s = null;
+  try { s = D.db.prepare('SELECT * FROM agent_suggestions WHERE id=?').get(id); } catch (e) { s = null; }
   if (!s) { const e = new Error('الاقتراح غير موجود'); e.status = 404; throw e; }
   if (s.status !== 'pending') { const e = new Error('الاقتراح محسوم من قبل: ' + s.status); e.status = 400; throw e; }
   const who = (u && (u.name || u.username)) || '?';
@@ -204,6 +259,9 @@ function decide(id, action, u, note) {
       D.update('offers', off.code, { price: money(p.price), price_reason: 'وكيل التسعير (اعتماد ' + who + '): ' + (s.reason || '') }, u && u.username);
       D.audit(u && u.username, 'agent_price_accept', 'offers', off.code, { suggestion: id, price: money(p.price) });
     });
+  } else if (s.kind === 'reminder' || s.kind === 'followup') {
+    // مسودة اتصال/تحصيل: الاعتماد معناه «المسودة دي جاهزة» — مفيش أي إرسال من النظام.
+    try { D.audit(u && u.username, 'agent_draft_accept', s.ref_entity || '', s.ref_code || '', { suggestion: id, agent: s.agent }); } catch (e) { }
   } else { const e = new Error('نوع الاقتراح مش مدعوم للاعتماد'); e.status = 400; throw e; }
   D.db.prepare('UPDATE agent_suggestions SET status=?,decided_by=?,decided_at=?,decision_note=?,updated_at=? WHERE id=?')
     .run('accepted', who, at, note ? String(note).slice(0, 300) : null, at, id);
@@ -228,11 +286,15 @@ function overview() {
 }
 
 function listSuggestions(agent, status, limit) {
+  // قاعدة فاضية أو قديمة من غير الجدول: قايمة فاضية، مش خطأ 500.
   const st = status || 'pending';
-  const rows = agent
-    ? D.db.prepare('SELECT * FROM agent_suggestions WHERE agent=? AND status=? ORDER BY id DESC LIMIT ?').all(agent, st, limit || 100)
-    : D.db.prepare('SELECT * FROM agent_suggestions WHERE status=? ORDER BY id DESC LIMIT ?').all(st, limit || 100);
-  return rows.map((r) => { let p = {}; try { p = JSON.parse(r.payload || '{}'); } catch (e) { } return Object.assign({}, r, { payload: p }); });
+  let rows = [];
+  try {
+    rows = agent
+      ? D.db.prepare('SELECT * FROM agent_suggestions WHERE agent=? AND status=? ORDER BY id DESC LIMIT ?').all(agent, st, limit || 100)
+      : D.db.prepare('SELECT * FROM agent_suggestions WHERE status=? ORDER BY id DESC LIMIT ?').all(st, limit || 100);
+  } catch (e) { rows = []; }
+  return (rows || []).map((r) => { let p = {}; try { p = JSON.parse(r.payload || '{}'); } catch (e) { } return Object.assign({}, r, { payload: p }); });
 }
 
 function start() {
@@ -242,11 +304,11 @@ function start() {
   const t2 = setTimeout(tick, 45 * 1000); if (t2.unref) t2.unref();
 }
 
-module.exports = { AGENTS, DEFAULTS, ensure, isOn, setOn, runAgent, decide, overview, listSuggestions, start, putSuggestion, priceOne, cfgNum };
+module.exports = { AGENTS, DEFAULTS, ensure, isOn, setOn, runAgent, decide, overview, listSuggestions, start, putSuggestion, priceOne, cfgNum, collectDraft, collectReason };
 
 // ---------------------------------------------------------------- الـAPI
 async function route(ctx) {
-  const { p, method, url, send, readBody, bad, forbid, nf, u } = ctx;
+  const { req, res, p, method, url, send, readBody, bad, forbid, nf, u } = ctx;
   const M = require('./meta');
   const eO = M.entities.offers, eOp = M.entities.operations;
   const canRead = !!(u && ((eO && eO.read.includes(u.role)) || (eOp && eOp.read.includes(u.role))));

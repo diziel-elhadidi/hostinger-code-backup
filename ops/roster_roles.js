@@ -80,13 +80,33 @@ function executive() {
   return { summary: `أوامر الأسبوع: ${orders.join(' · ')} — الخلفية: ${ar(openPlan)} بند خطة مفتوح · ${ar(openDefects)} عطل مفتوح` };
 }
 
+// ---------- مراجعة الصلاحيات (ربع سنوي) ----------
+function accessReview() {
+  const AR = require('../accessreview');
+  const r = AR.quarterly();
+  if (r.skipped) return { summary: 'مراجعة الصلاحيات: ' + r.quarter + ' — ' + (r.why || 'تمت') };
+  return { summary: 'مراجعة الصلاحيات ' + r.quarter + ': ' + r.report.users_with_caps + ' حساب بقدرات · ' + r.report.flagged + ' عليهم ملاحظات' };
+}
+
+// ---------- مراجعة اعتمادات المحاسبين (يومي) ----------
+function moneyReviewsWatch() {
+  const MR = require('../moneyreview');
+  const r = MR.alertStale(2);
+  if (!r.count) return { summary: 'مراجعة اعتمادات المحاسبين: لا يوجد متأخر' };
+  return { summary: 'مراجعة اعتمادات المحاسبين: ' + r.count + ' متأخرة (إجمالي ' + Number(r.total || 0).toLocaleString('en-US') + ' جنيه)' };
+}
+
 function registerAll(ROSTER) {
   ROSTER.register({ code: 'ops_watch', name: 'مديرة التشغيل — مراقب التشغيل', cadence: 'interval', interval_min: 120, run: opsWatch });
   ROSTER.register({ code: 'sales_assistant', name: 'مديرة المبيعات — مساعد المبيعات', cadence: 'daily', at_time: '09:30', run: salesAssistant });
   ROSTER.register({ code: 'accounts_report', name: 'مديرة الحسابات — تقرير الحسابات', cadence: 'weekly', at_time: '09:00', weekdays: [0, 3], run: accountsReport });
   ROSTER.register({ code: 'data_quality', name: 'مسؤول البيانات — جودة بيانات العملاء', cadence: 'weekly', at_time: '10:00', weekday: 0, run: dataQuality });
   ROSTER.register({ code: 'executive', name: 'المديرة التنفيذية — قياس المجالات وأوامر الأسبوع', cadence: 'weekly', at_time: '08:00', weekday: 0, run: executive });
+  // 2026-12-18 (قرار محمد: مراجعة صلاحيات كل ربع): شهري على الموزّع، والتقرير يظهر أول شهر في كل ربع فقط.
+  ROSTER.register({ code: 'access_review', name: 'مراجعة الصلاحيات — كل ربع', cadence: 'monthly', at_time: '08:30', run: accessReview });
+  // 2026-12-18 (قرار محمد: «ولو المدير راجعش في مدة → تنبيه»): يوميًا على مراجعات المحاسبين المتأخرة.
+  ROSTER.register({ code: 'money_reviews_watch', name: 'مراجعة اعتمادات المحاسبين — يومي', cadence: 'daily', at_time: '09:00', run: moneyReviewsWatch });
   return ROSTER;
 }
 
-module.exports = { registerAll, opsWatch, salesAssistant, accountsReport, dataQuality, executive };
+module.exports = { registerAll, opsWatch, salesAssistant, accountsReport, dataQuality, executive, accessReview, moneyReviewsWatch };

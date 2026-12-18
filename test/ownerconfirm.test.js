@@ -25,20 +25,20 @@ function fresh(settings) {
   return { db, gate, audited };
 }
 
-// ١) بند 452 (قرار محمد 2026-12-18): كل مصروف محتاج اعتماد المالك — حتى تحت السقف وعلى حساب قديم
-t('1 · 49,999 حساب قديم = محتاج (owner_required)', () => {
+// ١) قرار محمد ١٨ ديسمبر (بعد التيست الأحمر): الشريحة هي التي تحدد الاعتماد — لا «كل مصروف للمالك».
+t('1 · 49,999 حساب قديم = لا يحتاج تأكيدًا (داخل الشريحة)', () => {
   const { gate } = fresh({});
-  const v = gate.evaluate({ amount: 49999, requester: 'sara', account: { changedAt: '2026-01-01T00:00:00Z', accountNo: '111', lastUsedAccountNo: '111' } });
-  assert.equal(v.needed, true);
-  assert.equal(v.reason, 'owner_required');
+  const v = gate.evaluate({ entity: 'expenses', amount: 49999, requester: 'sara', account: { changedAt: '2026-01-01T00:00:00Z', accountNo: '111', lastUsedAccountNo: '111' } });
+  assert.equal(v.needed, false);
 });
 
-// ٢) ٥٠٬٠٠٠ → محتاج
-t('2 · 50,000 = محتاج (owner_required)', () => {
+// ٢) حدود سقف الشريحة: ١٠٠٬٠٠٠ لا يحتاج، ١٠٠٬٠٠١ يحتاج
+t('2 · حدود السقف (١٠٠٬٠٠٠ / ١٠٠٬٠٠١)', () => {
   const { gate } = fresh({});
-  const v = gate.evaluate({ amount: 50000, requester: 'sara' });
-  assert.equal(v.needed, true);
-  assert.equal(v.reason, 'owner_required');
+  assert.equal(gate.evaluate({ entity: 'expenses', amount: 100000, requester: 'sara' }).needed, false);
+  const over = gate.evaluate({ entity: 'expenses', amount: 100001, requester: 'sara' });
+  assert.equal(over.needed, true);
+  assert.equal(over.reason, 'above_tier_ceiling');
 });
 
 // ٣) طلب + تأكيد من نفس المستخدم → مرفوض ومسجل
@@ -80,21 +80,25 @@ t('6 · الموقّع الأول = مرفوض', () => {
   assert.equal(r.reason, 'same_as_signer');
 });
 
-// ٧) حساب جديد تحت السقف → محتاج
-t('7 · 10,000 على حساب جديد = محتاج (owner_required + سبب الحساب)', () => {
+// ٧) حساب جديد تحت السقف → محتاج (قاعدة الحساب الجديد باقية على التحويلات والمخالصات)
+// 2026-12-18: الشريحة هي التي تحدد اعتماد المصروف، فالحساب الجديد يُختبر على حركة تحويل لا على مصروف.
+t('7 · 10,000 على حساب جديد = محتاج (سبب الحساب)', () => {
   const { gate } = fresh({});
-  const v = gate.evaluate({ amount: 10000, requester: 'sara', account: { changedAt: '2026-12-16T00:00:00Z', accountNo: '222', lastUsedAccountNo: '111' } });
+  const v = gate.evaluate({ entity: 'client_transfers', amount: 10000, requester: 'sara', account: { changedAt: '2026-12-16T00:00:00Z', accountNo: '222', lastUsedAccountNo: '111' } });
   assert.equal(v.needed, true);
-  assert.equal(v.reason, 'owner_required');
   assert.equal(v.account_reason, 'account_new');
 });
 
-// ٨) الإعداد صفر → برضه كل مصروف محتاج اعتماد المالك (بند 452)
-t('8 · threshold=0 = كل مصروف محتاج اعتماد', () => {
-  const { gate } = fresh({ money_confirm_threshold: 0 });
-  const v = gate.evaluate({ amount: 500000, requester: 'sara' });
-  assert.equal(v.needed, true);
-  assert.equal(v.reason, 'owner_required');
+// ٨) سقف الشريحة العليا: فوقه تأكيد ثانٍ، وتحته لا (قرار محمد ١٨ ديسمبر بعد التيست الأحمر)
+t('8 · فوق سقف الشريحة = محتاج، وتحته = لا', () => {
+  const { gate } = fresh({});
+  const hi = gate.evaluate({ entity: 'expenses', amount: 150000, requester: 'sara' });
+  assert.equal(hi.needed, true);
+  assert.equal(hi.reason, 'above_tier_ceiling');
+  const lo = gate.evaluate({ entity: 'expenses', amount: 60000, requester: 'sara' });
+  assert.equal(lo.needed, false);
+  const off = fresh({ money_owner_confirm_above: 0 }).gate.evaluate({ entity: 'expenses', amount: 500000, requester: 'sara' });
+  assert.equal(off.needed, false);
 });
 
 // ٩) نوع حركة غلط → بيرفض

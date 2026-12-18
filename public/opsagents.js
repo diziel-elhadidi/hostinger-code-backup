@@ -63,6 +63,16 @@ window.DZ_OPSAGENTS = async function (main) {
           h('span', { class: 'muted', style: 'font-size:12px' }, nameOf[s.agent] || s.agent)),
         h('div', { style: 'margin-top:6px' }, s.reason || ''),
         s.ref_entity === 'offers' && h('div', { style: 'margin-top:4px' }, h('a', { href: '#/offers/' + encodeURIComponent(s.ref_code) }, 'افتح الطلب ' + s.ref_code)),
+        s.ref_entity === 'parties' && h('div', { style: 'margin-top:4px' }, h('a', { href: '#/party/' + encodeURIComponent(s.ref_code) }, 'افتح حساب ' + s.ref_code)),
+        p.draft && h('div', { style: 'margin-top:8px' },
+          h('div', { class: 'muted', style: 'font-size:12px' }, 'مسودة جاهزة — مفيش إرسال من النظام. راجعها وابعتـها بنفسك.'),
+          h('pre', { style: 'white-space:pre-wrap;background:#0f172a0a;border:1px solid #e2e8f0;border-radius:8px;padding:10px;font-size:13px;line-height:1.7' }, p.draft),
+          h('div', { class: 'row', style: 'gap:6px;margin-top:6px' },
+            h('button', { class: 'btn ghost sm', type: 'button', onclick: async (ev) => {
+              try { await navigator.clipboard.writeText(p.draft); toast('المسودة اتنسخت'); }
+              catch (e) { toast('النسخ مش متاح — حدد النص وانسخه', true); }
+            } }, 'انسخ المسودة'),
+            p.phone && h('a', { class: 'btn ghost sm', href: 'https://wa.me/' + String(p.phone).replace(/[^0-9]/g, ''), target: '_blank', rel: 'noopener' }, 'واتساب العميل'))),
         det,
         (p.lines && p.lines.length) ? h('button', { class: 'btn ghost sm', type: 'button', style: 'margin-top:6px', onclick: (ev) => {
           const open = det.style.display !== 'none'; det.style.display = open ? 'none' : 'block'; ev.target.textContent = open ? 'تفصيل الحساب' : 'إخفاء التفصيل';
