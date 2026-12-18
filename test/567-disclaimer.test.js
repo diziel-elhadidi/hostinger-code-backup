@@ -50,6 +50,14 @@ ok(/color:color-mix\(in srgb,var\(--inv-ink\) 7[5-9]%/.test(discRule), 'entry.cs
 const mob = (CSS.match(/@media \(max-width:640px\)\{\.dz-disc[^}]*\}[^}]*\}/) || [''])[0];
 ok(/font-size:12\.5px/.test(mob), 'entry.css: الموبايل 12.5px (مش أقل من ١٢)');
 
+// ---------- ٢ب) العلامة المائية ما تخانقش النص ----------
+const dmark = (CSS.match(/\.dz-dmark\{[^}]*\}/) || [''])[0];
+ok(dmark.length > 0, 'entry.css: العلامة المائية (dz-dmark) ليها قاعدة — مش صورة بحجمها الأصلي');
+const wm = /width:\s*(\d+)px/.exec(dmark);
+ok(wm && +wm[1] <= 40, 'entry.css: العلامة المائية مش أكبر من نص الفوتر', dmark);
+ok(/max-width:none/.test(discRule) && /width:100%/.test(discRule), 'entry.css: نص الإخلاء بعرض الفوتر كامل', discRule);
+ok(/\.dz-dwm\{[^}]*max-width/.test(CSS), 'entry.css: علامة الـprerender (dz-dwm) محدودة العرض');
+
 // ---------- ٣) كل صفحات prerender ----------
 const PDIR = path.join(ROOT, 'public/site-preview/prerender');
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : (e.name.endsWith('.html') ? [path.join(d, e.name)] : []));
