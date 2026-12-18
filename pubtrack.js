@@ -16,19 +16,19 @@ const hav = (a, b, c, d) => { const R = 6371, t = (x) => x * Math.PI / 180; cons
 function destOf(o) {
   const name = String(o.to_place || '').trim(); if (!name) return null;
   for (const q of ['SELECT lat,lng FROM places WHERE name=? LIMIT 1', 'SELECT lat,lng FROM client_places WHERE name=? LIMIT 1']) {
-    try { const r = D.db.prepare(q).get(name); if (r && isFinite(Number(r.lat)) && isFinite(Number(r.lng))) return { lat: Number(r.lat), lng: Number(r.lng) }; } catch (e) {}
+    try { const r = D.db.prepare(q).get(name); if (r && isFinite(Number(r.lat)) && isFinite(Number(r.lng))) return { lat: Number(r.lat), lng: Number(r.lng) }; } catch (e) { if (!/no such table/i.test(String(e.message))) throw e; }
   }
   return null;
 }
 
 // رقم تتبع مستقل للشحنة: DZ + ١٠ حروف/أرقام عشوائية — مش متسلسل، ومش كود النقلة الداخلي.
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-try { const cols = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name)); if (!cols.has('track_no')) D.db.exec('ALTER TABLE operations ADD COLUMN track_no TEXT'); } catch (e) {}
-try { D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ix_ops_track_no ON operations(track_no) WHERE track_no IS NOT NULL'); } catch (e) {}
+try { const cols = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name)); if (!cols.has('track_no')) D.db.exec('ALTER TABLE operations ADD COLUMN track_no TEXT'); } catch (e) { if (!/duplicate column/i.test(String(e.message))) throw e; }
+try { D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ix_ops_track_no ON operations(track_no) WHERE track_no IS NOT NULL'); } catch (e) { if (!/already exists/i.test(String(e.message))) throw e; }
 const newTrackNo = () => 'DZ' + Array.from(crypto.randomBytes(10)).map((b) => ALPHA[b % ALPHA.length]).join('');
 function ensureTrackNo(opCode) {
   const code = String(opCode || ''); if (!code) return null;
-  const row = (() => { try { return D.db.prepare('SELECT track_no FROM operations WHERE code=?').get(code); } catch (e) { return null; } })();
+  const row = (() => { try { return D.db.prepare('SELECT track_no FROM operations WHERE code=?').get(code); } catch (e) { return { track_no: null, err: String(e.message) }; } })();
   if (row && row.track_no) return row.track_no;
   for (let i = 0; i < 8; i++) {
     const no = newTrackNo();
@@ -39,7 +39,7 @@ function ensureTrackNo(opCode) {
 function byTrackNo(no) {
   const t = String(no || '').trim().toUpperCase();
   if (!/^DZ[A-Z0-9]{10}$/.test(t)) return null;
-  try { return D.db.prepare('SELECT * FROM operations WHERE UPPER(track_no)=?').get(t) || null; } catch (e) { return null; }
+  try { return D.db.prepare('SELECT * FROM operations WHERE UPPER(track_no)=?').get(t) || null; } catch (e) { return { err: String(e.message) }; }
 }
 
 function payload(token) {
@@ -47,7 +47,7 @@ function payload(token) {
   if (!o0 || o0.is_test) return null;
   const c = K.computeAll(); const o = c.maps.ops.get(o0.code);
   if (!o || o.is_test) return null;
-  const pt = (() => { try { return D.db.prepare('SELECT lat,lng,ts FROM track_points WHERE operation=? ORDER BY ts DESC, id DESC LIMIT 1').get(o.code); } catch (e) { return null; } })();
+  const pt = (() => { try { return D.db.prepare('SELECT lat,lng,ts FROM track_points WHERE operation=? ORDER BY ts DESC, id DESC LIMIT 1').get(o.code); } catch (e) { return { track_no: null, err: String(e.message) }; } })();
   const last = pt && isFinite(Number(pt.lat)) && isFinite(Number(pt.lng)) ? { lat: Number(pt.lat), lng: Number(pt.lng), at: new Date(Number(pt.ts)).toISOString(), minutes_ago: Math.max(0, Math.round((Date.now() - Number(pt.ts)) / 60000)) } : null;
   const dest = destOf(o);
   const remaining_km = last && dest ? hav(last.lat, last.lng, dest.lat, dest.lng) : null;
