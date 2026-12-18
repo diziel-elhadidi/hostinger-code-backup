@@ -55,12 +55,18 @@ function fixture() {
 
   // أطراف: عميل حقيقي (للاختبار) وعميل تيست
   ins('parties', { code: addCode('real', 'RPT-01'), name: 'عميل حقيقي', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', is_test: 0 });
+  // 2026-12-19: نطاقين مختلفين للكاش — RPT-01 ملك sales1 (created_by)، وRPT-02 مش بتاعه
+  ins('parties', { code: addCode('real', 'RPT-02'), name: 'عميل تاني مش بتاع السيلز', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', is_test: 0 });
+  D.db.prepare("UPDATE parties SET created_by='sales1' WHERE code='RPT-01'").run();
+  { const _own = D.db.prepare("SELECT created_by FROM parties WHERE code='RPT-01'").get();
+    if (!_own || _own.created_by !== 'sales1') throw new Error('fixture: created_by مش اتحفظ على parties — فحص الكاش هيبقى أعمى'); }
   ins('parties', { code: addCode('test', 'TST-PT-01'), name: 'عميل تيست', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', is_test: 1 });
   ins('trucks', { code: addCode('real', 'RTRK-01'), type: 'تريلا', supplier: 'RPT-01', status: 'نشط', approval: 'معتمد', is_test: 0 });
   ins('trucks', { code: addCode('test', 'TST-TRK-01'), type: 'تريلا', supplier: 'TST-PT-01', status: 'نشط', approval: 'معتمد', is_test: 1 });
   ins('drivers', { code: addCode('real', 'RDRV-01'), name: 'سواق حقيقي', status: 'نشط', approval: 'معتمد', is_test: 0 });
   ins('drivers', { code: addCode('test', 'TST-DRV-01'), name: 'سواق تيست', status: 'نشط', approval: 'معتمد', is_test: 1 });
   ins('offers', { code: addCode('real', 'ROF-01'), client: 'RPT-01', from_place: 'القاهرة', to_place: 'الإسكندرية', cargo: 'بضاعة', tons: 10, date: today, status: 'تم الاتفاق', approval: 'معتمد', is_test: 0 });
+  ins('offers', { code: addCode('real', 'ROF-02'), client: 'RPT-02', from_place: 'القاهرة', to_place: 'أسوان', cargo: 'بضاعة', tons: 10, date: today, status: 'تم الاتفاق', approval: 'معتمد', is_test: 0 });
   ins('offers', { code: addCode('test', 'TST-OF-01'), client: 'TST-PT-01', from_place: 'القاهرة', to_place: 'أسوان', cargo: 'بضاعة', tons: 10, date: today, status: 'تم الاتفاق', approval: 'معتمد', is_test: 1 });
   //   عرض تيست لعميل حقيقي: هذا ما يختبر استثناء البوابة (الطرف الحقيقي لا يرى رحلة/عرض تيست)
   ins('offers', { code: addCode('test', 'TST-OF-02'), client: 'RPT-01', from_place: 'القاهرة', to_place: 'أسوان', cargo: 'بضاعة', tons: 10, date: today, status: 'تم الاتفاق', approval: 'معتمد', is_test: 1 });
@@ -68,6 +74,7 @@ function fixture() {
   const op = (code, offer, truck, driver, is_test) => ins('operations', { code: addCode(is_test ? 'test' : 'real', code), offer, truck, driver, status: 'جاري التنفيذ', start_date: today, tons: 10, c_rate: 100, s_rate: 90, approval: 'معتمد', is_test });
   op('ROP-01', 'ROF-01', 'RTRK-01', 'RDRV-01', 0);
   op('ROP-02', 'ROF-01', 'RTRK-01', 'RDRV-01', 0);
+  op('ROP-03', 'ROF-02', 'RTRK-01', 'RDRV-01', 0);   // عميل مش بتاع sales1: المدير يشوفها والسيلز لأ
   op('TST-OP-01', 'TST-OF-01', 'TST-TRK-01', 'TST-DRV-01', 1);
   op('TST-OP-02', 'TST-OF-01', 'TST-TRK-01', 'TST-DRV-01', 1);
   op('TST-OP-03', 'TST-OF-01', 'TST-TRK-01', 'TST-DRV-01', 1);
@@ -127,27 +134,44 @@ function unit() {
 }
 
 // ---------- 2) الكاش ----------
+// 2026-12-19 (قرار main): `/api/operations` **مش** من الراوتس اللي بتدعم ?show_test=1.
+//   اللي بيدعمه: payfields.js:147 (invoices) · journal.js (الدفتر) · statements.js:87,88 (trial-balance/income)
+//   · app.js gl/entries · ولوحة التحكم server.js:990 — كلها مالية/لوحة. والفلتر نفسه في db.js:751
+//   بيتخطّى بـD.withTest() بس (AsyncLocalStorage)، ومفيش راوت عمليات بينده عليها، وrewriteTestFilter
+//   (db.js:795) مش بيقرأ show_test خالص. يعني على الراوت ده صفوف التيست مخفية عن الكل — وده الصح،
+//   لأنه راوت غير مالي. الفحص هنا بقى على الحالة اللي بتهم:
+//     (أ) التيست مخفي عن الكل على الراوت ده، (ب) الكاش المتكاش لا بيتسرب بين نطاق السيلز ونطاق المدير.
 const LIST = '/api/operations';
+const OP_SALES = 'ROP-01';        // عميل sales1 → السيلز والمدير يشوفوها
+const OP_ADMIN_ONLY = 'ROP-03';   // عميل مش بتاع sales1 → المدير بس
 async function cache() {
   const v0 = D.getVersion();
-  // ترتيب أ: سيلز الأول (بيسخّن الكاش) وبعده مدير النظام بـshow_test
-  let r = await get(LIST, 'sales1'); ok('cache:A سيلز نضيف', leaks(r.body).length === 0, leaks(r.body).join(','));
-  r = await get(LIST, 'admin', '?show_test=1'); ok('cache:A مدير يشوف التيست رغم كاش السيلز', r.body.includes('TST-OP-01'), 'status ' + r.status);
-  // ترتيب ب: العكس
-  r = await get(LIST, 'admin', '?show_test=1'); ok('cache:B مدير يشوف', r.body.includes('TST-OP-01'));
-  r = await get(LIST, 'sales1'); ok('cache:B سيلز نضيف بعد كاش المدير', leaks(r.body).length === 0, leaks(r.body).join(','));
+  const noTest = (b) => leaks(b).length === 0;
+  // ترتيب أ: سيلز الأول (بيسخّن الكاش) وبعده مدير النظام
+  let r = await get(LIST, 'sales1'); ok('cache:A سيلز نضيف', noTest(r.body), leaks(r.body).join(','));
+  ok('cache:A سيلز يشوف عميله', r.body.includes(OP_SALES), 'status ' + r.status);
+  ok('cache:A سيلز مايشوفش عميل غيره', !r.body.includes(OP_ADMIN_ONLY), 'status ' + r.status);
+  r = await get(LIST, 'admin');
+  ok('cache:A مدير يشوف الكل رغم كاش السيلز', r.body.includes(OP_SALES) && r.body.includes(OP_ADMIN_ONLY), 'status ' + r.status);
+  ok('cache:A مدير مايشوفش التيست (بلا show_test)', !r.body.includes('TST-OP-01'), 'status ' + r.status);
+  // ?show_test=1 على راوت غير مالي: لا يفتح التيست — سلوك مقصود، مش عيب (شوف التعليق فوق)
+  r = await get(LIST, 'admin', '?show_test=1'); ok('cache:show_test لا يفتح التيست على راوت غير مالي', !r.body.includes('TST-OP-01'), 'status ' + r.status);
+  // ترتيب ب: العكس — مدير الأول وبعده سيلز
+  r = await get(LIST, 'admin'); ok('cache:B مدير يشوف الكل', r.body.includes(OP_ADMIN_ONLY));
+  r = await get(LIST, 'sales1'); ok('cache:B سيلز نضيف بعد كاش المدير', noTest(r.body), leaks(r.body).join(','));
+  ok('cache:B كاش المدير مايتسربش للسيلز', !r.body.includes(OP_ADMIN_ONLY), 'status ' + r.status);
   // ج: طلبين متوازيين على نفس النسخة
   for (let i = 0; i < 5; i++) {
-    const [a, b] = await Promise.all([get(LIST, 'sales1'), get(LIST, 'admin', '?show_test=1')]);
-    ok('cache:C متوازي سيلز #' + i, leaks(a.body).length === 0, leaks(a.body).join(','));
-    ok('cache:C متوازي مدير #' + i, b.body.includes('TST-OP-01'));
+    const [a, b] = await Promise.all([get(LIST, 'sales1'), get(LIST, 'admin')]);
+    ok('cache:C متوازي سيلز #' + i, noTest(a.body) && !a.body.includes(OP_ADMIN_ONLY), leaks(a.body).join(','));
+    ok('cache:C متوازي مدير #' + i, b.body.includes(OP_ADMIN_ONLY) && !b.body.includes('TST-OP-01'));
   }
   // الكاش لم يُبنَ من جديد بين النداءات (لا كتابة) — لو تغير الرقم فالاختبار ليس على الكاش
   ok('cache:نفس إصدار القاعدة (الكاش لم يُبنَ من جديد)', D.getVersion() === v0, v0 + ' -> ' + D.getVersion());
-  //   كتابة بعد ذلك: نسخة جديدة، والسيلز يبقى نظيفًا
+  //   كتابة بعد ذلك: نسخة جديدة، والنطاقين يفضلوا صح
   D.bump();
-  r = await get(LIST, 'sales1'); ok('cache:بعد كتابة السيلز نضيف', leaks(r.body).length === 0, leaks(r.body).join(','));
-  r = await get(LIST, 'admin', '?show_test=1'); ok('cache:بعد كتابة المدير يشوف', r.body.includes('TST-OP-01'));
+  r = await get(LIST, 'sales1'); ok('cache:بعد كتابة السيلز نضيف', noTest(r.body) && !r.body.includes(OP_ADMIN_ONLY), leaks(r.body).join(','));
+  r = await get(LIST, 'admin'); ok('cache:بعد كتابة المدير يشوف الكل', r.body.includes(OP_ADMIN_ONLY) && !r.body.includes('TST-OP-01'));
 }
 
 // ---------- 3) المسارات ----------
