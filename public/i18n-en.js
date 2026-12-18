@@ -1,5 +1,8 @@
 /* English catalog — BUILD: scripts/i18n-build.js من i18n/catalog.json. متعدّلوش بإيدكم. */
 window.I18N_EN={
+  "تنبيه آخر لغرفة العمليات":"Another alert to the operations room",
+  "ما لم يُنفّذ:":"Not executed:",
+  "لم يُنفّذ بعد":"Not executed yet",
   "الطرف المرتبط بالحساب غير موجود":"The party linked to the account was not found",
   "الرحلة غير موجودة":"Trip not found",
   "الطلب غير موجود":"Request not found",
