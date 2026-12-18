@@ -129,7 +129,9 @@ async function live() {
   const pv = await http(base, '/api/privacy/overview', jar.priv1);
   ok('perm: مسؤول الخصوصية يفتح شاشته', pv.status === 200 && /privacy_officer/.test(pv.body), 'status ' + pv.status);
   const pvx = await http(base, '/api/privacy/overview', jar.admin);
-  ok('perm: مدير النظام من غير دور الخصوصية ممنوع', pvx.status === 403, 'status ' + pvx.status);
+  ok('perm: مدير النظام يفتح شاشة الخصوصية (قرار محمد ١٨ ديسمبر)', pvx.status === 200, 'status ' + pvx.status);
+  const pvs = await http(base, '/api/privacy/overview', jar.sales1);
+  ok('perm: السيلز ممنوع من شاشة الخصوصية', pvs.status === 403, 'status ' + pvs.status);
   const ct = await http(base, '/api/invoices/auto-queue', jar.acc1);
   ok('perm: المحاسب يفتح طابور الفواتير الآلية', ct.status === 200 && /window_hours/.test(ct.body), 'status ' + ct.status);
 
