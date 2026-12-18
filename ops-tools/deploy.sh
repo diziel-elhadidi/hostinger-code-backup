@@ -224,6 +224,7 @@ MODOUT=$(cd "$LIVE" && $NODE -e 'const need=["@simplewebauthn/server","@hexagon/
 log "DEPS_PROOF $MODOUT"
 [ "$MODOUT" = "MODULE_OK" ] || log "DEPS_PROOF_FAIL $MODOUT"
 log "DEPLOY_OK $SHORT"; else log "DEPLOY_FAIL $SHORT — الملفات مش مطابقة للكوميت"; echo "⚠ DEPLOY_FAIL" >&2; fi
+bash "$(dirname "$0")/log-deploy.sh" "$SHORT" prod "${REASON:-}" >/dev/null 2>&1 || true
 else
   log "RESTART_FAILED — رجوع"; bash "$HOME/private-backups-diziel/tools/rollback.sh"; exit 1
 fi
