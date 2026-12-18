@@ -858,6 +858,12 @@ function prepare(e, input, u, existing, opts = {}) {
       if (!isCl && !full.operation && !comp.R.operations.some(o => o.offer === f.code && [o.supplier, o._o1, o._o2, o.broker].includes(full.party))) throw bad(`الطرف ${full.party} مش على أي نقلة في أمر الشغل ${f.code}. ضيف السيارة الأول، وبعدها سجّل الدفعة.`);
       if (!existing && !full.operation && isCl && !full.currency && f.currency !== M.BASE_CUR) out.currency = full.currency = f.currency; }
     // حماية من دفع زيادة للمورد (PH-19-F16): إجمالي السداد على النقلة ما يعدّيش مستحق المورد المسعّر إلا بسبب مكتوب من المسؤول المالي ومسجل في التدقيق
+    if (full.type === 'سداد لمورد' && full.operation) { const _ol = comp.maps.ops.get(full.operation);
+      if (_ol && [_ol._o1, _ol._o2].filter(Boolean).includes(full.party)) {
+        const _paid = (comp.R.ledger || []).filter((r) => r.operation === full.operation && r.party === full.party && r.type === 'سداد لمورد' && !r._void && String(r.void || '') !== 'نعم' && (!existing || r.code !== existing.code)).reduce((a, r) => a + (+r.net || 0), 0);
+        try { require('./ownerlock').guardPayout(full.operation, full.net, u, input, _paid); }
+        catch (_e) { if (_e && _e.status === 400) throw bad(_e.message); throw _e; }
+      } }   // حارس حق صاحب العربية: مفيش صرف قبل القفل ولا أكبر من المقفول (ownerlock)
     if (full.type === 'سداد لمورد' && full.operation) { const o = comp.maps.ops.get(full.operation);
       if (o && full.party === o.supplier && K.curOf(full.currency || o.s_cur) === K.curOf(o.s_cur) && Number(o.sinv || 0) > 0) {
         const prev = existing && existing.type === 'سداد لمورد' && existing.operation === full.operation && existing.party === full.party ? (Number(existing.net) || 0) : 0;
