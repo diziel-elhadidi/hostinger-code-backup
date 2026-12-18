@@ -763,7 +763,7 @@ function alerts(u, Rv) {
   // وأي عميل متأخر عن مرحلته بيطلع تنبيه لصاحبه وللمبيعات. المراحل من lead_stages (meta.js:30).
   const STAGE_RANK = { 'جديدة': 0, 'تم التواصل': 1, 'اجتماع ومعاينة': 2, 'تم إرسال العرض': 3, 'قيد التفاوض': 4, 'تم الفوز': 5, 'مفقودة': 9 };
   if (['sales', 'sales_mgr', 'admin', 'executive'].includes(u.role)) for (const l of R.leads || []) {
-    const st = String(l.stage || ''); if (st === 'مفقودة' || st === 'تم الفوز') continue;
+    const st = String(l.stage || ''); if (M.CLOSED_STAGES.includes(st)) continue;
     if (u.role === 'sales' && !mineSales(l)) continue;
     const born = String(l.created_at || l.date || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(born)) continue;
     const age = dayDiff(today, born); if (!(age >= 1)) continue;   // يوم الإضافة نفسه مش متأخر — الزيارة مستحقة يوم ١
