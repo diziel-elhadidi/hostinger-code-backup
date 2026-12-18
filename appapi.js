@@ -139,10 +139,6 @@ async function agentRoutes(ctx) {
   const TA_CODE = { pending: 'pending', active: 'active', rejected: 'rejected', ended: 'ended' };
   const TA_LABEL = { pending: { ar: 'بانتظار تأكيد الوكيل', en: 'Waiting for the agent' }, active: { ar: 'مفعّل', en: 'Active' }, rejected: { ar: 'مرفوض', en: 'Rejected' }, ended: { ar: 'منتهي', en: 'Ended' } };
   const LINK_LABEL = { active: { ar: 'نشط', en: 'Active' } };
-  // 2026-12-19 (أمر main): قرار «أعرض بيانات التيست» بييجي من الراوت/الشاشة اللي بتطلبه صراحةً (D.withTest)،
-  // مش من هوية الطرف. كان بيفتح التيست لأي حساب طرفه معلّم is_test — وعلى برود ٩ من ٩ عمليات معلّمة كده،
-  // فكان أي طرف حقيقي بيشوف صفوف تيست من غير ما حد يقصد.
-  const ownRows = (fn) => { try { return fn(); } catch (e) { return []; } };
   if (p1 === 'trucks') {
     if (method === 'GET' && !p[2]) {
       // 2026-12-15 (قرار محمد): trucks = بانتظار قرار الوكيل · managed = المفعّلة (تعيين أو ربط) · والعدّادات من نفس الصفوف
@@ -157,11 +153,11 @@ async function agentRoutes(ctx) {
       const pending = all.filter(r => r.status === 'pending');
       const rejected = all.filter(r => r.status === 'rejected' || r.status === 'ended');
       const activeAssign = all.filter(r => r.status === 'active');
-      const links = ownRows(() => { try { return D.db.prepare("SELECT id,truck,agent_party,kind,status,requested_at,decided_at FROM truck_agent_links WHERE agent_party=? AND status IN ('نشط','active') ORDER BY id DESC LIMIT 200").all(pc).map(r => { const t = D.getRow('trucks', r.truck) || {}; return { id: r.id, truck: r.truck, plate: t.head_plate || '', type: t.type || '', ownership: r.kind || '', status: 'active', status_label: LINK_LABEL.active, since: r.decided_at || r.requested_at || '' }; }); } catch (e) { return []; } });
+      const links = (() => { try { return D.db.prepare("SELECT id,truck,agent_party,kind,status,requested_at,decided_at FROM truck_agent_links WHERE agent_party=? AND status IN ('نشط','active') ORDER BY id DESC LIMIT 200").all(pc).map(r => { const t = D.getRow('trucks', r.truck) || {}; return { id: r.id, truck: r.truck, plate: t.head_plate || '', type: t.type || '', ownership: r.kind || '', status: 'active', status_label: LINK_LABEL.active, since: r.decided_at || r.requested_at || '' }; }); } catch (e) { return []; } })();
       const seen = new Set(); const managed = [];
       for (const r of links) { const k = String(r.truck); if (seen.has(k)) continue; seen.add(k); managed.push(enrich(r)); }
       for (const r of activeAssign) { const k = String(r.truck); if (seen.has(k)) continue; seen.add(k); const _t = D.getRow('trucks', r.truck) || {}; managed.push(enrich({ id: r.id, truck: r.truck, plate: r.plate || '', type: _t.type || '', ownership: 'تعيين', status: 'active', status_label: LINK_LABEL.active, since: r.created_at || r.decided_at || '' })); }
-      const requests = ownRows(() => { try { return D.db.prepare("SELECT * FROM link_requests WHERE kind='agent_truck' AND status='مطلوب' AND to_party=? ORDER BY id DESC LIMIT 100").all(pc).map(r => { const t = r.truck ? (D.getRow('trucks', r.truck) || {}) : {}; return { id: r.id, code: r.code, truck: r.truck || '', plate: t.head_plate || '', status: 'pending', status_label: REQL.pending, from_party: r.from_party || '', from_name: r.requested_by_name || '', from_type: r.requested_by_type || '', note: r.reason || '', created_at: r.created_at, can_decide: true }; }); } catch (e) { return []; } });
+      const requests = (() => { try { return D.db.prepare("SELECT * FROM link_requests WHERE kind='agent_truck' AND status='مطلوب' AND to_party=? ORDER BY id DESC LIMIT 100").all(pc).map(r => { const t = r.truck ? (D.getRow('trucks', r.truck) || {}) : {}; return { id: r.id, code: r.code, truck: r.truck || '', plate: t.head_plate || '', status: 'pending', status_label: REQL.pending, from_party: r.from_party || '', from_name: r.requested_by_name || '', from_type: r.requested_by_type || '', note: r.reason || '', created_at: r.created_at, can_decide: true }; }); } catch (e) { return []; } })();
       return send(res, 200, { trucks: pending.map(enrich), managed, requests, rejected: rejected.map(enrich), counts: { assignments: pending.length, managed: managed.length, requests: requests.length, rejected: rejected.length } }), true;
     }
     if (p[2] && p[3] === 'managers') {
@@ -182,7 +178,7 @@ async function agentRoutes(ctx) {
     const pc = L.ownParty(a.code) || '';
     const view = (r) => { const code = REQCODE[r.status] || r.status; const _t = r.truck ? (D.getRow('trucks', r.truck) || {}) : {}; return { id: r.id, code: r.code, truck: r.truck || '', plate: _t.head_plate || '', status: code, status_label: REQL[code] || { ar: r.status, en: '' }, from_party: r.from_party || '', from_name: r.requested_by_name || '', from_type: r.requested_by_type || '', note: r.reason || '', created_at: r.created_at, decided_at: r.decided_at || null, can_decide: r.status === 'مطلوب' }; };
     if (method === 'GET' && !p[2]) {
-      const rows = ownRows(() => D.db.prepare("SELECT * FROM link_requests WHERE kind='agent_truck' AND to_party=? ORDER BY id DESC LIMIT 100").all(pc));
+      const rows = (() => D.db.prepare("SELECT * FROM link_requests WHERE kind='agent_truck' AND to_party=? ORDER BY id DESC LIMIT 100").all(pc))();
       return send(res, 200, { requests: rows.map(view) }), true;
     }
     if (method === 'POST' && p[2] && p[3]) {
