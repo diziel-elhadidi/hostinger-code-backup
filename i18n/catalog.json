@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 8491,
+   "ui": 8679,
    "enum": 1
   },
   "counts": {
-   "total": 10676,
+   "total": 10864,
    "error": 2092,
-   "ui": 8490,
+   "ui": 8678,
    "enum": 94
   }
  },
@@ -53581,6 +53581,946 @@
   "ui.8490": {
    "ar": "اتضاف {}",
    "en": "Added {}",
+   "src": "ui"
+  },
+  "ui.8491": {
+   "ar": "ج",
+   "en": "EGP",
+   "src": "ui"
+  },
+  "ui.8492": {
+   "ar": "المبلغ (ج.م) *",
+   "en": "Amount (EGP) *",
+   "src": "ui"
+  },
+  "ui.8493": {
+   "ar": "عدد الشاحنات:",
+   "en": "Number of trucks:",
+   "src": "ui"
+  },
+  "ui.8494": {
+   "ar": "العطلات: {}{}",
+   "en": "Holidays: {}{}",
+   "src": "ui"
+  },
+  "ui.8495": {
+   "ar": "الفرق (أ − ب)",
+   "en": "Difference (A − B)",
+   "src": "ui"
+  },
+  "ui.8496": {
+   "ar": "مش محتاج كود",
+   "en": "No code needed",
+   "src": "ui"
+  },
+  "ui.8497": {
+   "ar": "رجّع للقايمة",
+   "en": "Back to the list",
+   "src": "ui"
+  },
+  "ui.8498": {
+   "ar": "سجل الأعطال",
+   "en": "Fault log",
+   "src": "ui"
+  },
+  "ui.8499": {
+   "ar": "وسيلة الدفع",
+   "en": "Payment method",
+   "src": "ui"
+  },
+  "ui.8500": {
+   "ar": "ناقص ترجمة",
+   "en": "Missing translation",
+   "src": "ui"
+  },
+  "ui.8501": {
+   "ar": "({} شاحنة)",
+   "en": "({} trucks)",
+   "src": "ui"
+  },
+  "ui.8502": {
+   "ar": "تعديل بند",
+   "en": "Edit item",
+   "src": "ui"
+  },
+  "ui.8503": {
+   "ar": "خط العرض",
+   "en": "Latitude",
+   "src": "ui"
+  },
+  "ui.8504": {
+   "ar": "خط الطول",
+   "en": "Longitude",
+   "src": "ui"
+  },
+  "ui.8505": {
+   "ar": "• الهاش",
+   "en": "• Hash",
+   "src": "ui"
+  },
+  "ui.8506": {
+   "ar": "استرجاع",
+   "en": "Restore",
+   "src": "ui"
+  },
+  "ui.8507": {
+   "ar": "فريق AI",
+   "en": "AI team",
+   "src": "ui"
+  },
+  "ui.8508": {
+   "ar": "(موقوف)",
+   "en": "(suspended)",
+   "src": "ui"
+  },
+  "ui.8509": {
+   "ar": "مين بدأ",
+   "en": "Started by",
+   "src": "ui"
+  },
+  "ui.8510": {
+   "ar": "تسويق",
+   "en": "Marketing",
+   "src": "ui"
+  },
+  "ui.8511": {
+   "ar": "العهد",
+   "en": "Custody",
+   "src": "ui"
+  },
+  "ui.8512": {
+   "ar": "صافي:",
+   "en": "Net:",
+   "src": "ui"
+  },
+  "ui.8513": {
+   "ar": "رصيد:",
+   "en": "Balance:",
+   "src": "ui"
+  },
+  "ui.8514": {
+   "ar": "اعرض",
+   "en": "View",
+   "src": "ui"
+  },
+  "ui.8515": {
+   "ar": "تحقق",
+   "en": "Verify",
+   "src": "ui"
+  },
+  "ui.8516": {
+   "ar": "فشل:",
+   "en": "Failed:",
+   "src": "ui"
+  },
+  "ui.8517": {
+   "ar": "احذف",
+   "en": "Delete",
+   "src": "ui"
+  },
+  "ui.8518": {
+   "ar": "آجل",
+   "en": "Deferred",
+   "src": "ui"
+  },
+  "ui.8519": {
+   "ar": "العرض {} لسه من غير سعر للعميل، ففاتورة العميل مش هتطلع لوحدها أول ما الرحلة تبدأ. تحوله لأمر شغل برضه؟",
+   "en": "Quotation {} still has no customer price, so the customer invoice will not be raised on its own once the trip starts. Convert it to a work order as well?",
+   "src": "ui"
+  },
+  "ui.8520": {
+   "ar": "سبب التجاوز لازم 5 أحرف على الأقل",
+   "en": "The override reason must be at least 5 characters",
+   "src": "ui"
+  },
+  "ui.8521": {
+   "ar": "مفيش بوالص مكتملة بالفلاتر دي",
+   "en": "No completed waybills with these filters",
+   "src": "ui"
+  },
+  "ui.8522": {
+   "ar": "مفيش إيراد متوقع في الشهر ده",
+   "en": "No expected revenue this month",
+   "src": "ui"
+  },
+  "ui.8523": {
+   "ar": "مفيش التزامات في الشهر ده",
+   "en": "No commitments this month",
+   "src": "ui"
+  },
+  "ui.8524": {
+   "ar": "مصروفات متكررة (متوسط آخر",
+   "en": "Recurring expenses (average of the last",
+   "src": "ui"
+  },
+  "ui.8525": {
+   "ar": "مفيش مصروفات ثابتة مسجلة.",
+   "en": "No fixed expenses recorded.",
+   "src": "ui"
+  },
+  "ui.8526": {
+   "ar": "القرار المرجعي (إجباري):",
+   "en": "Reference decision (mandatory):",
+   "src": "ui"
+  },
+  "ui.8527": {
+   "ar": "قارن بالخطة الحالية",
+   "en": "Compare with the current plan",
+   "src": "ui"
+  },
+  "ui.8528": {
+   "ar": "· انصراف مبكر {} د",
+   "en": "· Early clock-out {} min",
+   "src": "ui"
+  },
+  "ui.8529": {
+   "ar": "استرجاع (معاينة)",
+   "en": "Restore (preview)",
+   "src": "ui"
+  },
+  "ui.8530": {
+   "ar": "تم حفظ المراجعة",
+   "en": "The review was saved",
+   "src": "ui"
+  },
+  "ui.8531": {
+   "ar": "شهر من المعتمد)",
+   "en": "months of the approved)",
+   "src": "ui"
+  },
+  "ui.8532": {
+   "ar": "خليها اختيارية",
+   "en": "Make it optional",
+   "src": "ui"
+  },
+  "ui.8533": {
+   "ar": "العربية/السواق",
+   "en": "Vehicle/driver",
+   "src": "ui"
+  },
+  "ui.8534": {
+   "ar": "اتسحبت المنحة",
+   "en": "The grant was withdrawn",
+   "src": "ui"
+  },
+  "ui.8535": {
+   "ar": "اتقفل التنبيه",
+   "en": "The alert was closed",
+   "src": "ui"
+  },
+  "ui.8536": {
+   "ar": "وقت الانصراف",
+   "en": "Clock-out time",
+   "src": "ui"
+  },
+  "ui.8537": {
+   "ar": "· تأخير {} د",
+   "en": "· Late {} min",
+   "src": "ui"
+  },
+  "ui.8538": {
+   "ar": "خليها مطلوبة",
+   "en": "Make it required",
+   "src": "ui"
+  },
+  "ui.8539": {
+   "ar": "تطبيق المورد",
+   "en": "Supplier app",
+   "src": "ui"
+  },
+  "ui.8540": {
+   "ar": "نسبة التحصيل",
+   "en": "Collection rate",
+   "src": "ui"
+  },
+  "ui.8541": {
+   "ar": "رجّع للقوايم",
+   "en": "Back to the lists",
+   "src": "ui"
+  },
+  "ui.8542": {
+   "ar": "مهام الفريق",
+   "en": "Team tasks",
+   "src": "ui"
+  },
+  "ui.8543": {
+   "ar": "طلبات الربط",
+   "en": "Link requests",
+   "src": "ui"
+  },
+  "ui.8544": {
+   "ar": "مصروف الشهر",
+   "en": "Monthly expense",
+   "src": "ui"
+  },
+  "ui.8545": {
+   "ar": "وقت الحضور",
+   "en": "Clock-in time",
+   "src": "ui"
+  },
+  "ui.8546": {
+   "ar": "• آخر دخول",
+   "en": "• Last sign-in",
+   "src": "ui"
+  },
+  "ui.8547": {
+   "ar": "كل الخطط (",
+   "en": "All plans (",
+   "src": "ui"
+  },
+  "ui.8548": {
+   "ar": "مين يتحمله",
+   "en": "Who bears it",
+   "src": "ui"
+  },
+  "ui.8549": {
+   "ar": "مفيش شهور.",
+   "en": "No months.",
+   "src": "ui"
+  },
+  "ui.8550": {
+   "ar": "الإحداثيات",
+   "en": "Coordinates",
+   "src": "ui"
+  },
+  "ui.8551": {
+   "ar": "تعديل ملف",
+   "en": "Edit file",
+   "src": "ui"
+  },
+  "ui.8552": {
+   "ar": "النقدية —",
+   "en": "Cash —",
+   "src": "ui"
+  },
+  "ui.8553": {
+   "ar": "بدون بند",
+   "en": "No item",
+   "src": "ui"
+  },
+  "ui.8554": {
+   "ar": "البنود (",
+   "en": "Items (",
+   "src": "ui"
+  },
+  "ui.8555": {
+   "ar": "التوصية:",
+   "en": "Recommendation:",
+   "src": "ui"
+  },
+  "ui.8556": {
+   "ar": "حذف ملف",
+   "en": "Delete file",
+   "src": "ui"
+  },
+  "ui.8557": {
+   "ar": "· العدد",
+   "en": "· Count",
+   "src": "ui"
+  },
+  "ui.8558": {
+   "ar": "ملفات{}",
+   "en": "Files{}",
+   "src": "ui"
+  },
+  "ui.8559": {
+   "ar": "داس مين",
+   "en": "Pressed by",
+   "src": "ui"
+  },
+  "ui.8560": {
+   "ar": "إيرادات",
+   "en": "Revenue",
+   "src": "ui"
+  },
+  "ui.8561": {
+   "ar": "المحفظة",
+   "en": "Wallet",
+   "src": "ui"
+  },
+  "ui.8562": {
+   "ar": "طلب رقم",
+   "en": "Request No.",
+   "src": "ui"
+  },
+  "ui.8563": {
+   "ar": "({} م)",
+   "en": "({} m)",
+   "src": "ui"
+  },
+  "ui.8564": {
+   "ar": "مفعّلة",
+   "en": "Enabled",
+   "src": "ui"
+  },
+  "ui.8565": {
+   "ar": "اتسحبت",
+   "en": "Withdrawn",
+   "src": "ui"
+  },
+  "ui.8566": {
+   "ar": "الطالب",
+   "en": "Requester",
+   "src": "ui"
+  },
+  "ui.8567": {
+   "ar": "اتصال",
+   "en": "Call",
+   "src": "ui"
+  },
+  "ui.8568": {
+   "ar": "اربط",
+   "en": "Link",
+   "src": "ui"
+  },
+  "ui.8569": {
+   "ar": "رقم منفصل عن رقم الواتساب — ده رقم بيتّصل بيه السواق في الطوارئ. تعديله للمالك والأدمن، وكل تغيير بيتسجل.",
+   "en": "A separate number from the WhatsApp number — this is the number the driver is called on in an emergency. Only the owner and admin can change it, and every change is recorded.",
+   "src": "ui"
+  },
+  "ui.8570": {
+   "ar": "اختار طريقة الحساب: بالوزن أو بالعدد أو إيجار يومي أو شهري أو مبلغ مقطوع للرحلة",
+   "en": "Choose the calculation method: by weight, by count, daily or monthly hire, or a lump sum for the trip",
+   "src": "ui"
+  },
+  "ui.8571": {
+   "ar": "بتظهر على غلاف عرض السعر: «صلاحية العرض: 15 يوم». المدة من تاريخ العرض.",
+   "en": "Shown on the quotation cover: \"Quote validity: 15 days\". The period runs from the quote date.",
+   "src": "ui"
+  },
+  "ui.8572": {
+   "ar": "رقم الطوارئ للاتصال (زرار اتصال في تطبيق السواق والوكيل)",
+   "en": "Emergency contact number (a call button in the driver and agent app)",
+   "src": "ui"
+  },
+  "ui.8573": {
+   "ar": "سبب القرار (مطلوب لغير مدير النظام)",
+   "en": "Decision reason (required for anyone other than the system administrator)",
+   "src": "ui"
+  },
+  "ui.8574": {
+   "ar": "النطاق: trips أو payments أو both",
+   "en": "Scope: trips, payments or both",
+   "src": "ui"
+  },
+  "ui.8575": {
+   "ar": "كل بند متسجل «منفذ» معاه إثبات.",
+   "en": "Every item recorded as \"executed\" has proof.",
+   "src": "ui"
+  },
+  "ui.8576": {
+   "ar": "14 · الوزن / الكمية عند التحميل",
+   "en": "14 · Weight / quantity at loading",
+   "src": "ui"
+  },
+  "ui.8577": {
+   "ar": "بند متسجل «منفذ» من غير إثبات.",
+   "en": "An item recorded as \"executed\" without proof.",
+   "src": "ui"
+  },
+  "ui.8578": {
+   "ar": "سقف الإجازة العارضة (يوم/سنة)",
+   "en": "Casual leave cap (days/year)",
+   "src": "ui"
+  },
+  "ui.8579": {
+   "ar": "مبلغ المخالصة (فاضي = الصافي)",
+   "en": "Settlement amount (empty = the net)",
+   "src": "ui"
+  },
+  "ui.8580": {
+   "ar": "ثبّت التطبيق وفعّل الإشعارات",
+   "en": "Install the app and enable notifications",
+   "src": "ui"
+  },
+  "ui.8581": {
+   "ar": "• البنود المنفذة بدون إثبات:",
+   "en": "• Executed items without proof:",
+   "src": "ui"
+  },
+  "ui.8582": {
+   "ar": "الإدارة المالية (منح منفصل)",
+   "en": "Finance administration (separate grants)",
+   "src": "ui"
+  },
+  "ui.8583": {
+   "ar": "رقم البوليصة / Waybill No.",
+   "en": "Waybill No.",
+   "src": "ui"
+  },
+  "ui.8584": {
+   "ar": "لا توجد عناصر بهذه الفلاتر",
+   "en": "No items with these filters",
+   "src": "ui"
+  },
+  "ui.8585": {
+   "ar": "المنتهي أولًا (الافتراضي)",
+   "en": "Ending first (default)",
+   "src": "ui"
+  },
+  "ui.8586": {
+   "ar": "12 · عدد الطرود / التعبئة",
+   "en": "12 · Number of packages / packing",
+   "src": "ui"
+  },
+  "ui.8587": {
+   "ar": "اختار النقطة على الخريطة",
+   "en": "Pick the point on the map",
+   "src": "ui"
+  },
+  "ui.8588": {
+   "ar": "13 · وصف البضاعة (الصنف)",
+   "en": "13 · Goods description (item)",
+   "src": "ui"
+  },
+  "ui.8589": {
+   "ar": "كود الطرف/الحساب المدير:",
+   "en": "Party code / admin account:",
+   "src": "ui"
+  },
+  "ui.8590": {
+   "ar": "مفيش بنود شغالة دلوقتي.",
+   "en": "No active items right now.",
+   "src": "ui"
+  },
+  "ui.8591": {
+   "ar": "صلاحية عرض السعر (أيام)",
+   "en": "Quote validity (days)",
+   "src": "ui"
+  },
+  "ui.8592": {
+   "ar": "ثبّت التطبيق على جهازك",
+   "en": "Install the app on your device",
+   "src": "ui"
+  },
+  "ui.8593": {
+   "ar": "أكواد الطوارئ المتبقية",
+   "en": "Remaining backup codes",
+   "src": "ui"
+  },
+  "ui.8594": {
+   "ar": "اتعمل طلب تغيير الوكيل",
+   "en": "An agent change request was made",
+   "src": "ui"
+  },
+  "ui.8595": {
+   "ar": "اتربطت الأماكن بالشحنة",
+   "en": "The places were linked to the shipment",
+   "src": "ui"
+  },
+  "ui.8596": {
+   "ar": "اتوقفت النسخة الليلية",
+   "en": "The nightly backup was stopped",
+   "src": "ui"
+  },
+  "ui.8597": {
+   "ar": "المصروفات على العميل",
+   "en": "Expenses charged to the customer",
+   "src": "ui"
+  },
+  "ui.8598": {
+   "ar": "تفعيل التحقق بخطوتين",
+   "en": "Enable two-step verification",
+   "src": "ui"
+  },
+  "ui.8599": {
+   "ar": "إحنا دلوقتي في مرحلة",
+   "en": "We are now at the stage",
+   "src": "ui"
+  },
+  "ui.8600": {
+   "ar": "عمولة ثابتة لكل رحلة",
+   "en": "Fixed commission per trip",
+   "src": "ui"
+  },
+  "ui.8601": {
+   "ar": "سحب منحة «{}» من {}؟",
+   "en": "Withdraw the \"{}\" grant from {}?",
+   "src": "ui"
+  },
+  "ui.8602": {
+   "ar": "رابط الإثبات (مطلوب)",
+   "en": "Proof link (required)",
+   "src": "ui"
+  },
+  "ui.8603": {
+   "ar": "سقف الاعتماد (ج.م)",
+   "en": "Approval limit (EGP)",
+   "src": "ui"
+  },
+  "ui.8604": {
+   "ar": "11 · علامات وأرقام",
+   "en": "11 · Marks and numbers",
+   "src": "ui"
+  },
+  "ui.8605": {
+   "ar": "كود الوكيل الجديد:",
+   "en": "New agent code:",
+   "src": "ui"
+  },
+  "ui.8606": {
+   "ar": "حذف البند نهائيًا؟",
+   "en": "Delete the item permanently?",
+   "src": "ui"
+  },
+  "ui.8607": {
+   "ar": "انصراف تلقائي 9 م",
+   "en": "Automatic clock-out 9 PM",
+   "src": "ui"
+  },
+  "ui.8608": {
+   "ar": "الأكواد والتفاصيل",
+   "en": "Codes and details",
+   "src": "ui"
+  },
+  "ui.8609": {
+   "ar": "• البنود الشغالة:",
+   "en": "• Active items:",
+   "src": "ui"
+  },
+  "ui.8610": {
+   "ar": "الحمولة المسموحة",
+   "en": "Permitted payload",
+   "src": "ui"
+  },
+  "ui.8611": {
+   "ar": "نولون العميل {}",
+   "en": "Customer freight {}",
+   "src": "ui"
+  },
+  "ui.8612": {
+   "ar": "الاسم الإنجليزي",
+   "en": "English name",
+   "src": "ui"
+  },
+  "ui.8613": {
+   "ar": "اتفعّل الإيميل",
+   "en": "The email was enabled",
+   "src": "ui"
+  },
+  "ui.8614": {
+   "ar": "الأحدث تعديلًا",
+   "en": "Most recently edited",
+   "src": "ui"
+  },
+  "ui.8615": {
+   "ar": "من خطة النظام.",
+   "en": "from the system plan.",
+   "src": "ui"
+  },
+  "ui.8616": {
+   "ar": "إزالة المسؤول؟",
+   "en": "Remove the owner?",
+   "src": "ui"
+  },
+  "ui.8617": {
+   "ar": "بوليصة شحن بري",
+   "en": "Land freight waybill",
+   "src": "ui"
+  },
+  "ui.8618": {
+   "ar": "الوزن / الكمية",
+   "en": "Weight / quantity",
+   "src": "ui"
+  },
+  "ui.8619": {
+   "ar": "· تحت المراجعة",
+   "en": "· Under review",
+   "src": "ui"
+  },
+  "ui.8620": {
+   "ar": "بانتظار العميل",
+   "en": "Awaiting the customer",
+   "src": "ui"
+  },
+  "ui.8621": {
+   "ar": "تمت نسخة الآن",
+   "en": "A backup was taken now",
+   "src": "ui"
+  },
+  "ui.8622": {
+   "ar": "الاسم / الكود",
+   "en": "Name / code",
+   "src": "ui"
+  },
+  "ui.8623": {
+   "ar": "المعامل العام",
+   "en": "Global coefficient",
+   "src": "ui"
+  },
+  "ui.8624": {
+   "ar": "اتحفظ الإسناد",
+   "en": "The assignment was saved",
+   "src": "ui"
+  },
+  "ui.8625": {
+   "ar": "طلب من الشاشة",
+   "en": "Request from the screen",
+   "src": "ui"
+  },
+  "ui.8626": {
+   "ar": "اتعملت مخالصة",
+   "en": "A settlement was made",
+   "src": "ui"
+  },
+  "ui.8627": {
+   "ar": "تنزيل النسخة",
+   "en": "Download the backup",
+   "src": "ui"
+  },
+  "ui.8628": {
+   "ar": "اختار الموظف",
+   "en": "Select the employee",
+   "src": "ui"
+  },
+  "ui.8629": {
+   "ar": "حفظ المراجعة",
+   "en": "Save the review",
+   "src": "ui"
+  },
+  "ui.8630": {
+   "ar": "مهلة التفعيل",
+   "en": "Activation grace period",
+   "src": "ui"
+  },
+  "ui.8631": {
+   "ar": "نسبة الإكمال",
+   "en": "Completion rate",
+   "src": "ui"
+  },
+  "ui.8632": {
+   "ar": "انتهت/اتسحبت",
+   "en": "Ended/withdrawn",
+   "src": "ui"
+  },
+  "ui.8633": {
+   "ar": "تغيير الوكيل",
+   "en": "Change the agent",
+   "src": "ui"
+  },
+  "ui.8634": {
+   "ar": "مش قادر أربط",
+   "en": "Could not link",
+   "src": "ui"
+  },
+  "ui.8635": {
+   "ar": "إنشاء البند",
+   "en": "Create the item",
+   "src": "ui"
+  },
+  "ui.8636": {
+   "ar": "الأعلى نسبة",
+   "en": "Highest percentage",
+   "src": "ui"
+  },
+  "ui.8637": {
+   "ar": "بند، أهمها:",
+   "en": "items, the most important:",
+   "src": "ui"
+  },
+  "ui.8638": {
+   "ar": "تمت الإزالة",
+   "en": "Removed",
+   "src": "ui"
+  },
+  "ui.8639": {
+   "ar": "حالة الصورة",
+   "en": "Image status",
+   "src": "ui"
+  },
+  "ui.8640": {
+   "ar": "البند اتحذف",
+   "en": "The item was deleted",
+   "src": "ui"
+  },
+  "ui.8641": {
+   "ar": "إيقاف فوري",
+   "en": "Stop immediately",
+   "src": "ui"
+  },
+  "ui.8642": {
+   "ar": "تسجيل يدوي",
+   "en": "Manual entry",
+   "src": "ui"
+  },
+  "ui.8643": {
+   "ar": "خصم العميل",
+   "en": "Customer discount",
+   "src": "ui"
+  },
+  "ui.8644": {
+   "ar": "على المورد",
+   "en": "on the supplier",
+   "src": "ui"
+  },
+  "ui.8645": {
+   "ar": "حذف الملف؟",
+   "en": "Delete the file?",
+   "src": "ui"
+  },
+  "ui.8646": {
+   "ar": "حذف العطل؟",
+   "en": "Delete the fault?",
+   "src": "ui"
+  },
+  "ui.8647": {
+   "ar": "حذف الخطة؟",
+   "en": "Delete the plan?",
+   "src": "ui"
+  },
+  "ui.8648": {
+   "ar": "شغالين على",
+   "en": "Working on",
+   "src": "ui"
+  },
+  "ui.8649": {
+   "ar": "اتمنحت لحد",
+   "en": "Granted until",
+   "src": "ui"
+  },
+  "ui.8650": {
+   "ar": "فتح الفترة",
+   "en": "Open the period",
+   "src": "ui"
+  },
+  "ui.8651": {
+   "ar": "(اختياري)",
+   "en": "(optional)",
+   "src": "ui"
+  },
+  "ui.8652": {
+   "ar": "الكل ({})",
+   "en": "All ({})",
+   "src": "ui"
+  },
+  "ui.8653": {
+   "ar": "مين اعتمد",
+   "en": "Approved by",
+   "src": "ui"
+  },
+  "ui.8654": {
+   "ar": "فوّض مدير",
+   "en": "Delegate a manager",
+   "src": "ui"
+  },
+  "ui.8655": {
+   "ar": "تم تسجيل",
+   "en": "Recorded",
+   "src": "ui"
+  },
+  "ui.8656": {
+   "ar": "الانتهاء",
+   "en": "End",
+   "src": "ui"
+  },
+  "ui.8657": {
+   "ar": "الشاشة:",
+   "en": "Screen:",
+   "src": "ui"
+  },
+  "ui.8658": {
+   "ar": "الإلزام",
+   "en": "Enforcement",
+   "src": "ui"
+  },
+  "ui.8659": {
+   "ar": "المسلسل",
+   "en": "Serial",
+   "src": "ui"
+  },
+  "ui.8660": {
+   "ar": "، وفاضل",
+   "en": ", with remaining",
+   "src": "ui"
+  },
+  "ui.8661": {
+   "ar": "· مرفوض",
+   "en": "· Rejected",
+   "src": "ui"
+  },
+  "ui.8662": {
+   "ar": "البداية",
+   "en": "Start",
+   "src": "ui"
+  },
+  "ui.8663": {
+   "ar": "توثيق:",
+   "en": "Verification:",
+   "src": "ui"
+  },
+  "ui.8664": {
+   "ar": "بند من",
+   "en": "item of",
+   "src": "ui"
+  },
+  "ui.8665": {
+   "ar": "جاري و",
+   "en": "in progress and",
+   "src": "ui"
+  },
+  "ui.8666": {
+   "ar": "معامل:",
+   "en": "Coefficient:",
+   "src": "ui"
+  },
+  "ui.8667": {
+   "ar": "ينتهي:",
+   "en": "Ends:",
+   "src": "ui"
+  },
+  "ui.8668": {
+   "ar": "اتمنحت",
+   "en": "Granted",
+   "src": "ui"
+  },
+  "ui.8669": {
+   "ar": "اتربطت",
+   "en": "Linked",
+   "src": "ui"
+  },
+  "ui.8670": {
+   "ar": "اتفوّض",
+   "en": "Delegated",
+   "src": "ui"
+  },
+  "ui.8671": {
+   "ar": "مطابق",
+   "en": "Matching",
+   "src": "ui"
+  },
+  "ui.8672": {
+   "ar": "لحساب",
+   "en": "to the account",
+   "src": "ui"
+  },
+  "ui.8673": {
+   "ar": "خلصنا",
+   "en": "Finished",
+   "src": "ui"
+  },
+  "ui.8674": {
+   "ar": "جاي و",
+   "en": "incoming and",
+   "src": "ui"
+  },
+  "ui.8675": {
+   "ar": "مؤجل.",
+   "en": "Postponed.",
+   "src": "ui"
+  },
+  "ui.8676": {
+   "ar": "⚠ فيه",
+   "en": "⚠ There are",
+   "src": "ui"
+  },
+  "ui.8677": {
+   "ar": "مكملش",
+   "en": "Did not finish",
+   "src": "ui"
+  },
+  "ui.8678": {
+   "ar": "اتفكت",
+   "en": "Unlinked",
    "src": "ui"
   }
  }
