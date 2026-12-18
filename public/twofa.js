@@ -1,3 +1,17 @@
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return (j && j.error) ? String(j.error) : '';
+};
+
 /* ============================================================================
    twofa.js — شاشة التحقق بخطوتين (عربي RTL، نفس نظام التصميم)
    تبويبين: «التحقق بتاعي» لكل مستخدم، و«إدارة التحقق» لمدير النظام.
@@ -22,7 +36,7 @@
     return fetch('/api/' + path, o).then(function (r) {
       if (r.status === 401) { location.href = '/staff/'; throw new Error('انتهت الجلسة'); }
       return r.json().catch(function () { return {}; }).then(function (j) {
-        if (!r.ok) { var e = new Error(j.error || ('خطأ ' + r.status)); e.data = j; e.status = r.status; throw e; }
+        if (!r.ok) { var e = new Error(dzErrOf(j) || ('خطأ ' + r.status)); e.data = j; e.status = r.status; throw e; }
         return j;
       });
     });
@@ -101,7 +115,7 @@
     }
     if (me.enabled) {
       var info = el('div', { class: 'tf-muted', style: 'margin-top:8px' });
-      info.innerHTML = 'آخر استخدام: ' + esc(me.last_used_at ? new Date(me.last_used_at).toLocaleString('ar-EG') : '—')
+      info.innerHTML = 'آخر استخدام: ' + esc(me.last_used_at ? new Date(me.last_used_at).toLocaleString(dzLoc()) : '—')
         + ' &nbsp;·&nbsp; أكواد طوارئ متبقية: <b>' + (me.recovery_left || 0) + '</b> من 8';
       card.appendChild(info);
     }
@@ -176,7 +190,7 @@
     ask({ title: 'توليد أكواد الاسترجاع', desc: 'اكتب كود التطبيق الحالي. هيتولّد ١٠ أكواد لمرة واحدة، وأي أكواد قديمة غير مستخدمة هتبطل.', code: true }, async function (v) {
       try {
         var r = await fetch('/api/recovery/generate', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' }, credentials: 'same-origin', body: JSON.stringify({ code: String((v && v.code) || '').trim() }) });
-        if (!r.ok) { var j = {}; try { j = await r.json(); } catch (e) {} toast((j && j.error) || 'تعذر التوليد', true); return; }
+        if (!r.ok) { var j = {}; try { j = await r.json(); } catch (e) {} toast(dzErrOf(j) || 'تعذر التوليد', true); return; }
         var txt = await r.text();
         var codes = txt.split(/\r?\n/).filter(function (x) { return /^[A-Z2-9]{5}-[A-Z2-9]{5}$/.test(x.trim()); });
         if (!codes.length) { toast('الملف رجع فاضي — جرّب تاني', true); return; }
@@ -329,7 +343,7 @@
         + '<td>' + esc(u.name) + '</td><td>' + esc(u.role_name) + '</td>'
         + '<td><span class="tf-badge ' + (u.class === 'mandatory' ? 'tf-off' : 'tf-opt') + '">' + esc(u.class_name) + '</span></td>'
         + '<td><span class="tf-badge ' + st[1] + '">' + st[0] + '</span>' + (!u.enabled && u.grace_until ? '<div class="tf-muted" style="font-size:12px">لحد ' + esc(u.grace_until) + '</div>' : '') + '</td>'
-        + '<td class="tf-muted">' + esc(u.last_used_at ? new Date(u.last_used_at).toLocaleDateString('ar-EG') : '—') + '</td>'
+        + '<td class="tf-muted">' + esc(u.last_used_at ? new Date(u.last_used_at).toLocaleDateString(dzLoc()) : '—') + '</td>'
         + '<td>' + (u.enabled ? (u.recovery_left + '/8') : '—') + '</td><td class="acts" data-id="' + u.id + '"></td></tr>';
     });
     html += '</tbody></table>';

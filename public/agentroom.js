@@ -1,4 +1,10 @@
 'use strict';
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
 /* ============================================================================
    agentroom.js (واجهة) — غرفة الوكلاء — النسخة 2 (توجيه محمد 2026-12-09)
    ----------------------------------------------------------------------------
@@ -148,7 +154,7 @@
       h('h1', { class: 'dz-h1' }, 'غرفة الوكلاء'),
       h('p', { class: 'muted rv-sub' }, 'النهاردة إيه اللي محتاج تصرف؟ — بيتحدّث لوحده كل ٣٠ ثانية من نفس البيانات.'));
 
-    var live = h('div', { class: 'rv-live' }, h('span', { class: 'rv-dot' }), h('span', {}, 'آخر تحديث ' + new Date(d.at).toLocaleTimeString('ar-EG')));
+    var live = h('div', { class: 'rv-live' }, h('span', { class: 'rv-dot' }), h('span', {}, 'آخر تحديث ' + new Date(d.at).toLocaleTimeString(dzLoc())));
     var kpis = h('div', { class: 'rv-kpis' },
       h('div', { class: 'rv-kpi' }, h('b', {}, String(d.totals.stopped)), h('span', {}, 'بند واقف مستني تصرف')),
       h('div', { class: 'rv-kpi' }, h('b', {}, String(d.totals.open_trips)), h('span', {}, 'نقلة شغالة')),
@@ -225,7 +231,7 @@
       try {
         var nd = await api('agent-room');
         d = nd;
-        live.replaceChildren(h('span', { class: 'rv-dot' }), h('span', {}, 'آخر تحديث ' + new Date(d.at).toLocaleTimeString('ar-EG')));
+        live.replaceChildren(h('span', { class: 'rv-dot' }), h('span', {}, 'آخر تحديث ' + new Date(d.at).toLocaleTimeString(dzLoc())));
         draw();
       } catch (e) { /* الشبكة وقعت: نسيب آخر نسخة معروضة */ }
     }

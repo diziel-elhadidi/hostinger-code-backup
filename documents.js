@@ -38,6 +38,7 @@ const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 const { PassThrough } = require('node:stream');
 const D = require('./db');
+const { sendErr } = require('./httperr');   // بند تدقيق النصوص ٣
 const EX = require('./docextract');   // محرك اقتراح الحقول (نص → حقول، من غير أي كتابة)
 const OCR = require('./dococr');       // قراءة الصور (Tesseract CLI أو tesseract.js)
 const DR = require('./docrender');     // رندر صفحات الـPDF لصور — نفس مسار gs اللي القراءة بتستخدمه
@@ -615,7 +616,7 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
 // ---------- التحميل ----------
 function sendFile(req, res, doc, url, inline) {
   const full = path.join(DIR, path.basename(String(doc.stored || '')));
-  if (!doc.stored || !fs.existsSync(full)) { res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' }); return res.end(JSON.stringify({ error: 'الملف غير موجود على الخادم' })); }
+  if (!doc.stored || !fs.existsSync(full)) { return sendErr(res, 404, 'الملف غير موجود على الخادم', 'The file is not on the server.'); }
   const st = fs.statSync(full);
   const type = TYPES[doc.ext] || 'application/octet-stream';
   const disp = inline ? 'inline' : 'attachment';

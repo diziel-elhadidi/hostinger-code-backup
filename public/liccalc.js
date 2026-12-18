@@ -1,6 +1,12 @@
 // حاسبة التراخيص — شاشة الإدارة (DEC-155). الوحدة مقفولة افتراضيًا وتظهر للأدمن فقط.
 (function () {
   'use strict';
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
   function h(tag, attrs) {
     var el = document.createElement(tag);
     attrs = attrs || {};
@@ -52,7 +58,7 @@
     '.lic-wrap tfoot td{border-top:2px solid rgba(255,255,255,.2);font-weight:700}' +
     '.lic-wrap .lic-mut{opacity:.75}';
   function ensureCss(){ if(document.getElementById('lic-css')) return; var st=document.createElement('style'); st.id='lic-css'; st.textContent=CSS; document.head.appendChild(st); }
-  var money = function (n) { return (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('ar-EG'); };
+  var money = function (n) { return (Math.round((Number(n) || 0) * 100) / 100).toLocaleString(dzLoc()); };
 
   window.pageLicCalc = async function (main) {
     main.textContent = '';

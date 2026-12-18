@@ -3,10 +3,16 @@
    باسم صاحب القرار ووقته، والمبلغ لازم يطابق المستحق قبل التأكيد. */
 (function () {
   'use strict';
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
   const H = (t, a, ...k) => window.h(t, a, ...k);
   const api = (p, o) => window.api(p, o);
   const toast = (m, e) => window.toast ? window.toast(m, e) : alert(m);
-  const money = (n) => (n == null ? '—' : Number(n).toLocaleString('ar-EG', { maximumFractionDigits: 2 }) + ' ج.م');
+  const money = (n) => (n == null ? '—' : Number(n).toLocaleString(dzLoc(), { maximumFractionDigits: 2 }) + ' ج.م');
   const tm = (s) => String(s || '').slice(0, 16).replace('T', ' ');
   const badge = (txt, color) => H('span', { style: 'display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:' + color + '22;color:' + color + ';border:1px solid ' + color + '55' }, txt);
   const CH = ['تحويل بنكي', 'إنستاباي', 'فودافون كاش'];

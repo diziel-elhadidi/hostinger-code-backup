@@ -1,4 +1,18 @@
 'use strict';
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
 // صفحة دردشة الرحلة — الواجهة. بتكلّم /api/chat/* (سيرفر chat.js).
 (function () {
   var OP = (new URLSearchParams(location.search).get('op') || '').trim();
@@ -14,7 +28,7 @@
   function esc(s) { return String(s == null ? '' : s); }
   function hhmm(iso) {
     var d = new Date(iso); if (isNaN(d)) return '';
-    try { return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (e) {
+    try { return d.toLocaleTimeString(dzLoc(), { hour: '2-digit', minute: '2-digit' }); } catch (e) {
       return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     }
   }
@@ -27,7 +41,7 @@
       body: opt.body ? JSON.stringify(opt.body) : undefined
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
-        if (!r.ok) { var e = new Error(j.error || ('خطأ ' + r.status)); e.status = r.status; e.data = j; throw e; }
+        if (!r.ok) { var e = new Error(dzErrOf(j) || ('خطأ ' + r.status)); e.status = r.status; e.data = j; throw e; }
         return j;
       });
     });

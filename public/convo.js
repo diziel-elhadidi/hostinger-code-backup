@@ -1,4 +1,18 @@
 'use strict';
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
 // EX-000060 (2026-12-12) — شريط الأقسام الجديد + شاشة «المحادثة والقرارات» على تيست.
 // الشريط بياخد أقسامه من السيرفر (جدول dept + can())، فمفيش قسم مثبت في الكود،
 // واللي مش مسموح له مبيوصلوش القسم في الرد أصلاً — مش مخفي بـCSS.
@@ -72,8 +86,8 @@
   }
   window.addEventListener('hashchange', () => { const el = document.getElementById('dzsec'); if (el) paintBar(el); });
 
-  function hhmm(iso) { try { return new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(iso)); } catch (e) { return ''; } }
-  function dayLabel(iso) { try { return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(new Date(iso)); } catch (e) { return ''; } }
+  function hhmm(iso) { try { return new Intl.DateTimeFormat(dzLoc(), { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(iso)); } catch (e) { return ''; } }
+  function dayLabel(iso) { try { return new Intl.DateTimeFormat(dzLoc(), { day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' }).format(new Date(iso)); } catch (e) { return ''; } }
 
   function bubble(m) {
     const mine = m.side === 'user';
@@ -148,7 +162,7 @@
               if (!live) { t.remove(); live = add({ side: 'assistant', kind: 'text', body: '' }); }
               const b = live.querySelector('.cv-b'); b.textContent += j.delta; list.scrollTop = list.scrollHeight;
             }
-            if (j.error) { t.remove(); toast(tr(j.error)); }
+            if (dzErrOf(j)) { t.remove(); toast(tr(dzErrOf(j))); }
             if (j.done) { if (!live) { t.remove(); } }
           }
         }

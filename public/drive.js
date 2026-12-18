@@ -1,4 +1,18 @@
 'use strict';
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
 // صفحة السائق: يشارك موقعه أثناء الرحلة. تعمل والصفحة مفتوحة على الموبايل (المتصفح يوقف الموقع لو الصفحة اتقفلت).
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -17,7 +31,7 @@
   async function call(method, body) {
     const r = await fetch(API, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', credentials: 'omit' });
     let j = null; try { j = await r.json(); } catch {}
-    if (!r.ok) { const e = new Error((j && j.error) || 'تعذر الاتصال'); e.status = r.status; throw e; }
+    if (!r.ok) { const e = new Error(dzErrOf(j) || 'تعذر الاتصال'); e.status = r.status; throw e; }
     return j;
   }
 
@@ -69,7 +83,7 @@
       const r = await call('POST', { points: batch }); queue = queue.slice(batch.length);
       if (r.ended) return finish();
       lastSent = Date.now(); every = r.every || every; setState('on', 'جاري مشاركة موقعك');
-      $('last').textContent = 'آخر إرسال: ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) + (batch[batch.length - 1].acc ? ' • الدقة ' + Math.round(batch[batch.length - 1].acc) + ' متر' : '');
+      $('last').textContent = 'آخر إرسال: ' + new Date().toLocaleTimeString(dzLoc(), { hour: '2-digit', minute: '2-digit' }) + (batch[batch.length - 1].acc ? ' • الدقة ' + Math.round(batch[batch.length - 1].acc) + ' متر' : '');
     } catch (e) {
       if (e.status === 404) { stop(true); mem.set(false); return dead(e.message); }
       setState('warn', 'النت ضعيف، هنبعت أول ما يرجع');      // النقاط محفوظة وتتبعت مع أول اتصال

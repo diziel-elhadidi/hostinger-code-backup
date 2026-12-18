@@ -14,7 +14,9 @@ const EXT_BOL = optReq('./bol.js'), EXT_PLACEPROF = optReq('./placeprofiles.js')
 const EXT_INV = optReq('./invoices.js');
 const TILEDARK = optReq('./tiledark.js');   // 2026-12-12 (test): بلاطات خريطة غامقة بالعربي — كاش على الديسك + حد للطلبات. تيست فقط، الرجوع: شيل السطرين   // 2026-12-12: الفواتير والتحصيل وسقف الائتمان
 const TRV = require('./taskreview');   // المراجعة على المهام (2026-12-14)
-const SEO = require('./seo'); const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const X = require('./sheet-export'); const EX = require('./extras'); const AS = require('./assist'); const PT = require('./portal'); const TR = require('./track'); const OB = require('./onboard'); const AP = require('./approve'); const DR = require('./driver'); const PR = require('./pricing'); const CLM = require('./claims'); const QT = require('./quotes'); const PL = require('./pricelog'); const NT = require('./notify'); const ID = require('./identity'); const AG = require('./agent'); const SQ = require('./salesquotes'); const PG = require('./partnergrants'); const PLC = require('./places'); const CH = require('./chain'); const CG = require('./cargo'); const LS = require('./list');
+const SEO = require('./seo'); const { sendErr } = require('./httperr');
+const { msgPage } = require('./htmlmsg');   // صفحات رسائل بلغة الزائر (بند تدقيق النصوص ٣)   // بند تدقيق النصوص ٣: رد خطأ بالعربي والإنجليزي
+const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const X = require('./sheet-export'); const EX = require('./extras'); const AS = require('./assist'); const PT = require('./portal'); const TR = require('./track'); const OB = require('./onboard'); const AP = require('./approve'); const DR = require('./driver'); const PR = require('./pricing'); const CLM = require('./claims'); const QT = require('./quotes'); const PL = require('./pricelog'); const NT = require('./notify'); const ID = require('./identity'); const AG = require('./agent'); const SQ = require('./salesquotes'); const PG = require('./partnergrants'); const PLC = require('./places'); const CH = require('./chain'); const CG = require('./cargo'); const LS = require('./list');
 
 /* 2026-12-15 (عيب ops_claimed_at): فحص أعمدة وقت التشغيل — أي عمود في meta غير موجود في البيانات يُسجل في api-errors.log */
 setTimeout(() => { try {
@@ -3267,7 +3269,7 @@ function internalPath(req, res, url) {
   let d = url.pathname; try { d = decodeURIComponent(d); } catch (e) {}
   d = path.posix.normalize(d.replace(/\\/g, '/'));
   if (!INTERNAL_PATH.test(d) || isStaffReq(req)) return false;
-  res.writeHead(401, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); res.end('سجّل الدخول الأول.'); return true;
+  return sendErr(res, 401, 'سجّل الدخول الأول.', 'Sign in first.'), true;
 }
 function serveStatic(req, res, url) {
   if (hiddenPath(req, res, url) || internalPath(req, res, url)) return;
@@ -3287,7 +3289,7 @@ function serveStatic(req, res, url) {
   };
   if (SEO.redirect(req, res, url)) return;   // الموقع العام على الدومين الأساسي (diziel.app) بعد ما يتوصّل
   if (req.method === 'GET' && /^\/b\/[A-Za-z0-9-]{4,20}\/?$/.test(pth) && EXT_BOL && EXT_BOL.trackPage) {   // صفحة تتبع البوليصة من الـQR: عامة، أقل بيانات (مسار + مراحل + صلاحية النسخة)، ومحدودة بعدد المحاولات
-    if (TR.tooMany('bolt|' + clientIp(req), 60)) { res.writeHead(429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '60' }); return res.end('محاولات كثيرة، انتظر دقيقة'); }
+    if (TR.tooMany('bolt|' + clientIp(req), 60)) return sendErr(res, 429, 'محاولات كثيرة، انتظر دقيقة', 'Too many attempts. Wait a minute.', { headers: { 'Retry-After': '60' } }), true;
     const html = EXT_BOL.trackPage(pth.split('/')[2]);
     const missing = !html || html.indexOf('غير موجودة بهذا الكود') >= 0;
     let bolBody = html || EXT_BOL.trackPage(null);
@@ -3298,21 +3300,21 @@ function serveStatic(req, res, url) {
   if (req.method === 'GET' && (pth === '/join' || pth === '/join/')) {   // 2026-12-08: صفحة الدعوة العامة
     const fj = path.join(PUB, 'join.html');
     if (fs.existsSync(fj)) {
-      if (TR.tooMany('joinp|' + clientIp(req), 240)) { res.writeHead(429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '60' }); return res.end('محاولات كثيرة، انتظر دقيقة'); }
+      if (TR.tooMany('joinp|' + clientIp(req), 240)) return sendErr(res, 429, 'محاولات كثيرة، انتظر دقيقة', 'Too many attempts. Wait a minute.', { headers: { 'Retry-After': '60' } }), true;
       return sendFile(fj, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     }
   }
   if (req.method === 'GET' && /^\/w\/[A-Za-z0-9_-]{24,64}\/?$/.test(pth)) {   // 2026-12-08: صفحة تتبع للقراءة فقط بتوكن مشاركة
     const fqw = path.join(__dirname, 'private', 'trackpub.html');
     if (fs.existsSync(fqw)) {
-      if (TR.tooMany('trkw|' + clientIp(req), 240)) { res.writeHead(429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '60' }); return res.end('محاولات كثيرة، انتظر دقيقة'); }
+      if (TR.tooMany('trkw|' + clientIp(req), 240)) return sendErr(res, 429, 'محاولات كثيرة، انتظر دقيقة', 'Too many attempts. Wait a minute.', { headers: { 'Retry-After': '60' } }), true;
       return sendFile(fqw, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     }
   }
   if (req.method === 'GET' && (/^\/track\/[A-Za-z0-9_-]{3,24}\/?$/.test(pth) || (pth === '/track.html' && url.searchParams.has('c')))) {   // 2026-12-08: صفحة التتبع العامة بالكود/الـQR — بدون تسجيل دخول، حركة الشحنة بس
     const fq = path.join(__dirname, 'private', 'trackpub.html');
     if (fs.existsSync(fq)) {
-      if (TR.tooMany('trkq|' + clientIp(req), 120)) { res.writeHead(429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '60' }); return res.end('محاولات كثيرة، انتظر دقيقة'); }
+      if (TR.tooMany('trkq|' + clientIp(req), 120)) return sendErr(res, 429, 'محاولات كثيرة، انتظر دقيقة', 'Too many attempts. Wait a minute.', { headers: { 'Retry-After': '60' } }), true;
       return sendFile(fq, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     }
   }
@@ -3340,7 +3342,7 @@ function serveStatic(req, res, url) {
     const du = getUser(req); const fp = path.join(__dirname, 'private', 'dash.html');
     if (!du || EXT_ROLES_CK.includes(du.role)) {
       res.writeHead(401, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }));
-      return res.end('<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>محتاج تسجيل دخول</title><body style="font-family:system-ui;padding:40px;text-align:center"><h1>محتاج تسجيل دخول</h1><p>هذه الشاشة لحسابات الموظفين فقط. <a href="/">ادخل من هنا</a>.</p>');
+      return res.end(msgPage(req, { titleAr: 'محتاج تسجيل دخول', titleEn: 'Sign in required', bodyAr: 'هذه الشاشة لحسابات الموظفين فقط. <a href="/">ادخل من هنا</a>.', bodyEn: 'This screen is for staff accounts only. <a href="/">Sign in here</a>.' }));
     }
     if (!fs.existsSync(fp)) { res.writeHead(404); return res.end('Not found'); }
     return sendFile(fp, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }));
@@ -3389,7 +3391,7 @@ function serveStatic(req, res, url) {
       if (!pu || (!anyUser && EXT_ROLES_P.includes(String(pu.role)))) {
         const msg = pu ? 'هذه الصفحة لحسابات الستاف فقط.' : 'سجّل الدخول الأول.';
         res.writeHead(pu ? 403 : 401, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }));
-        return res.end('<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><title>محتاج تسجيل دخول</title><body style="font-family:system-ui;padding:40px;text-align:center">' + msg + '</body></html>');
+        return res.end(msgPage(req, { titleAr: 'محتاج تسجيل دخول', titleEn: 'Sign in required', raw: true, bodyAr: msg, bodyEn: (pu ? 'This page is for staff accounts only.' : 'Please sign in first.') }));
       }
       const pf = path.join(__dirname, 'private', bn.slice(1));
       if (!fs.existsSync(pf)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not found'); }
@@ -3398,7 +3400,7 @@ function serveStatic(req, res, url) {
     if (/^\/[A-Za-z0-9._-]+\.html$/.test(bn) && !PUB_HTML.has(bn)) {
       if (!getUser(req)) {
         res.writeHead(401, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }));
-        return res.end('<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><title>محتاج تسجيل دخول</title><body style="font-family:system-ui;padding:40px;text-align:center">سجّل الدخول الأول.</body></html>');
+        return res.end(msgPage(req, { titleAr: 'محتاج تسجيل دخول', titleEn: 'Sign in required', bodyAr: 'سجّل الدخول الأول.', bodyEn: 'Please sign in first.' }));
       }
     } }
   if (!full.startsWith(PUB) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
@@ -3516,13 +3518,13 @@ async function handle(req, res) {
   { const _p0 = String(req.url || '/').split('?')[0];
     const m = _p0.match(/^\/app\/(driver|agent|staff|client|partner)(\/.*)?$/);
     if (m && (req.method === 'GET' || req.method === 'HEAD')) {
-      if (m[1] === 'staff' && !staffGateOk(req)) { res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ error: 'شاشات الستاف محتاجة تسجيل دخول' })); }
+      if (m[1] === 'staff' && !staffGateOk(req)) { return sendErr(res, 403, 'شاشات الستاف محتاجة تسجيل دخول', 'Staff screens require signing in.', { headers: { 'X-Robots-Tag': 'noindex, nofollow' } }); }
       const GT = dzGateOpen() ? '' : process.env.DZOPS_TOKEN;
       const ck = String(req.headers.cookie || '');
       const ok = !GT || ck.split(';').map(x => x.trim()).indexOf('dzops=' + GT) >= 0;
       if (!ok) { let kk = ''; try { kk = new URL(String(req.url || ''), 'https://x').searchParams.get('k') || ''; } catch (e) {}
         if (kk && kk === GT) { res.writeHead(302, { 'Set-Cookie': 'dzops=' + GT + '; Path=/; Max-Age=604800; HttpOnly; Secure; SameSite=Lax', 'Location': _p0 || '/', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(); }
-        res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ error: 'النسخة التجريبية تحتاج رابط دخول. افتح رابط الدخول (?k=…) مرة واحدة على هذا المتصفح، وبعدها سيفتح كل شيء.', gate: true, need_gate: true })); }
+        res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }); return sendErr(res, 403, 'النسخة التجريبية تحتاج رابط دخول. افتح رابط الدخول (?k=…) مرة واحدة على هذا المتصفح، وبعدها سيفتح كل شيء.', 'This demo needs an access link. Open the link (?k=…) once in this browser and everything will open.', { extra: { gate: true, need_gate: true } }); }
       let rel = m[1] + String(m[2] || '/');
       if (rel.endsWith('/')) rel += 'index.html';
       const base = path.join(__dirname, 'app-private', 'app');
@@ -3539,7 +3541,7 @@ async function handle(req, res) {
     }
   }
   // بوابة توكن النسخة التجريبية: كوكي dzops أو ?k=<token> (يحوّل ويضع الكوكي)، وغير ذلك 403
-  { if (/^\/app\/staff/.test(String(req.url || '').split('?')[0]) && !staffGateOk(req)) { res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }); return res.end(JSON.stringify({ error: 'شاشات الستاف محتاجة تسجيل دخول' })); }
+  { if (/^\/app\/staff/.test(String(req.url || '').split('?')[0]) && !staffGateOk(req)) { return sendErr(res, 403, 'شاشات الستاف محتاجة تسجيل دخول', 'Staff screens require signing in.', { headers: { 'X-Robots-Tag': 'noindex, nofollow' } }); }
   const GT = dzGateOpen() ? '' : process.env.DZOPS_TOKEN;
     if (GT) {
       let ck = ''; try { ck = String(req.headers.cookie || ''); } catch (e) {}
@@ -3557,15 +3559,18 @@ async function handle(req, res) {
         // 2026-12-07: صفحة ودّية بدل 403 العارية — 403 بسيطة كانت بتخلي المستخدم يفكر إن الموقع واقع
         if (/^\/api\//.test(_pu) || !(req.method === 'GET' && /text\/html/.test(String(req.headers.accept || '')))) {
           res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' });
-          return res.end(JSON.stringify({ error: 'النسخة التجريبية تحتاج رابط دخول. افتح رابط الدخول (?k=…) مرة واحدة على هذا المتصفح، وبعدها سيفتح كل شيء.', gate: true, need_gate: true }));
+          return sendErr(res, 403, 'النسخة التجريبية تحتاج رابط دخول. افتح رابط الدخول (?k=…) مرة واحدة على هذا المتصفح، وبعدها سيفتح كل شيء.', 'This demo needs an access link. Open the link (?k=…) once in this browser and everything will open.', { extra: { gate: true, need_gate: true } });
         }
         const wantsHtml = req.method === 'GET' && /text\/html/.test(String(req.headers.accept || '')) && !/^\/api\//.test(_pu);
         if (wantsHtml) {
           const b = (() => { try { return String(D.getSettings().brand_name || D.getSettings().company_name || 'ديزل').split(/\s+/)[0]; } catch (e) { return 'ديزل'; } })();
           res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' });
-          return res.end(`<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${b} — نسخة تجريبية</title><body style="font-family:system-ui,sans-serif;background:#f3f8fa;color:#0b2240;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px"><div style="max-width:460px;background:#fff;border-radius:16px;padding:28px 22px;box-shadow:0 8px 30px rgba(11,34,64,.08);text-align:center"><div style="font-size:26px;font-weight:800;letter-spacing:-.5px">${b}</div><h1 style="font-size:19px;margin:14px 0 8px">النسخة التجريبية محتاجة لينك دخول</h1><p style="margin:0;color:#5b6b7b;line-height:1.7;font-size:14px">افتح رابط الدخول الذي وصلك (فيه <code dir="ltr">?k=…</code>) مرة واحدة، وبعدها ستفتح كل صفحات التجربة على المتصفح نفسه لمدة أسبوع. الموقع يعمل — المشكلة فقط أن هذا المتصفح لم يُفتح بعد من رابط الدخول.</p></div></body></html>`);
+          return res.end(msgPage(req, { titleAr: b + ' — نسخة تجريبية', titleEn: b + ' — demo', raw: true,
+            bodyStyle: 'font-family:system-ui,sans-serif;background:#f3f8fa;color:#0b2240;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px',
+            bodyAr: `<div style="max-width:460px;background:#fff;border-radius:16px;padding:28px 22px;box-shadow:0 8px 30px rgba(11,34,64,.08);text-align:center"><div style="font-size:26px;font-weight:800;letter-spacing:-.5px">${b}</div>`,
+            bodyEn: `<div style="max-width:460px;background:#fff;border-radius:16px;padding:28px 22px;box-shadow:0 8px 30px rgba(11,34,64,.08);text-align:center"><div style="font-size:26px;font-weight:800;letter-spacing:-.5px">${b}</div><h1 style="font-size:19px;margin:14px 0 8px">The demo needs an access link</h1><p style="margin:0;color:#5b6b7b;line-height:1.7;font-size:14px">Open the access link you received (it contains <code dir="ltr">?k=…</code>) once, and every demo page will open in this browser for a week.</p></div>` }));
         }
-        res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end('<!doctype html><html dir="rtl"><meta charset="utf-8"><title>403</title><body style="font-family:system-ui;padding:40px;text-align:center"><h1>403</h1><p>النسخة التجريبية محتاجة رابط دخول.</p></body></html>');
+        res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(msgPage(req, { titleAr: '403', titleEn: '403', bodyAr: 'النسخة التجريبية محتاجة رابط دخول.', bodyEn: 'The demo needs an access link.' }));
       }
     } }
 
@@ -3579,7 +3584,7 @@ async function handle(req, res) {
       if (req.method === 'OPTIONS') { res.writeHead(204, _ch); return res.end(); }
     } }
   if (url.pathname === '/sso') {   // 2026-12-11: دخول موحد من ops لنسخة التيست — توكن 60 ثانية مرة واحدة
-    const ssoFail = (code, msg) => { res.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); res.end('<!doctype html><html dir="rtl"><meta charset="utf-8"><title>الدخول الموحد</title><body style="font-family:system-ui,-apple-system,sans-serif;padding:40px;text-align:center;color:#333"><h3>' + msg + '</h3></body></html>'); };
+    const ssoFail = (code, msg) => { res.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(msgPage(req, { titleAr: 'الدخول الموحد', titleEn: 'Single sign-on', raw: true, bodyStyle: 'font-family:system-ui,-apple-system,sans-serif;padding:40px;text-align:center;color:#333', bodyAr: '<h3>' + msg + '</h3>', bodyEn: '<h3>' + (code === 410 ? 'This sign-on link has expired. Sign in again from the dashboard.' : 'Sign-on failed. Go back to the dashboard and try again.') + '</h3>' })); };
     try {
       const t = String(url.searchParams.get('t') || '');
       const dot = t.indexOf('.');

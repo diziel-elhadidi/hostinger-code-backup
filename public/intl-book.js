@@ -2,6 +2,14 @@
 // الزائر يختار الدولة (لو مش في صفحة دولة) ثم مدينة التحميل ثم التسليم ثم نوع التريلا، يشوف السعر، ويحجز من غير تسجيل.
 (function () {
   'use strict';
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
   const root = document.getElementById('intl-book'); if (!root) return;
   const lock = root.dataset.country || '';
   const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c != null) e.append(c); return e; };
@@ -33,7 +41,7 @@
         if (!String(body.name || '').trim()) { err.textContent = 'اكتب الاسم'; return; } if (String(body.phone || '').replace(/\D/g, '').length < 8) { err.textContent = 'اكتب رقم موبايل صحيح'; return; }
         const btn = form.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'بنبعت الطلب…';
         try { const res = await fetch('/api/intl-request', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify(body) }); const j = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error(j.error || 'حصلت مشكلة، جرّب تاني');
+          if (!res.ok) throw new Error(dzErrOf(j) || 'حصلت مشكلة، جرّب تاني');
           card.replaceChildren(el('div', { class: 'ib-done' }, el('b', {}, 'وصلنا طلبك ✓'), el('p', {}, `رقم الطلب ${j.code}. فريقنا هيكلمك قريب على ${body.phone} لتأكيد الحجز والمستندات.`)));
         } catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = 'ابعت طلب الحجز'; } });
       const card = el('div', { class: 'ib-card' }, el('div', { class: 'ib-price' }, el('small', {}, `${r.from} ← ${r.to} · ${r.country}${r.truck ? ' · ' + r.truck : ''}`), el('b', {}, money(r.price), ' ', el('span', {}, r.currency)), r.note ? el('small', {}, r.note) : null),

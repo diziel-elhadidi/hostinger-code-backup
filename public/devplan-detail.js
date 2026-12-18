@@ -3,6 +3,20 @@
    مفيش تعديل على app.js، مفيش endpoint جديد. بيانات البند من /api/devplan اللي الصفحة محمّلة أصلاً. */
 (function () {
   'use strict';
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
   if (window.__DZ_PLAN_DETAIL) return;
   window.__DZ_PLAN_DETAIL = true;
 
@@ -146,7 +160,7 @@
     if (!v) return null;
     var d = new Date(v);
     if (isNaN(d)) return String(v);
-    try { return d.toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (e) { return String(v); }
+    try { return d.toLocaleDateString(dzLoc(), { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (e) { return String(v); }
   }
 
   var ui = null;
@@ -228,7 +242,7 @@
   function api2(pth, o) {
     o = o || {};
     return fetch('/api/' + pth, { method: o.method || 'GET', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': (typeof APP !== 'undefined' && APP) || 'staff' }, body: o.body ? JSON.stringify(o.body) : undefined, credentials: 'same-origin' })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error((j && j.error) || 'خطأ'); return j; }); });
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(dzErrOf(j) || 'خطأ'); return j; }); });
   }
 
   // ===== خطوات التنفيذ + المستشار + المراجعات التلاتة (قرارات محمد) =====
