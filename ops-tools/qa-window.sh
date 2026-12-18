@@ -27,9 +27,19 @@ out=[l for l in s.split('\n') if not l.strip().lower().startswith(("authtype","a
 open(p,'w',encoding='utf-8').write('\n'.join(out))
 PY
     chmod 644 "$H"
-    C=$(code)
-    log "QA_WINDOW_OPEN dur=${MINS}min code=$C by=qa-window"
-    [ "$C" = "200" ] || { log "QA_OPEN_BAD code=$C"; exit 1; }
+    # نفس مشكلة القفل بالعكس: السيرفر بياخد ثواني يطبّق الملف، فمش ناحية واحدة.
+    # ٤٠ ثانية سقف، وبنقيس / و/staff/ الاتنين لازم 200.
+    N=0; C=""; S=""; START=$(date -u +%s)
+    while : ; do
+      N=$((N+1)); C=$(code); S=$(code "/staff/")
+      EL=$(( $(date -u +%s) - START ))
+      log "QA_OPEN_TRY n=$N elapsed=${EL}s code=$C staff=$S"
+      if [ "$C" = "200" ] && [ "$S" = "200" ]; then break; fi
+      if [ "$EL" -ge 40 ]; then break; fi
+      sleep 1
+    done
+    log "QA_WINDOW_OPEN dur=${MINS}min code=$C staff=$S tries=$N by=qa-window"
+    if [ "$C" != "200" ] || [ "$S" != "200" ]; then log "QA_OPEN_BAD code=$C staff=$S tries=$N"; exit 1; fi
     # مؤقتات الفتح القديمة لازم تتقتل، وإلا مؤقت قديم يقفل النافذة قبل ميعادها
     # (حصل 2026-12-18: فتح 12 دقيقة اتقفل بعد دقيقتين بمؤقت فتح قديم).
     PIDF=$HOME/private-backups-diziel/qa-timer.pid
