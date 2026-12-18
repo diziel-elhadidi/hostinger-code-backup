@@ -86,7 +86,29 @@ async function build(by, opts) {
   }
 }
 
-module.exports = { build, latest, DIR, KEEP };
+
+// 2026-12-18: مفيش cron على الاستضافة، فالتشغيل اليومي بيتحقق من نفسه كل فترة:
+// لو عدّت الساعة المطلوبة (القاهرة) ومفيش أرشيف تاريخ النهاردة -> يبنيه.
+// المؤقت بيموت مع restart، بس أول فحص بعد الريستارت بيلاقي النهاردة ناقص فيبنيه.
+const DAILY_HOUR = Number(process.env.DZ_ARCHIVE_HOUR || 3);
+function cairoParts() {
+  const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false });
+  const o = {}; for (const x of f.formatToParts(new Date())) o[x.type] = x.value;
+  return { date: o.year + '-' + o.month + '-' + o.day, hour: Number(o.hour) };
+}
+async function dailyTick() {
+  try {
+    const p2 = cairoParts();
+    const m = latest();
+    const todays = m && String(m.name || '').indexOf('dz-' + p2.date) === 0;
+    if (todays) return { built: false, reason: 'exists', name: m.name };
+    if (p2.hour < DAILY_HOUR) return { built: false, reason: 'too-early', hour: p2.hour };
+    const r = await build('cron-daily');
+    return { built: !!(r && r.ok), reason: r && r.ok ? 'built' : 'build-failed', name: r && r.name, error: r && r.error };
+  } catch (e) { return { built: false, reason: 'error', error: e.message }; }
+}
+
+module.exports = { build, latest, dailyTick, DIR, KEEP };
 
 // مسار HTTP: نفس توكن الكرون (ملف 600 جوه مجلد البيانات). POST يبني، GET ينزّل آخر أرشيف.
 function _token() { try { return require('./nightly').tickToken(); } catch (e) { try { return fs.readFileSync(path.join(D.DATA_DIR, 'keys', 'tick.token'), 'utf8').trim(); } catch (e2) { return ''; } } }
