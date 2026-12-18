@@ -1379,6 +1379,8 @@ async function apiInner(req, res, url) {
   if (await require('./finpermit').route({ req, res, p, method, u: getUser(req), send, readBody })) return;
   if (await require('./fintestkey').route({ res, method, p, u: getUser(req), send, forbid })) return;   // بند 433: مفتاح مؤقت (ساعة) للتقارير المالية على بيئة التيست
   if (await require('./perms').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, bad })) return;
+  if (await require('./privacy').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, bad, nf, ip: clientIp(req) })) return;   // بند ٢٩٤: مسؤول الخصوصية وإخفاء البيانات الشخصية (privacy_officer + mask_pii)
+  if (await require('./agreement').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf, ip: clientIp(req) })) return;   // بند ٤٧٥: كود الموافقة على الاتفاق (agreement_code) — إيميل دلوقتي، SMS/واتساب في الخطة القريبة
   if (await require('./convo').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, bad })) return;   // EX-000060: شاشة المحادثة والقرارات (تيست)   // 2026-12-12: نظام صلاحيات واحد (مالك + تفويضات)   // الصلاحيات المالية: منح/سحب (أدمن فقط) + القايمة   // روابط الدفع (إيزي كاش): إنشاء/قايمة/استعلام   // حزمة التقسيط (test فقط، متوقفة افتراضيًا: installments_enabled=0)   // شاشة المدير التنفيذي (test فقط): مهام + طلبات محمد   // المقر التفاعلي: حالة الوكلاء الحقيقية
   if (p[0] === 'public' && p[1] === 'join' && p[2] && method === 'GET') {   // 2026-12-08: كود الدعوة للصفحة العامة /join
     if (TR.tooMany('join|' + clientIp(req), 120)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
@@ -1450,6 +1452,17 @@ async function apiInner(req, res, url) {
     const DV = require('./devices'), didOld = parseCookies(req.headers.cookie).did, did = DV.validDid(didOld) ? didOld : DV.newDid(); const didCk = !DV.validDid(didOld) ? `did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}` : null; if (didCk) { try { res.setHeader('Set-Cookie', didCk); } catch (e) {} }   // DF-014: هوية الجهاز تُثبت من أول محاولة، نجحت أو فشلت const errCk = (e) => { if (didCk) e.ck = didCk; return e; }; if (DV.isBlocked(u.id, did)) { D.audit(u.username, 'login_blocked_device', 'users', u.username); throw errCk(new HttpErr(403, 'هذا الجهاز محظور من حسابك. تواصل مع الإدارة.')); } { const og = DV.ownerGate(u, did, req.headers['user-agent'], ip, String((b && b.device_code) || ''), String(req.headers['x-actor'] || '').toLowerCase() === 'agent', { platform: req.headers['sec-ch-ua-platform'], mobile: req.headers['sec-ch-ua-mobile'] }); if (og) { D.audit(u.username, og.action, 'users', u.username); if (!og.ok) { if (og.notify) NT.safe(() => NT.notify([u.id], { title: 'جهاز جديد بيحاول يدخل حسابك', body: og.msg, url: '/staff/', tag: 'ownerdev-' + String(did).slice(0, 8) })); throw errCk(new HttpErr(403, og.msg, og.need_device_code ? { need_device_code: true } : undefined)); } } }
     if (D.getSettings().device_single_account === true) { const oa = DV.otherAccount(u.id, did); if (oa) { D.audit(u.username, 'login_device_other_account', 'users', u.username, { other: oa }); throw errCk(new HttpErr(403, 'هذا الجهاز مستخدم بحساب آخر حاليًا. سجّل الخروج من الحساب الآخر أو تواصل مع مدير النظام.')); } }   // p54h20 (51764987)
     if (EX.FEATURES.twofa && u.totp_enabled && !FAST_LOGIN() && !require('./otp').trustOk(u, parseCookies(req.headers.cookie).dtd)) throw new HttpErr(403, 'حسابك عليه تطبيق توثيق: ادخل بالموبايل/اسم المستخدم وكلمة المرور وكود التطبيق (جوجل لا يتخطى التحقق بخطوتين).');
+    // بند ٣٤٦ (١٨ ديسمبر): دخول المالك/الإدارة بجوجل ما يعتمدش على 2FA بتاع جوجل لوحده.
+    {
+      const GG = require('./googlegate');
+      const _trusted = !!(EX.FEATURES.twofa && require('./otp').trustOk(u, parseCookies(req.headers.cookie).dtd));
+      const _g = GG.check({ user: u, totpEnabled: !!u.totp_enabled, trusted: _trusted, isOwner: require('./backupx').isOwner(u) });
+      if (!_g.allow) {
+        if (_g.enroll) { try { D.db.prepare('UPDATE users SET twofa_enroll_required=1, twofa_enroll_set_at=? WHERE id=?').run(new Date().toISOString(), u.id); } catch (e) {} }
+        D.audit(u.username, 'google_staff_rejected', 'users', u.username, { why: _g.code });
+        throw errCk(new HttpErr(403, _g.message, { need2fa: true, enroll_2fa: !!_g.enroll }));
+      }
+    }
     if (!u.google_sub) D.db.prepare('UPDATE users SET google_sub=? WHERE id=?').run(g.sub, u.id);
     D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username, { via: 'google_staff' });
     const sck = newSession(u.id, EXT_ROLES_CK.includes(u.role) ? 'csid' : 'sid', DV.validDid(didOld) ? SESSION_DAYS_KNOWN : SESSION_DAYS); DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip); const cks = [sck]; if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}`); return { cookies: cks };
@@ -3154,6 +3167,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     }
     reqPlaces(e, out);
     if (e === 'offers' || e === 'operations') creditGate(u, out, b, bad);   // credit-gate: عرض ونقلة
+    if (e === 'offers') { const _ct2 = require('./creditterms').guardBody(u, out); if (_ct2) throw forbid(_ct2.message); }   // بند ٤١٣: مفيش آجل/قسط من غير صلاحية — حتى وقت الإنشاء
     const ntl = e === 'trucks' ? newTrailerFor(b, u, full) : null; let custOut = null, custCode = null;
     const code = D.tx(() => { if (ntl) out.trailer = D.insert('trailers', ntl, u.username); const c = D.insert(e, out, u.username); if (after) after(c);
       // 2026-12-15 18:20 (main): تثبيت سماحية الميزان داخل معاملة الإنشاء نفسها — وفشله يوقف الإنشاء (rollback)، وليس يُسجل ونكمل
@@ -3199,6 +3213,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     let conv = null; if (e === 'leads' && b.stage === 'تم الفوز' && !ex.client) { if (!M.entities.parties.create.includes(u.role)) throw forbid('تحويل العميل المحتمل لعميل محتاج صلاحية تسجيل العملاء'); if (ex.stage === 'مفقودة' && !('stage' in b)) throw bad('غيّر المرحلة أولاً'); conv = ['عميل مباشر', 'عميل باطن'].includes(b.client_type) ? b.client_type : 'عميل مباشر'; delete b.stage; }   // التحويل لعميل تلقائي لما المرحلة تبقى (تم الفوز)
     delete b.client_type; const { out, after } = prepare(e, b, u, ex);
     const patch = {}; for (const k of Object.keys(out)) if (String(ex[k] ?? '') !== String(out[k] ?? '')) patch[k] = out[k];
+    if (e === 'offers') { const _ct = require('./creditterms').guardPatch(u, patch); if (_ct) throw new HttpErr(_ct.status || 403, _ct.message); }   // بند ٤١٣: الآجل والقسط بصلاحية credit_terms للستاف بس
     if (e === 'tasks') { const _g = TRV.guard(ex, patch, u); if (_g) throw new HttpErr(_g.status, _g.message); }   // 409: المراجع ليس صاحب المهمة
     if (e === 'ledger' && String(ex.review || '') === 'معتمد' && Object.keys(patch).length) throw bad('القيد معتمد ولا يمكن تعديله. التصحيح بقيد عكسي أو إلغاء بسبب.');   // p57: منع تعديل القيد المعتمد
     if (e === 'custody' && String(ex.void || '') !== 'نعم' && !['بانتظار الاعتماد', 'مرفوضة'].includes(String(ex.review || '')) && Object.keys(patch).length) throw bad('العهدة معتمدة ولا يمكن تعديلها. التصحيح بإلغاء بسبب أو قيد عكسي.');   // 2026-12-09: منع تعديل العهدة المعتمدة

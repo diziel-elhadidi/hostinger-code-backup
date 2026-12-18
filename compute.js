@@ -793,7 +793,7 @@ function alerts(u, Rv) {
   // 2026-12-18 (بند ٣٧٦): فاتورة لكل نقلة في ٤٨ ساعة من التسليم — تنبيه للمالية على النقلات المسلّمة
   // اللي عدّى عليها يومين من غير فاتورة صادرة (invoices.op_code، ومش ملغاة ومش تيست).
   if (M.FINANCE.includes(u.role)) {
-    const invSet = (() => { try { return new Set(D.db.prepare("SELECT DISTINCT op_code FROM invoices WHERE op_code IS NOT NULL AND COALESCE(status,'')<>'ملغاة' AND COALESCE(is_test,0)=0").all().map((r) => r.op_code)); } catch (e) { return new Set(); } })();
+    const invSet = (() => { try { return new Set(D.db.prepare("SELECT DISTINCT op_code FROM invoices WHERE op_code IS NOT NULL AND COALESCE(status,'') NOT IN ('ملغاة','مسودة') AND COALESCE(is_test,0)=0").all().map((r) => r.op_code)); } catch (e) { return new Set(); } })();
     for (const o of R.operations) {
       if (!['تم التسليم', 'مقفلة مالياً'].includes(o.status)) continue;
       if (!o.delivery_date) continue;
