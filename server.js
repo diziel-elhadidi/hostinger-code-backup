@@ -650,7 +650,7 @@ function prepare(e, input, u, existing, opts = {}) {
     const of_ = full.offer ? comp.maps.off.get(full.offer) : null; if (full.offer && !of_) throw bad('كود العرض غير موجود');
     if (!existing && of_ && of_.status !== 'تم الاتفاق') throw bad('العرض لازم يكون في حالة (تم الاتفاق) قبل فتح عملية تنفيذ');
     if (!existing && of_ && of_.exec_code) out.exec_code = of_.exec_code;   // العملية بتاخد رقم التنفيذ المحجوز على العرض
-    if (!existing && of_) { const cl = comp.maps.par.get(of_.client); if (cl && !AP.isApproved(cl)) throw bad(cl.approval === AP.NO ? `العميل ${cl.name} (${cl.code}) مرفوض من الإدارة، ومينفعش يبدأ تشغيل` : `العميل ${cl.name} (${cl.code}) غير معتمد بعد. أكمل بياناته (الرقم القومي / السجل التجاري، الرقم الضريبي، العنوان، المسؤول) وتعتمده الإدارة قبل التشغيل.`); }   // اعتماد العميل: بعد الموافقة على عرض السعر وقبل التشغيل
+    if (!existing && of_) { const cl = comp.maps.par.get(of_.client); if (cl && !AP.isApproved(cl)) throw bad(cl.approval === AP.NO ? `العميل ${cl.name} (${cl.code}) مرفوض من الإدارة، ولا يمكن بدء التشغيل` : `العميل ${cl.name} (${cl.code}) غير معتمد بعد. أكمل بياناته (الرقم القومي / السجل التجاري، الرقم الضريبي، العنوان، المسؤول) وتعتمده الإدارة قبل التشغيل.`); }   // اعتماد العميل: بعد الموافقة على عرض السعر وقبل التشغيل
     const mine = comp.R.operations.filter(o => o.offer === full.offer && (!existing || o.code !== existing.code)).length;
     if (!existing && of_ && of_.trucks_needed && mine >= of_.trucks_needed) throw bad(`العرض ${of_.code} طلب ${of_.trucks_needed} شاحنة وتم فتح ${mine} عمليات بالفعل`);
     if (!existing && !full.status) out.status = full.status = 'جاري التنفيذ';   // أي عملية جديدة تبدأ من أول مرحلة مهما كان دور من سجّلها
@@ -677,7 +677,7 @@ function prepare(e, input, u, existing, opts = {}) {
       if (full.truck && (!existing || full.truck !== existing.truck)) { out.assigned_at = full.assigned_at = D.now(); out.assigned_by = full.assigned_by = u.username; }   // معايير القياس: وقت ومين عيّن العربية
     }
     if (moved && (full.driver || full.truck)) { const _pA = after; after = (code) => { if (_pA) _pA(code); try { require('./stages').ensureAssigned(code); } catch (e) {} }; }   // مرحلة الإسناد (٤) — قرار محمد 2026-12-14: تُسجل أول ما يصبح على النقلة عربية وسائق
-    if (t && ['في صيانة', 'خارج الخدمة'].includes(t.status) && isAct && moved) throw bad(`الشاحنة ${t.code} حالتها «${t.status}» ومينفعش تتسند لنقلة. غيّر حالتها لـ «متاحة» الأول أو اختار شاحنة تانية.`);   // PH-06-F11
+    if (t && ['في صيانة', 'خارج الخدمة'].includes(t.status) && isAct && moved) throw bad(`الشاحنة ${t.code} حالتها «${t.status}» ولا يمكن إسنادها لنقلة. غيّر حالتها إلى «متاحة» أولًا أو اختر شاحنة أخرى.`);   // PH-06-F11
     if (isAct && moved) { const _LG = require('./licgate'), _imp = !!(existing && _LG.isImported(existing.source)); if (_imp) _LG.noteImportedSkip(u.username, existing && existing.code, existing && existing.source); try { const _lr = _imp ? null : _LG.assert({ truck: full.truck, driver: full.driver }); if (_lr && _lr.waived && _lr.waived.length) { const _pw = after; after = (code) => { if (_pw) _pw(code); D.audit(u.username, 'op_license_allow', 'operations', code, { waived: _lr.waived, truck: full.truck || null, driver: full.driver || null }); }; } } catch (e) { if (e && e.status === 400) throw bad(e.message); throw e; } }   // LICGATE: رد 400 بالسبب وليس 500 + تسجيل أي سماح مؤقت
     // بند 9 (باتش 25 — دليل ملف:سطر، توثيق بس من غير تعديل سلوك): «قفل التسليم وأمر الشغل» مقفول فعليًا
     // على طبقتين هنا في server.js: (أ) قفل التسليم نفسه — تأكيد «تم التسليم» ممنوع قبل موافقة مالك
@@ -700,7 +700,7 @@ function prepare(e, input, u, existing, opts = {}) {
         let _left = null; try { const _dw = AP.DUALW(existing); _left = _dw && _dw.left && _dw.left.length ? _dw.left : null; } catch (e) {}
         const _L = { exec: 'المدير التنفيذي', admin: 'الأدمن' };
         const _who = _left ? _left.map((x) => _L[x] || x).join(' و ') : null;
-        throw bad(_who ? `النقلة ${existing.code} مستنية اعتماد ${_who} — مينفعش تبدأ تنفيذ قبل ما الاعتماد يكتمل.` : `النقلة ${existing.code} ما زالت تنتظر اعتماد الإدارة، ولن تتحرك قبله.`); }
+        throw bad(_who ? `النقلة ${existing.code} في انتظار اعتماد ${_who} — لا يمكن بدء التنفيذ قبل اكتمال الاعتماد.` : `النقلة ${existing.code} ما زالت تنتظر اعتماد الإدارة، ولن تتحرك قبله.`); }
       if (existing && ['تم التحميل', 'في الطريق'].includes(to)) { const _oa = require('./opsaccept'); const _st = _oa.stateOf(existing); if (_st !== 'accepted') throw forbid(_st === 'pending_owner' ? 'الرحلة مستنية موافقة مالك الشاحنة — مالك العربية يوافق من بوابته وبعدها السواق يقبل.' : _st === 'pending_driver' ? 'الرحلة تنتظر قبول السائق من تطبيق السواق — العميل والمالك وافقا بالفعل.' : 'الرحلة ' + _oa.label(_st) + ' — لا يمكن البدء.'); }   // موافقة المالك وقبول السواق قبل البدء (قرار محمد 2026-12-07)
       if (existing && ['تم التحميل', 'في الطريق'].includes(to) && r !== 'admin') throw forbid('بدء الرحلة وتحريكها للسائق من تطبيقه أو لمدير النظام فقط');
       // 2026-12-16 (main): نفس بوابة القبول على التسليم — قرار محمد 2026-12-07 «مافيش طرف سلب يتفك ولا بضاعة تنزل إلا وصاحب العربية واخد حقه».
@@ -868,7 +868,7 @@ function prepare(e, input, u, existing, opts = {}) {
         if (mine) { if (!full.currency) { if (mine[0] !== M.BASE_CUR) out.currency = full.currency = mine[0]; } else if (!mine.includes(K.curOf(full.currency))) throw bad(`النقلة ${o9.code} حسابها مع هذا الطرف بعملة (${mine.join(' / ')}). سجّل الحركة بنفس العملة.`); } } }
     if (full.operation) { const o = comp.maps.ops.get(full.operation); if (!o) throw bad('كود العملية غير موجود'); const cl = o.client, sp = o.supplier; if (isCl && full.party !== cl) throw bad(`العملية ${o.code} تخص العميل ${cl}`); if (!isCl && ![sp, o._o1, o._o2, o.broker].includes(full.party)) throw bad(`الطرف ${full.party} ليس من أطراف العملية ${o.code}`);
       if (!existing && o.status === 'ملغاة') throw bad(`العملية ${o.code} ملغاة ولا تُسجَّل عليها حركات`);
-      if (!existing && isCl && !o._pod) throw bad(`العملية ${o.code} لسه من غير إثبات تسليم (POD) مرفوع — مينفعش يتسجل عليها تحصيل أو خصم من حساب العميل قبل رفعه.`);   // PH-04: الإيراد مرتبط بإثبات التسليم زي العمولة بالظبط (p54h37)
+      if (!existing && isCl && !o._pod) throw bad(`العملية ${o.code} لا تزال بدون إثبات تسليم (POD) مرفوع — لا يمكن تسجيل تحصيل أو خصم من حساب العميل عليها قبل رفعه.`);   // PH-04: الإيراد مرتبط بإثبات التسليم زي العمولة بالظبط (p54h37)
       // دفعات المورد على النقلة مسموحة من أول ما السيارة تتضاف (دفعة مقدمة / تحت الحساب / آخر دفعة): قبل اعتماد التسوية بتبان في كشفه رصيد مدين لحد ما فاتورته تتعتمد
       if (full.offer && full.offer !== o.offer) throw bad(`النقلة ${o.code} تابعة لأمر الشغل ${o.offer || '—'} وليس ${full.offer}`);
       if (!full.offer && o.offer) out.offer = full.offer = o.offer; }
@@ -916,7 +916,7 @@ function prepare(e, input, u, existing, opts = {}) {
     let left = null; try { const dw = AP.DUALW(existing); left = dw && dw.left && dw.left.length ? dw.left : null; } catch (e2) {}
     const LAB = { exec: 'المدير التنفيذي', admin: 'الأدمن' };
     const who = left ? left.map((x) => LAB[x] || x).join(' و ') : null;
-    throw bad(who ? `النقلة ${existing.code} مستنية اعتماد ${who} — مينفعش تبدأ تنفيذ قبل ما الاعتماد يكتمل.` : `النقلة ${existing.code} ما زالت تنتظر اعتماد الإدارة، ولن تتحرك قبله.`); }
+    throw bad(who ? `النقلة ${existing.code} في انتظار اعتماد ${who} — لا يمكن بدء التنفيذ قبل اكتمال الاعتماد.` : `النقلة ${existing.code} ما زالت تنتظر اعتماد الإدارة، ولن تتحرك قبله.`); }
   // بند 8 (2026-12-08): رقم المستند/الإيصال/الفاتورة — تنضيف + طول + منع التكرار داخل نفس النوع
   if ('doc_no' in out) {
     const dv = String(out.doc_no == null ? '' : out.doc_no).replace(/\s+/g, ' ').trim();
@@ -1519,7 +1519,7 @@ async function apiInner(req, res, url) {
     { const _blk = LLF.passwordBlocked(D, _akey, ip, { approvedDevice: _approvedDev });
       if (_blk.blocked) { note429(ip, un, 'lock:' + _blk.reason); try { D.audit(String(un || '-').slice(0, 60), 'login_blocked_lock', 'users', String(un || '').slice(0, 60), { reason: _blk.reason, seconds: _blk.seconds }); } catch (e) {} throw new HttpErr(429, 'محاولات كثيرة على هذا الحساب. حاول مرة أخرى بعد ' + Math.max(1, Math.ceil(_blk.seconds / 60)) + ' دقيقة.'); } }
     { const _fb = LLF.fpBlocked(D, _akey, ip, req.headers['user-agent'], Date.now());
-      if (_fb.blocked) { note429(ip, un, 'dayfp:' + _fb.reason); try { D.audit(String(un || '-').slice(0, 60), 'login_blocked_dayfp', 'users', String(un || '').slice(0, 60), { reason: _fb.reason, seconds: _fb.seconds }); } catch (e) {} throw new HttpErr(429, 'محاولات كثيرة من العميل ده. جرّب تاني بعد ' + Math.max(1, Math.ceil(_fb.seconds / 60)) + ' دقيقة.'); } }
+      if (_fb.blocked) { note429(ip, un, 'dayfp:' + _fb.reason); try { D.audit(String(un || '-').slice(0, 60), 'login_blocked_dayfp', 'users', String(un || '').slice(0, 60), { reason: _fb.reason, seconds: _fb.seconds }); } catch (e) {} throw new HttpErr(429, 'محاولات كثيرة من هذا العميل. حاول مرة أخرى بعد ' + Math.max(1, Math.ceil(_fb.seconds / 60)) + ' دقيقة.'); } }
     if (!u || !u.hash || !D.checkPw(String(b.password || ''), u.salt, u.hash)) { noteFail(ip, un); { try { const _af = LLF.noteFailAccount(D, _akey, ip); if (_af && _af.alert) { try { console.error(LLF.auditLock(D, _akey, ip, _af, req)); } catch (e) {} } } catch (e) {} } D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), failDetail(req, !u ? 'no_such_user' : (!u.hash ? 'no_password_set' : 'wrong_password'))); { try { const _df = LLF.noteFailDay(D, _akey, ip, req.headers['user-agent'], Date.now()); if (_df && _df.alerted && u && u.id) { try { NT.safe(() => NT.notify([u.id], { title: 'محاولات دخول فاشلة على حسابك', body: 'فيه عميل بيحاول يدخل حسابك بكلمة سر قديمة — ' + _df.total + ' مرة في آخر 24 ساعة من ' + _df.sources + ' مصدر. حدّث كلمة السر في العميل ده.', url: '/staff/', tag: 'dayfail-' + require('./dzday').today() })); } catch (e) {} } } catch (e) {} } throw new HttpErr(401, 'اسم المستخدم أو كلمة المرور غير صحيحة'); }
     { const wa = wrongApp(req, u); if (wa) { D.audit(u.username, 'login_wrong_app', 'users', u.username, { area: String(req.headers['x-app-area'] || '').toLowerCase().slice(0, 20) }); return send(res, 403, wa); } }   // لا نُنشئ جلسة ولا كود دخول لحساب في تطبيق خاطئ
     try { LLF.resetAccount(D, _akey); } catch (e) {}   // كلمة السر صح = تصفير عدّاد الحساب
@@ -1592,7 +1592,7 @@ async function apiInner(req, res, url) {
     // adminwatch (2026-12-11): مراقبة حساب الطوارئ — إن لم يوجد الملف أو رمى استثناء، يكمل الدخول ويُسجل الخطأ مرة واحدة في اللوج
     try {
       const _aw = require('./adminwatch').precheck(u);
-      if (_aw && !_aw.ok) { D.audit(u.username, 'admin_login_blocked', 'users', u.username, { seq: _aw.count, max: _aw.max }); throw new HttpErr(429, 'حساب الطوارئ وصل لحد الاستخدام (' + _aw.max + ' دخول في الساعة). استنى ساعة أو ادخل بحسابك.'); }
+      if (_aw && !_aw.ok) { D.audit(u.username, 'admin_login_blocked', 'users', u.username, { seq: _aw.count, max: _aw.max }); throw new HttpErr(429, 'حساب الطوارئ وصل إلى حد الاستخدام (' + _aw.max + ' دخول في الساعة). انتظر ساعة أو ادخل بحسابك.'); }
     } catch (e) { if (e && e.status === 429) throw e; awLogOnce(e); }
     try { require('./adminwatch').onLogin(u, req).catch(() => {}); } catch (e) { awLogOnce(e); }
     const sck = newSession(u.id, EXT_ROLES_CK.includes(u.role) ? 'csid' : 'sid', DV.validDid(didOld) ? SESSION_DAYS_KNOWN : SESSION_DAYS); DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip); const cks = [sck]; if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}`); if (trustCk) cks.push(trustCk);
@@ -2607,7 +2607,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
         let _act = 0; try { _act = +D.db.prepare("SELECT COUNT(*) c FROM operations WHERE status IN ('جاري التنفيذ','تم التحميل','في الطريق')" + D.noTest('operations')).get().c || 0; } catch (e) { _act = 0; }
         if (_act > 0) {
           const _why = String(b.terms_reason || '').trim();
-          if (_why.length < 5) throw bad(`فيه ${_act} رحلة جارية. تعديل الشروط لازم يكون مسجّل بسبب مكتوب (terms_reason، ٥ أحرف على الأقل) — مفيش تعديل صامت والشروط بتتغير على رحلات شغالة.`);
+          if (_why.length < 5) throw bad(`هناك ${_act} رحلة جارية. تعديل الشروط يجب أن يكون مسجلًا بسبب مكتوب (terms_reason، ٥ أحرف على الأقل) — لا تعديل صامت والشروط تتغير على رحلات شغالة.`);
           D.audit(u.username, 'terms_edit_with_active_trips', 'settings', 'terms', { reason: _why.slice(0, 300), active_trips: _act, version_before: cur('terms_version') || null });
         }
         if (!require('./scope').termsEdit(u)) throw forbid('تعديل شروط النقل للمالك والتنفيذي فقط'); const _openN = (() => { try { return D.db.prepare("SELECT COUNT(*) c FROM operations WHERE status IN ('جاري التنفيذ','تم التحميل','في الطريق') AND COALESCE(is_archived,0)=0").get().c; } catch (e) { return 0; } })(); const _pe = require('./termsperm').termsEditError(_openN); if (_pe) throw bad(_pe); const _ts = require('./termsstamp').nextTermsStamp(cur('terms_version')); D.setSetting('terms_version', _ts.terms_version); D.setSetting('terms_version_date', _ts.terms_version_date); D.setSetting('terms_date', require('./dzday').today()); D.setSetting('terms_version_date', require('./dzday').today()); } }   // p81: أي تعديل في شروط النقل يرفع رقم الإصدار ويحدّث التاريخ لوحده (بيظهر في سطر الشروط على البوليصة)
@@ -2961,7 +2961,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     if (r.review !== 'بانتظار الاعتماد') throw bad('القيد ليس بانتظار اعتماد');
     if (String(r.created_by || '') === u.username) throw forbid('القيد الذي سجلته بنفسك يجب أن يعتمده شخص آخر (مدير الحسابات أو مدير النظام)');
     const b = await readBody(req); if (p[2] === 'approve') stepup(u, b); const note = String(b.note || b.reason || '').trim().slice(0, 300); if (p[2] === 'reject' && note.length < 3) throw bad('اكتب سبب الرفض');
-    if (p[2] === 'approve' && r.operation && (r.type === 'فاتورة عميل' || M.PAY_C.includes(r.type))) { const o = K.computeAll().maps.ops.get(r.operation); if (o && !o._pod) throw bad(`العملية ${o.code} لسه من غير إثبات تسليم (POD) مرفوع — مينفعش يتعتمد تحصيل أو خصم من حساب العميل قبل رفعه.`); }   // PH-04: دفاع إضافي وقت الاعتماد، للقيود اللي اتسجلت قبل الحارس ده
+    if (p[2] === 'approve' && r.operation && (r.type === 'فاتورة عميل' || M.PAY_C.includes(r.type))) { const o = K.computeAll().maps.ops.get(r.operation); if (o && !o._pod) throw bad(`العملية ${o.code} لا تزال بدون إثبات تسليم (POD) مرفوع — لا يمكن اعتماد تحصيل أو خصم من حساب العميل عليها قبل رفعه.`); }   // PH-04: دفاع إضافي وقت الاعتماد، للقيود اللي اتسجلت قبل الحارس ده
     const PP = require('./payproof'); let pp = { patch: {} }; if (p[2] === 'approve') { pp = PP.proofOf('ledger', r, b.verified === true, u); if (pp.missing) return send(res, 400, { error: pp.msg || PP.MSG, need_proof: true }); }
     const ok = p[2] === 'approve'; D.tx(() => { D.update('ledger', r.code, Object.assign({ review: ok ? 'معتمد' : 'مرفوض', review_by: u.name || u.username, review_at: K.todayISO(), review_note: ok ? null : note }, pp.patch), u.username); D.audit(u.username, ok ? 'ledger_approve' : 'ledger_reject', 'ledger', r.code, { type: r.type, party: r.party, net: r.net, note: ok ? null : note, proof: pp.patch.pay_proof || undefined }); });
     NT.safe(() => { const cr = D.db.prepare('SELECT id FROM users WHERE username=?').get(r.created_by); if (cr) NT.notify([cr.id], { title: ok ? 'القيد اتعتمد' : 'القيد اترفض', body: `${r.code} (${r.type}): ${ok ? 'اتعتمد واترحّل.' : 'اترفض. ' + note}`, url: '/staff/#/ledger', tag: 'ledrev-' + r.code }); });

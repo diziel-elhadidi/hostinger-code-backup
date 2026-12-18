@@ -1958,7 +1958,7 @@ async function route(ctx) {
           });
           D.audit(u.username, 'driver_link_approve', 'drivers', r.driver, { id: r.id, truck: r.truck, withdrawn: others.map(o => o.driver) });
           const plate = (c.maps.trk.get(r.truck) || {}).head_plate || r.truck;
-          for (const o of others) { const ids = lkDriverUsers(o.driver); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب ربطك اتسحب', body: `الشاحنة ${plate} اتاخدت بسائق تاني. جرّب شاحنة تانية.`, url: '/driver/', tag: 'drvlink-wd-' + o.id })); }
+          for (const o of others) { const ids = lkDriverUsers(o.driver); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب ربطك اتسحب', body: `الشاحنة ${plate} أُخذت بسائق آخر. اختر شاحنة أخرى.`, url: '/driver/', tag: 'drvlink-wd-' + o.id })); }
           const ids = lkDriverUsers(r.driver); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'تم قبول طلب الربط', body: `${party.name} وافق على ربطك بالشاحنة ${plate}.`, url: '/driver/', tag: 'drvlink-ok-' + r.id }));
           return send(res, 200, { ok: true, status: 'active', withdrawn: others.length }), true;
         }
