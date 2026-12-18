@@ -4,20 +4,20 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 9354,
+   "ui": 9400,
    "enum": 1
   },
   "counts": {
-   "total": 11553,
+   "total": 11599,
    "error": 2092,
-   "ui": 9348,
+   "ui": 9394,
    "enum": 113
   }
  },
  "entries": {
   "err.0001": {
    "ar": "الطرف المرتبط بالحساب غير موجود",
-   "en": "The party linked to this account was not found",
+   "en": "The party linked to the account was not found",
    "src": "error"
   },
   "err.0002": {
@@ -237,17 +237,17 @@
   },
   "err.0045": {
    "ar": "اكتب سبب الرفض",
-   "en": "Enter the rejection reason",
+   "en": "Write the rejection reason",
    "src": "error"
   },
   "err.0046": {
    "ar": "المقطورة",
-   "en": "Trailer ",
+   "en": "Trailer",
    "src": "error"
   },
   "err.0047": {
    "ar": "إدارة موظفي المؤسسة للشخص المفوَّض فقط",
-   "en": "Company staff management is for the authorized person only",
+   "en": "Managing the organisation's staff is for the authorised person only",
    "src": "error"
   },
   "err.0048": {
@@ -882,7 +882,7 @@
   },
   "err.0174": {
    "ar": "المبلغ",
-   "en": "The amount ",
+   "en": "Amount",
    "src": "error"
   },
   "err.0175": {
@@ -1192,7 +1192,7 @@
   },
   "err.0236": {
    "ar": "إدارة حسابات الأطراف لمدير النظام والمدير التنفيذي",
-   "en": "Party accounts management is for the system admin and the executive manager",
+   "en": "Managing party accounts is for the system admin and executive manager",
    "src": "error"
   },
   "err.0237": {
@@ -1237,7 +1237,7 @@
   },
   "err.0245": {
    "ar": "أدخل كود التحقق من تطبيق الأكواد",
-   "en": "Enter the code from your authenticator app",
+   "en": "Enter the verification code from the authenticator app",
    "src": "error"
   },
   "err.0246": {
@@ -1247,7 +1247,7 @@
   },
   "err.0247": {
    "ar": "كود التحقق غير صحيح",
-   "en": "Invalid verification code",
+   "en": "Incorrect verification code",
    "src": "error"
   },
   "err.0248": {
@@ -1577,7 +1577,7 @@
   },
   "err.0313": {
    "ar": "العملية غير موجودة",
-   "en": "Operation not found",
+   "en": "Trip not found",
    "src": "error"
   },
   "err.0314": {
@@ -1632,7 +1632,7 @@
   },
   "err.0324": {
    "ar": "اسم المستخدم: حروف إنجليزية وأرقام فقط (3-30)",
-   "en": "Username: English letters and digits only (3-30)",
+   "en": "Username: English letters and numbers only (3-30)",
    "src": "error"
   },
   "err.0325": {
@@ -1647,12 +1647,12 @@
   },
   "err.0327": {
    "ar": "المحاسب يسجل التواصل مع العملاء فقط",
-   "en": "An accountant can only record contact with clients",
+   "en": "The accountant logs client contacts only",
    "src": "error"
   },
   "err.0328": {
    "ar": "تعديل التسعير للإدارة فقط",
-   "en": "Changing pricing is for admin only",
+   "en": "Editing pricing is for management only",
    "src": "error"
   },
   "err.0329": {
@@ -1667,7 +1667,7 @@
   },
   "err.0331": {
    "ar": "العرض غير موجود",
-   "en": "Quote not found",
+   "en": "Offer not found",
    "src": "error"
   },
   "err.0332": {
@@ -1707,7 +1707,7 @@
   },
   "err.0339": {
    "ar": "اسم المستخدم أو كلمة المرور غير صحيحة",
-   "en": "Wrong username or password",
+   "en": "Incorrect username or password",
    "src": "error"
   },
   "err.0340": {
@@ -1762,7 +1762,7 @@
   },
   "err.0350": {
    "ar": "غير مسموح لك بهذه العملية",
-   "en": "You are not allowed to do this operation",
+   "en": "You're not allowed to do this",
    "src": "error"
   },
   "err.0351": {
@@ -1822,7 +1822,7 @@
   },
   "err.0362": {
    "ar": "الكود غير صحيح أو انتهت صلاحيته",
-   "en": "The code is incorrect or has expired",
+   "en": "Incorrect or expired code",
    "src": "error"
   },
   "err.0363": {
@@ -1837,7 +1837,7 @@
   },
   "err.0365": {
    "ar": "السجل غير موجود",
-   "en": "The record was not found",
+   "en": "Record not found",
    "src": "error"
   },
   "err.0366": {
@@ -1847,7 +1847,7 @@
   },
   "err.0367": {
    "ar": "الرقم ده له حساب بالفعل. سجّل الدخول، ولو نسيت كلمة المرور تواصل معنا.",
-   "en": "This number already has an account. Sign in; if you forgot your password, contact us.",
+   "en": "This number already has an account. Sign in, and if you forgot the password contact us.",
    "src": "error"
   },
   "err.0368": {
@@ -1922,7 +1922,7 @@
   },
   "err.0382": {
    "ar": "مفتاح النسخ الاحتياطي غير صحيح",
-   "en": "The backup key is incorrect",
+   "en": "Invalid backup key",
    "src": "error"
   },
   "err.0383": {
@@ -2017,7 +2017,7 @@
   },
   "err.0401": {
    "ar": "المستند غير موجود",
-   "en": "The document was not found",
+   "en": "Document not found",
    "src": "error"
   },
   "err.0402": {
@@ -2077,7 +2077,7 @@
   },
   "err.0413": {
    "ar": "حجم الملف أو الطلب أكبر من المسموح",
-   "en": "The file or request is larger than allowed",
+   "en": "The file or request size exceeds the limit",
    "src": "error"
   },
   "err.0414": {
@@ -2132,7 +2132,7 @@
   },
   "err.0424": {
    "ar": "طلب التسجيل غير موجود",
-   "en": "The sign-up request was not found",
+   "en": "Registration request not found",
    "src": "error"
   },
   "err.0425": {
@@ -2147,7 +2147,7 @@
   },
   "err.0427": {
    "ar": "العرض لسه مستني موافقة الإدارة. بعد الموافقة يتحول لأمر شغل.",
-   "en": "The offer is still awaiting management approval. Once approved it becomes a work order.",
+   "en": "The quotation is still waiting for management approval. After approval it can become a work order.",
    "src": "error"
   },
   "err.0428": {
@@ -21842,7 +21842,7 @@
   },
   "ui.3926": {
    "ar": "+ شؤون الموظفين",
-   "en": "+ HR",
+   "en": "+ HR affairs",
    "src": "ui"
   },
   "ui.3927": {
@@ -27307,7 +27307,7 @@
   },
   "ui.5020": {
    "ar": "الصرف",
-   "en": "Payment",
+   "en": "Disbursement",
    "src": "ui"
   },
   "ui.5021": {
@@ -31502,7 +31502,7 @@
   },
   "ui.5861": {
    "ar": "إشعار غير مقروء",
-   "en": "unread notifications",
+   "en": " unread notifications",
    "src": "ui"
   },
   "ui.5862": {
@@ -58005,6 +58005,236 @@
    "src": "enum",
    "category": "cargo_types",
    "code": "HAZMAT"
+  },
+  "ui.9354": {
+   "ar": "اكتب سبب تعديل السعر. كل سعر يُسجل في سجل التفاوض.",
+   "en": "Write the price change reason. Each price is recorded in the negotiation log.",
+   "src": "ui"
+  },
+  "ui.9355": {
+   "ar": "الرحلة في انتظار موافقة العميل على السيارة ولن تتحرك قبلها.",
+   "en": "The trip is awaiting the client's approval of the truck and won't move before it.",
+   "src": "ui"
+  },
+  "ui.9356": {
+   "ar": "العميل رفض السيارة. غيّر السيارة أو السائق وأرسلها لموافقته مرة أخرى.",
+   "en": "The client rejected the truck. Change the truck or driver and send it for his approval again.",
+   "src": "ui"
+  },
+  "ui.9357": {
+   "ar": "حسابك يدخل بجوجل وليس له كلمة مرور",
+   "en": "Your account signs in with Google and has no password",
+   "src": "ui"
+  },
+  "ui.9358": {
+   "ar": "حسابك لا يملك صلاحية إضافة شاحنات أو سائقين. تواصل مع الشخص المفوَّض في مؤسستك.",
+   "en": "Your account has no permission to add trucks or drivers. Contact your organisation's authorised person.",
+   "src": "ui"
+  },
+  "ui.9359": {
+   "ar": "حسابك لا يملك صلاحية الموافقة على السيارات. تواصل مع الشخص المفوَّض في مؤسستك.",
+   "en": "Your account has no permission to approve trucks. Contact your organisation's authorised person.",
+   "src": "ui"
+  },
+  "ui.9360": {
+   "ar": "حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.",
+   "en": "Your account has no permission to request transport. Contact your organisation's authorised person.",
+   "src": "ui"
+  },
+  "ui.9361": {
+   "ar": "مستحق النقلة يُحسب تلقائيًا من بيانات العملية (النولون والإضافات والخصومات). سجّل هنا الدفعات فقط.",
+   "en": "The trip's due amount is calculated from the trip data (freight, add-ons and deductions). Record payments only here.",
+   "src": "ui"
+  },
+  "ui.9362": {
+   "ar": "الطلب هيتبعت لكل الموردين الذين عندهم شاحنات معتمدة. كل مورد يوافق بسعره، والعميل يشوف العروض في تطبيقه بسعر المورد + عمولة ديزل ويختار. تمام؟",
+   "en": "The request goes to every supplier with approved trucks. Each supplier answers with his price, and the client sees the offers in his app at supplier price + Diziel commission and chooses. OK?",
+   "src": "ui"
+  },
+  "ui.9363": {
+   "ar": "الطلب هيتبعت لكل الموردين الذين عندهم شاحنات معتمدة ويوصلهم إشعار. العميل يشوف العروض في تطبيقه بسعر المورد + عمولة ديزل ويختار.",
+   "en": "The request goes to every supplier with approved trucks and they are notified. The client sees the offers in his app at supplier price + Diziel commission and chooses.",
+   "src": "ui"
+  },
+  "ui.9364": {
+   "ar": "السائق سجل مستقل: مش بيتربط بمورد، ويطلع مع أي شاحنة. المركبات فقط هي التي لها مورد.",
+   "en": "A driver is an independent record: not tied to a supplier, and can go out with any truck. Only vehicles have a supplier.",
+   "src": "ui"
+  },
+  "ui.9365": {
+   "ar": "هناك فترة إيجار انتهت ولم تُفوتر بعد. سجّل فاتورتها قبل القفل المالي.",
+   "en": "A rental period has ended and is not invoiced yet. Record its invoice before the financial close.",
+   "src": "ui"
+  },
+  "ui.9366": {
+   "ar": "الضريبة تُؤكد بعد الفاتورة النهائية: الكمية الفعلية بعد التحميل يجب أن تُسجل وتُعتمد أولًا.",
+   "en": "VAT is confirmed after the final invoice: the actual quantity after loading must be recorded and approved first.",
+   "src": "ui"
+  },
+  "ui.9367": {
+   "ar": "أُنشئ تلقائيًا مع المستخدم {}",
+   "en": "Created automatically with user {}",
+   "src": "ui"
+  },
+  "ui.9368": {
+   "ar": "حسابك لا يملك صلاحية إدارة الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.",
+   "en": "Your account cannot manage the fleet. Contact the authorised person in your company.",
+   "src": "ui"
+  },
+  "ui.9369": {
+   "ar": "بضائع عامة",
+   "en": "General cargo",
+   "src": "ui"
+  },
+  "ui.9370": {
+   "ar": "مواد غذائية جافة",
+   "en": "Dry foodstuffs",
+   "src": "ui"
+  },
+  "ui.9371": {
+   "ar": "مواد غذائية مبردة",
+   "en": "Chilled food",
+   "src": "ui"
+  },
+  "ui.9372": {
+   "ar": "مواد غذائية مجمدة",
+   "en": "Frozen food",
+   "src": "ui"
+  },
+  "ui.9373": {
+   "ar": "مشروبات",
+   "en": "Beverages",
+   "src": "ui"
+  },
+  "ui.9374": {
+   "ar": "مواد بناء",
+   "en": "Construction materials",
+   "src": "ui"
+  },
+  "ui.9375": {
+   "ar": "أسمنت وكلنكر",
+   "en": "Cement & clinker",
+   "src": "ui"
+  },
+  "ui.9376": {
+   "ar": "بضائع سائبة",
+   "en": "Bulk cargo",
+   "src": "ui"
+  },
+  "ui.9377": {
+   "ar": "حديد وصلب",
+   "en": "Steel",
+   "src": "ui"
+  },
+  "ui.9378": {
+   "ar": "كيماويات سائلة",
+   "en": "Liquid chemicals",
+   "src": "ui"
+  },
+  "ui.9379": {
+   "ar": "زيوت وشحوم",
+   "en": "Oils & lubricants",
+   "src": "ui"
+  },
+  "ui.9380": {
+   "ar": "أسمدة",
+   "en": "Fertilizers",
+   "src": "ui"
+  },
+  "ui.9381": {
+   "ar": "معدات ثقيلة",
+   "en": "Heavy equipment",
+   "src": "ui"
+  },
+  "ui.9382": {
+   "ar": "سيارات",
+   "en": "Vehicles",
+   "src": "ui"
+  },
+  "ui.9383": {
+   "ar": "أعلاف",
+   "en": "Animal feed",
+   "src": "ui"
+  },
+  "ui.9384": {
+   "ar": "منسوجات",
+   "en": "Textiles",
+   "src": "ui"
+  },
+  "ui.9385": {
+   "ar": "أجهزة كهربائية",
+   "en": "Electronics",
+   "src": "ui"
+  },
+  "ui.9386": {
+   "ar": "أخشاب",
+   "en": "Timber",
+   "src": "ui"
+  },
+  "ui.9387": {
+   "ar": "رخام وجرانيت",
+   "en": "Marble & granite",
+   "src": "ui"
+  },
+  "ui.9388": {
+   "ar": "مواد خطرة",
+   "en": "Hazardous (ADR)",
+   "src": "ui"
+  },
+  "ui.9389": {
+   "ar": "حديد ومعادن",
+   "en": "Steel & metals",
+   "src": "ui"
+  },
+  "ui.9390": {
+   "ar": "أسمنت ومواد بناء",
+   "en": "Cement & building materials",
+   "src": "ui"
+  },
+  "ui.9391": {
+   "ar": "أجولة ورمل وزلط",
+   "en": "Bags, sand & gravel",
+   "src": "ui"
+  },
+  "ui.9392": {
+   "ar": "أدوية ومستلزمات طبية",
+   "en": "Pharmaceuticals & medical supplies",
+   "src": "ui"
+  },
+  "ui.9393": {
+   "ar": "أجهزة ومعدات",
+   "en": "Equipment & machinery",
+   "src": "ui"
+  },
+  "ui.9394": {
+   "ar": "موبيليا وأخشاب",
+   "en": "Furniture & timber",
+   "src": "ui"
+  },
+  "ui.9395": {
+   "ar": "ورق وكرتون",
+   "en": "Paper & cardboard",
+   "src": "ui"
+  },
+  "ui.9396": {
+   "ar": "بلاستيك وخامات",
+   "en": "Plastics & raw materials",
+   "src": "ui"
+  },
+  "ui.9397": {
+   "ar": "بطاطس",
+   "en": "Potatoes",
+   "src": "ui"
+  },
+  "ui.9398": {
+   "ar": "أغذية ومشروبات",
+   "en": "Food & beverages",
+   "src": "ui"
+  },
+  "ui.9399": {
+   "ar": "أسمدة ومحاصيل",
+   "en": "Fertilizers & crops",
+   "src": "ui"
   }
  }
 }
