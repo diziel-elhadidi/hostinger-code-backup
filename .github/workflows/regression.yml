@@ -11,7 +11,13 @@ on:
 jobs:
   sweep:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
+    env:
+      # 2026-12-18 (أمر main): تيستات كتير بتعمل مجلد بيانات بـos.tmpdir()، وحارس db.js
+      # بيرفض /tmp. في الـCI بنخلي os.tmpdir() = $RUNNER_TEMP، فالاستثناء الضيّق
+      # (كود تحت /home/runner/work + بيانات جوه $RUNNER_TEMP) بيتحقق، والاستضافة ما بتتحققش.
+      TMPDIR: ${{ runner.temp }}
+      DZ_ENVGUARD_CI: '1'
     steps:
       - uses: actions/checkout@v4
 
@@ -29,20 +35,29 @@ jobs:
       - name: تيست حارس البيئة (استثناء الـCI)
         run: node test/envguard-ci.test.js
 
+      - name: تيست حارس /tmp (استثناء الـCI)
+        run: node test/data-tmp-ci.test.js
+
       # 2026-12-18 (أمر main): تيستات test/*.js كانت مش بتتشغّل في الـCI خالص، فتيست 649
       # قعد أحمر من غير ما حد يشوفه. الخطوة دي بتشغّل كل تيست، وبتفشل لو أي واحد فشل —
       # بالـexit code أو بوجود ✗/FAIL في المخرَج.
       # set +e: من غيره أول تيست فاشل بيوقف الخطوة قبل ما تطبع اسمه.
       # المخرَج على ملف مش على command substitution: تيست بيسيب سيرفر شغّال بيمسك الـpipe
-      # فالحلقة كانت بتتعلّق. timeout بيقتل التيست، والقراءة من الملف مش بتستنى حد.
+      # فالحلقة كانت بتتعلّق.
+      # السقف ١٢٠ ثانية، و٣٠٠ للسويتات الطويلة المسمّاة بس (monitor / regression / run-all).
       - name: تيستات الوحدات (test/*.js)
+        env:
+          NODE_ENV: test
         run: |
           set +e
+          LONG="test/monitor.test.js test/regression.js test/regression.test.js test/run-all.js"
           fail=0
           n=0
           for f in test/*.js; do
             n=$((n+1))
-            timeout -k 5 120 node "$f" > /tmp/dz-test.out 2>&1
+            cap=120
+            for L in $LONG; do [ "$f" = "$L" ] && cap=300; done
+            timeout -k 5 "$cap" node "$f" > /tmp/dz-test.out 2>&1
             rc=$?
             if [ "$rc" -ne 0 ] || grep -qE '^✗|^FAIL ' /tmp/dz-test.out; then
               fail=$((fail+1))
@@ -56,7 +71,6 @@ jobs:
 
       - name: سويب الانحدار على قاعدة مزروعة
         env:
-          DZ_ENVGUARD_CI: '1'
           NODE_ENV: test
         run: |
           DD="$RUNNER_TEMP/restore-drill-ci"
