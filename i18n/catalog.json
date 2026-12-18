@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 1945,
+   "err": 2045,
    "ui": 6187,
    "enum": 1
   },
   "counts": {
-   "total": 8224,
-   "error": 1944,
+   "total": 8324,
+   "error": 2044,
    "ui": 6186,
    "enum": 94
   }
@@ -41321,6 +41321,506 @@
   "err.1944": {
    "ar": "مكان التحميل مش مسجل في الأماكن",
    "en": "The loading place is not recorded in the places",
+   "src": "error"
+  },
+  "err.1945": {
+   "ar": "مكان التحميل ومكان التنزيل مطلوبين على أي نقلة جديدة — من غيرهم المسافة والسعر مش بيتحسبوا. النقلات القديمة مش متأثرة.",
+   "en": "The loading place and the unloading place are required on any new trip — without them the distance and price are not calculated. Older trips are unaffected.",
+   "src": "error"
+  },
+  "err.1946": {
+   "ar": "مكان التفريغ مطلوب — اكتبه قبل الحفظ",
+   "en": "The unloading place is required — enter it before saving",
+   "src": "error"
+  },
+  "err.1947": {
+   "ar": "مكان التنزيل مش مسجل في الأماكن",
+   "en": "The unloading place is not recorded in the places",
+   "src": "error"
+  },
+  "err.1948": {
+   "ar": "ملف إسناد المهام غير موجود",
+   "en": "The task assignment file does not exist",
+   "src": "error"
+  },
+  "err.1949": {
+   "ar": "ملف التقرير مش موجود على السيرفر",
+   "en": "The report file does not exist on the server",
+   "src": "error"
+  },
+  "err.1950": {
+   "ar": "ملف القارئ غير متاح على السيرفر الآن",
+   "en": "The reader file is not available on the server right now",
+   "src": "error"
+  },
+  "err.1951": {
+   "ar": "ملف القاعدة القديمة غير موجود على هذا المسار.",
+   "en": "The old database file does not exist at this path.",
+   "src": "error"
+  },
+  "err.1952": {
+   "ar": "ملف القاعدة القديمة مش موجود على المسار ده. وكيل الاستضافة يحط المسار الصح في old-leads-source.txt أو ينسخ القاعدة القديمة (نسخة) على المسار.",
+   "en": "The old database file does not exist at this path. The hosting agent should put the correct path in old-leads-source.txt or copy the old database (a copy) to the path.",
+   "src": "error"
+  },
+  "err.1953": {
+   "ar": "ملف المعايير غير موجود",
+   "en": "The criteria file does not exist",
+   "src": "error"
+  },
+  "err.1954": {
+   "ar": "ملفات النظام الداخلي بتتقرا من القرص. ضيف في مجموعة تانية",
+   "en": "Internal system files are read from disk. Add it to another group",
+   "src": "error"
+  },
+  "err.1955": {
+   "ar": "ممنوع تسجيل العربية:",
+   "en": "Recording the truck is not allowed:",
+   "src": "error"
+  },
+  "err.1956": {
+   "ar": "ممنوع حساب تجريبي/مراجعة بدور مدير النظام — غيّر الدور الأول",
+   "en": "A test/review account with the system admin role is not allowed — change the role first",
+   "src": "error"
+  },
+  "err.1957": {
+   "ar": "من سجّل النشاط أو المدير وحده يستطيع حذفه",
+   "en": "Only the person who recorded the activity, or the manager, can delete it",
+   "src": "error"
+  },
+  "err.1958": {
+   "ar": "مهلة انسحاب المورد بالدقايق من 0 إلى 1440",
+   "en": "The supplier withdrawal period in minutes is from 0 to 1440",
+   "src": "error"
+  },
+  "err.1959": {
+   "ar": "موافقة العميل على الصرف لازم تكون مسجلة في النظام بمين وامتى — العميل يوافق على التسوية من بوابته. الموافقة الشفهية أو موافقة حجز العربية مش كفاية.",
+   "en": "The client's approval of the payout must be recorded in the system with who and when — the client approves the settlement from their portal. Verbal approval or approval of the truck booking is not enough.",
+   "src": "error"
+  },
+  "err.1960": {
+   "ar": "موعد التذكير غير صحيح",
+   "en": "The reminder time is invalid",
+   "src": "error"
+  },
+  "err.1961": {
+   "ar": "موعد التذكير لازم يكون في المستقبل",
+   "en": "The reminder time must be in the future",
+   "src": "error"
+  },
+  "err.1962": {
+   "ar": "موقع غير صالح",
+   "en": "Invalid location",
+   "src": "error"
+  },
+  "err.1963": {
+   "ar": "موقع غير موجود",
+   "en": "Location does not exist",
+   "src": "error"
+  },
+  "err.1964": {
+   "ar": "ميعاد الدفع وطريقة السداد مش متطابقين.",
+   "en": "The payment date and the payment method do not match.",
+   "src": "error"
+  },
+  "err.1965": {
+   "ar": "ميعاد المتابعة فات",
+   "en": "The follow-up time has passed",
+   "src": "error"
+  },
+  "err.1966": {
+   "ar": "ميعاد النشر غير صحيح",
+   "en": "The publication time is invalid",
+   "src": "error"
+  },
+  "err.1967": {
+   "ar": "مينفعش اعتماد العربية:",
+   "en": "The truck cannot be approved:",
+   "src": "error"
+  },
+  "err.1968": {
+   "ar": "مينفعش اعتماد العربية: ناقصة",
+   "en": "The truck cannot be approved: incomplete",
+   "src": "error"
+  },
+  "err.1969": {
+   "ar": "مينفعش تبلّغ عن رسالتك",
+   "en": "You cannot report your own message",
+   "src": "error"
+  },
+  "err.1970": {
+   "ar": "مينفعش تترحّل شهر لسه مجاش",
+   "en": "A month that has not arrived cannot be posted",
+   "src": "error"
+  },
+  "err.1971": {
+   "ar": "مينفعش تحجب نفسك",
+   "en": "You cannot block yourself",
+   "src": "error"
+  },
+  "err.1972": {
+   "ar": "مينفعش تحدد حساب تاني — الطلب لحسابك انت بس.",
+   "en": "You cannot set another account — the request is for your own account only.",
+   "src": "error"
+  },
+  "err.1973": {
+   "ar": "مينفعش تعتمد انصرافك لنفسك — لازم مدير تاني.",
+   "en": "You cannot approve your own check-out — another manager is needed.",
+   "src": "error"
+  },
+  "err.1974": {
+   "ar": "مينفعش تعدّل حضورك لنفسك — لازم مدير تاني.",
+   "en": "You cannot edit your own attendance — another manager is needed.",
+   "src": "error"
+  },
+  "err.1975": {
+   "ar": "مينفعش تفتح نقلة على عرض حالته «",
+   "en": "A trip cannot be opened on a quote with the status «",
+   "src": "error"
+  },
+  "err.1976": {
+   "ar": "مينفعش تقرر في طلبك انت",
+   "en": "You cannot decide on your own request",
+   "src": "error"
+  },
+  "err.1977": {
+   "ar": "مينفعش توافق على طلب تسجيلك إنت",
+   "en": "You cannot approve your own registration request",
+   "src": "error"
+  },
+  "err.1978": {
+   "ar": "مينفعش يتقفل العقد من غير إخطار مسجل. الناقص:",
+   "en": "The contract cannot be closed without a recorded notice. Missing:",
+   "src": "error"
+  },
+  "err.1979": {
+   "ar": "نتيجة المعايرة أكبر من المسموح — قسم الرحلات على خطوط أقل",
+   "en": "The calibration result is higher than allowed — split the trips across fewer lines",
+   "src": "error"
+  },
+  "err.1980": {
+   "ar": "نسبة التحصيل من 0 لـ100",
+   "en": "The collection percentage is from 0 to 100",
+   "src": "error"
+  },
+  "err.1981": {
+   "ar": "نسبة السماح في مطابقة كمية التحميل والتفريغ لازم تكون كسر أكبر من صفر وأقل من 0.1 (0.003 = ٠٫٣٪ = ٩٠ كيلو على ٣٠ طن)",
+   "en": "The tolerance for matching loading and unloading quantities must be a fraction greater than zero and less than 0.1 (0.003 = 0.3% = 90 kg on 30 tonnes)",
+   "src": "error"
+  },
+  "err.1982": {
+   "ar": "نسبة السماح لازم تكون أكبر من صفر وأقل من",
+   "en": "The tolerance must be greater than zero and less than",
+   "src": "error"
+  },
+  "err.1983": {
+   "ar": "نسبة العمولة بين 0 و 100%",
+   "en": "The commission percentage is between 0 and 100%",
+   "src": "error"
+  },
+  "err.1984": {
+   "ar": "نسبة النقلات: من ٠ إلى ٥٠٪",
+   "en": "The trips percentage: from 0 to 50%",
+   "src": "error"
+  },
+  "err.1985": {
+   "ar": "نسخة الدليل للأوبريشن بس",
+   "en": "The guide copy is for operations only",
+   "src": "error"
+  },
+  "err.1986": {
+   "ar": "نسخة المقاس فاضية.",
+   "en": "The size copy is empty.",
+   "src": "error"
+  },
+  "err.1987": {
+   "ar": "نسخة المقاس لازم تكون صورة JPEG أو PNG.",
+   "en": "The size copy must be a JPEG or PNG image.",
+   "src": "error"
+  },
+  "err.1988": {
+   "ar": "نسخة شغالة بالفعل",
+   "en": "A working copy already exists",
+   "src": "error"
+  },
+  "err.1989": {
+   "ar": "نص التعليق مطلوب",
+   "en": "The comment text is required",
+   "src": "error"
+  },
+  "err.1990": {
+   "ar": "نص الطلب طويل (الحد ٥٠٠ حرف)",
+   "en": "The request text is too long (limit 500 characters)",
+   "src": "error"
+  },
+  "err.1991": {
+   "ar": "نطاق الموقع بين 30 و5000 متر",
+   "en": "The location radius is between 30 and 5000 metres",
+   "src": "error"
+  },
+  "err.1992": {
+   "ar": "نطاق النقلة «",
+   "en": "The trip scope «",
+   "src": "error"
+  },
+  "err.1993": {
+   "ar": "نظرة عامة على كل الخطط للإدارة بس",
+   "en": "An overview of all plans is for management only",
+   "src": "error"
+  },
+  "err.1994": {
+   "ar": "نقطة التحميل ونقطة التفريغ ما ينفعش يكونوا نفس المكان.",
+   "en": "The loading point and the unloading point cannot be the same place.",
+   "src": "error"
+  },
+  "err.1995": {
+   "ar": "نوع أو كود ناقص",
+   "en": "Type or code missing",
+   "src": "error"
+  },
+  "err.1996": {
+   "ar": "نوع الإثبات غير معروف",
+   "en": "Unknown proof type",
+   "src": "error"
+  },
+  "err.1997": {
+   "ar": "نوع الإثبات لازم يكون واحد من تلاتة: لينك أو صورة أو فيديو (proof_kind).",
+   "en": "The proof type must be one of three: link, photo or video (proof_kind).",
+   "src": "error"
+  },
+  "err.1998": {
+   "ar": "نوع البضاعة مش موجود في القايمة",
+   "en": "The goods type is not in the list",
+   "src": "error"
+  },
+  "err.1999": {
+   "ar": "نوع البند لازم يكون إيراد أو التزام",
+   "en": "The item type must be revenue or liability",
+   "src": "error"
+  },
+  "err.2000": {
+   "ar": "نوع التفصيل غير معروف",
+   "en": "Unknown detail type",
+   "src": "error"
+  },
+  "err.2001": {
+   "ar": "نوع الحدث غير معروف:",
+   "en": "Unknown event type:",
+   "src": "error"
+  },
+  "err.2002": {
+   "ar": "نوع الصورة غير معروف (بضاعة / بوليصة / إيصال ميزان / إيصالات طريق)",
+   "en": "Unknown photo type (goods / waybill / scale receipt / road receipts)",
+   "src": "error"
+  },
+  "err.2003": {
+   "ar": "نوع القرار غير صحيح",
+   "en": "Invalid decision type",
+   "src": "error"
+  },
+  "err.2004": {
+   "ar": "نوع المؤثر غير صحيح",
+   "en": "Invalid trigger type",
+   "src": "error"
+  },
+  "err.2005": {
+   "ar": "نوع المرفق غير معروف: «",
+   "en": "Unknown attachment type: «",
+   "src": "error"
+  },
+  "err.2006": {
+   "ar": "نوع المستند غير صحيح",
+   "en": "Invalid document type",
+   "src": "error"
+  },
+  "err.2007": {
+   "ar": "نوع المستند لازم «رخصة عربية» أو «التأمين».",
+   "en": "The document type must be «truck licence» or «insurance».",
+   "src": "error"
+  },
+  "err.2008": {
+   "ar": "نوع الملف ده ممنوع في المساحة الخاصة",
+   "en": "This file type is not allowed in the private space",
+   "src": "error"
+  },
+  "err.2009": {
+   "ar": "نوع الملف غير مسموح. المسموح:",
+   "en": "File type not allowed. Allowed:",
+   "src": "error"
+  },
+  "err.2010": {
+   "ar": "نوع الملف غير مسموح: JPEG أو PNG أو WebP بس",
+   "en": "File type not allowed: JPEG, PNG or WebP only",
+   "src": "error"
+  },
+  "err.2011": {
+   "ar": "نوع النقطة رقم",
+   "en": "Point type number",
+   "src": "error"
+  },
+  "err.2012": {
+   "ar": "نوع النقل «حاويات» ومحتاج رقم الحاوية. اكتب container_no، أو غيّر نوع النقل لو مش حاويات.",
+   "en": "The transport type is «containers» and needs a container number. Enter container_no, or change the transport type if it is not containers.",
+   "src": "error"
+  },
+  "err.2013": {
+   "ar": "نوع الهامش غير صحيح",
+   "en": "Invalid margin type",
+   "src": "error"
+  },
+  "err.2014": {
+   "ar": "نوع صيانة غير معروف:",
+   "en": "Unknown maintenance type:",
+   "src": "error"
+  },
+  "err.2015": {
+   "ar": "نوع مركبة غير معروف:",
+   "en": "Unknown vehicle type:",
+   "src": "error"
+  },
+  "err.2016": {
+   "ar": "نوع مستند غير معروف:",
+   "en": "Unknown document type:",
+   "src": "error"
+  },
+  "err.2017": {
+   "ar": "نوع معدة غير معروف:",
+   "en": "Unknown equipment type:",
+   "src": "error"
+  },
+  "err.2018": {
+   "ar": "نُفِّذ هذا الطلب بالفعل.",
+   "en": "This request has already been executed.",
+   "src": "error"
+  },
+  "err.2019": {
+   "ar": "هذا الارتباط غير نشط",
+   "en": "This link is inactive",
+   "src": "error"
+  },
+  "err.2020": {
+   "ar": "هذا البند حُسم بالفعل",
+   "en": "This item has already been settled",
+   "src": "error"
+  },
+  "err.2021": {
+   "ar": "هذا التوكن ليس له صلاحية على قسم «",
+   "en": "This token has no permission on the section «",
+   "src": "error"
+  },
+  "err.2022": {
+   "ar": "هذا الحساب مؤكَّد بالفعل — سجّل الدخول بكود البريد.",
+   "en": "This account is already confirmed — sign in with the email code.",
+   "src": "error"
+  },
+  "err.2023": {
+   "ar": "هذا الرقم له حساب بالفعل",
+   "en": "This number already has an account",
+   "src": "error"
+  },
+  "err.2024": {
+   "ar": "هذا السائق ليس على وكالتك",
+   "en": "This driver is not under your agency",
+   "src": "error"
+  },
+  "err.2025": {
+   "ar": "هذا السائق مرتبط بشاحنة بالفعل — افكك الارتباط أولًا",
+   "en": "This driver is already linked to a truck — unlink first",
+   "src": "error"
+  },
+  "err.2026": {
+   "ar": "هذا السجل ليس شكوى — عدّله من شاشة النزاعات والحوادث",
+   "en": "This record is not a complaint — edit it from the disputes and incidents screen",
+   "src": "error"
+  },
+  "err.2027": {
+   "ar": "هذا السجل موسوم كبيانات اختبار، ولا يمكن إرسال بريد أو حملة حقيقية منه.",
+   "en": "This record is flagged as test data, and no real email or campaign can be sent from it.",
+   "src": "error"
+  },
+  "err.2028": {
+   "ar": "هذا الطلب لديه موافقتان بالفعل.",
+   "en": "This request already has two approvals.",
+   "src": "error"
+  },
+  "err.2029": {
+   "ar": "هذا الطلب ليس لك",
+   "en": "This request is not yours",
+   "src": "error"
+  },
+  "err.2030": {
+   "ar": "هذا العرض خاص بزميل آخر. يمكن لمدير المبيعات تعديله، أو أنشئ نسخة منه.",
+   "en": "This quote belongs to another colleague. The sales manager can edit it, or create a copy.",
+   "src": "error"
+  },
+  "err.2031": {
+   "ar": "هذا العنوان ألغى الاشتراك، ولا يمكن إرسال بريد إليه.",
+   "en": "This address has unsubscribed, and no email can be sent to it.",
+   "src": "error"
+  },
+  "err.2032": {
+   "ar": "هذا القرار للإدارة",
+   "en": "This decision is for management",
+   "src": "error"
+  },
+  "err.2033": {
+   "ar": "هذا القرار مسجَّل بالفعل بالنص نفسه",
+   "en": "This decision is already recorded with the same text",
+   "src": "error"
+  },
+  "err.2034": {
+   "ar": "هذا المستند ليس تابعًا لهذه النقلة",
+   "en": "This document does not belong to this trip",
+   "src": "error"
+  },
+  "err.2035": {
+   "ar": "هذه الاعتمادية تصنع دائرة (هذا البند يعتمد على نفسه من بعيد):",
+   "en": "This dependency creates a cycle (this item depends on itself indirectly):",
+   "src": "error"
+  },
+  "err.2036": {
+   "ar": "هذه التشكيلة مقفلة بالفعل",
+   "en": "This assortment is already closed",
+   "src": "error"
+  },
+  "err.2037": {
+   "ar": "هذه الرحلة على شاحنة أخرى",
+   "en": "This trip is on another truck",
+   "src": "error"
+  },
+  "err.2038": {
+   "ar": "هذه الرحلة على مسار الأحداث الجديد في التطبيق. حدّث التطبيق وسجّل المراحل من الشاشة الجديدة.",
+   "en": "This trip is on the app's new events route. Update the app and record the stages from the new screen.",
+   "src": "error"
+  },
+  "err.2039": {
+   "ar": "هذه الرحلة ليست على حسابك",
+   "en": "This trip is not on your account",
+   "src": "error"
+  },
+  "err.2040": {
+   "ar": "هذه الرحلة ليست على مسار أحداث المراحل — التجاوز للمسار الجديد فقط",
+   "en": "This trip is not on the stage events route — the override is for the new route only",
+   "src": "error"
+  },
+  "err.2041": {
+   "ar": "هذه الرحلة ما زالت على مسار الأزرار القديم (driver/status)",
+   "en": "This trip is still on the old button route (driver/status)",
+   "src": "error"
+  },
+  "err.2042": {
+   "ar": "هذه الشاحنة ليست تحت وكالتك",
+   "en": "This truck is not under your agency",
+   "src": "error"
+  },
+  "err.2043": {
+   "ar": "هذه الشاحنة ليست على حسابك",
+   "en": "This truck is not on your account",
+   "src": "error"
+  },
+  "err.2044": {
+   "ar": "هذه الشاحنة مرتبطة بسائق آخر الآن",
+   "en": "This truck is now linked to another driver",
    "src": "error"
   }
  }
