@@ -103,6 +103,18 @@ else
   log "PREFLIGHT_SKIPPED — $HOME/private-backups-diziel/tools/preflight-newlines.sh مش موجود"
 fi
 
+# 2026-12-18 (قرار main): بوابة السكربتات لمرة واحدة — تتشغّل على الكوميت الهدف من /tmp قبل أي لمس للمجلد الحقيقي.
+OG=/tmp/dzoneoff-$$; rm -rf "$OG"; mkdir -p "$OG"
+if g archive "$TARGET" 2>/dev/null | tar -x -C "$OG" 2>/dev/null && [ -f "$OG/ops/oneoff-guard.js" ]; then
+  OG_OUT=$($NODE "$OG/ops/oneoff-guard.js" 2>&1); OG_RC=$?
+  printf "%s\n" "$OG_OUT" | while IFS= read -r l; do [ -n "$l" ] && log "  $l"; done
+  if [ "$OG_RC" -ne 0 ]; then log "ABORT_ONEOFF — سكربتات لمرة واحدة في جذر الكوميت $SHORT"; rm -rf "$OG"; exit 1; fi
+  log "ONEOFF_OK"
+else
+  log "ONEOFF_SKIPPED — مفيش ops/oneoff-guard.js في $SHORT"
+fi
+rm -rf "$OG"
+
 # 2026-12-15 (قرار محمد): وقف العامل قبل الـcheckout — مفيش طلب يتخدم على شجرة نص-مكتوبة (15 MODULE_NOT_FOUND)
 STOPPAT="lsnode:.*dashboard.diziel.app"
 for p in $(ps -eo pid,args | grep "$STOPPAT" | grep -v grep | awk '{print $1}'); do kill -TERM "$p" 2>/dev/null || true; done
