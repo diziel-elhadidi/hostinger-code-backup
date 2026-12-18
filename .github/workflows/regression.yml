@@ -51,6 +51,7 @@ jobs:
           fail=0
           n=0
           skip=0
+          SKIPN=""
           for f in test/*.js; do
             n=$((n+1))
             cap=120
@@ -59,7 +60,7 @@ jobs:
             done
             timeout -k 5 "$cap" node "$f" > /tmp/dz-test.out 2>&1
             rc=$?
-            if grep -qE '^SKIP' /tmp/dz-test.out; then skip=$((skip+1)); fi
+            if grep -qE '^SKIP' /tmp/dz-test.out; then skip=$((skip+1)); SKIPN="$SKIPN $(basename "$f")"; fi
             if [ "$rc" -ne 0 ] || grep -qE '^✗|^FAIL ' /tmp/dz-test.out; then
               fail=$((fail+1))
               # سبب الفشل نفسه في الـannotation — عشان يتقرأ من الـAPI من غير صلاحية لوجات.
@@ -70,6 +71,10 @@ jobs:
             fi
           done
           echo "تيستات: $n · فاشلة: $fail · محجوبة: $skip"
+          # 2026-12-19 (أمر main): المحجوب لازم يبان بالأسماء من غير صلاحية لوجات — notice دايماً،
+          # وتحذير صريح لو فيه محجوب. التحذير مايفشّلش البيلد دلوقتي (قرار بعد ما نشوف الرقم).
+          echo "::notice::تيستات: $n · فاشلة: $fail · محجوبة: $skip — ${SKIPN:-لا شيء}"
+          if [ "$skip" -gt 0 ]; then echo "::warning::تيستات محجوبة ($skip):${SKIPN} — محتاجة قرار (مش بتفشّل البيلد دلوقتي)"; fi
           [ "$fail" -eq 0 ] || exit 1
 
       - name: سويب الانحدار على قاعدة مزروعة

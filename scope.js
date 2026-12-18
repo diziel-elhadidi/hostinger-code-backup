@@ -120,7 +120,9 @@ function testAllowed(u) {
   if (!u || u.id == null) return true;
   if (D.isTestEnv()) return true;                     //   بيئة التيست: كل شيء كما هو
   const st = (D.reqCtx.getStore && D.reqCtx.getStore()) || {};
-  if (st.show_test !== true) return false;            // ?show_test=1 بس
+  if (st.show_test !== true) return false;            // ?show_test=1 بس — ودي بوابة **الصف** مش بوابة فلتر SQL:
+  //   2026-12-19: فلتر SQL بيتخطى بـD.withTest() بس (شوف db.js showTest). الراوت اللي محتاج يعرض تيست
+  //   لازم withTest، مش reqCtx.show_test لوحدها.
   return ROLES.view(u).role === 'admin';              // ومدير النظام لوحده
 }
 function see(e, row, u, c) {
