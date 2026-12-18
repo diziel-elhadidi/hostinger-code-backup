@@ -3576,7 +3576,7 @@ async function handle(req, res) {
   // وبعدها الفلاج، وبعدها جلسة موظف صالحة. أي حالة مش متأكد منها = مقفول.
   { const _g = stagingGate(req);
     const _p0g = String(req.url || '/').split('?')[0];
-    if (_g.ok) { try { res.setHeader('x-dz-gate', 'open'); } catch (e) {} }
+    if (_g.ok) { try { res.setHeader('x-dz-gate', 'open'); res.setHeader('x-dz-gate-ip', _sgIp(req)); } catch (e) {} }
     else if (_p0g !== '/api/health') {
       let _su = null; try { _su = sessUser(parseCookies(req.headers.cookie).sid); } catch (e) {}
       if (!_su) {

@@ -1,6 +1,6 @@
 // webauthn.js — دخول بالبصمة (passkey) لحساب المالك على التيست.
 // 2026-12-12 (أمر main): تسجيل مرة واحدة وإنت داخل، بعدها دخول بالبصمة، وكلمة المرور تفضل البديل.
-// مفيش سر هنا: المفتاح العام بس بيتخزن، والـcredential_id مفتاح أساسي.
+// لا سر هنا: المفتاح العام فقط يُخزَّن، والـcredential_id مفتاح أساسي.
 const crypto = require('crypto');
 const {
   generateRegistrationOptions, verifyRegistrationResponse,
@@ -11,7 +11,7 @@ const RP_NAME = 'Diziel';
 const ORIGIN = process.env.WEBAUTHN_ORIGIN || 'https://test.diziel.app';
 const RP_ID = process.env.WEBAUTHN_RP_ID || 'test.diziel.app';
 const CHALLENGE_TTL = 5 * 60 * 1000;
-// 2026-12-12 (بعد بلاغ محمد: البصمة مش بتتفعل): نفس بوابة الجهاز بتاعة دخول كلمة المرور + تسجيل أخطاء العميل.
+// 2026-12-12 (بعد بلاغ محمد: البصمة لا تتفعل): نفس بوابة الجهاز الخاصة بدخول كلمة المرور + تسجيل أخطاء العميل.
 const DV = require('./devices');
 const COOKIE_SECURE = process.env.COOKIE_SECURE !== '0';
 function parseCookies(h) { const o = {}; (h || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); }); return o; }
@@ -114,7 +114,7 @@ async function loginBegin(ctx, D) {
   try { D.audit(uid ? String(b.username) : '-', 'webauthn_login_begin', 'users', String((b && b.username) || '-'), { creds: allow.length, ip: ipOf(ctx) }); } catch (e) {}
   if (uid && !allow.length) {
     try { D.audit(String(b.username), 'webauthn_login_begin_nocred', 'users', String(b.username), { ip: ipOf(ctx) }); } catch (e) {}
-    throw new HttpErr(400, 'مفيش بصمة مسجّلة على الحساب ده. سجّل دخول بكلمة المرور مرة واحدة، وبعدها «فعّل البصمة» من قائمة حسابك.');
+    throw new HttpErr(400, 'لا توجد بصمة مسجّلة على هذا الحساب. سجّل دخول بكلمة المرور مرة واحدة، وبعدها «فعّل البصمة» من قائمة حسابك.');
   }
   const opts = await generateAuthenticationOptions({
     rpID: RP_ID, userVerification: 'preferred', allowCredentials: allow
@@ -129,7 +129,7 @@ async function loginFinish(ctx, D, newSession, SECURE) {
   const b = await readBody(req, 20000);
   const credId = String((b.credential && b.credential.id) || b.credentialId || '');
   const row = D.db.prepare('SELECT * FROM webauthn_creds WHERE credential_id=?').get(credId);
-  if (!row) throw new HttpErr(401, 'البصمة دي مش مسجّلة.');
+  if (!row) throw new HttpErr(401, 'هذه البصمة غير مسجّلة.');
   const u = D.db.prepare('SELECT id, username, name, role, active FROM users WHERE id=?').get(row.user_id);
   if (!u || !u.active) throw new HttpErr(403, 'الحساب معطّل.');
   const ck = parseCookies(req.headers.cookie);
@@ -166,7 +166,7 @@ async function loginFinish(ctx, D, newSession, SECURE) {
 module.exports = { ensure, registerBegin, registerFinish, loginBegin, loginFinish, RP_ID, ORIGIN };
 
 // ---- wrappers للراوتر ----
-async function clientError(ctx, D) {   // 2026-12-12: خطأ المتصفح يوصل للسيرفر بدليل — مش تخمين
+async function clientError(ctx, D) {   // 2026-12-12: خطأ المتصفح يصل للسيرفر بدليل — لا تخمين
   const { send, readBody, req } = ctx;
   let b = {}; try { b = await readBody(req, 4000); } catch (e) { b = {}; }
   const stage = String((b && b.stage) || '').slice(0, 40), nm = String((b && b.name) || '').slice(0, 60);
