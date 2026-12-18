@@ -78,21 +78,16 @@ async function upload(j, name, buf, extra = {}) {
   }
   if (!up) die('السيرفر ما قامش');
   // سياسة الدخول (بند 339): حساب الموظف لازم إيميل متحقق. في التدريب بنعلّم الأدمن مربوط بإيميل اختبار
-  // محلي — من غير ما نلمس الكود ولا نتخطى الاختبار. بنستنى الصف يتعمل (السيرفر بينشئه عند الإقلاع).
+  // محلي. قاعدة التدريب بتتبني من سكيمة أقدم، فبنضيف العمود لو ناقص بدل ما نتخطى الاختبار.
   { const { DatabaseSync } = require('node:sqlite');
-    let done = false, last = '';
-    for (let i = 0; i < 20 && !done; i++) {
-      try {
-        const tdb = new DatabaseSync(path.join(DATA, 'app.db')); tdb.exec('PRAGMA busy_timeout=8000');
-        const r = tdb.prepare("UPDATE users SET email=?, email_verified=1 WHERE username='admin'").run('docstest.admin@gmail.com');
-        const chk = tdb.prepare("SELECT email, email_verified FROM users WHERE username='admin'").get();
-        tdb.close();
-        if (r.changes > 0 && chk && chk.email) done = true;
-        else last = 'changes=' + r.changes + ' row=' + JSON.stringify(chk || null);
-      } catch (e) { last = e.message; }
-      if (!done) await new Promise((res) => setTimeout(res, 250));
-    }
-    if (!done) die('seed admin email failed: ' + last);
+    const tdb = new DatabaseSync(path.join(DATA, 'app.db')); tdb.exec('PRAGMA busy_timeout=8000');
+    const cols = tdb.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+    if (!cols.includes('email_verified')) tdb.exec('ALTER TABLE users ADD COLUMN email_verified INTEGER DEFAULT 0');
+    if (!cols.includes('email')) tdb.exec('ALTER TABLE users ADD COLUMN email TEXT');
+    const r = tdb.prepare("UPDATE users SET email=?, email_verified=1 WHERE username='admin'").run('docstest.admin@gmail.com');
+    const chk = tdb.prepare("SELECT email, email_verified FROM users WHERE username='admin'").get();
+    tdb.close();
+    if (!chk || !chk.email) die('seed admin email failed: changes=' + r.changes + ' row=' + JSON.stringify(chk || null));
   }
 
   try {
