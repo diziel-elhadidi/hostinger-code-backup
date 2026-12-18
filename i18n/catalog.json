@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7205,
+   "ui": 7273,
    "enum": 1
   },
   "counts": {
-   "total": 9390,
+   "total": 9458,
    "error": 2092,
-   "ui": 7204,
+   "ui": 7272,
    "enum": 94
   }
  },
@@ -47151,6 +47151,346 @@
   "ui.7204": {
    "ar": "للبضائع المعبأة والمواد اللي محتاجة حماية أثناء النقل.",
    "en": "For packaged goods and materials that need protection during transport.",
+   "src": "ui"
+  },
+  "ui.7205": {
+   "ar": "واتساب بيتوثّق يدويًا من موظف ديزل. كود التحقق بتاعك:",
+   "en": "WhatsApp is verified manually by a Diesel employee. Your verification code:",
+   "src": "ui"
+  },
+  "ui.7206": {
+   "ar": "مفيش بلاغات لسه.",
+   "en": "No reports yet.",
+   "src": "ui"
+  },
+  "ui.7207": {
+   "ar": "مش عارفين نحمّل البلاغات.",
+   "en": "We cannot load the reports.",
+   "src": "ui"
+  },
+  "ui.7208": {
+   "ar": "كل الشخصيات دي موظفين ذكاء اصطناعي خياليين بيشغّلوا مهام آلية لديزل. الصفحة ما فيهاش أرقام ولا بيانات عملاء.",
+   "en": "All these characters are fictional AI employees running automated tasks for Diesel. The page contains no figures and no client data.",
+   "src": "ui"
+  },
+  "ui.7209": {
+   "ar": "السعر المتفق عليه هو المذكور في عرض السعر المعتمد. السداد على ثلاث دفعات: ١٠٪ عربون حجز، ٦٠٪ عند التحميل، ٣٠٪ عند التفريغ، إلا لو اتفق كتابةً على غير كده. الفاتورة تُسدد خلال ٧ أيام من إصدارها. التأخير عن السداد يوقف الخدمة الجديدة بعد إشعار كتابي.",
+   "en": "The agreed price is the one stated in the approved quote. Payment is in three instalments: 10% booking deposit, 60% on loading, 30% on unloading, unless otherwise agreed in writing. The invoice is paid within 7 days of issue. Late payment stops new service after written notice.",
+   "src": "ui"
+  },
+  "ui.7210": {
+   "ar": "لا شيء في الشروط دي يعفي من المسؤولية المترتبة على الغش أو الخطأ الجسيم.",
+   "en": "Nothing in these terms exempts from liability arising from fraud or gross error.",
+   "src": "ui"
+  },
+  "ui.7211": {
+   "ar": "التأمين على البضاعة اختياري ومسؤولية العميل أو الناقل حسب الاتفاق. لو اتعمل تأمين، بيتكتب اسم شركة التأمين ورقم الوثيقة على البوليصة. ديزل تتعاون في استكمال مستندات المطالبة، وليست طرفًا فيها ولا مسؤولة عن قرار شركة التأمين.",
+   "en": "Insurance on the goods is optional and the responsibility of the client or the carrier as agreed. If insurance is taken out, the insurer's name and the policy number are written on the waybill. Diesel assists in completing the claim documents, is not a party to it and is not responsible for the insurer's decision.",
+   "src": "ui"
+  },
+  "ui.7212": {
+   "ar": "أي تعديل على الشروط بيطلع إصدار جديد برقم وتاريخ، وبيتطبع رقم الإصدار الساري على كل بوليصة. الإصدار الساري هو اللي بيحكم النقلة وقت إصدارها. التغيير الجوهري بيُبلَّغ للمستخدمين قبل سريانه، والاستخدام بعد السريان معناه القبول.",
+   "en": "Any change to the terms produces a new version with a number and date, and the number of the version in force is printed on every waybill. The version in force governs the trip at the time it is issued. A material change is notified to users before it takes effect, and use after it takes effect means acceptance.",
+   "src": "ui"
+  },
+  "ui.7213": {
+   "ar": "الشروط دي محكومة بالقانون المصري. النزاع بيتحاول حله وديًا خلال ٣٠ يوم، وبعدها بيتعرض على الجهة القضائية المختصة.",
+   "en": "These terms are governed by Egyptian law. The dispute is first attempted to be settled amicably within 30 days, after which it is put before the competent judicial authority.",
+   "src": "ui"
+  },
+  "ui.7214": {
+   "ar": "البوليصة بتحمل سطر إحالة بيوضّح وكيل ديزل اللي سجّل العميل، ورقم الإحالة لو موجود. السطر ده للتوثيق بس: مش بيغيّر السعر، ولا بيخلق أي التزام على العميل، ولا بيديله أي حق في مواجهة ديزل أو الجهة المشغّلة. عمولة الوكيل بتتحملها ديزل من عمولتها، ومش بتتضاف على العميل.",
+   "en": "The waybill carries a referral line showing the Diesel agent who registered the client, and the referral number if any. This line is for documentation only: it does not change the price, does not create any obligation on the client, and does not give them any right against Diesel or the operating entity. The agent's commission is borne by Diesel from its own commission, and is not added to the client.",
+   "src": "ui"
+  },
+  "ui.7215": {
+   "ar": "ديزل وسيط شحن بين العميل والناقل، وليست ناقلًا. ديزل تتعاقد باسمها لحساب العميل، طبقًا للمادتين ١٦٦ و٢١٠ من قانون التجارة رقم ١٧ لسنة ١٩٩٩. النقل بتنفّذه الجهة المشغّلة المذكورة في البوليصة، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. استخدام المنصة معناه قبول الشروط دي.",
+   "en": "Diesel is a freight broker between the client and the carrier, and is not a carrier. Diesel contracts in its own name on the client's account, in accordance with Articles 166 and 210 of Commercial Law No. 17 of 1999. The transport is carried out by the operating entity named on the waybill, and it is responsible for the goods from receipt to delivery. Using the platform means accepting these terms.",
+   "src": "ui"
+  },
+  "ui.7216": {
+   "ar": "اتركها فاضية لو مش عايز تغيّرها",
+   "en": "Leave it empty if you do not want to change it",
+   "src": "ui"
+  },
+  "ui.7217": {
+   "ar": "كل رقم/حساب له حد يومي وشهري. عند إنشاء التحويل النظام بياخد أول رقم عنده مساحة للمبلغ ويسجله على التحويل، والعدادات بتتحدث في نفس المعاملة. لو مفيش رقم عنده مساحة العميل بيشوف رسالة واضحة بدل ما يتحول لرقم عشوائي.",
+   "en": "Each number/account has a daily and monthly limit. When the transfer is created the system takes the first number that has room for the amount and records it on the transfer, and the counters update in the same transaction. If no number has room the client sees a clear message instead of being moved to a random number.",
+   "src": "ui"
+  },
+  "ui.7218": {
+   "ar": "لو الماسح مش شغال، اكتب المفتاح ده يدوي في التطبيق (اختيار «إدخال مفتاح يدوي»):",
+   "en": "If the scanner is not working, type this key manually in the app (choose «Enter key manually»):",
+   "src": "ui"
+  },
+  "ui.7219": {
+   "ar": "أكواد الطوارئ بتاعتك",
+   "en": "Your emergency codes",
+   "src": "ui"
+  },
+  "ui.7220": {
+   "ar": "ضيف المفتاح ده في تطبيق الأكواد (أو خزّنه في الخزنة) <b>قبل</b> ما تقفل الشاشة. لو ضاع، لازم إعادة ضبط.",
+   "en": "Add this key in the authenticator app (or store it in the vault) <b>before</b> you close the screen. If it is lost, a reset is required.",
+   "src": "ui"
+  },
+  "ui.7221": {
+   "ar": "النسخ مش متاح",
+   "en": "Copying is not available",
+   "src": "ui"
+  },
+  "ui.7222": {
+   "ar": "النسخ مش متاح — انسخها يدوي",
+   "en": "Copying is not available — copy them manually",
+   "src": "ui"
+  },
+  "ui.7223": {
+   "ar": "طن على الوزن ده)",
+   "en": "tonnes on this weight)",
+   "src": "ui"
+  },
+  "ui.7224": {
+   "ar": "مفيش تأكيد مطلوب منك على النقلة دي دلوقتي.",
+   "en": "No confirmation is required from you on this trip right now.",
+   "src": "ui"
+  },
+  "ui.7225": {
+   "ar": "معلّمة «مش محتاجة ميزان» — السبب:",
+   "en": "Marked «no scale needed» — reason:",
+   "src": "ui"
+  },
+  "ui.7226": {
+   "ar": "علّم: مش محتاجة ميزان",
+   "en": "Mark: no scale needed",
+   "src": "ui"
+  },
+  "ui.7227": {
+   "ar": "صافي فقط (طن) — لو مفيش قائم وفارغ",
+   "en": "Net only (tonnes) — if there is no gross and tare",
+   "src": "ui"
+  },
+  "ui.7228": {
+   "ar": "مش محتاجة ميزان",
+   "en": "No scale needed",
+   "src": "ui"
+  },
+  "ui.7229": {
+   "ar": "مش قادرين نقرا الصورة",
+   "en": "We cannot read the image",
+   "src": "ui"
+  },
+  "ui.7230": {
+   "ar": "اتعلمت: مش محتاجة ميزان",
+   "en": "Marked: no scale needed",
+   "src": "ui"
+  },
+  "ui.7231": {
+   "ar": "مش قادرين نجيب النقلات:",
+   "en": "We cannot fetch the trips:",
+   "src": "ui"
+  },
+  "ui.7232": {
+   "ar": "مفيش رحلات جارية عليك دلوقتي.",
+   "en": "You have no running trips right now.",
+   "src": "ui"
+  },
+  "ui.7233": {
+   "ar": "مش قادرين نفتح التذكرة",
+   "en": "We cannot open the ticket",
+   "src": "ui"
+  },
+  "ui.7234": {
+   "ar": "الحساب ده عليه إيميل بالفعل — استخدم «نسيت كلمة المرور».",
+   "en": "This account already has an email — use «Forgot password».",
+   "src": "ui"
+  },
+  "ui.7235": {
+   "ar": "الطلب ${f.code} لسه مستني موافقة الإدارة",
+   "en": "The request ${f.code} is still awaiting management approval",
+   "src": "ui"
+  },
+  "ui.7236": {
+   "ar": "اخترت العرض ده بالفعل",
+   "en": "You have already chosen this quote",
+   "src": "ui"
+  },
+  "ui.7237": {
+   "ar": "${sc}: مش مورد معتمد ونشط",
+   "en": "${sc}: not an approved, active supplier",
+   "src": "ui"
+  },
+  "ui.7238": {
+   "ar": "النقلة ${o.code} مش إيجار بفاتورة كل شهر. فواتير الإيجار للإيجار اليومي أو الشهري اللي فوترته (فاتورة كل شهر).",
+   "en": "The trip ${o.code} is not a lease with a monthly invoice. Rent invoices are for daily or monthly rent that you invoiced (a monthly invoice).",
+   "src": "ui"
+  },
+  "ui.7239": {
+   "ar": "خط مفيش له قائمة بنفس الوحدة.",
+   "en": "A line that has no list in the same unit.",
+   "src": "ui"
+  },
+  "ui.7240": {
+   "ar": "مش موجودة أو مش is_test=1",
+   "en": "Does not exist or is not is_test=1",
+   "src": "ui"
+  },
+  "ui.7241": {
+   "ar": "مش على",
+   "en": "Not on",
+   "src": "ui"
+  },
+  "ui.7242": {
+   "ar": "مش is_test=1",
+   "en": "Not is_test=1",
+   "src": "ui"
+  },
+  "ui.7243": {
+   "ar": "المفتاح مش موجود، ما ينفعش فك التشفير",
+   "en": "The key does not exist, decryption is not possible",
+   "src": "ui"
+  },
+  "ui.7244": {
+   "ar": "التواريخ دي آخر تاريخ معروف، مش حالة النهاردة",
+   "en": "These dates are the last known date, not today's status",
+   "src": "ui"
+  },
+  "ui.7245": {
+   "ar": "مش قادر أعمل الحملة",
+   "en": "I cannot create the campaign",
+   "src": "ui"
+  },
+  "ui.7246": {
+   "ar": "إيميل الشركة ده مش مسجل على أي حساب موظف. اطلب من مدير النظام يسجله على حسابك.",
+   "en": "This company email is not registered on any staff account. Ask the system admin to register it on your account.",
+   "src": "ui"
+  },
+  "ui.7247": {
+   "ar": "إرسال الإيميل مش متاح حاليًا. كلم مدير النظام.",
+   "en": "Sending email is not available right now. Contact the system admin.",
+   "src": "ui"
+  },
+  "ui.7248": {
+   "ar": "بعتنا كود من 6 أرقام على إيميلك ${OTP.mask(em)}. الكود صالح لمدة 5 دقايق. لو الكود مش وصلك خلال دقيقتين، كلّم الشركة.",
+   "en": "We sent a 6-digit code to your email ${OTP.mask(em)}. The code is valid for 5 minutes. If the code does not reach you within two minutes, contact the company.",
+   "src": "ui"
+  },
+  "ui.7249": {
+   "ar": "إيميل حسابك مش متسجل، مش هتقدر تستقبل كود دخول",
+   "en": "Your account email is not registered, so you cannot receive a sign-in code",
+   "src": "ui"
+  },
+  "ui.7250": {
+   "ar": "طلبات كتير في وقت قصير. استنى شوية وجرّب تاني.",
+   "en": "Too many requests in a short time. Wait a while and try again.",
+   "src": "ui"
+  },
+  "ui.7251": {
+   "ar": "إصدار/نسخة جديدة/توقيع مستند بوليصة — مش تحرير على بيانات، ووثيقة لازم تطلع",
+   "en": "Issuing / a new copy / signing a waybill document — not an edit to data, and a document must come out",
+   "src": "ui"
+  },
+  "ui.7252": {
+   "ar": "أي وكيل لازم يبعت X-Agent-Id مع الطلب — مفيش مفتاح يعدي من غير مرجع مهمة.",
+   "en": "Every agent must send X-Agent-Id with the request — no key passes without a task reference.",
+   "src": "ui"
+  },
+  "ui.7253": {
+   "ar": "التعديل مقفول: افتح مهمة الأول وابعت رقمها في هيدر X-Task-Ref. مفيش مهمة = مفيش تعديل.",
+   "en": "Editing is locked: open a task first and send its number in the X-Task-Ref header. No task = no edit.",
+   "src": "ui"
+  },
+  "ui.7254": {
+   "ar": "مرجع المهمة مش موجود:",
+   "en": "The task reference does not exist:",
+   "src": "ui"
+  },
+  "ui.7255": {
+   "ar": ") — افتح مهمة جديدة عشان تعدّل.",
+   "en": ") — open a new task in order to edit.",
+   "src": "ui"
+  },
+  "ui.7256": {
+   "ar": ". لو ده حسابك ادخل بيه.",
+   "en": ". If this is your account, sign in with it.",
+   "src": "ui"
+  },
+  "ui.7257": {
+   "ar": "تقدر تستخدم «نسيت كلمة المرور» دلوقتي.",
+   "en": "You can use «Forgot password» now.",
+   "src": "ui"
+  },
+  "ui.7258": {
+   "ar": "فيه ${_act} رحلة جارية. تعديل الشروط لازم يكون مسجّل بسبب مكتوب (terms_reason، ٥ أحرف على الأقل) — مفيش تعديل صامت والشروط بتتغير على رحلات شغالة.",
+   "en": "There are ${_act} running trips. Changing the terms must be recorded with a written reason (terms_reason, at least 5 characters) — no silent changes, and the terms change on running trips.",
+   "src": "ui"
+  },
+  "ui.7259": {
+   "ar": "مفيش أي إعداد اتغير — مفيش حاجة اتحفظت.",
+   "en": "No setting changed — nothing was saved.",
+   "src": "ui"
+  },
+  "ui.7260": {
+   "ar": "العملية ${o.code} لسه من غير إثبات تسليم (POD) مرفوع — مينفعش يتعتمد تحصيل أو خصم من حساب العميل قبل رفعه.",
+   "en": "The operation ${o.code} still has no proof of delivery (POD) uploaded — a collection or a deduction from the client's account cannot be approved before it is uploaded.",
+   "src": "ui"
+  },
+  "ui.7261": {
+   "ar": "كلمة المرور غير صحيحة. الإجراء ده حساس ومحتاج كلمة مرور حسابك.",
+   "en": "The password is incorrect. This action is sensitive and needs your account password.",
+   "src": "ui"
+  },
+  "ui.7262": {
+   "ar": "النقلة ${existing.code} مستنية اعتماد ${_who} — مينفعش تبدأ تنفيذ قبل ما الاعتماد يكتمل.",
+   "en": "The trip ${existing.code} is awaiting approval from ${_who} — execution cannot start before the approval is complete.",
+   "src": "ui"
+  },
+  "ui.7263": {
+   "ar": ". الرقم اللي في خانة سعر الوحدة شكله إجمالي مش سعر وحدة — راجعه.",
+   "en": ". The figure in the unit price field looks like a total, not a unit price — check it.",
+   "src": "ui"
+  },
+  "ui.7264": {
+   "ar": "العملية ${o.code} لسه من غير إثبات تسليم (POD) مرفوع — مينفعش يتسجل عليها تحصيل أو خصم من حساب العميل قبل رفعه.",
+   "en": "The operation ${o.code} still has no proof of delivery (POD) uploaded — a collection or a deduction from the client's account cannot be recorded on it before it is uploaded.",
+   "src": "ui"
+  },
+  "ui.7265": {
+   "ar": "النقلة ${o.code} تبع أمر الشغل ${o.offer || '—'} مش ${full.offer}",
+   "en": "The trip ${o.code} belongs to work order ${o.offer || '—'}, not ${full.offer}",
+   "src": "ui"
+  },
+  "ui.7266": {
+   "ar": "الطرف ${full.party} مش على أي نقلة في أمر الشغل ${f.code}. ضيف السيارة الأول، وبعدها سجّل الدفعة.",
+   "en": "The party ${full.party} is not on any trip in work order ${f.code}. Add the vehicle first, then record the payment.",
+   "src": "ui"
+  },
+  "ui.7267": {
+   "ar": "النقلة ${existing.code} مستنية اعتماد ${who} — مينفعش تبدأ تنفيذ قبل ما الاعتماد يكتمل.",
+   "en": "The trip ${existing.code} is awaiting approval from ${who} — execution cannot start before the approval is complete.",
+   "src": "ui"
+  },
+  "ui.7268": {
+   "ar": "» مستخدم قبل كده في",
+   "en": "» was used before in",
+   "src": "ui"
+  },
+  "ui.7269": {
+   "ar": "نوع المستند مش من أنواع ملف العربية",
+   "en": "The document type is not one of the truck file's types",
+   "src": "ui"
+  },
+  "ui.7270": {
+   "ar": "توكن التأكيد غلط — مفيش تصفير",
+   "en": "The confirmation token is wrong — no reset",
+   "src": "ui"
+  },
+  "ui.7271": {
+   "ar": "النسخة الاحتياطية فشلت — مفيش مسح",
+   "en": "The backup failed — no clearing",
+   "src": "ui"
+  },
+  "ui.7272": {
+   "ar": "التصدير فشل — مفيش مسح:",
+   "en": "The export failed — no clearing:",
    "src": "ui"
   }
  }
