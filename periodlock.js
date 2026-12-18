@@ -1,8 +1,8 @@
 'use strict';
 // قفل الفترات (قرار محمد ٩ ديسمبر ٢٠٢٦ عبر Main):
 //   بعد قفل شهر ممنوع أي تعديل رجعي على قيوده. أي تصحيح يتسجل قيد جديد في الشهر المفتوح
-//   ومكتوب عليه إنه تصحيح لشهر كذا (ledger.corrects_month)، وكل قفل/فتح/تصحيح بيتسجل في audit.
-//   التنفيذ على مستوى الداتابيز (triggers) عشان أي مسار كتابة يمر عليها، مش مسار مسار.
+//    ومكتوب عليه أنه تصحيح لشهر كذا (ledger.corrects_month)، وكل قفل/فتح/تصحيح يُسجَّل في audit.
+//    التنفيذ على مستوى الداتابيز (triggers) حتى يمر عليها أي مسار كتابة، لا مسارًا مسارًا.
 const D = require('./db');
 
 const GUARDED = [
@@ -20,7 +20,7 @@ const GUARDED = [
   ['operations', 'delivery_date', 'upd_only'],
 ];
 
-const MSG = 'الفترة مقفولة: الشهر ده اتقفل، مينفعش يتعدل فيه قيد بأثر رجعي. سجّل تصحيح في الشهر المفتوح واكتب إنه تصحيح للشهر المقفول.';
+const MSG = 'الفترة مقفولة: هذا الشهر أُقفل، ولا يمكن تعديل قيد فيه بأثر رجعي. سجّل تصحيحًا في الشهر المفتوح واكتب أنه تصحيح للشهر المقفول.';
 
 function hasTable(t) { try { return !!D.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t); } catch (e) { return false; } }
 function hasCol(t, c) { try { return D.db.prepare('PRAGMA table_info(' + t + ')').all().some(r => r.name === c); } catch (e) { return false; } }
@@ -70,7 +70,7 @@ function pendingIn(month) {
 function lock(u, month, note) {
   if (!/^\d{4}-\d{2}$/.test(String(month || ''))) { const e = new Error('اكتب الشهر بصيغة YYYY-MM'); e.status = 400; e.userMessage = e.message; throw e; }
   const p = pendingIn(month); const n = (p.ledger || 0) + (p.expenses || 0);
-  if (n) { const e = new Error('مينفعش تقفل الشهر ده وفيه ' + n + ' حركة لسه بانتظار الاعتماد (' + p.ledger + ' قيد · ' + p.expenses + ' مصروف) — اعتمدها أو ارفضها الأول.'); e.status = 400; e.userMessage = e.message; throw e; }
+  if (n) { const e = new Error('لا يمكن إقفال هذا الشهر وفيه ' + n + ' حركة لا تزال بانتظار الاعتماد (' + p.ledger + ' قيد · ' + p.expenses + ' مصروف) — اعتمدها أو ارفضها الأول.'); e.status = 400; e.userMessage = e.message; throw e; }
   D.db.prepare('INSERT INTO period_locks(month,locked_by,locked_at,note) VALUES(?,?,?,?) ON CONFLICT(month) DO UPDATE SET locked_by=excluded.locked_by, locked_at=excluded.locked_at, note=excluded.note').run(month, u.username, D.now(), String(note || '').slice(0, 300));
   D.audit(u.username, 'period_lock', 'period_locks', month, { note: String(note || '').slice(0, 300) });
   D.bump(); return months();
@@ -87,13 +87,13 @@ function unlock(u, month, reason) {
 
 function throwU(msg) { const e = new Error(msg); e.status = 400; e.userMessage = msg; throw e; }
 
-// تصحيح لشهر مقفول: قيد جديد بتاريخ الشهر المفتوح، معلَّم بالشهر اللي بيصححه، وبيتبع نفس دورة الاعتماد
+// تصحيح لشهر مقفول: قيد جديد بتاريخ الشهر المفتوح، معلَّم بالشهر الذي يصححه، ويتبع نفس دورة الاعتماد
 function correct(u, b) {
   const month = String((b && b.month) || '').trim(), party = String((b && b.party) || '').trim();
   const type = String((b && b.type) || '').trim(), amt = Number((b && b.amount) || 0), note = String((b && b.note) || '').trim();
-  if (!/^\d{4}-\d{2}$/.test(month)) throwU('اختار الشهر اللي بتصححه');
+  if (!/^\d{4}-\d{2}$/.test(month)) throwU('اختر الشهر الذي تصحّحه');
   const p = D.db.prepare('SELECT code,name FROM parties WHERE 1=1' + D.noTest('parties') + ' AND code=?').get(party);
-  if (!p) throwU('كود الطرف مش موجود');
+  if (!p) throwU('كود الطرف غير موجود');
   if (!['تحصيل من عميل', 'سداد لمورد', 'فاتورة عميل', 'فاتورة مورد'].includes(type)) throwU('نوع التصحيح لازم يكون تحصيل من عميل أو سداد لمورد أو فاتورة عميل أو فاتورة مورد');
   if (!(amt > 0)) throwU('اكتب مبلغ أكبر من صفر');
   if (note.length < 3) throwU('اكتب سبب التصحيح (3 أحرف على الأقل)');

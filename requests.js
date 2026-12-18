@@ -79,7 +79,7 @@ function actorOf(u) {
 function parsePlan(v) {
   if (v == null || v === '') return { json: '[]' };
   let arr = v;
-  if (typeof v === 'string') { try { arr = JSON.parse(v); } catch (e) { return { err: 'الخطة مش JSON صالح' }; } }
+  if (typeof v === 'string') { try { arr = JSON.parse(v); } catch (e) { return { err: 'الخطة ليست JSON صالحًا' }; } }
   if (!Array.isArray(arr)) return { err: 'الخطة لازم تكون مصفوفة خطوات' };
   if (arr.length > 50) return { err: 'الخطة طويلة (الحد ٥٠ خطوة)' };
   const out = [];
@@ -176,12 +176,12 @@ async function route({ req, res, url, p, method, send, readBody, bad, forbid, nf
   }
 
   const id = parseInt(p[1] || '', 10);
-  if (!id || String(id) !== String(p[1])) { if (p.length > 1) throw nf('الطلب مش موجود'); return false; }
+  if (!id || String(id) !== String(p[1])) { if (p.length > 1) throw nf('الطلب غير موجود'); return false; }
 
   /* ---- تفاصيل ---- */
   if (p.length === 2 && method === 'GET') {
     const out = itemWithEvents(id);
-    if (!out) throw nf('الطلب مش موجود');
+    if (!out) throw nf('الطلب غير موجود');
     send(res, 200, out);
     return true;
   }
@@ -189,7 +189,7 @@ async function route({ req, res, url, p, method, send, readBody, bad, forbid, nf
   /* ---- تحديث ---- */
   if (p.length === 2 && (method === 'PUT' || method === 'PATCH' || method === 'POST')) {
     const cur = D.db.prepare('SELECT * FROM dz_requests WHERE id = ?').get(id);
-    if (!cur) throw nf('الطلب مش موجود');
+    if (!cur) throw nf('الطلب غير موجود');
     const b = (await readBody(req)) || {};
     const actor = actorOf(u);
     const events = [];

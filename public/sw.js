@@ -1,25 +1,25 @@
-// عامل الخدمة: يخلي التطبيق قابل للتثبيت، ويخزّن الأصول الثابتة (JS/CSS/خطوط/أيقونات) عشان يفتح بسرعة
+// عامل الخدمة: يجعل التطبيق قابلًا للتثبيت، ويخزّن الأصول الثابتة (JS/CSS/خطوط/أيقونات) حتى يفتح بسرعة
 // وعلى شبكة ضعيفة، ويعرض صفحة "لا يوجد اتصال" بدل صفحة خطأ المتصفح.
 // الصفحة نفسها بتتراجع من السيرفر كل مرة (فأي نشر جديد يظهر فوراً)، ونداءات /api/ ما بتتحفظش أبداً.
 const CACHE = 'ops-shell-824177';   // __BUILD__ بيستبدله السيرفر برقم بصمة البناء عند التقديم → كاش جديد مع كل نشر
-const OFFLINE = '/offline.html', GAME = '/boot-fail.js';   // اللعبة بتتخزن عشان تشتغل والنت مقطوع
+const OFFLINE = '/offline.html', GAME = '/boot-fail.js';   // const OFFLINE = '/offline.html', GAME = '/boot-fail.js';   // اللعبة تُخزَّن حتى تعمل والنت مقطوع
 const SHELL = [OFFLINE, GAME];
 const STATIC_DIR = /^\/(?:icons|fonts)\//;                 // مجلدات أصول ثابتة
 const STATIC_FILE = /^\/(?:app\.js|app\.[a-f0-9]{6,40}\.js|style\.css|boot-fail\.js|favicon\.ico)$/;
 const MAX_ASSETS = 80;
 const isStatic = (p) => STATIC_DIR.test(p) || STATIC_FILE.test(p);
-// التثبيت ما يفشلش لو أصل واحد رجّع خطأ (بوابة/403): النسخة الجديدة لازم تتفعّل عشان تشيل القديمة
+// التثبيت لا يفشل لو أصل واحد رجّع خطأ (بوابة/403): النسخة الجديدة يجب أن تتفعّل حتى تزيل القديمة
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 // الصفحة من السيرفر دايماً. لو الاتصال فشل: محاولة تانية بعد لحظة، وصفحة "لا يوجد اتصال" آخر حل بس.
-// الطلب اللي بيتلغي (تنقل سريع أو إعادة تحميل) ما يعرضش "لا يوجد اتصال" — كان ده سبب ظهور الصفحة والنت شغال.
+// الطلب الذي يُلغى (تنقل سريع أو إعادة تحميل) لا يعرض "لا يوجد اتصال" — كان هذا سبب ظهور الصفحة والنت شغال.
 async function pageOrOffline(req) {
   let lastErr = null;
   for (let i = 0; i < 2; i++) { try { return await fetch(req, { cache: 'no-cache' }); } catch (err) { lastErr = err; if (req.signal && req.signal.aborted) throw err; if (i === 0) await new Promise((r) => setTimeout(r, 700)); } }
   const off = await caches.match(OFFLINE); if (off) return off; throw lastErr;
 }
-// أصل ثابت: من الكاش فوراً لو موجود، والتحديث بيحصل في الخلفية للطلب اللي بعده.
-// روابط الأصول متغيّرة مع كل نشر (?v=hash)، فالملف الجديد بياخد رابط جديد ومش بيتقدم من الكاش.
+// أصل ثابت: من الكاش فورًا إن وُجد، والتحديث يحدث في الخلفية للطلب الذي يليه.
+// روابط الأصول متغيرة مع كل نشر (?v=hash)، فالملف الجديد يأخذ رابطًا جديدًا ولا يُقدَّم من الكاش.
 // أصل ثابت: الشبكة الأول (أسرع فتح)، والتخزين في الخلفية للاستخدام وقت انقطاع النت — إصلاح 2026-12-06
 function assetFromCache(req) {
   return fetch(req).then((r) => {
@@ -33,7 +33,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   let url; try { url = new URL(req.url); } catch { return; }
   if (url.origin !== self.location.origin) return;          // جوجل وأي مصدر خارجي: زي ما هو
-  // تطبيق العميل (Flutter) على /app/client/: مش بنعترض ولا طلب واحد ليه — لا تنقّل ولا أصول.
+  //   تطبيق العميل (Flutter) على /app/client/: لا نعترض ولا طلبًا واحدًا له — لا تنقّل ولا أصول.
   // أي تدخّل هنا بيسيب نسخة قديمة/صفحة قفل مكان التطبيق بعد التثبيت.
   if (/^\/app\/client(\/|$)/.test(url.pathname)) return;
   if (url.pathname === GAME) { e.respondWith(caches.match(GAME).then((hit) => { const net = fetch(req).then((r) => { if (r && r.ok) caches.open(CACHE).then((c) => c.put(GAME, r.clone())); return r; }).catch(() => hit); return hit || net; })); return; }

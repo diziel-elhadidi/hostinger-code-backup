@@ -1,8 +1,8 @@
 'use strict';
-// الأتمتة: رسايل بتتبعت لوحدها في ميعادها أو أول ما حاجة تحصل، من غير ما حد يفتح النظام.
+// الأتمتة: رسائل تُرسَل وحدها في موعدها أو أول ما يحدث شيء، دون أن يفتح أحد النظام.
 // القواعد ثابتة في الكود (RULES) والإدارة بتشغّلها أو توقفها وتغيّر الميعاد والمستلمين والقناة (إشعار الموبايل / الإيميل).
-// كل دقيقة: القواعد المجدولة اللي جه ميعادها بتشتغل مرة واحدة (ولو السيرفر كان نايم وقت الميعاد بتلحق خلال 6 ساعات)،
-// وقواعد الأحداث بتدوّر على الجديد وتسجّل اللي اتبعت في auto_sent عشان ما يتكررش.
+// كل دقيقة: القواعد المجدولة التي جاء ميعادها تعمل مرة واحدة (ولو كان السيرفر نائمًا وقت الميعاد تُلحَق خلال 6 ساعات)،
+// وقواعد الأحداث تبحث عن الجديد وتسجّل ما أُرسل في auto_sent حتى لا يتكرر.
 //   GET  /api/automation               القواعد + السجل + إعدادات الإيميل (من غير الباسورد)
 //   PUT  /api/automation/<key>         { on, time, day, roles, channels }
 //   POST /api/automation/<key>/test    تشغيل تجربة: الرسالة توصل للي داس بس
@@ -14,13 +14,16 @@ const MANAGE = ['admin', 'executive'];
 const DAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
 // kind: daily | weekly | event | watch
 const RULES = {
+  daily_report: { title: 'التقرير اليومي 9:00', kind: 'daily', time: '09:00', roles: ['reports'], channels: ['push'], on: 1, desc: 'نقلات اليوم والمهام المفتوحة — من teamroles.runReport("reports")' },
+  security_report: { title: 'تقرير الأمن 8:00', kind: 'daily', time: '08:00', roles: ['infosec'], channels: ['push'], on: 1, desc: 'جلسات مفتوحة وأجهزة معلّقة — أعداد ومعرّفات بس — من teamroles.runReport("infosec")' },
+  followup_report: { title: 'تقرير المتابعة 9:30', kind: 'daily', time: '09:30', roles: ['followup'], channels: ['push'], on: 1, desc: 'متابعات مستحقة وعملاء واقفين — أسماء بس بلا مبالغ' },
   morning: { title: 'ملخص الصبح للإدارة', kind: 'daily', time: '08:00', roles: ['admin', 'executive', 'ops_mgr'], channels: ['push', 'email'], on: 1, desc: 'أرقام امبارح والنهارده والتنبيهات المفتوحة في رسالة واحدة' },
   followups: { title: 'متابعات النهارده للسيلز', kind: 'daily', time: '09:00', roles: ['sales', 'sales_mgr'], channels: ['push'], on: 1, desc: 'كل مندوب يوصله متابعاته المتأخرة واللي ميعادها النهارده' },
   assigned: { title: 'رحلة اتسندت ← السواق', kind: 'event', to: 'السواق المسند (تطبيق السواق)', channels: ['push'], on: 1, desc: 'أول ما الرحلة تتعتمد وتتسند لسواق' },
   delivered: { title: 'الرحلة اتسلمت ← العميل', kind: 'event', to: 'حسابات العميل على البوابة', channels: ['push', 'email'], on: 1, desc: 'لما الرحلة تتسلم ويترفع إثبات التسليم' },
-  licenses: { title: 'تراخيص قربت تخلص', kind: 'weekly', day: 0, time: '10:00', roles: ['operations', 'ops_mgr', 'data', 'fleet_mgr'], channels: ['push', 'email'], on: 1, desc: 'تراخيص الشاحنات ورخص السواقين المنتهية أو اللي قربت' },
-  overdue: { title: 'مستحقات متأخرة', kind: 'weekly', day: 0, time: '10:00', roles: ['acc_mgr', 'accountant'], channels: ['email'], on: 0, desc: 'العملاء اللي عليهم فلوس متأخرة أو عدّوا حد الائتمان' },
-  backup: { title: 'الباك أب ما اتعملش', kind: 'watch', roles: ['admin'], channels: ['push', 'email'], on: 1, desc: 'لو مفيش نسخة احتياطية اتحفظت على جوجل درايف من 26 ساعة' },
+  licenses: { title: 'تراخيص قربت تخلص', kind: 'weekly', day: 0, time: '10:00', roles: ['operations', 'ops_mgr', 'data', 'fleet_mgr'], channels: ['push', 'email'], on: 1, desc: 'تراخيص الشاحنات ورخص السائقين المنتهية أو التي قاربت على الانتهاء' },
+  overdue: { title: 'مستحقات متأخرة', kind: 'weekly', day: 0, time: '10:00', roles: ['acc_mgr', 'accountant'], channels: ['email'], on: 0, desc: 'العملاء الذين عليهم مبالغ متأخرة أو تجاوزوا حد الائتمان' },
+  backup: { title: 'الباك أب ما اتعملش', kind: 'watch', roles: ['admin'], channels: ['push', 'email'], on: 1, desc: 'إن لم تُحفظ نسخة احتياطية على جوجل درايف من 26 ساعة' },
   tasks: { title: 'مهام متأخرة ← صاحبها', kind: 'daily', time: '16:00', roles: STAFF, channels: ['push'], on: 0, desc: 'كل موظف يوصله المهام المتأخرة المكلّف بيها' },
 };
 const CATCHUP = 6 * 3600e3, BACKUP_HOURS = 26;
@@ -55,9 +58,9 @@ async function deliver(k, channels, msgs) {
     if (channels.includes('push')) push += NT.safe(() => NT.notify([m.user.id], { title: m.title, body: m.lines.join(' · '), url: m.url, tag: 'auto-' + k }));
     if (channels.includes('email') && m.user.email && ML.EMAIL_RE.test(m.user.email)) {
       const _to = String(m.user.email).trim().toLowerCase();
-      // 2026-12-15: العنوان اللي مش بيستلم مايتحسبش «اتبعت»، ومايتعدش كنجاح
+      // 2026-12-15: العنوان الذي لا يستلم لا يُحسب «أُرسل»، ولا يُعدّ نجاحًا
       if (!ML.deliverable(m.user.email)) { if (!seenBad.has(_to)) { seenBad.add(_to); blocked++; } }
-      else if (!seenTo.has(_to)) { seenTo.add(_to); const r = ML.render(m.title, m.lines, m.url ? siteUrl() + m.url : null); mails.push({ to: m.user.email, subject: m.title, text: r.text, html: r.html }); }
+      else if (!seenTo.has(_to)) { seenTo.add(_to); const r = ML.render(m.title, m.lines, m.url ? siteUrl() + m.url : null, null, { lang: ML.langOf(m.user) }); mails.push({ to: m.user.email, subject: m.title, text: r.text, html: r.html }); }   // بند 444: كل عميل بلغته (prefs.lang)
     }
   }
   let sent = 0, err = null, skipped = 0;
@@ -66,7 +69,7 @@ async function deliver(k, channels, msgs) {
 }
 
 // ---------- محتوى الرسايل ----------
-const ymd = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const ymd = (d) => require('./dzday').today(d);
 const fmt = (n) => Math.round(+n || 0).toLocaleString('en-US');
 const alertsOf = (u) => K.alerts(u, SC.scopedR(u)).items;
 const top3 = (items) => items.slice(0, 3).map(a => `${a.title}${a.detail ? ' — ' + a.detail : ''}`);
@@ -78,10 +81,10 @@ const BUILD = {
   morning(u) {
     const c = K.computeAll(); const R = SC.top(u) ? c.R : SC.scopedR(u, c); const now = new Date(), t = ymd(now), y = ymd(new Date(now.getTime() - 864e5));
     const AP = require('./approve'); const ops = (R.operations || []).filter(o => o.status !== 'ملغاة' && AP.isApproved(o));
-    const lines = [`رحلات امبارح: ${ops.filter(o => o.start_date === y).length} بدأت · ${ops.filter(o => o.delivery_date === y).length} اتسلمت`, `رحلات النهارده: ${ops.filter(o => o.start_date === t).length} · شغالة دلوقتي: ${ops.filter(o => K.ACTIVE.has(o.status)).length}`];
+    const lines = [`رحلات امبارح: ${ops.filter(o => o.start_date === y).length} بدأت · ${ops.filter(o => o.delivery_date === y).length} اتسلمت`, `رحلات اليوم: ${ops.filter(o => o.start_date === t).length} · عاملة الآن: ${ops.filter(o => K.ACTIVE.has(o.status)).length}`];
     if (M.FINANCE.includes(u.role)) { const col = (R.ledger || []).filter(l => l.type === 'تحصيل من عميل' && l.date === y && (l.cur || K.BASE) === K.BASE).reduce((s, l) => s + (+l.payment || 0), 0); lines.push(`تحصيل امبارح: ${fmt(col)} ج`); }
     const by = {}; for (const a of alertsOf(u)) if (a.level !== 'info') by[a.kind] = (by[a.kind] || 0) + 1;
-    const al = Object.entries(by).map(([kd, n]) => `${kd} ${n}`); lines.push(al.length ? `تنبيهات مفتوحة: ${al.join(' · ')}` : 'مفيش تنبيهات مفتوحة');
+    const al = Object.entries(by).map(([kd, n]) => `${kd} ${n}`); lines.push(al.length ? `تنبيهات مفتوحة: ${al.join(' · ')}` : 'لا تنبيهات مفتوحة');
     return [{ user: u, title: `صباح الخير — ملخص ${DAYS[now.getDay()]} ${t}`, lines, url: '/staff/#/dashboard' }];
   },
   followups: (u) => [fromAlerts(u, 'متابعات العملاء', a => a.level !== 'info', (it) => { const late = it.filter(a => a.level === 'bad').length; return `عندك ${it.length} متابعة النهارده${late ? ` (${late} متأخرة)` : ''}`; }, '/staff/#/leads')],
@@ -92,7 +95,7 @@ const BUILD = {
     const h = s.last_ack ? Math.round((Date.now() - Date.parse(s.last_ack)) / 3600e3) : null; if (h != null && h < BACKUP_HOURS) return [];
     return [{ user: u, title: 'تنبيه: الباك أب على جوجل درايف واقف', lines: [h == null ? 'لم تُحفظ نسخة على درايف بعد' : `آخر نسخة اتحفظت من ${h} ساعة`, 'اتأكد إن سكريبت جوجل درايف شغال'], url: '/staff/#/settings' }]; },
 };
-// الأحداث: كل حدث ليه مرجع (ref) بيتسجّل أول ما يتبعت
+// الأحداث: كل حدث له مرجع (ref) يُسجَّل أول ما يُرسَل
 const AP_ = () => require('./approve');
 const EVENTS = {
   assigned: { items: () => K.computeAll().R.operations.filter(o => o.driver && K.ACTIVE.has(o.status) && AP_().isApproved(o)), ref: (o) => `${o.code}:${o.driver}`,
@@ -109,21 +112,21 @@ function baseline(k) { const E = EVENTS[k]; if (!E) return; const ins = D.db.pre
 async function runScheduled(k, onlyUser) {
   const c = cfgOf(k); const users = onlyUser ? [onlyUser] : usersOfRoles(c.roles); const msgs = [];
   for (const u of users) { try { for (const m of BUILD[k](u) || []) if (m) msgs.push(m); } catch (e) { console.error('automation', k, e && e.message); } }
-  if (!msgs.length) return { ok: true, sent: 0, msg: onlyUser ? 'لا يوجد ما يُرسل إليك الآن (لا توجد بيانات تخصك في هذه القاعدة)' : 'مفيش حاجة تتبعت' };
+  if (!msgs.length) return { ok: true, sent: 0, msg: onlyUser ? 'لا يوجد ما يُرسل إليك الآن (لا توجد بيانات تخصك في هذه القاعدة)' : 'لا شيء يُرسل' };
   const r = await deliver(k, c.channels, msgs); return summary(r, msgs.length);
 }
-function summary(r, n) { const parts = []; if (r.push) parts.push(`${r.push} إشعار`); if (r.mailWanted) parts.push(`${r.mail} من ${r.mailWanted} إيميل`); if (r.mailBlocked) parts.push(`${r.mailBlocked} عنوان مش بيستلم`); const sent = r.push + r.mail;
-  // مفيش حاجة وصلت = مش نجاح، حتى لو مفيش خطأ
+function summary(r, n) { const parts = []; if (r.push) parts.push(`${r.push} إشعار`); if (r.mailWanted) parts.push(`${r.mail} من ${r.mailWanted} إيميل`); if (r.mailBlocked) parts.push(`${r.mailBlocked} عنوان لا يستلم`); const sent = r.push + r.mail;
+  // لا شيء وصل = ليس نجاحًا، حتى لو لا خطأ
   const ok = !r.err && !(r.mailWanted > 0 && sent === 0);
   return { ok, sent, msg: (parts.join(' · ') || `${n} رسالة`) + (r.err ? ` — خطأ الإيميل: ${r.err}` : '') }; }
 async function runEvent(k) {
   const E = EVENTS[k], c = cfgOf(k); if (!c.base) return baseline(k);
   const has = D.db.prepare('SELECT 1 FROM auto_sent WHERE rule=? AND ref=?'); const ins = D.db.prepare('INSERT OR IGNORE INTO auto_sent(rule,ref,at) VALUES(?,?,?)');
   // 2026-12-15 18:05 (main): منع التكرار — نفس المرجع مرة واحدة في التشغيل الواحد،
-  // والحجز في auto_sent هو اللي بيسمح بالبعت (لو الصف موجود، الحجز بيرجع changes=0 وبنعدّي).
+  // والحجز في auto_sent هو الذي يسمح بالإرسال (إن كان الصف موجودًا، يرجع الحجز changes=0 ونمر).
   const _seen = new Set();
   const fresh = E.items().filter((it) => { const r = E.ref(it); if (_seen.has(r)) return false; _seen.add(r); return !has.get(k, r); }).slice(0, 50); if (!fresh.length) return;
-  for (const it of fresh) { const _r = E.ref(it); const _claim = ins.run(k, _r, D.now()); if (!_claim || _claim.changes === 0) continue; const msgs = E.msgs(it); if (!msgs.length) { log(k, true, 0, `${it.code}: مفيش حساب يستلم`); continue; }
+  for (const it of fresh) { const _r = E.ref(it); const _claim = ins.run(k, _r, D.now()); if (!_claim || _claim.changes === 0) continue; const msgs = E.msgs(it); if (!msgs.length) { log(k, true, 0, `${it.code}: لا حساب يستلم`); continue; }
     const s = summary(await deliver(k, c.channels, msgs), msgs.length); log(k, s.ok, s.sent, `${it.code} — ${s.msg}`); mark(k, s.ok, `${it.code} — ${s.msg}`); }
 }
 // ميعاد القاعدة المجدولة الأخير (لو عدّى) كـ { key, at }
@@ -146,7 +149,7 @@ async function tick() {
           if (last && Date.now() - Date.parse(last.at) < 24 * 3600e3) continue;   // التنبيه مرة في اليوم بالكتير
           const r = await runScheduled(k); if (r.sent) { log(k, r.ok, r.sent, r.msg); mark(k, r.ok, r.msg, slot); } }
         else { const s = slotOf(c, now); if (c.last_slot === s.key || now - s.at > CATCHUP) continue;
-          if (!c.last_slot && now - s.at > 10 * 60e3) { skip(k, s.key); continue; }   // قاعدة لسه متفعلة: ما تبعتش ميعاد فات
+          if (!c.last_slot && now - s.at > 10 * 60e3) { skip(k, s.key); continue; }   // قاعدة لم تُفعَّل بعد: لا تُرسل ميعادًا فات
           mark(k, true, 'شغالة…', s.key); const r = await runScheduled(k); log(k, r.ok, r.sent, r.msg); mark(k, r.ok, r.msg, s.key); }
       } catch (e) { console.error('automation', k, e); log(k, false, 0, e.message); mark(k, false, e.message); }
     }
@@ -174,7 +177,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
       const r = ML.render('إيميل تجربة من نظام ديزل', ['إن وصلتك هذه الرسالة فإعدادات البريد في الأتمتة عاملة.'], siteUrl() + '/staff/#/automation');
       try { const x = await ML.send([{ to, subject: 'إيميل تجربة من نظام ديزل', text: r.text, html: r.html }]); if (!x.sent) throw new Error(x.skipped ? 'هذا العنوان محظور (دومين اختبار أو سُجّل أنه ارتد) فلم تُرسل رسالة. وارفع الحظر من قائمة العناوين الموقوفة أولًا.' : (x.err || 'ما اتبعتش')); } catch (e) { throw bad(e.message); }
       return send(res, 200, { ok: true }), true; }
-    if (method === 'POST' && p[1] === 'suppress') { const to = String(b.to || '').trim(); if (!ML.EMAIL_RE.test(to)) throw bad('اكتب الإيميل اللي هيوقف');
+    if (method === 'POST' && p[1] === 'suppress') { const to = String(b.to || '').trim(); if (!ML.EMAIL_RE.test(to)) throw bad('اكتب الإيميل الذي سيُوقف');
       const days = Math.min(Math.max(+b.days || 30, 1), 365); ML.suppress(to, 'admin: ' + String(b.why || '').slice(0, 80), days); D.audit(u.username, 'mail_suppress', 'settings', 'mail', { to, days });
       return send(res, 200, { ok: true, suppressed: ML.suppressedList() }), true; }
     if (method === 'POST' && p[1] === 'unsuppress') { const to = String(b.to || '').trim(); if (!ML.EMAIL_RE.test(to)) throw bad('اكتب الإيميل');
@@ -191,16 +194,16 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if ('day' in b && def.kind === 'weekly') { const d = +b.day; if (!(d >= 0 && d <= 6)) throw bad('اليوم غير صحيح'); patch.day = d; }
     if ('roles' in b && def.roles) { const rs = (Array.isArray(b.roles) ? b.roles : []).filter(r => STAFF.includes(r)); if (!rs.length) throw bad('اختار دور واحد على الأقل يستلم'); patch.roles = [...new Set(rs)]; }
     if ('channels' in b) { const ch = (Array.isArray(b.channels) ? b.channels : []).filter(x => ['push', 'email'].includes(x)); if (!ch.length) throw bad('اختار قناة واحدة على الأقل'); patch.channels = [...new Set(ch)]; }
-    const was = cfgOf(k).on; saveCfg(k, patch); if (def.kind === 'event' && patch.on && !was) baseline(k);   // حدث اتشغّل: اللي حصل قبل كده ما يتبعتش
+    const was = cfgOf(k).on; saveCfg(k, patch); if (def.kind === 'event' && patch.on && !was) baseline(k);   // حدث شُغِّل: ما حدث قبل ذلك لا يُرسَل
     if (patch.time || 'day' in patch) D.db.prepare('UPDATE auto_rules SET last_slot=NULL WHERE key=?').run(k);
     D.audit(u.username, 'automation_set', 'settings', k, patch); return send(res, 200, { ok: true, rule: cfgOf(k) }), true;
   }
   if (method === 'POST' && p[2] === 'test') {
     const me = userById(u.id); let r;
-    if (def.kind === 'event') { const E = EVENTS[k]; const it = E.items().slice(-1)[0]; if (!it) return send(res, 200, { ok: true, sent: 0, msg: 'مفيش رحلة مناسبة نجرّب عليها دلوقتي' }), true;
-      const msgs = E.msgs(it).slice(0, 1).map(m => Object.assign(m, { user: me, title: '[تجربة] ' + m.title })); if (!msgs.length) msgs.push(Object.assign({ user: me, title: '[تجربة] ' + def.title, lines: [`${it.code}: مفيش حساب مربوط يستلم الرسالة دي`], url: '/staff/' }));
+    if (def.kind === 'event') { const E = EVENTS[k]; const it = E.items().slice(-1)[0]; if (!it) return send(res, 200, { ok: true, sent: 0, msg: 'لا رحلة مناسبة نجرّب عليها الآن' }), true;
+      const msgs = E.msgs(it).slice(0, 1).map(m => Object.assign(m, { user: me, title: '[تجربة] ' + m.title })); if (!msgs.length) msgs.push(Object.assign({ user: me, title: '[تجربة] ' + def.title, lines: [`${it.code}: لا حساب مربوط يستلم هذه الرسالة`], url: '/staff/' }));
       r = summary(await deliver(k, cfgOf(k).channels, msgs), 1); }
-    else if (k === 'backup') { const s = require('./backup').status(); const msgs = [{ user: me, title: '[تجربة] تنبيه الباك أب', lines: [s.configured ? (s.last_ack ? `آخر نسخة على درايف: ${s.last_ack.slice(0, 16).replace('T', ' ')}` : 'لسه مفيش نسخة على درايف') : 'النسخ الاحتياطي على درايف غير مهيأ بعد'], url: '/staff/#/settings' }]; r = summary(await deliver(k, cfgOf(k).channels, msgs), 1); }
+    else if (k === 'backup') { const s = require('./backup').status(); const msgs = [{ user: me, title: '[تجربة] تنبيه الباك أب', lines: [s.configured ? (s.last_ack ? `آخر نسخة على درايف: ${s.last_ack.slice(0, 16).replace('T', ' ')}` : 'لا نسخة على درايف بعد') : 'النسخ الاحتياطي على درايف غير مهيأ بعد'], url: '/staff/#/settings' }]; r = summary(await deliver(k, cfgOf(k).channels, msgs), 1); }
     else { const msgs = []; for (const m of BUILD[k](me) || []) if (m) msgs.push(Object.assign(m, { title: '[تجربة] ' + m.title }));
       r = msgs.length ? summary(await deliver(k, cfgOf(k).channels, msgs), msgs.length) : { ok: true, sent: 0, msg: 'لا توجد بيانات تخصك في هذه القاعدة الآن، فلم تُرسل رسالة' }; }
     log(k, r.ok, r.sent, '[تجربة] ' + r.msg, true); return send(res, 200, r), true;

@@ -1,5 +1,5 @@
 'use strict';
-// مسح القاعدة القديمة (للأدمن من #/accounts-import): قراءة فقط. بيعرض كل جداولها وأعمدتها وعدد صفوفها وعينة صغيرة، ومقارنة بجداول النظام الجديد. مفيش أي كتابة ومفيش افتراض لأسماء جداول.
+// مسح القاعدة القديمة (للأدمن من #/accounts-import): قراءة فقط. يعرض كل جداولها وأعمدتها وعدد صفوفها وعينة صغيرة، ومقارنة بجداول النظام الجديد. لا كتابة ولا افتراض لأسماء جداول.
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'); const { DatabaseSync } = require('node:sqlite'); const D = require('./db'); const LI = require('./leadsimport');
 const q = (n) => '"' + String(n).replace(/"/g, '""') + '"';
 function scan() {

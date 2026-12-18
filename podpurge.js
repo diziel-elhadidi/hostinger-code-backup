@@ -1,18 +1,18 @@
 'use strict';
 // podpurge.js — حذف تلقائي لصور إثبات التسليم (POD) بعد سنتين من تاريخ التسليم الفعلي.
 // محمد وافق 2026-12-11 (تيليجرام 94125123): «ابني الحذف ووحد الكلام».
-// البند في الشروط بيوعد بالحذف بعد سنتين؛ مفيش أي حاجة في النظام كانت بتنفذه.
+// البند في الشروط يعد بالحذف بعد سنتين؛ ولا شيء في النظام كان ينفّذه.
 //
 // القواعد:
-//  * التاريخ المعتمد = تاريخ التسليم الفعلي (operations.delivery_date)، مش تاريخ رفع الصورة.
+//  * التاريخ المعتمد = تاريخ التسليم الفعلي (operations.delivery_date)، لا تاريخ رفع الصورة.
 //    لو delivery_date فاضي: بنستخدم آخر حدث مرحلة (op_stage_events) — متأخر أو مساوي للتسليم،
-//    فمستحيل يحذف بدري. لو مفيش أي تاريخ، الصورة متتمسحش خالص.
+//    فمستحيل أن يحذف مبكرًا. وإن لم يوجد أي تاريخ، لا تُمحى الصورة أصلًا.
 //  * ممنوع الحذف في تلات حالات (زي ما النص المنشور بيوعد):
-//      ١. نزاع مفتوح        → incidents بنوع مش شكوى، حالته مش مغلقة
-//      ٢. شكوى مفتوحة       → incidents بنوع «شكوى عميل» أو «شكوى مورد»، حالتها مش مغلقة
+//       ١. نزاع مفتوح        → incidents بنوع ليس شكوى، حالته غير مغلقة
+//       ٢. شكوى مفتوحة       → incidents بنوع «شكوى عميل» أو «شكوى مورد»، حالتها غير مغلقة
 //      ٣. طلب جهة مختصة     → صف ساري في pod_holds (released_at فاضي)
 //  * كل صورة بتتمسح: الملف من التخزين + الصف من attachments + صف في action_log بالسبب والتواريخ.
-//  * run({ dry: true }) بيحسب بس ومبيلمسش حاجة.
+//  * run({ dry: true }) يحسب فقط ولا يمس شيئًا.
 const fs = require('node:fs');
 const path = require('node:path');
 const D = require('./db');
@@ -61,7 +61,7 @@ function filePath(stored) {
 
 const isClosed = (st) => { const s = String(st || '').trim(); return !!s && CLOSED_STATUSES.some((c) => s === c || s.indexOf(c) === 0); };
 
-// نزاعات مفتوحة على النقلة (أي نوع مش شكوى)
+// نزاعات مفتوحة على النقلة (أي نوع ليس شكوى)
 function openDispute(opCode) {
   const code = String(opCode || '');
   if (!code) return [];
@@ -132,7 +132,7 @@ function due(nowMs) {
   } catch (e) { console.error('podpurge: due query failed:', e.message); return []; }
   return rows.filter((r) => {
     const d = String(r.delivered_at || '').trim().slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;       // مفيش تاريخ تسليم معروف = متتمسحش
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;       //     لا تاريخ تسليم معروف = لا تُمحى
     return d < cut;
   });
 }

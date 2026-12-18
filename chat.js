@@ -1,6 +1,6 @@
 'use strict';
 // دردشة الرحلة (قرار محمد 2026-12-08): محادثة واحدة لكل رحلة بين السواق والعميل وموظف الأوبريشن.
-//   GET  /api/chat/trips            رحلات المستخدم اللي ليه فيها محادثة + آخر رسالة + عدد غير المقروء
+//   GET  /api/chat/trips            رحلات المستخدم التي له فيها محادثة + آخر رسالة + عدد غير المقروء
 //   GET  /api/chat/unread           عدّاد للشاشة (رقم واحد)
 //   GET  /api/chat/<op>?since=<id>  الرسائل (سواق/عميل/أوبريشن بس)
 //   POST /api/chat/<op>             إرسال رسالة { body }
@@ -8,10 +8,10 @@
 //   GET  /api/chat/<op>/evidence    نسخة كاملة للمحادثة كدليل (الأوبريشن بس) — لشاشة النزاعات
 //
 // قواعد ثابتة:
-//   • الرسائل محفوظة مع الرحلة للأبد: مفيش تعديل ولا حذف — trigger في قاعدة البيانات بيرفض UPDATE/DELETE.
-//   • ممنوع تبادل أرقام تليفونات ولا روابط خارجية: بتتحجب قبل الحفظ (بتتحفظ محجوبة) وبتتعلّم في الرد.
-//   • الأطراف: سواق الرحلة + عميل الشحنة + موظفي الأوبريشن. الأدمن مش طرف إلا بمنحة صريحة في trip_chat_grants.
-//   • مفيش صور ولا مرفقات في النسخة دي (المرحلة الثانية).
+//   • الرسائل محفوظة مع الرحلة للأبد: لا تعديل ولا حذف — trigger في قاعدة البيانات يرفض UPDATE/DELETE.
+//   • ممنوع تبادل أرقام تليفونات ولا روابط خارجية: تُحجب قبل الحفظ (تُحفظ محجوبة) وتُعلَّم في الرد.
+//   • الأطراف: سواق الرحلة + عميل الشحنة + موظفي الأوبريشن. الأدمن ليس طرفًا إلا بمنحة صريحة في trip_chat_grants.
+//   • لا صور ولا مرفقات في هذه النسخة (المرحلة الثانية).
 const D = require('./db'); const K = require('./compute'); const AP = require('./approve'); const PT = require('./portal'); const NT = require('./notify');
 const EX = require('./extras');
 const fs = require('node:fs'); const path = require('node:path'); const { spawnSync } = require('node:child_process');
@@ -20,7 +20,7 @@ const MAX_LEN = 1000;
 const ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
 const LABEL_EN = { driver: 'Driver', client: 'Client', ops: 'Operations', sales: 'Sales', agent: 'Agent', system: 'System' };
 const LABEL = { driver: 'السائق', client: 'العميل', ops: 'الأوبريشن', sales: 'المبيعات', agent: 'الوكيل', system: 'النظام' };
-// أزرار الرد السريع (قرار Main 2026-12-08): نص بس — مش بتغيّر حالة الرحلة ولا بتسجل استلام. التسليم بإيد الأوبريشن.
+// أزرار الرد السريع (قرار Main 2026-12-08): نص فقط — لا تغيّر حالة الرحلة ولا تسجل استلام. التسليم بيد الأوبريشن.
 const QUICK = { driver: ['وصلت', 'مستني', 'تأخير'], client: ['استلمت الشحنة', 'توجد مشكلة'] };
 
 let _ready = false;
@@ -38,7 +38,7 @@ function ensure() {
     created_at TEXT NOT NULL)`).run();
   D.db.prepare('CREATE INDEX IF NOT EXISTS ix_trip_chat_op ON trip_chat(op, id)').run();
   D.db.prepare(`CREATE TABLE IF NOT EXISTS trip_chat_read (op TEXT NOT NULL, user_id INTEGER NOT NULL, last_id INTEGER NOT NULL DEFAULT 0, at TEXT, PRIMARY KEY(op, user_id))`).run();
-  // مقروء لكل رسالة ولكل طرف (مين قرأ وإمتى) — مش جزء من الدليل، فمسموح يتشال لما الطرف يعلّم المحادثة غير مقروء
+  // مقروء لكل رسالة ولكل طرف (من قرأ ومتى) — ليس جزءًا من الدليل، فمسموح أن يُزال لما يعلّم الطرف المحادثة غير مقروء
   D.db.prepare(`CREATE TABLE IF NOT EXISTS trip_chat_seen (chat_id INTEGER NOT NULL, op TEXT NOT NULL, user_id INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY(chat_id, user_id))`).run();
   D.db.prepare('CREATE INDEX IF NOT EXISTS ix_trip_chat_seen_op ON trip_chat_seen(op, user_id)').run();
   // جروبات المحادثة على النقلة
@@ -47,13 +47,13 @@ function ensure() {
   if (!D.db.prepare('PRAGMA table_info(trip_chat)').all().some((c) => c.name === 'group_id')) D.db.exec('ALTER TABLE trip_chat ADD COLUMN group_id INTEGER NOT NULL DEFAULT 0');
   if (!D.db.prepare('PRAGMA table_info(trip_chat_groups)').all().some((c) => c.name === 'kind')) D.db.exec("ALTER TABLE trip_chat_groups ADD COLUMN kind TEXT NOT NULL DEFAULT 'custom'");
   D.db.prepare(`CREATE TABLE IF NOT EXISTS trip_chat_grants (op TEXT NOT NULL, user_id INTEGER NOT NULL, by_user TEXT, at TEXT, PRIMARY KEY(op, user_id))`).run();
-  // صور المحادثة: الأصل محفوظ + نسخة مضغوطة للعرض. مفيش تعديل ولا حذف زي الرسائل
+  // صور المحادثة: الأصل محفوظ + نسخة مضغوطة للعرض. لا تعديل ولا حذف مثل الرسائل
   D.db.prepare(`CREATE TABLE IF NOT EXISTS trip_chat_files (id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id INTEGER NOT NULL, op TEXT NOT NULL, stored TEXT NOT NULL, thumb TEXT, mime TEXT, size INTEGER, created_at TEXT NOT NULL)`).run();
   D.db.prepare('CREATE INDEX IF NOT EXISTS ix_trip_chat_files_chat ON trip_chat_files(chat_id)').run();
   try { D.db.prepare(`CREATE TRIGGER IF NOT EXISTS tr_trip_chat_files_no_update BEFORE UPDATE ON trip_chat_files BEGIN SELECT RAISE(ABORT, 'trip chat file is immutable'); END`).run(); } catch (e) {}
   try { D.db.prepare(`CREATE TRIGGER IF NOT EXISTS tr_trip_chat_files_no_delete BEFORE DELETE ON trip_chat_files BEGIN SELECT RAISE(ABORT, 'trip chat file is immutable'); END`).run(); } catch (e) {}
   if (!D.db.prepare('PRAGMA table_info(trip_chat)').all().some((c) => c.name === 'kind')) D.db.exec("ALTER TABLE trip_chat ADD COLUMN kind TEXT NOT NULL DEFAULT 'msg'");
-  // الدليل: الرسائل مش بتتعدل ولا بتتمسح — القاعدة نفسها بترفض
+  // الدليل: الرسائل لا تُعدَّل ولا تُمسح — القاعدة نفسها ترفض
   D.db.prepare(`CREATE TRIGGER IF NOT EXISTS tr_trip_chat_no_update BEFORE UPDATE ON trip_chat BEGIN SELECT RAISE(ABORT, 'trip chat is immutable'); END`).run();
   D.db.prepare(`CREATE TRIGGER IF NOT EXISTS tr_trip_chat_no_delete BEFORE DELETE ON trip_chat BEGIN SELECT RAISE(ABORT, 'trip chat is immutable'); END`).run();
   _ready = true;
@@ -78,20 +78,20 @@ function scrub(raw) {
 function driverCodeOf(u) {
   if (!u) return '';
   if (u.role === 'driver') return String(u.party || '');
-  try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : ''; } catch (e) { return ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+  try { const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : ''; } catch (e) { return ''; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
 }
 function whoami(u) {
   if (!u) return null;
   const dc = driverCodeOf(u);
   if (dc) return { role: 'driver', code: dc, id: u.id, username: u.username };
   if (u.role === PT.ROLE) {
-    let p = null; try { p = D.db.prepare('SELECT * FROM parties WHERE code=?').get(String(u.party || '')); } catch (e) { p = null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+    let p = null; try { p = D.db.prepare('SELECT * FROM parties WHERE code=?').get(String(u.party || '')); } catch (e) { p = null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
     if (!p) return null;
     let kind = 'client'; try { kind = PT.kindOf(p); } catch (e) { kind = 'client'; }
     return { role: kind === 'client' ? 'client' : kind, code: String(p.code), id: u.id, username: u.username };
   }
   if (u.role === 'operations') return { role: 'ops', code: '', id: u.id, username: u.username };
-  return { role: 'staff', code: '', id: u.id, username: u.username };   // أدمن/غيره: مش طرف إلا بمنحة
+  return { role: 'staff', code: '', id: u.id, username: u.username };   // أدمن/غيره: ليس طرفًا إلا بمنحة
 }
 function granted(op, uid) { try { return !!D.db.prepare('SELECT 1 FROM trip_chat_grants WHERE op=? AND user_id=?').get(String(op), uid); } catch (e) { return false; } }
 
@@ -106,10 +106,10 @@ function access(u, code, c) {
   if (who.role === 'ops') {   // 2026-12-08: الأوبريشن على النقلات المكلّف عليها بس (التكليف على الشاحنة)
     const emp = String(u.employee || '');
     const lead = !!(u.lead || require('./roles').fullRole(u) === 'ops_mgr');
-    let tOps = ''; try { const t = D.db.prepare('SELECT ops_emp FROM trucks WHERE code=?').get(String(o.truck || '')); tOps = t && t.ops_emp ? String(t.ops_emp) : ''; } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+    let tOps = ''; try { const t = D.db.prepare('SELECT ops_emp FROM trucks WHERE code=?').get(String(o.truck || '')); tOps = t && t.ops_emp ? String(t.ops_emp) : ''; } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
     const creator = String(o.created_by || '') === String(u.username || '');
     if (lead || creator || !tOps || (emp && tOps === emp)) return { who, o, label: LABEL.ops };
-    return null;   // مش مكلّف على النقلة دي
+    return null;   // ليس مكلّفًا على هذه النقلة
   }
   if (granted(o.code, u.id)) return { who, o, label: who.role === 'ops' ? LABEL.ops : LABEL.ops };
   return null;
@@ -125,18 +125,18 @@ function partyLabels(o) {
   out.push({ role: 'ops', label: LABEL.ops });
   return out;
 }
-function participants(o) {   // 2026-12-08: أطراف النقلة بس — مش كل الأقسام وكل الموردين
+function participants(o) {   // 2026-12-08: أطراف النقلة فقط — لا كل الأقسام وكل الموردين
   const ids = [];
   const dcode = String(o.driver || '');
   if (dcode) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role='driver' AND party=?").all(dcode)) ids.push({ id: r.id, role: 'driver' });
   const ccode = String(o.client || '');
   if (ccode) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role='portal' AND party=?").all(ccode)) ids.push({ id: r.id, role: 'client' });
-  let tOps = ''; try { const t = D.db.prepare('SELECT ops_emp FROM trucks WHERE code=?').get(String(o.truck || '')); tOps = t && t.ops_emp ? String(t.ops_emp) : ''; } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
-  // 2026-12-08 (قرار محمد): لو الشاحنة مش متكلف عليها حد، كل موظفي الأوبريشن النشطين أطراف — نفس منطق access()
+  let tOps = ''; try { const t = D.db.prepare('SELECT ops_emp FROM trucks WHERE code=?').get(String(o.truck || '')); tOps = t && t.ops_emp ? String(t.ops_emp) : ''; } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+  // 2026-12-08 (قرار محمد): لو الشاحنة غير متكلف عليها أحد، كل موظفي الأوبريشن النشطين أطراف — نفس منطق access()
   if (tOps) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('operations','ops_mgr') AND employee=?").all(tOps)) ids.push({ id: r.id, role: 'ops' });
   else for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('operations','ops_mgr')").all()) ids.push({ id: r.id, role: 'ops' });
-  let sEmp = ''; try { const cp = D.db.prepare('SELECT sales_emp FROM parties WHERE code=?').get(String(o.client || '')); sEmp = cp && cp.sales_emp ? String(cp.sales_emp) : ''; } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
-  // نفس المنطق للمبيعات: لو العميل مش عليه مندوب، كل مندوبي المبيعات النشطين أطراف
+  let sEmp = ''; try { const cp = D.db.prepare('SELECT sales_emp FROM parties WHERE code=?').get(String(o.client || '')); sEmp = cp && cp.sales_emp ? String(cp.sales_emp) : ''; } catch (e) {}   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+  // نفس المنطق للمبيعات: إن لم يكن على العميل مندوب، فكل مندوبي المبيعات النشطين أطراف
   if (sEmp) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('sales','sales_mgr') AND employee=?").all(sEmp)) ids.push({ id: r.id, role: 'sales' });
   else if (String(o.client || '')) for (const r of D.db.prepare("SELECT id FROM users WHERE active=1 AND role IN ('sales','sales_mgr')").all()) ids.push({ id: r.id, role: 'sales' });
   const sup = String(o.supplier || '');
@@ -236,7 +236,7 @@ function seenOf(code, o) {
   return out;
 }
 // ===== جروبات المحادثة على النقلة =====
-// ===== رسايل النظام (2026-12-15، قرار محمد): مقروءة بس، مش بتتعد في عدّاد غير المقروء =====
+// ===== رسائل النظام (2026-12-15، قرار محمد): مقروءة فقط، لا تُعدّ في عدّاد غير المقروء =====
 function sys(opCode, text) {
   try {
     ensure();
@@ -313,14 +313,14 @@ const CHANNELS = [
 ];
 function projectOf(o) {
   try {
-    const r = D.db.prepare('SELECT f.project FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(String(o.code));   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+    const r = D.db.prepare('SELECT f.project FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(String(o.code));   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
     return r && r.project ? String(r.project) : '';
   } catch (e) { return ''; }
 }
 function scopeOf(o) { const p = projectOf(o); return p ? ('PROJ:' + p) : ('TRIP:' + String(o.code)); }
 function agentPartyOf(o) {
   try {
-    const r = D.db.prepare('SELECT agent FROM parties WHERE code=?').get(String(o.client || ''));   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — مش قايمة ولا عدّاد
+    const r = D.db.prepare('SELECT agent FROM parties WHERE code=?').get(String(o.client || ''));   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
     return r && r.agent ? String(r.agent) : '';
   } catch (e) { return ''; }
 }
@@ -371,7 +371,7 @@ function opCard(o) {
 async function route(ctx) {
   const { req, res, p, method, u, send, readBody } = ctx;
   // ممكن تتنادى من نقطة توجيه مبسّطة (notify) — فنكمّل الأدوات الناقصة هنا بدل ما نفترض وجودها
-  // الأخطاء لازم تكون من نفس نوع HttpErr بتاع السيرفر (server.js بيعمل instanceof)، فاللي مش موجود في ctx بنبنيه من bad بتاعه
+  // الأخطاء يجب أن تكون من نفس نوع HttpErr الخاص بالسيرفر (server.js يعمل instanceof)، فالذي غير موجود في ctx نبنيه من bad الخاص به
   const mk = (code, m) => { try { if (typeof ctx.bad === 'function') { const e = ctx.bad(m); e.status = code; return e; } } catch (e) {} const e2 = new Error(m); e2.status = code; return e2; };
   const forbid = ctx.forbid || ((m) => mk(403, m || 'ممنوع'));
   const bad = ctx.bad || ((m) => mk(400, m || 'طلب غير صالح'));
@@ -430,7 +430,7 @@ async function route(ctx) {
   const code = String(p[1] || '').trim();
   if (!code) throw nf('الرحلة غير محددة');
   const ax = access(u, code);
-  if (!ax) { try { D.audit(u.username, 'chat_denied', 'operations', code, { path: String(url && url.pathname || '') }); } catch (e) {} throw forbid('مالكش صلاحية على محادثة الرحلة دي'); }
+  if (!ax) { try { D.audit(u.username, 'chat_denied', 'operations', code, { path: String(url && url.pathname || '') }); } catch (e) {} throw forbid('ليس لديك صلاحية على محادثة هذه الرحلة'); }
   const o = ax.o;
 
   // GET /api/chat/<op>/evidence  (الأوبريشن بس — دليل النزاعات)
@@ -490,8 +490,8 @@ async function route(ctx) {
     const okScope = (String(g.op) === String(o.code)) || (String(g.op) === scopeOf(o));
     if (!okScope) throw nf('الجروب غير موجود');
     const myRole = grpMemberRole(g.id, u.id);
-    if (g.kind === 'agent' && who.role === 'driver') throw forbid('السواق مش طرف في قناة العميل والوكيل');
-    if (!myRole && who.role !== 'ops' && who.role !== 'staff' && who.role !== 'sales') throw forbid('مالكش صلاحية على الجروب ده');
+    if (g.kind === 'agent' && who.role === 'driver') throw forbid('السائق ليس طرفًا في قناة العميل والوكيل');
+    if (!myRole && who.role !== 'ops' && who.role !== 'staff' && who.role !== 'sales') throw forbid('ليس لديك صلاحية على هذه المجموعة');
     const open = grpOpen(g);
     if (p[4] === 'invite' && method === 'POST') {
       if (who.role !== 'ops' && who.role !== 'staff') throw forbid('الدعوة للمحادثة من الأوبريشن');
@@ -554,19 +554,19 @@ async function route(ctx) {
     const _SRC = require('./imgsrc'); const _sm = _SRC.meta(b);   // حدود صور المحادثة بتتطبق بعد الحفظ (تحت)
     const _UP = require('./uploads'); _UP.checkExt(String(b.name || 'photo.jpg'), ['.jpg', '.jpeg', '.png', '.webp', '.heic'], bad);
     const _sha = _UP.hashOfB64(b.data);
-    // 2026-12-15 (عيب: ٣ نسخ في نفس الثانية): الفحص لوحده مش كفاية — لازم حجز ذرّي قبل الحفظ
+    // 2026-12-15 (عيب: ٣ نسخ في نفس الثانية): الفحص وحده لا يكفي — يلزم حجز ذرّي قبل الحفظ
     if (_sha) { const _d = _UP.findByHash(_sha, o.code); if (_d && _d.attachment_id) { try { D.audit(u.username, 'chat_img_duplicate', 'operations', o.code, { sha256: _sha, kept: _d.attachment_id, why: 'same_sha_same_trip' }); } catch (e) { } return send(res, 200, { ok: true, duplicate: true, sha256: _sha, id: _d.attachment_id, message: 'هذه الصورة أُرسلت من قبل في المحادثة نفسها — لا نسخة أخرى.' }), true; }
       if (!_UP.claim(_sha, o.code, 'chat', o.code)) { const _d2 = _UP.findByHash(_sha, o.code); try { D.audit(u.username, 'chat_img_duplicate', 'operations', o.code, { sha256: _sha, kept: _d2 && _d2.attachment_id ? _d2.attachment_id : null, why: 'claim_race' }); } catch (e) { } return send(res, 200, { ok: true, duplicate: true, sha256: _sha, id: _d2 && _d2.attachment_id ? _d2.attachment_id : null, message: 'هذه الصورة أُرسلت من قبل في المحادثة نفسها — لا نسخة أخرى.' }), true; } }
     let up = null; try { up = EX.storeUpload(String(b.name || 'photo.jpg'), b.data, bad, ['.jpg', '.jpeg', '.png', '.webp']); } catch (e) { if (_sha) _UP.release(_sha, o.code); throw e; }
     try { _SRC.checkSize(require('node:path').join(EX.FILES_DIR, up.stored), up.size, 'chat', true); } catch (e) { if (_sha) _UP.release(_sha, o.code); try { require('node:fs').unlinkSync(require('node:path').join(EX.FILES_DIR, up.stored)); } catch (e2) {} throw e; }   // 2026-12-15: حد صور المحادثة
-    // بعد الحجز: أي فشل تحت بيحرّر البصمة عشان إعادة المحاولة تشتغل
+    // بعد الحجز: أي فشل أدناه يحرّر البصمة حتى تعمل إعادة المحاولة
     let thumb = null;
     try {
       const out = up.stored.replace(/\.[^.]+$/, '') + '-sm.jpg';
       const r = spawnSync('/usr/bin/gm', ['convert', path.join(EX.FILES_DIR, up.stored), '-resize', '1600x1600>', '-quality', '78', path.join(EX.FILES_DIR, out)], { timeout: 25000 });
       if (r && r.status === 0 && fs.existsSync(path.join(EX.FILES_DIR, out))) thumb = out;
     } catch (e) { thumb = null; }
-    // OCR على نسخة العرض بس — الأصل بيفضل زي ما هو
+    // OCR على نسخة العرض فقط — الأصل يبقى كما هو
     let ocr = 'unavailable', ocrHits = 0, ocrRedacted = false;
     try {
       const scan = ocrScan(path.join(EX.FILES_DIR, thumb || up.stored));

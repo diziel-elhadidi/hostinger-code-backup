@@ -8,7 +8,7 @@
 //   POST /api/shortages/<code>/reject|void   { note }
 //   GET  /api/match?offer=<code>             ترشيح الشاحنات المناسبة للطلب مرتبة بالأفضلية
 const M = require('./meta');
-// بوابة الدخول السريع للاختبار — نفس شرط server.js/db.js بالظبط: فلاج + مش برود + مضيف تيست (2026-12-09)
+// بوابة الدخول السريع للاختبار — نفس شرط server.js/db.js بالظبط: فلاج + غير برود + مضيف تيست (2026-12-09)
 const FASTLOGIN = () => process.env.DIZIEL_TEST_FAST_LOGIN === '1'
   && String(process.env.NODE_ENV || '').toLowerCase() !== 'production'
   && /test\.diziel\.app/i.test(String(process.env.LSNODE_ROOT || '') + ' ' + String(process.env.DATA_DIR || ''));
@@ -22,7 +22,7 @@ const money = (v) => { if (v === '' || v === null || v === undefined) return 0; 
 // النقلة تقبل خصماً جديداً أو إلغاء خصم؟ (ملغاة / مقفلة مالياً / حساب المورد مقفول بالتسوية)
 function opOpen(o, touchesSupplier, bad) {
   if (!o) throw bad('كود النقلة غير موجود');
-  if (!AP.isApproved(o)) throw bad(`النقلة ${o.code} لسه مستنية موافقة الإدارة`);
+  if (!AP.isApproved(o)) throw bad(`النقلة ${o.code} لا تزال في انتظار موافقة الإدارة`);
   if (o.status === 'ملغاة') throw bad(`النقلة ${o.code} ملغاة`);
   if (o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو فيه تصحيح.`);
   if (touchesSupplier && o._settled) throw bad(`النقلة ${o.code} معتمدة للصرف وحساب المورد عليها اتقفل. مدير النظام يلغي اعتماد التسوية أولاً.`);
@@ -31,8 +31,8 @@ function opOpen(o, touchesSupplier, bad) {
 // مجموع العُهد على النقلة لا يزيد عن قيمتها (للعميل وللمورد)
 function custodyCaps(o, x, bad) { const n = (v) => +v || 0;
   if (x.side === 'العميل والمورد' && o.c_cur !== o.s_cur) throw bad(`النقلة ${o.code}: عملة حساب العميل (${o.c_cur}) غير عملة حساب المورد (${o.s_cur}). العهدة تتسجل على طرف واحد (العميل فقط أو المورد فقط) بعملة حسابه.`);
-  if (x.side !== 'العميل فقط' && o.supplier_price != null && n(o.s_custody) + n(x.amount) > o.supplier_price) throw bad(`مجموع عهدة المورد على النقلة هيبقى أكبر من إجمالي النقلة للمورد (${o.supplier_price})`);
-  if (x.side !== 'المورد فقط' && o.client_price != null && n(o.c_custody) + n(x.amount) > o.client_price + n(o.c_vat_amt)) throw bad(`مجموع عهدة العميل على النقلة هيبقى أكبر من قيمة النقلة للعميل (${o.client_price + n(o.c_vat_amt)})`); }
+  if (x.side !== 'العميل فقط' && o.supplier_price != null && n(o.s_custody) + n(x.amount) > o.supplier_price) throw bad(`مجموع عهدة المورد على النقلة سيكون أكبر من إجمالي النقلة للمورد (${o.supplier_price})`);
+  if (x.side !== 'المورد فقط' && o.client_price != null && n(o.c_custody) + n(x.amount) > o.client_price + n(o.c_vat_amt)) throw bad(`مجموع عهدة العميل على النقلة سيكون أكبر من قيمة النقلة للعميل (${o.client_price + n(o.c_vat_amt)})`); }
 // قواعد الإنشاء والتعديل (تُستدعى من prepare في server.js)
 function rules(e, out, full, existing, u, bad, forbid, comp) {
   if (e === 'custody') {
@@ -40,7 +40,7 @@ function rules(e, out, full, existing, u, bad, forbid, comp) {
     if (!(+full.amount > 0)) throw bad('المبلغ لازم يكون أكبر من صفر');
     if (!existing) { const o = comp.maps.ops.get(full.operation); opOpen(o, full.side !== 'العميل فقط', bad);
       if (M.MONEY.includes(u.role)) custodyCaps(o, full, bad);
-      else {   // الأوبريشن: يبلّغ بالعهدة اللي السائق استلمها من العميل فقط، والحسابات تعتمدها (حدود المبلغ بتتراجع وقت الاعتماد)
+      else {   //       else {   // الأوبريشن: يبلّغ بالعهدة التي استلمها السائق من العميل فقط، والحسابات تعتمدها (حدود المبلغ تُراجَع وقت الاعتماد)
         if (full.side !== 'العميل والمورد') throw forbid('يسجّل التشغيل العهدة التي استلمها السائق من العميل فقط (تُخصم من: العميل والمورد)');
         out.review = K.CU_WAIT; out.reported_by = who(u); } }
   }
@@ -74,7 +74,7 @@ function match(offerCode, u, canSeeFin, url_all) {
   const busyTruck = new Set(done.filter(o => ACTIVE.includes(o.status)).map(o => o.truck)), busyDriver = new Set(done.filter(o => ACTIVE.includes(o.status)).map(o => o.driver));
   const out = []; const skipped = { busy: 0, off: 0, expired: 0, pending: 0, sup: 0 };
   const okDrvAny = (d) => d && AP.isApproved(d) && !['موقوف', 'غير نشط', 'إجازة'].includes(d.status) && d.license_status !== 'منتهية' && !busyDriver.has(d.code);
-  // عروض أسعار الموردين على نفس الطلب: المورد اللي عرضه مقبول يتقدّم في الترشيح
+  // عروض أسعار الموردين على نفس الطلب: المورد الذي عرضه مقبول يتقدّم في الترشيح
   const qmap = new Map(D.db.prepare("SELECT supplier, status, price, basis, accepted_via, client_price FROM supplier_quotes WHERE offer=? AND status IN ('مقبول','تم الرد') ORDER BY id").all(of_.code).map(q => [q.supplier, q]));
   for (const t of c.R.trucks) { if (!SC.see('trucks', t, u, c)) continue;   // موظف الأوبريشن يرشّح من شاحناته المكلَّف بها
     const sp = c.maps.par.get(t.supplier);
@@ -100,13 +100,13 @@ function match(offerCode, u, canSeeFin, url_all) {
     // الالتزام بالمواعيد
     const rated = hist.filter(o => o.on_time === 'نعم' || o.on_time === 'لا'); if (rated.length >= 2) { const r = rated.filter(o => o.on_time === 'نعم').length / rated.length; score += Math.round(r * 10); why.push({ ok: r >= 0.8 ? true : r < 0.5 ? false : null, t: `التزام بالميعاد ${Math.round(r * 100)}% من ${rated.length} رحلة` }); } else score += 5;
     // التراخيص والبيانات
-    if (t.license_status === 'ينتهي قريباً') { score -= 5; why.push({ ok: false, t: `ترخيصها ينتهي قريباً${t.days_left != null ? ' (باقي ' + t.days_left + ' يوم)' : ''}` }); } else if (t.license_status === 'غير مسجل') { score -= 3; why.push({ ok: null, t: 'تاريخ الترخيص مش مسجل' }); }
+    if (t.license_status === 'ينتهي قريباً') { score -= 5; why.push({ ok: false, t: `ترخيصها ينتهي قريباً${t.days_left != null ? ' (باقي ' + t.days_left + ' يوم)' : ''}` }); } else if (t.license_status === 'غير مسجل') { score -= 3; why.push({ ok: null, t: 'تاريخ الترخيص غير مسجل' }); }
     if (t.gps === 'نعم') { score += 3; why.push({ ok: true, t: 'عليها جهاز تتبع' }); }
     if (!t.ops_emp) why.push({ ok: null, t: 'لا يوجد موظف تشغيل مسؤول عنها' });
-    // السائق المقترح: سائق آخر رحلة للشاحنة لو متاح (السائق مش تابع لمورد)
+    // السائق المقترح: سائق آخر رحلة للشاحنة إن كان متاحًا (السائق غير تابع لمورد)
     const okDrv = okDrvAny;
     let drv = last ? c.maps.drv.get(last.driver) : null; if (!okDrv(drv)) drv = null;
-    const sq = qmap.get(t.supplier); if (sq && sq.status === 'مقبول') { score += 15; why.unshift({ ok: true, t: 'عرض سعر المورد على الطلب ده مقبول' }); } else if (sq) why.push({ ok: null, t: 'المورد قدّم عرض سعر على الطلب ده ولسه ما اتقبلش' });
+    const sq = qmap.get(t.supplier); if (sq && sq.status === 'مقبول') { score += 15; why.unshift({ ok: true, t: 'عرض سعر المورد على هذا الطلب مقبول' }); } else if (sq) why.push({ ok: null, t: 'المورد قدّم عرض سعر على هذا الطلب ولم يُقبل بعد' });
     const tl = t.trailer ? c.maps.trl.get(t.trailer) : null;
     const row = { truck: t.code, plate: t.head_plate, trailer: tl ? tl.code : null, trailer_plate: tl ? tl.plate : '', trailer_type: tl ? tl.type || '' : '', type: t.type, tons: t.tons ?? null, dims: t.dims || '', supplier: t.supplier, supplier_name: t.supplier_name || '', driver: drv ? drv.code : null, driver_name: drv ? drv.name : '', trips: hist.length, score: Math.max(0, Math.min(100, score)), why };
     if (fin && sq) row.quote = { status: sq.status, price: sq.price, basis: sq.basis };
@@ -115,7 +115,7 @@ function match(offerCode, u, canSeeFin, url_all) {
     out.push(row);
   }
   out.sort((a, b) => b.score - a.score || b.trips - a.trips || a.truck.localeCompare(b.truck));
-  // السائقين المتاحين (السائق مستقل عن المورد): معتمد، شغّال، رخصته سارية، ومش في رحلة جارية. ومعاه آخر شاحنة اشتغل عليها عشان تترشّح له أولاً
+  // السائقين المتاحين (السائق مستقل عن المورد): معتمد، نشط، رخصته سارية، وليس في رحلة جارية. ومعه آخر شاحنة عمل عليها حتى تُرشَّح له أولًا
   const drivers = c.R.drivers.filter(okDrvAny).map(d => ({ code: d.code, name: d.name, phone: d.phone || '', license_status: d.license_status, last_truck: d._last_truck || '', last_plate: d.last_plate || '', trips: d.trips || 0, power_label: d.power_label || '' })).sort((a, b) => b.trips - a.trips || a.name.localeCompare(b.name, 'ar'));
   const all = url_all ? out : out.slice(0, 10);
   // التسعير على شاشة الإسناد: طريقة الحساب والكمية من العرض، ونولون العميل المقترح لمن يرى أسعار العملاء
@@ -142,8 +142,10 @@ async function route(ctx) {
   if (p[0] === 'custody' && p[1] && ['approve', 'reject'].includes(p[2]) && method === 'POST') {
     try { require('./finpermit').check(u, 'custody'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١+٤ مالي)
     if (!SC.acctApprove(u)) throw forbid('اعتماد العهدة للمحاسب ومدير الحسابات ومدير النظام فقط'); const c = K.computeAll(); const x = c.R.custody.find(r => r.code === p[1]); if (!x) throw nf(); if (!x._wait) throw bad('العهدة لا تنتظر اعتمادًا');
-    if (String(x.created_by || '') === u.username) throw forbid('العهدة اللي سجّلتها بنفسك لازم يعتمدها شخص تاني (فصل الصلاحيات).');
-    const b = await readBody(req); if (p[2] === 'approve' && (!FASTLOGIN() || process.env.DIZIEL_TEST_STEPUP === '1')) { const rw = D.db.prepare('SELECT hash,salt FROM users WHERE id=?').get(u.id); if (!rw || !rw.hash || !D.checkPw(String(b.account_password || ''), rw.salt, rw.hash)) { const e = bad(b.account_password ? 'كلمة المرور غير صحيحة. الإجراء ده حساس ومحتاج كلمة مرور حسابك.' : 'هذا الإجراء حساس: اكتب كلمة مرور حسابك للتأكيد.'); e.extra = { need_stepup: true }; throw e; } } /* p54h35: F05 على اعتماد العهدة */ const note = String(b.reason || b.note || '').trim().slice(0, 300); const o = c.maps.ops.get(x.operation); const NT = require('./notify');
+    if (String(x.created_by || '') === u.username) throw forbid('العهدة التي سجّلتها بنفسك يجب أن يعتمدها شخص آخر (فصل الصلاحيات).');
+    // 2026-12-18 (بند ٤٥٢): العهدة فوق سقف التأكيد محتاجة تأكيد المالك قبل ما تدخل حساب النقلة.
+    require('./spendgate').check({ entity: 'custody', code: x.code, amount: x.amount, cur: 'EGP', requester: x.created_by || null, party: x.operation || null, operation: x.operation || null, user: u, bad: bad, NT: require('./notify') });
+    const b = await readBody(req); if (p[2] === 'approve' && (!FASTLOGIN() || process.env.DIZIEL_TEST_STEPUP === '1')) { const rw = D.db.prepare('SELECT hash,salt FROM users WHERE id=?').get(u.id); if (!rw || !rw.hash || !D.checkPw(String(b.account_password || ''), rw.salt, rw.hash)) { const e = bad(b.account_password ? 'كلمة المرور غير صحيحة. هذا الإجراء حساس ويحتاج كلمة مرور حسابك.' : 'هذا الإجراء حساس: اكتب كلمة مرور حسابك للتأكيد.'); e.extra = { need_stepup: true }; throw e; } } /* p54h35: F05 على اعتماد العهدة */ const note = String(b.reason || b.note || '').trim().slice(0, 300); const o = c.maps.ops.get(x.operation); const NT = require('./notify');
     require('./fastlogin').guardMoney();   // 2026-12-17: وجود DIZIEL_TEST_FAST_LOGIN = الاعتماد المالي مرفوض
     const tell = (title, body) => { const row = D.db.prepare('SELECT id FROM users WHERE username=? AND active=1').get(x.created_by || ''); if (row) NT.safe(() => NT.notify([row.id], { title, body, url: '/staff/#/custody/' + x.code, tag: x.code })); };
     if (p[2] === 'reject') { if (!note) throw bad('اكتب سبب الرفض');
@@ -154,11 +156,14 @@ async function route(ctx) {
     tell('الحسابات اعتمدت العهدة', `${x.code} على النقلة ${x.operation}: دخلت حساب العميل والمورد.`); return send(res, 200, { ok: true }), true;
   }
   if (p[0] === 'shortages' && p[1] && ['approve', 'reject', 'void'].includes(p[2]) && method === 'POST') {
-    try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ٤ مالي): قرار العجز محتاج منحة مالية + تحقق بخطوتين
+    try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ٤ مالي): قرار العجز يحتاج منحة مالية + تحقق بخطوتين
     if (!(p[2] === 'void' ? SC.moneyBoss(u) : SC.acctApprove(u))) throw forbid(p[2] === 'void' ? 'إلغاء قرار العجز لمدير الحسابات ومدير النظام فقط' : 'قرار العجز للمحاسب ومدير الحسابات ومدير النظام فقط'); const c = K.computeAll(); const x = c.R.shortages.find(r => r.code === p[1]); if (!x) throw nf();
     const b = await readBody(req); const note = String(b.note || b.reason || '').trim().slice(0, 300); const o = c.maps.ops.get(x.operation);
+    // 2026-12-18 (بند ٤٥٢): قرار العجز بمبلغ فوق السقف محتاج تأكيد المالك — قبل أي خطوة تحقق زيادة،
+    // عشان ما نطلبش كلمة مرور على قرار هيترفض أصلاً. المبلغ من الـbody الخام، والتحقق الحقيقي بعده.
+    if (p[2] === 'approve') require('./spendgate').check({ entity: 'shortages', code: x.code, amount: (Number(b.c_amount) || 0) + (Number(b.s_amount) || 0), cur: 'EGP', requester: x.created_by || null, operation: x.operation || null, user: u, bad: bad, NT: require('./notify') });
     if (p[2] !== 'void') require('./fastlogin').guardMoney();   // 2026-12-17: قرار عجز = قرار مالي
-    if (p[2] !== 'void' && x.status === 'بانتظار القرار' && (!FASTLOGIN() || process.env.DIZIEL_TEST_STEPUP === '1')) { const rw = D.db.prepare('SELECT hash,salt FROM users WHERE id=?').get(u.id); if (!rw || !rw.hash || !D.checkPw(String(b.account_password || ''), rw.salt, rw.hash)) { const e = bad(b.account_password ? 'كلمة المرور غير صحيحة. الإجراء ده حساس ومحتاج كلمة مرور حسابك.' : 'هذا الإجراء حساس: اكتب كلمة مرور حسابك للتأكيد.'); e.extra = { need_stepup: true }; throw e; } }   // p54h36: قرار العجز بكلمة المرور
+    if (p[2] !== 'void' && x.status === 'بانتظار القرار' && (!FASTLOGIN() || process.env.DIZIEL_TEST_STEPUP === '1')) { const rw = D.db.prepare('SELECT hash,salt FROM users WHERE id=?').get(u.id); if (!rw || !rw.hash || !D.checkPw(String(b.account_password || ''), rw.salt, rw.hash)) { const e = bad(b.account_password ? 'كلمة المرور غير صحيحة. هذا الإجراء حساس ويحتاج كلمة مرور حسابك.' : 'هذا الإجراء حساس: اكتب كلمة مرور حسابك للتأكيد.'); e.extra = { need_stepup: true }; throw e; } }   // p54h36: قرار العجز بكلمة المرور
     if (p[2] === 'approve' && u.role !== 'admin' && !note) throw bad('اكتب سبب قرار العجز');
     if (p[2] === 'void') {
       if (x.status !== 'معتمد') throw bad('الإلغاء للعجز المعتمد فقط'); if (!note) throw bad('اكتب سبب الإلغاء'); opOpen(o, +x.s_amount > 0, bad);
@@ -167,7 +172,7 @@ async function route(ctx) {
       return send(res, 200, { ok: true }), true;
     }
     if (x.status !== 'بانتظار القرار') throw bad('تم البت في هذا البلاغ بالفعل');
-    if (String(x.created_by || '') === u.username) throw forbid('لا تقرر في بلاغ سجّلته بنفسك. محاسب تاني أو مدير النظام يقرر.');   // p57: مفيش استثناء لمدير النظام
+    if (String(x.created_by || '') === u.username) throw forbid('لا تقرر في بلاغ سجّلته بنفسك. محاسب تاني أو مدير النظام يقرر.');   // p57: لا استثناء لمدير النظام
     if (p[2] === 'reject') { if (!note) throw bad('اكتب سبب الرفض');
       D.tx(() => { D.update('shortages', x.code, { status: 'مرفوض', decided_by: who(u), decided_at: K.todayISO(), decision_note: note }, u.username); D.audit(u.username, 'shortage_reject', 'shortages', x.code, { operation: x.operation, note }); });
       require('./notify').shortFlow(x.code, x, 'rejected', u);   // مركز الإشعارات: رفض بلاغ العجز للمسجّل

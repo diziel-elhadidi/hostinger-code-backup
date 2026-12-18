@@ -1,6 +1,6 @@
 'use strict';
 // تتبع المستقطب (بند محمد 2026-12-08 عبر Main): كل سواق وكل طرف (عميل/مورد/مالك/وكيل) بيعرف مين جابه،
-// من أنهي مصدر، وامتى، ومستخدم أنهي حساب سجّله. المصدر مش بيتسيب فاضي أبدًا: الافتراضي «مباشر».
+// من أي مصدر، ومتى، ومستخدم أي حساب سجّله. المصدر لا يُترك فارغًا أبدًا: الافتراضي «مباشر».
 const D = require('./db');
 const TABLES = ['drivers', 'parties'];
 const COLS = [['acquired_by', 'TEXT'], ['acquired_source', 'TEXT'], ['acquired_at', 'TEXT'], ['acquired_by_user', 'TEXT']];
@@ -11,7 +11,7 @@ for (const t of TABLES) {
   } catch (e) { /* الجدول مش موجود */ }
 }
 const SOURCES = ['مباشر', 'كود حملة', 'ترشيح', 'تليفون', 'معرض'];
-// تقرير لكل مستقطب: كام سجل جاب، من أنهي مصدر، وكام لسه نشط. الفلترة بالتاريخ اختيارية.
+// تقرير لكل مستقطب: كم سجلًا جلب، من أي مصدر، وكم لا يزال نشطًا. الفلترة بالتاريخ اختيارية.
 async function route(ctx) {
   const { res, url, p, method, u, send, forbid } = ctx;
   if (p[0] !== 'acquirer-report') return false;
@@ -24,7 +24,7 @@ async function route(ctx) {
   const all = drv.concat(par);
   const by = new Map();
   for (const r of all) {
-    const k = String(r.acquired_by || '').trim() || 'مش مسجل';
+    const k = String(r.acquired_by || '').trim() || 'غير مسجل';
     const g = by.get(k) || { by: k, total: 0, active: 0, sources: {}, kinds: {}, last: '' };
     g.total++;
     const act = !r.is_archived && String(r.status || '') !== 'غير نشط';
@@ -39,7 +39,7 @@ async function route(ctx) {
   const totals = { all: all.length, active: all.filter((r) => !r.is_archived && String(r.status || '') !== 'غير نشط').length, bys: rows.length };
   return send(res, 200, { rows, totals, from, to, sources: SOURCES }), true;
 }
-// اقتراحات خانة المستقطب: أسماء الموظفين + الأسماء المستخدمة قبل كده، مع تجميع المتشابه (نفس الاسم بكتابة مختلفة)
+// اقتراحات خانة المستقطب: أسماء الموظفين + الأسماء المستخدمة من قبل، مع تجميع المتشابه (نفس الاسم بكتابة مختلفة)
 const normName = (s) => String(s || '').toLowerCase()
   .replace(/[\u064B-\u065F\u0670]/g, '')
   .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')

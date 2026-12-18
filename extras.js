@@ -51,12 +51,12 @@ const FEATURES = { alerts: process.env.FEATURE_ALERTS === '1', get twofa() { ret
 function waNumber(v) { const raw = String(v || '').trim(); if (!raw) return ''; let d = raw.replace(/[^\d]/g, ''); if (!d) return null; if (d.startsWith('00')) d = d.slice(2); if (/^01\d{9}$/.test(d)) d = '2' + d; return /^\d{10,15}$/.test(d) ? d : null; }
 
 const isMgr = (u) => M.MANAGERS.includes(u.role);
-const DEPT_ROLES = { 'العمليات': ['operations'], 'الحسابات': ['accountant', 'fin_mgr'], 'الأدمن': ['admin'] };   // دور المهمة المولّدة → أدوار المستخدمين اللي تبان لهم (قرار Main 2026-12-08)
+const DEPT_ROLES = { 'العمليات': ['operations'], 'الحسابات': ['accountant', 'fin_mgr'], 'الأدمن': ['admin'] };   // دور المهمة المولّدة → أدوار المستخدمين التي تظهر لهم (قرار Main 2026-12-08)
 const isFin = (u) => M.FINANCE.includes(u.role);   // reviewer: قراءة فقط
 // من يرى السجل؟ (المهام: المكلّف ومن كلّف والإدارة. المصروفات: صاحب الطلب والمالية.)
 const CLIENT_TYPES = ['عميل مباشر','عميل باطن'];
 let _cc = { at: 0, set: null };
-function clientCodes() {   // كودات العملاء — كاش دقيقة واحدة عشان الفلترة على كل صف
+function clientCodes() {   // كودات العملاء — كاش دقيقة واحدة للفلترة على كل صف
   if (_cc.set && Date.now() - _cc.at < 60000) return _cc.set;
   const out = new Set();
   try { const par = K.computeAll().maps.par; for (const p of par.values()) if (CLIENT_TYPES.includes(String(p.type || ''))) out.add(p.code); } catch (e) {}
@@ -69,14 +69,14 @@ function canSeeRow(e, row, u) {
     if (!row.auto_key) return false;   // التوسيع للمهام المولّدة بس
     const dept = DEPT_ROLES[String(row.assignee || '').trim()]; if (!dept || !dept.includes(u.role)) return false;
     const rel = String(row.related || ''); const i = rel.indexOf('/'); const ent = i > 0 ? rel.slice(0, i) : ''; const code = i > 0 ? rel.slice(i + 1) : '';
-    if (!ent || !code) return true;   // مفيش مصدر محدد: الدور كفاية
+    if (!ent || !code) return true;   //     لا مصدر محدد: الدور كافٍ
     const def = M.entities[ent]; if (!def) return true;
-    if (!(def.read || []).includes(u.role)) return false;   // ممنوع يشوف الكيان أصلًا → المهمة كمان
+    if (!(def.read || []).includes(u.role)) return false;   //     ممنوع أن يرى الكيان أصلًا → المهمة أيضًا
     let src = null; try { src = D.getRow(ent, code); } catch (err) { return true; }
     return src ? canSeeRow(ent, src, u) : true;   // نفس قاعدة رؤية المصدر
   }
   if (e === 'expenses') return isFin(u) || row.created_by === u.username;
-  if (e === 'custody') return isFin(u) || row.created_by === u.username;   // الأوبريشن يشوف العُهد اللي سجّلها هو فقط
+  if (e === 'custody') return isFin(u) || row.created_by === u.username;   // الأوبريشن يرى العُهد التي سجلها هو فقط
   if (e === 'interactions') return !(u.role === 'accountant' && row.lead);
   // 2026-12-07 (قرار محمد): المحاسب ما يشوفش العملاء ولا كشوف حساباتهم — دي للمدير المالي. الموردين والملاك تفضل معاه.
   if (u.role === 'accountant' && (e === 'parties' || e === 'ledger')) { const code = e === 'parties' ? row.code : row.party; if (code && clientCodes().has(String(code))) return false; }
@@ -91,7 +91,7 @@ function rules(e, out, full, existing, u, bad, forbid) {
       if (!(isMgr(u) || existing.created_by === u.username)) throw forbid('تعديل المهمة لمن كلّف بها أو للإدارة');
       if (['مكتملة', 'ملغاة'].includes(existing.status)) throw bad('لا يمكن تعديل مهمة مكتملة أو ملغاة');
     } else { out.status = 'جديدة'; out.requested_by = u.name || u.username;
-      // 2026-12-13 (محمد): مفيش فتح مهمة من غير احتياجات + أمان + معيار إقفال + مصدر وناتج
+      //       2026-12-13 (محمد): لا فتح مهمة بدون احتياجات + أمان + معيار إقفال + مصدر وناتج
       { const v = (k) => String((out[k] !== undefined ? out[k] : (full && full[k])) == null ? '' : (out[k] !== undefined ? out[k] : full[k])).trim();
         const miss = [];
         if (!v('req_text')) miss.push('المتطلبات المكتوبة (req_text)');
@@ -101,17 +101,17 @@ function rules(e, out, full, existing, u, bad, forbid) {
         if (!v('close_criteria')) miss.push('معيار الإقفال (close_criteria)');
         if (!v('origin_source')) miss.push('جاي منين — مصدر الطلب (origin_source)');
         if (!v('origin_ref')) miss.push('جاي منين — الكيان المرتبط (origin_ref)');
-        if (!v('target_output')) miss.push('رايح فين — الناتج المطلوب (target_output)');
-        if (!v('target_receiver')) miss.push('رايح فين — مين يستلمه (target_receiver)');
+        if (!v('target_output')) miss.push('إلى أين — الناتج المطلوب (target_output)');
+        if (!v('target_receiver')) miss.push('إلى أين — مَن يستلمه (target_receiver)');
         if (miss.length) throw bad('لن تُفتح المهمة قبل أن تحدّد: ' + miss.join(' · '));
         if (!['نعم','لا'].includes(v('sec_sensitive'))) throw bad('فيها بيانات حساسة؟ اختار «نعم» أو «لا».');
         if (!['عادي','حساس','سري'].includes(v('sec_level'))) throw bad('مستوى الحساسية: عادي أو حساس أو سري.');
       } }
-    // p57: مفيش شغل من غير بند — على المخرجات بس. وظيفة الدور ملهاش بند
+    //     p57: لا شغل بدون بند — على المخرجات فقط. وظيفة الدور ليس لها بند
     { const kd = out.kind !== undefined ? out.kind : (existing ? existing.kind : 'مخرج');
       const pi = out.plan_item !== undefined ? out.plan_item : (existing ? existing.plan_item : '');
-      if (kd === 'مخرج' && !String(pi || '').trim() && (!existing || (out.kind === 'مخرج' && String(existing.kind || '') !== 'مخرج'))) throw bad('المخرج لازم يكون له بند في الخطة. اربطه ببند، أو اختار «وظيفة دور» لو دي وظيفة متكررة.'); }
-    // p57b: مفيش اعتماد من غير إثبات — أي انتقال لـ«بانتظار الاعتماد» لازم معاه دليل
+      if (kd === 'مخرج' && !String(pi || '').trim() && (!existing || (out.kind === 'مخرج' && String(existing.kind || '') !== 'مخرج'))) throw bad('المخرج يجب أن يكون له بند في الخطة. اربطه ببند، أو اختر «وظيفة دور» إن كانت وظيفة متكررة.'); }
+    //     p57b: لا اعتماد بدون إثبات — أي انتقال لـ«بانتظار الاعتماد» يلزم معه دليل
     { const st = out.status !== undefined ? out.status : (existing ? existing.status : 'جديدة');
       const pf = String((out.proof_url !== undefined ? out.proof_url : (existing ? existing.proof_url : '')) || '').trim();
       const entering = st === 'بانتظار الاعتماد' && (!existing || String(existing.status || '') !== 'بانتظار الاعتماد');
@@ -124,8 +124,8 @@ function rules(e, out, full, existing, u, bad, forbid) {
     if (existing) {
       if (!(isFin(u) || existing.created_by === u.username)) throw forbid('تعديل المصروف لصاحب الطلب أو للمالية');
       if (existing.status !== 'بانتظار الاعتماد') throw bad('لا يمكن تعديل مصروف بعد اعتماده أو رفضه');
-      // قرار المصروف (اعتماد / رفض) من زرار الاعتماد بس — مش من حفظ التعديلات (PH-10-F09)
-      if (['status', 'decided_by', 'decided_at', 'decision_note'].some(k => k in out && (out[k] ?? '') !== (existing[k] ?? ''))) throw bad('اعتماد المصروف أو رفضه من زرار (اعتماد المصروف) / (رفض) فقط، مش من حفظ التعديلات');
+      //       قرار المصروف (اعتماد / رفض) من زر الاعتماد فقط — لا من حفظ التعديلات (PH-10-F09)
+      if (['status', 'decided_by', 'decided_at', 'decision_note'].some(k => k in out && (out[k] ?? '') !== (existing[k] ?? ''))) throw bad('اعتماد المصروف أو رفضه من زر (اعتماد المصروف) / (رفض) فقط، لا من حفظ التعديلات');
     } else { out.status = 'بانتظار الاعتماد'; out.requested_by = u.name || u.username; out.decided_by = out.decided_at = out.decision_note = null; }
   }
 }
@@ -184,7 +184,7 @@ async function route(ctx) {
       if (!M.ATTACH_ENTITIES.includes(entity)) throw bad('نوع السجل لا يقبل مرفقات'); const def = M.entities[entity]; if (!def.read.includes(u.role)) throw forbid();
       const row = rowOf(entity, code); if (!row || !canSeeRow(entity, row, u)) throw nf('السجل غير موجود'); return { def, row };
     };
-    // المرفقات اللي فيها أرقام (فاتورة / إيصال / عقد) يراها من يرى الماليات فقط، ومن رفعها
+    //     المرفقات التي فيها أرقام (فاتورة / إيصال / عقد) يراها من يرى الماليات فقط، ومن رفعها
     const seeAtt = (a) => canSeeFin(u) || !M.FIN_ATTACH_KINDS.includes(a.kind) || a.created_by === u.username;
     if (method === 'GET' && !p[1]) {
       const entity = url.searchParams.get('entity'), code = url.searchParams.get('code'); access(entity, code);
@@ -193,24 +193,24 @@ async function route(ctx) {
     }
     if (method === 'GET' && p[1] && p[2] === 'file') {
       const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[1]); if (!a) throw nf(); access(a.entity, a.ref_code); if (!seeAtt(a)) throw nf();
-      if (require('./docacl').legacyGate({ u, a, ip: (req.socket && req.socket.remoteAddress) || null, forbid, send, res })) return true;   // 2026-12-15: مفيش ملف رخصة خام من أي مسار — حتى الأوبريشن
+      if (require('./docacl').legacyGate({ u, a, ip: (req.socket && req.socket.remoteAddress) || null, forbid, send, res })) return true;   // 2026-12-15: لا ملف رخصة خام من أي مسار — حتى الأوبريشن
       const full = path.join(FILES_DIR, a.stored); if (!fs.existsSync(full)) throw nf('الملف غير موجود على الخادم');
       const ext = path.extname(a.name).toLowerCase(); const dl = url.searchParams.get('dl') === '1' || !INLINE.has(ext);
       res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Content-Length': fs.statSync(full).size, 'Content-Disposition': `${dl ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(a.name)}`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store', 'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; object-src 'self'" });
       fs.createReadStream(full).pipe(res); return true;
     }
 
-    // صفحة المرفق PDF كصورة — معاينة جوه الشاشة من غير عارض PDF بتاع المتصفح (طلب محمد 2026-12-10)
+    //     صفحة المرفق PDF كصورة — معاينة داخل الشاشة من غير عارض PDF الخاص بالمتصفح (طلب محمد 2026-12-10)
     if (method === 'GET' && p[1] && p[2] === 'page') {
       const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[1]); if (!a) throw nf();
       access(a.entity, a.ref_code); if (!seeAtt(a)) throw nf();
-      if (require('./docacl').legacyGate({ u, a, ip: (req.socket && req.socket.remoteAddress) || null, forbid, send, res })) return true;   // 2026-12-15: معاينة الصفحة كمان مختومة
+      if (require('./docacl').legacyGate({ u, a, ip: (req.socket && req.socket.remoteAddress) || null, forbid, send, res })) return true;   // 2026-12-15: معاينة الصفحة أيضًا مختومة
       const full = path.join(FILES_DIR, path.basename(String(a.stored || '')));
       if (!fs.existsSync(full)) throw nf('الملف غير موجود على الخادم');
       const ext = path.extname(a.name).toLowerCase();
       let head = '';
       try { const fd = fs.openSync(full, 'r'); const b = Buffer.alloc(5); fs.readSync(fd, b, 0, 5, 0); fs.closeSync(fd); head = b.toString('latin1'); } catch (e) { head = ''; }
-      if (ext !== '.pdf' || head !== '%PDF-') return send(res, 400, { error: 'الصفحة دي للمستندات الممسوحة (PDF) بس.' }), true;
+      if (ext !== '.pdf' || head !== '%PDF-') return send(res, 400, { error: 'هذه الصفحة للمستندات الممسوحة (PDF) فقط.' }), true;
       const pg = Math.max(1, Math.min(20, +url.searchParams.get('p') || 1));
       let key = '';
       try { const st = fs.statSync(full); key = crypto.createHash('sha1').update(String(a.stored || a.name) + '|' + st.size + '|' + Math.floor(st.mtimeMs)).digest('hex').slice(0, 16); } catch (e) { key = ''; }
@@ -239,9 +239,9 @@ async function route(ctx) {
     }
     if (method === 'POST' && !p[1]) {
       const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'attachments', _ik);
-      if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = نفس المرفق، مفيش صف مرفق تاني
+      if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس المفتاح = نفس المرفق، لا صف مرفق آخر
       const b = await readBody(req, 12e6);
-      // قرار محمد 2026-12-13: العميل يرفع صور البضاعة اللي صوّرها في الطلب — على سجله هو بس، وصور بس
+      // قرار محمد 2026-12-13: العميل يرفع صور البضاعة التي صوّرها في الطلب — على سجله هو فقط، وصور فقط
       const portalAttach = u.role === 'portal';
       let def, row;
       if (portalAttach) {
@@ -268,7 +268,7 @@ async function route(ctx) {
         if (!kind) { const er = bad('نوع المرفق غير معروف: «' + String(b.kind || '') + '». اختار نوع من القايمة.'); er.code = 'KIND_NOT_ALLOWED'; er.en = 'Unknown attachment type: "' + String(b.kind || '') + '". Choose one from the list.'; throw er; }
       }
       if (portalAttach && !['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) throw bad('صور البضاعة: JPG أو PNG أو WEBP بس');
-      // 2026-12-15 (قرار محمد): كل صورة تقول جاية منين. الرخص والتأمين كاميرا بس — والرفض على السيرفر مش الشاشة.
+      // 2026-12-15 (قرار محمد): كل صورة تقول من أين جاءت. الرخص والتأمين كاميرا فقط — والرفض على السيرفر لا الشاشة.
       const SRC = require('./imgsrc'); const _sm = SRC.meta(b); SRC.check(kind, _sm.source);
       // D28: تصريح الموقع — اختياري في العموم، وإجباري عند تأكيد بيانات الشحنة (رفع إثبات التسليم POD) لما المفتاح يتفعّل
       const geoLat = (b.lat != null && b.lat !== '' && Number.isFinite(+b.lat)) ? +b.lat : null; const geoLng = (b.lng != null && b.lng !== '' && Number.isFinite(+b.lng)) ? +b.lng : null;
@@ -301,7 +301,7 @@ async function route(ctx) {
       const pk = String(b.proof_kind || t.proof_kind || '').trim();
       if (!pf) throw bad('لا إقفال بلا إثبات: أرفق الإثبات (لينك أو صورة أو فيديو) في المهمة أولًا، ثم أغلقها.');
       if (!['لينك','صورة','فيديو'].includes(pk)) throw bad('نوع الإثبات لازم يكون واحد من تلاتة: لينك أو صورة أو فيديو (proof_kind).');
-      if (pk === 'لينك') { if (!/^https?:\/\/[^\s]+\.[^\s]{2,}$/i.test(pf)) throw bad('الإثبات «لينك» لازم يبقى رابط كامل بيبدأ بـhttp أو https وفيه دومين.'); }
+      if (pk === 'لينك') { if (!/^https?:\/\/[^\s]+\.[^\s]{2,}$/i.test(pf)) throw bad('الإثبات «لينك» يجب أن يكون رابطًا كاملًا يبدأ بـhttp أو https وفيه دومين.'); }
       if (pk === 'صورة' && !/\.(png|jpe?g|webp|gif|pdf)$/i.test(pf)) throw bad('إثبات «صورة» لازم يكون ملف صورة أو PDF (.png/.jpg/.webp/.gif/.pdf).');
       if (pk === 'فيديو' && !/\.(mp4|mov|webm|m4v)$/i.test(pf)) throw bad('إثبات «فيديو» لازم يكون (.mp4/.mov/.webm/.m4v).');
       D.audit(u.username, 'task_done', 'tasks', t.code, { proof_kind: pk, proof: pf.slice(0, 120) });
@@ -323,6 +323,9 @@ async function route(ctx) {
     try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١ مالي)
     if (!require('./scope').moneyBoss(u)) throw forbid('اعتماد المصروفات لمدير الحسابات ومدير النظام فقط'); const x = rowOf('expenses', p[1]); if (!x) throw nf(); if (x.status !== 'بانتظار الاعتماد') throw bad('تم البت في هذا المصروف بالفعل');
     if (x.created_by === u.username) throw forbid('لا تعتمد مصروفاً طلبته بنفسك — يعتمده مسؤول مالي تاني (مدير النظام أو مدير الحسابات).');   // فصل الصلاحيات في المصروفات (PH-10-F09): صاحب الطلب ما يعتمدش طلبه مهما كان دوره
+    // 2026-12-18 (بند ٤٥٢ — «مفيش إنفاق بدون المالك»): فوق سقف التأكيد أو على حساب بنكي جديد، الاعتماد بيتحجز
+    // لحد تأكيد المالك. المفتاح money_owner_confirm مطفي افتراضيًا = صفر تغيير في السلوك.
+    if (p[2] === 'approve') require('./spendgate').check({ entity: 'expenses', code: x.code, amount: x.amount, cur: 'EGP', requester: x.created_by || null, party: x.payee || x.category || null, user: u, bad: bad, NT: NT });
     const b = await readBody(req); const note = String(b.note || '').trim().slice(0, 500); if (p[2] === 'reject' && !note) throw bad('اكتب سبب الرفض');
     const PP = require('./payproof'); let pp = { patch: {} }; if (p[2] === 'approve') { pp = PP.proofOf('expenses', x, b.verified === true, u); if (pp.missing) return send(res, 400, { error: pp.msg || PP.MSG, need_proof: true }), true; }
     D.tx(() => { D.update('expenses', x.code, Object.assign({ status: p[2] === 'approve' ? 'معتمد' : 'مرفوض', decided_by: u.name || u.username, decided_at: K.todayISO(), decision_note: note || null }, pp.patch), u.username); D.audit(u.username, p[2] === 'approve' ? 'expense_approve' : 'expense_reject', 'expenses', x.code, { amount: x.amount ?? null, category: x.category || null, payee: x.payee || null, note: note || null }); });

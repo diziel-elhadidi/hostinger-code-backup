@@ -2,8 +2,8 @@
 // مركز العملات — مواصفة وكيل الداشبورد، معتمدة من Main 2026-12-10.
 // GET  /api/fin/currency?test=0|1&from=YYYY-MM-DD&to=YYYY-MM-DD&currency=USD&page=1&size=50
 // POST /api/fin/currency/rate  { currency, rate_date, rate_to_egp, note }
-// قاعدة إلزامية: ممنوع جمع عملتين بسعر ١. أي عملة مالهاش سعر => total_egp = null مش صفر.
-// الرقم اللي بيطلع ده حركة دفتر مش صافي ربح.
+// قاعدة إلزامية: ممنوع جمع عملتين بسعر ١. أي عملة ليس لها سعر => total_egp = null لا صفر.
+// الرقم الذي يخرج هذا حركة دفتر لا صافي ربح.
 
 const D = require('./db');
 
@@ -16,7 +16,7 @@ function iso(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v)
 function num(v, dflt) { const n = Number(v); return Number.isFinite(n) ? n : dflt; }
 function r2(n) { return n == null ? null : Math.round(Number(n) * 100) / 100; }
 
-// كل صفوف v_fin_by_currency لعملة/بيئة، مع تحويل total_egp لـnull لما مفيش سعر
+// كل صفوف v_fin_by_currency لعملة/بيئة، مع تحويل total_egp لـnull عندما لا يوجد سعر
 function centers(isTest, currency) {
   const sql = "SELECT currency_code, is_test, n_rows, n_counted, total_original, covered_original, uncovered_original, total_egp, n_uncovered, void_total, first_rate_date, last_rate_date, fx_status, included_in_unified FROM v_fin_by_currency WHERE is_test = ?" + (currency ? " AND currency_code = ?" : "") + " ORDER BY currency_code";
   const args = currency ? [isTest, currency] : [isTest];
@@ -31,14 +31,14 @@ function centers(isTest, currency) {
     last_rate_date: r.last_rate_date || null,
     fx_status: r.fx_status,
     included_in_unified: !!r.included_in_unified,
-    // حقول مساعدة للتفسير (مش بديل عن المطلوب)
+    //     حقول مساعدة للتفسير (لا بديل عن المطلوب)
     n_uncovered: r.n_uncovered,
     uncovered_original: r2(r.uncovered_original),
     void_total: r2(r.void_total),
   }));
 }
 
-// الأسعار اللي استُخدمت فعلاً في الجمع — لكل عملة ولكل تاريخ سعر
+// الأسعار التي استُخدمت فعلًا في الجمع — لكل عملة ولكل تاريخ سعر
 function ratesUsed(isTest, from, to) {
   const w = ["is_test = ?", "COALESCE(void,'') = ''", "COALESCE(review,'') NOT IN ('بانتظار الاعتماد','مرفوض')", "currency_code IS NOT NULL", "currency_code <> 'EGP'", "net_egp IS NOT NULL"];
   const a = [isTest];

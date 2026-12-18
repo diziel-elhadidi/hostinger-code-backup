@@ -9,7 +9,7 @@ LOG=/home/u203575446/private-backups-diziel/deploy.log
 SPAWNLOG=/home/u203575446/private-backups-diziel/spawn.log
 RST=/home/u203575446/private-backups-diziel/tools/restart-verified.sh
 SLOG=/home/u203575446/domains/dashboard.diziel.app/ops-data/startup.log
-HB=/home/u203575446/domains/dashboard.diziel.app/hbuilds   # مؤشر النشر: نفس الملف اللي rollback.sh بيقراه
+HB=/home/u203575446/domains/dashboard.diziel.app/hbuilds   # مؤشر النشر: الملف نفسه الذي يقرأه rollback.sh
 HT=/home/u203575446/domains/dashboard.diziel.app/public_html/.htaccess   # 600 هنا بيوقع الموقع كله: ليتسبيد بيفقد PassengerAppRoot
 HT_FIX=""
 htguard() {   # صلاحية .htaccess لازم 644
@@ -33,9 +33,17 @@ fail_closed() {   # $1 = reason
   [ "$C" = "200" ] && exit 0 || exit 3
 }
 
-# قراءة سطر البداية — لو مش قادر، فشل مقفول
+# قراءة سطر البداية — وإن تعذّرت، فشل مقفول
 BEFORE=$(wc -l < "$SLOG" 2>/dev/null) || fail_closed "startup_log_unreadable"
 case "${BEFORE:-x}" in ''|*[!0-9]*) fail_closed "startup_log_unreadable";; esac
+
+# نسخة قاعدة البيانات قبل الـrestart — لو فشلت، الرفع يتوقف (fail-closed)
+DB=/home/u203575446/domains/dashboard.diziel.app/ops-data/app.db
+if ! DBBAK_OUT=$(bash "$TREE/ops/db-backup-preflight.sh" "$DB" 2>&1); then
+  echo "db_backup: $DBBAK_OUT" >> "$SPAWNLOG"
+  fail_closed "db_backup_failed"
+fi
+echo "db_backup: $DBBAK_OUT" >> "$SPAWNLOG"
 
 if [ "${SKIP_RESTART:-0}" = "1" ]; then
   echo "restart=SKIPPED (no-op اختبار)" >> "$SPAWNLOG"; RC=0; OUT="skipped"

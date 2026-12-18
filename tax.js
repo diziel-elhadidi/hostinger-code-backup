@@ -1,7 +1,7 @@
 'use strict';
 // حساب ضريبة القيمة المضافة: الأسعار دائماً قبل الضريبة، والضريبة اختيارية على كل فاتورة وبتدخل الحسابات بتأكيد الحسابات فقط (c_vat على النقلة، vat على فاتورة الإيجار).
-//   كل ضريبة مؤكدة بتتجمع هنا (مستحقة للمصلحة)، وكل سداد للمصلحة سجل في tax_payments بيتخصم منها. مفيش بيانات جديدة غير السداد: الباقي مشتق من الفواتير نفسها.
-//   GET  /api/tax                          الحساب: الإجماليات، الشهور، الحركات، والفواتير النهائية اللي ضريبتها لسه ما اتحددتش
+//   كل ضريبة مؤكدة تُجمع هنا (مستحقة للمصلحة)، وكل سداد للمصلحة سجل في tax_payments يُخصم منها. لا بيانات جديدة غير السداد: الباقي مشتق من الفواتير نفسها.
+//   GET  /api/tax                          الحساب: الإجماليات، الشهور، الحركات، والفواتير النهائية التي ضريبتها لم تُحدد بعد
 //   POST /api/tax_payments                 { date, period: 'YYYY-MM', amount, method, ref_no?, notes? }   (المسار العام)
 //   POST /api/tax_payments/<code>/void     { reason }
 const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const SC = require('./scope');
@@ -26,7 +26,7 @@ function account(curArg) {
   for (const x of its) { const m = mo(String(x.date || c.today).slice(0, 7)); m.base = round2(m.base + N(x.base)); m.vat = round2(m.vat + N(x.vat)); m.n++; }
   for (const p of counted(pays)) { const m = mo(p.period); m.paid = round2(m.paid + N(p.amount)); }
   const vat = round2(its.reduce((a, x) => a + N(x.vat), 0)), paid = round2(counted(pays).reduce((a, x) => a + N(x.amount), 0)), pending = round2(pays.filter(x => x._wait).reduce((a, x) => a + N(x.amount), 0));
-  // فواتير نهائية ضريبتها لسه ما اتحددتش (لا نعم ولا لا): نقلات اتسلّمت ولسه مفتوحة، وفواتير إيجار معتمدة على نقلات مفتوحة
+  // فواتير نهائية ضريبتها لم تُحدد بعد (لا نعم ولا لا): نقلات سُلّمت ولا تزال مفتوحة، وفواتير إيجار معتمدة على نقلات مفتوحة
   const open = [];
   for (const o of c.R.operations) { if (!o._due || blank(o.c_rate) || o.status === 'مقفلة مالياً' || o.c_cur !== cur) continue;
     if (o._periodic) { for (const b of o._bills) if (blank(b.vat)) open.push({ ref: b.code, kind: 'فاتورة إيجار', operation: o.code, party_name: o.client_name, date: b.date, base: b.c_total, would: K.mul(b.c_total, o.c_vat_rate) }); }
@@ -62,12 +62,16 @@ function rules(e, out, full, existing, u, bad) {
   // ما يتسددش أو يتسوّاش أكتر من الرصيد المفتوح للنوع ده (غير القيمة المضافة: ممكن تتسدد مقدماً مع الإقرار)
   if (kind !== M.TAX_VAT) { /* J1 */ const _selfC = (existing && existing.review !== 'مرفوض' && existing.review !== 'بانتظار الاعتماد') ? N(existing.amount) : 0; const a = account(K.curOf(full.currency)); const w = kind === M.TAX_WHT ? a.wht_out : a.wht_in; if (+full.amount > w.totals.balance + _selfC + 0.005) throw bad(kind === M.TAX_WHT ? `المبلغ أكبر من ضريبة الخصم المستحقة للمصلحة (${w.totals.balance})` : `المبلغ أكبر من رصيد الضرائب المخصومة من العملاء (${w.totals.balance})`); }
 }
+// بند ٤٣٣ — قرار محمد (١٨ ديسمبر ٢٠٢٦) بالنص: «الضرائب تشتغل على القوانين المنشورة والمطبقة حاليًا».
+// يعني مفتاح التقارير المالية المؤقت (ساعة) **مش بيحكم الضرائب**: شاشة الضرائب بتشتغل بقواعدها العادية (دور مالي فقط)،
+// ومفيش requireActive هنا بقصد. لو حد رجّعها، يبقى خالف قرار محمد — والحسابات الضريبية نفسها ما تتغيّرش.
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
-  if (p[0] === 'tax' && !p[1] && method === 'GET') { if (!M.FINANCE.includes(u.role)) throw forbid('حساب الضريبة للإدارة والحسابات فقط'); return send(res, 200, Object.assign(account(url ? url.searchParams.get('cur') : null), { can: { pay: M.entities.tax_payments.create.includes(u.role), void: SC.moneyBoss(u), approve: SC.moneyBoss(u), confirm: M.MONEY.includes(u.role) } })), true; }
+  if (p[0] === 'tax' && !p[1] && method === 'GET') { if (!M.FINANCE.includes(u.role)) throw forbid('حساب الضريبة للإدارة والحسابات فقط');    // بند 433: على بيئة التيست بس، محتاج مفتاح مؤقت (ساعة) مفعّل
+ return send(res, 200, Object.assign(account(url ? url.searchParams.get('cur') : null), { can: { pay: M.entities.tax_payments.create.includes(u.role), void: SC.moneyBoss(u), approve: SC.moneyBoss(u), confirm: M.MONEY.includes(u.role) } })), true; }
   if (p[0] === 'tax_payments' && p[1] && ['approve', 'reject'].includes(p[2]) && method === 'POST') {
     try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١ مالي)
-    if (!SC.moneyBoss(u)) throw forbid('اعتماد سداد الضريبة لمدير الحسابات ومدير النظام فقط'); const c0 = K.computeAll(); const y = (c0.R.tax_payments || []).find(r => r.code === p[1]); if (!y) throw nf(); if (y._void) throw bad('السداد ملغى'); if (y.review !== 'بانتظار الاعتماد') throw bad('السداد مش بانتظار اعتماد');
-    if (String(y.created_by || '') === u.username) throw forbid('السداد اللي سجّلته بنفسك لازم يعتمده شخص تاني (فصل الصلاحيات).');
+    if (!SC.moneyBoss(u)) throw forbid('اعتماد سداد الضريبة لمدير الحسابات ومدير النظام فقط'); const c0 = K.computeAll(); const y = (c0.R.tax_payments || []).find(r => r.code === p[1]); if (!y) throw nf(); if (y._void) throw bad('السداد ملغى'); if (y.review !== 'بانتظار الاعتماد') throw bad('السداد ليس بانتظار اعتماد');
+    if (String(y.created_by || '') === u.username) throw forbid('السداد الذي سجّلته بنفسك يجب أن يعتمده شخص آخر (فصل الصلاحيات).');
     const b0 = await readBody(req); const nt = String(b0.note || b0.reason || '').trim().slice(0, 300); if (p[2] === 'reject' && nt.length < 3) throw bad('اكتب سبب الرفض');
     const okv = p[2] === 'approve';
     D.tx(() => { D.update('tax_payments', y.code, { review: okv ? 'معتمد' : 'مرفوض', review_by: who(u), review_at: K.todayISO(), review_note: okv ? null : nt }, u.username); D.audit(u.username, okv ? 'tax_approve' : 'tax_reject', 'tax_payments', y.code, { amount: y.amount, period: y.period, kind: y.kind || null, note: okv ? null : nt }); });
@@ -75,7 +79,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   }
   if (p[0] === 'tax_payments' && p[1] && p[2] === 'void' && method === 'POST') {
     try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }   // 2026-12-08 (بند ١ مالي)
-    if (!SC.moneyBoss(u)) throw forbid('إلغاء سداد الضريبة لمدير الحسابات ومدير النظام فقط'); const c = K.computeAll(); const x = (c.R.tax_payments || []).find(r => r.code === p[1]); if (!x) throw nf(); if (x._void) throw bad('السداد ملغى بالفعل'); if (x.review !== 'معتمد') throw bad('السداد لسه بانتظار الاعتماد: ارفضه بدل ما تلغيه');
+    if (!SC.moneyBoss(u)) throw forbid('إلغاء سداد الضريبة لمدير الحسابات ومدير النظام فقط'); const c = K.computeAll(); const x = (c.R.tax_payments || []).find(r => r.code === p[1]); if (!x) throw nf(); if (x._void) throw bad('السداد ملغى بالفعل'); if (x.review !== 'معتمد') throw bad('السداد لا يزال بانتظار الاعتماد: ارفضه بدلًا من إلغائه');
     const b = await readBody(req); const reason = String(b.reason || b.note || '').trim().slice(0, 300); if (!reason) throw bad('اكتب سبب الإلغاء');
     D.tx(() => { D.update('tax_payments', x.code, { void: 'نعم', void_reason: reason, void_by: who(u), void_at: K.todayISO() }, u.username); D.audit(u.username, 'void', 'tax_payments', x.code, { reason, amount: x.amount, period: x.period }); });
     return send(res, 200, { ok: true }), true;

@@ -7,10 +7,10 @@
 // الموقع يُستقبل فقط والرحلة جارية. بعد التسليم أو الإلغاء الرابط يقف لوحده.
 const crypto = require('node:crypto');
 const M = require('./meta'); const D = require('./db'); const K = require('./compute');
-let GEO = null; try { GEO = require('./geo-guard'); } catch (e) { GEO = null; }   // حارس المواقع — لو الملف مش موجود الموقع بيمشي زي الأول
+let GEO = null; try { GEO = require('./geo-guard'); } catch (e) { GEO = null; }   // let GEO = null; try { GEO = require('./geo-guard'); } catch (e) { GEO = null; }   // حارس المواقع — لو الملف غير موجود يمشي الموقع كما قبل
 
 const ACTIVE = ['جاري التنفيذ', 'تم التحميل', 'في الطريق'];
-const LIVE_MIN = 5;          // آخر موقع أقدم من كده = التتبع متوقف
+const LIVE_MIN = 5;          // const LIVE_MIN = 5;          // آخر موقع أقدم من ذلك = التتبع متوقف
 const MIN_GAP = 8000;        // أقل فاصل بين نقطتين محفوظتين (مللي ثانية)
 const MAX_BATCH = 40, MAX_ACC = 3000, KEEP_DAYS = 30, PATH_MAX = 400, SEND_EVERY = 20;
 const TOKEN_RE = /^[A-Za-z0-9_-]{24,64}$/;
@@ -35,10 +35,10 @@ function pathOf(op) {
   const rows = D.db.prepare('SELECT lat,lng FROM track_points WHERE operation=? ORDER BY ts, id').all(op); const step = Math.ceil(rows.length / PATH_MAX) || 1;
   return rows.filter((r, i) => i % step === 0 || i === rows.length - 1).map(r => [r.lat, r.lng]);
 }
-function prune() {   // حذف النقاط الأقدم من مدة الاحتفاظ — بترجّع عدد الصفوف اللي اتحذفت
+function prune() {   // حذف النقاط الأقدم من مدة الاحتفاظ — يرجع عدد الصفوف المحذوفة
   try { const r = D.db.prepare('DELETE FROM track_points WHERE ts<?').run(Date.now() - KEEP_DAYS * 86400000); return r.changes || 0; } catch (e) { return 0; }
 }
-// التقليم مرة واحدة في اليوم (قرار أداء): أول تنفيذ بعد ٥ دقايق من التشغيل وبعدها كل ٢٤ ساعة — مش مع كل رحلة
+// التقليم مرة واحدة في اليوم (قرار أداء): أول تنفيذ بعد ٥ دقائق من التشغيل وبعدها كل ٢٤ ساعة — لا مع كل رحلة
 let pruneTimer = null;
 function startPrune() {
   if (pruneTimer) return;
@@ -115,7 +115,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     return send(res, 200, Object.assign(summary(o, c, u), { path: pathOf(o.code), can_manage: canManage, link: canManage && L ? { token: L.token, created_at: L.created_at, created_by: L.created_by, first_at: L.first_at, last_at: L.last_at } : null })), true;
   }
   if (method === 'POST' && p[2] === 'link') {
-    if (!canManage) throw forbid('إنشاء رابط التتبع لموظفي التشغيل والإدارة'); if (!ACTIVE.includes(o.status)) throw bad('التتبع للرحلات الجارية فقط'); if (o.approval && o.approval !== 'معتمد') throw bad('العملية لسه مستنية موافقة الإدارة');
+    if (!canManage) throw forbid('إنشاء رابط التتبع لموظفي التشغيل والإدارة'); if (!ACTIVE.includes(o.status)) throw bad('التتبع للرحلات الجارية فقط'); if (o.approval && o.approval !== 'معتمد') throw bad('العملية لا تزال في انتظار موافقة الإدارة');
     const b = await readBody(req); let L = linkOf(o.code);
     if (!L || b.renew) {
       D.db.prepare('UPDATE track_links SET revoked=1 WHERE operation=?').run(o.code);
@@ -131,7 +131,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   }
   throw nf();
 }
-function ensureWatch(opCode, byUser = 'system') {   // 2026-12-08: توكن مشاركة للقراءة فقط (بيتقفل لما الشحنة تخلص)
+function ensureWatch(opCode, byUser = 'system') {   // function ensureWatch(opCode, byUser = 'system') {   // 2026-12-08: توكن مشاركة للقراءة فقط (يُقفل لما تنتهي الشحنة)
   const L = ensureLink(opCode, byUser);
   if (!L) return null;
   if (L.wtoken) return L;

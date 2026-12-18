@@ -1,8 +1,8 @@
 'use strict';
 // إعادة تعيين كلمة سر مستخدم من صفحة HTML عادية (أدمن فقط).
-// ليه صفحة HTML مش مودال في الواجهة: الفورم العادي بيتبعت من المتصفح نفسه، فأي أداة تعبئة (vault) تقدر تحقن كلمة السر
+// لماذا صفحة HTML لا مودال في الواجهة: الفورم العادي يُرسَل من المتصفح نفسه، فأي أداة تعبئة (vault) تستطيع حقن كلمة السر
 // في خانة <input type="password"> وتضغط حفظ من غير ما تحتاج JavaScript أو خطوة إضافية.
-// الحماية: جلسة أدمن سارية + توقيع sha256 مربوط بجلسة الأدمن (اللي مش بيتقري من JavaScript) + ممنوع لمس حسابات المالك.
+// الحماية: جلسة أدمن سارية + توقيع sha256 مربوط بجلسة الأدمن (الذي لا يُقرأ من JavaScript) + ممنوع لمس حسابات المالك.
 // إضافة: إعادة إدخال كلمة مرور الأدمن نفسه (reauth) قبل أي تغيير + فحص الأصل (Origin) + حد لمحاولات كلمة المرور الغلط مع تدقيق كل محاولة.
 const crypto = require('node:crypto');
 const D = require('./db');
@@ -65,7 +65,7 @@ function noteFail(k, u, req, target) {
   try { D.audit(u.username, 'password_reset_denied', 'users', target ? target.username : null, { via: 'admin-page', ip: clientIp(req), fails: r.n }); } catch { /* التدقيق مش بيعطّل */ }
 }
 
-// فحص الأصل: طبقة تانية جانب SameSite=Strict. الأصل لازم يطابق الهوست، ولو مفيش أصل نرجع للـReferer
+// فحص الأصل: طبقة ثانية جانب SameSite=Strict. الأصل يجب أن يطابق الهوست، وإن لم يوجد أصل نرجع للـReferer
 function sameOrigin(req) {
   const host = String((req.headers && req.headers.host) || '').toLowerCase();
   const ok = (v) => { try { const x = new URL(String(v)); return !host || x.host.toLowerCase() === host; } catch { return false; } };
@@ -110,13 +110,13 @@ async function route({ req, res, url }) {
   if (p !== '/admin/password' && p !== '/admin/password/') return false;
   const H = (code, html) => { res.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, no-cache, must-revalidate', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff' }); res.end(html); };
   const u = who(req);
-  if (!u || u.role !== 'admin') { H(403, page('غير مسموح', '<div class="err">الصفحة دي للأدمن بس. سجّل دخولك من <a href="/">الداشبورد</a> الأول.</div>')); return true; }
+  if (!u || u.role !== 'admin') { H(403, page('غير مسموح', '<div class="err">هذه الصفحة للأدمن فقط. سجّل دخولك من <a href="/">الداشبورد</a> الأول.</div>')); return true; }
 
   if (req.method === 'GET') {
     const id = Number(url.searchParams.get('u') || 0);
     if (!id) { const rows = D.db.prepare('SELECT id,username,name,role FROM users WHERE active=1 ORDER BY id').all(); H(200, listHtml(rows)); return true; }
     const t = D.db.prepare('SELECT id,username,name,role FROM users WHERE id=?').get(id);
-    if (!t) { H(404, page('مستخدم غير موجود', '<div class="err">مفيش مستخدم بالرقم ده.</div><p><a href="/admin/password">رجوع للقايمة</a></p>')); return true; }
+    if (!t) { H(404, page('مستخدم غير موجود', '<div class="err">لا مستخدم بهذا الرقم.</div><p><a href="/admin/password">رجوع للقايمة</a></p>')); return true; }
     if (isOwner(t) || LOCKED.includes(String(t.username).toLowerCase())) { H(403, page('ممنوع', `<div class="err">حساب <b>${esc(t.username)}</b> محمي — لا تُغيَّر كلمة سره من هنا.</div>`)); return true; }
     H(200, formHtml(t, u, sigOf(u.token, t.id))); return true;
   }
@@ -128,9 +128,9 @@ async function route({ req, res, url }) {
     if (isBlocked(fk)) { H(429, page('محاولات كتير', '<div class="err">محاولات كتير في وقت قصير. استنى 10 دقايق وجرب تاني.</div>')); return true; }
     const id = Number(b.u || 0);
     const t = id ? D.db.prepare('SELECT id,username,name,role FROM users WHERE id=?').get(id) : null;
-    if (!t) { H(404, page('مستخدم غير موجود', '<div class="err">مفيش مستخدم بالرقم ده.</div>')); return true; }
+    if (!t) { H(404, page('مستخدم غير موجود', '<div class="err">لا مستخدم بهذا الرقم.</div>')); return true; }
     if (isOwner(t) || LOCKED.includes(String(t.username).toLowerCase())) { H(403, page('ممنوع', `<div class="err">حساب <b>${esc(t.username)}</b> محمي.</div>`)); return true; }
-    if (String(b.sig || '') !== sigOf(u.token, t.id)) { H(403, page('الرابط مش صالح', '<div class="err">افتح الصفحة من جديد من الداشبورد.</div>')); return true; }
+    if (String(b.sig || '') !== sigOf(u.token, t.id)) { H(403, page('الرابط غير صالح', '<div class="err">افتح الصفحة من جديد من الداشبورد.</div>')); return true; }
     // REAUTH قبل أي تغيير: كلمة مرور الأدمن نفسه
     if (!reauth(u, b)) { noteFail(fk, u, req, t); H(400, formHtml(t, u, sigOf(u.token, t.id), 'كلمة مرورك الحالية غير صحيحة. اكتبها صحيحة لتأكيد الإجراء.')); return true; }
     const p1 = String(b.password || ''), p2 = String(b.password2 || '');
@@ -148,7 +148,7 @@ async function route({ req, res, url }) {
     try { D.bump(); } catch { /* */ }
     H(200, page('تم', `<div class="ok">اتغيرت كلمة سر <b>${esc(t.username)}</b>. كل جلساته القديمة اتقفلت.</div><p><a href="/admin/password">إعادة تعيين حساب تاني</a> · <a href="/#/users">رجوع للمستخدمين</a></p>`)); return true;
   }
-  H(405, page('غير مسموح', '<div class="err">الطريقة دي مش مدعومة.</div>')); return true;
+  H(405, page('غير مسموح', '<div class="err">هذه الطريقة غير مدعومة.</div>')); return true;
 }
 
 module.exports = { route };

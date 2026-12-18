@@ -23,7 +23,7 @@ function weakReason(pw, ctx = {}) {
   const p = String(pw ?? ''); const min = ctx.staff ? STAFF_MIN : USER_MIN;
   if (p.length < min) return `كلمة المرور ${min} أحرف على الأقل`;
   const lower = p.toLowerCase();
-  if (COMMON.has(lower)) return 'كلمة المرور دي شائعة وسهل تخمينها. اختار غيرها';
+  if (COMMON.has(lower)) return 'كلمة المرور هذه شائعة ويسهل تخمينها. اختر غيرها';
   if (/^(.)\1+$/.test(p)) return 'كلمة المرور حرف واحد متكرر';
   const own = [ctx.username, ctx.phone, ctx.name].map((x) => String(x || '').toLowerCase().replace(/\s+/g, '')).filter((x) => x.length >= 4);
   if (own.some((x) => lower.replace(/\s+/g, '').includes(x))) return 'كلمة المرور فيها اسمك أو رقمك. اختار غيرها';
@@ -34,7 +34,7 @@ function weakReason(pw, ctx = {}) {
   } else if (/^\d+$/.test(p) && hasSequence(p)) return 'كلمة المرور أرقام متسلسلة سهلة';
   return null;
 }
-// حسابات موظفي ديزل = كل حاجة غير حسابات الأطراف (عميل/مورد، سائق، متقدّم، وكيل)
+// حسابات موظفي ديزل = كل شيء غير حسابات الأطراف (عميل/مورد، سائق، متقدم، وكيل)
 const isStaffRole = (role) => !['portal', 'driver', 'applicant', 'agent'].includes(role);
 
 module.exports = { weakReason, isStaffRole, STAFF_MIN, USER_MIN };

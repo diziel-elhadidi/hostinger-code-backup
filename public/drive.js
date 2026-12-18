@@ -1,4 +1,18 @@
 'use strict';
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
 // صفحة السائق: يشارك موقعه أثناء الرحلة. تعمل والصفحة مفتوحة على الموبايل (المتصفح يوقف الموقع لو الصفحة اتقفلت).
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -17,13 +31,13 @@
   async function call(method, body) {
     const r = await fetch(API, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', credentials: 'omit' });
     let j = null; try { j = await r.json(); } catch {}
-    if (!r.ok) { const e = new Error((j && j.error) || 'تعذر الاتصال'); e.status = r.status; throw e; }
+    if (!r.ok) { const e = new Error(dzErrOf(j) || 'تعذر الاتصال'); e.status = r.status; throw e; }
     return j;
   }
 
   async function init() {
     let info;
-    try { info = await call('GET'); } catch (e) { return dead(e.status === 404 || e.status === 429 ? e.message : 'مفيش اتصال بالإنترنت. افتح النت وحدّث الصفحة.'); }
+    try { info = await call('GET'); } catch (e) { return dead(e.status === 404 || e.status === 429 ? e.message : 'لا اتصال بالإنترنت. افتح النت وحدّث الصفحة.'); }
     show('loading', false);
     $('co').textContent = info.company || 'تتبع الرحلة'; every = info.every || 20;
     const t = info.trip; $('who').textContent = t.driver_name ? 'أهلاً ' + t.driver_name : ''; $('route').textContent = (t.from_place || '') + ' ← ' + (t.to_place || ''); $('plate').textContent = (t.plate ? 'الشاحنة ' + t.plate + ' • ' : '') + 'رحلة ' + t.code;
@@ -31,8 +45,8 @@
     if (t.to_place) { $('navi').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(t.to_place); show('navi', true); }
     const w = waNum(info.whatsapp); if (w) { $('wa').href = 'https://wa.me/' + w + '?text=' + encodeURIComponent('طوارئ - رحلة ' + t.code + ' (' + (t.plate || '') + '): '); show('wa', true); }
     show('app', true);
-    if (!('geolocation' in navigator)) { perr('الموبايل ده مش بيدعم تحديد الموقع من المتصفح. جرّب تفتح الرابط من جوجل كروم.'); $('start').disabled = true; return; }
-    // لو السائق كان بدأ المشاركة قبل كده وسمح بالموقع، نكمّل من غير ما يضغط تاني
+    if (!('geolocation' in navigator)) { perr('هذا الموبايل لا يدعم تحديد الموقع من المتصفح. جرّب فتح الرابط من جوجل كروم.'); $('start').disabled = true; return; }
+    // إن كان السائق قد بدأ المشاركة قبل ذلك وسمح بالموقع، نكمل دون أن يضغط مرة أخرى
     if (mem.get() && navigator.permissions && navigator.permissions.query) { try { const p = await navigator.permissions.query({ name: 'geolocation' }); if (p.state === 'granted') start(); } catch {} }
   }
   function perr(msg) { $('perr').textContent = msg || ''; show('perr', !!msg); }
@@ -55,7 +69,7 @@
     flush();
   }
   function onErr(e) {
-    if (e.code === 1) { stop(true); show('live', false); show('ready', true); mem.set(false); perr('الموقع مش مسموح للصفحة. اضغط على علامة القفل جنب عنوان الصفحة ← الأذونات ← الموقع ← سماح، وبعدين اضغط الزر تاني.'); }
+    if (e.code === 1) { stop(true); show('live', false); show('ready', true); mem.set(false); perr('الموقع غير مسموح للصفحة. اضغط على علامة القفل بجوار عنوان الصفحة ← الأذونات ← الموقع ← سماح، ثم اضغط الزر مرة أخرى.'); }
     else if (e.code === 2) { setState('bad', 'الموقع (GPS) مقفول'); perr('شغّل الموقع (GPS) من إعدادات الموبايل، والمشاركة هتكمل لوحدها.'); }
     else setState('warn', 'جاري البحث عن إشارة الموقع…');
   }
@@ -63,13 +77,13 @@
   async function flush() {
     if (!sharing || busy) return; const now = Date.now();
     if (latest && now - (queue.length ? queue[queue.length - 1].t : lastSent) >= every * 1000 - 500) { queue.push(latest); latest = null; if (queue.length > 40) queue = queue.slice(-40); }
-    if (!queue.length) { if (lastSent && now - lastSent > every * 1000 * 4) setState('warn', 'مفيش إشارة موقع جديدة'); return; }
+    if (!queue.length) { if (lastSent && now - lastSent > every * 1000 * 4) setState('warn', 'لا إشارة موقع جديدة'); return; }
     busy = true; const batch = queue.slice();
     try {
       const r = await call('POST', { points: batch }); queue = queue.slice(batch.length);
       if (r.ended) return finish();
       lastSent = Date.now(); every = r.every || every; setState('on', 'جاري مشاركة موقعك');
-      $('last').textContent = 'آخر إرسال: ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) + (batch[batch.length - 1].acc ? ' • الدقة ' + Math.round(batch[batch.length - 1].acc) + ' متر' : '');
+      $('last').textContent = 'آخر إرسال: ' + new Date().toLocaleTimeString(dzLoc(), { hour: '2-digit', minute: '2-digit' }) + (batch[batch.length - 1].acc ? ' • الدقة ' + Math.round(batch[batch.length - 1].acc) + ' متر' : '');
     } catch (e) {
       if (e.status === 404) { stop(true); mem.set(false); return dead(e.message); }
       setState('warn', 'النت ضعيف، هنبعت أول ما يرجع');      // النقاط محفوظة وتتبعت مع أول اتصال

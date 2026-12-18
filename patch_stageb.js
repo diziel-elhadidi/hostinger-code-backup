@@ -10,7 +10,7 @@ function rep(file, oldS, newS, what) {
 
 // (١) docacl.js — بدل 501: ختم الصورة وتقديمها + سطر viewed
 rep('docacl.js',
-  `    return reply(501, { error: 'العارض المحمي لسه مش متفعّل (العلامة المائية في مرحلة تانية).', locked: true });`,
+  `    return reply(501, { error: 'العارض المحمي لم يُفعَّل بعد (العلامة المائية في مرحلة تانية).', locked: true });`,
   `    return sendMarked({ res, u, a, requestId: id, send, reply });`,
   'doc-view: ختم الصورة');
 
@@ -44,7 +44,7 @@ function sendMarked({ res, u, a, requestId, send, reply }) {
 function adminIds() {`,
   'sendMarked + ROLE_AR');
 
-// (٣) docs.js — أسماء الرخص تختفي لحد ما يبقى فيه طلب موافق عليه
+// (٣) docs.js — أسماء الرخص تختفي حتى يوجد طلب موافق عليه
 rep('docs.js',
   `function canSee(who, id) { return listFor(who).some(a => a.id === +id); }`,
   `function canSee(who, id) { return listFor(who).some(a => a.id === +id); }

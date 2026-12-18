@@ -8,8 +8,11 @@
     const v = (k) => (form.elements[k].value || '').trim();
     if (v('name').length < 2) { err.textContent = 'اكتب اسم الشركة أو اسمك'; $('name').focus(); return; }
     if (v('phone').replace(/\D/g, '').length < 8) { err.textContent = 'اكتب رقم موبايل صحيح'; $('phone').focus(); return; }
+    const insEl = form.querySelector('input[name="ins"]:checked');
+    if (!insEl) { err.textContent = 'اختار حالة التأمين على البضاعة'; const box = $('ins'); if (box) box.scrollIntoView({ block: 'center' }); return; }
     const body = { c: q.get('c') || '', n: q.get('n') || '', src: q.get('utm_campaign') || '' };
     for (const k of ['name', 'phone', 'from', 'to', 'cargo', 'trucks', 'date', 'note', 'website']) body[k] = v(k);
+    body.ins = insEl.value;
     btn.disabled = true; btn.textContent = 'بيتبعت…';
     try {
       const r = await fetch('/api/quote-request', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify(body) });

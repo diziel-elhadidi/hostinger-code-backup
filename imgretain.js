@@ -1,9 +1,9 @@
 'use strict';
 // imgretain.js — 2026-12-15 (قرار محمد): سياسة احتفاظ الصور في مكان واحد + مسح ليلي.
-// • الدليل (مستندات/رخص/إيصالات/بوالص/POD): evidence_retention_years (٥ سنين) — بيتحسب ومش بيتمسح في الوضع الحالي.
+// • الدليل (مستندات/رخص/إيصالات/بوالص/POD): evidence_retention_years (٥ سنين) — يُحسب ولا يُمسح في الوضع الحالي.
 // • صور المحادثة: chat_photo_keep_days (٣٠ يوم) نسخة السيرفر.
 // • استثناء إجباري: أي صورة مربوطة بنزاع مفتوح أو نقلة مفتوحة مايتلمسش.
-// • الوضع الافتراضي dry-run: بيعدّ ويقول، مش بيمسح. الحذف بيشتغل بس لو img_retention_mode='on'.
+// • الوضع الافتراضي dry-run: يعدّ ويبلّغ، ولا يمسح. والحذف يعمل فقط إن كان img_retention_mode='on'.
 const D = require('./db');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -52,7 +52,7 @@ function run() {
   let deleted = 0, freed = 0;
   for (const f of p.rows) {
     try { for (const s of [f.stored, f.thumb]) { if (!s) continue; try { fs.unlinkSync(path.join(D.DATA_DIR, 'files', String(s))); } catch (e) {} } } catch (e) {}
-    // 2026-12-15 (قرار محمد): مفيش حذف صف — بنعلّم purged=1 ونمسح البايتات من القرص، والصف بيفضل كأثر تدقيقي
+    // 2026-12-15 (قرار محمد): لا حذف صف — نعلّم purged=1 ونمسح البايتات من القرص، ويبقى الصف كأثر تدقيقي
     try {
       const cols = D.db.prepare('PRAGMA table_info(trip_chat_files)').all().map((r) => r.name);
       if (cols.indexOf('purged') < 0) D.db.exec('ALTER TABLE trip_chat_files ADD COLUMN purged INTEGER NOT NULL DEFAULT 0');

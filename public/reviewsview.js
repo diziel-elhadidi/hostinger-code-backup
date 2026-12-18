@@ -55,7 +55,7 @@
     d = await r.json();
 
     var list = d.items || [];
-    if (!list.length) { wrap.appendChild(pmsg('مفيش مراجعات محفوظة.')); return; }
+    if (!list.length) { wrap.appendChild(pmsg('لا مراجعات محفوظة.')); return; }
 
     var view = document.createElement('div'); view.style.cssText = 'margin-top:10px';
     list.forEach(function (it) {

@@ -1,14 +1,14 @@
 'use strict';
 // إرسال الإيميل من غير مكتبات خارجية: عميل SMTP صغير (TLS مباشر على 465، أو STARTTLS على 587) بتسجيل دخول AUTH LOGIN.
-// الإعدادات (السيرفر واليوزر والباسورد) في ملف داخل DATA_DIR بصلاحية 600، ومش بتتخزن في جدول الإعدادات عشان ما توصلش للمتصفح.
+// الإعدادات (السيرفر واليوزر والباسورد) في ملف داخل DATA_DIR بصلاحية 600، ولا تُخزن في جدول الإعدادات حتى لا تصل للمتصفح.
 const fs = require('node:fs'); const path = require('node:path'); const net = require('node:net'); const tls = require('node:tls'); const crypto = require('node:crypto');
 const D = require('./db');
 
 const FILE = path.join(D.DATA_DIR, 'smtp.json');
 const HOST_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i;
 const EMAIL_RE = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[^\s@<>()",;:]+$/;
-// 2026-12-15: حارس العناوين اللي مستحيل توصّلها. كل رسالة لعنوان زي ده بترتد، والارتدادات بتوسم حساب الإرسال.
-// (١) دومينات محجوزة للاختبار (RFC 2606/6761) أو دومين مش موجود في الـDNS أصلاً.
+// 2026-12-15: حارس العناوين المستحيل الوصول إليها. كل رسالة لعنوان مثل هذا ترتد، والارتدادات توسم حساب الإرسال.
+// (١) دومينات محجوزة للاختبار (RFC 2606/6761) أو دومين غير موجود في الـDNS أصلًا.
 // (٢) عناوين اتسجلت إنها ارتدت (DATA_DIR/bounced.json) — بتتخطى من غير ما نفتح جلسة SMTP.
 const BLOCK_DOMAINS = new Set(['example.com', 'example.net', 'example.org', 'diziel.test', 'diziel.local', 'diziel.eg', 'test.diziel.app']);
 const BLOCK_TLD = new Set(['test', 'invalid', 'local', 'localhost', 'example']);
@@ -32,13 +32,13 @@ function skippedNote(to) { try { fs.appendFileSync(FAIL_LOG, `${new Date().toISO
 function config() { try { const c = JSON.parse(fs.readFileSync(FILE, 'utf8')); return c && c.host && c.user && c.pass ? c : null; } catch { return null; } }
 function save(c) { fs.mkdirSync(D.DATA_DIR, { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(c), { mode: 0o600 }); }
 function clear() { try { fs.unlinkSync(FILE); } catch {} }
-// اللي بيرجع للمتصفح: من غير الباسورد
+// ما يرجع للمتصفح: من غير الباسورد
 const publicCfg = () => { const c = config(); return c ? { configured: true, host: c.host, port: c.port, user: c.user, from_name: c.from_name || '', site_url: c.site_url || '' } : { configured: false }; };
 function validate(b, old) {
   const host = String(b.host || '').trim().toLowerCase(), port = +b.port || 465, user = String(b.user || '').trim(), pass = b.pass ? String(b.pass) : (old && old.user === user ? old.pass : '');
   if (!HOST_RE.test(host)) throw new Error('عنوان سيرفر الإيميل غير صحيح (مثال: smtp.hostinger.com)');
   if (![465, 587].includes(port)) throw new Error('البورت لازم يكون 465 أو 587');
-  if (!EMAIL_RE.test(user)) throw new Error('اكتب الإيميل اللي هيتبعت منه');
+  if (!EMAIL_RE.test(user)) throw new Error('اكتب الإيميل الذي سيُرسَل منه');
   if (!pass) throw new Error('اكتب باسورد الإيميل');
   let site = String(b.site_url || '').trim().replace(/\/+$/, ''); if (site && !/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(site)) throw new Error('رابط النظام لازم يبدأ بـ https://');
   return { host, port, user, pass, from_name: String(b.from_name || '').trim().slice(0, 60), site_url: site };
@@ -80,7 +80,7 @@ function session(c) {
     s0.once('error', (e) => reject(new Error('تعذّر الاتصال بسيرفر الإيميل: ' + e.message))); attach(s0);
   });
 }
-// mails: [{ to, subject, text, html }] كلهم في اتصال واحد. بيرجع عدد اللي اتبعت + أول خطأ
+// mails: [{ to, subject, text, html }] كلهم في اتصال واحد. يرجع عدد ما أُرسل + أول خطأ
 
 // 2026-12-17 (قرار محمد عبر main، بند ٣): تنبيه للمالك لما بريد الإرسال يقع — إشعار داخل النظام + سطر تدقيق،
 // مرة كل ٦ ساعات عشان ما يغرقش. مفيش مسار إرسال بديل بالتصميم (الملاذ يدوي بقرار مدير النظام).
@@ -98,7 +98,7 @@ function mailDown(reason) {
   } catch (e) {}
 }
 async function send(mails, cfg) {
-  const c = cfg || config(); if (!c) throw new Error('الإيميل مش متظبط');
+  const c = cfg || config(); if (!c) throw new Error('الإيميل غير مضبوط');
   const all = mails || [];
   const list = all.filter(m => deliverable(m.to));
   const skipped = all.length - list.length;
@@ -113,7 +113,7 @@ async function send(mails, cfg) {
         const msg = message(c, m.to, m.subject, m.text, m.html);
         s.write(msg.raw.replace(/\r\n\./g, '\r\n..') + '\r\n.\r\n'); const resp = await s.cmd(null, 250); sent++; ids.push(msg.id); last = String(resp).split('\n').pop().trim();
       } catch (e) { err = err || e.message;
-        // رفض دائم للعنوان نفسه (5xx عند RCPT) = العنوان مش بيستلم → يتحط في الحظر تلقائي ٣٠ يوم
+        //         رفض دائم للعنوان نفسه (5xx عند RCPT) = العنوان لا يستلم → يُوضع في الحظر تلقائيًا ٣٠ يومًا
         if (stage === 'rcpt' && /^رد سيرفر الإيميل: 5/.test(String(e.message))) { try { suppress(m.to, e.message, 30); } catch {} }
         try { await s.cmd('RSET', 250); } catch { break; } }
     }
@@ -121,9 +121,20 @@ async function send(mails, cfg) {
   if (err) mailDown(err);
   return { sent, err, ids, last, skipped };
 }
-// قالب بسيط عربي من اليمين للشمال
+// قالب بسيط عربي من اليمين للشمال، أو إنجليزي من الشمال لليمين (بند 444: كل عميل بلغته)
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
-function render(title, lines, link, linkLabel) {
+// بند 444: لغة البريد المرسل لحساب (عميل/مورد/سواق/موظف) من prefs.lang المحفوظ (PREFS.lang في server.js)، والعربي افتراضي
+function langOf(u) { try { const p = JSON.parse((u && u.prefs) || '{}') || {}; return p.lang === 'en' ? 'en' : 'ar'; } catch (e) { return 'ar'; } }
+function render(title, lines, link, linkLabel, opts) {
+  const lang = (opts && opts.lang === 'en') ? 'en' : 'ar';
+  if (lang === 'en') {
+    const text = [title, '', ...lines, '', link ? `${linkLabel || 'Open system'}: ${link}` : ''].join('\n');
+    const html = `<!doctype html><html dir="ltr" lang="en"><body style="margin:0;background:#F2F5F7;font-family:Tahoma,Arial,sans-serif;color:#0A2230"><div style="max-width:560px;margin:24px auto;background:#fff;border-radius:12px;padding:24px;border:1px solid #DAE2E6">`
+      + `<h2 style="margin:0 0 14px;font-size:18px">${esc(title)}</h2>${lines.map(l => `<p style="margin:6px 0;font-size:14px;line-height:1.7">${esc(l)}</p>`).join('')}`
+      + (link ? `<p style="margin:20px 0 0"><a href="${esc(link)}" style="background:#0A2230;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-size:14px;display:inline-block">${esc(linkLabel || 'Open system')}</a></p>` : '')
+      + `<p style="margin:22px 0 0;font-size:12px;color:#566B76">Automated message from the Diziel system.</p></div></body></html>`;
+    return { text, html };
+  }
   const text = [title, '', ...lines, '', link ? `${linkLabel || 'افتح النظام'}: ${link}` : ''].join('\n');
   const html = `<!doctype html><html dir="rtl" lang="ar"><body style="margin:0;background:#F2F5F7;font-family:Tahoma,Arial,sans-serif;color:#0A2230"><div style="max-width:560px;margin:24px auto;background:#fff;border-radius:12px;padding:24px;border:1px solid #DAE2E6">`
     + `<h2 style="margin:0 0 14px;font-size:18px">${esc(title)}</h2>${lines.map(l => `<p style="margin:6px 0;font-size:14px;line-height:1.7">${esc(l)}</p>`).join('')}`
@@ -131,4 +142,4 @@ function render(title, lines, link, linkLabel) {
     + `<p style="margin:22px 0 0;font-size:12px;color:#566B76">رسالة تلقائية من نظام ديزل.</p></div></body></html>`;
   return { text, html };
 }
-module.exports = { mailDown, config, save, clear, publicCfg, validate, send, render, EMAIL_RE, deliverable, suppress, unsuppress, loadSupp, suppressedList, blockedDomains, domainOf };
+module.exports = { mailDown, config, save, clear, publicCfg, validate, send, render, langOf, EMAIL_RE, deliverable, suppress, unsuppress, loadSupp, suppressedList, blockedDomains, domainOf };

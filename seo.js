@@ -1,7 +1,7 @@
 'use strict';
 // ---------- صفحات الموقع العامة لمحركات البحث (SEO) ولمحركات الإجابة بالذكاء الاصطناعي (GEO) ----------
 // كل صفحة هنا HTML جاهز من السيرفر (من غير JavaScript)، فأي محرك بحث أو زاحف ذكاء اصطناعي يقرا المحتوى كامل.
-// الأسعار والمسافات محسوبة من نفس محرك التسعير اللي بيستخدمه الموقع والنظام (pricing.js)، فمفيش رقم مكتوب باليد.
+// الأسعار والمسافات محسوبة من نفس محرك التسعير الذي يستخدمه الموقع والنظام (pricing.js)، فلا رقم مكتوب باليد.
 const fs = require('fs'); const path = require('path');
 const D = require('./db'); const PR = require('./pricing'); const OB = require('./onboard'); const AG = require('./agent');
 
@@ -14,7 +14,7 @@ const SLUG = { 'القاهرة': 'cairo', 'الجيزة': 'giza', 'الإسكن�
 const BY_SLUG = Object.fromEntries(Object.entries(SLUG).map(([a, s]) => [s, a]));
 // المراكز: الموانئ والمناطق الصناعية الكبيرة. صفحات الخطوط بتطلع منها لكل الأماكن التانية (اتجاه واحد لكل صفحة)
 const HUBS = ['القاهرة', 'الإسكندرية', 'العين السخنة', 'بورسعيد', 'دمياط', 'العاشر من رمضان'];
-// معلومة ثابتة عن المكان (كيان واضح لمحركات الإجابة): بس للأماكن اللي المعلومة عنها معروفة وثابتة
+// معلومة ثابتة عن المكان (كيان واضح لمحركات الإجابة): فقط للأماكن التي المعلومة عنها معروفة وثابتة
 const ABOUT = { 'القاهرة': 'العاصمة وأكبر سوق استهلاك وتوزيع في مصر.', 'الإسكندرية': 'أكبر موانئ مصر على البحر المتوسط، ومعاها ميناء الدخيلة والمنطقة الصناعية في برج العرب.',
   'العين السخنة': 'ميناء على خليج السويس ومنطقة صناعية كبيرة ضمن المنطقة الاقتصادية لقناة السويس.', 'بورسعيد': 'ميناء على المدخل الشمالي لقناة السويس، ومعاه ميناء شرق بورسعيد.', 'دمياط': 'ميناء على البحر المتوسط ومركز لصناعة الأثاث.',
   'السويس': 'مدينة على المدخل الجنوبي لقناة السويس وفيها موانئ ومصانع.', 'العاشر من رمضان': 'من أكبر المدن الصناعية في مصر، على طريق القاهرة الإسماعيلية الصحراوي.', 'السادس من أكتوبر': 'مدينة صناعية كبيرة غرب القاهرة.',
@@ -100,7 +100,7 @@ ${band}<main class="sx-main">${rest}</main>
 </body>
 </html>`;
 }
-// العنوان والتليفون (من الإعدادات): نفس الصيغة في كل مكان عشان جوجل يربطهم بالشركة
+// العنوان والتليفون (من الإعدادات): نفس الصيغة في كل مكان حتى يربطهم جوجل بالشركة
 const intlPhone = (v) => { const d = String(v || '').replace(/\D/g, ''); return d ? (d.startsWith('0') ? '+2' + d : d.startsWith('20') ? '+' + d : '+' + d) : ''; };
 function addr() { const a = String(D.getSettings().company_address || '').trim(); if (!a) return null; const parts = a.split(/[،,]\s*/).map(x => x.trim()).filter(Boolean);
   return { '@type': 'PostalAddress', streetAddress: parts[0], addressLocality: parts[1] || undefined, addressRegion: parts[2] || parts[1] || undefined, addressCountry: 'EG' }; }
@@ -243,9 +243,9 @@ ${`<div class="sx-cta"><div><b>عايز تعرف سعر شحنتك؟</b><span>ا
   return { html: html + faqBlock, ld: [orgLd(base), site, service, faqLd(faq)] };
 }
 function homeHtml(base, raw) {
-  const s = homeSsr(base); const desc = `${brand()}: نقل بري للبضائع بين كل محافظات مصر بسعر استرشادي من الحاسبة، وتتبع مباشر للشاحنة على الخريطة لحد التسليم. تريلات ستارة وجوانب وفرش وقلاب ومبردة وحاويات.`;
+  const s = homeSsr(base); const desc = `${brand()}: وسيط شحن بري للبضائع بين كل محافظات مصر بسعر استرشادي من الحاسبة، وتتبع مباشر للشاحنة على الخريطة لحد التسليم. تريلات ستارة وجوانب وفرش وقلاب ومبردة وحاويات.`;   // بند 455: «وسيط شحن بري» ظاهرة في وصف صفحة الهبوط (meta description + og:description)
   const head = `<link rel="canonical" href="${esc(base)}/">\n<meta property="og:type" content="website"><meta property="og:locale" content="ar_EG"><meta property="og:site_name" content="${esc(brandT())}"><meta property="og:title" content="${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(base)}/"><meta property="og:image" content="${esc(base)}/icons/site-512.png">\n` + s.ld.map(x => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n');
-  return raw.replace(/<title>[^<]*<\/title>/, `<title>${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر وتتبع مباشر</title>`)
+  return raw.replace(/<title>[^<]*<\/title>/, `<title>${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر بسعر واضح وتتبع مباشر</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(desc)}">`).replace('<!--manifest-->', '<!--manifest-->\n' + head)
     .replace('<div id="app"></div>', `<a class="dz-login-fab" href="/staff/" style="position:fixed;top:22px;left:20px;z-index:2147483000;display:inline-flex;align-items:center;background:#4CB3CD;color:#06121a;font:600 14px/1 system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;padding:11px 18px;border-radius:999px;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.35)">دخول لوحة التشغيل</a><div id="app">${s.html}</div>`);
 }
@@ -518,7 +518,7 @@ ${cta('عندك شحنة داخل مصر؟')}`;
 }
 function robots(base) { return `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /staff/\nDisallow: /client/\nDisallow: /supplier/\nDisallow: /driver/\nDisallow: /agent/\nDisallow: /t/\nDisallow: /app-manifest/\n\nSitemap: ${base}/sitemap.xml\n`; }
 function urls() { return ['/', '/track', '/calculator', '/apps', '/terms', '/privacy', '/account-deletion', '/account-deletion-en', '/heavy-transport-egypt', '/road-freight-egypt', '/heavy-loads', '/cargo', '/prices', '/routes', '/cities', '/trucks', '/faq', '/become-agent', '/international'].concat(INTL.map(c => '/international/' + c.s), CARGO.map(g => '/cargo/' + g.s)).concat(routePairs().map(([a, z]) => routeUrl(a, z)), places().map(a => `/cities/${SLUG[a]}`), TRUCKS.map(t => `/trucks/${t.s}`)); }
-function sitemap(base) { const day = new Date().toISOString().slice(0, 10); return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls().map(u => `<url><loc>${esc(base + u)}</loc><lastmod>${day}</lastmod></url>`).join('\n')}\n</urlset>\n`; }
+function sitemap(base) { const day = require('./dzday').today(); return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls().map(u => `<url><loc>${esc(base + u)}</loc><lastmod>${day}</lastmod></url>`).join('\n')}\n</urlset>\n`; }
 function llms(base) {
   const c = cfg(); const on = pricesOn(c);
   return `# ${brand()} (${legal()})\n\n> وسيط شحن بري للبضائع في مصر: بيوصّل صاحب البضاعة بمقدّم خدمة النقل. السعر بعد مراجعة تفاصيل الشحنة، وتتبع مباشر للشاحنة من موبايل السائق لحد التسليم. Diziel is an Egyptian road freight broker that connects shippers with transport providers, with quotes confirmed per shipment and live truck tracking.\n\n` + (hours() ? `- مواعيد العمل: ${hours()}${open247() ? ' (Open 24 hours, 7 days a week)' : ''}\n\n` : '') +
@@ -554,7 +554,7 @@ function handle(req, res, url, SEC) {
   return false;
 }
 // ---- الدومين العام: الموقع العام اتنقل لـ diziel.app (التطبيقات شغالة على الدومينين) ----
-// أول ما يوصل طلب حقيقي على https://diziel.app (يعني الدومين متوصّل والشهادة شغالة) بيتسجل إن الدومين الجديد شغال،
+// أول ما يصل طلب حقيقي على https://diziel.app (أي الدومين متوصل والشهادة شغالة) يُسجل أن الدومين الجديد شغال،
 // ومن ساعتها الروابط الأساسية (canonical) بتبقى عليه، وصفحات الموقع العامة على ops.diziel.app بتتحوّل له تحويل دائم (301).
 const PUBLIC = (process.env.SITE_URL || 'https://diziel.app').replace(/\/+$/, ''); const PUBLIC_HOST = (() => { try { return new URL(PUBLIC).host; } catch { return ''; } })();
 const hostOf = (req) => String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
@@ -565,7 +565,7 @@ function baseOf(req) {
   return isLive() ? PUBLIC : `${protoOf(req)}://${req.headers.host || 'localhost'}`;
 }
 const PUBLIC_PATHS = /^\/(?:|index\.html|track|calculator|apps|terms|privacy|account-deletion|account-deletion-en|prices|routes(?:\/[a-z0-9-]+)?|cities(?:\/[a-z0-9-]+)?|trucks(?:\/[a-z0-9-]+)?|cargo(?:\/[a-z0-9-]+)?|heavy-transport-egypt|road-freight-egypt|heavy-loads|faq|become-agent|sitemap\.xml|llms\.txt)$/;
-// تحويل دائم لصفحات الموقع العامة للدومين الأساسي (www والدومين القديم). يرجّع true لو اتعمل تحويل.
+// تحويل دائم لصفحات الموقع العامة للدومين الأساسي (www والدومين القديم). يرجع true لو عُمل تحويل.
 function redirect(req, res, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return false; const h = hostOf(req); const pth = url.pathname.replace(/\/+$/, '') || '/';
   const www = PUBLIC_HOST && h === 'www.' + PUBLIC_HOST; const old = isLive() && h && h !== PUBLIC_HOST && !www && !/^(localhost|127\.|\[::1\])/.test(h);

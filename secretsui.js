@@ -1,7 +1,7 @@
 'use strict';
 /* ==========================================================================
    secretsui.js — واجهة المالك لخزنة الأسرار + قفل TOTP
-   - مفيش أي مسار بيرجّع قيمة سر. أسماء وحالة وسجل بس.
+   - لا مسار يرجع قيمة سر. أسماء وحالة وسجل فقط.
    - الصلاحية: المالك فقط (itperms.isOwner).
    - القفل: كل مسار غير gate/* محتاج جلسة كود صالحة (١٥ دقيقة).
    ========================================================================== */
@@ -92,7 +92,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
   }
   if (method === 'POST') {
     const b = await readBody(req); const nm = String(b.name || '').trim();
-    if (!SEC.known(nm)) throw bad('السر مش مسجل في الخزنة — سجّله الأول');
+    if (!SEC.known(nm)) throw bad('السر غير مسجل في الخزنة — سجّله أولًا');
     const val = String(b.value == null ? '' : b.value);
     if (val.length < 8) throw bad('القيمة 8 أحرف على الأقل');
     const r = SEC.set(nm, val, { actor: u.username, why: String(b.why || 'owner screen').slice(0, 200) });

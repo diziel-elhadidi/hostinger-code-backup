@@ -1,6 +1,6 @@
 'use strict';
-// إيميلات الموظفين: كل موظف بيبعت بإيميل الشركة الرسمي وReply-To بإيميله هو (users.email)، فالرد يوصل لصندوقه الشخصي مش لصندوق النظام.
-// النظام ما بيقراش صناديق الموظفين (ده قرار أمان: مفيش باسوردات صناديق مخزّنة). كل رسالة بتتسجّل، وبتتحط في سجل التواصل، وممكن تعمل منها مهمة متابعة.
+// إيميلات الموظفين: كل موظف يرسل بإيميل الشركة الرسمي وReply-To بإيميله هو (users.email)، فالرد يصل لصندوقه الشخصي لا لصندوق النظام.
+// النظام لا يقرأ صناديق الموظفين (هذا قرار أمان: لا باسوردات صناديق مخزّنة). كل رسالة تُسجل، وتُوضع في سجل التواصل، ويمكن أن تُنشئ منها مهمة متابعة.
 // التسويق: حد يومي لكل موظف، وقاعدة إلغاء اشتراك (رابط + List-Unsubscribe) وقايمة ممنوعين، ومفيش إرسال لعنوان ألغى.
 const crypto = require('node:crypto');
 const D = require('./db'); const M = require('./meta'); const ML = require('./mail');
@@ -34,7 +34,7 @@ const unsubLink = (email) => `${siteUrl()}/api/unsub?e=${encodeURIComponent(emai
 const footer = (email) => fill(D.getSettings().email_footer || 'لو مش عايز توصلك رسايل منّا تاني: {unsub}', { unsub: unsubLink(email) });
 
 // ---------- الإرسال ----------
-const todayCount = (user) => D.db.prepare("SELECT COUNT(*) n FROM email_log WHERE by_user=? AND status='sent' AND substr(at,1,10)=?").get(user, new Date().toISOString().slice(0, 10)).n;
+const todayCount = (user) => D.db.prepare("SELECT COUNT(*) n FROM email_log WHERE by_user=? AND status='sent' AND substr(at,1,10)=?").get(user, require('./dzday').today()).n;
 const limitOf = () => { const n = +D.getSettings().email_daily_limit; return Number.isFinite(n) && n > 0 ? Math.trunc(n) : 50; };
 async function sendAs({ u, to, subject, body, entity, ref, marketing, follow_up_days, bad }) {
   if (entity && ref && Object.prototype.hasOwnProperty.call(M.entities, entity) && D.isTestRow(entity, ref)) throw bad('هذا السجل موسوم كبيانات اختبار، ولا يمكن إرسال بريد أو حملة حقيقية منه.');   // حارس قبل الإرسال (PH-02-F04)
@@ -51,9 +51,9 @@ async function sendAs({ u, to, subject, body, entity, ref, marketing, follow_up_
   D.audit(u.username, 'email_send', entity || 'email', ref || em, { subject: sj, marketing: !!marketing });
   const out = { ok: true, logged: false, task: null };
   try {   // سجل التواصل (لو الرسالة على عميل أو عميل محتمل)
-    if ((entity === 'leads' || entity === 'parties') && ref && D.getRow(entity, ref)) { const row = { date: new Date().toISOString().slice(0, 10), type: 'بريد إلكتروني', topic: 'متابعة عامة', summary: `إيميل: ${sj}`, by: u.username }; row[entity === 'leads' ? 'lead' : 'party'] = ref; D.insert('interactions', row, u.username); out.logged = true; }
+    if ((entity === 'leads' || entity === 'parties') && ref && D.getRow(entity, ref)) { const row = { date: require('./dzday').today(), type: 'بريد إلكتروني', topic: 'متابعة عامة', summary: `إيميل: ${sj}`, by: u.username }; row[entity === 'leads' ? 'lead' : 'party'] = ref; D.insert('interactions', row, u.username); out.logged = true; }
   } catch (e) { console.error('email interaction log:', e && e.message); }
-  const days = Math.trunc(+follow_up_days); if (days > 0 && days <= 60 && me.employee) { try { const due = new Date(Date.now() + days * 86400000).toISOString().slice(0, 10); const code = D.insert('tasks', { title: `متابعة إيميل: ${sj}`.slice(0, 120), assignee: me.employee, due, priority: 'متوسطة', status: 'جديدة' }, u.username); out.task = code; } catch (e) { console.error('email follow-up task:', e && e.message); } }
+  const days = Math.trunc(+follow_up_days); if (days > 0 && days <= 60 && me.employee) { try { const due = require('./dzday').addDays(require('./dzday').today(), days); const code = D.insert('tasks', { title: `متابعة إيميل: ${sj}`.slice(0, 120), assignee: me.employee, due, priority: 'متوسطة', status: 'جديدة' }, u.username); out.task = code; } catch (e) { console.error('email follow-up task:', e && e.message); } }
   return out;
 }
 

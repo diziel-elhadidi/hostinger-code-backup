@@ -1,5 +1,5 @@
 'use strict';
-// TEST-FILTER-ALL: خريطة تشخيص للروابط المكسورة — لازم تشوف التيست عشان تبلّغ عن مرجع ناقص.
+// TEST-FILTER-ALL: خريطة تشخيص للروابط المكسورة — يجب أن ترى التيست لتبلّغ عن مرجع ناقص.
 // «القرارات والمعلومات» — طلب المالك عبر Main (72003845 / 72013217 / 72023729):
 //   سجل قرارات بأرقام DEC وحالات (مفتوح / شغال عليه / اتنفذ / ملغي)، توثيق مسحوب من الشغل الفعلي،
 //   خريطة معلومات من schema الداتابيز الحقيقية، وطبقة فحص بتعلّم الأحمر مع سبب قصير.
@@ -9,7 +9,7 @@ const EX = require('./extras');
 const M = require('./meta');
 
 const now = () => new Date().toISOString();
-const todayISO = () => new Date().toISOString().slice(0, 10);
+const todayISO = () => require('./dzday').today();
 const pad3 = (n) => String(n).padStart(3, '0');
 const clean = (t) => String(t || '').replace(/"/g, '');
 const cols = (t) => { try { return D.db.prepare('PRAGMA table_info("' + clean(t) + '")').all().map((c) => c.name); } catch (e) { return []; } };
@@ -64,7 +64,7 @@ const SEED = [
     'شاشة الطلب الجديدة على التيست + تسمية الأنواع اتظبطت بعد ملاحظته', 'تطبيق العميل', 'اتنفذ', 'v=3efb7ecdee'],
   ['2026-12-07', '71988657', 'بحث وكيل «وسطاء تأمين للسواقين» + قرار محمد', 'محمد',
     'استبعاد الوسطاء غير المسجلين في سجل الهيئة العامة للرقابة المالية',
-    'shefae.com طلعت منصة خدمات طبية مش وسيط تأمين مسجل، ومفيش اسمها في سجل وسطاء التأمين. أي وسيط في القايمة لازم يكون مسجل في الهيئة.',
+    'shefae.com تبيّن أنها منصة خدمات طبية لا وسيط تأمين مسجل، واسمها غير موجود في سجل وسطاء التأمين. وأي وسيط في القائمة يجب أن يكون مسجلًا في الهيئة.',
     'قايمة الوسطاء المرشحين للشراكة بتتفلتر على السجل الرسمي قبل أي كلام تجاري', 'التأمين', 'شغال عليه', ''],
   ['2026-12-07', '72012420', 'محمد عبر تيليجرام', 'محمد',
     'كل قرار وكل مهمة لازم معاها توثيق مسحوب من الشغل الفعلي (ملف / لينك / لقطة / رقم عملية)',
@@ -75,12 +75,12 @@ const SEED = [
     'الرد الحرفي: «يعني القرار ياخد رقم ونعرفه حالته». وإن كان القرار يحتاج تنفيذًا تحوّل إلى مهمة مرتبطة برقم القرار.',
     'أرقام DEC على كل القرارات (بما فيها الـ141 القديمة) + تحويل القرار لمهمة من نفس الشاشة', 'الحوكمة', 'اتنفذ', ''],
   ['2026-12-07', '72023729', 'محمد عبر تيليجرام', 'محمد',
-    'طبقة فحص: أي حاجة غلط أو غير مؤكدة أو حساب مش مربوط تتعلم أحمر بسبب واحد قصير + عدّاد فوق الشاشة',
+    'طبقة فحص: أي شيء خطأ أو غير مؤكد أو حساب غير مربوط يُعلَّم أحمر بسبب واحد قصير + عدّاد أعلى الشاشة',
     'الرد الحرفي: «لو فيه حاجه غلط او معلومة غير مؤكدا أو الحسابات مش مرتبطة تتعلم بالاحمر».',
-    'تاب «الفحص» + عدّاد «كام حاجة حمرا» + فلتر «الأحمر بس» في الشاشة', 'الحوكمة', 'اتنفذ', ''],
+    'تاب «الفحص» + عدّاد «كم أمرًا أحمر» + فلتر «الأحمر فقط» في الشاشة', 'الحوكمة', 'اتنفذ', ''],
 ];
 
-// توثيق حقيقي للقرارات اللي اتنفذت (بيتعلق مرة واحدة لكل قرار)
+// توثيق حقيقي للقرارات التي نُفِّذت (يُعلَّق مرة واحدة لكل قرار)
 const SEED_PROOFS = {
   'مستندات السائقين (مخدرات / فيش / تصريح دخول / تأشيرة) اختيارية وليست شرطًا للرحلة': [
     ['link', 'شاشة مستندات السواقين على التيست', 'https://test.diziel.app/staff/#/driverdocs', ''],
@@ -99,12 +99,12 @@ const SEED_PROOFS = {
   'كل قرار له رقم متسلسل (DEC-001…) وحالة: مفتوح / شغال عليه / اتنفذ / ملغي': [
     ['note', 'ترقيم DEC-001…DEC-150 على كل صفوف sys_decisions + تحويل القرار لمهمة (dec_tasks)', '', 'هذا السجل'],
   ],
-  'طبقة فحص: أي حاجة غلط أو غير مؤكدة أو حساب مش مربوط تتعلم أحمر بسبب واحد قصير + عدّاد فوق الشاشة': [
+  'طبقة فحص: أي شيء خطأ أو غير مؤكد أو حساب غير مربوط يُعلَّم أحمر بسبب واحد قصير + عدّاد أعلى الشاشة': [
     ['note', 'تاب «الفحص» + check_rules بخمس قواعد + العدّاد فوق الشاشة', '', 'هذا السجل'],
   ],
 };
 
-function ensure(opts = {}) {   // opts.proofs=true بس اللي بيبذر أدلة (برود: من غير أدلة)
+function ensure(opts = {}) {   // opts.proofs=true فقط هو الذي يبذر أدلة (برود: من غير أدلة)
   // ترقيم كل القرارات القديمة + استنتاج الحالة والمقرر من المصدر المسجل
   const rows = D.db.prepare('SELECT id, code, source, created_by, patch, superseded_by, lifecycle, decider FROM sys_decisions ORDER BY id ASC').all();
   let seq = nextSeq();
@@ -115,7 +115,7 @@ function ensure(opts = {}) {   // opts.proofs=true بس اللي بيبذر أد
     const life = r.lifecycle || (r.superseded_by ? 'ملغي' : (String(r.patch || '').trim() ? 'اتنفذ' : 'مفتوح'));
     if (!r.code || !r.decider || !r.lifecycle) upd.run(code, decider, life, r.id);
   }
-  // القرارات الحقيقية اللي اتاخدت (بذر مرة واحدة لكل عنوان)
+  // القرارات الحقيقية التي اتُّخذت (بذر مرة واحدة لكل عنوان)
   for (const s of SEED) {
     const [on, msg, source, decider, title, details, impact, area, life, patch] = s;
     if (D.db.prepare('SELECT 1 FROM sys_decisions WHERE title=?').get(title)) continue;
@@ -310,14 +310,14 @@ const SCREEN = {
   tax_payments: '#/tax', driver_moves: '#/drivers', sys_decisions: '#/decisions', dept_decisions: '#/devdocs',
 };
 
-// الأنواع الأساسية اللي محمد طلبها بالاسم (العميل، العربية، السواق، البوليصة، العرض، الفاتورة، المستند، الموظف، القرار)
+// الأنواع الأساسية التي طلبها محمد بالاسم (العميل، العربية، السائق، البوليصة، العرض، الفاتورة، المستند، الموظف، القرار)
 const CORE = [
   { type: 'العميل', table: 'parties', cols: ['code', 'name', 'type', 'phone', 'tax_no', 'credit_limit', 'approval'], note: 'نفس الجدول للعملاء والموردين والملاك — النوع في parties.type' },
   { type: 'العربية', table: 'trucks', cols: ['code', 'head_plate', 'type', 'status', 'supplier', 'head_exp', 'insurance_exp'], note: 'المقطورة في جدول trailers ومربوطة بالشاحنة' },
   { type: 'السواق', table: 'drivers', cols: ['code', 'name', 'phone', 'license_no', 'license_exp', 'supplier', 'status'], note: '' },
   { type: 'البوليصة', table: 'bols', cols: ['bol_no', 'op_code', 'status', 'verify_code', 'version'], note: 'البوليصة الإلكترونية للنقلة، وكود التحقق في bols.verify_code' },
   { type: 'العرض', table: 'offers', cols: ['code', 'date', 'client', 'price', 'status', 'trucks_needed'], note: 'عروض الموردين في supplier_quotes وعروض العملاء في sales_quotes' },
-  { type: 'الفاتورة', table: 'documents', cols: ['code', 'name', 'kind', 'shipment_ref', 'stored'], note: 'مفيش جدول فواتير مستقل: الفاتورة تتخزن كمستند بنوع invoice، والتحصيل في ledger، ورقم الفاتورة في installments.invoice_no' },
+  { type: 'الفاتورة', table: 'documents', cols: ['code', 'name', 'kind', 'shipment_ref', 'stored'], note: 'لا جدول فواتير مستقل: الفاتورة تُخزَّن كمستند بنوع invoice، والتحصيل في ledger، ورقم الفاتورة في installments.invoice_no' },
   { type: 'المستند', table: 'documents', cols: ['code', 'name', 'mime', 'size', 'section', 'shipment_ref', 'visible_roles'], note: 'مستودع المستندات؛ ومرفقات القرارات في dec_proofs' },
   { type: 'الموظف', table: 'employees', cols: ['code', 'name', 'role', 'phone', 'status'], note: 'حساب الدخول في users.employee (كود الموظف)' },
   { type: 'القرار', table: 'sys_decisions', cols: ['code', 'decided_on', 'title', 'decider', 'lifecycle', 'impact', 'source'], note: 'قرارات الأقسام في dept_decisions، وتوثيق القرار في dec_proofs' },
@@ -382,7 +382,7 @@ const DEPT_ROWS = [
   ['it', 'IT', null],
 ];
 // ربط تقديري: مجال القرار -> القسم. القرارات القديمة مالهاش عمود قسم، فبنربطها بالمجلد المكتوب في sys_decisions.area.
-// ده ربط بالمجال مش تصنيف رسمي — بيظهر في شاشة الأقسام كنبرة إضافية.
+// هذا ربط بالمجال لا تصنيف رسمي — يظهر في شاشة الأقسام كنبرة إضافية.
 const AREA_DEPT = {
   executive: ["الخطة", "الخطط", "المرحلة ٢", "الاختبار", "أداء", "الحوكمة", "سياسات", "الحوكمة / التواصل"],
   admin: ["الواجهة", "الواجهة والوكلاء", "التصميم", "تجربة الاستخدام", "الترجمة", "إدارة الإصدارات", "النشر"],

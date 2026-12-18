@@ -40,12 +40,12 @@
   function tzMin() { return -new Date().getTimezoneOffset(); }
   function pull(tries) {
     api('prayer/prefs').then(function (r) {
-      if (!r || !r.prefs) {                       // لسه مش مسجّل دخول (شاشة الدخول) — بنعيد المحاولة بعد الدخول
+      if (!r || !r.prefs) {                       //       if (!r || !r.prefs) {                       // لم يسجّل الدخول بعد (شاشة الدخول) — نعيد المحاولة بعد الدخول
         if ((tries || 0) < 5) setTimeout(function () { pull((tries || 0) + 1); }, 8000);
         return;
       }
       srvOk = true;
-      if (!r.saved) return;                       // مفيش تفضيلات محفوظة على السيرفر — سيب اختيار المستخدم على الجهاز
+      if (!r.saved) return;                       //       if (!r.saved) return;                       // لا تفضيلات محفوظة على السيرفر — اترك اختيار المستخدم على الجهاز
       var p = r.prefs;
       cfg.on = !!p.on; cfg.snd = !!p.snd; cfg.before = +p.before || 0;
       if (p.lat != null && p.lng != null) cfg.loc = { lat: +p.lat, lng: +p.lng, label: p.city || 'موقعي', src: 'server', ts: Date.now() };
@@ -74,16 +74,16 @@
     return pushSub().then(function (s) { if (s) return api('notify/subscribe', { method: 'POST', body: s.toJSON() }); });
   }
   function pushEnable() {
-    if (!pushSupported()) { toast('المتصفح ده مش بيدعم إشعارات النظام'); return; }
+    if (!pushSupported()) { toast('هذا المتصفح لا يدعم إشعارات النظام'); return; }
     Notification.requestPermission().then(function (per) {
       if (per !== 'granted') { toast('الإشعارات مرفوضة — اسمح بها من إعدادات المتصفح'); return null; }
       return api('notify').then(function (r) {
-        var key = r && r.push_key; if (!key) throw new Error('مفتاح الإشعارات مش متاح');
+        var key = r && r.push_key; if (!key) throw new Error('مفتاح الإشعارات غير متاح');
         return navigator.serviceWorker.ready.then(function (reg) {
           return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64(key) }); });
         });
       }).then(function (s) {
-        return api('notify/subscribe', { method: 'POST', body: s.toJSON() }).then(function () { toast('إشعارات النظام اتفعّلت على الجهاز ده'); fillPanel(); });
+        return api('notify/subscribe', { method: 'POST', body: s.toJSON() }).then(function () { toast('تم تفعيل إشعارات النظام على هذا الجهاز'); fillPanel(); });
       });
     }).catch(function (e) { toast('تعذر تفعيل الإشعارات: ' + ((e && e.message) || e)); });
   }
@@ -107,7 +107,7 @@
   // زاوية الساعة لارتفاع الشمس المعطى (بالدرجات تحت الأفق أو زاوية الفجر/العشاء)
   function hourAngle(angle, lat, dec) {
     var x = (-sin(angle) - sin(dec) * sin(lat)) / (cos(dec) * cos(lat));
-    if (x > 1 || x < -1) return null;      // خطوط العرض العالية: مفيش زاوية
+    if (x > 1 || x < -1) return null;      //     خطوط العرض العالية: لا زاوية
     return acos(x) / 15;
   }
   function asrAngle(factor, lat, dec) {
@@ -337,7 +337,7 @@
     dial.appendChild(nd); dial.appendChild(el('div', 'c'));
     var info = el('div', '');
     info.appendChild(el('div', 'deg', Math.round(q) + '° من الشمال'));
-    info.appendChild(el('div', 'hint', 'خلي أعلى الموبايل ناحية الشمال، وبعدين لف لحد ما السهم يبقى قصادك.'));
+    info.appendChild(el('div', 'hint', 'اجعل أعلى الموبايل نحو الشمال، ثم استدر حتى يصبح السهم أمامك.'));
     qb.appendChild(dial); qb.appendChild(info); sec.appendChild(qb);
     b.appendChild(sec);
     dial._nd = nd; dial._q = q; orientApply(dial);
@@ -387,9 +387,9 @@
 
     var sw4 = el('div', 'dzp-sw');
     var l4 = el('div', ''); l4.appendChild(el('div', 'l', 'إشعار النظام والتطبيق مقفول'));
-    l4.appendChild(el('div', 's', cfg.on ? 'إشعار من النظام يوصل على الجهاز ده قبل الأذان وفي وقته، حتى والصفحة مقفولة.' : 'الخاصية مقفولة — مفيش أي إشعار بيتبعت.'));
+    l4.appendChild(el('div', 's', cfg.on ? 'إشعار من النظام يصل على هذا الجهاز قبل الأذان وفي وقته، حتى والصفحة مغلقة.' : 'الخاصية مقفولة — لا يُرسل أي إشعار.'));
     var b4;
-    if (!pushSupported()) { b4 = el('span', 'dzp-btn', 'المتصفح مش بيدعم'); b4.style.opacity = '0.55'; }
+    if (!pushSupported()) { b4 = el('span', 'dzp-btn', 'المتصفح لا يدعم'); b4.style.opacity = '0.55'; }
     else if (Notification.permission === 'granted') { b4 = el('button', 'dzp-btn on', 'مفعّلة'); b4.type = 'button'; b4.addEventListener('click', function () { pushEnable(); }); }
     else if (Notification.permission === 'denied') { b4 = el('span', 'dzp-btn', 'مرفوضة من المتصفح'); b4.style.opacity = '0.55'; }
     else { b4 = el('button', 'dzp-btn', 'فعّلها'); b4.type = 'button'; b4.addEventListener('click', function () { pushEnable(); }); }

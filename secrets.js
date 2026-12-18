@@ -11,7 +11,7 @@ const D = require('./db');
 
 const PREFIX = 'enc:v1:';
 const SECRET_KEY_RE = /(key|secret|token|pass|smtp|private|vapid|webhook)/i;
-// تصنيف الأسرار المعروفة (اللي مش موجود هنا بيتسجل «سري» افتراضيًا لحد ما يتصنف)
+// تصنيف الأسرار المعروفة (غير الموجود هنا يُسجَّل «سري» افتراضيًا حتى يُصنَّف)
 const CLASS = {
   aihq_hb_token: 'سري',
   ETA_CLIENT_SECRET: 'سري',
@@ -50,7 +50,7 @@ function encryptText(value) {
 function decryptText(stored) {
   const s = String(stored == null ? '' : stored);
   if (!s.startsWith(PREFIX)) return s;                       // نص قديم غير مشفّر
-  const k = key(); if (!k) throw new Error('المفتاح مش موجود، ما ينفعش فك التشفير');
+  const k = key(); if (!k) throw new Error('المفتاح غير موجود، لا يمكن فك التشفير');
   const parts = s.slice(PREFIX.length).split(':');
   const d = crypto.createDecipheriv('aes-256-gcm', k, Buffer.from(parts[0], 'base64'));
   d.setAuthTag(Buffer.from(parts[1], 'base64'));
@@ -107,7 +107,7 @@ function set(name, value, opts) {
   register(name, o);
   return { ok: true, enc: keyReady() };
 }
-// تشفير الأسرار اللي لسه نص عادي + تسجيل كل أسرار الإعدادات
+// تشفير الأسرار التي لا تزال نصًا عاديًا + تسجيل كل أسرار الإعدادات
 function migrate(actor) {
   if (!keyReady()) return { ok: false, error: 'مفتاح التشفير غير مضبوط: اضبط DIZIEL_SECRET_KEY الأول', migrated: 0 };
   const rows = D.db.prepare('SELECT k,v FROM settings').all();
@@ -132,7 +132,7 @@ const known = (name) => !!D.db.prepare('SELECT 1 FROM secrets_registry WHERE nam
 const logRows = (n) => D.db.prepare('SELECT id,name,by,at,action,note FROM secret_access_log ORDER BY id DESC LIMIT ?').all(Math.min(+n || 100, 500));
 
 // تحميل أسرار الخزنة على process.env وقت الإقلاع: الخزنة هي المصدر، والبيئة شبكة أمان.
-// لو فك التشفير فشل (مفتاح ناقص/غلط) مش بنلمس قيمة البيئة، وget() نفسها بتسجل read_fail.
+// إن فشل فك التشفير (مفتاح ناقص/خطأ) لا نلمس قيمة البيئة، وget() نفسها تسجل read_fail.
 function hydrate() {
   const out = { ok: false, loaded: 0, skipped: 0 };
   if (!keyReady()) { out.reason = "no_key"; return out; }

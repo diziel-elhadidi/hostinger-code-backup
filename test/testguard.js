@@ -3,10 +3,10 @@
 // TEST-GUARD — حارس ساكن لفلتر is_test (قرار محمد ١١ ديسمبر ٢٠٢٦)
 //   node test/testguard.js            → يفشل لو فيه استعلام جديد على جدول فيه is_test
 //                                       من غير D.noTest(...) أو تعليق // TEST-FILTER:
-//   node test/testguard.js --update   → بيكتب/بيحدّث test/test-allowlist.txt بالحالة الحالية
+//   node test/testguard.js --update   → يكتب/يحدّث test/test-allowlist.txt بالحالة الحالية
 //   node test/testguard.js --list     → بيطبع المتبقي (PENDING) مجموعة بالجدول
 //
-//   ليه الحارس ده: القاعدة نفسها في scope.js، لكن استعلامات SQL المباشرة مش بتمر عليها.
+//   سبب هذا الحارس: القاعدة نفسها في scope.js، لكن استعلامات SQL المباشرة لا تمر عليها.
 //   أي استعلام جديد على جداول التيست لازم ياخد قرار صريح، وإلا الاختبار بيفشل.
 // ============================================================================
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -61,7 +61,7 @@ console.log('استعلامات على جداول فيها is_test: ' + hits.len
 if (fresh.length) {
   console.log('\nفشل: استعلامات جديدة على جداول فيها is_test من غير قرار (D.noTest أو // TEST-FILTER:):');
   for (const h of fresh) console.log('  ✗ ' + h.rel + ':' + h.line + ' [' + h.table + '] ' + h.text);
-  console.log('\nلو الاستعلام مش المفروض يتفلتر (كتابة/ترحيل/سكريبت) اكتب // TEST-FILTER: السبب فوقه.');
+  console.log('\nلو كان الاستعلام لا يُفترض أن يُفلتر (كتابة/ترحيل/سكريبت) فاكتب // TEST-FILTER: السبب فوقه.');
   process.exit(1);
 }
-console.log('تمام: مفيش استعلام جديد من غير قرار.');
+console.log('تمام: لا استعلام جديد بدون قرار.');

@@ -1,11 +1,11 @@
 'use strict';
 // يشغّل كل اختبارات test/*.test.js ورا بعض ويطبع عدد النجاح لكل ملف. خروج 0 بس لو الكل نجح.
 //   node test/run-all.js
-// documents.test.js بيشتغل كتدريب: لازم يتشغل من نسخة الكود جوه domains/test.diziel.app/ (وإلا بيرجع كود 2 ويتعدّ «اتخطّى» مش نجاح).
+// documents.test.js يعمل كتدريب: يجب تشغيله من نسخة الكود داخل domains/test.diziel.app/ (وإلا يرجع كود 2 ويُعدّ «متخطّى» لا نجاحًا).
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs'); const path = require('node:path');
 const dir = __dirname;
-const files = fs.readdirSync(dir).filter((f) => /\.test\.js$/.test(f)).sort();
+const files = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort();
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
 if (!path.resolve(dir, '..').startsWith(DRILL_ROOT + '/')) { console.log('SKIP الكل: شغّل من نسخة الكود جوه ' + DRILL_ROOT + ' (envguard بيمنع أي مكان تاني)'); process.exit(2); }
 let bad = 0; const rows = [];

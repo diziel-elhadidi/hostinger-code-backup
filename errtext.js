@@ -1,7 +1,7 @@
 'use strict';
 // error_en (2026-12-15 — قرار محمد): كل رسالة خطأ بترجع للمستخدم لازم معاها نسخة إنجليزية.
-// المفتاح = نص الخطأ العربي زي ما بيتولد بالحرف. القيمة = نفس المعنى بالإنجليزي.
-// لو مفيش ترجمة، مفيش error_en — والعميل بيرجع للعربي (مفيش نص مكسور).
+// المفتاح = نص الخطأ العربي كما يُولَّد بالحرف. القيمة = نفس المعنى بالإنجليزي.
+// إن لم توجد ترجمة، فلا error_en — والعميل يرجع للعربي (لا نص مكسور).
 const fs = require('fs'); const path = require('path');
 const MAP = {
 "الطرف المرتبط بالحساب غير موجود":"The party linked to this account was not found",
@@ -29,18 +29,18 @@ const MAP = {
 "الطرف غير موجود":"Party not found",
 "الطرف غير نشط":"The party is inactive",
 "الطرف ما زال في انتظار موافقة الإدارة":"The party is still awaiting admin approval",
-"محاولات كتير. استنى دقيقة وجرب تاني.":"Too many attempts. Wait a minute and try again.",
-"محاولات كتير. استنى دقيقة وجرّب تاني.":"Too many attempts. Wait a minute and try again.",
-"حسابك مالوش صلاحية طلب نقل. كلّم الشخص المفوَّض في مؤسستك.":"Your account cannot request transport. Contact the authorized person at your company.",
-"حسابك مالوش صلاحية إدارة الأسطول. كلّم الشخص المفوَّض في مؤسستك.":"Your account cannot manage the fleet. Contact the authorized person at your company.",
-"حسابك مالوش صلاحية إدارة الأسطول.":"Your account cannot manage the fleet.",
-"حسابك مالوش صلاحية الأسطول.":"Your account cannot access the fleet.",
-"حسابك مالوش صلاحية على الطلبات. كلّم الشخص المفوَّض في مؤسستك.":"Your account cannot access requests. Contact the authorized person at your company.",
-"حسابك مالوش صلاحية على الحسابات. كلّم الشخص المفوَّض في مؤسستك.":"Your account cannot access accounts. Contact the authorized person at your company.",
-"حسابك مالوش صلاحية الموافقة على السيارات. كلّم الشخص المفوَّض في مؤسستك.":"Your account cannot approve trucks. Contact the authorized person at your company.",
-"حسابك مالوش صلاحية الموافقة على التسوية. كلّم الشخص المفوَّض في مؤسستك.":"Your account cannot approve settlements. Contact the authorized person at your company.",
-"حسابك مالوش صلاحية إضافة شاحنات أو سائقين. كلّم الشخص المفوَّض في مؤسستك.":"Your account cannot add trucks or drivers. Contact the authorized person at your company.",
-"حسابك مالوش صلاحية دعوة سائقين. كلّم الشخص المفوَّض في مؤسستك.":"Your account cannot invite drivers. Contact the authorized person at your company.",
+"محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.":"Too many attempts. Wait a minute and try again.",
+"محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.":"Too many attempts. Wait a minute and try again.",
+"حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot request transport. Contact the authorized person at your company.",
+"حسابك لا يملك صلاحية إدارة الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot manage the fleet. Contact the authorized person at your company.",
+"حسابك لا يملك صلاحية إدارة الأسطول.":"Your account cannot manage the fleet.",
+"حسابك لا يملك صلاحية الأسطول.":"Your account cannot access the fleet.",
+"حسابك لا يملك صلاحية على الطلبات. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot access requests. Contact the authorized person at your company.",
+"حسابك لا يملك صلاحية على الحسابات. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot access accounts. Contact the authorized person at your company.",
+"حسابك لا يملك صلاحية الموافقة على السيارات. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot approve trucks. Contact the authorized person at your company.",
+"حسابك لا يملك صلاحية الموافقة على التسوية. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot approve settlements. Contact the authorized person at your company.",
+"حسابك لا يملك صلاحية إضافة شاحنات أو سائقين. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot add trucks or drivers. Contact the authorized person at your company.",
+"حسابك لا يملك صلاحية دعوة سائقين. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account cannot invite drivers. Contact the authorized person at your company.",
 "اكتب الاسم كامل":"Enter the full name",
 "اكتب مبلغ أكبر من صفر.":"Enter an amount greater than zero.",
 "نسبة المقدم يجب أن تكون من ١ إلى ٩٩.":"The advance percentage must be between 1 and 99.",
@@ -74,7 +74,7 @@ const MAP = {
 "نوع إشعار غير معروف":"Unknown notification type",
 "للتأكيد اكتب كلمة «حذف» في الخانة.":"To confirm, type the word «delete» in the field.",
 "النقلة غير موجودة على حسابك: ":"That trip is not on your account: ",
-"أوراق التفريغ: القيم المقبولة «أوراق ورقية» أو «واتساب + توقيع إلكتروني» — و«نعم» بتتحول لأوراق ورقية، و«لا» لواتساب + توقيع إلكتروني.":"Unloading papers: accepted values are «paper documents» or «WhatsApp + e-signature» — «yes» becomes paper documents and «no» becomes WhatsApp + e-signature.",
+"أوراق التفريغ: القيم المقبولة «أوراق ورقية» أو «واتساب + توقيع إلكتروني» — و«نعم» تتحول إلى أوراق ورقية، و«لا» إلى واتساب + توقيع إلكتروني.":"Unloading papers: accepted values are «paper documents» or «WhatsApp + e-signature» — «yes» becomes paper documents and «no» becomes WhatsApp + e-signature.",
 "وحدة الحساب (calc): القيم المقبولة ":"Calculation unit (calc): accepted values ",
 "حقول غير معروفة في الطلب: ":"Unknown fields in the request: ",
 "الدفع أونلاين غير مفعَّل على النظام بعد.":"Online payment is not enabled on the system yet.",
@@ -86,7 +86,7 @@ const MAP = {
 "اكتب سبب الاعتراض (١٠ أحرف على الأقل)":"Enter the objection reason (at least 10 characters)",
 "اكتب اسم المشروع":"Enter the project name",
 "اكتب اسم الموظف":"Enter the employee name",
-"إيميل الموظف إجباري — كود الدخول بيتبعت عليه.":"The employee email is required — the login code is sent to it.",
+"بريد الموظف إجباري — يُرسل إليه كود الدخول.":"The employee email is required — the login code is sent to it.",
 "هذا البريد مستخدم على حساب آخر.":"This email is used on another account.",
 "الحساب ما زال في انتظار موافقة الشركة":"The account is still awaiting company approval",
 "رفضت الشركة هذا الحساب. تواصل مع الشركة.":"The company rejected this account. Contact the company.",
@@ -153,7 +153,7 @@ const MAP = {
 "أقصى ٦ مرفقات للطلب":"Maximum 6 attachments per request",
 "يوجد مرفق فارغ. احذفه وأرسل مرة أخرى.":"One attachment is empty. Remove it and send again.",
 "المرفق «":"The attachment «",
-"مجموع المرفقات أكبر من ٦ ميجا — صغّر الصور وابعت تاني.":"Attachments total more than 6 MB — shrink the images and send again.",
+"مجموع المرفقات أكبر من ٦ ميجا — صغّر الصور وأرسل مرة أخرى.":"Attachments total more than 6 MB — shrink the images and send again.",
 "خرج هذا الطلب من مرحلة التعديل (":"This request is past the editable stage (",
 "اعتُمد الطلب بالفعل — ويتم التعديل من التشغيل.":"The request is already approved — changes go through operations.",
 "فُتحت رحلة على هذا الطلب — ويتم التعديل من التشغيل.":"A trip was opened on this request — changes go through operations.",
@@ -167,7 +167,7 @@ const MAP = {
 "وافقت على هذه الشاحنة بالفعل":"You already approved this truck",
 "اكتب سبب الرفض لنرشّح شاحنة مناسبة":"Enter the reason so we can assign a suitable truck",
 "التسوية معتمدة بالفعل — لا يوجد ما يُوافق عليه":"The settlement is already approved — nothing left to approve",
-"الموافقة على التسوية بتتفتح بعد تسليم الشحنة":"Settlement approval opens after the shipment is delivered",
+"الموافقة على التسوية تُفتح بعد تسليم الشحنة":"Settlement approval opens after the shipment is delivered",
 "اكتب سبب عدم الموافقة":"Enter the reason for not approving",
 "هذا الطلب مقفول بالفعل":"This request is already closed",
 "اكتب تفاصيل المشكلة":"Enter the problem details",
@@ -199,14 +199,14 @@ const MAP = {
 "لا يوجد طلب فك من السائق":"There is no unlink request from the driver",
 "تم البتّ في الطلب بالفعل":"The request was already decided",
 "السائق مرتبط بشاحنة أخرى الآن. ويجب فك الارتباط أولًا.":"The driver is linked to another truck now. That link must be removed first.",
-"الشاحنة مربوطة بسائق تاني بالفعل.":"The truck is already linked to another driver.",
+"الشاحنة مربوطة بسائق آخر بالفعل.":"The truck is already linked to another driver.",
 "اكتب سبب الرفض — السائق بيشوفه في تاريخه":"Enter the rejection reason — the driver sees it in their history",
 "السائق يسجّل نفسه بنفسه؛ أرسل دعوة ربط بكود السائق أو موبايله.":"Drivers register themselves; send a link invitation with the driver code or mobile number.",
 "العقد ليس في مرحلة مراجعة البنود":"The contract is not at the clause review stage",
 "حدد موقفك من كل بند: ":"State your position on every clause: ",
 "اختيار غير صحيح لبند: ":"Invalid choice for clause: ",
 "سبب طلب التعديل إلزامي (١٠ أحرف على الأقل): ":"The change reason is required (at least 10 characters): ",
-"إيميل العميل إجباري عند إنشاء الحساب — كود الدخول بيتبعت عليه.":"The client email is required when creating the account — the login code is sent to it.",
+"بريد العميل إجباري عند إنشاء الحساب — يُرسل إليه كود الدخول.":"The client email is required when creating the account — the login code is sent to it.",
 "هذا البريد مستخدم على حساب آخر. اكتب بريدًا آخر.":"This email is used on another account. Enter a different email.",
 "الحساب لا ينتظر موافقة":"The account is not awaiting approval",
 "الحساب مستني الموافقة. استخدم زر (اعتماد الحساب).":"The account is awaiting approval. Use the (Approve account) button.",
@@ -258,15 +258,15 @@ const MAP = {
 "محاولات كتير على أكواد الاسترجاع. الحساب مقفول مؤقتًا ١٥ دقيقة.":"Too many recovery-code attempts. The account is locked for 15 minutes.",
 "كود التحقق غير صحيح":"Invalid verification code",
 "حسابك يحتاج بريد جوجل (Gmail) للدخول. اكتبه هنا وسنرسل عليه كود تأكيد.":"Your account needs a Gmail address to sign in. Enter it here and we will send a confirmation code.",
-"اكتب الإيميل صح، مثال: name@gmail.com":"Enter a valid email, e.g. name@gmail.com",
+"اكتب البريد الإلكتروني صحيحًا، مثال: name@gmail.com":"Enter a valid email, e.g. name@gmail.com",
 "هذا البريد مسجَّل على حساب آخر. اكتب بريدك أنت.":"This email is registered on another account. Enter your own email.",
-"الكود غلط أو منتهي. ابعت كود جديد وجرّب تاني.":"The code is wrong or expired. Send a new code and try again.",
-"الكود غلط أو منتهي. ارجع وابدأ الدخول من جديد.":"The code is wrong or expired. Go back and sign in again.",
+"الكود غير صحيح أو منتهي. أرسل كودًا جديدًا وحاول مرة أخرى.":"The code is wrong or expired. Send a new code and try again.",
+"الكود غير صحيح أو منتهي. ارجع وابدأ الدخول من جديد.":"The code is wrong or expired. Go back and sign in again.",
 "لازم تغيّر كلمة المرور المؤقتة أولاً":"You must change the temporary password first",
 "لازم توافق على النصوص القانونية الأول (":"You must accept the legal texts first (",
 "لازم تفعّل التحقق بخطوتين أولاً":"You must enable two-step verification first",
 "شاشات الستاف محتاجة تسجيل دخول":"Staff screens need a sign-in",
-"النسخة التجريبية محتاجة رابط دخول. افتح لينك الدخول (?k=…) مرة واحدة على المتصفح ده، وبعدها كل حاجة هتفتح.":"The demo copy needs a login link. Open the login link (?k=…) once in this browser and everything will open.",
+"النسخة التجريبية تحتاج رابط دخول. افتح رابط الدخول (?k=…) مرة واحدة على هذا المتصفح، وبعدها سيفتح كل شيء.":"The demo copy needs a login link. Open the login link (?k=…) once in this browser and everything will open.",
 "الملف كبير":"The file is too large",
 "ملف غير مدعوم":"Unsupported file",
 "الملف فاضي":"The file is empty",
@@ -274,7 +274,6 @@ const MAP = {
 "غير مصرح":"Not authorized",
 "الحمولة المطلوبة ":"The requested load ",
 " طن للعربية الواحدة، والحد الأقصى لنوع «":" tons per truck, while the maximum for type «",
-"» ":"» is ",
 " طن — أقصى زيادة مسموحة ":" tons — the maximum allowed increase is ",
 " طن). قلّل الحمولة أو زوّد عدد العربيات.":" tons). Reduce the load or add more trucks.",
 "الحمولة أعلى من الحد القانوني لنوع «":"The load is above the legal limit for type «",
@@ -293,7 +292,7 @@ const MAP = {
 "مكان التفريغ مطلوب":"Delivery place is required",
 "عدد النقلات المتوقع شهريًا لازم يكون رقم من ١ لـ٥٠٠":"Expected trips per month must be a number from 1 to 500",
 "مدة الإخطار المفضّلة بالأيام لازم تكون من ٠ لـ٣٦٥":"Preferred notice period in days must be from 0 to 365",
-"سبب الرفض مطلوب — العميل لازم يعرف ليه":"A rejection reason is required — the client needs to know why",
+"سبب الرفض مطلوب — على العميل أن يعرف السبب":"A rejection reason is required — the client needs to know why",
 "الطلب اتحوّل عقد بالفعل: ":"The request was already converted to contract: ",
 "الطلب مرفوض — ولا يمكن تحويله إلى عقد":"The request is rejected — it cannot be converted",
 "حُوّل الطلب إلى عقد — ولا يمكن رفضه":"The request was converted to a contract — it cannot be rejected",
@@ -388,7 +387,7 @@ const MAP = {
 "حسابك موقوف لحد ما تأكد رقم موبايلك. اطلب الكود من الشركة على واتساب.":"Your account is suspended until you verify your mobile number. Request the code from the company on WhatsApp.",
 "الدور ده مش على حسابك. اختار دور من القايمة اللي راجعة في roles.":"This role is not on your account. Pick a role from the list returned in roles.",
 "مسار غير معروف.":"Unknown route.",
-"مينفعش تفتح نقلة على عرض حالته «جديد» — العرض لازم يكون «تم الاتفاق» الأول.":"You cannot open a trip on an offer whose status is \"New\" — the offer must be \"Agreed\" first.",
+"لا يمكن فتح نقلة على عرض حالته «جديد» — العرض لازم يكون «تم الاتفاق» الأول.":"You cannot open a trip on an offer whose status is \"New\" — the offer must be \"Agreed\" first.",
 "مفتاح غير صالح":"Invalid key",
 "جهاز جديد طلب يدخل حسابك — محتاج موافقة من «أجهزتي».":"A new device asked to sign in to your account — it needs approval from \"My devices\".",
 "اكتب اسم الشركة أو اسمك":"Enter the company name or your name",
@@ -448,15 +447,15 @@ const MAP = {
 "الطلب مش موجود":"The request was not found",
 "الكود غلط أو منتهي. اطلب كود جديد":"The code is wrong or expired. Request a new code",
 "عدد الأقساط المطلوب كبير — الحد 24.":"The requested number of instalments is too high — the limit is 24.",
-"أيام الآجل مش محددة على حسابك — كلّم الشركة تحدّدها الأول.":"Credit days are not set on your account — contact the company to set them first.",
-"العميل مطلبش أقساط على الطلب ده":"The client has not requested instalments on this request",
+"أيام الآجل غير محددة على حسابك — كلّم الشركة لتحددها أولًا.":"Credit days are not set on your account — contact the company to set them first.",
+"العميل لم يطلب أقساطًا على هذا الطلب":"The client has not requested instalments on this request",
 "القرار لازم يكون approve أو reject":"The decision must be approve or reject",
-"الطلب اتسعّر خلاص — التعديل بيتم من التشغيل.":"This request is priced — changes go through operations",
+"الطلب سُعِّر بالفعل — التعديل يتم من التشغيل.":"This request is priced — changes go through operations",
 "طلب الأقساط اتحسم قبل كده:":"The instalment request has already been decided:",
 };
 const IDX = {};
 for (const k of Object.keys(MAP)) { const kt = k.trim(); let v = MAP[k]; if (/[\s:]$/.test(k) && !/\s$/.test(v)) v = v + ' '; IDX[kt] = v; }   // 2026-12-15: توحيد المسافات — الرسائل بتتبني بـtemplate literals فالمسافة الأخيرة بتضيع
-// 2026-12-15: رسائل الحمولة مركّبة بأرقام — قوالب مش مفاتيح ثابتة
+// 2026-12-15: رسائل الحمولة مركّبة بأرقام — قوالب لا مفاتيح ثابتة
 const TPL = [
   [/^الحمولة ([0-9.]+) طن للعربية، والمسموح لنوع «(.+?)» ([0-9.]+) طن \(وزن إجمالي على المحاور ([0-9.]+) − وزن فارغ ([0-9.]+)\) — أقصى تجاوز مدفوع ([0-9.]+)% = ([0-9.]+) طن، وفوق كده ممنوع من الكباري\. قلّل الحمولة أو زوّد عدد العربيات\.$/,
     (m) => 'The load is ' + m[1] + ' tons per truck, while the allowed for type «' + m[2] + '» is ' + m[3] + ' tons (gross on axles ' + m[4] + ' − empty weight ' + m[5] + ') — the maximum paid overage is ' + m[6] + '% = ' + m[7] + ' tons; above that bridges are prohibited. Reduce the load or add more trucks.'],
@@ -501,7 +500,7 @@ const TPL = [
   [new RegExp("^مواصفات الشاحنة \\(قياسي\\): القيمة \\((.+)\\) ليست من القائمة$"),
     (m) => "Truck specification (standard): this value is not in the allowed list"],
 ];
-// 2026-12-15: رسائل العطلة (dwell) ونقاط الرحلة والحاويات — إنجليزي توجيهي (الخطوة الجاية، مش ترجمة حرفية)
+// 2026-12-15: رسائل العطلة (dwell) ونقاط الرحلة والحاويات — إنجليزي توجيهي (الخطوة القادمة، لا ترجمة حرفية)
 const DWELL_LABEL_EN = { 'وصلت للتحميل': 'Arrived for loading', 'بدأت التحميل': 'Started loading', 'خلصت التحميل': 'Finished loading', 'وصلت للتفريغ': 'Arrived for unloading', 'بدأت التفريغ': 'Started unloading', 'خلصت التفريغ': 'Finished unloading' };
 Object.assign(IDX, {
   'الوقت غير مقروء — أرسله بصيغة ISO 8601 مثل 2026-12-15T09:30:00Z.': 'The time could not be read — send it as ISO 8601, e.g. 2026-12-15T09:30:00Z.',
@@ -509,8 +508,8 @@ Object.assign(IDX, {
   'هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.': 'This trip is not on your account. Open "My trips" and pick a trip from the list.',
   'النقلة خلصت، فمفيش علامات عطلة جديدة. لو محتاج تسجّل وقت فات، كلّم التشغيل يفتح النقلة.': 'The trip is closed, so no new detention marks can be added. If you need to record a past time, ask operations to reopen the trip.',
   'النقلة غير موجودة. راجع كود النقلة من «رحلاتي» وابعت تاني.': 'Trip not found. Check the trip code in "My trips" and send it again.',
-  'stops لازم تكون مصفوفة نقاط. ابعتها كـJSON array زي [{"type":"load","place":"المخزن"}].': 'stops must be an array of stops. Send it as a JSON array, e.g. [{"type":"load","place":"warehouse"}].',
-  'stops لازم تكون مصفوفة نقاط مرتّبة. ابعتها كـJSON array من الأوبجكتس.': 'stops must be an ordered array of stops. Send it as a JSON array of objects.',
+  'stops يجب أن تكون مصفوفة نقاط. أرسلها كـJSON array مثل [{"type":"load","place":"المخزن"}].': 'stops must be an array of stops. Send it as a JSON array, e.g. [{"type":"load","place":"warehouse"}].',
+  'stops يجب أن تكون مصفوفة نقاط مرتّبة. أرسلها كـJSON array من الكائنات.': 'stops must be an ordered array of stops. Send it as a JSON array of objects.',
   'رقم الحاوية (container_no) يجب أن يكون من ٤ إلى ٢٠ حرفًا أو رقمًا إنجليزيًا مثل MSKU1234567. اكتبه وأرسل مرة أخرى.': 'container_no must be 4 to 20 English letters/digits, e.g. MSKU1234567. Correct it and resend.',
   'وزن الحاوية (container_weight) بالكيلوجرام يجب أن يكون بين ١ و٤٥٠٠٠ — اكتب الوزن بالكيلو مثل 28000.': 'container_weight is in kilograms and must be between 1 and 45000 — enter the weight in kg, e.g. 28000.',
   'نوع النقل «حاويات» ويحتاج رقم الحاوية. اكتب container_no، أو غيّر نوع النقل إن لم يكن حاويات.': 'Trip type is "containers" and a container number is required. Send container_no, or change the trip type if it is not containers.'
@@ -545,8 +544,8 @@ function en(msg) {
   const s = String(msg == null ? '' : msg).trim();
   if (!s) return null;
   if (IDX[s]) return IDX[s];
-  for (const k of KEYS) { if (s.length > k.length && s.startsWith(k)) { const v = IDX[k], rest = s.slice(k.length); const out = /\s$/.test(v) ? v + rest.replace(/^\s+/, '') : v + rest; if (!/[\u0600-\u06FF]/.test(out)) return out; } }   // 2026-12-15: لو الباقي عربي، دي مش ترجمة
-  for (const [re, fn] of TPL) { const m = re.exec(s); if (m) { const v = fn(m); if (!/[\u0600-\u06FF]/.test(String(v || ''))) return v; } }   // 2026-12-15: ترجمة فيها عربي = مش ترجمة
+  for (const k of KEYS) { if (s.length > k.length && s.startsWith(k)) { const v = IDX[k], rest = s.slice(k.length); const out = /\s$/.test(v) ? v + rest.replace(/^\s+/, '') : v + rest; if (!/[\u0600-\u06FF]/.test(out)) return out; } }   // 2026-12-15: لو الباقي عربي، هذه ليست ترجمة
+  for (const [re, fn] of TPL) { const m = re.exec(s); if (m) { const v = fn(m); if (!/[\u0600-\u06FF]/.test(String(v || ''))) return v; } }   // 2026-12-15: ترجمة فيها عربي = ليست ترجمة
   missLog(s);
   return null;
 }

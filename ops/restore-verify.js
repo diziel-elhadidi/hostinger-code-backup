@@ -17,9 +17,9 @@ const FROM = opt('from'), DEST = path.resolve(opt('dest', DEF_DEST)), FORCE = fl
 
 function die(msg) { console.error('رفض: ' + msg); process.exit(2); }
 if (!FROM) die('محتاج --from <ملف النسخة>');
-if (!fs.existsSync(FROM)) die('الملف مش موجود: ' + FROM);
+if (!fs.existsSync(FROM)) die('الملف غير موجود: ' + FROM);
 const absDest = path.resolve(DEST);
-if (LIVE.includes(absDest)) die('المسار ده هو قاعدة الشغل نفسها');
+if (LIVE.includes(absDest)) die('هذا المسار هو قاعدة العمل نفسها');
 if (absDest.includes(path.sep + 'domains' + path.sep)) die('ممنوع أي مسار جوه domains/');
 if (!absDest.startsWith(path.resolve(ENV_DIR) + path.sep)) die('لازم يكون جوه بيئة الاسترجاع: ' + ENV_DIR);
 if (fs.existsSync(absDest) && !FORCE) die('المسار موجود بالفعل — استخدم --force للاستبدال');

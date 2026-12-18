@@ -122,7 +122,7 @@ function createTokenCache() {
 function buildInvoice(input) {
   const {
     internalId,
-    issuedAt, // Date أو ISO string — بيتحول UTC
+    issuedAt, // Date أو ISO string — يتحول UTC
     seller,
     buyer,
     lines,

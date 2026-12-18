@@ -23,7 +23,6 @@ function makeOwnerRecoveryRoute({db, expectedOrigin, readBody, dependencies}) {
 <label for="factor">الكود الحالي من تطبيق التوثيق</label><input id="factor" required type="text" inputmode="numeric" autocomplete="one-time-code" minLength="6" maxLength="6">
 <label for="next">كلمة مرور جديدة (١٢ حرف على الأقل)</label><input id="next" required type="password" autocomplete="new-password" minLength="12" maxLength="256">
 <label for="again">تأكيد كلمة المرور الجديدة</label><input id="again" required type="password" autocomplete="new-password" minLength="12" maxLength="256">
-<p>بعد الحفظ، هتتسجل خروج من جلسات الحساب الحالية. سجّل الدخول تاني بكلمة المرور الجديدة وكود تطبيق التوثيق.</p>
 <button type="submit" id="save">تعيين كلمة المرور</button></form><p role="status" id="result"></p></main><script nonce="${nonce}">
 const by=(x)=>document.getElementById(x), say=(s)=>by('result').textContent=s;
 async function call(p,method='GET',body){const r=await fetch('${BASE}/'+p,{method,cache:'no-store',headers:method==='POST'?{'Content-Type':'application/json'}:{},body:method==='POST'?JSON.stringify(body||{}):undefined});return await r.json();}
@@ -54,7 +53,6 @@ status().catch(()=>say('مش قادرين نراجع الطلب دلوقتي.'))
       if (req.method!=='POST'||req.headers.origin!==expectedOrigin||String(req.headers['sec-fetch-site']||'')==='cross-site'||!/^application\/json(?:\s*;|$)/i.test(String(req.headers['content-type']||''))) return reply(res,403,{error:'الطلب غير مسموح'});
       if(path===BASE+'/request'){
         if(!open) return reply(res,403,{ok:false,code:'CLOSED'});
-        await readBody(req,512);
         const r=store.request(browser);
         if(!r.ok)return reply(res,429,r);
         return reply(res,200,{ok:true,reference:r.reference},r.cookie?{'Set-Cookie':cookie(r.cookie,1800)}:{});
