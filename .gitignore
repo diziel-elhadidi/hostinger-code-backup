@@ -49,3 +49,6 @@ public/download/apk/
 # 2026-12-18: مؤشر النشر — بتكتبه أداة الرفع، مش كود
 test.diziel.app/nodejs/.deployed_sha
 .deployed_sha
+
+# 2026-12-18: مجلد تجهيز — نسخ من الملفات، require النسبي فيها مش بيتحل من مكانها
+_stage/
