@@ -4,7 +4,7 @@
 // لكن تحديد «آجل / قسط» وأيام الآجل وعدد الأقساط وميعاد الصرف بيتحدد من ستاف عنده صلاحية
 // credit_terms بس. أي حد تاني (بوابة عميل/سواق/وكيل أو موظف من غير الصلاحية) بيترفض برسالة.
 // الصلاحية في جدول caps (caps.js) زي أي قدرة تانية — والافتراضي لأدوار الماليات والإدارة.
-const DEFAULT_ROLES = ['admin', 'executive', 'fin_mgr', 'acc_mgr', 'accountant', 'sales_mgr'];
+const DEFAULT_ROLES = ['admin', 'executive', 'fin_mgr', 'acc_mgr', 'accountant'];   // قرار محمد ١٨ ديسمبر: مدير المبيعات اتشال — السيلز بيطلب مش بيحدد
 const NON_STAFF = ['portal', 'driver', 'agent', 'applicant', 'reviewer'];
 const CAP = 'credit_terms';
 const CREDIT_RE = /آجل|اجل|credit|تقسيط|قسط|days/i;
