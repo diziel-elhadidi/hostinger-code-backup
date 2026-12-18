@@ -22,9 +22,10 @@ if (S.seed(db, { apply: true }).applied !== 0) fail.push('التشغيل الت�
 // تضييق بالقصد: سحب صف دور بيقفل الدور ده بس، والتوليد ما بيرجعهوش
 db.prepare("UPDATE caps SET revoked_at='x' WHERE subject='role:ops_mgr' AND cap='screen:operations:edit'").run(); S.seed(db, { apply: true });
 const narrowed = diff(after, snap()); if (narrowed.join() !== 'ops_mgr|operations|update') fail.push('السحب: ' + narrowed.join());
-// فحوص الدور خارج الكيانات: مفيش gateRole غير driver.js، ونتيجته ثابتة لكل دور
+// فحوص الدور خارج الكيانات: gateRole في claims.js و driver.js بس، ونتيجته ثابتة لكل دور
 const users = fs.readdirSync(path.join(__dirname, '..')).filter((f) => f.endsWith('.js') && f !== 'roles.js' && /gateRole/.test(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')));
-if (users.join() !== 'driver.js') fail.push('gateRole في: ' + users.join());
+const OK_GATE = ['claims.js', 'driver.js'];   // 2026-12-18 (قرار main): gateRole(u) مستخدمة في الاتنين وليها مستدعيين
+if (users.sort().join() !== OK_GATE.join()) fail.push('gateRole في: ' + users.join());
 const MGRS = ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations'];
 for (const r of ROLES) if (MGRS.includes(R.gateRole(sess(r), true)) !== MGRS.includes(R.gateRole(sess(r), false))) fail.push('driver.js فرق: ' + r);
 // أداء: جوه طلب واحد (reqCtx) الإعدادات والمنح بتتقرا مرة واحدة
