@@ -62,7 +62,7 @@ try { require('./combination').ensure(); } catch (e) { console.error('combinatio
     console.error('BOOT ENSURE FAILED [truck_managers]: ' + (e && e.message ? e.message : e));
     process.exit(1);
   } }
-CG.seedIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
+CG.seedIfEmpty(); CG.seedSafetyIfEmpty(); const RC = require('./recommend'); SQ.init(); LS.ensureTable();   // h55: جدول الفلاتر المحفوظة
 const PORT = +process.env.PORT || 3000; const PUB = path.join(__dirname, 'public');
 const SECURE = process.env.COOKIE_SECURE !== '0'; const SESSION_DAYS = 14, SESSION_DAYS_KNOWN = 90;   /* 2026-12-12 (main): جهاز معروف = 90 يوم · جهاز جديد = 14 · نفس فحوصات الصلاحية بدون تغيير */
 const NUMT = D.NUM;
