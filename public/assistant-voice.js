@@ -1,3 +1,17 @@
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
 /* dz-assistant-voice v1 — المساعد بصوت وكتابة (طبقة فوق المساعد الحالي، من غير تغيير أي وظيفة موجودة)
    - تسجيل من الميكروفون أو رفع ملف صوتي → /api/assist/voice (تحويل الكلام لنص + رد)
    - الرد يظهر مكتوب + يتقري بصوت الوكيل من /api/assist/speak
@@ -164,7 +178,7 @@
       });
       var j = null; try { j = await r.json(); } catch (e) {}
       if (!r.ok) {
-        var m = (j && j.error) || (r.status === 404 ? 'خدمة الصوت لسه مش متفعّلة على السيرفر.' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وجرب تاني.' : r.status === 413 ? 'التسجيل أطول من المسموح.' : 'مش قادر أكمّل دلوقتي. حاول تاني.');
+        var m = dzErrOf(j) || (r.status === 404 ? 'خدمة الصوت لسه مش متفعّلة على السيرفر.' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وجرب تاني.' : r.status === 413 ? 'التسجيل أطول من المسموح.' : 'مش قادر أكمّل دلوقتي. حاول تاني.');
         state(m, true); if (body) body.replaceChildren(mk('div', { class: 'dzv-turn' }, [mk('div', { class: 'dzv-a', text: m })]));
         return;
       }
@@ -209,7 +223,7 @@
     var t = String(text || '').replace(/\s+/g, ' ').trim(); if (!t) return false;
     try {
       if (window.DizielNativeTTS && typeof window.DizielNativeTTS.speak === 'function') {
-        window.DizielNativeTTS.speak(t, 'ar-EG'); V.device = true;
+        window.DizielNativeTTS.speak(t, dzLoc()); V.device = true;
         if (btn) btn.textContent = '⏸ وقّف الصوت';
         return true;
       }
@@ -217,7 +231,7 @@
     try {
       var ss = window.speechSynthesis, U = window.SpeechSynthesisUtterance;
       if (!ss || typeof U !== 'function') return false;
-      var u = new U(t); u.lang = 'ar-EG'; u.rate = 1; u.pitch = 1;
+      var u = new U(t); u.lang = dzLoc(); u.rate = 1; u.pitch = 1;
       var vs = [];
       try { vs = ss.getVoices() || []; } catch (e) {}
       for (var i = 0; i < vs.length; i++) { if (String(vs[i].lang || '').toLowerCase().indexOf('ar') === 0) { u.voice = vs[i]; break; } }

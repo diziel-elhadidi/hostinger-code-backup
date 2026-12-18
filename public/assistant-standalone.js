@@ -3,6 +3,12 @@
    مفيش أي مفتاح ولا إعداد محلي: كل حاجة من السيرفر وصلاحيات المستخدم. */
 (function () {
   'use strict';
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
   var $ = function (id) { return document.getElementById(id); };
   var S = { app: 'staff', user: null, menu: null, seq: 0, rec: null, stream: null, chunks: [], busy: false, audio: null, url: null, device: false, lastSpoken: '', auto: (function () { try { return sessionStorage.getItem('dzvAuto') !== '0'; } catch (e) { return true; } })() };
   var SRV_OFF_MS = 10 * 60 * 1000;   // لو السيرفر قال مش متفعّل، بنجرّب تاني بعد ١٠ دقايق (عشان لما المفتاح يتحط يشتغل لوحده)
@@ -107,13 +113,13 @@
     var t = String(text || '').replace(/\s+/g, ' ').trim(); if (!t) return false;
     try {
       if (window.DizielNativeTTS && typeof window.DizielNativeTTS.speak === 'function') {
-        window.DizielNativeTTS.speak(t, 'ar-EG'); S.device = true; if (btn) btn.textContent = '⏸ وقّف الصوت'; return true;
+        window.DizielNativeTTS.speak(t, dzLoc()); S.device = true; if (btn) btn.textContent = '⏸ وقّف الصوت'; return true;
       }
     } catch (e) {}
     try {
       var ss = window.speechSynthesis, U = window.SpeechSynthesisUtterance;
       if (!ss || typeof U !== 'function') return false;
-      var u = new U(t); u.lang = 'ar-EG'; u.rate = 1; u.pitch = 1;
+      var u = new U(t); u.lang = dzLoc(); u.rate = 1; u.pitch = 1;
       var vs = []; try { vs = ss.getVoices() || []; } catch (e) {}
       for (var i = 0; i < vs.length; i++) { if (String(vs[i].lang || '').toLowerCase().indexOf('ar') === 0) { u.voice = vs[i]; break; } }
       u.onend = function () { S.device = false; if (btn) btn.textContent = '🔈 اسمع الرد'; };

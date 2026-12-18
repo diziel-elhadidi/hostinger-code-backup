@@ -1,3 +1,9 @@
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
 /* ==========================================================================
    aihq.js — غرفة المحرك (v3)
    صفحة جوه تطبيق الستاف على المسار #/aihq
@@ -467,7 +473,7 @@
   }
 
   /* ------------------------------- تواريخ ------------------------------- */
-  function n2(x) { try { return Number(x).toLocaleString('ar-EG', { useGrouping: false }); } catch (e) { return String(x); } }
+  function n2(x) { try { return Number(x).toLocaleString(dzLoc(), { useGrouping: false }); } catch (e) { return String(x); } }
   function plural(n, one, two, few, many) {
     if (n === 1) return one;
     if (n === 2) return two;
@@ -493,7 +499,7 @@
     var t = new Date(iso);
     if (isNaN(t.getTime())) return '';
     try {
-      return t.toLocaleString('ar-EG', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+      return t.toLocaleString(dzLoc(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
     } catch (e) { return t.toISOString().slice(0, 16).replace('T', ' '); }
   }
 

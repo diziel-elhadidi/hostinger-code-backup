@@ -2,13 +2,21 @@
    كل القراءة من APIs موجودة. الإجراءات الحساسة (نسخة احتياطية، صلاحيات، حذف) للمالك بس وبتسجّل في التدقيق. */
 (function () {
   'use strict';
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
   var S = { me: null, meta: null, health: null, hq: null, audit: [], depts: null, devices: null, docs: null, sessions: null, tab: 'overview', err: {} };
   var $ = function (s, r) { return (r || document).querySelector(s); };
   function el(t, cls, txt) { var e = document.createElement(t); if (cls) { if (cls.indexOf(':') >= 0) e.style.cssText = cls; else e.className = cls; } if (txt != null) e.textContent = String(txt); return e; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function api(path, opts) {
     return fetch(path, Object.assign({ credentials: 'same-origin', headers: { 'X-Requested-With': 'app', 'X-App-Area': 'staff', accept: 'application/json' } }, opts || {}))
-      .then(function (r) { return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} if (!r.ok) throw new Error((j && j.error) || ('HTTP ' + r.status)); return j; }); });
+      .then(function (r) { return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} if (!r.ok) throw new Error(dzErrOf(j) || ('HTTP ' + r.status)); return j; }); });
   }
   function p2(n) { return (n < 10 ? '0' : '') + n; }
   /* التاريخ بصيغة ثابتة من الشمال لليمين عشان ما يتلخبطش في النص العربي */

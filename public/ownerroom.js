@@ -1,3 +1,17 @@
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
 /* ==========================================================================
    ownerroom.js (واجهة) — ثلاث شاشات للمالك جوه تطبيق الستاف:
      #/myroom   «غرفتي»       — مساحة خاصة: رفع/تحميل/مجلدات/وسوم/ملاحظات/بحث
@@ -39,7 +53,7 @@
     }).then(function (r) {
       return r.text().then(function (t) {
         var j = null; try { j = JSON.parse(t); } catch (e) { }
-        if (!r.ok) { var err = new Error((j && j.error) || ('السيرفر رجّع ' + r.status)); err.status = r.status; throw err; }
+        if (!r.ok) { var err = new Error(dzErrOf(j) || ('السيرفر رجّع ' + r.status)); err.status = r.status; throw err; }
         return j;
       });
     });
@@ -63,7 +77,7 @@
     var dd = Math.floor(h / 24);
     if (dd === 1) return 'من يوم';
     if (dd < 40) return 'من ' + dd + ' يوم';
-    try { return t.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }); } catch (e) { return s.slice(0, 10); }
+    try { return t.toLocaleDateString(dzLoc(), { day: 'numeric', month: 'long' }); } catch (e) { return s.slice(0, 10); }
   }
   function bytes(n) {
     n = Number(n) || 0;

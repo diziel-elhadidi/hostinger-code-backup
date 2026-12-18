@@ -1,12 +1,20 @@
 /* ديزل — غرفة التحكم: شاشة واحدة. محتاج قرارك + صورة الشركة + سطر أوامر. والتابات الستة جوه «كل حاجة». */
 (function () {
   'use strict';
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return (j && j.error) ? String(j.error) : '';
+};
+
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var S = { meta: null, health: null, pills: null, reg: [], trips: [], deficit: null, trucks: [], ops: [], apr: null, emps: [], drivers: [], err: {}, pendingCmd: null };
   function el(t, cls, txt) { var e = document.createElement(t); if (cls) e.className = cls; if (txt != null) e.textContent = String(txt); return e; }
   function once(path, opts) {
     return fetch(path, Object.assign({ credentials: 'same-origin', headers: { 'X-Requested-With': 'app', 'X-App-Area': 'staff', accept: 'application/json' } }, opts || {}))
-      .then(function (r) { return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} if (!r.ok) { var err = new Error((j && j.error) || ('HTTP ' + r.status)); err.status = r.status; throw err; } return j; }); });
+      .then(function (r) { return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} if (!r.ok) { var err = new Error(dzErrOf(j) || ('HTTP ' + r.status)); err.status = r.status; throw err; } return j; }); });
   }
   /* الموقع بيرفض الطلبات المتزامنة كتير (429) — بنعيد المحاولة مرتين بهدوء */
   function api(path, opts) {

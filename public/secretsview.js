@@ -1,4 +1,18 @@
 'use strict';
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return (j && j.error) ? String(j.error) : '';
+};
+
 /* secretsview.js — صفحة الخزنة للمالك (أسماء وحالة وسجل بس، مفيش أي قيمة سر).
    مقفولة بتطبيق مصادقة (TOTP): تسجيل مرة واحدة بكود QR، وتحدي كود كل ١٥ دقيقة.
    مستقلة عن app.js: fetch مباشرة ومساعدات DOM محلية. */
@@ -29,7 +43,7 @@
       body: o.body ? JSON.stringify(o.body) : undefined
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
-        if (!r.ok) { var e = new Error(j.error || ('HTTP ' + r.status)); e.status = r.status; e.data = j; throw e; }
+        if (!r.ok) { var e = new Error(dzErrOf(j) || ('HTTP ' + r.status)); e.status = r.status; e.data = j; throw e; }
         return j;
       });
     });
@@ -69,7 +83,7 @@
     if (!v) return '—';
     var d = new Date(v);
     if (isNaN(d.getTime())) return String(v);
-    try { return d.toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return String(v); }
+    try { return d.toLocaleString(dzLoc(), { dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return String(v); }
   }
 
   /* ---------- شاشة القفل قبل التسجيل ---------- */

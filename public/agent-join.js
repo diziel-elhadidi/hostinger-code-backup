@@ -1,4 +1,12 @@
 'use strict';
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
 // صفحة "اصبح وكيل ديزل": حاسبة الدخل التوضيحية + فورم تسجيل الوكيل (بيعمل حساب تحت المراجعة ويدخل على تطبيق الوكلاء لرفع المستندات)
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -26,7 +34,7 @@
       const r = await fetch('/api/signup', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' },
         body: JSON.stringify({ kind: 'agent', name: v.name, phone: v.phone, password: v.password, address: v.address, contact: v.contact, trucks_count: v.trucks_count, note: v.note, website: v.website, email: v.email }) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || 'حصل خطأ، حاول تاني');
+      if (!r.ok) throw new Error(dzErrOf(j) || 'حصل خطأ، حاول تاني');
       if (j.need_email_otp) {   // مفيش جلسة قبل تأكيد الكود
         phone = v.phone; otpNote.textContent = 'بعتنالك كود تأكيد على ' + (j.email || v.email) + '. اكتبه هنا لتفعيل الحساب. لو الكود مش وصلك خلال دقيقتين، كلّم الشركة.';
         otp.hidden = false; otpCode.focus(); btn.textContent = 'سجّل كوكيل';
@@ -42,12 +50,12 @@
     try {
       const r = await fetch('/api/signup/verify', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify({ phone, code }) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || 'الكود غلط أو منتهي');
+      if (!r.ok) throw new Error(dzErrOf(j) || 'الكود غلط أو منتهي');
       location.href = '/agent/';
     } catch (x) { otpMsg.textContent = x.message; otpGo.disabled = false; }
   });
   if (otpAgain) otpAgain.addEventListener('click', async () => {
     otpMsg.textContent = '';
-    try { const r = await fetch('/api/signup/resend', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify({ phone }) }); const j = await r.json().catch(() => ({})); otpMsg.textContent = r.ok ? (j.cooldown ? 'استنى شوية قبل ما تطلب كود تاني.' : 'بعتنالك كود جديد.') : (j.error || 'تعذر الإرسال'); } catch { otpMsg.textContent = 'تعذر الإرسال'; }
+    try { const r = await fetch('/api/signup/resend', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify({ phone }) }); const j = await r.json().catch(() => ({})); otpMsg.textContent = r.ok ? (j.cooldown ? 'استنى شوية قبل ما تطلب كود تاني.' : 'بعتنالك كود جديد.') : (dzErrOf(j) || 'تعذر الإرسال'); } catch { otpMsg.textContent = 'تعذر الإرسال'; }
   });
 })();

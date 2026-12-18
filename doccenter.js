@@ -532,7 +532,7 @@ async function route(ctx) {
     return send(res, 200, { count: all.length, closed: all.filter((x) => x.closed).length, open: all.filter((x) => !x.closed).length, points: all }), true;
   }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-  if (/[?&]tab=screens/.test(url)) { try { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(screensPage()); } catch (e) { try { send(res, 500, { error: 'تعذر عرض الشاشات', detail: String(e && e.message || e) }); } catch (e2) {} } return true; }
+  if (/[?&]tab=screens/.test(url)) { try { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(screensPage()); } catch (e) { try { send(res, 500, { error: 'تعذر عرض الشاشات', error_en: 'Could not render the screens', detail: String(e && e.message || e) }); } catch (e2) {} } return true; }
   const fm = url.match(/[?&]focus=([^&]+)/);
   res.end(page(u, lang, /[?&]theme=dark/.test(url) ? "dark" : (/[?&]theme=light/.test(url) ? "light" : "auto"), fm ? decodeURIComponent(fm[1]) : '')); return true;
 }

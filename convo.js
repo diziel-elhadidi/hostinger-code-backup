@@ -147,7 +147,7 @@ async function streamProvider(res, messages) {
   sseHead(res);
   const body = JSON.stringify({ model: p.model, stream: true, messages });
   const req = lib.request({ hostname: url.hostname, port: url.port || (url.protocol === 'http:' ? 80 : 443), path: url.pathname + url.search, method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + p.key, Accept: 'text/event-stream' } }, (r) => {
-    if (r.statusCode !== 200) { sse(res, { error: 'المزوّد رفض الطلب (' + r.statusCode + ')' }); return res.end(); }
+    if (r.statusCode !== 200) { sse(res, { error: 'المزوّد رفض الطلب (' + r.statusCode + ')', error_en: 'The provider rejected the request (' + r.statusCode + ')' }); return res.end(); }
     let buf = '';
     r.on('data', (ch) => {
       buf += ch.toString('utf8');
@@ -162,7 +162,7 @@ async function streamProvider(res, messages) {
     });
     r.on('end', () => { sse(res, { done: true }); try { res.end(); } catch (e) {} });
   });
-  req.on('error', () => { sse(res, { error: 'تعذر الوصول للمزوّد' }); try { res.end(); } catch (e) {} });
+  req.on('error', () => { sse(res, { error: 'تعذر الوصول للمزوّد', error_en: 'Could not reach the provider' }); try { res.end(); } catch (e) {} });
   req.end(body);
 }
 

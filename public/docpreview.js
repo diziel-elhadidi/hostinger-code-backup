@@ -1,4 +1,12 @@
 'use strict';
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
 // معاينة المستندات المرفوعة جوه شاشة الموظفين (بدون تنزيل وبدون تاب جديد).
 // بيشتغل على أي لينك بيوصل لملف مرفق: /api/attachments/<id>/file وملفات مستندات الطلبات.
 // مفيش تعديل على app.js: بيتلقّط الضغطة على اللينك ويعرض المعاينة فوق الشاشة.
@@ -113,7 +121,7 @@
           const r = await fetch('/api/attachments/' + m[1] + '/page?p=1', { headers: { 'x-requested-with': 'app' } });
           if (r.ok) { showIframe(); return; }
           let j = null; try { j = JSON.parse(await r.text()); } catch (e) { j = null; }
-          if (j && j.error) { showMsg(String(j.error)); return; }
+          if (dzErrOf(j)) { showMsg(dzErrOf(j)); return; }
         } catch (e) {}
         showIframe();
       };

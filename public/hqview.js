@@ -1,3 +1,17 @@
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
+/* error_en (١٨ ديسمبر ٢٠٢٦): رسالة الخطأ بلغة الواجهة — إنجليزي لو الواجهة إنجليزية، وإلا العربي، ولو مفيش error_en يرجع للعربي */
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  return dzErrOf(j) ? dzErrOf(j) : '';
+};
+
 /* ==========================================================================
    hqview.js — شاشة المقر (v2 — الشكل المعتمد hq-final-412)
    صفحة جوه تطبيق الستاف على المسار #/hq
@@ -28,10 +42,10 @@
     if (!d) d = new Date(s);
     if (!d || isNaN(d)) return s;
     try {
-      var day = new Intl.DateTimeFormat('ar-EG', { day: 'numeric' }).format(d);
-      var mon = new Intl.DateTimeFormat('ar-EG', { month: 'long' }).format(d);
-      var yr = new Intl.DateTimeFormat('ar-EG', { year: 'numeric' }).format(d);
-      var tm = new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true }).format(d);
+      var day = new Intl.DateTimeFormat(dzLoc(), { day: 'numeric' }).format(d);
+      var mon = new Intl.DateTimeFormat(dzLoc(), { month: 'long' }).format(d);
+      var yr = new Intl.DateTimeFormat(dzLoc(), { year: 'numeric' }).format(d);
+      var tm = new Intl.DateTimeFormat(dzLoc(), { hour: '2-digit', minute: '2-digit', hour12: true }).format(d);
       return day + ' ' + mon + ' ' + yr + ' · ' + tm;
     } catch (e) { return d.toISOString().slice(0, 16).replace('T', ' '); }
   }
@@ -500,7 +514,7 @@
   }
   function hqPost(url, body) {
     return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var m = document.getElementById('grants-msg'); if (m) m.textContent = (j && (j.error || j.message)) || 'تعذّر'; return null; } return j; }); })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var m = document.getElementById('grants-msg'); if (m) m.textContent = (dzErrOf(j) || (j && j.message)) || 'تعذّر'; return null; } return j; }); })
       .catch(function (e) { console.error('grants post', e && e.message); return null; });
   }
   function grantsModal(d) {

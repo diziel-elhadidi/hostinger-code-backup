@@ -1,4 +1,10 @@
 'use strict';
+/* dzLoc (بند تدقيق النصوص ٤ — ١٨ ديسمبر ٢٠٢٦): لغة التنسيق تتبع لغة الواجهة — ar-EG للعربي وen-GB للإنجليزي، والأرقام لاتينية */
+if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
+  var en = false; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') en = (p.lang === 'en'); else en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {}
+  return en ? 'en-GB' : 'ar-EG-u-nu-latn';
+};
+
 /* ============================================================================
    clientroom.js (واجهة) — شاشة العميل
    ----------------------------------------------------------------------------
@@ -197,7 +203,7 @@
     var body = h('div', {},
       h('div', { class: 'rv-head' },
         h('h1', { class: 'dz-h1' }, 'غرفتي'),
-        h('p', { class: 'muted rv-sub' }, (d.party ? d.party.name + ' · ' + d.party.code : '') + ' — نقلاتي وبوليصة كل نقلة ومدفوعاتي ومستنداتي، آخر تحديث ' + new Date(d.at).toLocaleString('ar-EG'))),
+        h('p', { class: 'muted rv-sub' }, (d.party ? d.party.name + ' · ' + d.party.code : '') + ' — نقلاتي وبوليصة كل نقلة ومدفوعاتي ومستنداتي، آخر تحديث ' + new Date(d.at).toLocaleString(dzLoc()))),
       kpis, refBox, tabsEl, view);
 
     function draw() {
