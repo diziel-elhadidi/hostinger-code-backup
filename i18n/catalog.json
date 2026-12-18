@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 1745,
+   "err": 1845,
    "ui": 6187,
    "enum": 1
   },
   "counts": {
-   "total": 8024,
-   "error": 1744,
+   "total": 8124,
+   "error": 1844,
    "ui": 6186,
    "enum": 94
   }
@@ -40321,6 +40321,506 @@
   "err.1744": {
    "ar": "قرار تحقق الوزن للتشغيل أو الإدارة",
    "en": "The weight verification decision is for operations or management",
+   "src": "error"
+  },
+  "err.1745": {
+   "ar": "قرار فك الربط للإدارة",
+   "en": "Unlinking decisions are for management",
+   "src": "error"
+  },
+  "err.1746": {
+   "ar": "قرار مطابقة الكميات لمدير التشغيل أو الحسابات أو الإدارة",
+   "en": "Quantity matching decisions are for the operations manager, accounting or management",
+   "src": "error"
+  },
+  "err.1747": {
+   "ar": "قسم غير معروف",
+   "en": "Unknown section",
+   "src": "error"
+  },
+  "err.1748": {
+   "ar": "قفل الفترات للإدارة ومدير الحسابات بس",
+   "en": "Closing periods is for management and the accounts manager only",
+   "src": "error"
+  },
+  "err.1749": {
+   "ar": "قفل الفترات للمالية والإدارة بس",
+   "en": "Closing periods is for finance and management only",
+   "src": "error"
+  },
+  "err.1750": {
+   "ar": "قلت إن فيه مقطورة — اكتب لوحة المقطورة",
+   "en": "You indicated there is a trailer — enter the trailer plate",
+   "src": "error"
+  },
+  "err.1751": {
+   "ar": "قناة إرسال كود الدخول لمدير النظام فقط",
+   "en": "The channel for sending sign-in codes is for the system admin only",
+   "src": "error"
+  },
+  "err.1752": {
+   "ar": "قناة التحويل مقفولة حاليًا",
+   "en": "The transfer channel is currently closed",
+   "src": "error"
+  },
+  "err.1753": {
+   "ar": "قناة غير صحيحة",
+   "en": "Invalid channel",
+   "src": "error"
+  },
+  "err.1754": {
+   "ar": "قناة غير معروفة — email أو sms أو whatsapp",
+   "en": "Unknown channel — email, sms or whatsapp",
+   "src": "error"
+  },
+  "err.1755": {
+   "ar": "قيمة المكافأة صفر. حدد القيمة من الإعدادات الأول.",
+   "en": "The bonus value is zero. Set the value in the settings first.",
+   "src": "error"
+  },
+  "err.1756": {
+   "ar": "قيمة الهامش لازم تكون رقم موجب",
+   "en": "The margin value must be a positive number",
+   "src": "error"
+  },
+  "err.1757": {
+   "ar": "قيود كتير في ساعة. استنى شوية.",
+   "en": "Too many journal entries in an hour. Please wait a while.",
+   "src": "error"
+  },
+  "err.1758": {
+   "ar": "كاتب التعليق أو المدير وحده يستطيع حذفه",
+   "en": "Only the comment author or the manager can delete it",
+   "src": "error"
+  },
+  "err.1759": {
+   "ar": "كلمة السر:",
+   "en": "Password:",
+   "src": "error"
+  },
+  "err.1760": {
+   "ar": "كلمة المرور الحالية غلط",
+   "en": "The current password is wrong",
+   "src": "error"
+  },
+  "err.1761": {
+   "ar": "كلمة سر صفحة الهبوط لازم 16 حرف على الأقل",
+   "en": "The landing page password must be at least 16 characters",
+   "src": "error"
+  },
+  "err.1762": {
+   "ar": "كلمة مرور الحساب غير صحيحة",
+   "en": "The account password is incorrect",
+   "src": "error"
+  },
+  "err.1763": {
+   "ar": "كود أمر الشغل غير موجود",
+   "en": "The work order code does not exist",
+   "src": "error"
+  },
+  "err.1764": {
+   "ar": "كود التأكيد غلط",
+   "en": "The verification code is wrong",
+   "src": "error"
+  },
+  "err.1765": {
+   "ar": "كود التسليم لفريق التشغيل والمحاسبة",
+   "en": "The delivery code is for the operations team and accounting",
+   "src": "error"
+  },
+  "err.1766": {
+   "ar": "كود التطبيق غلط. اكتب الكود الحالي من تطبيق الأكواد.",
+   "en": "The app code is wrong. Enter the current code from the codes app.",
+   "src": "error"
+  },
+  "err.1767": {
+   "ar": "كود الحساب مطلوب",
+   "en": "The account code is required",
+   "src": "error"
+  },
+  "err.1768": {
+   "ar": "كود الحملة غير موجود",
+   "en": "The campaign code does not exist",
+   "src": "error"
+  },
+  "err.1769": {
+   "ar": "كود العملة لازم 3 حروف (مثال USD)",
+   "en": "The currency code must be 3 letters (for example USD)",
+   "src": "error"
+  },
+  "err.1770": {
+   "ar": "كود الفرع لإرسال ETA للإدارة فقط",
+   "en": "The branch code for sending ETA invoices is for management only",
+   "src": "error"
+  },
+  "err.1771": {
+   "ar": "كود المراجعة: 6 إلى 32 حرف/رقم إنجليزي (من غير مسافات)",
+   "en": "The review code: 6 to 32 Latin letters or digits (no spaces)",
+   "src": "error"
+  },
+  "err.1772": {
+   "ar": "كود المهمة غير صالح",
+   "en": "The task code is invalid",
+   "src": "error"
+  },
+  "err.1773": {
+   "ar": "كود الموظف غير موجود:",
+   "en": "The employee code does not exist:",
+   "src": "error"
+  },
+  "err.1774": {
+   "ar": "كود النشاط لإرسال ETA للإدارة فقط",
+   "en": "The activity code for sending ETA invoices is for management only",
+   "src": "error"
+  },
+  "err.1775": {
+   "ar": "كود تطبيق الأكواد غير صحيح",
+   "en": "The codes app code is incorrect",
+   "src": "error"
+  },
+  "err.1776": {
+   "ar": "كود سواق غير موجود:",
+   "en": "The driver code does not exist:",
+   "src": "error"
+  },
+  "err.1777": {
+   "ar": "كود عقد الصيانة غير موجود (سجّله في الاشتراكات والتراخيص بنوع عقد صيانة)",
+   "en": "The maintenance contract code does not exist (record it under subscriptions and licences with a maintenance contract type)",
+   "src": "error"
+  },
+  "err.1778": {
+   "ar": "كود غير صالح في قايمة السماح:",
+   "en": "Invalid code in the allow list:",
+   "src": "error"
+  },
+  "err.1779": {
+   "ar": "كود مالك السيارة مطلوب",
+   "en": "The car owner code is required",
+   "src": "error"
+  },
+  "err.1780": {
+   "ar": "كيان غير معروف:",
+   "en": "Unknown entity:",
+   "src": "error"
+  },
+  "err.1781": {
+   "ar": "لا إقفال بلا إثبات: أرفق الإثبات (لينك أو صورة أو فيديو) في المهمة أولًا، ثم أغلقها.",
+   "en": "No closing without proof: attach the proof (link, photo or video) to the task first, then close it.",
+   "src": "error"
+  },
+  "err.1782": {
+   "ar": "لا اعتماد بلا إثبات: أرفق الإثبات (رابط لقطة أو ملفًا أو رقم مرجع) في خانة «الإثبات» أولًا، ثم أرسل المهمة للاعتماد.",
+   "en": "No approval without proof: attach the proof (screenshot link, file or reference number) in the «Proof» field first, then send the task for approval.",
+   "src": "error"
+  },
+  "err.1783": {
+   "ar": "لا تعتمد مصروفاً طلبته بنفسك — يعتمده مسؤول مالي تاني (مدير النظام أو مدير الحسابات).",
+   "en": "Do not approve an expense you requested yourself — another finance officer approves it (the system admin or the accounts manager).",
+   "src": "error"
+  },
+  "err.1784": {
+   "ar": "لا تقرر في بلاغ سجّلته بنفسك. محاسب تاني أو مدير النظام يقرر.",
+   "en": "Do not decide on a report you filed yourself. Another accountant or the system admin decides.",
+   "src": "error"
+  },
+  "err.1785": {
+   "ar": "لا تملك صلاحية تسجيل العهدة",
+   "en": "You do not have permission to record the custody",
+   "src": "error"
+  },
+  "err.1786": {
+   "ar": "لا توجد بيانات في الطلب",
+   "en": "There is no data in the request",
+   "src": "error"
+  },
+  "err.1787": {
+   "ar": "لا توجد تشكيلة مفتوحة لهذه الرحلة",
+   "en": "There is no open assortment for this trip",
+   "src": "error"
+  },
+  "err.1788": {
+   "ar": "لا توجد حقول بقيمة.",
+   "en": "There are no fields with a value.",
+   "src": "error"
+  },
+  "err.1789": {
+   "ar": "لا توجد حقول موافَق عليها.",
+   "en": "There are no approved fields.",
+   "src": "error"
+  },
+  "err.1790": {
+   "ar": "لا توجد مهام صالحة في الطلب",
+   "en": "There are no valid tasks in the request",
+   "src": "error"
+  },
+  "err.1791": {
+   "ar": "لا توجد نسخة بهذا المقاس بعد. ولّدها من شاشة المستند.",
+   "en": "No backup of this size exists yet. Generate it from the document screen.",
+   "src": "error"
+  },
+  "err.1792": {
+   "ar": "لا يمكن الحذف: المورد عليه عروض أسعار مسجّلة. غيّر الحالة إلى غير نشط بدلاً من الحذف.",
+   "en": "Cannot delete: the supplier has recorded quotes. Change the status to inactive instead of deleting.",
+   "src": "error"
+  },
+  "err.1793": {
+   "ar": "لا يمكن تعديل عرض صادر. أنشئ نسخة جديدة منه.",
+   "en": "An issued quote cannot be edited. Create a new version of it.",
+   "src": "error"
+  },
+  "err.1794": {
+   "ar": "لا يمكن حذف طلب عليه عروض أسعار موردين. غيّر حالته إلى (ملغي) بدلاً من الحذف.",
+   "en": "Cannot delete a request that has supplier quotes. Change its status to (cancelled) instead of deleting.",
+   "src": "error"
+  },
+  "err.1795": {
+   "ar": "لا يمكن حذف عرض صادر، سجّل رفض العميل بدلاً من ذلك",
+   "en": "An issued quote cannot be deleted; record the client's rejection instead",
+   "src": "error"
+  },
+  "err.1796": {
+   "ar": "لا يوجد اسم ملف. أرسله في الهيدر x-doc-name.",
+   "en": "No file name. Send it in the x-doc-name header.",
+   "src": "error"
+  },
+  "err.1797": {
+   "ar": "لا يوجد تسجيل في انتظار تأكيد بهذه البيانات.",
+   "en": "There is no registration awaiting confirmation with these details.",
+   "src": "error"
+  },
+  "err.1798": {
+   "ar": "لا يوجد حساب بهذه البيانات. ابدأ التسجيل من الأول.",
+   "en": "There is no account with these details. Start the registration again.",
+   "src": "error"
+  },
+  "err.1799": {
+   "ar": "لا يوجد حساب مستخدم للمالك أو الوكيل على هذه الشاحنة",
+   "en": "There is no user account for the owner or the agent on this truck",
+   "src": "error"
+  },
+  "err.1800": {
+   "ar": "لا يوجد طلب إلغاء معلَّق على هذه الدفعة",
+   "en": "There is no pending cancellation request on this payment",
+   "src": "error"
+  },
+  "err.1801": {
+   "ar": "لا يوجد طلب فك منك",
+   "en": "There is no unlinking request from you",
+   "src": "error"
+  },
+  "err.1802": {
+   "ar": "لا يوجد عميل بهذا الكود",
+   "en": "There is no client with this code",
+   "src": "error"
+  },
+  "err.1803": {
+   "ar": "لا يوجد قرار بهذا الرقم",
+   "en": "There is no decision with this number",
+   "src": "error"
+  },
+  "err.1804": {
+   "ar": "لا يوجد منفّذ متاح لهذا الأمر في هذه النسخة",
+   "en": "No executor is available for this command in this version",
+   "src": "error"
+  },
+  "err.1805": {
+   "ar": "لا يوجد موعد متابعة قادم: حدّد موعدًا أو تذكيرًا",
+   "en": "There is no upcoming follow-up: set an appointment or a reminder",
+   "src": "error"
+  },
+  "err.1806": {
+   "ar": "لا يوجد نص ليُقرأ",
+   "en": "There is no text to read",
+   "src": "error"
+  },
+  "err.1807": {
+   "ar": "لا يوجد وكلاء في الطلب",
+   "en": "There are no agents in the request",
+   "src": "error"
+  },
+  "err.1808": {
+   "ar": "لا يُحفظ أي حقل دون موافقتك. راجع الحقول ثم أرسل approved:true.",
+   "en": "No field is saved without your approval. Review the fields, then send approved:true.",
+   "src": "error"
+  },
+  "err.1809": {
+   "ar": "لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف على الرقم الرسمي 01222244141. علّم على التأكيد أولًا.",
+   "en": "No shipment is recorded before the bank account details are confirmed by phone on the official number 01222244141. Tick the confirmation first.",
+   "src": "error"
+  },
+  "err.1810": {
+   "ar": "لازم تختار القرار المرجعي من سجل القرارات قبل أي تعديل في الخطة",
+   "en": "You must choose the reference decision from the decisions log before any change to the plan",
+   "src": "error"
+  },
+  "err.1811": {
+   "ar": "لازم تسجل دخول الأول",
+   "en": "You must sign in first",
+   "src": "error"
+  },
+  "err.1812": {
+   "ar": "لازم تسجل موقعك قبل تأكيد استلام الشحنة (POD). فعّل الموقع في التطبيق وحاول تاني.",
+   "en": "You must record your location before confirming receipt of the shipment (POD). Enable location in the app and try again.",
+   "src": "error"
+  },
+  "err.1813": {
+   "ar": "لازم تسجيل دخول",
+   "en": "Sign-in required",
+   "src": "error"
+  },
+  "err.1814": {
+   "ar": "لازم تقبل الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.",
+   "en": "You must accept the trip from the «My trips» screen first before recording any stage.",
+   "src": "error"
+  },
+  "err.1815": {
+   "ar": "لازم تكتب سبب الإلغاء",
+   "en": "You must enter the cancellation reason",
+   "src": "error"
+  },
+  "err.1816": {
+   "ar": "لازم تكتب سبب الرفض",
+   "en": "You must enter the rejection reason",
+   "src": "error"
+  },
+  "err.1817": {
+   "ar": "لازم توافق على الإقرار الأول.",
+   "en": "You must accept the acknowledgement first.",
+   "src": "error"
+  },
+  "err.1818": {
+   "ar": "لازم رابط https",
+   "en": "An https link is required",
+   "src": "error"
+  },
+  "err.1819": {
+   "ar": "لازم سبب للرفض (٣ حروف على الأقل)",
+   "en": "A rejection reason is required (at least 3 characters)",
+   "src": "error"
+  },
+  "err.1820": {
+   "ar": "لازم نعرف مكانك عشان نسجّل الحضور أو الانصراف. افتح اللوكيشن (الموقع) على الموبايل أو المتصفح واسمح للنظام بيه، وجرّب تاني.",
+   "en": "We need your location to record check-in or check-out. Turn on location on your phone or browser and allow the system to use it, then try again.",
+   "src": "error"
+  },
+  "err.1821": {
+   "ar": "لتغيير تحقق حسابك استخدم شاشة «التحقق بتاعي»",
+   "en": "To change your account verification use the «My verification» screen",
+   "src": "error"
+  },
+  "err.1822": {
+   "ar": "لديك رحلات خارجية كثيرة مفتوحة. أغلق ما اكتمل أولًا.",
+   "en": "You have many open external trips. Close the completed ones first.",
+   "src": "error"
+  },
+  "err.1823": {
+   "ar": "لديك طلب أو ارتباط قائم بالفعل. اسحب طلبك أولًا إذا أردت تغيير الشاحنة.",
+   "en": "You already have a request or a link. Withdraw your request first if you want to change the truck.",
+   "src": "error"
+  },
+  "err.1824": {
+   "ar": "للحسابات والإدارة",
+   "en": "For accounting and management",
+   "src": "error"
+  },
+  "err.1825": {
+   "ar": "للقراءة بس",
+   "en": "Read-only",
+   "src": "error"
+  },
+  "err.1826": {
+   "ar": "للقراءة بس دلوقتي",
+   "en": "Read-only for now",
+   "src": "error"
+  },
+  "err.1827": {
+   "ar": "لم يُولَّد التوكن بعد",
+   "en": "The token has not been generated yet",
+   "src": "error"
+  },
+  "err.1828": {
+   "ar": "لن تُفتح المهمة قبل أن تحدّد:",
+   "en": "The task will not open until you set:",
+   "src": "error"
+  },
+  "err.1829": {
+   "ar": "لوحة الـ IT لمسؤول الـ IT والإدارة",
+   "en": "The IT panel is for the IT officer and management",
+   "src": "error"
+  },
+  "err.1830": {
+   "ar": "ليس لك صلاحية على قسم هذا المستند",
+   "en": "You do not have permission on this document's section",
+   "src": "error"
+  },
+  "err.1831": {
+   "ar": "ليس لك صلاحية على هذه الصورة",
+   "en": "You do not have permission on this image",
+   "src": "error"
+  },
+  "err.1832": {
+   "ar": "لينك الشاشة لازم يبدأ بـ http أو https",
+   "en": "The screen link must start with http or https",
+   "src": "error"
+  },
+  "err.1833": {
+   "ar": "ما ينفعش رحلة لعربية تراخيصها منتهية أو غير مسجلة. جدّدها الأول.",
+   "en": "A trip is not allowed for a truck whose licences are expired or unregistered. Renew them first.",
+   "src": "error"
+  },
+  "err.1834": {
+   "ar": "مالك السيارة ملوش حساب معتمد لإدارة الحسابات — الصرف ممنوع لحد ما يتسجل حساب معتمد.",
+   "en": "The car owner has no approved account for accounting — payout is blocked until an approved account is recorded.",
+   "src": "error"
+  },
+  "err.1835": {
+   "ar": "مالكش صلاحية الربط",
+   "en": "You do not have permission to link",
+   "src": "error"
+  },
+  "err.1836": {
+   "ar": "مالكش صلاحية تغيير حالة المتابعة",
+   "en": "You do not have permission to change the follow-up status",
+   "src": "error"
+  },
+  "err.1837": {
+   "ar": "مالكش صلاحية على الجروب ده",
+   "en": "You do not have permission on this group",
+   "src": "error"
+  },
+  "err.1838": {
+   "ar": "مالكش صلاحية على السجل ده",
+   "en": "You do not have permission on this log",
+   "src": "error"
+  },
+  "err.1839": {
+   "ar": "مالكش صلاحية قبول الطلبات",
+   "en": "You do not have permission to accept requests",
+   "src": "error"
+  },
+  "err.1840": {
+   "ar": "مبلغ العمولة الثابت: اكتب رقم",
+   "en": "Fixed commission amount: enter a number",
+   "src": "error"
+  },
+  "err.1841": {
+   "ar": "مجموع جدول السداد لازم ١٠٠٪ (حجز + تحميل + تفريغ)",
+   "en": "The payment schedule must total 100% (booking + loading + unloading)",
+   "src": "error"
+  },
+  "err.1842": {
+   "ar": "مجموعة النظام الداخلي بتتحسب من القرص ومينفعش تتحذف",
+   "en": "The internal system group is calculated from disk and cannot be deleted",
+   "src": "error"
+  },
+  "err.1843": {
+   "ar": "محاولات كتير من نفس الجهاز. استنى ساعة أو كلّمنا على واتساب 01000192313",
+   "en": "Too many attempts from the same device. Wait an hour or contact us on WhatsApp 01000192313",
+   "src": "error"
+  },
+  "err.1844": {
+   "ar": "محتاج JSON للصفحة",
+   "en": "The page needs JSON",
    "src": "error"
   }
  }
