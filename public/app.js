@@ -5803,15 +5803,15 @@ async function pageAlertFollow(main) {   // بند ٢٥٩: متابعة التن
   const row = (x) => {
     const f = stateOf.get(x.source + '|' + x.ref);
     return h('tr', {},
-      h('td', { style: 'white-space:nowrap' }, x.source), h('td', { style: 'max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, x.link ? h('a', { href: x.link }, x.title) : x.title), h('td', { class: 'muted', style: 'max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, x.detail || '—'),
-      h('td', {}, f ? h('b', {}, f.state) : h('span', { class: 'muted' }, 'مفتوح')),
-      h('td', {}, f ? (f.by || '') + ' · ' + fmtDT(f.at) : '—'),
-      h('td', {}, h('button', { class: 'btn ghost sm', onclick: () => act(x, 'اترد عليه') }, 'اترد عليه'),
+      h('td', { style: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis' }, x.source), h('td', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, x.link ? h('a', { href: x.link }, x.title) : x.title), h('td', { class: 'muted', style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, x.detail || '—'),
+      h('td', { style: 'white-space:nowrap' }, f ? h('b', {}, f.state) : h('span', { class: 'muted' }, 'مفتوح')),
+      h('td', { style: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis' }, f ? (f.by || '') + ' · ' + fmtDT(f.at) : '—'),
+      h('td', { style: 'white-space:nowrap' }, h('button', { class: 'btn ghost sm', onclick: () => act(x, 'اترد عليه') }, 'اترد عليه'),
         h('button', { class: 'btn ghost sm', onclick: () => act(x, 'مصعّد') }, 'اتصعّد')));
   };
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'متابعة التنبيهات'), h('span', { class: 'sp' }), h('span', { class: 'muted' }, 'كل تغيير بيتسجل في التدقيق بمين وامتى')),
     h('div', { class: 'chips' }, chip('', 'الكل (' + cnt('') + ')'), chip('مفتوح', 'مفتوح (' + cnt('مفتوح') + ')'), chip('اترد عليه', 'اترد عليه (' + cnt('اترد عليه') + ')'), chip('مصعّد', 'مصعّد (' + cnt('مصعّد') + ')')),
-    list.length ? h('div', { style: 'overflow:auto;max-width:100%' }, h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['المصدر', 'التنبيه', 'التفصيل', 'الحالة', 'مين وامتى', ''].map((x) => h('th', {}, x)))), h('tbody', {}, list.map(row))))
+    list.length ? h('div', { style: 'overflow:auto;max-width:100%' }, h('table', { class: 'tbl', style: 'width:100%;table-layout:fixed' }, h('thead', {}, h('tr', {}, ['المصدر', 'التنبيه', 'التفصيل', 'الحالة', 'مين وامتى', ''].map((x) => h('th', {}, x)))), h('tbody', {}, list.map(row))))
       : h('p', { class: 'muted' }, ui.st === 'مفتوح' ? 'مفيش تنبيهات مفتوحة.' : 'مفيش تنبيهات في التصنيف ده.'));
 }
 
