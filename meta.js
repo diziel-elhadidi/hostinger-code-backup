@@ -1,6 +1,6 @@
 'use strict';
 // تعريف الكيانات والحقول والصلاحيات. كل شيء في الواجهة والـ API يتولد من هنا.
-const BASE_ROLES = { admin:'مدير النظام', executive:'مدير تنفيذي', sales:'المبيعات', operations:'العمليات', accountant:'محاسب', fin_mgr:'المدير المالي', data:'مسؤول بيانات الأسطول', followup:'مسؤول المتابعة', reports:'مسؤول التقارير', office:'مساعدة المكتب', infosec:'مديرة أمن المعلومات',   // 253/254/255/256
+const BASE_ROLES = { privacy_officer:'مسؤول الخصوصية', admin:'مدير النظام', executive:'مدير تنفيذي', sales:'المبيعات', operations:'العمليات', accountant:'محاسب', fin_mgr:'المدير المالي', data:'مسؤول بيانات الأسطول', followup:'مسؤول المتابعة', reports:'مسؤول التقارير', office:'مساعدة المكتب', infosec:'مديرة أمن المعلومات',   // 253/254/255/256
 };
 // مدير القسم: نفس صلاحيات موظف قسمه + يشوف شغل القسم كله + يعتمد شغل قسمه (scope.js)
 const LEAD = { sales_mgr:'sales', ops_mgr:'operations', acc_mgr:'accountant', fleet_mgr:'data' };
