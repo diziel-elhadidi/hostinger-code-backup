@@ -1981,7 +1981,10 @@ async function apiInner(req, res, url) {
     if (u.role === 'admin') { try { out.sec_alerts = secAlertsFor(u); } catch { } try { out.demo_data = demoDataFor(); } catch { } }
     return send(res, 200, out);
   }
-  if (p[0] === 'dash-drill' && method === 'GET') {   // 2026-12-13 (#41): تفصيل رقم اللوحة — الصفوف التي كوّنت الرقم
+  // بند 239 (18 ديسمبر 2026): حساب أرصدة العملاء المعتمد — نص واحد مشترك بين تقرير «مستحق على العملاء»
+// وبين /api/ledger-summary. صفر SQL جديد وصفر معادلة فلوس جديدة.
+const RECEIVABLE_SQL = "SELECT p.code, p.name, ROUND(SUM(l.net),2) AS bal, '' AS late FROM ledger l JOIN parties p ON p.code = l.party WHERE l.void = 0 AND substr(l.date,1,10) <= ? GROUP BY p.code, p.name HAVING SUM(l.net) > 0 ORDER BY bal DESC LIMIT ";
+if (p[0] === 'dash-drill' && method === 'GET') {   // 2026-12-13 (#41): تفصيل رقم اللوحة — الصفوف التي كوّنت الرقم
     const qs = new URL(url, 'http://x').searchParams;
     const k = String(qs.get('k') || 'trips');
     const to = String(qs.get('to') || require('./dzday').today());
@@ -1993,12 +1996,23 @@ async function apiInner(req, res, url) {
       leads: { title: 'العملاء المحتملون في الفترة', cols: ['الكود', 'الاسم', 'التاريخ', 'المرحلة'], sql: "SELECT code, name AS n, created_at AS d, stage AS s FROM leads WHERE substr(created_at,1,10) BETWEEN ? AND ? ORDER BY created_at DESC LIMIT " },
       // #41 (2026-12-18): تفصيل المصروفات والمستحق على العملاء — بنفس شكل فرع الإصدار (title/cols/sql)
       expenses: { title: 'المصروفات في الفترة', cols: ['الكود', 'التاريخ', 'البند', 'المبلغ', 'الحالة'], sql: "SELECT code, date AS d, category AS c, amount AS a, status AS s FROM expenses WHERE substr(date,1,10) BETWEEN ? AND ? ORDER BY date DESC LIMIT " },
-      receivable: { title: 'مستحق على العملاء', cols: ['الكود', 'الاسم', 'الرصيد', 'متأخر'], sql: "SELECT p.code, p.name, ROUND(SUM(l.net),2) AS bal, '' AS late FROM ledger l JOIN parties p ON p.code = l.party WHERE l.void = 0 AND substr(l.date,1,10) <= ? GROUP BY p.code, p.name HAVING SUM(l.net) > 0 ORDER BY bal DESC LIMIT " }
+      receivable: { title: 'مستحق على العملاء', cols: ['الكود', 'الاسم', 'الرصيد', 'متأخر'], sql: RECEIVABLE_SQL }
     };
     const def = defs[k]; if (!def) throw bad('نوع التفصيل غير معروف');
     const _nq = (def.sql.match(/\?/g) || []).length;   // #41: المستحق على العملاء بيقارن بتاريخ واحد (<= ?) والباقي بفترة
     const rows = D.db.prepare(def.sql + lim).all.apply(D.db.prepare(def.sql + lim), _nq >= 2 ? [from, to] : [to]).map(function (r) { return Object.values(r).map(function (x) { return x == null ? '' : String(x); }); });
     return send(res, 200, { key: k, title: def.title, cols: def.cols, from: from, to: to, count: rows.length, rows: rows });
+  }
+  // بند 239 (18 ديسمبر 2026): ملخّص أرصدة العملاء لتطبيق الموظفين — نفس RECEIVABLE_SQL ونفس بوابة قراءة «الحسابات».
+  if (p[0] === 'ledger-summary' && method === 'GET') {
+    const _lsRead = (M.ENT && M.ENT.ledger && M.ENT.ledger.read) || ['admin', 'executive', 'accountant', 'fin_mgr'];
+    if (!(_lsRead.includes(u.role) || u.is_owner)) throw new HttpErr(403, 'الحسابات مش ضمن صلاحيات حسابك.');
+    const qs = new URL(url, 'http://x').searchParams;
+    const to = String(qs.get('to') || require('./dzday').today());
+    const rows = D.db.prepare(RECEIVABLE_SQL + 10000).all(to);
+    const accounts = rows.map(r => ({ code: r.code, name: r.name, debit: Number(r.bal) || 0, credit: 0, overdue: 0 }));
+    const receivable = accounts.reduce((s2, a) => s2 + a.debit, 0);
+    return send(res, 200, { as_of: to, currency: M.BASE_CUR || 'EGP', accounts, receivable, count: accounts.length });
   }
   if (p[0] === 'dashboard') return send(res, 200, dashboardFor(u, url));
   // ---- عدّادات القائمة الجانبية في طلب واحد: السيرفر يعد من السجلات التي يراها المستخدم، بدل أن يحمّل المتصفح كل القوائم مع كل تنقل ----
