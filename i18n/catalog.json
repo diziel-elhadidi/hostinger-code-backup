@@ -8,10 +8,10 @@
    "enum": 1
   },
   "counts": {
-   "total": 11534,
+   "total": 11553,
    "error": 2092,
    "ui": 9348,
-   "enum": 94
+   "enum": 113
   }
  },
  "entries": {
@@ -57872,6 +57872,139 @@
    "ar": "دليل خطواتك · {}",
    "en": "Your step guide · {}",
    "src": "ui"
+  },
+  "enum.CARGO_TYPES.DRYFOOD": {
+   "ar": "مواد غذائية جافة",
+   "en": "Dry foodstuffs",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "DRYFOOD"
+  },
+  "enum.CARGO_TYPES.CHILLED": {
+   "ar": "مواد غذائية مبردة",
+   "en": "Chilled food",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "CHILLED"
+  },
+  "enum.CARGO_TYPES.FROZEN": {
+   "ar": "مواد غذائية مجمدة",
+   "en": "Frozen food",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "FROZEN"
+  },
+  "enum.CARGO_TYPES.BEVERAGES": {
+   "ar": "مشروبات",
+   "en": "Beverages",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "BEVERAGES"
+  },
+  "enum.CARGO_TYPES.CONSTRUCTION": {
+   "ar": "مواد بناء",
+   "en": "Construction materials",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "CONSTRUCTION"
+  },
+  "enum.CARGO_TYPES.CEMENT": {
+   "ar": "أسمنت وكلنكر",
+   "en": "Cement & clinker",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "CEMENT"
+  },
+  "enum.CARGO_TYPES.BULK": {
+   "ar": "بضائع سائبة",
+   "en": "Bulk cargo",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "BULK"
+  },
+  "enum.CARGO_TYPES.STEEL": {
+   "ar": "حديد وصلب",
+   "en": "Steel",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "STEEL"
+  },
+  "enum.CARGO_TYPES.LIQUIDCHEM": {
+   "ar": "كيماويات سائلة",
+   "en": "Liquid chemicals",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "LIQUIDCHEM"
+  },
+  "enum.CARGO_TYPES.OILS": {
+   "ar": "زيوت وشحوم",
+   "en": "Oils & lubricants",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "OILS"
+  },
+  "enum.CARGO_TYPES.FERTILIZER": {
+   "ar": "أسمدة",
+   "en": "Fertilizers",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "FERTILIZER"
+  },
+  "enum.CARGO_TYPES.HEAVY": {
+   "ar": "معدات ثقيلة",
+   "en": "Heavy equipment",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "HEAVY"
+  },
+  "enum.CARGO_TYPES.VEHICLES": {
+   "ar": "سيارات",
+   "en": "Vehicles",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "VEHICLES"
+  },
+  "enum.CARGO_TYPES.FEED": {
+   "ar": "أعلاف",
+   "en": "Animal feed",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "FEED"
+  },
+  "enum.CARGO_TYPES.TEXTILES": {
+   "ar": "منسوجات",
+   "en": "Textiles",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "TEXTILES"
+  },
+  "enum.CARGO_TYPES.ELECTRONICS": {
+   "ar": "أجهزة كهربائية",
+   "en": "Electronics",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "ELECTRONICS"
+  },
+  "enum.CARGO_TYPES.TIMBER": {
+   "ar": "أخشاب",
+   "en": "Timber",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "TIMBER"
+  },
+  "enum.CARGO_TYPES.MARBLE": {
+   "ar": "رخام وجرانيت",
+   "en": "Marble & granite",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "MARBLE"
+  },
+  "enum.CARGO_TYPES.HAZMAT": {
+   "ar": "مواد خطرة",
+   "en": "Hazardous (ADR)",
+   "src": "enum",
+   "category": "cargo_types",
+   "code": "HAZMAT"
   }
  }
 }
