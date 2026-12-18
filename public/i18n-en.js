@@ -10482,7 +10482,7 @@ window.I18N_EN={
   "سبب الاعتراض:":"Objection reason:",
   "بيانات العميل":"Customer details",
   "صافي معترف به":"Net recognised",
-  "اتحفظ التعديل":"The change was saved",
+  "حُفظ التعديل":"Change saved",
   "اترفع المستند":"The document was uploaded",
   "— المهلة خلصت":"— the grace period has ended",
   "مصدر التاريخ":"Date source",
