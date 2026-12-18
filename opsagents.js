@@ -1,0 +1,298 @@
+'use strict';
+// opsagents.js — وكلاء التشغيل (بند 584 و585 من قايمة العمل، أمر محمد 2026-12-18 عبر Main)
+//
+// القاعدة اللي مش قابلة للتفاوض:
+//   ١) صفر إرسال تلقائي لأي حد. كل مخرج للعميل مسودة، والموافقة بشر.
+//   ٢) صفر قرار مالي تلقائي. التسعير اقتراح، والإسناد اقتراح — الاعتماد بضغطة من المشغّل.
+//   ٣) كل وكيل بيسجل اقتراحه وسببه (agent_suggestions.reason + agent_runs).
+//   ٤) كل وكيل له مفتاح إيقاف من الإعدادات (agent_*_on) — والتوجل بيتسجل في audit.
+//
+// الوكيل هنا محرك قواعد على بيانات التشغيل نفسها. مفيش أي موديل خارجي، ومفيش أي بيانات بتطلع من السيرفر.
+// كل وكيل بيشتغل على قاعدة فاضية من غير ما يفترض وجود بيانات: يرجّع أصفار ورسالة، لا يرمي.
+
+const D = require('./db');
+
+const TZ = 'Africa/Cairo';
+const ISO = (ms) => new Date(ms).toISOString();
+const num = (v) => (Number.isFinite(+v) ? +v : 0);
+const money = (v) => Math.round((+v || 0) * 100) / 100;
+
+// ترتيب البناء اللي محمد حدده: التسعير → التحصيل → الحركة → الإسناد → المتابعة → الوصول
+const AGENTS = {
+  pricing: { key: 'pricing', name: 'وكيل التسعير', flag: 'agent_pricing_on', order: 1,
+    what: 'يقترح سعر لكل طلب من المعادلة المعتمدة (شرائح الكيلومتر + السولار + الوعر + النوع)، ويقول السبب في سطر. مابيرسلش عرض من نفسه.' },
+  collect: { key: 'collect', name: 'وكيل التحصيل', flag: 'agent_collect_on', order: 2,
+    what: 'يطلّع المتأخرات وأعمار التأخير، ويجهّز رسالة تذكير للعميل — مسودة مش إرسال.' },
+  movement: { key: 'movement', name: 'وكيل الحركة', flag: 'agent_move_on', order: 3,
+    what: 'رصد توقف، خروج عن الطريق، تأخير، وتوقع وصول (ETA) — التنبيه للمشغّل ومسودة رد للعميل، مش إرسال.' },
+  assign: { key: 'assign', name: 'وكيل الإسناد', flag: 'agent_assign_on', order: 4,
+    what: 'يقترح عربية لكل نقلة من المتاح والقريب والمطابق، والمشغّل هو اللي بيوافق.' },
+  followup: { key: 'followup', name: 'وكيل المتابعة', flag: 'agent_followup_on', order: 5,
+    what: 'عملاء ساكتين، متابعات مستحقة، وعروض بلا رد — مسودة متابعة مش إرسال.' }
+};
+
+const DEFAULTS = {
+  agent_stop_minutes: 60,        // توقف أكتر من ساعة في غير نقطة تحميل/تفريغ
+  agent_stop_radius_km: 3,       // حدود نقطة التحميل/التفريغ
+  agent_deviation_km: 25,        // انحراف عن المسار المتوقع
+  agent_delay_hours: 4,          // تأخير عن الميعاد المتوقع
+  agent_eta_avg_kmh: 45,         // متوسط سرعة التوقع لو مفيش بيانات حركة كافية
+  agent_collect_min_days: 1,     // أقل أيام تأخير تظهر في التحصيل
+  agent_followup_idle_days: 14   // عميل ساكت أكتر من كده
+};
+
+function ensure() {
+  D.db.exec(`CREATE TABLE IF NOT EXISTS agent_suggestions(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    agent TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    ref_entity TEXT,
+    ref_code TEXT,
+    title TEXT,
+    reason TEXT,
+    payload TEXT,
+    score REAL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    decided_by TEXT,
+    decided_at TEXT,
+    decision_note TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT,
+    dedupe TEXT UNIQUE
+  )`);
+  D.db.exec('CREATE INDEX IF NOT EXISTS agent_suggestions_status ON agent_suggestions(status, agent)');
+  D.db.exec(`CREATE TABLE IF NOT EXISTS agent_runs(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    agent TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    ms INTEGER,
+    scanned INTEGER,
+    made INTEGER,
+    note TEXT
+  )`);
+}
+ensure();
+
+function cfgNum(k) {
+  try { const s = D.getSettings(); const v = s[k]; const n = +v; return Number.isFinite(n) && n > 0 ? n : DEFAULTS[k]; } catch (e) { return DEFAULTS[k]; }
+}
+
+function isOn(key) {
+  const a = AGENTS[key]; if (!a) return false;
+  try { const s = D.getSettings(); const v = s[a.flag]; return v === undefined || v === null || v === '' ? true : !!v; } catch (e) { return true; }
+}
+
+function setOn(key, on, user) {
+  const a = AGENTS[key]; if (!a) { const e = new Error('وكيل غير معروف'); e.status = 400; throw e; }
+  D.setSetting(a.flag, !!on, user);
+  try { D.audit(user, on ? 'agent_on' : 'agent_off', 'agent_suggestions', a.key, { flag: a.flag }); } catch (e) { }
+  return isOn(key);
+}
+
+function logRun(agent, startedMs, scanned, made, note) {
+  try { D.db.prepare('INSERT INTO agent_runs(agent,started_at,ms,scanned,made,note) VALUES(?,?,?,?,?,?)')
+    .run(agent, ISO(startedMs), Date.now() - startedMs, scanned | 0, made | 0, note ? String(note).slice(0, 300) : null); } catch (e) { }
+}
+
+// اقتراح واحد لكل (وكيل + مرجع + نوع + يوم) — الرفض مايتكررش تلقائيًا في نفس اليوم
+function putSuggestion(s) {
+  const now = new Date().toISOString();
+  const ex = D.db.prepare('SELECT id,status FROM agent_suggestions WHERE dedupe=?').get(s.dedupe);
+  if (ex) {
+    if (ex.status !== 'pending') return 0;
+    D.db.prepare('UPDATE agent_suggestions SET title=?,reason=?,payload=?,score=?,updated_at=? WHERE id=?')
+      .run(s.title || null, s.reason || null, JSON.stringify(s.payload || {}), num(s.score), now, ex.id);
+    return ex.id;
+  }
+  const r = D.db.prepare('INSERT INTO agent_suggestions(agent,kind,ref_entity,ref_code,title,reason,payload,score,status,created_at,updated_at,dedupe) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
+    .run(s.agent, s.kind, s.ref_entity || null, s.ref_code || null, s.title || null, s.reason || null, JSON.stringify(s.payload || {}), num(s.score), 'pending', now, now, s.dedupe);
+  return Number(r.lastInsertRowid || 0);
+}
+
+function today() { try { return require('./compute').todayISO(); } catch (e) { return new Date().toISOString().slice(0, 10); } }
+
+// ---------------------------------------------------------------- وكيل التسعير
+// المدخل: طلبات لسه ملهاش سعر (جديد / ناقص بيانات). المخرج: اقتراح سعر + سطر سبب + تفصيل الشرائح.
+// المعادلة نفسها من pricing.js (المعتمدة): شرائح الكيلومتر + معامل السولار + الوعر + النوع + الوزن.
+function priceOne(offer, cfg, quoteFn, bad) {
+  const input = { from: offer.from_place, to: offer.to_place, tons: num(offer.tons) || num(offer.load_gross_ton) };
+  if (offer.truck_type) input.truck_type = offer.truck_type;
+  if (offer.rough_km) input.rough_km = num(offer.rough_km);
+  let q = null, kmFrom = 'catalog';
+  try { q = quoteFn(cfg, input, bad); }
+  catch (e) {
+    // 2026-12-18: أماكن الطلب ممكن تكون نص حر أو كود مكان لسه مش في كتالوج المسافات.
+    // في الحالة دي بنسعّر بمسافة الطلب المسجلة (distance_km) ونقول في السبب إن المسافة من الطلب مش من الكتالوج.
+    const km = num(offer.distance_km);
+    if (!(km > 0)) throw e;
+    const inp2 = Object.assign({}, input, { km: km }); delete inp2.from; delete inp2.to;
+    q = quoteFn(cfg, inp2, bad); kmFrom = 'request';
+  }
+  if (!q || !(q.price > 0)) return null;
+  if (q.on_request) return { on_request: true, label: q.label || '', note: q.note || '' };
+  const lines = Array.isArray(q.lines) ? q.lines : [];
+  const bits = [];
+  if (q.km) bits.push(q.km + ' كم' + (q.km_auto ? ' (من كتالوج المسافات)' : ''));
+  if (q.per_ton) bits.push(money(q.per_ton).toLocaleString('en-US') + ' ج/طن');
+  if (q.trucks > 1) bits.push(q.trucks + ' عربية');
+  if (q.truck_capacity) bits.push('حمولة ' + money(q.truck_capacity) + ' طن');
+  const fuel = lines.find((l) => /وقود|سولار/.test(String(l.label || '')));
+  const rough = lines.find((l) => /وعر/.test(String(l.label || '')));
+  const reason = 'من معادلة التسعير المعتمدة: ' + (bits.join(' · ') || 'شرائح المسافة') + (kmFrom === 'request' ? ' · المسافة من الطلب' : '')
+    + (fuel ? ' · ' + fuel.label : '') + (rough ? ' · ' + rough.label : '');
+  return { price: money(q.price), per_ton: money(q.per_ton), km: q.km, km_auto: !!q.km_auto, km_source: kmFrom, tons: q.tons,
+    trucks: q.trucks || 1, capacity: q.truck_capacity || null, lines: lines.slice(0, 12), reason };
+}
+
+function sweepPricing() {
+  const t0 = Date.now();
+  const PR = require('./pricing');
+  const cfg = PR.get();
+  const bad = (m) => { const e = new Error(m); e.status = 400; return e; };
+  const c = require('./compute').computeAll();
+  const rows = (c.R.offers || []).filter((o) => ['جديد', 'ناقص بيانات'].includes(String(o.status || '').trim()) && !(num(o.price) > 0));
+  let made = 0; const skipped = [];
+  for (const o of rows.slice(0, 80)) {
+    let r = null;
+    try { r = priceOne(o, cfg, PR.quote, bad); } catch (e) { skipped.push(o.code + ': ' + String(e.message || e).slice(0, 90)); continue; }
+    if (!r) { skipped.push(o.code + ': مفيش سعر من المعادلة'); continue; }
+    if (r.on_request) { skipped.push(o.code + ': نوع بيتسعّر بعد المعاينة (' + r.label + ')'); continue; }
+    const id = putSuggestion({
+      agent: 'pricing', kind: 'price', ref_entity: 'offers', ref_code: o.code,
+      title: 'سعر مقترح ' + r.price.toLocaleString('en-US') + ' ج — ' + (o.client_name || '') + ' ' + (o.from_place || '') + ' ← ' + (o.to_place || ''),
+      reason: r.reason, payload: Object.assign({}, r, { status: o.status }), score: 1,
+      dedupe: 'pricing|offers|' + o.code + '|' + today()
+    });
+    if (id) made++;
+  }
+  logRun('pricing', t0, rows.length, made, skipped.length ? 'skipped: ' + skipped.slice(0, 6).join(' ; ') : '');
+  return { scanned: rows.length, made, skipped: skipped.slice(0, 12) };
+}
+
+const SWEEPS = { pricing: sweepPricing };
+
+function runAgent(key) {
+  if (key === 'all') {
+    const out = {};
+    for (const k of Object.keys(AGENTS)) { if (!SWEEPS[k]) continue; out[k] = isOn(k) ? SWEEPS[k]() : { off: true }; }
+    return out;
+  }
+  if (!AGENTS[key]) { const e = new Error('وكيل غير معروف'); e.status = 400; throw e; }
+  if (!isOn(key)) return { off: true };
+  if (!SWEEPS[key]) return { not_built: true };
+  return SWEEPS[key]();
+}
+
+// ---------------------------------------------------------------- الاعتماد والرفض
+function decide(id, action, u, note) {
+  const s = D.db.prepare('SELECT * FROM agent_suggestions WHERE id=?').get(id);
+  if (!s) { const e = new Error('الاقتراح غير موجود'); e.status = 404; throw e; }
+  if (s.status !== 'pending') { const e = new Error('الاقتراح محسوم من قبل: ' + s.status); e.status = 400; throw e; }
+  const who = (u && (u.name || u.username)) || '?';
+  const at = new Date().toISOString();
+  if (action !== 'accept') {
+    D.db.prepare('UPDATE agent_suggestions SET status=?,decided_by=?,decided_at=?,decision_note=?,updated_at=? WHERE id=?')
+      .run('rejected', who, at, note ? String(note).slice(0, 300) : null, at, id);
+    return { id, status: 'rejected' };
+  }
+  const p = (() => { try { return JSON.parse(s.payload || '{}'); } catch (e) { return {}; } })();
+  if (s.kind === 'price') {
+    const off = D.getRow('offers', s.ref_code);
+    if (!off) { const e = new Error('الطلب مش موجود'); e.status = 404; throw e; }
+    if (num(off.price) > 0) { const e = new Error('الطلب بقى له سعر — الاقتراح قديم، شغّل الوكيل تاني'); e.status = 400; throw e; }
+    D.tx(() => {
+      D.update('offers', off.code, { price: money(p.price), price_reason: 'وكيل التسعير (اعتماد ' + who + '): ' + (s.reason || '') }, u && u.username);
+      D.audit(u && u.username, 'agent_price_accept', 'offers', off.code, { suggestion: id, price: money(p.price) });
+    });
+  } else { const e = new Error('نوع الاقتراح مش مدعوم للاعتماد'); e.status = 400; throw e; }
+  D.db.prepare('UPDATE agent_suggestions SET status=?,decided_by=?,decided_at=?,decision_note=?,updated_at=? WHERE id=?')
+    .run('accepted', who, at, note ? String(note).slice(0, 300) : null, at, id);
+  return { id, status: 'accepted', applied: s.kind };
+}
+
+function overview() {
+  const counts = {};
+  try {
+    for (const r of D.db.prepare("SELECT agent, status, COUNT(*) n FROM agent_suggestions GROUP BY agent, status").all()) {
+      counts[r.agent] = counts[r.agent] || {}; counts[r.agent][r.status] = r.n;
+    }
+  } catch (e) { }
+  const last = {};
+  try { for (const r of D.db.prepare('SELECT agent, MAX(started_at) at, SUM(made) made FROM agent_runs GROUP BY agent').all()) last[r.agent] = { at: r.at, made: r.made }; } catch (e) { }
+  const agents = Object.values(AGENTS).sort((a, b) => a.order - b.order).map((a) => ({
+    key: a.key, name: a.name, what: a.what, on: isOn(a.key), built: !!SWEEPS[a.key],
+    pending: (counts[a.key] || {}).pending || 0, accepted: (counts[a.key] || {}).accepted || 0, rejected: (counts[a.key] || {}).rejected || 0,
+    last_run: (last[a.key] || {}).at || null
+  }));
+  return { agents, policy: { auto_send: false, auto_money: false, log_reason: true, kill_switch: true } };
+}
+
+function listSuggestions(agent, status, limit) {
+  const st = status || 'pending';
+  const rows = agent
+    ? D.db.prepare('SELECT * FROM agent_suggestions WHERE agent=? AND status=? ORDER BY id DESC LIMIT ?').all(agent, st, limit || 100)
+    : D.db.prepare('SELECT * FROM agent_suggestions WHERE status=? ORDER BY id DESC LIMIT ?').all(st, limit || 100);
+  return rows.map((r) => { let p = {}; try { p = JSON.parse(r.payload || '{}'); } catch (e) { } return Object.assign({}, r, { payload: p }); });
+}
+
+function start() {
+  if (String(process.env.DZ_STAGING_NO_JOBS || '') === '1') return;
+  const tick = () => { try { runAgent('all'); } catch (e) { try { console.error('opsagents sweep', e.message); } catch (e2) { } } };
+  const t = setInterval(tick, 10 * 60 * 1000); if (t.unref) t.unref();
+  const t2 = setTimeout(tick, 45 * 1000); if (t2.unref) t2.unref();
+}
+
+module.exports = { AGENTS, DEFAULTS, ensure, isOn, setOn, runAgent, decide, overview, listSuggestions, start, putSuggestion, priceOne, cfgNum };
+
+// ---------------------------------------------------------------- الـAPI
+async function route(ctx) {
+  const { p, method, url, send, readBody, bad, forbid, nf, u } = ctx;
+  const M = require('./meta');
+  const eO = M.entities.offers, eOp = M.entities.operations;
+  const canRead = !!(u && ((eO && eO.read.includes(u.role)) || (eOp && eOp.read.includes(u.role))));
+  const canDecide = !!(u && ((eO && eO.update.includes(u.role)) || ['admin', 'executive'].includes(u.role)));
+  const canToggle = !!(u && (['admin', 'executive'].includes(u.role) || u.is_owner));
+  const a = p[1] || '';
+
+  if (method === 'GET' && !a) {
+    if (!canRead) throw forbid('هذه الشاشة ليست من صلاحيتك');
+    return send(res, 200, overview());
+  }
+  if (method === 'GET' && a === 'suggestions') {
+    if (!canRead) throw forbid('هذه الشاشة ليست من صلاحيتك');
+    const agent = String(url.searchParams.get('agent') || '').trim() || null;
+    const status = String(url.searchParams.get('status') || 'pending').trim();
+    if (!['pending', 'accepted', 'rejected', 'all'].includes(status)) throw bad('حالة غير معروفة');
+    if (status === 'all') {
+      return send(res, 200, listSuggestions(agent, 'pending', 200).concat(listSuggestions(agent, 'accepted', 200), listSuggestions(agent, 'rejected', 200)));
+    }
+    return send(res, 200, listSuggestions(agent, status, 200));
+  }
+  if (method === 'POST' && a === 'run') {
+    if (!canRead) throw forbid('هذه الشاشة ليست من صلاحيتك');
+    const b = (await readBody(req)) || {};
+    const key = String(b.agent || 'all');
+    if (key !== 'all' && !AGENTS[key]) throw bad('وكيل غير معروف');
+    const out = runAgent(key);
+    try { D.audit(u.username, 'agent_run', 'agent_suggestions', key, { by: u.username }); } catch (e) { }
+    return send(res, 200, { ok: true, result: out });
+  }
+  if (method === 'POST' && a === 'toggle') {
+    if (!canToggle) throw forbid('مفتاح الإيقاف للمالك أو الأدمن بس');
+    const b = (await readBody(req)) || {};
+    if (!AGENTS[String(b.agent || '')]) throw bad('وكيل غير معروف');
+    const on = setOn(String(b.agent), !!b.on, u.username);
+    return send(res, 200, { ok: true, agent: b.agent, on });
+  }
+  if (method === 'POST' && a === 'decide') {
+    if (!canDecide) throw forbid('الاعتماد مش من صلاحيتك');
+    const b = (await readBody(req)) || {};
+    const id = Math.trunc(+b.id || 0);
+    if (!id) throw bad('رقم الاقتراح مطلوب');
+    const act = String(b.action || '');
+    if (!['accept', 'reject'].includes(act)) throw bad('القرار لازم accept أو reject');
+    return send(res, 200, Object.assign({ ok: true }, decide(id, act, u, b.note)));
+  }
+  throw nf();
+}
+module.exports.route = route;
