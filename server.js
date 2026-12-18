@@ -3382,6 +3382,13 @@ function serveStatic(req, res, url) {
     res.writeHead(200, hdrs); return res.end(body);
   };
   if (SEO.redirect(req, res, url)) return;   // الموقع العام على الدومين الأساسي (diziel.app) بعد ما يتوصّل
+  if (req.method === 'GET' && /^\/t\/DZ[A-Z0-9]{10}\/?$/i.test(pth)) {   // 2026-12-18: صفحة التتبع العامة برقم الشحنة — بلا حساب، noindex
+    const PTp = require('./pubtrack'); const _tk = pth.split('/')[2];
+    if (require('./track').tooMany('pubtrackp|' + String((req.socket && req.socket.remoteAddress) || ''), 30)) { res.writeHead(429, { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end('<h1>محاولات كثيرة</h1>'); }
+    const _d = PTp.payload(_tk);
+    res.writeHead(_d ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+    return res.end(_d ? PTp.page(_tk) : '<h1>رابط غير صالح</h1>');
+  }
   if (req.method === 'GET' && /^\/b\/[A-Za-z0-9-]{4,20}\/?$/.test(pth) && EXT_BOL && EXT_BOL.trackPage) {   // صفحة تتبع البوليصة من الـQR: عامة، أقل بيانات (مسار + مراحل + صلاحية النسخة)، ومحدودة بعدد المحاولات
     if (TR.tooMany('bolt|' + clientIp(req), 60)) return sendErr(res, 429, 'محاولات كثيرة، انتظر دقيقة', 'Too many attempts. Wait a minute.', { headers: { 'Retry-After': '60' } }), true;
     const html = EXT_BOL.trackPage(pth.split('/')[2]);
