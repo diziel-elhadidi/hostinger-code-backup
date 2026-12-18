@@ -52,3 +52,39 @@
 .sp-main .sp-qf .sp-qf-r input:focus{outline:2px solid #4AB3CB;outline-offset:1px}
 .sp-main .sp-qf .sp-qf-r label{font-weight:600;font-size:14px;display:block;margin-bottom:2px}
 .sp-main .sp-qf{max-width:620px}
+
+/* ============================================================================
+   2026-12-18 (تخطيط صفحات الموقع) — العناوين كانت بتاخد أحجام صفحة الهبوط
+   لأن `.site.sb section h2` (٤٢px) أقوى من `.sp-sec > h2`، فالعنوان الرئيسي
+   كان بيتقطع من ناحية اليمين وعناوين الأقسام بتتداخل مع الكروت والجداول.
+   القواعد دي مقيّدة بـ .sp-main وبتتغلب على قواعد الهبوط، وبتشتغل RTL و LTR.
+   ============================================================================ */
+.site.sb .sp-main section h2,
+.sp-main .sp-sec > h2 {
+  font-size: 1.18rem !important;
+  line-height: 1.6 !important;
+  letter-spacing: 0 !important;
+  margin: 26px 0 10px !important;
+}
+.site.sb .sp-main section:first-of-type h2,
+.sp-main .sp-sec:first-of-type > h2 { margin-top: 6px !important; }
+.sp-main h3 { font-size: 1.02rem; line-height: 1.6; margin: 18px 0 8px; letter-spacing: 0; }
+
+/* الهيرو: العنوان يلف بدل ما يتقطع، والبادج يبعد عن العنوان */
+.site.sb .sp-main .sp-hero h1,
+.sp-main .sp-hero h1 {
+  font-size: clamp(20px, 2.1vw, 27px) !important;
+  line-height: 1.55 !important;
+  letter-spacing: 0 !important;
+  margin: 0 0 10px !important;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.sp-main .sp-hero .lx-eb { margin: 0 0 10px !important; }
+.sp-main { overflow-x: clip; }
+.sp-main .sp-hero p { max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .site.sb .sp-main .sp-hero h1, .sp-main .sp-hero h1 { font-size: 19px !important; }
+  .site.sb .sp-main section h2, .sp-main .sp-sec > h2 { font-size: 1.06rem !important; margin: 20px 0 8px !important; }
+}
