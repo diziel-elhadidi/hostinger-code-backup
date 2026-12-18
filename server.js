@@ -1933,6 +1933,7 @@ async function apiInner(req, res, url) {
       out.dash_quality = { n: cr.quality_bad || 0, weak: cr.quality_weak || 0, rows: Lq.map(function (l) { return { code: l.code, name: l.name, data_quality: l.data_quality, issues: l.issues || '' }; }) }; } catch (e) { out.dash_quality = { n: (out.dashboard && out.dashboard.crm && out.dashboard.crm.quality_bad) || 0, weak: 0, rows: [], err: String(e.message || e).slice(0, 80) }; }
     try { var pr = D.db.prepare("SELECT o.code, o.status, (SELECT COUNT(*) FROM incidents i WHERE i.operation = o.code AND i.status = 'مفتوح') inc_n, (SELECT COUNT(*) FROM shortages s WHERE s.operation = o.code AND s.status NOT IN ('معتمد','ملغى')) sh_n FROM operations o WHERE o.status NOT IN ('مقفلة مالياً','ملغاة') AND COALESCE(o.is_test,0)=0 AND COALESCE(o.is_archived,0)=0 ORDER BY (inc_n + sh_n) DESC LIMIT 40").all();
       out.dashboard.ops_problems = pr.filter(function (x) { return ((+x.inc_n || 0) + (+x.sh_n || 0)) > 0; }).slice(0, 10); } catch (e) { }
+    try { out.dashboard.docs_missing = require('./licgate').docsMissingTrips({ limit: 10 }); } catch (e) { }   // 2026-12-18 (قرار main): المستندات الناقصة مرئية مش مكتومة — تنبيه مش قفل
 
     if (out.dashboard.finance) { try { const st = require('./statements'); const _stq = url.searchParams.get('show_test'); const showTest = u.role === 'admin' && (_stq === '1' || (_stq == null && demoPrefFor(u).on)); out.income = Object.assign(st.incomeStatement(null, null, null, showTest), showTest ? { demo_included: true } : {}); } catch { out.income = null; } }
     if (u.role === 'admin') { try { out.sec_alerts = secAlertsFor(u); } catch { } try { out.demo_data = demoDataFor(); } catch { } }
@@ -1976,7 +1977,6 @@ async function apiInner(req, res, url) {
     if (QT.caps(u)) out.quotes = QT.count(u);
     if (can('offers') && can('operations') && E.operations.create.includes(u.role)) { const by = new Map(); for (const o of rows('operations')) by.set(o.offer, (by.get(o.offer) || 0) + 1);
       out.workorders = rows('offers').filter(f => f.status === 'تم الاتفاق' && (f.approval || 'معتمد') === 'معتمد' && (+f.trucks_needed > 0 ? +f.trucks_needed : 1) > Math.max(by.get(f.code) || 0, +f.ops_count || 0)).length; }
-    try { out.dashboard.docs_missing = require('./licgate').docsMissingTrips({ limit: 10 }); } catch (e) { }   // 2026-12-18 (قرار main): المستندات الناقصة مرئية مش مكتومة — تنبيه مش قفل
     if (boss) put('custody', cnt('custody', x => x.state === 'بانتظار الاعتماد'));
     if (can('operations') && (boss || apOps)) { const ops = rows('operations'); out.operations = (boss ? ops.filter(o => o.settle_status === 'جاهز للتسوية').length : 0) + (apOps ? ops.filter(o => o.det_status === 'بانتظار الاعتماد').length : 0) + ops.filter(o => o._qty_wait).length; }
     if (can('rent_bills')) { const n = (boss ? cnt('rent_bills', x => x.state === M.RB_WAIT) : 0) + (E.rent_bills.create.includes(u.role) && can('operations') ? rows('operations').filter(o => o.rent_status === M.RENT_DUE).length : 0); put('rent_bills', n); }
