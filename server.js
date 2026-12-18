@@ -1457,7 +1457,12 @@ async function apiInner(req, res, url) {
     }   // ليس موظفًا: يكمل مسار العملاء
     // قرار المالك 50878893: أي إيميل جوجل مؤكد مسموح إن كان مسجلًا صراحة على حساب موظف/مالك واحد (قائمة سماح لكل حساب). لا تقييد نطاق، ولا اشتراط hd
     if (rows.length > 1) { D.audit(em, 'google_staff_rejected', 'users', em, { why: 'duplicate_email' }); throw new HttpErr(403, 'هذا الإيميل مسجل على أكثر من حساب. تواصل مع مدير النظام.'); }
-    const u = rows[0]; { const LP = require('./loginpolicy'); if (u.role === 'admin' && !LP.ok(em)) { D.audit(u.username, 'google_staff_rejected', 'users', u.username, { why: 'admin_email_not_allowlisted', email: em }); throw new HttpErr(403, 'هذا الإيميل غير مسموح له بالدخول بحساب مدير النظام. راجع سياسة أول دخول مع مدير النظام.'); } } if (u.google_sub && u.google_sub !== g.sub) { D.audit(u.username, 'google_staff_rejected', 'users', u.username, { why: 'sub_mismatch' }); throw new HttpErr(403, 'حساب جوجل هذا ليس المربوط بحسابك.'); }
+    const u = rows[0];
+    // بند 477 (2026-12-18): الحارس الواحد على مسار جوجل كمان — كان بيتخطاه خالص (كلمة السر وكود الإيميل والبصمة كانوا محميين، جوجل لأ)
+    { const _didO = parseCookies(req.headers.cookie).did, _did = DV.validDid(_didO) ? _didO : DV.newDid();
+      const G = require('./guards').loginGuard(u, { did: _did, ua: req.headers['user-agent'], ip, req, device_code: String((b && b.device_code) || ''), agent: String(req.headers['x-actor'] || '').toLowerCase() === 'agent' }, { lockdownOn, isLockOwner });
+      if (G && G.status) { if (G.action) D.audit(u.username, G.action, 'users', u.username, G.extra); if (G.notify) NT.safe(() => NT.notify([u.id], { title: 'جهاز جديد بيحاول يدخل حسابك', body: G.msg, url: '/staff/', tag: 'ownerdev-' + String(_did).slice(0, 8) })); throw new HttpErr(G.status, G.msg, G.need_device_code ? { need_device_code: true } : undefined); }
+      if (G && G.action) D.audit(u.username, G.action, 'users', u.username); } { const LP = require('./loginpolicy'); if (u.role === 'admin' && !LP.ok(em)) { D.audit(u.username, 'google_staff_rejected', 'users', u.username, { why: 'admin_email_not_allowlisted', email: em }); throw new HttpErr(403, 'هذا الإيميل غير مسموح له بالدخول بحساب مدير النظام. راجع سياسة أول دخول مع مدير النظام.'); } } if (u.google_sub && u.google_sub !== g.sub) { D.audit(u.username, 'google_staff_rejected', 'users', u.username, { why: 'sub_mismatch' }); throw new HttpErr(403, 'حساب جوجل هذا ليس المربوط بحسابك.'); }
     if (!u.active) throw new HttpErr(403, 'الحساب معطّل. تواصل مع الشركة.');
     const DV = require('./devices'), didOld = parseCookies(req.headers.cookie).did, did = DV.validDid(didOld) ? didOld : DV.newDid(); const didCk = !DV.validDid(didOld) ? `did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}` : null; if (didCk) { try { res.setHeader('Set-Cookie', didCk); } catch (e) {} }   // DF-014: هوية الجهاز تُثبت من أول محاولة، نجحت أو فشلت const errCk = (e) => { if (didCk) e.ck = didCk; return e; }; if (DV.isBlocked(u.id, did)) { D.audit(u.username, 'login_blocked_device', 'users', u.username); throw errCk(new HttpErr(403, 'هذا الجهاز محظور من حسابك. تواصل مع الإدارة.')); } { const og = DV.ownerGate(u, did, req.headers['user-agent'], ip, String((b && b.device_code) || ''), String(req.headers['x-actor'] || '').toLowerCase() === 'agent', { platform: req.headers['sec-ch-ua-platform'], mobile: req.headers['sec-ch-ua-mobile'] }); if (og) { D.audit(u.username, og.action, 'users', u.username); if (!og.ok) { if (og.notify) NT.safe(() => NT.notify([u.id], { title: 'جهاز جديد بيحاول يدخل حسابك', body: og.msg, url: '/staff/', tag: 'ownerdev-' + String(did).slice(0, 8) })); throw errCk(new HttpErr(403, og.msg, og.need_device_code ? { need_device_code: true } : undefined)); } } }
     if (D.getSettings().device_single_account === true) { const oa = DV.otherAccount(u.id, did); if (oa) { D.audit(u.username, 'login_device_other_account', 'users', u.username, { other: oa }); throw errCk(new HttpErr(403, 'هذا الجهاز مستخدم بحساب آخر حاليًا. سجّل الخروج من الحساب الآخر أو تواصل مع مدير النظام.')); } }   // p54h20 (51764987)
@@ -3185,6 +3190,16 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
       let _tr = String(out.truck || b.truck || '');
       if (!_tr && e === 'ledger' && (out.operation || b.operation)) { try { const _op = D.db.prepare('SELECT truck FROM operations WHERE code=?').get(String(out.operation || b.operation)); _tr = _op ? String(_op.truck || '') : ''; } catch (er) {} }
       if (_tr) { const _g = require('./truckauthority').gateFor(u, _tr); if (!_g.ok) throw forbid(_g.reason); }
+    }
+    // 2026-12-18 (أمر main): قيد «سداد لمورد» فوق سقف التأكيد ما ينفذش لوحده — يتحول قيد بانتظار الاعتماد
+    if (e === 'ledger' && String(out.type || '') === 'سداد لمورد') {
+      const _S = D.getSettings() || {};
+      const _SG = require('./spendgate');
+      const _amt = Number(out.net != null ? out.net : out.amount);
+      if (_SG.supplierPayNeedsReview(_S, _amt)) {
+        out.review = 'بانتظار الاعتماد';
+        out.review_note = 'سداد مورد فوق سقف التأكيد (' + _amt + ') — محتاج اعتماد شخص تاني';
+      }
     }
     reqPlaces(e, out);
     if (e === 'offers' || e === 'operations') creditGate(u, out, b, bad);   // credit-gate: عرض ونقلة

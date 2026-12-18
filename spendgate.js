@@ -78,4 +78,13 @@ function check({ entity, code, amount, cur, requester, party, operation, user, b
   throw bad('الحركة دي محتاجة تأكيد تانٍ قبل الاعتماد (' + why + '). اتسجل طلب تأكيد واتبلغ المالك.');
 }
 
-module.exports = { on, check, gate, guardEntitlement };
+// 2026-12-18: قرار «سداد المورد محتاج اعتماد» في دالة مستقلة عشان يتختبر لوحده
+function supplierPayNeedsReview(settings, amount) {
+  const S = settings || {};
+  if (!on(S)) return false;
+  const thr = Number(require('./moneyconfirm').thresholdOf(S));
+  const amt = Number(amount);
+  return Number.isFinite(amt) && Number.isFinite(thr) && amt >= thr;
+}
+
+module.exports = { on, check, gate, guardEntitlement, supplierPayNeedsReview };
