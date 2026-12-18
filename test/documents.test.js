@@ -15,8 +15,7 @@ const HOSTS = ['127.0.0.1'].concat(Object.values(os.networkInterfaces()).flat().
 // حارس البيئة (envguard) يرفض أي بيانات خارج بيئة معروفة، وdb.js يرفض /tmp. فالاختبار يعمل كتدريب (drill):
 // لازم يتشغل من نسخة من الكود جوه domains/test.diziel.app/ والبيانات المؤقتة بتتعمل في restore-drill-<اسم> + ملف .drill.
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
-// مجلد التدريب جوه الريبو (test/.drill) مش في جذر الدومين المنشور — اختبار مايكتبش في الويب روت.
-const DATA = path.join(ROOT, 'test', '.drill', 'doctest-' + Math.random().toString(36).slice(2, 8));
+const DATA = path.join(DRILL_ROOT, 'restore-drill-doctest-' + Math.random().toString(36).slice(2, 8));
 if (!ROOT.startsWith(DRILL_ROOT + '/')) { console.log('SKIP: شغّل الاختبار من نسخة الكود جوه ' + DRILL_ROOT + ' (ليس من ' + ROOT + ')'); process.exit(2); }
 fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(path.join(DATA, '.drill'), '');
 // التنضيف في كل الحالات: نجاح، فشل، process.exit، أو قطع — مش على مسار النجاح بس.
