@@ -79,9 +79,14 @@ function cfgNum(k) {
   try { const s = D.getSettings(); const v = s[k]; const n = +v; return Number.isFinite(n) && n > 0 ? n : DEFAULTS[k]; } catch (e) { return DEFAULTS[k]; }
 }
 
+// 2026-12-18 (قرار محمد عبر Main): كل وكيل بيترفع **مقفول افتراضيًا**.
+// أول تشغيل بيبقى قرار انسان من الشاشة، مش حاجة بتحصل لوحدها على بيانات حقيقية.
 function isOn(key) {
   const a = AGENTS[key]; if (!a) return false;
-  try { const s = D.getSettings(); const v = s[a.flag]; return v === undefined || v === null || v === '' ? true : !!v; } catch (e) { return true; }
+  try {
+    const s = D.getSettings(); const v = s[a.flag];
+    return v === true || v === 1 || v === '1' || v === 'true';
+  } catch (e) { return false; }
 }
 
 function setOn(key, on, user) {
@@ -567,7 +572,7 @@ function overview() {
     pending: (counts[a.key] || {}).pending || 0, accepted: (counts[a.key] || {}).accepted || 0, rejected: (counts[a.key] || {}).rejected || 0,
     last_run: (last[a.key] || {}).at || null
   }));
-  return { agents, policy: { auto_send: false, auto_money: false, log_reason: true, kill_switch: true } };
+  return { agents, policy: { auto_send: false, auto_money: false, log_reason: true, kill_switch: true, default_on: false } };
 }
 
 function listSuggestions(agent, status, limit) {

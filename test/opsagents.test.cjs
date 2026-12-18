@@ -44,13 +44,14 @@ const id3 = OA.putSuggestion(base);
 ok(id3 === 0, 'بعد الرفض: مفيش اقتراح جديد في نفس اليوم');
 ok(OA.listSuggestions('pricing', 'pending', 10).length === 0, 'مفيش مفتوح بعد الرفض');
 
-ok(OA.isOn('pricing') === true, 'الوكيل شغال افتراضيًا');
+ok(OA.isOn('pricing') === false, 'الوكيل مقفول افتراضيًا (قرار محمد: أول تشغيل قرار)');
 OA.setOn('pricing', false, 'qa');
 ok(OA.isOn('pricing') === false, 'مفتاح الإيقاف بيوقف الوكيل');
 const offRun = OA.runAgent('pricing');
 ok(offRun && offRun.off === true, 'وكيل موقوف مايشتغلش حتى لو اتطلب');
 OA.setOn('pricing', true, 'qa');
 ok(OA.isOn('pricing') === true, 'المفتاح بيرجع يشغّله');
+ok(OA.isOn('collect') === false, 'باقي الوكلاء لسه مقفولين — كل وكيل لوحده');
 ok(audits.some((a) => a.a === 'agent_off'), 'الإيقاف اتسجل في audit');
 
 mem.exec('CREATE TABLE IF NOT EXISTS offers(code TEXT PRIMARY KEY, price REAL, price_reason TEXT)');
@@ -89,6 +90,7 @@ const ov = OA.overview();
 ok(ov.agents.length === 6, 'ستة وكلاء في الشاشة');
 ok(ov.agents.map((a) => a.key).join(',') === 'pricing,collect,movement,assign,followup,eta', 'الترتيب: تسعير ثم تحصيل ثم حركة ثم إسناد ثم متابعة ثم توقع وصول');
 ok(ov.policy.auto_send === false && ov.policy.auto_money === false, 'السياسة معلنة: صفر إرسال وصفر قرار مالي');
+ok(ov.policy.default_on === false, 'السياسة معلنة: مقفول افتراضيًا');
 
 // ---------- 8) وكيل التحصيل: مسودة تذكير مكتوبة + سبب فيه الأعمار ----------
 const pr = { code: 'CD-9', name: 'شركة النور', total: 425000, b0: 0, b30: 50000, b60: 0, b90: 375000, credit_days: 30, over: true };
@@ -143,6 +145,7 @@ ok(e1.hours === 2 && e2.hours === 0.4, 'الـETA بتنزل لما المساف
 ok(e2.hours < e1.hours, 'الوقت المتوقع بيقل مع تقدم النقاط');
 
 // ---------- 12) الخطأ مايتحولش لصفر صامت: بيرجع في الرد ----------
+OA.setOn('movement', true, 'qa');
 const mv = OA.runAgent('movement');
 ok(mv && typeof mv.error === 'string' && mv.error.length > 0, 'جدول التتبع مش موجود: بيرجع error مش صفر صامت');
 ok(mv.scanned === 0 && mv.made === 0, 'ومعاه اصفار صريحة');
@@ -163,12 +166,15 @@ const dSilent = OA.followDraft('silent', 'شركة النور');
 ok(dSilent.indexOf('شركة النور') >= 0 && dSilent.indexOf('ديزل') >= 0, 'مسودة العميل الساكت فيها الاسم والمرسل');
 const dReply = OA.followDraft('no_reply', 'شركة النور', '5000 ج');
 ok(dReply.indexOf('5000') >= 0 && dReply.indexOf('عرض السعر') >= 0, 'مسودة العرض بلا رد فيها السعر');
+OA.setOn('followup', true, 'qa');
 const fRun = OA.runAgent('followup');
 ok(fRun && 'error' in fRun, 'وكيل المتابعة بيرجع نتيجة فيها error (مش بيرمي)');
+ok(OA.isOn('collect') === false && OA.runAgent('collect').off === true, 'الوكيل المقفول مايشتغلش لما يتطلب');
 
 // ---------- 15) توقع الوصول كمرحلة مستقلة ----------
 const clk = OA.cairoClock(Date.now() + 3600000);
 ok(/[0-9]{2}:[0-9]{2}/.test(clk), 'ساعة الوصول المتوقعة بصيغة وقت مفهومة');
+OA.setOn('eta', true, 'qa');
 const etaRun = OA.runAgent('eta');
 ok(etaRun && 'error' in etaRun, 'وكيل توقع الوصول بيرجع نتيجة فيها error (مش بيرمي)');
 
