@@ -1647,6 +1647,17 @@ async function route(ctx) {
         D.bump(); return send(res, 200, { ok: true, code: cur.code, price_confirmed: true }), true;
       }
       if (p[1] === 'requests' && p[2] && p[3] === 'offers' && p[4] && kind === 'client') return send(res, 200, (b && b.counter != null ? require('./quotes').clientCounter(ctx, x, p[2], p[4], b) : require('./quotes').clientDecide(ctx, x, p[2], p[4], b)), true);   // العميل: قبول/رفض عرض، أو اقتراح سعر (تفاوض)   // العميل يقبل أو يرفض عرض مورد على طلبه
+      // 475: العميل بيأكد كود الموافقة اللي اتبعتله بالإيميل لحظة «تم الاتفاق». تسجيل في سجل التأكيدات بس (audit) —
+      // من غير ما يقفل أو يمنع أي حاجة تانية (منع بدء الرحلة نفسه بند 168 منفصل، لما يجي دوره).
+      if (p[1] === 'requests' && p[2] && p[3] === 'agreement-code' && !p[4] && kind === 'client') {
+        const f = c.R.offers.find(r => r.code === p[2] && r.client === party.code); if (!f) throw nf('الطلب غير موجود');
+        const AC = require('./agreementcode');
+        const code = String((b && b.code) || '').trim();
+        if (!code) throw bad('اكتب كود الموافقة');
+        const ok = AC.verify(f.code, code, f.price == null ? null : +f.price, u.username, clientIp(req, 60));
+        if (!ok) return send(res, 409, { error: 'الكود غلط أو منتهي.', ok: false }), true;
+        return send(res, 200, { ok: true }), true;
+      }
       // 2026-12-13: دورة النقلة من ناحية الشريك — قبول/رفض، إثبات تسليم، إقفال
       if (p[1] === 'shipments' && p[2] && ['accept', 'pod', 'close'].includes(String(p[3])) && method === 'POST') {
         if (kind !== 'supplier' && kind !== 'owner') throw forbid('دورة هذه النقلة للشريك أو المالك فقط');
