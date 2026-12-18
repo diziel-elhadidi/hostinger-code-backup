@@ -36,6 +36,7 @@ async function build(by, opts) {
   opts = opts || {};
   const SRC_DB = opts.srcDb || path.join(D.DATA_DIR, 'app.db');
   const SRC_FILES = opts.srcFiles || path.join(D.DATA_DIR, 'files');
+  const SRC_APP = opts.srcApps || process.env.DZ_APP_BUILD_DIR || path.join(__dirname, 'public', 'apps');
   const { day, hm } = stampCairo();
   const name = `dz-${day}-${hm}.dzbk`;
   const tmp = fs.mkdtempSync(path.join(D.DATA_DIR, 'archive-tmp-'));
@@ -60,6 +61,7 @@ async function build(by, opts) {
     const tarPath = path.join(tmp, 'archive.tar.gz');
     const args = ['-czf', tarPath, '-C', tmp, 'app.db'];
     if (fs.existsSync(filesDir)) args.push('-C', path.dirname(filesDir), path.basename(filesDir));
+    if (fs.existsSync(SRC_APP)) args.push('-C', path.dirname(SRC_APP), path.basename(SRC_APP));
     execFileSync('tar', args, { stdio: 'ignore' });
     const raw = fs.readFileSync(tarPath);
     // 4) تشفير بالمفتاح العام
