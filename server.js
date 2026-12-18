@@ -3526,13 +3526,12 @@ const STAGING_FLAG = path.join(require('os').homedir(), '.dz-security', 'staging
 let _sgCache = { key: '', at: 0, val: null };
 let _sgExpiredHour = -1;
 function _sgIp(req) {
+  // خلف LiteSpeed/Passenger الاتصال ممكن يكون على unix socket (remoteAddress فاضي)،
+  // فبنعتمد على x-forwarded-for الأول، وبعدها عنوان الاتصال.
   try {
-    const ra = String((req.socket && req.socket.remoteAddress) || '');
-    if (/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|f[cd])/.test(ra)) {
-      const xf = String(req.headers['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean).pop();
-      if (xf && xf.length <= 45) return xf;
-    }
-    return ra.replace(/^::ffff:/, '');
+    const xf = String(req.headers['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (xf.length) return String(xf[xf.length - 1]).replace(/^::ffff:/, '');
+    return String((req.socket && req.socket.remoteAddress) || '').replace(/^::ffff:/, '');
   } catch (e) { return ''; }
 }
 function stagingGate(req) {
@@ -3580,7 +3579,7 @@ async function handle(req, res) {
     else if (_p0g !== '/api/health') {
       let _su = null; try { _su = sessUser(parseCookies(req.headers.cookie).sid); } catch (e) {}
       if (!_su) {
-        res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+        res.writeHead(401, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'x-dz-gate': 'closed:' + String(_g.why || '?'), 'x-dz-gate-ip': _sgIp(req) });
         return res.end(JSON.stringify({ error: 'البيئة دي مقفولة.' }));
       }
     } }
