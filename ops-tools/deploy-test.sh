@@ -180,3 +180,4 @@ echo "TEST_DEPLOY_FAILED" >&2; exit 1
 # 2026-12-18: إثبات idempotency للـmigrations — نشر تاني بنفس الملفات
 # 2026-12-18: إثبات BACKUP_OK وDEPS_PROOF في السكربت الجديد
 # marker 2
+# marker 3
