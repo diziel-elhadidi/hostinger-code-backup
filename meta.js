@@ -13,6 +13,8 @@ const FINANCE = MR.FINANCE;
 const MONEY = ['admin','fin_mgr'];   // 2026-12-07: سلطة التسعير والخصومات بقت للمدير المالي، والمحاسب ما بقاش بيسعّر
 const PRICING = ['admin','executive','fin_mgr','sales'];   // مين يشوف الأسعار وأرقام التسعير (المحاسب مش منهم)                        // سلطة الفلوس: التسعير على النقلة، الخصومات، القيود، التسوية (مدير النظام والحسابات فقط)
 const PARTY_TYPES = { 'عميل مباشر':'CD', 'عميل باطن':'CS', 'مورد':'SP', 'بروكر':'BR', 'مالك فرد':'OW' };
+// بند 32: تعريف واحد للمراحل المقفولة — قبل أي استخدام (كان معرّف تحت وبيرمي TDZ)
+const CLOSED_STAGES = ['تم الفوز','مفقودة'];
 const FIXED = {
   roles: Object.values(ROLES),
   party_types: Object.keys(PARTY_TYPES),
@@ -29,6 +31,7 @@ const FIXED = {
   tax_kinds: ['قيمة مضافة','خصم وتحصيل (موردين)','تسوية خصم العملاء'],
   req_status: ['مسودة','قيد المراجعة','موافق عليه','مرفوض'],
   lead_stages: ['جديدة','تم التواصل','اجتماع ومعاينة','تم إرسال العرض','قيد التفاوض','تم الفوز','مفقودة'],
+  closed_stages: CLOSED_STAGES,   // بند 32: الواجهة تاخد المراحل المقفولة من نفس المصدر بدل ما تكررها
   contact_types: ['مكالمة','واتساب','زيارة','اجتماع','بريد إلكتروني','أخرى'],
   contact_topics: ['مبيعات','تحصيل','تشغيل','شكوى','متابعة عامة'],
   contact_outcomes: ['إيجابي','محايد','سلبي','لم يرد'],
@@ -147,7 +150,6 @@ const C = (k,l,t,o={}) => Object.assign({k,l,t,computed:true}, o);
 const badge = (map) => ({ badge: map });
 const G = { ok:'#C6EFCE', warn:'#FFE699', bad:'#F8CBAD', info:'#BDD7EE', grey:'#D9D9D9' };
 const FOLLOW_BADGE = { 'متأخرة':G.bad,'اليوم':G.warn,'هذا الأسبوع':G.info,'قادمة':G.ok,'خامل':'#F4B183','لم يتم التواصل':G.grey,'بدون موعد':'#EDEDED' };
-const CLOSED_STAGES = ['تم الفوز','مفقودة'];
 const isOpenLead = (l) => !!l && !CLOSED_STAGES.includes(l.stage);   // 2026-12-17 (بند 32): تعريف واحد للفرصة المفتوحة
 const MANAGERS = ['admin','executive'];                       // يعتمدون المهام والمصروفات ويرون الكل
 const FIN_ATTACH_KINDS = ['إيصال / فاتورة','عقد'];              // مرفقات فيها أرقام: لمن يرى الماليات فقط (ومن رفعها)
