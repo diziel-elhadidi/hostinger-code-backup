@@ -13,18 +13,18 @@ test('من غير بيانات عطلة مفيش سطر', () => {
 
 test('السطر بيقول مين يتحملها', () => {
   const t = detentionLine({ bearer: 'العميل' });
-  assert.match(t, /الجهة اللي بتتحملها: العميل/);
-  assert.match(detentionLine({ bearer: 'الشركة' }), /بتتحملها: الشركة/);
+  assert.match(t, /الجهة التي تتحملها: العميل/);
+  assert.match(detentionLine({ bearer: 'الشركة' }), /تتحملها: الشركة/);
 });
 
 test('لو الجهة مش محددة بيقول حسب الاتفاق', () => {
-  assert.match(detentionLine({}), /بتتحملها: حسب الاتفاق/);
+  assert.match(detentionLine({}), /تتحملها: حسب الاتفاق/);
 });
 
 test('السعر والبلوك بيتطبعوا', () => {
   const t = detentionLine({ bearer: 'العميل', rate_c: 500, block_hours: 6 });
   assert.match(t, /سعر العطلة 500 ج لكل بلوك 6 ساعات/);
-  assert.match(t, /أي جزء من البلوك بيتحسب بلوك كامل/);
+  assert.match(t, /أي جزء من البلوك يُحسب بلوك كامل/);
 });
 
 test('البلوك الافتراضي ٦ ساعات لو مش متحدد', () => {

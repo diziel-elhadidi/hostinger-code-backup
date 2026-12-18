@@ -481,7 +481,9 @@ function demurrageTerms(cfg, o) {
   if (exAmt != null && Number.isFinite(exAmt)) { const t = String(o.exception_text || '').trim();
     return `العطلة (استثناء متفق عليه على الطلب): ${t ? t + ' — ' : ''}${exAmt} ${String(o.exception_currency || 'EGP').toUpperCase()}`; }
   const r = dtRuleFor(cfg, o); if (!r) return '';
-  const parts = []; const hw = (n) => n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : `${n} ساعات`; const dw = (n) => n === 1 ? 'يوم' : n === 2 ? 'يومين' : `${n} أيام`;
+  const parts = []; const hw = (n) => n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : `${n} ساعات`; const DW_W = { 11: 'أحد عشر', 12: 'اثنا عشر', 13: 'ثلاثة عشر', 14: 'أربعة عشر', 15: 'خمسة عشر', 16: 'ستة عشر', 17: 'سبعة عشر', 18: 'ثمانية عشر', 19: 'تسعة عشر', 20: 'عشرون' };
+  // 2026-12-18 (بند ٥٦٦، قرار main): فوق ١٠ أيام تتكتب بالفصحى — «بعد خمسة عشر يومًا» مش «بعد 15 أيام»
+  const dw = (n) => n === 1 ? 'يوم' : n === 2 ? 'يومين' : (n >= 11 ? `${DW_W[n] || n} يومًا` : `${n} أيام`);
   if (+r.free_load_h) parts.push(hw(+r.free_load_h) + ' تحميل');
   if (+r.free_unload_h) parts.push(hw(+r.free_unload_h) + ' تفريغ');
   if (+r.free_days) parts.push(dw(+r.free_days) + ' من التحميل');
@@ -498,7 +500,7 @@ function demurrageTerms(cfg, o) {
 function demurrageDefaultsText(cfg) {
   const dm = cfg.demurrage || {}; if (!dm.on) return '';
   const rules = Array.isArray(dm.rules) ? dm.rules : []; if (!rules.length) return '';
-  const hw = (n) => n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : `${n} ساعات`; const dw = (n) => n === 1 ? 'يوم' : n === 2 ? 'يومين' : `${n} أيام`;
+  const hw = (n) => n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : `${n} ساعات`; const DW_W2 = { 11: 'أحد عشر', 12: 'اثنا عشر', 13: 'ثلاثة عشر', 14: 'أربعة عشر', 15: 'خمسة عشر', 16: 'ستة عشر', 17: 'سبعة عشر', 18: 'ثمانية عشر', 19: 'تسعة عشر', 20: 'عشرون' }; const dw = (n) => n === 1 ? 'يوم' : n === 2 ? 'يومين' : (n >= 11 ? `${DW_W2[n] || n} يومًا` : `${n} أيام`);
   const freeOf = (r) => { const p = []; if (+r.free_load_h) p.push(hw(+r.free_load_h) + ' تحميل'); if (+r.free_unload_h) p.push(hw(+r.free_unload_h) + ' تفريغ'); if (+r.free_days) p.push(dw(+r.free_days) + ' من التحميل'); return p.length ? ' بعد ' + p.join(' + ') : ''; };
   const unitTxt = (r) => r.unit === 'hour' ? ' لكل ساعة' : r.unit === 'day' ? ' لكل يوم' : '';
   const parts = rules.map(r => `${r.label}: ${r.amount} ${r.currency}${unitTxt(r)}${freeOf(r)}` + (r.origin && +r.origin_free_days ? ` (${dw(+r.origin_free_days)} لو التحميل من ${r.origin})` : ''));

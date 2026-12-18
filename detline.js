@@ -28,8 +28,8 @@ function detentionLine(det) {
   parts.push(rate != null
     ? ('سعر العطلة ' + rate + ' ج لكل بلوك ' + block + ' ساعات')
     : ('سعر العطلة حسب الاتفاق، والاحتساب بلوك ' + block + ' ساعات'));
-  parts.push('أي جزء من البلوك بيتحسب بلوك كامل');
-  parts.push('الجهة اللي بتتحملها: ' + bearer);
+  parts.push('أي جزء من البلوك يُحسب بلوك كامل');
+  parts.push('الجهة التي تتحملها: ' + bearer);
   return parts.join('. ') + '.';
 }
 

@@ -210,6 +210,12 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const gate = canIssue(code);
     return send(res, 200, { doc: d, versions: versions, gate: { ok: gate.ok, why: gate.why || null }, can_write: canWrite, can_approve: canApprove }), true;
   }
+  // 2026-12-18 (قرار محمد عبر main): AGR-C-v4 و AGR-S-v3 مسودات — مفيش ورقة تطلع منهم لحد ما يتعدّلوا ويعتمدوا.
+  const PRINT_BLOCKED = ['AGR-C-V4', 'AGR-S-V3'];
+  if (method === 'GET' && p[2] === 'print' && PRINT_BLOCKED.includes(String(code || '').toUpperCase())) {
+    try { require('./db').audit(u && u.username, 'contract_print_blocked', 'contracts', String(code), null); } catch (e) { process.stderr.write('contract_print_blocked audit failed: ' + ((e && e.message) || e) + '\n'); }
+    throw new HttpErrLike(403, 'المستند ده مسودة — الطباعة مقفولة لحد ما يتعدّل ويعتمد.');
+  }
   if (method === 'GET' && p[2] === 'print') {
     const g = canIssue(code, null);
     if (!g.ok) throw new HttpErrLike(409, g.why);
