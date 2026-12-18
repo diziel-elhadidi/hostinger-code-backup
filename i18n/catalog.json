@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 6747,
+   "ui": 6830,
    "enum": 1
   },
   "counts": {
-   "total": 8932,
+   "total": 9015,
    "error": 2092,
-   "ui": 6746,
+   "ui": 6829,
    "enum": 94
   }
  },
@@ -44861,6 +44861,421 @@
   "ui.6746": {
    "ar": "مفيش مستند",
    "en": "No document",
+   "src": "ui"
+  },
+  "ui.6747": {
+   "ar": "من فين الطلب دخل: موظف أو الموقع أو غير كده.",
+   "en": "Where the request came from: an employee, the website, or otherwise.",
+   "src": "ui"
+  },
+  "ui.6748": {
+   "ar": "مش صادرة",
+   "en": "Not issued",
+   "src": "ui"
+  },
+  "ui.6749": {
+   "ar": "لازم مستخدم معروف عشان يأكّد.",
+   "en": "A known user is required in order to confirm.",
+   "src": "ui"
+  },
+  "ui.6750": {
+   "ar": "التأكيد التاني لازم يكون من شخص تاني — اللي طلب مش اللي يأكّد.",
+   "en": "The second confirmation must come from a different person — the one who requested is not the one who confirms.",
+   "src": "ui"
+  },
+  "ui.6751": {
+   "ar": "اللي وقّع/أكّد أول مرة مش هو اللي يأكّد تاني.",
+   "en": "Whoever signed/confirmed the first time is not the one who confirms again.",
+   "src": "ui"
+  },
+  "ui.6752": {
+   "ar": "— مش هيتولّد مفتاح جديد تلقائيًا وفيه كلمة سر مخزنة. لازم يتسترجع المفتاح الأصلي، أو قرار صريح من المالك ببدء مفتاح جديد.",
+   "en": "— a new key will not be generated automatically while a password is stored. The original key must be recovered, or an explicit owner decision to start a new key.",
+   "src": "ui"
+  },
+  "ui.6753": {
+   "ar": "حفظ كلمة سر النسخة مرفوض: القفل والفك مش متطابقين بنفس المفتاح — كلمة السر ما اتخزنتش.",
+   "en": "Saving the backup password was refused: the lock and the confirmation do not match with the same key — the password was not saved.",
+   "src": "ui"
+  },
+  "ui.6754": {
+   "ar": "الإشعارات شغالة على الجهاز ده.",
+   "en": "Notifications are working on this device.",
+   "src": "ui"
+  },
+  "ui.6755": {
+   "ar": "طلب عقد لسه مفتوح — استنى رد فريق ديزل على الموجود الأول",
+   "en": "A contract request is still open — wait for the Diesel team to reply to the existing one first",
+   "src": "ui"
+  },
+  "ui.6756": {
+   "ar": "بعده الطلب ده هيبقى عليه",
+   "en": "after it, this request will carry",
+   "src": "ui"
+  },
+  "ui.6757": {
+   "ar": "تعذر إرسال كود الدخول للإيميل. حاول بعد شوية أو تواصل مع مدير النظام.",
+   "en": "The sign-in code could not be sent to the email. Try again in a while or contact the system admin.",
+   "src": "ui"
+  },
+  "ui.6758": {
+   "ar": "مش مسجل",
+   "en": "Not registered",
+   "src": "ui"
+  },
+  "ui.6759": {
+   "ar": "/close ومعاك notice_date و notice_reason و notice_by. مينفعش تغيّر الحالة لـ«",
+   "en": "/close together with notice_date, notice_reason and notice_by. The status cannot be changed to «",
+   "src": "ui"
+  },
+  "ui.6760": {
+   "ar": "الشاحنة دي مش على حسابك",
+   "en": "This truck is not on your account",
+   "src": "ui"
+  },
+  "ui.6761": {
+   "ar": "مفيش طلب تأكيد تاني على الحركة دي.",
+   "en": "There is no second confirmation request on this transaction.",
+   "src": "ui"
+  },
+  "ui.6762": {
+   "ar": "الحركة دي اتأكدت بالفعل (",
+   "en": "This transaction has already been confirmed (",
+   "src": "ui"
+  },
+  "ui.6763": {
+   "ar": "الحركة اتأكدت بالفعل — الإلغاء مش مسموح.",
+   "en": "The transaction is already confirmed — cancellation is not allowed.",
+   "src": "ui"
+  },
+  "ui.6764": {
+   "ar": "مفيش قفل ساري على النقلة",
+   "en": "No active lock on the trip",
+   "src": "ui"
+  },
+  "ui.6765": {
+   "ar": "مفيش قفل مستحق لصاحب العربية على النقلة",
+   "en": "No lock due to the truck owner on the trip",
+   "src": "ui"
+  },
+  "ui.6766": {
+   "ar": "» مش ممنوحة للشريك.",
+   "en": "» is not granted to the partner.",
+   "src": "ui"
+  },
+  "ui.6767": {
+   "ar": "495: المستندات الاختيارية القديمة لسه موجودة",
+   "en": "495: the old optional documents still exist",
+   "src": "ui"
+  },
+  "ui.6768": {
+   "ar": "384: سواق بالاتنين معتمدين → مفيش نواقص",
+   "en": "384: a driver with both approved → no gaps",
+   "src": "ui"
+  },
+  "ui.6769": {
+   "ar": ": مفيش ضريبة خالص",
+   "en": ": no tax at all",
+   "src": "ui"
+  },
+  "ui.6770": {
+   "ar": "مفيش رقم تحصيل متاح لـ",
+   "en": "No collection number available for",
+   "src": "ui"
+  },
+  "ui.6771": {
+   "ar": "التحويل ده محتاج تأكيد المالك قبل ما يتحول لقيد. اتسجل طلب التأكيد.",
+   "en": "This transfer needs the owner's confirmation before it becomes a journal entry. The confirmation request has been recorded.",
+   "src": "ui"
+  },
+  "ui.6772": {
+   "ar": "— بوابة تغيير الحساب البنكي مش هتشتغل",
+   "en": "— the bank account change portal will not work",
+   "src": "ui"
+  },
+  "ui.6773": {
+   "ar": "التأكيد مش مسموح",
+   "en": "Confirmation is not allowed",
+   "src": "ui"
+  },
+  "ui.6774": {
+   "ar": "النقلة مش في حالة تسمح بالقبول (",
+   "en": "The trip is not in a state that allows acceptance (",
+   "src": "ui"
+  },
+  "ui.6775": {
+   "ar": ": مفيش قفل مالي من غير إثبات تسليم (صورة، أو توقيع العميل، أو كود ٤ أرقام). مفيش استثناء من القاعدة دي.",
+   "en": ": no financial lock without proof of delivery (a photo, the client's signature, or a 4-digit code). There is no exception to this rule.",
+   "src": "ui"
+  },
+  "ui.6776": {
+   "ar": "ومفيش عليها إثبات تسليم. القفل محتاج قرار مكتوب من المالك على النقلة دي (شاشة استثناءات إثبات التسليم).",
+   "en": "and it has no proof of delivery. The lock needs a written decision from the owner on this trip (the proof-of-delivery exceptions screen).",
+   "src": "ui"
+  },
+  "ui.6777": {
+   "ar": "فيه لينك دفع شغال على المرحلة دي — كمّل عليه بدل ما تفتح واحد جديد.",
+   "en": "A payment link is active on this stage — complete it instead of opening a new one.",
+   "src": "ui"
+  },
+  "ui.6778": {
+   "ar": "تعذر بدء الدفع. حاول بعد شوية.",
+   "en": "The payment could not be started. Try again in a while.",
+   "src": "ui"
+  },
+  "ui.6779": {
+   "ar": "خدمة الدفع الإلكتروني لسه مش متاحة. هنبلّغك أول ما تتفعّل.",
+   "en": "The electronic payment service is not available yet. We will let you know as soon as it is activated.",
+   "src": "ui"
+  },
+  "ui.6780": {
+   "ar": "البوليصة دي مش على عربياتك",
+   "en": "This waybill is not on your trucks",
+   "src": "ui"
+  },
+  "ui.6781": {
+   "ar": "حسابك مش مربوط بطرف في النظام (كود",
+   "en": "Your account is not linked to a party in the system (code",
+   "src": "ui"
+  },
+  "ui.6782": {
+   "ar": "طن، وفوق كده ممنوع من الكباري. قلّل الحمولة أو زوّد عدد العربيات.",
+   "en": "tonnes, and above that it is banned from bridges. Reduce the load or add more trucks.",
+   "src": "ui"
+  },
+  "ui.6783": {
+   "ar": "بقى الدور النشط:",
+   "en": "became the active role:",
+   "src": "ui"
+  },
+  "ui.6784": {
+   "ar": "لو قفلت نوع، مش هيوصلك أي إشعار منه، لا في التطبيق ولا على الموبايل.",
+   "en": "If you close a type, you will get no notification from it, neither in the app nor on the phone.",
+   "src": "ui"
+  },
+  "ui.6785": {
+   "ar": "» مش في قائمة التسعير — اختار نوع مسعّر من القائمة.",
+   "en": "» is not in the pricing list — choose a priced type from the list.",
+   "src": "ui"
+  },
+  "ui.6786": {
+   "ar": "» مش مسعّر — اختار نوع من القائمة المسعّرة.",
+   "en": "» is not priced — choose a type from the priced list.",
+   "src": "ui"
+  },
+  "ui.6787": {
+   "ar": "مفيش سعر صرف للعملة ${cur} في الإعدادات. ضيفه من شاشة التسعير الأول.",
+   "en": "There is no exchange rate for the currency ${cur} in the settings. Add it from the pricing screen first.",
+   "src": "ui"
+  },
+  "ui.6788": {
+   "ar": "فعّل إشعارات المحادثة على الجهاز ده",
+   "en": "Turn on chat notifications on this device",
+   "src": "ui"
+  },
+  "ui.6789": {
+   "ar": "اللي هيتدفع وقت التحميل",
+   "en": "What will be paid at loading",
+   "src": "ui"
+  },
+  "ui.6790": {
+   "ar": "المبلغ اللي اتدفع فعلاً",
+   "en": "The amount actually paid",
+   "src": "ui"
+  },
+  "ui.6791": {
+   "ar": "الـIP ده مش مسموح له بالمفتاح ده",
+   "en": "This IP is not allowed with this key",
+   "src": "ui"
+  },
+  "ui.6792": {
+   "ar": "من التسجيلات الجديدة، اللي اتفعّلت بعد مراجعة المستندات",
+   "en": "Of the new registrations, those activated after document review",
+   "src": "ui"
+  },
+  "ui.6793": {
+   "ar": "رحلات عليها مشكلة مسجّلة لسه متقفلتش",
+   "en": "Trips with a recorded problem that has not been closed yet",
+   "src": "ui"
+  },
+  "ui.6794": {
+   "ar": "إيراد الأسبوع المعترف به بعد التسليم (مش المتوقع)",
+   "en": "Revenue for the week recognised after delivery (not expected)",
+   "src": "ui"
+  },
+  "ui.6795": {
+   "ar": "أهم ٣ حاجات ممكن تكسر الأسبوع الجاي، ومعاها الإجراء",
+   "en": "The top 3 things that could break next week, with the action for each",
+   "src": "ui"
+  },
+  "ui.6796": {
+   "ar": "لسه مفيش محتوى",
+   "en": "No content yet",
+   "src": "ui"
+  },
+  "ui.6797": {
+   "ar": "لسه مفيش حملات",
+   "en": "No campaigns yet",
+   "src": "ui"
+  },
+  "ui.6798": {
+   "ar": "لسه مفيش مكافآت مستحقة",
+   "en": "No rewards due yet",
+   "src": "ui"
+  },
+  "ui.6799": {
+   "ar": "مفيش مستقطبين لسه",
+   "en": "No recruiters yet",
+   "src": "ui"
+  },
+  "ui.6800": {
+   "ar": "مفيش حسابات",
+   "en": "No accounts",
+   "src": "ui"
+  },
+  "ui.6801": {
+   "ar": "مفيش محتوى في الأسبوع ده",
+   "en": "No content this week",
+   "src": "ui"
+  },
+  "ui.6802": {
+   "ar": "مفيش حملات نشطة",
+   "en": "No active campaigns",
+   "src": "ui"
+  },
+  "ui.6803": {
+   "ar": "مفيش رحلات خارجية",
+   "en": "No external trips",
+   "src": "ui"
+  },
+  "ui.6804": {
+   "ar": "مقفول لحد بعد الدخل. تفعيله لمدير النظام وبتنبيه. مفيش وكيل ذكي متبني لسه.",
+   "en": "Locked until after income. Enabling it is for the system admin and with an alert. No smart agent is built yet.",
+   "src": "ui"
+  },
+  "ui.6805": {
+   "ar": "مفيش بيانات",
+   "en": "No data",
+   "src": "ui"
+  },
+  "ui.6806": {
+   "ar": "لسه مفيش رحلات معتمدة بسعر",
+   "en": "No trips approved with a price yet",
+   "src": "ui"
+  },
+  "ui.6807": {
+   "ar": "لازم إيميلك الشخصي يتسجّل في ملفك (إدارة المستخدمين) عشان الرد يوصل لك.",
+   "en": "Your personal email must be registered in your profile (user management) so the reply reaches you.",
+   "src": "ui"
+  },
+  "ui.6808": {
+   "ar": "رسالة تسويقية (بتتضاف روابط إلغاء الاشتراك، وبيتمنع أي ادعاء مش مثبت)",
+   "en": "A marketing message (unsubscribe links are added, and any unproven claim is blocked)",
+   "src": "ui"
+  },
+  "ui.6809": {
+   "ar": "إيميلك الشخصي مش متسجّل. اطلب من مدير النظام يضيفه في إدارة المستخدمين.",
+   "en": "Your personal email is not registered. Ask the system admin to add it in user management.",
+   "src": "ui"
+  },
+  "ui.6810": {
+   "ar": "لسه ما اتبعتش إيميل",
+   "en": "No email has been sent yet",
+   "src": "ui"
+  },
+  "ui.6811": {
+   "ar": "لو مش عايز توصلك رسايل منّا تاني: {unsub}",
+   "en": "If you no longer want messages from us: {unsub}",
+   "src": "ui"
+  },
+  "ui.6812": {
+   "ar": "ابعت من فين لفين ونوع البضاعة، ونرجّعلك بالسعر",
+   "en": "Send where from and to and the goods type, and we will come back to you with the price",
+   "src": "ui"
+  },
+  "ui.6813": {
+   "ar": "مفيش طلبات تغيير",
+   "en": "No change requests",
+   "src": "ui"
+  },
+  "ui.6814": {
+   "ar": "مفيش نصوص",
+   "en": "No texts",
+   "src": "ui"
+  },
+  "ui.6815": {
+   "ar": "مفيش تنبيهات",
+   "en": "No alerts",
+   "src": "ui"
+  },
+  "ui.6816": {
+   "ar": "لسه ما اتغيّر حاجة",
+   "en": "Nothing has changed yet",
+   "src": "ui"
+  },
+  "ui.6817": {
+   "ar": "صفحة واحدة كل أسبوع: أرقام الأسبوع مقابل اللي قبله، والفرق عن الخطة، وسببه، والقرار المطلوب. الأرقام من الشاشات نفسها، مش تقديرات.",
+   "en": "One page a week: the week's figures against the previous one, the variance from the plan, its reason, and the decision required. The figures come from the screens themselves, not estimates.",
+   "src": "ui"
+  },
+  "ui.6818": {
+   "ar": "استنى شوية قبل ما تطلب كود تاني.",
+   "en": "Wait a while before requesting another code.",
+   "src": "ui"
+  },
+  "ui.6819": {
+   "ar": "فيه شغل بيحصل منه دلوقتي — بيطلع من مكتبه ويساعد",
+   "en": "There is work coming from him right now — he leaves his desk and helps",
+   "src": "ui"
+  },
+  "ui.6820": {
+   "ar": "واقف على حاجة من حد أو من برّه",
+   "en": "Stuck on something from someone or from outside",
+   "src": "ui"
+  },
+  "ui.6821": {
+   "ar": "مفيش شغل منه من فترة — قاعد على مكتبه",
+   "en": "No work from him for a while — sitting at his desk",
+   "src": "ui"
+  },
+  "ui.6822": {
+   "ar": "مفيش شغل مسجّل للوكيل ده لحد دلوقتي.",
+   "en": "No work recorded for this agent so far.",
+   "src": "ui"
+  },
+  "ui.6823": {
+   "ar": "مفيش مهمة مسجّلة دلوقتي.",
+   "en": "No task recorded right now.",
+   "src": "ui"
+  },
+  "ui.6824": {
+   "ar": "مفيش نبضة مسجّلة",
+   "en": "No heartbeat recorded",
+   "src": "ui"
+  },
+  "ui.6825": {
+   "ar": "اتعمل سجل السائق",
+   "en": "The driver record was created",
+   "src": "ui"
+  },
+  "ui.6826": {
+   "ar": "مفيش ملف مختار",
+   "en": "No file selected",
+   "src": "ui"
+  },
+  "ui.6827": {
+   "ar": "المستندات دي بتظهر للطرف اللي بيراجع طلب الربط، زي مستندات أي سائق.",
+   "en": "These documents are shown to the party reviewing the linking request, like any driver's documents.",
+   "src": "ui"
+  },
+  "ui.6828": {
+   "ar": "مش مربوط",
+   "en": "Not linked",
+   "src": "ui"
+  },
+  "ui.6829": {
+   "ar": "مفيش سواقين على حسابك لسه",
+   "en": "No drivers on your account yet",
    "src": "ui"
   }
  }
