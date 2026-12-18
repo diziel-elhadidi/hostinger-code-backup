@@ -154,7 +154,7 @@ function docsIssues(truckCode, driverCode) {
   if (d) {
     let r = null;
     try { r = D.db.prepare('SELECT face_ref_doc,face_ref_approved FROM drivers WHERE code=?').get(d); } catch (e) { r = null; }
-    if (!r || !String(r.face_ref_doc || '').trim() || !String(r.face_ref_approved || '').trim()) out.push({ kind: 'driver', code: d, field: 'doc_face', msg: 'السواق ' + d + ': صورة وش السواق مش مرفوعة ومعتمدة' });
+    if (!r || !String(r.face_ref_doc || '').trim() || !String(r.face_ref_approved || '').trim()) out.push({ kind: 'driver', code: d, field: 'doc_face', msg: 'السواق ' + d + ': صورة وجه السواق مش مرفوعة ومعتمدة' });
     // بند 384 (الموانع — إغلاق): سجل سواق الناقل مكتمل قبل أول نقلة = رخصة (فوق، driverIssue license_exp) + سجل
     // تجاري + تأمين، والتحقق على ديزل (موظف بيعتمد من driver-accounts/docs، بعد إصلاح بند 495 في driver.js
     // اللي خلّى النوعين دول قابلين للاعتماد أصلاً). نفس بوابة docsgate.enforce() فوق — مفيش قفل مفاجئ على

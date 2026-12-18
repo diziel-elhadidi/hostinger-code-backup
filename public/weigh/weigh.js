@@ -216,7 +216,7 @@
       else if (only !== '') { body.net = Number(only); }
       else return toast('سجّل قائم وفارغ، أو الصافي لوحده', true);
       busy(btn, true);
-      try { const up = await readFile(f); body.name = up.name; body.data = up.data; await api('save', { method: 'POST', body }); toast('اتحفظ الوزن'); renderTicket(code); }
+      try { const up = await readFile(f); body.name = up.name; body.data = up.data; await api('save', { method: 'POST', body }); toast('حُفظ الوزن'); renderTicket(code); }
       catch (e) { fail(e); busy(btn, false); }
     }));
 
