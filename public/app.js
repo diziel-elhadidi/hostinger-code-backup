@@ -3240,18 +3240,19 @@ function userCards(rows, edit, E) {
       + '.ucard.off{opacity:.62}'
       + '.uc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}'
       + '.uc-name{font-weight:700;font-size:15px;line-height:1.5;min-width:0}'
-      + '.uc-name small{display:block;font-weight:400;font-size:12px;color:var(--mut);direction:ltr;text-align:start;overflow-wrap:anywhere}'
+      + '.uc-name small{display:block;font-weight:400;font-size:12px;color:var(--mut);direction:ltr;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.uc-meta{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12.5px;color:var(--mut);align-items:center}'
       + '@media(max-width:520px){.ucards{grid-template-columns:1fr}}';
     document.head.appendChild(h('style', { id: 'uc-css' }, css));
   }
   if (!rows.length) return h('div', { class: 'panel muted' }, 'لا يوجد مستخدمون.');
   return h('div', { class: 'ucards' }, rows.map((u) => {
+    const anon = !!(u.is_archived || u.anonymized_at || /^محجوب\s*#/.test(String(u.name || '')) || /^HIDDEN-/i.test(String(u.username || '')));
     const emp = u.employee ? ((E.find((x) => x.code === u.employee) || {}).name || u.employee) : '';
     const noMail = !String(u.email || '').trim() && u.role !== 'admin';
     return h('div', { class: 'ucard' + (u.active ? '' : ' off'), onclick: () => edit(u) },
       h('div', { class: 'uc-top' },
-        h('div', { class: 'uc-name' }, u.name || u.username, h('small', {}, u.username)),
+        h('div', { class: 'uc-name' }, anon ? 'حساب مجهّل' : (u.name || u.username), anon ? h('small', {}, 'البيانات اتمسحت — الكود ' + String(u.username || '')) : h('small', {}, u.username)),
         h('span', { class: 'badge', style: 'background:' + (u.active ? '#C6EFCE' : '#D9D9D9') }, u.active ? 'نشط' : 'معطّل'),
         (u.is_archived || u.anonymized_at || /^محجوب\s*#/.test(String(u.name || '')) || /^HIDDEN-/i.test(String(u.username || ''))) ? h('span', { class: 'badge', style: 'background:#E4E0F5' }, 'مؤرشف — بياناته اتمسحت') : null),
       h('div', { class: 'uc-meta' },
@@ -3287,8 +3288,12 @@ async function pageUsers(main) {
     rl.addEventListener('change', () => { for (const [id, hide] of [['usr-drv', rl.value !== 'driver'], ['usr-emp', rl.value === 'driver'], ['usr-ho', rl.value === 'driver']]) { const el = document.getElementById(id); if (el) el.hidden = hide; } });
     modal(u ? 'تعديل مستخدم' : 'مستخدم جديد', h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'اسم المستخدم (إنجليزي)'), un), h('div', { class: 'field' }, h('label', {}, 'الاسم'), nm), h('div', { class: 'field' }, h('label', {}, 'الدور'), rl), u ? h('div', { class: 'field' }, h('label', {}, 'الحالة'), ac) : null, h('div', { class: 'field' }, h('label', {}, 'كلمة المرور'), pw), h('div', { class: 'field' }, h('label', {}, 'تأكيد كلمة المرور'), pwc), h('div', { class: 'field' }, h('label', {}, 'الإيميل (لرسايل الأتمتة)'), ml), h('div', { class: 'field full', id: 'usr-drv', hidden: true }, h('label', {}, 'السائق صاحب الحساب'), dv, h('small', { class: 'muted' }, 'حساب السائق بيفتح تطبيق السائق فقط، من غير أي صلاحيات مالية، ومش بيتعمل له سجل موظف. هيطلب منه تغيير كلمة المرور أول دخول.')), h('div', { class: 'field full', id: 'usr-emp' }, h('label', {}, 'الموظف المرتبط بهذا الحساب'), em, u ? null : h('small', { class: 'muted' }, 'كل مستخدم ليه سجل موظف (للراتب والحضور والإجازات). سيبها على (إنشاء تلقائي) أو اختار موظف موجود.'), h('small', { class: 'muted' }, 'مهم: موظف السيلز بيشوف عملاءه، وموظف الأوبريشن بيشوف شاحناته ورحلاتها، عن طريق الربط ده. من غير ربط هيشوف اللي سجّله بنفسه بس. مدير القسم بيشوف شغل قسمه كله.')), h('div', { class: 'field' }, h('label', {}, 'رقم الموبايل (إجباري)'), ph, h('small', { class: 'muted' }, '11 رقم، يبدأ بـ010 أو 011 أو 012 أو 015. مينفعش يتكرر على حساب تاني.')), h('div', { class: 'field full', id: 'usr-ho' }, h('label', { style: 'display:flex;gap:8px;align-items:center;cursor:pointer' }, ho, 'مسؤول شؤون الموظفين'), h('small', { class: 'muted' }, 'بيتابع الحضور والانصراف لكل الموظفين ويعتمد الانصراف المبكر، ويوافق على الإجازات أو يرفضها، ويفتح ملفات الموظفين. الرواتب والمرتبات بتفضل للمالية بس. الصلاحية دي بتتضاف على دوره الأساسي.')), err),
       [h('button', { class: 'btn', onclick: async () => { try { if (!rl.value) throw new Error('اختر دور المستخدم'); if (!ph.value.trim()) throw new Error('رقم الموبايل إجباري'); if (!ml.value.trim()) throw new Error('الإيميل إجباري'); if (pw.value !== pwc.value) throw new Error('تأكيد كلمة المرور مش مطابق'); const b = { name: nm.value, role: rl.value, employee: em.value, hr_officer: ho.checked, email: ml.value.trim(), phone: ph.value.trim() }; if (rl.value === 'driver') { if (!dv.value) throw new Error('اختر السائق صاحب الحساب'); b.driver = dv.value; b.employee = ''; b.hr_officer = false; } if (pw.value) b.password = pw.value; if (u) { b.active = +ac.value; await api('users/' + u.id, { method: 'PUT', body: b }); } else { b.username = un.value; await api('users', { method: 'POST', body: b }); } closeModal(); route(); toast('تم'); } catch (e) { err.textContent = tr(e.message); } } }, 'حفظ')], 700); };
-  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'المستخدمين'), h('span', { class: 'sp' }), S.meta.user.hr && S.meta.user.hr.team ? h('a', { class: 'btn ghost', href: '#/employees' }, 'الموظفين (الراتب والحضور والإجازات)') : null, h('button', { class: 'btn', onclick: () => edit(null) }, '+ مستخدم')),
-    userCards(rows, edit, E), pwEmailReqs());
+  const isAnon = (u) => !!(u.is_archived || u.anonymized_at || /^محجوب\s*#/.test(String(u.name || '')) || /^HIDDEN-/i.test(String(u.username || '')));
+  const anonN = rows.filter(isAnon).length, showAnon = !!S.ui.usersAnon, shown = showAnon ? rows : rows.filter((u) => !isAnon(u));
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'المستخدمين'), h('span', { class: 'sp' }), S.meta.user.hr && S.meta.user.hr.team ? h('a', { class: 'btn ghost', href: '#/employees' }, 'الموظفين (الراتب والحضور والإجازات)') : null,
+    anonN ? h('button', { class: 'btn ghost', onclick: () => { S.ui.usersAnon = !showAnon; route(); } }, (showAnon ? 'إخفاء' : 'إظهار') + ' الحسابات المجهّلة (' + anonN + ')') : null,
+    h('button', { class: 'btn', onclick: () => edit(null) }, '+ مستخدم')),
+    shown.length ? userCards(shown, edit, E) : h('div', { class: 'panel muted' }, 'مفيش حسابات نشطة.'), pwEmailReqs());
 }
 // ---------- شؤون الموظفين: الحضور والانصراف باللوكيشن، الإجازات، الراتب والمؤثرات وترحيل آخر الشهر ----------
 const fmT = (v) => { if (!v) return ''; const d = new Date(v); return Number.isNaN(d.getTime()) ? '' : `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
