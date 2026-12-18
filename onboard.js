@@ -22,7 +22,7 @@ const INDIV_DOCS = [['بطاقة الرقم القومي', 0], ['السجل ال
 const ST = { pending: 'بانتظار المراجعة', ok: 'معتمد', no: 'مرفوض' };
 const DOC = { need: 'مطلوب', up: 'مرفوع', ok: 'معتمد', no: 'مرفوض' };
 const DOC_EXT = ['.pdf', '.jpg', '.jpeg', '.png', '.webp'];
-const PORTAL_PERMS = JSON.stringify({ accounts: false, driver_phone: true, map: true });
+const PORTAL_PERMS = JSON.stringify({ request: true, offers: true, accounts: true });   // 2026-12-17 (قرار محمد): الحساب الجديد يطلب نقلة ويشوف طلباته وفلوسه — وأي حاجة تانية مقفولة
 
 // رقم موبايل مصري بصيغة 01xxxxxxxxx، أو '' لو غير صالح
 function phoneNorm(v) { let d = String(v || '').replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[^\d]/g, ''); if (d.startsWith('0020')) d = '0' + d.slice(4); else if (d.startsWith('20') && d.length === 12) d = '0' + d.slice(2); else if (d.length === 10 && d.startsWith('1')) d = '0' + d; return /^01[0125]\d{8}$/.test(d) ? d : ''; }
