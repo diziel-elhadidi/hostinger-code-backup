@@ -469,7 +469,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     const b = await readBody(req);
     if (method === 'POST' && !p[1]) {
       const d = K.computeAll().maps.drv.get(String(b.driver || '')); if (!d || !require('./scope').see('drivers', d, u)) throw bad('السائق غير موجود'); if (!AP.isApproved(d)) throw bad('السائق لا يزال في انتظار موافقة الإدارة'); if (d.status === 'غير نشط') throw bad('السائق غير نشط');
-      const phone = OB.phoneNorm(d.phone); if (!phone) throw bad('سجّل رقم موبايل صحيح للسائق أولاً (اسم المستخدم هو رقم موبايله)');
+      const phone = OB.phoneNorm(d.phone); if (!phone) throw bad('سجّل رقم موبايل صحيح للسائق أولًا (اسم المستخدم هو رقم موبايله)');
       if (D.db.prepare('SELECT 1 FROM users WHERE role=? AND party=?').get(ROLE, d.code)) throw bad('السائق له حساب بالفعل');
       if (D.db.prepare('SELECT 1 FROM users WHERE username=?').get(phone)) throw require('./msgs').err('DRIVER_PHONE_TAKEN', { phone }, bad);
       const pw = PT.tempPassword(); const h = D.hashPw(pw);

@@ -62,7 +62,7 @@ function ownerInfo(u) { return { owners: ownerNames(), env: SUPER(), env_unmatch
 function setOwner(user, b, bad, nf, on) {   // تعليم/إلغاء حساب المالك: بقرار مرجعي، من أدمن مسموح له حاليًا، وفي سجل التدقيق
   const dec = require('./devplan').decisionOf(b, bad), name = String(b.username || '').trim().toLowerCase(); const row = D.db.prepare("SELECT username FROM users WHERE LOWER(username)=? AND role='admin'").get(name); if (!row) throw nf('الحساب غير موجود كأدمن');
   if (on) {   // السوبر أدمن واحد فقط وهو المالك (قرار 50239267/50262544): ممنوع تعليم حساب تاني قبل إلغاء الحالي، وممنوع حسابات الخدمة والاختبار
-    const cur = ownerNames(); if (cur.length && !cur.includes(name)) throw bad(`السوبر أدمن واحد فقط وهو المالك: الحالي «${cur[0]}». الغِ تعليمه الأول لو عايز تستبدله`);
+    const cur = ownerNames(); if (cur.length && !cur.includes(name)) throw bad(`السوبر أدمن واحد فقط وهو المالك: الحالي «${cur[0]}». ألغِ تعليمه أولًا إن أردت استبداله`);
     if (/^(svc|service|test|demo|agent|system|bot)([._-]|$)/.test(name)) throw bad('حسابات الخدمة والاختبار لا تُعلَّم كمالك (قرار 50262544)');
     D.db.prepare('INSERT OR REPLACE INTO owner_accounts(username,decision_txt,set_by,at) VALUES(?,?,?,?)').run(row.username, dec.txt, user, new Date().toISOString()); }
   else { if (!D.db.prepare('SELECT 1 FROM owner_accounts WHERE LOWER(username)=?').get(name)) throw bad('الحساب غير معلَّم كحساب مالك'); D.db.prepare('DELETE FROM owner_accounts WHERE LOWER(username)=?').run(name); }
@@ -73,7 +73,7 @@ function counts() { const o = {}; for (const [t, l] of COUNT_T) { try { o[l] = D
 let last = 0;
 async function run(user, dest, pw, opts = {}) {   // بيرجع { ok, name, buf? } أو { ok:false, error } · opts.format = 'dzbk' (افتراضي) | 'zip'
   if (!DESTS[dest] || !DESTS[dest].on) return { ok: false, error: 'هذه الوجهة مجهَّزة ومقفولة حاليًا' };
-  if (String(pw || '').length < MIN_PW) return { ok: false, error: `كلمة سر النسخة لازم ${MIN_PW} حرف على الأقل. احتفظ بيها في مكان آمن: لو ضاعت النسخة مش هتتفتح أبدًا.` };
+  if (String(pw || '').length < MIN_PW) return { ok: false, error: `كلمة سر النسخة يجب ألا تقل عن ${MIN_PW} حرفًا. احتفظ بها في مكان آمن: إن ضاعت فلن تُفتح النسخة أبدًا.` };
   const fp = (() => { try { return fingerprint(); } catch { return null; } })(), dup = fp && (dest === 'server' || dest === 'download') ? findDup(fp, dest) : null;
   if (dup) { D.audit(user, 'backup_duplicate_skipped', 'settings', dup.name, { dest }); return { ok: true, duplicate: true, name: dup.name, at: dup.at, msg: `نسخة مطابقة موجودة بالفعل: ${dup.name} (${cairoT(dup.at)} بتوقيت القاهرة)` }; }
   if (Date.now() - last < 60000) return { ok: false, error: 'انتظر دقيقة بين كل نسخة والأخرى' };

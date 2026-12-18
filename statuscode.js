@@ -58,7 +58,7 @@ const MAP = {
   'تأكيد الوزن المسجل': 'weight_confirmed',
   // 2026-12-18 (قرار محمد): العقد مع التطبيقات — 11 قيمة بأسماء أكواد محددة
   'مستنداتي': 'mine', 'طن': 'ton', 'الشروق': 'sunrise',
-  'غير متتبَّع': 'untracked', 'تم': 'done', 'جاهز للتسوية': 'ready_for_settlement',
+  'مش متتبَّع': 'untracked', 'تم': 'done', 'جاهز للتسوية': 'ready_for_settlement',
   'ناقص إثبات التسليم': 'missing_delivery_proof', 'نعم': 'yes', 'كاملة': 'full',
   'اتسلمت كاملة': 'received_full', 'بانتظار القرار': 'pending_decision',
   'بانتظار موافقة العميل': 'pending_client_approval', 'متأخرة': 'overdue',
