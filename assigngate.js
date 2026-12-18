@@ -101,8 +101,42 @@ const WHY = {
   license: 'رخصة القيادة',
   nid: 'الرقم القومي',
   face: 'صورة الوش',
+  record: 'السجل التجاري',
+  insurance: 'التأمين',
 };
-const ORDER = ['driver', 'account', 'license', 'nid', 'face'];
+const ORDER = ['driver', 'account', 'license', 'nid', 'face', 'record', 'insurance'];
+
+// ===== بند 384: سجل سواق الناقل مكتمل قبل أول نقلة =====
+// الرخصة والرقم القومي وصورة الوجه فوق. اللي بيتضاف هنا: السجل التجاري والتأمين — والشرط بيتطبق
+// على السواق اللي لسه ما خلّصش ولا نقلة، عشان ما نقفلش شغل قايم على حد. لو مش قادرين نتأكد من
+// حالة النقلات، بنعتبره خلّص (منقفلش بالشك).
+const FIRST_TRIP_DOCS = [
+  { key: 'record', kind: 'بطاقة / سجل تجاري' },
+  { key: 'insurance', kind: 'تأمين' },
+];
+function hasCompletedTrip(code) {
+  try {
+    const r = db().db.prepare("SELECT COUNT(*) c FROM operations WHERE driver=? AND status IN ('تم التسليم','مقفلة مالياً')").get(String(code));
+    return !!(r && +r.c > 0);
+  } catch (e) { return true; }
+}
+function approvedDoc(code, kind) {
+  try {
+    return db().db.prepare("SELECT id, expiry, review FROM attachments WHERE entity='drivers' AND ref_code=? AND kind=? AND COALESCE(review,'')='معتمد' ORDER BY id DESC LIMIT 1").get(String(code), String(kind)) || null;
+  } catch (e) { return null; }
+}
+function firstTripDocsCheck(row, today) {
+  const out = { ok: true, missing: [], detail: {}, docs: {} };
+  if (!row || !row.code) return out;
+  if (hasCompletedTrip(row.code)) return Object.assign(out, { skipped: 'already_tripped' });
+  for (const d of FIRST_TRIP_DOCS) {
+    const a = approvedDoc(row.code, d.kind); out.docs[d.key] = a ? { id: a.id, expiry: a.expiry || null } : null;
+    if (!a) { out.ok = false; out.missing.push(d.key); out.detail[d.key] = d.kind + ' مش مرفوع ومعتمد'; continue; }
+    const ex = String(a.expiry || '').trim();
+    if (ex && ex < today) { out.ok = false; out.missing.push(d.key); out.detail[d.key] = d.kind + ' منتهي بتاريخ ' + ex; }
+  }
+  return out;
+}
 
 // ===== الفحص النقي: بيشتغل على صف ومن غير قاعدة — ده اللي بيتيست واللي الشاشة بتستعمل =====
 function gate(row, opt) {
@@ -120,6 +154,9 @@ function gate(row, opt) {
       if (NG && NG.isPh(row) && !NG.allowsPlaceholder()) { missing.push('nid'); detail.nid = 'مؤقت — لازم الرقم القومي الحقيقي'; parts.nid = Object.assign({}, N, { ok: false, code: 'placeholder' }); }
     }
     const F = faceCheck(row, o.face || null, !!o.face_any); parts.face = F; if (!F.ok) { missing.push('face'); detail.face = F.why; }
+    // بند 384: قبل أول نقلة، السجل التجاري والتأمين لازم يكونوا مرفوعين ومعتمدين
+    const D3 = firstTripDocsCheck(row, today); parts.firstTripDocs = D3;
+    for (const k of D3.missing) { missing.push(k); detail[k] = D3.detail[k]; }
   }
   missing.sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
   const r = {
