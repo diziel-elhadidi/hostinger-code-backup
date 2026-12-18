@@ -133,6 +133,10 @@ log "REMOVED_COUNT $REMOVED_N ($RB/$SHORT)"
 
 if RESTART_SRC=deploy bash "$RST" test --force "deploy test $SHORT"; then
   echo "$TARGET" > "$DEPLOYED"
+# 2026-12-18 (أمر main): إثبات التبعيات الحرجة بعد الريسارت — مش بس health 200.
+MODOUT=$(cd "$LIVE" && $NODE -e 'const need=["@simplewebauthn/server","express","cookie-parser"];const bad=[];for(const n of need){try{require.resolve(n)}catch(e){bad.push(n)}}console.log(bad.join(" ")||"MODULE_OK")' 2>&1)
+log "DEPS_PROOF $MODOUT"
+[ "$MODOUT" = "MODULE_OK" ] || log "DEPS_PROOF_FAIL $MODOUT"
   log "TEST_DEPLOY_OK target=$SHORT prev=$PS"
   echo "TEST_DEPLOY_OK $SHORT"
   exit 0
