@@ -543,7 +543,7 @@ function emitAlerts(e, code, out, st, user) {   // 2026-12-13: تنبيه واح
   try {
     db.exec("CREATE TABLE IF NOT EXISTS alerts(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, kind TEXT, entity TEXT, code TEXT, field TEXT, before TEXT, after TEXT, task_ref TEXT, reason TEXT, actor TEXT, executor TEXT, sent INTEGER DEFAULT 0, sent_at TEXT, fields TEXT)");
     try { db.exec("ALTER TABLE alerts ADD COLUMN fields TEXT"); } catch (err) { /* العمود موجود */ }
-    for (const c of ['summary TEXT', 'client_name TEXT', 'task_title TEXT']) { try { db.exec('ALTER TABLE alerts ADD COLUMN ' + c); } catch (err) { require('./procsafe').alert('audit_write_failed', err, { where: 'db.js:546' }); } }
+    for (const c of ['summary TEXT', 'client_name TEXT', 'task_title TEXT']) { try { db.exec('ALTER TABLE alerts ADD COLUMN ' + c); } catch (err) { require('./procsafe').note('audit_write_failed', err, { where: 'db.js:546' }); } }
   } catch (err) { return; }
   // (أ) ضم: كل الحقول اللي اتغيرت في نفس العملية تطلع تنبيه واحد
   const items = [];
@@ -574,7 +574,7 @@ function emitAlerts(e, code, out, st, user) {   // 2026-12-13: تنبيه واح
   try {
     db.prepare('INSERT INTO alerts(at,kind,entity,code,field,before,after,task_ref,reason,actor,executor,fields,summary,client_name,task_title) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .run(now(), kind, e, code || '', fld, items[0].before, items[0].after, (st && st.task_ref) || null, (st && st.reason) || null, user || '-', (st && st.executor) || 'human', JSON.stringify(items), summary, clientName, taskTitle);
-  } catch (err) { require('./procsafe').alert('audit_write_failed', err, { where: 'db.js:574' }); }
+  } catch (err) { require('./procsafe').note('audit_write_failed', err, { where: 'db.js:574' }); }
 }
 function diffAudit(e, code, before, patch, user) {   // 2026-12-13 (محمد): قبل/بعد لكل حقل في سجل التعديلات
   const st = (() => { try { return reqCtx.getStore() || {}; } catch (err) { return {}; } })();
@@ -665,10 +665,10 @@ try { db.exec("CREATE TRIGGER IF NOT EXISTS users_closed_at AFTER UPDATE OF acti
 try { const _uc = new Set(db.prepare('PRAGMA table_info(users)').all().map(c => c.name)); if (!_uc.has('updated_at')) db.exec('ALTER TABLE users ADD COLUMN updated_at TEXT'); if (!_uc.has('updated_by')) db.exec('ALTER TABLE users ADD COLUMN updated_by TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:665' }); }
 try { const _uc2 = new Set(db.prepare('PRAGMA table_info(users)').all().map(c => c.name)); if (!_uc2.has('is_test')) db.exec('ALTER TABLE users ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:666' }); }   /* 2026-12-15 (قرار محمد): أي حساب اختبار على برود بيتوسم is_test=1 من لحظة الإنشاء */
 // 2026-12-14 (main): سنابشوت أي صف يتمسح من طلبات حذف الحسابات — التريجر لازم يتولد من الكود مش من سكريبت يدوي
-try { db.exec("CREATE TRIGGER IF NOT EXISTS del_audit_account_delete_requests AFTER DELETE ON account_delete_requests BEGIN INSERT INTO deleted_rows(at, tbl, code, row_json, src) VALUES(strftime('%Y-%m-%dT%H:%M:%fZ','now'), 'account_delete_requests', CAST(OLD.id AS TEXT), json_object('id',OLD.\"id\",'user_id',OLD.\"user_id\",'username',OLD.\"username\",'party',OLD.\"party\",'status',OLD.\"status\",'note',OLD.\"note\",'at',OLD.\"at\",'source',OLD.\"source\",'contact',OLD.\"contact\",'due_at',OLD.\"due_at\",'verified_at',OLD.\"verified_at\",'appr1',OLD.\"appr1\",'appr2',OLD.\"appr2\",'executed_at',OLD.\"executed_at\",'backup_path',OLD.\"backup_path\"), 'sql'); END"); } catch (e) { require('./procsafe').alert('audit_write_failed', e, { where: 'db.js:668' }); }
+try { db.exec("CREATE TRIGGER IF NOT EXISTS del_audit_account_delete_requests AFTER DELETE ON account_delete_requests BEGIN INSERT INTO deleted_rows(at, tbl, code, row_json, src) VALUES(strftime('%Y-%m-%dT%H:%M:%fZ','now'), 'account_delete_requests', CAST(OLD.id AS TEXT), json_object('id',OLD.\"id\",'user_id',OLD.\"user_id\",'username',OLD.\"username\",'party',OLD.\"party\",'status',OLD.\"status\",'note',OLD.\"note\",'at',OLD.\"at\",'source',OLD.\"source\",'contact',OLD.\"contact\",'due_at',OLD.\"due_at\",'verified_at',OLD.\"verified_at\",'appr1',OLD.\"appr1\",'appr2',OLD.\"appr2\",'executed_at',OLD.\"executed_at\",'backup_path',OLD.\"backup_path\"), 'sql'); END"); } catch (e) { require('./procsafe').note('audit_write_failed', e, { where: 'db.js:668' }); }
 try { if (!db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === 'ops_claimed_at')) db.exec('ALTER TABLE offers ADD COLUMN ops_claimed_at TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:669' }); }   /* 2026-12-15: العمود كان ناقص فمسار claim/accept بيرجع 500 لكل حد */
 /* 2026-12-15 (فحص أمان): أي trigger من del_audit_* لازم يحط id في لقطة الحذف — الوصل بين action_log واللقطة بيضيع من غيره */
-try { for (const _t of db.prepare("SELECT name,sql FROM sqlite_master WHERE type='trigger' AND name LIKE 'del_audit_%'").all()) { const _s = String(_t.sql || ''); if (!_s.includes('json_object(') || /'id'\s*,\s*OLD\."id"/.test(_s)) continue; try { db.exec('DROP TRIGGER IF EXISTS "' + _t.name + '"'); db.exec(_s.replace('json_object(', 'json_object(\'id\',OLD."id",')); } catch (e) { console.error('del_audit id fix:', _t.name, e && e.message); } } } catch (e) { require('./procsafe').alert('audit_write_failed', e, { where: 'db.js:671' }); }
+try { for (const _t of db.prepare("SELECT name,sql FROM sqlite_master WHERE type='trigger' AND name LIKE 'del_audit_%'").all()) { const _s = String(_t.sql || ''); if (!_s.includes('json_object(') || /'id'\s*,\s*OLD\."id"/.test(_s)) continue; try { db.exec('DROP TRIGGER IF EXISTS "' + _t.name + '"'); db.exec(_s.replace('json_object(', 'json_object(\'id\',OLD."id",')); } catch (e) { console.error('del_audit id fix:', _t.name, e && e.message); } } } catch (e) { require('./procsafe').note('audit_write_failed', e, { where: 'db.js:671' }); }
 // 2026-12-11: عمود ربط تليجرام بقى برة meta (مفيش كتابة ليه من الفورم) — لازم يفضل موجود في الجدول، وإلا قاعدة جديدة تتعمل من الصفر مايكونش فيها العمود وlinkChat يفشل
 try { if (!db.prepare('PRAGMA table_info(parties)').all().some((x) => x.name === 'telegram_chat_id')) db.exec('ALTER TABLE parties ADD COLUMN telegram_chat_id TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:673' }); }
 ensureTestColumns();   // أعمدة وسم الاختبار على الكيانات الرئيسية
@@ -685,7 +685,7 @@ if (process.env.PW_AUDIT === '1') {
     const _prep = db.prepare.bind(db);
     const _hit = new Map();
     const _ctx = () => { try { const s = reqCtx.getStore() || {}; return String(s.ip || ''); } catch (e) { return ''; } };
-    const _log = (uid, src) => { try { _prep("INSERT INTO pw_audit(at,pid,ip,user_id,src) VALUES(?,?,?,?,?)").run(new Date().toISOString(), process.pid, _ctx(), uid == null ? null : (Number(uid) || null), String(src).slice(0, 400)); } catch (e) { require('./procsafe').alert('audit_write_failed', e, { where: 'db.js:688' }); } };
+    const _log = (uid, src) => { try { _prep("INSERT INTO pw_audit(at,pid,ip,user_id,src) VALUES(?,?,?,?,?)").run(new Date().toISOString(), process.pid, _ctx(), uid == null ? null : (Number(uid) || null), String(src).slice(0, 400)); } catch (e) { require('./procsafe').note('audit_write_failed', e, { where: 'db.js:688' }); } };
     db.prepare = function (sql) {
       let m = _hit.get(sql);
       if (m === undefined) { const t = String(sql); m = /^\s*UPDATE\s+users\b/i.test(t) && /\bhash\b|\bsalt\b/i.test(t); _hit.set(sql, m); }
