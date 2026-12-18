@@ -93,7 +93,24 @@ bash ~/private-backups-diziel/tools/restart-verified.sh <test|dashboard|ops> [--
 - **شجرة التيست فيها عادةً عشرات/مئات الملفات المتسجلة مقابل HEAD** — أثر `checkout -f` من النشرات (ملفات مولّدة و`.orig`/`.wasm`/`.apk` وفروق مسافات)، مش شغل بشري. السكربت بيحفظها كـpatch قبل أي checkout (`TEST_DIRTY_SAVED`) فمفيش ضياع.
 - **بوابة البنود** `closed-items-gate.sh` بتقف على بنود مفتوحة ناقصة الكود؛ نجاحها شرط قبل أي دفعة.
 
-## ٨) سجل النشر
+## ٨) نافذة QA (Basic Auth) — القفل بيثبت نفسه
+
+`ops-tools/qa-window.sh open <دقائق>` · `ops-tools/qa-window.sh close`
+
+- القالب المعتمد: `ops/htaccess-protected.conf` · بصمته في `ops/htaccess-protected.md5` (الحالية `2204c7dcc160d558b3dce2e6b971fba2`).
+- **`close` بيتحقق من القالب نفسه قبل أي كتابة** — لو بصمة القالب مش مطابقة، بيرفض ويكتب `QA_RESTORE_BAD template_mismatch` بدون لمس الملف.
+- **بعد الكتابة بيقرا ويقارن ويعيد لحد ٣ مرات**: `QA_RESTORE_RETRY try=N …`، ولو لسه مش مطابق: `QA_RESTORE_BAD … tries=3` وخروج بفشل. مفيش «افتراض نجاح».
+- `open` برضه بيعيد لحد ٣ مرات لحد ما الصحة ترجع `200`، وإلا `QA_OPEN_BAD tries=3`.
+- النجاح بيتسجل `QA_WINDOW_CLOSED md5=<البصمة> code=401 try=<n>` في `~/private-backups-diziel/qa-window.log`.
+- **قاعدة:** ممنوع تسيب تايمر `sleep` شغال بعد ما تخلص. اقفله أو اقتله وتأكد بـ`pgrep`.
+
+## ٩) القراءة من الشجرة الحية
+
+- `hbuilds/current` **symlink بيتغيّر في نص النشر**. أي سكربت بيقرا منه وقت النشر بيشوف نسخة نص-منشورة (ملفات من إصدارين).
+- الصح: `readlink -f hbuilds/current` مرة واحدة في أول السكربت وتثبيت المسار، أو القراءة من `hbuilds/versions/<build>` مباشرة.
+- «إيه اللي لايف» يُقرأ من `hbuilds/.deployed_sha` فقط — مش من محتوى الشجرة ولا من `git HEAD`.
+
+## ١٠) سجل النشر
 
 كل نشرة بتكتب سطر في `~/private-backups-diziel/deploy.log`:
 ```
