@@ -3702,8 +3702,12 @@ function _sgDrillLocal(req) {
   const ip = _sgPeerIp(req);
   return ip === '127.0.0.1' || ip === '::1';
 }
+// 2026-12-18 (أمر main): تطبيق العميل /app/client/ عام على التيست — المسار ده بس، من غير نافذة IP.
+// باقي الموقع و/app/partner/ و/app/staff/ يفضلوا مقفولين. برود مالوش علاقة: _sgIsTestEnv هي الحاكم الأول.
+function _sgPublicClientPath(req) { try { return /^\/app\/client(\/|$)/.test(String(req.url || '/').split('?')[0]); } catch (e) { return false; } }
 function stagingGate(req) {
   if (!_sgIsTestEnv()) return { ok: true, why: 'not-test-env' };
+  if (_sgPublicClientPath(req)) return { ok: true, why: 'public-client' };
   if (_sgDrillLocal(req)) return { ok: true, why: 'drill-local' };
   if (_sgDrillLocal(req)) return { ok: true, why: 'drill-local' };
   try {
@@ -3769,7 +3773,7 @@ async function handle(req, res) {
       if (m[1] === 'staff' && !staffGateOk(req)) { return sendErr(res, 403, 'شاشات الستاف محتاجة تسجيل دخول', 'Staff screens require signing in.', { headers: { 'X-Robots-Tag': 'noindex, nofollow' } }); }
       const GT = dzGateOpen() ? '' : process.env.DZOPS_TOKEN;
       const ck = String(req.headers.cookie || '');
-      const ok = !GT || ck.split(';').map(x => x.trim()).indexOf('dzops=' + GT) >= 0;
+      const ok = !GT || ck.split(';').map(x => x.trim()).indexOf('dzops=' + GT) >= 0 || (m[1] === 'client' && _sgIsTestEnv());   // 2026-12-18 (أمر main): العميل عام على التيست
       if (!ok) { let kk = ''; try { kk = new URL(String(req.url || ''), 'https://x').searchParams.get('k') || ''; } catch (e) {}
         if (kk && kk === GT) { res.writeHead(302, { 'Set-Cookie': 'dzops=' + GT + '; Path=/; Max-Age=604800; HttpOnly; Secure; SameSite=Lax', 'Location': _p0 || '/', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(); }
         res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }); return sendErr(res, 403, 'النسخة التجريبية تحتاج رابط دخول. افتح رابط الدخول (?k=…) مرة واحدة على هذا المتصفح، وبعدها سيفتح كل شيء.', 'This demo needs an access link. Open the link (?k=…) once in this browser and everything will open.', { extra: { gate: true, need_gate: true } }); }
