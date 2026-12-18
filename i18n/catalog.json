@@ -8,9 +8,9 @@
    "enum": 1
   },
   "counts": {
-   "total": 15343,
+   "total": 15371,
    "error": 2073,
-   "ui": 13157,
+   "ui": 13185,
    "enum": 113
   }
  },
@@ -58728,7 +58728,7 @@
   },
   "ui.9650": {
    "ar": "— بدون مشروع —",
-   "en": "— No project —",
+   "en": "— without a project —",
    "src": "ui"
   },
   "ui.9651": {
@@ -59278,7 +59278,7 @@
   },
   "ui.9760": {
    "ar": "هل يوجد بروز؟",
-   "en": "Is there any overhang?",
+   "en": "Is there a projection?",
    "src": "ui"
   },
   "ui.9761": {
@@ -62213,7 +62213,7 @@
   },
   "ui.10347": {
    "ar": "حُفظت بياناتك",
-   "en": "Your details were saved",
+   "en": "Your data was saved",
    "src": "ui"
   },
   "ui.10348": {
@@ -62338,7 +62338,7 @@
   },
   "ui.10372": {
    "ar": "هذه الخطوة لا تمسح رحلاتك ولا فواتيرك ولا حركاتك المالية.",
-   "en": "This step does not delete your trips, invoices or financial movements.",
+   "en": "This step does not delete your trips, invoices, or financial entries.",
    "src": "ui"
   },
   "ui.10373": {
@@ -62563,7 +62563,7 @@
   },
   "ui.10417": {
    "ar": "الفائدة للعميل",
-   "en": "Benefit to the client",
+   "en": "Benefit to the customer",
    "src": "ui"
   },
   "ui.10418": {
@@ -64223,7 +64223,7 @@
   },
   "ui.10749": {
    "ar": "اختر اليوم والفترة أولاً",
-   "en": "Choose the day and the slot first",
+   "en": "Choose the day and the period first",
    "src": "ui"
   },
   "ui.10750": {
@@ -64703,7 +64703,7 @@
   },
   "ui.10845": {
    "ar": "رحلاته على الشاحنة",
-   "en": "His trips on the truck",
+   "en": "Their trips on the truck",
    "src": "ui"
   },
   "ui.10846": {
@@ -65448,7 +65448,7 @@
   },
   "ui.10994": {
    "ar": "شاحنة بدون تعيين",
-   "en": "Truck without assignment",
+   "en": "A truck without assignment",
    "src": "ui"
   },
   "ui.10995": {
@@ -65548,7 +65548,7 @@
   },
   "ui.11014": {
    "ar": "تسجيل خروج هذا الجهاز؟",
-   "en": "Sign out this device?",
+   "en": "Sign this device out?",
    "src": "ui"
   },
   "ui.11015": {
@@ -65633,7 +65633,7 @@
   },
   "ui.11031": {
    "ar": "إلغاء تسجيل هذا الجهاز؟ لن يتمكن من الدخول إلا بموافقة جديدة",
-   "en": "Deregister this device? It will only be able to sign in with a new approval",
+   "en": "Unregister this device? It will not be able to sign in without a new approval",
    "src": "ui"
   },
   "ui.11032": {
@@ -67783,7 +67783,7 @@
   },
   "ui.11461": {
    "ar": "ديزل أربع واجهات من نفس الحساب — كل دور يجد رابطه المباشر.",
-   "en": "Diziel is four interfaces from one account — each role finds its direct link.",
+   "en": "Diesel has four interfaces from the same account — each role finds its direct link.",
    "src": "ui"
   },
   "ui.11462": {
@@ -68033,7 +68033,7 @@
   },
   "ui.11511": {
    "ar": "تعذّر التحميل",
-   "en": "Could not load",
+   "en": "Load failed",
    "src": "ui"
   },
   "ui.11512": {
@@ -68203,7 +68203,7 @@
   },
   "ui.11545": {
    "ar": "اختر طريقة من المتاح لك.",
-   "en": "Select one of the methods available to you.",
+   "en": "Choose a method from those available to you.",
    "src": "ui"
   },
   "ui.11546": {
@@ -68228,7 +68228,7 @@
   },
   "ui.11550": {
    "ar": "سبب فك الربط (سيراه السائق):",
-   "en": "Unlinking reason (the driver will see it):",
+   "en": "Reason for unlinking (the driver will see it):",
    "src": "ui"
   },
   "ui.11551": {
@@ -68288,7 +68288,7 @@
   },
   "ui.11562": {
    "ar": "أرسل طلب ربط لشاحنة",
-   "en": "Send a link request for a truck",
+   "en": "Send a truck linking request",
    "src": "ui"
   },
   "ui.11563": {
@@ -68343,7 +68343,7 @@
   },
   "ui.11573": {
    "ar": "أُزيل من الدفتر",
-   "en": "Removed from the address book",
+   "en": "Removed from the book",
    "src": "ui"
   },
   "ui.11574": {
@@ -68668,7 +68668,7 @@
   },
   "ui.11638": {
    "ar": "كمورد أو صاحب شاحنات",
-   "en": "As a supplier or truck owner",
+   "en": "As a vendor or truck owner",
    "src": "ui"
   },
   "ui.11639": {
@@ -69643,7 +69643,7 @@
   },
   "ui.11833": {
    "ar": "ملاحظة السائق:",
-   "en": "The driver note:",
+   "en": "Driver note:",
    "src": "ui"
   },
   "ui.11834": {
@@ -69683,7 +69683,7 @@
   },
   "ui.11841": {
    "ar": "يمكنك إنشاء طلبك الأول وإرساله ومتابعته من هنا، والمستندات التي تحتاج مراجعة في الأسفل.",
-   "en": "You can make your first request, send it and follow it from here, and the documents needing review are below at the end.",
+   "en": "You can create, send, and track your first request from here, and the documents needing review are down at the end.",
    "src": "ui"
   },
   "ui.11842": {
@@ -70008,7 +70008,7 @@
   },
   "ui.11906": {
    "ar": "التجاوز لمدير النظام فقط.",
-   "en": "Override is for the system manager only.",
+   "en": "Override is for the system admin only.",
    "src": "ui"
   },
   "ui.11907": {
@@ -70023,7 +70023,7 @@
   },
   "ui.11909": {
    "ar": "رحلة بدون بوليصة",
-   "en": "trip without a policy",
+   "en": "A trip without a policy",
    "src": "ui"
   },
   "ui.11910": {
@@ -70928,7 +70928,7 @@
   },
   "ui.12090": {
    "ar": "بدون سبب مكتوب",
-   "en": "without a written reason",
+   "en": "Without a written reason",
    "src": "ui"
   },
   "ui.12091": {
@@ -71223,7 +71223,7 @@
   },
   "ui.12149": {
    "ar": "• رُفع",
-   "en": "• uploaded",
+   "en": "• Uploaded",
    "src": "ui"
   },
   "ui.12150": {
@@ -71248,7 +71248,7 @@
   },
   "ui.12154": {
    "ar": "تعذّر الإرسال",
-   "en": "Could not send",
+   "en": "Send failed",
    "src": "ui"
   },
   "ui.12155": {
@@ -72918,12 +72918,12 @@
   },
   "ui.12488": {
    "ar": "تعذّر التغيير",
-   "en": "Could not change",
+   "en": "Change failed",
    "src": "ui"
   },
   "ui.12489": {
    "ar": "تعذّر الحفظ",
-   "en": "Could not save",
+   "en": "Save failed",
    "src": "ui"
   },
   "ui.12490": {
@@ -73033,7 +73033,7 @@
   },
   "ui.12511": {
    "ar": "السائقون العاملون:",
-   "en": "Working drivers:",
+   "en": "Active drivers:",
    "src": "ui"
   },
   "ui.12512": {
@@ -73103,7 +73103,7 @@
   },
   "ui.12525": {
    "ar": "· حُوّل",
-   "en": "· converted",
+   "en": "· Transferred",
    "src": "ui"
   },
   "ui.12526": {
@@ -74468,7 +74468,7 @@
   },
   "ui.12801": {
    "ar": "جارٍ تحميل بيانات التتبع…",
-   "en": "Loading the tracking data…",
+   "en": "Loading tracking data…",
    "src": "ui"
   },
   "ui.12802": {
@@ -74603,7 +74603,7 @@
   },
   "ui.12828": {
    "ar": "سُجّل السائق",
-   "en": "The driver was registered",
+   "en": "Driver registered",
    "src": "ui"
   },
   "ui.12829": {
@@ -74648,7 +74648,7 @@
   },
   "ui.12837": {
    "ar": "بدأت عملية الدفع",
-   "en": "The payment process started",
+   "en": "Payment process started",
    "src": "ui"
   },
   "ui.12838": {
@@ -76954,6 +76954,146 @@
   "ui.60164": {
    "ar": "في صفحة التتبع العام، لا تُعرض أي بيانات عملاء أو بيانات مالية؛ يُعرض فقط مسار الرحلة، المراحل السبعة، وبيانات السائق اللازمة أثناء الرحلة.",
    "en": "On the public tracking page, no customer or financial data is shown; only the trip route, the seven stages, and the driver data needed during the trip are shown.",
+   "src": "ui"
+  },
+  "ui.60165": {
+   "ar": "نُسخ نص الطلب. أرسله إلى مدير النظام.",
+   "en": "The request text was copied. Send it to the system admin.",
+   "src": "ui"
+  },
+  "ui.60166": {
+   "ar": "أرسل طلبك دون انتظار التفعيل. سيُسعّر ويُنفّذ بعد موافقة الإدارة.",
+   "en": "Send your request without waiting for activation. It will be priced and executed after management approval.",
+   "src": "ui"
+  },
+  "ui.60167": {
+   "ar": "تحترم منصة ديزل خصوصية العملاء والملاك والسائقين والوكلاء وتلتزم بحماية بياناتهم:",
+   "en": "The Diesel platform respects the privacy of customers, owners, drivers, and agents, and is committed to protecting their data:",
+   "src": "ui"
+  },
+  "ui.60168": {
+   "ar": "الحالة بجانب كل واحد: يعمل، أو بانتظار اعتماد الإدارة، أو طلب تسجيل ما زال قيد المراجعة. ساعدهم على رفع مستنداتهم ليتفعّلوا بسرعة.",
+   "en": "The status next to each: active, or awaiting management approval, or a registration request still under review. Help them upload their documents to activate quickly.",
+   "src": "ui"
+  },
+  "ui.60169": {
+   "ar": "سنتواصل معك للاتفاق على عقد الوكالة. وبمجرد تفعيل حسابك ستحصل على كود ورابط خاص بك تسجّل به السائقين والملاك، وتتابع رحلاتهم وعمولتك من هنا.",
+   "en": "We will contact you to agree on the agency contract. As soon as your account is activated you will get a code and a link of your own to register drivers and owners, and track their trips and your commission from here.",
+   "src": "ui"
+  },
+  "ui.60170": {
+   "ar": "مَن يهمه",
+   "en": "Who it matters to",
+   "src": "ui"
+  },
+  "ui.60171": {
+   "ar": "احجز موعداً",
+   "en": "Book an appointment",
+   "src": "ui"
+  },
+  "ui.60172": {
+   "ar": "كيف نعمل معك",
+   "en": "How we work with you",
+   "src": "ui"
+  },
+  "ui.60173": {
+   "ar": "ترخيص شاحنات",
+   "en": "Truck licensing",
+   "src": "ui"
+  },
+  "ui.60174": {
+   "ar": "شاحنات معيّنة",
+   "en": "Assigned trucks",
+   "src": "ui"
+  },
+  "ui.60175": {
+   "ar": "سُجّلت الشاحنة",
+   "en": "Truck registered",
+   "src": "ui"
+  },
+  "ui.60176": {
+   "ar": "مدينة: تم الصرف لك",
+   "en": "City: paid out to you",
+   "src": "ui"
+  },
+  "ui.60177": {
+   "ar": "— بانتظار الموافقة",
+   "en": "— awaiting approval",
+   "src": "ui"
+  },
+  "ui.60178": {
+   "ar": "حذف هذا العنوان؟",
+   "en": "Delete this address?",
+   "src": "ui"
+  },
+  "ui.60179": {
+   "ar": "حذف طريقة الدفع هذه؟",
+   "en": "Delete this payment method?",
+   "src": "ui"
+  },
+  "ui.60180": {
+   "ar": "ما لا يوجد عند غيرنا",
+   "en": "What others do not have",
+   "src": "ui"
+  },
+  "ui.60181": {
+   "ar": "سُجّل طلب الحذف — التنفيذ يوم",
+   "en": "The deletion request was recorded — execution on",
+   "src": "ui"
+  },
+  "ui.60182": {
+   "ar": "لا تُصدر البوليصة قبل إغلاق هذه البنود:",
+   "en": "The policy is not issued before these items are closed:",
+   "src": "ui"
+  },
+  "ui.60183": {
+   "ar": "الرحلة بانتظار قبول السائق — يظهر رقمه بعد قبوله.",
+   "en": "The trip awaits the driver's acceptance — their number appears after acceptance.",
+   "src": "ui"
+  },
+  "ui.60184": {
+   "ar": "لا يُسجّل أي شحن قبل تأكيد بيانات الحساب البنكي بالهاتف.",
+   "en": "No loading is recorded before confirming the bank account details by phone.",
+   "src": "ui"
+  },
+  "ui.60185": {
+   "ar": "أرسلنا كوداً من ٦ أرقام على بريدك. اكتبه هنا (صالح ١٠ دقائق)",
+   "en": "We sent a 6-digit code to your email. Enter it here (valid for 10 minutes)",
+   "src": "ui"
+  },
+  "ui.60186": {
+   "ar": "انتهى موعد تأكيد العرض دون تأكيدك، فهو غير ملزم لك ولا للشركة.",
+   "en": "The offer confirmation deadline passed without your confirmation, so it binds neither you nor the company.",
+   "src": "ui"
+  },
+  "ui.60187": {
+   "ar": "الرحلة ما زالت بانتظار موافقة المالك — ترى كود السائق واسم المستخدم فقط، ويظهر الرقم بعد قبول السائق.",
+   "en": "The trip still awaits the owner's approval — you see only the driver code and username, and the number appears after the driver accepts.",
+   "src": "ui"
+  },
+  "ui.60188": {
+   "ar": "يمكنك تفويض وكيل للعمل على طلبات الربط والمدفوعات بدلاً منك. كل عملية يقوم بها تُسجّل في السجل باسم حسابه هو، لتعرف مَن فعل ماذا بالضبط.",
+   "en": "You can delegate an agent to work on linking requests and payments on your behalf. Every action they take is recorded in the log under their own account name, so you know exactly who did what.",
+   "src": "ui"
+  },
+  "ui.60189": {
+   "ar": "مَن أخطر",
+   "en": "Who notified",
+   "src": "ui"
+  },
+  "ui.60190": {
+   "ar": "نسجّل وصولك…",
+   "en": "Recording your arrival…",
+   "src": "ui"
+  },
+  "ui.60191": {
+   "ar": "تمت المراجعة",
+   "en": "Review completed",
+   "src": "ui"
+  },
+  "ui.60192": {
+   "ar": "الخطوة القادمة:",
+   "en": "Next step:",
    "src": "ui"
   }
  }

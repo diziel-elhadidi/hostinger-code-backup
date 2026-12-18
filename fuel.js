@@ -1,6 +1,6 @@
 'use strict';
 // وحدة الوقود (بترو اب) — المرحلة الأولى: تسجيل يدوي بالكامل (الرصيد صفر والتكامل مقفول).
-//   المحفظة عند بترو اب، والعقل هنا: كل تعبئة تتسجل، تتوزع على العربية والسواق والرحلة، وتتحول مصروف على العربية.
+//   المحفظة عند بترو اب، والعقل هنا: كل تعبئة تتسجل، تتوزع على الشاحنة والسواق والرحلة، وتتحول مصروف على الشاحنة.
 //   نفس الجداول تستقبل بيانات الـAPI بعدين، فمفيش شغل هيتلغي.
 const D = require('./db'); const K = require('./compute');
 const PRICE_DEFAULT = 13.5;   // سعر اللتر الافتراضي (ملف محطات بترو اب 19 يناير 2025 — قديم، بيتعدل في كل تسجيل)
@@ -141,7 +141,7 @@ function home(c, party, kind, perms) {
   return out;
 }
 
-// تسجيل تعبئة: بيتحقق من الإجمالي والعداد، ويسجّل مصروف على العربية في نفس الحركة
+// تسجيل تعبئة: بيتحقق من الإجمالي والعداد، ويسجّل مصروف على الشاحنة في نفس الحركة
 function addFill(ctx, u, party, kind, c, b) {
   ensureTables();
   const t = mine(c, party, kind, b.truck); if (!t) throw ctx.nf('هذه الشاحنة ليست تابعة لك');
@@ -173,7 +173,7 @@ function addFill(ctx, u, party, kind, c, b) {
   const station = String(b.station || '').trim().slice(0, 120);
   const offNet = b.off_network === true || b.off_network === 'true' || b.off_network === 1 || b.off_network === '1';
   const driver = b.driver ? String(b.driver).trim().slice(0, 40) : null;
-  // مصروف على العربية في نفس الحركة — الوقود مصروف، وبيظهر في «مصروفات العربية» فورًا
+  // مصروف على الشاحنة في نفس الحركة — الوقود مصروف، وبيظهر في «مصروفات الشاحنة» فورًا
   const cap = Number(t.expense_cap) || 0;
   let capNote = null;
   if (cap > 0) {

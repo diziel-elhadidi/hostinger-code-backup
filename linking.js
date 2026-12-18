@@ -106,7 +106,7 @@ function requesterType(kind, truck, driver, user) {
   } catch (e) {}
   return role === 'portal' ? 'عميل' : (role || '');
 }
-// 2026-12-15: الوكيل الفعّال على العربية — عمود trucks أولاً، وبعده الربط المفعّل في truck_agents (المسار الجديد)
+// 2026-12-15: الوكيل الفعّال على الشاحنة — عمود trucks أولاً، وبعده الربط المفعّل في truck_agents (المسار الجديد)
 function activeAgentOf(truck) {
   // 2026-12-15 (قرار محمد): عمود trucks.agent فيه أسماء أشخاص لا أكواد وكلاء — اسم شخص لا يُتعامل معه كأنه كود وكيل
   try {
@@ -207,7 +207,7 @@ function decideLink({ id, ok, note, user, ip }) {
     const isOwner = isRealOwner(r.truck, user);
     const isAdm = ['admin', 'executive'].includes(String(user.role || ''));
     const isTargetAgent = !!r.to_party && String(user.party || '') === String(r.to_party);
-    if (!ok && !isOwner && !isAdm && !isTargetAgent) throw Object.assign(new Error('الرفض من مالك العربية أو الوكيل المعيّن لها أو الإدارة. وأنت لست من هؤلاء الثلاثة على العربية ' + r.truck + '.'), { status: 403 });
+    if (!ok && !isOwner && !isAdm && !isTargetAgent) throw Object.assign(new Error('الرفض من مالك العربية أو الوكيل المعيّن لها أو الإدارة. وأنت لست من هؤلاء الثلاثة على الشاحنة ' + r.truck + '.'), { status: 403 });
     if (ok && !isOwner && !isAdm && !isTargetAgent) throw Object.assign(new Error('الموافقة على تعيين الوكيل من مالك العربية ' + r.truck + ' أو الوكيل المعيّن لها أو الإدارة. اطلب منهم يوافقوا.'), { status: 403 });
   }
   const at = now();
@@ -279,7 +279,7 @@ function endLink({ linkTable, id, reason, user, ip }) {
   } else {
     D.db.prepare(`UPDATE "${linkTable}" SET status='منتهي', ended_by=?, ended_at=?, end_reason=? WHERE id=?`).run(user.username, at, String(reason || '').slice(0, 200), r.id);
   }
-  // 2026-12-15: إنهاء ربط وكيل لازم يشيل أثره على العربية — supplier كان فاضل بيشاور على الوكيل القديم
+  // 2026-12-15: إنهاء ربط وكيل لازم يشيل أثره على الشاحنة — supplier كان فاضل بيشاور على الوكيل القديم
   if (linkTable === 'truck_agent_links') {
     try {
       const t = D.getRow('trucks', r.truck) || {};
@@ -311,7 +311,7 @@ function agentOwners(agentParty) {
     let owners = ownersOfTruck(t);
     if (!owners.length && row.supplier) owners = [String(row.supplier)];
     for (const o of owners) { const rec = push(o); if (rec && !rec.trucks.includes(t)) rec.trucks.push(t); }
-    // السواقين الشغالين على العربية
+    // السواقين الشغالين على الشاحنة
     let drv = [];
     try { drv = D.db.prepare("SELECT driver FROM driver_links WHERE truck=? AND status='active'").all(t).map(r => String(r.driver)); } catch (e) { drv = []; }
     for (const o of owners) { const rec = push(o); for (const d of drv) if (rec && !rec.drivers.includes(d)) rec.drivers.push(d); }
@@ -648,7 +648,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
     const b = await body();
     return send(res, 200, endLink({ linkTable: b.link_table, id: b.id, reason: b.reason, user: u, ip })), true;
   }
-  if (method === 'GET' && p[1] === 'can') {   // صلاحياتي على العربية: مالك؟ مدير رحلات؟ مدير مدفوعات؟
+  if (method === 'GET' && p[1] === 'can') {   // صلاحياتي على الشاحنة: مالك؟ مدير رحلات؟ مدير مدفوعات؟
     const qs = new URLSearchParams(String(req.url || '').split('?')[1] || '');
     const truck = String(qs.get('truck') || '').trim();
     if (!truck) throw Object.assign(new Error('حدد العربية'), { status: 400 });

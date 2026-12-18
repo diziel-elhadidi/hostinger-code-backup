@@ -158,7 +158,7 @@ async function route(ctx) {
     if (!t) throw nf('العربية غير موجودة');
     const DG = require('./docsgate');
     const st = DG.stateOf(t.code);
-    if (st.status_code === 'no_doc') throw bad('لا صورة رخصة على العربية — ارفعها أولًا، فالاعتماد ليس بديلًا عن المستند.');
+    if (st.status_code === 'no_doc') throw bad('لا صورة رخصة على الشاحنة — ارفعها أولًا، فالاعتماد ليس بديلًا عن المستند.');
     if (st.status_code === 'doc_unreadable') throw bad('بيانات الرخصة ناقصة (' + st.missing_fields.map((f) => f.ar).join('، ') + ') — كمّلها قبل الاعتماد.');
     const now = new Date().toISOString();
     D.db.prepare('UPDATE trucks SET license_approved_by=?, license_approved_at=?, updated_at=?, updated_by=? WHERE code=?').run(u.username, now, now, u.username, t.code);
@@ -200,7 +200,7 @@ async function route(ctx) {
     return send(res, 200, res1), true;
   }
 
-  // رفع صورة الرخصة أو التأمين على العربية من شاشة الإدخال
+  // رفع صورة الرخصة أو التأمين على الشاحنة من شاشة الإدخال
   if (method === 'POST' && p[0] === 'trucks' && p[1] && p[2] === 'license' && p[3] === 'doc') {
     if (ENTER_ROLES.indexOf(role) < 0) throw forbid('رفع مستند الرخصة ليس من صلاحيتك.');
     const t = rowOf(p[1]);
