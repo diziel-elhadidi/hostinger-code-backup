@@ -90,5 +90,29 @@ ok(ov.agents.length === 5, 'خمس وكلاء في الشاشة');
 ok(ov.agents.map((a) => a.key).join(',') === 'pricing,collect,movement,assign,followup', 'الترتيب: تسعير → تحصيل → حركة → إسناد → متابعة');
 ok(ov.policy.auto_send === false && ov.policy.auto_money === false, 'السياسة معلنة: صفر إرسال وصفر قرار مالي');
 
+// ---------- 8) وكيل التحصيل: مسودة تذكير مكتوبة + سبب فيه الأعمار ----------
+const pr = { code: 'CD-9', name: 'شركة النور', total: 425000, b0: 0, b30: 50000, b60: 0, b90: 375000, credit_days: 30, over: true };
+const draft = OA.collectDraft(pr);
+ok(draft.indexOf('شركة النور') >= 0 && draft.indexOf('425,000') >= 0, 'المسودة فيها اسم العميل والإجمالي');
+ok(draft.indexOf('375,000') >= 0, 'المسودة فيها أعمار التأخير بالفلوس');
+ok(draft.indexOf('30') >= 0, 'المسودة بتذكر شروط الدفع');
+const why = OA.collectReason(pr);
+ok(why.indexOf('425,000') >= 0 && why.indexOf('تجاوز الحد الائتماني') >= 0, 'سبب التحصيل فيه المبلغ والتجاوز');
+ok(OA.collectDraft({ name: 'x', total: 100 }).indexOf('ديزل') >= 0, 'المسودة بتوقع باسم ديزل');
+
+// ---------- 9) قاعدة فاضية/قديمة من غير جداول: 200 بقايمة فاضية، مش 500 ----------
+mem.exec('DROP TABLE IF EXISTS agent_suggestions');
+mem.exec('DROP TABLE IF EXISTS agent_runs');
+let boom = null, ov2 = null, ls2 = null;
+try { ov2 = OA.overview(); } catch (e) { boom = e; }
+ok(!boom, 'overview على قاعدة من غير جداول مايرميش');
+ok(ov2 && ov2.agents.length === 5, 'لسه بيرجع الخمس وكلاء');
+ok(ov2 && ov2.agents.every((a) => a.pending === 0 && a.last_run === null), 'كله أصفار من غير ما يفترض بيانات');
+try { ls2 = OA.listSuggestions(null, 'pending', 10); } catch (e) { boom = e; }
+ok(!boom && Array.isArray(ls2) && ls2.length === 0, 'الاقتراحات على قاعدة من غير جدول = قايمة فاضية');
+let dboom = null;
+try { OA.decide(1, 'accept', { username: 'qa' }); } catch (e) { dboom = e; }
+ok(dboom && dboom.status === 404, 'اعتماد اقتراح مش موجود = 404 مفهوم مش 500');
+
 console.log(pass + ' ok, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
