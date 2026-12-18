@@ -216,7 +216,7 @@ async function sweepPerms() {
 (async () => {
   fixture();
   const { server } = require('../../server');
-  server.listen(process.env.PORT);
+  server.listen(process.env.PORT, '127.0.0.1');   // 2026-12-18: listen(port) لوحده بيربط :: والمضيف ده مش بيوصّل IPv4 — fetch على 127.0.0.1 كان بيرجع ECONNREFUSED
   await new Promise((r) => setTimeout(r, 2500));
   for (const who of ['admin'].concat(ROLE_TRIES.map((r) => 'rg-' + r), ['rg-client', 'rg-driver'])) {
     const good = await login(who);
