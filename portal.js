@@ -2177,6 +2177,24 @@ async function route(ctx) {
       if (cx2.kind !== 'client' && cx2.kind !== 'owner') throw forbid('أنواع البضاعة المحفوظة للعملاء وأصحاب العربيات فقط');
       return send(res, 200, { custom: clientCargoTypes(cx2.p.code) }), true;
     }
+    if (p[1] === 'projects' && p[2]) {   // بند ٢١٢: مشروع واحد بتفاصيله — للعميل صاحب المشروع بس
+      const xp = context(u); if (!xp) throw nf('الطرف المرتبط بالحساب غير موجود');
+      if (xp.kind !== 'client') throw forbid('المشاريع للعملاء فقط');
+      const pcode = String(p[2]).trim();
+      const r = D.db.prepare("SELECT code,name,status,due,details,created_at,updated_at FROM projects WHERE code=? AND UPPER(COALESCE(client,''))=UPPER(?)").get(pcode, xp.p.code);
+      if (!r) throw nf('المشروع غير موجود على حسابك');
+      let ops = [];
+      try {
+        const cols = new Set(D.db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name));
+        if (cols.has('project')) ops = D.db.prepare("SELECT code,status,start_date,delivery_date,from_place,to_place FROM operations WHERE project=? AND COALESCE(is_test,0)=0 ORDER BY id DESC LIMIT 200").all(pcode);
+      } catch (e) { ops = []; }
+      return send(res, 200, {
+        project: { code: r.code, name: r.name, status: r.status || 'نشط', due: r.due || null, details: r.details || '', created_at: r.created_at || null, updated_at: r.updated_at || r.created_at || null },
+        operations: ops.map((o) => ({ code: o.code, status: o.status || '', date: o.delivery_date || o.start_date || null, from_place: o.from_place || '', to_place: o.to_place || '' })),
+        operations_count: ops.length,
+        can_create: !!xp.perms.owner,
+      }), true;
+    }
     if (p[1] === 'projects') {   // 2026-12-06: مشاريع العميل = عقود مفتوحة مربوطة بالعميل
       const x = context(u); if (!x) throw nf(); if (x.kind !== 'client') throw nf();
       const rows = D.db.prepare("SELECT code, name, status, due, details, created_at, updated_at FROM projects WHERE UPPER(COALESCE(client,''))=UPPER(?) ORDER BY COALESCE(due,'') , id").all(x.p.code);
