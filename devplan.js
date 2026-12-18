@@ -235,6 +235,9 @@ function freezeMode(planId, b, by, bad) { const p = planOf(planId); if (!p) retu
 const planLogs = (planId) => D.db.prepare('SELECT id,at,by,action,ver,detail,reason,decision_txt,CASE WHEN snapshot IS NULL THEN 0 ELSE LENGTH(snapshot) END snap FROM dev_plan_log WHERE plan_id=? ORDER BY id DESC LIMIT 100').all(+planId);
 const decisionList = () => { require('./sysdec'); return D.db.prepare("SELECT id,decided_on,msg_no,title,area,patch FROM sys_decisions WHERE status='ساري' ORDER BY decided_on DESC, id DESC").all(); };
 try { seedRisks(); } catch (e) { console.error('seedRisks', e.message); }
+// 2026-12-18 (بند ٧٤): الأنواع المعتمدة خمسة (عطل · خطر أمني · خطر بيانات · خطر مالي · خطر تشغيلي).
+// أي صف قديم بنوع برّاها («تحسين أمني») بيتوحّد لـ«خطر أمني» عشان الشاشة والفلتر ما يبقاش فيهم نوع شبح.
+try { D.db.prepare("UPDATE dev_defects SET kind='خطر أمني' WHERE kind NOT IN ('عطل','خطر أمني','خطر بيانات','خطر مالي','خطر تشغيلي')").run(); } catch (e) { console.error('defect kind normalize', e.message); }
 
 // ===== غرفة العمليات: ٤ بوابات + شريط «الواقف النهاردة» — كل رقم محسوب من القاعدة لحظة العرض =====
 const GATES = [

@@ -1,6 +1,8 @@
 'use strict';
 // اختبار عدّاد الفشل اليومي وقفل بصمة العميل — 5 اختبارات، بلا سيرفر وبلا شبكة.
 // التشغيل: node test/day-login-fail.test.js
+// ملاحظة: السكيما هنا منقولة حرفيًا من قاعدة برود (CREATE TABLE login_acct/login_fails).
+// الاختبار الأول اللي استخدم سكيما مخترعة عدّى على كود بايظ — فالسكيما بقت جزء من الاختبار.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -21,7 +23,8 @@ function fresh() {
   try { fs.rmSync(DBF, { force: true }); } catch (e) {}
   const db = new DatabaseSync(DBF);
   db.exec("CREATE TABLE audit(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, user TEXT, action TEXT, entity TEXT, code TEXT, detail TEXT, ip TEXT)");
-  db.exec("CREATE TABLE login_acct(ukey TEXT PRIMARY KEY, fails INTEGER, first_at INTEGER, last_at INTEGER, lock_until INTEGER, ip TEXT, window_start INTEGER)");
+  db.exec("CREATE TABLE login_acct (user TEXT PRIMARY KEY, fails INTEGER NOT NULL DEFAULT 0, first_at INTEGER NOT NULL, last_at INTEGER NOT NULL, locked_until INTEGER, last_ip TEXT, ips INTEGER NOT NULL DEFAULT 0)");
+  db.exec("CREATE TABLE login_fails (ip TEXT NOT NULL, user TEXT NOT NULL, fails INTEGER NOT NULL DEFAULT 0, first_at INTEGER NOT NULL, last_at INTEGER NOT NULL, locked_until INTEGER, ever_ok INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(ip, user))");
   const D = {
     db,
     audit(user, action, entity, code, detail) {
@@ -33,7 +36,6 @@ function fresh() {
   return D;
 }
 
-// يحاكي محاولة فاشلة واحدة: الصف في audit أولًا، وبعدها noteFailDay
 function attempt(D, user, ip, ua, t) {
   D.db.prepare("INSERT INTO audit(at,user,action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)")
     .run(new Date(t).toISOString().slice(0, 19) + 'Z', String(user), 'login_fail', 'users', String(user), JSON.stringify({ reason: 'wrong_password', ua: ua }), ip);
@@ -47,7 +49,7 @@ const IP_B = '41.33.10.9';
 const T0 = Date.parse('2026-12-18T06:00:00Z');
 
 try {
-  // ===== 1) الدرجات: 19 / 20 / 21 / 50 =====
+  // 1) الدرجات: 19 / 20 / 21 / 50
   {
     const D = fresh();
     let last = null;
@@ -66,35 +68,34 @@ try {
     ok(alerts === 1, 'صف تنبيه واحد بس في التدقيق', alerts);
     const fpl = D.db.prepare("SELECT count(*) c FROM audit WHERE action='login_fail_fp_lock'").get().c;
     ok(fpl >= 1, 'صف قفل البصمة موجود', fpl);
+    const rows = D.db.prepare("SELECT user, locked_until FROM login_acct").all();
+    ok(rows.length > 0, 'القفل اتكتب في login_acct بأعمدة صحيحة', rows);
   }
 
-  // ===== 2) النجاح مايصفّرش العدّاد اليومي =====
+  // 2) النجاح مايصفّرش العدّاد اليومي
   {
     const D = fresh();
     for (let i = 1; i <= 25; i++) attempt(D, 'u2', IP_A, UA_A, T0 + i * 1000);
     const before = LLF.dayFails(D, 'u2', T0 + 26000).total;
-    // "دخول ناجح" — مش بنعمل reset، فالمفروض العدّاد مايتغيرش
     const after = LLF.dayFails(D, 'u2', T0 + 30000).total;
     ok(before === 25 && after === 25, 'العدّاد اليومي ثابت بعد النجاح (25)', { before, after });
   }
 
-  // ===== 3) قفل الحساب كله عند 200 من مصادر متعددة =====
+  // 3) قفل الحساب كله عند 200 من مصادر متعددة
   {
     const D = fresh();
     const uas = ['ua-one', 'ua-two', 'ua-three', 'ua-four'];
-    let last = null, n = 0;
-    for (let i = 0; i < 200; i++) {
-      const ip = '10.0.' + (i % 40) + '.1';
-      last = attempt(D, 'u3', ip, uas[i % 4], T0 + i * 1000);
-      n++;
-    }
-    ok(n === 200 && last.total === 200, '200 فشل على الحساب', last);
-    ok(last.locked === 'account', 'قفل الحساب كله اتفعّل', last);
+    let last = null;
+    for (let i = 0; i < 200; i++) last = attempt(D, 'u3', '10.0.' + (i % 40) + '.1', uas[i % 4], T0 + i * 1000);
+    ok(last.total === 200 && last.locked === 'account', '200 فشل → قفل الحساب كله', last);
     const acc = D.db.prepare("SELECT count(*) c FROM audit WHERE action='login_fail_acc_lock'").get().c;
     ok(acc >= 1, 'صف قفل الحساب في التدقيق', acc);
+    // قفل الحساب بيتفرض من passwordBlocked (accountLockedFor) مش من fpBlocked — فالبند هنا على الصف نفسه
+    const accRow = D.db.prepare("SELECT locked_until FROM login_acct WHERE user='u3'").get();
+    ok(!!accRow && Number(accRow.locked_until) > T0 + 300000, 'صف الحساب عليه قفل مستقبلي بعد 200', accRow);
   }
 
-  // ===== 4) تحكم سلبي: 10 فشل = مفيش أي صف =====
+  // 4) تحكم سلبي: 10 فشل = مفيش أي صف
   {
     const D = fresh();
     for (let i = 1; i <= 10; i++) attempt(D, 'u4', IP_A, UA_A, T0 + i * 1000);
@@ -103,7 +104,7 @@ try {
     ok(rows === 0 && blk.blocked === false, '10 فشل → صفر تنبيه وصفر قفل', { rows, blk });
   }
 
-  // ===== 5) بصمتين على نفس الحساب: A مقفولة وB بتدخل =====
+  // 5) بصمتين على نفس الحساب
   {
     const D = fresh();
     for (let i = 1; i <= 50; i++) attempt(D, 'u5', IP_A, UA_A, T0 + i * 1000);
