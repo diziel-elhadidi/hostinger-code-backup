@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 9508,
+   "ui": 9596,
    "enum": 1
   },
   "counts": {
-   "total": 11670,
+   "total": 11758,
    "error": 2090,
-   "ui": 9467,
+   "ui": 9555,
    "enum": 113
   }
  },
@@ -58590,6 +58590,446 @@
    "src": "enum",
    "category": "crossings",
    "code": "TABA"
+  },
+  "ui.9508": {
+   "ar": "اتلغى: لازم كلمة المرور",
+   "en": "Cancelled: the password is required",
+   "src": "ui"
+  },
+  "ui.9509": {
+   "ar": "النظام بيتعرّف على دورك تلقائياً من حسابك (عميل، سائق، وكيل، مالك، أو موظف).",
+   "en": "The system recognises your role automatically from your account (customer, driver, agent, owner or employee).",
+   "src": "ui"
+  },
+  "ui.9510": {
+   "ar": "رقم الموبايل المسجل على الحساب",
+   "en": "The phone number registered on the account",
+   "src": "ui"
+  },
+  "ui.9511": {
+   "ar": "ضيف إيميل",
+   "en": "Add an email",
+   "src": "ui"
+  },
+  "ui.9512": {
+   "ar": "ما وصلكش الكود؟ تقدر تطلبه تاني بعد {} ثانية",
+   "en": "Didn't get the code? You can request it again in {} seconds",
+   "src": "ui"
+  },
+  "ui.9513": {
+   "ar": "إيميل جوجل (Gmail)",
+   "en": "Google email (Gmail)",
+   "src": "ui"
+  },
+  "ui.9514": {
+   "ar": "مطلوب مرة واحدة بس — هنبعت عليه كود تأكيد.",
+   "en": "Required once only — we will send a confirmation code to it.",
+   "src": "ui"
+  },
+  "ui.9515": {
+   "ar": "الرمز صالح — باقي",
+   "en": "The code is valid — remaining",
+   "src": "ui"
+  },
+  "ui.9516": {
+   "ar": "ثانية",
+   "en": "seconds",
+   "src": "ui"
+  },
+  "ui.9517": {
+   "ar": "الرمز انتهى، اطلب واحد جديد",
+   "en": "The code has expired, request a new one",
+   "src": "ui"
+  },
+  "ui.9518": {
+   "ar": "ادخل برقم موبايلك",
+   "en": "Sign in with your phone number",
+   "src": "ui"
+  },
+  "ui.9519": {
+   "ar": "لو الحساب موجود، وصله كود من 6 أرقام على إيميله. الكود صالح لمدة 10 دقايق.",
+   "en": "If the account exists, a 6-digit code was sent to its email. The code is valid for 10 minutes.",
+   "src": "ui"
+  },
+  "ui.9520": {
+   "ar": "طلبك اتسجل.",
+   "en": "Your request was recorded.",
+   "src": "ui"
+  },
+  "ui.9521": {
+   "ar": "افتح تطبيق الأكواد واكتب الكود الحالي، أو كود احتياطي.",
+   "en": "Open your authenticator app and enter the current code, or a backup code.",
+   "src": "ui"
+  },
+  "ui.9522": {
+   "ar": "الموظف يدخل من نفس الصفحة بنفس رقمه.",
+   "en": "Employees sign in from the same page with the same number.",
+   "src": "ui"
+  },
+  "ui.9523": {
+   "ar": "اطلب رحلة / إنشاء حساب",
+   "en": "Request a trip / create an account",
+   "src": "ui"
+  },
+  "ui.9524": {
+   "ar": "أو تسجيل الدخول باستخدام جوجل",
+   "en": "Or sign in with Google",
+   "src": "ui"
+  },
+  "ui.9525": {
+   "ar": "أو الدخول بجوجل (للموظفين بإيميل مسجل على حسابهم)",
+   "en": "Or sign in with Google (for employees with an email registered on their account)",
+   "src": "ui"
+  },
+  "ui.9526": {
+   "ar": "حسب عمود الجدول",
+   "en": "By the table column",
+   "src": "ui"
+  },
+  "ui.9527": {
+   "ar": "⏰ المتأخر بس",
+   "en": "⏰ Overdue only",
+   "src": "ui"
+  },
+  "ui.9528": {
+   "ar": "الإيميل المطلوب",
+   "en": "The required email",
+   "src": "ui"
+  },
+  "ui.9529": {
+   "ar": "طلبات إضافة إيميل مستنية (",
+   "en": "Pending email addition requests (",
+   "src": "ui"
+  },
+  "ui.9530": {
+   "ar": "حساب قديم مالوش إيميل طلب إضافته من شاشة «نسيت كلمة المرور». الاعتماد بيحط الإيميل على حسابه فيقدر يسترجع كلمة المرور بنفسه.",
+   "en": "An old account without an email requested to add one from the \"forgot password\" screen. Approving puts the email on the account so they can recover the password themselves.",
+   "src": "ui"
+  },
+  "ui.9531": {
+   "ar": "اترحّل {} موظف",
+   "en": "{} employees posted",
+   "src": "ui"
+  },
+  "ui.9532": {
+   "ar": "— اتساب {} (من غير راتب)",
+   "en": "— {} left out (without salary)",
+   "src": "ui"
+  },
+  "ui.9533": {
+   "ar": "الصافي = الراتب + العمولة + المكافآت − الخصومات − السلف − خصم الإجازة بدون مرتب. العمولة التلقائية على الرحلات اللي اتسلّمت في الشهر. افتح الموظف عشان تسجّل خصم أو سلفة أو مكافأة.",
+   "en": "Net = salary + commission + bonuses − deductions − advances − unpaid leave deduction. The automatic commission is on trips delivered in the month. Open the employee to record a deduction, advance or bonus.",
+   "src": "ui"
+  },
+  "ui.9534": {
+   "ar": "{}: اكتب رقم صحيح",
+   "en": "{}: enter a valid number",
+   "src": "ui"
+  },
+  "ui.9535": {
+   "ar": "الرحلات اللي عليها عمولة",
+   "en": "Trips that carry a commission",
+   "src": "ui"
+  },
+  "ui.9536": {
+   "ar": "• سعر العميل {}",
+   "en": "• Customer price {}",
+   "src": "ui"
+  },
+  "ui.9537": {
+   "ar": "{}: بخصوص طلبك {} (من {} إلى {})",
+   "en": "{}: regarding your request {} (from {} to {})",
+   "src": "ui"
+  },
+  "ui.9538": {
+   "ar": "العروض التانية لسه متاحة: ادخل على تطبيقك واختار عرض تاني، أو كلّمنا ونرشّحلك سيارة.",
+   "en": "The other offers are still available: open your app and choose another offer, or call us and we will recommend a vehicle.",
+   "src": "ui"
+  },
+  "ui.9539": {
+   "ar": "قبول عرض {}{}",
+   "en": "Accept the offer {}{}",
+   "src": "ui"
+  },
+  "ui.9540": {
+   "ar": "سعر العميل = سعر المورد للشاحنة + عمولة ديزل (العرض بالطن × حمولة الطلب). بعد القبول المورد يقدر ينسحب خلال {} دقيقة بس، والرحلة الجديدة بتاخد الأسعار من العرض المقبول.",
+   "en": "The customer price = the supplier's price for the truck + the Diziel commission (the offer per tonne × the request payload). After acceptance the supplier can withdraw within {} minutes only, and the new trip takes its prices from the accepted offer.",
+   "src": "ui"
+  },
+  "ui.9541": {
+   "ar": "→ رجوع للعروض",
+   "en": "→ Back to the offers",
+   "src": "ui"
+  },
+  "ui.9542": {
+   "ar": "الأرشيف ({})",
+   "en": "Archive ({})",
+   "src": "ui"
+  },
+  "ui.9543": {
+   "ar": "محوّلة للعمليات",
+   "en": "Transferred to operations",
+   "src": "ui"
+  },
+  "ui.9544": {
+   "ar": "جميع الأسعار بالجنيه المصري للرحلة الواحدة.",
+   "en": "All prices are in Egyptian pounds per single trip.",
+   "src": "ui"
+  },
+  "ui.9545": {
+   "ar": "للرحلة (للسيارة)",
+   "en": "Per trip (per vehicle)",
+   "src": "ui"
+  },
+  "ui.9546": {
+   "ar": "قائمة {} (دولي): القاع {} {}",
+   "en": "List {} (international): the floor {} {}",
+   "src": "ui"
+  },
+  "ui.9547": {
+   "ar": "· هامش {}",
+   "en": "· margin {}",
+   "src": "ui"
+  },
+  "ui.9548": {
+   "ar": "· ناشف",
+   "en": "· dry",
+   "src": "ui"
+  },
+  "ui.9549": {
+   "ar": "· الرسمي {}",
+   "en": "· official {}",
+   "src": "ui"
+  },
+  "ui.9550": {
+   "ar": "سبب طلب المراجعة اليدوية (الوحدة مش مطابقة لقائمة الأسعار)",
+   "en": "Reason for requesting manual review (the unit does not match the price list)",
+   "src": "ui"
+  },
+  "ui.9551": {
+   "ar": "طلب مراجعة",
+   "en": "Request a review",
+   "src": "ui"
+  },
+  "ui.9552": {
+   "ar": "هيتعمل طلب (أمر شغل) بحالة «تم الاتفاق» لكل خط من خطوط العرض ({})، بنفس العميل والسعر والعملة وشروط العطلة، والعرض هيبقى «محوَّل للعمليات» ومش هيتعدّل بعد كده. العملية نفسها بتتفتح من الطلب. هل تريد المتابعة؟",
+   "en": "A request (work order) will be created with the status \"agreed\" for each of the quotation lines ({}), with the same customer, price, currency and idle-day terms, and the quotation will become \"transferred to operations\" and cannot be edited afterwards. The operation itself is opened from the request. Do you want to continue?",
+   "src": "ui"
+  },
+  "ui.9553": {
+   "ar": "اتعمل",
+   "en": "Done",
+   "src": "ui"
+  },
+  "ui.9554": {
+   "ar": "طلب:",
+   "en": "Request:",
+   "src": "ui"
+  },
+  "ui.9555": {
+   "ar": "العرض هيختفي من قايمة العروض، ويتشاف من زرار (الأرشيف) ويترجّع منه في أي وقت. حالته ما بتتغيرش.",
+   "en": "The quotation disappears from the quotations list, is visible from the (archive) button and can be restored from there at any time. Its status does not change.",
+   "src": "ui"
+  },
+  "ui.9556": {
+   "ar": "تم أرشفة العرض",
+   "en": "The quotation was archived",
+   "src": "ui"
+  },
+  "ui.9557": {
+   "ar": "تم استرجاع العرض",
+   "en": "The quotation was restored",
+   "src": "ui"
+  },
+  "ui.9558": {
+   "ar": "استرجاع من الأرشيف",
+   "en": "Restore from the archive",
+   "src": "ui"
+  },
+  "ui.9559": {
+   "ar": "(خط {})",
+   "en": "(line {})",
+   "src": "ui"
+  },
+  "ui.9560": {
+   "ar": "• حوّله {} {}",
+   "en": "• convert it {} {}",
+   "src": "ui"
+  },
+  "ui.9561": {
+   "ar": "نص الخطاب (بعد «يسعدنا في الشبكة العنكبوتية للنقل الثقيل (SNT)»)",
+   "en": "The letter text (after \"We at Spider Network for Heavy Transport (SNT)\")",
+   "src": "ui"
+  },
+  "ui.9562": {
+   "ar": "— اختر شاحنة —",
+   "en": "— Select a truck —",
+   "src": "ui"
+  },
+  "ui.9563": {
+   "ar": "— اختر سائق —",
+   "en": "— Select a driver —",
+   "src": "ui"
+  },
+  "ui.9564": {
+   "ar": "إسناد شاحنة وسائق —",
+   "en": "Assign a truck and driver —",
+   "src": "ui"
+  },
+  "ui.9565": {
+   "ar": "سعر الشاحنة{}: {}",
+   "en": "Truck price{}: {}",
+   "src": "ui"
+  },
+  "ui.9566": {
+   "ar": "الإجمالي: {}",
+   "en": "Total: {}",
+   "src": "ui"
+  },
+  "ui.9567": {
+   "ar": "السعر لا يشمل ضريبة القيمة المضافة إن وُجدت.",
+   "en": "The price does not include value added tax, if any.",
+   "src": "ui"
+  },
+  "ui.9568": {
+   "ar": "للتأكيد ردّ على الرسالة دي.",
+   "en": "To confirm, reply to this message.",
+   "src": "ui"
+  },
+  "ui.9569": {
+   "ar": "اكتب خط الرحلة: من وإلى",
+   "en": "Enter the trip route: from and to",
+   "src": "ui"
+  },
+  "ui.9570": {
+   "ar": "وحدة الحساب",
+   "en": "The calculation unit",
+   "src": "ui"
+  },
+  "ui.9571": {
+   "ar": "عرض سعر —",
+   "en": "Quotation —",
+   "src": "ui"
+  },
+  "ui.9572": {
+   "ar": "أمر الشغل هو عرض سعر اتفقنا عليه مع العميل. ضيف عليه السيارة والسائق، وأول ما الرحلة تبدأ فاتورة العميل بتنزل في كشف حسابه وفاتورة المورد تبقى تحت التسوية.",
+   "en": "A work order is a quotation we agreed with the customer. Add the vehicle and the driver to it, and as soon as the trip starts the customer invoice goes into their statement and the supplier invoice sits under settlement.",
+   "src": "ui"
+  },
+  "ui.9573": {
+   "ar": "السلام عليكم {}،\nده حسابك على نظام {} لمتابعة رحلاتك:\n{}\nاسم المستخدم: {}\nكلمة المرور المؤقتة: {}\nهيطلب منك تغيّرها أول ما تدخل.",
+   "en": "Hello {},\nThis is your account on the {} system for following your trips:\n{}\nUsername: {}\nTemporary password: {}\nYou will be asked to change it as soon as you sign in.",
+   "src": "ui"
+  },
+  "ui.9574": {
+   "ar": "فتح في تطبيق الأكواد (موبايل)",
+   "en": "Open in the authenticator app (phone)",
+   "src": "ui"
+  },
+  "ui.9575": {
+   "ar": "اكتب الكود المكوّن من 6 أرقام اللي ظهر في التطبيق",
+   "en": "Enter the 6-digit code shown in the app",
+   "src": "ui"
+  },
+  "ui.9576": {
+   "ar": "لتأكيد إنك صاحب الحساب: اكتب كلمة المرور الحالية، وبعدها يظهر مفتاح الإعداد.",
+   "en": "To confirm you own the account: enter the current password, then the setup key appears.",
+   "src": "ui"
+  },
+  "ui.9577": {
+   "ar": "تنبيه: التحقق بخطوتين إجباري على حسابك من أول",
+   "en": "Notice: two-step verification is mandatory on your account from",
+   "src": "ui"
+  },
+  "ui.9578": {
+   "ar": "فعّل التحقق بخطوتين",
+   "en": "Enable two-step verification",
+   "src": "ui"
+  },
+  "ui.9579": {
+   "ar": "لاحقًا",
+   "en": "Later",
+   "src": "ui"
+  },
+  "ui.9580": {
+   "ar": "اكتب موبايل الوكيل أو كوده",
+   "en": "Enter the agent's phone or code",
+   "src": "ui"
+  },
+  "ui.9581": {
+   "ar": "اتبعتت الدعوة — مستنية رد الوكيل",
+   "en": "The invitation was sent — awaiting the agent's reply",
+   "src": "ui"
+  },
+  "ui.9582": {
+   "ar": "دعوة وكيل",
+   "en": "Agent invitation",
+   "src": "ui"
+  },
+  "ui.9583": {
+   "ar": "موبايل الوكيل أو كوده *",
+   "en": "The agent's phone or code *",
+   "src": "ui"
+  },
+  "ui.9584": {
+   "ar": "ابعت الدعوة",
+   "en": "Send the invitation",
+   "src": "ui"
+  },
+  "ui.9585": {
+   "ar": "اتلغى التعيين",
+   "en": "The assignment was cancelled",
+   "src": "ui"
+  },
+  "ui.9586": {
+   "ar": "تقبل الوكيل ده؟ هتقدر تعيّنله عربياتك.",
+   "en": "Accept this agent? You will be able to assign your vehicles to them.",
+   "src": "ui"
+  },
+  "ui.9587": {
+   "ar": "ترفض الدعوة؟",
+   "en": "Reject the invitation?",
+   "src": "ui"
+  },
+  "ui.9588": {
+   "ar": "تنهي التعامل مع الوكيل؟",
+   "en": "End the arrangement with the agent?",
+   "src": "ui"
+  },
+  "ui.9589": {
+   "ar": "اترفضت الدعوة",
+   "en": "The invitation was rejected",
+   "src": "ui"
+  },
+  "ui.9590": {
+   "ar": "اتنهى التعامل",
+   "en": "The arrangement ended",
+   "src": "ui"
+  },
+  "ui.9591": {
+   "ar": "اختار العربية والوكيل",
+   "en": "Choose the vehicle and the agent",
+   "src": "ui"
+  },
+  "ui.9592": {
+   "ar": "اتعيّن — بانتظار تأكيد الوكيل",
+   "en": "Assigned — awaiting the agent's confirmation",
+   "src": "ui"
+  },
+  "ui.9593": {
+   "ar": "عيّن وكيل",
+   "en": "Assign an agent",
+   "src": "ui"
+  },
+  "ui.9594": {
+   "ar": "— وكيلها:",
+   "en": "— its agent:",
+   "src": "ui"
+  },
+  "ui.9595": {
+   "ar": "سبب التغيير (5 حروف على الأقل)",
+   "en": "The reason for the change (at least 5 characters)",
+   "src": "ui"
   }
  }
 }
