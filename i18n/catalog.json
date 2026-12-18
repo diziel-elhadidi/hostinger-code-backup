@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7793,
+   "ui": 7853,
    "enum": 1
   },
   "counts": {
-   "total": 9978,
+   "total": 10038,
    "error": 2092,
-   "ui": 7792,
+   "ui": 7852,
    "enum": 94
   }
  },
@@ -50091,6 +50091,306 @@
   "ui.7792": {
    "ar": "عمولة النقلات بتتحسب إزاي؟",
    "en": "How is the trip commission calculated?",
+   "src": "ui"
+  },
+  "ui.7793": {
+   "ar": "إزاي السائقين يتسجّلوا باسمي؟",
+   "en": "How do drivers register under me?",
+   "src": "ui"
+  },
+  "ui.7794": {
+   "ar": "بعد التفعيل بتاخد رابط خاص فيه كود الوكيل بتاعك. أي سائق أو مالك يسجّل من الرابط ده (أو يكتب الكود وهو بيسجّل) بيتحسب لك تلقائياً.",
+   "en": "After activation you receive your own link containing your agent code. Any driver or owner who registers through that link (or enters the code while registering) is counted for you automatically.",
+   "src": "ui"
+  },
+  "ui.7795": {
+   "ar": "لازم يكون عندي سجل تجاري وبطاقة ضريبية؟",
+   "en": "Do I need a commercial register and tax card?",
+   "src": "ui"
+  },
+  "ui.7796": {
+   "ar": "أيوه، الوكيل بيشتغل معانا بشكل رسمي بعقد. لو لسه ما عندكش، سجّل طلبك وهنوضّح لك المطلوب. والضرايب على دخلك مسؤوليتك حسب وضعك القانوني.",
+   "en": "Yes, the agent works with us formally under a contract. If you do not have them yet, submit your request and we will explain what is required. Tax on your income is your responsibility according to your legal status.",
+   "src": "ui"
+  },
+  "ui.7797": {
+   "ar": "أقدر أدير سيارات ناس تانية؟",
+   "en": "Can I manage other people's vehicles?",
+   "src": "ui"
+  },
+  "ui.7798": {
+   "ar": "فيه وكلاء في كل المحافظات؟",
+   "en": "Are there agents in every governorate?",
+   "src": "ui"
+  },
+  "ui.7799": {
+   "ar": "بنبدأ بعدد محدود من الوكلاء في كل منطقة، والطلبات بتتراجع بعناية. سجّل بدري عشان تحجز منطقتك.",
+   "en": "We start with a limited number of agents in each area, and requests are reviewed carefully. Register early to secure your area.",
+   "src": "ui"
+  },
+  "ui.7800": {
+   "ar": "اصبح وكيل",
+   "en": "Become an agent",
+   "src": "ui"
+  },
+  "ui.7801": {
+   "ar": "الصفحة المطلوبة مش موجودة.",
+   "en": "The page you requested does not exist.",
+   "src": "ui"
+  },
+  "ui.7802": {
+   "ar": "نقل الحديد وحديد التسليح",
+   "en": "Moving iron and reinforcement steel",
+   "src": "ui"
+  },
+  "ui.7803": {
+   "ar": "الحديد",
+   "en": "Iron",
+   "src": "ui"
+  },
+  "ui.7804": {
+   "ar": "حديد التسليح والكمرات والألواح والمواسير حمولات تقيلة وطويلة، فبتتنقل على تريلا فرش (سطحة) أو جوانب، وبتتربط كويس بالجنازير والأحزمة.",
+   "en": "Reinforcement steel, beams, plates and pipes are heavy, long loads, so they travel on a flatbed or box trailer and are firmly secured with chains and straps.",
+   "src": "ui"
+  },
+  "ui.7805": {
+   "ar": "أسياخ حديد التسليح عادةً طولها 12 متر، فلازم طول أرضية التريلا يكفيها من غير ما تطلع برّه.",
+   "en": "Rebar bars are usually 12 metres long, so the trailer bed must be long enough to take them without overhang.",
+   "src": "ui"
+  },
+  "ui.7806": {
+   "ar": "الحمولة بتتوزع على طول الأرضية، وبتتربط بأحزمة وجنازير في أكتر من نقطة.",
+   "en": "The load is spread along the bed and secured with straps and chains at more than one point.",
+   "src": "ui"
+  },
+  "ui.7807": {
+   "ar": "الوزن بيتأكد بكارتة الميزان وقت التحميل، وده الوزن اللي بيتحاسب عليه.",
+   "en": "The weight is confirmed by the weighbridge ticket at loading, and that is the weight charged for.",
+   "src": "ui"
+  },
+  "ui.7808": {
+   "ar": "الحديد المكشوف ممكن يتغطى بمشمع لو الرحلة طويلة أو الجو ممطر.",
+   "en": "Exposed steel can be covered with a tarpaulin if the trip is long or the weather is rainy.",
+   "src": "ui"
+  },
+  "ui.7809": {
+   "ar": "أنهي تريلا مناسبة لنقل الحديد؟",
+   "en": "Which trailer suits moving iron?",
+   "src": "ui"
+  },
+  "ui.7810": {
+   "ar": "تريلا فرش (سطحة) هي الأشهر لأن التحميل والتنزيل بيبقى بالونش من فوق أو من الجنب، وتريلا الجوانب مناسبة كمان للحديد المقصوص والكميات الأصغر.",
+   "en": "The flatbed trailer is the most common because loading and unloading is by crane from above or from the side, and the box trailer also suits cut steel and smaller quantities.",
+   "src": "ui"
+  },
+  "ui.7811": {
+   "ar": "السعر بيتحسب إزاي لنقل الحديد؟",
+   "en": "How is the price calculated for moving iron?",
+   "src": "ui"
+  },
+  "ui.7812": {
+   "ar": "بنفس شرائح المسافة على وزن الحمولة: سعر الطن من الشرائح",
+   "en": "On the same distance brackets on the load weight: the per-tonne price from the brackets",
+   "src": "ui"
+  },
+  "ui.7813": {
+   "ar": "الوزن (الأساسي 30 طن، والزيادة فوقه ليها نسبة لكل طن).",
+   "en": "the weight (the base is 30 tonnes, and any excess has a rate per tonne).",
+   "src": "ui"
+  },
+  "ui.7814": {
+   "ar": "نقل الأسمنت",
+   "en": "Moving cement",
+   "src": "ui"
+  },
+  "ui.7815": {
+   "ar": "الأسمنت",
+   "en": "Cement",
+   "src": "ui"
+  },
+  "ui.7816": {
+   "ar": "الأسمنت بيتنقل بطريقتين: معبأ في أجولة على تريلا ستارة أو جوانب، أو سائب في صهريج بودرة (بولكر) بيتفرّغ بضغط الهوا في صوامع المواقع والمصانع.",
+   "en": "Cement is moved in two ways: bagged in sacks on a curtain-side or box trailer, or loose in a powder tanker (bulker) discharged by air pressure into silos at sites and factories.",
+   "src": "ui"
+  },
+  "ui.7817": {
+   "ar": "الأجولة لازم تفضل ناشفة: الستارة أو المشمع بيحموها من المطر والرطوبة.",
+   "en": "The sacks must stay dry: the curtain or tarpaulin protects them from rain and damp.",
+   "src": "ui"
+  },
+  "ui.7818": {
+   "ar": "الأسمنت السائب محتاج صهريج بودرة مخصوص، ومكان التسليم لازم يكون فيه صومعة أو خزان يستقبله.",
+   "en": "Loose cement needs a dedicated powder tanker, and the delivery point must have a silo or tank to receive it.",
+   "src": "ui"
+  },
+  "ui.7819": {
+   "ar": "عدد الأجولة والوزن بيتكتبوا على بوليصة النقل وقت التحميل، وأي عجز أو قطع بيتسجل وقت الاستلام.",
+   "en": "The number of sacks and the weight are written on the consignment note at loading, and any shortage or breakage is recorded at collection.",
+   "src": "ui"
+  },
+  "ui.7820": {
+   "ar": "أنقل الأسمنت معبأ ولا سائب؟",
+   "en": "Should I move cement bagged or loose?",
+   "src": "ui"
+  },
+  "ui.7821": {
+   "ar": "المعبأ أسهل في الاستلام والتوزيع ومناسب لأي موقع، والسائب أوفر للكميات الكبيرة بشرط إن مكان التسليم فيه صومعة تستقبله.",
+   "en": "Bagged is easier to receive and distribute and suits any site, while loose is more economical for large quantities provided the delivery point has a silo to receive it.",
+   "src": "ui"
+  },
+  "ui.7822": {
+   "ar": "إيه اللي بيحصل لو فيه أجولة مقطوعة وقت الاستلام؟",
+   "en": "What happens if some sacks are broken at collection?",
+   "src": "ui"
+  },
+  "ui.7823": {
+   "ar": "بتتكتب على بوليصة النقل قبل التوقيع، وبيتعمل بلاغ عجز بيتراجع ويتحسم حسب إجراء العجز.",
+   "en": "They are written on the consignment note before signing, and a shortage report is raised, reviewed and settled under the shortage procedure.",
+   "src": "ui"
+  },
+  "ui.7824": {
+   "ar": "نقل المعدات الثقيلة",
+   "en": "Moving heavy equipment",
+   "src": "ui"
+  },
+  "ui.7825": {
+   "ar": "المعدات الثقيلة",
+   "en": "Heavy equipment",
+   "src": "ui"
+  },
+  "ui.7826": {
+   "ar": "اللوادر والحفارات والمحولات وماكينات المصانع بتتنقل على تريلا لوبد أرضيتها واطية، عشان الارتفاع الكلي للحمولة يفضل في المسموح، ومعاها ونش لو المعدة مش بتطلع بنفسها.",
+   "en": "Loaders, excavators, transformers and factory machines travel on a lowbed trailer with a low floor, so the overall load height stays within the permitted limit, with a crane alongside if the equipment cannot drive on itself.",
+   "src": "ui"
+  },
+  "ui.7827": {
+   "ar": "قبل الطلب ابعت وزن المعدة ومقاساتها (طول وعرض وارتفاع) عشان نختار اللوبد المناسب.",
+   "en": "Before ordering, send the equipment's weight and dimensions (length, width and height) so we can choose the right lowbed.",
+   "src": "ui"
+  },
+  "ui.7828": {
+   "ar": "الحمولات العريضة أو العالية جداً بتحتاج تخطيط للطريق ومواعيد، وده بيتراجع معاك قبل التحميل.",
+   "en": "Very wide or very tall loads need route and timing planning, and this is reviewed with you before loading.",
+   "src": "ui"
+  },
+  "ui.7829": {
+   "ar": "المعدة بتتثبت بالجنازير في نقاط التثبيت بتاعتها، وأي أجزاء متحركة بتتقفل.",
+   "en": "The equipment is secured with chains at its own fixing points, and any moving parts are locked.",
+   "src": "ui"
+  },
+  "ui.7830": {
+   "ar": "إمتى أحتاج لوبد بدل تريلا فرش؟",
+   "en": "When do I need a lowbed instead of a flatbed trailer?",
+   "src": "ui"
+  },
+  "ui.7831": {
+   "ar": "لما ارتفاع المعدة كبير لدرجة إنها لو اتحطت على أرضية عادية الارتفاع الكلي هيعدّي المسموح، أو لما المعدة نفسها تقيلة جداً.",
+   "en": "When the equipment is tall enough that on an ordinary bed the overall height would exceed the permitted limit, or when the equipment itself is very heavy.",
+   "src": "ui"
+  },
+  "ui.7832": {
+   "ar": "محتاج ونش للتحميل؟",
+   "en": "Do I need a crane to load?",
+   "src": "ui"
+  },
+  "ui.7833": {
+   "ar": "لو المعدة مش بتطلع على اللوبد بنفسها (زي الماكينات والمحولات)، أيوه. اكتب ده في الطلب وهنرتبه.",
+   "en": "If the equipment cannot drive onto the lowbed itself (such as machines and transformers), yes. Write this in the order and we will arrange it.",
+   "src": "ui"
+  },
+  "ui.7834": {
+   "ar": "نقل الحاصلات والمنتجات الزراعية",
+   "en": "Moving crops and agricultural produce",
+   "src": "ui"
+  },
+  "ui.7835": {
+   "ar": "المنتجات الزراعية",
+   "en": "Agricultural produce",
+   "src": "ui"
+  },
+  "ui.7836": {
+   "ar": "القمح والذرة والحبوب بتتنقل سائبة على تريلا قلاب أو جوانب، والخضار والفاكهة اللي محتاجة تبريد بتتنقل على تريلا مبردة. وفيه مواسم شغل تقيل زي موسم حصاد القمح.",
+   "en": "Wheat, maize and grain travel loose on a tipper or box trailer, and vegetables and fruit that need cooling travel on a refrigerated trailer. There are heavy seasons such as the wheat harvest.",
+   "src": "ui"
+  },
+  "ui.7837": {
+   "ar": "الحبوب السائبة بتتغطى بمشمع عشان ما تقعش في الطريق وما تتأثرش بالجو.",
+   "en": "Loose grain is covered with a tarpaulin so it does not spill on the road or suffer from the weather.",
+   "src": "ui"
+  },
+  "ui.7838": {
+   "ar": "المنتجات اللي بتبوظ محتاجة تريلا مبردة بدرجة حرارة مضبوطة طول الرحلة.",
+   "en": "Perishable produce needs a refrigerated trailer at a controlled temperature throughout the trip.",
+   "src": "ui"
+  },
+  "ui.7839": {
+   "ar": "في المواسم الطلب على الشاحنات بيزيد، فالحجز بدري بيضمن الشاحنة في معادها.",
+   "en": "In season, demand for trucks rises, so booking early secures the truck on time.",
+   "src": "ui"
+  },
+  "ui.7840": {
+   "ar": "بتنقلوا قمح من شرق العوينات وتوشكى؟",
+   "en": "Do you move wheat from East Oweinat and Toshka?",
+   "src": "ui"
+  },
+  "ui.7841": {
+   "ar": "أيوه، النقل من مناطق الاستصلاح في الجنوب لمحافظات الصعيد والدلتا من الخطوط اللي بنشتغل عليها.",
+   "en": "Yes, transport from the reclamation areas in the south to the governorates of Upper Egypt and the Delta is among the routes we operate.",
+   "src": "ui"
+  },
+  "ui.7842": {
+   "ar": "أنهي شاحنة للخضار والفاكهة؟",
+   "en": "Which truck for vegetables and fruit?",
+   "src": "ui"
+  },
+  "ui.7843": {
+   "ar": "تريلا مبردة للمنتجات اللي محتاجة حرارة مضبوطة، وتريلا ستارة أو جوانب للمنتجات اللي بتستحمل.",
+   "en": "A refrigerated trailer for produce needing controlled temperature, and a curtain-side or box trailer for produce that tolerates the journey.",
+   "src": "ui"
+  },
+  "ui.7844": {
+   "ar": "نقل الأسمدة",
+   "en": "Moving fertiliser",
+   "src": "ui"
+  },
+  "ui.7845": {
+   "ar": "الأسمدة",
+   "en": "Fertiliser",
+   "src": "ui"
+  },
+  "ui.7846": {
+   "ar": "الأسمدة المعبأة في شكاير بتتنقل على تريلا ستارة أو جوانب، والسائبة على قلاب أو جوانب متغطية. الأهم إنها تفضل بعيد عن الرطوبة والمطر.",
+   "en": "Fertiliser bagged in sacks travels on a curtain-side or box trailer, and loose fertiliser on a tipper or covered box trailer. The most important thing is that it stays away from damp and rain.",
+   "src": "ui"
+  },
+  "ui.7847": {
+   "ar": "الشكاير بتتغطى كويس، لأن الرطوبة بتأثر على السماد.",
+   "en": "The sacks are well covered, because damp affects fertiliser.",
+   "src": "ui"
+  },
+  "ui.7848": {
+   "ar": "الأسمدة السائبة محتاجة صندوق نضيف ومشمع محكم.",
+   "en": "Loose fertiliser needs a clean box and a tightly fitted tarpaulin.",
+   "src": "ui"
+  },
+  "ui.7849": {
+   "ar": "الوزن والعدد بيتكتبوا على البوليصة وقت التحميل.",
+   "en": "The weight and the count are written on the consignment note at loading.",
+   "src": "ui"
+  },
+  "ui.7850": {
+   "ar": "الأسمدة بتتنقل في أنهي شاحنة؟",
+   "en": "Which truck is fertiliser moved in?",
+   "src": "ui"
+  },
+  "ui.7851": {
+   "ar": "الشكاير على ستارة أو جوانب، والسائب على قلاب أو جوانب متغطية.",
+   "en": "Sacks on a curtain-side or box trailer, and loose on a tipper or covered box trailer.",
+   "src": "ui"
+  },
+  "ui.7852": {
+   "ar": "نقل المواد الخام ومواد البناء",
+   "en": "Moving raw materials and building materials",
    "src": "ui"
   }
  }
