@@ -54,16 +54,16 @@ const AUDIT_NO_UPDATE = "CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPD
 function scrubAudit(pii) {
   if (!hasTable('audit') || !has('audit', 'detail')) return 0;
   let n = 0;
-  db.exec('BEGIN IMMEDIATE');
+  db.exec('SAVEPOINT scrub_audit');   // الحذف نفسه شغّال جوه ترانزاكشن — SAVEPOINT مش BEGIN
   try {
     db.exec('DROP TRIGGER IF EXISTS audit_no_update');
     for (const v of pii) {
       n += db.prepare('UPDATE "audit" SET "detail"=replace("detail", ?, \'[محذوف]\') WHERE "detail" LIKE ?').run(v, '%' + v + '%').changes;
     }
     db.exec(AUDIT_NO_UPDATE);
-    db.exec('COMMIT');
+    db.exec('RELEASE scrub_audit');
   } catch (e) {
-    try { db.exec('ROLLBACK'); } catch (e2) { }
+    try { db.exec('ROLLBACK TO scrub_audit'); db.exec('RELEASE scrub_audit'); } catch (e2) { }
     try { db.exec(AUDIT_NO_UPDATE); } catch (e3) { }   // حزام أمان: الـtrigger يرجع حتى لو الـrollback نفسه اتكسح
     require('./procsafe').note('swallowed_write:scrub_audit', e, { where: 'account-delete.js:scrubAudit' });
     throw Object.assign(new Error('تعمية audit.detail فشلت — الحذف اتوقف'), { status: 500, code: 'SCRUB_FAILED' });
@@ -252,7 +252,7 @@ function deleteAccount(kind, code, opts) {
 
     // (ج) تعمية النص الحر في جداول الاحتفاظ (المستند الصادر نفسه لا يُمس)
     const S = [['audit', 'detail'], ['operations', 'notes'], ['operations', 'agreed_note'], ['operations', 'approval_note'], ['operations', 'qty_review_note'], ['ledger', 'notes'], ['ledger', 'review_note'], ['expenses', 'details'], ['expenses', 'decision_note'], ['custody', 'notes'], ['custody', 'review_note'], ['rent_bills', 'notes'], ['bols', 'snapshot'], ['client_contracts', 'notes'], ['client_contracts', 'company'], ['supplier_quotes', 'note'], ['supplier_quotes', 'note_out'], ['supplier_quotes', 'decision_note'], ['shortages', 'details'], ['tax_payments', 'notes'], ['audit', 'detail']];
-    for (const [t, col] of S) { const _n = scrubText(t, col, pii); res.scrubbed += _n; if (t === 'audit') res.audit_scrubbed = _n; }
+    for (const [t, col] of S) { const _n = scrubText(t, col, pii); res.scrubbed += _n; if (t === 'audit') res.audit_scrubbed += _n; }
 
     // 2026-12-19 (أمر main): سطر تدقيق صريح إن التعمية حصلت — من غير أي PII.
     if (res.audit_scrubbed) {
