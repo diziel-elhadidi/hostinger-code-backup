@@ -3480,6 +3480,10 @@ async function pageMyHR(main) {
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'حضوري وإجازاتي'), h('span', { class: 'sp' }), h('span', { class: 'muted' }, me.emp.name, ' — ', me.emp.code)),
     h('div', { class: 'panel hr-punch' }, op ? h('p', {}, 'مسجّل حضور من ', h('b', {}, fmtDT(op.in_at))) : h('p', { class: 'muted' }, 'مش مسجّل حضور دلوقتي.'),
       h('button', { class: 'btn big ' + (op ? 'danger' : 'gold'), onclick: () => hrPunch(op ? 'checkout' : 'checkin') }, op ? 'تسجيل انصراف' : 'تسجيل حضور'), h('small', { class: 'muted' }, 'النظام بياخد موقعك (اللوكيشن) وقت الحضور ووقت الانصراف.')),
+    // بند ٥٣٥: شاشة الشيفت للموظف — عرض شيفته ومواقعه المعيّنة (hr/me بيرجعهم في assign، كانوا مش معروضين)
+    h('div', { class: 'panel shift_screen' }, me.assign && me.assign.shift
+      ? [h('p', {}, 'شيفتك: ', h('b', {}, me.assign.shift)), me.assign.sites && me.assign.sites.length ? h('p', { class: 'muted' }, 'مواقعك: ', me.assign.sites.join('، ')) : null]
+      : h('p', { class: 'muted' }, 'لسه ما تعيّنتش شيفت ولا موقع.')),
     h('div', { class: 'cards' }, hrCard(me.balance.left, 'رصيد الإجازات السنوية المتبقي'), hrCard(me.balance.used, 'أيام إجازة سنوية مستخدمة'), hrCard(me.today.length, 'تسجيلات النهارده')),
     h('div', { class: 'head' }, h('h3', {}, 'إجازاتي'), h('span', { class: 'sp' }), h('button', { class: 'btn', onclick: () => leaveForm() }, '+ طلب إجازة')),
     leavesTable(me.leaves, { cancel: (r) => r.status === 'قيد المراجعة' }),
