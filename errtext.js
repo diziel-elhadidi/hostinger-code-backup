@@ -399,7 +399,7 @@ const MAP = {
 "الصورة كبيرة — الحد 8 ميجا":"The image is too large — the limit is 8 MB",
 "مالكش صلاحية على محادثة الرحلة دي":"You have no access to this trip's chat",
 "صورة الرخصة لازم تتاخد بالكاميرا. الصورة دي جاية من المعرض/الاستديو ومش مقبولة. صوّر الرخصة نفسها دلوقتي من التطبيق وارفعها تاني.":"The licence photo must be taken with the camera. This image came from the gallery/studio and is not accepted. Take a photo of the licence itself now from the app and upload it again.",
-"الوكيل ده مش مربوط بحسابك. ابعتله دعوة واستنى القبول الأول.":"This agent is not linked to your account. Send an invitation and wait for acceptance first.",
+"هذا الوكيل غير مربوط بحسابك. أرسل له دعوة وانتظر القبول أولاً.":"This agent is not linked to your account. Send an invitation and wait for acceptance first.",
 "حساب العربية للمالك والوكيل بس":"The truck account is for the owner and the agent only",
 "هذه البوليصة ملغاة وغير متاحة على حسابك":"This policy is cancelled and not available on your account",
 "اكتب كلمة مرور حسابك لتأكيد الإجراء الحساس":"Enter your account password to confirm the sensitive action",

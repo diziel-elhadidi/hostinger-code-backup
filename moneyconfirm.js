@@ -50,7 +50,7 @@ function needsSecondConfirm({ amount, threshold, isNewAccount }) {
 // مين يحق له التأكيد التاني: دور معتمد، وغير المنشئ، وغير أول من أكّد/وقّع.
 function mayConfirm({ confirmer, role, requester, firstSigners, approveRoles }) {
   const who = String(confirmer == null ? '' : confirmer).trim();
-  if (!who) return { ok: false, reason: 'no_user', msg: 'لازم مستخدم معروف عشان يأكّد.' };
+  if (!who) return { ok: false, reason: 'no_user', msg: 'يجب أن يكون المستخدم معروفاً حتى يؤكّد.' };
   const roles = Array.isArray(approveRoles) && approveRoles.length ? approveRoles : ['admin', 'acc_mgr', 'fin_mgr'];
   if (!roles.includes(String(role == null ? '' : role).trim())) return { ok: false, reason: 'role', msg: 'التأكيد التاني لدور مالي معتمد بس.' };
   if (String(requester || '').trim() === who) return { ok: false, reason: 'same_as_requester', msg: 'التأكيد الثاني يجب أن يكون من شخص آخر — من طلب ليس من يؤكّد.' };
