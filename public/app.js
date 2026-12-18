@@ -9311,7 +9311,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (cust > tot) { payRestEl.textContent = 'العهدة أكبر من إجمالي الطلب'; return; }
     payRestEl.textContent = payMoney(tot - cust) + (cust > 0 ? '' : ' — الإجمالي كله عند التفريغ');
   };
-  const CRED_OK = !!(PORTAL.home && PORTAL.home.perms && PORTAL.home.perms.trusted);
+  const CRED_OK = !!(PORTAL.home && PORTAL.home.perms);   // بند 413: الآجل متاح للعميل المسجل — علم trusted مش شرط
   const PAYCFG = (PORTAL.home && PORTAL.home.pay_cfg) || {};
   const creditKind = sel(['آجل', 'قسط'], '— اختار —');
   const payDue = h('input', { type: 'date' });

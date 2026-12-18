@@ -1489,9 +1489,7 @@ async function route(ctx) {
               b.installment_count = 0;   // بند 413: عدد الأقساط تحدده الشركة، مش العميل
             } else { b.installment_count = 0; } }
           if (pt === 'advance') { const ap = Math.trunc(+b.advance_pct); if (!(ap >= 1 && ap <= 99)) throw bad('نسبة المقدم لازم تكون من 1 لـ99.'); b.advance_pct = ap; } else delete b.advance_pct;
-          if (pt === 'credit') {   // 2026-12-08 (بند ١٥ مالي): الآجل لازم عميل معتمد (parties.trusted) قبل ما الطلب يتقبل
-            { const tv = party.trusted; const okTrust = (tv === 1 || tv === true || tv === '1' || tv === 'نعم' || tv === 'معتمد');
-              if (!okTrust) throw bad('الآجل غير متاح لحسابك بعد: يجب أن تعتمد الشركة العميل للآجل أولًا. اختر مقدم أو عند التسليم.'); }
+          if (pt === 'credit') {   // بند 413 (2026-12-18): الآجل بقى متاح للعميل المسجل — شرط parties.trusted اتشال بقرار المالك
             const cd = Math.trunc(Number(party.credit_days) || 0); if (!(cd >= 1 && cd <= 365)) throw bad('أيام الآجل غير محددة على حسابك — كلّم الشركة لتحددها أولًا.'); b.credit_days = cd; b.credit_kind = 'آجل'; }
         }
         if (b.note != null && !String(b.notes || '').trim()) b.notes = String(b.note).trim().slice(0, 500);

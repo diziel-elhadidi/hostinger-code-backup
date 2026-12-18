@@ -275,7 +275,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (method === 'GET' && p[1] === 'entry' && p[2]) { const e = detail(p[2]); if (!e) throw nf('القيد غير موجود'); return send(res, 200, e), true; }
   if (method === 'POST' && p[1] === 'entry' && !p[2]) { need(); const b = await readBody(req); return send(res, 200, create(b, u)), true; }
   if (method === 'POST' && p[1] === 'entry' && p[2] && p[3] === 'update') { need(); const b = await readBody(req); return send(res, 200, updateEntry(p[2], b, u)), true; }
-  if (method === 'POST' && p[1] === 'entry' && p[2] && p[3] === 'post') { need(); return send(res, 200, post(p[2], u)), true; }
+  if (method === 'POST' && p[1] === 'entry' && p[2] && p[3] === 'post') {   // بند 306: اعتماد القيد المعلّق لمسؤول المال غير المُنشئ
+    { const _e = detail(p[2]); if (_e && _e.status === 'pending' && !require('./scope').moneyBoss(u)) throw forbid('اعتماد القيود المعلّقة لمسؤول المال'); }
+    need(); return send(res, 200, post(p[2], u)), true; }
   if (method === 'POST' && p[1] === 'entry' && p[2] && p[3] === 'reverse') { need(); const b = await readBody(req); return send(res, 200, reverse(p[2], u, b && b.reason)), true; }
   if (method === 'POST' && p[1] === 'entry' && p[2] && p[3] === 'delete') { need(); return send(res, 200, removeDraft(p[2])), true; }
   return false;
