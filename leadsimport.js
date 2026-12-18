@@ -11,7 +11,7 @@ const nname = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
 const pick = (r, ...ks) => { for (const k of ks) if (r[k] != null && String(r[k]).trim() !== '') return r[k]; return null; };
 function plan() {
   const OLD = oldPath(); const out = { old_path: OLD, found: fs.existsSync(OLD) }; if (!out.found) return { ...out, error: 'ملف القاعدة القديمة غير موجود على هذا المسار. وعلى وكيل الاستضافة وضع المسار الصحيح في old-leads-source.txt أو نسخ القاعدة القديمة (نسخة) إلى المسار.' };
-  if (OLD === path.resolve(D.DATA_DIR, 'app.db')) return { ...out, error: 'المسار هو قاعدة النظام الحالي: وقف.' };
+  if (OLD === path.resolve(D.DATA_DIR, 'app.db')) return { ...out, error: 'المسار هو قاعدة النظام الحالي: متوقف.' };
   // نشتغل على نسخة مؤقتة من الملف (ومعاه -wal لو موجود): الأصلي ما بيتلمسش، وقواعد WAL بتتفتح صح حتى لو المجلد قراءة فقط (كانت بتفشل بـ "attempt to write a readonly database")
   const os = require('node:os'); const tmp = path.join(os.tmpdir(), 'dz-oldleads-' + process.pid + '-' + Date.now() + '.db'); const cleanup = () => { for (const x of ['', '-wal', '-shm', '-journal']) { try { fs.unlinkSync(tmp + x); } catch {} } };
   let old; try { fs.copyFileSync(OLD, tmp); for (const x of ['-wal']) { if (fs.existsSync(OLD + x)) fs.copyFileSync(OLD + x, tmp + x); } old = new DatabaseSync(tmp); } catch (e) { cleanup(); return { ...out, error: 'تعذر فتح القديمة للقراءة: ' + String(e.message).slice(0, 100) }; }
