@@ -260,7 +260,7 @@
 
     on('btn-request', async (ev) => {
       const btn = ev.currentTarget; busy(btn, true);
-      try { await api('request', { method: 'POST', body: { code } }); toast('طلب التأكيد اتبعت للعميل'); renderTicket(code); }
+      try { await api('request', { method: 'POST', body: { code } }); toast('أُرسل طلب التأكيد للعميل'); renderTicket(code); }
       catch (e) { fail(e); busy(btn, false); }
     });
 

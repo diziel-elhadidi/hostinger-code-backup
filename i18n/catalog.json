@@ -8,9 +8,9 @@
    "enum": 1
   },
   "counts": {
-   "total": 15371,
+   "total": 15386,
    "error": 2073,
-   "ui": 13185,
+   "ui": 13200,
    "enum": 113
   }
  },
@@ -58463,7 +58463,7 @@
   },
   "ui.9597": {
    "ar": "سيظهر اسم المكان هنا بعد تحديد النقطة",
-   "en": "The place name will appear here once you set the point",
+   "en": "The place name will appear here after you set the point",
    "src": "ui"
   },
   "ui.9598": {
@@ -58668,7 +58668,7 @@
   },
   "ui.9638": {
    "ar": "اكتب نوع البضاعة أولاً",
-   "en": "Enter the cargo type first",
+   "en": "Write the cargo type first",
    "src": "ui"
   },
   "ui.9639": {
@@ -58683,7 +58683,7 @@
   },
   "ui.9641": {
    "ar": "— وصف البضاعة من القائمة (اختياري) —",
-   "en": "— Cargo description from the list (optional) —",
+   "en": "— cargo description from the list (optional) —",
    "src": "ui"
   },
   "ui.9642": {
@@ -59178,7 +59178,7 @@
   },
   "ui.9740": {
    "ar": "— اختر وحدة الحساب —",
-   "en": "— Choose the billing unit —",
+   "en": "— choose the account unit —",
    "src": "ui"
   },
   "ui.9741": {
@@ -59488,12 +59488,12 @@
   },
   "ui.9802": {
    "ar": "أوراق التفريغ: ورق أم واتساب وتوقيع إلكتروني؟ *",
-   "en": "Unloading documents: paper or WhatsApp with electronic signature? *",
+   "en": "Unloading papers: paper, or WhatsApp and e-signature? *",
    "src": "ui"
   },
   "ui.9803": {
    "ar": "السعر شامل أم غير شامل؟",
-   "en": "Is the price inclusive or exclusive?",
+   "en": "Is the price inclusive or not?",
    "src": "ui"
   },
   "ui.9804": {
@@ -62518,7 +62518,7 @@
   },
   "ui.10408": {
    "ar": "غير موجود عند المنافس (ميزتنا)",
-   "en": "Not available with the competitor (our edge)",
+   "en": "Not available from the competitor (our advantage)",
    "src": "ui"
   },
   "ui.10409": {
@@ -63078,7 +63078,7 @@
   },
   "ui.10520": {
    "ar": "يجب أن يطابق اسم المالك المسجل (",
-   "en": "It must match the registered owner name (",
+   "en": "Must match the registered owner name (",
    "src": "ui"
   },
   "ui.10521": {
@@ -64183,7 +64183,7 @@
   },
   "ui.10741": {
    "ar": "اختر الفترة الزمنية أولاً",
-   "en": "Choose the time slot first",
+   "en": "Choose the time period first",
    "src": "ui"
   },
   "ui.10742": {
@@ -65773,7 +65773,7 @@
   },
   "ui.11059": {
    "ar": "تراخيص أو تأمين قارب على الانتهاء (",
-   "en": "Licences or insurance expiring soon (",
+   "en": "Licenses or insurance near expiry (",
    "src": "ui"
   },
   "ui.11060": {
@@ -66148,7 +66148,7 @@
   },
   "ui.11134": {
    "ar": "أُرسل طلب التأكيد للعميل",
-   "en": "Confirmation request sent to the client",
+   "en": "The confirmation request was sent to the customer",
    "src": "ui"
   },
   "ui.11135": {
@@ -66173,7 +66173,7 @@
   },
   "ui.11139": {
    "ar": "أُرسل طلب التغيير للوكيل",
-   "en": "Change request sent to the agent",
+   "en": "The change request was sent to the agent",
    "src": "ui"
   },
   "ui.11140": {
@@ -67013,7 +67013,7 @@
   },
   "ui.11307": {
    "ar": "صادر إلكترونياً من نظام ديزل — رقم العقد",
-   "en": "Issued electronically from the Diziel system — contract number",
+   "en": "Issued electronically from the Diesel system — contract number",
    "src": "ui"
   },
   "ui.11308": {
@@ -67163,7 +67163,7 @@
   },
   "ui.11337": {
    "ar": "بيانات اختبار (مخفية عن المستخدمين العاديين)",
-   "en": "Test data (hidden from ordinary users)",
+   "en": "Test data (hidden from regular users)",
    "src": "ui"
   },
   "ui.11338": {
@@ -67823,12 +67823,12 @@
   },
   "ui.11469": {
    "ar": "شاحنة بدون اعتماد مسجل ·",
-   "en": "Truck with no recorded approval ·",
+   "en": "Truck without a recorded approval ·",
    "src": "ui"
   },
   "ui.11470": {
    "ar": "سائق بدون اعتماد",
-   "en": "Driver with no approval",
+   "en": "Driver without approval",
    "src": "ui"
   },
   "ui.11471": {
@@ -68138,7 +68138,7 @@
   },
   "ui.11532": {
    "ar": "انتهت المطابقة الآلية",
-   "en": "Automatic matching finished",
+   "en": "Automated matching finished",
    "src": "ui"
   },
   "ui.11533": {
@@ -68248,7 +68248,7 @@
   },
   "ui.11554": {
    "ar": "تم إرسال طلب الربط للسائق",
-   "en": "Link request sent to the driver",
+   "en": "The linking request was sent to the driver",
    "src": "ui"
   },
   "ui.11555": {
@@ -69268,7 +69268,7 @@
   },
   "ui.11758": {
    "ar": "سبب فك الربط (سيراه صاحب الشاحنة):",
-   "en": "Unlinking reason (the truck owner will see it):",
+   "en": "Reason for unlinking (the truck owner will see it):",
    "src": "ui"
   },
   "ui.11759": {
@@ -69298,7 +69298,7 @@
   },
   "ui.11764": {
    "ar": "بانتظار موافقة صاحب الشاحنة",
-   "en": "Awaiting the truck owner approval",
+   "en": "Awaiting the truck owner's approval",
    "src": "ui"
   },
   "ui.11765": {
@@ -72913,7 +72913,7 @@
   },
   "ui.12487": {
    "ar": "تغيّر اسم المستخدم إلى",
-   "en": "The username was changed to",
+   "en": "Username changed to",
    "src": "ui"
   },
   "ui.12488": {
@@ -74303,7 +74303,7 @@
   },
   "ui.12768": {
    "ar": "لا توجد مصروفات مسجلة على هذه الشاحنة بعد.",
-   "en": "No expenses recorded on this truck yet.",
+   "en": "No expenses are recorded on this truck yet.",
    "src": "ui"
   },
   "ui.12769": {
@@ -77094,6 +77094,81 @@
   "ui.60192": {
    "ar": "الخطوة القادمة:",
    "en": "Next step:",
+   "src": "ui"
+  },
+  "ui.60193": {
+   "ar": "اختر الشاحنة التي تريد ربط السائق عليها، ثم أرسل الطلب. يوافق السائق، ويبدأ الربط عندما تقبله.",
+   "en": "Choose the truck you want to link the driver to, then send the request. The driver accepts, and the link starts when you approve it.",
+   "src": "ui"
+  },
+  "ui.60194": {
+   "ar": "اضغط لعرض التفاصيل",
+   "en": "Tap to see the details",
+   "src": "ui"
+  },
+  "ui.60195": {
+   "ar": "تعذّر تحميل الموافقات",
+   "en": "Could not load approvals",
+   "src": "ui"
+  },
+  "ui.60196": {
+   "ar": "تعبئة نقداً خارج شبكة بترو أب",
+   "en": "Cash fueling outside the Petro App network",
+   "src": "ui"
+  },
+  "ui.60197": {
+   "ar": "ننقلك إلى صفحة الدفع الآمنة…",
+   "en": "Redirecting you to the secure payment page…",
+   "src": "ui"
+  },
+  "ui.60198": {
+   "ar": "مراجعة اعتمادات المحاسبين (",
+   "en": "Review of accountants' approvals (",
+   "src": "ui"
+  },
+  "ui.60199": {
+   "ar": "لا توجد شاحنات ترسل موقعها الآن.",
+   "en": "No trucks are sending their location right now.",
+   "src": "ui"
+  },
+  "ui.60200": {
+   "ar": "خارج حدود السماح — يحتاج موافقة التشغيل",
+   "en": "Outside tolerance — requires operations approval",
+   "src": "ui"
+  },
+  "ui.60201": {
+   "ar": "البوليصة الورقية (العميل طالب نسخة)",
+   "en": "The paper policy (the customer requested a copy)",
+   "src": "ui"
+  },
+  "ui.60202": {
+   "ar": "أين يفضل العمل؟ (اختر محافظة أو أكثر)",
+   "en": "Where does he prefer to work? (choose one or more governorates)",
+   "src": "ui"
+  },
+  "ui.60203": {
+   "ar": "عرض سعر عقد لخط واحد — يمر في موافقات",
+   "en": "A contract quote for a single route — goes through approvals",
+   "src": "ui"
+  },
+  "ui.60204": {
+   "ar": "أرسلنا كوداً جديداً على نفس البريد. اكتبه هنا.",
+   "en": "We sent a new code to the same email. Enter it here.",
+   "src": "ui"
+  },
+  "ui.60205": {
+   "ar": "ما سيُدفع وقت التحميل. اتركها فارغة إذا لم توجد عهدة.",
+   "en": "What will be paid at loading time. Leave it empty if there is no custody.",
+   "src": "ui"
+  },
+  "ui.60206": {
+   "ar": "يظهر رقم السائق بعد بدء الرحلة فقط حمايةً للخصوصية.",
+   "en": "The driver's number appears only after the trip starts, to protect privacy.",
+   "src": "ui"
+  },
+  "ui.60207": {
+   "ar": "ما دُفع فعلاً عند التفريغ — قد يساوي الباقي أو أقل.",
+   "en": "What was actually paid at unloading — it may equal the remainder or less.",
    "src": "ui"
   }
  }
