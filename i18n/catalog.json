@@ -8,9 +8,9 @@
    "enum": 1
   },
   "counts": {
-   "total": 15575,
+   "total": 15576,
    "error": 2081,
-   "ui": 13381,
+   "ui": 13382,
    "enum": 113
   }
  },
@@ -78115,6 +78115,11 @@
    "ar": "الإيميل ده مسجل على أكتر من حساب. اتصل بمدير النظام.",
    "en": "This email is registered on more than one account. Contact the system administrator.",
    "src": "error"
+  },
+  "ui.c0002": {
+   "ar": "هذا التعديل يحتاج موافقة مستخدم آخر. الطلب رقم",
+   "en": "This edit needs another user's approval. Request number",
+   "src": "ui"
   }
  }
 }
