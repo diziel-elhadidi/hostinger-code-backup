@@ -43,8 +43,26 @@
 
   <title>ديزل: اطلب نقل</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { margin: 0; height: 100%; background: #1B2A31; }
+    #dz-splash {
+      position: fixed; inset: 0; z-index: 9999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 18px; background: #1B2A31; color: #7BD3E5;
+      font-family: "Cairo", "Segoe UI", system-ui, sans-serif;
+      transition: opacity .35s ease;
+    }
+    #dz-splash .dz-logo { font-size: 64px; font-weight: 700; color: #4CB3CD; letter-spacing: -2px; }
+    #dz-splash .dz-text { font-size: 15px; color: #9DB4BC; }
+    #dz-splash.dz-hide { opacity: 0; pointer-events: none; }
+  </style>
 </head>
 <body>
+  <div id="dz-splash" dir="rtl">
+    <div class="dz-logo">D</div>
+    <div class="dz-text">ديزل — بيحمّل…</div>
+  </div>
+
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
@@ -54,5 +72,19 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <script src="flutter_bootstrap.js" async></script>
+  <script>
+    // السبلاش بيتشال أول ما Flutter يرسم أول frame — مش بعد وقت ثابت.
+    (function () {
+      var el = document.getElementById('dz-splash');
+      function hide() {
+        if (!el || el.classList.contains('dz-hide')) return;
+        el.classList.add('dz-hide');
+        setTimeout(function () { if (el && el.parentNode) el.parentNode.removeChild(el); }, 400);
+      }
+      window.addEventListener('flutter-first-frame', hide, { once: true });
+      // شبكة أمان لو الحدث مش وصل لأي سبب.
+      setTimeout(hide, 20000);
+    })();
+  </script>
 </body>
 </html>
