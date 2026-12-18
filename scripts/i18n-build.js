@@ -1,0 +1,196 @@
+'use strict';
+/**
+ * i18n/catalog.json — بناء القاموس المرجعي الواحد.
+ *
+ * المصادر:
+ *   1. errtext.js   — رسائل الأخطاء (عربي → إنجليزي)      → err.NNNN
+ *   2. public/i18n-en.js — كتالوج نصوص الواجهة            → ui.NNNN
+ *   3. i18n.js      — قوائم النظام (نوع الحمولة، الشاحنة) → enum.<CATEGORY>.<CODE>
+ *
+ * القاعدة: المفتاح ثابت (id) — مش النص العربي. النص العربي بيتغيّر (فحص العامية)،
+ * والـid بيفضل. الملف الناتج هو المصدر الوحيد: أي نص جديد يتضاف هنا أو في الكود
+ * بمفتاح جديد من نفس الملف.
+ *
+ * التشغيل:  node scripts/i18n-build.js           (يبني ويكتب)
+ *           node scripts/i18n-build.js --check   (يفشل لو الملف مش متزامن مع المصادر)
+ */
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const CAT_PATH = path.join(ROOT, 'i18n', 'catalog.json');
+const WEB_CAT_PATH = path.join(ROOT, 'public', 'i18n-en.js');
+
+function loadErrText() {
+  const mod = require(path.join(ROOT, 'errtext.js'));
+  return mod.MAP || {};
+}
+
+function loadWebCatalog() {
+  const src = fs.readFileSync(WEB_CAT_PATH, 'utf8');
+  const win = {};
+  // eslint-disable-next-line no-new-func
+  new Function('window', src)(win);
+  return win.I18N_EN || {};
+}
+
+function loadEnums() {
+  const I = require(path.join(ROOT, 'i18n.js'));
+  const T = I.T || {};
+  const out = [];
+  for (const cat of Object.keys(T)) {
+    for (const ar of Object.keys(T[cat])) {
+      const v = T[cat][ar] || [];
+      out.push({ category: cat, ar, code: String(v[0] || ''), en: String(v[1] || '') });
+    }
+  }
+  return out;
+}
+
+function readCatalog() {
+  try {
+    return JSON.parse(fs.readFileSync(CAT_PATH, 'utf8'));
+  } catch (e) {
+    return { meta: { version: 1, next: {} }, entries: {} };
+  }
+}
+
+function pad(n) {
+  return String(n).padStart(4, '0');
+}
+
+function build(prev) {
+  const entries = Object.assign({}, prev.entries || {});
+  const next = Object.assign({ err: 1, ui: 1, enum: 1 }, prev.meta && prev.meta.next);
+
+  // استخراج أعلى رقم مستخدم لكل عائلة عشان الإضافة تكمل من بعده
+  for (const id of Object.keys(entries)) {
+    const m = /^(err|ui)\.(\d+)$/.exec(id);
+    if (m) next[m[1]] = Math.max(next[m[1]], Number(m[2]) + 1);
+  }
+
+  // فهارس لإعادة استخدام نفس المفتاح لنفس النص
+  const byAr = new Map();   // ar -> id (للأخطاء والواجهة)
+  const byEnum = new Map(); // category|code -> id
+  for (const [id, e] of Object.entries(entries)) {
+    if (id.startsWith('enum.')) byEnum.set(e.category + '|' + e.code, id);
+    else if (e && e.ar) byAr.set(e.ar, id);
+  }
+
+  const stats = { errors: 0, ui: 0, enums: 0, reused: 0, added: 0 };
+  const conflicts = [];
+
+  const put = (family, ar, en, extra) => {
+    ar = String(ar || '').trim();
+    en = String(en == null ? '' : en); // مسافات آخر النص معناها التحام بدون مسافة زيادة — متتشالش
+    if (!ar) return null;
+    if (byAr.has(ar)) {
+      const id = byAr.get(ar);
+      const cur = entries[id];
+      if (cur && !cur.en && en) { cur.en = en; stats.added++; }
+      else if (cur && cur.en && en && cur.en !== en && cur.src !== (extra && extra.src)) {
+        conflicts.push({ ar: ar.slice(0, 60), kept: cur.en, dropped: en, id });
+      }
+      stats.reused++;
+      return id;
+    }
+    const id = family + '.' + pad(next[family]++);
+    entries[id] = Object.assign({ ar, en, src: extra && extra.src || family }, extra && extra.extra || {});
+    byAr.set(ar, id);
+    stats.added++;
+    if (family === 'err') stats.errors++;
+    else if (family === 'ui') stats.ui++;
+    return id;
+  };
+
+  // ١. رسائل الأخطاء
+  const errMap = loadErrText();
+  for (const ar of Object.keys(errMap)) put('err', ar, errMap[ar], { src: 'error' });
+
+  // ٢. نصوص الواجهة
+  const web = loadWebCatalog();
+  for (const ar of Object.keys(web)) put('ui', ar, web[ar], { src: 'ui' });
+
+  // ٣. قوائم النظام (مفتاحها الكود الإنجليزي الثابت)
+  for (const it of loadEnums()) {
+    const key = it.category + '|' + it.code;
+    if (byEnum.has(key)) continue;
+    const id = 'enum.' + it.category.toUpperCase() + '.' + it.code;
+    if (entries[id]) { byEnum.set(key, id); continue; }
+    entries[id] = { ar: it.ar, en: it.en, src: 'enum', category: it.category, code: it.code };
+    byEnum.set(key, id);
+    stats.enums++;
+  }
+
+  const catalog = {
+    meta: {
+      version: 1,
+      note: 'القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.',
+      next,
+      counts: {
+        total: Object.keys(entries).length,
+        error: Object.values(entries).filter((e) => e.src === 'error').length,
+        ui: Object.values(entries).filter((e) => e.src === 'ui').length,
+        enum: Object.values(entries).filter((e) => e.src === 'enum').length
+      }
+    },
+    entries
+  };
+  return { catalog, stats, conflicts };
+}
+
+function webBuild(catalog) {
+  // نفس شكل الملف القديم (نص عربي → إنجليزي) عشان app.js والوثائق تفضل شغالة
+  const lines = [
+    '/* English catalog — BUILD: scripts/i18n-build.js من i18n/catalog.json. متعدّلوش بإيدكم. */',
+    'window.I18N_EN={'
+  ];
+  const rows = [];
+  for (const [id, e] of Object.entries(catalog.entries)) {
+    if (!e.ar || !e.en) continue;
+    if (e.src === 'enum') continue;
+    rows.push('  ' + JSON.stringify(e.ar) + ':' + JSON.stringify(e.en));
+  }
+  lines.push(rows.join(',\n'));
+  lines.push('};');
+  return lines.join('\n') + '\n';
+}
+
+function main() {
+  const check = process.argv.includes('--check');
+  const prev = readCatalog();
+  const { catalog, stats, conflicts } = build(prev);
+  const web = webBuild(catalog);
+
+  const catalogText = JSON.stringify(catalog, null, 1) + '\n';
+  const before = prev.entries ? Object.keys(prev.entries).length : 0;
+  const after = Object.keys(catalog.entries).length;
+
+  if (check) {
+    let bad = 0;
+    try {
+      const cur = fs.readFileSync(CAT_PATH, 'utf8');
+      if (cur !== catalogText) { console.error('i18n/catalog.json مش متزامن مع المصادر — شغّل scripts/i18n-build.js'); bad = 1; }
+    } catch (e) { console.error('i18n/catalog.json مش موجود'); bad = 1; }
+    try {
+      const cur = fs.readFileSync(WEB_CAT_PATH, 'utf8');
+      if (cur !== web) { console.error('public/i18n-en.js مش متزامن مع القاموس — شغّل scripts/i18n-build.js'); bad = 1; }
+    } catch (e) { console.error('public/i18n-en.js مش موجود'); bad = 1; }
+    process.exit(bad ? 1 : 0);
+  }
+
+  fs.mkdirSync(path.join(ROOT, 'i18n'), { recursive: true });
+  fs.writeFileSync(CAT_PATH, catalogText);
+  fs.writeFileSync(WEB_CAT_PATH, web);
+  console.log(JSON.stringify({
+    keys_before: before,
+    keys_after: after,
+    added: stats.added,
+    reused: stats.reused,
+    by_source: catalog.meta.counts,
+    conflicts: conflicts.slice(0, 5),
+    conflict_count: conflicts.length
+  }, null, 1));
+}
+
+main();
