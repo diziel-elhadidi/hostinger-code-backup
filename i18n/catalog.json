@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2093,
-   "ui": 7733,
+   "ui": 7793,
    "enum": 1
   },
   "counts": {
-   "total": 9918,
+   "total": 9978,
    "error": 2092,
-   "ui": 7732,
+   "ui": 7792,
    "enum": 94
   }
  },
@@ -49791,6 +49791,306 @@
   "ui.7732": {
    "ar": "رافعة بتتحرك لموقع الشغل.",
    "en": "A crane that moves to the work site.",
+   "src": "ui"
+  },
+  "ui.7733": {
+   "ar": "صندوق جوانبه من قماش (ستارة) بيتفتح من الجنب، فالتحميل والتفريغ بالكلارك بيبقى من الجنب بسهولة، والحمولة متغطية من الشمس والمطر.",
+   "en": "A box with canvas sides (a curtain) that open from the side, so loading and unloading by forklift is easy from the side, and the load is protected from sun and rain.",
+   "src": "ui"
+  },
+  "ui.7734": {
+   "ar": "رفع وتحميل وتنزيل المعدات والحمولات التقيلة في المواقع والمصانع.",
+   "en": "Lifting, loading and unloading heavy equipment and loads at sites and factories.",
+   "src": "ui"
+  },
+  "ui.7735": {
+   "ar": "من 3 لأقل من 10 طن",
+   "en": "From 3 to under 10 tonnes",
+   "src": "ui"
+  },
+  "ui.7736": {
+   "ar": "من 10 لأقل من 40 طن",
+   "en": "From 10 to under 40 tonnes",
+   "src": "ui"
+  },
+  "ui.7737": {
+   "ar": "من 40 لأقل من 60 طن",
+   "en": "From 40 to under 60 tonnes",
+   "src": "ui"
+  },
+  "ui.7738": {
+   "ar": "طن فأكثر",
+   "en": "tonnes and above",
+   "src": "ui"
+  },
+  "ui.7739": {
+   "ar": "النقل الثقيل في مصر",
+   "en": "Heavy haulage in Egypt",
+   "src": "ui"
+  },
+  "ui.7740": {
+   "ar": "المحافظات والمدن",
+   "en": "Governorates and cities",
+   "src": "ui"
+  },
+  "ui.7741": {
+   "ar": "وسيط شحن بري للبضائع في مصر: سعر استرشادي من الحاسبة، وتتبع مباشر للشاحنة لحد التسليم.",
+   "en": "A land freight broker for goods in Egypt: an indicative price from the calculator, and live truck tracking through to delivery.",
+   "src": "ui"
+  },
+  "ui.7742": {
+   "ar": "هل السعر اللي في الموقع نهائي؟",
+   "en": "Is the price on the site final?",
+   "src": "ui"
+  },
+  "ui.7743": {
+   "ar": "لأ، ده سعر استرشادي وغير ملزم، وهو قبل ضريبة القيمة المضافة. السعر النهائي بيتأكد بعد مراجعة فريق",
+   "en": "No, it is an indicative and non-binding price, and it is before value added tax. The final price is confirmed after review by the team",
+   "src": "ui"
+  },
+  "ui.7744": {
+   "ar": "لتفاصيل الشحنة: نوع البضاعة، مواعيد التحميل، وظروف الطريق.",
+   "en": "of the shipment details: the type of goods, the loading times, and road conditions.",
+   "src": "ui"
+  },
+  "ui.7745": {
+   "ar": "أقل وزن وأقل مسافة بيتحاسبوا كام؟",
+   "en": "What is the minimum weight and minimum distance charged?",
+   "src": "ui"
+  },
+  "ui.7746": {
+   "ar": "إزاي أتابع شحنتي؟",
+   "en": "How do I track my shipment?",
+   "src": "ui"
+  },
+  "ui.7747": {
+   "ar": "بعد ما الرحلة تبدأ، السائق بيشارك موقعه من تطبيق السائقين أو رابط التتبع، والموقع بيتحدّث كل 20 ثانية على الخريطة عندك وعند عميلك. وكمان بتشوف مراحل الرحلة: بدأت، اتحمّلت، في الطريق، اتسلّمت. وتقدر تتابع رحلتك بعد ما تسجّل دخولك بحسابك: اكتب رقم الرحلة من الصفحة الرئيسية وسجّل دخولك.",
+   "en": "Once the trip starts, the driver shares his location from the drivers' app or the tracking link, and the location updates every 20 seconds on the map for you and your customer. You also see the trip stages: started, loaded, in transit, delivered. You can follow your trip after signing in to your account: enter the trip number on the home page and sign in.",
+   "src": "ui"
+  },
+  "ui.7748": {
+   "ar": "إيه مواعيد العمل؟",
+   "en": "What are your working hours?",
+   "src": "ui"
+  },
+  "ui.7749": {
+   "ar": "بتنقلوا لأي محافظات؟",
+   "en": "Which governorates do you serve?",
+   "src": "ui"
+  },
+  "ui.7750": {
+   "ar": "نقل بري بين كل محافظات مصر، من موانئ الإسكندرية ودمياط وبورسعيد والعين السخنة والمناطق الصناعية لحد الصعيد والبحر الأحمر وسيناء والوادي الجديد.",
+   "en": "Land transport between all governorates of Egypt, from the ports of Alexandria, Damietta, Port Said and Ain Sokhna and the industrial zones through to Upper Egypt, the Red Sea, Sinai and New Valley.",
+   "src": "ui"
+  },
+  "ui.7751": {
+   "ar": "إيه المستندات المطلوبة لفتح حساب؟",
+   "en": "What documents are needed to open an account?",
+   "src": "ui"
+  },
+  "ui.7752": {
+   "ar": "عندي شاحنات، أشتغل معاكم إزاي؟",
+   "en": "I have trucks; how do I work with you?",
+   "src": "ui"
+  },
+  "ui.7753": {
+   "ar": "افتح حساب مورد من الموقع، ارفع مستنداتك، وبعد المراجعة ضيف شاحناتك وسواقينك (كل واحد بيتراجع)، وبعدها بتاخد رحلات وتتابع مستحقاتك من تطبيق الموردين.",
+   "en": "Open a supplier account on the site, upload your documents, and after review add your trucks and drivers (each one is reviewed), then you take trips and track what you are owed from the suppliers' app.",
+   "src": "ui"
+  },
+  "ui.7754": {
+   "ar": "إزاي بيتم إثبات التسليم؟",
+   "en": "How is delivery proven?",
+   "src": "ui"
+  },
+  "ui.7755": {
+   "ar": "السائق بيرفع صورة إثبات التسليم (إيصال الاستلام الموقّع) من تطبيقه، وبتتسجل على الرحلة. أي عجز أو تلف لازم يتكتب على بوليصة النقل وقت الاستلام قبل التوقيع.",
+   "en": "The driver uploads a photo of the proof of delivery (the signed receipt) from his app, and it is recorded against the trip. Any shortage or damage must be written on the consignment note at collection before signing.",
+   "src": "ui"
+  },
+  "ui.7756": {
+   "ar": "إيه طرق الدفع المتاحة؟",
+   "en": "What payment methods are available?",
+   "src": "ui"
+  },
+  "ui.7757": {
+   "ar": "الحساب مش متاح دلوقتي",
+   "en": "Account is not available right now",
+   "src": "ui"
+  },
+  "ui.7758": {
+   "ar": "السعر بيتعدّل حسب سعر السولار الحالي.",
+   "en": "The price is adjusted according to the current diesel price.",
+   "src": "ui"
+  },
+  "ui.7759": {
+   "ar": "نوع الشاحنة والحمولة ممكن يزوّدوا السعر أو يقلّلوه، والحاسبة بتوضّح ده.",
+   "en": "The truck type and the load can raise or lower the price, and the calculator shows this.",
+   "src": "ui"
+  },
+  "ui.7760": {
+   "ar": "تقريبية)",
+   "en": "approximate)",
+   "src": "ui"
+  },
+  "ui.7761": {
+   "ar": "السعر استرشادي وغير ملزم.",
+   "en": "The price is indicative and non-binding.",
+   "src": "ui"
+  },
+  "ui.7762": {
+   "ar": "أسعار نقل البضائع بين محافظات مصر حسب المسافة والوزن ونوع الشاحنة.",
+   "en": "Prices for moving goods between the governorates of Egypt according to distance, weight and truck type.",
+   "src": "ui"
+  },
+  "ui.7763": {
+   "ar": "، وده رقم المسافة المسجلة عندنا للخط ده",
+   "en": ", and this is the distance recorded with us for this route",
+   "src": "ui"
+  },
+  "ui.7764": {
+   "ar": "، محسوبة تقريبياً من إحداثيات المدينتين",
+   "en": ", calculated approximately from the coordinates of the two cities",
+   "src": "ui"
+  },
+  "ui.7765": {
+   "ar": "أتابع الشحنة إزاي على الطريق؟",
+   "en": "How do I follow the shipment on the road?",
+   "src": "ui"
+  },
+  "ui.7766": {
+   "ar": "السائق بيشارك موقعه من تطبيق السائقين، والشاحنة بتظهر على الخريطة عندك لحد التسليم ورفع إثبات التسليم.",
+   "en": "The driver shares his location from the drivers' app, and the truck appears on the map for you until delivery and the upload of the proof of delivery.",
+   "src": "ui"
+  },
+  "ui.7767": {
+   "ar": "والسعر الاسترشادي",
+   "en": "and the indicative price",
+   "src": "ui"
+  },
+  "ui.7768": {
+   "ar": "خطوط النقل الثقيل من القاهرة والإسكندرية والعين السخنة وبورسعيد ودمياط والعاشر من رمضان لكل محافظات مصر، بالمسافة والسعر الاسترشادي.",
+   "en": "Heavy haulage routes from Cairo, Alexandria, Ain Sokhna, Port Said, Damietta and 10th of Ramadan to all governorates of Egypt, with distance and indicative price.",
+   "src": "ui"
+  },
+  "ui.7769": {
+   "ar": "والسعر",
+   "en": "and the price",
+   "src": "ui"
+  },
+  "ui.7770": {
+   "ar": "نقل بري للبضائع لكل محافظات ومدن مصر: الموانئ والمناطق الصناعية والصعيد والبحر الأحمر وسيناء.",
+   "en": "Land transport for goods to every governorate and city in Egypt: the ports, the industrial zones, Upper Egypt, the Red Sea and Sinai.",
+   "src": "ui"
+  },
+  "ui.7771": {
+   "ar": "مش متأكد تختار أنهي نوع؟",
+   "en": "Not sure which type to choose?",
+   "src": "ui"
+  },
+  "ui.7772": {
+   "ar": "دليل أنواع الشاحنات: تريلا ستارة، جوانب، فرش (سطحة)، قلاب، مبردة، حاويات، لوبد، صهريج، ناقلة سيارات، والبضائع المناسبة لكل نوع.",
+   "en": "A guide to truck types: curtain-side trailer, box body, flatbed, tipper, refrigerated, container, lowbed, tanker, car carrier, and the goods suited to each type.",
+   "src": "ui"
+  },
+  "ui.7773": {
+   "ar": "إجابات عن طريقة حساب سعر النقل الثقيل، التتبع المباشر، المستندات المطلوبة لفتح حساب، والعمل كمورد بشاحناتك.",
+   "en": "Answers on how the heavy haulage price is calculated, live tracking, the documents needed to open an account, and working as a supplier with your trucks.",
+   "src": "ui"
+  },
+  "ui.7774": {
+   "ar": "استقطاب سائقين وملاك سيارات",
+   "en": "Recruiting drivers and vehicle owners",
+   "src": "ui"
+  },
+  "ui.7775": {
+   "ar": "التسجيل والتفعيل",
+   "en": "Registration and activation",
+   "src": "ui"
+  },
+  "ui.7776": {
+   "ar": "تساعدهم يكمّلوا مستنداتهم ويتفعّلوا ويطلعوا أول نقلة.",
+   "en": "You help them complete their documents, get activated and make their first trip.",
+   "src": "ui"
+  },
+  "ui.7777": {
+   "ar": "متابعة التشغيل يوم بيوم",
+   "en": "Day-to-day operations follow-up",
+   "src": "ui"
+  },
+  "ui.7778": {
+   "ar": "تبقى نقطة الاتصال المباشرة معاهم: تحل المشاكل، ترفع معدل التنفيذ، وتقلل التسرّب.",
+   "en": "You become their direct point of contact: solving problems, raising the completion rate and reducing drop-off.",
+   "src": "ui"
+  },
+  "ui.7779": {
+   "ar": "إدارة أسطول (اختياري)",
+   "en": "Fleet management (optional)",
+   "src": "ui"
+  },
+  "ui.7780": {
+   "ar": "تدير سيارات بعض الملاك على التطبيق مقابل عمولة خدمة تتفق عليها معاهم.",
+   "en": "You manage some owners' vehicles on the app for a service commission you agree with them.",
+   "src": "ui"
+  },
+  "ui.7781": {
+   "ar": "اكسب من أول تسجيل",
+   "en": "Earn from your first registration",
+   "src": "ui"
+  },
+  "ui.7782": {
+   "ar": "دخل متكرر مع كل نقلة",
+   "en": "Recurring income with every trip",
+   "src": "ui"
+  },
+  "ui.7783": {
+   "ar": "ابدأ بتكلفة قليلة",
+   "en": "Start with low cost",
+   "src": "ui"
+  },
+  "ui.7784": {
+   "ar": "مكتب صغير أو حتى من موبايلك. مش محتاج أسطول ولا رأس مال كبير.",
+   "en": "A small office, or even from your phone. You need no fleet and no large capital.",
+   "src": "ui"
+  },
+  "ui.7785": {
+   "ar": "تابع كل جنيه",
+   "en": "Track every pound",
+   "src": "ui"
+  },
+  "ui.7786": {
+   "ar": "حساب وكيل فيه سائقينك ونقلاتهم وعمولتك والمدفوع لك أول بأول.",
+   "en": "An agent account with your drivers, their trips, your commission and what has been paid to you as it happens.",
+   "src": "ui"
+  },
+  "ui.7787": {
+   "ar": "سجّل بياناتك من الفورم تحت.",
+   "en": "Register your details in the form below.",
+   "src": "ui"
+  },
+  "ui.7788": {
+   "ar": "ارفع المستندات: بطاقة الرقم القومي، السجل التجاري، والبطاقة الضريبية.",
+   "en": "Upload your documents: national ID card, commercial register, and tax card.",
+   "src": "ui"
+  },
+  "ui.7789": {
+   "ar": "نراجع الطلب ونتواصل معاك لعقد واضح يحدد العلاقة والمسؤولية وآلية الدفع وميعاد استحقاق العمولة.",
+   "en": "We review the request and contact you for a clear contract setting out the relationship, responsibility, the payment mechanism and when the commission falls due.",
+   "src": "ui"
+  },
+  "ui.7790": {
+   "ar": "نفعّل حساب الوكيل، وتاخد كود ورابط خاص بيك تسجّل بيه السائقين والملاك.",
+   "en": "We activate the agent account, and you receive your own code and link for registering drivers and owners.",
+   "src": "ui"
+  },
+  "ui.7791": {
+   "ar": "تابع شغلك وعمولتك من حسابك، والعمولة بتتصرف لك بانتظام.",
+   "en": "Follow your work and commission from your account, and the commission is paid to you regularly.",
+   "src": "ui"
+  },
+  "ui.7792": {
+   "ar": "عمولة النقلات بتتحسب إزاي؟",
+   "en": "How is the trip commission calculated?",
    "src": "ui"
   }
  }
