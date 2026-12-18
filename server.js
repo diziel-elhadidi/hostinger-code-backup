@@ -461,7 +461,7 @@ function prepare(e, input, u, existing, opts = {}) {
   if (out.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(out.email)) throw bad('الإيميل: الشكل غير صحيح (مثال: name@company.com)');
   const full = Object.assign({}, existing || {}, out);
   // 2026-12-17 (أمر محمد عبر Main): لا إسناد سائق لأي نقلة إلا إذا وُجد الثلاثة متحققين معًا —
-  // رخصة قيادة بتاريخ انتهاء ساري + رقم قومي ١٤ رقم سليم + صورة وش معتمدة من الأدمن.
+  // رخصة قيادة بتاريخ انتهاء ساري + رقم قومي ١٤ رقم سليم + صورة وجه معتمدة من الأدمن.
   // البوابة على مسار الحفظ نفسه (وليس الشاشة)، فترفض أي أحد ينادي الحفظ من خارج الشاشة،
   // ومستقلة عن مفتاح drvgate (المفتاح بقى للعرض بس). الرسالة بتقول الناقص بالاسم. التفاصيل في assigngate.js
   if (e === 'operations' && String(full.driver || '').trim() && (!existing || String(existing.driver || '') !== String(full.driver))) {
@@ -3128,7 +3128,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     const _ins = _trk ? (() => { try { const r = require('./insure').startCheck({ truck: _trk, trailer_code: String(url.searchParams.get('trailer') || '').trim() }); return { ok: r.ok, why: r.why, warning_only: true }; } catch (e) { return { ok: null, why: ['تعذّر فحص التأمين'], warning_only: true }; } })() : null;
     return send(res, 200, { insurance: _ins, driver: code, name: d.name || '', ok: !!g.ok, missing: g.missing, why: g.why, is_test: !!NG.IS_TEST, allows_placeholder: !!NG.allowsPlaceholder(), nid_placeholder: NG.isPh(d) ? 1 : 0, nid_shown: NG.shown(d), license_exp: d.license_exp || '', face: !!(String(d.face_ref_doc || '').trim() && String(d.face_ref_approved || '').trim()), gate_on: !!DG.applies(code) });
   }
-  if (p[0] === 'assign-gate' && p[1] === 'report' && method === 'GET') {   // 2026-12-17: شاشة بوابة الإسناد — كل سواق وحالته في التلاتة (رخصة · رقم قومي · صورة وش) والناقص عنده
+  if (p[0] === 'assign-gate' && p[1] === 'report' && method === 'GET') {   // 2026-12-17: شاشة بوابة الإسناد — كل سواق وحالته في التلاتة (رخصة · رقم قومي · صورة وجه) والناقص عنده
     if (!M.entities.drivers.read.includes(u.role) && !require('./perms').can(u, 'drivers', 'view')) throw forbid('هذه الشاشة ليست من صلاحيتك');
     const _agr = require('./assigngate').report({ today: K.todayISO(), all: url.searchParams.get('blocked') !== '1' });
     return send(res, 200, _agr);
@@ -3432,7 +3432,7 @@ function serveStatic(req, res, url) {
     let hit = null;
     try { if (fs.existsSync(path.join(PUB, alt))) hit = alt; } catch (e) {}
     // بند ٥٧٨ (١٨ ديسمبر): الملف مش موجود ⇒ 404 صريح. قبل كده الطلب كان بيكمّل لصفحة الهبوط
-    // ويرجع 200، فحد بيحمّل صفحة HTML باسم APK ويحسبها التطبيق.
+    // ويرجع 200، فحد يحمّل صفحة HTML باسم APK ويحسبها التطبيق.
     if (!hit) {
       const _why = 'ملف التطبيق غير موجود. نزّل النسخة الحالية من صفحة التحميل.';
       if (!res.headersSent) res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }));
