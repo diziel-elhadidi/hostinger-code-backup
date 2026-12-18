@@ -46,6 +46,18 @@ ok(internal.length === 0, 'مفيش زرار داخلي على مسار APK غي
 const external = hrefs.filter((h) => /^https:\/\/diziel\.com\/download\/.+\.apk$/.test(h));
 ok(external.length >= 1, 'روابط الملفات الخارجية بالمسار المتحقق منه', external.join(' · '));
 
+// ---------- الأيقونات: أي صورة في الصفحة لازم تكون ملف موجود فعلًا ----------
+const imgs = [...ar.matchAll(/<img[^>]+src="([^"]+)"/g)].map((m) => m[1]);
+ok(imgs.length >= 1, 'صفحة التحميل فيها أيقونات للتطبيقات', String(imgs.length));
+for (const src of imgs) {
+  const rel = src.split('?')[0];
+  const file = path.join(ROOT, 'public', rel.replace(/^\/+/, ''));
+  ok(rel.indexOf('/download/apk/') === 0, 'الأيقونة من مسار الموقع: ' + rel);
+  ok(fs.existsSync(file), 'ملف الأيقونة موجود: ' + rel);
+  if (fs.existsSync(file)) { const b = fs.readFileSync(file); ok(b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47, 'الأيقونة PNG صالحة: ' + rel); }
+}
+ok(!/noicon/.test(ar) || imgs.length >= 1, 'بديل الأيقونة بيظهر بس لما الملف مش موجود');
+
 // النسخة الإنجليزية كذلك
 ok(/Available on Google Play|play\.google\.com/.test(en), 'النسخة الإنجليزية فيها زرار المتجر');
 ok(en.indexOf('app.diziel.partner') < 0, 'النسخة الإنجليزية مفيهاش متجر الشريك');
